@@ -112,6 +112,15 @@ def apply(new, h):
     return [f"cradle volume {v0:.0f} -> {v1:.0f} mm3 ({len(parts)} pieces)"]
 
 
+def sweeps(s):
+    """(link, [(hip yaw, hip pitch) deg]) swept for side s: the yaw link over yaw, the pitch and roll links over yaw x pitch.
+    Shared with robot/body/torso/pelvis_cradle.py (the B-rep cut)."""
+    out = [(f"{s}_yaw_link", [(y, 0.0) for y in np.arange(-45.0, 45.1, 2.5)])]
+    for lk in (f"{s}_pitch_link", f"{s}_roll_link"):
+        out.append((lk, list(itertools.product(np.arange(-45.0, 45.1, 7.5), np.arange(-65.0, 45.1, 5.0)))))
+    return out
+
+
 def cut_cradle(body, F, cm, faces=CRADLE_TOOL_FACES, batch_n=CRADLE_BATCH, stats=None):
     """The cradle mesh cm minus the hip parts swept over hip yaw x pitch, each enlarged about CLEARANCE mm.
 
@@ -139,10 +148,7 @@ def cut_cradle(body, F, cm, faces=CRADLE_TOOL_FACES, batch_n=CRADLE_BATCH, stats
             batch = []
     cb = cm.bounds
     for s in "RL":
-        sweeps = [(f"{s}_yaw_link", [(y, 0.0) for y in np.arange(-45.0, 45.1, 2.5)])]
-        for lk in (f"{s}_pitch_link", f"{s}_roll_link"):
-            sweeps.append((lk, list(itertools.product(np.arange(-45.0, 45.1, 7.5), np.arange(-65.0, 45.1, 5.0)))))
-        for lk, grid in sweeps:
+        for lk, grid in sweeps(s):
             names = [n for n, p in body.parts.items() if p["owning_link"] == lk and not F.is_fastener(n, p)
                      and p.get("role") not in ("cut_material", "adhesive_allocation")]
             base = []
