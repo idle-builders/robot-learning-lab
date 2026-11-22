@@ -34,7 +34,8 @@ OUT = ROOT / "artifacts/robot/body/torso/pelvis-cradle"
 HIPS = ROOT / "artifacts/robot/body/ape-proportions/assembly-parts.json"      # the manifest after hips.apply
 VARIANT = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json"
 NAME = "combined__stage2_lower_pelvis_battery_cradle"
-PAHT_CF = 1.22e-6                       # kg / mm3, as hips.py
+MATERIAL = "Bambu PAHT-CF"              # the cradle's print material (pelvis_cradle.bom.yaml process.material)
+DENSITY = json.loads((ROOT / "robot/body/checks/data/materials.json").read_text())[MATERIAL]["density_g_cm3"] * 1e-6  # kg / mm3
 BOX_PAD = 1.0                           # mm: tool clip box around the cradle's bounds
 SMALL_FACE_MM = 1e-3                    # faces and edges smaller than this are removed from the cut cradle (STEP round trip stays valid)
 PRUNE_MM3 = 0.2                         # a swept copy that removes less than this from the cradle is left out of the B-rep cut
@@ -262,8 +263,8 @@ def build(max_tools=None):
         st["step_rewritten"] = True
     st["save_s"] = round(time.time() - t2, 2)
     v = C.volume(keep)
-    rec.update(volume_mm3=round(v, 1), mass_kg=round(v * PAHT_CF, 6),
-               mass_basis="Exact native STEP volume * 1.22 g/cm3 (PAHT-CF)",
+    rec.update(volume_mm3=round(v, 1), mass_kg=round(v * DENSITY, 6),
+               mass_basis=f"Exact native STEP volume * {DENSITY * 1e6:.2f} g/cm3 ({MATERIAL}, checks/data/materials.json)",
                pelvis_cradle=dict(input_step=src_part["native_step_unmodified"], input_volume_mm3=round(v_in, 1),
                                   dropped_pieces_mm3=dropped, stats=st,
                                   note="hip parts' convex hulls clipped to the cradle box, over the hips.sweeps pose grid (T-dgz6qv)"))

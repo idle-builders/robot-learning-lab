@@ -834,11 +834,11 @@ defects:
   kind: no_scripted_step
   parts:
   - '*_shin_back_hard_cover'
-  - combined__stage2_lower_pelvis_battery_cradle
   state: 'An upstream STEP exists (artifacts/robot/body/assembly/parts), but robot/body/ape-proportions/build.py stretches the mesh and records
-    the STEP as native_step_unmorphed, so the selected body has no STEP. The cradle is a structural carrier: its checks run on the mesh.'
+    the STEP as native_step_unmorphed, so the selected body has no STEP. (The pelvis cradle left this list on 2026-11-22: torso/pelvis_cradle.py
+    writes its B-rep, T-dgz6qv.)'
   fix: 'Same as above: stretch the B-rep in build.py (BRepBuilderAPI_GTransform for the axial scale; a piecewise stretch needs a split, scale,
-    fuse) and write native_step (medium). Do the cradle first: it carries load.'
+    fuse) and write native_step (medium).'
   effort: medium
 # Dashboard study of this builder (robot/body/bom/publish_body.py --study shoulder-shells-parametric --publish): the text is
 # moved verbatim from publish_shoulder_shells.py record() (T-zmmdkm, 2026-11-22); the owning session keeps it current.
