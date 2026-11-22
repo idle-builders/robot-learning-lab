@@ -158,6 +158,8 @@ OPTIONS = {
     "O3": "Horizontal band at the core hem, moving pod on the yaw link",
     "O4": "Ring seam x = 20 about the pitch axis, drum on the pitch link",
     "O5": "Sphere about C, cap on the pitch link",
+    "O6": "D-12 nested: moving piece on the yaw link, seams about the yaw axis (cylinder), lower skin about the pitch axis, slits for the connector",
+    "O7": "Same nesting, V look kept: below the cells (z < 209) the keel edge is a cone about the yaw axis widening toward the crotch",
     "S1": "Diagonal V as sketched (shallow, dips below the pitch axis), moving piece on the pitch link  [numbers only]",
     "S2": "Diagonal V as sketched (shallow), moving piece on the yaw link  [numbers only]",
 }

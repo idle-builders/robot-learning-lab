@@ -15,6 +15,8 @@ import hipsec_lib as C  # noqa: E402
 import hipsec_measure as MS  # noqa: E402
 import hipsec_options as O  # noqa: E402
 import hipsec_sheets as SH  # noqa: E402
+import hipsec_nested as N  # noqa: E402
+import json  # noqa: E402
 
 import matplotlib  # noqa: E402
 matplotlib.use("Agg")
@@ -118,15 +120,19 @@ def main():
     ang_rr = MS.core_outline({n: dict(mesh=body.mesh(n)) for n in ("center_front_shell", "center_back_shell")})
     opts = [a for a in sys.argv[1:] if a in O.OPTIONS] or [o for o in O.OPTIONS if o.startswith("O")]
     for opt in opts:
-        d = O.build(opt, ang_rr)
+        if opt in N.NESTED:
+            nums = json.load(open(SH.HERE / "numbers.json"))
+            d = N.build(opt, [tuple(v) for v in nums[opt]["slits"]["list"]])
+        else:
+            d = O.build(opt, ang_rr)
         extra = []
         for key, col in (("F", F_COL), ("M", M_COL)):
-            sk = d[key]
-            m = SH.skin_mesh(sk, True)
-            link = sk.link
-            extra.append((m.vertices, m.faces, col, link))
-            mv = m.vertices * [-1, 1, 1]
-            extra.append((mv, m.faces[:, ::-1], col, link.replace("R_", "L_") if link != "torso" else "torso"))
+            for sk in SH.plist(d[key]):
+                m = SH.skin_mesh(sk, True)
+                link = sk.link
+                extra.append((m.vertices, m.faces, col, link))
+                mv = m.vertices * [-1, 1, 1]
+                extra.append((mv, m.faces[:, ::-1], col, link.replace("R_", "L_") if link != "torso" else "torso"))
         fig = plt.figure(figsize=(28, 20))
         ax = fig.add_subplot(2, 4, 1)
         ax.imshow(plt.imread(SKETCH)); ax.axis("off"); ax.set_title("sketch.png (reference look)", fontsize=14)

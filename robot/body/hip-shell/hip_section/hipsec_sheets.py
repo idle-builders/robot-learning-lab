@@ -19,6 +19,7 @@ sys.path.insert(0, str(HERE))
 import hipsec_lib as C  # noqa: E402
 import hipsec_measure as MS  # noqa: E402
 import hipsec_options as O  # noqa: E402
+import hipsec_nested as N  # noqa: E402
 
 import matplotlib  # noqa: E402
 matplotlib.use("Agg")
@@ -32,6 +33,7 @@ POSES = [("standing", (0, 0, 0, 0), "k"), ("deep squat -85", (-85, 0, 0, 95), "#
          ("climb step", (-85, -30, -30, 95), "#c2188f"), ("wide squat toes out", (-85, -20, 25, 95), "#2ca02c"),
          ("leg out -45", (0, -45, 0, 0), "#17becf"), ("rear lunge +40", (40, 0, 0, 40), "#8c564b"),
          ("turn yaw +40", (0, -10, 40, 0), "#ff7f0e")]
+POSES_X = POSES + [("turn yaw -40", (-20, 0, -40, 20), "#bcbd22"), ("wide squat toes in", (-85, -20, -25, 95), "#7f7f7f")]
 VIEWS = {  # cut -> (xlim, ylim, xlabel)
     "front y=2": ((-100, 100), (150, 290)), "side x=59": ((-75, 75), (150, 300)),
     "side x=36": ((-75, 75), (150, 300)), "plan z=220": ((-100, 100), (-65, 65)),
@@ -158,7 +160,21 @@ def draw_base(ax, cx, cut):
                 ax.add_patch(MPoly(xy, closed=True, fc="none", ec=COL[p["group"]], lw=0.8, zorder=3))
 
 
+def plist(x):
+    return x.pieces if hasattr(x, "pieces") else [x]
+
+
+def build_option(cx, opt):
+    if opt in N.NESTED:
+        return N.build(opt, [tuple(v) for v in cx.nums[opt]["slits"]["list"]])
+    return O.build(opt, cx.ang_rr)
+
+
 def draw_skin(ax, cut, skin, color, T=None, lw=2.2, z=7, mirror=False):
+    if hasattr(skin, "pieces"):
+        for pc in skin.pieces:
+            draw_skin(ax, cut, pc, color, T, lw, z, mirror)
+        return
     for outer in (True, False):
         m = skin_mesh(skin, outer)
         if mirror:
@@ -168,14 +184,16 @@ def draw_skin(ax, cut, skin, color, T=None, lw=2.2, z=7, mirror=False):
 
 
 def option_sheet(cx, opt):
-    d = O.build(opt, cx.ang_rr)
+    d = build_option(cx, opt)
     F, M = d["F"], d["M"]
     res = cx.nums[opt]
-    eM, eF, _ = MS.seam_edges(d)
+    nested = opt in N.NESTED
+    eM, eF = N.seam_edges_concat(d) if nested else MS.seam_edges(d)[:2]
     gF, gM = F.grid(), M.grid()
+    PX = POSES_X if nested else POSES
     swallow = res["seam"]["swallow_depth_mm"]
-    fig = plt.figure(figsize=(26, 19))
-    gs = fig.add_gridspec(3, 3, height_ratios=[1.0, 1.05, 0.75], hspace=0.42, wspace=0.12)
+    fig = plt.figure(figsize=(26, 25 if nested else 19))
+    gs = fig.add_gridspec(3, 3, height_ratios=[1.0, 1.05 if not nested else 1.5, 0.75], hspace=0.42, wspace=0.12)
     # ---- the owner's sketch beside the front view
     ax = fig.add_subplot(gs[0, 0])
     img = plt.imread(HERE / "owner-sketch-front.png")
@@ -211,7 +229,7 @@ def option_sheet(cx, opt):
             W = eM[sel] @ cx.T(M.link, i)[:3, :3].T + cx.T(M.link, i)[:3, 3]
             p2 = proj(cut, W)
             ax.scatter(p2[:, 0], p2[:, 1], s=1.5, c="#999", zorder=5)
-        for lab, key, col in POSES:
+        for lab, key, col in PX:
             i = cx.idx.get(tuple(float(v) for v in key))
             if i is None:
                 continue
@@ -221,6 +239,8 @@ def option_sheet(cx, opt):
         p2 = proj(cut, eF)
         ax.plot(p2[:, 0], p2[:, 1], ".", color=SEAM_COL, ms=2.5, zorder=8)
         axes_lines(ax, cut)
+        if nested:
+            nested_overlay(ax, cut, d, res)
         ax.set_xlim(*VIEWS[cut][0]); ax.set_ylim(*VIEWS[cut][1]); ax.set_aspect("equal"); ax.grid(alpha=0.25)
         ax.set_xlabel(C.CUTS[cut][3]); ax.set_ylabel("z mm" if cut != "plan z=220" else "")
         ax.set_title(cut + ("  (plan: up = forward)" if cut.startswith("plan") else ""), fontsize=12)
@@ -231,7 +251,7 @@ def option_sheet(cx, opt):
     ax = fig.add_subplot(sub2[0])
     by = {tuple(float(v) for v in re.search(r"\[(.*)\]", r[0]).group(1).split(",")) if "[" in r[0] else (0.0, 0.0, 0.0, 0.0): r
           for r in res["seam"]["by_pose"]}
-    for k, (lab, key, col) in enumerate(POSES):
+    for k, (lab, key, col) in enumerate(PX):
         r = by.get(tuple(float(v) for v in key))
         if r is None:
             continue
@@ -239,7 +259,7 @@ def option_sheet(cx, opt):
         ax.text(min(r[1], 0) - 1, k, f"{r[1]:+.0f}", ha="right", va="center", fontsize=8)
         ax.text(max(r[2], 0) + 1, k, f"{r[2]:+.0f}", ha="left", va="center", fontsize=8)
     ax.axvline(0, color="k", lw=1)
-    ax.set_yticks(range(len(POSES))); ax.set_yticklabels([p[0] for p in POSES], fontsize=8); ax.invert_yaxis()
+    ax.set_yticks(range(len(PX))); ax.set_yticklabels([p[0] for p in PX], fontsize=8); ax.invert_yaxis()
     ax.set_xlim(-75, 75)
     ax.set_xlabel("edge shift vs standing, mm along the skin (- opens the seam, + tucks under the fixed piece)", fontsize=7.5)
     ax.set_title(f"seam travel over the library: retract {res['seam']['retract_max_mm']}, slide in {res['seam']['slide_in_max_mm']} (worst over all 151 poses)", fontsize=9)
@@ -247,7 +267,8 @@ def option_sheet(cx, opt):
     ax.text(0, 1, numbers_text(res), va="top", ha="left", fontsize=6.8, family="monospace")
     # ---- pose strip (side cut x = 59): the moving piece and the leg at each pose
     sub = gs[2, :].subgridspec(1, len(POSES), wspace=0.06)
-    Fm = skin_mesh(F, True)
+    Fms = [skin_mesh(pc, True) for pc in plist(F)]
+    Mms = [skin_mesh(pc, True) for pc in plist(M)]
     for k, (lab, key, col) in enumerate(POSES):
         ax = fig.add_subplot(sub[0, k])
         i = cx.idx.get(tuple(float(v) for v in key))
@@ -261,11 +282,14 @@ def option_sheet(cx, opt):
                 for ln in mesh_lines(p["mesh"], "side x=59", cx.T(p["link"], i)):
                     if len(ln) > 3:
                         ax.add_patch(MPoly(ln, closed=True, fc=COL[p["group"]], ec="none", alpha=0.55, zorder=2))
-        for ln in mesh_lines(Fm, "side x=59"):
-            ax.plot(ln[:, 0], ln[:, 1], color=F_COL, lw=2, zorder=5)
-        for outer in (True,):
-            for ln in mesh_lines(skin_mesh(M, True), "side x=59", cx.T(M.link, i)):
+        for Fm in Fms:
+            for ln in mesh_lines(Fm, "side x=59"):
+                ax.plot(ln[:, 0], ln[:, 1], color=F_COL, lw=2, zorder=5)
+        for Mm in Mms:
+            for ln in mesh_lines(Mm, "side x=59", cx.T(M.link, i)):
                 ax.plot(ln[:, 0], ln[:, 1], color=M_COL, lw=2, zorder=6)
+        if nested:
+            nested_overlay(ax, "side x=59", d, res, T=cx.T(M.link, i), slim=True)
         W = eM @ cx.T(M.link, i)[:3, :3].T + cx.T(M.link, i)[:3, 3]
         p2 = proj("side x=59", W)
         ax.scatter(p2[:, 0], p2[:, 1], s=4, c=SEAM_COL, zorder=8)
@@ -313,10 +337,57 @@ def numbers_text(r):
     rows += ["", "CRADLE ROOM inside the fixed piece (mm to its inner face)"]
     for n, v in r["cradle_room"].items():
         rows.append(f"  {n.replace('combined__', '').replace('Honeycomb_', '')[:34]:34s} {f(v.get('room_min_mm', v.get('room_mm')))}")
+    if "pairs" in s:
+        rows += ["", "SEAMS (both slide along themselves; mm)"]
+        for p in s["pairs"]:
+            rows.append(f"  {p['name'][:56]}")
+            rows.append(f"    tuck at standing {p['nominal_overlap_standing_mm']}  travel retract {p['travel_retract_mm']} / in {p['travel_slide_in_mm']}  swallow {p['swallow_depth_mm']}")
+            rows.append(f"    step on the seam surface {p['step_seam_surface_max_mm']}  step of the skin beside it {p['step_skin_max_mm']} (p95 {p['step_skin_p95_mm']})")
+    if "slits" in r:
+        for q in r["slits"]["info"]:
+            rows.append(f"  SLIT {q['side']}: arc {q['arc_deg']} deg ({q['a_from_deg']}..{q['a_to_deg']} from the top about the pitch axis), width {q['width_mm']} mm (x {q['x_from']}..{q['x_to']})")
     return "\n".join(rows)
 
 
-SHORT = {"O1": "diagonal V, M on pitch link", "O2": "diagonal V, M on yaw link", "O3": "hem band, M on yaw link",
+def nested_overlay(ax, cut, d, res, T=None, slim=False):
+    """The mechanics of O6 / O7 on a view: seams as the circles / arcs about their axes, the pitch drum circle and the slits."""
+    p = d["params"]
+    z = np.linspace(N.Z_LOW, N.Z_B - 2, 40)
+    if cut == "front y=2":
+        for sgn in (-1, 1):   # cap / bore wall (vertical cylinder or cone about the yaw axis): its outline at y = 2
+            ax.plot(59 + sgn * N.rcap(z, p), z, color="#2ca02c", lw=1.6, ls="-", zorder=9)
+        for R_, c in ((N.RT + 2, "#2ca02c"), (N.RT + 5, "#2ca02c")):
+            ax.plot([59 - R_, 59 + R_], [N.Z_B, N.Z_B], color=c, lw=1.0, ls=":", zorder=9)
+        ax.text(59 + N.RT + 6, N.Z_B + 3, "collar / socket (yaw cylinder) seam circle", color="#2ca02c", fontsize=7)
+        for (s1, s2, a1, a2) in d["slits"]:
+            for sgn in (1,):
+                aa = np.linspace(a1, a2, 30)
+                R1 = pitch_R_(s1)
+                ax.fill(np.r_[s1 + 0 * aa, s2 + 0 * aa[::-1]], np.r_[219 + R1 * np.cos(aa), 219 + pitch_R_(s2) * np.cos(aa[::-1])], color="#ffd400", alpha=0.7, zorder=9)
+    elif cut.startswith("side"):
+        x0 = C.CUTS[cut][0][0]
+        Rp = float(O.pitch_R(x0))
+        aa = np.linspace(0, 2 * np.pi, 200)
+        pts = np.c_[-2 + Rp * np.sin(aa), 219 + Rp * np.cos(aa)]
+        if T is not None:     # the pitch axis is on the yaw link: it does not move with pitch; yaw only turns it (not drawn)
+            pass
+        ax.plot(pts[:, 0], pts[:, 1], color="#1f77b4", lw=0.9, ls="--", zorder=9)
+        for (s1, s2, a1, a2) in d["slits"]:
+            if s1 <= x0 <= s2:
+                a = np.linspace(a1, a2, 30)
+                ax.plot(-2 + Rp * np.sin(a), 219 + Rp * np.cos(a), color="#ffd400", lw=5, zorder=9, solid_capstyle="butt")
+    else:
+        t = np.linspace(0, 2 * np.pi, 300)
+        for R_, c, ls, lab in ((float(N.rcap(220, p)), "#2ca02c", "-", "keel seam: circle about yaw axis"),
+                               (N.RT + 2, "#2ca02c", ":", "collar circle (z 252..266)"), (N.RT + 5, "#2ca02c", ":", None)):
+            ax.plot(59 + R_ * np.cos(t), -2 + R_ * np.sin(t), color=c, ls=ls, lw=1.4, zorder=9, label=lab)
+
+
+def pitch_R_(s):
+    return float(O.pitch_R(s))
+
+
+SHORT = {"O6": "D-12 nested, yaw-cylinder seams", "O7": "same, keel edge a cone about yaw","O1": "diagonal V, M on pitch link", "O2": "diagonal V, M on yaw link", "O3": "hem band, M on yaw link",
          "O4": "ring seam x 20, M on pitch link", "O5": "sphere about C, M on pitch link",
          "S1": "sketch-shallow V, M on pitch link", "S2": "sketch-shallow V, M on yaw link"}
 

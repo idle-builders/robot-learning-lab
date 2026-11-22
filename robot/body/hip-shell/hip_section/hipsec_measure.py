@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import hipsec_lib as C  # noqa: E402
 import hipsec_options as O  # noqa: E402
+import hipsec_nested as N  # noqa: E402
 
 SIL_X, SIL_FRONT, SIL_BACK, SKETCH_X = 85.6, -49.5, 59.8, 81.0     # current silhouette; sketch outer line (read off its image)
 LEGS = ("yaw", "pitch", "thigh", "shin")
@@ -109,8 +110,19 @@ def main():
     static = [n for n, p in parts.items() if p["group"] == "static"]
     left = [n for n, p in parts.items() if p["side"] == "L"]
     out = {"poses": len(P), "left_mirror_signs": [SR, SY]}
+    only = [a for a in sys.argv[1:] if a in O.OPTIONS]
+    if only and (HERE / "numbers.json").exists():     # measure only these options, keep the others
+        old = json.load(open(HERE / "numbers.json"))
+        out = {k: v for k, v in old.items() if k not in only}
+    ctx = dict(body=body, parts=parts, TT=TT, TL=TL, TL0=TL0, Q=Q, names=names, q0=q0, world=world, moving_R=moving_R,
+               static=static, left=left, links=links)
     for opt, title in O.OPTIONS.items():
+        if only and opt not in only:
+            continue
         print(opt, title, flush=True)
+        if opt in N.NESTED:
+            out[opt] = N.measure(opt, ctx)
+            continue
         d = O.build(opt, ang_rr)
         F, M = d["F"], d["M"]
         gF, gM = F.grid(), M.grid()
@@ -250,6 +262,7 @@ def main():
                                             if sel.any() else dict(room_mm=None, note="no skin below the cell footprint (open)"))
         res["cradle_room"] = need_rows
         out[opt] = res
+    out = {k: out[k] for k in ["poses", "left_mirror_signs"] + list(O.OPTIONS) if k in out}
     (HERE / "numbers.json").write_text(json.dumps(out, indent=1))
     print("written", HERE / "numbers.json")
 
