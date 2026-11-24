@@ -9,17 +9,17 @@ Frame: +X right, -Y front, +Z up, mm (manifest). Every surface is closed-form; t
            factor at the top and one at the bottom: e(t) = (1 - t^p)^(1/p), t from 0 where the rounding starts to 1 at the
            pole, so the sides roll over smoothly into the top (Z_TOP) and under into the seat (Z_BOT). n is a smootherstep
            blend between the chest and the seat. Rows are spaced along the meridian arc length.
-  openings neck (circle about z), shoulders (ellipse about x), legs: one tool for both legs: everything below the plane
-           z = Z_LEG + K_LEG (Y_YAW - y) (it rises toward the front where the thigh swings up) except the keel between the
-           legs, a U seen from the front (sides x = +-K_A, half-ellipse bottom K_B below K_Z); keel sides meet the plane in a
-           rolling-ball round R_LC. Sized from the library sweep of the thigh, connector, roll parts and shin.
-  seam     per leg a sphere about a point on the hip yaw axis (X_YAW, Y_YAW, Z_S), radius R_S (a surface of revolution about
-           the yaw axis, so the hip piece turns inside the core at a constant gap G): hip piece = skin inside it, core = the
-           rest. R_S / Z_S are bounded by the fixed internals the hip piece sweeps past at hip yaw +-40 (chassis, cells 05).
+  openings neck (circle about z), shoulders (ellipse about x); per leg ONE opening in the moving piece: the sector about the
+           hip pitch axis from O_TB (back) through the bottom to O_TF (front), outside the hub radius O_R0 (corners O_RK),
+           outboard of x = O_X0 and inside the seam profile (so the core's seam edge is its crotch-side border); tool edges
+           rounded O_RF; every wall edge of the cut pieces rounded RIM. Sized by step need: where the right leg's parts
+           (library, 151 poses, yaw-link frame) cross the wall band (step why draws it).
+  seam     per leg a superellipse of revolution about the hip yaw axis: rho(z) = S_A (1 - |(z - S_ZC) / S_C|^S_P)^(1/S_P)
+           (constant gap G when the hip turns): hip piece = skin inside it, core = the rest.
   wall     inner skin = outer skin offset by WALL along the surface normal (grid points offset, same interpolation).
 
 Steps (run from the worktree root under memguard; scratch in .cache/work/pelvis-form, renders in ART/renders):
-  build | contact | pieces | uncut | inside | clear   [--set NAME=VALUE --tag=-name for a what-if variant]
+  need | build | contact | why | pieces | uncut | inside | clear   [--set NAME=VALUE --tag=-name for a what-if variant]
 """
 from __future__ import annotations
 
@@ -54,8 +54,8 @@ P = {  # name: (value, unit, meaning)
     "PT_A": (9.0, "-", "top rounding exponent, half width"),
     "ZT_B": (362.0, "mm (z)", "top rounding start of the half depth (side view)"),
     "PT_B": (3.2, "-", "top rounding exponent, half depth"),
-    "ZB_A": (262.0, "mm (z)", "bottom rounding start of the half width (front view seat)"),
-    "PB_A": (3.4, "-", "bottom rounding exponent, half width"),
+    "ZB_A": (228.0, "mm (z)", "bottom rounding start of the half width (front view seat)"),
+    "PB_A": (3.5, "-", "bottom rounding exponent, half width"),
     "ZB_B": (215.0, "mm (z)", "bottom rounding start of the half depth (side view seat)"),
     "PB_B": (2.5, "-", "bottom rounding exponent, half depth"),
     "WALL": (2.0, "mm", "printed shell wall (offset of the outer skin)"),
@@ -66,17 +66,24 @@ P = {  # name: (value, unit, meaning)
     "SH_Z": (351.5, "mm (z)", "shoulder opening centre z"),
     "SH_A": (21.5, "mm", "shoulder opening half width (y)"),
     "SH_B": (26.0, "mm", "shoulder opening half height (z)"),
-    "K_A": (13.2, "mm", "keel half width (leg opening inner edges, x = +-K_A)"),
-    "K_Z": (220.0, "mm (z)", "keel: height where the straight sides turn into the half-ellipse bottom (cell 08 axis)"),
-    "K_B": (17.0, "mm", "keel: depth of the half-ellipse bottom below K_Z"),
-    "Z_LEG": (245.0, "mm (z)", "leg opening plane height above the hip yaw axis (y Y_YAW)"),
-    "K_LEG": (0.28, "-", "leg opening plane rise toward the front (dz / -dy)"),
-    "R_LC": (22.0, "mm", "leg opening corner round (between the plane and the keel side)"),
-    # seam
+    # leg opening (right; left mirrored): one rounded outline in the moving piece, sized from the library sweep (step need)
+    "O_TF": (40.0, "deg", "front edge of the leg opening: angle about the pitch axis from the top, + toward the front"),
+    "O_TB": (-60.0, "deg", "back edge of the leg opening (same angle, negative = toward the back)"),
+    "O_R0": (10.0, "mm", "hub: the opening keeps the skin within this radius of the pitch axis (side wall round the pitch output)"),
+    "O_RK": (8.0, "mm", "corner round between the hub arc and the front / back edges (side view)"),
+    "O_X0": (15.5, "mm (x)", "inner edge of the opening under the hip (plane x = O_X0)"),
+    "O_W": (0.0, "mm", "opening bound inside the seam profile (0: the opening runs out to the seam, whose core edge is its crotch-side border)"),
+    "O_RF": (9.0, "mm", "corner round of the opening's inner corners (tool edge fillet)"),
+    "RIM": (0.9, "mm", "round on every opening's wall edge (outer and inner)"),
+    # seam: superellipse of revolution about the hip yaw axis: rho(z) = S_A (1 - |(z - S_ZC) / S_C|^S_P)^(1 / S_P)
     "X_YAW": (59.0, "mm (x)", "hip yaw axis x (right; left mirrored)"),
     "Y_YAW": (2.0, "mm (y)", "hip yaw axis y"),
-    "Z_S": (225.0, "mm (z)", "seam sphere centre height on the yaw axis"),
-    "R_S": (48.0, "mm", "seam sphere radius"),
+    "Y_P": (2.0, "mm (y)", "hip pitch axis y"),
+    "Z_P": (219.0, "mm (z)", "hip pitch axis z"),
+    "S_A": (56.5, "mm", "seam profile: largest radius about the yaw axis"),
+    "S_ZC": (210.0, "mm (z)", "seam profile: height of the largest radius"),
+    "S_C": (52.0, "mm", "seam profile: half height (top of the seam on the yaw axis at S_ZC + S_C)"),
+    "S_P": (3.0, "-", "seam profile exponent (2 = ellipse, higher = straighter sides)"),
     "G": (0.6, "mm", "seam gap (hairline)"),
 }
 
@@ -348,31 +355,88 @@ def _box(x0, x1, y0, y1, z0, z1):
     return bd.Solid.make_box(x1 - x0, y1 - y0, z1 - z0, bd.Plane(origin=(x0, y0, z0)))
 
 
-def leg_tools(q):
-    """Both leg openings as one tool: everything below the plane z = Z_LEG + K_LEG (Y_YAW - y) except the keel between the
-    legs, whose outline seen from the front is a U: straight sides x = +-K_A above K_Z and a half ellipse below (half
-    width K_A, depth K_B), extruded along y. The keel sides meet the plane in a rolling-ball round R_LC."""
+def seam_rho(q, z, dr=0.0):
+    """Seam profile: radius about the hip yaw axis at height z (0 outside the profile's height range)."""
+    t = np.clip(np.abs((np.asarray(z, float) - q["S_ZC"]) / (q["S_C"] + dr)), 0, 1)
+    return (q["S_A"] + dr) * (1 - t ** q["S_P"]) ** (1 / q["S_P"])
+
+
+def revolved(q, side, dr=0.0, n=90):
+    """Solid of revolution about the hip yaw axis bounded by the seam profile grown by dr (radius and half height)."""
+    bd = _bd()
+    a, c, pp = q["S_A"] + dr, q["S_C"] + dr, q["S_P"]
+    psi = np.linspace(-np.pi / 2, np.pi / 2, n)
+    rho = a * np.abs(np.cos(psi)) ** (2 / pp)
+    z = q["S_ZC"] + c * np.sign(np.sin(psi)) * np.abs(np.sin(psi)) ** (2 / pp)
+    pts = [bd.Vector(float(r_), 0, float(z_)) for r_, z_ in zip(rho, z)]
+    pts[0], pts[-1] = bd.Vector(0, 0, pts[0].Z), bd.Vector(0, 0, pts[-1].Z)
+    crv = bd.Edge.make_spline(pts)
+    ax = bd.Edge.make_line(pts[-1], pts[0])
+    face = bd.Face(bd.Wire([crv, ax]))
+    sol = bd.Solid.revolve(face, 360, bd.Axis((0, 0, 0), (0, 0, 1)))
+    return sol.translate((side * q["X_YAW"], q["Y_YAW"], 0))
+
+
+def opening_tool(q, side=+1):
+    """Leg opening of one moving piece: the sector about the pitch axis from O_TB (back) through the bottom to O_TF (front),
+    outside the hub radius O_R0 (hub corners rounded O_RK), outboard of the plane x = O_X0, and inside the seam profile
+    shrunk by the rim O_W; the tool's inner edges are rounded O_RF (so the outline on the skin is one rounded loop)."""
     bd = _bd()
     from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
-    a = np.degrees(np.arctan(q["K_LEG"]))
-    big = _box(-300, 300, -200, 200, -300, 0)
-    big = big.rotate(bd.Axis((0, 0, 0), (1, 0, 0)), -a).translate((0, q["Y_YAW"], q["Z_LEG"]))
-    ka, kb, kz = q["K_A"], q["K_B"], q["K_Z"]
-    side = _box(-ka, ka, -250, 250, kz, kz + 300)
-    ell = bd.Solid.make_cylinder(ka, 500, bd.Plane(origin=(0, -250, 0), x_dir=(1, 0, 0), z_dir=(0, 1, 0)))
-    ell = bd.scale(ell, (1.0, 1.0, kb / ka)).translate((0, 0, kz))
-    keel = boolean("fuse", side, [ell]).solids()[0]
-    t = boolean("cut", big, [keel]).solids()[0]
-    def on_plane(c):
-        return abs((c.Z - q["Z_LEG"]) - q["K_LEG"] * (q["Y_YAW"] - c.Y)) < 1e-3
-    edges = [e for e in t.edges() if abs(abs(e.center().X) - ka) < 1e-3 and on_plane(e.center())]
-    mk = BRepFilletAPI_MakeFillet(t.wrapped)
+    yc, zc = q["Y_P"], q["Z_P"]
+
+    def P(th, r):
+        return (yc - r * np.sin(np.radians(th)), zc + r * np.cos(np.radians(th)))
+    th = np.linspace(q["O_TF"], 360 + q["O_TB"], 40)
+    with bd.BuildSketch() as sk:                        # local (u, v) = world (y, z)
+        with bd.Locations((yc, zc)):
+            bd.Circle(130)
+            bd.Circle(q["O_R0"], mode=bd.Mode.SUBTRACT)
+        bd.Polygon(*([(yc, zc)] + [P(t, 300) for t in th]), align=None, mode=bd.Mode.INTERSECT)
+        corners = [v for v in sk.vertices() if abs(np.hypot(v.X - yc, v.Y - zc) - q["O_R0"]) < 1e-3]
+        bd.fillet(corners, q["O_RK"])
+    face = sk.sketch.faces()[0].moved(bd.Plane.YZ.location).translate((q["O_X0"], 0, 0))
+    sec = bd.Solid.extrude(face, bd.Vector(160, 0, 0))
+    tool = boolean("common", sec, [revolved(q, +1, -q["O_W"])]).solids()
+    tool = max(tool, key=lambda s_: s_.volume)
+    edges = [e for e in tool.edges() if e.center().X < 100 and e.length > 1.0 and
+             not abs(np.hypot(e.center().Y - yc, e.center().Z - zc) - 130) < 1]
+    inner = [e for e in edges if abs(e.center().X - q["O_X0"]) < 1e-3 or
+             (e.center().X > q["O_X0"] + 1e-3 and _on_rev(q, e.center(), -q["O_W"]))]
+    tool, n = fillet_greedy(tool, inner, q["O_RF"])
+    print(f"  opening tool: {n} of {len(inner)} inner edges rounded")
+    return tool if side > 0 else tool.mirror(bd.Plane.YZ)
+
+
+def fillet_greedy(shape, edges, r):
+    """Fillet as many of the edges as OpenCascade takes (all at once first, then one by one) -> (shape, count)."""
+    bd = _bd()
+    from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+
+    def tryf(es):
+        mk = BRepFilletAPI_MakeFillet(shape.wrapped)
+        for e in es:
+            mk.Add(float(r), e.wrapped)
+        try:
+            mk.Build()
+        except Exception:  # noqa: BLE001
+            return None
+        if not mk.IsDone():
+            return None
+        out = bd.Solid(mk.Shape())
+        return out if out.is_valid else None
+    out = tryf(edges)
+    if out is not None:
+        return out, len(edges)
+    ok = []
     for e in edges:
-        mk.Add(float(q["R_LC"]), e.wrapped)
-    mk.Build()
-    if not mk.IsDone():
-        raise RuntimeError("leg tool fillet failed")
-    return bd.Solid(mk.Shape())
+        if tryf(ok + [e]) is not None:
+            ok.append(e)
+    return (tryf(ok) if ok else shape), len(ok)
+
+
+def _on_rev(q, c, dr):
+    return abs(np.hypot(c.X - q["X_YAW"], c.Y - q["Y_YAW"]) - float(seam_rho(q, c.Z, dr))) < 0.05
 
 
 def neck_tool(q):
@@ -389,12 +453,30 @@ def shoulder_tool(q, side=+1):
     return c if side > 0 else c.mirror(bd.Plane.YZ)
 
 
-def seam_ball(q, side=+1, dr=0.0):
+def round_rims(shape, r):
+    """Round every wall edge an opening left (outer and inner): all edges of the hollow skin that are not the B-spline
+    surface's own closure seam or poles."""
     bd = _bd()
-    return bd.Solid.make_sphere(q["R_S"] + dr).translate((side * q["X_YAW"], q["Y_YAW"], q["Z_S"]))
+    from OCP.BRep import BRep_Tool
+    from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+    from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE
+    from OCP.TopExp import TopExp
+    from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape
+    m = TopTools_IndexedDataMapOfShapeListOfShape()
+    TopExp.MapShapesAndAncestors_s(shape.wrapped, TopAbs_EDGE, TopAbs_FACE, m)
+    es = []
+    for e in shape.edges():
+        if BRep_Tool.Degenerated_s(e.wrapped):
+            continue
+        fs = [f for f in m.FindFromKey(e.wrapped)]
+        if len(fs) != 2 or fs[0].IsSame(fs[1]):
+            continue
+        es.append(e)
+    out, n = fillet_greedy(shape, es, r)
+    return out, f"{n} of {len(es)}"
 
 
-def build(q=None, log=print):
+def build(q=None, log=print, rims=True):
     """-> dict of solids: 'skin' (outer, uncut), 'core', 'R_hip', 'L_hip' (2 mm shells with every opening)."""
     q = q or pv()
     t = time.time()
@@ -402,13 +484,20 @@ def build(q=None, log=print):
     Si = skin_solid(q, q["WALL"])
     H = boolean("cut", S, [Si])
     log(f"  hollow skin {time.time() - t:.0f}s")
-    tools = [neck_tool(q), shoulder_tool(q, +1), shoulder_tool(q, -1), leg_tools(q)]
+    tools = [neck_tool(q), shoulder_tool(q, +1), shoulder_tool(q, -1), opening_tool(q, +1), opening_tool(q, -1)]
+    log(f"  tools {time.time() - t:.0f}s")
     Ho = boolean("cut", H, tools)
-    log(f"  openings {time.time() - t:.0f}s")
+    Ho = max(Ho.solids(), key=lambda s_: s_.volume)
+    log(f"  openings {time.time() - t:.0f}s ({len(Ho.edges())} edges)")
     out = {"skin": S}
-    for s, nm in ((+1, "R_hip"), (-1, "L_hip")):
-        out[nm] = boolean("common", Ho, [seam_ball(q, s, -q["G"] / 2)])
-    out["core"] = boolean("cut", Ho, [seam_ball(q, +1, q["G"] / 2), seam_ball(q, -1, q["G"] / 2)])
+    for s_, nm in ((+1, "R_hip"), (-1, "L_hip")):
+        out[nm] = boolean("common", Ho, [revolved(q, s_, -q["G"] / 2)])
+    out["core"] = boolean("cut", Ho, [revolved(q, +1, q["G"] / 2), revolved(q, -1, q["G"] / 2)])
+    if rims:
+        for k in ("core", "R_hip", "L_hip"):
+            sol = max(out[k].solids(), key=lambda s_: s_.volume)
+            out[k], n = round_rims(sol, q["RIM"])
+            log(f"  {k}: {n} rim edges rounded {time.time() - t:.0f}s")
     log(f"  pieces {time.time() - t:.0f}s " + " ".join(f"{k} {len(v.solids())} solid(s) {v.volume / 1000:.0f} cm3" for k, v in out.items()))
     return out
 
@@ -542,14 +631,97 @@ def step_clear(args):
     print(json.dumps(out, indent=1))
 
 
+LEG_LINKS = ("R_pitch_link", "R_roll_link", "R_shin", "R_ankle_pitch", "R_foot")
+
+
+def leg_points(body, per_mm2=0.6):
+    """Surface points of the right leg below the yaw link over the library poses, in the yaw-link frame (cached)."""
+    f = SCR / "legpts.npz"
+    if f.exists():
+        d = np.load(f)
+        return d["P"].astype(float), d["pose"], d["part"], d["names"], d["labels"]
+    from checks import core as CC
+    names = [n for n, p in body.parts.items() if p["owning_link"] in LEG_LINKS and p.get("role") not in SKIP_ROLES and p.get("mesh")]
+    pts = sample_pts(body, names, per_mm2=per_mm2, cap=15000)
+    names = list(pts)
+    P, pose, part, labels = [], [], [], []
+    for k, (lab, fam, qq) in enumerate(CC.pose_set(body, "library")):
+        iTy = np.linalg.inv(body.link_T("R_yaw_link", qq))
+        for j, n in enumerate(names):
+            M = iTy @ body.link_T(body.parts[n]["owning_link"], qq)
+            W = pts[n] @ M[:3, :3].T + M[:3, 3]
+            W = W[(W[:, 2] > 150) & (W[:, 2] < 300) & (W[:, 0] > -20) & (np.abs(W[:, 1]) < 90)]
+            P.append(W); pose.append(np.full(len(W), k)); part.append(np.full(len(W), j))
+        labels.append(lab)
+    SCR.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(f, P=np.vstack(P).astype(np.float32), pose=np.concatenate(pose), part=np.concatenate(part),
+                        names=np.array(names), labels=np.array(labels))
+    return leg_points(body)
+
+
+def skin_hits(q, P, C=2.0, nu=400, nv=300):
+    """Skin grid points whose wall band (outer surface + C down to the inner surface - C) a leg point enters -> grid, mask,
+    index of the hitting points."""
+    from scipy.spatial import cKDTree
+    G = skin_grid(q, nu, nv)
+    N = grid_normals(G)
+    S, NS = G.reshape(-1, 3), N.reshape(-1, 3)
+    P = P[(P[:, 0] > 0) & (P[:, 2] > 180) & (P[:, 2] < 275)]
+    P = np.unique(np.round(P / 0.5).astype(np.int32), axis=0) * 0.5
+    dist, i = cKDTree(S).query(P, workers=4)
+    sd = np.einsum("ij,ij->i", P - S[i], NS[i])
+    h = (sd > -q["WALL"] - C) & (sd < C) & (dist < 6)
+    m = np.zeros(len(S), bool)
+    m[i[h]] = True
+    return G, m.reshape(G.shape[:2]), h
+
+
+def in_opening(q, X, margin=0.0):
+    """Approximate membership of points in the right leg opening (fillets ignored), shrunk by margin (mm)."""
+    th = np.degrees(np.arctan2(-(X[:, 1] - q["Y_P"]), X[:, 2] - q["Z_P"]))
+    th = np.where(th < q["O_TF"], th + 360, th)
+    r = np.hypot(X[:, 1] - q["Y_P"], X[:, 2] - q["Z_P"])
+    rho = np.hypot(X[:, 0] - q["X_YAW"], X[:, 1] - q["Y_YAW"])
+    dth = np.degrees(margin / np.maximum(r, 1))
+    return ((th >= q["O_TF"] + dth) & (th <= 360 + q["O_TB"] - dth) & (r >= q["O_R0"] + margin) & (X[:, 0] >= q["O_X0"] + margin)
+            & (rho <= seam_rho(q, X[:, 2], -q["O_W"]) - margin))
+
+
+def step_need(args):
+    """Where the right leg (library sweep, yaw-link frame) crosses the skin wall, and whether the opening covers it."""
+    q = pv()
+    body = load_body()
+    P, pose, part, names, labels = leg_points(body)
+    G, H, h = skin_hits(q, P)
+    X = G[H & (G[..., 0] > 0)]
+    th = np.degrees(np.arctan2(-(X[:, 1] - q["Y_P"]), X[:, 2] - q["Z_P"]))
+    th = np.where(th < 0, th + 360, th)
+    rho = np.hypot(X[:, 0] - q["X_YAW"], X[:, 1] - q["Y_YAW"])
+    r = np.hypot(X[:, 1] - q["Y_P"], X[:, 2] - q["Z_P"])
+    print("hit skin points", len(X), f"theta {th.min():.0f}..{th.max():.0f}  x {X[:, 0].min():.1f}..  r min {r.min():.1f}")
+    for z0 in range(185, 265, 10):
+        m = (X[:, 2] >= z0) & (X[:, 2] < z0 + 10)
+        if m.any():
+            print(f"  z {z0}..{z0 + 10}: x min {X[m, 0].min():5.1f}  rho max {rho[m].max():5.1f}  (opening rho {float(seam_rho(q, z0 + 5, -q['O_W'])):5.1f})")
+    for t0 in range(0, 360, 15):
+        m = (th >= t0) & (th < t0 + 15)
+        if m.any():
+            print(f"  theta {t0:3d}: x {X[m, 0].min():5.1f}..{X[m, 0].max():5.1f}  r {r[m].min():4.1f}..{r[m].max():4.1f}")
+    out = ~in_opening(q, X, 1.0)
+    print("hit points outside the opening (1 mm margin):", int(out.sum()))
+    if out.any():
+        Y = X[out]
+        print(np.round(Y[np.argsort(Y[:, 2])][:: max(1, len(Y) // 15)], 1))
+
+
 POSES = [  # (label, joint deltas, view)
     ("standing, front", {}, VIEWS["front"]), ("standing, side", {}, VIEWS["side"]), ("standing, back", {}, VIEWS["back"]),
     ("standing, 3/4", {}, VIEWS["3/4"]),
     ("R hip yaw 30, 3/4", {"R_hip_yaw": 30.0}, VIEWS["3/4"]),
-    ("climb step (R -85 / -30 / 30, knee 95), 3/4", {"R_hip_pitch": -85.0, "R_hip_roll": -30.0, "R_hip_yaw": 30.0, "R_knee": 95.0}, VIEWS["3/4"]),
-    ("deep squat (both -85, knees 95), 3/4", {"R_hip_pitch": -85.0, "L_hip_pitch": -85.0, "R_knee": 95.0, "L_knee": 95.0}, VIEWS["3/4"]),
-    ("legs out (roll -25 both), front", {"R_hip_roll": -25.0, "L_hip_roll": -25.0}, VIEWS["front"]),
-    ("R pitch 45, roll -24, back", {"R_hip_pitch": 45.0, "R_hip_roll": -24.0}, VIEWS["3/4 back"]),
+    ("climb step (R pitch -85 / roll -30 / yaw 30, knee 95)", {"R_hip_pitch": -85.0, "R_hip_roll": -30.0, "R_hip_yaw": 30.0,
+                                                               "R_knee": 95.0}, VIEWS["3/4"]),
+    ("deep squat (both pitch -85, knees 95)", {"R_hip_pitch": -85.0, "L_hip_pitch": -85.0, "R_knee": 95.0, "L_knee": 95.0}, VIEWS["3/4"]),
+    ("legs out (roll 25 both), front", {"R_hip_roll": -25.0, "L_hip_roll": -25.0}, VIEWS["front"]),
 ]
 
 
@@ -570,38 +742,64 @@ def step_pieces(args):
 
 
 def step_contact(args):
-    """Contact sheet: the uncut skin (front, side, 3/4) and the cut pieces at standing and in the poses, plain grey."""
+    """The owner sheet: the cut pieces at standing (front / side / back / 3/4) and in the four poses, plain light grey."""
     body = load_body()
     sc = scene(body)
-    pieces = load_pieces(("skin", "core", "R_hip", "L_hip"))
-    ms = piece_meshes(pieces)
-    skin = {"skin": (ms["skin"], "torso", NEWC)}
+    pieces = load_pieces(("core", "R_hip", "L_hip"))
+    ms = piece_meshes(pieces, 0.03, 0.08)
     cut = {k: (ms[k], LINK[k], NEWC) for k in ("core", "R_hip", "L_hip")}
-    crop = np.array([[x, y, z] for x in (-125, 125) for y in (-85, 85) for z in (150, 410)], float)
+    crop = np.array([[x, y, z] for x in (-120, 120) for y in (-85, 85) for z in (120, 410)], float)
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    jobs = [("uncut skin, front", {}, VIEWS["front"], skin), ("uncut skin, side", {}, VIEWS["side"], skin),
-            ("uncut skin, 3/4", {}, VIEWS["3/4"], skin)] + [(lab, dq, w, cut) for lab, dq, w in POSES]
-    fig, axs = plt.subplots(3, 4, figsize=(20, 17))
-    for k, (lab, dq, w, new) in enumerate(jobs):
+    fig, axs = plt.subplots(2, 4, figsize=(24, 15.5))
+    for k, (lab, dq, w) in enumerate(POSES):
         q = {**body.standing, **dq}
-        img = ray_image(posed_items(body, sc, new, q, arms=abs(np.asarray(w, float)[0]) < 0.9), w, crop, 700)
+        img = ray_image(posed_items(body, sc, cut, q, arms=abs(np.asarray(w, float)[0]) < 0.9), w, crop, 900)
         ax = axs.flat[k]
         ax.imshow(img)
         ax.axis("off")
-        ax.set_title(lab, fontsize=12)
-    for ax in list(axs.flat)[len(jobs):]:
-        ax.axis("off")
+        ax.set_title(lab, fontsize=15)
     plt.tight_layout()
     p = ART / "renders" / f"contact{args.tag}.png"
-    plt.savefig(p, dpi=80)
+    plt.savefig(p, dpi=75)
     print(p)
+
+
+def step_why(args):
+    """Drawing: the uncut skin, red where the right leg (library, 151 poses) passes through the 2 mm wall (+2 mm), mirrored
+    for the left; amber where the skin lies within 48 mm of the hip yaw axis between z 206 and 256 is NOT (cells 08 / 09
+    limit how far the yaw-turning piece may reach there)."""
+    import trimesh
+    q = pv()
+    body = load_body()
+    sc = scene(body)
+    P = leg_points(body)[0]
+    G, H, _ = skin_hits(q, P, nu=220, nv=200)
+    # mirror: grid column u <-> the column at x -> -x (u -> pi - u)
+    nu = G.shape[1]
+    j = (nu // 2 - np.arange(nu)) % nu
+    Hm = H | H[:, j]
+    m = skin_mesh(q, nu=220, nv=200)
+    V = m.vertices
+    hv = np.zeros(len(V), bool)
+    hv[: (G.shape[0] - 2) * nu] = Hm[1:-1].ravel()
+    fh = hv[m.faces].any(1)
+    new = {}
+    for key, sel, col in (("free", ~fh, NEWC), ("hit", fh, np.array([0.86, 0.33, 0.28]))):
+        sub = trimesh.Trimesh(V, m.faces[sel], process=False)
+        sub.metadata["nrm"] = m.metadata["nrm"]
+        new[key] = (sub, "torso", col)
+    jobs = [("front", {}, VIEWS["front"]), ("side", {}, VIEWS["side"]), ("from below, front 3/4", {}, VIEWS["below 3/4"]),
+            ("back", {}, VIEWS["back"])]
+    crop = np.array([[x, y, z] for x in (-120, 120) for y in (-85, 85) for z in (120, 410)], float)
+    sheet(body, sc, new, jobs, ART / "renders" / "why-leg-crossing.png",
+          "Red: where the leg crosses the closed skin over the 151 library poses (both legs) - it must be open there", crop=crop)
 
 
 def cli():
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["uncut", "inside", "build", "pieces", "clear", "contact"])
+    ap.add_argument("step", choices=["uncut", "inside", "build", "pieces", "clear", "contact", "need", "why"])
     ap.add_argument("--tag", default="")
     ap.add_argument("--set", action="append", default=[], help="NAME=VALUE: a what-if variant (own B-rep folder, see --tag)")
     a = ap.parse_args()
@@ -611,7 +809,7 @@ def cli():
     if a.set:
         BREP["dir"] = SCR / f"brep{a.tag}"
     t = time.time()
-    {"uncut": step_uncut, "inside": step_inside, "build": step_build, "pieces": step_pieces, "clear": step_clear, "contact": step_contact}[a.step](a)
+    {"uncut": step_uncut, "inside": step_inside, "build": step_build, "pieces": step_pieces, "clear": step_clear, "contact": step_contact, "need": step_need, "why": step_why}[a.step](a)
     print(f"{time.time() - t:.0f}s")
 
 
