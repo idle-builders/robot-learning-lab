@@ -1,4 +1,4 @@
-# Cove-50 body definition for robot/body/torso/pelvis_cradle.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
+# APE0 body definition for robot/body/torso/pelvis_cradle.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
 # The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
 # parts it owns and what each is (parts), and how they go together (assembly). robot/body/bom/build.py and the checks only
 # read it and report what is missing, naming this file. Cradle entry moved here from ape-proportions/build.bom.yaml on
@@ -26,10 +26,18 @@ generators:
     timeout_s: 1800
   notes: The motor-refit cradle STEP (build_pelvis) minus the narrower hips (hips.sweeps, the pose grid of hips.cut_cradle), each swept hip part
     as its convex hull grown about hips.CLEARANCE and clipped to the cradle box; manifold3d prunes the copies that remove under 0.2 mm3 (4923 ->
-    308), OCC cuts the rest one by one (about 7 min). roll_flip_checks build_manifest swaps it in (pelvis_cradle.swap_parts). Hulls fill the hip
+    308), OCC cuts the rest one by one (about 7 min). the compose entry below swaps it into the roll-flip manifest (pelvis_cradle.swap_parts). Hulls fill the hip
     parts' hollows, so the B-rep removes 913 mm3 more than the mesh cut (21412 vs 22349 mm3), mostly the floor under the lower cell.
   after:
   - ape-proportions
+compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
+- id: pelvis-cradle
+  into: roll-flip
+  call: robot/body/torso/pelvis_cradle.py:swap_parts
+  takes: parts
+  after: [torso-screws]
+  needs: [pelvis-cradle]
+  notes: the pelvis cradle as B-rep after the narrower hips (T-dgz6qv); replaces the swap import roll_flip_checks.py had on this branch
 parts:
 - match: combined__stage2_lower_pelvis_battery_cradle
   kind: printed
