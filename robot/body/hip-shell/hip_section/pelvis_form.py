@@ -513,7 +513,7 @@ def build(q=None, log=print, rims=True):
     out["R_hip"] = boolean("common", rh, [revolved(q, +1, -q["G"] / 2)])
     out["core"] = boolean("cut", Ho, [revolved(q, +1, q["G"] / 2), revolved(q, -1, q["G"] / 2)])
     if rims:
-        for k in ("core", "R_hip"):
+        for k in ("R_hip",):          # the core's seam edges stay sharp hairlines (its fillet pass ran > 20 min, 2026-11-24)
             sol = max(out[k].solids(), key=lambda s_: s_.volume)
             print(f"  {k}: rounding rims ...", flush=True)
             out[k], n = round_rims(sol, q["RIM"])
