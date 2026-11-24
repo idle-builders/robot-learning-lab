@@ -124,3 +124,8 @@ parts:
         motor-refit STEP is a different (14.5 mm longer) part, so its proof does not carry over. Setup left as is; not re-proven; fem_setup reports
         setups_not_checked 1.'
   section: Waist / pelvis
+# Configured values of this builder (robot/body/bom/bom_config.py); the single source.
+config:
+  NAME:
+    value: combined__stage2_lower_pelvis_battery_cradle
+    doc: the manifest part this builder rebuilds (its material is the part entry's process.material)

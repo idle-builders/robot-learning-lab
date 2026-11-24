@@ -2343,3 +2343,49 @@ config:
   COLUMN_BOTTOM_SIZE:
     value: [[29.0, 19.0], [34.0, 24.0]]
     doc: inner / outer
+  # robot/body/ape-proportions/hips.py module constants (moved 2026-11-24, torso-screws branch)
+  HIPS_LEG_IN:
+    value: 12.0
+    unit: mm
+    doc: legs move this far inward below the hip-pitch servo
+    decision: owner 2026-11-13/14 (Idle T-xdcjn9)
+  HIPS_FOOT_IN:
+    value: 4.0
+    unit: mm
+    doc: feet sit this far inward of the old stance (with the splay)
+    decision: owner 2026-11-13/14 (Idle T-xdcjn9)
+  HIPS_SPLAY_DEG:
+    value: 2.68
+    unit: deg
+    doc: 'standing splay: hip roll -SPLAY, ankle roll +SPLAY; 171 mm hip-roll axis to ankle: sin(2.68 deg) * 171 = 8 mm outward at the foot'
+  HIPS_SERVO_OUT:
+    value: 12.0
+    unit: mm
+    doc: the hip-pitch servos slide back to their original place along their own axis
+    decision: owner 2026-11-14
+  HIPS_STEP_Z:
+    value: [250.0, 262.0]
+    unit: mm
+    doc: hip-yaw-link fasteners below STEP_Z[0] belong to the hip-pitch servo and move with it
+  HIPS_MOVED_LINKS:
+    value: [pitch_link, roll_link, shin, ankle_pitch, foot]
+    doc: leg links (per side) that move inward with the legs
+  HIPS_MOVED_JOINTS:
+    value: [hip_pitch, hip_roll, knee, ankle_pitch, ankle_roll]
+    doc: leg joints (per side) whose origins move inward with the legs
+  HIPS_CLEARANCE:
+    value: 1.5
+    unit: mm
+    doc: growth of the swept hip parts when the pelvis cradle is cut around them (hips.cut_cradle, torso/pelvis_cradle.py)
+  HIPS_SWEEP_YAW_LINK_YAW:
+    value: [-45.0, 45.0, 2.5]
+    unit: deg
+    doc: '[lo, hi, step] hip yaw swept for the yaw link in the cradle cut (hips.sweeps)'
+  HIPS_SWEEP_YAW:
+    value: [-45.0, 45.0, 7.5]
+    unit: deg
+    doc: '[lo, hi, step] hip yaw of the yaw x pitch grid swept for the pitch and roll links in the cradle cut (hips.sweeps)'
+  HIPS_SWEEP_PITCH:
+    value: [-65.0, 45.0, 5.0]
+    unit: deg
+    doc: '[lo, hi, step] hip pitch of that grid (hips.sweeps)'

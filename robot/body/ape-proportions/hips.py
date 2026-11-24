@@ -13,18 +13,23 @@
 from __future__ import annotations
 
 import itertools
+import sys
+from pathlib import Path
 
 import numpy as np
 import trimesh
 
-LEG_IN = 12.0
-FOOT_IN = 4.0
-SPLAY_DEG = 2.68            # 171 mm hip-roll axis to ankle: sin(2.68 deg) * 171 = 8 mm outward at the foot
-SERVO_OUT = 12.0          # owner 2026-11-14: the hip-pitch servos slide back to their original place along their own axis
-STEP_Z = (250.0, 262.0)     # hip-yaw-link fasteners below STEP_Z[0] belong to the hip-pitch servo and move with it
-MOVED_LINKS = ("pitch_link", "roll_link", "shin", "ankle_pitch", "foot")
-MOVED_JOINTS = ("hip_pitch", "hip_roll", "knee", "ankle_pitch", "ankle_roll")
-CLEARANCE = 1.5
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bom"))
+import bom_config as BOM_CONFIG  # noqa: E402
+CFG = BOM_CONFIG.section("ape-proportions-build")   # configured values: robot/body/ape-proportions/build.bom.yaml config: HIPS_*
+LEG_IN = CFG["HIPS_LEG_IN"]
+FOOT_IN = CFG["HIPS_FOOT_IN"]
+SPLAY_DEG = CFG["HIPS_SPLAY_DEG"]
+SERVO_OUT = CFG["HIPS_SERVO_OUT"]
+STEP_Z = CFG["HIPS_STEP_Z"]
+MOVED_LINKS = CFG["HIPS_MOVED_LINKS"]
+MOVED_JOINTS = CFG["HIPS_MOVED_JOINTS"]
+CLEARANCE = CFG["HIPS_CLEARANCE"]
 CRADLE_TOOL_FACES = 2500   # swept hip parts are decimated to this many faces before the cradle cut (the selected build's value)
 CRADLE_BATCH = 150         # swept copies per subtraction; each batch is evaluated before the next (see cut_cradle)
 
@@ -115,9 +120,12 @@ def apply(new, h):
 def sweeps(s):
     """(link, [(hip yaw, hip pitch) deg]) swept for side s: the yaw link over yaw, the pitch and roll links over yaw x pitch.
     Shared with robot/body/torso/pelvis_cradle.py (the B-rep cut)."""
-    out = [(f"{s}_yaw_link", [(y, 0.0) for y in np.arange(-45.0, 45.1, 2.5)])]
+    def axis(lo_hi_step):
+        lo, hi, step = lo_hi_step
+        return np.arange(lo, hi + step / 10, step)
+    out = [(f"{s}_yaw_link", [(y, 0.0) for y in axis(CFG["HIPS_SWEEP_YAW_LINK_YAW"])])]
     for lk in (f"{s}_pitch_link", f"{s}_roll_link"):
-        out.append((lk, list(itertools.product(np.arange(-45.0, 45.1, 7.5), np.arange(-65.0, 45.1, 5.0)))))
+        out.append((lk, list(itertools.product(axis(CFG["HIPS_SWEEP_YAW"]), axis(CFG["HIPS_SWEEP_PITCH"])))))
     return out
 
 
