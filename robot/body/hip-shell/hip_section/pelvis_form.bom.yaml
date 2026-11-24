@@ -69,3 +69,7 @@ config:
   S_DT: {value: 281.0, unit: "mm (z)", doc: "seam dome top (on the yaw axis)"}
   S_DP: {value: 2.2, unit: "-", doc: "seam dome exponent"}
   G: {value: 0.6, unit: "mm", doc: "seam gap (hairline)"}
+  CF_CELLS: {value: ["Honeycomb_Cell_08_*", "Honeycomb_Cell_09_*", "combined__stage2_lower_pelvis_battery_cradle"], unit: "part globs", doc: "conflict drawing, orange: the battery cells between the hips and their cradle"}
+  CF_CELL_ONLY: {value: ["Honeycomb_Cell_08_Lower_Pelvis_?", "Honeycomb_Cell_09_Lower_Pelvis_?"], unit: "part globs", doc: "conflict drawing: the cells the distance to the hip yaw axis is measured from"}
+  CF_HIP: {value: ["?_hip_pitch_ST3025_case", "?_hip_yaw_to_pitch_combined*"], unit: "part globs", doc: "conflict drawing, blue: hip pitch motor cases and yaw-to-pitch parts"}
+  CF_THIGH: {value: ["?_thigh_shell_front", "?_thigh_shell_back"], unit: "part globs", doc: "conflict drawing, dark grey: thigh shells (the right one also ghosted at the deepest library hip pitch)"}

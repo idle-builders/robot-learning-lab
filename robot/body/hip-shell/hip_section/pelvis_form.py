@@ -236,26 +236,36 @@ VIEWS = {"front": (0, -1, 0), "side": (1, 0, 0), "back": (0, 1, 0), "3/4": (0.62
          "below 3/4": (0.55, -0.7, -0.45)}
 
 
-def ray_image(items, w, crop, px=640):
-    """Orthographic ray-cast image looking along -w. items: [(trimesh posed, vertex normals posed, rgb)]. Smooth normals,
-    key light from above-left of the viewer, soft fill, a little specular."""
-    import trimesh
-    w = np.asarray(w, float); w /= np.linalg.norm(w)
+def view_frame(w, crop, px):
+    """Orthographic camera looking along -w over the projected box `crop`: dict(w, right, up, lo, hi, s, gx, gy)."""
+    w = np.asarray(w, float); w = w / np.linalg.norm(w)
     up = np.array([0.0, 0.0, 1.0]) if abs(w[2]) < 0.95 else np.array([0.0, 1.0, 0.0])
     right = np.cross(up, w); right /= np.linalg.norm(right); up = np.cross(w, right)
-    key = 0.65 * w + 0.6 * up - 0.45 * right; key /= np.linalg.norm(key)
-    fill = 0.7 * w - 0.2 * up + 0.6 * right; fill /= np.linalg.norm(fill)
-    M = trimesh.util.concatenate([m for m, _, _ in items])
-    NV = np.vstack([n for _, n, _ in items])
-    C = np.vstack([np.tile(c, (len(m.faces), 1)) for m, _, c in items])
     S = np.asarray(crop, float) @ np.c_[right, up]
     lo, hi = S.min(0), S.max(0)
     s = max(hi - lo) / px
-    gx, gy = np.arange(lo[0], hi[0], s), np.arange(lo[1], hi[1], s)
-    X, Y = np.meshgrid(gx, gy)
+    return dict(w=w, right=right, up=up, lo=lo, hi=hi, s=s, gx=np.arange(lo[0], hi[0], s), gy=np.arange(lo[1], hi[1], s))
+
+
+def to_pixel(fr, p):
+    """Image (column, row) of world points p (n, 3) in the image ray_image / layered_image return (row 0 at the top)."""
+    p = np.atleast_2d(p)
+    return np.c_[(p @ fr["right"] - fr["lo"][0]) / fr["s"], len(fr["gy"]) - 1 - (p @ fr["up"] - fr["lo"][1]) / fr["s"]]
+
+
+def cast(items, fr, extra=None):
+    """Ray-cast items in frame fr -> (ray index, depth toward the viewer, shaded rgb, |n . w|, per-face extra of the hit).
+    Smooth normals, key light from above-left of the viewer, soft fill, a little specular."""
+    import trimesh
+    w, right, up = fr["w"], fr["right"], fr["up"]
+    key = 0.65 * w + 0.6 * up - 0.45 * right; key /= np.linalg.norm(key)
+    fill = 0.7 * w - 0.2 * up + 0.6 * right; fill /= np.linalg.norm(fill)
+    M = trimesh.util.concatenate([it[0] for it in items])
+    NV = np.vstack([it[1] for it in items])
+    C = np.vstack([np.tile(it[2], (len(it[0].faces), 1)) if np.ndim(it[2]) == 1 else it[2] for it in items])
+    X, Y = np.meshgrid(fr["gx"], fr["gy"])
     o = X.ravel()[:, None] * right + Y.ravel()[:, None] * up + w * (np.abs(M.vertices @ w).max() + 50.0)
     tri, ray, loc = M.ray.intersects_id(o, np.tile(-w, (len(o), 1)), multiple_hits=False, return_locations=True)
-    img = np.tile(np.array([0.965, 0.965, 0.955]), (len(o), 1))
     bc = trimesh.triangles.points_to_barycentric(M.triangles[tri], loc)
     nrm = np.einsum("ij,ijk->ik", bc, NV[M.faces[tri]]); nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12
     fn = M.face_normals[tri] * np.where(M.face_normals[tri] @ w < 0, -1.0, 1.0)[:, None]
@@ -265,8 +275,49 @@ def ray_image(items, w, crop, px=640):
     h = key + w; h /= np.linalg.norm(h)
     sh = 0.22 + 0.62 * np.clip(nrm @ key, 0, 1) + 0.2 * np.clip(nrm @ fill, 0, 1) + 0.08 * np.clip(nrm @ up, 0, 1)
     sp = 0.16 * np.clip(nrm @ h, 0, 1) ** 50
-    img[ray] = np.clip(C[tri] * sh[:, None] + sp[:, None], 0, 1)
-    return img.reshape(len(gy), len(gx), 3)[::-1]
+    rgb = np.clip(C[tri] * sh[:, None] + sp[:, None], 0, 1)
+    ex = None if extra is None else np.concatenate(extra)[tri]
+    return ray, loc @ w, rgb, np.abs(nrm @ w), ex
+
+
+def ray_image(items, w, crop, px=640):
+    """Orthographic ray-cast image looking along -w. items: [(trimesh posed, vertex normals posed, rgb)]."""
+    fr = view_frame(w, crop, px)
+    n = len(fr["gx"]) * len(fr["gy"])
+    img = np.tile(np.array([0.965, 0.965, 0.955]), (n, 1))
+    ray, _, rgb, _, _ = cast(items, fr)
+    img[ray] = rgb
+    return img.reshape(len(fr["gy"]), len(fr["gx"]), 3)[::-1]
+
+
+def layered_image(solid, ghosts, w, crop, px=640, bg=(1.0, 1.0, 1.0)):
+    """Opaque `solid` items, then semi-transparent ghost layers over them (front surface of each, blended far to near).
+    ghosts: [(items, per-face alpha arrays (one per item), edge_alpha)]: alpha grows by edge_alpha toward the silhouette.
+    -> (image, frame)."""
+    fr = view_frame(w, crop, px)
+    n = len(fr["gx"]) * len(fr["gy"])
+    img = np.tile(np.asarray(bg, float), (n, 1))
+    depth = np.full(n, -np.inf)
+    ray, d, rgb, _, _ = cast(solid, fr)
+    img[ray], depth[ray] = rgb, d
+    layers = []
+    for items, alphas, edge in ghosts:
+        ray, d, rgb, nd, a = cast(items, fr, alphas)
+        a = np.clip(a + edge * (1 - nd) ** 3, 0, 1)
+        keep = d > depth[ray]
+        layers.append((ray[keep], d[keep], rgb[keep], a[keep]))
+    if layers:
+        R = np.concatenate([l_[0] for l_ in layers]); D = np.concatenate([l_[1] for l_ in layers])
+        RGB = np.vstack([l_[2] for l_ in layers]); A = np.concatenate([l_[3] for l_ in layers])
+        o = np.lexsort((D, R))                            # per pixel, far to near
+        R, RGB, A = R[o], RGB[o], A[o]
+        first = np.r_[True, R[1:] != R[:-1]]
+        start = np.maximum.accumulate(np.where(first, np.arange(len(R)), 0))
+        rank = np.arange(len(R)) - start
+        for k in range(rank.max() + 1 if len(R) else 0):
+            m = rank == k
+            img[R[m]] = (1 - A[m, None]) * img[R[m]] + A[m, None] * RGB[m]
+    return img.reshape(len(fr["gy"]), len(fr["gx"]), 3)[::-1], fr
 
 
 GREY, NEWC = np.array([0.80, 0.80, 0.79]), np.array([0.86, 0.86, 0.85])
@@ -655,9 +706,9 @@ def step_clear(args):
 LEG_LINKS = ("R_pitch_link", "R_roll_link", "R_shin", "R_ankle_pitch", "R_foot")
 
 
-def leg_points(body, per_mm2=0.6):
+def leg_points(body, per_mm2=0.6, cache="legpts.npz"):
     """Surface points of the right leg below the yaw link over the library poses, in the yaw-link frame (cached)."""
-    f = SCR / "legpts.npz"
+    f = SCR / cache
     if f.exists():
         d = np.load(f)
         return d["P"].astype(float), d["pose"], d["part"], d["names"], d["labels"]
@@ -677,7 +728,7 @@ def leg_points(body, per_mm2=0.6):
     SCR.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(f, P=np.vstack(P).astype(np.float32), pose=np.concatenate(pose), part=np.concatenate(part),
                         names=np.array(names), labels=np.array(labels))
-    return leg_points(body)
+    return leg_points(body, per_mm2, cache)
 
 
 def skin_hits(q, P, C=2.0, nu=400, nv=300):
@@ -809,6 +860,18 @@ def step_contact(args):
     print(p)
 
 
+def skin_hit_faces(q, P, nu=220, nv=200):
+    """Uncut skin mesh and its faces / vertices the leg points P (right leg, yaw-link frame) cross, mirrored for the left
+    leg -> (mesh, face mask, vertex mask)."""
+    G, H, _ = skin_hits(q, P, nu=nu, nv=nv)
+    j = (nu // 2 - np.arange(nu)) % nu                 # mirror: grid column u <-> the column at x -> -x (u -> pi - u)
+    Hm = H | H[:, j]
+    m = skin_mesh(q, nu=nu, nv=nv)
+    hv = np.zeros(len(m.vertices), bool)
+    hv[: (G.shape[0] - 2) * nu] = Hm[1:-1].ravel()
+    return m, hv[m.faces].any(1), hv
+
+
 def step_why(args):
     """Drawing: the uncut skin, red where the right leg (library, 151 poses) passes through the 2 mm wall (+2 mm), mirrored
     for the left; amber where the skin lies within 48 mm of the hip yaw axis between z 206 and 256 is NOT (cells 08 / 09
@@ -817,17 +880,8 @@ def step_why(args):
     q = pv()
     body = load_body()
     sc = scene(body)
-    P = leg_points(body)[0]
-    G, H, _ = skin_hits(q, P, nu=220, nv=200)
-    # mirror: grid column u <-> the column at x -> -x (u -> pi - u)
-    nu = G.shape[1]
-    j = (nu // 2 - np.arange(nu)) % nu
-    Hm = H | H[:, j]
-    m = skin_mesh(q, nu=220, nv=200)
+    m, fh, _ = skin_hit_faces(q, leg_points(body)[0])
     V = m.vertices
-    hv = np.zeros(len(V), bool)
-    hv[: (G.shape[0] - 2) * nu] = Hm[1:-1].ravel()
-    fh = hv[m.faces].any(1)
     new = {}
     for key, sel, col in (("free", ~fh, NEWC), ("hit", fh, np.array([0.86, 0.33, 0.28]))):
         sub = trimesh.Trimesh(V, m.faces[sel], process=False)
@@ -840,10 +894,166 @@ def step_why(args):
           "Red: where the leg crosses the closed skin over the 151 library poses (both legs) - it must be open there", crop=crop)
 
 
+def selected_manifest():
+    return ROOT / json.loads((ROOT / "robot/design.json").read_text())["body_manifest"]
+
+
+def parts_matching(body, globs):
+    from fnmatch import fnmatch
+    return [n for n in body.parts if any(fnmatch(n, g) for g in globs) and body.parts[n].get("mesh")]
+
+
+def conflict_numbers(q, body, hv, skin):
+    """Measured values the conflict drawing labels (mm, manifest frame), from the CAD of the selected body."""
+    from scipy.spatial import cKDTree
+    import trimesh
+    jy, jp = body.joints["R_hip_yaw"]["origin_world_mm"], body.joints["R_hip_pitch"]["origin_world_mm"]
+    st = body.standing
+
+    def posed(n, qq=st, k=0):
+        m = body.mesh(n)
+        X = trimesh.sample.sample_surface_even(m, k, seed=1)[0] if k else m.vertices
+        T = body.link_T(body.parts[n]["owning_link"], qq)
+        return X @ T[:3, :3].T + T[:3, 3]
+    cells = np.vstack([posed(n, k=20000) for n in parts_matching(body, q["CF_CELL_ONLY"])])
+    rho = np.hypot(np.abs(cells[:, 0]) - jy[0], cells[:, 1] - jy[1])
+    i = int(np.argmin(rho))
+    blue = [n for n in parts_matching(body, q["CF_HIP"])]
+    bp = {n: posed(n, k=6000) for n in blue}
+    ct = cKDTree(np.vstack([posed(n, k=8000) for n in parts_matching(body, q["CF_CELL_ONLY"])]))
+    gaps = {n: ct.query(X) for n, X in bp.items()}
+    gn = min(gaps, key=lambda n: gaps[n][0].min())
+    k = int(np.argmin(gaps[gn][0]))
+    thigh = np.vstack([posed(n) for n in parts_matching(body, q["CF_THIGH"]) if n.startswith("R_")])
+    H = skin.vertices[hv]
+    front = H[(H[:, 1] < jp[1]) & (H[:, 0] > 0)]
+    j = int(np.argmax(front[:, 2]))
+    Hr = H[H[:, 0] > 0]
+    from checks import core as CC
+    deep = min(qq.get("R_hip_pitch", 0.0) for _, _, qq in CC.pose_set(body, "library"))
+    return {
+        "cells_to_yaw_axis_mm": float(rho[i]), "cells_point": cells[i].tolist(), "yaw_axis_xy": [jy[0], jy[1]],
+        "pitch_axis_yz": [jp[1], jp[2]], "pitch_axis_x_inboard": jp[0],
+        "case_to_cell_mm": float(gaps[gn][0][k]), "case_to_cell_part": gn, "case_to_cell_point": bp[gn][k].tolist(),
+        "leg_front_top_z": float(front[j, 2]), "leg_front_top_point": front[j].tolist(),
+        "leg_inboard_x_min": float(Hr[:, 0].min()), "leg_inboard_point": Hr[np.argmin(Hr[:, 0])].tolist(),
+        "cells_half_width_x": float(np.abs(cells[:, 0]).max()),
+        "thigh_top_z": float(thigh[:, 2].max()), "thigh_top_below_pitch_axis_mm": float(jp[2] - thigh[:, 2].max()),
+        "thigh_top_point": thigh[np.argmax(thigh[:, 2])].tolist(), "skin_bottom_z": float(skin.vertices[:, 2].min()),
+        "ghost_hip_pitch_deg": float(deep), "library_poses": 151,
+    }
+
+
+def step_conflict(args):
+    """Owner picture: why the hip shell cannot be one closed pelvis with today's internal layout. Uncut skin ghosted, red
+    where the leg crosses it over the library poses (both legs); orange the cells + cradle between the hips, blue the hip
+    pitch motors and yaw-to-pitch parts, dark grey the thighs at standing, a faint right thigh at the deepest library hip
+    pitch. Three views (front, side, below-front 3/4) with measured labels; numbers also to ART/conflict.json."""
+    import trimesh
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from checks import core as CC
+    q = pv()
+    man = selected_manifest()
+    body = load_body(man)
+    P = leg_points(body, cache=f"legpts-{CC.sha(man)[:12]}.npz")[0]
+    skin, fh, hv = skin_hit_faces(q, P)
+    nums = conflict_numbers(q, body, hv, skin)
+    poses = CC.pose_set(body, "library")
+    nums["library_poses"] = len(poses)
+    (ART / "conflict.json").write_text(json.dumps(nums, indent=1))
+    print(json.dumps({k: v for k, v in nums.items() if not isinstance(v, list)}, indent=1))
+    ORANGE, BLUE, DARK = np.array([0.96, 0.56, 0.16]), np.array([0.20, 0.44, 0.86]), np.array([0.30, 0.30, 0.32])
+    RED, SKIN = np.array([0.88, 0.22, 0.18]), np.array([0.80, 0.80, 0.80])
+    st = body.standing
+    ghost_q = {**st, "R_hip_pitch": nums["ghost_hip_pitch_deg"]}
+
+    def item(n, qq, col):
+        m = body.mesh(n)
+        T = body.link_T(body.parts[n]["owning_link"], qq)
+        return (trimesh.Trimesh(m.vertices @ T[:3, :3].T + T[:3, 3], m.faces, process=False), m.vertex_normals @ T[:3, :3].T, col)
+    solid = ([item(n, st, ORANGE) for n in parts_matching(body, q["CF_CELLS"])]
+             + [item(n, st, BLUE) for n in parts_matching(body, q["CF_HIP"])]
+             + [item(n, st, DARK) for n in parts_matching(body, q["CF_THIGH"])])
+    gthigh = [item(n, ghost_q, DARK) for n in parts_matching(body, q["CF_THIGH"]) if n.startswith("R_")]
+    fcol = np.where(fh[:, None], RED, SKIN)
+    skin_item = (skin, skin.metadata["nrm"], fcol)
+    ghosts = [([skin_item], [np.where(fh, 0.78, 0.10)], 0.40),
+              (gthigh, [np.full(len(g[0].faces), 0.30) for g in gthigh], 0.30)]
+    box = lambda xs, ys, zs: np.array([[x, y, z] for x in xs for y in ys for z in zs], float)   # noqa: E731
+    views = [("front", (0, -1, 0), box((-100, 100), (0, 0), (125, 300))),
+             ("side (from the right)", (1, 0, 0), box((0, 0), (-128, 72), (125, 300))),
+             ("from below-front", VIEWS["below 3/4"], box((-80, 95), (-55, 55), (150, 285)))]
+    fig = plt.figure(figsize=(18, 7.4))
+    gs = fig.add_gridspec(2, 3, height_ratios=[1, 0.10], hspace=0.02, wspace=0.02, left=0.005, right=0.995, top=0.90, bottom=0.01)
+    fig.suptitle("Red: skin the legs must pass through.  Orange + blue: what already fills the pelvis behind it.",
+                 fontsize=15, color="#222", y=0.985)
+    yx, yy = nums["yaw_axis_xy"]
+    py, pz = nums["pitch_axis_yz"]
+    lab = dict(fontsize=12.5, color="#222", bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="#999", lw=0.8, alpha=0.92))
+    arr = dict(arrowstyle="-|>", color="#222", lw=1.2, shrinkA=2, shrinkB=2)
+    def note(ax, text, xy, xyt, ha="left", va="center"):
+        ax.annotate(text, xy, xyt, textcoords="axes fraction", ha=ha, va=va, arrowprops=arr, annotation_clip=False, **lab)
+
+    for k, (title, w, crop) in enumerate(views):
+        img, fr = layered_image(solid, ghosts, w, crop, px=args.px)
+        ax = fig.add_subplot(gs[0, k])
+        ax.imshow(img, interpolation="lanczos")
+        ax.set_xlim(0, img.shape[1]); ax.set_ylim(img.shape[0], 0)
+        ax.axis("off")
+        ax.set_title(title, fontsize=14, color="#333")
+        px_ = lambda p: to_pixel(fr, np.asarray(p, float))[0]   # noqa: E731
+        for sx in (1, -1):                              # hip yaw axes
+            a, b = px_([sx * yx, yy, 300]), px_([sx * yx, yy, 160])
+            ax.plot([a[0], b[0]], [a[1], b[1]], ls=(0, (6, 4)), color=BLUE * 0.7, lw=1.1)
+        a, b = px_([-95, py, pz]), px_([95, py, pz])    # hip pitch axis (both legs)
+        ax.plot([a[0], b[0]], [a[1], b[1]], ls=(0, (2, 3)), color=BLUE * 0.7, lw=1.1)
+        if k == 1:                                      # the pitch axis seen end-on
+            c = px_([95, py, pz])
+            ax.plot([c[0]], [c[1]], marker="o", ms=12, mfc="white", mec=BLUE * 0.6, mew=2.0, alpha=0.9)
+            ax.plot([c[0]], [c[1]], marker="+", ms=12, mec=BLUE * 0.6, mew=2.0)
+        if k == 0:
+            c = nums["cells_point"]
+            z = c[2]
+            a, b = px_([abs(c[0]), yy, z]), px_([yx, yy, z])
+            ax.annotate("", a, b, arrowprops=dict(arrowstyle="<|-|>", color="#111", lw=1.4, shrinkA=0, shrinkB=0))
+            note(ax, f"cells {nums['cells_to_yaw_axis_mm']:.0f} mm from hip yaw axis", ((a[0] + b[0]) / 2, a[1]), (0.97, 0.93), "right")
+            t = px_(nums["leg_inboard_point"])
+            note(ax, f"leg crosses the skin {nums['leg_inboard_x_min'] - nums['cells_half_width_x']:.0f} mm beside the cells",
+                 t, (0.5, 0.06), "center")
+        if k == 1:
+            t = px_(nums["leg_front_top_point"])
+            note(ax, f"leg sweeps up to z {nums['leg_front_top_z']:.0f} in front", t, (0.03, 0.93))
+            tp = nums["thigh_top_point"]
+            a, b = px_([tp[0], tp[1], tp[2]]), px_([tp[0], tp[1], pz])
+            ax.annotate("", a, b, arrowprops=dict(arrowstyle="<|-|>", color="#111", lw=1.4, shrinkA=0, shrinkB=0))
+            note(ax, f"thigh top {nums['thigh_top_below_pitch_axis_mm']:.0f} mm\nbelow hip pitch axis",
+                 ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), (0.97, 0.40), "right")
+            g = to_pixel(fr, np.mean(gthigh[0][0].vertices, 0, keepdims=True))[0]
+            note(ax, f"thigh at hip pitch {nums['ghost_hip_pitch_deg']:.0f}", g, (0.03, 0.12))
+        if k == 2:
+            t = px_(nums["case_to_cell_point"])
+            note(ax, f"hip motor {nums['case_to_cell_mm']:.1f} mm from cell", t, (0.03, 0.93))
+    from matplotlib.patches import Patch
+    lax = fig.add_subplot(gs[1, :]); lax.axis("off")
+    hs = [Patch(fc=ORANGE, label="battery cells 08 / 09 + cradle"), Patch(fc=BLUE, label="hip pitch motors + yaw-to-pitch"),
+          Patch(fc=RED, label=f"leg passes through the closed skin ({nums['library_poses']} poses)"),
+          Patch(fc=DARK, label="thighs, standing"), Patch(fc=DARK, alpha=0.3, ec="#888", label=f"right thigh at hip pitch {nums['ghost_hip_pitch_deg']:.0f}"),
+          Patch(fc=SKIN, alpha=0.5, ec="#888", label="closed skin (ghosted)")]
+    lax.legend(handles=hs, loc="center", ncol=3, frameon=False, fontsize=12.5, handlelength=1.6)
+    p = ART / "renders" / f"packaging-conflict{args.tag}.png"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(p, dpi=args.dpi, facecolor="white")
+    print(p)
+
+
 def cli():
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["uncut", "inside", "build", "pieces", "clear", "contact", "need", "why"])
+    ap.add_argument("step", choices=["uncut", "inside", "build", "pieces", "clear", "contact", "need", "why", "conflict"])
     ap.add_argument("--tag", default="")
+    ap.add_argument("--px", type=int, default=1100, help="conflict: ray grid size per panel (longest side)")
+    ap.add_argument("--dpi", type=int, default=200, help="conflict: saved dpi (18 x 7.4 in)")
     ap.add_argument("--norims", action="store_true", help="build: skip the rim rounds (quick look)")
     ap.add_argument("--set", action="append", default=[], help="NAME=VALUE: a what-if variant (own B-rep folder, see --tag)")
     a = ap.parse_args()
@@ -853,7 +1063,8 @@ def cli():
     if a.set:
         BREP["dir"] = SCR / f"brep{a.tag}"
     t = time.time()
-    {"uncut": step_uncut, "inside": step_inside, "build": step_build, "pieces": step_pieces, "clear": step_clear, "contact": step_contact, "need": step_need, "why": step_why}[a.step](a)
+    {"uncut": step_uncut, "inside": step_inside, "build": step_build, "pieces": step_pieces, "clear": step_clear, "contact": step_contact, "need": step_need, "why": step_why,
+     "conflict": step_conflict}[a.step](a)
     print(f"{time.time() - t:.0f}s")
 
 
