@@ -9,14 +9,23 @@ Frame: +X right, -Y front, +Z up, mm (manifest). Every surface is closed-form; t
            factor at the top and one at the bottom: e(t) = (1 - t^p)^(1/p), t from 0 where the rounding starts to 1 at the
            pole, so the sides roll over smoothly into the top (Z_TOP) and under into the seat (Z_BOT). n is a smootherstep
            blend between the chest and the seat. Rows are spaced along the meridian arc length.
-  openings neck (circle about z), shoulders (ellipse about x); per leg ONE opening in the moving piece: the sector about the
-           hip pitch axis from O_TB (back) through the bottom to O_TF (front), outside the hub radius O_R0 (corners O_RK),
-           outboard of x = O_X0 and inside the seam profile (so the core's seam edge is its crotch-side border); tool edges
-           rounded O_RF; every wall edge of the cut pieces rounded RIM. Sized by step need: where the right leg's parts
-           (library, 151 poses, yaw-link frame) cross the wall band (step why draws it).
-  seam     per leg a superellipse of revolution about the hip yaw axis: rho(z) = S_A (1 - |(z - S_ZC) / S_C|^S_P)^(1/S_P)
-           (constant gap G when the hip turns): hip piece = skin inside it, core = the rest.
-  wall     inner skin = outer skin offset by WALL along the surface normal (grid points offset, same interpolation).
+  openings neck (circle about z), shoulders (ellipse about x); per leg ONE leg opening in the moving piece's cheek: in the
+           pitch joint's own coordinates a rounded rectangle, angle about the hip pitch axis O_TB (back) through the
+           bottom to O_TF (front) by x O_X0..O_X1, inside the seam (where the leg needs it, the seam is its inboard
+           border); sized by step need (where the right leg crosses the closed skin over the 151 library poses).
+  tube     per leg, on the yaw link, the moving piece's inner hip tube: superellipse sections about the pitch axis along
+           x (|dy / A|^T_N + |dz / B|^T_N = 1, B = T_BU above / T_BL below), hugging the pitch motor case; above the
+           case the half width flares by T_AF (T_F0..T_F1) so the tube rolls out into the cheek's roof (the gap between
+           tube and cheek is the leg's path, closed above); inboard end on the cylinder rho = T_RE about the yaw axis
+           (end wall T_WE), outboard end on the cheek's side wall. One slot: the sector SL_TB..SL_TF through the bottom
+           from x = SL_X0 outward (the pitch output and the yellow pitch-to-roll connector), corners rounded SL_R; a
+           roof hole rho <= T_RT about the yaw axis above T_ZT for the yaw-to-pitch part.
+  seam     per leg a surface of revolution about the hip yaw axis: rho(z) = (S_R + S_F s(z)) g(z), s a smootherstep
+           flare under the battery cells, g the design-kit dome from S_D0 to S_DT (constant gap G when the hip turns):
+           hip piece = cheek + tube inside it, core = the skin outside both.
+  wall     inner skin = outer skin offset by WALL along the surface normal (grid points offset, same interpolation);
+           wall edges of the hip openings and seams rounded RIM (full bull-nose on the 2 mm wall).
+  values   every configured value is in pelvis_form.bom.yaml (config:), read through bom_config.
 
 Steps (run from the worktree root under memguard; scratch in .cache/work/pelvis-form, renders in ART/renders):
   need | build | contact | why | pieces | uncut | inside | clear   [--set NAME=VALUE --tag=-name for a what-if variant]
@@ -39,57 +48,14 @@ SCR = ROOT / ".cache/work/pelvis-form"
 sys.path.insert(0, str(ROOT / "robot/body"))
 
 # ------------------------------------------------------------------------------------------------------------ parameters
-P = {  # name: (value, unit, meaning)
-    "Z_TOP": (391.4, "mm (z)", "top pole (top of the skin)"),
-    "Z_BOT": (194.0, "mm (z)", "bottom pole (lowest point of the seat, between the legs)"),
-    "S_Z": ([205.0, 230.0, 255.0, 285.0, 315.0, 350.0, 391.4], "mm (z)", "control heights of the side-view splines"),
-    "A_V": ([81.0, 81.0, 81.5, 83.5, 86.0, 84.5, 85.0], "mm", "half width at S_Z (one natural cubic spline in z)"),
-    "B_V": ([39.0, 41.0, 46.0, 52.0, 55.5, 54.5, 52.0], "mm", "half depth at S_Z (one natural cubic spline in z)"),
-    "Y_V": ([7.0, 6.5, 5.0, 4.0, 5.0, 6.0, 7.0], "mm (y)", "section centre y at S_Z (one natural cubic spline in z)"),
-    "N_UP": (2.25, "-", "plan superellipse exponent of the chest"),
-    "N_LO": (2.2, "-", "plan superellipse exponent of the seat"),
-    "Z_N0": (230.0, "mm (z)", "exponent blend, seat end"),
-    "Z_N1": (300.0, "mm (z)", "exponent blend, chest end"),
-    "ZT_A": (377.0, "mm (z)", "top rounding start of the half width (front view shoulder)"),
-    "PT_A": (9.0, "-", "top rounding exponent, half width"),
-    "ZT_B": (362.0, "mm (z)", "top rounding start of the half depth (side view)"),
-    "PT_B": (3.2, "-", "top rounding exponent, half depth"),
-    "ZB_A": (228.0, "mm (z)", "bottom rounding start of the half width (front view seat)"),
-    "PB_A": (3.5, "-", "bottom rounding exponent, half width"),
-    "ZB_B": (215.0, "mm (z)", "bottom rounding start of the half depth (side view seat)"),
-    "PB_B": (2.5, "-", "bottom rounding exponent, half depth"),
-    "WALL": (2.0, "mm", "printed shell wall (offset of the outer skin)"),
-    # openings
-    "R_NECK": (30.0, "mm", "neck opening radius (circle about z through (0, Y_NECK))"),
-    "Y_NECK": (5.7, "mm (y)", "neck opening centre y"),
-    "SH_Y": (8.9, "mm (y)", "shoulder opening centre y"),
-    "SH_Z": (351.5, "mm (z)", "shoulder opening centre z"),
-    "SH_A": (21.5, "mm", "shoulder opening half width (y)"),
-    "SH_B": (26.0, "mm", "shoulder opening half height (z)"),
-    # leg opening (right; left mirrored): one rounded outline in the moving piece, sized from the library sweep (step need)
-    "O_TF": (40.0, "deg", "front edge of the leg opening: angle about the pitch axis from the top, + toward the front"),
-    "O_TB": (-60.0, "deg", "back edge of the leg opening (same angle, negative = toward the back)"),
-    "O_R0": (10.0, "mm", "hub: the opening keeps the skin within this radius of the pitch axis (side wall round the pitch output)"),
-    "O_RK": (8.0, "mm", "corner round between the hub arc and the front / back edges (side view)"),
-    "O_X0": (15.5, "mm (x)", "inner edge of the opening under the hip (plane x = O_X0)"),
-    "O_W": (0.0, "mm", "opening bound inside the seam profile (0: the opening runs out to the seam, whose core edge is its crotch-side border)"),
-    "O_RF": (9.0, "mm", "corner round of the opening's inner corners (tool edge fillet)"),
-    "RIM": (0.9, "mm", "round on every opening's wall edge (outer and inner)"),
-    # seam: superellipse of revolution about the hip yaw axis: rho(z) = S_A (1 - |(z - S_ZC) / S_C|^S_P)^(1 / S_P)
-    "X_YAW": (59.0, "mm (x)", "hip yaw axis x (right; left mirrored)"),
-    "Y_YAW": (2.0, "mm (y)", "hip yaw axis y"),
-    "Y_P": (2.0, "mm (y)", "hip pitch axis y"),
-    "Z_P": (219.0, "mm (z)", "hip pitch axis z"),
-    "S_A": (56.5, "mm", "seam profile: largest radius about the yaw axis"),
-    "S_ZC": (210.0, "mm (z)", "seam profile: height of the largest radius"),
-    "S_C": (52.0, "mm", "seam profile: half height (top of the seam on the yaw axis at S_ZC + S_C)"),
-    "S_P": (3.0, "-", "seam profile exponent (2 = ellipse, higher = straighter sides)"),
-    "G": (0.6, "mm", "seam gap (hairline)"),
-}
+sys.path.insert(0, str(ROOT / "robot/body/bom"))
+import bom_config as BOM_CONFIG  # noqa: E402
+CFG = BOM_CONFIG.section("pelvis-form")   # configured values: robot/body/hip-shell/hip_section/pelvis_form.bom.yaml config:
+P = {k: BOM_CONFIG.unfrozen(v) if isinstance(v, tuple) else v for k, v in dict(CFG).items()}   # --set what-ifs edit this copy
 
 
 def pv(p=None):
-    return {k: (v[0] if isinstance(v, tuple) else v) for k, v in (p or P).items()}
+    return dict(p or P)
 
 
 # ------------------------------------------------------------------------------------------------------------ the skin
@@ -356,56 +322,95 @@ def _box(x0, x1, y0, y1, z0, z1):
 
 
 def seam_rho(q, z, dr=0.0):
-    """Seam profile: radius about the hip yaw axis at height z (0 outside the profile's height range)."""
-    t = np.clip(np.abs((np.asarray(z, float) - q["S_ZC"]) / (q["S_C"] + dr)), 0, 1)
-    return (q["S_A"] + dr) * (1 - t ** q["S_P"]) ** (1 / q["S_P"])
+    """Seam profile: radius about the hip yaw axis at height z, grown by dr (radius and dome top); 0 above the dome."""
+    from design_kit.shell import dome
+    z = np.asarray(z, float)
+    flare = q["S_F"] * smootherstep((q["S_F1"] - z) / (q["S_F1"] - q["S_F0"]))
+    return (q["S_R"] + dr + flare) * dome((z - q["S_D0"]) / (q["S_DT"] + dr - q["S_D0"]), q["S_DP"])
 
 
-def revolved(q, side, dr=0.0, n=90):
-    """Solid of revolution about the hip yaw axis bounded by the seam profile grown by dr (radius and half height)."""
+def revolved(q, side, dr=0.0, z_lo=140.0, n=120):
+    """Solid of revolution about the hip yaw axis bounded by the seam profile grown by dr, from z_lo up to the dome top."""
     bd = _bd()
-    a, c, pp = q["S_A"] + dr, q["S_C"] + dr, q["S_P"]
-    psi = np.linspace(-np.pi / 2, np.pi / 2, n)
-    rho = a * np.abs(np.cos(psi)) ** (2 / pp)
-    z = q["S_ZC"] + c * np.sign(np.sin(psi)) * np.abs(np.sin(psi)) ** (2 / pp)
+    zt = q["S_DT"] + dr
+    psi = np.linspace(0, np.pi / 2, n)
+    z = np.r_[np.linspace(z_lo, q["S_D0"], 40)[:-1], q["S_D0"] + (zt - q["S_D0"]) * np.sin(psi)]
+    rho = seam_rho(q, z, dr)
     pts = [bd.Vector(float(r_), 0, float(z_)) for r_, z_ in zip(rho, z)]
-    pts[0], pts[-1] = bd.Vector(0, 0, pts[0].Z), bd.Vector(0, 0, pts[-1].Z)
+    pts[-1] = bd.Vector(0, 0, zt)
     crv = bd.Edge.make_spline(pts)
-    ax = bd.Edge.make_line(pts[-1], pts[0])
-    face = bd.Face(bd.Wire([crv, ax]))
+    face = bd.Face(bd.Wire([crv, bd.Edge.make_line(pts[-1], bd.Vector(0, 0, z_lo)), bd.Edge.make_line(bd.Vector(0, 0, z_lo), pts[0])]))
     sol = bd.Solid.revolve(face, 360, bd.Axis((0, 0, 0), (0, 0, 1)))
     return sol.translate((side * q["X_YAW"], q["Y_YAW"], 0))
 
 
-def opening_tool(q, side=+1):
-    """Leg opening of one moving piece: the sector about the pitch axis from O_TB (back) through the bottom to O_TF (front),
-    outside the hub radius O_R0 (hub corners rounded O_RK), outboard of the plane x = O_X0, and inside the seam profile
-    shrunk by the rim O_W; the tool's inner edges are rounded O_RF (so the outline on the skin is one rounded loop)."""
+def sector_tool(q, th_f, th_b, x0, x1, rf, clip=None):
+    """Solid: the sector about the hip pitch axis from th_f (front, degrees from the top) through the bottom to th_b
+    (back), between the planes x = x0 and x = x1, optionally intersected with `clip`; every edge inside the skin's range
+    (the outline the tool leaves) rounded rf. In the joint's own coordinates (angle, x) it is one rounded rectangle."""
     bd = _bd()
-    from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
     yc, zc = q["Y_P"], q["Z_P"]
 
     def P(th, r):
         return (yc - r * np.sin(np.radians(th)), zc + r * np.cos(np.radians(th)))
-    th = np.linspace(q["O_TF"], 360 + q["O_TB"], 40)
+    th = np.linspace(th_f, 360 + th_b, 60)
     with bd.BuildSketch() as sk:                        # local (u, v) = world (y, z)
-        with bd.Locations((yc, zc)):
-            bd.Circle(130)
-            bd.Circle(q["O_R0"], mode=bd.Mode.SUBTRACT)
-        bd.Polygon(*([(yc, zc)] + [P(t, 300) for t in th]), align=None, mode=bd.Mode.INTERSECT)
-        corners = [v for v in sk.vertices() if abs(np.hypot(v.X - yc, v.Y - zc) - q["O_R0"]) < 1e-3]
-        bd.fillet(corners, q["O_RK"])
-    face = sk.sketch.faces()[0].moved(bd.Plane.YZ.location).translate((q["O_X0"], 0, 0))
-    sec = bd.Solid.extrude(face, bd.Vector(160, 0, 0))
-    tool = boolean("common", sec, [revolved(q, +1, -q["O_W"])]).solids()
-    tool = max(tool, key=lambda s_: s_.volume)
-    edges = [e for e in tool.edges() if e.center().X < 100 and e.length > 1.0 and
-             not abs(np.hypot(e.center().Y - yc, e.center().Z - zc) - 130) < 1]
-    inner = [e for e in edges if abs(e.center().X - q["O_X0"]) < 1e-3 or
-             (e.center().X > q["O_X0"] + 1e-3 and _on_rev(q, e.center(), -q["O_W"]))]
-    tool, n = fillet_greedy(tool, inner, q["O_RF"])
-    print(f"  opening tool: {n} of {len(inner)} inner edges rounded")
-    return tool if side > 0 else tool.mirror(bd.Plane.YZ)
+        bd.Polygon(*([(yc, zc)] + [P(t, 140) for t in th]), align=None)
+    face = sk.sketch.faces()[0].moved(bd.Plane.YZ.location).translate((x0, 0, 0))
+    tool = bd.Solid.extrude(face, bd.Vector(x1 - x0, 0, 0))
+    if clip is not None:
+        tool = max(boolean("common", tool, [clip]).solids(), key=lambda s_: s_.volume)
+    edges = [e for e in tool.edges() if e.length > 1.0 and np.hypot(e.center().Y - yc, e.center().Z - zc) < 100
+             and abs(e.center().X - (x1 if x1 > 150 else 1e9)) > 1e-3]
+    tool, n = fillet_greedy(tool, edges, rf)
+    print(f"  sector tool: {n} of {len(edges)} edges rounded")
+    return tool
+
+
+def opening_tool(q, side=+1):
+    """Leg opening in the right cheek: sector O_TF..O_TB about the pitch axis, x O_X0..O_X1, inside the seam (shrunk O_W)."""
+    t = sector_tool(q, q["O_TF"], q["O_TB"], q["O_X0"], q["O_X1"], q["O_RF"], clip=revolved(q, +1, -q["O_W"]))
+    return t if side > 0 else t.mirror(_bd().Plane.YZ)
+
+
+def tube_grid(q, off=0.0, x0=4.0, x1=100.0, nx=49, nt=96):
+    """Hip tube side surface (nx rows of constant x, nt points round the pitch axis), offset inward by `off`:
+    |dy / A|^n + |dz / B|^n = 1, B = T_BU above the axis and T_BL below; A grows from T_A0 to T_A1 above T_DZ0..T_DZ1
+    and outboard of T_X0..T_X1 (smootherstep in both)."""
+    xs = np.linspace(x0, x1, nx)
+    t = np.linspace(0, 2 * np.pi, nt, endpoint=False)
+    c, s_ = np.cos(t), np.sin(t)
+    e = 2.0 / q["T_N"]
+    G = np.empty((nx, nt, 3))
+    for i, x in enumerate(xs):
+        B = np.where(c > 0, q["T_BU"], q["T_BL"]) - off
+        dz = B * np.sign(c) * np.abs(c) ** e
+        w = smootherstep((x - q["T_X0"]) / (q["T_X1"] - q["T_X0"])) * smootherstep((dz - q["T_DZ0"]) / (q["T_DZ1"] - q["T_DZ0"]))
+        A = q["T_A0"] + (q["T_A1"] - q["T_A0"]) * w + q["T_AF"] * smootherstep((dz - q["T_F0"]) / (q["T_F1"] - q["T_F0"])) - off
+        G[i, :, 0], G[i, :, 1], G[i, :, 2] = x, q["Y_P"] - A * np.sign(s_) * np.abs(s_) ** e, q["Z_P"] + dz
+    return G
+
+
+def yaw_cylinder(q, r, z0=150.0, z1=320.0, side=+1):
+    bd = _bd()
+    return bd.Solid.make_cylinder(r, z1 - z0, bd.Plane(origin=(side * q["X_YAW"], q["Y_YAW"], z0)))
+
+
+def tube_shell(q, inner_skin, log=print):
+    """Right hip tube as a 2 mm shell: outer tube inside the inner skin and inside rho <= T_RE about the yaw axis, minus
+    the inner tube (inside rho <= T_RE - T_WE: the inboard end wall), minus the roof hole and the connector slot."""
+    to = grid_solid(tube_grid(q), axis=0)
+    ti = grid_solid(tube_grid(q, q["WALL"], x0=2.0, x1=110.0), axis=0)
+    a = max(boolean("common", to, [yaw_cylinder(q, q["T_RE"])]).solids(), key=lambda s_: s_.volume)
+    a = max(boolean("common", a, [inner_skin]).solids(), key=lambda s_: s_.volume)   # one tool per common (several = their union)
+    b = boolean("common", ti, [yaw_cylinder(q, q["T_RE"] - q["T_WE"])])
+    b = max(b.solids(), key=lambda s_: s_.volume)
+    roof = yaw_cylinder(q, q["T_RT"], q["T_ZT"], 330.0)
+    slot = sector_tool(q, q["SL_TF"], q["SL_TB"], q["SL_X0"], 200.0, q["SL_R"])
+    sh = boolean("cut", a, [b, roof, slot])
+    sh = max(sh.solids(), key=lambda s_: s_.volume)
+    log(f"  tube shell valid {sh.is_valid} {sh.volume / 1000:.1f} cm3")
+    return sh
 
 
 def fillet_greedy(shape, edges, r):
@@ -429,9 +434,17 @@ def fillet_greedy(shape, edges, r):
     if out is not None:
         return out, len(edges)
     ok = []
-    for e in edges:
-        if tryf(ok + [e]) is not None:
-            ok.append(e)
+
+    def add(chunk):                                     # binary split: keep every chunk OpenCascade takes with the rest
+        if not chunk:
+            return
+        if tryf(ok + chunk) is not None:
+            ok.extend(chunk)
+        elif len(chunk) > 1:
+            add(chunk[: len(chunk) // 2])
+            add(chunk[len(chunk) // 2:])
+    for i in range(0, len(edges), 16):
+        add(list(edges[i:i + 16]))
     return (tryf(ok) if ok else shape), len(ok)
 
 
@@ -453,9 +466,9 @@ def shoulder_tool(q, side=+1):
     return c if side > 0 else c.mirror(bd.Plane.YZ)
 
 
-def round_rims(shape, r):
-    """Round every wall edge an opening left (outer and inner): all edges of the hollow skin that are not the B-spline
-    surface's own closure seam or poles."""
+def round_rims(shape, r, z_max=290.0):
+    """Round the wall edges the hip openings and seams left (outer and inner): edges of the hollow skin below z_max that
+    are not a B-spline surface's own closure seam or poles (the neck and shoulder openings belong to the torso step)."""
     bd = _bd()
     from OCP.BRep import BRep_Tool
     from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
@@ -471,13 +484,16 @@ def round_rims(shape, r):
         fs = [f for f in m.FindFromKey(e.wrapped)]
         if len(fs) != 2 or fs[0].IsSame(fs[1]):
             continue
-        es.append(e)
+        if e.center().Z < z_max:
+            es.append(e)
     out, n = fillet_greedy(shape, es, r)
     return out, f"{n} of {len(es)}"
 
 
 def build(q=None, log=print, rims=True):
-    """-> dict of solids: 'skin' (outer, uncut), 'core', 'R_hip', 'L_hip' (2 mm shells with every opening)."""
+    """-> dict of solids: 'skin' (outer, uncut), 'core', 'R_hip', 'L_hip' (2 mm shells with every opening; each hip piece
+    = its cheek (the skin inside the seam, minus the leg opening) + its inner tube)."""
+    bd = _bd()
     q = q or pv()
     t = time.time()
     S = skin_solid(q)
@@ -489,15 +505,20 @@ def build(q=None, log=print, rims=True):
     Ho = boolean("cut", H, tools)
     Ho = max(Ho.solids(), key=lambda s_: s_.volume)
     log(f"  openings {time.time() - t:.0f}s ({len(Ho.edges())} edges)")
+    tube = tube_shell(q, Si, log)
+    log(f"  tube {time.time() - t:.0f}s")
     out = {"skin": S}
-    for s_, nm in ((+1, "R_hip"), (-1, "L_hip")):
-        out[nm] = boolean("common", Ho, [revolved(q, s_, -q["G"] / 2)])
+    cheek = boolean("common", Ho, [revolved(q, +1, -q["G"] / 2)])
+    rh = boolean("fuse", max(cheek.solids(), key=lambda s__: s__.volume), [tube])
+    out["R_hip"] = boolean("common", rh, [revolved(q, +1, -q["G"] / 2)])
     out["core"] = boolean("cut", Ho, [revolved(q, +1, q["G"] / 2), revolved(q, -1, q["G"] / 2)])
     if rims:
-        for k in ("core", "R_hip", "L_hip"):
+        for k in ("core", "R_hip"):
             sol = max(out[k].solids(), key=lambda s_: s_.volume)
+            print(f"  {k}: rounding rims ...", flush=True)
             out[k], n = round_rims(sol, q["RIM"])
             log(f"  {k}: {n} rim edges rounded {time.time() - t:.0f}s")
+    out["L_hip"] = max(out["R_hip"].solids(), key=lambda s_: s_.volume).mirror(bd.Plane.YZ)   # the left piece is the mirror
     log(f"  pieces {time.time() - t:.0f}s " + " ".join(f"{k} {len(v.solids())} solid(s) {v.volume / 1000:.0f} cm3" for k, v in out.items()))
     return out
 
@@ -683,7 +704,7 @@ def in_opening(q, X, margin=0.0):
     r = np.hypot(X[:, 1] - q["Y_P"], X[:, 2] - q["Z_P"])
     rho = np.hypot(X[:, 0] - q["X_YAW"], X[:, 1] - q["Y_YAW"])
     dth = np.degrees(margin / np.maximum(r, 1))
-    return ((th >= q["O_TF"] + dth) & (th <= 360 + q["O_TB"] - dth) & (r >= q["O_R0"] + margin) & (X[:, 0] >= q["O_X0"] + margin)
+    return ((th >= q["O_TF"] + dth) & (th <= 360 + q["O_TB"] - dth) & (X[:, 0] <= q["O_X1"] - margin) & (X[:, 0] >= q["O_X0"] + margin)
             & (rho <= seam_rho(q, X[:, 2], -q["O_W"]) - margin))
 
 
@@ -726,7 +747,7 @@ POSES = [  # (label, joint deltas, view)
 
 
 def step_build(args):
-    pieces = build()
+    pieces = build(rims=not args.norims)
     save(pieces)
 
 
@@ -741,28 +762,50 @@ def step_pieces(args):
           crop=crop, ncol=3)
 
 
+OWNER = (0.464, -0.464, 0.755)     # kit owner camera: front + outside (right), 49 deg above
+CONTACT = [  # (label, joint deltas, view, arms shown, close-up)
+    ("standing, owner camera (front + outside, 49 deg above)", {}, OWNER, True, False),
+    ("standing, front", {}, VIEWS["front"], True, False),
+    ("standing, side", {}, VIEWS["side"], False, False),
+    ("standing, back", {}, VIEWS["back"], True, False),
+    ("standing, 3/4", {}, VIEWS["3/4"], True, False),
+    ("standing, top", {}, (0.0, 0.0, 1.0), False, False),
+    ("close-up: R leg opening from below-front", {}, (0.42, -0.62, -0.66), False, True),
+    ("R hip yaw 30, 3/4", {"R_hip_yaw": 30.0}, VIEWS["3/4"], True, False),
+    ("climb step (R pitch -85 / roll -30 / yaw 30, knee 95), 3/4", {"R_hip_pitch": -85.0, "R_hip_roll": -30.0, "R_hip_yaw": 30.0,
+                                                                     "R_knee": 95.0}, VIEWS["3/4"], True, False),
+    ("deep squat (both pitch -85, knees 95), 3/4", {"R_hip_pitch": -85.0, "L_hip_pitch": -85.0, "R_knee": 95.0, "L_knee": 95.0},
+     VIEWS["3/4"], True, False),
+    ("deep squat, side", {"R_hip_pitch": -85.0, "L_hip_pitch": -85.0, "R_knee": 95.0, "L_knee": 95.0}, VIEWS["side"], False, False),
+    ("legs out (roll 25 both), front", {"R_hip_roll": -25.0, "L_hip_roll": -25.0}, VIEWS["front"], True, False),
+]
+
+
 def step_contact(args):
-    """The owner sheet: the cut pieces at standing (front / side / back / 3/4) and in the four poses, plain light grey."""
+    """The owner sheet: the cut pieces at standing (owner camera, front, side, back, 3/4, top), a close-up of the right
+    leg opening from below-front, and the four poses; plain light grey."""
     body = load_body()
     sc = scene(body)
     pieces = load_pieces(("core", "R_hip", "L_hip"))
     ms = piece_meshes(pieces, 0.03, 0.08)
     cut = {k: (ms[k], LINK[k], NEWC) for k in ("core", "R_hip", "L_hip")}
-    crop = np.array([[x, y, z] for x in (-120, 120) for y in (-85, 85) for z in (120, 410)], float)
+    crop = np.array([[x, y, z] for x in (-120, 120) for y in (-85, 85) for z in (130, 410)], float)
+    close = np.array([[x, y, z] for x in (-5, 105) for y in (-65, 65) for z in (165, 265)], float)
+    owner = np.array([[x, y, z] for x in (-110, 120) for y in (-80, 80) for z in (150, 370)], float)
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    fig, axs = plt.subplots(2, 4, figsize=(24, 15.5))
-    for k, (lab, dq, w) in enumerate(POSES):
+    fig, axs = plt.subplots(3, 4, figsize=(24, 22))
+    for k, (lab, dq, w, arms, cl) in enumerate(CONTACT):
         q = {**body.standing, **dq}
-        img = ray_image(posed_items(body, sc, cut, q, arms=abs(np.asarray(w, float)[0]) < 0.9), w, crop, 900)
+        img = ray_image(posed_items(body, sc, cut, q, arms=arms), w, close if cl else owner if w == OWNER else crop, 900)
         ax = axs.flat[k]
         ax.imshow(img)
         ax.axis("off")
-        ax.set_title(lab, fontsize=15)
+        ax.set_title(lab, fontsize=14)
     plt.tight_layout()
     p = ART / "renders" / f"contact{args.tag}.png"
-    plt.savefig(p, dpi=75)
+    plt.savefig(p, dpi=70)
     print(p)
 
 
@@ -801,11 +844,12 @@ def cli():
     ap = argparse.ArgumentParser()
     ap.add_argument("step", choices=["uncut", "inside", "build", "pieces", "clear", "contact", "need", "why"])
     ap.add_argument("--tag", default="")
+    ap.add_argument("--norims", action="store_true", help="build: skip the rim rounds (quick look)")
     ap.add_argument("--set", action="append", default=[], help="NAME=VALUE: a what-if variant (own B-rep folder, see --tag)")
     a = ap.parse_args()
     for kv in a.set:
         k, v = kv.split("=")
-        P[k] = (float(v),) + tuple(P[k][1:])
+        P[k] = float(v)
     if a.set:
         BREP["dir"] = SCR / f"brep{a.tag}"
     t = time.time()
@@ -818,6 +862,38 @@ def cli():
 def _bd():
     import build123d as bd
     return bd
+
+
+def grid_solid(G, axis=2):
+    """Closed solid from a grid of planar rows (each row a closed section in a plane of constant coordinate `axis`): each
+    row a periodic interpolating B-spline curve, lofted (smooth, not ruled) into one B-spline side face with the first and
+    last sections as exact planar caps."""
+    bd = _bd()
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire
+    from OCP.BRepOffsetAPI import BRepOffsetAPI_ThruSections
+    from OCP.GeomAPI import GeomAPI_Interpolate
+    from OCP.TColgp import TColgp_HArray1OfPnt
+    from OCP.TColStd import TColStd_HArray1OfReal
+    from OCP.gp import gp_Pnt
+    ts = BRepOffsetAPI_ThruSections(True, False, 1e-6)
+    for row in G:
+        arr = TColgp_HArray1OfPnt(1, len(row))
+        for i, q in enumerate(row):
+            arr.SetValue(i + 1, gp_Pnt(*map(float, q)))
+        par = TColStd_HArray1OfReal(1, len(row) + 1)          # periodic: one more parameter than points (the closure)
+        for i in range(len(row) + 1):
+            par.SetValue(i + 1, i / len(row))
+        it = GeomAPI_Interpolate(arr, par, True, 1e-6)
+        it.Perform()
+        ts.AddWire(BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(it.Curve()).Edge()).Wire())
+    ts.CheckCompatibility(False)
+    ts.Build()
+    if not ts.IsDone():
+        raise RuntimeError("loft failed")
+    s = bd.Solid(ts.Shape())
+    if s.volume < 0:
+        s = bd.Solid(s.wrapped.Reversed())
+    return s
 
 
 def bspline_solid(G, s_v=None):

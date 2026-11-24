@@ -1,0 +1,71 @@
+# APE0 body definition for robot/body/hip-shell/hip_section/pelvis_form.py (schema robot/body/bom/schema.json, guide
+# robot/body/bom/README.md). Look step of the core + hip shell (Idle T-5hh75w): no manifest parts yet; the configured
+# values of the form (shape, axes, clearances) live here and nowhere else.
+schema: cove50-body-definition/1
+definition: pelvis-form
+owner: (set by the owning session)
+config:
+  Z_TOP: {value: 391.4, unit: "mm (z)", doc: "top pole (top of the skin)"}
+  Z_BOT: {value: 194.0, unit: "mm (z)", doc: "bottom pole (lowest point of the seat, between the legs)"}
+  S_Z: {value: [205.0, 230.0, 255.0, 285.0, 315.0, 350.0, 391.4], unit: "mm (z)", doc: "control heights of the side-view splines"}
+  A_V: {value: [81.0, 81.0, 81.5, 83.5, 86.0, 84.5, 85.0], unit: "mm", doc: "half width at S_Z (one natural cubic spline in z)"}
+  B_V: {value: [39.0, 41.0, 46.0, 52.0, 55.5, 54.5, 52.0], unit: "mm", doc: "half depth at S_Z (one natural cubic spline in z)"}
+  Y_V: {value: [7.0, 6.5, 5.0, 4.0, 5.0, 6.0, 7.0], unit: "mm (y)", doc: "section centre y at S_Z (one natural cubic spline in z)"}
+  N_UP: {value: 2.25, unit: "-", doc: "plan superellipse exponent of the chest"}
+  N_LO: {value: 2.2, unit: "-", doc: "plan superellipse exponent of the seat"}
+  Z_N0: {value: 230.0, unit: "mm (z)", doc: "exponent blend, seat end"}
+  Z_N1: {value: 300.0, unit: "mm (z)", doc: "exponent blend, chest end"}
+  ZT_A: {value: 377.0, unit: "mm (z)", doc: "top rounding start of the half width (front view shoulder)"}
+  PT_A: {value: 9.0, unit: "-", doc: "top rounding exponent, half width"}
+  ZT_B: {value: 362.0, unit: "mm (z)", doc: "top rounding start of the half depth (side view)"}
+  PT_B: {value: 3.2, unit: "-", doc: "top rounding exponent, half depth"}
+  ZB_A: {value: 228.0, unit: "mm (z)", doc: "bottom rounding start of the half width (front view seat)"}
+  PB_A: {value: 3.5, unit: "-", doc: "bottom rounding exponent, half width"}
+  ZB_B: {value: 215.0, unit: "mm (z)", doc: "bottom rounding start of the half depth (side view seat)"}
+  PB_B: {value: 2.5, unit: "-", doc: "bottom rounding exponent, half depth"}
+  WALL: {value: 2.0, unit: "mm", doc: "printed shell wall (offset of the outer skin)"}
+  R_NECK: {value: 30.0, unit: "mm", doc: "neck opening radius (circle about z through (0, Y_NECK))"}
+  Y_NECK: {value: 5.7, unit: "mm (y)", doc: "neck opening centre y"}
+  SH_Y: {value: 8.9, unit: "mm (y)", doc: "shoulder opening centre y"}
+  SH_Z: {value: 351.5, unit: "mm (z)", doc: "shoulder opening centre z"}
+  SH_A: {value: 21.5, unit: "mm", doc: "shoulder opening half width (y)"}
+  SH_B: {value: 26.0, unit: "mm", doc: "shoulder opening half height (z)"}
+  O_TF: {value: 40.0, unit: "deg", doc: "front edge of the leg opening: angle about the pitch axis from the top, + toward the front"}
+  O_TB: {value: -60.0, unit: "deg", doc: "back edge of the leg opening (same angle, negative = toward the back)"}
+  O_X0: {value: 16.0, unit: "mm (x)", doc: "inboard edge of the leg opening (plane x = O_X0; the seam bounds it too)"}
+  O_X1: {value: 76.0, unit: "mm (x)", doc: "outboard edge of the leg opening (plane x = O_X1)"}
+  O_W: {value: 0.0, unit: "mm", doc: "opening bound inside the seam (0: where the leg needs it the opening runs out to the seam)"}
+  O_RF: {value: 9.0, unit: "mm", doc: "corner round of the opening outline (tool edge fillet)"}
+  RIM: {value: 0.95, unit: "mm", doc: "round on every wall edge (outer and inner: 2 x 0.95 on the 2 mm wall = a full bull-nose lip)"}
+  T_A0: {value: 15.5, unit: "mm", doc: "tube half width (y) about the pitch axis (case +-10, ears to 13.3, + gap + wall)"}
+  T_A1: {value: 21.0, unit: "mm", doc: "tube half width above DZ1 outboard of X_W1 (round the yaw-to-pitch part)"}
+  T_X0: {value: 40.0, unit: "mm (x)", doc: "tube widening start (x)"}
+  T_X1: {value: 54.0, unit: "mm (x)", doc: "tube widening end (x)"}
+  T_DZ0: {value: 16.0, unit: "mm", doc: "tube widening start (height above the pitch axis)"}
+  T_DZ1: {value: 30.0, unit: "mm", doc: "tube widening end (height above the pitch axis)"}
+  T_AF: {value: 34.0, unit: "mm", doc: "tube flare above the case: the half width grows by this much from T_F0 to T_F1 (the tube rolls out into the cheek's roof)"}
+  T_F0: {value: 16.0, unit: "mm", doc: "tube flare start (height above the pitch axis)"}
+  T_F1: {value: 31.0, unit: "mm", doc: "tube flare end (height above the pitch axis)"}
+  T_BL: {value: 15.8, unit: "mm", doc: "tube depth below the pitch axis (case bottom 10, ears 13.3 at the corners, + gap + wall)"}
+  T_BU: {value: 33.5, unit: "mm", doc: "tube height above the pitch axis (just over the case top 30, flat roof into the cheek's roof, clipped by the skin)"}
+  T_N: {value: 2.6, unit: "-", doc: "tube section superellipse exponent"}
+  T_RE: {value: 47.5, unit: "mm", doc: "tube inboard end: cylinder radius about the hip yaw axis (cells at 48.2)"}
+  T_WE: {value: 1.0, unit: "mm", doc: "tube inboard end wall (case corner at 46.5 from the yaw axis)"}
+  T_RT: {value: 24.0, unit: "mm", doc: "tube roof hole: cylinder radius about the yaw axis above T_ZT (the yaw-to-pitch part rises through it)"}
+  T_ZT: {value: 240.0, unit: "mm (z)", doc: "tube roof hole bottom"}
+  SL_X0: {value: 54.0, unit: "mm (x)", doc: "slot inboard end (x); outboard it runs into the leg opening"}
+  SL_TF: {value: 38.0, unit: "deg", doc: "slot front end (angle about the pitch axis from the top)"}
+  SL_TB: {value: -38.0, unit: "deg", doc: "slot back end"}
+  SL_R: {value: 9.0, unit: "mm", doc: "slot corner round"}
+  X_YAW: {value: 59.0, unit: "mm (x)", doc: "hip yaw axis x (right; left mirrored)"}
+  Y_YAW: {value: 2.0, unit: "mm (y)", doc: "hip yaw axis y"}
+  Y_P: {value: 2.0, unit: "mm (y)", doc: "hip pitch axis y"}
+  Z_P: {value: 219.0, unit: "mm (z)", doc: "hip pitch axis z"}
+  S_R: {value: 47.8, unit: "mm", doc: "seam radius about the yaw axis beside the cells (cells at 48.2 from the axis: the piece's wall stays inside)"}
+  S_F: {value: 6.0, unit: "mm", doc: "seam flare under the cells"}
+  S_F0: {value: 207.0, unit: "mm (z)", doc: "flare full below this height"}
+  S_F1: {value: 219.0, unit: "mm (z)", doc: "flare zero above this height"}
+  S_D0: {value: 247.0, unit: "mm (z)", doc: "seam dome start"}
+  S_DT: {value: 281.0, unit: "mm (z)", doc: "seam dome top (on the yaw axis)"}
+  S_DP: {value: 2.2, unit: "-", doc: "seam dome exponent"}
+  G: {value: 0.6, unit: "mm", doc: "seam gap (hairline)"}
