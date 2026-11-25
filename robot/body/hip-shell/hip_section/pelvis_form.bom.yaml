@@ -30,33 +30,23 @@ config:
   SH_Z: {value: 351.5, unit: "mm (z)", doc: "shoulder opening centre z"}
   SH_A: {value: 21.5, unit: "mm", doc: "shoulder opening half width (y)"}
   SH_B: {value: 26.0, unit: "mm", doc: "shoulder opening half height (z)"}
-  O_TF: {value: 40.0, unit: "deg", doc: "front edge of the leg opening: angle about the pitch axis from the top, + toward the front"}
-  O_TB: {value: -60.0, unit: "deg", doc: "back edge of the leg opening (same angle, negative = toward the back)"}
-  O_X0: {value: 16.0, unit: "mm (x)", doc: "inboard edge of the leg opening (plane x = O_X0; the seam bounds it too)"}
-  O_X1: {value: 76.0, unit: "mm (x)", doc: "outboard edge of the leg opening (plane x = O_X1)"}
-  O_W: {value: 0.0, unit: "mm", doc: "opening bound inside the seam (0: where the leg needs it the opening runs out to the seam)"}
-  O_RF: {value: 9.0, unit: "mm", doc: "corner round of the opening outline (tool edge fillet)"}
   RIM: {value: 0.95, unit: "mm", doc: "round on every wall edge (outer and inner: 2 x 0.95 on the 2 mm wall = a full bull-nose lip)"}
-  T_A0: {value: 15.5, unit: "mm", doc: "tube half width (y) about the pitch axis (case +-10, ears to 13.3, + gap + wall)"}
-  T_A1: {value: 21.0, unit: "mm", doc: "tube half width above DZ1 outboard of X_W1 (round the yaw-to-pitch part)"}
-  T_X0: {value: 40.0, unit: "mm (x)", doc: "tube widening start (x)"}
-  T_X1: {value: 54.0, unit: "mm (x)", doc: "tube widening end (x)"}
-  T_DZ0: {value: 16.0, unit: "mm", doc: "tube widening start (height above the pitch axis)"}
-  T_DZ1: {value: 30.0, unit: "mm", doc: "tube widening end (height above the pitch axis)"}
-  T_AF: {value: 34.0, unit: "mm", doc: "tube flare above the case: the half width grows by this much from T_F0 to T_F1 (the tube rolls out into the cheek's roof)"}
-  T_F0: {value: 16.0, unit: "mm", doc: "tube flare start (height above the pitch axis)"}
-  T_F1: {value: 31.0, unit: "mm", doc: "tube flare end (height above the pitch axis)"}
-  T_BL: {value: 15.8, unit: "mm", doc: "tube depth below the pitch axis (case bottom 10, ears 13.3 at the corners, + gap + wall)"}
-  T_BU: {value: 33.5, unit: "mm", doc: "tube height above the pitch axis (just over the case top 30, flat roof into the cheek's roof, clipped by the skin)"}
-  T_N: {value: 2.6, unit: "-", doc: "tube section superellipse exponent"}
-  T_RE: {value: 47.5, unit: "mm", doc: "tube inboard end: cylinder radius about the hip yaw axis (cells at 48.2)"}
-  T_WE: {value: 1.0, unit: "mm", doc: "tube inboard end wall (case corner at 46.5 from the yaw axis)"}
-  T_RT: {value: 24.0, unit: "mm", doc: "tube roof hole: cylinder radius about the yaw axis above T_ZT (the yaw-to-pitch part rises through it)"}
-  T_ZT: {value: 240.0, unit: "mm (z)", doc: "tube roof hole bottom"}
-  SL_X0: {value: 54.0, unit: "mm (x)", doc: "slot inboard end (x); outboard it runs into the leg opening"}
-  SL_TF: {value: 38.0, unit: "deg", doc: "slot front end (angle about the pitch axis from the top)"}
-  SL_TB: {value: -38.0, unit: "deg", doc: "slot back end"}
-  SL_R: {value: 9.0, unit: "mm", doc: "slot corner round"}
+  O_TF: {value: 40.0, unit: "deg", doc: "leg region T, front radial face: angle about the hip pitch axis from the top, + toward the front (the thigh's front top reaches about 51 at hip pitch -85)"}
+  O_TB: {value: -60.0, unit: "deg", doc: "leg region T, back radial face (same angle, negative = toward the back)"}
+  B_R: {value: 17.5, unit: "mm", doc: "outer radius of the drum about the hip pitch axis that closes the moving piece underneath (pitch case corners at 14.1 + 1.4 gap + WALL); a surface of revolution about the pitch axis, so the leg turns underneath it at a constant gap"}
+  O_RC: {value: 6.0, unit: "mm", doc: "round between the drum and the radial faces (section of T)"}
+  O_RF: {value: 6.0, unit: "mm", doc: "round where the drum and the radial faces meet T's inboard face (the seam surface)"}
+  SL_X0: {value: 59.0, unit: "mm (x)", doc: "connector slit inboard side (the yellow pitch-to-roll plate spans x 60.5..71 where it crosses the drum and the front radial face; 1.5 clearance)"}
+  O_X1: {value: 72.5, unit: "mm (x)", doc: "leg region outboard face, also the connector slit's outboard side: no leg part enters the skin outboard of x 71 over the design poses (the yellow plate ends there), so the skin side stays closed beyond it"}
+  SL_TF: {value: 15.0, unit: "deg", doc: "slit front end (angle about the pitch axis from the top): the plate crosses the front radial face at hip pitch -85"}
+  SL_TB: {value: -28.0, unit: "deg", doc: "slit back end: the plate crosses the back radial face at hip pitch +45"}
+  SL_RO: {value: 40.0, unit: "mm", doc: "slit outer radius about the pitch axis (the plate reaches 36; the skin stays uncut)"}
+  SL_R: {value: 6.0, unit: "mm", doc: "slit end round (half the slit width: round ends)"}
+  WI_X0: {value: 44.5, unit: "mm (x)", doc: "roll-case window inboard side (the roll servo case spans x 46..68; at the roll range ends its corners come within 15 mm of the pitch axis, 1 mm from the pitch case corners, so the drum is open over it; it joins the slit)"}
+  WI_TF: {value: 58.0, unit: "deg", doc: "roll-case window front end (the case crosses the drum band from 63 deg over the design poses)"}
+  WI_TB: {value: -117.0, unit: "deg", doc: "roll-case window back end (243 deg; the case reaches 237)"}
+  K0: {value: 14.0, unit: "mm (x)", doc: "core keel half width between the legs: below the leg region's radial faces the core keeps |x| < K0 (battery cells 08 / 09 at |x| <= 10.8: inner wall face 1.2 mm outside them); its cut faces continue the hip pieces' drum and radial faces"}
+  K_R: {value: 6.0, unit: "mm", doc: "round on the keel's edges (keel side to the radial faces and the drum)"}
   X_YAW: {value: 59.0, unit: "mm (x)", doc: "hip yaw axis x (right; left mirrored)"}
   Y_YAW: {value: 2.0, unit: "mm (y)", doc: "hip yaw axis y"}
   Y_P: {value: 2.0, unit: "mm (y)", doc: "hip pitch axis y"}

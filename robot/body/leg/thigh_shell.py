@@ -963,6 +963,78 @@ def edge_on_skin(th, z_e, lo=105.0, hi=175.0):
     return (a + b) / 2
 
 
+# Hip shell clearance (owner 2026-11-25, pelvis-shell study: "the enclosure just needs to move closely around the bottom and
+# the thigh shell needs some smart adjustments"; "reduce the height of the thigh shell here a bit to make space for the
+# core"). The core + hip shell (robot/body/hip-shell/hip_section/pelvis_form.py, its values in pelvis_form.bom.yaml) closes
+# the moving hip piece under the pitch motor with a drum about the hip pitch axis and cuts the core to a keel between the
+# legs. The top edge stays below every wall point of the shell that comes within HIP_CLEAR of the hip piece's walls (yaw
+# frame) or of the core (torso frame) over the design poses: the HIP_POSE_SET library poses plus both declared ends of each
+# HIP_RANGE_JOINTS joint. Wall points under HIP_Z_MIN are reported, never used (the edge only moves at the top).
+HIP_CLEAR, HIP_POSE_SET, HIP_RANGE_JOINTS = CFG["HIP_CLEAR"], CFG["HIP_POSE_SET"], CFG["HIP_RANGE_JOINTS"]
+HIP_Z_MIN, HIP_EDGE_MARGIN, HIP_SAMPLE_MM2 = CFG["HIP_Z_MIN"], CFG["HIP_EDGE_MARGIN"], CFG["HIP_SAMPLE_MM2"]
+
+
+def hip_design_poses():
+    """[(label, {joint: deg})]: the library pose set and the declared range ends (ranges from the body definitions)."""
+    sys.path.insert(0, str(R.ROOT / "robot/body"))
+    from checks import core as CC
+    cb = CC.load_body(R.VARIANT)
+    poses = [(lab, dict(qq)) for lab, _, qq in CC.pose_set(cb, HIP_POSE_SET)]
+    for j in HIP_RANGE_JOINTS:
+        for e in cb.joints[j]["range_deg"]:
+            poses.append((f"{j} {e:g}", {**cb.standing, j: float(e)}))
+    return poses
+
+
+def hip_clear_req(body, tube):
+    """Per angle about CENTRE (EDGE_NTH bins), the highest the top edge may stay: below the lowest wall point (above
+    HIP_Z_MIN) that comes within HIP_CLEAR of the hip piece or the core over the design poses, less HIP_EDGE_MARGIN
+    (NaN = no limit). -> (req, report)."""
+    import trimesh
+    sys.path.insert(0, str(R.ROOT / "robot/body/hip-shell/hip_section"))
+    import pelvis_form as PF
+    q = PF.pv()
+    m = kit.tm(tube)
+    X = trimesh.sample.sample_surface_even(m, int(m.area / HIP_SAMPLE_MM2), seed=3)[0]
+    X = X[X[:, 2] > HIP_Z_MIN - 20.0]
+    skin = PF.skin_mesh(q, nu=300, nv=260)
+    from scipy.spatial import cKDTree
+    tree = cKDTree(skin.vertices)
+    hit_p, hit_c = np.zeros(len(X), bool), np.zeros(len(X), bool)
+    worst = {}
+    poses = hip_design_poses()
+    for lab, qq in poses:
+        Tr = body.link_T("R_roll_link", qq)
+        W = X @ Tr[:3, :3].T + Tr[:3, 3]
+        iTy = np.linalg.inv(body.link_T("R_yaw_link", qq))
+        Wy = W @ iTy[:3, :3].T + iTy[:3, 3]
+        a, c = PF.piece_conflict(q, Wy, HIP_CLEAR, skin, tree), PF.core_conflict(q, W, HIP_CLEAR, skin, tree)
+        for k, v in (("piece", a), ("core", c)):
+            if v.any():
+                z = float(X[v, 2].min())
+                if k not in worst or z < worst[k][0]:
+                    worst[k] = (z, lab)
+        hit_p |= a
+        hit_c |= c
+    hit = hit_p | hit_c
+    t = np.arctan2(X[:, 1] - CENTRE[1], X[:, 0] - CENTRE[0])
+    i = np.floor((t + np.pi) / (2 * np.pi) * EDGE_NTH).astype(int) % EDGE_NTH
+    req = np.full(EDGE_NTH, np.inf)
+    use = hit & (X[:, 2] >= HIP_Z_MIN)
+    np.minimum.at(req, i[use], X[use, 2] - HIP_EDGE_MARGIN)
+    req = np.min(np.array([np.roll(req, s) for s in range(-2, 3)]), 0)   # +-2 deg: bin edges never let a corner slip
+    req[~np.isfinite(req)] = np.nan
+    deg = (np.arange(EDGE_NTH) + 0.5) / EDGE_NTH * 360 - 180
+    rep = dict(clear_mm=HIP_CLEAR, poses=len(poses), pose_set=HIP_POSE_SET, range_end_joints=list(HIP_RANGE_JOINTS),
+               wall_points=len(X), points_near_piece=int(hit_p.sum()), points_near_core=int(hit_c.sum()),
+               below_z_min_not_used=int((hit & (X[:, 2] < HIP_Z_MIN)).sum()),
+               lowest_by_kind={k: dict(z=round(v[0], 1), pose=v[1]) for k, v in worst.items()},
+               required_z={f"{d:+d}": (None if np.isnan(np.interp(d, deg, req)) else round(float(np.interp(d, deg, req)), 1))
+                           for d in (-180, -150, -120, -90, -60, -30, 0, 30, 60, 90, 120, 150)},
+               source="robot/body/hip-shell/hip_section/pelvis_form.py (pelvis_form.bom.yaml)")
+    return req, rep
+
+
 def edge_cut(body, tube, stations_, covers):
     """Top and bottom cutters for the tube, and a report of what set them. stations_ = (angles, heights, outer and inner
     radius grids) of the skin; covers = the shin covers the knee edge keeps COVER_GAP from (shin frame meshes)."""
@@ -973,6 +1045,8 @@ def edge_cut(body, tube, stations_, covers):
     top_free = (green_rim(body)[0] ^ clip) + yellow_sweep(body)
     req_t = _theta_extreme(tube ^ top_free, top=True)
     req_t = np.where(np.isnan(req_t), TOP_Z, np.minimum(req_t, TOP_Z))
+    req_h, hip_rep = hip_clear_req(body, tube)
+    req_t = np.where(np.isnan(req_h), req_t, np.minimum(req_t, req_h))
     th0 = (np.arange(EDGE_NTH) + 0.5) / EDGE_NTH * 2 * np.pi - np.pi
     _, dsdth = edge_shape(th0, np.zeros(EDGE_NTH))
     th, zt, _ = fourier_edge(req_t, top=True, dsdth=dsdth, peak=TOP_PEAK_CAP, dip=TOP_DIP_CAP, slope=TOP_SLOPE_MAX)
@@ -987,6 +1061,7 @@ def edge_cut(body, tube, stations_, covers):
                 top_edge_range_z=[round(float(zt.min()), 1), round(float(zt.max()), 1)],
                 bottom_edge_range_z=[round(float(zb.min()), 1), round(float(zb.max()), 1)],
                 top_shell_given_up_mm=round(float(np.mean(req_t - zt)), 2),
+                hip_shell_clearance=hip_rep,
                 angles="deg about the shell axis: 0 outboard (+x), -90 front (-y), +90 back (+y), 180 inboard")
     # the edges stay the lines on the outer skin; the faces across the wall follow the skin normal
     cut_t, zt_out = normal_edge_cutter(th, zt, True)

@@ -20,6 +20,7 @@ generators:
   - artifacts/robot/body/ape-proportions/assembly-parts.json
   - robot/body/leg/build_upper_hip_connectors.bom.yaml
   - robot/body/checks/data/materials.json
+  - robot/body/hip-shell/hip_section/pelvis_form.bom.yaml
   outputs:
   - artifacts/robot/body/leg/roll-flip/parts/thigh_shell_edges.npz
   - artifacts/robot/body/leg/roll-flip/parts
@@ -200,14 +201,32 @@ config:
     value: 4.5
     doc: mm a hill may rise above the edge's mean height
   TOP_DIP_CAP:
-    value: 5.0
-    doc: 'mm a valley may sink below it (the yellow-arm valleys: wide and shallow)'
+    value: 8.0
+    doc: 'mm a valley may sink below it (the yellow-arm valleys: wide and shallow). Was 5.0; 8.0 since 2026-11-25: the hip shell clearance (HIP_CLEAR) needs the inboard top down to about z 175.5 (core keel at the toes-in climb / wide squat, the hip piece''s inboard face at pitch +45); with 5.0 the cap pulled the whole edge down to that (front -90 deg 188.6 -> 176.0), with 8.0 one wide inboard valley takes it'
   TOP_SLOPE_MAX:
     value: 0.35
     doc: mm of height per mm along the edge
   TOP_RING_Z:
     value: 190.0
     doc: the arc length round the outer skin is taken at this height (the roll axis, mid-band)
+  HIP_CLEAR:
+    value: 1.5
+    doc: 'mm the top edge keeps from the core + hip shell (pelvis_form.py; owner 2026-11-25: the moving hip piece closes under the pitch motor with a drum about the hip pitch axis, the core narrows to a keel between the legs, "the thigh shell needs some smart adjustments"): every wall point within this of the hip piece''s walls (yaw-link frame) or of the core (torso frame) over the design poses stays above the edge'
+  HIP_POSE_SET:
+    value: library
+    doc: design poses of the hip clearance (checks pose set; all inside the declared ranges)
+  HIP_RANGE_JOINTS:
+    value: [R_hip_yaw, R_hip_pitch, R_hip_roll, R_knee]
+    doc: both declared ends of each of these joints are design poses too (ranges from the body definitions)
+  HIP_Z_MIN:
+    value: 165.0
+    doc: wall points below this height do not move the top edge (reported as below_z_min_not_used)
+  HIP_EDGE_MARGIN:
+    value: 0.3
+    doc: mm the edge stays under the lowest such point (wall points are sampled about 0.6 mm apart)
+  HIP_SAMPLE_MM2:
+    value: 0.4
+    doc: mm2 of tube surface per sampled wall point
   COVER_GAP:
     value: 1.0
     doc: mm the shells keep from the shin covers over KNEE_RANGE (closest approach at the worst angle)
