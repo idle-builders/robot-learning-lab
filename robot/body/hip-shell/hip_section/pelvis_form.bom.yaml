@@ -31,54 +31,43 @@ config:
   SH_A: {value: 21.5, unit: "mm", doc: "shoulder opening half width (y)"}
   SH_B: {value: 26.0, unit: "mm", doc: "shoulder opening half height (z)"}
   RIM: {value: 0.95, unit: "mm", doc: "round on every wall edge (outer and inner: 2 x 0.95 on the 2 mm wall = a full bull-nose lip)"}
-  O_TF: {value: 40.0, unit: "deg", doc: "leg region T, front radial face: angle about the hip pitch axis from the top, + toward the front (the thigh's front top reaches about 51 at hip pitch -85)"}
-  O_TB: {value: -60.0, unit: "deg", doc: "leg region T, back radial face (same angle, negative = toward the back)"}
-  B_R: {value: 16.0, unit: "mm", doc: "outer radius of the drum about the hip pitch axis that closes the moving piece underneath: the pitch case corners reach 13.3 (measured on its mesh, 2026-11-25; the 14.1 of before was its bounding box) + 0.7 static gap + WALL; a surface of revolution about the pitch axis, so the leg turns underneath it at a constant gap. Was 17.5 (no roll value left the roll case 1.5 mm off it); 16.0: closed over roll -33..+10 (OPEN_MODE closed)"}
-  O_RC: {value: 9.0, unit: "mm", doc: "round between the drum and the radial faces (section of T): the drum rolls into the radial faces as one cap underside (was 6)"}
-  O_RF: {value: 6.0, unit: "mm", doc: "round where the drum and the radial faces meet T's inboard face (the seam surface)"}
-  SL_X0: {value: 55.3, unit: "mm (x)", doc: "connector slit inboard side: the yellow pitch-to-roll yoke (two arms, front and back, round the pitch output) spans x 59..71 and sweeps every angle under the motor over the pitch range; the yaw-to-pitch connector's two clamp arms hang down beside the pitch case at x 55.8..58.9 (r 15.6 at 290 deg): 0.5 clearance"}
-  OPEN_MODE: {value: flap, unit: "option", doc: "roll-case closure option (2026-11-25 roll-case study, pelvis_form.py options): flap (published) = the drum closed in look, the tongue over the roll case covered by a separate TPU 95A flap (FLAP_WALL) that the roll case pushes in by up to 0.33 mm at the roll range ends, full declared roll range; slit = the tongue left open as part of the one connector opening; closed = rigid drum, fits with 1.5 mm only for hip roll -33..+10 (declared -45..25: the owner decides)"}
-  FLAP_WALL: {value: 1.2, unit: "mm", doc: "flap option: TPU 95A flap wall (3 lines of 0.4): its inner face stays 0.6 mm off the pitch case corners when the roll case pushes it in at the roll range ends"}
-  O_RX: {value: 8.0, unit: "mm", doc: "round on the leg region's outboard edges (outboard face x = O_X1 to the radial faces and the drum): the closed side rolls into the leg opening"}
-  O_X1: {value: 72.5, unit: "mm (x)", doc: "leg region outboard face, also the connector slit's outboard side: no leg part enters the skin outboard of x 71 over the design poses (the yellow plate ends there), so the skin side stays closed beyond it"}
-  SL_TF: {value: 15.0, unit: "deg", doc: "slit front end (angle about the pitch axis from the top): the plate crosses the front radial face at hip pitch -85"}
-  SL_TB: {value: -28.0, unit: "deg", doc: "slit back end: the plate crosses the back radial face at hip pitch +45"}
-  SL_RO: {value: 31.5, unit: "mm", doc: "slit outer radius about the pitch axis: the yoke arms cross the radial faces out to r 24.8 (front) and 29.9 (back) over the design poses (was 40: the plate's full reach, which notched the radial faces deeper than needed)"}
-  SL_R: {value: 6.0, unit: "mm", doc: "round of the one opening's ends and of its two inner corners where the roll-case tongue joins the connector slit (one outline)"}
-  WI_X0: {value: 46.0, unit: "mm (x)", doc: "roll-case tongue of the one opening, inboard side: with the drum at B_R the roll servo case comes within 1.5 mm of it at x 47..61, 65..215 deg over the design poses (library + declared range ends); 1 mm margin"}
-  WI_TF: {value: 60.0, unit: "deg", doc: "roll-case tongue, front end (angle about the pitch axis from the top; the case needs 65)"}
-  WI_TB: {value: -140.0, unit: "deg", doc: "roll-case tongue, back end (220 deg; the case needs 215)"}
-  K0: {value: 11.0, unit: "mm (x)", doc: "core underside: the keel keeps the full skin for |x| <= K0 (battery cells 08 / 09 at |x| <= 10.8)"}
-  K_R: {value: 9.0, unit: "mm", doc: "round where the core underside (surface of revolution) meets the radial faces"}
-  K1: {value: 30.0, unit: "mm (x)", doc: "core underside: from |x| = K1 outward its radius about the common pitch axis line is the drum radius B_R (it continues the pieces' drums at standing)"}
-  K_RC: {value: 58.0, unit: "mm", doc: "core underside radius about the pitch axis line for |x| <= K0 (beyond the skin: no cut there); between K0 and K1 the radius falls from K_RC to B_R along one smootherstep in |x| (one surface of revolution about the pitch axes: a saddle between the legs, no slot walls)"}
-  K_TF0: {value: 62.0, unit: "deg", doc: "core underside, front angle about the pitch axis line in the middle (|x| <= K0): the front skin over the cells stays whole; it turns to O_TF along the same smootherstep (a ruled surface through the axis line: the radial faces twist smoothly into the saddle)"}
-  K_TB0: {value: -80.0, unit: "deg", doc: "core underside, back angle in the middle (280 deg; turns to O_TB the same way)"}
-  K_X1: {value: 76.0, unit: "mm (x)", doc: "core underside cut reaches out to |x| = K_X1 (past the leg region's outboard face O_X1, so no core strip hangs beside the hip pieces)"}
   X_YAW: {value: 59.0, unit: "mm (x)", doc: "hip yaw axis x (right; left mirrored)"}
   Y_YAW: {value: 2.0, unit: "mm (y)", doc: "hip yaw axis y"}
   Y_P: {value: 2.0, unit: "mm (y)", doc: "hip pitch axis y"}
   Z_P: {value: 219.0, unit: "mm (z)", doc: "hip pitch axis z"}
-  S_R: {value: 47.8, unit: "mm", doc: "seam radius about the yaw axis beside the cells (cells at 48.2 from the axis: the piece's wall stays inside)"}
-  S_F: {value: 6.0, unit: "mm", doc: "seam flare under the cells"}
-  S_F0: {value: 207.0, unit: "mm (z)", doc: "flare full below this height"}
-  S_F1: {value: 219.0, unit: "mm (z)", doc: "flare zero above this height"}
-  S_D0: {value: 247.0, unit: "mm (z)", doc: "seam dome start"}
-  S_DT: {value: 281.0, unit: "mm (z)", doc: "seam dome top (on the yaw axis)"}
-  S_DP: {value: 2.2, unit: "-", doc: "seam dome exponent"}
-  G: {value: 0.6, unit: "mm", doc: "seam gap (hairline)"}
+  S_R: {value: 46.85, unit: "mm", doc: "seam mid-surface radius about the hip yaw axis (a surface of revolution: both shells keep a constant gap at any yaw). Over the 151 library poses, measured 2026-11-25 on the selected body: the yaw-link parts reach 45.4 mm from the axis (pitch case corner, z 216..221), battery cells 08 / 09 come to 48.3 (z 218..221): 45.4 + 0.3 + WS + G / 2 = 46.83 and 48.3 - 0.3 - WS - G / 2 = 46.93; the battery cradle (46.9 at z 223..249) is re-cut by the core wall (step cradle)"}
+  S_F: {value: 4.5, unit: "mm", doc: "seam flare at the bottom (the leg comes to 48.8 mm from the yaw axis at z 194..197 by the crotch, library poses)"}
+  S_F0: {value: 199.0, unit: "mm (z)", doc: "flare full below this height (one smootherstep)"}
+  S_F1: {value: 215.0, unit: "mm (z)", doc: "flare zero above this height (the cells: 49.5 mm from the yaw axis at z 214, 51.8 at z 211)"}
+  Z_CAP: {value: 250.5, unit: "mm (z)", doc: "seam cap height (mid-surface): the pitch case top is at z 249.0, the battery cradle at 250..252 within 42 mm of the yaw axis (re-cut)"}
+  CAP_SLOPE: {value: 11.0, unit: "deg", doc: "the seam cap rises inward at this angle (a shallow cone about the yaw axis): no horizontal line of sight runs along the seam gap (a flat cap showed the background through it at part height); the battery cradle is re-cut under it (step cradle)"}
+  R_SH: {value: 3.0, unit: "mm", doc: "seam shoulder round between the side (S_R) and the cap (Z_CAP)"}
+  R_HOLE: {value: 18.8, unit: "mm", doc: "cap opening about the yaw axis for the yaw link's column (yaw-to-pitch bracket, horn: 17.3 mm from the axis at z 250..256): the piece's inner wall ends 0.4 mm off it; the core's 0.7 mm (it turns); hidden inside the torso"}
+  G: {value: 0.45, unit: "mm", doc: "seam gap between the piece's and the core's seam walls (hairline; constant at any yaw)"}
+  WS: {value: 0.85, unit: "mm", doc: "seam wall of each shell (2 lines of 0.42 mm, the X2D 0.4 nozzle's line width): every shell closes in itself (owner 2026-11-25: 'each shell the static and the moving one should close in itself. they should not work as lids for each other')"}
+  WL: {value: 1.45, unit: "mm", doc: "lower walls of the moving piece round the leg (drum, faces, ceilings, slot ends): the pitch case corners reach 13.31 mm from the pitch axis, the roll servo case 15.67 inboard of the slot (library): 13.31 + 0.44 + 1.45 = 15.20 (R_DO), 0.47 to the roll case"}
+  R_DO: {value: 15.2, unit: "mm", doc: "drum outer radius about the hip pitch axis: the moving piece closes under the pitch motor (owner 2026-11-25: 'the enclosure just needs to move closely around the bottom')"}
+  H_F: {value: 19.7, unit: "mm", doc: "front ceiling above the pitch axis (z 238.7): at hip pitch -85 (library) the thigh / roll case / yoke lie forward up to 18.7 mm above the axis"}
+  H_B: {value: 13.5, unit: "mm", doc: "back ceiling above the pitch axis: at hip pitch +40 / +45 the yoke arms come to 12.5 above it"}
+  V_B1: {value: -30.0, unit: "mm", doc: "back ceiling ends this far behind the pitch axis and slopes down (A_B) to the skin"}
+  A_B: {value: 50.0, unit: "deg", doc: "back slope below horizontal (the yoke arm and roll-flip screws at hip pitch +40 / +45)"}
+  C_F: {value: 3.0, unit: "mm", doc: "round of the cavity corners (vertical faces to the ceilings, ceiling to slope)"}
+  R_A: {value: 21.5, unit: "mm", doc: "connector slot ceiling: an arch of revolution about the pitch axis over the yellow pitch-to-roll yoke (its arms sweep 19..22 mm from the axis between 15 deg front and -49 deg back over the library)"}
+  X_S0: {value: 53.7, unit: "mm (x)", doc: "connector slot, inboard side (the slot outline then runs out through the skin): the drum ends here (the roll servo case comes to 15.1 mm from the pitch axis at x 56..59, the yaw-to-pitch bracket arms hang down at x 54..60)"}
+  PLUG_PARTS: {value: [R_hip_yaw_to_pitch_combined], unit: "part names", doc: "yaw-link parts that pass through the moving piece's walls at the slot's inboard end (x 54..60: the yaw-to-pitch bracket plate and its arms beside the pitch output): the piece wraps them, they close the walls they pass (static: both on the yaw link)"}
+  PLUG_CASE: {value: [50.0, 57.4, -8.0, 12.0, 209.0, 249.0], unit: "mm [x0, x1, y0, y1, z0, z1]", doc: "the pitch case end the slot passes (its STEP: x 13.65..57.4, y -8..12, z 209..249), as a box for the plug cut"}
+  PLUG_CASE_R: {value: 13.31, unit: "mm", doc: "the pitch case's bottom corners about the pitch axis (measured on its mesh)"}
+  PLUG_GAP: {value: 0.3, unit: "mm", doc: "fit gap round the plug parts"}
   CF_CELLS: {value: ["Honeycomb_Cell_08_*", "Honeycomb_Cell_09_*", "combined__stage2_lower_pelvis_battery_cradle"], unit: "part globs", doc: "conflict drawing, orange: the battery cells between the hips and their cradle"}
   CF_CELL_ONLY: {value: ["Honeycomb_Cell_08_Lower_Pelvis_?", "Honeycomb_Cell_09_Lower_Pelvis_?"], unit: "part globs", doc: "conflict drawing: the cells the distance to the hip yaw axis is measured from"}
   CF_HIP: {value: ["?_hip_pitch_ST3025_case", "?_hip_yaw_to_pitch_combined*"], unit: "part globs", doc: "conflict drawing, blue: hip pitch motor cases and yaw-to-pitch parts"}
   CF_THIGH: {value: ["?_thigh_shell_front", "?_thigh_shell_back"], unit: "part globs", doc: "conflict drawing, dark grey: thigh shells (the right one also ghosted at the deepest library hip pitch)"}
   PUB_STUDY_ID: {value: pelvis-shell-cheek-hip-tube, unit: "study id", doc: "design-dashboard study the package / record steps publish"}
-  PUB_TITLE: {value: "Pelvis shell: one body skin, yaw-turning cheek with inner hip tube and connector slot", unit: "text", doc: "study title"}
+  PUB_TITLE: {value: "Pelvis shell: closed core and hip pieces, hip drum with one connector slot", unit: "text", doc: "study title"}
   PUB_SECTIONS: {value: ["Hip", "Waist / pelvis", "Torso / shell"], unit: "robot sections", doc: "dashboard sections of the study"}
   PUB_NAMES: {value: ["pelvis_core_shell", "R_hip_cheek_shell", "L_hip_cheek_shell"], unit: "part names", doc: "manifest names of the core, the right and the left moving piece (in the order core, R_hip, L_hip)"}
   PUB_LINKS: {value: ["torso", "R_yaw_link", "L_yaw_link"], unit: "links", doc: "owning link of each piece (same order)"}
   PUB_COLORS: {value: [[231, 222, 201, 255], [214, 206, 186, 255], [214, 206, 186, 255]], unit: "rgba", doc: "display colour of each piece (same order)"}
-  PUB_FLAP_NAMES: {value: ["R_hip_roll_case_flap", "L_hip_roll_case_flap"], unit: "part names", doc: "OPEN_MODE flap: manifest names of the right and left TPU flaps (on the yaw links, like their pieces)"}
-  PUB_FLAP_COLOR: {value: [52, 52, 56, 255], unit: "rgba", doc: "display colour of the TPU flaps"}
   PUB_REPLACED: {value: ["center_front_shell", "center_back_shell", "center_back_low_*", "C_T01_chest__T02_back_*", "T02_back_mount*"], unit: "part globs", doc: "parts of the selected body the core replaces (today's centre shells and the screws / nuts that join or mount them), left out of the published body"}
   PUB_MOTION: {value: ["R_hip_yaw", "R_hip_pitch", "R_hip_roll", "R_knee", "L_hip_yaw", "L_hip_pitch", "L_hip_roll", "L_knee"], unit: "joints", doc: "dashboard sliders"}
   PUB_POSES:

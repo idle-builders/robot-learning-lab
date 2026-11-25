@@ -211,13 +211,13 @@ config:
     doc: the arc length round the outer skin is taken at this height (the roll axis, mid-band)
   HIP_CLEAR:
     value: 1.5
-    doc: 'mm the top edge keeps from the core + hip shell (pelvis_form.py; owner 2026-11-25: the moving hip piece closes under the pitch motor with a drum about the hip pitch axis, the core narrows to a keel between the legs, "the thigh shell needs some smart adjustments"): every wall point within this of the hip piece''s walls (yaw-link frame) or of the core (torso frame) over the design poses stays above the edge'
+    doc: 'mm the top edge keeps from the core + hip shell (pelvis_form.py; owner 2026-11-25: the moving hip piece closes under the pitch motor with a drum about the hip pitch axis and is a closed shell by itself, the core closes in itself with its own seam walls, "the thigh shell needs some smart adjustments"): every wall point within this of the hip piece (yaw-link frame) or of the core (torso frame) over the library poses stays above the edge'
   HIP_POSE_SET:
     value: library
     doc: design poses of the hip clearance (checks pose set; all inside the declared ranges)
   HIP_RANGE_JOINTS:
-    value: [R_hip_yaw, R_hip_pitch, R_hip_roll, R_knee]
-    doc: both declared ends of each of these joints are design poses too (ranges from the body definitions)
+    value: []
+    doc: 'both declared ends of each listed joint are design poses too (ranges from the body definitions); none since 2026-11-25 (brief: the hip clearance is sized to the 151 library poses only, range-end / stress poses never drive the form)'
   HIP_Z_MIN:
     value: 165.0
     doc: wall points below this height do not move the top edge (reported as below_z_min_not_used)
