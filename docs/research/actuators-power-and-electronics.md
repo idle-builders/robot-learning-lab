@@ -162,6 +162,65 @@ Findings:
 - **The gap in the survey:** a 50 cm biped built on torque-controlled actuators. ToddlerBot (0.56 m, 3.4 kg) uses
   Dynamixels; Open Duck Mini uses STS servos in position mode. No small humanoid with QDDs was found.
 
+### RS05 detail (maker manual and spec sheet, read 2026-11-25)
+
+Sources: RobStride `Product_Information` on GitHub, `Product Literature/CAN2.0/RS05/RS05User Manual260713.pdf`. A CAN-FD
+variant manual and a STEP model (`RS05-20261109.stp`) sit in the same repository.
+
+**Electrical and mechanical**
+- 48 V rated, 15–60 V allowed.
+- 5.5 N·m peak and 1.6 N·m rated (100 rpm, on a 70 × 70 mm aluminium heat sink).
+- 480 rpm no-load at 48 V, about 50 rad/s.
+- 11 A peak phase current. Torque constant 0.94 N·m/Arms.
+- Line resistance 2.72 Ω, back-EMF 7.4 Vrms/krpm.
+- 7.75:1 gearbox. 191 g. Two 14-bit magnetic encoders.
+- One XT30(2+2) connector carries power and CAN together.
+- The DIP switch on the board connects a 120 Ω terminator.
+
+**Overload times** from the spec-sheet curve (the PDF text is garbled, so these are my reading of it): about 300 s at
+2 N·m, 41 s at 3 N·m, 12 s at 4 N·m and a few seconds at 5.5 N·m. The firmware computes winding temperature per phase
+and protects at 145 °C. At stall, one phase heats about 1.41× more than when turning.
+
+**Supply voltage sets torque at speed.** Most of the phase voltage goes into the 2.72 Ω winding at high current. A
+simple steady-state model (back-EMF + I·R; inductance and field weakening ignored; it reads about 15 % fast against
+the 50 rad/s spec) gives the peak torque available:
+
+| Bus | 5 rad/s | 10 rad/s | 20 rad/s | 30 rad/s | No-load (model) |
+|---|---:|---:|---:|---:|---:|
+| 6S, 22.2 V | 3.6 | 2.8 | 1.2 | 0 | about 27 rad/s |
+| 8S, 29.6 V | 5.2 | 4.3 | 2.7 | 1.0 | about 36 rad/s |
+| 36 V (10S) | 5.5 | 5.5 | 4.0 | 2.3 | about 44 rad/s |
+| 48 V | 5.5 | 5.5 | 5.5 | 4.8 | about 59 rad/s |
+
+So the 15 V minimum is only a turn-on figure. On 6S the RS05 cannot reach its peak torque even at stall. For
+comparison, the ST3025 has about 1.7 N·m left at 5 rad/s and none at 9 rad/s. A real RS05 leg wants 10S–12S (36–44 V).
+That means a second battery voltage, or a 12 V converter for the Feetech arms.
+
+**Protocol (CAN 2.0, extended 29-bit ID, 1 Mbps default)**
+- **Control command (type 1):** one 8-byte frame per joint carries:
+  - target angle (16 bit over ±4π rad)
+  - target velocity (±50 rad/s)
+  - Kp (0–500 N·m/rad)
+  - Kd (0–5 N·m·s/rad)
+  - feed-forward torque (±5.5 N·m, carried in the ID field)
+- **Reply (type 2):** angle, velocity, torque, temperature, fault bits (undervoltage, overcurrent, overtemperature,
+  encoder, stall overload, uncalibrated) and mode.
+- **Active reporting:** a type-2 report on a timer, off by default, every 10 ms when on.
+- **Other modes:** current, velocity, position (PP and CSP).
+- **Other protocols:** a standard-frame MIT protocol and CANopen, switched by command plus a reboot.
+- **Bus speed:** 1 Mbps, 500 k, 250 k or 125 k.
+- The command maps directly onto the impedance law τ = Kp·(q* − q) + Kd·(q̇* − q̇) + τff, so the policy interface can
+  be the same as on full-size robots.
+
+**Manual inconsistencies:**
+- The parameter table lists `limit_torque` 17 and `limit_cur` 23, which look copied from the RS01 template.
+- The manual warns not to change the torque limit, protection temperature or overtemperature time.
+- Several table-of-contents entries are broken links: post-power-off anti-backdrive protection, zero calibration,
+  CANopen ID.
+
+**Bus load:** 12 joints × command + reply ≈ 24 frames × about 0.13 ms ≈ 3 ms per cycle at 1 Mbps. That's fine for
+50 Hz policies. One bus per leg leaves headroom for 300 Hz or more.
+
 ## 3b. DIY and open actuator census (2026-11-25)
 
 The owner pointed out that the first pass in §3a missed most DIY work, especially on YouTube. A wider census now
