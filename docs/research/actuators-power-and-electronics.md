@@ -141,7 +141,8 @@ Findings:
   CubeMars AK40-10 (190 g, 4.1 N·m, 24 V, $136) and Damiao DM-J3507 (150 g, 3.0 N·m, 24 V, $154).
   - These are round 46–53 mm drums against the 45 × 25 × 35 mm brick, so every leg pocket would be new CAD.
   - They also need a CAN bus and a 24–48 V rail.
-- **Open / DIY.** No open design at or under 200 g matches the ST3025 with torque control.
+- **Open / DIY** (first pass; the wider census in §3b supersedes it). No open design at or under 200 g with
+  *published* torque matches the ST3025 with torque control.
   - **ODRI module** (BSD-3, build-ready, used on Solo and the Bolt biped): 150 g and 2.5 N·m, plus its driver and a
     160 mm belt segment.
   - **TipTap** (MIT, inactive): a 47 mm printed cube with a gimbal motor, about 1.2 N·m.
@@ -160,6 +161,59 @@ Findings:
     control or force sensing.
 - **The gap in the survey:** a 50 cm biped built on torque-controlled actuators. ToddlerBot (0.56 m, 3.4 kg) uses
   Dynamixels; Open Duck Mini uses STS servos in position mode. No small humanoid with QDDs was found.
+
+## 3b. DIY and open actuator census (2026-11-25)
+
+The owner pointed out that the first pass in §3a missed most DIY work, especially on YouTube. A wider census now
+covers four sources:
+
+| Source | Rows | File |
+|---|---:|---|
+| GitHub (about 95 API queries, about 900 repos screened) | 54 | `github.csv` |
+| Maker sites and Hackaday (Hackaday.io, Instructables, Printables, MakerWorld, Thingiverse, Cults3D) | 52 | `maker-sites.csv` |
+| Chinese open hardware (OSHWHub, Gitee, Bilibili, CSDN) and papers | 57 | `chinese-and-papers.csv` |
+| YouTube (about 35 searches read in the owner's Chrome, plus the owner's six videos) | 65 | `youtube.csv` |
+
+All four files are in `robot/actuators/torque-survey/diy-census/`. Projects repeat across sources. Numbers are quoted
+as each page states them; "est" marks inference. Many rows come from search snippets because MakerWorld, Printables
+and OSHWHub block automated fetches. No design has been built or measured by us.
+
+### Findings
+
+- **DIY brushless actuators are plentiful, but most are large.** The typical build is an 8308/8318 pancake motor with
+  a printed 7–20:1 planetary or cycloid on an ODrive or moteus driver: 450–1700 g and 10–80 N·m, made for 8–16 kg
+  robots. Examples: OpenTorque, OpenQDD, Aaed Musa's internal cycloid and capstan, Caden Kraft, U. Michigan, KRC,
+  Berkeley Humanoid Lite 6512, WOLF.
+- **Small designs (about 300 g or under, about 60 mm or under) exist but rarely publish torque.** The few that state
+  numbers:
+  - ODRI module: 150 g and 2.5 N·m at 12 A, 9:1 belt. Proven on Solo and the Bolt biped.
+  - Dagor biped (an ODRI / Bolt remix): 188 g hip module, 8:1 belt on 4004 motors, ESP32 Dagor FOC board.
+  - YHorizon-JM: 4310 motor with a CNC-machined 8:1 planetary, 57 mm, about 300 g, 3 N·m rated and 6 N·m peak, full
+    files. Licence wording changed between sources; check before use.
+  - FICO-44: fully printed 30:1, about 1 N·m (author's estimate), about 80 CNY.
+- **Small designs with no published mass or torque.** These are templates, not data:
+  - 5010 motor: Berkeley Humanoid Lite's 5010 cycloid, N.B.Studio (Berkeley 10:1 cycloid with a 5010 260 KV motor),
+    SIROJU's 19:1 cycloid.
+  - 4008 motor: Dongil Choi's 8:1 planetary and 27:1 cycloid, SOMA's 40:1 cycloid.
+  - Others: TipTap (3506 gimbal motor, 8:1), SeoJin Jeong's X4108 build, Paul Gould's 44 mm cycloid, MakerWorld
+    3510 22:1.
+- **FOC driver cost ladder.** This decides the price of a DIY joint:
+  - Mini_ODrive_AT32F435 (EEWorld / OSHWHub reference design): about 50, CNY assumed. 42 × 42 mm, 12 A peak, encoder
+    included. Used in N.B.Studio's "under $20" actuator.
+  - Chinese 2804/4310 gimbal-motor boards: ¥30–80. At 1.6–2.5 A they are too weak for leg joints.
+  - B-G431B-ESC1: $20–40. Berkeley Humanoid Lite's driver.
+  - KRC FOC v2.6: $26.33 for PCB and assembly (the author's on-video cost). STM32G431 + DRV8323RS + MT6816, MIT
+    licence, JLC BOM and placement files in the repo.
+  - moteus-c1: $69, 20 A peak.
+  - ODrive Micro: $81–89.
+- **What this means for a printed 4108- or 5010-class joint.** Our own estimate (§3a and the 2026-11-25 notes), not
+  measured: parts come to about CHF 60–80 with a KRC-class board, or under $30 with the Mini_ODrive board. Peak torque
+  is set by the driver's current limit:
+  - About 3.2–3.3 N·m at 12 A (Mini_ODrive), at 10–15:1.
+  - About 5.5 N·m at 20 A (moteus-c1 class), at 15:1.
+- **Small brushless walkers found.** QihaoGuo's miniature biped uses hobby brushless motors and an ESP32 FOC board;
+  no files. Also the Dagor biped, the TipTap biped and the ODRI Bolt. None publishes joint torque data at our scale.
+  ToddlerBot (0.56 m, 3.4 kg) and Open Duck Mini (about 42 cm) stay on servos.
 
 ## 4. How actuator limits shaped simulated motion
 

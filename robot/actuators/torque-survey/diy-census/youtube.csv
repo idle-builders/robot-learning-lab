@@ -1,0 +1,66 @@
+video_id,channel,views_k,title,files_link,stated_specs,kind,notes
+Y_6SMIFWOcY,Koshiro Robot Creator,120,I Built 12 Actuators for My Robot Dog,github.com/KoshiroRobot/KRC-Actuator,"9:1 printed resin cycloid; WK8110; KRC FOC; material ~$103 per actuator (Al plates 45.74, WK8110 28.10, FOC driver PCB+assembly 26.33, bearing/screws/connectors ~3; slide in video)",DIY QDD,user-supplied; MIT
+LaULblUJfxA,Koshiro Robot Creator,67,I Built a Heat-Resistant DIY Robot Actuator,github.com/KoshiroRobot/Robot-Actuator-V3,ESC placed inside the stator windings; active cooling,DIY QDD,user-supplied; MIT
+75OJa3ANKvQ,Koshiro Robot Creator,75,3D-Printed Robotic Actuator & DIY ESC: Performance Test,github.com/KoshiroRobot/Robotic-Actuator-and-ESC,printed cycloidal QDD + own SVPWM ESC,DIY QDD,user-supplied; MIT
+7SZQPEjpaMo,Robo Biceps,35,Build your own 3D printable BLDC servo actuator for robotics!,cults3d.com (4717286),5010 BLDC + 4:1 helical planetary stage,DIY BLDC servo,user-supplied; files on Cults3D
+rHYtM2O-AM0,Robo Biceps,8,DIY 100:1 BLDC Servo Actuator for 3D Printed Co-Bot (stage 2),cults3d.com (4744159),adds 25:1 cycloid -> 100:1,DIY BLDC servo (high ratio),user-supplied
+stGwlJ-GMCY,SIROJU,57,I Built a Cycloidal Actuator from Scratch (open source),github.com/sirojudinMunir/3D-printed-cycloidal-actuator,1:19 cycloid; custom BLDC driver; backlash and torque tests in video,DIY QDD-ish,user-supplied; MIT; 222 stars
+GakFB8Tdd98,Aaed Musa,1319,I Built an Internal Cycloidal Robotic Actuator,github.com/aaedmusa/Internal-Cycloidal-Actuator,,DIY QDD,
+MwIBTbumd1Q,Aaed Musa,3059,High Precision Speed Reducer Using Rope,github.com/aaedmusa/Capstan-Drive,capstan 8.55:1,DIY capstan,
+,Aaed Musa,326,I Built a Robotic Actuator.......Lets Test it!,,,DIY,
+,Levi Janssen,532,3D Printed Cycloidal Actuator,patreon.com/levijanssen,25:1,DIY (Patreon),
+,Levi Janssen,320,The Split-Ring Compound Planetary - My Highest...,patreon.com/levijanssen,,DIY gearbox,
+,Skyentific,128,MIT Mini Cheetah Actuator,patreon.com/Skyentific,,DIY QDD (Patreon),
+,Skyentific,116,The cheapest 3D printed actuator for robots,patreon.com/Skyentific,"printed parts, screws and nuts only; no bearings",DIY (Patreon),files for $10/month patrons
+,Skyentific,89,I have made Powerful and Cheap 3D printed robot actuator,patreon.com/Skyentific,,DIY (Patreon),
+,Skyentific,86,Will it work? (Planetary Gearbox + Brushless Motor),patreon.com/Skyentific,350KV,DIY,
+,Skyentific,80,Best Robot Actuators ever: I reviewed tons of actuators,github.com/SkyentificGit/Moteus,,review,
+,Koshiro Robot Creator,90,Building an Internal Cycloidal Robotic Actuator,github.com/KoshiroRobot/Internal-Cycloidal-Robotic-Actuator,,DIY QDD,
+,Koshiro Robot Creator,30,I Built a Powerful and Aesthetic Robot Leg,github.com/KoshiroRobot/Leg-module,,DIY leg,
+,RoTechnic,145,3d Printed Cycloidal Drive for Robot Arms,github.com/roTechnic/cycloidalGearbox,20:1,DIY gearbox,
+,Food For Robots,119,Finally Solved? 3D Printed Robotic Actuators,,,DIY QDD,v1 printed broke above 10 Nm (Hackaday)
+,Kevin Wood,31,BEAR: Backdrivable Robot Actuator for Legged Robots,,,review/commercial,
+,Kevin Wood,45,Custom Brushless Robotic Actuator using Frameless motor,,,DIY,
+,Kevin Wood,19,3D Printed Planetary Gearbox Robotic Actuator BLDC,,,DIY,
+,Kevin Wood,17,K-Scale Labs K-Bot Actuators for Humanoid Robot,,,review,
+,Kevin Wood,10,Small Robot Actuator: Dynamixel XC330-M288-T,,,review (servo),
+,HOX robotics,78,DIY Actuator for quadruped robot based on a ball screw,,,DIY linear,
+,HOX robotics,11,DIY Series Elastic Actuator for legged and humanoid,,,DIY SEA,
+,Mishin Machine,59,Inversed Timing Belt Differential Robot Joint,,,DIY joint,
+,Chris Vallone,55,Developing a High Power Robot Actuator,,,DIY,
+,Stijn's Projects,55,Compact integrated Wolfrom actuator,github.com/stijnsprojects/Wolfrom-generator,,DIY gearbox,
+,Asimov,51,How we built humanoid robot legs,github.com/asimovinc/asimov-v0,,humanoid,
+,High Torque Robotics,50,Unlocking 11 Nm Torque: The Ultimate Robot Actuator,,"11 Nm, 3 Nm, 80 rpm",commercial,
+,Paul Gould,25,Open Source Cycloidal Actuator with NEMA17,thingiverse.com/thing:4781349,25:1,DIY (stepper),
+,Paul Gould,6,Robot Leg Testing,hackaday.io/project/157812,,DIY QDD,
+,Brandon Lai,23,I made a robot actuator,cad.onshape.com (public doc),,DIY QDD,
+,Brandon Lai,13,i SPENT 30 days making a robot actuator,,,DIY QDD,
+,Sweep Dynamics,23,Micro 20:1 Robotic Actuator,,20:1 printed cycloid,DIY small,
+,Sweep Dynamics,16,26:1 Cycloidal Drive vs 20:1 Micro-Drive,,,DIY small,
+,N.B.Studio,12,3D printed all in one robot actuator with only $7!,oshwhub.com (Mini_ODrive_AT32F435),"5010 260KV + 10:1 printed cycloid (Berkeley Humanoid Lite); FOC driver ~$7; whole actuator under $20",DIY QDD small,driver = Mini_ODrive_AT32F435 42x42 mm 12 A peak (EEWorld 92064)
+,QihaoGuo,219,Miniature bipedal robot hardware platform using brushless motors,,second-hand hobby brushless motors + custom ESP32 FOC controller + Teensy 4.0,small BLDC biped,no files linked
+,David Gonzalez (Dagor / SimpleFOC),7,New Brushless Motor - Quadruped Robot Series #5,docs.dagor.dev,torque vs q-axis current and actuator torque tests in series,DIY quadruped,
+,Lethic Z,93,HRC Model-1 Bipedal Robot Learning to Walk,,,DIY biped,
+,Lethic Z,5,3D printed Cycloidal Drive BLDC servo V2,,,DIY,
+,Caden Kraft,10,Actuator Gearbox Test,,,DIY,
+,Caden Kraft,8,3D Printed Dual Cycloidal Actuator Test,,,DIY,
+,ProMakina,41,Cycloidal Drive - Backlash & Torque Tests,github.com/promakina/cycloidal-compound,"30:1, 20:1",DIY gearbox,
+,ProMakina,10,Wolfrom 3K Planetary Drive - Massive Reduction,,"26:1, 126:1, 1280:1",DIY gearbox,
+,Matt Denton,219,Massive Torque 3D Printed Planetary Gearbox!,hackaday.io/project/159404,"150 Nm, 8:1",DIY gearbox,OpenTorque based
+,Arctos Robotics,292,Why this open-source PCB is a game-changer,github.com/Arctos-Robotics/CLMD-Closed-Loop-Motor-Driver,45:1,driver (stepper),
+,LolHens,7,Testing my 3D Printed 142:1 Compound,,142:1,DIY gearbox,
+,Maciej,6,Low Cost Backdrivable Actuator,,900 N linear SEA,linear,out of scope
+,SpaceDragon,2,I made 5 times cheaper alternative for robotic actuators,cults3d.com (sa1737),stepper + output encoder,stepper,out of scope
+,jorgefer88,66,3D Printed Robot Actuator Assembly,,,DIY,
+,alexander ruef,215,CNC Robotic Arm Build with Cycloidal Gears,,,DIY arm,
+,How To Mechatronics,2454,Harmonic vs Cycloidal Drive - Torque Backlash and Wear,patreon.com/howtomechatronics,25:1,gearbox explainer,
+,How To Mechatronics,322,Cycloidal vs Belt vs Planetary - The Best 3D Printed...,onshape (pro),,gearbox explainer,
+,3DprintedLife,1442,My 3D Printed Harmonic Drive is Surprisingly Powerful!,github.com/DDeGonge/OS-ARM,,gearbox,
+,Michael Rechtin,1375,3D Printed Planetary Cycloidal Hub Gearbox,thingiverse.com/thing:5685042,,gearbox,
+,Robert Robotics,147,MIT Mini Cheetah Actuator Teardown,,,teardown,
+,Munro Live,182,Unitree G1 Actuator Teardown,,,teardown,
+,OverMyHead,61,$300 120Nm robotic actuator from aliexpress (RobStride),github.com/RobStride/MotorStudio,"120 Nm, 40 Nm",commercial review,
+,Dorian Todd,1247,How I Made This Tiny Walking Robot From Scratch,github.com/dorianborian/sesame-robot,,small robot (servos),
+,PetoiCamp,1162,Petoi Robot Dog Bittle: Open Source Robot Kit,github.com/PetoiCamp/OpenCat,,small robot (servos),
+,NavBotHub,156,NavBot D1 Open-Source Quadruped Robot,github.com/NavBotHub/D1,197 Nm,quadruped,
+,Fox Factory,40,SimpleFOC + Cheap BLDC Driver,,360KV,driver,
