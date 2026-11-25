@@ -16,12 +16,17 @@ Frame: +X right, -Y front, +Z up, mm (manifest). Every surface is closed-form; t
            (back), inboard bounded by the seam surface (shrunk by G / 2 + WALL), outboard by the plane x = O_X1. It is cut from the moving piece and
            walled: a drum of radius B_R about the pitch axis closes the piece under the pitch motor (a surface of
            revolution, so the leg turns underneath it at a constant gap), the two radial faces and the inboard face on
-           the seam surface close it at the sides. One opening: the connector slit SL_X0..O_X1 over SL_TF..SL_TB (the
-           yellow pitch-to-roll plate) joined by the roll-case window WI_X0..SL_X0 over WI_TF..WI_TB through the drum
-           (the roll case rises to 15 mm from the pitch axis at the roll range ends, 1 mm from the pitch case corners).
-  keel     the core is cut between the legs by the same sector about the common pitch axis line for K0 <= |x| <= X_YAW,
-           walled: it keeps a keel |x| < K0 round the battery cells, and its cut faces continue the pieces' drum and
-           radial faces at standing (owner 2026-11-25: "the static shell needs to be slimmer in the middle").
+           the seam surface close it at the sides; the drum rolls into the radial faces with the round O_RC. ONE opening (OPEN_MODE slit): the yellow yoke band SL_X0..O_X1 over SL_TF..SL_TB
+           and the roll-case tongue WI_X0..SL_X0 over WI_TF..WI_TB through the drum, their sides turning into each other
+           along one smootherstep (SL_R), all ends round. The roll case rises to 15.7 mm from the pitch axis (inboard of the yoke band) at the roll
+           range ends, the pitch case corners reach 13.3: the drum closes over the roll case only for hip roll -33..+10
+           (OPEN_MODE closed) or with a TPU flap the case deflects (OPEN_MODE flap); `options` compares the three.
+  keel     the core underside between and beside the legs: cut by one smooth solid lofted along x through sections of the
+           sector about the common pitch axis line (keel_section): in the middle (|x| <= K0) the skin round the battery
+           cells stays whole (radius K_RC, angles K_TF0 / K_TB0); along one smootherstep in |x| the cut turns into the
+           leg region's sector (O_TF .. O_TB, r >= B_R) from K1 out to K_X1, so the core continues the pieces' drum and
+           radial faces at standing: a saddle about the pitch axes, no slot walls (owner 2026-11-25: "the static shell
+           needs to be slimmer in the middle"; the lead: one calm surface between the legs).
   seam     per leg a surface of revolution about the hip yaw axis: rho(z) = (S_R + S_F s(z)) g(z), s a smootherstep
            flare under the battery cells, g the design-kit dome from S_D0 to S_DT (constant gap G when the hip turns):
            hip piece = the skin inside it, core = the skin outside both.
@@ -30,7 +35,8 @@ Frame: +X right, -Y front, +Z up, mm (manifest). Every surface is closed-form; t
   values   every configured value is in pelvis_form.bom.yaml (config:), read through bom_config.
 
 Steps (run from the worktree root under memguard; scratch in .cache/work/pelvis-form, renders in ART/renders):
-  build | contact | why | pieces | uncut | inside | clear | conflict | package | record   [--set NAME=VALUE --tag=-name for a what-if variant]
+  build | contact | owner | options | why | pieces | uncut | inside | clear | cradle | conflict | package | record
+  [--set NAME=VALUE --tag=-name for a what-if variant in its own B-rep folder]
 """
 from __future__ import annotations
 
@@ -209,8 +215,16 @@ def inside_margin(mesh, pts, dense=None):
 
 
 # ------------------------------------------------------------------------------------------------------------ renders
+SHELL_FACES = 60000   # display decimation cap of body shells and covers (their edges read ragged at 7000: thigh / shin, 2026-11-25)
+
+
+def is_shell(name, p):
+    return p.get("role") == "body_shell" or "cover" in name
+
+
 def scene(body, faces=7000, cache=True, name="scene.npz"):
-    """Decimated display meshes of every visible part except the old centre shells (cached in the scratch folder)."""
+    """Decimated display meshes of every visible part except the old centre shells (cached in the scratch folder); body
+    shells and covers keep up to SHELL_FACES."""
     import trimesh
     from checks import bodylib as BL
     SCR.mkdir(parents=True, exist_ok=True)
@@ -226,8 +240,9 @@ def scene(body, faces=7000, cache=True, name="scene.npz"):
             m = body.mesh(n)
         except Exception:  # noqa: BLE001
             continue
-        if len(m.faces) > faces:
-            m = m.simplify_quadric_decimation(face_count=faces)
+        cap = SHELL_FACES if is_shell(n, p) else faces
+        if len(m.faces) > cap:
+            m = m.simplify_quadric_decimation(face_count=cap)
         out[n] = m
     np.savez_compressed(f, names=np.array(list(out)), **{n + "/v": m.vertices for n, m in out.items()},
                         **{n + "/f": m.faces for n, m in out.items()})
@@ -431,32 +446,81 @@ def leg_tool(q, grow=0.0, log=print):
     """Right leg region T in the yaw link (grow = 0) or T grown by the wall (grow = WALL): the leg-profile prism inside
     the seam surface of revolution about the hip yaw axis (shrunk by G / 2 + WALL - grow), so its inboard end is that
     surface (constant gap to the core whatever the yaw), and by the plane x = O_X1 (+ grow) outboard; T's inboard edges
-    rounded O_RF (the grown tool's stay sharp; the outboard face's edges sit in the connector slit)."""
+    rounded O_RF (the grown tool's stay sharp), its outboard edges O_RX (+ grow)."""
     P = prism_x(leg_profile(q, grow), -20.0, q["O_X1"] + grow)
+    eo = [e for e in P.edges() if e.length > 1.0 and abs(e.center().X - q["O_X1"] - grow) < 1e-3]
+    P, no = fillet_greedy(P, eo, q["O_RX"] + grow)
     t = max(boolean("common", P, [revolved(q, +1, -q["G"] / 2 - q["WALL"] + grow)]).solids(), key=lambda s_: s_.volume)
     edges = [e for e in t.edges() if e.length > 1.0 and np.hypot(e.center().Y - q["Y_P"], e.center().Z - q["Z_P"]) < 120
              and _on_rev(q, e.center(), -q["G"] / 2 - q["WALL"] + grow)]
-    if grow:                  # the grown tool stays sharp there (its rounds made OCC drop the walls): the wall is thicker
-        return t              # at the rounded corners, on the inside
+    if grow:                  # the grown tool's inboard edges stay sharp (their rounds made OCC drop the walls): the wall
+        return t              # is thicker at those rounded corners, on the inside
     t, n = fillet_greedy(t, edges, q["O_RF"])
-    log(f"  leg tool: {n} of {len(edges)} inboard edges rounded")
+    log(f"  leg tool: {n} of {len(edges)} inboard edges rounded, {no} of {len(eo)} outboard edges rounded {q['O_RX']:g}")
     return t
 
 
-def keel_tool(q, grow=0.0, log=print):
-    """Core cut between the legs (both sides): the leg-profile prism (same sector about the common hip pitch axis line,
-    grown by `grow`) between |x| = K0 - grow and the yaw axes: the core keeps a keel |x| < K0 between the legs, and its
-    cut faces continue the hip pieces' drum and radial faces at standing. The keel's edges rounded K_R + grow."""
+def keel_t(q, x):
+    """0 at the middle (|x| <= K0) to 1 from |x| = K1 out: one smootherstep in |x| for the core underside."""
+    return smootherstep((np.abs(np.asarray(x, float)) - q["K0"]) / (q["K1"] - q["K0"]))
+
+
+def keel_rho(q, x, grow=0.0):
+    """Core underside radius about the common hip pitch axis line at x: K_RC in the middle, falling to the drum radius
+    B_R from |x| = K1 out (shrunk by `grow` for the wall's inner face)."""
+    return q["K_RC"] + (q["B_R"] - q["K_RC"]) * keel_t(q, x) - grow
+
+
+def keel_angles(q, x):
+    """Front and back angle (deg from the top about the pitch axis line) of the core underside cut at x: K_TF0 / K_TB0 in
+    the middle (the skin round the cells stays whole), the leg region's O_TF / O_TB from |x| = K1 out."""
+    t = keel_t(q, x)
+    return q["K_TF0"] + (q["O_TF"] - q["K_TF0"]) * t, q["K_TB0"] + (q["O_TB"] - q["K_TB0"]) * t
+
+
+def keel_section(q, x, grow=0.0):
+    """Section of the core underside cut in the plane at x (world y-z): the sector keel_angles(x) about the pitch axis
+    line from r = keel_rho(x) out to r 150, its two inner corners rounded K_R; grown by `grow` (exact offset)."""
     bd = _bd()
-    P = prism_x(leg_profile(q, grow), q["K0"] - grow, q["X_YAW"])
-    edges = [e for e in P.edges() if abs(e.center().X - (q["K0"] - grow)) < 1e-3 and e.length > 1.0
-             and np.hypot(e.center().Y - q["Y_P"], e.center().Z - q["Z_P"]) < 120]
-    P, n = fillet_greedy(P, edges, q["K_R"] + grow)
-    log(f"  keel tool (grow {grow:g}): {n} of {len(edges)} edges rounded")
-    return [P, P.mirror(bd.Plane.YZ)]
+    yc, zc = q["Y_P"], q["Z_P"]
+    tf, tb = keel_angles(q, x)
+    a0, sweep = float(tf) + 90.0, (360.0 + float(tb)) - float(tf)
+    R0 = float(keel_rho(q, x))
+    with bd.BuildSketch() as sk:
+        with bd.BuildLine():
+            c_in = bd.CenterArc((yc, zc), R0, a0, sweep)
+            c_out = bd.CenterArc((yc, zc), 150.0, a0 + sweep, -sweep)
+            bd.Line(c_in @ 1, c_out @ 0)
+            bd.Line(c_out @ 1, c_in @ 0)
+        bd.make_face()
+        vs = [v for v in sk.vertices() if abs(np.hypot(v.X - yc, v.Y - zc) - R0) < 1e-3]
+        bd.fillet(vs, q["K_R"])
+    face = sk.sketch.faces()[0]
+    if grow:
+        face = bd.offset(face, grow, kind=bd.Kind.ARC).faces()[0]
+    return face.moved(bd.Plane.YZ.location).translate((float(x), 0, 0))
 
 
-def annular_tool(q, th_f, th_b, x0, x1, r0, r1, rf):
+def keel_tool(q, grow=0.0, log=print, x1=None):
+    """Core cut between and beside the legs (both sides, one solid): lofted (smooth, not ruled) through sections
+    keel_section(x) from x = -K_X1 to K_X1: in the middle the skin round the cells stays whole (radius K_RC, angles K_TF0 /
+    K_TB0), and along one smootherstep in |x| the cut turns into the leg region's sector (O_TF .. O_TB, r >= B_R) from K1
+    out: one saddle about the pitch axis line whose sides twist smoothly into the pieces' radial faces, no slot walls."""
+    bd = _bd()
+    X1, k0, k1 = (q["K_X1"] if x1 is None else x1) + grow, q["K0"], q["K1"]
+    mid, out = keel_section(q, 0.0, grow), keel_section(q, k1, grow)
+    parts = [bd.Solid.extrude(mid.translate((-k0, 0, 0)), bd.Vector(2 * k0, 0, 0))]
+    for sg in (1, -1):
+        xs = sg * np.linspace(k0, k1, 12)
+        parts.append(loft([keel_section(q, x, grow) for x in xs]))
+        parts.append(bd.Solid.extrude(out.translate(((sg - 1) / 2 * X1 + (sg + 1) / 2 * k1 - k1, 0, 0)),
+                                      bd.Vector(X1 - k1, 0, 0)))
+    K = max(boolean("fuse", parts[0], parts[1:]).solids(), key=lambda s_: s_.volume).clean()
+    log(f"  keel tool (grow {grow:g}): middle + 2 lofts (12 sections) + 2 prisms, valid {K.is_valid}, {K.volume / 1000:.0f} cm3")
+    return [K]
+
+
+def annular_tool(q, th_f, th_b, x0, x1, r0, r1, rf, ends=(True, True)):
     """Slit cutter: the annular sector r0..r1 about the hip pitch axis from th_f (front, deg from the top) through the
     bottom to th_b (back), x from x0 to x1; its four end edges (radial lines at the x ends) rounded rf, so its outline in
     the joint's own coordinates (angle, x) is a rounded rectangle."""
@@ -471,22 +535,81 @@ def annular_tool(q, th_f, th_b, x0, x1, r0, r1, rf):
             bd.Line(c_out @ 1, c_in @ 0)
         bd.make_face()
     t = prism_x(sk.sketch.faces()[0], x0, x1)
-    edges = [e for e in t.edges() if min(abs(e.center().X - x0), abs(e.center().X - x1)) < 1e-3
+    edges = [e for e in t.edges() if ((ends[0] and abs(e.center().X - x0) < 1e-3) or (ends[1] and abs(e.center().X - x1) < 1e-3))
              and abs(e.length - (r1 - r0)) < 0.01]
     t, n = fillet_greedy(t, edges, rf)
     return t, n
 
 
-def slit_tool(q, log=print):
-    """Right connector slit (union of two annular cutters through the drum and the radial walls): the yellow
-    pitch-to-roll plate band SL_X0..O_X1 (up to the leg region's outboard face) over SL_TF..SL_TB from the axis out to SL_RO, and the roll-case window WI_X0..SL_X0 over
-    WI_TF..WI_TB through the drum wall only (the roll case rises to 15 mm from the pitch axis at the roll range ends,
-    1 mm from the pitch case corners: no wall fits between them there)."""
-    a, n1 = annular_tool(q, q["SL_TF"], q["SL_TB"], q["SL_X0"], q["O_X1"], 1.0, q["SL_RO"], q["SL_R"])
-    b, n2 = annular_tool(q, q["WI_TF"], q["WI_TB"], q["WI_X0"], q["SL_X0"] + 0.5 * q["SL_R"], q["B_R"] - q["WALL"] - 1.0,
-                         q["B_R"] + 1.0, q["SL_R"])
-    log(f"  slit: {n1} + {n2} end edges rounded")
-    return [a, b]
+def sector_section(q, x, th_f, th_b, r0, r1):
+    """Annular sector r0..r1 about the hip pitch axis from th_f (front, deg from the top) through the bottom to th_b, in
+    the plane at x (a face)."""
+    bd = _bd()
+    yc, zc = q["Y_P"], q["Z_P"]
+    a0, sweep = float(th_f) + 90.0, (360.0 + float(th_b)) - float(th_f)
+    with bd.BuildSketch() as sk:
+        with bd.BuildLine():
+            c_in = bd.CenterArc((yc, zc), float(r0), a0, sweep)
+            c_out = bd.CenterArc((yc, zc), float(r1), a0 + sweep, -sweep)
+            bd.Line(c_in @ 1, c_out @ 0)
+            bd.Line(c_out @ 1, c_in @ 0)
+        bd.make_face()
+    return sk.sketch.faces()[0].moved(bd.Plane.YZ.location).translate((float(x), 0, 0))
+
+
+def loft(faces):
+    """Smooth solid through planar faces (their outer wires; same edge count) in order."""
+    bd = _bd()
+    from OCP.BRepOffsetAPI import BRepOffsetAPI_ThruSections
+    ts = BRepOffsetAPI_ThruSections(True, False, 1e-6)
+    for f in faces:
+        ts.AddWire(f.outer_wire().wrapped)
+    ts.CheckCompatibility(True)
+    ts.Build()
+    if not ts.IsDone():
+        raise RuntimeError("loft failed")
+    K = bd.Solid(ts.Shape())
+    return K if K.volume > 0 else bd.Solid(K.wrapped.Reversed())
+
+
+def opening_span(q, x, mode=None):
+    """The one connector opening at x (right yaw-link frame): (th_f, th_b, r0, r1). OPEN_MODE slit: the roll-case
+    tongue (WI_TF..WI_TB through the drum wall) from WI_X0 turns into the yoke band (SL_TF..SL_TB out to SL_RO) along one
+    smootherstep over SL_R ending at SL_X0; other modes: the yoke band from SL_X0 only."""
+    mode = mode or q["OPEN_MODE"]
+    s = 1.0 if mode != "slit" else float(smootherstep((x - (q["SL_X0"] - q["SL_R"])) / q["SL_R"]))
+    r0 = q["B_R"] - q["WALL"] - 1.0
+    return (q["WI_TF"] + (q["SL_TF"] - q["WI_TF"]) * s, q["WI_TB"] + (q["SL_TB"] - q["WI_TB"]) * s, r0,
+            q["B_R"] + 1.0 + (q["SL_RO"] - q["B_R"] - 1.0) * s)
+
+
+def slit_tool(q, log=print, mode=None):
+    """Right connector opening, ONE smooth cutter: lofted through opening_span sections from its inboard end (WI_X0 in
+    OPEN_MODE slit, else SL_X0) to the leg region's outboard face O_X1, its four end edges rounded SL_R: one outline in the
+    joint's own coordinates (angle, x) with round ends whose sides turn smoothly from the roll-case tongue into the yoke
+    band. -> [cutter]"""
+    mode = mode or q["OPEN_MODE"]
+    if mode == "none":                                  # measurement reference only: the drum and walls uncut
+        return []
+    a, n1 = annular_tool(q, q["SL_TF"], q["SL_TB"], q["SL_X0"], q["O_X1"], q["B_R"] - q["WALL"] - 1.0, q["SL_RO"], q["SL_R"],
+                         ends=(mode != "slit", True))
+    if mode != "slit":
+        log(f"  one opening ({mode}): yoke band, {n1} end edges rounded, valid {a.is_valid}")
+        return [a]
+    x_a = q["SL_X0"] - q["SL_R"]
+    b, n2 = annular_tool(q, q["WI_TF"], q["WI_TB"], q["WI_X0"], q["SL_X0"], q["B_R"] - q["WALL"] - 1.0, q["B_R"] + 1.0, q["SL_R"],
+                         ends=(True, False))
+    c = loft([sector_section(q, x, *opening_span(q, x, mode)) for x in np.linspace(x_a, q["SL_X0"], 7)])
+    t = max(boolean("fuse", a, [b, c]).solids(), key=lambda s_: s_.volume).clean()
+    log(f"  one opening (slit): tongue + 7-section blend + yoke band, {n1} + {n2} end edges rounded, valid {t.is_valid}")
+    return [t]
+
+
+def window_tool(q):
+    """The roll-case tongue alone (flap option): WI_X0 .. SL_X0 over WI_TF..WI_TB through the drum wall, end edges rounded
+    SL_R."""
+    return annular_tool(q, q["WI_TF"], q["WI_TB"], q["WI_X0"], q["SL_X0"] + 0.5, q["B_R"] - q["WALL"] - 1.0,
+                        q["B_R"] + 1.0, q["SL_R"])
 
 
 def fillet_greedy(shape, edges, r):
@@ -594,10 +717,10 @@ def round_rims(shape, r, z_max=290.0):
 
 
 def build(q=None, log=print, rims=True):
-    """-> dict of solids: 'skin' (outer, uncut), 'core', 'R_hip', 'L_hip' (2 mm shells). Each hip piece = the skin inside
-    its seam minus the leg region T, plus T's walls (drum about the pitch axis, radial faces, inboard face on the seam
-    surface), minus the connector slit; the core = the skin outside both seams minus the keel cut (its walls continue the
-    pieces' drum and radial faces at standing)."""
+    """-> dict of solids: 'skin' (outer, uncut), 'core', 'R_hip', 'L_hip' (2 mm shells), and with OPEN_MODE flap
+    'R_flap' / 'L_flap'. Each hip piece = the skin inside its seam minus the leg region T, plus T's walls (drum about the
+    pitch axis, radial faces, inboard face on the seam surface), minus the one connector opening. The core = the skin outside both seams minus the underside cut (one saddle about the pitch axis line), its
+    walls continuing the pieces' drum and radial faces at standing."""
     bd = _bd()
     q = q or pv()
     t = time.time()
@@ -609,16 +732,25 @@ def build(q=None, log=print, rims=True):
     Ho = max(Ho.solids(), key=lambda s_: s_.volume)
     log(f"  neck / shoulder openings {time.time() - t:.0f}s")
     T, Tg = leg_tool(q, 0.0, log), leg_tool(q, q["WALL"], log)
-    walls = boolean("common", boolean("cut", Tg, [T]), [S])
-    log(f"  leg region and its walls {time.time() - t:.0f}s ({walls.volume / 1000:.1f} cm3 of walls)")
-    out = {"skin": S}
+    C, Cg = keel_tool(q, 0.0, log), keel_tool(q, q["WALL"], log)
+    Cp, Cpg = keel_tool(q, 0.0, log, q["K1"] + 1.0), keel_tool(q, q["WALL"], log, q["K1"] + 1.0)   # (out to K1: beyond it T)
+    walls = boolean("common", boolean("cut", boolean("fuse", Tg, Cpg), [T] + Cp), [S])   # the piece is cut by the core's
+    log(f"  leg region and its walls {time.time() - t:.0f}s ({walls.volume / 1000:.1f} cm3 of walls)")   # saddle too: it
+    out = {"skin": S}                                   # continues across the seam at standing (no inboard fins)
     rh = boolean("fuse", Ho, [walls])
     rh = boolean("common", rh, [revolved(q, +1, -q["G"] / 2)])
-    rh = boolean("cut", rh, [T] + slit_tool(q, log))
-    out["R_hip"] = max(rh.solids(), key=lambda s_: s_.volume)
-    log(f"  R hip piece {time.time() - t:.0f}s ({len(rh.solids())} solid(s))")
-    C, Cg = keel_tool(q, 0.0, log), keel_tool(q, q["WALL"], log)
-    kw = boolean("common", boolean("cut", boolean("fuse", Cg[0], Cg[1:]), C), [S])
+    rh = boolean("cut", rh, [T] + Cp + slit_tool(q, log))
+    rh = max(rh.solids(), key=lambda s_: s_.volume)
+    log(f"  R hip piece {time.time() - t:.0f}s")
+    if q["OPEN_MODE"] == "flap":
+        w, _ = window_tool(q)
+        flap = boolean("cut", boolean("common", rh, [w]),
+                       [bd.Solid.make_cylinder(q["B_R"] - q["FLAP_WALL"], 200, bd.Plane(origin=(-50, q["Y_P"], q["Z_P"]), z_dir=(1, 0, 0)))])
+        out["R_flap"] = max(flap.solids(), key=lambda s_: s_.volume)
+        rh = max(boolean("cut", rh, [w]).solids(), key=lambda s_: s_.volume)
+        log(f"  flap {out['R_flap'].volume:.0f} mm3")
+    out["R_hip"] = rh
+    kw = boolean("common", boolean("cut", Cg[0], C), [S])
     core = boolean("cut", boolean("fuse", Ho, [kw]), C + [revolved(q, +1, q["G"] / 2), revolved(q, -1, q["G"] / 2)])
     out["core"] = max(core.solids(), key=lambda s_: s_.volume)
     log(f"  core {time.time() - t:.0f}s ({len(core.solids())} solid(s), dropped "
@@ -629,6 +761,8 @@ def build(q=None, log=print, rims=True):
             out[k], n = round_rims(out[k], q["RIM"])
             log(f"  {k}: {n} rim edges rounded {time.time() - t:.0f}s")
     out["L_hip"] = out["R_hip"].mirror(bd.Plane.YZ)   # the left piece is the mirror
+    if "R_flap" in out:
+        out["L_flap"] = out["R_flap"].mirror(bd.Plane.YZ)
     log(f"  pieces {time.time() - t:.0f}s " + " ".join(f"{k} {len(v.solids())} solid(s) {v.volume / 1000:.0f} cm3 valid {v.is_valid}"
                                                     for k, v in out.items()))
     return out
@@ -844,20 +978,26 @@ def in_leg_region(q, X, g=0.0):
 
 
 def in_slit(q, X, g=0.0):
-    """Points (right yaw-link frame) at least g inside the connector slit or the roll-case window (end rounds ignored)."""
+    """Points (right yaw-link frame) at least g inside the connector opening (the yoke band and, OPEN_MODE slit, the
+    roll-case tongue; end rounds ignored)."""
     r, th = pitch_polar(q, X)
+    if q["OPEN_MODE"] == "none":
+        return np.zeros(len(X), bool)
     a = ((X[:, 0] >= q["SL_X0"] + g) & (X[:, 0] <= q["O_X1"] - g) & _in_sector(th, r, q["SL_TF"], q["SL_TB"], g)
          & (r <= q["SL_RO"] - g))
+    if q["OPEN_MODE"] != "slit":
+        return a
     b = ((X[:, 0] >= q["WI_X0"] + g) & (X[:, 0] <= q["SL_X0"] + g) & _in_sector(th, r, q["WI_TF"], q["WI_TB"], g)
          & (r >= q["B_R"] - q["WALL"] - 1.0) & (r <= q["B_R"] + 1.0))
     return a | b
 
 
 def in_keel_cut(q, X, g=0.0):
-    """Points (torso frame) at least g inside the core's keel cut (both sides)."""
+    """Points (torso frame) at least g inside the core's underside cut (both sides; the K_R rounds ignored)."""
     r, th = pitch_polar(q, X)
     ax = np.abs(X[:, 0])
-    return _in_sector(th, r, q["O_TF"], q["O_TB"], g) & (r >= q["B_R"] + g) & (ax >= q["K0"] + g) & (ax <= q["X_YAW"])
+    tf, tb = keel_angles(q, ax)
+    return _in_sector(th, r, tf, tb, g) & (r >= keel_rho(q, ax) + g) & (ax <= q["K_X1"] - g)
 
 
 def skin_signed(q, X, skin=None, tree=None):
@@ -874,7 +1014,7 @@ def piece_conflict(q, Xy, g, skin=None, tree=None):
     skin grown by g, inside the seam grown by g, and not g inside the leg region or the slit. (A point deep in the piece's
     cavity counts too: the thigh can only get there through a wall.)"""
     rho = np.hypot(Xy[:, 0] - q["X_YAW"], Xy[:, 1] - q["Y_YAW"])
-    near = (rho < seam_rho(q, Xy[:, 2]) - q["G"] / 2 + g) & ~in_leg_region(q, Xy, g) & ~in_slit(q, Xy, g)
+    near = (rho < seam_rho(q, Xy[:, 2]) - q["G"] / 2 + g) & ~in_leg_region(q, Xy, g) & ~in_slit(q, Xy, g) & ~in_keel_cut(q, Xy, g)
     out = np.zeros(len(Xy), bool)
     if near.any():
         d, _, _ = skin_signed(q, Xy[near], skin, tree)
@@ -982,30 +1122,51 @@ OWNER_VIEWS = [  # owner annotations 2026-11-25 (pelvis-shell-cheek-hip-tube): (
 VIEW_LINKS = ("torso", "yaw_link", "pitch_link", "roll_link", "shin")   # links shown (no arms, head or feet: at hip pitch +45 the foot hides the hip from behind)
 
 
+def owner_scene(body, man):
+    from checks import core as CC
+    sc = scene(body, name=f"scene-{CC.sha(man)[:12]}-s{SHELL_FACES}.npz")
+    for n in list(sc):
+        lk = body.parts[n]["owning_link"]
+        if n in OLD or not (lk in VIEW_LINKS or (lk[:2] in ("R_", "L_") and lk[2:] in VIEW_LINKS)):
+            sc.pop(n)
+    return sc
+
+
+FLAP_RGB = np.array([0.20, 0.20, 0.22])   # TPU flap (flap option), dark
+
+
+def piece_items(q, ms):
+    """{name: (mesh, link, rgb)} of the pieces in ms (core, hip pieces, flaps if any) in the published colours."""
+    col = np.array(_new_parts(q)["R_hip"][2][:3], float) / 255
+    return {k: (m, LINK.get(k, "R_yaw_link" if k.startswith("R_") else "L_yaw_link"), FLAP_RGB if "flap" in k else col)
+            for k, m in ms.items()}
+
+
+def owner_dir(w_az_el):
+    az, el = w_az_el
+    a, e = np.radians(az), np.radians(el)
+    return (np.sin(a) * np.cos(e), -np.cos(a) * np.cos(e), np.sin(e))
+
+
+OWNER_CROP = [[x, y, z] for x in (-25, 115) for y in (-75, 75) for z in (125, 285)]
+
+
 def step_owner(args):
     """The owner's six annotated camera setups of 2026-11-25 on the current pieces and the selected body (parts in their
     own colours, the pieces light), orthographic -> ART/renders/owner-views.png."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from checks import core as CC
     man = selected_manifest()
     body = load_body(man)
-    sc = scene(body, name=f"scene-{CC.sha(man)[:12]}.npz")
-    for n in list(sc):
-        lk = body.parts[n]["owning_link"]
-        if n in OLD or not (lk in VIEW_LINKS or (lk[:2] in ("R_", "L_") and lk[2:] in VIEW_LINKS)):
-            sc.pop(n)
-    ms = piece_meshes(load_pieces(), 0.05, 0.1)
-    col = np.array(_new_parts(pv())["R_hip"][2][:3], float) / 255
-    new = {k: (ms[k], LINK[k], col) for k in ("core", "R_hip", "L_hip")}
-    crop = np.array([[x, y, z] for x in (-25, 115) for y in (-75, 75) for z in (125, 285)], float)
+    sc = owner_scene(body, man)
+    keys = [k for k in ("core", "R_hip", "L_hip", "R_flap", "L_flap") if (BREP["dir"] / f"{k}.brep").exists()]
+    new = piece_items(pv(), piece_meshes(load_pieces(keys), 0.05, 0.1))
+    crop = np.array(OWNER_CROP, float)
     fig, axs = plt.subplots(2, 3, figsize=(30, 21))
     for ax, (lab, dq, az, el) in zip(axs.flat, OWNER_VIEWS):
-        a, e = np.radians(az), np.radians(el)
-        w = (np.sin(a) * np.cos(e), -np.cos(a) * np.cos(e), np.sin(e))
         q = {**body.standing, **dq}
-        ax.imshow(ray_image(posed_items(body, sc, new, q, grey=False, arms=False), w, crop, 900))
+        ax.imshow(ray_image(posed_items(body, sc, new, q, grey=False, arms=False), owner_dir((az, el)), crop, 900))
         ax.axis("off")
         ax.set_title(lab + "\n(R " + ", ".join(f"{k[2:]} {v:g}" for k, v in dq.items()) + ")", fontsize=17)
     plt.tight_layout()
@@ -1013,6 +1174,138 @@ def step_owner(args):
     p.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(p, dpi=60)
     print(p)
+
+
+OPTIONS = [  # roll-case closure options (2026-11-25): (OPEN_MODE, B-rep folder tag, label)
+    ("slit", "-opt-slit", "a. roll-case tongue part of the one connector opening"),
+    ("closed", "-opt-closed", "b. rigid drum closed (fits hip roll -33..+10 only)"),
+    ("flap", "-opt-flap", "c. (published) drum closed by a TPU flap over the tongue (dark)"),
+]
+OPTION_REF = ("none", "-opt-none")   # measurement reference: piece with no opening at all
+
+
+def first_hit_depth(items, fr):
+    """Per ray of frame fr: depth toward the viewer of the first hit (-inf = no hit)."""
+    n = len(fr["gx"]) * len(fr["gy"])
+    d = np.full(n, -np.inf)
+    if items:
+        ray, dd, _, _, _ = cast(items, fr)
+        d[ray] = dd
+    return d
+
+
+def roll_case_sweep(q, body, step_roll=1.0, step_pitch=5.0):
+    """Closest approach of the roll-link parts to the hip pitch axis (yaw-link frame) inboard of the yoke band (x < SL_X0),
+    per hip roll over its declared range, pitch over its declared range -> [(roll, min r, pitch, part)]; and the pitch case's
+    largest radius under the axis (its corners) -> float."""
+    import trimesh
+    st = {**{j: 0.0 for j in DESIGN_RANGE_JOINTS}, **body.standing}
+    P = {}
+    for n, p in body.parts.items():
+        if p["owning_link"] == "R_roll_link" and p.get("mesh") and p.get("role") not in SKIP_ROLES:
+            m = body.mesh(n)
+            P[n] = np.vstack([trimesh.sample.sample_surface_even(m, int(np.clip(m.area * 2, 500, 60000)), seed=1)[0], m.vertices])
+    pa, pb = body.joints["R_hip_pitch"]["range_deg"]
+    ra, rb = body.joints["R_hip_roll"]["range_deg"]
+    out = []
+    for ro in np.arange(ra, rb + 1e-6, step_roll):
+        best = (99.0, None, None)
+        for pi in np.arange(pa, pb + 1e-6, step_pitch):
+            qq = {**st, "R_hip_roll": float(ro), "R_hip_pitch": float(pi)}
+            M0 = np.linalg.inv(body.link_T("R_yaw_link", qq)) @ body.link_T("R_roll_link", qq)
+            for n, X in P.items():
+                W = X @ M0[:3, :3].T + M0[:3, 3]
+                W = W[W[:, 0] < q["SL_X0"]]
+                if len(W):
+                    r = pitch_polar(q, W)[0].min()
+                    if r < best[0]:
+                        best = (float(r), float(pi), n)
+        out.append((float(ro),) + best)
+    m = body.mesh("R_hip_pitch_ST3025_case")
+    T = body.link_T("R_yaw_link", st)
+    X = m.vertices @ T[:3, :3].T + T[:3, 3]
+    r, th = pitch_polar(q, X)
+    return out, float(r[(th > 90) & (th < 270)].max())
+
+
+def step_options(args):
+    """Roll-case closure options side by side in the owner's six views (rows: options a, b, c) and the opening area each
+    shows: pixels where the uncut reference piece (OPTION_REF) is hit first but the option's piece is not (or > 1 mm
+    deeper), in mm2 of the view plane. -> ART/renders/roll-case-options.png, ART/roll-case-options.json."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import trimesh
+    man = selected_manifest()
+    body = load_body(man)
+    sc = owner_scene(body, man)
+    crop = np.array(OWNER_CROP, float)
+    q0 = pv()
+
+    def load(tag):
+        BREP["dir"] = SCR / f"brep{tag}"
+        keys = [k for k in ("core", "R_hip", "L_hip", "R_flap", "L_flap") if (BREP["dir"] / f"{k}.brep").exists()]
+        return piece_items(q0, piece_meshes(load_pieces(keys), 0.05, 0.1))
+    ref = load(OPTION_REF[1])
+    rows = {mode: load(tag) for mode, tag, _ in OPTIONS}
+    res = {}
+    px = args.px if args.px != 1100 else 520
+    fig, axs = plt.subplots(len(OPTIONS), len(OWNER_VIEWS), figsize=(5.0 * len(OWNER_VIEWS), 5.6 * len(OPTIONS)), squeeze=False)
+    for j, (lab, dq, az, el) in enumerate(OWNER_VIEWS):
+        q = {**body.standing, **dq}
+        w = owner_dir((az, el))
+        fr = view_frame(w, crop, px)
+
+        def hip_items(new):
+            keep = {k: v for k, v in new.items() if k in ("R_hip", "R_flap")}
+            return posed_items(body, {}, keep, q, grey=False)
+        d_ref = first_hit_depth(hip_items(ref), fr)
+        for i, (mode, tag, olab) in enumerate(OPTIONS):
+            d = first_hit_depth(hip_items(rows[mode]), fr)
+            hole = np.isfinite(d_ref) & (d < d_ref - 1.0)
+            area = float(hole.sum() * fr["s"] ** 2)
+            res.setdefault(mode, {})[lab.split(":")[0]] = round(area, 0)
+            img = ray_image(posed_items(body, sc, rows[mode], q, grey=False, arms=False), w, crop, px)
+            ax = axs[i, j]
+            ax.imshow(img)
+            ax.axis("off")
+            ax.set_title(f"{lab.split(':')[0]}\nopening seen {area:.0f} mm2", fontsize=12)
+            if j == 0:
+                ax.text(-0.04, 0.5, olab, transform=ax.transAxes, rotation=90, va="center", ha="right", fontsize=13)
+    for mode in res:
+        res[mode]["total_mm2"] = round(sum(v for k, v in res[mode].items()), 0)
+    sweep, case_r = roll_case_sweep(q0, body)
+    gap = 1.5
+    ok = [ro for ro, r, _, _ in sweep if r >= q0["B_R"] + gap]
+    ra, rb = body.joints["R_hip_roll"]["range_deg"]
+    rmin = min(r for _, r, _, _ in sweep)
+    w = sweep[int(np.argmin([r for _, r, _, _ in sweep]))]
+    vol = {}
+    for mode, tag, _ in OPTIONS:
+        BREP["dir"] = SCR / f"brep{tag}"
+        vol[mode] = {k: round(load_pieces((k,))[k].volume, 0) for k in ("R_hip", "R_flap") if (BREP["dir"] / f"{k}.brep").exists()}
+    costs = [
+        ("all", "roll case closest to the pitch axis (declared range)", round(rmin, 2), "mm",
+         f"roll {w[0]:g}, pitch {w[2]:g} ({w[3]}); pitch case corners {case_r:.1f} mm; drum outer radius B_R {q0['B_R']:g}"),
+        ("closed", "hip roll range where the closed drum keeps the gap", [min(ok), max(ok)] if ok else None, "deg",
+         f"{gap} mm from the drum (roll in 1 deg, pitch in 5 deg steps over the declared ranges); declared {ra:g}..{rb:g}: "
+         f"{(rb - ra) - (max(ok) - min(ok)) if ok else rb - ra:.0f} deg lost"),
+        ("slit", "right hip piece volume", vol["slit"].get("R_hip"), "mm3", "PAHT-CF / PETG print, one part"),
+        ("closed", "right hip piece volume", vol["closed"].get("R_hip"), "mm3", "one part"),
+        ("flap", "right hip piece + TPU flap volume", [vol["flap"].get("R_hip"), vol["flap"].get("R_flap")], "mm3",
+         f"one more part per side in TPU 95A ({q0['FLAP_WALL']:g} mm); the roll case pushes it in up to "
+         f"{q0['B_R'] - rmin:.2f} mm, its inner face then {rmin - q0['FLAP_WALL'] - case_r:.2f} mm off the pitch case corners"),
+    ]
+    res_costs = costs
+    fig.suptitle("Roll-case closure options in the owner's six views (2026-11-25); opening seen = area of the hip piece's "
+                 "openings visible in that view", fontsize=14)
+    plt.tight_layout()
+    p = ART / "renders" / "roll-case-options.png"
+    plt.savefig(p, dpi=60)
+    (ART / "roll-case-options.json").write_text(json.dumps(dict(opening_seen_mm2=res, costs=res_costs, roll_sweep=sweep,
+                                                                method=step_options.__doc__.split("\n")[0]), indent=1))
+    print(p)
+    print(json.dumps(res, indent=1))
 
 
 def skin_hit_faces(q, P, nu=220, nv=200):
@@ -1228,8 +1521,12 @@ def _rel(p):
 
 
 def _new_parts(q):
-    """{piece key: (part name, owning link, rgba)} from the configured names (order core, R_hip, L_hip)."""
-    return {k: (n, lk, list(c)) for k, n, lk, c in zip(("core", "R_hip", "L_hip"), q["PUB_NAMES"], q["PUB_LINKS"], q["PUB_COLORS"])}
+    """{piece key: (part name, owning link, rgba)} from the configured names (order core, R_hip, L_hip), plus the two TPU
+    flaps (PUB_FLAP_NAMES, PUB_FLAP_COLOR) with OPEN_MODE flap."""
+    out = {k: (n, lk, list(c)) for k, n, lk, c in zip(("core", "R_hip", "L_hip"), q["PUB_NAMES"], q["PUB_LINKS"], q["PUB_COLORS"])}
+    if q["OPEN_MODE"] == "flap":
+        out.update({k: (n, lk, list(q["PUB_FLAP_COLOR"])) for k, n, lk in zip(("R_flap", "L_flap"), q["PUB_FLAP_NAMES"], q["PUB_LINKS"][1:])})
+    return out
 
 
 def _replaced(q, names):
@@ -1249,8 +1546,8 @@ def step_package(args):
     man_path = selected_manifest()
     man = json.loads(man_path.read_text())
     body = load_body(man_path)
-    pieces = load_pieces()
     new = _new_parts(q)
+    pieces = load_pieces(tuple(new))
     (PUB / "parts").mkdir(parents=True, exist_ok=True)
     drop = _replaced(q, [p["name"] for p in man["parts"]])
     man["parts"] = [p for p in man["parts"] if p["name"] not in drop]
@@ -1333,13 +1630,14 @@ def _m(name, value, unit, condition=None):
     return out
 
 
-LIMITS = ("Form study: no screws, bosses or print split for the new pieces. The drum cannot close over the roll servo case: "
-          "at the roll range ends its corners rise to 15 mm from the hip pitch axis, 1 mm from the pitch case corners, so the "
-          "connector slit is joined by a roll-case window through the drum (x 44.5..59). The leg region stays open to the "
-          "front and back below its radial faces (the thigh swings there). The thigh top edge was lowered (3 harmonics, deeper "
-          "inboard valley) and the battery cradle conflicts with the keel walls and the turning pieces (see the cradle numbers; "
-          "it needs a re-cut). Clearances are coarse point samples (about 0.8 mm apart), not exact B-rep; the rim fillets "
-          "OpenCascade refused stay sharp (the core's seam edges are hairlines).")
+LIMITS = ("Form study: no screws, bosses or print split for the new pieces. A rigid drum cannot close over the roll servo case "
+          "at the declared roll range: inboard of the yoke band its corners rise to 15.7 mm from the hip pitch axis at roll -45 / +25 while the pitch "
+          "case corners reach 13.3 mm, so the published piece's one connector opening carries a roll-case tongue through the "
+          "drum (the options: closed drum for hip roll -33..+10 only, or a TPU flap; see the roll-case options). The leg region "
+          "stays open to the front and back below its radial faces (the thigh swings there). The thigh top edge is fitted under "
+          "the pieces (thigh_shell.py, HIP_CLEAR). Clearances are coarse point samples (about 0.8 mm apart), not exact B-rep; "
+          "rim fillets OpenCascade refused stay sharp (the core's seam edges are hairlines). The ragged rim in the back views "
+          "is the shin front hard cover's own mesh (not in this study).")
 
 
 CRADLE = "combined__stage2_lower_pelvis_battery_cradle"   # tool setting: the carrier whose later re-cut this step sizes
@@ -1360,8 +1658,9 @@ def step_cradle(args):
         return np.hypot(X[:, 0] - s_ * q["X_YAW"], X[:, 1] - q["Y_YAW"])
     r, th = pitch_polar(q, G)
     out_seams = (rho(G, 1) > seam_rho(q, G[:, 2]) + q["G"] / 2 - g) & (rho(G, -1) > seam_rho(q, G[:, 2]) + q["G"] / 2 - g)
-    keel = (_in_sector(th, r, q["O_TF"], q["O_TB"], -q["WALL"] - g) & (r >= q["B_R"] - q["WALL"] - g)
-            & (np.abs(G[:, 0]) >= q["K0"] - q["WALL"] - g) & (np.abs(G[:, 0]) <= q["X_YAW"]) & out_seams)
+    tf, tb = keel_angles(q, G[:, 0])
+    keel = (_in_sector(th, r, tf, tb, -q["WALL"] - g) & (r >= keel_rho(q, G[:, 0], q["WALL"] + g))
+            & (np.abs(G[:, 0]) <= q["K_X1"]) & out_seams)
     hit = np.zeros(len(G), bool)
     ya, yb = body.joints["R_hip_yaw"]["range_deg"]
     for s_ in (1, -1):
@@ -1419,9 +1718,11 @@ def step_record(args):
                _m("Cradle material swept by the turning pieces' leg-region walls", cr["turning_pieces"]["volume_mm3"], "mm3",
                   f"|x| {cr['turning_pieces'].get('abs_x')}, z {cr['turning_pieces'].get('z')}"),
                _m("Cradle material to re-cut (either)", cr["either"]["volume_mm3"], "mm3", f"front {cr['either'].get('front_mm3')} / back {cr['either'].get('back_mm3')} mm3")]
-    rend = [ART / "renders" / "owner-views.png"]
+    rend = [ART / "renders" / "owner-views.png", ART / "renders" / "roll-case-options.png"]
+    opt = json.loads((ART / "roll-case-options.json").read_text())
     posed = [(lab, PUB / f"posed-{slug}.glb") for lab, slug, _ in q["PUB_POSES"]]
-    data = [PUB / "report.json", PUB / "body.json", PUB / "pelvis-shell-parts.step", ART / "clearance.json", ART / "cradle.json"] + \
+    data = [PUB / "report.json", PUB / "body.json", PUB / "pelvis-shell-parts.step", ART / "clearance.json", ART / "cradle.json",
+            ART / "roll-case-options.json"] + \
         [PUB / "parts" / f"{n}.{e}" for n, _, _ in new.values() for e in ("step", "npz")]
     slug = lambda f: _rel(f).replace("/", "-").replace(".", "-").replace("_", "-").lower()  # noqa: E731
     sid, title = q["PUB_STUDY_ID"], q["PUB_TITLE"]
@@ -1432,9 +1733,17 @@ def step_record(args):
               + [{"id": slug(f), "title": f.name, "kind": "data", "path": _rel(f)} for f in data])
     one = ("One closed calm skin for torso and pelvis (one B-spline surface), cut along seams of revolution about each hip yaw "
            "axis into a fixed core and two yaw-turning pieces. Each piece closes under its hip pitch motor with a drum about the "
-           "pitch axis (the leg turns underneath it at a constant gap); its only opening is the slit for the yellow "
-           "pitch-to-roll connector, joined by a window over the roll servo case. The core narrows to a keel between the legs; "
-           "the thigh shells' top edge was lowered to clear both over the design poses.")
+           "pitch axis (radius 16, the leg turns underneath it at a constant gap) that rolls into the radial faces; its one "
+           "opening is the slit for the yellow pitch-to-roll yoke whose side turns smoothly into a tongue over the roll servo "
+           "case. The core underside between the legs is one saddle about the pitch axes: full round the battery cells in the "
+           "middle, turning smoothly into the pieces' drum and radial faces (no keel walls, no slots); the pieces continue it "
+           "across the seam. The thigh shells' top edge is fitted under both over the design poses.")
+    rows_o = []
+    for mode, _, olab in OPTIONS:
+        v = opt["opening_seen_mm2"][mode]
+        rows_o.append(_m(f"Option {olab}: opening seen, sum of the six views", v["total_mm2"], "mm2",
+                         "; ".join(f"{k} {w:g}" for k, w in v.items() if k != "total_mm2")))
+    rows_o += [_m(f"Option {k}: {n}", v, u, c) for k, n, v, u, c in opt.get("costs", [])]
     ev = [
         dict(id="pieces", title="Pieces and configured form", kind="measurement",
              observation="Every surface is closed-form; all values come from pelvis_form.bom.yaml (config). The core replaces today's "
@@ -1456,6 +1765,17 @@ def step_record(args):
              limitations=LIMITS, source_refs=[ref],
              image_groups=[{"title": "Owner's camera setups (2026-11-25)", "images": [
                  {"path": _rel(rend[0]), "caption": "The six annotated views of 2026-11-25 with the same joint values"}]}]),
+        dict(id="roll-case", title="Roll-case closure options (what closing the drum costs)", kind="analysis",
+             observation="Inboard of the yoke band the roll servo case comes to 15.7 mm from the hip pitch axis at the roll range ends; the pitch case corners "
+                         "reach 13.3 mm. a (published): the tongue over the roll case is part of the one connector opening. b: the "
+                         "drum closed, which fits with 1.5 mm clearance only for hip roll -33..+10 (declared -45..+25; not "
+                         "changed, the owner decides). c: the drum closed by a separate TPU 95A flap (1.2 mm) over the tongue that "
+                         "the roll case pushes in at the roll range ends.",
+             measurements=rows_o, conditions={"views": "the owner's six camera setups and joint values (2026-11-25)",
+                                              "method": "pelvis_form.py options (ray cast: piece without any opening vs the option)"},
+             limitations="Opening area is projected (mm2 in each view plane), right hip piece only; flap wear and stiffness not tested.",
+             source_refs=[ref], image_groups=[{"title": "Roll-case closure options", "images": [
+                 {"path": _rel(rend[1]), "caption": "Rows a / b / c in the owner's six views; opening seen per view"}]}]),
     ]
     rec = {
         "id": sid, "study_id": sid, "title": title, "source": SOURCES,
@@ -1487,8 +1807,8 @@ def step_record(args):
 
 def cli():
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["uncut", "inside", "build", "pieces", "clear", "contact", "owner", "cradle", "why", "conflict", "package",
-                                     "record"])
+    ap.add_argument("step", choices=["uncut", "inside", "build", "pieces", "clear", "contact", "owner", "options", "cradle", "why",
+                                     "conflict", "package", "record"])
     ap.add_argument("--tag", default="")
     ap.add_argument("--px", type=int, default=1100, help="conflict: ray grid size per panel (longest side)")
     ap.add_argument("--dpi", type=int, default=200, help="conflict: saved dpi (18 x 7.4 in)")
@@ -1497,11 +1817,14 @@ def cli():
     a = ap.parse_args()
     for kv in a.set:
         k, v = kv.split("=")
-        P[k] = float(v)
+        try:
+            P[k] = float(v)
+        except ValueError:
+            P[k] = v
     if a.set:
         BREP["dir"] = SCR / f"brep{a.tag}"
     t = time.time()
-    {"uncut": step_uncut, "inside": step_inside, "build": step_build, "pieces": step_pieces, "clear": step_clear, "contact": step_contact, "owner": step_owner, "cradle": step_cradle, "why": step_why,
+    {"uncut": step_uncut, "inside": step_inside, "build": step_build, "pieces": step_pieces, "clear": step_clear, "contact": step_contact, "owner": step_owner, "options": step_options, "cradle": step_cradle, "why": step_why,
      "conflict": step_conflict, "package": step_package, "record": step_record}[a.step](a)
     print(f"{time.time() - t:.0f}s")
 
