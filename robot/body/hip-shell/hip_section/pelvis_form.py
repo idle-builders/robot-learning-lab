@@ -1078,7 +1078,8 @@ def step_conflict(args):
 PUB = ART / "publish"
 GLB_LIN, GLB_ANG = 0.05, 0.1          # display tessellation of the new pieces (mm, rad): fine, with the surface normals
 GLB_FACES, GLB_FACES_POSED = 30000, 6000   # decimation cap of the unchanged body parts (neutral / posed GLBs)
-SOURCES = ["robot/body/hip-shell/hip_section/pelvis_form.py", "robot/body/hip-shell/hip_section/pelvis_form.bom.yaml"]
+SOURCES = ["robot/body/hip-shell/hip_section/pelvis_form.py", "robot/body/hip-shell/hip_section/pelvis_form.bom.yaml",
+           "robot/body/leg/package_complete_leg_hip.bom.yaml"]   # the leg joint ranges the sliders and design poses use
 
 
 def _sha256(p):
