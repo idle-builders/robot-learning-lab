@@ -221,6 +221,21 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
 **Bus load:** 12 joints × command + reply ≈ 24 frames × about 0.13 ms ≈ 3 ms per cycle at 1 Mbps. That's fine for
 50 Hz policies. One bus per leg leaves headroom for 300 Hz or more.
 
+**CAD for studies.** The RS05 is a candidate entry in `robot/actuators/interfaces/standard_parts.py` (`CANDIDATES`).
+`standard_parts.py --candidates` writes `candidate-parts.json`, which has the same fields as `standard-parts.json`.
+- **STEP:** pinned by URL and sha256; `fetch_sources()` downloads it again if missing.
+- **Frame:** output axis +z through the origin; output flange face at z 30.5 with the Ø19 spigot up to z 33.5; back
+  face at z −13.5.
+- **Mount holes read from the B-rep,** matching the maker drawing:
+  - 6 × M4 on Ø24 on the output flange (`horn`), 3.5 deep.
+  - 8 × M3 on Ø41.5 on the front housing, 7 deep.
+  - 4 × M3 on Ø38.5 on the back, 10 deep.
+- **Mass:** `mass_g` is 191. The STEP is solid inside, so never take mass from volume × density.
+- **Limits:** the STEP is one fused solid, so the rotating flange is not a separate body; a clearance study must model
+  the output member itself.
+- **Not wired into the body:** the body generators and the mount check read only `standard-parts.json`, so the RS05
+  is not in the selected body or the motor map.
+
 ## 3b. DIY and open actuator census (2026-11-25)
 
 The owner pointed out that the first pass in §3a missed most DIY work, especially on YouTube. A wider census now

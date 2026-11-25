@@ -7,6 +7,8 @@ servo's own screws occupy) are listed separately and are not mount holes. Generi
 families) is defined from ISO / maker tables below.
 
   .venv/bin/python -B robot/actuators/interfaces/standard_parts.py      # writes standard-parts.json next to this file
+  .venv/bin/python -B robot/actuators/interfaces/standard_parts.py --candidates   # writes candidate-parts.json (CAD
+                                                                                 # studies; body generators don't read it)
 
 Frames: each motor's definition is in its official STEP's own frame (mm); the mount check registers every instance in
 the body to that frame. Sources (URL, sha256, retrieval date) are in sources.json; the files live in
@@ -94,6 +96,46 @@ MOTORS = {
     ),
 }
 
+# Candidate motors for CAD studies (not in the selected body). Same reader as MOTORS, written to candidate-parts.json so
+# standard-parts.json, which the body generators read, stays unchanged. Extra spec keys, used only here:
+#   taps / screw_families   thread table and families beyond the global ones (e.g. M4)
+#   min_depth_mm            skip holes modelled shallower than this (cosmetic or internal features, not threads)
+#   extra                   catalogue facts copied into the entry as they are (mass, connector, ...)
+#   member_regions          for a STEP fused into one solid: (member, face, max distance from the output axis) of the
+#                           hole openings that belong to a moving member
+#   max_tap_depth_mm keys   may be "<member><face>:<thread>" (e.g. "case+z:M3") where faces differ
+CANDIDATES = {
+    "RS05": dict(
+        maker="RobStride 05 (RS05) quasi-direct-drive joint module, CAN 2.0",
+        tiers=["candidate (torque survey 2026-11-25): leg joints; not in the motor map"],
+        step="artifacts/robot/actuators/interfaces/sources/RobStride_RS05-20261109.stp",
+        case_exterior=[0], members={}, case_material="aluminium", horn_material="aluminium",
+        frame="output axis along +z through (0, 0); output flange face z 30.5 with the dia 19 spigot to z 33.5; back "
+              "face z -13.5; body dia 46, 44 long + 3 spigot (maker drawing). One fused solid: the rotating output "
+              "flange is not a separate body",
+        output_axis=((0.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
+        case_screws=[],
+        taps=TAP + [(3.25, 3.4, "M4")],
+        min_depth_mm=1.0,
+        screw_families={"M4": dict(major_dia_mm=4.0, tap_dia_mm=3.3, clearance_dia_mm=[4.3, 4.5],
+                                   head_dia_mm=[7.0, 7.6])},
+        member_regions=[("horn", "+z", 13.0)],
+        extra=dict(mass_g=191.0, mass_source="RS05 User Manual 260713 1.4 (191 g +- 3 g)",
+                   mass_note="the STEP is solid inside (71034 mm3, 2.69 g/cm3 at 191 g): take mass from mass_g, "
+                             "never from volume x density",
+                   connector="XT30(2+2) power + CAN, board end XT30PB(2+2)-M.G.B (manual 2.3)",
+                   electrical="48 V rated, 15-60 V; 5.5 N m peak, 1.6 N m rated; see "
+                              "docs/research/actuators-power-and-electronics.md (RS05 detail)"),
+        drawing=dict(source="RobStride RS05 User Manual 260713 p8 (outline and mounting dimensions): back 4-M3 depth 10 "
+                            "on dia 38.5; front housing 8-M3 depth 7 on dia 41.5; output 6-M4 depth 3.5 on dia 24, "
+                            "spigot dia 19; 'screw depth should not exceed the depth of the casing thread'. The STEP "
+                            "models each M3 with a dia 3.2 entry counterbore (front 2.5, back 1.8 + 0.5 deep), so its "
+                            "M3 openings sit at the counterbore floor; the M4 holes are modelled 6.25 deep against "
+                            "the drawing's 3.5",
+                     max_tap_depth_mm={"horn": 3.5, "case+z:M3": 7.0, "case-z:M3": 10.0}),
+    ),
+}
+
 
 # Official sources (owner-approved downloads 2026-11-18); fetched again by URL and sha256 when missing.
 SOURCES = {
@@ -115,6 +157,12 @@ SOURCES = {
     "XM335.pdf": dict(url="https://www.dropbox.com/scl/fi/t7w6essqmcdgsg0x55jp0/XM335.pdf?rlkey=5da1pnrbs90754nd3vqlsxlpt&dl=1",
                       sha256="4beaa90293f6ca656951e91b336faa422ef271a72259562f7508836a3762e9aa",
                       page="https://emanual.robotis.com/docs/en/dxl/x/xm335-t323/#drawings (robotis.com download.php?no=2235)"),
+    "RobStride_RS05-20261109.stp": dict(
+        url="https://raw.githubusercontent.com/RobStride/Product_Information/d739e98128afb8371dd177400c44ad54682ece23/"
+            "Product%20Literature/CAN2.0/RS05/RS05-20261109.stp",
+        sha256="f802784facf23a1fb819d5d37f396c8369c851d5c10dda598566594117c588b1",
+        page="https://github.com/RobStride/Product_Information (Product Literature/CAN2.0/RS05; manual "
+             "RS05User Manual260713.pdf); maker model, Creo export 2026-11-09"),
 }
 
 
@@ -136,8 +184,8 @@ def fetch_sources():
             zipfile.ZipFile(tmp).extractall(dst.parent)
 
 
-def thread_of(d):
-    for lo, hi, t in TAP:
+def thread_of(d, taps=None):
+    for lo, hi, t in taps or TAP:
         if lo <= d <= hi:
             return t
     return None
@@ -177,6 +225,7 @@ def build_motor(key, spec):
     member_of = {i: m for m, idx in spec["members"].items() for i in idx}
     inside = classify_inside(solids)
     centre = np.mean([[s.center().X, s.center().Y, s.center().Z] for s in solids], axis=0)
+    families = {**SCREW_FAMILIES, **spec.get("screw_families", {})}
     mount, case_screw, other = [], [], []
     seen = []
     for i, so in enumerate(solids):
@@ -186,7 +235,9 @@ def build_motor(key, spec):
         for h in holes_of_shape(so):
             if h["span_deg"] < 300:
                 continue
-            thr = thread_of(h["dia_mm"])
+            if h["depth_mm"] < spec.get("min_depth_mm", 0.0):
+                continue
+            thr = thread_of(h["dia_mm"], spec.get("taps"))
             for end, far in ((h["end_a"], h["end_b"]), (h["end_b"], h["end_a"])):
                 ax = (end - far) / max(np.linalg.norm(end - far), 1e-9)       # outward along the hole
                 if inside(end + 0.5 * ax):
@@ -208,6 +259,9 @@ def build_motor(key, spec):
                 if on_axis:
                     row["member"] = "idler" if float(ax @ d0) < 0 else "horn"
                     row["centre"] = True
+                for reg_member, reg_face, reg_r in spec.get("member_regions", []):
+                    if row["face"] == reg_face and np.linalg.norm((end - p0) - ((end - p0) @ d0) * d0) <= reg_r:
+                        row["member"] = reg_member
                 if any(np.linalg.norm(end - np.array(c)) < 0.3 for c in spec["case_screws"]):
                     case_screw.append(row)
                 elif thr is None:
@@ -223,8 +277,9 @@ def build_motor(key, spec):
         base = f"{r['member']}{r['face']}" + (".centre" if r.get("centre") else "")
         counts[base] = counts.get(base, 0) + 1
         r["hole_id"] = f"{key}.{base}.{counts[base]}"
-        r["drawing_max_tap_depth_mm"] = md.get(r["member"], md.get(f"{r['member']}:{r['thread']}"))
-        major = SCREW_FAMILIES[r["thread"]]["major_dia_mm"]
+        r["drawing_max_tap_depth_mm"] = md.get(f"{r['member']}{r['face']}:{r['thread']}",
+                                               md.get(r["member"], md.get(f"{r['member']}:{r['thread']}")))
+        major = families[r["thread"]]["major_dia_mm"]
         r["terminal_material"] = mat[r["member"]]
         ref = ENGAGEMENT_REF[mat[r["member"]]] * major
         r["material_reference_engagement_mm"] = round(ref, 2)
@@ -241,11 +296,24 @@ def build_motor(key, spec):
                 case_exterior=spec["case_exterior"],
                 case_material=spec["case_material"], drawing=spec["drawing"]["source"],
                 mount_holes=mount, case_screw_holes=case_screw, other_holes=other,
-                summary=counts, output_axis=spec["output_axis"])
+                summary=counts, output_axis=spec["output_axis"], **spec.get("extra", {}))
 
 
 def main():
+    import sys
     fetch_sources()
+    if "--candidates" in sys.argv:
+        # candidate motors only; standard-parts.json (read by the body generators) is left untouched
+        cand = dict(schema="robot-learning-lab.standard-parts.v1",
+                    note="Candidate motors for CAD studies, built by standard_parts.py --candidates from each maker's "
+                         "official STEP and drawing; same fields as standard-parts.json. Not in the selected body or "
+                         "the motor map; the body generators and the mount check do not read this file.",
+                    screw_families={k: v for c in CANDIDATES.values() for k, v in c.get("screw_families", {}).items()},
+                    motors={k: build_motor(k, v) for k, v in CANDIDATES.items()})
+        (HERE / "candidate-parts.json").write_text(json.dumps(cand, indent=1))
+        for k, m in cand["motors"].items():
+            print(k, m["summary"], "case screws", len(m["case_screw_holes"]), "other", len(m["other_holes"]))
+        return
     out = dict(schema="robot-learning-lab.standard-parts.v1",
                note="Built by standard_parts.py from each maker's official STEP and drawing; edit the script, not this "
                     "file. Frames are the STEP files' own; the mount check registers each instance to them.",
