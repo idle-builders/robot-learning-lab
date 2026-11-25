@@ -28,7 +28,7 @@ Frame: +X right, -Y front, +Z up, mm (manifest). Every surface is closed-form; t
   values   every configured value is in pelvis_form.bom.yaml (config:), read through bom_config.
 
 Steps (run from the worktree root under memguard; scratch in .cache/work/pelvis-form, renders in ART/renders):
-  need | build | contact | why | pieces | uncut | inside | clear   [--set NAME=VALUE --tag=-name for a what-if variant]
+  need | build | contact | why | pieces | uncut | inside | clear | conflict | package | record   [--set NAME=VALUE --tag=-name for a what-if variant]
 """
 from __future__ import annotations
 
@@ -481,6 +481,32 @@ def fillet_greedy(shape, edges, r):
             return None
         out = bd.Solid(mk.Shape())
         return out if out.is_valid else None
+    tryf_inproc = tryf
+
+    def tryf(es):                                       # in a forked child: an OCC fillet that segfaults costs that try only
+        import os
+        import tempfile
+        fd, path = tempfile.mkstemp(suffix=".brep")
+        os.close(fd)
+        try:
+            pid = os.fork()
+            if pid == 0:
+                code = 1
+                try:
+                    r = tryf_inproc(es)
+                    if r is not None:
+                        bd.export_brep(r, path)
+                        code = 0
+                finally:
+                    os._exit(code)
+            _, st = os.waitpid(pid, 0)
+            if os.WIFEXITED(st) and os.WEXITSTATUS(st) == 0:
+                return bd.Solid(bd.import_brep(path).wrapped)
+            if os.WIFSIGNALED(st):
+                print(f"  fillet try on {len(es)} edge(s) crashed (signal {os.WTERMSIG(st)}): skipped", flush=True)
+            return None
+        finally:
+            os.unlink(path)
     out = tryf(edges)
     if out is not None:
         return out, len(edges)
@@ -1048,9 +1074,232 @@ def step_conflict(args):
     print(p)
 
 
+# ------------------------------------------------------------------------------------------------------------ publish
+PUB = ART / "publish"
+GLB_LIN, GLB_ANG = 0.05, 0.1          # display tessellation of the new pieces (mm, rad): fine, with the surface normals
+GLB_FACES, GLB_FACES_POSED = 30000, 6000   # decimation cap of the unchanged body parts (neutral / posed GLBs)
+SOURCES = ["robot/body/hip-shell/hip_section/pelvis_form.py", "robot/body/hip-shell/hip_section/pelvis_form.bom.yaml"]
+
+
+def _sha256(p):
+    import hashlib
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def _rel(p):
+    p = Path(p)
+    try:
+        return str(p.resolve().relative_to(ROOT))
+    except ValueError:
+        return str(p)
+
+
+def _new_parts(q):
+    """{piece key: (part name, owning link, rgba)} from the configured names (order core, R_hip, L_hip)."""
+    return {k: (n, lk, list(c)) for k, n, lk, c in zip(("core", "R_hip", "L_hip"), q["PUB_NAMES"], q["PUB_LINKS"], q["PUB_COLORS"])}
+
+
+def _replaced(q, names):
+    from fnmatch import fnmatch
+    return {n for n in names if any(fnmatch(n, g) for g in q["PUB_REPLACED"])}
+
+
+def step_package(args):
+    """Published body: the selected manifest with the parts the core replaces left out and the three pieces added (STEP +
+    closed mesh per piece, declared joint ranges) -> PUB/body.json; neutral full-body GLB (one named node per part, metres;
+    the pieces from their B-rep at linear GLB_LIN / angular GLB_ANG with the surface normals, the unchanged parts decimated
+    above GLB_FACES), posed static GLBs (PUB_POSES), one STEP of the three pieces."""
+    import trimesh
+    bd = _bd()
+    q = pv()
+    t0 = time.time()
+    man_path = selected_manifest()
+    man = json.loads(man_path.read_text())
+    body = load_body(man_path)
+    pieces = load_pieces()
+    new = _new_parts(q)
+    (PUB / "parts").mkdir(parents=True, exist_ok=True)
+    drop = _replaced(q, [p["name"] for p in man["parts"]])
+    man["parts"] = [p for p in man["parts"] if p["name"] not in drop]
+    info = {}
+    disp = {}
+    for k, (n, link, col) in new.items():
+        s = pieces[k]
+        st, mp = PUB / "parts" / f"{n}.step", PUB / "parts" / f"{n}.npz"
+        bd.export_step(s, str(st))
+        tm = []
+        for so in s.solids():
+            v, f = so.tessellate(0.02, 0.15)
+            m = trimesh.Trimesh(np.array([(a.X, a.Y, a.Z) for a in v]), np.array(f), process=True)
+            if m.volume < 0:
+                m.invert()
+            tm.append(m)
+        m = trimesh.util.concatenate(tm) if len(tm) > 1 else tm[0]
+        np.savez_compressed(mp, vertices=np.asarray(m.vertices, np.float64), faces=np.asarray(m.faces, np.int64))
+        disp[n] = display_mesh(s, GLB_LIN, GLB_ANG)
+        info[n] = dict(piece=k, owning_link=link, valid=bool(s.is_valid), solids=len(s.solids()), faces=len(s.faces()),
+                       brep_volume_mm3=round(float(s.volume), 1), mesh_watertight=bool(m.is_watertight),
+                       display_triangles=len(disp[n].faces))
+        man["parts"].append(dict(name=n, owning_link=link, role="body_shell", display_group="ape_body_shell",
+                                 display_groups=["ape_body_shell"], native_step=_rel(st), native_step_sha256=_sha256(st),
+                                 mesh=_rel(mp), mesh_sha256=_sha256(mp), mesh_units="mm", bounds_mm=np.round(m.bounds, 3).tolist(),
+                                 volume_mm3=round(float(m.volume), 1), color=col, pelvis_form=k))
+    for j in man["joints"]:                              # sliders get the ranges the body definitions declare
+        if j["name"] in body.joints and body.joints[j["name"]].get("range_deg"):
+            j["range_deg"] = list(body.joints[j["name"]]["range_deg"])
+    man["pelvis_form"] = dict(source_manifest=_rel(man_path), source_manifest_sha256=_sha256(man_path), replaced=sorted(drop),
+                              pieces=info, config={k: v for k, v in pv().items()}, built=time.strftime("%Y-%m-%d %H:%M"))
+    (PUB / "body.json").write_text(json.dumps(man, indent=1))
+    print("body.json", len(man["parts"]), "parts; replaced", sorted(drop), f"{time.time() - t0:.0f}s", flush=True)
+    names = {v[0] for v in new.values()}
+
+    def glb_mesh(p, qq, faces):
+        n = p["name"]
+        if n in names:
+            d = disp[n]
+            m = trimesh.Trimesh(d.vertices, d.faces, vertex_normals=d.metadata["nrm"], process=False)
+        else:
+            m = body.mesh(n).copy()
+            if p.get("placement_offset_mm"):
+                m.apply_translation(p["placement_offset_mm"])
+            if len(m.faces) > faces:
+                m = m.simplify_quadric_decimation(face_count=faces)
+        if qq is not None:
+            T = body.link_T(p["owning_link"], qq)
+            nv = m.vertex_normals @ T[:3, :3].T
+            m = trimesh.Trimesh(m.vertices @ T[:3, :3].T + T[:3, 3], m.faces, vertex_normals=nv, process=False)
+        m.apply_scale(0.001)
+        m.visual.face_colors = np.array(p.get("color") or [180, 180, 180, 255], np.uint8)
+        return m
+    for label, slug, dq in [(None, None, None)] + [tuple(x) for x in q["PUB_POSES"]]:
+        sc = trimesh.Scene()
+        qq = None if dq is None else {**body.standing, **dq}
+        for p in man["parts"]:
+            if not p.get("mesh") or p.get("role") in SKIP_ROLES:
+                continue
+            try:
+                m = glb_mesh(p, qq, GLB_FACES if qq is None else GLB_FACES_POSED)
+            except Exception as e:  # noqa: BLE001
+                print("  skip", p["name"], e)
+                continue
+            sc.add_geometry(m, node_name=p["name"], geom_name=p["name"])
+        f = PUB / ("assembly.glb" if slug is None else f"posed-{slug}.glb")
+        f.write_bytes(trimesh.exchange.gltf.export_glb(sc, include_normals=True))
+        print(f, f.stat().st_size // 1024, "kB", f"{time.time() - t0:.0f}s", flush=True)
+    bd.export_step(bd.Compound(children=[pieces[k] for k in new]), str(PUB / "pelvis-shell-parts.step"))
+    (PUB / "package.json").write_text(json.dumps(dict(pieces=info, glb=dict(linear_mm=GLB_LIN, angular_rad=GLB_ANG,
+                                                                            body_faces_cap=GLB_FACES, posed_faces_cap=GLB_FACES_POSED),
+                                                      seconds=round(time.time() - t0, 1)), indent=1))
+    print("packaged", PUB, f"{time.time() - t0:.0f}s")
+
+
+def _m(name, value, unit, condition=None):
+    out = {"name": name, "value": value, "unit": unit}
+    if condition:
+        out["condition"] = condition
+    return out
+
+
+LIMITS = ("Did not pass the look gate: independent reviewers graded the look 1-3 / 5. Rims are not rounded where OpenCascade's "
+          "fillets failed (the core's seam edges are sharp hairlines; on the hip pieces only the edges OCC took are rounded). The "
+          "cheek is a thin crescent: battery cells 08 / 09 sit 48 mm from the hip yaw axis, so the yaw-turning piece cannot reach "
+          "further in beside them. The leg opening reaches z ~250 in front because the library's hip pitch -85 poses sweep the "
+          "thigh up there. Form only: no screws, bosses or print split for the new pieces; clearances are coarse point samples "
+          "(about 1 mm apart), not exact B-rep.")
+
+
+def step_record(args):
+    """PUB/report.json + PUB/publication.json (publish with infra/dashboard/results_hub.py publish)."""
+    q = pv()
+    new = _new_parts(q)
+    pk = json.loads((PUB / "package.json").read_text())
+    cl = json.loads((ART / "clearance.json").read_text())
+    cf = json.loads((ART / "conflict.json").read_text())
+    report = dict(title=q["PUB_TITLE"], config=q, package=pk, clearance=cl, conflict=cf, source=SOURCES)
+    (PUB / "report.json").write_text(json.dumps(report, indent=1))
+    ref = {"label": "Native report (configured values, pieces, coarse clearances, conflict numbers)", "path": _rel(PUB / "report.json")}
+    rows_c = []
+    for key, lab in (("hip_vs_leg", "Hip piece to the right leg"), ("core_vs_leg", "Core to the right leg")):
+        for g, (d, pose, part) in sorted(cl[key].items(), key=lambda kv: kv[1][0]):
+            rows_c.append(_m(f"{lab}: {g}", round(d, 2), "mm", f"min over {cl['library_poses']} library poses at {pose} ({part})"))
+    for key, lab in (("hip_turning_vs_fixed_internals", "Hip piece turning (yaw -40..40) to"),
+                     ("core_vs_yaw_link_parts_turning", "Core to yaw-link part turning (yaw -40..40):")):
+        for n, (d, a) in list(cl[key].items())[:4]:
+            rows_c.append(_m(f"{lab} {n}", round(d, 2), "mm", f"at yaw {a:g}"))
+    rows_p = [_m(f"{n}: B-rep volume", v["brep_volume_mm3"], "mm3", f"{v['solids']} solid(s), {v['faces']} faces, valid {v['valid']}, "
+                 f"link {v['owning_link']}") for n, v in pk["pieces"].items()]
+    rows_f = [_m("Battery cells 08 / 09 to the hip yaw axis", round(cf["cells_to_yaw_axis_mm"], 1), "mm", "bounds how far in the yaw-turning cheek can reach"),
+              _m("Hip pitch case to nearest cell", round(cf["case_to_cell_mm"], 1), "mm", cf["case_to_cell_part"]),
+              _m("Leg sweep top in front of the hip", round(cf["leg_front_top_z"], 1), "mm (z)", f"library, deepest hip pitch {cf['ghost_hip_pitch_deg']:g}"),
+              _m("Leg crosses the skin beside the cells", round(cf["leg_inboard_x_min"] - cf["cells_half_width_x"], 1), "mm (x)"),
+              _m("Thigh top below the hip pitch axis, standing", round(cf["thigh_top_below_pitch_axis_mm"], 1), "mm")]
+    rend = [ART / "renders" / "contact.png", ART / "renders" / "packaging-conflict.png"]
+    posed = [(lab, PUB / f"posed-{slug}.glb") for lab, slug, _ in q["PUB_POSES"]]
+    data = [PUB / "report.json", PUB / "body.json", PUB / "pelvis-shell-parts.step", ART / "clearance.json", ART / "conflict.json"] + \
+        [PUB / "parts" / f"{n}.{e}" for n, _, _ in new.values() for e in ("step", "npz")]
+    slug = lambda f: _rel(f).replace("/", "-").replace(".", "-").replace("_", "-").lower()  # noqa: E731
+    sid, title = q["PUB_STUDY_ID"], q["PUB_TITLE"]
+    assets = ([{"id": "neutral", "title": "Complete body with the pelvis shell core and hip pieces (neutral)", "kind": "model",
+                "path": _rel(PUB / "assembly.glb")}]
+              + [{"id": slug(f), "title": lab, "kind": "model", "path": _rel(f)} for lab, f in posed]
+              + [{"id": slug(f), "title": f.stem.replace("-", " "), "kind": "image", "path": _rel(f)} for f in rend]
+              + [{"id": slug(f), "title": f.name, "kind": "data", "path": _rel(f)} for f in data])
+    one = ("One closed calm skin for torso and pelvis (one B-spline surface), cut along seams of revolution about each hip yaw "
+           "axis into a fixed core and two yaw-turning pieces; each piece is the cheek (skin inside the seam, minus one leg "
+           "opening) fused with an inner hip tube that hugs the pitch motor and has one slot for the pitch-to-roll connector.")
+    ev = [
+        dict(id="pieces", title="Pieces and configured form", kind="measurement",
+             observation="Every surface is closed-form; all values come from pelvis_form.bom.yaml (config). The core replaces today's "
+                         "centre front / back shells on the torso link; the hip pieces ride on the yaw links (left = mirror).",
+             measurements=rows_p, conditions={"config": "robot/body/hip-shell/hip_section/pelvis_form.bom.yaml",
+                                              "glb": pk["glb"]},
+             limitations=LIMITS, source_refs=[ref]),
+        dict(id="clearance", title="Coarse clearances (library poses, yaw sweep)", kind="analysis",
+             observation="Point samples about 1 mm apart: values under about 1 mm mean contact. Right side measured; the left mirrors.",
+             measurements=rows_c, conditions={"poses": f"{cl['library_poses']} library poses; yaw -40..40 in 5 deg steps",
+                                              "method": "pelvis_form.py clear (cKDTree on surface samples)",
+                                              "body": _rel(BASE) + " (the hip-section base snapshot of the body; leg and hip parts as in the selected body)"},
+             limitations="Coarse screening, not the shared checks (run.py) or exact B-rep distances.", source_refs=[ref]),
+        dict(id="conflict", title="Why a closed pelvis does not fit today's layout", kind="analysis",
+             observation="The leg sweeps through the closed skin (red) where the cells and hip motors already fill the pelvis; "
+                         "the moving cheek can only be a crescent outboard of the cells.",
+             measurements=rows_f, conditions={"poses": "151 library poses (both legs)"}, limitations=LIMITS, source_refs=[ref],
+             image_groups=[{"title": "Renders", "images": [
+                 {"path": _rel(rend[0]), "caption": "Contact sheet: standing views, leg opening close-up, poses"},
+                 {"path": _rel(rend[1]), "caption": "Packaging conflict: leg crossing vs cells / hip motors"}]}]),
+    ]
+    rec = {
+        "id": sid, "study_id": sid, "title": title, "source": SOURCES,
+        "dashboard": "design", "workspace": "Body", "robot_sections": list(q["PUB_SECTIONS"]),
+        "observation": one, "measurements": "; ".join(f"{x['name']}: {x['value']} {x['unit']}" for x in rows_f[:3]),
+        "limitations": LIMITS, "assets": assets, "clips": [],
+        "design": {
+            "id": sid, "title": title, "summary": one, "visual_kind": "native_CAD_assembly",
+            "maturity": "Look-step form study: B-rep pieces with coarse clearances; look gate not passed, no mounts, no print test.",
+            "image_path": _rel(rend[0]),
+            "cad": {
+                "model_units": "m",
+                "views": [{"label": "Complete body with core and hip pieces (neutral; sliders move hip and knee joints)",
+                           "model_path": _rel(PUB / "assembly.glb")}] + [{"label": lab, "model_path": _rel(f)} for lab, f in posed],
+                "parts_path": _rel(PUB / "body.json"), "step_path": _rel(PUB / "pelvis-shell-parts.step"), "report_path": _rel(PUB / "report.json"),
+                "show_shells": True, "motion_controls": list(q["PUB_MOTION"]),
+                "motion_note": "Slider ranges are the declared joint ranges (inspection commands, not qualified travel); the form was sized "
+                               "on the 151-pose library, which goes to hip pitch -85 (see the static climb-step / deep-squat views). Parts: "
+                               + ", ".join(f"{n} ({lk})" for n, lk, _ in new.values()) + ".",
+                "scope": "The selected body with today's centre shells (and their screws) replaced by the core and the two hip pieces added.",
+            },
+            "source_refs": [ref],
+            "evidence": ev,
+        },
+    }
+    (PUB / "publication.json").write_text(json.dumps(rec, indent=1))
+    print(PUB / "publication.json")
+
+
 def cli():
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["uncut", "inside", "build", "pieces", "clear", "contact", "need", "why", "conflict"])
+    ap.add_argument("step", choices=["uncut", "inside", "build", "pieces", "clear", "contact", "need", "why", "conflict", "package",
+                                     "record"])
     ap.add_argument("--tag", default="")
     ap.add_argument("--px", type=int, default=1100, help="conflict: ray grid size per panel (longest side)")
     ap.add_argument("--dpi", type=int, default=200, help="conflict: saved dpi (18 x 7.4 in)")
@@ -1064,7 +1313,7 @@ def cli():
         BREP["dir"] = SCR / f"brep{a.tag}"
     t = time.time()
     {"uncut": step_uncut, "inside": step_inside, "build": step_build, "pieces": step_pieces, "clear": step_clear, "contact": step_contact, "need": step_need, "why": step_why,
-     "conflict": step_conflict}[a.step](a)
+     "conflict": step_conflict, "package": step_package, "record": step_record}[a.step](a)
     print(f"{time.time() - t:.0f}s")
 
 

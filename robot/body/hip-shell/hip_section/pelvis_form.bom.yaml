@@ -73,3 +73,19 @@ config:
   CF_CELL_ONLY: {value: ["Honeycomb_Cell_08_Lower_Pelvis_?", "Honeycomb_Cell_09_Lower_Pelvis_?"], unit: "part globs", doc: "conflict drawing: the cells the distance to the hip yaw axis is measured from"}
   CF_HIP: {value: ["?_hip_pitch_ST3025_case", "?_hip_yaw_to_pitch_combined*"], unit: "part globs", doc: "conflict drawing, blue: hip pitch motor cases and yaw-to-pitch parts"}
   CF_THIGH: {value: ["?_thigh_shell_front", "?_thigh_shell_back"], unit: "part globs", doc: "conflict drawing, dark grey: thigh shells (the right one also ghosted at the deepest library hip pitch)"}
+  PUB_STUDY_ID: {value: pelvis-shell-cheek-hip-tube, unit: "study id", doc: "design-dashboard study the package / record steps publish"}
+  PUB_TITLE: {value: "Pelvis shell: one body skin, yaw-turning cheek with inner hip tube and connector slot", unit: "text", doc: "study title"}
+  PUB_SECTIONS: {value: ["Hip", "Waist / pelvis", "Torso / shell"], unit: "robot sections", doc: "dashboard sections of the study"}
+  PUB_NAMES: {value: ["pelvis_core_shell", "R_hip_cheek_shell", "L_hip_cheek_shell"], unit: "part names", doc: "manifest names of the core, the right and the left moving piece (in the order core, R_hip, L_hip)"}
+  PUB_LINKS: {value: ["torso", "R_yaw_link", "L_yaw_link"], unit: "links", doc: "owning link of each piece (same order)"}
+  PUB_COLORS: {value: [[231, 222, 201, 255], [214, 206, 186, 255], [214, 206, 186, 255]], unit: "rgba", doc: "display colour of each piece (same order)"}
+  PUB_REPLACED: {value: ["center_front_shell", "center_back_shell", "center_back_low_*", "C_T01_chest__T02_back_*", "T02_back_mount*"], unit: "part globs", doc: "parts of the selected body the core replaces (today's centre shells and the screws / nuts that join or mount them), left out of the published body"}
+  PUB_MOTION: {value: ["R_hip_yaw", "R_hip_pitch", "R_hip_roll", "R_knee", "L_hip_yaw", "L_hip_pitch", "L_hip_roll", "L_knee"], unit: "joints", doc: "dashboard sliders"}
+  PUB_POSES:
+    value:
+      - ["Climb step (R hip pitch -85 / roll -30 / yaw 30, knee 95), static export", "climb-step", {R_hip_pitch: -85.0, R_hip_roll: -30.0, R_hip_yaw: 30.0, R_knee: 95.0}]
+      - ["Deep squat (both hips pitch -85, knees 95), static export", "deep-squat", {R_hip_pitch: -85.0, L_hip_pitch: -85.0, R_knee: 95.0, L_knee: 95.0}]
+      - ["R hip yaw 30, static export", "yaw-30", {R_hip_yaw: 30.0}]
+      - ["Legs out (both hips roll -25), static export", "legs-out", {R_hip_roll: -25.0, L_hip_roll: -25.0}]
+    unit: "[label, slug, joint deltas deg]"
+    doc: "posed static GLB views (joint values added to standing)"
