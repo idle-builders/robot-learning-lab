@@ -96,6 +96,71 @@ Reference points (2026-10-08 single-unit listings):
   some and larger cases; they stay outside the pick. Their torque fields disagree between page sections.
 - Clone servos (private-label "ST3215", LX-16A, DS3218 clones): identity unresolved; inspect on arrival.
 
+## 3a. Torque-controlled actuators (survey 2026-11-25)
+
+The owner asked what it would take to get full-size-humanoid features: torque commands, per-step stiffness and damping
+(MIT-style kp/kd + feed-forward torque), joints that can be pushed back, and more speed headroom. Commercial and
+open / DIY routes are both covered. This is information for the owner, not a hardware proposal; the locked r5-tier3 set is
+unchanged.
+
+The rows are in `robot/actuators/brick-survey/actuators.csv` and `offers.csv` (notes start with "Torque survey
+2026-11-25"). The table is `python3 robot/actuators/torque-survey/compare.py` (ids in `torque-survey/ids.txt`). Prices
+are read from shop pages, Shopify JSON or search snippets, as each offer row says, never in a browser. No seller showed
+real 20-unit tiers. Specs are from datasheets except where a row says seller, snippet or estimate.
+
+What the metrics in the table mean:
+- **torque ratio** = peak torque / (body mass × g × half height). Today's knee (ST3025) is 0.36.
+- **speed ratio** = no-load speed / √(g / half height). Today's knee is 1.4.
+- **legs-only** = the 12 leg joints use the actuator, arms and neck keep their servos, body mass recomputed. Wiring,
+  drivers, the 24–48 V rail and bigger brackets are not counted.
+
+| Actuator | g | Peak N·m | rad/s | N·m/kg | Legs-only kg | Legs-only torque ratio | Speed ratio | $ qty 1 | $ 12 legs |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| ST3025 (today, knee) | 124 | 3.9 | 8.9 | 32 | 4.9 | 0.33 | 1.4 | 77 | 924 |
+| Dynamixel XM540-W150 (current mode, 152:1) | 165 | 7.3 | 5.5 | 44 | 5.4 | 0.56 | 0.9 | 420 | 5,039 |
+| Damiao DM-J3507 | 150 | 3.0 | 48 | 20 | 5.2 | 0.24 | 7.7 | 154 | 1,848 |
+| ODRI module v1 (open, belt 9:1, driver extra) | 150 | 2.5 | 84 est | 17 | 5.2 | 0.20 | 13 | 130 est | 1,560 |
+| CubeMars AK40-10 | 190 | 4.1 | 46 | 22 | 5.7 | 0.30 | 7.3 | 136 | 1,631 |
+| RobStride 05 | 191 | 5.5 | 50 | 29 | 5.7 | 0.40 | 8.0 | 110 | 1,320 |
+| DIY 5010 + printed 8:1 + moteus-c1 (estimate) | 260 | 5 est | 35 | 19 | 6.5 | 0.31 | 5.5 | 183 | 2,196 |
+| Damiao DM-J4310 V1.1 | 300 | 7.0 | 21 | 23 | 7.0 | 0.41 | 3.3 | 167 | 2,004 |
+| RobStride 00 | 310 | 14 | 33 | 45 | 7.1 | 0.80 | 5.3 | 125 | 1,500 |
+| RobStride 01 / 02 | 380 | 17 | 33 / 43 | 45 | 7.9 | 0.87 | 5.3 / 6.9 | 130 / 145 | 1,560 / 1,740 |
+| U. Michigan printed QDD 7.5:1 (open, paper) | 482 | 19 | 21 | 40 | 9.2 | 0.85 | 3.4 | 200 | 2,400 |
+| Unitree GO-M8010-6 | 530 | 24 | 30 | 45 | 9.7 | 0.99 | 4.8 | 369 | 4,428 |
+
+Findings:
+- **Size is the main constraint.** Small torque-controlled units (150–260 g) give 17–29 N·m/kg. The ST3025 gives 32
+  and the STS3250 66. In this class, density only reaches the ST3025's level again at about 300 g (RobStride 00–02,
+  Unitree: about 45 N·m/kg). So on our 50 cm frame, torque control costs either torque or mass:
+  - The 150–190 g units keep about today's leg torque ratio (0.20–0.40 against 0.33) for +0.3 to +0.8 kg of body.
+  - The 300–380 g units double it (0.80–0.87) but take the body to 7–8 kg.
+- **Speed headroom comes with every one of them.** Low-ratio actuators give 5–13 times the body's pendulum rate,
+  against 1.4 today, so the 3× speed gap to full-size robots closes in all of them.
+- **Smallest full-feature commercial units:** RobStride 05 (46 × 44 mm, 191 g, 5.5 N·m, 50 rad/s, 48 V CAN, $110),
+  CubeMars AK40-10 (190 g, 4.1 N·m, 24 V, $136) and Damiao DM-J3507 (150 g, 3.0 N·m, 24 V, $154).
+  - These are round 46–53 mm drums against the 45 × 25 × 35 mm brick, so every leg pocket would be new CAD.
+  - They also need a CAN bus and a 24–48 V rail.
+- **Open / DIY.** No open design at or under 200 g matches the ST3025 with torque control.
+  - **ODRI module** (BSD-3, build-ready, used on Solo and the Bolt biped): 150 g and 2.5 N·m, plus its driver and a
+    160 mm belt segment.
+  - **TipTap** (MIT, inactive): a 47 mm printed cube with a gimbal motor, about 1.2 N·m.
+  - **A self-built 5010 + 8:1 printed gearbox + moteus-c1:** estimated at 4–7 N·m, 220–300 g, about $123–183. Unbuilt.
+  - **Gimbal-motor routes:** under 2 N·m.
+  - **Printed QDDs with measured data** (U. Michigan 7.5:1, 420k strides; Berkeley Humanoid Lite's printed cycloidal
+    15:1; OpenQDD; Kraft) are 480–1150 g, sized for 8–16 kg robots. Berkeley does not publish its actuators' peak torque.
+  - Printed gears show wear, backlash growth and breakage in several projects. Several repos have no license.
+- **Middle routes keep the brick and the gearing.**
+  - Dynamixel X current modes: about $250–480 per joint. Torque is inferred from motor current through 150–290:1
+    gears, so the joint still cannot be pushed back.
+  - Feetech STS firmware has no current mode, only position, speed, PWM and stepper. No open board is a drop-in for
+    the STS3215 or ST3025.
+  - Feetech's own HLS series lists a constant-current mode, not checked further.
+  - What these routes give: torque limiting, contact sensing and crude compliance. What they don't: impedance
+    control or force sensing.
+- **The gap in the survey:** a 50 cm biped built on torque-controlled actuators. ToddlerBot (0.56 m, 3.4 kg) uses
+  Dynamixels; Open Duck Mini uses STS servos in position mode. No small humanoid with QDDs was found.
+
 ## 4. How actuator limits shaped simulated motion
 
 Earlier bodies (35 cm ape and the 21-axis Direct Frame), catalogue curves, rated torque as a hard sustained bound.
