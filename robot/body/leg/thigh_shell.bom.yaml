@@ -210,8 +210,8 @@ config:
     value: 190.0
     doc: the arc length round the outer skin is taken at this height (the roll axis, mid-band)
   HIP_CLEAR:
-    value: 1.5
-    doc: 'mm the top edge keeps from the core + hip shell (pelvis_form.py; owner 2026-11-25: the moving hip piece closes under the pitch motor with a drum about the hip pitch axis and is a closed shell by itself, the core closes in itself with its own seam walls, "the thigh shell needs some smart adjustments"): every wall point within this of the hip piece (yaw-link frame) or of the core (torso frame) over the library poses stays above the edge'
+    value: 1.0
+    doc: 'mm the top edge keeps from the core + hip shell (pelvis_form.py; owner 2026-11-25: the moving hip piece closes under the pitch motor with a drum about the hip pitch axis and is a closed shell by itself, the core closes in itself with its own seam walls and leg openings beside its keel, "the thigh shell needs some smart adjustments"; then "the thigh is cut back a bit too much", "also here some opportunity to increase the thigh a bit again"): every wall point within this of the hip piece''s outer solid (yaw-link frame) or of the core''s (torso frame) over the library poses stays above the edge. Was 1.5; 1.0 since 2026-11-25 (form 11: the thigh closes shell to shell under the hip piece; both are smooth printed shells moving past each other)'
   HIP_POSE_SET:
     value: library
     doc: design poses of the hip clearance (checks pose set; all inside the declared ranges)

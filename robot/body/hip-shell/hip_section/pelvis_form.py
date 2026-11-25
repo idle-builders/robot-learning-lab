@@ -1,31 +1,34 @@
 """Core + hip shell form (Idle T-5hh75w): ONE closed calm outer surface for torso and pelvis, cut into the fixed core and the
 two hip-yaw pieces along seam surfaces of revolution about the hip yaw axes; every shell closes in itself (owner 2026-11-25).
 
-Frame: +X right, -Y front, +Z up, mm (manifest). Every surface is closed-form; the B-rep skin is ONE bicubic B-spline surface
-(periodic around, poles at top and bottom) interpolating exact sections of it (within 0.04 mm of the closed form).
+Frame: +X right, -Y front, +Z up, mm (manifest). Every surface is closed-form. Each shell is the zero level set of ONE signed
+distance field made from them with rounded booleans, so every rim is rounded (RIM) by construction; it is meshed by marching
+cubes with every vertex moved onto the exact level (closed triangle meshes: mesh solids, like the thigh and arm shells).
 
   skin     plan section at height z: superellipse |x / A|^n + |(y - Yc) / B|^n = 1 (symmetric in x and about Yc).
            A, B, Yc: each one natural cubic spline in z through a few control values (S_Z; A_V, B_V, Y_V), times an end
            factor at the top and one at the bottom: e(t) = (1 - t^p)^(1/p), so the sides roll over smoothly into the top
-           (Z_TOP) and under into the seat (Z_BOT). n is a smootherstep blend between the chest and the seat.
-  openings neck (circle about z), shoulders (ellipse about x).
+           (Z_TOP) and under into the seat (Z_BOT). n is a smootherstep blend between the chest and the seat. As a distance:
+           the tangent plane of the nearest of dense exact skin points.
+  openings neck (circle about z), shoulders (ellipse about x), the cap opening about each yaw axis for the yaw link's column.
   seam     per hip a surface of revolution about the yaw axis: mid-curve rho = S_R (+ a smootherstep flare S_F at the
-           bottom), a shoulder round R_SH into a shallow cone cap (CAP_SLOPE, from Z_CAP) in to the opening R_HOLE for the
-           yaw link's column (inside the torso). Each shell has its own seam wall WS on its side of a hairline gap G
-           (offsets of the mid-curve: piece p_i / p_o, core c_i / c_o), so at any yaw nothing inside shows through the seam.
-  leg      the moving piece is cut by the leg cavity T (yaw-link frame), a prism along x of an outline in the pitch
-           joint's own plane: inboard of the slot (x < X_S0) a drum R_DO about the pitch axis closes the piece under the
-           pitch motor, its tangent faces rise to a front ceiling H_F and a back ceiling H_B that slopes down (V_B1, A_B);
-           over the yellow pitch-to-roll yoke (from X_S0 out, the one connector slot) the outline is an arch R_A about the
-           pitch axis between the same two ceilings; T ends inboard on the piece's own
-           seam wall; the slot outline runs out through the skin (the skin reaches only 2..9 mm past the yoke there).
-           T grown by WL gives the piece's walls round the leg. Sized to the 151 library poses only.
-  wall     inner skin = outer skin offset by WALL along the surface normal; the moving piece's rims rounded RIM.
+           bottom), a shoulder round R_SH into a shallow cone cap (CAP_SLOPE, from Z_CAP). Each shell has its own seam wall
+           WS on its side of a hairline gap G (offsets of the mid-curve: piece p_i / p_o, core c_i / c_o), so at any yaw
+           nothing inside shows through the seam.
+  leg      the moving piece less the leg cavity (yaw-link frame), an outline in the pitch joint's own plane: inboard of the
+           slot (x < X_S0) a drum R_DO about the pitch axis closes the piece under the pitch motor, its faces rise to a front
+           ceiling H_F and a back ceiling H_B that curves down to H_B2 at the back skin (back_ceiling); over the yellow
+           pitch-to-roll yoke (from X_S0 out, the one connector slot) the outline is an arch R_A about the pitch axis
+           between the same ceilings. Walls WL round the cavity. Sized to the 151 library poses only.
+  core     the skin outside both seams, less a leg opening on each side of the central keel (front and back): one quarter
+           ellipse in the front / back view from the keel's side up to the hip piece's own cavity edge (K_*, KB_*), so the
+           lower edge of core and piece is one curve; the keel keeps the battery cells between the legs.
+  wall     WALL inside the skin, WS at the seams, WL round the leg cavity.
   values   every configured value is in pelvis_form.bom.yaml (config:), read through bom_config.
 
 Steps (run from the worktree root under memguard; scratch in .cache/work/pelvis-form, renders in ART/renders):
-  build | kit | owner | why | pieces | uncut | inside | clear | cradle | conflict | package | record
-  [--set NAME=VALUE --tag=-name for a what-if variant in its own B-rep folder]
+  build | kit | owner | rims | why | pieces | uncut | inside | clear | cradle | conflict | package | record
+  [--set NAME=VALUE --tag=-name for a what-if variant in its own mesh folder]
 """
 from __future__ import annotations
 
@@ -222,8 +225,9 @@ def scene(body, faces=7000, cache=True, name="scene.npz"):
         d = np.load(f, allow_pickle=True)
         return {n: trimesh.Trimesh(d[n + "/v"], d[n + "/f"], process=False) for n in d["names"]}
     out = {}
+    drop = _replaced(pv(), list(body.parts))          # the parts the core replaces (old centre shells, their screws / nuts)
     for n, p in body.parts.items():
-        if n in OLD or p.get("role") in SKIP_ROLES or not p.get("mesh") or BL.is_fastener(n, p):
+        if n in OLD or n in drop or p.get("role") in SKIP_ROLES or not p.get("mesh") or BL.is_fastener(n, p):
             continue
         try:
             m = body.mesh(n)
@@ -373,7 +377,12 @@ def sheet(body, sc, new, jobs, path, title, crop=None, px=620, ncol=4):
 
 
 # ------------------------------------------------------------------------------------------------------------ pieces
-SEAM_Z_LO, SEAM_Z_TOP = 140.0, 300.0   # tool setting: the seam solids run from below the skin to above the cap opening
+# Every shell is the zero level set of one signed distance field (mm, + outside), built from the closed-form skin, the
+# seam surfaces of revolution and the leg cavity with ROUNDED booleans (rint / runion): every convex edge comes out as a
+# round of radius RIM and every concave one inside an opening as a fillet, by construction (no fillet pass on a cut solid).
+# The fields are sampled on a grid (GRID_H), meshed (marching cubes), every vertex is moved onto the exact zero level
+# (Newton steps on the field) and the mesh is decimated: closed triangle meshes (mesh solids, like the thigh and arm shells).
+SEAM_Z_LO, SEAM_Z_TOP = 140.0, 300.0   # tool setting: the seam rasters run from below the skin to above the cap opening
 
 
 def seam_mid(q, n=90):
@@ -390,58 +399,42 @@ def seam_cap(q):
     return c, 90.0 + q["CAP_SLOPE"], np.radians(q["CAP_SLOPE"])
 
 
-def seam_curve(q, d, n=90):
-    """The seam mid-curve offset by d (+ = away from the moving piece: out and up): (side points, shoulder arc points, cap
-    line end, column top), the boundary of the solid of revolution Rev(d) = {inside the curve}. Side: offset along the
-    normal; shoulder: arc of radius R_SH + d; cap: the cone line moved by d along its normal, in to the cap opening's
-    cylinder rho = R_HOLE (the same for every offset, so no wall rises along the opening)."""
-    side = seam_mid(q, n)
-    t = np.gradient(side, axis=0)
-    t /= np.linalg.norm(t, axis=1, keepdims=True)
-    side = side + d * np.c_[t[:, 1], -t[:, 0]]       # outward (+rho) for a curve going up
-    c, a1, b = seam_cap(q)
-    a = np.radians(np.linspace(0, a1, 30))[1:]
-    sh = np.c_[c[0] + (q["R_SH"] + d) * np.cos(a), c[1] + (q["R_SH"] + d) * np.sin(a)]
-    rh = q["R_HOLE"]                                  # the same opening radius for every offset: the walls end at it
-    ze = sh[-1, 1] + (sh[-1, 0] - rh) * np.tan(b)
-    return side, sh, np.array([[rh, ze]]), np.array([[rh, SEAM_Z_TOP]])
-
-
-def seam_solid(q, side, d):
-    """Rev(d): the solid of revolution about the hip yaw axis (side = +1 right, -1 left) inside seam_curve(d)."""
-    bd = _bd()
-    sd, sh, cap, top = seam_curve(q, d)
-    pts = [bd.Vector(float(r_), 0, float(z_)) for r_, z_ in sd]
-    e = [bd.Edge.make_spline(pts)]
-    c, a1, _ = seam_cap(q)
-    e.append(bd.Edge.make_circle(q["R_SH"] + d, bd.Plane(origin=(c[0], 0, c[1]), x_dir=(1, 0, 0), z_dir=(0, -1, 0)), 0, a1))
-    p0 = e[-1].position_at(1)
-    p1 = bd.Vector(float(cap[0, 0]), 0, float(cap[0, 1]))
-    e.append(bd.Edge.make_line(p0, p1))
-    p2 = bd.Vector(float(top[0, 0]), 0, SEAM_Z_TOP)
-    e += [bd.Edge.make_line(p1, p2), bd.Edge.make_line(p2, bd.Vector(0, 0, SEAM_Z_TOP)),
-          bd.Edge.make_line(bd.Vector(0, 0, SEAM_Z_TOP), bd.Vector(0, 0, SEAM_Z_LO)), bd.Edge.make_line(bd.Vector(0, 0, SEAM_Z_LO), pts[0])]
-    gap = (e[0].position_at(1) - e[1].position_at(0)).length
-    if gap > 1e-3:
-        raise RuntimeError(f"seam curve not closed ({gap:.4f} mm)")
-    face = bd.Face(bd.Wire(e))
-    sol = bd.Solid.revolve(face, 360, bd.Axis((0, 0, 0), (0, 0, 1)))
-    return sol.translate((side * q["X_YAW"], q["Y_YAW"], 0))
-
-
 # seam offsets of the four wall faces (+ away from the piece): piece inner / outer, core inner / outer
 def seam_offsets(q):
     return {"p_i": -(q["G"] / 2 + q["WS"]), "p_o": -q["G"] / 2, "c_i": q["G"] / 2, "c_o": q["G"] / 2 + q["WS"]}
 
 
+def yaw_rho(q, X, side=1):
+    return np.hypot(X[:, 0] - side * q["X_YAW"], X[:, 1] - q["Y_YAW"])
+
+
+def rint(a, b, r):
+    """Rounded intersection of two signed distance fields (convex edge rounded with radius r)."""
+    u0, u1 = np.maximum(r + a, 0.0), np.maximum(r + b, 0.0)
+    return np.minimum(-r, np.maximum(a, b)) + np.sqrt(u0 * u0 + u1 * u1)
+
+
+def runion(a, b, r):
+    """Rounded union (concave edge filleted with radius r)."""
+    return -rint(-a, -b, r)
+
+
+def _bilinear(F, s, i0, j0, I, J):
+    """Bilinear sample of raster F (spacing s) at fractional indices: rows from coordinate I (origin i0), columns from J."""
+    from scipy.ndimage import map_coordinates
+    return map_coordinates(F, [(np.asarray(I) - i0) / s, (np.asarray(J) - j0) / s], order=1, mode="nearest")
+
+
 _SEAM_SD = {}
+RASTER_SMOOTH = 0.15   # tool setting: Gaussian (mm) on the raster distance fields; their pixel steps showed as 0.03 mm ripples
 
 
 def seam_sd(q, rho, z):
-    """Signed distance (+ outside) of (rho, z) points to the seam mid region (inside the mid-curve, the cap opening's
-    column included): Rev(d) = {seam_sd < d}. Raster of 0.05 mm (cached per configuration)."""
+    """Signed distance (+ outside) of (rho, z) to the seam mid region about a hip yaw axis: inside the side (S_R + flare),
+    the shoulder round R_SH and the cap cone (CAP_SLOPE), closed over the axis; Rev(d) = {seam_sd < d}. The cap opening
+    for the yaw link's column (R_HOLE) is cut afterwards (column_sd). Raster of 0.05 mm, bilinear (cached per value set)."""
     from scipy import ndimage as nd
-    key = tuple(q[k] for k in ("S_R", "S_F", "S_F0", "S_F1", "Z_CAP", "R_SH", "R_HOLE", "CAP_SLOPE"))
+    key = tuple(q[k] for k in ("S_R", "S_F", "S_F0", "S_F1", "Z_CAP", "R_SH", "CAP_SLOPE"))
     if key not in _SEAM_SD:
         s = 0.05
         R, Z = np.meshgrid(np.arange(0, 80, s), np.arange(SEAM_Z_LO - 20, SEAM_Z_TOP + 20, s))
@@ -452,112 +445,115 @@ def seam_sd(q, rho, z):
         m = (Z <= c[1]) & (R <= rs)
         m |= (Z > c[1]) & ((np.hypot(R - c[0], Z - c[1]) <= q["R_SH"]) | ((R <= re) & (Z <= ze + (re - R) * np.tan(b)))
                            | ((R <= c[0]) & (R >= re) & (Z <= c[1] + np.sqrt(np.maximum(q["R_SH"] ** 2 - (R - c[0]) ** 2, 0)))))
-        m |= (R <= q["R_HOLE"]) & (Z <= SEAM_Z_TOP)
         m &= Z >= SEAM_Z_LO
         sd = np.where(m, -nd.distance_transform_edt(m), nd.distance_transform_edt(~m)) * s
-        _SEAM_SD[key] = (sd, s)
+        _SEAM_SD[key] = (nd.gaussian_filter(sd, RASTER_SMOOTH / s).astype(np.float32), s)
     sd, s = _SEAM_SD[key]
-    i = np.clip(((np.asarray(z) - (SEAM_Z_LO - 20)) / s).round().astype(int), 0, sd.shape[0] - 1)
-    j = np.clip((np.asarray(rho) / s).round().astype(int), 0, sd.shape[1] - 1)
-    return sd[i, j]
+    return _bilinear(sd, s, SEAM_Z_LO - 20, 0.0, z, rho)
 
 
-def yaw_rho(q, X, side=1):
-    return np.hypot(X[:, 0] - side * q["X_YAW"], X[:, 1] - q["Y_YAW"])
+def column_sd(q, X, side=1):
+    """The cap opening about the yaw axis for the yaw link's column: a cylinder R_HOLE through the cap walls only (from
+    12 mm below to 12 mm above Z_CAP; inside the torso, hidden), as a signed distance (+ outside)."""
+    return np.maximum(yaw_rho(q, X, side) - q["R_HOLE"], np.abs(X[:, 2] - q["Z_CAP"]) - 12.0)
+
+
+# ---- the skin as a signed distance: the superellipse level rho(x, y, z) = 1, projected by Newton steps (exact to ~1e-3 mm
+# near the surface, first order further out, where only the sign matters)
+_TAB = {}
+
+
+def _skin_tab(q):
+    key = tuple(np.ravel([q[k] for k in ("Z_TOP", "Z_BOT", "ZT_A", "PT_A", "ZT_B", "PT_B", "ZB_A", "PB_A", "ZB_B", "PB_B", "N_UP",
+                                         "N_LO", "Z_N0", "Z_N1")]).tolist()) + tuple(np.ravel(q["A_V"] + q["B_V"] + q["Y_V"] + q["S_Z"]).tolist())
+    if key not in _TAB:
+        z = np.linspace(q["Z_BOT"], q["Z_TOP"], 80001)
+        A, B, Yc, n = dims(z, q)
+        _TAB.clear()
+        _TAB[key] = (z, np.maximum(A, 1e-6), np.maximum(B, 1e-6), Yc, n)
+    return _TAB[key]
+
+
+def skin_rho(q, X):
+    """Superellipse level of points (1 on the outer skin, < 1 inside), continued outside the z range of the skin."""
+    tz, tA, tB, tY, tn = _skin_tab(q)
+    z = np.clip(X[:, 2], tz[0] + 1e-6, tz[-1] - 1e-6)
+    A, B, Yc, n = (np.interp(z, tz, t) for t in (tA, tB, tY, tn))
+    S = (np.abs(X[:, 0]) / A) ** n + (np.abs(X[:, 1] - Yc) / B) ** n
+    rho = S ** (1.0 / n)
+    out = np.maximum(tz[0] - X[:, 2], X[:, 2] - tz[-1])
+    return np.where(out > 0, np.maximum(rho, 1.0) + out, rho)
+
+
+def _grad(f, X, d=1e-3):
+    g = np.empty_like(X)
+    for k in range(3):
+        e = np.zeros(3); e[k] = d
+        g[:, k] = (f(X + e) - f(X - e)) / (2 * d)
+    return g
+
+
+_SKT = {}
+
+
+def _skin_tree(q):
+    """Dense exact skin points (the closed-form grid, about 0.2 mm apart) with their outward normals, in a KD-tree."""
+    from scipy.spatial import cKDTree
+    key = id(_skin_tab(q))
+    if key not in _SKT:
+        G = skin_grid(q, 2400, 1400)
+        N = grid_normals(G)
+        P, NN = G[1:-1].reshape(-1, 3), N[1:-1].reshape(-1, 3)
+        _SKT.clear()
+        _SKT[key] = (cKDTree(P), P, NN)
+    return _SKT[key]
+
+
+def sd_skin(q, X, band=6.0):
+    """Signed distance (+ outside) to the outer skin: within `band` of it the distance to the tangent plane of the nearest
+    of the dense exact skin points (error well under 0.01 mm), further out first order (rho - 1) / |grad rho|; the sign
+    from the superellipse level rho - 1."""
+    f = lambda P: skin_rho(q, P) - 1.0   # noqa: E731
+    f0 = f(X)
+    g = _grad(f, X)
+    d = f0 / (np.linalg.norm(g, axis=1) + 1e-12)
+    out = np.maximum(q["Z_BOT"] - X[:, 2], X[:, 2] - q["Z_TOP"])
+    d = np.where(out > 0, np.maximum(np.abs(d), out), d)
+    sel = (np.abs(d) < band) | (X[:, 2] > q["Z_TOP"] - 25.0) | (X[:, 2] < q["Z_BOT"] + 10.0)   # first order is poor at the poles
+    if sel.any():
+        tree, P, N = _skin_tree(q)
+        dist, i = tree.query(X[sel], k=6, workers=1, distance_upper_bound=band)
+        far = ~np.isfinite(dist[:, 0])                                       # farther than band: the first order, at least band
+        i = np.minimum(i, len(P) - 1)
+        dp = np.einsum("ijk,ijk->ij", X[sel][:, None, :] - P[i], N[i])      # tangent-plane distances of the 6 nearest
+        w = np.where(np.isfinite(dist), np.exp(-0.5 * ((np.where(np.isfinite(dist), dist, 0) - np.where(far, 0, dist[:, 0])[:, None]) / 0.12) ** 2), 0.0)
+        dp = np.abs((w * dp).sum(1) / np.maximum(w.sum(1), 1e-12))
+        s_ = np.where(f0[sel] > 0, 1.0, -1.0)
+        d[sel] = np.where(far, s_ * np.maximum(np.abs(d[sel]), band), s_ * np.where(dist[:, 0] < 1.0, dp, dist[:, 0]))
+    return d
 
 
 # ---- the leg cavity of the moving piece, in the pitch joint's (v, h) plane: v = forward (-y) from the pitch axis, h = up
-def cavity_outline(q, zone, far=160.0):
-    """Cavity (the leg's space outside the moving piece) boundary in (v, h), counter-clockwise, as segments
-    [('line', p0, p1) | ('arc', centre, radius, a0, a1)], for zone 'drum' (x < X_S0: drum R_DO under the pitch motor,
-    vertical faces v = +-R_DO up to the front ceiling H_F and the back ceiling H_B, which slopes down from V_B1 at A_B)
-    or 'slot' (from X_S0 out: the arch R_A over the yoke between the two ceilings)."""
-    a = np.radians(q["A_B"])
-    vb1, hb = q["V_B1"], q["H_B"]
-    s_end = (vb1 - far * np.cos(a), hb - far * np.sin(a))
-    if zone == "drum":
-        R = q["R_DO"]
-        segs = [("line", (far, q["H_F"]), (R, q["H_F"])), ("line", (R, q["H_F"]), (R, 0.0)),
-                ("arc", (0.0, 0.0), R, 0.0, -180.0), ("line", (-R, 0.0), (-R, hb))]
-        back0 = (-R, hb)
-    else:
-        R = q["R_A"]
-        vf, vb = np.sqrt(R ** 2 - q["H_F"] ** 2), -np.sqrt(R ** 2 - hb ** 2)
-        segs = [("line", (far, q["H_F"]), (vf, q["H_F"])),
-                ("arc", (0.0, 0.0), R, float(np.degrees(np.arctan2(q["H_F"], vf))), float(np.degrees(np.arctan2(hb, vb))))]
-        back0 = (vb, hb)
-    segs += [("line", back0, (vb1, hb)), ("line", (vb1, hb), s_end), ("line", s_end, (s_end[0], -far)),
-             ("line", (s_end[0], -far), (far, -far)), ("line", (far, -far), (far, q["H_F"]))]
-    return segs
-
-
-def cavity_face(q, zone, grow=0.0):
-    """The cavity outline as a face in the world y-z plane (at x = 0), its corners rounded C_F (all corners of the outline
-    near the hip: ceilings to faces, ceilings to the arch, ceiling to slope), grown by `grow` (exact offset)."""
-    bd = _bd()
-
-    def W(p):                                        # (v, h) -> sketch (y, z) on Plane.YZ: u = y, v = z
-        return (q["Y_P"] - p[0], q["Z_P"] + p[1])
-    with bd.BuildSketch() as sk:
-        with bd.BuildLine():
-            for s in cavity_outline(q, zone):
-                if s[0] == "line":
-                    bd.Line(W(s[1]), W(s[2]))
-                else:
-                    _, c, r, a0, a1 = s
-                    pa = [W((c[0] + r * np.cos(np.radians(t)), c[1] + r * np.sin(np.radians(t)))) for t in (a0, (a0 + a1) / 2, a1)]
-                    bd.ThreePointArc(*pa)
-        bd.make_face()
-        vs = [v for v in sk.vertices() if abs(v.X - q["Y_P"]) < 60 and abs(v.Y - q["Z_P"]) < 40
-              and np.hypot(v.X - q["Y_P"], v.Y - q["Z_P"]) > 0.6 * min(q["R_DO"], q["R_A"])]
-        vs = [v for v in vs if not (zone == "drum" and abs(np.hypot(v.X - q["Y_P"], v.Y - q["Z_P"]) - q["R_DO"]) < 1e-3
-                                    and abs(v.Y - q["Z_P"]) < 1e-3)]   # drum to faces: tangent already
-        bd.fillet(vs, q["C_F"])
-    face = sk.sketch.faces()[0]
-    if grow:
-        face = bd.offset(face, grow, kind=bd.Kind.ARC).faces()[0]
-    return face
-
-
-def prism_x(face, x0, x1):
-    """Extrude a section of the world y-z plane (sketch u = y, v = z) along x from x0 to x1."""
-    bd = _bd()
-    f = face.moved(bd.Plane.YZ.location).translate((x0, 0, 0))
-    return bd.Solid.extrude(f, bd.Vector(x1 - x0, 0, 0))
-
-
-def cavity_tools(q, log=print):
-    """Right leg cavity T (yaw-link frame) and T grown by the lower wall WL: the drum-zone outline from the inboard side to
-    the connector slot (X_S0), the slot outline (arch between the ceilings) from there out through the skin (the skin
-    reaches only 2..9 mm past the yoke there: a drum outboard of the slot read as a strip). Both bounded inboard by the
-    piece's inner seam face (Rev(p_i))."""
-    t = time.time()
-    off = seam_offsets(q)
-    x_in, x_out = q["X_YAW"] - q["S_R"] - q["S_F"] - 5.0, q["X_YAW"] + 2 * q["S_R"]
-    fd, fs = cavity_face(q, "drum"), cavity_face(q, "slot")
-    parts = [prism_x(fd, x_in, q["X_S0"]), prism_x(fs, q["X_S0"], x_out)]
-    T = max(boolean("fuse", parts[0], parts[1:]).solids(), key=lambda s_: s_.volume).clean()
-    T = max(boolean("common", T, [seam_solid(q, +1, off["p_i"])]).solids(), key=lambda s_: s_.volume)
-    gd, gs = cavity_face(q, "drum", q["WL"]), cavity_face(q, "slot", q["WL"])
-    gparts = [prism_x(gd, x_in, q["X_S0"]), prism_x(gs, q["X_S0"] - q["WL"], x_out)]
-    Tg = max(boolean("fuse", gparts[0], gparts[1:]).solids(), key=lambda s_: s_.volume)
-    log(f"  cavity: valid {T.is_valid} / {Tg.is_valid}, {time.time() - t:.0f}s")
-    return T, Tg
+def back_ceiling(q, V):
+    """Back ceiling height over v (behind the drum / arch): H_B down to V_B1, then one smootherstep down to H_B2 at V_B2 and
+    level behind it (one calm curve, no facet)."""
+    return q["H_B2"] + (q["H_B"] - q["H_B2"]) * smootherstep((V - q["V_B2"]) / (q["V_B1"] - q["V_B2"]))
 
 
 _CAV_SD = {}
 
 
 def cavity_sd(q, zone):
-    """Raster signed distance (+ in the cavity) of the zone's cavity outline in (v, h), 0.1 mm, corners rounded C_F."""
+    """Raster signed distance (+ in the cavity, i.e. outside the piece's material) of the zone's outline in (v, h), 0.1 mm,
+    corners rounded C_F: 'drum' (x < X_S0: the drum R_DO about the pitch axis with its faces up to the front ceiling H_F
+    and the back ceiling) or 'slot' (from X_S0 out: the arch R_A over the yoke between the same ceilings)."""
     from scipy import ndimage as nd
-    key = (zone,) + tuple(q[k] for k in ("R_DO", "H_F", "H_B", "V_B1", "A_B", "R_A", "C_F"))
+    key = (zone,) + tuple(q[k] for k in ("R_DO", "H_F", "H_B", "V_B1", "V_B2", "H_B2", "R_A", "C_F"))
     if key not in _CAV_SD:
         s = 0.1
         V, H = np.meshgrid(np.arange(-80, 80, s), np.arange(-60, 60, s))
         r = np.hypot(V, H)
-        a = np.radians(q["A_B"])
-        lim = np.where(V > q["V_B1"], q["H_B"], q["H_B"] + (V - q["V_B1"]) * np.tan(a))
+        lim = back_ceiling(q, V)
         if zone == "drum":
             R = q["R_DO"]
             piece = (r <= R) | ((np.abs(V) <= R) & (H >= 0)) | ((V >= R) & (H >= q["H_F"])) | ((V <= -R) & (H >= lim))
@@ -569,215 +565,266 @@ def cavity_sd(q, zone):
         st = np.hypot(*np.mgrid[-c:c + 1, -c:c + 1]) <= c
         piece = nd.binary_opening(nd.binary_closing(piece, st, border_value=1), st, border_value=1)
         sd = np.where(piece, -nd.distance_transform_edt(piece), nd.distance_transform_edt(~piece)) * s
-        _CAV_SD[key] = (sd, s)
+        _CAV_SD[key] = (nd.gaussian_filter(sd, RASTER_SMOOTH / s).astype(np.float32), s)
     return _CAV_SD[key]
 
 
-def in_cavity(q, X, g=0.0):
-    """Points (right yaw-link frame) at least g inside the leg cavity T (slot / outboard rounds ignored; near X_S0 the
-    smaller drum-zone cavity counts)."""
+def leg_material(q, X):
+    """Signed distance (- inside) of the moving piece's material left by the leg cavity (right yaw-link frame): the drum-zone
+    outline inboard of X_S0, the slot outline from there out; the drum's end face rounded RIM, the slot's end wall filleted
+    RIM where it meets the arch."""
     v, h = -(X[:, 1] - q["Y_P"]), X[:, 2] - q["Z_P"]
-    out = np.zeros(len(X), bool)
-    for zone in ("drum", "slot"):
-        sd, s = cavity_sd(q, zone)
-        i = np.clip(((h + 60) / s).round().astype(int), 0, sd.shape[0] - 1)
-        j = np.clip(((v + 80) / s).round().astype(int), 0, sd.shape[1] - 1)
-        d = sd[i, j]
-        xs = (X[:, 0] <= q["X_S0"] + g) if zone == "drum" else (X[:, 0] >= q["X_S0"] + g)
-        out |= xs & (d >= g)
-    rin = seam_sd(q, yaw_rho(q, X), X[:, 2]) <= seam_offsets(q)["p_i"] - g
-    return out & rin
+    md = _bilinear(*cavity_sd(q, "drum"), -60.0, -80.0, h, v)
+    ms = _bilinear(*cavity_sd(q, "slot"), -60.0, -80.0, h, v)
+    return rint(md, runion(ms, X[:, 0] - q["X_S0"], q["R_END"]), q["R_END"])
 
 
-def neck_tool(q):
-    bd = _bd()
-    return bd.Solid.make_cylinder(q["R_NECK"], 80, bd.Plane(origin=(0, q["Y_NECK"], 360)))
+def plug_sd(q, X):
+    """Yaw-link parts that pass through the moving piece's walls at the slot's inboard end (right yaw-link frame), grown by
+    PLUG_GAP, as round-ended cutters (signed distance, - inside): the yaw-to-pitch bracket plate (PLUG_PLATE, a slab across
+    y that hangs from the yaw horn through the cap opening into the slot; cut as a slit with semicircular ends) and the
+    pitch case end (PLUG_CASE, its bottom round about the pitch axis at PLUG_CASE_R, every other edge rounded PLUG_ROUND),
+    from the drum's end wall out to the case end."""
+    g, r = q["PLUG_GAP"], q["PLUG_ROUND"]
+    x0, x1, y0, y1, z0 = q["PLUG_PLATE"]
+    t_ = (x1 - x0) / 2 + g
+    yc = np.clip(X[:, 1], y0 - g + t_, y1 + g - t_)
+    plate = np.maximum(np.hypot(X[:, 0] - (x0 + x1) / 2, X[:, 1] - yc) - t_, (z0 - g) - X[:, 2])
+    cx0, cx1, cy0, cy1, cz0, cz1 = q["PLUG_CASE"]
+    lo = np.array([q["X_S0"] - q["WL"] - 1.0, cy0 - g, cz0 - g])
+    hi = np.array([cx1 + g, cy1 + g, cz1 + g])
+    c, hw = (lo + hi) / 2, (hi - lo) / 2 - r
+    dq = np.abs(X - c) - hw
+    box = np.linalg.norm(np.maximum(dq, 0), axis=1) + np.minimum(dq.max(1), 0) - r
+    cyl = np.hypot(X[:, 1] - q["Y_P"], X[:, 2] - q["Z_P"]) - (q["PLUG_CASE_R"] + g)
+    case = rint(box, np.minimum(cyl, q["Z_P"] - X[:, 2]), r)
+    return np.minimum(plate, case)
 
 
-def shoulder_tool(q, side=+1):
-    """Elliptic cylinder along x (half axes SH_A in y, SH_B in z) through the side wall."""
-    bd = _bd()
-    c = bd.Solid.make_cylinder(q["SH_A"], 70.0, bd.Plane(origin=(55.0, 0, 0), x_dir=(0, 1, 0), z_dir=(1, 0, 0)))
-    c = bd.scale(c, (1.0, 1.0, q["SH_B"] / q["SH_A"]))
-    c = c.translate((0, q["SH_Y"], q["SH_Z"]))
-    return c if side > 0 else c.mirror(bd.Plane.YZ)
+def piece_solid(q, X):
+    """The right moving piece's outer solid (its walls and hollow), yaw-link frame: inside the skin, inside its seam surface
+    Rev(p_o), outside the leg cavity; edges rounded RIM."""
+    s = seam_sd(q, yaw_rho(q, X), X[:, 2])
+    return rint(rint(sd_skin(q, X), s - seam_offsets(q)["p_o"], q["RIM"]), leg_material(q, X), q["RIM_OPEN"])
 
 
-RIM_BUDGET_S = 900   # tool setting: the rim fillet search stops after this (the full search ran past 50 min, 2026-11-25)
-
-
-def plug_tools(q, side=+1):
-    """Yaw-link parts that pass through the moving piece's walls at the slot's inboard end, grown by PLUG_GAP: the
-    yaw-to-pitch bracket (PLUG_PARTS, its STEP solid as the union of copies shifted +-gap along x, y and z) and the pitch
-    case end (PLUG_CASE box [x0, x1, y0, y1, z0, z1] with its bottom corners round about the pitch axis at PLUG_CASE_R, all
-    grown by the gap; the case STEP's 1176 faces stalled the boolean). The piece wraps them: a static fit."""
-    bd = _bd()
-    body = load_body(selected_manifest())
-    g = q["PLUG_GAP"]
-    out = []
-    for n in q["PLUG_PARTS"]:
-        s = bd.import_step(str(ROOT / body.parts[n]["native_step"]))
-        s = s.solids()[0] if len(s.solids()) == 1 else boolean("fuse", s.solids()[0], s.solids()[1:])
-        sh = [s.translate(tuple(g * sg * (k == i) for k in range(3))) for i in range(3) for sg in (1, -1)]
-        out.append(boolean("fuse", s, sh))
-    x0, x1, y0, y1, z0, z1 = q["PLUG_CASE"]
-    box = bd.Solid.make_box(x1 - x0 + 2 * g, y1 - y0 + 2 * g, z1 - z0 + 2 * g, bd.Plane(origin=(x0 - g, y0 - g, z0 - g)))
-    cyl = bd.Solid.make_cylinder(q["PLUG_CASE_R"] + g, x1 - x0 + 4 * g, bd.Plane(origin=(x0 - 2 * g, q["Y_P"], q["Z_P"]), z_dir=(1, 0, 0)))
-    up = bd.Solid.make_box(x1 - x0 + 4 * g, 80, 60, bd.Plane(origin=(x0 - 2 * g, q["Y_P"] - 40, q["Z_P"])))
-    out.append(boolean("common", box, [boolean("fuse", cyl, [up])]))
-    return out if side > 0 else [o.mirror(bd.Plane.YZ) for o in out]
-
-
-def round_rims(shape, r, z_max=290.0, pick=None):
-    """Round wall edges (outer and inner) below z_max that are not a B-spline surface's own closure seam or poles;
-    pick(edge) -> bool narrows them."""
-    from OCP.BRep import BRep_Tool
-    from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE
-    from OCP.TopExp import TopExp
-    from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape
-    m = TopTools_IndexedDataMapOfShapeListOfShape()
-    TopExp.MapShapesAndAncestors_s(shape.wrapped, TopAbs_EDGE, TopAbs_FACE, m)
-    es = []
-    for e in shape.edges():
-        if BRep_Tool.Degenerated_s(e.wrapped):
-            continue
-        fs = [f for f in m.FindFromKey(e.wrapped)]
-        if len(fs) != 2 or fs[0].IsSame(fs[1]):
-            continue
-        if e.center().Z < z_max and (pick is None or pick(e)):
-            es.append(e)
-    out, n = fillet_greedy(shape, es, r, budget_s=RIM_BUDGET_S)
-    return out, f"{n} of {len(es)}"
-
-
-def build(q=None, log=print, rims=True):
-    """-> dict of solids: 'skin' (outer, uncut), 'core', 'R_hip', 'L_hip'. Each shell closes in itself (owner 2026-11-25):
-    the moving piece = the hollow skin inside its seam surface Rev(p_o) with its own seam wall (Rev(p_o) - Rev(p_i)),
-    minus the leg cavity T, plus T's walls (T grown by WL: drum, faces, ceilings, the slot's arch and end walls); the core
-    = the hollow skin outside both Rev(c_i) with its own seam walls (Rev(c_o) - Rev(c_i)). The seam walls run round the
-    yaw axis to the cap opening for the yaw link's column (R_HOLE, inside the torso)."""
-    bd = _bd()
-    q = q or pv()
+def piece_field(q, X):
+    """The right moving piece as a closed shell, yaw-link frame (- inside the material): its outer solid less its hollow
+    (skin offset WALL, own seam wall WS inside Rev(p_i), walls WL round the leg cavity), less the cap opening for the yaw
+    link's column and the plug parts, every rim rounded RIM."""
     off = seam_offsets(q)
-    t = time.time()
-    S = skin_solid(q)
-    Si = skin_solid(q, q["WALL"])
-    H = boolean("cut", S, [Si])
-    Ho = boolean("cut", H, [neck_tool(q), shoulder_tool(q, +1), shoulder_tool(q, -1)])
-    Ho = max(Ho.solids(), key=lambda s_: s_.volume)
-    log(f"  hollow skin {time.time() - t:.0f}s")
-    rev = {k: {sd: seam_solid(q, sd, d) for sd in (1, -1)} for k, d in off.items()}
-    log(f"  seam solids {time.time() - t:.0f}s")
-    T, Tg = cavity_tools(q, log)
-    out = {"skin": S}
-    shell = boolean("common", Ho, [rev["p_o"][1]])                       # skin shell inside the seam
-    sw = boolean("common", boolean("cut", rev["p_o"][1], [rev["p_i"][1]]), [S])   # own seam wall
-    walls = boolean("common", boolean("cut", Tg, [T]), [S, ])            # cavity walls
-    walls = boolean("common", walls, [rev["p_o"][1]])
-    rh = boolean("fuse", shell, [sw, walls])
-    rh = boolean("cut", rh, [T] + plug_tools(q))
-    rh = max(rh.solids(), key=lambda s_: s_.volume)
-    log(f"  R hip piece {time.time() - t:.0f}s ({rh.volume / 1000:.1f} cm3)")
-    out["R_hip"] = rh
-    core = boolean("cut", Ho, [rev["c_i"][1], rev["c_i"][-1]])
-    cw = [boolean("common", boolean("cut", rev["c_o"][sd], [rev["c_i"][sd]]), [S]) for sd in (1, -1)]
-    core = boolean("fuse", core, cw)
-    out["core"] = max(core.solids(), key=lambda s_: s_.volume)
-    log(f"  core {time.time() - t:.0f}s ({len(core.solids())} solid(s), dropped "
-        f"{sum(s_.volume for s_ in core.solids()) - out['core'].volume:.0f} mm3)")
-    if rims:
-        print("  R_hip: rounding rims ...", flush=True)
-        out["R_hip"], n = round_rims(out["R_hip"], q["RIM"], pick=lambda e: e.center().Z < q["Z_P"] + q["H_F"] + 6)
-        log(f"  R_hip: {n} rim edges rounded {time.time() - t:.0f}s")
-    out["L_hip"] = out["R_hip"].mirror(bd.Plane.YZ)
-    log(f"  pieces {time.time() - t:.0f}s " + " ".join(f"{k} {len(v.solids())} solid(s) {v.volume / 1000:.0f} cm3 valid {v.is_valid}"
-                                                    for k, v in out.items()))
+    a = sd_skin(q, X)
+    s = seam_sd(q, yaw_rho(q, X), X[:, 2])
+    m = leg_material(q, X)
+    P = rint(rint(a, s - off["p_o"], q["RIM"]), m, q["RIM_OPEN"])
+    hollow = rint(rint(a + q["WALL"], s - off["p_i"], q["RIM"]), m + q["WL"], q["RIM"])   # inner corners filleted too
+    hollow = np.maximum(hollow, P + q["WL"])                    # and never closer than WL to a large outer round
+    F = np.maximum(P, -hollow)
+    F = rint(F, -column_sd(q, X), q["BULL"] * q["WS"])            # through-cuts of one wall: a full bull-nose (radius t / 2)
+    return rint(F, -plug_sd(q, X), q["BULL"] * q["WL"])
+
+
+def core_solid(q, X):
+    """The core's outer solid (torso frame): inside the skin, outside both seam surfaces Rev(c_i); edges rounded RIM."""
+    ci = seam_offsets(q)["c_i"]
+    a = sd_skin(q, X)
+    for sd_ in (1, -1):
+        a = rint(a, -(seam_sd(q, yaw_rho(q, X, sd_), X[:, 2]) - ci), q["RIM"])
+    return rint(a, -leg_opening_sd(q, X), q["RIM_OPEN"])
+
+
+def opening_sd(q, X):
+    """Neck (circle about z through (0, Y_NECK) from z 360 up) and both shoulder openings (ellipses about x through the side
+    walls), signed distance (- inside), first order for the ellipse."""
+    neck = np.maximum(np.hypot(X[:, 0], X[:, 1] - q["Y_NECK"]) - q["R_NECK"], 360.0 - X[:, 2])
+    u, w = (X[:, 1] - q["SH_Y"]) / q["SH_A"], (X[:, 2] - q["SH_Z"]) / q["SH_B"]
+    e = np.hypot(u, w)
+    ge = np.hypot(u / q["SH_A"], w / q["SH_B"]) / (e + 1e-9)
+    sh = np.maximum((e - 1.0) / (ge + 1e-9), 55.0 - np.abs(X[:, 0]))
+    return np.minimum(neck, sh)
+
+
+_LEG_OPEN = {}
+
+
+def leg_opening_sd(q, X):
+    """The core's leg openings beside the keel (torso frame, - inside): in front of the hip pitch axis plane the region
+    below the arch z_f(|x|), behind it the region below z_b(|x|). Each arch is one quarter ellipse in the front / back
+    view: vertical at the keel's side (K_X0 / KB_X0, from K_ZB below the skin) and level at the hip piece's own cavity edge
+    (the front ceiling Z_P + H_F from K_XS out, the back ceiling at the skin Z_P + H_B2 from KB_XS out), so the core's lower
+    edge and the hip piece's form one curve; the keel keeps the battery cells and cradle between the legs."""
+    from scipy import ndimage as nd
+    key = tuple(q[k] for k in ("K_X0", "K_XS", "K_ZB", "KB_X0", "KB_XS", "Z_P", "H_F", "H_B2"))
+    if key not in _LEG_OPEN:
+        s = 0.05
+        x, z = np.meshgrid(np.arange(0, 100, s), np.arange(150, 270, s))
+        out = []
+        for x0, xs, zf in ((q["K_X0"], q["K_XS"], q["Z_P"] + q["H_F"]), (q["KB_X0"], q["KB_XS"], q["Z_P"] + q["H_B2"])):
+            t_ = np.clip((xs - x) / (xs - x0), 0, 1)
+            zc = q["K_ZB"] + (zf - q["K_ZB"]) * np.sqrt(1 - t_ ** 2)
+            m = (x > x0) & (z < zc)
+            out.append(nd.gaussian_filter(np.where(m, -nd.distance_transform_edt(m), nd.distance_transform_edt(~m)) * s,
+                                          RASTER_SMOOTH / s).astype(np.float32))
+        _LEG_OPEN[key] = (out, s)
+    (kf, kb), s = _LEG_OPEN[key]
+    ax, z = np.abs(X[:, 0]), X[:, 2]
+    f = np.maximum(_bilinear(kf, s, 150.0, 0.0, z, ax), X[:, 1] - q["Y_P"])
+    b = np.maximum(_bilinear(kb, s, 150.0, 0.0, z, ax), q["Y_P"] - X[:, 1])
+    # beside the seam (within K_W of it, outboard of the keel) the opening runs up to the hip piece's own cavity edge, so
+    # the seam never shows as a step below it, whichever y the seam meets the skin at
+    side = np.where(X[:, 0] >= 0, 1, -1)
+    rho = np.hypot(np.abs(X[:, 0]) - q["X_YAW"], X[:, 1] - q["Y_YAW"])
+    near = np.maximum(rho - (q["S_R"] + q["K_W"]), q["K_X0"] - ax)
+    zf = np.where(X[:, 1] < q["Y_P"], q["Z_P"] + q["H_F"], q["Z_P"] + q["H_B2"])
+    strip = np.maximum(near, z - zf)
+    del side
+    return runion(np.minimum(f, b), strip, q["RIM_OPEN"])
+
+
+def core_field(q, X):
+    """The core as a closed shell, torso frame (- inside the material): outer solid less its hollow (skin offset WALL, its
+    own seam walls WS outside Rev(c_o) on both hips), less the neck and shoulder openings and the two cap openings, every
+    rim rounded RIM."""
+    off = seam_offsets(q)
+    a = sd_skin(q, X)
+    sR, sL = (seam_sd(q, yaw_rho(q, X, sd_), X[:, 2]) for sd_ in (1, -1))
+    k = leg_opening_sd(q, X)
+    P = rint(rint(rint(a, -(sR - off["c_i"]), q["RIM"]), -(sL - off["c_i"]), q["RIM"]), -k, q["RIM_OPEN"])
+    hollow = rint(rint(rint(a + q["WALL"], -(sR - off["c_o"]), q["RIM"]), -(sL - off["c_o"]), q["RIM"]), q["WALL"] - k, q["RIM"])
+    hollow = np.maximum(hollow, P + q["WS"])                    # never closer than WS to a large outer round
+    F = np.maximum(P, -hollow)
+    F = rint(F, -opening_sd(q, X), q["BULL"] * q["WALL"])         # through-cuts of one wall: a full bull-nose
+    for sd_ in (1, -1):
+        F = rint(F, -column_sd(q, X, sd_), q["BULL"] * q["WS"])
+    return F
+
+
+PIECE_BOX = ((4.0, 92.0), (-52.0, 57.0), (188.0, 262.0))     # tool setting: grid box of the right piece (yaw-link frame)
+CORE_BOX = ((-90.0, 90.0), (-52.0, 62.0), (188.0, 395.0))    # tool setting: grid box of the core (torso frame)
+
+
+def _eval_chunks(F, P, n=400000):
+    out = np.empty(len(P), np.float32)
+    for i in range(0, len(P), n):
+        out[i:i + n] = F(P[i:i + n])
     return out
 
 
-def fillet_greedy(shape, edges, r, budget_s=None):
-    """Fillet as many of the edges as OpenCascade takes (all at once first, then one by one) -> (shape, count)."""
-    bd = _bd()
-    from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
-
-    def tryf(es):
-        mk = BRepFilletAPI_MakeFillet(shape.wrapped)
-        for e in es:
-            mk.Add(float(r), e.wrapped)
-        try:
-            mk.Build()
-        except Exception:  # noqa: BLE001
-            return None
-        if not mk.IsDone():
-            return None
-        out = bd.Solid(mk.Shape())
-        ok = out.is_valid and abs(out.volume - shape.volume) < 0.05 * abs(shape.volume)   # a valid but turned-inside-out
-        return out if ok else None                                                        # result keeps ~1 % of the volume
-    tryf_inproc = tryf
-
-    def tryf(es):                                       # in a forked child: an OCC fillet that segfaults costs that try only
-        import os
-        import tempfile
-        fd, path = tempfile.mkstemp(suffix=".brep")
-        os.close(fd)
-        try:
-            pid = os.fork()
-            if pid == 0:
-                code = 1
-                try:
-                    r = tryf_inproc(es)
-                    if r is not None:
-                        bd.export_brep(r, path)
-                        code = 0
-                finally:
-                    os._exit(code)
-            _, st = os.waitpid(pid, 0)
-            if os.WIFEXITED(st) and os.WEXITSTATUS(st) == 0:
-                return bd.Solid(bd.import_brep(path).wrapped)
-            if os.WIFSIGNALED(st):
-                print(f"  fillet try on {len(es)} edge(s) crashed (signal {os.WTERMSIG(st)}): skipped", flush=True)
-            return None
-        finally:
-            os.unlink(path)
-    out = tryf(edges)
-    if out is not None:
-        return out, len(edges)
-    ok = []
-    t0 = time.time()
-
-    def add(chunk):                                     # binary split: keep every chunk OpenCascade takes with the rest
-        if not chunk or (budget_s and time.time() - t0 > budget_s):
-            return
-        if tryf(ok + chunk) is not None:
-            ok.extend(chunk)
-        elif len(chunk) > 1:
-            add(chunk[: len(chunk) // 2])
-            add(chunk[len(chunk) // 2:])
-    for i in range(0, len(edges), 16):
-        add(list(edges[i:i + 16]))
-    return (tryf(ok) if ok else shape), len(ok)
+def _eval_job(args):
+    fname, q, P = args
+    return _eval_chunks(lambda X: globals()[fname](q, X), P)
 
 
-BREP = {"dir": SCR / "brep"}
+def eval_field(fname, q, P, workers=8):
+    """Evaluate field `fname` (a module function f(q, X)) on points P in forked worker processes."""
+    import multiprocessing as mp
+    globals()[fname](q, P[:64])                      # rasters, trees and part samples are built once, before the fork
+    if len(P) < 300000:
+        return _eval_chunks(lambda X: globals()[fname](q, X), P)
+    k = int(np.ceil(len(P) / workers))
+    with mp.get_context("fork").Pool(workers) as pool:
+        parts = pool.map(_eval_job, [(fname, q, P[i:i + k]) for i in range(0, len(P), k)])
+    return np.concatenate(parts)
+
+
+def mesh_field(fname, q, box, h, faces=None, log=print, project=3):
+    """Closed triangle mesh of the zero level of field `fname` inside `box` (grid h): marching cubes, every vertex moved onto
+    the exact level by Newton steps on the field, then quadric decimation to `faces` (None: keep). -> trimesh."""
+    import trimesh
+    from skimage import measure
+    t = time.time()
+    ax = [np.arange(lo, hi + h, h) for lo, hi in box]
+    G = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
+    vol = eval_field(fname, q, G).reshape([len(a) for a in ax])
+    vol = np.pad(vol, 1, constant_values=1.0)
+    log(f"  {fname}: grid {vol.shape} {time.time() - t:.0f}s")
+    V, Fc, _, _ = measure.marching_cubes(vol, 0.0, spacing=(h, h, h))
+    V = V - h + np.array([a[0] for a in ax])
+    for _ in range(project):
+        f = eval_field(fname, q, V)
+        g = np.stack([(eval_field(fname, q, V + e) - eval_field(fname, q, V - e)) / 0.04 for e in np.eye(3) * 0.02], 1)
+        st = (f / (np.einsum("ij,ij->i", g, g) + 1e-12))[:, None] * g
+        nrm = np.linalg.norm(st, axis=1, keepdims=True)
+        V = V - st * np.minimum(1.0, 0.5 * h / (nrm + 1e-12))    # never more than half a cell per step
+    res = np.abs(eval_field(fname, q, V))
+    log(f"  {fname}: {len(Fc)} triangles, level residual p99 {np.percentile(res, 99):.4f} max {res.max():.4f} mm, {time.time() - t:.0f}s")
+    m = trimesh.Trimesh(V, Fc[:, ::-1], process=False)    # no vertex merge: projected near-twins must stay apart
+    log(f"  {fname}: marching cubes mesh closed {m.is_watertight}")
+    if faces and len(m.faces) > faces:
+        import fast_simplification
+        for n_, agg in ((faces, 7), (faces, 3), (int(faces * 1.3), 3), (int(faces * 1.7), 2)):
+            v2, f2 = fast_simplification.simplify(np.asarray(m.vertices, np.float32), np.asarray(m.faces, np.int32),
+                                                  1 - n_ / len(m.faces), agg=agg)
+            m2 = trimesh.Trimesh(v2, f2, process=False)
+            if m2.is_watertight or not m.is_watertight:
+                m = m2
+                break
+            log(f"  {fname}: decimation to {n_} (aggressiveness {agg}) left it open, again")
+    if m.volume < 0:
+        m.invert()
+    log(f"  {fname}: {len(m.faces)} faces, watertight {m.is_watertight}, volume {m.volume / 1000:.1f} cm3, {time.time() - t:.0f}s")
+    return m
+
+
+FIELD = {"core": "core_field", "R_hip": "piece_field"}
+
+
+def field_normals(q, pieces):
+    """Unit outward normals at every vertex from the field gradient (the surface's own normals, for display: the
+    decimated triangles' averaged normals show faint bands)."""
+    for k, m in pieces.items():
+        side = -1.0 if k == "L_hip" else 1.0
+        V = np.asarray(m.vertices) * [side, 1, 1]
+        fn = FIELD["R_hip" if k.endswith("hip") else k]
+        g = np.stack([(eval_field(fn, q, V + e) - eval_field(fn, q, V - e)) / 0.1 for e in np.eye(3) * 0.05], 1)
+        g *= [side, 1, 1]                               # (a 0.05 mm step: finer steps pick up the skin samples' 1e-4 mm grain)
+        g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-12
+        m.metadata["nrm"] = g
+    return pieces
+
+
+def build(q=None, log=print):
+    """-> {'core', 'R_hip', 'L_hip'}: closed meshes (manifest mm; the left piece mirrors the right)."""
+    q = q or pv()
+    out = {"R_hip": mesh_field("piece_field", q, PIECE_BOX, q["GRID_H"], q["PIECE_FACES"], log)}
+    L = out["R_hip"].copy()
+    L.vertices[:, 0] *= -1
+    L.invert()
+    out["L_hip"] = L
+    out["core"] = mesh_field("core_field", q, CORE_BOX, q["GRID_H_CORE"], q["CORE_FACES"], log)
+    return field_normals(q, out)
+
+
+MESH = {"dir": SCR / "mesh"}
 
 
 def save(pieces):
-    bd = _bd()
-    BREP["dir"].mkdir(parents=True, exist_ok=True)
-    for k, v in pieces.items():
-        bd.export_brep(v, str(BREP["dir"] / f"{k}.brep"))
+    MESH["dir"].mkdir(parents=True, exist_ok=True)
+    for k, m in pieces.items():
+        np.savez_compressed(MESH["dir"] / f"{k}.npz", vertices=np.asarray(m.vertices, np.float64), faces=np.asarray(m.faces, np.int64),
+                            normals=np.asarray(m.metadata.get("nrm", m.vertex_normals), np.float32))
 
 
 def load_pieces(names=("core", "R_hip", "L_hip")):
-    bd = _bd()
-    return {k: bd.import_brep(str(BREP["dir"] / f"{k}.brep")) for k in names}
+    import trimesh
+    out = {}
+    for k in names:
+        d = np.load(MESH["dir"] / f"{k}.npz")
+        out[k] = trimesh.Trimesh(d["vertices"], d["faces"], process=False)
+        if "normals" in d:
+            out[k].metadata["nrm"] = d["normals"].astype(float)
+    return out
 
 
 LINK = {"core": "torso", "R_hip": "R_yaw_link", "L_hip": "L_yaw_link", "skin": "torso"}
 
 
-def piece_meshes(pieces, lin=0.05, ang=0.1):
-    return {k: display_mesh(v, lin, ang) for k, v in pieces.items()}
+def piece_meshes(pieces, *_):
+    """Display meshes with smooth vertex normals (metadata['nrm'])."""
+    for m in pieces.values():
+        if "nrm" not in m.metadata:
+            m.metadata["nrm"] = np.asarray(m.vertex_normals)
+    return pieces
 
 
 # ------------------------------------------------------------------------------------------------------------ CLI steps
@@ -835,64 +882,91 @@ def design_poses(body):
 
 
 def step_clear(args):
-    """Coarse clearances (point samples about 0.8 mm apart, so a value under about 0.8 mm means contact) on the selected
-    body: (a) R hip piece vs the R leg parts over the design poses (yaw-link frame), (b) core vs the R leg parts (torso
-    frame), (c) R hip piece turning about the yaw axis (declared yaw range, 5 deg steps) vs the fixed internals, (d) core vs
-    the yaw-link parts turning."""
-    import trimesh
-    from scipy.spatial import cKDTree
+    """Clearances on the selected body from the shells' own distance fields (mm to the shell material, + = free; the
+    parts as surface points about 1 mm apart): (a) R hip piece vs the R leg parts over the design poses (yaw-link frame),
+    (b) core vs the R leg parts (torso frame), (c) R hip piece turning about the yaw axis (declared yaw range, 5 deg steps)
+    vs the fixed internals, (d) core vs the yaw-link parts turning; and how far the piece's skin stands out of the body
+    outline when it turns (wing)."""
+    q = pv()
     body = load_body(selected_manifest())
-    pieces = load_pieces()
-    pts = {}
-    for k, v in pieces.items():
-        m = display_mesh(v, 0.3, 0.5)
-        pts[k] = trimesh.sample.sample_surface_even(m, int(m.area / 0.5), seed=1)[0]
-    trees = {k: cKDTree(v) for k, v in pts.items()}
     legs = leg_parts(body, "R")
     LP = sample_pts(body, list(legs), per_mm2=1.0, cap=20000)
     poses = design_poses(body)
-    res = {"hip": {}, "core": {}}
-    for lab, fam, qq in poses:
+    names = list(LP)
+    Yp, Wt, idx = [], [], []
+    for k, (lab, fam, qq) in enumerate(poses):
         Ty = np.linalg.inv(body.link_T("R_yaw_link", qq))
-        for n, X in LP.items():
+        for j, n in enumerate(names):
             T = body.link_T(body.parts[n]["owning_link"], qq)
-            W = X @ T[:3, :3].T + T[:3, 3]
-            dc = trees["core"].query(W)[0].min()
-            Yf = W @ Ty[:3, :3].T + Ty[:3, 3]
-            dh = trees["R_hip"].query(Yf)[0].min()
-            for key, d in (("hip", dh), ("core", dc)):
-                g = legs[n]
-                if g not in res[key] or d < res[key][g][0]:
-                    res[key][g] = (float(d), lab, n)
-    out = {"design_poses": len(poses), "hip_vs_leg": res["hip"], "core_vs_leg": res["core"]}
-    # yaw sweeps
+            W = LP[n] @ T[:3, :3].T + T[:3, 3]
+            Wt.append(W); Yp.append(W @ Ty[:3, :3].T + Ty[:3, 3]); idx.append(np.full(len(W), k * 1000 + j))
+    Yp, Wt, idx = np.vstack(Yp), np.vstack(Wt), np.concatenate(idx)
+    near_h = yaw_rho(q, Yp) < 70
+    near_c = (Wt[:, 2] > 185) & (np.abs(Wt[:, 0]) < 95)
+    dh, dc = np.full(len(Yp), 99.0), np.full(len(Wt), 99.0)
+    dh[near_h] = eval_field("piece_field", q, Yp[near_h])
+    dc[near_c] = eval_field("core_field", q, Wt[near_c])
+    res = {"hip": {}, "core": {}}
+    for key, d in (("hip", dh), ("core", dc)):
+        for j, n in enumerate(names):
+            m = (idx % 1000) == j
+            i = np.argmin(np.where(m, d, 1e9))
+            g = legs[n]
+            if g not in res[key] or d[i] < res[key][g][0]:
+                res[key][g] = (round(float(d[i]), 3), poses[idx[i] // 1000][0], n)
+    out = {"design_poses": len(poses), "method": "the shells' distance fields (piece_field / core_field) at part surface points ~1 mm apart",
+           "hip_vs_leg": res["hip"], "core_vs_leg": res["core"]}
     fixed = [n for n in internal_names(body) if body.parts[n]["owning_link"] == "torso"]
     moving = [n for n in internal_names(body) if body.parts[n]["owning_link"] == "R_yaw_link"]
-    FP = sample_pts(body, fixed, per_mm2=0.5, cap=8000)
-    MP = sample_pts(body, moving, per_mm2=1.0, cap=12000)
-    ax = np.array([q_ for q_ in (pv()["X_YAW"], pv()["Y_YAW"])])
-    rows_h, rows_c = {}, {}
+    FP = sample_pts(body, fixed, per_mm2=1.0, cap=20000)
+    MP = sample_pts(body, moving, per_mm2=1.0, cap=20000)
+    ax = np.array([q["X_YAW"], q["Y_YAW"]])
     ya, yb = body.joints["R_hip_yaw"]["range_deg"]
-    for a in np.arange(ya, yb + 0.1, 5.0):
+    rows_h, rows_c = {}, {}
+
+    def rot(X, a):
         c, s_ = np.cos(np.radians(a)), np.sin(np.radians(a))
-        R = np.array([[c, -s_], [s_, c]])
-        H = pts["R_hip"].copy()
-        H[:, :2] = (H[:, :2] - ax) @ R.T + ax
-        th = cKDTree(H)
-        for n, X in FP.items():
-            d = th.query(X)[0].min()
-            if n not in rows_h or d < rows_h[n][0]:
-                rows_h[n] = (float(d), float(a))
+        Y = X.copy()
+        Y[:, :2] = (Y[:, :2] - ax) @ np.array([[c, -s_], [s_, c]]).T + ax
+        return Y
+    for a in np.arange(ya, yb + 0.1, 5.0):
+        for n, X in FP.items():                          # fixed part seen from the turned piece: turn it back
+            Y = rot(X, -a)
+            s = yaw_rho(q, Y) < 70
+            if s.any():
+                d = float(eval_field("piece_field", q, Y[s]).min())
+                if n not in rows_h or d < rows_h[n][0]:
+                    rows_h[n] = (round(d, 3), float(a))
         for n, X in MP.items():
-            Xr = X.copy()
-            Xr[:, :2] = (Xr[:, :2] - ax) @ R.T + ax
-            d = trees["core"].query(Xr)[0].min()
+            Y = rot(X, a)
+            d = float(eval_field("core_field", q, Y).min())
             if n not in rows_c or d < rows_c[n][0]:
-                rows_c[n] = (float(d), float(a))
+                rows_c[n] = (round(d, 3), float(a))
     out["hip_turning_vs_fixed_internals"] = dict(sorted(rows_h.items(), key=lambda kv: kv[1][0])[:12])
     out["core_vs_yaw_link_parts_turning"] = dict(sorted(rows_c.items(), key=lambda kv: kv[1][0])[:8])
+    out["piece_skin_proud_of_body_outline_at_yaw"] = wing(q, load_pieces(("R_hip",))["R_hip"], (ya, yb))
     (ART / f"clearance{args.tag}.json").write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))
+
+
+def wing(q, piece, yaw_range, step=10.0):
+    """How far the moving piece's outer skin stands out of the body outline (the uncut skin, which the core keeps) when it
+    turns about the yaw axis: per yaw angle the largest and the 95th percentile of the signed distance of its outer-skin
+    points (within 0.05 mm of the skin at standing) to the skin, mm (+ = proud). The skin is not round about the hip yaw axis
+    (59 mm out, 22.6 mm from the side skin, 41.5 from the front, 45 from the back at z 250)."""
+    import trimesh
+    P = trimesh.sample.sample_surface_even(piece, int(piece.area / 0.3), seed=4)[0]
+    P = P[np.abs(sd_skin(q, P)) < 0.05]
+    ax = np.array([q["X_YAW"], q["Y_YAW"]])
+    out = {}
+    for a in np.arange(yaw_range[0], yaw_range[1] + 0.1, step):
+        c, s_ = np.cos(np.radians(a)), np.sin(np.radians(a))
+        Q = P.copy()
+        Q[:, :2] = (Q[:, :2] - ax) @ np.array([[c, -s_], [s_, c]]).T + ax
+        d = sd_skin(q, Q)
+        out[f"{a:+.0f}"] = dict(max_mm=round(float(d.max()), 2), p95_mm=round(float(np.percentile(d, 95)), 2),
+                                area_share_proud_over_1mm=round(float((d > 1).mean()), 3))
+    return out
 
 
 LEG_LINKS = ("R_pitch_link", "R_roll_link", "R_shin", "R_ankle_pitch", "R_foot")
@@ -950,27 +1024,14 @@ def skin_signed(q, X, skin=None, tree=None):
 
 
 def piece_conflict(q, Xy, g, skin=None, tree=None):
-    """Points of a part closer than g to the right hip piece (yaw-link frame): inside the skin grown by g, inside its seam
-    surface Rev(p_o) grown by g, and not g inside the leg cavity (a point deep in the piece's hollow counts too: the thigh
-    can only get there through a wall)."""
-    near = (seam_sd(q, yaw_rho(q, Xy), Xy[:, 2]) < seam_offsets(q)["p_o"] + g) & ~in_cavity(q, Xy, g)
-    out = np.zeros(len(Xy), bool)
-    if near.any():
-        d, _, _ = skin_signed(q, Xy[near], skin, tree)
-        out[near] = d > -g
-    return out
+    """Points of a part closer than g to the right hip piece (yaw-link frame): within g of its outer solid (a point deep in
+    the piece's hollow counts too: the thigh can only get there through a wall). skin / tree: unused (old signature)."""
+    return piece_solid(q, np.asarray(Xy, float)) < g
 
 
 def core_conflict(q, Xt, g, skin=None, tree=None):
-    """Points (torso frame) closer than g to the core: inside the skin grown by g and outside both seam surfaces Rev(c_i)
-    shrunk by g."""
-    ci = seam_offsets(q)["c_i"]
-    near = (seam_sd(q, yaw_rho(q, Xt, 1), Xt[:, 2]) > ci - g) & (seam_sd(q, yaw_rho(q, Xt, -1), Xt[:, 2]) > ci - g)
-    out = np.zeros(len(Xt), bool)
-    if near.any():
-        d, _, _ = skin_signed(q, Xt[near], skin, tree)
-        out[near] = d > -g
-    return out
+    """Points (torso frame) closer than g to the core's outer solid (its hollow included)."""
+    return core_solid(q, np.asarray(Xt, float)) < g
 
 
 POSES = [  # (label, joint deltas, view)
@@ -984,8 +1045,13 @@ POSES = [  # (label, joint deltas, view)
 ]
 
 
+def step_normals(args):
+    """Field normals for saved meshes (build does this itself)."""
+    save(field_normals(pv(), load_pieces()))
+
+
 def step_build(args):
-    pieces = build(log=lambda m: print(m, flush=True), rims=args.rims)
+    pieces = build(log=lambda m: print(m, flush=True))
     save(pieces)
 
 
@@ -1020,7 +1086,7 @@ def step_kit(args):
     from checks import core as CC
     man = selected_manifest()
     body = load_body(man)
-    sc = scene(body, name=f"scene-kit-{CC.sha(man)[:12]}.npz")
+    sc = scene(body, name=f"scene-kit-{CC.sha(man)[:12]}-r.npz")
     new = piece_items(pv(), piece_meshes(load_pieces(), 0.05, 0.1))
     crops = {"body": np.array([[x, y, z] for x in (-130, 130) for y in (-85, 85) for z in (120, 420)], float),
              "hip": np.array([[x, y, z] for x in (-20, 105) for y in (-65, 65) for z in (165, 275)], float)}
@@ -1032,6 +1098,44 @@ def step_kit(args):
     plt.tight_layout()
     p = ART / "renders" / f"kit-views{args.tag}.png"
     plt.savefig(p, dpi=60)
+    print(p)
+
+
+RIM_SECTIONS = [  # (label, piece, plane origin, plane normal, 2D axes (indices into x, y, z), crop [[u0, u1], [v0, v1]])
+    ("R hip piece, section x = 70 (slot, band, arch)", "R_hip", (70, 0, 0), (1, 0, 0), (1, 2), [[-52, 50], [195, 258]]),
+    ("R hip piece, section x = 45 (drum, front and back ceilings)", "R_hip", (45, 0, 0), (1, 0, 0), (1, 2), [[-52, 50], [195, 258]]),
+    ("R hip piece, section y = -20 (front band, drum end)", "R_hip", (0, -20, 0), (0, 1, 0), (0, 2), [[5, 90], [195, 258]]),
+    ("core, section x = 22 (front and back leg openings beside the keel)", "core", (22, 0, 0), (1, 0, 0), (1, 2), [[-52, 62], [190, 262]]),
+    ("core, section y = -30 (keel, leg opening arches, seams)", "core", (0, -30, 0), (0, 1, 0), (0, 2), [[-90, 90], [190, 262]]),
+    ("core, section x = 0 (neck opening, keel)", "core", (0, 0, 0), (1, 0, 0), (1, 2), [[-52, 62], [190, 395]]),
+]
+
+
+def step_rims(args):
+    """Rim evidence: per shell the edges between neighbouring triangles sharper than 20 / 30 / 45 deg (a rounded rim of
+    radius RIM spans about 14 deg per 0.3 mm triangle; a sharp edge 60-120 deg), and planar sections of the meshes (every
+    wall end a round) -> ART/rims.json, ART/renders/rim-sections.png."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import trimesh
+    ms = load_pieces()
+    res = {k: sharp_edge_count(m) | dict(watertight=bool(m.is_watertight), triangles=len(m.faces), volume_mm3=round(float(m.volume), 1))
+           for k, m in ms.items()}
+    res["RIM_mm"] = pv()["RIM"]
+    (ART / f"rims{args.tag}.json").write_text(json.dumps(res, indent=1))
+    print(json.dumps(res, indent=1))
+    fig, axs = plt.subplots(2, 3, figsize=(27, 17))
+    for ax, (lab, k, o, nrm, (i, j), crop) in zip(axs.flat, RIM_SECTIONS):
+        sec = trimesh.intersections.mesh_plane(ms[k], np.array(nrm, float), np.array(o, float))
+        for s in sec:
+            ax.plot(s[:, i], s[:, j], "-", color="#7a5a2a", lw=1.2)
+        ax.set_aspect("equal"); ax.set_xlim(*crop[0]); ax.set_ylim(*crop[1]); ax.grid(alpha=0.25)
+        ax.set_title(lab, fontsize=15)
+    fig.suptitle(f"Wall sections of the closed shells: every wall end is a round (RIM {pv()['RIM']:g} mm by construction)", fontsize=17)
+    plt.tight_layout()
+    p = ART / "renders" / f"rim-sections{args.tag}.png"
+    plt.savefig(p, dpi=55)
     print(p)
 
 
@@ -1052,7 +1156,7 @@ VIEW_LINKS = ("torso", "yaw_link", "pitch_link", "roll_link", "shin")   # links 
 
 def owner_scene(body, man):
     from checks import core as CC
-    sc = scene(body, name=f"scene-{CC.sha(man)[:12]}-s{SHELL_FACES}.npz")
+    sc = scene(body, name=f"scene-{CC.sha(man)[:12]}-s{SHELL_FACES}-r.npz")
     for n in list(sc):
         lk = body.parts[n]["owning_link"]
         if n in OLD or not (lk in VIEW_LINKS or (lk[:2] in ("R_", "L_") and lk[2:] in VIEW_LINKS)):
@@ -1084,7 +1188,7 @@ def step_owner(args):
     man = selected_manifest()
     body = load_body(man)
     sc = owner_scene(body, man)
-    keys = [k for k in ("core", "R_hip", "L_hip") if (BREP["dir"] / f"{k}.brep").exists()]
+    keys = [k for k in ("core", "R_hip", "L_hip") if (MESH["dir"] / f"{k}.npz").exists()]
     new = piece_items(pv(), piece_meshes(load_pieces(keys), 0.05, 0.1))
     crop = np.array(OWNER_CROP, float)
     fig, axs = plt.subplots(3, 3, figsize=(30, 31.5))
@@ -1097,6 +1201,42 @@ def step_owner(args):
     p = ART / "renders" / f"owner-views{args.tag}.png"
     p.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(p, dpi=60)
+    print(p)
+
+
+CLOSE_VIEWS = [  # (label, R leg joints, azimuth deg from the front toward +x, elevation deg): close-ups of the right hip
+    ("front, part height", {}, 0, 0), ("front, from below 35 deg", {}, 0, -35), ("outboard (+x), part height", {}, 90, 0),
+    ("back, part height", {}, 180, 0), ("from below", {}, 0, -89), ("front + outboard, 20 deg above", {}, 45, 20),
+    ("yaw +40, front + outboard", {"R_hip_yaw": 40.0}, 45, 10), ("yaw -40, front + outboard", {"R_hip_yaw": -40.0}, 45, 10),
+    ("deep flexion (pitch -85, knee 95), front 40 deg above", {"R_hip_pitch": -85.0, "R_knee": 95.0}, 15, 40),
+    ("extension (pitch +45), back + outboard 16 deg above", {"R_hip_pitch": 45.0}, 135, 16),
+    ("toes-in squat (pitch -85, roll -20, yaw -25, knee 95), front 30 deg above", {"R_hip_pitch": -85.0, "R_hip_roll": -20.0,
+                                                                                  "R_hip_yaw": -25.0, "R_knee": 95.0}, 10, 30),
+    ("back + inboard, from below 30 deg", {}, 200, -30),
+]
+CLOSE_CROP = [[x, y, z] for x in (-5, 100) for y in (-62, 62) for z in (175, 275)]
+
+
+def step_close(args):
+    """Close-ups of the right hip piece and the core round it (selected body, parts in their own colours, the pieces light)
+    -> ART/renders/hip-closeups.png."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    man = selected_manifest()
+    body = load_body(man)
+    sc = owner_scene(body, man)
+    new = piece_items(pv(), piece_meshes(load_pieces()))
+    crop = np.array(CLOSE_CROP, float)
+    fig, axs = plt.subplots(3, 4, figsize=(40, 31.5))
+    for ax, (lab, dq, az, el) in zip(axs.flat, CLOSE_VIEWS):
+        q = {**body.standing, **dq}
+        ax.imshow(ray_image(posed_items(body, sc, new, q, grey=False, arms=False), owner_dir((az, el)), crop, 900))
+        ax.axis("off")
+        ax.set_title(lab, fontsize=19)
+    plt.tight_layout()
+    p = ART / "renders" / f"hip-closeups{args.tag}.png"
+    plt.savefig(p, dpi=55)
     print(p)
 
 
@@ -1290,13 +1430,13 @@ def step_conflict(args):
 
 # ------------------------------------------------------------------------------------------------------------ publish
 PUB = ART / "publish"
-GLB_LIN, GLB_ANG = 0.05, 0.1          # display tessellation of the new pieces (mm, rad): fine, with the surface normals
 GLB_FACES, GLB_FACES_POSED = 30000, 6000   # decimation cap of the unchanged body parts (neutral / posed GLBs)
 SOURCES = ["robot/body/hip-shell/hip_section/pelvis_form.py", "robot/body/hip-shell/hip_section/pelvis_form.bom.yaml",
            "robot/body/leg/package_complete_leg_hip.bom.yaml",   # the leg joint ranges the sliders and design poses use
            "robot/body/leg/thigh_shell.py", "robot/body/leg/thigh_shell.bom.yaml"]   # the thigh top edge fitted under the hip shell
 THIGH_REPORT = ROOT / "artifacts/robot/body/leg/roll-flip/report.json"
-THIGH_EDGE_BEFORE = {"-180": 190.3, "-90": 188.6, "+0": 188.4, "+90": 187.3, "+150": 192.4}   # top edge z before (source 52642cda6)
+THIGH_EDGE_BEFORE = {"-180": 175.4, "-135": 173.9, "-90": 177.1, "-45": 183.1, "+0": 185.0, "+45": 183.6, "+90": 185.1,
+                     "+135": 182.1}   # top edge z of the previous round (source 5e86e9a5b; 52642cda6 had 187-192)
 
 
 def _sha256(p):
@@ -1323,12 +1463,10 @@ def _replaced(q, names):
 
 
 def step_package(args):
-    """Published body: the selected manifest with the parts the core replaces left out and the three pieces added (STEP +
-    closed mesh per piece, declared joint ranges) -> PUB/body.json; neutral full-body GLB (one named node per part, metres;
-    the pieces from their B-rep at linear GLB_LIN / angular GLB_ANG with the surface normals, the unchanged parts decimated
-    above GLB_FACES), posed static GLBs (PUB_POSES), one STEP of the three pieces."""
+    """Published body: the selected manifest with the parts the core replaces left out and the three pieces added (closed
+    mesh per piece, mesh solids like the thigh and arm shells; declared joint ranges) -> PUB/body.json; neutral full-body GLB
+    (one named node per part, metres; the unchanged parts decimated above GLB_FACES), posed static GLBs (PUB_POSES)."""
     import trimesh
-    bd = _bd()
     q = pv()
     t0 = time.time()
     man_path = selected_manifest()
@@ -1337,31 +1475,26 @@ def step_package(args):
     new = _new_parts(q)
     pieces = load_pieces(tuple(new))
     (PUB / "parts").mkdir(parents=True, exist_ok=True)
+    for f in (PUB / "parts").glob("*"):
+        f.unlink()
+    for f in (PUB / "pelvis-shell-parts.step",):
+        if f.exists():
+            f.unlink()
     drop = _replaced(q, [p["name"] for p in man["parts"]])
     man["parts"] = [p for p in man["parts"] if p["name"] not in drop]
     info = {}
     disp = {}
     for k, (n, link, col) in new.items():
-        s = pieces[k]
-        st, mp = PUB / "parts" / f"{n}.step", PUB / "parts" / f"{n}.npz"
-        bd.export_step(s, str(st))
-        tm = []
-        for so in s.solids():
-            v, f = so.tessellate(0.02, 0.15)
-            m = trimesh.Trimesh(np.array([(a.X, a.Y, a.Z) for a in v]), np.array(f), process=True)
-            if m.volume < 0:
-                m.invert()
-            tm.append(m)
-        m = trimesh.util.concatenate(tm) if len(tm) > 1 else tm[0]
+        m = pieces[k]
+        mp = PUB / "parts" / f"{n}.npz"
         np.savez_compressed(mp, vertices=np.asarray(m.vertices, np.float64), faces=np.asarray(m.faces, np.int64))
-        disp[n] = display_mesh(s, GLB_LIN, GLB_ANG)
-        info[n] = dict(piece=k, owning_link=link, valid=bool(s.is_valid), solids=len(s.solids()), faces=len(s.faces()),
-                       brep_volume_mm3=round(float(s.volume), 1), mesh_watertight=bool(m.is_watertight),
-                       display_triangles=len(disp[n].faces))
+        disp[n] = m
+        info[n] = dict(piece=k, owning_link=link, mesh_watertight=bool(m.is_watertight), triangles=len(m.faces),
+                       volume_mm3=round(float(m.volume), 1), sharp_edges=sharp_edge_count(m))
         man["parts"].append(dict(name=n, owning_link=link, role="body_shell", display_group="ape_body_shell",
-                                 display_groups=["ape_body_shell"], native_step=_rel(st), native_step_sha256=_sha256(st),
-                                 mesh=_rel(mp), mesh_sha256=_sha256(mp), mesh_units="mm", bounds_mm=np.round(m.bounds, 3).tolist(),
-                                 volume_mm3=round(float(m.volume), 1), color=col, pelvis_form=k))
+                                 display_groups=["ape_body_shell"], mesh=_rel(mp), mesh_sha256=_sha256(mp), mesh_units="mm",
+                                 bounds_mm=np.round(m.bounds, 3).tolist(), volume_mm3=round(float(m.volume), 1), color=col,
+                                 pelvis_form=k))
     for j in man["joints"]:                              # sliders get the ranges the body definitions declare
         if j["name"] in body.joints and body.joints[j["name"]].get("range_deg"):
             j["range_deg"] = list(body.joints[j["name"]]["range_deg"])
@@ -1375,7 +1508,7 @@ def step_package(args):
         n = p["name"]
         if n in names:
             d = disp[n]
-            m = trimesh.Trimesh(d.vertices, d.faces, vertex_normals=d.metadata["nrm"], process=False)
+            m = trimesh.Trimesh(d.vertices, d.faces, vertex_normals=d.metadata.get("nrm", d.vertex_normals), process=False)
         else:
             m = body.mesh(n).copy()
             if p.get("placement_offset_mm"):
@@ -1404,11 +1537,30 @@ def step_package(args):
         f = PUB / ("assembly.glb" if slug is None else f"posed-{slug}.glb")
         f.write_bytes(trimesh.exchange.gltf.export_glb(sc, include_normals=True))
         print(f, f.stat().st_size // 1024, "kB", f"{time.time() - t0:.0f}s", flush=True)
-    bd.export_step(bd.Compound(children=[pieces[k] for k in new]), str(PUB / "pelvis-shell-parts.step"))
-    (PUB / "package.json").write_text(json.dumps(dict(pieces=info, glb=dict(linear_mm=GLB_LIN, angular_rad=GLB_ANG,
-                                                                            body_faces_cap=GLB_FACES, posed_faces_cap=GLB_FACES_POSED),
+    (PUB / "package.json").write_text(json.dumps(dict(pieces=info, glb=dict(body_faces_cap=GLB_FACES, posed_faces_cap=GLB_FACES_POSED),
                                                       seconds=round(time.time() - t0, 1)), indent=1))
     print("packaged", PUB, f"{time.time() - t0:.0f}s")
+
+
+def sharp_edge_count(m, deg=(20.0, 30.0, 45.0)):
+    """Mesh edges across which the surface turns by more than each threshold, measured with the exact surface normals of
+    the field at the edge's two ends (a rounded rim of radius r turns by about edge length / r: RIM 1.2 at ~0.3 mm about
+    14 deg; a sharp edge 60-120 deg). The angle between the two triangles' own normals is listed beside it: decimation
+    leaves sliver triangles whose normals scatter on flat ground (triangle_dihedral)."""
+    E = m.edges_unique
+    N = m.metadata.get("nrm")
+    a = np.degrees(m.face_adjacency_angles)
+    out = {}
+    if N is not None:
+        t_ = np.degrees(np.arccos(np.clip(np.einsum("ij,ij->i", N[E[:, 0]], N[E[:, 1]]), -1, 1)))
+        out = {f">{d:g}deg": int((t_ > d).sum()) for d in deg} | {"max_deg": round(float(t_.max()), 1), "edges": int(len(E))}
+        L = np.linalg.norm(m.vertices[E[:, 0]] - m.vertices[E[:, 1]], axis=1)
+        tu = t_ > 10.0
+        r_ = L[tu] / np.radians(t_[tu])                  # local bend radius along the edge: rounded rim ~ its radius, sharp ~ 0
+        out |= {"bend_radius_at_turning_edges_mm": dict(p01=round(float(np.percentile(r_, 1)), 3), p10=round(float(np.percentile(r_, 10)), 3),
+                                                        min=round(float(r_.min()), 3), n=int(tu.sum())),
+                "edges_bend_radius_under_0p25mm": int((r_ < 0.25).sum())}
+    return out | {"triangle_dihedral": {f">{d:g}deg": int((a > d).sum()) for d in deg} | {"max_deg": round(float(a.max()), 1)}}
 
 
 def _m(name, value, unit, condition=None):
@@ -1418,15 +1570,22 @@ def _m(name, value, unit, condition=None):
     return out
 
 
-LIMITS = ("Form study: no screws, bosses or print split for the new pieces. Sized to the 151 library poses only (range-end "
-          "and stress poses do not drive the form). The leg cavity under each moving piece is open below and to the front "
-          "and back (the thigh swings there); at standing the space the thigh needs at hip pitch -85 / +45 stays empty in "
-          "front of and behind the drum. The cap opening about each yaw axis (the yaw link's column, inside the torso) is the "
-          "only other opening of the shells. Seam walls are 0.85 mm (2 lines of the 0.4 nozzle) to fit between the pitch "
-          "case and the battery cells; the battery cradle is re-cut under them (step cradle). At the slot's inboard end the "
-          "yaw-to-pitch bracket plate / arms and the pitch case end pass through the piece's walls (static fit, 0.3 mm). "
-          "Edges are sharp (OpenCascade took none of the rim fillets). At hip yaw +-40 the piece's skin stands proud of the "
-          "core's (the skin is not round about the yaw axis). Clearances are coarse point samples (about 0.7 mm apart), not exact B-rep.")
+LIMITS = ("Form study: no screws, bosses or print split for the new pieces; mesh solids (closed triangle meshes, like the thigh "
+          "and arm shells), no STEP. Sized to the 151 library poses only (range-end and stress poses do not drive the form). "
+          "The leg cavity under each moving piece is open below, to the front and to the back (the thigh swings there); the "
+          "core's leg openings beside its keel continue it. The cap opening about each yaw axis (the yaw link's column, inside "
+          "the torso) is the only other opening of the shells. Seam walls are 0.85 mm (2 lines of the 0.4 nozzle) to fit "
+          "between the pitch case and the battery cells; the battery cradle is re-cut under them (step cradle). The "
+          "yaw-to-pitch bracket plate and the pitch case end pass the piece's walls at the slot's inboard end through "
+          "round-ended cut-outs (static fit, 0.3 mm). At hip yaw +-40 the piece's skin stands out of the body outline (forced: "
+          "the skin is not round about the hip yaw axis, which lies 22.6 mm inside the side skin but 41.5 behind the front "
+          "and 45 in front of the back; a skin round about it would bulge 19 mm out at the side or cut 19 mm into the "
+          "front). The hip piece's skin is a band of 12 mm in front (z 238.7..250.5) over the drum set back 21 mm behind it "
+          "(forced: the thigh at the deep flexions lies in front of the drum up to 18.6 mm above the pitch axis, z 237.6, and "
+          "the pitch case top at z 249 puts the seam cap at 250.5). The core's keel between the legs reaches down to z 206 "
+          "(forced: battery cells 08 / 09 at |x| 10.8, z 209..250, their fin at z 206.4) while the cavity edge beside it "
+          "is at z 238.7 / 223.5: the leg openings rise from the keel to it in a quarter ellipse. Clearances are coarse point "
+          "samples (about 0.7 mm apart), not exact B-rep.")
 
 
 CRADLE = "combined__stage2_lower_pelvis_battery_cradle"   # tool setting: the carrier whose later re-cut this step sizes
@@ -1493,8 +1652,8 @@ def step_record(args):
                      ("core_vs_yaw_link_parts_turning", "Core to yaw-link part turning over the yaw range:")):
         for n, (d, a) in list(cl[key].items())[:4]:
             rows_c.append(_m(f"{lab} {n}", round(d, 2), "mm", f"at yaw {a:g}"))
-    rows_p = [_m(f"{n}: B-rep volume", v["brep_volume_mm3"], "mm3", f"{v['solids']} solid(s), {v['faces']} faces, valid {v['valid']}, "
-                 f"link {v['owning_link']}") for n, v in pk["pieces"].items()]
+    rows_p = [_m(f"{n}: mesh volume", v["volume_mm3"], "mm3", f"closed {v['mesh_watertight']}, {v['triangles']} triangles, link "
+                 f"{v['owning_link']}") for n, v in pk["pieces"].items()]
     rows_p += [_m("Connector slot: inboard side / yoke", [q["X_S0"], YOKE_X[0], YOKE_X[1]], "mm (x)", "the slot runs from x "
                   f"{q['X_S0']:g} out through the skin; the yoke spans x {YOKE_X[0]:g}..{YOKE_X[1]:g} ({YOKE_X[1] - YOKE_X[0]:.1f} mm), the "
                   "yaw-to-pitch bracket arms hang down at x 54..60 and the roll case comes to 15.1 mm from the pitch axis at x 56..59"),
@@ -1504,16 +1663,29 @@ def step_record(args):
                _m("Seam walls (piece / gap / core)", [q["WS"], q["G"], q["WS"]], "mm",
                   f"radii about the yaw axis {form['seam_walls_mm']['piece']} / {form['seam_walls_mm']['core']}; yaw-link parts reach 45.4, cells 48.3")]
     aft = te["top_edge_z"]
-    rows_f = [_m(f"Thigh top edge at {k} deg (0 outboard, -90 front, +90 back, 180 inboard)", aft.get(k, aft.get(k.replace("+150", "+135"))),
-                 "mm (z)", f"was {v:g}") for k, v in THIGH_EDGE_BEFORE.items() if k in aft]
+    req = te["top_required_z"]
+    rows_f = [_m(f"Thigh top edge at {k} deg (0 outboard, -90 front, +90 back, 180 inboard)", aft[k], "mm (z)",
+                 f"was {v:g}; the free space allows {req.get(k)} (hip shell, yellow / green connector sweeps); the 3-harmonic "
+                 "calm edge with its peak / dip / slope caps holds it under that") for k, v in THIGH_EDGE_BEFORE.items() if k in aft]
     rows_f += [_m("Thigh top edge range", te["top_edge_range_z"], "mm (z)", "3 harmonics; peak / dip caps "
                   f"{te['top_edge_limits']['peak_above_mean_mm']} / {te['top_edge_limits']['dip_below_mean_mm']} mm"),
                _m("Battery cradle material in the seam walls (to re-cut)", cr["lost"]["volume_mm3"], "mm3",
                   f"of {cr['volume_mm3']:g}; |x| {cr['lost'].get('abs_x')}, z {cr['lost'].get('z')}, at most {cr['lost'].get('max_depth_mm')} mm deep")]
-    rend = [ART / "renders" / "owner-views.png", ART / "renders" / "kit-views.png"]
+    rend = [ART / "renders" / "owner-views.png", ART / "renders" / "kit-views.png", ART / "renders" / "hip-closeups.png",
+            ART / "renders" / "rim-sections.png"]
+    rm = json.loads((ART / "rims.json").read_text())
+    rows_p += [_m(f"{k}: local bend radius along the mesh edges where the surface turns (p01 / p10)",
+                  [v["bend_radius_at_turning_edges_mm"]["p01"], v["bend_radius_at_turning_edges_mm"]["p10"]], "mm",
+                  f"{v['edges_bend_radius_under_0p25mm']} of {v['edges']} edges bend tighter than 0.25 mm (surface normals of the field "
+                  f"at both ends of each edge); every convex edge rounded RIM {q['RIM']:g} mm, the leg openings RIM_OPEN "
+                  f"{q['RIM_OPEN']:g} mm, cuts through one wall BULL x the wall, by the rounded booleans of the fields")
+               for k, v in rm.items() if isinstance(v, dict) and k != "L_hip"]
+    rows_c += [_m(f"Hip piece skin out of the body outline at yaw {a}", [v["max_mm"], v["p95_mm"]], "mm (max, p95)",
+                  f"share of its outer skin more than 1 mm out: {v['area_share_proud_over_1mm']}")
+               for a, v in cl.get("piece_skin_proud_of_body_outline_at_yaw", {}).items() if a in ("-40", "-20", "+20", "+40")]
     posed = [(lab, PUB / f"posed-{slug}.glb") for lab, slug, _ in q["PUB_POSES"]]
-    data = [PUB / "report.json", PUB / "body.json", PUB / "pelvis-shell-parts.step", ART / "clearance.json", ART / "cradle.json"] + \
-        [PUB / "parts" / f"{n}.{e}" for n, _, _ in new.values() for e in ("step", "npz")]
+    data = [PUB / "report.json", PUB / "body.json", ART / "clearance.json", ART / "cradle.json", ART / "rims.json"] + \
+        [PUB / "parts" / f"{n}.npz" for n, _, _ in new.values()]
     slug = lambda f: _rel(f).replace("/", "-").replace(".", "-").replace("_", "-").lower()  # noqa: E731
     sid, title = q["PUB_STUDY_ID"], q["PUB_TITLE"]
     assets = ([{"id": "neutral", "title": "Complete body with the pelvis shell core and hip pieces (neutral)", "kind": "model",
@@ -1521,9 +1693,11 @@ def step_record(args):
               + [{"id": slug(f), "title": lab, "kind": "model", "path": _rel(f)} for lab, f in posed]
               + [{"id": slug(f), "title": f.stem.replace("-", " "), "kind": "image", "path": _rel(f)} for f in rend if f.exists()]
               + [{"id": slug(f), "title": f.name, "kind": "data", "path": _rel(f)} for f in data])
-    one = ("One closed calm skin for torso and pelvis (one B-spline surface), cut along seams of revolution about each hip yaw "
+    one = ("One closed calm skin for torso and pelvis (closed-form), cut along seams of revolution about each hip yaw "
            "axis into a fixed core and two yaw-turning pieces; each shell closes in itself with its own seam wall (0.85 mm, a "
-           "0.45 mm hairline between), so at any yaw nothing inside shows. Each moving piece closes under its pitch motor with "
+           "0.45 mm hairline between), so at any yaw nothing inside shows. Every rim is rounded by construction (each shell "
+           "is one signed distance field with rounded booleans). The core's leg openings rise from its keel in one curve "
+           "into the hip piece's cavity edge. Each moving piece closes under its pitch motor with "
            f"a drum about the pitch axis (radius {q['R_DO']:g}); its only opening is the connector slot for the yellow "
            f"pitch-to-roll yoke (an arch about the pitch axis from x {q['X_S0']:g} out). The thigh swings in the "
            "cavity under the piece (front and back ceilings sized to the 151 library poses). The thigh shells' top edge is "
@@ -1562,7 +1736,7 @@ def step_record(args):
                 "model_units": "m",
                 "views": [{"label": "Complete body with core and hip pieces (neutral; sliders move hip and knee joints)",
                            "model_path": _rel(PUB / "assembly.glb")}] + [{"label": lab, "model_path": _rel(f)} for lab, f in posed],
-                "parts_path": _rel(PUB / "body.json"), "step_path": _rel(PUB / "pelvis-shell-parts.step"), "report_path": _rel(PUB / "report.json"),
+                "parts_path": _rel(PUB / "body.json"), "report_path": _rel(PUB / "report.json"),
                 "show_shells": True, "motion_controls": list(q["PUB_MOTION"]),
                 "motion_note": "Slider ranges are the declared joint ranges (inspection commands, not qualified travel); the form was sized "
                                "on the 151 library poses, which go to hip pitch -85 / +45 (see the static climb-step / deep-squat views). Parts: "
@@ -1579,12 +1753,11 @@ def step_record(args):
 
 def cli():
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["uncut", "inside", "build", "pieces", "clear", "kit", "owner", "cradle", "why",
+    ap.add_argument("step", choices=["uncut", "inside", "build", "pieces", "clear", "kit", "owner", "close", "rims", "normals", "cradle", "why",
                                      "conflict", "package", "record"])
     ap.add_argument("--tag", default="")
     ap.add_argument("--px", type=int, default=1100, help="conflict: ray grid size per panel (longest side)")
     ap.add_argument("--dpi", type=int, default=200, help="conflict: saved dpi (18 x 7.4 in)")
-    ap.add_argument("--rims", action="store_true", help="build: try the rim rounds (OpenCascade took 0 of 264 edges in 15 min on 2026-11-25: off by default)")
     ap.add_argument("--set", action="append", default=[], help="NAME=VALUE: a what-if variant (own B-rep folder, see --tag)")
     a = ap.parse_args()
     for kv in a.set:
@@ -1593,165 +1766,13 @@ def cli():
             P[k] = float(v)
         except ValueError:
             P[k] = v
-    if a.set:
-        BREP["dir"] = SCR / f"brep{a.tag}"
+    if a.set or a.tag:
+        MESH["dir"] = SCR / f"mesh{a.tag}"
     t = time.time()
-    {"uncut": step_uncut, "inside": step_inside, "build": step_build, "pieces": step_pieces, "clear": step_clear, "kit": step_kit, "owner": step_owner, "cradle": step_cradle, "why": step_why,
+    {"uncut": step_uncut, "inside": step_inside, "build": step_build, "pieces": step_pieces, "clear": step_clear, "kit": step_kit, "owner": step_owner, "close": step_close, "rims": step_rims, "normals": step_normals, "cradle": step_cradle, "why": step_why,
      "conflict": step_conflict, "package": step_package, "record": step_record}[a.step](a)
     print(f"{time.time() - t:.0f}s")
 
-
-
-# ------------------------------------------------------------------------------------------------------------ B-rep
-def _bd():
-    import build123d as bd
-    return bd
-
-
-def grid_solid(G, axis=2):
-    """Closed solid from a grid of planar rows (each row a closed section in a plane of constant coordinate `axis`): each
-    row a periodic interpolating B-spline curve, lofted (smooth, not ruled) into one B-spline side face with the first and
-    last sections as exact planar caps."""
-    bd = _bd()
-    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire
-    from OCP.BRepOffsetAPI import BRepOffsetAPI_ThruSections
-    from OCP.GeomAPI import GeomAPI_Interpolate
-    from OCP.TColgp import TColgp_HArray1OfPnt
-    from OCP.TColStd import TColStd_HArray1OfReal
-    from OCP.gp import gp_Pnt
-    ts = BRepOffsetAPI_ThruSections(True, False, 1e-6)
-    for row in G:
-        arr = TColgp_HArray1OfPnt(1, len(row))
-        for i, q in enumerate(row):
-            arr.SetValue(i + 1, gp_Pnt(*map(float, q)))
-        par = TColStd_HArray1OfReal(1, len(row) + 1)          # periodic: one more parameter than points (the closure)
-        for i in range(len(row) + 1):
-            par.SetValue(i + 1, i / len(row))
-        it = GeomAPI_Interpolate(arr, par, True, 1e-6)
-        it.Perform()
-        ts.AddWire(BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(it.Curve()).Edge()).Wire())
-    ts.CheckCompatibility(False)
-    ts.Build()
-    if not ts.IsDone():
-        raise RuntimeError("loft failed")
-    s = bd.Solid(ts.Shape())
-    if s.volume < 0:
-        s = bd.Solid(s.wrapped.Reversed())
-    return s
-
-
-def bspline_solid(G, s_v=None):
-    """Closed solid bounded by ONE bicubic B-spline surface interpolating the pole-capped grid G (nv, nu, 3): periodic in u
-    (around), clamped in v (bottom pole to top pole), built like a sphere (seam edge + two degenerate pole edges)."""
-    bd = _bd()
-    from scipy.interpolate import make_interp_spline
-    from OCP.BRep import BRep_Builder
-    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace
-    from OCP.Geom import Geom_BSplineSurface
-    from OCP.ShapeFix import ShapeFix_Solid
-    from OCP.TColgp import TColgp_Array2OfPnt
-    from OCP.TColStd import TColStd_Array1OfInteger, TColStd_Array1OfReal
-    from OCP.TopoDS import TopoDS_Shell, TopoDS_Solid
-    from OCP.gp import gp_Pnt
-    nv, nu = G.shape[:2]
-    u = np.arange(nu + 1) / nu
-    su = make_interp_spline(u, np.concatenate([G, G[:, :1]], 1), k=3, bc_type="periodic", axis=1)
-    Cu = np.moveaxis(su.c, 0, 1)[:, :nu]                 # (nv, nu, 3) periodic poles per row
-    tu = su.t[3:3 + nu + 1]
-    if s_v is None:
-        d = np.linalg.norm(np.diff(G.mean(1), axis=0), axis=1) + np.linalg.norm(np.diff(G[:, 0], axis=0), axis=1)
-        s_v = np.r_[0, np.cumsum(d)] / d.sum()
-    sv = make_interp_spline(s_v, Cu, k=3, axis=0)
-    C = sv.c                                            # (nv, nu, 3), v axis first
-    kv, mv = np.unique(sv.t, return_counts=True)
-    poles = TColgp_Array2OfPnt(1, C.shape[0], 1, nu)    # (v rows) x (u columns): OCC index (u, v) -> build with u first
-    poles = TColgp_Array2OfPnt(1, nu, 1, C.shape[0])
-    for a in range(nu):
-        for b in range(C.shape[0]):
-            poles.SetValue(a + 1, b + 1, gp_Pnt(*map(float, C[b, a])))
-    UK, UM = TColStd_Array1OfReal(1, nu + 1), TColStd_Array1OfInteger(1, nu + 1)
-    for i, t in enumerate(tu):
-        UK.SetValue(i + 1, float(t)); UM.SetValue(i + 1, 1)
-    VK, VM = TColStd_Array1OfReal(1, len(kv)), TColStd_Array1OfInteger(1, len(kv))
-    for i, (t, m) in enumerate(zip(kv, mv)):
-        VK.SetValue(i + 1, float(t)); VM.SetValue(i + 1, int(m))
-    S = Geom_BSplineSurface(poles, UK, VK, UM, VM, 3, 3, True, False)
-    face = BRepBuilderAPI_MakeFace(S, 1e-6).Face()
-    B = BRep_Builder()
-    sh = TopoDS_Shell(); B.MakeShell(sh); B.Add(sh, face)
-    so = TopoDS_Solid(); B.MakeSolid(so); B.Add(so, sh)
-    fx = ShapeFix_Solid(so); fx.Perform()
-    out = bd.Solid(fx.Solid())
-    if out.volume < 0:
-        out = bd.Solid(out.wrapped.Reversed())
-    return out
-
-
-def skin_solid(q, off=0.0, nu=120, nv=90):
-    G = skin_grid(q, nu, nv)
-    if off:
-        Gd = skin_grid(q, nu, nv)
-        G = G - off * grid_normals(Gd)
-    return bspline_solid(G)
-
-
-def boolean(kind, a, tools, fuzzy=1e-4):
-    bd = _bd()
-    from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
-    from OCP.TopTools import TopTools_ListOfShape
-    alg = {"cut": BRepAlgoAPI_Cut, "common": BRepAlgoAPI_Common, "fuse": BRepAlgoAPI_Fuse}[kind]()
-    la, lb = TopTools_ListOfShape(), TopTools_ListOfShape()
-    la.Append(a.wrapped)
-    for t in tools:
-        lb.Append(t.wrapped)
-    alg.SetArguments(la)
-    alg.SetTools(lb)
-    alg.SetFuzzyValue(fuzzy)
-    alg.SetNonDestructive(True)
-    alg.Build()
-    if not alg.IsDone():
-        raise RuntimeError(f"boolean {kind} failed")
-    return bd.Compound(alg.Shape())
-
-
-def display_mesh(shape, lin=0.05, ang=0.1):
-    """Triangles of a shape with the surface's own normals: trimesh with metadata['nrm']."""
-    import trimesh
-    from OCP.BRep import BRep_Tool
-    from OCP.BRepGProp import BRepGProp_Face
-    from OCP.BRepMesh import BRepMesh_IncrementalMesh
-    from OCP.TopAbs import TopAbs_REVERSED
-    from OCP.TopLoc import TopLoc_Location
-    from OCP.gp import gp_Pnt, gp_Vec
-    BRepMesh_IncrementalMesh(shape.wrapped, lin, False, ang, True)
-    V, Fc, N = [], [], []
-    k = 0
-    for f in shape.faces():
-        loc = TopLoc_Location()
-        tri = BRep_Tool.Triangulation_s(f.wrapped, loc)
-        if tri is None:
-            continue
-        T = loc.Transformation()
-        prop = BRepGProp_Face(f.wrapped)
-        rev = f.wrapped.Orientation() == TopAbs_REVERSED
-        n = tri.NbNodes()
-        for i in range(1, n + 1):
-            pnt = tri.Node(i).Transformed(T)
-            uv = tri.UVNode(i)
-            pp, nv = gp_Pnt(), gp_Vec()
-            prop.Normal(uv.X(), uv.Y(), pp, nv)
-            if nv.Magnitude() > 1e-12:
-                nv.Normalize()
-            nv = nv.Transformed(T)
-            V.append((pnt.X(), pnt.Y(), pnt.Z()))
-            N.append((nv.X(), nv.Y(), nv.Z()))
-        for j in range(1, tri.NbTriangles() + 1):
-            a, b, c = tri.Triangle(j).Get()
-            Fc.append((k + a - 1, k + c - 1, k + b - 1) if rev else (k + a - 1, k + b - 1, k + c - 1))
-        k += n
-    m = trimesh.Trimesh(np.array(V), np.array(Fc, np.int64), process=False)
-    m.metadata["nrm"] = np.array(N)
-    return m
 
 
 if __name__ == "__main__":
