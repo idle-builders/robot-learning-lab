@@ -661,6 +661,8 @@ TOP_SLOPE_MAX = CFG["TOP_SLOPE_MAX"]
 TOP_RING_Z = CFG["TOP_RING_Z"]
 TOP_EDGE_KNOTS = CFG["TOP_EDGE_KNOTS"]   # [] = the Fourier edge (EDGE_K harmonics); else a periodic spline through these angles
 TOP_EDGE_CURV = CFG["TOP_EDGE_CURV"]
+TOP_EDGE_SHAPE = CFG["TOP_EDGE_SHAPE"]   # "monotone": one low and one high region (monotone_edge); "spline" / "fourier" as before
+TOP_EDGE_LOW_DEG, TOP_EDGE_HIGH_DEG = CFG["TOP_EDGE_LOW_DEG"], CFG["TOP_EDGE_HIGH_DEG"]
 # Knee edge (owner 2026-11-23: "the shells can go as close together so that at the maximum knee they basically touch";
 # "same on the front, huge gap"; the leg one continuous calm shell, the minimal joint exposed). Was one tilted plane at
 # z 136.5 (front) .. 150.5 (back), ending above the knee hub, 17-26 mm from the shin covers. Now the edge is one smooth
@@ -776,6 +778,49 @@ def spline_edge(req, knots_deg, dsdth, curv, slope, peak=None, dip=None):
     if not res.success:
         raise RuntimeError(res.message)
     return th, A @ res.x, res.x
+
+
+def monotone_edge(req, dsdth, curv, slope, low_deg, high_deg):
+    """Calm top edge z(theta) with exactly one low region and one high region (owner 2026-11-26: "the thigh top shell
+    increase was worse with more valleys and peaks again"): the heights per angle bin as the variables of a linear program,
+    as high on average as it allows on the safe side of req at every angle, |dz/ds| <= slope and |d2z/ds2| <= curv along
+    the edge, and z never falling from the lowest angle to the highest one either way round (plateaus allowed, no dip or
+    notch anywhere). The lowest / highest angles are chosen among low_deg x high_deg (deg) by the largest mean height.
+    -> (theta, z, (low deg, high deg))."""
+    from scipy.optimize import linprog
+    from scipy import sparse
+    n = EDGE_NTH
+    th = (np.arange(n) + 0.5) / n * 2 * np.pi - np.pi
+    h = th[1] - th[0]
+    I = sparse.identity(n, format="csr")
+    Rp = sparse.csr_matrix((np.ones(n), (np.arange(n), (np.arange(n) + 1) % n)), shape=(n, n))
+    Rm = sparse.csr_matrix((np.ones(n), (np.arange(n), (np.arange(n) - 1) % n)), shape=(n, n))
+    D1 = sparse.diags(1 / (2 * h * dsdth)) @ (Rp - Rm)
+    D2 = sparse.diags(1 / (h * dsdth) ** 2) @ (Rp - 2 * I + Rm)
+    base = [I, D1, -D1, D2, -D2]
+    rhs0 = [req, *[np.full(n, float(slope))] * 2, *[np.full(n, float(curv))] * 2]
+    deg = np.degrees(th)
+    best = None
+    for lo in low_deg:
+        for hi in high_deg:
+            a, b = int(np.argmin(np.abs(deg - lo))), int(np.argmin(np.abs(deg - hi)))
+            up = [(a + k) % n for k in range((b - a) % n)]            # lowest -> highest, forward: z rises
+            dn = [(b + k) % n for k in range((a - b) % n)]            # highest -> lowest, forward: z falls
+            rows = [(k, (k + 1) % n, 1.0) for k in up] + [(k, (k + 1) % n, -1.0) for k in dn]
+            M = sparse.lil_matrix((len(rows), n))
+            for r, (k, k1, sg) in enumerate(rows):                   # sg (z_k - z_k1) <= 0
+                M[r, k], M[r, k1] = sg, -sg
+            A = sparse.vstack(base + [M.tocsr()]).tocsr()
+            res = linprog(-np.ones(n), A_ub=A, b_ub=np.concatenate(rhs0 + [np.zeros(len(rows))]), bounds=[(None, None)] * n,
+                          method="highs")
+            if res.success and (best is None or res.x.mean() > best[1].mean()):
+                best = ((lo, hi), res.x.copy(), up, dn)
+    if best is None:
+        raise RuntimeError("monotone_edge: no feasible edge")
+    (lo, hi), z, up, dn = best
+    for path, f in ((up, np.maximum), (dn, np.minimum)):              # solver tolerance: exactly monotone
+        z[path] = f.accumulate(z[path])
+    return th, z, (lo, hi)
 
 
 def edge_shape(th, z, ring_z=TOP_RING_Z):
@@ -1082,7 +1127,10 @@ def edge_cut(body, tube, stations_, covers):
     req_t = np.where(np.isnan(req_h), req_t, np.minimum(req_t, req_h))
     th0 = (np.arange(EDGE_NTH) + 0.5) / EDGE_NTH * 2 * np.pi - np.pi
     _, dsdth = edge_shape(th0, np.zeros(EDGE_NTH))
-    if TOP_EDGE_KNOTS:
+    if TOP_EDGE_SHAPE == "monotone":
+        th, zt, lohi = monotone_edge(req_t, dsdth, TOP_EDGE_CURV, TOP_SLOPE_MAX, TOP_EDGE_LOW_DEG, TOP_EDGE_HIGH_DEG)
+        kv = []
+    elif TOP_EDGE_SHAPE == "spline" and TOP_EDGE_KNOTS:
         th, zt, kv = spline_edge(req_t, TOP_EDGE_KNOTS, dsdth, TOP_EDGE_CURV, TOP_SLOPE_MAX, peak=TOP_PEAK_CAP, dip=TOP_DIP_CAP)
     else:
         th, zt, kv = fourier_edge(req_t, top=True, dsdth=dsdth, peak=TOP_PEAK_CAP, dip=TOP_DIP_CAP, slope=TOP_SLOPE_MAX)
@@ -1091,12 +1139,17 @@ def edge_cut(body, tube, stations_, covers):
     deg = np.degrees(th)
     def at(z):
         return {f"{d:+d}": round(float(np.interp(d, deg, z)), 1) for d in (-180, -135, -90, -45, 0, 45, 90, 135)}
-    info = dict(harmonics=None if TOP_EDGE_KNOTS else EDGE_K,
+    info = dict(top_edge_kind=TOP_EDGE_SHAPE, top_edge_low_high_deg=list(lohi) if TOP_EDGE_SHAPE == "monotone" else None,
+                harmonics=None if TOP_EDGE_KNOTS or TOP_EDGE_SHAPE == "monotone" else EDGE_K,
                 top_edge_spline=dict(knots_deg=list(TOP_EDGE_KNOTS), values_z=[round(float(v), 2) for v in kv],
-                                     curvature_per_mm=TOP_EDGE_CURV) if TOP_EDGE_KNOTS else None,
+                                     curvature_per_mm=TOP_EDGE_CURV) if TOP_EDGE_KNOTS and TOP_EDGE_SHAPE == "spline" else None,
                 top_edge_limits=dict(peak_above_mean_mm=TOP_PEAK_CAP, dip_below_mean_mm=TOP_DIP_CAP,
                 slope_mm_per_mm=TOP_SLOPE_MAX, arc_at_z=TOP_RING_Z), top_edge_shape=edge_shape(th, zt)[0],
                 knee_edge=kinfo, top_edge_z=at(zt), top_required_z=at(req_t), bottom_edge_z=at(zb),
+                top_edge_z_every_5deg={f"{d:+d}": round(float(np.interp(d, deg, zt)), 2) for d in range(-180, 180, 5)},
+                top_required_z_every_5deg={f"{d:+d}": round(float(np.interp(d, deg, req_t)), 2) for d in range(-180, 180, 5)},
+                top_edge_direction_changes=int(np.sum(np.diff(np.sign(np.r_[(d_ := np.diff(np.r_[zt, zt[0]]))[np.abs(d_) > 1e-6],
+                                                                            d_[np.abs(d_) > 1e-6][:1]])) != 0)),
                 top_edge_range_z=[round(float(zt.min()), 1), round(float(zt.max()), 1)],
                 bottom_edge_range_z=[round(float(zb.min()), 1), round(float(zb.max()), 1)],
                 top_shell_given_up_mm=round(float(np.mean(req_t - zt)), 2),

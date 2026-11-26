@@ -212,6 +212,15 @@ config:
   TOP_EDGE_CURV:
     value: 0.04
     doc: '1/mm: |d2z/ds2| along the edge (s = arc length round the outer skin at TOP_RING_Z), bends of at least 25 mm radius in the developed edge: one calm curve, no notch'
+  TOP_EDGE_SHAPE:
+    value: monotone
+    doc: 'top edge kind: "monotone" (since 2026-11-26, owner: "the thigh shell slope up did not happen at all, rather the thigh top shell increase was worsed with more valeys and peaks again. thats worse than before"): one low region inboard and one high region, z never falling from the lowest angle to the highest one either way round (monotone_edge: the heights per degree as a linear program under the free space, TOP_SLOPE_MAX and TOP_EDGE_CURV; plateaus allowed, no dip or notch); "spline" (the 16-value periodic spline of 6d3b32ede, TOP_EDGE_KNOTS: it rang into local valleys and peaks); "fourier" (EDGE_K harmonics)'
+  TOP_EDGE_LOW_DEG:
+    value: [-180.0, -170.0, -160.0, -150.0, -140.0, -130.0, -120.0, 160.0, 170.0]
+    doc: deg about the shell axis (0 outboard, -90 front, +90 back, 180 inboard) the edge's lowest point may sit at (inboard, under the core keel); the program picks the one with the highest mean edge
+  TOP_EDGE_HIGH_DEG:
+    value: [-90.0, -60.0, -30.0, 0.0, 30.0, 60.0, 75.0, 90.0, 105.0, 120.0, 135.0]
+    doc: deg the edge's highest point may sit at (outside, front or back); the program picks as for TOP_EDGE_LOW_DEG
   TOP_RING_Z:
     value: 190.0
     doc: the arc length round the outer skin is taken at this height (the roll axis, mid-band)
