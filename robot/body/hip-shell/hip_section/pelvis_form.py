@@ -22,7 +22,10 @@ cubes with every vertex moved onto the exact level (closed triangle meshes: mesh
            between the same ceilings. Walls WL round the cavity. Sized to the 151 library poses only.
   core     the skin outside both seams, less a leg opening on each side of the central keel (front and back): one quarter
            ellipse in the front / back view from the keel's side up to the hip piece's own cavity edge (K_*, KB_*), so the
-           lower edge of core and piece is one curve; the keel keeps the battery cells between the legs.
+           lower edge of core and piece is one curve (beside the seam ends it meets the piece's edge and falls away in one
+           smootherstep, seam_drop); the keel keeps the battery cells between the legs, its bridge rounded KR (keel_round).
+  rounds   every rim RIM; the leg openings RIM_OPEN; the piece's seam-end edges LIP (lip_round) and the drum's inboard
+           corners R_DC under the skin (corner_round): what swings out of the body outline at hip yaw +-40 is rounded.
   wall     WALL inside the skin, WS at the seams, WL round the leg cavity.
   values   every configured value is in pelvis_form.bom.yaml (config:), read through bom_config.
 
@@ -569,6 +572,34 @@ def cavity_sd(q, zone):
     return _CAV_SD[key]
 
 
+def seam_drop(q, rho):
+    """Core's leg-opening edge beside a seam end, relative to the hip piece's own cavity edge (mm, + up), as a function of
+    the distance rho from the hip yaw axis: 0 at the seam (the core's edge meets the piece's), one smootherstep down to
+    -K_DROP at S_R + K_W (below the skin there, so the arch beside the keel takes over in the rounded union). Replaces a
+    strip of constant height and width K_W, whose sides read as a box step under the core's ledge (owner 2026-11-26, 17)."""
+    rho = np.asarray(rho, float)
+    return q["K_DROP"] * smootherstep(1.0 - (rho - q["S_R"]) / q["K_W"]) - q["K_DROP"]
+
+
+_DROP_SD = {}
+
+
+def above_drop(q, z0, rho, z):
+    """Signed distance (+ above) of (rho, z) to the edge z0 + seam_drop(rho) in the (rho, z) half plane about the yaw
+    axis: a raster of 0.05 mm (distance transform, cached per value set), so the steep fall reads as a distance, not a
+    height."""
+    from scipy import ndimage as nd
+    key = tuple(q[k] for k in ("S_R", "K_W", "K_DROP"))
+    if key not in _DROP_SD:
+        st = 0.05
+        R, H = np.meshgrid(np.arange(0.0, 120.0, st), np.arange(-120.0, 60.0, st))
+        m = H < seam_drop(q, R)
+        sd = np.where(m, -nd.distance_transform_edt(m), nd.distance_transform_edt(~m)) * st
+        _DROP_SD[key] = (nd.gaussian_filter(sd, RASTER_SMOOTH / st).astype(np.float32), st)
+    sd, st = _DROP_SD[key]
+    return _bilinear(sd, st, -120.0, 0.0, np.asarray(z, float) - z0, rho)
+
+
 def leg_material(q, X):
     """Signed distance (- inside) of the moving piece's material left by the leg cavity (right yaw-link frame): the drum-zone
     outline inboard of X_S0, the slot outline from there out; the drum's end face rounded RIM, the slot's end wall filleted
@@ -601,11 +632,32 @@ def plug_sd(q, X):
     return np.minimum(plate, case)
 
 
+def corner_round(q, a):
+    """Round (mm) of the piece's edges between its seam face and the leg cavity at skin distance a (sd_skin, - inside):
+    RIM_OPEN at the skin (the opening's outline), R_DC from DC_DEPTH under it (the drum's inboard front and back corners,
+    which swing out when the piece turns: rounded in plan about the yaw axis), one smootherstep between."""
+    return q["RIM_OPEN"] + (q["R_DC"] - q["RIM_OPEN"]) * smootherstep(-np.asarray(a, float) / q["DC_DEPTH"])
+
+
+def lip_round(q, rho):
+    """Round (mm) of the piece's edge between its skin and its seam face at distance rho from the yaw axis: RIM where the
+    seam runs over the side (rho < LIP_R0: the piece's skin there stays within ~2 mm of the body outline at any yaw), LIP
+    at the seam's front and back ends (rho > LIP_R1: the band's top and end stand out of the outline when the piece turns,
+    owner 2026-11-26, 16: 'round this down'), one smootherstep between."""
+    return q["RIM"] + (q["LIP"] - q["RIM"]) * smootherstep((np.asarray(rho, float) - q["LIP_R0"]) / (q["LIP_R1"] - q["LIP_R0"]))
+
+
+def piece_outer(q, a, s, m, rho):
+    """The piece's outer solid from the skin a, the seam s (mid-surface) and the leg material m: skin and seam rounded
+    lip_round (RIM over the side), the leg cavity rounded RIM_OPEN at the skin and corner_round under it."""
+    return rint(rint(a, s - seam_offsets(q)["p_o"], lip_round(q, rho)), m, corner_round(q, a))
+
+
 def piece_solid(q, X):
     """The right moving piece's outer solid (its walls and hollow), yaw-link frame: inside the skin, inside its seam surface
-    Rev(p_o), outside the leg cavity; edges rounded RIM."""
-    s = seam_sd(q, yaw_rho(q, X), X[:, 2])
-    return rint(rint(sd_skin(q, X), s - seam_offsets(q)["p_o"], q["RIM"]), leg_material(q, X), q["RIM_OPEN"])
+    Rev(p_o), outside the leg cavity; edges rounded (piece_outer)."""
+    rho = yaw_rho(q, X)
+    return piece_outer(q, sd_skin(q, X), seam_sd(q, rho, X[:, 2]), leg_material(q, X), rho)
 
 
 def piece_field(q, X):
@@ -616,7 +668,7 @@ def piece_field(q, X):
     a = sd_skin(q, X)
     s = seam_sd(q, yaw_rho(q, X), X[:, 2])
     m = leg_material(q, X)
-    P = rint(rint(a, s - off["p_o"], q["RIM"]), m, q["RIM_OPEN"])
+    P = piece_outer(q, a, s, m, yaw_rho(q, X))
     hollow = rint(rint(a + q["WALL"], s - off["p_i"], q["RIM"]), m + q["WL"], q["RIM"])   # inner corners filleted too
     hollow = np.maximum(hollow, P + q["WL"])                    # and never closer than WL to a large outer round
     F = np.maximum(P, -hollow)
@@ -624,13 +676,22 @@ def piece_field(q, X):
     return rint(F, -plug_sd(q, X), q["BULL"] * q["WL"])
 
 
+def keel_round(q, z):
+    """Round (mm) of the core's convex edges at height z: KR at and below KR_Z0 (the bridge between the legs: its seat
+    meets the seam flanks and the leg-opening arches in one rounded U from one leg's side to the other), one smootherstep
+    up to RIM at KR_Z1 (above, the seam's own hairline edges keep RIM)."""
+    return q["RIM"] + (q["KR"] - q["RIM"]) * smootherstep((q["KR_Z1"] - np.asarray(z, float)) / (q["KR_Z1"] - q["KR_Z0"]))
+
+
 def core_solid(q, X):
-    """The core's outer solid (torso frame): inside the skin, outside both seam surfaces Rev(c_i); edges rounded RIM."""
+    """The core's outer solid (torso frame): inside the skin, outside both seam surfaces Rev(c_i); edges rounded RIM (the
+    bridge between the legs keel_round)."""
     ci = seam_offsets(q)["c_i"]
     a = sd_skin(q, X)
+    rk = keel_round(q, X[:, 2])
     for sd_ in (1, -1):
-        a = rint(a, -(seam_sd(q, yaw_rho(q, X, sd_), X[:, 2]) - ci), q["RIM"])
-    return rint(a, -leg_opening_sd(q, X), q["RIM_OPEN"])
+        a = rint(a, -(seam_sd(q, yaw_rho(q, X, sd_), X[:, 2]) - ci), rk)
+    return rint(a, -leg_opening_sd(q, X), np.maximum(q["RIM_OPEN"], rk))
 
 
 def opening_sd(q, X):
@@ -670,14 +731,12 @@ def leg_opening_sd(q, X):
     ax, z = np.abs(X[:, 0]), X[:, 2]
     f = np.maximum(_bilinear(kf, s, 150.0, 0.0, z, ax), X[:, 1] - q["Y_P"])
     b = np.maximum(_bilinear(kb, s, 150.0, 0.0, z, ax), q["Y_P"] - X[:, 1])
-    # beside the seam (within K_W of it, outboard of the keel) the opening runs up to the hip piece's own cavity edge, so
-    # the seam never shows as a step below it, whichever y the seam meets the skin at
-    side = np.where(X[:, 0] >= 0, 1, -1)
-    rho = np.hypot(np.abs(X[:, 0]) - q["X_YAW"], X[:, 1] - q["Y_YAW"])
-    near = np.maximum(rho - (q["S_R"] + q["K_W"]), q["K_X0"] - ax)
-    zf = np.where(X[:, 1] < q["Y_P"], q["Z_P"] + q["H_F"], q["Z_P"] + q["H_B2"])
-    strip = np.maximum(near, z - zf)
-    del side
+    # beside the seam (outboard of the keel) the opening runs up to the hip piece's own cavity edge and falls away from it
+    # in one smootherstep (seam_drop), so the seam never shows as a step below it, whichever y the seam meets the skin at
+    rho = np.hypot(ax - q["X_YAW"], X[:, 1] - q["Y_YAW"])
+    front = X[:, 1] < q["Y_P"]
+    zf = above_drop(q, np.where(front, q["Z_P"] + q["H_F"], q["Z_P"] + q["H_B2"]), rho, z)
+    strip = np.maximum(np.where(front, q["K_X0"], q["KB_X0"]) - ax, zf)
     return runion(np.minimum(f, b), strip, q["RIM_OPEN"])
 
 
@@ -689,8 +748,11 @@ def core_field(q, X):
     a = sd_skin(q, X)
     sR, sL = (seam_sd(q, yaw_rho(q, X, sd_), X[:, 2]) for sd_ in (1, -1))
     k = leg_opening_sd(q, X)
-    P = rint(rint(rint(a, -(sR - off["c_i"]), q["RIM"]), -(sL - off["c_i"]), q["RIM"]), -k, q["RIM_OPEN"])
-    hollow = rint(rint(rint(a + q["WALL"], -(sR - off["c_o"]), q["RIM"]), -(sL - off["c_o"]), q["RIM"]), q["WALL"] - k, q["RIM"])
+    rk = keel_round(q, X[:, 2])                                  # the bridge between the legs: one rounded U
+    ro = np.maximum(q["RIM_OPEN"], rk)
+    ri = np.maximum(rk - q["WALL"], q["RIM"])
+    P = rint(rint(rint(a, -(sR - off["c_i"]), rk), -(sL - off["c_i"]), rk), -k, ro)
+    hollow = rint(rint(rint(a + q["WALL"], -(sR - off["c_o"]), ri), -(sL - off["c_o"]), ri), q["WALL"] - k, ri)
     hollow = np.maximum(hollow, P + q["WS"])                    # never closer than WS to a large outer round
     F = np.maximum(P, -hollow)
     F = rint(F, -opening_sd(q, X), q["BULL"] * q["WALL"])         # through-cuts of one wall: a full bull-nose
@@ -1150,6 +1212,15 @@ OWNER_VIEWS = [  # owner annotations 2026-11-25 (pelvis-shell-cheek-hip-tube): (
     ("7 front + side, part height, standing: no pocket", {}, 45, 0),
     ("8 front, part height: R hip yaw +40", {"R_hip_yaw": 40.0}, 0, 0),
     ("9 front, part height: R hip yaw -40", {"R_hip_yaw": -40.0}, 0, 0),
+    # owner annotations 2026-11-26 (16-20), same joint values and cameras; whole pelvis in view
+    ("16 front, 55 deg above: round the piece's corner down (yaw 40)", {"R_hip_yaw": 40.0}, 0, 55, "pelvis"),
+    ("17 back + side, part height: simplify the core edge / piece corner", {"R_hip_yaw": 40.0}, 135, 0),
+    ("18 back, 50 deg above: back of the thigh higher outside", {"R_hip_yaw": 40.0, "L_hip_pitch": 45.0, "L_hip_roll": -45.0}, 180, 50,
+     "pelvis"),
+    ("19 front, 46 deg above: front outside of the thigh higher", {"R_hip_yaw": 40.0, "L_hip_yaw": 1.7, "L_hip_pitch": -85.0,
+                                                                  "L_hip_roll": -23.8, "L_knee": 95.0}, 0, 46, "pelvis"),
+    ("20 back + side, 17 deg below: the bottom bridge rounded down", {"R_hip_yaw": 40.0, "L_hip_yaw": 1.7, "L_hip_pitch": -85.0,
+                                                                     "L_hip_roll": -23.8, "L_knee": 95.0}, 135, -17, "pelvis"),
 ]
 VIEW_LINKS = ("torso", "yaw_link", "pitch_link", "roll_link", "shin")   # links shown (no arms, head or feet: at hip pitch +45 the foot hides the hip from behind)
 
@@ -1177,10 +1248,11 @@ def owner_dir(w_az_el):
 
 
 OWNER_CROP = [[x, y, z] for x in (-25, 115) for y in (-75, 75) for z in (125, 285)]
+OWNER_CROPS = {"hip": OWNER_CROP, "pelvis": [[x, y, z] for x in (-115, 115) for y in (-75, 75) for z in (135, 300)]}
 
 
 def step_owner(args):
-    """The owner's six annotated camera setups of 2026-11-25 on the current pieces and the selected body (parts in their
+    """The owner's annotated camera setups (2026-11-25: 1-9, 2026-11-26: 16-20) on the current pieces and the selected body (parts in their
     own colours, the pieces light), orthographic -> ART/renders/owner-views.png."""
     import matplotlib
     matplotlib.use("Agg")
@@ -1190,13 +1262,18 @@ def step_owner(args):
     sc = owner_scene(body, man)
     keys = [k for k in ("core", "R_hip", "L_hip") if (MESH["dir"] / f"{k}.npz").exists()]
     new = piece_items(pv(), piece_meshes(load_pieces(keys), 0.05, 0.1))
-    crop = np.array(OWNER_CROP, float)
-    fig, axs = plt.subplots(3, 3, figsize=(30, 31.5))
-    for ax, (lab, dq, az, el) in zip(axs.flat, OWNER_VIEWS):
+    views = [v for v in OWNER_VIEWS if not args.only or v[0].split()[0] in args.only.split(",")]
+    nc = 3 if len(views) <= 9 else 4
+    nr = int(np.ceil(len(views) / nc))
+    fig, axs = plt.subplots(nr, nc, figsize=(10 * nc, 10.5 * nr), squeeze=False)
+    for ax, (lab, dq, az, el, *cr) in zip(axs.flat, views):
         q = {**body.standing, **dq}
+        crop = np.array(OWNER_CROPS[cr[0] if cr else "hip"], float)
         ax.imshow(ray_image(posed_items(body, sc, new, q, grey=False, arms=False), owner_dir((az, el)), crop, 900))
         ax.axis("off")
-        ax.set_title(lab + "\n(R " + (", ".join(f"{k[2:]} {v:g}" for k, v in dq.items()) or "all joints 0") + ")", fontsize=17)
+        ax.set_title(lab + "\n(" + (", ".join(f"{k} {v:g}" for k, v in dq.items()) or "all joints 0") + ")", fontsize=17)
+    for ax in list(axs.flat)[len(views):]:
+        ax.axis("off")
     plt.tight_layout()
     p = ART / "renders" / f"owner-views{args.tag}.png"
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -1435,8 +1512,8 @@ SOURCES = ["robot/body/hip-shell/hip_section/pelvis_form.py", "robot/body/hip-sh
            "robot/body/leg/package_complete_leg_hip.bom.yaml",   # the leg joint ranges the sliders and design poses use
            "robot/body/leg/thigh_shell.py", "robot/body/leg/thigh_shell.bom.yaml"]   # the thigh top edge fitted under the hip shell
 THIGH_REPORT = ROOT / "artifacts/robot/body/leg/roll-flip/report.json"
-THIGH_EDGE_BEFORE = {"-180": 175.4, "-135": 173.9, "-90": 177.1, "-45": 183.1, "+0": 185.0, "+45": 183.6, "+90": 185.1,
-                     "+135": 182.1}   # top edge z of the previous round (source 5e86e9a5b; 52642cda6 had 187-192)
+THIGH_EDGE_BEFORE = {"-180": 176.0, "-135": 174.2, "-90": 177.8, "-45": 184.1, "+0": 185.1, "+45": 183.4, "+90": 185.5,
+                     "+135": 182.7}   # top edge z of the previous round (source 221518057, 3 harmonics; 5e86e9a5b 173.9-185.1)
 
 
 def _sha256(p):
@@ -1577,10 +1654,11 @@ LIMITS = ("Form study: no screws, bosses or print split for the new pieces; mesh
           "the torso) is the only other opening of the shells. Seam walls are 0.85 mm (2 lines of the 0.4 nozzle) to fit "
           "between the pitch case and the battery cells; the battery cradle is re-cut under them (step cradle). The "
           "yaw-to-pitch bracket plate and the pitch case end pass the piece's walls at the slot's inboard end through "
-          "round-ended cut-outs (static fit, 0.3 mm). At hip yaw +-40 the piece's skin stands out of the body outline (forced: "
-          "the skin is not round about the hip yaw axis, which lies 22.6 mm inside the side skin but 41.5 behind the front "
-          "and 45 in front of the back; a skin round about it would bulge 19 mm out at the side or cut 19 mm into the "
-          "front). The hip piece's skin is a band of 12 mm in front (z 238.7..250.5) over the drum set back 21 mm behind it "
+          "round-ended cut-outs (static fit, 0.3 mm). At hip yaw +-40 the piece stands out of the body outline (forced: the "
+          "skin is not round about the hip yaw axis: 22 mm from it at the side, 27-30 in front, 35 behind, while the seam "
+          "must stay at 46.85 for the pitch case, whose own inboard corner comes 2-4 mm out of the skin at yaw +40; only a "
+          "bulge of the body could hide it). What swings out is rounded instead: the seam-end edges LIP, the drum's inboard "
+          "corners R_DC. The hip piece's skin is a band of 12 mm in front (z 238.7..250.5) over the drum set back 21 mm behind it "
           "(forced: the thigh at the deep flexions lies in front of the drum up to 18.6 mm above the pitch axis, z 237.6, and "
           "the pitch case top at z 249 puts the seam cap at 250.5). The core's keel between the legs reaches down to z 206 "
           "(forced: battery cells 08 / 09 at |x| 10.8, z 209..250, their fin at z 206.4) while the cavity edge beside it "
@@ -1665,9 +1743,10 @@ def step_record(args):
     aft = te["top_edge_z"]
     req = te["top_required_z"]
     rows_f = [_m(f"Thigh top edge at {k} deg (0 outboard, -90 front, +90 back, 180 inboard)", aft[k], "mm (z)",
-                 f"was {v:g}; the free space allows {req.get(k)} (hip shell, yellow / green connector sweeps); the 3-harmonic "
-                 "calm edge with its peak / dip / slope caps holds it under that") for k, v in THIGH_EDGE_BEFORE.items() if k in aft]
-    rows_f += [_m("Thigh top edge range", te["top_edge_range_z"], "mm (z)", "3 harmonics; peak / dip caps "
+                 f"was {v:g}; the free space allows {req.get(k)} (hip shell, yellow / green connector sweeps); the calm edge "
+                 "with its curvature, slope and peak / dip caps holds it under that") for k, v in THIGH_EDGE_BEFORE.items() if k in aft]
+    rows_f += [_m("Thigh top edge range", te["top_edge_range_z"], "mm (z)", ("spline through " + str(len(te["top_edge_spline"]["knots_deg"])) + " values" if te.get("top_edge_spline") else
+                                                                  f"{te.get('harmonics')} harmonics") + "; peak / dip caps "
                   f"{te['top_edge_limits']['peak_above_mean_mm']} / {te['top_edge_limits']['dip_below_mean_mm']} mm"),
                _m("Battery cradle material in the seam walls (to re-cut)", cr["lost"]["volume_mm3"], "mm3",
                   f"of {cr['volume_mm3']:g}; |x| {cr['lost'].get('abs_x')}, z {cr['lost'].get('z')}, at most {cr['lost'].get('max_depth_mm')} mm deep")]
@@ -1701,7 +1780,9 @@ def step_record(args):
            f"a drum about the pitch axis (radius {q['R_DO']:g}); its only opening is the connector slot for the yellow "
            f"pitch-to-roll yoke (an arch about the pitch axis from x {q['X_S0']:g} out). The thigh swings in the "
            "cavity under the piece (front and back ceilings sized to the 151 library poses). The thigh shells' top edge is "
-           "fitted under both.")
+           "fitted under both: one calm spline, higher at the back and the front outside, low inboard under the keel. What "
+           "swings out of the body outline at hip yaw +-40 (forced by the pitch case) is rounded: the band's seam ends and the "
+           "drum's inboard corners; the core's bridge between the legs is one rounded U.")
     ev = [
         dict(id="pieces", title="Pieces and configured form", kind="measurement",
              observation="Every surface is closed-form; all values come from pelvis_form.bom.yaml (config). The core replaces today's "
@@ -1719,9 +1800,10 @@ def step_record(args):
                          "The cradle loses the material in the seam walls (its later re-cut).",
              measurements=rows_f, conditions={"poses": f"{cl['design_poses']} library poses", "thigh": _rel(THIGH_REPORT)},
              limitations=LIMITS, source_refs=[ref],
-             image_groups=[{"title": "Owner's camera setups (2026-11-25)", "images": [
-                 {"path": _rel(rend[0]), "caption": "The owner's annotated views of 2026-11-25 with the same joint values, plus standing "
-                                                    "front + side and hip yaw +40 / -40 at part height"}]}]),
+             image_groups=[{"title": "Owner's camera setups (2026-11-25: 1-9, 2026-11-26: 16-20)", "images": [
+                 {"path": _rel(rend[0]), "caption": "The owner's annotated views with the same joint values (1-9 of 2026-11-25, 16-20 of "
+                                                    "2026-11-26: seam-end lip at yaw 40, back corner, thigh back / front outside, bottom "
+                                                    "bridge), plus standing front + side and hip yaw +40 / -40 at part height"}]}]),
     ]
     rec = {
         "id": sid, "study_id": sid, "title": title, "source": SOURCES,
@@ -1756,6 +1838,7 @@ def cli():
     ap.add_argument("step", choices=["uncut", "inside", "build", "pieces", "clear", "kit", "owner", "close", "rims", "normals", "cradle", "why",
                                      "conflict", "package", "record"])
     ap.add_argument("--tag", default="")
+    ap.add_argument("--only", default="", help="owner: comma-separated view numbers (default: all)")
     ap.add_argument("--px", type=int, default=1100, help="conflict: ray grid size per panel (longest side)")
     ap.add_argument("--dpi", type=int, default=200, help="conflict: saved dpi (18 x 7.4 in)")
     ap.add_argument("--set", action="append", default=[], help="NAME=VALUE: a what-if variant (own B-rep folder, see --tag)")

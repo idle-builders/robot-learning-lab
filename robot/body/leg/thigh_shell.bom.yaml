@@ -198,14 +198,20 @@ config:
     value: 3
     doc: 'Edges (owner 2026-11-17: "one continuous ridge that avoids collision and wraps the actuators closely; hills and valleys are fine when they are continuous, intentional and smooth, not random"). Both edges are heights z(theta) around the shell''s axis (vertical through CENTRE). The space the shell must leave free is computed first: on top, the green connector / hip-pitch motor rim region about the roll axis (green_rim) and the yellow pitch-to-roll part swept over the roll range; at the knee, every part on the lower leg (R_shin) grown by CLEAR and swept over KNEE_RANGE about the knee axis. Their overlap with the tube gives, per angle, the lowest height the top edge may reach and the highest the bottom edge must clear. Top edge (owner 2026-11-20: "some of the peaks on the top of the thigh shell are too aggressively high ... there will still be fabric underneath, we don''t need to aggressively cover ... smooth is aesthetic"): no longer as high as the neighbours allow (5 harmonics reached 206.5 back-inboard and 200 front-inboard, with the yellow arms'' two 30-deg slots cut 17-23 mm deep between them, slopes up to 1.1 mm/mm). Now 3 harmonics (a calm crown: one valley over each yellow arm slot, front-outboard and back-outboard, low hills front-inboard, back-inboard and outboard) as high on average as a linear program allows with every peak at most TOP_PEAK_CAP above the edge''s mean, every dip at most TOP_DIP_CAP below it and |dz/ds| <= TOP_SLOPE_MAX along the edge (s = arc length round the outer skin at TOP_RING_Z); still on the safe side of the free space at every angle (same CLEAR as before). The covered parts'' tops (roll case 200.1, yellow arm hubs 202.4) stand up to 16 mm above it (as before at the slots; now all round); fabric covers them. Values chosen from the look (drawing-sheets/roll-flip/thigh-shell-top-before / -after.png, thigh_shell_views.py top). top edge harmonics (was 5)'
   TOP_PEAK_CAP:
-    value: 4.5
-    doc: mm a hill may rise above the edge's mean height
+    value: 14.0
+    doc: "mm a hill may rise above the edge's mean height. Was 4.5 (3 harmonics); 14.0 since 2026-11-26 with the spline edge (owner 18 / 19: the back and the front outside may come higher, the inboard stays low for the core's keel)"
   TOP_DIP_CAP:
-    value: 8.0
-    doc: 'mm a valley may sink below it (the yellow-arm valleys: wide and shallow). Was 5.0; 8.0 since 2026-11-25: the hip shell clearance (HIP_CLEAR) needs the inboard top down to about z 175.5 (core keel at the toes-in climb / wide squat, the hip piece''s inboard face at pitch +45); with 5.0 the cap pulled the whole edge down to that (front -90 deg 188.6 -> 176.0), with 8.0 one wide inboard valley takes it'
+    value: 16.0
+    doc: 'mm a valley (16.0 since 2026-11-26, spline edge: the inboard valley under the core keel) may sink below it (the yellow-arm valleys: wide and shallow). Was 5.0; 8.0 since 2026-11-25: the hip shell clearance (HIP_CLEAR) needs the inboard top down to about z 175.5 (core keel at the toes-in climb / wide squat, the hip piece''s inboard face at pitch +45); with 5.0 the cap pulled the whole edge down to that (front -90 deg 188.6 -> 176.0), with 8.0 one wide inboard valley takes it'
   TOP_SLOPE_MAX:
-    value: 0.35
-    doc: mm of height per mm along the edge
+    value: 0.7
+    doc: "mm of height per mm along the edge (was 0.35; 0.7 since 2026-11-26 with the spline edge and its curvature limit TOP_EDGE_CURV)"
+  TOP_EDGE_KNOTS:
+    value: [-180.0, -157.5, -135.0, -112.5, -90.0, -67.5, -45.0, -22.5, 0.0, 22.5, 45.0, 67.5, 90.0, 112.5, 135.0, 157.5]
+    doc: 'deg about the shell axis (0 outboard, -90 front, +90 back): the top edge is one periodic cubic spline through 16 values at these angles (spline_edge; owner 2026-11-26, 18: "back of the thigh can come higher up, especially towards the outside. please observe across realistic positions", 19: "Also front outside can come higher up"). The 3 Fourier harmonics could not be high outside front and back and low inboard (the core keel) at once: every hill rang round the whole edge. [] = the Fourier edge (EDGE_K)'
+  TOP_EDGE_CURV:
+    value: 0.04
+    doc: '1/mm: |d2z/ds2| along the edge (s = arc length round the outer skin at TOP_RING_Z), bends of at least 25 mm radius in the developed edge: one calm curve, no notch'
   TOP_RING_Z:
     value: 190.0
     doc: the arc length round the outer skin is taken at this height (the roll axis, mid-band)
