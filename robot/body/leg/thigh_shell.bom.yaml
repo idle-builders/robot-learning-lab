@@ -219,8 +219,8 @@ config:
     value: [-180.0, -170.0, -160.0, -150.0, -140.0, -130.0, -120.0, 160.0, 170.0]
     doc: deg about the shell axis (0 outboard, -90 front, +90 back, 180 inboard) the edge's lowest point may sit at (inboard, under the core keel); the program picks the one with the highest mean edge
   TOP_EDGE_HIGH_DEG:
-    value: [-90.0, -60.0, -30.0, 0.0, 30.0, 60.0, 75.0, 90.0, 105.0, 120.0, 135.0]
-    doc: deg the edge's highest point may sit at (outside, front or back); the program picks as for TOP_EDGE_LOW_DEG
+    value: [-30.0, -15.0, 0.0, 15.0, 30.0]
+    doc: 'deg the edge''s highest point may sit at; the program picks as for TOP_EDGE_LOW_DEG. Outboard (-30..30) since 2026-11-26 (brief: the thigh front at least as high as 6d3b32ede: -90 179.0, -45 184.1, 0 187.9): the yellow / green connector sweeps cap the edge at -50 (184.0) and +55 (183.85), so with one low and one high region the high sits either outboard (front -45 184.3, 0 189.3; back +90 / +135 183.8) or behind (was -90..135, picked 105: back +90 193.2, +135 190.7; front -45 / 0 183.4); both together need a dip at +55 (the 6d3b32ede spline the owner rejected)'
   TOP_RING_Z:
     value: 190.0
     doc: the arc length round the outer skin is taken at this height (the roll axis, mid-band)
