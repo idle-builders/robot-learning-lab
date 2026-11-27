@@ -212,15 +212,6 @@ config:
   TOP_EDGE_CURV:
     value: 0.04
     doc: '1/mm: |d2z/ds2| along the edge (s = arc length round the outer skin at TOP_RING_Z), bends of at least 25 mm radius in the developed edge: one calm curve, no notch'
-  TOP_EDGE_SHAPE:
-    value: monotone
-    doc: 'top edge kind: "monotone" (since 2026-11-26, owner: "the thigh shell slope up did not happen at all, rather the thigh top shell increase was worsed with more valeys and peaks again. thats worse than before"): one low region inboard and one high region, z never falling from the lowest angle to the highest one either way round (monotone_edge: the heights per degree as a linear program under the free space, TOP_SLOPE_MAX and TOP_EDGE_CURV; plateaus allowed, no dip or notch); "spline" (the 16-value periodic spline of 6d3b32ede, TOP_EDGE_KNOTS: it rang into local valleys and peaks); "fourier" (EDGE_K harmonics)'
-  TOP_EDGE_LOW_DEG:
-    value: [-180.0, -170.0, -160.0, -150.0, -140.0, -130.0, -120.0, 160.0, 170.0]
-    doc: deg about the shell axis (0 outboard, -90 front, +90 back, 180 inboard) the edge's lowest point may sit at (inboard, under the core keel); the program picks the one with the highest mean edge
-  TOP_EDGE_HIGH_DEG:
-    value: [-30.0, -15.0, 0.0, 15.0, 30.0]
-    doc: 'deg the edge''s highest point may sit at; the program picks as for TOP_EDGE_LOW_DEG. Outboard (-30..30) since 2026-11-26 (brief: the thigh front at least as high as 6d3b32ede: -90 179.0, -45 184.1, 0 187.9): the yellow / green connector sweeps cap the edge at -50 (184.0) and +55 (183.85), so with one low and one high region the high sits either outboard (front -45 184.3, 0 189.3; back +90 / +135 183.8) or behind (was -90..135, picked 105: back +90 193.2, +135 190.7; front -45 / 0 183.4); both together need a dip at +55 (the 6d3b32ede spline the owner rejected)'
   TOP_RING_Z:
     value: 190.0
     doc: the arc length round the outer skin is taken at this height (the roll axis, mid-band)
