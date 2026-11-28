@@ -1059,10 +1059,10 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - right_leg:p040
+    - right_leg:s064
     status: designer
     derived: 'hip order (lead 2026-11-20, roll-flip designer): Stage 5 goes onto the ST3025 output wheel face along -x (its land seats on the
-      wheel face x 61.0, the 4 wheel screws run along x from the plate''s outer face); the roll servo is not in yet; after the hip piece (pelvis_form.bom.yaml right_leg:p040, 2026-11-28), which goes up over the case before Stage 5'
+      wheel face x 61.0, the 4 wheel screws run along x from the plate''s outer face); the roll servo is not in yet; after the hip piece (pelvis_form.bom.yaml right_leg:p040, 2026-11-28), which goes up over the case before Stage 5, and its two mount screws (right_leg:s064), driven from below while the leg is not on'
   - id: right_leg:p013
     subassembly: right_leg
     part:
@@ -1118,7 +1118,7 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - left_leg:p040
+    - left_leg:s064
     status: seeded
     derived: 'mirror of right_leg p08 (R_ <-> L_, x negated): hip order (lead 2026-11-20, roll-flip designer): Stage 5 goes onto the ST3025 output
       wheel face along -x (its land seats on the wheel face x 61.0, the 4 wheel screws run along x from the plate''s outer face); the roll servo

@@ -116,10 +116,27 @@ config:
   CASE_BODY: {value: [16.65, 57.4, -8.0, 12.0, 209.0, 249.0], unit: "mm [x0, x1, y0, y1, z0, z1]", doc: "the hip pitch ST3025 case body (its STEP, R yaw-link frame; bottom long edges round PLUG_CASE_R about the pitch axis): the pocket and the cap opening keep CASE_GAP from it (case_sd)"}
   CASE_BOSS: {value: [13.65, 16.65, -0.4, 4.5, 216.5, 221.5], unit: "mm [x0, x1, y0, y1, z0, z1]", doc: "the case's rear bearing boss (its STEP): 45.35..45.42 mm from the yaw axis, so it keeps only what the seam wall leaves (0.36 mm; 1 mm needs S_R + 0.57, which puts the core's seam wall 0.19 mm into battery cells 08 / 09)"}
   CASE_GAP: {value: 1.0, unit: "mm", doc: "clearance the piece keeps from the pitch case (case_pocket_sd: inner walls only, the seam wall is never cut) and round its footprint in the cap opening (owner / lead 2026-11-28, T-zqs8fr: >= 1 mm at standing; the case runs at up to 70 C next to ABS)"}
-  CASE_WALL: {value: 0.84, unit: "mm", doc: "the case pocket never leaves a wall thinner than this (2 lines of 0.42 mm, the X2D 0.4 nozzle's line width): where the outer form is closer, the gap to the case is what remains (the drum end's round R_END over the case's bottom edges at x 50..52)"}
+  CASE_WALL: {value: 0.9, unit: "mm", doc: "the case pocket never leaves a wall thinner than this (2 lines of 0.42 mm, the X2D 0.4 nozzle's line width, + 0.06: at 0.84 the pocket walls read 0.84 and fell in the walls check's 'under 2 lines' count; 0.9 from 2026-11-28): where the outer form is closer, the gap to the case is what remains (the drum end's round R_END over the case's bottom edges at x 50..52)"}
   CAP_OPEN_Z0: {value: 244.0, unit: "mm (z)", doc: "the cap opening for the pitch case cuts from here up (the cap and the seam shoulder only; the drum and the ceilings stay)"}
   CAP_OPEN_R: {value: 2.0, unit: "mm", doc: "plan corner round of the cap opening"}
-  CAP_OPEN_RLIM: {value: 44.6, unit: "mm", doc: "the cap opening stays this close to the hip yaw axis (the case body's inboard edges are at 43.51, + CASE_GAP): a lip of the seam shoulder (to the seam wall's inner face, 45.775) stays round its inboard end. Cut to the wall's inner face, a ray through the seam gap at yaw +40 saw 1.1 mm2 of the inside (one view of 30); with the lip 0.52 mm2, 0 at yaw 0 / -40 (2026-11-28, T-zqs8fr)"}
+  CAP_OPEN_RLIM: {value: 44.6, unit: "mm", doc: "the cap opening stays this close to the hip yaw axis (the case body's inboard edges are at 43.51, + CASE_GAP): a lip of the seam shoulder (to the seam wall's inner face, 45.775) stays round its inboard end. Cut to the wall's inner face, a ray through the seam gap at yaw +40 saw 1.1 mm2 of the inside (one view of 30); with the lip 0.52 mm2, 0 at yaw 0 / -40 (2026-11-28, T-zqs8fr). The boss strip (the case's rear boss on its way down) runs through the seam shoulder from where the shoulder starts (Z_CAP - R_SH) up, and to the wall's inner face below it (cap_open_sd): cut to the inner face all the way up, the shoulder's outer face crossed it at z ~249.5 and left a 0.006 mm feather edge"}
+  MOUNT_XY: {value: [[44.5, -19.0], [44.5, 24.0]], unit: "mm [[x, y] front, [x, y] back] (right yaw-link frame)", doc: "the piece's two mount screws (T-zqs8fr, 2026-11-28): vertical ISO 10642 M3 from below through the front ceiling (Z_P + H_F) and the back ceiling (Z_P + H_B), 43 mm apart across the yaw axis (25.5 / 26.3 mm from it), into nuts in arms of the yaw-to-pitch bracket. Where the ceilings are flat under the whole head disc: the slot's ceilings (x > X_S0) sit 1.2-2.2 mm higher and slope over x 50..60 (the R_END rounded intersection of the drum and slot outlines), the front ceiling beside the plate is under 7 mm deep; the front one is kept 2.7 mm off the drum face's C_F round"}
+  MOUNT_FACE_Z: {value: [243.05, 236.85], unit: "mm (z) [front, back]", doc: "clamp face (top of the piece's boss = underside of the bracket arm): the ceiling's top (240.05 / 233.85 on the piece) + 3.0 mm of boss, so the pressed sleeve is 4.3-4.4 mm long"}
+  MOUNT_BOSS_R: {value: 4.5, unit: "mm", doc: "the piece's boss round each sleeve (2.25 mm wall round the 4.5 mm sleeve; a flat clamp face of dia 9), a teardrop toward -x (45 deg: the piece prints up +x)"}
+  MOUNT_SLEEVE: {value: [4.5, 3.2], unit: "mm [outer, inner] dia", doc: "304 steel compression sleeve pressed into the piece's boss (the thigh shell's size), outer end countersunk to its OD so the head bears on it"}
+  MOUNT_ARM_R: {value: 4.4, unit: "mm", doc: "half width of the bracket's arm round each screw (nut pocket across flats 5.7 + 2 x 1.55 mm walls in y), square end MOUNT_ARM_R inboard of the screw (a round end there thinned the pocket's walls to 1.12 mm, under 2 lines of the bracket's 0.62 mm line)"}
+  MOUNT_ARM_SLEEVE_CLEAR: {value: 0.1, unit: "mm (radial)", doc: "the arm's floor bore round the piece's sleeve, which stands MOUNT_NUT_WALL proud of the boss into it up to the nut (the clamp is head -> sleeve -> nut, steel only, M-pxbsxq; a printed floor in the clamp read as a clamped printed hole without a sleeve); the sleeve also locates the piece on the bracket"}
+  MOUNT_CAP_Y: {value: [-8.5, 12.5], unit: "mm (y) [front, back]", doc: "the cap cut over each arm runs on toward the hip yaw axis to here, 0.5 mm into the case's cap opening (CASE_BODY y -8 / 12 + CASE_GAP): ended at the arm (+ MOUNT_GAP) it left 0.4 mm strips of the cap against the column opening (R_HOLE)"}
+  MOUNT_ARM_X1: {value: 58.91, unit: "mm (x)", doc: "the arm runs from the screw out to the bracket plate's outboard face (PLUG_PLATE x1, its STEP)"}
+  MOUNT_ARM_Y: {value: [-13.0, 17.0], unit: "mm (y) [front, back]", doc: "the arms reach 2 mm into the bracket plate (y -15 .. 19) along its inboard face; 5 mm off the pitch case's faces (y -8 / 12)"}
+  MOUNT_NUT_WALL: {value: 2.0, unit: "mm", doc: "the arm's wall between the clamp face and the ISO 4032 M3 nut (the nut is pulled onto it)"}
+  MOUNT_NUT_CLEAR: {value: 0.2, unit: "mm", doc: "nut pocket over the nut: across flats s + this, height m + this; open toward -x (inboard: the top in the bracket's print, up -x), flats facing +-y"}
+  MOUNT_ROOF: {value: 1.6, unit: "mm", doc: "the arm's roof over the nut pocket; the screw's clearance bore runs through it"}
+  MOUNT_BORE: {value: 3.3, unit: "mm dia", doc: "M3 clearance bore through the bracket arm"}
+  MOUNT_GAP: {value: 1.0, unit: "mm", doc: "the piece's cap is cut over each bracket arm (its plan + this) from the clamp face + MOUNT_CAP_DZ up, so the piece still goes up along +z past the arms: 25-34 mm from the yaw axis, under the core's cap at every yaw (rho 19.5 .. 47)"}
+  MOUNT_CAP_DZ: {value: 0.3, unit: "mm", doc: "the cap cut over the arms starts this far above the clamp face (the boss's top stays whole)"}
+  MOUNT_HEAD: {value: ["ISO 10642", "M3", "ISO 4032"], unit: "[head standard, thread, nut standard]", doc: "hardware of the mount, as the thigh shell's (robot/actuators/interfaces/standard-parts.json); the length is chosen in hip-pieces: the thread through the whole nut, the tip inside the arm"}
+  HARDWARE_MATERIAL: {value: Steel 304 sleeve, unit: "materials.json entry", doc: "material of the steel hardware this builder writes (the mount screws, nuts and sleeves) for their mass"}
   CF_CELLS: {value: ["Honeycomb_Cell_08_*", "Honeycomb_Cell_09_*", "combined__stage2_lower_pelvis_battery_cradle"], unit: "part globs", doc: "conflict drawing, orange: the battery cells between the hips and their cradle"}
   CF_CELL_ONLY: {value: ["Honeycomb_Cell_08_Lower_Pelvis_?", "Honeycomb_Cell_09_Lower_Pelvis_?"], unit: "part globs", doc: "conflict drawing: the cells the distance to the hip yaw axis is measured from"}
   CF_HIP: {value: ["?_hip_pitch_ST3025_case", "?_hip_yaw_to_pitch_combined*"], unit: "part globs", doc: "conflict drawing, blue: hip pitch motor cases and yaw-to-pitch parts"}
@@ -173,11 +190,130 @@ parts:
     up_source: mirror of R_hip_cheek_shell (+x -> -x, outboard skin on the bed)
   generator: hip-pieces
   section: Hip
+- match:
+  - R_hip_cheek_mount_front_M3x10_countersunk
+  - R_hip_cheek_mount_back_M3x10_countersunk
+  - L_hip_cheek_mount_front_M3x10_countersunk
+  - L_hip_cheek_mount_back_M3x10_countersunk
+  kind: hardware
+  line: hw:M3-x-10-ISO-10642
+  name: M3 x 10 ISO 10642
+  make_buy: buy
+  quantity: 4
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    length_mm: 10.0
+    standard: ISO 10642
+    head_dia_mm: 6.72
+    head_height_mm: 1.86
+    label: M3 x 10 ISO 10642
+  supplier: unknown
+  part_number: M3 x 10 ISO 10642
+  material: 'ISO 10642 M3x10 (hex socket countersunk) from below, head flush with the hip piece''s ceiling underside, through the 304 sleeve
+    in the piece''s boss into the ISO 4032 M3 nut in the yaw-to-pitch bracket''s arm (pelvis_form.py mount_hardware: stack 6.24 / 6.40 mm,
+    engagement 3.26 / 3.10 mm against the 2.4 mm nut, tip 0.44 / 0.60 mm under the arm''s top; front / back)'
+  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
+    from robot/body/standard-hardware/generate.py). Supplier: no repo source (unknown).'
+  generator: hip-pieces
+  section: Hip
+- match:
+  - R_hip_cheek_mount_front_nut
+  - R_hip_cheek_mount_back_nut
+  - L_hip_cheek_mount_front_nut
+  - L_hip_cheek_mount_back_nut
+  kind: hardware
+  line: hw:M3-hex-nut-ISO-4032
+  name: M3 hex nut ISO 4032
+  make_buy: buy
+  quantity: 4
+  spec:
+    kind: nut
+    thread: M3
+    standard: ISO 4032
+    across_flats_mm: 5.5
+    label: M3 hex nut ISO 4032
+  supplier: unknown
+  part_number: M3 hex nut ISO 4032
+  notes: 'in the pocket of the yaw-to-pitch bracket''s arm (hip_yaw_screws.py mount_arms), pulled onto its 2.0 mm floor. Standard part:
+    the designation is the part number. Supplier: no repo source (unknown).'
+  generator: hip-pieces
+  section: Hip
+- match: R_hip_cheek_shell_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  contains:
+  - line: sleeve:4.5x3.2x5.15
+    name: 304 steel compression sleeve 4.5 x 3.2 x 5.15 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.2
+      length_mm: 5.15
+    supplier: unknown
+    part_number: unknown
+  - line: sleeve:4.5x3.2x5.3
+    name: 304 steel compression sleeve 4.5 x 3.2 x 5.3 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.2
+      length_mm: 5.3
+    supplier: unknown
+    part_number: unknown
+  notes: 'pressed into the hip piece''s front / back mount boss; outer (lower) end countersunk 90 deg to the OD so the head bears on it
+    (lengths at the OD, as the bom check reads the STEP; on the axis head top to nut seat 6.24 / 6.40 mm: 4.24 / 4.40 in the boss, 2.0 proud of it into the bracket arm''s floor, where it locates the piece)'
+  generator: hip-pieces
+  section: Hip
+- match: L_hip_cheek_shell_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  contains:
+  - line: sleeve:4.5x3.2x5.15
+    name: 304 steel compression sleeve 4.5 x 3.2 x 5.15 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.2
+      length_mm: 5.15
+    supplier: unknown
+    part_number: unknown
+  - line: sleeve:4.5x3.2x5.3
+    name: 304 steel compression sleeve 4.5 x 3.2 x 5.3 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.2
+      length_mm: 5.3
+    supplier: unknown
+    part_number: unknown
+  notes: mirror of R_hip_cheek_shell_steel_sleeves
+  generator: hip-pieces
+  section: Hip
 assembly:
   steps:
   - id: right_leg:p040
     subassembly: right_leg
-    part: R_hip_cheek_shell
+    part: [R_hip_cheek_shell, R_hip_cheek_shell_steel_sleeves]
     direction: [0.0, 0.0, 1.0]
     after: [right_leg:s006]
     status: designer
@@ -187,11 +323,34 @@ assembly:
       Straight paths at standing, mesh booleans (case as its STEP solids), torso cells / cradle, bracket, sleeves, yaw screws, case,
       output and front PA2x4 placed: +z 0.0 mm3 over 54 mm (the closed cap before: 264 mm3, 780 with the leg; -z 903, -x 1251, +x
       5058 with the opening). Stage 5 then goes on along -x with the piece present (0 mm3) and its four M3x12 have a free driver
-      path. The front PA2x4 (s006) cannot be driven with the piece on (its outboard band 16-19 mm from the heads), hence this order.'
+      path. The front PA2x4 (s006) cannot be driven with the piece on (its outboard band 16-19 mm from the heads), hence this order.
+      With the mount (2026-11-28): the piece goes up with its two pressed sleeves, which stand 2.0 mm proud of the bosses into the
+      bracket arms'' floor bores, past the arms through the cap cut over them: +z 0.0 mm3 over 53 mm (assembly check hip-pieces-3-asm).'
   - id: left_leg:p040
     subassembly: left_leg
-    part: L_hip_cheek_shell
+    part: [L_hip_cheek_shell, L_hip_cheek_shell_steel_sleeves]
     direction: [0.0, 0.0, 1.0]
     after: [left_leg:s006]
     status: designer
     derived: 'mirror of right_leg:p040 (R_ <-> L_, x negated)'
+  - id: right_leg:s064
+    subassembly: right_leg
+    screw: [R_hip_cheek_mount_front_M3x10_countersunk, R_hip_cheek_mount_back_M3x10_countersunk]
+    with: [R_hip_cheek_mount_front_nut, R_hip_cheek_mount_back_nut]
+    direction: screw axis
+    after: [right_leg:p040]
+    status: designer
+    derived: 'designer 2026-11-28 (T-zqs8fr): the hip piece''s two mount screws, driven straight up from below (2.0 mm hex, ISO 10642)
+      once the piece is up (p040) and before Stage 5 (p008) goes on; the nuts go into the bracket arms'' pockets (open toward the
+      yaw axis side, -x) on the bench before p003. Assembly check (hip-pieces-3-asm): driver path at this step 0.0 mm3 over the
+      whole path; Stage 5 (p008) closes it in afterwards. With the whole leg on at standing (driver_access, hip-pieces-3): front
+      screw free for 63.1 mm (then the thigh, 18.9 mm3), back screw free for 37.3 mm (then Stage 5, 0.18 mm3 in the first 40 mm),
+      so the piece comes off only with the leg off, as it goes on.'
+  - id: left_leg:s064
+    subassembly: left_leg
+    screw: [L_hip_cheek_mount_front_M3x10_countersunk, L_hip_cheek_mount_back_M3x10_countersunk]
+    with: [L_hip_cheek_mount_front_nut, L_hip_cheek_mount_back_nut]
+    direction: screw axis
+    after: [left_leg:p040]
+    status: designer
+    derived: 'mirror of right_leg:s064 (R_ <-> L_, x negated)'

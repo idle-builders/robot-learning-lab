@@ -17,6 +17,7 @@ generators:
   inputs:
   - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
   - robot/body/fastening/connector_screws.json
+  - robot/body/hip-shell/hip_section/pelvis_form.bom.yaml
   outputs:
   - artifacts/robot/body/leg/hip-yaw-screws/records.json
   - artifacts/robot/body/leg/hip-yaw-screws/parts
