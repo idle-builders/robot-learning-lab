@@ -461,7 +461,9 @@ assembly:
   steps:
   - id: right_arm:p034
     subassembly: right_arm
-    part: R_upper_arm_front_hard_cover
+    part:
+    - R_upper_arm_front_hard_cover
+    - R_upper_arm_front_hard_cover_steel_sleeves
     direction:
     - 0.0
     - 1.0
@@ -483,7 +485,9 @@ assembly:
     derived: 'T-rvhrzk 2026-11-28: the front half''s well screw into its green U nut, before the back half goes on.'
   - id: right_arm:p044
     subassembly: right_arm
-    part: R_upper_arm_back_hard_cover
+    part:
+    - R_upper_arm_back_hard_cover
+    - R_upper_arm_back_hard_cover_steel_sleeves
     direction:
     - 0.0
     - -1.0
@@ -505,7 +509,9 @@ assembly:
     derived: 'T-rvhrzk 2026-11-28: the back half''s well screw into its green U nut.'
   - id: left_arm:p034
     subassembly: left_arm
-    part: L_upper_arm_front_hard_cover
+    part:
+    - L_upper_arm_front_hard_cover
+    - L_upper_arm_front_hard_cover_steel_sleeves
     direction:
     - 0.0
     - 1.0
@@ -527,7 +533,9 @@ assembly:
     derived: 'T-rvhrzk 2026-11-28: the front half''s well screw into its green U nut, before the back half goes on.'
   - id: left_arm:p044
     subassembly: left_arm
-    part: L_upper_arm_back_hard_cover
+    part:
+    - L_upper_arm_back_hard_cover
+    - L_upper_arm_back_hard_cover_steel_sleeves
     direction:
     - 0.0
     - -1.0
