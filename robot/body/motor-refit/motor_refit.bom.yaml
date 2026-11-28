@@ -507,7 +507,9 @@ assembly:
       out, 347.709 mm3); back to the end (covers last; an earlier reorder had moved it forward)'
   - id: right_leg:p005
     subassembly: right_leg
-    part: R_hip_pitch_ST3025_case
+    part:
+    - R_hip_pitch_ST3025_case
+    - R_hip_pitch_ST3025_output
     direction:
     - 0.0
     - 0.0
@@ -518,18 +520,6 @@ assembly:
     derived: 'graph order, fastened distance 3 from the base; direction: mean screw direction of 3 screw(s) joining it to placed parts (R_A14_front_PA2x4_0,
       R_A14_front_PA2x4_1, R_A14_front_PA2x4_2), head to tip when the part carries the head, else reversed; direction searched (six axes vs the
       seeded [1.0, 0.0, 0.0]): path contact 60.0 -> 0.0 mm out, seat released True -> True, max overlap 4485.5 -> 0.0 mm3'
-  - id: right_leg:p007
-    subassembly: right_leg
-    part: R_hip_pitch_ST3025_output
-    direction:
-    - -1.0
-    - 0.0
-    - 0.0
-    after:
-    - right_leg:s006
-    status: seeded
-    derived: 'graph order, fastened distance 4 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (R_hip_pitch_ST3025_case),
-      snapped to the nearest axis'
   - id: right_leg:p016
     subassembly: right_leg
     part: R_knee_ST3025_case
@@ -595,7 +585,9 @@ assembly:
       snapped to the nearest axis'
   - id: left_leg:p005
     subassembly: left_leg
-    part: L_hip_pitch_ST3025_case
+    part:
+    - L_hip_pitch_ST3025_case
+    - L_hip_pitch_ST3025_output
     direction:
     - 0.0
     - 0.0
@@ -607,18 +599,6 @@ assembly:
       of 3 screw(s) joining it to placed parts (R_A14_front_PA2x4_0, R_A14_front_PA2x4_1, R_A14_front_PA2x4_2), head to tip when the part carries
       the head, else reversed; direction searched (six axes vs the seeded [-1.0, 0.0, 0.0]): path contact 60.0 -> 0.0 mm out, seat released True
       -> True, max overlap 4485.3 -> 0.0 mm3'
-  - id: left_leg:p007
-    subassembly: left_leg
-    part: L_hip_pitch_ST3025_output
-    direction:
-    - 1.0
-    - 0.0
-    - 0.0
-    after:
-    - left_leg:s006
-    status: seeded
-    derived: 'mirror of right_leg p07 (R_ <-> L_, x negated): graph order, fastened distance 4 from the base; direction: no screw to placed parts:
-      toward the centroid of placed neighbours (R_hip_pitch_ST3025_case), snapped to the nearest axis'
   - id: left_leg:p010
     subassembly: left_leg
     part:

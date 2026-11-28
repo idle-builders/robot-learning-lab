@@ -208,6 +208,76 @@ parts:
     seeded_keys:
     - up
     - material
+  fem:
+    _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x
+      negated, stall case about the L joint with the R magnitude, mesh size and materials as R. Checked by fem_setup on the left part. The R setup''s own
+      _doc follows. Motor-refit hip yaw to pitch (old fem_refit PARTS[''hip_yaw_to_pitch''], fem_upper_hip stage 6). Support: the hip-yaw horn''s 4 M3x14
+      screws; load: the hip pitch servo case (ST3025).'
+    mesh_h_mm: 0.9
+    bonded:
+    - part: L_hip_yaw_to_pitch_combined_steel_sleeves
+      material: Steel 304 sleeve
+    origin_mm:
+      joint: L_hip_pitch
+      offset_mm:
+      - 1.7
+      - 0.0
+      - 18.65
+    materials:
+    - Bambu PAHT-CF
+    supports:
+      yaw_horn_screws:
+        contact:
+        - L_A14_yaw_M3x14_0
+        - L_A14_yaw_M3x14_1
+        - L_A14_yaw_M3x14_2
+        - L_A14_yaw_M3x14_3
+        gap_mm: 2.0
+    load:
+      holes:
+        mate:
+        - L_hip_pitch_ST3025_case
+        gap_mm: 0.5
+        r_max_mm: 1.6
+        rim_mm: 2.0
+      rigid: true
+    load_cases:
+      stance_4kg_1g:
+        wrench_N_Nmm:
+        - 0.0
+        - -6.0
+        - 39.23
+        - 2300.0
+        - -890.0
+        - -195.0
+      recovery_4kg_1p5g:
+        wrench_N_Nmm:
+        - -24.0
+        - -28.0
+        - 58.84
+        - 3500.0
+        - -1850.0
+        - -680.0
+      light_3kg_1p5g:
+        wrench_N_Nmm:
+        - -18.0
+        - -21.0
+        - 44.13
+        - 2625.0
+        - -1387.5
+        - -510.0
+      heavy_6kg_1p5g:
+        wrench_N_Nmm:
+        - -36.0
+        - -42.0
+        - 88.26
+        - 5250.0
+        - -2775.0
+        - -1020.0
+      servo_stall:
+        stall:
+          joint: L_hip_pitch
+          torque_Nmm: 3922.7
   section: Hip
 - match: L_hip_yaw_to_pitch_combined_steel_sleeves
   kind: hardware

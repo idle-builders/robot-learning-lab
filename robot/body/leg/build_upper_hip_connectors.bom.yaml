@@ -1059,7 +1059,7 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - right_leg:p007
+    - right_leg:s006
     status: designer
     derived: 'hip order (lead 2026-11-20, roll-flip designer): Stage 5 goes onto the ST3025 output wheel face along -x (its land seats on the
       wheel face x 61.0, the 4 wheel screws run along x from the plate''s outer face); the roll servo is not in yet'
@@ -1118,7 +1118,7 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - left_leg:p007
+    - left_leg:s006
     status: seeded
     derived: 'mirror of right_leg p08 (R_ <-> L_, x negated): hip order (lead 2026-11-20, roll-flip designer): Stage 5 goes onto the ST3025 output
       wheel face along -x (its land seats on the wheel face x 61.0, the 4 wheel screws run along x from the plate''s outer face); the roll servo
