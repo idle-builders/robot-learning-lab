@@ -4,6 +4,34 @@
 schema: cove50-body-definition/1
 definition: pelvis-form
 owner: (set by the owning session)
+generators:
+- id: hip-pieces
+  command:
+  - .venv/bin/python
+  - -B
+  - robot/body/hip-shell/hip_section/pelvis_form.py
+  - hip-pieces
+  inputs:
+  - robot/body/hip-shell/hip_section/pelvis_form.bom.yaml
+  - robot/body/checks/data/materials.json
+  outputs:
+  - artifacts/robot/body/hip-shell/hip-section/pieces
+  notes: The two moving hip pieces (R / L_hip_cheek_shell, PUB_NAMES) as closed meshes from the form's signed distance field
+    (piece_field, GRID_H, PIECE_FACES; the left piece is the x mirror of the right) and records.json; the compose entry hip-pieces adds
+    them to the roll-flip manifest. The form reads no body (every value is in config below); the static core (pelvis_core_shell) is not
+    built here (Torso section).
+  resources:
+    limit_gb: 8
+    timeout_s: 3600
+compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
+- id: hip-pieces
+  into: roll-flip
+  call: robot/body/hip-shell/hip_section/pelvis_form.py:add_pieces
+  takes: manifest
+  after: [hip-yaw-screws]
+  needs: [hip-pieces]
+  notes: 'the moving hip pieces as body shells on R / L_yaw_link (owner 2026-11-28, M-xaq257: integrate the accepted form; the static
+    core comes with the Torso section)'
 config:
   Z_TOP: {value: 391.4, unit: "mm (z)", doc: "top pole (top of the skin)"}
   Z_BOT: {value: 194.0, unit: "mm (z)", doc: "bottom pole (lowest point of the seat, between the legs)"}
@@ -102,3 +130,58 @@ config:
       - ["Legs out (both hips roll -25), static export", "legs-out", {R_hip_roll: -25.0, L_hip_roll: -25.0}]
     unit: "[label, slug, joint deltas deg]"
     doc: "posed static GLB views (joint values added to standing)"
+parts:
+- match: R_hip_cheek_shell
+  kind: printed
+  line: print:R_hip_cheek_shell
+  name: R_hip_cheek_shell
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: 'as the thigh shells (build_upper_hip_connectors.bom.yaml R_thigh_shell_front, designer 2026-11-22): a body shell that
+      takes falls next to the 70 C pitch servo case; ABS HDT 0.45 / 1.8 MPa 87 / 84 C'
+    up: +x
+    up_source: 'designer 2026-11-28 (T-zqs8fr): outboard skin on the bed. Six directions with run.py --process up=... (bed, overhang, slicer,
+      Bambu ABS 0.4, labels hip-piece-up*, hip-pieces): +x bed 145 mm2 in 1 island, centre of mass 1.6 mm inside the contact hull, 699 mm2
+      beyond 70 deg, widest bridge 8.4 mm, support 3.7 g, 20.4 g total, 96 min; -x 20.5 mm2 / 947 mm2 / 42.5 mm bridge / 6.1 g; +z 74 mm2 /
+      3848 mm2 (the cap ceiling); -z 0.6 mm2 / 4019 mm2 / 7.2 g; +y / -y 0 / 0.8 mm2, 1451 / 1468 mm2, 54-60 mm bridges, 6.9-8.3 g'
+  generator: hip-pieces
+  section: Hip
+- match: L_hip_cheek_shell
+  kind: printed
+  line: print:L_hip_cheek_shell
+  name: L_hip_cheek_shell
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: as R_hip_cheek_shell
+    up: -x
+    up_source: mirror of R_hip_cheek_shell (+x -> -x, outboard skin on the bed)
+  generator: hip-pieces
+  section: Hip
+assembly:
+  steps:
+  - id: right_leg:p040
+    subassembly: right_leg
+    part: R_hip_cheek_shell
+    direction: [0.0, 0.0, 1.0]
+    after: [right_leg:s023]
+    status: seeded
+    derived: 'NOT INSERTABLE as one closed piece (designer 2026-11-28, T-zqs8fr): the piece holds the pitch case captive (drum under
+      it, cap 1-6 mm over its top, inboard end closed 0.4 mm off the case end, cap opening round the yaw column, slits round the bracket
+      plate). Straight paths, 18 directions, mesh booleans at standing (piece mesh 400k triangles, case as its convex hull): with bracket,
+      case, leg and pelvis cells / cradle placed the least overlap is +z from below, 1258 mm3 (at 38 mm travel; 76 mm3 after 1 mm);
+      before the leg 780 mm3 (+z); onto the case alone 343 mm3 (+x); onto the bracket alone at the bench 0 mm3 (+z), but then the case
+      cannot go in (least 1111 mm3, along -x). Direction kept at the least bad of the real order; a split or another way in is the
+      owner''s call.'
+  - id: left_leg:p040
+    subassembly: left_leg
+    part: L_hip_cheek_shell
+    direction: [0.0, 0.0, 1.0]
+    after: [left_leg:s023]
+    status: seeded
+    derived: 'mirror of right_leg:p040 (R_ <-> L_, x negated): not insertable as one closed piece, see there'

@@ -46,7 +46,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 ART = ROOT / "artifacts/robot/body/hip-shell/hip-section/pelvis-form"
-BASE = ROOT / "artifacts/robot/body/hip-shell/hip-section/base-body.json"
+PIECES_OUT = ROOT / "artifacts/robot/body/hip-shell/hip-section/pieces"   # generator `hip-pieces` (pelvis_form.bom.yaml)
 SCR = ROOT / ".cache/work/pelvis-form"
 sys.path.insert(0, str(ROOT / "robot/body"))
 
@@ -166,9 +166,10 @@ OLD = ("center_front_shell", "center_back_shell")
 OLD_FASTENERS = ("center_", "C_T0", "T02_")   # screws that join / mount the old centre shells (they go with them)
 
 
-def load_body(path=BASE):
+def load_body(path=None):
+    """The selected body (robot/design.json), never a hand-made snapshot."""
     from checks import core
-    return core.load_body(Path(path))
+    return core.load_body(Path(path) if path else selected_manifest())
 
 
 def internal_names(body):
@@ -230,7 +231,7 @@ def scene(body, faces=7000, cache=True, name="scene.npz"):
     out = {}
     drop = _replaced(pv(), list(body.parts))          # the parts the core replaces (old centre shells, their screws / nuts)
     for n, p in body.parts.items():
-        if n in OLD or n in drop or p.get("role") in SKIP_ROLES or not p.get("mesh") or BL.is_fastener(n, p):
+        if n in OLD or n in drop or n in pv()["PUB_NAMES"] or p.get("role") in SKIP_ROLES or not p.get("mesh") or BL.is_fastener(n, p):
             continue
         try:
             m = body.mesh(n)
@@ -889,6 +890,51 @@ def piece_meshes(pieces, *_):
     return pieces
 
 
+# ------------------------------------------------------------------------------------------------------------ body parts
+def step_hip_pieces(args):
+    """Generator `hip-pieces` (pelvis_form.bom.yaml): the two moving hip pieces as closed meshes (the right one from its
+    field, the left its x mirror) -> PIECES_OUT/<name>.npz + records.json; compose entry `hip-pieces` adds them to the body."""
+    import hashlib
+    q = pv()
+    t0 = time.time()
+    PIECES_OUT.mkdir(parents=True, exist_ok=True)
+    R = mesh_field("piece_field", q, PIECE_BOX, q["GRID_H"], q["PIECE_FACES"], lambda m: print(m, flush=True))
+    L = R.copy()
+    L.vertices[:, 0] *= -1
+    L.invert()
+    new = _new_parts(q)
+    recs = {}
+    for k, m in (("R_hip", R), ("L_hip", L)):
+        n, link, col = new[k]
+        f = PIECES_OUT / f"{n}.npz"
+        np.savez_compressed(f, vertices=np.asarray(m.vertices, np.float64), faces=np.asarray(m.faces, np.int64))
+        vol = float(m.volume)
+        recs[n] = dict(name=n, owning_link=link, role="body_shell", display_group="ape_body_shell", display_groups=["ape_body_shell"],
+                       mesh=_rel(f), mesh_sha256=hashlib.sha256(f.read_bytes()).hexdigest(), mesh_units="mm",
+                       bounds_mm=np.round(m.bounds, 3).tolist(), volume_mm3=round(vol, 1), color=col,
+                       watertight=bool(m.is_watertight), triangles=int(len(m.faces)),
+                       **BOM_CONFIG.mass_record(n, vol, "pelvis-form", basis="closed mesh volume"),
+                       pelvis_form=f"moving hip piece {k} (robot/body/hip-shell/hip_section/pelvis_form.py hip-pieces)")
+        print(n, {k_: recs[n][k_] for k_ in ("volume_mm3", "mass_kg", "watertight", "triangles", "bounds_mm")}, flush=True)
+    (PIECES_OUT / "records.json").write_text(json.dumps(dict(records=recs), indent=1) + "\n")
+    print("wrote", PIECES_OUT / "records.json", f"{time.time() - t0:.0f}s", flush=True)
+
+
+def add_pieces(man):
+    """compose entry `hip-pieces` (pelvis_form.bom.yaml, stage roll-flip): the moving hip pieces of records.json as body
+    shells on their yaw links (replacing earlier rows of the same name). -> log lines."""
+    f = PIECES_OUT / "records.json"
+    if not f.exists():
+        msg = (f"WARNING hip pieces: {_rel(f)} missing, the hip pieces are NOT in the manifest; run "
+               "`.venv/bin/python -B robot/body/bom/make.py hip-pieces` first")
+        print(msg)
+        return [msg]
+    recs = json.loads(f.read_text())["records"]
+    keep = [p for p in man["parts"] if p["name"] not in recs]
+    man["parts"] = keep + [{k: v for k, v in r.items() if k not in ("watertight", "triangles")} for r in recs.values()]
+    return [f"hip pieces: added {', '.join(recs)} ({_rel(f)})"]
+
+
 # ------------------------------------------------------------------------------------------------------------ CLI steps
 def step_uncut(args):
     q = pv()
@@ -1352,7 +1398,8 @@ def step_why(args):
 
 
 def selected_manifest():
-    return ROOT / json.loads((ROOT / "robot/design.json").read_text())["body_manifest"]
+    """The declared body manifest (`body.manifest`, robot/body/complete_body.bom.yaml, through bom_config)."""
+    return ROOT / BOM_CONFIG.body_manifest()
 
 
 def parts_matching(body, globs):
@@ -1836,7 +1883,7 @@ def step_record(args):
 def cli():
     ap = argparse.ArgumentParser()
     ap.add_argument("step", choices=["uncut", "inside", "build", "pieces", "clear", "kit", "owner", "close", "rims", "normals", "cradle", "why",
-                                     "conflict", "package", "record"])
+                                     "conflict", "package", "record", "hip-pieces"])
     ap.add_argument("--tag", default="")
     ap.add_argument("--only", default="", help="owner: comma-separated view numbers (default: all)")
     ap.add_argument("--px", type=int, default=1100, help="conflict: ray grid size per panel (longest side)")
@@ -1853,7 +1900,7 @@ def cli():
         MESH["dir"] = SCR / f"mesh{a.tag}"
     t = time.time()
     {"uncut": step_uncut, "inside": step_inside, "build": step_build, "pieces": step_pieces, "clear": step_clear, "kit": step_kit, "owner": step_owner, "close": step_close, "rims": step_rims, "normals": step_normals, "cradle": step_cradle, "why": step_why,
-     "conflict": step_conflict, "package": step_package, "record": step_record}[a.step](a)
+     "conflict": step_conflict, "package": step_package, "record": step_record, "hip-pieces": step_hip_pieces}[a.step](a)
     print(f"{time.time() - t:.0f}s")
 
 
