@@ -633,11 +633,63 @@ def plug_sd(q, X):
     return np.minimum(plate, case)
 
 
-def corner_round(q, a):
+def case_sd(q, X, sweep=False):
+    """The hip pitch servo case as a signed distance (+ outside), right yaw-link frame: its body CASE_BODY (a box whose bottom
+    long edges are the round PLUG_CASE_R about the pitch axis) and its rear bearing boss CASE_BOSS (a box), both from its STEP.
+    sweep: the boss also swept up to the cap opening (CAP_OPEN_Z0), the path it takes when the case drops in."""
+    def box(b):
+        lo, hi = np.array([b[0], b[2], b[4]]), np.array([b[1], b[3], b[5]])
+        d = np.abs(X - (lo + hi) / 2) - (hi - lo) / 2
+        return np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0)
+    cyl = np.hypot(X[:, 1] - q["Y_P"], X[:, 2] - q["Z_P"]) - q["PLUG_CASE_R"]
+    boss = list(q["CASE_BOSS"])
+    if sweep:
+        boss[5] = max(boss[5], q["CAP_OPEN_Z0"] + 1.0)
+    return np.minimum(np.maximum(box(q["CASE_BODY"]), np.minimum(cyl, q["Z_P"] - X[:, 2])), box(boss))
+
+
+def seam_inner_rho(q):
+    """Distance of the piece's seam wall inner face from the hip yaw axis (the side): S_R - G / 2 - WS."""
+    return q["S_R"] - q["G"] / 2 - q["WS"]
+
+
+def case_pocket_sd(q, X, outer=None):
+    """Case pocket (cutter, - inside): every wall of the piece keeps CASE_GAP from the pitch case (case_sd), thinned on the
+    inside only and never below CASE_WALL from the piece's outer solid `outer` (piece_outer); the seam wall (WL thick there,
+    the hollow keeps WL from the outer solid) is cut no farther than its nominal inner face seam_inner_rho (a WS wall): the
+    case's rear boss keeps what that leaves (0.37 mm), along its whole way down from the cap opening (case_sd sweep)."""
+    c = np.maximum(case_sd(q, X, sweep=True) - q["CASE_GAP"], yaw_rho(q, X) - seam_inner_rho(q))
+    return c if outer is None else np.maximum(c, outer + q["CASE_WALL"])
+
+
+def cap_open_sd(q, X):
+    """Cap opening for the pitch case (cutter, - inside), right yaw-link frame: the case's plan footprint (CASE_BODY and the
+    rear boss CASE_BOSS in x / y) grown by CASE_GAP, plan corners rounded CAP_OPEN_R, through the cap from CAP_OPEN_Z0 up, and
+    no farther from the hip yaw axis than CAP_OPEN_RLIM (a lip of the seam shoulder stays round the opening; the boss strip
+    runs out to the seam wall's inner face). The case and its output drop in along -z onto the drum; the core's cap covers
+    the opening at every yaw (it lies inside the seam surface of revolution)."""
+    g, r = q["CASE_GAP"], q["CAP_OPEN_R"]
+    def rect(x0, x1, y0, y1):
+        c, hw = np.array([(x0 + x1) / 2, (y0 + y1) / 2]), np.array([(x1 - x0) / 2, (y1 - y0) / 2]) - r
+        d = np.abs(X[:, :2] - c) - hw
+        return np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0) - r
+    b, s = q["CASE_BODY"], q["CASE_BOSS"]
+    rho, low = yaw_rho(q, X), q["CAP_OPEN_Z0"] - X[:, 2]
+    body = np.maximum.reduce([rect(b[0] - g, b[1] + g, b[2] - g, b[3] + g), rho - q["CAP_OPEN_RLIM"], low])
+    boss = np.maximum.reduce([rect(s[0] - g, b[0] + 2 * r, s[2] - g, s[3] + g), rho - seam_inner_rho(q), low])
+    return np.minimum(body, boss)
+
+
+def corner_round(q, a, z=None):
     """Round (mm) of the piece's edges between its seam face and the leg cavity at skin distance a (sd_skin, - inside):
     RIM_OPEN at the skin (the opening's outline), R_DC from DC_DEPTH under it (the drum's inboard front and back corners,
-    which swing out when the piece turns: rounded in plan about the yaw axis), one smootherstep between."""
-    return q["RIM_OPEN"] + (q["R_DC"] - q["RIM_OPEN"]) * smootherstep(-np.asarray(a, float) / q["DC_DEPTH"])
+    which swing out when the piece turns: rounded in plan about the yaw axis), one smootherstep between. Round the drum's
+    bottom (z below the pitch axis by more than -DC_H1) the round falls to R_DC_LOW at -DC_H0 (one smootherstep in z): the
+    pitch case's bottom inboard edges sit 1.9 mm inside the drum and 4.3 mm inside the seam there, which an R_DC round cuts."""
+    r = q["R_DC"]
+    if z is not None:
+        r = q["R_DC_LOW"] + (q["R_DC"] - q["R_DC_LOW"]) * smootherstep((np.asarray(z, float) - q["Z_P"] - q["DC_H0"]) / (q["DC_H1"] - q["DC_H0"]))
+    return q["RIM_OPEN"] + (r - q["RIM_OPEN"]) * smootherstep(-np.asarray(a, float) / q["DC_DEPTH"])
 
 
 def lip_round(q, rho):
@@ -648,33 +700,36 @@ def lip_round(q, rho):
     return q["RIM"] + (q["LIP"] - q["RIM"]) * smootherstep((np.asarray(rho, float) - q["LIP_R0"]) / (q["LIP_R1"] - q["LIP_R0"]))
 
 
-def piece_outer(q, a, s, m, rho):
+def piece_outer(q, a, s, m, rho, z=None):
     """The piece's outer solid from the skin a, the seam s (mid-surface) and the leg material m: skin and seam rounded
     lip_round (RIM over the side), the leg cavity rounded RIM_OPEN at the skin and corner_round under it."""
-    return rint(rint(a, s - seam_offsets(q)["p_o"], lip_round(q, rho)), m, corner_round(q, a))
+    return rint(rint(a, s - seam_offsets(q)["p_o"], lip_round(q, rho)), m, corner_round(q, a, z))
 
 
 def piece_solid(q, X):
     """The right moving piece's outer solid (its walls and hollow), yaw-link frame: inside the skin, inside its seam surface
     Rev(p_o), outside the leg cavity; edges rounded (piece_outer)."""
     rho = yaw_rho(q, X)
-    return piece_outer(q, sd_skin(q, X), seam_sd(q, rho, X[:, 2]), leg_material(q, X), rho)
+    return piece_outer(q, sd_skin(q, X), seam_sd(q, rho, X[:, 2]), leg_material(q, X), rho, X[:, 2])
 
 
 def piece_field(q, X):
     """The right moving piece as a closed shell, yaw-link frame (- inside the material): its outer solid less its hollow
     (skin offset WALL, own seam wall WS inside Rev(p_i), walls WL round the leg cavity), less the cap opening for the yaw
-    link's column and the plug parts, every rim rounded RIM."""
+    link's column and the plug parts, a pocket CASE_GAP round the pitch case (case_pocket_sd) and the cap opening the case
+    drops in through (cap_open_sd), every rim rounded RIM."""
     off = seam_offsets(q)
     a = sd_skin(q, X)
     s = seam_sd(q, yaw_rho(q, X), X[:, 2])
     m = leg_material(q, X)
-    P = piece_outer(q, a, s, m, yaw_rho(q, X))
+    P = piece_outer(q, a, s, m, yaw_rho(q, X), X[:, 2])
     hollow = rint(rint(a + q["WALL"], s - off["p_i"], q["RIM"]), m + q["WL"], q["RIM"])   # inner corners filleted too
     hollow = np.maximum(hollow, P + q["WL"])                    # and never closer than WL to a large outer round
     F = np.maximum(P, -hollow)
     F = rint(F, -column_sd(q, X), q["BULL"] * q["WS"])            # through-cuts of one wall: a full bull-nose (radius t / 2)
-    return rint(F, -plug_sd(q, X), q["BULL"] * q["WL"])
+    F = rint(F, -plug_sd(q, X), q["BULL"] * q["WL"])
+    F = np.maximum(F, -case_pocket_sd(q, X, P))                    # the case keeps CASE_GAP (walls thinned on the inside only)
+    return rint(F, -cap_open_sd(q, X), q["BULL"] * q["WS"])       # the case drops in through the cap
 
 
 def keel_round(q, z):

@@ -64,8 +64,11 @@ config:
   LIP_R0: {value: 30.0, unit: "mm", doc: "RIM up to this distance from the yaw axis (the seam over the side)"}
   LIP_R1: {value: 42.0, unit: "mm", doc: "LIP from this distance on (the seam ends), one smootherstep between"}
   R_DC: {value: 10.0, unit: "mm", doc: "round of the piece's edges between its seam face and the leg cavity below the skin: the drum's inboard front and back corners, which swing out of the body outline at yaw +-40 (owner 2026-11-26, 16: 'round this down. so it doesn't stick out'), rounded in plan about the yaw axis; at the skin the opening's outline keeps RIM_OPEN (corner_round)"}
+  R_DC_LOW: {value: 4.5, unit: "mm", doc: "the same round under the drum (below Z_P + DC_H0): the ST3025 pitch case's bottom inboard edges sit 1.9 mm inside the drum and 4.3 mm inside the seam, and an R_DC round cut 0.72 mm into them (the case corner 0.01 mm inside the outer round); at 4.5 the outer round is about 1.9 mm off them, CASE_GAP + a CASE_WALL wall (2026-11-28, T-zqs8fr)"}
+  DC_H0: {value: -8.0, unit: "mm (z - Z_P)", doc: "R_DC_LOW at and below this height about the pitch axis (the case's bottom edges are at -9.2)"}
+  DC_H1: {value: 0.0, unit: "mm (z - Z_P)", doc: "R_DC at and above the pitch axis (the drum's front and back faces, which swing out at yaw +-40), one smootherstep between"}
   DC_DEPTH: {value: 6.0, unit: "mm", doc: "the corner round grows from RIM_OPEN at the skin to R_DC this far under it (one smootherstep)"}
-  R_END: {value: 4.0, unit: "mm", doc: "round of the drum's end at the slot (and fillet of the slot's end wall): the end of the drum reads as a rounded end, not a flat face with a straight edge"}
+  R_END: {value: 4.0, unit: "mm", doc: "round of the drum's end at the slot (and fillet of the slot's end wall): the end of the drum reads as a rounded end, not a flat face with a straight edge (3.0 tried 2026-11-28 for the wall under the pitch case: the roll servo case came 0.925 mm to the drum end at the cross step, 1.051 at 4.0; kept, CASE_WALL limits the pocket instead)"}
   BULL: {value: 0.48, unit: "x wall", doc: "where a cut passes through one wall (neck and shoulder openings: WALL; the cap openings for the yaw column: WS; the plug cut-outs in the slot: WL) its edge is a full bull-nose of radius BULL x the wall (a round larger than half the wall leaves a ridge in the middle: 1.2 mm on the 0.85 seam wall did)"}
   GRID_H: {value: 0.3, unit: "mm", doc: "grid spacing of the moving piece's field (marching cubes; vertices are then moved onto the exact level)"}
   GRID_H_CORE: {value: 0.35, unit: "mm", doc: "grid spacing of the core's field"}
@@ -109,7 +112,14 @@ config:
   PLUG_CASE: {value: [50.0, 57.4, -8.0, 12.0, 209.0, 249.0], unit: "mm [x0, x1, y0, y1, z0, z1]", doc: "the pitch case end the slot passes (its STEP: x 13.65..57.4, y -8..12, z 209..249): the cutter runs from the drum's end wall (X_S0 - WL) out to x 57.4 + PLUG_GAP"}
   PLUG_ROUND: {value: 2.0, unit: "mm", doc: "round of the pitch case end cutter's edges (the cut-out in the drum's end wall and the arch: round-ended, not a rectangle)"}
   PLUG_CASE_R: {value: 13.31, unit: "mm", doc: "the pitch case's bottom corners about the pitch axis (measured on its mesh)"}
-  PLUG_GAP: {value: 0.3, unit: "mm", doc: "fit gap round the plug parts"}
+  PLUG_GAP: {value: 1.0, unit: "mm", doc: "fit gap round the plug parts (0.3 until 2026-11-28: the bracket plate stood 0.09 mm into its slit at y 19, z 234; the pitch case end had 0.3; T-zqs8fr)"}
+  CASE_BODY: {value: [16.65, 57.4, -8.0, 12.0, 209.0, 249.0], unit: "mm [x0, x1, y0, y1, z0, z1]", doc: "the hip pitch ST3025 case body (its STEP, R yaw-link frame; bottom long edges round PLUG_CASE_R about the pitch axis): the pocket and the cap opening keep CASE_GAP from it (case_sd)"}
+  CASE_BOSS: {value: [13.65, 16.65, -0.4, 4.5, 216.5, 221.5], unit: "mm [x0, x1, y0, y1, z0, z1]", doc: "the case's rear bearing boss (its STEP): 45.35..45.42 mm from the yaw axis, so it keeps only what the seam wall leaves (0.36 mm; 1 mm needs S_R + 0.57, which puts the core's seam wall 0.19 mm into battery cells 08 / 09)"}
+  CASE_GAP: {value: 1.0, unit: "mm", doc: "clearance the piece keeps from the pitch case (case_pocket_sd: inner walls only, the seam wall is never cut) and round its footprint in the cap opening (owner / lead 2026-11-28, T-zqs8fr: >= 1 mm at standing; the case runs at up to 70 C next to ABS)"}
+  CASE_WALL: {value: 0.84, unit: "mm", doc: "the case pocket never leaves a wall thinner than this (2 lines of 0.42 mm, the X2D 0.4 nozzle's line width): where the outer form is closer, the gap to the case is what remains (the drum end's round R_END over the case's bottom edges at x 50..52)"}
+  CAP_OPEN_Z0: {value: 244.0, unit: "mm (z)", doc: "the cap opening for the pitch case cuts from here up (the cap and the seam shoulder only; the drum and the ceilings stay)"}
+  CAP_OPEN_R: {value: 2.0, unit: "mm", doc: "plan corner round of the cap opening"}
+  CAP_OPEN_RLIM: {value: 44.6, unit: "mm", doc: "the cap opening stays this close to the hip yaw axis (the case body's inboard edges are at 43.51, + CASE_GAP): a lip of the seam shoulder (to the seam wall's inner face, 45.775) stays round its inboard end. Cut to the wall's inner face, a ray through the seam gap at yaw +40 saw 1.1 mm2 of the inside (one view of 30); with the lip 0.52 mm2, 0 at yaw 0 / -40 (2026-11-28, T-zqs8fr)"}
   CF_CELLS: {value: ["Honeycomb_Cell_08_*", "Honeycomb_Cell_09_*", "combined__stage2_lower_pelvis_battery_cradle"], unit: "part globs", doc: "conflict drawing, orange: the battery cells between the hips and their cradle"}
   CF_CELL_ONLY: {value: ["Honeycomb_Cell_08_Lower_Pelvis_?", "Honeycomb_Cell_09_Lower_Pelvis_?"], unit: "part globs", doc: "conflict drawing: the cells the distance to the hip yaw axis is measured from"}
   CF_HIP: {value: ["?_hip_pitch_ST3025_case", "?_hip_yaw_to_pitch_combined*"], unit: "part globs", doc: "conflict drawing, blue: hip pitch motor cases and yaw-to-pitch parts"}
@@ -169,19 +179,19 @@ assembly:
     subassembly: right_leg
     part: R_hip_cheek_shell
     direction: [0.0, 0.0, 1.0]
-    after: [right_leg:s023]
-    status: seeded
-    derived: 'NOT INSERTABLE as one closed piece (designer 2026-11-28, T-zqs8fr): the piece holds the pitch case captive (drum under
-      it, cap 1-6 mm over its top, inboard end closed 0.4 mm off the case end, cap opening round the yaw column, slits round the bracket
-      plate). Straight paths, 18 directions, mesh booleans at standing (piece mesh 400k triangles, case as its convex hull): with bracket,
-      case, leg and pelvis cells / cradle placed the least overlap is +z from below, 1258 mm3 (at 38 mm travel; 76 mm3 after 1 mm);
-      before the leg 780 mm3 (+z); onto the case alone 343 mm3 (+x); onto the bracket alone at the bench 0 mm3 (+z), but then the case
-      cannot go in (least 1111 mm3, along -x). Direction kept at the least bad of the real order; a split or another way in is the
-      owner''s call.'
+    after: [right_leg:s006]
+    status: designer
+    derived: 'designer 2026-11-28 (T-zqs8fr): up from below over the mounted pitch case, after its front screws (s006) and before
+      Stage 5 (p008): the case passes through the cap opening made for it (cap_open_sd: its footprint + CASE_GAP inside the seam
+      shoulder, CAP_OPEN_RLIM; under the core''s cap at every yaw, 99.9 % of the new opening covered, 2.7 mm margin) into the drum.
+      Straight paths at standing, mesh booleans (case as its STEP solids), torso cells / cradle, bracket, sleeves, yaw screws, case,
+      output and front PA2x4 placed: +z 0.0 mm3 over 54 mm (the closed cap before: 264 mm3, 780 with the leg; -z 903, -x 1251, +x
+      5058 with the opening). Stage 5 then goes on along -x with the piece present (0 mm3) and its four M3x12 have a free driver
+      path. The front PA2x4 (s006) cannot be driven with the piece on (its outboard band 16-19 mm from the heads), hence this order.'
   - id: left_leg:p040
     subassembly: left_leg
     part: L_hip_cheek_shell
     direction: [0.0, 0.0, 1.0]
-    after: [left_leg:s023]
-    status: seeded
-    derived: 'mirror of right_leg:p040 (R_ <-> L_, x negated): not insertable as one closed piece, see there'
+    after: [left_leg:s006]
+    status: designer
+    derived: 'mirror of right_leg:p040 (R_ <-> L_, x negated)'
