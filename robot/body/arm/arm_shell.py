@@ -25,7 +25,8 @@ The joints are simple analytic seams, so the parts keep a constant gap when the 
                   cylinder about it: the forearm part turns in itself; phi_u - phi_f = 95 deg (range) + d_front
   forearm         front / back halves split at the plane y = FORE_SPLIT (as today's covers, screwed to the forearm)
 
-Parts (R; L = exact mirror x -> -x): R_upper_arm_hard_cover (roll link: shoulder to the yaw seam, green U mount wells),
+Parts (R; L = exact mirror x -> -x): R_upper_arm_front_hard_cover / R_upper_arm_back_hard_cover (roll link: shoulder to the
+yaw seam, split at y = FORE_SPLIT like the forearm so each half slides on along y; one green U mount well each),
 R_upper_arm_lower_cover (upper arm: yaw seam to the elbow; a tab with a pressed 304 sleeve under each of the two elbow-case
 screws, which become PA2x10: the tab adds LOWER_TAB to their stack), R_fore_front_hard_cover / R_fore_back_hard_cover
 (forearm: M3x8 into the forearm nuts, as today, through a pressed 304 sleeve dia 4.5 / 3.2 in each boss, owner 2026-11-18:
@@ -71,7 +72,12 @@ VIEWS = OUT / "renders"                          # views: owner renders of the a
 YAW = SS.YAW_AXIS
 YAW_O = np.array([127.0, -10.0, 306.0])          # shoulder-yaw origin (manifest)
 ELBOW = np.array([138.0, -3.0, 219.7638])        # elbow origin; axis along x
-COVERS = ("R_upper_arm_hard_cover", "R_upper_arm_lower_cover", "R_fore_front_hard_cover", "R_fore_back_hard_cover")
+COVERS = ("R_upper_arm_hard_cover", "R_upper_arm_lower_cover", "R_fore_front_hard_cover", "R_fore_back_hard_cover")   # the input body's
+# The hard cover leaves as two halves split at the forearm's plane y = FORE_SPLIT["y"] (owner 2026-11-28, T-rvhrzk, M-ebjvpv):
+# closed, it could not go on by any straight path (best 494 mm3 over 160 directions: its hood hugs the blue U arc); each
+# half slides on along +-y (0.0 mm3 against the whole arm in place) and is held by its own green U well screw
+HARD_HALVES = ("R_upper_arm_front_hard_cover", "R_upper_arm_back_hard_cover")
+OUT_COVERS = HARD_HALVES + COVERS[1:]                  # the covers this builder writes
 
 
 def jrange(j):
@@ -297,6 +303,9 @@ def build(body, st=None):
     hard = sh.trim_by_plane(YAW.tolist(), float(SEAM["s"]))
     hard = SS.add_wells(hard, outer, design)
     hard = hard - _mf(SS.rim_cutter(SS._roll_axis_xz(body), RIM))
+    hard_halves = {}
+    for half, sgn in (("front", -1.0), ("back", 1.0)):
+        hard_halves[half] = hard.trim_by_plane([0.0, sgn, 0.0], sgn * (FORE_SPLIT["y"] + sgn * FORE_SPLIT["gap"] / 2.0))
     # 2. lower cover: below the seam's slit, the elbow's upper sector outside R_s; lip; PA2 tabs
     lo = sh.trim_by_plane((-YAW).tolist(), -float(SEAM["s"] - SEAM["gap"]))
     upper_sector = _mf(_wedge_x(ELB["phi_u"], 270.0)) - _mf(_cyl_x(ELB["R_s"]))
@@ -306,6 +315,15 @@ def build(body, st=None):
     lo = lo + _tube_yaw(lip_o - WALL, lip_o, SEAM["s"] - SEAM["gap"] - 3.0, SEAM["s"] + SEAM["lip"])
     lo = lo + (_tube_yaw(lip_o - WALL, R - 0.3, SEAM["s"] - SEAM["gap"] - 3.0, SEAM["s"] - SEAM["gap"] - 1.2) ^ o_mf)
     sleeves = {"R_upper_arm_lower_cover": [], "R_fore_front_hard_cover": [], "R_fore_back_hard_cover": []}
+    # each hard-cover half's well pad is clamped under its M3 head: a pressed 304 sleeve through the pad, head seat to pad
+    # face (owner 2026-11-18 / M-d7rbjy: every clamped printed hole carries one; the one-piece cover had none, T-rvhrzk)
+    for half, k in (("front", "front"), ("back", "rear")):
+        d = design[k]; (x, z) = d["axis_xz"]
+        y0, y1 = sorted((float(d["seat_y"]), float(d["pad_face_y"])))
+        ax, dv = np.array([x, 0.0, z]), np.array([0.0, 1.0, 0.0])
+        hard_halves[half] = hard_halves[half] - _boss(ax, dv, SLEEVE_M3[0] / 2.0, y0 - 0.01, y1 + 0.01)
+        sleeves[f"R_upper_arm_{half}_hard_cover"] = [_tube(ax, dv, y0, y1, *SLEEVE_M3)]
+        facts[f"hard_{half}_sleeve_len_mm"] = round(y1 - y0, 3)
     for m in lower_mounts(body):
         ax = np.array([0.0, m["y"], m["z"]])
         tab = _boss(ax, [1, 0, 0], 3.6, m["x_tab"][0], 200.0) ^ o_mf
@@ -333,7 +351,7 @@ def build(body, st=None):
             sleeves[f"R_fore_{half}_hard_cover"].append(_tube(ax, d, m["h"] * m["face"], m["h"] * m["seat"], *SLEEVE_M3))
             m["sleeve_len_mm"] = round(abs(m["seat"] - m["face"]), 2)
         halves[half] = part
-    out = {"R_upper_arm_hard_cover": _tm(hard), "R_upper_arm_lower_cover": _tm(lo),
+    out = {HARD_HALVES[0]: _tm(hard_halves["front"]), HARD_HALVES[1]: _tm(hard_halves["back"]), "R_upper_arm_lower_cover": _tm(lo),
            "R_fore_front_hard_cover": _tm(halves["front"]), "R_fore_back_hard_cover": _tm(halves["back"])}
     for k, m in list(out.items()):
         keep = [q for q in m.split(only_watertight=False) if abs(q.volume) > 50.0]
@@ -366,7 +384,8 @@ def _mirror(m):
 
 
 STEEL_KG_MM3 = 7.85e-6     # 304 stainless (sleeve mass: mesh volume x density, as the other sleeve sets)
-SLEEVE_LINK = {"R_upper_arm_lower_cover": "R_upper_arm", "R_fore_front_hard_cover": "R_forearm", "R_fore_back_hard_cover": "R_forearm"}
+SLEEVE_LINK = {"R_upper_arm_front_hard_cover": "R_shoulder_roll_link", "R_upper_arm_back_hard_cover": "R_shoulder_roll_link",
+               "R_upper_arm_lower_cover": "R_upper_arm", "R_fore_front_hard_cover": "R_forearm", "R_fore_back_hard_cover": "R_forearm"}
 
 
 def _save(name, m):
@@ -382,13 +401,18 @@ def apply():
     src = F.Body(json.loads(SC.MANIFEST.read_text()))
     margins = report_margins(body)
     meshes, outer, facts = build(body)
-    print(json.dumps({k: v for k, v in facts.items() if k in COVERS}), f"({time.time() - t0:.0f} s)", flush=True)
+    print(json.dumps({k: v for k, v in facts.items() if k in OUT_COVERS}), f"({time.time() - t0:.0f} s)", flush=True)
     P = {p["name"]: p for p in man["parts"]}
     PARTS.mkdir(parents=True, exist_ok=True)
     for f in PARTS.glob("*.npz"):
         f.unlink()
     me = dict(source=SC._rel(__file__), sha256=SC._sha(__file__))
-    for n in COVERS:
+    for s in ("R_", "L_"):          # the two halves start from the hard cover's row (link, role, colour, groups)
+        old = P.pop(COVERS[0].replace("R_", s, 1))
+        for h in HARD_HALVES:
+            nm = h.replace("R_", s, 1)
+            P[nm] = dict(old, name=nm, physical_part_id=nm)
+    for n in OUT_COVERS:
         for s in ("R_", "L_"):
             nm = n.replace("R_", s, 1)
             m = meshes[n] if s == "R_" else _mirror(meshes[n])
@@ -493,7 +517,7 @@ CAMS = (("owner camera (front + outside, 49 deg above)",) + tuple(SS.OWNER_CAM),
 
 def _cls(n, p):
     if p.get("role") == "body_shell" and not n.endswith("_nut"):
-        return "cover" if n in COVERS else "shell"
+        return "cover" if n in OUT_COVERS else "shell"
     if ("_M3x8_" in n and n.startswith("R_fore_")) or n.startswith("upper__R_elbow_case_PA2x") or ("upper_arm_shell_" in n and "_M3x" in n):
         return "screw"
     if n.startswith("R_palm") or "_hand" in n:
@@ -554,7 +578,7 @@ def open_area(body, q, d, up, px=0.3, lo=ARM_LO, hi=ARM_HI):
 def _arm_window(body, q, pad=12.0):
     """Box around the right arm's covers and hand at pose q (the shoulder top included)."""
     B = []
-    for n in COVERS + ("R_palm_lower", "R_palm_upper"):
+    for n in OUT_COVERS + ("R_palm_lower", "R_palm_upper"):
         m = body.mesh(n).copy(); m.apply_transform(body.link_T(body.parts[n]["owning_link"], q)); B.append(m.bounds)
     B = np.array(B)
     return B[:, 0].min(0) - pad, B[:, 1].max(0) + pad
@@ -599,7 +623,7 @@ def views(tag="arm-shell"):
     for n, p in body.parts.items():
         if not p.get("mesh"):
             continue
-        m = body.mesh(n).copy(); m.apply_transform(body.link_T(p["owning_link"], {})); scene.append((m, COL[_cls(n, p)] if p.get("role") != "body_shell" else (COL["cover"] if n.replace("L_", "R_", 1) in COVERS else COL["shell"])))
+        m = body.mesh(n).copy(); m.apply_transform(body.link_T(p["owning_link"], {})); scene.append((m, COL[_cls(n, p)] if p.get("role") != "body_shell" else (COL["cover"] if n.replace("L_", "R_", 1) in OUT_COVERS else COL["shell"])))
     B = np.array([m.bounds for m, _ in scene]); lo3, hi3 = B[:, 0].min(0) - 5, B[:, 1].max(0) + 5
     fig, axs = plt.subplots(1, 2, figsize=(22, 14), dpi=80)
     for ax, (t, d, up) in zip(axs, (CAMS[1], ("3/4 front", (-0.5, 0.85, -0.15), (0, 0, 1)))):

@@ -34,21 +34,33 @@ generators:
   after:
   - shoulder-shells
 parts:
-- match: R_upper_arm_hard_cover
+- match: R_upper_arm_front_hard_cover
   kind: printed
-  line: print:R_upper_arm_hard_cover
-  name: R_upper_arm_hard_cover
+  line: print:R_upper_arm_front_hard_cover
+  name: R_upper_arm_front_hard_cover
   make_buy: make
   quantity: 1
   generator: arm-shell
   process:
     printer: Bambu X2D
     material: Bambu PETG-CF
-    up: -z
-    seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text; print direction T-rvhrzk 2026-11-28: up -z (shoulder end on the
-      bed) from run.py --checks print --process up=... over all six axes on the R cover (.cache/work/cad-speed/checks/sh-up-cover-*): -z 464 mm2
-      beyond 70 deg, 101 mm2 support on the part, 9 mm2 bed contact (the rim is not planar: brim); +z 566 / 418 / 0; +-x 3480-3485, +-y
-      4466-4510 mm2. Not confirmed on a print.'
+    up: -y
+    seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text. Print direction T-rvhrzk 2026-11-28: the front half of the
+      hard cover printed on its flat split face (y = -2.85 plane); the one-piece cover was measured at -z (464 mm2 beyond 70 deg, 9 mm2 bed)'
+  section: Shoulder
+- match: R_upper_arm_back_hard_cover
+  kind: printed
+  line: print:R_upper_arm_back_hard_cover
+  name: R_upper_arm_back_hard_cover
+  make_buy: make
+  quantity: 1
+  generator: arm-shell
+  process:
+    printer: Bambu X2D
+    material: Bambu PETG-CF
+    up: +y
+    seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text. Print direction T-rvhrzk 2026-11-28: the back half of the
+      hard cover printed on its flat split face (y = -2.85 plane); the one-piece cover was measured at -z (464 mm2 beyond 70 deg, 9 mm2 bed)'
   section: Shoulder
 - match: R_upper_arm_lower_cover
   kind: printed
@@ -86,21 +98,33 @@ parts:
     seeded: 'material only (T-zfejzf, 2026-11-22), kept by the arm shell (2026-11-24): PETG-CF from the manifest material text; print
       direction not yet chosen for the arm shell''s covers (the print checks read them as not measured)'
   section: Elbow
-- match: L_upper_arm_hard_cover
+- match: L_upper_arm_front_hard_cover
   kind: printed
-  line: print:L_upper_arm_hard_cover
-  name: L_upper_arm_hard_cover
+  line: print:L_upper_arm_front_hard_cover
+  name: L_upper_arm_front_hard_cover
   make_buy: make
   quantity: 1
   generator: arm-shell
   process:
     printer: Bambu X2D
     material: Bambu PETG-CF
-    up: -z
-    seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text; print direction T-rvhrzk 2026-11-28: up -z (shoulder end on the
-      bed) from run.py --checks print --process up=... over all six axes on the R cover (.cache/work/cad-speed/checks/sh-up-cover-*): -z 464 mm2
-      beyond 70 deg, 101 mm2 support on the part, 9 mm2 bed contact (the rim is not planar: brim); +z 566 / 418 / 0; +-x 3480-3485, +-y
-      4466-4510 mm2. Not confirmed on a print.'
+    up: -y
+    seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text. Print direction T-rvhrzk 2026-11-28: the front half of the
+      hard cover printed on its flat split face (y = -2.85 plane); the one-piece cover was measured at -z (464 mm2 beyond 70 deg, 9 mm2 bed)'
+  section: Shoulder
+- match: L_upper_arm_back_hard_cover
+  kind: printed
+  line: print:L_upper_arm_back_hard_cover
+  name: L_upper_arm_back_hard_cover
+  make_buy: make
+  quantity: 1
+  generator: arm-shell
+  process:
+    printer: Bambu X2D
+    material: Bambu PETG-CF
+    up: +y
+    seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text. Print direction T-rvhrzk 2026-11-28: the back half of the
+      hard cover printed on its flat split face (y = -2.85 plane); the one-piece cover was measured at -z (464 mm2 beyond 70 deg, 9 mm2 bed)'
   section: Shoulder
 - match: L_upper_arm_lower_cover
   kind: printed
@@ -160,6 +184,94 @@ parts:
     part_number: unknown
   notes: Under the two elbow-case PA2x10 heads, pressed into the lower cover's tabs from the head seat to the washer (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Elbow
+- match: R_upper_arm_front_hard_cover_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  generator: arm-shell
+  contains:
+  - line: sleeve:4.5x3.2x2.05
+    name: 304 steel compression sleeve 4.5 x 3.2 x 2.05 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.2
+      length_mm: 2.05
+    supplier: unknown
+    part_number: unknown
+  notes: Under the M3x8 head of the upper-arm hard cover's front half, pressed through its well pad from the head seat to the pad face on the green U boss (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries one; T-rvhrzk 2026-11-28).
+  section: Shoulder
+- match: R_upper_arm_back_hard_cover_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  generator: arm-shell
+  contains:
+  - line: sleeve:4.5x3.2x1.43
+    name: 304 steel compression sleeve 4.5 x 3.2 x 1.43 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.2
+      length_mm: 1.43
+    supplier: unknown
+    part_number: unknown
+  notes: Under the M3x6 head of the upper-arm hard cover's back half, pressed through its well pad from the head seat to the pad face on the green U boss (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries one; T-rvhrzk 2026-11-28).
+  section: Shoulder
+- match: L_upper_arm_front_hard_cover_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  generator: arm-shell
+  contains:
+  - line: sleeve:4.5x3.2x2.05
+    name: 304 steel compression sleeve 4.5 x 3.2 x 2.05 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.2
+      length_mm: 2.05
+    supplier: unknown
+    part_number: unknown
+  notes: Under the M3x8 head of the upper-arm hard cover's front half, pressed through its well pad from the head seat to the pad face on the green U boss (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries one; T-rvhrzk 2026-11-28).
+  section: Shoulder
+- match: L_upper_arm_back_hard_cover_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  generator: arm-shell
+  contains:
+  - line: sleeve:4.5x3.2x1.43
+    name: 304 steel compression sleeve 4.5 x 3.2 x 1.43 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.2
+      length_mm: 1.43
+    supplier: unknown
+    part_number: unknown
+  notes: Under the M3x6 head of the upper-arm hard cover's back half, pressed through its well pad from the head seat to the pad face on the green U boss (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries one; T-rvhrzk 2026-11-28).
+  section: Shoulder
 - match: R_fore_front_hard_cover_steel_sleeves
   kind: hardware
   line: steel-sleeve-sets
@@ -349,18 +461,16 @@ assembly:
   steps:
   - id: right_arm:p034
     subassembly: right_arm
-    part: R_upper_arm_hard_cover
+    part: R_upper_arm_front_hard_cover
     direction:
-    - -1.0
     - 0.0
+    - 1.0
     - 0.0
     after:
     - right_arm:p033
-    status: seeded
-    derived: 'graph order, fastened distance 4 from what is present (via R_shoulder_roll_to_yaw_combined); direction: mean screw direction of
-      2 screw(s) joining it to placed parts (R_upper_arm_shell_front_M3x8, R_upper_arm_shell_rear_M3x6), head to tip when the part carries the
-      head, else reversed; direction searched (six axes vs the seeded [0.0, 1.0, -0.0]): path contact 59.5 -> 41.5 mm out, seat released True
-      -> True, max overlap 2264.3 -> 2402.8 mm3'
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the hard cover''s front half slides on from the front along +y (the hood is a surface of revolution
+      about the roll axis, y): 0.0 mm3 against the whole arm in place (the closed cover: 494 mm3 or more on every straight path).'
   - id: right_arm:s035
     subassembly: right_arm
     screw: R_upper_arm_shell_front_M3x8
@@ -369,8 +479,20 @@ assembly:
     direction: screw axis
     after:
     - right_arm:p034
-    status: seeded
-    derived: 1 screw(s) whose joined parts are all placed after R_upper_arm_hard_cover; driver path vs placed parts
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the front half''s well screw into its green U nut, before the back half goes on.'
+  - id: right_arm:p044
+    subassembly: right_arm
+    part: R_upper_arm_back_hard_cover
+    direction:
+    - 0.0
+    - -1.0
+    - 0.0
+    after:
+    - right_arm:s035
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the back half slides on from the back along -y, meeting the front half at the y = -2.85 seam (the forearm
+      covers'' split plane).'
   - id: right_arm:s036
     subassembly: right_arm
     screw: R_upper_arm_shell_rear_M3x6
@@ -378,23 +500,21 @@ assembly:
     - R_upper_arm_shell_rear_M3_nut
     direction: screw axis
     after:
-    - right_arm:s035
-    status: seeded
-    derived: 1 screw(s) whose joined parts are all placed after R_upper_arm_hard_cover; driver path vs placed parts
+    - right_arm:p044
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the back half''s well screw into its green U nut.'
   - id: left_arm:p034
     subassembly: left_arm
-    part: L_upper_arm_hard_cover
+    part: L_upper_arm_front_hard_cover
     direction:
-    - 1.0
     - 0.0
+    - 1.0
     - 0.0
     after:
     - left_arm:p033
-    status: seeded
-    derived: 'graph order, fastened distance 4 from what is present (via L_shoulder_roll_to_yaw_combined); direction: mean screw direction of
-      2 screw(s) joining it to placed parts (L_upper_arm_shell_front_M3x8, L_upper_arm_shell_rear_M3x6), head to tip when the part carries the
-      head, else reversed; direction searched (six axes vs the seeded [-0.0, 1.0, 0.0]): path contact 59.5 -> 41.5 mm out, seat released True
-      -> True, max overlap 2255.9 -> 2432.3 mm3'
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the hard cover''s front half slides on from the front along +y (the hood is a surface of revolution
+      about the roll axis, y): 0.0 mm3 against the whole arm in place (the closed cover: 494 mm3 or more on every straight path).'
   - id: left_arm:s035
     subassembly: left_arm
     screw: L_upper_arm_shell_front_M3x8
@@ -403,8 +523,20 @@ assembly:
     direction: screw axis
     after:
     - left_arm:p034
-    status: seeded
-    derived: 1 screw(s) whose joined parts are all placed after L_upper_arm_hard_cover; driver path vs placed parts
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the front half''s well screw into its green U nut, before the back half goes on.'
+  - id: left_arm:p044
+    subassembly: left_arm
+    part: L_upper_arm_back_hard_cover
+    direction:
+    - 0.0
+    - -1.0
+    - 0.0
+    after:
+    - left_arm:s035
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the back half slides on from the back along -y, meeting the front half at the y = -2.85 seam (the forearm
+      covers'' split plane).'
   - id: left_arm:s036
     subassembly: left_arm
     screw: L_upper_arm_shell_rear_M3x6
@@ -412,9 +544,9 @@ assembly:
     - L_upper_arm_shell_rear_M3_nut
     direction: screw axis
     after:
-    - left_arm:s035
-    status: seeded
-    derived: 1 screw(s) whose joined parts are all placed after L_upper_arm_hard_cover; driver path vs placed parts
+    - left_arm:p044
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the back half''s well screw into its green U nut.'
   - id: right_arm:p037
     subassembly: right_arm
     part:
@@ -593,7 +725,8 @@ defects:
 - id: arm-shell-mesh-only
   kind: other
   parts:
-  - '*_upper_arm_hard_cover'
+  - '*_upper_arm_front_hard_cover'
+  - '*_upper_arm_back_hard_cover'
   - '*_upper_arm_lower_cover'
   - '*_fore_front_hard_cover'
   - '*_fore_back_hard_cover'

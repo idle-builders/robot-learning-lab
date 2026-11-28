@@ -28,15 +28,24 @@ pinned:
 joints:
 - match: [R_shoulder_pitch, L_shoulder_pitch]
   range_deg: [-60.0, 150.0]
-  doc: Shoulder pitch, collision-free shell range (was hard-coded in assemble_complete_fdm_body.py).
+  doc: 'Shoulder pitch (+ raises the arm forward). CAD range sweep 2026-11-28 (run.py --section Shoulder --checks range_sweep, label
+    sh-base-sweeps): no contact anywhere over the stress sweep -90 .. +180; the servo (STS3250, magnetic encoder) has no stop in that span.
+    The motion library asks -15 .. 140.'
+  decision: 'kept, T-rvhrzk 2026-11-28 (shown to the owner with the evidence)'
   origin_mm: {R_shoulder_pitch: [64.0, 9.0, 352.0], L_shoulder_pitch: [-64.0, 9.0, 352.0]}
 - match: [R_shoulder_roll, L_shoulder_roll]
-  range_deg: [-15.0, 95.0]
-  doc: Shoulder roll (flipped), collision-free shell range.
+  range_deg: [-12.5, 95.0]
+  doc: 'Shoulder roll (flipped, + abducts). CAD range sweeps 2026-11-28 (labels sh-base-sweeps, sh-c1-yaw-sweep): contact-free -12.5 .. +100;
+    at -15 the upper-arm lower cover touches the torso shells (12.5 + 5.3 mm3), at -20 the hard cover (402 mm3), at +102.5 the hard cover
+    meets the blue U (97 mm3). The motion library asks 5 .. 45.'
+  decision: 'owner 2026-11-28 (T-rvhrzk questionnaire): -12.5 .. 95, the contact-free low end instead of trimming the cover (was -15 .. 95)'
   origin_mm: {R_shoulder_roll: [106.0, 5.05, 360.0], L_shoulder_roll: [-106.0, 5.05, 360.0]}
 - match: [R_shoulder_yaw, L_shoulder_yaw]
-  range_deg: [-60.0, 60.0]
-  doc: Shoulder yaw.
+  range_deg: [-70.0, 70.0]
+  doc: 'Shoulder yaw. CAD range sweep 2026-11-28 (run.py --parts R_upper_arm_yaw_to_elbow_combined,R_upper_arm_lower_cover --checks
+    range_sweep, label sh-c1-yaw-sweep): contact-free -70 .. +90 (sweep end), first contact -72.5 (stage 3 x yaw case, 14 mm3). The motion
+    library''s chest beat asks -72.'
+  decision: 'owner 2026-11-28 (T-rvhrzk questionnaire): -70 .. +70, using the room the CAD has (was +-60)'
   origin_mm: {R_shoulder_yaw: [127.0, -10.0, 306.0], L_shoulder_yaw: [-127.0, -10.0, 306.0]}
   axis: {R_shoulder_yaw: [-0.2236068, -0.1490712, 0.96308682], L_shoulder_yaw: [-0.2236068, 0.1490712, -0.96308682]}
 - match: [R_elbow, L_elbow]
