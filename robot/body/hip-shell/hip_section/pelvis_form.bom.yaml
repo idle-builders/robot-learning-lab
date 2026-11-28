@@ -170,7 +170,12 @@ parts:
     thigh shells (PAHT-CF would give 170 C HDT but its Tg is 70 C; no other table material has more). (3) the rear bearing boss of the
     case keeps only 0.41 mm (not CASE_GAP): the seam wall cannot move out without the core''s seam wall entering battery cells
     08 / 09 (CASE_BOSS doc). (4) overlap with center_front_shell / center_back_shell (195 / 505 mm3 at standing): those shells are
-    replaced by pelvis_core_shell, which is not in the body yet (split pending, T-zqs8fr pelvis stream report).'
+    replaced by pelvis_core_shell, which is not in the body yet (split pending, T-zqs8fr pelvis stream report). (5) screws: the
+    clamp stack reads a +2.6 mm gap between the sleeve and the bracket arm: the sleeve stands 2.0 mm proud of the boss into the
+    arm''s floor bore up to the nut (head -> sleeve -> nut, steel only, M-pxbsxq), the arm''s floor is not in the clamp. (6) the boss
+    top reads 0.01 mm off the bracket arm (press class, face contact; mesh reading). (7) driver_access: the back screw''s path is
+    free for 37.3 mm, then Stage 5 (0.18 mm3 in the first 40 mm): it is driven at step s064, before Stage 5 goes on. (8) overhang
+    986 mm2 beyond 70 deg and support on the part: a closed curved shell (owner: shells that need print support).'
   generator: hip-pieces
   section: Hip
 - match: L_hip_cheek_shell
