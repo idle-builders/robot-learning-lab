@@ -168,7 +168,7 @@ parts:
       the static stand-in of a fall from standing onto a hard floor (assumption: no measured impact data; dynamics, contact stiffness and the
       cover''s own inertia are not modelled). The patch is a free point on the skin, so it follows the part only through the sphere centre
       (fixed in the manifest frame). The fem check runs on a native STEP; this part is a closed mesh (thigh_shell.py, mesh solid by
-      method): the 2026-11-28 numbers come from the check run on a faceted STEP of the same mesh (see notes).'
+      method): the fem check cannot mesh it until it runs on closed meshes (tooling request 2026-11-28; a faceted STEP of the mesh crashed gmsh). R front (one-off 2026-11-28, checks/fem_lib elasticity and ABS table on 121k P1 tets of the closed mesh, remeshed and decimated to 60k faces for gmsh; nodes on the sleeve faces clamped, the force spread by area over the 287 mm2 patch, layers normal to y): body weight p99 von Mises 3.5 MPa (p99 strength ratio 11.6, layer ratio 24.7), max displacement 0.37 mm at the inboard knee corner; 5 x fall p99 17.7 MPa (ratio 2.3, layer ratio 5.0), 1.8 mm. The peak (34 / 168 MPa) sits on the clamped boss-end edge at front_2, a singularity of fully clamped nodes, not a reading of the part.'
     mesh_h_mm: 1.0
     origin_mm: load_centroid
     supports:
@@ -190,7 +190,7 @@ parts:
     watertight, 14325 mm3 (L twin identical); every printability, hole, press and screw check reads this closed mesh, the B-rep audit is not
     run. A native STEP would need a B-rep rebuild of the skin and edges (large); the fem check needs one (tooling request 2026-11-28: run fem
     on closed meshes). fit at the corner ext40_roll_in25_yaw40 (hip pitch +40, roll +25, yaw +40: each inside its declared range, the
-    combination outside the 151 library poses, a controller limit per M-386yga) is listed with the back half''s numbers; design poses = library.'
+    combination outside the 151 library poses, a controller limit per M-386yga) is listed with the back half''s numbers; design poses = library. By design, measured 2026-11-28 (thigh-base): bed 8 sharp contact corners (86-92 deg) = the square ends of the two 2.1 mm rim strips at the knee and top edges; one floating ceiling (56 mm2) and 175 mm2 beyond 70 deg = the two boss ends, which hang under the crown and print on support (the sleeve, not the boss end, locates the shell); walls: thinnest 1.23 mm (2.9 lines), edge readings under 2 lines 7.8 mm2 at the counterbore-mouth chamfer lips of the two sunk heads (a 135 deg convex edge, not a thin wall); small_features near-level facet pairs 3 = facets of the smooth crown within 1 deg of level, no step; press old post model (dia 20 x 40 anvil) 2 + 2 sleeves obstructed / under 90 % = superseded by the spacer model, 93.3 / 95.0 % support; screws: each M3 runs its thread through the whole ISO 4032 nut (2.4 of 2.4 mm in post_fit; the check reads 2.25 by its 0.25 mm stations) and the check gives a nut terminal no reference (tooling), head seat gap 0.0 mm.'
   generator: thigh-shell
   section: Hip
 - match: L_thigh_shell_front
@@ -252,7 +252,7 @@ parts:
       the static stand-in of a fall from standing onto a hard floor (assumption: no measured impact data; dynamics, contact stiffness and the
       cover''s own inertia are not modelled). The patch is a free point on the skin, so it follows the part only through the sphere centre
       (fixed in the manifest frame). Mirror (x -> -x) of R_thigh_shell_front. The fem check runs on a native STEP; this part is a closed mesh (thigh_shell.py, mesh solid by
-      method): the 2026-11-28 numbers come from the check run on a faceted STEP of the same mesh (see notes).'
+      method): the fem check cannot mesh it until it runs on closed meshes (tooling request 2026-11-28; a faceted STEP of the mesh crashed gmsh). R front (one-off 2026-11-28, checks/fem_lib elasticity and ABS table on 121k P1 tets of the closed mesh, remeshed and decimated to 60k faces for gmsh; nodes on the sleeve faces clamped, the force spread by area over the 287 mm2 patch, layers normal to y): body weight p99 von Mises 3.5 MPa (p99 strength ratio 11.6, layer ratio 24.7), max displacement 0.37 mm at the inboard knee corner; 5 x fall p99 17.7 MPa (ratio 2.3, layer ratio 5.0), 1.8 mm. The peak (34 / 168 MPa) sits on the clamped boss-end edge at front_2, a singularity of fully clamped nodes, not a reading of the part. The L half mirrors it.'
     mesh_h_mm: 1.0
     origin_mm: load_centroid
     supports:
@@ -274,7 +274,7 @@ parts:
     watertight, 14325 mm3 (L twin identical); every printability, hole, press and screw check reads this closed mesh, the B-rep audit is not
     run. A native STEP would need a B-rep rebuild of the skin and edges (large); the fem check needs one (tooling request 2026-11-28: run fem
     on closed meshes). fit at the corner ext40_roll_in25_yaw40 (hip pitch +40, roll +25, yaw +40: each inside its declared range, the
-    combination outside the 151 library poses, a controller limit per M-386yga) is listed with the back half''s numbers; design poses = library.'
+    combination outside the 151 library poses, a controller limit per M-386yga) is listed with the back half''s numbers; design poses = library. By design, measured 2026-11-28 (thigh-base): bed 8 sharp contact corners (86-92 deg) = the square ends of the two 2.1 mm rim strips at the knee and top edges; one floating ceiling (56 mm2) and 175 mm2 beyond 70 deg = the two boss ends, which hang under the crown and print on support (the sleeve, not the boss end, locates the shell); walls: thinnest 1.23 mm (2.9 lines), edge readings under 2 lines 7.8 mm2 at the counterbore-mouth chamfer lips of the two sunk heads (a 135 deg convex edge, not a thin wall); small_features near-level facet pairs 3 = facets of the smooth crown within 1 deg of level, no step; press old post model (dia 20 x 40 anvil) 2 + 2 sleeves obstructed / under 90 % = superseded by the spacer model, 93.3 / 95.0 % support; screws: each M3 runs its thread through the whole ISO 4032 nut (2.4 of 2.4 mm in post_fit; the check reads 2.25 by its 0.25 mm stations) and the check gives a nut terminal no reference (tooling), head seat gap 0.0 mm.'
   generator: thigh-shell
   section: Hip
 - match: R_thigh_shell_back
@@ -331,7 +331,7 @@ parts:
       the static stand-in of a fall from standing onto a hard floor (assumption: no measured impact data; dynamics, contact stiffness and the
       cover''s own inertia are not modelled). The patch is a free point on the skin, so it follows the part only through the sphere centre
       (fixed in the manifest frame). The fem check runs on a native STEP; this part is a closed mesh (thigh_shell.py, mesh solid by
-      method): the 2026-11-28 numbers come from the check run on a faceted STEP of the same mesh (see notes).'
+      method): the fem check cannot mesh it until it runs on closed meshes (tooling request 2026-11-28; a faceted STEP of the mesh crashed gmsh). R back (one-off 2026-11-28, checks/fem_lib elasticity and ABS table on 356k P1 tets of the closed mesh, remeshed for gmsh; nodes on the sleeve faces clamped, the force spread by area over the 210 mm2 patch, layers normal to y): body weight p99 von Mises 1.8 MPa (p99 strength ratio 22.8, layer ratio 53.8), max displacement 0.08 mm; 5 x fall p99 9.0 MPa (ratio 4.6, layer ratio 10.8), 0.38 mm. The peak (24 / 122 MPa) sits on the clamped boss-end edge at back_2, a singularity of fully clamped nodes.'
     mesh_h_mm: 1.0
     origin_mm: load_centroid
     supports:
@@ -354,7 +354,7 @@ parts:
     run. Controller-limit pose (M-386yga, outside the 151 library poses, each joint inside its declared range): at fit pose
     ext40_roll_in25_yaw40 (hip pitch +40, roll +25, yaw +40) the back half meets the pelvis battery cell 08 (597.7 mm3, closed meshes,
     approximate), its fin (51.7 mm3) and the cradle sleeves (4.1 mm3) (hip-fit 2026-11-28); not designed for; over the library poses the
-    shells keep CELL_MIN from the cells.'
+    shells keep CELL_MIN from the cells. By design, measured 2026-11-28 (thigh-base): bed 8 sharp contact corners (86-92 deg) = the square ends of the two rim strips; one floating ceiling (56 mm2) and 203 mm2 beyond 70 deg = the boss ends on support; walls: thinnest 1.23 mm, edge readings under 2 lines 4.0 mm2 at the back_2 counterbore-mouth chamfer lip; small_features near-level facet pairs 183 = facets of the flat-topped back crown within 1 deg of level (no step, no wall between them); press old post model 2 + 2 = superseded by the spacer model (93.3 % support); screws: thread through the whole nut, check reference for nuts null (tooling), head seat gap 0.0 mm.'
   generator: thigh-shell
   section: Hip
 - match: L_thigh_shell_back
@@ -411,7 +411,7 @@ parts:
       the static stand-in of a fall from standing onto a hard floor (assumption: no measured impact data; dynamics, contact stiffness and the
       cover''s own inertia are not modelled). The patch is a free point on the skin, so it follows the part only through the sphere centre
       (fixed in the manifest frame). Mirror (x -> -x) of R_thigh_shell_back. The fem check runs on a native STEP; this part is a closed mesh (thigh_shell.py, mesh solid by
-      method): the 2026-11-28 numbers come from the check run on a faceted STEP of the same mesh (see notes).'
+      method): the fem check cannot mesh it until it runs on closed meshes (tooling request 2026-11-28; a faceted STEP of the mesh crashed gmsh). R back (one-off 2026-11-28, checks/fem_lib elasticity and ABS table on 356k P1 tets of the closed mesh, remeshed for gmsh; nodes on the sleeve faces clamped, the force spread by area over the 210 mm2 patch, layers normal to y): body weight p99 von Mises 1.8 MPa (p99 strength ratio 22.8, layer ratio 53.8), max displacement 0.08 mm; 5 x fall p99 9.0 MPa (ratio 4.6, layer ratio 10.8), 0.38 mm. The peak (24 / 122 MPa) sits on the clamped boss-end edge at back_2, a singularity of fully clamped nodes. The L half mirrors it.'
     mesh_h_mm: 1.0
     origin_mm: load_centroid
     supports:
@@ -434,7 +434,7 @@ parts:
     run. Controller-limit pose (M-386yga, outside the 151 library poses, each joint inside its declared range): at fit pose
     ext40_roll_in25_yaw40 (hip pitch +40, roll +25, yaw +40) the back half meets the pelvis battery cell 08 (597.7 mm3, closed meshes,
     approximate), its fin (51.7 mm3) and the cradle sleeves (4.1 mm3) (hip-fit 2026-11-28); not designed for; over the library poses the
-    shells keep CELL_MIN from the cells.'
+    shells keep CELL_MIN from the cells. By design, measured 2026-11-28 (thigh-base): bed 8 sharp contact corners (86-92 deg) = the square ends of the two rim strips; one floating ceiling (56 mm2) and 203 mm2 beyond 70 deg = the boss ends on support; walls: thinnest 1.23 mm, edge readings under 2 lines 4.0 mm2 at the back_2 counterbore-mouth chamfer lip; small_features near-level facet pairs 183 = facets of the flat-topped back crown within 1 deg of level (no step, no wall between them); press old post model 2 + 2 = superseded by the spacer model (93.3 % support); screws: thread through the whole nut, check reference for nuts null (tooling), head seat gap 0.0 mm.'
   generator: thigh-shell
   section: Hip
 - match:
