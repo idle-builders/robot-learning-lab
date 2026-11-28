@@ -73,10 +73,12 @@ parts:
       +y the same mirrored; -x / -z no flat bed face; +z 449 mm2 but 9.8 mm2 bed contact (centre of mass outside it). FEM at h 1.2 (recovery,
       PAHT-CF): layer normal x worst strength ratio 4.24 / layer ratio 6.04 vs y 4.16 / 5.56: no strength cost'
   loadpath_slices:
+    _doc: 'T-rvhrzk 2026-11-28: from the pitch horn face (x 82.6) through the arc bar and both arms to just past the roll axis (x 106); the
+      old 73 .. 128 described the connector before the U redesign (36 % outside the part)'
     axis: x
     range_mm:
-    - 73.0
-    - 128.0
+    - 84.0
+    - 110.0
     n_slices: 12
   fem:
     _doc: 'Arm stage 1 (R_shoulder_pitch_to_roll). Supports: the 4 pressed-in sleeve sites at the shoulder-pitch horn (the pitch C047 main horn;
