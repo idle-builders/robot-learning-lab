@@ -109,14 +109,12 @@ config:
   KB_X0: {value: 13.5, unit: "mm (|x|)", doc: "core's back leg opening: the keel's side at the bottom (cells |x| 10.8 to z 219.8; the cradle's back reaches |x| 18.1 from z 219.8: the arch passes it at |x| ~27)"}
   KB_XS: {value: 36.0, unit: "mm (|x|)", doc: "the back arch is level at the hip piece's back cavity edge (Z_P + H_B2) from here out, before the back seam meets the skin (x 37.2 at that height; was 42.0, 2026-11-26, owner 17: the core's edge reached the cavity edge only past the seam, a box step there)"}
   PLUG_PLATE: {value: [55.8, 58.9, -15.0, 19.0, 224.2], unit: "mm [x0, x1, y0, y1, z0]", doc: "the yaw-to-pitch bracket plate (R_hip_yaw_to_pitch_combined, measured on its mesh: a 3.1 mm slab across y from the yaw horn down to z 224.2) passes the front / back ceilings beside the slot's inboard end: cut as a slit with semicircular ends (its own gap PLUG_GAP)"}
-  PLUG_CASE: {value: [50.0, 57.4, -8.0, 12.0, 209.0, 249.0], unit: "mm [x0, x1, y0, y1, z0, z1]", doc: "the pitch case end the slot passes (its STEP: x 13.65..57.4, y -8..12, z 209..249): the cutter runs from the drum's end wall (X_S0 - WL) out to x 57.4 + PLUG_GAP"}
-  PLUG_ROUND: {value: 2.0, unit: "mm", doc: "round of the pitch case end cutter's edges (the cut-out in the drum's end wall and the arch: round-ended, not a rectangle)"}
   PLUG_CASE_R: {value: 13.31, unit: "mm", doc: "the pitch case's bottom corners about the pitch axis (measured on its mesh)"}
   PLUG_GAP: {value: 1.0, unit: "mm", doc: "fit gap round the plug parts (0.3 until 2026-11-28: the bracket plate stood 0.09 mm into its slit at y 19, z 234; the pitch case end had 0.3; T-zqs8fr)"}
   CASE_BODY: {value: [16.65, 57.4, -8.0, 12.0, 209.0, 249.0], unit: "mm [x0, x1, y0, y1, z0, z1]", doc: "the hip pitch ST3025 case body (its STEP, R yaw-link frame; bottom long edges round PLUG_CASE_R about the pitch axis): the pocket and the cap opening keep CASE_GAP from it (case_sd)"}
   CASE_BOSS: {value: [13.65, 16.65, -0.4, 4.5, 216.5, 221.5], unit: "mm [x0, x1, y0, y1, z0, z1]", doc: "the case's rear bearing boss (its STEP): 45.35..45.42 mm from the yaw axis, so it keeps only what the seam wall leaves (0.36 mm; 1 mm needs S_R + 0.57, which puts the core's seam wall 0.19 mm into battery cells 08 / 09)"}
   CASE_GAP: {value: 1.0, unit: "mm", doc: "clearance the piece keeps from the pitch case (case_pocket_sd: inner walls only, the seam wall is never cut) and round its footprint in the cap opening (owner / lead 2026-11-28, T-zqs8fr: >= 1 mm at standing; the case runs at up to 70 C next to ABS)"}
-  CASE_WALL: {value: 0.9, unit: "mm", doc: "the case pocket never leaves a wall thinner than this (2 lines of 0.42 mm, the X2D 0.4 nozzle's line width, + 0.06: at 0.84 the pocket walls read 0.84 and fell in the walls check's 'under 2 lines' count; 0.9 from 2026-11-28): where the outer form is closer, the gap to the case is what remains (the drum end's round R_END over the case's bottom edges at x 50..52)"}
+  CASE_WALL: {value: 1.0, unit: "mm", doc: "wall the piece keeps round the pitch case pocket (case_jacket_sd: the form bulges out where it came closer to the case than CASE_GAP + CASE_WALL; case_pocket_sd never thins a wall below it). 2 lines of the X2D 0.4 nozzle are 0.84 mm; at 0.9 (before 2026-11-28) the walls at the drum's inboard corners read 0.81 (the R_DC round is not an exact distance) and the gap there was 0.88, the drum end's round (R_END) over the case's bottom edges left 0.28 mm gap; with the jacket at 1.0 every pocket wall reads >= 0.76..0.84 at the ring where the case end passes the drum's end wall and the case keeps >= CASE_GAP except at its rear bearing boss (seam-limited, CASE_BOSS)"}
   CAP_OPEN_Z0: {value: 244.0, unit: "mm (z)", doc: "the cap opening for the pitch case cuts from here up (the cap and the seam shoulder only; the drum and the ceilings stay)"}
   CAP_OPEN_R: {value: 2.0, unit: "mm", doc: "plan corner round of the cap opening"}
   CAP_OPEN_RLIM: {value: 44.6, unit: "mm", doc: "the cap opening stays this close to the hip yaw axis (the case body's inboard edges are at 43.51, + CASE_GAP): a lip of the seam shoulder (to the seam wall's inner face, 45.775) stays round its inboard end. Cut to the wall's inner face, a ray through the seam gap at yaw +40 saw 1.1 mm2 of the inside (one view of 30); with the lip 0.52 mm2, 0 at yaw 0 / -40 (2026-11-28, T-zqs8fr). The boss strip (the case's rear boss on its way down) runs through the seam shoulder from where the shoulder starts (Z_CAP - R_SH) up, and to the wall's inner face below it (cap_open_sd): cut to the inner face all the way up, the shoulder's outer face crossed it at z ~249.5 and left a 0.006 mm feather edge"}
@@ -170,10 +168,32 @@ parts:
     material_source: 'as the thigh shells (build_upper_hip_connectors.bom.yaml R_thigh_shell_front, designer 2026-11-22): a body shell that
       takes falls next to the 70 C pitch servo case; ABS HDT 0.45 / 1.8 MPa 87 / 84 C'
     up: +x
-    up_source: 'designer 2026-11-28 (T-zqs8fr): outboard skin on the bed. Six directions with run.py --process up=... (bed, overhang, slicer,
+    up_source: 'designer 2026-11-28 (T-zqs8fr): seam (inboard) side on the bed, the outboard skin up; re-measured after the case jacket
+      (pelvis-pieces-1): bed 0.5 mm2, 986 mm2 beyond 70 deg, 20.8 g, 106 min with support (no direction has a flat bed, see notes). Before: Six directions with run.py --process up=... (bed, overhang, slicer,
       Bambu ABS 0.4, labels hip-piece-up*, hip-pieces): +x bed 145 mm2 in 1 island, centre of mass 1.6 mm inside the contact hull, 699 mm2
       beyond 70 deg, widest bridge 8.4 mm, support 3.7 g, 20.4 g total, 96 min; -x 20.5 mm2 / 947 mm2 / 42.5 mm bridge / 6.1 g; +z 74 mm2 /
       3848 mm2 (the cap ceiling); -z 0.6 mm2 / 4019 mm2 / 7.2 g; +y / -y 0 / 0.8 mm2, 1451 / 1468 mm2, 54-60 mm bridges, 6.9-8.3 g'
+  fit_classes:
+    R_hip_cheek_shell_steel_sleeves:
+      class: press
+      doc: 'sleeve pressed into the boss bore (bore = sleeve OD + BORE_CHORD 0.02 mm for the mesh chords): 0.0 mm at standing
+        (designer 2026-11-28, T-zqs8fr); the interference is the printer''s hole offset, not the CAD'
+    R_hip_yaw_to_pitch_combined:
+      class: press
+      doc: 'boss top clamped to the bracket arm''s underside by the M3 mount screw (face contact, designed 0.0 mm; reads 0.01 mm
+        on the meshes, 2026-11-28)'
+    R_hip_pitch_ST3025_case:
+      class: loose
+      doc: 'case pocket, CASE_GAP 1.0 mm; nearest at the case''s rear bearing boss 0.41-0.42 mm, which the seam wall limits (see notes)'
+  notes: 'By design (owner 2026-11-28, M-9hgvsd), measured 2026-11-28 (label pelvis-pieces-1): (1) bed: no print direction stands on
+    a flat (curved double-walled shell; six axes 0.5..88 mm2 first-layer contact, a 3000-direction search found none over 43 mm2 with
+    the centre of mass inside); +x keeps the visible outboard skin as the top surface and prints with the least filament (20.8 g,
+    106 min with support, 986 mm2 beyond 70 deg): it needs support, as the thigh shells do. (2) heat: nearest to the 70 C pitch case
+    0.42 mm (its rear bearing boss), no contact under 0.3 mm; 14 C margin to ABS HDT 1.8 MPa at the assumed 70 C surface, ABS as the
+    thigh shells (PAHT-CF would give 170 C HDT but its Tg is 70 C; no other table material has more). (3) the rear bearing boss of the
+    case keeps only 0.41 mm (not CASE_GAP): the seam wall cannot move out without the core''s seam wall entering battery cells
+    08 / 09 (CASE_BOSS doc). (4) overlap with center_front_shell / center_back_shell (195 / 505 mm3 at standing): those shells are
+    replaced by pelvis_core_shell, which is not in the body yet (split pending, T-zqs8fr pelvis stream report).'
   generator: hip-pieces
   section: Hip
 - match: L_hip_cheek_shell
@@ -188,6 +208,19 @@ parts:
     material_source: as R_hip_cheek_shell
     up: -x
     up_source: mirror of R_hip_cheek_shell (+x -> -x, outboard skin on the bed)
+  fit_classes:
+    L_hip_cheek_shell_steel_sleeves:
+      class: press
+      doc: 'sleeve pressed into the boss bore (bore = sleeve OD + BORE_CHORD 0.02 mm for the mesh chords): 0.0 mm at standing
+        (designer 2026-11-28, T-zqs8fr); the interference is the printer''s hole offset, not the CAD'
+    L_hip_yaw_to_pitch_combined:
+      class: press
+      doc: 'boss top clamped to the bracket arm''s underside by the M3 mount screw (face contact, designed 0.0 mm; reads 0.01 mm
+        on the meshes, 2026-11-28)'
+    L_hip_pitch_ST3025_case:
+      class: loose
+      doc: 'case pocket, CASE_GAP 1.0 mm; nearest at the case''s rear bearing boss 0.41-0.42 mm, which the seam wall limits (see notes)'
+  notes: by design as R_hip_cheek_shell (mirror)
   generator: hip-pieces
   section: Hip
 - match:

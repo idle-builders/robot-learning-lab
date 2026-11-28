@@ -457,10 +457,18 @@ def seam_sd(q, rho, z):
     return _bilinear(sd, s, SEAM_Z_LO - 20, 0.0, z, rho)
 
 
+COLUMN_BELOW, COLUMN_ABOVE = 7.0, 12.0   # mm about Z_CAP: the column cut's band (cap walls only)
+
+
 def column_sd(q, X, side=1):
     """The cap opening about the yaw axis for the yaw link's column: a cylinder R_HOLE through the cap walls only (from
-    12 mm below to 12 mm above Z_CAP; inside the torso, hidden), as a signed distance (+ outside)."""
-    return np.maximum(yaw_rho(q, X, side) - q["R_HOLE"], np.abs(X[:, 2] - q["Z_CAP"]) - 12.0)
+    COLUMN_BELOW below to COLUMN_ABOVE above Z_CAP; inside the torso, hidden), as a signed distance (+ outside). Its floor
+    (z 243.5) stays above the piece's front ceiling and the slot's arch (Z_P + R_A + WL = 241.95; at 241.5 it shaved the
+    arch's top to 0.3 mm): at 12 mm below (z 238.5) it sliced the ceiling's
+    sloped step from the front to the back ceiling outboard of the bracket, leaving 32 deg knife edges 0.24-0.6 mm thick
+    (walls check edge readings, 2026-11-28); nothing of the yaw link lies in that band outboard of the bracket."""
+    return np.maximum(yaw_rho(q, X, side) - q["R_HOLE"],
+                      np.maximum(X[:, 2] - (q["Z_CAP"] + COLUMN_ABOVE), (q["Z_CAP"] - COLUMN_BELOW) - X[:, 2]))
 
 
 # ---- the skin as a signed distance: the superellipse level rho(x, y, z) = 1, projected by Newton steps (exact to ~1e-3 mm
@@ -614,23 +622,17 @@ def leg_material(q, X):
 
 def plug_sd(q, X):
     """Yaw-link parts that pass through the moving piece's walls at the slot's inboard end (right yaw-link frame), grown by
-    PLUG_GAP, as round-ended cutters (signed distance, - inside): the yaw-to-pitch bracket plate (PLUG_PLATE, a slab across
-    y that hangs from the yaw horn through the cap opening into the slot; cut as a slit with semicircular ends) and the
-    pitch case end (PLUG_CASE, its bottom round about the pitch axis at PLUG_CASE_R, every other edge rounded PLUG_ROUND),
-    from the drum's end wall out to the case end."""
-    g, r = q["PLUG_GAP"], q["PLUG_ROUND"]
+    PLUG_GAP, as cutters (signed distance, - inside): the yaw-to-pitch bracket plate (PLUG_PLATE, a slab across y that
+    hangs from the yaw horn through the cap opening into the slot; cut as its exact offset, a rounded slit) and the pitch
+    case end (case_sd, CASE_BODY), from the drum's end wall out to the case end."""
+    g = q["PLUG_GAP"]
     x0, x1, y0, y1, z0 = q["PLUG_PLATE"]
-    t_ = (x1 - x0) / 2 + g
-    yc = np.clip(X[:, 1], y0 - g + t_, y1 + g - t_)
-    plate = np.maximum(np.hypot(X[:, 0] - (x0 + x1) / 2, X[:, 1] - yc) - t_, (z0 - g) - X[:, 2])
-    cx0, cx1, cy0, cy1, cz0, cz1 = q["PLUG_CASE"]
-    lo = np.array([q["X_S0"] - q["WL"] - 1.0, cy0 - g, cz0 - g])
-    hi = np.array([cx1 + g, cy1 + g, cz1 + g])
-    c, hw = (lo + hi) / 2, (hi - lo) / 2 - r
-    dq = np.abs(X - c) - hw
-    box = np.linalg.norm(np.maximum(dq, 0), axis=1) + np.minimum(dq.max(1), 0) - r
-    cyl = np.hypot(X[:, 1] - q["Y_P"], X[:, 2] - q["Z_P"]) - (q["PLUG_CASE_R"] + g)
-    case = rint(box, np.minimum(cyl, q["Z_P"] - X[:, 2]), r)
+    dp = np.abs(X[:, :2] - [(x0 + x1) / 2, (y0 + y1) / 2]) - [(x1 - x0) / 2, (y1 - y0) / 2]   # the plate's plan rectangle,
+    rect = np.linalg.norm(np.maximum(dp, 0), axis=1) + np.minimum(dp.max(1), 0)          # grown by g: its exact offset (a slot
+    plate = np.maximum(rect - g, (z0 - g) - X[:, 2])                                      # with round ends left 0.36 mm at its corners)
+    # the case end: its exact offset by g (case_sd), from the drum's end wall out; a box with PLUG_ROUND edges stood inside
+    # that offset at the case's bottom long edges and left a 0.8 mm fin of the end wall 0.68 mm under them (2026-11-28)
+    case = np.maximum(case_sd(q, X) - g, (q["X_S0"] - q["WL"] - 1.0) - X[:, 0])
     return np.minimum(plate, case)
 
 
@@ -663,7 +665,18 @@ def case_pocket_sd(q, X, outer=None):
     return c if outer is None else np.maximum(c, outer + q["CASE_WALL"])
 
 
-def cap_open_sd(q, X):
+def case_jacket_sd(q, X, s=None):
+    """Material the piece keeps round the pitch case (- inside): CASE_GAP + CASE_WALL from the case (case_sd), below the
+    cap opening (CAP_OPEN_Z0), inboard of the drum's end (X_S0) and inside the piece's seam face (p_o). Joined to the outer
+    solid (rounded RIM), it bulges the form out where the form came closer to the case than that: the drum's inboard
+    corners (R_DC round: 0.88 mm gap and 0.81 mm walls, 2026-11-28) and the drum's end round at the case's bottom edges
+    (R_END: 0.28 mm gap), so the pocket keeps CASE_GAP and its walls CASE_WALL everywhere."""
+    s = seam_sd(q, yaw_rho(q, X), X[:, 2]) if s is None else s
+    return np.maximum.reduce([case_sd(q, X) - (q["CASE_GAP"] + q["CASE_WALL"]), X[:, 0] - q["X_S0"], X[:, 2] - q["CAP_OPEN_Z0"],
+                              s - seam_offsets(q)["p_o"]])
+
+
+def cap_open_sd(q, X, boss_strip=False):
     """Cap opening for the pitch case (cutter, - inside), right yaw-link frame: the case's plan footprint (CASE_BODY and the
     rear boss CASE_BOSS in x / y) grown by CASE_GAP, plan corners rounded CAP_OPEN_R, through the cap from CAP_OPEN_Z0 up, and
     no farther from the hip yaw axis than CAP_OPEN_RLIM (a lip of the seam shoulder stays round the opening; the boss strip
@@ -683,7 +696,9 @@ def cap_open_sd(q, X):
     # below it the seam wall keeps its WS with a level top
     x_out = q["X_YAW"] - (q["S_R"] + q["S_F"] + 2.0)
     through = np.maximum.reduce([rect(x_out, b[0] + 2 * r, s[2] - g, s[3] + g), (q["Z_CAP"] - q["R_SH"]) - X[:, 2], low])
-    return np.minimum.reduce([body, boss, through])
+    # boss_strip: the boss strip alone, cut sharp by the caller: its face is the seam wall's inner face, and a rounded
+    # intersection of two coincident faces moved that face 0.12 mm into the wall (0.78 mm left of WS, 2026-11-28)
+    return boss if boss_strip else np.minimum(body, through)
 
 
 # ---- mount of the piece on the yaw-to-pitch bracket (T-zqs8fr, 2026-11-28): two countersunk M3 from below through the front
@@ -704,6 +719,8 @@ def mount_sites(q):
     return out
 
 
+BORE_CHORD = 0.02      # mm on the sleeve bore's radius: the meshed bore's chords lie inside the circle (0.134 mm3 of the 4.5 mm
+                       # sleeve's 64-gon in it, geometry check 2026-11-28); the press fit is the printer's hole offset, not the CAD
 MOUNT_NUT_M = 2.4      # ISO 4032 M3 nut height (robot/actuators/interfaces/standard-parts.json via screw_plan; checked in mount_hardware)
 
 
@@ -765,7 +782,7 @@ def mount_cut_sd(q, X, heads):
     for s, zh in zip(mount_sites(q), heads):
         r = np.hypot(X[:, 0] - s["x"], X[:, 1] - s["y"])
         z = X[:, 2]
-        bore = np.maximum(r - q["MOUNT_SLEEVE"][0] / 2, np.abs(z - (zh + s["z_face"]) / 2) - ((s["z_face"] - zh) / 2 + 1.0))
+        bore = np.maximum(r - (q["MOUNT_SLEEVE"][0] / 2 + BORE_CHORD), np.abs(z - (zh + s["z_face"]) / 2) - ((s["z_face"] - zh) / 2 + 1.0))
         cone = np.maximum((r - (hd - (z - zh))) * np.sqrt(0.5), zh - z)
         below = np.maximum(r - hd, z - zh)
         out = np.minimum.reduce([out, bore, cone, below])
@@ -821,7 +838,7 @@ def _field_base(q, X, mount=False):
     a = sd_skin(q, X)
     s = seam_sd(q, yaw_rho(q, X), X[:, 2])
     m = leg_material(q, X)
-    P = piece_outer(q, a, s, m, yaw_rho(q, X), X[:, 2])
+    P = runion(piece_outer(q, a, s, m, yaw_rho(q, X), X[:, 2]), case_jacket_sd(q, X, s), q["RIM"])
     hollow = rint(rint(a + q["WALL"], s - off["p_i"], q["RIM"]), m + q["WL"], q["RIM"])   # inner corners filleted too
     hollow = np.maximum(hollow, P + q["WL"])                    # and never closer than WL to a large outer round
     F = np.maximum(P, -hollow)
@@ -831,6 +848,7 @@ def _field_base(q, X, mount=False):
     F = rint(F, -plug_sd(q, X), q["BULL"] * q["WL"])
     F = np.maximum(F, -case_pocket_sd(q, X, P))                    # the case keeps CASE_GAP (walls thinned on the inside only)
     F = rint(F, -cap_open_sd(q, X), q["BULL"] * q["WS"])          # the case drops in through the cap
+    F = np.maximum(F, -cap_open_sd(q, X, boss_strip=True))         # its rear boss along the seam wall's inner face (sharp)
     if mount:
         F = rint(F, -mount_cap_sd(q, X), q["BULL"] * q["WS"])     # and the bracket's arms pass the cap
         F = np.maximum(F, -mount_cut_sd(q, X, mount_heads(q)))     # sleeve bores and head seats
