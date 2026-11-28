@@ -15,8 +15,8 @@ All decisions and assumptions are in [`DECISIONS.md`](DECISIONS.md), each with a
 |---|---|---|
 | S1 analysis | Cuts through the bare skeleton for each hip motor: turning point, swept region, internal contact, space for static and moving shell pieces. Cuts lie in the plane each joint keeps, so the 2D drawing is exact. | `sections/joint_cuts.py` → `sections/cuts-hip-{pitch,roll,yaw}.png`, `cuts-contacts.json` |
 | S2 inspiration | Boards for the look (continuous curves into joint globes) and for the hip actuator arrangements of the latest humanoids. | `.cache/work/hip-refs/globe-joints-board.png`, `hip-actuator-architectures-board.png`, `hip-actuator-architectures.md` (local, third-party images) |
-| S3 2D sketch | Shell profiles (and, where needed, actuator layouts) drawn as curves on the S1 cuts. | `sketch2d/` |
-| S4 2D validation | Each sketch curve is checked against the S1 spaces in every cut and pose, and scored in mm of intrusion and gap. | `sketch2d/` |
+| S3 2D sketch | Shell profiles (and, where needed, actuator layouts) drawn as curves on the S1 cuts. | `sketch2d/` (in Git history at `532651077`) |
+| S4 2D validation | Each sketch curve is checked against the S1 spaces in every cut and pose, and scored in mm of intrusion and gap. | `sketch2d/` (in Git history at `532651077`) |
 | S5 CAD | Only for a sketch the owner has accepted in 2D. | later |
 
 Every stage ends with drawings for the owner. A decision taken during a stage goes into `DECISIONS.md` before the
@@ -26,7 +26,7 @@ stage closes.
 
 **Earlier (2026-11-16): S3 on the concurrent hip (P-04, D-08).** All three hip axes meet at C, so every globe
 layer is a surface about C (a sphere, or a slim surface of revolution about the pitch axis) owned by one link. That
-makes the layers exact 2D curves in any cut through C. No CAD yet. Today's hip stays as the fallback.
+makes the layers exact 2D curves in any cut through C. No CAD yet. Today's hip stays as the fallback. The scripts were deleted on 2026-11-28; check them out from Git history with `git checkout 532651077 -- robot/body/hip-shell/sketch2d`.
 - `sketch2d/block_sweep.py`: every concurrent servo arrangement and the globe it needs (F-01).
 - `sketch2d/globe_concepts.py`: concepts K1 ball, K2 slim egg and K3 saddle as nested layers shaped from the measured free space (A-21), scored over the poses and drawn on the whole robot → `globe-concepts.png`, `globe-concepts.json`.
 - `sketch2d/globe_cuts.py`: the same concepts cut through C, with servos, U-bracket and fork → `globe-cuts.png`.
@@ -49,13 +49,13 @@ makes the layers exact 2D curves in any cut through C. No CAD yet. Today's hip s
 
 - `kit.py`: base body, part meshes (disk-cached), link transforms, revolve, render, and the 3D interference measure (3D is used in S5 only).
 - `sections/joint_cuts.py`: the S1 cut sheets (single joint, superseded by `sections/leg_motion.py`, whole leg).
-- `sketch2d/hip_layouts.py`: actuator layouts as block sketches, checked over the whole-leg poses.
+- `sketch2d/hip_layouts.py` (in Git history at `532651077`): actuator layouts as block sketches, checked over the whole-leg poses.
 
 Run every script under `python3 infra/tools/memguard.py --limit-gb 6 -- .venv/bin/python -B ...`, one heavy job at a time. Never run simulation or training locally.
 
 ## Records
 
-The rejected rounds are kept as records only:
+The rejected rounds are kept as records only, in Git history (deleted 2026-11-28; `git checkout 532651077 -- robot/body/hip-shell/<path>`):
 - `concentric/`, `converging/` and `moving-compliant/`: the 2026-11-15 diverge round, nine concepts;
-- `concept-board.png`;
-- `sections/hip-sections.png` and `sections/waist-line.png`: the first cut drawings.
+- `board.py` and its `concept-board.png`;
+- `sections/hip_sections.py` / `hip-sections.png`, `sections/waist_line.py` / `waist-line.png`: the first cut drawings; `sections/shell_frames.py`: the D-12 shell-frame space sheets.
