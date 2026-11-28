@@ -279,19 +279,33 @@ parts:
 - match:
   - R_hip_pitch_ST3025_case
   - L_hip_pitch_ST3025_case
+  kind: purchased
+  line: servo:Waveshare-ST3025-fast-leg-tier
+  name: Waveshare ST3025 (fast-leg tier)
+  make_buy: buy
+  quantity: 2
+  supplier: Waveshare
+  part_number: 24702 (ST3025; Feetech ST-3025-C002)
+  material: Waveshare ST3025 (Feetech ST-3025-C002) official STEP
+  notes: 'The hip pitch servos (split 2026-11-28 from the knee cases, which share the line, so each section lists its own). supplier from
+    robot/model/motor-map/motor-map.json (tiers.fast-leg: part, sku).'
+  heat_source: &id001
+    kind: servo_case
+  section: Hip
+- match:
   - R_knee_ST3025_case
   - L_knee_ST3025_case
   kind: purchased
   line: servo:Waveshare-ST3025-fast-leg-tier
   name: Waveshare ST3025 (fast-leg tier)
   make_buy: buy
-  quantity: 4
+  quantity: 2
   supplier: Waveshare
   part_number: 24702 (ST3025; Feetech ST-3025-C002)
   material: Waveshare ST3025 (Feetech ST-3025-C002) official STEP
   notes: 'Grouped by the manifest motor field (same parts as the generated line). supplier from robot/model/motor-map/motor-map.json (tiers.fast-leg:
     part, sku).'
-  heat_source: &id001
+  heat_source:
     kind: servo_case
   section: Hip
 - match:
