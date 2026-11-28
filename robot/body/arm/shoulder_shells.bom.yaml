@@ -37,6 +37,14 @@ parts:
   name: center_front_shell
   make_buy: make
   quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu PETG-CF
+    up: -z
+    seeded: 'T-rvhrzk 2026-11-28: PETG-CF as the other body shells; up -z (printed on its top rim around the neck opening) from run.py --checks
+      print --process up=... over +-y / +-z (.cache/work/cad-speed/checks/sh-up-center-*): -z 2274 mm2 beyond 70 deg and about 493 mm2 bed
+      contact with the centre of mass inside it, +z 3175-3612 mm2 and no bed face, +-y 11375-14856 mm2 (the dome''s inside or outside as
+      ceiling) and 15-92 mm2 bed. Not confirmed on a print; the Torso section owns the part.'
   section: Torso
 - match: center_back_shell
   kind: printed
@@ -44,6 +52,14 @@ parts:
   name: center_back_shell
   make_buy: make
   quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu PETG-CF
+    up: -z
+    seeded: 'T-rvhrzk 2026-11-28: PETG-CF as the other body shells; up -z (printed on its top rim around the neck opening) from run.py --checks
+      print --process up=... over +-y / +-z (.cache/work/cad-speed/checks/sh-up-center-*): -z 2914 mm2 beyond 70 deg and about 493 mm2 bed
+      contact with the centre of mass inside it, +z 3175-3612 mm2 and no bed face, +-y 11375-14856 mm2 (the dome''s inside or outside as
+      ceiling) and 15-92 mm2 bed. Not confirmed on a print; the Torso section owns the part.'
   section: Torso
 - match: R_shoulder_roll_to_yaw_combined
   kind: printed
@@ -65,10 +81,12 @@ parts:
     up_source: 'designed (robot/body/arm/shoulder_clevis.py): the green U is printed on its plate bottom (yaw-saddle plane), up = the yaw-local
       normal, 9.5 deg off +z; layer_normal_axes z = the nearest axis, used by the FEM because up is not along an axis'
   loadpath_slices:
+    _doc: 'T-rvhrzk 2026-11-28: through the green U from the yaw plate (z 320) up its two arms on the roll case (to z 341.6); the old
+      330 .. 355 was 54 % outside the part'
     axis: z
     range_mm:
-    - 330.0
-    - 355.0
+    - 321.0
+    - 340.5
     n_slices: 12
   fem:
     _doc: 'Arm stage 2 (R_shoulder_roll_to_yaw). Supports: the sleeve sites at the roll C047 motor case (today''s body: the old ''roll main horn''
@@ -346,8 +364,8 @@ parts:
       length_mm: 3.0
     supplier: unknown
     part_number: unknown
-  - line: sleeve:3.6x2.2x6
-    name: 304 steel compression sleeve 3.6 x 2.2 x 6 mm (outer x inner x length)
+  - line: sleeve:3.6x2.2x7.95
+    name: 304 steel compression sleeve 3.6 x 2.2 x 7.95 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
@@ -355,11 +373,11 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 3.6
       inner_dia_mm: 2.2
-      length_mm: 6.0
+      length_mm: 7.95
     supplier: unknown
     part_number: unknown
-  - line: sleeve:3.6x2.2x7
-    name: 304 steel compression sleeve 3.6 x 2.2 x 7 mm (outer x inner x length)
+  - line: sleeve:3.6x2.2x8.15
+    name: 304 steel compression sleeve 3.6 x 2.2 x 8.15 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
@@ -367,7 +385,7 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 3.6
       inner_dia_mm: 2.2
-      length_mm: 7.0
+      length_mm: 8.15
     supplier: unknown
     part_number: unknown
   - line: sleeve:4.5x3.2x2.5
@@ -674,8 +692,8 @@ parts:
       length_mm: 3.0
     supplier: unknown
     part_number: unknown
-  - line: sleeve:3.6x2.2x6
-    name: 304 steel compression sleeve 3.6 x 2.2 x 6 mm (outer x inner x length)
+  - line: sleeve:3.6x2.2x7.95
+    name: 304 steel compression sleeve 3.6 x 2.2 x 7.95 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
@@ -683,11 +701,11 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 3.6
       inner_dia_mm: 2.2
-      length_mm: 6.0
+      length_mm: 7.95
     supplier: unknown
     part_number: unknown
-  - line: sleeve:3.6x2.2x7
-    name: 304 steel compression sleeve 3.6 x 2.2 x 7 mm (outer x inner x length)
+  - line: sleeve:3.6x2.2x8.15
+    name: 304 steel compression sleeve 3.6 x 2.2 x 8.15 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
@@ -695,7 +713,7 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 3.6
       inner_dia_mm: 2.2
-      length_mm: 7.0
+      length_mm: 8.15
     supplier: unknown
     part_number: unknown
   - line: sleeve:4.5x3.2x2.5
@@ -798,31 +816,39 @@ assembly:
     part:
     - R_shoulder_roll_to_yaw_combined
     - R_shoulder_roll_to_yaw_combined_steel_sleeves
+    - upper__R_yaw_C047_case
+    with:
+    - R_shoulder_u_yaw_case_screw_*
+    - upper__R_yaw_case_washer*
+    - upper__R_yaw_case_spacer*
     direction:
     - -0.164
     - 0.0
     - 0.986
     after:
-    - right_arm:p006
-    status: seeded
-    derived: 'graph order, fastened distance 3 from what is present (via upper__R_roll_C047_case); direction: mean screw direction of 5 screw(s)
-      joining it to placed parts (R_shoulder_u_roll_case_ny_screw, R_shoulder_u_roll_case_py_screw, upper__R_yaw_case_PA2x7), head to tip when
-      the part carries the head, else reversed'
+    - right_arm:s011
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the green U with the yaw servo already clamped to its plate (R_yaw_bench) goes up along the yaw axis onto
+      the roll case''s far end: the 4 yaw clamp heads sit in the plate under the roll case''s end face (0.3 mm), so they are driven on the bench.'
   - id: left_arm:p007
     subassembly: left_arm
     part:
     - L_shoulder_roll_to_yaw_combined
     - L_shoulder_roll_to_yaw_combined_steel_sleeves
+    - upper__L_yaw_C047_case
+    with:
+    - L_shoulder_u_yaw_case_screw_*
+    - upper__L_yaw_case_washer*
+    - upper__L_yaw_case_spacer*
     direction:
     - 0.164
-    - -0.0
+    - 0.0
     - 0.986
     after:
-    - left_arm:p006
-    status: seeded
-    derived: 'graph order, fastened distance 3 from what is present (via upper__L_roll_C047_case); direction: mean screw direction of 5 screw(s)
-      joining it to placed parts (L_shoulder_u_roll_case_ny_screw, L_shoulder_u_roll_case_py_screw, upper__L_yaw_case_PA2x7), head to tip when
-      the part carries the head, else reversed'
+    - left_arm:s011
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the green U with the yaw servo already clamped to its plate (L_yaw_bench) goes up along the yaw axis onto
+      the roll case''s far end: the 4 yaw clamp heads sit in the plate under the roll case''s end face (0.3 mm), so they are driven on the bench.'
   - id: final_body:p003
     subassembly: final_body
     part: center_back_shell

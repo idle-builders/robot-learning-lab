@@ -44,8 +44,9 @@ generators:
   manifest_out: artifacts/robot/body/arm/shoulder-clevis/assembly-parts-shoulder-u.json
   resources:
     timeout_s: 1800
-  notes: 'Applies the shoulder U connectors to the roll-flip body: per side a roll idler, generated M3x8 x4, M3x6 x4, M2x12 x4; removes the roll
-    case''s 4 PA2 and the two upper-arm cover posts with their M3 screws and nuts.'
+  notes: 'Applies the shoulder U connectors to the roll-flip body: per side a roll idler, generated M3x8 x4, M3x6 x4, M2x12 x4 and the yaw case
+    clamp M2 x4 (from the yaw case''s defined holes, T-rvhrzk); removes the roll case''s 4 PA2, the yaw case''s 2 PA2x7 + 2 PA2x9.2 and the
+    two upper-arm cover posts with their M3 screws and nuts.'
   after:
   - shoulder-clevis-cad
 parts:
@@ -72,10 +73,12 @@ parts:
       +y the same mirrored; -x / -z no flat bed face; +z 449 mm2 but 9.8 mm2 bed contact (centre of mass outside it). FEM at h 1.2 (recovery,
       PAHT-CF): layer normal x worst strength ratio 4.24 / layer ratio 6.04 vs y 4.16 / 5.56: no strength cost'
   loadpath_slices:
+    _doc: 'T-rvhrzk 2026-11-28: from the pitch horn face (x 82.6) through the arc bar and both arms to just past the roll axis (x 106); the
+      old 73 .. 128 described the connector before the U redesign (36 % outside the part)'
     axis: x
     range_mm:
-    - 73.0
-    - 128.0
+    - 84.0
+    - 110.0
     n_slices: 12
   fem:
     _doc: 'Arm stage 1 (R_shoulder_pitch_to_roll). Supports: the 4 pressed-in sleeve sites at the shoulder-pitch horn (the pitch C047 main horn;
@@ -876,8 +879,53 @@ parts:
     form. Supplier: no repo source (unknown).'
   generator: shoulder-clevis-cad
   section: Shoulder
+- match:
+  - L_shoulder_u_yaw_case_screw_0
+  - L_shoulder_u_yaw_case_screw_1
+  - L_shoulder_u_yaw_case_screw_2
+  - L_shoulder_u_yaw_case_screw_3
+  - R_shoulder_u_yaw_case_screw_0
+  - R_shoulder_u_yaw_case_screw_1
+  - R_shoulder_u_yaw_case_screw_2
+  - R_shoulder_u_yaw_case_screw_3
+  kind: hardware
+  line: hw:M2-x-8-ISO-7380-1
+  name: M2 x 8 ISO 7380-1
+  make_buy: buy
+  quantity: 8
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    length_mm: 8.0
+    standard: ISO 7380-1
+    head_dia_mm: 3.5
+    head_height_mm: 1.3
+    label: M2 x 8 ISO 7380-1
+  supplier: unknown
+  part_number: M2 x 8 ISO 7380-1
+  material: ISO 7380-1 M2x8 into STS3250.case-y (aluminium)
+  notes: 'Standard part: the designation is the part number. The yaw servo clamp on the green U (shoulder_clevis.py SPECS shoulder_u_stage2_yaw,
+    length from the defined hole by robot/body/fastening/screw_plan.py; replaces the PA2 x 7 / PA2 x 9.2 of the old assembler, T-rvhrzk).
+    Supplier: no repo source (unknown).'
+  generator: shoulder-clevis-cad
+  section: Shoulder
 assembly:
   subassemblies:
+  - name: R_yaw_bench
+    doc: 'On the bench, before the right arm''s green U goes on: the yaw servo up against the plate''s underside with
+      the 4 spacers on its tabs, then the 4 M2 ISO 7380-1 with washers from the plate top (hex key 1.3); the unit then goes onto the roll
+      case (right_arm:p007), which covers the heads.'
+    base:
+    - R_shoulder_roll_to_yaw_combined
+    - R_shoulder_roll_to_yaw_combined_steel_sleeves
+  - name: L_yaw_bench
+    doc: 'On the bench, before the left arm''s green U goes on: the yaw servo up against the plate''s underside with
+      the 4 spacers on its tabs, then the 4 M2 ISO 7380-1 with washers from the plate top (hex key 1.3); the unit then goes onto the roll
+      case (left_arm:p007), which covers the heads.'
+    base:
+    - L_shoulder_roll_to_yaw_combined
+    - L_shoulder_roll_to_yaw_combined_steel_sleeves
   - name: right_arm
     plan:
       links:
@@ -905,6 +953,48 @@ assembly:
     after:
     - torso
   steps:
+  - id: R_yaw_bench:p001
+    subassembly: R_yaw_bench
+    part: upper__R_yaw_C047_case
+    with:
+    - upper__R_yaw_case_spacer*
+    direction:
+    - -0.164
+    - 0.0
+    - 0.986
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the yaw servo up along its axis against the green U plate, the 4 spacers on its tabs.'
+  - id: R_yaw_bench:s002
+    subassembly: R_yaw_bench
+    screw: R_shoulder_u_yaw_case_screw_*
+    with:
+    - upper__R_yaw_case_washer*
+    direction: screw axis
+    after:
+    - R_yaw_bench:p001
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the 4 yaw clamp screws from the plate top on the bench (the roll case covers them once the unit is on).'
+  - id: L_yaw_bench:p001
+    subassembly: L_yaw_bench
+    part: upper__L_yaw_C047_case
+    with:
+    - upper__L_yaw_case_spacer*
+    direction:
+    - 0.164
+    - 0.0
+    - 0.986
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the yaw servo up along its axis against the green U plate, the 4 spacers on its tabs.'
+  - id: L_yaw_bench:s002
+    subassembly: L_yaw_bench
+    screw: L_shoulder_u_yaw_case_screw_*
+    with:
+    - upper__L_yaw_case_washer*
+    direction: screw axis
+    after:
+    - L_yaw_bench:p001
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the 4 yaw clamp screws from the plate top on the bench (the roll case covers them once the unit is on).'
   - id: right_arm:p001
     subassembly: right_arm
     part:
@@ -914,10 +1004,10 @@ assembly:
     - -1.0
     - 0.0
     - 0.0
-    status: seeded
-    derived: 'graph order, fastened distance 1 from what is present (via upper__R_pitch_C047_case); direction: mean screw direction of 1 screw(s)
-      joining it to placed parts (upper__R_pitch_central_rocker_M3x6), head to tip when the part carries the head, else reversed; direction searched
-      (six axes vs the seeded [1.0, 0.0, 0.0]): path contact 60.0 -> 0.0 mm out, seat released True -> True, max overlap 4309.4 -> 0.0 mm3'
+    after:
+    - right_arm:s003
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the blue U onto the pitch horn along the pitch axis from outside, after the horn and its rocker screw.'
   - id: right_arm:s008
     subassembly: right_arm
     screw:
@@ -938,19 +1028,6 @@ assembly:
     - right_arm:s008
     status: seeded
     derived: 2 screw(s) whose joined parts are all placed after R_shoulder_roll_to_yaw_combined; driver path vs placed parts
-  - id: right_arm:p010
-    subassembly: right_arm
-    part: upper__R_roll_C047_rear_idler
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
-    after:
-    - right_arm:s009
-    status: seeded
-    derived: 'graph order, fastened distance 3 from what is present (via upper__R_roll_C047_case); direction: mean screw direction of 4 screw(s)
-      joining it to placed parts (R_shoulder_u_roll_idler_screw), head to tip when the part carries the head, else reversed; direction searched
-      (six axes vs the seeded [0.0, -1.0, 0.0]): path contact 41.5 -> 6.5 mm out, seat released True -> True, max overlap 1038.0 -> 473.3 mm3'
   - id: right_arm:s011
     subassembly: right_arm
     screw:
@@ -960,9 +1037,9 @@ assembly:
     - R_shoulder_u_roll_idler_screw_3
     direction: screw axis
     after:
-    - right_arm:p010
-    status: seeded
-    derived: 4 screw(s) whose joined parts are all placed after upper__R_roll_C047_rear_idler; driver path vs placed parts
+    - right_arm:s016
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the 4 idler screws through the blue U''s idler arm into the roll idler, after the roll servo unit.'
   - id: right_arm:s016
     subassembly: right_arm
     screw:
@@ -972,10 +1049,9 @@ assembly:
     - R_shoulder_u_roll_horn_screw_3
     direction: screw axis
     after:
-    - right_arm:p015
-    status: seeded
-    derived: 4 screw(s) whose joined parts are all placed after upper__R_roll_C047_main_horn; driver path vs placed parts; moved after s017 (its
-      part upper__R_roll_C047_main_horn blocked that screw's driver path, 476.051 mm3)
+    - right_arm:p006
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the 4 horn screws through the blue U''s horn arm into the roll main horn, after the roll servo unit.'
   - id: left_arm:p001
     subassembly: left_arm
     part:
@@ -985,10 +1061,10 @@ assembly:
     - 1.0
     - 0.0
     - 0.0
-    status: seeded
-    derived: 'graph order, fastened distance 1 from what is present (via upper__L_pitch_C047_case); direction: mean screw direction of 1 screw(s)
-      joining it to placed parts (upper__L_pitch_central_rocker_M3x6), head to tip when the part carries the head, else reversed; direction searched
-      (six axes vs the seeded [-1.0, -0.0, -0.0]): path contact 60.0 -> 0.0 mm out, seat released True -> True, max overlap 4310.8 -> 0.0 mm3'
+    after:
+    - left_arm:s003
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the blue U onto the pitch horn along the pitch axis from outside, after the horn and its rocker screw.'
   - id: left_arm:s008
     subassembly: left_arm
     screw:
@@ -1009,19 +1085,6 @@ assembly:
     - left_arm:s008
     status: seeded
     derived: 2 screw(s) whose joined parts are all placed after L_shoulder_roll_to_yaw_combined; driver path vs placed parts
-  - id: left_arm:p010
-    subassembly: left_arm
-    part: upper__L_roll_C047_rear_idler
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
-    after:
-    - left_arm:s009
-    status: seeded
-    derived: 'graph order, fastened distance 3 from what is present (via upper__L_roll_C047_case); direction: mean screw direction of 4 screw(s)
-      joining it to placed parts (L_shoulder_u_roll_idler_screw), head to tip when the part carries the head, else reversed; direction searched
-      (six axes vs the seeded [0.0, -1.0, -0.001]): path contact 41.5 -> 6.5 mm out, seat released True -> True, max overlap 1037.9 -> 473.3 mm3'
   - id: left_arm:s011
     subassembly: left_arm
     screw:
@@ -1031,9 +1094,9 @@ assembly:
     - L_shoulder_u_roll_idler_screw_3
     direction: screw axis
     after:
-    - left_arm:p010
-    status: seeded
-    derived: 4 screw(s) whose joined parts are all placed after upper__L_roll_C047_rear_idler; driver path vs placed parts
+    - left_arm:s016
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the 4 idler screws through the blue U''s idler arm into the roll idler, after the roll servo unit.'
   - id: left_arm:s016
     subassembly: left_arm
     screw:
@@ -1043,10 +1106,9 @@ assembly:
     - L_shoulder_u_roll_horn_screw_3
     direction: screw axis
     after:
-    - left_arm:p015
-    status: seeded
-    derived: 4 screw(s) whose joined parts are all placed after upper__L_roll_C047_main_horn; driver path vs placed parts; moved after s017 (its
-      part upper__L_roll_C047_main_horn blocked that screw's driver path, 464.326 mm3)
+    - left_arm:p006
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the 4 horn screws through the blue U''s horn arm into the roll main horn, after the roll servo unit.'
 study:
   study_id: shoulder-roll-u-connectors
   title: Shoulder roll held on both faces (arc blue U and green U)
