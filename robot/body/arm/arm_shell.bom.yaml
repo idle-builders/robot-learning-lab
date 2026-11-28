@@ -42,9 +42,13 @@ parts:
   quantity: 1
   generator: arm-shell
   process:
+    printer: Bambu X2D
     material: Bambu PETG-CF
-    seeded: 'material only (T-zfejzf, 2026-11-22), kept by the arm shell (2026-11-24): PETG-CF from the manifest material text; print
-      direction not yet chosen for the arm shell''s covers (the print checks read them as not measured)'
+    up: -z
+    seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text; print direction T-rvhrzk 2026-11-28: up -z (shoulder end on the
+      bed) from run.py --checks print --process up=... over all six axes on the R cover (.cache/work/cad-speed/checks/sh-up-cover-*): -z 464 mm2
+      beyond 70 deg, 101 mm2 support on the part, 9 mm2 bed contact (the rim is not planar: brim); +z 566 / 418 / 0; +-x 3480-3485, +-y
+      4466-4510 mm2. Not confirmed on a print.'
   section: Shoulder
 - match: R_upper_arm_lower_cover
   kind: printed
@@ -90,9 +94,13 @@ parts:
   quantity: 1
   generator: arm-shell
   process:
+    printer: Bambu X2D
     material: Bambu PETG-CF
-    seeded: 'material only (T-zfejzf, 2026-11-22), kept by the arm shell (2026-11-24): PETG-CF from the manifest material text; print
-      direction not yet chosen for the arm shell''s covers (the print checks read them as not measured)'
+    up: -z
+    seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text; print direction T-rvhrzk 2026-11-28: up -z (shoulder end on the
+      bed) from run.py --checks print --process up=... over all six axes on the R cover (.cache/work/cad-speed/checks/sh-up-cover-*): -z 464 mm2
+      beyond 70 deg, 101 mm2 support on the part, 9 mm2 bed contact (the rim is not planar: brim); +z 566 / 418 / 0; +-x 3480-3485, +-y
+      4466-4510 mm2. Not confirmed on a print.'
   section: Shoulder
 - match: L_upper_arm_lower_cover
   kind: printed

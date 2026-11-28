@@ -73,8 +73,8 @@ def swept_grids(man):
     J = {j["name"]: j for j in man["joints"]}
     shape = np.ceil((HI - LO) / V).astype(int)
     hw = ["R_upper_arm_shell_front_M3_nut", "R_upper_arm_shell_front_M3x8", "R_upper_arm_shell_rear_M3_nut",
-          "R_upper_arm_shell_rear_M3x8", "R_yawcase_PA2x9p2_3", "R_yawcase_PA2x9p2_4", "upper__R_yaw_C047_case"]
-    hw += [p["name"] for p in man["parts"] if p["name"].startswith("upper__R_yaw_case_")]
+          "R_upper_arm_shell_rear_M3x8", "upper__R_yaw_C047_case"]
+    hw += [p["name"] for p in man["parts"] if p["name"].startswith(("upper__R_yaw_case_", "R_yawcase_", "R_shoulder_u_yaw_case_"))]
     out = {}
     for g, (names, jn, inv) in GROUPS.items():
         names = names or hw
@@ -288,6 +288,10 @@ PITCH_HUB_R = 13.5                     # solid hub disc about the pitch axis, x 
 PITCH_ROCKER_TOP_X = 84.6              # rocker-screw head pocket r 3.1 up to here (head x 82.625 .. 84.275); above it only a
 PITCH_DRIVER_R = 1.6                   # hex-key channel (blade dia 3.0) to the bar face: 2.05 mm wall to each counterbore
                                        # (the r 3.1 hole carried through the bar left 0.55 mm walls)
+PITCH_BORE_THROUGH = 5.0               # counterbores and channel end this far past the arc's inner radius (x rx - ARC_R + 5):
+                                       # through the arc bar into the hollow over their whole section; at + 1.0 the two at z 352
+                                       # stopped inside the bar (x 89.0 .. 92.3 there) and left a skin 0.04 .. 1.2 mm thick in
+                                       # the heads' way (T-rvhrzk 2026-11-28: walls 0.037 mm, 89.5 mm2 under one line)
 M3_SLEEVE = (2.25, 1.60)               # 304 sleeve 4.5 x 3.2 (r outer, r bore); cut = outer radius, as the hip roll-flip
 M2_SLEEVE = (1.80, 1.10)               # 304 sleeve 3.6 x 2.2 for the M2 case holes (as the hip roll-case sleeves; a 3.2 bore
                                        # leaves an M2 button head (dk 3.5) 0.15 mm of bearing ring)
@@ -406,10 +410,10 @@ def build_stage1(holes):
     # plane through the bar (driver access to the pitch horn screws; the heads pass through them)
     for (u, v) in ((-7.0, 0.0), (0.0, 7.0), (7.0, 0.0), (0.0, -7.0)):
         cut.append(occ_cyl((PITCH_SLEEVE_X[0] - 1.0, py + u, pz + v), (PITCH_SLEEVE_X[1], py + u, pz + v), M3_SLEEVE[0]))
-        cut.append(occ_cyl((PITCH_SLEEVE_X[1], py + u, pz + v), (rx - ARC_R + 1.0, py + u, pz + v), PITCH_BORE_R))
+        cut.append(occ_cyl((PITCH_SLEEVE_X[1], py + u, pz + v), (rx - ARC_R + PITCH_BORE_THROUGH, py + u, pz + v), PITCH_BORE_R))
     # rocker-screw head pocket (the horn is screwed to the servo before the U goes on), then a hex-key channel
     cut.append(occ_cyl((80.0, py, pz), (PITCH_ROCKER_TOP_X, py, pz), PITCH_CENTRE_R))
-    cut.append(occ_cyl((PITCH_ROCKER_TOP_X, py, pz), (rx - ARC_R + 1.0, py, pz), PITCH_DRIVER_R))
+    cut.append(occ_cyl((PITCH_ROCKER_TOP_X, py, pz), (rx - ARC_R + PITCH_BORE_THROUGH, py, pz), PITCH_DRIVER_R))
     sleeves, sites = [], []
     for k in range(1, 5):
         o = holes[f"STS3250.horn+y.{k}"]["opening"]
@@ -630,9 +634,24 @@ SPECS = {   # screw_plan.plan_connector specs (connector_screws.json format; not
                                      "roll_case_ny": {"standard_part": "upper__{S}roll_C047_case", "head": "ISO 7380-1",
                                                       "holes": ["STS3250.case-y.3", "STS3250.case-y.4"],
                                                       "name": "{S}shoulder_u_roll_case_ny_screw_{i}", "owning_link": "{S}shoulder_roll_link"}}},
+    # the yaw case clamp on the green U's plate (4 sites): screws from the yaw case's defined -y holes (STS3250 aluminium,
+    # M2 tapped 4.8 deep) through the 1.0 spacer, the plate's 3.0 sleeve and the 0.5 washer; replaces the 4 PA2x7 / PA2x9.2
+    # inherited from the old assembler (1.8 of 3.0 mm engaged, two heads 2.7 mm off their seat)
+    # the heads sit on the washers inside the plate's r 2.25 head pockets: screw_plan's seat rays (r 1.9 / 2.3 / 2.7) read the
+    # plate top (up to 7.9 mm thick) there, so this group's seat is found with rays inside the pocket (seat_radii_mm)
+    "shoulder_u_stage2_yaw": {"clamped": ["{S}shoulder_roll_to_yaw_combined", "{S}shoulder_roll_to_yaw_combined_steel_sleeves"]
+                                         + [f"upper__{{S}}yaw_case_{k}{i}" for k in ("washer", "spacer") for i in range(1, 5)],
+                              "seat_radii_mm": [1.3, 1.6],
+                              # the 4.8 mm tap depth is the community STEP's (Feetech gives none): choose the length 1 mm off
+                              # the bottom (M2x10 reaches 4.8 = the bottom, tip margin 0.0; M2x8 engages 2.8 of 3.0, 2.0 clear)
+                              "tip_clear_mm": 1.0,
+                              "groups": {"yaw_case": {"standard_part": "upper__{S}yaw_C047_case", "head": "ISO 7380-1",
+                                                      "holes": [f"STS3250.case-y.{k}" for k in range(1, 5)],
+                                                      "name": "{S}shoulder_u_yaw_case_screw_{i}", "owning_link": "{S}shoulder_roll_link"}}},
 }
 REMOVED = ([f"upper__{{S}}roll_case_{k}{i}" for k in ("PA2x7_", "washer", "spacer") for i in range(1, 5)]
            + [f"upper__{{S}}roll_horn_{k}{i}" for k in ("M3x6_", "washer") for i in range(1, 5)]
+           + [f"upper__{{S}}yaw_case_PA2x7_{i}" for i in range(1, 5)] + [f"{{S}}yawcase_PA2x9p2_{i}" for i in range(1, 5)]
            # the cover posts on stage 2 are dropped (cover redesigned with the shell): their M3 screws / nuts go too
            + [f"{{S}}upper_arm_shell_{k}_{h}" for k in ("front", "rear") for h in ("M3x8", "M3_nut")])
 
@@ -671,7 +690,8 @@ def manifest():
                  shoulder_u="STS3250 STEP member idler (solid 12) placed with the registered roll case transform; mass in the servo's catalogue mass")
         parts.append(q); log.append(f"{n}: added")
     body = F.Body(dict(man, parts=parts))
-    need = {f"upper__{s}roll_C047_{m}" for s in ("R_", "L_") for m in ("case", "main_horn", "rear_idler")}
+    need = ({f"upper__{s}roll_C047_{m}" for s in ("R_", "L_") for m in ("case", "main_horn", "rear_idler")}
+            | {f"upper__{s}yaw_C047_{m}" for s in ("R_", "L_") for m in ("case", "main_horn")})
     sub = dict(man, parts=[p for p in parts if p["name"] in need or p.get("motor")])
     iface = I.instances(F.Body(sub), sub)
     inst = {r["part"]: {k: r[k] for k in ("fit_rms_mm", "member", "mirrored", "modelled_with", "hole_snap")} for r in iface["instances"] if r["part"] in need}
@@ -680,6 +700,15 @@ def manifest():
     for s in ("R_", "L_"):
         for conn, spec in SPECS.items():
             for pl in SP.plan_connector(body, iface, conn, s, spec=spec):
+                if spec.get("seat_radii_mm"):
+                    stk = SP.stack_along_axis([body.mesh(n) for n in pl["clamped"]], pl["opening"], pl["axis_out"],
+                                              radii=tuple(spec["seat_radii_mm"]))
+                    hs = SP.screw_spec(pl["thread"], pl["family"], pl["head_standard"])
+                    clear = float(spec.get("tip_clear_mm", 0.0))
+                    pick = SP.choose_length(stk["stack_mm"], pl["hole_depth_mm"] - clear, pl["reference_engagement_mm"], hs["lengths"], hs["point_mm"])
+                    pick["tip_margin_mm"] = round(pick["tip_margin_mm"] + clear, 3)
+                    pl.update(stack_mm=stk["stack_mm"], head_gap_mm=stk["gap_mm"], stack_spread_mm=stk["spread_mm"], stack_rays=stk["rays"], **pick)
+                    pl["bom_group"] = f"{s}{pl['group']}_{pl['thread_label']}x{pick['length_mm']:g}"
                 m = SP.screw_mesh(pl); nm = pl["name"]
                 f = PARTS_DIR / f"{nm}.npz"
                 np.savez_compressed(f, vertices=np.asarray(m.vertices, float), faces=np.asarray(m.faces, np.int64))
@@ -706,7 +735,7 @@ def manifest():
                              source_manifest=str(MANIFEST.relative_to(ROOT)), source_manifest_sha256=hashlib.sha256(MANIFEST.read_bytes()).hexdigest(),
                              cad_manifest=_rel(OUT / "cad-manifest.json"), registered_instances=inst, screw_specs=SPECS, changes=log,
                              note="Kinematics (joints, ranges) unchanged. The pitch-horn interface, its screws, the rocker screws and "
-                                  "the yaw-case clamp hardware are today's.")
+                                  "the yaw-case washers and spacers are today's; the yaw-case screws come from its defined holes.")
     CANDIDATE.write_text(json.dumps(man, indent=1) + "\n")
     print(f"wrote {CANDIDATE.relative_to(ROOT)} ({len(parts)} parts)")
     print("instances:", json.dumps(inst))
