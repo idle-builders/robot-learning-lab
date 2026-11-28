@@ -435,6 +435,23 @@ def yaw_pt(v, w, n):
     return YAW_P + v * YAW_V + w * np.array([0.0, 1.0, 0.0]) + n * YAW_N
 
 
+SLEEVE_CASE_GAP = 0.05                 # sleeve end to the servo case face it bears on
+
+
+def _gap_to(mesh, p, d, r=(M2_SLEEVE[1] + 0.2, M2_SLEEVE[0] - 0.2), n=12, reach=5.0):
+    """Distance from p along d to the first surface of `mesh` within the ring r (sleeve bore .. outside) about the axis, less
+    SLEEVE_CASE_GAP; 0 when nothing is within reach."""
+    d = np.asarray(d, float) / np.linalg.norm(d)
+    u = np.cross(d, [1.0, 0, 0] if abs(d[0]) < 0.9 else [0, 1.0, 0]); u /= np.linalg.norm(u); v = np.cross(d, u)
+    O = np.array([np.asarray(p, float) + rr * (np.cos(a) * u + np.sin(a) * v) for rr in r for a in np.linspace(0, 2 * np.pi, n, endpoint=False)])
+    loc, idx, _ = mesh.ray.intersects_location(O, np.tile(d, (len(O), 1)))
+    if not len(loc):
+        return 0.0
+    dist = np.einsum("ij,j->i", loc - O[idx], d)
+    dist = dist[(dist > -0.01) & (dist < reach)]
+    return float(max(0.0, dist.min() - SLEEVE_CASE_GAP)) if len(dist) else 0.0
+
+
 def build_stage2(T, holes):
     """Green U (roll link), from scratch (owner 2026-11-20, M-s9tnc9: simpler): a U around the roll case's far end: two
     arms on the case's y faces (built in the case frame, placed with the registered case transform) and, as its bar, one
@@ -484,11 +501,16 @@ def build_stage2(T, holes):
            occ_cyl(yaw_pt(0, 0, PLATE_N[0] - 1.0), yaw_pt(0, 0, PLATE_N[1] + 5.0), AXIS_HOLE_R)]
     sleeves, sites = [], []
     R, t = T[:3, :3], T[:3, 3]
+    case = F.Body(json.loads(MANIFEST.read_text())).mesh("upper__R_roll_C047_case")
     for lab, (fa, fb) in (("case+y.3", G_PY), ("case+y.4", G_PY), ("case-y.3", G_NY[::-1]), ("case-y.4", G_NY[::-1])):
         o = to_c(holes[f"STS3250.{lab}"]["opening"])
         a_c, b_c = np.array([o[0], fa, o[2]]), np.array([o[0], fb, o[2]])
         d = (b_c - a_c) / np.linalg.norm(b_c - a_c)
         a, b = R @ a_c + t, R @ b_c + t
+        # the arms stand 0.1 mm off the case's raised panels, but these holes sit on the lower strips beside them (1.2 mm
+        # on +y, 2.0 on -y): the sleeve runs on to the case face (first case surface along the axis within its ring,
+        # less SLEEVE_CASE_GAP), a steel column under the clamp instead of an air gap (T-rvhrzk 2026-11-28)
+        a = a - (R @ d) * _gap_to(case, a, -(R @ d))
         cut.append(occ_cyl(R @ (a_c - d) + t, R @ (b_c + d) + t, M2_SLEEVE[0]))
         sleeves.append(sleeve(a, b, *M2_SLEEVE)); sites.append(dict(hole=f"STS3250.{lab}", clamp=a, head_face=b))
     for u, w in YAW_SITES:   # today's sleeve bore (n 16.575 .. 20.675); one head / driver bore from n 20.555 (as today) up
