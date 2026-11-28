@@ -33,6 +33,9 @@ refit STEP with the same B-rep operations (cad_ops) and takes every hole positio
   ear        a 0.6 mm chamfer along the ear's outer vertical edge (55.8, 19.0) gives 0.5 mm to the spine chassis tab at standing (0.30 before).
   front      ST3025.case+z holes (aluminium M2, depth 4.5, reference engagement 3.0) listed in connector_screws.json: pad from the case's
              main face (exact contact), M2 sleeve through the plate, seat plane at the standard length's window.  The refit's old C047 holes (y -8.25 / 12.25) stay as they are: filling them left slivers.
+  mount      two arms for the hip piece (R_hip_cheek_shell; values pelvis_form.bom.yaml MOUNT_*, mount_arms): from the plate's
+             front / back end inboard over the piece's front / back ceiling, each with an ISO 4032 M3 pocket open toward -x and
+             a clearance bore for the piece's ISO 10642 M3 from below (2026-11-28, T-zqs8fr).
   recreate:  .venv/bin/python -B robot/body/motor-refit/hip_yaw_screws.py build   (parts + records.json in OUT)
              .venv/bin/python -B robot/body/motor-refit/hip_yaw_screws.py apply   (patch the roll-flip variant manifest)
 """
@@ -91,6 +94,46 @@ def ear_chamfer_tool():
     T = np.eye(4); c, s_ = np.cos(np.pi / 4), np.sin(np.pi / 4)
     T[:2, :2] = [[c, -s_], [s_, c]]; T[0, 3], T[1, 3] = EAR_CORNER
     return C.transform(C.box((-a / 2, -a / 2, 224.0), (a / 2, a / 2, 267.0)), T)
+
+
+def mount_arms(P):
+    """The arms that carry the hip piece (R_hip_cheek_shell, pelvis_form.py mount_*; owner of the values: pelvis_form.bom.yaml
+    MOUNT_*, T-zqs8fr 2026-11-28): per site a block from the screw (round end MOUNT_ARM_R) out to the plate's outboard face
+    and 2 mm into the plate, from the clamp face (on the piece's boss) up over the nut: a MOUNT_NUT_WALL floor, an ISO 4032 M3
+    pocket open toward -x (the top in this part's print, up -x; flats facing +-y, so no face of it overhangs) and a roof,
+    the M3 clearance bore through the roof. The floor has a bore for the piece's pressed sleeve, which stands through it
+    to the nut (clamp head -> sleeve -> nut, steel only; the sleeve also locates the piece); the arm's underside rests
+    on the piece's boss. Square end at the screw side (the nut pocket's walls stay MOUNT_ARM_R - s / 2), the outboard
+    corner beyond the plate's end cut at 45 deg."""
+    import numpy as np
+    import screw_plan as SP
+    pf = BOM_CONFIG.section("pelvis-form")
+    hs, th, ns = pf["MOUNT_HEAD"]
+    nut = SP.standards()["nut_standards"][ns][th]
+    cl = pf["MOUNT_NUT_CLEAR"]
+    af = nut["s"] + cl                                   # pocket across flats (+-y)
+    ac = af * 2.0 / 3 ** 0.5                             # and across corners (+-x)
+    add, cut = [], []
+    for i, ((x, y), zf) in enumerate(zip(pf["MOUNT_XY"], pf["MOUNT_FACE_Z"])):
+        R, ya = pf["MOUNT_ARM_R"], pf["MOUNT_ARM_Y"][i]
+        zn = zf + pf["MOUNT_NUT_WALL"]
+        top = zn + nut["m"] + cl + pf["MOUNT_ROOF"]
+        y0, y1 = (y - R, max(y + R, ya)) if i == 0 else (min(y - R, ya), y + R)
+        x1 = pf["MOUNT_ARM_X1"]
+        arm = C.box((x - R, y0, zf), (x1, y1, top))
+        # the outboard corner beyond the plate's end is cut at 45 deg in plan (a face toward +x would be a floating ceiling
+        # in this part's print, up -x): the plane through the plate's end corner (x1, y_end)
+        y_end = pf["PLUG_PLATE"][2] if i == 0 else pf["PLUG_PLATE"][3]
+        s = -1.0 if i == 0 else 1.0
+        T = np.eye(4); c = np.sqrt(0.5); T[:2, :2] = [[c, -s * c], [s * c, c]]; T[0, 3], T[1, 3] = x1, y_end
+        wedge = C.transform(C.box((0.0, 0.0, zf - 1.0), (40.0, s * 40.0, top + 1.0)) if s > 0 else
+                            C.box((0.0, -40.0, zf - 1.0), (40.0, 0.0, top + 1.0)), T)
+        add.append(C.cut(arm, wedge))
+        cut += [C.box((x - R - 1.0, y - af / 2, zn), (x + ac / 2, y + af / 2, zn + nut["m"] + cl)),
+                C.cylinder((x, y, zf - 1.0), (x, y, zn + 0.1), pf["MOUNT_SLEEVE"][0] / 2 + pf["MOUNT_ARM_SLEEVE_CLEAR"]),   # the piece's sleeve stands into the floor
+                C.cylinder((x, y, zn), (x, y, top + 1.0), pf["MOUNT_BORE"] / 2)]
+        print(f"mount arm {i}: axis ({x}, {y}), clamp face z {zf}, nut seat z {zn:.2f}, top z {top:.2f}", flush=True)
+    return C.cut(C.fuse(P, *add), *cut)
 
 
 def window_stack(length, point, ref):
@@ -202,6 +245,7 @@ def build_right():
             C.box((56.6, wy0, nz0), (61.0, y_lo, nz1)), C.box((56.6, y_hi, nz0), (61.0, wy1, nz1)),             # tips of the plate ends beside the notches, to the wall (a 0.19 mm column stood in the wall's corner round)
             C.box((seat_f, -10.5, 224.0), (59.6, 12.5, FRONT_TOP))]
     P = C.cut_many(P, cut + fcuts + notch + trim + [ear_chamfer_tool(), hub_bore])   # the hub bore from the seat: the refit's pocket floor (262.0) goes, no 0.25 mm step against the collar layer
+    P = mount_arms(P)                 # the hip piece's mount (pelvis_form.bom.yaml MOUNT_*): two arms with captive nuts
     P = C.largest_solid(C.unify(P))   # one face per plane / cylinder: the cuts left coplanar faces split (0.002-0.03 mm2 pieces, 0.007-0.25 mm edges)
     S = MR.compound(new_sleeves)
     out["part"], out["sleeves"] = P, S

@@ -46,12 +46,13 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 ART = ROOT / "artifacts/robot/body/hip-shell/hip-section/pelvis-form"
-BASE = ROOT / "artifacts/robot/body/hip-shell/hip-section/base-body.json"
+PIECES_OUT = ROOT / "artifacts/robot/body/hip-shell/hip-section/pieces"   # generator `hip-pieces` (pelvis_form.bom.yaml)
 SCR = ROOT / ".cache/work/pelvis-form"
 sys.path.insert(0, str(ROOT / "robot/body"))
 
 # ------------------------------------------------------------------------------------------------------------ parameters
 sys.path.insert(0, str(ROOT / "robot/body/bom"))
+sys.path.insert(0, str(ROOT / "robot/body/fastening"))
 import bom_config as BOM_CONFIG  # noqa: E402
 CFG = BOM_CONFIG.section("pelvis-form")   # configured values: robot/body/hip-shell/hip_section/pelvis_form.bom.yaml config:
 P = {k: BOM_CONFIG.unfrozen(v) if isinstance(v, tuple) else v for k, v in dict(CFG).items()}   # --set what-ifs edit this copy
@@ -166,9 +167,10 @@ OLD = ("center_front_shell", "center_back_shell")
 OLD_FASTENERS = ("center_", "C_T0", "T02_")   # screws that join / mount the old centre shells (they go with them)
 
 
-def load_body(path=BASE):
+def load_body(path=None):
+    """The selected body (robot/design.json), never a hand-made snapshot."""
     from checks import core
-    return core.load_body(Path(path))
+    return core.load_body(Path(path) if path else selected_manifest())
 
 
 def internal_names(body):
@@ -230,7 +232,7 @@ def scene(body, faces=7000, cache=True, name="scene.npz"):
     out = {}
     drop = _replaced(pv(), list(body.parts))          # the parts the core replaces (old centre shells, their screws / nuts)
     for n, p in body.parts.items():
-        if n in OLD or n in drop or p.get("role") in SKIP_ROLES or not p.get("mesh") or BL.is_fastener(n, p):
+        if n in OLD or n in drop or n in pv()["PUB_NAMES"] or p.get("role") in SKIP_ROLES or not p.get("mesh") or BL.is_fastener(n, p):
             continue
         try:
             m = body.mesh(n)
@@ -632,11 +634,164 @@ def plug_sd(q, X):
     return np.minimum(plate, case)
 
 
-def corner_round(q, a):
+def case_sd(q, X, sweep=False):
+    """The hip pitch servo case as a signed distance (+ outside), right yaw-link frame: its body CASE_BODY (a box whose bottom
+    long edges are the round PLUG_CASE_R about the pitch axis) and its rear bearing boss CASE_BOSS (a box), both from its STEP.
+    sweep: the boss also swept up to the cap opening (CAP_OPEN_Z0), the path it takes when the case drops in."""
+    def box(b):
+        lo, hi = np.array([b[0], b[2], b[4]]), np.array([b[1], b[3], b[5]])
+        d = np.abs(X - (lo + hi) / 2) - (hi - lo) / 2
+        return np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0)
+    cyl = np.hypot(X[:, 1] - q["Y_P"], X[:, 2] - q["Z_P"]) - q["PLUG_CASE_R"]
+    boss = list(q["CASE_BOSS"])
+    if sweep:
+        boss[5] = max(boss[5], q["CAP_OPEN_Z0"] + 1.0)
+    return np.minimum(np.maximum(box(q["CASE_BODY"]), np.minimum(cyl, q["Z_P"] - X[:, 2])), box(boss))
+
+
+def seam_inner_rho(q):
+    """Distance of the piece's seam wall inner face from the hip yaw axis (the side): S_R - G / 2 - WS."""
+    return q["S_R"] - q["G"] / 2 - q["WS"]
+
+
+def case_pocket_sd(q, X, outer=None):
+    """Case pocket (cutter, - inside): every wall of the piece keeps CASE_GAP from the pitch case (case_sd), thinned on the
+    inside only and never below CASE_WALL from the piece's outer solid `outer` (piece_outer); the seam wall (WL thick there,
+    the hollow keeps WL from the outer solid) is cut no farther than its nominal inner face seam_inner_rho (a WS wall): the
+    case's rear boss keeps what that leaves (0.37 mm), along its whole way down from the cap opening (case_sd sweep)."""
+    c = np.maximum(case_sd(q, X, sweep=True) - q["CASE_GAP"], yaw_rho(q, X) - seam_inner_rho(q))
+    return c if outer is None else np.maximum(c, outer + q["CASE_WALL"])
+
+
+def cap_open_sd(q, X):
+    """Cap opening for the pitch case (cutter, - inside), right yaw-link frame: the case's plan footprint (CASE_BODY and the
+    rear boss CASE_BOSS in x / y) grown by CASE_GAP, plan corners rounded CAP_OPEN_R, through the cap from CAP_OPEN_Z0 up, and
+    no farther from the hip yaw axis than CAP_OPEN_RLIM (a lip of the seam shoulder stays round the opening; the boss strip
+    runs out to the seam wall's inner face). The case and its output drop in along -z onto the drum; the core's cap covers
+    the opening at every yaw (it lies inside the seam surface of revolution)."""
+    g, r = q["CASE_GAP"], q["CAP_OPEN_R"]
+    def rect(x0, x1, y0, y1):
+        c, hw = np.array([(x0 + x1) / 2, (y0 + y1) / 2]), np.array([(x1 - x0) / 2, (y1 - y0) / 2]) - r
+        d = np.abs(X[:, :2] - c) - hw
+        return np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0) - r
+    b, s = q["CASE_BODY"], q["CASE_BOSS"]
+    rho, low = yaw_rho(q, X), q["CAP_OPEN_Z0"] - X[:, 2]
+    body = np.maximum.reduce([rect(b[0] - g, b[1] + g, b[2] - g, b[3] + g), rho - q["CAP_OPEN_RLIM"], low])
+    boss = np.maximum.reduce([rect(s[0] - g, b[0] + 2 * r, s[2] - g, s[3] + g), rho - seam_inner_rho(q), low])
+    # the boss strip runs through the seam shoulder from where the shoulder starts (Z_CAP - R_SH) up: cut only to the wall's
+    # inner face there, the shoulder's outer face crossed that face at z ~249.5 and left a feather edge (0.006 mm, 2026-11-28);
+    # below it the seam wall keeps its WS with a level top
+    x_out = q["X_YAW"] - (q["S_R"] + q["S_F"] + 2.0)
+    through = np.maximum.reduce([rect(x_out, b[0] + 2 * r, s[2] - g, s[3] + g), (q["Z_CAP"] - q["R_SH"]) - X[:, 2], low])
+    return np.minimum.reduce([body, boss, through])
+
+
+# ---- mount of the piece on the yaw-to-pitch bracket (T-zqs8fr, 2026-11-28): two countersunk M3 from below through the front
+# and back ceilings (MOUNT_XY), each through a 304 sleeve pressed into a boss of the piece, into an ISO 4032 nut in an arm of
+# the bracket (hip_yaw_screws.py builds the arms from the same values). Right yaw-link frame; the left piece mirrors it.
+def mount_sites(q):
+    """The two mount sites: axis (x, y), clamp face z (boss top / arm underside), nominal ceiling underside z, nut seat z
+    (the nut's lower face), arm top z and the arm's plan (x0, x1, y0, y1 of its straight part; round end r at the screw)."""
+    out = []
+    for i, (name, (x, y), zf, zu) in enumerate(zip(("front", "back"), q["MOUNT_XY"], q["MOUNT_FACE_Z"],
+                                                     (q["Z_P"] + q["H_F"], q["Z_P"] + q["H_B"]))):
+        R, ya = q["MOUNT_ARM_R"], q["MOUNT_ARM_Y"][i]
+        zn = zf + q["MOUNT_NUT_WALL"]
+        top = zn + MOUNT_NUT_M + q["MOUNT_NUT_CLEAR"] + q["MOUNT_ROOF"]
+        y0, y1 = (y - R, max(y + R, ya)) if name == "front" else (min(y - R, ya), y + R)
+        out.append(dict(name=name, x=float(x), y=float(y), z_face=float(zf), z_under=float(zu), z_nut=float(zn), z_top=float(top),
+                        arm=(float(x - R), float(q["MOUNT_ARM_X1"]), float(y0), float(y1)), r=float(R)))
+    return out
+
+
+MOUNT_NUT_M = 2.4      # ISO 4032 M3 nut height (robot/actuators/interfaces/standard-parts.json via screw_plan; checked in mount_hardware)
+
+
+def _arm_plan_sd(X, site, grow=0.0, y_in=None):
+    """Plan signed distance of a bracket arm's box (x0 .. x1, y0 .. y1; its 45 deg outboard corner is not modelled here:
+    the box is the larger), grown by `grow`; y_in replaces the arm's plate-side y end (the cap cut runs on to the case
+    opening there)."""
+    x0, x1, y0, y1 = site["arm"]
+    if y_in is not None:
+        y0, y1 = (y0, y_in) if site["name"] == "front" else (y_in, y1)
+    lo, hi = np.array([x0 - grow, y0 - grow]), np.array([x1 + grow, y1 + grow])
+    d = np.abs(X[:, :2] - (lo + hi) / 2) - (hi - lo) / 2
+    return np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0)
+
+
+def mount_boss_sd(q, X):
+    """The piece's bosses (- inside): a teardrop round each sleeve (MOUNT_BOSS_R, its point toward -x at 45 deg, the
+    piece prints up +x) from inside the ceiling up to the clamp face; the top edge rounded 0.4 mm."""
+    out = np.full(len(X), np.inf)
+    R = q["MOUNT_BOSS_R"]
+    for s in mount_sites(q):
+        dx, dy = X[:, 0] - s["x"], X[:, 1] - s["y"]
+        circ = np.hypot(dx, dy) - R
+        c45 = np.sqrt(0.5)
+        wedge = np.maximum.reduce([(-dx + dy) * c45 - R, (-dx - dy) * c45 - R, dx + R * c45])   # from the tangent points on
+        plan = np.minimum(circ, wedge)
+        z = np.maximum(X[:, 2] - s["z_face"], (s["z_under"] + 0.5) - X[:, 2])
+        out = np.minimum(out, rint(plan, z, 0.4))
+    return out
+
+
+def mount_head_z(q, s, n=48):
+    """Head top plane of a site: the highest point of the piece's underside skin over the head disc (dk / 2, and the
+    axis), from the field without the mount (bisection along z), so no part of the head stands proud of the skin."""
+    import screw_plan as SP
+    st = SP.standards()
+    hd = st["head_types"][q["MOUNT_HEAD"][0]][q["MOUNT_HEAD"][1]]["dk"] / 2.0
+    a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    pts = np.r_[[[s["x"], s["y"]]], np.c_[s["x"] + hd * np.cos(a), s["y"] + hd * np.sin(a)],
+                np.c_[s["x"] + 0.5 * hd * np.cos(a), s["y"] + 0.5 * hd * np.sin(a)]]
+    lo, hi = np.full(len(pts), s["z_under"] - 3.0), np.full(len(pts), s["z_under"] + 1.0)   # lo outside (below), hi in the ceiling
+    f = lambda z: _field_base(q, np.c_[pts, z])   # noqa: E731
+    assert (f(lo) > 0).all() and (f(hi) < 0).all(), "mount head disc: the ceiling is not where MOUNT_FACE_Z / H_F / H_B say"
+    for _ in range(40):
+        m = (lo + hi) / 2
+        o = f(m) > 0
+        lo, hi = np.where(o, m, lo), np.where(o, hi, m)
+    zs = (lo + hi) / 2
+    return float(zs.max()), float(zs.min())
+
+
+def mount_cut_sd(q, X, heads):
+    """Cutter (- inside) of each site's sleeve bore (MOUNT_SLEEVE outer) and head seat: a 90 deg countersink from dk at the
+    head top plane up, and the head's cylinder down from that plane through the skin (where the skin over the disc lies
+    lower than the head top)."""
+    import screw_plan as SP
+    hd = SP.standards()["head_types"][q["MOUNT_HEAD"][0]][q["MOUNT_HEAD"][1]]["dk"] / 2.0
+    out = np.full(len(X), np.inf)
+    for s, zh in zip(mount_sites(q), heads):
+        r = np.hypot(X[:, 0] - s["x"], X[:, 1] - s["y"])
+        z = X[:, 2]
+        bore = np.maximum(r - q["MOUNT_SLEEVE"][0] / 2, np.abs(z - (zh + s["z_face"]) / 2) - ((s["z_face"] - zh) / 2 + 1.0))
+        cone = np.maximum((r - (hd - (z - zh))) * np.sqrt(0.5), zh - z)
+        below = np.maximum(r - hd, z - zh)
+        out = np.minimum.reduce([out, bore, cone, below])
+    return out
+
+
+def mount_cap_sd(q, X):
+    """Cap cut over each bracket arm (- inside): the arm's plan + MOUNT_GAP, from the clamp face + MOUNT_CAP_DZ up, so the
+    piece passes the arms going up along +z; plan corners rounded by the grown round end."""
+    out = np.full(len(X), np.inf)
+    for s in mount_sites(q):
+        y_in = q["MOUNT_CAP_Y"][0 if s["name"] == "front" else 1]
+        out = np.minimum(out, np.maximum(_arm_plan_sd(X, s, q["MOUNT_GAP"], y_in), (s["z_face"] + q["MOUNT_CAP_DZ"]) - X[:, 2]))
+    return out
+
+
+def corner_round(q, a, z=None):
     """Round (mm) of the piece's edges between its seam face and the leg cavity at skin distance a (sd_skin, - inside):
     RIM_OPEN at the skin (the opening's outline), R_DC from DC_DEPTH under it (the drum's inboard front and back corners,
-    which swing out when the piece turns: rounded in plan about the yaw axis), one smootherstep between."""
-    return q["RIM_OPEN"] + (q["R_DC"] - q["RIM_OPEN"]) * smootherstep(-np.asarray(a, float) / q["DC_DEPTH"])
+    which swing out when the piece turns: rounded in plan about the yaw axis), one smootherstep between. Round the drum's
+    bottom (z below the pitch axis by more than -DC_H1) the round falls to R_DC_LOW at -DC_H0 (one smootherstep in z): the
+    pitch case's bottom inboard edges sit 1.9 mm inside the drum and 4.3 mm inside the seam there, which an R_DC round cuts."""
+    r = q["R_DC"]
+    if z is not None:
+        r = q["R_DC_LOW"] + (q["R_DC"] - q["R_DC_LOW"]) * smootherstep((np.asarray(z, float) - q["Z_P"] - q["DC_H0"]) / (q["DC_H1"] - q["DC_H0"]))
+    return q["RIM_OPEN"] + (r - q["RIM_OPEN"]) * smootherstep(-np.asarray(a, float) / q["DC_DEPTH"])
 
 
 def lip_round(q, rho):
@@ -647,33 +802,59 @@ def lip_round(q, rho):
     return q["RIM"] + (q["LIP"] - q["RIM"]) * smootherstep((np.asarray(rho, float) - q["LIP_R0"]) / (q["LIP_R1"] - q["LIP_R0"]))
 
 
-def piece_outer(q, a, s, m, rho):
+def piece_outer(q, a, s, m, rho, z=None):
     """The piece's outer solid from the skin a, the seam s (mid-surface) and the leg material m: skin and seam rounded
     lip_round (RIM over the side), the leg cavity rounded RIM_OPEN at the skin and corner_round under it."""
-    return rint(rint(a, s - seam_offsets(q)["p_o"], lip_round(q, rho)), m, corner_round(q, a))
+    return rint(rint(a, s - seam_offsets(q)["p_o"], lip_round(q, rho)), m, corner_round(q, a, z))
 
 
 def piece_solid(q, X):
     """The right moving piece's outer solid (its walls and hollow), yaw-link frame: inside the skin, inside its seam surface
     Rev(p_o), outside the leg cavity; edges rounded (piece_outer)."""
     rho = yaw_rho(q, X)
-    return piece_outer(q, sd_skin(q, X), seam_sd(q, rho, X[:, 2]), leg_material(q, X), rho)
+    return piece_outer(q, sd_skin(q, X), seam_sd(q, rho, X[:, 2]), leg_material(q, X), rho, X[:, 2])
 
 
-def piece_field(q, X):
-    """The right moving piece as a closed shell, yaw-link frame (- inside the material): its outer solid less its hollow
-    (skin offset WALL, own seam wall WS inside Rev(p_i), walls WL round the leg cavity), less the cap opening for the yaw
-    link's column and the plug parts, every rim rounded RIM."""
+def _field_base(q, X, mount=False):
+    """The piece's field without (mount=False) or with its mount bosses (piece_field)."""
     off = seam_offsets(q)
     a = sd_skin(q, X)
     s = seam_sd(q, yaw_rho(q, X), X[:, 2])
     m = leg_material(q, X)
-    P = piece_outer(q, a, s, m, yaw_rho(q, X))
+    P = piece_outer(q, a, s, m, yaw_rho(q, X), X[:, 2])
     hollow = rint(rint(a + q["WALL"], s - off["p_i"], q["RIM"]), m + q["WL"], q["RIM"])   # inner corners filleted too
     hollow = np.maximum(hollow, P + q["WL"])                    # and never closer than WL to a large outer round
     F = np.maximum(P, -hollow)
+    if mount:
+        F = runion(F, np.maximum(mount_boss_sd(q, X), P), q["RIM"])   # the mount bosses, filleted RIM into the ceilings
     F = rint(F, -column_sd(q, X), q["BULL"] * q["WS"])            # through-cuts of one wall: a full bull-nose (radius t / 2)
-    return rint(F, -plug_sd(q, X), q["BULL"] * q["WL"])
+    F = rint(F, -plug_sd(q, X), q["BULL"] * q["WL"])
+    F = np.maximum(F, -case_pocket_sd(q, X, P))                    # the case keeps CASE_GAP (walls thinned on the inside only)
+    F = rint(F, -cap_open_sd(q, X), q["BULL"] * q["WS"])          # the case drops in through the cap
+    if mount:
+        F = rint(F, -mount_cap_sd(q, X), q["BULL"] * q["WS"])     # and the bracket's arms pass the cap
+        F = np.maximum(F, -mount_cut_sd(q, X, mount_heads(q)))     # sleeve bores and head seats
+    return F
+
+
+_HEADS = {}
+
+
+def mount_heads(q):
+    """Head top z of each mount site (mount_head_z), cached per value set."""
+    key = json.dumps({k: q[k] for k in sorted(q) if not k.startswith(("PUB_", "CF_"))}, sort_keys=True, default=str)
+    if key not in _HEADS:
+        _HEADS[key] = [mount_head_z(q, s)[0] for s in mount_sites(q)]
+    return _HEADS[key]
+
+
+def piece_field(q, X):
+    """The right moving piece as a closed shell, yaw-link frame (- inside the material): its outer solid less its hollow
+    (skin offset WALL, own seam wall WS inside Rev(p_i), walls WL round the leg cavity), with its two mount bosses
+    (mount_boss_sd), less the cap opening for the yaw link's column and the plug parts, a pocket CASE_GAP round the pitch
+    case (case_pocket_sd), the cap opening the case drops in through (cap_open_sd), the cap cut over the bracket's arms
+    (mount_cap_sd) and the sleeve bores and head seats (mount_cut_sd); every rim rounded RIM."""
+    return _field_base(q, X, mount=True)
 
 
 def keel_round(q, z):
@@ -887,6 +1068,153 @@ def piece_meshes(pieces, *_):
         if "nrm" not in m.metadata:
             m.metadata["nrm"] = np.asarray(m.vertex_normals)
     return pieces
+
+
+# ------------------------------------------------------------------------------------------------------------ body parts
+def step_hip_pieces(args):
+    """Generator `hip-pieces` (pelvis_form.bom.yaml): the two moving hip pieces as closed meshes (the right one from its
+    field, the left its x mirror) -> PIECES_OUT/<name>.npz + records.json; compose entry `hip-pieces` adds them to the body."""
+    import hashlib
+    q = pv()
+    t0 = time.time()
+    PIECES_OUT.mkdir(parents=True, exist_ok=True)
+    R = mesh_field("piece_field", q, PIECE_BOX, q["GRID_H"], q["PIECE_FACES"], lambda m: print(m, flush=True))
+    L = R.copy()
+    L.vertices[:, 0] *= -1
+    L.invert()
+    new = _new_parts(q)
+    recs = {}
+    for k, m in (("R_hip", R), ("L_hip", L)):
+        n, link, col = new[k]
+        f = PIECES_OUT / f"{n}.npz"
+        np.savez_compressed(f, vertices=np.asarray(m.vertices, np.float64), faces=np.asarray(m.faces, np.int64))
+        vol = float(m.volume)
+        recs[n] = dict(name=n, owning_link=link, role="body_shell", display_group="ape_body_shell", display_groups=["ape_body_shell"],
+                       mesh=_rel(f), mesh_sha256=hashlib.sha256(f.read_bytes()).hexdigest(), mesh_units="mm",
+                       bounds_mm=np.round(m.bounds, 3).tolist(), volume_mm3=round(vol, 1), color=col,
+                       watertight=bool(m.is_watertight), triangles=int(len(m.faces)),
+                       **BOM_CONFIG.mass_record(n, vol, "pelvis-form", basis="closed mesh volume"),
+                       pelvis_form=f"moving hip piece {k} (robot/body/hip-shell/hip_section/pelvis_form.py hip-pieces)")
+        print(n, {k_: recs[n][k_] for k_ in ("volume_mm3", "mass_kg", "watertight", "triangles", "bounds_mm")}, flush=True)
+    hw, rep = mount_rows(q, mount_heads(q))
+    for r_ in rep:
+        print("mount", r_, flush=True)
+    recs.update(hw)
+    (PIECES_OUT / "records.json").write_text(json.dumps(dict(records=recs, mount=rep), indent=1) + "\n")
+    print("wrote", PIECES_OUT / "records.json", f"{time.time() - t0:.0f}s", flush=True)
+
+
+def mount_hardware(q, heads):
+    """Right-side mount hardware (yaw-link frame) from the mount sites and head heights: per site the countersunk screw
+    (screw_plan.screw_mesh), the nut on the arm's floor, the sleeve (head seat -> nut seat: pressed into the piece's boss,
+    standing MOUNT_NUT_WALL proud of it into the arm's floor bore, so the clamp is head -> sleeve -> nut, all steel, and
+    the sleeve locates the piece on the bracket; outer end countersunk), and
+    the numbers the screw_plan entry and the report carry. -> [dict(site, screw, nut, sleeve, plan)]."""
+    import manifold3d as M
+    import trimesh
+    import screw_plan as SP
+    st = SP.standards()
+    hs, th, ns = q["MOUNT_HEAD"]
+    head, nut, pt = st["head_types"][hs][th], st["nut_standards"][ns][th], st["point_mm"]
+    assert abs(nut["m"] - MOUNT_NUT_M) < 1e-9, "MOUNT_NUT_M differs from the nut standard"
+    ro, ri = q["MOUNT_SLEEVE"][0] / 2, q["MOUNT_SLEEVE"][1] / 2
+    out = []
+    for s, zh in zip(mount_sites(q), heads):
+        stack = s["z_nut"] - zh                                         # head top -> nut seat (its near face)
+        room = s["z_top"] - zh                                          # head top -> top of the arm
+        fits = [L for L in head["lengths"] if L - pt - stack >= nut["m"] - 1e-9]
+        L = min(fits)
+        eng = L - pt - stack
+        plan = dict(thread=th, head_dia_mm=head["dk"], head_height_mm=head["k"], length_mm=float(L), point_mm=pt, countersunk=True,
+                    axis_out=np.array([0.0, 0.0, -1.0]), opening=np.array([s["x"], s["y"], s["z_nut"]]), stack_mm=stack)
+        screw = SP.screw_mesh(plan)
+        zc = s["z_nut"] + nut["m"] / 2
+        T = np.eye(4); T[:3, 3] = [s["x"], s["y"], zc]
+        hexm = trimesh.creation.cylinder(nut["s"] / np.sqrt(3.0), nut["m"], sections=6, transform=T)
+        nm = M.Manifold.cylinder(nut["m"] + 2.0, 1.25, 1.25, 32).translate([s["x"], s["y"], zc - nut["m"] / 2 - 1.0])
+        nutm = M.Manifold(M.Mesh(np.asarray(hexm.vertices, np.float32), np.asarray(hexm.faces, np.uint32))) - nm
+        sl_len = s["z_nut"] - zh                                       # head seat -> nut: through the boss and the arm's floor
+        tube = M.Manifold.cylinder(sl_len, ro, ro, 64).translate([s["x"], s["y"], zh])
+        bore = M.Manifold.cylinder(sl_len + 2.0, ri, ri, 64).translate([s["x"], s["y"], zh - 1.0])
+        hd = head["dk"] / 2
+        cone = M.Manifold.cylinder(hd + 0.01, hd, 0.0, 64).translate([s["x"], s["y"], zh])      # 90 deg countersink, apex up
+        sleeve = tube - bore - cone
+        def tm(m):
+            mm = m.to_mesh()
+            return trimesh.Trimesh(np.asarray(mm.vert_properties)[:, :3], np.asarray(mm.tri_verts), process=False)
+        out.append(dict(site=s, screw=screw, nut=tm(nutm), sleeve=tm(sleeve), plan=dict(
+            thread_label=th, head_standard=hs, nut_standard=ns, length_mm=float(L), stack_mm=round(stack, 3), engagement_mm=round(eng, 3),
+            reference_engagement_mm=nut["reference_engagement_mm"], thread_past_nut_mm=round(eng - nut["m"], 3),
+            tip_below_arm_top_mm=round(room - L, 3), head_top_z_mm=round(zh, 3), sleeve_length_mm=round(sl_len, 3),
+            sleeve_length_outer_wall_mm=round(sl_len - (hd - ro), 3))))
+    return out
+
+
+def _mirror_x(m):
+    m = m.copy()
+    m.vertices[:, 0] *= -1
+    m.invert()
+    return m
+
+
+def mount_rows(q, heads):
+    """Manifest rows (records.json) of the mount hardware of both pieces: screws, nuts (role fastener_proxy, R / L_yaw_link)
+    and one sleeve set per piece (compression_limit_sleeves), meshes in PIECES_OUT, with screw_plan entries and masses."""
+    import hashlib
+    import trimesh
+    hw = mount_hardware(q, heads)
+    hs, th, ns = q["MOUNT_HEAD"]
+    piece = {k: n for k, (n, _l, _c) in _new_parts(q).items()}
+    rows, rep = {}, []
+
+    def row(name, mesh, link, **kw):
+        f = PIECES_OUT / f"{name}.npz"
+        np.savez_compressed(f, vertices=np.asarray(mesh.vertices, np.float64), faces=np.asarray(mesh.faces, np.int64))
+        vol = float(mesh.volume)
+        rows[name] = dict(name=name, physical_part_id=name, owning_link=link, mesh=_rel(f), mesh_sha256=hashlib.sha256(f.read_bytes()).hexdigest(),
+                          mesh_units="mm", bounds_mm=np.round(mesh.bounds, 3).tolist(), volume_mm3=round(vol, 3),
+                          **BOM_CONFIG.mass_record(name, vol, "pelvis-form", digits=7, fallback="HARDWARE_MATERIAL", basis="mesh volume"),
+                          display_group="mechanism", display_groups=["mechanism"], overlay_id="actuators_and_hardware",
+                          parent_assembly="complete_fdm_ape_body_assembly", inspection_reference=False,
+                          pelvis_form="hip piece mount (robot/body/hip-shell/hip_section/pelvis_form.py hip-pieces, mount_rows)", **kw)
+    for side, key, link in (("R", "R_hip", "R_yaw_link"), ("L", "L_hip", "L_yaw_link")):
+        mir = (lambda m: m) if side == "R" else _mirror_x
+        sleeves = []
+        for h in hw:
+            s, p = h["site"], h["plan"]
+            lbl = f"M{th[1:]}x{p['length_mm']:g}"
+            sn = f"{side}_hip_cheek_mount_{s['name']}_{lbl}_countersunk"
+            row(sn, mir(h["screw"]), link, role="fastener_proxy", bom_group=f"{side}_hip_cheek_mount_{lbl}_countersunk", color=[195, 204, 214, 255],
+                material=f"{hs} {lbl} (hex socket countersunk, head flush with the hip piece's ceiling underside) through the sleeve in the piece's "
+                         f"boss into the {ns} {th} nut in the yaw-to-pitch bracket's arm",
+                screw_plan=dict(hole_id=f"{piece[key]} {s['name']} mount: nut in the {side}_hip_yaw_to_pitch_combined arm", thread_label=th,
+                                head_standard=hs, length_mm=p["length_mm"], stack_mm=p["stack_mm"], engagement_mm=p["engagement_mm"],
+                                reference_engagement_mm=p["reference_engagement_mm"], tip_margin_mm=p["tip_below_arm_top_mm"]))
+            nn = f"{side}_hip_cheek_mount_{s['name']}_nut"
+            row(nn, mir(h["nut"]), link, role="fastener_proxy", bom_group=f"{side}_hip_cheek_mount_nut_{th}", color=[220, 185, 75, 255],
+                material=f"{ns} {th} hex nut in the yaw-to-pitch bracket arm's pocket (open toward the hip yaw axis side), on the arm's wall")
+            sleeves.append(mir(h["sleeve"]))
+            if side == "R":
+                rep.append(dict(site=s["name"], axis_xy_mm=[s["x"], s["y"]], clamp_face_z_mm=s["z_face"], **p))
+        row(f"{piece[key]}_steel_sleeves", trimesh.util.concatenate(sleeves), link, role="compression_limit_sleeves", color=[215, 222, 230, 255],
+            material=f"304 stainless tube dia {q['MOUNT_SLEEVE'][0]:g} / {q['MOUNT_SLEEVE'][1]:g}, pressed into the hip piece's mount bosses, "
+                     "outer end countersunk 90 deg to its OD so the screw head bears on it")
+    return rows, rep
+
+
+def add_pieces(man):
+    """compose entry `hip-pieces` (pelvis_form.bom.yaml, stage roll-flip): the moving hip pieces of records.json as body
+    shells on their yaw links (replacing earlier rows of the same name). -> log lines."""
+    f = PIECES_OUT / "records.json"
+    if not f.exists():
+        msg = (f"WARNING hip pieces: {_rel(f)} missing, the hip pieces are NOT in the manifest; run "
+               "`.venv/bin/python -B robot/body/bom/make.py hip-pieces` first")
+        print(msg)
+        return [msg]
+    recs = json.loads(f.read_text())["records"]
+    keep = [p for p in man["parts"] if p["name"] not in recs]
+    man["parts"] = keep + [{k: v for k, v in r.items() if k not in ("watertight", "triangles")} for r in recs.values()]
+    return [f"hip pieces: added {', '.join(recs)} ({_rel(f)})"]
 
 
 # ------------------------------------------------------------------------------------------------------------ CLI steps
@@ -1352,7 +1680,8 @@ def step_why(args):
 
 
 def selected_manifest():
-    return ROOT / json.loads((ROOT / "robot/design.json").read_text())["body_manifest"]
+    """The declared body manifest (`body.manifest`, robot/body/complete_body.bom.yaml, through bom_config)."""
+    return ROOT / BOM_CONFIG.body_manifest()
 
 
 def parts_matching(body, globs):
@@ -1836,7 +2165,7 @@ def step_record(args):
 def cli():
     ap = argparse.ArgumentParser()
     ap.add_argument("step", choices=["uncut", "inside", "build", "pieces", "clear", "kit", "owner", "close", "rims", "normals", "cradle", "why",
-                                     "conflict", "package", "record"])
+                                     "conflict", "package", "record", "hip-pieces"])
     ap.add_argument("--tag", default="")
     ap.add_argument("--only", default="", help="owner: comma-separated view numbers (default: all)")
     ap.add_argument("--px", type=int, default=1100, help="conflict: ray grid size per panel (longest side)")
@@ -1853,7 +2182,7 @@ def cli():
         MESH["dir"] = SCR / f"mesh{a.tag}"
     t = time.time()
     {"uncut": step_uncut, "inside": step_inside, "build": step_build, "pieces": step_pieces, "clear": step_clear, "kit": step_kit, "owner": step_owner, "close": step_close, "rims": step_rims, "normals": step_normals, "cradle": step_cradle, "why": step_why,
-     "conflict": step_conflict, "package": step_package, "record": step_record}[a.step](a)
+     "conflict": step_conflict, "package": step_package, "record": step_record, "hip-pieces": step_hip_pieces}[a.step](a)
     print(f"{time.time() - t:.0f}s")
 
 
