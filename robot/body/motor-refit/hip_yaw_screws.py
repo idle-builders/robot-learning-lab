@@ -72,37 +72,38 @@ CFG = BOM_CONFIG.section("hip-yaw-screws")   # configured values: robot/body/mot
 OUT = ROOT / "artifacts/robot/body/leg/hip-yaw-screws"
 SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"
 VARIANT = SHELL_PASS.with_name("assembly-parts-roll-flip.json")
-PART, SLEEVES = CFG["PART"], CFG["SLEEVES"]
+PART, SLEEVES = "hip_yaw_to_pitch_combined", "hip_yaw_to_pitch_combined_steel_sleeves"   # the manifest part names (after R_ / L_)
 
-R_SLEEVE_YAW = CFG["R_SLEEVE_YAW"]
-R_SLEEVE_FRONT = CFG["R_SLEEVE_FRONT"]
-COLLAR_R = CFG["COLLAR_R"]
-COLLAR_DISC_R = CFG["COLLAR_DISC_R"]
-DECK_BOTTOM = CFG["DECK_BOTTOM"]
+# configured values (hip_yaw_screws.bom.yaml config: the design decisions; unit and doc there)
+R_SLEEVE_YAW, R_SLEEVE_FRONT = CFG["R_SLEEVE_YAW"], CFG["R_SLEEVE_FRONT"]
+COLLAR_R, COLLAR_DISC_R, COLLAR_BOSS_H = CFG["COLLAR_R"], CFG["COLLAR_DISC_R"], CFG["COLLAR_BOSS_H"]
 FRONT_PAD_R = CFG["FRONT_PAD_R"]
-LATTICE_TOP, FRONT_TOP = CFG["LATTICE_TOP"], CFG["FRONT_TOP"]
-YAW_NOTCH_R, YAW_NOTCH_Z = CFG["YAW_NOTCH_R"], CFG["YAW_NOTCH_Z"]
-WINDOW_WALL_Y = CFG["WINDOW_WALL_Y"]
-REFIT_WALL_X = CFG["REFIT_WALL_X"]
-COLLAR_BOSS_H = CFG["COLLAR_BOSS_H"]
-HUB_R, DECK_R = CFG["HUB_R"], CFG["DECK_R"]
-HUB = CFG["HUB"]
-YAW_TOP = CFG["YAW_TOP"]
-FILL_TOP = CFG["FILL_TOP"]
-# the refit's bottom bar (Z 224.2-230) is cut by its own old R 1.7 driver channel and R 1.8 holes at the yaw axes: crescent fins 0.02-0.3 mm thick
-# stay; a box per yaw axis takes them off in clean planes: -y to the old hole's centre plane (-8.25), +y to the refit's own inner face beside
-# the hole (y 12.1519, x 55.8-57.55; a cut at 11.6 left a 0.55 mm web, one at the centre 12.25 a 0.1 mm step against that face)
-RIB_LEN, RIB_Z, RIB_X = CFG["RIB_LEN"], CFG["RIB_Z"], CFG["RIB_X"]
-FOOT_CUTS = CFG["FOOT_CUTS"]
+YAW_NOTCH_R = CFG["YAW_NOTCH_R"]
+HUB_R, DECK_R, DECK_TOP = CFG["HUB_R"], CFG["DECK_R"], CFG["DECK_TOP"]
+EAR_CHAMFER, FOOT_ROUND = CFG["EAR_CHAMFER"], CFG["FOOT_ROUND"]
+ARM_EDGE_R, ARM_END_R, NUT_LIP = CFG["ARM_EDGE_R"], CFG["ARM_END_R"], CFG["NUT_LIP"]
 
-EAR_CORNER, EAR_CHAMFER = CFG["EAR_CORNER"], CFG["EAR_CHAMFER"]
-NUT_LIP, NUT_LIP_R, NUT_LIP_X = 0.25, 1.0, 2.6   # captive-nut lip: mm into the slot per side, its radius, its axis inboard of the screw (mm)
+# construction: facts of the refit STEP this script edits, and the offsets of its own cuts (owner rule 2026-11-24)
+HUB = (59.0, 2.0)                         # yaw axis (x, y) in the refit frame
+YAW_TOP, DECK_BOTTOM = 274.75, 262.75     # refit hub top (the horn face) and deck underside (z)
+LATTICE_TOP = 250.0                       # refit flat top of the front lattice (250.0012)
+FRONT_TOP = 250.056                       # = the outer front pads' crown (z 247.006 + FRONT_PAD_R): one plane, 1.25 mm over the sleeves
+YAW_NOTCH_Z = (258.25, 261.75)            # head pockets in the window walls: 3 mm under the collar layer's underside (the seat) to it
+WINDOW_WALL_Y = (-7.85, 11.85)            # refit key-window walls (inner faces), 9.85 off the hub axis each side
+REFIT_WALL_X = 55.8                       # refit -x face of those walls (and of the deck's corners beside them)
+FILL_TOP = 251.5                          # top of the 1.6 mm step that fills the refit wall's ramp / tongues (x 57.2-58.8)
+# the refit's bottom bar (z 224.2-230) is cut by its own old R 1.7 driver channel and R 1.8 holes at the yaw axes: crescent fins
+# 0.02-0.3 mm thick; one box per yaw axis takes them off in clean planes: -y to y -8.1519 (the mirror of the +y plane; the old hole's
+# centre plane -8.25 left a 0.098 mm step), +y to the refit's own inner face beside the hole (y 12.1519, x 55.8-57.55)
+FOOT_CUTS = (((55.0, -8.1519, 223.0), (60.5, -3.0, 230.0)), ((56.0, 7.0, 223.0), (60.5, 12.1519, 230.0)))
+# flat tab beside each outer front boss (z.1 / z.2), away from the hub axis: more flat counter face for the press anvil (dia 10)
+RIB_LEN, RIB_Z, RIB_X = 7.0, (244.0, 250.0), (56.8, 58.8)
+EAR_CORNER = (55.8, 19.0)                 # refit ear's outer vertical edge (x, y), chamfered EAR_CHAMFER
+NUT_LIP_R, NUT_LIP_X = 1.0, 2.6           # captive-nut lip: its radius, its axis inboard of the screw (mm)
 DECK_DIAG_FAR, DECK_CORNER_X, DECK_SIDE_Y = (71.29751, -8.93873), 67.6, -15.0   # deck corner cut: the refit diagonal's far tangent point; where the cut meets the side face y -15
 BEAD = ((57.2, -3.0, 58.8, 7.0), (2.0, 219.0, 10.0))   # refit bead under the plate: x0, y0, x1, y1; its arch (y, z of the pitch axis, radius)
-DECK_TOP = 265.25    # the deck plate's top outside the hub disc: 1.55 mm under the spine chassis's underside (z 266.80)
 OLD_HOLES, OLD_HOLE_R = ((9.17, 242.68), (-5.17, 242.68), (5.68, 246.17), (-1.68, 246.17)), 1.21   # refit holes (y, z), filled
-FOOT_EDGE, FOOT_ROUND = (-15.0, 224.2), 5.0   # the plate's bottom front edge (y, z) and its round (mm)
-ARM_EDGE_R, ARM_END_R = 1.5, 1.2   # mount arm: round of its long edges and of its free end's outline (mm)
+FOOT_EDGE = (-15.0, 224.2)   # the plate's bottom front edge (y, z), rounded FOOT_ROUND
 PLATE_X1 = 58.8      # the refit plate's outboard face (x), the front screws' head seat and the end of the mount arms
 
 
