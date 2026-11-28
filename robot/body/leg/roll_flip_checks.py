@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 HIP = ROOT / "robot/body/hip-shell"
 sys.path.insert(0, str(HIP)); sys.path.insert(0, str(HIP / "sections"))
-import kit  # noqa: E402  (puts robot/body/motor-refit first on sys.path: fit_check there is the motor-refit one)
+import kit  # noqa: E402  (the hip-shell kit: leg motion helpers, kit.F = checks/bodylib)
 from leg_motion import GRID, J, library_poses, solid  # noqa: E402
 
 sys.path.append(str(HERE))
@@ -50,7 +50,7 @@ def _load(name, path):
 
 sys.path.insert(0, str(ROOT / "robot/body"))
 from checks import brep as LFIT  # noqa: E402                    # B-rep helpers (common volume, distance, transform, boxes)
-F = kit.F                                                       # motor-refit fit_check shim of checks/bodylib (Body, load_mesh, src)
+F = kit.F                                                       # checks/bodylib (Body, load_mesh, src)
 
 OUT = B.RF_ART
 REPORT = OUT / "report.json"
@@ -349,6 +349,12 @@ def _file_sha(path):
         return None
 
 
+def _lm_vox():
+    """leg_motion's voxel size (the _lm_solid fill), part of the closed() cache key."""
+    from leg_motion import VOX as LVOX
+    return LVOX
+
+
 def _closed_key(p):
     """What closed() builds a part's solid from, never its name: the mesh file's content, the role (servo case: hull; printed
     connector: gmsh surface of the STEP), the STEP's content, offset and volume for the gmsh path, the voxel size."""
@@ -356,7 +362,7 @@ def _closed_key(p):
     step = p.get("native_step") if p.get("role") == "printed_structural_connector" else None
     made = dict(v=CLOSED_VERSION, mesh=kit.mesh_tag(p), role=p.get("role"), servo=p.get("role") in _ROLES["classes"]["servo_case"]["roles"],
                 step=_file_sha(step) if step else None, offset=p.get("native_step_offset_mm") if step else None,
-                volume=p.get("volume_mm3") if step else None, vox=VOX)
+                volume=p.get("volume_mm3") if step else None, vox=VOX, lm_vox=_lm_vox())
     return hashlib.sha256(json.dumps(made, sort_keys=True, default=str).encode()).hexdigest()[:24]
 
 
@@ -519,12 +525,10 @@ def run_mass():
         parts[side] = {
             "stage4": dict(selected_polymer_g=round(sp[f"{side}_{OLD4}"]["mass_kg"] * 1000, 2), selected_with_sleeves_g=round(old4, 2),
                            roll_flip_polymer_g=n4["polymer_mass_g"], roll_flip_with_sleeves_g=n4["total_stage_mass_g"],
-                           roll_flip_material=n4["polymer_material"],
-                           roll_flip_polymer_g_PETG_CF=n4["polymer_mass_g_PETG_CF"], sleeves=n4["sleeves"]["count"]),
+                           roll_flip_material=n4["polymer_material"], sleeves=n4["sleeves"]["count"]),
             "stage5": dict(selected_polymer_g=round(sp[f"{side}_{OLD5}"]["mass_kg"] * 1000, 2), selected_with_sleeves_g=round(old5, 2),
                            roll_flip_polymer_g=n5["polymer_mass_g"], roll_flip_with_sleeves_g=n5["total_stage_mass_g"],
-                           roll_flip_material=n5["polymer_material"],
-                           roll_flip_polymer_g_PETG_CF=n5["polymer_mass_g_PETG_CF"], sleeves=n5["sleeves"]["count"]),
+                           roll_flip_material=n5["polymer_material"], sleeves=n5["sleeves"]["count"]),
         }
     links = {}
     for link in ("R_pitch_link", "R_roll_link", "L_pitch_link", "L_roll_link"):
@@ -534,7 +538,7 @@ def run_mass():
         print(f"{link}: {a['mass_g']} g COM {a['com_world_neutral_mm']} -> {b['mass_g']} g COM {b['com_world_neutral_mm']}"
               f"  (missing masses: {b['parts_without_mass']})")
     merge("mass", dict(parts=parts, links=links,
-                       basis="manifest masses (motors: catalogue; printed: native STEP volume x 1.22 g/cm3 PAHT-CF; sleeves 304 SS); "
+                       basis="manifest masses (motors: catalogue; printed: native STEP volume x the density of the part's declared material, checks/data/materials.json; sleeves 304 SS); "
                              "part COM / inertia from the closed (voxel-filled where open) mesh at uniform density; frame = "
                              "world at zero joint angles (mm); the URDF is not changed here",
                        note="Roll horn and idler have no mass in the manifest (null) and are not counted on either link."))

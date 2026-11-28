@@ -1,10 +1,9 @@
 """Body model helpers shared by the checks and the body builders: manifest meshes with placement, forward kinematics from
 joints[] (Body.link_T), part preparation for overlap / distance (Prepped, measure), fastener detection, per-joint pose sets.
-Moved from motor-refit/fit_check.py without changing the maths; that module re-exports from here."""
+The body model every check and builder imports as `from checks import bodylib`."""
 from __future__ import annotations
 
 import math
-import re
 import sys
 from pathlib import Path
 
@@ -26,10 +25,6 @@ def src(path) -> Path:
 
 
 RELATIONS = None      # the run's checks.relations.Relations (set by checks.ctx.Ctx): what a part is, from its definition
-# kept for the builders that import them (motor-refit/fit_check.py); the checks no longer decide anything from them
-FASTENER_ROLES = {"fastener", "standard_fastener_reference", "nominal_fastener", "fastener_proxy", "standard_nominal",
-                  "nominal_hardware", "compression_limit_sleeves", "spacer", "case_mount_spacer"}
-FASTENER_NAME = re.compile(r"(screw|bolt|nut|sleeve|M[23]p?\d*x|washer|spacer|PA2x)", re.I)
 
 
 def load_mesh(path: str) -> trimesh.Trimesh:
@@ -49,7 +44,9 @@ class Body:
         self.parts = {p["name"]: p for p in manifest["parts"] if p.get("mesh")}
         self.joints = {j["name"]: j for j in manifest["joints"]}
         self.child_joint = {j["child"]: j for j in manifest["joints"]}
-        self.root = manifest.get("root_link", "torso")
+        # the root link: the manifest's root_link, else the one link that is no joint's child (the joint tree, never a name)
+        roots = sorted({j["parent"] for j in manifest["joints"]} - {j["child"] for j in manifest["joints"]})
+        self.root = manifest.get("root_link") or (roots[0] if len(roots) == 1 else None)
         self._mesh = {}
 
     def mesh(self, name):

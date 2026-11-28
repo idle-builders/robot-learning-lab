@@ -53,12 +53,12 @@ from common import (
     ARM_SHELL_DIR,
     ART,
     A_YAW,
-    MATERIALS,
     N_YAW,
     P_ELBOW,
     P_PITCH,
     P_ROLL,
     P_YAW,
+    PRINTED,
     REPLACED_ARM_PARTS,
     RIGHT_ARM_SHELL_MOUNTS,
     ROOT,
@@ -853,8 +853,7 @@ def build_all(run_verification_gates: bool = True):
     t0 = time.time()
     ensure_arm_shell_nut_assets()
 
-    rho_paht = MATERIALS["PAHT_CF_dry"]["density_g_cm3"] * 1e-3
-    rho_petg = MATERIALS["PETG_CF"]["density_g_cm3"] * 1e-3
+    rho_paht = PRINTED["density_g_cm3"] * 1e-3      # the definition's PRINTED_MATERIAL (study families no entry claims)
 
     builders = {
         "stage1_shoulder_pitch_to_roll": build_stage1_shoulder_pitch_to_roll,
@@ -938,7 +937,6 @@ def build_all(run_verification_gates: bool = True):
 
             vol_r = float(sol_r.volume)
             poly_g = round(vol_r * rho_paht, 3)
-            petg_g = round(vol_r * rho_petg, 3)
             slv_g = round(sum(s["mass_g"] for s in slv_r_list), 3)
             tot_g = round(poly_g + slv_g, 3)
             total_poly_r += poly_g
@@ -962,7 +960,6 @@ def build_all(run_verification_gates: bool = True):
                 "manifold_volume_mm3": round(float(mf_r.volume()), 2),
                 "polymer_mass_PAHT_CF_g": poly_g,
                 "polymer_mass_paht_cf_g": poly_g,
-                "polymer_mass_PETG_CF_g": petg_g,
                 "sleeves_mass_g": slv_g,
                 "total_stage_mass_PAHT_CF_g": tot_g,
                 "total_stage_mass_paht_cf_g": tot_g,

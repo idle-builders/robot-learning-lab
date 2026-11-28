@@ -18,6 +18,14 @@ generators:
   - artifacts/robot/body/neck-head
   notes: 'Section builder: the body rebuild links its outputs read-only and does not rerun it (command recorded by the BOM migration from the
     producer table; confirm before running).'
+# Files the body reads that no generator can recreate today (schema `pinned`)
+pinned:
+- path: artifacts/robot/body/neck-head/combined/assembly-parts.json
+  producer: 'robot/body/neck-head/package_and_render.py, removed 2026-11-25 (branch bom-only-body); git history holds it (last at commit 27caa49e4)'
+  doc: 'The combined neck / head section package the assembly generator reads. Its producer needed the truss_box and topopt families and neck-head-topopt-fields.npz, which are gone from disk and the bucket, so it cannot be rerun; the file stays as it is.'
+- path: artifacts/robot/body/neck-head/combined/manifest.json
+  producer: 'robot/body/neck-head/package_and_render.py, removed 2026-11-25 (branch bom-only-body); git history holds it (last at commit 27caa49e4)'
+  doc: 'Written by the same packager as assembly-parts.json next to it (same missing inputs); the assembly generator reads it.'
 parts:
 - match: combined__neck_root_cradle
   kind: printed
@@ -49,8 +57,7 @@ parts:
     _doc: 'Old neck-head fem_evaluate stage1_neck_root_cradle (''combined'' family): head wrench at [-4.0, -2.0, 445.0] transferred to the load
       patch centroid with stage scale 0.55 and lever 0.45; stored setup: supports and load = the part''s own holes next to the named mating screws
       / servo parts (holes patches, follow the part); the pressed-in sleeves are steel bore-collar regions (0.85 mm around each sleeve bore of
-      the companion part; the companions are not bonded in the mesh). Variants legacy_coordinates / legacy_coordinates_coarse keep the old hand-typed
-      bolt sites and capsule collars.'
+      the companion part; the companions are not bonded in the mesh).'
     mesh_h_mm: 2.2
     origin_mm: load_centroid
     load_cases:
@@ -223,8 +230,7 @@ parts:
       the load patch centroid with stage scale 1.0 and lever 0.45; stored setup: supports and load = the part''s own holes next to the named mating
       screws / servo parts (holes patches, follow the part); the pressed-in parts are steel bore-collar regions (0.85 mm around each bore of
       the companion part; the companions are not bonded in the mesh): since T-acpw7j only the 2 brass tongue inserts, the 4 pitch case holes
-      are plain. Variants legacy_coordinates / legacy_coordinates_coarse keep the
-      old hand-typed bolt sites and capsule collars.'
+      are plain.'
     mesh_h_mm: 2.2
     origin_mm: load_centroid
     load_cases:
@@ -388,8 +394,7 @@ parts:
       to the load patch centroid with stage scale 0.75 and lever 0.45; stored setup: supports and load = the part''s own holes next to the named
       mating screws / servo parts (holes patches, follow the part); the pressed-in parts are steel bore-collar regions (0.85 mm around each
       bore of the companion part; the companions are not bonded in the mesh): since T-5bqc3m K2 only the 9 brass heat-set inserts (no brass in
-      checks/data/materials.json: modelled as Steel 304 sleeve, stiffer than brass). Variants legacy_coordinates / legacy_coordinates_coarse keep
-      the old hand-typed bolt sites and capsule collars.'
+      checks/data/materials.json: modelled as Steel 304 sleeve, stiffer than brass).'
     mesh_h_mm: 2.2
     origin_mm: load_centroid
     load_cases:
@@ -1111,19 +1116,26 @@ config:
   INSERT_MATERIAL:
     value: Brass CuZn39Pb3 (CW614N)
     doc: Material of the knurled heat-set inserts (was 8.5 g/cm3 in code; the table's datasheet value is 8.47).
-  # robot/body/neck-head/package_and_render.py module constants (moved 2026-11-24)
-  STAGE_COLORS:
-    value: {stage1_neck_root_cradle: [42, 138, 184, 255], stage2_neck_yaw_to_pitch_link: [28, 164, 142, 255], stage3_neck_pitch_to_head_cradle: [212, 134, 52, 255], stage4_head_sensor_compute_carrier: [64, 156, 212, 255], sleeve: [215, 222, 230, 255], shell: [231, 222, 201, 255]}
-  PRINT_ORIENTATIONS:
-    value: {stage1_neck_root_cradle: XZ Cradle & Spine Frame on Build Plate (layer normal Y), stage2_neck_yaw_to_pitch_link: XZ 90-Degree L-Bend & Gusset Webs on Build Plate (layer normal Y), stage3_neck_pitch_to_head_cradle: XY Right-Side U-Cradle Loop on Build Plate (layer normal Z), stage4_head_sensor_compute_carrier: XZ Carrier Plate & Dorsal Ribs Flat on Build Plate (layer normal Y)}
   # robot/body/neck-head/common.py module constants (moved 2026-11-24)
   STAGE_PART_BASENAMES:
     value: {stage1_neck_root_cradle: neck_root_cradle, stage2_neck_yaw_to_pitch_link: neck_yaw_to_pitch_link, stage3_neck_pitch_to_head_cradle: neck_pitch_to_head_cradle, stage4_head_sensor_compute_carrier: head_sensor_compute_carrier}
   STAGE_LINKS:
     value: {stage1_neck_root_cradle: torso, stage2_neck_yaw_to_pitch_link: neck_yaw, stage3_neck_pitch_to_head_cradle: head, stage4_head_sensor_compute_carrier: head}
+  COMBINED_WINNERS:
+    value: {stage1_neck_root_cradle: topopt, stage2_neck_yaw_to_pitch_link: truss_box, stage3_neck_pitch_to_head_cradle: topopt, stage4_head_sensor_compute_carrier: truss_box}
+    doc: Study family of each stage of the combined (selected) neck / head connectors; build_neck_head_connectors.py copies these into
+      combined__<basename> and package_and_render.py packages them. A declared constant, not recomputed (was read back from the
+      stored combined/manifest.json, which package_and_render.py wrote from the retired FEM evaluation's combined_selection).
+    decision: selected-body choice of 2026-11-04 (cove50-neck-head round), made from the per-study FEM comparison whose evaluator
+      is retired (legacy-fem-tables 2026-11-25); robot/body/checks/run.py --checks fem runs the per-part setups on the chosen parts.
   MATERIALS:
-    value: {Al5052_H32: Aluminium 5052-H32, PAHT_CF_dry: legacy_fdm_PAHT_CF_dry, PAHT_CF_wet: legacy_fdm_PAHT_CF_wet, PETG_CF: legacy_fdm_PETG_CF, Steel_Sleeve: Steel 304 sleeve}
-    doc: Material of each legacy FEM / mass key of this section's scripts, as its entry in robot/body/checks/data/materials.json (values there; same numbers as the table this replaced, 2026-11-24)
+    value: {Al5052_H32: Aluminium 5052-H32, Steel_Sleeve: Steel 304 sleeve}
+    doc: Material of each FEM / mass key of this section's scripts that is not a printed part, as its entry in robot/body/checks/data/materials.json (values there). Printed parts take their declared material (bom_config.material / mass_kg; PRINTED_MATERIAL for study-family parts no definition claims); the 1.22 g/cm3 PAHT-CF dry / wet and PETG-CF keys were removed 2026-11-25 (no datasheet entry, wet has none at all).
+  PRINTED_MATERIAL:
+    value: Bambu PAHT-CF
+    doc: Material of the printed parts this section's scripts write that no definition entry claims (truss_box / topopt study families); a
+      claimed part takes its entry's process.material. Density and FEM constants from robot/body/checks/data/materials.json.
+    decision: legacy-materials 2026-11-25 (was the legacy 1.22 g/cm3 PAHT-CF entry)
   MIC_TAPER:
     value: {x0: 47.8, z0: 467.2, z1: 472.4}
     doc: '@lore Sleeve length = plate thickness at an XM335 screw site, chosen so a standard screw length reaches the hole''s reference engagement with the tip inside the hole (screw_plan.choose_length): the case M2 holes are 1.8 mm deep from a seat 0.2 mm outside the opening, so a 2.5 mm sleeve took M2x5 (engagement 1.8, tip at the bottom); the horn M2 holes are 4.1 mm deep, reference 3.0, so a 3.5 mm sleeve takes M2x8 (engagement 3.8, tip 0.3 inside). Sleeves are full-thickness and flush (M-evmrv6). The pitch-case cradle has no sleeves since T-acpw7j: plain holes, an ISO 7089 washer under the head, the plate as thick as pitch_case_joint() derives (2.5 mm with M2x5: the full thread ends 0.3 mm short of the 2.0 mm tap bottom, 1.5 mm engaged below the 0.2 mm mouth chamfer; review rv-acpw7j). Head-skin taper cut of the microphone wing''s top (x >= MIC_TAPER["x0"], z in [z0, z1]): builder and sleeve lengths share it'
@@ -1134,7 +1146,7 @@ config:
     doc: T-jxshhv (neck_anchor.json; the length follows screw_plan.choose_length)
   PRINT_AXES:
     value: {stage1_neck_root_cradle: Y, stage2_neck_yaw_to_pitch_link: Y, stage3_neck_pitch_to_head_cradle: Z, stage4_head_sensor_compute_carrier: Y}
-    doc: '---- study load cases (moved from the retired per-study fem_evaluate.py); run_neck_head_topopt.py loads its topology optimisation with them Optimal FDM build-plate normal axis for each stage so primary bending & loop tension lie in-plane (XY) XZ cradle & spine frame in XY plane XZ 90-degree L-bend & side webs in XY plane XY U-cradle loop around +X in XY plane XZ carrier plate & ribs flat on build plate'
+    doc: '---- study load cases (moved from the retired per-study fem_evaluate.py). Optimal FDM build-plate normal axis for each stage so primary bending & loop tension lie in-plane (XY) XZ cradle & spine frame in XY plane XZ 90-degree L-bend & side webs in XY plane XY U-cradle loop around +X in XY plane XZ carrier plate & ribs flat on build plate'
   # robot/body/neck-head/defined_holes.py module constants (moved 2026-11-24)
   RING_MM:
     value: 2.6
