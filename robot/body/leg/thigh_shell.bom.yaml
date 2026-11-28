@@ -20,6 +20,7 @@ generators:
   - artifacts/robot/body/ape-proportions/assembly-parts.json
   - robot/body/leg/build_upper_hip_connectors.bom.yaml
   - robot/body/checks/data/materials.json
+  - robot/body/hip-shell/hip_section/pelvis_form.bom.yaml
   outputs:
   - artifacts/robot/body/leg/roll-flip/parts/thigh_shell_edges.npz
   - artifacts/robot/body/leg/roll-flip/parts
@@ -197,17 +198,41 @@ config:
     value: 3
     doc: 'Edges (owner 2026-11-17: "one continuous ridge that avoids collision and wraps the actuators closely; hills and valleys are fine when they are continuous, intentional and smooth, not random"). Both edges are heights z(theta) around the shell''s axis (vertical through CENTRE). The space the shell must leave free is computed first: on top, the green connector / hip-pitch motor rim region about the roll axis (green_rim) and the yellow pitch-to-roll part swept over the roll range; at the knee, every part on the lower leg (R_shin) grown by CLEAR and swept over KNEE_RANGE about the knee axis. Their overlap with the tube gives, per angle, the lowest height the top edge may reach and the highest the bottom edge must clear. Top edge (owner 2026-11-20: "some of the peaks on the top of the thigh shell are too aggressively high ... there will still be fabric underneath, we don''t need to aggressively cover ... smooth is aesthetic"): no longer as high as the neighbours allow (5 harmonics reached 206.5 back-inboard and 200 front-inboard, with the yellow arms'' two 30-deg slots cut 17-23 mm deep between them, slopes up to 1.1 mm/mm). Now 3 harmonics (a calm crown: one valley over each yellow arm slot, front-outboard and back-outboard, low hills front-inboard, back-inboard and outboard) as high on average as a linear program allows with every peak at most TOP_PEAK_CAP above the edge''s mean, every dip at most TOP_DIP_CAP below it and |dz/ds| <= TOP_SLOPE_MAX along the edge (s = arc length round the outer skin at TOP_RING_Z); still on the safe side of the free space at every angle (same CLEAR as before). The covered parts'' tops (roll case 200.1, yellow arm hubs 202.4) stand up to 16 mm above it (as before at the slots; now all round); fabric covers them. Values chosen from the look (drawing-sheets/roll-flip/thigh-shell-top-before / -after.png, thigh_shell_views.py top). top edge harmonics (was 5)'
   TOP_PEAK_CAP:
-    value: 4.5
-    doc: mm a hill may rise above the edge's mean height
+    value: 14.0
+    doc: "mm a hill may rise above the edge's mean height. Was 4.5 (3 harmonics); 14.0 since 2026-11-26 with the spline edge (owner 18 / 19: the back and the front outside may come higher, the inboard stays low for the core's keel)"
   TOP_DIP_CAP:
-    value: 5.0
-    doc: 'mm a valley may sink below it (the yellow-arm valleys: wide and shallow)'
+    value: 16.0
+    doc: 'mm a valley (16.0 since 2026-11-26, spline edge: the inboard valley under the core keel) may sink below it (the yellow-arm valleys: wide and shallow). Was 5.0; 8.0 since 2026-11-25: the hip shell clearance (HIP_CLEAR) needs the inboard top down to about z 175.5 (core keel at the toes-in climb / wide squat, the hip piece''s inboard face at pitch +45); with 5.0 the cap pulled the whole edge down to that (front -90 deg 188.6 -> 176.0), with 8.0 one wide inboard valley takes it'
   TOP_SLOPE_MAX:
-    value: 0.35
-    doc: mm of height per mm along the edge
+    value: 0.7
+    doc: "mm of height per mm along the edge (was 0.35; 0.7 since 2026-11-26 with the spline edge and its curvature limit TOP_EDGE_CURV)"
+  TOP_EDGE_KNOTS:
+    value: [-180.0, -157.5, -135.0, -112.5, -90.0, -67.5, -45.0, -22.5, 0.0, 22.5, 45.0, 67.5, 90.0, 112.5, 135.0, 157.5]
+    doc: 'deg about the shell axis (0 outboard, -90 front, +90 back): the top edge is one periodic cubic spline through 16 values at these angles (spline_edge; owner 2026-11-26, 18: "back of the thigh can come higher up, especially towards the outside. please observe across realistic positions", 19: "Also front outside can come higher up"). The 3 Fourier harmonics could not be high outside front and back and low inboard (the core keel) at once: every hill rang round the whole edge. [] = the Fourier edge (EDGE_K)'
+  TOP_EDGE_CURV:
+    value: 0.04
+    doc: '1/mm: |d2z/ds2| along the edge (s = arc length round the outer skin at TOP_RING_Z), bends of at least 25 mm radius in the developed edge: one calm curve, no notch'
   TOP_RING_Z:
     value: 190.0
     doc: the arc length round the outer skin is taken at this height (the roll axis, mid-band)
+  HIP_CLEAR:
+    value: 1.0
+    doc: 'mm the top edge keeps from the core + hip shell (pelvis_form.py; owner 2026-11-25: the moving hip piece closes under the pitch motor with a drum about the hip pitch axis and is a closed shell by itself, the core closes in itself with its own seam walls and leg openings beside its keel, "the thigh shell needs some smart adjustments"; then "the thigh is cut back a bit too much", "also here some opportunity to increase the thigh a bit again"): every wall point within this of the hip piece''s outer solid (yaw-link frame) or of the core''s (torso frame) over the library poses stays above the edge. Was 1.5; 1.0 since 2026-11-25 (form 11: the thigh closes shell to shell under the hip piece; both are smooth printed shells moving past each other)'
+  HIP_POSE_SET:
+    value: library
+    doc: design poses of the hip clearance (checks pose set; all inside the declared ranges)
+  HIP_RANGE_JOINTS:
+    value: []
+    doc: 'both declared ends of each listed joint are design poses too (ranges from the body definitions); none since 2026-11-25 (brief: the hip clearance is sized to the 151 library poses only, range-end / stress poses never drive the form)'
+  HIP_Z_MIN:
+    value: 165.0
+    doc: wall points below this height do not move the top edge (reported as below_z_min_not_used)
+  HIP_EDGE_MARGIN:
+    value: 0.3
+    doc: mm the edge stays under the lowest such point (wall points are sampled about 0.6 mm apart)
+  HIP_SAMPLE_MM2:
+    value: 0.4
+    doc: mm2 of tube surface per sampled wall point
   COVER_GAP:
     value: 1.0
     doc: mm the shells keep from the shin covers over KNEE_RANGE (closest approach at the worst angle)

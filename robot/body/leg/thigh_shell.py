@@ -659,6 +659,8 @@ TOP_PEAK_CAP = CFG["TOP_PEAK_CAP"]
 TOP_DIP_CAP = CFG["TOP_DIP_CAP"]
 TOP_SLOPE_MAX = CFG["TOP_SLOPE_MAX"]
 TOP_RING_Z = CFG["TOP_RING_Z"]
+TOP_EDGE_KNOTS = CFG["TOP_EDGE_KNOTS"]   # [] = the Fourier edge (EDGE_K harmonics); else a periodic spline through these angles
+TOP_EDGE_CURV = CFG["TOP_EDGE_CURV"]
 # Knee edge (owner 2026-11-23: "the shells can go as close together so that at the maximum knee they basically touch";
 # "same on the front, huge gap"; the leg one continuous calm shell, the minimal joint exposed). Was one tilted plane at
 # z 136.5 (front) .. 150.5 (back), ending above the knee hub, 17-26 mm from the shin covers. Now the edge is one smooth
@@ -740,6 +742,37 @@ def fourier_edge(req, top, k=EDGE_K, dsdth=None, peak=None, dip=None, slope=None
     if slope is not None:
         rows += [dA / dsdth[:, None], -dA / dsdth[:, None]]; rhs += [np.full(EDGE_NTH, float(slope))] * 2
     res = linprog(c, A_ub=np.vstack(rows), b_ub=np.concatenate(rhs), bounds=[(None, None)] * A.shape[1], method="highs")
+    if not res.success:
+        raise RuntimeError(res.message)
+    return th, A @ res.x, res.x
+
+
+def spline_edge(req, knots_deg, dsdth, curv, slope, peak=None, dip=None):
+    """Smooth periodic top edge z(theta): one periodic cubic spline through a few values at knots_deg, as high on average
+    as a linear program allows on the safe side of req at every angle, with |dz/ds| <= slope and |d2z/ds2| <= curv along
+    the edge (s = arc length round the skin, dsdth per angle) and optional peak / dip caps about the mean. Unlike a few
+    Fourier harmonics it can be high in one sector (outside front and back) and low in another (inboard) without
+    ringing round the whole edge."""
+    from scipy.interpolate import CubicSpline
+    from scipy.optimize import linprog
+    th = (np.arange(EDGE_NTH) + 0.5) / EDGE_NTH * 2 * np.pi - np.pi
+    kn = np.radians(np.asarray(knots_deg, float))
+    A = np.zeros((EDGE_NTH, len(kn)))
+    for j in range(len(kn)):
+        v = np.zeros(len(kn) + 1); v[j] = 1.0
+        if j == 0:
+            v[-1] = 1.0
+        A[:, j] = CubicSpline(np.r_[kn, kn[0] + 2 * np.pi], v, bc_type="periodic")(np.mod(th - kn[0], 2 * np.pi) + kn[0])
+    h = th[1] - th[0]
+    D1 = (np.roll(A, -1, 0) - np.roll(A, 1, 0)) / (2 * h) / dsdth[:, None]
+    D2 = (np.roll(A, -1, 0) - 2 * A + np.roll(A, 1, 0)) / (h * dsdth[:, None]) ** 2
+    rows, rhs = [A, D1, -D1, D2, -D2], [req, *[np.full(EDGE_NTH, float(slope))] * 2, *[np.full(EDGE_NTH, float(curv))] * 2]
+    mean = A.mean(0)
+    if peak is not None:
+        rows.append(A - mean); rhs.append(np.full(EDGE_NTH, float(peak)))
+    if dip is not None:
+        rows.append(mean - A); rhs.append(np.full(EDGE_NTH, float(dip)))
+    res = linprog(-A.sum(0), A_ub=np.vstack(rows), b_ub=np.concatenate(rhs), bounds=[(None, None)] * len(kn), method="highs")
     if not res.success:
         raise RuntimeError(res.message)
     return th, A @ res.x, res.x
@@ -963,6 +996,78 @@ def edge_on_skin(th, z_e, lo=105.0, hi=175.0):
     return (a + b) / 2
 
 
+# Hip shell clearance (owner 2026-11-25, pelvis-shell study: "the enclosure just needs to move closely around the bottom and
+# the thigh shell needs some smart adjustments"; "reduce the height of the thigh shell here a bit to make space for the
+# core"). The core + hip shell (robot/body/hip-shell/hip_section/pelvis_form.py, its values in pelvis_form.bom.yaml) closes
+# the moving hip piece under the pitch motor with a drum about the hip pitch axis and cuts the core to a keel between the
+# legs. The top edge stays below every wall point of the shell that comes within HIP_CLEAR of the hip piece's walls (yaw
+# frame) or of the core (torso frame) over the design poses: the HIP_POSE_SET library poses plus both declared ends of each
+# HIP_RANGE_JOINTS joint. Wall points under HIP_Z_MIN are reported, never used (the edge only moves at the top).
+HIP_CLEAR, HIP_POSE_SET, HIP_RANGE_JOINTS = CFG["HIP_CLEAR"], CFG["HIP_POSE_SET"], CFG["HIP_RANGE_JOINTS"]
+HIP_Z_MIN, HIP_EDGE_MARGIN, HIP_SAMPLE_MM2 = CFG["HIP_Z_MIN"], CFG["HIP_EDGE_MARGIN"], CFG["HIP_SAMPLE_MM2"]
+
+
+def hip_design_poses():
+    """[(label, {joint: deg})]: the library pose set and the declared range ends (ranges from the body definitions)."""
+    sys.path.insert(0, str(R.ROOT / "robot/body"))
+    from checks import core as CC
+    cb = CC.load_body(R.VARIANT)
+    poses = [(lab, dict(qq)) for lab, _, qq in CC.pose_set(cb, HIP_POSE_SET)]
+    for j in HIP_RANGE_JOINTS:
+        for e in cb.joints[j]["range_deg"]:
+            poses.append((f"{j} {e:g}", {**cb.standing, j: float(e)}))
+    return poses
+
+
+def hip_clear_req(body, tube):
+    """Per angle about CENTRE (EDGE_NTH bins), the highest the top edge may stay: below the lowest wall point (above
+    HIP_Z_MIN) that comes within HIP_CLEAR of the hip piece or the core over the design poses, less HIP_EDGE_MARGIN
+    (NaN = no limit). -> (req, report)."""
+    import trimesh
+    sys.path.insert(0, str(R.ROOT / "robot/body/hip-shell/hip_section"))
+    import pelvis_form as PF
+    q = PF.pv()
+    m = kit.tm(tube)
+    X = trimesh.sample.sample_surface_even(m, int(m.area / HIP_SAMPLE_MM2), seed=3)[0]
+    X = X[X[:, 2] > HIP_Z_MIN - 20.0]
+    skin = PF.skin_mesh(q, nu=300, nv=260)
+    from scipy.spatial import cKDTree
+    tree = cKDTree(skin.vertices)
+    hit_p, hit_c = np.zeros(len(X), bool), np.zeros(len(X), bool)
+    worst = {}
+    poses = hip_design_poses()
+    for lab, qq in poses:
+        Tr = body.link_T("R_roll_link", qq)
+        W = X @ Tr[:3, :3].T + Tr[:3, 3]
+        iTy = np.linalg.inv(body.link_T("R_yaw_link", qq))
+        Wy = W @ iTy[:3, :3].T + iTy[:3, 3]
+        a, c = PF.piece_conflict(q, Wy, HIP_CLEAR, skin, tree), PF.core_conflict(q, W, HIP_CLEAR, skin, tree)
+        for k, v in (("piece", a), ("core", c)):
+            if v.any():
+                z = float(X[v, 2].min())
+                if k not in worst or z < worst[k][0]:
+                    worst[k] = (z, lab)
+        hit_p |= a
+        hit_c |= c
+    hit = hit_p | hit_c
+    t = np.arctan2(X[:, 1] - CENTRE[1], X[:, 0] - CENTRE[0])
+    i = np.floor((t + np.pi) / (2 * np.pi) * EDGE_NTH).astype(int) % EDGE_NTH
+    req = np.full(EDGE_NTH, np.inf)
+    use = hit & (X[:, 2] >= HIP_Z_MIN)
+    np.minimum.at(req, i[use], X[use, 2] - HIP_EDGE_MARGIN)
+    req = np.min(np.array([np.roll(req, s) for s in range(-2, 3)]), 0)   # +-2 deg: bin edges never let a corner slip
+    req[~np.isfinite(req)] = np.nan
+    deg = (np.arange(EDGE_NTH) + 0.5) / EDGE_NTH * 360 - 180
+    rep = dict(clear_mm=HIP_CLEAR, poses=len(poses), pose_set=HIP_POSE_SET, range_end_joints=list(HIP_RANGE_JOINTS),
+               wall_points=len(X), points_near_piece=int(hit_p.sum()), points_near_core=int(hit_c.sum()),
+               below_z_min_not_used=int((hit & (X[:, 2] < HIP_Z_MIN)).sum()),
+               lowest_by_kind={k: dict(z=round(v[0], 1), pose=v[1]) for k, v in worst.items()},
+               required_z={f"{d:+d}": (None if np.isnan(np.interp(d, deg, req)) else round(float(np.interp(d, deg, req)), 1))
+                           for d in (-180, -150, -120, -90, -60, -30, 0, 30, 60, 90, 120, 150)},
+               source="robot/body/hip-shell/hip_section/pelvis_form.py (pelvis_form.bom.yaml)")
+    return req, rep
+
+
 def edge_cut(body, tube, stations_, covers):
     """Top and bottom cutters for the tube, and a report of what set them. stations_ = (angles, heights, outer and inner
     radius grids) of the skin; covers = the shin covers the knee edge keeps COVER_GAP from (shin frame meshes)."""
@@ -973,20 +1078,29 @@ def edge_cut(body, tube, stations_, covers):
     top_free = (green_rim(body)[0] ^ clip) + yellow_sweep(body)
     req_t = _theta_extreme(tube ^ top_free, top=True)
     req_t = np.where(np.isnan(req_t), TOP_Z, np.minimum(req_t, TOP_Z))
+    req_h, hip_rep = hip_clear_req(body, tube)
+    req_t = np.where(np.isnan(req_h), req_t, np.minimum(req_t, req_h))
     th0 = (np.arange(EDGE_NTH) + 0.5) / EDGE_NTH * 2 * np.pi - np.pi
     _, dsdth = edge_shape(th0, np.zeros(EDGE_NTH))
-    th, zt, _ = fourier_edge(req_t, top=True, dsdth=dsdth, peak=TOP_PEAK_CAP, dip=TOP_DIP_CAP, slope=TOP_SLOPE_MAX)
+    if TOP_EDGE_KNOTS:
+        th, zt, kv = spline_edge(req_t, TOP_EDGE_KNOTS, dsdth, TOP_EDGE_CURV, TOP_SLOPE_MAX, peak=TOP_PEAK_CAP, dip=TOP_DIP_CAP)
+    else:
+        th, zt, kv = fourier_edge(req_t, top=True, dsdth=dsdth, peak=TOP_PEAK_CAP, dip=TOP_DIP_CAP, slope=TOP_SLOPE_MAX)
     z_e, kinfo = knee_edge(body, tube, stations_, covers)
     zb = edge_on_skin(th, z_e)
     deg = np.degrees(th)
     def at(z):
         return {f"{d:+d}": round(float(np.interp(d, deg, z)), 1) for d in (-180, -135, -90, -45, 0, 45, 90, 135)}
-    info = dict(harmonics=EDGE_K, top_edge_limits=dict(peak_above_mean_mm=TOP_PEAK_CAP, dip_below_mean_mm=TOP_DIP_CAP,
+    info = dict(harmonics=None if TOP_EDGE_KNOTS else EDGE_K,
+                top_edge_spline=dict(knots_deg=list(TOP_EDGE_KNOTS), values_z=[round(float(v), 2) for v in kv],
+                                     curvature_per_mm=TOP_EDGE_CURV) if TOP_EDGE_KNOTS else None,
+                top_edge_limits=dict(peak_above_mean_mm=TOP_PEAK_CAP, dip_below_mean_mm=TOP_DIP_CAP,
                 slope_mm_per_mm=TOP_SLOPE_MAX, arc_at_z=TOP_RING_Z), top_edge_shape=edge_shape(th, zt)[0],
                 knee_edge=kinfo, top_edge_z=at(zt), top_required_z=at(req_t), bottom_edge_z=at(zb),
                 top_edge_range_z=[round(float(zt.min()), 1), round(float(zt.max()), 1)],
                 bottom_edge_range_z=[round(float(zb.min()), 1), round(float(zb.max()), 1)],
                 top_shell_given_up_mm=round(float(np.mean(req_t - zt)), 2),
+                hip_shell_clearance=hip_rep,
                 angles="deg about the shell axis: 0 outboard (+x), -90 front (-y), +90 back (+y), 180 inboard")
     # the edges stay the lines on the outer skin; the faces across the wall follow the skin normal
     cut_t, zt_out = normal_edge_cutter(th, zt, True)

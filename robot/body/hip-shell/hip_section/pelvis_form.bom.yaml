@@ -1,0 +1,104 @@
+# APE0 body definition for robot/body/hip-shell/hip_section/pelvis_form.py (schema robot/body/bom/schema.json, guide
+# robot/body/bom/README.md). Look step of the core + hip shell (Idle T-5hh75w): no manifest parts yet; the configured
+# values of the form (shape, axes, clearances) live here and nowhere else.
+schema: cove50-body-definition/1
+definition: pelvis-form
+owner: (set by the owning session)
+config:
+  Z_TOP: {value: 391.4, unit: "mm (z)", doc: "top pole (top of the skin)"}
+  Z_BOT: {value: 194.0, unit: "mm (z)", doc: "bottom pole (lowest point of the seat, between the legs)"}
+  S_Z: {value: [205.0, 230.0, 255.0, 285.0, 315.0, 350.0, 391.4], unit: "mm (z)", doc: "control heights of the side-view splines"}
+  A_V: {value: [81.0, 81.0, 81.5, 83.5, 86.0, 84.5, 85.0], unit: "mm", doc: "half width at S_Z (one natural cubic spline in z)"}
+  B_V: {value: [39.0, 41.0, 46.0, 52.0, 55.5, 54.5, 52.0], unit: "mm", doc: "half depth at S_Z (one natural cubic spline in z)"}
+  Y_V: {value: [7.0, 6.5, 5.0, 4.0, 5.0, 6.0, 7.0], unit: "mm (y)", doc: "section centre y at S_Z (one natural cubic spline in z)"}
+  N_UP: {value: 2.25, unit: "-", doc: "plan superellipse exponent of the chest"}
+  N_LO: {value: 2.2, unit: "-", doc: "plan superellipse exponent of the seat"}
+  Z_N0: {value: 230.0, unit: "mm (z)", doc: "exponent blend, seat end"}
+  Z_N1: {value: 300.0, unit: "mm (z)", doc: "exponent blend, chest end"}
+  ZT_A: {value: 377.0, unit: "mm (z)", doc: "top rounding start of the half width (front view shoulder)"}
+  PT_A: {value: 9.0, unit: "-", doc: "top rounding exponent, half width"}
+  ZT_B: {value: 362.0, unit: "mm (z)", doc: "top rounding start of the half depth (side view)"}
+  PT_B: {value: 3.2, unit: "-", doc: "top rounding exponent, half depth"}
+  ZB_A: {value: 228.0, unit: "mm (z)", doc: "bottom rounding start of the half width (front view seat)"}
+  PB_A: {value: 3.5, unit: "-", doc: "bottom rounding exponent, half width"}
+  ZB_B: {value: 215.0, unit: "mm (z)", doc: "bottom rounding start of the half depth (side view seat)"}
+  PB_B: {value: 2.5, unit: "-", doc: "bottom rounding exponent, half depth"}
+  WALL: {value: 2.0, unit: "mm", doc: "printed shell wall (offset of the outer skin)"}
+  R_NECK: {value: 30.0, unit: "mm", doc: "neck opening radius (circle about z through (0, Y_NECK))"}
+  Y_NECK: {value: 5.7, unit: "mm (y)", doc: "neck opening centre y"}
+  SH_Y: {value: 8.9, unit: "mm (y)", doc: "shoulder opening centre y"}
+  SH_Z: {value: 351.5, unit: "mm (z)", doc: "shoulder opening centre z"}
+  SH_A: {value: 21.5, unit: "mm", doc: "shoulder opening half width (y)"}
+  SH_B: {value: 26.0, unit: "mm", doc: "shoulder opening half height (z)"}
+  RIM: {value: 1.2, unit: "mm", doc: "round of every convex edge (skin to seam wall, skin to leg cavity, drum end, openings) and fillet of every concave edge inside an opening: made by the rounded booleans of the signed distance fields (by construction, no fillet pass)"}
+  RIM_OPEN: {value: 5.0, unit: "mm", doc: "round of the leg-opening edges, where the skin meets the hip piece's leg cavity and the core's leg openings: the outline the eye reads, a roll under rather than a lip (review 2026-11-25: the 1.2 mm edge read as an overhanging band); the walls behind follow it at WL / WS"}
+  LIP: {value: 5.0, unit: "mm", doc: "round of the piece's edge between its skin and its seam face at the seam's front and back ends (owner 2026-11-26, 16: 'round this down. so it doesn't stick out'): the band's top and end, which stand out of the body outline at yaw +-40 (forced: the skin is 22 mm from the yaw axis at the side, the seam 46.85 for the pitch case), are rounded, not a shelf with a sharp edge (lip_round)"}
+  LIP_R0: {value: 30.0, unit: "mm", doc: "RIM up to this distance from the yaw axis (the seam over the side)"}
+  LIP_R1: {value: 42.0, unit: "mm", doc: "LIP from this distance on (the seam ends), one smootherstep between"}
+  R_DC: {value: 10.0, unit: "mm", doc: "round of the piece's edges between its seam face and the leg cavity below the skin: the drum's inboard front and back corners, which swing out of the body outline at yaw +-40 (owner 2026-11-26, 16: 'round this down. so it doesn't stick out'), rounded in plan about the yaw axis; at the skin the opening's outline keeps RIM_OPEN (corner_round)"}
+  DC_DEPTH: {value: 6.0, unit: "mm", doc: "the corner round grows from RIM_OPEN at the skin to R_DC this far under it (one smootherstep)"}
+  R_END: {value: 4.0, unit: "mm", doc: "round of the drum's end at the slot (and fillet of the slot's end wall): the end of the drum reads as a rounded end, not a flat face with a straight edge"}
+  BULL: {value: 0.48, unit: "x wall", doc: "where a cut passes through one wall (neck and shoulder openings: WALL; the cap openings for the yaw column: WS; the plug cut-outs in the slot: WL) its edge is a full bull-nose of radius BULL x the wall (a round larger than half the wall leaves a ridge in the middle: 1.2 mm on the 0.85 seam wall did)"}
+  GRID_H: {value: 0.3, unit: "mm", doc: "grid spacing of the moving piece's field (marching cubes; vertices are then moved onto the exact level)"}
+  GRID_H_CORE: {value: 0.35, unit: "mm", doc: "grid spacing of the core's field"}
+  PIECE_FACES: {value: 400000, unit: "triangles", doc: "decimation target of each moving piece's mesh"}
+  CORE_FACES: {value: 900000, unit: "triangles", doc: "decimation target of the core's mesh"}
+  X_YAW: {value: 59.0, unit: "mm (x)", doc: "hip yaw axis x (right; left mirrored)"}
+  Y_YAW: {value: 2.0, unit: "mm (y)", doc: "hip yaw axis y"}
+  Y_P: {value: 2.0, unit: "mm (y)", doc: "hip pitch axis y"}
+  Z_P: {value: 219.0, unit: "mm (z)", doc: "hip pitch axis z"}
+  S_R: {value: 46.85, unit: "mm", doc: "seam mid-surface radius about the hip yaw axis (a surface of revolution: both shells keep a constant gap at any yaw). Over the 151 library poses, measured 2026-11-25 on the selected body: the yaw-link parts reach 45.4 mm from the axis (pitch case corner, z 216..221), battery cells 08 / 09 come to 48.3 (z 218..221): 45.4 + 0.3 + WS + G / 2 = 46.83 and 48.3 - 0.3 - WS - G / 2 = 46.93; the battery cradle (46.9 at z 223..249) is re-cut by the core wall (step cradle)"}
+  S_F: {value: 4.5, unit: "mm", doc: "seam flare at the bottom (the leg comes to 48.8 mm from the yaw axis at z 194..197 by the crotch, library poses)"}
+  S_F0: {value: 199.0, unit: "mm (z)", doc: "flare full below this height (one smootherstep)"}
+  S_F1: {value: 215.0, unit: "mm (z)", doc: "flare zero above this height (the cells: 49.5 mm from the yaw axis at z 214, 51.8 at z 211)"}
+  Z_CAP: {value: 250.5, unit: "mm (z)", doc: "seam cap height (mid-surface): the pitch case top is at z 249.0, the battery cradle at 250..252 within 42 mm of the yaw axis (re-cut)"}
+  CAP_SLOPE: {value: 11.0, unit: "deg", doc: "the seam cap rises inward at this angle (a shallow cone about the yaw axis): no horizontal line of sight runs along the seam gap (a flat cap showed the background through it at part height); the battery cradle is re-cut under it (step cradle)"}
+  R_SH: {value: 3.0, unit: "mm", doc: "seam shoulder round between the side (S_R) and the cap (Z_CAP)"}
+  R_HOLE: {value: 18.8, unit: "mm", doc: "cap opening about the yaw axis for the yaw link's column (yaw-to-pitch bracket, horn: 17.3 mm from the axis at z 250..256): the piece's inner wall ends 0.4 mm off it; the core's 0.7 mm (it turns); hidden inside the torso"}
+  G: {value: 0.45, unit: "mm", doc: "seam gap between the piece's and the core's seam walls (hairline; constant at any yaw)"}
+  WS: {value: 0.85, unit: "mm", doc: "seam wall of each shell (2 lines of 0.42 mm, the X2D 0.4 nozzle's line width): every shell closes in itself (owner 2026-11-25: 'each shell the static and the moving one should close in itself. they should not work as lids for each other')"}
+  WL: {value: 1.45, unit: "mm", doc: "lower walls of the moving piece round the leg (drum, faces, ceilings, slot ends): the pitch case corners reach 13.31 mm from the pitch axis, the roll servo case 15.67 inboard of the slot (library): 13.31 + 0.44 + 1.45 = 15.20 (R_DO), 0.47 to the roll case"}
+  R_DO: {value: 15.2, unit: "mm", doc: "drum outer radius about the hip pitch axis: the moving piece closes under the pitch motor (owner 2026-11-25: 'the enclosure just needs to move closely around the bottom')"}
+  H_F: {value: 19.7, unit: "mm", doc: "front ceiling above the pitch axis (z 238.7): at hip pitch -85 (library) the thigh / roll case / yoke lie forward up to 18.7 mm above the axis"}
+  H_B: {value: 13.5, unit: "mm", doc: "back ceiling above the pitch axis: at hip pitch +40 / +45 the yoke arms come to 12.5 above it"}
+  V_B1: {value: -28.0, unit: "mm", doc: "back ceiling H_B runs back to here, then curves down (back_ceiling) to H_B2 at V_B2"}
+  V_B2: {value: -46.0, unit: "mm", doc: "the back ceiling reaches its lowest height H_B2 here (behind the pitch axis) and stays level behind it: one smootherstep from (V_B1, H_B) (no slope plane, no facet)"}
+  H_B2: {value: 4.5, unit: "mm", doc: "back ceiling at the back skin above the pitch axis: the thigh's back top at hip pitch +40 / +45 (lunge, library) comes to 2.2 above it there"}
+  C_F: {value: 3.0, unit: "mm", doc: "round of the cavity corners (vertical faces to the ceilings, ceiling to slope)"}
+  R_A: {value: 21.5, unit: "mm", doc: "connector slot ceiling: an arch of revolution about the pitch axis over the yellow pitch-to-roll yoke (its arms sweep 19..22 mm from the axis between 15 deg front and -49 deg back over the library)"}
+  X_S0: {value: 53.7, unit: "mm (x)", doc: "connector slot, inboard side (the slot outline then runs out through the skin): the drum ends here (the roll servo case comes to 15.1 mm from the pitch axis at x 56..59, the yaw-to-pitch bracket arms hang down at x 54..60)"}
+  K_X0: {value: 15.5, unit: "mm (|x|)", doc: "core's front leg opening: the keel's side (battery cradle to |x| 13.2, cells 10.8, at y -29..-12: + 0.3 gap + the 2 mm wall). The thigh at the toes-in deep flexions (wide squat / climb step, library) passes in front of the belly beside the keel (owner 2026-11-25: 'the static shell needs to be slimmer in the middle'; 'the thigh is cut back a bit too much')"}
+  K_XS: {value: 27.0, unit: "mm (|x|)", doc: "the front arch is level at the front ceiling (Z_P + H_F) from here out, before the front seam meets the skin (x 29.4 at that height; was 30.0, 2026-11-26: the arch reaches the piece's cavity edge before the seam, so the core's lower edge and the piece's are one curve without a strip): one curve with the hip piece's front cavity edge"}
+  K_W: {value: 5.0, unit: "mm", doc: "beside each seam end (outboard of the keel) the core's leg opening runs up to the hip piece's cavity edge (front Z_P + H_F, back Z_P + H_B2) at the seam and falls away from it in one smootherstep over this distance outside the seam (seam_drop): the seam wall never shows as a step below the cavity edge, and the core's lower edge meets the piece's in one curve (owner 2026-11-26, 17: 'simplify geometry': a strip of constant height and width read as a box step under the core's ledge)"}
+  K_DROP: {value: 70.0, unit: "mm", doc: "the strip's edge falls this far below the piece's cavity edge (below the skin and the seat: at 40 it grazed the keel's seat at z ~199 and left creases), so the arch beside the keel takes over in the rounded union (RIM_OPEN)"}
+  K_ZB: {value: 194.0, unit: "mm (z)", doc: "the arches start this low at the keel's side (the seat; below the skin there)"}
+  KR: {value: 5.0, unit: "mm", doc: "round of the core's bridge between the legs (owner 2026-11-26, 20: 'the bottom bridge here can be rounded down and go smoother to the other side since we are anyhow not rotating a full cup in there'): where its seat meets the seam flanks and the leg-opening arches, one rounded U from one leg's side to the other (keel_round). 9 left creases where the round met the seam flank's flare (2026-11-26)"}
+  KR_Z0: {value: 205.0, unit: "mm (z)", doc: "the bridge round is KR at and below this height"}
+  KR_Z1: {value: 222.0, unit: "mm (z)", doc: "and RIM above this one (one smootherstep between: the seam's hairline edges higher up keep RIM)"}
+  KB_X0: {value: 13.5, unit: "mm (|x|)", doc: "core's back leg opening: the keel's side at the bottom (cells |x| 10.8 to z 219.8; the cradle's back reaches |x| 18.1 from z 219.8: the arch passes it at |x| ~27)"}
+  KB_XS: {value: 36.0, unit: "mm (|x|)", doc: "the back arch is level at the hip piece's back cavity edge (Z_P + H_B2) from here out, before the back seam meets the skin (x 37.2 at that height; was 42.0, 2026-11-26, owner 17: the core's edge reached the cavity edge only past the seam, a box step there)"}
+  PLUG_PLATE: {value: [55.8, 58.9, -15.0, 19.0, 224.2], unit: "mm [x0, x1, y0, y1, z0]", doc: "the yaw-to-pitch bracket plate (R_hip_yaw_to_pitch_combined, measured on its mesh: a 3.1 mm slab across y from the yaw horn down to z 224.2) passes the front / back ceilings beside the slot's inboard end: cut as a slit with semicircular ends (its own gap PLUG_GAP)"}
+  PLUG_CASE: {value: [50.0, 57.4, -8.0, 12.0, 209.0, 249.0], unit: "mm [x0, x1, y0, y1, z0, z1]", doc: "the pitch case end the slot passes (its STEP: x 13.65..57.4, y -8..12, z 209..249): the cutter runs from the drum's end wall (X_S0 - WL) out to x 57.4 + PLUG_GAP"}
+  PLUG_ROUND: {value: 2.0, unit: "mm", doc: "round of the pitch case end cutter's edges (the cut-out in the drum's end wall and the arch: round-ended, not a rectangle)"}
+  PLUG_CASE_R: {value: 13.31, unit: "mm", doc: "the pitch case's bottom corners about the pitch axis (measured on its mesh)"}
+  PLUG_GAP: {value: 0.3, unit: "mm", doc: "fit gap round the plug parts"}
+  CF_CELLS: {value: ["Honeycomb_Cell_08_*", "Honeycomb_Cell_09_*", "combined__stage2_lower_pelvis_battery_cradle"], unit: "part globs", doc: "conflict drawing, orange: the battery cells between the hips and their cradle"}
+  CF_CELL_ONLY: {value: ["Honeycomb_Cell_08_Lower_Pelvis_?", "Honeycomb_Cell_09_Lower_Pelvis_?"], unit: "part globs", doc: "conflict drawing: the cells the distance to the hip yaw axis is measured from"}
+  CF_HIP: {value: ["?_hip_pitch_ST3025_case", "?_hip_yaw_to_pitch_combined*"], unit: "part globs", doc: "conflict drawing, blue: hip pitch motor cases and yaw-to-pitch parts"}
+  CF_THIGH: {value: ["?_thigh_shell_front", "?_thigh_shell_back"], unit: "part globs", doc: "conflict drawing, dark grey: thigh shells (the right one also ghosted at the deepest library hip pitch)"}
+  PUB_STUDY_ID: {value: pelvis-shell-cheek-hip-tube, unit: "study id", doc: "design-dashboard study the package / record steps publish"}
+  PUB_TITLE: {value: "Pelvis shell: closed core and hip pieces, hip drum with one connector slot", unit: "text", doc: "study title"}
+  PUB_SECTIONS: {value: ["Hip", "Waist / pelvis", "Torso / shell"], unit: "robot sections", doc: "dashboard sections of the study"}
+  PUB_NAMES: {value: ["pelvis_core_shell", "R_hip_cheek_shell", "L_hip_cheek_shell"], unit: "part names", doc: "manifest names of the core, the right and the left moving piece (in the order core, R_hip, L_hip)"}
+  PUB_LINKS: {value: ["torso", "R_yaw_link", "L_yaw_link"], unit: "links", doc: "owning link of each piece (same order)"}
+  PUB_COLORS: {value: [[231, 222, 201, 255], [214, 206, 186, 255], [214, 206, 186, 255]], unit: "rgba", doc: "display colour of each piece (same order)"}
+  PUB_REPLACED: {value: ["center_front_shell", "center_back_shell", "center_back_low_*", "C_T01_chest__T02_back_*", "T02_back_mount*"], unit: "part globs", doc: "parts of the selected body the core replaces (today's centre shells and the screws / nuts that join or mount them), left out of the published body"}
+  PUB_MOTION: {value: ["R_hip_yaw", "R_hip_pitch", "R_hip_roll", "R_knee", "L_hip_yaw", "L_hip_pitch", "L_hip_roll", "L_knee"], unit: "joints", doc: "dashboard sliders"}
+  PUB_POSES:
+    value:
+      - ["Climb step (R hip pitch -85 / roll -30 / yaw 30, knee 95), static export", "climb-step", {R_hip_pitch: -85.0, R_hip_roll: -30.0, R_hip_yaw: 30.0, R_knee: 95.0}]
+      - ["Deep squat (both hips pitch -85, knees 95), static export", "deep-squat", {R_hip_pitch: -85.0, L_hip_pitch: -85.0, R_knee: 95.0, L_knee: 95.0}]
+      - ["R hip yaw 30, static export", "yaw-30", {R_hip_yaw: 30.0}]
+      - ["Legs out (both hips roll -25), static export", "legs-out", {R_hip_roll: -25.0, L_hip_roll: -25.0}]
+    unit: "[label, slug, joint deltas deg]"
+    doc: "posed static GLB views (joint values added to standing)"

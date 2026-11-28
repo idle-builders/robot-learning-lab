@@ -22,14 +22,19 @@ generators:
 # manifest, the checks sweep them and the dashboard moves the CAD over them (robot/body/bom/bom_config.py). Change a range here.
 joints:
 - match: [R_hip_yaw, L_hip_yaw]
-  range_deg: [-30.0, 30.0]
-  doc: Hip yaw, accepted range.
+  range_deg: [-40.0, 40.0]
+  doc: Hip yaw; the hip target range (hip-shell DECISIONS A-02, turn in place +-40 in the A-11 library; was the URDF's +-30).
+  decision: owner 2026-11-25 (target ranges declared here; M-386yga library poses)
 - match: [R_hip_pitch, L_hip_pitch]
-  range_deg: [-58.0, 45.0]
-  doc: Hip pitch (negative = flexion forward), accepted range.
+  range_deg: [-85.0, 45.0]
+  doc: Hip pitch (negative = flexion forward); flexion to -85 is the owner's hip target (relaxed from -90 to "80 to 85" on 2026-11-15,
+    hip-shell DECISIONS A-02; squat / climb step in the A-11 library; was the URDF's -58). +45 kept from the URDF (target +40).
+  decision: owner 2026-11-25 (target ranges declared here; M-386yga library poses)
 - match: [R_hip_roll, L_hip_roll]
-  range_deg: [-30.0, 25.0]
-  doc: Hip roll, accepted range of the roll-flip thigh (hip-roll motor in the thigh).
+  range_deg: [-45.0, 25.0]
+  doc: Hip roll of the roll-flip thigh (hip-roll motor in the thigh); -45 (leg out) is the hip target (hip-shell DECISIONS A-02, side
+    step / leg out in the A-11 library; was the URDF's -30).
+  decision: owner 2026-11-25 (target ranges declared here; M-386yga library poses)
 - match: [R_knee, L_knee]
   range_deg: [0.0, 95.0]
   doc: Knee flexion; the A-11 realistic pose library (robot/body/hip-shell/sections/leg_motion.py) reaches 95. Confirmed with the owner
