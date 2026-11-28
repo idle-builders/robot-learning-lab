@@ -674,6 +674,21 @@ def plug_sd(q, X):
     return np.minimum(plate, case)
 
 
+OUTPUT_BOX = (44.2, 63.0, -7.4, 11.4, 228.4)   # mm: the ST3025 pitch output's box (its mesh, R yaw-link frame at standing): x0, x1, y0, y1, top
+
+
+def output_passage_sd(q, X):
+    """Cutter (- inside) through the ceilings over the pitch output: its plan box grown PLUG_GAP, from PLUG_GAP over its top
+    up to the column cut. The piece goes on along +z over the mounted output (assembly step right_leg:p040); the column
+    cut's floor did this until 2026-11-28 (z 238.5) and sliced the ceiling step into knife edges, so the passage is its own
+    vertical cut (with the floor at 243.5 the arch closed over the output: 41.7 mm3 on the path)."""
+    g = q["PLUG_GAP"]
+    x0, x1, y0, y1, top = OUTPUT_BOX
+    d = np.abs(X[:, :2] - [(x0 + x1) / 2, (y0 + y1) / 2]) - [(x1 - x0) / 2 + g, (y1 - y0) / 2 + g]
+    rect = np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0)
+    return np.maximum.reduce([rect, (top + g) - X[:, 2], X[:, 2] - (q["Z_CAP"] - COLUMN_BELOW + 1.0)])
+
+
 def case_sd(q, X, sweep=False):
     """The hip pitch servo case as a signed distance (+ outside), right yaw-link frame: its body CASE_BODY (a box whose bottom
     long edges are the round PLUG_CASE_R about the pitch axis) and its rear bearing boss CASE_BOSS (a box), both from its STEP.
@@ -884,6 +899,7 @@ def _field_base(q, X, mount=False):
         F = runion(F, np.maximum(mount_boss_sd(q, X), P), q["RIM"])   # the mount bosses, filleted RIM into the ceilings
     F = rint(F, -column_sd(q, X), q["BULL"] * q["WS"])            # through-cuts of one wall: a full bull-nose (radius t / 2)
     F = rint(F, -plug_sd(q, X), q["BULL"] * q["WL"])
+    F = rint(F, -output_passage_sd(q, X), q["BULL"] * q["WL"])     # the pitch output passes the ceilings when the piece goes up
     F = np.maximum(F, -case_pocket_sd(q, X, P))                    # the case keeps CASE_GAP (walls thinned on the inside only)
     F = rint(F, -cap_open_sd(q, X), q["BULL"] * q["WS"])          # the case drops in through the cap
     F = np.maximum(F, -cap_open_sd(q, X, boss_strip=True))         # its rear boss along the seam wall's inner face (sharp)
