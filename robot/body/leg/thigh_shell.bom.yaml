@@ -819,185 +819,194 @@ assembly:
       path vs placed parts'
 # Configured values of thigh_shell.py (robot/body/bom/bom_config.py value("thigh-shell", NAME)); the single source.
 config:
+  # thigh-shell (build): the robot configuration of the thigh shells - clearances, wall, the approved skin and edge form, the sweeps
+  # and poses the edges clear, the split, bosses, sleeves, screw rules, hardware and colours. Construction internals (tube extents,
+  # station window, polar frame, sampling and solver settings, dent gain, rim ramps, web and land offsets, the replaced part names, the
+  # shin-cover outline the lower section is fitted to) stay in thigh_shell.py as named constants (owner 2026-11-24; reviewed 2026-11-28).
+  GAP:
+    value: 1.5
+    unit: mm
+    doc: 'Design clearance of the skin''s inner wall from the parts it covers (COVERED), at every 1-mm station between the edges; the skin was fitted to hold covered parts + GAP + WALL (fit-surface).'
+  WALL:
+    value: 2.1
+    unit: mm
+    doc: 'Wall thickness of the shell (constant; 5 lines of the 0.42 mm line width).'
+  CLEAR:
+    value: 1.5
+    unit: mm
+    doc: 'Clearance of the shell''s edges from the moving neighbours: the yellow pitch-to-roll arms (slot sweep over ROLL_SWEEP_DEG), the green connector / hip-pitch motor rim (green_rim) and the lower-leg parts swept over the knee range (also the clearance shin-cover keeps from the thigh hardware).'
+  COVERED:
+    value: [R_thigh_roll_flip, R_roll_servo_case_reference, R_knee_ST3025_case, R_roll_upper_horn_reference, R_roll_passive_idler_reference]
+    unit: part names (right leg; the left shell mirrors)
+    doc: 'Parts the shell encloses: the skin holds each of them + GAP + WALL (station hulls). The knee output horn is on R_shin and ends at z 132.4, below the tube: it is not covered (hulling it made a lip at the knee end).'
+  SURF_Z:
+    value: [133.0, 207.0]
+    unit: mm
+    doc: 'Height span of the skin''s ring splines (constant beyond it; the edges cut at z 119 .. 206.5).'
+  SURF:
+    value: {cx: [[133.0, 207.0], [51.08, 54.289]], cy: [[133.0], [4.5]], a: [[133.0, 160.0, 178.0, 192.0, 207.0], [26.839, 29.897, 30.855, 19.971, 15.167]], b_front: [[133.0, 160.0, 192.0, 207.0], [25.787, 34.306, 31.85, 25.875]], b_back: [[133.0, 160.0, 178.0, 192.0, 207.0], [18.624, 34.293, 35.315, 35.533, 32.609]], n: [[133.0, 160.0, 192.0, 207.0], [2.508, 2.533, 2.465, 3.6]], n_back: [[133.0, 160.0, 192.0, 207.0], [4.2, 3.785, 2.847, 4.2]]}
+    unit: mm (exponents n, n_back unitless)
+    doc: 'Outer skin (owner 2026-11-19: "simple smooth parametric courses, the less parameters the better"). Every ring is a two-depth superellipse |dx/a|^e + |dy/b|^e = 1 about (cx, cy): front half (y < cy) depth b_front and exponent n, back half depth b_back and exponent n_back. Each parameter is one natural cubic spline in z through these (heights, control values); 2 values = a line, 1 = a constant. 25 values, fitted once (fit-surface) as the surface closest to the 2026-11-18 skin that holds COVERED + GAP + WALL, stays inside the top free space and never widens toward the knee below SURF_Z_MID; the approved form.'
+  SURF_Z_MID:
+    value: 172.0
+    unit: mm
+    doc: 'fit-surface: below this height the ring extents (x min / max, y min / max) never grow toward the knee (no flare); the front stays round (n <= SURF_LIMITS round_max) below it.'
+  SURF_LIMITS:
+    value: {min: 2.05, round_max: 2.6, front_max: 3.6, back_max: 4.2, cy: [4.5, 6.7]}
+    unit: exponents unitless, cy mm
+    doc: 'fit-surface constraints on the skin: both exponents >= min (> 2: the halves meet at the sides with zero curvature, no crease), front exponent <= front_max and <= round_max below SURF_Z_MID (the front stays round from mid-thigh down), back exponent <= back_max, ring centre cy within this range.'
+  LOW_Z_BOT:
+    value: 113.0
+    unit: mm
+    doc: 'Lower section (owner 2026-11-23: "the leg looks like one continuous calm shell with the minimal joint exposed in the middle"): below the spline''s widest ring the side extents and the front (b_front, n) blend to the shin covers'' top outline and reach it, with zero slope and curvature, at this height (constant below; the knee edge is >= 119). The targets are measured from the shin covers (LOW_X, LOW_FRONT in thigh_shell.py).'
+  LOW_FRONT_Z:
+    value: 166.0
+    unit: mm
+    doc: 'Height where the front blend of the lower section starts (below the shell screw bosses, z 166.7 .. 176.3).'
+  CELL_PARTS:
+    value: [Honeycomb_Cell_08_Lower_Pelvis, Honeycomb_Cell_09_Lower_Pelvis]
+    unit: part-name prefixes
+    doc: 'Pelvis battery cells (and their top insulators) the shell keeps CELL_MIN from over the A-11 library poses (cell_dent).'
+  CELL_MIN:
+    value: 1.0
+    unit: mm
+    doc: 'Clearance the shells keep from the pelvis battery cells over the A-11 library poses (owner 2026-11-22; the front shell''s inboard top came to 0.816 mm in the climb step [-85, -30, -30, 95]). The skin''s smooth dent aims 0.25 mm past it (cell_dent, CELL_DENT_AIM in thigh_shell.py).'
   ROLL_SWEEP_DEG:
     value: [-45.0, 25.0]
     unit: deg
     doc: Hip-roll sweep of the Stage 5 (yellow pitch-to-roll) slot clearance in the thigh shell. A design sweep, not the joint range
-      (declared hip roll -30..25 in package_complete_leg_hip.bom.yaml); the lower end covers the A-11 leg-out / side-step poses at roll -45
+      (declared hip roll -45..25 since 2026-11-25, package_complete_leg_hip.bom.yaml); the lower end covers the A-11 leg-out / side-step poses at roll -45
       (robot/body/hip-shell/sections/leg_motion.py).
     decision: thigh session 2026-11-23 (geometry unchanged from 011827980)
-  # robot/body/leg/thigh_shell.py module constants (moved 2026-11-24)
-  GAP:
-    value: 1.5
-    doc: 'inner clearance to covered parts, wall thickness (today''s covers: 2.1)'
-  WALL:
-    value: 2.1
-    doc: 'inner clearance to covered parts, wall thickness (today''s covers: 2.1)'
-  Z0:
-    value: 116.0
-    doc: tube from just above the knee case's bottom (z 113) to the top; edges cut by edge_cut()
-  TOP_Z:
-    value: 206.5
-    doc: tube from just above the knee case's bottom (z 113) to the top; edges cut by edge_cut()
-  WINDOW:
-    value: 5.0
-    doc: each station hulls the sections within +- WINDOW mm (no waviness)
-  CLEAR:
-    value: 1.5
-  CENTRE:
-    value: [55.0, 5.0]
-  COVERED:
-    value: [R_thigh_roll_flip, R_roll_servo_case_reference, R_knee_ST3025_case, R_roll_upper_horn_reference, R_roll_passive_idler_reference]
-  TODAY:
-    value: [R_thigh_front_hard_cover, R_thigh_back_hard_cover]
-    doc: '(the knee output horn is on R_shin and ends at z 132.4, below Z0: it is not covered; hulling it made a lip at the knee end)'
-  NAMES:
-    value: [R_thigh_shell_front, R_thigh_shell_back]
-  SURF_Z:
-    value: [133.0, 207.0]
-    doc: 'Outer surface (owner 2026-11-19: "simple smooth parametric courses, the less parameters the better"; keep the form of 2026-11-18, remove its small ridges and valleys, the outward flare at the knee end and the ridge across the back). Every ring is a two-depth superellipse |dx/a|^e + |dy/b|^e = 1 about (cx, cy): front half (y < cy) depth b_front and exponent n, back half depth b_back and exponent n_back; with e > 2 both halves meet at the sides with zero curvature (no crease). Each of the seven ring parameters is ONE natural cubic spline in z through a few control values at fixed heights (SURF: 2 values = a straight line, 1 = a constant), C2 along z, so the skin has continuous curvature. The control values were fitted (fit-surface) as the surface closest to the 2026-11-18 skin that holds every covered part + GAP + WALL at every 1-mm station between the edges, stays inside the top free space below the top edge (green rim region, yellow sweep; the top edge keeps its height), never widens toward the knee below SURF_Z_MID (extents x min / max, y min / max), keeps the front round from mid-thigh down (n <= 2.6) and the exponents within 2.05..3.6 (front) / 4.2 (back). 25 values in all (2026-11-18: about 165 per-station values plus 17 shaping constants). the splines run over this height (constant beyond; the edges cut at z 136..206.5)'
-  SURF:
-    value: {cx: [[133.0, 207.0], [51.08, 54.289]], cy: [[133.0], [4.5]], a: [[133.0, 160.0, 178.0, 192.0, 207.0], [26.839, 29.897, 30.855, 19.971, 15.167]], b_front: [[133.0, 160.0, 192.0, 207.0], [25.787, 34.306, 31.85, 25.875]], b_back: [[133.0, 160.0, 178.0, 192.0, 207.0], [18.624, 34.293, 35.315, 35.533, 32.609]], n: [[133.0, 160.0, 192.0, 207.0], [2.508, 2.533, 2.465, 3.6]], n_back: [[133.0, 160.0, 192.0, 207.0], [4.2, 3.785, 2.847, 4.2]]}
-    doc: 'parameter: (heights, control values), mm (exponents unitless)'
-  RING:
-    value: [cx, cy, a, b_front, b_back, n, n_back]
-  SURF_Z_MID:
-    value: 172.0
-    doc: below it the ring extents never grow toward the knee (no flare)
-  LOW_Z_BOT:
-    value: 113.0
-    doc: 'Lower section (owner 2026-11-23, front view of the left thigh: "the sides go in too much, this cannot lead to a continuous design with the shin shell. The idea is that the leg looks like one continuous calm shell with the minimal joint exposed in the middle"). The spline skin tapered the sides in below the widest ring (z ~172: x 20.5..84.8) to x 24.2..77.9 at the knee while the shin covers'' top is x 17.5..86.6 wide. Below the spline''s widest ring each side extent (x min, x max) now runs, with zero slope there (no waist), one smoothstep out to the shin covers'' outer outline at their top (z 114: LOW_X); the front depth b_front and front exponent n run as one quintic, C2 at LOW_FRONT_Z, to the same outline''s superellipse (LOW_FRONT; least squares on the front cover''s outer section at z 112: cx 52.04, a 34.33, b_front 23.19, n 2.73, rms level 0.013). Both reach their targets with zero slope and curvature at LOW_Z_BOT and stay constant below. The back half (b_back, n_back) keeps the spline: the back''s lower edge stays near z 150, where the shin back cover meets it at full flexion. The approved upper skin (SURF, 25 values) is unchanged above z 171 (sides) / 166 (front); 5 values more for the lower section. the lower section reaches the shin outline here (constant below; the knee edge is >= 119)'
-  LOW_X:
-    value: [17.8, 86.2]
-    doc: 'outer x extents at the bottom (shin covers'' outer outline at z 114: 17.78 .. 86.16)'
-  LOW_FRONT_Z:
-    value: 166.0
-    doc: front blend starts here (below the shell screw bosses, z 166.7 .. 176.3)
-  LOW_Z_EXT:
-    value: [160.0, 185.0]
-    doc: the spline's widest ring (x min / x max extremes) is searched in this band
-  CELL_PARTS:
-    value: [Honeycomb_Cell_08_Lower_Pelvis, Honeycomb_Cell_09_Lower_Pelvis]
-    doc: cells and their top insulators
-  CELL_MIN:
-    value: 1.0
-    doc: mm the shells keep from the pelvis battery cells over the A-11 library poses (owner 2026-11-22;
-  CELL_DENT_AIM:
-    value: 1.25
-    doc: the front shell's inboard top came to 0.816 mm in the climb step [-85, -30, -30, 95]) dent aims at this distance; radial dent = gain x shortfall (the skin's normal is
-  CELL_DENT_GAIN:
-    value: 1.5
-    doc: the front shell's inboard top came to 0.816 mm in the climb step [-85, -30, -30, 95]) dent aims at this distance; radial dent = gain x shortfall (the skin's normal is
   PITCH_RANGE:
     value: [-90.0, 45.0]
-    doc: range limits -85..40 / -45..25 plus 5 deg
+    unit: deg
+    doc: 'Hip-pitch sweep of the green connector / hip-pitch motor rim region the top edge stays under (green_rim): the hip pitch range -85..40 of 2026-11-23 plus 5 deg (a design sweep, not the joint range).'
   ROLL_SWEEP:
     value: [-50.0, 30.0]
-    doc: range limits -85..40 / -45..25 plus 5 deg
+    unit: deg
+    doc: 'Hip-roll sweep of the same rim region (green_rim): roll -45..25 plus 5 deg (a design sweep, not the joint range).'
   KNEE_PARTS:
     value: [R_shin_combined, R_shin_back_hard_cover, R_shin_front_hard_cover]
+    unit: part names (right leg)
+    doc: 'Lower-leg parts the knee edge clears (knee_pit): grown by CLEAR (the shin covers by COVER_GAP) and swept over the declared knee range.'
   TOP_PARTS:
     value: [R_hip_yaw_to_pitch_combined, R_hip_pitch_ST3025_case, R_hip_pitch_ST3025_output]
-    doc: green parts above the thigh
-  RIM_R_MAX:
-    value: 80.0
-    doc: rim radius about the roll axis where the green connector never comes (beyond the shell)
-  RIM_DPSI:
-    value: 0.6
-    doc: the rim radius grows at most this many mm per degree about the roll axis (smooth ramps)
-  EDGE_K:
-    value: 3
-    doc: 'Edges (owner 2026-11-17: "one continuous ridge that avoids collision and wraps the actuators closely; hills and valleys are fine when they are continuous, intentional and smooth, not random"). Both edges are heights z(theta) around the shell''s axis (vertical through CENTRE). The space the shell must leave free is computed first: on top, the green connector / hip-pitch motor rim region about the roll axis (green_rim) and the yellow pitch-to-roll part swept over the roll range; at the knee, every part on the lower leg (R_shin) grown by CLEAR and swept over KNEE_RANGE about the knee axis. Their overlap with the tube gives, per angle, the lowest height the top edge may reach and the highest the bottom edge must clear. Top edge (owner 2026-11-20: "some of the peaks on the top of the thigh shell are too aggressively high ... there will still be fabric underneath, we don''t need to aggressively cover ... smooth is aesthetic"): no longer as high as the neighbours allow (5 harmonics reached 206.5 back-inboard and 200 front-inboard, with the yellow arms'' two 30-deg slots cut 17-23 mm deep between them, slopes up to 1.1 mm/mm). Now 3 harmonics (a calm crown: one valley over each yellow arm slot, front-outboard and back-outboard, low hills front-inboard, back-inboard and outboard) as high on average as a linear program allows with every peak at most TOP_PEAK_CAP above the edge''s mean, every dip at most TOP_DIP_CAP below it and |dz/ds| <= TOP_SLOPE_MAX along the edge (s = arc length round the outer skin at TOP_RING_Z); still on the safe side of the free space at every angle (same CLEAR as before). The covered parts'' tops (roll case 200.1, yellow arm hubs 202.4) stand up to 16 mm above it (as before at the slots; now all round); fabric covers them. Values chosen from the look (drawing-sheets/roll-flip/thigh-shell-top-before / -after.png, thigh_shell_views.py top). top edge harmonics (was 5)'
+    unit: part names (right leg)
+    doc: 'Green parts above the thigh the top edge clears (green_rim).'
   TOP_PEAK_CAP:
     value: 14.0
+    unit: mm
     doc: "mm a hill may rise above the edge's mean height. Was 4.5 (3 harmonics); 14.0 since 2026-11-26 with the spline edge (owner 18 / 19: the back and the front outside may come higher, the inboard stays low for the core's keel)"
   TOP_DIP_CAP:
     value: 16.0
+    unit: mm
     doc: 'mm a valley (16.0 since 2026-11-26, spline edge: the inboard valley under the core keel) may sink below it (the yellow-arm valleys: wide and shallow). Was 5.0; 8.0 since 2026-11-25: the hip shell clearance (HIP_CLEAR) needs the inboard top down to about z 175.5 (core keel at the toes-in climb / wide squat, the hip piece''s inboard face at pitch +45); with 5.0 the cap pulled the whole edge down to that (front -90 deg 188.6 -> 176.0), with 8.0 one wide inboard valley takes it'
   TOP_SLOPE_MAX:
     value: 0.7
+    unit: mm/mm
     doc: "mm of height per mm along the edge (was 0.35; 0.7 since 2026-11-26 with the spline edge and its curvature limit TOP_EDGE_CURV)"
   TOP_EDGE_KNOTS:
     value: [-180.0, -157.5, -135.0, -112.5, -90.0, -67.5, -45.0, -22.5, 0.0, 22.5, 45.0, 67.5, 90.0, 112.5, 135.0, 157.5]
+    unit: deg
     doc: 'deg about the shell axis (0 outboard, -90 front, +90 back): the top edge is one periodic cubic spline through 16 values at these angles (spline_edge; owner 2026-11-26, 18: "back of the thigh can come higher up, especially towards the outside. please observe across realistic positions", 19: "Also front outside can come higher up"). The 3 Fourier harmonics could not be high outside front and back and low inboard (the core keel) at once: every hill rang round the whole edge. [] = the Fourier edge (EDGE_K)'
   TOP_EDGE_CURV:
     value: 0.04
+    unit: 1/mm
     doc: '1/mm: |d2z/ds2| along the edge (s = arc length round the outer skin at TOP_RING_Z), bends of at least 25 mm radius in the developed edge: one calm curve, no notch'
-  TOP_RING_Z:
-    value: 190.0
-    doc: the arc length round the outer skin is taken at this height (the roll axis, mid-band)
   HIP_CLEAR:
     value: 1.0
+    unit: mm
     doc: 'mm the top edge keeps from the core + hip shell (pelvis_form.py; owner 2026-11-25: the moving hip piece closes under the pitch motor with a drum about the hip pitch axis and is a closed shell by itself, the core closes in itself with its own seam walls and leg openings beside its keel, "the thigh shell needs some smart adjustments"; then "the thigh is cut back a bit too much", "also here some opportunity to increase the thigh a bit again"): every wall point within this of the hip piece''s outer solid (yaw-link frame) or of the core''s (torso frame) over the library poses stays above the edge. Was 1.5; 1.0 since 2026-11-25 (form 11: the thigh closes shell to shell under the hip piece; both are smooth printed shells moving past each other)'
   HIP_POSE_SET:
     value: library
+    unit: pose-set name (checks/data/pose_sets.json)
     doc: design poses of the hip clearance (checks pose set; all inside the declared ranges)
   HIP_RANGE_JOINTS:
     value: []
+    unit: joint names
     doc: 'both declared ends of each listed joint are design poses too (ranges from the body definitions); none since 2026-11-25 (brief: the hip clearance is sized to the 151 library poses only, range-end / stress poses never drive the form)'
-  HIP_Z_MIN:
-    value: 165.0
-    doc: wall points below this height do not move the top edge (reported as below_z_min_not_used)
-  HIP_EDGE_MARGIN:
-    value: 0.3
-    doc: mm the edge stays under the lowest such point (wall points are sampled about 0.6 mm apart)
-  HIP_SAMPLE_MM2:
-    value: 0.4
-    doc: mm2 of tube surface per sampled wall point
   COVER_GAP:
     value: 1.0
-    doc: mm the shells keep from the shin covers over KNEE_RANGE (closest approach at the worst angle)
+    unit: mm
+    doc: 'Gap the knee edge keeps from the shin covers swept over the declared knee range (closest approach at the worst angle; owner 2026-11-23: the shells nearly touch at full flexion).'
   KNEE_EDGE_KNOTS:
     value: [-20.0, -8.0, -2.0, 2.0, 6.0, 10.0, 16.0, 22.0, 28.0, 34.0, 40.0]
-    doc: y of the spline's control values
+    unit: mm (y)
+    doc: 'Knee edge: one natural cubic spline z(y), the same at every x (the knee turns about x), through control values at these y (the shell''s bottom spans y -18.8 .. 35; constant beyond the end knots).'
   KNEE_EDGE_CURV:
     value: 0.12
-    doc: '(the shell''s bottom spans y -18.8 .. 35; constant beyond the end knots) |d2z/dy2| <= this (1/mm): bends of at least ~8 mm radius in the side view, a calm line'
-  KNEE_EDGE_Z:
-    value: [116.0, 166.0]
-    doc: (0.25 hugged the requirement closer, median excess 0.71 vs 1.11 mm, with an S-wave about the hub) height band of the shell wall the requirement is taken over
-  SPLIT_LAND_MM:
-    value: 1.2
-    doc: level land on the back half's knee-edge corner at the split (blunts a knife edge)
+    unit: 1/mm
+    doc: 'Knee edge curvature limit |d2z/dy2| (bends of at least ~8 mm radius in the side view: a calm line; 0.25 hugged the requirement closer with an S-wave about the hub).'
+  SPLIT_Y:
+    value: [7.7, 8.3]
+    unit: mm (y, both legs)
+    doc: 'Split of the shell into its halves, as the hard covers it replaced: the front half ends at the first y, the back half starts at the second (a 0.6 mm gap); each half prints on its split rim.'
+  BOSS_R:
+    value: 4.8
+    unit: mm
+    doc: 'Radius of the post bosses (sleeve bore 2.25 + a 2.55 mm boss wall, 6 lines), from the post tip to the skin, trimmed to the outer skin.'
   SLEEVE_R:
     value: 2.25
-    doc: '------------------------------------------------------------------------------------------------ shell screws The shell halves are bolted to the four Stage 4 posts (RF_POSTS / RF_POSTS_R): an ISO 10642 M3 countersunk screw, head flush with the outer skin at the post axis, through a 304 steel sleeve (dia 4.5 / 3.2) pressed into the boss from the post tip to the countersink (its outer end countersunk 90 deg like the shell, so the head bears on the steel and the clamp is head -> sleeve -> nut: the printed boss is not crushed and the preload does not creep away), into the ISO 4032 M3 nut in the post''s captive-nut pocket, behind a solid wall at the post tip (B.RF_POST_NUT_SHIFT): under pull-off the nut bears on that wall, and the clamp is head -> sleeve -> post tip wall -> nut. post_fit picks the length and the head recess: the thread runs through the whole nut and the tip stays POST_TIP_MIN short of the post bore''s bottom (the whole screw length, point included); flush heads first, then the shortest length; a head sinks below the skin (counterbore over the countersink) only when no standard length fits flush. stack = head top to the nut''s near face, reference = nut height.'
+    unit: mm
+    doc: 'Outer radius of the 304 steel sleeve pressed into each post boss (dia 4.5) and of its bore in the boss (bore = sleeve OD in CAD; the press comes from the printer''s hole offset).'
   SLEEVE_BORE_R:
     value: 1.6
-    doc: '------------------------------------------------------------------------------------------------ shell screws The shell halves are bolted to the four Stage 4 posts (RF_POSTS / RF_POSTS_R): an ISO 10642 M3 countersunk screw, head flush with the outer skin at the post axis, through a 304 steel sleeve (dia 4.5 / 3.2) pressed into the boss from the post tip to the countersink (its outer end countersunk 90 deg like the shell, so the head bears on the steel and the clamp is head -> sleeve -> nut: the printed boss is not crushed and the preload does not creep away), into the ISO 4032 M3 nut in the post''s captive-nut pocket, behind a solid wall at the post tip (B.RF_POST_NUT_SHIFT): under pull-off the nut bears on that wall, and the clamp is head -> sleeve -> post tip wall -> nut. post_fit picks the length and the head recess: the thread runs through the whole nut and the tip stays POST_TIP_MIN short of the post bore''s bottom (the whole screw length, point included); flush heads first, then the shortest length; a head sinks below the skin (counterbore over the countersink) only when no standard length fits flush. stack = head top to the nut''s near face, reference = nut height.'
-  BOSS_WEB_GAP:
-    value: 1.5
-    doc: 'mm: boss-to-wall gap that gets a web, web height'
-  BOSS_WEB_H:
-    value: 8.0
-    doc: 'mm: boss-to-wall gap that gets a web, web height'
+    unit: mm
+    doc: 'Inner radius of the sleeve (dia 3.2: M3 clearance).'
   BOSS_SEAT_RECESS:
     value: 0.4
-    doc: the boss end stops this far short of the post tip and the sleeve stands out by it, so the
+    unit: mm
+    doc: 'The boss end stops this far short of the Stage 4 post tip and the sleeve stands out by it, so the steel seats on the post: the boss end is a ceiling printed on support (rim down), too rough to locate the shell (shell_offset and fit_class read this 0.40 mm gap).'
   POST_TIP_MIN:
     value: 0.3
-    doc: 'steel seats on the post: the boss end is a ceiling printed on support (up -y / +y), too rough to locate the shell (overhang check: 113 mm2 of supported face on the posts) mm: tip to bore bottom, head below the skin, counterbore'
+    unit: mm
+    doc: 'Margin the screw''s tip (point included) keeps from the bottom of the post''s screw bore (post_fit).'
   POST_RECESS_MAX:
     value: 2.5
-    doc: 'steel seats on the post: the boss end is a ceiling printed on support (up -y / +y), too rough to locate the shell (overhang check: 113 mm2 of supported face on the posts) mm: tip to bore bottom, head below the skin, counterbore'
+    unit: mm
+    doc: 'Deepest a head may sink under the skin in a counterbore over the countersink (post_fit: flush heads first, then the shortest length).'
   POST_CBORE_CLEAR:
     value: 0.2
-    doc: 'steel seats on the post: the boss end is a ceiling printed on support (up -y / +y), too rough to locate the shell (overhang check: 113 mm2 of supported face on the posts) mm: tip to bore bottom, head below the skin, counterbore'
+    unit: mm
+    doc: 'Radial clearance of that counterbore over the head (dk / 2).'
   HEAD_BELOW_SKIN:
     value: 0.05
-    doc: 'mm: the whole head top stays at least this far under the skin (owner 2026-11-22: heads must'
+    unit: mm
+    doc: 'The whole head top stays at least this far under the skin (owner 2026-11-22: heads must not stand proud; the skin slopes over the dia 6.72 head disc by up to 2.5 mm).'
   CB_SEAT_CHAMFER:
     value: 0.5
-    doc: 'not stand proud; the skin slopes over the dia 6.72 head disc by up to 2.5 mm, so a head flush at the axis stood 1.51 / 0.78 mm proud at front_2 / back_2) mm: 45 deg chamfer round the counterbore mouth, on a cone about the local skin normal, so the'
-  HEAD_DISC_R:
-    value: [0.0, 1.2, 2.3, 3.36]
-    doc: seat meets the sloping skin with an even lip instead of a 0.3 mm knife edge on its shallow side radii (mm) the skin is sampled at over the head disc (dk/2 = 3.36)
+    unit: mm
+    doc: '45 deg chamfer round the counterbore mouth, on a cone about the local skin normal (the seat meets the sloping skin with an even lip, not a 0.3 mm knife edge on its shallow side).'
   CS_HEAD:
     value: ISO 10642
+    unit: standard (robot/actuators/interfaces/standard-parts.json)
+    doc: 'Shell screw head: ISO 10642 hex socket countersunk, M3, through the boss sleeve into the nut in the Stage 4 post.'
   NUT_STD:
     value: ISO 4032
+    unit: standard
+    doc: 'Nut in each Stage 4 post''s captive-nut pocket, against its tip wall.'
   THREAD:
     value: M3
+    unit: thread
+    doc: 'Thread of the shell screws and nuts.'
+  SHELL_COLOR:
+    value: [47, 111, 208, 255]
+    unit: rgba
+    doc: 'Display colour of the thigh shells (blue).'
+  SCREW_COLOR:
+    value: [195, 204, 214, 255]
+    unit: rgba
+    doc: 'Display colour of the shell screws.'
+  NUT_COLOR:
+    value: [220, 185, 75, 255]
+    unit: rgba
+    doc: 'Display colour of the post nuts.'
+  SLEEVE_COLOR:
+    value: [215, 222, 230, 255]
+    unit: rgba
+    doc: 'Display colour of the shell''s steel sleeve sets.'
+  # shin-cover (the Lower-leg section's back hard cover, built by the same script): its values as they were, owned by that section.
   COVER_CUT_DEG:
     value: -51.0
     doc: '------------------------------------------------------------------------------------------------ shin back cover Owner 2026-11-18 (knee to 110 deg with the back of the thigh covered): the lower leg''s back hard cover gives way instead; its top-back edge became one plane along the knee axis, z = c + q y (shin frame), set by everything fixed to the thigh that reaches behind the knee (this shell included) swept over 0..110 (c 147.0, q -2.9: z 61.8 at the cover''s back). Owner 2026-11-23 (knee range 0..95, shells nearly touching at 95, the leg one continuous shell): the plane now runs through the knee axis at COVER_CUT_DEG, just under the cover''s two old M3 holes (counterbores down to z 98.8 at its back face; at -49 deg 0.2-0.6 mm slivers of them stayed): z 94.8 at the back face, the side ears'' tips (117.8) shaved 1.0. Its top-back edge is radial, so the thigh shell''s knee edge, fitted to it turned to 95 deg, closes on it as one even seam. The thigh hardware (knee motor, Stage 4 bracket, its knee screws; THIGH_SIDE) swept over KNEE_RANGE stays clear of the source cover by more than CLEAR (none of it reaches the cover over 0..95); were it closer, the plane would be lowered to keep CLEAR along its normal. The shell is no longer part of the cut: it is fitted to the cover (knee_edge), not the cover to it.'
@@ -1099,4 +1108,5 @@ config:
     doc: 'mm above the lower edge: the corner bump (the rest of the free edge is beyond)'
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
-    doc: Material (robot/body/checks/data/materials.json entry) of the steel screws, washers and sleeves this builder writes.
+    unit: materials.json entry
+    doc: Material (robot/body/checks/data/materials.json entry) of the steel screws, nuts, washers and sleeves this builder writes (both generators).
