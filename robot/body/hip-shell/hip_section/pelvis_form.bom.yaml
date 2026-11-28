@@ -1,6 +1,7 @@
 # APE0 body definition for robot/body/hip-shell/hip_section/pelvis_form.py (schema robot/body/bom/schema.json, guide
-# robot/body/bom/README.md). Look step of the core + hip shell (Idle T-5hh75w): no manifest parts yet; the configured
-# values of the form (shape, axes, clearances) live here and nowhere else.
+# robot/body/bom/README.md). The core + hip shell form (Idle T-5hh75w, T-zqs8fr): its configured values (shape, axes, clearances,
+# walls, hardware, colours, print setup) live here; mesh settings, the measured case dimensions, drawing filters and publishing
+# data are named values in pelvis_form.py (CODE).
 schema: cove50-body-definition/1
 definition: pelvis-form
 owner: (set by the owning session)
@@ -70,10 +71,6 @@ config:
   DC_DEPTH: {value: 6.0, unit: "mm", doc: "the corner round grows from RIM_OPEN at the skin to R_DC this far under it (one smootherstep)"}
   R_END: {value: 4.0, unit: "mm", doc: "round of the drum's end at the slot (and fillet of the slot's end wall): the end of the drum reads as a rounded end, not a flat face with a straight edge (3.0 tried 2026-11-28 for the wall under the pitch case: the roll servo case came 0.925 mm to the drum end at the cross step, 1.051 at 4.0; kept, CASE_WALL limits the pocket instead)"}
   BULL: {value: 0.48, unit: "x wall", doc: "where a cut passes through one wall (neck and shoulder openings: WALL; the cap openings for the yaw column: WS; the plug cut-outs in the slot: WL) its edge is a full bull-nose of radius BULL x the wall (a round larger than half the wall leaves a ridge in the middle: 1.2 mm on the 0.85 seam wall did)"}
-  GRID_H: {value: 0.3, unit: "mm", doc: "grid spacing of the moving piece's field (marching cubes; vertices are then moved onto the exact level)"}
-  GRID_H_CORE: {value: 0.35, unit: "mm", doc: "grid spacing of the core's field"}
-  PIECE_FACES: {value: 400000, unit: "triangles", doc: "decimation target of each moving piece's mesh"}
-  CORE_FACES: {value: 900000, unit: "triangles", doc: "decimation target of the core's mesh"}
   X_YAW: {value: 59.0, unit: "mm (x)", doc: "hip yaw axis x (right; left mirrored)"}
   Y_YAW: {value: 2.0, unit: "mm (y)", doc: "hip yaw axis y"}
   Y_P: {value: 2.0, unit: "mm (y)", doc: "hip pitch axis y"}
@@ -109,10 +106,7 @@ config:
   KB_X0: {value: 13.5, unit: "mm (|x|)", doc: "core's back leg opening: the keel's side at the bottom (cells |x| 10.8 to z 219.8; the cradle's back reaches |x| 18.1 from z 219.8: the arch passes it at |x| ~27)"}
   KB_XS: {value: 36.0, unit: "mm (|x|)", doc: "the back arch is level at the hip piece's back cavity edge (Z_P + H_B2) from here out, before the back seam meets the skin (x 37.2 at that height; was 42.0, 2026-11-26, owner 17: the core's edge reached the cavity edge only past the seam, a box step there)"}
   PLUG_PLATE: {value: [55.8, 58.9, -15.0, 19.0, 224.2], unit: "mm [x0, x1, y0, y1, z0]", doc: "the yaw-to-pitch bracket plate (R_hip_yaw_to_pitch_combined, measured on its mesh: a 3.1 mm slab across y from the yaw horn down to z 224.2) passes the front / back ceilings beside the slot's inboard end: cut as a slit with semicircular ends (its own gap PLUG_GAP)"}
-  PLUG_CASE_R: {value: 13.31, unit: "mm", doc: "the pitch case's bottom corners about the pitch axis (measured on its mesh)"}
   PLUG_GAP: {value: 1.0, unit: "mm", doc: "fit gap round the plug parts (0.3 until 2026-11-28: the bracket plate stood 0.09 mm into its slit at y 19, z 234; the pitch case end had 0.3; T-zqs8fr)"}
-  CASE_BODY: {value: [16.65, 57.4, -8.0, 12.0, 209.0, 249.0], unit: "mm [x0, x1, y0, y1, z0, z1]", doc: "the hip pitch ST3025 case body (its STEP, R yaw-link frame; bottom long edges round PLUG_CASE_R about the pitch axis): the pocket and the cap opening keep CASE_GAP from it (case_sd)"}
-  CASE_BOSS: {value: [13.65, 16.65, -0.4, 4.5, 216.5, 221.5], unit: "mm [x0, x1, y0, y1, z0, z1]", doc: "the case's rear bearing boss (its STEP): 45.35..45.42 mm from the yaw axis, so it keeps only what the seam wall leaves (0.36 mm; 1 mm needs S_R + 0.57, which puts the core's seam wall 0.19 mm into battery cells 08 / 09)"}
   CASE_GAP: {value: 1.0, unit: "mm", doc: "clearance the piece keeps from the pitch case (case_pocket_sd: inner walls only, the seam wall is never cut) and round its footprint in the cap opening (owner / lead 2026-11-28, T-zqs8fr: >= 1 mm at standing; the case runs at up to 70 C next to ABS)"}
   CASE_WALL: {value: 1.0, unit: "mm", doc: "wall the piece keeps round the pitch case pocket (case_jacket_sd: the form bulges out where it came closer to the case than CASE_GAP + CASE_WALL; case_pocket_sd never thins a wall below it). 2 lines of the X2D 0.4 nozzle are 0.84 mm; at 0.9 (before 2026-11-28) the walls at the drum's inboard corners read 0.81 (the R_DC round is not an exact distance) and the gap there was 0.88, the drum end's round (R_END) over the case's bottom edges left 0.28 mm gap; with the jacket at 1.0 every pocket wall reads >= 0.76..0.84 at the ring where the case end passes the drum's end wall and the case keeps >= CASE_GAP except at its rear bearing boss (seam-limited, CASE_BOSS)"}
   CAP_OPEN_Z0: {value: 244.0, unit: "mm (z)", doc: "the cap opening for the pitch case cuts from here up (the cap and the seam shoulder only; the drum and the ceilings stay)"}
@@ -135,26 +129,9 @@ config:
   MOUNT_CAP_DZ: {value: 0.3, unit: "mm", doc: "the cap cut over the arms starts this far above the clamp face (the boss's top stays whole)"}
   MOUNT_HEAD: {value: ["ISO 10642", "M3", "ISO 4032"], unit: "[head standard, thread, nut standard]", doc: "hardware of the mount, as the thigh shell's (robot/actuators/interfaces/standard-parts.json); the length is chosen in hip-pieces: the thread through the whole nut, the tip inside the arm"}
   HARDWARE_MATERIAL: {value: Steel 304 sleeve, unit: "materials.json entry", doc: "material of the steel hardware this builder writes (the mount screws, nuts and sleeves) for their mass"}
-  CF_CELLS: {value: ["Honeycomb_Cell_08_*", "Honeycomb_Cell_09_*", "combined__stage2_lower_pelvis_battery_cradle"], unit: "part globs", doc: "conflict drawing, orange: the battery cells between the hips and their cradle"}
-  CF_CELL_ONLY: {value: ["Honeycomb_Cell_08_Lower_Pelvis_?", "Honeycomb_Cell_09_Lower_Pelvis_?"], unit: "part globs", doc: "conflict drawing: the cells the distance to the hip yaw axis is measured from"}
-  CF_HIP: {value: ["?_hip_pitch_ST3025_case", "?_hip_yaw_to_pitch_combined*"], unit: "part globs", doc: "conflict drawing, blue: hip pitch motor cases and yaw-to-pitch parts"}
-  CF_THIGH: {value: ["?_thigh_shell_front", "?_thigh_shell_back"], unit: "part globs", doc: "conflict drawing, dark grey: thigh shells (the right one also ghosted at the deepest library hip pitch)"}
-  PUB_STUDY_ID: {value: pelvis-shell-cheek-hip-tube, unit: "study id", doc: "design-dashboard study the package / record steps publish"}
-  PUB_TITLE: {value: "Pelvis shell: closed core and hip pieces, hip drum with one connector slot", unit: "text", doc: "study title"}
-  PUB_SECTIONS: {value: ["Hip", "Waist / pelvis", "Torso / shell"], unit: "robot sections", doc: "dashboard sections of the study"}
   PUB_NAMES: {value: ["pelvis_core_shell", "R_hip_cheek_shell", "L_hip_cheek_shell"], unit: "part names", doc: "manifest names of the core, the right and the left moving piece (in the order core, R_hip, L_hip)"}
   PUB_LINKS: {value: ["torso", "R_yaw_link", "L_yaw_link"], unit: "links", doc: "owning link of each piece (same order)"}
   PUB_COLORS: {value: [[231, 222, 201, 255], [214, 206, 186, 255], [214, 206, 186, 255]], unit: "rgba", doc: "display colour of each piece (same order)"}
-  PUB_REPLACED: {value: ["center_front_shell", "center_back_shell", "center_back_low_*", "C_T01_chest__T02_back_*", "T02_back_mount*"], unit: "part globs", doc: "parts of the selected body the core replaces (today's centre shells and the screws / nuts that join or mount them), left out of the published body"}
-  PUB_MOTION: {value: ["R_hip_yaw", "R_hip_pitch", "R_hip_roll", "R_knee", "L_hip_yaw", "L_hip_pitch", "L_hip_roll", "L_knee"], unit: "joints", doc: "dashboard sliders"}
-  PUB_POSES:
-    value:
-      - ["Climb step (R hip pitch -85 / roll -30 / yaw 30, knee 95), static export", "climb-step", {R_hip_pitch: -85.0, R_hip_roll: -30.0, R_hip_yaw: 30.0, R_knee: 95.0}]
-      - ["Deep squat (both hips pitch -85, knees 95), static export", "deep-squat", {R_hip_pitch: -85.0, L_hip_pitch: -85.0, R_knee: 95.0, L_knee: 95.0}]
-      - ["R hip yaw 30, static export", "yaw-30", {R_hip_yaw: 30.0}]
-      - ["Legs out (both hips roll -25), static export", "legs-out", {R_hip_roll: -25.0, L_hip_roll: -25.0}]
-    unit: "[label, slug, joint deltas deg]"
-    doc: "posed static GLB views (joint values added to standing)"
 parts:
 - match: R_hip_cheek_shell
   kind: printed

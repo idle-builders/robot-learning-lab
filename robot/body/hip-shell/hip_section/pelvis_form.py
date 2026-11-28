@@ -55,7 +55,45 @@ sys.path.insert(0, str(ROOT / "robot/body/bom"))
 sys.path.insert(0, str(ROOT / "robot/body/fastening"))
 import bom_config as BOM_CONFIG  # noqa: E402
 CFG = BOM_CONFIG.section("pelvis-form")   # configured values: robot/body/hip-shell/hip_section/pelvis_form.bom.yaml config:
-P = {k: BOM_CONFIG.unfrozen(v) if isinstance(v, tuple) else v for k, v in dict(CFG).items()}   # --set what-ifs edit this copy
+# Construction internals, tool settings and publishing data (configured-values rule, owner 2026-11-24: not robot
+# configuration; moved from pelvis_form.bom.yaml config:, values unchanged). Read through pv() like the configured values.
+CODE = {
+    # mm: grid spacing of the moving piece's field (marching cubes; vertices are then moved onto the exact level)
+    "GRID_H": 0.3,
+    # mm: grid spacing of the core's field
+    "GRID_H_CORE": 0.35,
+    # triangles: decimation target of each moving piece's mesh
+    "PIECE_FACES": 400000,
+    # triangles: decimation target of the core's mesh
+    "CORE_FACES": 900000,
+    # mm [x0, x1, y0, y1, z0, z1]: the hip pitch ST3025 case body (its STEP, R yaw-link frame; bottom long edges round PLUG_CASE_R about the pitch axis): the pocket and the cap opening keep CASE_GAP from it (case_sd)
+    "CASE_BODY": (16.65, 57.4, -8.0, 12.0, 209.0, 249.0),
+    # mm [x0, x1, y0, y1, z0, z1]: the case's rear bearing boss (its STEP): 45.35..45.42 mm from the yaw axis, so it keeps only what the seam wall leaves (0.36 mm; 1 mm needs S_R + 0.57, which puts the core's seam wall 0.19 mm into battery cells 08 / 09)
+    "CASE_BOSS": (13.65, 16.65, -0.4, 4.5, 216.5, 221.5),
+    # mm: the pitch case's bottom corners about the pitch axis (measured on its mesh)
+    "PLUG_CASE_R": 13.31,
+    # part globs: conflict drawing, orange: the battery cells between the hips and their cradle
+    "CF_CELLS": ('Honeycomb_Cell_08_*', 'Honeycomb_Cell_09_*', 'combined__stage2_lower_pelvis_battery_cradle'),
+    # part globs: conflict drawing: the cells the distance to the hip yaw axis is measured from
+    "CF_CELL_ONLY": ('Honeycomb_Cell_08_Lower_Pelvis_?', 'Honeycomb_Cell_09_Lower_Pelvis_?'),
+    # part globs: conflict drawing, blue: hip pitch motor cases and yaw-to-pitch parts
+    "CF_HIP": ('?_hip_pitch_ST3025_case', '?_hip_yaw_to_pitch_combined*'),
+    # part globs: conflict drawing, dark grey: thigh shells (the right one also ghosted at the deepest library hip pitch)
+    "CF_THIGH": ('?_thigh_shell_front', '?_thigh_shell_back'),
+    # study id: design-dashboard study the package / record steps publish
+    "PUB_STUDY_ID": 'pelvis-shell-cheek-hip-tube',
+    # text: study title
+    "PUB_TITLE": 'Pelvis shell: closed core and hip pieces, hip drum with one connector slot',
+    # robot sections: dashboard sections of the study
+    "PUB_SECTIONS": ('Hip', 'Waist / pelvis', 'Torso / shell'),
+    # part globs: parts of the selected body the core replaces (today's centre shells and the screws / nuts that join or mount them), left out of the published body
+    "PUB_REPLACED": ('center_front_shell', 'center_back_shell', 'center_back_low_*', 'C_T01_chest__T02_back_*', 'T02_back_mount*'),
+    # joints: dashboard sliders
+    "PUB_MOTION": ('R_hip_yaw', 'R_hip_pitch', 'R_hip_roll', 'R_knee', 'L_hip_yaw', 'L_hip_pitch', 'L_hip_roll', 'L_knee'),
+    # [label, slug, joint deltas deg]: posed static GLB views (joint values added to standing)
+    "PUB_POSES": (('Climb step (R hip pitch -85 / roll -30 / yaw 30, knee 95), static export', 'climb-step', {'R_hip_pitch': -85.0, 'R_hip_roll': -30.0, 'R_hip_yaw': 30.0, 'R_knee': 95.0}), ('Deep squat (both hips pitch -85, knees 95), static export', 'deep-squat', {'R_hip_pitch': -85.0, 'L_hip_pitch': -85.0, 'R_knee': 95.0, 'L_knee': 95.0}), ('R hip yaw 30, static export', 'yaw-30', {'R_hip_yaw': 30.0}), ('Legs out (both hips roll -25), static export', 'legs-out', {'R_hip_roll': -25.0, 'L_hip_roll': -25.0})),
+}
+P = {k: BOM_CONFIG.unfrozen(v) if isinstance(v, tuple) else v for k, v in {**CODE, **dict(CFG)}.items()}   # --set what-ifs edit this copy
 
 
 def pv(p=None):
