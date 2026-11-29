@@ -13,7 +13,7 @@ case, its holes and the hip piece's mount stay where they are, T-zqs8fr).
 
   yaw horn   4 x ST3215.horn+y.n (aluminium, tapped through the 2.5 mm flange, reference engagement 2.5 mm): the head seat
              sits at opening - (L - point - reference engagement) of the standard length L (screw_plan.choose_length); the
-             deck's underside is that seat plane, the 4.5 x 3.2 sleeve runs from it to the horn face. The drum (DECK_HUB_R
+             deck's underside is that seat plane, the 4.5 x 3.2 sleeve runs from it to the horn face. The drum (DRUM_R
              above the deck, under the spine chassis's hole) and the deck's hub disc (hub_radius: bolt circle + sleeve + 2.75)
              carry the sleeves; a centre pocket (HUB_POCKET_R) takes the horn's centre screw head.
   windows    the two screws on the plate's plane (yaw axes (59, -5) / (59, 9)) sit in windows through the plate under the
@@ -59,23 +59,17 @@ PART, SLEEVES = "hip_yaw_to_pitch_combined", "hip_yaw_to_pitch_combined_steel_sl
 
 # configured values (hip_yaw_screws.bom.yaml config: the design decisions; unit and doc there)
 R_SLEEVE_YAW, R_SLEEVE_FRONT = CFG["R_SLEEVE_YAW"], CFG["R_SLEEVE_FRONT"]
-HUB_POCKET_R, DECK_HUB_R, DECK_TOP = CFG["HUB_R"], CFG["DECK_R"], CFG["DECK_TOP"]
-FOOT_ROUND = CFG["FOOT_ROUND"]
-EAR_R = 1.7                 # round of the plate's +y inboard vertical edge (the ear) next to the spine chassis tab
-ARM_EDGE_R, ARM_END_R, NUT_LIP = CFG["ARM_EDGE_R"], CFG["ARM_END_R"], CFG["NUT_LIP"]
-ARM_SLEEVE_CLEAR = 0.2      # radial, the arm floor's bore round the hip piece's locating sleeve (mid slide-fit band 0.15-0.35)
-ARM_SCREW_END_R = 0.9        # the mount arms' screw-end edge rounds: 0.7 mm flat over the 1.6 mm nut-pocket roof
-PLATE_X, PLATE_Y, PLATE_BOTTOM = (55.8, 58.8), (-15.0, 19.0), 224.2   # plate faces (inboard / outboard), ends, bottom
-ARCH_R = 10.0               # the plate's U round the pitch output (r 9.1-9.4), about the pitch axis
-CASE_RELIEF = (1.0, 249.4)  # beside / above the case's horn-end face (y -8..12, top z 249.0): margin in y, top z of the relief
-WINDOW_CLEAR, WINDOW_BOTTOM = 0.6, 251.5      # round the M3 heads (R 2.75) in the plate's windows; their bottom (z)
-GUSSET_FOOT_Z, GUSSET_REACH_X = 251.5, 73.0   # side gussets: hypotenuse from the plate face (z) out through the deck's edge (x at the deck's underside)
-RIB_INSET = 2.0                                # gussets and web stand this far in from the window walls (room for both rounds)
-DECK_X1, DECK_CUT = 71.5, ((67.6, -15.0), (71.5, -8.607))   # deck's +x face; its -y corner cut (mirrored about the hub axis)
-PLAN_R, EDGE_R = 3.0, (0.42, 1.0)             # plan corner radius; 3D edge rounds convex / concave (kit bevel_3d)
-HUB_STACK = 12.0                               # least horn face to deck underside (mm): M3x16, stack 13.0
-STAGES = {}                                    # intermediate solids of the last build_right (inspection)
-POCKET_FLOOR_T = 1.3                           # deck under the hub-centre pocket (mm): over two print lines (2 x 0.62)
+HUB_STACK, HUB_POCKET_R, POCKET_FLOOR_T = CFG["HUB_STACK"], CFG["HUB_POCKET_R"], CFG["POCKET_FLOOR_T"]
+DRUM_R, DECK_TOP, DECK_X1, DECK_CUT = CFG["DRUM_R"], CFG["DECK_TOP"], CFG["DECK_X1"], CFG["DECK_CUT"]
+PLATE_X, PLATE_Y, PLATE_BOTTOM = CFG["PLATE_X"], CFG["PLATE_Y"], CFG["PLATE_BOTTOM"]
+ARCH_R, CASE_RELIEF = CFG["ARCH_R"], CFG["CASE_RELIEF"]
+WINDOW_CLEAR, WINDOW_BOTTOM = CFG["WINDOW_CLEAR"], CFG["WINDOW_BOTTOM"]
+GUSSET_FOOT_Z, GUSSET_REACH_X, RIB_INSET = CFG["GUSSET_FOOT_Z"], CFG["GUSSET_REACH_X"], CFG["RIB_INSET"]
+PLAN_R, OPENING_R, EDGE_R = CFG["PLAN_R"], CFG["OPENING_R"], CFG["EDGE_R"]
+FOOT_ROUND, EAR_R = CFG["FOOT_ROUND"], CFG["EAR_R"]
+ARM_EDGE_R, ARM_END_R, ARM_SCREW_END_R = CFG["ARM_EDGE_R"], CFG["ARM_END_R"], CFG["ARM_SCREW_END_R"]
+ARM_SLEEVE_CLEAR, NUT_LIP = CFG["ARM_SLEEVE_CLEAR"], CFG["NUT_LIP"]
+STAGES = {}                 # construction: intermediate solids of the last build_right (inspection)
 
 
 def window_stack(length, point, ref):
@@ -354,7 +348,7 @@ def build_right():
     top = [(y0, DECK_TOP), (y1, DECK_TOP)]                                # square: the deck's corners continue them
     arch_ends = [(py + s * float(np.sqrt(ARCH_R ** 2 - (PLATE_BOTTOM - pz) ** 2)), PLATE_BOTTOM) for s in (-1, 1)]
     face = K.fillet_2d(face, FOOT_ROUND, r_inner=FOOT_ROUND, skip_xy=top + arch_ends)
-    face = K.fillet_2d(face, 1.0, r_inner=1.0, skip_xy=top + [(y0, PLATE_BOTTOM), (y1, PLATE_BOTTOM)])
+    face = K.fillet_2d(face, OPENING_R, r_inner=OPENING_R, skip_xy=top + [(y0, PLATE_BOTTOM), (y1, PLATE_BOTTOM)])
     plate = K._common().extrude_xy_to_x(face, *PLATE_X)
     # relief round the case's horn-end face: the plate's inner face 0.02 off it there, PLATE_X[0] beside it
     case = body.mesh("R_hip_pitch_ST3025_case").bounds
@@ -370,11 +364,11 @@ def build_right():
     # windows: the two screws on the plate's plane, their heads under the deck, WINDOW_CLEAR round them
     win = [(x, y) for x, y in axes if abs(x - hub[0]) < 1.0]
     wins = [K._common().extrude_xy_to_x(K.rounded_rect(y - head_r - WINDOW_CLEAR, y + head_r + WINDOW_CLEAR, WINDOW_BOTTOM,
-                                                     seat + 3.0, 1.0), PLATE_X[0] - 1.0, PLATE_X[1] + 1.0) for x, y in win]
+                                                     seat + 3.0, OPENING_R), PLATE_X[0] - 1.0, PLATE_X[1] + 1.0) for x, y in win]
     plate = K.largest(K.boolean("cut", plate, [relief] + wins))
 
     # ---- 2. deck: x-y outline (the plate's top, out to DECK_X1, its +x corners cut, and the hub disc hub_radius about the
-    # yaw axis), plan corners PLAN_R, from the seat plane to DECK_TOP; the drum DECK_HUB_R above it up to the horn face
+    # yaw axis), plan corners PLAN_R, from the seat plane to DECK_TOP; the drum DRUM_R above it up to the horn face
     from build123d import Polygon
     (cx0, cy0), (cx1, cy1) = DECK_CUT
     mir = lambda yy: 2 * hub[1] - yy
@@ -387,7 +381,7 @@ def build_right():
     meet = [(PLATE_X[0], hub[1] + s_ * float(np.sqrt(hub_disc_r ** 2 - (hub[0] - PLATE_X[0]) ** 2))) for s_ in (-1, 1)]
     deck_face = K.fillet_2d(deck_face, PLAN_R, r_inner=PLAN_R, skip_xy=[(PLATE_X[0], y0), (PLATE_X[0], y1)] + meet)
     deck = K.extrude_z(deck_face, seat, DECK_TOP)
-    drum = K.cyl((hub[0], hub[1], DECK_TOP - 0.5), (hub[0], hub[1], yaw_top), DECK_HUB_R)
+    drum = K.cyl((hub[0], hub[1], DECK_TOP - 0.5), (hub[0], hub[1], yaw_top), DRUM_R)
     deck_prism = K.extrude_z(deck_face, PLATE_BOTTOM, DECK_TOP)
 
     # ---- 3. gussets: side ones beside the windows, the web under the hub between them (x-z triangles across y), kept
