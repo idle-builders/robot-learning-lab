@@ -27,6 +27,14 @@ generators:
   notes: New Stage 4 / Stage 5 roll-flip connectors (B-rep) and sleeves; imports the thigh shell's SURF skin from robot/body/leg/thigh_shell.py.
   after:
   - shell-pass
+compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
+- id: roll-servos
+  into: roll-flip
+  call: robot/body/leg/build_upper_hip_connectors.py:swap_roll_servos
+  takes: parts
+  after: [held-parts]
+  needs: [roll-flip-cad]
+  notes: the hip-roll ST3215 rows replaced by the STS3250 STEP members (case turned with the thigh, horn, shaft, idler) that roll-flip-cad placed
 parts:
 - match: R_shin_combined
   kind: printed
@@ -373,7 +381,7 @@ parts:
     R_thigh_roll_flip_steel_sleeves:
       class: press
       doc: pressed 304 sleeves, bore = sleeve OD in CAD (0.0 mm); the press band holds the printer's hole offset once a coupon measures it
-    R_roll_servo_case_reference:
+    R_roll_STS3250_case:
       class: press
       doc: 'bolted seat: the plates'' inner faces on the case ear faces, the walls on its end faces (0.0 mm at standing); fit_classes.json has
         no seat class, the press band [-0.15, 0] is the one that holds a zero gap'
@@ -630,7 +638,7 @@ parts:
     L_thigh_roll_flip_steel_sleeves:
       class: press
       doc: pressed 304 sleeves, bore = sleeve OD in CAD (0.0 mm); the press band holds the printer's hole offset once a coupon measures it
-    L_roll_servo_case_reference:
+    L_roll_STS3250_case:
       class: press
       doc: 'bolted seat: the plates'' inner faces on the case ear faces, the walls on its end faces (0.0 mm at standing); fit_classes.json has
         no seat class, the press band [-0.15, 0] is the one that holds a zero gap'
@@ -856,14 +864,14 @@ parts:
       class: press
       doc: 'bolted seat: the land on the pitch output wheel face (0.0 mm); fit_classes.json has no seat class, the press band [-0.15, 0]
         holds a zero gap'
-    R_roll_upper_horn_reference:
+    R_roll_STS3250_horn:
       class: slide
-      doc: 'design kit "seated faces: arm on horn or idler face, 0.1 mm per side" (RF5_RUN_FIT): the horn + idler unit slides into the U and
-        the four screws close the 0.1 mm; the slide band starts at 0.15, so it reads -0.05 mm outside by design'
-    R_roll_passive_idler_reference:
+      doc: 'running fit RF5_RUN_FIT 0.2 mm per side between the front arm and the STS3250 horn face: the servo unit slides up into the U and
+        the four horn screws close it (the design kit''s seated faces are 0.1 mm per side; 0.2 sits inside the slide band 0.15-0.35)'
+    R_roll_STS3250_idler:
       class: slide
-      doc: as the horn (RF5_RUN_FIT 0.1 mm per side, closed by the three idler screws)
-    R_roll_servo_case_reference:
+      doc: as the horn (RF5_RUN_FIT 0.2 mm per side, closed by the three idler screws)
+    R_roll_STS3250_case:
       class: slide
       doc: 'running fit on the roll axis: the case''s rear stub (r 3.0) turns in the rear arm''s centre hole (RF_ROLL_CENTRE_R_REAR 3.3) and
         stub slot; coaxial, so the 0.3 mm stays over the whole roll range'
@@ -1056,14 +1064,14 @@ parts:
       class: press
       doc: 'bolted seat: the land on the pitch output wheel face (0.0 mm); fit_classes.json has no seat class, the press band [-0.15, 0]
         holds a zero gap'
-    L_roll_upper_horn_reference:
+    L_roll_STS3250_horn:
       class: slide
-      doc: 'design kit "seated faces: arm on horn or idler face, 0.1 mm per side" (RF5_RUN_FIT): the horn + idler unit slides into the U and
-        the four screws close the 0.1 mm; the slide band starts at 0.15, so it reads -0.05 mm outside by design'
-    L_roll_passive_idler_reference:
+      doc: 'running fit RF5_RUN_FIT 0.2 mm per side between the front arm and the STS3250 horn face: the servo unit slides up into the U and
+        the four horn screws close it (the design kit''s seated faces are 0.1 mm per side; 0.2 sits inside the slide band 0.15-0.35)'
+    L_roll_STS3250_idler:
       class: slide
-      doc: as the horn (RF5_RUN_FIT 0.1 mm per side, closed by the three idler screws)
-    L_roll_servo_case_reference:
+      doc: as the horn (RF5_RUN_FIT 0.2 mm per side, closed by the three idler screws)
+    L_roll_STS3250_case:
       class: slide
       doc: 'running fit on the roll axis: the case''s rear stub (r 3.0) turns in the rear arm''s centre hole (RF_ROLL_CENTRE_R_REAR 3.3) and
         stub slot; coaxial, so the 0.3 mm stays over the whole roll range'
@@ -1188,6 +1196,41 @@ parts:
       length_mm: 8.5
     supplier: unknown
     part_number: unknown
+  section: Hip
+- match:
+  - R_roll_STS3250_case
+  - L_roll_STS3250_case
+  kind: purchased
+  line: servo:Feetech-STS3250-strong-tier
+  name: Feetech STS3250 (strong tier)
+  make_buy: buy
+  quantity: 2
+  supplier: Feetech
+  part_number: ST-3250-C001
+  notes: 'The hip-roll servo bought (owner M-9rs2qt: hip roll = strong tier): the case solids of its STEP (standard-parts.json STS3250, case
+    exterior + case screws), placed by build_upper_hip_connectors.py (roll-flip-cad, rf_servo_transforms) with the transform registered on the
+    shell-pass ST3215 rows (same case frame), turned with the thigh; the left one is the same servo placed properly (no mirror). Feetech is the
+    maker; no single seller recorded. supplier from robot/model/motor-map/motor-map.json (tiers.strong.part: "sellers also list C002";
+    price_basis names AliExpress and OpenELAB listings) and robot/actuators/catalog.yaml (feetech-sts3250-c001).'
+  exact_fit:
+    min_solid_mm3: 1000.0
+  heat_source:
+    kind: servo_case
+  section: Hip
+- match:
+  - R_roll_STS3250_horn
+  - R_roll_STS3250_shaft
+  - R_roll_STS3250_idler
+  - L_roll_STS3250_horn
+  - L_roll_STS3250_shaft
+  - L_roll_STS3250_idler
+  kind: included
+  line: servo-horns-idlers
+  name: Servo horns and idlers (supplied with each servo)
+  make_buy: included
+  quantity: 6
+  notes: 'Come in the STS3250 box: the horn, the output shaft (the STEP''s shaft less the horn, it turns with the horn) and the idler of each
+    hip-roll servo, its own STEP members (build_upper_hip_connectors.py roll-flip-cad); listed so every CAD part has a line.'
   section: Hip
 assembly:
   steps:
@@ -1382,14 +1425,6 @@ config:
     value: 73.15
     unit: mm
     doc: Lateral face (x) of the knee ST3025 case = clamping face of the lateral cheek.
-  RF5_HORN_FACE_Y:
-    value: -12.0
-    unit: mm
-    doc: Outer face (y) of the roll horn, the front arm's clamping face (largest flat face of the shell-pass mesh; the horn mesh matches the official STS3250 model to 0.04 mm RMS; its defined holes open 0.4 mm into it, at -11.6).
-  RF5_IDLER_FACE_Y:
-    value: 25.25
-    unit: mm
-    doc: Outer face (y) of the roll idler, the rear arm's clamping face (holes open at 25.0).
   RF5_WHEEL_FACE_X:
     value: 61.0
     unit: mm
@@ -1643,9 +1678,14 @@ config:
     unit: mm (ISO 7380-1 M3 length per screw group)
     doc: 'Stage 5 screw lengths (Idle T-sgms6h). Each screw sits at its defined hole (connector_screws.json hip_pitch_to_roll_roll_flip) and the clamped stack is L - point - reference engagement: pitch wheel stack 8.55 (2.95 engaged), roll horn 5.0 and idler 5.4 (2.5 / 2.1 engaged = the flange thickness, M-fkyw37; tip at the flange back).'
   RF5_RUN_FIT:
-    value: 0.1
+    value: 0.2
     unit: mm
-    doc: 'Free-state gap per side between each arm and the horn / idler face (design kit: seated faces 0.1 mm per side): the horn + idler unit slides into the U (0.20 mm over the 37.25 mm stack covers the printer''s +-0.1 mm), the screws close it and the heads land on the nominal seats (engagement 2.5 / 2.1 when clamped; the CAD shows the free state, 2.4 / 2.0). Closing it bends each arm about 0.1 mm (about 20-25 N per arm, 8-9 MPa at the neck root).'
+    doc: 'Running fit per side between each arm''s inner face and the STS3250 horn / idler face (the defined holes'' openings): the servo unit
+      slides up between the arms (0.40 mm over the 36.6 mm span covers the printer''s +-0.1 mm; the slide fit class, 0.15-0.35 mm). The head
+      seats stay nominal (opening + stack), so in the free state each screw engages its full reference (horn 2.5, idler 2.1 mm, the
+      flanges); tightened, each arm closes the 0.2 mm (about 40-50 N per arm, 16-18 MPa at the neck root, scaled from 0.1 mm) and the screw''s
+      point goes 0.2 mm further past the flange (room behind it to the case: horn 1.8 mm, idler 1.2 mm, point 0.5 mm). The design kit''s
+      SEAT_FIT is 0.1 mm per side: this is the departure, so the fit sits inside the slide band (0.1 read 0.05 mm under it).'
   RF5_REAR_CHAMFER_YZ:
     value: [[31.5, 210.49], [22.0, 216.75], [19.5, 224.5]]
     unit: mm (y, z)

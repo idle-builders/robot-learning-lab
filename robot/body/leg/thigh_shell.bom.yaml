@@ -139,10 +139,10 @@ parts:
       about each post axis, left out), against GAP 1.5 + the skin containment margin of the build (radial margin min 1.0 mm).'
     parts:
     - R_thigh_roll_flip
-    - R_roll_servo_case_reference
+    - R_roll_STS3250_case
     - R_knee_ST3025_case
-    - R_roll_upper_horn_reference
-    - R_roll_passive_idler_reference
+    - R_roll_STS3250_horn
+    - R_roll_STS3250_idler
     axis_xy_mm:
     - 55.0
     - 5.0
@@ -223,10 +223,10 @@ parts:
       about each post axis, left out), against GAP 1.5 + the skin containment margin of the build (radial margin min 1.0 mm) (mirror of the R shell''s setting).'
     parts:
     - L_thigh_roll_flip
-    - L_roll_servo_case_reference
+    - L_roll_STS3250_case
     - L_knee_ST3025_case
-    - L_roll_upper_horn_reference
-    - L_roll_passive_idler_reference
+    - L_roll_STS3250_horn
+    - L_roll_STS3250_idler
     axis_xy_mm:
     - -55.0
     - 5.0
@@ -305,10 +305,10 @@ parts:
       about each post axis, left out), against GAP 1.5 + the skin containment margin of the build (radial margin min 1.0 mm).'
     parts:
     - R_thigh_roll_flip
-    - R_roll_servo_case_reference
+    - R_roll_STS3250_case
     - R_knee_ST3025_case
-    - R_roll_upper_horn_reference
-    - R_roll_passive_idler_reference
+    - R_roll_STS3250_horn
+    - R_roll_STS3250_idler
     axis_xy_mm:
     - 55.0
     - 5.0
@@ -385,10 +385,10 @@ parts:
       about each post axis, left out), against GAP 1.5 + the skin containment margin of the build (radial margin min 1.0 mm) (mirror of the R shell''s setting).'
     parts:
     - L_thigh_roll_flip
-    - L_roll_servo_case_reference
+    - L_roll_STS3250_case
     - L_knee_ST3025_case
-    - L_roll_upper_horn_reference
-    - L_roll_passive_idler_reference
+    - L_roll_STS3250_horn
+    - L_roll_STS3250_idler
     axis_xy_mm:
     - -55.0
     - 5.0
@@ -847,7 +847,7 @@ config:
     unit: mm
     doc: 'Clearance of the shell''s edges from the moving neighbours: the yellow pitch-to-roll arms (slot sweep over ROLL_SWEEP_DEG), the green connector / hip-pitch motor rim (green_rim) and the lower-leg parts swept over the knee range (also the clearance shin-cover keeps from the thigh hardware).'
   COVERED:
-    value: [R_thigh_roll_flip, R_roll_servo_case_reference, R_knee_ST3025_case, R_roll_upper_horn_reference, R_roll_passive_idler_reference]
+    value: [R_thigh_roll_flip, R_roll_STS3250_case, R_knee_ST3025_case, R_roll_STS3250_horn, R_roll_STS3250_idler]
     unit: part names (right leg; the left shell mirrors)
     doc: 'Parts the shell encloses: the skin holds each of them + GAP + WALL (station hulls). The knee output horn is on R_shin and ends at z 132.4, below the tube: it is not covered (hulling it made a lip at the knee end).'
   SURF_Z:

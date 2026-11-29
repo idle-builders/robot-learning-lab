@@ -3,10 +3,11 @@ and thigh-shell scripts import (kit, closed(), library_poses(), merge(), save_np
 the mass / COM report, and thin wrappers that run the shared checks (robot/body/checks/run.py) and write their results into
 artifacts/robot/body/leg/roll-flip/report.json in the sections the roll-flip publication reads.
 
-  manifest  assembly-manifest variant next to the shell-pass one (assembly-parts-roll-flip.json): case turned and
-            moved to the roll link, horn / idler to the pitch link, new Stage 4 / 5 in place of the selected ones;
-            it starts from the shell-pass manifest, so run `thigh_shell.py build` and then `thigh_shell.py shin-cover`
-            after it (they put the blue thigh shells and the trimmed shin back cover back into the variant)
+  manifest  assembly-manifest variant next to the shell-pass one (assembly-parts-roll-flip.json): new Stage 4 / 5 in place
+            of the selected ones, the STS3250 roll servo (compose entry roll-servos: case on the roll link, horn / shaft /
+            idler on the pitch link) and the other sections' compose entries; it starts from the shell-pass manifest and
+            nothing else, so `thigh_shell.py build` and then `thigh_shell.py shin-cover` run after it (make.py does) and
+            put the blue thigh shells and the trimmed shin back cover into the variant
   mass      masses of new vs old parts; mass, COM and inertia of R_pitch_link and R_roll_link before and after
   fit       wrapper: checks `fit` (exact B-rep, --poses fit) of the roll-flip Stage 4 / 5 -> report.fit_brep.worst_by_pair
             (--stage5-only: Stage 5 only, Stage 4 rows kept from the previous report)
@@ -59,7 +60,6 @@ VARIANT = SHELL_PASS.with_name("assembly-parts-roll-flip.json")
 MOVED = OUT / "parts" / "moved"
 NEW4, NEW5 = "thigh_roll_flip", "hip_pitch_to_roll_roll_flip"
 OLD4, OLD5 = "thigh_combined", "hip_pitch_to_roll_combined"
-CASE = "roll_servo_case_reference"
 COVERS = ("thigh_front_hard_cover", "thigh_back_hard_cover")
 
 
@@ -198,49 +198,6 @@ def add_hip_screws(man):
     return [f"{r['name']}: {r['screw_plan']['thread_label']}x{r['screw_plan']['length_mm']:g} ({r['screw_plan']['head_standard']}) into {r['screw_plan']['hole_id']}" for r in srows]
 
 
-def _keep_shell_step_rows(man):
-    """Carry the outputs of `thigh_shell.py build` / `shin-cover` over from the previous variant manifest, so a manifest
-    rebuild without those two steps no longer drops the blue thigh shells and their post hardware or restores the
-    untrimmed shin back cover (it did on 2026-11-21). A row is carried only while it still matches its source in the
-    new manifest (the trimmed cover's trim_source_mesh, the drilled shin frame's pilot_source_step); otherwise the new
-    row stays and a warning says to rerun the shell steps. Rerun them whenever Stage 4 or a covered part changes."""
-    if not VARIANT.exists():
-        return ["WARNING no previous variant manifest: run thigh_shell.py build and shin-cover"]
-    prev = {p["name"]: p for p in json.loads(VARIANT.read_text())["parts"]}
-    cur = {p["name"]: p for p in man["parts"]}
-    log = []
-
-    def shell_row(n):
-        b = n[2:]
-        return (b in ("thigh_shell_front", "thigh_shell_back", "thigh_shell_front_steel_sleeves", "thigh_shell_back_steel_sleeves")
-                or b.startswith(("Thigh_carrier_shell_thigh_front_", "Thigh_rear_carrier_shell_thigh_back_", "shin_back_cover_PA2")))
-    carried = [p for n, p in prev.items() if shell_row(n) and n not in cur]
-    if not any(p["name"][2:] in ("thigh_shell_front", "thigh_shell_back") for p in carried + list(cur.values())):
-        log.append("WARNING the previous manifest has no thigh shells: run thigh_shell.py build and shin-cover")
-    parts = list(man["parts"])
-    if any(p["name"][2:] == "thigh_shell_front" for p in carried):
-        parts = [p for p in parts if p["name"][2:] not in ("thigh_front_hard_cover", "thigh_back_hard_cover")]
-    if any(p["name"][2:].startswith("shin_back_cover_PA2") for p in carried):
-        parts = [p for p in parts if not p["name"][2:].startswith("Shin_carrier_shell_shin_back")]
-    for i, p in enumerate(parts):
-        q = prev.get(p["name"])
-        if not q:
-            continue
-        if q.get("trim_source_mesh") and q["trim_source_mesh"] == p.get("mesh"):
-            parts[i] = copy.deepcopy(q); log.append(f"{p['name']}: trimmed shin back cover carried over (shin-cover output)")
-        elif q.get("trim_source_mesh"):
-            log.append(f"WARNING {p['name']}: its source changed, untrimmed row kept: run thigh_shell.py shin-cover")
-        if q.get("pilot_source_step") and q["pilot_source_step"] == p.get("native_step"):
-            parts[i] = copy.deepcopy(q); log.append(f"{p['name']}: drilled shin frame carried over (shin-cover output)")
-        elif q.get("pilot_source_step"):
-            log.append(f"WARNING {p['name']}: its source changed, undrilled frame kept: run thigh_shell.py shin-cover")
-    man["parts"] = parts + [copy.deepcopy(p) for p in carried]
-    if carried:
-        log.append(f"{len(carried)} thigh-shell / shin-cover rows carried over from the previous manifest "
-                   "(rerun thigh_shell.py build and shin-cover when Stage 4 or a covered part changed)")
-    return log
-
-
 def build_manifest():
     man = json.loads(SHELL_PASS.read_text())
     cad = json.loads((OUT / "cad-manifest.json").read_text())
@@ -255,13 +212,13 @@ def build_manifest():
         if base.startswith(OLD_KNEE_SCREWS) or _generated(n):
             log.append(f"{n}: legacy screw, replaced by the one generated from its defined hole"); continue
         q = copy.deepcopy(p)
-        if base == CASE or base.startswith("A13_roll_face"):
+        if base.startswith("A13_roll_face"):
             m = body.mesh(n).copy(); m.apply_transform(turn_T(s[0]))
             q.update(save_npz(n, m)); q["owning_link"] = f"{s}roll_link"
             q["roll_flip"] = f"turned {B.RF_TURN_DEG:+.0f} deg about the roll axis (Ry, URDF sign), rides with the thigh"
             q.pop("placement_offset_mm", None)
             log.append(f"{n}: turned, now on {q['owning_link']}")
-        elif base in ("roll_upper_horn_reference", "roll_passive_idler_reference") or base.startswith("A9_hip_M3x4"):
+        elif base.startswith("A9_hip_M3x4"):
             q["owning_link"] = f"{s}pitch_link"; q["roll_flip"] = "unchanged place, bolted to the new Stage 5 (pitch link)"
             log.append(f"{n}: now on {q['owning_link']}")
         elif "Thigh_carrier_shell" in n or "Thigh_rear_carrier_shell" in n:
@@ -286,7 +243,9 @@ def build_manifest():
     sys.path.insert(0, str(ROOT / "robot/body/bom"))
     import compose
     log += compose.apply("roll-flip", man)
-    log += _keep_shell_step_rows(man)
+    # written from its inputs only: the thigh shells and the trimmed / drilled shin rows come from thigh-shell and shin-cover,
+    # which run after this generator on this manifest (the previous variant's rows were carried over until 2026-11-29, so
+    # thigh-shell read the shin frame shin-cover had drilled in the run before: a feedback loop through the chain)
     parts = man["parts"]
     man["study_id"] = man["result_id"] = "cove50-hip-roll-flip"
     man["roll_flip"] = dict(idle_task="T-fs5v6d", owner=["D-12", "D-13"], source_manifest=str(SHELL_PASS.relative_to(ROOT)),
@@ -294,9 +253,6 @@ def build_manifest():
                             cad_manifest=str((OUT / "cad-manifest.json").relative_to(ROOT)), changes=log,
                             note="Kinematics (joints, ranges, URDF) unchanged; only part placement and ownership change. "
                                  "Thigh hard covers are the selected ones and are being redesigned.")
-    prev_rf = json.loads(VARIANT.read_text()).get("roll_flip", {}) if VARIANT.exists() else {}
-    if "thigh_shell" in prev_rf and any(p["name"][2:] == "thigh_shell_front" for p in parts):
-        man["roll_flip"]["thigh_shell"] = prev_rf["thigh_shell"]     # written by thigh_shell.py build; kept with its rows
     VARIANT.write_text(json.dumps(man, indent=1) + "\n")
     print(f"wrote {VARIANT.relative_to(ROOT)} ({len(parts)} parts)")
     for line in log:
