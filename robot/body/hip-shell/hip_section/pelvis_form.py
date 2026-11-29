@@ -562,6 +562,11 @@ def _skin_tree(q):
     return _SKT[key]
 
 
+SKIN_PLANE_IN = 3.0   # mm: inside the skin, the tangent-plane distance is used this deep (beyond a wall's 2.0 mm): the distance to the
+                      # nearest of the dense points rippled +-0.15 mm at 2 mm depth under the flat top (its rings lie ~1.2 mm apart in
+                      # plan), which grooved the core's inner top face and left 0.005 mm slivers by the neck opening (2026-11-29)
+
+
 def sd_skin(q, X, band=6.0):
     """Signed distance (+ outside) to the outer skin: within `band` of it the distance to the tangent plane of the nearest
     of the dense exact skin points (error well under 0.01 mm), further out first order (rho - 1) / |grad rho|; the sign
@@ -582,7 +587,8 @@ def sd_skin(q, X, band=6.0):
         w = np.where(np.isfinite(dist), np.exp(-0.5 * ((np.where(np.isfinite(dist), dist, 0) - np.where(far, 0, dist[:, 0])[:, None]) / 0.12) ** 2), 0.0)
         dp = np.abs((w * dp).sum(1) / np.maximum(w.sum(1), 1e-12))
         s_ = np.where(f0[sel] > 0, 1.0, -1.0)
-        d[sel] = np.where(far, s_ * np.maximum(np.abs(d[sel]), band), s_ * np.where(dist[:, 0] < 1.0, dp, dist[:, 0]))
+        near = dist[:, 0] < np.where(s_ < 0, SKIN_PLANE_IN, 1.0)
+        d[sel] = np.where(far, s_ * np.maximum(np.abs(d[sel]), band), s_ * np.where(near, dp, dist[:, 0]))
     return d
 
 
@@ -688,7 +694,12 @@ def output_passage_sd(q, X):
     x0, x1, y0, y1, top = OUTPUT_BOX
     d = np.abs(X[:, :2] - [(x0 + x1) / 2, (y0 + y1) / 2]) - [(x1 - x0) / 2 + g, (y1 - y0) / 2 + g]
     rect = np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0)
-    return np.maximum.reduce([rect, (top + g) - X[:, 2], X[:, 2] - (q["Z_CAP"] - COLUMN_BELOW + 1.0)])
+    # its outboard end slopes out 45 deg above the front ceiling's underside: the piece prints up +x, and the vertical end face
+    # (x 64) under the ceilings was a 3.8 mm2 ceiling over nothing (floating, one-layer slivers at the layer x 64.0, 2026-11-29)
+    end = (X[:, 0] - (x1 + g)) * np.sqrt(0.5) - np.maximum(X[:, 2] - (q["Z_P"] + q["H_F"]), 0.0) * np.sqrt(0.5)
+    ext = np.maximum.reduce([np.abs(X[:, 1] - (y0 + y1) / 2) - ((y1 - y0) / 2 + g), (x1 + g) - X[:, 0], end])
+    cut = np.minimum(rect, ext)
+    return np.maximum.reduce([cut, (top + g) - X[:, 2], X[:, 2] - (q["Z_CAP"] - COLUMN_BELOW + 1.0)])
 
 
 def case_sd(q, X, sweep=False):
@@ -759,6 +770,33 @@ def cap_open_sd(q, X, boss_strip=False):
 # ---- mount of the piece on the yaw-to-pitch bracket (T-zqs8fr, 2026-11-28): two countersunk M3 from below through the front
 # and back ceilings (MOUNT_XY), each through a 304 sleeve pressed into a boss of the piece, into an ISO 4032 nut in an arm of
 # the bracket (hip_yaw_screws.py builds the arms from the same values). Right yaw-link frame; the left piece mirrors it.
+def print_up(name):
+    """Print up direction (unit vector, manifest frame) of part `name` from its definition entry (process.up, e.g. "-z")."""
+    u = str(BOM_CONFIG.part_entry(name)["process"]["up"]).strip()
+    v = np.zeros(3)
+    v["xyz".index(u[-1])] = -1.0 if u.startswith("-") else 1.0
+    return v
+
+
+def teardrop_sd(X, c, a, r, up):
+    """Signed distance (- inside, exact up to the tip's planes) of a teardrop bore of radius r about the line (c, a): the circle
+    and, toward the print up `up` projected normal to a, the two 45 deg planes tangent to it meeting at r x sqrt(2) from the
+    axis, so the bore's roof in the print is two 45 deg slopes instead of a flat ceiling. A bore along `up` stays round."""
+    a = np.asarray(a, float) / np.linalg.norm(a)
+    d = X - np.asarray(c, float)
+    p = d - np.outer(d @ a, a)
+    circ = np.linalg.norm(p, axis=1) - r
+    u = np.asarray(up, float) - a * (a @ up)
+    if np.linalg.norm(u) < 0.2:                         # within 12 deg of the print up: no roof to print
+        return circ
+    u /= np.linalg.norm(u)
+    w = np.cross(a, u)
+    pu, pw = p @ u, p @ w
+    c45 = np.sqrt(0.5)
+    wedge = np.maximum.reduce([(pu + pw) * c45 - r, (pu - pw) * c45 - r, r * c45 - pu])
+    return np.minimum(circ, wedge)
+
+
 def mount_sites(q):
     """The two mount sites: axis (x, y), clamp face z (boss top / arm underside), nominal ceiling underside z, nut seat z
     (the nut's lower face), arm top z and the arm's plan (x0, x1, y0, y1 of its straight part; round end r at the screw)."""
@@ -786,9 +824,10 @@ def _arm_plan_sd(X, site, grow=0.0, y_in=None):
     x0, x1, y0, y1 = site["arm"]
     if y_in is not None:
         y0, y1 = (y0, y_in) if site["name"] == "front" else (y_in, y1)
-    lo, hi = np.array([x0 - grow, y0 - grow]), np.array([x1 + grow, y1 + grow])
+    lo, hi = np.array([x0, y0]), np.array([x1, y1])
     d = np.abs(X[:, :2] - (lo + hi) / 2) - (hi - lo) / 2
-    return np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0)
+    return np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0) - grow   # the exact offset: corners round `grow`
+                                                       # (a box grown square left 0.3 mm wedges of the cap at its corners, 2026-11-29)
 
 
 def mount_boss_sd(q, X):
@@ -837,7 +876,8 @@ def mount_cut_sd(q, X, heads):
     for s, zh in zip(mount_sites(q), heads):
         r = np.hypot(X[:, 0] - s["x"], X[:, 1] - s["y"])
         z = X[:, 2]
-        bore = np.maximum(r - (q["MOUNT_SLEEVE"][0] / 2 + BORE_CHORD), np.abs(z - (zh + s["z_face"]) / 2) - ((s["z_face"] - zh) / 2 + 1.0))
+        rb = teardrop_sd(X, [s["x"], s["y"], 0.0], [0.0, 0.0, 1.0], q["MOUNT_SLEEVE"][0] / 2 + BORE_CHORD, print_up(q["PUB_NAMES"][1]))
+        bore = np.maximum(rb, np.abs(z - (zh + s["z_face"]) / 2) - ((s["z_face"] - zh) / 2 + 1.0))   # roof 45 deg toward the print up
         cone = np.maximum((r - (hd - (z - zh))) * np.sqrt(0.5), zh - z)
         below = np.maximum(r - hd, z - zh)
         out = np.minimum.reduce([out, bore, cone, below])
@@ -997,6 +1037,32 @@ def leg_opening_sd(q, X):
     return runion(np.minimum(f, b), strip, q["RIM_OPEN"])
 
 
+FLOOR_BAND = 2.0   # mm: outer_floor corrects the outer field where it lies within this x WS inside the outer surface (the floor's reach)
+FLOOR_FD = 0.02    # mm: central-difference step of its gradient
+FLOOR_MARGIN = 0.12   # mm the floor adds where the gradient exceeds 1.025 (ramped from 1.005; 75 % of the band reads 1.0000-1.0001) (rounded zones only; the seam walls keep WS): P / |grad P|
+                      # is first order there, the walls read 0.76-0.82 mm with the bare floor (2026-11-29)
+
+
+def outer_floor(q, X, P):
+    """The core's outer field P (core_solid) as a distance: P / |grad P| where P lies within FLOOR_BAND x WS inside the
+    outer surface (|grad P| >= 1 taken; the larger of the gradients at the point and at its Newton step onto the surface, since
+    the gradient grows toward the round: 1.0 at the floor's depth, 1.17 at the skin under the keel's bridge), FLOOR_MARGIN
+    deeper where it exceeds 1.025. The rounded intersections of nearly parallel fields (seam surface and leg opening,
+    seam and skin) grow the gradient to 1.4-1.6, so the floor P + WS put the inner face only WS / |grad P| (0.53-0.65 mm)
+    inside the outer one: walls under two lines of the 0.4 nozzle round the keel and the leg openings (2026-11-29)."""
+    out = np.asarray(P, float).copy()
+    band = (P > -FLOOR_BAND * q["WS"]) & (P < 0.0)
+    if band.any():
+        Xb = X[band]
+        grad = lambda Y: np.stack([(core_solid(q, Y + e) - core_solid(q, Y - e)) / (2 * FLOOR_FD) for e in np.eye(3) * FLOOR_FD], 1)   # noqa: E731
+        g = grad(Xb)
+        gn = np.linalg.norm(g, axis=1)
+        Xs = Xb - (P[band] / np.maximum(gn, 1e-9) ** 2)[:, None] * g      # one Newton step onto the outer surface
+        gn = np.maximum(gn, np.linalg.norm(grad(Xs), axis=1))            # the larger of the gradients here and at the surface
+        out[band] = P[band] / np.maximum(gn, 1.0) + FLOOR_MARGIN * np.clip((gn - 1.005) / 0.02, 0.0, 1.0)
+    return out
+
+
 def core_field(q, X):
     """The core as a closed shell, torso frame (- inside the material): outer solid less its hollow (skin offset WALL, its
     own seam walls WS outside Rev(c_o) on both hips), less the neck and shoulder openings and the two cap openings, every
@@ -1010,7 +1076,7 @@ def core_field(q, X):
     ri = np.maximum(rk - q["WALL"], q["RIM"])
     P = rint(rint(rint(a, -(sR - off["c_i"]), rk), -(sL - off["c_i"]), rk), -k, ro)
     hollow = rint(rint(rint(a + q["WALL"], -(sR - off["c_o"]), ri), -(sL - off["c_o"]), ri), q["WALL"] - k, ri)
-    hollow = np.maximum(hollow, P + q["WS"])                    # never closer than WS to a large outer round
+    hollow = np.maximum(hollow, outer_floor(q, X, P) + q["WS"])  # never closer than WS to a large outer round
     F = np.maximum(P, -hollow)
     F = rint(F, -opening_sd(q, X), q["BULL"] * q["WALL"])         # through-cuts of one wall: a full bull-nose
     for sd_ in (1, -1):
@@ -1357,6 +1423,11 @@ KEEL_WALL_FILL = 1.0   # mm: below KEEL_WALL_FILL_Z keel_wall_sd's wall runs thi
 KEEL_WALL_FILL_Z = 225.0   # the cells' clearance cuts it back; higher up it would enter the cradle, which keeps CORE_GAP from Rev(c_o)
 
 
+KEEL_MERGE = 0.6       # mm: keel_wall_sd joins the field by a rounded union of this radius: as a plain union its faces ran 0.004-0.15
+                       # mm from the field's own (rounded, shifted) wall, slits and closed voids beside the cells (z 211-219, at the
+                       # fill's top z 225; 2026-11-29); the fillet closes gaps up to 0.35 mm
+
+
 def keel_wall_sd(q, X):
     """The core's own seam walls (Rev(c_i) .. Rev(c_o) about each hip yaw axis) beside the cells, where the keel between the
     legs is narrowest (- inside): there the rounded booleans of the core's field (leg openings RIM_OPEN, keel KR) put the wall
@@ -1374,31 +1445,60 @@ def keel_wall_sd(q, X):
     return np.maximum.reduce([w, box, sd_skin(q, X)])
 
 
+def _kdop_dirs():
+    """The chamfer directions of CASE_CHAMFER_MM, in its order: every signed permutation of (1, 1, 1), (1, 1, 0), (2, 1, 0),
+    (2, 1, 1) (8 corners, 12 edges, 24 + 24 between), each once."""
+    import itertools
+    out = []
+    for base in ((1, 1, 1), (1, 1, 0), (2, 1, 0), (2, 1, 1)):
+        for v in sorted(set(itertools.permutations(base))):
+            for sg in itertools.product((1, -1), repeat=3):
+                d = tuple(a * b for a, b in zip(v, sg))
+                if d not in out and any(d):
+                    out.append(d)
+    return out
+
+
+# mm: the shoulder pitch case's envelope (R case, the L case mirrored, both meshes of the selected body measured 2026-11-29: at every
+# direction of _kdop_dirs the depth of its nearest point below the box_mm corner along that direction, floored to 0.01): a box
+# cut by 68 chamfer planes, which follows the case's rounded edges and corners within ~0.5 mm (box alone: its top outer corner
+# left the chest's skin 0.30 mm of wall over the pocket, the case itself lies 2.12 mm under the skin there)
+CASE_CHAMFER_MM = (2.76, 3.65, 2.76, 3.65, 2.74, 4.12, 2.74, 4.12, 0.84, 1.89, 0.84, 1.89, 1.37, 2.51, 2.36, 3.1, 1.57, 1.57, 2.18, 2.18,
+                   0.69, 1.36, 0.69, 1.36, 0.69, 1.36, 0.69, 1.36, 1.42, 1.69, 1.78, 2.05, 1.17, 1.17, 1.56, 1.56, 1.16, 3.04, 2.67, 3.27,
+                   1.77, 1.77, 2.23, 2.23, 2.18, 2.82, 2.18, 2.82, 2.33, 3.13, 2.33, 3.13, 2.18, 2.82, 2.18, 2.82, 2.22, 3.13, 2.22, 3.13,
+                   3.26, 3.92, 3.26, 3.92, 3.02, 4.62, 3.02, 4.62)
+
+
 def case_pocket_core_sd(q, X):
-    """Pocket (- inside) round the shoulder pitch cases' boxes (CORE_CASE_POCKET, the right one; the left mirrored) grown its
-    gap: the case's top outer corner stood 0.11 mm from the inside of the chest's top rounding."""
+    """Pocket (- inside) round the shoulder pitch cases (CORE_CASE_POCKET box, the right one; the left mirrored) cut by the
+    case's chamfer planes (CASE_CHAMFER_MM), grown its gap (each plane offset by it)."""
     c = q["CORE_CASE_POCKET"]
     x0, x1, y0, y1, z0, z1 = c["box_mm"]
+    lo, hi = np.array([x0, y0, z0]), np.array([x1, y1, z1])
+    c0, h = (lo + hi) / 2, (hi - lo) / 2
     out = np.full(len(X), np.inf)
     for sx in (1.0, -1.0):
-        lo, hi = np.array([x0, y0, z0]), np.array([x1, y1, z1])
-        P_ = X * [sx, 1.0, 1.0]
-        d = np.abs(P_ - (lo + hi) / 2) - (hi - lo) / 2
-        out = np.minimum(out, np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0) - c["gap"])
+        P_ = X * [sx, 1.0, 1.0] - c0
+        f = (np.abs(P_) - h).max(1)
+        for d, dep in zip(_kdop_dirs(), CASE_CHAMFER_MM):
+            n = np.array(d, float) / np.linalg.norm(d)
+            f = np.maximum(f, (P_ - np.sign(d) * h) @ n + dep)
+        out = np.minimum(out, f - c["gap"])
     return out
 
 
 def cell_rib_sd(q, X):
     """Saddle ribs of the core's keel under cell 08 (- inside): plates CORE_CELL_RIBS["t"] thick normal to y at the listed y
     (each in the half on its side of the seam), filling the core's inside from its keel up to the cell's axis height, CORE_CELL_RIBS
-    ["gap"] off the cell's barrel, open round the fin strips under the cell (|x| < fin half width + gap) so they pass the fins
-    along y when the half goes on. The cells' place is the motor-refit definition's (CELL_Z, CELL_R)."""
+    ["gap"] off the cell's barrel, open under the cell where its barrel lies within open_deg of level and round the fin strips
+    (|x| < the wider of the two, from the keel up to the cell's axis) so they pass the fins along y when the half goes on. The cells' place is the motor-refit definition's (CELL_Z, CELL_R)."""
     c = q["CORE_CELL_RIBS"]
     zs, r, _, _ = _cells(q)
     z0 = zs[0]
     slab = np.min([np.abs(X[:, 1] - y) for y in c["y"]], axis=0) - c["t"] / 2
     cyl = np.hypot(X[:, 0], X[:, 2] - z0) - (r + c["gap"])
-    fin = np.maximum(np.abs(X[:, 0]) - (c["fin_half_width"] + c["fin_gap"]), X[:, 2] - (z0 - r + c["gap"]))
+    w = max(c["fin_half_width"] + c["fin_gap"], (r + c["gap"]) * np.sin(np.radians(c["open_deg"])))
+    fin = np.maximum(np.abs(X[:, 0]) - w, X[:, 2] - z0)
     return np.maximum.reduce([slab, X[:, 2] - z0, -cyl, -fin])
 
 
@@ -1486,19 +1586,27 @@ def core_boss_sd(q, X, half):
     return out
 
 
+CORE_MOUTH = 0.3   # mm: 45 deg chamfer of the sleeve bore's mouth at the boss face: the chassis post's own sleeve ends there and its
+                   # outer edge read 0.016-0.02 mm from the bore's sharp mouth (fit_class press band missed); 0.23 mm with it
+
+
 def core_mount_cut_sd(q, X, half):
-    """Cutter (- inside) per site: the sleeve bore (MOUNT_SLEEVE outer) from the head top through the boss, the 90 deg
-    countersink from dk at the head top inward, and the well: the head's disc + CORE_WELL_CLEAR from the head top outward."""
+    """Cutter (- inside) per site: the sleeve bore (MOUNT_SLEEVE outer, teardrop toward the print up) from the head top through
+    the boss with a CORE_MOUTH chamfer at the boss face, the 90 deg countersink from dk at the head top inward, and the well: the head's disc + CORE_WELL_CLEAR from the head top outward."""
     import screw_plan as SP
     hd = SP.standards()["head_types"][q["MOUNT_HEAD"][0]][q["MOUNT_HEAD"][1]]["dk"] / 2.0
+    up = print_up(q["CORE_NAMES"][CORE_HALVES.index(half)])
     out = np.full(len(X), np.inf)
     for s in _csites(q):
         if s["half"] != half:
             continue
         t, r = _local(X, s)
-        bore = np.maximum(r - (q["MOUNT_SLEEVE"][0] / 2 + BORE_CHORD), np.maximum((s["t_head"] - 1.0) - t, t - (s["t_face"] + 1.0)))
-        cone = np.maximum((r - (hd - (t - s["t_head"]))) * np.sqrt(0.5), s["t_head"] - t)
-        out = np.minimum.reduce([out, bore, cone])
+        rb = teardrop_sd(X, s["p0"], s["a"], q["MOUNT_SLEEVE"][0] / 2 + BORE_CHORD, up)   # roof 45 deg toward the print up
+        bore = np.maximum(rb, np.maximum((s["t_head"] - 1.0) - t, t - (s["t_face"] + 1.0)))
+        cone = np.maximum((r - (hd + BORE_CHORD - (t - s["t_head"]))) * np.sqrt(0.5), s["t_head"] - t)   # off the sleeve's own cone
+        mouth = np.maximum((r - (q["MOUNT_SLEEVE"][0] / 2 + BORE_CHORD + CORE_MOUTH - (s["t_face"] - t))) * np.sqrt(0.5),
+                           t - (s["t_face"] + 1.0))                     # 45 deg entry chamfer at the boss face
+        out = np.minimum.reduce([out, bore, cone, mouth])
     return out
 
 
@@ -1516,21 +1624,81 @@ def core_well_sd(q, X, half):
     return out
 
 
+def _cowl_local(q, X, sx):
+    """(u, v, w) of points X about the right (sx 1) or left (sx -1) cowl nut site: u across (x, mirrored), v along the screw
+    from the nut's clamp face (y - face_y), w up (z - centre z)."""
+    c = q["CORE_COWL_NUTS"]
+    xc, _, zc = c["centre_mm"]
+    return sx * X[:, 0] - xc, X[:, 1] - c["face_y_mm"], X[:, 2] - zc
+
+
+def _cowl_nut(q):
+    import screw_plan as SP
+    c = q["CORE_COWL_NUTS"]
+    return SP.standards()["nut_standards"][c["nut"][0]][c["nut"][1]]
+
+
+def cowl_block_sd(q, X):
+    """The back half's two nut blocks for the neck's rear cowl (- inside): round each pocket (cowl_pocket_sd) CORE_COWL_NUTS
+    wall, from the face set back `proud` behind the nut's clamp face to the wall behind the nut, from under the pocket's
+    print roof up into the top wall (clipped to the outer solid by the caller); vertical edges rounded 0.5 mm."""
+    c = q["CORE_COWL_NUTS"]
+    nut = _cowl_nut(q)
+    e = nut["s"] / np.sqrt(3.0) + c["clear"] + c["wall"]               # across corners / 2 + clear + wall
+    lo = np.array([-e, c["proud"], -(nut["s"] / 2 + c["clear"] + nut["s"] / (2 * np.sqrt(3.0)) + c["wall"])])
+    hi = np.array([e, nut["m"] + c["back_room"] + c["wall"], 20.0])
+    out = np.full(len(X), np.inf)
+    for sx in (1.0, -1.0):
+        L = np.c_[_cowl_local(q, X, sx)]
+        d = np.abs(L - (lo + hi) / 2) - ((hi - lo) / 2 - 0.5)
+        out = np.minimum(out, np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0) - 0.5)
+    return out
+
+
+def cowl_pocket_sd(q, X):
+    """Cutter (- inside) per cowl nut: the hex pocket (ISO 4032 across flats + clear, flats facing +-z as the nuts sit, the
+    nut's length + back_room deep behind its clamp face, open toward the cowl), under its bottom flat a 45 deg roof to a point
+    (the half prints up -z: no flat ceiling over the nut), and the screw's clearance bore through the wall behind (teardrop
+    toward the print up)."""
+    c = q["CORE_COWL_NUTS"]
+    nut = _cowl_nut(q)
+    h = nut["s"] / 2 + c["clear"]                                      # flats
+    k = h / np.sqrt(3.0)                                               # half the bottom flat
+    up = print_up(q["CORE_NAMES"][1])
+    out = np.full(len(X), np.inf)
+    for sx in (1.0, -1.0):
+        u, v, w = _cowl_local(q, X, sx)
+        hexa = np.maximum(np.abs(w) - h, np.abs(u) * np.cos(np.pi / 6) + np.abs(w) * 0.5 - h)
+        roof = np.maximum((np.abs(u) - w - (k + h)) * np.sqrt(0.5), w + h)
+        along = np.maximum(-2.0 - v, v - (nut["m"] + c["back_room"]))
+        pocket = np.maximum(np.minimum(hexa, roof), along)
+        xc, _, zc = c["centre_mm"]
+        bore = np.maximum.reduce([teardrop_sd(X, [sx * xc, c["face_y_mm"], zc], [0.0, 1.0, 0.0], c["bore"] / 2, up), -v,
+                                  v - (nut["m"] + c["back_room"] + c["wall"] + 1.0)])   # through the block's back wall only
+        out = np.minimum.reduce([out, pocket, bore])
+    return out
+
+
 def core_half_field(q, X, half):
     """One core half as a closed shell (torso frame, - inside the material): the core (core_field) with the half's mount
     bosses (filleted RIM into the wall, clipped to the outer solid), the seam walls beside the cells (keel_wall_sd), the cells'
     clearance (cell_clear_sd), the saddle ribs under cell 08 (cell_rib_sd) and the pockets round the shoulder pitch cases, on its side of the seam plane y = CORE_SEAM_Y less half
-    CORE_SEAM_GAP (cut edges rounded CORE_SEAM_ROUND), less the wells (rim rounded BULL x WALL), sleeve bores and countersinks."""
+    CORE_SEAM_GAP (cut edges rounded CORE_SEAM_ROUND), less the wells (rim rounded BULL x WALL), sleeve bores and countersinks;
+    the back half also carries the nut blocks of the neck's rear cowl (cowl_block_sd / cowl_pocket_sd)."""
     F = core_field(q, X)
     P = core_solid(q, X)
     F = np.maximum(runion(F, np.maximum(core_boss_sd(q, X, half), P), q["RIM"]), P)   # bosses, never outside the outer solid
-    F = np.minimum(F, keel_wall_sd(q, X))                           # the seam walls beside the cells where S_R puts them
+    F = runion(F, keel_wall_sd(q, X), KEEL_MERGE)                   # the seam walls beside the cells where S_R puts them, merged
     F = np.maximum(F, -cell_clear_sd(q, X))                         # the cells keep CORE_CELL_CLEAR
     F = np.minimum(F, np.maximum(cell_rib_sd(q, X), P))             # the saddle ribs under cell 08 (sharp: no fillet into the gaps)
     F = np.maximum(F, -case_pocket_core_sd(q, X))                   # the shoulder pitch cases keep CORE_CASE_POCKET["gap"]
     y0 = q["CORE_SEAM_Y"] - q["CORE_SEAM_GAP"] / 2 if half == "front" else q["CORE_SEAM_Y"] + q["CORE_SEAM_GAP"] / 2
     F = rint(F, X[:, 1] - y0 if half == "front" else y0 - X[:, 1], q["CORE_SEAM_ROUND"])
     F = rint(F, -core_well_sd(q, X, half), q["BULL"] * q["WALL"] * 0.5)
+    if half == "back":                                              # the neck's rear cowl nuts (CORE_COWL_NUTS)
+        F = np.minimum(F, np.maximum(runion(F, np.maximum(cowl_block_sd(q, X), P), q["RIM"]), P))   # added within the outer
+        # solid, never clipping what keel_wall_sd put beyond it (clipped, the seam wall beside the cells fell to 0.06-0.2 mm)
+        F = np.maximum(F, -cowl_pocket_sd(q, X))
     return np.maximum(F, -core_mount_cut_sd(q, X, half))
 
 

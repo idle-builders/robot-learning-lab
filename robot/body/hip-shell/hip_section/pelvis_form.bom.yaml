@@ -191,11 +191,15 @@ config:
   CORE_WELL_CLEAR: {value: 0.3, unit: "mm (radial)", doc: "the well round each countersunk head: the head disc + this, from the head top outward (the head top is the skin's innermost point over the disc, so no head stands proud)"}
   CORE_CELL_CLEAR: {value: 0.3, unit: "mm", doc: "static gap the core keeps from battery cells 08 / 09 (cell_clear_sd; the ribs under cell 08 come to CORE_CELL_RIBS gap): the core's seam walls stood 0.19 mm into cell 08 (keel_wall_sd)"}
   CORE_KEEL_WALL_X: {value: 13.5, unit: "mm (|x|)", doc: "keel_wall_sd puts the core's seam walls back at S_R (Rev(c_i) .. Rev(c_o)) within this distance of the midplane, over the cells' length and height: the leg openings' RIM_OPEN round and the keel round moved them up to 0.8 mm toward the cells there (x 10.55 .. 11.15 at z 220 for 11.08 .. 11.92), 0.19 mm into cell 08; the hip piece's seam wall keeps G from it"}
-  CORE_CASE_POCKET: {value: {box_mm: [45.0, 81.0, -3.0, 21.0, 342.0, 387.0], gap: 0.4}, unit: "{box_mm: right shoulder pitch case box [x0, x1, y0, y1, z0, z1] (mm, its mesh bounds; the left mirrored), gap: mm}", doc: "pocket the core keeps round each shoulder pitch C047 case (static): its top outer corner stood 0.11 mm from the inside of the chest's top rounding (back half, x 78, z 387); the pocket takes at most 0.3 mm off the 2.0 mm wall there"}
+  CORE_CASE_POCKET: {value: {box_mm: [44.82, 81.13, -3.37, 21.37, 341.88, 387.12], gap: 0.4}, unit: "{box_mm: right shoulder pitch case box [x0, x1, y0, y1, z0, z1] (mm, its mesh bounds, R and mirrored L; the left mirrored), gap: mm}", doc: "pocket the core keeps round each shoulder pitch case (static, same link): the box cut by the case's chamfer planes (pelvis_form.py CASE_CHAMFER_MM, measured on the case meshes) grown gap. The plain box (45..81, -3..21, 342..387 until 2026-11-29) left the chest's skin 0.30 mm of wall over its top outer corner (back half, x 81.5, z 384.4), while the case itself lies 2.12 mm under the skin there; with the chamfers the wall over the pocket is >= 1.55 mm"}
+  CORE_COWL_NUTS:
+    value: {centre_mm: [17.5, 36.8, 382.0], face_y_mm: 36.0, nut: ["ISO 4032", "M2"], clear: 0.0, back_room: 0.1, proud: 0.3, wall: 1.2, bore: 2.4}
+    unit: "{centre_mm: right nut centre (mm; the left mirrored in x), face_y_mm: the nut's clamp face toward the cowl (mm, y), nut: [standard, thread], clear: on the pocket's flats (mm), back_room: behind the nut (mm), proud: the block's face set back behind the clamp face (mm), wall: round the pocket (mm), bore: the screw's clearance bore behind (mm dia)}"
+    doc: "pressed nut pockets for the neck's rear cowl (request of the Neck & head section, T-v7bxz9, 2026-11-29: upper__simple_continuous_rear_neck_cowl held by 2 x M2x10 countersunk along +y into the M2 nuts upper__cowl_M2_nut_0 / _1, which the retired centre back shell held): a block hanging from the back half's top wall round each nut (cowl_block_sd), the hex pocket open toward the cowl (-y) with a 45 deg print roof under the nut (the half prints up -z) and the tip's clearance bore behind (cowl_pocket_sd). The nut sits at the request's place (faces y 36.0-37.6, flats facing +-z, box x 15.19..19.81, z 380..384); clear 0 = pressed in by its flats (the printer's hole offset gives the interference); the block's face is `proud` behind the nut's clamp face so the clamp stack is the cowl's sleeve on the nut, steel only (M-pxbsxq), the core never in it. Wall 1.2 = 3 lines of the 0.4 nozzle"
   CORE_CELL_RIBS:
-    value: {y: [-22.0, -6.0, 17.0, 33.0], t: 1.6, gap: 0.22, fin_half_width: 3.0, fin_gap: 0.25}
-    unit: "{y: rib planes (mm, y), t: rib thickness (mm), gap: off the cell's barrel (mm), fin_half_width: the fin strip under the cell (mm), fin_gap: round the fin strip (mm)}"
-    doc: "saddle ribs inside the core's keel under battery cell 08 (cell_rib_sd), two in each half, from the keel up to the cell's axis height and 0.22 mm off its barrel in the field (the meshes read 0.13-0.14 at 0.18: slide class, within the 0.2 mm contact of the connectivity check): the cell (and the fin strip and insulator on it) rests on the core, which the chassis carries (connectivity: cells 08 / 09 reached the chassis through nothing before, 2026-11-28); cell 09 sits on cell 08's stack and under the cradle's lid pads (pelvis_cradle.py). Open round the fin strip (6.0 mm wide, its slot in the old cradle 6.6) so each half slides on along y past the fins. 1.6 mm = 4 lines of the X2D 0.4 nozzle. The y planes avoid the cell ends (-29 / 41) by >= 7 mm"
+    value: {y: [-22.0, -6.0, 17.0, 33.0], t: 1.6, gap: 0.22, fin_half_width: 3.0, fin_gap: 0.25, open_deg: 25.0}
+    unit: "{y: rib planes (mm, y), t: rib thickness (mm), gap: off the cell's barrel (mm), fin_half_width: the fin strip under the cell (mm), fin_gap: round the fin strip (mm), open_deg: the saddle is open where the barrel lies within this of level (deg)}"
+    doc: "saddle ribs inside the core's keel under battery cell 08 (cell_rib_sd), two in each half, from the keel up to the cell's axis height and 0.22 mm off its barrel in the field (the meshes read 0.13-0.14 at 0.18: slide class, within the 0.2 mm contact of the connectivity check): the cell (and the fin strip and insulator on it) rests on the core, which the chassis carries (connectivity: cells 08 / 09 reached the chassis through nothing before, 2026-11-28); cell 09 sits on cell 08's stack and under the cradle's lid pads (pelvis_cradle.py). Open round the fin strip (6.0 mm wide, its slot in the old cradle 6.6) so each half slides on along y past the fins, and under the cell where its barrel lies within open_deg of level (|x| < 4.64 at 25 deg): the halves print up -z, and the saddle's bottom (|x| 3.25..3.4, within 20 deg of level) was a ceiling past the ABS 70 deg limit, support on the cell's seat (0.9 / 0.6 mm2 on the front / back half, 2026-11-29); the cell rests on the flanks 25..90 deg. 1.6 mm = 4 lines of the X2D 0.4 nozzle. The y planes avoid the cell ends (-29 / 41) by >= 7 mm"
   PUB_NAMES: {value: ["pelvis_core_shell", "R_hip_cheek_shell", "L_hip_cheek_shell"], unit: "part names", doc: "manifest names of the core, the right and the left moving piece (in the order core, R_hip, L_hip)"}
   PUB_LINKS: {value: ["torso", "R_yaw_link", "L_yaw_link"], unit: "links", doc: "owning link of each piece (same order)"}
   PUB_COLORS: {value: [[231, 222, 201, 255], [214, 206, 186, 255], [214, 206, 186, 255]], unit: "rgba", doc: "display colour of each piece (same order)"}
@@ -424,8 +428,10 @@ parts:
       class: press
       doc: 'each boss''s face clamped on its chassis post''s end by the M3 (face contact, designed 0.0 mm)'
     combined__stage1_center_torso_spine_chassis_steel_sleeves:
-      class: press
-      doc: 'the post''s own sleeve ends in the post''s face, on which the boss is clamped (face contact, designed 0.0 mm)'
+      class: slide
+      doc: 'the post''s own sleeve ends in the post''s face under the half''s sleeve (steel on steel); the half''s bore mouth is chamfered
+        CORE_MOUTH 0.3 mm round it, so the post sleeve''s outer edge keeps ~0.23 mm from the printed boss (it read 0.016-0.02 from the
+        sharp mouth before 2026-11-29, outside the press band; designer 2026-11-29)'
     Honeycomb_Cell_08_Lower_Pelvis_L:
       class: slide
       doc: 'saddle ribs 0.18 mm under the cell (CORE_CELL_RIBS), the seam walls beside it CORE_CELL_CLEAR 0.3'
@@ -474,8 +480,10 @@ parts:
       class: press
       doc: 'each boss''s face clamped on its chassis post''s end by the M3 (face contact, designed 0.0 mm)'
     combined__stage1_center_torso_spine_chassis_steel_sleeves:
-      class: press
-      doc: 'the post''s own sleeve ends in the post''s face, on which the boss is clamped (face contact, designed 0.0 mm)'
+      class: slide
+      doc: 'the post''s own sleeve ends in the post''s face under the half''s sleeve (steel on steel); the half''s bore mouth is chamfered
+        CORE_MOUTH 0.3 mm round it, so the post sleeve''s outer edge keeps ~0.23 mm from the printed boss (it read 0.016-0.02 from the
+        sharp mouth before 2026-11-29, outside the press band; designer 2026-11-29)'
     Honeycomb_Cell_08_Lower_Pelvis_L:
       class: slide
       doc: 'saddle ribs 0.18 mm under the cell (CORE_CELL_RIBS), the seam walls beside it CORE_CELL_CLEAR 0.3'
@@ -493,10 +501,17 @@ parts:
       doc: 'the cradle keeps CORE_GAP 0.3 from the core''s seam walls (pelvis_cradle.py core_tools)'
     upper__R_pitch_C047_case:
       class: loose
-      doc: 'CORE_CASE_POCKET gap 0.4 round the case box'
+      doc: 'CORE_CASE_POCKET gap 0.4 round the case''s envelope (box cut by its chamfer planes, CASE_CHAMFER_MM)'
     upper__L_pitch_C047_case:
       class: loose
-      doc: 'CORE_CASE_POCKET gap 0.4 round the case box (mirror)'
+      doc: 'CORE_CASE_POCKET gap 0.4 round the case''s envelope (mirror)'
+    upper__cowl_M2_nut_0:
+      class: press
+      doc: 'the neck cowl''s M2 nut pressed into its hex pocket by the flats (CORE_COWL_NUTS clear 0.0; the printer''s hole offset gives
+        the interference; designer 2026-11-29)'
+    upper__cowl_M2_nut_1:
+      class: press
+      doc: 'as upper__cowl_M2_nut_0 (mirror)'
   notes: Back half of the pelvis core (see pelvis_core_front).
   generator: pelvis-core
   section: Torso
@@ -599,6 +614,17 @@ assembly:
     derived: 'designer 2026-11-29 (T-zqs8fr): the four M3 nuts are dropped into the back posts'' pockets of the spine chassis (open upward),
       then the back half goes on from behind along -y with its four pressed sleeves, flush with its boss faces, onto the posts'' ends
       (option A of the split, owner 2026-11-29, M-mndqec).'
+  - id: final_body:p020c
+    subassembly: final_body
+    part: [upper__cowl_M2_nut_0, upper__cowl_M2_nut_1]
+    direction: [0.0, 1.0, 0.0]
+    after: [final_body:p020]
+    status: designer
+    derived: 'designer 2026-11-29 (T-zqs8fr, request of the Neck & head section T-v7bxz9): the two M2 nuts of the neck''s rear cowl
+      are pressed along +y into their hex pockets in the back half''s nut blocks (CORE_COWL_NUTS, open toward -y, under the top wall
+      behind the neck opening) once the half is on; the cowl''s two M2x10 countersunk then go in along +y from the cowl side with the
+      neck (Neck & head section). Replaces the nuts'' old step final_body:p003 in robot/body/arm/shoulder_shells.bom.yaml (the retired
+      centre back shell held them), which the shoulder session removes.'
   - id: final_body:s021
     subassembly: final_body
     screw: [pelvis_core_mount_R_back_low_M3x10_countersunk, pelvis_core_mount_L_back_low_M3x10_countersunk, pelvis_core_mount_R_back_up_M3x10_countersunk,
