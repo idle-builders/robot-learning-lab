@@ -193,9 +193,9 @@ config:
   CORE_KEEL_WALL_X: {value: 13.5, unit: "mm (|x|)", doc: "keel_wall_sd puts the core's seam walls back at S_R (Rev(c_i) .. Rev(c_o)) within this distance of the midplane, over the cells' length and height: the leg openings' RIM_OPEN round and the keel round moved them up to 0.8 mm toward the cells there (x 10.55 .. 11.15 at z 220 for 11.08 .. 11.92), 0.19 mm into cell 08; the hip piece's seam wall keeps G from it"}
   CORE_CASE_POCKET: {value: {box_mm: [44.82, 81.13, -3.37, 21.37, 341.88, 387.12], gap: 0.4}, unit: "{box_mm: right shoulder pitch case box [x0, x1, y0, y1, z0, z1] (mm, its mesh bounds, R and mirrored L; the left mirrored), gap: mm}", doc: "pocket the core keeps round each shoulder pitch case (static, same link): the box cut by the case's chamfer planes (pelvis_form.py CASE_CHAMFER_MM, measured on the case meshes) grown gap. The plain box (45..81, -3..21, 342..387 until 2026-11-29) left the chest's skin 0.30 mm of wall over its top outer corner (back half, x 81.5, z 384.4), while the case itself lies 2.12 mm under the skin there; with the chamfers the wall over the pocket is >= 1.55 mm"}
   CORE_COWL_NUTS:
-    value: {centre_mm: [17.5, 36.8, 382.0], face_y_mm: 36.0, nut: ["ISO 4032", "M2"], clear: 0.0, back_room: 0.1, proud: 0.3, wall: 1.2, bore: 2.4}
+    value: {centre_mm: [17.5, 36.8, 382.0], face_y_mm: 36.0, nut: ["ISO 4032", "M2"], clear: 0.02, back_room: 0.1, proud: 0.3, wall: 1.2, bore: 2.4}
     unit: "{centre_mm: right nut centre (mm; the left mirrored in x), face_y_mm: the nut's clamp face toward the cowl (mm, y), nut: [standard, thread], clear: on the pocket's flats (mm), back_room: behind the nut (mm), proud: the block's face set back behind the clamp face (mm), wall: round the pocket (mm), bore: the screw's clearance bore behind (mm dia)}"
-    doc: "pressed nut pockets for the neck's rear cowl (request of the Neck & head section, T-v7bxz9, 2026-11-29: upper__simple_continuous_rear_neck_cowl held by 2 x M2x10 countersunk along +y into the M2 nuts upper__cowl_M2_nut_0 / _1, which the retired centre back shell held): a block hanging from the back half's top wall round each nut (cowl_block_sd), the hex pocket open toward the cowl (-y) with a 45 deg print roof under the nut (the half prints up -z) and the tip's clearance bore behind (cowl_pocket_sd). The nut sits at the request's place (faces y 36.0-37.6, flats facing +-z, box x 15.19..19.81, z 380..384); clear 0 = pressed in by its flats (the printer's hole offset gives the interference); the block's face is `proud` behind the nut's clamp face so the clamp stack is the cowl's sleeve on the nut, steel only (M-pxbsxq), the core never in it. Wall 1.2 = 3 lines of the 0.4 nozzle"
+    doc: "pressed nut pockets for the neck's rear cowl (request of the Neck & head section, T-v7bxz9, 2026-11-29: upper__simple_continuous_rear_neck_cowl held by 2 x M2x10 countersunk along +y into the M2 nuts upper__cowl_M2_nut_0 / _1, which the retired centre back shell held): a block hanging from the back half's top wall round each nut down to the nut's lower face z 380 (cowl_block_sd; the neck's pitch cradle candidate comes up to z 378 under it), the hex pocket open toward the cowl (-y) and by a slot under the nut (the half prints up -z: no ceiling over the nut) and the tip's clearance bore behind (cowl_pocket_sd). The nut sits at the request's place (faces y 36.0-37.6, flats facing +-z, box x 15.19..19.81, z 380..384); clear 0.02 (the mesh chords, as BORE_CHORD; 0.22 mm3 of the nut STL stood in the pocket at 0) = pressed in by its flats (the printer's hole offset gives the interference); the block's face is `proud` behind the nut's clamp face so the clamp stack is the cowl's sleeve on the nut, steel only (M-pxbsxq), the core never in it. Wall 1.2 = 3 lines of the 0.4 nozzle"
   CORE_CELL_RIBS:
     value: {y: [-22.0, -6.0, 17.0, 33.0], t: 1.6, gap: 0.22, fin_half_width: 3.0, fin_gap: 0.25, open_deg: 25.0}
     unit: "{y: rib planes (mm, y), t: rib thickness (mm), gap: off the cell's barrel (mm), fin_half_width: the fin strip under the cell (mm), fin_gap: round the fin strip (mm), open_deg: the saddle is open where the barrel lies within this of level (deg)}"
@@ -243,7 +243,10 @@ parts:
     thigh shells (PAHT-CF would give 170 C HDT but its Tg is 70 C; no other table material has more). (3) the rear bearing boss of the
     case keeps only 0.27-0.28 mm (not CASE_GAP; 0.41 until 2026-11-29, when the jacket''s fillet stood 0.3 mm into the seam gap): the seam wall cannot move out without the core''s seam wall entering battery cells
     08 / 09 (CASE_BOSS doc). (4) the old centre shells (195 / 505 mm3 overlap) are gone from the body since 2026-11-29: the pelvis core''s
-    halves (pelvis_core_front / _back, generator pelvis-core) replace them; the hip piece''s seam wall runs G 0.45 mm from the core''s. (5) screws: the
+    halves (pelvis_core_front / _back, generator pelvis-core) replace them; the hip piece''s seam wall runs G 0.45 mm from the core''s. (4b) walls:
+    0.1 mm2 under two lines (0.78-0.82 mm) at the seam wall''s lip round the cap opening''s inboard end (CAP_OPEN_RLIM, x 13.3,
+    z 247.3): the seam wall is WS 0.85 = 2 lines there. (4c) the sleeve bores are teardrops toward the print up (+x; the holes
+    check reads them as partial bores, 33 % of its rays in the teardrop tip). (5) screws: the
     clamp stack reads a +2.6 mm gap between the sleeve and the bracket arm: the sleeve stands 2.0 mm proud of the boss into the
     arm''s floor bore up to the nut (head -> sleeve -> nut, steel only, M-pxbsxq), the arm''s floor is not in the clamp. (6) the boss
     top reads 0.01 mm off the bracket arm (press class, face contact; mesh reading). (7) driver_access: the back screw''s path is
@@ -438,9 +441,6 @@ parts:
     Honeycomb_Cell_08_Lower_Pelvis_L_top_insulator:
       class: loose
       doc: 'the cell''s end disc beside a rib, 0.66 mm (designer 2026-11-29)'
-    Honeycomb_Fin_08_Lower_Pelvis_L:
-      class: slide
-      doc: 'the ribs'' notch round the fin strip, CORE_CELL_RIBS fin_gap 0.25'
     Honeycomb_Cell_09_Lower_Pelvis_R:
       class: slide
       doc: 'CORE_CELL_CLEAR 0.3 in the field; the mesh reads 0.28'
@@ -450,7 +450,20 @@ parts:
   notes: 'Front half of the pelvis core (owner 2026-11-29, M-mndqec: split front / back at y 5.7, option A): the core of pelvis_form.py
     (one closed calm skin round torso and pelvis, its seam walls round the hip pieces, leg openings beside the keel, neck and shoulder
     openings) on the front side of the seam plane, cut faces 0.3 mm apart; held by 4 countersunk M3 into nuts in posts of the spine
-    chassis (CORE_MOUNTS).'
+    chassis (CORE_MOUNTS). By design (owner 2026-11-28, M-9hgvsd), measured 2026-11-29 on the selected body (labels polish-probe2,
+    polish-final): (1) bed: up -z puts the chest''s top on the bed, 616 mm2 in 2 islands beside the neck opening under the 197 mm
+    tall half, centre of mass 18.5 mm outside the contact hull at 86 mm height, 25 outline corners under 100 deg where the seam
+    cut and the neck opening meet the top; no direction has more bed (up_source: +-y 230-264 mm2, +-x / +z 27 mm2). (2) overhang:
+    5433 mm2 beyond 70 deg (the chest''s top inside, the caps over the hip pieces, the belly) needs support, as a closed curved
+    shell does; 0 mm2 of it on a mating face (the mounts'' sleeve bores are teardrops, the bosses point down in the print, the
+    saddle ribs are open where the cell''s barrel lies within 25 deg of level); the one-layer tops of small_features (5, at the
+    caps'' crests by the column cut, z 254-255) are where that support meets the part. (3) heat: the saddle ribs carry cell 08
+    (69 mm2 within the contact distance, 60 C cell limit, 24 C margin to ABS HDT 1.8 MPa); the shoulder pitch cases 1.0 mm off
+    (70 C assumed, 14 C margin). (4) mesh-only part (signed distance field, closed mesh): no native STEP, so the B-rep audit and the
+    edges check do not run (print_setup without_native_step); every outer edge is rounded by construction (RIM 1.2, RIM_OPEN 5,
+    KR 5, seam cut CORE_SEAM_ROUND 0.5, bull-nosed openings and wells); the ribs'' and bosses'' edges inside are hidden. (5) press:
+    the front_up sleeves'' counter face (the countersunk head end in its well, the axis 21 deg off the skin normal) reads 83.6-83.9 %
+    flat + wall support against 97.8 % at front_low.'
   generator: pelvis-core
   section: Torso
 - match: pelvis_core_back
@@ -490,9 +503,6 @@ parts:
     Honeycomb_Cell_08_Lower_Pelvis_L_top_insulator:
       class: loose
       doc: 'the cell''s end disc beside a rib, 0.66 mm (designer 2026-11-29)'
-    Honeycomb_Fin_08_Lower_Pelvis_L:
-      class: slide
-      doc: 'the ribs'' notch round the fin strip, CORE_CELL_RIBS fin_gap 0.25'
     Honeycomb_Cell_09_Lower_Pelvis_R:
       class: loose
       doc: 'CORE_CELL_CLEAR 0.3 in the field; the meshes read 0.28 (front) / 0.53 (back)'
@@ -507,12 +517,18 @@ parts:
       doc: 'CORE_CASE_POCKET gap 0.4 round the case''s envelope (mirror)'
     upper__cowl_M2_nut_0:
       class: press
-      doc: 'the neck cowl''s M2 nut pressed into its hex pocket by the flats (CORE_COWL_NUTS clear 0.0; the printer''s hole offset gives
+      doc: 'the neck cowl''s M2 nut pressed into its hex pocket by the flats (CORE_COWL_NUTS clear 0.02, the mesh chords; the printer''s hole offset gives
         the interference; designer 2026-11-29)'
     upper__cowl_M2_nut_1:
       class: press
       doc: 'as upper__cowl_M2_nut_0 (mirror)'
-  notes: Back half of the pelvis core (see pelvis_core_front).
+  notes: 'Back half of the pelvis core (see pelvis_core_front; the same by-design items, measured 2026-11-29: bed 827 mm2 in 2
+    islands, centre of mass 15 mm outside the contact hull at 89 mm, 19 outline corners; 5850 mm2 beyond 70 deg, 0 on a mating
+    face; cell 08 on the ribs, 63 mm2 within the contact distance). It carries the pressed M2 nut pockets of the neck''s rear cowl
+    (CORE_COWL_NUTS, step final_body:p020c). The cowl STEP of the neck section as it is (upper-body-20261023 simple_continuous_rear_neck_cowl)
+    stands 145.8 mm3 into this half''s top round the neck opening''s rear rim (r 30..34 from the neck axis, z 389.4..392.5) and ends
+    at y 34.14 at the screws, 1.86 mm short of the nuts'' clamp face y 36.0: the neck section reshapes the cowl (its sleeve to the
+    nut face, its outline clear of the top) or asks for a notch in the top.'
   generator: pelvis-core
   section: Torso
 - match: pelvis_core_mount_*_countersunk
