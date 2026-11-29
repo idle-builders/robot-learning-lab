@@ -180,6 +180,100 @@ parts:
     seeded_keys:
     - up
     - material
+  fem:
+    _doc: 'Mirror of the R setup (the body mirrors x -> -x; added 2026-11-29, the L shin had none): R_ names -> L_, wrench components
+      mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x negated, the stall about the L joint with the R magnitude, mesh size,
+      materials and variants as R (the R convergence study is not repeated). Checked by fem_setup on the left part. The R setup''s own _doc
+      follows. Motor-refit shin (stage 1). Supports: both knee cheeks, i.e. the part''s surface within 2.8-11.2 mm of the knee joint axis (the
+      old bolt circle) on each side of the knee servo output; load: the shin holes next to the ankle servo case it carries.'
+    mesh_h_mm: 2.2
+    bonded:
+    - part: L_shin_combined_steel_sleeves
+      material: Steel 304 sleeve
+    origin_mm:
+      joint: L_knee
+      offset_mm:
+      - -0.25
+      - 0.0
+      - -42.0
+    materials:
+    - Bambu PAHT-CF
+    supports:
+      knee_cheek_low:
+        axis_band:
+          joint: L_knee
+          r_mm:
+          - 2.8
+          - 11.2
+          mate: L_knee_ST3025_output
+          side: low
+      knee_cheek_high:
+        axis_band:
+          joint: L_knee
+          r_mm:
+          - 2.8
+          - 11.2
+          mate: L_knee_ST3025_output
+          side: high
+    load:
+      holes:
+        mate:
+        - L_ankle_pitch_ST3025_case
+        gap_mm: 2.0
+        r_max_mm: 2.0
+        rim_mm: 2.3
+      rigid: true
+    load_cases:
+      stance_4kg_1g:
+        wrench_N_Nmm:
+        - -0.0
+        - -6.0
+        - 39.23
+        - 1569.0
+        - -588.0
+        - -120.0
+      recovery_4kg_1p5g:
+        wrench_N_Nmm:
+        - -18.0
+        - -24.0
+        - 58.84
+        - 2350.0
+        - -1180.0
+        - -420.0
+      light_3kg_1p5g:
+        wrench_N_Nmm:
+        - -13.5
+        - -18.0
+        - 44.13
+        - 1762.5
+        - -885.0
+        - -315.0
+      heavy_6kg_1p5g:
+        wrench_N_Nmm:
+        - -27.0
+        - -36.0
+        - 88.26
+        - 3525.0
+        - -1770.0
+        - -630.0
+      servo_stall:
+        stall:
+          joint: L_knee
+          torque_Nmm: 3922.7
+    variants:
+      case_contact_load:
+        load:
+          contact:
+          - L_ankle_pitch_ST3025_case
+          gap_mm: 0.8
+      loose_load:
+        load:
+          holes:
+            mate:
+            - L_ankle_pitch_ST3025_case
+            gap_mm: 2.0
+            r_max_mm: 2.0
+            rim_mm: 2.3
   section: Knee
 - match: R_shin_back_hard_cover
   kind: printed
@@ -1199,10 +1293,9 @@ defects:
   - '*_foot_boot_shell'
   - '*_foot_boot_heel_shell'
   - '*_foot_sole_shell'
-  - '*_thigh_shell_front'
-  - '*_thigh_shell_back'
-  state: Regenerable by script (ape-proportions/shells.py voxel sweep + marching cubes; leg/thigh_shell.py; ape-proportions/build.py) but mesh
-    only by method. The STL prints; the B-rep checks screen them as closed meshes.
+  state: Regenerable by script (ape-proportions/shells.py voxel sweep + marching cubes; ape-proportions/build.py) but mesh only by method. The
+    STL prints; the B-rep checks screen them as closed meshes. (The thigh shells, listed here until 2026-11-29, are no voxel shells (a lofted
+    spline skin with manifold3d booleans); their own mesh-only defect is in robot/body/leg/thigh_shell.bom.yaml.)
   fix: Not a recreation defect. A native STEP needs a B-rep shell method (offset surface or loft of sections) instead of voxels (large); only
     worth it if a check or a supplier needs B-rep.
   effort: large (optional)
@@ -1433,9 +1526,11 @@ config:
     unit: mm
     doc: Plates to the swept Stage 5 arms over RF_ROLL_SWEEP (the cut's 2D inner fillets eat about 0.2).
   RF_BED_EDGE_CHAMFER:
-    value: 0.45
+    value: 0.7
     unit: mm
-    doc: 45 deg chamfer on the plates' top inner edges, the bed outline on the case-ear faces (elephant foot).
+    doc: '45 deg chamfer on the plates'' top inner edges, the bed outline on the case-ear faces (elephant foot). 0.7, was 0.45 (2026-11-29): it
+      crosses the 0.4 rounds of the key-pocket walls'' top edges, and 0.45 left a 0.057 mm straight edge of the wall between the two (geometry:
+      2 micro-edges); at 0.7 that edge is 0.42 mm.'
   RF_EAR_TEAR_TOP:
     value: 0.15
     unit: mm
