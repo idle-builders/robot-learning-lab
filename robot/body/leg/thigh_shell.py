@@ -1480,8 +1480,8 @@ def _loft_solid(rings):
 # it reaches the cover over 0..95); were it closer, the plane would be lowered to keep CLEAR along its normal. The shell is
 # no longer part of the cut: it is fitted to the cover (knee_edge), not the cover to it.
 COVER_CUT_DEG = CFG["COVER_CUT_DEG"]
-SHIN_COVER = CFG["SHIN_COVER"]
-THIGH_SIDE = CFG["THIGH_SIDE"]
+SHIN_COVER = 'R_shin_back_hard_cover'  # construction (names): the cover this script trims
+THIGH_SIDE = ('R_knee_ST3025_case', 'R_thigh_roll_flip', 'R_knee_ST3025_PA2x8_0', 'R_knee_ST3025_PA2x8_1', 'R_knee_ST3025_PA2x8_lat0', 'R_knee_ST3025_PA2x8_lat1')  # construction (names): thigh hardware the cut plane must clear
 
 # Owner 2026-11-18 ("move the mounting points elsewhere"): the cut takes the cover's two M3 screws (z 102, into nuts in the
 # frame's back plate). New mounts: the cover's side wings sit ~6 mm outboard of the shin frame's side walls, which are
@@ -1495,8 +1495,8 @@ PILOT_D, PILOT_DEPTH, BOSS_GAP = CFG["PILOT_D"], CFG["PILOT_DEPTH"], CFG["BOSS_G
                                                        # on the frame wall (was 0.2 short: an open clamp gap under the head)
 PA2_ENG = CFG["PA2_ENG"]
 BOSS_BACK = CFG["BOSS_BACK"]
-BOSS_END_Y = CFG["BOSS_END_Y"]
-BOSS_END_BEVEL_DEG = CFG["BOSS_END_BEVEL_DEG"]
+BOSS_END_Y = 18.0  # construction: above this y the boss end is bevelled back to the wing (the frame wall face ends at y 17.5)
+BOSS_END_BEVEL_DEG = 67.5  # construction: that bevel's turn (its face runs 90 - this from the end face's +y direction)
 # Flat land for the sleeve press (owner 2026-11-23): the press check's spacer block bears on the exit plane over a dia 10
 # annulus (press_lib ANVIL_D) about each sleeve exit, but the dia 6.5 boss end gave it 68.9 % (recess 20.8 % beyond the boss
 # outline, open 10.3 % past the wings' front edge). The boss end grows to LAND_D about each exit, as part of the boss hull
@@ -1508,12 +1508,12 @@ BOSS_END_BEVEL_DEG = CFG["BOSS_END_BEVEL_DEG"]
 LAND_D = CFG["LAND_D"]
 LAND_BED_CHAMFER = CFG["LAND_BED_CHAMFER"]
 LAND_RUN_CLEAR = CFG["LAND_RUN_CLEAR"]
-COUPLER, ANKLE_PITCH = CFG["COUPLER"], CFG["ANKLE_PITCH"]
-CB_CHAMFER_SINK = CFG["CB_CHAMFER_SINK"]
-CB_CHAMFER_LEN = CFG["CB_CHAMFER_LEN"]
+COUPLER, ANKLE_PITCH = 'R_ankle_coupler_combined', 'R_ankle_pitch'  # construction (names): the land clears this part about this joint
+CB_CHAMFER_SINK = 0.9  # construction: the counterbore's entry chamfer starts this far under the deepest rim point (+y side)
+CB_CHAMFER_LEN = 4.0  # construction: length along the axis of the oblique chamfer cone (outward, past the skin)
 SLV_D, SLV_BORE_D = CFG["SLV_D"], CFG["SLV_BORE_D"]
 PA2_L, PA2_HD, PA2_HH, PA2_D, PA2_PT = CFG["PA2_L"], CFG["PA2_HD"], CFG["PA2_HH"], CFG["PA2_D"], CFG["PA2_PT"]
-FRAME = CFG["FRAME"]
+FRAME = 'R_shin_combined'  # construction (names): the shin frame the cover mounts to
 
 
 def _cyl_x(x0, x1, y, z, d):
@@ -1528,7 +1528,7 @@ def _hits_x(m, y, z, x0):
     return sorted(loc[:, 0], key=lambda v: abs(v - x0))
 
 
-SINK = CFG["SINK"]
+SINK = 0.4  # construction: the boss starts this far under the cover's outer skin (wall 1.25 along x at least)
 
 
 def _skin_heightfield(cov, y, z, x0, d, rad, end, n=17):
@@ -1793,7 +1793,7 @@ def voxel_clean(m, h=VOX_H, r=VOX_R, faces=VOX_FACES):
     return max(out.split(only_watertight=False), key=lambda p_: abs(p_.volume))
 
 
-DEBURR_W = CFG["DEBURR_W"]
+DEBURR_W = 0.55  # construction: knife edges are cut back to this width (line width 0.42 + margin)
 COVER_Z_LOW = CFG["COVER_Z_LOW"]
                                   # necked to 0.2-0.5 mm up to z 52.2)
 
@@ -1832,11 +1832,11 @@ def deburr(m, width=DEBURR_W, max_wedge=75.0, cap=3.0):
     return kit.tm(kit.mf(m) - M.Manifold.batch_boolean(hulls, M.OpType.Add)), len(hulls)
 
 
-BED_LAND = CFG["BED_LAND"]
+BED_LAND = 0.08  # construction: the wings' front edges (print bed, up +y) are cut flat this far above their lowest point
                                   # (their tips wave +-0.05; deeper, the land meets the nose's outer flank in a 0.1-0.5 mm wall)
-WING_CAP_X = CFG["WING_CAP_X"]
-WING_CAP_DROP = CFG["WING_CAP_DROP"]
-WING_CORNER = CFG["WING_CORNER"]
+WING_CAP_X = ((21.0, 27.0), (77.5, 83.5))  # construction: x windows about the two wings' free inner edges (right leg)
+WING_CAP_DROP = 0.05  # construction: the corner bump is capped this far under the highest top of the rest of the edge
+WING_CORNER = 2.5  # construction: mm above the lower edge where the corner bump ends
 
 
 def print_trims(m):
