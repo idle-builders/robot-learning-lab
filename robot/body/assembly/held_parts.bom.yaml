@@ -19,20 +19,13 @@ generators:
   outputs:
   - artifacts/robot/body/assembly/held-parts/records.json
   - artifacts/robot/body/assembly/held-parts/parts
-  notes: 'Parts nothing held (T-3npyjq): the fan bridge plate + sleeves and the fan''s two upper screws re-seated on it, the chest indicator rebuilt
-    to fill its pocket (printed with the front shell), the stale r1 front-shell screws and the fan''s lower right screw stack dropped;
-    roll_flip_checks manifest swaps them in. Reads the indicator and fan sources
-    named by the shell-pass manifest.'
+  notes: 'Parts nothing held (T-3npyjq): the fan bridge plate + sleeves and the fan''s two upper screws re-seated on it, the stale r1
+    front-shell screws and the fan''s lower right screw stack dropped; roll_flip_checks manifest swaps them in. Reads the fan sources
+    named by the shell-pass manifest. The chest indicator it rebuilt for the retired centre front shell is built by pelvis_form.py
+    pelvis-core since 2026-11-29 (T-zqs8fr, CORE_ACCENT in robot/body/hip-shell/hip_section/pelvis_form.bom.yaml).'
   after:
   - shell-pass
 parts:
-- match: ape_body_shell__chest_indicator_relief4_r33
-  kind: printed
-  line: print:ape_body_shell__chest_indicator_relief4_r33
-  name: ape_body_shell__chest_indicator_relief4_r33
-  make_buy: make
-  quantity: 1
-  section: Torso
 - match: fan_bridge_plate
   kind: printed
   line: print:fan_bridge_plate
@@ -173,31 +166,16 @@ assembly:
     derived: 'hip order (lead 2026-11-20, roll-flip designer): the STS3250 roll servo with its horn, shaft and idler as one unit rises into the
       Stage 5 U from below (+z): the arms'' inner faces are RF5_RUN_FIT 0.2 mm clear of the horn / idler faces per side (running fit), the
       screws close it; the case''s rear stub (r 3.0, proud of the rear arm face) runs up a 0.6 mm insertion slot in the rear arm (2026-11-22)'
-  - id: final_body:p008
-    subassembly: final_body
-    part: ape_body_shell__chest_indicator_relief4_r33
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
-    after:
-    - final_body:s023
-    status: seeded
-    derived: 'after the pelvis core''s front half (final_body:s023, T-zqs8fr 2026-11-29: it replaced center_front_shell, whose s007 this
-      followed). Earlier: graph order, fastened distance 20 from what is present (via center_front_shell); direction: toward the centroid of placed neighbours
-      (center_front_shell), snapped to the nearest axis; direction searched (six axes vs the seeded [0.0, 0.0, -1.0]): path contact 60.0 -> 0.0
-      mm out, seat released True -> True, max overlap 62.2 -> 9.6 mm3'
 defects:
 - id: old-study-torso-power
   kind: no_scripted_step
   parts:
-  - ape_body_shell__chest_indicator_relief4_r33
   - Main_H1_2mm_front_spacer
   - Main_H2_2mm_front_spacer
   state: STEP in artifacts/cove50-power-integration/internal-r33-20261025/installed-torso-r8|r9 (not a pinned input). Code at commit b46960e7b
     / ebc1c3118 (robot/power-integration/cad/internal-r33-20261025, private history), not in the tree.
-  fix: 'Spacers: one parametric extrusion each (small). Chest indicator relief: port the relief cut from the r33 builder into the torso shell
-    script, or drop it if the r33 indicator is no longer fitted (small).'
+  fix: 'Spacers: one parametric extrusion each (small). (The chest indicator relief is scripted since 2026-11-29: pelvis_form.py
+    pelvis-core, CORE_ACCENT.)'
   effort: small
 compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
 - id: held-parts
@@ -206,7 +184,7 @@ compose:                           # edits of the manifest composed by roll_flip
   takes: parts
   after: [hip-yaw-screws]
   needs: [held-parts]
-  notes: fan bridge plate, chest indicator, stale screws (T-3npyjq)
+  notes: fan bridge plate, stale screws (T-3npyjq)
 config:
   # robot/body/assembly/held_parts.py module constants (moved 2026-11-24)
   PLATE_Y:
@@ -248,17 +226,6 @@ config:
     value: fan_bridge_plate
   PLATE_SLEEVES:
     value: fan_bridge_plate_steel_sleeves
-  SCALE_T:
-    value: 1.4285714285714286
-    doc: '= 500.0 / 350.0. chest indicator: the pocket tool of assemble_complete_fdm_body.py (sphere scaled by these semi-axes x scale_t)'
-  POCKET_AXES:
-    value: [1.95, 4.5, 5.8]
-  POCKET_Z:
-    value: 244.0
-  INDICATOR:
-    value: ape_body_shell__chest_indicator_relief4_r33
-  INDICATOR_GROW:
-    value: 0.4
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
     doc: Material (robot/body/checks/data/materials.json entry) of steel hardware this builder writes (sleeves, screws, washers) when the part's entry names none.
