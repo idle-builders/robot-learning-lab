@@ -21,7 +21,7 @@ generators:
   outputs:
   - artifacts/robot/body/leg/hip-yaw-screws/records.json
   - artifacts/robot/body/leg/hip-yaw-screws/parts
-  notes: Edited hip yaw-to-pitch connector + sleeves (T-v3kzs4) that roll_flip_checks manifest swaps in.
+  notes: Hip yaw-to-pitch connector + sleeves built on the design kit (T-zqs8fr, 2026-11-29) that roll_flip_checks manifest swaps in.
   after:
   - shell-pass
 parts:
@@ -31,20 +31,28 @@ parts:
   name: R_hip_yaw_to_pitch_combined
   make_buy: make
   quantity: 1
-  notes: 'Counts that reflect the design (measured on the R part 2026-11-28, run hip-yaw-final; L mirrors it): overhang beyond 70 deg
-    641 mm2, 7 floating ceilings and 311 mm2 of support standing on the part - the deck disc, the collars and the hub pocket hang over
-    the bed in every one of the six print directions (up +y has the least, see process._doc); 15.9 mm2 of that support touches the case
-    face (9.3) and a sleeve bore. Bed: 61.9 mm2 on the front arm''s rounded end, the centre of mass 6.8 mm outside it at 25.7 mm height
-    (brim). Holes: the 7 pressed-sleeve bores and the 2 arm-floor bores round the hip piece''s locating sleeves lie across the layers and
-    stay round (press / locating fits; their roofs bridge 3.6-4.7 mm); the 2 arm-roof screw bores are teardrops. Heat: 381 mm2 face
-    contact with the hip pitch ST3025 case, 100 C margin to the PAHT-CF HDT at 1.8 MPa at the 70 C worst-case case temperature (margin to
-    Tg 0 C). Press: front M2 sleeves 86.7 % spacer support (the case-side face round them is the plate''s, a 1.8 mm round notch 19.7 %
-    wall), the -x yaw sleeve 88.1 % (its collar stands past the deck disc). Geometry: the two 47.9 deg concave edges where the refit
-    gussets meet the deck''s underside (x 68.5, z 262.75) take no OCC fillet (1.0 / 0.5 / 0.25 mm) and a 24 deg fill there split the
-    corner cut into slivers. Edges: 297 free sharp edges (1162 mm) remain on the refit B-rep: a generic rounding pass (r 0.4 / 0.25 /
-    0.15 on 283 candidates away from every mate) rounded 114 and left 280 sharp with 20 new micro-edges, r 0.4 alone 327; rounding
-    this part all over takes a rebuild on the design kit (connector shape with bevel_3d), not edits of the refit. Walls: 1.0 mm edge
-    reading at the arm''s nut-slot mouth (the roof under the arm''s 1.5 mm edge round).'
+  notes: 'Kit rebuild 2026-11-29 (T-zqs8fr; docs/design/design-kit.md): a Y - the yaw drum and deck on the horn (4 x M3), forked
+    down into a flat plate on the hip pitch ST3025''s horn-end face (3 x M2), the plate a U round the pitch output (ARCH_R about the
+    pitch axis), two side gussets, two mount arms for the hip piece. Departure from the kit: the ST3025 is gripped on one face only (its
+    horn-end face; the case has no idler there and the pitch output passes through the plate), as the fixed interfaces have it. Counts
+    that reflect the design (run yaw-k3 / hip-yaw-kit-final): Edges: every edge rounded except inside the two captive-nut pockets -
+    60 sharp edges (the pockets'' floor, roof and wall corners the nut seats against, the 0.25 mm lips, the screw bore''s exit into the
+    roof; 140 mm), all within r 4.9 of the pocket centres (43.95, -19.0, 246.35) / (43.95, 24.0, 240.15): a round there reaches the
+    nut''s flats (0.1 mm per side) or is wider than the lip; 18 more sit on mating faces (sleeve and screw bores, flat for the press).
+    Print (up +y, see process._doc): 566 mm2 beyond 70 deg, 10 floating ceilings and 257 mm2 of support standing on the part - the faces
+    toward -y (the deck''s and gussets'' front faces, the windows'' +y walls, the back arm''s inboard face) hang over the bed; 6.6 mm2 of
+    that support touches the arm floors'' bores round the hip piece''s sleeves. Bed: 61.9 mm2 on the front arm''s rounded end, the centre
+    of mass 6.7 mm outside it at 25.7 mm height (brim). Holes: the 7 pressed-sleeve bores and the 2 arm-floor bores round the hip
+    piece''s locating sleeves lie across the layers and stay round (press / slide fits); the 2 arm-roof screw bores are teardrops.
+    Heat: 419 mm2 face contact with the hip pitch ST3025 case, 100 C margin to the PAHT-CF HDT at 1.8 MPa at the 70 C worst-case case
+    temperature (margin to Tg 0 C). Fit classes: the clamped faces on the case (0.012 mm in CAD, the plate 0.02 off the case''s face
+    so they never overlap) and on the hip piece''s bosses (0.007 mm) read 0.007-0.012 mm outside the press band [-0.15, 0]: seated
+    faces, not press fits; fit_classes.json has no band for them. Screws: the hip piece''s mount screws read a 2.6 mm clamp-stack
+    gap between its sleeve and the arm floor: the sleeve stands through the floor to the nut (head -> piece -> sleeve -> nut, steel
+    only), so the floor''s bore is not a clamp layer. Driver access: the two window yaw screws (yaw axes (59, -5) / (59, 9)) are
+    driven with a ball-end 2.5 mm key tilted 25 deg toward +x past the plate (straight path 7.25 mm under the head into the plate,
+    187 mm3); the -x and +x yaw screws are driven before the case and the pitch-to-roll connector go on. Walls: 1.04 mm edge reading
+    at the nut pockets'' mouths (the pocket wall 1.55 mm to the arm''s side under the arm''s end round).'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -53,13 +61,13 @@ parts:
     - y
     material_alternatives:
     - Bambu PETG-CF
-    _doc: 'up +y chosen 2026-11-28 (T-zqs8fr) from the six axis directions on the part as built (print checks + FEM, R side; L mirrors
-      x, so the same +y): +y beyond-limit overhang 673 mm2 (-x 956, +x 1230, -z 714, +z 735, -y 652 but a 50.9 mm bridge over the 40 mm
-      limit), floating ceilings 23 mm2 (-x 440: the plate''s whole outboard face floated 12.6 mm over the bed), support 2.30 g (-x 2.75,
-      -z 2.02), bed 64.5 mm2 (-x 73.5, -z 248); FEM layer normal y = x: heavy 6 kg 1.5 g p99 strength ratio 1.51, layer ratio 8.22,
-      displacement 2.74 mm, against layer normal z (the -z / +z prints) layer ratio 2.33 and 4.24 mm: the plate''s bending then pulls
-      across the layers (design kit: layers not peeled by the main load). Costs: the bed contact is small (brim) and 11 hardware holes
-      lie across the layers.'
+    _doc: 'up +y chosen 2026-11-29 (T-zqs8fr) from the six axis directions on the kit rebuild (R side, run yawk-up*; L mirrors x,
+      so the same +y): beyond-limit overhang +y 566 mm2 (-y 541 but a 44.9 mm bridge over the 40 mm limit and the centre of mass 12.9 mm
+      off the bed contact, +x 1116 / 72.4 mm bridge, -x 1152 / 54.0 mm bridge, +z 761, -z 650), support +y 1.93 g (-y 1.93, +x 3.36,
+      -x 3.06, +z 3.13, -z 1.96), print time 31.4 min (-z 33.1); bed +y 61.9 mm2 (-z 211 with the centre of mass inside it); FEM heavy
+      6 kg 1.5 g, layer normal y: p99 strength ratio 1.59, layer ratio 8.82, displacement 2.72 mm (x: 7.56, 2.77 mm; z: 2.30, 4.02 mm:
+      the plate''s bending pulls across the z layers; design kit: layers not peeled by the main load). Costs: the bed contact is small
+      (brim) and 9 hardware holes lie across the layers.'
   fit_classes:
     R_hip_yaw_to_pitch_combined_steel_sleeves:
       class: press
@@ -77,8 +85,7 @@ parts:
       class: slide
       doc: 'the arm floor''s bore round the hip piece''s pressed sleeve, which locates the piece (ARM_SLEEVE_CLEAR 0.2 mm radial)'
   fem:
-    _doc: 'Motor-refit hip yaw to pitch (old fem_refit PARTS[''hip_yaw_to_pitch''], fem_upper_hip stage 6). Support: the hip-yaw horn''s 4 M3x14
-      screws; load: the hip pitch servo case (ST3025). Link not shifted: manifest frame = old frame.'
+    _doc: 'Hip yaw to pitch, kit rebuild 2026-11-29. Support: the hip-yaw horn''s 4 M3 screws; load: the hip pitch servo case (ST3025) through the 3 front M2 sleeve bores. Mesh h 0.9 rechecked on the rebuild: h 0.7 moves p99 by 0.0..+0.5 % and the displacement by +0.1..+1.0 % over the five cases (runs yaw-k3 / yaw-k3-h07); the convergence block below is the refit part''s.'
     mesh_h_mm: 0.9
     bonded:
     - part: R_hip_yaw_to_pitch_combined_steel_sleeves
@@ -230,20 +237,28 @@ parts:
   name: L_hip_yaw_to_pitch_combined
   make_buy: make
   quantity: 1
-  notes: 'Counts that reflect the design (measured on the R part 2026-11-28, run hip-yaw-final; L mirrors it): overhang beyond 70 deg
-    641 mm2, 7 floating ceilings and 311 mm2 of support standing on the part - the deck disc, the collars and the hub pocket hang over
-    the bed in every one of the six print directions (up +y has the least, see process._doc); 15.9 mm2 of that support touches the case
-    face (9.3) and a sleeve bore. Bed: 61.9 mm2 on the front arm''s rounded end, the centre of mass 6.8 mm outside it at 25.7 mm height
-    (brim). Holes: the 7 pressed-sleeve bores and the 2 arm-floor bores round the hip piece''s locating sleeves lie across the layers and
-    stay round (press / locating fits; their roofs bridge 3.6-4.7 mm); the 2 arm-roof screw bores are teardrops. Heat: 381 mm2 face
-    contact with the hip pitch ST3025 case, 100 C margin to the PAHT-CF HDT at 1.8 MPa at the 70 C worst-case case temperature (margin to
-    Tg 0 C). Press: front M2 sleeves 86.7 % spacer support (the case-side face round them is the plate''s, a 1.8 mm round notch 19.7 %
-    wall), the -x yaw sleeve 88.1 % (its collar stands past the deck disc). Geometry: the two 47.9 deg concave edges where the refit
-    gussets meet the deck''s underside (x 68.5, z 262.75) take no OCC fillet (1.0 / 0.5 / 0.25 mm) and a 24 deg fill there split the
-    corner cut into slivers. Edges: 297 free sharp edges (1162 mm) remain on the refit B-rep: a generic rounding pass (r 0.4 / 0.25 /
-    0.15 on 283 candidates away from every mate) rounded 114 and left 280 sharp with 20 new micro-edges, r 0.4 alone 327; rounding
-    this part all over takes a rebuild on the design kit (connector shape with bevel_3d), not edits of the refit. Walls: 1.0 mm edge
-    reading at the arm''s nut-slot mouth (the roof under the arm''s 1.5 mm edge round).'
+  notes: 'Kit rebuild 2026-11-29 (T-zqs8fr; docs/design/design-kit.md): a Y - the yaw drum and deck on the horn (4 x M3), forked
+    down into a flat plate on the hip pitch ST3025''s horn-end face (3 x M2), the plate a U round the pitch output (ARCH_R about the
+    pitch axis), two side gussets, two mount arms for the hip piece. Departure from the kit: the ST3025 is gripped on one face only (its
+    horn-end face; the case has no idler there and the pitch output passes through the plate), as the fixed interfaces have it. Counts
+    that reflect the design (measured on the R part, the L part mirrors it in x) (run yaw-k3 / hip-yaw-kit-final): Edges: every edge rounded except inside the two captive-nut pockets -
+    60 sharp edges (the pockets'' floor, roof and wall corners the nut seats against, the 0.25 mm lips, the screw bore''s exit into the
+    roof; 140 mm), all within r 4.9 of the pocket centres (43.95, -19.0, 246.35) / (43.95, 24.0, 240.15): a round there reaches the
+    nut''s flats (0.1 mm per side) or is wider than the lip; 18 more sit on mating faces (sleeve and screw bores, flat for the press).
+    Print (up +y, see process._doc): 566 mm2 beyond 70 deg, 10 floating ceilings and 257 mm2 of support standing on the part - the faces
+    toward -y (the deck''s and gussets'' front faces, the windows'' +y walls, the back arm''s inboard face) hang over the bed; 6.6 mm2 of
+    that support touches the arm floors'' bores round the hip piece''s sleeves. Bed: 61.9 mm2 on the front arm''s rounded end, the centre
+    of mass 6.7 mm outside it at 25.7 mm height (brim). Holes: the 7 pressed-sleeve bores and the 2 arm-floor bores round the hip
+    piece''s locating sleeves lie across the layers and stay round (press / slide fits); the 2 arm-roof screw bores are teardrops.
+    Heat: 419 mm2 face contact with the hip pitch ST3025 case, 100 C margin to the PAHT-CF HDT at 1.8 MPa at the 70 C worst-case case
+    temperature (margin to Tg 0 C). Fit classes: the clamped faces on the case (0.012 mm in CAD, the plate 0.02 off the case''s face
+    so they never overlap) and on the hip piece''s bosses (0.007 mm) read 0.007-0.012 mm outside the press band [-0.15, 0]: seated
+    faces, not press fits; fit_classes.json has no band for them. Screws: the hip piece''s mount screws read a 2.6 mm clamp-stack
+    gap between its sleeve and the arm floor: the sleeve stands through the floor to the nut (head -> piece -> sleeve -> nut, steel
+    only), so the floor''s bore is not a clamp layer. Driver access: the two window yaw screws (yaw axes (59, -5) / (59, 9)) are
+    driven with a ball-end 2.5 mm key tilted 25 deg toward +x past the plate (straight path 7.25 mm under the head into the plate,
+    187 mm3); the -x and +x yaw screws are driven before the case and the pitch-to-roll connector go on. Walls: 1.04 mm edge reading
+    at the nut pockets'' mouths (the pocket wall 1.55 mm to the arm''s side under the arm''s end round).'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -252,13 +267,13 @@ parts:
     - y
     material_alternatives:
     - Bambu PETG-CF
-    _doc: 'mirror of the R setting: up +y chosen 2026-11-28 with the R part''s (T-zqs8fr) from the six axis directions on the part as built (print checks + FEM, R side; L mirrors
-      x, so the same +y): +y beyond-limit overhang 673 mm2 (-x 956, +x 1230, -z 714, +z 735, -y 652 but a 50.9 mm bridge over the 40 mm
-      limit), floating ceilings 23 mm2 (-x 440: the plate''s whole outboard face floated 12.6 mm over the bed), support 2.30 g (-x 2.75,
-      -z 2.02), bed 64.5 mm2 (-x 73.5, -z 248); FEM layer normal y = x: heavy 6 kg 1.5 g p99 strength ratio 1.51, layer ratio 8.22,
-      displacement 2.74 mm, against layer normal z (the -z / +z prints) layer ratio 2.33 and 4.24 mm: the plate''s bending then pulls
-      across the layers (design kit: layers not peeled by the main load). Costs: the bed contact is small (brim) and 11 hardware holes
-      lie across the layers.'
+    _doc: 'mirror of the R setting: up +y chosen 2026-11-29 (T-zqs8fr) from the six axis directions on the kit rebuild (R side, run yawk-up*; L mirrors x,
+      so the same +y): beyond-limit overhang +y 566 mm2 (-y 541 but a 44.9 mm bridge over the 40 mm limit and the centre of mass 12.9 mm
+      off the bed contact, +x 1116 / 72.4 mm bridge, -x 1152 / 54.0 mm bridge, +z 761, -z 650), support +y 1.93 g (-y 1.93, +x 3.36,
+      -x 3.06, +z 3.13, -z 1.96), print time 31.4 min (-z 33.1); bed +y 61.9 mm2 (-z 211 with the centre of mass inside it); FEM heavy
+      6 kg 1.5 g, layer normal y: p99 strength ratio 1.59, layer ratio 8.82, displacement 2.72 mm (x: 7.56, 2.77 mm; z: 2.30, 4.02 mm:
+      the plate''s bending pulls across the z layers; design kit: layers not peeled by the main load). Costs: the bed contact is small
+      (brim) and 9 hardware holes lie across the layers.'
   fit_classes:
     L_hip_yaw_to_pitch_combined_steel_sleeves:
       class: press
@@ -278,8 +293,7 @@ parts:
   fem:
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x
       negated, stall case about the L joint with the R magnitude, mesh size and materials as R. Checked by fem_setup on the left part. The R setup''s own
-      _doc follows. Motor-refit hip yaw to pitch (old fem_refit PARTS[''hip_yaw_to_pitch''], fem_upper_hip stage 6). Support: the hip-yaw horn''s 4 M3x14
-      screws; load: the hip pitch servo case (ST3025).'
+      _doc follows. Hip yaw to pitch, kit rebuild 2026-11-29. Support: the hip-yaw horn''s 4 M3 screws; load: the hip pitch servo case (ST3025) through the 3 front M2 sleeve bores. Mesh h 0.9 rechecked on the rebuild: h 0.7 moves p99 by 0.0..+0.5 % and the displacement by +0.1..+1.0 % over the five cases (runs yaw-k3 / yaw-k3-h07); the convergence block below is the refit part''s.'
     mesh_h_mm: 0.9
     bonded:
     - part: L_hip_yaw_to_pitch_combined_steel_sleeves
@@ -418,7 +432,7 @@ compose:                           # edits of the manifest composed by roll_flip
   takes: parts
   after: [foot-screws]
   needs: [hip-yaw-screws]
-  notes: the edited hip yaw-to-pitch connector + sleeves (T-v3kzs4)
+  notes: the kit-built hip yaw-to-pitch connector + sleeves (T-zqs8fr)
 config:
   # robot/body/motor-refit/hip_yaw_screws.py: the design decisions of the yaw-to-pitch bracket (sleeve sizes, the yaw stack,
   # walls, outline dimensions, clearances, rounds, materials). Construction stays in the script (owner 2026-11-24; reviewed
