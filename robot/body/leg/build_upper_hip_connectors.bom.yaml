@@ -338,19 +338,7 @@ parts:
   name: R_thigh_roll_flip
   make_buy: make
   quantity: 1
-  notes: 'Design-intent readings of the checks (2026-11-29, Idle T-zqs8fr; each with its measurement, rollflip2-final). edges (rollflip3-final, on the STS3250 case): 316 free sharp edges (940 mm) and 55 on mating faces (329 / 56 on the ST3215). Why each stays sharp is in the cad-manifest''s sharp_edges_kept (rf_round_free_edges, every edge over 20 deg): the bed and its first 1.05 mm 114 (333 mm; a round there leaves the ceilings beside it unsupported); the sleeves'' press lands 130 (328 mm; within 0.3 mm of a sleeve end''s plane and the dia 10 counter-face annulus + 0.4: a round reads as recess under the spacer block); mating faces 32 and concave corners within 0.8 mm of a mate 8; press-tip landings within 2.7 mm of a sleeve 5; bore floors / head seats 7. Exposed and NOT by design (open defect, M-8ggjn3): runouts where a round or a 2D profile fillet meets a face 69 (58 mm) and OCC refusals 115 (477 mm: 75 convex, 40 concave), tried at 0.4 / 0.75, 0.25 and 0.15 by group and by contour, each round accepted only when it adds no micro-edge or sliver and its STEP read-back is one valid solid that tessellates closed at 0.03 mm; one global bevel of the finished sharp solid instead of the staged bevels (tried 2026-11-29) left 207 convex refusals: they need the body rebuilt on the design kit. The fillet calls stop on CPU time (RF_FILLET_CPU_S), so the count does not change with machine load (two builds: identical STEPs). press: the case-ear sleeves read 83.3-84.4 % spacer support,
-    the rest a recess (6.1-15.6 %) - the ear-boss key pocket beside each sleeve, which keys the roll torque; the shell-post sleeves
-    90.3-91.4 % (tip-wall cap, rf_post_body; open 8.6 % = the post r 4.8 beside the cap inside dia 10); the knee sleeves 98.6-98.9 %. walls:
-    1.206 mm over 2.8 mm2 (1.95 lines of 0.62) at the medial spot faces'' lower round, read from the cheek face on the knee case, whose
-    bottom edge is a mating edge kept sharp; the spot-face wall itself is 1.247 mm (2.0 lines), the mirror of the lateral head seat.
-    small_features: 1 one-layer top 1.08 mm wide on wider material (1.26 mm) at the lateral cheek''s lower edge (73.8, 4.5, 137.9).
-    geometry: 8 unrounded edges bounding holes = the teardrop roofs'' 45 deg edges of the case-ear and knee sleeve bores; 4 unrounded
-    chamfer edges = the two bed chamfers (0.7 mm); 2 unrounded profile corners; 0 slivers, 0 micro-edges. holes: the four shell-post sleeve
-    bores (2.58 / 1.58 mm long) stay round, the pressed sleeve sizes them; every other horizontal hardware bore is a teardrop. bed /
-    overhang (up -z, see process.up_source): 4 bed islands (80.6 mm2, smallest 10.3, brim), 13 sharp contact corners, 13 floating ceilings
-    and 995 mm2 beyond 70 deg (the ceiling over the knee-case seat, bridge 34 mm under the 40 mm limit, about 210 mm2 support standing on
-    the part). heat: the case and knee case touch the cage, 100 C margin to the PAHT-CF HDT. gaps: the 0.2-0.4 mm3 part-vs-sleeve "overlaps"
-    are mesh tessellation of the pressed bores (exact OCC common 0 mm3, geometry check).'
+  notes: 'Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r / rfkit-fit-r on the design-kit rebuild). edges: 0 exposed sharp edges (rounding_failed + runouts 115 + 69 before); every edge still sharp has a job, by reason in the cad-manifest''s sharp_edges_kept (rf_edge_classifier): the bed and its first 1.05 mm 100 (474 mm; a round there leaves the ceilings beside it unsupported), the sleeves'' press lands 194 (521 mm: within 0.3 mm of a sleeve end''s plane and the dia 10 counter-face annulus + 0.4), mating faces 44 and concave corners within 0.8 mm of a mate 9, press-tip landings 2, bore floors / head seats 6; the edges check counts these as free / mating until it reads the jobs (tooling T-qcem3q): 181 free, 156 on mating faces. press: the case-ear sleeves read 84.2-84.4 % spacer support, the rest a recess (6.4-14.7 %) - the ear-boss key pocket beside each sleeve, which keys the roll torque; shell-post sleeves 90 % and up, knee sleeves 98-99 %. fem (heavy 6 kg x 1.5 g, PAHT-CF): min p99 strength ratio 10.69 (10.03 before), layer ratio 13.68, 0.108 mm; the medial end block (rf_med_block_xz) carries the medial wing (the wing alone from the 3 mm inboard wall read 7.06). overhang (up -z): 20 floating ceilings of which the teardrop roofs of the case-ear, knee and post bores are the new ones (1.1-1.2 mm wide flats whose sides run out in the roof-corner rounds, RF_TEAR_ROOF_R, so the check finds no supported edge: physically a 1.2 mm bridge), bridges up to 32 mm under the 40 mm limit, 212 mm2 support on the part (0 on mating faces). elephant_foot: 0 mm unchamfered mating bed edge (the key pockets'' mouths chamfered). geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile edges, 2 chamfer edges = the 0.7 mm bed chamfers. clearance (library): Stage 5 swept 1.381 mm (1.346 before; RF_YELLOW_MARGIN 1.4), roll idler 4.25, horn 3.79; fit: 0 overlaps. collision_sweep: the yaw -40 / pitch -85 and yaw +40 / pitch +45 corners (controller limits, M-386yga) reach the pelvis core (front 1049 mm3, back 231 mm3; the STS3250 case itself 127 mm3 there). assembly: rising onto the hanging case (+z) is clear by exact OCC over 0..22 mm; the check''s path value 58.8 mm3 matches the part moved past its seat (+z), a tooling question. mass 16.39 g (15.35 before). holes: the shell-post sleeve bores (2.58 / 1.58 mm long) stay round, the pressed sleeve sizes them; every other horizontal hardware bore is a teardrop. heat: the case and knee case touch the cage, 100 C margin to the PAHT-CF HDT.'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -553,7 +541,7 @@ parts:
       length_mm: 1.25
     supplier: unknown
     part_number: unknown
-    notes: medial knee screws (cheek at the spot face)
+    notes: medial knee screws (on the medial wing's flat seat face, the mirror of the lateral one)
   - line: sleeve:3.6x2.2x1.26
     name: 304 steel compression sleeve 3.6 x 2.2 x 1.26 mm (outer x inner x length)
     quantity: 2
@@ -600,20 +588,7 @@ parts:
   name: L_thigh_roll_flip
   make_buy: make
   quantity: 1
-  notes: 'Mirror of R_thigh_roll_flip (the left counts within 2 of the right). Design-intent readings of the checks (2026-11-29, Idle T-zqs8fr;
-    each with its measurement, rollflip2-final). edges (rollflip3-final, on the STS3250 case): 316 free sharp edges (940 mm) and 55 on mating faces (329 / 56 on the ST3215). Why each stays sharp is in the cad-manifest''s sharp_edges_kept (rf_round_free_edges, every edge over 20 deg): the bed and its first 1.05 mm 114 (333 mm; a round there leaves the ceilings beside it unsupported); the sleeves'' press lands 130 (328 mm; within 0.3 mm of a sleeve end''s plane and the dia 10 counter-face annulus + 0.4: a round reads as recess under the spacer block); mating faces 32 and concave corners within 0.8 mm of a mate 8; press-tip landings within 2.7 mm of a sleeve 5; bore floors / head seats 7. Exposed and NOT by design (open defect, M-8ggjn3): runouts where a round or a 2D profile fillet meets a face 69 (58 mm) and OCC refusals 115 (477 mm: 75 convex, 40 concave), tried at 0.4 / 0.75, 0.25 and 0.15 by group and by contour, each round accepted only when it adds no micro-edge or sliver and its STEP read-back is one valid solid that tessellates closed at 0.03 mm; one global bevel of the finished sharp solid instead of the staged bevels (tried 2026-11-29) left 207 convex refusals: they need the body rebuilt on the design kit. The fillet calls stop on CPU time (RF_FILLET_CPU_S), so the count does not change with machine load (two builds: identical STEPs).
-    press: the case-ear sleeves read 83.3-84.4 % spacer support, the rest a recess (6.1-15.6 %) - the ear-boss key pocket beside each
-    sleeve, which keys the roll torque; the shell-post sleeves 90.3-91.4 % (tip-wall cap, rf_post_body; open 8.6 % = the post r 4.8 beside
-    the cap inside dia 10); the knee sleeves 98.6-98.9 %. walls: 1.206 mm over 2.8 mm2 (1.95 lines of 0.62) at the medial spot faces'' lower
-    round, read from the cheek face on the knee case, whose bottom edge is a mating edge kept sharp; the spot-face wall itself is 1.247 mm
-    (2.0 lines), the mirror of the lateral head seat. small_features: 1 one-layer top 1.08 mm wide on wider material (1.26 mm) at the
-    lateral cheek''s lower edge (73.8, 4.5, 137.9). geometry: 8 unrounded edges bounding holes = the teardrop roofs'' 45 deg edges of the
-    case-ear and knee sleeve bores; 4 unrounded chamfer edges = the two bed chamfers (0.7 mm); 2 unrounded profile corners; 0 slivers, 0
-    micro-edges. holes: the four shell-post sleeve bores (2.58 / 1.58 mm long) stay round, the pressed sleeve sizes them; every other
-    horizontal hardware bore is a teardrop. bed / overhang (up -z, see process.up_source): 4 bed islands (80.6 mm2, smallest 10.3, brim), 13
-    sharp contact corners, 13 floating ceilings and 995 mm2 beyond 70 deg (the ceiling over the knee-case seat, bridge 34 mm under the 40 mm
-    limit, about 210 mm2 support standing on the part). heat: the case and knee case touch the cage, 100 C margin to the PAHT-CF HDT. gaps:
-    the 0.2-0.4 mm3 part-vs-sleeve "overlaps" are mesh tessellation of the pressed bores (exact OCC common 0 mm3, geometry check).'
+  notes: 'Mirror of R_thigh_roll_flip. Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r / rfkit-fit-r on the design-kit rebuild). edges: 0 exposed sharp edges (rounding_failed + runouts 115 + 69 before); every edge still sharp has a job, by reason in the cad-manifest''s sharp_edges_kept (rf_edge_classifier): the bed and its first 1.05 mm 100 (474 mm; a round there leaves the ceilings beside it unsupported), the sleeves'' press lands 194 (521 mm: within 0.3 mm of a sleeve end''s plane and the dia 10 counter-face annulus + 0.4), mating faces 44 and concave corners within 0.8 mm of a mate 9, press-tip landings 2, bore floors / head seats 6; the edges check counts these as free / mating until it reads the jobs (tooling T-qcem3q): 181 free, 156 on mating faces. press: the case-ear sleeves read 84.2-84.4 % spacer support, the rest a recess (6.4-14.7 %) - the ear-boss key pocket beside each sleeve, which keys the roll torque; shell-post sleeves 90 % and up, knee sleeves 98-99 %. fem (heavy 6 kg x 1.5 g, PAHT-CF): min p99 strength ratio 10.69 (10.03 before), layer ratio 13.68, 0.108 mm; the medial end block (rf_med_block_xz) carries the medial wing (the wing alone from the 3 mm inboard wall read 7.06). overhang (up -z): 20 floating ceilings of which the teardrop roofs of the case-ear, knee and post bores are the new ones (1.1-1.2 mm wide flats whose sides run out in the roof-corner rounds, RF_TEAR_ROOF_R, so the check finds no supported edge: physically a 1.2 mm bridge), bridges up to 32 mm under the 40 mm limit, 212 mm2 support on the part (0 on mating faces). elephant_foot: 0 mm unchamfered mating bed edge (the key pockets'' mouths chamfered). geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile edges, 2 chamfer edges = the 0.7 mm bed chamfers. clearance (library): Stage 5 swept 1.381 mm (1.346 before; RF_YELLOW_MARGIN 1.4), roll idler 4.25, horn 3.79; fit: 0 overlaps. collision_sweep: the yaw -40 / pitch -85 and yaw +40 / pitch +45 corners (controller limits, M-386yga) reach the pelvis core (front 1049 mm3, back 231 mm3; the STS3250 case itself 127 mm3 there). assembly: rising onto the hanging case (+z) is clear by exact OCC over 0..22 mm; the check''s path value 58.8 mm3 matches the part moved past its seat (+z), a tooling question. mass 16.39 g (15.35 before). holes: the shell-post sleeve bores (2.58 / 1.58 mm long) stay round, the pressed sleeve sizes them; every other horizontal hardware bore is a teardrop. heat: the case and knee case touch the cage, 100 C margin to the PAHT-CF HDT.'
   process:
     printer: Bambu X2D
     up: -z
@@ -766,7 +741,7 @@ parts:
       length_mm: 1.25
     supplier: unknown
     part_number: unknown
-    notes: medial knee screws (cheek at the spot face)
+    notes: medial knee screws (on the medial wing's flat seat face, the mirror of the lateral one)
   - line: sleeve:3.6x2.2x1.26
     name: 304 steel compression sleeve 3.6 x 2.2 x 1.26 mm (outer x inner x length)
     quantity: 2
@@ -813,13 +788,7 @@ parts:
   name: R_hip_pitch_to_roll_roll_flip
   make_buy: make
   quantity: 1
-  notes: 'Design-intent readings of the checks (2026-11-29, Idle T-zqs8fr; each with its measurement, rollflip2-final). screws / fit_class (rollflip3-final, on the STS3250 horn / idler): the arms'' inner faces stand RF5_RUN_FIT 0.2 mm off the horn / idler faces (running fit, inside the slide band 0.15-0.35 mm) and the head seats are nominal, so the 7 A9 M3x8 engage their full 2.5 / 2.1 mm reference in the free state (read 2.498-2.499, mesh resolution) and read a +0.2 mm clamp-stack gap at the horn / idler: the running fit the screws close (the point then goes 0.2 mm further past the flange; 1.8 / 1.2 mm free to the case behind it). fastener_motion: the pitch-horn M3x12 tips
-    end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press: the horn / idler
-    sleeves read 89.2-94.2 % spacer support (the pitch-wheel sleeves 100 %), the rest the arm''s centre hole (horn screw head r 3.2, case
-    stub r 3.3) inside the dia 10 annulus. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole).
-    clearance: 0.296 mm to the case''s rear stub is the coaxial running fit of the centre hole (constant over the roll range). edges (rollflip3-final): 48 free sharp edges (312 mm) and 45 on mating faces; sharp_edges_kept (cad-manifest): the bed face x 71 and its first 1.05 mm 10 (127 mm), the sleeves'' press lands 32 (258 mm), mating faces 32 and concave corners within 0.8 mm of a mate 13, a counterbore floor 1; exposed and NOT by design (open defect, M-8ggjn3): runouts of rounds / profile fillets 20 (12 mm) and OCC refusals 20 (61 mm, mostly at the stub slot and the rear relief''s corners). geometry: 10
-    unrounded edges bounding holes = the teardrop roofs of the horn / idler sleeve bores. gaps: the 0.1 mm3 (R) / 1.0 mm3 (L) part-vs-sleeve
-    "overlap" at the hub recess is mesh tessellation (exact OCC common 0 mm3, geometry check).'
+  notes: 'Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r on the design-kit rebuild). screws / fit_class: the arms'' inner faces stand RF5_RUN_FIT 0.2 mm off the horn / idler faces (running fit, inside the slide band 0.15-0.35 mm) and their outer faces are the head-seat planes (one flat face each, no sub-mm discs or pads), so the 7 A9 M3x8 engage their full reference in the free state and read a +0.2 mm clamp-stack gap at the horn / idler, the running fit the screws close. edges: 0 exposed sharp edges (20 + 20 before); kept by job (cad-manifest sharp_edges_kept): the bed face x 71 and its first 1.05 mm 14, press lands 79, mating faces 26, a counterbore floor 1. fem (roll stall, PAHT-CF): min p99 strength ratio 3.52 (3.50 before), layer ratio 23.29, 1.12 mm. overhang (up -x): 6 floating ceilings = the horn / idler teardrop roofs (flats whose sides run out in the roof-corner rounds, physically 1 mm bridges). walls: an edge reading of 0.54 mm on the rounded lip of the rear stub slot''s entry (0.75 mm deep slot, read off the round; reported apart from the 1.45 mm wall minimum). clearance (library): the case''s rear stub 0.296 mm is the coaxial running fit of the centre hole, Stage 4 1.381 mm; fit: 0 overlaps. geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile / chamfer edges. mass 11.90 g (11.83 before). fastener_motion: the pitch-horn M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press: the horn / idler sleeves read 89.2-94.2 % spacer support (the pitch-wheel sleeves 100 %), the rest the arm''s centre hole inside the dia 10 annulus. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole).'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -1023,14 +992,7 @@ parts:
   name: L_hip_pitch_to_roll_roll_flip
   make_buy: make
   quantity: 1
-  notes: 'Mirror of R_hip_pitch_to_roll_roll_flip. Design-intent readings of the checks (2026-11-29, Idle T-zqs8fr; each with its measurement,
-    rollflip2-final). screws / fit_class (rollflip3-final, on the STS3250 horn / idler): the arms'' inner faces stand RF5_RUN_FIT 0.2 mm off the horn / idler faces (running fit, inside the slide band 0.15-0.35 mm) and the head seats are nominal, so the 7 A9 M3x8 engage their full 2.5 / 2.1 mm reference in the free state (read 2.498-2.499, mesh resolution) and read a +0.2 mm clamp-stack gap at the horn / idler: the running fit the screws close (the point then goes 0.2 mm further past the flange; 1.8 / 1.2 mm free to the case behind it).
-    fastener_motion: the pitch-horn M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the
-    pitch range). press: the horn / idler sleeves read 89.2-94.2 % spacer support (the pitch-wheel sleeves 100 %), the rest the arm''s
-    centre hole (horn screw head r 3.2, case stub r 3.3) inside the dia 10 annulus. holes: the horn bore at x RF_AX + 7 stays round (its
-    roof would point into the centre hole). clearance: 0.296 mm to the case''s rear stub is the coaxial running fit of the centre hole
-    (constant over the roll range). edges (rollflip3-final): 48 free sharp edges (312 mm) and 45 on mating faces; sharp_edges_kept (cad-manifest): the bed face x 71 and its first 1.05 mm 10 (127 mm), the sleeves'' press lands 32 (258 mm), mating faces 32 and concave corners within 0.8 mm of a mate 13, a counterbore floor 1; exposed and NOT by design (open defect, M-8ggjn3): runouts of rounds / profile fillets 20 (12 mm) and OCC refusals 20 (61 mm, mostly at the stub slot and the rear relief''s corners). geometry: 10 unrounded edges bounding holes = the teardrop roofs of the horn / idler sleeve bores. gaps: the 0.1 mm3
-    (R) / 1.0 mm3 (L) part-vs-sleeve "overlap" at the hub recess is mesh tessellation (exact OCC common 0 mm3, geometry check).'
+  notes: 'Mirror of R_hip_pitch_to_roll_roll_flip. Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r on the design-kit rebuild). screws / fit_class: the arms'' inner faces stand RF5_RUN_FIT 0.2 mm off the horn / idler faces (running fit, inside the slide band 0.15-0.35 mm) and their outer faces are the head-seat planes (one flat face each, no sub-mm discs or pads), so the 7 A9 M3x8 engage their full reference in the free state and read a +0.2 mm clamp-stack gap at the horn / idler, the running fit the screws close. edges: 0 exposed sharp edges (20 + 20 before); kept by job (cad-manifest sharp_edges_kept): the bed face x 71 and its first 1.05 mm 14, press lands 79, mating faces 26, a counterbore floor 1. fem (roll stall, PAHT-CF): min p99 strength ratio 3.52 (3.50 before), layer ratio 23.29, 1.12 mm. overhang (up -x): 6 floating ceilings = the horn / idler teardrop roofs (flats whose sides run out in the roof-corner rounds, physically 1 mm bridges). walls: an edge reading of 0.54 mm on the rounded lip of the rear stub slot''s entry (0.75 mm deep slot, read off the round; reported apart from the 1.45 mm wall minimum). clearance (library): the case''s rear stub 0.296 mm is the coaxial running fit of the centre hole, Stage 4 1.381 mm; fit: 0 overlaps. geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile / chamfer edges. mass 11.90 g (11.83 before). fastener_motion: the pitch-horn M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press: the horn / idler sleeves read 89.2-94.2 % spacer support (the pitch-wheel sleeves 100 %), the rest the arm''s centre hole inside the dia 10 annulus. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole).'
   process:
     printer: Bambu X2D
     up: +x
@@ -1492,15 +1454,11 @@ config:
   RF_RIB:
     value: 2.0
     unit: mm
-    doc: Outward rib on the rear plate below RF_RIB_TOP (outside the Stage 5 arms' sweep).
+    doc: 'Rear ear plate thickening outward: the plate is one flat plate from the case-ear face y RF_Y_R_IN to RF_Y_R_OUT + RF_RIB (design kit: flat members; the rib was a separate 0.5-1.5 mm step until 2026-11-29).'
   RF_RIB_F:
     value: 1.2
     unit: mm
-    doc: 'Outward rib on the front plate: plate + rib = 4.15 mm along the front ear screws, so an M2x8 engages its case hole 3.15 mm with the tip 0.75 mm short of the bottom.'
-  RF_RIB_TOP:
-    value: 176.0
-    unit: mm
-    doc: Top (z) of both ribs.
+    doc: 'Front ear plate thickening outward: plate + rib = 4.15 mm along the front ear screws (one flat plate to RF_Y_F_OUT - RF_RIB_F), so an M2x8 engages its case hole 3.15 mm with the tip 0.75 mm short of the bottom.'
   RF_PLATE_Z0:
     value: 153.4
     unit: mm
@@ -1512,15 +1470,15 @@ config:
   RF_OUT_WALL_X:
     value: [68.6, 73.6]
     unit: mm
-    doc: Outboard wall (x) on the case's outboard end face (0.24 mm off it); it reaches 0.45 mm into the lateral cheek (a 73.0 face left a 0.15 mm slit beside the bridge, 49 MPa FEM peak).
+    doc: 'Outboard wall (x) on the case''s outboard end face (0.24 mm off it); the plates end in its outer face plane and the lateral knee wing''s bridge leaves it below.'
   RF_IN_WALL_X:
     value: [40.4, 43.45]
     unit: mm
-    doc: Inboard wall (x) on the case's inboard end face, 3 mm (lightened after FEM 2026-11-20 - was 5.4 mm, p95 2.5 MPa at 6 kg x 1.5 g); its outer face is the case-envelope cut.
+    doc: 'Inboard wall (x) on the case''s inboard end face, 3 mm (lightened after FEM 2026-11-20 - was 5.4 mm, p95 2.5 MPa at 6 kg x 1.5 g); the plates end in its outer face plane and the medial knee wing''s bridge leaves it below.'
   RF_IN_WINDOW:
-    value: [22.0, 160.5]
+    value: [22.0, 167.25]
     unit: mm
-    doc: Lightening window of the inboard wall, y size and lower edge z (its top 3 mm under the wall top, corners r 3.5).
+    doc: 'Lightening window of the inboard wall, y size and lower edge z (1 mm above where the medial end block''s slope meets the wall, z 166.25; its top 3 mm under the wall top, corners r 3.5 or less on a low window).'
   RF_OUT_WINDOW:
     value: [21.0, 13.0]
     unit: mm
@@ -1528,35 +1486,15 @@ config:
   RF_BRIDGE_Z1:
     value: 159.0
     unit: mm
-    doc: Top (z) of the bridge over the knee case from the outboard wall to the lateral cheek (from RF_PLATE_Z0).
-  RF_KNEE_KEEP:
-    value: [20.0, 42.9, -16.5, 30.0, 155.5, 162.8]
-    unit: mm (x0, x1, y0, y1, z0, z1)
-    doc: The end block kept from the motor-refit thigh above the knee case (x1 and z0..z1 used; top at the block's crossbar 162.8, no 0.2 mm ledges).
-  RF_KNEE_SLIT_X1:
-    value: 34.175
-    unit: mm
-    doc: Medial wall (x) of the end block's knee-case pocket (the motor-refit thigh's value).
-  RF_END_X0:
-    value: 31.0
-    unit: mm
-    doc: Medial face (x) of the kept end block.
-  RF_CHEEK_X0:
-    value: 29.0
-    unit: mm
-    doc: Medial face (x) of the medial knee cheek, 4.15 mm thick (roll-stall bending); its screw heads seat in spot faces at the mirror of the lateral seat (owner 2026-11-20).
+    doc: 'Top (z) of both knee wings'' bridges over the knee case (from RF_PLATE_Z0): lateral from the outboard wall, medial from the inboard wall.'
   RF_CHEEK_Y:
-    value: [-8.3, 16.3]
+    value: [-8.8, 16.3]
     unit: mm
-    doc: 'Knee cheek width (y) below the knee case top (case y -6..14): the press check''s dia 10 spacer annulus about each knee sleeve (y -3 / 11) lies on the cheek''s case face (was -6.5..14.5: 73-77 % support, 2026-11-28).'
+    doc: 'Knee wing width (y), both wings: the front face flush with the front plate''s inner face (RF_Y_F_IN, the wing runs on in that plane: no slit under 1 mm beside the plate), the rear face clear of the rear plate; the press check''s dia 10 spacer annulus about each knee sleeve (y -3 / 11) lies on the cheek''s case face.'
   RF_CHEEK_Z0:
     value: 137.7
     unit: mm
     doc: Knee cheek lower edge (z); the knee sleeves at z 143 keep the dia 10 spacer annulus on the cheek (was 139.5, 2026-11-28).
-  RF_LAT_CHEEK_X1:
-    value: 79.4
-    unit: mm
-    doc: Lateral knee cheek block (x) before its flat section (RF_LAT_BAND) cuts its outer side.
   RF_LAT_BAND:
     value: [147.5, 1.8]
     unit: mm (z, mm)
@@ -1569,10 +1507,6 @@ config:
     value: 0.42
     unit: mm
     doc: Cage to the blue thigh shell's inner wall (same link, static; lead 2026-11-20); 0.42 leaves the flat knee cheeks >= 1.24 mm = 2 lines of the 0.6 nozzle under the heads.
-  RF_SPOT_D:
-    value: 8.6
-    unit: mm
-    doc: Spot face diameter of the medial knee screw heads = the press tool's heated tip (data/press_tools.json, dia 8) + 0.3 mm per side (dia 8.0 touched the tip, 0.034 mm3, 2026-11-28).
   RF_SHIN_CHAMFER:
     value: 2.4
     unit: mm
@@ -1622,9 +1556,9 @@ config:
     unit: mm
     doc: 'Front posts: the screw bore runs this far into the plate, 5.02 mm beyond the nut, so the front shell screws stay M3x16 with the heads sunk under the sloping skin.'
   RF_YELLOW_MARGIN:
-    value: 1.3
+    value: 1.4
     unit: mm
-    doc: Plates to the swept Stage 5 arms over RF_ROLL_SWEEP (the cut's 2D inner fillets eat about 0.2).
+    doc: 'Plates to the swept Stage 5 arms over RF_ROLL_SWEEP (the cut''s 2D inner fillets eat about 0.2; 1.3 until 2026-11-29, when the outer rib, the only part of the plate the arms overlap in y, stopped 1 mm lower: with the plate one flat thickness 1.3 read 1.286 mm against 1.346 before).'
   RF_BED_EDGE_CHAMFER:
     value: 0.7
     unit: mm
@@ -1761,4 +1695,4 @@ config:
   RF_EDGE_ROUND:
     value: [0.40, 0.75]
     unit: mm (convex, concave)
-    doc: 3D edge rounding of both connectors (design kit, bevel_3d_edges and rf_round_free_edges); mating, bore and bed edges stay sharp.
+    doc: '3D edge rounds of both connectors (design kit: r_outer convex, r_inner concave), all rounded together by rf_round (then at half and a quarter of the radius where OCC refuses); the edges with a job stay sharp (rf_edge_classifier: bed, mating faces, press lands, bore floors, captive nut seats).'
