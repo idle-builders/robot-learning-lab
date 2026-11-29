@@ -1305,9 +1305,11 @@ def add_pieces(man):
 # down each side through the shoulder opening). Each half is the core's shell on its side of a plane cut with a hairline gap
 # (design kit, static split: a plane with a small gap), so each closes in itself; the cut edges are rounded CORE_SEAM_ROUND.
 # Mount (the thigh shell's scheme): per site an ISO 10642 M3 countersunk screw along the site's axis, its head flush in a
-# well on the skin, through a 304 sleeve pressed into the half's boss (the sleeve stands MOUNT_NUT_WALL proud of the boss face
-# into the post's bore up to the nut, so the clamp is head -> sleeve -> nut, steel only), into an ISO 4032 nut captive in a
-# post of the spine chassis (built by robot/body/torso/torso_screws.py from CORE_OUT/mounts.json).
+# well on the skin, through a 304 sleeve pressed into the half's boss (head seat -> boss face) and a second one pressed into the
+# chassis post's wall (boss face -> nut, MOUNT_NUT_WALL long), into an ISO 4032 nut captive in the post (built by
+# robot/body/torso/torso_screws.py from CORE_OUT/mounts.json): the clamp is head -> sleeve -> sleeve -> nut, steel only. Nothing
+# stands out of a half (the four axes of a half differ by up to 35 deg, so a locating sleeve in the post's bore would block
+# the straight path the half goes on along).
 CORE_OUT = ROOT / "artifacts/robot/body/hip-shell/hip-section/core"     # generator `pelvis-core` (pelvis_form.bom.yaml)
 CORE_BODY_OUT = ROOT / "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json"   # generator `pelvis-core-body`
 CORE_BODY_IN = ROOT / "artifacts/robot/body/arm/arm-shell/assembly-parts-arm-shell.json"   # the arm-shell body it composes onto
@@ -1559,6 +1561,7 @@ def _core_hardware(q):
         R = np.c_[u, v, a]
         T = np.eye(4); T[:3, :3] = R; T[:3, 3] = s["p0"] + a * s["t_head"]      # local frame: z along a from the head top
         stack = q["CORE_FACE_DEPTH"] + q["MOUNT_NUT_WALL"]                     # head top -> nut seat
+        sl = q["CORE_FACE_DEPTH"]                                              # the half's sleeve: head seat -> boss face
         L = min(L_ for L_ in head["lengths"] if L_ - pt - stack >= nut["m"] - 1e-9)
         plan = dict(thread=th, head_dia_mm=head["dk"], head_height_mm=head["k"], length_mm=float(L), point_mm=pt, countersunk=True,
                     axis_out=-a, opening=s["p0"] + a * (s["t_head"] + stack), stack_mm=stack)
@@ -1573,21 +1576,21 @@ def _core_hardware(q):
                                          transform=trimesh.transformations.translation_matrix([0, 0, stack + nut["m"] / 2]))
         nutm = M.Manifold(M.Mesh(np.asarray(hexm.vertices, np.float32), np.asarray(hexm.faces, np.uint32))) - \
             M.Manifold.cylinder(nut["m"] + 2.0, 1.25, 1.25, 32).translate([0, 0, stack - 1.0])
-        tube = M.Manifold.cylinder(stack, ro, ro, 64)
-        bore = M.Manifold.cylinder(stack + 2.0, ri, ri, 64).translate([0, 0, -1.0])
+        tube = M.Manifold.cylinder(sl, ro, ro, 64)
+        bore = M.Manifold.cylinder(sl + 2.0, ri, ri, 64).translate([0, 0, -1.0])
         cone = M.Manifold.cylinder(hd + 0.01, hd, 0.0, 64)
         out.append(dict(site=s, screw=screw, nut=tm(nutm), sleeve=tm(tube - bore - cone), plan=dict(
             thread_label=th, head_standard=hs, nut_standard=ns, length_mm=float(L), stack_mm=round(stack, 3),
             engagement_mm=round(L - pt - stack, 3), reference_engagement_mm=nut["reference_engagement_mm"],
-            thread_past_nut_mm=round(L - pt - stack - nut["m"], 3), sleeve_length_mm=round(stack, 3),
-            sleeve_length_outer_wall_mm=round(stack - (hd - ro), 3))))
+            thread_past_nut_mm=round(L - pt - stack - nut["m"], 3), sleeve_length_mm=round(sl, 3),
+            sleeve_length_outer_wall_mm=round(sl - (hd - ro), 3))))
     return out
 
 
 def core_mounts_json(q, hw):
     """mounts.json: what the spine chassis's posts are built from (robot/body/torso/torso_screws.py): per site the axis, the
-    clamp face point, the nut seat point, the sleeve's outer diameter and how far it stands into the post, the nut and the
-    screw's tip point (all manifest mm)."""
+    clamp face point, the nut seat point, the sleeve size (the post's own sleeve runs face -> nut, nut_wall_mm), the nut and
+    the screw's tip point (all manifest mm)."""
     import screw_plan as SP
     st = SP.standards()
     hs, th, ns = q["MOUNT_HEAD"]
@@ -1601,7 +1604,7 @@ def core_mounts_json(q, hw):
                          face_mm=np.round(head_top + a * q["CORE_FACE_DEPTH"], 4).tolist(),
                          nut_seat_mm=np.round(head_top + a * p["stack_mm"], 4).tolist(),
                          tip_mm=np.round(head_top + a * p["length_mm"], 4).tolist(),
-                         sleeve_od_mm=q["MOUNT_SLEEVE"][0], sleeve_proud_mm=q["MOUNT_NUT_WALL"], thread=th,
+                         sleeve=dict(od_mm=q["MOUNT_SLEEVE"][0], id_mm=q["MOUNT_SLEEVE"][1]), nut_wall_mm=q["MOUNT_NUT_WALL"], thread=th,
                          nut=dict(standard=ns, s_mm=nut["s"], m_mm=nut["m"]), screw_length_mm=p["length_mm"]))
     return dict(doc="Core mount sites (robot/body/hip-shell/hip_section/pelvis_form.py pelvis-core): the spine chassis posts are built "
                     "from these (robot/body/torso/torso_screws.py)", sites=rows)

@@ -515,8 +515,8 @@ parts:
   supplier: unknown
   part_number: M3 x 10 ISO 10642
   material: 'ISO 10642 M3x10 (hex socket countersunk), head flush in its well on the core half''s skin, through the 304 sleeve in the half''s
-    boss into the ISO 4032 M3 nut in the spine chassis''s post (pelvis_form.py _core_hardware: head top -> nut seat 7.0 mm, engagement
-    2.5 mm through the 2.4 mm nut)'
+    boss and the post''s own 2 mm sleeve into the ISO 4032 M3 nut in the spine chassis''s post (pelvis_form.py _core_hardware: head top
+    -> nut seat 7.0 mm, engagement 2.5 mm through the 2.4 mm nut)'
   notes: 'Standard part: the designation is the part number. Supplier: no repo source (unknown).'
   generator: pelvis-core
   section: Torso
@@ -545,8 +545,8 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.2x5.89
-    name: 304 steel compression sleeve 4.5 x 3.2 x 5.89 mm (outer x inner x length)
+  - line: sleeve:4.5x3.2x3.89
+    name: 304 steel compression sleeve 4.5 x 3.2 x 3.89 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
@@ -554,12 +554,13 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.2
-      length_mm: 5.89
+      length_mm: 3.89
     supplier: unknown
     part_number: unknown
   notes: 'pressed into the front half''s 4 mount bosses; outer end countersunk 90 deg to the OD so the head bears on it (length at the OD,
-    as the bom check reads it; on the axis head top -> nut seat 7.0 mm: 5.0 in the boss, 2.0 proud of it into the chassis post''s bore,
-    where it locates the half)'
+    as the bom check reads it; on the axis head top -> boss face 5.0 mm); the post''s own 2.0 mm sleeve (torso_screws.bom.yaml) carries
+    the clamp on to the nut. Nothing stands out of the boss face, so the half goes on straight along y past its four posts, whose axes
+    differ by up to 35 deg'
   generator: pelvis-core
   section: Torso
 - match: pelvis_core_back_steel_sleeves
@@ -569,8 +570,8 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.2x5.89
-    name: 304 steel compression sleeve 4.5 x 3.2 x 5.89 mm (outer x inner x length)
+  - line: sleeve:4.5x3.2x3.89
+    name: 304 steel compression sleeve 4.5 x 3.2 x 3.89 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
@@ -578,7 +579,7 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.2
-      length_mm: 5.89
+      length_mm: 3.89
     supplier: unknown
     part_number: unknown
   notes: as pelvis_core_front_steel_sleeves (back half)
@@ -593,7 +594,7 @@ assembly:
     direction: [0.0, -1.0, 0.0]
     status: designer
     derived: 'designer 2026-11-29 (T-zqs8fr): the four M3 nuts are dropped into the back posts'' pockets of the spine chassis (open upward),
-      then the back half goes on from behind along -y with its four pressed sleeves, which run 2.0 mm into the posts'' bores and locate it
+      then the back half goes on from behind along -y with its four pressed sleeves, flush with its boss faces, onto the posts'' ends
       (option A of the split, owner 2026-11-29, M-mndqec).'
   - id: final_body:s021
     subassembly: final_body

@@ -281,11 +281,13 @@ def build_interface_joints(MR, common, rec4=None):
     if n_keep - len(keep) != len(old_anchor):
         raise SystemExit(f"stage-1 sleeve STEP {src}: {n_keep - len(keep)} solids at the {len(old_anchor)} old neck anchor sleeve sites")
     inserts = neck_anchor_inserts(na)
+    keep = keep + list(_CORE_POST_SLEEVES)          # the pelvis core posts' sleeves (stage1_core_posts, T-zqs8fr)
     steel_vol = sum(s.volume for s in keep)
     out = {STAGE1_SLEEVES: MR.save(STAGE1_SLEEVES, Compound(children=keep + inserts).wrapped, "purchased")}
     out[STAGE1_SLEEVES]["sleeve_source"] = (f"{src} minus the {len(placed)} threaded interface positions (T-bv7bwe), the {len(legacy)} "
                                             f"old stage 4 rail sites (T-htfaaz) and the {len(old_anchor)} old neck anchor sleeves, plus the "
-                                            f"{len(inserts)} brass M3 heat-set inserts of the neck anchor pad (T-jxshhv)")
+                                            f"{len(inserts)} brass M3 heat-set inserts of the neck anchor pad (T-jxshhv) and the {len(_CORE_POST_SLEEVES)} sleeves "
+                                            "of the pelvis core posts (T-zqs8fr)")
     steel, brass = BOM_CONFIG.material_row(CFG["HARDWARE_MATERIAL"]), BOM_CONFIG.material_row(CFG["INSERT_MATERIAL"])
     out[STAGE1_SLEEVES]["mass_kg"] = round((steel_vol * steel["density_g_cm3"] + sum(s.volume for s in inserts) * brass["density_g_cm3"]) * 1e-6, 6)
     out[STAGE1_SLEEVES]["mass_basis"] = (f"native STEP volume per solid: sleeves x {steel['density_g_cm3']:g} g/cm3 ({steel['name']}), neck anchor "
@@ -423,11 +425,13 @@ def stage1_neck_anchor(body):
 # The pelvis core's two halves are screwed to the spine chassis: per site (CORE_MOUNTS of pelvis_form.bom.yaml, written by the
 # generator pelvis-core to CORE_MOUNTS_FILE) a post runs from the chassis along the screw axis out to the half's boss face; the
 # ISO 4032 M3 nut sits captive in a pocket open upward (dropped in from above before the half goes on), on the post's wall
-# (MOUNT_NUT_WALL of the core) against which the core's sleeve, standing that far proud of its boss, is pulled. The post's section
-# is a teardrop pointing down (45 deg flanks: it prints without support from the chassis's upright print). Each hip yaw axis also
+# (MOUNT_NUT_WALL of the core), which carries its own pressed 304 sleeve (face -> nut), so the clamp is head -> the half's sleeve ->
+# the post's sleeve -> nut. The post's section is a teardrop pointing down (45 deg flanks, cut flat at the circle's bottom: it
+# prints without support from the chassis's upright print and dips no lower than the round post). Each hip yaw axis also
 # gets a wider bore through the saddle rail: the yaw-to-pitch bracket's hub ran 0.64 mm from the chassis at standing (radially,
 # the yaw turning inside it), the design kit asks 1.5-2 mm between moving bodies.
 CORE_MOUNTS_FILE = ROOT / "artifacts/robot/body/hip-shell/hip-section/core/mounts.json"
+_CORE_POST_SLEEVES = []  # the posts' pressed sleeves (stage1_core_posts fills it, build_interface_joints adds them to the sleeve part)
 CORE_POST_EMBED = 2.5    # mm: each post runs on this far into the chassis past the first chassis surface on its axis (the cell
                          # pockets are cut again after the fuse, so it never enters them)
 
@@ -473,7 +477,8 @@ def stage1_core_posts(body):
     v, f = body.tessellate(0.05)
     mesh = trimesh.Trimesh(np.array([[p.X, p.Y, p.Z] for p in v]), np.array(f), process=True)
     r, emb = float(CFG["CORE_POST_R"]), CORE_POST_EMBED
-    nclr, bclr = float(CFG["CORE_NUT_CLEAR"]), float(CFG["CORE_POST_BORE_CLEAR"])
+    nclr = float(CFG["CORE_NUT_CLEAR"])
+    _CORE_POST_SLEEVES.clear()
     posts, cuts, rows = [], [], []
     for s in sites:
         a, F = np.array(s["axis"], float), np.array(s["face_mm"], float)
@@ -482,18 +487,21 @@ def stage1_core_posts(body):
             raise SystemExit(f"core post {s['name']}: the axis from its face misses the chassis")
         L = hit + emb
         R = _rot_z_to(a)
-        k = r * np.sqrt(2.0)                                     # teardrop apex toward local -x (down)
-        sec = Polygon((r * np.sqrt(0.5), -r * np.sqrt(0.5)), (-k, 0.0), (r * np.sqrt(0.5), r * np.sqrt(0.5)), align=None)
+        c, f = r * np.sqrt(0.5), r * (np.sqrt(2.0) - 1.0)          # teardrop toward local -x (down): 45 deg flanks from the
+        sec = Polygon((-c, -c), (-r, -f), (-r, f), (-c, c), align=None)   # tangent points (-c, +-c), cut flat at x = -r
         post = Pos(0, 0, L / 2) * Cylinder(r, L)
         post = post.fuse(extrude(sec, L, dir=(0, 0, 1)))        # (the polygon's own normal is -z)
         nut = s["nut"]
         w, hgt = nut["s_mm"] + nclr, nut["m_mm"] + nclr
-        z0 = float(s["sleeve_proud_mm"])
+        z0 = float(s["nut_wall_mm"])
+        ro_, ri_ = float(s["sleeve"]["od_mm"]) / 2, float(s["sleeve"]["id_mm"]) / 2
+        sleeve = Pos(0, 0, z0 / 2) * (Cylinder(ro_, z0) - Cylinder(ri_, z0 + 1.0))     # the post's sleeve: face -> nut seat
+        _CORE_POST_SLEEVES.append(_place(sleeve, R, F))
         from build123d import RegularPolygon
         hexp = Pos(0, 0, z0) * extrude(RegularPolygon(w / np.sqrt(3.0), 6, rotation=30.0, major_radius=True), hgt)
         slot = Pos(r + 1.0, 0, z0 + hgt / 2) * Box(2 * r + 2.0, w, hgt)
         tip = float(s["screw_length_mm"]) - (np.array(s["face_mm"]) - np.array(s["head_top_mm"])) @ a
-        sl_bore = Pos(0, 0, (z0 - 1.0) / 2) * Cylinder(float(s["sleeve_od_mm"]) / 2 + bclr, z0 + 1.0)
+        sl_bore = Pos(0, 0, (z0 - 1.0) / 2) * Cylinder(ro_, z0 + 1.0)                    # press bore of the post's sleeve
         sc_bore = Pos(0, 0, (z0 + tip + float(CFG["CORE_TIP_MARGIN"])) / 2) * Cylinder(float(CFG["CORE_SCREW_BORE"]) / 2, tip + float(CFG["CORE_TIP_MARGIN"]) - z0)
         posts.append(_place(post, R, F))
         cuts += [_place(x, R, F) for x in (hexp, slot, sl_bore, sc_bore)]
