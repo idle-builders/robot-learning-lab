@@ -154,13 +154,22 @@ def _rf_step_roundtrip_ok(shape) -> bool:
         os.unlink(path)
 
 
-def _rf_fillet_forked(shape, edges: list, radii: list, timeout_s: float = 120.0):
+RF_FILLET_CPU_S = 600      # CPU seconds one forked OCC fillet may use before it counts as hung (a CPU-time limit, not a wall clock:
+                           # the outcome does not depend on how loaded the machine is; 2026-11-29 a 120 s wall limit rounded 329 vs
+                           # 317 edges of the same Stage 4 under different loads)
+RF_FILLET_STATS = {"calls": 0, "cpu_s_max_done": 0.0, "cpu_limited": 0, "crashed": 0, "occ_failed": 0, "rejected": 0}
+
+
+def _rf_fillet_forked(shape, edges: list, radii: list):
     """BRepFilletAPI_MakeFillet of `edges` (radius per edge) in a forked child: OCC's fillet can crash the process on
-    some edge sets (segfault, seen on the H-cage) or hang (stopped after timeout_s). The child writes the result as binary
-    BRep, the parent reads it back. None when OCC fails, crashes or hangs, or when the result is invalid, does not
-    tessellate closed at 0.03 mm, has more micro-edges or sliver faces (_rf_small_features) than the input, or does not
-    come back from STEP as the same valid solid."""
+    some edge sets (segfault, seen on the H-cage) or hang. The child runs under a CPU-time limit (RF_FILLET_CPU_S,
+    RLIMIT_CPU: the kernel stops it after that much CPU, however long it waits for a core), so whether a call counts as
+    hung is a property of the call, not of the machine's load. The child writes the result as binary BRep, the parent
+    reads it back. None when OCC fails, crashes or hangs, or when the result is invalid, does not tessellate closed at
+    0.03 mm, has more micro-edges or sliver faces (_rf_small_features) than the input, or does not come back from STEP as
+    the same valid solid."""
     import os
+    import resource
     import tempfile
     from OCP.BinTools import BinTools
     from OCP.BRepCheck import BRepCheck_Analyzer
@@ -172,6 +181,8 @@ def _rf_fillet_forked(shape, edges: list, radii: list, timeout_s: float = 120.0)
     if pid == 0:
         code = 3
         try:
+            used = sum(resource.getrusage(resource.RUSAGE_SELF)[:2])     # the parent's CPU so far is inherited in the count
+            resource.setrlimit(resource.RLIMIT_CPU, (int(used + RF_FILLET_CPU_S) + 1, resource.RLIM_INFINITY))
             mk = BRepFilletAPI_MakeFillet(shape)
             for e, r in zip(edges, radii):
                 mk.Add(float(r), e)
@@ -182,18 +193,17 @@ def _rf_fillet_forked(shape, edges: list, radii: list, timeout_s: float = 120.0)
         except BaseException:
             code = 4
         os._exit(code)
-    import signal
-    import time as _t
-    t_end, st = _t.monotonic() + timeout_s, None
-    while st is None:
-        q, s_ = os.waitpid(pid, os.WNOHANG)
-        if q:
-            st = s_
-        elif _t.monotonic() > t_end:       # OCC's fillet also hangs on some edge sets
-            os.kill(pid, signal.SIGKILL)
-            st = os.waitpid(pid, 0)[1]
-        else:
-            _t.sleep(0.02)
+    _, st, ru = os.wait4(pid, 0)
+    RF_FILLET_STATS["calls"] += 1
+    cpu = ru.ru_utime + ru.ru_stime
+    if os.WIFSIGNALED(st) and os.WTERMSIG(st) in (24, 9):                # SIGXCPU (then SIGKILL at the hard limit)
+        RF_FILLET_STATS["cpu_limited"] += 1
+    elif os.WIFSIGNALED(st):
+        RF_FILLET_STATS["crashed"] += 1
+    elif os.WEXITSTATUS(st) != 0:
+        RF_FILLET_STATS["occ_failed"] += 1
+    else:
+        RF_FILLET_STATS["cpu_s_max_done"] = round(max(RF_FILLET_STATS["cpu_s_max_done"], cpu), 2)
     out = None
     if os.WIFEXITED(st) and os.WEXITSTATUS(st) == 0:
         out = TopoDS_Shape()
@@ -203,6 +213,7 @@ def _rf_fillet_forked(shape, edges: list, radii: list, timeout_s: float = 120.0)
                 and all(a <= b for a, b in zip(_rf_small_features(out), _rf_small_features(shape)))
                 and _rf_step_roundtrip_ok(out)):
             out = None
+            RF_FILLET_STATS["rejected"] += 1
     os.unlink(path)
     return out
 
@@ -384,6 +395,8 @@ def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None 
             ps.append((q.X(), q.Y(), q.Z()))
         return es, cKDTree(np.array(ps))
 
+    for k in RF_FILLET_STATS:
+        RF_FILLET_STATS[k] = 0
     cur, failed = sol.wrapped, []
     for _ in range(3):
         E = [x for x in candidates(cur) if not any(np.linalg.norm(x[1] - f) < 0.05 for f in failed)]
@@ -468,6 +481,11 @@ def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None 
         RF_SHARP_EDGES_KEPT[f"{why} ({'convex' if cvx else 'concave'})"] = dict(
             edges=n, length_mm=round(sum(L for w, c, L, _ in rs if (w, c) == (why, cvx)), 1))
     RF_SHARP_EDGES_KEPT["_rounding_failed_at_mm"] = [m for w, _, _, m in rs if w == "rounding_failed"]
+    # outcome counts only in the generator's output (deterministic); the measured CPU time goes to stdout
+    RF_SHARP_EDGES_KEPT["_fillet_calls"] = dict({k: v for k, v in RF_FILLET_STATS.items() if k != "cpu_s_max_done"},
+                                               cpu_limit_s=RF_FILLET_CPU_S)
+    print(f"rf_round_free_edges: {RF_FILLET_STATS['calls']} fillet calls, the slowest that finished "
+          f"{RF_FILLET_STATS['cpu_s_max_done']} CPU s (limit {RF_FILLET_CPU_S})", flush=True)
     return out
 
 
@@ -519,7 +537,6 @@ RF_Y_F_IN, RF_Y_F_OUT = CFG["RF_Y_F_IN"], CFG["RF_Y_F_OUT"]
 RF_Y_R_IN, RF_Y_R_OUT = CFG["RF_Y_R_IN"], CFG["RF_Y_R_OUT"]
 RF_CASE_END_X = CFG["RF_CASE_END_X"]
 RF_KNEE_FACE_X, RF_KNEE_LAT_FACE_X = CFG["RF_KNEE_FACE_X"], CFG["RF_KNEE_LAT_FACE_X"]
-RF5_HORN_FACE_Y, RF5_IDLER_FACE_Y = CFG["RF5_HORN_FACE_Y"], CFG["RF5_IDLER_FACE_Y"]
 RF5_WHEEL_FACE_X = CFG["RF5_WHEEL_FACE_X"]
 RF5_HUB_R, RF5_HUB_TOP_X = CFG["RF5_HUB_R"], CFG["RF5_HUB_TOP_X"]
 RF5_CENTRE_HEAD_X = CFG["RF5_CENTRE_HEAD_X"]
@@ -682,18 +699,124 @@ def rf_current_step(name: str) -> Solid:
     return largest_solid(sh.moved(Location(tuple(float(v) for v in off))))
 
 
-def rf_case_turned() -> Shape:
-    """The STS3250 roll case (all solids) of the shell-pass manifest, turned RF_TURN_DEG about the roll axis (right leg)."""
+# The hip-roll servo is the Feetech STS3250 bought for it (owner M-9rs2qt: hip roll = strong tier; M-92z2jd: bought parts use
+# the STEPs of the actuators bought), its own STEP members: case (all case solids: exterior and case screws), horn, output
+# shaft (less the horn: the STEP models the horn's spline on the shaft as an 8.2 mm3 overlap) and idler. They are placed with
+# the transform registered on the shell-pass rows (the ST3215 vendor STEP the body was built on, same case frame and hole
+# pattern, fit rms 0.04 mm; robot/body/fastening/interfaces.py), the case turned RF_TURN_DEG about the roll axis with the
+# thigh, horn and idler turned about the output axis to their registered holes. The left servo is the same part, not a
+# mirror: x-mirrored placement composed with the STEP's own z mirror (the case is symmetric about its z = 0 plane, the
+# registration of the left row finds that proper transform at rms 0.06 mm), so its holes swap .1 <-> .2, .3 <-> .4.
+RF_STS_KEY = "STS3250"                                   # standard-parts.json motors key (step, members, holes)
+RF_SERVO_REF = {"case": "R_roll_servo_case_reference", "horn": "R_roll_upper_horn_reference",   # construction (names): the
+                "idler": "R_roll_passive_idler_reference"}                                       # shell-pass rows registered
+RF_SERVO_MEMBERS = ("case", "horn", "shaft", "idler")
+RF_SERVO_LINK = {"case": "roll_link", "horn": "pitch_link", "shaft": "pitch_link", "idler": "pitch_link"}
+_RF_SERVO = {}
+
+
+def rf_servo_name(side: str, member: str) -> str:
+    return f"{side}_roll_{RF_STS_KEY}_{member}"
+
+
+def _rf_sts_defs() -> dict:
+    import json
+    return json.loads((ROOT / "robot/actuators/interfaces/standard-parts.json").read_text())["motors"][RF_STS_KEY]
+
+
+def _rf_axis_rot(o, a, deg: float) -> np.ndarray:
+    """4x4 rotation by deg about the line through o along a."""
+    a = np.asarray(a, float) / np.linalg.norm(a); t = math.radians(deg)
+    K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+    R = np.eye(3) + math.sin(t) * K + (1 - math.cos(t)) * K @ K
+    M = np.eye(4); M[:3, :3] = R; M[:3, 3] = np.asarray(o, float) - R @ np.asarray(o, float)
+    return M
+
+
+def rf_servo_transforms() -> dict:
+    """{(side, member): 4x4} STEP-frame -> body-frame placement at standing of each STS3250 member (side "R" / "L")."""
+    if _RF_SERVO:
+        return _RF_SERVO
     import json
     import sys
-    if str(ROOT) not in sys.path:
-        sys.path.insert(0, str(ROOT))
-    from infra.storage.blob_store import ensure
-    from build123d import import_step, Location
-    p = {q["name"]: q for q in json.loads(RF_SHELL_PASS.read_text())["parts"]}["R_roll_servo_case_reference"]
-    sh = import_step(str(ensure(ROOT / p["native_step"])))
-    sh = sh.moved(Location(tuple(float(v) for v in (p.get("native_step_offset_mm") or [0.0, 0.0, 0.0]))))
-    return sh.rotate(Axis((RF_AX, 0.0, RF_AZ), (0.0, 1.0, 0.0)), RF_TURN_DEG)
+    for d in (ROOT / "robot/body/fastening", ROOT / "robot/body"):
+        if str(d) not in sys.path:
+            sys.path.insert(0, str(d))
+    import interfaces as I
+    from checks import bodylib as BL
+    man = json.loads(RF_SHELL_PASS.read_text())
+    need = set(RF_SERVO_REF.values())
+    sub = dict(man, parts=[p for p in man["parts"] if p["name"] in need or p.get("motor")])
+    reg = {}
+    for r in I.instances(BL.Body(sub), sub)["instances"]:
+        if r["part"] in need:
+            T = np.array(r["transform"], float); U, _, Vt = np.linalg.svd(T[:3, :3]); T[:3, :3] = U @ Vt
+            reg[next(m for m, n in RF_SERVO_REF.items() if n == r["part"])] = T
+    # the case on the body's grid: the registration carries 2 um / 0.006 deg of fit noise (t 30.5029, -2.3982, 190.0019), which
+    # put the ear faces 0.002 mm off the plates' design faces (-8.8 / 23.2: a 0.025 mm3 sleeve overlap, a 0.001 mm gap)
+    Tc = reg["case"].copy()
+    if np.abs(Tc[:3, :3] - np.round(Tc[:3, :3])).max() < 1e-3:
+        Tc[:3, :3] = np.round(Tc[:3, :3])
+    Tc[:3, 3] = np.round(Tc[:3, 3], 2)
+    reg["case"] = Tc
+    defs = _rf_sts_defs()
+    o_c, a_c = (np.array(v, float) for v in defs["output_axis"])
+    out = {("R", "case"): _rf_axis_rot((RF_AX, 0.0, RF_AZ), (0.0, 1.0, 0.0), RF_TURN_DEG) @ Tc, ("R", "shaft"): Tc}
+    for mem in ("horn", "idler"):
+        hs = [np.array(h["opening_mm"], float) for h in defs["mount_holes"] if h["member"] == mem and not h.get("centre")]
+        want = [reg[mem][:3, :3] @ h + reg[mem][:3, 3] for h in hs]
+        best = None
+        for th in np.arange(0.0, 360.0, 0.05):     # the member on the case transform, turned about the output axis until each
+            Tm = Tc @ _rf_axis_rot(o_c, a_c, th)    # hole is where the registered member has the same hole (labels kept)
+            e = sum(float(np.linalg.norm(Tm[:3, :3] @ h + Tm[:3, 3] - w)) for h, w in zip(hs, want))
+            if best is None or e < best[0] - 1e-9:
+                best = (e, Tm, th)
+        Tm = Tc @ _rf_axis_rot(o_c, a_c, round(best[2] / 90.0) * 90.0) if abs(best[2] - round(best[2] / 90.0) * 90.0) < 0.5 else best[1]
+        best = (best[0], Tm)       # a quarter turn of the case when it is one within the fit noise (exact faces and holes)
+        out[("R", mem)] = best[1]
+    Mx, Mz = np.diag([-1.0, 1.0, 1.0, 1.0]), np.diag([1.0, 1.0, -1.0, 1.0])
+    for m in RF_SERVO_MEMBERS:
+        out[("L", m)] = Mx @ out[("R", m)] @ Mz
+    _RF_SERVO.update(out)
+    return _RF_SERVO
+
+
+def _rf_placed(sol: Solid, T) -> Solid:
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+    from OCP.gp import gp_Trsf
+    tr = gp_Trsf()
+    tr.SetValues(*[float(T[i, j]) for i in range(3) for j in range(4)])
+    return Solid(BRepBuilderAPI_Transform(sol.wrapped, tr, True).Shape())
+
+
+def rf_servo_solids(side: str = "R") -> dict:
+    """{member: [solids]} of the placed STS3250 (rf_servo_transforms); the shaft less the placed horn."""
+    key = ("solids", side)
+    if key in _RF_SERVO:
+        return _RF_SERVO[key]
+    from build123d import import_step
+    defs = _rf_sts_defs()
+    sol = import_step(str(ROOT / defs["step"])).solids()
+    T = rf_servo_transforms()
+    members = {"horn": defs["members"]["horn"], "idler": defs["members"]["idler"], "shaft": defs["members"]["shaft"][:1]}
+    members["case"] = [i for i in range(len(sol)) if not any(i in v for v in defs["members"].values())]
+    out = {m: [_rf_placed(sol[i], T[(side, m)]) for i in members[m]] for m in RF_SERVO_MEMBERS}
+    out["shaft"] = [largest_solid(cut_all(out["shaft"][0], out["horn"]))]
+    out["_solid_index"] = members
+    _RF_SERVO[key] = out
+    return out
+
+
+def rf_servo_face_y(member: str) -> float:
+    """y of the right servo's horn / idler hole openings (its mating face) in the body frame."""
+    T = rf_servo_transforms()[("R", member)]
+    return float(np.mean([(T[:3, :3] @ np.array(h["opening_mm"], float) + T[:3, 3])[1]
+                          for h in _rf_sts_defs()["mount_holes"] if h["member"] == member and not h.get("centre")]))
+
+
+def rf_case_turned() -> Shape:
+    """The right STS3250 roll case (all its solids) as it hangs in the thigh, turned RF_TURN_DEG about the roll axis."""
+    return Compound(children=rf_servo_solids("R")["case"])
 
 
 def rf_ear_boss_outline(case: Shape, y_root: float) -> Face:
@@ -738,9 +861,16 @@ def rf_key_pocket(case: Shape, y_root: float, y_in: float, y_floor: float, grow:
         return extrude_xy_to_y(f.faces()[0], ya, yb)
     # key pocket: square corners with dog-bone reliefs at the two lower ones. The bosses' lower corners are sharp at their
     # tips and r < 1 at the root, so the old r 1.0 pocket corners cut into them (exact OCC common 0.05 + 0.07 mm3, front / rear)
+    # a relief that would reach within 0.15 mm of (or past) the inboard wall's face (the case-envelope cut, x_env): the pocket
+    # side runs out to that face instead (coplanar, no relief there): the STS3250's wider rear boss put the relief 0.014 mm
+    # past it (a 0.002 mm2 face and a 0.22 mm micro-edge)
+    x_env = RF_IN_WALL_X[1]
+    xs = [x0, x1]
+    if x0 - RF_KEY_RELIEF_R < x_env + 0.15:
+        x0, xs = x_env, [x1]
     box = occ_box(x0, x1, ya, yb, z0, z1)
     zc = z0 + (RF_KEY_RELIEF_R if relief_up else 0.0)
-    return largest_solid(fuse_all([box] + [occ_cyl((xc, ya, zc), (xc, yb, zc), RF_KEY_RELIEF_R) for xc in (x0, x1)]))
+    return largest_solid(fuse_all([box] + [occ_cyl((xc, ya, zc), (xc, yb, zc), RF_KEY_RELIEF_R) for xc in xs]))
 
 
 def rf_yellow_keepout_xz() -> Face:
@@ -829,9 +959,10 @@ def rf_cheek_face(y0: float, y1: float, z0: float, z1: float, wide=None) -> Face
 def rf_defined_holes(connector: str = "thigh_roll_flip") -> dict:
     """The screw groups of one connector of robot/body/fastening/connector_screws.json (thigh_roll_flip = Stage 4,
     hip_pitch_to_roll_roll_flip = Stage 5) with their defined holes (official standard-part definitions,
-    robot/actuators/interfaces/standard-parts.json) registered on the shell-pass instances of the right leg
-    (robot/body/fastening/interfaces.py); the roll case's holes turned with the case (the horn, idler and pitch output stay
-    where they are). {group: [hole]}, each hole with opening / axis_out (body frame, mm), depth, thread, reference engagement."""
+    robot/actuators/interfaces/standard-parts.json) on the right leg: the roll servo's from its placed STS3250 members
+    (rf_servo_transforms: the case turned with the thigh, horn and idler where they are), the others registered on the
+    shell-pass instances (robot/body/fastening/interfaces.py). {group: [hole]}, each hole with opening / axis_out (body
+    frame, mm), depth, thread, reference engagement."""
     import json
     import sys
     for d in (ROOT / "robot/body/fastening", ROOT / "robot/body"):
@@ -840,24 +971,33 @@ def rf_defined_holes(connector: str = "thigh_roll_flip") -> dict:
     import interfaces as I
     import screw_plan as SP
     from checks import bodylib as BL
-    man = json.loads(RF_SHELL_PASS.read_text())
     conn = SP.connectors()[connector]["groups"]
-    need = {g["standard_part"].replace("{S}", "R_") for g in conn.values()}
-    sub = dict(man, parts=[p for p in man["parts"] if p["name"] in need or p.get("motor")])
-    iface = I.instances(BL.Body(sub), sub)
-    a = math.radians(RF_TURN_DEG)
-    R = np.array([[math.cos(a), 0.0, math.sin(a)], [0.0, 1.0, 0.0], [-math.sin(a), 0.0, math.cos(a)]])
-    c = np.array([RF_AX, 0.0, RF_AZ])
+    servo = {rf_servo_name("R", m): m for m in RF_SERVO_MEMBERS}
+    need = {g["standard_part"].replace("{S}", "R_") for g in conn.values()} - set(servo)
+    iface = None
+    if need:
+        man = json.loads(RF_SHELL_PASS.read_text())
+        sub = dict(man, parts=[p for p in man["parts"] if p["name"] in need or p.get("motor")])
+        iface = I.instances(BL.Body(sub), sub)
+    defs = _rf_sts_defs()
     out = {}
     for gname, g in conn.items():
         sp = g["standard_part"].replace("{S}", "R_")
         rows = []
-        for h in SP.hole_positions(iface, sp, g["holes"]):
-            o, ax = np.asarray(h["opening"], float), np.asarray(h["axis_out"], float)
-            if sp.endswith("roll_servo_case_reference"):       # the shell-pass case hangs from the pitch link; turn it
-                o, ax = R @ (o - c) + c, R @ ax
-            rows.append(dict(hole_id=h["label"], opening=o, axis_out=ax / np.linalg.norm(ax), depth_mm=h["depth_mm"],
-                             thread=h["thread"], reference_engagement_mm=h["reference_engagement_mm"]))
+        if sp in servo:
+            T = rf_servo_transforms()[("R", servo[sp])]
+            by = {h["hole_id"]: h for h in defs["mount_holes"]}
+            for lab in g["holes"]:
+                h = by[lab]
+                ax = T[:3, :3] @ np.array(h["axis_out"], float)
+                rows.append(dict(hole_id=lab, opening=T[:3, :3] @ np.array(h["opening_mm"], float) + T[:3, 3],
+                                 axis_out=ax / np.linalg.norm(ax), depth_mm=h["modelled_depth_mm"], thread=h["thread"],
+                                 reference_engagement_mm=h["reference_engagement_mm"]))
+        else:
+            for h in SP.hole_positions(iface, sp, g["holes"]):
+                ax = np.asarray(h["axis_out"], float)
+                rows.append(dict(hole_id=h["label"], opening=np.asarray(h["opening"], float), axis_out=ax / np.linalg.norm(ax),
+                                 depth_mm=h["depth_mm"], thread=h["thread"], reference_engagement_mm=h["reference_engagement_mm"]))
         out[gname] = rows
     return out
 
@@ -966,7 +1106,7 @@ def rf_screws() -> list[dict]:
             p_in[k], p_out[k] = f_in, f_out
             rows.append(dict(group=g, hole_id=h["hole_id"], opening=np.round(o, 3).tolist(), axis_out=np.round(ax, 4).tolist(),
                              depth_mm=h["depth_mm"], thread=h["thread"], reference_engagement_mm=h["reference_engagement_mm"],
-                             mate="roll_servo_case_reference" if g.startswith("A13") else "knee_ST3025_case",
+                             mate="roll_case" if g.startswith("A13") else "knee_ST3025_case",
                              head=np.round(p_out, 3).tolist(), sleeve=[np.round(p_out, 3).tolist(), np.round(p_in, 3).tolist()],
                              stack_from_opening_mm=round(float(abs(p_out[k] - o[k])), 3)))
     return rows
@@ -1058,7 +1198,7 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
     # Sleeves run through the whole plate (rib included), flush with its outer face: the heated press tip lands on a flat
     # outer face with no counterbore (pressability rule, Idle M-evmrv6); screw heads seat on that face.
     for s in screws:
-        if s["mate"] != "roll_servo_case_reference":
+        if s["mate"] != "roll_case":
             continue
         (ax_, ay_, az_), (bx_, by_, bz_) = s["sleeve"]
         d = 1.0 if by_ > ay_ else -1.0
@@ -1167,11 +1307,13 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
         return mirror_x(r_res), [mirror_x(s) for s in r_slv]
     S = rf5_screws()
     pitch, horn, idler = S["A13_pitch_horn"]["holes"], S["A9_roll_horn"]["holes"], S["A9_roll_idler"]["holes"]
-    # arms: inner face on the measured horn / idler face, outer face at the head seat (the defined holes' opening + stack),
-    # both RF5_RUN_FIT further out in the free state (the screws close the gap, the head then lands on the nominal seat)
+    # arms: inner face RF5_RUN_FIT off the STS3250 horn / idler face (the defined holes' openings: a running fit, so the
+    # servo unit slides up between the arms), outer face at the nominal head seat (opening + stack): in the free state each
+    # screw engages its full reference (the horn's 2.5 / the idler's 2.1 mm flange); tightened, the arm closes the running
+    # fit and the screw's point goes RF5_RUN_FIT further past the flange
     c = RF5_RUN_FIT
-    yfi = RF5_HORN_FACE_Y - c; yfo = float(np.mean([h["seat"][1] for h in horn])) - c
-    yri = RF5_IDLER_FACE_Y + c; yro = float(np.mean([h["seat"][1] for h in idler])) + c
+    yfi = rf_servo_face_y("horn") - c; yfo = float(np.mean([h["seat"][1] for h in horn]))
+    yri = rf_servo_face_y("idler") + c; yro = float(np.mean([h["seat"][1] for h in idler]))
     hy, hz = RF_PITCH_HUB
     x0, x1 = RF_PLATE_X
     x_face = RF5_WHEEL_FACE_X                                       # the wheel's measured face (land face)
@@ -1278,7 +1420,8 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
     recut = [c for c in cutters if c is not rear_chamfer and c is not rear_relief]
     res = rf_unify(largest_solid(cut_all(fuse_all([res, *steps_add]), steps_cut + recut + [hub_flat, rf5_stub_slot(yri)])))
     # round what the 3D bevel left sharp (the clamp / seat steps, hub flat, stub slot), keeping the mating, bore and bed edges
-    mates = [rf_current_step(f"R_{n}") for n in ("roll_upper_horn_reference", "roll_passive_idler_reference", "hip_pitch_ST3025_output")]
+    sv = rf_servo_solids("R")
+    mates = [*sv["horn"], *sv["idler"], rf_current_step("R_hip_pitch_ST3025_output")]
     res = rf_round_free_edges(res, [*mates, rf_case_turned(), *sleeves], RF5_PRINT_UP, sleeves=sleeves)
     _RF_BUILT["stage5"] = (res, sleeves)
     _RF_BUILT["stage5_sharp"] = dict(RF_SHARP_EDGES_KEPT)
@@ -1441,6 +1584,7 @@ def build_roll_flip(stage5_only: bool = False):
         })
         print(f"Built {pname:34s}: valid={sol.is_valid}, solids={len(sol.solids())}, polymer={vol * rho_p:.2f} g ({mat}), "
               f"sleeves={len(sleeves)} ({sl_vol * rho['Steel_Sleeve']:.2f} g)", flush=True)
+    servos = prev.get("servos", []) if stage5_only else rf_export_servos(parts_dir)
     yellow = rf_yellow_clearance(built["R_thigh_roll_flip"][0], [built["R_hip_pitch_to_roll_roll_flip"][0], *built["R_hip_pitch_to_roll_roll_flip"][1]])
     print(f"Stage 4 to the swept Stage 5 (roll {RF_ROLL_SWEEP[0]:+.0f}..{RF_ROLL_SWEEP[1]:+.0f}): {yellow}", flush=True)
     manifest = {
@@ -1456,7 +1600,7 @@ def build_roll_flip(stage5_only: bool = False):
         "stage5_screws": {"rows": rf5_screw_rows(), "lengths_mm": RF5_SCREW_L, "land_r_mm": RF5_LAND_R,
                           "arm_clamp_disc_r_mm": RF5_CLAMP_R, "arm_head_seat_disc_r_mm": RF5_SEAT_R,
                           "hub_pocket": {"r_mm": RF5_HUB_RECESS_R, "to_x_mm": RF5_HUB_TOP_X + RF5_HUB_CLEAR[1]},
-                          "mating_faces_mm": {"horn_y": RF5_HORN_FACE_Y, "idler_y": RF5_IDLER_FACE_Y, "pitch_wheel_x": RF5_WHEEL_FACE_X},
+                          "mating_faces_mm": {"horn_y": round(rf_servo_face_y("horn"), 3), "idler_y": round(rf_servo_face_y("idler"), 3), "pitch_wheel_x": RF5_WHEEL_FACE_X},
                           "running_fit_per_side_mm": RF5_RUN_FIT, "rear_chamfer_yz_mm": RF5_REAR_CHAMFER_YZ, "rear_relief_w_mm": RF5_REAR_RELIEF_W, "rear_relief_deg": RF5_REAR_RELIEF_DEG,
                           "counterbore_r_mm": RF5_CBORE_R, "sleeve_od_id_mm": [2 * RF5_SLEEVE_R, 2 * RF5_SLEEVE_BORE_R],
                           "note": "right leg (left = mirror x); head = head seat point, stack = L - point - reference engagement "
@@ -1474,10 +1618,72 @@ def build_roll_flip(stage5_only: bool = False):
                    "key_pocket_clearance_mm": RF_KEY_CLEAR, "roll_sweep_deg": list(RF_ROLL_SWEEP),
                    "yellow_margin_mm": RF_YELLOW_MARGIN, "yellow_clearance": yellow},
         "parts": rows,
+        "servos": servos,
         "source_code": {"path": rel(Path(__file__).resolve()), "sha256": sha(Path(__file__).resolve())},
     }
     write_json(RF_ART / "cad-manifest.json", manifest)
     return manifest
+
+
+def rf_export_servos(parts_dir: Path) -> list[dict]:
+    """The placed STS3250 members of both hip-roll servos (rf_servo_solids) as STEP + STL, one cad-manifest row each."""
+    rows = []
+    for side in ("R", "L"):
+        sv = rf_servo_solids(side)
+        for m in RF_SERVO_MEMBERS:
+            n = rf_servo_name(side, m)
+            step_p, stl_p = parts_dir / f"{n}.step", parts_dir / f"{n}.stl"
+            comp = Compound(children=sv[m])
+            export_step(comp, step_p)
+            export_stl(comp, stl_p, tolerance=0.02, angular_tolerance=0.1)
+            bb = comp.bounding_box()
+            rows.append(dict(name=n, side=side, member=m, owning_link=f"{side}_{RF_SERVO_LINK[m]}", native_step=rel(step_p),
+                             native_step_sha256=sha(step_p), mesh=rel(stl_p), mesh_sha256=sha(stl_p), solids=len(sv[m]),
+                             step_solids=list(sv["_solid_index"][m]), volume_mm3=round(float(sum(x.volume for x in sv[m])), 2),
+                             bounds_mm=[[round(bb.min.X, 3), round(bb.min.Y, 3), round(bb.min.Z, 3)],
+                                        [round(bb.max.X, 3), round(bb.max.Y, 3), round(bb.max.Z, 3)]],
+                             transform=np.round(rf_servo_transforms()[(side, m)], 6).tolist()))
+    return rows
+
+
+RF_SERVO_OLD = {"case": "roll_servo_case_reference", "horn": "roll_upper_horn_reference",   # construction (names): the rows
+                "idler": "roll_passive_idler_reference"}                                    # the STS3250 members replace
+
+
+def swap_roll_servos(parts: list) -> list:
+    """compose entry `roll-servos` (build_upper_hip_connectors.bom.yaml): the shell-pass hip-roll rows (the ST3215 vendor STEP
+    the body was built on) replaced by the STS3250 STEP members roll-flip-cad placed (cad-manifest `servos`). Each new row
+    copies its old row (the shaft its horn's) for the display and identity fields; the case keeps the servo's catalogue mass
+    and motor, the members inside it carry none."""
+    import copy
+    import json
+    cad = json.loads((RF_ART / "cad-manifest.json").read_text())
+    servos = cad.get("servos") or []
+    if not servos:
+        print("WARNING roll-servos: cad-manifest.json has no servos: run build_upper_hip_connectors.py --roll-flip")
+        return parts
+    by = {p["name"]: p for p in parts}
+    old = {f"{s}_{b}" for s in "RL" for b in RF_SERVO_OLD.values()}
+    out = [p for p in parts if p["name"] not in old]
+    for r in servos:
+        src = by.get(f"{r['side']}_{RF_SERVO_OLD.get(r['member'], RF_SERVO_OLD['horn'])}")
+        q = copy.deepcopy(src) if src else {}
+        for k in ("native_solid_count", "native_validity", "volume_mm3", "native_step_offset_mm", "placement_offset_mm", "source",
+                  "mesh_native_bound_max_difference_mm", "roll_flip", "held_parts", "mirrored_from"):
+            q.pop(k, None)
+        if r["member"] != "case":
+            q.pop("motor", None); q.pop("mass_kg", None); q.pop("mass_basis", None)
+        q.update(name=r["name"], physical_part_id=r["name"], bom_group=f"{r['side']}_roll_{RF_STS_KEY}", owning_link=r["owning_link"],
+                 native_step=r["native_step"], native_step_sha256=r["native_step_sha256"], mesh=r["mesh"], mesh_sha256=r["mesh_sha256"],
+                 mesh_units="mm", bounds_mm=r["bounds_mm"], volume_mm3=r["volume_mm3"], native_solid_count=r["solids"],
+                 material="Feetech STS3250 STEP member " + r["member"],
+                 role={"case": "purchased_servo_case_family_reference", "shaft": "servo_output_shaft"}.get(
+                     r["member"], "purchased_servo_output_family_reference"),
+                 roll_servo=(f"Feetech STS3250 STEP member {r['member']} (solids {r['step_solids']}) placed by "
+                             "build_upper_hip_connectors.py rf_servo_transforms (registered on the ST3215 shell-pass rows; "
+                             + ("turned with the thigh" if r["member"] == "case" else "on the pitch link") + ")"))
+        out.append(q)
+    return out
 
 
 if __name__ == "__main__":
