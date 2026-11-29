@@ -111,16 +111,21 @@ def s_identity(sid):
                 driver_check_s=(rep.get("checks", {}).get("driver_access") or {}).get("seconds"))
 
 
-@scenario("fasteners-driver-shells", "truth", "driver paths on the H-cage at standing: obstruction by parts vs by the thigh shells "
-          "that go on last")
+@scenario("fasteners-driver-shells", "truth", "driver paths on the H-cage at each screw's assembly step: obstruction by the parts present, "
+          "the later parts and thigh shells that close it in, and the finished-body reading as context")
 def s_driver_shells(sid):
     r = run_tool(sid, ["--parts", THIGH, "--checks", "driver_access"])
     rows = screws_of(r["report"], "driver_access")
-    return dict(basics(r), per_screw={k: dict(obstruction_mm3=v.get("obstruction_mm3"), first=(v.get("first_part"), v.get("first_distance_mm")),
-                                              shell_obstruction_mm3=v.get("shell_obstruction_mm3"), covered_later_by=v.get("covered_later_by"),
+    return dict(basics(r), per_screw={k: dict(step=(v.get("assembly"), v.get("step_id"), v.get("driven_via")),
+                                              obstruction_mm3=v.get("obstruction_mm3"), first=(v.get("first_part"), v.get("first_distance_mm")),
+                                              shells_present_at_step=v.get("shells_present_at_step"), covered_later_by=v.get("covered_later_by"),
+                                              closed_in_by=v.get("closed_in_by"),
+                                              finished_body=dict((x, (v.get("finished_body") or {}).get(x)) for x in ("obstruction_mm3", "shell_obstruction_mm3", "first_part")),
                                               tool=(v.get("head_type"), v.get("drive_size")), path_mm=v.get("path_length_mm"))
                                       for k, v in sorted(rows.items())},
-                bad_events=((r["report"] or {}).get("checks", {}).get("driver_access") or {}).get("bad_events"))
+                bad_events=((r["report"] or {}).get("checks", {}).get("driver_access") or {}).get("bad_events"),
+                finished_body_context=((r["report"] or {}).get("checks", {}).get("driver_access") or {}).get("finished_body_context"),
+                screws_in_no_assembly_step=((r["report"] or {}).get("checks", {}).get("driver_access") or {}).get("screws_in_no_assembly_step"))
 
 
 @scenario("fasteners-ankle-output", "truth", "ankle pitch output wheels registered to the ST3025 definition: member, fit rms, "
