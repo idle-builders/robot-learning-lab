@@ -894,6 +894,8 @@ def _field_base(q, X, mount=False):
     s = seam_sd(q, yaw_rho(q, X), X[:, 2])
     m = leg_material(q, X)
     P = runion(piece_outer(q, a, s, m, yaw_rho(q, X), X[:, 2]), case_jacket_sd(q, X, s), q["RIM"])
+    P = np.maximum(P, s - off["p_o"])          # the jacket's fillet never crosses the seam face (it stood 0.3 mm into the gap G,
+                                               # 0.07 mm from the core's seam wall where keel_wall_sd puts it at Rev(c_i))
     hollow = rint(rint(a + q["WALL"], s - off["p_i"], q["RIM"]), m + q["WL"], q["RIM"])   # inner corners filleted too
     hollow = np.maximum(hollow, P + q["WL"])                    # and never closer than WL to a large outer round
     F = np.maximum(P, -hollow)
@@ -1350,8 +1352,9 @@ def cell_clear_sd(q, X):
     return np.maximum(cyl, np.abs(X[:, 1] - (y0 + y1) / 2) - ((y1 - y0) / 2 + 1.0))
 
 
-KEEL_WALL_FILL = 1.0   # mm: keel_wall_sd's wall runs this far past Rev(c_o) toward the cells, so it meets the field's own (shifted)
-                       # wall without a slit (0.38 mm slits read as gaps under one line, 2026-11-29); the cells' clearance cuts it back
+KEEL_WALL_FILL = 1.0   # mm: below KEEL_WALL_FILL_Z keel_wall_sd's wall runs this far past Rev(c_o) toward the cells, so it meets the
+                       # field's own (shifted) wall without a slit (0.38 mm slits read as gaps under one line at z 212 / 221, 2026-11-29);
+KEEL_WALL_FILL_Z = 225.0   # the cells' clearance cuts it back; higher up it would enter the cradle, which keeps CORE_GAP from Rev(c_o)
 
 
 def keel_wall_sd(q, X):
@@ -1364,7 +1367,8 @@ def keel_wall_sd(q, X):
     w = np.full(len(X), np.inf)
     for sd_ in (1, -1):
         sR = seam_sd(q, yaw_rho(q, X, sd_), X[:, 2])
-        w = np.minimum(w, np.maximum(off["c_i"] - sR, sR - (off["c_o"] + KEEL_WALL_FILL)))
+        fill = np.where(X[:, 2] < KEEL_WALL_FILL_Z, KEEL_WALL_FILL, 0.0)
+        w = np.minimum(w, np.maximum(off["c_i"] - sR, sR - (off["c_o"] + fill)))
     box = np.maximum.reduce([np.abs(X[:, 0]) - q["CORE_KEEL_WALL_X"], np.abs(X[:, 1] - (y0 + y1) / 2) - (y1 - y0) / 2,
                              (min(zs) - r) - X[:, 2], X[:, 2] - (max(zs) + r)])
     return np.maximum.reduce([w, box, sd_skin(q, X)])
