@@ -5,7 +5,8 @@ circle), forks down into a flat plate on the hip pitch servo's (ST3025) horn-end
 output (an arc about the pitch axis, so the output turns in a constant gap). Three gussets (two side ones, one web under
 the hub) carry the deck into the plate. Two mount arms carry the hip piece (R_hip_cheek_shell). Rounded everywhere:
 plan corners in the 2D outlines, then `bevel_3d` on every 3D edge of the body before the sleeve bores are cut (sleeve
-bores, the hub-centre pocket rim on the horn face and the arm floors' locating bores stay sharp: mating faces).
+bores, the hub-centre pocket rim on the horn face and the arm floors' locating bores stay sharp: mating faces). The seven
+sleeve bores lie across the layers (print up +y) and are flat-topped teardrops toward +y (SLEEVE_TEAR_TOP).
 
 Departure from the kit: the ST3025 is gripped on one face only (its horn-end face, 3 x M2 into its +z holes, M-kdwtjn):
 the case has no idler on the other side and the pitch output passes through the plate; the interfaces are fixed (the
@@ -69,6 +70,7 @@ PLAN_R, OPENING_R, EDGE_R = CFG["PLAN_R"], CFG["OPENING_R"], CFG["EDGE_R"]
 FOOT_ROUND, EAR_R = CFG["FOOT_ROUND"], CFG["EAR_R"]
 ARM_EDGE_R, ARM_END_R, ARM_SCREW_CHAMFER = CFG["ARM_EDGE_R"], CFG["ARM_END_R"], CFG["ARM_SCREW_CHAMFER"]
 ARM_SLEEVE_CLEAR, NUT_LIP = CFG["ARM_SLEEVE_CLEAR"], CFG["NUT_LIP"]
+SLEEVE_TEAR_TOP = CFG["SLEEVE_TEAR_TOP"]
 STAGES = {}                 # construction: intermediate solids of the last build_right (inspection)
 
 
@@ -82,6 +84,25 @@ def teardrop_z(x, y, z0, z1, r):
     import numpy as np
     T = np.eye(4); c = np.sqrt(0.5); T[:2, :2] = [[c, -c], [c, c]]; T[0, 3], T[1, 3] = x, y + r * c
     return C.fuse(C.cylinder((x, y, z0), (x, y, z1), r), C.transform(C.box((-r / 2, -r / 2, z0), (r / 2, r / 2, z1)), T))
+
+
+def sleeve_teardrop(p0, p1, r, top, corner_r=0.5):
+    """Pressed-sleeve bore of radius r from p0 to p1, lying across the layers, with a flat-topped teardrop roof toward the
+    print's up (+y on both sides: the mirror is in x): 45 deg flanks tangent to the circle, flat roof r + top from the axis,
+    its two corners rounded corner_r (no sharp edge inside the bore). The sleeve keeps its press contact on the circle below
+    the two tangent points (270 deg); the roof prints without support (the roll-flip connectors' rf_teardrop,
+    robot/body/leg/build_upper_hip_connectors.py). A build123d Solid."""
+    from build123d import Circle, Plane, Polygon
+    a, b = np.asarray(p0, float), np.asarray(p1, float)
+    d = (b - a) / np.linalg.norm(b - a)
+    u = np.array([0.0, 1.0, 0.0]); u = u - d * float(u @ d); u /= np.linalg.norm(u)
+    h = r + top                                          # roof height; flank half-width there r sqrt 2 - h
+    w, k = r * math.sqrt(2.0) - h, r / math.sqrt(2.0)
+    prof = (Circle(r) + Polygon((0.0, 0.0), (k, k), (w, h), (-w, h), (-k, k), align=None)).clean().faces()[0]
+    prof = K.fillet_2d(prof, corner_r, skip_xy=[(k, k), (-k, k)])
+    # sketch plane: origin a, normal d, local y = u (x_dir = u x d, so z x x = u)
+    pl = Plane(origin=tuple(map(float, a)), x_dir=tuple(map(float, np.cross(u, d))), z_dir=tuple(map(float, d)))
+    return K.extrude_z(prof, 0.0, float(np.linalg.norm(b - a))).moved(pl.location)
 
 
 def fillet_loop(P, axis, at, r):
@@ -172,8 +193,9 @@ def mount_arms():
 # gussets, windows) most contours failed that way (175 of 210 edges left sharp). round_edges fillets all edges in one OCC
 # fillet when that builds and otherwise the largest set it finds greedily, then retries what is left at half and a quarter
 # of the radius; convexity is taken from the solid (a point in the bisector of the two faces), not from the face types.
-def edge_info(shape, min_dev=20.0, skip_cyl_r=0.99, keep_out=()):
-    """[(edge, convex, dev)] for every edge between two faces deviating > min_dev deg (no edge of a cylinder under skip_cyl_r)."""
+def edge_info(shape, min_dev=20.0, skip_cyl_r=0.99, keep_out=(), select=None):
+    """[(edge, convex, dev)] for every edge between two faces deviating > min_dev deg (no edge of a cylinder under skip_cyl_r;
+    with `select`, only the edges whose midpoint it accepts)."""
     from OCP.BRep import BRep_Tool
     from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
     from OCP.BRepClass3d import BRepClass3d_SolidClassifier
@@ -210,6 +232,8 @@ def edge_info(shape, min_dev=20.0, skip_cyl_r=0.99, keep_out=()):
             continue
         P = np.array([p.X(), p.Y(), p.Z()])
         if any(np.all(P > np.asarray(lo)) and np.all(P < np.asarray(hi)) for lo, hi in keep_out):
+            continue
+        if select is not None and not select(P):
             continue
         tp, tv = gp_Pnt(), gp_Vec(); c.D1(0.5 * (c.FirstParameter() + c.LastParameter()), tp, tv)
         t = np.array([tv.X(), tv.Y(), tv.Z()]); t /= np.linalg.norm(t)
@@ -261,7 +285,7 @@ def _try_fillet(cur, items, rc, rv, scale):
 
 
 def round_edges(solid_b123d, r_convex, r_concave, min_dev=20.0, skip_cyl_r=0.99, keep_out=(), chunk=12,
-                log=lambda m: print(m, flush=True)):
+                log=lambda m: print(m, flush=True), select=None):
     """Fillet every sharp edge (convex r_convex, concave r_concave): all in one OCC fillet when it builds, else the largest
     set found greedily (chunks, then single edges; three edge orders, the one that keeps most); the edges left are retried
     at 1/2, 1/4 and 1/8 of the radius on the result. Returns (solid, edges left [(point, dev)])."""
@@ -280,7 +304,7 @@ def round_edges(solid_b123d, r_convex, r_concave, min_dev=20.0, skip_cyl_r=0.99,
                     keep.append(it)
         return keep
     for scale in (1.0, 0.5, 0.25, 0.12):
-        info = edge_info(cur, min_dev, skip_cyl_r, keep_out)
+        info = edge_info(cur, min_dev, skip_cyl_r, keep_out, select)
         if not info:
             break
         sh = _try_fillet(cur, info, r_convex, r_concave, scale)
@@ -300,7 +324,7 @@ def round_edges(solid_b123d, r_convex, r_concave, min_dev=20.0, skip_cyl_r=0.99,
                 f"{'convex' if cv else 'concave'} {dev:.0f} deg at {np.round(P, 2).tolist()}" for _, cv, dev, P in info) if scale < 1.0 else ""))
         if sh is not None:
             cur = sh
-    left = [(P, dev) for e, cv, dev, P in edge_info(cur, min_dev, skip_cyl_r, keep_out)]
+    left = [(P, dev) for e, cv, dev, P in edge_info(cur, min_dev, skip_cyl_r, keep_out, select)]
     return Solid(cur), left
 
 
@@ -433,17 +457,35 @@ def build_right():
     for q, dev in left:
         print(f"  sharp {dev:5.1f} deg at {np.round(q, 2).tolist()}", flush=True)
 
-    # ---- 6. sleeve bores and sleeves
-    cut, new_sleeves = [], []
+    # ---- 6. sleeve bores and sleeves: every bore lies across the layers (print up +y), so each is a flat-topped teardrop
+    # toward +y (no support in a press bore, owner M-92z2jd)
+    cut, new_sleeves, bores = [], [], []          # bores: (end a, end b, radius) of each sleeve
     for h in yaw:
         x, y, z0 = (round(v, 2) for v in h["opening"])
-        cut.append(K.cyl((x, y, seat - 1.0), (x, y, z0 + 1.0), R_SLEEVE_YAW[0]))
+        cut.append(sleeve_teardrop((x, y, seat - 1.0), (x, y, z0 + 1.0), R_SLEEVE_YAW[0], SLEEVE_TEAR_TOP))
         new_sleeves.append(K.sleeve((x, y, seat), (x, y, z0), *R_SLEEVE_YAW).wrapped)
+        bores.append(((x, y, seat), (x, y, z0), R_SLEEVE_YAW[0]))
     for h in front:
         _, y, z = h["opening"]
-        cut.append(K.cyl((x_face - 1.0, y, z), (seat_f + 1.0, y, z), R_SLEEVE_FRONT[0]))
+        cut.append(sleeve_teardrop((x_face - 1.0, y, z), (seat_f + 1.0, y, z), R_SLEEVE_FRONT[0], SLEEVE_TEAR_TOP))
         new_sleeves.append(K.sleeve((x_face, y, z), (seat_f, y, z), *R_SLEEVE_FRONT).wrapped)
+        bores.append(((x_face, y, z), (seat_f, y, z), R_SLEEVE_FRONT[0]))
     P = K.largest(K.boolean("cut", P, cut + [_b(t) for t in arm_post]))
+    P = _b(C.unify(P.wrapped))
+
+    # the teardrop roofs' mouths rounded (EDGE_R): the edges off the sleeve's circle on the roof side; the circle's own
+    # edges stay sharp (the sleeve's end sits flush there)
+    def on_roof(Pt):
+        for a, b, r in bores:
+            a, b = np.asarray(a, float), np.asarray(b, float)
+            L = float(np.linalg.norm(b - a)); d = (b - a) / L
+            t = float((Pt - a) @ d)
+            q = Pt - a - t * d
+            if -1.05 <= t <= L + 1.05 and q[1] > 0.0 and r + 0.05 < float(np.linalg.norm(q)) < r * math.sqrt(2.0) + 0.3:
+                return True
+        return False
+    P, left = round_edges(P, *EDGE_R, keep_out=nut_in, select=on_roof)
+    print(f"teardrop mouth edges left sharp: {len(left)}", flush=True)
     P = C.largest_solid(C.unify(P.wrapped))
     out = dict(part=P, sleeves=MR.compound(new_sleeves))
     out["plan"] = dict(yaw_length=L, yaw_stack=stack, yaw_seat_z=seat, front_length=Lf, front_stack=stack_f, front_seat_x=seat_f)
