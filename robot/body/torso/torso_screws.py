@@ -483,11 +483,7 @@ def stage1_core_posts(body):
         k = r * np.sqrt(2.0)                                     # teardrop apex toward local -x (down)
         sec = Polygon((r * np.sqrt(0.5), -r * np.sqrt(0.5)), (-k, 0.0), (r * np.sqrt(0.5), r * np.sqrt(0.5)), align=None)
         post = Pos(0, 0, L / 2) * Cylinder(r, L)
-        post = post.fuse(extrude(sec, L))
-        try:
-            post = post.fillet(0.5, [e for e in post.edges() if abs(e.center().Z) < 1e-3])
-        except Exception:  # noqa: BLE001  (a fillet OCC refuses on the teardrop's tangent seam: the end stays sharp, counted)
-            pass
+        post = post.fuse(extrude(sec, L, dir=(0, 0, 1)))        # (the polygon's own normal is -z)
         nut = s["nut"]
         w, hgt = nut["s_mm"] + nclr, nut["m_mm"] + nclr
         z0 = float(s["sleeve_proud_mm"])
