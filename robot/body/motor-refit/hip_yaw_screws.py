@@ -152,7 +152,11 @@ def mount_arms():
         pre += [C.cut(pocket, *lips), teardrop_z(x, y, zn, top + 1.0, pf["MOUNT_BORE"] / 2)]
         # the pocket's inside (its mouth face excluded): the nut's seating faces and the lips stay sharp
         inside.append(((x - R + 0.05, y - af / 2 - 0.05, zn - 0.05), (x + ac / 2 + 0.05, y + af / 2 + 0.05, zn + nut["m"] + cl + 0.05)))
-        post.append(C.cylinder((x, y, zf - 1.0), (x, y, zn + 0.1), pf["MOUNT_SLEEVE"][0] / 2 + ARM_SLEEVE_CLEAR))
+        # the floor's bore round the piece's sleeve: a teardrop toward the print's up (+y) cut flat 0.4 mm over the round,
+        # so no support stands in it against the sleeve (the round bore's roof took 6.8 mm2 of support on the sleeve's face;
+        # the 1.2 mm flat roof is a bridge 0.6 mm off the sleeve)
+        rb = pf["MOUNT_SLEEVE"][0] / 2 + ARM_SLEEVE_CLEAR
+        post.append(C.cut(teardrop_z(x, y, zf - 1.0, zn + 0.1, rb), C.box((x - 3 * rb, y + rb + 0.4, zf - 2.0), (x + 3 * rb, y + 3 * rb, zn + 1.0))))
         print(f"mount arm {i}: axis ({x}, {y}), clamp face z {zf}, nut seat z {zn:.2f}, top z {top:.2f}", flush=True)
     return bars, pre, post, inside
 
