@@ -186,7 +186,7 @@ def run(ctx):
             fin = measure_screw(ctx, k, info, T, W.nodes, W.WB, W.box, tdata, tilt=False)     # the finished body: context, not counted
         except Exception as e:  # noqa: BLE001
             rows[k] = dict(error=repr(e), touches=info["touched"]); continue
-        r.update(touches=info["touched"], assembly=st["assembly"], step=st["step"], step_id=st["id"], step_file=st["file"], step_seeded=st["seeded"],
+        r.update(touches=info["touched"], assembly=st["assembly"], step=st["step"], step_id=st["id"], definition=st["file"], step_seeded=st["seeded"],
                  driven_via=st["via"], present_at_step=len(st["assembled"]), also_named_at=[f"{d['assembly']}:{d['id']}" for d in drives[k][1:]],
                  finished_body=_finished(fin, named))
         rows[k] = r
@@ -198,7 +198,7 @@ def run(ctx):
         if r.get("obstruction_mm3", 0) > 0:
             cases.append(dict(part=r["touches"][0], mating_part=r["first_part"], pose=f"standing, at {r['assembly']} step {r['step']} ({r['step_id']})", location_mm=r["head_world_mm"],
                               value=r["obstruction_within_min_length_mm3"], unit=f"mm3 in the first {ml:g} mm of the driver path", total_mm3=r["obstruction_mm3"],
-                              what=f"screw {k} ({r['head_type']}, {r['drive']} {r['drive_size']}, blade {r['blade_dia_mm']} mm) at {r['assembly']} step {r['step']} ({r['step_id']}, {r['step_file']}; "
+                              what=f"screw {k} ({r['head_type']}, {r['drive']} {r['drive_size']}, blade {r['blade_dia_mm']} mm) at {r['assembly']} step {r['step']} ({r['step_id']}; "
                                    f"{r['present_at_step']} parts present): first obstruction {r['first_part']} {r['first_distance_mm']} mm from the head, "
                                    f"{r['obstruction_mm3']} mm3 ({r['blocked_share_pct']} % of the path) over {r['path_length_mm']} mm to clear the body"
                                    + (f"; ball-end key best {r['tilt_sweep']['best']['obstruction_mm3']} mm3 at {r['tilt_sweep']['best']['tilt_deg']:g} deg" if 'best' in (r.get('tilt_sweep') or {}) else "")))
