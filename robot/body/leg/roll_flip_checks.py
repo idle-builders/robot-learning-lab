@@ -123,23 +123,36 @@ def _generated(name):
     return False
 
 
-def _mirrored_holes(spec, iface, conn, r_open, tol=0.2):
+def _builder_openings():
+    """{(connector, group): [opening]} of the right leg's screws as roll-flip-cad placed them (cad-manifest screws /
+    stage5_screws): the hole each sleeve and head seat was built on."""
+    cad = json.loads((OUT / "cad-manifest.json").read_text())
+    out = {}
+    for conn, key in (("thigh_roll_flip", "screws"), ("hip_pitch_to_roll_roll_flip", "stage5_screws")):
+        for r in cad.get(key, {}).get("rows", []):
+            out.setdefault((conn, r["group"]), []).append(np.asarray(r["opening"], float))
+    return out
+
+
+def _mirrored_holes(spec, iface, conn, r_open, tol=0.2, side="L_", mirror=True):
     """The connector spec for the left side with each group's hole labels chosen as the mirror (x -> -x) of the right side's
     screws: the mirrored standard parts number their holes differently, so the right labels (STS3250.idler-y.1 / .2 / .4,
     the .3 dropped for the stub slot) put a left screw in the dropped site and left a sleeve without one. A right opening
-    with no left hole within tol keeps its label."""
+    with no left hole within tol keeps its label. side="R_", mirror=False: the right side's labels chosen the same way from
+    the openings the builder used (_builder_openings): a member with a 4-fold hole pattern (the STS3250 horn / idler) can
+    register on any of its four turns, so its labels do not say where a hole is."""
     import copy
     spec = copy.deepcopy(spec)
     for gname, g in spec["groups"].items():
         ro = r_open.get((conn, gname))
         if not ro:
             continue
-        sp = g["standard_part"].replace("{S}", "L_")
+        sp = g["standard_part"].replace("{S}", side)
         cand = {h["hole_id"].split(":", 1)[1]: np.asarray(h["opening"], float) for h in iface["holes"]
                 if h["hole_id"].startswith(sp + ":")}
         labels = []
         for k, o in enumerate(ro):
-            t = o * [-1.0, 1.0, 1.0]
+            t = o * [-1.0, 1.0, 1.0] if mirror else o
             lb, d = min(((lb, float(np.linalg.norm(c - t))) for lb, c in cand.items()), key=lambda q: q[1], default=(None, np.inf))
             labels.append(lb if d <= tol else g["holes"][k])
         g["holes"] = labels
@@ -158,11 +171,14 @@ def hip_screws(parts, man, only=None):
     iface = I.instances(body, man)
     rows, plans = [], []
     r_open = {}                                    # (connector, group) -> R openings in plan order
+    built = _builder_openings()
     for side in ("R_", "L_"):
         for conn in (only or SP.connectors()):
             spec = SP.connectors()[conn]
             if side == "L_":
                 spec = _mirrored_holes(spec, iface, conn, r_open)
+            else:
+                spec = _mirrored_holes(spec, iface, conn, built, side="R_", mirror=False)
             for pl in SP.plan_connector(body, iface, conn, side, spec=spec):
                 if side == "R_":
                     r_open.setdefault((conn, pl["group"]), []).append(np.asarray(pl["opening"], float))

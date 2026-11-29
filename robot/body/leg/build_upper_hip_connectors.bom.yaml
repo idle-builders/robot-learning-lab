@@ -1197,30 +1197,80 @@ parts:
     supplier: unknown
     part_number: unknown
   section: Hip
-- match:
-  - R_roll_STS3250_case
-  - L_roll_STS3250_case
+- match: R_roll_STS3250_case
   kind: purchased
   line: servo:Feetech-STS3250-strong-tier
   name: Feetech STS3250 (strong tier)
   make_buy: buy
-  quantity: 2
+  quantity: 1
   supplier: Feetech
   part_number: ST-3250-C001
   notes: 'The hip-roll servo bought (owner M-9rs2qt: hip roll = strong tier): the case solids of its STEP (standard-parts.json STS3250, case
     exterior + case screws), placed by build_upper_hip_connectors.py (roll-flip-cad, rf_servo_transforms) with the transform registered on the
-    shell-pass ST3215 rows (same case frame), turned with the thigh; the left one is the same servo placed properly (no mirror). Feetech is the
-    maker; no single seller recorded. supplier from robot/model/motor-map/motor-map.json (tiers.strong.part: "sellers also list C002";
-    price_basis names AliExpress and OpenELAB listings) and robot/actuators/catalog.yaml (feetech-sts3250-c001).'
+    shell-pass ST3215 rows (same case frame), snapped to the body grid, turned with the thigh; the left one is the same servo placed properly
+    (no mirror). Feetech is the maker; no single seller recorded. supplier from robot/model/motor-map/motor-map.json (tiers.strong.part:
+    "sellers also list C002"; price_basis names AliExpress and OpenELAB listings) and robot/actuators/catalog.yaml (feetech-sts3250-c001).
+    fit_class: the case''s pairs with its own idler (0.002 mm3 in the vendor STEP itself, the idler on its stub) and shaft (0.04 mm, its
+    bearing) are the servo''s internal running clearances on two links, left without a class (no band describes a vendor bearing).'
   exact_fit:
     min_solid_mm3: 1000.0
   heat_source:
     kind: servo_case
+  fit_classes:
+    R_thigh_roll_flip_steel_sleeves:
+      class: press
+      doc: the Stage 4 ear-screw sleeves end on the case's ear faces (0.0 mm, bolted seat; the press band [-0.15, 0] holds a zero gap)
+    R_roll_STS3250_horn:
+      class: slide
+      doc: 'the vendor''s 0.3 mm between the horn''s underside and the case top (running, horn on the pitch link, case on the roll link)'
+  section: Hip
+- match: L_roll_STS3250_case
+  kind: purchased
+  line: servo:Feetech-STS3250-strong-tier
+  name: Feetech STS3250 (strong tier)
+  make_buy: buy
+  quantity: 1
+  supplier: Feetech
+  part_number: ST-3250-C001
+  notes: 'The hip-roll servo bought (owner M-9rs2qt: hip roll = strong tier): the case solids of its STEP (standard-parts.json STS3250, case
+    exterior + case screws), placed by build_upper_hip_connectors.py (roll-flip-cad, rf_servo_transforms) with the transform registered on the
+    shell-pass ST3215 rows (same case frame), snapped to the body grid, turned with the thigh; the left one is the same servo placed properly
+    (no mirror). Feetech is the maker; no single seller recorded. supplier from robot/model/motor-map/motor-map.json (tiers.strong.part:
+    "sellers also list C002"; price_basis names AliExpress and OpenELAB listings) and robot/actuators/catalog.yaml (feetech-sts3250-c001).
+    fit_class: the case''s pairs with its own idler (0.002 mm3 in the vendor STEP itself, the idler on its stub) and shaft (0.04 mm, its
+    bearing) are the servo''s internal running clearances on two links, left without a class (no band describes a vendor bearing).'
+  exact_fit:
+    min_solid_mm3: 1000.0
+  heat_source:
+    kind: servo_case
+  fit_classes:
+    L_thigh_roll_flip_steel_sleeves:
+      class: press
+      doc: the Stage 4 ear-screw sleeves end on the case's ear faces (0.0 mm, bolted seat; the press band [-0.15, 0] holds a zero gap)
+    L_roll_STS3250_horn:
+      class: slide
+      doc: 'the vendor''s 0.3 mm between the horn''s underside and the case top (running, horn on the pitch link, case on the roll link)'
   section: Hip
 - match:
   - R_roll_STS3250_horn
   - R_roll_STS3250_shaft
   - R_roll_STS3250_idler
+  kind: included
+  line: servo-horns-idlers
+  name: Servo horns and idlers (supplied with each servo)
+  make_buy: included
+  quantity: 3
+  notes: 'Come in the STS3250 box: the horn, the output shaft (the STEP''s shaft less the horn, it turns with the horn) and the idler of the
+    right hip-roll servo, its own STEP members (build_upper_hip_connectors.py roll-flip-cad); listed so every CAD part has a line.'
+  fit_classes:
+    R_roll_STS3250_shaft:
+      class: press
+      doc: the horn sits on the shaft's spline (0.0 mm; the STEP's 8.2 mm3 spline overlap is cut out of the shaft)
+    R_hip_pitch_to_roll_roll_flip_steel_sleeves:
+      class: slide
+      doc: the Stage 5 arm sleeves end flush with the arm faces, RF5_RUN_FIT 0.2 mm off the horn / idler faces (running fit, closed by the screws)
+  section: Hip
+- match:
   - L_roll_STS3250_horn
   - L_roll_STS3250_shaft
   - L_roll_STS3250_idler
@@ -1228,9 +1278,16 @@ parts:
   line: servo-horns-idlers
   name: Servo horns and idlers (supplied with each servo)
   make_buy: included
-  quantity: 6
-  notes: 'Come in the STS3250 box: the horn, the output shaft (the STEP''s shaft less the horn, it turns with the horn) and the idler of each
-    hip-roll servo, its own STEP members (build_upper_hip_connectors.py roll-flip-cad); listed so every CAD part has a line.'
+  quantity: 3
+  notes: 'Come in the STS3250 box: the horn, the output shaft (the STEP''s shaft less the horn, it turns with the horn) and the idler of the
+    left hip-roll servo, its own STEP members (build_upper_hip_connectors.py roll-flip-cad); listed so every CAD part has a line.'
+  fit_classes:
+    L_roll_STS3250_shaft:
+      class: press
+      doc: the horn sits on the shaft's spline (0.0 mm; the STEP's 8.2 mm3 spline overlap is cut out of the shaft)
+    L_hip_pitch_to_roll_roll_flip_steel_sleeves:
+      class: slide
+      doc: the Stage 5 arm sleeves end flush with the arm faces, RF5_RUN_FIT 0.2 mm off the horn / idler faces (running fit, closed by the screws)
   section: Hip
 assembly:
   steps:
@@ -1614,13 +1671,13 @@ config:
     unit: mm
     doc: Stage 5 lateral plate, inner and outer face (x); the outer face is the print bed.
   RF_ARM_F:
-    value: [-15.3, -14.1, -12.1]
+    value: [-15.3, -14.1, -11.8]
     unit: mm
-    doc: 'Front arm faces outside the clamp discs (y: out, old clamp, in): the faces the committed thigh-shell skin was fitted around (thigh_shell.py arm_hub_points / station_hull read them with RF_ARM_THICKEN).'
+    doc: 'Front arm faces outside the clamp discs (y: out, old clamp, in): the faces the committed thigh-shell skin was fitted around (thigh_shell.py arm_hub_points / station_hull read them with RF_ARM_THICKEN). The inner face is the clamp face: the STS3250 horn face -11.6 less RF5_RUN_FIT 0.2 (was -12.1 = the ST3215 horn face -12.0 less 0.1), so the arm has no sub-mm clamp step (a 0.3 mm disc left a 0.08 mm micro-edge at the hub flat).'
   RF_ARM_R:
-    value: [25.35, 27.35, 28.55]
+    value: [25.2, 27.35, 28.55]
     unit: mm
-    doc: 'Rear arm faces outside the clamp discs (y: in, old clamp, out).'
+    doc: 'Rear arm faces outside the clamp discs (y: in, old clamp, out). The inner face is the clamp face: the STS3250 idler face 25.0 plus RF5_RUN_FIT 0.2 (was 25.35 = the ST3215 idler 25.25 + 0.1).'
   RF_ARM_THICKEN:
     value: 1.5
     unit: mm

@@ -481,7 +481,11 @@ def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None 
         RF_SHARP_EDGES_KEPT[f"{why} ({'convex' if cvx else 'concave'})"] = dict(
             edges=n, length_mm=round(sum(L for w, c, L, _ in rs if (w, c) == (why, cvx)), 1))
     RF_SHARP_EDGES_KEPT["_rounding_failed_at_mm"] = [m for w, _, _, m in rs if w == "rounding_failed"]
-    RF_SHARP_EDGES_KEPT["_fillet_calls"] = dict(RF_FILLET_STATS, cpu_limit_s=RF_FILLET_CPU_S)
+    # outcome counts only in the generator's output (deterministic); the measured CPU time goes to stdout
+    RF_SHARP_EDGES_KEPT["_fillet_calls"] = dict({k: v for k, v in RF_FILLET_STATS.items() if k != "cpu_s_max_done"},
+                                               cpu_limit_s=RF_FILLET_CPU_S)
+    print(f"rf_round_free_edges: {RF_FILLET_STATS['calls']} fillet calls, the slowest that finished "
+          f"{RF_FILLET_STATS['cpu_s_max_done']} CPU s (limit {RF_FILLET_CPU_S})", flush=True)
     return out
 
 
@@ -748,9 +752,15 @@ def rf_servo_transforms() -> dict:
         if r["part"] in need:
             T = np.array(r["transform"], float); U, _, Vt = np.linalg.svd(T[:3, :3]); T[:3, :3] = U @ Vt
             reg[next(m for m, n in RF_SERVO_REF.items() if n == r["part"])] = T
+    # the case on the body's grid: the registration carries 2 um / 0.006 deg of fit noise (t 30.5029, -2.3982, 190.0019), which
+    # put the ear faces 0.002 mm off the plates' design faces (-8.8 / 23.2: a 0.025 mm3 sleeve overlap, a 0.001 mm gap)
+    Tc = reg["case"].copy()
+    if np.abs(Tc[:3, :3] - np.round(Tc[:3, :3])).max() < 1e-3:
+        Tc[:3, :3] = np.round(Tc[:3, :3])
+    Tc[:3, 3] = np.round(Tc[:3, 3], 2)
+    reg["case"] = Tc
     defs = _rf_sts_defs()
     o_c, a_c = (np.array(v, float) for v in defs["output_axis"])
-    Tc = reg["case"]
     out = {("R", "case"): _rf_axis_rot((RF_AX, 0.0, RF_AZ), (0.0, 1.0, 0.0), RF_TURN_DEG) @ Tc, ("R", "shaft"): Tc}
     for mem in ("horn", "idler"):
         hs = [np.array(h["opening_mm"], float) for h in defs["mount_holes"] if h["member"] == mem and not h.get("centre")]
@@ -760,7 +770,9 @@ def rf_servo_transforms() -> dict:
             Tm = Tc @ _rf_axis_rot(o_c, a_c, th)    # hole is where the registered member has the same hole (labels kept)
             e = sum(float(np.linalg.norm(Tm[:3, :3] @ h + Tm[:3, 3] - w)) for h, w in zip(hs, want))
             if best is None or e < best[0] - 1e-9:
-                best = (e, Tm)
+                best = (e, Tm, th)
+        Tm = Tc @ _rf_axis_rot(o_c, a_c, round(best[2] / 90.0) * 90.0) if abs(best[2] - round(best[2] / 90.0) * 90.0) < 0.5 else best[1]
+        best = (best[0], Tm)       # a quarter turn of the case when it is one within the fit noise (exact faces and holes)
         out[("R", mem)] = best[1]
     Mx, Mz = np.diag([-1.0, 1.0, 1.0, 1.0]), np.diag([1.0, 1.0, -1.0, 1.0])
     for m in RF_SERVO_MEMBERS:
@@ -849,9 +861,16 @@ def rf_key_pocket(case: Shape, y_root: float, y_in: float, y_floor: float, grow:
         return extrude_xy_to_y(f.faces()[0], ya, yb)
     # key pocket: square corners with dog-bone reliefs at the two lower ones. The bosses' lower corners are sharp at their
     # tips and r < 1 at the root, so the old r 1.0 pocket corners cut into them (exact OCC common 0.05 + 0.07 mm3, front / rear)
+    # a relief that would reach within 0.15 mm of (or past) the inboard wall's face (the case-envelope cut, x_env): the pocket
+    # side runs out to that face instead (coplanar, no relief there): the STS3250's wider rear boss put the relief 0.014 mm
+    # past it (a 0.002 mm2 face and a 0.22 mm micro-edge)
+    x_env = rf_rot(75.0, 175.0)[0]
+    xs = [x0, x1]
+    if x0 - RF_KEY_RELIEF_R < x_env + 0.15:
+        x0, xs = x_env, [x1]
     box = occ_box(x0, x1, ya, yb, z0, z1)
     zc = z0 + (RF_KEY_RELIEF_R if relief_up else 0.0)
-    return largest_solid(fuse_all([box] + [occ_cyl((xc, ya, zc), (xc, yb, zc), RF_KEY_RELIEF_R) for xc in (x0, x1)]))
+    return largest_solid(fuse_all([box] + [occ_cyl((xc, ya, zc), (xc, yb, zc), RF_KEY_RELIEF_R) for xc in xs]))
 
 
 def rf_yellow_keepout_xz() -> Face:
