@@ -818,6 +818,17 @@ assembly:
     derived: 'mirror of right_leg s24 (R_ <-> L_, x negated): 1 screw(s) whose touched chain parts are all placed after R_thigh_shell_front; driver
       path vs placed parts'
 # Configured values of thigh_shell.py (robot/body/bom/bom_config.py value("thigh-shell", NAME)); the single source.
+defects:
+- id: mesh-only-thigh-shells
+  kind: no_scripted_step
+  parts:
+  - '*_thigh_shell_front'
+  - '*_thigh_shell_back'
+  state: Regenerable by script (thigh_shell.py build, generator thigh-shell) but mesh only by method (a lofted spline skin, manifold3d
+    booleans), no voxels. The STL prints (watertight, 14325 mm3 front); the printability, hole, press and screw checks read the closed mesh,
+    the B-rep audit is not run and fem cannot mesh it (tooling request 2026-11-28).
+  fix: A B-rep rebuild of the skin (loft of the spline sections) and its edges; worth it only if a check (fem) or a supplier needs B-rep.
+  effort: large (optional)
 config:
   # thigh-shell (build): the robot configuration of the thigh shells - clearances, wall, the approved skin and edge form, the sweeps
   # and poses the edges clear, the split, bosses, sleeves, screw rules, hardware and colours. Construction internals (tube extents,
@@ -1006,106 +1017,98 @@ config:
     value: [215, 222, 230, 255]
     unit: rgba
     doc: 'Display colour of the shell''s steel sleeve sets.'
-  # shin-cover (the Lower-leg section's back hard cover, built by the same script): its values as they were, owned by that section.
+  # shin-cover (the Lower-leg back hard cover, built by this script's shin-cover generator): its configuration - the cut plane,
+  # the side mounts (positions, boss, holes, counterbore, pilot, sleeve, PA2 hardware), the press land and the lower edge. The part,
+  # joint and neighbour names it reads and one CAD operation's offsets (boss-end bevel, counterbore chamfer, skin sink, deburr width,
+  # bed land, wing caps) stay in thigh_shell.py (owner rule 2026-11-24; reviewed 2026-11-29, Idle T-zqs8fr).
   COVER_CUT_DEG:
     value: -51.0
-    doc: '------------------------------------------------------------------------------------------------ shin back cover Owner 2026-11-18 (knee to 110 deg with the back of the thigh covered): the lower leg''s back hard cover gives way instead; its top-back edge became one plane along the knee axis, z = c + q y (shin frame), set by everything fixed to the thigh that reaches behind the knee (this shell included) swept over 0..110 (c 147.0, q -2.9: z 61.8 at the cover''s back). Owner 2026-11-23 (knee range 0..95, shells nearly touching at 95, the leg one continuous shell): the plane now runs through the knee axis at COVER_CUT_DEG, just under the cover''s two old M3 holes (counterbores down to z 98.8 at its back face; at -49 deg 0.2-0.6 mm slivers of them stayed): z 94.8 at the back face, the side ears'' tips (117.8) shaved 1.0. Its top-back edge is radial, so the thigh shell''s knee edge, fitted to it turned to 95 deg, closes on it as one even seam. The thigh hardware (knee motor, Stage 4 bracket, its knee screws; THIGH_SIDE) swept over KNEE_RANGE stays clear of the source cover by more than CLEAR (none of it reaches the cover over 0..95); were it closer, the plane would be lowered to keep CLEAR along its normal. The shell is no longer part of the cut: it is fitted to the cover (knee_edge), not the cover to it.'
-  SHIN_COVER:
-    value: R_shin_back_hard_cover
-  THIGH_SIDE:
-    value: [R_knee_ST3025_case, R_thigh_roll_flip, R_knee_ST3025_PA2x8_0, R_knee_ST3025_PA2x8_1, R_knee_ST3025_PA2x8_lat0, R_knee_ST3025_PA2x8_lat1]
+    unit: deg
+    doc: 'shin back cover Owner 2026-11-18 (knee to 110 deg with the back of the thigh covered): the lower leg''s back hard cover gives way instead; its top-back edge became one plane along the knee axis, z = c + q y (shin frame), set by everything fixed to the thigh that reaches behind the knee (this shell included) swept over 0..110 (c 147.0, q -2.9: z 61.8 at the cover''s back). Owner 2026-11-23 (knee range 0..95, shells nearly touching at 95, the leg one continuous shell): the plane now runs through the knee axis at COVER_CUT_DEG, just under the cover''s two old M3 holes (counterbores down to z 98.8 at its back face; at -49 deg 0.2-0.6 mm slivers of them stayed): z 94.8 at the back face, the side ears'' tips (117.8) shaved 1.0. Its top-back edge is radial, so the thigh shell''s knee edge, fitted to it turned to 95 deg, closes on it as one even seam. The thigh hardware (knee motor, Stage 4 bracket, its knee screws; THIGH_SIDE) swept over KNEE_RANGE stays clear of the source cover by more than CLEAR (none of it reaches the cover over 0..95); were it closer, the plane would be lowered to keep CLEAR along its normal. The shell is no longer part of the cut: it is fitted to the cover (knee_edge), not the cover to it.'
   MOUNT_YZ:
     value: [[12.0, 74.5], [12.0, 81.0]]
+    unit: mm
     doc: 'Owner 2026-11-18 ("move the mounting points elsewhere"): the cut takes the cover''s two M3 screws (z 102, into nuts in the frame''s back plate). New mounts: the cover''s side wings sit ~6 mm outboard of the shin frame''s side walls, which are solid 7 mm (medial) / 9 mm (lateral) at y 9.8..14.3, z 73..91, right behind the ankle motor. Per side two PA2x8 self-tapping screws along x, head recessed in a counterbore on the cover''s outer skin, through a boss that bridges the gap (0.2 mm short of the frame), biting into a pilot hole drilled in the frame wall. Clear of the ankle-motor screw hole at (y 10.9, z 84.7, lateral) and (y 10, z 89), and of the ankle coupler (x 24.8 .. 79.8, below z 71.5). (y, z) right leg, shin frame.'
   BOSS_D:
     value: 6.5
-    doc: cover boss, clearance hole, counterbore for the PA2 head (3.5 x 1.3)
+    unit: mm
+    doc: 'Diameter of the cover''s side-mount bosses (along x), which bridge the gap from the cover''s side wing to the shin frame''s side wall.'
   HOLE_D:
     value: 2.3
-    doc: cover boss, clearance hole, counterbore for the PA2 head (3.5 x 1.3)
+    unit: mm
+    doc: 'Clearance hole for the PA2 screw through each cover boss.'
   CB_D:
     value: 4.0
-    doc: cover boss, clearance hole, counterbore for the PA2 head (3.5 x 1.3)
+    unit: mm
+    doc: 'Counterbore for the PA2 head (dia 3.5) on the cover''s outer skin.'
   CB_DEPTH:
     value: 1.5
-    doc: cover boss, clearance hole, counterbore for the PA2 head (3.5 x 1.3)
+    unit: mm
+    doc: 'Depth of that counterbore (the PA2 head is 1.3 mm tall).'
   PILOT_D:
     value: 1.7
-    doc: pilot hole in the frame wall for a PA2 self-tapper; the boss seats
+    unit: mm
+    doc: 'Pilot hole for the PA2 self-tapper in the shin frame wall.'
   PILOT_DEPTH:
     value: 5.0
-    doc: pilot hole in the frame wall for a PA2 self-tapper; the boss seats
+    unit: mm
+    doc: 'Depth of the pilot hole in the frame wall.'
   BOSS_GAP:
     value: 0.0
-    doc: pilot hole in the frame wall for a PA2 self-tapper; the boss seats
+    unit: mm
+    doc: 'Gap from the boss end to the frame wall: 0, the boss seats on the wall (0.2 short left an open clamp gap under the head).'
   PA2_ENG:
     value: 4.25
-    doc: 'on the frame wall (was 0.2 short: an open clamp gap under the head) engagement in the frame wall the head seat is set for (screws check reference 4.0, it reads ~0.18 less)'
+    unit: mm
+    doc: 'Thread engagement of the PA2 in the frame wall the head seat is set for (the screws check''s reference is 4.0; it reads about 0.18 less).'
   BOSS_BACK:
     value: 6.0
-    doc: the side-mount boss runs this far toward +y past the screws (into the curving wing)
-  BOSS_END_Y:
-    value: 18.0
-    doc: above this y the boss end is bevelled back to the wing (the frame wall face ends at y 17.5)
-  BOSS_END_BEVEL_DEG:
-    value: 67.5
-    doc: bevel turn (the bevel face runs 90 - this from the end face's +y direction)
+    unit: mm
+    doc: 'How far the side-mount boss runs toward +y past the screws, into the curving wing.'
   LAND_D:
     value: 10.4
+    unit: mm
     doc: 'Flat land for the sleeve press (owner 2026-11-23): the press check''s spacer block bears on the exit plane over a dia 10 annulus (press_lib ANVIL_D) about each sleeve exit, but the dia 6.5 boss end gave it 68.9 % (recess 20.8 % beyond the boss outline, open 10.3 % past the wings'' front edge). The boss end grows to LAND_D about each exit, as part of the boss hull (no step, no crevice to the wing), its end in the plane of the sleeve exit on the frame wall; it runs down to the print bed (the wings'' front edges, up +y), where its edge on the frame wall is chamfered LAND_BED_CHAMFER (elephant foot); it stays LAND_RUN_CLEAR outside the ankle coupler''s top arc (radius about the ankle pitch axis) where the coupler''s x span comes within LAND_RUN_CLEAR of the land''s (medial: the coupler stands 0.32 mm proud of the frame wall face; lateral it is 0.65 mm short of it: untrimmed, the lateral land ran 0.73 mm from the coupler, against 1.68 mm before the land).'
   LAND_BED_CHAMFER:
     value: 0.3
+    unit: mm
+    doc: '45 deg chamfer of the land''s edge on the frame wall at the print bed (the wings'' front edges, up +y): elephant foot.'
   LAND_RUN_CLEAR:
     value: 1.0
-  COUPLER:
-    value: R_ankle_coupler_combined
-  ANKLE_PITCH:
-    value: R_ankle_pitch
-  CB_CHAMFER_SINK:
-    value: 0.9
-    doc: the counterbore's entry chamfer starts this far under the deepest rim point (+y side)
-  CB_CHAMFER_LEN:
-    value: 4.0
-    doc: length along the axis of the oblique chamfer cone (outward, past the skin)
+    unit: mm
+    doc: 'Clearance the land keeps outside the ankle coupler''s top arc (about the ankle pitch axis) where their x spans come within it.'
   SLV_D:
     value: 3.6
-    doc: '304 sleeve under each head (owner 2026-11-18: every clamped printed hole carries one)'
+    unit: mm
+    doc: 'Outer diameter of the 304 sleeve under each PA2 head (owner 2026-11-18: every clamped printed hole carries one).'
   SLV_BORE_D:
     value: 2.2
-    doc: '304 sleeve under each head (owner 2026-11-18: every clamped printed hole carries one)'
+    unit: mm
+    doc: 'Bore of that sleeve.'
   PA2_L:
     value: 8.0
+    unit: mm
+    doc: 'Length of the PA2x8 self-tapping screws of the cover mounts.'
   PA2_HD:
     value: 3.5
+    unit: mm
+    doc: 'PA2 head diameter.'
   PA2_HH:
     value: 1.3
+    unit: mm
+    doc: 'PA2 head height.'
   PA2_D:
     value: 2.0
+    unit: mm
+    doc: 'PA2 thread major diameter.'
   PA2_PT:
     value: 0.6
-  FRAME:
-    value: R_shin_combined
-  SINK:
-    value: 0.4
-    doc: the boss starts this far under the cover's outer skin (wall 1.25 along x at least)
-  DEBURR_W:
-    value: 0.55
-    doc: 'mm: knife edges are cut back to this width (line width 0.42 + margin)'
+    unit: mm
+    doc: 'PA2 point (tapered tip) length.'
   COVER_Z_LOW:
     value: 52.5
-    doc: shin frame z of the cover's straight lower edge (the source lip reached 46.5, scalloped and
-  BED_LAND:
-    value: 0.08
-    doc: 'mm: the wings'' front edges (print bed, up +y) are cut flat this far above their lowest point'
-  WING_CAP_X:
-    value: [[21.0, 27.0], [77.5, 83.5]]
-    doc: (their tips wave +-0.05; deeper, the land meets the nose's outer flank in a 0.1-0.5 mm wall) x windows about the two wings' free inner edges (right leg; the back is at y > 24)
-  WING_CAP_DROP:
-    value: 0.05
-    doc: the corner bump is capped this far under the highest top of the rest of the edge
-  WING_CORNER:
-    value: 2.5
-    doc: 'mm above the lower edge: the corner bump (the rest of the free edge is beyond)'
+    unit: mm
+    doc: 'Shin-frame z of the cover''s straight lower edge (the source lip reached z 46.5, scalloped and necked to 0.2-0.5 mm walls up to z 52.2).'
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
     unit: materials.json entry

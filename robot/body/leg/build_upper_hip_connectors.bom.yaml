@@ -180,6 +180,100 @@ parts:
     seeded_keys:
     - up
     - material
+  fem:
+    _doc: 'Mirror of the R setup (the body mirrors x -> -x; added 2026-11-29, the L shin had none): R_ names -> L_, wrench components
+      mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x negated, the stall about the L joint with the R magnitude, mesh size,
+      materials and variants as R (the R convergence study is not repeated). Checked by fem_setup on the left part. The R setup''s own _doc
+      follows. Motor-refit shin (stage 1). Supports: both knee cheeks, i.e. the part''s surface within 2.8-11.2 mm of the knee joint axis (the
+      old bolt circle) on each side of the knee servo output; load: the shin holes next to the ankle servo case it carries.'
+    mesh_h_mm: 2.2
+    bonded:
+    - part: L_shin_combined_steel_sleeves
+      material: Steel 304 sleeve
+    origin_mm:
+      joint: L_knee
+      offset_mm:
+      - -0.25
+      - 0.0
+      - -42.0
+    materials:
+    - Bambu PAHT-CF
+    supports:
+      knee_cheek_low:
+        axis_band:
+          joint: L_knee
+          r_mm:
+          - 2.8
+          - 11.2
+          mate: L_knee_ST3025_output
+          side: low
+      knee_cheek_high:
+        axis_band:
+          joint: L_knee
+          r_mm:
+          - 2.8
+          - 11.2
+          mate: L_knee_ST3025_output
+          side: high
+    load:
+      holes:
+        mate:
+        - L_ankle_pitch_ST3025_case
+        gap_mm: 2.0
+        r_max_mm: 2.0
+        rim_mm: 2.3
+      rigid: true
+    load_cases:
+      stance_4kg_1g:
+        wrench_N_Nmm:
+        - -0.0
+        - -6.0
+        - 39.23
+        - 1569.0
+        - -588.0
+        - -120.0
+      recovery_4kg_1p5g:
+        wrench_N_Nmm:
+        - -18.0
+        - -24.0
+        - 58.84
+        - 2350.0
+        - -1180.0
+        - -420.0
+      light_3kg_1p5g:
+        wrench_N_Nmm:
+        - -13.5
+        - -18.0
+        - 44.13
+        - 1762.5
+        - -885.0
+        - -315.0
+      heavy_6kg_1p5g:
+        wrench_N_Nmm:
+        - -27.0
+        - -36.0
+        - 88.26
+        - 3525.0
+        - -1770.0
+        - -630.0
+      servo_stall:
+        stall:
+          joint: L_knee
+          torque_Nmm: 3922.7
+    variants:
+      case_contact_load:
+        load:
+          contact:
+          - L_ankle_pitch_ST3025_case
+          gap_mm: 0.8
+      loose_load:
+        load:
+          holes:
+            mate:
+            - L_ankle_pitch_ST3025_case
+            gap_mm: 2.0
+            r_max_mm: 2.0
+            rim_mm: 2.3
   section: Knee
 - match: R_shin_back_hard_cover
   kind: printed
@@ -236,17 +330,27 @@ parts:
   name: R_thigh_roll_flip
   make_buy: make
   quantity: 1
-  notes: 'Design-intent readings of the checks (2026-11-28, Idle T-zqs8fr; each with its measurement). edges: the mating edges (case ear /
-    end faces, knee case faces, sleeve seats), the bore and counterbore floors, the concave corners where the dia 8 press tip lands and
-    the bed outline with its first 1.05 mm stay sharp; everything else is rounded 0.4 / 0.75 (rf_round_free_edges) except where
-    OCC''s fillet fails or would leave an open tessellation or a micro-edge / sliver (the free edges left are counted). press: the
-    case-ear sleeves read 83-84 % spacer support, the rest a recess - the ear-boss key pocket beside each sleeve, which keys the roll
-    torque; the shell-post sleeves 86 % (the post r 4.8 inside the dia 10 annulus, the shell boss fits it). holes: the four shell-post
-    sleeve bores (2.58 / 1.58 mm long) stay round, the pressed sleeve sizes them; every other horizontal hardware bore is a teardrop.
-    bed / overhang (up -z, see process.up_source): 4 bed islands (84-92 mm2, brim) and the ceiling over the knee-case seat (bridge
-    under 40 mm, about 200 mm2 support standing on the part). heat: the case and knee case touch the cage, 100 C margin to the PAHT-CF
-    HDT. gaps: the 0.2-0.4 mm3 part-vs-sleeve "overlaps" are mesh tessellation of the pressed bores (exact OCC common 0 mm3, geometry
-    check).'
+  notes: 'Design-intent readings of the checks (2026-11-29, Idle T-zqs8fr; each with its measurement, rollflip2-final). edges: 329 free sharp
+    edges (edges check; 317 on 2026-11-28) and 56 on mating faces. Why each stays sharp is in the cad-manifest''s sharp_edges_kept
+    (rf_round_free_edges, every edge over 20 deg): the bed and its first 1.05 mm 115 (333 mm; a round there leaves the ceilings beside it
+    unsupported); the sleeves'' press lands 127 (319 mm; within 0.3 mm of a sleeve end''s plane and the dia 10 counter-face annulus + 0.4: a
+    round reads as recess under the spacer block); runouts where a round or a 2D profile fillet meets a face 67 (56 mm); mating faces 37 and
+    concave corners within 0.8 mm of a mate 6 (the case-ear key pockets, the knee-case slot); press-tip landings within 2.7 mm of a sleeve
+    7; bore floors / head seats 6; OCC refused 117 (481 mm: 77 convex, 40 concave), tried at 0.4 / 0.75, 0.25 and 0.15 by group and by
+    contour (a last pass one edge at a time down to 0.1 rounded 2 more), each round accepted only when it adds no micro-edge or sliver and
+    its STEP read-back is one valid solid that tessellates closed at 0.03 mm. press: the case-ear sleeves read 83.3-84.4 % spacer support,
+    the rest a recess (6.1-15.6 %) - the ear-boss key pocket beside each sleeve, which keys the roll torque; the shell-post sleeves
+    90.3-91.4 % (tip-wall cap, rf_post_body; open 8.6 % = the post r 4.8 beside the cap inside dia 10); the knee sleeves 98.6-98.9 %. walls:
+    1.206 mm over 2.8 mm2 (1.95 lines of 0.62) at the medial spot faces'' lower round, read from the cheek face on the knee case, whose
+    bottom edge is a mating edge kept sharp; the spot-face wall itself is 1.247 mm (2.0 lines), the mirror of the lateral head seat.
+    small_features: 1 one-layer top 1.08 mm wide on wider material (1.26 mm) at the lateral cheek''s lower edge (73.8, 4.5, 137.9).
+    geometry: 8 unrounded edges bounding holes = the teardrop roofs'' 45 deg edges of the case-ear and knee sleeve bores; 4 unrounded
+    chamfer edges = the two bed chamfers (0.7 mm); 2 unrounded profile corners; 0 slivers, 0 micro-edges. holes: the four shell-post sleeve
+    bores (2.58 / 1.58 mm long) stay round, the pressed sleeve sizes them; every other horizontal hardware bore is a teardrop. bed /
+    overhang (up -z, see process.up_source): 4 bed islands (80.6 mm2, smallest 10.3, brim), 13 sharp contact corners, 13 floating ceilings
+    and 995 mm2 beyond 70 deg (the ceiling over the knee-case seat, bridge 34 mm under the 40 mm limit, about 210 mm2 support standing on
+    the part). heat: the case and knee case touch the cage, 100 C margin to the PAHT-CF HDT. gaps: the 0.2-0.4 mm3 part-vs-sleeve "overlaps"
+    are mesh tessellation of the pressed bores (exact OCC common 0 mm3, geometry check).'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -496,17 +600,27 @@ parts:
   name: L_thigh_roll_flip
   make_buy: make
   quantity: 1
-  notes: 'Mirror of R_thigh_roll_flip. Design-intent readings of the checks (2026-11-28, Idle T-zqs8fr; each with its measurement). edges: the mating edges (case ear /
-    end faces, knee case faces, sleeve seats), the bore and counterbore floors, the concave corners where the dia 8 press tip lands and
-    the bed outline with its first 1.05 mm stay sharp; everything else is rounded 0.4 / 0.75 (rf_round_free_edges) except where
-    OCC''s fillet fails or would leave an open tessellation or a micro-edge / sliver (the free edges left are counted). press: the
-    case-ear sleeves read 83-84 % spacer support, the rest a recess - the ear-boss key pocket beside each sleeve, which keys the roll
-    torque; the shell-post sleeves 86 % (the post r 4.8 inside the dia 10 annulus, the shell boss fits it). holes: the four shell-post
-    sleeve bores (2.58 / 1.58 mm long) stay round, the pressed sleeve sizes them; every other horizontal hardware bore is a teardrop.
-    bed / overhang (up -z, see process.up_source): 4 bed islands (84-92 mm2, brim) and the ceiling over the knee-case seat (bridge
-    under 40 mm, about 200 mm2 support standing on the part). heat: the case and knee case touch the cage, 100 C margin to the PAHT-CF
-    HDT. gaps: the 0.2-0.4 mm3 part-vs-sleeve "overlaps" are mesh tessellation of the pressed bores (exact OCC common 0 mm3, geometry
-    check).'
+  notes: 'Mirror of R_thigh_roll_flip (the left counts within 2 of the right). Design-intent readings of the checks (2026-11-29, Idle T-zqs8fr;
+    each with its measurement, rollflip2-final). edges: 329 free sharp edges (edges check; 317 on 2026-11-28) and 56 on mating faces. Why
+    each stays sharp is in the cad-manifest''s sharp_edges_kept (rf_round_free_edges, every edge over 20 deg): the bed and its first 1.05 mm
+    115 (333 mm; a round there leaves the ceilings beside it unsupported); the sleeves'' press lands 127 (319 mm; within 0.3 mm of a sleeve
+    end''s plane and the dia 10 counter-face annulus + 0.4: a round reads as recess under the spacer block); runouts where a round or a 2D
+    profile fillet meets a face 67 (56 mm); mating faces 37 and concave corners within 0.8 mm of a mate 6 (the case-ear key pockets, the
+    knee-case slot); press-tip landings within 2.7 mm of a sleeve 7; bore floors / head seats 6; OCC refused 117 (481 mm: 77 convex, 40
+    concave), tried at 0.4 / 0.75, 0.25 and 0.15 by group and by contour (a last pass one edge at a time down to 0.1 rounded 2 more), each
+    round accepted only when it adds no micro-edge or sliver and its STEP read-back is one valid solid that tessellates closed at 0.03 mm.
+    press: the case-ear sleeves read 83.3-84.4 % spacer support, the rest a recess (6.1-15.6 %) - the ear-boss key pocket beside each
+    sleeve, which keys the roll torque; the shell-post sleeves 90.3-91.4 % (tip-wall cap, rf_post_body; open 8.6 % = the post r 4.8 beside
+    the cap inside dia 10); the knee sleeves 98.6-98.9 %. walls: 1.206 mm over 2.8 mm2 (1.95 lines of 0.62) at the medial spot faces'' lower
+    round, read from the cheek face on the knee case, whose bottom edge is a mating edge kept sharp; the spot-face wall itself is 1.247 mm
+    (2.0 lines), the mirror of the lateral head seat. small_features: 1 one-layer top 1.08 mm wide on wider material (1.26 mm) at the
+    lateral cheek''s lower edge (73.8, 4.5, 137.9). geometry: 8 unrounded edges bounding holes = the teardrop roofs'' 45 deg edges of the
+    case-ear and knee sleeve bores; 4 unrounded chamfer edges = the two bed chamfers (0.7 mm); 2 unrounded profile corners; 0 slivers, 0
+    micro-edges. holes: the four shell-post sleeve bores (2.58 / 1.58 mm long) stay round, the pressed sleeve sizes them; every other
+    horizontal hardware bore is a teardrop. bed / overhang (up -z, see process.up_source): 4 bed islands (80.6 mm2, smallest 10.3, brim), 13
+    sharp contact corners, 13 floating ceilings and 995 mm2 beyond 70 deg (the ceiling over the knee-case seat, bridge 34 mm under the 40 mm
+    limit, about 210 mm2 support standing on the part). heat: the case and knee case touch the cage, 100 C margin to the PAHT-CF HDT. gaps:
+    the 0.2-0.4 mm3 part-vs-sleeve "overlaps" are mesh tessellation of the pressed bores (exact OCC common 0 mm3, geometry check).'
   process:
     printer: Bambu X2D
     up: -z
@@ -706,16 +820,19 @@ parts:
   name: R_hip_pitch_to_roll_roll_flip
   make_buy: make
   quantity: 1
-  notes: 'Design-intent readings of the checks (2026-11-28, Idle T-zqs8fr; each with its measurement). screws / fit_class: the arms stand
-    RF5_RUN_FIT 0.1 mm off the horn / idler faces in the free state (design kit: seated faces 0.1 mm per side), so the CAD reads the 7
-    A9 M3x8 2.4 / 2.0 mm engaged of 2.5 / 2.1 with a +0.1 mm stack gap; the screws close the gap to the reference engagement (the
-    holes'' depth is the flange, a shorter stack would put the tip 0.1 mm past the flange back). fastener_motion: the pitch-horn
-    M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press:
-    the horn / idler sleeves read 89-94 % spacer support, the rest the arm''s centre hole (horn screw head r 3.2, case stub r 3.3)
-    inside the dia 10 annulus. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole). clearance:
-    0.296 mm to the case''s rear stub is the coaxial running fit of the centre hole (constant over the roll range). edges: as Stage 4
-    (mating, bore floors, press landings and the bed face x 71 stay sharp). gaps: the 0.1 mm3 part-vs-sleeve "overlap" at the hub
-    recess is mesh tessellation (exact OCC common 0 mm3).'
+  notes: 'Design-intent readings of the checks (2026-11-29, Idle T-zqs8fr; each with its measurement, rollflip2-final). screws / fit_class: the
+    arms stand RF5_RUN_FIT 0.1 mm off the horn / idler faces in the free state (design kit: seated faces 0.1 mm per side), so the CAD reads
+    the 7 A9 M3x8 2.4 / 2.0 mm engaged of 2.5 / 2.1 with a +0.1 mm stack gap; the screws close the gap to the reference engagement (the
+    holes'' depth is the flange, a shorter stack would put the tip 0.1 mm past the flange back). fastener_motion: the pitch-horn M3x12 tips
+    end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press: the horn / idler
+    sleeves read 89.2-94.2 % spacer support (the pitch-wheel sleeves 100 %), the rest the arm''s centre hole (horn screw head r 3.2, case
+    stub r 3.3) inside the dia 10 annulus. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole).
+    clearance: 0.296 mm to the case''s rear stub is the coaxial running fit of the centre hole (constant over the roll range). edges: 45
+    free sharp edges (49 on 2026-11-28) and 51 on mating faces; sharp_edges_kept (cad-manifest): the bed face x 71 and its first 1.05 mm 9
+    (127 mm), the sleeves'' press lands 27 (247 mm), mating faces 30 and concave corners within 0.8 mm of a mate 12, runouts of rounds /
+    profile fillets 22, a counterbore floor 1, OCC refused 15 (45 mm, mostly at the stub slot and the rear relief''s corners). geometry: 10
+    unrounded edges bounding holes = the teardrop roofs of the horn / idler sleeve bores. gaps: the 0.1 mm3 (R) / 1.0 mm3 (L) part-vs-sleeve
+    "overlap" at the hub recess is mesh tessellation (exact OCC common 0 mm3, geometry check).'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -912,16 +1029,19 @@ parts:
   name: L_hip_pitch_to_roll_roll_flip
   make_buy: make
   quantity: 1
-  notes: 'Mirror of R_hip_pitch_to_roll_roll_flip. Design-intent readings of the checks (2026-11-28, Idle T-zqs8fr; each with its measurement). screws / fit_class: the arms stand
-    RF5_RUN_FIT 0.1 mm off the horn / idler faces in the free state (design kit: seated faces 0.1 mm per side), so the CAD reads the 7
-    A9 M3x8 2.4 / 2.0 mm engaged of 2.5 / 2.1 with a +0.1 mm stack gap; the screws close the gap to the reference engagement (the
-    holes'' depth is the flange, a shorter stack would put the tip 0.1 mm past the flange back). fastener_motion: the pitch-horn
-    M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press:
-    the horn / idler sleeves read 89-94 % spacer support, the rest the arm''s centre hole (horn screw head r 3.2, case stub r 3.3)
-    inside the dia 10 annulus. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole). clearance:
-    0.296 mm to the case''s rear stub is the coaxial running fit of the centre hole (constant over the roll range). edges: as Stage 4
-    (mating, bore floors, press landings and the bed face x 71 stay sharp). gaps: the 0.1 mm3 part-vs-sleeve "overlap" at the hub
-    recess is mesh tessellation (exact OCC common 0 mm3).'
+  notes: 'Mirror of R_hip_pitch_to_roll_roll_flip. Design-intent readings of the checks (2026-11-29, Idle T-zqs8fr; each with its measurement,
+    rollflip2-final). screws / fit_class: the arms stand RF5_RUN_FIT 0.1 mm off the horn / idler faces in the free state (design kit: seated
+    faces 0.1 mm per side), so the CAD reads the 7 A9 M3x8 2.4 / 2.0 mm engaged of 2.5 / 2.1 with a +0.1 mm stack gap; the screws close the
+    gap to the reference engagement (the holes'' depth is the flange, a shorter stack would put the tip 0.1 mm past the flange back).
+    fastener_motion: the pitch-horn M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the
+    pitch range). press: the horn / idler sleeves read 89.2-94.2 % spacer support (the pitch-wheel sleeves 100 %), the rest the arm''s
+    centre hole (horn screw head r 3.2, case stub r 3.3) inside the dia 10 annulus. holes: the horn bore at x RF_AX + 7 stays round (its
+    roof would point into the centre hole). clearance: 0.296 mm to the case''s rear stub is the coaxial running fit of the centre hole
+    (constant over the roll range). edges: 45 free sharp edges (49 on 2026-11-28) and 51 on mating faces; sharp_edges_kept (cad-manifest):
+    the bed face x 71 and its first 1.05 mm 9 (127 mm), the sleeves'' press lands 27 (247 mm), mating faces 30 and concave corners within
+    0.8 mm of a mate 12, runouts of rounds / profile fillets 22, a counterbore floor 1, OCC refused 15 (45 mm, mostly at the stub slot and the rear
+    relief''s corners). geometry: 10 unrounded edges bounding holes = the teardrop roofs of the horn / idler sleeve bores. gaps: the 0.1 mm3
+    (R) / 1.0 mm3 (L) part-vs-sleeve "overlap" at the hub recess is mesh tessellation (exact OCC common 0 mm3, geometry check).'
   process:
     printer: Bambu X2D
     up: +x
@@ -1199,10 +1319,9 @@ defects:
   - '*_foot_boot_shell'
   - '*_foot_boot_heel_shell'
   - '*_foot_sole_shell'
-  - '*_thigh_shell_front'
-  - '*_thigh_shell_back'
-  state: Regenerable by script (ape-proportions/shells.py voxel sweep + marching cubes; leg/thigh_shell.py; ape-proportions/build.py) but mesh
-    only by method. The STL prints; the B-rep checks screen them as closed meshes.
+  state: Regenerable by script (ape-proportions/shells.py voxel sweep + marching cubes; ape-proportions/build.py) but mesh only by method. The
+    STL prints; the B-rep checks screen them as closed meshes. (The thigh shells, listed here until 2026-11-29, are no voxel shells (a lofted
+    spline skin with manifold3d booleans); their own mesh-only defect is in robot/body/leg/thigh_shell.bom.yaml.)
   fix: Not a recreation defect. A native STEP needs a B-rep shell method (offset surface or loft of sections) instead of voxels (large); only
     worth it if a check or a supplier needs B-rep.
   effort: large (optional)
@@ -1433,9 +1552,11 @@ config:
     unit: mm
     doc: Plates to the swept Stage 5 arms over RF_ROLL_SWEEP (the cut's 2D inner fillets eat about 0.2).
   RF_BED_EDGE_CHAMFER:
-    value: 0.45
+    value: 0.7
     unit: mm
-    doc: 45 deg chamfer on the plates' top inner edges, the bed outline on the case-ear faces (elephant foot).
+    doc: '45 deg chamfer on the plates'' top inner edges, the bed outline on the case-ear faces (elephant foot). 0.7, was 0.45 (2026-11-29): it
+      crosses the 0.4 rounds of the key-pocket walls'' top edges, and 0.45 left a 0.057 mm straight edge of the wall between the two (geometry:
+      2 micro-edges); at 0.7 that edge is 0.42 mm.'
   RF_EAR_TEAR_TOP:
     value: 0.15
     unit: mm

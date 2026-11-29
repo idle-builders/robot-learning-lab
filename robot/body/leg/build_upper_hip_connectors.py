@@ -2,7 +2,8 @@
 turned roll case and the knee case (2 + 2 screws on each), and Stage 5, the hip pitch-to-roll connector from the pitch
 output wheel to the roll horn and idler, with their pressed 304 sleeves, as native B-rep STEP + STL in
 artifacts/robot/body/leg/roll-flip (generator roll-flip-cad, robot/body/leg/build_upper_hip_connectors.bom.yaml; its config:
-holds the configured values). The OCC helpers below are also imported by robot/body/assembly/assemble_complete_fdm_body.py.
+holds the configured values). The plain OCC solid helpers live in robot/body/leg/occ_solids.py (shared with
+robot/body/assembly/assemble_complete_fdm_body.py, which does not read this builder).
 The truss_box / topopt Stage 4-6 study families this file used to build were abandoned (Git history before 2026-11-29).
 
   python3 infra/tools/memguard.py --timeout-s 3600 -- .venv/bin/python -B robot/body/leg/build_upper_hip_connectors.py --roll-flip
@@ -27,15 +28,6 @@ from build123d import (
     export_step,
     export_stl,
 )
-from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
-from OCP.BRepGProp import BRepGProp
-from OCP.GProp import GProp_GProps
-from OCP.TopExp import TopExp_Explorer
-from OCP.TopAbs import TopAbs_SOLID
-from OCP.TopoDS import TopoDS
-from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
-from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
-
 from common import (
     ROOT,
     ART,
@@ -47,77 +39,23 @@ from common import (
     bevel_3d_edges,
     extrude_xy_to_x,
     extrude_xy_to_y,
-    extrude_xy_to_z,          # noqa: F401  (re-exported: assemble_complete_fdm_body.py imports it from here)
-    make_captive_nut_pocket,  # noqa: F401  (re-exported, as above)
+)
+from occ_solids import (  # noqa: F401  (also used as B.<name> by roll_flip_checks.py / thigh_shell.py)
+    cut_all,
+    fuse_all,
+    largest_solid,
+    mirror_x,
+    occ_box,
+    occ_common,
+    occ_cyl,
+    poly_prism_x,
+    poly_prism_y,
 )
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "robot/body/bom"))
 import bom_config as BOM_CONFIG  # noqa: E402
 CFG = BOM_CONFIG.section("build-upper-hip-connectors")   # configured values: robot/body/leg/build_upper_hip_connectors.bom.yaml config:
-
-
-def mirror_x(s):
-    return s.mirror(Plane.YZ)
-
-
-def occ_box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> Solid:
-    p1 = gp_Pnt(float(min(x0, x1)), float(min(y0, y1)), float(min(z0, z1)))
-    p2 = gp_Pnt(float(max(x0, x1)), float(max(y0, y1)), float(max(z0, z1)))
-    return Solid(BRepPrimAPI_MakeBox(p1, p2).Shape())
-
-
-def occ_cyl(p0: tuple[float, float, float], p1: tuple[float, float, float], r: float) -> Solid:
-    v = np.asarray(p1, dtype=float) - np.asarray(p0, dtype=float)
-    L = float(np.linalg.norm(v))
-    if L < 1e-6:
-        raise ValueError("Zero-length cylinder")
-    d = v / L
-    ax = gp_Ax2(gp_Pnt(float(p0[0]), float(p0[1]), float(p0[2])), gp_Dir(float(d[0]), float(d[1]), float(d[2])))
-    return Solid(BRepPrimAPI_MakeCylinder(ax, float(r), L).Shape())
-
-
-def poly_prism_x(pts_yz: list[tuple[float, float]], x0: float, x1: float, sx: float = 1.0) -> Solid:
-    xa, xb = min(sx * x0, sx * x1), max(sx * x0, sx * x1)
-    edges = [
-        Edge.make_line(
-            (xa, float(pts_yz[i][0]), float(pts_yz[i][1])),
-            (xa, float(pts_yz[(i + 1) % len(pts_yz)][0]), float(pts_yz[(i + 1) % len(pts_yz)][1])),
-        )
-        for i in range(len(pts_yz))
-    ]
-    return Solid.extrude(Face(Wire(edges)), Vector(xb - xa, 0.0, 0.0))
-
-
-def poly_prism_y(pts_xz: list[tuple[float, float]], y0: float, y1: float, sx: float = 1.0) -> Solid:
-    ya, yb = min(float(y0), float(y1)), max(float(y0), float(y1))
-    pts = [(sx * float(x), float(z)) for x, z in pts_xz]
-    edges = [
-        Edge.make_line(
-            (pts[i][0], ya, pts[i][1]),
-            (pts[(i + 1) % len(pts)][0], ya, pts[(i + 1) % len(pts)][1]),
-        )
-        for i in range(len(pts))
-    ]
-    return Solid.extrude(Face(Wire(edges)), Vector(0.0, yb - ya, 0.0))
-
-
-def fuse_all(shapes: list[Shape]) -> Shape:
-    cur = shapes[0].wrapped
-    for s in shapes[1:]:
-        op = BRepAlgoAPI_Fuse(cur, s.wrapped)
-        op.Build()
-        cur = op.Shape()
-    return Compound(cur)
-
-
-def cut_all(base: Shape, cutters: list[Shape]) -> Shape:
-    cur = base.wrapped
-    for c in cutters:
-        op = BRepAlgoAPI_Cut(cur, c.wrapped)
-        op.Build()
-        cur = op.Shape()
-    return Compound(cur)
 
 
 def rf_unify(sol: Solid) -> Solid:
@@ -194,8 +132,10 @@ def _rf_meshes_closed(shape, tol: float = 0.03) -> bool:
 
 
 def _rf_step_roundtrip_ok(shape) -> bool:
-    """True when the shape written to STEP and read back is one valid solid of the same volume (within 0.1 %): some fillet
-    results pass BRepCheck in memory but come back from STEP inside out (1.65e10 mm3, invalid)."""
+    """True when the shape written to STEP and read back is one valid solid of the same volume (within 0.1 %) that
+    tessellates closed at 0.03 mm: some fillet results pass BRepCheck in memory but come back from STEP inside out
+    (1.65e10 mm3, invalid), others come back with a B-spline face OCC cannot triangulate at 0.03 (the checks then fall back
+    to a 0.1 mm tessellation of the whole part: a 0.75 round where a shell post meets the rear rib, 2026-11-29)."""
     import os
     import tempfile
     from build123d import import_step
@@ -206,7 +146,8 @@ def _rf_step_roundtrip_ok(shape) -> bool:
         export_step(Compound(children=[largest_solid(s0)]), path)
         back = import_step(path).solids()
         return (len(back) == 1 and back[0].is_valid
-                and abs(back[0].volume - abs(largest_solid(s0).volume)) <= 1e-3 * abs(largest_solid(s0).volume))
+                and abs(back[0].volume - abs(largest_solid(s0).volume)) <= 1e-3 * abs(largest_solid(s0).volume)
+                and _rf_meshes_closed(back[0].wrapped))
     except Exception:
         return False
     finally:
@@ -269,13 +210,19 @@ def _rf_fillet_forked(shape, edges: list, radii: list, timeout_s: float = 120.0)
 def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None = None, r_inner: float | None = None,
                         bore_r: float = 4.5, sleeves: list | None = None) -> Solid:
     """Round every sharp edge (faces meeting at more than 20 deg) the 3D bevel left (design kit: r_outer 0.4 convex,
-    r_inner 0.75 concave), except where the edge has a job: a concave edge of a bore or counterbore (a cylinder of radius
-    <= bore_r: a bore floor, a head seat, the knee spot faces' floor where the press tip lands), an edge on a mating face (within 0.3 mm of a neighbour; a concave edge within 0.8 mm, or within 2.7 mm of a sleeve where the press tip lands, whose fillet would grow
+    r_inner 0.75 concave), except where the edge has a job: a concave edge on a cylinder of radius <= bore_r (a bore
+    floor, a head seat, the knee spot faces' floor where the press tip lands; also where a round or a 2D profile fillet
+    runs out against a face, reported apart: is_bore tells a hole, RF_BORE_MIN_SPAN_DEG), an edge in a
+    sleeve's press land (within 0.3 mm of a sleeve end's plane and within the press check's counter-face annulus,
+    press_tools.json anvil_face_dia_mm / 2, plus r_outer of its axis: a round there reads as recess under the spacer
+    block, the shell posts' nut-face rims 4 %), an edge on a mating face (within 0.3 mm of a neighbour; a concave edge within 0.8 mm, or within 2.7 mm of a sleeve where the press tip lands, whose fillet would grow
     into the neighbour's corner: the case-ear key pockets, the knee-case slot) and on the print bed (the part's lowest
     plane along `up` and the first 1.05 mm above it: the first layers keep their outline and the ceilings there their support). The edges are rounded in groups of connected edges (up to 8: a
     corner with its edges in one fillet) at the convex / concave radius, else 0.4, else 0.25; larger groups and the groups
-    that fail go by OCC contour (tangent chain) at its radius, else 0.25, else 0.15; three passes. OCC fails on some
-    contours, which keep their edges; the edges check counts what is left."""
+    that fail go by OCC contour (tangent chain) at its radius, else 0.25, else 0.15; three passes (a last pass of every
+    edge left one at a time at 0.4 / 0.25 / 0.15 / 0.1, tried 2026-11-29, rounded 2 more of Stage 4 for 5 more minutes).
+    OCC fails on some edges, which stay sharp; the edges check counts what is left, and RF_SHARP_EDGES_KEPT says why each
+    sharp edge is left (cad-manifest sharp_edges_kept)."""
     import math as _m
     import os
     from scipy.spatial import cKDTree
@@ -309,6 +256,42 @@ def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None 
     sl = [mesh(s) for s in (sleeves or [])]
     sl_tree = cKDTree(np.vstack([np.vstack([trimesh.sample.sample_surface_even(m, max(int(m.area / 0.1 ** 2), 100), seed=1)[0], m.vertices])
                                  for m in sl])) if sl else None
+    # the sleeves' ends (point on the axis, axis): the press land about each stays flat (spacer block / press tip)
+    import json as _json
+    land_r = _json.loads((RF_CHECK_DATA / "press_tools.json").read_text())["anvil_face_dia_mm"] / 2.0 + r_outer
+    sl_ends = []
+    for s in sleeves or []:
+        cyl = max((BRepAdaptor_Surface(f.wrapped, True) for f in s.faces()
+                   if BRepAdaptor_Surface(f.wrapped, True).GetType() == GeomAbs_Cylinder), key=lambda a: a.Cylinder().Radius())
+        ax = cyl.Cylinder().Axis()
+        o = np.array([ax.Location().X(), ax.Location().Y(), ax.Location().Z()])
+        d = np.array([ax.Direction().X(), ax.Direction().Y(), ax.Direction().Z()])
+        t = (np.array([[v.X, v.Y, v.Z] for v in s.vertices()]) - o) @ d
+        sl_ends += [(o + d * t.min(), d), (o + d * t.max(), d)]
+
+    def in_press_land(P):
+        for e, d in sl_ends:
+            a = (P - e) @ d
+            if np.all(np.abs(a) < 0.3) and float(np.linalg.norm((P - e) - np.outer(a, d), axis=1).max()) < land_r:
+                return True
+        return False
+
+    def is_bore(f):
+        """A hole face: a cylinder of radius <= bore_r, spanning >= RF_BORE_MIN_SPAN_DEG, whose outward normal points at its axis."""
+        a = BRepAdaptor_Surface(f, True)
+        if a.GetType() != GeomAbs_Cylinder or a.Cylinder().Radius() > bore_r:
+            return False
+        u0, u1 = a.FirstUParameter(), a.LastUParameter()
+        if u1 - u0 < _m.radians(RF_BORE_MIN_SPAN_DEG):
+            return False
+        q, n = gp_Pnt(), gp_Vec()
+        BRepGProp_Face(f).Normal(0.5 * (u0 + u1), 0.5 * (a.FirstVParameter() + a.LastVParameter()), q, n)
+        ax = a.Cylinder().Axis()
+        o = np.array([ax.Location().X(), ax.Location().Y(), ax.Location().Z()])
+        d = np.array([ax.Direction().X(), ax.Direction().Y(), ax.Direction().Z()])
+        r = np.array([q.X(), q.Y(), q.Z()]) - o
+        r -= d * float(r @ d)
+        return float(np.array([n.X(), n.Y(), n.Z()]) @ r) < 0.0
 
     def normal(face, p):
         pr = GeomAPI_ProjectPointOnSurf(p, BRep_Tool.Surface_s(face))
@@ -320,8 +303,18 @@ def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None 
         a = np.array([n.X(), n.Y(), n.Z()])
         return a / np.linalg.norm(a) if np.linalg.norm(a) > 1e-12 else None
 
-    def candidates(shape):
+    def candidates(shape, reasons=None):
+        """The edges to round [(edge, midpoint, radius)]; with `reasons` (a list) every sharp edge (20..165 deg) is also
+        listed there as (reason, convex, length mm, midpoint): why it stays sharp, or 'rounding_failed' for a candidate."""
         from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
+        from OCP.GProp import GProp_GProps
+        from OCP.BRepGProp import BRepGProp
+
+        def keep(why, cvx, e, P):
+            if reasons is not None:
+                g = GProp_GProps()
+                BRepGProp.LinearProperties_s(e, g)
+                reasons.append((why, cvx, round(float(g.Mass()), 3), np.round(P[2], 2).tolist()))
         sm = mesh(Solid(BRepBuilderAPI_Copy(shape).Shape()), 0.02)   # a copy: meshing at 0.02 left the B-rep invalid for BRepCheck
         bed_h = float((sm.vertices @ up).min())
         mid = sm.vertices[sm.face_adjacency_edges].mean(1)
@@ -338,8 +331,8 @@ def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None 
             f1, f2 = TopoDS.Face_s(lst.First()), TopoDS.Face_s(lst.Last())
             if f1.IsSame(f2):
                 continue
-            on_bore = any(BRepAdaptor_Surface(f, True).GetType() == GeomAbs_Cylinder and BRepAdaptor_Surface(f, True).Cylinder().Radius() <= bore_r
-                          for f in (f1, f2))
+            on_cyl = any(BRepAdaptor_Surface(f, True).GetType() == GeomAbs_Cylinder and BRepAdaptor_Surface(f, True).Cylinder().Radius() <= bore_r
+                         for f in (f1, f2))
             c = BRepAdaptor_Curve(e)
             ts = np.linspace(c.FirstParameter(), c.LastParameter(), 5)
             P = np.array([[q.X(), q.Y(), q.Z()] for q in (c.Value(t) for t in ts)])
@@ -353,16 +346,26 @@ def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None 
             if dev < 20.0 or dev > 165.0:
                 continue
             h = P @ up
-            if np.all(h - bed_h < 1.05):         # on the bed or in its first layers (the end walls' tops 1 mm above it):
-                continue                        # a fillet there leaves the ceilings beside it unsupported
             convex = bool(sm.face_adjacency_convex[crease][ctree.query(P[2])[1]])
-            if on_bore and not convex:                           # a bore's floor or a counterbore's head seat
+            if np.all(h - bed_h < 1.05):         # on the bed or in its first layers (the end walls' tops 1 mm above it):
+                keep("bed_and_first_1.05_mm", convex, e, P)   # a fillet there leaves the ceilings beside it unsupported
+                continue
+            if in_press_land(P):                 # the spacer block / press tip bears here
+                keep("sleeve_press_land", convex, e, P)
+                continue
+            if on_cyl and not convex:    # a bore's floor or a counterbore's head seat; or where a round or a 2D profile fillet
+                # (a quarter cylinder) runs out against a face: rounding those (tried 2026-11-29) gave B-spline faces that do
+                # not tessellate after STEP and a 0.01 mm wall, for 7 fewer sharp edges of 317
+                keep("bore_floor_or_head_seat" if (is_bore(f1) or is_bore(f2)) else "round_or_profile_fillet_runout", convex, e, P)
                 continue
             d_nb = float(nb_tree.query(P)[0].min())
             if d_nb < (0.3 if convex else 0.8):
+                keep("mating_face" if d_nb < 0.3 else "concave_within_0.8_mm_of_a_mating_part", convex, e, P)
                 continue
             if not convex and sl_tree is not None and float(sl_tree.query(P)[0].min()) < 2.7:
+                keep("concave_within_2.7_mm_of_a_sleeve_press_tip_landing", convex, e, P)
                 continue
+            keep("rounding_failed", convex, e, P)
             out.append((e, P[2], r_outer if convex else r_inner))
         return out
 
@@ -455,24 +458,17 @@ def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None 
     out = largest_solid(Compound(cur))
     if not _rf_step_roundtrip_ok(out.wrapped):      # never hand on a part that STEP does not carry: keep the bevelled one
         print("rf_round_free_edges: the rounded part does not survive a STEP round trip; the bevelled part is kept", flush=True)
-        return sol
+        out = sol
+    # every edge left sharp, by why (cad-manifest sharp_edges_kept; the edges check counts the same edges from the STEP)
+    rs = []
+    candidates(out.wrapped, rs)
+    from collections import Counter
+    RF_SHARP_EDGES_KEPT.clear()
+    for (why, cvx), n in sorted(Counter((w, c) for w, c, _, _ in rs).items()):
+        RF_SHARP_EDGES_KEPT[f"{why} ({'convex' if cvx else 'concave'})"] = dict(
+            edges=n, length_mm=round(sum(L for w, c, L, _ in rs if (w, c) == (why, cvx)), 1))
+    RF_SHARP_EDGES_KEPT["_rounding_failed_at_mm"] = [m for w, _, _, m in rs if w == "rounding_failed"]
     return out
-
-
-def largest_solid(sh: Shape) -> Solid:
-    exp = TopExp_Explorer(sh.wrapped, TopAbs_SOLID)
-    best_s = None
-    best_v = -1.0
-    while exp.More():
-        s = TopoDS.Solid_s(exp.Current())
-        g = GProp_GProps()
-        BRepGProp.VolumeProperties_s(s, g)
-        v = abs(float(g.Mass()))
-        if v > best_v:
-            best_v = v
-            best_s = s
-        exp.Next()
-    return Solid(best_s)
 
 
 def export_part_and_mesh(shape: Shape, step_path: Path, stl_path: Path):
@@ -592,6 +588,10 @@ RF5_REAR_RELIEF_DEG, RF5_REAR_RELIEF_W = 35.0, 0.8   # counter-chamfer behind th
 RF5_GUSSET_ENDS_R = [1.5, 2.0]       # 2D fillet radii at the gusset's foot (convex) and at the plate face (concave): a
                                      # separate prism left a corner patch OCC could not triangulate
 RF5_SLOT_FLARE = 0.6                 # lead-in of the rear stub slot at the arm's lower edge, per side
+RF_BORE_MIN_SPAN_DEG = 150.0         # rf_round_free_edges' report: a hole face spans at least this (bores >= 180, teardrops
+                                     # 270); the 90 deg quarter cylinders of rounds and 2D profile fillets (r 0.15-5) are not holes
+RF_POST_CAP_BED_GAP = 0.3            # the shell posts' tip-wall cap (rf_post_body) ends this far under the bed plane: on the bed
+                                     # it would be a 2.6 x 1.6 mm island with an unchamfered edge on the mating tip face
 
 
 def rf5_screws() -> dict:
@@ -680,13 +680,6 @@ def rf_current_step(name: str) -> Solid:
     sh = import_step(str(ensure(ROOT / path)))
     off = p.get("native_step_offset_mm") or [0.0, 0.0, 0.0]
     return largest_solid(sh.moved(Location(tuple(float(v) for v in off))))
-
-
-def occ_common(a: Shape, b: Shape) -> Shape:
-    from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
-    op = BRepAlgoAPI_Common(a.wrapped, b.wrapped)
-    op.Build()
-    return Compound(op.Shape())
 
 
 def rf_case_turned() -> Shape:
@@ -793,6 +786,21 @@ def rf_post_nut_pocket(px: float, pz: float, y_a: float, y_b: float) -> Solid:
     f = fillet_2d_face(Polygon(*[(cx + u, cz + v) for u, v in pts], align=None).faces()[0], 0.45,
                        skip_xy=[(cx + 3.38, cz + 8.5), (cx - 3.38, cz + 8.5)])
     return extrude_xy_to_y(f, min(y_a, y_b), max(y_a, y_b))
+
+
+def rf_post_body(px: float, pz: float, y_a: float, y_b: float, y_wall: tuple[float, float]) -> Solid:
+    """Shell post (RF_POST_R about (px, pz), along y from y_a to y_b) with a teardrop cap on its tip wall (y_wall: the span
+    from the tip face to the nut face): 45 deg flanks tangent to the post and a flat RF_POST_CAP_BED_GAP under the bed
+    plane RF_PLATE_TOP (print up -z, so the cap is the tip wall's underside in print). The round crest stood 0.7 mm under
+    the bed and printed as one 1.2 mm wide layer (small_features: under two lines of the 0.62 mm line); the cap's flat is
+    3.2 mm wide. It also closes the top of the dia 10 press annulus on the nut face (the post r 4.8 left it 10 % open), and
+    stays 0.9 mm and more from the thigh shells' bosses. The rest of the post (notch span, rib, plate) keeps the round."""
+    r, k = RF_POST_R, RF_POST_R / math.sqrt(2.0)
+    h = RF_PLATE_TOP - RF_POST_CAP_BED_GAP - pz
+    w = r * math.sqrt(2.0) - h
+    assert w > 0.62, "post cap: flat narrower than one line"
+    cap = poly_prism_y([(px - k, pz + k), (px + k, pz + k), (px + w, pz + h), (px - w, pz + h)], *y_wall)
+    return largest_solid(fuse_all([occ_cyl((px, y_a, pz), (px, y_b, pz), r), cap]))
 
 
 def rf_post_sleeve(p0, p1) -> Solid:
@@ -938,6 +946,7 @@ def rf_defined_holes_cached(connector: str = "thigh_roll_flip") -> dict:
 
 
 _RF_HOLES = {}
+RF_SHARP_EDGES_KEPT = {}   # rf_round_free_edges: the last part's edges left sharp, by why
 _RF_BUILT = {}       # the right Stage 4 / 5 of this run (solid, sleeves), mirrored for the left
 
 
@@ -1087,7 +1096,10 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
              poly_prism_y([(RF_CHEEK_X0, 150.0), (RF_END_X0, 150.0), (RF_END_X0, 158.0), (RF_CHEEK_X0, 154.0)], cy0, cy1),
              occ_box(RF_KNEE_FACE_X, 34.5, RF_Y_F_OUT, cy0, 153.0, 156.0),   # flush with the front plate face (no 0.14 mm edge)
              occ_box(RF_KNEE_FACE_X, 34.5, cy1, 20.0, 153.0, 156.0)]
-    knee = fuse_all([knee, *cheek])
+    # the front strip (x .. 34.5, y .. cy0) reached 0.325 mm into the knee-case slot (x from RF_KNEE_SLIT_X1, from the front
+    # plate's inner face yf_in) up to z 156: a 0.11 mm2 sliver ledge; the slot runs down through it there. (The rear strip
+    # stays: trimmed the same way its 0.65 mm front face took a round that left a 0.006 mm wall at the cheek's rear corner.)
+    knee = largest_solid(cut_all(fuse_all([knee, *cheek]), [occ_box(RF_KNEE_SLIT_X1, RF_KNEE_KEEP[1] + 1.0, yf_in, cy0, 152.0, 158.5)]))
     # the old arm stubs of the kept end block stand 1.55 / 1.35 mm proud of the plate ribs next to the inboard case-ear
     # sleeves: trim them back to the rib faces there, so the dia 8 press tip lands on a flat face (Idle M-evmrv6)
     knee = largest_solid(cut_all(knee, [occ_box(40.0, 43.5, yf_out - RF_RIB_F - 5.0, yf_out - RF_RIB_F, 150.0, 164.0),
@@ -1101,7 +1113,7 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
     posts, post_cut = [], []
     for (px, pz), tip, nut in RF_POSTS:
         nf = rf_post_nut_face(tip, nut)
-        posts.append(bevel_3d_edges(occ_cyl((px, tip, pz), (px, yf_out + 0.3, pz), RF_POST_R), r_outer=0.35, min_cyl_r=4.5))
+        posts.append(bevel_3d_edges(rf_post_body(px, pz, tip, yf_out + 0.3, (tip, nf)), r_outer=0.35, min_cyl_r=4.5))
         post_cut += [rf_teardrop((px, tip - 2.0, pz), (px, yf_out + RF_POST_BORE_INTO_PLATE, pz), 1.70, RF_PRINT_UP, top=RF_EAR_TEAR_TOP),
                      occ_cyl((px, tip - 2.0, pz), (px, nf + 0.01, pz), RF5_SLEEVE_R),
                      rf_post_nut_pocket(px, pz, nf, yf_out - RF_RIB_F),
@@ -1111,7 +1123,7 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
         nf = rf_post_nut_face(tip, nut)
         # from the plate's inner face (was 0.3 inside its outer face: the post's start disc met the plate's top bevel in a
         # 0.001 mm2 face and a 0.13 mm edge on the key pocket wall); the key pocket is cut out of it again below
-        posts.append(bevel_3d_edges(occ_cyl((px, yr_in, pz), (px, tip, pz), RF_POST_R), r_outer=0.35, min_cyl_r=4.5))
+        posts.append(bevel_3d_edges(rf_post_body(px, pz, yr_in, tip, (nf, tip)), r_outer=0.35, min_cyl_r=4.5))
         post_cut += [rf_teardrop((px, nf - RF_POST_BORE_FREE, pz), (px, tip + 2.0, pz), 1.70, RF_PRINT_UP, top=RF_EAR_TEAR_TOP),
                      occ_cyl((px, nf - 0.01, pz), (px, tip + 2.0, pz), RF5_SLEEVE_R),
                      rf_post_nut_pocket(px, pz, nf, yr_out + RF_RIB),
@@ -1142,7 +1154,8 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
     # 8. Round what the 3D bevel of step 4 left sharp (the knee block, posts, spot faces and their joins), keeping the
     #    mating, bore and bed edges (rf_round_free_edges)
     res = rf_round_free_edges(res, [case, rf_current_step("R_knee_ST3025_case"), *sleeves], RF_PRINT_UP, sleeves=sleeves)
-    _RF_BUILT["stage4"] = (res, sleeves)          # the left part mirrors this one (no second build)
+    _RF_BUILT["stage4"] = (res, sleeves)
+    _RF_BUILT["stage4_sharp"] = dict(RF_SHARP_EDGES_KEPT)          # the left part mirrors this one (no second build)
     return res, sleeves
 
 
@@ -1268,6 +1281,7 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
     mates = [rf_current_step(f"R_{n}") for n in ("roll_upper_horn_reference", "roll_passive_idler_reference", "hip_pitch_ST3025_output")]
     res = rf_round_free_edges(res, [*mates, rf_case_turned(), *sleeves], RF5_PRINT_UP, sleeves=sleeves)
     _RF_BUILT["stage5"] = (res, sleeves)
+    _RF_BUILT["stage5_sharp"] = dict(RF_SHARP_EDGES_KEPT)
     return res, sleeves
 
 
@@ -1422,6 +1436,8 @@ def build_roll_flip(stage5_only: bool = False):
                         "mass_g": round(sl_vol * rho["Steel_Sleeve"], 3),
                         "bounds_mm": [[round(sbb.min.X, 3), round(sbb.min.Y, 3), round(sbb.min.Z, 3)], [round(sbb.max.X, 3), round(sbb.max.Y, 3), round(sbb.max.Z, 3)]]},
             "total_stage_mass_g": round(vol * rho_p + sl_vol * rho["Steel_Sleeve"], 3),
+            # right part's sharp edges by why they stay sharp (rf_round_free_edges; the left part mirrors it)
+            "sharp_edges_kept": _RF_BUILT.get(f"{stage[:6]}_sharp"),
         })
         print(f"Built {pname:34s}: valid={sol.is_valid}, solids={len(sol.solids())}, polymer={vol * rho_p:.2f} g ({mat}), "
               f"sleeves={len(sleeves)} ({sl_vol * rho['Steel_Sleeve']:.2f} g)", flush=True)
