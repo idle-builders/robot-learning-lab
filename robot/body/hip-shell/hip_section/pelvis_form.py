@@ -894,6 +894,7 @@ def _field_base(q, X, mount=False):
     s = seam_sd(q, yaw_rho(q, X), X[:, 2])
     m = leg_material(q, X)
     P = runion(piece_outer(q, a, s, m, yaw_rho(q, X), X[:, 2]), case_jacket_sd(q, X, s), q["RIM"])
+    P = np.maximum(P, s - off["p_o"])          # the jacket's fillet never crosses the seam face (it stood 0.3 mm into the gap G)
     hollow = rint(rint(a + q["WALL"], s - off["p_i"], q["RIM"]), m + q["WL"], q["RIM"])   # inner corners filleted too
     hollow = np.maximum(hollow, P + q["WL"])                    # and never closer than WL to a large outer round
     F = np.maximum(P, -hollow)
@@ -1334,17 +1335,61 @@ def seam_profile(q, level, step=0.5):
     return pts
 
 
+def _cells(q):
+    """(z of each cell axis, radius, y0, y1) of the lower pelvis cells 08 / 09 (motor-refit definition: CELL_Z, CELL_R, CELL_Y,
+    CELL_L)."""
+    mr = BOM_CONFIG.section("motor-refit")
+    return mr["CELL_Z"], mr["CELL_R"], mr["CELL_Y"] - mr["CELL_L"] / 2, mr["CELL_Y"] + mr["CELL_L"] / 2
+
+
+def cell_clear_sd(q, X):
+    """Envelope of cells 08 / 09 grown CORE_CELL_CLEAR (- inside), over their length + 1 mm: cut from the core."""
+    zs, r, y0, y1 = _cells(q)
+    cyl = np.min([np.hypot(X[:, 0], X[:, 2] - z) for z in zs], axis=0) - (r + q["CORE_CELL_CLEAR"])
+    return np.maximum(cyl, np.abs(X[:, 1] - (y0 + y1) / 2) - ((y1 - y0) / 2 + 1.0))
+
+
+def keel_wall_sd(q, X):
+    """The core's own seam walls (Rev(c_i) .. Rev(c_o) about each hip yaw axis) beside the cells, where the keel between the
+    legs is narrowest (- inside): there the rounded booleans of the core's field (leg openings RIM_OPEN, keel KR) put the wall
+    up to 0.8 mm off S_R, toward the cells (x 10.55 at z 220 for 11.08; the cells end at 10.75). Inside the skin, over the
+    cells' length and height band, |x| < CORE_KEEL_WALL_X."""
+    off = seam_offsets(q)
+    zs, r, y0, y1 = _cells(q)
+    w = np.full(len(X), np.inf)
+    for sd_ in (1, -1):
+        sR = seam_sd(q, yaw_rho(q, X, sd_), X[:, 2])
+        w = np.minimum(w, np.maximum(off["c_i"] - sR, sR - off["c_o"]))
+    box = np.maximum.reduce([np.abs(X[:, 0]) - q["CORE_KEEL_WALL_X"], np.abs(X[:, 1] - (y0 + y1) / 2) - (y1 - y0) / 2,
+                             (min(zs) - r) - X[:, 2], X[:, 2] - (max(zs) + r)])
+    return np.maximum.reduce([w, box, sd_skin(q, X)])
+
+
+def case_pocket_core_sd(q, X):
+    """Pocket (- inside) round the shoulder pitch cases' boxes (CORE_CASE_POCKET, the right one; the left mirrored) grown its
+    gap: the case's top outer corner stood 0.11 mm from the inside of the chest's top rounding."""
+    c = q["CORE_CASE_POCKET"]
+    x0, x1, y0, y1, z0, z1 = c["box_mm"]
+    out = np.full(len(X), np.inf)
+    for sx in (1.0, -1.0):
+        lo, hi = np.array([x0, y0, z0]), np.array([x1, y1, z1])
+        P_ = X * [sx, 1.0, 1.0]
+        d = np.abs(P_ - (lo + hi) / 2) - (hi - lo) / 2
+        out = np.minimum(out, np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0) - c["gap"])
+    return out
+
+
 def cell_rib_sd(q, X):
     """Saddle ribs of the core's keel under cell 08 (- inside): plates CORE_CELL_RIBS["t"] thick normal to y at the listed y
     (each in the half on its side of the seam), filling the core's inside from its keel up to the cell's axis height, CORE_CELL_RIBS
     ["gap"] off the cell's barrel, open round the fin strips under the cell (|x| < fin half width + gap) so they pass the fins
     along y when the half goes on. The cells' place is the motor-refit definition's (CELL_Z, CELL_R)."""
     c = q["CORE_CELL_RIBS"]
-    mr = BOM_CONFIG.section("motor-refit")
-    z0, r = mr["CELL_Z"][0], mr["CELL_R"]
+    zs, r, _, _ = _cells(q)
+    z0 = zs[0]
     slab = np.min([np.abs(X[:, 1] - y) for y in c["y"]], axis=0) - c["t"] / 2
     cyl = np.hypot(X[:, 0], X[:, 2] - z0) - (r + c["gap"])
-    fin = np.maximum(np.abs(X[:, 0]) - (c["fin_half_width"] + c["gap"]), X[:, 2] - (z0 - r + c["gap"]))
+    fin = np.maximum(np.abs(X[:, 0]) - (c["fin_half_width"] + c["fin_gap"]), X[:, 2] - (z0 - r + c["gap"]))
     return np.maximum.reduce([slab, X[:, 2] - z0, -cyl, -fin])
 
 
@@ -1464,12 +1509,16 @@ def core_well_sd(q, X, half):
 
 def core_half_field(q, X, half):
     """One core half as a closed shell (torso frame, - inside the material): the core (core_field) with the half's mount
-    bosses and its saddle ribs under cell 08 (cell_rib_sd; filleted RIM into the wall, never outside the skin), on its side of the seam plane y = CORE_SEAM_Y less half
+    bosses (filleted RIM into the wall, clipped to the outer solid), the seam walls beside the cells (keel_wall_sd), the cells'
+    clearance (cell_clear_sd), the saddle ribs under cell 08 (cell_rib_sd) and the pockets round the shoulder pitch cases, on its side of the seam plane y = CORE_SEAM_Y less half
     CORE_SEAM_GAP (cut edges rounded CORE_SEAM_ROUND), less the wells (rim rounded BULL x WALL), sleeve bores and countersinks."""
     F = core_field(q, X)
     P = core_solid(q, X)
-    F = runion(F, np.maximum(core_boss_sd(q, X, half), P), q["RIM"])
-    F = runion(F, np.maximum(cell_rib_sd(q, X), P), q["RIM"])        # the saddle ribs under cell 08, inside the core only
+    F = np.maximum(runion(F, np.maximum(core_boss_sd(q, X, half), P), q["RIM"]), P)   # bosses, never outside the outer solid
+    F = np.minimum(F, keel_wall_sd(q, X))                           # the seam walls beside the cells where S_R puts them
+    F = np.maximum(F, -cell_clear_sd(q, X))                         # the cells keep CORE_CELL_CLEAR
+    F = np.minimum(F, np.maximum(cell_rib_sd(q, X), P))             # the saddle ribs under cell 08 (sharp: no fillet into the gaps)
+    F = np.maximum(F, -case_pocket_core_sd(q, X))                   # the shoulder pitch cases keep CORE_CASE_POCKET["gap"]
     y0 = q["CORE_SEAM_Y"] - q["CORE_SEAM_GAP"] / 2 if half == "front" else q["CORE_SEAM_Y"] + q["CORE_SEAM_GAP"] / 2
     F = rint(F, X[:, 1] - y0 if half == "front" else y0 - X[:, 1], q["CORE_SEAM_ROUND"])
     F = rint(F, -core_well_sd(q, X, half), q["BULL"] * q["WALL"] * 0.5)

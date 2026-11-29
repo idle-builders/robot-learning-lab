@@ -190,10 +190,13 @@ config:
   CORE_FACE_DEPTH: {value: 5.0, unit: "mm", doc: "clamp face (the boss's end = the chassis post's end) from the head top along the screw axis: the 2.0 mm wall + a 3 mm boss; the sleeve runs head seat -> nut (+ MOUNT_NUT_WALL), 7 mm"}
   CORE_BOSS_R: {value: 4.5, unit: "mm", doc: "radius of the core's boss round each sleeve (2.25 mm wall round the 4.5 mm sleeve, as the hip pieces)"}
   CORE_WELL_CLEAR: {value: 0.3, unit: "mm (radial)", doc: "the well round each countersunk head: the head disc + this, from the head top outward (the head top is the skin's innermost point over the disc, so no head stands proud)"}
+  CORE_CELL_CLEAR: {value: 0.3, unit: "mm", doc: "static gap the core keeps from battery cells 08 / 09 (cell_clear_sd; the ribs under cell 08 come to CORE_CELL_RIBS gap): the core's seam walls stood 0.19 mm into cell 08 (keel_wall_sd)"}
+  CORE_KEEL_WALL_X: {value: 13.5, unit: "mm (|x|)", doc: "keel_wall_sd puts the core's seam walls back at S_R (Rev(c_i) .. Rev(c_o)) within this distance of the midplane, over the cells' length and height: the leg openings' RIM_OPEN round and the keel round moved them up to 0.8 mm toward the cells there (x 10.55 .. 11.15 at z 220 for 11.08 .. 11.92), 0.19 mm into cell 08; the hip piece's seam wall keeps G from it"}
+  CORE_CASE_POCKET: {value: {box_mm: [45.0, 81.0, -3.0, 21.0, 342.0, 387.0], gap: 0.4}, unit: "{box_mm: right shoulder pitch case box [x0, x1, y0, y1, z0, z1] (mm, its mesh bounds; the left mirrored), gap: mm}", doc: "pocket the core keeps round each shoulder pitch C047 case (static): its top outer corner stood 0.11 mm from the inside of the chest's top rounding (back half, x 78, z 387); the pocket takes at most 0.3 mm off the 2.0 mm wall there"}
   CORE_CELL_RIBS:
-    value: {y: [-22.0, -6.0, 17.0, 33.0], t: 1.6, gap: 0.15, fin_half_width: 3.0}
-    unit: "{y: rib planes (mm, y), t: rib thickness (mm), gap: off the cell's barrel (mm), fin_half_width: the fin strip under the cell (mm)}"
-    doc: "saddle ribs inside the core's keel under battery cell 08 (cell_rib_sd), two in each half, from the keel up to the cell's axis height and 0.15 mm off its barrel (slide class, within the 0.2 mm contact of the connectivity check): the cell (and the fin strip and insulator on it) rests on the core, which the chassis carries (connectivity: cells 08 / 09 reached the chassis through nothing before, 2026-11-28); cell 09 sits on cell 08's stack and under the cradle's lid pads (pelvis_cradle.py). Open round the fin strip (6.0 mm wide, its slot in the old cradle 6.6) so each half slides on along y past the fins. 1.6 mm = 4 lines of the X2D 0.4 nozzle. The y planes avoid the cell ends (-29 / 41) by >= 7 mm"
+    value: {y: [-22.0, -6.0, 17.0, 33.0], t: 1.6, gap: 0.18, fin_half_width: 3.0, fin_gap: 0.25}
+    unit: "{y: rib planes (mm, y), t: rib thickness (mm), gap: off the cell's barrel (mm), fin_half_width: the fin strip under the cell (mm), fin_gap: round the fin strip (mm)}"
+    doc: "saddle ribs inside the core's keel under battery cell 08 (cell_rib_sd), two in each half, from the keel up to the cell's axis height and 0.18 mm off its barrel (slide class, within the 0.2 mm contact of the connectivity check): the cell (and the fin strip and insulator on it) rests on the core, which the chassis carries (connectivity: cells 08 / 09 reached the chassis through nothing before, 2026-11-28); cell 09 sits on cell 08's stack and under the cradle's lid pads (pelvis_cradle.py). Open round the fin strip (6.0 mm wide, its slot in the old cradle 6.6) so each half slides on along y past the fins. 1.6 mm = 4 lines of the X2D 0.4 nozzle. The y planes avoid the cell ends (-29 / 41) by >= 7 mm"
   PUB_NAMES: {value: ["pelvis_core_shell", "R_hip_cheek_shell", "L_hip_cheek_shell"], unit: "part names", doc: "manifest names of the core, the right and the left moving piece (in the order core, R_hip, L_hip)"}
   PUB_LINKS: {value: ["torso", "R_yaw_link", "L_yaw_link"], unit: "links", doc: "owning link of each piece (same order)"}
   PUB_COLORS: {value: [[231, 222, 201, 255], [214, 206, 186, 255], [214, 206, 186, 255]], unit: "rgba", doc: "display colour of each piece (same order)"}
@@ -399,8 +402,45 @@ parts:
     printer: Bambu X2D
     material: Bambu ABS
     material_source: 'as the hip pieces and thigh shells (a body shell that takes falls; ABS HDT 0.45 / 1.8 MPa 87 / 84 C)'
-    up: -y
-    up_source: 'seeded 2026-11-29 (T-zqs8fr): the seam face on the bed, the front skin up'
+    up: -z
+    up_source: 'designer 2026-11-29 (T-zqs8fr): the chest''s top on the bed. Six directions with run.py --process up=... (bed, overhang,
+      slicer, Bambu ABS 0.4, labels core-front-up*): -z bed 612 mm2 (2 islands), 5440 mm2 beyond 70 deg, widest bridge 23 mm, 104.8 g
+      (support 30.9 g), 335 min; +y (skin on the bed) 264 mm2 / 12874 / 46 mm / 99.3 g (26.4) / 380 min, centre of mass outside the
+      contact; -y (seam face on the bed) 230 mm2 in 5 islands / 12957 / 56 mm / 127.2 g (54.6) / 490 min; +-x 27 mm2 / 4660 / 33 mm /
+      115-116 g / 331-334 min; +z 27 mm2 / 6081 / 47 mm / 127.3 g / 375 min. -z: the largest flat bed, the shortest bridges, the visible
+      chest and belly printed as walls.'
+  fit_classes:
+    pelvis_core_back:
+      class: slide
+      doc: 'the two halves'' cut faces, CORE_SEAM_GAP 0.3 mm (design kit static split); reads 0.28-0.29 mm (designer 2026-11-29)'
+    pelvis_core_front_steel_sleeves:
+      class: press
+      doc: 'sleeves pressed into the boss bores (bore = sleeve OD + BORE_CHORD 0.02 mm for the mesh chords); the interference is the
+        printer''s hole offset, not the CAD'
+    combined__stage1_center_torso_spine_chassis:
+      class: press
+      doc: 'each boss''s face clamped on its chassis post''s end by the M3 (face contact, designed 0.0 mm)'
+    Honeycomb_Cell_08_Lower_Pelvis_L:
+      class: slide
+      doc: 'saddle ribs 0.18 mm under the cell (CORE_CELL_RIBS), the seam walls beside it CORE_CELL_CLEAR 0.3'
+    Honeycomb_Cell_08_Lower_Pelvis_L_top_insulator:
+      class: slide
+      doc: 'the cell''s end disc, as the cell'
+    Honeycomb_Fin_08_Lower_Pelvis_L:
+      class: slide
+      doc: 'the ribs'' notch round the fin strip, CORE_CELL_RIBS fin_gap 0.25'
+    Honeycomb_Cell_09_Lower_Pelvis_R:
+      class: slide
+      doc: 'CORE_CELL_CLEAR 0.3 beside the cell'
+    combined__stage2_lower_pelvis_battery_cradle:
+      class: slide
+      doc: 'the cradle keeps CORE_GAP 0.3 from the core''s seam walls (pelvis_cradle.py core_tools)'
+    upper__R_pitch_C047_case:
+      class: loose
+      doc: 'CORE_CASE_POCKET gap 0.4 round the case box'
+    upper__L_pitch_C047_case:
+      class: loose
+      doc: 'CORE_CASE_POCKET gap 0.4 round the case box (mirror)'
   notes: 'Front half of the pelvis core (owner 2026-11-29, M-mndqec: split front / back at y 5.7, option A): the core of pelvis_form.py
     (one closed calm skin round torso and pelvis, its seam walls round the hip pieces, leg openings beside the keel, neck and shoulder
     openings) on the front side of the seam plane, cut faces 0.3 mm apart; held by 4 countersunk M3 into nuts in posts of the spine
@@ -417,8 +457,43 @@ parts:
     printer: Bambu X2D
     material: Bambu ABS
     material_source: as pelvis_core_front
-    up: +y
-    up_source: 'seeded 2026-11-29 (T-zqs8fr): the seam face on the bed, the back skin up'
+    up: -z
+    up_source: 'designer 2026-11-29 (T-zqs8fr): as the front half. Six directions (labels core-back-up*): -z bed 600 mm2 (2 islands),
+      6075 mm2 beyond 70 deg, bridge 31 mm, 118.5 g (support 43.2), 352 min; -y (skin on the bed) 295 mm2 / 14112 / 60 mm / 100.2 g
+      (25.7) / 389 min, centre of mass outside the contact; +y (seam face) 238 mm2 in 7 islands / 14072 / 54 mm / 128.1 g / 503 min;
+      +-x 13 mm2 / 3073-3080 / 21 mm / 117.6-117.8 g / 314-315 min; +z 38 mm2 / 6648 / 38 mm / 130.3 g / 395 min.'
+  fit_classes:
+    pelvis_core_front:
+      class: slide
+      doc: 'the two halves'' cut faces, CORE_SEAM_GAP 0.3 mm (design kit static split); reads 0.28-0.29 mm (designer 2026-11-29)'
+    pelvis_core_back_steel_sleeves:
+      class: press
+      doc: 'sleeves pressed into the boss bores (bore = sleeve OD + BORE_CHORD 0.02 mm for the mesh chords); the interference is the
+        printer''s hole offset, not the CAD'
+    combined__stage1_center_torso_spine_chassis:
+      class: press
+      doc: 'each boss''s face clamped on its chassis post''s end by the M3 (face contact, designed 0.0 mm)'
+    Honeycomb_Cell_08_Lower_Pelvis_L:
+      class: slide
+      doc: 'saddle ribs 0.18 mm under the cell (CORE_CELL_RIBS), the seam walls beside it CORE_CELL_CLEAR 0.3'
+    Honeycomb_Cell_08_Lower_Pelvis_L_top_insulator:
+      class: slide
+      doc: 'the cell''s end disc, as the cell'
+    Honeycomb_Fin_08_Lower_Pelvis_L:
+      class: slide
+      doc: 'the ribs'' notch round the fin strip, CORE_CELL_RIBS fin_gap 0.25'
+    Honeycomb_Cell_09_Lower_Pelvis_R:
+      class: slide
+      doc: 'CORE_CELL_CLEAR 0.3 beside the cell'
+    combined__stage2_lower_pelvis_battery_cradle:
+      class: slide
+      doc: 'the cradle keeps CORE_GAP 0.3 from the core''s seam walls (pelvis_cradle.py core_tools)'
+    upper__R_pitch_C047_case:
+      class: loose
+      doc: 'CORE_CASE_POCKET gap 0.4 round the case box'
+    upper__L_pitch_C047_case:
+      class: loose
+      doc: 'CORE_CASE_POCKET gap 0.4 round the case box (mirror)'
   notes: Back half of the pelvis core (see pelvis_core_front).
   generator: pelvis-core
   section: Torso
