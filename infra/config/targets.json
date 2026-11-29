@@ -1,6 +1,6 @@
 {
   "schema": "lab.targets.v1",
-  "note": "Owner-approved targets. A GPU job names one target. Its training tape holds motions listed here and training variants of them (training_variants), and never held_out motions; infra/storage/spend_guard.py notes anything else in the job's spend reflection. Motions not listed are stress tests: they may be evaluated (on CPU) to show limits, but are never trained toward and never drive cost. Changing this file needs the owner's approval and a commit.",
+  "note": "Owner-approved targets. A GPU job names one target. Its training tape holds motions listed here and training variants of them (training_variants), and never held_out motions; infra/storage/spend_guard.py notes anything else in the job's spend reflection. Motions not listed are stress tests: they may be evaluated to show limits, but are never trained toward and never drive cost. Every target is scored as agility across all its motions: the motions are made-up stand-ins for a final set nobody knows yet, so a reward, controller, servo or body part is never tuned for one motion or motion family, no single motion's result drives a run, a requirement or a cost, results are distributions over every evaluated motion and over held-out motions, and a single motion's value only shows where motion degrades. Changing this file needs the owner's approval and a commit.",
   "targets": [
     {
       "id": "playful-ape-t1",

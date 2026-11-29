@@ -7,7 +7,7 @@ description: Train, replay, evaluate or compose the ape robot's low-level MJLab 
 
 ## Owner rule: agility across all motions
 
-The score is agility across all motions (owner, 2026-11-08; `AGENTS.md`). The target and tape motions are made-up stand-ins, and the final set is not known. Any single motion, or single family, is irrelevant on its own. Never plan, tune or judge a reward, a run or a controller around one. Read results as distributions over all motions, including motions not trained on.
+The score is agility across all motions (`infra/config/targets.json`). The target and tape motions are made-up stand-ins, and the final set is not known. Any single motion, or single family, is irrelevant on its own. Never plan, tune or judge a reward, a run or a controller around one. Read results as distributions over all motions, including motions not trained on.
 
 ## Owner rule: no simulation or smoke tests on the local CPU
 

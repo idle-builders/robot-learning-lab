@@ -56,7 +56,7 @@ Other results, across the 18 evaluated motions (all on the training tape):
 - **Falls:** 0 of 1,152 episodes reach the fall condition.
 - **Arm tracking:** the fastest arm motions track worst on both servo sets, so the servo tier does not explain it.
 
-The score is agility across all motions (`AGENTS.md`). The motions are made-up stand-ins, and single-motion rows
+The score is agility across all motions (`infra/config/targets.json`). The motions are made-up stand-ins, and single-motion rows
 above, such as shoulder yaw's peak in one motion, are evidence, not requirements.
 
 ## What changes in the CAD

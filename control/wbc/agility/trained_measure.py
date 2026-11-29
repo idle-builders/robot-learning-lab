@@ -6,7 +6,7 @@ RUN is a restored WBC run (evidence/evaluate-native: report.json and traces). Cu
 the joint's own servo rating (worse side); the tape value pools every frame of one condition. Grades use
 infra.storage.score_guard.grade with the reference scales in infra/config/targets.json.
 
-The score is agility across all motions (AGENTS.md): read the per-motion rows as distributions over all motions, and
+The score is agility across all motions (infra/config/targets.json): read the per-motion rows as distributions over all motions, and
 the family values as evidence of where motion degrades, not as goals.
 """
 import json, sys

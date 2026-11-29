@@ -5,7 +5,7 @@ sources (skill policies, VLAs, teleop, world-model planners) and the servos'
 internal position PID. It runs on the robot, faster than the sources above it,
 and turns their targets into agile, feasible servo commands.
 
-**The score is agility across all motions** (owner, 2026-11-08; `AGENTS.md`).
+**The score is agility across all motions** (`infra/config/targets.json`).
 Every motion on the tapes is a made-up stand-in, and the final set is not
 known. Any single motion, or single family, is irrelevant on its own. The
 per-motion values in the steps below are evidence of where motion degrades,

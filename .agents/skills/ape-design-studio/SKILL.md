@@ -13,7 +13,7 @@ Keep active studio outputs and exact working CAD inputs local; move useful large
 
 ## Owner rule: agility across all motions
 
-The score is agility across all motions (owner, 2026-11-08; `AGENTS.md`). The target and tape motions are made-up stand-ins, and the final set is not known. Any single motion, or single family, is irrelevant on its own. Never plan, tune or judge a joint requirement, a part or a design around one. Read results as distributions over all motions, including motions not trained on.
+The score is agility across all motions (`infra/config/targets.json`). The target and tape motions are made-up stand-ins, and the final set is not known. Any single motion, or single family, is irrelevant on its own. Never plan, tune or judge a joint requirement, a part or a design around one. Read results as distributions over all motions, including motions not trained on.
 
 ## Read first
 - **[Studio process](../../../docs/operations/design-studio-process.md).**
