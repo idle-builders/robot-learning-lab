@@ -142,30 +142,14 @@ parts:
   make_buy: make
   quantity: 1
   section: Neck / head
-- match: L_roll_servo_case_reference
-  kind: purchased
-  line: servo:Feetech-STS3250-strong-tier
-  name: Feetech STS3250 (strong tier)
-  make_buy: buy
-  quantity: 1
-  supplier: Feetech
-  part_number: ST-3250-C001
-  notes: 'Grouped by the manifest motor field (same parts as the generated line). Feetech is the maker; no single seller recorded. supplier from
-    robot/model/motor-map/motor-map.json (tiers.strong.part: "sellers also list C002"; price_basis names AliExpress and OpenELAB listings) and
-    robot/actuators/catalog.yaml (feetech-sts3250-c001).'
-  heat_source:
-    kind: servo_case
-  section: Hip
 - match:
-  - L_roll_upper_horn_reference
-  - L_roll_passive_idler_reference
   - R_hip_pitch_ST3025_output
   - L_hip_pitch_ST3025_output
   kind: included
   line: servo-horns-idlers
   name: Servo horns and idlers (supplied with each servo)
   make_buy: included
-  quantity: 4
+  quantity: 2
   notes: Come in the servo box; listed so every CAD part has a line.
   section: Hip
 - match:
@@ -616,9 +600,10 @@ assembly:
   - id: left_leg:p010
     subassembly: left_leg
     part:
-    - L_roll_servo_case_reference
-    - L_roll_upper_horn_reference
-    - L_roll_passive_idler_reference
+    - L_roll_STS3250_case
+    - L_roll_STS3250_horn
+    - L_roll_STS3250_shaft
+    - L_roll_STS3250_idler
     direction:
     - -0.0
     - 0.0
@@ -626,9 +611,9 @@ assembly:
     after:
     - left_leg:s009
     status: seeded
-    derived: 'mirror of right_leg p09 (R_ <-> L_, x negated): hip order (lead 2026-11-20, roll-flip designer): the roll servo with its horn and
-      idler as one unit rises into the Stage 5 U from below (+z): the arms'' inner faces are 0.10 mm clear of the horn / idler faces per side
-      (running fit), the screws close it; the case''s rear stub (r 3.0, 0.45 proud of the rear arm face) runs up a 0.6 mm insertion slot in the
+    derived: 'mirror of right_leg p09 (R_ <-> L_, x negated): hip order (lead 2026-11-20, roll-flip designer): the STS3250 roll servo with its
+      horn, shaft and idler as one unit rises into the Stage 5 U from below (+z): the arms'' inner faces are RF5_RUN_FIT 0.2 mm clear of the
+      horn / idler faces per side (running fit), the screws close it; the case''s rear stub (r 3.0) runs up a 0.6 mm insertion slot in the
       rear arm (2026-11-22)'
   - id: left_leg:p016
     subassembly: left_leg

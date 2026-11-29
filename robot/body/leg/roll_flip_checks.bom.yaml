@@ -426,7 +426,7 @@ assembly:
     - right_leg:p010
     status: designer
     derived: 'hip order (lead 2026-11-20, roll-flip designer): horn / idler screws once the unit sits in the U (3 idler screws since 2026-11-22:
-      the (56, 183) one gave way to the stub''s insertion slot; screw(s) whose touched chain parts are all placed after R_roll_passive_idler_reference;
+      the (56, 183) one gave way to the stub''s insertion slot; screw(s) whose touched chain parts are all placed after R_roll_STS3250_idler;
       driver path vs placed parts)'
   - id: right_leg:s012
     subassembly: right_leg
@@ -440,7 +440,7 @@ assembly:
     - right_leg:s011
     status: designer
     derived: 'hip order (lead 2026-11-20, roll-flip designer): horn / idler screws once the unit sits in the U (4 screw(s) whose touched chain
-      parts are all placed after R_roll_upper_horn_reference; driver path vs placed parts)'
+      parts are all placed after R_roll_STS3250_horn; driver path vs placed parts)'
   - id: right_leg:s014
     subassembly: right_leg
     screw:
@@ -572,7 +572,7 @@ assembly:
     status: seeded
     derived: 'mirror of right_leg s10 (R_ <-> L_, x negated): hip order (lead 2026-11-20, roll-flip designer): horn / idler screws once the unit
       sits in the U (3 idler screws since 2026-11-22: the (56, 183) one gave way to the stub''s insertion slot; screw(s) whose touched chain parts
-      are all placed after R_roll_passive_idler_reference; driver path vs placed parts)'
+      are all placed after R_roll_STS3250_idler; driver path vs placed parts)'
   - id: left_leg:s012
     subassembly: left_leg
     screw:
@@ -585,7 +585,7 @@ assembly:
     - left_leg:s011
     status: seeded
     derived: 'mirror of right_leg s12 (R_ <-> L_, x negated): hip order (lead 2026-11-20, roll-flip designer): horn / idler screws once the unit
-      sits in the U (4 screw(s) whose touched chain parts are all placed after R_roll_upper_horn_reference; driver path vs placed parts)'
+      sits in the U (4 screw(s) whose touched chain parts are all placed after R_roll_STS3250_horn; driver path vs placed parts)'
   - id: left_leg:s014
     subassembly: left_leg
     screw:
@@ -723,5 +723,5 @@ compose:                           # edits of the manifest composed by roll_flip
   into: roll-flip
   call: robot/body/leg/roll_flip_checks.py:add_hip_screws
   takes: manifest
-  after: [held-parts]
+  after: [held-parts, roll-servos]
   notes: hip / thigh screws generated from their defined holes, on the swapped-in connectors

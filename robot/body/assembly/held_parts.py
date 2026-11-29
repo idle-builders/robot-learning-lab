@@ -28,10 +28,8 @@ Per part, what was missing and what this script does (measurements: docs/researc
                                    edit_front_shell removed the shelves they screwed into (the hip pitch ST3025 sweeps there)
                                    and re-attached the shell with the FRONT_POSTS; no part around them, tips 0.495 mm3 in the
                                    hip pitch case. Modelling leftovers: removed.
-  R_roll_servo_case_reference      purchased case reference (vendor STEP): solid 2 (rear housing, 11128 mm3) holds 7 tiny
-                                   void shells, two of zero volume, and fails BRepCheck. Rebuilt from its outer shell (voids
-                                   filled, +17 mm3); the other 5 solids unchanged. The L case is valid (motor_refit mirror).
-
+  hip-roll servo case               (was: the ST3215 vendor STEP's invalid rear housing rebuilt here) gone: the hip roll is
+                                   the STS3250's own STEP members, placed by build_upper_hip_connectors.py (roll-flip-cad).
 Not changed here (need other builders; see the Idle task): pelvis cells 08 / 09 (the narrower-hip sweep removed the
 cradle floor under the lower cell and both cell ends are open: retention belongs in the cradle's B-rep pass, T-dgz6qv),
 head_neck_collar (needs screw lands on the neck yaw-to-pitch link). B0410 already reaches the core by screw through its
@@ -87,7 +85,6 @@ POCKET_Z = CFG["POCKET_Z"]
 INDICATOR = CFG["INDICATOR"]
 INDICATOR_GROW = CFG["INDICATOR_GROW"]
 
-CASE = CFG["CASE"]
 REMOVE = ("center_front_low_L_M2x10", "center_front_low_R_M2x10") + FAN_DROP
 
 
@@ -97,30 +94,6 @@ def _src():
 
 def _sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
-
-
-def repair_case(MR, by):
-    """Each invalid solid of the case STEP rebuilt from its outer shell (largest enclosed volume)."""
-    from build123d import Solid, import_step
-    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeSolid
-    from OCP.BRepCheck import BRepCheck_Analyzer
-    import cad_ops as C
-    p = by[CASE]
-    sols, notes = [], []
-    for i, so in enumerate(import_step(str(MR.F.src(p["native_step"]))).solids()):
-        if BRepCheck_Analyzer(so.wrapped).IsValid():
-            sols.append(so.wrapped); continue
-        shells = sorted(so.shells(), key=lambda sh: -abs(Solid(BRepBuilderAPI_MakeSolid(sh.wrapped).Solid()).volume))
-        new = BRepBuilderAPI_MakeSolid(shells[0].wrapped).Solid()
-        assert BRepCheck_Analyzer(new).IsValid(), f"{CASE} solid {i}: outer shell is not a valid solid either"
-        notes.append(f"solid {i}: {len(shells) - 1} void shells dropped, volume {so.volume:.1f} -> {C.volume(new):.1f} mm3")
-        sols.append(new)
-    rec = MR.save(CASE, MR.compound(sols), "purchased")
-    keep = {k: rec[k] for k in ("native_step", "native_step_sha256", "native_solid_count", "native_validity")}
-    keep["held_parts"] = f"invalid vendor solid rebuilt from its outer shell ({TASK}): " + "; ".join(notes)
-    (OUT / "parts" / f"{CASE}.npz").unlink(missing_ok=True)      # the manifest keeps its own (turned) mesh
-    print(CASE, keep["held_parts"], flush=True)
-    return keep
 
 
 def _screw_axis(by, name):
@@ -250,7 +223,7 @@ def build():
     MR.PARTS = OUT / "parts"
     by = _src()
     plate, psleeves, plan = build_plate(MR, by)
-    recs = {CASE: repair_case(MR, by), INDICATOR: build_indicator(MR, by), **seat_nuts(by)}
+    recs = {INDICATOR: build_indicator(MR, by), **seat_nuts(by)}
     new_rows = plate_rows(by, plate, psleeves)
     (OUT / "records.json").write_text(json.dumps(dict(records=recs, new_rows=new_rows, remove=list(REMOVE),
                                                       replace=list(FAN_HOLES), plate_plan=plan), indent=1) + "\n")
@@ -260,7 +233,7 @@ def build():
 def swap_parts(parts):
     """The part list with the held-parts edits applied (idempotent). Without the build output it stays as it was and says so."""
     if not (OUT / "records.json").exists():
-        print(f"WARNING held parts: {(OUT / 'records.json').relative_to(ROOT)} missing, the fan stack, chest indicator, R roll case and "
+        print(f"WARNING held parts: {(OUT / 'records.json').relative_to(ROOT)} missing, the fan stack, chest indicator and "
               f"the stale front-shell screws stay as they were; run `.venv/bin/python -B robot/body/assembly/held_parts.py build` ({TASK})")
         return parts
     d = json.loads((OUT / "records.json").read_text())
@@ -272,8 +245,7 @@ def swap_parts(parts):
             continue
         if p["name"] in d["records"]:
             q = dict(p); q.update(d["records"][p["name"]]); q.pop("placement_offset_mm", None)
-            if p["name"] != CASE:
-                q.pop("native_step_offset_mm", None)
+            q.pop("native_step_offset_mm", None)
             res.append(q)
         else:
             res.append(p)
