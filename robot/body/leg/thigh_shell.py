@@ -69,16 +69,16 @@ CFG = BOM_CONFIG.section("thigh-shell")   # configured values: robot/body/leg/th
 STEEL = BOM_CONFIG.density_g_mm3(CFG["HARDWARE_MATERIAL"])   # g/mm3 of the screws, washers and sleeves this builder writes
 STEEL_BASIS = f"mesh volume x {STEEL * 1e3:g} g/cm3 ({CFG['HARDWARE_MATERIAL']}, robot/body/leg/thigh_shell.bom.yaml config HARDWARE_MATERIAL)"
 GAP, WALL = CFG["GAP"], CFG["WALL"]
-Z0, TOP_Z = CFG["Z0"], CFG["TOP_Z"]
-WINDOW = CFG["WINDOW"]
+Z0, TOP_Z = 116.0, 206.5            # tube from just above the knee case's bottom (z 113) to the top; edges cut by edge_cut()
+WINDOW = 5.0                         # each station hulls the sections within +- WINDOW mm (no waviness)
 ROLL_RANGE = tuple(BOM_CONFIG.value("thigh-shell", "ROLL_SWEEP_DEG"))   # design sweep of the Stage 5 slot, not the joint range
 CLEAR = CFG["CLEAR"]
 NTH = 144
-CENTRE = np.array(CFG["CENTRE"])
+CENTRE = np.array([55.0, 5.0])       # polar frame of the stations, radial grid and edges (the skin's own centre is SURF cx, cy)
 COVERED = CFG["COVERED"]
 # (the knee output horn is on R_shin and ends at z 132.4, below Z0: it is not covered; hulling it made a lip at the knee end)
-TODAY = CFG["TODAY"]
-NAMES = CFG["NAMES"]
+TODAY = ["R_thigh_front_hard_cover", "R_thigh_back_hard_cover"]   # the hard covers the shells replace (and their L twins)
+NAMES = ["R_thigh_shell_front", "R_thigh_shell_back"]
 
 
 def shell_material(name):
@@ -134,9 +134,9 @@ def arm_hub_points(z):
 # (2026-11-18: about 165 per-station values plus 17 shaping constants).
 SURF_Z = CFG["SURF_Z"]
 SURF = CFG["SURF"]
-RING = CFG["RING"]
+RING = ["cx", "cy", "a", "b_front", "b_back", "n", "n_back"]   # the ring parameters, in the column order of the spline rings
 SURF_Z_MID = CFG["SURF_Z_MID"]
-SURF_N = dict(min=2.05, round_max=2.6, front_max=3.6, back_max=4.2, cy=(4.5, 6.7))
+SURF_N = CFG["SURF_LIMITS"]          # fit-surface: exponent and centre limits of the skin
 DZ_ST = 1.0                        # ring spacing (and requirement stations) along z
 
 
@@ -177,10 +177,10 @@ def _spline_basis(zk, z, nu=0):
 # n_back) keeps the spline: the back's lower edge stays near z 150, where the shin back cover meets it at full flexion. The
 # approved upper skin (SURF, 25 values) is unchanged above z 171 (sides) / 166 (front); 5 values more for the lower section.
 LOW_Z_BOT = CFG["LOW_Z_BOT"]
-LOW_X = CFG["LOW_X"]
+LOW_X = [17.8, 86.2]                 # outer x extents at the bottom (shin covers' outer outline at z 114: 17.78 .. 86.16)
 LOW_FRONT_Z = CFG["LOW_FRONT_Z"]
 LOW_FRONT = dict(b_front=23.19, n=2.73)
-LOW_Z_EXT = CFG["LOW_Z_EXT"]
+LOW_Z_EXT = [160.0, 185.0]           # the spline's widest ring (x min / x max extremes) is searched in this band
 
 
 def _smoothstep(s):
@@ -469,7 +469,7 @@ def dilated(m, vox=0.5, faces=None, clear=None):
 CELL_PARTS = CFG["CELL_PARTS"]
 CELL_MIN = CFG["CELL_MIN"]
                                   # the front shell's inboard top came to 0.816 mm in the climb step [-85, -30, -30, 95])
-CELL_DENT_AIM, CELL_DENT_GAIN = CFG["CELL_DENT_AIM"], CFG["CELL_DENT_GAIN"]
+CELL_DENT_AIM, CELL_DENT_GAIN = CELL_MIN + 0.25, 1.5   # the dent aims at this distance; radial dent = gain x shortfall (the skin's normal is
                                             # tilted ~40 deg off radial up there, a radial move only partly opens the gap)
 
 
@@ -537,8 +537,8 @@ KNEE_RANGE = tuple(BOM_CONFIG.joint_range("R_knee"))   # knee flexion the shell 
 PITCH_RANGE, ROLL_SWEEP = CFG["PITCH_RANGE"], CFG["ROLL_SWEEP"]
 KNEE_PARTS = CFG["KNEE_PARTS"]
 TOP_PARTS = CFG["TOP_PARTS"]
-RIM_R_MAX = CFG["RIM_R_MAX"]
-RIM_DPSI = CFG["RIM_DPSI"]
+RIM_R_MAX = 80.0                     # rim radius about the roll axis where the green connector never comes (beyond the shell)
+RIM_DPSI = 0.6                       # the rim radius grows at most this many mm per degree about the roll axis (smooth ramps)
 
 
 def _rel(body, link, dq):
@@ -654,11 +654,11 @@ def green_rim(body):
 # side of the free space at every angle (same CLEAR as before). The covered parts' tops (roll case 200.1, yellow arm hubs
 # 202.4) stand up to 16 mm above it (as before at the slots; now all round); fabric covers them. Values chosen from the
 # look (drawing-sheets/roll-flip/thigh-shell-top-before / -after.png, thigh_shell_views.py top).
-EDGE_K = CFG["EDGE_K"]
+EDGE_K = 3                           # Fourier harmonics of the top edge when TOP_EDGE_KNOTS is [] (was 5)
 TOP_PEAK_CAP = CFG["TOP_PEAK_CAP"]
 TOP_DIP_CAP = CFG["TOP_DIP_CAP"]
 TOP_SLOPE_MAX = CFG["TOP_SLOPE_MAX"]
-TOP_RING_Z = CFG["TOP_RING_Z"]
+TOP_RING_Z = 190.0                   # the arc length round the outer skin is taken at this height (the roll axis, mid-band)
 TOP_EDGE_KNOTS = CFG["TOP_EDGE_KNOTS"]   # [] = the Fourier edge (EDGE_K harmonics); else a periodic spline through these angles
 TOP_EDGE_CURV = CFG["TOP_EDGE_CURV"]
 # Knee edge (owner 2026-11-23: "the shells can go as close together so that at the maximum knee they basically touch";
@@ -678,7 +678,7 @@ KNEE_EDGE_KNOTS = CFG["KNEE_EDGE_KNOTS"]
                                   # (the shell's bottom spans y -18.8 .. 35; constant beyond the end knots)
 KNEE_EDGE_CURV = CFG["KNEE_EDGE_CURV"]
                                   # (0.25 hugged the requirement closer, median excess 0.71 vs 1.11 mm, with an S-wave about the hub)
-KNEE_EDGE_Z = CFG["KNEE_EDGE_Z"]
+KNEE_EDGE_Z = [116.0, 166.0]         # height band of the shell wall the knee-edge requirement is taken over
 KNEE_EDGE_DZ = 0.1                # ring spacing in z there (the requirement is the highest wall point closer than COVER_GAP)
 
 
@@ -857,7 +857,7 @@ def skin_point_normal(th, z):
     return P, nrm
 
 
-SPLIT_LAND_MM = CFG["SPLIT_LAND_MM"]
+SPLIT_LAND_MM = 1.2                  # level land on the back half's knee-edge corner at the split (blunts a knife edge)
 EDGE_OUT, EDGE_IN = 1.5, WALL + 1.0   # the edge faces run along the skin normal this far outside / inside the outer skin
 
 
@@ -1004,7 +1004,9 @@ def edge_on_skin(th, z_e, lo=105.0, hi=175.0):
 # frame) or of the core (torso frame) over the design poses: the HIP_POSE_SET library poses plus both declared ends of each
 # HIP_RANGE_JOINTS joint. Wall points under HIP_Z_MIN are reported, never used (the edge only moves at the top).
 HIP_CLEAR, HIP_POSE_SET, HIP_RANGE_JOINTS = CFG["HIP_CLEAR"], CFG["HIP_POSE_SET"], CFG["HIP_RANGE_JOINTS"]
-HIP_Z_MIN, HIP_EDGE_MARGIN, HIP_SAMPLE_MM2 = CFG["HIP_Z_MIN"], CFG["HIP_EDGE_MARGIN"], CFG["HIP_SAMPLE_MM2"]
+HIP_Z_MIN = 165.0                    # wall points below this height do not move the top edge (reported as below_z_min_not_used)
+HIP_EDGE_MARGIN = 0.3                # mm the edge stays under the lowest such point (wall points are sampled about 0.6 mm apart)
+HIP_SAMPLE_MM2 = 0.4                 # mm2 of tube surface per sampled wall point
 
 
 def hip_design_poses():
@@ -1149,7 +1151,7 @@ def build():
                                          points_short_over_0_2mm=int((margin < -0.2).sum()))
     print("skin containment", edge_info["skin_containment"], flush=True)
     print(f"tube + smooth edges ({time.time() - t0:.0f}s)", flush=True)
-    # bosses / holes at the Stage 4 posts: boss r 4.8 from the post tip out, a steel sleeve bore through it and a 90-deg
+    # bosses / holes at the Stage 4 posts: boss r BOSS_R from the post tip out, a steel sleeve bore through it and a 90-deg
     # countersink for an ISO 10642 M3 head, flush with the outer surface or sunk below it (post_fit, post_screws)
     posts = shell_posts(th, zs, ro)
     s4 = body.mesh("R_thigh_roll_flip")
@@ -1158,12 +1160,12 @@ def build():
         x, z, tip, sg, y_out = q["x"], q["z"], q["tip_y"], q["sg"], q["skin_y"]
         q["fit"] = post_fit(q, s4)
         y0, y1 = sorted((tip + sg * BOSS_SEAT_RECESS, y_out + sg * 2.0))   # boss end clear of the post tip: the sleeve seats
-        bosses.append(trimesh.creation.cylinder(4.8, y1 - y0, sections=48, transform=_ty(x, (y0 + y1) / 2, z)))
+        bosses.append(trimesh.creation.cylinder(BOSS_R, y1 - y0, sections=48, transform=_ty(x, (y0 + y1) / 2, z)))
         # a boss that runs within BOSS_WEB_GAP of the side wall left a V-crevice under one line width (0.02-0.4 mm, it
         # fuses in print): a web from the boss to the wall, BOSS_WEB_H high, fills it
         for dx in (1.0, -1.0):
             hits = kit.tm(shell).ray.intersects_location([[x, 0.5 * (y0 + y1), z]], [[dx, 0.0, 0.0]])[0]
-            if len(hits) and np.min(np.abs(hits[:, 0] - x)) - 4.8 < BOSS_WEB_GAP:
+            if len(hits) and np.min(np.abs(hits[:, 0] - x)) - BOSS_R < BOSS_WEB_GAP:
                 xa, xb = sorted((x, x + dx * 12.0))
                 bosses.append(trimesh.creation.box(bounds=[[xa, y0, z - BOSS_WEB_H / 2], [xb, y1, z + BOSS_WEB_H / 2]]))
         holes.append(trimesh.creation.cylinder(SLEEVE_R, 40.0, sections=48, transform=_ty(x, tip + sg * 15.0, z)))
@@ -1173,14 +1175,14 @@ def build():
     shell = (shell + boss) - M.Manifold.batch_boolean([kit.mf(h) for h in holes], M.OpType.Add)
     edge_info["cell_dent"] = rings.get("cell_dent")
     # halves, today's split (front y < 7.7, back y > 8.3) and today's knee cuts
-    front = shell ^ kit.mf(trimesh.creation.box(bounds=[[-50, -100, Z0], [150, 7.7, 300]]))
-    back = shell ^ kit.mf(trimesh.creation.box(bounds=[[-50, 8.3, Z0], [150, 100, 300]]))
+    front = shell ^ kit.mf(trimesh.creation.box(bounds=[[-50, -100, Z0], [150, SPLIT_Y[0], 300]]))
+    back = shell ^ kit.mf(trimesh.creation.box(bounds=[[-50, SPLIT_Y[1], Z0], [150, 100, 300]]))
     # the knee edge rises steeply where the side walls meet the split (slope ~1.3 at y 8.3): the back half's corner there
     # was a 37 deg knife (0.01 mm wall over 6 mm2); a level land SPLIT_LAND_MM above the edge's height at the split blunts it
-    yl = np.linspace(8.3, 20.0, 1171); z0 = float(z_e(np.array([8.3]))[0])
+    yl = np.linspace(SPLIT_Y[1], 20.0, 1171); z0 = float(z_e(np.array([SPLIT_Y[1]]))[0])
     y1 = float(yl[np.argmax(z_e(yl) >= z0 + SPLIT_LAND_MM)])
-    back = back - kit.mf(trimesh.creation.box(bounds=[[-50, 8.3 - 1.0, Z0 - 10.0], [150, y1, z0 + SPLIT_LAND_MM]]))
-    edge_info["knee_edge"]["back_split_land"] = dict(z=round(z0 + SPLIT_LAND_MM, 2), y=[8.3, round(y1, 2)])
+    back = back - kit.mf(trimesh.creation.box(bounds=[[-50, SPLIT_Y[1] - 1.0, Z0 - 10.0], [150, y1, z0 + SPLIT_LAND_MM]]))
+    edge_info["knee_edge"]["back_split_land"] = dict(z=round(z0 + SPLIT_LAND_MM, 2), y=[SPLIT_Y[1], round(y1, 2)])
     out = {}
     for name, part in zip(NAMES, (front, back)):
         mm = kit.tm(part)
@@ -1205,7 +1207,7 @@ def build():
     keep += hw_rows
     for nm, r in out.items():
         keep.append(dict(name=nm, owning_link=f"{nm[0]}_roll_link", role="body_shell", mesh=r["mesh"], mesh_sha256=r["mesh_sha256"],
-                         mesh_units="mm", bounds_mm=r["bounds_mm"], mass_kg=round(r["mass_g"] / 1000, 5), color=[47, 111, 208, 255],
+                         mesh_units="mm", bounds_mm=r["bounds_mm"], mass_kg=round(r["mass_g"] / 1000, 5), color=list(CFG["SHELL_COLOR"]),
                          material=f"{r['material']} hard-shell cover (process.material of the part's print setting)",
                          mass_basis=f"closed mesh volume x {r['density_g_cm3']:g} g/cm3 ({r['material']}, checks/data/materials.json)",
                          roll_flip="blue thigh shell (thigh_shell.py)"))
@@ -1232,7 +1234,9 @@ def build():
 # length, point included); flush heads first, then the shortest length; a head sinks below the skin (counterbore over the
 # countersink) only when no standard length fits flush. stack = head top to the nut's near face, reference = nut height.
 SLEEVE_R, SLEEVE_BORE_R = CFG["SLEEVE_R"], CFG["SLEEVE_BORE_R"]
-BOSS_WEB_GAP, BOSS_WEB_H = CFG["BOSS_WEB_GAP"], CFG["BOSS_WEB_H"]
+BOSS_R = CFG["BOSS_R"]
+SPLIT_Y = CFG["SPLIT_Y"]             # front half y < SPLIT_Y[0], back half y > SPLIT_Y[1]
+BOSS_WEB_GAP, BOSS_WEB_H = 1.5, 8.0  # mm: boss-to-wall gap that gets a web, web height
 BOSS_SEAT_RECESS = CFG["BOSS_SEAT_RECESS"]
                                   # steel seats on the post: the boss end is a ceiling printed on support (up -y / +y), too rough
                                   # to locate the shell (overhang check: 113 mm2 of supported face on the posts)
@@ -1242,7 +1246,7 @@ HEAD_BELOW_SKIN = CFG["HEAD_BELOW_SKIN"]
                                   # at the axis stood 1.51 / 0.78 mm proud at front_2 / back_2)
 CB_SEAT_CHAMFER = CFG["CB_SEAT_CHAMFER"]
                                   # seat meets the sloping skin with an even lip instead of a 0.3 mm knife edge on its shallow side
-HEAD_DISC_R = CFG["HEAD_DISC_R"]
+HEAD_DISC_R = [0.0, 1.2, 2.3, 3.36]  # radii (mm) the skin is sampled at over the head disc (dk/2 = 3.36)
 CS_HEAD, NUT_STD, THREAD = CFG["CS_HEAD"], CFG["NUT_STD"], CFG["THREAD"]
 
 
@@ -1395,7 +1399,7 @@ def post_screws(posts, body):
                              mass_kg=round(float(ms.volume) * STEEL / 1000.0, 7),
                              material=f"{CS_HEAD} {lbl} (hex socket countersunk, head flush with the shell skin) into the {NUT_STD} M3 nut in the "
                                       f"Stage 4 post; head dk {head['dk']} (theoretical) x k {head['k']}, shank dia 3, {pt} mm point (envelope)",
-                             color=[195, 204, 214, 255], display_group="mechanism", display_groups=["mechanism"],
+                             color=list(CFG["SCREW_COLOR"]), display_group="mechanism", display_groups=["mechanism"],
                              overlay_id="actuators_and_hardware", parent_assembly="complete_fdm_ape_body_assembly",
                              inspection_reference=False, mass_basis=STEEL_BASIS,
                              roll_flip="generated from the shell's countersink and the post's nut by thigh_shell.py post_screws",
@@ -1410,7 +1414,7 @@ def post_screws(posts, body):
                              role="fastener_proxy", **R.save_npz(nn, mn), volume_mm3=round(float(mn.volume), 3),
                              mass_kg=round(float(mn.volume) * STEEL / 1000.0, 7),
                              material=f"{NUT_STD} M3 hex nut (s {nut['s']}, m {nut['m']}) in the Stage 4 post's captive-nut pocket, against its tip wall",
-                             color=[220, 185, 75, 255], display_group="mechanism", display_groups=["mechanism"],
+                             color=list(CFG["NUT_COLOR"]), display_group="mechanism", display_groups=["mechanism"],
                              overlay_id="actuators_and_hardware", parent_assembly="complete_fdm_ape_body_assembly",
                              inspection_reference=False, mass_basis=STEEL_BASIS,
                              roll_flip="generated at the post by thigh_shell.py post_screws"))
@@ -1421,7 +1425,7 @@ def post_screws(posts, body):
             ms = kit.mirror_x(sm) if side == "L" else sm
             rows.append(dict(name=nm_, owning_link=f"{side}_roll_link", role="compression_limit_sleeves", **R.save_npz(nm_, ms),
                              volume_mm3=round(float(ms.volume), 3), mass_kg=round(float(ms.volume) * STEEL / 1000.0, 6),
-                             color=[215, 222, 230, 255], mass_basis="304 SS sleeves, " + STEEL_BASIS,
+                             color=list(CFG["SLEEVE_COLOR"]), mass_basis="304 SS sleeves, " + STEEL_BASIS,
                              material=f"304 stainless tube dia {2 * SLEEVE_R:g} / {2 * SLEEVE_BORE_R:g}, pressed into the shell boss, outer end "
                                       "countersunk 90 deg (hand countersink to the OD) so the screw head bears on it",
                              roll_flip="generated at the posts by thigh_shell.py post_screws"))

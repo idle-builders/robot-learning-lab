@@ -31,18 +31,51 @@ parts:
   name: R_hip_yaw_to_pitch_combined
   make_buy: make
   quantity: 1
+  notes: 'Counts that reflect the design (measured on the R part 2026-11-28, run hip-yaw-final; L mirrors it): overhang beyond 70 deg
+    641 mm2, 7 floating ceilings and 311 mm2 of support standing on the part - the deck disc, the collars and the hub pocket hang over
+    the bed in every one of the six print directions (up +y has the least, see process._doc); 15.9 mm2 of that support touches the case
+    face (9.3) and a sleeve bore. Bed: 61.9 mm2 on the front arm''s rounded end, the centre of mass 6.8 mm outside it at 25.7 mm height
+    (brim). Holes: the 7 pressed-sleeve bores and the 2 arm-floor bores round the hip piece''s locating sleeves lie across the layers and
+    stay round (press / locating fits; their roofs bridge 3.6-4.7 mm); the 2 arm-roof screw bores are teardrops. Heat: 381 mm2 face
+    contact with the hip pitch ST3025 case, 100 C margin to the PAHT-CF HDT at 1.8 MPa at the 70 C worst-case case temperature (margin to
+    Tg 0 C). Press: front M2 sleeves 86.7 % spacer support (the case-side face round them is the plate''s, a 1.8 mm round notch 19.7 %
+    wall), the -x yaw sleeve 88.1 % (its collar stands past the deck disc). Geometry: the two 47.9 deg concave edges where the refit
+    gussets meet the deck''s underside (x 68.5, z 262.75) take no OCC fillet (1.0 / 0.5 / 0.25 mm) and a 24 deg fill there split the
+    corner cut into slivers. Edges: 297 free sharp edges (1162 mm) remain on the refit B-rep: a generic rounding pass (r 0.4 / 0.25 /
+    0.15 on 283 candidates away from every mate) rounded 114 and left 280 sharp with 20 new micro-edges, r 0.4 alone 327; rounding
+    this part all over takes a rebuild on the design kit (connector shape with bevel_3d), not edits of the refit. Walls: 1.0 mm edge
+    reading at the arm''s nut-slot mouth (the roof under the arm''s 1.5 mm edge round).'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
+    up: +y
     layer_normal_axes:
-    - x
-    up: -x
+    - y
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''YZ Lateral Wall / XY Top Deck Bed (layer normal X)''; chosen by bed contact, then least overhang
-      (bed mm2, overhang>45deg mm2) {''+x'': (13.7, 1528.2), ''-x'': (72.1, 1492.7)}'
-    seeded_keys:
-    - up
+    _doc: 'up +y chosen 2026-11-28 (T-zqs8fr) from the six axis directions on the part as built (print checks + FEM, R side; L mirrors
+      x, so the same +y): +y beyond-limit overhang 673 mm2 (-x 956, +x 1230, -z 714, +z 735, -y 652 but a 50.9 mm bridge over the 40 mm
+      limit), floating ceilings 23 mm2 (-x 440: the plate''s whole outboard face floated 12.6 mm over the bed), support 2.30 g (-x 2.75,
+      -z 2.02), bed 64.5 mm2 (-x 73.5, -z 248); FEM layer normal y = x: heavy 6 kg 1.5 g p99 strength ratio 1.51, layer ratio 8.22,
+      displacement 2.74 mm, against layer normal z (the -z / +z prints) layer ratio 2.33 and 4.24 mm: the plate''s bending then pulls
+      across the layers (design kit: layers not peeled by the main load). Costs: the bed contact is small (brim) and 11 hardware holes
+      lie across the layers.'
+  fit_classes:
+    R_hip_yaw_to_pitch_combined_steel_sleeves:
+      class: press
+      doc: pressed 304 sleeves (4.5 x 3.2, 3.6 x 2.2) in printed bores of their outer diameter (0 mm in CAD; the press interference comes from the printer's hole offset)
+    R_yaw_upper_horn_reference:
+      class: press
+      doc: the hub's top face clamped on the horn face by the 4 M3 (0 mm gap seated)
+    R_hip_pitch_ST3025_case:
+      class: press
+      doc: the plate's pads clamped on the case's main face by the 3 M2 (seated; CAD 0.012 mm)
+    R_hip_cheek_shell:
+      class: press
+      doc: the mount arms' undersides clamped on the hip piece's bosses by the 2 M3 countersunk (seated; CAD 0.007 mm)
+    R_hip_cheek_shell_steel_sleeves:
+      class: slide
+      doc: 'the arm floor''s bore round the hip piece''s pressed sleeve, which locates the piece (pelvis_form.bom.yaml MOUNT_ARM_SLEEVE_CLEAR 0.1 mm radial)'
   fem:
     _doc: 'Motor-refit hip yaw to pitch (old fem_refit PARTS[''hip_yaw_to_pitch''], fem_upper_hip stage 6). Support: the hip-yaw horn''s 4 M3x14
       screws; load: the hip pitch servo case (ST3025). Link not shifted: manifest frame = old frame.'
@@ -71,7 +104,7 @@ parts:
         mate:
         - R_hip_pitch_ST3025_case
         gap_mm: 0.5
-        r_max_mm: 1.6
+        r_max_mm: 1.85
         rim_mm: 2.0
       rigid: true
     load_cases:
@@ -118,7 +151,7 @@ parts:
             mate:
             - R_hip_pitch_ST3025_case
             gap_mm: 0.5
-            r_max_mm: 1.6
+            r_max_mm: 1.85
             rim_mm: 2.0
     convergence:
       manifest: 'artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json sha256 df7d03a5e2610e97 (parts unchanged vs 068f643641fe3695
@@ -166,8 +199,8 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.6x2.2x2.25
-    name: 304 steel compression sleeve 3.6 x 2.2 x 2.25 mm (outer x inner x length)
+  - line: sleeve:3.6x2.2x2.14
+    name: 304 steel compression sleeve 3.6 x 2.2 x 2.14 mm (outer x inner x length)
     quantity: 3
     make_buy: buy
     spec:
@@ -175,7 +208,7 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 3.6
       inner_dia_mm: 2.2
-      length_mm: 2.25
+      length_mm: 2.14
     supplier: unknown
     part_number: unknown
   - line: sleeve:4.5x3.2x13
@@ -197,18 +230,51 @@ parts:
   name: L_hip_yaw_to_pitch_combined
   make_buy: make
   quantity: 1
+  notes: 'Counts that reflect the design (measured on the R part 2026-11-28, run hip-yaw-final; L mirrors it): overhang beyond 70 deg
+    641 mm2, 7 floating ceilings and 311 mm2 of support standing on the part - the deck disc, the collars and the hub pocket hang over
+    the bed in every one of the six print directions (up +y has the least, see process._doc); 15.9 mm2 of that support touches the case
+    face (9.3) and a sleeve bore. Bed: 61.9 mm2 on the front arm''s rounded end, the centre of mass 6.8 mm outside it at 25.7 mm height
+    (brim). Holes: the 7 pressed-sleeve bores and the 2 arm-floor bores round the hip piece''s locating sleeves lie across the layers and
+    stay round (press / locating fits; their roofs bridge 3.6-4.7 mm); the 2 arm-roof screw bores are teardrops. Heat: 381 mm2 face
+    contact with the hip pitch ST3025 case, 100 C margin to the PAHT-CF HDT at 1.8 MPa at the 70 C worst-case case temperature (margin to
+    Tg 0 C). Press: front M2 sleeves 86.7 % spacer support (the case-side face round them is the plate''s, a 1.8 mm round notch 19.7 %
+    wall), the -x yaw sleeve 88.1 % (its collar stands past the deck disc). Geometry: the two 47.9 deg concave edges where the refit
+    gussets meet the deck''s underside (x 68.5, z 262.75) take no OCC fillet (1.0 / 0.5 / 0.25 mm) and a 24 deg fill there split the
+    corner cut into slivers. Edges: 297 free sharp edges (1162 mm) remain on the refit B-rep: a generic rounding pass (r 0.4 / 0.25 /
+    0.15 on 283 candidates away from every mate) rounded 114 and left 280 sharp with 20 new micro-edges, r 0.4 alone 327; rounding
+    this part all over takes a rebuild on the design kit (connector shape with bevel_3d), not edits of the refit. Walls: 1.0 mm edge
+    reading at the arm''s nut-slot mouth (the roof under the arm''s 1.5 mm edge round).'
   process:
     printer: Bambu X2D
-    up: +x
     material: Bambu PAHT-CF
+    up: +y
+    layer_normal_axes:
+    - y
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''YZ Lateral Wall / XY Top Deck Bed (layer normal X)''; chosen by bed contact, then least overhang
-      (bed mm2, overhang>45deg mm2) {''+x'': (72.1, 1492.7), ''-x'': (13.7, 1528.2)}; material from manifest text ''Bambu PAHT-CF / PA12-CF (1.22
-      g/cm3) or PETG-CF (1.25 g/cm3)'''
-    seeded_keys:
-    - up
-    - material
+    _doc: 'mirror of the R setting: up +y chosen 2026-11-28 with the R part''s (T-zqs8fr) from the six axis directions on the part as built (print checks + FEM, R side; L mirrors
+      x, so the same +y): +y beyond-limit overhang 673 mm2 (-x 956, +x 1230, -z 714, +z 735, -y 652 but a 50.9 mm bridge over the 40 mm
+      limit), floating ceilings 23 mm2 (-x 440: the plate''s whole outboard face floated 12.6 mm over the bed), support 2.30 g (-x 2.75,
+      -z 2.02), bed 64.5 mm2 (-x 73.5, -z 248); FEM layer normal y = x: heavy 6 kg 1.5 g p99 strength ratio 1.51, layer ratio 8.22,
+      displacement 2.74 mm, against layer normal z (the -z / +z prints) layer ratio 2.33 and 4.24 mm: the plate''s bending then pulls
+      across the layers (design kit: layers not peeled by the main load). Costs: the bed contact is small (brim) and 11 hardware holes
+      lie across the layers.'
+  fit_classes:
+    L_hip_yaw_to_pitch_combined_steel_sleeves:
+      class: press
+      doc: pressed 304 sleeves (4.5 x 3.2, 3.6 x 2.2) in printed bores of their outer diameter (0 mm in CAD; the press interference comes from the printer's hole offset)
+    L_yaw_upper_horn_reference:
+      class: press
+      doc: the hub's top face clamped on the horn face by the 4 M3 (0 mm gap seated)
+    L_hip_pitch_ST3025_case:
+      class: press
+      doc: the plate's pads clamped on the case's main face by the 3 M2 (seated; CAD 0.012 mm)
+    L_hip_cheek_shell:
+      class: press
+      doc: the mount arms' undersides clamped on the hip piece's bosses by the 2 M3 countersunk (seated; CAD 0.007 mm)
+    L_hip_cheek_shell_steel_sleeves:
+      class: slide
+      doc: 'the arm floor''s bore round the hip piece''s pressed sleeve, which locates the piece (pelvis_form.bom.yaml MOUNT_ARM_SLEEVE_CLEAR 0.1 mm radial)'
   fem:
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x
       negated, stall case about the L joint with the R magnitude, mesh size and materials as R. Checked by fem_setup on the left part. The R setup''s own
@@ -239,7 +305,7 @@ parts:
         mate:
         - L_hip_pitch_ST3025_case
         gap_mm: 0.5
-        r_max_mm: 1.6
+        r_max_mm: 1.85
         rim_mm: 2.0
       rigid: true
     load_cases:
@@ -287,8 +353,8 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.6x2.2x2.25
-    name: 304 steel compression sleeve 3.6 x 2.2 x 2.25 mm (outer x inner x length)
+  - line: sleeve:3.6x2.2x2.14
+    name: 304 steel compression sleeve 3.6 x 2.2 x 2.14 mm (outer x inner x length)
     quantity: 3
     make_buy: buy
     spec:
@@ -296,7 +362,7 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 3.6
       inner_dia_mm: 2.2
-      length_mm: 2.25
+      length_mm: 2.14
     supplier: unknown
     part_number: unknown
   - line: sleeve:4.5x3.2x13
@@ -354,79 +420,70 @@ compose:                           # edits of the manifest composed by roll_flip
   needs: [hip-yaw-screws]
   notes: the edited hip yaw-to-pitch connector + sleeves (T-v3kzs4)
 config:
-  # robot/body/motor-refit/hip_yaw_screws.py module constants (moved 2026-11-24)
-  PART:
-    value: hip_yaw_to_pitch_combined
-  SLEEVES:
-    value: hip_yaw_to_pitch_combined_steel_sleeves
+  # robot/body/motor-refit/hip_yaw_screws.py: the design decisions of the edited yaw-to-pitch bracket (sleeve sizes, walls,
+  # clearances, rounds, materials). Its construction internals (facts of the refit STEP it edits: hub axis, faces, refit
+  # holes; the offsets of its own cut boxes; part names) stay in the script (owner 2026-11-24; reviewed 2026-11-28).
   R_SLEEVE_YAW:
     value: [2.25, 1.6]
-    doc: = (4.5 / 2, 3.2 / 2). OD / ID of the 304 tube for M3 (standard-parts sleeve.bore_for)
+    unit: mm [outer, inner] radius
+    doc: 304 steel sleeve under each yaw-horn M3 (4.5 x 3.2, standard-parts sleeve.bore_for), pressed into the deck down to the head seat.
   R_SLEEVE_FRONT:
     value: [1.8, 1.1]
-    doc: = (3.6 / 2, 2.2 / 2). M2
+    unit: mm [outer, inner] radius
+    doc: 304 steel sleeve under each front M2 into the hip pitch case (3.6 x 2.2), through the plate from the case face to the head seat.
   COLLAR_R:
     value: 4.9
-    doc: 'printed collar under the deck: carries the lower end of a yaw sleeve, flat counter face to R 5 for the press'
+    unit: mm
+    doc: 'printed collar under the deck round each yaw sleeve''s lower end: a flat counter face to R 5 for the press.'
   COLLAR_DISC_R:
     value: 9.0
-    doc: 'joins the four collars into one layer (diagonal pairs stand 9.9 apart: 0.1 mm slots); 0.85 mm inside the window walls (9.85 off the hub axis), so it meets each collar clear of a wall'
-  DECK_BOTTOM:
-    value: 262.75
-  FRONT_PAD_R:
-    value: 3.05
-    doc: 'pad wall round the sleeve: 3.05 - 1.8 = 1.25 mm >= 2 lines (0.62)'
-  LATTICE_TOP:
-    value: 250.0
-    doc: 'the refit''s flat top of the front lattice (250.0012) is raised to the crown of the outer front pads (z 247.006 + 3.05): one plane, 1.25 mm over the sleeves'
-  FRONT_TOP:
-    value: 250.056
-    doc: 'the refit''s flat top of the front lattice (250.0012) is raised to the crown of the outer front pads (z 247.006 + 3.05): one plane, 1.25 mm over the sleeves'
-  YAW_NOTCH_R:
-    value: 3.25
-    doc: 'window edges at y -7.85 / 11.85 sit 0.1 mm off a yaw screw head (R 2.75): a 0.5 mm clear pocket in the wall, up to the collar''s underside'
-  YAW_NOTCH_Z:
-    value: [258.25, 261.75]
-    doc: 'window edges at y -7.85 / 11.85 sit 0.1 mm off a yaw screw head (R 2.75): a 0.5 mm clear pocket in the wall, up to the collar''s underside'
-  WINDOW_WALL_Y:
-    value: [-7.85, 11.85]
-    doc: the refit's key-window walls (inner faces), 9.85 off the hub axis on each side; the window-side yaw screws stand 2.85 inside them
-  REFIT_WALL_X:
-    value: 55.8
-    doc: the refit's -x face of those walls (and of the deck's corners beside them)
+    unit: mm
+    doc: 'disc that joins the four collars into one layer (the diagonal collars stand 9.9 apart: 0.1 mm slots); 0.85 mm inside the window walls, so it meets each collar clear of a wall.'
   COLLAR_BOSS_H:
     value: 1.0
-    doc: 'the -x collar stands 1.35 mm past the deck disc: raised this much above the deck bottom, it is a 2.0 mm wall there (1.0 mm lip before)'
+    unit: mm
+    doc: 'how far the -x collar, which stands 1.35 mm past the deck disc, rises above the deck''s underside: a 2.0 mm wall there (a 1.0 mm lip before).'
+  FRONT_PAD_R:
+    value: 3.05
+    unit: mm
+    doc: 'pad radius round each front sleeve on the case face: 1.25 mm wall (>= 2 lines of 0.62) round the 1.8 mm sleeve.'
+  YAW_NOTCH_R:
+    value: 3.25
+    unit: mm
+    doc: 'head pocket in the key-window walls beside the two window-side yaw screws: 0.5 mm clear of the M3 head (R 2.75; the wall stood 0.1 mm off it).'
   HUB_R:
     value: 3.45
-    doc: 'deck: hub pocket (refit 4.2) and outer disc (refit 10.0) leave 1.30 mm walls (>= 2 lines) round the yaw bores, which sit 7.0 from the hub axis'
+    unit: mm
+    doc: 'hub pocket in the deck (refit 4.2): 1.30 mm wall (>= 2 lines) inside the yaw bores, which sit 7.0 mm from the hub axis.'
   DECK_R:
     value: 10.55
-    doc: 'deck: hub pocket (refit 4.2) and outer disc (refit 10.0) leave 1.30 mm walls (>= 2 lines) round the yaw bores, which sit 7.0 from the hub axis'
-  HUB:
-    value: [59.0, 2.0]
-  YAW_TOP:
-    value: 274.75
-  FILL_TOP:
-    value: 251.5
-    doc: 'the tongues'' root: a 1.6 mm thick step (x 57.2-58.8) up from the lattice top, the ramp of the refit''s wall ends 0.4 mm thick at 251.5 is part of it'
-  RIB_LEN:
-    value: 7.0
-    doc: 'the refit''s bottom bar (Z 224.2-230) is cut by its own old R 1.7 driver channel and R 1.8 holes at the yaw axes: crescent fins 0.02-0.3 mm thick stay; a box per yaw axis takes them off in clean planes: -y to the old hole''s centre plane (-8.25), +y to the refit''s own inner face beside the hole (y 12.1519, x 55.8-57.55; a cut at 11.6 left a 0.55 mm web, one at the centre 12.25 a 0.1 mm step against that face) flat tab beside each outer front boss (z.1 / z.2), away from the hub axis: more flat counter face for the press anvil (dia 10) where the slab ends'
-  RIB_Z:
-    value: [244.0, 250.0]
-    doc: 'the refit''s bottom bar (Z 224.2-230) is cut by its own old R 1.7 driver channel and R 1.8 holes at the yaw axes: crescent fins 0.02-0.3 mm thick stay; a box per yaw axis takes them off in clean planes: -y to the old hole''s centre plane (-8.25), +y to the refit''s own inner face beside the hole (y 12.1519, x 55.8-57.55; a cut at 11.6 left a 0.55 mm web, one at the centre 12.25 a 0.1 mm step against that face) flat tab beside each outer front boss (z.1 / z.2), away from the hub axis: more flat counter face for the press anvil (dia 10) where the slab ends'
-  RIB_X:
-    value: [56.8, 58.8]
-    doc: 'the refit''s bottom bar (Z 224.2-230) is cut by its own old R 1.7 driver channel and R 1.8 holes at the yaw axes: crescent fins 0.02-0.3 mm thick stay; a box per yaw axis takes them off in clean planes: -y to the old hole''s centre plane (-8.25), +y to the refit''s own inner face beside the hole (y 12.1519, x 55.8-57.55; a cut at 11.6 left a 0.55 mm web, one at the centre 12.25 a 0.1 mm step against that face) flat tab beside each outer front boss (z.1 / z.2), away from the hub axis: more flat counter face for the press anvil (dia 10) where the slab ends'
-  FOOT_CUTS:
-    value: [[[55.0, -8.25, 223.0], [60.5, -3.0, 230.0]], [[56.0, 7.0, 223.0], [60.5, 12.1519, 230.0]]]
-  EAR_CORNER:
-    value: [55.8, 19.0]
-    doc: 'the ear''s outer vertical edge stands 0.30 mm off the spine chassis tab at standing: a 0.6 mm chamfer along the whole edge (no local step) gives the print room'
+    unit: mm
+    doc: 'deck disc round the hub (refit 10.0): 1.30 mm wall outside the yaw bores.'
+  DECK_TOP:
+    value: 265.25
+    unit: mm (z)
+    doc: 'top of the deck plate outside the hub disc (refit 266.75): 1.55 mm under the spine chassis''s flat underside (z 266.80), which runs over the deck at hip yaw -40..-20 and +5..+40 deg (0.05 mm before).'
+  FOOT_ROUND:
+    value: 5.0
+    unit: mm
+    doc: 'round of the plate''s bottom front edge (y -15, z 224.2): 0.29 mm clear of the roll servo case at the library''s climb step (pitch -85, roll -30, yaw +30, knee 95; the sharp edge stood 0.33 mm in it, 0.4 mm3).'
   EAR_CHAMFER:
-    value: 0.6
-    doc: 'the ear''s outer vertical edge stands 0.30 mm off the spine chassis tab at standing: a 0.6 mm chamfer along the whole edge (no local step) gives the print room'
+    value: 1.0
+    unit: mm
+    doc: '45 deg chamfer along the ear''s outer vertical edge: room to the spine chassis tab at standing (0.30 mm without); 0.6 met the R 0.4 edge rounds in 0.28 mm edges.'
+  ARM_EDGE_R:
+    value: 1.5
+    unit: mm
+    doc: round of the hip-piece mount arms' four long edges (design kit, rounded members; the arm end is the bed in the print, up +y).
+  ARM_END_R:
+    value: 1.2
+    unit: mm
+    doc: 'round of each mount arm''s free-end outline, under ARM_EDGE_R so the bed face keeps round corners; 0.22 mm inset 0.5 mm off the bed where it meets the hip piece (elephant foot).'
+  NUT_LIP:
+    value: 0.25
+    unit: mm per side
+    doc: 'captive M3 nut: a lip on each slot wall near the open end stands this far into the slot (0.15 mm over the nut''s flats), so the nut snaps past it and cannot drop out before its screw.'
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
-    doc: Material (robot/body/checks/data/materials.json entry) of steel hardware this builder writes (sleeves, screws, washers) when the part's entry names none.
+    unit: materials.json entry
+    doc: Material of steel hardware this builder writes (sleeves) when the part's entry names none.
