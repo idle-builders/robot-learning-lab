@@ -624,23 +624,17 @@ assembly:
   - id: final_body:p020
     subassembly: final_body
     part: [pelvis_core_back, pelvis_core_back_steel_sleeves]
-    with: [pelvis_core_mount_R_back_low_nut, pelvis_core_mount_L_back_low_nut, pelvis_core_mount_R_back_up_nut, pelvis_core_mount_L_back_up_nut]
+    with: [pelvis_core_mount_R_back_low_nut, pelvis_core_mount_L_back_low_nut, pelvis_core_mount_R_back_up_nut, pelvis_core_mount_L_back_up_nut,
+      upper__cowl_M2_nut_0, upper__cowl_M2_nut_1]
     direction: [0.0, -1.0, 0.0]
     status: designer
     derived: 'designer 2026-11-29 (T-zqs8fr): the four M3 nuts are dropped into the back posts'' pockets of the spine chassis (open upward),
       then the back half goes on from behind along -y with its four pressed sleeves, flush with its boss faces, onto the posts'' ends
-      (option A of the split, owner 2026-11-29, M-mndqec).'
-  - id: final_body:p020c
-    subassembly: final_body
-    part: [upper__cowl_M2_nut_0, upper__cowl_M2_nut_1]
-    direction: [0.0, 1.0, 0.0]
-    after: [final_body:p020]
-    status: designer
-    derived: 'designer 2026-11-29 (T-zqs8fr, request of the Neck & head section T-v7bxz9): the two M2 nuts of the neck''s rear cowl
-      are pressed along +y into their hex pockets in the back half''s nut blocks (CORE_COWL_NUTS, open toward -y, under the top wall
-      behind the neck opening) once the half is on; the cowl''s two M2x10 countersunk then go in along +y from the cowl side with the
-      neck (Neck & head section). Replaces the nuts'' old step final_body:p003 in robot/body/arm/shoulder_shells.bom.yaml (the retired
-      centre back shell held them), which the shoulder session removes.'
+      (option A of the split, owner 2026-11-29, M-mndqec). The two M2 nuts of the neck''s rear cowl (request of the Neck & head section,
+      T-v7bxz9) are pressed along +y into the half''s nut pockets (CORE_COWL_NUTS) on the bench before it goes on, so they go in with
+      it; the cowl''s M2x10 countersunk go in later with the neck. This replaces the nuts'' old step final_body:p003 in
+      robot/body/arm/shoulder_shells.bom.yaml (the retired centre back shell held them), which the shoulder session removes (a
+      separate part step for them measured nothing: hardware goes in `with`).'
   - id: final_body:s021
     subassembly: final_body
     screw: [pelvis_core_mount_R_back_low_M3x10_countersunk, pelvis_core_mount_L_back_low_M3x10_countersunk, pelvis_core_mount_R_back_up_M3x10_countersunk,
