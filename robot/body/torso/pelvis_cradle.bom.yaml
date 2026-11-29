@@ -58,6 +58,43 @@ parts:
       sign
     seeded_keys:
     - up
+  fit_classes:
+    Honeycomb_Cell_09_Lower_Pelvis_R:
+      class: slide
+      doc: 'lid pads CORE_CELL_PAD gap 0.18 over cell 09 (designer 2026-11-29, T-zqs8fr); reads 0.18'
+    Honeycomb_Fin_09_Lower_Pelvis_R:
+      class: slide
+      doc: 'the fin strip''s slot in the lid; reads 0.30'
+    Honeycomb_Fin_06_Upper_Core_L:
+      class: loose
+      doc: 'fin slot; reads 0.40'
+    Honeycomb_Fin_07_Upper_Core_R:
+      class: loose
+      doc: 'fin slot; reads 0.40'
+    combined__stage1_center_torso_spine_chassis_steel_sleeves:
+      class: loose
+      doc: 'the chassis''s sleeves end 0.45 mm off the cradle''s top'
+    Honeycomb_Cell_01_Upper_Dorsal_L2:
+      class: slide
+      doc: 'the cradle under the upper cells'' ends; reads 0.275'
+    Honeycomb_Cell_02_Upper_Dorsal_L1:
+      class: slide
+      doc: 'the cradle under the upper cells'' ends; reads 0.275'
+    Honeycomb_Cell_03_Upper_Dorsal_C0:
+      class: slide
+      doc: 'the cradle under the upper cells'' ends; reads 0.275'
+    Honeycomb_Cell_04_Upper_Dorsal_R1:
+      class: slide
+      doc: 'the cradle under the upper cells'' ends; reads 0.275'
+    Honeycomb_Cell_05_Upper_Dorsal_R2:
+      class: slide
+      doc: 'the cradle under the upper cells'' ends; reads 0.275'
+    Honeycomb_Cell_06_Upper_Core_L:
+      class: slide
+      doc: 'the cradle under the upper cells'' ends; reads 0.275'
+    Honeycomb_Cell_07_Upper_Core_R:
+      class: slide
+      doc: 'the cradle under the upper cells'' ends; reads 0.275'
   fem:
     _doc: 'Motor-refit lower pelvis battery cradle (old fem_refit PARTS[''pelvis_cradle''], torso stage-2 load cases). Supports: the lid lugs
       to the stage-1 spine; load: the two lower-pelvis battery cells.'

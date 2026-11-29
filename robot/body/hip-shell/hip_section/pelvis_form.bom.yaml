@@ -181,12 +181,12 @@ config:
   CORE_NAMES: {value: ["pelvis_core_front", "pelvis_core_back"], unit: "part names", doc: "manifest names of the core's front and back half"}
   CORE_MOUNTS:
     value:
-      front_low: {half: front, skin_xz: [47.0, 258.0], axis: [-0.294, 0.905, 0.309]}
+      front_low: {half: front, skin_xz: [47.0, 260.0], axis: [-0.294, 0.905, 0.309]}
       front_up: {half: front, skin_xz: [52.0, 382.0], axis: [-0.294, 0.905, -0.309]}
       back_low: {half: back, skin_xz: [34.0, 283.0], axis: [-0.203, -0.957, 0.208]}
       back_up: {half: back, skin_xz: [60.0, 338.0], axis: [-0.5, -0.866, 0.0]}
     unit: "per site: half, skin point (x, z) on the half's side (mm, right side; the left mirrors x), inward axis (unit vector, right side)"
-    doc: "the core's mount screws, 4 per half, each into a post of the spine chassis (owner: each half to the spine chassis). Chosen 2026-11-29 by a corridor search on the selected body: lines from the skin to the chassis along which a post of radius 4.8 mm misses every other torso part (carriers, boards, cells, fins, sleeves) and the yaw-link parts turned over yaw +-40; per site post length (inner wall to chassis) / free radius: front_low 26.5 / 5.2 (R; stage 3 carrier) and 7.1 (L), front_up 30.4 / 5.5 (shoulder pitch case), back_low 15.8 / 5.0 (cell 04 / 02 in their chassis tubes), back_up 12.4 / 5.3 (cell 05 / 01). The axis leans off the skin normal by 4.4 / 21.4 / 2.3 / 2.1 deg (front_up: the only corridor past the stage-3 boards and the shoulder pitch cases runs 21 deg off the normal where the chest rolls over into the top; its head sits in a deeper well). The right half of the front, in front of the stage-3 power boards, has no corridor to the chassis nearer the middle"
+    doc: "the core's mount screws, 4 per half, each into a post of the spine chassis (owner: each half to the spine chassis). Chosen 2026-11-29 by a corridor search on the selected body: lines from the skin to the chassis along which a post of radius 4.8 mm misses every other torso part (carriers, boards, cells, fins, sleeves) and the yaw-link parts turned over yaw +-40; per site post length (inner wall to chassis) / free radius: front_low 26.5 / 5.2 (R; stage 3 carrier) and 7.1 (L), front_up 30.4 / 5.5 (shoulder pitch case), back_low 15.8 / 5.0 (cell 04 / 02 in their chassis tubes), back_up 12.4 / 5.3 (cell 05 / 01). The axis leans off the skin normal by 4.4 / 21.4 / 2.3 / 2.1 deg (front_up: the only corridor past the stage-3 boards and the shoulder pitch cases runs 21 deg off the normal where the chest rolls over into the top; its head sits in a deeper well). The right half of the front, in front of the stage-3 power boards, has no corridor to the chassis nearer the middle. front_low at z 260 (258 until 2026-11-29: its post's underside, 255.4, met the front half's cap over the hip piece 16 mm before the seat, 4.9 mm3 on the +y path)"
   CORE_FACE_DEPTH: {value: 5.0, unit: "mm", doc: "clamp face (the boss's end = the chassis post's end) from the head top along the screw axis: the 2.0 mm wall + a 3 mm boss; the sleeve runs head seat -> nut (+ MOUNT_NUT_WALL), 7 mm"}
   CORE_BOSS_R: {value: 4.5, unit: "mm", doc: "radius of the core's boss round each sleeve (2.25 mm wall round the 4.5 mm sleeve, as the hip pieces)"}
   CORE_WELL_CLEAR: {value: 0.3, unit: "mm (radial)", doc: "the well round each countersunk head: the head disc + this, from the head top outward (the head top is the skin's innermost point over the disc, so no head stands proud)"}
@@ -194,9 +194,9 @@ config:
   CORE_KEEL_WALL_X: {value: 13.5, unit: "mm (|x|)", doc: "keel_wall_sd puts the core's seam walls back at S_R (Rev(c_i) .. Rev(c_o)) within this distance of the midplane, over the cells' length and height: the leg openings' RIM_OPEN round and the keel round moved them up to 0.8 mm toward the cells there (x 10.55 .. 11.15 at z 220 for 11.08 .. 11.92), 0.19 mm into cell 08; the hip piece's seam wall keeps G from it"}
   CORE_CASE_POCKET: {value: {box_mm: [45.0, 81.0, -3.0, 21.0, 342.0, 387.0], gap: 0.4}, unit: "{box_mm: right shoulder pitch case box [x0, x1, y0, y1, z0, z1] (mm, its mesh bounds; the left mirrored), gap: mm}", doc: "pocket the core keeps round each shoulder pitch C047 case (static): its top outer corner stood 0.11 mm from the inside of the chest's top rounding (back half, x 78, z 387); the pocket takes at most 0.3 mm off the 2.0 mm wall there"}
   CORE_CELL_RIBS:
-    value: {y: [-22.0, -6.0, 17.0, 33.0], t: 1.6, gap: 0.18, fin_half_width: 3.0, fin_gap: 0.25}
+    value: {y: [-22.0, -6.0, 17.0, 33.0], t: 1.6, gap: 0.22, fin_half_width: 3.0, fin_gap: 0.25}
     unit: "{y: rib planes (mm, y), t: rib thickness (mm), gap: off the cell's barrel (mm), fin_half_width: the fin strip under the cell (mm), fin_gap: round the fin strip (mm)}"
-    doc: "saddle ribs inside the core's keel under battery cell 08 (cell_rib_sd), two in each half, from the keel up to the cell's axis height and 0.18 mm off its barrel (slide class, within the 0.2 mm contact of the connectivity check): the cell (and the fin strip and insulator on it) rests on the core, which the chassis carries (connectivity: cells 08 / 09 reached the chassis through nothing before, 2026-11-28); cell 09 sits on cell 08's stack and under the cradle's lid pads (pelvis_cradle.py). Open round the fin strip (6.0 mm wide, its slot in the old cradle 6.6) so each half slides on along y past the fins. 1.6 mm = 4 lines of the X2D 0.4 nozzle. The y planes avoid the cell ends (-29 / 41) by >= 7 mm"
+    doc: "saddle ribs inside the core's keel under battery cell 08 (cell_rib_sd), two in each half, from the keel up to the cell's axis height and 0.22 mm off its barrel in the field (the meshes read 0.13-0.14 at 0.18: slide class, within the 0.2 mm contact of the connectivity check): the cell (and the fin strip and insulator on it) rests on the core, which the chassis carries (connectivity: cells 08 / 09 reached the chassis through nothing before, 2026-11-28); cell 09 sits on cell 08's stack and under the cradle's lid pads (pelvis_cradle.py). Open round the fin strip (6.0 mm wide, its slot in the old cradle 6.6) so each half slides on along y past the fins. 1.6 mm = 4 lines of the X2D 0.4 nozzle. The y planes avoid the cell ends (-29 / 41) by >= 7 mm"
   PUB_NAMES: {value: ["pelvis_core_shell", "R_hip_cheek_shell", "L_hip_cheek_shell"], unit: "part names", doc: "manifest names of the core, the right and the left moving piece (in the order core, R_hip, L_hip)"}
   PUB_LINKS: {value: ["torso", "R_yaw_link", "L_yaw_link"], unit: "links", doc: "owning link of each piece (same order)"}
   PUB_COLORS: {value: [[231, 222, 201, 255], [214, 206, 186, 255], [214, 206, 186, 255]], unit: "rgba", doc: "display colour of each piece (same order)"}
@@ -420,27 +420,24 @@ parts:
     combined__stage1_center_torso_spine_chassis:
       class: press
       doc: 'each boss''s face clamped on its chassis post''s end by the M3 (face contact, designed 0.0 mm)'
+    combined__stage1_center_torso_spine_chassis_steel_sleeves:
+      class: press
+      doc: 'the post''s own sleeve ends in the post''s face, on which the boss is clamped (face contact, designed 0.0 mm)'
     Honeycomb_Cell_08_Lower_Pelvis_L:
       class: slide
       doc: 'saddle ribs 0.18 mm under the cell (CORE_CELL_RIBS), the seam walls beside it CORE_CELL_CLEAR 0.3'
     Honeycomb_Cell_08_Lower_Pelvis_L_top_insulator:
-      class: slide
-      doc: 'the cell''s end disc, as the cell'
+      class: loose
+      doc: 'the cell''s end disc beside a rib, 0.66 mm (designer 2026-11-29)'
     Honeycomb_Fin_08_Lower_Pelvis_L:
       class: slide
       doc: 'the ribs'' notch round the fin strip, CORE_CELL_RIBS fin_gap 0.25'
     Honeycomb_Cell_09_Lower_Pelvis_R:
       class: slide
-      doc: 'CORE_CELL_CLEAR 0.3 beside the cell'
+      doc: 'CORE_CELL_CLEAR 0.3 in the field; the mesh reads 0.28'
     combined__stage2_lower_pelvis_battery_cradle:
       class: slide
       doc: 'the cradle keeps CORE_GAP 0.3 from the core''s seam walls (pelvis_cradle.py core_tools)'
-    upper__R_pitch_C047_case:
-      class: loose
-      doc: 'CORE_CASE_POCKET gap 0.4 round the case box'
-    upper__L_pitch_C047_case:
-      class: loose
-      doc: 'CORE_CASE_POCKET gap 0.4 round the case box (mirror)'
   notes: 'Front half of the pelvis core (owner 2026-11-29, M-mndqec: split front / back at y 5.7, option A): the core of pelvis_form.py
     (one closed calm skin round torso and pelvis, its seam walls round the hip pieces, leg openings beside the keel, neck and shoulder
     openings) on the front side of the seam plane, cut faces 0.3 mm apart; held by 4 countersunk M3 into nuts in posts of the spine
@@ -473,18 +470,21 @@ parts:
     combined__stage1_center_torso_spine_chassis:
       class: press
       doc: 'each boss''s face clamped on its chassis post''s end by the M3 (face contact, designed 0.0 mm)'
+    combined__stage1_center_torso_spine_chassis_steel_sleeves:
+      class: press
+      doc: 'the post''s own sleeve ends in the post''s face, on which the boss is clamped (face contact, designed 0.0 mm)'
     Honeycomb_Cell_08_Lower_Pelvis_L:
       class: slide
       doc: 'saddle ribs 0.18 mm under the cell (CORE_CELL_RIBS), the seam walls beside it CORE_CELL_CLEAR 0.3'
     Honeycomb_Cell_08_Lower_Pelvis_L_top_insulator:
-      class: slide
-      doc: 'the cell''s end disc, as the cell'
+      class: loose
+      doc: 'the cell''s end disc beside a rib, 0.66 mm (designer 2026-11-29)'
     Honeycomb_Fin_08_Lower_Pelvis_L:
       class: slide
       doc: 'the ribs'' notch round the fin strip, CORE_CELL_RIBS fin_gap 0.25'
     Honeycomb_Cell_09_Lower_Pelvis_R:
-      class: slide
-      doc: 'CORE_CELL_CLEAR 0.3 beside the cell'
+      class: loose
+      doc: 'CORE_CELL_CLEAR 0.3 in the field; the meshes read 0.28 (front) / 0.53 (back)'
     combined__stage2_lower_pelvis_battery_cradle:
       class: slide
       doc: 'the cradle keeps CORE_GAP 0.3 from the core''s seam walls (pelvis_cradle.py core_tools)'
