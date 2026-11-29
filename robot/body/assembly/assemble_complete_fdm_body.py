@@ -70,16 +70,18 @@ EXE_RENDERER = ART_DIR / "zbuffer_renderer_bin"
 sys.path.insert(0, str(ROOT / "robot/body/leg"))
 sys.path.insert(0, str(ROOT / "robot/body/bom"))
 import bom_config as BOM_CONFIG  # noqa: E402  (joint ranges: robot/body/bom/bom_config.py, from the body definitions)
-from build_upper_hip_connectors import (  # noqa: E402
+from common import (  # noqa: E402  (robot/body/leg/common.py)
     bevel_3d_edges,
-    cut_all,
     extrude_xy_to_x,
     extrude_xy_to_y,
     extrude_xy_to_z,
     fillet_2d_face,
+    make_captive_nut_pocket,
+)
+from occ_solids import (  # noqa: E402  (robot/body/leg/occ_solids.py; not the roll-flip builder, whose edits would rerun this)
+    cut_all,
     fuse_all,
     largest_solid,
-    make_captive_nut_pocket,
     mirror_x,
     occ_box,
     occ_cyl,

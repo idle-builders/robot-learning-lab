@@ -2,7 +2,8 @@
 turned roll case and the knee case (2 + 2 screws on each), and Stage 5, the hip pitch-to-roll connector from the pitch
 output wheel to the roll horn and idler, with their pressed 304 sleeves, as native B-rep STEP + STL in
 artifacts/robot/body/leg/roll-flip (generator roll-flip-cad, robot/body/leg/build_upper_hip_connectors.bom.yaml; its config:
-holds the configured values). The OCC helpers below are also imported by robot/body/assembly/assemble_complete_fdm_body.py.
+holds the configured values). The plain OCC solid helpers live in robot/body/leg/occ_solids.py (shared with
+robot/body/assembly/assemble_complete_fdm_body.py, which does not read this builder).
 The truss_box / topopt Stage 4-6 study families this file used to build were abandoned (Git history before 2026-11-29).
 
   python3 infra/tools/memguard.py --timeout-s 3600 -- .venv/bin/python -B robot/body/leg/build_upper_hip_connectors.py --roll-flip
@@ -27,15 +28,6 @@ from build123d import (
     export_step,
     export_stl,
 )
-from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
-from OCP.BRepGProp import BRepGProp
-from OCP.GProp import GProp_GProps
-from OCP.TopExp import TopExp_Explorer
-from OCP.TopAbs import TopAbs_SOLID
-from OCP.TopoDS import TopoDS
-from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
-from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
-
 from common import (
     ROOT,
     ART,
@@ -47,77 +39,23 @@ from common import (
     bevel_3d_edges,
     extrude_xy_to_x,
     extrude_xy_to_y,
-    extrude_xy_to_z,          # noqa: F401  (re-exported: assemble_complete_fdm_body.py imports it from here)
-    make_captive_nut_pocket,  # noqa: F401  (re-exported, as above)
+)
+from occ_solids import (  # noqa: F401  (also used as B.<name> by roll_flip_checks.py / thigh_shell.py)
+    cut_all,
+    fuse_all,
+    largest_solid,
+    mirror_x,
+    occ_box,
+    occ_common,
+    occ_cyl,
+    poly_prism_x,
+    poly_prism_y,
 )
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "robot/body/bom"))
 import bom_config as BOM_CONFIG  # noqa: E402
 CFG = BOM_CONFIG.section("build-upper-hip-connectors")   # configured values: robot/body/leg/build_upper_hip_connectors.bom.yaml config:
-
-
-def mirror_x(s):
-    return s.mirror(Plane.YZ)
-
-
-def occ_box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> Solid:
-    p1 = gp_Pnt(float(min(x0, x1)), float(min(y0, y1)), float(min(z0, z1)))
-    p2 = gp_Pnt(float(max(x0, x1)), float(max(y0, y1)), float(max(z0, z1)))
-    return Solid(BRepPrimAPI_MakeBox(p1, p2).Shape())
-
-
-def occ_cyl(p0: tuple[float, float, float], p1: tuple[float, float, float], r: float) -> Solid:
-    v = np.asarray(p1, dtype=float) - np.asarray(p0, dtype=float)
-    L = float(np.linalg.norm(v))
-    if L < 1e-6:
-        raise ValueError("Zero-length cylinder")
-    d = v / L
-    ax = gp_Ax2(gp_Pnt(float(p0[0]), float(p0[1]), float(p0[2])), gp_Dir(float(d[0]), float(d[1]), float(d[2])))
-    return Solid(BRepPrimAPI_MakeCylinder(ax, float(r), L).Shape())
-
-
-def poly_prism_x(pts_yz: list[tuple[float, float]], x0: float, x1: float, sx: float = 1.0) -> Solid:
-    xa, xb = min(sx * x0, sx * x1), max(sx * x0, sx * x1)
-    edges = [
-        Edge.make_line(
-            (xa, float(pts_yz[i][0]), float(pts_yz[i][1])),
-            (xa, float(pts_yz[(i + 1) % len(pts_yz)][0]), float(pts_yz[(i + 1) % len(pts_yz)][1])),
-        )
-        for i in range(len(pts_yz))
-    ]
-    return Solid.extrude(Face(Wire(edges)), Vector(xb - xa, 0.0, 0.0))
-
-
-def poly_prism_y(pts_xz: list[tuple[float, float]], y0: float, y1: float, sx: float = 1.0) -> Solid:
-    ya, yb = min(float(y0), float(y1)), max(float(y0), float(y1))
-    pts = [(sx * float(x), float(z)) for x, z in pts_xz]
-    edges = [
-        Edge.make_line(
-            (pts[i][0], ya, pts[i][1]),
-            (pts[(i + 1) % len(pts)][0], ya, pts[(i + 1) % len(pts)][1]),
-        )
-        for i in range(len(pts))
-    ]
-    return Solid.extrude(Face(Wire(edges)), Vector(0.0, yb - ya, 0.0))
-
-
-def fuse_all(shapes: list[Shape]) -> Shape:
-    cur = shapes[0].wrapped
-    for s in shapes[1:]:
-        op = BRepAlgoAPI_Fuse(cur, s.wrapped)
-        op.Build()
-        cur = op.Shape()
-    return Compound(cur)
-
-
-def cut_all(base: Shape, cutters: list[Shape]) -> Shape:
-    cur = base.wrapped
-    for c in cutters:
-        op = BRepAlgoAPI_Cut(cur, c.wrapped)
-        op.Build()
-        cur = op.Shape()
-    return Compound(cur)
 
 
 def rf_unify(sol: Solid) -> Solid:
@@ -459,22 +397,6 @@ def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None 
     return out
 
 
-def largest_solid(sh: Shape) -> Solid:
-    exp = TopExp_Explorer(sh.wrapped, TopAbs_SOLID)
-    best_s = None
-    best_v = -1.0
-    while exp.More():
-        s = TopoDS.Solid_s(exp.Current())
-        g = GProp_GProps()
-        BRepGProp.VolumeProperties_s(s, g)
-        v = abs(float(g.Mass()))
-        if v > best_v:
-            best_v = v
-            best_s = s
-        exp.Next()
-    return Solid(best_s)
-
-
 def export_part_and_mesh(shape: Shape, step_path: Path, stl_path: Path):
     step_path.parent.mkdir(parents=True, exist_ok=True)
     sol = largest_solid(shape)
@@ -680,13 +602,6 @@ def rf_current_step(name: str) -> Solid:
     sh = import_step(str(ensure(ROOT / path)))
     off = p.get("native_step_offset_mm") or [0.0, 0.0, 0.0]
     return largest_solid(sh.moved(Location(tuple(float(v) for v in off))))
-
-
-def occ_common(a: Shape, b: Shape) -> Shape:
-    from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
-    op = BRepAlgoAPI_Common(a.wrapped, b.wrapped)
-    op.Build()
-    return Compound(op.Shape())
 
 
 def rf_case_turned() -> Shape:
