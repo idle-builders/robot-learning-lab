@@ -193,11 +193,32 @@ def _rf_meshes_closed(shape, tol: float = 0.03) -> bool:
         return False
 
 
+def _rf_step_roundtrip_ok(shape) -> bool:
+    """True when the shape written to STEP and read back is one valid solid of the same volume (within 0.1 %): some fillet
+    results pass BRepCheck in memory but come back from STEP inside out (1.65e10 mm3, invalid)."""
+    import os
+    import tempfile
+    from build123d import import_step
+    fd, path = tempfile.mkstemp(suffix=".step")
+    os.close(fd)
+    try:
+        s0 = Solid(shape)
+        export_step(Compound(children=[largest_solid(s0)]), path)
+        back = import_step(path).solids()
+        return (len(back) == 1 and back[0].is_valid
+                and abs(back[0].volume - abs(largest_solid(s0).volume)) <= 1e-3 * abs(largest_solid(s0).volume))
+    except Exception:
+        return False
+    finally:
+        os.unlink(path)
+
+
 def _rf_fillet_forked(shape, edges: list, radii: list, timeout_s: float = 120.0):
     """BRepFilletAPI_MakeFillet of `edges` (radius per edge) in a forked child: OCC's fillet can crash the process on
     some edge sets (segfault, seen on the H-cage) or hang (stopped after timeout_s). The child writes the result as binary
     BRep, the parent reads it back. None when OCC fails, crashes or hangs, or when the result is invalid, does not
-    tessellate closed at 0.03 mm, or has more micro-edges or sliver faces (_rf_small_features) than the input."""
+    tessellate closed at 0.03 mm, has more micro-edges or sliver faces (_rf_small_features) than the input, or does not
+    come back from STEP as the same valid solid."""
     import os
     import tempfile
     from OCP.BinTools import BinTools
@@ -238,7 +259,8 @@ def _rf_fillet_forked(shape, edges: list, radii: list, timeout_s: float = 120.0)
         BinTools.Read_s(out, path)
         # checked here, not in the child: OCC's parallel meshing hangs in a forked child
         if not (BRepCheck_Analyzer(out).IsValid() and _rf_meshes_closed(out)
-                and all(a <= b for a, b in zip(_rf_small_features(out), _rf_small_features(shape)))):
+                and all(a <= b for a, b in zip(_rf_small_features(out), _rf_small_features(shape)))
+                and _rf_step_roundtrip_ok(out)):
             out = None
     os.unlink(path)
     return out
@@ -430,7 +452,11 @@ def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None 
             print(f"rf_round_free_edges: {len(E)} edges in {len(groups)} groups, {done} rounded, {len(failed)} kept", flush=True)
         if done == 0:
             break
-    return largest_solid(Compound(cur))
+    out = largest_solid(Compound(cur))
+    if not _rf_step_roundtrip_ok(out.wrapped):      # never hand on a part that STEP does not carry: keep the bevelled one
+        print("rf_round_free_edges: the rounded part does not survive a STEP round trip; the bevelled part is kept", flush=True)
+        return sol
+    return out
 
 
 def largest_solid(sh: Shape) -> Solid:
