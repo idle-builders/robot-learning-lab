@@ -1149,28 +1149,56 @@ def rf_knee_mid_x() -> float:
 
 
 def rf_knee_wing_xz(side: str) -> list[tuple[float, float]]:
-    """XZ outline of a knee wing (an L: the bridge over the knee case top from the cage wall, and the cheek down the knee
-    case's end face). Lateral: the bridge from inside the outboard wall, the cheek from the case face RF_KNEE_LAT_FACE_X to
-    the head-seat plane rf_lat_seat_x() below RF_LAT_BAND, chamfered out to the band face, chamfered in to the plate's end
-    plane at the bridge top (rf_lat_cheek_section_xz). Medial: the same section mirrored about the knee mid-plane
-    (rf_knee_mid_x), from the medial case face RF_KNEE_FACE_X, its bridge running to inside the inboard wall."""
+    """XZ outline of a knee wing. Lateral (an L): the bridge over the knee case top from inside the outboard wall, the cheek
+    from the case face RF_KNEE_LAT_FACE_X to the head-seat plane rf_lat_seat_x() below RF_LAT_BAND, chamfered out to the
+    band face, chamfered in to the plates' end plane at the bridge top (rf_lat_cheek_section_xz). Medial: the cheek alone,
+    the same section mirrored about the knee mid-plane (rf_knee_mid_x) from the medial case face RF_KNEE_FACE_X up into the
+    medial end block (rf_med_block_xz), which takes the bridge's place."""
     xm = rf_knee_mid_x()
     sec = rf_lat_cheek_section_xz()[1:6]          # (xf, 120), (xf, zc), (xf + c, zc + c), (xf + c, zu), (xw, z_bridge_top)
     z0, z1 = RF_PLATE_Z0, RF_BRIDGE_Z1
     if side == "lat":
-        x_face, x_in = RF_KNEE_LAT_FACE_X, RF_OUT_WALL_X[0] + 1.0
+        x_in = RF_OUT_WALL_X[0] + 1.0
         out = [(x, z) for x, z in sec[1:]]
-    else:
-        x_face, x_in = RF_KNEE_FACE_X, RF_IN_WALL_X[0] + 1.5
-        out = [(2.0 * xm - x, z) for x, z in sec[1:]]
-    xf = out[0][0]
-    return [(x_in, z0), (x_face, z0), (x_face, RF_CHEEK_Z0), (xf, RF_CHEEK_Z0), *out, (x_in, z1)]
+        xf = out[0][0]
+        return [(x_in, z0), (RF_KNEE_LAT_FACE_X, z0), (RF_KNEE_LAT_FACE_X, RF_CHEEK_Z0), (xf, RF_CHEEK_Z0), *out, (x_in, z1)]
+    xf = rf_med_seat_x()                              # the mirror of the lateral seat plane (the medial sleeves end in it)
+    out = [(xf, sec[1][1]), (xf - (sec[2][0] - sec[1][0]), sec[2][1])]   # seat plane, chamfer out to the band face
+    xb = out[1][0]
+    return [(RF_KNEE_FACE_X, z0 + 1.0), (RF_KNEE_FACE_X, RF_CHEEK_Z0), (xf, RF_CHEEK_Z0), *out, (xb, z0 + 1.0)]   # 1 mm into
+    #   the block, under its slope corner's round
+
+
+def rf_med_block_xz() -> list[tuple[float, float]]:
+    """XZ section of the medial end block (across the cage's whole width, plate outer face to plate outer face): its outer
+    face the medial cheek's band face (the plates end in it), from the plates' lower edge up to where a 45 deg slope through
+    (the medial case face, RF_BRIDGE_Z1) starts (the lateral bridge's height at the case face), the slope up-in to the
+    inboard wall's outer face, then into the wall. A slope, not a flat top: a flat top between the cheek and the wall
+    printed as a 171 mm2 floating ceiling (print up -z)."""
+    z0 = RF_PLATE_Z0
+    xb = rf_knee_wing_xz("med")[-1][0]
+    xw, x_in = RF_IN_WALL_X[0], RF_IN_WALL_X[0] + 1.5
+    zs = RF_BRIDGE_Z1 - (RF_KNEE_FACE_X - xb)
+    zw = zs + (xw - xb)
+    return [(xb, z0), (x_in, z0), (x_in, zw), (xw, zw), (xb, zs)]
+
+
+def rf_bed_chamfer_mouth(pocket: Solid, c: float) -> Solid:
+    """45 deg chamfer cutter of size c round a pocket's mouth on the bed plane RF_PLATE_TOP (print up -z; elephant foot on
+    the faces a mate keys on): a frustum from the pocket's plan rectangle c under the bed to that rectangle grown by c on the
+    bed."""
+    sl = occ_common(pocket, occ_box(-1e3, 1e3, -1e3, 1e3, RF_PLATE_TOP - 0.6, RF_PLATE_TOP - 0.5)).bounding_box()
+    x0, x1, y0, y1 = sl.min.X, sl.max.X, sl.min.Y, sl.max.Y
+
+    def rect(g, z):
+        return Wire.make_polygon([(x0 - g, y0 - g, z), (x1 + g, y0 - g, z), (x1 + g, y1 + g, z), (x0 - g, y1 + g, z)], close=True)
+    return Solid.make_loft([rect(0.0, RF_PLATE_TOP - c), rect(c + 0.01, RF_PLATE_TOP + 0.01)])
 
 
 def rf_plate_x() -> tuple[float, float]:
-    """x span of the ear plates: the ring round the case, from the inboard wall's outer face to the outboard wall's outer
-    face (each plate's end runs on in its wall's face plane; the knee wings' bridges leave the walls below)."""
-    return RF_IN_WALL_X[0], RF_OUT_WALL_X[1]
+    """x span of the ear plates: from the medial end block's outer face (rf_med_block_xz) to the outboard wall's outer face
+    (each plate's end runs on in that plane; the lateral wing's upper chamfer ends there)."""
+    return rf_med_block_xz()[0][0], RF_OUT_WALL_X[1]
 
 
 def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
@@ -1206,7 +1234,7 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
     #    the case), each with a rounded window
     def wall(x0, x1, win_zc, win_wh):
         f = Polygon((yf_in - 1.0, z0), (yr_in + 1.0, z0), (yr_in + 1.0, RF_OUT_WALL_TOP), (yf_in - 1.0, RF_OUT_WALL_TOP), align=None).faces()[0]
-        f = (f - Pos(0.5 * (yf_in + yr_in), win_zc) * RectangleRounded(*win_wh, 3.5).faces()[0]).clean().faces()[0]
+        f = (f - Pos(0.5 * (yf_in + yr_in), win_zc) * RectangleRounded(*win_wh, min(3.5, 0.5 * min(win_wh) - 0.25)).faces()[0]).clean().faces()[0]
         return extrude_xy_to_x(f, x0, x1)
     wy, wz0, wz1 = RF_IN_WINDOW
     wall_in = wall(RF_IN_WALL_X[0], RF_IN_WALL_X[1], 0.5 * (wz0 + wz1), (wy, wz1 - wz0))
@@ -1219,10 +1247,15 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
     wings = []
     for sd in ("lat", "med"):
         xz = rf_knee_wing_xz(sd)
-        lf = fillet_2d_face(Polygon(*xz, align=None).faces()[0], 2.0, skip_xy=[xz[0], xz[1], xz[2], xz[3], xz[-2], xz[-1]])
+        keep = [xz[0], xz[1], xz[2], xz[3], xz[-2], xz[-1]] if sd == "lat" else [xz[0], xz[1], xz[2], xz[-1]]
+        lf = fillet_2d_face(Polygon(*xz, align=None).faces()[0], 2.0, skip_xy=keep)
         x_lo, x_hi = min(x for x, _ in xz) - 1.0, max(x for x, _ in xz) + 1.0
         wings.append(largest_solid(occ_common(extrude_xy_to_x(rf_cheek_face(cy0, cy1, RF_CHEEK_Z0, RF_BRIDGE_Z1), x_lo, x_hi),
                                               extrude_xy_to_y(lf, cy0, cy1))))
+    # the medial end block (rf_med_block_xz) across the whole cage width: the plates end in its outer face; the corner where
+    # the slope leaves the outer face rounded 2.0 in the section
+    bx = rf_med_block_xz()
+    wings.append(extrude_xy_to_y(fillet_2d_face(Polygon(*bx, align=None).faces()[0], 2.0, skip_xy=bx[:4]), yf_o, yr_o))
 
     # 4. shell posts (thigh covers) on the plates' outer faces: outer shape and tips unchanged
     posts, post_cut, nut_boxes = [], [], []
@@ -1243,9 +1276,11 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
     body = cut_all(fuse_all([plate_f, plate_r, wall_in, wall_out, *wings]), [
         rf_key_pocket(case, yf_in - 0.05, yf_in + 1.0, -10.0),
         rf_key_pocket(case, yr_in + 0.05, yr_in - 1.0, 25.5, relief_up=RF_KEY_RELIEF_UP_REAR),
+        # the windows keep clear of the shell posts' feet (RF_POST_R + 2 lines of wall): a post stood half over a window
         *([] if RF_FLOOR_WINDOW_INSET is None else
-          [rf_key_pocket(case, yf_in - 0.05, yf_in + 1.0, yf_o - 1.0, -RF_FLOOR_WINDOW_INSET),
-           rf_key_pocket(case, yr_in + 0.05, yr_in - 1.0, yr_o + 1.0, -RF_FLOOR_WINDOW_INSET)])])
+          [largest_solid(cut_all(w, [occ_cyl((px, -40.0, pz), (px, 50.0, pz), RF_POST_R + 1.24) for (px, pz) in CFG["RF_POST_XZ"]]))
+           for w in (rf_key_pocket(case, yf_in - 0.05, yf_in + 1.0, yf_o - 1.0, -RF_FLOOR_WINDOW_INSET),
+                     rf_key_pocket(case, yr_in + 0.05, yr_in - 1.0, yr_o + 1.0, -RF_FLOOR_WINDOW_INSET))])])
     body = fuse_all([largest_solid(body), *posts])
     c = RF_BED_EDGE_CHAMFER
     xa, xb = xp0 - 1.0, xp1 + 1.0
@@ -1253,6 +1288,9 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
         *post_cut,
         poly_prism_x([(yf_in + 0.01, RF_PLATE_TOP - c), (yf_in + 0.01, RF_PLATE_TOP + 0.01), (yf_in - c, RF_PLATE_TOP + 0.01)], xa, xb),
         poly_prism_x([(yr_in - 0.01, RF_PLATE_TOP - c), (yr_in + c, RF_PLATE_TOP + 0.01), (yr_in - 0.01, RF_PLATE_TOP + 0.01)], xa, xb),
+        # and round the key pockets' mouths on the bed (the walls the ear bosses key on: their bed edges were unchamfered)
+        *[rf_bed_chamfer_mouth(rf_key_pocket(case, *a), c) for a in ((yf_in - 0.05, yf_in + 1.0, -10.0),
+                                                                     (yr_in + 0.05, yr_in - 1.0, 25.5))],
     ]
     raw = rf_unify(largest_solid(cut_all(body, cutters)))
     _RF_BUILT["stage4_raw"] = raw
