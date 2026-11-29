@@ -238,7 +238,7 @@ parts:
     106 min with support, 986 mm2 beyond 70 deg): it needs support, as the thigh shells do. (2) heat: nearest to the 70 C pitch case
     0.42 mm (its rear bearing boss), no contact under 0.3 mm; 14 C margin to ABS HDT 1.8 MPa at the assumed 70 C surface, ABS as the
     thigh shells (PAHT-CF would give 170 C HDT but its Tg is 70 C; no other table material has more). (3) the rear bearing boss of the
-    case keeps only 0.27-0.28 mm (not CASE_GAP; 0.41 until 2026-11-29, when the jacket's fillet stood 0.3 mm into the seam gap): the seam wall cannot move out without the core''s seam wall entering battery cells
+    case keeps only 0.27-0.28 mm (not CASE_GAP; 0.41 until 2026-11-29, when the jacket''s fillet stood 0.3 mm into the seam gap): the seam wall cannot move out without the core''s seam wall entering battery cells
     08 / 09 (CASE_BOSS doc). (4) the old centre shells (195 / 505 mm3 overlap) are gone from the body since 2026-11-29: the pelvis core''s
     halves (pelvis_core_front / _back, generator pelvis-core) replace them; the hip piece''s seam wall runs G 0.45 mm from the core''s. (5) screws: the
     clamp stack reads a +2.6 mm gap between the sleeve and the bracket arm: the sleeve stands 2.0 mm proud of the boss into the
