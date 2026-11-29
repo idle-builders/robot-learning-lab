@@ -1696,7 +1696,8 @@ def cowl_pocket_sd(q, X):
         along = np.maximum(-2.0 - v, v - (nut["m"] + c["back_room"]))
         pocket = np.maximum(np.minimum(hexa, slot), along)
         xc, _, zc = c["centre_mm"]
-        key = np.minimum(np.hypot(u, w) - c["bore"] / 2, np.maximum(np.abs(u) - c["bore"] / 2, w))   # bore and slot down from it
+        key = np.minimum(np.hypot(u, w) - c["bore"] / 2,                  # bore and slot down from it to under the block
+                         np.maximum.reduce([np.abs(u) - c["bore"] / 2, w, -(w + nut["s"] / 2 + c["clear"] + 1.0)]))
         bore = np.maximum.reduce([key, -v, v - (nut["m"] + c["back_room"] + c["wall"] + 1.0)])   # through the back wall only
         out = np.minimum.reduce([out, pocket, bore])
     return out
