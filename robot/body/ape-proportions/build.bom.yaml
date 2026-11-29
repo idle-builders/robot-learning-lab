@@ -149,16 +149,6 @@ parts:
   notes: Come in the servo box; listed so every CAD part has a line.
   section: Elbow
 - match:
-  - R_roll_upper_horn_reference
-  - R_roll_passive_idler_reference
-  kind: included
-  line: servo-horns-idlers
-  name: Servo horns and idlers (supplied with each servo)
-  make_buy: included
-  quantity: 2
-  notes: Come in the servo box; listed so every CAD part has a line.
-  section: Hip
-- match:
   - R_B13_C047_foot_roll_main_horn
   - R_B13_C047_foot_roll_rear_idler
   - L_B13_C047_foot_roll_main_horn
