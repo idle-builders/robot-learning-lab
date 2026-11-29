@@ -75,7 +75,7 @@ parts:
       doc: the mount arms' undersides clamped on the hip piece's bosses by the 2 M3 countersunk (seated; CAD 0.007 mm)
     R_hip_cheek_shell_steel_sleeves:
       class: slide
-      doc: 'the arm floor''s bore round the hip piece''s pressed sleeve, which locates the piece (pelvis_form.bom.yaml MOUNT_ARM_SLEEVE_CLEAR 0.1 mm radial)'
+      doc: 'the arm floor''s bore round the hip piece''s pressed sleeve, which locates the piece (ARM_SLEEVE_CLEAR 0.2 mm radial)'
   fem:
     _doc: 'Motor-refit hip yaw to pitch (old fem_refit PARTS[''hip_yaw_to_pitch''], fem_upper_hip stage 6). Support: the hip-yaw horn''s 4 M3x14
       screws; load: the hip pitch servo case (ST3025). Link not shifted: manifest frame = old frame.'
@@ -274,7 +274,7 @@ parts:
       doc: the mount arms' undersides clamped on the hip piece's bosses by the 2 M3 countersunk (seated; CAD 0.007 mm)
     L_hip_cheek_shell_steel_sleeves:
       class: slide
-      doc: 'the arm floor''s bore round the hip piece''s pressed sleeve, which locates the piece (pelvis_form.bom.yaml MOUNT_ARM_SLEEVE_CLEAR 0.1 mm radial)'
+      doc: 'the arm floor''s bore round the hip piece''s pressed sleeve, which locates the piece (ARM_SLEEVE_CLEAR 0.2 mm radial)'
   fem:
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x
       negated, stall case about the L joint with the R magnitude, mesh size and materials as R. Checked by fem_setup on the left part. The R setup''s own
@@ -431,34 +431,14 @@ config:
     value: [1.8, 1.1]
     unit: mm [outer, inner] radius
     doc: 304 steel sleeve under each front M2 into the hip pitch case (3.6 x 2.2), through the plate from the case face to the head seat.
-  COLLAR_R:
-    value: 4.9
-    unit: mm
-    doc: 'printed collar under the deck round each yaw sleeve''s lower end: a flat counter face to R 5 for the press.'
-  COLLAR_DISC_R:
-    value: 9.0
-    unit: mm
-    doc: 'disc that joins the four collars into one layer (the diagonal collars stand 9.9 apart: 0.1 mm slots); 0.85 mm inside the window walls, so it meets each collar clear of a wall.'
-  COLLAR_BOSS_H:
-    value: 1.0
-    unit: mm
-    doc: 'how far the -x collar, which stands 1.35 mm past the deck disc, rises above the deck''s underside: a 2.0 mm wall there (a 1.0 mm lip before).'
-  FRONT_PAD_R:
-    value: 3.05
-    unit: mm
-    doc: 'pad radius round each front sleeve on the case face: 1.25 mm wall (>= 2 lines of 0.62) round the 1.8 mm sleeve.'
-  YAW_NOTCH_R:
-    value: 3.25
-    unit: mm
-    doc: 'head pocket in the key-window walls beside the two window-side yaw screws: 0.5 mm clear of the M3 head (R 2.75; the wall stood 0.1 mm off it).'
   HUB_R:
     value: 3.45
     unit: mm
-    doc: 'hub pocket in the deck (refit 4.2): 1.30 mm wall (>= 2 lines) inside the yaw bores, which sit 7.0 mm from the hub axis.'
+    doc: 'hub-centre pocket (the horn''s centre screw head): 1.30 mm wall (>= 2 lines) inside the yaw bores, which sit 7.0 mm from the hub axis.'
   DECK_R:
     value: 10.55
     unit: mm
-    doc: 'deck disc round the hub (refit 10.0): 1.30 mm wall outside the yaw bores.'
+    doc: 'drum round the yaw axis above the deck, up to the horn face: 1.30 mm wall outside the yaw bores, 0.64 mm under the spine chassis''s hole at standing.'
   DECK_TOP:
     value: 265.25
     unit: mm (z)
@@ -467,10 +447,6 @@ config:
     value: 5.0
     unit: mm
     doc: 'round of the plate''s bottom front edge (y -15, z 224.2): 0.29 mm clear of the roll servo case at the library''s climb step (pitch -85, roll -30, yaw +30, knee 95; the sharp edge stood 0.33 mm in it, 0.4 mm3).'
-  EAR_CHAMFER:
-    value: 1.0
-    unit: mm
-    doc: '45 deg chamfer along the ear''s outer vertical edge: room to the spine chassis tab at standing (0.30 mm without); 0.6 met the R 0.4 edge rounds in 0.28 mm edges.'
   ARM_EDGE_R:
     value: 1.5
     unit: mm
