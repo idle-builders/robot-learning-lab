@@ -1321,10 +1321,11 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
     x_seat = float(np.mean([h["seat"][0] for h in pitch]))          # pitch screw head seat (counterbore floor)
     # lower edge of the plate: outside RF_CLEAR_R about the roll axis at its inner face x0 (the binding point)
     z_low = round(RF_AZ + math.sqrt(RF_CLEAR_R**2 - (x0 - RF_AX) ** 2) + 0.4, 2)
-    # each arm's faces: inner = the clamp face (the servo face less the running fit), outer = the head seats; the envelope
-    # (RF_ARM_F / RF_ARM_R thickened RF_ARM_THICKEN) where that lies further out, so each face is one plane (no sub-mm steps)
-    efo, efi = min(RF_ARM_F[0] - RF_ARM_THICKEN, yfo), yfi
-    eri, ero = yri, max(RF_ARM_R[2] + RF_ARM_THICKEN, yro)
+    # each arm's faces: inner = the clamp face (the servo face less the running fit), outer = the head-seat plane of the chosen
+    # screws (front 0.2 mm inside the old envelope RF_ARM_F[0] - RF_ARM_THICKEN, rear 0.35 mm outside RF_ARM_R[2] +
+    # RF_ARM_THICKEN): one plane each, no sub-mm clamp discs or seat pads
+    efo, efi = yfo, yfi
+    eri, ero = yri, yro
 
     # 1. lateral plate (YZ outline) on the ST3025 output wheel, spreading fore-aft to the two arms' outer faces
     lp = Polygon((efo, z_low), (ero, z_low), (ero, RF_WING_TOP), (hy + 7.5, hz + 6.0), (hy - 7.5, hz + 6.0), (efo, RF_WING_TOP), align=None)
