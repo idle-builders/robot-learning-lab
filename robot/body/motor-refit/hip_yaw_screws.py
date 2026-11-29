@@ -156,7 +156,13 @@ def mount_arms():
         # so no support stands in it against the sleeve (the round bore's roof took 6.8 mm2 of support on the sleeve's face;
         # the 1.2 mm flat roof is a bridge 0.6 mm off the sleeve)
         rb = pf["MOUNT_SLEEVE"][0] / 2 + ARM_SLEEVE_CLEAR
-        post.append(C.cut(teardrop_z(x, y, zf - 1.0, zn + 0.1, rb), C.box((x - 3 * rb, y + rb + 0.4, zf - 2.0), (x + 3 * rb, y + 3 * rb, zn + 1.0))))
+        from build123d import Circle, Polygon as Poly, Pos, Rectangle
+        k = rb / 2 ** 0.5                                # the 45 deg tangent points
+        tear = (Pos(x, y) * Circle(rb) + Poly((x - k, y + k), (x + k, y + k), (x, y + rb * 2 ** 0.5), align=None)).clean()
+        tear = (tear & (Pos(x, y + rb + 0.4 - 2 * rb) * Rectangle(4 * rb, 4 * rb))).faces()[0]
+        # the flat roof's two corners rounded 0.5 (no sharp edge in the bore)
+        tear = K.fillet_2d(tear, 0.5, skip_xy=[(x - k, y + k), (x + k, y + k)])
+        post.append(K.extrude_z(tear, zf - 1.0, zn + 0.1).wrapped)
         print(f"mount arm {i}: axis ({x}, {y}), clamp face z {zf}, nut seat z {zn:.2f}, top z {top:.2f}", flush=True)
     return bars, pre, post, inside
 
