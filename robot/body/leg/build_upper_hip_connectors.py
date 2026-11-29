@@ -149,6 +149,307 @@ def rf_unify(sol: Solid) -> Solid:
     return out if out.is_valid else sol
 
 
+def _rf_small_features(shape) -> tuple[int, int]:
+    """(micro-edges, sliver faces) as the geometry check counts them: straight edges under 0.3 mm between two planar faces
+    whose normals differ by more than 10 deg, and planar faces under 0.25 mm2."""
+    import math as _m
+    from OCP.BRep import BRep_Tool
+    from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GeomAbs import GeomAbs_Line, GeomAbs_Plane
+    from OCP.GProp import GProp_GProps
+    from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_REVERSED
+    from OCP.TopExp import TopExp
+    from OCP.TopoDS import TopoDS
+    from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape, TopTools_IndexedMapOfShape
+
+    def plane_normal(f):
+        a = BRepAdaptor_Surface(f, True)
+        if a.GetType() != GeomAbs_Plane:
+            return None
+        d = a.Plane().Axis().Direction()
+        n = np.array([d.X(), d.Y(), d.Z()])
+        return -n if f.Orientation() == TopAbs_REVERSED else n
+    slivers = 0
+    fm = TopTools_IndexedMapOfShape()
+    TopExp.MapShapes_s(shape, TopAbs_FACE, fm)
+    for i in range(1, fm.Extent() + 1):
+        f = TopoDS.Face_s(fm.FindKey(i))
+        if plane_normal(f) is not None:
+            g = GProp_GProps()
+            BRepGProp.SurfaceProperties_s(f, g)
+            slivers += g.Mass() < 0.25
+    micro = 0
+    ef = TopTools_IndexedDataMapOfShapeListOfShape()
+    TopExp.MapShapesAndAncestors_s(shape, TopAbs_EDGE, TopAbs_FACE, ef)
+    for i in range(1, ef.Extent() + 1):
+        e = TopoDS.Edge_s(ef.FindKey(i))
+        if BRep_Tool.Degenerated_s(e) or ef.FindFromIndex(i).Extent() != 2 or BRepAdaptor_Curve(e).GetType() != GeomAbs_Line:
+            continue
+        g = GProp_GProps()
+        BRepGProp.LinearProperties_s(e, g)
+        if g.Mass() >= 0.3:
+            continue
+        lst = ef.FindFromIndex(i)
+        n1, n2 = plane_normal(TopoDS.Face_s(lst.First())), plane_normal(TopoDS.Face_s(lst.Last()))
+        if n1 is not None and n2 is not None and _m.degrees(_m.acos(np.clip(float(n1 @ n2), -1.0, 1.0))) > 10.0:
+            micro += 1
+    return micro, slivers
+
+
+def _rf_meshes_closed(shape, tol: float = 0.03) -> bool:
+    """True when a copy of the shape tessellates at tol into one closed manifold (as the checks' core.step_mesh needs:
+    some fillet results leave faces OCC cannot triangulate, and the checks then fall back to a voxel fill)."""
+    import manifold3d as M
+    import trimesh
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
+    try:
+        v, f = Solid(BRepBuilderAPI_Copy(shape).Shape()).tessellate(tol, 0.2)
+        t = trimesh.Trimesh(np.array([(p.X, p.Y, p.Z) for p in v]), np.array(f), process=True)
+        mf = M.Manifold(M.Mesh(vert_properties=np.asarray(t.vertices, np.float32), tri_verts=np.asarray(t.faces, np.uint32)))
+        return mf.status().name == "NoError" and not mf.is_empty()
+    except Exception:
+        return False
+
+
+def _rf_fillet_forked(shape, edges: list, radii: list, timeout_s: float = 120.0):
+    """BRepFilletAPI_MakeFillet of `edges` (radius per edge) in a forked child: OCC's fillet can crash the process on
+    some edge sets (segfault, seen on the H-cage) or hang (stopped after timeout_s). The child writes the result as binary
+    BRep, the parent reads it back. None when OCC fails, crashes or hangs, or when the result is invalid, does not
+    tessellate closed at 0.03 mm, or has more micro-edges or sliver faces (_rf_small_features) than the input."""
+    import os
+    import tempfile
+    from OCP.BinTools import BinTools
+    from OCP.BRepCheck import BRepCheck_Analyzer
+    from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+    from OCP.TopoDS import TopoDS_Shape
+    fd, path = tempfile.mkstemp(suffix=".bbrep")
+    os.close(fd)
+    pid = os.fork()
+    if pid == 0:
+        code = 3
+        try:
+            mk = BRepFilletAPI_MakeFillet(shape)
+            for e, r in zip(edges, radii):
+                mk.Add(float(r), e)
+            mk.Build()
+            if mk.IsDone() and BRepCheck_Analyzer(mk.Shape()).IsValid():
+                BinTools.Write_s(mk.Shape(), path)
+                code = 0
+        except BaseException:
+            code = 4
+        os._exit(code)
+    import signal
+    import time as _t
+    t_end, st = _t.monotonic() + timeout_s, None
+    while st is None:
+        q, s_ = os.waitpid(pid, os.WNOHANG)
+        if q:
+            st = s_
+        elif _t.monotonic() > t_end:       # OCC's fillet also hangs on some edge sets
+            os.kill(pid, signal.SIGKILL)
+            st = os.waitpid(pid, 0)[1]
+        else:
+            _t.sleep(0.02)
+    out = None
+    if os.WIFEXITED(st) and os.WEXITSTATUS(st) == 0:
+        out = TopoDS_Shape()
+        BinTools.Read_s(out, path)
+        # checked here, not in the child: OCC's parallel meshing hangs in a forked child
+        if not (BRepCheck_Analyzer(out).IsValid() and _rf_meshes_closed(out)
+                and all(a <= b for a, b in zip(_rf_small_features(out), _rf_small_features(shape)))):
+            out = None
+    os.unlink(path)
+    return out
+
+
+def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float = 0.40, r_inner: float = 0.75,
+                        bore_r: float = 4.5, sleeves: list | None = None) -> Solid:
+    """Round every sharp edge (faces meeting at more than 20 deg) the 3D bevel left (design kit: r_outer 0.4 convex,
+    r_inner 0.75 concave), except where the edge has a job: a concave edge of a bore or counterbore (a cylinder of radius
+    <= bore_r: a bore floor, a head seat, the knee spot faces' floor where the press tip lands), an edge on a mating face (within 0.3 mm of a neighbour; a concave edge within 0.8 mm, or within 2.7 mm of a sleeve where the press tip lands, whose fillet would grow
+    into the neighbour's corner: the case-ear key pockets, the knee-case slot) and on the print bed (the part's lowest
+    plane along `up` and the first 1.05 mm above it: the first layers keep their outline and the ceilings there their support). The edges are rounded in groups of connected edges (up to 8: a
+    corner with its edges in one fillet) at the convex / concave radius, else 0.4, else 0.25; larger groups and the groups
+    that fail go by OCC contour (tangent chain) at its radius, else 0.25, else 0.15; three passes. OCC fails on some
+    contours, which keep their edges; the edges check counts what is left."""
+    import math as _m
+    import os
+    from scipy.spatial import cKDTree
+    import trimesh
+    from OCP.BRep import BRep_Tool
+    from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
+    from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+    from OCP.BRepGProp import BRepGProp_Face
+    from OCP.GeomAbs import GeomAbs_Cylinder
+    from OCP.GeomAPI import GeomAPI_ProjectPointOnSurf
+    from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE
+    from OCP.TopExp import TopExp
+    from OCP.TopoDS import TopoDS
+    from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape
+    from OCP.gp import gp_Pnt, gp_Vec
+
+    up = np.asarray(up, float) / np.linalg.norm(up)
+
+    def mesh(sh, tol=0.05):
+        v, f = sh.tessellate(tol, 0.3)
+        return trimesh.Trimesh([(p.X, p.Y, p.Z) for p in v], f, process=True)
+
+    nb = [mesh(s) for s in neighbours]
+    nb_pts = np.vstack([np.vstack([trimesh.sample.sample_surface_even(m, max(int(m.area / 0.1 ** 2), 100), seed=1)[0], m.vertices])
+                        for m in nb]) if nb else np.zeros((1, 3)) + 1e9
+    nb_tree = cKDTree(nb_pts)
+    # the sleeves' surfaces: a concave edge within 2.7 mm of one stays sharp (a fillet in the dia 8 press tip's landing,
+    # e.g. a spot face's floor corner, stands in the tip's path)
+    sl = [mesh(s) for s in (sleeves or [])]
+    sl_tree = cKDTree(np.vstack([np.vstack([trimesh.sample.sample_surface_even(m, max(int(m.area / 0.1 ** 2), 100), seed=1)[0], m.vertices])
+                                 for m in sl])) if sl else None
+
+    def normal(face, p):
+        pr = GeomAPI_ProjectPointOnSurf(p, BRep_Tool.Surface_s(face))
+        if pr.NbPoints() == 0:
+            return None
+        u, v = pr.LowerDistanceParameters()
+        q, n = gp_Pnt(), gp_Vec()
+        BRepGProp_Face(face).Normal(u, v, q, n)
+        a = np.array([n.X(), n.Y(), n.Z()])
+        return a / np.linalg.norm(a) if np.linalg.norm(a) > 1e-12 else None
+
+    def candidates(shape):
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
+        sm = mesh(Solid(BRepBuilderAPI_Copy(shape).Shape()), 0.02)   # a copy: meshing at 0.02 left the B-rep invalid for BRepCheck
+        bed_h = float((sm.vertices @ up).min())
+        mid = sm.vertices[sm.face_adjacency_edges].mean(1)
+        crease = sm.face_adjacency_angles > _m.radians(5.0)
+        ctree = cKDTree(mid[crease])
+        ef = TopTools_IndexedDataMapOfShapeListOfShape()
+        TopExp.MapShapesAndAncestors_s(shape, TopAbs_EDGE, TopAbs_FACE, ef)
+        out = []
+        for i in range(1, ef.Extent() + 1):
+            e = TopoDS.Edge_s(ef.FindKey(i))
+            if BRep_Tool.Degenerated_s(e) or ef.FindFromIndex(i).Extent() != 2:
+                continue
+            lst = ef.FindFromIndex(i)
+            f1, f2 = TopoDS.Face_s(lst.First()), TopoDS.Face_s(lst.Last())
+            if f1.IsSame(f2):
+                continue
+            on_bore = any(BRepAdaptor_Surface(f, True).GetType() == GeomAbs_Cylinder and BRepAdaptor_Surface(f, True).Cylinder().Radius() <= bore_r
+                          for f in (f1, f2))
+            c = BRepAdaptor_Curve(e)
+            ts = np.linspace(c.FirstParameter(), c.LastParameter(), 5)
+            P = np.array([[q.X(), q.Y(), q.Z()] for q in (c.Value(t) for t in ts)])
+            if np.linalg.norm(P[-1] - P[0]) < 1e-9 and np.linalg.norm(P[2] - P[0]) < 0.02:
+                continue
+            pm = c.Value(ts[2])
+            n1, n2 = normal(f1, pm), normal(f2, pm)
+            if n1 is None or n2 is None:
+                continue
+            dev = _m.degrees(_m.acos(np.clip(float(n1 @ n2), -1.0, 1.0)))
+            if dev < 20.0 or dev > 165.0:
+                continue
+            h = P @ up
+            if np.all(h - bed_h < 1.05):         # on the bed or in its first layers (the end walls' tops 1 mm above it):
+                continue                        # a fillet there leaves the ceilings beside it unsupported
+            convex = bool(sm.face_adjacency_convex[crease][ctree.query(P[2])[1]])
+            if on_bore and not convex:                           # a bore's floor or a counterbore's head seat
+                continue
+            d_nb = float(nb_tree.query(P)[0].min())
+            if d_nb < (0.3 if convex else 0.8):
+                continue
+            if not convex and sl_tree is not None and float(sl_tree.query(P)[0].min()) < 2.7:
+                continue
+            out.append((e, P[2], r_outer if convex else r_inner))
+        return out
+
+    def mids(shape):
+        from OCP.TopTools import TopTools_IndexedMapOfShape
+        m = TopTools_IndexedMapOfShape()
+        TopExp.MapShapes_s(shape, TopAbs_EDGE, m)
+        es, ps = [], []
+        for i in range(1, m.Extent() + 1):
+            e = TopoDS.Edge_s(m.FindKey(i))
+            if BRep_Tool.Degenerated_s(e):
+                continue
+            c = BRepAdaptor_Curve(e)
+            q = c.Value(0.5 * (c.FirstParameter() + c.LastParameter()))
+            es.append(e)
+            ps.append((q.X(), q.Y(), q.Z()))
+        return es, cKDTree(np.array(ps))
+
+    cur, failed = sol.wrapped, []
+    for _ in range(3):
+        E = [x for x in candidates(cur) if not any(np.linalg.norm(x[1] - f) < 0.05 for f in failed)]
+        if not E:
+            break
+        ends = []
+        for e, _, _ in E:
+            c = BRepAdaptor_Curve(e)
+            for t in (c.FirstParameter(), c.LastParameter()):
+                q = c.Value(t)
+                ends.append((q.X(), q.Y(), q.Z()))
+        parent = list(range(len(E)))
+
+        def find(i):
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+        for i, j in cKDTree(np.array(ends)).query_pairs(1e-3):
+            a, b = find(i // 2), find(j // 2)
+            if a != b:
+                parent[a] = b
+        groups = {}
+        for i in range(len(E)):
+            groups.setdefault(find(i), []).append(i)
+        done = 0
+        for g in sorted(groups.values(), key=lambda g: (-len(g), tuple(np.round(E[g[0]][1], 3)))):
+            es, tree = mids(cur)
+            sel = [(es[j], E[i][2], i) for i in g for d, j in [tree.query(E[i][1])] if d < 1e-3]
+            if not sel:
+                continue
+            sh = None
+            for radii in (([r for _, r, _ in sel], [r_outer] * len(sel), [0.25] * len(sel)) if len(sel) <= 8 else ()):
+                sh = _rf_fillet_forked(cur, [e for e, _, _ in sel], radii)
+                if sh is not None:
+                    break
+            if sh is not None:
+                cur, done = sh, done + len(sel)
+                continue
+            # the group's OCC contours (tangent chains) one by one, each at its radius, else 0.25, else 0.15
+            mk = BRepFilletAPI_MakeFillet(cur)
+            for e, r, _ in sel:
+                mk.Add(r, e)
+            contours = []
+            for ic in range(1, mk.NbContours() + 1):
+                ps = []
+                for ie in range(1, mk.NbEdges(ic) + 1):
+                    c = BRepAdaptor_Curve(mk.Edge(ic, ie))
+                    q = c.Value(0.5 * (c.FirstParameter() + c.LastParameter()))
+                    ps.append(np.array([q.X(), q.Y(), q.Z()]))
+                try:
+                    rc = float(mk.Radius(ic))
+                except Exception:          # mixed convex / concave radii along one tangent chain
+                    rc = r_outer
+                contours.append((rc, ps))
+            for r, ps in contours:
+                es, tree = mids(cur)
+                cs = [es[j] for p in ps for d, j in [tree.query(p)] if d < 1e-3]
+                if not cs:
+                    continue
+                for rr in (r, 0.25, 0.15):
+                    sh = _rf_fillet_forked(cur, cs, [rr] * len(cs))
+                    if sh is not None:
+                        cur, done = sh, done + len(cs)
+                        break
+                else:
+                    failed.extend(ps)
+        if os.environ.get("RF_ROUND_LOG"):
+            print(f"rf_round_free_edges: {len(E)} edges in {len(groups)} groups, {done} rounded, {len(failed)} kept", flush=True)
+        if done == 0:
+            break
+    return largest_solid(Compound(cur))
+
+
 def largest_solid(sh: Shape) -> Solid:
     exp = TopExp_Explorer(sh.wrapped, TopAbs_SOLID)
     best_s = None
@@ -1232,6 +1533,7 @@ def rf_defined_holes_cached(connector: str = "thigh_roll_flip") -> dict:
 
 
 _RF_HOLES = {}
+_RF_BUILT = {}       # the right Stage 4 / 5 of this run (solid, sleeves), mirrored for the left
 
 
 def rf_screws() -> list[dict]:
@@ -1292,7 +1594,7 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
     an outboard wall and a bridge to a lateral knee cheek, the medial knee cheek on the kept end block; 2 + 2 screws per
     actuator, every one with a sleeve."""
     if side == "L":
-        r_res, r_slv = build_stage4_thigh_roll_flip("R")
+        r_res, r_slv = _RF_BUILT.get("stage4") or build_stage4_thigh_roll_flip("R")
         return mirror_x(r_res), [mirror_x(s) for s in r_slv]
     yf_in, yf_out = RF_Y_F_IN, RF_Y_F_OUT
     yr_in, yr_out = RF_Y_R_IN, RF_Y_R_OUT
@@ -1395,7 +1697,7 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
     for (px, pz), tip, nut in RF_POSTS:
         nf = rf_post_nut_face(tip, nut)
         posts.append(bevel_3d_edges(occ_cyl((px, tip, pz), (px, yf_out + 0.3, pz), 4.8), r_outer=0.35, min_cyl_r=4.5))
-        post_cut += [occ_cyl((px, tip - 2.0, pz), (px, yf_out + RF_POST_BORE_INTO_PLATE, pz), 1.70),
+        post_cut += [rf_teardrop((px, tip - 2.0, pz), (px, yf_out + RF_POST_BORE_INTO_PLATE, pz), 1.70, RF_PRINT_UP, top=RF_EAR_TEAR_TOP),
                      occ_cyl((px, tip - 2.0, pz), (px, nf + 0.01, pz), RF5_SLEEVE_R),
                      rf_post_nut_pocket(px, pz, nf, yf_out - RF_RIB_F),
                      rf_post_notch(px, pz, yf_out - RF_RIB_F, nf)]
@@ -1405,19 +1707,20 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
         # from the plate's inner face (was 0.3 inside its outer face: the post's start disc met the plate's top bevel in a
         # 0.001 mm2 face and a 0.13 mm edge on the key pocket wall); the key pocket is cut out of it again below
         posts.append(bevel_3d_edges(occ_cyl((px, yr_in, pz), (px, tip, pz), 4.8), r_outer=0.35, min_cyl_r=4.5))
-        post_cut += [occ_cyl((px, nf - RF_POST_BORE_FREE, pz), (px, tip + 2.0, pz), 1.70),
+        post_cut += [rf_teardrop((px, nf - RF_POST_BORE_FREE, pz), (px, tip + 2.0, pz), 1.70, RF_PRINT_UP, top=RF_EAR_TEAR_TOP),
                      occ_cyl((px, nf - 0.01, pz), (px, tip + 2.0, pz), RF5_SLEEVE_R),
                      rf_post_nut_pocket(px, pz, nf, yr_out + RF_RIB),
                      rf_post_notch(px, pz, yr_out + RF_RIB, nf)]
         sleeves.append(rf_post_sleeve((px, nf, pz), (px, tip, pz)))
     post_cut.append(rf_key_pocket(case, yr_in + 0.05, yr_in - 1.0, 25.5, relief_up=RF_KEY_RELIEF_UP_REAR))   # the rear posts reach into the rear boss pocket
-    # knee screw sleeve bores through both cheeks (cut after the fuse: the medial cheek is the end block's)
+    # knee screw sleeve bores through both cheeks (cut after the fuse: the medial cheek is the end block's); like the
+    # case-ear and shell-post bores, flat-topped teardrops toward the print direction (design kit: horizontal holes)
     for s in screws:
         if s["mate"] != "knee_ST3025_case":
             continue
         (ax_, ay_, az_), (bx_, by_, bz_) = s["sleeve"]
         d = 1.0 if bx_ > ax_ else -1.0
-        post_cut.append(occ_cyl((ax_ - 1.5 * d, ay_, az_), (bx_ + 1.0 * d, by_, bz_), RF_SLEEVE_R))
+        post_cut.append(rf_teardrop((ax_ - 1.5 * d, ay_, az_), (bx_ + 1.0 * d, by_, bz_), RF_SLEEVE_R, RF_PRINT_UP, top=RF_EAR_TEAR_TOP))
         sleeves.append(rf_sleeve(s["sleeve"][0], s["sleeve"][1]))
     res = largest_solid(cut_all(fuse_all([new_sol, knee, *posts]), post_cut))
     # 7. The lateral screw heads seat on the lateral cheek's flat outer face (the plane rf_lat_seat_x(), step 4); the medial
@@ -1431,6 +1734,10 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
     bed = [poly_prism_x([(yf_in + 0.01, RF_PLATE_TOP - c), (yf_in + 0.01, RF_PLATE_TOP + 0.01), (yf_in - c, RF_PLATE_TOP + 0.01)], 30.0, 80.0),
            poly_prism_x([(yr_in - 0.01, RF_PLATE_TOP - c), (yr_in + c, RF_PLATE_TOP + 0.01), (yr_in - 0.01, RF_PLATE_TOP + 0.01)], 30.0, 80.0)]
     res = rf_unify(largest_solid(cut_all(res, spots + bed)))
+    # 8. Round what the 3D bevel of step 4 left sharp (the knee block, posts, spot faces and their joins), keeping the
+    #    mating, bore and bed edges (rf_round_free_edges)
+    res = rf_round_free_edges(res, [case, rf_current_step("R_knee_ST3025_case"), *sleeves], RF_PRINT_UP, sleeves=sleeves)
+    _RF_BUILT["stage4"] = (res, sleeves)          # the left part mirrors this one (no second build)
     return res, sleeves
 
 
@@ -1438,7 +1745,7 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
     """Stage 5 yoke for the flipped roll motor: pitch output wheel -> lateral plate -> arms on the roll horn / idler.
     Every clamp face and head seat follows the defined holes and the chosen screw lengths (rf5_screws)."""
     if side == "L":
-        r_res, r_slv = build_stage5_pitch_to_roll_roll_flip("R")
+        r_res, r_slv = _RF_BUILT.get("stage5") or build_stage5_pitch_to_roll_roll_flip("R")
         return mirror_x(r_res), [mirror_x(s) for s in r_slv]
     S = rf5_screws()
     pitch, horn, idler = S["A13_pitch_horn"]["holes"], S["A9_roll_horn"]["holes"], S["A9_roll_idler"]["holes"]
@@ -1552,6 +1859,10 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
     # wing's top edge sharp)
     recut = [c for c in cutters if c is not rear_chamfer and c is not rear_relief]
     res = rf_unify(largest_solid(cut_all(fuse_all([res, *steps_add]), steps_cut + recut + [hub_flat, rf5_stub_slot(yri)])))
+    # round what the 3D bevel left sharp (the clamp / seat steps, hub flat, stub slot), keeping the mating, bore and bed edges
+    mates = [rf_current_step(f"R_{n}") for n in ("roll_upper_horn_reference", "roll_passive_idler_reference", "hip_pitch_ST3025_output")]
+    res = rf_round_free_edges(res, [*mates, rf_case_turned(), *sleeves], RF5_PRINT_UP, sleeves=sleeves)
+    _RF_BUILT["stage5"] = (res, sleeves)
     return res, sleeves
 
 

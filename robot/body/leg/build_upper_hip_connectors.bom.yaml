@@ -236,6 +236,17 @@ parts:
   name: R_thigh_roll_flip
   make_buy: make
   quantity: 1
+  notes: 'Design-intent readings of the checks (2026-11-28, Idle T-zqs8fr; each with its measurement). edges: the mating edges (case ear /
+    end faces, knee case faces, sleeve seats), the bore and counterbore floors, the concave corners where the dia 8 press tip lands and
+    the bed outline with its first 1.05 mm stay sharp; everything else is rounded 0.4 / 0.75 (rf_round_free_edges) except where
+    OCC''s fillet fails or would leave an open tessellation or a micro-edge / sliver (the free edges left are counted). press: the
+    case-ear sleeves read 83-84 % spacer support, the rest a recess - the ear-boss key pocket beside each sleeve, which keys the roll
+    torque; the shell-post sleeves 86 % (the post r 4.8 inside the dia 10 annulus, the shell boss fits it). holes: the four shell-post
+    sleeve bores (2.58 / 1.58 mm long) stay round, the pressed sleeve sizes them; every other horizontal hardware bore is a teardrop.
+    bed / overhang (up -z, see process.up_source): 4 bed islands (84-92 mm2, brim) and the ceiling over the knee-case seat (bridge
+    under 40 mm, about 200 mm2 support standing on the part). heat: the case and knee case touch the cage, 100 C margin to the PAHT-CF
+    HDT. gaps: the 0.2-0.4 mm3 part-vs-sleeve "overlaps" are mesh tessellation of the pressed bores (exact OCC common 0 mm3, geometry
+    check).'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -254,6 +265,29 @@ parts:
       four ear-screw sleeve bores (along y) have flat-topped teardrop roofs toward -z; the knee bores (1.17 mm long) are bridged.'
   expected_hardware:
     steel_sleeves: null
+  fit_classes:
+    R_thigh_roll_flip_steel_sleeves:
+      class: press
+      doc: pressed 304 sleeves, bore = sleeve OD in CAD (0.0 mm); the press band holds the printer's hole offset once a coupon measures it
+    R_roll_servo_case_reference:
+      class: press
+      doc: 'bolted seat: the plates'' inner faces on the case ear faces, the walls on its end faces (0.0 mm at standing); fit_classes.json has
+        no seat class, the press band [-0.15, 0] is the one that holds a zero gap'
+    R_knee_ST3025_case:
+      class: press
+      doc: bolted seat of both cheeks on the knee case's medial / lateral faces (0.0 mm); as the roll case
+    R_thigh_shell_front_steel_sleeves:
+      class: press
+      doc: the shell's sleeves seat on the post tips under the shell screw (0.0 mm)
+    R_thigh_shell_back_steel_sleeves:
+      class: press
+      doc: the shell's sleeves seat on the post tips under the shell screw (0.0 mm)
+    R_thigh_shell_front:
+      class: loose
+      doc: cage to the blue shell's inner wall, same link, static (RF_SHELL_CLEAR 0.42 mm; 0.4 at standing)
+    R_thigh_shell_back:
+      class: loose
+      doc: cage to the blue shell's inner wall, same link, static (RF_SHELL_CLEAR 0.42 mm; 0.4 at standing)
   fem:
     _doc: 'Roll-flip Stage 4 (thigh), H-cage (owner 2026-11-19). Supports: the roll servo case''s 2 lower ear screws per face (face0 = front,
       face1 = rear; M2 into the STS3250 aluminium case); load: the knee case''s 2 medial + 2 lateral screws (mirrored pairs at y -3 / 11, z 143)
@@ -462,11 +496,45 @@ parts:
   name: L_thigh_roll_flip
   make_buy: make
   quantity: 1
+  notes: 'Mirror of R_thigh_roll_flip. Design-intent readings of the checks (2026-11-28, Idle T-zqs8fr; each with its measurement). edges: the mating edges (case ear /
+    end faces, knee case faces, sleeve seats), the bore and counterbore floors, the concave corners where the dia 8 press tip lands and
+    the bed outline with its first 1.05 mm stay sharp; everything else is rounded 0.4 / 0.75 (rf_round_free_edges) except where
+    OCC''s fillet fails or would leave an open tessellation or a micro-edge / sliver (the free edges left are counted). press: the
+    case-ear sleeves read 83-84 % spacer support, the rest a recess - the ear-boss key pocket beside each sleeve, which keys the roll
+    torque; the shell-post sleeves 86 % (the post r 4.8 inside the dia 10 annulus, the shell boss fits it). holes: the four shell-post
+    sleeve bores (2.58 / 1.58 mm long) stay round, the pressed sleeve sizes them; every other horizontal hardware bore is a teardrop.
+    bed / overhang (up -z, see process.up_source): 4 bed islands (84-92 mm2, brim) and the ceiling over the knee-case seat (bridge
+    under 40 mm, about 200 mm2 support standing on the part). heat: the case and knee case touch the cage, 100 C margin to the PAHT-CF
+    HDT. gaps: the 0.2-0.4 mm3 part-vs-sleeve "overlaps" are mesh tessellation of the pressed bores (exact OCC common 0 mm3, geometry
+    check).'
   process:
     printer: Bambu X2D
     up: -z
     up_source: mirror of R_thigh_roll_flip (-z stays -z), confirmed by its designer 2026-11-20; material as R_thigh_roll_flip
     material: Bambu PAHT-CF
+  fit_classes:
+    L_thigh_roll_flip_steel_sleeves:
+      class: press
+      doc: pressed 304 sleeves, bore = sleeve OD in CAD (0.0 mm); the press band holds the printer's hole offset once a coupon measures it
+    L_roll_servo_case_reference:
+      class: press
+      doc: 'bolted seat: the plates'' inner faces on the case ear faces, the walls on its end faces (0.0 mm at standing); fit_classes.json has
+        no seat class, the press band [-0.15, 0] is the one that holds a zero gap'
+    L_knee_ST3025_case:
+      class: press
+      doc: bolted seat of both cheeks on the knee case's medial / lateral faces (0.0 mm); as the roll case
+    L_thigh_shell_front_steel_sleeves:
+      class: press
+      doc: the shell's sleeves seat on the post tips under the shell screw (0.0 mm)
+    L_thigh_shell_back_steel_sleeves:
+      class: press
+      doc: the shell's sleeves seat on the post tips under the shell screw (0.0 mm)
+    L_thigh_shell_front:
+      class: loose
+      doc: cage to the blue shell's inner wall, same link, static (RF_SHELL_CLEAR 0.42 mm; 0.4 at standing)
+    L_thigh_shell_back:
+      class: loose
+      doc: cage to the blue shell's inner wall, same link, static (RF_SHELL_CLEAR 0.42 mm; 0.4 at standing)
   fem:
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x
       negated, stall cases about the L joint with the R magnitude, mesh size and materials as R. Checked by fem_setup on the left part. The R setup''s own
@@ -638,6 +706,16 @@ parts:
   name: R_hip_pitch_to_roll_roll_flip
   make_buy: make
   quantity: 1
+  notes: 'Design-intent readings of the checks (2026-11-28, Idle T-zqs8fr; each with its measurement). screws / fit_class: the arms stand
+    RF5_RUN_FIT 0.1 mm off the horn / idler faces in the free state (design kit: seated faces 0.1 mm per side), so the CAD reads the 7
+    A9 M3x8 2.4 / 2.0 mm engaged of 2.5 / 2.1 with a +0.1 mm stack gap; the screws close the gap to the reference engagement (the
+    holes'' depth is the flange, a shorter stack would put the tip 0.1 mm past the flange back). fastener_motion: the pitch-horn
+    M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press:
+    the horn / idler sleeves read 89-94 % spacer support, the rest the arm''s centre hole (horn screw head r 3.2, case stub r 3.3)
+    inside the dia 10 annulus. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole). clearance:
+    0.296 mm to the case''s rear stub is the coaxial running fit of the centre hole (constant over the roll range). edges: as Stage 4
+    (mating, bore floors, press landings and the bed face x 71 stay sharp). gaps: the 0.1 mm3 part-vs-sleeve "overlap" at the hub
+    recess is mesh tessellation (exact OCC common 0 mm3).'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -655,7 +733,23 @@ parts:
   fit_classes:
     R_hip_pitch_to_roll_roll_flip_steel_sleeves:
       class: press
-      seeded: trial set by the check's builder on 2026-11-19 to exercise the check; the part's designer confirms or replaces it
+      doc: 'pressed 304 sleeves, bore = sleeve OD in CAD (designer confirmed 2026-11-28, was the check builder''s trial seed of
+        2026-11-19)'
+    R_hip_pitch_ST3025_output:
+      class: press
+      doc: 'bolted seat: the land on the pitch output wheel face (0.0 mm); fit_classes.json has no seat class, the press band [-0.15, 0]
+        holds a zero gap'
+    R_roll_upper_horn_reference:
+      class: slide
+      doc: 'design kit "seated faces: arm on horn or idler face, 0.1 mm per side" (RF5_RUN_FIT): the horn + idler unit slides into the U and
+        the four screws close the 0.1 mm; the slide band starts at 0.15, so it reads -0.05 mm outside by design'
+    R_roll_passive_idler_reference:
+      class: slide
+      doc: as the horn (RF5_RUN_FIT 0.1 mm per side, closed by the three idler screws)
+    R_roll_servo_case_reference:
+      class: slide
+      doc: 'running fit on the roll axis: the case''s rear stub (r 3.0) turns in the rear arm''s centre hole (RF_ROLL_CENTRE_R_REAR 3.3) and
+        stub slot; coaxial, so the 0.3 mm stays over the whole roll range'
   fem:
     _doc: 'Roll-flip Stage 5 (hip pitch to roll). Support: the 4 pitch-horn screws; load: the roll horn / idler screws (A9 hip M3x4, 4 horn +
       3 idler since 2026-11-22: the (56, 183) idler screw gave way to the case stub''s insertion slot). Migrated from roll_flip_checks.fem_specs
@@ -818,11 +912,41 @@ parts:
   name: L_hip_pitch_to_roll_roll_flip
   make_buy: make
   quantity: 1
+  notes: 'Mirror of R_hip_pitch_to_roll_roll_flip. Design-intent readings of the checks (2026-11-28, Idle T-zqs8fr; each with its measurement). screws / fit_class: the arms stand
+    RF5_RUN_FIT 0.1 mm off the horn / idler faces in the free state (design kit: seated faces 0.1 mm per side), so the CAD reads the 7
+    A9 M3x8 2.4 / 2.0 mm engaged of 2.5 / 2.1 with a +0.1 mm stack gap; the screws close the gap to the reference engagement (the
+    holes'' depth is the flange, a shorter stack would put the tip 0.1 mm past the flange back). fastener_motion: the pitch-horn
+    M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press:
+    the horn / idler sleeves read 89-94 % spacer support, the rest the arm''s centre hole (horn screw head r 3.2, case stub r 3.3)
+    inside the dia 10 annulus. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole). clearance:
+    0.296 mm to the case''s rear stub is the coaxial running fit of the centre hole (constant over the roll range). edges: as Stage 4
+    (mating, bore floors, press landings and the bed face x 71 stay sharp). gaps: the 0.1 mm3 part-vs-sleeve "overlap" at the hub
+    recess is mesh tessellation (exact OCC common 0 mm3).'
   process:
     printer: Bambu X2D
     up: +x
     up_source: mirror of R_hip_pitch_to_roll_roll_flip (-x -> +x), confirmed by its designer 2026-11-20; material as R_hip_pitch_to_roll_roll_flip
     material: Bambu PAHT-CF
+  fit_classes:
+    L_hip_pitch_to_roll_roll_flip_steel_sleeves:
+      class: press
+      doc: 'pressed 304 sleeves, bore = sleeve OD in CAD (designer confirmed 2026-11-28, was the check builder''s trial seed of
+        2026-11-19)'
+    L_hip_pitch_ST3025_output:
+      class: press
+      doc: 'bolted seat: the land on the pitch output wheel face (0.0 mm); fit_classes.json has no seat class, the press band [-0.15, 0]
+        holds a zero gap'
+    L_roll_upper_horn_reference:
+      class: slide
+      doc: 'design kit "seated faces: arm on horn or idler face, 0.1 mm per side" (RF5_RUN_FIT): the horn + idler unit slides into the U and
+        the four screws close the 0.1 mm; the slide band starts at 0.15, so it reads -0.05 mm outside by design'
+    L_roll_passive_idler_reference:
+      class: slide
+      doc: as the horn (RF5_RUN_FIT 0.1 mm per side, closed by the three idler screws)
+    L_roll_servo_case_reference:
+      class: slide
+      doc: 'running fit on the roll axis: the case''s rear stub (r 3.0) turns in the rear arm''s centre hole (RF_ROLL_CENTRE_R_REAR 3.3) and
+        stub slot; coaxial, so the 0.3 mm stays over the whole roll range'
   fem:
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x
       negated, stall cases about the L joint with the R magnitude, mesh size and materials as R. Checked by fem_setup on the left part. The R setup''s own
@@ -1281,10 +1405,10 @@ config:
     value: 29.0
     doc: medial face of the new cheek (4.15 mm thick; roll-stall bending); the screw heads seat
   RF_CHEEK_Y:
-    value: [-6.5, 14.5]
+    value: [-8.3, 16.3]
     doc: 'in spot faces at rf_med_seat_x(), the mirror of the lateral seat (owner 2026-11-20) cheek width below the knee case top: case y -6..14 plus 0.5 mm'
   RF_CHEEK_Z0:
-    value: 139.5
+    value: 137.7
     doc: cheek lower edge (lowest screw hole edge z 141.8)
   RF_NUT_POCKET_H:
     value: 2.6
@@ -1329,7 +1453,7 @@ config:
     value: 1.3
     doc: 'screws at z 143; chamfer leg / band thickness over the seat plane, mm; FEM-sized) head height of the lateral screws (ISO 7380-1-style M2 button head, assumption):'
   RF_SPOT_D:
-    value: 8.0
+    value: 8.6
     doc: 'the head seats in a dia RF_SPOT_D spot face so its top stays inside the envelope = the press tool''s heated tip (press_lib TIP_D): flat landing for pressing the sleeve'
   RF_SHIN_CHAMFER:
     value: 2.4
