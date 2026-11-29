@@ -864,7 +864,7 @@ def rf_key_pocket(case: Shape, y_root: float, y_in: float, y_floor: float, grow:
     # a relief that would reach within 0.15 mm of (or past) the inboard wall's face (the case-envelope cut, x_env): the pocket
     # side runs out to that face instead (coplanar, no relief there): the STS3250's wider rear boss put the relief 0.014 mm
     # past it (a 0.002 mm2 face and a 0.22 mm micro-edge)
-    x_env = rf_rot(75.0, 175.0)[0]
+    x_env = RF_IN_WALL_X[1]
     xs = [x0, x1]
     if x0 - RF_KEY_RELIEF_R < x_env + 0.15:
         x0, xs = x_env, [x1]
