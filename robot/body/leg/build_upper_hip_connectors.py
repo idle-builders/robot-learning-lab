@@ -20,6 +20,7 @@ from build123d import (
     Plane,
     Polygon,
     Pos,
+    Rectangle,
     RectangleRounded,
     Shape,
     Solid,
@@ -218,32 +219,38 @@ def _rf_fillet_forked(shape, edges: list, radii: list):
     return out
 
 
-def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None = None, r_inner: float | None = None,
-                        bore_r: float = 4.5, sleeves: list | None = None) -> Solid:
-    """Round every sharp edge (faces meeting at more than 20 deg) the 3D bevel left (design kit: r_outer 0.4 convex,
-    r_inner 0.75 concave), except where the edge has a job: a concave edge on a cylinder of radius <= bore_r (a bore
-    floor, a head seat, the knee spot faces' floor where the press tip lands; also where a round or a 2D profile fillet
-    runs out against a face, reported apart: is_bore tells a hole, RF_BORE_MIN_SPAN_DEG), an edge in a
-    sleeve's press land (within 0.3 mm of a sleeve end's plane and within the press check's counter-face annulus,
-    press_tools.json anvil_face_dia_mm / 2, plus r_outer of its axis: a round there reads as recess under the spacer
-    block, the shell posts' nut-face rims 4 %), an edge on a mating face (within 0.3 mm of a neighbour; a concave edge within 0.8 mm, or within 2.7 mm of a sleeve where the press tip lands, whose fillet would grow
-    into the neighbour's corner: the case-ear key pockets, the knee-case slot) and on the print bed (the part's lowest
-    plane along `up` and the first 1.05 mm above it: the first layers keep their outline and the ceilings there their support). The edges are rounded in groups of connected edges (up to 8: a
-    corner with its edges in one fillet) at the convex / concave radius, else 0.4, else 0.25; larger groups and the groups
-    that fail go by OCC contour (tangent chain) at its radius, else 0.25, else 0.15; three passes (a last pass of every
-    edge left one at a time at 0.4 / 0.25 / 0.15 / 0.1, tried 2026-11-29, rounded 2 more of Stage 4 for 5 more minutes).
-    OCC fails on some edges, which stay sharp; the edges check counts what is left, and RF_SHARP_EDGES_KEPT says why each
-    sharp edge is left (cad-manifest sharp_edges_kept)."""
+def rf_edge_classifier(neighbours: list, up, sleeves: list | None = None, keep_boxes: tuple = (), bed_h: float | None = None,
+                       r_outer: float | None = None, r_inner: float | None = None, bore_r: float = 4.5):
+    """The edge jobs of one part (design kit: every sharp edge is rounded, r_outer convex, r_inner concave, unless it has
+    a job). Returns classify(shape, reasons=None) -> [(edge, midpoint, radius)], the edges to round. With `reasons` (a
+    list), every sharp edge (faces meeting at 20..165 deg) is also listed there as (reason, convex, length mm, midpoint):
+    the job that keeps it sharp, or 'rounding_failed' for an edge to round. The jobs (they go to the tooling task T-qcem3q,
+    which teaches the edges check to read them):
+      bed_and_first_1.05_mm   the part's lowest plane along `up` (bed_h, else the shape's own) and the first 1.05 mm above
+                              it: the first layers keep their outline and the ceilings there their support
+      sleeve_press_land       within 0.3 mm of a sleeve end's plane and within the press check's counter-face annulus
+                              (press_tools.json anvil_face_dia_mm / 2, plus r_outer) of its axis: the spacer block / press
+                              tip bears there
+      bore_floor_or_head_seat a concave edge on a bore (cylinder of radius <= bore_r spanning >= RF_BORE_MIN_SPAN_DEG whose
+                              outward normal points at its axis): a bore floor, a head seat
+      mating_face             within 0.3 mm of a neighbour (a concave edge within 0.8 mm: its round would grow into the
+                              neighbour's corner)
+      concave_within_2.7_mm_of_a_sleeve_press_tip_landing   (the dia 8 press tip lands there)
+      <keep box reason>       inside one of keep_boxes ((lo, hi, reason)): e.g. a captive nut's pocket, whose flats and
+                              seat the nut bears on
+    Concave edges on a small cylinder that is not a bore (where a round or a 2D profile fillet runs out against a face)
+    are rounded like every other edge ('round_or_profile_fillet_runout' when that fails)."""
     import math as _m
-    import os
+    import json as _json
     from scipy.spatial import cKDTree
     import trimesh
     from OCP.BRep import BRep_Tool
     from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
-    from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
-    from OCP.BRepGProp import BRepGProp_Face
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
+    from OCP.BRepGProp import BRepGProp, BRepGProp_Face
     from OCP.GeomAbs import GeomAbs_Cylinder
     from OCP.GeomAPI import GeomAPI_ProjectPointOnSurf
+    from OCP.GProp import GProp_GProps
     from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE
     from OCP.TopExp import TopExp
     from OCP.TopoDS import TopoDS
@@ -258,17 +265,12 @@ def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None 
         v, f = sh.tessellate(tol, 0.3)
         return trimesh.Trimesh([(p.X, p.Y, p.Z) for p in v], f, process=True)
 
-    nb = [mesh(s) for s in neighbours]
-    nb_pts = np.vstack([np.vstack([trimesh.sample.sample_surface_even(m, max(int(m.area / 0.1 ** 2), 100), seed=1)[0], m.vertices])
-                        for m in nb]) if nb else np.zeros((1, 3)) + 1e9
-    nb_tree = cKDTree(nb_pts)
-    # the sleeves' surfaces: a concave edge within 2.7 mm of one stays sharp (a fillet in the dia 8 press tip's landing,
-    # e.g. a spot face's floor corner, stands in the tip's path)
-    sl = [mesh(s) for s in (sleeves or [])]
-    sl_tree = cKDTree(np.vstack([np.vstack([trimesh.sample.sample_surface_even(m, max(int(m.area / 0.1 ** 2), 100), seed=1)[0], m.vertices])
-                                 for m in sl])) if sl else None
-    # the sleeves' ends (point on the axis, axis): the press land about each stays flat (spacer block / press tip)
-    import json as _json
+    def cloud(shapes):
+        ms = [mesh(s) for s in shapes]
+        return cKDTree(np.vstack([np.vstack([trimesh.sample.sample_surface_even(m, max(int(m.area / 0.1 ** 2), 100), seed=1)[0],
+                                             m.vertices]) for m in ms])) if ms else None
+    nb_tree = cloud(neighbours)
+    sl_tree = cloud(sleeves or [])
     land_r = _json.loads((RF_CHECK_DATA / "press_tools.json").read_text())["anvil_face_dia_mm"] / 2.0 + r_outer
     sl_ends = []
     for s in sleeves or []:
@@ -288,7 +290,6 @@ def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None 
         return False
 
     def is_bore(f):
-        """A hole face: a cylinder of radius <= bore_r, spanning >= RF_BORE_MIN_SPAN_DEG, whose outward normal points at its axis."""
         a = BRepAdaptor_Surface(f, True)
         if a.GetType() != GeomAbs_Cylinder or a.Cylinder().Radius() > bore_r:
             return False
@@ -314,20 +315,14 @@ def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None 
         a = np.array([n.X(), n.Y(), n.Z()])
         return a / np.linalg.norm(a) if np.linalg.norm(a) > 1e-12 else None
 
-    def candidates(shape, reasons=None):
-        """The edges to round [(edge, midpoint, radius)]; with `reasons` (a list) every sharp edge (20..165 deg) is also
-        listed there as (reason, convex, length mm, midpoint): why it stays sharp, or 'rounding_failed' for a candidate."""
-        from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
-        from OCP.GProp import GProp_GProps
-        from OCP.BRepGProp import BRepGProp
-
+    def classify(shape, reasons=None):
         def keep(why, cvx, e, P):
             if reasons is not None:
                 g = GProp_GProps()
                 BRepGProp.LinearProperties_s(e, g)
                 reasons.append((why, cvx, round(float(g.Mass()), 3), np.round(P[2], 2).tolist()))
         sm = mesh(Solid(BRepBuilderAPI_Copy(shape).Shape()), 0.02)   # a copy: meshing at 0.02 left the B-rep invalid for BRepCheck
-        bed_h = float((sm.vertices @ up).min())
+        bed = float((sm.vertices @ up).min()) if bed_h is None else bed_h
         mid = sm.vertices[sm.face_adjacency_edges].mean(1)
         crease = sm.face_adjacency_angles > _m.radians(5.0)
         ctree = cKDTree(mid[crease])
@@ -342,8 +337,6 @@ def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None 
             f1, f2 = TopoDS.Face_s(lst.First()), TopoDS.Face_s(lst.Last())
             if f1.IsSame(f2):
                 continue
-            on_cyl = any(BRepAdaptor_Surface(f, True).GetType() == GeomAbs_Cylinder and BRepAdaptor_Surface(f, True).Cylinder().Radius() <= bore_r
-                         for f in (f1, f2))
             c = BRepAdaptor_Curve(e)
             ts = np.linspace(c.FirstParameter(), c.LastParameter(), 5)
             P = np.array([[q.X(), q.Y(), q.Z()] for q in (c.Value(t) for t in ts)])
@@ -356,52 +349,49 @@ def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None 
             dev = _m.degrees(_m.acos(np.clip(float(n1 @ n2), -1.0, 1.0)))
             if dev < 20.0 or dev > 165.0:
                 continue
-            h = P @ up
             convex = bool(sm.face_adjacency_convex[crease][ctree.query(P[2])[1]])
-            if np.all(h - bed_h < 1.05):         # on the bed or in its first layers (the end walls' tops 1 mm above it):
-                keep("bed_and_first_1.05_mm", convex, e, P)   # a fillet there leaves the ceilings beside it unsupported
+            if np.all(P @ up - bed < 1.05):
+                keep("bed_and_first_1.05_mm", convex, e, P)
                 continue
-            if in_press_land(P):                 # the spacer block / press tip bears here
+            if in_press_land(P):
                 keep("sleeve_press_land", convex, e, P)
                 continue
-            if on_cyl and not convex:    # a bore's floor or a counterbore's head seat; or where a round or a 2D profile fillet
-                # (a quarter cylinder) runs out against a face: rounding those (tried 2026-11-29) gave B-spline faces that do
-                # not tessellate after STEP and a 0.01 mm wall, for 7 fewer sharp edges of 317
-                keep("bore_floor_or_head_seat" if (is_bore(f1) or is_bore(f2)) else "round_or_profile_fillet_runout", convex, e, P)
+            if not convex and (is_bore(f1) or is_bore(f2)):
+                keep("bore_floor_or_head_seat", convex, e, P)
                 continue
-            d_nb = float(nb_tree.query(P)[0].min())
+            box = next((why for lo, hi, why in keep_boxes if np.all(P > np.asarray(lo)) and np.all(P < np.asarray(hi))), None)
+            if box:
+                keep(box, convex, e, P)
+                continue
+            d_nb = float(nb_tree.query(P)[0].min()) if nb_tree is not None else 1e9
             if d_nb < (0.3 if convex else 0.8):
                 keep("mating_face" if d_nb < 0.3 else "concave_within_0.8_mm_of_a_mating_part", convex, e, P)
                 continue
             if not convex and sl_tree is not None and float(sl_tree.query(P)[0].min()) < 2.7:
                 keep("concave_within_2.7_mm_of_a_sleeve_press_tip_landing", convex, e, P)
                 continue
-            keep("rounding_failed", convex, e, P)
+            on_cyl = any(BRepAdaptor_Surface(f, True).GetType() == GeomAbs_Cylinder and BRepAdaptor_Surface(f, True).Cylinder().Radius() <= bore_r
+                         for f in (f1, f2))
+            keep("round_or_profile_fillet_runout" if (on_cyl and not convex) else "rounding_failed", convex, e, P)
             out.append((e, P[2], r_outer if convex else r_inner))
         return out
+    return classify
 
-    def mids(shape):
-        from OCP.TopTools import TopTools_IndexedMapOfShape
-        m = TopTools_IndexedMapOfShape()
-        TopExp.MapShapes_s(shape, TopAbs_EDGE, m)
-        es, ps = [], []
-        for i in range(1, m.Extent() + 1):
-            e = TopoDS.Edge_s(m.FindKey(i))
-            if BRep_Tool.Degenerated_s(e):
-                continue
-            c = BRepAdaptor_Curve(e)
-            q = c.Value(0.5 * (c.FirstParameter() + c.LastParameter()))
-            es.append(e)
-            ps.append((q.X(), q.Y(), q.Z()))
-        return es, cKDTree(np.array(ps))
 
-    for k in RF_FILLET_STATS:
-        RF_FILLET_STATS[k] = 0
-    cur, failed = sol.wrapped, []
-    for _ in range(3):
-        E = [x for x in candidates(cur) if not any(np.linalg.norm(x[1] - f) < 0.05 for f in failed)]
-        if not E:
-            break
+def rf_round(sol: Solid, classify, chunk: int = 8, scales=(1.0, 0.5, 0.25), log: bool = True) -> Solid:
+    """Round every edge `classify` names (design kit; after the hip yaw bracket's round_edges, robot/body/motor-refit/
+    hip_yaw_screws.py): all of them in one OCC fillet when that builds, else the largest set found greedily from the same
+    starting solid, so the fillets meeting at a corner are built together and no round runs out against an edge rounded
+    later. The greedy search goes by corners: the edges that share a vertex form one group (a corner is filleted whole or
+    not at all), groups in chunks in a fixed order, a failing chunk group by group, a failing group edge by edge. The
+    edges left are retried at half and a quarter of the radius on the result. Every attempt runs in a forked child under a
+    CPU-time limit (_rf_fillet_forked) and is kept only when valid, closed, no richer in micro-edges / sliver faces and
+    carried by STEP."""
+    import time
+    from scipy.spatial import cKDTree
+    from OCP.BRepAdaptor import BRepAdaptor_Curve
+
+    def groups_of(E):
         ends = []
         for e, _, _ in E:
             c = BRepAdaptor_Curve(e)
@@ -415,77 +405,67 @@ def rf_round_free_edges(sol: Solid, neighbours: list, up, r_outer: float | None 
                 parent[i] = parent[parent[i]]
                 i = parent[i]
             return i
-        for i, j in cKDTree(np.array(ends)).query_pairs(1e-3):
+        for i, j in sorted(cKDTree(np.array(ends)).query_pairs(1e-3)):
             a, b = find(i // 2), find(j // 2)
             if a != b:
-                parent[a] = b
-        groups = {}
+                parent[max(a, b)] = min(a, b)
+        G = {}
         for i in range(len(E)):
-            groups.setdefault(find(i), []).append(i)
-        done = 0
-        for g in sorted(groups.values(), key=lambda g: (-len(g), tuple(np.round(E[g[0]][1], 3)))):
-            es, tree = mids(cur)
-            sel = [(es[j], E[i][2], i) for i in g for d, j in [tree.query(E[i][1])] if d < 1e-3]
-            if not sel:
-                continue
-            sh = None
-            for radii in (([r for _, r, _ in sel], [r_outer] * len(sel), [0.25] * len(sel)) if len(sel) <= 8 else ()):
-                sh = _rf_fillet_forked(cur, [e for e, _, _ in sel], radii)
-                if sh is not None:
-                    break
-            if sh is not None:
-                cur, done = sh, done + len(sel)
-                continue
-            # the group's OCC contours (tangent chains) one by one, each at its radius, else 0.25, else 0.15
-            mk = BRepFilletAPI_MakeFillet(cur)
-            for e, r, _ in sel:
-                mk.Add(r, e)
-            contours = []
-            for ic in range(1, mk.NbContours() + 1):
-                ps = []
-                for ie in range(1, mk.NbEdges(ic) + 1):
-                    c = BRepAdaptor_Curve(mk.Edge(ic, ie))
-                    q = c.Value(0.5 * (c.FirstParameter() + c.LastParameter()))
-                    ps.append(np.array([q.X(), q.Y(), q.Z()]))
-                try:
-                    rc = float(mk.Radius(ic))
-                except Exception:          # mixed convex / concave radii along one tangent chain
-                    rc = r_outer
-                contours.append((rc, ps))
-            for r, ps in contours:
-                es, tree = mids(cur)
-                cs = [es[j] for p in ps for d, j in [tree.query(p)] if d < 1e-3]
-                if not cs:
-                    continue
-                for rr in (r, 0.25, 0.15):
-                    sh = _rf_fillet_forked(cur, cs, [rr] * len(cs))
-                    if sh is not None:
-                        cur, done = sh, done + len(cs)
-                        break
-                else:
-                    failed.extend(ps)
-        if os.environ.get("RF_ROUND_LOG"):
-            print(f"rf_round_free_edges: {len(E)} edges in {len(groups)} groups, {done} rounded, {len(failed)} kept", flush=True)
-        if done == 0:
+            G.setdefault(find(i), []).append(E[i])
+        return [G[k] for k in sorted(G)]
+
+    def attempt(cur, items, scale):
+        return _rf_fillet_forked(cur, [e for e, _, _ in items], [r * scale for _, _, r in items])
+
+    cur = sol.wrapped
+    for scale in scales:
+        E = classify(cur)
+        if not E:
             break
-    out = largest_solid(Compound(cur))
-    if not _rf_step_roundtrip_ok(out.wrapped):      # never hand on a part that STEP does not carry: keep the bevelled one
-        print("rf_round_free_edges: the rounded part does not survive a STEP round trip; the bevelled part is kept", flush=True)
-        out = sol
-    # every edge left sharp, by why (cad-manifest sharp_edges_kept; the edges check counts the same edges from the STEP)
-    rs = []
-    candidates(out.wrapped, rs)
+        t0 = time.time()
+        sh = attempt(cur, E, scale)
+        n_ok = len(E) if sh is not None else 0
+        if sh is None:
+            keep, last = [], None
+            G = groups_of(E)
+            for k in range(0, len(G), chunk):
+                part = [it for g in G[k:k + chunk] for it in g]
+                s = attempt(cur, keep + part, scale)
+                if s is not None:
+                    keep, last = keep + part, s
+                    continue
+                for g in G[k:k + chunk]:
+                    s = attempt(cur, keep + g, scale)
+                    if s is not None:
+                        keep, last = keep + g, s
+                        continue
+                    if len(g) > 1:
+                        for it in g:
+                            s = attempt(cur, keep + [it], scale)
+                            if s is not None:
+                                keep, last = keep + [it], s
+            sh, n_ok = last, len(keep)
+        if log:
+            print(f"rf_round x{scale}: {n_ok} of {len(E)} edges rounded ({time.time() - t0:.0f} s, {RF_FILLET_STATS['calls']} calls)",
+                  flush=True)
+        if sh is not None:
+            cur = sh
+    return largest_solid(Compound(cur))
+
+
+def rf_sharp_report(sol: Solid, classify) -> dict:
+    """Every edge of the part left sharp, by why (cad-manifest sharp_edges_kept; the edges check counts the same edges
+    from the STEP): 'rounding_failed' / 'round_or_profile_fillet_runout' are exposed sharp edges, the others have a job."""
     from collections import Counter
-    RF_SHARP_EDGES_KEPT.clear()
+    rs = []
+    classify(sol.wrapped, rs)
+    out = {}
     for (why, cvx), n in sorted(Counter((w, c) for w, c, _, _ in rs).items()):
-        RF_SHARP_EDGES_KEPT[f"{why} ({'convex' if cvx else 'concave'})"] = dict(
-            edges=n, length_mm=round(sum(L for w, c, L, _ in rs if (w, c) == (why, cvx)), 1))
-    RF_SHARP_EDGES_KEPT["_rounding_failed_at_mm"] = [m for w, _, _, m in rs if w == "rounding_failed"]
-    # outcome counts only in the generator's output (deterministic); the measured CPU time goes to stdout
-    RF_SHARP_EDGES_KEPT["_fillet_calls"] = dict({k: v for k, v in RF_FILLET_STATS.items() if k != "cpu_s_max_done"},
-                                               cpu_limit_s=RF_FILLET_CPU_S)
-    print(f"rf_round_free_edges: {RF_FILLET_STATS['calls']} fillet calls, the slowest that finished "
-          f"{RF_FILLET_STATS['cpu_s_max_done']} CPU s (limit {RF_FILLET_CPU_S})", flush=True)
+        out[f"{why} ({'convex' if cvx else 'concave'})"] = dict(edges=n, length_mm=round(sum(L for w, c, L, _ in rs if (w, c) == (why, cvx)), 1))
+    out["_exposed_at_mm"] = [m for w, _, _, m in rs if w in ("rounding_failed", "round_or_profile_fillet_runout")]
+    out["_fillet_calls"] = dict({k: v for k, v in RF_FILLET_STATS.items() if k != "cpu_s_max_done"}, cpu_limit_s=RF_FILLET_CPU_S)
+    print(f"sharp edges: {dict(Counter(w for w, _, _, _ in rs))}; {RF_FILLET_STATS['calls']} fillet calls, the slowest that "
+          f"finished {RF_FILLET_STATS['cpu_s_max_done']} CPU s (limit {RF_FILLET_CPU_S})", flush=True)
     return out
 
 
@@ -512,14 +492,16 @@ def export_compound_and_mesh(shapes: list[Shape], step_path: Path, stl_path: Pat
 # The hip-roll STS3250 case rides with the thigh (R_roll_link), turned -90 deg about its own shaft (Ry(-90) about the
 # roll axis, URDF sign convention, as in robot/body/hip-shell/sections/roll_options.py) so it hangs down into the thigh.
 # Its horn and idler stay where they are and are bolted to the pitch link. Roll axis, position and range are unchanged.
-#   Stage 4 (thigh, R_roll_link), H-cage (owner 2026-11-19): front and rear plates on the case's ear faces (the old
-#     Stage 5 cradle data rotated with the case; 2 lower ear screws each, upper edge cut back under the swept Stage 5
-#     arms), an inboard and an outboard wall on the case's end faces, a bridge over the knee case to a lateral knee
-#     cheek, the medial ST3025 cheek on the medial end of the current thigh's end block (exact motor-refit B-rep);
-#     2 + 2 screws on the knee case; every screw at its defined hole (connector_screws.json, standard-parts.json) and
-#     through a steel sleeve; 4 shell posts.
-#   Stage 5 (pitch link):  a lateral plate on the hip-pitch ST3025 output wheel (x 63..71), whose lower edge follows
-#     an arc 18 mm about the roll axis, and two arms (the old thigh arm layers) bolted to the roll horn and idler.
+#   Stage 4 (thigh, R_roll_link), an H-cage on the design kit (owner 2026-11-19; rebuilt rounded by construction
+#     2026-11-29): front and rear plates on the case's ear faces (2 lower ear screws each, upper edge cut back under
+#     the swept Stage 5 arms) and an inboard and an outboard wall on the case's end faces, a ring round the case; two
+#     knee wings that mirror each other about the knee case's mid-plane (a bridge over the knee case from the wall, a
+#     flat cheek down the case's end face); 2 + 2 screws on the knee case; every screw at its defined hole
+#     (connector_screws.json, standard-parts.json) and through a steel sleeve; 4 shell posts with captive nuts.
+#   Stage 5 (pitch link), a Y: a lateral plate on the hip-pitch ST3025 output wheel (x 63..71), whose lower edge
+#     follows an arc 18 mm about the roll axis, forking into two flat arms bolted to the roll horn and idler.
+#   Both: flat members fused, the non-bore features cut, every edge rounded together except those with a job
+#     (rf_edge_classifier, rf_round), the sleeve bores cut last.
 # Built in the current assembly frame (shell-pass, after the motor refit and the 12 mm narrower hips), not in this
 # builder's r2 frame. The selected design and its artifacts are untouched; outputs go to ART / "roll-flip".
 #
@@ -542,10 +524,10 @@ RF5_HUB_R, RF5_HUB_TOP_X = CFG["RF5_HUB_R"], CFG["RF5_HUB_TOP_X"]
 RF5_CENTRE_HEAD_X = CFG["RF5_CENTRE_HEAD_X"]
 RF5_STUB_R, RF5_STUB_Y = CFG["RF5_STUB_R"], CFG["RF5_STUB_Y"]
 # Stage 4 (H-cage, owner 2026-11-19 / M-hh3cae): plates on the case ear faces (2 lower ear screws each, cut back under the
-# swept Stage 5 arms), inboard / outboard walls on the case end faces, a bridge over the knee case to the lateral cheek, the
-# medial cheek on the kept end block; the knee wings mirror each other about the knee case's mid-plane (owner 2026-11-20),
-# so all four knee screws are one screw; every screw at its defined hole (connector_screws.json) through a steel sleeve.
-RF_RIB, RF_RIB_F, RF_RIB_TOP = CFG["RF_RIB"], CFG["RF_RIB_F"], CFG["RF_RIB_TOP"]
+# swept Stage 5 arms), inboard / outboard walls on the case end faces, the knee wings mirrored about the knee case's
+# mid-plane (owner 2026-11-20), so all four knee screws are one screw; every screw at its defined hole
+# (connector_screws.json) through a steel sleeve.
+RF_RIB, RF_RIB_F = CFG["RF_RIB"], CFG["RF_RIB_F"]
 RF_PLATE_Z0, RF_PLATE_TOP = CFG["RF_PLATE_Z0"], CFG["RF_PLATE_TOP"]
 RF_OUT_WALL_X, RF_IN_WALL_X = CFG["RF_OUT_WALL_X"], CFG["RF_IN_WALL_X"]
 RF_OUT_WALL_TOP = RF_PLATE_TOP - 1.0  # both end walls stop 1 mm under the plates' top: a flush top put a 3-face corner
@@ -553,12 +535,10 @@ RF_OUT_WALL_TOP = RF_PLATE_TOP - 1.0  # both end walls stop 1 mm under the plate
 RF_IN_WINDOW = (*CFG["RF_IN_WINDOW"], RF_OUT_WALL_TOP - 3.0)   # inboard wall window: y size, z from .. to (rounded 3.5)
 RF_OUT_WINDOW = CFG["RF_OUT_WINDOW"]
 RF_BRIDGE_Z1 = CFG["RF_BRIDGE_Z1"]
-RF_KNEE_KEEP = CFG["RF_KNEE_KEEP"]
-RF_KNEE_SLIT_X1, RF_END_X0 = CFG["RF_KNEE_SLIT_X1"], CFG["RF_END_X0"]
-RF_CHEEK_X0, RF_CHEEK_Y, RF_CHEEK_Z0 = CFG["RF_CHEEK_X0"], CFG["RF_CHEEK_Y"], CFG["RF_CHEEK_Z0"]
-RF_LAT_CHEEK_X1, RF_LAT_BAND, RF_LAT_HEAD_K = CFG["RF_LAT_CHEEK_X1"], CFG["RF_LAT_BAND"], CFG["RF_LAT_HEAD_K"]
+RF_CHEEK_Y, RF_CHEEK_Z0 = CFG["RF_CHEEK_Y"], CFG["RF_CHEEK_Z0"]
+RF_LAT_BAND, RF_LAT_HEAD_K = CFG["RF_LAT_BAND"], CFG["RF_LAT_HEAD_K"]
 RF_SHELL_CLEAR = CFG["RF_SHELL_CLEAR"]
-RF_SPOT_D, RF_SHIN_CHAMFER = CFG["RF_SPOT_D"], CFG["RF_SHIN_CHAMFER"]
+RF_SHIN_CHAMFER = CFG["RF_SHIN_CHAMFER"]
 RF_KEY_CLEAR, RF_KEY_RELIEF_R, RF_FLOOR_WINDOW_INSET = CFG["RF_KEY_CLEAR"], CFG["RF_KEY_RELIEF_R"], CFG["RF_FLOOR_WINDOW_INSET"]
 # Shell posts: (x, z), tip y (the shell boss sits on it), nut y (make_captive_nut_pocket centre, moved RF_POST_NUT_SHIFT
 # deeper so the nut sits behind a solid tip wall; the pocket's insertion slot opens +z through the post top)
@@ -582,8 +562,6 @@ RF5_SCREW_L = CFG["RF5_SCREW_L"]
 RF5_LAND_R, RF5_HUB_CLEAR, RF5_HUB_RECESS_R = CFG["RF5_LAND_R"], CFG["RF5_HUB_CLEAR"], CFG["RF5_HUB_RECESS_R"]
 RF5_CENTRE_ACCESS_R, RF5_CBORE_R = CFG["RF5_CENTRE_ACCESS_R"], CFG["RF5_CBORE_R"]
 RF5_SLEEVE_R, RF5_SLEEVE_BORE_R = CFG["RF5_SLEEVE_R"], CFG["RF5_SLEEVE_BORE_R"]
-RF5_CLAMP_R = RF_ROLL_HUB_R          # inner clamp disc on the horn / idler face (0.5 mm) and the rear outer head-seat pad
-RF5_SEAT_R = RF_ROLL_HUB_R           # (0.35 mm): run out to the arm hub's edge (at r 12.1 they left 0.3 mm rims)
 RF5_RUN_FIT = CFG["RF5_RUN_FIT"]
 RF5_REAR_CHAMFER_YZ = list(CFG["RF5_REAR_CHAMFER_YZ"])
 RF5_ARM_CORNER_CHAMFER, RF5_ARM_GUSSET = CFG["RF5_ARM_CORNER_CHAMFER"], CFG["RF5_ARM_GUSSET"]
@@ -592,21 +570,22 @@ RF5_TEAR_TOP, RF5_PRINT_UP = CFG["RF5_TEAR_TOP"], CFG["RF5_PRINT_UP"]
 RF_EDGE_ROUND = CFG["RF_EDGE_ROUND"]   # (convex, concave) 3D edge radii of both connectors
 # Construction internals (owner rule 2026-11-24: one CAD operation's values stay in code)
 RF_R2_AX = 64.0                      # the roll axis' x in this builder's old r2 frame (rf_rot turns the old cradle data)
-RF_RIB_LIFT = 0.5                    # rib bottom this far above the plate's lower edge (flush, the edge bevel met the rib
-                                     # ends in 0.07 mm2 faces and 0.09-0.21 mm edges)
 RF_NECK_FILLET_ALLOW = 0.5           # the arms' r 5 inner fillet (hub -> neck) reaches below the neck's lower edge z RF_AZ + 2
 RF_KEY_RELIEF_UP_REAR = True         # rear key pocket: reliefs up the side walls (T-bone); the corner-centred relief came
                                      # 0.89 mm from the rear lower case-ear sleeve bores below it
 RF5_HUB_FLAT_FILLET = 1.5            # inside corner of the front hub flat at the neck's inboard edge (the flat cut it sharp,
                                      # FEM peak 81-98 MPa there)
-RF5_REAR_RELIEF_DEG, RF5_REAR_RELIEF_W = 35.0, 0.8   # counter-chamfer behind the rear arm's inner face (rf5_rear_relief):
-                                     # the rear chamfer met the inner face in a 57 deg knife edge; screened 2026-11-22
-                                     # (w 0.6..1.5, 30..55 deg), other values left untriangulated patches, slits or slivers
-RF5_GUSSET_ENDS_R = [1.5, 2.0]       # 2D fillet radii at the gusset's foot (convex) and at the plate face (concave): a
-                                     # separate prism left a corner patch OCC could not triangulate
-RF5_SLOT_FLARE = 0.6                 # lead-in of the rear stub slot at the arm's lower edge, per side
-RF_BORE_MIN_SPAN_DEG = 150.0         # rf_round_free_edges' report: a hole face spans at least this (bores >= 180, teardrops
+RF5_GUSSET_ENDS_R = [3.0, 2.0]       # 2D fillet radii at the gusset's foot (convex) and at the plate face (concave): the rear
+                                     # chamfer crosses the foot; at 1.5 its cut through the round left 2 edges OCC would not
+                                     # round (2026-11-29: 0.4 and 3.0 both round every edge, 3.0 the calmer)
+RF5_SLOT_FLOOR_R = 0.3               # the rear stub slot cutter's floor edges (rf5_stub_slot): the slot is 0.75 mm deep
+RF_BORE_MIN_SPAN_DEG = 150.0         # rf_edge_classifier: a hole face spans at least this (bores >= 180, teardrops
                                      # 270); the 90 deg quarter cylinders of rounds and 2D profile fillets (r 0.15-5) are not holes
+RF_TEAR_ROOF_R = 0.3                 # the two roof corners of a teardrop bore, in its section (rf_teardrop)
+RF_POST_CAP_R = 0.8                  # the corners of a shell post's tip-wall cap, in its section (rf_post_body)
+RF_POST_FLAT_R = 1.0                 # the corners of a shell post's flat top over the nut span, in its section (rf_post_body)
+RF_BORE_END_R = 0.3                  # the blind ends of the shell posts' screw bores, rounded in the cutter (rf_blind; under the
+                                     # rear bores' 0.38 mm depth into the plate)
 RF_POST_CAP_BED_GAP = 0.3            # the shell posts' tip-wall cap (rf_post_body) ends this far under the bed plane: on the bed
                                      # it would be a 2.6 x 1.6 mm island with an unchamfered edge on the mating tip face
 
@@ -640,19 +619,20 @@ def rf5_screws() -> dict:
 def rf_teardrop(p0, p1, r: float, up, top: float | None = None) -> Solid:
     """Horizontal bore of radius r from p0 to p1 with a flat-topped teardrop roof toward `up` (print direction, a unit axis
     vector perpendicular to the bore): 45 deg flanks tangent to the circle, flat roof r + RF5_TEAR_TOP from the axis, so the
-    sleeve still seats on the circle below the two tangent points (270 deg)."""
+    sleeve still seats on the circle below the two tangent points (270 deg); the roof's two corners rounded RF_TEAR_ROOF_R
+    in the section (no sharp edge inside the bore)."""
+    from build123d import Plane
     a, b = np.asarray(p0, float), np.asarray(p1, float)
     d = (b - a) / np.linalg.norm(b - a)
     u = np.asarray(up, float); u = u - d * float(u @ d); u /= np.linalg.norm(u)
-    v = np.cross(d, u)
-    h = r + (RF5_TEAR_TOP if top is None else top)   # roof height; flank half-width there: r * sqrt(2) - h
+    v = np.cross(u, d)                                 # (v, u, d) right-handed: v = the section's x, u its y
+    h = r + (RF5_TEAR_TOP if top is None else top)     # roof height; flank half-width there: r * sqrt(2) - h
     w = r * math.sqrt(2.0) - h
     k = r / math.sqrt(2.0)
-    q = [(0.0, 0.0), (k, k), (w, h), (-w, h), (-k, k)]          # (along v, along u) in the bore's end plane
-    pts = [a + v * s + u * t for s, t in q]
-    edges = [Edge.make_line(tuple(map(float, pts[i])), tuple(map(float, pts[(i + 1) % len(pts)]))) for i in range(len(pts))]
-    roof = Solid.extrude(Face(Wire(edges)), Vector(*map(float, b - a)))
-    return largest_solid(fuse_all([occ_cyl(tuple(a), tuple(b), r), roof]))
+    sec = (Circle(r) + Polygon((0.0, 0.0), (k, k), (w, h), (-w, h), (-k, k), align=None)).clean().faces()[0]
+    sec = fillet_2d_face(sec, RF_TEAR_ROOF_R, skip_xy=[(k, k), (-k, k)])
+    f = Plane(origin=tuple(map(float, a)), x_dir=tuple(map(float, v)), z_dir=tuple(map(float, d))) * sec
+    return Solid.extrude(f, Vector(*map(float, b - a)))
 
 
 def rf5_arm_bore(p0, p1) -> Solid:
@@ -697,6 +677,21 @@ def rf_current_step(name: str) -> Solid:
     sh = import_step(str(ensure(ROOT / path)))
     off = p.get("native_step_offset_mm") or [0.0, 0.0, 0.0]
     return largest_solid(sh.moved(Location(tuple(float(v) for v in off))))
+
+
+def rf_current_step_all(name: str) -> Shape:
+    """Every solid of a part of the current assembly (shell-pass manifest), placed in the current frame (the knee case's
+    STEP is several solids; its largest is only x 32.4..48.55 of the case's 32.4..76.15)."""
+    import json
+    import sys
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from infra.storage.blob_store import ensure
+    from build123d import import_step, Location
+    p = {q["name"]: q for q in json.loads(RF_SHELL_PASS.read_text())["parts"]}[name]
+    sh = import_step(str(ensure(ROOT / (p.get("native_step") or p.get("native_step_unmodified")))))
+    off = p.get("native_step_offset_mm") or [0.0, 0.0, 0.0]
+    return Compound(children=[s.moved(Location(tuple(float(v) for v in off))) for s in sh.solids()])
 
 
 # The hip-roll servo is the Feetech STS3250 bought for it (owner M-9rs2qt: hip roll = strong tier; M-92z2jd: bought parts use
@@ -912,25 +907,52 @@ def rf_post_nut_pocket(px: float, pz: float, y_a: float, y_b: float) -> Solid:
     It runs from the tip wall's nut face y_a to the rib face y_b (2.82 mm, the nut floats 0.42 and is pulled onto the tip
     wall): a 2.60 pocket left a 0.22 mm strip of post before the rib whose notch floor cut the screw bore in 0.06 mm wedges."""
     cx, cz = float(px), float(pz)
-    pts = [(3.38, 8.5), (-3.38, 8.5), (-3.38, -0.9), (-1.69, -2.95), (1.69, -2.95), (3.38, -0.9)]
+    t = rf_post_flat_z(pz) + 0.5 - cz       # open through the post's flat top (rf_post_body); no higher, so its outline on
+    #                                         the nut face stays clear of the tip wall's cap (its corners at +-3.39)
+    pts = [(3.38, t), (-3.38, t), (-3.38, -0.9), (-1.69, -2.95), (1.69, -2.95), (3.38, -0.9)]
     f = fillet_2d_face(Polygon(*[(cx + u, cz + v) for u, v in pts], align=None).faces()[0], 0.45,
-                       skip_xy=[(cx + 3.38, cz + 8.5), (cx - 3.38, cz + 8.5)])
+                       skip_xy=[(cx + 3.38, cz + t), (cx - 3.38, cz + t)])
     return extrude_xy_to_y(f, min(y_a, y_b), max(y_a, y_b))
 
 
-def rf_post_body(px: float, pz: float, y_a: float, y_b: float, y_wall: tuple[float, float]) -> Solid:
-    """Shell post (RF_POST_R about (px, pz), along y from y_a to y_b) with a teardrop cap on its tip wall (y_wall: the span
-    from the tip face to the nut face): 45 deg flanks tangent to the post and a flat RF_POST_CAP_BED_GAP under the bed
-    plane RF_PLATE_TOP (print up -z, so the cap is the tip wall's underside in print). The round crest stood 0.7 mm under
-    the bed and printed as one 1.2 mm wide layer (small_features: under two lines of the 0.62 mm line); the cap's flat is
-    3.2 mm wide. It also closes the top of the dia 10 press annulus on the nut face (the post r 4.8 left it 10 % open), and
-    stays 0.9 mm and more from the thigh shells' bosses. The rest of the post (notch span, rib, plate) keeps the round."""
+def rf_post_body(px: float, pz: float, y_tip: float, y_nut: float, y_in: float) -> Solid:
+    """Shell post (RF_POST_R about (px, pz), along y) in two flat members: the tip wall (from the tip face y_tip to the nut
+    face y_nut: the round section with a teardrop cap, 45 deg flanks tangent to the post and a flat RF_POST_CAP_BED_GAP
+    under the bed plane RF_PLATE_TOP (print up -z), 3.2 mm wide, its corners rounded RF_POST_CAP_R in the section: the round
+    crest printed as one 1.2 mm wide layer) and the
+    nut span (from y_nut into the plate, y_in): the round section cut flat at the height where the walls beside the
+    captive nut's slot (half width 3.38) are two lines of the 0.6 nozzle, 1.24 mm (chord half width 4.62), its two corners
+    rounded RF_POST_FLAT_R in the section (rounded by construction; the nut, top vertex 2.75 above the axis, stands above
+    the flat in the U of the slot walls)."""
     r, k = RF_POST_R, RF_POST_R / math.sqrt(2.0)
     h = RF_PLATE_TOP - RF_POST_CAP_BED_GAP - pz
     w = r * math.sqrt(2.0) - h
     assert w > 0.62, "post cap: flat narrower than one line"
-    cap = poly_prism_y([(px - k, pz + k), (px + k, pz + k), (px + w, pz + h), (px - w, pz + h)], *y_wall)
-    return largest_solid(fuse_all([occ_cyl((px, y_a, pz), (px, y_b, pz), r), cap]))
+    tip = (Pos(px, pz) * Circle(r) + Polygon((px - k, pz + k), (px + k, pz + k), (px + w, pz + h), (px - w, pz + h), align=None)).clean()
+    tip = fillet_2d_face(tip.faces()[0], RF_POST_CAP_R, skip_xy=[(px - k, pz + k), (px + k, pz + k)])
+    z_cut = rf_post_flat_z(pz)
+    sec = (Pos(px, pz) * Circle(r)) & (Pos(px, z_cut - r) * Rectangle(4.0 * r, 2.0 * r))
+    sec = fillet_2d_face(sec.faces()[0], RF_POST_FLAT_R)
+    return largest_solid(fuse_all([extrude_xy_to_y(tip, y_tip, y_nut), extrude_xy_to_y(sec, y_nut, y_in)]))
+
+
+def rf_post_flat_z(pz: float) -> float:
+    """z of the flat top of a shell post's nut span (rf_post_body): the slot walls (half width 3.38) two lines thick."""
+    return pz + math.sqrt(RF_POST_R ** 2 - (3.38 + 1.24) ** 2)
+
+
+def rf_blind(cutter: Solid, p_end, axis, r: float) -> Solid:
+    """A bore cutter with the edges of its blind end (the planar face at p_end, normal along axis) rounded r: the bore's
+    floor comes out rounded by construction."""
+    p, d = np.asarray(p_end, float), np.asarray(axis, float) / np.linalg.norm(axis)
+    cutter = rf_unify(cutter)                 # one end face (the bore's disc and the roof prism's end merged)
+    es = [e for e in cutter.edges() if all(abs(float((np.array(v.to_tuple()) - p) @ d)) < 1e-6 for v in e.vertices())]
+    for rr in (r, 0.6 * r, 0.3 * r):
+        try:
+            return cutter.fillet(rr, es)
+        except ValueError:
+            pass
+    raise ValueError(f"rf_blind: no round of the bore end at {p.tolist()}")
 
 
 def rf_post_sleeve(p0, p1) -> Solid:
@@ -1119,198 +1141,177 @@ def rf_bolts_used() -> dict:
             "rear": [(s["opening"][0], s["opening"][2]) for s in r if s["group"] == "A13_roll_case_rear"]}
 
 
-def rf_post_notch(px: float, pz: float, y_a: float, y_b: float) -> Solid:
-    """Top of a shell post over its nut pocket's y span (y_a: the rib face, y_b: the pocket's far end): the insertion slot
-    (half width 3.38) left 0.01 mm walls where it leaves the post cylinder (r 4.8) at the top; flat-cut down to where the
-    walls beside the slot are two lines of the 0.6 nozzle, 1.24 mm (chord half width 4.62; 0.6 until 2026-11-22: under one
-    line). The nut (top vertex 2.75 above the axis) stands above the cut in the U of the slot walls."""
-    z_cut = pz + math.sqrt(RF_POST_R ** 2 - (3.38 + 1.24) ** 2)
-    return occ_box(px - 6.0, px + 6.0, y_a, y_b, z_cut, pz + 10.0)
+def rf_knee_mid_x() -> float:
+    """x of the knee case's mid-plane: midway between its medial and lateral defined hole openings (the two knee wings
+    mirror each other about it, owner 2026-11-20)."""
+    H = rf_defined_holes_cached()
+    return 0.5 * (float(np.mean([h["opening"][0] for h in H["knee_case"]])) + float(np.mean([h["opening"][0] for h in H["knee_case_lateral"]])))
 
 
-def rf_spot_face(x0: float, x1: float, y: float, z: float) -> Solid:
-    """Knee-screw spot face (dia RF_SPOT_D, press-tip landing) from x0 to x1, cut back where it would break out of the
-    cheek's lower edge and its near side edge (it reaches 0.5 mm past both and left 31.6 deg knife edges and 0.08 mm
-    slivers): circle + the strip below its centre (one diameter wide) + the strip on the near-edge side up to its top, so
-    the step meets both edges at 90 deg. The near side is the cheek edge closer to the screw (rear for y > the cheek's
-    middle)."""
-    r = RF_SPOT_D / 2
-    cy0, cy1 = RF_CHEEK_Y
-    sg = 1.0 if y > 0.5 * (cy0 + cy1) else -1.0
-    far = 30.0 * sg
-    return largest_solid(fuse_all([occ_cyl((x0, y, z), (x1, y, z), r),
-                                   occ_box(x0, x1, y - sg * r, y + far, z - 30.0, z),
-                                   occ_box(x0, x1, y, y + far, z - 30.0, z + r)]))
+def rf_knee_wing_xz(side: str) -> list[tuple[float, float]]:
+    """XZ outline of a knee wing (an L: the bridge over the knee case top from the cage wall, and the cheek down the knee
+    case's end face). Lateral: the bridge from inside the outboard wall, the cheek from the case face RF_KNEE_LAT_FACE_X to
+    the head-seat plane rf_lat_seat_x() below RF_LAT_BAND, chamfered out to the band face, chamfered in to the plate's end
+    plane at the bridge top (rf_lat_cheek_section_xz). Medial: the same section mirrored about the knee mid-plane
+    (rf_knee_mid_x), from the medial case face RF_KNEE_FACE_X, its bridge running to inside the inboard wall."""
+    xm = rf_knee_mid_x()
+    sec = rf_lat_cheek_section_xz()[1:6]          # (xf, 120), (xf, zc), (xf + c, zc + c), (xf + c, zu), (xw, z_bridge_top)
+    z0, z1 = RF_PLATE_Z0, RF_BRIDGE_Z1
+    if side == "lat":
+        x_face, x_in = RF_KNEE_LAT_FACE_X, RF_OUT_WALL_X[0] + 1.0
+        out = [(x, z) for x, z in sec[1:]]
+    else:
+        x_face, x_in = RF_KNEE_FACE_X, RF_IN_WALL_X[0] + 1.5
+        out = [(2.0 * xm - x, z) for x, z in sec[1:]]
+    xf = out[0][0]
+    return [(x_in, z0), (x_face, z0), (x_face, RF_CHEEK_Z0), (xf, RF_CHEEK_Z0), *out, (x_in, z1)]
+
+
+def rf_plate_x() -> tuple[float, float]:
+    """x span of the ear plates: the ring round the case, from the inboard wall's outer face to the outboard wall's outer
+    face (each plate's end runs on in its wall's face plane; the knee wings' bridges leave the walls below)."""
+    return RF_IN_WALL_X[0], RF_OUT_WALL_X[1]
 
 
 def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
-    """Stage 4 thigh for the hanging roll case, H-cage: plates on the roll case's ear faces (2 lower ear screws each),
-    an outboard wall and a bridge to a lateral knee cheek, the medial knee cheek on the kept end block; 2 + 2 screws per
-    actuator, every one with a sleeve."""
+    """Stage 4 thigh, the H-cage (design kit section 3: an H, owner 2026-11-19 / M-hh3cae), rounded by construction.
+    Kit pattern: two flat ear plates on the roll case's ear faces (front / rear, 2 lower ear screws each, the upper edge an
+    arc band's outline about the roll axis under the swept Stage 5 arms, rf_yellow_keepout_xz), an inboard and an outboard
+    wall on the case's end faces (a ring round the case, each with a rounded window), and two knee wings that mirror each
+    other about the knee case's mid-plane (rf_knee_wing_xz: a bridge over the knee case top from the wall, a flat cheek down
+    the case's end face, 2 screws each into the knee case's defined holes, heads on the cheek's flat seat face); 4 shell
+    posts with captive nuts on the plates. Every screw at its defined hole through a pressed steel sleeve.
+    Built as plain flat members (2D outlines with plan radii, extruded), fused, the non-bore features cut, then every edge
+    rounded together (rf_round: r RF_EDGE_ROUND, convex / concave) except the edges that have a job (rf_edge_classifier:
+    bed, mating faces, press lands, bore floors, the captive nut's pocket); the sleeve bores are cut last."""
     if side == "L":
         r_res, r_slv = _RF_BUILT.get("stage4") or build_stage4_thigh_roll_flip("R")
         return mirror_x(r_res), [mirror_x(s) for s in r_slv]
-    yf_in, yf_out = RF_Y_F_IN, RF_Y_F_OUT
-    yr_in, yr_out = RF_Y_R_IN, RF_Y_R_OUT
+    yf_in, yr_in = RF_Y_F_IN, RF_Y_R_IN
+    yf_o, yr_o = RF_Y_F_OUT - RF_RIB_F, RF_Y_R_OUT + RF_RIB      # the plates' outer faces (plate + rib as one flat plate)
     z0 = RF_PLATE_Z0
     xw0, xw1 = RF_OUT_WALL_X
+    xp0, xp1 = rf_plate_x()
     case = rf_case_turned()
 
-    # 1. Front and rear plates on the case ear faces (XZ profile), upper edge cut back under the swept Stage 5 arms
-    #    (rf_yellow_keepout_xz); the outward rib (below RF_RIB_TOP) is flush with the plate's lower edge.
-    #    The outboard top corner stays square in XZ (the outboard wall ends flush with it; the 3D bevel rounds it).
-    pl = Polygon((31.0, z0), (xw1, z0), (xw1, RF_PLATE_TOP), (31.0, RF_PLATE_TOP), align=None)
+    # 1. ear plates: XZ outline, the upper edge cut back under the swept Stage 5 arms (plan radius 2.5 there); the four
+    #    corners square: the walls end in them (rounded with the part's 3D edges)
+    pl = Polygon((xp0, z0), (xp1, z0), (xp1, RF_PLATE_TOP), (xp0, RF_PLATE_TOP), align=None)
     pl_face = fillet_2d_face(max((pl - rf_yellow_keepout_xz()).clean().faces(), key=lambda f: f.area), 2.5,
-                             skip_xy=[(xw1, RF_PLATE_TOP)])
-    zr = z0 + RF_RIB_LIFT
-    rib = Polygon((32.5, zr), (xw1 - 1.5, zr), (xw1 - 1.5, RF_RIB_TOP), (32.5, RF_RIB_TOP), align=None)
-    rib_face = fillet_2d_face(rib.faces()[0], 2.5, skip_xy=[(32.5, zr), (xw1 - 1.5, zr)])
-    plate_f = extrude_xy_to_y(pl_face, yf_out, yf_in)
-    plate_r = extrude_xy_to_y(pl_face, yr_in, yr_out)
-    rib_f = extrude_xy_to_y(rib_face, yf_out - RF_RIB_F, yf_out)
-    rib_r = extrude_xy_to_y(rib_face, yr_out, yr_out + RF_RIB)
+                             skip_xy=[(xp1, RF_PLATE_TOP), (xp0, RF_PLATE_TOP), (xp0, z0), (xp1, z0)])
+    plate_f = extrude_xy_to_y(pl_face, yf_o, yf_in)
+    plate_r = extrude_xy_to_y(pl_face, yr_in, yr_o)
 
-    # 2. Inboard wall (YZ profile) on the case's inboard end face (the old Stage 5 deck, turned): x 38.0..43.4
-    w_face = Polygon((yf_in - 0.6, z0), (yr_in + 0.6, z0), (yr_in + 0.6, RF_OUT_WALL_TOP), (yf_in - 0.6, RF_OUT_WALL_TOP),
-                     align=None).faces()[0]
+    # 2. walls on the case's end faces (YZ outline, 1 mm into each plate, top 1 mm under the plates' top: off the bed next to
+    #    the case), each with a rounded window
+    def wall(x0, x1, win_zc, win_wh):
+        f = Polygon((yf_in - 1.0, z0), (yr_in + 1.0, z0), (yr_in + 1.0, RF_OUT_WALL_TOP), (yf_in - 1.0, RF_OUT_WALL_TOP), align=None).faces()[0]
+        f = (f - Pos(0.5 * (yf_in + yr_in), win_zc) * RectangleRounded(*win_wh, 3.5).faces()[0]).clean().faces()[0]
+        return extrude_xy_to_x(f, x0, x1)
     wy, wz0, wz1 = RF_IN_WINDOW
-    w_face = (w_face - Pos(7.2, 0.5 * (wz0 + wz1)) * RectangleRounded(wy, wz1 - wz0, 3.5).faces()[0]).clean().faces()[0]
-    wall = extrude_xy_to_x(w_face, RF_IN_WALL_X[0], rf_rot(75.0, 175.0)[0])   # ends on the case-envelope cut's face (x 43.45)
+    wall_in = wall(RF_IN_WALL_X[0], RF_IN_WALL_X[1], 0.5 * (wz0 + wz1), (wy, wz1 - wz0))
+    wall_out = wall(xw0, xw1, RF_BRIDGE_Z1 + 1.0 + RF_OUT_WINDOW[1] / 2, RF_OUT_WINDOW)
 
-    body = fuse_all([plate_f, plate_r, rib_f, rib_r, wall])
-
-    # 3. Cutters: case envelope between the ear faces, ear-boss pockets (the bosses key the roll torque: their root
-    #    outline + RF_KEY_CLEAR), front window, horn / idler
-    cutters = [
-        rf_rot_box(27.0, 75.0, yf_in, yr_in, 175.0, 202.55),                      # case envelope between the ear faces
-        rf_key_pocket(case, yf_in - 0.05, yf_in + 1.0, -10.0),                    # front boss (tip y -9.9)
-        # front window (case screw): only without the floor windows, which open the same place (the two outlines 0.005 mm
-        # apart left micro-edges and sliver faces)
-        *([rf_rot_box(38.0, 46.5, yf_out - RF_RIB_F - 1.0, yf_in + 1.0, 185.0, 195.0)] if RF_FLOOR_WINDOW_INSET is None else []),
-        rf_key_pocket(case, yr_in + 0.05, yr_in - 1.0, 25.5, relief_up=RF_KEY_RELIEF_UP_REAR),   # rear boss (tip y 25.1; rib kept closed)
-        *([] if RF_FLOOR_WINDOW_INSET is None else            # lightening: windows through the pocket floors, inside the key walls
-          [rf_key_pocket(case, yf_in - 0.05, yf_in + 1.0, yf_out - RF_RIB_F - 1.0, -RF_FLOOR_WINDOW_INSET),
-           rf_key_pocket(case, yr_in + 0.05, yr_in - 1.0, yr_out + RF_RIB + 1.0, -RF_FLOOR_WINDOW_INSET)]),
-        occ_cyl((RF_AX, yf_out - RF_RIB_F - 2.0, RF_AZ), (RF_AX, yr_out + RF_RIB + 2.0, RF_AZ), 10.15),  # horn / idler
-    ]
-    sleeves = []
-    screws = rf_screws()
-    # Sleeves run through the whole plate (rib included), flush with its outer face: the heated press tip lands on a flat
-    # outer face with no counterbore (pressability rule, Idle M-evmrv6); screw heads seat on that face.
-    for s in screws:
-        if s["mate"] != "roll_case":
-            continue
-        (ax_, ay_, az_), (bx_, by_, bz_) = s["sleeve"]
-        d = 1.0 if by_ > ay_ else -1.0
-        cutters.append(rf_teardrop((ax_, ay_ - 1.5 * d, az_), (bx_, by_ + 1.0 * d, bz_), RF_SLEEVE_R, RF_PRINT_UP, top=RF_EAR_TEAR_TOP))
-        sleeves.append(rf_sleeve(s["sleeve"][0], s["sleeve"][1]))
-    new_sol = largest_solid(cut_all(body, cutters))
-
-    # 4. Outboard wall on the case's outboard end face (x RF_CASE_END_X) and the bridge over the knee case top to the
-    #    lateral cheek; fused after the case-envelope cutter (which reaches x 71)
-    o_face = Polygon((yf_in - 0.6, z0), (yr_in + 0.6, z0), (yr_in + 0.6, RF_OUT_WALL_TOP), (yf_in - 0.6, RF_OUT_WALL_TOP),
-                     align=None).faces()[0]
-    o_face = (o_face - Pos(7.2, RF_BRIDGE_Z1 + 1.0 + RF_OUT_WINDOW[1] / 2) * RectangleRounded(*RF_OUT_WINDOW, 3.5).faces()[0]).clean().faces()[0]
+    # 3. knee wings: the cheek's YZ outline (front flush with the front plate's inner face, the shin chamfer at the rear-lower
+    #    corner) across the wing's XZ L; plan corners 2.0 on the chamfers of the L (the cheek's lower outer corner, 1.26 mm
+    #    thick, is left to the 3D rounds)
     cy0, cy1 = RF_CHEEK_Y
-    late = [extrude_xy_to_x(o_face, xw0, xw1),
-            # the bridge is 1.0 mm narrower than the cheek and ends inside it (no coplanar side / end faces to fillet; 0.5 left
-            # 0.1 mm edges against the cheek's 0.4 bevel)
-            extrude_xy_to_x(Polygon((cy0 + 1.0, z0), (cy1 - 1.0, z0), (cy1 - 1.0, RF_BRIDGE_Z1), (cy0 + 1.0, RF_BRIDGE_Z1),
-                                    align=None).faces()[0], xw0, RF_KNEE_LAT_FACE_X + 2.15),
-            # lateral knee cheek on the case's lateral face, hung from the bridge
-            extrude_xy_to_x(rf_cheek_face(cy0, cy1, RF_CHEEK_Z0, RF_BRIDGE_Z1), RF_KNEE_LAT_FACE_X, RF_LAT_CHEEK_X1)]
-    # bridge + cheek cut to the flat section (RF_LAT_BAND) as one piece, so its outer faces are single planes
-    late = [late[0], largest_solid(occ_common(fuse_all(late[1:]), poly_prism_y(rf_lat_cheek_section_xz(), -40.0, 50.0)))]
-    new_sol = bevel_3d_edges(largest_solid(fuse_all([new_sol, *late])), r_outer=RF_EDGE_ROUND[0], r_inner=RF_EDGE_ROUND[1])
+    wings = []
+    for sd in ("lat", "med"):
+        xz = rf_knee_wing_xz(sd)
+        lf = fillet_2d_face(Polygon(*xz, align=None).faces()[0], 2.0, skip_xy=[xz[0], xz[1], xz[2], xz[3], xz[-2], xz[-1]])
+        x_lo, x_hi = min(x for x, _ in xz) - 1.0, max(x for x, _ in xz) + 1.0
+        wings.append(largest_solid(occ_common(extrude_xy_to_x(rf_cheek_face(cy0, cy1, RF_CHEEK_Z0, RF_BRIDGE_Z1), x_lo, x_hi),
+                                              extrude_xy_to_y(lf, cy0, cy1))))
 
-    # 5. Knee interface. Medial: the end of the current (motor-refit) thigh's end block (above z 155.5) and the medial
-    #    cheek on the knee case's medial face (x 29.0 .. 33.15), the same profile as the lateral cheek (step 4). Screws along
-    #    x, heads in spot faces on the cheeks' outer faces (step 7), each through a sleeve.
-    # the end block of the motor-refit thigh as a plain box with its knee-case pocket between the plates' inner faces (the
-    # kept B-rep carried a 0.1 mm slit at z 158.2, its pocket walls 0.15 / 0.35 mm off the plate faces and 0.3 mm steps at the
-    # arm stubs: micro-edges, sliver faces and a 38 mm2 gap under one line)
-    knee = cut_all(occ_box(RF_END_X0, RF_KNEE_KEEP[1], -15.3, 28.55, RF_KNEE_KEEP[4], RF_KNEE_KEEP[5]),
-                   [occ_box(RF_KNEE_SLIT_X1, RF_KNEE_KEEP[1] + 1.0, yf_in, yr_in, RF_KNEE_KEEP[4] - 1.0, 158.5)])
-    cheek = [extrude_xy_to_x(rf_cheek_face(cy0, cy1, RF_CHEEK_Z0, 154.0), RF_CHEEK_X0, RF_KNEE_FACE_X),
-             occ_box(RF_END_X0, RF_KNEE_FACE_X, yf_out - RF_RIB_F, 20.0, 153.0, 156.0),   # front end on the rib face (was -13.0: 0.05 mm edge)
-             poly_prism_y([(RF_CHEEK_X0, 150.0), (RF_END_X0, 150.0), (RF_END_X0, 158.0), (RF_CHEEK_X0, 154.0)], cy0, cy1),
-             occ_box(RF_KNEE_FACE_X, 34.5, RF_Y_F_OUT, cy0, 153.0, 156.0),   # flush with the front plate face (no 0.14 mm edge)
-             occ_box(RF_KNEE_FACE_X, 34.5, cy1, 20.0, 153.0, 156.0)]
-    # the front strip (x .. 34.5, y .. cy0) reached 0.325 mm into the knee-case slot (x from RF_KNEE_SLIT_X1, from the front
-    # plate's inner face yf_in) up to z 156: a 0.11 mm2 sliver ledge; the slot runs down through it there. (The rear strip
-    # stays: trimmed the same way its 0.65 mm front face took a round that left a 0.006 mm wall at the cheek's rear corner.)
-    knee = largest_solid(cut_all(fuse_all([knee, *cheek]), [occ_box(RF_KNEE_SLIT_X1, RF_KNEE_KEEP[1] + 1.0, yf_in, cy0, 152.0, 158.5)]))
-    # the old arm stubs of the kept end block stand 1.55 / 1.35 mm proud of the plate ribs next to the inboard case-ear
-    # sleeves: trim them back to the rib faces there, so the dia 8 press tip lands on a flat face (Idle M-evmrv6)
-    knee = largest_solid(cut_all(knee, [occ_box(40.0, 43.5, yf_out - RF_RIB_F - 5.0, yf_out - RF_RIB_F, 150.0, 164.0),
-                                        occ_box(40.0, 43.5, yr_out + RF_RIB, yr_out + RF_RIB + 5.0, 150.0, 164.0)]))
-
-    # 6. Shell posts (thigh covers): outer shape and tips unchanged; the post runs back into the plate (not only into the
-    #    rib), so the nut pocket behind the tip wall has solid post behind it above the rib top too
-    #    The tip wall between the shell boss and the nut carries a steel sleeve (4.5 / 3.2, tip face -> nut face): it is
-    #    clamped under the shell screw (owner 2026-11-18: every clamped printed hole carries one), the shell's own sleeve
-    #    seats on it and the nut bears on it
-    posts, post_cut = [], []
+    # 4. shell posts (thigh covers) on the plates' outer faces: outer shape and tips unchanged
+    posts, post_cut, nut_boxes = [], [], []
     for (px, pz), tip, nut in RF_POSTS:
         nf = rf_post_nut_face(tip, nut)
-        posts.append(bevel_3d_edges(rf_post_body(px, pz, tip, yf_out + 0.3, (tip, nf)), r_outer=0.35, min_cyl_r=4.5))
-        post_cut += [rf_teardrop((px, tip - 2.0, pz), (px, yf_out + RF_POST_BORE_INTO_PLATE, pz), 1.70, RF_PRINT_UP, top=RF_EAR_TEAR_TOP),
-                     occ_cyl((px, tip - 2.0, pz), (px, nf + 0.01, pz), RF5_SLEEVE_R),
-                     rf_post_nut_pocket(px, pz, nf, yf_out - RF_RIB_F),
-                     rf_post_notch(px, pz, yf_out - RF_RIB_F, nf)]
+        posts.append(rf_post_body(px, pz, tip, nf, yf_o + 0.3))
+        post_cut.append(rf_post_nut_pocket(px, pz, nf, yf_o))
+        nut_boxes.append(((px, nf, pz)))
+    for (px, pz), tip, nut in RF_POSTS_R:
+        nf = rf_post_nut_face(tip, nut)
+        posts.append(rf_post_body(px, pz, tip, nf, yr_o - 0.3))
+        post_cut.append(rf_post_nut_pocket(px, pz, nf, yr_o))
+        nut_boxes.append(((px, nf, pz)))
+
+    # 5. the non-bore features: ear-boss key pockets (the bosses key the roll torque) with lightening windows through their
+    #    floors (cut before the posts are fused: a post stands over part of a window), the posts' captive-nut pockets, the
+    #    45 deg bed chamfer along the plates' inner top edges on the case-ear faces (elephant foot on the mating face)
+    body = cut_all(fuse_all([plate_f, plate_r, wall_in, wall_out, *wings]), [
+        rf_key_pocket(case, yf_in - 0.05, yf_in + 1.0, -10.0),
+        rf_key_pocket(case, yr_in + 0.05, yr_in - 1.0, 25.5, relief_up=RF_KEY_RELIEF_UP_REAR),
+        *([] if RF_FLOOR_WINDOW_INSET is None else
+          [rf_key_pocket(case, yf_in - 0.05, yf_in + 1.0, yf_o - 1.0, -RF_FLOOR_WINDOW_INSET),
+           rf_key_pocket(case, yr_in + 0.05, yr_in - 1.0, yr_o + 1.0, -RF_FLOOR_WINDOW_INSET)])])
+    body = fuse_all([largest_solid(body), *posts])
+    c = RF_BED_EDGE_CHAMFER
+    xa, xb = xp0 - 1.0, xp1 + 1.0
+    cutters = [
+        *post_cut,
+        poly_prism_x([(yf_in + 0.01, RF_PLATE_TOP - c), (yf_in + 0.01, RF_PLATE_TOP + 0.01), (yf_in - c, RF_PLATE_TOP + 0.01)], xa, xb),
+        poly_prism_x([(yr_in - 0.01, RF_PLATE_TOP - c), (yr_in + c, RF_PLATE_TOP + 0.01), (yr_in - 0.01, RF_PLATE_TOP + 0.01)], xa, xb),
+    ]
+    raw = rf_unify(largest_solid(cut_all(body, cutters)))
+    _RF_BUILT["stage4_raw"] = raw
+
+    # 6. sleeves and their bores (cut after the rounds: their rims are the press lands): case-ear and knee screws through
+    #    flat-topped teardrops toward the print direction, the shell posts' tip walls
+    sleeves, bores = [], []
+    screws = rf_screws()
+    for s in screws:
+        (ax_, ay_, az_), (bx_, by_, bz_) = s["sleeve"]
+        a, b = np.array([ax_, ay_, az_]), np.array([bx_, by_, bz_])
+        d = (b - a) / np.linalg.norm(b - a)
+        bores.append(rf_teardrop(tuple(a - 1.5 * d), tuple(b + 1.0 * d), RF_SLEEVE_R, RF_PRINT_UP, top=RF_EAR_TEAR_TOP))
+        sleeves.append(rf_sleeve(s["sleeve"][0], s["sleeve"][1]))
+    for (px, pz), tip, nut in RF_POSTS:
+        nf = rf_post_nut_face(tip, nut)
+        y_end = RF_Y_F_OUT + RF_POST_BORE_INTO_PLATE
+        bores += [rf_blind(rf_teardrop((px, tip - 2.0, pz), (px, y_end, pz), 1.70, RF_PRINT_UP, top=RF_EAR_TEAR_TOP), (px, y_end, pz), (0, 1, 0), RF_BORE_END_R),
+                  occ_cyl((px, tip - 2.0, pz), (px, nf + 0.01, pz), RF5_SLEEVE_R)]
         sleeves.append(rf_post_sleeve((px, tip, pz), (px, nf, pz)))
     for (px, pz), tip, nut in RF_POSTS_R:
         nf = rf_post_nut_face(tip, nut)
-        # from the plate's inner face (was 0.3 inside its outer face: the post's start disc met the plate's top bevel in a
-        # 0.001 mm2 face and a 0.13 mm edge on the key pocket wall); the key pocket is cut out of it again below
-        posts.append(bevel_3d_edges(rf_post_body(px, pz, yr_in, tip, (nf, tip)), r_outer=0.35, min_cyl_r=4.5))
-        post_cut += [rf_teardrop((px, nf - RF_POST_BORE_FREE, pz), (px, tip + 2.0, pz), 1.70, RF_PRINT_UP, top=RF_EAR_TEAR_TOP),
-                     occ_cyl((px, nf - 0.01, pz), (px, tip + 2.0, pz), RF5_SLEEVE_R),
-                     rf_post_nut_pocket(px, pz, nf, yr_out + RF_RIB),
-                     rf_post_notch(px, pz, yr_out + RF_RIB, nf)]
+        # the screw's free end: from the nut pocket (the tip wall's bore is the sleeve's) RF_POST_BORE_FREE beyond the nut face,
+        # 0.38 mm into the plate (deeper it would open into the rear key pocket, to y 25.5): a round bore there, its end rounded
+        # (a teardrop's flanks left 0.08 mm strips over so shallow a recess)
+        y_end = nf - RF_POST_BORE_FREE
+        bores += [rf_blind(occ_cyl((px, yr_o + 1.0, pz), (px, y_end, pz), 1.70), (px, y_end, pz), (0, -1, 0), RF_BORE_END_R),
+                  occ_cyl((px, nf - 0.01, pz), (px, tip + 2.0, pz), RF5_SLEEVE_R)]
         sleeves.append(rf_post_sleeve((px, nf, pz), (px, tip, pz)))
-    post_cut.append(rf_key_pocket(case, yr_in + 0.05, yr_in - 1.0, 25.5, relief_up=RF_KEY_RELIEF_UP_REAR))   # the rear posts reach into the rear boss pocket
-    # knee screw sleeve bores through both cheeks (cut after the fuse: the medial cheek is the end block's); like the
-    # case-ear and shell-post bores, flat-topped teardrops toward the print direction (design kit: horizontal holes)
-    for s in screws:
-        if s["mate"] != "knee_ST3025_case":
-            continue
-        (ax_, ay_, az_), (bx_, by_, bz_) = s["sleeve"]
-        d = 1.0 if bx_ > ax_ else -1.0
-        post_cut.append(rf_teardrop((ax_ - 1.5 * d, ay_, az_), (bx_ + 1.0 * d, by_, bz_), RF_SLEEVE_R, RF_PRINT_UP, top=RF_EAR_TEAR_TOP))
-        sleeves.append(rf_sleeve(s["sleeve"][0], s["sleeve"][1]))
-    res = largest_solid(cut_all(fuse_all([new_sol, knee, *posts]), post_cut))
-    # 7. The lateral screw heads seat on the lateral cheek's flat outer face (the plane rf_lat_seat_x(), step 4); the medial
-    #    ones in press-tip-wide spot faces at rf_med_seat_x(), the mirror of that plane (the medial cheek's outer face x 29.0
-    #    is flat already, 2.98 mm proud of the seat)
-    seat_m = rf_med_seat_x()
-    spots = [rf_spot_face(RF_CHEEK_X0 - 5.0, seat_m, s["opening"][1], s["opening"][2]) for s in screws if s["group"] == "knee_case"]
-    # 45 deg chamfer along the plates' top inner edges (z RF_PLATE_TOP, on the case-ear faces): the top is the print bed
-    # (up -z) and the bevel left 5-6 mm of that bed outline square on the mating ear face (elephant foot)
-    c = RF_BED_EDGE_CHAMFER
-    bed = [poly_prism_x([(yf_in + 0.01, RF_PLATE_TOP - c), (yf_in + 0.01, RF_PLATE_TOP + 0.01), (yf_in - c, RF_PLATE_TOP + 0.01)], 30.0, 80.0),
-           poly_prism_x([(yr_in - 0.01, RF_PLATE_TOP - c), (yr_in + c, RF_PLATE_TOP + 0.01), (yr_in - 0.01, RF_PLATE_TOP + 0.01)], 30.0, 80.0)]
-    res = rf_unify(largest_solid(cut_all(res, spots + bed)))
-    # 8. Round what the 3D bevel of step 4 left sharp (the knee block, posts, spot faces and their joins), keeping the
-    #    mating, bore and bed edges (rf_round_free_edges)
-    res = rf_round_free_edges(res, [case, rf_current_step("R_knee_ST3025_case"), *sleeves], RF_PRINT_UP, sleeves=sleeves)
+
+    # the captive nuts' pockets: the flats and the seat the nut bears on stay sharp (below the notch, where the slot opens)
+    boxes = []
+    for (px, nf, pz), y_plate in zip(nut_boxes, [yf_o] * len(RF_POSTS) + [yr_o] * len(RF_POSTS_R)):
+        z_cut = rf_post_flat_z(pz)
+        boxes.append(((px - 3.43, min(nf, y_plate) - 0.05, pz - 3.0), (px + 3.43, max(nf, y_plate) + 0.05, z_cut - 0.1), "captive_nut_pocket"))
+    classify = rf_edge_classifier([case, rf_current_step_all("R_knee_ST3025_case"), *sleeves], RF_PRINT_UP, sleeves=sleeves,
+                                  keep_boxes=tuple(boxes), bed_h=-RF_PLATE_TOP)
+    res = rf_round(raw, classify)
+    res = rf_unify(largest_solid(cut_all(res, bores)))
+    res = rf_round(res, classify)                # the bore rims outside the press lands
     _RF_BUILT["stage4"] = (res, sleeves)
-    _RF_BUILT["stage4_sharp"] = dict(RF_SHARP_EDGES_KEPT)          # the left part mirrors this one (no second build)
+    _RF_BUILT["stage4_sharp"] = rf_sharp_report(res, classify)          # the left part mirrors this one (no second build)
     return res, sleeves
 
 
 def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
-    """Stage 5 yoke for the flipped roll motor: pitch output wheel -> lateral plate -> arms on the roll horn / idler.
-    Every clamp face and head seat follows the defined holes and the chosen screw lengths (rf5_screws)."""
+    """Stage 5, the hip pitch-to-roll connector (design kit section 3: a Y), rounded by construction. Kit pattern: one hub,
+    a flat lateral plate on the hip-pitch ST3025 output wheel (4 x M3 into its defined holes, heads in counterbores on the
+    plate's outer face), forks into a U: two flat arms (XZ outline: a hub of RF_ROLL_HUB_R about the roll axis and a neck
+    rising outboard into the plate, a 45 deg gusset in the corner at the plate) that grip the roll STS3250 from both sides,
+    on its horn (4 x M3) and on its idler (3 x M3), each arm's inner face RF5_RUN_FIT off the servo face (the unit slides up
+    between the arms) and its outer face the head-seat plane of the chosen screw length (rf5_screws), one flat face each.
+    Built as plain flat members (2D outlines with plan radii, extruded), fused, the non-bore features cut, then every edge
+    rounded together (rf_round) except the edges that have a job (rf_edge_classifier); the sleeve bores are cut last."""
     if side == "L":
         r_res, r_slv = _RF_BUILT.get("stage5") or build_stage5_pitch_to_roll_roll_flip("R")
         return mirror_x(r_res), [mirror_x(s) for s in r_slv]
     S = rf5_screws()
     pitch, horn, idler = S["A13_pitch_horn"]["holes"], S["A9_roll_horn"]["holes"], S["A9_roll_idler"]["holes"]
-    # arms: inner face RF5_RUN_FIT off the STS3250 horn / idler face (the defined holes' openings: a running fit, so the
-    # servo unit slides up between the arms), outer face at the nominal head seat (opening + stack): in the free state each
-    # screw engages its full reference (the horn's 2.5 / the idler's 2.1 mm flange); tightened, the arm closes the running
-    # fit and the screw's point goes RF5_RUN_FIT further past the flange
     c = RF5_RUN_FIT
     yfi = rf_servo_face_y("horn") - c; yfo = float(np.mean([h["seat"][1] for h in horn]))
     yri = rf_servo_face_y("idler") + c; yro = float(np.mean([h["seat"][1] for h in idler]))
@@ -1320,28 +1321,25 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
     x_seat = float(np.mean([h["seat"][0] for h in pitch]))          # pitch screw head seat (counterbore floor)
     # lower edge of the plate: outside RF_CLEAR_R about the roll axis at its inner face x0 (the binding point)
     z_low = round(RF_AZ + math.sqrt(RF_CLEAR_R**2 - (x0 - RF_AX) ** 2) + 0.4, 2)
+    # each arm's faces: inner = the clamp face (the servo face less the running fit), outer = the head seats; the envelope
+    # (RF_ARM_F / RF_ARM_R thickened RF_ARM_THICKEN) where that lies further out, so each face is one plane (no sub-mm steps)
+    efo, efi = min(RF_ARM_F[0] - RF_ARM_THICKEN, yfo), yfi
+    eri, ero = yri, max(RF_ARM_R[2] + RF_ARM_THICKEN, yro)
 
-    # 1. Lateral plate (YZ profile) on the ST3025 output wheel, spreading fore-aft to the two arm layers
-    wfo, wro = RF_ARM_F[0] - RF_ARM_THICKEN, RF_ARM_R[2] + RF_ARM_THICKEN      # plate wings to the arms' old outer faces
-    # a head seat inside the old outer face (front: 0.2 mm) moves the whole arm's outer face (and the plate wing) to it:
-    # a recess disc of the hub's radius left a 0.2 mm step around the neck and a notch at the hub flat (FEM peak)
-    wfo = max(wfo, yfo)
-    lp = Polygon((wfo, z_low), (wro, z_low), (wro, RF_WING_TOP), (hy + 7.5, hz + 6.0), (hy - 7.5, hz + 6.0), (wfo, RF_WING_TOP), align=None)
+    # 1. lateral plate (YZ outline) on the ST3025 output wheel, spreading fore-aft to the two arms' outer faces
+    lp = Polygon((efo, z_low), (ero, z_low), (ero, RF_WING_TOP), (hy + 7.5, hz + 6.0), (hy - 7.5, hz + 6.0), (efo, RF_WING_TOP), align=None)
     lp_face = fillet_2d_face((lp + Pos(hy, hz) * Circle(RF_PITCH_HUB_R)).clean().faces()[0], 2.5, r_inner=4.0)
     plate = extrude_xy_to_x(lp_face, x0, x1)
     # land: the plate's inner face reaches the wheel face about the pitch axis (clamps on the tapped face, not the hub)
     land = occ_cyl((x_face, hy, hz), (x0 + 0.5, hy, hz), RF5_LAND_R)
     assert hz - RF5_LAND_R >= RF_AZ + math.sqrt(RF_CLEAR_R**2 - (x_face - RF_AX) ** 2) + 0.4, "land inside the case sweep"
+    plate = largest_solid(cut_all(fuse_all([plate, land]), [occ_box(x_face - 1.0, x1 + 1.0, efo - 1.0, ero + 1.0, z_low - 20.0, z_low)]))
 
-    # 2. Arms (XZ profile, the old thigh arm layers) around the roll horn / idler, rising outboard into the plate.
-    #    Inboard edge of the rising neck at x 60.5: clear of the yaw link's columns and pitch-case plate (x <= 60.05).
-    top = z_low + 5.0  # below the plate wing's rounded top corner (no grazing faces)
-    # the lower outboard corner is a 45 deg chamfer RF5_ARM_CORNER_CHAMFER: square, the hub's r 5 inner fillet left a 0.4 mm
-    # flat before it that the 3D bevel ate down to a 0.0014 mm edge and a 0.005 mm2 face (and the inner neck fillet fell back to r 2.2)
-    cc = RF5_ARM_CORNER_CHAMFER
-    # the gusset (RF5_ARM_GUSSET) is the profile's top: a 45 deg slope from the neck's inboard edge (60.5, top) to the plate's inner
-    # face x0, then up that face (buried in the plate) so both ends take tangent 2D fillets
-    g = RF5_ARM_GUSSET
+    # 2. arms (XZ outline) round the roll horn / idler, rising outboard into the plate; the neck's inboard edge at x 60.5
+    #    clears the yaw link's columns and pitch-case plate (x <= 60.05); the gusset (RF5_ARM_GUSSET) is the outline's top, a
+    #    45 deg slope from the neck's inboard edge to the plate's inner face, then up that face (buried in the plate)
+    top = z_low + 5.0
+    cc, g = RF5_ARM_CORNER_CHAMFER, RF5_ARM_GUSSET
     if g:
         tops = [(x1, top + g + 2.0), (x0, top + g + 2.0), (x0, top + g), (x0 - g, top)]
         assert abs((x0 - g) - 60.5) < 1e-6, "gusset foot off the neck's inboard edge"
@@ -1355,89 +1353,54 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
         ends = [(x0, top + g), (x0 - g, top)]
         keep = [(v.X, v.Y) for v in arm_face.vertices() if min((v.X - a) ** 2 + (v.Y - b) ** 2 for a, b in ends) > 0.05]
         arm_face = fillet_2d_face(arm_face, RF5_GUSSET_ENDS_R[0], r_inner=RF5_GUSSET_ENDS_R[1], skip_xy=keep)
-    # old arm faces outside the clamp discs (envelope); clamp disc on the horn / idler face; head-seat disc on the outer face
-    efo, efi = max(RF_ARM_F[0] - RF_ARM_THICKEN, yfo), RF_ARM_F[2]
-    eri, ero = RF_ARM_R[0], RF_ARM_R[2] + RF_ARM_THICKEN
-    arm_f = extrude_xy_to_y(arm_face, efo, efi)
+    arm_f = largest_solid(cut_all(extrude_xy_to_y(arm_face, efo, efi), [rf5_hub_flat(efo - 1.0, efi + 1.0)]))
     arm_r = extrude_xy_to_y(arm_face, eri, ero)
-    # the sub-mm clamp / seat steps are added after the 3D bevel (a 0.4 fillet on a 0.2-0.5 mm step fails and takes the
-    # arm outline's fillets with it): bosses fused, recesses cut, then the holes cut again through them
-    steps_add, steps_cut = [], []
-    for y_clamp, y_env, sgn in ((yfi, efi, 1.0), (yri, eri, -1.0)):   # sgn: inward (toward the horn / idler) along y
-        if (y_clamp - y_env) * sgn > 0.01:     # clamp face inside the old face: a clamp disc
-            steps_add.append(occ_cyl((RF_AX, y_env - sgn * 0.5, RF_AZ), (RF_AX, y_clamp, RF_AZ), RF5_CLAMP_R))
-        elif (y_clamp - y_env) * sgn < -0.01:  # outside: a recess
-            steps_cut.append(occ_cyl((RF_AX, y_clamp, RF_AZ), (RF_AX, y_env + sgn * 1.0, RF_AZ), RF5_CLAMP_R))
-    for y_seat, y_env, sgn in ((yfo, efo, -1.0), (yro, ero, 1.0)):     # sgn: outward direction along y
-        if (y_seat - y_env) * sgn > 0:     # head seat outside the old face: a pad
-            steps_add.append(occ_cyl((RF_AX, y_env - sgn * 0.5, RF_AZ), (RF_AX, y_seat, RF_AZ), RF5_SEAT_R))
-        elif (y_seat - y_env) * sgn < 0:   # inside: a recess
-            steps_cut.append(occ_cyl((RF_AX, y_seat, RF_AZ), (RF_AX, y_env + sgn * 1.0, RF_AZ), RF5_SEAT_R))
 
-    # the larger pitch hub must not reach below the plate's lower edge (case sweep, RF_CLEAR_R)
-    plate = largest_solid(cut_all(fuse_all([plate, land]), [occ_box(x_face - 1.0, x1 + 1.0, wfo - 1.0, wro + 1.0, z_low - 20.0, z_low)]))
-    # front arm hub flattened at RF_FRONT_HUB_TOP where the yaw link's anterior column passes at hip pitch -90
-    arm_f = largest_solid(cut_all(arm_f, [rf5_hub_flat(efo - 1.0, yfi + 1.0)]))
-    # the arm profile carries the gusset in the inside corner where each arm's top meets the plate's inner face x0
-    # (FEM hot spot of the roll stall at [62.9, -12.2 / 25.2, 212])
-    body = fuse_all([plate, arm_f, arm_r])
+    # 3. the non-bore features: centre holes of the arms, the wheel's centre screw head pocket and the driver access to it,
+    #    the hub recess, the pitch screws' counterbores, the rear top corner out of the swept centre_back_shell (with its
+    #    counter-chamfer), the rear stub's insertion slot
     cutters = [
-        occ_cyl((RF_AX, min(yfo, efo) - 2.0, RF_AZ), (RF_AX, yfi + 2.0, RF_AZ), RF_ROLL_CENTRE_R),
-        occ_cyl((RF_AX, yri - 2.0, RF_AZ), (RF_AX, max(yro, ero) + 2.0, RF_AZ), RF_ROLL_CENTRE_R_REAR),
-        occ_cyl((x_face - 1.0, hy, hz), (RF5_CENTRE_HEAD_X, hy, hz), 3.25),      # output wheel centre screw head
-        occ_cyl((x_face - 1.0, hy, hz), (x1 + 1.0, hy, hz), RF5_CENTRE_ACCESS_R),  # driver access to it
-        occ_cyl((x_face - 1.0, hy, hz), (RF5_HUB_TOP_X + RF5_HUB_CLEAR[1], hy, hz), RF5_HUB_RECESS_R),   # hub recess (into the bores)
-        # rear top corner of the plate wing: out of the swept center_back_shell (RF5_REAR_CHAMFER_YZ); cut once, before the bevel
-        (rear_chamfer := extrude_xy_to_x(fillet_2d_face(Polygon(*RF5_REAR_CHAMFER_YZ, (RF5_REAR_CHAMFER_YZ[-1][0], 240.0), (RF5_REAR_CHAMFER_YZ[0][0], 240.0),
+        occ_cyl((RF_AX, efo - 2.0, RF_AZ), (RF_AX, efi + 2.0, RF_AZ), RF_ROLL_CENTRE_R),
+        occ_cyl((RF_AX, eri - 2.0, RF_AZ), (RF_AX, ero + 2.0, RF_AZ), RF_ROLL_CENTRE_R_REAR),
+        occ_cyl((x_face - 1.0, hy, hz), (RF5_CENTRE_HEAD_X, hy, hz), 3.25),
+        occ_cyl((x_face - 1.0, hy, hz), (x1 + 1.0, hy, hz), RF5_CENTRE_ACCESS_R),
+        occ_cyl((x_face - 1.0, hy, hz), (RF5_HUB_TOP_X + RF5_HUB_CLEAR[1], hy, hz), RF5_HUB_RECESS_R),
+        *[occ_cyl((x_seat, h["opening"][1], h["opening"][2]), (x1 + 28.0, h["opening"][1], h["opening"][2]), RF5_CBORE_R) for h in pitch],
+        extrude_xy_to_x(fillet_2d_face(Polygon(*RF5_REAR_CHAMFER_YZ, (RF5_REAR_CHAMFER_YZ[-1][0], 240.0), (RF5_REAR_CHAMFER_YZ[0][0], 240.0),
                                                align=None).faces()[0], 3.0, skip_xy=[RF5_REAR_CHAMFER_YZ[0], RF5_REAR_CHAMFER_YZ[-1],
-                                               (RF5_REAR_CHAMFER_YZ[-1][0], 240.0), (RF5_REAR_CHAMFER_YZ[0][0], 240.0)]), 59.0, 72.0)),
-        (rear_relief := rf5_rear_relief(eri, x0)),
+                                               (RF5_REAR_CHAMFER_YZ[-1][0], 240.0), (RF5_REAR_CHAMFER_YZ[0][0], 240.0)]), 59.0, 72.0),
+        rf5_stub_slot(yri),
     ]
-    sleeves = []
-    for h in pitch:  # 4 ST3025 wheel M3: sleeve from the wheel face to the counterbore floor, head in the counterbore
+    raw = rf_unify(largest_solid(cut_all(fuse_all([plate, arm_f, arm_r]), cutters)))
+    _RF_BUILT["stage5_raw"] = raw
+
+    # 4. sleeves and their bores (cut after the rounds): 4 ST3025 wheel M3 from the wheel face to the counterbore floor; 4
+    #    roll horn M3 (front, -Y drivers) + 3 roll idler M3 (rear, +Y drivers) through the whole arm, flush with both faces
+    sleeves, bores = [], []
+    for h in pitch:
         _, by_c, bz_c = h["opening"]
-        cutters.append(occ_cyl((x_face - 1.0, by_c, bz_c), (x_seat + 0.5, by_c, bz_c), RF5_SLEEVE_R))
-        cutters.append(occ_cyl((x_seat, by_c, bz_c), (x1 + 28.0, by_c, bz_c), RF5_CBORE_R))
+        bores.append(occ_cyl((x_face - 1.0, by_c, bz_c), (x_seat + 0.5, by_c, bz_c), RF5_SLEEVE_R))
         sleeves.append(largest_solid(cut_all(occ_cyl((x_face, by_c, bz_c), (x_seat, by_c, bz_c), RF5_SLEEVE_R),
                                              [occ_cyl((x_face - 0.5, by_c, bz_c), (x_seat + 0.5, by_c, bz_c), RF5_SLEEVE_BORE_R)])))
-    # 4 roll horn M3 (front, -Y drivers) + 3 roll idler M3 (rear, +Y drivers; connector_screws.json): sleeves through the
-    # whole arm, flush with both faces (flat press-tip landing, heads on the outer face)
     for hf in horn:
         bx_c, _, bz_c = hf["opening"]
-        cutters.append(rf5_arm_bore((bx_c, yfo - 2.0, bz_c), (bx_c, yfi + 1.0, bz_c)))
-        sleeves.append(largest_solid(cut_all(occ_cyl((bx_c, yfo, bz_c), (bx_c, yfi, bz_c), RF5_SLEEVE_R),
-                                             [occ_cyl((bx_c, yfo - 0.5, bz_c), (bx_c, yfi + 0.5, bz_c), RF5_SLEEVE_BORE_R)])))
+        bores.append(rf5_arm_bore((bx_c, efo - 2.0, bz_c), (bx_c, efi + 1.0, bz_c)))
+        sleeves.append(largest_solid(cut_all(occ_cyl((bx_c, efo, bz_c), (bx_c, efi, bz_c), RF5_SLEEVE_R),
+                                             [occ_cyl((bx_c, efo - 0.5, bz_c), (bx_c, efi + 0.5, bz_c), RF5_SLEEVE_BORE_R)])))
     for hr in idler:
         bx_c, _, bz_c = hr["opening"]
-        cutters.append(rf5_arm_bore((bx_c, yri - 1.0, bz_c), (bx_c, yro + 2.0, bz_c)))
-        sleeves.append(largest_solid(cut_all(occ_cyl((bx_c, yri, bz_c), (bx_c, yro, bz_c), RF5_SLEEVE_R),
-                                             [occ_cyl((bx_c, yri - 0.5, bz_c), (bx_c, yro + 0.5, bz_c), RF5_SLEEVE_BORE_R)])))
-    res = bevel_3d_edges(largest_solid(cut_all(body, cutters)), r_outer=RF_EDGE_ROUND[0], r_inner=RF_EDGE_ROUND[1])
-    # the front hub flat (RF_FRONT_HUB_TOP, yaw-link column at hip pitch -90) also trims the front clamp disc
-    hub_flat = rf5_hub_flat(efo - 1.0, yfi + 1.0)
-    # re-cut the holes through the added steps; not the rear chamfer (a re-cut after the bevel left its 58 deg corner with the
-    # wing's top edge sharp)
-    recut = [c for c in cutters if c is not rear_chamfer and c is not rear_relief]
-    res = rf_unify(largest_solid(cut_all(fuse_all([res, *steps_add]), steps_cut + recut + [hub_flat, rf5_stub_slot(yri)])))
-    # round what the 3D bevel left sharp (the clamp / seat steps, hub flat, stub slot), keeping the mating, bore and bed edges
+        bores.append(rf5_arm_bore((bx_c, eri - 1.0, bz_c), (bx_c, ero + 2.0, bz_c)))
+        sleeves.append(largest_solid(cut_all(occ_cyl((bx_c, eri, bz_c), (bx_c, ero, bz_c), RF5_SLEEVE_R),
+                                             [occ_cyl((bx_c, eri - 0.5, bz_c), (bx_c, ero + 0.5, bz_c), RF5_SLEEVE_BORE_R)])))
     sv = rf_servo_solids("R")
-    mates = [*sv["horn"], *sv["idler"], rf_current_step("R_hip_pitch_ST3025_output")]
-    res = rf_round_free_edges(res, [*mates, rf_case_turned(), *sleeves], RF5_PRINT_UP, sleeves=sleeves)
+    mates = [*sv["horn"], *sv["idler"], *sv["shaft"], rf_current_step_all("R_hip_pitch_ST3025_output")]
+    classify = rf_edge_classifier([*mates, rf_case_turned(), *sleeves], RF5_PRINT_UP, sleeves=sleeves)
+    res = rf_round(raw, classify)
+    res = rf_unify(largest_solid(cut_all(res, bores)))
+    res = rf_round(res, classify)
     _RF_BUILT["stage5"] = (res, sleeves)
-    _RF_BUILT["stage5_sharp"] = dict(RF_SHARP_EDGES_KEPT)
+    _RF_BUILT["stage5_sharp"] = rf_sharp_report(res, classify)
     return res, sleeves
-
-
-def rf5_rear_relief(y_face: float, x_plate: float) -> Solid:
-    """Counter-chamfer (RF5_REAR_RELIEF_DEG; YZ prism over x 59 .. the plate's inner face) from the rear chamfer
-    RF5_REAR_RELIEF_W behind the rear arm's inner face y_face down to that face: no knife edge where the chamfer crosses the
-    arm's gusset top."""
-    (ya, za), (yb, zb) = RF5_REAR_CHAMFER_YZ[0], RF5_REAR_CHAMFER_YZ[1]
-    yr = y_face + RF5_REAR_RELIEF_W
-    zr = za + (yr - ya) * (zb - za) / (yb - ya)                       # on the chamfer
-    dz = 3.0 * math.tan(math.radians(RF5_REAR_RELIEF_DEG))
-    face = Polygon((yr, zr), (yr - 3.0, zr - dz), (yr - 3.0, 240.0), (yr, 240.0), align=None).faces()[0]
-    return extrude_xy_to_x(face, 59.0, x_plate)
 
 
 def rf5_stub_slot(y_face: float) -> Solid:
@@ -1445,14 +1408,15 @@ def rf5_stub_slot(y_face: float) -> Solid:
     option 1): the stub (r RF5_STUB_R about the roll axis, out to y RF5_STUB_Y) stands past the arm face y_face, so the
     servo unit rising along +z met the arm's lower edge 15.3 mm before its seat. The slot runs straight up from below the
     arm to the axis (it ends inside the centre hole, r RF_ROLL_CENTRE_R_REAR > the slot half width), floor RF5_STUB_CLEAR[1]
-    beyond the stub, half width r + RF5_STUB_CLEAR[0]; its entry at the arm's lower edge flares out RF5_SLOT_FLARE per side
-    (lead-in). The idler screw that sat on this path ((56, 183), STS3250.idler-y.3) is dropped (connector_screws.json)."""
+    beyond the stub, half width r + RF5_STUB_CLEAR[0]. The cutter's edges round its floor (RF5_SLOT_FLOOR_R, a rounded
+    pocket by construction); its entry at the arm's lower edge is rounded with the part's other edges (the lead-in). The
+    idler screw that sat on this path ((56, 183), STS3250.idler-y.3) is dropped (connector_screws.json)."""
     w = RF5_STUB_R + RF5_STUB_CLEAR[0]
     z_edge = RF_AZ - RF_ROLL_HUB_R                       # arm hub's lowest point
-    f = RF5_SLOT_FLARE
-    xz = [(RF_AX - w - f, z_edge - 2.0), (RF_AX - w - f, z_edge - f), (RF_AX - w, z_edge + 2.0 * f), (RF_AX - w, RF_AZ),
-          (RF_AX + w, RF_AZ), (RF_AX + w, z_edge + 2.0 * f), (RF_AX + w + f, z_edge - f), (RF_AX + w + f, z_edge - 2.0)]
-    return poly_prism_y(xz, y_face - 1.0, RF5_STUB_Y + RF5_STUB_CLEAR[1])
+    y1 = RF5_STUB_Y + RF5_STUB_CLEAR[1]
+    cut = occ_box(RF_AX - w, RF_AX + w, y_face - 1.0, y1, z_edge - 3.0, RF_AZ)
+    floor = [e for e in cut.edges() if abs(e.center().Y - y1) < 1e-6 and abs(e.center().Z - (z_edge - 3.0)) > 1e-6]
+    return cut.fillet(RF5_SLOT_FLOOR_R, floor)
 
 
 def rf5_screw_rows() -> list[dict]:
@@ -1598,10 +1562,9 @@ def build_roll_flip(stage5_only: bool = False):
         "screws": {"rows": rf_screws(), "note": "right leg (left = mirror x); head = point on the seat face, axis head -> tip; "
                    "every screw has a steel sleeve over the part's thickness ('sleeve' span); PA2 self-tapping into the case hole"},
         "stage5_screws": {"rows": rf5_screw_rows(), "lengths_mm": RF5_SCREW_L, "land_r_mm": RF5_LAND_R,
-                          "arm_clamp_disc_r_mm": RF5_CLAMP_R, "arm_head_seat_disc_r_mm": RF5_SEAT_R,
                           "hub_pocket": {"r_mm": RF5_HUB_RECESS_R, "to_x_mm": RF5_HUB_TOP_X + RF5_HUB_CLEAR[1]},
                           "mating_faces_mm": {"horn_y": round(rf_servo_face_y("horn"), 3), "idler_y": round(rf_servo_face_y("idler"), 3), "pitch_wheel_x": RF5_WHEEL_FACE_X},
-                          "running_fit_per_side_mm": RF5_RUN_FIT, "rear_chamfer_yz_mm": RF5_REAR_CHAMFER_YZ, "rear_relief_w_mm": RF5_REAR_RELIEF_W, "rear_relief_deg": RF5_REAR_RELIEF_DEG,
+                          "running_fit_per_side_mm": RF5_RUN_FIT, "rear_chamfer_yz_mm": RF5_REAR_CHAMFER_YZ,
                           "counterbore_r_mm": RF5_CBORE_R, "sleeve_od_id_mm": [2 * RF5_SLEEVE_R, 2 * RF5_SLEEVE_BORE_R],
                           "note": "right leg (left = mirror x); head = head seat point, stack = L - point - reference engagement "
                                   "(screw_plan.choose_length window), so each screw engages exactly its hole's reference"},
@@ -1613,7 +1576,8 @@ def build_roll_flip(stage5_only: bool = False):
                    "lateral_cheek_x": [RF_KNEE_LAT_FACE_X, "flat section"], "lateral_cheek_section_xz": [[round(a, 3), round(b, 3)] for a, b in rf_lat_cheek_section_xz()[1:6]],
                    "lateral_cheek_band_z_c_mm": list(RF_LAT_BAND), "lateral_cheek_envelope_margin": rf_lat_cheek_envelope_margin(),
                    "lateral_seat_x": rf_lat_seat_x(),
-                   "medial_cheek_x": [RF_CHEEK_X0, RF_KNEE_FACE_X], "medial_seat_x": rf_med_seat_x(),
+                   "medial_wing_section_xz": [[round(a, 3), round(b, 3)] for a, b in rf_knee_wing_xz("med")], "medial_seat_x": rf_med_seat_x(),
+                   "knee_mid_x": round(rf_knee_mid_x(), 3), "plate_x": [round(v, 3) for v in rf_plate_x()],
                    "shell_clear_mm": RF_SHELL_CLEAR, "shin_chamfer_mm": RF_SHIN_CHAMFER,
                    "key_pocket_clearance_mm": RF_KEY_CLEAR, "roll_sweep_deg": list(RF_ROLL_SWEEP),
                    "yellow_margin_mm": RF_YELLOW_MARGIN, "yellow_clearance": yellow},

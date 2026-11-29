@@ -553,7 +553,7 @@ parts:
       length_mm: 1.25
     supplier: unknown
     part_number: unknown
-    notes: medial knee screws (cheek at the spot face)
+    notes: medial knee screws (on the medial wing's flat seat face, the mirror of the lateral one)
   - line: sleeve:3.6x2.2x1.26
     name: 304 steel compression sleeve 3.6 x 2.2 x 1.26 mm (outer x inner x length)
     quantity: 2
@@ -766,7 +766,7 @@ parts:
       length_mm: 1.25
     supplier: unknown
     part_number: unknown
-    notes: medial knee screws (cheek at the spot face)
+    notes: medial knee screws (on the medial wing's flat seat face, the mirror of the lateral one)
   - line: sleeve:3.6x2.2x1.26
     name: 304 steel compression sleeve 3.6 x 2.2 x 1.26 mm (outer x inner x length)
     quantity: 2
@@ -1492,15 +1492,11 @@ config:
   RF_RIB:
     value: 2.0
     unit: mm
-    doc: Outward rib on the rear plate below RF_RIB_TOP (outside the Stage 5 arms' sweep).
+    doc: 'Rear ear plate thickening outward: the plate is one flat plate from the case-ear face y RF_Y_R_IN to RF_Y_R_OUT + RF_RIB (design kit: flat members; the rib was a separate 0.5-1.5 mm step until 2026-11-29).'
   RF_RIB_F:
     value: 1.2
     unit: mm
-    doc: 'Outward rib on the front plate: plate + rib = 4.15 mm along the front ear screws, so an M2x8 engages its case hole 3.15 mm with the tip 0.75 mm short of the bottom.'
-  RF_RIB_TOP:
-    value: 176.0
-    unit: mm
-    doc: Top (z) of both ribs.
+    doc: 'Front ear plate thickening outward: plate + rib = 4.15 mm along the front ear screws (one flat plate to RF_Y_F_OUT - RF_RIB_F), so an M2x8 engages its case hole 3.15 mm with the tip 0.75 mm short of the bottom.'
   RF_PLATE_Z0:
     value: 153.4
     unit: mm
@@ -1512,11 +1508,11 @@ config:
   RF_OUT_WALL_X:
     value: [68.6, 73.6]
     unit: mm
-    doc: Outboard wall (x) on the case's outboard end face (0.24 mm off it); it reaches 0.45 mm into the lateral cheek (a 73.0 face left a 0.15 mm slit beside the bridge, 49 MPa FEM peak).
+    doc: 'Outboard wall (x) on the case''s outboard end face (0.24 mm off it); the plates end in its outer face plane and the lateral knee wing''s bridge leaves it below.'
   RF_IN_WALL_X:
     value: [40.4, 43.45]
     unit: mm
-    doc: Inboard wall (x) on the case's inboard end face, 3 mm (lightened after FEM 2026-11-20 - was 5.4 mm, p95 2.5 MPa at 6 kg x 1.5 g); its outer face is the case-envelope cut.
+    doc: 'Inboard wall (x) on the case''s inboard end face, 3 mm (lightened after FEM 2026-11-20 - was 5.4 mm, p95 2.5 MPa at 6 kg x 1.5 g); the plates end in its outer face plane and the medial knee wing''s bridge leaves it below.'
   RF_IN_WINDOW:
     value: [22.0, 160.5]
     unit: mm
@@ -1528,35 +1524,15 @@ config:
   RF_BRIDGE_Z1:
     value: 159.0
     unit: mm
-    doc: Top (z) of the bridge over the knee case from the outboard wall to the lateral cheek (from RF_PLATE_Z0).
-  RF_KNEE_KEEP:
-    value: [20.0, 42.9, -16.5, 30.0, 155.5, 162.8]
-    unit: mm (x0, x1, y0, y1, z0, z1)
-    doc: The end block kept from the motor-refit thigh above the knee case (x1 and z0..z1 used; top at the block's crossbar 162.8, no 0.2 mm ledges).
-  RF_KNEE_SLIT_X1:
-    value: 34.175
-    unit: mm
-    doc: Medial wall (x) of the end block's knee-case pocket (the motor-refit thigh's value).
-  RF_END_X0:
-    value: 31.0
-    unit: mm
-    doc: Medial face (x) of the kept end block.
-  RF_CHEEK_X0:
-    value: 29.0
-    unit: mm
-    doc: Medial face (x) of the medial knee cheek, 4.15 mm thick (roll-stall bending); its screw heads seat in spot faces at the mirror of the lateral seat (owner 2026-11-20).
+    doc: 'Top (z) of both knee wings'' bridges over the knee case (from RF_PLATE_Z0): lateral from the outboard wall, medial from the inboard wall.'
   RF_CHEEK_Y:
-    value: [-8.3, 16.3]
+    value: [-8.8, 16.3]
     unit: mm
-    doc: 'Knee cheek width (y) below the knee case top (case y -6..14): the press check''s dia 10 spacer annulus about each knee sleeve (y -3 / 11) lies on the cheek''s case face (was -6.5..14.5: 73-77 % support, 2026-11-28).'
+    doc: 'Knee wing width (y), both wings: the front face flush with the front plate''s inner face (RF_Y_F_IN, the wing runs on in that plane: no slit under 1 mm beside the plate), the rear face clear of the rear plate; the press check''s dia 10 spacer annulus about each knee sleeve (y -3 / 11) lies on the cheek''s case face.'
   RF_CHEEK_Z0:
     value: 137.7
     unit: mm
     doc: Knee cheek lower edge (z); the knee sleeves at z 143 keep the dia 10 spacer annulus on the cheek (was 139.5, 2026-11-28).
-  RF_LAT_CHEEK_X1:
-    value: 79.4
-    unit: mm
-    doc: Lateral knee cheek block (x) before its flat section (RF_LAT_BAND) cuts its outer side.
   RF_LAT_BAND:
     value: [147.5, 1.8]
     unit: mm (z, mm)
@@ -1569,10 +1545,6 @@ config:
     value: 0.42
     unit: mm
     doc: Cage to the blue thigh shell's inner wall (same link, static; lead 2026-11-20); 0.42 leaves the flat knee cheeks >= 1.24 mm = 2 lines of the 0.6 nozzle under the heads.
-  RF_SPOT_D:
-    value: 8.6
-    unit: mm
-    doc: Spot face diameter of the medial knee screw heads = the press tool's heated tip (data/press_tools.json, dia 8) + 0.3 mm per side (dia 8.0 touched the tip, 0.034 mm3, 2026-11-28).
   RF_SHIN_CHAMFER:
     value: 2.4
     unit: mm
@@ -1761,4 +1733,4 @@ config:
   RF_EDGE_ROUND:
     value: [0.40, 0.75]
     unit: mm (convex, concave)
-    doc: 3D edge rounding of both connectors (design kit, bevel_3d_edges and rf_round_free_edges); mating, bore and bed edges stay sharp.
+    doc: '3D edge rounds of both connectors (design kit: r_outer convex, r_inner concave), all rounded together by rf_round (then at half and a quarter of the radius where OCC refuses); the edges with a job stay sharp (rf_edge_classifier: bed, mating faces, press lands, bore floors, captive nut seats).'
