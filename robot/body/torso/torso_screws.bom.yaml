@@ -20,6 +20,7 @@ generators:
   - artifacts/cove50-strength/complete-fdm-body-20261106/parts/combined__stage1_center_torso_spine_chassis_steel_sleeves.step
   - artifacts/cove50-strength/fdm-body-motor-refit/parts/combined__stage1_center_torso_spine_chassis.step
   - robot/body/neck-head/neck_anchor.json
+  - artifacts/robot/body/hip-shell/hip-section/core/mounts.json
   outputs:
   - artifacts/robot/body/torso/torso-screws/records.json
   - artifacts/robot/body/torso/torso-screws/parts
@@ -29,9 +30,12 @@ generators:
     4 IMU/ADC carrier + its 6 rail sleeves (outer face on the boards, rail sites from common.stage4_rail_sites), the 8 PA2 board screws, and Stage
     1 with the bores of the two moved stage 4 rail sites (stage-1 body and its sleeve STEP read from the shell-pass manifest). Since T-jxshhv
     Stage 1 also carries the neck anchor pad (2 brass M3 heat-set inserts in the stage-1 sleeve part, the 2 old anchor sleeves dropped;
-    robot/body/neck-head/neck_anchor.json).
+    robot/body/neck-head/neck_anchor.json). Since 2026-11-29 (T-zqs8fr) Stage 1 also carries the 8 posts of the pelvis core's mount
+    (sites from the pelvis-core generator's mounts.json; post, nut pocket, sleeve and screw bores) and the wider hip yaw bores
+    (CHASSIS_YAW_BORE).
   after:
   - shell-pass
+  - pelvis-core
 parts:
 - match: combined__stage1_center_torso_spine_chassis
   kind: printed
@@ -193,6 +197,20 @@ parts:
       length_mm: 3.6
     supplier: unknown
     part_number: unknown
+  - line: sleeve:4.5x3.2x2
+    name: 304 steel compression sleeve 4.5 x 3.2 x 2 mm (outer x inner x length)
+    quantity: 8
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.2
+      length_mm: 2.0
+    supplier: unknown
+    part_number: unknown
+    notes: 'pressed into the wall of each pelvis core post between its face and the nut (T-zqs8fr): the clamp is head -> the half''s
+      sleeve -> this one -> nut, steel only'
   - line: insert:M3x4-brass-heat-set
     name: Brass knurled heat-set insert M3 x 4 mm (hole 4.0)
     quantity: 2
@@ -638,3 +656,32 @@ config:
   INSERT_MATERIAL:
     value: Brass CuZn39Pb3 (CW614N)
     doc: Material of the neck anchor's brass heat-set inserts in the stage-1 sleeve part (was an 8.5 g/cm3 literal).
+  MARGIN_MM:
+    value: 0.3
+    unit: mm
+    doc: clearance the stage interface joints keep from a cell can, fin, board or other part of the torso section (screw tip, head, threaded
+      sleeve); a joint without it is skipped and recorded with the reason (records.json interface_joints)
+  CORE_POST_R:
+    value: 4.5
+    unit: mm
+    doc: radius of each pelvis core post of the spine chassis (a teardrop section pointing down, 45 deg flanks); the nut pocket's corners
+      (M3 nut across corners 6.58 with clearance) keep 1.2 mm of wall. The corridor search of the core mount sites kept 4.9-7.1 mm free
+      round each axis (pelvis_form.bom.yaml CORE_MOUNTS)
+  CORE_NUT_CLEAR:
+    value: 0.2
+    unit: mm
+    doc: nut pocket over the ISO 4032 M3 nut, across flats and height (as the hip pieces' MOUNT_NUT_CLEAR); the pocket is open upward
+  CORE_SCREW_BORE:
+    value: 3.3
+    unit: mm dia
+    doc: M3 clearance bore beyond the nut, to the screw's tip + CORE_TIP_MARGIN
+  CORE_TIP_MARGIN:
+    value: 1.5
+    unit: mm
+    doc: the screw bore runs this far past the M3x10's tip
+  CHASSIS_YAW_BORE:
+    value: {joints: [R_hip_yaw, L_hip_yaw], r_mm: 12.3, z_mm: [260.0, 276.5]}
+    unit: '{joints whose origin (x, y) is the bore axis, radius mm, z range mm}'
+    doc: 'the saddle rail''s bore round each hip yaw axis, widened (was r 11.18): the yaw-to-pitch bracket''s hub (r 10.55 about the yaw
+      axis from z 265 to 275) ran 0.64 mm from the chassis at standing, which it turns inside; the design kit asks 1.5-2 mm between moving
+      bodies: 12.3 = 10.55 + 1.75. The servo horn above it (r 9.6, z 274-277.5) then keeps 2.7 mm. The rail ends at z 276'

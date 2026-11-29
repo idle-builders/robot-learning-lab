@@ -196,9 +196,10 @@ assembly:
     - 1.0
     - 0.0
     after:
-    - final_body:s007
+    - final_body:s023
     status: seeded
-    derived: 'graph order, fastened distance 20 from what is present (via center_front_shell); direction: toward the centroid of placed neighbours
+    derived: 'after the pelvis core''s front half (final_body:s023, T-zqs8fr 2026-11-29: it replaced center_front_shell, whose s007 this
+      followed). Earlier: graph order, fastened distance 20 from what is present (via center_front_shell); direction: toward the centroid of placed neighbours
       (center_front_shell), snapped to the nearest axis; direction searched (six axes vs the seeded [0.0, 0.0, -1.0]): path contact 60.0 -> 0.0
       mm out, seat released True -> True, max overlap 62.2 -> 9.6 mm3'
 defects:
