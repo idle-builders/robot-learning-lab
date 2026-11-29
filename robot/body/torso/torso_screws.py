@@ -107,7 +107,7 @@ SLEEVE_SOURCE = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly
 # head diameter / height and the stocked lengths (ISO 4762 preferred lengths)
 THREADS = {1.05: dict(thread="M2", major=2.0, minor=1.567, head_d=3.8, head_h=2.0, lengths=(3, 4, 5, 6, 8, 10, 12, 16, 20)),
            1.30: dict(thread="M2.5", major=2.5, minor=2.013, head_d=4.5, head_h=2.5, lengths=(4, 5, 6, 8, 10, 12, 16, 20))}
-MARGIN_MM = 0.3          # clearance kept from a cell can, fin, board or other part (screw tip, head, threaded sleeve)
+MARGIN_MM = CFG["MARGIN_MM"]   # clearance kept from a cell can, fin, board or other part (torso_screws.bom.yaml config)
 
 
 def interface_pairs(common):
@@ -428,6 +428,8 @@ def stage1_neck_anchor(body):
 # gets a wider bore through the saddle rail: the yaw-to-pitch bracket's hub ran 0.64 mm from the chassis at standing (radially,
 # the yaw turning inside it), the design kit asks 1.5-2 mm between moving bodies.
 CORE_MOUNTS_FILE = ROOT / "artifacts/robot/body/hip-shell/hip-section/core/mounts.json"
+CORE_POST_EMBED = 2.5    # mm: each post runs on this far into the chassis past the first chassis surface on its axis (the cell
+                         # pockets are cut again after the fuse, so it never enters them)
 
 
 def _rot_z_to(a):
@@ -470,7 +472,7 @@ def stage1_core_posts(body):
     sites = json.loads(CORE_MOUNTS_FILE.read_text())["sites"]
     v, f = body.tessellate(0.05)
     mesh = trimesh.Trimesh(np.array([[p.X, p.Y, p.Z] for p in v]), np.array(f), process=True)
-    r, emb = float(CFG["CORE_POST_R"]), float(CFG["CORE_POST_EMBED"])
+    r, emb = float(CFG["CORE_POST_R"]), CORE_POST_EMBED
     nclr, bclr = float(CFG["CORE_NUT_CLEAR"]), float(CFG["CORE_POST_BORE_CLEAR"])
     posts, cuts, rows = [], [], []
     for s in sites:

@@ -36,10 +36,13 @@ VARIANT = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts
 sys.path.insert(0, str(ROOT / "robot/body/bom"))
 import bom_config as BOM_CONFIG  # noqa: E402
 CFG = BOM_CONFIG.section("pelvis-cradle")   # configured values: robot/body/torso/pelvis_cradle.bom.yaml config:
-NAME = CFG["NAME"]
+NAME = "combined__stage2_lower_pelvis_battery_cradle"   # the manifest part this builder rebuilds (its material: the part entry's process.material)
 SLEEVES = f"{NAME}_steel_sleeves"
 BOX_PAD = 1.0                           # mm: tool clip box around the cradle's bounds
 SMALL_FACE_MM = 1e-3                    # faces and edges smaller than this are removed from the cut cradle (STEP round trip stays valid)
+# mm: cradle sleeve centres of the old centre shells' mounts the core tools do not reach (the back shell's low M3x8 under the
+# cells), dropped with those shells (T-zqs8fr); the front shell's two post-tab sleeves at x +-16, z 252 go with the core tools
+RETIRED_SLEEVES = ((0.0, 25.8, 204.0),)
 PRUNE_MM3 = 0.2                         # a swept copy that removes less than this from the cradle is left out of the B-rep cut
 
 
@@ -352,7 +355,7 @@ def core_sleeves(man, tools, st):
     from OCP.GProp import GProp_GProps
     src = next(p for p in man["parts"] if p["name"] == SLEEVES)
     sols = C.solids(MR.load_step(src["native_step"]))
-    retired = np.array(CFG["RETIRED_SLEEVES"]["xyz_mm"], float).reshape(-1, 3)
+    retired = np.array(RETIRED_SLEEVES, float).reshape(-1, 3)
     kept, dropped = [], []
     for so in sols:
         g = GProp_GProps(); BRepGProp.VolumeProperties_s(so, g); c = g.CentreOfMass(); c = np.array([c.X(), c.Y(), c.Z()])
