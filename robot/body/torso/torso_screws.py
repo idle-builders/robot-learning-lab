@@ -81,12 +81,13 @@ def build():
     recs[SLEEVES4] = MR.save(SLEEVES4, sleeves4.wrapped, "purchased")
     recs[SLEEVES4].update(BOM_CONFIG.mass_record(SLEEVES4, recs[SLEEVES4]["volume_mm3"], "torso-screws", fallback="HARDWARE_MATERIAL",
                                                  basis="native STEP volume"))
-    recs[PART1] = MR.save(PART1, stage1_neck_anchor(stage1_moved_rails(common)).wrapped, "printed")
+    s1, core_posts = stage1_core_posts(stage1_neck_anchor(stage1_moved_rails(common)))
+    recs[PART1] = MR.save(PART1, s1.wrapped, "printed")
     new_parts, joints = build_interface_joints(MR, common, recs[PART4])
     recs.update({k: v for k, v in new_parts.items() if k == STAGE1_SLEEVES})
     added = {k: v for k, v in new_parts.items() if k != STAGE1_SLEEVES}
     screws = stage4_board_screws(recs)
-    (OUT / "records.json").write_text(json.dumps(dict(records=recs, added=added, screws=screws, interface_joints=joints), indent=1) + "\n")
+    (OUT / "records.json").write_text(json.dumps(dict(records=recs, added=added, screws=screws, interface_joints=joints, core_posts=core_posts), indent=1) + "\n")
     print("wrote", OUT / "records.json", {k: v["volume_mm3"] for k, v in recs.items()}, flush=True)
     for j in joints:
         print(" ", j["joint"], j["status"], j.get("screw"), j.get("engagement_mm"), j.get("tip_margin_mm"), j.get("why", ""), flush=True)
@@ -416,6 +417,106 @@ def stage1_neck_anchor(body):
     out = max(body.fuse(pad).cut(*holes).solids(), key=lambda q: q.volume)
     print(f"stage 1 neck anchor pad: {out.cut(body).volume:.2f} mm3 added, {body.cut(out).volume:.2f} mm3 removed", flush=True)
     return out
+
+
+# ------------------------------------------------------------------------------- pelvis core posts (T-zqs8fr, owner M-mndqec)
+# The pelvis core's two halves are screwed to the spine chassis: per site (CORE_MOUNTS of pelvis_form.bom.yaml, written by the
+# generator pelvis-core to CORE_MOUNTS_FILE) a post runs from the chassis along the screw axis out to the half's boss face; the
+# ISO 4032 M3 nut sits captive in a pocket open upward (dropped in from above before the half goes on), on the post's wall
+# (MOUNT_NUT_WALL of the core) against which the core's sleeve, standing that far proud of its boss, is pulled. The post's section
+# is a teardrop pointing down (45 deg flanks: it prints without support from the chassis's upright print). Each hip yaw axis also
+# gets a wider bore through the saddle rail: the yaw-to-pitch bracket's hub ran 0.64 mm from the chassis at standing (radially,
+# the yaw turning inside it), the design kit asks 1.5-2 mm between moving bodies.
+CORE_MOUNTS_FILE = ROOT / "artifacts/robot/body/hip-shell/hip-section/core/mounts.json"
+
+
+def _rot_z_to(a):
+    """3x3 rotation taking +z to the unit vector a, with local +x the upward direction normal to a (z projected)."""
+    import numpy as np
+    a = np.asarray(a, float) / np.linalg.norm(a)
+    up = np.array([0.0, 0.0, 1.0]) if abs(a[2]) < 0.95 else np.array([1.0, 0.0, 0.0])
+    u = up - a * (a @ up); u /= np.linalg.norm(u)
+    return np.c_[u, np.cross(a, u), a]
+
+
+def _place(shape, R, o):
+    """build123d shape moved by rotation R (3x3) and translation o."""
+    from build123d import Location, Plane
+    import numpy as np
+    pl = Plane(origin=tuple(float(v) for v in o), x_dir=tuple(float(v) for v in R[:, 0]), z_dir=tuple(float(v) for v in R[:, 2]))
+    return shape.moved(Location(pl))
+
+
+def _chassis_hit(mesh, o, a):
+    """Distance along a from o to the first chassis surface beyond o (None when the ray misses it)."""
+    import numpy as np
+    loc, _, _ = mesh.ray.intersects_location([o], [a])
+    t = (loc - o) @ a if len(loc) else np.array([])
+    t = t[t > 0.05]
+    return float(t.min()) if len(t) else None
+
+
+def stage1_core_posts(body):
+    """Stage 1 with the pelvis core's posts fused on (sites from CORE_MOUNTS_FILE) and the hip yaw bores widened
+    (CHASSIS_YAW_BORE). Returns (shape, [post record]). Prints the volume added and removed."""
+    import numpy as np
+    import trimesh
+    from build123d import Box, Cylinder, Polygon, Pos, extrude
+    import common
+    if not CORE_MOUNTS_FILE.exists():
+        print(f"WARNING torso screws: {CORE_MOUNTS_FILE.relative_to(ROOT)} missing, the chassis gets NO pelvis core posts; run "
+              "`.venv/bin/python -B robot/body/bom/make.py pelvis-core` first", flush=True)
+        return body, []
+    sites = json.loads(CORE_MOUNTS_FILE.read_text())["sites"]
+    v, f = body.tessellate(0.05)
+    mesh = trimesh.Trimesh(np.array([[p.X, p.Y, p.Z] for p in v]), np.array(f), process=True)
+    r, emb = float(CFG["CORE_POST_R"]), float(CFG["CORE_POST_EMBED"])
+    nclr, bclr = float(CFG["CORE_NUT_CLEAR"]), float(CFG["CORE_POST_BORE_CLEAR"])
+    posts, cuts, rows = [], [], []
+    for s in sites:
+        a, F = np.array(s["axis"], float), np.array(s["face_mm"], float)
+        hit = _chassis_hit(mesh, F, a)
+        if hit is None:
+            raise SystemExit(f"core post {s['name']}: the axis from its face misses the chassis")
+        L = hit + emb
+        R = _rot_z_to(a)
+        k = r * np.sqrt(2.0)                                     # teardrop apex toward local -x (down)
+        sec = Polygon((r * np.sqrt(0.5), -r * np.sqrt(0.5)), (-k, 0.0), (r * np.sqrt(0.5), r * np.sqrt(0.5)), align=None)
+        post = Pos(0, 0, L / 2) * Cylinder(r, L)
+        post = post.fuse(extrude(sec, L))
+        try:
+            post = post.fillet(0.5, [e for e in post.edges() if abs(e.center().Z) < 1e-3])
+        except Exception:  # noqa: BLE001  (a fillet OCC refuses on the teardrop's tangent seam: the end stays sharp, counted)
+            pass
+        nut = s["nut"]
+        w, hgt = nut["s_mm"] + nclr, nut["m_mm"] + nclr
+        z0 = float(s["sleeve_proud_mm"])
+        from build123d import RegularPolygon
+        hexp = Pos(0, 0, z0) * extrude(RegularPolygon(w / np.sqrt(3.0), 6, rotation=30.0, major_radius=True), hgt)
+        slot = Pos(r + 1.0, 0, z0 + hgt / 2) * Box(2 * r + 2.0, w, hgt)
+        tip = float(s["screw_length_mm"]) - (np.array(s["face_mm"]) - np.array(s["head_top_mm"])) @ a
+        sl_bore = Pos(0, 0, (z0 - 1.0) / 2) * Cylinder(float(s["sleeve_od_mm"]) / 2 + bclr, z0 + 1.0)
+        sc_bore = Pos(0, 0, (z0 + tip + float(CFG["CORE_TIP_MARGIN"])) / 2) * Cylinder(float(CFG["CORE_SCREW_BORE"]) / 2, tip + float(CFG["CORE_TIP_MARGIN"]) - z0)
+        posts.append(_place(post, R, F))
+        cuts += [_place(x, R, F) for x in (hexp, slot, sl_bore, sc_bore)]
+        rows.append(dict(name=s["name"], face_mm=s["face_mm"], axis=s["axis"], post_length_mm=round(L, 2), chassis_hit_mm=round(hit, 2),
+                         nut_seat_from_face_mm=z0, tip_from_face_mm=round(float(tip), 3)))
+    yb = CFG["CHASSIS_YAW_BORE"]
+    joints = {j["name"]: j for j in json.loads(SLEEVE_SOURCE.read_text())["joints"]}
+    bores = []
+    for jn in yb["joints"]:
+        x, y, _ = joints[jn]["origin_world_mm"]
+        z0, z1 = yb["z_mm"]
+        bores.append(Pos(x, y, (z0 + z1) / 2) * Cylinder(float(yb["r_mm"]), z1 - z0))
+    pockets = [Pos(c["center"][0], c["center"][1], 301.8) * Cylinder(10.95, 76.0)
+               for c in common.HONEYCOMB_9CELL_BATTERY_LAYOUT if c["stage"] == STAGE1]
+    out = body.fuse(*posts).cut(*cuts, *pockets, *bores)
+    out = max(out.solids(), key=lambda q: q.volume)
+    print(f"stage 1 core posts: {len(posts)} posts, {out.cut(body).volume:.2f} mm3 added, {body.cut(out).volume:.2f} mm3 removed "
+          f"(yaw bores r {yb['r_mm']} at {yb['joints']})", flush=True)
+    for row in rows:
+        print("  core post", row, flush=True)
+    return out, rows
 
 
 def neck_anchor_inserts(na: dict) -> list:

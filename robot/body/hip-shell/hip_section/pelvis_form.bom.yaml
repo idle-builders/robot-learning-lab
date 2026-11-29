@@ -24,6 +24,46 @@ generators:
   resources:
     limit_gb: 8
     timeout_s: 3600
+- id: pelvis-core
+  command:
+  - .venv/bin/python
+  - -B
+  - robot/body/hip-shell/hip_section/pelvis_form.py
+  - pelvis-core
+  inputs:
+  - robot/body/hip-shell/hip_section/pelvis_form.bom.yaml
+  - robot/body/checks/data/materials.json
+  outputs:
+  - artifacts/robot/body/hip-shell/hip-section/core
+  notes: The pelvis core's front and back halves (CORE_NAMES) as closed meshes from their signed distance fields (core_half_field,
+    GRID_H_CORE, each half meshed in its own spawned process), their mount hardware (8 ISO 10642 M3x10, 8 ISO 4032 nuts, one sleeve set per
+    half), records.json, and mounts.json, from which torso_screws.py builds the spine chassis's posts. Reads no body (every value is in
+    config below). The compose entry pelvis-core adds the parts in the stage pelvis-core (generator pelvis-core-body).
+  resources:
+    limit_gb: 8
+    timeout_s: 5400
+- id: pelvis-core-body
+  command:
+  - .venv/bin/python
+  - -B
+  - robot/body/hip-shell/hip_section/pelvis_form.py
+  - pelvis-core-body
+  composes: pelvis-core
+  inputs:
+  - artifacts/robot/body/arm/arm-shell/assembly-parts-arm-shell.json
+  outputs:
+  - artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json
+  manifest_out: artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json
+  notes: 'The selected body: the arm-shell body with the edits of the stage pelvis-core (the core halves and their mount hardware in, the
+    old centre shells and their screws / nuts out). A stage after the arm shells because robot/body/arm/shoulder_shells.py and arm_shell.py
+    still read center_front_shell / center_back_shell from their inputs (T-rvhrzk changes that); once they read the core instead, the
+    compose entry pelvis-core can move into roll-flip and this generator goes.'
+  after:
+  - arm-shell
+  - pelvis-core
+  resources:
+    limit_gb: 2
+    timeout_s: 600
 compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
 - id: hip-pieces
   into: roll-flip
@@ -31,8 +71,14 @@ compose:                           # edits of the manifest composed by roll_flip
   takes: manifest
   after: [hip-yaw-screws]
   needs: [hip-pieces]
-  notes: 'the moving hip pieces as body shells on R / L_yaw_link (owner 2026-11-28, M-xaq257: integrate the accepted form; the static
-    core comes with the Torso section)'
+  notes: 'the moving hip pieces as body shells on R / L_yaw_link (owner 2026-11-28, M-xaq257: integrate the accepted form)'
+- id: pelvis-core
+  into: pelvis-core
+  call: robot/body/hip-shell/hip_section/pelvis_form.py:add_core
+  takes: manifest
+  needs: [pelvis-core]
+  notes: 'the pelvis core''s front and back halves and their mount hardware replace the old centre shells and the screws / nuts that joined
+    or mounted them (PUB_REPLACED; owner 2026-11-29, M-mndqec)'
 config:
   Z_TOP: {value: 391.4, unit: "mm (z)", doc: "top pole (top of the skin)"}
   Z_BOT: {value: 194.0, unit: "mm (z)", doc: "bottom pole (lowest point of the seat, between the legs)"}
@@ -56,9 +102,9 @@ config:
   R_NECK: {value: 30.0, unit: "mm", doc: "neck opening radius (circle about z through (0, Y_NECK))"}
   Y_NECK: {value: 5.7, unit: "mm (y)", doc: "neck opening centre y"}
   SH_Y: {value: 8.9, unit: "mm (y)", doc: "shoulder opening centre y"}
-  SH_Z: {value: 351.5, unit: "mm (z)", doc: "shoulder opening centre z"}
-  SH_A: {value: 21.5, unit: "mm", doc: "shoulder opening half width (y)"}
-  SH_B: {value: 26.0, unit: "mm", doc: "shoulder opening half height (z)"}
+  SH_Z: {value: 351.0, unit: "mm (z)", doc: "shoulder opening centre z (351.5 until 2026-11-29, see SH_B)"}
+  SH_A: {value: 23.0, unit: "mm", doc: "shoulder opening half width (y) (21.5 until 2026-11-29, see SH_B)"}
+  SH_B: {value: 30.0, unit: "mm", doc: "shoulder opening half height (z). Opened 2026-11-29 for the shoulder session (T-rvhrzk) with SH_A / SH_Z: the upper-arm covers over the arm region poses (ends and corners of the declared shoulder pitch / roll / yaw and elbow ranges) on the shoulder branch's STS3250 body came 0.12 mm into the core at 26.0 (front cover at shoulder pitch -60, roll -12.5, yaw -70, at the opening's lower edge); at 30.0 / 23.0 / 351.0 they keep 1.05 mm (0.50 / 0.39 mm at 29.0 / 352.0 before SH_A 23), the next contact being the cover's outside against the skin itself"}
   RIM: {value: 1.2, unit: "mm", doc: "round of every convex edge (skin to seam wall, skin to leg cavity, drum end, openings) and fillet of every concave edge inside an opening: made by the rounded booleans of the signed distance fields (by construction, no fillet pass)"}
   RIM_OPEN: {value: 5.0, unit: "mm", doc: "round of the leg-opening edges, where the skin meets the hip piece's leg cavity and the core's leg openings: the outline the eye reads, a roll under rather than a lip (review 2026-11-25: the 1.2 mm edge read as an overhanging band); the walls behind follow it at WL / WS"}
   LIP: {value: 5.0, unit: "mm", doc: "round of the piece's edge between its skin and its seam face at the seam's front and back ends (owner 2026-11-26, 16: 'round this down. so it doesn't stick out'): the band's top and end, which stand out of the body outline at yaw +-40 (forced: the skin is 22 mm from the yaw axis at the side, the seam 46.85 for the pitch case), are rounded, not a shelf with a sharp edge (lip_round)"}
@@ -117,9 +163,9 @@ config:
   MOUNT_BOSS_R: {value: 4.5, unit: "mm", doc: "the piece's boss round each sleeve (2.25 mm wall round the 4.5 mm sleeve; a flat clamp face of dia 9), a teardrop toward -x (45 deg: the piece prints up +x)"}
   MOUNT_SLEEVE: {value: [4.5, 3.2], unit: "mm [outer, inner] dia", doc: "304 steel compression sleeve pressed into the piece's boss (the thigh shell's size), outer end countersunk to its OD so the head bears on it"}
   MOUNT_ARM_R: {value: 4.4, unit: "mm", doc: "half width of the bracket's arm round each screw (nut pocket across flats 5.7 + 2 x 1.55 mm walls in y), square end MOUNT_ARM_R inboard of the screw (a round end there thinned the pocket's walls to 1.12 mm, under 2 lines of the bracket's 0.62 mm line)"}
-  MOUNT_ARM_SLEEVE_CLEAR: {value: 0.1, unit: "mm (radial)", doc: "the arm's floor bore round the piece's sleeve, which stands MOUNT_NUT_WALL proud of the boss into it up to the nut (the clamp is head -> sleeve -> nut, steel only, M-pxbsxq; a printed floor in the clamp read as a clamped printed hole without a sleeve); the sleeve also locates the piece on the bracket"}
+  MOUNT_ARM_SLEEVE_CLEAR: {value: 0.2, unit: "mm (radial)", doc: "the arm's floor bore round the piece's sleeve, which stands MOUNT_NUT_WALL proud of the boss into it up to the nut (the clamp is head -> sleeve -> nut, steel only, M-pxbsxq; a printed floor in the clamp read as a clamped printed hole without a sleeve); the sleeve also locates the piece on the bracket. 0.1 until 2026-11-29: a locating fit 0.053 mm under the slide band of fit_classes.json (yaw stream request)"}
   MOUNT_CAP_Y: {value: [-8.5, 12.5], unit: "mm (y) [front, back]", doc: "the cap cut over each arm runs on toward the hip yaw axis to here, 0.5 mm into the case's cap opening (CASE_BODY y -8 / 12 + CASE_GAP): ended at the arm (+ MOUNT_GAP) it left 0.4 mm strips of the cap against the column opening (R_HOLE)"}
-  MOUNT_ARM_X1: {value: 58.91, unit: "mm (x)", doc: "the arm runs from the screw out to the bracket plate's outboard face (PLUG_PLATE x1, its STEP)"}
+  MOUNT_ARM_X1: {value: 58.8, unit: "mm (x)", doc: "the arm runs from the screw out to the bracket plate's outboard face (hip_yaw_screws.py PLATE_X1 58.8; it uses the smaller of the two); 58.91 until 2026-11-29, the old seat plane. The piece's cap cut over the arm (mount_cap_sd) is the arm's plan box grown MOUNT_GAP: the merged bracket's arms (rounded section, no 45 deg cut since the bracket prints up +y) lie inside it"}
   MOUNT_ARM_Y: {value: [-13.0, 17.0], unit: "mm (y) [front, back]", doc: "the arms reach 2 mm into the bracket plate (y -15 .. 19) along its inboard face; 5 mm off the pitch case's faces (y -8 / 12)"}
   MOUNT_NUT_WALL: {value: 2.0, unit: "mm", doc: "the arm's wall between the clamp face and the ISO 4032 M3 nut (the nut is pulled onto it)"}
   MOUNT_NUT_CLEAR: {value: 0.2, unit: "mm", doc: "nut pocket over the nut: across flats s + this, height m + this; open toward -x (inboard: the top in the bracket's print, up -x), flats facing +-y"}
@@ -129,6 +175,25 @@ config:
   MOUNT_CAP_DZ: {value: 0.3, unit: "mm", doc: "the cap cut over the arms starts this far above the clamp face (the boss's top stays whole)"}
   MOUNT_HEAD: {value: ["ISO 10642", "M3", "ISO 4032"], unit: "[head standard, thread, nut standard]", doc: "hardware of the mount, as the thigh shell's (robot/actuators/interfaces/standard-parts.json); the length is chosen in hip-pieces: the thread through the whole nut, the tip inside the arm"}
   HARDWARE_MATERIAL: {value: Steel 304 sleeve, unit: "materials.json entry", doc: "material of the steel hardware this builder writes (the mount screws, nuts and sleeves) for their mass"}
+  CORE_SEAM_Y: {value: 5.7, unit: "mm (y)", doc: "the core splits front / back at this plane (owner 2026-11-29, M-mndqec, option A: the line of the old centre shells' seam, down each side through the shoulder opening). Measured before (straight paths, mesh booleans): the front half goes on along +y, the back along -y, 548 / 442 mm3 path overlap, all from the battery cradle, which is re-cut (pelvis_cradle.py)"}
+  CORE_SEAM_GAP: {value: 0.3, unit: "mm", doc: "gap between the two halves' cut faces (design kit, static split: a plane with a 0.3 mm gap, the forearm's)"}
+  CORE_SEAM_ROUND: {value: 0.5, unit: "mm", doc: "round of the cut edges at the seam (skin and wall to the cut face): a hairline groove, no sharp edge"}
+  CORE_NAMES: {value: ["pelvis_core_front", "pelvis_core_back"], unit: "part names", doc: "manifest names of the core's front and back half"}
+  CORE_MOUNTS:
+    value:
+      front_low: {half: front, skin_xz: [47.0, 258.0], axis: [-0.294, 0.905, 0.309]}
+      front_up: {half: front, skin_xz: [52.0, 382.0], axis: [-0.294, 0.905, -0.309]}
+      back_low: {half: back, skin_xz: [34.0, 283.0], axis: [-0.203, -0.957, 0.208]}
+      back_up: {half: back, skin_xz: [60.0, 338.0], axis: [-0.5, -0.866, 0.0]}
+    unit: "per site: half, skin point (x, z) on the half's side (mm, right side; the left mirrors x), inward axis (unit vector, right side)"
+    doc: "the core's mount screws, 4 per half, each into a post of the spine chassis (owner: each half to the spine chassis). Chosen 2026-11-29 by a corridor search on the selected body: lines from the skin to the chassis along which a post of radius 4.8 mm misses every other torso part (carriers, boards, cells, fins, sleeves) and the yaw-link parts turned over yaw +-40; per site post length (inner wall to chassis) / free radius: front_low 26.5 / 5.2 (R; stage 3 carrier) and 7.1 (L), front_up 30.4 / 5.5 (shoulder pitch case), back_low 15.8 / 5.0 (cell 04 / 02 in their chassis tubes), back_up 12.4 / 5.3 (cell 05 / 01). The axis leans off the skin normal by 4.4 / 21.4 / 2.3 / 2.1 deg (front_up: the only corridor past the stage-3 boards and the shoulder pitch cases runs 21 deg off the normal where the chest rolls over into the top; its head sits in a deeper well). The right half of the front, in front of the stage-3 power boards, has no corridor to the chassis nearer the middle"
+  CORE_FACE_DEPTH: {value: 5.0, unit: "mm", doc: "clamp face (the boss's end = the chassis post's end) from the head top along the screw axis: the 2.0 mm wall + a 3 mm boss; the sleeve runs head seat -> nut (+ MOUNT_NUT_WALL), 7 mm"}
+  CORE_BOSS_R: {value: 4.5, unit: "mm", doc: "radius of the core's boss round each sleeve (2.25 mm wall round the 4.5 mm sleeve, as the hip pieces)"}
+  CORE_WELL_CLEAR: {value: 0.3, unit: "mm (radial)", doc: "the well round each countersunk head: the head disc + this, from the head top outward (the head top is the skin's innermost point over the disc, so no head stands proud)"}
+  CORE_CELL_RIBS:
+    value: {y: [-22.0, -6.0, 17.0, 33.0], t: 1.6, gap: 0.15, fin_half_width: 3.0}
+    unit: "{y: rib planes (mm, y), t: rib thickness (mm), gap: off the cell's barrel (mm), fin_half_width: the fin strip under the cell (mm)}"
+    doc: "saddle ribs inside the core's keel under battery cell 08 (cell_rib_sd), two in each half, from the keel up to the cell's axis height and 0.15 mm off its barrel (slide class, within the 0.2 mm contact of the connectivity check): the cell (and the fin strip and insulator on it) rests on the core, which the chassis carries (connectivity: cells 08 / 09 reached the chassis through nothing before, 2026-11-28); cell 09 sits on cell 08's stack and under the cradle's lid pads (pelvis_cradle.py). Open round the fin strip (6.0 mm wide, its slot in the old cradle 6.6) so each half slides on along y past the fins. 1.6 mm = 4 lines of the X2D 0.4 nozzle. The y planes avoid the cell ends (-29 / 41) by >= 7 mm"
   PUB_NAMES: {value: ["pelvis_core_shell", "R_hip_cheek_shell", "L_hip_cheek_shell"], unit: "part names", doc: "manifest names of the core, the right and the left moving piece (in the order core, R_hip, L_hip)"}
   PUB_LINKS: {value: ["torso", "R_yaw_link", "L_yaw_link"], unit: "links", doc: "owning link of each piece (same order)"}
   PUB_COLORS: {value: [[231, 222, 201, 255], [214, 206, 186, 255], [214, 206, 186, 255]], unit: "rgba", doc: "display colour of each piece (same order)"}
@@ -169,8 +234,8 @@ parts:
     0.42 mm (its rear bearing boss), no contact under 0.3 mm; 14 C margin to ABS HDT 1.8 MPa at the assumed 70 C surface, ABS as the
     thigh shells (PAHT-CF would give 170 C HDT but its Tg is 70 C; no other table material has more). (3) the rear bearing boss of the
     case keeps only 0.41 mm (not CASE_GAP): the seam wall cannot move out without the core''s seam wall entering battery cells
-    08 / 09 (CASE_BOSS doc). (4) overlap with center_front_shell / center_back_shell (195 / 505 mm3 at standing): those shells are
-    replaced by pelvis_core_shell, which is not in the body yet (split pending, T-zqs8fr pelvis stream report). (5) screws: the
+    08 / 09 (CASE_BOSS doc). (4) the old centre shells (195 / 505 mm3 overlap) are gone from the body since 2026-11-29: the pelvis core''s
+    halves (pelvis_core_front / _back, generator pelvis-core) replace them; the hip piece''s seam wall runs G 0.45 mm from the core''s. (5) screws: the
     clamp stack reads a +2.6 mm gap between the sleeve and the bracket arm: the sleeve stands 2.0 mm proud of the boss into the
     arm''s floor bore up to the nut (head -> sleeve -> nut, steel only, M-pxbsxq), the arm''s floor is not in the clamp. (6) the boss
     top reads 0.01 mm off the bracket arm (press class, face contact; mesh reading). (7) driver_access: the back screw''s path is
@@ -324,8 +389,163 @@ parts:
   notes: mirror of R_hip_cheek_shell_steel_sleeves
   generator: hip-pieces
   section: Hip
+- match: pelvis_core_front
+  kind: printed
+  line: print:pelvis_core_front
+  name: pelvis_core_front
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: 'as the hip pieces and thigh shells (a body shell that takes falls; ABS HDT 0.45 / 1.8 MPa 87 / 84 C)'
+    up: -y
+    up_source: 'seeded 2026-11-29 (T-zqs8fr): the seam face on the bed, the front skin up'
+  notes: 'Front half of the pelvis core (owner 2026-11-29, M-mndqec: split front / back at y 5.7, option A): the core of pelvis_form.py
+    (one closed calm skin round torso and pelvis, its seam walls round the hip pieces, leg openings beside the keel, neck and shoulder
+    openings) on the front side of the seam plane, cut faces 0.3 mm apart; held by 4 countersunk M3 into nuts in posts of the spine
+    chassis (CORE_MOUNTS).'
+  generator: pelvis-core
+  section: Torso
+- match: pelvis_core_back
+  kind: printed
+  line: print:pelvis_core_back
+  name: pelvis_core_back
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: as pelvis_core_front
+    up: +y
+    up_source: 'seeded 2026-11-29 (T-zqs8fr): the seam face on the bed, the back skin up'
+  notes: Back half of the pelvis core (see pelvis_core_front).
+  generator: pelvis-core
+  section: Torso
+- match: pelvis_core_mount_*_countersunk
+  kind: hardware
+  line: hw:M3-x-10-ISO-10642
+  name: M3 x 10 ISO 10642
+  make_buy: buy
+  quantity: 8
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    length_mm: 10.0
+    standard: ISO 10642
+    head_dia_mm: 6.72
+    head_height_mm: 1.86
+    label: M3 x 10 ISO 10642
+  supplier: unknown
+  part_number: M3 x 10 ISO 10642
+  material: 'ISO 10642 M3x10 (hex socket countersunk), head flush in its well on the core half''s skin, through the 304 sleeve in the half''s
+    boss into the ISO 4032 M3 nut in the spine chassis''s post (pelvis_form.py _core_hardware: head top -> nut seat 7.0 mm, engagement
+    2.5 mm through the 2.4 mm nut)'
+  notes: 'Standard part: the designation is the part number. Supplier: no repo source (unknown).'
+  generator: pelvis-core
+  section: Torso
+- match: pelvis_core_mount_*_nut
+  kind: hardware
+  line: hw:M3-hex-nut-ISO-4032
+  name: M3 hex nut ISO 4032
+  make_buy: buy
+  quantity: 8
+  spec:
+    kind: nut
+    thread: M3
+    standard: ISO 4032
+    across_flats_mm: 5.5
+    label: M3 hex nut ISO 4032
+  supplier: unknown
+  part_number: M3 hex nut ISO 4032
+  notes: 'captive in the pocket of the spine chassis''s post (torso_screws.py stage1_core_posts, open upward), pulled onto the post''s 2.0 mm
+    wall. Standard part: the designation is the part number. Supplier: no repo source (unknown).'
+  generator: pelvis-core
+  section: Torso
+- match: pelvis_core_front_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  contains:
+  - line: sleeve:4.5x3.2x5.89
+    name: 304 steel compression sleeve 4.5 x 3.2 x 5.89 mm (outer x inner x length)
+    quantity: 4
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.2
+      length_mm: 5.89
+    supplier: unknown
+    part_number: unknown
+  notes: 'pressed into the front half''s 4 mount bosses; outer end countersunk 90 deg to the OD so the head bears on it (length at the OD,
+    as the bom check reads it; on the axis head top -> nut seat 7.0 mm: 5.0 in the boss, 2.0 proud of it into the chassis post''s bore,
+    where it locates the half)'
+  generator: pelvis-core
+  section: Torso
+- match: pelvis_core_back_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  contains:
+  - line: sleeve:4.5x3.2x5.89
+    name: 304 steel compression sleeve 4.5 x 3.2 x 5.89 mm (outer x inner x length)
+    quantity: 4
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.2
+      length_mm: 5.89
+    supplier: unknown
+    part_number: unknown
+  notes: as pelvis_core_front_steel_sleeves (back half)
+  generator: pelvis-core
+  section: Torso
 assembly:
   steps:
+  - id: final_body:p020
+    subassembly: final_body
+    part: [pelvis_core_back, pelvis_core_back_steel_sleeves]
+    with: [pelvis_core_mount_R_back_low_nut, pelvis_core_mount_L_back_low_nut, pelvis_core_mount_R_back_up_nut, pelvis_core_mount_L_back_up_nut]
+    direction: [0.0, -1.0, 0.0]
+    status: designer
+    derived: 'designer 2026-11-29 (T-zqs8fr): the four M3 nuts are dropped into the back posts'' pockets of the spine chassis (open upward),
+      then the back half goes on from behind along -y with its four pressed sleeves, which run 2.0 mm into the posts'' bores and locate it
+      (option A of the split, owner 2026-11-29, M-mndqec).'
+  - id: final_body:s021
+    subassembly: final_body
+    screw: [pelvis_core_mount_R_back_low_M3x10_countersunk, pelvis_core_mount_L_back_low_M3x10_countersunk, pelvis_core_mount_R_back_up_M3x10_countersunk,
+      pelvis_core_mount_L_back_up_M3x10_countersunk]
+    direction: screw axis
+    after: [final_body:p020]
+    status: designer
+    derived: 'designer 2026-11-29 (T-zqs8fr): the back half''s four countersunk M3x10 from outside (2.0 mm hex), heads flush in their wells,
+      into the nuts in the chassis posts.'
+  - id: final_body:p022
+    subassembly: final_body
+    part: [pelvis_core_front, pelvis_core_front_steel_sleeves]
+    with: [pelvis_core_mount_R_front_low_nut, pelvis_core_mount_L_front_low_nut, pelvis_core_mount_R_front_up_nut, pelvis_core_mount_L_front_up_nut]
+    direction: [0.0, 1.0, 0.0]
+    after: [final_body:s021]
+    status: designer
+    derived: 'designer 2026-11-29 (T-zqs8fr): nuts into the front posts'' pockets, then the front half goes on from the front along +y, its
+      cut face against the back half''s (0.3 mm seam).'
+  - id: final_body:s023
+    subassembly: final_body
+    screw: [pelvis_core_mount_R_front_low_M3x10_countersunk, pelvis_core_mount_L_front_low_M3x10_countersunk, pelvis_core_mount_R_front_up_M3x10_countersunk,
+      pelvis_core_mount_L_front_up_M3x10_countersunk]
+    direction: screw axis
+    after: [final_body:p022]
+    status: designer
+    derived: 'designer 2026-11-29 (T-zqs8fr): the front half''s four countersunk M3x10 from outside, heads flush in their wells.'
   - id: right_leg:p040
     subassembly: right_leg
     part: [R_hip_cheek_shell, R_hip_cheek_shell_steel_sleeves]

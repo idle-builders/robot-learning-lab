@@ -37,6 +37,7 @@ sys.path.insert(0, str(ROOT / "robot/body/bom"))
 import bom_config as BOM_CONFIG  # noqa: E402
 CFG = BOM_CONFIG.section("pelvis-cradle")   # configured values: robot/body/torso/pelvis_cradle.bom.yaml config:
 NAME = CFG["NAME"]
+SLEEVES = f"{NAME}_steel_sleeves"
 BOX_PAD = 1.0                           # mm: tool clip box around the cradle's bounds
 SMALL_FACE_MM = 1e-3                    # faces and edges smaller than this are removed from the cut cradle (STEP round trip stays valid)
 PRUNE_MM3 = 0.2                         # a swept copy that removes less than this from the cradle is left out of the B-rep cut
@@ -228,6 +229,64 @@ def cut_cradle(shape, polys, stats):
     return shape
 
 
+# ----------------------------------------------------------------------------- the pelvis core's seam walls (T-zqs8fr)
+# The pelvis core (robot/body/hip-shell/hip_section/pelvis_form.py) is in front / back halves that go on along +y / -y. Round
+# each hip yaw axis the hip piece and the core keep their own seam walls (surfaces of revolution about the axis, from the piece's
+# inner wall Rev(p_i) to the core's outer one Rev(c_o)); as a half slides on, its seam wall sweeps everything in front of (or
+# behind) it at that x and z. So the cradle keeps out of: the band Rev(p_i - CORE_GAP) .. Rev(c_o + CORE_GAP) extruded along y,
+# i.e. the prism of Rev(c_o + CORE_GAP)'s outline (x = X_YAW +- rho(z)) along y less the solid Rev(p_i - CORE_GAP) inside the
+# piece (whose own parts the hip sweep above already cut). The cradle's sleeves that end up outside the cradle are dropped
+# (the old centre shells' posts: the front-shell tabs and the back shell's low screw).
+def _pf():
+    sys.path.insert(0, str(ROOT / "robot/body/hip-shell/hip_section"))
+    import pelvis_form as PF
+    return PF
+
+
+def _face_xz(pts):
+    """Planar face in the y = 0 plane through the (x, z) polygon pts."""
+    from build123d import Face, Polyline, Wire
+    w = Wire(Polyline(*[(float(x), 0.0, float(z)) for x, z in pts], close=True).edges())
+    return Face(w)
+
+
+def core_tools():
+    """B-rep tools (both hips): [prism of the outer outline along y less the inner solid of revolution]."""
+    from build123d import Axis, Pos, extrude, revolve
+    PF = _pf()
+    q = PF.pv()
+    off = PF.seam_offsets(q)
+    g = float(CFG["CORE_GAP"])
+    outer, inner = PF.seam_profile(q, off["c_o"] + g), PF.seam_profile(q, off["p_i"] - g)
+    tools = []
+    for sx in (1.0, -1.0):
+        xa, ya = sx * q["X_YAW"], q["Y_YAW"]
+        o = outer[outer[:, 0] > 0]
+        sil = np.r_[np.c_[xa + o[:, 0], o[:, 1]], np.c_[xa - o[::-1, 0], o[::-1, 1]]]
+        prism = Pos(0, -200.0, 0) * extrude(_face_xz(sil), 400.0)           # the y = 0 face (normal +y) pushed over y -200 .. 200
+        rev = revolve(_face_xz(np.c_[inner[:, 0], inner[:, 1]]), Axis.Z, 360.0)
+        tools.append(prism.cut(Pos(xa, ya, 0) * rev))
+    return tools
+
+
+def lid_pads():
+    """Pads on the cradle's lid over cell 09 (- its arc 0.85 mm off the barrel): per side a ring sector CORE_CELL_PAD["deg"]
+    wide at CORE_CELL_PAD["at_deg"] from the top, from CORE_CELL_PAD["gap"] off the barrel out into the lid, along the lid's y
+    extent; cell 09 rests against them (contact) and on cell 08, which the core's keel ribs carry."""
+    from build123d import Axis, Box, Cylinder, Pos, Rot
+    mr = BOM_CONFIG.section("motor-refit")
+    p = CFG["CORE_CELL_PAD"]
+    z9, r, y0, y1 = mr["CELL_Z"][1], mr["CELL_R"], p["y"][0], p["y"][1]
+    ring = Pos(0, (y0 + y1) / 2, z9) * Rot(90, 0, 0) * (Cylinder(r + p["gap"] + p["depth"], y1 - y0) - Cylinder(r + p["gap"], y1 - y0 + 1.0))
+    out = []
+    for sg in (1.0, -1.0):
+        a = np.radians(p["at_deg"])
+        w = Pos(sg * (r + 2.0) * np.sin(a), (y0 + y1) / 2, z9 + (r + 2.0) * np.cos(a)) * Rot(0, -sg * p["at_deg"], 0) * Box(
+            2 * (r + 2.0) * np.sin(np.radians(p["deg"] / 2)), y1 - y0, 4.0)
+        out.append(ring & w)
+    return out
+
+
 def build(max_tools=None):
     import cad_ops as C
     import hips
@@ -251,6 +310,15 @@ def build(max_tools=None):
     t1 = time.time()
     shape = cut_cradle(shape, [polys[i] for i in keep], st)
     st["cut_total_s"] = round(time.time() - t1, 2)
+    t1 = time.time()
+    v_hips = C.volume(shape)
+    tools = core_tools()
+    for t in tools:
+        shape = C.cut(shape, t.wrapped)
+    v_core = C.volume(shape)
+    pads = lid_pads()
+    shape = C.fuse(shape, *[pd.wrapped for pd in pads])
+    st["core_cut"] = dict(removed_mm3=round(v_hips - v_core, 1), pads_added_mm3=round(C.volume(shape) - v_core, 2), s=round(time.time() - t1, 1))
     sols = sorted(((C.volume(x), x) for x in C.solids(shape)), key=lambda t: -t[0])
     keep = sols[0][1]
     dropped = [round(v, 2) for v, _ in sols[1:]]
@@ -268,9 +336,40 @@ def build(max_tools=None):
                pelvis_cradle=dict(input_step=src_part["native_step_unmodified"], input_volume_mm3=round(v_in, 1),
                                   dropped_pieces_mm3=dropped, stats=st,
                                   note="hip parts' convex hulls clipped to the cradle box, over the hips.sweeps pose grid (T-dgz6qv)"))
-    (OUT / "records.json").write_text(json.dumps(dict(records={NAME: rec}), indent=1) + "\n")
+    recs = {NAME: rec}
+    recs[SLEEVES] = core_sleeves(man, tools, st)
+    (OUT / "records.json").write_text(json.dumps(dict(records=recs), indent=1) + "\n")
     print("wrote", OUT / "records.json", f"volume {v_in:.0f} -> {v:.0f} mm3, dropped pieces {dropped}, valid {rec['native_validity']}", flush=True)
     print(json.dumps(st), flush=True)
+
+
+def core_sleeves(man, tools, st):
+    """The cradle's sleeve set less the sleeves inside the core tools (the old front shell's post tabs) and those of
+    RETIRED_SLEEVES (the old back shell's low screw), saved as this builder's STEP. -> its record."""
+    import cad_ops as C
+    import motor_refit as MR
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    src = next(p for p in man["parts"] if p["name"] == SLEEVES)
+    sols = C.solids(MR.load_step(src["native_step"]))
+    retired = np.array(CFG["RETIRED_SLEEVES"]["xyz_mm"], float).reshape(-1, 3)
+    kept, dropped = [], []
+    for so in sols:
+        g = GProp_GProps(); BRepGProp.VolumeProperties_s(so, g); c = g.CentreOfMass(); c = np.array([c.X(), c.Y(), c.Z()])
+        if any(C.volume(C.common(so, t.wrapped)) > 0.05 for t in tools) or (len(retired) and np.linalg.norm(retired - c, axis=1).min() < 1.0):
+            dropped.append(np.round(c, 1).tolist())
+            continue
+        kept.append(so)
+    from build123d import Compound, Solid
+    comp = Compound(children=[Solid(k) for k in kept])
+    rec = MR.save(SLEEVES, comp.wrapped, "purchased")
+    rec["native_solid_count"] = len(kept)
+    rec.update(BOM_CONFIG.mass_record(SLEEVES, rec["volume_mm3"], "pelvis-cradle", fallback="HARDWARE_MATERIAL", basis="native STEP volume"))
+    rec["pelvis_cradle"] = dict(input_step=src["native_step"], dropped_centres_mm=dropped,
+                                note="sleeves of the old centre shells' mounts dropped (core tools, RETIRED_SLEEVES); the rest unchanged")
+    st["sleeves"] = dict(kept=len(kept), dropped=dropped)
+    print(f"{SLEEVES}: {len(kept)} kept, dropped at {dropped}", flush=True)
+    return rec
 
 
 def _step_bounds(shape):
@@ -290,14 +389,22 @@ def swap_parts(parts):
         print(f"WARNING pelvis cradle: {f.relative_to(ROOT)} missing, the mesh-only cradle stays; run "
               "`.venv/bin/python -B robot/body/torso/pelvis_cradle.py build` (T-dgz6qv) first")
         return parts
-    rec = json.loads(f.read_text())["records"][NAME]
+    recs = json.loads(f.read_text())["records"]
+    rec = recs[NAME]
     res = []
     for p in parts:
+        if p["name"] == SLEEVES and SLEEVES in recs:
+            q = dict(p); q.update({k: v for k, v in recs[SLEEVES].items() if k != "pelvis_cradle"})
+            q.pop("native_step_unmodified", None); q.pop("placement_offset_mm", None)
+            q["mesh_note"] = "the cradle's sleeves less the old centre shells' mount sleeves (robot/body/torso/pelvis_cradle.py, T-zqs8fr)"
+            res.append(q)
+            continue
         if p["name"] == NAME:
             q = dict(p); q.update({k: v for k, v in rec.items() if k != "pelvis_cradle"})
             q.pop("native_step_unmodified", None); q.pop("placement_offset_mm", None)
             q["mesh_note"] = ("selected cradle (B-rep) minus the hip parts' convex hulls swept over the narrower hips' pose grid "
-                              "(robot/body/torso/pelvis_cradle.py, T-dgz6qv); the floor under the lower cell is gone")
+                              "(robot/body/torso/pelvis_cradle.py, T-dgz6qv; the floor under the lower cell is gone) and the pelvis core's "
+                              "seam walls swept along the halves' paths, with pads on cell 09 (T-zqs8fr)")
             res.append(q)
         else:
             res.append(p)

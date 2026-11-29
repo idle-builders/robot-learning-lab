@@ -18,6 +18,7 @@ generators:
   - artifacts/robot/body/ape-proportions/parts
   - artifacts/robot/body/motor-refit/assembly-parts.json
   - artifacts/cove50-strength/fdm-body-motor-refit/parts/combined__stage2_lower_pelvis_battery_cradle.step
+  - robot/body/hip-shell/hip_section/pelvis_form.bom.yaml
   outputs:
   - artifacts/robot/body/torso/pelvis-cradle/records.json
   - artifacts/robot/body/torso/pelvis-cradle/parts
@@ -129,3 +130,23 @@ config:
   NAME:
     value: combined__stage2_lower_pelvis_battery_cradle
     doc: the manifest part this builder rebuilds (its material is the part entry's process.material)
+  CORE_GAP:
+    value: 0.3
+    unit: mm
+    doc: static gap the cradle keeps from the hip pieces' and the pelvis core's seam walls round each hip yaw axis, along the core halves'
+      paths (core_tools; pelvis_form.py seam_profile, T-zqs8fr). Was pelvis_form.py CRADLE_GAP for its cradle step
+  CORE_CELL_PAD:
+    value: {at_deg: 40.0, deg: 16.0, gap: 0.15, depth: 1.6, y: [-24.0, 31.0]}
+    unit: '{at_deg: pad centre from the top of cell 09 (deg), deg: pad width (deg), gap: off the barrel (mm), depth: radial (mm), y: extent (mm)}'
+    doc: pads on the inside of the cradle's lid over cell 09 (lid_pads), one each side of the fin strip (x +-6.9 .. +-8.0 at 40 deg); the lid's arc
+      is 0.85 mm off the barrel, the pads 0.15 (slide class; contact for the connectivity check), so cell 09 is held between them and cell 08, which the core's keel ribs carry. depth
+      1.6 runs them 0.85 mm into the lid
+  RETIRED_SLEEVES:
+    value: {xyz_mm: [[0.0, 25.8, 204.0]]}
+    unit: '{xyz_mm: sleeve centres (mm)}'
+    doc: cradle sleeves of the old centre shells' mounts that the core tools do not reach (the back shell's low M3x8 under the cells), dropped
+      from the sleeve set with those shells (T-zqs8fr); the front shell's two post-tab sleeves at x +-16, z 252 go with the core tools
+
+  HARDWARE_MATERIAL:
+    value: Steel 304 sleeve
+    doc: material (robot/body/checks/data/materials.json entry) of the cradle's steel sleeves this builder writes, for their mass

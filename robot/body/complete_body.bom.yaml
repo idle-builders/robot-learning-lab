@@ -9,9 +9,10 @@ definition: complete-body-study
 owner: BOM / dashboard (T-zmmdkm)
 doc: The robot body manifest and the study metadata of the complete printed body; no generators, parts or steps of its own.
 body:
-  manifest: artifacts/robot/body/arm/arm-shell/assembly-parts-arm-shell.json
+  manifest: artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json
   study: cove50-complete-fdm-body
-  doc: The manifest_out of the last generator of the body chain (arm-shell, robot/body/arm/arm_shell.bom.yaml).
+  doc: The manifest_out of the last generator of the body chain (pelvis-core-body, robot/body/hip-shell/hip_section/pelvis_form.bom.yaml;
+    it adds the pelvis core to the arm-shell body, T-zqs8fr 2026-11-29).
 study:
   study_id: cove50-complete-fdm-body
   title: Complete printed body
