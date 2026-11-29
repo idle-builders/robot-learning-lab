@@ -35,24 +35,27 @@ parts:
     down into a flat plate on the hip pitch ST3025''s horn-end face (3 x M2), the plate a U round the pitch output (ARCH_R about the
     pitch axis), two side gussets, two mount arms for the hip piece. Departure from the kit: the ST3025 is gripped on one face only (its
     horn-end face; the case has no idler there and the pitch output passes through the plate), as the fixed interfaces have it. Counts
-    that reflect the design (run yaw-k3 / hip-yaw-kit-final): Edges: every edge rounded except inside the two captive-nut pockets -
-    60 sharp edges (the pockets'' floor, roof and wall corners the nut seats against, the 0.25 mm lips, the screw bore''s exit into the
-    roof; 140 mm), all within r 4.9 of the pocket centres (43.95, -19.0, 246.35) / (43.95, 24.0, 240.15): a round there reaches the
-    nut''s flats (0.1 mm per side) or is wider than the lip; 18 more sit on mating faces (sleeve and screw bores, flat for the press).
-    Print (up +y, see process._doc): 566 mm2 beyond 70 deg, 10 floating ceilings and 257 mm2 of support standing on the part - the faces
-    toward -y (the deck''s and gussets'' front faces, the windows'' +y walls, the back arm''s inboard face) hang over the bed; 6.6 mm2 of
-    that support touches the arm floors'' bores round the hip piece''s sleeves. Bed: 61.9 mm2 on the front arm''s rounded end, the centre
-    of mass 6.7 mm outside it at 25.7 mm height (brim). Holes: the 7 pressed-sleeve bores and the 2 arm-floor bores round the hip
-    piece''s locating sleeves lie across the layers and stay round (press / slide fits); the 2 arm-roof screw bores are teardrops.
-    Heat: 419 mm2 face contact with the hip pitch ST3025 case, 100 C margin to the PAHT-CF HDT at 1.8 MPa at the 70 C worst-case case
-    temperature (margin to Tg 0 C). Fit classes: the clamped faces on the case (0.012 mm in CAD, the plate 0.02 off the case''s face
-    so they never overlap) and on the hip piece''s bosses (0.007 mm) read 0.007-0.012 mm outside the press band [-0.15, 0]: seated
-    faces, not press fits; fit_classes.json has no band for them. Screws: the hip piece''s mount screws read a 2.6 mm clamp-stack
-    gap between its sleeve and the arm floor: the sleeve stands through the floor to the nut (head -> piece -> sleeve -> nut, steel
-    only), so the floor''s bore is not a clamp layer. Driver access: the two window yaw screws (yaw axes (59, -5) / (59, 9)) are
-    driven with a ball-end 2.5 mm key tilted 25 deg toward +x past the plate (straight path 7.25 mm under the head into the plate,
-    187 mm3); the -x and +x yaw screws are driven before the case and the pitch-to-roll connector go on. Walls: 1.04 mm edge reading
-    at the nut pockets'' mouths (the pocket wall 1.55 mm to the arm''s side under the arm''s end round).'
+    that reflect the design (runs hip-yaw-kit-fa / -fb, 2026-11-29): Edges: every exposed edge rounded (smallest round 0.21 mm, at
+    the nut pockets'' mouths); 66 sharp edges (140 mm) lie inside the two captive-nut pockets (the floor, roof and wall corners the M3
+    nut seats against, the two 0.25 mm lips, the screw and sleeve bores'' exits into the pocket, and 8 short edges where the mouth''s
+    rounds end), centres (43.95, -19.0, 246.35) / (43.95, 24.0, 240.15) r 5.5: a round there reaches the nut''s flats (0.1 mm per side)
+    or is wider than the lip; 32 more sit on mating faces (sleeve and screw bores, flat for the press). Print (up +y, see process._doc):
+    563 mm2 beyond 70 deg, 10 floating ceilings and 257 mm2 of support standing on the part - the faces toward -y (the deck''s and
+    gussets'' front faces, the windows'' +y walls, the back arm''s inboard face) hang over the bed; none of it on a mating face (0.0
+    mm2); 89.7 mm2 beyond the limit lie inside the 7 pressed-sleeve bores (their roofs across the layers, before the sleeves go in).
+    Bed: 61.8 mm2 on the front arm''s rounded end, no corner under 135 deg, the centre of mass 6.7 mm outside it at 25.7 mm height
+    (brim). Holes: the 7 pressed-sleeve bores lie across the layers and stay round (press fits); the arm floors'' bores round the hip
+    piece''s sleeves are teardrops cut flat 0.4 mm over the round (read as round by the holes check), the arm roofs'' screw bores
+    teardrops. Heat: 424 mm2 face contact with the hip pitch ST3025 case, 100 C margin to the PAHT-CF HDT at 1.8 MPa at the 70 C
+    worst-case case temperature (margin to Tg 0 C). Fit classes: the clamped faces on the case (0.012 mm in CAD, the plate 0.02 off
+    the case''s face so they never overlap) and on the hip piece''s bosses (0.007 mm) read 0.007-0.012 mm outside the press band
+    [-0.15, 0]: seated faces, not press fits; fit_classes.json has no band for them. Screws: the hip piece''s mount screws read a 2.6
+    mm clamp-stack gap between its sleeve and the arm floor: the sleeve stands through the floor to the nut (head -> piece -> sleeve
+    -> nut, steel only), so the floor''s bore is not a clamp layer. Driver access: the two window yaw screws (yaw axes (59, -5) /
+    (59, 9)) sit 0.2 mm outboard of the plate''s face, over the front M2 sleeves at y -6 / 10 (fixed case holes): no straight key
+    passes (assembly step s004: 134 mm3, 7.25 mm under the head); a ball-end 2.5 mm key tilted 25 deg toward +x reaches them with 0
+    mm3 (driver_access tilt sweep). Walls: 0.62 mm edge reading at the nut pockets'' mouths (the roof under the arm''s screw-end
+    chamfer), no wall under 2 lines (min 1.29 mm).'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -64,10 +67,10 @@ parts:
     _doc: 'up +y chosen 2026-11-29 (T-zqs8fr) from the six axis directions on the kit rebuild (R side, run yawk-up*; L mirrors x,
       so the same +y): beyond-limit overhang +y 566 mm2 (-y 541 but a 44.9 mm bridge over the 40 mm limit and the centre of mass 12.9 mm
       off the bed contact, +x 1116 / 72.4 mm bridge, -x 1152 / 54.0 mm bridge, +z 761, -z 650), support +y 1.93 g (-y 1.93, +x 3.36,
-      -x 3.06, +z 3.13, -z 1.96), print time 31.4 min (-z 33.1); bed +y 61.9 mm2 (-z 211 with the centre of mass inside it); FEM heavy
+      -x 3.06, +z 3.13, -z 1.96), print time 31.4 min (-z 33.1); bed +y 61.8 mm2 (-z 211 with the centre of mass inside it); FEM heavy
       6 kg 1.5 g, layer normal y: p99 strength ratio 1.59, layer ratio 8.82, displacement 2.72 mm (x: 7.56, 2.77 mm; z: 2.30, 4.02 mm:
       the plate''s bending pulls across the z layers; design kit: layers not peeled by the main load). Costs: the bed contact is small
-      (brim) and 9 hardware holes lie across the layers.'
+      (brim) and the 7 pressed-sleeve bores lie across the layers.'
   fit_classes:
     R_hip_yaw_to_pitch_combined_steel_sleeves:
       class: press
@@ -241,24 +244,27 @@ parts:
     down into a flat plate on the hip pitch ST3025''s horn-end face (3 x M2), the plate a U round the pitch output (ARCH_R about the
     pitch axis), two side gussets, two mount arms for the hip piece. Departure from the kit: the ST3025 is gripped on one face only (its
     horn-end face; the case has no idler there and the pitch output passes through the plate), as the fixed interfaces have it. Counts
-    that reflect the design (measured on the R part, the L part mirrors it in x) (run yaw-k3 / hip-yaw-kit-final): Edges: every edge rounded except inside the two captive-nut pockets -
-    60 sharp edges (the pockets'' floor, roof and wall corners the nut seats against, the 0.25 mm lips, the screw bore''s exit into the
-    roof; 140 mm), all within r 4.9 of the pocket centres (43.95, -19.0, 246.35) / (43.95, 24.0, 240.15): a round there reaches the
-    nut''s flats (0.1 mm per side) or is wider than the lip; 18 more sit on mating faces (sleeve and screw bores, flat for the press).
-    Print (up +y, see process._doc): 566 mm2 beyond 70 deg, 10 floating ceilings and 257 mm2 of support standing on the part - the faces
-    toward -y (the deck''s and gussets'' front faces, the windows'' +y walls, the back arm''s inboard face) hang over the bed; 6.6 mm2 of
-    that support touches the arm floors'' bores round the hip piece''s sleeves. Bed: 61.9 mm2 on the front arm''s rounded end, the centre
-    of mass 6.7 mm outside it at 25.7 mm height (brim). Holes: the 7 pressed-sleeve bores and the 2 arm-floor bores round the hip
-    piece''s locating sleeves lie across the layers and stay round (press / slide fits); the 2 arm-roof screw bores are teardrops.
-    Heat: 419 mm2 face contact with the hip pitch ST3025 case, 100 C margin to the PAHT-CF HDT at 1.8 MPa at the 70 C worst-case case
-    temperature (margin to Tg 0 C). Fit classes: the clamped faces on the case (0.012 mm in CAD, the plate 0.02 off the case''s face
-    so they never overlap) and on the hip piece''s bosses (0.007 mm) read 0.007-0.012 mm outside the press band [-0.15, 0]: seated
-    faces, not press fits; fit_classes.json has no band for them. Screws: the hip piece''s mount screws read a 2.6 mm clamp-stack
-    gap between its sleeve and the arm floor: the sleeve stands through the floor to the nut (head -> piece -> sleeve -> nut, steel
-    only), so the floor''s bore is not a clamp layer. Driver access: the two window yaw screws (yaw axes (59, -5) / (59, 9)) are
-    driven with a ball-end 2.5 mm key tilted 25 deg toward +x past the plate (straight path 7.25 mm under the head into the plate,
-    187 mm3); the -x and +x yaw screws are driven before the case and the pitch-to-roll connector go on. Walls: 1.04 mm edge reading
-    at the nut pockets'' mouths (the pocket wall 1.55 mm to the arm''s side under the arm''s end round).'
+    that reflect the design (measured on the R part, the L part mirrors it in x) (runs hip-yaw-kit-fa / -fb, 2026-11-29): Edges: every exposed edge rounded (smallest round 0.21 mm, at
+    the nut pockets'' mouths); 66 sharp edges (140 mm) lie inside the two captive-nut pockets (the floor, roof and wall corners the M3
+    nut seats against, the two 0.25 mm lips, the screw and sleeve bores'' exits into the pocket, and 8 short edges where the mouth''s
+    rounds end), centres (43.95, -19.0, 246.35) / (43.95, 24.0, 240.15) r 5.5: a round there reaches the nut''s flats (0.1 mm per side)
+    or is wider than the lip; 32 more sit on mating faces (sleeve and screw bores, flat for the press). Print (up +y, see process._doc):
+    563 mm2 beyond 70 deg, 10 floating ceilings and 257 mm2 of support standing on the part - the faces toward -y (the deck''s and
+    gussets'' front faces, the windows'' +y walls, the back arm''s inboard face) hang over the bed; none of it on a mating face (0.0
+    mm2); 89.7 mm2 beyond the limit lie inside the 7 pressed-sleeve bores (their roofs across the layers, before the sleeves go in).
+    Bed: 61.8 mm2 on the front arm''s rounded end, no corner under 135 deg, the centre of mass 6.7 mm outside it at 25.7 mm height
+    (brim). Holes: the 7 pressed-sleeve bores lie across the layers and stay round (press fits); the arm floors'' bores round the hip
+    piece''s sleeves are teardrops cut flat 0.4 mm over the round (read as round by the holes check), the arm roofs'' screw bores
+    teardrops. Heat: 424 mm2 face contact with the hip pitch ST3025 case, 100 C margin to the PAHT-CF HDT at 1.8 MPa at the 70 C
+    worst-case case temperature (margin to Tg 0 C). Fit classes: the clamped faces on the case (0.012 mm in CAD, the plate 0.02 off
+    the case''s face so they never overlap) and on the hip piece''s bosses (0.007 mm) read 0.007-0.012 mm outside the press band
+    [-0.15, 0]: seated faces, not press fits; fit_classes.json has no band for them. Screws: the hip piece''s mount screws read a 2.6
+    mm clamp-stack gap between its sleeve and the arm floor: the sleeve stands through the floor to the nut (head -> piece -> sleeve
+    -> nut, steel only), so the floor''s bore is not a clamp layer. Driver access: the two window yaw screws (yaw axes (59, -5) /
+    (59, 9)) sit 0.2 mm outboard of the plate''s face, over the front M2 sleeves at y -6 / 10 (fixed case holes): no straight key
+    passes (assembly step s004: 134 mm3, 7.25 mm under the head); a ball-end 2.5 mm key tilted 25 deg toward +x reaches them with 0
+    mm3 (driver_access tilt sweep). Walls: 0.62 mm edge reading at the nut pockets'' mouths (the roof under the arm''s screw-end
+    chamfer), no wall under 2 lines (min 1.29 mm).'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -270,10 +276,10 @@ parts:
     _doc: 'mirror of the R setting: up +y chosen 2026-11-29 (T-zqs8fr) from the six axis directions on the kit rebuild (R side, run yawk-up*; L mirrors x,
       so the same +y): beyond-limit overhang +y 566 mm2 (-y 541 but a 44.9 mm bridge over the 40 mm limit and the centre of mass 12.9 mm
       off the bed contact, +x 1116 / 72.4 mm bridge, -x 1152 / 54.0 mm bridge, +z 761, -z 650), support +y 1.93 g (-y 1.93, +x 3.36,
-      -x 3.06, +z 3.13, -z 1.96), print time 31.4 min (-z 33.1); bed +y 61.9 mm2 (-z 211 with the centre of mass inside it); FEM heavy
+      -x 3.06, +z 3.13, -z 1.96), print time 31.4 min (-z 33.1); bed +y 61.8 mm2 (-z 211 with the centre of mass inside it); FEM heavy
       6 kg 1.5 g, layer normal y: p99 strength ratio 1.59, layer ratio 8.82, displacement 2.72 mm (x: 7.56, 2.77 mm; z: 2.30, 4.02 mm:
       the plate''s bending pulls across the z layers; design kit: layers not peeled by the main load). Costs: the bed contact is small
-      (brim) and 9 hardware holes lie across the layers.'
+      (brim) and the 7 pressed-sleeve bores lie across the layers.'
   fit_classes:
     L_hip_yaw_to_pitch_combined_steel_sleeves:
       class: press
