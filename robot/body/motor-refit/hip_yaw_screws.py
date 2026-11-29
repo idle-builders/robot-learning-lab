@@ -67,7 +67,7 @@ WINDOW_CLEAR, WINDOW_BOTTOM = CFG["WINDOW_CLEAR"], CFG["WINDOW_BOTTOM"]
 GUSSET_FOOT_Z, GUSSET_REACH_X, RIB_INSET = CFG["GUSSET_FOOT_Z"], CFG["GUSSET_REACH_X"], CFG["RIB_INSET"]
 PLAN_R, OPENING_R, EDGE_R = CFG["PLAN_R"], CFG["OPENING_R"], CFG["EDGE_R"]
 FOOT_ROUND, EAR_R = CFG["FOOT_ROUND"], CFG["EAR_R"]
-ARM_EDGE_R, ARM_END_R, ARM_SCREW_END_R = CFG["ARM_EDGE_R"], CFG["ARM_END_R"], CFG["ARM_SCREW_END_R"]
+ARM_EDGE_R, ARM_END_R = CFG["ARM_EDGE_R"], CFG["ARM_END_R"]
 ARM_SLEEVE_CLEAR, NUT_LIP = CFG["ARM_SLEEVE_CLEAR"], CFG["NUT_LIP"]
 STAGES = {}                 # construction: intermediate solids of the last build_right (inspection)
 
@@ -133,12 +133,13 @@ def mount_arms():
         top = zn + nut["m"] + cl + pf["MOUNT_ROOF"]
         y0, y1 = (y - R, max(y + R, ya)) if i == 0 else (min(y - R, ya), y + R)
         x1 = min(pf["MOUNT_ARM_X1"], PLATE_X[1])   # ends in the plate's outboard face
-        # x-z section: a rectangle, its plate-side corners rounded ARM_EDGE_R, its screw-side corners ARM_SCREW_END_R (the
-        # nut pocket's mouth on that end face keeps a flat margin above its roof and under its floor for its own rounds)
+        # x-z section: a rectangle, its corners rounded ARM_EDGE_R except the screw end's top one, ARM_END_R: the nut
+        # pocket's mouth on that end face keeps 0.4 mm of flat over its 1.6 mm roof, and no section corner is tighter than
+        # the free end's round (a tighter one leaves a 90 deg corner in the bed face's outline)
         from build123d import Polygon
         sec = Polygon((x - R, zf), (x1, zf), (x1, top), (x - R, top), align=None).faces()[0]
-        sec = K.fillet_2d(sec, ARM_EDGE_R, skip_xy=[(x - R, zf), (x - R, top)])
-        sec = K.fillet_2d(sec, ARM_SCREW_END_R, skip_xy=[(x1, zf), (x1, top)])
+        sec = K.fillet_2d(sec, ARM_EDGE_R, skip_xy=[(x - R, top)])
+        sec = K.fillet_2d(sec, ARM_END_R, skip_xy=[(x - R, zf), (x1, zf), (x1, top)])
         arm = K.extrude_y(sec, y0, y1).wrapped
         ye = y0 if i == 0 else y1                        # the free end: its outline rounded ARM_END_R (< ARM_EDGE_R, so the
         bars.append(fillet_loop(arm, 1, ye, ARM_END_R))  # bed face keeps round corners)

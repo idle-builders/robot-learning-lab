@@ -524,15 +524,11 @@ config:
   ARM_EDGE_R:
     value: 1.5
     unit: mm
-    doc: round of the hip-piece mount arms' long edges on the plate side (design kit, rounded members; the arm end is the bed in the print, up +y).
-  ARM_SCREW_END_R:
-    value: 0.9
-    unit: mm
-    doc: round of the mount arms' long edges at the screw end, where the nut pocket opens (0.7 mm of flat end face over the pocket's 1.6 mm roof, room for the mouth's own rounds).
+    doc: round of the hip-piece mount arms' long edges (design kit, rounded members; the arm end is the bed in the print, up +y), all but the screw end's top edge.
   ARM_END_R:
     value: 1.2
     unit: mm
-    doc: 'round of each mount arm''s free-end outline, under ARM_EDGE_R so the bed face keeps round corners; inset 0.5 mm off the bed where it meets the hip piece (elephant foot).'
+    doc: 'round of each mount arm''s free-end outline (inset 0.22 mm 0.5 mm off the bed where it meets the hip piece: elephant foot) and of the arm''s top edge at the screw end, where the nut pocket opens (0.4 mm of flat end face over the pocket''s 1.6 mm roof); no section corner is tighter than it, so the bed face keeps round corners.'
   ARM_SLEEVE_CLEAR:
     value: 0.2
     unit: mm (radial)
