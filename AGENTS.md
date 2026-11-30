@@ -11,7 +11,6 @@ What the robot has to do is set by the owner-approved targets in `infra/config/t
 - **Laptop** (32 GB, 10 cores): code, reading, analysis, renders and CAD checks. Physics simulation and learning go to the GPU; `docs/operations/working-rules.md` has the details.
 - **GPU** (Runpod): available and not free. Use it when it is the best way to answer a question, sized to that question. The per-job limit is in `infra/config/spend-limits.json`; `infra/storage/spend_guard.py` records the reasoning for each job.
 - **Money for parts**: never buy, pay or top up anything yourself.
-- **The owner's attention**: the scarcest resource. Spend it on decisions only the owner can make.
 
 ## How to decide
 
