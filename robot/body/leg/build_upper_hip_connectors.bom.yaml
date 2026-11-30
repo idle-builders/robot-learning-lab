@@ -1368,8 +1368,6 @@ defects:
 - id: voxel-shells
   kind: no_scripted_step
   parts:
-  - center_front_shell
-  - center_back_shell
   - '*_foot_boot_shell'
   - '*_foot_boot_heel_shell'
   - '*_foot_sole_shell'
@@ -1529,6 +1527,10 @@ config:
     value: 0.05
     unit: mm
     doc: CAD clearance per side of the case ear-boss key pockets (the bosses key the roll torque); printers.json hole_offset_mm not measured yet, tune to the coupon.
+  RF_KEY_FLOOR_CLEAR:
+    value: 0.5
+    unit: mm
+    doc: 'Clearance of the rear key pocket''s lower wall under the ear boss (the sides keep RF_KEY_CLEAR: the bosses key the roll torque on their flat sides, the lower wall carries nothing). That wall is a print ceiling (up -z); at 0.05 mm its support stood on a mating face (42.7 mm2, overhang check: mating = within 0.3 mm), at 0.5 the support and its residue stay off the boss (M-92z2jd). The front pocket runs out through the plates'' lower edge instead (RF_KEY_OPEN_BELOW_FRONT in the builder).'
   RF_KEY_RELIEF_R:
     value: 0.45
     unit: mm

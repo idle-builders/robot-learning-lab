@@ -541,6 +541,7 @@ RF_LAT_BAND, RF_LAT_HEAD_K = CFG["RF_LAT_BAND"], CFG["RF_LAT_HEAD_K"]
 RF_SHELL_CLEAR = CFG["RF_SHELL_CLEAR"]
 RF_SHIN_CHAMFER = CFG["RF_SHIN_CHAMFER"]
 RF_KEY_CLEAR, RF_KEY_RELIEF_R, RF_FLOOR_WINDOW_INSET = CFG["RF_KEY_CLEAR"], CFG["RF_KEY_RELIEF_R"], CFG["RF_FLOOR_WINDOW_INSET"]
+RF_KEY_FLOOR_CLEAR = CFG["RF_KEY_FLOOR_CLEAR"]
 # Shell posts: (x, z), tip y (the shell boss sits on it), nut y (make_captive_nut_pocket centre, moved RF_POST_NUT_SHIFT
 # deeper so the nut sits behind a solid tip wall; the pocket's insertion slot opens +z through the post top)
 RF_POST_R = CFG["RF_POST_R"]
@@ -574,8 +575,10 @@ RF_R2_AX = 64.0                      # the roll axis' x in this builder's old r2
 RF_NECK_FILLET_ALLOW = 0.5           # the arms' r 5 inner fillet (hub -> neck) reaches below the neck's lower edge z RF_AZ + 2
 RF_KEY_RELIEF_UP_REAR = True         # rear key pocket: reliefs up the side walls (T-bone); the corner-centred relief came
                                      # 0.89 mm from the rear lower case-ear sleeve bores below it
-RF_KEY_RELIEF_UP_FRONT = True        # front key pocket too: its corner-centred reliefs left 0.99 mm (1.6 lines) to the plates'
-                                     # lower edge RF_PLATE_Z0 (walls check, T-zqs8fr final ledger); up the side walls 1.44 mm
+RF_KEY_OPEN_BELOW_FRONT = True       # front key pocket runs out through the plates' lower edge: the strip under it (y -10..-8.8,
+                                     # z 153.4..154.84) was 1.44 mm under its reliefs (0.99 with corner reliefs, walls) and its top
+                                     # a print ceiling 0.05 mm under the boss (support on a mating face, 15.8 mm2); no room to
+                                     # lower it (knee case top + 0.4), and the bosses key on their flat sides only
 RF5_HUB_FLAT_FILLET = 1.5            # inside corner of the front hub flat at the neck's inboard edge (the flat cut it sharp,
                                      # FEM peak 81-98 MPa there)
 RF5_GUSSET_ENDS_R = [3.0, 2.0]       # 2D fillet radii at the gusset's foot (convex) and at the plate face (concave): the rear
@@ -827,13 +830,16 @@ def rf_ear_boss_outline(case: Shape, y_root: float) -> Face:
 
 
 def rf_key_pocket(case: Shape, y_root: float, y_in: float, y_floor: float, grow: float | None = None,
-                  relief_up: bool = False) -> Solid:
+                  relief_up: bool = False, low_clear: float | None = None, open_below: bool = False) -> Solid:
     """Pocket for an ear boss: the bounding rectangle (x, z) of its root outline grown by RF_KEY_CLEAR per side (or by
     `grow`, negative = inside; a lightening window, corners rounded 2.0), square with dog-bone reliefs RF_KEY_RELIEF_R at
     the lower corners (the flat sides key, the corners stay clear), from y_in (inside the case envelope) to y_floor, open
     upward. A box, not the outline offset: the offset outline's edges make the part unmeshable for gmsh. relief_up: each
     relief is centred RF_KEY_RELIEF_R above its corner (the corner on the circle, the floor runs into it tangentially), so
-    it cuts into the side wall only and not below the floor."""
+    it cuts into the side wall only and not below the floor. low_clear: the lower wall's clearance under the boss instead
+    of RF_KEY_CLEAR (the lower wall faces the bed in print, up -z: within 0.3 mm of the boss its support would touch a
+    mating face, M-92z2jd). open_below: the pocket runs out through the plates' lower edge RF_PLATE_Z0 (no lower wall, no
+    lower corners, no reliefs)."""
     # bounding box over sections from the root out to past the boss tip: the root is not the largest section everywhere (the
     # boss's lower face reaches 0.57 / 0.50 mm lower 0.0-0.8 mm out from the root: an exact 0.05 + 0.07 mm3 overlap with the
     # pocket's lower wall, front and rear)
@@ -849,6 +855,10 @@ def rf_key_pocket(case: Shape, y_root: float, y_in: float, y_floor: float, grow:
     b.max = Vector(max(q.max.X for q in bbs), 0.0, max(q.max.Z for q in bbs))
     g = RF_KEY_CLEAR if grow is None else grow
     x0, x1, z0, z1 = b.min.X - g, b.max.X + g, b.min.Z - g, b.max.Z + g
+    if grow is None and low_clear is not None:
+        z0 = b.min.Z - low_clear
+    if grow is None and open_below:
+        z0 = RF_PLATE_Z0 - 1.0
     if grow is not None:     # a lightening window: stays 3 mm under the plates' upper edge (the hub keep-out arc)
         z1 = min(z1, RF_AZ - (RF_ROLL_HUB_R + RF_YELLOW_MARGIN) - 3.0)
     else:                    # the key pocket runs out through the plate's upper edge: the cage rises onto the hanging
@@ -862,6 +872,8 @@ def rf_key_pocket(case: Shape, y_root: float, y_in: float, y_floor: float, grow:
     # a relief that would reach within 0.15 mm of (or past) the inboard wall's face (the case-envelope cut, x_env): the pocket
     # side runs out to that face instead (coplanar, no relief there): the STS3250's wider rear boss put the relief 0.014 mm
     # past it (a 0.002 mm2 face and a 0.22 mm micro-edge)
+    if open_below:
+        return occ_box(x0, x1, ya, yb, z0, z1)
     x_env = RF_IN_WALL_X[1]
     xs = [x0, x1]
     if x0 - RF_KEY_RELIEF_R < x_env + 0.15:
@@ -1282,8 +1294,8 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
     #    floors (cut before the posts are fused: a post stands over part of a window), the posts' captive-nut pockets, the
     #    45 deg bed chamfer along the plates' inner top edges on the case-ear faces (elephant foot on the mating face)
     body = cut_all(fuse_all([plate_f, plate_r, wall_in, wall_out, *wings]), [
-        rf_key_pocket(case, yf_in - 0.05, yf_in + 1.0, -10.0, relief_up=RF_KEY_RELIEF_UP_FRONT),
-        rf_key_pocket(case, yr_in + 0.05, yr_in - 1.0, 25.5, relief_up=RF_KEY_RELIEF_UP_REAR),
+        rf_key_pocket(case, yf_in - 0.05, yf_in + 1.0, -10.0, open_below=RF_KEY_OPEN_BELOW_FRONT),
+        rf_key_pocket(case, yr_in + 0.05, yr_in - 1.0, 25.5, relief_up=RF_KEY_RELIEF_UP_REAR, low_clear=RF_KEY_FLOOR_CLEAR),
         # the windows keep clear of the shell posts' feet (RF_POST_R + 2 lines of wall): a post stood half over a window
         *([] if RF_FLOOR_WINDOW_INSET is None else
           [largest_solid(cut_all(w, [occ_cyl((px, -40.0, pz), (px, 50.0, pz), RF_POST_R + 1.24) for (px, pz) in CFG["RF_POST_XZ"]]))
