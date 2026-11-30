@@ -983,19 +983,13 @@ def keel_round(q, z):
     return q["RIM"] + (q["KR"] - q["RIM"]) * smootherstep((q["KR_Z1"] - np.asarray(z, float)) / (q["KR_Z1"] - q["KR_Z0"]))
 
 
-def core_skin_sd(q, X):
-    """The core's outer skin (+ outside): the skin (sd_skin) less a level cut CORE_TOP_FLAT under its top pole, the face the
-    halves print on (up -z). The skin's top is level only to ~0.01 mm round the neck opening, so the bed read the mesh's
-    facets as 2 islands and a 0.06 mm2 speck by the opening (bed check, 2026-11-29); the cut is level and meets the skin at
-    under 3 deg (no visible edge)."""
-    return np.maximum(sd_skin(q, X), X[:, 2] - (q["Z_TOP"] - q["CORE_TOP_FLAT"]))
-
-
 def core_solid(q, X):
-    """The core's outer solid (torso frame): inside the skin (core_skin_sd), outside both seam surfaces Rev(c_i); edges
-    rounded RIM (the bridge between the legs keel_round)."""
+    """The core's outer solid (torso frame): inside the skin, outside both seam surfaces Rev(c_i); edges rounded RIM (the
+    bridge between the legs keel_round). (A level cut CORE_TOP_FLAT 0.2 / 0.6 mm under the top pole as a print bed face was
+    tried 2026-11-29 and taken back: the neck opening's rounded rim leaves the cut on a 4-6 deg slope, its crest made 6 bed
+    specks instead of 1 and a 49 mm flat ceiling 0.46 mm over the bed on the back half.)"""
     ci = seam_offsets(q)["c_i"]
-    a = core_skin_sd(q, X)
+    a = sd_skin(q, X)
     rk = keel_round(q, X[:, 2])
     for sd_ in (1, -1):
         a = rint(a, -(seam_sd(q, yaw_rho(q, X, sd_), X[:, 2]) - ci), rk)
@@ -1096,7 +1090,7 @@ def core_field(q, X):
     own seam walls WS outside Rev(c_o) on both hips), less the neck and shoulder openings and the two cap openings, every
     rim rounded RIM. Near each hip yaw axis the core's cap wall is CORE_CAP_WALL thick (cap_wall)."""
     off = seam_offsets(q)
-    a = core_skin_sd(q, X)
+    a = sd_skin(q, X)
     sR, sL = (seam_sd(q, yaw_rho(q, X, sd_), X[:, 2]) for sd_ in (1, -1))
     wR, wL = (cap_wall(q, X, sd_) for sd_ in (1, -1))
     k = leg_opening_sd(q, X)
