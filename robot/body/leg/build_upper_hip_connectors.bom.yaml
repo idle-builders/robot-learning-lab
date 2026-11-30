@@ -1527,10 +1527,10 @@ config:
     value: 0.05
     unit: mm
     doc: CAD clearance per side of the case ear-boss key pockets (the bosses key the roll torque); printers.json hole_offset_mm not measured yet, tune to the coupon.
-  RF_KEY_FLOOR_CLEAR:
-    value: 0.5
-    unit: mm
-    doc: 'Clearance of the rear key pocket''s lower wall under the ear boss (the sides keep RF_KEY_CLEAR: the bosses key the roll torque on their flat sides, the lower wall carries nothing). That wall is a print ceiling (up -z); at 0.05 mm its support stood on a mating face (42.7 mm2, overhang check: mating = within 0.3 mm), at 0.5 the support and its residue stay off the boss (M-92z2jd). The front pocket runs out through the plates'' lower edge instead (RF_KEY_OPEN_BELOW_FRONT in the builder).'
+  RF_KEY_FLOOR_ROOF_DEG:
+    value: 30.0
+    unit: deg
+    doc: 'Rear key pocket''s lower wall as a roof (print up -z): RF_KEY_CLEAR under the ear boss at both corners, falling at this angle from level to the middle (60 deg from vertical, inside PAHT-CF''s 70 deg overhang limit), so it prints without support on the face under the boss (M-92z2jd; flat at 0.05 it took 42.7 mm2 of support there) and the corners keep their walls over the rear lower case-ear sleeve bores (a flat floor 0.5 mm down left 0.90 mm). The front pocket runs out through the plates'' lower edge instead (RF_KEY_OPEN_BELOW_FRONT in the builder).'
   RF_KEY_RELIEF_R:
     value: 0.45
     unit: mm

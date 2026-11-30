@@ -30,47 +30,33 @@ hip worktree.
 | `final-fit-r` | fit, fit poses | R side (L mirrors R) |
 | `final-sweep-r` | range_sweep, collision_sweep | R side |
 | `final-body` | assembly, bom, connectivity | whole body |
-| `ledger-after` | candidate + fem, library poses, after the fixes of this round | thigh roll-flip (Stage 4) R/L |
+| `stage4-roof` | candidate + fem, library poses, after the key-pocket fixes | thigh roll-flip (Stage 4) R/L |
 
 ## Summary
 
-State on 2026-11-30 (session handed off; nothing landed in main yet). Every count of the `final-*` reports on a Hip
-part or a part this task made has a class below. Real defects: 3 found in this round. One is fixed and checked (the cradle
-sleeve lines), one is fixed in code but not yet re-measured (Stage 4 front key-pocket walls), and one is open (Stage 4
-support on mating faces). The Shoulder section's retired centre-shell entries are open in that section's file. Everything
-else is BY-DESIGN (a line in the part's notes), TOOLING (T-qcem3q / T-vftxyn) or OTHER (Torso, Neck, Knee).
+State on 2026-11-30 (second session; nothing landed in main yet). The previous session's handoff steps 1-5 are done:
+the body is rebuilt from its generators, Stage 4 is re-measured (`stage4-roof`), the Shoulder file's retired centre-shell
+entries are removed, and `final-body` is rerun. Every count of the `final-*` and `stage4-roof` reports on a Hip part or a
+part this task made has a class below. Defects left on Hip parts: none open. Counts the owner is asked about (the check
+or the design): the lateral knee cheek's rounded corners (walls), sharp edges that have a job (edges), the A14 yaw screws'
+ball-end access (driver_access), and FEM of mesh-only shells. Everything else is BY-DESIGN (a line in the part's notes),
+TOOLING (T-qcem3q / T-vftxyn) or OTHER (Torso, Neck, Knee, arm assembly order).
 
-**Next steps for the session taking over** (worktree `robot-learning-lab.worktrees/hip`, branch `hip`):
-
-1. Rebuild: `.venv/bin/python -B robot/body/bom/make.py body`. It was stopped while pelvis-core was rebuilding; the
-   listing change comes from the edited pelvis_form.bom.yaml notes, so the outputs should come out equal. Stage 4 rebuilds
-   because of `RF_KEY_RELIEF_UP_FRONT`.
-2. Re-measure Stage 4 R/L: candidate + fem on the library poses (label `ledger-after`). Expected: walls 0 on the thigh
-   roll-flip parts.
-3. Fix the open Stage 4 defect (overhang `parts_with_support_on_mating_faces`): the key pockets' lower walls sit 0.05 mm
-   under the ear bosses' lower faces (front z 154.84, rear z 160.25), so the slicer supports 15.8 + 42.7 mm2 of mating
-   face. Bring the pocket floor level with the boss face, or chamfer it 45 deg so it self-supports. Re-measure.
-4. Shoulder file (`robot/body/arm/shoulder_shells.bom.yaml`): the centre shells' parts[0]/[1] and steps final_body:p003 /
-   p005 are to be deleted, and any `after` that points to them repointed. Agree it with the Shoulder session, or make the
-   change on `hip` and tell them.
-5. Rerun `final-body` (assembly, bom, connectivity) and update this page in place.
-6. Land: `python3 infra/tools/worktree.py land` from the hip worktree. Then tell the Shoulder session (chassis bore,
-   centre-shell cleanup) and the Neck session (cowl against the core back: 145.8 mm3 into the core, 1.86 mm short of
-   the nut clamp face).
-7. Update Idle T-zqs8fr (feedback / outcome). T-r3hc7q still needs a review by another session before T-zqs8fr can be
-   claimed.
-
-Open owner check: robot/body/bom/make.py change `compose_changed` (a composing generator reruns when its compose entries
-change) is in the branch and was flagged for the owner's review.
+Before landing: renders of the changed parts against main for the owner (owner 2026-11-30: renders before landing), then
+`git merge main`, `python3 infra/tools/worktree.py land`, and a note to the Shoulder and Neck tasks.
 
 ## Defects
 
 | Defect | Where | Value | State |
 |---|---|---|---|
-| Walls under 2 lines under the front key pocket's corner reliefs | R / L thigh roll-flip (Stage 4), x 63.0, y -9.8, z 153.4 | 0.994 mm, 3.6 / 3.5 mm2 | fixed in code (`RF_KEY_RELIEF_UP_FRONT = True`: reliefs up the side walls, 1.44 mm); not yet re-measured |
-| Support on mating faces | R / L thigh roll-flip: key pockets' lower walls 0.05 mm under the ear bosses' lower faces | 58.6 mm2 (front 15.8, rear 42.7) | open: next step 3 |
+| Support on mating faces | R / L thigh roll-flip: key pockets' lower walls 0.05 mm under the ear bosses' lower faces | 58.6 -> 0.0 mm2 | fixed (837262019 + roof): the front pocket runs out through the plates' lower edge (`RF_KEY_OPEN_BELOW_FRONT`); the rear pocket's lower wall is a 30 deg roof from the corners (`RF_KEY_FLOOR_ROOF_DEG`). A flat rear floor 0.5 mm down was tried first: 0.90 mm wall over the rear lower case-ear sleeve bores |
+| Walls under 2 lines under the front key pocket's corner reliefs | R / L thigh roll-flip, x 63.0, z 153.4 | 0.994 mm, 3.6 mm2 | fixed: the strip under the front pocket is gone; thinnest wall now 1.214 mm (lateral cheek, below) |
 | Cradle sleeve set 9 declared vs 6 in the STEP | motor_refit.bom.yaml | 9 vs 6 | fixed: the two retired sleeve lines removed, with a note |
-| Retired centre shells still declared | shoulder_shells.bom.yaml parts[0]/[1], steps p003 / p005 | 8 findings | open: Shoulder section's file, next step 4 |
+| Retired centre shells still declared | shoulder_shells.bom.yaml parts[0]/[1], steps p003 / p005 | 8 -> 0 findings | fixed on `hip` (837262019); the Shoulder session is told (its branch edits p003's text: keep the deletion on merge) |
+
+Stage 4 R after the fixes (`stage4-roof`, library poses): overhang beyond the limit 638.1 -> 577.8 mm2, 0.0 mm2 of it on
+mating faces; thinnest wall 0.994 -> 1.214 mm (1.7 mm2 under 2 lines); FEM min p99 strength ratio 10.77 -> 10.67; volume
+15761 -> 15624 mm3 (16.56 g). L mirrors R.
 
 ## Ledger by check (`final-candidate`, unless the row names another report)
 
@@ -131,13 +117,13 @@ Each row is one bad-event count. Pairs and screws come in R / L twins; the value
 
 | Check: count | Item | Value | Class |
 |---|---|---|---|
-| overhang: parts_with_support_on_mating_faces 2 | R / L thigh roll-flip (Stage 4): the key pockets' lower walls 0.05 mm under the ear bosses' lower faces (front z 154.84, rear z 160.25) | 58.6 mm2 (front 15.8, rear 42.7) | DEFECT, open (see Defects) |
+| overhang: parts_with_support_on_mating_faces 2 -> 0 (`stage4-roof`) | R / L thigh roll-flip (Stage 4): the key pockets' lower walls | 58.6 -> 0.0 mm2 | DEFECT, fixed (see Defects) |
 | overhang: bridges_over_limit 2 | pelvis_core_back: two near-level ceilings 0.67-0.68 mm over the bed round the neck opening (chest top) | spans 70.7 / 51.6 mm (limit 40), 757 / 759 mm2 | BY-DESIGN: the slicer supports them (tree, 32.2 g of 109.3 g), nothing is bridged; a level bed cut was tried and taken back (d0cf87b40); new line |
 | overhang: floating_ceilings 88, parts_with_beyond_limit_area 14 | teardrop roof flats (1-1.2 mm), closed curved shells | per part in the notes | TOOLING Q5 / BY-DESIGN (shells need support, M-9hgvsd) |
 | bed: parts_with_small_islands 2 | R / L hip piece (cheek shell): 1 island | 0.54 mm2 | BY-DESIGN: no direction gives a flat (3000-direction search: none over 43 mm2 with the centre of mass inside); in the hip piece's notes |
 | bed: specks_under_line_width_sq 1 | pelvis_core_front by the neck opening | 0.062 mm2 | BY-DESIGN: a facet of the skin's crown in the first layer; new line |
 | bed: sharp_contact_corners 110, parts_com_outside_contact 6 | rim strips, seam cuts, shells on support | per part in the notes | BY-DESIGN (documented per part) |
-| walls: parts_with_walls_under_2_lines 2 | R / L thigh roll-flip: under the front key pocket's corner reliefs, to the plates' lower edge (x 63.0, y -9.8, z 153.4) | 0.994 mm, 3.6 / 3.5 mm2 | DEFECT, fixed (see Defects) |
+| walls: parts_with_walls_under_2_lines 2 (`stage4-roof`) | R / L thigh roll-flip: the lateral knee cheek, 1.25 mm by design (2 lines of the 0.6 nozzle + 0.01), reads 1.205-1.21 mm where the rounds of its outer face run in at the lower corners (x 73.15, y 16.0 / -8.4, z 138-140) | 1.214 mm, 1.7 mm2 | OWNER: thicken the cheek 0.06 mm (`RF_SHELL_CLEAR` 0.42 -> 0.36) or count readings in a round's taper as edge readings (check); the front-pocket defect behind it is fixed |
 | walls: parts_with_edge_readings_under_2_lines 10 | readings off fillets, chamfers, wedge tips | reported apart | BY-DESIGN / informational |
 | small_features: z_steps_under_layer 2 | R / L hip piece: two flat facets of the cap ceiling's crown (x 77.8, y 2.0, z 254.4) | 0.002 mm step, 0.0 mm2 overlap | BY-DESIGN: mesh facets of a curved face; new line |
 | small_features: thin_tops 12, near_level_facet_pairs 2287 | crowns of curved faces, facets within 1 deg of level | informational | TOOLING Q10 |
@@ -160,7 +146,7 @@ definition at the end.
 | Check: count | Item | Value | Class |
 |---|---|---|---|
 | bom: contains_differs_from_cad 1, contains_size_differs_from_cad 1 | cradle sleeve set (motor_refit.bom.yaml) declared 9 sleeves, the re-cut cradle STEP holds 6: the old centre shells' two post-tab sleeves 3.3 x 2.1 x 7.6 and the low-screw sleeve 4.1 x 3.2 x 4.2 left with them (pelvis_cradle.py RETIRED_SLEEVES) | 9 vs 6 | DEFECT, fixed: the two lines removed, one note |
-| bom: entry_matches_nothing 2, quantity_differs 2; assembly: step_after_unknown 2, step_matches_nothing 2 | `robot/body/arm/shoulder_shells.bom.yaml` parts[0] / [1] (`center_front_shell`, `center_back_shell`) and steps final_body:p003 / p005: the centre shells this task retired (the pelvis core replaces them) | 8 findings | DEFECT, open: the file belongs to the Shoulder section. Change needed: delete the two parts entries and the steps p003 / p005, and repoint any `after: final_body:s002` / `s004` |
+| bom: entry_matches_nothing 2, quantity_differs 2; assembly: step_after_unknown 2, step_matches_nothing 2 | `robot/body/arm/shoulder_shells.bom.yaml` parts[0] / [1] (`center_front_shell`, `center_back_shell`) and steps final_body:p003 / p005: the centre shells this task retired (the pelvis core replaces them) | 8 -> 0 findings | DEFECT, fixed on `hip` (837262019): entries and steps deleted; nothing pointed at them |
 | bom: contains_size_differs_from_cad 1 | chassis sleeve set (torso_screws.bom.yaml): 2 M3 x 4 brass heat-set inserts declared, the STEP models them as tubes 4.0 x 2.45 x 4.0 | 2 | OTHER: Neck (the neck anchor inserts, T-jxshhv); the core posts' 4.5 x 3.2 x 2 sleeves of this task read 8 of 8 |
 | bom: connector_without_fem 2 (torso_screws.bom.yaml) | front power-electronics carrier, rear IMU / ADC carrier | 2 | OTHER: Torso |
 | assembly: screw_steps_with_obstruction (right_leg / left_leg s004) | A14 yaw M3x14 at their step | 133.6 / 133.7 mm3 straight | TOOLING Q2 / V15: a 2.5 mm ball-end key at 25 deg reads 0.0 mm3 (driver_access tilt sweep) |
@@ -172,10 +158,9 @@ definition at the end.
 | connectivity | pelvis_core_back -> battery cell 08 (3 parts beyond) | contact only | BY-DESIGN: the cell is held between the core's saddle ribs and the cradle; a cell takes no screw; new line |
 | neck cowl | the neck section's rear cowl STEP stands 145.8 mm3 into the core back's top and ends 1.86 mm short of the cowl nuts' clamp face | 145.8 mm3, 1.86 mm | OTHER: Neck (already in the pelvis_core_back notes: reshape the cowl or ask for a notch) |
 
-Whole-body findings that name no Hip file: bom 49 of its 61 findings (ape-proportions build 10, assemble_complete_fdm_body
-17 (arm and hand rows, fan, hand bushes), fsr_pucks 6, build_neck_head_connectors 6, shells 4, motor_refit 1 (head skin,
-Neck), held_parts 1, foot_screws 1, ankle_coupler_screws 1, build_torso_carriers 1, torso_screws 3 above); assembly
-steps with a reading in other sections 93 (assemble_complete_fdm_body 32, motor_refit 15, build 12,
-build_torso_carriers 8, build_neck_head_connectors 7, arm_shell 6, torso_screws 5, held_parts 2, shoulder_clevis 2,
-ankle_coupler_screws 2, foot_screws 2); connectivity break points 32 outside the hip (cells on the chassis, hands, fan
-leads, boards).
+Whole-body findings after this round (`final-body`, 2026-11-30): bom 51 findings (61 before), none naming a Hip file or
+shoulder_shells.bom.yaml: assemble_complete_fdm_body 17, ape-proportions build 10, fsr_pucks 6, build_neck_head_connectors
+6, shells 4, torso_screws 3, motor_refit 1 (head skin, Neck), build_torso_carriers 1, held_parts 1, foot_screws 1,
+ankle_coupler_screws 1. Assembly: the arm steps p022 (elbow C047 case through the battery cradle, 25.6k mm3) are the arm
+assembly order's (29.2k on main; the cradle re-cut shrank it). Connectivity: 34 contact-only break points, of them the two
+Hip-related ones above.

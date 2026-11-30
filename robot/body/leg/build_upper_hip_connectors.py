@@ -541,7 +541,7 @@ RF_LAT_BAND, RF_LAT_HEAD_K = CFG["RF_LAT_BAND"], CFG["RF_LAT_HEAD_K"]
 RF_SHELL_CLEAR = CFG["RF_SHELL_CLEAR"]
 RF_SHIN_CHAMFER = CFG["RF_SHIN_CHAMFER"]
 RF_KEY_CLEAR, RF_KEY_RELIEF_R, RF_FLOOR_WINDOW_INSET = CFG["RF_KEY_CLEAR"], CFG["RF_KEY_RELIEF_R"], CFG["RF_FLOOR_WINDOW_INSET"]
-RF_KEY_FLOOR_CLEAR = CFG["RF_KEY_FLOOR_CLEAR"]
+RF_KEY_FLOOR_ROOF_DEG = CFG["RF_KEY_FLOOR_ROOF_DEG"]
 # Shell posts: (x, z), tip y (the shell boss sits on it), nut y (make_captive_nut_pocket centre, moved RF_POST_NUT_SHIFT
 # deeper so the nut sits behind a solid tip wall; the pocket's insertion slot opens +z through the post top)
 RF_POST_R = CFG["RF_POST_R"]
@@ -830,15 +830,16 @@ def rf_ear_boss_outline(case: Shape, y_root: float) -> Face:
 
 
 def rf_key_pocket(case: Shape, y_root: float, y_in: float, y_floor: float, grow: float | None = None,
-                  relief_up: bool = False, low_clear: float | None = None, open_below: bool = False) -> Solid:
+                  relief_up: bool = False, roof_deg: float | None = None, open_below: bool = False) -> Solid:
     """Pocket for an ear boss: the bounding rectangle (x, z) of its root outline grown by RF_KEY_CLEAR per side (or by
     `grow`, negative = inside; a lightening window, corners rounded 2.0), square with dog-bone reliefs RF_KEY_RELIEF_R at
     the lower corners (the flat sides key, the corners stay clear), from y_in (inside the case envelope) to y_floor, open
     upward. A box, not the outline offset: the offset outline's edges make the part unmeshable for gmsh. relief_up: each
     relief is centred RF_KEY_RELIEF_R above its corner (the corner on the circle, the floor runs into it tangentially), so
-    it cuts into the side wall only and not below the floor. low_clear: the lower wall's clearance under the boss instead
-    of RF_KEY_CLEAR (the lower wall faces the bed in print, up -z: within 0.3 mm of the boss its support would touch a
-    mating face, M-92z2jd). open_below: the pocket runs out through the plates' lower edge RF_PLATE_Z0 (no lower wall, no
+    it cuts into the side wall only and not below the floor. roof_deg: the lower wall, a print ceiling (up -z), is a roof
+    instead of a flat: from RF_KEY_CLEAR under the boss at both corners it falls at roof_deg from level to the middle, so it
+    prints without support and keeps the corners' walls over the case-ear sleeve bores below them (a flat floor out of the
+    0.3 mm mating band left 0.90 mm there; M-92z2jd). open_below: the pocket runs out through the plates' lower edge RF_PLATE_Z0 (no lower wall, no
     lower corners, no reliefs)."""
     # bounding box over sections from the root out to past the boss tip: the root is not the largest section everywhere (the
     # boss's lower face reaches 0.57 / 0.50 mm lower 0.0-0.8 mm out from the root: an exact 0.05 + 0.07 mm3 overlap with the
@@ -855,8 +856,6 @@ def rf_key_pocket(case: Shape, y_root: float, y_in: float, y_floor: float, grow:
     b.max = Vector(max(q.max.X for q in bbs), 0.0, max(q.max.Z for q in bbs))
     g = RF_KEY_CLEAR if grow is None else grow
     x0, x1, z0, z1 = b.min.X - g, b.max.X + g, b.min.Z - g, b.max.Z + g
-    if grow is None and low_clear is not None:
-        z0 = b.min.Z - low_clear
     if grow is None and open_below:
         z0 = RF_PLATE_Z0 - 1.0
     if grow is not None:     # a lightening window: stays 3 mm under the plates' upper edge (the hub keep-out arc)
@@ -880,7 +879,11 @@ def rf_key_pocket(case: Shape, y_root: float, y_in: float, y_floor: float, grow:
         x0, xs = x_env, [x1]
     box = occ_box(x0, x1, ya, yb, z0, z1)
     zc = z0 + (RF_KEY_RELIEF_R if relief_up else 0.0)
-    return largest_solid(fuse_all([box] + [occ_cyl((xc, ya, zc), (xc, yb, zc), RF_KEY_RELIEF_R) for xc in xs]))
+    roof = []
+    if roof_deg:
+        xm, d = 0.5 * (x0 + x1), 0.5 * (x1 - x0) * math.tan(math.radians(roof_deg))
+        roof = [extrude_xy_to_y(Polygon((x0, z0 + 0.01), (xm, z0 - d), (x1, z0 + 0.01), align=None).faces()[0], ya, yb)]
+    return largest_solid(fuse_all([box, *roof] + [occ_cyl((xc, ya, zc), (xc, yb, zc), RF_KEY_RELIEF_R) for xc in xs]))
 
 
 def rf_yellow_keepout_xz() -> Face:
@@ -1295,7 +1298,7 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
     #    45 deg bed chamfer along the plates' inner top edges on the case-ear faces (elephant foot on the mating face)
     body = cut_all(fuse_all([plate_f, plate_r, wall_in, wall_out, *wings]), [
         rf_key_pocket(case, yf_in - 0.05, yf_in + 1.0, -10.0, open_below=RF_KEY_OPEN_BELOW_FRONT),
-        rf_key_pocket(case, yr_in + 0.05, yr_in - 1.0, 25.5, relief_up=RF_KEY_RELIEF_UP_REAR, low_clear=RF_KEY_FLOOR_CLEAR),
+        rf_key_pocket(case, yr_in + 0.05, yr_in - 1.0, 25.5, relief_up=RF_KEY_RELIEF_UP_REAR, roof_deg=RF_KEY_FLOOR_ROOF_DEG),
         # the windows keep clear of the shell posts' feet (RF_POST_R + 2 lines of wall): a post stood half over a window
         *([] if RF_FLOOR_WINDOW_INSET is None else
           [largest_solid(cut_all(w, [occ_cyl((px, -40.0, pz), (px, 50.0, pz), RF_POST_R + 1.24) for (px, pz) in CFG["RF_POST_XZ"]]))
