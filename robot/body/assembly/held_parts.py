@@ -18,12 +18,9 @@ Per part, what was missing and what this script does (measurements: docs/researc
                                    around it (mount_check reads +3.7 mm sleeve-to-fan; the old screws stood 3.7 mm proud of
                                    the same floor). Fan-to-plate is a bench subassembly: at standing the ROCK4D blocks 10 %
                                    of the driver path 7.6-11.8 mm from the heads.
-  chest indicator relief           a separate lozenge in an ellipsoid pocket of the front shell, 0.24 mm clear all round and
-                                   free inward (+y). There is no indicator light in the electronics; it is a colour accent of
-                                   the selected look. Printed with the front shell in one job on the second nozzle (Bambu
-                                   X2D, dual nozzle), so it is bonded where it meets the shell: rebuilt as the insert grown
-                                   0.4 mm and clipped to the pocket ellipsoid (the tool assemble_complete_fdm_body.py cuts),
-                                   so it fills the pocket and meets the shell wall.
+  chest indicator relief           rebuilt here for the retired centre front shell until 2026-11-29; built since by
+                                   robot/body/hip-shell/hip_section/pelvis_form.py pelvis-core (CORE_ACCENT) in a pocket of
+                                   the pelvis core's front half (T-zqs8fr).
   center_front_low_L/R_M2x10       the two lower front-shell screws of the r1 shell (x +-16, z 224): motor_refit.py
                                    edit_front_shell removed the shelves they screwed into (the hip pitch ST3025 sweeps there)
                                    and re-attached the shell with the FRONT_POSTS; no part around them, tips 0.495 mm3 in the
@@ -77,13 +74,6 @@ SLEEVE_M3 = CFG["SLEEVE_M3"]
 SLEEVE_M2P5 = CFG["SLEEVE_M2P5"]
 COMPUTE = CFG["COMPUTE"]
 PLATE, PLATE_SLEEVES = CFG["PLATE"], CFG["PLATE_SLEEVES"]
-
-# chest indicator: the pocket tool of assemble_complete_fdm_body.py (sphere scaled by these semi-axes x scale_t)
-SCALE_T = CFG["SCALE_T"]
-POCKET_AXES = CFG["POCKET_AXES"]
-POCKET_Z = CFG["POCKET_Z"]
-INDICATOR = CFG["INDICATOR"]
-INDICATOR_GROW = CFG["INDICATOR_GROW"]
 
 REMOVE = ("center_front_low_L_M2x10", "center_front_low_R_M2x10") + FAN_DROP
 
@@ -167,36 +157,6 @@ def plate_rows(by, rec, srec):
     return rows
 
 
-def build_indicator(MR, by):
-    """Insert grown about INDICATOR_GROW mm sideways (x, z scaled about its box centre; an OCC offset of this B-rep fails),
-    clipped to the pocket ellipsoid: fills the pocket and meets the shell wall."""
-    from build123d import Solid, import_step
-    from OCP.BRepBuilderAPI import BRepBuilderAPI_GTransform
-    from OCP.gp import gp_GTrsf, gp_Mat, gp_XYZ
-    import cad_ops as C
-
-    def scaled(shape, k, centre):
-        gt = gp_GTrsf(); gt.SetVectorialPart(gp_Mat(k[0], 0, 0, 0, k[1], 0, 0, 0, k[2]))
-        gt.SetTranslationPart(gp_XYZ(*[c - kk * c for c, kk in zip(centre, k)]))
-        return BRepBuilderAPI_GTransform(shape, gt, True).Shape()
-    p = by[INDICATOR]
-    ins = import_step(str(MR.F.src(p["native_step"]))).solids()
-    ins = C.fuse(*[s.wrapped for s in ins]) if len(ins) > 1 else ins[0].wrapped
-    b = np.array(p["bounds_mm"], float)
-    ctr, ext = b.mean(0), b[1] - b[0]
-    grown = scaled(ins, ((ext[0] + 2 * INDICATOR_GROW) / ext[0], 1.0, (ext[2] + 2 * INDICATOR_GROW) / ext[2]), ctr)
-    a = [v * SCALE_T for v in POCKET_AXES]
-    ell = scaled(Solid.make_sphere(1.0).wrapped, a, (0.0, 0.0, 0.0))
-    ell = C.translate(ell, (0.0, float(ctr[1]), POCKET_Z * SCALE_T))
-    plug = C.largest_solid(C.common(grown, ell))
-    assert C.valid(plug), "chest indicator plug is not a valid solid"
-    rec = MR.save(INDICATOR, plug, "printed")
-    rec["held_parts"] = (f"{TASK}: printed with center_front_shell in one job (second nozzle, colour accent), bonded at the pocket "
-                         f"wall; insert grown {INDICATOR_GROW} mm and clipped to the pocket ellipsoid")
-    print(INDICATOR, "volume", round(C.volume(ins), 1), "->", rec["volume_mm3"], flush=True)
-    return rec
-
-
 def seat_nuts(by):
     """The two plate screws' nuts sat 1.0 mm off their washers (washer y 21.1..21.6, nut from y 22.6; mount_check after
     T-vza9m4): each nut is moved along the screw axis (+y) onto its washer's back face. Records keyed by nut name."""
@@ -223,7 +183,7 @@ def build():
     MR.PARTS = OUT / "parts"
     by = _src()
     plate, psleeves, plan = build_plate(MR, by)
-    recs = {INDICATOR: build_indicator(MR, by), **seat_nuts(by)}
+    recs = seat_nuts(by)
     new_rows = plate_rows(by, plate, psleeves)
     (OUT / "records.json").write_text(json.dumps(dict(records=recs, new_rows=new_rows, remove=list(REMOVE),
                                                       replace=list(FAN_HOLES), plate_plan=plan), indent=1) + "\n")
@@ -233,7 +193,7 @@ def build():
 def swap_parts(parts):
     """The part list with the held-parts edits applied (idempotent). Without the build output it stays as it was and says so."""
     if not (OUT / "records.json").exists():
-        print(f"WARNING held parts: {(OUT / 'records.json').relative_to(ROOT)} missing, the fan stack, chest indicator and "
+        print(f"WARNING held parts: {(OUT / 'records.json').relative_to(ROOT)} missing, the fan stack and "
               f"the stale front-shell screws stay as they were; run `.venv/bin/python -B robot/body/assembly/held_parts.py build` ({TASK})")
         return parts
     d = json.loads((OUT / "records.json").read_text())

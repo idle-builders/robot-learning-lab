@@ -117,6 +117,7 @@ config:
   DC_DEPTH: {value: 6.0, unit: "mm", doc: "the corner round grows from RIM_OPEN at the skin to R_DC this far under it (one smootherstep)"}
   R_END: {value: 4.0, unit: "mm", doc: "round of the drum's end at the slot (and fillet of the slot's end wall): the end of the drum reads as a rounded end, not a flat face with a straight edge (3.0 tried 2026-11-28 for the wall under the pitch case: the roll servo case came 0.925 mm to the drum end at the cross step, 1.051 at 4.0; kept, CASE_WALL limits the pocket instead)"}
   BULL: {value: 0.48, unit: "x wall", doc: "where a cut passes through one wall (neck and shoulder openings: WALL; the cap openings for the yaw column: WS; the plug cut-outs in the slot: WL) its edge is a full bull-nose of radius BULL x the wall (a round larger than half the wall leaves a ridge in the middle: 1.2 mm on the 0.85 seam wall did)"}
+  BULL_WS: {value: 0.2, unit: "x WS", doc: "round of the cap opening the pitch case drops in through, where it cuts the piece's WS seam wall and shoulder (cap_open_sd): radius BULL_WS x WS = 0.17 mm. At BULL (0.41 mm, a near-full bull-nose) the wall's level top over the boss strip read 0.73-0.82 mm (walls check, 2 lines 0.84; T-zqs8fr 2026-11-29); a round under half the wall leaves the wall's full WS to the rays"}
   X_YAW: {value: 59.0, unit: "mm (x)", doc: "hip yaw axis x (right; left mirrored)"}
   Y_YAW: {value: 2.0, unit: "mm (y)", doc: "hip yaw axis y"}
   Y_P: {value: 2.0, unit: "mm (y)", doc: "hip pitch axis y"}
@@ -131,6 +132,7 @@ config:
   R_HOLE: {value: 18.8, unit: "mm", doc: "cap opening about the yaw axis for the yaw link's column (yaw-to-pitch bracket, horn: 17.3 mm from the axis at z 250..256): the piece's inner wall ends 0.4 mm off it; the core's 0.7 mm (it turns); hidden inside the torso"}
   G: {value: 0.45, unit: "mm", doc: "seam gap between the piece's and the core's seam walls (hairline; constant at any yaw)"}
   WS: {value: 0.85, unit: "mm", doc: "seam wall of each shell (2 lines of 0.42 mm, the X2D 0.4 nozzle's line width): every shell closes in itself (owner 2026-11-25: 'each shell the static and the moving one should close in itself. they should not work as lids for each other')"}
+  WS_CORE: {value: 0.9, unit: "mm", doc: "the core's own seam walls (Rev(c_i) .. Rev(c_o), seam_offsets): WS + 0.05 (owner 2026-11-25: each shell closes in itself). At WS 0.85 (2 lines of 0.42 = 0.84 with 0.01 to spare) the core's seam and cap walls read 0.836-0.843 wherever the seam cut or the column opening ends them, on the 0.35 mm grid (walls check, 2026-11-29). S_R leaves it: the cells at 48.3 mm from the yaw axis keep 48.3 - 46.85 - G / 2 - 0.9 = 0.325 (CORE_CELL_CLEAR 0.3); the cradle keeps CORE_GAP from Rev(c_o) (pelvis_cradle.py core_tools)"}
   WL: {value: 1.45, unit: "mm", doc: "lower walls of the moving piece round the leg (drum, faces, ceilings, slot ends): the pitch case corners reach 13.31 mm from the pitch axis, the roll servo case 15.67 inboard of the slot (library): 13.31 + 0.44 + 1.45 = 15.20 (R_DO), 0.47 to the roll case"}
   R_DO: {value: 15.2, unit: "mm", doc: "drum outer radius about the hip pitch axis: the moving piece closes under the pitch motor (owner 2026-11-25: 'the enclosure just needs to move closely around the bottom')"}
   H_F: {value: 19.7, unit: "mm", doc: "front ceiling above the pitch axis (z 238.7): at hip pitch -85 (library) the thigh / roll case / yoke lie forward up to 18.7 mm above the axis"}
@@ -153,6 +155,7 @@ config:
   KB_XS: {value: 36.0, unit: "mm (|x|)", doc: "the back arch is level at the hip piece's back cavity edge (Z_P + H_B2) from here out, before the back seam meets the skin (x 37.2 at that height; was 42.0, 2026-11-26, owner 17: the core's edge reached the cavity edge only past the seam, a box step there)"}
   PLUG_PLATE: {value: [55.8, 58.9, -15.0, 19.0, 224.2], unit: "mm [x0, x1, y0, y1, z0]", doc: "the yaw-to-pitch bracket plate (R_hip_yaw_to_pitch_combined, measured on its mesh: a 3.1 mm slab across y from the yaw horn down to z 224.2) passes the front / back ceilings beside the slot's inboard end: cut as a slit with semicircular ends (its own gap PLUG_GAP)"}
   PLUG_GAP: {value: 1.0, unit: "mm", doc: "fit gap round the plug parts (0.3 until 2026-11-28: the bracket plate stood 0.09 mm into its slit at y 19, z 234; the pitch case end had 0.3; T-zqs8fr)"}
+  PLUG_SLIT_ROUND: {value: 0.4, unit: "mm", doc: "round of the bracket plate's slit through the front / back ceilings (plug_sd). At BULL x WL (0.70 mm) the round's end met the hollow's WL face 0.7 mm from the slit by the drum end (x 54.1, z 238.7) and the 0.3 mm grid read that 1.17 mm wall as 0.81 (walls check, T-zqs8fr 2026-11-29); at 0.4 it reads 1.03"}
   CASE_GAP: {value: 1.0, unit: "mm", doc: "clearance the piece keeps from the pitch case (case_pocket_sd: inner walls only, the seam wall is never cut) and round its footprint in the cap opening (owner / lead 2026-11-28, T-zqs8fr: >= 1 mm at standing; the case runs at up to 70 C next to ABS)"}
   CASE_WALL: {value: 1.0, unit: "mm", doc: "wall the piece keeps round the pitch case pocket (case_jacket_sd: the form bulges out where it came closer to the case than CASE_GAP + CASE_WALL; case_pocket_sd never thins a wall below it). 2 lines of the X2D 0.4 nozzle are 0.84 mm; at 0.9 (before 2026-11-28) the walls at the drum's inboard corners read 0.81 (the R_DC round is not an exact distance) and the gap there was 0.88, the drum end's round (R_END) over the case's bottom edges left 0.28 mm gap; with the jacket at 1.0 every pocket wall reads >= 0.76..0.84 at the ring where the case end passes the drum's end wall and the case keeps >= CASE_GAP except at its rear bearing boss (seam-limited, CASE_BOSS)"}
   CAP_OPEN_Z0: {value: 244.0, unit: "mm (z)", doc: "the cap opening for the pitch case cuts from here up (the cap and the seam shoulder only; the drum and the ceilings stay)"}
@@ -176,26 +179,31 @@ config:
   HARDWARE_MATERIAL: {value: Steel 304 sleeve, unit: "materials.json entry", doc: "material of the steel hardware this builder writes (the mount screws, nuts and sleeves) for their mass"}
   CORE_SEAM_Y: {value: 5.7, unit: "mm (y)", doc: "the core splits front / back at this plane (owner 2026-11-29, M-mndqec, option A: the line of the old centre shells' seam, down each side through the shoulder opening). Measured before (straight paths, mesh booleans): the front half goes on along +y, the back along -y, 548 / 442 mm3 path overlap, all from the battery cradle, which is re-cut (pelvis_cradle.py)"}
   CORE_SEAM_GAP: {value: 0.3, unit: "mm", doc: "gap between the two halves' cut faces (design kit, static split: a plane with a 0.3 mm gap, the forearm's)"}
-  CORE_SEAM_ROUND: {value: 0.5, unit: "mm", doc: "round of the cut edges at the seam (skin and wall to the cut face): a hairline groove, no sharp edge"}
+  CORE_SEAM_ROUND: {value: 0.3, unit: "mm", doc: "round of the cut edges at the seam (skin and wall to the cut face): a hairline groove, no sharp edge. 0.5 until 2026-11-29: more than half the 0.85 mm seam / cap walls, so their cut ends read 0.73-0.82 mm (walls check, 2 lines 0.84); under half the wall the full WS stays"}
+  CORE_CAP_WALL: {value: 1.05, unit: "mm", doc: "the core's cap wall over each hip piece within 32-34 mm of the hip yaw axis (cap_wall: the column opening and the cap's inner part, short of the battery cradle at 39.8), thicker than WS on the hollow's side (the seam gap G to the hip piece stays): at WS 0.85 the cap read 0.73-0.84 mm round the column opening's bull-nose and where the seam cut crosses it (walls check, 2 lines of 0.42 = 0.84; 2026-11-29). The yaw-to-pitch bracket in the column keeps its radial 0.87 mm"}
   CORE_NAMES: {value: ["pelvis_core_front", "pelvis_core_back"], unit: "part names", doc: "manifest names of the core's front and back half"}
   CORE_MOUNTS:
     value:
       front_low: {half: front, skin_xz: [47.0, 260.0], axis: [-0.294, 0.905, 0.309]}
-      front_up: {half: front, skin_xz: [52.0, 382.0], axis: [-0.294, 0.905, -0.309]}
+      front_up: {half: front, skin_xz: [52.0, 382.0], axis: [-0.294, 0.905, -0.309], boss_r: 5.3}
       back_low: {half: back, skin_xz: [34.0, 283.0], axis: [-0.203, -0.957, 0.208]}
       back_up: {half: back, skin_xz: [60.0, 338.0], axis: [-0.5, -0.866, 0.0]}
-    unit: "per site: half, skin point (x, z) on the half's side (mm, right side; the left mirrors x), inward axis (unit vector, right side)"
-    doc: "the core's mount screws, 4 per half, each into a post of the spine chassis (owner: each half to the spine chassis). Chosen 2026-11-29 by a corridor search on the selected body: lines from the skin to the chassis along which a post of radius 4.8 mm misses every other torso part (carriers, boards, cells, fins, sleeves) and the yaw-link parts turned over yaw +-40; per site post length (inner wall to chassis) / free radius: front_low 26.5 / 5.2 (R; stage 3 carrier) and 7.1 (L), front_up 30.4 / 5.5 (shoulder pitch case), back_low 15.8 / 5.0 (cell 04 / 02 in their chassis tubes), back_up 12.4 / 5.3 (cell 05 / 01). The axis leans off the skin normal by 4.4 / 21.4 / 2.3 / 2.1 deg (front_up: the only corridor past the stage-3 boards and the shoulder pitch cases runs 21 deg off the normal where the chest rolls over into the top; its head sits in a deeper well). The right half of the front, in front of the stage-3 power boards, has no corridor to the chassis nearer the middle. front_low at z 260 (258 until 2026-11-29: its post's underside, 255.4, met the front half's cap over the hip piece 16 mm before the seat, 4.9 mm3 on the +y path)"
+    unit: "per site: half, skin point (x, z) on the half's side (mm, right side; the left mirrors x), inward axis (unit vector, right side), boss_r: the site's boss radius (mm; CORE_BOSS_R unless set)"
+    doc: "the core's mount screws, 4 per half, each into a post of the spine chassis (owner: each half to the spine chassis). Chosen 2026-11-29 by a corridor search on the selected body: lines from the skin to the chassis along which a post of radius 4.8 mm misses every other torso part (carriers, boards, cells, fins, sleeves) and the yaw-link parts turned over yaw +-40; per site post length (inner wall to chassis) / free radius: front_low 26.5 / 5.2 (R; stage 3 carrier) and 7.1 (L), front_up 30.4 / 5.5 (shoulder pitch case), back_low 15.8 / 5.0 (cell 04 / 02 in their chassis tubes), back_up 12.4 / 5.3 (cell 05 / 01). The axis leans off the skin normal by 4.4 / 21.4 / 2.3 / 2.1 deg (front_up: the only corridor past the stage-3 boards and the shoulder pitch cases runs 21 deg off the normal where the chest rolls over into the top; its head sits in a deeper well). The right half of the front, in front of the stage-3 power boards, has no corridor to the chassis nearer the middle. front_low at z 260 (258 until 2026-11-29: its post's underside, 255.4, met the front half's cap over the hip piece 16 mm before the seat, 4.9 mm3 on the +y path). front_up's boss is 5.3 (2026-11-29): its sleeve's exit plane (the head end, 1.1 mm inside the head top) leans 21 deg to the wall, and outside the 4.5 boss it passed into the hollow on the deep side, so a spacer block found only 83.6-83.9 % flat + wall support over the press annulus (sleeve OD to dia 10, press check); the boss now covers the annulus (the shoulder pitch case is 20 mm away)"
   CORE_FACE_DEPTH: {value: 5.0, unit: "mm", doc: "clamp face (the boss's end = the chassis post's end) from the head top along the screw axis: the 2.0 mm wall + a 3 mm boss; the sleeve runs head seat -> nut (+ MOUNT_NUT_WALL), 7 mm"}
   CORE_BOSS_R: {value: 4.5, unit: "mm", doc: "radius of the core's boss round each sleeve (2.25 mm wall round the 4.5 mm sleeve, as the hip pieces)"}
   CORE_WELL_CLEAR: {value: 0.3, unit: "mm (radial)", doc: "the well round each countersunk head: the head disc + this, from the head top outward (the head top is the skin's innermost point over the disc, so no head stands proud)"}
   CORE_CELL_CLEAR: {value: 0.3, unit: "mm", doc: "static gap the core keeps from battery cells 08 / 09 (cell_clear_sd; the ribs under cell 08 come to CORE_CELL_RIBS gap): the core's seam walls stood 0.19 mm into cell 08 (keel_wall_sd)"}
   CORE_KEEL_WALL_X: {value: 13.5, unit: "mm (|x|)", doc: "keel_wall_sd puts the core's seam walls back at S_R (Rev(c_i) .. Rev(c_o)) within this distance of the midplane, over the cells' length and height: the leg openings' RIM_OPEN round and the keel round moved them up to 0.8 mm toward the cells there (x 10.55 .. 11.15 at z 220 for 11.08 .. 11.92), 0.19 mm into cell 08; the hip piece's seam wall keeps G from it"}
-  CORE_CASE_POCKET: {value: {box_mm: [44.82, 81.13, -3.37, 21.37, 341.88, 387.12], gap: 0.4}, unit: "{box_mm: right shoulder pitch case box [x0, x1, y0, y1, z0, z1] (mm, its mesh bounds, R and mirrored L; the left mirrored), gap: mm}", doc: "pocket the core keeps round each shoulder pitch case (static, same link): the box cut by the case's chamfer planes (pelvis_form.py CASE_CHAMFER_MM, measured on the case meshes) grown gap. The plain box (45..81, -3..21, 342..387 until 2026-11-29) left the chest's skin 0.30 mm of wall over its top outer corner (back half, x 81.5, z 384.4), while the case itself lies 2.12 mm under the skin there; with the chamfers the wall over the pocket is >= 1.55 mm"}
+  CORE_CASE_GAP: {value: 0.4, unit: "mm", doc: "pocket the core keeps round each shoulder pitch case (static, same link): the case's box cut by its chamfer planes (pelvis_form.py CORE_CASE_BOX, CASE_CHAMFER_MM: measured on the case meshes, R and mirrored L) grown this gap. The plain box (45..81, -3..21, 342..387 until 2026-11-29) left the chest's skin 0.30 mm of wall over its top outer corner (back half, x 81.5, z 384.4), while the case itself lies 2.12 mm under the skin there; with the chamfers the wall over the pocket is >= 1.55 mm"}
   CORE_COWL_NUTS:
     value: {centre_mm: [17.5, 36.8, 382.0], face_y_mm: 36.0, nut: ["ISO 4032", "M2"], clear: 0.02, back_room: 0.1, proud: 0.3, wall: 1.2, bore: 2.4}
     unit: "{centre_mm: right nut centre (mm; the left mirrored in x), face_y_mm: the nut's clamp face toward the cowl (mm, y), nut: [standard, thread], clear: on the pocket's flats (mm), back_room: behind the nut (mm), proud: the block's face set back behind the clamp face (mm), wall: round the pocket (mm), bore: the screw's clearance bore behind (mm dia)}"
     doc: "pressed nut pockets for the neck's rear cowl (request of the Neck & head section, T-v7bxz9, 2026-11-29: upper__simple_continuous_rear_neck_cowl held by 2 x M2x10 countersunk along +y into the M2 nuts upper__cowl_M2_nut_0 / _1, which the retired centre back shell held): a block hanging from the back half's top wall round each nut down to the nut's lower face z 380 (cowl_block_sd; the neck's pitch cradle candidate comes up to z 378 under it), the hex pocket open toward the cowl (-y) and by a slot under the nut (the half prints up -z: no ceiling over the nut) and the tip's clearance bore behind (cowl_pocket_sd). The nut sits at the request's place (faces y 36.0-37.6, flats facing +-z, box x 15.19..19.81, z 380..384); clear 0.02 (the mesh chords, as BORE_CHORD; 0.22 mm3 of the nut STL stood in the pocket at 0) = pressed in by its flats (the printer's hole offset gives the interference); the block's face is `proud` behind the nut's clamp face so the clamp stack is the cowl's sleeve on the nut, steel only (M-pxbsxq), the core never in it. Wall 1.2 = 3 lines of the 0.4 nozzle"
+  CORE_ACCENT:
+    value: {name: ape_body_shell__chest_indicator_relief4_r33, axes_mm: [2.786, 6.429, 8.286], centre_xz: [0.0, 348.57], centre_depth_mm: 2.0, relief_mm: 0.64, back_mm: 5.4, color: [205, 120, 76, 255]}
+    unit: "{name: part name, axes_mm: ellipsoid semi-axes x / y / z (mm), centre_xz: its centre x, z (mm), centre_depth_mm: its centre behind the front skin along y (mm), relief_mm: the accent's face behind the skin (mm), back_mm: its back behind the skin (mm), color: rgba}"
+    doc: "the chest accent (owner M-k253wf, 2026-11-22: it stays as a colour accent, printed with the front shell in one job on the X2D's second nozzle and bonded at its pocket wall; rejected: drop it, press fit, lip, glue). The retired centre front shell held it; re-seated 2026-11-29 (T-zqs8fr) in a pocket of pelvis_core_front at the same place on the chest, read as before: the old pocket's ellipsoid (assemble_complete_fdm_body.py: 1.95 / 4.5 / 5.8 x 500 / 350, centre z 244 x 500 / 350) with the relation it had to the old skin (centre 2.0 mm behind it, the accent's face median 0.64, its back 5.4; measured on center_front_shell and the r33 accent). Its name stays (provenance)"
   CORE_CELL_RIBS:
     value: {y: [-22.0, -6.0, 17.0, 33.0], t: 1.6, gap: 0.22, fin_half_width: 3.0, fin_gap: 0.25, open_deg: 25.0}
     unit: "{y: rib planes (mm, y), t: rib thickness (mm), gap: off the cell's barrel (mm), fin_half_width: the fin strip under the cell (mm), fin_gap: round the fin strip (mm), open_deg: the saddle is open where the barrel lies within this of level (deg)}"
@@ -243,9 +251,9 @@ parts:
     thigh shells (PAHT-CF would give 170 C HDT but its Tg is 70 C; no other table material has more). (3) the rear bearing boss of the
     case keeps only 0.27-0.28 mm (not CASE_GAP; 0.41 until 2026-11-29, when the jacket''s fillet stood 0.3 mm into the seam gap): the seam wall cannot move out without the core''s seam wall entering battery cells
     08 / 09 (CASE_BOSS doc). (4) the old centre shells (195 / 505 mm3 overlap) are gone from the body since 2026-11-29: the pelvis core''s
-    halves (pelvis_core_front / _back, generator pelvis-core) replace them; the hip piece''s seam wall runs G 0.45 mm from the core''s. (4b) walls:
-    0.1 mm2 under two lines (0.78-0.82 mm) at the seam wall''s lip round the cap opening''s inboard end (CAP_OPEN_RLIM, x 13.3,
-    z 247.3): the seam wall is WS 0.85 = 2 lines there. (4c) the sleeve bores are teardrops toward the print up (+x; the holes
+    halves (pelvis_core_front / _back, generator pelvis-core) replace them; the hip piece''s seam wall runs G 0.45 mm from the core''s. (4b) walls: 0 mm2 under two lines since
+    2026-11-29 (min 0.85; BULL_WS, PLUG_SLIT_ROUND); edge readings (fillet / wedge tips, reported apart) 2.9 mm2, the least 0.35 mm
+    where the slit''s 0.4 mm round meets the hollow''s WL face by the drum end (x 54.6, z 238.9). (4c) the sleeve bores are teardrops toward the print up (+x; the holes
     check reads them as partial bores, 33 % of its rays in the teardrop tip). (5) screws: the
     clamp stack reads a +2.6 mm gap between the sleeve and the bracket arm: the sleeve stands 2.0 mm proud of the boss into the
     arm''s floor bore up to the nut (head -> sleeve -> nut, steel only, M-pxbsxq), the arm''s floor is not in the clamp. (6) the boss
@@ -461,9 +469,44 @@ parts:
     (69 mm2 within the contact distance, 60 C cell limit, 24 C margin to ABS HDT 1.8 MPa); the shoulder pitch cases 1.0 mm off
     (70 C assumed, 14 C margin). (4) mesh-only part (signed distance field, closed mesh): no native STEP, so the B-rep audit and the
     edges check do not run (print_setup without_native_step); every outer edge is rounded by construction (RIM 1.2, RIM_OPEN 5,
-    KR 5, seam cut CORE_SEAM_ROUND 0.5, bull-nosed openings and wells); the ribs'' and bosses'' edges inside are hidden. (5) press:
-    the front_up sleeves'' counter face (the countersunk head end in its well, the axis 21 deg off the skin normal) reads 83.6-83.9 %
-    flat + wall support against 97.8 % at front_low.'
+    KR 5, seam cut CORE_SEAM_ROUND 0.3, bull-nosed openings and wells); the ribs'' and bosses'' edges inside are hidden. (5) press:
+    97.8 % flat + wall support at every sleeve since 2026-11-29 (front_up boss_r 5.3; it read 83.6-83.9 %). (6) small_features,
+    measured 2026-11-30 (label core-final): one-layer tops on wider material 7, the crowns of curved faces where the print''s
+    support meets them: 5 on the caps'' crests by the column cut (z 254-255, 0.06-0.4 mm) and 2 on the front_up bosses''
+    undersides (0.65-0.67 mm, z 375); no feature starts on nothing at the bosses (their chins). (7) the chest accent is co-printed
+    in its pocket (CORE_ACCENT): the meshes of the two coincident pocket walls read 0.18 mm3 of overlap (gaps, static_audit; mesh
+    noise on 0 mm). (8) the shoulder pitch cases keep 0.99-1.0 mm (CORE_CASE_GAP 0.4 to the chamfered box): inside the fit_class
+    pair radius (1 mm) but past every band (loose ends at 0.8), so the pair has no class. (9) walls: 0 mm2 under two lines (min
+    0.86); one edge reading, a 0.006 mm fold of the mesh at the keel by cell 08''s front end (x 11.86, y -13.5, z 211.45).'
+  generator: pelvis-core
+  section: Torso
+- match: ape_body_shell__chest_indicator_relief4_r33
+  kind: printed
+  line: print:ape_body_shell__chest_indicator_relief4_r33
+  name: ape_body_shell__chest_indicator_relief4_r33
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: 'the front half''s material in the second nozzle''s colour (orange accent, rgba 205 120 76): printed with
+      pelvis_core_front in one job and bonded to it at the pocket wall (owner M-k253wf); the same polymer fuses'
+    up: -z
+    up_source: 'printed with pelvis_core_front in one job (designer 2026-11-29, T-zqs8fr): its print direction'
+  joined_to:
+  - part: pelvis_core_front
+    how: 'co_printed: one job with the front half on the X2D''s second nozzle, bonded at the pocket wall (owner M-k253wf)'
+  fit_classes:
+    pelvis_core_front:
+      class: press
+      doc: 'co-printed and bonded: its side is the front half''s pocket wall (the same ellipsoid, CORE_ACCENT), 0.0 mm by
+        construction (designer 2026-11-29)'
+  notes: 'Chest accent (owner M-k253wf: a colour accent, printed with the front shell in one job on the X2D''s second nozzle, bonded
+    at its pocket wall). Since 2026-11-29 (T-zqs8fr) in a pocket of pelvis_core_front at the place on the chest it had in the retired
+    centre front shell, the same ellipsoid and the same relation to the skin (CORE_ACCENT): face 0.64 mm under the chest''s skin,
+    back 5.4 mm under it, inside the torso. It prints inside the front half''s pocket, so the bed, overhang and small-feature
+    readings of the accent alone (no bed contact, its first layers on the pocket wall) are those of a part printed on another:
+    by design, the pocket wall carries it.'
   generator: pelvis-core
   section: Torso
 - match: pelvis_core_back
@@ -511,10 +554,10 @@ parts:
       doc: 'the cradle keeps CORE_GAP 0.3 from the core''s seam walls (pelvis_cradle.py core_tools)'
     upper__R_pitch_C047_case:
       class: loose
-      doc: 'CORE_CASE_POCKET gap 0.4 round the case''s envelope (box cut by its chamfer planes, CASE_CHAMFER_MM)'
+      doc: 'CORE_CASE_GAP 0.4 round the case''s envelope (box cut by its chamfer planes, CASE_CHAMFER_MM)'
     upper__L_pitch_C047_case:
       class: loose
-      doc: 'CORE_CASE_POCKET gap 0.4 round the case''s envelope (mirror)'
+      doc: 'CORE_CASE_GAP 0.4 round the case''s envelope (mirror)'
     upper__cowl_M2_nut_0:
       class: press
       doc: 'the neck cowl''s M2 nut pressed into its hex pocket by the flats (CORE_COWL_NUTS clear 0.02, the mesh chords; the printer''s hole offset gives
@@ -524,7 +567,9 @@ parts:
       doc: 'as upper__cowl_M2_nut_0 (mirror)'
   notes: 'Back half of the pelvis core (see pelvis_core_front; the same by-design items, measured 2026-11-29: bed 827 mm2 in 2
     islands, centre of mass 15 mm outside the contact hull at 89 mm, 19 outline corners; 5850 mm2 beyond 70 deg, 0 on a mating
-    face; cell 08 on the ribs, 63 mm2 within the contact distance). It carries the pressed M2 nut pockets of the neck''s rear cowl
+    face; cell 08 on the ribs, 63 mm2 within the contact distance; 2026-11-30 (label core-final): walls 0 mm2 under two lines
+    (min 0.845 at the seam cut), its grid mirrored about the seam plane (core_half_box); one one-layer top on wider material, the
+    back_up boss''s underside crown (0.002 mm, z 333.5); press 98.1 % at every sleeve). It carries the pressed M2 nut pockets of the neck''s rear cowl
     (CORE_COWL_NUTS, step final_body:p020c). The cowl STEP of the neck section as it is (upper-body-20261023 simple_continuous_rear_neck_cowl)
     stands 145.8 mm3 into this half''s top round the neck opening''s rear rim (r 30..34 from the neck axis, z 389.4..392.5) and ends
     at y 34.14 at the screws, 1.86 mm short of the nuts'' clamp face y 36.0: the neck section reshapes the cowl (its sleeve to the
@@ -646,13 +691,14 @@ assembly:
       into the nuts in the chassis posts.'
   - id: final_body:p022
     subassembly: final_body
-    part: [pelvis_core_front, pelvis_core_front_steel_sleeves]
+    part: [pelvis_core_front, pelvis_core_front_steel_sleeves, ape_body_shell__chest_indicator_relief4_r33]
     with: [pelvis_core_mount_R_front_low_nut, pelvis_core_mount_L_front_low_nut, pelvis_core_mount_R_front_up_nut, pelvis_core_mount_L_front_up_nut]
     direction: [0.0, 1.0, 0.0]
     after: [final_body:s021]
     status: designer
     derived: 'designer 2026-11-29 (T-zqs8fr): nuts into the front posts'' pockets, then the front half goes on from the front along +y, its
-      cut face against the back half''s (0.3 mm seam).'
+      cut face against the back half''s (0.3 mm seam). The chest accent (co-printed in its pocket) goes on with it (2026-11-29;
+      its own step final_body:p008 after the screws, robot/body/assembly/held_parts.bom.yaml, is gone).'
   - id: final_body:s023
     subassembly: final_body
     screw: [pelvis_core_mount_R_front_low_M3x10_countersunk, pelvis_core_mount_L_front_low_M3x10_countersunk, pelvis_core_mount_R_front_up_M3x10_countersunk,

@@ -178,4 +178,5 @@ config:
 
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
+    unit: materials.json entry
     doc: material (robot/body/checks/data/materials.json entry) of the cradle's steel sleeves this builder writes, for their mass
