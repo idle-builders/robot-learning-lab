@@ -43,7 +43,9 @@ parts:
   generator: arm-shell
   process:
     printer: Bambu X2D
-    material: Bambu PETG-CF
+    material: Bambu PAHT-CF
+    nozzle_mm: 0.4
+    doc: PAHT-CF (owner 2026-11-30, heat margin to the yaw STS3250 case; PETG-CF read -2 C at 1.15 mm), 0.4 mm nozzle so the 0.8 mm skin keeps two lines
     up: -y
     seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text. Print direction T-rvhrzk 2026-11-28: the front half of the
       hard cover printed on its flat split face (y = -2.85 plane); the one-piece cover was measured at -z (464 mm2 beyond 70 deg, 9 mm2 bed)'
@@ -57,7 +59,9 @@ parts:
   generator: arm-shell
   process:
     printer: Bambu X2D
-    material: Bambu PETG-CF
+    material: Bambu PAHT-CF
+    nozzle_mm: 0.4
+    doc: PAHT-CF (owner 2026-11-30, heat margin to the yaw STS3250 case; PETG-CF read -2 C at 1.15 mm), 0.4 mm nozzle so the 0.8 mm skin keeps two lines
     up: +y
     seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text. Print direction T-rvhrzk 2026-11-28: the back half of the
       hard cover printed on its flat split face (y = -2.85 plane); the one-piece cover was measured at -z (464 mm2 beyond 70 deg, 9 mm2 bed)'
@@ -107,7 +111,9 @@ parts:
   generator: arm-shell
   process:
     printer: Bambu X2D
-    material: Bambu PETG-CF
+    material: Bambu PAHT-CF
+    nozzle_mm: 0.4
+    doc: PAHT-CF (owner 2026-11-30, heat margin to the yaw STS3250 case; PETG-CF read -2 C at 1.15 mm), 0.4 mm nozzle so the 0.8 mm skin keeps two lines
     up: -y
     seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text. Print direction T-rvhrzk 2026-11-28: the front half of the
       hard cover printed on its flat split face (y = -2.85 plane); the one-piece cover was measured at -z (464 mm2 beyond 70 deg, 9 mm2 bed)'
@@ -121,7 +127,9 @@ parts:
   generator: arm-shell
   process:
     printer: Bambu X2D
-    material: Bambu PETG-CF
+    material: Bambu PAHT-CF
+    nozzle_mm: 0.4
+    doc: PAHT-CF (owner 2026-11-30, heat margin to the yaw STS3250 case; PETG-CF read -2 C at 1.15 mm), 0.4 mm nozzle so the 0.8 mm skin keeps two lines
     up: +y
     seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text. Print direction T-rvhrzk 2026-11-28: the back half of the
       hard cover printed on its flat split face (y = -2.85 plane); the one-piece cover was measured at -z (464 mm2 beyond 70 deg, 9 mm2 bed)'
