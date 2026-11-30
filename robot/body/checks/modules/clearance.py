@@ -109,7 +109,7 @@ def _applies(ctx):
     return bool(ctx.scope)
 
 
-@register("clearance", _applies)
+@register("clearance", _applies, context=("other_limb_pairs_left_out", "controller_limit_contact_pairs", "beyond_declared_range_*"))
 def run(ctx):
     """New overlap vs standing (mm3) and minimum distance (mm) of each scoped part against its neighbours on other links over the pose set."""
     changed = set(ctx.scope)

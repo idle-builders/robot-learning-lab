@@ -126,6 +126,32 @@ def exact_location(ctx, a, n, shapes):
     return dict(kind="closest points (exact B-rep)", **r)
 
 
+OVERLAP_COUNT_MM3 = 0.1
+EXACT_OVERLAP_S = 180.0
+
+
+def exact_overlap(ctx, a, n, shapes):
+    """Exact common volume (mm3) of a and n at standing from their native STEP solids (brep.common_volume_mm3), else a note why not."""
+    from checks import brep as L
+    from checks.modules.fit import _shape
+    from checks.core import FINE_STEP_MAX_MB, _mb
+    stp = {x: ctx.parts[x].get("native_step") or ctx.parts[x].get("native_step_unmodified") for x in (a, n)}
+    if not all(stp.values()):
+        return "no native STEP on " + ", ".join(x for x, s in stp.items() if not s)
+    big = [x for x in (a, n) if _mb(stp[x]) > FINE_STEP_MAX_MB]
+    if big:
+        return f"STEP over {FINE_STEP_MAX_MB:g} MB ({', '.join(big)})"
+    sa, sn = _shape(ctx, a, shapes), _shape(ctx, n, shapes)
+    if sa is None or sn is None:
+        return "STEP unreadable"
+    q = ctx.body.standing
+    Tr = np.linalg.inv(ctx.body.link_T(ctx.link(a), q)) @ ctx.body.link_T(ctx.link(n), q)    # n in a's frame (identity on one link)
+    try:
+        return float(L.bounded(lambda: L.common_volume_mm3(sa, L.transform_shape(sn, Tr)), EXACT_OVERLAP_S))
+    except (L.CallTimeout, RuntimeError) as e:
+        return f"exact common not found ({str(e)[:60]})"
+
+
 @register("gaps", lambda ctx: bool(ctx.scope))
 def run(ctx):
     """Standing: every part within 6 mm of a scoped part: overlap (mm3) and distance (mm)."""
@@ -152,11 +178,26 @@ def run(ctx):
             elif ex:
                 g["limiting_location_exact_note"] = ex["kind"]
     tick("gaps (locations)", t0)
+    t0, n_conf = time.time(), 0
+    for k, g in raw.items():                  # a mesh overlap is confirmed by the exact OCC common of the STEPs before it counts
+        if g["overlap_mm3"] > OVERLAP_COUNT_MM3:
+            a, n = k.split(" x ")
+            ex = exact_overlap(ctx, a, n, shapes)
+            if isinstance(ex, float):
+                g["overlap_exact_mm3"] = round(ex, 5); n_conf += 1
+            elif ex:
+                g["overlap_exact_note"] = ex
+    tick("gaps (exact overlaps)", t0)
     for c in cases:
         g = raw[f"{c['part']} x {c['mating_part']}"]
         c["limiting_location"] = g.get("limiting_location_exact") or g.get("limiting_location")
     return dict(per_part=per_part, worst_cases=cases[:20],
-                bad_events=dict(parts_overlapping_at_standing=sum(1 for g in raw.values() if g["overlap_mm3"] > 0.1)),
-                evidence=[], notes="standing pose, search radius 6 mm; overlap = mesh boolean volume; limiting_location per pair: overlap centroid, else the closest point on "
+                bad_events=dict(parts_overlapping_at_standing=sum(1 for g in raw.values() if g.get("overlap_exact_mm3", g["overlap_mm3"]) > OVERLAP_COUNT_MM3),
+                                overlaps_not_confirmed_exactly=sum(1 for g in raw.values() if g["overlap_mm3"] > OVERLAP_COUNT_MM3 and "overlap_exact_mm3" not in g)),
+                context=dict(mesh_overlaps_read_zero_exactly=sum(1 for g in raw.values() if g["overlap_mm3"] > OVERLAP_COUNT_MM3
+                                                                  and g.get("overlap_exact_mm3", 1.0) <= OVERLAP_COUNT_MM3)),
+                evidence=[], notes=f"standing pose, search radius 6 mm; overlap = mesh boolean volume, and above {OVERLAP_COUNT_MM3} mm3 the exact OCC common volume of the native STEPs "
+                      "(overlap_exact_mm3; coincident cylinders of a pressed sleeve and its bore tessellate into each other and read a few tenths of a mm3 on the meshes), which is the one counted; "
+                      "a pair without two STEPs keeps its mesh value and is counted in overlaps_not_confirmed_exactly too; limiting_location per pair: overlap centroid, else the closest point on "
                       f"each part (mesh vertex to surface); pairs under {EXACT_UNDER_MM} mm with native STEP on both (the {EXACT_MAX_PAIRS} closest) also get "
                       "limiting_location_exact: exact closest points and the face each lies on (surface type, index in the part's STEP faces, area), BRepExtrema")

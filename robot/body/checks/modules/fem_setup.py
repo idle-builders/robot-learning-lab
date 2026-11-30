@@ -30,8 +30,8 @@ def run(ctx):
             if P.is_printed(ctx, n):           # every printed part, shells too: one without a setup is a coverage gap
                 uncovered.append(n)
             continue
-        if "native_step" not in ctx.parts[n]:
-            not_checked[n] = "part has no native STEP in this manifest (mesh only)"
+        if "native_step" not in ctx.parts[n] and FC.surface_stl(ctx, n) is None:
+            not_checked[n] = "part has no native STEP and its mesh is not closed"
             continue
         dirs[n] = FC.layer_direction(ctx, n, variant)
         FC.progress_start(n, "fem_setup")

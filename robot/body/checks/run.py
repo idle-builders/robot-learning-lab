@@ -216,6 +216,8 @@ def run_checks_here(ctx, checks, names, out_file, cache=None):
             res["failed_parts"] = bad
             res.setdefault("bad_events", {})["parts_failed"] = len(bad)
             print(f"[{name}] failed on {len(bad)} part(s): " + "; ".join(f"{n}: {w}" for n, w in list(bad.items())[:3]), file=sys.stderr, flush=True)
+        from checks import registry
+        registry.split(name, res)                   # the counts the check declares as context leave bad_events (findings only)
         res["seconds"] = round(time.time() - t0, 1)
         res["cpu_s"] = round(cpu_seconds() - c0, 1)     # far below seconds = the process waited (starved, blocked), not computed
         res["peak_gib"] = gib_of_maxrss(resource.getrusage(resource.RUSAGE_SELF))
@@ -888,11 +890,12 @@ def summary(rep, top=6):
             by_why.setdefault(why, []).append(n)
         for why, ns in by_why.items():
             print(f"[{name}] FAILED for {len(ns)} part(s) ({', '.join(ns[:4])}{' ...' if len(ns) > 4 else ''}): {why}")
-        bad = ", ".join(f"{k} {v}" for k, v in r["bad_events"].items())
+        bad = ", ".join(f"{k} {v}" for k, v in r["bad_events"].items() if v)
+        ctxc = ", ".join(f"{k} {v}" for k, v in (r.get("context") or {}).items() if v and not isinstance(v, (dict, list)))
         ca = r.get("cached")
         how = (f"cached: inputs unchanged since {ca['from_run_at']} (label {ca['label']}, ran {r['seconds']} s)" if ca
                else f"{r['seconds']} s, peak {r.get('peak_gib', '?')} GiB (tree {r.get('tree_peak_gib', '?')})")
-        print(f"[{name}] {how}{cpu_note}; counts: {bad or '-'}")
+        print(f"[{name}] {how}{cpu_note}; findings: {bad or '0'}" + (f"; context: {ctxc}" if ctxc else ""))
         # standing 0 mm gaps without overlap are contact by design (shell and sleeve seats): counted, kept in the report only
         standing0 = [c for c in r["worst_cases"] if c["unit"].endswith("distance") and c.get("pose") == "standing" and c["value"] == 0
                     and not c.get("overlap_mm3")]

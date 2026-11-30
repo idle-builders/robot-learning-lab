@@ -111,7 +111,7 @@ def foot(m, near, zone=0.5, mate=0.3, chamfer_min=0.2, step=0.5, layer=0.2):
     return out
 
 
-@register("elephant_foot", lambda ctx: bool(_targets(ctx)))
+@register("elephant_foot", lambda ctx: bool(_targets(ctx)), context=("parts", "parts_with_mating_bed_edge"))
 def run_foot(ctx):
     """Per printed part in its print direction: bed outline on mating walls (within mate_mm of a neighbour at standing) with and without a chamfer, area, locations, mating part."""
     from checks.modules.overhang import _neighbour_distance
@@ -186,7 +186,9 @@ def judge(c, cls, classes):
                 side="inside" if margin(c, b["min_mm"], b["max_mm"]) >= 0 else ("too tight" if c < b["min_mm"] else "too loose"))
 
 
-@register("fit_class", lambda ctx: bool(ctx.scope))
+@register("fit_class", lambda ctx: bool(ctx.scope),
+          context=("pairs_measured", "pairs_with_class", "pairs_without_class", "running_clearance_pairs", "pairs_with_seeded_class",
+                   "seeded_classes_ignored_on_running_pairs"))
 def run_fit_class(ctx):
     """Per scoped part and mating pair at standing: minimum distance (negative = interference depth) against the pair's fit class band as a signed margin in mm; pairs without a class counted."""
     from checks.modules.gaps import check_gaps
