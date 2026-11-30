@@ -347,9 +347,11 @@ def check_part(ctx, n, hw, prn):
             r["teardrop_rays_open_pct"] = op
             r.update(boss_wall_open_detail=det)
         if carries and h["partial"] and r.get("boss_wall_open_detail") is not None:
-            r["teardrop"] = is_teardrop(r["boss_wall_open_detail"], r.get("boss_wall_open_pct", r.get("teardrop_rays_open_pct")))
+            op = r.get("boss_wall_open_pct", r.get("teardrop_rays_open_pct"))
+            r["teardrop"] = is_teardrop(r["boss_wall_open_detail"], op)
             if str(r.get("role", "")).startswith("sleeve bore"):
-                r["role"] = "sleeve bore (partial: " + ("teardrop)" if r["teardrop"] else "slot or breakout)")
+                # no ray starts in air: the cylinder's missing arc is closed by other faces (a flat, a key), so the bore does not open
+                r["role"] = "sleeve bore (partial: " + ("teardrop)" if r["teardrop"] else "closed by other faces)" if not op else "slot or breakout)")
         if h["partial"] and "sleeve_od_mm" not in r and "screw" not in r:
             continue                                                                          # an arc of a slot or fillet, not a hole
         rows.append(r)
@@ -363,7 +365,7 @@ def check_part(ctx, n, hw, prn):
                partial_sleeve_bores=sum(1 for r in rows if str(r.get("role", "")).startswith("sleeve bore (partial")),
                teardrop_sleeve_bores=sum(1 for r in rows if str(r.get("role", "")) == "sleeve bore (partial: teardrop)"),
                sleeve_bores_slot_or_breakout=sum(1 for r in rows if str(r.get("role", "")).startswith("sleeve bore (partial")
-                                                 and r.get("role") != "sleeve bore (partial: teardrop)"),
+                                                 and r.get("role") not in ("sleeve bore (partial: teardrop)", "sleeve bore (partial: closed by other faces)")),
                sleeves_without_bore=[np.round(c, 2).tolist() for c, ta, L, od, idd in tubes
                                      if not any(str(r.get("role", "")).startswith("sleeve bore") and _coaxial(r["centre_mm"], np.asarray(r["axis"]), c, ta) for r in rows)],
                screw_holes=sum(1 for r in rows if "screw" in r), screws_without_known_thread=no_thread,
@@ -413,7 +415,8 @@ def run(ctx):
                 ev["pilots_outside_reference_band"] += 1
             if h.get("boss_wall_mm") is not None and h["boss_wall_mm"] < 2 * lw:
                 ev["boss_walls_under_2_lines"] += 1
-        for h in [h for h in r["hole_list"] if str(h.get("role", "")).startswith("sleeve bore (partial") and h.get("role") != "sleeve bore (partial: teardrop)"]:
+        for h in [h for h in r["hole_list"] if str(h.get("role", "")).startswith("sleeve bore (partial")
+                  and h.get("role") not in ("sleeve bore (partial: teardrop)", "sleeve bore (partial: closed by other faces)")]:
             cases.append(dict(part=n, mating_part=h.get("screw"), pose=None, location_mm=np.round(h["centre_mm"], 2).tolist(), value=h["span_deg"], unit="deg sleeve bore wrap (slot or breakout)",
                               what=f"{h['d_mm']} mm sleeve bore {h['depth_mm']} mm deep wraps {h['span_deg']} deg and its open sector is no teardrop"
                                    f" ({(h.get('boss_wall_open_detail') or {}).get('open_out_pct')} % of the rays run out of the part)"))

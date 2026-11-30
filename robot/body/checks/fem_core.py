@@ -526,7 +526,7 @@ def hole_faces(ctx, name, r_max=5.0):
     c = ctx.__dict__.setdefault("_fem_holes", {})
     key = (name, r_max)
     if key not in c and not has_step(ctx, name):
-        c[key] = []                 # a mesh-only part has no B-rep cylinders: hole patches select nothing on it (name its sites by box / mate)
+        c[key] = _mesh_tube_faces(ctx, name, r_max)
     if key not in c:
         out = []
         for i, f in enumerate(import_step(str(frame_step(ctx, name))).faces()):
@@ -546,6 +546,22 @@ def hole_faces(ctx, name, r_max=5.0):
                                 arc_deg=float(np.degrees(u1 - u0)), concave=concave, face=i))
         c[key] = out
     return c[key]
+
+
+def _mesh_tube_faces(ctx, name, r_max):
+    """hole_faces of a part without a native STEP: a sleeve set's tubes measured on its own mesh (mount_check.tubes: centre, axis, length,
+    outer / inner diameter) as an outer (convex) and an inner (concave) cylinder each, face None; any other mesh-only part has no
+    cylinders the mesh names (its bores are its sleeves': name them with `holes: of: <sleeve set>`)."""
+    if not (ctx.rel.is_sleeve_set(name) and ctx.parts[name].get("mesh")):
+        return []
+    from checks import screwlib as SL
+    out = []
+    for cen, ax, L, od, idd in SL.mount_check().tubes(BL.load_mesh(ctx.parts[name]["mesh"])):
+        for r, concave in ((od / 2.0, False), (idd / 2.0, True)):
+            if r <= r_max:
+                out.append(dict(r=float(r), centre=np.asarray(cen, float), axis=np.asarray(ax, float), half_len=float(max(L / 2.0, 0.5)),
+                                arc_deg=360.0, concave=concave, face=None, source="tube of the sleeve mesh"))
+    return out
 
 
 HOLE_SEARCH_R_MM = 5.0       # radius up to which a screw's coaxial bore is looked for (above the patch's r_max: listed as bore_above_r_max)

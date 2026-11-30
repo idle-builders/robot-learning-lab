@@ -127,7 +127,7 @@ def exact_location(ctx, a, n, shapes):
 
 
 OVERLAP_COUNT_MM3 = 0.1
-EXACT_OVERLAP_S = 60.0
+EXACT_OVERLAP_S = 180.0
 
 
 def exact_overlap(ctx, a, n, shapes):
@@ -145,9 +145,9 @@ def exact_overlap(ctx, a, n, shapes):
     if sa is None or sn is None:
         return "STEP unreadable"
     q = ctx.body.standing
-    Ta, Tn = ctx.body.link_T(ctx.link(a), q), ctx.body.link_T(ctx.link(n), q)
+    Tr = np.linalg.inv(ctx.body.link_T(ctx.link(a), q)) @ ctx.body.link_T(ctx.link(n), q)    # n in a's frame (identity on one link)
     try:
-        return float(L.bounded(lambda: L.common_volume_mm3(L.transform_shape(sa, Ta), L.transform_shape(sn, Tn)), EXACT_OVERLAP_S))
+        return float(L.bounded(lambda: L.common_volume_mm3(sa, L.transform_shape(sn, Tr)), EXACT_OVERLAP_S))
     except (L.CallTimeout, RuntimeError) as e:
         return f"exact common not found ({str(e)[:60]})"
 
