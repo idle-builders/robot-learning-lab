@@ -212,6 +212,6 @@ worked examples. A new shell or connector builder imports the kit and does not c
    `views`), on top of `design_kit`. Do not start from scratch.
 2. Before you write CAD, write the part's kit pattern down in its builder docstring: which shell sections, seams and
    openings, or which connector shape, and which actuators it grips on which faces.
-3. Run the checks (`docs/operations/working-rules.md`, CAD design loop). Render the owner views.
+3. Run the checks (`.agents/skills/ape-cad/references/checks.md`). Render the owner views.
 4. Show the candidate with its measurements, its renders, and the list of places where it departs from the kit,
    with the reason for each.

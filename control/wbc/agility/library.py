@@ -847,7 +847,7 @@ def ape_catalogue(B):
 
 
 # ---- validation catalogue: motions the target tape never contains ---------------------------------------------------
-# The score is agility across all motions, including motions the controller has not trained on (AGENTS.md). Three
+# The score is agility across all motions, including motions the controller has not trained on (infra/config/targets.json). Three
 # kinds, all within the trained range of speed and size: tempos between (or just below) each trained family's
 # tempos, mirror images (the trained turn only goes counter-clockwise, the shuffle only starts to +y), and arm moves
 # layered on leg moves, which the tape only ever shows apart. Build with the long-arm settings, as the target tape.

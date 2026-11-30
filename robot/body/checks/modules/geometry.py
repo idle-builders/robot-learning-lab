@@ -471,7 +471,9 @@ def _applies(ctx):
     return any(ctx.parts[n].get("native_step") or P.is_printed(ctx, n) for n in ctx.scope)
 
 
-@register("geometry", _applies)
+@register("geometry", _applies,
+          context=("parts_audited", "bought_parts_not_audited", "parts_without_native_step", "printed_parts_measured_from_own_mesh",
+                   "coplanar_split_faces", "coplanar_split_micro_edges", "unrounded_edges_bounding_holes", "unrounded_chamfer_edges"))
 def run(ctx):
     """B-rep hygiene per scoped part (native STEP): invalid solids, sliver faces, micro-edges, acute wedges, G1 kinks, unrounded corners, L/R volume difference, sleeves vs expected."""
     t0 = time.time()
@@ -568,6 +570,7 @@ def run(ctx):
                                 loadpath_severed_branches=sum((r["loadpath"] or {}).get("severed_or_deadend_branches", 0) for r in per_part.values()),
                                 loadpath_slabs_outside_part=sum((r["loadpath"] or {}).get("slabs_outside_part", 0) for r in per_part.values()),
                                 parts_without_native_step=len(skipped) + len(from_mesh) + len(not_measured),
+                                parts_without_native_step_or_closed_mesh=len(skipped) + len(not_measured),   # a closed mesh is what the printer slices
                                 printed_parts_measured_from_own_mesh=len(from_mesh), printed_parts_not_measured=len(not_measured),
                                 steps_without_solid=sum(1 for r in per_part.values() if r["solids"] == 0)),
                 evidence=[], notes="OpenCascade B-rep audit of the native STEP; event thresholds per part (setting geometry_thresholds, per_part[...].thresholds; defaults sliver < 0.25 mm2 planar face, micro-edge < 0.30 mm straight edge between two planes at > 10 deg, acute wedge = normal angle > 125 deg on edges > 0.5 mm, "

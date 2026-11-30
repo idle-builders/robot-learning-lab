@@ -25,7 +25,8 @@ obstacles thinner than the sample step can be stepped over. Seat overlaps and th
 confirmed by the exact OCC common of the two STEPs where both parts have one (confirm_exact; coarse values kept beside it).
 A subassembly whose parts all enter another assembly in one step (a bench unit, units()) is built before that assembly.
 Screw step: driver path (driver_access.measure_screw: tool blade cylinder from the head outward, data/tools.json) against the
-parts assembled at that step only; `closed_in_by` lists parts named later (this assembly's later steps and every later
+parts assembled at that step only (Walker.screw_at_step, the same measurement driver_access reports per screw; a body shell
+already on at the step is in the way like any part, listed in `shells_present_at_step`); `closed_in_by` lists parts named later (this assembly's later steps and every later
 assembly) that would block the same path within the driver's reach (data/tools.json path min_length_mm from the head: the blade
 and the hand behind it, as driver_access's first-length obstruction), with their distance from the head (`closed_in_from_mm`);
 later parts further out on the path are listed apart with their distance (`closed_in_beyond_reach`); body shells going on later
@@ -559,27 +560,94 @@ class Walker:
         a = self.order["assemblies"][name]
         return [n for n in named_in(self.parts, a) if n in self.node_set]
 
+    def states(self, name):
+        """The state before each step of assembly `name`, in order: dicts (index, step, kind, names, with_parts, assembled = the
+        solids present before the step (every assembly in its `after`, its base, its earlier part steps), later = the solids
+        named after it (its later part steps and every later assembly in build order)). The one bookkeeping the walk and
+        driver_access both read."""
+        order, parts = self.order, self.parts
+        asm = order["assemblies"][name]
+        res = self.resolved(asm)
+        assembled = []
+        for m in prerequisites(order, name):
+            assembled += [n for n in self.parts_of(m) if n not in assembled]
+        assembled += [n for n in resolve(parts, asm.get("base", [])) if n in self.node_set and n not in assembled]
+        later_asm = self.seq[self.seq.index(name) + 1:] if name in self.seq else []
+        later_other = [n for m in later_asm for n in self.parts_of(m)]
+        named_parts = [n for k, ns, _ in res if k == "part" for n in ns]
+        for i, (st, (kind, ns, w)) in enumerate(zip(asm["steps"], res)):
+            later = [n for n in named_parts if n not in assembled] + [n for n in later_other if n not in assembled]
+            yield dict(index=i, step=st, kind=kind, names=ns, with_parts=w, assembled=list(assembled), later=list(dict.fromkeys(later)))
+            if kind == "part":
+                assembled += [n for n in ns if n not in assembled]
+
+    def screw_steps(self):
+        """{screw: [state]} for every screw the declared order drives: a screw step names it (via `screw`), or a part step carries
+        it in `with` (via `with`: driven once that step's parts are placed, so they count as present). Screws named only in an
+        assembly's base are in no step (base_only). State: assembly, step number / id / file, assembled, later, via."""
+        out = {}
+        for name in self.seq:
+            for s in self.states(name):
+                st = s["step"]
+                common = dict(assembly=name, step=s["index"] + 1, id=st.get("id"), file=st.get("file"), seeded=bool(st.get("seeded")))
+                if s["kind"] == "screw":
+                    for k in s["names"]:
+                        out.setdefault(k, []).append(dict(common, via="screw", assembled=s["assembled"], later=s["later"]))
+                else:
+                    for k in s["with_parts"]:
+                        if k in self.screw_names:
+                            pres = s["assembled"] + [n for n in s["names"] if n not in s["assembled"]]
+                            out.setdefault(k, []).append(dict(common, via="with", assembled=pres, later=[n for n in s["later"] if n not in pres]))
+        return out
+
+    def base_screws(self):
+        """Screws named only in an assembly's base (present from its start: no step drives them)."""
+        return sorted({n for a in self.order["assemblies"].values() for n in resolve(self.parts, a.get("base", [])) if n in self.screw_names})
+
+    def screw_at_step(self, k, assembled, later, info=None, tilt=True):
+        """Driver path of screw k at its step: against the solids present (`assembled`; body shells already on count like any
+        part), with the ball-end tilt sweep where blocked; and the parts named later that would block the same path (closed_in_by
+        within the driver's reach, closed_in_beyond_reach further out, covered_later_by = later body shells), and the parts it
+        touches that are not present yet. Returns (row, info)."""
+        from checks.modules import driver_access as DA
+        info = info or _screw_info(self.ctx, self.T, k, self.nodes, self.WB)
+        r = DA.measure_screw(self.coarse, k, info, self.T, assembled, self.WB, self.box, self.tdata, tilt=tilt, shells_apart=False)
+        r["touches_not_yet_assembled"] = [n for n in info["touched"] if n not in assembled]
+        if "error" in r:
+            return r, info
+        rl = DA.measure_screw(self.coarse, k, info, self.T, assembled + later, self.WB, self.box, self.tdata, tilt=False)
+        present = set(assembled)
+        new = {b["part"] for b in rl.get("by_part", [])} - present
+        # a cover going on over its screws is the order working; measure_screw reports body shells apart (shell_by_part)
+        cover = ({b["part"] for b in rl.get("shell_by_part", [])} - present) | {n for n in new if self.parts[n].get("role") == COVER_ROLE}
+        dist = {b["part"]: b["from_mm"] for b in rl.get("by_part", []) if b["part"] in new - cover}
+        reach = self.tdata["path"]["min_length_mm"]                       # a part further out is passed by tilting the driver
+        r["closed_in_by"] = sorted(n for n, d in dist.items() if d <= reach)
+        r["closed_in_from_mm"] = {n: dist[n] for n in r["closed_in_by"]}
+        r["closed_in_beyond_reach"] = {n: d for n, d in sorted(dist.items(), key=lambda t: t[1]) if d > reach}
+        r["covered_later_by"] = sorted(cover)
+        r["closed_in_mm3"] = round(sum(b["mm3"] for b in rl.get("by_part", []) if b["part"] in r["closed_in_by"]), 3)
+        r["shells_present_at_step"] = sorted(b["part"] for b in r.get("by_part", []) if self.ctx.rel.is_shell(b["part"]))
+        return r, info
+
     def walk(self, name, max_mm=None, step_mm=None):
         """Measure every step of assembly `name`; returns dict(steps [...], coverage {...}, seconds)."""
-        from checks.modules import driver_access as DA
         t_start = time.time()
         order, parts = self.order, self.parts
         asm = order["assemblies"][name]
         dflt = order.get("defaults", {})
         max_mm = max_mm or PATH_CAP_MM            # a cap: each part travels until it clears what is assembled (the definitions' 60 mm default was too short)
         step_mm = step_mm or dflt.get("step_mm", 1.0)
-        res = self.resolved(asm)
         pre = prerequisites(order, name)
-        assembled = []
-        for m in pre:
-            assembled += [n for n in self.parts_of(m) if n not in assembled]
-        assembled += [n for n in resolve(parts, asm.get("base", [])) if n in self.node_set and n not in assembled]
-        start = len(assembled)
-        later_asm = self.seq[self.seq.index(name) + 1:] if name in self.seq else []
-        later_other = [n for m in later_asm for n in self.parts_of(m)]
-        named_parts = [n for k, ns, _ in res if k == "part" for n in ns]
+        start, named_parts = None, []
         out = []
-        for i, (st, (kind, ns, w)) in enumerate(zip(asm["steps"], res)):
+        for s in self.states(name):
+            st, kind, ns, w, assembled, later = s["step"], s["kind"], s["names"], s["with_parts"], s["assembled"], s["later"]
+            i = s["index"]
+            if start is None:
+                start = len(assembled)
+            if kind == "part":
+                named_parts += ns
             t0 = time.time()
             row = dict(step=i + 1, id=st.get("id"), file=st.get("file"), kind=kind, names=ns, with_parts=w, direction=st.get("direction"),
                        seeded=bool(st.get("seeded")), confirmed=st.get("confirmed"), derived=st.get("derived"), assembled_before=len(assembled))
@@ -601,31 +669,13 @@ class Walker:
                            seat_parts_released_at_mm=max((r["seat_parts_released_at_mm"] for r in per.values() if r["seat_parts_released_at_mm"] is not None), default=None),
                            blocked_samples=max(r["blocked_samples"] for r in per.values()), path_mm=max(r["path_mm"] for r in per.values()),
                            path_needed_mm=max(r["path_needed_mm"] for r in per.values()), path_capped=any(r["path_capped"] for r in per.values()))
-                assembled += [n for n in ns if n not in assembled]
             else:
-                later = [n for n in named_parts if n not in assembled] + [n for n in later_other if n not in assembled]
                 screws = {}
                 for k in ns:
                     try:
-                        info = _screw_info(self.ctx, self.T, k, self.nodes, self.WB)
+                        screws[k] = self.screw_at_step(k, assembled, later)[0]      # with the ball-end tilt where blocked
                     except Exception as e:  # noqa: BLE001
-                        screws[k] = dict(error=f"screw geometry: {e}", touches_not_yet_assembled=[]); continue
-                    r = DA.measure_screw(self.coarse, k, info, self.T, assembled, self.WB, self.box, self.tdata)    # with the ball-end tilt where blocked
-                    rl = DA.measure_screw(self.coarse, k, info, self.T, assembled + later, self.WB, self.box, self.tdata, tilt=False) if "error" not in r else None
-                    if "error" not in r:
-                        new = {b["part"] for b in rl.get("by_part", [])} - {b["part"] for b in r.get("by_part", [])}
-                        # a cover going on over its screws is the order working; measure_screw reports body shells apart (shell_by_part)
-                        cover = ({b["part"] for b in rl.get("shell_by_part", [])} - {b["part"] for b in r.get("shell_by_part", [])}) \
-                            | {n for n in new if parts[n].get("role") == COVER_ROLE}
-                        dist = {b["part"]: b["from_mm"] for b in rl.get("by_part", []) if b["part"] in new - cover}
-                        reach = self.tdata["path"]["min_length_mm"]                       # a part further out is passed by tilting the driver
-                        r["closed_in_by"] = sorted(n for n, d in dist.items() if d <= reach)
-                        r["closed_in_from_mm"] = {n: dist[n] for n in r["closed_in_by"]}
-                        r["closed_in_beyond_reach"] = {n: d for n, d in sorted(dist.items(), key=lambda t: t[1]) if d > reach}
-                        r["covered_later_by"] = sorted(cover)
-                        r["closed_in_mm3"] = round(sum(b["mm3"] for b in rl.get("by_part", []) if b["part"] in r["closed_in_by"]), 3)
-                    r["touches_not_yet_assembled"] = [n for n in info["touched"] if n not in assembled]
-                    screws[k] = r
+                        screws[k] = dict(error=f"screw geometry: {e}", touches_not_yet_assembled=[])
                 ok = [r for r in screws.values() if "error" not in r]
                 row.update(screws=screws, obstruction_mm3=max([r["obstruction_mm3"] for r in ok], default=0.0),
                            first_distance_mm=min([r["first_distance_mm"] for r in ok if r["first_distance_mm"] is not None], default=None),
@@ -640,7 +690,7 @@ class Walker:
             out.append(row)
         links = sorted({parts[n]["owning_link"] for n in named_parts})
         exact = confirm_exact(self.ctx, self.T, out)
-        return dict(steps=out, after=pre, assembled_at_start=start, links=links, seconds=round(time.time() - t_start, 1), exact_confirmation=exact,
+        return dict(steps=out, after=pre, assembled_at_start=start or 0, links=links, seconds=round(time.time() - t_start, 1), exact_confirmation=exact,
                     seeded_steps=sum(1 for r in out if r["seeded"]), confirmed_steps=sum(1 for r in out if r["confirmed"]))
 
 

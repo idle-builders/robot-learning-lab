@@ -398,8 +398,31 @@ def apply_regions(ctx, mesh, setup):
 MESH_RETRY_FACTOR = 0.85     # gmsh failed on the STEP as built and cleaned: one retry at 0.85 x the setup's mesh size
 
 
+def has_step(ctx, part):
+    return bool(ctx.parts[part].get("native_step"))
+
+
+def surface_stl(ctx, part):
+    """A mesh-only printed part's closed mesh (core.full_closed_mesh: what the printer slices) as an STL in the manifest frame, cached
+    by the mesh's sha256; None when the part has no closed mesh."""
+    from checks import core
+    m = core.full_closed_mesh(ctx.body, part)
+    if m is None:
+        return None
+    dst = WORK / "fem-steps" / f"{sha(BL.src(ctx.parts[part]['mesh']))[:16]}-closed.stl"
+    if not dst.exists():
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dst.with_suffix(".stl.part")
+        m.export(str(tmp), file_type="stl")
+        tmp.replace(dst)
+    return dst
+
+
 def get_mesh(ctx, part, setup):
-    """gmsh tets of the part (+ bonded companions) in the manifest frame, cached by the STEP files' sha256 and h."""
+    """gmsh tets of the part (+ bonded companions) in the manifest frame, cached by the STEP files' sha256 and h. A part without a
+    native STEP is meshed from its closed surface mesh (fem_lib.mesh_closed_surface; bonded companions need the STEP path)."""
+    if not has_step(ctx, part):
+        return _surface_mesh(ctx, part, setup)
     steps = [("polymer", frame_step(ctx, part))] + [(lab, frame_step(ctx, b["part"])) for (_, lab, _), b in zip(bonded_slots(setup), setup.get("bonded", []))]
     h = float(setup.get("mesh_h_mm", 2.2))
     key = "-".join(f"{lab}{sha(p)[:12]}" for lab, p in steps) + f"-h{h:g}"
@@ -440,6 +463,41 @@ def get_mesh(ctx, part, setup):
     return apply_regions(ctx, mesh | extra | {"cached": False, "key": key, "part": part, "mesh_seconds": round(time.time() - t0, 1)}, setup)
 
 
+def _surface_mesh(ctx, part, setup):
+    src = surface_stl(ctx, part)
+    if src is None:
+        raise RuntimeError(f"{part}: no native STEP and its mesh is not closed: nothing to mesh for FEM")
+    if setup.get("bonded"):
+        raise RuntimeError(f"{part}: bonded companions are meshed from STEP files; this part has only a closed surface mesh")
+    h = float(setup.get("mesh_h_mm", 2.2))
+    key = f"surface{sha(src)[:12]}-h{h:g}"
+    f = CACHE / "fem-mesh" / f"{key}.npz"
+    d = cachefs.load_npz(f) if f.exists() else None
+    if d is not None:
+        say(f"mesh h {h:g} from the cache ({len(d['points'])} nodes, {len(d['tet'])} tets; closed surface mesh)")
+        return apply_regions(ctx, {k: d[k] for k in ("points", "tet", "tri", "mat_ids", "vol")} | {"cached": True, "key": key, "part": part, "source": "closed surface mesh"}, setup)
+    t0 = time.time()
+    say(f"meshing h {h:g} (gmsh, the part's closed surface mesh)")
+    from checks import brep as L
+    failed = f.with_suffix(".failed.json")      # a surface gmsh could not fill, remembered by its content: retries cost nothing
+    if failed.exists():
+        rec = json.loads(failed.read_text())
+        raise RuntimeError(f"{part}: {rec['why']} (remembered from {rec['at']}; the mesh is retried when it changes)")
+    limit = float(os.environ.get("CAD_GMSH_SURFACE_TIMEOUT_S", 300))
+    try:   # in a forked, time-limited call: a surface gmsh cannot fill (overlapping facets, a hang) costs this part, not the check
+        mesh = L.bounded(lambda: LL().mesh_closed_surface(src, h_max=h), limit)
+    except Exception as e:  # noqa: BLE001  gmsh raises plain exceptions; CallTimeout when it hangs
+        why = (f"gmsh did not fill its closed surface mesh within {limit:g} s" if isinstance(e, L.CallTimeout) else
+               "gmsh cannot fill its closed surface mesh (the mesh is closed but not a valid boundary, e.g. self-intersecting facets): "
+               + " ".join(str(e).split())[:300])
+        failed.parent.mkdir(parents=True, exist_ok=True)
+        failed.write_text(json.dumps(dict(why=why, at=time.strftime("%Y-%m-%d %H:%M"), h_mm=h)))
+        raise RuntimeError(f"{part}: {why}") from e
+    cachefs.savez(f, **{k: mesh[k] for k in ("points", "tet", "tri", "mat_ids", "vol")})
+    say(f"meshed: {len(mesh['points'])} nodes, {len(mesh['tet'])} tets in {time.time() - t0:.0f} s")
+    return apply_regions(ctx, mesh | {"cached": False, "key": key, "part": part, "source": "closed surface mesh", "mesh_seconds": round(time.time() - t0, 1)}, setup)
+
+
 def _sample(mesh, n):
     """Surface samples, reproducible: the global generator is reseeded (this trimesh has no seed argument)."""
     np.random.seed(0)
@@ -467,6 +525,8 @@ def hole_faces(ctx, name, r_max=5.0):
     from build123d import import_step
     c = ctx.__dict__.setdefault("_fem_holes", {})
     key = (name, r_max)
+    if key not in c and not has_step(ctx, name):
+        c[key] = _mesh_tube_faces(ctx, name, r_max)
     if key not in c:
         out = []
         for i, f in enumerate(import_step(str(frame_step(ctx, name))).faces()):
@@ -486,6 +546,22 @@ def hole_faces(ctx, name, r_max=5.0):
                                 arc_deg=float(np.degrees(u1 - u0)), concave=concave, face=i))
         c[key] = out
     return c[key]
+
+
+def _mesh_tube_faces(ctx, name, r_max):
+    """hole_faces of a part without a native STEP: a sleeve set's tubes measured on its own mesh (mount_check.tubes: centre, axis, length,
+    outer / inner diameter) as an outer (convex) and an inner (concave) cylinder each, face None; any other mesh-only part has no
+    cylinders the mesh names (its bores are its sleeves': name them with `holes: of: <sleeve set>`)."""
+    if not (ctx.rel.is_sleeve_set(name) and ctx.parts[name].get("mesh")):
+        return []
+    from checks import screwlib as SL
+    out = []
+    for cen, ax, L, od, idd in SL.mount_check().tubes(BL.load_mesh(ctx.parts[name]["mesh"])):
+        for r, concave in ((od / 2.0, False), (idd / 2.0, True)):
+            if r <= r_max:
+                out.append(dict(r=float(r), centre=np.asarray(cen, float), axis=np.asarray(ax, float), half_len=float(max(L / 2.0, 0.5)),
+                                arc_deg=360.0, concave=concave, face=None, source="tube of the sleeve mesh"))
+    return out
 
 
 HOLE_SEARCH_R_MM = 5.0       # radius up to which a screw's coaxial bore is looked for (above the patch's r_max: listed as bore_above_r_max)

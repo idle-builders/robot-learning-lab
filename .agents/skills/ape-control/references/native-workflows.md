@@ -2,7 +2,7 @@
 
 For work on the selected assembled robot, first resolve
 `robot/model/current-model.json` using the
-[selected-model reference](../../ape-body-transfer/references/selected-model.md).
+[selected-model reference](selected-model.md).
 The current package is `cove50_description`; `rigid_URDF` and `shell_hidden_URDF`
 select the corrected exports. Native dynamics use the separately referenced
 MJCF and actuator/sensor/timing contracts. The saved-policy commands below
@@ -36,7 +36,7 @@ python control/common/mjlab_ape/evaluate.py \
 
 Replace `<run>` before execution. Set all three commands when testing a single axis; otherwise omitted values are derived from task command ranges. The evaluator rejects an all-zero initial command; stopping is exercised with `--stop-at-s` in `(0, 8)`. `--stop-policy-checkpoint` requires that stop flag and the legacy mapping. A second actor is not automatically a valid handoff.
 
-`--body-xml`, `--physics-model candidate`, `--physics-dt`, `--motor-rail-v` and `--command-delay-ms` are transfer/sensitivity controls. `--body-xml` and candidate physics are mutually exclusive; candidate delay and motor behavior are assumptions unless measured. Route such changes through `ape-body-transfer`. Do not apply `--legacy-policy-on-elbow` to a native 22-axis actor.
+`--body-xml`, `--physics-model candidate`, `--physics-dt`, `--motor-rail-v` and `--command-delay-ms` are transfer/sensitivity controls. `--body-xml` and candidate physics are mutually exclusive; candidate delay and motor behavior are assumptions unless measured. Route such changes through ape-control (When the body changes). Do not apply `--legacy-policy-on-elbow` to a native 22-axis actor.
 
 ### Native 22-axis CAD-v8 checkpoint
 

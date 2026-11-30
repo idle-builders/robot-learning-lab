@@ -1,9 +1,8 @@
 """GPU spend reflection: before a GPU job starts, write down why it is worth the owner's money, and look at it.
 
 Not a gate. The owner (2026-11-09): the spend guard "should not be a strict guard but rather just an incentive to
-reflect if this training is useful and valuable". reflect() never refuses a job. It prints the reflection AGENTS.md
-asks for before spending (the question, the approved target it serves, the decision it could change, its expected
-cost, the cheaper check that came first, and why the owner would care), with notes on anything that deserves a
+reflect if this training is useful and valuable". reflect() never refuses a job. It prints a reflection before spending (the question, the approved target it serves, the decision it could
+change, its expected cost, the cheaper check that came first, and why the owner would care), with notes on anything that deserves a
 second thought, and appends it to data/spend-ledger.jsonl. Acting on a note is the agent's judgment in line with
 AGENTS.md: spending beyond the owner's limits, or toward a new target, still means asking the owner first.
 

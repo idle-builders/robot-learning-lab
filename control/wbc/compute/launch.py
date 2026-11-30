@@ -584,7 +584,7 @@ if _restored_teacher('world-matched-2-20261112'):
         cheaper_check='Its two training halves and its world evaluation.',
         value='The plane half of the matched comparison, about 0.5 GPU-h.')
 # t1-tier3-armbin-20261108 (a reward change aimed at the fast arm beats) was cancelled after 984 s on the worker: the
-# owner scores agility across all motions, and single motions are irrelevant (AGENTS.md). Its receipt is in
+# owner scores agility across all motions, and single motions are irrelevant (infra/config/targets.json). Its receipt is in
 # data/cove50-wbc-t1-tier3-armbin-20261108; the plan and its code are removed.
 PILOT = PLAN = RECORD = None  # set by main() from --pilot
 
@@ -675,7 +675,7 @@ def submit(work):
     from infra.storage import spend_guard  # writes down why this job is worth running, with notes; never refuses
     tape = read(Path(work) / 'motions' / 'motions.json')
     # The reflection looks at the motions a job trains on. An evaluation-only job trains on none; the never-trained
-    # motions it scores serve the owner's measure of agility across all motions (AGENTS.md).
+    # motions it scores serve the owner's measure of agility across all motions (infra/config/targets.json).
     motions = [] if PLAN.get('evaluate_only') else [s['name'] for m in tape['motions'] for s in m.get('segments') or [m]]
     spend_guard.reflect(PILOT, PLAN['provider_policy']['executionTimeout'] / 3.6e6, PLAN.get('target'),
         PLAN.get('question'), PLAN.get('decision'), motions, PLAN.get('cheaper_check'), PLAN.get('value'))

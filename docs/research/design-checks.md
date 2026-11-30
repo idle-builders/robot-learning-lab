@@ -11,7 +11,7 @@ Laptop cost: **s** = seconds per part, **min** = minutes for a region, **heavy**
 ## Current state (2026-11-20)
 
 - One shared tool, `robot/body/checks/run.py`, with 31 registered checks (`--list-checks`; command, scopes and the
-  per-check table in `docs/operations/working-rules.md`). It runs on the declared body manifest (`body:` in `robot/body/complete_body.bom.yaml`).
+  per-check table in `.agents/skills/ape-cad/references/checks.md`). It runs on the declared body manifest (`body:` in `robot/body/complete_body.bom.yaml`).
   The per-section check scripts it replaced are gone; `robot/body/leg/fast_check.py` and `roll_flip_checks.py` call the
   same checks.
 - Built from the catalogue below: geometry hygiene, plate fit, print setup and coverage, overhang and bridges, walls

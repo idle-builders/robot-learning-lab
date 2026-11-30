@@ -16,7 +16,7 @@ and resolve `robot/model/current-model.json`. The selected robot has
 | What was measured versus assumed? | `robot/model/physics-ledger.yaml`, `robot/actuators/catalog.yaml`, `docs/research/actuators-power-and-electronics.md`, `docs/research/actuators-power-and-electronics.md`; confirm evidence provenance and revision before use. |
 | Where is the simulator interface? | `control/common/mjlab_ape/src/ape_walk/task.py` and `physics/candidate.py`; exact compiled contacts matter, not only config names. |
 | Which morphology conclusions are historical? | `docs/research/low-level-control.md`, `docs/research/low-level-control.md`. |
-| What needs to see during motion? | Use `ape-perception` for 50 cm camera/ray screens. Guessed rigid pivots are not selected assembly kinematics. |
+| What needs to see during motion? | The paused perception work (former `ape-perception` skill, commit `6fbb278e4`) covered 50 cm camera/ray screens. Guessed rigid pivots are not selected assembly kinematics. |
 | What real measurements remain? | `docs/research/low-level-control.md`, physical task `T-j8fmq8`; inspect live state before deciding prerequisites. |
 
 For a reproducible comparison, retain model and mesh dependencies, ordered named joints, actuator law and limits, body mass/COM/inertia, collision/contact settings, control and physics periods, observation/reset/action offsets and normalized action scale, checkpoint/config hashes, and seed/start/object distributions. State any missing member instead of substituting a similarly named body.
