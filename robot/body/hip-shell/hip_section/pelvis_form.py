@@ -75,6 +75,8 @@ CODE = {
     "CASE_BOSS": (13.65, 16.65, -0.4, 4.5, 216.5, 221.5),
     # mm: the pitch case's bottom corners about the pitch axis (measured on its mesh)
     "PLUG_CASE_R": 13.31,
+    # mm [x0, x1, y0, y1, z0, z1]: the right shoulder pitch case's box (its mesh bounds; the left mirrored), cut by CASE_CHAMFER_MM
+    "CORE_CASE_BOX": (44.82, 81.13, -3.37, 21.37, 341.88, 387.12),
     # part globs: conflict drawing, orange: the battery cells between the hips and their cradle
     "CF_CELLS": ('Honeycomb_Cell_08_*', 'Honeycomb_Cell_09_*', 'combined__stage2_lower_pelvis_battery_cradle'),
     # part globs: conflict drawing: the cells the distance to the hip yaw axis is measured from
@@ -1513,10 +1515,9 @@ CASE_CHAMFER_MM = (2.76, 3.65, 2.76, 3.65, 2.74, 4.12, 2.74, 4.12, 0.84, 1.89, 0
 
 
 def case_pocket_core_sd(q, X):
-    """Pocket (- inside) round the shoulder pitch cases (CORE_CASE_POCKET box, the right one; the left mirrored) cut by the
-    case's chamfer planes (CASE_CHAMFER_MM), grown its gap (each plane offset by it)."""
-    c = q["CORE_CASE_POCKET"]
-    x0, x1, y0, y1, z0, z1 = c["box_mm"]
+    """Pocket (- inside) round the shoulder pitch cases (CORE_CASE_BOX, the right one; the left mirrored) cut by the
+    case's chamfer planes (CASE_CHAMFER_MM), grown CORE_CASE_GAP (each plane offset by it)."""
+    x0, x1, y0, y1, z0, z1 = q["CORE_CASE_BOX"]
     lo, hi = np.array([x0, y0, z0]), np.array([x1, y1, z1])
     c0, h = (lo + hi) / 2, (hi - lo) / 2
     out = np.full(len(X), np.inf)
@@ -1526,7 +1527,7 @@ def case_pocket_core_sd(q, X):
         for d, dep in zip(_kdop_dirs(), CASE_CHAMFER_MM):
             n = np.array(d, float) / np.linalg.norm(d)
             f = np.maximum(f, (P_ - np.sign(d) * h) @ n + dep)
-        out = np.minimum(out, f - c["gap"])
+        out = np.minimum(out, f - q["CORE_CASE_GAP"])
     return out
 
 
@@ -1776,7 +1777,7 @@ def core_half_field(q, X, half):
     # merged (rounded union) below KEEL_MERGE_Z1 and never outside Rev(c_i) toward the hip pieces
     F = np.maximum(F, -cell_clear_sd(q, X))                         # the cells keep CORE_CELL_CLEAR
     F = np.minimum(F, np.maximum(cell_rib_sd(q, X), P))             # the saddle ribs under cell 08 (sharp: no fillet into the gaps)
-    F = np.maximum(F, -case_pocket_core_sd(q, X))                   # the shoulder pitch cases keep CORE_CASE_POCKET["gap"]
+    F = np.maximum(F, -case_pocket_core_sd(q, X))                   # the shoulder pitch cases keep CORE_CASE_GAP
     y0 = q["CORE_SEAM_Y"] - q["CORE_SEAM_GAP"] / 2 if half == "front" else q["CORE_SEAM_Y"] + q["CORE_SEAM_GAP"] / 2
     F = rint(F, X[:, 1] - y0 if half == "front" else y0 - X[:, 1], q["CORE_SEAM_ROUND"])
     F = rint(F, -core_well_sd(q, X, half), q["BULL"] * q["WALL"] * 0.5)
