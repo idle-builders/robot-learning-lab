@@ -266,7 +266,11 @@ IDLER = "upper__R_roll_STS3250_idler"
 # it turns with the horn and takes the rocker screw; idler = idler (12) where the joint uses one (pitch, roll; the yaw
 # idler stays in its bag). Every member goes on with its case's transform; horn and idler are turned about the output
 # axis to their registered holes.
-SERVO_JOINTS = ("pitch", "roll", "yaw")
+# The elbow servo (owner 2026-11-30: the Shoulder task swaps it too) goes the same way: its old meshes come from
+# robot/body/ape-proportions/elbow_flip.py (turned 180 deg; the rear idler is the pitch C047 idler re-registered there), the
+# members are placed with the case transform registered on them, the horn / idler turned to their registered holes; its
+# horn hardware (horn screws, washers, rocker screw) moves rigidly with the horn (manifest). Stage 3 / 4 are not rebuilt here.
+SERVO_JOINTS = ("pitch", "roll", "yaw", "elbow")
 SERVO_MEMBERS = {"case": (0, 1, 2, 3, 4, 5, 6, 7, 8), "horn": (11,), "shaft": (9,), "idler": (12,)}
 SHAFT, HORN = 9, 11
 OLD_MEMBER = {"case": "C047_case", "horn": "C047_main_horn", "shaft": "C047_main_horn", "idler": "C047_rear_idler"}
@@ -1240,7 +1244,21 @@ def manifest():
         for j in SERVO_JOINTS:
             Tn, To = Ts[(s, j, "horn")], _REG[(s, j, "horn")]
             pc = np.array([-25.5, 9.2, 0.0])
+            if j == "elbow":
+                continue
             moves[f"upper__{s}{j}_central_rocker_M3x6"] = (Tn[:3, :3] @ pc + Tn[:3, 3]) - (To[:3, :3] @ pc + To[:3, 3])
+    # the elbow horn hardware (rocker screw, 4 horn screws and their washers, on stage 4 untouched in this step): moved with
+    # the horn's hole-pattern centre from the old C047 horn mesh's registered pose to the STS3250 horn's (the R C047 horn
+    # registers mirrored and the members are turned 90 / 180 deg about the output axis onto the same 4-hole pattern, so only the
+    # centre's shift is carried over, as for the shoulder rocker screws)
+    hc = np.mean([np.array(h["opening_mm"], float) for h in json.loads(I.DEFS.read_text())["motors"]["STS3250"]["mount_holes"]
+                  if h["member"] == "horn"], axis=0)
+    for s in ("R_", "L_"):
+        Tn, To = Ts[(s, "elbow", "horn")], _REG[(s, "elbow", "horn")]
+        d = (Tn[:3, :3] @ hc + Tn[:3, 3]) - (To[:3, :3] @ hc + To[:3, 3])
+        for n in ([f"upper__{s}elbow_central_rocker_M3x6"] + [f"upper__{s}elbow_horn_M3x6_{i}" for i in range(1, 5)]
+                  + [f"upper__{s}elbow_horn_washer{i}" for i in range(1, 5)]):
+            moves[n] = d
     # the pitch / yaw horn washers: DIN 433 M3 (6 x 3.2 x 0.5) on the horn sleeves' exit, each at the hole nearest the old
     # one (the old 3.2/6 x 1 washers, no standard size, were modelled inside the sleeves)
     import trimesh

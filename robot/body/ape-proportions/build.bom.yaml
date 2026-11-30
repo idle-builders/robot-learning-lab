@@ -137,16 +137,27 @@ parts:
   notes: Washer size measured off ISO 7089 (hardware.py keeps it as measured); no standard designation, no repo source (unknown).
   section: Elbow
 - match:
-  - upper__L_elbow_C047_main_horn
-  - upper__R_elbow_C047_main_horn
-  - upper__R_elbow_C047_rear_idler
-  - upper__L_elbow_C047_rear_idler
+  - upper__L_elbow_STS3250_horn
+  - upper__R_elbow_STS3250_horn
+  - upper__R_elbow_STS3250_idler
+  - upper__L_elbow_STS3250_idler
   kind: included
   line: servo-horns-idlers
   name: Servo horns and idlers (supplied with each servo)
   make_buy: included
   quantity: 4
   notes: Come in the servo box; listed so every CAD part has a line.
+  section: Elbow
+- match:
+  - upper__L_elbow_STS3250_shaft
+  - upper__R_elbow_STS3250_shaft
+  kind: included
+  line: servo-output-shafts
+  name: STS3250 output shaft (inside each servo)
+  make_buy: included
+  quantity: 2
+  notes: 'Part of the servo (Feetech STS3250 STEP solid 9), modelled on its own because it turns with the horn and takes the rocker
+    screw (T-rvhrzk 2026-11-30, elbow swapped from the C047 meshes by robot/body/arm/shoulder_clevis.py); nothing to buy or fit.'
   section: Elbow
 - match:
   - R_roll_upper_horn_reference
@@ -171,8 +182,8 @@ parts:
   notes: Come in the servo box; listed so every CAD part has a line.
   section: Ankle / foot
 - match:
-  - upper__L_elbow_C047_case
-  - upper__R_elbow_C047_case
+  - upper__L_elbow_STS3250_case
+  - upper__R_elbow_STS3250_case
   kind: purchased
   line: servo:Feetech-STS3250-strong-tier
   name: Feetech STS3250 (strong tier)
@@ -212,7 +223,7 @@ parts:
     n_slices: 12
   fem:
     _doc: 'Arm stage 3 (R_upper_arm_yaw_to_elbow). Supports: the sleeve sites at the yaw C047 main horn; load: the 6 sleeve sites at the elbow
-      C047 case (ape-proportions arm, elbow flipped: the case sits in this stage, the horn drives stage 4). Load cases: the arm load envelope
+      STS3250 case (ape-proportions arm, elbow flipped: the case sits in this stage, the horn drives stage 4). Load cases: the arm load envelope
       (load_cases_doc); the old ARM_LOAD_WRENCHES are the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores,
       so they follow the part. Regions: 304 steel collars 0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the
       parts carry no metal inserts except the sleeves; the polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes
@@ -242,7 +253,7 @@ parts:
       holes:
         of: R_upper_arm_yaw_to_elbow_combined_steel_sleeves
         mate:
-        - upper__R_elbow_C047_case
+        - upper__R_elbow_STS3250_case
         gap_mm: 2.0
         r_max_mm: 5.0
         rim_mm: 2.0
@@ -494,7 +505,7 @@ parts:
       holes:
         of: L_upper_arm_yaw_to_elbow_combined_steel_sleeves
         mate:
-        - upper__L_elbow_C047_case
+        - upper__L_elbow_STS3250_case
         gap_mm: 2.0
         r_max_mm: 5.0
         rim_mm: 2.0
@@ -535,7 +546,7 @@ parts:
           cone_deg: 30.0
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), clamp
       axes mirrored, mesh size and materials as R. Checked by fem_setup on the left part; the R setup''s own _doc follows. Arm stage 3 (R_upper_arm_yaw_to_elbow).
-      Supports: the sleeve sites at the yaw C047 main horn; load: the 6 sleeve sites at the elbow C047 case (ape-proportions arm, elbow flipped:
+      Supports: the sleeve sites at the yaw C047 main horn; load: the 6 sleeve sites at the elbow STS3250 case (ape-proportions arm, elbow flipped:
       the case sits in this stage, the horn drives stage 4). Load cases: the arm load envelope (load_cases_doc); the old ARM_LOAD_WRENCHES are
       the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Regions: 304 steel collars
       0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the parts carry no metal inserts except the sleeves; the
@@ -707,7 +718,7 @@ parts:
     - 218.0
     n_slices: 12
   fem:
-    _doc: 'Arm stage 4 (R_forearm_elbow_to_wrist). Supports: the 4 sleeve sites at the elbow C047 main horn (ape-proportions arm, elbow flipped:
+    _doc: 'Arm stage 4 (R_forearm_elbow_to_wrist). Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped:
       the horn drives this stage); load: the 4 sleeve sites of the wrist pad against the palm (R_palm_lower). Load cases: the arm load envelope
       (load_cases_doc); the old ARM_LOAD_WRENCHES are the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores,
       so they follow the part. Regions: 304 steel collars 0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the
@@ -730,7 +741,7 @@ parts:
         holes:
           of: R_forearm_elbow_to_wrist_combined_steel_sleeves
           mate:
-          - upper__R_elbow_C047_main_horn
+          - upper__R_elbow_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
           rim_mm: 2.0
@@ -977,7 +988,7 @@ parts:
         holes:
           of: L_forearm_elbow_to_wrist_combined_steel_sleeves
           mate:
-          - upper__L_elbow_C047_main_horn
+          - upper__L_elbow_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
           rim_mm: 2.0
@@ -1026,7 +1037,7 @@ parts:
           cone_deg: 30.0
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), clamp
       axes mirrored, mesh size and materials as R. Checked by fem_setup on the left part; the R setup''s own _doc follows. Arm stage 4 (R_forearm_elbow_to_wrist).
-      Supports: the 4 sleeve sites at the elbow C047 main horn (ape-proportions arm, elbow flipped: the horn drives this stage); load: the 4 sleeve
+      Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped: the horn drives this stage); load: the 4 sleeve
       sites of the wrist pad against the palm (R_palm_lower). Load cases: the arm load envelope (load_cases_doc); the old ARM_LOAD_WRENCHES are
       the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Regions: 304 steel collars
       0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the parts carry no metal inserts except the sleeves; the
@@ -1433,7 +1444,9 @@ assembly:
       (six axes vs the seeded [0.164, -0.0, -0.986]): path contact 60.0 -> 0.0 mm out, seat released True -> True, max overlap 5410.8 -> 0.0 mm3'
   - id: right_arm:p022
     subassembly: right_arm
-    part: upper__R_elbow_C047_case
+    part:
+    - upper__R_elbow_STS3250_case
+    - upper__R_elbow_STS3250_shaft
     direction:
     - 1.0
     - 0.0
@@ -1445,7 +1458,7 @@ assembly:
       2 screw(s) joining it to placed parts (upper__R_elbow_case_PA2x7), head to tip when the part carries the head, else reversed'
   - id: right_arm:p023
     subassembly: right_arm
-    part: upper__R_elbow_C047_rear_idler
+    part: upper__R_elbow_STS3250_idler
     direction:
     - -1.0
     - 0.0
@@ -1453,8 +1466,8 @@ assembly:
     after:
     - right_arm:p022
     status: seeded
-    derived: 'graph order, fastened distance 6 from what is present (via upper__R_elbow_C047_case); direction: toward the centroid of placed neighbours
-      (R_forearm_elbow_to_wrist_combined, upper__R_elbow_C047_case), snapped to the nearest axis; moved before R_forearm_elbow_to_wrist_combined
+    derived: 'graph order, fastened distance 6 from what is present (via upper__R_elbow_STS3250_case); direction: toward the centroid of placed neighbours
+      (R_forearm_elbow_to_wrist_combined, upper__R_elbow_STS3250_case), snapped to the nearest axis; moved before R_forearm_elbow_to_wrist_combined
       (it touched R_forearm_elbow_to_wrist_combined 7.5 mm out, 491.764 mm3)'
   - id: right_arm:p024
     subassembly: right_arm
@@ -1468,12 +1481,12 @@ assembly:
     after:
     - right_arm:p023
     status: seeded
-    derived: 'graph order, fastened distance 6 from what is present (via upper__R_elbow_C047_case); direction: mean screw direction of 1 screw(s)
+    derived: 'graph order, fastened distance 6 from what is present (via upper__R_elbow_STS3250_case); direction: mean screw direction of 1 screw(s)
       joining it to placed parts (upper__R_elbow_central_rocker_M3x6), head to tip when the part carries the head, else reversed; direction searched
       (six axes vs the seeded [1.0, 0.0, 0.0]): path contact 39.5 -> 11.5 mm out, seat released True -> True, max overlap 2331.7 -> 9.6 mm3'
   - id: right_arm:p027
     subassembly: right_arm
-    part: upper__R_elbow_C047_main_horn
+    part: upper__R_elbow_STS3250_horn
     direction:
     - 0.0
     - 1.0
@@ -1481,7 +1494,7 @@ assembly:
     after:
     - right_arm:p024
     status: seeded
-    derived: 'graph order, fastened distance 6 from what is present (via upper__R_elbow_C047_case); direction: mean screw direction of 5 screw(s)
+    derived: 'graph order, fastened distance 6 from what is present (via upper__R_elbow_STS3250_case); direction: mean screw direction of 5 screw(s)
       joining it to placed parts (upper__R_elbow_central_rocker_M3x6, upper__R_elbow_horn_M3x6), head to tip when the part carries the head, else
       reversed; direction searched (six axes vs the seeded [-1.0, 0.0, 0.0]): path contact 41.5 -> 0.0 mm out, seat released True -> True, max
       overlap 1323.8 -> 31.4 mm3'
@@ -1492,7 +1505,7 @@ assembly:
     after:
     - right_arm:p027
     status: seeded
-    derived: 1 screw(s) whose joined parts are all placed after upper__R_elbow_C047_main_horn; driver path vs placed parts
+    derived: 1 screw(s) whose joined parts are all placed after upper__R_elbow_STS3250_horn; driver path vs placed parts
   - id: right_arm:s029
     subassembly: right_arm
     screw:
@@ -1509,7 +1522,7 @@ assembly:
     after:
     - right_arm:s028
     status: seeded
-    derived: 4 screw(s) whose joined parts are all placed after upper__R_elbow_C047_main_horn; driver path vs placed parts
+    derived: 4 screw(s) whose joined parts are all placed after upper__R_elbow_STS3250_horn; driver path vs placed parts
   - id: left_arm:p018
     subassembly: left_arm
     part:
@@ -1527,7 +1540,9 @@ assembly:
       (six axes vs the seeded [-0.164, 0.0, -0.986]): path contact 60.0 -> 0.0 mm out, seat released True -> True, max overlap 5402.0 -> 0.0 mm3'
   - id: left_arm:p022
     subassembly: left_arm
-    part: upper__L_elbow_C047_case
+    part:
+    - upper__L_elbow_STS3250_case
+    - upper__L_elbow_STS3250_shaft
     direction:
     - -1.0
     - 0.0
@@ -1539,7 +1554,7 @@ assembly:
       2 screw(s) joining it to placed parts (upper__L_elbow_case_PA2x7), head to tip when the part carries the head, else reversed'
   - id: left_arm:p023
     subassembly: left_arm
-    part: upper__L_elbow_C047_rear_idler
+    part: upper__L_elbow_STS3250_idler
     direction:
     - 1.0
     - 0.0
@@ -1547,8 +1562,8 @@ assembly:
     after:
     - left_arm:p022
     status: seeded
-    derived: 'graph order, fastened distance 6 from what is present (via upper__L_elbow_C047_case); direction: toward the centroid of placed neighbours
-      (L_forearm_elbow_to_wrist_combined, upper__L_elbow_C047_case), snapped to the nearest axis; moved before L_forearm_elbow_to_wrist_combined
+    derived: 'graph order, fastened distance 6 from what is present (via upper__L_elbow_STS3250_case); direction: toward the centroid of placed neighbours
+      (L_forearm_elbow_to_wrist_combined, upper__L_elbow_STS3250_case), snapped to the nearest axis; moved before L_forearm_elbow_to_wrist_combined
       (it touched L_forearm_elbow_to_wrist_combined 7.5 mm out, 491.764 mm3)'
   - id: left_arm:p024
     subassembly: left_arm
@@ -1562,12 +1577,12 @@ assembly:
     after:
     - left_arm:p023
     status: seeded
-    derived: 'graph order, fastened distance 6 from what is present (via upper__L_elbow_C047_case); direction: mean screw direction of 1 screw(s)
+    derived: 'graph order, fastened distance 6 from what is present (via upper__L_elbow_STS3250_case); direction: mean screw direction of 1 screw(s)
       joining it to placed parts (upper__L_elbow_central_rocker_M3x6), head to tip when the part carries the head, else reversed; direction searched
       (six axes vs the seeded [-1.0, -0.0, -0.0]): path contact 39.5 -> 11.5 mm out, seat released True -> True, max overlap 2332.2 -> 9.7 mm3'
   - id: left_arm:p027
     subassembly: left_arm
-    part: upper__L_elbow_C047_main_horn
+    part: upper__L_elbow_STS3250_horn
     direction:
     - 0.0
     - -1.0
@@ -1575,7 +1590,7 @@ assembly:
     after:
     - left_arm:p024
     status: seeded
-    derived: 'graph order, fastened distance 6 from what is present (via upper__L_elbow_C047_case); direction: mean screw direction of 5 screw(s)
+    derived: 'graph order, fastened distance 6 from what is present (via upper__L_elbow_STS3250_case); direction: mean screw direction of 5 screw(s)
       joining it to placed parts (upper__L_elbow_central_rocker_M3x6, upper__L_elbow_horn_M3x6), head to tip when the part carries the head, else
       reversed; direction searched (six axes vs the seeded [1.0, 0.0, 0.0]): path contact 41.5 -> 0.0 mm out, seat released True -> True, max
       overlap 1323.7 -> 31.4 mm3'
@@ -1586,7 +1601,7 @@ assembly:
     after:
     - left_arm:p027
     status: seeded
-    derived: 1 screw(s) whose joined parts are all placed after upper__L_elbow_C047_main_horn; driver path vs placed parts
+    derived: 1 screw(s) whose joined parts are all placed after upper__L_elbow_STS3250_horn; driver path vs placed parts
   - id: left_arm:s029
     subassembly: left_arm
     screw:
@@ -1603,7 +1618,7 @@ assembly:
     after:
     - left_arm:s028
     status: seeded
-    derived: 4 screw(s) whose joined parts are all placed after upper__L_elbow_C047_main_horn; driver path vs placed parts
+    derived: 4 screw(s) whose joined parts are all placed after upper__L_elbow_STS3250_horn; driver path vs placed parts
   - id: right_leg:s026
     subassembly: right_leg
     screw: R_B13R14_raised_B11_inner_PA2x6_proposal_1
