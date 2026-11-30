@@ -234,7 +234,7 @@ parts:
         holes:
           of: R_upper_arm_yaw_to_elbow_combined_steel_sleeves
           mate:
-          - upper__R_yaw_C047_main_horn
+          - upper__R_yaw_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
           rim_mm: 2.0
@@ -437,8 +437,8 @@ parts:
       length_mm: 3.0
     supplier: unknown
     part_number: unknown
-  - line: sleeve:4.5x3.2x3.6
-    name: 304 steel compression sleeve 4.5 x 3.2 x 3.6 mm (outer x inner x length)
+  - line: sleeve:4.5x3.2x2.5
+    name: 304 steel compression sleeve 4.5 x 3.2 x 2.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
@@ -446,7 +446,7 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.2
-      length_mm: 3.6
+      length_mm: 2.5
     supplier: unknown
     part_number: unknown
   section: Elbow
@@ -486,7 +486,7 @@ parts:
         holes:
           of: L_upper_arm_yaw_to_elbow_combined_steel_sleeves
           mate:
-          - upper__L_yaw_C047_main_horn
+          - upper__L_yaw_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
           rim_mm: 2.0
@@ -669,8 +669,8 @@ parts:
       length_mm: 3.0
     supplier: unknown
     part_number: unknown
-  - line: sleeve:4.5x3.2x3.55
-    name: 304 steel compression sleeve 4.5 x 3.2 x 3.55 mm (outer x inner x length)
+  - line: sleeve:4.5x3.2x2.5
+    name: 304 steel compression sleeve 4.5 x 3.2 x 2.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
@@ -678,7 +678,7 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.2
-      length_mm: 3.55
+      length_mm: 2.5
     supplier: unknown
     part_number: unknown
   section: Elbow
@@ -1428,7 +1428,7 @@ assembly:
     after:
     - right_arm:s017
     status: seeded
-    derived: 'graph order, fastened distance 4 from what is present (via upper__R_yaw_C047_case); direction: mean screw direction of 1 screw(s)
+    derived: 'graph order, fastened distance 4 from what is present (via upper__R_yaw_STS3250_case); direction: mean screw direction of 1 screw(s)
       joining it to placed parts (upper__R_yaw_central_rocker_M3x6), head to tip when the part carries the head, else reversed; direction searched
       (six axes vs the seeded [0.164, -0.0, -0.986]): path contact 60.0 -> 0.0 mm out, seat released True -> True, max overlap 5410.8 -> 0.0 mm3'
   - id: right_arm:p022
@@ -1522,7 +1522,7 @@ assembly:
     after:
     - left_arm:s017
     status: seeded
-    derived: 'graph order, fastened distance 4 from what is present (via upper__L_yaw_C047_case); direction: mean screw direction of 1 screw(s)
+    derived: 'graph order, fastened distance 4 from what is present (via upper__L_yaw_STS3250_case); direction: mean screw direction of 1 screw(s)
       joining it to placed parts (upper__L_yaw_central_rocker_M3x6), head to tip when the part carries the head, else reversed; direction searched
       (six axes vs the seeded [-0.164, 0.0, -0.986]): path contact 60.0 -> 0.0 mm out, seat released True -> True, max overlap 5402.0 -> 0.0 mm3'
   - id: left_arm:p022

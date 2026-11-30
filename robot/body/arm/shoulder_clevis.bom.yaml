@@ -106,7 +106,7 @@ parts:
         holes:
           of: R_shoulder_pitch_to_roll_combined_steel_sleeves
           mate:
-          - upper__R_pitch_C047_main_horn
+          - upper__R_pitch_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
           rim_mm: 2.0
@@ -114,7 +114,7 @@ parts:
       holes:
         of: R_shoulder_pitch_to_roll_combined_steel_sleeves
         mate:
-        - upper__R_roll_C047_main_horn
+        - upper__R_roll_STS3250_horn
         gap_mm: 2.0
         r_max_mm: 5.0
         rim_mm: 2.0
@@ -288,7 +288,7 @@ parts:
         - holes:
             of: R_shoulder_pitch_to_roll_combined_steel_sleeves
             mate:
-            - upper__R_roll_C047_main_horn
+            - upper__R_roll_STS3250_horn
             gap_mm: 2.0
             r_max_mm: 5.0
             rim_mm: 2.0
@@ -296,7 +296,7 @@ parts:
         - holes:
             of: R_shoulder_pitch_to_roll_combined_steel_sleeves
             mate:
-            - upper__R_roll_C047_rear_idler
+            - upper__R_roll_STS3250_idler
             gap_mm: 2.0
             r_max_mm: 5.0
             rim_mm: 2.0
@@ -329,7 +329,7 @@ parts:
         - holes:
             of: R_shoulder_pitch_to_roll_combined_steel_sleeves
             mate:
-            - upper__R_roll_C047_main_horn
+            - upper__R_roll_STS3250_horn
             gap_mm: 2.0
             r_max_mm: 5.0
             rim_mm: 2.0
@@ -337,7 +337,7 @@ parts:
         - holes:
             of: R_shoulder_pitch_to_roll_combined_steel_sleeves
             mate:
-            - upper__R_roll_C047_rear_idler
+            - upper__R_roll_STS3250_idler
             gap_mm: 2.0
             r_max_mm: 5.0
             rim_mm: 2.0
@@ -364,7 +364,7 @@ parts:
         - holes:
             of: R_shoulder_pitch_to_roll_combined_steel_sleeves
             mate:
-            - upper__R_roll_C047_main_horn
+            - upper__R_roll_STS3250_horn
             gap_mm: 2.0
             r_max_mm: 5.0
             rim_mm: 2.0
@@ -399,8 +399,8 @@ parts:
       length_mm: 3.4
     supplier: unknown
     part_number: unknown
-  - line: sleeve:4.5x3.2x4.6
-    name: 304 steel compression sleeve 4.5 x 3.2 x 4.6 mm (outer x inner x length)
+  - line: sleeve:4.5x3.2x5
+    name: 304 steel compression sleeve 4.5 x 3.2 x 5.0 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
@@ -408,11 +408,11 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.2
-      length_mm: 4.6
+      length_mm: 5.0
     supplier: unknown
     part_number: unknown
-  - line: sleeve:4.5x3.3x2.4
-    name: 304 steel compression sleeve 4.5 x 3.3 x 2.4 mm (outer x inner x length)
+  - line: sleeve:4.5x3.3x2.5
+    name: 304 steel compression sleeve 4.5 x 3.3 x 2.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
@@ -420,7 +420,7 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.3
-      length_mm: 2.4
+      length_mm: 2.5
     supplier: unknown
     part_number: unknown
   generator: shoulder-clevis-cad
@@ -471,7 +471,7 @@ parts:
         holes:
           of: L_shoulder_pitch_to_roll_combined_steel_sleeves
           mate:
-          - upper__L_pitch_C047_main_horn
+          - upper__L_pitch_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
           rim_mm: 2.0
@@ -479,7 +479,7 @@ parts:
       holes:
         of: L_shoulder_pitch_to_roll_combined_steel_sleeves
         mate:
-        - upper__L_roll_C047_main_horn
+        - upper__L_roll_STS3250_horn
         gap_mm: 2.0
         r_max_mm: 5.0
         rim_mm: 2.0
@@ -640,7 +640,7 @@ parts:
         - holes:
             of: L_shoulder_pitch_to_roll_combined_steel_sleeves
             mate:
-            - upper__L_roll_C047_main_horn
+            - upper__L_roll_STS3250_horn
             gap_mm: 2.0
             r_max_mm: 5.0
             rim_mm: 2.0
@@ -648,7 +648,7 @@ parts:
         - holes:
             of: L_shoulder_pitch_to_roll_combined_steel_sleeves
             mate:
-            - upper__L_roll_C047_rear_idler
+            - upper__L_roll_STS3250_idler
             gap_mm: 2.0
             r_max_mm: 5.0
             rim_mm: 2.0
@@ -681,7 +681,7 @@ parts:
         - holes:
             of: L_shoulder_pitch_to_roll_combined_steel_sleeves
             mate:
-            - upper__L_roll_C047_main_horn
+            - upper__L_roll_STS3250_horn
             gap_mm: 2.0
             r_max_mm: 5.0
             rim_mm: 2.0
@@ -689,7 +689,7 @@ parts:
         - holes:
             of: L_shoulder_pitch_to_roll_combined_steel_sleeves
             mate:
-            - upper__L_roll_C047_rear_idler
+            - upper__L_roll_STS3250_idler
             gap_mm: 2.0
             r_max_mm: 5.0
             rim_mm: 2.0
@@ -716,7 +716,7 @@ parts:
         - holes:
             of: L_shoulder_pitch_to_roll_combined_steel_sleeves
             mate:
-            - upper__L_roll_C047_main_horn
+            - upper__L_roll_STS3250_horn
             gap_mm: 2.0
             r_max_mm: 5.0
             rim_mm: 2.0
@@ -751,8 +751,8 @@ parts:
       length_mm: 3.4
     supplier: unknown
     part_number: unknown
-  - line: sleeve:4.5x3.2x4.6
-    name: 304 steel compression sleeve 4.5 x 3.2 x 4.6 mm (outer x inner x length)
+  - line: sleeve:4.5x3.2x5
+    name: 304 steel compression sleeve 4.5 x 3.2 x 5.0 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
@@ -760,11 +760,11 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.2
-      length_mm: 4.6
+      length_mm: 5.0
     supplier: unknown
     part_number: unknown
-  - line: sleeve:4.5x3.3x2.4
-    name: 304 steel compression sleeve 4.5 x 3.3 x 2.4 mm (outer x inner x length)
+  - line: sleeve:4.5x3.3x2.5
+    name: 304 steel compression sleeve 4.5 x 3.3 x 2.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
@@ -772,14 +772,14 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.3
-      length_mm: 2.4
+      length_mm: 2.5
     supplier: unknown
     part_number: unknown
   generator: shoulder-clevis-cad
   section: Shoulder
 - match:
-  - upper__L_roll_C047_rear_idler
-  - upper__R_roll_C047_rear_idler
+  - upper__L_roll_STS3250_idler
+  - upper__R_roll_STS3250_idler
   kind: included
   line: servo-horns-idlers
   name: Servo horns and idlers (supplied with each servo)
@@ -889,39 +889,87 @@ parts:
   - R_shoulder_u_yaw_case_screw_2
   - R_shoulder_u_yaw_case_screw_3
   kind: hardware
-  line: hw:M2-x-8-ISO-7380-1
-  name: M2 x 8 ISO 7380-1
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
   make_buy: buy
   quantity: 8
   spec:
     kind: screw
     thread: M2
     family: M
-    length_mm: 8.0
+    length_mm: 6.0
     standard: ISO 7380-1
     head_dia_mm: 3.5
     head_height_mm: 1.3
-    label: M2 x 8 ISO 7380-1
+    label: M2 x 6 ISO 7380-1
   supplier: unknown
-  part_number: M2 x 8 ISO 7380-1
-  material: ISO 7380-1 M2x8 into STS3250.case-y (aluminium)
+  part_number: M2 x 6 ISO 7380-1
+  material: ISO 7380-1 M2x6 into STS3250.case-y (aluminium)
   notes: 'Standard part: the designation is the part number. The yaw servo clamp on the green U (shoulder_clevis.py SPECS shoulder_u_stage2_yaw,
-    length from the defined hole by robot/body/fastening/screw_plan.py; replaces the PA2 x 7 / PA2 x 9.2 of the old assembler, T-rvhrzk).
+    length from the defined hole by robot/body/fastening/screw_plan.py; replaces the PA2 x 7 / PA2 x 9.2 of the old assembler, T-rvhrzk; M2x8 -> M2x6 with the 1.5 mm plate sleeves, 2026-11-29: the two heads under the roll case end stood 0.9 mm into it).
     Supplier: no repo source (unknown).'
+  generator: shoulder-clevis-cad
+  section: Shoulder
+- match:
+  - L_shoulder_u_roll_case_py_spacer_0
+  - L_shoulder_u_roll_case_py_spacer_1
+  - R_shoulder_u_roll_case_py_spacer_0
+  - R_shoulder_u_roll_case_py_spacer_1
+  kind: hardware
+  line: hw:M2-spacer-3.2-2.2-x-1.2
+  name: M2 spacer 3.2/2.2 x 1.2 (304 tube)
+  make_buy: make
+  quantity: 4
+  spec:
+    kind: spacer
+    thread: M2
+    outer_dia_mm: 3.2
+    inner_dia_mm: 2.2
+    length_mm: 1.2
+    standard: round spacer
+    label: M2 spacer 3.2/2.2 x 1.2
+  supplier: unknown
+  part_number: unknown
+  notes: 'T-rvhrzk 2026-11-29: cut from the 304 tube 3.2 x 0.5 the M2 sleeves are cut from; under each +y roll case screw between the
+    sleeve''s inner end (the green U''s +y arm inner face) and the case strip (0.02 mm off it), so the sleeve is pressed against a flat
+    face and the stack stays steel to the case (shoulder_clevis.py ROLL_SPACER).'
+  generator: shoulder-clevis-cad
+  section: Shoulder
+- match:
+  - L_shoulder_u_roll_case_ny_spacer_0
+  - L_shoulder_u_roll_case_ny_spacer_1
+  - R_shoulder_u_roll_case_ny_spacer_0
+  - R_shoulder_u_roll_case_ny_spacer_1
+  kind: hardware
+  line: hw:M2-spacer-3.2-2.2-x-2.0
+  name: M2 spacer 3.2/2.2 x 2.0 (304 tube)
+  make_buy: make
+  quantity: 4
+  spec:
+    kind: spacer
+    thread: M2
+    outer_dia_mm: 3.2
+    inner_dia_mm: 2.2
+    length_mm: 2.0
+    standard: round spacer
+    label: M2 spacer 3.2/2.2 x 2.0
+  supplier: unknown
+  part_number: unknown
+  notes: 'T-rvhrzk 2026-11-29: as the 1.2 mm spacer, under each -y roll case screw (shoulder_clevis.py ROLL_SPACER).'
   generator: shoulder-clevis-cad
   section: Shoulder
 assembly:
   subassemblies:
   - name: R_yaw_bench
     doc: 'On the bench, before the right arm''s green U goes on: the yaw servo up against the plate''s underside with
-      the 4 spacers on its tabs, then the 4 M2 ISO 7380-1 with washers from the plate top (hex key 1.3); the unit then goes onto the roll
+      the 4 spacers on its tabs, then the 4 M2 ISO 7380-1 from the plate top onto the sleeves (hex key 1.3); the unit then goes onto the roll
       case (right_arm:p007), which covers the heads.'
     base:
     - R_shoulder_roll_to_yaw_combined
     - R_shoulder_roll_to_yaw_combined_steel_sleeves
   - name: L_yaw_bench
     doc: 'On the bench, before the left arm''s green U goes on: the yaw servo up against the plate''s underside with
-      the 4 spacers on its tabs, then the 4 M2 ISO 7380-1 with washers from the plate top (hex key 1.3); the unit then goes onto the roll
+      the 4 spacers on its tabs, then the 4 M2 ISO 7380-1 from the plate top onto the sleeves (hex key 1.3); the unit then goes onto the roll
       case (left_arm:p007), which covers the heads.'
     base:
     - L_shoulder_roll_to_yaw_combined
@@ -955,7 +1003,10 @@ assembly:
   steps:
   - id: R_yaw_bench:p001
     subassembly: R_yaw_bench
-    part: upper__R_yaw_C047_case
+    part:
+    - upper__R_yaw_STS3250_case
+    - upper__R_yaw_STS3250_shaft
+    - upper__R_yaw_STS3250_horn
     with:
     - upper__R_yaw_case_spacer*
     direction:
@@ -967,8 +1018,6 @@ assembly:
   - id: R_yaw_bench:s002
     subassembly: R_yaw_bench
     screw: R_shoulder_u_yaw_case_screw_*
-    with:
-    - upper__R_yaw_case_washer*
     direction: screw axis
     after:
     - R_yaw_bench:p001
@@ -976,7 +1025,10 @@ assembly:
     derived: 'T-rvhrzk 2026-11-28: the 4 yaw clamp screws from the plate top on the bench (the roll case covers them once the unit is on).'
   - id: L_yaw_bench:p001
     subassembly: L_yaw_bench
-    part: upper__L_yaw_C047_case
+    part:
+    - upper__L_yaw_STS3250_case
+    - upper__L_yaw_STS3250_shaft
+    - upper__L_yaw_STS3250_horn
     with:
     - upper__L_yaw_case_spacer*
     direction:
@@ -988,8 +1040,6 @@ assembly:
   - id: L_yaw_bench:s002
     subassembly: L_yaw_bench
     screw: L_shoulder_u_yaw_case_screw_*
-    with:
-    - upper__L_yaw_case_washer*
     direction: screw axis
     after:
     - L_yaw_bench:p001
@@ -1013,6 +1063,8 @@ assembly:
     screw:
     - R_shoulder_u_roll_case_ny_screw_0
     - R_shoulder_u_roll_case_ny_screw_1
+    with:
+    - R_shoulder_u_roll_case_ny_spacer_*
     direction: screw axis
     after:
     - right_arm:p007
@@ -1023,6 +1075,8 @@ assembly:
     screw:
     - R_shoulder_u_roll_case_py_screw_0
     - R_shoulder_u_roll_case_py_screw_1
+    with:
+    - R_shoulder_u_roll_case_py_spacer_*
     direction: screw axis
     after:
     - right_arm:s008
@@ -1070,6 +1124,8 @@ assembly:
     screw:
     - L_shoulder_u_roll_case_ny_screw_0
     - L_shoulder_u_roll_case_ny_screw_1
+    with:
+    - L_shoulder_u_roll_case_ny_spacer_*
     direction: screw axis
     after:
     - left_arm:p007
@@ -1080,6 +1136,8 @@ assembly:
     screw:
     - L_shoulder_u_roll_case_py_screw_0
     - L_shoulder_u_roll_case_py_screw_1
+    with:
+    - L_shoulder_u_roll_case_py_spacer_*
     direction: screw axis
     after:
     - left_arm:s008
@@ -1141,7 +1199,7 @@ study:
     parts:
     - '*_shoulder_pitch_to_roll_combined*'
     - '*_shoulder_roll_to_yaw_combined*'
-    - upper__*_roll_C047_rear_idler
+    - upper__*_roll_STS3250_idler
     - '*_shoulder_u_*'
   statements:
   - text: Idle T-2e49mv (connectors), T-tph7xb (arc bar with the arm shell)

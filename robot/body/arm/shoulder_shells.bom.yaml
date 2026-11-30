@@ -114,8 +114,8 @@ parts:
         holes:
           of: R_shoulder_roll_to_yaw_combined_steel_sleeves
           mate:
-          - upper__R_roll_C047_case
-          gap_mm: 2.0
+          - upper__R_roll_STS3250_case
+          gap_mm: 2.5
           r_max_mm: 5.0
           rim_mm: 2.0
           axis_within_deg:
@@ -128,7 +128,7 @@ parts:
       holes:
         of: R_shoulder_roll_to_yaw_combined_steel_sleeves
         mate:
-        - upper__R_yaw_C047_case
+        - upper__R_yaw_STS3250_case
         gap_mm: 2.0
         r_max_mm: 5.0
         rim_mm: 2.0
@@ -328,7 +328,7 @@ parts:
             holes:
               of: R_shoulder_roll_to_yaw_combined_steel_sleeves
               mate:
-              - upper__R_roll_C047_case
+              - upper__R_roll_STS3250_case
               gap_mm: 3.0
               r_max_mm: 5.0
               rim_mm: 2.0
@@ -352,63 +352,63 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.5x2.4x3
-    name: 304 steel compression sleeve 3.5 x 2.4 x 3 mm (outer x inner x length)
+  - line: sleeve:3.2x2.2x1.3
+    name: 304 steel compression sleeve 3.2 x 2.2 x 1.3 mm (outer x inner x length; modelled 1.29)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.5
-      inner_dia_mm: 2.4
-      length_mm: 3.0
+      outer_dia_mm: 3.2
+      inner_dia_mm: 2.2
+      length_mm: 1.3
     supplier: unknown
     part_number: unknown
-  - line: sleeve:3.6x2.2x7.95
-    name: 304 steel compression sleeve 3.6 x 2.2 x 7.95 mm (outer x inner x length)
+  - line: sleeve:3.2x2.2x6.8
+    name: 304 steel compression sleeve 3.2 x 2.2 x 6.8 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
+      outer_dia_mm: 3.2
       inner_dia_mm: 2.2
-      length_mm: 7.95
+      length_mm: 6.8
     supplier: unknown
     part_number: unknown
-  - line: sleeve:3.6x2.2x8.15
-    name: 304 steel compression sleeve 3.6 x 2.2 x 8.15 mm (outer x inner x length)
+  - line: sleeve:3.2x2.2x6.0
+    name: 304 steel compression sleeve 3.2 x 2.2 x 6.0 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
+      outer_dia_mm: 3.2
       inner_dia_mm: 2.2
-      length_mm: 8.15
+      length_mm: 6.0
     supplier: unknown
     part_number: unknown
-  - line: sleeve:4.5x3.2x2.5
-    name: 304 steel compression sleeve 4.5 x 3.2 x 2.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.3x2.5
+    name: 304 steel compression sleeve 4.5 x 3.3 x 2.5 mm (outer x inner x length)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
+      inner_dia_mm: 3.3
       length_mm: 2.5
     supplier: unknown
     part_number: unknown
-  - line: sleeve:4.5x3.2x1.5
-    name: 304 steel compression sleeve 4.5 x 3.2 x 1.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.3x1.5
+    name: 304 steel compression sleeve 4.5 x 3.3 x 1.5 mm (outer x inner x length)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
+      inner_dia_mm: 3.3
       length_mm: 1.5
     supplier: unknown
     part_number: unknown
@@ -455,8 +455,8 @@ parts:
         holes:
           of: L_shoulder_roll_to_yaw_combined_steel_sleeves
           mate:
-          - upper__L_roll_C047_case
-          gap_mm: 2.0
+          - upper__L_roll_STS3250_case
+          gap_mm: 2.5
           r_max_mm: 5.0
           rim_mm: 2.0
           axis_within_deg:
@@ -469,7 +469,7 @@ parts:
       holes:
         of: L_shoulder_roll_to_yaw_combined_steel_sleeves
         mate:
-        - upper__L_yaw_C047_case
+        - upper__L_yaw_STS3250_case
         gap_mm: 2.0
         r_max_mm: 5.0
         rim_mm: 2.0
@@ -656,7 +656,7 @@ parts:
             holes:
               of: L_shoulder_roll_to_yaw_combined_steel_sleeves
               mate:
-              - upper__L_roll_C047_case
+              - upper__L_roll_STS3250_case
               gap_mm: 3.0
               r_max_mm: 5.0
               rim_mm: 2.0
@@ -680,63 +680,63 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.5x2.4x3
-    name: 304 steel compression sleeve 3.5 x 2.4 x 3 mm (outer x inner x length)
+  - line: sleeve:3.2x2.2x1.3
+    name: 304 steel compression sleeve 3.2 x 2.2 x 1.3 mm (outer x inner x length; modelled 1.29)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.5
-      inner_dia_mm: 2.4
-      length_mm: 3.0
+      outer_dia_mm: 3.2
+      inner_dia_mm: 2.2
+      length_mm: 1.3
     supplier: unknown
     part_number: unknown
-  - line: sleeve:3.6x2.2x7.95
-    name: 304 steel compression sleeve 3.6 x 2.2 x 7.95 mm (outer x inner x length)
+  - line: sleeve:3.2x2.2x6.8
+    name: 304 steel compression sleeve 3.2 x 2.2 x 6.8 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
+      outer_dia_mm: 3.2
       inner_dia_mm: 2.2
-      length_mm: 7.95
+      length_mm: 6.8
     supplier: unknown
     part_number: unknown
-  - line: sleeve:3.6x2.2x8.15
-    name: 304 steel compression sleeve 3.6 x 2.2 x 8.15 mm (outer x inner x length)
+  - line: sleeve:3.2x2.2x6.0
+    name: 304 steel compression sleeve 3.2 x 2.2 x 6.0 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
+      outer_dia_mm: 3.2
       inner_dia_mm: 2.2
-      length_mm: 8.15
+      length_mm: 6.0
     supplier: unknown
     part_number: unknown
-  - line: sleeve:4.5x3.2x2.5
-    name: 304 steel compression sleeve 4.5 x 3.2 x 2.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.3x2.5
+    name: 304 steel compression sleeve 4.5 x 3.3 x 2.5 mm (outer x inner x length)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
+      inner_dia_mm: 3.3
       length_mm: 2.5
     supplier: unknown
     part_number: unknown
-  - line: sleeve:4.5x3.2x1.5
-    name: 304 steel compression sleeve 4.5 x 3.2 x 1.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.3x1.5
+    name: 304 steel compression sleeve 4.5 x 3.3 x 1.5 mm (outer x inner x length)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
+      inner_dia_mm: 3.3
       length_mm: 1.5
     supplier: unknown
     part_number: unknown
@@ -816,10 +816,12 @@ assembly:
     part:
     - R_shoulder_roll_to_yaw_combined
     - R_shoulder_roll_to_yaw_combined_steel_sleeves
-    - upper__R_yaw_C047_case
+    - upper__R_yaw_STS3250_case
+    - upper__R_yaw_STS3250_shaft
+    - upper__R_yaw_STS3250_horn
     with:
     - R_shoulder_u_yaw_case_screw_*
-    - upper__R_yaw_case_washer*
+    - upper__R_yaw_central_rocker_M3x6
     - upper__R_yaw_case_spacer*
     direction:
     - -0.164
@@ -835,10 +837,12 @@ assembly:
     part:
     - L_shoulder_roll_to_yaw_combined
     - L_shoulder_roll_to_yaw_combined_steel_sleeves
-    - upper__L_yaw_C047_case
+    - upper__L_yaw_STS3250_case
+    - upper__L_yaw_STS3250_shaft
+    - upper__L_yaw_STS3250_horn
     with:
     - L_shoulder_u_yaw_case_screw_*
-    - upper__L_yaw_case_washer*
+    - upper__L_yaw_central_rocker_M3x6
     - upper__L_yaw_case_spacer*
     direction:
     - 0.164
@@ -862,8 +866,8 @@ assembly:
     after:
     - final_body:s002
     status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via upper__L_pitch_C047_case); direction: toward the centroid of placed
-      neighbours (upper__L_pitch_C047_case, upper__R_pitch_C047_case), snapped to the nearest axis; direction searched (six axes vs the seeded
+    derived: 'graph order, fastened distance 10 from what is present (via upper__L_pitch_STS3250_case); direction: toward the centroid of placed
+      neighbours (upper__L_pitch_STS3250_case, upper__R_pitch_STS3250_case), snapped to the nearest axis; direction searched (six axes vs the seeded
       [0.0, 0.0, 1.0]): path contact 60.0 -> 0.0 mm out, seat released True -> True, max overlap 4566.0 -> 0.0 mm3; moved after s003 (its part
       center_back_shell blocked that screw''s driver path, 15.268 mm3)'
   - id: final_body:p005

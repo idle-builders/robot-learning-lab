@@ -257,12 +257,28 @@ CANDIDATE = OUT / "assembly-parts-shoulder-u.json"
 STS_STEP = ROOT / "artifacts/robot/actuators/interfaces/sources/feetech_sts3250.step"
 TODAY = "artifacts/cove50-strength/complete-fdm-body-20261106/parts"
 S1, S2 = "R_shoulder_pitch_to_roll_combined", "R_shoulder_roll_to_yaw_combined"
-IDLER = "upper__R_roll_C047_rear_idler"
+IDLER = "upper__R_roll_STS3250_idler"
+# The shoulder servos (pitch, roll, yaw; T-rvhrzk 2026-11-28, owner: "the C047 is not used any more"): the body carries
+# the Feetech STS3250 (strong tier, ST-3250-C001) as its own STEP members, placed with the transform registered on the old
+# C047 meshes of the input manifest (robot/body/fastening/interfaces.py, fit rms 0.04 mm: the two share the case CAD):
+# case = the STEP's case solids (exterior 0-2, case screws 3-8); horn = horn (11); shaft = the output shaft (9; 10
+# duplicates it) less the horn (the STEP models the horn's spline on the shaft as an 8.2 mm3 overlap), on the horn's link:
+# it turns with the horn and takes the rocker screw; idler = idler (12) where the joint uses one (pitch, roll; the yaw
+# idler stays in its bag). Every member goes on with its case's transform; horn and idler are turned about the output
+# axis to their registered holes.
+SERVO_JOINTS = ("pitch", "roll", "yaw")
+SERVO_MEMBERS = {"case": (0, 1, 2, 3, 4, 5, 6, 7, 8), "horn": (11,), "shaft": (9,), "idler": (12,)}
+SHAFT, HORN = 9, 11
+OLD_MEMBER = {"case": "C047_case", "horn": "C047_main_horn", "shaft": "C047_main_horn", "idler": "C047_rear_idler"}
+SHAFT_ROLE = "servo_output_shaft"   # not a servo role class: the registration fits horns and idlers only
+
+
+def servo_name(s, j, m):
+    return f"upper__{s}{j}_STS3250_{m}"
 ROLL_XZ = (106.0, 360.0)
 
 # Stage 1 (body frame, mm)
-PITCH_KEEP_X = 86.0                    # today's part kept for x <= this: the pitch horn interface, unchanged
-BAR_X, BAR_Z = (86.0, 90.0), (346.0, 370.0)   # today's straight bar (kept as the reference section: 4 x 24 = 96 mm2)
+BAR_X, BAR_Z = (86.0, 90.0), (346.0, 370.0)   # the first straight bar (kept as the reference section: 4 x 24 = 96 mm2)
 # Explore D (owner 2026-11-23, "hug tight"): the bar is an arc concentric with the roll axis, so that, turning with the pitch
 # link about the roll axis, it sweeps a thin shell of revolution (rho ARC_R .. ARC_R + ARC_T) that a closed cover can hug.
 # psi = angle about the roll axis from +z toward +x (deg, body frame at standing). ARC_R = the roll servo case's largest
@@ -271,80 +287,127 @@ BAR_X, BAR_Z = (86.0, 90.0), (346.0, 370.0)   # today's straight bar (kept as th
 ARC_R, ARC_T = 15.9, 2.9               # inner radius, radial thickness (section 2.9 x 37.4 mm arc length = 108 mm2 >= 96); 3.5
                                        # gave a hood 0.6 mm too deep for the torso (pitch servo face x 80.5)
 ARC_PSI = (-125.0, 0.0)                # the arc's span about the roll axis (the pitch hub sits at psi -137 .. -75)
-ARC_FILLET = 1.0                       # 2D corner radius of the arc section
-HORN_FACE_Y = 23.68                    # outer face of the roll horn mesh (the defined hole opening is 23.28)
-HORN_ARM_T = 4.6                       # horn arm 23.68 .. 28.28: stack 5.0 from the hole opening -> M3x8 at reference engagement
+HORN_FACE_Y = 23.284                   # outer face of the STS3250 roll horn (= its defined hole openings; the old C047 mesh: 23.68)
+HORN_ARM_T = 4.98                      # horn arm 23.284 .. 28.274: stack 4.99 (catalogue sleeve 5.0 less 0.01, so the screw reads 2.51 of 2.5, not 2.49) -> M3x8 engages the horn's 2.5 mm past its point
 IDLER_FACE_Y = -13.33                  # idler outer face (official STEP, registered case transform)
-IDLER_ARM_T = 3.4                      # idler arm -13.33 .. -16.73: stack 3.4 -> M3x6 at reference engagement
-HUB_R = 12.0                           # arm hub about the roll axis (bolt circle r 7 + sleeve r 2.25 + 2.75 wall)
-HORN_CENTRE_R = 3.2                    # rocker screw head (dia 5.7) inside the horn arm
-IDLER_CENTRE_R = 3.6                   # idler shaft stub (r <= 3.0, to y -14.13): 0.6 mm radial clearance
-PITCH_BORE_R, PITCH_CENTRE_R = 3.35, 3.1   # today's pitch-screw head counterbores / rocker-screw head pocket
-PITCH_YZ_C = (9.0, 352.0)              # pitch axis (along x); the 4 pitch sleeves sit on r 7 about it (x 82.625 .. 85.0)
-PITCH_SLEEVE_X = (82.625, 85.0)        # today's pitch sleeves: entry end on the horn face, exit plane = counterbore floor
-PITCH_HUB_R = 13.5                     # solid hub disc about the pitch axis, x 82.625 .. bar end: counterbore r 3.35 at r 7
-                                       # + 3.15 wall; fills the kept B-rep's breakout at sleeve 2 (y 16) and its cheek pocket
-                                       # (inner arc r 12.7 .. 13.0 at x > 85.4, which left a 0.04 mm gap at r 12.1)
-PITCH_ROCKER_TOP_X = 84.6              # rocker-screw head pocket r 3.1 up to here (head x 82.625 .. 84.275); above it only a
-PITCH_DRIVER_R = 1.6                   # hex-key channel (blade dia 3.0) to the bar face: 2.05 mm wall to each counterbore
-                                       # (the r 3.1 hole carried through the bar left 0.55 mm walls)
+IDLER_ARM_T = 3.39                     # idler arm -13.33 .. -16.72: stack 3.395 from the hole opening (-13.325) -> M3x6 engages 2.105 of 2.1
+HUB_R = 12.5                           # arm hub about the roll axis: bolt circle r 7 + 5.0 (the press spacer's dia 10 counter face
+                                       # round each sleeve lies on the arm's flat face) + 0.5 (its edge rounding); was 12.0
+HUB_JOIN_R = 2.0                       # 2D fillet where the arm's hub disc meets the fan
+HORN_CENTRE_R = 3.0                    # through hole for the roll rocker screw (M3 button dk 5.7, driven through the horn arm at
+                                       # its assembly step): 0.15 radial
+IDLER_CENTRE_R, IDLER_POCKET_Y = 3.45, -14.73   # blind pocket over the idler shaft stub (r <= 3.0, to y -14.13): 0.45 mm
+                                       # radial, 0.6 axial running clearance (was a r 3.6 through hole: 1.17 mm boss wall to
+                                       # the idler sleeves at r 7)
+# the roll horn sleeve bores (horizontal) are teardrops toward print up, apex rounded 0.5 (1.28 mm left to the centre hole;
+# a roof cut flat read as a floating ceiling); the idler ones stay round (a roof there reaches within 1.0 mm of the idler pocket)
+PITCH_BORE_R, PITCH_CENTRE_R = 3.35, 2.95  # pitch-screw washer / head counterbores, rocker-screw head pocket (the head's seat:
+                                       # 0.1 radial, 0.03 axial; its roof corner stays sharp on the head, a rounding there read
+                                       # 0.82 mm to the counterbore floors)
+PITCH_YZ_C = (9.0, 352.0)              # pitch axis (along x); the 4 pitch sleeves sit on r 7 about it
+PITCH_SLEEVE_X = (82.225, 82.225 + 2.49)  # HORN_SLEEVE_L long (catalogue 2.5 less 0.01): entry end on the STS3250 pitch horn
+                                       # face (x 82.222 .. 82.224, not quite plane), exit plane = counterbore floor
+PITCH_HUB_R = 12.5                     # hub disc about the pitch axis: counterbore r 3.35 at r 7 + 2.15 wall; 1.8 mm clear of
+                                       # the horn arm's inner face (13.5 left a 0.8 mm slit to it)
+PITCH_HUB_X1 = 91.0                    # hub end face: past the arc's lower end (outer corner x 90.6), so it meets the arc's end
+                                       # face at 55 deg (an end at x 90 met the arc's outer face at 31 deg: a knife-edge gap);
+                                       # an end past the arc's inner corner (x 92.98, burying it) is not filleted by OCC
+PITCH_ROCKER_ROOF_X = (84.30, 84.845)  # rocker-screw head pocket r PITCH_CENTRE_R (bed face .. 84.30; head r 2.85 to x 84.27),
+                                       # then a conical roof 22 deg off the bed plane (68 deg overhang, limit 70) into
+PITCH_DRIVER_R = 1.6                   # the hex-key channel (blade dia 3.0) to the hollow: the roof's normal reaches the
+                                       # counterbore floor corners 1.47 mm off (a flat roof at x 84.6 left 0.69 mm and floated)
+PITCH_BED_CHAMFER = 0.25               # 45 deg entry chamfer of the pitch sleeve bores on the bed face (elephant foot)
 PITCH_BORE_THROUGH = 5.0               # counterbores and channel end this far past the arc's inner radius (x rx - ARC_R + 5):
-                                       # through the arc bar into the hollow over their whole section; at + 1.0 the two at z 352
-                                       # stopped inside the bar (x 89.0 .. 92.3 there) and left a skin 0.04 .. 1.2 mm thick in
-                                       # the heads' way (T-rvhrzk 2026-11-28: walls 0.037 mm, 89.5 mm2 under one line)
-M3_SLEEVE = (2.25, 1.60)               # 304 sleeve 4.5 x 3.2 (r outer, r bore); cut = outer radius, as the hip roll-flip
-M2_SLEEVE = (1.80, 1.10)               # 304 sleeve 3.6 x 2.2 for the M2 case holes (as the hip roll-case sleeves; a 3.2 bore
+                                       # through the arc bar into the hollow over their whole section
+# Rounding by construction (design kit, owner 2026-11-29: no sharp edges exposed)
+S1_EDGE_R = 0.8                        # convex edges (arm outlines, arc ends, hub rims)
+S1_ROOT_R = 1.2                        # arm-to-arc root (2D, in the U section) and the pitch hub's root on the arc
+S1_HUB_ROOT_R = 1.2                    # the pitch hub's root on the arc
+S1_BAR_EDGE_R = 1.0                    # the arc bar's outer corners (2D, in the U section)
+S1_BED_EDGE_R = 0.3                    # the pitch hub's rim on the bed face: within the first layer (no support under it)
+S1_HOLE_EXIT_R = 0.5                   # counterbore / channel exits into the hollow and out of the hub's end face (0.3 left
+                                       # 0.22 mm2 faces where they cross the hub's root on the arc)
+S1_FLOOR_R = 0.3                       # counterbore floor corner (clear of the DIN 433 washer, r 3.0) and pocket floors 0.5
+PITCH_SLEEVE = (2.25, 1.65)            # 304 sleeve 4.5 x 3.3 under the pitch horn screws (as before)
+M3_SLEEVE = (2.25, 1.65)               # 304 sleeve 4.5 x 3.3 (r outer, r bore; cut from 4.5 x 0.6 tube, T-rvhrzk 2026-11-29); cut = outer radius, as the hip roll-flip
+M2_SLEEVE = (1.60, 1.10)               # 304 sleeve 3.2 x 2.2 (cut from 3.2 x 0.5 tube) for the M2 case holes (was 3.6 x 2.2; a 3.2 bore
                                        # leaves an M2 button head (dk 3.5) 0.15 mm of bearing ring)
 
 # Stage 2 (canonical STS3250 case frame: output axis along +y through (x -25.5, z 0); case x -35.61..9.61, z +-12.36;
-# +y face 6.4 at the strips |z| > 10, raised panel 7.5; -y face -25.6 at the strips, raised panel -27.5 over x -9..4.5)
-G_PY = (7.6, 14.6)                     # +y arm: 0.1 mm above the raised panel, 7.0 thick (outward): stack 8.4 -> M2x12
-G_NY = (-33.6, -27.6)                  # -y arm: 0.1 mm off the raised panel, 6.0 thick (outward): stack 8.2 -> M2x12
-G_ROOT_R = (1.2, 1.5)                  # arm-to-plate root fillets inside the U (+y, -y), along the case's far end edges:
-                                       # +y clears the case's end chamfer by ~0.4 mm, -y the case face (y -25.6 there) by 0.5
-G_X = (-1.5, 15.0)                     # arm extent along the case (far holes at x 3.49: sleeve r 1.8 + 3.2 wall toward the
-                                       # horn; far end face at 9.61: the arms run 5.4 mm past it, their corners buried in the plate)
-G_Z = (-14.6, 14.66)                   # arm extent across the case (far holes at z +-10.25: sleeve r 1.8 + 2.55 wall); the +z
-                                       # edge is slanted (see G_BORE_CLEAR), G_Z[1] only bounds the root fillet blocks
-G_ARM_R = 3.0                          # arm corner radius (2D)
-G_BORE_CLEAR = 0.5                     # the arms' slanted +z edge: clearance to the head / driver bore at (v +10.25, w 32.75)
-# No separate bar on the case side face z +12.36 (the first green had one at z 12.66 .. 16.66): there it occupies yaw-local
-# v ~7.6 .. 11.6 at n 20.6 .. 24.5, where today's PA2x9.2 heads of the two outer yaw sites sit (v 8.35 .. 12.15); the
-# plate under the case's far end face is the U's bar.
+# +y face 6.4 at the strips |z| > 7.3, raised panel 7.5 over |z| < 6.7; -y face -25.6, raised panel -27.5 over x -9..4.5,
+# |z| < 9; far end face x 9.61, flat over y -25..4, |z| < 10.5)
+# The green U is one U section in the case's (x, y) plane (two arms on the case's y faces, the bar = the plate across the
+# far end) extruded along z, cut to each arm's side outline in (x, z) and to the plate bottom (the yaw-local plane n
+# PLATE_N[0], the bed); every profile is rounded in 2D and the body's remaining edges (all convex) in one fillet call
+# before any cut (T-rvhrzk 2026-11-29: rounding by construction, no fillet pass on the finished part).
+G_IN = (7.62, -27.62)                  # arm inner faces (+y, -y): 0.12 mm off the raised panels; the case strips (6.40,
+                                       # -25.60) under the far holes are reached by a loose steel spacer per screw (ROLL_SPACER)
+G_NY_OUT = -33.62                      # -y arm outer face (6.0 thick: sleeve 6.0 + spacer 2.0 = stack 8.0 -> M2x12)
+                                       # +y outer face = the rear cover pad plane (shoulder_shells MOUNTS rear boss face, case
+                                       # y ~14.39): the cover pad bears on the U's own face, no recess (stack 6.8 + 1.2)
+ROLL_SPACER = (1.2, 2.0)               # +y, -y: 304 tube 3.2 x 2.2 cut to length (the sleeve stock), between the sleeve's inner
+                                       # end (the arm's inner face) and the case strip, 0.02 off it: the sleeve's exit plane is
+                                       # the arm's flat inner face (press support), the stack stays steel to the case
+G_ROOT_R = (1.2, 1.5)                  # arm-to-plate roots inside the U (+y, -y; 2D, in the U section): +y clears the case's
+                                       # end rounding, -y the case face (y -25.6 there) by 0.5
+G_TIP_X = -1.5                         # arm tips (case x); the far holes at x 3.5 / 7.25, z +-10.25 keep a dia 10 flat face round them
+G_Z_LO = -15.4                         # both arms' and the plate's -z / -v end: 5.15 mm past the far holes (dia 10 press face)
+G_NY_Z_HI = 15.6                       # -y arm's +z edge (the cover is >= 3.7 mm off it)
+G_ARM_R = 3.0                          # arm tip corner radius (2D)
+G_CORNER_R = 1.5                       # corner of the plate top and its +v end (2D); the concave corner where an arm's +z edge meets the plate top is a 3D fillet G_ROOT_R
+G_BORE_CLEAR = 0.5                     # the +y arm's slanted +z edge: clearance to the head / driver bore at (v +10.25, w 32.75)
+G_EAR_R, G_EAR_JOIN_R = 5.0, 1.5       # -y arm: ear round the front cover mount's axis (the boss r 4.5 reached x -4.3, past
+                                       # the tip), its corners and its joins to the tip edge rounded in 2D
+G_REAR_EAR_R = 4.5                     # +y arm: disc round the rear cover mount's axis from its boss back face out (the old boss r)
+G_PAD_R = 4.5                          # front cover pad: a disc r 4.5 on the -y arm's outer face out to the cover pad plane,
+G_PAD_RAMP_R = 1.0                     # its underside (toward the bed) a 45 deg ramp back into the arm (prints without support)
+G_EDGE_R, G_BED_R = 0.8, 0.3           # convex edges of the body; edges on the bed (plate bottom, within the first layers)
+G_MOUTH_R = 0.3                        # cutter mouths (bores, slots, pockets), sleeve bore ends too (within the press face tolerance)
+G_POCKET_R = 0.4                       # inner edges of the nut slots and the yaw pad pocket (the cutters' own edges, filleted)
 G_END_GAP = 0.3                        # plate top = the plane 0.3 mm below the case far end face (x 9.61)
 G_END_PLANE = 9.61 + G_END_GAP
 # Yaw clamp: today's interface (assemble_complete_fdm_body stage 2). Yaw-local frame: origin YAW_P, v = YAW_V, w = +y (from
-# YAW_P), n = YAW_N. 4 PA2 sites at v +-10.25, w 8.30 / 32.75; sleeves dia 3.5 x 2.4 at n 17.575 .. 20.575 (today's STEP),
-# spacers n 16.57 .. 17.58 on the yaw case tabs, washers / heads on n 20.575. Yaw case top (measured, mesh): n <= 16.6 at the
-# tabs, a raised pad v +-9.13, w 18.11 .. 29.59 to n 18.48, an axis boss r 3.0 at (0, 0) to n 19.18.
+# YAW_P), n = YAW_N. 4 M2 sites at v +-10.25, w 8.30 / 32.75: spacers n 16.575 .. 17.575 on the yaw case tabs, the plate's
+# sleeves from its bottom (the bed) n 17.575 up, heads on the sleeves in counterbores run up as the driver channels. Yaw case
+# top (measured, mesh): n <= 16.6 at the tabs, a raised pad v +-9.13, w 18.11 .. 29.59 to n 18.48, an axis boss r 3.0 at
+# (0, 0) to n 19.18.
 YAW_P = np.array([127.0, -10.0, 306.0])
 YAW_N = np.array([-0.1643989873053573, 0.0, 0.9863939238321437])
 YAW_V = np.array([0.9863939238321437, 0.0, 0.1643989873053573])
 YAW_SITES = [(u, w) for u in (-10.25, 10.25) for w in (8.30, 32.75)]
-PLATE_N = (17.575, 30.0)               # plate: bottom = today's saddle bottom (sleeve / spacer interface); top = the end-face
-                                       # plane (2.7 mm thick at the -v end .. 7.9 at +v; the old cap at n 22 is gone)
-PLATE_V = (-24.0, 14.0)                # +v: 1.5 mm wall around the head pockets at v 10.25; -v: run out past the arms and
-                                       # cut flush with their -z face (case z G_Z[0]), so the plate spans the whole arm
-PLATE_R = 3.0                          # plate corner radius (2D)
+# yaw clamp (T-rvhrzk 2026-11-29): sleeve 1.5 (was 3.0: the two heads at v -10.25 stood 0.9 mm into the roll case's far end
+# face, 3.6 / 0.7 mm3): spacer 1.0 + sleeve 1.5 + the hole's 0.2 mm lead-in = 2.7 -> M2x6 engages 3.3 of 3.0; head top n
+# 20.375, 0.57 mm under the case end face
+YAW_CASE_N = 16.575                    # the yaw case strip face (n), under the 1.0 mm spacers
+YAW_SLEEVE = (1.60, 1.10)              # 304 sleeve 3.2 x 2.2 (r outer, r bore; 3.2 x 0.5 tube)
+YAW_SLEEVE_L = 1.29                     # catalogue 1.3 less 0.01 (as the blue U horn sleeves): spacer 1.0 + 1.29 + 0.2 lead-in -> M2x6
+                                       # engages 3.01 of 3.0 (1.5 read 2.8); the counterbore floor ring stays 1.27 thick (2 lines)
+PLATE_N = (17.575, 30.0)               # plate: bottom = the sleeve / spacer interface (the bed); top = the end-face plane
+PLATE_V_HI = 14.0                      # +v end: 1.5 mm wall around the head pockets at v 10.25 (-v end: G_Z_LO)
 POCKET = dict(v=(-9.55, 9.55), w=(17.8, 29.9), n_top=19.0, r=1.5)   # clears the yaw case's raised pad by 0.3..0.5 mm
-AXIS_HOLE_R = 3.45                     # today's centre clearance over the yaw case axis boss (r 3.0)
-SLEEVE_BORE_R = 1.79                   # today's bore for the 3.5 x 2.4 yaw sleeves
-HEAD_POCKET_R = 2.25                   # head counterbore r (PA2x9.2 head dk 3.5) from n 20.555 as today, run up to n 60 as
-                                       # the driver channel too (PH0 blade dia 3.0): one bore, no steps; under the case it
-                                       # leaves through the plate top, under the +y arm it runs through the arm and breaks
-                                       # its inner face at 61 deg (a dia 3.2 channel would leave a 47 deg wedge)
+AXIS_HOLE_R = 3.45                     # centre clearance over the yaw case axis boss (r 3.0)
+SLEEVE_BORE_R = 1.60                   # bore of the 3.2 x 2.2 yaw sleeves
+BED_CHAMFER = 0.3                      # 45 deg entry chamfer of the yaw sleeve bores on the bed (elephant foot)
+HEAD_POCKET_R = 2.1                    # head counterbore r (M2 ISO 7380 dk 3.8; 2.25 left 1.12 mm to the yaw pad pocket) from the sleeve top - 0.02, run up to n 60 as
+                                       # the driver channel too: one bore; floor corner rounded 0.3. Under the case it leaves
+                                       # through the plate top; under the +y arm (v -10.25, w 32.75) it runs along the arm's
+                                       # inner face as a groove open toward the case (no knife edge where it breaks the face)
+HEAD_FLOOR_R = 0.3
+YAW_HEAD_K = 1.3                       # M2 ISO 7380 head height (the counterbore runs 0.3 past it)
+DRIVER_R = 1.75                        # driver channel above the counterbores (hex 1.3 precision driver swept dia 3.0, tools.json)
+POCKET_ROOF_R = 1.0                    # yaw pad pocket roof rounding
+TEAR_TIP_R = 0.25                      # teardrop apex rounding (a 0.5 apex reads as a > 1 mm2 flat ceiling over the 6-7 mm bores)
+SCREW_BORE_R_M3 = 1.7                  # cover mounts: M3 clearance for the screw tip past the nut
+G_EAR_X0, G_EAR_T = -2.0, 0.9         # the ear's outer face 0.7 mm proud of the -y arm's from case x -2.0 (1.3 mm over the nut
+                                       # slot where the pad does not cover it; 1.2 mm off the cover)
+G_EAR_UP = 3.0                         # -y arm ear: x .. x_mount - G_EAR_R, z_mount - G_EAR_R .. + G_EAR_R + G_EAR_UP (the nut slot opens
+                                       # 20 deg off -x toward +z: walls >= 1.6 beside it)
 
 
 # B-rep building pieces: design_kit.connector (docs/design/design-kit.md section 3); the names here stay for the
 # builders that use them (shoulder_shells.py)
 occ_box, occ_cyl, _bool, largest = KC.box, KC.cyl, KC.boolean, KC.largest
 transformed, mirror_x, sleeve = KC.transformed, KC.mirror_x, KC.sleeve
-
-
-def _common_mod():
-    sys.path.insert(0, str(ROOT / "robot/body/leg"))
-    import common as C   # fillet_2d_face, extrude_xy_to_y, make_captive_nut_pocket (read-only use)
-    return C
 
 
 def today_step(name):
@@ -375,59 +438,241 @@ def registered(man=None):
     return T, holes, {r["part"]: {k: r[k] for k in ("fit_rms_mm", "modelled_with", "hole_snap")} for r in iface["instances"] if r["part"] in need}
 
 
-def build_idler(T):
+def _ortho(T):
+    T = np.array(T, float); U, _, Vt = np.linalg.svd(T[:3, :3]); T[:3, :3] = U @ Vt
+    return T
+
+
+_REG = {}   # the transforms registered on the old C047 meshes (servo_transforms)
+
+
+def servo_transforms():
+    """{(side, joint, member): 4x4} for the shoulder servos: each member's transform registered on its old C047 mesh in the
+    input manifest; the roll idler (none there) and a missing idler take their case's transform."""
+    sys.path.insert(0, str(ROOT / "robot/body/fastening"))
+    import interfaces as I
+    man = json.loads(MANIFEST.read_text())
+    old = {f"upper__{s}{j}_{OLD_MEMBER[m]}": (s, j, m) for s in ("R_", "L_") for j in SERVO_JOINTS for m in SERVO_MEMBERS
+           if m != "shaft"}
+    sub = dict(man, parts=[p for p in man["parts"] if p["name"] in old])
+    iface = I.instances(F.Body(sub), sub)
+    reg = {old[r["part"]]: _ortho(r["transform"]) for r in iface["instances"] if r["part"] in old}
+    _REG.clear(); _REG.update(reg)
+    defs = json.loads(I.DEFS.read_text())["motors"]["STS3250"]
+    o_c, a_c = (np.array(v, float) for v in defs["output_axis"])
+    # every member goes on with its case's transform (the STEP is one consistent servo; the members' own fits may come out
+    # mirrored or a few 0.1 mm off and then overlap the case), the horn and idler turned about the output axis to where
+    # their registered holes are (the U's sleeve sites were built on those holes)
+    T = {}
+    for (s, j, m), Tm in reg.items():
+        if m != "case":
+            continue
+        T[(s, j, m)] = Tm
+        T[(s, j, "shaft")] = Tm
+        for mem in ("horn", "idler"):
+            if (s, j, mem) not in reg and not (mem == "idler" and j in ("pitch", "roll")):
+                continue
+            Tr = reg.get((s, j, mem))
+            if Tr is None:
+                T[(s, j, mem)] = Tm; continue
+            hs = [np.array(h["opening_mm"], float) for h in defs["mount_holes"] if h["member"] == mem]
+            want = [Tr[:3, :3] @ h + Tr[:3, 3] for h in hs]
+            best = None
+            for th in np.arange(0.0, 360.0, 0.05):
+                Rz = _axis_rot(o_c, a_c, th)
+                Tc = Tm @ Rz
+                got = [Tc[:3, :3] @ h + Tc[:3, 3] for h in hs]
+                e = sum(min(float(np.linalg.norm(g - w)) for w in want) for g in got)
+                if best is None or e < best[0]:
+                    best = (e, Tc, th)
+            T[(s, j, mem)] = best[1]
+    return T
+
+
+def _axis_rot(o, a, deg):
+    """4x4 rotation by deg about the line through o along a."""
+    a = a / np.linalg.norm(a); t = np.radians(deg)
+    K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+    R = np.eye(3) + np.sin(t) * K + (1 - np.cos(t)) * K @ K
+    M = np.eye(4); M[:3, :3] = R; M[:3, 3] = o - R @ o
+    return M
+
+
+def build_servos(Ts):
+    """STS3250 STEP members placed for every shoulder servo (Ts = servo_transforms()): {(side, joint, member): [solids]}."""
     from build123d import import_step
-    return transformed(import_step(str(STS_STEP)).solids()[12], T)
+    sol = import_step(str(STS_STEP)).solids()
+    out = {}
+    for (s, j, m), T in Ts.items():
+        if m == "shaft":   # less the horn as placed (turned to its holes), so the two only touch
+            out[(s, j, m)] = [largest(_bool("cut", transformed(sol[SHAFT], T), [transformed(sol[HORN], Ts[(s, j, "horn")])]))]
+            continue
+        out[(s, j, m)] = [transformed(sol[i], T) for i in SERVO_MEMBERS[m]]
+    return out
 
 
-def build_stage1(holes):
-    """Blue U (pitch link): today's pitch interface + bar along y at x 86..90 + horn / idler arms, and a solid pitch hub
-    disc (r PITCH_HUB_R about the pitch axis, horn face .. bar face) around today's 4 pitch sleeve sites."""
+def sts_case_mesh(T):
+    """The STS3250 case solids under T as one mesh (the faces the green U sleeves run on to)."""
+    import trimesh
+    from build123d import import_step
+    sol = import_step(str(STS_STEP)).solids()
+    ms = []
+    for i in SERVO_MEMBERS["case"]:
+        v, f = transformed(sol[i], T).tessellate(0.02, 0.1)
+        ms.append(trimesh.Trimesh([(p.X, p.Y, p.Z) for p in v], f))
+    return trimesh.util.concatenate(ms)
+
+
+def pitch_horn_holes(Ts):
+    """Body-frame openings of the R pitch horn's 4 defined holes (horn+y.1-4) under its placed transform."""
+    sys.path.insert(0, str(ROOT / "robot/body/fastening"))
+    import interfaces as I
+    T = Ts[("R_", "pitch", "horn")]
+    return [T[:3, :3] @ np.array(h["opening_mm"], float) + T[:3, 3]
+            for h in json.loads(I.DEFS.read_text())["motors"]["STS3250"]["mount_holes"] if h["member"] == "horn"]
+
+
+def build_stage1(holes, pitch_holes):
+    """Blue U (pitch link), built from design-kit pieces and rounded while it is built (no fillet pass afterwards):
+
+      U        the arms and the arc bar in one piece: the U section in (rho, y) about the roll axis (idler arm, arc bar
+               rho ARC_R .. ARC_R + ARC_T, horn arm), its outer corners and its two roots rounded in 2D, revolved over
+               ARC_PSI; the arms' hub discs (r HUB_R about the roll axis, fan to inside the arc) extruded across each arm;
+               fused flush, faces unified, every remaining sharp edge (arm outlines, the arc's end faces) filleted in one
+               call (all convex)
+      pitch    a disc about the pitch axis (horn face .. PITCH_HUB_X1), its two rims rounded in 2D (bed side within the first
+      hub      layer), less the roll case's running space (rho < ARC_R: flush with the arc's inner face); fused, its root on
+               the arc filleted
+      cutters  solids of revolution with rounded floors / roofs: the 4 pitch sleeve bores, their washer / head counterbores
+               through the arc into the hollow (floors rounded clear of the washers), the pitch sleeve bores' 45 deg bed
+               chamfer, the rocker head pocket with a conical roof into the hex-key channel, the 4 + 4 roll horn (teardrops
+               toward print up) / idler sleeve bores, the roll rocker hole, a blind pocket over the idler stub; the
+               counterbore, channel, rocker-hole and horn-bore exits filleted
+    Sharp edges are left on mating faces (sleeve bores, the horn / idler seats) and on the rocker head pocket's roof corner
+    (a seat round the head; rounding it thins the wall to the counterbore floors to 0.8 mm)."""
     rx, rz = ROLL_XZ
     hy0, hy1 = HORN_FACE_Y, HORN_FACE_Y + HORN_ARM_T
     iy1, iy0 = IDLER_FACE_Y, IDLER_FACE_Y - IDLER_ARM_T
-    # 1. pitch interface: today's B-rep for x <= 86 (pitch cheek, bosses, ring, the 4 sleeve bores, counterbores)
-    keep = largest(_bool("common", largest(today_step(S1)), [occ_box(80.0, PITCH_KEEP_X, -30, 40, 330, 380)]))
-    # 2. bar: an arc about the roll axis (rho ARC_R .. ARC_R + ARC_T over ARC_PSI), from the idler arm's outer face to the
-    # horn arm's outer face
     ro = ARC_R + ARC_T
-
-    bar = KC.extrude_y(KC.arc_band(rx, rz, ARC_R, ARC_T, *ARC_PSI, corner_r=ARC_FILLET), iy0, hy1)
-    # 3. arms (x-z profile): hub r HUB_R about the roll axis + the fan out to the arc's outer radius over ARC_PSI
-    prof = KC.hub_fan(rx, rz, HUB_R, ro, *ARC_PSI, r=2.0, r_inner=4.0)
-    arm_h = KC.extrude_y(prof, hy0, hy1)
-    arm_i = KC.extrude_y(prof, iy0, iy1)
-    # 4. pitch hub: a solid disc about the pitch axis from the horn face to x BAR_X[1] (fills the kept B-rep's breakout at
-    # sleeve 2 and its open counter faces), then cut back to the arc's inner radius between the arms (nothing of the pitch
-    # link reaches inside rho ARC_R there: the roll case turns in it); the sleeve bores, counterbores and centre are cut below
     py, pz = PITCH_YZ_C
-    hub = occ_cyl((PITCH_SLEEVE_X[0], py, pz), (BAR_X[1], py, pz), PITCH_HUB_R)
-    body = largest(_bool("fuse", keep, [bar, arm_h, arm_i, hub]))
-    cut = [occ_cyl((rx, hy0 - 1, rz), (rx, hy1 + 1, rz), HORN_CENTRE_R),
-           occ_cyl((rx, iy0 - 1, rz), (rx, iy1 + 1, rz), IDLER_CENTRE_R),
-           occ_cyl((rx, iy1, rz), (rx, hy0, rz), ARC_R)]
-    # today's pitch sleeve bores (r = sleeve OD / 2 as every other sleeve here) and head counterbores from the sleeve exit
-    # plane through the bar (driver access to the pitch horn screws; the heads pass through them)
-    for (u, v) in ((-7.0, 0.0), (0.0, 7.0), (7.0, 0.0), (0.0, -7.0)):
-        cut.append(occ_cyl((PITCH_SLEEVE_X[0] - 1.0, py + u, pz + v), (PITCH_SLEEVE_X[1], py + u, pz + v), M3_SLEEVE[0]))
-        cut.append(occ_cyl((PITCH_SLEEVE_X[1], py + u, pz + v), (rx - ARC_R + PITCH_BORE_THROUGH, py + u, pz + v), PITCH_BORE_R))
-    # rocker-screw head pocket (the horn is screwed to the servo before the U goes on), then a hex-key channel
-    cut.append(occ_cyl((80.0, py, pz), (PITCH_ROCKER_TOP_X, py, pz), PITCH_CENTRE_R))
-    cut.append(occ_cyl((PITCH_ROCKER_TOP_X, py, pz), (rx - ARC_R + PITCH_BORE_THROUGH, py, pz), PITCH_DRIVER_R))
-    sleeves, sites = [], []
+    x0, xe = PITCH_SLEEVE_X
+    x_thru = rx - ARC_R + PITCH_BORE_THROUGH
+    # 1. U: section (rho, y) = idler arm + arc bar + horn arm, from rho 2 (inside the hub discs) out to the arc's outer radius
+    sec = [(2.0, iy0), (ro, iy0), (ro, hy1), (2.0, hy1), (2.0, hy0), (ARC_R, hy0), (ARC_R, iy1), (2.0, iy1)]
+    a0 = np.radians(ARC_PSI[0])
+    U = KC.revolved((rx, 0.0, rz), (0, 1, 0), sec, rounds={1: S1_BAR_EDGE_R, 2: S1_BAR_EDGE_R, 5: S1_ROOT_R, 6: S1_ROOT_R},
+                    ref=(np.sin(a0), 0.0, np.cos(a0)), angle_deg=ARC_PSI[1] - ARC_PSI[0])
+    disc = KC.hub_fan(rx, rz, HUB_R, ARC_R - 0.9, *ARC_PSI, r=2.0, r_inner=HUB_JOIN_R)
+    U = KC.unify(largest(_bool("fuse", U, [KC.extrude_y(disc, hy0, hy1), KC.extrude_y(disc, iy0, iy1)])))
+    U = KC.round_edges(U, S1_EDGE_R, S1_ROOT_R, what="blue U arms + arc")
+    # 2. pitch hub
+    L = PITCH_HUB_X1 - x0
+    hub = KC.revolved((x0, py, pz), (1, 0, 0), [(0, 0), (PITCH_HUB_R, 0), (PITCH_HUB_R, L), (0, L)],
+                      rounds={1: S1_BED_EDGE_R, 2: S1_EDGE_R})
+    hub = largest(_bool("cut", hub, [occ_cyl((rx, iy1, rz), (rx, hy0, rz), ARC_R)]))
+    body = KC.unify(largest(_bool("fuse", U, [hub])))
+    body = KC.round_edges(body, S1_EDGE_R, S1_HUB_ROOT_R, what="blue U pitch hub root")
+    # 3. cutters
+    cut, sleeves, sites = [], [], []
+    for o in pitch_holes:     # on the pitch horn's defined holes (r 7 about the pitch axis)
+        c = PITCH_SLEEVE[0] + PITCH_BED_CHAMFER + 1.0      # entry chamfer: the cone reaches the bore radius 0.3 above the bed
+        cut.append(KC.revolved((x0 - 1.0, o[1], o[2]), (1, 0, 0), [(0, 0), (c, 0), (PITCH_SLEEVE[0], c - PITCH_SLEEVE[0]),
+                                                                   (PITCH_SLEEVE[0], xe - x0 + 1.0), (0, xe - x0 + 1.0)]))
+        cut.append(KC.revolved((xe, o[1], o[2]), (1, 0, 0), [(0, 0), (PITCH_BORE_R, 0), (PITCH_BORE_R, x_thru - xe), (0, x_thru - xe)],
+                               rounds={1: S1_FLOOR_R}))
+    # rocker-screw head pocket (the horn is screwed to the servo before the U goes on), conical roof, hex-key channel
+    t1, t2, tz = PITCH_ROCKER_ROOF_X[0] - (x0 - 1.0), PITCH_ROCKER_ROOF_X[1] - (x0 - 1.0), x_thru - (x0 - 1.0)
+    cut.append(KC.revolved((x0 - 1.0, py, pz), (1, 0, 0), [(0, 0), (PITCH_CENTRE_R, 0), (PITCH_CENTRE_R, t1), (PITCH_DRIVER_R, t2),
+                                                           (PITCH_DRIVER_R, tz), (0, tz)], rounds={3: 0.5}))
+    # horizontal holes (along y, print up +x): teardrops with the roof toward +x
+    tear = lambda o, r: KC.teardrop(o[0], o[2], r, up=(1.0, 0.0), tip_r=0.5)
     for k in range(1, 5):
         o = holes[f"STS3250.horn+y.{k}"]["opening"]
         a, b = (o[0], hy0, o[2]), (o[0], hy1, o[2])
-        cut.append(occ_cyl((o[0], hy0 - 1.0, o[2]), (o[0], hy1 + 1.0, o[2]), M3_SLEEVE[0]))
+        cut.append(KC.extrude_y(tear(o, M3_SLEEVE[0]), hy0 - 1.0, hy1 + 1.0))
         sleeves.append(sleeve(a, b, *M3_SLEEVE)); sites.append(dict(hole=f"STS3250.horn+y.{k}", clamp=a, head_face=b))
         o = holes[f"STS3250.idler-y.{k}"]["opening"]
         a, b = (o[0], iy1, o[2]), (o[0], iy0, o[2])
         cut.append(occ_cyl((o[0], iy1 + 1.0, o[2]), (o[0], iy0 - 1.0, o[2]), M3_SLEEVE[0]))
         sleeves.append(sleeve(a, b, *M3_SLEEVE)); sites.append(dict(hole=f"STS3250.idler-y.{k}", clamp=a, head_face=b))
+    cut.append(occ_cyl((rx, hy0 - 1.0, rz), (rx, hy1 + 1.0, rz), HORN_CENTRE_R))
+    Ld = (iy1 + 1.0) - IDLER_POCKET_Y
+    cut.append(KC.revolved((rx, iy1 + 1.0, rz), (0, -1, 0), [(0, 0), (IDLER_CENTRE_R, 0), (IDLER_CENTRE_R, Ld), (0, Ld)], rounds={2: 0.5}))
     part = largest(_bool("cut", body, cut))
-    # today's 4 pitch sleeves (x 82.625 .. 85.0), unchanged
-    pitch = [s for s in today_step(S1 + "_steel_sleeves").solids() if s.bounding_box().max.X < 86.0]
+    # 4. the counterbore / channel exits (out of the hub's end face, into the hollow) and the horn hole's outer edge
+    horn_o = [holes[f"STS3250.horn+y.{k}"]["opening"] for k in range(1, 5)]   # the teardrop bores' outer mouths too
+    axes = [(np.array([o[1], o[2]]), PITCH_BORE_R) for o in pitch_holes] + [(np.array([py, pz]), PITCH_DRIVER_R)]
+    exit_edge = lambda m: ((m[0] > xe + 0.5 and min(abs(np.linalg.norm(m[1:] - c) - r) for c, r in axes) < 0.05)
+                           or (m[1] > hy1 - 0.05 and np.hypot(m[0] - rx, m[2] - rz) < HORN_CENTRE_R * 1.5)
+                           or (m[1] > hy1 - 0.05 and any(np.hypot(m[0] - o[0], m[2] - o[2]) < 3.5 for o in horn_o)))
+    part = KC.round_edges(part, S1_HOLE_EXIT_R, where=exit_edge, what="blue U counterbore exits")
+    pitch = []
+    for k, o in enumerate(pitch_holes, 1):
+        a, b = (x0, o[1], o[2]), (xe, o[1], o[2])
+        pitch.append(sleeve(a, b, *PITCH_SLEEVE)); sites.append(dict(hole=f"STS3250.horn+y.{k} (pitch)", clamp=a, head_face=b))
     return part, pitch + sleeves, sites
+
+
+S3 = "R_upper_arm_yaw_to_elbow_combined"
+HORN_R = 10.0                          # STS3250 horn disc radius (STEP solid 11: x -35.5 .. -15.5 about x -25.5)
+S3_ROCKER_R = 3.1                      # rocker-screw head pocket in the stage 3 pad (M3 button head dk 5.7)
+HORN_SLEEVE_L = 2.49                   # pitch / yaw horn sleeves: 2.5 + DIN 433 washer 0.5 = stack 3.0 -> M3x6 ISO 7380 engages
+                                       # the horn's 2.5 mm thread past its 0.5 mm point
+HORN_WASHER = (3.0, 1.6, 0.5)          # DIN 433 M3 washer 6 x 3.2 x 0.5 (r outer, r inner, t) on each horn sleeve
+HORN_FACE_OFF = 0.005                  # printed faces and sleeve ends stand this far off the STS3250 horn face (its face is
+                                       # not quite plane: flush read as 0.7 mm3 of overlap)
+HORN_CBORE_R = 3.35                    # washer + head counterbore above the sleeve (washer r 3.0, button head r 2.85)
+
+
+def _manifest_step(name):
+    from build123d import import_step
+    sys.path.insert(0, str(ROOT))
+    from infra.storage.blob_store import ensure
+    p = next(q for q in json.loads(MANIFEST.read_text())["parts"] if q["name"] == name)
+    return import_step(str(ensure(ROOT / p["native_step"])))
+
+
+def rebuild_stage3(Ts):
+    """Stage 3 (upper arm, built upstream by ape-proportions on the old C047 yaw horn mesh) on the STS3250 yaw horn: that
+    horn's face is 0.4 mm lower (toward the case) than the mesh's, so the bracket stood 0.4 mm off it. A pad disc
+    (r HORN_R about the yaw axis) fills the gap from the horn face into the bracket, with the horn-screw sleeve bores and
+    the rocker head pocket cut through it; the yaw-horn sleeves run on to the horn face. Returns (part, sleeves, gap)."""
+    sys.path.insert(0, str(ROOT / "robot/body/fastening"))
+    import interfaces as I
+    T = Ts[("R_", "yaw", "horn")]; R, t = T[:3, :3], T[:3, 3]
+    a = R @ np.array([0.0, 1.0, 0.0])                       # out of the horn face
+    c = R @ np.array([-25.5, 9.2, 0.0]) + t                 # horn face centre
+    holes = [R @ np.array(h["opening_mm"], float) + t
+             for h in json.loads(I.DEFS.read_text())["motors"]["STS3250"]["mount_holes"] if h["member"] == "horn"]
+    s3 = largest(_manifest_step(S3))
+    slv = list(_manifest_step(S3 + "_steel_sleeves").solids())
+    # the gap: from the horn face to stage 3 along the axis at the hole circle
+    import trimesh
+    v, f = s3.tessellate(0.02, 0.1)
+    m = trimesh.Trimesh([(q.X, q.Y, q.Z) for q in v], f)
+    gap = min(_gap_to(m, o, a, r=(2.6, 3.4), reach=3.0) + SLEEVE_CASE_GAP for o in holes)
+    near, keep = [], []
+    for so in slv:
+        bb = so.bounding_box(); ctr = np.array([(bb.min.X + bb.max.X) / 2, (bb.min.Y + bb.max.Y) / 2, (bb.min.Z + bb.max.Z) / 2])
+        d = [np.linalg.norm((ctr - o) - ((ctr - o) @ a) * a) for o in holes]
+        (near if min(d) < 0.5 else keep).append((so, holes[int(np.argmin(d))]))
+    if not (0.05 < gap < 1.0) or len(near) != 4:
+        raise RuntimeError(f"stage 3 on the yaw horn: gap {gap:.3f} mm, {len(near)} sleeves on the horn holes (expected ~0.4, 4)")
+    pad = occ_cyl(tuple(c + a * HORN_FACE_OFF), tuple(c + a * (gap + 0.3)), HORN_R)
+    cut = [occ_cyl(tuple(o - a), tuple(o + a * (gap + 1.0)), M3_SLEEVE[0]) for o in holes]
+    cut.append(occ_cyl(tuple(c - a), tuple(c + a * (gap + 1.0)), S3_ROCKER_R))
+    part = largest(_bool("fuse", s3, [largest(_bool("cut", pad, cut))]))
+    # the horn sleeves: horn face .. HORN_SLEEVE_L, a counterbore above for the DIN 433 washer and the head (the old ones
+    # ran 3.6 mm from the bracket face, under 1 mm washers modelled inside them)
+    sleeves = [so for so, _ in keep]
+    tops = []
+    for so, o in near:
+        vv, _ = so.tessellate(0.05, 0.3)
+        tops.append(float(max((np.array([q.X, q.Y, q.Z]) - o) @ a for q in vv)))
+        sleeves.append(sleeve(tuple(o + a * HORN_FACE_OFF), tuple(o + a * (HORN_FACE_OFF + HORN_SLEEVE_L)), *M3_SLEEVE))
+    cb = [occ_cyl(tuple(o + a * (HORN_FACE_OFF + HORN_SLEEVE_L)), tuple(o + a * (max(tops) + 3.0)), HORN_CBORE_R) for _, o in near]
+    part = largest(_bool("cut", part, cb))
+    return part, sleeves, gap
 
 
 def yaw_pt(v, w, n):
@@ -435,7 +680,7 @@ def yaw_pt(v, w, n):
     return YAW_P + v * YAW_V + w * np.array([0.0, 1.0, 0.0]) + n * YAW_N
 
 
-SLEEVE_CASE_GAP = 0.05                 # sleeve end to the servo case face it bears on
+SLEEVE_CASE_GAP = 0.02                 # sleeve end to the servo case face it bears on
 
 
 def _gap_to(mesh, p, d, r=(M2_SLEEVE[1] + 0.2, M2_SLEEVE[0] - 0.2), n=12, reach=5.0):
@@ -452,80 +697,328 @@ def _gap_to(mesh, p, d, r=(M2_SLEEVE[1] + 0.2, M2_SLEEVE[0] - 0.2), n=12, reach=
     return float(max(0.0, dist.min() - SLEEVE_CASE_GAP)) if len(dist) else 0.0
 
 
-def build_stage2(T, holes):
-    """Green U (roll link), from scratch (owner 2026-11-20, M-s9tnc9: simpler): a U around the roll case's far end: two
-    arms on the case's y faces (built in the case frame, placed with the registered case transform) and, as its bar, one
-    plain plate across the far end face carrying today's yaw case clamp (built in the yaw-local frame). The plate fills
-    the space between the yaw case top and the roll case's far end face (top = the plane 0.3 mm below the end face) and
-    spans the arms' full width along the case (cut flush with their -z face). Root fillets join the arms' inner faces to
-    the plate top along the case's far end edges. Cuts: the 4 far-hole M2 sleeves, one pocket over the yaw case's raised
-    pad, the axis-boss hole, and per yaw site its sleeve bore and one head / driver bore (opened toward the case above the
-    plate top at the two sites under the +y arm).
-    Print direction intended: plate bottom on the bed (up = YAW_N, the yaw-local normal, 9.5 deg off +z)."""
-    from build123d import Polygon
-    C = _common_mod()
+def cover_mounts():
+    """The two upper-arm cover mounts on the green U (shoulder_shells.MOUNTS, placed on the source cover's screw wells): per
+    mount the well axis (x, z), the head side, the pad face, sleeve, nut pocket and screw tip along y (R, body frame)."""
+    import shoulder_shells as SS
+    return SS.mount_design(F.Body(json.loads(MANIFEST.read_text())).mesh("R_upper_arm_hard_cover")), SS
+
+
+def _round_corners(face, r, skip=(), tol=0.05):
+    """A planar face with every corner whose two edges are not tangent rounded in 2D (any edge type: lines and arcs), r where
+    it fits, else the largest of r / 2, r / 4 that does; the corners at the points in skip are left."""
+    import build123d as bd
+    w = face.outer_wire(); es = list(w.edges()); want = []
+    for v in face.vertices():
+        if any(abs(v.X - a) < tol and abs(v.Y - b) < tol for a, b in skip):
+            continue
+        ts = []
+        for e in es:
+            for at, sg in ((0.0, 1.0), (1.0, -1.0)):
+                q = e.position_at(at)
+                if abs(q.X - v.X) < 1e-6 and abs(q.Y - v.Y) < 1e-6:
+                    d = e.tangent_at(at) * sg; ts.append(np.array([d.X, d.Y]))
+        if len(ts) == 2 and abs(float(ts[0] @ ts[1]) + 1.0) > 1e-4:
+            want.append((v.X, v.Y))
+    for a, b in want:
+        for rr in (r, r / 2, r / 4):
+            try:
+                with bd.BuildSketch() as sk:
+                    bd.add(face)
+                    bd.fillet([v for v in sk.vertices() if abs(v.X - a) < 1e-6 and abs(v.Y - b) < 1e-6], rr)
+                face = sk.sketch.faces()[0]
+                break
+            except Exception:  # noqa: BLE001
+                continue
+        else:
+            raise RuntimeError(f"2D corner at ({a:.2f}, {b:.2f}) not rounded")
+    return face
+
+
+def _sharp(sh, where=None, deg=20.0):
+    """[(edge, convex)] of the sharp edges of sh (design kit rule: faces meeting at more than 20 deg), optionally only those
+    whose midpoint p has where(p). Convex from a probe off the edge along n1 - n2 (the face normals at its midpoint): it lands
+    in material only at a concave edge (KC.sharp_edges probes along n1 + n2, which leaves the part at both kinds)."""
+    import math
+    from OCP.BRep import BRep_Tool
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+    from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_IN
+    from OCP.TopExp import TopExp
+    from OCP.TopoDS import TopoDS
+    from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape
+    from OCP.gp import gp_Pnt
+    ef = TopTools_IndexedDataMapOfShapeListOfShape()
+    TopExp.MapShapesAndAncestors_s(sh.wrapped, TopAbs_EDGE, TopAbs_FACE, ef)
+    out = []
+    for i in range(1, ef.Extent() + 1):
+        e = TopoDS.Edge_s(ef.FindKey(i)); lst = ef.FindFromIndex(i)
+        if BRep_Tool.Degenerated_s(e) or lst.Extent() != 2:
+            continue
+        f1, f2 = TopoDS.Face_s(lst.First()), TopoDS.Face_s(lst.Last())
+        if f1.IsSame(f2):
+            continue
+        m = KC.edge_mid(e); pm = gp_Pnt(*map(float, m))
+        n1, n2 = KC._face_normal(f1, pm), KC._face_normal(f2, pm)
+        if n1 is None or n2 is None or math.degrees(math.acos(np.clip(float(n1 @ n2), -1, 1))) <= deg:
+            continue
+        if where is not None and not where(m):
+            continue
+        d = n1 - n2; d /= np.linalg.norm(d)
+        cl = BRepClass3d_SolidClassifier(sh.wrapped, gp_Pnt(*map(float, m + 0.02 * d)), 1e-7)
+        out.append((e, cl.State() != TopAbs_IN))
+    return out
+
+
+def _fillet(sh, items):
+    """KC.fillet_edges, None also when the result is not a sane solid (OCC can return a valid-looking shell turned inside out)."""
+    try:
+        out = KC.fillet_edges(sh, items)
+    except Exception:  # noqa: BLE001  (OCC: no suitable edges, ...)
+        return None
+    if out is None or not (0.9 * sh.volume < out.volume < 1.05 * sh.volume):
+        return None
+    return out
+
+
+def _round(sh, convex_r, concave_r, where=None, what="solid", ladder=(1.0, 0.67, 0.5)):
+    """Every sharp edge of sh (optionally only where(midpoint)) filleted: the concave ones (concave_r) in one call, then the
+    convex ones (convex_r, a number or a function of the midpoint) in one call, each at the radius times the first factor of
+    ladder that OCC builds. Raises when none does."""
+    for want_convex, r in ((False, concave_r), (True, convex_r)):
+        es = [e for e, cv in _sharp(sh, where) if cv == want_convex]
+        if not es or r is None:
+            continue
+        rf = r if callable(r) else (lambda m, r=r: r)
+        for k in ladder:
+            out = _fillet(sh, [(e, k * rf(KC.edge_mid(e))) for e in es])
+            if out is not None:
+                break
+        else:
+            raise RuntimeError(f"{what}: rounding {len(es)} {'convex' if want_convex else 'concave'} edges failed")
+        sh = out
+    return sh
+
+
+STAGE2_REPORT = {}
+
+
+def build_stage2(T, holes, mounts=None, mount_spec=None):
+    """Green U (roll link), built from design-kit pieces in the roll case frame and rounded while it is built:
+
+      U        one U section in the case's (x, y) plane: the +y arm (G_IN[0] .. the rear cover pad plane), the -y arm
+               (G_NY_OUT .. G_IN[1]) and the bar = the plate from the plane G_END_GAP under the case's far end face out, its
+               two roots rounded in 2D; extruded along z and cut to each arm's side outline in (x, z) (tip, -z end G_Z_LO,
+               +z edge: +y arm slanted past the driver bore at (v +10.25, w 32.75), -y arm straight at G_NY_Z_HI with an ear
+               round the front cover mount; the plate's +v end at PLATE_V_HI), every corner rounded in 2D; cut to the plate
+               bottom (yaw-local n PLATE_N[0], the bed); every remaining edge (all convex) filleted in one call
+      pad      front cover pad: a disc out to the cover's pad plane with a 45 deg ramp underneath, rounded before it is fused,
+               its root on the arm face filleted
+      cutters  roll-case sleeve bores (teardrops toward print up, through the arms); yaw sleeve bores (45 deg bed chamfer)
+               and head / driver counterbores of revolution (rounded floor), the one under the +y arm opened into a groove
+               along the arm's inner face; the yaw pad pocket and the nut slots with their own edges filleted; the axis-boss
+               hole; the cover mounts' sleeve teardrops and screw bores. Their mouths on free faces filleted G_MOUTH_R; the
+               sleeve bores' exit ends stay sharp (flat press support round the sleeve)
+    Nothing of the U lies inside the roll servo case (inner faces 0.12 mm off its raised panels, the plate 0.31 mm under its
+    far end). Print direction: plate bottom on the bed (up = YAW_N, 9.5 deg off +z).
+    mounts: shoulder_shells.mount_design (None: no cover mounts). Returns (part, sleeves, sites, spacers) in the body frame;
+    spacers = [(label, p0, p1)] of the roll-case spacers (from the sleeve end to 0.02 mm off the case)."""
+    from build123d import Circle, Polygon, Pos
     Ti = np.linalg.inv(T)
-    to_c = lambda p: Ti[:3, :3] @ np.asarray(p, float) + Ti[:3, 3]
     M_yaw = np.eye(4); M_yaw[:3, 0], M_yaw[:3, 1], M_yaw[:3, 2], M_yaw[:3, 3] = YAW_V, (0.0, 1.0, 0.0), YAW_N, YAW_P
-
-    rrect = KC.rounded_rect
-
-    case_side = transformed(occ_box(-100.0, G_END_PLANE, -100.0, 100.0, -100.0, 100.0), T)     # case side of the plate top
-    # 1. arms, case frame: x-z outline extruded across y. The +z edge runs parallel to the yaw axis, 0.5 mm clear of the
-    # head / driver bore at (v +10.25, w 32.75): that bore leaves the +y arm at a slant otherwise (a 0.05 mm knife edge
-    # along the old straight edge z 14.66); the edge stays 2.2 mm off the far-hole sleeve at z +10.25
-    bore = [to_c(yaw_pt(10.25, 32.75, nn))[[0, 2]] for nn in (PLATE_N[0], 60.0)]
-    d = (bore[1] - bore[0]) / np.linalg.norm(bore[1] - bore[0]); nrm = np.array([d[1], -d[0]])
-    nrm = nrm if nrm[1] < 0 else -nrm                                      # toward -z
-    off = bore[0] + (HEAD_POCKET_R + G_BORE_CLEAR) * nrm
-    z_edge = lambda x: off[1] + (x - off[0]) * d[1] / d[0]
-    arm_face = C.fillet_2d_face(Polygon((G_X[0], G_Z[0]), (G_X[1], G_Z[0]), (G_X[1], z_edge(G_X[1])), (G_X[0], z_edge(G_X[0])),
-                                        align=None).faces()[0], G_ARM_R)
-    arms = [transformed(C.extrude_xy_to_y(arm_face, *ys), T) for ys in (G_PY, G_NY)]
-    arm_xz = transformed(C.extrude_xy_to_y(arm_face, -100.0, 100.0), T)     # the outline as a prism across y
-    # 2. plate (the U's bar), yaw-local frame: rounded rectangle in v-w, 0.5 mm inside the arms' outer faces in y (flush,
-    # the case transform's 1e-4 rad tilt left sliver faces along the joint), extruded along n; top = the end-face plane,
-    # -v end flush with the arms' -z face
-    w_lo, w_hi = T[1, 3] + G_NY[0] - YAW_P[1] + 0.5, T[1, 3] + G_PY[1] - YAW_P[1] - 0.5
-    plate = transformed(C.extrude_xy_to_z(rrect(*PLATE_V, w_lo, w_hi, PLATE_R), *PLATE_N), M_yaw)
-    minus_z = transformed(occ_box(-100.0, 100.0, -100.0, 100.0, -100.0, G_Z[0]), T)
-    plate = largest(_bool("cut", plate, [case_side, minus_z]))
-    below = transformed(occ_box(-100.0, 100.0, -100.0, 100.0, -60.0, PLATE_N[0]), M_yaw)       # bed side of the plate bottom
-    # 3. root fillets (case frame): the corner between each arm's inner face and the plate top, along z over the arm
-    roots = []
-    for y_face, s, r in ((G_PY[0], 1.0, G_ROOT_R[0]), (G_NY[1], -1.0, G_ROOT_R[1])):
-        roots.append(largest(_bool("common", transformed(KC.root_fillet(G_END_PLANE, y_face, s, r, *G_Z), T), [arm_xz])))
-    body = largest(_bool("fuse", plate, [largest(_bool("cut", a, [below])) for a in arms] + roots))
+    Yc = Ti @ M_yaw                                            # yaw-local (v, w, n) -> case frame
+    yc = lambda v, w, n: (Yc @ np.array([v, w, n, 1.0]))[:3]  # noqa: E731
+    n_of = lambda p: float((np.linalg.inv(Yc) @ np.append(p, 1.0))[2])  # noqa: E731
+    to_c = lambda p: Ti[:3, :3] @ np.asarray(p, float) + Ti[:3, 3]  # noqa: E731
+    up = Yc[:3, 2] / np.linalg.norm(Yc[:3, 2]); up_xz = (float(up[0]), float(up[2]))
+    X_OUT, Y_SIDE = 30.0, -20.0                                # beyond the bed; the seam between the two side outlines (bar only)
+    # cover mounts (case frame): centre (x, z) and the y values of the pad face, sleeve end, pocket, screw tip
+    mc = {}
+    for k, d in (mounts or {}).items():
+        (x, z), yb = d["axis_xz"], lambda y, x=d["axis_xz"][0], z=d["axis_xz"][1]: float(to_c((x, y, z))[1])
+        c = to_c((x, d["boss_face_y"], z))
+        mc[k] = dict(c=(float(c[0]), float(c[2])), face=yb(d["boss_face_y"]), back=yb(d["boss_back_y"]), sleeve=[yb(v) for v in d["sleeve_y"]],
+                     pocket=[yb(v) for v in d["pocket_y"]], tip=yb(d["screw_tip_y"]), h=d["head_side"],
+                     slot=Ti[:3, :3] @ np.array([mount_spec[k].get("slot", (0.0, 1.0))[0], 0.0, mount_spec[k].get("slot", (0.0, 1.0))[1]]),
+                     spec=mount_spec[k])
+    y_py_out = mc["rear"]["face"] if "rear" in mc else 14.39
+    # 1. U section (x, y), extruded along z
+    sec = [(-10.0, y_py_out), (X_OUT, y_py_out), (X_OUT, G_NY_OUT), (-10.0, G_NY_OUT), (-10.0, G_IN[1]), (G_END_PLANE, G_IN[1]),
+           (G_END_PLANE, G_IN[0]), (-10.0, G_IN[0])]
+    rs = {}
+    if "front" in mc:        # the ear (x < G_EAR_X0) is G_EAR_T thicker outward, a 45 deg step: over the nut slot, past the pad
+        sec[3:4] = [(G_EAR_X0, G_NY_OUT), (G_EAR_X0 - G_EAR_T, G_NY_OUT - G_EAR_T), (-10.0, G_NY_OUT - G_EAR_T)]
+        rs = {3: 1.0, 4: 1.0}
+    U = KC.extrude_z(KC._sketch(sec, rs), -40.0, 40.0)
+    # 2. side outlines (x, z): the +y arm's +z edge runs parallel to the yaw axis, G_BORE_CLEAR clear of the driver bore at
+    # (v +10.25, w 32.75); the plate's +v end is the line v = PLATE_V_HI. The concave corner where an arm's +z edge meets the
+    # plate top and the arm-to-plate roots stay sharp here and are filleted in 3D together (a 2D corner round and a 2D root
+    # round are both tangent to the plate top and meet there in a degenerate patch)
+    b0, b1 = (yc(10.25, 32.75, n)[[0, 2]] for n in (PLATE_N[0], 60.0))
+    d = (b1 - b0) / np.linalg.norm(b1 - b0); nrm = np.array([d[1], -d[0]]); nrm = nrm if nrm[1] < 0 else -nrm
+    off = b0 + (DRIVER_R + G_BORE_CLEAR) * nrm
+    z_edge = lambda x: float(off[1] + (x - off[0]) * d[1] / d[0])  # noqa: E731
+    p, q = yc(PLATE_V_HI, 0.0, 0.0)[[0, 2]], yc(PLATE_V_HI, 0.0, 40.0)[[0, 2]]
+    z_v = lambda x: float(p[1] + (x - p[0]) * (q[1] - p[1]) / (q[0] - p[0]))  # noqa: E731
+    far = [(X_OUT, G_Z_LO), (X_OUT, z_v(X_OUT))]
+    # the arm tips: the lines x = G_TIP_X (case); the -y arm's +z edge runs parallel to the yaw axis too
+    tip_x = lambda z: G_TIP_X  # noqa: E731
+    def tip_meet(z_of_x):                   # where an edge z = z_of_x(x) meets the tip line
+        z = 12.0
+        for _ in range(30):
+            z = z_of_x(tip_x(z))
+        return (tip_x(z), z)
+    ny_edge = lambda x: G_NY_Z_HI + (x - G_END_PLANE) * d[1] / d[0]  # noqa: E731
+    py = [(tip_x(G_Z_LO), G_Z_LO), *far, (G_END_PLANE, z_v(G_END_PLANE)), (G_END_PLANE, z_edge(G_END_PLANE)), tip_meet(z_edge)]
+    ny = [(tip_x(G_Z_LO), G_Z_LO), *far, (G_END_PLANE, z_v(G_END_PLANE)), (G_END_PLANE, G_NY_Z_HI), tip_meet(ny_edge)]
+    rnd = {0: G_ARM_R, 3: G_CORNER_R, 5: G_ARM_R}
+    f_py = KC._sketch(py, rnd)
+    rnd_ny = dict(rnd)
+    if "front" in mc:        # the ear: the -y arm's tip grows a block round the front cover mount (pad, sleeve, the nut slot
+        fx_, fz_ = mc["front"]["c"]   # opening toward the tip), its corners rounded in 2D
+        ex, ez1 = fx_ - G_EAR_R, fz_ + G_EAR_R + G_EAR_UP
+        ny += [(G_TIP_X, ez1), (ex, ez1), (ex, fz_ - G_EAR_R), (G_TIP_X, fz_ - G_EAR_R)]
+        rnd_ny.update({6: G_EAR_JOIN_R, 7: G_EAR_JOIN_R, 8: G_EAR_JOIN_R, 9: G_EAR_JOIN_R})
+    f_ny = KC._sketch(ny, rnd_ny)
+    py_parts = [KC.extrude_y(f_py, Y_SIDE, 40.0)]
+    sides = KC.boolean("fuse", py_parts[0], py_parts[1:] + [KC.extrude_y(f_ny, -50.0, Y_SIDE)])
+    bed = KC.transformed(KC.box(-60.0, 60.0, -60.0, 80.0, PLATE_N[0], 80.0), Yc)
+    body = KC.unify(largest(KC.boolean("common", U, [KC.unify(largest(sides)), bed])))
+    on_bed = lambda m: abs(n_of(m) - PLATE_N[0]) < 0.01  # noqa: E731
+    root_r = lambda m: G_ROOT_R[0] if m[1] > Y_SIDE else G_ROOT_R[1]  # noqa: E731
+    body = _round(body, lambda m: G_BED_R if on_bed(m) else G_EDGE_R, root_r, what="green U body")
+    # 3. rear cover mount boss: a disc round the mount axis from its back face out to the +y face (the mount sits at the +y
+    # arm's corner over the plate top; behind the back face the yaw driver channel passes), its back rim rounded in 2D, fused,
+    # its junction with the arm and plate filleted, its rim on the +y face rounded
+    if "rear" in mc:
+        (cx, cz), rb = mc["rear"]["c"], mc["rear"]["back"]
+        ear = KC.revolved((cx, rb, cz), (0, 1, 0), [(0, 0), (G_REAR_EAR_R, 0), (G_REAR_EAR_R, y_py_out - rb), (0, y_py_out - rb)],
+                          rounds={1: G_EDGE_R})
+        body = KC.unify(largest(KC.boolean("fuse", body, [ear])))
+        near = lambda m: np.hypot(m[0] - cx, m[2] - cz) < G_REAR_EAR_R + 2.0 and m[1] > rb - 0.5  # noqa: E731
+        body = _round(body, 0.6, 0.6, where=near, what="green U rear boss")     # 0.6: junction 1.2 and rim 0.8 fail in OCC
+    # 3b. front cover pad
+    if "front" in mc:
+        fx, fz = mc["front"]["c"]; yf = mc["front"]["face"]; xk = fx + G_PAD_R; y_in = G_NY_OUT + 1.6
+        disc = (Pos(fx, fz) * Circle(G_PAD_R) + Pos(fx + 0.5 * (xk + 4.0 - fx), fz) * __import__("build123d").Rectangle(xk + 4.0 - fx, 2 * G_PAD_R)).clean()
+        pad = KC.extrude_y(disc.faces()[0], yf, y_in)
+        ramp = KC.extrude_z(KC._sketch([(fx - 10.0, yf), (xk, yf), (xk + (y_in - yf), y_in), (fx - 10.0, y_in)], {1: G_PAD_RAMP_R}), -40.0, 40.0)
+        pad = largest(KC.boolean("common", pad, [ramp]))
+        pad = KC.round_edges(pad, G_EDGE_R, where=lambda m: m[1] < G_NY_OUT - 0.05, what="green U front pad")
+        body = KC.unify(largest(KC.boolean("fuse", body, [pad])))
+        body = _round(body, G_EDGE_R, G_EDGE_R, where=lambda m: yf + 0.1 < m[1] < G_NY_OUT + 0.05 and np.hypot(m[0] - fx, m[2] - fz) < 2 * G_PAD_R + 4,
+                      what="green U front pad root")
     # 4. cutters
-    cut = [transformed(C.extrude_xy_to_z(rrect(*POCKET["v"], *POCKET["w"], POCKET["r"]), PLATE_N[0] - 1.0, POCKET["n_top"]), M_yaw),
-           occ_cyl(yaw_pt(0, 0, PLATE_N[0] - 1.0), yaw_pt(0, 0, PLATE_N[1] + 5.0), AXIS_HOLE_R)]
-    sleeves, sites = [], []
-    R, t = T[:3, :3], T[:3, 3]
-    case = F.Body(json.loads(MANIFEST.read_text())).mesh("upper__R_roll_C047_case")
-    for lab, (fa, fb) in (("case+y.3", G_PY), ("case+y.4", G_PY), ("case-y.3", G_NY[::-1]), ("case-y.4", G_NY[::-1])):
-        o = to_c(holes[f"STS3250.{lab}"]["opening"])
-        a_c, b_c = np.array([o[0], fa, o[2]]), np.array([o[0], fb, o[2]])
-        d = (b_c - a_c) / np.linalg.norm(b_c - a_c)
-        a, b = R @ a_c + t, R @ b_c + t
-        # the arms stand 0.1 mm off the case's raised panels, but these holes sit on the lower strips beside them (1.2 mm
-        # on +y, 2.0 on -y): the sleeve runs on to the case face (first case surface along the axis within its ring,
-        # less SLEEVE_CASE_GAP), a steel column under the clamp instead of an air gap (T-rvhrzk 2026-11-28)
-        a = a - (R @ d) * _gap_to(case, a, -(R @ d))
-        cut.append(occ_cyl(R @ (a_c - d) + t, R @ (b_c + d) + t, M2_SLEEVE[0]))
-        sleeves.append(sleeve(a, b, *M2_SLEEVE)); sites.append(dict(hole=f"STS3250.{lab}", clamp=a, head_face=b))
-    for u, w in YAW_SITES:   # today's sleeve bore (n 16.575 .. 20.675); one head / driver bore from n 20.555 (as today) up
-        tool = occ_cyl(yaw_pt(u, w, 20.555), yaw_pt(u, w, 60.0), HEAD_POCKET_R)
+    cut, keep, sleeves, sites, spacers = [], [], [], [], []
+    case = sts_case_mesh(np.eye(4))
+    for lab, side in (("case+y.3", 0), ("case+y.4", 0), ("case-y.3", 1), ("case-y.4", 1)):
+        o = to_c(holes[f"STS3250.{lab}"]["opening"]); s = 1.0 if side == 0 else -1.0      # s: out of the U along y
+        y_in, y_out = G_IN[side], (y_py_out if side == 0 else G_NY_OUT)
+        cut.append(KC.extrude_y(KC.teardrop(o[0], o[2], M2_SLEEVE[0], up=up_xz, tip_r=TEAR_TIP_R), y_in - s * 1.0, y_out + s * 1.0))
+        L = float(np.ceil(abs(y_out - y_in) * 10.0 - 1e-6) / 10.0)         # catalogue length, head end up to 0.1 mm proud
+        a, b = np.array([o[0], y_in, o[2]]), np.array([o[0], y_in + s * L, o[2]])
+        g = _gap_to(case, a, np.array([0.0, -s, 0.0]))                       # sleeve end to the case strip, less 0.02
+        e = a - np.array([0.0, s * ROLL_SPACER[side], 0.0])
+        sleeves.append(sleeve(a, b, *M2_SLEEVE)); spacers.append((lab, a, e, round(g - ROLL_SPACER[side], 3)))
+        sites.append(dict(hole=f"STS3250.{lab}", clamp=e, head_face=b, spacer_mm=ROLL_SPACER[side], spacer_to_case_mm=round(g - ROLL_SPACER[side] + SLEEVE_CASE_GAP, 3)))
+        keep.append((a, b, M2_SLEEVE[0]))
+    nax = up
+    n0 = PLATE_N[0] + YAW_SLEEVE_L - 0.02
+    for u, w in YAW_SITES:
+        c = YAW_SLEEVE[0] + BED_CHAMFER + 1.0
+        cut.append(KC.revolved(yc(u, w, PLATE_N[0] - 1.0), nax, [(0, 0), (c, 0), (YAW_SLEEVE[0], c - YAW_SLEEVE[0]),
+                                                                (YAW_SLEEVE[0], 1.0 + YAW_SLEEVE_L + 0.5), (0, 1.0 + YAW_SLEEVE_L + 0.5)]))
+        Lh = 60.0 - n0
         if w > 20.0 and u < 0:
-            # under the +y arm (v -10.25) the bore runs 1.08 mm inside the arm's inner face and through its root fillet:
-            # opened into a slot toward the case (-w), above the plate top only, so no knife edges are left along them
-            # (the v +10.25 bore passes outside the arm's slanted +z edge)
-            slot = largest(_bool("common", transformed(occ_box(u - HEAD_POCKET_R, u + HEAD_POCKET_R, w - 15.0, w, 15.0, 60.0), M_yaw),
-                                 [case_side]))
-            tool = largest(_bool("fuse", tool, [slot]))
-        cut += [occ_cyl(yaw_pt(u, w, 16.575), yaw_pt(u, w, 20.675), SLEEVE_BORE_R), tool]
-    part = largest(_bool("cut", body, cut))
-    yaw = [s for s in today_step(S2 + "_steel_sleeves").solids() if s.center().Y > -10.0 and s.center().Z < 330.0]
-    return part, yaw + sleeves, sites
+            # under the +y arm the bore runs inside the arm's inner face (case y G_IN[0]): the bore is a stadium open toward
+            # the case (-w) to 1 mm past that face, so the arm is grooved with walls square to its face (no knife edge);
+            # 2D-rounded, floor rounded
+            w_end = w - (yc(u, w, n0)[1] - (G_IN[0] - 0.3))
+            R_ = HEAD_POCKET_R
+            st = (Pos(u, w) * Circle(R_) + KC._sketch([(u - R_, w_end), (u + R_, w_end), (u + R_, w), (u - R_, w)], {0: 0.5, 1: 0.5})).clean().faces()[0]
+            st = KC.extrude_z(st, n0, 60.0)
+            cut.append(KC.transformed(KC.round_edges(st, HEAD_FLOOR_R, where=lambda m: m[2] < n0 + 0.01, what="groove cutter floor"), Yc))
+        elif u > 0:
+            h1 = YAW_HEAD_K + 0.3                                       # head counterbore, then a 45 deg cone into the driver channel
+            cut.append(KC.revolved(yc(u, w, n0), nax, [(0, 0), (HEAD_POCKET_R, 0), (HEAD_POCKET_R, h1),
+                                                       (DRIVER_R, h1 + HEAD_POCKET_R - DRIVER_R), (DRIVER_R, Lh), (0, Lh)],
+                                   rounds={1: HEAD_FLOOR_R, 2: 0.5, 3: 0.5}))
+        else:                                                           # under the case: one counterbore out through the plate top
+            cut.append(KC.revolved(yc(u, w, n0), nax, [(0, 0), (HEAD_POCKET_R, 0), (HEAD_POCKET_R, Lh), (0, Lh)], rounds={1: HEAD_FLOOR_R}))
+        a, b = yc(u, w, PLATE_N[0]), yc(u, w, PLATE_N[0] + YAW_SLEEVE_L)
+        sleeves.append(sleeve(a, b, *YAW_SLEEVE)); keep.append((a, b, YAW_SLEEVE[0]))
+    pk = KC.extrude_z(KC.rounded_rect(*POCKET["v"], *POCKET["w"], POCKET["r"]), PLATE_N[0] - 1.0, POCKET["n_top"])
+    pk = KC.round_edges(pk, POCKET_ROOF_R, where=lambda m: m[2] > PLATE_N[0], what="yaw pad pocket cutter")
+    cut += [KC.transformed(pk, Yc), KC.cyl(yc(0, 0, PLATE_N[0] - 1.0), yc(0, 0, PLATE_N[1] + 5.0), AXIS_HOLE_R)]
+    for k, m in mc.items():
+        (x, z), h = m["c"], m["h"]; sp = m["spec"]
+        su = np.array([m["slot"][0], m["slot"][2]]); su /= np.linalg.norm(su); sv = np.array([-su[1], su[0]])
+        s0, s1 = m["sleeve"]                                                  # pad face .. nut seat
+        cut.append(KC.extrude_y(KC.teardrop(x, z, M3_SLEEVE[0], up=up_xz, tip_r=TEAR_TIP_R), s0 + h * 1.0, s1 - h * 0.3))
+        sleeves.append(sleeve((x, s1, z), (x, s0, z), *M3_SLEEVE)); keep.append((np.array([x, s1, z]), np.array([x, s0, z]), M3_SLEEVE[0]))
+        nut = mount_spec["NUT"]
+        hw, e = nut["s"] / 2 + nut["clear"], nut["s"] / np.sqrt(3) + nut["clear"] / np.cos(np.pi / 6)
+        prof = [tuple(np.array([x, z]) + uu * su + vv * sv) for uu, vv in ((-e, 0.0), (-e / 2, -hw), (20.0, -hw), (20.0, hw), (-e / 2, hw))]
+        a_, b_ = sorted(m["pocket"])
+        nc = KC.extrude_y(KC._sketch(prof, {0: 1.0, 1: 1.0, 4: 1.0}), a_, b_)
+        far_y = m["pocket"][1]          # only the far face's loop: at the seat a fillet leaves a 0.25 mm ring round the sleeve bore
+        cut.append(KC.round_edges(nc, G_POCKET_R, where=lambda q, far_y=far_y: abs(q[1] - far_y) < 0.01, what=f"{k} nut slot cutter"))
+        p1 = m["pocket"][1]                                                  # the screw tip's bore past the pocket (closed top)
+        if (p1 - m["tip"]) * h > 0:
+            cut.append(KC.extrude_y(KC.teardrop(x, z, SCREW_BORE_R_M3, up=up_xz, tip_r=TEAR_TIP_R), p1 + h * 0.05, m["tip"] - h * 0.5))
+    part = largest(KC.boolean("cut", body, cut))
+    # 5. cutter mouths: every sharp edge left (all convex) filleted G_MOUTH_R, one call per chain of edges that share vertices
+    # (a mouth loop, or the loops of cutters that run into each other), a smaller radius where OCC cannot build it, edge by
+    # edge as the last resort
+    from OCP.BRep import BRep_Tool
+    from OCP.TopExp import TopExp
+    from OCP.TopoDS import TopoDS_Vertex
+    for _pass in range(2):            # a second pass rounds the soft kinks the first pass's fillets leave where they end
+        left = []
+        es0 = [e for e, _ in _sharp(part, deg=5.0)]        # soft kinks (5 .. 20 deg) too
+        key = lambda v: tuple(np.round([BRep_Tool.Pnt_s(v).X(), BRep_Tool.Pnt_s(v).Y(), BRep_Tool.Pnt_s(v).Z()], 4))  # noqa: E731
+        ends = []
+        for e in es0:
+            v0, v1 = TopoDS_Vertex(), TopoDS_Vertex(); TopExp.Vertices_s(e, v0, v1); ends.append((key(v0), key(v1)))
+        comp = list(range(len(es0)))
+        def find(i):
+            while comp[i] != i:
+                comp[i] = comp[comp[i]]; i = comp[i]
+            return i
+        first = {}
+        for i, (a_, b_) in enumerate(ends):
+            for k_ in (a_, b_):
+                if k_ in first:
+                    comp[find(i)] = find(first[k_])
+                else:
+                    first[k_] = i
+        groups = {}
+        for i, e in enumerate(es0):
+            groups.setdefault(find(i), []).append(KC.edge_mid(e))
+        for gi, mids in groups.items():
+            def edges_at(sh, pts):
+                es = _sharp(sh, where=lambda m: any(np.linalg.norm(m - q) < 1e-3 for q in pts), deg=5.0)
+                return [e for e, _ in es]
+            for r in (G_MOUTH_R, 0.2):
+                out_ = _fillet(part, [(e, r) for e in edges_at(part, mids)])
+                if out_ is not None:
+                    part = out_; break
+            else:
+                for mp in mids:
+                    for r in (G_MOUTH_R, 0.2, 0.1):
+                        es = edges_at(part, [mp])
+                        if not es:
+                            break
+                        out_ = _fillet(part, [(es[0], r)])
+                        if out_ is not None:
+                            part = out_; break
+                    else:
+                        left.append(np.round(T[:3, :3] @ mp + T[:3, 3], 2).tolist())
+    STAGE2_REPORT["mouth_edges_not_rounded_body_mm"] = left
+    out = lambda s: transformed(s, T)  # noqa: E731
+    spacers = [(lab, T[:3, :3] @ a + T[:3, 3], T[:3, :3] @ e + T[:3, 3], r) for lab, a, e, r in spacers]
+    for s in sites:
+        s["clamp"] = T[:3, :3] @ np.asarray(s["clamp"]) + T[:3, 3]; s["head_face"] = T[:3, :3] @ np.asarray(s["head_face"]) + T[:3, 3]
+    return out(part), [out(s) for s in sleeves], sites, spacers
 
 
 def _sha(p):
@@ -578,23 +1071,31 @@ def sections():
                     horn_arm=dict(y=[HORN_FACE_Y, round(HORN_FACE_Y + HORN_ARM_T, 2)], thickness=HORN_ARM_T, hub_r=HUB_R),
                     idler_arm=dict(y=[round(IDLER_FACE_Y - IDLER_ARM_T, 2), IDLER_FACE_Y], thickness=IDLER_ARM_T, hub_r=HUB_R),
                     neck_height_at_bar=BAR_Z[1] - BAR_Z[0],
-                    pitch_hub=dict(axis_yz=list(PITCH_YZ_C), x=[PITCH_SLEEVE_X[0], BAR_X[1]], r=PITCH_HUB_R,
+                    pitch_hub=dict(axis_yz=list(PITCH_YZ_C), x=[PITCH_SLEEVE_X[0], PITCH_HUB_X1], r=PITCH_HUB_R,
                                    sleeve_bore_r=M3_SLEEVE[0], counterbore_r=PITCH_BORE_R, counterbore_from_x=PITCH_SLEEVE_X[1],
-                                   rocker_pocket=dict(r=PITCH_CENTRE_R, to_x=PITCH_ROCKER_TOP_X), driver_channel_r=PITCH_DRIVER_R)),
-        stage2=dict(frame="U in the STS3250 case frame (registered roll case transform), plate in the yaw-local frame "
-                          "(origin YAW_P, v, w = +y from YAW_P, n = YAW_N)",
-                    py_arm=dict(case_y=list(G_PY), thickness=round(G_PY[1] - G_PY[0], 2)),
-                    ny_arm=dict(case_y=list(G_NY), thickness=round(G_NY[1] - G_NY[0], 2)),
-                    arm_extent_case_x=list(G_X), arm_extent_case_z=list(G_Z), arm_corner_r=G_ARM_R,
-                    root_fillet_r=dict(py=G_ROOT_R[0], ny=G_ROOT_R[1]),
-                    bar="the plate (no separate bar on the case side face: it would sit on the outer PA2x9.2 heads)",
-                    plate=dict(v=list(PLATE_V), n=list(PLATE_N), corner_r=PLATE_R,
-                               top=f"plane {G_END_GAP} mm below the roll case end face (case x {G_END_PLANE:.2f})",
-                               minus_z_end=f"flush with the arms' -z face (case z {G_Z[0]})",
-                               thickness_mm="2.7 at the -v end (under the case end) .. 7.9 at v +14",
+                                   rocker_pocket=dict(r=PITCH_CENTRE_R, roof_x=list(PITCH_ROCKER_ROOF_X)), driver_channel_r=PITCH_DRIVER_R),
+                    centre_holes=dict(horn=dict(r=HORN_CENTRE_R, through=True), idler_pocket=dict(r=IDLER_CENTRE_R, to_y=IDLER_POCKET_Y)),
+                    horn_sleeve_bores="teardrops toward +x, apex rounded 0.5",
+                    rounding=dict(edges=S1_EDGE_R, roots=S1_ROOT_R, bar_corners=S1_BAR_EDGE_R, bed_rim=S1_BED_EDGE_R,
+                                  hole_exits=S1_HOLE_EXIT_R, counterbore_floor=S1_FLOOR_R,
+                                  how="by construction: 2D-rounded U section revolved about the roll axis, per-solid fillets before the "
+                                      "cuts, cutters of revolution with rounded floors; no fillet pass on the finished part")),
+        stage2=dict(frame="U section in the STS3250 case frame (registered roll case transform), plate bottom and yaw sites in the "
+                          "yaw-local frame (origin YAW_P, v, w = +y from YAW_P, n = YAW_N)",
+                    arms=dict(inner_faces_case_y=list(G_IN), ny_outer_case_y=G_NY_OUT, py_outer="the rear cover pad plane",
+                              tip_case_x=G_TIP_X, z_lo=G_Z_LO, ny_z_hi=G_NY_Z_HI, tip_r=G_ARM_R, corner_r=G_CORNER_R,
+                              py_z_edge=f"parallel to the yaw axis, {G_BORE_CLEAR} mm clear of the driver bore at (v +10.25, w 32.75)",
+                              ny_ear_r=G_EAR_R),
+                    roots_r=dict(py=G_ROOT_R[0], ny=G_ROOT_R[1]), roll_case_spacers_mm=dict(py=ROLL_SPACER[0], ny=ROLL_SPACER[1]),
+                    plate=dict(n=list(PLATE_N), v_hi=PLATE_V_HI, top=f"plane {G_END_GAP} mm below the roll case end face (case x {G_END_PLANE:.2f})",
                                pocket=POCKET, axis_hole_r=AXIS_HOLE_R),
-                    yaw_sites=dict(v_w=YAW_SITES, sleeve_bore_r=SLEEVE_BORE_R, head_and_driver_bore_r=HEAD_POCKET_R,
-                                   head_and_driver_bore_n=[20.555, 60.0]),
+                    yaw_sites=dict(v_w=YAW_SITES, sleeve_bore_r=SLEEVE_BORE_R, sleeve_len=YAW_SLEEVE_L, bed_chamfer=BED_CHAMFER,
+                                   head_and_driver_bore_r=HEAD_POCKET_R, head_floor_r=HEAD_FLOOR_R),
+                    front_pad=dict(r=G_PAD_R, ramp_r=G_PAD_RAMP_R),
+                    rounding=dict(edges=G_EDGE_R, bed=G_BED_R, mouths=G_MOUTH_R, pockets=G_POCKET_R,
+                                  how="by construction: 2D-rounded U section and side outlines, one all-convex fillet call on the body "
+                                      "before the cuts, cutters with their own rounded edges / floors, cutter mouths filleted; sleeve "
+                                      "bores' exit ends sharp"),
                     print_up="yaw-local n (plate bottom on the bed)"))
 
 
@@ -603,22 +1104,29 @@ def build():
     t0 = time.time()
     T, holes, fits = registered()
     print(f"registered ({time.time() - t0:.1f} s): {fits}", flush=True)
-    s1, s1_slv, s1_sites = build_stage1(holes)
+    Ts = servo_transforms()
+    s1, s1_slv, s1_sites = build_stage1(holes, pitch_horn_holes(Ts))
     print(f"stage 1 built ({time.time() - t0:.1f} s): {s1.volume:.0f} mm3, valid {s1.is_valid}", flush=True)
-    s2, s2_slv, s2_sites = build_stage2(T, holes)
+    design, SS = cover_mounts()
+    s2, s2_slv, s2_sites, s2_spacers = build_stage2(T, holes, design, dict(SS.MOUNTS, NUT=SS.NUT))
     print(f"stage 2 built ({time.time() - t0:.1f} s): {s2.volume:.0f} mm3, valid {s2.is_valid}", flush=True)
-    idl = build_idler(T)
+    servos = build_servos(Ts)
+    s3, s3_slv, s3_gap = rebuild_stage3(Ts)
+    print(f"stage 3 on the STS3250 yaw horn ({time.time() - t0:.1f} s): pad {s3_gap:.3f} mm, valid {s3.is_valid}", flush=True)
+    print(f"servos placed ({time.time() - t0:.1f} s): {len(servos)} STS3250 members", flush=True)
     rows = {}
     for side, f in (("R_", lambda s: s), ("L_", mirror_x)):
-        for base, sol, slv in ((S1, s1, s1_slv), (S2, s2, s2_slv)):
+        for base, sol, slv in ((S1, s1, s1_slv), (S2, s2, s2_slv), (S3, s3, s3_slv)):
             nm = base.replace("R_", side, 1)
             r = _export(nm, [f(sol)]); mat, rho = _density(nm)
             r.update(material=mat, density_g_cm3=rho, mass_g=round(r["volume_mm3"] * rho * 1e-3, 2))
             rows[nm] = r
             rs = _export(nm + "_steel_sleeves", [f(s) for s in slv])
             rs.update(material="304 stainless", mass_g=round(rs["volume_mm3"] * 7.93e-3, 2)); rows[nm + "_steel_sleeves"] = rs
-        nm = IDLER.replace("upper__R_", "upper__" + side)
-        rows[nm] = _export(nm, [f(idl)])
+    for (s, j, m), shapes in servos.items():
+        nm = servo_name(s, j, m)
+        rows[nm] = _export(nm, shapes)
+        rows[nm].update(material="Feetech STS3250 STEP member " + m)
     sites = {"stage1": s1_sites, "stage2": s2_sites}
     for v in sites.values():
         for s in v:
@@ -630,7 +1138,9 @@ def build():
                sleeves=dict(M3="304, dia 4.5 x 3.2 bore (r 2.25 / 1.60), flush with both faces",
                             M2="304, dia 3.6 x 2.2 bore (r 1.80 / 1.10), flush with both faces",
                             kept="today's 4 pitch sleeves (dia 4.5 x 3.3, x 82.625..85.0) and 4 yaw-saddle sleeves (dia 3.5 x 2.4)"),
-               parts=rows, seconds=round(time.time() - t0, 1),
+               roll_case_spacers_R=[dict(label=lab, p0=np.round(a, 4).tolist(), p1=np.round(e, 4).tolist(), to_case_mm=g)
+                                    for lab, a, e, g in s2_spacers],
+               cover_mounts_R=design, stage2=STAGE2_REPORT, parts=rows, seconds=round(time.time() - t0, 1),
                source=dict(path=_rel(__file__), sha256=_sha(__file__)))
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "cad-manifest.json").write_text(json.dumps(rep, indent=1) + "\n")
@@ -643,17 +1153,31 @@ def build():
 # ---------------------------------------------------------------------------------------------- candidate manifest
 SPECS = {   # screw_plan.plan_connector specs (connector_screws.json format; not added to that file)
     "shoulder_u_stage1": {"clamped": ["{S}shoulder_pitch_to_roll_combined", "{S}shoulder_pitch_to_roll_combined_steel_sleeves"],
-                          "groups": {"roll_horn": {"standard_part": "upper__{S}roll_C047_main_horn", "head": "ISO 7380-1",
+                          "groups": {"roll_horn": {"standard_part": "upper__{S}roll_STS3250_horn", "head": "ISO 7380-1",
                                                    "holes": [f"STS3250.horn+y.{k}" for k in range(1, 5)],
                                                    "name": "{S}shoulder_u_roll_horn_screw_{i}", "owning_link": "{S}shoulder_pitch_link"},
-                                     "roll_idler": {"standard_part": "upper__{S}roll_C047_rear_idler", "head": "ISO 7380-1",
+                                     "roll_idler": {"standard_part": "upper__{S}roll_STS3250_idler", "head": "ISO 7380-1",
                                                     "holes": [f"STS3250.idler-y.{k}" for k in range(1, 5)],
                                                     "name": "{S}shoulder_u_roll_idler_screw_{i}", "owning_link": "{S}shoulder_pitch_link"}}},
-    "shoulder_u_stage2": {"clamped": ["{S}shoulder_roll_to_yaw_combined", "{S}shoulder_roll_to_yaw_combined_steel_sleeves"],
-                          "groups": {"roll_case_py": {"standard_part": "upper__{S}roll_C047_case", "head": "ISO 7380-1",
+    # the pitch horn screws through the blue U's pitch hub (were today's M3x6 on the old C047 horn mesh, 0.4 mm proud)
+    "shoulder_u_stage1_pitch": {"clamped": ["{S}shoulder_pitch_to_roll_combined", "{S}shoulder_pitch_to_roll_combined_steel_sleeves"]
+                                           + [f"upper__{{S}}pitch_horn_washer{i}" for i in range(1, 5)],
+                                "groups": {"pitch_horn": {"standard_part": "upper__{S}pitch_STS3250_horn", "head": "ISO 7380-1",
+                                                          "holes": [f"STS3250.horn+y.{k}" for k in range(1, 5)],
+                                                          "name": "{S}shoulder_u_pitch_horn_screw_{i}", "owning_link": "{S}shoulder_pitch_link"}}},
+    # the yaw horn screws through stage 3 (were today's M3x6, heads 13-15 mm3 inside stage 3 and its sleeves)
+    "stage3_yaw_horn": {"clamped": ["{S}upper_arm_yaw_to_elbow_combined", "{S}upper_arm_yaw_to_elbow_combined_steel_sleeves"]
+                                   + [f"upper__{{S}}yaw_horn_washer{i}" for i in range(1, 5)],
+                        "groups": {"yaw_horn": {"standard_part": "upper__{S}yaw_STS3250_horn", "head": "ISO 7380-1",
+                                                "holes": [f"STS3250.horn+y.{k}" for k in range(1, 5)],
+                                                "name": "{S}upper_arm_yaw_horn_screw_{i}", "owning_link": "{S}upper_arm"}}},
+    # the roll case screws: head on the sleeve (arm outer face .. inner face), a loose spacer (ROLL_SPACER) on to the case strip
+    "shoulder_u_stage2": {"clamped": ["{S}shoulder_roll_to_yaw_combined", "{S}shoulder_roll_to_yaw_combined_steel_sleeves"]
+                                     + [f"{{S}}shoulder_u_roll_case_{g}_spacer_{i}" for g in ("py", "ny") for i in range(2)],
+                          "groups": {"roll_case_py": {"standard_part": "upper__{S}roll_STS3250_case", "head": "ISO 7380-1",
                                                       "holes": ["STS3250.case+y.3", "STS3250.case+y.4"],
                                                       "name": "{S}shoulder_u_roll_case_py_screw_{i}", "owning_link": "{S}shoulder_roll_link"},
-                                     "roll_case_ny": {"standard_part": "upper__{S}roll_C047_case", "head": "ISO 7380-1",
+                                     "roll_case_ny": {"standard_part": "upper__{S}roll_STS3250_case", "head": "ISO 7380-1",
                                                       "holes": ["STS3250.case-y.3", "STS3250.case-y.4"],
                                                       "name": "{S}shoulder_u_roll_case_ny_screw_{i}", "owning_link": "{S}shoulder_roll_link"}}},
     # the yaw case clamp on the green U's plate (4 sites): screws from the yaw case's defined -y holes (STS3250 aluminium,
@@ -662,18 +1186,20 @@ SPECS = {   # screw_plan.plan_connector specs (connector_screws.json format; not
     # the heads sit on the washers inside the plate's r 2.25 head pockets: screw_plan's seat rays (r 1.9 / 2.3 / 2.7) read the
     # plate top (up to 7.9 mm thick) there, so this group's seat is found with rays inside the pocket (seat_radii_mm)
     "shoulder_u_stage2_yaw": {"clamped": ["{S}shoulder_roll_to_yaw_combined", "{S}shoulder_roll_to_yaw_combined_steel_sleeves"]
-                                         + [f"upper__{{S}}yaw_case_{k}{i}" for k in ("washer", "spacer") for i in range(1, 5)],
+                                         + [f"upper__{{S}}yaw_case_spacer{i}" for i in range(1, 5)],
                               "seat_radii_mm": [1.3, 1.6],
                               # the 4.8 mm tap depth is the community STEP's (Feetech gives none): choose the length 1 mm off
                               # the bottom (M2x10 reaches 4.8 = the bottom, tip margin 0.0; M2x8 engages 2.8 of 3.0, 2.0 clear)
                               "tip_clear_mm": 1.0,
-                              "groups": {"yaw_case": {"standard_part": "upper__{S}yaw_C047_case", "head": "ISO 7380-1",
+                              "groups": {"yaw_case": {"standard_part": "upper__{S}yaw_STS3250_case", "head": "ISO 7380-1",
                                                       "holes": [f"STS3250.case-y.{k}" for k in range(1, 5)],
                                                       "name": "{S}shoulder_u_yaw_case_screw_{i}", "owning_link": "{S}shoulder_roll_link"}}},
 }
 REMOVED = ([f"upper__{{S}}roll_case_{k}{i}" for k in ("PA2x7_", "washer", "spacer") for i in range(1, 5)]
            + [f"upper__{{S}}roll_horn_{k}{i}" for k in ("M3x6_", "washer") for i in range(1, 5)]
            + [f"upper__{{S}}yaw_case_PA2x7_{i}" for i in range(1, 5)] + [f"{{S}}yawcase_PA2x9p2_{i}" for i in range(1, 5)]
+           + [f"upper__{{S}}{j}_horn_M3x6_{i}" for j in ("pitch", "yaw") for i in range(1, 5)]
+           + [f"upper__{{S}}yaw_case_washer{i}" for i in range(1, 5)]
            # the cover posts on stage 2 are dropped (cover redesigned with the shell): their M3 screws / nuts go too
            + [f"{{S}}upper_arm_shell_{k}_{h}" for k in ("front", "rear") for h in ("M3x8", "M3_nut")])
 
@@ -704,16 +1230,104 @@ def manifest():
                      shoulder_u="rebuilt by robot/body/arm/shoulder_clevis.py build (owner 2026-11-20, blue / green U)")
             parts.append(q); log.append(f"{n}: rebuilt"); continue
         parts.append(p)
+    # the shoulder servos: the old C047 rows are replaced by the STS3250 STEP members (servo_name); the case row keeps the
+    # servo's catalogue mass and motor identity, horn / idler are inside that mass
+    old = {f"upper__{s}{j}_{OLD_MEMBER[m]}": (s, j, m) for s in ("R_", "L_") for j in SERVO_JOINTS for m in SERVO_MEMBERS
+           if m != "shaft"}
+    keep_parts = []
+    for p in parts:
+        if p["name"] in old:
+            log.append(f"{p['name']}: replaced by {servo_name(*old[p['name']])}"); continue
+        keep_parts.append(p)
+    parts = keep_parts
     for s in ("R_", "L_"):
-        n = IDLER.replace("upper__R_", "upper__" + s); r = cad[n]
-        q = copy.deepcopy(by[f"upper__{s}roll_C047_main_horn"])
-        q.update(name=n, native_step=r["native_step"], native_step_sha256=r["native_step_sha256"], mesh=r["mesh"], mesh_sha256=r["mesh_sha256"],
-                 mesh_units="mm", bounds_mm=r["bounds_mm"], owning_link=f"{s}shoulder_pitch_link", role="output",
-                 shoulder_u="STS3250 STEP member idler (solid 12) placed with the registered roll case transform; mass in the servo's catalogue mass")
-        parts.append(q); log.append(f"{n}: added")
+        for j in SERVO_JOINTS:
+            for m in SERVO_MEMBERS:
+                n = servo_name(s, j, m)
+                if n not in cad:
+                    continue
+                r = cad[n]
+                src = by.get(f"upper__{s}{j}_{OLD_MEMBER[m]}") or by[f"upper__{s}{j}_C047_main_horn"]
+                q = copy.deepcopy(src)
+                for k in ("native_solid_count", "native_validity", "volume_mm3", "shoulder_u"):
+                    q.pop(k, None)
+                if m != "case":
+                    q.pop("motor", None); q.pop("mass_kg", None); q.pop("mass_basis", None)
+                # a new idler row copies its horn's row: it turns with the horn (same link)
+                q.update(name=n, physical_part_id=n, native_step=r["native_step"], native_step_sha256=r["native_step_sha256"],
+                         mesh=r["mesh"], mesh_sha256=r["mesh_sha256"], mesh_units="mm", bounds_mm=r["bounds_mm"],
+                         volume_mm3=r["volume_mm3"], native_solid_count=r["solids"],
+                         role={"case": "motor", "shaft": SHAFT_ROLE}.get(m, "output"),
+                         shoulder_u=f"Feetech STS3250 STEP member {m} (solids {list(SERVO_MEMBERS[m])}) placed with the transform "
+                                    f"registered on the old C047 mesh (robot/body/fastening/interfaces.py)")
+                parts.append(q); log.append(f"{n}: added")
+    # hardware that sat on the old C047 horn meshes, re-seated on the STS3250 members: the rocker screws move with their
+    # horn face (0.4 mm toward the case), the pitch horn washers with the pitch sleeves' exit plane (+0.02 mm)
+    Ts = servo_transforms()
+    moves = {}
+    for s in ("R_", "L_"):
+        for j in SERVO_JOINTS:
+            Tn, To = Ts[(s, j, "horn")], _REG[(s, j, "horn")]
+            pc = np.array([-25.5, 9.2, 0.0])
+            moves[f"upper__{s}{j}_central_rocker_M3x6"] = (Tn[:3, :3] @ pc + Tn[:3, 3]) - (To[:3, :3] @ pc + To[:3, 3])
+    # the pitch / yaw horn washers: DIN 433 M3 (6 x 3.2 x 0.5) on the horn sleeves' exit, each at the hole nearest the old
+    # one (the old 3.2/6 x 1 washers, no standard size, were modelled inside the sleeves)
+    import trimesh
+    defs = json.loads(I.DEFS.read_text())["motors"]["STS3250"]
+    hh = [np.array(h["opening_mm"], float) for h in defs["mount_holes"] if h["member"] == "horn"]
+    ro, ri, tw = HORN_WASHER
+    for q in parts:
+        for s in ("R_", "L_"):
+            for j in ("pitch", "yaw"):
+                if not q["name"].startswith(f"upper__{s}{j}_horn_washer"):
+                    continue
+                T = Ts[(s, j, "horn")]; a = T[:3, :3] @ np.array([0.0, 1.0, 0.0])
+                c_old = F.load_mesh(q["mesh"]).bounds.mean(0)
+                o = min((T[:3, :3] @ h + T[:3, 3] for h in hh), key=lambda x: np.linalg.norm(x - c_old))
+                w = trimesh.creation.annulus(r_min=ri, r_max=ro, height=tw, sections=64)
+                w.apply_translation([0, 0, tw / 2])
+                z = np.array([0.0, 0.0, 1.0]); R = trimesh.geometry.align_vectors(z, a)
+                w.apply_transform(R); w.apply_translation(o + a * (HORN_SLEEVE_L + HORN_FACE_OFF))
+                f = PARTS_DIR / f"{q['name']}.npz"
+                np.savez_compressed(f, vertices=np.asarray(w.vertices, float), faces=np.asarray(w.faces, np.int64))
+                q.update(mesh=_rel(f), mesh_sha256=_sha(f), bounds_mm=[np.round(w.bounds[0], 3).tolist(), np.round(w.bounds[1], 3).tolist()],
+                         volume_mm3=round(float(w.volume), 3), mass_kg=round(float(w.volume) * 7.93e-6, 7),
+                         shoulder_u="DIN 433 M3 washer on the horn sleeve exit (robot/body/arm/shoulder_clevis.py manifest)")
+                q.pop("native_step", None); q.pop("native_step_sha256", None)
+                log.append(f"{q['name']}: DIN 433 M3 on {np.round(o + a * HORN_SLEEVE_L, 3).tolist()}")
+    # the roll case spacers (T-rvhrzk 2026-11-29): 304 tube 3.2 x 2.2 (the sleeve stock) cut to ROLL_SPACER, between each roll
+    # case sleeve's inner end and the case strip (cad-manifest roll_case_spacers_R; L = mirror x); rows as the yaw case spacers
+    templ = by["upper__R_yaw_case_spacer1"]
+    for s, sx in (("R_", 1.0), ("L_", -1.0)):
+        for sp in json.loads((OUT / "cad-manifest.json").read_text())["roll_case_spacers_R"]:
+            g = "py" if "+y" in sp["label"] else "ny"; i = int(sp["label"][-1]) - 3
+            a, b = np.array(sp["p0"]) * [sx, 1, 1], np.array(sp["p1"]) * [sx, 1, 1]
+            L = float(np.linalg.norm(b - a)); ax = (b - a) / L
+            w = trimesh.creation.annulus(r_min=M2_SLEEVE[1], r_max=M2_SLEEVE[0], height=L, sections=64)
+            w.apply_translation([0, 0, L / 2])
+            w.apply_transform(trimesh.geometry.align_vectors([0.0, 0.0, 1.0], ax)); w.apply_translation(a)
+            nm = f"{s}shoulder_u_roll_case_{g}_spacer_{i}"
+            f = PARTS_DIR / f"{nm}.npz"
+            np.savez_compressed(f, vertices=np.asarray(w.vertices, float), faces=np.asarray(w.faces, np.int64))
+            q = copy.deepcopy(templ)
+            q.update(name=nm, physical_part_id=nm, owning_link=f"{s}shoulder_roll_link", mesh=_rel(f), mesh_sha256=_sha(f),
+                     bounds_mm=[np.round(w.bounds[0], 3).tolist(), np.round(w.bounds[1], 3).tolist()],
+                     volume_mm3=round(float(w.volume), 3), mass_kg=round(float(w.volume) * 7.93e-6, 7),
+                     shoulder_u=f"304 tube 3.2 x 2.2 x {L:.1f} spacer under the {sp['label']} sleeve, on to the case strip "
+                                f"(robot/body/arm/shoulder_clevis.py manifest)")
+            q.pop("native_step", None); q.pop("native_step_sha256", None)
+            parts.append(q); log.append(f"{nm}: spacer {L:.2f} mm at {sp['label']}")
+    for q in parts:
+        if q["name"] in moves:
+            d = moves[q["name"]]
+            m = F.load_mesh(q["mesh"]).copy(); m.apply_translation(d)
+            f = PARTS_DIR / f"{q['name']}.npz"
+            np.savez_compressed(f, vertices=np.asarray(m.vertices, float), faces=np.asarray(m.faces, np.int64))
+            q.update(mesh=_rel(f), mesh_sha256=_sha(f), bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()])
+            q.pop("native_step", None); q.pop("native_step_sha256", None)
+            log.append(f"{q['name']}: re-seated by {np.round(d, 3).tolist()} mm on the STS3250 member")
     body = F.Body(dict(man, parts=parts))
-    need = ({f"upper__{s}roll_C047_{m}" for s in ("R_", "L_") for m in ("case", "main_horn", "rear_idler")}
-            | {f"upper__{s}yaw_C047_{m}" for s in ("R_", "L_") for m in ("case", "main_horn")})
+    need = {servo_name(s, j, m) for s in ("R_", "L_") for j in SERVO_JOINTS for m in SERVO_MEMBERS}
     sub = dict(man, parts=[p for p in parts if p["name"] in need or p.get("motor")])
     iface = I.instances(F.Body(sub), sub)
     inst = {r["part"]: {k: r[k] for k in ("fit_rms_mm", "member", "mirrored", "modelled_with", "hole_snap")} for r in iface["instances"] if r["part"] in need}
@@ -907,8 +1521,8 @@ def views():
     import trimesh
     man = json.loads(CANDIDATE.read_text()); body = F.Body(man)
     screws = [p["name"] for p in man["parts"] if p["name"].startswith("R_shoulder_u_")]
-    base = [("upper__R_roll_C047_case", COL["case"]), ("upper__R_roll_C047_main_horn", COL["horn"]), (IDLER, COL["idler"]),
-            ("upper__R_pitch_C047_main_horn", COL["horn"]), (S1, COL["blue"]), (S1 + "_steel_sleeves", COL["sleeve"]),
+    base = [("upper__R_roll_STS3250_case", COL["case"]), ("upper__R_roll_STS3250_horn", COL["horn"]), (IDLER, COL["idler"]),
+            ("upper__R_pitch_STS3250_horn", COL["horn"]), (S1, COL["blue"]), (S1 + "_steel_sleeves", COL["sleeve"]),
             (S2, COL["green"]), (S2 + "_steel_sleeves", COL["sleeve"])] + [(n, COL["screw"]) for n in screws]
     legend = [("roll servo case", COL["case"]), ("roll horn / pitch horn", COL["horn"]), ("roll idler (new)", COL["idler"]),
               ("stage 1 (blue U, pitch link)", COL["blue"]), ("stage 2 (green U, roll link)", COL["green"]),
@@ -918,7 +1532,7 @@ def views():
     red_x = [m for a, b, m in xm if _is_collision(a, b, man)]
     red = trimesh.util.concatenate(red_x) if red_x else None
     extra = [("center_front_shell", COL["grey"]), ("center_back_shell", COL["grey"]), ("R_upper_arm_hard_cover", COL["grey"]),
-             ("upper__R_yaw_C047_case", COL["grey"]), ("upper__R_pitch_C047_case", COL["grey"])]
+             ("upper__R_yaw_STS3250_case", COL["grey"]), ("upper__R_pitch_STS3250_case", COL["grey"])]
     for fname, scene_names, title, red_m, leg in (
             ("shoulder-u-parts.png", base, "Right shoulder, new parts as built (standing). Blue = stage 1 U on the pitch link, "
              "green = stage 2 U on the roll link, orange = new roll idler.", None, legend),

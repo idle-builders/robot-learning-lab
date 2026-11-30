@@ -99,7 +99,9 @@ def yaw_point(s):
 WALL = 0.9          # shell wall along the surface normal (today's covers 0.84-0.98)
 GAP = SS.GAP        # static: shell inner face to the parts of its own link
 RUN_CLEAR = 1.5     # moving pairs (owner: 1.5-2 mm)
-SEAM = dict(s=226.0, R=26.0, gap=1.5, lip=5.0, lip_margin=0.5)   # yaw seam: plane s, circle radius about the yaw axis,
+# yaw seam: plane s = p . YAW, 41.8 mm down the yaw axis from its origin (s 226.0 on the old declared axis; T-rvhrzk
+# 2026-11-28 the axis is the yaw servo's shaft), circle radius about the yaw axis,
+SEAM = dict(s=round(float(YAW_O @ YAW) - 41.797, 3), R=26.0, gap=1.5, lip=5.0, lip_margin=0.5)
 # slit, lip length, extra lip clearance (the skin is a circle only to within a few tenths over the lip)
 ELB = dict(phi_u=134.0, phi_f=34.0, d_back=6.5, R_s=17.1, R_d=15.3)   # elbow split (deg, mm), see the docstring
 FORE_SPLIT = dict(y=-2.85, gap=0.3)                # forearm front / back halves
@@ -234,8 +236,8 @@ LOWER_SCREW = dict(src="upper__{S}_elbow_case_PA2x7_{k}", name="upper__{S}_elbow
 # the elbow-case screw with the tab in its stack: today's PA2x7 engages 1.8 mm of the STS3250 case hole's reference 3.0
 # (aluminium, modelled depth 3.9 / 4.8); + LOWER_TAB the next standard M2 button-head length that reaches the reference is 10
 # (data/hardware.json: 4, 5, 6, 8, 10): 3.3 mm engaged, tip 0.6 mm or more short of the hole bottom (PA2x8 would engage 1.3)
-SLEEVE_PA2 = (3.6, 2.2)   # 304 sleeve (outer, bore) under a PA2 head (as the shin back cover's, thigh_shell.py SLV_D / SLV_BORE_D)
-SLEEVE_M3 = (4.5, 3.2)    # 304 sleeve under an M3 head (owner M-pxbsxq: 4.5 x 3.2 tubes; thigh_shell.py SLEEVE_R / SLEEVE_BORE_R)
+SLEEVE_PA2 = (3.2, 2.2)   # 304 sleeve (outer, bore; 3.2 x 0.5 tube, T-rvhrzk 2026-11-29, was 3.6) under a PA2 head (as the shin back cover's, thigh_shell.py SLV_D / SLV_BORE_D)
+SLEEVE_M3 = (4.5, 3.3)    # 304 sleeve under an M3 head (4.5 x 0.6 tube, T-rvhrzk 2026-11-29; owner M-pxbsxq: 4.5 x 3.2 tubes; thigh_shell.py SLEEVE_R / SLEEVE_BORE_R)
 
 
 def lower_mounts(body):

@@ -210,8 +210,8 @@ parts:
   heat_source: *id003
   section: Neck / head
 - match:
-  - upper__L_pitch_C047_case
-  - upper__R_pitch_C047_case
+  - upper__L_pitch_STS3250_case
+  - upper__R_pitch_STS3250_case
   kind: purchased
   line: servo:Feetech-STS3250-strong-tier
   name: Feetech STS3250 (strong tier)
@@ -226,10 +226,10 @@ parts:
     kind: servo_case
   section: Torso
 - match:
-  - upper__L_yaw_C047_case
-  - upper__L_roll_C047_case
-  - upper__R_yaw_C047_case
-  - upper__R_roll_C047_case
+  - upper__L_yaw_STS3250_case
+  - upper__L_roll_STS3250_case
+  - upper__R_yaw_STS3250_case
+  - upper__R_roll_STS3250_case
   kind: purchased
   line: servo:Feetech-STS3250-strong-tier
   name: Feetech STS3250 (strong tier)
@@ -427,8 +427,8 @@ parts:
   notes: Come in the servo box; listed so every CAD part has a line.
   section: Neck / head
 - match:
-  - upper__L_yaw_C047_main_horn
-  - upper__R_yaw_C047_main_horn
+  - upper__L_yaw_STS3250_horn
+  - upper__R_yaw_STS3250_horn
   kind: included
   line: servo-horns-idlers
   name: Servo horns and idlers (supplied with each servo)
@@ -437,18 +437,33 @@ parts:
   notes: Come in the servo box; listed so every CAD part has a line.
   section: Elbow
 - match:
-  - upper__L_roll_C047_main_horn
-  - upper__L_pitch_C047_rear_idler
-  - upper__L_pitch_C047_main_horn
-  - upper__R_roll_C047_main_horn
-  - upper__R_pitch_C047_rear_idler
-  - upper__R_pitch_C047_main_horn
+  - upper__L_roll_STS3250_horn
+  - upper__L_pitch_STS3250_idler
+  - upper__L_pitch_STS3250_horn
+  - upper__R_roll_STS3250_horn
+  - upper__R_pitch_STS3250_idler
+  - upper__R_pitch_STS3250_horn
   kind: included
   line: servo-horns-idlers
   name: Servo horns and idlers (supplied with each servo)
   make_buy: included
   quantity: 6
   notes: Come in the servo box; listed so every CAD part has a line.
+  section: Shoulder
+- match:
+  - upper__L_pitch_STS3250_shaft
+  - upper__L_roll_STS3250_shaft
+  - upper__L_yaw_STS3250_shaft
+  - upper__R_pitch_STS3250_shaft
+  - upper__R_roll_STS3250_shaft
+  - upper__R_yaw_STS3250_shaft
+  kind: included
+  line: servo-output-shafts
+  name: STS3250 output shaft (inside each servo)
+  make_buy: included
+  quantity: 6
+  notes: 'Part of the servo (Feetech STS3250 STEP solid 9), modelled on its own because it turns with the horn and takes the rocker
+    screw (T-rvhrzk 2026-11-28); nothing to buy or fit.'
   section: Shoulder
 - match:
   - R_yaw_upper_horn_reference
@@ -690,30 +705,60 @@ parts:
     T-5bqc3m K2 (robot/body/neck-head/head_carrier_posts.json compute.column).'
   section: Neck / head
 - match:
-  - upper__L_yaw_case_washer1
-  - upper__L_yaw_case_washer2
-  - upper__L_yaw_case_washer3
-  - upper__L_yaw_case_washer4
-  - upper__R_yaw_case_washer1
-  - upper__R_yaw_case_washer2
-  - upper__R_yaw_case_washer3
-  - upper__R_yaw_case_washer4
+  - upper__L_yaw_central_rocker_M3x6
+  - L_upper_arm_yaw_horn_screw_3
+  - L_upper_arm_yaw_horn_screw_2
+  - L_upper_arm_yaw_horn_screw_1
+  - L_upper_arm_yaw_horn_screw_0
+  - upper__R_yaw_central_rocker_M3x6
+  - R_upper_arm_yaw_horn_screw_3
+  - R_upper_arm_yaw_horn_screw_2
+  - R_upper_arm_yaw_horn_screw_1
+  - R_upper_arm_yaw_horn_screw_0
   kind: hardware
-  line: hw:M2-washer-2.2-3.8-x-0.5
-  name: M2 washer 2.2/3.8 x 0.5
+  line: hw:M3-x-6-ISO-7380-1
+  name: M3 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 8
-  spec:
-    kind: washer
-    thread: M2
-    standard: custom (measured)
-    inner_dia_mm: 2.2
-    outer_dia_mm: 3.8
-    thickness_mm: 0.5
-    label: M2 washer 2.2/3.8 x 0.5
+  quantity: 10
+  spec: &id007
+    kind: screw
+    thread: M3
+    family: M
+    length_mm: 6.0
+    standard: ISO 7380-1
+    head_dia_mm: 5.7
+    head_height_mm: 1.65
+    label: M3 x 6 ISO 7380-1
   supplier: unknown
-  part_number: unknown
-  notes: Washer size measured off ISO 7089 (hardware.py keeps it as measured); no standard designation, no repo source (unknown).
+  part_number: M3 x 6 ISO 7380-1
+  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
+    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with
+    the named head form. Supplier: no repo source (unknown).'
+  section: Elbow
+- match:
+  - upper__L_roll_central_rocker_M3x6
+  - upper__L_pitch_central_rocker_M3x6
+  - L_shoulder_u_pitch_horn_screw_3
+  - L_shoulder_u_pitch_horn_screw_2
+  - L_shoulder_u_pitch_horn_screw_1
+  - L_shoulder_u_pitch_horn_screw_0
+  - upper__R_roll_central_rocker_M3x6
+  - upper__R_pitch_central_rocker_M3x6
+  - R_shoulder_u_pitch_horn_screw_3
+  - R_shoulder_u_pitch_horn_screw_2
+  - R_shoulder_u_pitch_horn_screw_1
+  - R_shoulder_u_pitch_horn_screw_0
+  kind: hardware
+  line: hw:M3-x-6-ISO-7380-1
+  name: M3 x 6 ISO 7380-1
+  make_buy: buy
+  quantity: 12
+  spec: *id007
+  supplier: unknown
+  part_number: M3 x 6 ISO 7380-1
+  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
+    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with
+    the named head form. Supplier: no repo source (unknown).'
   section: Shoulder
 - match:
   - upper__L_yaw_case_spacer1
@@ -742,62 +787,6 @@ parts:
   notes: Spacer / standoff size measured by hardware.py; no standard designation in the repo, no repo source (unknown).
   section: Shoulder
 - match:
-  - upper__L_yaw_central_rocker_M3x6
-  - upper__L_yaw_horn_M3x6_4
-  - upper__L_yaw_horn_M3x6_3
-  - upper__L_yaw_horn_M3x6_2
-  - upper__L_yaw_horn_M3x6_1
-  - upper__R_yaw_central_rocker_M3x6
-  - upper__R_yaw_horn_M3x6_4
-  - upper__R_yaw_horn_M3x6_3
-  - upper__R_yaw_horn_M3x6_2
-  - upper__R_yaw_horn_M3x6_1
-  kind: hardware
-  line: hw:M3-x-6-ISO-7380-1
-  name: M3 x 6 ISO 7380-1
-  make_buy: buy
-  quantity: 10
-  spec: &id007
-    kind: screw
-    thread: M3
-    family: M
-    length_mm: 6.0
-    standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 6 ISO 7380-1
-  supplier: unknown
-  part_number: M3 x 6 ISO 7380-1
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with
-    the named head form. Supplier: no repo source (unknown).'
-  section: Elbow
-- match:
-  - upper__L_roll_central_rocker_M3x6
-  - upper__L_pitch_central_rocker_M3x6
-  - upper__L_pitch_horn_M3x6_4
-  - upper__L_pitch_horn_M3x6_3
-  - upper__L_pitch_horn_M3x6_2
-  - upper__L_pitch_horn_M3x6_1
-  - upper__R_roll_central_rocker_M3x6
-  - upper__R_pitch_central_rocker_M3x6
-  - upper__R_pitch_horn_M3x6_4
-  - upper__R_pitch_horn_M3x6_3
-  - upper__R_pitch_horn_M3x6_2
-  - upper__R_pitch_horn_M3x6_1
-  kind: hardware
-  line: hw:M3-x-6-ISO-7380-1
-  name: M3 x 6 ISO 7380-1
-  make_buy: buy
-  quantity: 12
-  spec: *id007
-  supplier: unknown
-  part_number: M3 x 6 ISO 7380-1
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with
-    the named head form. Supplier: no repo source (unknown).'
-  section: Shoulder
-- match:
   - upper__L_yaw_horn_washer4
   - upper__L_yaw_horn_washer3
   - upper__L_yaw_horn_washer2
@@ -807,21 +796,22 @@ parts:
   - upper__R_yaw_horn_washer2
   - upper__R_yaw_horn_washer1
   kind: hardware
-  line: hw:M3-washer-3.2-6-x-1
-  name: M3 washer 3.2/6 x 1
+  line: hw:M3-washer-DIN-433
+  name: M3 washer DIN 433 (3.2 / 6 x 0.5)
   make_buy: buy
   quantity: 8
   spec: &id008
     kind: washer
     thread: M3
-    standard: custom (measured)
+    standard: DIN 433
     inner_dia_mm: 3.2
     outer_dia_mm: 6.0
-    thickness_mm: 1.0
-    label: M3 washer 3.2/6 x 1
+    thickness_mm: 0.5
+    label: M3 washer DIN 433
   supplier: unknown
-  part_number: unknown
-  notes: Washer size measured off ISO 7089 (hardware.py keeps it as measured); no standard designation, no repo source (unknown).
+  part_number: M3 DIN 433 A2
+  notes: 'Standard part: the designation is the part number. One on each pitch / yaw horn sleeve under the M3x6 button head (T-rvhrzk
+    2026-11-28; was a 3.2/6 x 1 washer of no standard size). Supplier: no repo source (unknown).'
   section: Elbow
 - match:
   - upper__L_pitch_horn_washer4
@@ -833,14 +823,14 @@ parts:
   - upper__R_pitch_horn_washer2
   - upper__R_pitch_horn_washer1
   kind: hardware
-  line: hw:M3-washer-3.2-6-x-1
-  name: M3 washer 3.2/6 x 1
+  line: hw:M3-washer-DIN-433
+  name: M3 washer DIN 433 (3.2 / 6 x 0.5)
   make_buy: buy
   quantity: 8
   spec: *id008
   supplier: unknown
-  part_number: unknown
-  notes: Washer size measured off ISO 7089 (hardware.py keeps it as measured); no standard designation, no repo source (unknown).
+  part_number: M3 DIN 433 A2
+  notes: 'Standard part: the designation is the part number (T-rvhrzk 2026-11-28). Supplier: no repo source (unknown).'
   section: Shoulder
 - match:
   - R_Shin_carrier_shell_shin_front_1_M3x8
@@ -1147,8 +1137,10 @@ assembly:
   - id: torso:p024
     subassembly: torso
     part:
-    - upper__R_pitch_C047_case
-    - upper__R_pitch_C047_rear_idler
+    - upper__R_pitch_STS3250_case
+    - upper__R_pitch_STS3250_idler
+    - upper__R_pitch_STS3250_shaft
+    - upper__R_pitch_STS3250_horn
     direction:
     - -1.0
     - 0.0
@@ -1158,7 +1150,7 @@ assembly:
     status: seeded
     derived: 'T-rvhrzk 2026-11-28: the rear idler goes in on the case''s inner end (it has no other mate; the arm steps placed it sideways inside the torso, 51 mm3). Before: graph order, fastened distance 1 from what is present (via combined__stage1_center_torso_spine_chassis); direction: mean screw direction
       of 4 screw(s) joining it to placed parts (upper__A_R_clocked_pitch_PA2x10), head to tip when the part carries the head, else reversed; moved
-      after s014 (its part upper__R_pitch_C047_case blocked that screw''s driver path, 139.895 mm3)'
+      after s014 (its part upper__R_pitch_STS3250_case blocked that screw''s driver path, 139.895 mm3)'
   - id: torso:s025
     subassembly: torso
     screw:
@@ -1179,13 +1171,15 @@ assembly:
     after:
     - torso:p024
     status: seeded
-    derived: '4 screw(s) that joins parts never placed (connection graph): placed after the nearest part upper__R_pitch_C047_case; driver path
-      vs placed parts; moved after s014 (its part upper__R_pitch_C047_case blocked that screw''s driver path, 139.895 mm3)'
+    derived: '4 screw(s) that joins parts never placed (connection graph): placed after the nearest part upper__R_pitch_STS3250_case; driver path
+      vs placed parts; moved after s014 (its part upper__R_pitch_STS3250_case blocked that screw''s driver path, 139.895 mm3)'
   - id: torso:p026
     subassembly: torso
     part:
-    - upper__L_pitch_C047_case
-    - upper__L_pitch_C047_rear_idler
+    - upper__L_pitch_STS3250_case
+    - upper__L_pitch_STS3250_idler
+    - upper__L_pitch_STS3250_shaft
+    - upper__L_pitch_STS3250_horn
     direction:
     - 1.0
     - 0.0
@@ -1195,7 +1189,7 @@ assembly:
     status: seeded
     derived: 'T-rvhrzk 2026-11-28: the rear idler goes in on the case''s inner end (it has no other mate; the arm steps placed it sideways inside the torso, 51 mm3). Before: graph order, fastened distance 1 from what is present (via combined__stage1_center_torso_spine_chassis); direction: mean screw direction
       of 4 screw(s) joining it to placed parts (upper__A_L_clocked_pitch_PA2x10), head to tip when the part carries the head, else reversed; moved
-      after s014 (its part upper__L_pitch_C047_case blocked that screw''s driver path, 139.891 mm3); moved after s023 (its part upper__L_pitch_C047_case
+      after s014 (its part upper__L_pitch_STS3250_case blocked that screw''s driver path, 139.891 mm3); moved after s023 (its part upper__L_pitch_STS3250_case
       blocked that screw''s driver path, 140.315 mm3)'
   - id: torso:s027
     subassembly: torso
@@ -1217,9 +1211,9 @@ assembly:
     after:
     - torso:p026
     status: seeded
-    derived: '4 screw(s) that joins parts never placed (connection graph): placed after the nearest part upper__L_pitch_C047_case; driver path
-      vs placed parts; moved after s014 (its part upper__L_pitch_C047_case blocked that screw''s driver path, 139.891 mm3); moved after s023 (its
-      part upper__L_pitch_C047_case blocked that screw''s driver path, 140.315 mm3)'
+    derived: '4 screw(s) that joins parts never placed (connection graph): placed after the nearest part upper__L_pitch_STS3250_case; driver path
+      vs placed parts; moved after s014 (its part upper__L_pitch_STS3250_case blocked that screw''s driver path, 139.891 mm3); moved after s023 (its
+      part upper__L_pitch_STS3250_case blocked that screw''s driver path, 140.315 mm3)'
   - id: torso:p032
     subassembly: torso
     part: foot_ADC_6494
@@ -1541,31 +1535,20 @@ assembly:
     derived: 'T-sns4zt: the second camera onto its 4 printed columns on the carrier front (travels +y), after the fan-bridge M2.5 x 25 (neck_head_bench:s015),
       whose front head it covers. The 24.3 mm3 seat overlap with the carrier is the voxel fill of its open supplier mesh: the exact OCC common
       volume of the STEPs is 0 (closest 0.03 mm).'
-  - id: right_arm:p002
-    subassembly: right_arm
-    part: upper__R_pitch_C047_main_horn
-    direction:
-    - -1.0
-    - 0.0
-    - 0.0
-    status: designer
-    derived: 'T-rvhrzk 2026-11-28: the pitch main horn onto the pitch servo spline along the pitch axis from outside (was sideways, -y), first
-      in the arm: the blue U carries the horn screws'' heads and closes the rocker screw in.'
   - id: right_arm:s003
     subassembly: right_arm
     screw: upper__R_pitch_central_rocker_M3x6
     direction: screw axis
-    after:
-    - right_arm:p002
     status: designer
-    derived: 'T-rvhrzk 2026-11-28: the horn''s rocker screw before the blue U (the U''s hub covers it: driver path 209 mm3 at standing).'
+    derived: 'T-rvhrzk 2026-11-28: the horn''s rocker screw before the blue U (the U''s hub covers it: driver path 209 mm3 at standing). The
+      STS3250 comes with its horn on the spline: the horn goes in with the servo (torso), no step of its own.'
   - id: right_arm:s004
     subassembly: right_arm
     screw:
-    - upper__R_pitch_horn_M3x6_1
-    - upper__R_pitch_horn_M3x6_2
-    - upper__R_pitch_horn_M3x6_3
-    - upper__R_pitch_horn_M3x6_4
+    - R_shoulder_u_pitch_horn_screw_0
+    - R_shoulder_u_pitch_horn_screw_1
+    - R_shoulder_u_pitch_horn_screw_2
+    - R_shoulder_u_pitch_horn_screw_3
     with:
     - upper__R_pitch_horn_washer1
     - upper__R_pitch_horn_washer2
@@ -1580,9 +1563,10 @@ assembly:
   - id: right_arm:p006
     subassembly: right_arm
     part:
-    - upper__R_roll_C047_case
-    - upper__R_roll_C047_main_horn
-    - upper__R_roll_C047_rear_idler
+    - upper__R_roll_STS3250_case
+    - upper__R_roll_STS3250_horn
+    - upper__R_roll_STS3250_idler
+    - upper__R_roll_STS3250_shaft
     direction:
     - -1.0
     - 0.0
@@ -1603,35 +1587,21 @@ assembly:
     status: designer
     derived: 'T-rvhrzk 2026-11-28: the roll horn''s rocker screw last in the shoulder, through the blue U horn arm''s centre hole (r 3.2 over
       the head''s 5.7).'
-  - id: right_arm:p019
-    subassembly: right_arm
-    part: upper__R_yaw_C047_main_horn
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
-    after:
-    - right_arm:p018
-    status: seeded
-    derived: 'graph order, fastened distance 4 from what is present (via upper__R_yaw_C047_case); direction: mean screw direction of 5 screw(s)
-      joining it to placed parts (upper__R_yaw_central_rocker_M3x6, upper__R_yaw_horn_M3x6), head to tip when the part carries the head, else
-      reversed; direction searched (six axes vs the seeded [0.164, -0.0, -0.986]): path contact 60.0 -> 0.0 mm out, seat released True -> True,
-      max overlap 1323.8 -> 31.5 mm3'
-  - id: right_arm:s020
-    subassembly: right_arm
+  - id: R_yaw_bench:s003
+    subassembly: R_yaw_bench
     screw: upper__R_yaw_central_rocker_M3x6
     direction: screw axis
     after:
-    - right_arm:p019
-    status: seeded
-    derived: 1 screw(s) whose joined parts are all placed after upper__R_yaw_C047_main_horn; driver path vs placed parts
+    - R_yaw_bench:p001
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the horn''s rocker screw on the bench (the servo comes with its horn on the spline; stage 3 closes it in).'
   - id: right_arm:s021
     subassembly: right_arm
     screw:
-    - upper__R_yaw_horn_M3x6_1
-    - upper__R_yaw_horn_M3x6_2
-    - upper__R_yaw_horn_M3x6_3
-    - upper__R_yaw_horn_M3x6_4
+    - R_upper_arm_yaw_horn_screw_0
+    - R_upper_arm_yaw_horn_screw_1
+    - R_upper_arm_yaw_horn_screw_2
+    - R_upper_arm_yaw_horn_screw_3
     with:
     - upper__R_yaw_horn_washer1
     - upper__R_yaw_horn_washer2
@@ -1639,9 +1609,10 @@ assembly:
     - upper__R_yaw_horn_washer4
     direction: screw axis
     after:
-    - right_arm:s020
-    status: seeded
-    derived: 4 screw(s) whose joined parts are all placed after upper__R_yaw_C047_main_horn; driver path vs placed parts
+    - right_arm:p018
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the 4 yaw horn screws through stage 3 and its sleeves into the STS3250 horn, once stage 3 is on (the
+      elbow servo goes on after them: it closes their driver path at 28 mm).'
   - id: right_arm:p030
     subassembly: right_arm
     part: R_palm_lower
@@ -1706,31 +1677,20 @@ assembly:
     status: seeded
     derived: 'graph order, fastened distance 17 from what is present (via R_palm_lower); direction: toward the centroid of placed neighbours (R_left_finger,
       R_palm_lower, R_palm_upper), snapped to the nearest axis; moved before R_palm_lower (it touched R_palm_lower 21.5 mm out, 148.499 mm3)'
-  - id: left_arm:p002
-    subassembly: left_arm
-    part: upper__L_pitch_C047_main_horn
-    direction:
-    - 1.0
-    - 0.0
-    - 0.0
-    status: designer
-    derived: 'T-rvhrzk 2026-11-28: the pitch main horn onto the pitch servo spline along the pitch axis from outside (was sideways, -y), first
-      in the arm: the blue U carries the horn screws'' heads and closes the rocker screw in.'
   - id: left_arm:s003
     subassembly: left_arm
     screw: upper__L_pitch_central_rocker_M3x6
     direction: screw axis
-    after:
-    - left_arm:p002
     status: designer
-    derived: 'T-rvhrzk 2026-11-28: the horn''s rocker screw before the blue U (the U''s hub covers it: driver path 209 mm3 at standing).'
+    derived: 'T-rvhrzk 2026-11-28: the horn''s rocker screw before the blue U (the U''s hub covers it: driver path 209 mm3 at standing). The
+      STS3250 comes with its horn on the spline: the horn goes in with the servo (torso), no step of its own.'
   - id: left_arm:s004
     subassembly: left_arm
     screw:
-    - upper__L_pitch_horn_M3x6_1
-    - upper__L_pitch_horn_M3x6_2
-    - upper__L_pitch_horn_M3x6_3
-    - upper__L_pitch_horn_M3x6_4
+    - L_shoulder_u_pitch_horn_screw_0
+    - L_shoulder_u_pitch_horn_screw_1
+    - L_shoulder_u_pitch_horn_screw_2
+    - L_shoulder_u_pitch_horn_screw_3
     with:
     - upper__L_pitch_horn_washer1
     - upper__L_pitch_horn_washer2
@@ -1745,9 +1705,10 @@ assembly:
   - id: left_arm:p006
     subassembly: left_arm
     part:
-    - upper__L_roll_C047_case
-    - upper__L_roll_C047_main_horn
-    - upper__L_roll_C047_rear_idler
+    - upper__L_roll_STS3250_case
+    - upper__L_roll_STS3250_horn
+    - upper__L_roll_STS3250_idler
+    - upper__L_roll_STS3250_shaft
     direction:
     - 1.0
     - 0.0
@@ -1768,35 +1729,21 @@ assembly:
     status: designer
     derived: 'T-rvhrzk 2026-11-28: the roll horn''s rocker screw last in the shoulder, through the blue U horn arm''s centre hole (r 3.2 over
       the head''s 5.7).'
-  - id: left_arm:p019
-    subassembly: left_arm
-    part: upper__L_yaw_C047_main_horn
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
-    after:
-    - left_arm:p018
-    status: seeded
-    derived: 'graph order, fastened distance 4 from what is present (via upper__L_yaw_C047_case); direction: mean screw direction of 5 screw(s)
-      joining it to placed parts (upper__L_yaw_central_rocker_M3x6, upper__L_yaw_horn_M3x6), head to tip when the part carries the head, else
-      reversed; direction searched (six axes vs the seeded [-0.164, -0.0, -0.986]): path contact 60.0 -> 0.0 mm out, seat released True -> True,
-      max overlap 1323.7 -> 31.5 mm3'
-  - id: left_arm:s020
-    subassembly: left_arm
+  - id: L_yaw_bench:s003
+    subassembly: L_yaw_bench
     screw: upper__L_yaw_central_rocker_M3x6
     direction: screw axis
     after:
-    - left_arm:p019
-    status: seeded
-    derived: 1 screw(s) whose joined parts are all placed after upper__L_yaw_C047_main_horn; driver path vs placed parts
+    - L_yaw_bench:p001
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the horn''s rocker screw on the bench (the servo comes with its horn on the spline; stage 3 closes it in).'
   - id: left_arm:s021
     subassembly: left_arm
     screw:
-    - upper__L_yaw_horn_M3x6_1
-    - upper__L_yaw_horn_M3x6_2
-    - upper__L_yaw_horn_M3x6_3
-    - upper__L_yaw_horn_M3x6_4
+    - L_upper_arm_yaw_horn_screw_0
+    - L_upper_arm_yaw_horn_screw_1
+    - L_upper_arm_yaw_horn_screw_2
+    - L_upper_arm_yaw_horn_screw_3
     with:
     - upper__L_yaw_horn_washer1
     - upper__L_yaw_horn_washer2
@@ -1804,9 +1751,10 @@ assembly:
     - upper__L_yaw_horn_washer4
     direction: screw axis
     after:
-    - left_arm:s020
-    status: seeded
-    derived: 4 screw(s) whose joined parts are all placed after upper__L_yaw_C047_main_horn; driver path vs placed parts
+    - left_arm:p018
+    status: designer
+    derived: 'T-rvhrzk 2026-11-28: the 4 yaw horn screws through stage 3 and its sleeves into the STS3250 horn, once stage 3 is on (the
+      elbow servo goes on after them: it closes their driver path at 28 mm).'
   - id: left_arm:p030
     subassembly: left_arm
     part: L_palm_lower
@@ -1993,8 +1941,8 @@ defects:
 - id: pitch-case-step-offset
   kind: other
   parts:
-  - upper__R_pitch_C047_case
-  - upper__L_pitch_C047_case
+  - upper__R_pitch_STS3250_case
+  - upper__L_pitch_STS3250_case
   field: native_step
   why: 'the STEP (upper-body-20261023 shell-fit-r4/stage-frames8) is the mesh shape 12.0 mm off in x (R: 32.83..69.12 vs manifest 44.825..81.125;
     L mirrored); checks reject it and screen the open mesh, 41252 vs 32983 mm3 (+25.1 %): overlaps against these cases are over-stated (found
