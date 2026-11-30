@@ -30,33 +30,42 @@ hip worktree.
 | `final-fit-r` | fit, fit poses | R side (L mirrors R) |
 | `final-sweep-r` | range_sweep, collision_sweep | R side |
 | `final-body` | assembly, bom, connectivity | whole body |
-| `stage4-roof` | candidate + fem, library poses, after the key-pocket fixes | thigh roll-flip (Stage 4) R/L |
+| `rollflip-final` | candidate + fem, library poses, on the merged and rebuilt body | Stage 4 and Stage 5 R/L |
 
 ## Summary
 
-State on 2026-11-30 (second session; nothing landed in main yet). The previous session's handoff steps 1-5 are done:
-the body is rebuilt from its generators, Stage 4 is re-measured (`stage4-roof`), the Shoulder file's retired centre-shell
-entries are removed, and `final-body` is rerun. Every count of the `final-*` and `stage4-roof` reports on a Hip part or a
-part this task made has a class below. Defects left on Hip parts: none open. Counts the owner is asked about (the check
-or the design): the lateral knee cheek's rounded corners (walls), sharp edges that have a job (edges), the A14 yaw screws'
-ball-end access (driver_access), and FEM of mesh-only shells. Everything else is BY-DESIGN (a line in the part's notes),
-TOOLING (T-qcem3q / T-vftxyn) or OTHER (Torso, Neck, Knee, arm assembly order).
+State on 2026-11-30, evening (second session, before landing). Reports `rollflip-final` (Stage 4 / Stage 5 R/L, candidate +
+fem, library poses) and `final-body` are on the rebuilt body after `git merge main` (the edges check that counts edges with a
+job as intended, 80f7c2350). Defects on Hip parts: none open. Owner decisions 2026-11-30: look approved (renders vs main),
+lateral cheek thickened (`RF_SHELL_CLEAR` 0.36), sharp edges with a job count as intended, ball-end driver reach counts
+(memories M-444xnf and the T-zqs8fr decision).
 
-Before landing: renders of the changed parts against main for the owner (owner 2026-11-30: renders before landing), then
-`git merge main`, `python3 infra/tools/worktree.py land`, and a note to the Shoulder and Neck tasks.
+Left, with numbers, after this round:
+- edges: Stage 4 4 free sharp edges per side, all at the rear key pocket's roof (two concave 10.7 mm edges where the roof
+  meets the pocket's end wall, the 60 deg apex, one 30 deg convex roof corner), inside the pocket under the case boss: the
+  sound-fillet rule (`_rf_sound`) rejects their fillets. Stage 5 4 concave 6.2 mm edges (x 63.3, z 214 / 224) the builder
+  counts as mating faces with no part at standing. Next step if wanted: a 2D-rounded roof profile.
+- everything else is BY-DESIGN, TOOLING (T-qcem3q / T-vftxyn) or OTHER, as below.
+
+Builder robustness (320ab601d): a fillet must leave a sound B-rep (`_rf_sound`: a far point classifies outside, the shape
+copies through a mirror). With `RF_SHELL_CLEAR` 0.36 one Stage 4 fillet passed BRepCheck but made OCC call all space
+inside: the shell-post bores were never cut (5 mm short; the thigh shell chose M3x12 / M3x10 instead of M3x16 / M3x12,
+13 bom findings) and L could not be mirrored. No ShapeFix repair (it had closed the bores); `rf_valid` stops the build.
 
 ## Defects
 
 | Defect | Where | Value | State |
 |---|---|---|---|
-| Support on mating faces | R / L thigh roll-flip: key pockets' lower walls 0.05 mm under the ear bosses' lower faces | 58.6 -> 0.0 mm2 | fixed (837262019 + roof): the front pocket runs out through the plates' lower edge (`RF_KEY_OPEN_BELOW_FRONT`); the rear pocket's lower wall is a 30 deg roof from the corners (`RF_KEY_FLOOR_ROOF_DEG`). A flat rear floor 0.5 mm down was tried first: 0.90 mm wall over the rear lower case-ear sleeve bores |
-| Walls under 2 lines under the front key pocket's corner reliefs | R / L thigh roll-flip, x 63.0, z 153.4 | 0.994 mm, 3.6 mm2 | fixed: the strip under the front pocket is gone; thinnest wall now 1.214 mm (lateral cheek, below) |
-| Cradle sleeve set 9 declared vs 6 in the STEP | motor_refit.bom.yaml | 9 vs 6 | fixed: the two retired sleeve lines removed, with a note |
-| Retired centre shells still declared | shoulder_shells.bom.yaml parts[0]/[1], steps p003 / p005 | 8 -> 0 findings | fixed on `hip` (837262019); the Shoulder session is told (its branch edits p003's text: keep the deletion on merge) |
+| Support on mating faces | R / L thigh roll-flip key pockets' lower walls | 58.6 -> 0.0 mm2 | fixed: front pocket open through the plates' lower edge, rear pocket floor a 30 deg roof (`RF_KEY_FLOOR_ROOF_DEG`) |
+| Walls under 2 lines | R / L thigh roll-flip: front pocket strip 0.994 mm; lateral knee cheek's rounded corners 1.214 mm | 3.6 -> 0.0 mm2 | fixed: strip gone; cheek 1.25 -> 1.31 mm (owner); thinnest wall now 1.275 mm |
+| Stage 4 shell-post bores uncut after an unsound fillet | R / L thigh roll-flip (found while thickening the cheek) | 5 mm short, 13 bom findings | fixed in the builder (320ab601d) |
+| Cradle sleeve set 9 declared vs 6 | motor_refit.bom.yaml | 9 vs 6 | fixed |
+| Retired centre shells still declared | shoulder_shells.bom.yaml | 8 -> 0 findings | fixed on `hip` (837262019); Shoulder session told |
 
-Stage 4 R after the fixes (`stage4-roof`, library poses): overhang beyond the limit 638.1 -> 577.8 mm2, 0.0 mm2 of it on
-mating faces; thinnest wall 0.994 -> 1.214 mm (1.7 mm2 under 2 lines); FEM min p99 strength ratio 10.77 -> 10.67; volume
-15761 -> 15624 mm3 (16.56 g). L mirrors R.
+`rollflip-final` Stage 4 R: mating-face support 0.0 mm2, thinnest wall 1.275 mm (0.0 mm2 under 2 lines), FEM min p99
+strength ratio 10.89, 15689.6 mm3, 4 free sharp edges; Stage 5 R: 0.0 mm2, 1.453 mm, FEM 3.54, 4 free sharp edges. L mirrors
+R. `final-body`: bom 51 findings, none naming a Hip file; Hip assembly step with an obstructed straight driver path only
+right/left_leg:s004 (A14 yaw M3x14, 133.6 mm3; ball-end 0.0, owner: counts).
 
 ## Ledger by check (`final-candidate`, unless the row names another report)
 
