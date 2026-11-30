@@ -234,6 +234,10 @@ def make(status_only=False, run_sections=(), only=None, upto=None, quiet=False, 
         earlier = set().union(*(outs[h["id"]] for h, _ in plan[:pos])) if pos else set()
         later = set().union(*(outs[h["id"]] for h, _ in plan[pos + 1:])) if pos + 1 < len(plan) else set()
         e, why = GC.lookup(gid, ROOT, g["command"], overlay if status_only else None, earlier, later)
+        if e is not None and g.get("composes"):
+            why_c = compose_changed(e, g, D)
+            if why_c:
+                e, why = None, why_c
         if gid in rerun and not status_only:
             e, why = None, "--rerun"
         if e is not None:
@@ -284,6 +288,23 @@ def make(status_only=False, run_sections=(), only=None, upto=None, quiet=False, 
           f"{'ran' if not status_only else 'would run'}, {n['as-is']} section builders as they are; {time.time() - t_all:.0f} s; "
           f"body {bom_config.body_manifest()}")
     return 0, summary
+
+
+def compose_changed(e, g, D):
+    """Why a cached run of a composing generator (`composes: STAGE`) no longer holds, or None: the `compose` entries the
+    definitions declare into its stage differ from the ones its manifest records (`composed`). The definitions are read
+    as the set of their paths, so a compose entry added to an existing definition changed no recorded input and an
+    entry made before it was reused without it (hip-pieces, 2026-11-28)."""
+    stage, out = g["composes"], g.get("manifest_out")
+    h = e["outputs"].get(out) if out else None
+    if not h or not GC.blob(h).exists():
+        return None
+    try:
+        rec = json.loads(GC.blob(h).read_text()).get("composed", {}).get(stage)
+    except (OSError, ValueError):
+        return None
+    now = [f"{c['id']} ({c['file']})" for c in D.composition(stage)]
+    return None if rec == now else f"compose entries into {stage} changed: {sorted(set(now) ^ set(rec or []))}"
 
 
 # ------------------------------------------------------------------------------------------------ targets

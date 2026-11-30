@@ -1,48 +1,44 @@
-"""Hip yaw-to-pitch connector (R/L_hip_yaw_to_pitch_combined): mountable A14 screws and pressable sleeves.
+"""Hip yaw-to-pitch connector (R/L_hip_yaw_to_pitch_combined) on the design kit, with its pressed sleeves.
 
-The part comes from the motor refit (motor_refit.py, truss-box stage 6 edited for the ST3025 hip pitch case). Its screws
-were drawn for the old C047 case and the horn reference of r1: 4 M3x14 reached 1.5 of the horn flange's 2.5 mm, the head
-seat of the sleeves sat 12.0 mm from the horn, and the
-4 front PA2x4 stood at C047 hole positions that the ST3025 case does not have (shank in solid print). This script edits the
-refit STEP with the same B-rep operations (cad_ops) and takes every hole position from the standard-part definitions
-(robot/actuators/interfaces/standard-parts.json, registered instances) through screw_plan.hole_positions:
+Kit pattern (docs/design/design-kit.md section 3): a Y. One hub, the yaw drum on the yaw horn (4 x M3 on the r 7 bolt
+circle), forks down into a flat plate on the hip pitch servo's (ST3025) horn-end face; the plate is a U round the pitch
+output (an arc about the pitch axis, so the output turns in a constant gap). Three gussets (two side ones, one web under
+the hub) carry the deck into the plate. Two mount arms carry the hip piece (R_hip_cheek_shell). Rounded everywhere:
+plan corners in the 2D outlines, then `bevel_3d` on every 3D edge of the body before the sleeve bores are cut (sleeve
+bores, the hub-centre pocket rim on the horn face and the arm floors' locating bores stay sharp: mating faces). The seven
+sleeve bores lie across the layers (print up +y) and are flat-topped teardrops toward +y (SLEEVE_TEAR_TOP).
+
+Departure from the kit: the ST3025 is gripped on one face only (its horn-end face, 3 x M2 into its +z holes, M-kdwtjn):
+the case has no idler on the other side and the pitch output passes through the plate; the interfaces are fixed (the
+case, its holes and the hip piece's mount stay where they are, T-zqs8fr).
 
   yaw horn   4 x ST3215.horn+y.n (aluminium, tapped through the 2.5 mm flange, reference engagement 2.5 mm): the head seat
-             sits at opening - (L - point - reference engagement) of the standard length L (screw_plan.choose_length), the
-             sleeve runs the full printed thickness down to the seat. Under the deck one 1 mm layer carries the four sleeves: an
-             R 9.0 disc united with an R 4.9 collar per screw (separate collars, 9.9 mm apart on the diagonals, left 0.1 mm
-             slots) and a tab from the two window-side collars to the window wall (90 deg corners, 54 before), minus the hub
-             bore cut from the seat up (the hub pocket floor moves from 262.0 to the seat 261.75: a collar cut only from 262.0
-             left a 0.25 mm lip with a 0.4 mm gap under it). The -x collar stands 1.35 mm past the deck disc: it rises 1.0 mm
-             above the deck bottom (a 2.0 mm wall; a 1.0 mm fin at the top of the -x-up print before, 8 mm2; trimmed to the disc
-             instead, that sleeve's press support fell 88.1 -> 76.7 %). Where the window-side collars cross the walls' -x
-             corner the layer takes the deck's own outline (0.22 mm crescent and 0.04 mm2 overhang before). Driving: the
-             sleeve of the front screws z.1 / z.2 (y -6 / 10, Z 247) ends 0.09 mm short of the yaw axes (59,-5) / (59,9), whose hole
-             positions are fixed, so no straight tool passes (obstruction 52 mm3 part + 4.5 mm3 sleeve, r 1.45 key cylinder probe of review rv2-24r9hj). The key is tilted
-             12-25 deg toward the free +x side (ISO 2936 ball-end hex key, 2.5 mm AF): nothing of the part or the sleeves is in that cone.
-             The window edges (y -7.85 / 11.85) stood 0.1 mm off the heads (R 2.75): a R 3.25 pocket in the wall gives 0.5 mm.
-  lattice    the front lattice's flat top (refit z 250.0012) is raised to 250.056, the crown of the outer front pads: one plane,
-             1.25 mm of print over the sleeves; the head pockets of those two screws are open to the top (no skin, no 0.05 mm breakout).
-  trim       the refit's plate ends left 0.0-0.65 mm tongues and a 0.4 mm ramp above the lattice top at x 57.2 (51 deg tips), a 0.4 mm proud rim
-             (x 58.91-59.3) round the front pockets and crescents at the bottom bar's old hole. Ramp and tongues are filled to a 1.6 mm step (x 57.2-58.8, up to
-             z 251.5, the fill carries the load the thin ramp did: FEM heavy (Bambu PAHT-CF) 1.25, 1.19 with the fill top at 250.55) and cut above it,
-             the rim is cut flush, the crescents are cut at the old hole's centre plane (-y) / the refit's own inner face y 12.152 (+y).
-             The 0.002-0.03 mm2 faces at the fill top (y -7.85 / -1.6 / 5.6 / 11.85) were split pieces of the window walls' and the
-             middle plate's side planes, whose front rounds out past x 58.8 there: the part is unified after the cuts. Filling or padding the
-             front to the seat plane 58.91 instead left 0.0002 mm edges or 0.006 mm walls along the padded fillets.
-  ear        a 0.6 mm chamfer along the ear's outer vertical edge (55.8, 19.0) gives 0.5 mm to the spine chassis tab at standing (0.30 before).
-  front      ST3025.case+z holes (aluminium M2, depth 4.5, reference engagement 3.0) listed in connector_screws.json: pad from the case's
-             main face (exact contact), M2 sleeve through the plate, seat plane at the standard length's window.  The refit's old C047 holes (y -8.25 / 12.25) stay as they are: filling them left slivers.
+             sits at opening - (L - point - reference engagement) of the standard length L (screw_plan.choose_length); the
+             deck's underside is that seat plane, the 4.5 x 3.2 sleeve runs from it to the horn face. The drum (DRUM_R
+             above the deck, under the spine chassis's hole) and the deck's hub disc (hub_radius: bolt circle + sleeve + 2.75)
+             carry the sleeves; a centre pocket (HUB_POCKET_R) takes the horn's centre screw head.
+  windows    the two screws on the plate's plane (yaw axes (59, -5) / (59, 9)) sit in windows through the plate under the
+             deck (WINDOW_CLEAR round the M3 head); their ball-end hex key comes in tilted toward +x, past the plate below.
+  front      ST3025.case+z holes (aluminium M2, depth 4.5, reference engagement 3.0) listed in connector_screws.json: the
+             plate's inner face 0.02 mm off the case face (a relief round the case beside it), the M2 sleeve through the
+             plate, the button heads seat on the plate's outer face (PLATE_X[1]).
+  mount      two arms for the hip piece (R_hip_cheek_shell; values pelvis_form.bom.yaml MOUNT_*, mount_arms): from the
+             plate's front / back end inboard over the piece's front / back ceiling, each with an ISO 4032 M3 pocket open
+             toward -x, captive-nut lips, a teardrop clearance bore for the piece's ISO 10642 M3 from below and a round
+             floor bore round the piece's locating sleeve.
+  print      up +y (the front arm's end on the bed; see the definition's process _doc).
   recreate:  .venv/bin/python -B robot/body/motor-refit/hip_yaw_screws.py build   (parts + records.json in OUT)
              .venv/bin/python -B robot/body/motor-refit/hip_yaw_screws.py apply   (patch the roll-flip variant manifest)
 """
 from __future__ import annotations
 
 import argparse
-import hashlib
+import math
 import json
 import sys
 from pathlib import Path
+
+import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -51,6 +47,7 @@ sys.path.insert(0, str(ROOT / "robot/body/fastening"))
 sys.path.insert(0, str(ROOT / "robot/body"))
 import cad_ops as C  # noqa: E402
 import motor_refit as MR  # noqa: E402
+from design_kit import connector as K  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "robot/body/bom"))
 import bom_config as BOM_CONFIG  # noqa: E402
@@ -59,38 +56,22 @@ CFG = BOM_CONFIG.section("hip-yaw-screws")   # configured values: robot/body/mot
 OUT = ROOT / "artifacts/robot/body/leg/hip-yaw-screws"
 SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"
 VARIANT = SHELL_PASS.with_name("assembly-parts-roll-flip.json")
-PART, SLEEVES = CFG["PART"], CFG["SLEEVES"]
+PART, SLEEVES = "hip_yaw_to_pitch_combined", "hip_yaw_to_pitch_combined_steel_sleeves"   # the manifest part names (after R_ / L_)
 
-R_SLEEVE_YAW = CFG["R_SLEEVE_YAW"]
-R_SLEEVE_FRONT = CFG["R_SLEEVE_FRONT"]
-COLLAR_R = CFG["COLLAR_R"]
-COLLAR_DISC_R = CFG["COLLAR_DISC_R"]
-DECK_BOTTOM = CFG["DECK_BOTTOM"]
-FRONT_PAD_R = CFG["FRONT_PAD_R"]
-LATTICE_TOP, FRONT_TOP = CFG["LATTICE_TOP"], CFG["FRONT_TOP"]
-YAW_NOTCH_R, YAW_NOTCH_Z = CFG["YAW_NOTCH_R"], CFG["YAW_NOTCH_Z"]
-WINDOW_WALL_Y = CFG["WINDOW_WALL_Y"]
-REFIT_WALL_X = CFG["REFIT_WALL_X"]
-COLLAR_BOSS_H = CFG["COLLAR_BOSS_H"]
-HUB_R, DECK_R = CFG["HUB_R"], CFG["DECK_R"]
-HUB = CFG["HUB"]
-YAW_TOP = CFG["YAW_TOP"]
-FILL_TOP = CFG["FILL_TOP"]
-# the refit's bottom bar (Z 224.2-230) is cut by its own old R 1.7 driver channel and R 1.8 holes at the yaw axes: crescent fins 0.02-0.3 mm thick
-# stay; a box per yaw axis takes them off in clean planes: -y to the old hole's centre plane (-8.25), +y to the refit's own inner face beside
-# the hole (y 12.1519, x 55.8-57.55; a cut at 11.6 left a 0.55 mm web, one at the centre 12.25 a 0.1 mm step against that face)
-RIB_LEN, RIB_Z, RIB_X = CFG["RIB_LEN"], CFG["RIB_Z"], CFG["RIB_X"]
-FOOT_CUTS = CFG["FOOT_CUTS"]
-
-EAR_CORNER, EAR_CHAMFER = CFG["EAR_CORNER"], CFG["EAR_CHAMFER"]
-
-
-def ear_chamfer_tool():
-    import numpy as np
-    a = EAR_CHAMFER * 2 ** 0.5
-    T = np.eye(4); c, s_ = np.cos(np.pi / 4), np.sin(np.pi / 4)
-    T[:2, :2] = [[c, -s_], [s_, c]]; T[0, 3], T[1, 3] = EAR_CORNER
-    return C.transform(C.box((-a / 2, -a / 2, 224.0), (a / 2, a / 2, 267.0)), T)
+# configured values (hip_yaw_screws.bom.yaml config: the design decisions; unit and doc there)
+R_SLEEVE_YAW, R_SLEEVE_FRONT = CFG["R_SLEEVE_YAW"], CFG["R_SLEEVE_FRONT"]
+HUB_STACK, HUB_POCKET_R, POCKET_FLOOR_T = CFG["HUB_STACK"], CFG["HUB_POCKET_R"], CFG["POCKET_FLOOR_T"]
+DRUM_R, DECK_TOP, DECK_X1, DECK_CUT = CFG["DRUM_R"], CFG["DECK_TOP"], CFG["DECK_X1"], CFG["DECK_CUT"]
+PLATE_X, PLATE_Y, PLATE_BOTTOM = CFG["PLATE_X"], CFG["PLATE_Y"], CFG["PLATE_BOTTOM"]
+ARCH_R, CASE_RELIEF = CFG["ARCH_R"], CFG["CASE_RELIEF"]
+WINDOW_CLEAR, WINDOW_BOTTOM = CFG["WINDOW_CLEAR"], CFG["WINDOW_BOTTOM"]
+GUSSET_FOOT_Z, GUSSET_REACH_X, RIB_INSET = CFG["GUSSET_FOOT_Z"], CFG["GUSSET_REACH_X"], CFG["RIB_INSET"]
+PLAN_R, OPENING_R, EDGE_R = CFG["PLAN_R"], CFG["OPENING_R"], CFG["EDGE_R"]
+FOOT_ROUND, EAR_R = CFG["FOOT_ROUND"], CFG["EAR_R"]
+ARM_EDGE_R, ARM_END_R, ARM_SCREW_CHAMFER = CFG["ARM_EDGE_R"], CFG["ARM_END_R"], CFG["ARM_SCREW_CHAMFER"]
+ARM_SLEEVE_CLEAR, NUT_LIP = CFG["ARM_SLEEVE_CLEAR"], CFG["NUT_LIP"]
+SLEEVE_TEAR_TOP, SLEEVE_GABLE_DEG = CFG["SLEEVE_TEAR_TOP"], CFG["SLEEVE_GABLE_DEG"]
+STAGES = {}                 # construction: intermediate solids of the last build_right (inspection)
 
 
 def window_stack(length, point, ref):
@@ -98,7 +79,270 @@ def window_stack(length, point, ref):
     return length - point - ref
 
 
+def teardrop_z(x, y, z0, z1, r):
+    """A bore along z of radius r with a 45 deg teardrop roof toward +y (the print's up, +y, on both sides: the mirror is in x)."""
+    import numpy as np
+    T = np.eye(4); c = np.sqrt(0.5); T[:2, :2] = [[c, -c], [c, c]]; T[0, 3], T[1, 3] = x, y + r * c
+    return C.fuse(C.cylinder((x, y, z0), (x, y, z1), r), C.transform(C.box((-r / 2, -r / 2, z0), (r / 2, r / 2, z1)), T))
+
+
+def sleeve_teardrop(p0, p1, r, top, corner_r=0.5, gable_deg=None):
+    """Pressed-sleeve bore of radius r from p0 to p1, lying across the layers, with a flat-topped teardrop roof toward the
+    print's up (+y on both sides: the mirror is in x): 45 deg flanks tangent to the circle, flat roof r + top from the axis,
+    its two corners rounded corner_r (no sharp edge inside the bore). The sleeve keeps its press contact on the circle below
+    the two tangent points (270 deg); the roof prints without support (the roll-flip connectors' rf_teardrop,
+    robot/body/leg/build_upper_hip_connectors.py). With gable_deg the roof is instead two faces at that overhang angle (from
+    the vertical, under the material's limit) tangent to the circle and meeting in a sharp ridge r / cos(90 - gable_deg) from
+    the axis: lower than any flat roof the overhang check reads clear of the sleeve. A build123d Solid."""
+    from build123d import Circle, Plane, Polygon
+    a, b = np.asarray(p0, float), np.asarray(p1, float)
+    d = (b - a) / np.linalg.norm(b - a)
+    u = np.array([0.0, 1.0, 0.0]); u = u - d * float(u @ d); u /= np.linalg.norm(u)
+    h = r + top                                          # roof height; flank half-width there r sqrt 2 - h
+    w, k = r * math.sqrt(2.0) - h, r / math.sqrt(2.0)
+    if gable_deg is None:
+        prof = (Circle(r) + Polygon((0.0, 0.0), (k, k), (w, h), (-w, h), (-k, k), align=None)).clean().faces()[0]
+        prof = K.fillet_2d(prof, corner_r, skip_xy=[(k, k), (-k, k)])
+    else:
+        th = math.radians(90.0 - gable_deg)                 # tangent points' polar angle from up
+        tx, ty = r * math.sin(th), r * math.cos(th)
+        prof = (Circle(r) + Polygon((0.0, 0.0), (tx, ty), (0.0, r / math.cos(th)), (-tx, ty), align=None)).clean().faces()[0]
+    # sketch plane: origin a, normal d, local y = u (x_dir = u x d, so z x x = u)
+    pl = Plane(origin=tuple(map(float, a)), x_dir=tuple(map(float, np.cross(u, d))), z_dir=tuple(map(float, d)))
+    return K.extrude_z(prof, 0.0, float(np.linalg.norm(b - a))).moved(pl.location)
+
+
+def fillet_loop(P, axis, at, r):
+    """Fillet (radius r) every edge of the planar faces of P lying in the plane {axis} = at."""
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+    from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+    from OCP.GeomAbs import GeomAbs_Plane
+    from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopoDS import TopoDS
+    mk = BRepFilletAPI_MakeFillet(P)
+    ex = TopExp_Explorer(P, TopAbs_FACE)
+    while ex.More():
+        f = TopoDS.Face_s(ex.Current()); a = BRepAdaptor_Surface(f)
+        if a.GetType() == GeomAbs_Plane:
+            o = a.Plane().Location()
+            n = a.Plane().Axis().Direction()
+            if abs(abs((n.X(), n.Y(), n.Z())[axis]) - 1.0) < 1e-6 and abs((o.X(), o.Y(), o.Z())[axis] - at) < 1e-6:
+                ee = TopExp_Explorer(f, TopAbs_EDGE)
+                while ee.More():
+                    mk.Add(r, TopoDS.Edge_s(ee.Current())); ee.Next()
+        ex.Next()
+    mk.Build()
+    if not mk.IsDone():
+        raise RuntimeError(f"fillet_loop: r {r} at {'xyz'[axis]} {at} failed")
+    return mk.Shape()
+
+
+def mount_arms():
+    """The arms that carry the hip piece (R_hip_cheek_shell, pelvis_form.py mount_*; owner of the values: pelvis_form.bom.yaml
+    MOUNT_*, T-zqs8fr 2026-11-28): per site a bar of rounded section (ARM_EDGE_R on its four long edges) from the screw (round
+    end MOUNT_ARM_R) to the plate's outboard face, from the clamp face (on the piece's boss) up over the nut: a MOUNT_NUT_WALL
+    floor, an ISO 4032 M3 pocket open toward -x (flats facing +-y) with a captive-nut lip on each wall, and a roof with the
+    teardrop M3 clearance bore. The floor's bore round the piece's pressed sleeve (it stands through the floor to the nut:
+    clamp head -> sleeve -> nut, steel only, and locates the piece) is returned apart, cut after the edge rounds.
+    Returns (bars, cutters before the rounds, cutters after them, the nut pockets' insides as boxes (lo, hi)), OCC shapes."""
+    import screw_plan as SP
+    pf = BOM_CONFIG.section("pelvis-form")
+    hs, th, ns = pf["MOUNT_HEAD"]
+    nut = SP.standards()["nut_standards"][ns][th]
+    cl = pf["MOUNT_NUT_CLEAR"]
+    af = nut["s"] + cl                                   # pocket across flats (+-y)
+    ac = af * 2.0 / 3 ** 0.5                             # and across corners (+-x)
+    lip_r, lip_x = 1.0, 2.6                              # captive-nut lip: its radius, its axis inboard of the screw (mm)
+    bars, pre, post, inside = [], [], [], []
+    for i, ((x, y), zf) in enumerate(zip(pf["MOUNT_XY"], pf["MOUNT_FACE_Z"])):
+        R, ya = pf["MOUNT_ARM_R"], pf["MOUNT_ARM_Y"][i]
+        zn = zf + pf["MOUNT_NUT_WALL"]
+        top = zn + nut["m"] + cl + pf["MOUNT_ROOF"]
+        y0, y1 = (y - R, max(y + R, ya)) if i == 0 else (min(y - R, ya), y + R)
+        x1 = min(pf["MOUNT_ARM_X1"], PLATE_X[1])   # ends in the plate's outboard face
+        # x-z section: a rectangle, its corners rounded ARM_EDGE_R except the screw end's top one, a 45 deg chamfer
+        # ARM_SCREW_CHAMFER: the nut pocket's mouth on that end face keeps 0.4 mm of flat over its 1.6 mm roof, and the free
+        # end's round turns the chamfer into two 135 deg corners of the bed face's outline (a round under ARM_END_R + 0.3 left
+        # a 90 deg one)
+        from build123d import Polygon
+        c = ARM_SCREW_CHAMFER
+        sec = Polygon((x - R, zf), (x1, zf), (x1, top), (x - R + c, top), (x - R, top - c), align=None).faces()[0]
+        sec = K.fillet_2d(sec, ARM_EDGE_R, skip_xy=[(x - R + c, top), (x - R, top - c)])
+        arm = K.extrude_y(sec, y0, y1).wrapped
+        ye = y0 if i == 0 else y1                        # the free end: its outline rounded ARM_END_R (< ARM_EDGE_R, so the
+        bars.append(fillet_loop(arm, 1, ye, ARM_END_R))  # bed face keeps round corners)
+        pocket = C.box((x - R - 1.0, y - af / 2, zn), (x + ac / 2, y + af / 2, zn + nut["m"] + cl))
+        # captive nut: the lip stands NUT_LIP into the slot (the nut's flats pass it only when pushed); clear of the seated nut
+        lips = [C.cylinder((x - lip_x, y + sg * (af / 2 + lip_r - NUT_LIP), zn - 0.1),
+                           (x - lip_x, y + sg * (af / 2 + lip_r - NUT_LIP), zn + nut["m"] + cl + 0.1), lip_r)
+                for sg in (-1.0, 1.0)]
+        pre += [C.cut(pocket, *lips), teardrop_z(x, y, zn, top + 1.0, pf["MOUNT_BORE"] / 2)]
+        # the pocket's inside (its mouth face excluded): the nut's seating faces and the lips stay sharp
+        inside.append(((x - R + 0.05, y - af / 2 - 0.05, zn - 0.05), (x + ac / 2 + 0.05, y + af / 2 + 0.05, zn + nut["m"] + cl + 0.05)))
+        # the floor's bore round the piece's sleeve: a teardrop toward the print's up (+y) cut flat 0.4 mm over the round,
+        # so no support stands in it against the sleeve (the round bore's roof took 6.8 mm2 of support on the sleeve's face;
+        # the 1.2 mm flat roof is a bridge 0.6 mm off the sleeve)
+        rb = pf["MOUNT_SLEEVE"][0] / 2 + ARM_SLEEVE_CLEAR
+        from build123d import Circle, Polygon as Poly, Pos, Rectangle
+        k = rb / 2 ** 0.5                                # the 45 deg tangent points
+        tear = (Pos(x, y) * Circle(rb) + Poly((x - k, y + k), (x + k, y + k), (x, y + rb * 2 ** 0.5), align=None)).clean()
+        tear = (tear & (Pos(x, y + rb + 0.4 - 2 * rb) * Rectangle(4 * rb, 4 * rb))).faces()[0]
+        # the flat roof's two corners rounded 0.5 (no sharp edge in the bore)
+        tear = K.fillet_2d(tear, 0.5, skip_xy=[(x - k, y + k), (x + k, y + k)])
+        post.append(K.extrude_z(tear, zf - 1.0, zn + 0.1).wrapped)
+        print(f"mount arm {i}: axis ({x}, {y}), clamp face z {zf}, nut seat z {zn:.2f}, top z {top:.2f}", flush=True)
+    return bars, pre, post, inside
+
+
+# ---------------------------------------------------------------------------------------------- edge rounds
+# The kit's bevel_3d fillets each OCC contour on its own and keeps it only when it builds; on this part (plate, deck, drum,
+# gussets, windows) most contours failed that way (175 of 210 edges left sharp). round_edges fillets all edges in one OCC
+# fillet when that builds and otherwise the largest set it finds greedily, then retries what is left at half and a quarter
+# of the radius; convexity is taken from the solid (a point in the bisector of the two faces), not from the face types.
+def edge_info(shape, min_dev=20.0, skip_cyl_r=0.99, keep_out=(), select=None):
+    """[(edge, convex, dev)] for every edge between two faces deviating > min_dev deg (no edge of a cylinder under skip_cyl_r;
+    with `select`, only the edges whose midpoint it accepts)."""
+    from OCP.BRep import BRep_Tool
+    from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+    from OCP.BRepClass import BRepClass_FaceClassifier
+    from OCP.BRepGProp import BRepGProp_Face
+    from OCP.GeomAbs import GeomAbs_Cylinder
+    from OCP.GeomAPI import GeomAPI_ProjectPointOnSurf
+    from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_IN
+    from OCP.TopExp import TopExp
+    from OCP.TopoDS import TopoDS
+    from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape
+    from OCP.gp import gp_Pnt, gp_Vec
+    ef = TopTools_IndexedDataMapOfShapeListOfShape(); TopExp.MapShapesAndAncestors_s(shape, TopAbs_EDGE, TopAbs_FACE, ef)
+    out = []
+
+    def normal(f, p):
+        pr = GeomAPI_ProjectPointOnSurf(p, BRep_Tool.Surface_s(f)); u, v = pr.LowerDistanceParameters()
+        q, n = gp_Pnt(), gp_Vec(); BRepGProp_Face(f).Normal(u, v, q, n)
+        a = np.array([n.X(), n.Y(), n.Z()]); return a / np.linalg.norm(a)
+    for i in range(1, ef.Extent() + 1):
+        e = TopoDS.Edge_s(ef.FindKey(i))
+        L = ef.FindFromIndex(i)
+        if BRep_Tool.Degenerated_s(e) or L.Extent() != 2:
+            continue
+        f1, f2 = TopoDS.Face_s(L.First()), TopoDS.Face_s(L.Last())
+        if f1.IsSame(f2):
+            continue
+        if any(BRepAdaptor_Surface(f).GetType() == GeomAbs_Cylinder and BRepAdaptor_Surface(f).Cylinder().Radius() < skip_cyl_r for f in (f1, f2)):
+            continue
+        c = BRepAdaptor_Curve(e); p = c.Value(0.5 * (c.FirstParameter() + c.LastParameter()))
+        n1, n2 = normal(f1, p), normal(f2, p)
+        dev = math.degrees(math.acos(np.clip(n1 @ n2, -1, 1)))
+        if dev < min_dev:
+            continue
+        P = np.array([p.X(), p.Y(), p.Z()])
+        if any(np.all(P > np.asarray(lo)) and np.all(P < np.asarray(hi)) for lo, hi in keep_out):
+            continue
+        if select is not None and not select(P):
+            continue
+        tp, tv = gp_Pnt(), gp_Vec(); c.D1(0.5 * (c.FirstParameter() + c.LastParameter()), tp, tv)
+        t = np.array([tv.X(), tv.Y(), tv.Z()]); t /= np.linalg.norm(t)
+        ds = []
+        for f, n in ((f1, n1), (f2, n2)):
+            d = np.cross(n, t); d /= np.linalg.norm(d)
+            on = []
+            for sg in (1.0, -1.0):
+                q = P + sg * 0.02 * d
+                fc = BRepClass_FaceClassifier(f, gp_Pnt(*q), 1e-4)
+                on.append(fc.State() == TopAbs_IN)
+            ds.append(d if on[0] and not on[1] else (-d if on[1] and not on[0] else d))
+        m = P + 0.02 * (ds[0] + ds[1])
+        cl = BRepClass3d_SolidClassifier(shape, gp_Pnt(*m), 1e-6)
+        out.append((e, cl.State() == TopAbs_IN, dev, P))
+    return out
+
+
+def _try_fillet(cur, items, rc, rv, scale):
+    """The shape with the given edges filleted (convex rc, concave rv, times scale), or None when OCC fails or the result is
+    invalid. Each attempt runs first in a forked child: an OCC fillet can crash the process (it did on the arm's nut
+    pocket lips), so the parent builds it only after the child came back clean."""
+    import os
+    from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+    from OCP.BRepCheck import BRepCheck_Analyzer
+
+    def make():
+        mk = BRepFilletAPI_MakeFillet(cur)
+        for e, cv, dev, P in items:
+            mk.Add((rc if cv else rv) * scale, e)
+        try:
+            mk.Build()
+            if mk.IsDone():
+                sh = mk.Shape()
+                if BRepCheck_Analyzer(sh).IsValid():
+                    return sh
+        except Exception:
+            pass
+        return None
+    sys.stdout.flush(); sys.stderr.flush()
+    pid = os.fork()
+    if pid == 0:
+        ok = make() is not None
+        os._exit(0 if ok else 1)
+    _, status = os.waitpid(pid, 0)
+    if not (os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0):
+        return None
+    return make()
+
+
+def round_edges(solid_b123d, r_convex, r_concave, min_dev=20.0, skip_cyl_r=0.99, keep_out=(), chunk=12,
+                log=lambda m: print(m, flush=True), select=None):
+    """Fillet every sharp edge (convex r_convex, concave r_concave): all in one OCC fillet when it builds, else the largest
+    set found greedily (chunks, then single edges; three edge orders, the one that keeps most); the edges left are retried
+    at 1/2, 1/4 and 1/8 of the radius on the result. Returns (solid, edges left [(point, dev)])."""
+    from build123d import Solid
+    cur = solid_b123d.wrapped
+
+    def greedy(order, scale):
+        keep = []
+        for k in range(0, len(order), chunk):
+            part = order[k:k + chunk]
+            if _try_fillet(cur, keep + part, r_convex, r_concave, scale) is not None:
+                keep += part
+                continue
+            for it in part:
+                if _try_fillet(cur, keep + [it], r_convex, r_concave, scale) is not None:
+                    keep.append(it)
+        return keep
+    for scale in (1.0, 0.5, 0.25, 0.12):
+        info = edge_info(cur, min_dev, skip_cyl_r, keep_out, select)
+        if not info:
+            break
+        sh = _try_fillet(cur, info, r_convex, r_concave, scale)
+        if sh is None:
+            best = []
+            for order in (info, info[::-1], sorted(info, key=lambda t: t[1])):   # as found, reversed, concave first
+                keep = greedy(order, scale)
+                if len(keep) > len(best):
+                    best = keep
+                if len(best) == len(info):
+                    break
+            sh = _try_fillet(cur, best, r_convex, r_concave, scale) if best else None
+            log(f"round_edges x{scale}: {len(best)} of {len(info)} edges" + (": " + ", ".join(
+                f"{'convex' if cv else 'concave'} {dev:.0f} deg at {np.round(P, 2).tolist()}" for _, cv, dev, P in best) if scale < 1.0 else ""))
+        else:
+            log(f"round_edges x{scale}: all {len(info)} edges" + (": " + ", ".join(
+                f"{'convex' if cv else 'concave'} {dev:.0f} deg at {np.round(P, 2).tolist()}" for _, cv, dev, P in info) if scale < 1.0 else ""))
+        if sh is not None:
+            cur = sh
+    left = [(P, dev) for e, cv, dev, P in edge_info(cur, min_dev, skip_cyl_r, keep_out, select)]
+    return Solid(cur), left
+
+
+def _b(sh):
+    """build123d Solid of an OCC shape (its largest solid)."""
+    from build123d import Solid
+    return Solid(C.largest_solid(sh))
+
+
 def build_right():
+    import numpy as np
     import interfaces as I
     import screw_plan as SP
     from checks import bodylib as F
@@ -109,102 +353,158 @@ def build_right():
     pt = st["point_mm"]
     groups = SP.connectors()["hip_yaw_to_pitch_combined"]["groups"]      # which defined holes: connector_screws.json
     yaw = SP.hole_positions(iface, "R_yaw_upper_horn_reference", groups["A14_yaw"]["holes"])
-    axes = [tuple(round(float(v), 2) for v in h["opening"][:2]) for h in yaw]   # the refit bore sits on the 0.01 grid
-    window = [((x, y), WINDOW_WALL_Y[int(y > HUB[1])]) for x, y in axes if abs(y - HUB[1]) > 1.0]   # the two screws beside the key windows, with their wall
-    outer_yaw = [(x, y) for x, y in axes if x < HUB[0] - 1.0]                                       # the -x screw: its collar overhangs the deck disc
     front = SP.hole_positions(iface, "R_hip_pitch_ST3025_case", groups["A14_front"]["holes"])
-    by = {p["name"]: p for p in man["parts"]}
-    P = MR.load_step(by["R_" + PART]["native_step"])
-    S = MR.load_step(by["R_" + SLEEVES]["native_step"])
-    out = {}
+    pitch = body.joints["R_hip_pitch"]["origin_world_mm"]                # the pitch axis runs along x through (y, z)
+    py, pz = float(pitch[1]), float(pitch[2])
+    axes = [tuple(round(float(v), 2) for v in h["opening"][:2]) for h in yaw]
+    hub = tuple(np.mean(axes, axis=0).round(3))                          # the yaw axis: centre of the bolt circle
+    bolt_r = float(np.mean([np.hypot(x - hub[0], y - hub[1]) for x, y in axes]))
+    yaw_top = round(float(yaw[0]["opening"][2]), 3)                      # the horn face
 
-    # ---- yaw horn: M3 ISO 4762, length from the hole definition ----
+    # ---- yaw horn: M3 ISO 4762, the shortest standard length whose clamped stack (horn face to the deck's underside, the
+    # head seat) is at least HUB_STACK
     h0 = yaw[0]
     ref, depth = h0["reference_engagement_mm"], h0["depth_mm"]
     lens = st["head_types"]["ISO 4762"]["M3"]["lengths"]
-    L = min(l for l in lens if window_stack(l, pt, ref) >= h0["opening"][2] - DECK_BOTTOM)   # seat at or below the deck: no deck cut
+    L = min(l for l in lens if window_stack(l, pt, ref) >= HUB_STACK)
     stack = window_stack(L, pt, ref)
-    seat = round(h0["opening"][2] - stack, 2)
-    print(f"yaw: M3x{L:g}, ref engagement {ref}, hole depth {depth}, stack {stack:.2f}, head seat z {seat:.2f}", flush=True)
-    add, cut, new_sleeves, collars = [], [], [], []
-    hub_bore = C.cylinder((HUB[0], HUB[1], seat), (HUB[0], HUB[1], YAW_TOP + 1.0), HUB_R)   # from the seat: the pocket floor (refit 262.0) moves down to the collar layer's underside
-    for h in yaw:
-        x, y, z0 = (round(v, 2) for v in h["opening"])   # the refit bore sits on the 0.01 grid; 0.002 off it the fill leaves crescents and splits the wall
-        if (x, y) in outer_yaw:   # the collar's -x side stands past the deck disc (R 10.55): a 1.0 mm lip there unless it rises above the deck bottom
-            collars.append(C.cylinder((x, y, DECK_BOTTOM - 0.5), (x, y, DECK_BOTTOM + COLLAR_BOSS_H), COLLAR_R))
-        collars.append(C.cylinder((x, y, seat), (x, y, DECK_BOTTOM), COLLAR_R))
-        add.append(C.cylinder((x, y, DECK_BOTTOM - 0.5), (x, y, z0), R_SLEEVE_YAW[0]))   # refills the refit's own bore: the new bore is then cut once, so its wall is one face
-        cut.append(C.cylinder((x, y, seat - 1.0), (x, y, z0 + 1.0), R_SLEEVE_YAW[0]))
-        new_sleeves.append(C.cut(C.cylinder((x, y, seat), (x, y, z0), R_SLEEVE_YAW[0]),
-                                 C.cylinder((x, y, seat - 0.5), (x, y, z0 + 0.5), R_SLEEVE_YAW[1])))
+    seat = round(yaw_top - stack, 2)                                     # the deck's underside
+    head_r = st["head_types"]["ISO 4762"]["M3"]["dk"] / 2              # 2.75
+    print(f"yaw: M3x{L:g}, ref engagement {ref}, hole depth {depth}, stack {stack:.2f}, head seat z {seat:.2f}, hub {hub}, "
+          f"bolt circle r {bolt_r:.2f}", flush=True)
 
-    # ---- front: M2 ISO 7380-1 into the defined case holes ----
+    # ---- front: M2 ISO 7380-1 into the defined case holes
     f0 = front[0]
     ref_f, depth_f = f0["reference_engagement_mm"], f0["depth_mm"]
     lens_f = st["head_types"]["ISO 7380-1"]["M2"]["lengths"]
-    Lf = min(l for l in lens_f if window_stack(l, pt, ref_f) >= 2.2)   # keeps the 2.5 mm plate at least 1 mm behind the seat
-    stack_f = window_stack(Lf, pt, ref_f) - 0.25          # 0.25 mm engagement margin (engagement = L - point - stack)
-    x_face = f0["opening"][0] + 0.02                       # the case face reads 56.64-56.65: start 0.02 off it, no overlap
-    seat_f = x_face + stack_f
+    x_face = f0["opening"][0] + 0.02                       # the case face reads 56.64-56.65: the plate 0.02 off it
+    seat_f = PLATE_X[1]
+    stack_f = seat_f - x_face
+    Lf = min(l for l in lens_f if l - pt - stack_f >= ref_f)
     print(f"front: M2x{Lf:g}, ref engagement {ref_f}, depth {depth_f}, stack {stack_f:.2f}, seat x {seat_f:.2f}", flush=True)
-    fpads, fcuts = [], []
-    for h in front:
-        _, y, z = h["opening"]
-        outer = z + FRONT_PAD_R > FRONT_TOP - 0.1          # the two outer bosses reach the lattice top
-        pr = FRONT_TOP - z if outer else FRONT_PAD_R       # crown exactly on the raised lattice top; the pocket takes the same radius (a 1 um shell of the pad would stay otherwise)
-        fpads.append(C.cylinder((x_face, y, z), (seat_f + 0.5, y, z), pr))
-        fcuts += [C.cylinder((x_face - 1.0, y, z), (x_face + 8, y, z), R_SLEEVE_FRONT[0]),
-                  C.cylinder((seat_f, y, z), (seat_f + 6, y, z), pr)]
-        if outer:   # head pocket open to the top: a pocket crown 0.00-0.06 mm off the lattice top would leave a skin or a 0.05 mm breakout
-            fcuts.append(C.box((seat_f, y - pr, z), (seat_f + 6, y + pr, FRONT_TOP + 0.3)))
-        new_sleeves.append(C.cut(C.cylinder((x_face, y, z), (seat_f, y, z), R_SLEEVE_FRONT[0]),
-                                 C.cylinder((x_face - 0.5, y, z), (seat_f + 0.5, y, z), R_SLEEVE_FRONT[1])))
 
-    # deck walls: the refit's hub pocket (R 4.2) and disc (R 10.0) leave 0.55 / 0.75 mm round the yaw bores; this disc makes both 1.30
-    add.append(C.cut(C.cylinder((HUB[0], HUB[1], DECK_BOTTOM), (HUB[0], HUB[1], YAW_TOP), DECK_R), hub_bore))
-    # one collar layer under the deck (seat .. DECK_BOTTOM): a disc fills the 0.1 mm slots between the diagonal collars
-    # the collars at the window walls met them at 54 deg on the +x side: a tab from the collar's +x tangent to the wall makes it 90
-    tabs = [C.box((x, min(y, w), seat), (x + COLLAR_R, max(y, w), DECK_BOTTOM)) for (x, y), w in window]
-    add.append(C.cut(C.fuse(C.cylinder((HUB[0], HUB[1], seat), (HUB[0], HUB[1], DECK_BOTTOM), COLLAR_DISC_R), *collars, *tabs), hub_bore))
-    P = C.cut_many(P, [C.box(lo, hi) for lo, hi in FOOT_CUTS])
+    # ---- 1. plate: y-z outline (U round the pitch output) extruded across x; foot corners FOOT_ROUND [front, back], arch ends 1.0
+    from build123d import Circle, Polygon, Pos, Rectangle
+    y0, y1 = PLATE_Y
+    rect = Pos(0.5 * (y0 + y1), 0.5 * (PLATE_BOTTOM + DECK_TOP)) * Rectangle(y1 - y0, DECK_TOP - PLATE_BOTTOM)
+    face = (rect - Pos(py, pz) * Circle(ARCH_R)).faces()[0]
+    top = [(y0, DECK_TOP), (y1, DECK_TOP)]                                # square: the deck's corners continue them
+    arch_ends = [(py + s * float(np.sqrt(ARCH_R ** 2 - (PLATE_BOTTOM - pz) ** 2)), PLATE_BOTTOM) for s in (-1, 1)]
+    foot = [(y0, PLATE_BOTTOM), (y1, PLATE_BOTTOM)]                     # front (-y), back (+y) bottom corners
+    for k_, rf in enumerate(FOOT_ROUND):
+        face = K.fillet_2d(face, rf, r_inner=rf, skip_xy=top + arch_ends + [foot[1 - k_]])
+    face = K.fillet_2d(face, OPENING_R, r_inner=OPENING_R, skip_xy=top + [(y0, PLATE_BOTTOM), (y1, PLATE_BOTTOM)])
+    plate = K._common().extrude_xy_to_x(face, *PLATE_X)
+    # relief round the case's horn-end face: the plate's inner face 0.02 off it there, PLATE_X[0] beside it
+    case = body.mesh("R_hip_pitch_ST3025_case").bounds
+    my, ztop = CASE_RELIEF
+    # its walls slope 45 deg from the plate's inner face to the relief's floor (a 0.86 mm step takes no 1.0 mm concave round)
+    d = x_face - PLATE_X[0]
+    ya, yb = case[0][1] - my, case[1][1] + my
+    xo = PLATE_X[0] - 1.0
+    trap_y = Polygon((xo, ya - d - 1.0), (x_face, ya), (x_face, yb), (xo, yb + d + 1.0), align=None).faces()[0]
+    trap_z = Polygon((xo, PLATE_BOTTOM - 1.0), (x_face, PLATE_BOTTOM - 1.0), (x_face, ztop), (xo, ztop + d + 1.0), align=None).faces()[0]
+    relief = K.largest(K.boolean("common", K.extrude_z(trap_y, PLATE_BOTTOM - 1.0, ztop + d + 1.0),
+                                 [K.extrude_y(trap_z, ya - d - 1.0, yb + d + 1.0)]))
+    # windows: the two screws on the plate's plane, their heads under the deck, WINDOW_CLEAR round them
+    win = [(x, y) for x, y in axes if abs(x - hub[0]) < 1.0]
+    wins = [K._common().extrude_xy_to_x(K.rounded_rect(y - head_r - WINDOW_CLEAR, y + head_r + WINDOW_CLEAR, WINDOW_BOTTOM,
+                                                     seat + 3.0, OPENING_R), PLATE_X[0] - 1.0, PLATE_X[1] + 1.0) for x, y in win]
+    plate = K.largest(K.boolean("cut", plate, [relief] + wins))
+
+    # ---- 2. deck: x-y outline (the plate's top, out to DECK_X1, its +x corners cut, and the hub disc hub_radius about the
+    # yaw axis), plan corners PLAN_R, from the seat plane to DECK_TOP; the drum DRUM_R above it up to the horn face
+    from build123d import Polygon
+    (cx0, cy0), (cx1, cy1) = DECK_CUT
+    mir = lambda yy: 2 * hub[1] - yy
+    poly = Polygon((PLATE_X[0], y0), (cx0, cy0), (cx1, cy1), (DECK_X1, cy1), (DECK_X1, mir(cy1)), (cx1, mir(cy1)),
+                   (cx0, y1), (PLATE_X[0], y1), align=None)
+    # the kit's hub radius, or more: the deck's ring round the drum keeps room for the drum's root round and the disc's
+    # edge round (EDGE_R concave + convex)
+    hub_disc_r = max(K.hub_radius(bolt_r, "M3"), DRUM_R + EDGE_R[0] + EDGE_R[1] + 0.05)
+    deck_face = (poly + Pos(*hub) * Circle(hub_disc_r)).clean().faces()[0]
+    # the hub disc meets the plate's inboard face in two concave vertical edges, left to the 3D rounds (a plan fillet there
+    # runs tangent into that face and its end does not fillet against the plate below)
+    meet = [(PLATE_X[0], hub[1] + s_ * float(np.sqrt(hub_disc_r ** 2 - (hub[0] - PLATE_X[0]) ** 2))) for s_ in (-1, 1)]
+    deck_face = K.fillet_2d(deck_face, PLAN_R, r_inner=PLAN_R, skip_xy=[(PLATE_X[0], y0), (PLATE_X[0], y1)] + meet)
+    deck = K.extrude_z(deck_face, seat, DECK_TOP)
+    drum = K.cyl((hub[0], hub[1], DECK_TOP - 0.5), (hub[0], hub[1], yaw_top), DRUM_R)
+    deck_prism = K.extrude_z(deck_face, PLATE_BOTTOM, DECK_TOP)
+
+    # ---- 3. gussets: side ones beside the windows, the web under the hub between them (x-z triangles across y), kept
+    # inside the deck's outline
+    def tri(foot_z, reach_x, ya, yb):
+        # hypotenuse through (plate face, foot_z) and (reach_x, seat), carried 0.5 mm into the plate and 0.25 into the deck
+        k = (seat - foot_z) / (reach_x - PLATE_X[1])
+        prof = Polygon((PLATE_X[1] - 0.5, foot_z - 0.5 * k), (PLATE_X[1] - 0.5, seat + 0.25), (reach_x + 0.25 / k, seat + 0.25),
+                       align=None)
+        return K.largest(K.boolean("common", K.extrude_y(prof.faces()[0], ya, yb), [deck_prism]))
+    wy = [(y - head_r - WINDOW_CLEAR, y + head_r + WINDOW_CLEAR) for _, y in sorted(win, key=lambda p: p[1])]
+    gussets = [tri(GUSSET_FOOT_Z, GUSSET_REACH_X, y0, wy[0][0] - RIB_INSET), tri(GUSSET_FOOT_Z, GUSSET_REACH_X, wy[1][1] + RIB_INSET, y1),
+               ]
+
+    # ---- 4. one body with the hub-centre pocket; the ear: the plate's +y inboard vertical edge rounded EAR_R (room to the
+    # spine chassis tab at standing: the round takes the corner back EAR_R (sqrt 2 - 1) on the diagonal, 0.70 mm at 1.7, as
+    # the 1.0 mm chamfer of the refit did)
+    pocket = K.cyl((hub[0], hub[1], seat + POCKET_FLOOR_T), (hub[0], hub[1], yaw_top + 1.0), HUB_POCKET_R)
+    P = _b(C.unify(K.largest(K.boolean("cut", K.largest(K.boolean("fuse", plate, [deck, drum] + gussets)), [pocket])).wrapped))
+    ear = [e for e in P.edges() if abs(e.center().X - PLATE_X[0]) < 1e-3 and abs(e.center().Y - y1) < 1e-3 and e.length > 10.0]
+    P = P.fillet(EAR_R, ear)
+    # ---- 5. every 3D edge rounded (convex EDGE_R[0], concave EDGE_R[1]): the body, each arm with its pocket and bores, then
+    # the joints of the arms to the body; the sleeve bores below are cut after it (their faces stay flat for the press)
+    STAGES["body_raw"] = P
+    STAGES["body"] = P = round_edges(STAGES["body_raw"], *EDGE_R)[0]
+    bars, arm_pre, arm_post, nut_in = mount_arms()
+    STAGES["nut_pockets"] = nut_in
+    arms = []
+    for i, b in enumerate(bars):
+        a_ = C.cut(b, *arm_pre[2 * i: 2 * i + 2])
+        arms.append(round_edges(_b(C.unify(a_)), *EDGE_R, keep_out=nut_in)[0])
+    STAGES["arms"] = arms
+    P = K.largest(K.boolean("fuse", P, arms))
+    P, left = round_edges(_b(C.unify(P.wrapped)), *EDGE_R, keep_out=nut_in)
+    STAGES["rounded"] = P
+    print(f"edges left sharp before the bores: {len(left)}", flush=True)
+    for q, dev in left:
+        print(f"  sharp {dev:5.1f} deg at {np.round(q, 2).tolist()}", flush=True)
+
+    # ---- 6. sleeve bores and sleeves: every bore lies across the layers (print up +y), so each is a flat-topped teardrop
+    # toward +y (no support in a press bore, owner M-92z2jd)
+    cut, new_sleeves, bores = [], [], []          # bores: (end a, end b, radius) of each sleeve
+    for h in yaw:
+        x, y, z0 = (round(v, 2) for v in h["opening"])
+        # the bore whose roof (+y) points at the hub-centre pocket: the gable roof (a flat roof 0.35 over the sleeve left
+        # under 2 lines to the pocket)
+        faces_pocket = abs(x - hub[0]) < 1.0 and y < hub[1]
+        cut.append(sleeve_teardrop((x, y, seat - 1.0), (x, y, z0 + 1.0), R_SLEEVE_YAW[0], SLEEVE_TEAR_TOP,
+                                   gable_deg=SLEEVE_GABLE_DEG if faces_pocket else None))
+        new_sleeves.append(K.sleeve((x, y, seat), (x, y, z0), *R_SLEEVE_YAW).wrapped)
+        bores.append(((x, y, seat), (x, y, z0), R_SLEEVE_YAW[0]))
     for h in front:
         _, y, z = h["opening"]
-        if abs(y - HUB[1]) > 4.0:
-            sg = 1.0 if y > HUB[1] else -1.0
-            P = C.fuse(P, C.box((RIB_X[0], min(y, y + sg * RIB_LEN), RIB_Z[0]), (RIB_X[1], max(y, y + sg * RIB_LEN), RIB_Z[1])))
-    P, v_top = C.pad(P, "z", LATTICE_TOP, FRONT_TOP, ((56.6, -9.6, 0.0), (59.4, 12.0, 0.0)))   # region z is replaced by the slab; solids are counted below
-    print(f"lattice top raised to {FRONT_TOP}: {v_top:.2f} mm3, solids {C.n_solids(P)}", flush=True)
-    P = C.fuse(P, *add, *fpads)
-    # the window-side collars' -x side, where the circle crosses the wall corner: a 0.22 mm crescent stood past the deck's outline
-    # (deck disc + the refit's R 3.19 corner round) and the deck overhung the collar between the circle and the wall face (0.04 mm2).
-    # The collar layer there takes the deck's own outline: the deck section just above DECK_BOTTOM (vertical faces) moved down one layer.
-    t = DECK_BOTTOM - seat
-    for (x, y), w in window:
-        s = 1.0 if w > HUB[1] else -1.0          # outward, into the wall
-        y_in, y_out = w - s * 0.35, w + s * 1.9   # the crescent runs from the deck-circle cusp (0.12 inside the wall plane) to 0.86 into the wall
-        lo, hi = (x - COLLAR_R - 0.1, min(y_in, y_out)), (REFIT_WALL_X + 0.1, max(y_in, y_out))
-        deck = C.translate(C.common(P, C.box((*lo, DECK_BOTTOM), (*hi, DECK_BOTTOM + t))), (0.0, 0.0, -t))
-        P = C.cut(P, C.cut(C.box((*lo, seat), (*hi, DECK_BOTTOM)), deck))                       # the crescent outside the deck outline
-        y_f0, y_f1 = w + s * 0.55, y_out                                                         # collar circle outside the deck there: nothing to add
-        P = C.fuse(P, C.common(deck, C.box((REFIT_WALL_X - 0.5, min(y_f0, y_f1), seat), (hi[0], max(y_f0, y_f1), DECK_BOTTOM))))   # under the deck's corner round
-    # @lore no driver channel through the front bosses: the screw planner reads the stack on rays at r 1.9-2.7 around the sleeve, so a trimmed pad picks M2x5 with the head 1.3 mm inside the sleeve; and the sleeve end sits 0.09 mm off the yaw axis, so a channel never makes a straight path. A tilted ball-end key does.
-    notch = [C.cylinder((x, y, YAW_NOTCH_Z[0]), (x, y, YAW_NOTCH_Z[1]), YAW_NOTCH_R) for (x, y), _ in window]
-    # @lore thin ramp/tongues of the refit wall (0.0-0.65 mm, 51 deg tips): cutting them alone lowers FEM heavy (PAHT-CF 1.25 with the fill, 1.19 with the fill top at 250.55; they carry load in the model), so fill to a 1.6 mm step and cut above; the 0.4 mm rim round the front pockets is cut flush
-    nz0, nz1 = YAW_NOTCH_Z
-    y_lo, y_hi = HUB[1] - 3.6, HUB[1] + 3.6                  # the plate between the outer bosses, y -1.6 .. 5.6
-    wy0, wy1 = WINDOW_WALL_Y
-    fill = [C.box((57.2, wy0, FRONT_TOP - 0.1), (58.8, y_lo, FILL_TOP)), C.box((57.2, y_hi, FRONT_TOP - 0.1), (58.8, wy1, FILL_TOP)),
-            C.box((58.6, y_lo, nz1 - 0.2), (61.4, y_hi, nz1)),   # the plate's old top rounds (x 58.8-61.2) left a 0.03 mm step 0.15 under the seat: square to the seat
-            C.box((RIB_X[0], 11.5, 230.0), (57.2, wy1, RIB_Z[0]))]   # the refit's 0.40 x 0.35 mm slot under the +y rib (sub-line gap 9.5 -> 0.8 mm2, its 0.11 mm2 ceiling face)
-    # @lore filling the +y rib slot reads FEM heavy PAHT-CF 1.24 instead of 1.25 only because the load patch took the slot's R 0.4 round for a case hole face (528 -> 477 mm2); the hot spot (58.8, -1.5, 251.6) is 10 mm away and its peak drops 353 -> 281 MPa (rv3-24r9hj-slotfill)
-    P = C.fuse(P, *fill)
-    trim = [C.box((56.6, wy0, FILL_TOP), (61.0, y_lo, nz0)), C.box((56.6, y_hi, FILL_TOP), (61.0, wy1, nz0)),   # tongues above the fill, below the key windows
-            C.box((56.6, wy0, nz0), (61.0, y_lo, nz1)), C.box((56.6, y_hi, nz0), (61.0, wy1, nz1)),             # tips of the plate ends beside the notches, to the wall (a 0.19 mm column stood in the wall's corner round)
-            C.box((seat_f, -10.5, 224.0), (59.6, 12.5, FRONT_TOP))]
-    P = C.cut_many(P, cut + fcuts + notch + trim + [ear_chamfer_tool(), hub_bore])   # the hub bore from the seat: the refit's pocket floor (262.0) goes, no 0.25 mm step against the collar layer
-    P = C.largest_solid(C.unify(P))   # one face per plane / cylinder: the cuts left coplanar faces split (0.002-0.03 mm2 pieces, 0.007-0.25 mm edges)
-    S = MR.compound(new_sleeves)
-    out["part"], out["sleeves"] = P, S
+        cut.append(sleeve_teardrop((x_face - 1.0, y, z), (seat_f + 1.0, y, z), R_SLEEVE_FRONT[0], SLEEVE_TEAR_TOP))
+        new_sleeves.append(K.sleeve((x_face, y, z), (seat_f, y, z), *R_SLEEVE_FRONT).wrapped)
+        bores.append(((x_face, y, z), (seat_f, y, z), R_SLEEVE_FRONT[0]))
+    P = K.largest(K.boolean("cut", P, cut + [_b(t) for t in arm_post]))
+    P = _b(C.unify(P.wrapped))
+
+    # the teardrop roofs' mouths rounded (EDGE_R): the edges off the sleeve's circle on the roof side; the circle's own
+    # edges stay sharp (the sleeve's end sits flush there)
+    def on_roof(Pt):
+        for a, b, r in bores:
+            a, b = np.asarray(a, float), np.asarray(b, float)
+            L = float(np.linalg.norm(b - a)); d = (b - a) / L
+            t = float((Pt - a) @ d)
+            q = Pt - a - t * d
+            if 0.3 < t < L - 0.3 and abs(q[0]) < 0.05 and abs(q[2]) < 0.05:
+                continue                                 # a gable roof's ridge inside the bore stays sharp
+            if -1.05 <= t <= L + 1.05 and q[1] > 0.0 and r + 0.05 < float(np.linalg.norm(q)) < r * math.sqrt(2.0) + 0.3:
+                return True
+        return False
+    P, left = round_edges(P, *EDGE_R, keep_out=nut_in, select=on_roof)
+    print(f"teardrop mouth edges left sharp: {len(left)}", flush=True)
+    P = C.largest_solid(C.unify(P.wrapped))
+    out = dict(part=P, sleeves=MR.compound(new_sleeves))
     out["plan"] = dict(yaw_length=L, yaw_stack=stack, yaw_seat_z=seat, front_length=Lf, front_stack=stack_f, front_seat_x=seat_f)
     return out
 
@@ -231,7 +531,6 @@ def apply(variant: Path = VARIANT, out: Path | None = None):
     """Patch a roll-flip variant manifest in place (or into `out`): the hip yaw-to-pitch part + sleeves of both sides from
     records.json, the legacy A14 screws replaced by the ones generated from their defined holes."""
     sys.path.insert(0, str(ROOT / "robot/body/leg"))
-    import roll_flip_checks as RF
     man = json.loads(variant.read_text())
     man["parts"] = patch_parts(man["parts"], man)
     (out or variant).write_text(json.dumps(man, indent=1) + "\n")
@@ -239,9 +538,9 @@ def apply(variant: Path = VARIANT, out: Path | None = None):
 
 
 def swap_parts(parts):
-    """The manifest part list with the yaw-to-pitch connector + sleeves of both sides replaced by the edited ones (offset 0)."""
+    """The manifest part list with the yaw-to-pitch connector + sleeves of both sides replaced by the built ones (offset 0)."""
     if not (OUT / "records.json").exists():   # derived output not built here: keep the manifest buildable, say so loudly
-        print(f"WARNING hip yaw-to-pitch: {(OUT / 'records.json').relative_to(ROOT)} missing, the UNEDITED connector stays in the "
+        print(f"WARNING hip yaw-to-pitch: {(OUT / 'records.json').relative_to(ROOT)} missing, the OLD connector stays in the "
               "manifest; run `.venv/bin/python -B robot/body/motor-refit/hip_yaw_screws.py build` first")
         return parts
     recs = json.loads((OUT / "records.json").read_text())["records"]
@@ -249,7 +548,7 @@ def swap_parts(parts):
     for p in parts:
         if p["name"] in recs:
             q = dict(p); q.update(recs[p["name"]]); q.pop("placement_offset_mm", None)
-            q["hip_yaw_screws"] = "edited by robot/body/motor-refit/hip_yaw_screws.py"
+            q["hip_yaw_screws"] = "built by robot/body/motor-refit/hip_yaw_screws.py"
             res.append(q)
         else:
             res.append(p)
@@ -264,7 +563,7 @@ def patch_parts(parts, man):
         n = p["name"]
         if n in recs:
             q = dict(p); q.update({k: v for k, v in recs[n].items()}); q.pop("placement_offset_mm", None)
-            q["hip_yaw_screws"] = "edited by robot/body/motor-refit/hip_yaw_screws.py"
+            q["hip_yaw_screws"] = "built by robot/body/motor-refit/hip_yaw_screws.py"
             res.append(q)
         elif n[2:].startswith(("A14_yaw_M3x14_", "A14_front_PA2x4_")):
             continue

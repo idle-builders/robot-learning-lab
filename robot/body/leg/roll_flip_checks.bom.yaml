@@ -345,219 +345,6 @@ parts:
   generator: roll-flip-manifest-bootstrap
   section: Hip
 - match:
-  - L_Thigh_carrier_shell_thigh_front_1_M3x16_countersunk
-  - L_Thigh_carrier_shell_thigh_front_2_M3x16_countersunk
-  - R_Thigh_carrier_shell_thigh_front_1_M3x16_countersunk
-  - R_Thigh_carrier_shell_thigh_front_2_M3x16_countersunk
-  kind: hardware
-  line: hw:M3-x-16-ISO-10642
-  name: M3 x 16 ISO 10642
-  make_buy: buy
-  quantity: 4
-  spec:
-    kind: screw
-    thread: M3
-    family: M
-    length_mm: 16.0
-    standard: ISO 10642
-    head_dia_mm: 6.72
-    head_height_mm: 1.86
-    label: M3 x 16 ISO 10642
-  supplier: unknown
-  part_number: M3 x 16 ISO 10642
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
-    form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
-  section: Hip
-- match:
-  - L_Thigh_carrier_shell_thigh_front_1_nut
-  - L_Thigh_carrier_shell_thigh_front_2_nut
-  - L_Thigh_rear_carrier_shell_thigh_back_1_nut
-  - L_Thigh_rear_carrier_shell_thigh_back_2_nut
-  - R_Thigh_carrier_shell_thigh_front_1_nut
-  - R_Thigh_carrier_shell_thigh_front_2_nut
-  - R_Thigh_rear_carrier_shell_thigh_back_1_nut
-  - R_Thigh_rear_carrier_shell_thigh_back_2_nut
-  kind: hardware
-  line: hw:M3-hex-nut-ISO-4032
-  name: M3 hex nut ISO 4032
-  make_buy: buy
-  quantity: 8
-  spec:
-    kind: nut
-    thread: M3
-    standard: ISO 4032
-    across_flats_mm: 5.5
-    label: M3 hex nut ISO 4032
-  supplier: unknown
-  part_number: M3 hex nut ISO 4032
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
-    form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
-  section: Hip
-- match:
-  - L_Thigh_rear_carrier_shell_thigh_back_1_M3x12_countersunk
-  - R_Thigh_rear_carrier_shell_thigh_back_1_M3x12_countersunk
-  kind: hardware
-  line: hw:M3-x-12-ISO-10642
-  name: M3 x 12 ISO 10642
-  make_buy: buy
-  quantity: 2
-  spec:
-    kind: screw
-    thread: M3
-    family: M
-    length_mm: 12.0
-    standard: ISO 10642
-    head_dia_mm: 6.72
-    head_height_mm: 1.86
-    label: M3 x 12 ISO 10642
-  supplier: unknown
-  part_number: M3 x 12 ISO 10642
-  material: ISO 10642 M3x12 (hex socket countersunk, head flush with the shell skin) into the ISO 4032 M3 nut in the Stage 4 post; head dk 6.72
-    (theoretical) x k 1.86, shank dia 3, 0.5 mm point (envelope)
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
-    form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
-  section: Hip
-- match:
-  - L_Thigh_rear_carrier_shell_thigh_back_2_M3x10_countersunk
-  - R_Thigh_rear_carrier_shell_thigh_back_2_M3x10_countersunk
-  kind: hardware
-  line: hw:M3-x-10-ISO-10642
-  name: M3 x 10 ISO 10642
-  make_buy: buy
-  quantity: 2
-  spec:
-    kind: screw
-    thread: M3
-    family: M
-    length_mm: 10.0
-    standard: ISO 10642
-    head_dia_mm: 6.72
-    head_height_mm: 1.86
-    label: M3 x 10 ISO 10642
-  supplier: unknown
-  part_number: M3 x 10 ISO 10642
-  material: ISO 10642 M3x10 (hex socket countersunk, head sunk 2.0 mm under the shell skin in a counterbore, the skin slopes over the head) into the ISO 4032 M3 nut in the Stage 4 post; head dk 6.72
-    (theoretical) x k 1.86, shank dia 3, 0.5 mm point (envelope)
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
-    form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
-  section: Hip
-- match: R_thigh_shell_front_steel_sleeves
-  kind: hardware
-  line: steel-sleeve-sets
-  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
-  make_buy: context
-  quantity: 1
-  contains:
-  - line: sleeve:4.5x3.2x9.2
-    name: 304 steel compression sleeve 4.5 x 3.2 x 9.2 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 9.2
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:4.5x3.2x9.4
-    name: 304 steel compression sleeve 4.5 x 3.2 x 9.4 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 9.4
-    supplier: unknown
-    part_number: unknown
-  generator: roll-flip-manifest-bootstrap
-  section: Hip
-- match: L_thigh_shell_front_steel_sleeves
-  kind: hardware
-  line: steel-sleeve-sets
-  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
-  make_buy: context
-  quantity: 1
-  contains:
-  - line: sleeve:4.5x3.2x9.2
-    name: 304 steel compression sleeve 4.5 x 3.2 x 9.2 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 9.2
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:4.5x3.2x9.4
-    name: 304 steel compression sleeve 4.5 x 3.2 x 9.4 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 9.4
-    supplier: unknown
-    part_number: unknown
-  generator: roll-flip-manifest-bootstrap
-  section: Hip
-- match: R_thigh_shell_back_steel_sleeves
-  kind: hardware
-  line: steel-sleeve-sets
-  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
-  make_buy: context
-  quantity: 1
-  contains:
-  - line: sleeve:4.5x3.2x6
-    name: 304 steel compression sleeve 4.5 x 3.2 x 6 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 6.0
-    supplier: unknown
-    part_number: unknown
-  generator: roll-flip-manifest-bootstrap
-  section: Hip
-- match: L_thigh_shell_back_steel_sleeves
-  kind: hardware
-  line: steel-sleeve-sets
-  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
-  make_buy: context
-  quantity: 1
-  contains:
-  - line: sleeve:4.5x3.2x6
-    name: 304 steel compression sleeve 4.5 x 3.2 x 6 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 6.0
-    supplier: unknown
-    part_number: unknown
-  generator: roll-flip-manifest-bootstrap
-  section: Hip
-- match:
   - L_shin_back_cover_PA2x8_0
   - L_shin_back_cover_PA2x8_1
   - L_shin_back_cover_PA2x8_2
@@ -639,7 +426,7 @@ assembly:
     - right_leg:p010
     status: designer
     derived: 'hip order (lead 2026-11-20, roll-flip designer): horn / idler screws once the unit sits in the U (3 idler screws since 2026-11-22:
-      the (56, 183) one gave way to the stub''s insertion slot; screw(s) whose touched chain parts are all placed after R_roll_passive_idler_reference;
+      the (56, 183) one gave way to the stub''s insertion slot; screw(s) whose touched chain parts are all placed after R_roll_STS3250_idler;
       driver path vs placed parts)'
   - id: right_leg:s012
     subassembly: right_leg
@@ -653,7 +440,7 @@ assembly:
     - right_leg:s011
     status: designer
     derived: 'hip order (lead 2026-11-20, roll-flip designer): horn / idler screws once the unit sits in the U (4 screw(s) whose touched chain
-      parts are all placed after R_roll_upper_horn_reference; driver path vs placed parts)'
+      parts are all placed after R_roll_STS3250_horn; driver path vs placed parts)'
   - id: right_leg:s014
     subassembly: right_leg
     screw:
@@ -688,73 +475,6 @@ assembly:
     status: designer
     derived: 'hip order (lead 2026-11-20, roll-flip designer): 2 medial (ST3025.case+z.4 / .5, from -x) + 2 lateral (case-z.1 / .2, from +x) M2
       knee screws'
-  - id: right_leg:p018
-    subassembly: right_leg
-    part:
-    - R_thigh_shell_back
-    - R_thigh_shell_back_steel_sleeves
-    direction:
-    - 0.0
-    - -1.0
-    - 0.0
-    after:
-    - right_leg:s026
-    status: designer
-    derived: 'hip order (lead 2026-11-20, roll-flip designer): thigh shells last: the back half with its pressed boss sleeves along -y onto the
-      rear posts'
-  - id: right_leg:s019
-    subassembly: right_leg
-    screw: R_Thigh_rear_carrier_shell_thigh_back_1_M3x12_countersunk
-    with:
-    - R_Thigh_rear_carrier_shell_thigh_back_1_nut
-    direction: screw axis
-    after:
-    - right_leg:p018
-    status: designer
-    derived: 1 screw(s) whose touched chain parts are all placed after R_thigh_shell_back; driver path vs placed parts
-  - id: right_leg:s020
-    subassembly: right_leg
-    screw: R_Thigh_rear_carrier_shell_thigh_back_2_M3x10_countersunk
-    with:
-    - R_Thigh_rear_carrier_shell_thigh_back_2_nut
-    direction: screw axis
-    after:
-    - right_leg:s019
-    status: designer
-    derived: 1 screw(s) whose touched chain parts are all placed after R_thigh_shell_back; driver path vs placed parts
-  - id: right_leg:p021
-    subassembly: right_leg
-    part:
-    - R_thigh_shell_front
-    - R_thigh_shell_front_steel_sleeves
-    direction:
-    - 0.0
-    - 1.0
-    - -0.0
-    after:
-    - right_leg:s020
-    status: designer
-    derived: 'hip order (lead 2026-11-20, roll-flip designer): the front half with its pressed boss sleeves along +y onto the front posts'
-  - id: right_leg:s022
-    subassembly: right_leg
-    screw: R_Thigh_carrier_shell_thigh_front_1_M3x16_countersunk
-    with:
-    - R_Thigh_carrier_shell_thigh_front_1_nut
-    direction: screw axis
-    after:
-    - right_leg:p021
-    status: designer
-    derived: 1 screw(s) whose touched chain parts are all placed after R_thigh_shell_front; driver path vs placed parts
-  - id: right_leg:s023
-    subassembly: right_leg
-    screw: R_Thigh_carrier_shell_thigh_front_2_M3x16_countersunk
-    with:
-    - R_Thigh_carrier_shell_thigh_front_2_nut
-    direction: screw axis
-    after:
-    - right_leg:s022
-    status: designer
-    derived: 1 screw(s) whose touched chain parts are all placed after R_thigh_shell_front; driver path vs placed parts
   - id: right_leg:s031
     subassembly: right_leg
     screw:
@@ -852,7 +572,7 @@ assembly:
     status: seeded
     derived: 'mirror of right_leg s10 (R_ <-> L_, x negated): hip order (lead 2026-11-20, roll-flip designer): horn / idler screws once the unit
       sits in the U (3 idler screws since 2026-11-22: the (56, 183) one gave way to the stub''s insertion slot; screw(s) whose touched chain parts
-      are all placed after R_roll_passive_idler_reference; driver path vs placed parts)'
+      are all placed after R_roll_STS3250_idler; driver path vs placed parts)'
   - id: left_leg:s012
     subassembly: left_leg
     screw:
@@ -865,7 +585,7 @@ assembly:
     - left_leg:s011
     status: seeded
     derived: 'mirror of right_leg s12 (R_ <-> L_, x negated): hip order (lead 2026-11-20, roll-flip designer): horn / idler screws once the unit
-      sits in the U (4 screw(s) whose touched chain parts are all placed after R_roll_upper_horn_reference; driver path vs placed parts)'
+      sits in the U (4 screw(s) whose touched chain parts are all placed after R_roll_STS3250_horn; driver path vs placed parts)'
   - id: left_leg:s014
     subassembly: left_leg
     screw:
@@ -901,78 +621,6 @@ assembly:
     status: seeded
     derived: 'mirror of right_leg s18 (R_ <-> L_, x negated): hip order (lead 2026-11-20, roll-flip designer): 2 medial (ST3025.case+z.4 / .5,
       from -x) + 2 lateral (case-z.1 / .2, from +x) M2 knee screws'
-  - id: left_leg:p018
-    subassembly: left_leg
-    part:
-    - L_thigh_shell_back
-    - L_thigh_shell_back_steel_sleeves
-    direction:
-    - -0.0
-    - -1.0
-    - 0.0
-    after:
-    - left_leg:s026
-    status: seeded
-    derived: 'mirror of right_leg p19 (R_ <-> L_, x negated): hip order (lead 2026-11-20, roll-flip designer): thigh shells last: the back half
-      with its pressed boss sleeves along -y onto the rear posts'
-  - id: left_leg:s019
-    subassembly: left_leg
-    screw: L_Thigh_rear_carrier_shell_thigh_back_1_M3x12_countersunk
-    with:
-    - L_Thigh_rear_carrier_shell_thigh_back_1_nut
-    direction: screw axis
-    after:
-    - left_leg:p018
-    status: seeded
-    derived: 'mirror of right_leg s20 (R_ <-> L_, x negated): 1 screw(s) whose touched chain parts are all placed after R_thigh_shell_back; driver
-      path vs placed parts'
-  - id: left_leg:s020
-    subassembly: left_leg
-    screw: L_Thigh_rear_carrier_shell_thigh_back_2_M3x10_countersunk
-    with:
-    - L_Thigh_rear_carrier_shell_thigh_back_2_nut
-    direction: screw axis
-    after:
-    - left_leg:s019
-    status: seeded
-    derived: 'mirror of right_leg s21 (R_ <-> L_, x negated): 1 screw(s) whose touched chain parts are all placed after R_thigh_shell_back; driver
-      path vs placed parts'
-  - id: left_leg:p021
-    subassembly: left_leg
-    part:
-    - L_thigh_shell_front
-    - L_thigh_shell_front_steel_sleeves
-    direction:
-    - -0.0
-    - 1.0
-    - -0.0
-    after:
-    - left_leg:s020
-    status: seeded
-    derived: 'mirror of right_leg p22 (R_ <-> L_, x negated): hip order (lead 2026-11-20, roll-flip designer): the front half with its pressed
-      boss sleeves along +y onto the front posts'
-  - id: left_leg:s022
-    subassembly: left_leg
-    screw: L_Thigh_carrier_shell_thigh_front_1_M3x16_countersunk
-    with:
-    - L_Thigh_carrier_shell_thigh_front_1_nut
-    direction: screw axis
-    after:
-    - left_leg:p021
-    status: seeded
-    derived: 'mirror of right_leg s23 (R_ <-> L_, x negated): 1 screw(s) whose touched chain parts are all placed after R_thigh_shell_front; driver
-      path vs placed parts'
-  - id: left_leg:s023
-    subassembly: left_leg
-    screw: L_Thigh_carrier_shell_thigh_front_2_M3x16_countersunk
-    with:
-    - L_Thigh_carrier_shell_thigh_front_2_nut
-    direction: screw axis
-    after:
-    - left_leg:s022
-    status: seeded
-    derived: 'mirror of right_leg s24 (R_ <-> L_, x negated): 1 screw(s) whose touched chain parts are all placed after R_thigh_shell_front; driver
-      path vs placed parts'
   - id: left_leg:s031
     subassembly: left_leg
     screw:
@@ -1075,5 +723,5 @@ compose:                           # edits of the manifest composed by roll_flip
   into: roll-flip
   call: robot/body/leg/roll_flip_checks.py:add_hip_screws
   takes: manifest
-  after: [held-parts]
+  after: [held-parts, roll-servos]
   notes: hip / thigh screws generated from their defined holes, on the swapped-in connectors

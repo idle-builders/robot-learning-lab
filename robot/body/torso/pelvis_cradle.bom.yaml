@@ -18,6 +18,7 @@ generators:
   - artifacts/robot/body/ape-proportions/parts
   - artifacts/robot/body/motor-refit/assembly-parts.json
   - artifacts/cove50-strength/fdm-body-motor-refit/parts/combined__stage2_lower_pelvis_battery_cradle.step
+  - robot/body/hip-shell/hip_section/pelvis_form.bom.yaml
   outputs:
   - artifacts/robot/body/torso/pelvis-cradle/records.json
   - artifacts/robot/body/torso/pelvis-cradle/parts
@@ -57,6 +58,43 @@ parts:
       sign
     seeded_keys:
     - up
+  fit_classes:
+    Honeycomb_Cell_09_Lower_Pelvis_R:
+      class: slide
+      doc: 'lid pads CORE_CELL_PAD gap 0.18 over cell 09 (designer 2026-11-29, T-zqs8fr); reads 0.18'
+    Honeycomb_Fin_09_Lower_Pelvis_R:
+      class: slide
+      doc: 'the fin strip''s slot in the lid; reads 0.30'
+    Honeycomb_Fin_06_Upper_Core_L:
+      class: loose
+      doc: 'fin slot; reads 0.40'
+    Honeycomb_Fin_07_Upper_Core_R:
+      class: loose
+      doc: 'fin slot; reads 0.40'
+    combined__stage1_center_torso_spine_chassis_steel_sleeves:
+      class: loose
+      doc: 'the chassis''s sleeves end 0.45 mm off the cradle''s top'
+    Honeycomb_Cell_01_Upper_Dorsal_L2:
+      class: slide
+      doc: 'the cradle under the upper cells'' ends; reads 0.275'
+    Honeycomb_Cell_02_Upper_Dorsal_L1:
+      class: slide
+      doc: 'the cradle under the upper cells'' ends; reads 0.275'
+    Honeycomb_Cell_03_Upper_Dorsal_C0:
+      class: slide
+      doc: 'the cradle under the upper cells'' ends; reads 0.275'
+    Honeycomb_Cell_04_Upper_Dorsal_R1:
+      class: slide
+      doc: 'the cradle under the upper cells'' ends; reads 0.275'
+    Honeycomb_Cell_05_Upper_Dorsal_R2:
+      class: slide
+      doc: 'the cradle under the upper cells'' ends; reads 0.275'
+    Honeycomb_Cell_06_Upper_Core_L:
+      class: slide
+      doc: 'the cradle under the upper cells'' ends; reads 0.275'
+    Honeycomb_Cell_07_Upper_Core_R:
+      class: slide
+      doc: 'the cradle under the upper cells'' ends; reads 0.275'
   fem:
     _doc: 'Motor-refit lower pelvis battery cradle (old fem_refit PARTS[''pelvis_cradle''], torso stage-2 load cases). Supports: the lid lugs
       to the stage-1 spine; load: the two lower-pelvis battery cells.'
@@ -126,6 +164,19 @@ parts:
   section: Waist / pelvis
 # Configured values of this builder (robot/body/bom/bom_config.py); the single source.
 config:
-  NAME:
-    value: combined__stage2_lower_pelvis_battery_cradle
-    doc: the manifest part this builder rebuilds (its material is the part entry's process.material)
+  CORE_GAP:
+    value: 0.3
+    unit: mm
+    doc: static gap the cradle keeps from the hip pieces' and the pelvis core's seam walls round each hip yaw axis, along the core halves'
+      paths (core_tools; pelvis_form.py seam_profile, T-zqs8fr). Was pelvis_form.py CRADLE_GAP for its cradle step
+  CORE_CELL_PAD:
+    value: {at_deg: 40.0, deg: 16.0, gap: 0.18, depth: 1.6, y: [-24.0, 31.0]}
+    unit: '{at_deg: pad centre from the top of cell 09 (deg), deg: pad width (deg), gap: off the barrel (mm), depth: radial (mm), y: extent (mm)}'
+    doc: pads on the inside of the cradle's lid over cell 09 (lid_pads), one each side of the fin strip (x +-6.9 .. +-8.0 at 40 deg); the lid's arc
+      is 0.85 mm off the barrel, the pads 0.18 (slide class; within the 0.2 mm contact of the connectivity check), so cell 09 is held between them and cell 08, which the core's keel ribs carry. depth
+      1.6 runs them 0.85 mm into the lid
+
+  HARDWARE_MATERIAL:
+    value: Steel 304 sleeve
+    unit: materials.json entry
+    doc: material (robot/body/checks/data/materials.json entry) of the cradle's steel sleeves this builder writes, for their mass

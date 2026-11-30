@@ -38,7 +38,7 @@ How the survey maps onto that direction:
 
 ## 2. Our hip in section (right side, measured from the CAD, 2026-11-15)
 
-Script: `robot/body/hip-shell/sections/hip_sections.py` (drawing recreated locally).
+Script: `robot/body/hip-shell/sections/hip_sections.py`, deleted 2026-11-28 with the other abandoned hip-shell exploration; in Git history at `532651077` (`git checkout 532651077 -- robot/body/hip-shell/sections/hip_sections.py`, drawing recreated locally).
 - Axes: yaw vertical through (x 59, y 2); pitch along x through (y 2, z 219); they meet at C = (59, 2, 219). Roll along
   y through (x 56, z 190), 29 mm below C. A globe centred on C slides up to 22 mm at roll -45 and 13 mm at roll +25.
 - The pelvis is shallow at hip height: belly skin about 25-30 mm in front of C, back skin about 30 mm behind. The thigh
