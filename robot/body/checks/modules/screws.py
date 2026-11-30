@@ -72,13 +72,13 @@ def run_mount_check(MC, manifest, only, n, out):
         rows += r["rows"]; secs += r.get("seconds", 0.0)
         print(f"  mount_check {min(a + CHUNK, n)}/{n} screws", flush=True)
     body = MC.F.Body(json.loads(mp.read_text()))
-    rep = dict(manifest=str(mp.relative_to(MC.ROOT)), screws=len(rows), seconds=round(secs, 1), chunks=-(-n // CHUNK),
+    rep = dict(manifest=str(MC._rel(mp)), screws=len(rows), seconds=round(secs, 1), chunks=-(-n // CHUNK),
                rows=rows, by_connector=MC.by_connector(rows, body))
     out.write_text(json.dumps(rep, indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)))
     return rep
 
 
-@register("screws", lambda ctx: bool(ctx.body.parts))
+@register("screws", lambda ctx: bool(ctx.body.parts), context=("screws", "mount_hole_faces_with_unused_holes"))
 def run(ctx):
     """Screw connections of the scoped parts via mount_check: engagement vs the standard part's reference, hole offset, clamp gaps, sleeve under the head, reverse view (unused sleeves / mount holes) in scope."""
     t0 = time.time()

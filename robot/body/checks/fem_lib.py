@@ -120,6 +120,78 @@ def gmsh_failure_site() -> str:
     return ("gmsh names " + ", ".join(out) if out else "gmsh names no entity") + (f" (log: {msgs})" if msgs else "")
 
 
+def _collect(vol_mat, mat_code_map):
+    """(points, tet, tri, mat_ids) of the generated gmsh model, before cleaning."""
+    node_tags, xyz, _ = gmsh.model.mesh.getNodes()
+    points = np.array(xyz, dtype=float).reshape(-1, 3)
+    lookup = {int(t): i for i, t in enumerate(node_tags)}
+    tets, mat_ids = [], []
+    for dim, tag in gmsh.model.getEntities(3):
+        types, _, conn = gmsh.model.mesh.getElements(3, tag)
+        m_id = mat_code_map.get(vol_mat.get(tag, "polymer"), 1)
+        for typ, c in zip(types, conn):
+            if typ == 4:
+                cells = np.array([lookup[int(v)] for v in c], dtype=np.int32).reshape(-1, 4)
+                tets.append(cells)
+                mat_ids.extend([m_id] * len(cells))
+    if not tets:
+        raise RuntimeError("gmsh produced no tetrahedra")
+    tet = np.concatenate(tets, axis=0)
+    mat_ids = np.array(mat_ids, dtype=np.int32)
+    types2, _, conn2 = gmsh.model.mesh.getElements(2)
+    tris = [np.array([lookup[int(v)] for v in c], dtype=np.int32).reshape(-1, 3) for typ, c in zip(types2, conn2) if typ == 2]
+    tri = np.concatenate(tris, axis=0) if tris else np.zeros((0, 3), dtype=np.int32)
+    return points, tet, tri, mat_ids
+
+
+def _clean(points, tet, tri, mat_ids):
+    used = np.unique(tet)
+    remap = np.full(len(points), -1, dtype=np.int32)
+    remap[used] = np.arange(len(used), dtype=np.int32)
+    points = points[used]
+    tet = remap[tet]
+    tri = remap[tri]
+    tri = tri[np.all(tri >= 0, axis=1)]
+    # Remove any ultra-sliver tetrahedra if present
+    xyz_t = points[tet]
+    A = np.concatenate((np.ones((len(tet), 4, 1)), xyz_t), axis=2)
+    vol = np.abs(np.linalg.det(A)) / 6.0
+    valid_mask = vol > 1e-10
+    return {"points": points, "tet": tet[valid_mask], "tri": tri, "mat_ids": mat_ids[valid_mask], "vol": vol[valid_mask]}
+
+
+def mesh_closed_surface(stl_path: Path, h_max: float = 2.2) -> dict:
+    """P1 tetrahedra filling a closed, non-self-intersecting surface mesh (a mesh-only printed part, the mesh the printer slices).
+    The surface triangulation is kept as the boundary (no reparametrisation: the facets are the part); the inside is filled by
+    Delaunay up to h_max. Same output as mesh_compound_steps (one polymer volume). Hard limit CAD_GMSH_TIMEOUT_S."""
+    import faulthandler
+    limit = float(os.environ.get("CAD_GMSH_TIMEOUT_S", 600))
+    faulthandler.dump_traceback_later(limit, exit=True)
+    gmsh.initialize()
+    gmsh.option.setNumber("General.Terminal", 0)
+    gmsh.option.setNumber("General.NumThreads", 2)
+    gmsh.model.add("closed_surface_fem")
+    try:
+        gmsh.merge(str(stl_path))
+        surf = [t for _, t in gmsh.model.getEntities(2)]
+        loop = gmsh.model.geo.addSurfaceLoop(surf)
+        vol = gmsh.model.geo.addVolume([loop])
+        gmsh.model.geo.synchronize()
+        gmsh.option.setNumber("Mesh.MeshSizeMax", h_max)
+        gmsh.option.setNumber("Mesh.MeshSizeMin", max(0.2, h_max / 5.0))
+        gmsh.option.setNumber("Mesh.Algorithm3D", 1)
+        gmsh.logger.start()
+        try:
+            gmsh.model.mesh.generate(3)
+        except Exception as e:
+            raise RuntimeError(f"{e}; {gmsh_failure_site()}") from e
+        points, tet, tri, mat_ids = _collect({vol: "polymer"}, {"metal": 0, "polymer": 1, "steel": 2, "metal3": 3, "metal4": 4})
+    finally:
+        faulthandler.cancel_dump_traceback_later()
+        gmsh.finalize()
+    return _clean(points, tet, tri, mat_ids)
+
+
 def mesh_compound_steps(step_specs: list[tuple[str, Path]], extra_boxes_or_cyls: list[dict], h_max: float = 2.2) -> dict:
     """Mesh one or more STEP files (and optional tie primitives for multi-part baseline assemblies) into P1 tetrahedra.
     Hard limit CAD_GMSH_TIMEOUT_S (default 600 s): the process stops with its stack printed, even inside gmsh C++."""
@@ -184,58 +256,11 @@ def mesh_compound_steps(step_specs: list[tuple[str, Path]], extra_boxes_or_cyls:
             except Exception as e:
                 raise RuntimeError(f"{e}; {gmsh_failure_site()}") from e
 
-        node_tags, xyz, _ = gmsh.model.mesh.getNodes()
-        points = np.array(xyz, dtype=float).reshape(-1, 3)
-        lookup = {int(t): i for i, t in enumerate(node_tags)}
-
-        tets = []
-        mat_ids = []
-        for dim, tag in gmsh.model.getEntities(3):
-            types, _, conn = gmsh.model.mesh.getElements(3, tag)
-            m_id = mat_code_map.get(vol_mat.get(tag, "polymer"), 1)
-            for typ, c in zip(types, conn):
-                if typ == 4:
-                    cells = np.array([lookup[int(v)] for v in c], dtype=np.int32).reshape(-1, 4)
-                    tets.append(cells)
-                    mat_ids.extend([m_id] * len(cells))
-
-        tet = np.concatenate(tets, axis=0)
-        mat_ids = np.array(mat_ids, dtype=np.int32)
-
-        types2, _, conn2 = gmsh.model.mesh.getElements(2)
-        tris = []
-        for typ, c in zip(types2, conn2):
-            if typ == 2:
-                tris.append(np.array([lookup[int(v)] for v in c], dtype=np.int32).reshape(-1, 3))
-        tri = np.concatenate(tris, axis=0) if tris else np.zeros((0, 3), dtype=np.int32)
+        points, tet, tri, mat_ids = _collect(vol_mat, mat_code_map)
     finally:
         faulthandler.cancel_dump_traceback_later()
         gmsh.finalize()
-
-    used = np.unique(tet)
-    remap = np.full(len(points), -1, dtype=np.int32)
-    remap[used] = np.arange(len(used), dtype=np.int32)
-    points = points[used]
-    tet = remap[tet]
-    tri = remap[tri]
-    tri = tri[np.all(tri >= 0, axis=1)]
-
-    # Remove any ultra-sliver tetrahedra if present
-    xyz_t = points[tet]
-    A = np.concatenate((np.ones((len(tet), 4, 1)), xyz_t), axis=2)
-    vol = np.abs(np.linalg.det(A)) / 6.0
-    valid_mask = vol > 1e-10
-    tet = tet[valid_mask]
-    mat_ids = mat_ids[valid_mask]
-    vol = vol[valid_mask]
-
-    return {
-        "points": points,
-        "tet": tet,
-        "tri": tri,
-        "mat_ids": mat_ids,
-        "vol": vol,
-    }
+    return _clean(points, tet, tri, mat_ids)
 
 
 def select_patch_weights(points: np.ndarray, tri: np.ndarray, predicate) -> np.ndarray:

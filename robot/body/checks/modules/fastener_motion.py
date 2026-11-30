@@ -54,7 +54,7 @@ def _screw_names(ctx, touching):
     return sorted(names | set(touching))
 
 
-@register("fastener_motion", lambda ctx: bool(ctx.scope))
+@register("fastener_motion", lambda ctx: bool(ctx.scope), context=("screws", "other_limb_pairs_left_out", "beyond_declared_range_*"))
 def run(ctx):
     """Per screw of the scoped links or touching a scoped part: overlap (mm3, head / shank / tip) and minimum distance (mm) against non-fastener parts on other links over the poses, worst pose; screws whose head sits inside a part of their own link."""
     t0 = time.time()

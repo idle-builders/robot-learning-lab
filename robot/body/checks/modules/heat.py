@@ -108,13 +108,16 @@ def check_part(ctx, n, tab=None, srcs=None):
     return out
 
 
-@register("heat", lambda ctx: bool(_targets(ctx)))
+@register("heat", lambda ctx: bool(_targets(ctx)),
+          context=("parts", "parts_in_contact_with_a_source", "parts_within_near_of_a_source", "contact_pairs", "near_pairs"))
 def run(ctx):
     """Per printed part at standing: contact area and closest distance to servo cases, battery cells and power boards, their temperature, the material's HDT / Tg and the margin in C."""
     tab = table()
     srcs = sources(ctx, tab)
     per, cases = {}, []
-    ev = dict(parts=0, parts_in_contact_with_a_source=0, parts_within_near_of_a_source=0, contact_pairs=0, near_pairs=0)
+    ev = dict(parts=0, parts_in_contact_with_a_source=0, parts_within_near_of_a_source=0, contact_pairs=0, near_pairs=0,
+              pairs_below_hdt_margin=0, pairs_without_material_hdt=0)
+    min_margin = float(tab["screen"].get("min_hdt_18_margin_C", 0.0))
     for n in _targets(ctx):
         r = check_part(ctx, n, tab, srcs)
         per[n] = r
@@ -125,11 +128,16 @@ def run(ctx):
             ev["contact_pairs"] += s["contact_area_mm2"] > 0
             ev["near_pairs"] += s["closest_mm"] < tab["screen"]["near_mm"]
             if s["closest_mm"] < tab["screen"]["near_mm"] or s["contact_area_mm2"] > 0:
+                if s["margin_hdt_18_C"] is None:
+                    ev["pairs_without_material_hdt"] += 1
+                elif s["margin_hdt_18_C"] < min_margin:
+                    ev["pairs_below_hdt_margin"] += 1
                 cases.append(dict(part=n, mating_part=k, pose="standing", location_mm=s["closest_point_mm"], value=s["margin_hdt_18_C"],
                                   unit="C margin to HDT 1.8 MPa", what=f"{s['kind']} {s['temperature_C']:g} C, contact {s['contact_area_mm2']} mm2, closest {s['closest_mm']} mm; "
                                   f"{r['material']}: HDT {r['hdt_045_C']}/{r['hdt_18_C']} C, Tg {r['glass_transition_C']} C"))
     cases.sort(key=lambda c: (c["value"] is None, c["value"] if c["value"] is not None else 0))
     return dict(per_part=per, worst_cases=cases, bad_events=ev, evidence=["robot/body/checks/data/heat_sources.json"],
-                notes=f"standing; part surface sampled every {SPACING_MM} mm, distance to the source's surface samples (0.25 mm) so values read up to ~0.3 mm high; contact = within "
+                notes=f"findings: pairs within near_mm whose HDT 1.8 MPa margin is below screen.min_hdt_18_margin_C ({min_margin:g} C) or whose material has no HDT; "
+                      f"contact / near counts are context; standing; part surface sampled every {SPACING_MM} mm, distance to the source's surface samples (0.25 mm) so values read up to ~0.3 mm high; contact = within "
                       f"{tab['screen']['contact_mm']} mm, near = within {tab['screen']['near_mm']} mm, measured up to {tab['screen']['search_mm']} mm; source temperatures are worst cases "
                       f"labelled in heat_sources.json (assumptions where marked); margin = HDT (1.8 / 0.45 MPa) or Tg minus the source temperature, from materials.json print.*; no thermal simulation")

@@ -809,6 +809,47 @@
     "fit_classes": {
      "type": "object"
     },
+    "edges": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "Sharp edges meant to be sharp (the edges check counts them as intended, context): sharp_ok_near_parts (sharp edges in contact with these parts) and sharp_ok_regions [{centre_mm, radius_mm}] (manifest frame).",
+     "properties": {
+      "sharp_ok_near_parts": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "sharp_ok_regions": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "centre_mm",
+         "radius_mm"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "centre_mm": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "radius_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+         },
+         "why": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
     "covers": {
      "type": [
       "array",

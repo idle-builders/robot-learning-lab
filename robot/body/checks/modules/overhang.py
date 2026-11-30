@@ -33,6 +33,7 @@ BANDS = (0, 30, 45, 60, 70, 80, 90)      # deg from vertical
 FLAT_DEG = 80.0                           # ceiling faces for the bridge span
 MATE_MM = 0.3                             # beyond-limit surface closer than this to a neighbour at standing = mating face
 MATE_FACING_DEG = 45.0                    # ... when the neighbour's surface there faces it (normals within 45 deg of opposite)
+SUPPORT_SLOPE_DEG = 5.0                   # a ceiling edge is held where the surface across it goes down by more than this from horizontal
 MATE_K = 8                                # nearest neighbour surface points looked at per face
 
 
@@ -54,8 +55,9 @@ def _regions(m, sel):
 
 def _span(m, faces, res=0.2, layer=0.2):
     """Bridge span of a flat-ceiling region (print frame): 2 x the largest distance (mm) from a point of the region's XY
-    footprint to its nearest SUPPORTED edge, and that point. An edge is supported when the face across it reaches below the
-    edge (a wall or a self-supporting slope going down towards the bed); an edge whose neighbour face only rises (the outer
+    footprint to its nearest SUPPORTED edge, and that point. An edge is supported when the face across it goes down from the
+    edge (slope below -SUPPORT_SLOPE_DEG across the edge, or a vertex 0.05 mm below it: a wall, a fillet into one, or a
+    self-supporting slope going down towards the bed); an edge whose neighbour face only rises (the outer
     wall of a ledge or of a floating plate) holds nothing. A bridge between two supported walls reads its width; a ledge
     supported on one side reads twice its depth; a region with no supported edge reads twice its largest extent from its
     centre (it floats). Rasterised at `res` mm (reads up to ~res off)."""
@@ -69,9 +71,20 @@ def _span(m, faces, res=0.2, layer=0.2):
     adj, aedge = m.face_adjacency, m.face_adjacency_edges
     border = inr[adj[:, 0]] ^ inr[adj[:, 1]]
     other = np.where(inr[adj[border, 0]], adj[border, 1], adj[border, 0])
-    ez = m.vertices[aedge[border]][:, :, 2].mean(1)
+    ev = m.vertices[aedge[border]]                  # (k, 2, 3) the border edge's ends
+    ez = ev[:, :, 2].mean(1)
+    # does the surface across the edge go down? The direction from the edge into the neighbour face, across the edge (the face's
+    # centroid minus the edge's midpoint, its component along the edge removed): a wall or a fillet that rounds into one goes down
+    # at its own slope however finely it is tessellated or however small its radius; the outer wall of a ledge or a floating
+    # plate goes up. (Was: the neighbour's lowest vertex 0.05 mm below the edge, so the first facet of a 0.4 mm fillet or of a
+    # tessellated bore roof, which drops less than that, held nothing and the ceiling read as floating.)
+    t_ = ev[:, 1] - ev[:, 0]
+    t_ /= np.maximum(np.linalg.norm(t_, axis=1, keepdims=True), 1e-12)
+    dv = m.triangles_center[other] - ev.mean(1)
+    dv -= np.einsum("ij,ij->i", dv, t_)[:, None] * t_
+    slope = np.degrees(np.arctan2(dv[:, 2], np.linalg.norm(dv[:, :2], axis=1)))
     fz = m.vertices[m.faces[other]][:, :, 2].min(1)
-    sup = (fz < ez - 0.05) | (ez < layer)          # the bed holds an edge within the first layer
+    sup = (slope < -SUPPORT_SLOPE_DEG) | (fz < ez - 0.05) | (ez < layer)          # the bed holds an edge within the first layer
     seg = m.vertices[aedge[border][sup]][:, :, :2]
     blen = np.linalg.norm(m.vertices[aedge[border]][:, 0, :2] - m.vertices[aedge[border]][:, 1, :2], axis=1)
     sup_frac = float(blen[sup].sum() / max(blen.sum(), 1e-9))
@@ -115,10 +128,11 @@ def _surface_tree(ctx, k, spacing=0.25, cap=600_000):
     return _TREES[k]
 
 
-def _neighbour_distance(ctx, n, pts_part, nrm_part, pressed=()):
+def _neighbour_distance(ctx, n, pts_part, nrm_part, pressed=(), fasteners=False):
     """Per point (part's manifest frame, with the part's outward normal there): distance (mm) to the nearest standing neighbour
     surface that faces it (normal within MATE_FACING_DEG of opposite) and that neighbour's name, the same for the parts in
-    `pressed` (hardware pressed into the part), and the distance to the nearest neighbour surface of any direction with its name."""
+    `pressed` (hardware pressed into the part), and the distance to the nearest neighbour surface of any direction with its name.
+    Fasteners other than sleeve sets are left out unless `fasteners` (a screw head or a nut covers what it sits on)."""
     body = ctx.body
     q = body.standing
     Ta = body.link_T(ctx.link(n), q)
@@ -130,7 +144,7 @@ def _neighbour_distance(ctx, n, pts_part, nrm_part, pressed=()):
     da = np.full(len(pw), np.inf); whoa = np.full(len(pw), None, dtype=object)
     dp = np.full(len(pw), np.inf); whop = np.full(len(pw), None, dtype=object)
     for k, p in body.parts.items():
-        if k == n or (ctx.rel.is_fastener(k) and not ctx.rel.is_sleeve_set(k)):
+        if k == n or (not fasteners and ctx.rel.is_fastener(k) and not ctx.rel.is_sleeve_set(k)):
             continue
         Tk = body.link_T(p["owning_link"], q)
         b = np.array(p["bounds_mm"], float)
@@ -236,7 +250,7 @@ def check_part(ctx, n):
     return out
 
 
-@register("overhang", lambda ctx: bool(_targets(ctx)))
+@register("overhang", lambda ctx: bool(_targets(ctx)), context=("parts", "parts_with_beyond_limit_area"))
 def run(ctx):
     """Per printed part in its print direction: downward area by overhang angle, area beyond the material limit, flat-ceiling bridge spans, beyond-limit area on mating faces."""
     per, cases = {}, []
