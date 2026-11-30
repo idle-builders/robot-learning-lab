@@ -80,7 +80,10 @@ HARD_HALVES = ("R_upper_arm_front_hard_cover", "R_upper_arm_back_hard_cover")
 # Each half's green U well (printed +-y, its pad face looking down at the green U boss): the tube r 5.4 holds the press
 # check's 10 mm counter disc (r 4.75 left 20 % of it open); the flat pad stays r 4.75 (boss r 4.5) and the tube widens
 # from it at 45 deg away from the pad, so the widening adds no ceiling; the pad face lies on the boss face (was PAD_GAP off)
-HARD_WELL = dict(tube_r=5.4, on_boss=True, chamfer_r=SS.WELL_R[1])
+# The rear well's head recess is r 4.15 (was r 3.25) so the press tool's 8 mm tip (data/press_tools.json) reaches the
+# sleeve from the head side (r 3.25 took 171 mm3 of it; from the pad side the 20 mm tool body grazed the half's wall at
+# r 9.7, 14 mm3); the recess stays inside the r 5.4 tube, so the skin moves only inside r 4.15 of the axis
+HARD_WELL = dict(tube_r=5.4, on_boss=True, chamfer_r=SS.WELL_R[1], recess_r={"rear": 4.15})
 OUT_COVERS = HARD_HALVES + COVERS[1:]                  # the covers this builder writes
 
 
