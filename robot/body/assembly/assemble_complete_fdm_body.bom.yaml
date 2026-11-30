@@ -1938,16 +1938,6 @@ defects:
   why: 'native STEP holds 326 faces but no solid: every solid check falls back to the mesh; no print direction either (found by the whole-body
     check triage (T-zfejzf), 2026-11-22)'
   fix: re-export the palm STEP as a closed solid and declare its process (up) on the entry
-- id: pitch-case-step-offset
-  kind: other
-  parts:
-  - upper__R_pitch_STS3250_case
-  - upper__L_pitch_STS3250_case
-  field: native_step
-  why: 'the STEP (upper-body-20261023 shell-fit-r4/stage-frames8) is the mesh shape 12.0 mm off in x (R: 32.83..69.12 vs manifest 44.825..81.125;
-    L mirrored); checks reject it and screen the open mesh, 41252 vs 32983 mm3 (+25.1 %): overlaps against these cases are over-stated (found
-    by the whole-body check triage (T-zfejzf), 2026-11-22)'
-  fix: native_step_offset_mm [12, 0, 0] (R) / [-12, 0, 0] (L) in the builder that writes these rows, or a re-exported STEP
 - id: nut-role-body-shell
   kind: other
   parts:
