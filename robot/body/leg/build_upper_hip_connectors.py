@@ -69,6 +69,28 @@ def rf_unify(sol: Solid) -> Solid:
     return out if out.is_valid else sol
 
 
+def rf_cut_checked(sol: Solid, cutters: list, name: str) -> Solid:
+    """Cut the bores and check that every cutter that overlaps the part removed material: OCC can return the part unchanged
+    when a cut fails (2026-11-30: Stage 4's shell-post bores stayed 5 mm short after an invalid fillet pass)."""
+    out = rf_unify(largest_solid(cut_all(sol, cutters)))
+    for k, c in enumerate(cutters):
+        lap = occ_common(sol, c)
+        v = lap.volume if lap is not None else 0.0
+        if v > 0.5:
+            left = occ_common(out, c)
+            lv = left.volume if left is not None else 0.0
+            assert lv < 0.05 * v, f"{name}: cutter {k} left {lv:.1f} of {v:.1f} mm3 uncut"
+    return out
+
+
+def rf_valid(sol: Solid, name: str) -> Solid:
+    """The part must be a valid B-rep at this step; an invalid one stops the build. No automatic repair: ShapeFix made an
+    invalid Stage 4 'valid' by closing its shell-post screw bores (2026-11-30, RF_SHELL_CLEAR 0.36: bores 5 mm short,
+    the thigh shell then chose shorter screws)."""
+    assert sol.is_valid and _rf_sound(sol.wrapped), f"{name}: invalid or unsound B-rep (fix the construction step before it; no automatic repair)"
+    return sol
+
+
 def _rf_small_features(shape) -> tuple[int, int]:
     """(micro-edges, sliver faces) as the geometry check counts them: straight edges under 0.3 mm between two planar faces
     whose normals differ by more than 10 deg, and planar faces under 0.25 mm2."""
@@ -161,6 +183,33 @@ RF_FILLET_CPU_S = 600      # CPU seconds one forked OCC fillet may use before it
 RF_FILLET_STATS = {"calls": 0, "cpu_s_max_done": 0.0, "cpu_limited": 0, "crashed": 0, "occ_failed": 0, "rejected": 0}
 
 
+def _rf_sound(shape) -> bool:
+    """A valid B-rep OCC can still compute with: a point far outside classifies as outside, and the shape copies through a
+    mirror. A fillet can leave a pcurve with knots too close that BRepCheck accepts but that makes OCC's classifier call
+    the whole space 'inside' and every later cut a no-op (2026-11-30: Stage 4's shell-post bores never cut, the left part
+    not mirrorable)."""
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt, gp_Trsf
+    from OCP.TopAbs import TopAbs_OUT
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopAbs import TopAbs_SOLID
+    try:
+        ex = TopExp_Explorer(shape, TopAbs_SOLID)
+        while ex.More():
+            cl = BRepClass3d_SolidClassifier(ex.Current())
+            cl.Perform(gp_Pnt(1e4, 1e4, 1e4), 1e-6)
+            if cl.State() != TopAbs_OUT:
+                return False
+            ex.Next()
+        tr = gp_Trsf()
+        tr.SetMirror(gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(1, 0, 0)))
+        BRepBuilderAPI_Transform(shape, tr, True).Shape()
+        return True
+    except Exception:
+        return False
+
+
 def _rf_fillet_forked(shape, edges: list, radii: list):
     """BRepFilletAPI_MakeFillet of `edges` (radius per edge) in a forked child: OCC's fillet can crash the process on
     some edge sets (segfault, seen on the H-cage) or hang. The child runs under a CPU-time limit (RF_FILLET_CPU_S,
@@ -212,7 +261,7 @@ def _rf_fillet_forked(shape, edges: list, radii: list):
         # checked here, not in the child: OCC's parallel meshing hangs in a forked child
         if not (BRepCheck_Analyzer(out).IsValid() and _rf_meshes_closed(out)
                 and all(a <= b for a, b in zip(_rf_small_features(out), _rf_small_features(shape)))
-                and _rf_step_roundtrip_ok(out)):
+                and _rf_step_roundtrip_ok(out) and _rf_sound(out)):
             out = None
             RF_FILLET_STATS["rejected"] += 1
     os.unlink(path)
@@ -882,7 +931,7 @@ def rf_key_pocket(case: Shape, y_root: float, y_in: float, y_floor: float, grow:
     roof = []
     if roof_deg:
         xm, d = 0.5 * (x0 + x1), 0.5 * (x1 - x0) * math.tan(math.radians(roof_deg))
-        roof = [extrude_xy_to_y(Polygon((x0, z0 + 0.01), (xm, z0 - d), (x1, z0 + 0.01), align=None).faces()[0], ya, yb)]
+        roof = [extrude_xy_to_y(Polygon((x0, z0), (xm, z0 - d), (x1, z0), align=None).faces()[0], ya, yb)]
     return largest_solid(fuse_all([box, *roof] + [occ_cyl((xc, ya, zc), (xc, yb, zc), RF_KEY_RELIEF_R) for xc in xs]))
 
 
@@ -1351,9 +1400,9 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
         boxes.append(((px - 3.43, min(nf, y_plate) - 0.05, pz - 3.0), (px + 3.43, max(nf, y_plate) + 0.05, z_cut - 0.1), "captive_nut_pocket"))
     classify = rf_edge_classifier([case, rf_current_step_all("R_knee_ST3025_case"), *sleeves], RF_PRINT_UP, sleeves=sleeves,
                                   keep_boxes=tuple(boxes), bed_h=-RF_PLATE_TOP)
-    res = rf_round(raw, classify)
-    res = rf_unify(largest_solid(cut_all(res, bores)))
-    res = rf_round(res, classify)                # the bore rims outside the press lands
+    res = rf_valid(rf_round(raw, classify), "stage4 rounds")    # valid before the bores: a cut into an invalid B-rep can fail
+    res = rf_cut_checked(res, bores, "stage4")                     # silently (2026-11-30: the post bores stayed 5 mm short)
+    res = rf_valid(rf_round(res, classify), "stage4")   # the bore rims outside the press lands
     _RF_BUILT["stage4"] = (res, sleeves)
     _RF_BUILT["stage4_sharp"] = rf_sharp_report(res, classify)          # the left part mirrors this one (no second build)
     return res, sleeves
@@ -1457,9 +1506,9 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
     sv = rf_servo_solids("R")
     mates = [*sv["horn"], *sv["idler"], *sv["shaft"], rf_current_step_all("R_hip_pitch_ST3025_output")]
     classify = rf_edge_classifier([*mates, rf_case_turned(), *sleeves], RF5_PRINT_UP, sleeves=sleeves)
-    res = rf_round(raw, classify)
-    res = rf_unify(largest_solid(cut_all(res, bores)))
-    res = rf_round(res, classify)
+    res = rf_valid(rf_round(raw, classify), "stage5 rounds")
+    res = rf_cut_checked(res, bores, "stage5")
+    res = rf_valid(rf_round(res, classify), "stage5")
     _RF_BUILT["stage5"] = (res, sleeves)
     _RF_BUILT["stage5_sharp"] = rf_sharp_report(res, classify)
     return res, sleeves

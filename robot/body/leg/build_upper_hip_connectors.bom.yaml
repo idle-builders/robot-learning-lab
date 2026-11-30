@@ -333,6 +333,8 @@ parts:
     - up
   section: Knee
 - match: R_thigh_roll_flip
+  edges:
+    first_layers_mm: 1.05   # the builders keep the bed and its first 1.05 mm sharp (rf_edge_classifier: a round there leaves the ceilings beside it unsupported)
   kind: printed
   line: print:R_thigh_roll_flip
   name: R_thigh_roll_flip
@@ -583,6 +585,8 @@ parts:
     notes: rear shell-post tip walls (shell screw clamp, nut bears on it)
   section: Hip
 - match: L_thigh_roll_flip
+  edges:
+    first_layers_mm: 1.05   # the builders keep the bed and its first 1.05 mm sharp (rf_edge_classifier: a round there leaves the ceilings beside it unsupported)
   kind: printed
   line: print:L_thigh_roll_flip
   name: L_thigh_roll_flip
@@ -783,6 +787,8 @@ parts:
     notes: rear shell-post tip walls (shell screw clamp, nut bears on it)
   section: Hip
 - match: R_hip_pitch_to_roll_roll_flip
+  edges:
+    first_layers_mm: 1.05   # the builders keep the bed and its first 1.05 mm sharp (rf_edge_classifier: a round there leaves the ceilings beside it unsupported)
   kind: printed
   line: print:R_hip_pitch_to_roll_roll_flip
   name: R_hip_pitch_to_roll_roll_flip
@@ -987,6 +993,8 @@ parts:
       doc: as the horn (RF5_RUN_FIT 0.2 mm off the idler face)
   section: Hip
 - match: L_hip_pitch_to_roll_roll_flip
+  edges:
+    first_layers_mm: 1.05   # the builders keep the bed and its first 1.05 mm sharp (rf_edge_classifier: a round there leaves the ceilings beside it unsupported)
   kind: printed
   line: print:L_hip_pitch_to_roll_roll_flip
   name: L_hip_pitch_to_roll_roll_flip
@@ -1516,9 +1524,9 @@ config:
     unit: mm
     doc: Head height of the knee screws (ISO 7380-1-style M2 button head, assumption) that sets the lateral head seat inside the shell envelope.
   RF_SHELL_CLEAR:
-    value: 0.42
+    value: 0.36
     unit: mm
-    doc: Cage to the blue thigh shell's inner wall (same link, static; lead 2026-11-20); 0.42 leaves the flat knee cheeks >= 1.24 mm = 2 lines of the 0.6 nozzle under the heads.
+    doc: 'Cage to the blue thigh shell''s inner wall (same link, static; lead 2026-11-20); sets the lateral knee cheek''s head-seat plane. 0.42 left the cheek 1.25 mm, which read 1.205-1.21 mm (1.7 mm2 under 2 lines of the 0.6 nozzle) where the rounds of its outer face run in at its lower corners; 0.36 thickens it 0.06 mm (owner 2026-11-30, Idle T-zqs8fr).'
   RF_SHIN_CHAMFER:
     value: 2.4
     unit: mm
