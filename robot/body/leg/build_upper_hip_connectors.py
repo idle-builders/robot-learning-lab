@@ -529,6 +529,7 @@ RF5_STUB_R, RF5_STUB_Y = CFG["RF5_STUB_R"], CFG["RF5_STUB_Y"]
 # (connector_screws.json) through a steel sleeve.
 RF_RIB, RF_RIB_F = CFG["RF_RIB"], CFG["RF_RIB_F"]
 RF_PLATE_Z0, RF_PLATE_TOP = CFG["RF_PLATE_Z0"], CFG["RF_PLATE_TOP"]
+RF_REAR_PLATE_Z0 = CFG["RF_REAR_PLATE_Z0"]
 RF_OUT_WALL_X, RF_IN_WALL_X = CFG["RF_OUT_WALL_X"], CFG["RF_IN_WALL_X"]
 RF_OUT_WALL_TOP = RF_PLATE_TOP - 1.0  # both end walls stop 1 mm under the plates' top: a flush top put a 3-face corner
                                      # (plate inner face, wall face, shared top) under the 3D bevel, which crashed OCC
@@ -1228,7 +1229,12 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
     pl_face = fillet_2d_face(max((pl - rf_yellow_keepout_xz()).clean().faces(), key=lambda f: f.area), 2.5,
                              skip_xy=[(xp1, RF_PLATE_TOP), (xp0, RF_PLATE_TOP), (xp0, z0), (xp1, z0)])
     plate_f = extrude_xy_to_y(pl_face, yf_o, yf_in)
-    plate_r = extrude_xy_to_y(pl_face, yr_in, yr_o)
+    # the rear plate reaches lower (RF_REAR_PLATE_Z0: nothing passes under it; the rear case-ear sleeves' press spacer annulus)
+    z0r = RF_REAR_PLATE_Z0
+    plr = Polygon((xp0, z0r), (xp1, z0r), (xp1, RF_PLATE_TOP), (xp0, RF_PLATE_TOP), align=None)
+    plr_face = fillet_2d_face(max((plr - rf_yellow_keepout_xz()).clean().faces(), key=lambda f: f.area), 2.5,
+                              skip_xy=[(xp1, RF_PLATE_TOP), (xp0, RF_PLATE_TOP), (xp0, z0r), (xp1, z0r)])
+    plate_r = extrude_xy_to_y(plr_face, yr_in, yr_o)
 
     # 2. walls on the case's end faces (YZ outline, 1 mm into each plate, top 1 mm under the plates' top: off the bed next to
     #    the case), each with a rounded window
@@ -1608,7 +1614,7 @@ def build_roll_flip(stage5_only: bool = False):
                           "note": "right leg (left = mirror x); head = head seat point, stack = L - point - reference engagement "
                                   "(screw_plan.choose_length window), so each screw engages exactly its hole's reference"},
         "h_cage": {"owner": "2026-11-19 (H connector, 2 + 2 screws per actuator, upper roll-case screws removed)",
-                   "plate_lower_edge_z": RF_PLATE_Z0, "plate_top_z": RF_PLATE_TOP,
+                   "plate_lower_edge_z": RF_PLATE_Z0, "rear_plate_lower_edge_z": RF_REAR_PLATE_Z0, "plate_top_z": RF_PLATE_TOP,
                    "post_nut_pockets": {"shift_front_rear_mm": list(RF_POST_NUT_SHIFT), "pocket_h_mm": RF_NUT_POCKET_H,
                                         "tip_wall_mm": [round(abs(rf_post_nut_face(t, n) - t), 3) for _, t, n in (RF_POSTS[0], RF_POSTS_R[0])],
                                         "insertion": "slot open +z through the post top"}, "outboard_wall_x": list(RF_OUT_WALL_X), "bridge_z": [RF_PLATE_Z0, RF_BRIDGE_Z1],
