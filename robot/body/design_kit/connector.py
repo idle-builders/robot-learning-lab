@@ -219,7 +219,8 @@ def edge_mid(e):
 
 def sharp_edges(sh, deg=20.0, where=None):
     """[(edge, convex)] of the edges whose two faces meet at more than deg (the design checks' edges rule), optionally only
-    those whose midpoint p has where(p); convex = the material angle is under 180 deg (probe along the mean normal)."""
+    those whose midpoint p has where(p); convex = the material angle is under 180 deg: a probe off the edge along n1 - n2
+    (the face normals at its midpoint) lands in material only at a concave edge."""
     import math
     from OCP.BRep import BRep_Tool
     from OCP.BRepClass3d import BRepClass3d_SolidClassifier
@@ -244,9 +245,8 @@ def sharp_edges(sh, deg=20.0, where=None):
             continue
         if where is not None and not where(m):
             continue
-        nm = (n1 + n2) / np.linalg.norm(n1 + n2)
-        q = m + 0.05 * nm
-        cl = BRepClass3d_SolidClassifier(sh.wrapped, gp_Pnt(*map(float, q)), 1e-6)
+        d = (n1 - n2) / np.linalg.norm(n1 - n2)
+        cl = BRepClass3d_SolidClassifier(sh.wrapped, gp_Pnt(*map(float, m + 0.02 * d)), 1e-7)
         out.append((e, cl.State() != TopAbs_IN))
     return out
 

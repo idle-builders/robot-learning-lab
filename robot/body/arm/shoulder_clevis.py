@@ -736,37 +736,8 @@ def _round_corners(face, r, skip=(), tol=0.05):
 
 
 def _sharp(sh, where=None, deg=20.0):
-    """[(edge, convex)] of the sharp edges of sh (design kit rule: faces meeting at more than 20 deg), optionally only those
-    whose midpoint p has where(p). Convex from a probe off the edge along n1 - n2 (the face normals at its midpoint): it lands
-    in material only at a concave edge (KC.sharp_edges probes along n1 + n2, which leaves the part at both kinds)."""
-    import math
-    from OCP.BRep import BRep_Tool
-    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
-    from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_IN
-    from OCP.TopExp import TopExp
-    from OCP.TopoDS import TopoDS
-    from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape
-    from OCP.gp import gp_Pnt
-    ef = TopTools_IndexedDataMapOfShapeListOfShape()
-    TopExp.MapShapesAndAncestors_s(sh.wrapped, TopAbs_EDGE, TopAbs_FACE, ef)
-    out = []
-    for i in range(1, ef.Extent() + 1):
-        e = TopoDS.Edge_s(ef.FindKey(i)); lst = ef.FindFromIndex(i)
-        if BRep_Tool.Degenerated_s(e) or lst.Extent() != 2:
-            continue
-        f1, f2 = TopoDS.Face_s(lst.First()), TopoDS.Face_s(lst.Last())
-        if f1.IsSame(f2):
-            continue
-        m = KC.edge_mid(e); pm = gp_Pnt(*map(float, m))
-        n1, n2 = KC._face_normal(f1, pm), KC._face_normal(f2, pm)
-        if n1 is None or n2 is None or math.degrees(math.acos(np.clip(float(n1 @ n2), -1, 1))) <= deg:
-            continue
-        if where is not None and not where(m):
-            continue
-        d = n1 - n2; d /= np.linalg.norm(d)
-        cl = BRepClass3d_SolidClassifier(sh.wrapped, gp_Pnt(*map(float, m + 0.02 * d)), 1e-7)
-        out.append((e, cl.State() != TopAbs_IN))
-    return out
+    """[(edge, convex)] of the sharp edges of sh (design kit rule: faces meeting at more than deg)."""
+    return KC.sharp_edges(sh, deg=deg, where=where)
 
 
 def _fillet(sh, items):
