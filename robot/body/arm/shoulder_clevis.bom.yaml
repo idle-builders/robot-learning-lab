@@ -63,8 +63,6 @@ parts:
     layer_normal_axes:
     - x
     up: +x
-    material_alternatives:
-    - Bambu PETG-CF
     up_source: 'designed (robot/body/arm/shoulder_clevis.py): the blue U is printed on its pitch-hub face (the horn side, x 82.625 on the R part),
       up = +x (outward, along the pitch axis). Six axis directions compared with run.py --process up=... (overhang, bed, holes, walls; .cache/work/cad-speed/checks/shoulder-u-s1-up*):
       +x is the only one with a flat bed face AND every bridge under the 40 mm limit (bed 478 mm2 one island, centre of mass 10.7 mm high; beyond-70-deg
@@ -93,7 +91,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    - Bambu PETG-CF
     regions:
     - material: Steel 304 sleeve
       where:
@@ -304,7 +301,6 @@ parts:
           free_rotation_about_joint: R_shoulder_roll
         materials:
         - Bambu PAHT-CF
-        - Bambu PETG-CF
         mesh_h_mm: 0.9
         convergence:
           manifest: artifacts/robot/body/arm/arm-shell/assembly-parts-arm-shell.json (arc blue U bar, arm shell, 2026-11-24; R run, L its mirror)
@@ -371,7 +367,6 @@ parts:
           rigid: true
         materials:
         - Bambu PAHT-CF
-        - Bambu PETG-CF
         mesh_h_mm: 0.9
     load_cases_doc: 'Load cases (owner decision 2026-11-20): each case is a hand-tip force of the case magnitude (1.5 kg x 1 g, 4 kg x 1 g, 4
       kg x 1.5 g; the old heavy_6kg_1g had the same 58.84 N as recovery and is the recovery envelope) within a +-30 deg push cone around the hand-to-shoulder
@@ -436,8 +431,6 @@ parts:
     printer: Bambu X2D
     up: -x
     material: Bambu PAHT-CF
-    material_alternatives:
-    - Bambu PETG-CF
     seeded: 'up from manifest print_orientation ''XZ Roll-Case Flange Bed (layer normal Y)''; chosen by bed contact, then least overhang (bed
       mm2, overhang>45deg mm2) {''+y'': (8.0, 487.9), ''-y'': (205.8, 266.8)}; material from manifest text ''Bambu PAHT-CF / PA12-CF (1.22 g/cm3)
       or PETG-CF (1.25 g/cm3)'''
@@ -458,7 +451,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    - Bambu PETG-CF
     regions:
     - material: Steel 304 sleeve
       where:
@@ -656,7 +648,6 @@ parts:
           free_rotation_about_joint: L_shoulder_roll
         materials:
         - Bambu PAHT-CF
-        - Bambu PETG-CF
         mesh_h_mm: 0.9
         convergence:
           manifest: artifacts/robot/body/arm/arm-shell/assembly-parts-arm-shell.json (arc blue U bar, arm shell, 2026-11-24; R run, L its mirror)
@@ -723,7 +714,6 @@ parts:
           rigid: true
         materials:
         - Bambu PAHT-CF
-        - Bambu PETG-CF
         mesh_h_mm: 0.9
     load_cases_doc: 'Load cases (owner decision 2026-11-20): each case is a hand-tip force of the case magnitude (1.5 kg x 1 g, 4 kg x 1 g, 4
       kg x 1.5 g; the old heavy_6kg_1g had the same 58.84 N as recovery and is the recovery envelope) within a +-30 deg push cone around the hand-to-shoulder

@@ -76,8 +76,6 @@ parts:
     - -0.164399
     - 0.0
     - 0.986394
-    material_alternatives:
-    - Bambu PETG-CF
     up_source: 'designed (robot/body/arm/shoulder_clevis.py): the green U is printed on its plate bottom (yaw-saddle plane), up = the yaw-local
       normal, 9.5 deg off +z; layer_normal_axes z = the nearest axis, used by the FEM because up is not along an axis'
   loadpath_slices:
@@ -101,7 +99,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    - Bambu PETG-CF
     regions:
     - material: Steel 304 sleeve
       where:
@@ -305,7 +302,6 @@ parts:
           the -y arm rests on, so gap 2.0 caught only the +y pair (review 2026-11-22).'
         materials:
         - Bambu PAHT-CF
-        - Bambu PETG-CF
         mesh_h_mm: 1.2
         convergence:
           manifest: 'artifacts/robot/body/arm/shoulder-clevis/assembly-parts-shoulder-u.json (stiffened green: 7.0 / 6.0 mm arms, plate to the
@@ -426,8 +422,6 @@ parts:
     - 0.0
     - 0.986394
     material: Bambu PAHT-CF
-    material_alternatives:
-    - Bambu PETG-CF
     seeded: 'up from manifest print_orientation ''XZ Roll-Horn Flange Bed (layer normal Y)''; chosen by bed contact, then least overhang (bed
       mm2, overhang>45deg mm2) {''+y'': (20.3, 867.3), ''-y'': (20.3, 870.0)}; SIGN AMBIGUOUS; material from manifest text ''Bambu PAHT-CF / PA12-CF
       (1.22 g/cm3) or PETG-CF (1.25 g/cm3)'''
@@ -442,7 +436,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    - Bambu PETG-CF
     regions:
     - material: Steel 304 sleeve
       where:
@@ -633,7 +626,6 @@ parts:
           the -y arm rests on, so gap 2.0 caught only the +y pair (review 2026-11-22).'
         materials:
         - Bambu PAHT-CF
-        - Bambu PETG-CF
         mesh_h_mm: 1.2
         convergence:
           manifest: 'artifacts/robot/body/arm/shoulder-clevis/assembly-parts-shoulder-u.json (stiffened green: 7.0 / 6.0 mm arms, plate to the
