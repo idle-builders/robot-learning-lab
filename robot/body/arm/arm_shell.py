@@ -77,6 +77,10 @@ COVERS = ("R_upper_arm_hard_cover", "R_upper_arm_lower_cover", "R_fore_front_har
 # closed, it could not go on by any straight path (best 494 mm3 over 160 directions: its hood hugs the blue U arc); each
 # half slides on along +-y (0.0 mm3 against the whole arm in place) and is held by its own green U well screw
 HARD_HALVES = ("R_upper_arm_front_hard_cover", "R_upper_arm_back_hard_cover")
+# Each half's green U well (printed +-y, its pad face looking down at the green U boss): the tube r 5.4 holds the press
+# check's 10 mm counter disc (r 4.75 left 20 % of it open); the flat pad stays r 4.75 (boss r 4.5) and the tube widens
+# from it at 45 deg away from the pad, so the widening adds no ceiling; the pad face lies on the boss face (was PAD_GAP off)
+HARD_WELL = dict(tube_r=5.4, on_boss=True, chamfer_r=SS.WELL_R[1])
 OUT_COVERS = HARD_HALVES + COVERS[1:]                  # the covers this builder writes
 
 
@@ -303,7 +307,7 @@ def build(body, st=None):
     # 1. hard cover: above the seam plane, the rim (cut-in about the roll axis), the green U wells
     design = SS.mount_design(F.Body(json.loads(SC.MANIFEST.read_text())).mesh("R_upper_arm_hard_cover"))
     hard = sh.trim_by_plane(YAW.tolist(), float(SEAM["s"]))
-    hard = SS.add_wells(hard, outer, design)
+    hard = SS.add_wells(hard, outer, design, **HARD_WELL)
     hard = hard - _mf(SS.rim_cutter(SS._roll_axis_xz(body), RIM))
     hard_halves = {}
     for half, sgn in (("front", -1.0), ("back", 1.0)):
@@ -321,7 +325,7 @@ def build(body, st=None):
     # face (owner 2026-11-18 / M-d7rbjy: every clamped printed hole carries one; the one-piece cover had none, T-rvhrzk)
     for half, k in (("front", "front"), ("back", "rear")):
         d = design[k]; (x, z) = d["axis_xz"]
-        y0, y1 = sorted((float(d["seat_y"]), float(d["pad_face_y"])))
+        y0, y1 = sorted((float(d["seat_y"]), float(d["boss_face_y"])))      # seat to the pad face, which sits on the boss face
         ax, dv = np.array([x, 0.0, z]), np.array([0.0, 1.0, 0.0])
         hard_halves[half] = hard_halves[half] - _boss(ax, dv, SLEEVE_M3[0] / 2.0, y0 - 0.01, y1 + 0.01)
         sleeves[f"R_upper_arm_{half}_hard_cover"] = [_tube(ax, dv, y0, y1, *SLEEVE_M3)]
@@ -659,7 +663,7 @@ def fit_rim():
     design = SS.mount_design(F.Body(json.loads(SC.MANIFEST.read_text())).mesh("R_upper_arm_hard_cover"))
     outer, inner = master()
     hard = (_mf(outer) - _mf(inner)).trim_by_plane(YAW.tolist(), float(SEAM["s"]))
-    hard = SS.add_wells(hard, outer, design)
+    hard = SS.add_wells(hard, outer, design, **HARD_WELL)
     sweep = SS.blue_roll_sweep(body, step=1.0, n=12000)
     rim, st = SS.fit_rim(body, _tm(hard), design, sweep, m_set=(8.0, 12.0, 16.0))
     print("RIM =", rim, json.dumps(st))

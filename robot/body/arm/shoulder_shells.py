@@ -346,14 +346,28 @@ def _cyl_y(x, z, y0, y1, r, n=72):
     return _mf(trimesh.creation.cylinder(radius=r, segment=[[x, y0, z], [x, y1, z]], sections=n))
 
 
-def add_wells(shell, outer, design):
+def _cone_y(x, z, y0, y1, r0, r1, n=72):
+    """Frustum along y: radius r0 at y0 to r1 at y1."""
+    a = np.radians(np.arange(n) * 360.0 / n)
+    ring = lambda y, r: np.c_[x + r * np.cos(a), np.full(n, y), z + r * np.sin(a)]  # noqa: E731
+    return _mf(trimesh.convex.convex_hull(np.r_[ring(y0, r0), ring(y1, r1)]))
+
+
+def add_wells(shell, outer, design, tube_r=WELL_R[1], on_boss=False, chamfer_r=None):
     """Screw wells at the mount axes (R): a tube r 4.75 from the pad face out to the skin, recess r 3.25 from the seat
-    outward, M3 clearance through the pad (pad thickness = |seat - pad face|, as today's cover)."""
+    outward, M3 clearance through the pad (pad thickness = |seat - pad face|, as today's cover).
+    tube_r: tube radius; on_boss: the pad face on the green U boss face (boss_face_y) instead of the cover's pad face;
+    chamfer_r: the flat pad face's radius, the tube widening from it to tube_r at 45 deg away from the pad (a chamfer
+    under the tube when the pad face looks down in the print)."""
     o = _mf(outer)
     for d in design.values():
         (x, z), h = d["axis_xz"], d["head_side"]
-        pad, seat = d["pad_face_y"], d["seat_y"]
-        shell = shell + (_cyl_y(x, z, pad, pad + h * 40.0, WELL_R[1]) ^ o)
+        pad, seat = (d["boss_face_y"] if on_boss else d["pad_face_y"]), d["seat_y"]
+        if chamfer_r is None:
+            shell = shell + (_cyl_y(x, z, pad, pad + h * 40.0, tube_r) ^ o)
+        else:
+            c = tube_r - chamfer_r
+            shell = shell + ((_cone_y(x, z, pad, pad + h * c, chamfer_r, tube_r) + _cyl_y(x, z, pad + h * c, pad + h * 40.0, tube_r)) ^ o)
         shell = shell - _cyl_y(x, z, seat, seat + h * 40.0, WELL_R[0]) - _cyl_y(x, z, pad - h * 2.0, seat + h * 40.0, WELL_HOLE_R)
     return shell
 
