@@ -574,6 +574,8 @@ RF_R2_AX = 64.0                      # the roll axis' x in this builder's old r2
 RF_NECK_FILLET_ALLOW = 0.5           # the arms' r 5 inner fillet (hub -> neck) reaches below the neck's lower edge z RF_AZ + 2
 RF_KEY_RELIEF_UP_REAR = True         # rear key pocket: reliefs up the side walls (T-bone); the corner-centred relief came
                                      # 0.89 mm from the rear lower case-ear sleeve bores below it
+RF_KEY_RELIEF_UP_FRONT = True        # front key pocket too: its corner-centred reliefs left 0.99 mm (1.6 lines) to the plates'
+                                     # lower edge RF_PLATE_Z0 (walls check, T-zqs8fr final ledger); up the side walls 1.44 mm
 RF5_HUB_FLAT_FILLET = 1.5            # inside corner of the front hub flat at the neck's inboard edge (the flat cut it sharp,
                                      # FEM peak 81-98 MPa there)
 RF5_GUSSET_ENDS_R = [3.0, 2.0]       # 2D fillet radii at the gusset's foot (convex) and at the plate face (concave): the rear
@@ -1280,7 +1282,7 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
     #    floors (cut before the posts are fused: a post stands over part of a window), the posts' captive-nut pockets, the
     #    45 deg bed chamfer along the plates' inner top edges on the case-ear faces (elephant foot on the mating face)
     body = cut_all(fuse_all([plate_f, plate_r, wall_in, wall_out, *wings]), [
-        rf_key_pocket(case, yf_in - 0.05, yf_in + 1.0, -10.0),
+        rf_key_pocket(case, yf_in - 0.05, yf_in + 1.0, -10.0, relief_up=RF_KEY_RELIEF_UP_FRONT),
         rf_key_pocket(case, yr_in + 0.05, yr_in - 1.0, 25.5, relief_up=RF_KEY_RELIEF_UP_REAR),
         # the windows keep clear of the shell posts' feet (RF_POST_R + 2 lines of wall): a post stood half over a window
         *([] if RF_FLOOR_WINDOW_INSET is None else

@@ -259,7 +259,9 @@ parts:
     arm''s floor bore up to the nut (head -> sleeve -> nut, steel only, M-pxbsxq), the arm''s floor is not in the clamp. (6) the boss
     top reads 0.01 mm off the bracket arm (press class, face contact; mesh reading). (7) driver_access: the back screw''s path is
     free for 37.3 mm, then Stage 5 (0.18 mm3 in the first 40 mm): it is driven at step s064, before Stage 5 goes on. (8) overhang
-    986 mm2 beyond 70 deg and support on the part: a closed curved shell (owner: shells that need print support).'
+    986 mm2 beyond 70 deg and support on the part: a closed curved shell (owner: shells that need print support). (9) small_features (final-candidate
+    2026-11-30): one Z step of 0.002 mm (67.499 / 67.501 mm over the bed at x 77.8, y 2.0, z 254.4): facets of the curved cap ceiling''s
+    crown, side by side with a wall, 0.0 mm2 plan overlap, a hundredth of the 0.2 mm layer.'
   generator: hip-pieces
   section: Hip
 - match: L_hip_cheek_shell
@@ -273,7 +275,7 @@ parts:
     material: Bambu ABS
     material_source: as R_hip_cheek_shell
     up: -x
-    up_source: mirror of R_hip_cheek_shell (+x -> -x, outboard skin on the bed)
+    up_source: "mirror of R_hip_cheek_shell (+x -> -x; the seam (inboard) side on the bed, the outboard skin up)"
   fit_classes:
     L_hip_cheek_shell_steel_sleeves:
       class: press
@@ -477,7 +479,10 @@ parts:
     in its pocket (CORE_ACCENT): the meshes of the two coincident pocket walls read 0.18 mm3 of overlap (gaps, static_audit; mesh
     noise on 0 mm). (8) the shoulder pitch cases keep 0.99-1.0 mm (CORE_CASE_GAP 0.4 to the chamfered box): inside the fit_class
     pair radius (1 mm) but past every band (loose ends at 0.8), so the pair has no class. (9) walls: 0 mm2 under two lines (min
-    0.86); one edge reading, a 0.006 mm fold of the mesh at the keel by cell 08''s front end (x 11.86, y -13.5, z 211.45).'
+    0.86); one edge reading, a 0.006 mm fold of the mesh at the keel by cell 08''s front end (x 11.86, y -13.5, z 211.45). (10) bed
+    (final-candidate 2026-11-30): one speck of 0.062 mm2 (under one line width squared) by the neck opening, a facet of the skin''s crown
+    within the first layer; no line is laid there. (11) assembly p022 / gaps: 0.017 mm3 seat overlap with the spine chassis where the
+    core''s boss faces sit on the post faces (coincident faces on the meshes).'
   generator: pelvis-core
   section: Torso
 - match: ape_body_shell__chest_indicator_relief4_r33
@@ -573,7 +578,12 @@ parts:
     (CORE_COWL_NUTS, step final_body:p020c). The cowl STEP of the neck section as it is (upper-body-20261023 simple_continuous_rear_neck_cowl)
     stands 145.8 mm3 into this half''s top round the neck opening''s rear rim (r 30..34 from the neck axis, z 389.4..392.5) and ends
     at y 34.14 at the screws, 1.86 mm short of the nuts'' clamp face y 36.0: the neck section reshapes the cowl (its sleeve to the
-    nut face, its outline clear of the top) or asks for a notch in the top.'
+    nut face, its outline clear of the top) or asks for a notch in the top.
+    Final ledger 2026-11-30 (final-candidate): overhang reads 2 flat ceilings 0.67-0.68 mm over the bed with spans 70.7 / 51.6 mm (757 /
+    759 mm2): the chest top''s near-level ring round the neck opening beside the bed contact. The slicer supports them (tree support,
+    32.2 g of 109.3 g), so nothing is bridged; a level bed cut was tried and taken back (CORE_TOP_FLAT, commit d0cf87b40). assembly
+    p020: 0.005 mm3 seat overlap on the chassis posts (coincident mesh faces). connectivity: battery cell 08 is held between this half''s
+    saddle ribs and the cradle by contact (a cell takes no screw): the one contact-only break point from this half (3 parts beyond).'
   generator: pelvis-core
   section: Torso
 - match: pelvis_core_mount_*_countersunk

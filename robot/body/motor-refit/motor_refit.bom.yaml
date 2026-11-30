@@ -110,30 +110,9 @@ parts:
       length_mm: 3.2
     supplier: unknown
     part_number: unknown
-  - line: sleeve:3.3x2.1x7.6
-    name: 304 steel compression sleeve 3.3 x 2.1 x 7.6 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.3
-      inner_dia_mm: 2.1
-      length_mm: 7.6
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:4.1x3.2x4.2
-    name: 304 steel compression sleeve 4.1 x 3.2 x 4.2 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.1
-      inner_dia_mm: 3.2
-      length_mm: 4.2
-    supplier: unknown
-    part_number: unknown
+  notes: 'Since the pelvis core replaced the centre shells (T-zqs8fr, 2026-11-29) the cradle''s STEP holds 6 sleeves: pelvis_cradle.py
+    (pelvis-cradle) drops the old front shell''s two post-tab sleeves 3.3 x 2.1 x 7.6 (inside the core tools) and the old back shell''s
+    low-screw sleeve 4.1 x 3.2 x 4.2 (RETIRED_SLEEVES); they left this list with them.'
   section: Waist / pelvis
 - match: original_profile_head_skin_v23
   kind: printed
@@ -150,7 +129,9 @@ parts:
   name: Servo horns and idlers (supplied with each servo)
   make_buy: included
   quantity: 2
-  notes: Come in the servo box; listed so every CAD part has a line.
+  notes: 'Come in the servo box; listed so every CAD part has a line. screws: the output''s centre hole (ST3025.horn+z.centre.1) takes
+    no body screw: it is the horn screw''s, which comes with the servo, under the Stage 5 plate''s centre hole (mount_hole_faces_with_unused_holes
+    1 per side, final-candidate 2026-11-30).'
   section: Hip
 - match:
   - R_knee_ST3025_output
@@ -272,7 +253,11 @@ parts:
   part_number: 24702 (ST3025; Feetech ST-3025-C002)
   material: Waveshare ST3025 (Feetech ST-3025-C002) official STEP
   notes: 'The hip pitch servos (split 2026-11-28 from the knee cases, which share the line, so each section lists its own). supplier from
-    robot/model/motor-map/motor-map.json (tiers.fast-leg: part, sku).'
+    robot/model/motor-map/motor-map.json (tiers.fast-leg: part, sku). screws: 3 of the 7 holes of the horn-end face (case+z) carry the
+    yaw bracket plate''s PA2x4 (A14_front) and none of the 4 on case-z: the bracket grips the case on its horn-end face only (the kit
+    departure in hip_yaw_screws.bom.yaml); the bracket''s FEM at heavy 6 kg x 1.5 g reads a min p99 strength ratio of 1.56
+    (mount_hole_faces_with_unused_holes 2 per case, final-candidate 2026-11-30). gaps / static_audit: the vendor STEP''s case and output
+    overlap by 1.13 / 0.63 mm3 (R / L, the output''s bearing seat) at standing; the servo''s own two members, not a design overlap.'
   heat_source: &id001
     kind: servo_case
   section: Hip
