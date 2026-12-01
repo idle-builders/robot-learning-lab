@@ -70,6 +70,14 @@ STAGE_COLORS = BOM_CONFIG.unfrozen(CFG["STAGE_COLORS"])
 
 PRINT_ORIENTATIONS = CFG["PRINT_ORIENTATIONS"]
 
+PART_COLORS = BOM_CONFIG.unfrozen(CFG["PART_COLORS"])    # display colours of the hardware and shell parts packaged here
+
+HARD_COVER_MATERIAL = CFG["HARD_COVER_MATERIAL"]
+
+SLEEVE_MATERIAL = CFG["SLEEVE_MATERIAL"]                 # {manifest: part material, bom: BOM line material}
+
+PRINT_PROCESS = CFG["PRINT_PROCESS"]
+
 
 def build_complete_combined_cad():
     """Assemble `complete_leg_hip_combined` uniting the best stage from each family across all 6 stages."""
@@ -165,7 +173,7 @@ def package_upper_and_complete_studies():
                 continue
 
             p_copy = copy.deepcopy(p)
-            col = actuator_rgba(pname, p_copy.get("color", [165, 174, 184, 255]))
+            col = actuator_rgba(pname, p_copy.get("color", PART_COLORS["actuator_fallback"]))
             p_copy["color"] = col
             p_copy["display_group"] = "mechanism"
             p_copy["display_groups"] = ["mechanism"]
@@ -241,8 +249,7 @@ def package_upper_and_complete_studies():
                 "volume_mm3": item["volume_mm3"],
                 "print_orientation": p_orient,
                 "manufacturing": (
-                    f"Home-lab FDM 3D print (0.4 mm hardened steel nozzle, 0.20 mm layer height, 4 perimeters, "
-                    f"100% rectilinear/gyroid dense structural walls). Bed orientation: {p_orient}."
+                    f"Home-lab FDM 3D print ({PRINT_PROCESS}). Bed orientation: {p_orient}."
                 ),
             }
             retained_parts.append(poly_entry)
@@ -274,7 +281,7 @@ def package_upper_and_complete_studies():
                 "bounds_mm": slv_info["bounds_mm"],
                 "native_solid_count": slv_info["count"],
                 "native_validity": [True] * slv_info["count"],
-                "material": "304 Stainless Steel compression sleeves (7.85 g/cm3)",
+                "material": SLEEVE_MATERIAL["manifest"],
                 "mass_kg": round(slv_info["mass_g"] / 1000.0, 6),
                 "mass_basis": "Exact native STEP volume * 7.85 g/cm3",
                 "color": STAGE_COLORS["sleeve"],
@@ -312,7 +319,7 @@ def package_upper_and_complete_studies():
                         "category": "Fasteners & Hardware",
                         "quantity": 2,
                         "unit": "set",
-                        "material": "304 Stainless Steel",
+                        "material": SLEEVE_MATERIAL["bom"],
                         "unit_mass_g": slv_info["mass_g"],
                         "unit_cost": None,
                         "currency": "",
@@ -328,22 +335,22 @@ def package_upper_and_complete_studies():
         shell_hw_dir = ROOT / "artifacts/cove50-right-leg-shell/r4-20261028/knee125/native"
         shin_hw_dir = sh2_assets["dir"]
         shell_hw_specs = [
-            (shell_hw_dir / "Thigh_carrier_shell_thigh_front_1_nut.step", "Thigh_carrier_shell_thigh_front_1_nut", "roll_link", [220, 185, 75, 255]),
-            (shell_hw_dir / "Thigh_carrier_shell_thigh_front_1_M3x8.step", "Thigh_carrier_shell_thigh_front_1_M3x8", "roll_link", [210, 218, 226, 255]),
-            (shell_hw_dir / "Thigh_carrier_shell_thigh_front_2_nut.step", "Thigh_carrier_shell_thigh_front_2_nut", "roll_link", [220, 185, 75, 255]),
-            (shell_hw_dir / "Thigh_carrier_shell_thigh_front_2_M3x8.step", "Thigh_carrier_shell_thigh_front_2_M3x8", "roll_link", [210, 218, 226, 255]),
-            (shell_hw_dir / "Thigh_rear_carrier_shell_thigh_back_1_nut.step", "Thigh_rear_carrier_shell_thigh_back_1_nut", "roll_link", [220, 185, 75, 255]),
-            (shell_hw_dir / "Thigh_rear_carrier_shell_thigh_back_1_M3x8.step", "Thigh_rear_carrier_shell_thigh_back_1_M3x8", "roll_link", [210, 218, 226, 255]),
-            (shell_hw_dir / "Thigh_rear_carrier_shell_thigh_back_2_nut.step", "Thigh_rear_carrier_shell_thigh_back_2_nut", "roll_link", [220, 185, 75, 255]),
-            (shell_hw_dir / "Thigh_rear_carrier_shell_thigh_back_2_M3x8.step", "Thigh_rear_carrier_shell_thigh_back_2_M3x8", "roll_link", [210, 218, 226, 255]),
-            (shin_hw_dir / "Shin_carrier_shell_shin_front_1_nut.step", "Shin_carrier_shell_shin_front_1_nut", "shin", [220, 185, 75, 255]),
-            (shin_hw_dir / "Shin_carrier_shell_shin_front_1_M3x8.step", "Shin_carrier_shell_shin_front_1_M3x8", "shin", [210, 218, 226, 255]),
-            (shin_hw_dir / "Shin_carrier_shell_shin_front_2_nut.step", "Shin_carrier_shell_shin_front_2_nut", "shin", [220, 185, 75, 255]),
-            (shin_hw_dir / "Shin_carrier_shell_shin_front_2_M3x8.step", "Shin_carrier_shell_shin_front_2_M3x8", "shin", [210, 218, 226, 255]),
-            (shin_hw_dir / "Shin_carrier_shell_shin_back_1_nut.step", "Shin_carrier_shell_shin_back_1_nut", "shin", [220, 185, 75, 255]),
-            (shin_hw_dir / "Shin_carrier_shell_shin_back_1_M3x8.step", "Shin_carrier_shell_shin_back_1_M3x8", "shin", [210, 218, 226, 255]),
-            (shin_hw_dir / "Shin_carrier_shell_shin_back_2_nut.step", "Shin_carrier_shell_shin_back_2_nut", "shin", [220, 185, 75, 255]),
-            (shin_hw_dir / "Shin_carrier_shell_shin_back_2_M3x8.step", "Shin_carrier_shell_shin_back_2_M3x8", "shin", [210, 218, 226, 255]),
+            (shell_hw_dir / "Thigh_carrier_shell_thigh_front_1_nut.step", "Thigh_carrier_shell_thigh_front_1_nut", "roll_link", PART_COLORS["captive_nut"]),
+            (shell_hw_dir / "Thigh_carrier_shell_thigh_front_1_M3x8.step", "Thigh_carrier_shell_thigh_front_1_M3x8", "roll_link", PART_COLORS["shell_screw"]),
+            (shell_hw_dir / "Thigh_carrier_shell_thigh_front_2_nut.step", "Thigh_carrier_shell_thigh_front_2_nut", "roll_link", PART_COLORS["captive_nut"]),
+            (shell_hw_dir / "Thigh_carrier_shell_thigh_front_2_M3x8.step", "Thigh_carrier_shell_thigh_front_2_M3x8", "roll_link", PART_COLORS["shell_screw"]),
+            (shell_hw_dir / "Thigh_rear_carrier_shell_thigh_back_1_nut.step", "Thigh_rear_carrier_shell_thigh_back_1_nut", "roll_link", PART_COLORS["captive_nut"]),
+            (shell_hw_dir / "Thigh_rear_carrier_shell_thigh_back_1_M3x8.step", "Thigh_rear_carrier_shell_thigh_back_1_M3x8", "roll_link", PART_COLORS["shell_screw"]),
+            (shell_hw_dir / "Thigh_rear_carrier_shell_thigh_back_2_nut.step", "Thigh_rear_carrier_shell_thigh_back_2_nut", "roll_link", PART_COLORS["captive_nut"]),
+            (shell_hw_dir / "Thigh_rear_carrier_shell_thigh_back_2_M3x8.step", "Thigh_rear_carrier_shell_thigh_back_2_M3x8", "roll_link", PART_COLORS["shell_screw"]),
+            (shin_hw_dir / "Shin_carrier_shell_shin_front_1_nut.step", "Shin_carrier_shell_shin_front_1_nut", "shin", PART_COLORS["captive_nut"]),
+            (shin_hw_dir / "Shin_carrier_shell_shin_front_1_M3x8.step", "Shin_carrier_shell_shin_front_1_M3x8", "shin", PART_COLORS["shell_screw"]),
+            (shin_hw_dir / "Shin_carrier_shell_shin_front_2_nut.step", "Shin_carrier_shell_shin_front_2_nut", "shin", PART_COLORS["captive_nut"]),
+            (shin_hw_dir / "Shin_carrier_shell_shin_front_2_M3x8.step", "Shin_carrier_shell_shin_front_2_M3x8", "shin", PART_COLORS["shell_screw"]),
+            (shin_hw_dir / "Shin_carrier_shell_shin_back_1_nut.step", "Shin_carrier_shell_shin_back_1_nut", "shin", PART_COLORS["captive_nut"]),
+            (shin_hw_dir / "Shin_carrier_shell_shin_back_1_M3x8.step", "Shin_carrier_shell_shin_back_1_M3x8", "shin", PART_COLORS["shell_screw"]),
+            (shin_hw_dir / "Shin_carrier_shell_shin_back_2_nut.step", "Shin_carrier_shell_shin_back_2_nut", "shin", PART_COLORS["captive_nut"]),
+            (shin_hw_dir / "Shin_carrier_shell_shin_back_2_M3x8.step", "Shin_carrier_shell_shin_back_2_M3x8", "shin", PART_COLORS["shell_screw"]),
         ]
         for hw_path, hw_base, lnk_suffix, hw_rgba in shell_hw_specs:
             hw_shape = import_step(require(hw_path))
@@ -408,7 +415,7 @@ def package_upper_and_complete_studies():
                     v_l = v_sh.copy()
                     v_l[:, 0] *= -1.0
                     sh_m = trimesh.Trimesh(vertices=v_l, faces=f_sh[:, ::-1].copy(), process=False)
-                sh_m.visual.face_colors = [231, 222, 201, 255]
+                sh_m.visual.face_colors = PART_COLORS["shell_cover"]
                 full_body_actuators_scene.add_geometry(
                     sh_m,
                     node_name=sh_node,
@@ -420,7 +427,7 @@ def package_upper_and_complete_studies():
                         "name": sh_node,
                         "owning_link": f"{side}_{lnk_suffix}",
                         "role": "body_shell",
-                        "material": "PETG / polycarbonate hard-shell cover (bolted to integrated M3 captive-nut mounts)",
+                        "material": HARD_COVER_MATERIAL,
                         "display_group": "ape_body_shell",
                         "display_groups": ["ape_body_shell"],
                         "display_opacity": 0.65,
@@ -431,10 +438,10 @@ def package_upper_and_complete_studies():
         # Also add foot boot and sole shell panels to full_body_actuators_scene
         full_shell_src = trimesh.load(require(FULL_SHELL_GLB), force="scene")
         for src_node, out_node, own_lnk, sh_col in [
-            ("ape_body_shell__left_smooth_boot", "R_foot_boot_shell", "R_foot", [231, 222, 201, 255]),
-            ("ape_body_shell__R_sole", "R_foot_sole_shell", "R_foot", [120, 115, 110, 255]),
-            ("ape_body_shell__right_smooth_boot", "L_foot_boot_shell", "L_foot", [231, 222, 201, 255]),
-            ("ape_body_shell__L_sole", "L_foot_sole_shell", "L_foot", [120, 115, 110, 255]),
+            ("ape_body_shell__left_smooth_boot", "R_foot_boot_shell", "R_foot", PART_COLORS["shell_cover"]),
+            ("ape_body_shell__R_sole", "R_foot_sole_shell", "R_foot", PART_COLORS["foot_sole"]),
+            ("ape_body_shell__right_smooth_boot", "L_foot_boot_shell", "L_foot", PART_COLORS["shell_cover"]),
+            ("ape_body_shell__L_sole", "L_foot_sole_shell", "L_foot", PART_COLORS["foot_sole"]),
         ]:
             if src_node in full_shell_src.graph.nodes_geometry:
                 T_s, g_s = full_shell_src.graph[src_node]

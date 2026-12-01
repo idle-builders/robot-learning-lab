@@ -3,7 +3,9 @@
  "screen": {
   "contact_mm": 0.3,
   "near_mm": 3.0,
-  "search_mm": 10.0
+  "search_mm": 10.0,
+  "min_hdt_18_margin_C": 0.0,
+  "min_hdt_18_margin_source": "assumption: a printed part within near_mm of a heat source needs its material's HDT at 1.8 MPa at or above the source's worst-case temperature (margin >= 0 C); raise it to demand headroom. The heat check counts pairs below it as findings (pairs_below_hdt_margin), every other heat count is context"
  },
  "kinds": {
   "servo_case": {

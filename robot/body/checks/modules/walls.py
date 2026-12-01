@@ -156,7 +156,7 @@ def check_part(ctx, n):
     return out
 
 
-@register("walls", lambda ctx: bool(_targets(ctx)))
+@register("walls", lambda ctx: bool(_targets(ctx)), context=("parts", "parts_with_edge_readings_under_2_lines"))
 def run(ctx):
     """Per printed part: wall thickness and gap width (ray casting) against its line width; thinnest spots with locations."""
     per, cases, not_measured = {}, [], []

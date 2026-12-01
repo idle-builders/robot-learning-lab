@@ -31,36 +31,6 @@ generators:
   after:
   - shoulder-clevis-manifest
 parts:
-- match: center_front_shell
-  kind: printed
-  line: print:center_front_shell
-  name: center_front_shell
-  make_buy: make
-  quantity: 1
-  process:
-    printer: Bambu X2D
-    material: Bambu PETG-CF
-    up: -z
-    seeded: 'T-rvhrzk 2026-11-28: PETG-CF as the other body shells; up -z (printed on its top rim around the neck opening) from run.py --checks
-      print --process up=... over +-y / +-z (.cache/work/cad-speed/checks/sh-up-center-*): -z 2274 mm2 beyond 70 deg and about 493 mm2 bed
-      contact with the centre of mass inside it, +z 3175-3612 mm2 and no bed face, +-y 11375-14856 mm2 (the dome''s inside or outside as
-      ceiling) and 15-92 mm2 bed. Not confirmed on a print; the Torso section owns the part.'
-  section: Torso
-- match: center_back_shell
-  kind: printed
-  line: print:center_back_shell
-  name: center_back_shell
-  make_buy: make
-  quantity: 1
-  process:
-    printer: Bambu X2D
-    material: Bambu PETG-CF
-    up: -z
-    seeded: 'T-rvhrzk 2026-11-28: PETG-CF as the other body shells; up -z (printed on its top rim around the neck opening) from run.py --checks
-      print --process up=... over +-y / +-z (.cache/work/cad-speed/checks/sh-up-center-*): -z 2914 mm2 beyond 70 deg and about 493 mm2 bed
-      contact with the centre of mass inside it, +z 3175-3612 mm2 and no bed face, +-y 11375-14856 mm2 (the dome''s inside or outside as
-      ceiling) and 15-92 mm2 bed. Not confirmed on a print; the Torso section owns the part.'
-  section: Torso
 - match: R_shoulder_roll_to_yaw_combined
   kind: printed
   line: print:R_shoulder_roll_to_yaw_combined
@@ -845,36 +815,6 @@ assembly:
     status: designer
     derived: 'T-rvhrzk 2026-11-28: the green U with the yaw servo already clamped to its plate (L_yaw_bench) goes up along the yaw axis onto
       the roll case''s far end: the 4 yaw clamp heads sit in the plate under the roll case''s end face (0.3 mm), so they are driven on the bench.'
-  - id: final_body:p003
-    subassembly: final_body
-    part: center_back_shell
-    with:
-    - upper__cowl_M2_nut_0
-    - upper__cowl_M2_nut_1
-    direction:
-    - 0.0
-    - -1.0
-    - 0.0
-    after:
-    - final_body:s002
-    status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via upper__L_pitch_STS3250_case); direction: toward the centroid of placed
-      neighbours (upper__L_pitch_STS3250_case, upper__R_pitch_STS3250_case), snapped to the nearest axis; direction searched (six axes vs the seeded
-      [0.0, 0.0, 1.0]): path contact 60.0 -> 0.0 mm out, seat released True -> True, max overlap 4566.0 -> 0.0 mm3; moved after s003 (its part
-      center_back_shell blocked that screw''s driver path, 15.268 mm3)'
-  - id: final_body:p005
-    subassembly: final_body
-    part: center_front_shell
-    direction:
-    - -0.0
-    - 1.0
-    - -0.0
-    after:
-    - final_body:s004
-    status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via combined__stage2_lower_pelvis_battery_cradle); direction: mean screw
-      direction of 2 screw(s) joining it to placed parts (C_T01_chest__T02_back_1_M3x8, C_T01_chest__T02_back_2_M3x8), head to tip when the part
-      carries the head, else reversed'
 defects:
 - id: step-dropped-by-morph
   kind: no_scripted_step

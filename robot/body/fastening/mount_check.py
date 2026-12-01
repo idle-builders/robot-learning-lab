@@ -46,6 +46,15 @@ import interfaces as I  # noqa: E402  (standard-part instances and their defined
 
 
 
+
+def _rel(p):
+    """p relative to the repository when it lies in it, else as given (a --manifest copy outside the repository, a LAB_DEFINITIONS_ROOT set)."""
+    p = Path(p)
+    try:
+        return p.resolve().relative_to(ROOT)
+    except ValueError:
+        return p
+
 def default_manifest() -> Path:
     """The declared body manifest (bom_config.body_manifest()); read only when asked, so importing this module reads no
     body declaration."""
@@ -859,13 +868,13 @@ def finish(manifest_path, man, body, rows, out):
             meshes[n] = body.mesh(n)
         return meshes[n]
     iface = I.instances(body, man)
-    rep = dict(manifest=str(manifest_path.relative_to(ROOT)), definitions=str(I.DEFS.relative_to(ROOT)),
+    rep = dict(manifest=str(_rel(manifest_path)), definitions=str(_rel(I.DEFS)),
                screws=len(rows), references=REF, instances=iface["instances"],
                undefined_parts=iface["summary"]["undefined"], rows=rows, reverse=reverse_view(body, rows, iface, mesh),
                by_connector=by_connector(rows, body))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rep, indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)))
-    print(f"{len(rows)} screws -> {out.relative_to(ROOT)} (reverse view {round(time.time() - t0)} s)")
+    print(f"{len(rows)} screws -> {_rel(out)} (reverse view {round(time.time() - t0)} s)")
     return rep
 
 
@@ -928,7 +937,7 @@ def run_screws(manifest_path: Path, only: str | None, out: Path, part: str | Non
                 print(f"  {len(rows)}/{len(screws)} screws, {round(time.time() - t0)} s, {len(meshes)} meshes held", flush=True)
         except Exception as e:  # noqa: BLE001
             rows.append(dict(name=s, error=repr(e), findings=[dict(kind="check_error", value=repr(e))]))
-    rep = dict(manifest=str(manifest_path.relative_to(ROOT)), definitions=str(I.DEFS.relative_to(ROOT)),
+    rep = dict(manifest=str(_rel(manifest_path)), definitions=str(_rel(I.DEFS)),
                screws=len(rows), seconds=round(time.time() - t0, 1), references=REF,
                hardware_kind_unknown=sorted(n for n, k in kinds.items() if k == "unknown"),
                screws_without_spec=sorted(r["name"] for r in rows if "error" not in r and not r.get("spec_source")),
@@ -936,7 +945,7 @@ def run_screws(manifest_path: Path, only: str | None, out: Path, part: str | Non
                rows=rows, by_connector=by_connector(rows, body))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rep, indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)))
-    print(f"{len(rows)} screws in {rep['seconds']} s -> {out.relative_to(ROOT)}")
+    print(f"{len(rows)} screws in {rep['seconds']} s -> {_rel(out)}")
     return rep
 
 
@@ -1026,7 +1035,7 @@ def main():
     run(mp, a.only, out, a.part)
     if not a.only and not a.part:
         import summarise
-        print(f"summary -> {summarise.write_summary(out).relative_to(ROOT)}")
+        print(f"summary -> {_rel(summarise.write_summary(out))}")
 
 
 if __name__ == "__main__":

@@ -10,8 +10,8 @@ when a coupon has set it) and screws (hole diameter as % of the thread's major d
 a clearance hole otherwise). Boss wall: around every sleeve and screw hole, the thinnest material from the hole surface
 outward (24 radial rays x 5 depths into the part's solid; rays that start in air, in a teardrop tip, slot or breakout, are
 the open share), on holes the hardware sits in; a coaxial hole at least 1.5 x the thread
-major (or 90 % of the head) is the head's recess (counterbore / spot face), listed with no boss wall. A partial bore whose open rays
-run into a roof close to the circle, pointing up in the print direction, is a teardrop (role "sleeve bore (partial: teardrop)",
+major (or 90 % of the head) is the head's recess (counterbore / spot face), listed with no boss wall. A partial bore (also one shallower than
+the boss-wall depth) whose open rays run into a roof close to the circle, pointing up in the print direction, is a teardrop (role "sleeve bore (partial: teardrop)",
 `teardrop` on the row) and is not counted as a hole that sags across the layers; else it is a slot or breakout. A printed part
 without a STEP is measured on its closed mesh: circle fits along the axes of the sleeves and screws in it (mesh_holes); an open
 mesh is listed as not measured. Measurements and counts only."""
@@ -340,10 +340,18 @@ def check_part(ctx, n, hw, prn):
         if carries and (win[1] if win else h["depth_mm"]) >= BOSS_MIN_DEPTH_MM:
             r["boss_wall_mm"], r["boss_wall_location_mm"], r["boss_wall_open_pct"], det = boss_wall(m, h, win, up)
             r.update(boss_wall_open_detail=det)
-            if h["partial"]:
-                r["teardrop"] = is_teardrop(det, r["boss_wall_open_pct"])
-                if str(r.get("role", "")).startswith("sleeve bore"):
-                    r["role"] = "sleeve bore (partial: " + ("teardrop)" if r["teardrop"] else "slot or breakout)")
+        elif carries and h["partial"]:
+            # a partial bore shallower than BOSS_MIN_DEPTH_MM gets no boss wall, but its open sector still says teardrop or breakout
+            # (the rays over its own depth; before, such a bore stayed "teardrop, slot or breakout" and read as a breakout)
+            _, _, op, det = boss_wall(m, h, win, up)
+            r["teardrop_rays_open_pct"] = op
+            r.update(boss_wall_open_detail=det)
+        if carries and h["partial"] and r.get("boss_wall_open_detail") is not None:
+            op = r.get("boss_wall_open_pct", r.get("teardrop_rays_open_pct"))
+            r["teardrop"] = is_teardrop(r["boss_wall_open_detail"], op)
+            if str(r.get("role", "")).startswith("sleeve bore"):
+                # no ray starts in air: the cylinder's missing arc is closed by other faces (a flat, a key), so the bore does not open
+                r["role"] = "sleeve bore (partial: " + ("teardrop)" if r["teardrop"] else "closed by other faces)" if not op else "slot or breakout)")
         if h["partial"] and "sleeve_od_mm" not in r and "screw" not in r:
             continue                                                                          # an arc of a slot or fillet, not a hole
         rows.append(r)
@@ -356,6 +364,8 @@ def check_part(ctx, n, hw, prn):
                sleeves_in_manifest=len(tubes), sleeve_holes=sum(1 for r in rows if str(r.get("role", "")).startswith("sleeve bore")),
                partial_sleeve_bores=sum(1 for r in rows if str(r.get("role", "")).startswith("sleeve bore (partial")),
                teardrop_sleeve_bores=sum(1 for r in rows if str(r.get("role", "")) == "sleeve bore (partial: teardrop)"),
+               sleeve_bores_slot_or_breakout=sum(1 for r in rows if str(r.get("role", "")).startswith("sleeve bore (partial")
+                                                 and r.get("role") not in ("sleeve bore (partial: teardrop)", "sleeve bore (partial: closed by other faces)")),
                sleeves_without_bore=[np.round(c, 2).tolist() for c, ta, L, od, idd in tubes
                                      if not any(str(r.get("role", "")).startswith("sleeve bore") and _coaxial(r["centre_mm"], np.asarray(r["axis"]), c, ta) for r in rows)],
                screw_holes=sum(1 for r in rows if "screw" in r), screws_without_known_thread=no_thread,
@@ -364,14 +374,16 @@ def check_part(ctx, n, hw, prn):
     return out
 
 
-@register("holes", lambda ctx: bool(_printed(ctx)))
+@register("holes", lambda ctx: bool(_printed(ctx)),
+          context=("parts", "holes", "horizontal_holes", "horizontal_holes_with_hardware", "horizontal_teardrop_holes_with_hardware",
+                   "partial_sleeve_bores", "teardrop_sleeve_bores"))
 def run(ctx):
     """Per printed part: holes from the B-rep (diameter, depth, axis vs print direction), sleeve press interference, screw hole vs thread (pilot / clearance), boss wall around hardware holes."""
     hw = json.loads((DATA / "hardware.json").read_text())
     _, prn = P.tables()
     per, cases = {}, []
     ev = dict(parts=0, holes=0, horizontal_holes=0, horizontal_holes_with_hardware=0, horizontal_teardrop_holes_with_hardware=0, sleeves_without_matching_hole=0,
-              partial_sleeve_bores=0, teardrop_sleeve_bores=0,
+              partial_sleeve_bores=0, teardrop_sleeve_bores=0, partial_sleeve_bores_slot_or_breakout=0,
               pilots_outside_reference_band=0, boss_walls_under_2_lines=0, screws_without_known_thread=0, hardware_of_unknown_kind_nearby=0)
     band = hw["pilot_pct_of_major"]
     skipped = not_measured(ctx)
@@ -384,6 +396,7 @@ def run(ctx):
         ev["horizontal_holes"] += r["horizontal_holes"]; ev["horizontal_holes_with_hardware"] += r["horizontal_holes_with_hardware"]
         ev["sleeves_without_matching_hole"] += len(r["sleeves_without_bore"])
         ev["partial_sleeve_bores"] += r["partial_sleeve_bores"]; ev["teardrop_sleeve_bores"] += r["teardrop_sleeve_bores"]
+        ev["partial_sleeve_bores_slot_or_breakout"] += r["sleeve_bores_slot_or_breakout"]
         ev["horizontal_teardrop_holes_with_hardware"] += r["horizontal_teardrop_holes_with_hardware"]
         ev["screws_without_known_thread"] += len(r["screws_without_known_thread"])
         ev["hardware_of_unknown_kind_nearby"] += len(r["hardware_of_unknown_kind_nearby"])
@@ -402,6 +415,11 @@ def run(ctx):
                 ev["pilots_outside_reference_band"] += 1
             if h.get("boss_wall_mm") is not None and h["boss_wall_mm"] < 2 * lw:
                 ev["boss_walls_under_2_lines"] += 1
+        for h in [h for h in r["hole_list"] if str(h.get("role", "")).startswith("sleeve bore (partial")
+                  and h.get("role") not in ("sleeve bore (partial: teardrop)", "sleeve bore (partial: closed by other faces)")]:
+            cases.append(dict(part=n, mating_part=h.get("screw"), pose=None, location_mm=np.round(h["centre_mm"], 2).tolist(), value=h["span_deg"], unit="deg sleeve bore wrap (slot or breakout)",
+                              what=f"{h['d_mm']} mm sleeve bore {h['depth_mm']} mm deep wraps {h['span_deg']} deg and its open sector is no teardrop"
+                                   f" ({(h.get('boss_wall_open_detail') or {}).get('open_out_pct')} % of the rays run out of the part)"))
         hw_holes = [h for h in r["hole_list"] if h.get("boss_wall_mm") is not None]
         if hw_holes:
             w = min(hw_holes, key=lambda h: h["boss_wall_mm"])

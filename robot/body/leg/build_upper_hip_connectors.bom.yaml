@@ -27,6 +27,14 @@ generators:
   notes: New Stage 4 / Stage 5 roll-flip connectors (B-rep) and sleeves; imports the thigh shell's SURF skin from robot/body/leg/thigh_shell.py.
   after:
   - shell-pass
+compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
+- id: roll-servos
+  into: roll-flip
+  call: robot/body/leg/build_upper_hip_connectors.py:swap_roll_servos
+  takes: parts
+  after: [held-parts]
+  needs: [roll-flip-cad]
+  notes: the hip-roll ST3215 rows replaced by the STS3250 STEP members (case turned with the thigh, horn, shaft, idler) that roll-flip-cad placed
 parts:
 - match: R_shin_combined
   kind: printed
@@ -180,6 +188,100 @@ parts:
     seeded_keys:
     - up
     - material
+  fem:
+    _doc: 'Mirror of the R setup (the body mirrors x -> -x; added 2026-11-29, the L shin had none): R_ names -> L_, wrench components
+      mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x negated, the stall about the L joint with the R magnitude, mesh size,
+      materials and variants as R (the R convergence study is not repeated). Checked by fem_setup on the left part. The R setup''s own _doc
+      follows. Motor-refit shin (stage 1). Supports: both knee cheeks, i.e. the part''s surface within 2.8-11.2 mm of the knee joint axis (the
+      old bolt circle) on each side of the knee servo output; load: the shin holes next to the ankle servo case it carries.'
+    mesh_h_mm: 2.2
+    bonded:
+    - part: L_shin_combined_steel_sleeves
+      material: Steel 304 sleeve
+    origin_mm:
+      joint: L_knee
+      offset_mm:
+      - -0.25
+      - 0.0
+      - -42.0
+    materials:
+    - Bambu PAHT-CF
+    supports:
+      knee_cheek_low:
+        axis_band:
+          joint: L_knee
+          r_mm:
+          - 2.8
+          - 11.2
+          mate: L_knee_ST3025_output
+          side: low
+      knee_cheek_high:
+        axis_band:
+          joint: L_knee
+          r_mm:
+          - 2.8
+          - 11.2
+          mate: L_knee_ST3025_output
+          side: high
+    load:
+      holes:
+        mate:
+        - L_ankle_pitch_ST3025_case
+        gap_mm: 2.0
+        r_max_mm: 2.0
+        rim_mm: 2.3
+      rigid: true
+    load_cases:
+      stance_4kg_1g:
+        wrench_N_Nmm:
+        - -0.0
+        - -6.0
+        - 39.23
+        - 1569.0
+        - -588.0
+        - -120.0
+      recovery_4kg_1p5g:
+        wrench_N_Nmm:
+        - -18.0
+        - -24.0
+        - 58.84
+        - 2350.0
+        - -1180.0
+        - -420.0
+      light_3kg_1p5g:
+        wrench_N_Nmm:
+        - -13.5
+        - -18.0
+        - 44.13
+        - 1762.5
+        - -885.0
+        - -315.0
+      heavy_6kg_1p5g:
+        wrench_N_Nmm:
+        - -27.0
+        - -36.0
+        - 88.26
+        - 3525.0
+        - -1770.0
+        - -630.0
+      servo_stall:
+        stall:
+          joint: L_knee
+          torque_Nmm: 3922.7
+    variants:
+      case_contact_load:
+        load:
+          contact:
+          - L_ankle_pitch_ST3025_case
+          gap_mm: 0.8
+      loose_load:
+        load:
+          holes:
+            mate:
+            - L_ankle_pitch_ST3025_case
+            gap_mm: 2.0
+            r_max_mm: 2.0
+            rim_mm: 2.3
   section: Knee
 - match: R_shin_back_hard_cover
   kind: printed
@@ -231,11 +333,14 @@ parts:
     - up
   section: Knee
 - match: R_thigh_roll_flip
+  edges:
+    first_layers_mm: 1.05   # the builders keep the bed and its first 1.05 mm sharp (rf_edge_classifier: a round there leaves the ceilings beside it unsupported)
   kind: printed
   line: print:R_thigh_roll_flip
   name: R_thigh_roll_flip
   make_buy: make
   quantity: 1
+  notes: 'Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r / rfkit-fit-r on the design-kit rebuild). edges: 0 exposed sharp edges (rounding_failed + runouts 115 + 69 before); every edge still sharp has a job, by reason in the cad-manifest''s sharp_edges_kept (rf_edge_classifier): the bed and its first 1.05 mm 100 (474 mm; a round there leaves the ceilings beside it unsupported), the sleeves'' press lands 194 (521 mm: within 0.3 mm of a sleeve end''s plane and the dia 10 counter-face annulus + 0.4), mating faces 44 and concave corners within 0.8 mm of a mate 9, press-tip landings 2, bore floors / head seats 6; the edges check counts these as free / mating until it reads the jobs (tooling T-qcem3q): 181 free, 156 on mating faces. press (rf-press, 2026-11-30): rear case-ear sleeves 84.4 -> 92.5 / 92.8 % spacer support (the rear plate''s lower edge RF_REAR_PLATE_Z0 151.7: 9.2 % of the annulus hung below the old 153.4 edge); front case-ear sleeves 83.9 % (flat 58.6, wall 25.3, recess 15.0, open 1.1): the case''s ear boss, whose flat side keys the roll torque, stands 3.25 mm from each sleeve axis (boss x 49.0-63.0 vs sleeves x 45.75 / 66.25, 1.2 mm proud of the ear face), inside the dia 10 annulus, so no land can reach r 5 there and the tool cannot enter from the case side (outboard / inboard wall 2.35 mm off the axis); the plate ring the anvil bears on is the 1.3 mm from the bore to the pocket wall plus the flat beyond (a question to the press tool model, tooling); shell-post sleeves 90 % and up, knee sleeves 98-99 %. fem (heavy 6 kg x 1.5 g, PAHT-CF): min p99 strength ratio 10.69 (10.03 before), layer ratio 13.68, 0.108 mm; the medial end block (rf_med_block_xz) carries the medial wing (the wing alone from the 3 mm inboard wall read 7.06). overhang (up -z): 20 floating ceilings of which the teardrop roofs of the case-ear, knee and post bores are the new ones (1.1-1.2 mm wide flats whose sides run out in the roof-corner rounds, RF_TEAR_ROOF_R, so the check finds no supported edge: physically a 1.2 mm bridge), bridges up to 32 mm under the 40 mm limit, 212 mm2 support on the part, none of it on a mating face since the key pockets were reshaped (stage4-roof 2026-11-30: 58.6 -> 0.0 mm2; the front pocket runs out through the plates'' lower edge, the rear pocket''s lower wall is a 30 deg roof, RF_KEY_FLOOR_ROOF_DEG; beyond-limit area 638 -> 578 mm2). walls (stage4-roof): thinnest 1.214 mm, 1.7 mm2 under two lines, where the rounds of the lateral knee cheek''s outer face (1.25 mm, 2 lines + 0.01) run in at its lower corners; put to the owner (thicken or count as edge readings), docs/research/hip-section-design-checks.md. gaps: 0.04 / 0.39 mm3 (R / L) against the own sleeves on the meshes, exact OCC common of the STEPs 0.0. elephant_foot: 0 mm unchamfered mating bed edge (the key pockets'' mouths chamfered). geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile edges, 2 chamfer edges = the 0.7 mm bed chamfers. clearance (library): Stage 5 swept 1.381 mm (1.346 before; RF_YELLOW_MARGIN 1.4), roll idler 4.25, horn 3.79; fit: 0 overlaps. collision_sweep: the yaw -40 / pitch -85 and yaw +40 / pitch +45 corners (controller limits, M-386yga) reach the pelvis core (front 1049 mm3, back 231 mm3; the STS3250 case itself 127 mm3 there). assembly: rising onto the hanging case (+z) is clear by exact OCC over 0..22 mm; the check''s path value 58.8 mm3 matches the part moved past its seat (+z), a tooling question. mass 16.71 g (16.39 before the rear plate edge, 15.35 before the kit rebuild). holes: the shell-post sleeve bores (2.58 / 1.58 mm long) stay round, the pressed sleeve sizes them; every other horizontal hardware bore is a teardrop. heat: the case and knee case touch the cage, 100 C margin to the PAHT-CF HDT.'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -254,6 +359,29 @@ parts:
       four ear-screw sleeve bores (along y) have flat-topped teardrop roofs toward -z; the knee bores (1.17 mm long) are bridged.'
   expected_hardware:
     steel_sleeves: null
+  fit_classes:
+    R_thigh_roll_flip_steel_sleeves:
+      class: press
+      doc: pressed 304 sleeves, bore = sleeve OD in CAD (0.0 mm); the press band holds the printer's hole offset once a coupon measures it
+    R_roll_STS3250_case:
+      class: press
+      doc: 'bolted seat: the plates'' inner faces on the case ear faces, the walls on its end faces (0.0 mm at standing); fit_classes.json has
+        no seat class, the press band [-0.15, 0] is the one that holds a zero gap'
+    R_knee_ST3025_case:
+      class: press
+      doc: bolted seat of both cheeks on the knee case's medial / lateral faces (0.0 mm); as the roll case
+    R_thigh_shell_front_steel_sleeves:
+      class: press
+      doc: the shell's sleeves seat on the post tips under the shell screw (0.0 mm)
+    R_thigh_shell_back_steel_sleeves:
+      class: press
+      doc: the shell's sleeves seat on the post tips under the shell screw (0.0 mm)
+    R_thigh_shell_front:
+      class: loose
+      doc: cage to the blue shell's inner wall, same link, static (RF_SHELL_CLEAR 0.42 mm; 0.4 at standing)
+    R_thigh_shell_back:
+      class: loose
+      doc: cage to the blue shell's inner wall, same link, static (RF_SHELL_CLEAR 0.42 mm; 0.4 at standing)
   fem:
     _doc: 'Roll-flip Stage 4 (thigh), H-cage (owner 2026-11-19). Supports: the roll servo case''s 2 lower ear screws per face (face0 = front,
       face1 = rear; M2 into the STS3250 aluminium case); load: the knee case''s 2 medial + 2 lateral screws (mirrored pairs at y -3 / 11, z 143)
@@ -415,7 +543,7 @@ parts:
       length_mm: 1.25
     supplier: unknown
     part_number: unknown
-    notes: medial knee screws (cheek at the spot face)
+    notes: medial knee screws (on the medial wing's flat seat face, the mirror of the lateral one)
   - line: sleeve:3.6x2.2x1.26
     name: 304 steel compression sleeve 3.6 x 2.2 x 1.26 mm (outer x inner x length)
     quantity: 2
@@ -457,16 +585,42 @@ parts:
     notes: rear shell-post tip walls (shell screw clamp, nut bears on it)
   section: Hip
 - match: L_thigh_roll_flip
+  edges:
+    first_layers_mm: 1.05   # the builders keep the bed and its first 1.05 mm sharp (rf_edge_classifier: a round there leaves the ceilings beside it unsupported)
   kind: printed
   line: print:L_thigh_roll_flip
   name: L_thigh_roll_flip
   make_buy: make
   quantity: 1
+  notes: 'Mirror of R_thigh_roll_flip. Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r / rfkit-fit-r on the design-kit rebuild). edges: 0 exposed sharp edges (rounding_failed + runouts 115 + 69 before); every edge still sharp has a job, by reason in the cad-manifest''s sharp_edges_kept (rf_edge_classifier): the bed and its first 1.05 mm 100 (474 mm; a round there leaves the ceilings beside it unsupported), the sleeves'' press lands 194 (521 mm: within 0.3 mm of a sleeve end''s plane and the dia 10 counter-face annulus + 0.4), mating faces 44 and concave corners within 0.8 mm of a mate 9, press-tip landings 2, bore floors / head seats 6; the edges check counts these as free / mating until it reads the jobs (tooling T-qcem3q): 181 free, 156 on mating faces. press (rf-press, 2026-11-30): rear case-ear sleeves 84.4 -> 92.5 / 92.8 % spacer support (the rear plate''s lower edge RF_REAR_PLATE_Z0 151.7: 9.2 % of the annulus hung below the old 153.4 edge); front case-ear sleeves 83.9 % (flat 58.6, wall 25.3, recess 15.0, open 1.1): the case''s ear boss, whose flat side keys the roll torque, stands 3.25 mm from each sleeve axis (boss x 49.0-63.0 vs sleeves x 45.75 / 66.25, 1.2 mm proud of the ear face), inside the dia 10 annulus, so no land can reach r 5 there and the tool cannot enter from the case side (outboard / inboard wall 2.35 mm off the axis); the plate ring the anvil bears on is the 1.3 mm from the bore to the pocket wall plus the flat beyond (a question to the press tool model, tooling); shell-post sleeves 90 % and up, knee sleeves 98-99 %. fem (heavy 6 kg x 1.5 g, PAHT-CF): min p99 strength ratio 10.69 (10.03 before), layer ratio 13.68, 0.108 mm; the medial end block (rf_med_block_xz) carries the medial wing (the wing alone from the 3 mm inboard wall read 7.06). overhang (up -z): 20 floating ceilings of which the teardrop roofs of the case-ear, knee and post bores are the new ones (1.1-1.2 mm wide flats whose sides run out in the roof-corner rounds, RF_TEAR_ROOF_R, so the check finds no supported edge: physically a 1.2 mm bridge), bridges up to 32 mm under the 40 mm limit, 212 mm2 support on the part, none of it on a mating face since the key pockets were reshaped (stage4-roof 2026-11-30: 58.6 -> 0.0 mm2; the front pocket runs out through the plates'' lower edge, the rear pocket''s lower wall is a 30 deg roof, RF_KEY_FLOOR_ROOF_DEG; beyond-limit area 638 -> 578 mm2). walls (stage4-roof): thinnest 1.214 mm, 1.7 mm2 under two lines, where the rounds of the lateral knee cheek''s outer face (1.25 mm, 2 lines + 0.01) run in at its lower corners; put to the owner (thicken or count as edge readings), docs/research/hip-section-design-checks.md. gaps: 0.04 / 0.39 mm3 (R / L) against the own sleeves on the meshes, exact OCC common of the STEPs 0.0. elephant_foot: 0 mm unchamfered mating bed edge (the key pockets'' mouths chamfered). geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile edges, 2 chamfer edges = the 0.7 mm bed chamfers. clearance (library): Stage 5 swept 1.381 mm (1.346 before; RF_YELLOW_MARGIN 1.4), roll idler 4.25, horn 3.79; fit: 0 overlaps. collision_sweep: the yaw -40 / pitch -85 and yaw +40 / pitch +45 corners (controller limits, M-386yga) reach the pelvis core (front 1049 mm3, back 231 mm3; the STS3250 case itself 127 mm3 there). assembly: rising onto the hanging case (+z) is clear by exact OCC over 0..22 mm; the check''s path value 58.8 mm3 matches the part moved past its seat (+z), a tooling question. mass 16.71 g (16.39 before the rear plate edge, 15.35 before the kit rebuild). holes: the shell-post sleeve bores (2.58 / 1.58 mm long) stay round, the pressed sleeve sizes them; every other horizontal hardware bore is a teardrop. heat: the case and knee case touch the cage, 100 C margin to the PAHT-CF HDT.'
   process:
     printer: Bambu X2D
     up: -z
     up_source: mirror of R_thigh_roll_flip (-z stays -z), confirmed by its designer 2026-11-20; material as R_thigh_roll_flip
     material: Bambu PAHT-CF
+  fit_classes:
+    L_thigh_roll_flip_steel_sleeves:
+      class: press
+      doc: pressed 304 sleeves, bore = sleeve OD in CAD (0.0 mm); the press band holds the printer's hole offset once a coupon measures it
+    L_roll_STS3250_case:
+      class: press
+      doc: 'bolted seat: the plates'' inner faces on the case ear faces, the walls on its end faces (0.0 mm at standing); fit_classes.json has
+        no seat class, the press band [-0.15, 0] is the one that holds a zero gap'
+    L_knee_ST3025_case:
+      class: press
+      doc: bolted seat of both cheeks on the knee case's medial / lateral faces (0.0 mm); as the roll case
+    L_thigh_shell_front_steel_sleeves:
+      class: press
+      doc: the shell's sleeves seat on the post tips under the shell screw (0.0 mm)
+    L_thigh_shell_back_steel_sleeves:
+      class: press
+      doc: the shell's sleeves seat on the post tips under the shell screw (0.0 mm)
+    L_thigh_shell_front:
+      class: loose
+      doc: cage to the blue shell's inner wall, same link, static (RF_SHELL_CLEAR 0.42 mm; 0.4 at standing)
+    L_thigh_shell_back:
+      class: loose
+      doc: cage to the blue shell's inner wall, same link, static (RF_SHELL_CLEAR 0.42 mm; 0.4 at standing)
   fem:
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x
       negated, stall cases about the L joint with the R magnitude, mesh size and materials as R. Checked by fem_setup on the left part. The R setup''s own
@@ -591,7 +745,7 @@ parts:
       length_mm: 1.25
     supplier: unknown
     part_number: unknown
-    notes: medial knee screws (cheek at the spot face)
+    notes: medial knee screws (on the medial wing's flat seat face, the mirror of the lateral one)
   - line: sleeve:3.6x2.2x1.26
     name: 304 steel compression sleeve 3.6 x 2.2 x 1.26 mm (outer x inner x length)
     quantity: 2
@@ -633,11 +787,14 @@ parts:
     notes: rear shell-post tip walls (shell screw clamp, nut bears on it)
   section: Hip
 - match: R_hip_pitch_to_roll_roll_flip
+  edges:
+    first_layers_mm: 1.05   # the builders keep the bed and its first 1.05 mm sharp (rf_edge_classifier: a round there leaves the ceilings beside it unsupported)
   kind: printed
   line: print:R_hip_pitch_to_roll_roll_flip
   name: R_hip_pitch_to_roll_roll_flip
   make_buy: make
   quantity: 1
+  notes: 'Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r on the design-kit rebuild). screws / fit_class: the arms'' inner faces stand RF5_RUN_FIT 0.2 mm off the horn / idler faces (running fit, inside the slide band 0.15-0.35 mm) and their outer faces are the head-seat planes (one flat face each, no sub-mm discs or pads), so the 7 A9 M3x8 engage their full reference in the free state and read a +0.2 mm clamp-stack gap at the horn / idler, the running fit the screws close. edges: 0 exposed sharp edges (20 + 20 before); kept by job (cad-manifest sharp_edges_kept): the bed face x 71 and its first 1.05 mm 14, press lands 79, mating faces 26, a counterbore floor 1. fem (roll stall, PAHT-CF): min p99 strength ratio 3.52 (3.50 before), layer ratio 23.29, 1.12 mm. overhang (up -x): 6 floating ceilings = the horn / idler teardrop roofs (flats whose sides run out in the roof-corner rounds, physically 1 mm bridges). walls: an edge reading of 0.54 mm on the rounded lip of the rear stub slot''s entry (0.75 mm deep slot, read off the round; reported apart from the 1.45 mm wall minimum). clearance (library): the case''s rear stub 0.296 mm is the coaxial running fit of the centre hole, Stage 4 1.381 mm; fit: 0 overlaps. geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile / chamfer edges. mass 11.92 g (11.90 before the hub flat, 11.83 before the kit rebuild). fastener_motion: the pitch-horn M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press (rf-press, 2026-11-30): the horn / idler sleeves read 90.8-94.2 % spacer support (the upper horn sleeve 89.2 -> 91.9 % with the front hub flat RF_FRONT_HUB_TOP 201.45 -> 201.9; the yaw link then clears 1.254 mm at hip pitch -85, was 1.7), the pitch-wheel sleeves 100 %; the rest of each annulus is the arm''s centre hole and the teardrop roof. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole).'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -655,7 +812,23 @@ parts:
   fit_classes:
     R_hip_pitch_to_roll_roll_flip_steel_sleeves:
       class: press
-      seeded: trial set by the check's builder on 2026-11-19 to exercise the check; the part's designer confirms or replaces it
+      doc: 'pressed 304 sleeves, bore = sleeve OD in CAD (designer confirmed 2026-11-28, was the check builder''s trial seed of
+        2026-11-19)'
+    R_hip_pitch_ST3025_output:
+      class: press
+      doc: 'bolted seat: the land on the pitch output wheel face (0.0 mm); fit_classes.json has no seat class, the press band [-0.15, 0]
+        holds a zero gap'
+    R_roll_STS3250_horn:
+      class: slide
+      doc: 'running fit RF5_RUN_FIT 0.2 mm per side between the front arm and the STS3250 horn face: the servo unit slides up into the U and
+        the four horn screws close it (the design kit''s seated faces are 0.1 mm per side; 0.2 sits inside the slide band 0.15-0.35)'
+    R_roll_STS3250_idler:
+      class: slide
+      doc: as the horn (RF5_RUN_FIT 0.2 mm per side, closed by the three idler screws)
+    R_roll_STS3250_case:
+      class: slide
+      doc: 'running fit on the roll axis: the case''s rear stub (r 3.0) turns in the rear arm''s centre hole (RF_ROLL_CENTRE_R_REAR 3.3) and
+        stub slot; coaxial, so the 0.3 mm stays over the whole roll range'
   fem:
     _doc: 'Roll-flip Stage 5 (hip pitch to roll). Support: the 4 pitch-horn screws; load: the roll horn / idler screws (A9 hip M3x4, 4 horn +
       3 idler since 2026-11-22: the (56, 183) idler screw gave way to the case stub''s insertion slot). Migrated from roll_flip_checks.fem_specs
@@ -775,8 +948,8 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.2x4.6
-    name: 304 steel compression sleeve 4.5 x 3.2 x 4.6 mm (outer x inner x length)
+  - line: sleeve:4.5x3.2x4.8
+    name: 304 steel compression sleeve 4.5 x 3.2 x 4.8 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
@@ -784,7 +957,7 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.2
-      length_mm: 4.6
+      length_mm: 4.8
     supplier: unknown
     part_number: unknown
   - line: sleeve:4.5x3.2x5.15
@@ -811,18 +984,48 @@ parts:
       length_mm: 8.5
     supplier: unknown
     part_number: unknown
+  fit_classes:
+    R_roll_STS3250_horn:
+      class: slide
+      doc: the arm sleeves end flush with the arm's inner face, RF5_RUN_FIT 0.2 mm off the horn face (running fit, closed by the screws)
+    R_roll_STS3250_idler:
+      class: slide
+      doc: as the horn (RF5_RUN_FIT 0.2 mm off the idler face)
   section: Hip
 - match: L_hip_pitch_to_roll_roll_flip
+  edges:
+    first_layers_mm: 1.05   # the builders keep the bed and its first 1.05 mm sharp (rf_edge_classifier: a round there leaves the ceilings beside it unsupported)
   kind: printed
   line: print:L_hip_pitch_to_roll_roll_flip
   name: L_hip_pitch_to_roll_roll_flip
   make_buy: make
   quantity: 1
+  notes: 'Mirror of R_hip_pitch_to_roll_roll_flip. Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r on the design-kit rebuild). screws / fit_class: the arms'' inner faces stand RF5_RUN_FIT 0.2 mm off the horn / idler faces (running fit, inside the slide band 0.15-0.35 mm) and their outer faces are the head-seat planes (one flat face each, no sub-mm discs or pads), so the 7 A9 M3x8 engage their full reference in the free state and read a +0.2 mm clamp-stack gap at the horn / idler, the running fit the screws close. edges: 0 exposed sharp edges (20 + 20 before); kept by job (cad-manifest sharp_edges_kept): the bed face x 71 and its first 1.05 mm 14, press lands 79, mating faces 26, a counterbore floor 1. fem (roll stall, PAHT-CF): min p99 strength ratio 3.52 (3.50 before), layer ratio 23.29, 1.12 mm. overhang (up -x): 6 floating ceilings = the horn / idler teardrop roofs (flats whose sides run out in the roof-corner rounds, physically 1 mm bridges). walls: an edge reading of 0.54 mm on the rounded lip of the rear stub slot''s entry (0.75 mm deep slot, read off the round; reported apart from the 1.45 mm wall minimum). clearance (library): the case''s rear stub 0.296 mm is the coaxial running fit of the centre hole, Stage 4 1.381 mm; fit: 0 overlaps. geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile / chamfer edges. mass 11.92 g (11.90 before the hub flat, 11.83 before the kit rebuild). fastener_motion: the pitch-horn M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press (rf-press, 2026-11-30): the horn / idler sleeves read 90.8-94.2 % spacer support (the upper horn sleeve 89.2 -> 91.9 % with the front hub flat RF_FRONT_HUB_TOP 201.45 -> 201.9; the yaw link then clears 1.254 mm at hip pitch -85, was 1.7), the pitch-wheel sleeves 100 %; the rest of each annulus is the arm''s centre hole and the teardrop roof. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole).'
   process:
     printer: Bambu X2D
     up: +x
     up_source: mirror of R_hip_pitch_to_roll_roll_flip (-x -> +x), confirmed by its designer 2026-11-20; material as R_hip_pitch_to_roll_roll_flip
     material: Bambu PAHT-CF
+  fit_classes:
+    L_hip_pitch_to_roll_roll_flip_steel_sleeves:
+      class: press
+      doc: 'pressed 304 sleeves, bore = sleeve OD in CAD (designer confirmed 2026-11-28, was the check builder''s trial seed of
+        2026-11-19)'
+    L_hip_pitch_ST3025_output:
+      class: press
+      doc: 'bolted seat: the land on the pitch output wheel face (0.0 mm); fit_classes.json has no seat class, the press band [-0.15, 0]
+        holds a zero gap'
+    L_roll_STS3250_horn:
+      class: slide
+      doc: 'running fit RF5_RUN_FIT 0.2 mm per side between the front arm and the STS3250 horn face: the servo unit slides up into the U and
+        the four horn screws close it (the design kit''s seated faces are 0.1 mm per side; 0.2 sits inside the slide band 0.15-0.35)'
+    L_roll_STS3250_idler:
+      class: slide
+      doc: as the horn (RF5_RUN_FIT 0.2 mm per side, closed by the three idler screws)
+    L_roll_STS3250_case:
+      class: slide
+      doc: 'running fit on the roll axis: the case''s rear stub (r 3.0) turns in the rear arm''s centre hole (RF_ROLL_CENTRE_R_REAR 3.3) and
+        stub slot; coaxial, so the 0.3 mm stays over the whole roll range'
   fem:
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x
       negated, stall cases about the L joint with the R magnitude, mesh size and materials as R. Checked by fem_setup on the left part. The R setup''s own
@@ -908,8 +1111,8 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.2x4.6
-    name: 304 steel compression sleeve 4.5 x 3.2 x 4.6 mm (outer x inner x length)
+  - line: sleeve:4.5x3.2x4.8
+    name: 304 steel compression sleeve 4.5 x 3.2 x 4.8 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
@@ -917,7 +1120,7 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.2
-      length_mm: 4.6
+      length_mm: 4.8
     supplier: unknown
     part_number: unknown
   - line: sleeve:4.5x3.2x5.15
@@ -944,108 +1147,109 @@ parts:
       length_mm: 8.5
     supplier: unknown
     part_number: unknown
+  fit_classes:
+    L_roll_STS3250_horn:
+      class: slide
+      doc: the arm sleeves end flush with the arm's inner face, RF5_RUN_FIT 0.2 mm off the horn face (running fit, closed by the screws)
+    L_roll_STS3250_idler:
+      class: slide
+      doc: as the horn (RF5_RUN_FIT 0.2 mm off the idler face)
   section: Hip
-- match: R_thigh_shell_front
-  kind: printed
-  line: print:R_thigh_shell_front
-  name: R_thigh_shell_front
-  make_buy: make
+- match: R_roll_STS3250_case
+  kind: purchased
+  line: servo:Feetech-STS3250-strong-tier
+  name: Feetech STS3250 (strong tier)
+  make_buy: buy
   quantity: 1
-  process:
-    printer: Bambu X2D
-    material: Bambu ABS
-    material_source: 'designer 2026-11-22: body shell material by data sheet values (Bambu TDS): impact first (2.1 mm walls that take falls),
-      then heat margin to the 70 C servo case (HDT 0.45 / 1.8 MPa 87 / 84 C: +17 / +14 C; PETG Basic 69 / 65: -1 / -5, PETG-CF 74 / 68: +4 / -2),
-      printability on the enclosed X2D, mass (1.05 g/cm3), moisture; ABS keeps PETG Basic''s notched X-Y Charpy (21.5 vs 21.6 kJ/m2) at 54 % of
-      its Z impact (7.4 vs 13.6) and 84 % of its density'
-    up: -y
-    up_source: 'designer 2026-11-20 (roll-flip hip fix): the split rim (y 7.7) on the bed, the only flat face. Four directions compared with run.py
-      --process up=... (bed, overhang, small_features, slicer; Bambu PETG-CF, .cache/work/cad-speed/checks/hip-fix-shell-up*): rim down: bed 193
-      / 192 mm2 in 2 islands, centre of mass 21 mm inside the contact hull, support 5.1 / 4.3 g mostly under the inner crown (outer skin support-free),
-      63 / 52 min; up +z / -z: 0 / 17 mm2 of bed contact with the centre of mass 12-13 mm outside it (a 57 mm tall thin shell would tip), support
-      1.0 g, 39 / 33 min; the other y direction (crown down): 25-28 mm2, centre of mass outside'
-  covers:
-    parts:
-    - R_thigh_roll_flip
-    - R_roll_servo_case_reference
-    - R_knee_ST3025_case
-    - R_roll_upper_horn_reference
-    - R_roll_passive_idler_reference
-    axis_xy_mm:
-    - 55.0
-    - 5.0
-    z_min_mm: 150.0
+  supplier: Feetech
+  part_number: ST-3250-C001
+  notes: 'The hip-roll servo bought (owner M-9rs2qt: hip roll = strong tier): the case solids of its STEP (standard-parts.json STS3250, case
+    exterior + case screws), placed by build_upper_hip_connectors.py (roll-flip-cad, rf_servo_transforms) with the transform registered on the
+    shell-pass ST3215 rows (same case frame), snapped to the body grid, turned with the thigh; the left one is the same servo placed properly
+    (no mirror). Feetech is the maker; no single seller recorded. supplier from robot/model/motor-map/motor-map.json (tiers.strong.part:
+    "sellers also list C002"; price_basis names AliExpress and OpenELAB listings) and robot/actuators/catalog.yaml (feetech-sts3250-c001).
+    fit_class: the case''s pairs with its own idler (0.002 mm3 in the vendor STEP itself, the idler on its stub) and shaft (0.04 mm, its
+    bearing) are the servo''s internal running clearances on two links, left without a class (no band describes a vendor bearing).
+    screws: 2 of the 4 holes of each ear face carry an ear screw (case+y.3 / .4, case-y.3 / .4): the plates'' upper edge is cut back under
+    the swept Stage 5 arms, so the upper two stay open (mount_hole_faces_with_unused_holes 2 per case, final-candidate 2026-11-30).'
+  exact_fit:
+    min_solid_mm3: 1000.0
+  heat_source:
+    kind: servo_case
+  fit_classes:
+    R_thigh_roll_flip_steel_sleeves:
+      class: press
+      doc: the Stage 4 ear-screw sleeves end on the case's ear faces (0.0 mm, bolted seat; the press band [-0.15, 0] holds a zero gap)
+    R_roll_STS3250_horn:
+      class: slide
+      doc: 'the vendor''s 0.3 mm between the horn''s underside and the case top (running, horn on the pitch link, case on the roll link)'
   section: Hip
-- match: L_thigh_shell_front
-  kind: printed
-  line: print:L_thigh_shell_front
-  name: L_thigh_shell_front
-  make_buy: make
+- match: L_roll_STS3250_case
+  kind: purchased
+  line: servo:Feetech-STS3250-strong-tier
+  name: Feetech STS3250 (strong tier)
+  make_buy: buy
   quantity: 1
-  process:
-    printer: Bambu X2D
-    material: Bambu ABS
-    material_source: 'designer 2026-11-22: body shell material by data sheet values (Bambu TDS): impact first (2.1 mm walls that take falls),
-      then heat margin to the 70 C servo case (HDT 0.45 / 1.8 MPa 87 / 84 C: +17 / +14 C; PETG Basic 69 / 65: -1 / -5, PETG-CF 74 / 68: +4 / -2),
-      printability on the enclosed X2D, mass (1.05 g/cm3), moisture; ABS keeps PETG Basic''s notched X-Y Charpy (21.5 vs 21.6 kJ/m2) at 54 % of
-      its Z impact (7.4 vs 13.6) and 84 % of its density'
-    up: -y
-    up_source: 'mirror of R_thigh_shell_front (x mirror keeps -y); designer 2026-11-20 (roll-flip hip fix): the split rim (y 7.7) on the bed,
-      the only flat face. Four directions compared with run.py --process up=... (bed, overhang, small_features, slicer; Bambu PETG-CF, .cache/work/cad-speed/checks/hip-fix-shell-up*):
-      rim down: bed 193 / 192 mm2 in 2 islands, centre of mass 21 mm inside the contact hull, support 5.1 / 4.3 g mostly under the inner crown
-      (outer skin support-free), 63 / 52 min; up +z / -z: 0 / 17 mm2 of bed contact with the centre of mass 12-13 mm outside it (a 57 mm tall
-      thin shell would tip), support 1.0 g, 39 / 33 min; the other y direction (crown down): 25-28 mm2, centre of mass outside'
+  supplier: Feetech
+  part_number: ST-3250-C001
+  notes: 'The hip-roll servo bought (owner M-9rs2qt: hip roll = strong tier): the case solids of its STEP (standard-parts.json STS3250, case
+    exterior + case screws), placed by build_upper_hip_connectors.py (roll-flip-cad, rf_servo_transforms) with the transform registered on the
+    shell-pass ST3215 rows (same case frame), snapped to the body grid, turned with the thigh; the left one is the same servo placed properly
+    (no mirror). Feetech is the maker; no single seller recorded. supplier from robot/model/motor-map/motor-map.json (tiers.strong.part:
+    "sellers also list C002"; price_basis names AliExpress and OpenELAB listings) and robot/actuators/catalog.yaml (feetech-sts3250-c001).
+    fit_class: the case''s pairs with its own idler (0.002 mm3 in the vendor STEP itself, the idler on its stub) and shaft (0.04 mm, its
+    bearing) are the servo''s internal running clearances on two links, left without a class (no band describes a vendor bearing).
+    screws: 2 of the 4 holes of each ear face carry an ear screw (case+y.3 / .4, case-y.3 / .4): the plates'' upper edge is cut back under
+    the swept Stage 5 arms, so the upper two stay open (mount_hole_faces_with_unused_holes 2 per case, final-candidate 2026-11-30).'
+  exact_fit:
+    min_solid_mm3: 1000.0
+  heat_source:
+    kind: servo_case
+  fit_classes:
+    L_thigh_roll_flip_steel_sleeves:
+      class: press
+      doc: the Stage 4 ear-screw sleeves end on the case's ear faces (0.0 mm, bolted seat; the press band [-0.15, 0] holds a zero gap)
+    L_roll_STS3250_horn:
+      class: slide
+      doc: 'the vendor''s 0.3 mm between the horn''s underside and the case top (running, horn on the pitch link, case on the roll link)'
   section: Hip
-- match: R_thigh_shell_back
-  kind: printed
-  line: print:R_thigh_shell_back
-  name: R_thigh_shell_back
-  make_buy: make
-  quantity: 1
-  process:
-    printer: Bambu X2D
-    material: Bambu ABS
-    material_source: 'designer 2026-11-22: body shell material by data sheet values (Bambu TDS): impact first (2.1 mm walls that take falls),
-      then heat margin to the 70 C servo case (HDT 0.45 / 1.8 MPa 87 / 84 C: +17 / +14 C; PETG Basic 69 / 65: -1 / -5, PETG-CF 74 / 68: +4 / -2),
-      printability on the enclosed X2D, mass (1.05 g/cm3), moisture; ABS keeps PETG Basic''s notched X-Y Charpy (21.5 vs 21.6 kJ/m2) at 54 % of
-      its Z impact (7.4 vs 13.6) and 84 % of its density'
-    up: +y
-    up_source: 'designer 2026-11-20 (roll-flip hip fix): the split rim (y 8.3) on the bed, the only flat face. Four directions compared with run.py
-      --process up=... (bed, overhang, small_features, slicer; Bambu PETG-CF, .cache/work/cad-speed/checks/hip-fix-shell-up*): rim down: bed 193
-      / 192 mm2 in 2 islands, centre of mass 21 mm inside the contact hull, support 5.1 / 4.3 g mostly under the inner crown (outer skin support-free),
-      63 / 52 min; up +z / -z: 0 / 17 mm2 of bed contact with the centre of mass 12-13 mm outside it (a 57 mm tall thin shell would tip), support
-      1.0 g, 39 / 33 min; the other y direction (crown down): 25-28 mm2, centre of mass outside'
-  covers:
-    parts:
-    - R_thigh_roll_flip
-    - R_roll_servo_case_reference
-    - R_knee_ST3025_case
-    - R_roll_upper_horn_reference
-    - R_roll_passive_idler_reference
-    axis_xy_mm:
-    - 55.0
-    - 5.0
-    z_min_mm: 150.0
+- match:
+  - R_roll_STS3250_horn
+  - R_roll_STS3250_shaft
+  - R_roll_STS3250_idler
+  kind: included
+  line: servo-horns-idlers
+  name: Servo horns and idlers (supplied with each servo)
+  make_buy: included
+  quantity: 3
+  notes: 'Come in the STS3250 box: the horn, the output shaft (the STEP''s shaft less the horn, it turns with the horn) and the idler of the
+    right hip-roll servo, its own STEP members (build_upper_hip_connectors.py roll-flip-cad); listed so every CAD part has a line.
+    screws: the idler''s -y face takes 3 of its 4 holes: STS3250.idler-y.3 lies on the path of the case''s rear stub through the rear arm''s
+    stub slot and is dropped (rf5_stub_slot, connector_screws.json); its centre hole (idler-y.centre.1) takes no body screw
+    (mount_hole_faces_with_unused_holes 2 per side, final-candidate 2026-11-30).'
+  fit_classes:
+    R_roll_STS3250_shaft:
+      class: press
+      doc: the horn sits on the shaft's spline (0.0 mm; the STEP's 8.2 mm3 spline overlap is cut out of the shaft)
   section: Hip
-- match: L_thigh_shell_back
-  kind: printed
-  line: print:L_thigh_shell_back
-  name: L_thigh_shell_back
-  make_buy: make
-  quantity: 1
-  process:
-    printer: Bambu X2D
-    material: Bambu ABS
-    material_source: 'designer 2026-11-22: body shell material by data sheet values (Bambu TDS): impact first (2.1 mm walls that take falls),
-      then heat margin to the 70 C servo case (HDT 0.45 / 1.8 MPa 87 / 84 C: +17 / +14 C; PETG Basic 69 / 65: -1 / -5, PETG-CF 74 / 68: +4 / -2),
-      printability on the enclosed X2D, mass (1.05 g/cm3), moisture; ABS keeps PETG Basic''s notched X-Y Charpy (21.5 vs 21.6 kJ/m2) at 54 % of
-      its Z impact (7.4 vs 13.6) and 84 % of its density'
-    up: +y
-    up_source: 'mirror of R_thigh_shell_back (x mirror keeps +y); designer 2026-11-20 (roll-flip hip fix): the split rim (y 8.3) on the bed, the
-      only flat face. Four directions compared with run.py --process up=... (bed, overhang, small_features, slicer; Bambu PETG-CF, .cache/work/cad-speed/checks/hip-fix-shell-up*):
-      rim down: bed 193 / 192 mm2 in 2 islands, centre of mass 21 mm inside the contact hull, support 5.1 / 4.3 g mostly under the inner crown
-      (outer skin support-free), 63 / 52 min; up +z / -z: 0 / 17 mm2 of bed contact with the centre of mass 12-13 mm outside it (a 57 mm tall
-      thin shell would tip), support 1.0 g, 39 / 33 min; the other y direction (crown down): 25-28 mm2, centre of mass outside'
+- match:
+  - L_roll_STS3250_horn
+  - L_roll_STS3250_shaft
+  - L_roll_STS3250_idler
+  kind: included
+  line: servo-horns-idlers
+  name: Servo horns and idlers (supplied with each servo)
+  make_buy: included
+  quantity: 3
+  notes: 'Come in the STS3250 box: the horn, the output shaft (the STEP''s shaft less the horn, it turns with the horn) and the idler of the
+    left hip-roll servo, its own STEP members (build_upper_hip_connectors.py roll-flip-cad); listed so every CAD part has a line.
+    screws: the idler''s -y face takes 3 of its 4 holes: STS3250.idler-y.3 lies on the path of the case''s rear stub through the rear arm''s
+    stub slot and is dropped (rf5_stub_slot, connector_screws.json); its centre hole (idler-y.centre.1) takes no body screw
+    (mount_hole_faces_with_unused_holes 2 per side, final-candidate 2026-11-30).'
+  fit_classes:
+    L_roll_STS3250_shaft:
+      class: press
+      doc: the horn sits on the shaft's spline (0.0 mm; the STEP's 8.2 mm3 spline overlap is cut out of the shaft)
   section: Hip
 assembly:
   steps:
@@ -1059,10 +1263,10 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - right_leg:p007
+    - right_leg:s064
     status: designer
     derived: 'hip order (lead 2026-11-20, roll-flip designer): Stage 5 goes onto the ST3025 output wheel face along -x (its land seats on the
-      wheel face x 61.0, the 4 wheel screws run along x from the plate''s outer face); the roll servo is not in yet'
+      wheel face x 61.0, the 4 wheel screws run along x from the plate''s outer face); the roll servo is not in yet; after the hip piece (pelvis_form.bom.yaml right_leg:p040, 2026-11-28), which goes up over the case before Stage 5, and its two mount screws (right_leg:s064), driven from below while the leg is not on'
   - id: right_leg:p013
     subassembly: right_leg
     part:
@@ -1118,7 +1322,7 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - left_leg:p007
+    - left_leg:s064
     status: seeded
     derived: 'mirror of right_leg p08 (R_ <-> L_, x negated): hip order (lead 2026-11-20, roll-flip designer): Stage 5 goes onto the ST3025 output
       wheel face along -x (its land seats on the wheel face x 61.0, the 4 wheel screws run along x from the plate''s outer face); the roll servo
@@ -1172,304 +1376,347 @@ defects:
 - id: voxel-shells
   kind: no_scripted_step
   parts:
-  - center_front_shell
-  - center_back_shell
   - '*_foot_boot_shell'
   - '*_foot_boot_heel_shell'
   - '*_foot_sole_shell'
-  - '*_thigh_shell_front'
-  - '*_thigh_shell_back'
-  state: Regenerable by script (ape-proportions/shells.py voxel sweep + marching cubes; leg/thigh_shell.py; ape-proportions/build.py) but mesh
-    only by method. The STL prints; the B-rep checks screen them as closed meshes.
+  state: Regenerable by script (ape-proportions/shells.py voxel sweep + marching cubes; ape-proportions/build.py) but mesh only by method. The
+    STL prints; the B-rep checks screen them as closed meshes. (The thigh shells, listed here until 2026-11-29, are no voxel shells (a lofted
+    spline skin with manifold3d booleans); their own mesh-only defect is in robot/body/leg/thigh_shell.bom.yaml.)
   fix: Not a recreation defect. A native STEP needs a B-rep shell method (offset surface or loft of sections) instead of voxels (large); only
     worth it if a check or a supplier needs B-rep.
   effort: large (optional)
 config:
-  # robot/body/leg/build_upper_hip_connectors.py module constants (moved 2026-11-24)
+  # robot/body/leg/build_upper_hip_connectors.py --roll-flip: the robot configuration of the roll-flip Stage 4 (H-cage thigh)
+  # and Stage 5 (hip pitch to roll) connectors (owner D-12 / D-13, M-hh3cae, M-fkyw37, M-zm6qeg): joint frame, mating faces
+  # of the bought actuators, member dimensions, clearances, hole / sleeve / screw choices, print directions and the poses the
+  # parts must clear. Construction internals (one CAD operation's offsets and fillets, relief cuts, the old r2 cradle frame,
+  # sampling) stay in the script (owner rule 2026-11-24; reviewed 2026-11-28, Idle T-zqs8fr). Frame: the current assembly
+  # frame of the right leg (shell-pass manifest), mm; the left parts mirror x.
+  # --- joint frame and the turned roll case
   RF_AX:
     value: 56.0
-    doc: 'roll axis (current frame): along y through (x 56, z 190)'
+    unit: mm
+    doc: Hip roll axis, x of the line along y it runs on (the STS3250 shaft).
   RF_AZ:
     value: 190.0
-    doc: 'roll axis (current frame): along y through (x 56, z 190)'
-  RF_R2_AX:
-    value: 64.0
-    doc: the same axis in this builder's r2 frame (old Stage 5 cradle data below)
+    unit: mm
+    doc: Hip roll axis, z of the line along y it runs on.
   RF_TURN_DEG:
     value: -90.0
-  RF_Y_F_IN:
-    value: -8.8
-    doc: front ear face, sleeve clamp, plate outer face
-  RF_Y_F_CLAMP:
-    value: -10.8
-    doc: front ear face, sleeve clamp, plate outer face
-  RF_Y_F_OUT:
-    value: -11.75
-    doc: front ear face, sleeve clamp, plate outer face
-  RF_Y_R_IN:
-    value: 23.2
-    doc: rear ear face, sleeve clamp, plate outer face
-  RF_Y_R_CLAMP:
-    value: 25.2
-    doc: rear ear face, sleeve clamp, plate outer face
-  RF_Y_R_OUT:
-    value: 25.2
-    doc: rear ear face, sleeve clamp, plate outer face
-  RF_RIB:
-    value: 2.0
-    doc: outward rib on both plates below RF_RIB_TOP (outside the arms' sweep)
-  RF_RIB_F:
-    value: 1.2
-    doc: 'front rib (H-cage): plate + rib = 4.15 + 0.2 from the defined M2 hole opening'
-  RF_RIB_TOP:
-    value: 176.0
-    doc: '(3.9 mm deep): an M2x8 then engages 3.15 mm with the tip 0.75 short of the bottom'
-  RF_RIB_LIFT:
-    value: 0.5
-    doc: rib bottom this far above the plate's lower edge (flush, the edge bevel met the rib ends in
-  RF_ARM_F:
-    value: [-15.3, -14.1, -12.1]
-    doc: '0.07 mm2 faces and 0.09-0.21 mm edges) Old thigh arm layers and horn / idler bolt circle. The Stage 5 arms now follow the defined holes and screw lengths (rf5_screws: front y -16.6 .. -11.6, rear 25.0 .. 30.4); these values stay as the arm faces the committed thigh-shell skin was fitted around (thigh_shell.py arm_hub_points / station_hull: RF_ARM_F/R with RF_ARM_THICKEN). out, clamp, in'
-  RF_ARM_R:
-    value: [25.35, 27.35, 28.55]
-    doc: in, clamp, out
+    unit: deg
+    doc: Turn of the roll case about its own shaft (Ry, URDF sign) that hangs it from the thigh (roll flip, owner D-12 / M-zm6qeg roll motor in the thigh).
   RF_PITCH_HUB:
     value: [2.0, 219.0]
-    doc: hip pitch axis (y, z); ST3025 output wheel face at x 63.0
-  RF_PLATE_X:
-    value: [63.0, 71.0]
-  RF_PITCH_HUB_R:
-    value: 12.6
-    doc: 'pitch-wheel hub: the dia 10 anvil disc of each wheel sleeve stays on the part'
-  RF_ROLL_HUB_R:
-    value: 12.4
-    doc: roll horn / idler hub of the arms (was 10.8), same reason
-  RF_FRONT_HUB_TOP:
-    value: 201.45
-    doc: front arm hub top inboard of the neck (yaw-link column at hip pitch -90)
-  RF_ROLL_CENTRE_R:
-    value: 3.2
-    doc: 'front arm centre hole: horn screw head (was 4.2), keeps the anvil discs on material'
-  RF_ROLL_CENTRE_R_REAR:
-    value: 3.3
-    doc: 'rear arm centre hole: 0.3 mm radial clearance to the case''s rear stub (r 3.0); 3.6 left'
-  RF_ARM_THICKEN:
-    value: 1.5
-    doc: '1.15 mm webs to the idler sleeve bores (walls check: under two lines of the 0.6 nozzle) Stage 5 arms grow outward (away from the thigh) beyond the old 3.2 mm layers'
-  RF_WING_TOP:
-    value: 220.0
-    doc: top of the Stage 5 plate wings at the arm layers (was z_low + 7.5)
-  RF_CLEAR_R:
-    value: 18.0
-    doc: Stage 5 stays outside this radius about the roll axis where the case can swing
-  RF_KNEE_KEEP:
-    value: [20.0, 42.9, -16.5, 30.0, 155.5, 162.8]
-    doc: '(rotated case corners reach r 16.0; 2 mm clearance) box of the current thigh kept: end-block end only, above the'
-  RF_KNEE_AXIS:
-    value: [4.0, 123.0]
-    doc: 'old C047 cheek bores (z <= 154.35); the cheek below is new; top at the block''s crossbar top (162.8), not 0.2 mm above it (no 0.2 mm ledges) Knee ST3025 (R_knee_ST3025_case, axis along x through y 4, z 123): its medial face is the plane x 33.15 (case y -6..14, top z 153). Screw sites = the case model''s threaded M2 holes that open on that face (dia 1.6, modelled thread from x 33.15 to 37.65): the two upper corner holes and the three holes on a 7 mm radius about (y 4, z 143). The motor refit''s "far group" (16 mm circle about (4, 143)) only matches dia 2.0 holes inside the case, behind its 2.35 mm medial wall (x 35.5..37.3); a screw there meets solid wall, so the cheek no longer has those four holes.'
-  RF_KNEE_FACE_X:
-    value: 33.15
-    doc: clamping face of the cheek = the knee case's medial face
-  RF_KNEE_SLIT_X1:
-    value: 34.175
-    doc: medial wall of the end block's knee-case pocket (x; the motor-refit thigh's value)
-  RF_END_X0:
-    value: 31.0
-    doc: medial face of the kept end block (and of the motor-refit cheek)
-  RF_CHEEK_X0:
-    value: 29.0
-    doc: medial face of the new cheek (4.15 mm thick; roll-stall bending); the screw heads seat
-  RF_CHEEK_Y:
-    value: [-6.5, 14.5]
-    doc: 'in spot faces at rf_med_seat_x(), the mirror of the lateral seat (owner 2026-11-20) cheek width below the knee case top: case y -6..14 plus 0.5 mm'
-  RF_CHEEK_Z0:
-    value: 139.5
-    doc: cheek lower edge (lowest screw hole edge z 141.8)
-  RF_NUT_POCKET_H:
-    value: 2.6
-    doc: 'Shell posts: (x, z), tip y (the shell boss sits on it), nut y (make_captive_nut_pocket centre: the pocket spans RF_NUT_POCKET_H from 0.10 behind it towards the tip). The nut sits behind a solid wall at the tip (the pocket used to open through the tip, so under pull-off the nut left with the shell): moved RF_POST_NUT_SHIFT deeper (front, rear). The rear shift is smaller: the rear screw bore cannot go deeper than y 26.0 (the rear ear-boss key pocket floor at y 25.5 overlaps the bore''s edge in x), and a full nut plus a tip margin needs >= 3.2 mm of bore beyond the nut''s near face. The insertion slot of each pocket opens upward (+z) through the post top, into free space above the post.'
-  RF_POST_NUT_SHIFT:
-    value: [2.6, 1.6]
-    doc: 'rear 1.60 (was 2.00): the bore beyond the nut ends RF_POST_BORE_FREE past the nut face, and'
-  RF_POST_BORE_FREE:
-    value: 3.2
-    doc: 'its blind end then keeps 1.32 mm (was 0.5, under one line) over the rear key pocket floor bore beyond the nut''s tip-side face: a full nut (2.4) + point (0.5) + tip margin (0.3)'
-  RF_POST_BORE_INTO_PLATE:
-    value: 1.0
-    doc: 'front posts: the screw bore runs this far into the plate (was 0.2 short of its outer face):'
-  RF_PLATE_Z0:
-    value: 153.4
-    doc: 'H-cage (owner 2026-11-19: the 0.15 mm plate-to-arm gaps will not hold for printed parts and hand assembly; the 4 upper roll-case screws go; "an H connector with a 90 deg rotation in the middle", 2 + 2 screws on each actuator). roll case: its 2 lower ear screws per y face (z 161 front, 157.25 rear); plates cut back under the swept Stage 5 arms; knee case: 2 medial + 2 lateral screws, joined to the plates by an outboard wall on the roll case''s outboard end and a bridge over the knee case top to the lateral cheek. The two wings mirror each other about the knee case''s mid-plane (owner 2026-11-20 "why not make it symmetric the wings of the H?"): medial holes case+z.4 / .5 and lateral holes case-z.1 / .2 are all at (y -3 / 11, z 143); both cheeks seat the heads in dia RF_SPOT_D spot faces at the same stack from the case face (the lateral one, set by the shell), so all four are one screw. Every screw has a steel sleeve; the screw sites are the defined holes of connector_screws.json (rf_defined_holes), threads and lengths come from screw_plan.py. plate / rib / walls lower edge: knee case top (z 153) + 0.4, so the knee case (with the'
-  RF_CASE_END_X:
-    value: 68.36
-    doc: shin on its output) slides in along y between the cheeks turned roll case's outboard end face
-  RF_OUT_WALL_X:
-    value: [68.6, 73.6]
-    doc: outboard wall on that face (0.24 mm off it); reaches 0.45 mm into the lateral cheek
-  RF_PLATE_TOP:
-    value: 177.0
-    doc: '(x 73.15 ..): a 73.0 face left a 0.15 mm slit beside the bridge (49 MPa FEM peak) top of the H-cage plates and both end walls (owner 2026-11-20: the plates reached up'
-  RF_BRIDGE_Z1:
-    value: 159.0
-    doc: '(plate inner face, wall face, shared top) under the 3D bevel, which crashed OCC bridge over the knee case top: z RF_PLATE_Z0 .. this, outboard wall -> lateral cheek'
-  RF_KNEE_LAT_FACE_X:
-    value: 73.15
-    doc: knee case's lateral face = clamping face of the lateral cheek
-  RF_LAT_CHEEK_X1:
-    value: 79.4
-    doc: lateral cheek block before rf_lat_cheek_section() cuts its outer side
-  RF_SHELL_CLEAR:
-    value: 0.42
-    doc: cage to the blue thigh shell's inner wall (same link, static; lead 2026-11-20; 0.5 until
-  RF_LAT_BAND:
-    value: [147.5, 1.8]
-    doc: '2026-11-22 left the flat knee cheeks 1.17 / 1.18 mm = 1.9 lines under the heads, 0.42 gives >= 1.24 = 2 lines of the 0.6 nozzle; knee screws M2x5 keep 3.25 of the 3.0 reference): the lateral cheek stays inside the committed shell skin (thigh_shell.SURF) minus WALL + this (no flare at the knee end: the cage gives way, not the shell) Lateral knee cheek, flat (owner 2026-11-22: "the outside has a weird sloped part, what is the reason for that?"; it was the cheek trimmed to the shell envelope, which narrows toward the knee). Now a constant XZ section along y: the outer face is the vertical plane of the head seats (rf_lat_seat_x()) up to RF_LAT_BAND[0], a straight 45 deg chamfer out by RF_LAT_BAND[1] (a band of constant section stiffening the cheek''s top, where it hangs from the bridge), vertical again, and a straight 45 deg chamfer back in to the outboard wall''s outer face (RF_OUT_WALL_X[1]) at the bridge top RF_BRIDGE_Z1 (self-supporting for print up -z; it stays under the outboard window, z 160). Every corner of the section stays inside the shell envelope (rf_lat_cheek_envelope_margin()); no lateral spot faces (the face is the seat). (z where the outward chamfer starts: above the dia 8 press-tip landing about the'
-  RF_LAT_HEAD_K:
-    value: 1.3
-    doc: 'screws at z 143; chamfer leg / band thickness over the seat plane, mm; FEM-sized) head height of the lateral screws (ISO 7380-1-style M2 button head, assumption):'
-  RF_SPOT_D:
-    value: 8.0
-    doc: 'the head seats in a dia RF_SPOT_D spot face so its top stays inside the envelope = the press tool''s heated tip (press_lib TIP_D): flat landing for pressing the sleeve'
-  RF_SHIN_CHAMFER:
-    value: 2.4
-    doc: 'cheeks'' rear-lower corner (y max, z min): chamfer leg, clear of the shin swept to knee 110'
-  RF_EAR_TEAR_TOP:
-    value: 0.15
-    doc: '(was 3.0: 0.84 / 1.03 mm walls from the rear knee sleeve bores; 2.4 adds 0.42 mm) teardrop roof of the case-ear sleeve bores (r + this; RF5_TEAR_TOP 0.4 left 1.15 mm to the'
-  RF_PRINT_UP:
-    value: [0.0, 0.0, -1.0]
-    doc: 'rear rib''s lower edge, under two lines of the 0.6 nozzle) Stage 4 print direction (part_settings process.up -z): teardrop roofs of the y bores'
+    unit: mm (y, z)
+    doc: Hip pitch axis (along x) through this point; the ST3025 output wheel Stage 5 bolts to.
   RF_ROLL_SWEEP:
     value: [-45.0, 25.0]
-    doc: hip roll the plates leave room for (manifest -30..25; library poses reach -45)
-  RF_YELLOW_MARGIN:
-    value: 1.3
-    doc: plates to the swept Stage 5 arms (the 2D inner fillets of the cut eat ~0.2)
-  RF_NECK_FILLET_ALLOW:
-    value: 0.5
-    doc: the arms' r 5 inner fillet (hub -> neck) reaches below the neck's lower edge z RF_AZ + 2
-  RF_KEY_CLEAR:
-    value: 0.05
-    doc: 'case ear-boss pockets: CAD clearance per side (printers.json hole_offset_mm not'
-  RF_IN_WALL_X:
-    value: [40.4, 43.45]
-    doc: 'measured yet; tune to the coupon). The bosses key the roll torque. inboard wall (outer x = the case-envelope cut, computed: 0.05 past it left micro-edges) on the case''s inboard end face (old Stage 5 deck, turned); 3 mm'
-  RF_OUT_WINDOW:
-    value: [21.0, 13.0]
-    doc: outboard wall window (its lower edge 1 mm above the bridge, 3 mm under the wall top)
-  RF_KEY_CORNER_R:
-    value: 1.0
-    doc: (history) pocket corner radius; the key pockets now have square corners with reliefs
-  RF_BED_EDGE_CHAMFER:
-    value: 0.45
-    doc: 45 deg chamfer on the plates' top inner edges (bed side, on the case-ear faces)
-  RF_KEY_RELIEF_R:
-    value: 0.45
-    doc: dog-bone relief radius at the key pockets' lower corners (about the corner point)
-  RF_KEY_RELIEF_UP_REAR:
-    value: true
-    doc: 'rear pocket: the reliefs run up the side walls (centre r above the corner, the corner on'
-  RF_FLOOR_WINDOW_INSET:
-    value: 2.0
-    doc: 'the circle; T-bone) instead of about the corner: the corner-centred relief came 0.89 mm from the rear lower case-ear sleeve bores below it (x 45.75 / 66.25, z 157.25; walls check 0.90 / 0.69 mm, holes 0.915 mm boss wall), side reliefs leave 1.32 mm windows through the boss-pocket floors, this far inside the boss outline (None: closed)'
-  RF_SLEEVE_R:
-    value: 1.8
-    doc: 304 sleeve dia 3.6 / 2.2 for M2 (as the roll-case sleeves)
-  RF_SLEEVE_BORE_R:
-    value: 1.1
-    doc: 304 sleeve dia 3.6 / 2.2 for M2 (as the roll-case sleeves)
-  RF5_SCREW_L:
-    value: {A13_pitch_horn: 12.0, A9_roll_horn: 8.0, A9_roll_idler: 8.0}
-    doc: 'Stage 5 screw connections (Idle T-sgms6h, screw check hip-screws-s1). Every Stage 5 screw sits at its defined hole (connector_screws.json hip_pitch_to_roll_roll_flip, rf_defined_holes) and its standard length (data/hardware.json) is chosen here; the clamped stack along the hole axis is then the one that gives exactly the hole''s reference engagement: stack = L - point - reference (screw_plan.choose_length''s window), tip margin = depth - reference. pitch wheel: the plate''s inner face reaches down to the wheel face (the tapped face) as a land about the pitch axis, pocketed for the raised hub; the heads seat in counterbores on the outer face (stack 8.55 for M3x12, 2.95 engaged); roll horn / idler: each arm clamps on the horn / idler face (no gap) through a clamp disc about the roll axis and is as thick as its stack there (horn 5.0, idler 5.4: one screw kind, M3x8, for both; horn 2.5 and idler 2.1 engaged = the flange thickness, tip at the flange''s back). Outside the discs the arms keep their old faces (RF_ARM_F / RF_ARM_R with RF_ARM_THICKEN), so the H-cage plates keep their y offset from the swept arm necks and the thigh shell its fit. ISO 7380-1 M3 lengths'
-  RF5_LAND_R:
-    value: 11.0
-    doc: land on the pitch wheel face (wheel face dia ~18.8, overhangs it 1.6 mm, 0.9 mm
-  RF5_HUB_R:
-    value: 4.0
-    doc: above the pitch case face x 60.05); r <= 11.3 keeps it outside RF_CLEAR_R + 0.4 of the roll axis the wheel's raised hub (ST3025 output, r 4.0 up to x 63.0)
-  RF5_HUB_TOP_X:
-    value: 63.0
-    doc: above the pitch case face x 60.05); r <= 11.3 keeps it outside RF_CLEAR_R + 0.4 of the roll axis the wheel's raised hub (ST3025 output, r 4.0 up to x 63.0)
-  RF5_HUB_CLEAR:
-    value: [0.2, 0.3]
-    doc: 'hub pocket clearance: radial, beyond the hub top'
-  RF5_CENTRE_HEAD_X:
-    value: 64.0
-    doc: 'output wheel centre screw: the head (inside the hub''s bore, top at'
-  RF5_CENTRE_ACCESS_R:
-    value: 1.75
-    doc: 'output wheel centre screw: the head (inside the hub''s bore, top at'
-  RF5_CBORE_R:
-    value: 3.05
-    doc: 'most the hub top x 63.0) keeps r 3.25 up to x 64.0, a driver hole r 1.75 runs on through the plate; r 3.25 all through left 0.70 mm webs to the four counterbores (under two lines) counterbore for the M3 button head (dk 5.7: 0.2 radial clearance) on the plate''s'
-  RF5_SLEEVE_R:
-    value: 2.25
-    doc: outer face; 2.2 mm web to the centre driver hole (RF5_CENTRE_ACCESS_R) 304 sleeve dia 4.5 / 3.2 for M3
-  RF5_SLEEVE_BORE_R:
-    value: 1.6
-    doc: outer face; 2.2 mm web to the centre driver hole (RF5_CENTRE_ACCESS_R) 304 sleeve dia 4.5 / 3.2 for M3
-  RF5_HORN_FACE_Y:
-    value: -12.0
-    doc: 'under one line); the necks keep the old faces (H-cage plate, shell clearance). The front head seat lies 0.2 inside the old face: the whole front arm''s outer face moves to it. Measured mating faces (2026-11-20). The defined holes'' "opening" plane is not the face the part rests on: the horn''s outer face is y -12.0 (holes open at -11.6, 0.4 mm into it), the idler''s y 25.25 (holes at 25.0), the ST3025 output wheel face x 61.0 (holes at 60.93..60.96); largest flat face of each shell-pass mesh, the horn mesh matches the official STS3250 model to 0.04 mm RMS. Arms built on the openings made the U 0.65 mm narrower than the horn + idler stack.'
-  RF5_IDLER_FACE_Y:
-    value: 25.25
-    doc: 'under one line); the necks keep the old faces (H-cage plate, shell clearance). The front head seat lies 0.2 inside the old face: the whole front arm''s outer face moves to it. Measured mating faces (2026-11-20). The defined holes'' "opening" plane is not the face the part rests on: the horn''s outer face is y -12.0 (holes open at -11.6, 0.4 mm into it), the idler''s y 25.25 (holes at 25.0), the ST3025 output wheel face x 61.0 (holes at 60.93..60.96); largest flat face of each shell-pass mesh, the horn mesh matches the official STS3250 model to 0.04 mm RMS. Arms built on the openings made the U 0.65 mm narrower than the horn + idler stack.'
+    unit: deg
+    doc: Hip roll range Stage 4's plates leave room for against the swept Stage 5 arms (the declared roll range -45..25, package_complete_leg_hip.bom.yaml).
+  # --- mating faces of the bought parts (measured on the shell-pass models)
+  RF_Y_F_IN:
+    value: -8.8
+    unit: mm
+    doc: Roll case front ear face (y); the front plate's inner (clamping) face.
+  RF_Y_F_OUT:
+    value: -11.75
+    unit: mm
+    doc: Front plate outer face (y) before the rib; plate thickness RF_Y_F_IN - RF_Y_F_OUT = 2.95 mm.
+  RF_Y_R_IN:
+    value: 23.2
+    unit: mm
+    doc: Roll case rear ear face (y); the rear plate's inner (clamping) face.
+  RF_Y_R_OUT:
+    value: 25.2
+    unit: mm
+    doc: Rear plate outer face (y) before the rib; plate 2.0 mm.
+  RF_CASE_END_X:
+    value: 68.36
+    unit: mm
+    doc: Outboard end face (x) of the turned roll case, the face the outboard wall sits on.
+  RF_KNEE_FACE_X:
+    value: 33.15
+    unit: mm
+    doc: Medial face (x) of the knee ST3025 case = clamping face of the medial cheek.
+  RF_KNEE_LAT_FACE_X:
+    value: 73.15
+    unit: mm
+    doc: Lateral face (x) of the knee ST3025 case = clamping face of the lateral cheek.
   RF5_WHEEL_FACE_X:
     value: 61.0
-  RF5_RUN_FIT:
-    value: 0.1
-    doc: free-state gap per side between each arm and the horn / idler face, so the servo +
-  RF5_HUB_RECESS_R:
-    value: 6.8
-    doc: 'horn + idler unit slides into the U (0.20 mm over the 37.25 mm stack covers the printer''s +-0.1 mm on the two inner faces); the screws close it, so the whole arm (inner face and head seat) is built 0.10 further out and the head lands on the nominal seat when clamped (engagement 2.5 / 2.1 mm as before). At 0.10 the inner faces are the old arm faces RF_ARM_F[2] / RF_ARM_R[0] the H-cage and shell were fitted to (no clamp step left on them). Closing it bends each arm about 0.1 mm: about 20-25 N per arm (cantilever estimate, PETG/PAHT-CF E 2.5-4 GPa, neck 10.5 x 5 mm, 17 mm long) and about 8-9 MPa at the neck root; 0.2 mm would double both. hub recess of the plate''s land: the hub (r 4.0) needs r 4.2, which left 0.53 mm webs to'
-  RF5_HUB_FLAT_FILLET:
-    value: 1.5
-    doc: 'the four dia 4.5 sleeve bores (r 7); a larger recess opens into the bores over its depth. r 6.0 met them in 73 deg wedges (walls check 0.02 mm at the knife edge); from r 6.66 the wedge is >= 90 deg: r 6.8 gives 93.5 deg (2.3 mm of the 8.5 mm sleeves lose a 150 deg sector) inside corner of the front hub flat at the neck''s inboard edge (x 60.5, z 201.45):'
-  RF5_REAR_RELIEF_DEG:
-    value: 35.0
-    doc: its slope (deg from horizontal, falling toward the arm's inner face)
-  RF5_REAR_RELIEF_W:
-    value: 0.8
-    doc: the rear chamfer crossed the rear arm's gusset top at x 62.6..63 (the plate's inner face)
-  RF5_PRINT_UP:
-    value: [-1.0, 0.0, 0.0]
-    doc: 'and met the arm''s inner face y RF_ARM_R[0] in a 57 deg knife edge (walls 0.03-0.75 mm by sampling): over x < RF_PLATE_X[0] a counter-chamfer falls from the chamfer this far behind the inner face down to it (a 112 deg ridge, 125 deg at the inner face), cut before the 3D bevel. Screened 2026-11-22 (w 0.6..1.5, 30..55 deg): at 45 deg the bevelled corner with the gusset was a 0.27 mm2 B-spline patch OCC left untriangulated at 0.5 mm; w 0.9..1.5 left a 0.07-0.15 mm slit where the floor meets the gusset''s fillet into the plate face; w <= 0.65 a sub-0.25 mm2 planar face; cut after the bevel, a 0.04 mm2 sliver past x 63 Stage 5 print direction (part_settings process.up -x)'
-  RF5_ARM_CORNER_CHAMFER:
-    value: 3.0
-    doc: 'lower outboard corner of each arm (x RF_PLATE_X[1], z RF_AZ + 2): 45 deg chamfer leg'
-  RF5_ARM_GUSSET:
-    value: 2.5
-    doc: 45 deg gusset leg between each arm's top and the plate's inner face (0 = none); part of the
-  RF5_GUSSET_ENDS_R:
-    value: [1.5, 2.0]
-    doc: 'arm''s XZ profile, both ends rounded tangent (RF5_GUSSET_ENDS_R): a separate prism left a 135 deg concave edge ending on the outer face between two bevelled convex edges, whose corner patch (0.27 mm2 B-spline) OCC could not triangulate (STEP tessellation not closed at any tolerance) 2D fillet radii at the gusset''s foot (convex, x 60.5) and at the plate face (concave)'
-  RF5_TEAR_TOP:
-    value: 0.4
-    doc: 'horizontal sleeve bores: flat-topped teardrop, roof this far above the circle (print up)'
+    unit: mm
+    doc: Face (x) of the hip pitch ST3025 output wheel, the face Stage 5's land clamps on (holes open at 60.93..60.96).
+  RF5_HUB_R:
+    value: 4.0
+    unit: mm
+    doc: Radius of the pitch output wheel's raised hub.
+  RF5_HUB_TOP_X:
+    value: 63.0
+    unit: mm
+    doc: Top (x) of the pitch output wheel's raised hub.
+  RF5_CENTRE_HEAD_X:
+    value: 64.0
+    unit: mm
+    doc: Top (x) of the output wheel's centre screw head inside the hub bore; Stage 5 keeps a r 3.25 pocket up to it.
   RF5_STUB_R:
     value: 3.0
-    doc: 'Rear stub insertion slot (rf5_stub_slot, owner 2026-11-22): the turned case''s rear stub is a disc r 3.0 about the roll axis, y 25.55..25.80 (shell-pass case mesh), 0.45 mm past the rear arm''s inner face (RF5_IDLER_FACE_Y + RF5_RUN_FIT).'
+    unit: mm
+    doc: Radius of the turned roll case's rear stub about the roll axis (shell-pass case mesh).
   RF5_STUB_Y:
     value: 25.8
-    doc: 'Rear stub insertion slot (rf5_stub_slot, owner 2026-11-22): the turned case''s rear stub is a disc r 3.0 about the roll axis, y 25.55..25.80 (shell-pass case mesh), 0.45 mm past the rear arm''s inner face (RF5_IDLER_FACE_Y + RF5_RUN_FIT).'
-  RF5_STUB_CLEAR:
-    value: [0.2, 0.15]
-    doc: slot half width = stub r + [0]; floor [1] beyond the stub tip (0.60 mm deep)
-  RF5_SLOT_FLARE:
-    value: 0.6
-    doc: 'lead-in at the arm''s lower edge: the slot widens this much per side'
-  # robot/body/leg/build_upper_hip_connectors.py module constants (moved 2026-11-24)
-  RF_OLD_FRONT_BOLTS:
-    value: [[35.0, 179.75], [35.0, 200.25], [55.7, 179.75], [55.7, 200.25]]
-    doc: 'Old Stage 5 roll-case cradle (build_stage5_pitch_to_roll, r2 frame): ear bolts (x, z), ear faces (y)'
-  RF_OLD_REAR_BOLTS:
-    value: [[31.25, 179.75], [31.25, 200.25], [55.7, 179.75], [55.7, 200.25]]
-  RF_PITCH_BOLTS:
-    value: [[2.0, 212.0], [2.0, 226.0], [-5.0, 219.0], [9.0, 219.0]]
-  RF_KNEE_SCREWS:
-    value: [[-4.0, 151.0], [12.0, 151.0], [4.0, 150.0], [-3.0, 143.0], [11.0, 143.0]]
-    doc: 'history: the five medial holes the U cradle used'
+    unit: mm
+    doc: Tip (y) of the case's rear stub, 0.45 mm past the rear arm's inner face.
+  # --- Stage 4 (H-cage thigh, owner 2026-11-19 / M-hh3cae: 2 + 2 screws on each actuator)
+  RF_RIB:
+    value: 2.0
+    unit: mm
+    doc: 'Rear ear plate thickening outward: the plate is one flat plate from the case-ear face y RF_Y_R_IN to RF_Y_R_OUT + RF_RIB (design kit: flat members; the rib was a separate 0.5-1.5 mm step until 2026-11-29).'
+  RF_RIB_F:
+    value: 1.2
+    unit: mm
+    doc: 'Front ear plate thickening outward: plate + rib = 4.15 mm along the front ear screws (one flat plate to RF_Y_F_OUT - RF_RIB_F), so an M2x8 engages its case hole 3.15 mm with the tip 0.75 mm short of the bottom.'
+  RF_PLATE_Z0:
+    value: 153.4
+    unit: mm
+    doc: Lower edge (z) of the plates, ribs and walls = knee case top (153) + 0.4, so the knee case with the shin on its output slides in along y between the cheeks.
+  RF_REAR_PLATE_Z0:
+    value: 151.7
+    unit: mm
+    doc: 'Lower edge (z) of the rear ear plate alone, under RF_PLATE_Z0: the knee case enters along +y from the front and stops at y 14, so nothing passes under the rear plate (y 23.2-27.2); 151.7 puts the dia 10 press spacer annulus of the rear case-ear sleeves (z 157.25, its lowest point 152.25) on the plate with the 0.4 edge round below it (support 84.4 -> 92.5 / 92.8 %; 9.2 % of the annulus hung below the old 153.4 edge, 2026-11-30).'
+  RF_PLATE_TOP:
+    value: 177.0
+    unit: mm
+    doc: Top (z) of the plates (the print bed, up -z); above the lower ear screws only the shell posts (top 176.3) and the key pocket walls need material; the end walls stop 1 mm under it.
+  RF_OUT_WALL_X:
+    value: [68.6, 73.6]
+    unit: mm
+    doc: 'Outboard wall (x) on the case''s outboard end face (0.24 mm off it); the plates end in its outer face plane and the lateral knee wing''s bridge leaves it below.'
+  RF_IN_WALL_X:
+    value: [40.4, 43.45]
+    unit: mm
+    doc: 'Inboard wall (x) on the case''s inboard end face, 3 mm (lightened after FEM 2026-11-20 - was 5.4 mm, p95 2.5 MPa at 6 kg x 1.5 g); the plates end in its outer face plane and the medial knee wing''s bridge leaves it below.'
+  RF_IN_WINDOW:
+    value: [22.0, 167.25]
+    unit: mm
+    doc: 'Lightening window of the inboard wall, y size and lower edge z (1 mm above where the medial end block''s slope meets the wall, z 166.25; its top 3 mm under the wall top, corners r 3.5 or less on a low window).'
+  RF_OUT_WINDOW:
+    value: [21.0, 13.0]
+    unit: mm
+    doc: Lightening window of the outboard wall, y and z size (lower edge 1 mm above the bridge, 3 mm under the wall top).
+  RF_BRIDGE_Z1:
+    value: 159.0
+    unit: mm
+    doc: 'Top (z) of both knee wings'' bridges over the knee case (from RF_PLATE_Z0): lateral from the outboard wall, medial from the inboard wall.'
+  RF_CHEEK_Y:
+    value: [-8.8, 16.3]
+    unit: mm
+    doc: 'Knee wing width (y), both wings: the front face flush with the front plate''s inner face (RF_Y_F_IN, the wing runs on in that plane: no slit under 1 mm beside the plate), the rear face clear of the rear plate; the press check''s dia 10 spacer annulus about each knee sleeve (y -3 / 11) lies on the cheek''s case face.'
+  RF_CHEEK_Z0:
+    value: 137.7
+    unit: mm
+    doc: Knee cheek lower edge (z); the knee sleeves at z 143 keep the dia 10 spacer annulus on the cheek (was 139.5, 2026-11-28).
+  RF_LAT_BAND:
+    value: [147.5, 1.8]
+    unit: mm (z, mm)
+    doc: 'Lateral knee cheek, flat (owner 2026-11-22: "the outside has a weird sloped part"): a constant XZ section along y - the head-seat plane up to z [0], a 45 deg chamfer out by [1] (a stiffening band, FEM-sized), vertical, and a 45 deg chamfer back to the outboard wall at the bridge top; every corner inside the shell envelope.'
+  RF_LAT_HEAD_K:
+    value: 1.3
+    unit: mm
+    doc: Head height of the knee screws (ISO 7380-1-style M2 button head, assumption) that sets the lateral head seat inside the shell envelope.
+  RF_SHELL_CLEAR:
+    value: 0.36
+    unit: mm
+    doc: 'Cage to the blue thigh shell''s inner wall (same link, static; lead 2026-11-20); sets the lateral knee cheek''s head-seat plane. 0.42 left the cheek 1.25 mm, which read 1.205-1.21 mm (1.7 mm2 under 2 lines of the 0.6 nozzle) where the rounds of its outer face run in at its lower corners; 0.36 thickens it 0.06 mm (owner 2026-11-30, Idle T-zqs8fr).'
+  RF_SHIN_CHAMFER:
+    value: 2.4
+    unit: mm
+    doc: Chamfer leg of the cheeks' rear-lower corner, clear of the shin swept over the knee range (was 3.0, which left 0.84 / 1.03 mm walls to the rear knee sleeve bores).
+  RF_KEY_CLEAR:
+    value: 0.05
+    unit: mm
+    doc: CAD clearance per side of the case ear-boss key pockets (the bosses key the roll torque); printers.json hole_offset_mm not measured yet, tune to the coupon.
+  RF_KEY_FLOOR_ROOF_DEG:
+    value: 30.0
+    unit: deg
+    doc: 'Rear key pocket''s lower wall as a roof (print up -z): RF_KEY_CLEAR under the ear boss at both corners, falling at this angle from level to the middle (60 deg from vertical, inside PAHT-CF''s 70 deg overhang limit), so it prints without support on the face under the boss (M-92z2jd; flat at 0.05 it took 42.7 mm2 of support there) and the corners keep their walls over the rear lower case-ear sleeve bores (a flat floor 0.5 mm down left 0.90 mm). The front pocket runs out through the plates'' lower edge instead (RF_KEY_OPEN_BELOW_FRONT in the builder).'
+  RF_KEY_RELIEF_R:
+    value: 0.45
+    unit: mm
+    doc: Dog-bone relief radius at the key pockets' lower corners (the bosses' sharp tips stay clear).
+  RF_FLOOR_WINDOW_INSET:
+    value: 2.0
+    unit: mm
+    doc: Lightening windows through the key pocket floors, this far inside the boss outline (null = closed floors and the front screw window instead).
+  RF_POST_XZ:
+    value: [[45.75, 171.5], [66.25, 171.5]]
+    unit: mm (x, z)
+    doc: Thigh shell posts (both plates), at the blue shell's bosses (thigh_shell.py reads them through the builder).
+  RF_POST_R:
+    value: 4.8
+    unit: mm
+    doc: Thigh shell post radius.
+  RF_POST_TIP_Y:
+    value: [-18.35, 31.6]
+    unit: mm
+    doc: Post tips (y, front / rear), the faces the shell bosses sit on.
+  RF_POST_NUT_Y:
+    value: [-15.67, 28.92]
+    unit: mm
+    doc: Captive M3 nut centre (y, front / rear) before RF_POST_NUT_SHIFT.
+  RF_NUT_POCKET_H:
+    value: 2.6
+    unit: mm
+    doc: Captive nut pocket length along the post (the pocket spans it from 0.10 behind the nut centre toward the tip); the insertion slot opens +z through the post top.
+  RF_POST_NUT_SHIFT:
+    value: [2.6, 1.6]
+    unit: mm
+    doc: 'Nut pocket shift deeper into the post (front, rear), so the nut sits behind a solid tip wall (it used to open through the tip and leave with the shell). The rear is smaller: the rear screw bore cannot pass y 26.0 (the rear key pocket floor at 25.5), and the blind end keeps 1.32 mm over that floor.'
+  RF_POST_BORE_FREE:
+    value: 3.2
+    unit: mm
+    doc: 'Rear posts: screw bore beyond the nut''s tip-side face = a full nut (2.4) + point (0.5) + tip margin (0.3).'
+  RF_POST_BORE_INTO_PLATE:
+    value: 1.0
+    unit: mm
+    doc: 'Front posts: the screw bore runs this far into the plate, 5.02 mm beyond the nut, so the front shell screws stay M3x16 with the heads sunk under the sloping skin.'
+  RF_YELLOW_MARGIN:
+    value: 1.4
+    unit: mm
+    doc: 'Plates to the swept Stage 5 arms over RF_ROLL_SWEEP (the cut''s 2D inner fillets eat about 0.2; 1.3 until 2026-11-29, when the outer rib, the only part of the plate the arms overlap in y, stopped 1 mm lower: with the plate one flat thickness 1.3 read 1.286 mm against 1.346 before).'
+  RF_BED_EDGE_CHAMFER:
+    value: 0.7
+    unit: mm
+    doc: '45 deg chamfer on the plates'' top inner edges, the bed outline on the case-ear faces (elephant foot). 0.7, was 0.45 (2026-11-29): it
+      crosses the 0.4 rounds of the key-pocket walls'' top edges, and 0.45 left a 0.057 mm straight edge of the wall between the two (geometry:
+      2 micro-edges); at 0.7 that edge is 0.42 mm.'
+  RF_EAR_TEAR_TOP:
+    value: 0.15
+    unit: mm
+    doc: Flat teardrop roof of Stage 4's horizontal bores (case ear, knee and shell-post sleeve and screw bores), r + this from the axis toward the print direction (0.4 left 1.15 mm to the rear rib's lower edge).
+  RF_PRINT_UP:
+    value: [0.0, 0.0, -1.0]
+    unit: unit vector
+    doc: Stage 4 print direction (its definition entry process.up -z); the teardrop roofs point along it.
+  RF_SLEEVE_R:
+    value: 1.8
+    unit: mm
+    doc: Stage 4 sleeve outer radius (304 sleeve dia 3.6 / 2.2 for M2, design kit).
+  RF_SLEEVE_BORE_R:
+    value: 1.1
+    unit: mm
+    doc: Stage 4 sleeve bore radius (M2).
+  # --- Stage 5 (hip pitch to roll)
+  RF_PLATE_X:
+    value: [63.0, 71.0]
+    unit: mm
+    doc: Stage 5 lateral plate, inner and outer face (x); the outer face is the print bed.
+  RF_ARM_F:
+    value: [-15.3, -14.1, -11.8]
+    unit: mm
+    doc: 'Front arm faces outside the clamp discs (y: out, old clamp, in): the faces the committed thigh-shell skin was fitted around (thigh_shell.py arm_hub_points / station_hull read them with RF_ARM_THICKEN). The inner face is the clamp face: the STS3250 horn face -11.6 less RF5_RUN_FIT 0.2 (was -12.1 = the ST3215 horn face -12.0 less 0.1), so the arm has no sub-mm clamp step (a 0.3 mm disc left a 0.08 mm micro-edge at the hub flat).'
+  RF_ARM_R:
+    value: [25.2, 27.35, 28.55]
+    unit: mm
+    doc: 'Rear arm faces outside the clamp discs (y: in, old clamp, out). The inner face is the clamp face: the STS3250 idler face 25.0 plus RF5_RUN_FIT 0.2 (was 25.35 = the ST3215 idler 25.25 + 0.1).'
+  RF_ARM_THICKEN:
+    value: 1.5
+    unit: mm
+    doc: Stage 5 arms grow outward beyond the old 3.2 mm layers (1.15 mm webs to the idler sleeve bores were under two lines of the 0.6 nozzle).
+  RF_PITCH_HUB_R:
+    value: 12.6
+    unit: mm
+    doc: Pitch-wheel hub radius of the plate (the dia 10 anvil disc of each wheel sleeve stays on the part).
+  RF_ROLL_HUB_R:
+    value: 12.4
+    unit: mm
+    doc: Roll horn / idler hub radius of the arms (was 10.8, same reason); also the clamp disc and head-seat pad radius.
+  RF_FRONT_HUB_TOP:
+    value: 201.9
+    unit: mm
+    doc: 'Front arm hub flat (z) inboard of the neck, clear of the yaw link''s anterior column (set for hip pitch -90, beyond the declared -85); 201.9 (was 201.45) puts the top of the dia 10 press spacer annulus of the upper horn sleeve (z 197, its top 202.0) on the arm: 2.5 % of it was off the flat (2026-11-30).'
+  RF_ROLL_CENTRE_R:
+    value: 3.2
+    unit: mm
+    doc: Front arm centre hole radius (the horn screw head passes; was 4.2), keeps the anvil discs on material.
+  RF_ROLL_CENTRE_R_REAR:
+    value: 3.3
+    unit: mm
+    doc: Rear arm centre hole radius, 0.3 mm radial running clearance to the case's rear stub (r 3.0).
+  RF_WING_TOP:
+    value: 220.0
+    unit: mm
+    doc: Top (z) of the Stage 5 plate wings at the arm layers.
+  RF_CLEAR_R:
+    value: 18.0
+    unit: mm
+    doc: Stage 5 stays outside this radius about the roll axis where the case swings (its turned corners reach r 16.0; 2 mm clearance).
+  RF5_LAND_R:
+    value: 11.0
+    unit: mm
+    doc: Land of the plate on the pitch wheel face (wheel face dia about 18.8; r <= 11.3 keeps it outside RF_CLEAR_R + 0.4 of the roll axis).
+  RF5_HUB_CLEAR:
+    value: [0.2, 0.3]
+    unit: mm
+    doc: Hub pocket clearance of the land, radial and beyond the hub top.
+  RF5_HUB_RECESS_R:
+    value: 6.8
+    unit: mm
+    doc: Hub recess of the land (the hub needs r 4.2, which left 0.53 mm webs to the four dia 4.5 sleeve bores at r 7; from r 6.66 the recess meets the bores at >= 90 deg, r 6.8 gives 93.5 deg).
+  RF5_CENTRE_ACCESS_R:
+    value: 1.75
+    unit: mm
+    doc: Driver hole to the output wheel's centre screw through the plate (r 3.25 all through left 0.70 mm webs to the counterbores).
+  RF5_CBORE_R:
+    value: 3.05
+    unit: mm
+    doc: Counterbore of the pitch screws' M3 button heads (dk 5.7, 0.2 mm radial clearance) in the plate's outer face; 2.2 mm web to the centre driver hole.
+  RF5_SCREW_L:
+    value: {A13_pitch_horn: 12.0, A9_roll_horn: 8.0, A9_roll_idler: 8.0}
+    unit: mm (ISO 7380-1 M3 length per screw group)
+    doc: 'Stage 5 screw lengths (Idle T-sgms6h). Each screw sits at its defined hole (connector_screws.json hip_pitch_to_roll_roll_flip) and the clamped stack is L - point - reference engagement: pitch wheel stack 8.55 (2.95 engaged), roll horn 5.0 and idler 5.4 (2.5 / 2.1 engaged = the flange thickness, M-fkyw37; tip at the flange back).'
+  RF5_RUN_FIT:
+    value: 0.2
+    unit: mm
+    doc: 'Running fit per side between each arm''s inner face and the STS3250 horn / idler face (the defined holes'' openings): the servo unit
+      slides up between the arms (0.40 mm over the 36.6 mm span covers the printer''s +-0.1 mm; the slide fit class, 0.15-0.35 mm). The head
+      seats stay nominal (opening + stack), so in the free state each screw engages its full reference (horn 2.5, idler 2.1 mm, the
+      flanges); tightened, each arm closes the 0.2 mm (about 40-50 N per arm, 16-18 MPa at the neck root, scaled from 0.1 mm) and the screw''s
+      point goes 0.2 mm further past the flange (room behind it to the case: horn 1.8 mm, idler 1.2 mm, point 0.5 mm). The design kit''s
+      SEAT_FIT is 0.1 mm per side: this is the departure, so the fit sits inside the slide band (0.1 read 0.05 mm under it).'
   RF5_REAR_CHAMFER_YZ:
     value: [[31.5, 210.49], [22.0, 216.75], [19.5, 224.5]]
-    doc: 'the flat cut it sharp (FEM peak 81-98 MPa there) Rear top corner of the plate wing vs the torso''s center_back_shell over hip pitch -58..45 x yaw -30..30 (pitch-link frame, 2026-11-20 envelope sampled at 0.5 deg pitch, 2.5 deg yaw: its lower edge z 222.9 / 219.1 / 217.4 / 216.8 / 215.5 / 214.3 / 213.3 / 212.3 at y 21 / 21.5 / 22.5 / 23.5 / 25.5 / 27.5 / 28.5 / 30): two flat chamfers 0.8 mm under it'
+    unit: mm (y, z)
+    doc: Rear top corner of the plate wing, two flat chamfers 0.8 mm under the torso's center_back_shell swept over hip pitch -58..45 x yaw -30..30 (2026-11-20 envelope).
+  RF5_ARM_CORNER_CHAMFER:
+    value: 3.0
+    unit: mm
+    doc: 45 deg chamfer leg at each arm's lower outboard corner (x RF_PLATE_X[1], z RF_AZ + 2).
+  RF5_ARM_GUSSET:
+    value: 2.5
+    unit: mm
+    doc: 45 deg gusset leg between each arm's top and the plate's inner face (FEM hot spot of the roll stall; 0 = none).
+  RF5_STUB_CLEAR:
+    value: [0.2, 0.15]
+    unit: mm
+    doc: 'Rear stub insertion slot (owner 2026-11-22): half width = stub radius + [0], floor [1] beyond the stub tip.'
+  RF5_TEAR_TOP:
+    value: 0.4
+    unit: mm
+    doc: Flat teardrop roof of Stage 5's horizontal sleeve bores, r + this toward the print direction.
+  RF5_PRINT_UP:
+    value: [-1.0, 0.0, 0.0]
+    unit: unit vector
+    doc: Stage 5 print direction (its definition entry process.up -x); the teardrop roofs point along it.
+  RF5_SLEEVE_R:
+    value: 2.25
+    unit: mm
+    doc: Stage 5 (and shell post) sleeve outer radius (304 sleeve dia 4.5 / 3.2 for M3, design kit).
+  RF5_SLEEVE_BORE_R:
+    value: 1.6
+    unit: mm
+    doc: Stage 5 sleeve bore radius (M3).
+  # --- both
+  RF_EDGE_ROUND:
+    value: [0.40, 0.75]
+    unit: mm (convex, concave)
+    doc: '3D edge rounds of both connectors (design kit: r_outer convex, r_inner concave), all rounded together by rf_round (then at half and a quarter of the radius where OCC refuses); the edges with a job stay sharp (rf_edge_classifier: bed, mating faces, press lands, bore floors, captive nut seats).'

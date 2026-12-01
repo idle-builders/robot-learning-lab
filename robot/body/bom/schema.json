@@ -809,6 +809,123 @@
     "fit_classes": {
      "type": "object"
     },
+    "edges": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "Sharp edges with a job (owner 2026-11-30, M-444xnf: the edges check counts them as intended, context, by reason; only edges without a job are findings). Rule parameters (defaults in robot/body/checks/data/part_settings.json _defaults.edges): first_layers_mm (edges wholly within this height of the bed along process.up; default the first layer), mate_mm, concave_mate_mm, press_land_plane_mm, press_land_margin_mm, bore_max_radius_mm, bore_min_span_deg, pocket_hardware_kinds and pocket_mm (edges wholly inside the box of such hardware on the part's link, grown by pocket_mm: a captive nut's pocket). Declared: sharp_ok_near_parts (sharp edges in contact with these parts), sharp_ok_regions [{centre_mm, radius_mm, why}] and sharp_ok_boxes [{lo_mm, hi_mm, why}] (manifest frame; why = the reason it is reported under, e.g. captive_nut_pocket).",
+     "properties": {
+      "sharp_ok_near_parts": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "sharp_ok_regions": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "centre_mm",
+         "radius_mm"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "centre_mm": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "radius_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+         },
+         "why": {
+          "type": "string"
+         }
+        }
+       }
+      },
+      "first_layers_mm": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "mate_mm": {
+       "type": "number",
+       "minimum": 0
+      },
+      "concave_mate_mm": {
+       "type": "number",
+       "minimum": 0
+      },
+      "press_land_plane_mm": {
+       "type": "number",
+       "minimum": 0
+      },
+      "press_land_margin_mm": {
+       "type": "number",
+       "minimum": 0
+      },
+      "bore_max_radius_mm": {
+       "type": "number",
+       "minimum": 0
+      },
+      "bore_min_span_deg": {
+       "type": "number",
+       "minimum": 0
+      },
+      "sharp_ok_boxes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "lo_mm",
+         "hi_mm"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "lo_mm": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "hi_mm": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "why": {
+          "type": "string"
+         }
+        }
+       }
+      },
+      "_doc": {
+       "type": "string"
+      },
+      "pocket_mm": {
+       "type": "number",
+       "minimum": 0
+      },
+      "pocket_hardware_kinds": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    },
     "covers": {
      "type": [
       "array",

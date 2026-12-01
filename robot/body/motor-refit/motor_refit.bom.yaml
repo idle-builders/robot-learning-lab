@@ -110,30 +110,9 @@ parts:
       length_mm: 3.2
     supplier: unknown
     part_number: unknown
-  - line: sleeve:3.3x2.1x7.6
-    name: 304 steel compression sleeve 3.3 x 2.1 x 7.6 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.3
-      inner_dia_mm: 2.1
-      length_mm: 7.6
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:4.1x3.2x4.2
-    name: 304 steel compression sleeve 4.1 x 3.2 x 4.2 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.1
-      inner_dia_mm: 3.2
-      length_mm: 4.2
-    supplier: unknown
-    part_number: unknown
+  notes: 'Since the pelvis core replaced the centre shells (T-zqs8fr, 2026-11-29) the cradle''s STEP holds 6 sleeves: pelvis_cradle.py
+    (pelvis-cradle) drops the old front shell''s two post-tab sleeves 3.3 x 2.1 x 7.6 (inside the core tools) and the old back shell''s
+    low-screw sleeve 4.1 x 3.2 x 4.2 (RETIRED_SLEEVES); they left this list with them.'
   section: Waist / pelvis
 - match: original_profile_head_skin_v23
   kind: printed
@@ -142,31 +121,17 @@ parts:
   make_buy: make
   quantity: 1
   section: Neck / head
-- match: L_roll_servo_case_reference
-  kind: purchased
-  line: servo:Feetech-STS3250-strong-tier
-  name: Feetech STS3250 (strong tier)
-  make_buy: buy
-  quantity: 1
-  supplier: Feetech
-  part_number: ST-3250-C001
-  notes: 'Grouped by the manifest motor field (same parts as the generated line). Feetech is the maker; no single seller recorded. supplier from
-    robot/model/motor-map/motor-map.json (tiers.strong.part: "sellers also list C002"; price_basis names AliExpress and OpenELAB listings) and
-    robot/actuators/catalog.yaml (feetech-sts3250-c001).'
-  heat_source:
-    kind: servo_case
-  section: Hip
 - match:
-  - L_roll_upper_horn_reference
-  - L_roll_passive_idler_reference
   - R_hip_pitch_ST3025_output
   - L_hip_pitch_ST3025_output
   kind: included
   line: servo-horns-idlers
   name: Servo horns and idlers (supplied with each servo)
   make_buy: included
-  quantity: 4
-  notes: Come in the servo box; listed so every CAD part has a line.
+  quantity: 2
+  notes: 'Come in the servo box; listed so every CAD part has a line. screws: the output''s centre hole (ST3025.horn+z.centre.1) takes
+    no body screw: it is the horn screw''s, which comes with the servo, under the Stage 5 plate''s centre hole (mount_hole_faces_with_unused_holes
+    1 per side, final-candidate 2026-11-30).'
   section: Hip
 - match:
   - R_knee_ST3025_output
@@ -279,19 +244,37 @@ parts:
 - match:
   - R_hip_pitch_ST3025_case
   - L_hip_pitch_ST3025_case
+  kind: purchased
+  line: servo:Waveshare-ST3025-fast-leg-tier
+  name: Waveshare ST3025 (fast-leg tier)
+  make_buy: buy
+  quantity: 2
+  supplier: Waveshare
+  part_number: 24702 (ST3025; Feetech ST-3025-C002)
+  material: Waveshare ST3025 (Feetech ST-3025-C002) official STEP
+  notes: 'The hip pitch servos (split 2026-11-28 from the knee cases, which share the line, so each section lists its own). supplier from
+    robot/model/motor-map/motor-map.json (tiers.fast-leg: part, sku). screws: 3 of the 7 holes of the horn-end face (case+z) carry the
+    yaw bracket plate''s PA2x4 (A14_front) and none of the 4 on case-z: the bracket grips the case on its horn-end face only (the kit
+    departure in hip_yaw_screws.bom.yaml); the bracket''s FEM at heavy 6 kg x 1.5 g reads a min p99 strength ratio of 1.56
+    (mount_hole_faces_with_unused_holes 2 per case, final-candidate 2026-11-30). gaps / static_audit: the vendor STEP''s case and output
+    overlap by 1.13 / 0.63 mm3 (R / L, the output''s bearing seat) at standing; the servo''s own two members, not a design overlap.'
+  heat_source: &id001
+    kind: servo_case
+  section: Hip
+- match:
   - R_knee_ST3025_case
   - L_knee_ST3025_case
   kind: purchased
   line: servo:Waveshare-ST3025-fast-leg-tier
   name: Waveshare ST3025 (fast-leg tier)
   make_buy: buy
-  quantity: 4
+  quantity: 2
   supplier: Waveshare
   part_number: 24702 (ST3025; Feetech ST-3025-C002)
   material: Waveshare ST3025 (Feetech ST-3025-C002) official STEP
   notes: 'Grouped by the manifest motor field (same parts as the generated line). supplier from robot/model/motor-map/motor-map.json (tiers.fast-leg:
     part, sku).'
-  heat_source: &id001
+  heat_source:
     kind: servo_case
   section: Hip
 - match:
@@ -507,7 +490,9 @@ assembly:
       out, 347.709 mm3); back to the end (covers last; an earlier reorder had moved it forward)'
   - id: right_leg:p005
     subassembly: right_leg
-    part: R_hip_pitch_ST3025_case
+    part:
+    - R_hip_pitch_ST3025_case
+    - R_hip_pitch_ST3025_output
     direction:
     - 0.0
     - 0.0
@@ -518,18 +503,6 @@ assembly:
     derived: 'graph order, fastened distance 3 from the base; direction: mean screw direction of 3 screw(s) joining it to placed parts (R_A14_front_PA2x4_0,
       R_A14_front_PA2x4_1, R_A14_front_PA2x4_2), head to tip when the part carries the head, else reversed; direction searched (six axes vs the
       seeded [1.0, 0.0, 0.0]): path contact 60.0 -> 0.0 mm out, seat released True -> True, max overlap 4485.5 -> 0.0 mm3'
-  - id: right_leg:p007
-    subassembly: right_leg
-    part: R_hip_pitch_ST3025_output
-    direction:
-    - -1.0
-    - 0.0
-    - 0.0
-    after:
-    - right_leg:s006
-    status: seeded
-    derived: 'graph order, fastened distance 4 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (R_hip_pitch_ST3025_case),
-      snapped to the nearest axis'
   - id: right_leg:p016
     subassembly: right_leg
     part: R_knee_ST3025_case
@@ -595,7 +568,9 @@ assembly:
       snapped to the nearest axis'
   - id: left_leg:p005
     subassembly: left_leg
-    part: L_hip_pitch_ST3025_case
+    part:
+    - L_hip_pitch_ST3025_case
+    - L_hip_pitch_ST3025_output
     direction:
     - 0.0
     - 0.0
@@ -607,24 +582,13 @@ assembly:
       of 3 screw(s) joining it to placed parts (R_A14_front_PA2x4_0, R_A14_front_PA2x4_1, R_A14_front_PA2x4_2), head to tip when the part carries
       the head, else reversed; direction searched (six axes vs the seeded [-1.0, 0.0, 0.0]): path contact 60.0 -> 0.0 mm out, seat released True
       -> True, max overlap 4485.3 -> 0.0 mm3'
-  - id: left_leg:p007
-    subassembly: left_leg
-    part: L_hip_pitch_ST3025_output
-    direction:
-    - 1.0
-    - 0.0
-    - 0.0
-    after:
-    - left_leg:s006
-    status: seeded
-    derived: 'mirror of right_leg p07 (R_ <-> L_, x negated): graph order, fastened distance 4 from the base; direction: no screw to placed parts:
-      toward the centroid of placed neighbours (R_hip_pitch_ST3025_case), snapped to the nearest axis'
   - id: left_leg:p010
     subassembly: left_leg
     part:
-    - L_roll_servo_case_reference
-    - L_roll_upper_horn_reference
-    - L_roll_passive_idler_reference
+    - L_roll_STS3250_case
+    - L_roll_STS3250_horn
+    - L_roll_STS3250_shaft
+    - L_roll_STS3250_idler
     direction:
     - -0.0
     - 0.0
@@ -632,9 +596,9 @@ assembly:
     after:
     - left_leg:s009
     status: seeded
-    derived: 'mirror of right_leg p09 (R_ <-> L_, x negated): hip order (lead 2026-11-20, roll-flip designer): the roll servo with its horn and
-      idler as one unit rises into the Stage 5 U from below (+z): the arms'' inner faces are 0.10 mm clear of the horn / idler faces per side
-      (running fit), the screws close it; the case''s rear stub (r 3.0, 0.45 proud of the rear arm face) runs up a 0.6 mm insertion slot in the
+    derived: 'mirror of right_leg p09 (R_ <-> L_, x negated): hip order (lead 2026-11-20, roll-flip designer): the STS3250 roll servo with its
+      horn, shaft and idler as one unit rises into the Stage 5 U from below (+z): the arms'' inner faces are RF5_RUN_FIT 0.2 mm clear of the
+      horn / idler faces per side (running fit), the screws close it; the case''s rear stub (r 3.0) runs up a 0.6 mm insertion slot in the
       rear arm (2026-11-22)'
   - id: left_leg:p016
     subassembly: left_leg

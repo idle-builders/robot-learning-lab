@@ -1,5 +1,5 @@
 """fem: static FEM of every scoped part that has a per-part FEM setup (its body definition's `fem` block, else data/part_settings.json -> part -> fem). One mesher, one solver
-(fem_core), run along the part's decided print direction (process.up; --fem-variant studied_axes: the stored layer_normal_axes). Per part, material and layer-normal axis: p99 / peak von Mises, p99 layer tension, strength ratios (in-plane and across layers), max displacement per load case."""
+(fem_core; a part without a native STEP is meshed from its closed surface mesh), run along the part's decided print direction (process.up; --fem-variant studied_axes: the stored layer_normal_axes). Per part, material and layer-normal axis: p99 / peak von Mises, p99 layer tension, strength ratios (in-plane and across layers), max displacement per load case."""
 from __future__ import annotations
 
 import json
@@ -28,8 +28,8 @@ def run(ctx):
         if not s:
             continue
         mats, lns = FC.setup_materials(ctx, n, s), FC.layer_normals(ctx, n, variant)
-        if "native_step" not in ctx.parts[n]:
-            skipped[n] = "no native STEP in this manifest"
+        if "native_step" not in ctx.parts[n] and FC.surface_stl(ctx, n) is None:
+            skipped[n] = "no native STEP and no closed mesh in this manifest"
             continue
         if not mats or not lns:
             skipped[n] = "no material" if not mats else "no layer normal (no print direction, no layer_normal_axes)"

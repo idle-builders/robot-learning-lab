@@ -16,8 +16,10 @@ generators:
   rebuild: false
   outputs:
   - artifacts/robot/body/leg/complete_leg_hip_combined
-  notes: 'Section builder: the body rebuild links its outputs read-only and does not rerun it (command recorded by the BOM migration from the
-    producer table; confirm before running).'
+  notes: 'Section builder: the body rebuild links its outputs read-only and does not rerun it. It cannot rerun as it is (2026-11-28): its
+    inputs artifacts/robot/body/leg/{combined,upper_hip_truss_box,upper_hip_topopt}/cad-manifest.json are on no disk and in no bucket
+    index, and their builders are gone; the retained outputs (parts.json, cad-manifest.json, assembly-with-full-shell.glb, parts/) are
+    the source the assembly and ape-proportions read.'
 # Joint ranges of the legs: the single source of these ranges (owner 2026-11-23). The assembler writes them into the body
 # manifest, the checks sweep them and the dashboard moves the CAD over them (robot/body/bom/bom_config.py). Change a range here.
 joints:
@@ -46,17 +48,41 @@ joints:
   range_deg: [-20.0, 20.0]
   doc: Ankle roll, accepted range.
 config:
-  # robot/body/leg/package_complete_leg_hip.py module constants (moved 2026-11-24)
+  # robot/body/leg/package_complete_leg_hip.py: the robot configuration of the packaged section (part colours, print
+  # orientation and process, materials). Its construction internals (the V16 part names it replaces, the stage selection,
+  # the V16 baseline masses, mesh tolerances, viewer opacities) stay in the script (owner 2026-11-24; reviewed 2026-11-28).
   STAGE_COLORS:
     value: {stage1_shin: [42, 138, 184, 255], stage2_ankle_coupler: [28, 164, 142, 255], stage3_foot_monocoque: [212, 134, 52, 255], stage4_thigh: [64, 156, 212, 255], stage5_hip_pitch_to_roll: [228, 118, 68, 255], stage6_hip_yaw_to_pitch: [46, 178, 136, 255], sleeve: [215, 222, 230, 255]}
+    unit: rgba
+    doc: Display colour of each stage's printed connector and of the steel sleeve sets packaged with them.
   PRINT_ORIENTATIONS:
     value: {stage1_shin: YZ Cheek / Oblique Bed (layer normal Z/X), stage2_ankle_coupler: YZ Oblique Arch Bed (layer normal X), stage3_foot_monocoque: XY Flat Sole Bed (layer normal Z), stage4_thigh: YZ Medial Cheek Bed (layer normal X), stage5_hip_pitch_to_roll: XY Corridor Bridge Bed (layer normal Z), stage6_hip_yaw_to_pitch: YZ Lateral Wall / XY Top Deck Bed (layer normal X)}
+    unit: text
+    doc: Print bed orientation of each stage's connector, written into its manifest entry and BOM line.
+  PART_COLORS:
+    value: {actuator_fallback: [165, 174, 184, 255], captive_nut: [220, 185, 75, 255], shell_screw: [210, 218, 226, 255], shell_cover: [231, 222, 201, 255], foot_sole: [120, 115, 110, 255]}
+    unit: rgba
+    doc: Display colour of the other parts packaged here - a V16 part without its own colour, the captive M3 nuts and M3x8 screws of the thigh and shin shell mounts, the leg hard covers and foot boot shells, and the foot soles.
+  HARD_COVER_MATERIAL:
+    value: PETG / polycarbonate hard-shell cover (bolted to integrated M3 captive-nut mounts)
+    unit: text
+    doc: Material of the thigh and shin hard covers packaged here.
+  SLEEVE_MATERIAL:
+    value: {manifest: 304 Stainless Steel compression sleeves (7.85 g/cm3), bom: 304 Stainless Steel}
+    unit: text
+    doc: Material of each stage's compression sleeve set, in its manifest entry and on its BOM line (its mass is the sleeve STEP volume x 7.85 g/cm3, written by the builder of the stage).
+  PRINT_PROCESS:
+    value: 0.4 mm hardened steel nozzle, 0.20 mm layer height, 4 perimeters, 100% rectilinear/gyroid dense structural walls
+    unit: text
+    doc: Print setup of the stage connectors, written into their manufacturing note.
   # robot/body/leg/common.py module constants (moved 2026-11-24)
   MATERIALS:
     value: {Al5052_H32: Aluminium 5052-H32, Al6061_T6: Aluminium 6061-T6, Steel_Sleeve: Steel 304 sleeve}
+    unit: materials.json entry
     doc: Material of each FEM / mass key of this section's scripts that is not a printed part, as its entry in robot/body/checks/data/materials.json (values there). Printed parts take their declared material (bom_config.material / mass_kg; PRINTED_MATERIAL for study-family parts no definition claims); the 1.22 g/cm3 PAHT-CF dry / wet and PETG-CF keys were removed 2026-11-25 (no datasheet entry, wet has none at all).
   PRINTED_MATERIAL:
     value: Bambu PAHT-CF
+    unit: materials.json entry
     doc: Material of the printed parts this section's scripts write that no definition entry claims (truss_box / topopt study families); a
       claimed part takes its entry's process.material. Density and FEM constants from robot/body/checks/data/materials.json.
     decision: legacy-materials 2026-11-25 (was the legacy 1.22 g/cm3 PAHT-CF entry)
