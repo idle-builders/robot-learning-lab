@@ -619,64 +619,148 @@ def build_stage1(holes, pitch_holes):
 
 S3 = "R_upper_arm_yaw_to_elbow_combined"
 HORN_R = 10.0                          # STS3250 horn disc radius (STEP solid 11: x -35.5 .. -15.5 about x -25.5)
-S3_ROCKER_R = 3.1                      # rocker-screw head pocket in the stage 3 pad (M3 button head dk 5.7)
 HORN_SLEEVE_L = 2.49                   # pitch / yaw horn sleeves: 2.5 + DIN 433 washer 0.5 = stack 3.0 -> M3x6 ISO 7380 engages
                                        # the horn's 2.5 mm thread past its 0.5 mm point
 HORN_WASHER = (3.0, 1.6, 0.5)          # DIN 433 M3 washer 6 x 3.2 x 0.5 (r outer, r inner, t) on each horn sleeve
 HORN_FACE_OFF = 0.005                  # printed faces and sleeve ends stand this far off the STS3250 horn face (its face is
                                        # not quite plane: flush read as 0.7 mm3 of overlap)
-HORN_CBORE_R = 3.35                    # washer + head counterbore above the sleeve (washer r 3.0, button head r 2.85)
+# Stage 3 (T-rvhrzk, owner M-n2y24r / M-hxqn3w; spec .cache/work/stage3-spec): an I (the column) between a hub on the yaw
+# horn and an inverted U clamping the elbow case. Body frame, R side, mm; t = depth below the yaw horn face.
+S3_HUB_R, S3_IN_R = 13.0, 10.5         # hub / column top: outer radius, hollow radius (washers reach r 10.0)
+S3_PLATE_T = HORN_FACE_OFF + HORN_SLEEVE_L   # hub plate t 0.005 .. 2.495: the yaw horn sleeves' length, washers on its underside
+S3_BAND_T = 5.0                        # the column meets the hub at this depth
+S3_HUB_TOP = 0.4                       # hub top beyond the horn disc (r > HORN_R): 0.4 below the horn face, as today (the yaw
+                                       # case's face is 1.7 above the horn face plane beyond r 11: 2.1 mm clear); a pad r HORN_R
+                                       # seats on the horn face (HORN_FACE_OFF)
+S3_COL = dict(x=(118.9, 153.85), y=(-15.15, 9.0), r=(3.0, 3.0, 8.0, 7.0), z0=255.0)   # column bottom section at the plate
+                                       # underside, corner radii -x-y, +x-y, +x+y, -x+y (+y corners > 3 mm: the lower cover).
+                                       # Owner M-sxgpsj: flush with the plate on -x / -y, one wall, no rim: on -x the column is
+                                       # the wall (the plate's face stays 0.8 mm inside it); on -y it starts 0.8 mm inside the
+                                       # plate's face and leans out through it about 2 mm up (the plate's -y face runs on to the cheek)
+S3_WALL = 2.5                          # column wall (the hollow is the section offset -2.5, run through the plate)
+S3_PLATE = dict(x=(119.2, 156.43), y=(-15.95, 9.95), z=(255.0, 259.76))   # clamp plate; underside 0.13 mm off the case top
+S3_PLAN = [(119.7, -15.95), (156.43, -15.95), (156.43, 9.95), (128.0, 9.95), (128.0, 2.5), (122.5, 2.5), (119.7, -1.0)]
+S3_PLAN_R = {0: 4.0, 3: 1.0}                 # plate plan above its underside: the +y rim ends at x 128; medial of it the plate stays
+                                       # inside the column's r 7 corner (blended into it, M-sxgpsj; no rim, clear of the cover)
+S3_SLOPE = ((150.5, 9.95, 259.76), (156.43, 5.0, 259.76), (156.43, 9.25, 254.4))   # lateral +y corner: one sloped facet
+                                       # through the plate's plan chamfer at its top, down the cheek (no ledge) 1.1 mm clear of
+                                       # the PA2x10_4 sleeve; the lower cover is trimmed locally to clear it (M-5r76hh)
+S3_CHEEK_X = (153.43, 156.43)          # lateral cheek: inner face (spacer end) .. outer face (washer seat, the bed)
+S3_CHEEK_R = 28.0                      # cheek bottom: arc about the elbow axis (CRADLE_RELIEF_R), its corners rounded S3_ARM_R
+S3_ARM_R = 3.0
+S3_ROOT_R = 1.5                        # cheek-to-plate root (2D, in the U section)
+S3_PANEL = dict(x=154.33, y=(-12.24, 6.24), z=249.47, gap=0.1, r=1.0)   # the elbow case's raised -y panel (measured on the
+                                       # placed STS3250 case): the cheek's inner face is pocketed 0.1 mm off it
+S3_CREASE = (0.75, 1.0)                # column-plate crease on +x / +y (convex, concave): the +y rim is 1.0 .. 1.9 mm
+S3_EDGE_R = 0.4                        # every other edge
+S3_ROCKER_R = 3.25                     # yaw rocker M3x6 head (dk 5.7) passes clear through the hub plate (never clamped)
+S3_ELBOW = ("STS3250.case-y.4", "STS3250.case-y.3")   # the case -y upper pair (y -13.25 / 7.25, z 252.51; PA2x10_2 / _4)
+S3_M2_SLEEVE_L = 2.99                  # stock 3.2 x 2.2 x 3 less 0.01: x 153.44 .. 156.43 (flush with the washer seat)
+S3_SPACER = (152.43, 153.43)           # arm_shell's 1.0 spacer between the case face and the cheek (unchanged)
+STAGE3_REPORT = {}
 
 
-def _manifest_step(name):
-    from build123d import import_step
-    sys.path.insert(0, str(ROOT))
-    from infra.storage.blob_store import ensure
-    p = next(q for q in json.loads(MANIFEST.read_text())["parts"] if q["name"] == name)
-    return import_step(str(ensure(ROOT / p["native_step"])))
+def build_stage3(Ts):
+    """Stage 3 (upper arm: yaw horn -> elbow case), rebuilt from design-kit pieces and rounded while it is built:
 
-
-def rebuild_stage3(Ts):
-    """Stage 3 (upper arm, built upstream by ape-proportions on the old C047 yaw horn mesh) on the STS3250 yaw horn: that
-    horn's face is 0.4 mm lower (toward the case) than the mesh's, so the bracket stood 0.4 mm off it. A pad disc
-    (r HORN_R about the yaw axis) fills the gap from the horn face into the bracket, with the horn-screw sleeve bores and
-    the rocker head pocket cut through it; the yaw-horn sleeves run on to the horn face. Returns (part, sleeves, gap)."""
+      hub and  one smooth loft from the rounded-rectangle bottom section (S3_COL, 1 mm inside the plate) through the
+      column   circle r S3_HUB_R at S3_BAND_T (normal to the yaw axis) to the same circle at the horn face, top rim rounded
+      clamp    the inverted U in (x, z): plate S3_PLATE + lateral cheek S3_CHEEK_X, root rounded in 2D, extruded along y;
+               cut to the cheek's arc r S3_CHEEK_R about the elbow axis (corners rounded in 2D), to the plan outline S3_PLAN
+               above the plate underside, the cheek's outer +y edge chamfered, its inner face pocketed over the case panel
+      hollow   the column section offset -S3_WALL, from below the plate through r S3_IN_R at S3_BAND_T to the hub plate's
+               underside (its rim rounded): the screw heads go in from below
+    fused, unified, the column-plate crease rounded S3_CREASE, every other edge S3_EDGE_R; then the cutters: the 4 yaw horn sleeve bores
+    and the rocker bore (teardrops, apex toward print up -x), the 2 elbow case sleeve bores along x (vertical in print,
+    45 deg entry chamfer on the bed face x S3_CHEEK_X[1]); the rocker bore's underside mouth filleted G_MOUTH_R, sleeve
+    seats sharp. Returns (part, sleeves, sites, spacers)."""
+    import build123d as bd
     sys.path.insert(0, str(ROOT / "robot/body/fastening"))
     import interfaces as I
+    defs = json.loads(I.DEFS.read_text())["motors"]["STS3250"]
     T = Ts[("R_", "yaw", "horn")]; R, t = T[:3, :3], T[:3, 3]
-    a = R @ np.array([0.0, 1.0, 0.0])                       # out of the horn face
-    c = R @ np.array([-25.5, 9.2, 0.0]) + t                 # horn face centre
-    holes = [R @ np.array(h["opening_mm"], float) + t
-             for h in json.loads(I.DEFS.read_text())["motors"]["STS3250"]["mount_holes"] if h["member"] == "horn"]
-    s3 = largest(_manifest_step(S3))
-    slv = list(_manifest_step(S3 + "_steel_sleeves").solids())
-    # the gap: from the horn face to stage 3 along the axis at the hole circle
-    import trimesh
-    v, f = s3.tessellate(0.02, 0.1)
-    m = trimesh.Trimesh([(q.X, q.Y, q.Z) for q in v], f)
-    gap = min(_gap_to(m, o, a, r=(2.6, 3.4), reach=3.0) + SLEEVE_CASE_GAP for o in holes)
-    near, keep = [], []
-    for so in slv:
-        bb = so.bounding_box(); ctr = np.array([(bb.min.X + bb.max.X) / 2, (bb.min.Y + bb.max.Y) / 2, (bb.min.Z + bb.max.Z) / 2])
-        d = [np.linalg.norm((ctr - o) - ((ctr - o) @ a) * a) for o in holes]
-        (near if min(d) < 0.5 else keep).append((so, holes[int(np.argmin(d))]))
-    if not (0.05 < gap < 1.0) or len(near) != 4:
-        raise RuntimeError(f"stage 3 on the yaw horn: gap {gap:.3f} mm, {len(near)} sleeves on the horn holes (expected ~0.4, 4)")
-    pad = occ_cyl(tuple(c + a * HORN_FACE_OFF), tuple(c + a * (gap + 0.3)), HORN_R)
-    cut = [occ_cyl(tuple(o - a), tuple(o + a * (gap + 1.0)), M3_SLEEVE[0]) for o in holes]
-    cut.append(occ_cyl(tuple(c - a), tuple(c + a * (gap + 1.0)), S3_ROCKER_R))
-    part = largest(_bool("fuse", s3, [largest(_bool("cut", pad, cut))]))
-    # the horn sleeves: horn face .. HORN_SLEEVE_L, a counterbore above for the DIN 433 washer and the head (the old ones
-    # ran 3.6 mm from the bracket face, under 1 mm washers modelled inside them)
-    sleeves = [so for so, _ in keep]
-    tops = []
-    for so, o in near:
-        vv, _ = so.tessellate(0.05, 0.3)
-        tops.append(float(max((np.array([q.X, q.Y, q.Z]) - o) @ a for q in vv)))
-        sleeves.append(sleeve(tuple(o + a * HORN_FACE_OFF), tuple(o + a * (HORN_FACE_OFF + HORN_SLEEVE_L)), *M3_SLEEVE))
-    cb = [occ_cyl(tuple(o + a * (HORN_FACE_OFF + HORN_SLEEVE_L)), tuple(o + a * (max(tops) + 3.0)), HORN_CBORE_R) for _, o in near]
-    part = largest(_bool("cut", part, cb))
-    return part, sleeves, gap
+    a = R @ np.array([0.0, 1.0, 0.0])                       # out of the horn face, down into stage 3
+    H = R @ np.array([-25.5, 9.2, 0.0]) + t                 # horn face centre
+    horn = [(h["hole_id"], R @ np.array(h["opening_mm"], float) + t) for h in defs["mount_holes"] if h["member"] == "horn"]
+    n = -a; w = np.array([0.0, 1.0, 0.0]) - a[1] * a; w /= np.linalg.norm(w); v = np.cross(w, n)
+    Yf = np.eye(4); Yf[:3, 0], Yf[:3, 1], Yf[:3, 2], Yf[:3, 3] = v, w, n, H          # yaw-local (v, w, n) at the horn face
+    up = np.array([-1.0, 0.0, 0.0]); up_vw = (float(up @ v), float(up @ w))         # print up -x, in the horn plane
+    Tc = Ts[("R_", "elbow", "case")]
+    o_c, a_c = (np.array(q, float) for q in defs["output_axis"])
+    E = Tc[:3, :3] @ o_c + Tc[:3, 3]                        # a point on the elbow axis (along x)
+    elbow = {h["hole_id"]: Tc[:3, :3] @ np.array(h["opening_mm"], float) + Tc[:3, 3] for h in defs["mount_holes"]
+             if h["hole_id"] in S3_ELBOW}
+    YZ = np.eye(4); YZ[:3, 0], YZ[:3, 1], YZ[:3, 2] = (0, 1, 0), (0, 0, 1), (1, 0, 0)  # sketch (y, z), extruded along x
+    z0, z1 = S3_PLATE["z"]; x0, x1 = S3_PLATE["x"]; y0, y1 = S3_PLATE["y"]; cx0, cx1 = S3_CHEEK_X
+    # 1-2. hub and column: one smooth loft from the column's bottom section (S3_COL) through the circle r S3_HUB_R at
+    # S3_BAND_T to the same circle at the horn face (normal to the yaw axis): the hub band (t 0 .. S3_BAND_T, within 0.1 mm
+    # of a cylinder) runs into the column without a crease (a revolved band left one whose convexity changes round the
+    # axis, which OCC cannot fillet); its top rim rounded 1.0. The hollow: the section offset -S3_WALL from under the plate
+    # to S3_BAND_T, then r S3_IN_R up to the hub plate's underside (its rim rounded 0.4: the washers reach r 10.0)
+    pl = lambda tt: bd.Plane(origin=tuple(H + tt * a), x_dir=tuple(v), z_dir=tuple(n))  # noqa: E731
+    def section(off, z):
+        (a0, a1), (b0, b1) = S3_COL["x"], S3_COL["y"]
+        f = KC._sketch([(a0 + off, b0 + off), (a1 - off, b0 + off), (a1 - off, b1 - off), (a0 + off, b1 - off)],
+                       {i: r - off for i, r in enumerate(S3_COL["r"])})
+        return (bd.Pos(0, 0, z) * f).outer_wire()
+    circ = lambda r, tt: bd.Wire([bd.Edge.make_circle(r, pl(tt))])  # noqa: E731
+    tdep = lambda m: float((m - H) @ a)  # noqa: E731
+    rad = lambda m: float(np.linalg.norm((m - H) - ((m - H) @ a) * a))  # noqa: E731
+    col = bd.Solid.make_loft([section(0.0, S3_COL["z0"]), circ(S3_HUB_R, S3_BAND_T), circ(S3_HUB_R, S3_HUB_TOP)])
+    col = KC.round_edges(col, 1.0, where=lambda m: tdep(m) < S3_HUB_TOP + 0.01, what="stage 3 hub rim")
+    pad = KC.revolved(tuple(H), a, [(0, HORN_FACE_OFF), (HORN_R, HORN_FACE_OFF), (HORN_R, S3_HUB_TOP + 0.5), (0, S3_HUB_TOP + 0.5)],
+                      rounds={1: 0.3})
+    col = KC.unify(largest(_bool("fuse", col, [pad])))
+    hollow = bd.Solid.make_loft([section(S3_WALL, z0 - 1.0), circ(S3_IN_R, S3_BAND_T), circ(S3_IN_R, S3_PLATE_T)])
+    hollow = KC.round_edges(hollow, 0.4, where=lambda m: tdep(m) < S3_PLATE_T + 0.01, what="stage 3 hollow roof")
+    # 3. clamp: inverted U (x, z) along y, cut to the cheek arc (y, z), the plan outline, the cheek chamfer and panel pocket
+    U = KC.extrude_y(KC._sketch([(x0, z1), (x1, z1), (x1, 240.0), (cx0, 240.0), (cx0, z0), (x0, z0)], {4: S3_ROOT_R}), y0, y1)
+    arc = (bd.Rectangle(y1 - y0, 40.0, align=(bd.Align.MIN, bd.Align.MIN)).moved(bd.Location((y0, 230.0)))
+           - bd.Pos(E[1], E[2]) * bd.Circle(S3_CHEEK_R)).faces()[0]
+    arc = KC.transformed(KC.extrude_z(KC.fillet_2d(arc, S3_ARM_R, r_inner=S3_ARM_R), x0 - 1.0, x1 + 1.0), YZ)
+    keep = largest(_bool("fuse", KC.extrude_z(KC._sketch(S3_PLAN, S3_PLAN_R), z0, z1 + 1.0), [KC.box(x0 - 5, x1 + 5, y0 - 5, y1 + 5, 230.0, z0)]))
+    P1, P2, P3 = (np.array(q, float) for q in S3_SLOPE)
+    su = (P2 - P1) / np.linalg.norm(P2 - P1); sn = np.cross(P2 - P1, P3 - P2); sn /= np.linalg.norm(sn); sw = np.cross(sn, su)
+    Ms = np.eye(4); Ms[:3, 0], Ms[:3, 1], Ms[:3, 2], Ms[:3, 3] = su, sw, sn, P1
+    cham = largest(_bool("common", KC.transformed(KC.box(-30.0, 40.0, -40.0, 40.0, 0.0, 30.0), Ms), [KC.box(x0, x1 + 5, y0, y1 + 5, 230.0, z1)]))
+    p = S3_PANEL; g = p["gap"]
+    pk = KC.extrude_z(KC.rounded_rect(p["y"][0] - g, p["y"][1] + g, 230.0, p["z"] + g, p["r"]), cx0 - 1.0, p["x"] + g)
+    pk = KC.transformed(KC.round_edges(pk, G_POCKET_R, where=lambda m: m[2] > p["x"] + g - 0.01, what="stage 3 panel pocket"), YZ)
+    clamp = largest(_bool("cut", largest(_bool("common", U, [arc, keep])), [cham, pk]))
+    # 4. fuse, hollow, round
+    body = KC.unify(largest(_bool("cut", largest(_bool("fuse", col, [clamp])), [hollow])))
+    crease = lambda m: abs(m[2] - z1) < 0.05 and x0 + 0.3 < m[0] < x1 - 0.3 and y0 + 0.3 < m[1] < y1 - 0.3 and rad(m) > S3_IN_R + 1.0  # noqa: E731
+    body, left0 = _round_each(body, S3_CREASE[0], S3_CREASE[1], where=crease, what="stage 3 creases")
+    body, left = _round_each(body, None, S3_EDGE_R, what="stage 3 concave edges")
+    body, left2 = _round_each(body, S3_EDGE_R, None, what="stage 3 convex edges")
+    STAGE3_REPORT["edges_not_rounded_mm"] = left0 + left + left2
+    # 5. cutters
+    cut, sleeves, sites, spacers = [], [], [], []
+    nb0, nb1 = 1.0, -(S3_PLATE_T + 1.0)                     # yaw-local n: 1 mm above the horn face .. 1 mm under the plate
+    for lab, o in horn + [("rocker", H)]:
+        q = (np.linalg.inv(Yf) @ np.append(o, 1.0))[:3]
+        r = S3_ROCKER_R if lab == "rocker" else M3_SLEEVE[0]
+        cut.append(KC.transformed(KC.extrude_z(KC.teardrop(q[0], q[1], r, up=up_vw, tip_r=TEAR_TIP_R), nb1, nb0), Yf))
+        if lab != "rocker":
+            pa, pb = o + a * HORN_FACE_OFF, o + a * S3_PLATE_T
+            sleeves.append(sleeve(tuple(pa), tuple(pb), *M3_SLEEVE)); sites.append(dict(hole=lab + " (yaw)", clamp=pa, head_face=pb))
+    case = sts_case_mesh(Tc)
+    for lab in S3_ELBOW:
+        o = elbow[lab]; ch = M2_SLEEVE[0] + BED_CHAMFER + 1.0; L = cx1 + 1.0 - (S3_SPACER[0])
+        cut.append(KC.revolved((cx1 + 1.0, o[1], o[2]), (-1, 0, 0), [(0, 0), (ch, 0), (M2_SLEEVE[0], ch - M2_SLEEVE[0]),
+                                                                    (M2_SLEEVE[0], L), (0, L)]))
+        pa, pb = np.array([cx1 - S3_M2_SLEEVE_L, o[1], o[2]]), np.array([cx1, o[1], o[2]])
+        e = np.array([S3_SPACER[0], o[1], o[2]])
+        g = _gap_to(case, np.array([S3_SPACER[1], o[1], o[2]]), (-1.0, 0.0, 0.0)) - (S3_SPACER[1] - S3_SPACER[0])
+        sleeves.append(sleeve(tuple(pa), tuple(pb), *M2_SLEEVE)); spacers.append((lab, np.array([S3_SPACER[1], o[1], o[2]]), e, round(g, 3)))
+        sites.append(dict(hole=lab + " (elbow)", clamp=e, head_face=pb, spacer_mm=S3_SPACER[1] - S3_SPACER[0], spacer_to_case_mm=round(g + SLEEVE_CASE_GAP, 3)))
+    part = largest(_bool("cut", body, cut))
+    part, left3 = _round_each(part, G_MOUTH_R, G_MOUTH_R, where=lambda m: rad(m) < 4.65 and tdep(m) > S3_PLATE_T - 0.05,
+                              what="stage 3 rocker bore mouth")         # the yaw sleeve bores (seats) start at r 4.75
+    STAGE3_REPORT["edges_not_rounded_mm"] += left3
+    STAGE3_REPORT.update(horn_face_centre=np.round(H, 3).tolist(), horn_axis_into_part=np.round(a, 5).tolist(),
+                         elbow_axis_point=np.round(E, 3).tolist(), volume_mm3=round(part.volume, 1))
+    return part, sleeves, sites, spacers
 
 
 def yaw_pt(v, w, n):
@@ -775,6 +859,29 @@ def _round(sh, convex_r, concave_r, where=None, what="solid", ladder=(1.0, 0.67,
 
 
 STAGE2_REPORT = {}
+
+
+def _round_each(sh, convex_r, concave_r, where=None, what="solid"):
+    """_round, and where OCC cannot round the edges together, edge by edge (each at its radius x 1, 0.67, 0.5): returns
+    (solid, midpoints of the edges left sharp)."""
+    try:
+        return _round(sh, convex_r, concave_r, where=where, what=what), []
+    except RuntimeError:
+        pass
+    left, tried = [], set()
+    for want, r in ((False, concave_r), (True, convex_r)):
+        while r is not None and len(tried) < 300:
+            es = [e for e, cv in _sharp(sh, where) if cv == want and tuple(np.round(KC.edge_mid(e), 2)) not in tried]
+            if not es:
+                break
+            k = tuple(np.round(KC.edge_mid(es[0]), 2)); tried.add(k)
+            for f in (1.0, 0.67, 0.5):
+                out = _fillet(sh, [(es[0], f * r)])
+                if out is not None:
+                    sh = out; break
+            else:
+                left.append([float(q) for q in k])
+    return sh, left
 
 
 def build_stage2(T, holes, mounts=None, mount_spec=None):
@@ -1086,8 +1193,8 @@ def build():
     s2, s2_slv, s2_sites, s2_spacers = build_stage2(T, holes, design, dict(SS.MOUNTS, NUT=SS.NUT))
     print(f"stage 2 built ({time.time() - t0:.1f} s): {s2.volume:.0f} mm3, valid {s2.is_valid}", flush=True)
     servos = build_servos(Ts)
-    s3, s3_slv, s3_gap = rebuild_stage3(Ts)
-    print(f"stage 3 on the STS3250 yaw horn ({time.time() - t0:.1f} s): pad {s3_gap:.3f} mm, valid {s3.is_valid}", flush=True)
+    s3, s3_slv, s3_sites, s3_spacers = build_stage3(Ts)
+    print(f"stage 3 built ({time.time() - t0:.1f} s): {s3.volume:.0f} mm3, valid {s3.is_valid}", flush=True)
     print(f"servos placed ({time.time() - t0:.1f} s): {len(servos)} STS3250 members", flush=True)
     rows = {}
     for side, f in (("R_", lambda s: s), ("L_", mirror_x)):
@@ -1102,7 +1209,7 @@ def build():
         nm = servo_name(s, j, m)
         rows[nm] = _export(nm, shapes)
         rows[nm].update(material="Feetech STS3250 STEP member " + m)
-    sites = {"stage1": s1_sites, "stage2": s2_sites}
+    sites = {"stage1": s1_sites, "stage2": s2_sites, "stage3": s3_sites}
     for v in sites.values():
         for s in v:
             s["clamp"] = np.round(s["clamp"], 3).tolist(); s["head_face"] = np.round(s["head_face"], 3).tolist()
@@ -1115,7 +1222,9 @@ def build():
                             kept="today's 4 pitch sleeves (dia 4.5 x 3.3, x 82.625..85.0) and 4 yaw-saddle sleeves (dia 3.5 x 2.4)"),
                roll_case_spacers_R=[dict(label=lab, p0=np.round(a, 4).tolist(), p1=np.round(e, 4).tolist(), to_case_mm=g)
                                     for lab, a, e, g in s2_spacers],
-               cover_mounts_R=design, stage2=STAGE2_REPORT, parts=rows, seconds=round(time.time() - t0, 1),
+               elbow_case_spacers_R=[dict(label=lab, p0=np.round(a, 4).tolist(), p1=np.round(e, 4).tolist(), to_case_mm=g)
+                                     for lab, a, e, g in s3_spacers],
+               cover_mounts_R=design, stage2=STAGE2_REPORT, stage3=STAGE3_REPORT, parts=rows, seconds=round(time.time() - t0, 1),
                source=dict(path=_rel(__file__), sha256=_sha(__file__)))
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "cad-manifest.json").write_text(json.dumps(rep, indent=1) + "\n")

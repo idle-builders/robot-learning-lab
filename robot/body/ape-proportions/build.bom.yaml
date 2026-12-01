@@ -426,15 +426,15 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.5x2.4x3
-    name: 304 steel compression sleeve 3.5 x 2.4 x 3 mm (outer x inner x length)
-    quantity: 6
+  - line: sleeve:3.2x2.2x3
+    name: 304 steel compression sleeve 3.2 x 2.2 x 3 mm (outer x inner x length)
+    quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.5
-      inner_dia_mm: 2.4
+      outer_dia_mm: 3.2
+      inner_dia_mm: 2.2
       length_mm: 3.0
     supplier: unknown
     part_number: unknown
@@ -658,15 +658,15 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.5x2.4x3
-    name: 304 steel compression sleeve 3.5 x 2.4 x 3 mm (outer x inner x length)
-    quantity: 6
+  - line: sleeve:3.2x2.2x3
+    name: 304 steel compression sleeve 3.2 x 2.2 x 3 mm (outer x inner x length)
+    quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.5
-      inner_dia_mm: 2.4
+      outer_dia_mm: 3.2
+      inner_dia_mm: 2.2
       length_mm: 3.0
     supplier: unknown
     part_number: unknown

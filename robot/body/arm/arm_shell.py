@@ -300,6 +300,23 @@ def fore_mounts(body):
     return out
 
 
+S3_RELIEF_CLEAR = 0.3                  # cover to stage 3 (the checks' running clearance)
+S3_RELIEF_ZONE = dict(x=(150.0, None), z=(249.0, None))   # x .. stage 3's outer face + clear, z .. its plate top + clear
+
+
+def _s3_relief():
+    """The cover's cutter at stage 3's lateral +y corner: stage 3's corner block (x <= cheek outer face, y <= plate +y face,
+    z <= plate top, each + S3_RELIEF_CLEAR) behind its sloped facet offset S3_RELIEF_CLEAR, in S3_RELIEF_ZONE (manifold)."""
+    c = S3_RELIEF_CLEAR
+    x1, y1, z1 = SC.S3_CHEEK_X[1] + c, SC.S3_PLATE["y"][1] + c, SC.S3_PLATE["z"][1] + c
+    blk = _mf(trimesh.creation.box(bounds=[[S3_RELIEF_ZONE["x"][0], -20.0, S3_RELIEF_ZONE["z"][0]], [x1, y1, z1]]))
+    P1, P2, P3 = (np.array(q, float) for q in SC.S3_SLOPE)
+    u = (P2 - P1) / np.linalg.norm(P2 - P1); n = np.cross(P2 - P1, P3 - P2); n /= np.linalg.norm(n); w = np.cross(n, u)
+    M = np.eye(4); M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = u, w, n, P1 + c * n
+    beyond = trimesh.creation.box(bounds=[[-40.0, -40.0, 0.0], [40.0, 40.0, 30.0]]); beyond.apply_transform(M)
+    return blk - _mf(beyond)
+
+
 def build(body, st=None):
     """The four R covers as trimesh meshes, and facts about the cut."""
     t0 = time.time()
@@ -340,6 +357,12 @@ def build(body, st=None):
         lo = lo - _boss(ax, [1, 0, 0], m["head_r"] + 0.45, m["x_head"], 200.0) - _boss(ax, [1, 0, 0], SLEEVE_PA2[0] / 2.0, m["x_tab"][0] - 1.0, m["x_head"] + 0.01)
         sleeves["R_upper_arm_lower_cover"].append(_tube(ax, np.array([1.0, 0.0, 0.0]), m["sleeve_x"][0], m["sleeve_x"][1], *SLEEVE_PA2))
     facts["lower_mounts"] = lower_mounts(body)
+    # stage 3 relief (owner M-5r76hh / M-sxgpsj, T-rvhrzk): stage 3's lateral +y corner (cheek over PA2x10_4, its sloped
+    # facet SC.S3_SLOPE) reaches the inside of the cover's corner at the PA2x10_4 tab root; the cover is cut back there to
+    # S3_RELIEF_CLEAR off that corner, inside S3_RELIEF_ZONE only (the skin outside is untouched)
+    v0 = lo.volume()
+    lo = lo - _s3_relief()
+    facts["stage3_relief_removed_mm3"] = round(float(v0 - lo.volume()), 2)
     # 3. forearm: the lower sector and the disc, split front / back, M3x8 bosses
     fore_sector = _mf(_wedge_x(-90.0 + ELB["d_back"], ELB["phi_f"])) + _mf(_cyl_x(ELB["R_d"]))
     fo = sh ^ fore_sector
