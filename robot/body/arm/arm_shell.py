@@ -317,6 +317,27 @@ def _s3_relief():
     return blk - _mf(beyond)
 
 
+def _s3_pad_relief():
+    """The cover's cutters behind stage 3's round +y press pads (M-vwmywq, SC.s3_pad_sites): per pad the cylinder about its
+    sleeve axis, pad r + S3_RELIEF_CLEAR, over the member's x + S3_RELIEF_CLEAR; the lateral one only where the cheek grew
+    (y >= the plate's +y face) and behind its sloped facet offset S3_RELIEF_CLEAR (as _s3_relief). [(hole, cutter, box)]."""
+    c = S3_RELIEF_CLEAR
+    P1, P2, P3 = (np.array(q, float) for q in SC.S3_SLOPE)
+    u = (P2 - P1) / np.linalg.norm(P2 - P1); n = np.cross(P2 - P1, P3 - P2); n /= np.linalg.norm(n); w = np.cross(n, u)
+    M = np.eye(4); M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = u, w, n, P1 + c * n
+    out = []
+    for lab, (x0, x1), y, z, r in SC.s3_pad_sites():
+        cyl = trimesh.creation.cylinder(radius=r + c, segment=[[x0 - c, y, z], [x1 + c, y, z]], sections=96)
+        box = np.array(cyl.bounds)
+        cut = _mf(cyl)
+        if lab not in SC.S3_MED:
+            box[0, 1] = SC.S3_PLATE["y"][1]
+            beyond = trimesh.creation.box(bounds=[[-40.0, -40.0, 0.0], [40.0, 40.0, 30.0]]); beyond.apply_transform(M)
+            cut = (cut ^ _mf(trimesh.creation.box(bounds=box))) - _mf(beyond)
+        out.append((lab, cut, np.round(box, 2).tolist()))
+    return out
+
+
 def build(body, st=None):
     """The four R covers as trimesh meshes, and facts about the cut."""
     t0 = time.time()
@@ -363,6 +384,10 @@ def build(body, st=None):
     v0 = lo.volume()
     lo = lo - _s3_relief()
     facts["stage3_relief_removed_mm3"] = round(float(v0 - lo.volume()), 2)
+    facts["stage3_pad_relief"] = {}                         # M-vwmywq: behind stage 3's round +y press pads, in their boxes only
+    for lab, cut, box in _s3_pad_relief():
+        v0 = lo.volume(); lo = lo - cut
+        facts["stage3_pad_relief"][lab] = dict(removed_mm3=round(float(v0 - lo.volume()), 2), box_mm=box)
     # 3. forearm: the lower sector and the disc, split front / back, M3x8 bosses
     fore_sector = _mf(_wedge_x(-90.0 + ELB["d_back"], ELB["phi_f"])) + _mf(_cyl_x(ELB["R_d"]))
     fo = sh ^ fore_sector

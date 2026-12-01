@@ -657,6 +657,13 @@ S3_PAD_R = 5.4                         # press pad (M-evmrv6): the medial arm's 
                                        # flat after the 0.4 edge rounds on that side; the +y sleeve's outline is held by the lower
                                        # cover, the bottom by S3_MED_R; on the lateral cheek the pad's join met the plate's -y face
                                        # between the plate underside and top and OCC left 5 join edges sharp: not padded)
+S3_PAD_PLUS = {"STS3250.case-y.3": S3_PAD_R, "STS3250.case+y.3": S3_PAD_R + 0.2}
+                                       # M-vwmywq: round flat pads about the +y sleeves (lateral, medial), added to the cheek / arm
+                                       # profile as circles (no run down; the medial one 0.2 larger so the arm's +y bottom corner,
+                                       # 5.45 from it, lies inside); the lower cover is cut back behind them (arm_shell)
+S3_PAD_ARC_R = 25.3                    # medial pads are kept down to this radius about the elbow axis (the arm's S3_MED_R arc relief
+                                       # bites round them): in x 116.3 .. 119.6 stage 4 stays within r 20.3 at +-40 deg of the
+                                       # vertical over the elbow range 0 .. 95 deg (either sense); the pads span +-10 .. 30 deg
 S3_ROCKER_R = 3.25                     # yaw rocker M3x6 head (dk 5.7) passes clear through the hub plate (never clamped)
 S3_ELBOW = ("STS3250.case-y.4", "STS3250.case-y.3")   # the case -y upper pair (y -13.25 / 7.25, z 252.51; PA2x10_2 / _4)
 S3_M2_SLEEVE_L = 2.99                  # stock 3.2 x 2.2 x 3 less 0.01: x 153.44 .. 156.43 (flush with the washer seat)
@@ -755,12 +762,19 @@ def build_stage3(Ts):
     su = (P2 - P1) / np.linalg.norm(P2 - P1); sn = np.cross(P2 - P1, P3 - P2); sn /= np.linalg.norm(sn); sw = np.cross(sn, su)
     Ms = np.eye(4); Ms[:3, 0], Ms[:3, 1], Ms[:3, 2], Ms[:3, 3] = su, sw, sn, P1
     facet = KC.transformed(KC.box(-30.0, 40.0, -40.0, 40.0, 0.0, 30.0), Ms)   # the lateral +y corner facet (half-space)
-    pads = [elbow[lab][1:] for lab in S3_MED if elbow[lab][1] < 0.0]   # the medial -y sleeve (y, z): press pad
-    def arc_profile(poly, r, skip, pads=()):                # (y, z) profile (+ pads) less the arc about the elbow axis, 2D-rounded
+    pad = lambda lab, run: (float(elbow[lab][1]), float(elbow[lab][2]), S3_PAD_PLUS.get(lab, S3_PAD_R), run)  # noqa: E731
+    pads = [pad(lab, elbow[lab][1] < 0.0) for lab in S3_MED]   # medial: -y pad run down (M-evmrv6), +y round pad (M-vwmywq)
+    keep = [(py, pz, pr) for py, pz, pr, _ in pads]         # ... both kept whole below the S3_MED_R arc (to S3_PAD_ARC_R)
+    lat_pads = [pad(lab, False) for lab in S3_ELBOW if lab in S3_PAD_PLUS]   # lateral +y round pad (M-vwmywq)
+    def arc_profile(poly, r, skip, pads=(), keep=()):       # (y, z) profile (+ pads) less the arc about the elbow axis, 2D-rounded
         f = bd.Polygon(*poly, align=None)
-        for py, pz in pads:
-            f = f + bd.Pos(float(py), float(pz) - 20.0) * bd.SlotCenterToCenter(40.0, 2 * S3_PAD_R, rotation=90)  # run down
-        f = max((f - bd.Pos(E[1], E[2]) * bd.Circle(r)).faces(), key=lambda q: q.area)                # to the arc
+        for py, pz, pr, run in pads:
+            f = f + (bd.Pos(py, pz - 20.0) * bd.SlotCenterToCenter(40.0, 2 * pr, rotation=90) if run   # run down to the arc
+                     else bd.Pos(py, pz) * bd.Circle(pr))
+        arc = bd.Pos(E[1], E[2]) * bd.Circle(r)
+        for py, pz, pr in keep:                             # the arc relief bites round the kept pads (to S3_PAD_ARC_R)
+            arc = arc - (bd.Pos(py, pz) * bd.Circle(pr) - bd.Pos(E[1], E[2]) * bd.Circle(S3_PAD_ARC_R))
+        f = max((f - arc).faces(), key=lambda q: q.area)
         return KC.fillet_2d(f, S3_ARM_R, r_inner=S3_MED_TOP_R, skip_xy=skip)
     # plate: plan from inside the arm (S3_LAP) to inside the cheek, the +y rim ending at x 128, medial of it inside the
     # column's r 7 corner out to the arm's sloped top (a tongue bridging the arm and the bowed column face, cut to the slope)
@@ -778,14 +792,14 @@ def build_stage3(Ts):
     pk = KC.extrude_z(KC.rounded_rect(p["y"][0] - g, p["y"][1] + g, 230.0, p["z"] + g, p["r"]), cx0 - 1.0, p["x"] + g)
     pk = KC.transformed(KC.round_edges(pk, G_POCKET_R, where=lambda m: m[2] > p["x"] + g - 0.01, what="stage 3 panel pocket"), YZ)
     cheek = KC.transformed(KC.extrude_z(arc_profile([(y0, 230.0), (y1, 230.0), (y1, z1), (y0, z1)], S3_CHEEK_R,
-                                                    [(y0, z1), (y1, z1)]), cx0, x1), YZ)
+                                                    [(y0, z1), (y1, z1)], lat_pads), cx0, x1), YZ)
     cheek = KC.round_edges(largest(_bool("cut", cheek, [facet, pk])), S3_EDGE_R, what="stage 3 lateral cheek")
     # medial arm: (y, z) side profile (top flush with the plate to yS, sloped down to under the plate, the +y edge along
     # the lower cover, the r S3_MED_R arc), extruded across the arm and a stub over the plate underside, kept to its (x, z)
     # section (the inner face and its root to the stub rounded in 2D, as the blue U's roots), rounded as one piece
     stub, root = S3_MED_ROOT
     med = [(y0, 225.0), (y1, 225.0)] + S3_MED_TOP[::-1] + [(y0, z1)]
-    arm = KC.transformed(KC.extrude_z(arc_profile(med, S3_MED_R, [(y0, z1), (yS, z1)], pads), mx0, mx1 + stub), YZ)
+    arm = KC.transformed(KC.extrude_z(arc_profile(med, S3_MED_R, [(y0, z1), (yS, z1)], pads, keep), mx0, mx1 + stub), YZ)
     sec = [(mx0 - 1.0, 200.0), (mx1, 200.0), (mx1, z0), (mx1 + stub + 1.0, z0), (mx1 + stub + 1.0, z1 + 1.0), (mx0 - 1.0, z1 + 1.0)]
     arm = largest(_bool("common", arm, [KC.extrude_y(KC._sketch(sec, {2: root}), y0 - 1.0, y1 + 1.0)]))
     arm = KC.round_edges(arm, S3_EDGE_R, what="stage 3 medial arm")
@@ -838,6 +852,21 @@ def build_stage3(Ts):
     STAGE3_REPORT.update(horn_face_centre=np.round(H, 3).tolist(), horn_axis_into_part=np.round(a, 5).tolist(),
                          elbow_axis_point=np.round(E, 3).tolist(), volume_mm3=round(part.volume, 1))
     return part, sleeves, sites, spacers
+
+
+def s3_pad_sites(Ts=None):
+    """Stage 3's round +y press pads (M-vwmywq, S3_PAD_PLUS): [(hole, (x0, x1) of the member, y, z, r)] (R, body frame)."""
+    sys.path.insert(0, str(ROOT / "robot/body/fastening"))
+    import interfaces as I
+    defs = json.loads(I.DEFS.read_text())["motors"]["STS3250"]
+    Tc = (Ts or servo_transforms())[("R_", "elbow", "case")]
+    out = []
+    for h in defs["mount_holes"]:
+        if h["hole_id"] in S3_PAD_PLUS:
+            o = Tc[:3, :3] @ np.array(h["opening_mm"], float) + Tc[:3, 3]
+            xs = S3_MED_X if h["hole_id"] in S3_MED else (S3_CHEEK_X[0], S3_PLATE["x"][1])
+            out.append((h["hole_id"], tuple(xs), float(o[1]), float(o[2]), S3_PAD_PLUS[h["hole_id"]]))
+    return out
 
 
 def yaw_pt(v, w, n):
