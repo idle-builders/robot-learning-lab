@@ -905,11 +905,15 @@ parts:
   - L_shoulder_u_roll_case_py_spacer_1
   - R_shoulder_u_roll_case_py_spacer_0
   - R_shoulder_u_roll_case_py_spacer_1
+  - upper__L_elbow_case_spacer_med_1
+  - upper__L_elbow_case_spacer_med_2
+  - upper__R_elbow_case_spacer_med_1
+  - upper__R_elbow_case_spacer_med_2
   kind: hardware
   line: hw:M2-spacer-3.2-2.2-x-1.2
   name: M2 spacer 3.2/2.2 x 1.2 (304 tube)
   make_buy: make
-  quantity: 4
+  quantity: 8
   spec:
     kind: spacer
     thread: M2
@@ -922,7 +926,8 @@ parts:
   part_number: unknown
   notes: 'T-rvhrzk 2026-11-29: cut from the 304 tube 3.2 x 0.5 the M2 sleeves are cut from; under each +y roll case screw between the
     sleeve''s inner end (the green U''s +y arm inner face) and the case strip (0.02 mm off it), so the sleeve is pressed against a flat
-    face and the stack stays steel to the case (shoulder_clevis.py ROLL_SPACER).'
+    face and the stack stays steel to the case (shoulder_clevis.py ROLL_SPACER). T-rvhrzk B2: also under each medial elbow case screw,
+    between stage 3''s medial fork arm (its sleeve''s inner end) and the case''s +y face (shoulder_clevis.py S3_MED_X).'
   generator: shoulder-clevis-cad
   section: Shoulder
 - match:
@@ -948,6 +953,58 @@ parts:
   notes: 'T-rvhrzk 2026-11-29: as the 1.2 mm spacer, under each -y roll case screw (shoulder_clevis.py ROLL_SPACER).'
   generator: shoulder-clevis-cad
   section: Shoulder
+- match:
+  - upper__L_elbow_case_M2x8_med_1
+  - upper__L_elbow_case_M2x8_med_2
+  - upper__R_elbow_case_M2x8_med_1
+  - upper__R_elbow_case_M2x8_med_2
+  kind: hardware
+  line: hw:M2-x-8-ISO-7380-1
+  name: M2 x 8 ISO 7380-1
+  make_buy: buy
+  quantity: 4
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    length_mm: 8.0
+    standard: ISO 7380-1
+    head_dia_mm: 3.5
+    head_height_mm: 1.3
+    label: M2 x 8 ISO 7380-1
+  supplier: unknown
+  part_number: M2 x 8 ISO 7380-1
+  material: ISO 7380-1 M2x8 into STS3250.case+y (aluminium)
+  notes: 'Standard part: the designation is the part number. T-rvhrzk B2 (owner M-heceae): the medial elbow case pair through stage 3''s
+    medial fork arm into the case''s +y holes 3 / 4, defined M2 tapped in aluminium (fastening/interfaces.py), so machine screws as
+    screw_plan picks for them (the yaw case screws'' kind); stack spacer + 2.59 sleeve + 0.5 washer, length from the defined hole by
+    robot/body/fastening/screw_plan.py (shoulder_clevis.py manifest). Supplier: no repo source (unknown).'
+  generator: shoulder-clevis-cad
+  section: Elbow
+- match:
+  - upper__L_elbow_case_washer_med_1
+  - upper__L_elbow_case_washer_med_2
+  - upper__R_elbow_case_washer_med_1
+  - upper__R_elbow_case_washer_med_2
+  kind: hardware
+  line: hw:M2-washer-2.2-3.8-x-0.5
+  name: M2 washer 2.2/3.8 x 0.5
+  make_buy: buy
+  quantity: 4
+  spec:
+    kind: washer
+    thread: M2
+    standard: custom (measured)
+    inner_dia_mm: 2.2
+    outer_dia_mm: 3.8
+    thickness_mm: 0.5
+    label: M2 washer 2.2/3.8 x 0.5
+  supplier: unknown
+  part_number: unknown
+  notes: 'T-rvhrzk B2: the lateral elbow case washers'' size (ape-proportions/build.bom.yaml, same line), under the medial pair''s heads on
+    stage 3''s medial fork arm (shoulder_clevis.py S3_MED_WASHER).'
+  generator: shoulder-clevis-cad
+  section: Elbow
 assembly:
   subassemblies:
   - name: R_yaw_bench

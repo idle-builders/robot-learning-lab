@@ -1432,14 +1432,29 @@ assembly:
     - upper__R_elbow_STS3250_case
     - upper__R_elbow_STS3250_shaft
     direction:
+    - 0.0
+    - 0.0
     - 1.0
-    - 0.0
-    - 0.0
     after:
     - right_arm:s021
     status: seeded
     derived: 'graph order, fastened distance 5 from what is present (via R_upper_arm_yaw_to_elbow_combined); direction: mean screw direction of
-      2 screw(s) joining it to placed parts (upper__R_elbow_case_PA2x7), head to tip when the part carries the head, else reversed'
+      2 screw(s) joining it to placed parts (upper__R_elbow_case_PA2x7), head to tip when the part carries the head, else reversed -- T-rvhrzk B2 (owner M-heceae): stage 3 now grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket'
+  - id: right_arm:s022
+    subassembly: right_arm
+    screw:
+    - upper__R_elbow_case_M2x8_med_1
+    - upper__R_elbow_case_M2x8_med_2
+    with:
+    - upper__R_elbow_case_spacer_med_1
+    - upper__R_elbow_case_spacer_med_2
+    - upper__R_elbow_case_washer_med_1
+    - upper__R_elbow_case_washer_med_2
+    direction: screw axis
+    after:
+    - right_arm:p022
+    status: seeded
+    derived: 'T-rvhrzk B2: the medial elbow case screws through stage 3''s medial fork arm (shoulder_clevis.py S3_MED), spacer between arm and case, washer under the head; driven from -x (R) before the idler, the forearm and the lower cover close the side'
   - id: right_arm:p023
     subassembly: right_arm
     part: upper__R_elbow_STS3250_idler
@@ -1448,7 +1463,7 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - right_arm:p022
+    - right_arm:s022
     status: seeded
     derived: 'graph order, fastened distance 6 from what is present (via upper__R_elbow_STS3250_case); direction: toward the centroid of placed neighbours
       (R_forearm_elbow_to_wrist_combined, upper__R_elbow_STS3250_case), snapped to the nearest axis; moved before R_forearm_elbow_to_wrist_combined
@@ -1528,14 +1543,29 @@ assembly:
     - upper__L_elbow_STS3250_case
     - upper__L_elbow_STS3250_shaft
     direction:
-    - -1.0
     - 0.0
     - 0.0
+    - 1.0
     after:
     - left_arm:s021
     status: seeded
     derived: 'graph order, fastened distance 5 from what is present (via L_upper_arm_yaw_to_elbow_combined); direction: mean screw direction of
-      2 screw(s) joining it to placed parts (upper__L_elbow_case_PA2x7), head to tip when the part carries the head, else reversed'
+      2 screw(s) joining it to placed parts (upper__L_elbow_case_PA2x7), head to tip when the part carries the head, else reversed -- T-rvhrzk B2 (owner M-heceae): stage 3 now grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket'
+  - id: left_arm:s022
+    subassembly: left_arm
+    screw:
+    - upper__L_elbow_case_M2x8_med_1
+    - upper__L_elbow_case_M2x8_med_2
+    with:
+    - upper__L_elbow_case_spacer_med_1
+    - upper__L_elbow_case_spacer_med_2
+    - upper__L_elbow_case_washer_med_1
+    - upper__L_elbow_case_washer_med_2
+    direction: screw axis
+    after:
+    - left_arm:p022
+    status: seeded
+    derived: 'T-rvhrzk B2: the medial elbow case screws through stage 3''s medial fork arm (shoulder_clevis.py S3_MED), spacer between arm and case, washer under the head; driven from -x (R) before the idler, the forearm and the lower cover close the side'
   - id: left_arm:p023
     subassembly: left_arm
     part: upper__L_elbow_STS3250_idler
@@ -1544,7 +1574,7 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - left_arm:p022
+    - left_arm:s022
     status: seeded
     derived: 'graph order, fastened distance 6 from what is present (via upper__L_elbow_STS3250_case); direction: toward the centroid of placed neighbours
       (L_forearm_elbow_to_wrist_combined, upper__L_elbow_STS3250_case), snapped to the nearest axis; moved before L_forearm_elbow_to_wrist_combined
