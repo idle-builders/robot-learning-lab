@@ -631,6 +631,7 @@ RF_KEY_OPEN_BELOW_FRONT = True       # front key pocket runs out through the pla
                                      # z 153.4..154.84) was 1.44 mm under its reliefs (0.99 with corner reliefs, walls) and its top
                                      # a print ceiling 0.05 mm under the boss (support on a mating face, 15.8 mm2); no room to
                                      # lower it (knee case top + 0.4), and the bosses key on their flat sides only
+RF5_HUB_FLOOR_ROUND = 1.0            # the hub pocket's floor corner, rounded in its cutter (2.3 mm from the hub at r 6.8)
 RF5_HUB_FLAT_FILLET = 1.5            # inside corner of the front hub flat at the neck's inboard edge (the flat cut it sharp,
                                      # FEM peak 81-98 MPa there)
 RF5_GUSSET_ENDS_R = [3.0, 2.0]       # 2D fillet radii at the gusset's foot (convex) and at the plate face (concave): the rear
@@ -1496,12 +1497,17 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
     # 3. the non-bore features: centre holes of the arms, the wheel's centre screw head pocket and the driver access to it,
     #    the hub recess, the pitch screws' counterbores, the rear top corner out of the swept centre_back_shell (with its
     #    counter-chamfer), the rear stub's insertion slot
+    # the hub pocket's floor corner rounded in the cutter (RF5_HUB_FLOOR_ROUND): the floor faces the hub top 0.3 mm off, but
+    # its corner at r RF5_HUB_RECESS_R is 2.3 mm from the hub; left sharp, its 4 arcs between the sleeve bores read as free edges
+    x_floor = RF5_HUB_TOP_X + RF5_HUB_CLEAR[1]
+    hub_pocket = occ_cyl((x_face - 1.0, hy, hz), (x_floor, hy, hz), RF5_HUB_RECESS_R)
+    hub_pocket = hub_pocket.fillet(RF5_HUB_FLOOR_ROUND, [e for e in hub_pocket.edges() if abs(e.center().X - x_floor) < 1e-6])
     cutters = [
         occ_cyl((RF_AX, efo - 2.0, RF_AZ), (RF_AX, efi + 2.0, RF_AZ), RF_ROLL_CENTRE_R),
         occ_cyl((RF_AX, eri - 2.0, RF_AZ), (RF_AX, ero + 2.0, RF_AZ), RF_ROLL_CENTRE_R_REAR),
         occ_cyl((x_face - 1.0, hy, hz), (RF5_CENTRE_HEAD_X, hy, hz), 3.25),
         occ_cyl((x_face - 1.0, hy, hz), (x1 + 1.0, hy, hz), RF5_CENTRE_ACCESS_R),
-        occ_cyl((x_face - 1.0, hy, hz), (RF5_HUB_TOP_X + RF5_HUB_CLEAR[1], hy, hz), RF5_HUB_RECESS_R),
+        hub_pocket,
         *[occ_cyl((x_seat, h["opening"][1], h["opening"][2]), (x1 + 28.0, h["opening"][1], h["opening"][2]), RF5_CBORE_R) for h in pitch],
         extrude_xy_to_x(fillet_2d_face(Polygon(*RF5_REAR_CHAMFER_YZ, (RF5_REAR_CHAMFER_YZ[-1][0], 240.0), (RF5_REAR_CHAMFER_YZ[0][0], 240.0),
                                                align=None).faces()[0], 3.0, skip_xy=[RF5_REAR_CHAMFER_YZ[0], RF5_REAR_CHAMFER_YZ[-1],
