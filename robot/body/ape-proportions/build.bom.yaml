@@ -199,8 +199,6 @@ parts:
     layer_normal_axes:
     - x
     up: -x
-    material_alternatives:
-    - Bambu PETG-CF
     seeded: 'up from manifest print_orientation ''YZ Elbow-Ear Flange Bed (layer normal X)''; chosen by bed contact, then least overhang (bed
       mm2, overhang>45deg mm2) {''+x'': (0.0, 1460.2), ''-x'': (319.2, 1210.3)}'
     seeded_keys:
@@ -222,7 +220,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    - Bambu PETG-CF
     regions:
     - material: Steel 304 sleeve
       where:
@@ -461,8 +458,6 @@ parts:
     printer: Bambu X2D
     up: +x
     material: Bambu PAHT-CF
-    material_alternatives:
-    - Bambu PETG-CF
     seeded: 'up from manifest print_orientation ''YZ Elbow-Ear Flange Bed (layer normal X)''; chosen by bed contact, then least overhang (bed
       mm2, overhang>45deg mm2) {''+x'': (319.2, 1210.3), ''-x'': (0.0, 1460.7)}; material from manifest text ''Bambu PAHT-CF / PA12-CF (1.22 g/cm3)
       or PETG-CF (1.25 g/cm3)'''
@@ -474,7 +469,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    - Bambu PETG-CF
     regions:
     - material: Steel 304 sleeve
       where:
