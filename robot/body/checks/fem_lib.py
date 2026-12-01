@@ -160,10 +160,54 @@ def _clean(points, tet, tri, mat_ids):
     return {"points": points, "tet": tet[valid_mask], "tri": tri, "mat_ids": mat_ids[valid_mask], "vol": vol[valid_mask]}
 
 
-def mesh_closed_surface(stl_path: Path, h_max: float = 2.2) -> dict:
-    """P1 tetrahedra filling a closed, non-self-intersecting surface mesh (a mesh-only printed part, the mesh the printer slices).
-    The surface triangulation is kept as the boundary (no reparametrisation: the facets are the part); the inside is filled by
-    Delaunay up to h_max. Same output as mesh_compound_steps (one polymer volume). Hard limit CAD_GMSH_TIMEOUT_S."""
+def fem_surface(stl_path: Path, out_path: Path, h_max: float, clean_tol_mm: float, mode: str, feature_deg: float = 45.0, max_move_mm: float = 0.05) -> dict:
+    """The boundary FEM meshes a mesh-only part from, written to out_path (STL). Always first: the closed print mesh cleaned by
+    manifold3d simplify(clean_tol_mm), which collapses facets whose removal moves the surface less than the tolerance (the slivers,
+    crossing facets and near-duplicate vertices of generated meshes). Then by mode:
+      "isotropic"  pymeshlab isotropic explicit remeshing at edge length h_max (5 iterations; edges sharper than feature_deg kept,
+                   no vertex moved more than max_move_mm off the cleaned surface): well-shaped triangles at FEM size;
+      "refined"    every edge of the cleaned surface split to at most h_max (manifold3d refine_to_length): keeps its triangle shapes;
+      "cleaned"    the cleaned surface as it is.
+    Returns face counts, volumes and the distance between the boundary and the print mesh (both ways, 5000 samples each)."""
+    import manifold3d as m3
+    import trimesh
+    src = trimesh.load(str(stl_path))
+    M = m3.Manifold(m3.Mesh(vert_properties=np.asarray(src.vertices, dtype=np.float32), tri_verts=np.asarray(src.faces, dtype=np.uint32)))
+    if M.status().name != "NoError":
+        raise RuntimeError(f"manifold3d rejects the closed mesh: {M.status().name}")
+    C = M.simplify(clean_tol_mm)
+    if mode == "isotropic":
+        import pymeshlab as ml
+        c = C.to_mesh()
+        ms = ml.MeshSet()
+        ms.add_mesh(ml.Mesh(np.asarray(c.vert_properties)[:, :3].astype(float), np.asarray(c.tri_verts).astype(np.int32)))
+        ms.meshing_isotropic_explicit_remeshing(iterations=5, targetlen=ml.PureValue(h_max), featuredeg=feature_deg,
+                                                checksurfdist=True, maxsurfdist=ml.PureValue(max_move_mm))
+        cm = ms.current_mesh()
+        out = trimesh.Trimesh(cm.vertex_matrix(), cm.face_matrix(), process=False)
+    else:
+        r = (C.refine_to_length(h_max) if mode == "refined" else C).to_mesh()
+        out = trimesh.Trimesh(np.asarray(r.vert_properties)[:, :3].astype(float), np.asarray(r.tri_verts).astype(np.int64), process=False)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out_path.with_suffix(".part.stl")
+    out.export(str(tmp))
+    tmp.replace(out_path)
+    rng = np.random.default_rng(0)
+    pts_b, _ = trimesh.sample.sample_surface(out, 5000, seed=rng)
+    pts_p, _ = trimesh.sample.sample_surface(src, 5000, seed=rng)
+    d_bp = np.abs(trimesh.proximity.signed_distance(src, pts_b))
+    d_pb = np.abs(trimesh.proximity.signed_distance(out, pts_p))
+    return dict(mode=mode, **({"feature_deg": feature_deg, "max_move_mm": max_move_mm} if mode == "isotropic" else {}),
+                print_faces=int(len(src.faces)), cleaned_faces=int(C.num_tri()), boundary_faces=int(len(out.faces)),
+                print_volume_mm3=round(float(abs(src.volume)), 1), boundary_volume_mm3=round(float(abs(out.volume)), 1),
+                boundary_to_print_mm=dict(p99=round(float(np.percentile(d_bp, 99)), 3), max=round(float(d_bp.max()), 3)),
+                print_to_boundary_mm=dict(p99=round(float(np.percentile(d_pb, 99)), 3), max=round(float(d_pb.max()), 3)))
+
+
+def mesh_closed_surface(stl_path: Path, h_max: float = 2.2, algorithm_3d: int = 1) -> dict:
+    """P1 tetrahedra filling a closed, non-self-intersecting surface mesh (fem_surface of a mesh-only printed part).
+    The surface triangulation is kept as the boundary (no reparametrisation); the inside is filled up to h_max by gmsh's 3D
+    algorithm algorithm_3d (1 Delaunay, 10 HXT). Same output as mesh_compound_steps (one polymer volume). Hard limit CAD_GMSH_TIMEOUT_S."""
     import faulthandler
     limit = float(os.environ.get("CAD_GMSH_TIMEOUT_S", 600))
     faulthandler.dump_traceback_later(limit, exit=True)
@@ -179,7 +223,7 @@ def mesh_closed_surface(stl_path: Path, h_max: float = 2.2) -> dict:
         gmsh.model.geo.synchronize()
         gmsh.option.setNumber("Mesh.MeshSizeMax", h_max)
         gmsh.option.setNumber("Mesh.MeshSizeMin", max(0.2, h_max / 5.0))
-        gmsh.option.setNumber("Mesh.Algorithm3D", 1)
+        gmsh.option.setNumber("Mesh.Algorithm3D", algorithm_3d)
         gmsh.logger.start()
         try:
             gmsh.model.mesh.generate(3)
@@ -277,3 +321,10 @@ def select_patch_weights(points: np.ndarray, tri: np.ndarray, predicate) -> np.n
         return w
     w = np.bincount(tri[mask].ravel(), weights=np.repeat(area[mask] / 3.0, 3), minlength=len(points))
     return w
+
+
+if __name__ == "__main__":     # fem-surface SRC OUT H CLEAN_TOL MODE FEATURE_DEG: fem_surface in its own process (manifold3d's and
+    import sys                 # pymeshlab's thread pools do not survive a fork of a process that already used them); prints the info as JSON
+    if sys.argv[1:2] == ["fem-surface"]:
+        a = sys.argv[2:]
+        print(json.dumps(fem_surface(Path(a[0]), Path(a[1]), float(a[2]), float(a[3]), a[4], feature_deg=float(a[5]))))
