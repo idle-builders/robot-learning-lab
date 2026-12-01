@@ -187,11 +187,12 @@ def judge(c, cls, classes):
 
 
 @register("fit_class", lambda ctx: bool(ctx.scope),
-          context=("pairs_measured", "pairs_with_class", "pairs_without_class", "running_clearance_pairs", "pairs_with_seeded_class",
+          context=("pairs_measured", "pairs_with_class", "pairs_without_class", "running_clearance_pairs", "pairs_inside_one_servo", "pairs_with_seeded_class",
                    "seeded_classes_ignored_on_running_pairs"))
 def run_fit_class(ctx):
     """Per scoped part and mating pair at standing: minimum distance (negative = interference depth) against the pair's fit class band as a signed margin in mm; pairs without a class counted."""
     from checks.modules.gaps import check_gaps
+    from checks.modules.range_sweep import one_servo
     cfg = table()
     classes, rad = cfg["classes"], cfg["pair_radius_mm"]
     for n in ctx.scope:
@@ -206,6 +207,11 @@ def run_fit_class(ctx):
         cls = spec.get("class") if isinstance(spec, dict) else spec
         cls_src = (f"seeded ({spec['seeded']})" if isinstance(spec, dict) and spec.get("seeded") else "part setting") if spec else None
         running = not g["same_link"]
+        servo = one_servo(ctx.body, a, n) if running else None
+        if servo:                               # the vendor STEP's own members of one bought servo: no fit of the design (T-qcem3q item 3)
+            per.setdefault(a, {})[n] = dict(clearance_mm=g["distance_mm"], overlap_mm3=g["overlap_mm3"], same_link=False, fit_class=None, inside_one_servo=servo)
+            ev["pairs_inside_one_servo"] = ev.get("pairs_inside_one_servo", 0) + 1
+            continue
         if running and cls and cls_src.startswith("seeded"):
             ev["seeded_classes_ignored_on_running_pairs"] = ev.get("seeded_classes_ignored_on_running_pairs", 0) + 1
             cls = None
@@ -239,7 +245,7 @@ def run_fit_class(ctx):
                 notes=f"clearance = minimum distance at standing (gaps logic, search 6 mm); on overlap = minus the deepest sample of either surface inside the other (sampled, reads low). "
                       f"Pairs within {rad} mm, or with a class, are listed; band from data/fit_classes.json (reference values, not measured on this printer); margin = distance to the nearer band edge, negative outside; "
                       f"pairs without a class are counted (pairs_without_class), not judged; pairs on two links are running clearances (running_clearance_pairs; "
-                      f"a seeded class on them is ignored, a confirmed one judged); classes set per pair in part_settings <part>.fit_classes")
+                      f"a seeded class on them is ignored, a confirmed one judged; pairs inside one bought servo, range_sweep.one_servo, are listed apart: pairs_inside_one_servo); classes set per pair in part_settings <part>.fit_classes")
 
 
 def _depth(ctx, a, n):

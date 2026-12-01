@@ -108,6 +108,18 @@ def own_servo_pair(body, a, b, joint):
     return a in s and b in s
 
 
+def one_servo(body, a, b):
+    """The joint whose own servo (own_servo: case, horn, idler of one bought servo) holds both a and b, else None. Pairs inside one
+    bought servo are the vendor STEP's own members (case vs output bearing seat): gaps, static_audit and fit_class report them apart
+    (T-qcem3q items 3 / 17), never as a design overlap or fit."""
+    for jn in body.joints:
+        if body.joints[jn].get("axis_world_neutral") is None or body.joints[jn].get("origin_world_mm") is None:
+            continue
+        if own_servo_pair(body, a, b, jn):
+            return jn
+    return None
+
+
 def subtree(body, link):
     out, stack = set(), [link]
     while stack:
