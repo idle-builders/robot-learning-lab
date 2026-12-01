@@ -650,6 +650,13 @@ S3_PANEL = dict(x=154.33, y=(-12.24, 6.24), z=249.47, gap=0.1, r=1.0)   # the el
                                        # placed STS3250 case): the cheek's inner face is pocketed 0.1 mm off it
 S3_CREASE = (0.75, 1.0)                # column-plate crease (convex, concave; the +y rim is 1.0 .. 1.9 mm); the cheek root 0.75
 S3_EDGE_R = 0.4                        # every other edge
+S3_ROCKER_TOP = 3.35                   # the rocker bore's teardrop roof cut flat this far from the yaw axis (apex 4.6 left
+                                       # 0.23 mm to the -x horn sleeve bore at r 4.75 and opened its counter face; 1.4 mm now)
+S3_PAD_R = 5.4                         # press pad (M-evmrv6): the medial arm's outline widened -y to a round pad about its -y
+                                       # sleeve, run down to the S3_MED_R arc, 2D-rounded into the profile (the 10 mm counter disc
+                                       # flat after the 0.4 edge rounds on that side; the +y sleeve's outline is held by the lower
+                                       # cover, the bottom by S3_MED_R; on the lateral cheek the pad's join met the plate's -y face
+                                       # between the plate underside and top and OCC left 5 join edges sharp: not padded)
 S3_ROCKER_R = 3.25                     # yaw rocker M3x6 head (dk 5.7) passes clear through the hub plate (never clamped)
 S3_ELBOW = ("STS3250.case-y.4", "STS3250.case-y.3")   # the case -y upper pair (y -13.25 / 7.25, z 252.51; PA2x10_2 / _4)
 S3_M2_SLEEVE_L = 2.99                  # stock 3.2 x 2.2 x 3 less 0.01: x 153.44 .. 156.43 (flush with the washer seat)
@@ -661,14 +668,17 @@ S3_MED = ("STS3250.case+y.4", "STS3250.case+y.3")    # the case +y pair (y -13.2
 S3_MED_X = (116.63, 119.23)            # arm outer face (washer seat; the top in print, up -x) .. inner face (panel + 0.1)
 S3_MED_R = 27.5                        # arm bottom: arc about the elbow axis, 1.66 mm of wall under the sleeves (they sit 3.75
                                        # lower than the lateral pair), corners rounded S3_ARM_R in 2D
-S3_MED_TOP = [(-1.0, 259.76), (5.83, 254.6), (8.2, 254.6), (9.95, 249.77)]
+S3_MED_TOP = [(-1.0, 259.76), (9.0932, 252.135), (9.95, 249.77)]
+                                       # (the slope now runs on to the cover edge (8.2, 254.6) .. (9.95, 249.77), only removing
+                                       # material: the 0.4 notch flat (5.83 .. 8.2 at z 254.6) was cut to a 0.1 mm sliver face
+                                       # by the S3_ARM_R corner)
                                        # the arm's side profile top in (y, z): flush with the plate top to y -1.0, sloped down
                                        # through the plate underside at y 5.3 (1.2 past where the column's r 7 corner crosses the
                                        # arm's inner face, y 4.1: closer, the shallow meeting left edges OCC could not round) to
-                                       # 0.4 under it at y 5.83 (clear of the lower cover), then the +y edge down along the cover
+                                       # on to the lower cover's edge (below), then the +y edge down along the cover
 S3_MED_ROOT = (1.5, 0.45)              # the arm's stub over the plate underside (x past its inner face) and its root (2D): kept
                                        # under 0.5 so the root stays clear of the column's r 7 corner past the slope (x 119.73)
-S3_MED_TOP_R = 0.5                     # its concave corner at y 5.83 (2D): the slope stays straight down to the plate underside
+S3_MED_TOP_R = 0.5                     # concave 2D corners (the press pad's join to the -y edge)
 S3_MED_SLEEVE_L = 2.59                 # 3.2 x 2.2 tube, x 116.63 .. 119.22 (flush with the washer seat, 0.01 off the spacer)
 S3_MED_WASHER = (1.9, 1.1, 0.5)        # M2 washer 2.2/3.8 x 0.5 (as the lateral pair): r outer, r inner, t, on the arm's outer face
 STAGE3_REPORT = {}
@@ -745,8 +755,12 @@ def build_stage3(Ts):
     su = (P2 - P1) / np.linalg.norm(P2 - P1); sn = np.cross(P2 - P1, P3 - P2); sn /= np.linalg.norm(sn); sw = np.cross(sn, su)
     Ms = np.eye(4); Ms[:3, 0], Ms[:3, 1], Ms[:3, 2], Ms[:3, 3] = su, sw, sn, P1
     facet = KC.transformed(KC.box(-30.0, 40.0, -40.0, 40.0, 0.0, 30.0), Ms)   # the lateral +y corner facet (half-space)
-    def arc_profile(poly, r, skip):                         # (y, z) profile less the arc about the elbow axis, corners 2D-rounded
-        f = (bd.Polygon(*poly, align=None) - bd.Pos(E[1], E[2]) * bd.Circle(r)).faces()[0]
+    pads = [elbow[lab][1:] for lab in S3_MED if elbow[lab][1] < 0.0]   # the medial -y sleeve (y, z): press pad
+    def arc_profile(poly, r, skip, pads=()):                # (y, z) profile (+ pads) less the arc about the elbow axis, 2D-rounded
+        f = bd.Polygon(*poly, align=None)
+        for py, pz in pads:
+            f = f + bd.Pos(float(py), float(pz) - 20.0) * bd.SlotCenterToCenter(40.0, 2 * S3_PAD_R, rotation=90)  # run down
+        f = max((f - bd.Pos(E[1], E[2]) * bd.Circle(r)).faces(), key=lambda q: q.area)                # to the arc
         return KC.fillet_2d(f, S3_ARM_R, r_inner=S3_MED_TOP_R, skip_xy=skip)
     # plate: plan from inside the arm (S3_LAP) to inside the cheek, the +y rim ending at x 128, medial of it inside the
     # column's r 7 corner out to the arm's sloped top (a tongue bridging the arm and the bowed column face, cut to the slope)
@@ -771,7 +785,7 @@ def build_stage3(Ts):
     # section (the inner face and its root to the stub rounded in 2D, as the blue U's roots), rounded as one piece
     stub, root = S3_MED_ROOT
     med = [(y0, 225.0), (y1, 225.0)] + S3_MED_TOP[::-1] + [(y0, z1)]
-    arm = KC.transformed(KC.extrude_z(arc_profile(med, S3_MED_R, [(y0, z1), (yS, z1)]), mx0, mx1 + stub), YZ)
+    arm = KC.transformed(KC.extrude_z(arc_profile(med, S3_MED_R, [(y0, z1), (yS, z1)], pads), mx0, mx1 + stub), YZ)
     sec = [(mx0 - 1.0, 200.0), (mx1, 200.0), (mx1, z0), (mx1 + stub + 1.0, z0), (mx1 + stub + 1.0, z1 + 1.0), (mx0 - 1.0, z1 + 1.0)]
     arm = largest(_bool("common", arm, [KC.extrude_y(KC._sketch(sec, {2: root}), y0 - 1.0, y1 + 1.0)]))
     arm = KC.round_edges(arm, S3_EDGE_R, what="stage 3 medial arm")
@@ -792,7 +806,8 @@ def build_stage3(Ts):
     for lab, o in horn + [("rocker", H)]:
         q = (np.linalg.inv(Yf) @ np.append(o, 1.0))[:3]
         r = S3_ROCKER_R if lab == "rocker" else M3_SLEEVE[0]
-        cut.append(KC.transformed(KC.extrude_z(KC.teardrop(q[0], q[1], r, up=up_vw, tip_r=TEAR_TIP_R), nb1, nb0), Yf))
+        top = S3_ROCKER_TOP if lab == "rocker" else None
+        cut.append(KC.transformed(KC.extrude_z(KC.teardrop(q[0], q[1], r, up=up_vw, top=top, tip_r=TEAR_TIP_R), nb1, nb0), Yf))
         if lab != "rocker":
             pa, pb = o + a * HORN_FACE_OFF, o + a * S3_PLATE_T
             sleeves.append(sleeve(tuple(pa), tuple(pb), *M3_SLEEVE)); sites.append(dict(hole=lab + " (yaw)", clamp=pa, head_face=pb))
