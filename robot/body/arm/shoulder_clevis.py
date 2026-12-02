@@ -632,7 +632,11 @@ S3_BAND_T = 5.0                        # the column meets the hub at this depth
 S3_HUB_TOP = 0.4                       # hub top beyond the horn disc (r > HORN_R): 0.4 below the horn face, as today (the yaw
                                        # case's face is 1.7 above the horn face plane beyond r 11: 2.1 mm clear); a pad r HORN_R
                                        # seats on the horn face (HORN_FACE_OFF)
-S3_COL = dict(x=(118.9, 153.85), y=(-15.15, 9.0), r=(3.0, 3.0, 8.0, 7.0), z0=255.0)   # column bottom section at the plate
+S3_COL = dict(x=(118.9, 153.85), y=(-15.15, 9.0), r=(3.0, 3.0, 8.0, 8.0), z0=255.0)   # column bottom section at the plate
+                                       # (2026-12-02: -x+y corner r 7 -> 8, 0.3 mm in at 45 deg: its bottom outline now crosses
+                                       # the arm's sloped top at x 120.15, clear of the arm root's 2D round (x 119.23 .. 119.68);
+                                       # at r 7 it crossed at 119.73, on the round's tangent line, and the outline stayed sharp.
+                                       # r 7.5 .. 8 round clean; 8.5 and up leave the plate's slope edge sharp past the root)
                                        # underside, corner radii -x-y, +x-y, +x+y, -x+y (+y corners > 3 mm: the lower cover).
                                        # Owner M-sxgpsj: flush with the plate on -x / -y, one wall, no rim: on -x the column is
                                        # the wall (the plate's face stays 0.8 mm inside it); on -y it starts 0.8 mm inside the
@@ -643,6 +647,11 @@ S3_LAP = 1.0                           # members sharing an outer face overlap t
 S3_SLOPE = ((150.5, 9.95, 259.76), (156.43, 5.0, 259.76), (156.43, 9.25, 254.4))   # lateral +y corner: one sloped facet
                                        # through the plate's plan chamfer at its top, down the cheek (no ledge) 1.1 mm clear of
                                        # the PA2x10_4 sleeve; the lower cover is trimmed locally to clear it (M-5r76hh)
+S3_RIM_END = 130.0                     # the plate's +y rim (y to S3_PLATE y1) ends at this x (was 128: 3.1 mm of the column's
+                                       # straight +y face now lie between its r 8 corner and the rim end, inside the lower cover).
+                                       # The rim end's underside edges stay sharp until the fuse: rounded on the plate alone, their
+                                       # round met the column's bottom outline tangentially at z 255 and neither could be rounded;
+                                       # rounded after the fuse with the column outline they make one convex chain round a step
 S3_CHEEK_X = (153.43, 156.43)          # lateral cheek: inner face (spacer end) .. outer face (washer seat, the bed)
 S3_CHEEK_R = 28.0                      # cheek bottom: arc about the elbow axis (CRADLE_RELIEF_R), its corners rounded S3_ARM_R
 S3_ARM_R = 3.0
@@ -658,6 +667,9 @@ S3_PAD_R = 5.4                         # press pad (M-evmrv6): the medial arm's 
                                        # cover, the bottom by S3_MED_R; on the lateral cheek the pad's join met the plate's -y face
                                        # between the plate underside and top and OCC left 5 join edges sharp: not padded)
 S3_PAD_PLUS = {"STS3250.case-y.3": S3_PAD_R, "STS3250.case+y.3": S3_PAD_R + 0.2}
+                                       # (2026-12-02, the lateral -y sleeve: a round pad in the cheek profile broke the cutter
+                                       # boolean after the joins; a pad over the cheek's outer 1.5 mm only does not help: the
+                                       # counter disc lies on the cheek's inner face x S3_CHEEK_X[0]. Left at 74 % support)
                                        # M-vwmywq: round flat pads about the +y sleeves (lateral, medial), added to the cheek / arm
                                        # profile as circles (no run down; the medial one 0.2 larger so the arm's +y bottom corner,
                                        # 5.45 from it, lies inside); the lower cover is cut back behind them (arm_shell)
@@ -778,14 +790,15 @@ def build_stage3(Ts):
         return KC.fillet_2d(f, S3_ARM_R, r_inner=S3_MED_TOP_R, skip_xy=skip)
     # plate: plan from inside the arm (S3_LAP) to inside the cheek, the +y rim ending at x 128, medial of it inside the
     # column's r 7 corner out to the arm's sloped top (a tongue bridging the arm and the bowed column face, cut to the slope)
-    plan = [(mx1 - S3_LAP, y0), (cx0 + S3_LAP, y0), (cx0 + S3_LAP, y1), (128.0, y1), (128.0, 2.5), (124.0, 2.5), (121.0, yT + 0.5),
+    plan = [(mx1 - S3_LAP, y0), (cx0 + S3_LAP, y0), (cx0 + S3_LAP, y1), (S3_RIM_END, y1), (S3_RIM_END, 2.5), (124.0, 2.5), (121.0, yT + 0.5),
             (mx1 - S3_LAP, yT + 0.5)]
     plate = KC.extrude_z(KC._sketch(plan, {3: 1.0}), z0, z1)
     A, B = (yS - 2.0, z1 + 2.0 * kS), (yT + 2.0, z0 - 2.0 * kS)
     slope = KC.transformed(KC.extrude_z(KC._sketch([A, B, (B[0] + 10, B[1]), (B[0] + 10, A[1] + 5), (A[0], A[1] + 5)], {}),
                                         mx1 - 2 * S3_LAP, 127.0), YZ)
     plate = KC.round_edges(largest(_bool("cut", plate, [facet, slope])), S3_EDGE_R, what="stage 3 plate",
-                           where=lambda m: not (m[2] < z0 + 0.05 and m[0] < 122.5))   # the tongue's underside: after the fuse
+                           where=lambda m: not (m[2] < z0 + 0.05 and (m[0] < 122.5 or (m[0] < S3_RIM_END + 1.2 and m[1] > 2.6))))
+                           # the tongue's and the rim end's underside: after the fuse (S3_RIM_END)
     # lateral cheek: (y, z) side profile from the plate top down to the r S3_CHEEK_R arc, extruded across its thickness,
     # the corner facet and the panel pocket (rounded floor) cut, then rounded as a prism
     p = S3_PANEL; g = p["gap"]
@@ -849,6 +862,18 @@ def build_stage3(Ts):
     part, left3 = _round_each(part, G_MOUTH_R, G_MOUTH_R, where=lambda m: rad(m) < 4.65 and tdep(m) > S3_PLATE_T - 0.05,
                               what="stage 3 rocker bore mouth")         # the yaw sleeve bores (seats) start at r 4.75
     STAGE3_REPORT["edges_not_rounded_mm"] += left3
+    from OCP.BRepMesh import BRepMesh_IncrementalMesh
+    from OCP.BRep import BRep_Tool
+    from OCP.TopLoc import TopLoc_Location
+    from OCP.BRepTools import BRepTools
+    BRepMesh_IncrementalMesh(part.wrapped, 0.03, False, 0.2, True)  # a face the mesher cannot triangulate (the arm root's
+    bad = [np.round(f.center().to_tuple(), 2).tolist() for f in part.faces()   # corner blend under the slope) is healed
+           if BRep_Tool.Triangulation_s(f.wrapped, TopLoc_Location()) is None]
+    BRepTools.Clean_s(part.wrapped)
+    if bad:
+        from OCP.ShapeFix import ShapeFix_Shape
+        sf = ShapeFix_Shape(part.wrapped); sf.SetPrecision(1e-5); sf.Perform(); part = bd.Solid(sf.Shape())
+    STAGE3_REPORT["faces_healed_mm"] = bad
     STAGE3_REPORT.update(horn_face_centre=np.round(H, 3).tolist(), horn_axis_into_part=np.round(a, 5).tolist(),
                          elbow_axis_point=np.round(E, 3).tolist(), volume_mm3=round(part.volume, 1))
     return part, sleeves, sites, spacers
