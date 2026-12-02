@@ -190,7 +190,7 @@ def run(ctx):
             # ranked by how the sleeve can actually be pressed: counter-side spacer support (flat + integral wall), the room a spacer
             # has, the entry-side tool path; the old fixed-post anvil obstruction and coverage stay in the rows only
             cases.append(dict(part=n, mating_part=None, pose=None, location_mm=row["centre_mm"], unit="% spacer support (flat + wall; low is bad)",
-                              value=cf["support_pct"], what=f"sleeve {row['index']}: flat {cf['flat_pct']} %, wall {cf['wall_pct']} %, recess {cf['recess_pct']} %, "
+                              value=cf["support_pct"], what=f"sleeve {row['index']}: flat {cf['flat_pct']} %, wall {cf['wall_pct']} %, recess {cf['recess_pct']} % (stepped spacer {cf.get('step_pct')} % at {cf.get('step_depth_mm')} mm), "
                                                             f"open {cf['open_pct']} %; spacer free depth {cf['free_depth_mm']} mm (axis {cf['axis_free_depth_mm']} mm)"))
             if tool > 0:
                 cases.append(dict(part=n, mating_part=None, pose=None, location_mm=row["centre_mm"], unit="mm3 press tool path obstruction",
