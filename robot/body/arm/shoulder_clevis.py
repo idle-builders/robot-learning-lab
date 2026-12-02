@@ -720,6 +720,9 @@ S3_MED_ROOT = (1.5, 0.45)              # the arm's stub over the plate underside
                                        # under 0.5 so the root stays clear of the column's r 7 corner past the slope (x 119.73)
 S3_MED_TOP_R = 0.5                     # concave 2D corners (the press pad's join to the -y edge)
 S3_MED_SLEEVE_L = 2.59                 # 3.2 x 2.2 tube, x 116.63 .. 119.22 (flush with the head seat, 0.01 off the spacer)
+S3_MED_SEAT = {"STS3250.case+y.4": 0.1}   # this sleeve's outer end (the head seat) lies this far under the arm face, its inner end
+                                       # unmoved: the M2x8 head keeps 0.3 mm to the lower cover (flush it kept 0.24)
+S3_MED_SEAT_CHAMFER = 0.6              # entry chamfer there: the dia 3.8 head enters it 0.2 mm (radius) clear
 STAGE3_REPORT = {}
 
 
@@ -841,12 +844,16 @@ def build_stage3(Ts):
     body = KC.unify(largest(_bool("cut", body, [hollow])))
     low = lambda m: abs(m[2] - z0) < 0.7 and rad(m) > S3_IN_R + 1.0  # noqa: E731  (the plate underside: cheek / arm roots)
     top = lambda m: abs(m[2] - z1) < 0.3 and rad(m) > S3_IN_R + 1.0  # noqa: E731  (the column on the plate top)
+    # the arm / column / rim-end outline at the plate underside first: with it sharp OCC refuses the creases together and the
+    # edge by edge fallback then depends on tiny changes elsewhere (the -y pad 5.4 -> 5.3 left 6 edges sharp)
+    joins = lambda m: low(m) and m[0] < S3_RIM_END + 1.0 and m[1] > 4.3  # noqa: E731
+    body, left0 = _round_each(body, S3_EDGE_R, S3_EDGE_R, where=joins, what="stage 3 underside joins")
     body, left = _round_each(body, S3_CREASE[0], S3_CREASE[1], where=top, what="stage 3 column-plate crease")
     body, left2 = _round_each(body, None, S3_CREASE[1], where=lambda m: not low(m), what="stage 3 column creases")
     body, left3 = _round_each(body, None, S3_CREASE[0], where=low, what="stage 3 cheek root")
     body, left4 = _round_each(body, S3_EDGE_R, None, what="stage 3 join edges")
     still = [list(map(float, np.round(KC.edge_mid(e), 2))) for e, _ in _sharp(body)]   # earlier misses a later pass rounded
-    STAGE3_REPORT["edges_not_rounded_mm"] = [q for q in left + left2 + left3 if q in still] + left4
+    STAGE3_REPORT["edges_not_rounded_mm"] = [q for q in left0 + left + left2 + left3 if q in still] + left4
     # 5. cutters
     cut, sleeves, sites, spacers = [], [], [], []
     nb0, nb1 = 1.0, -(S3_PLATE_T + 1.0)                     # yaw-local n: 1 mm above the horn face .. 1 mm under the plate
@@ -869,30 +876,38 @@ def build_stage3(Ts):
         sleeves.append(sleeve(tuple(pa), tuple(pb), *M2_SLEEVE)); spacers.append((lab, np.array([S3_SPACER[1], o[1], o[2]]), e, round(g, 3)))
         sites.append(dict(hole=lab + " (elbow)", clamp=e, head_face=pb, spacer_mm=S3_SPACER[1] - S3_SPACER[0], spacer_to_case_mm=round(g + SLEEVE_CASE_GAP, 3)))
     for lab in S3_MED:                                      # medial pair: the same bore mirrored (entry chamfer on the press face)
-        o = elbow[lab]; ch = M2_SLEEVE[0] + BED_CHAMFER + 1.0; L = mx1 + 1.0 - (mx0 - 1.0)
+        o = elbow[lab]; L = mx1 + 1.0 - (mx0 - 1.0); seat = S3_MED_SEAT.get(lab, 0.0)
+        ch = M2_SLEEVE[0] + (S3_MED_SEAT_CHAMFER if seat else BED_CHAMFER) + 1.0
         cut.append(KC.revolved((mx0 - 1.0, o[1], o[2]), (1, 0, 0), [(0, 0), (ch, 0), (M2_SLEEVE[0], ch - M2_SLEEVE[0]),
                                                                   (M2_SLEEVE[0], L), (0, L)]))
-        pa, pb = np.array([mx0 + S3_MED_SLEEVE_L, o[1], o[2]]), np.array([mx0, o[1], o[2]])
+        pa, pb = np.array([mx0 + S3_MED_SLEEVE_L, o[1], o[2]]), np.array([mx0 + seat, o[1], o[2]])
         s0 = np.array([mx1, o[1], o[2]])                    # the 304 tube spacer: arm inner face .. case face (less the gap)
         g = _gap_to(case, s0, (1.0, 0.0, 0.0))
         e = s0 + np.array([g, 0.0, 0.0])
         sleeves.append(sleeve(tuple(pa), tuple(pb), *M2_SLEEVE)); spacers.append((lab, s0, e, round(g, 3)))
         sites.append(dict(hole=lab + " (elbow medial)", clamp=e, head_face=pb, spacer_mm=round(g, 3), spacer_to_case_mm=SLEEVE_CASE_GAP))
     part = largest(_bool("cut", body, cut))
-    part, left3 = _round_each(part, G_MOUTH_R, G_MOUTH_R, where=lambda m: rad(m) < 4.65 and tdep(m) > S3_PLATE_T - 0.05,
-                              what="stage 3 rocker bore mouth")         # the yaw sleeve bores (seats) start at r 4.75
+    if not 0.9 * body.volume < part.volume < body.volume:   # OCC can return the body with its hollow filled: cut one by one
+        part = body
+        for c in cut:
+            part = largest(_bool("cut", part, [c]))
+        if not 0.9 * body.volume < part.volume < body.volume:
+            raise RuntimeError(f"stage 3: the bores' cut changed the volume {body.volume:.0f} -> {part.volume:.0f}")
+        print("stage 3: bores cut one by one", flush=True)
+    bare, was = part, _unmeshed(part)
+    for k in (1.0, 0.9, 0.8, 0.7):                          # a mouth round the mesher cannot triangulate is built smaller
+        part, left3 = _round_each(bare, k * G_MOUTH_R, k * G_MOUTH_R, where=lambda m: rad(m) < 4.65 and tdep(m) > S3_PLATE_T - 0.05,
+                                  what="stage 3 rocker bore mouth")     # the yaw sleeve bores (seats) start at r 4.75
+        bad = _unmeshed(part)
+        if len(bad) <= len(was):
+            break
     STAGE3_REPORT["edges_not_rounded_mm"] += left3
-    from OCP.BRepMesh import BRepMesh_IncrementalMesh
-    from OCP.BRep import BRep_Tool
-    from OCP.TopLoc import TopLoc_Location
-    from OCP.BRepTools import BRepTools
-    BRepMesh_IncrementalMesh(part.wrapped, 0.03, False, 0.2, True)  # a face the mesher cannot triangulate (the arm root's
-    bad = [np.round(f.center().to_tuple(), 2).tolist() for f in part.faces()   # corner blend under the slope) is healed
-           if BRep_Tool.Triangulation_s(f.wrapped, TopLoc_Location()) is None]
-    BRepTools.Clean_s(part.wrapped)
-    if bad:
+    if bad:                                                 # what the mesher still refuses (the arm root's corner blend) is healed
         from OCP.ShapeFix import ShapeFix_Shape
-        sf = ShapeFix_Shape(part.wrapped); sf.SetPrecision(1e-5); sf.Perform(); part = bd.Solid(sf.Shape())
+        sf = ShapeFix_Shape(part.wrapped); sf.SetPrecision(1e-5); sf.Perform(); fixed = bd.Solid(sf.Shape())
+        if abs(fixed.volume / part.volume - 1.0) > 0.005:
+            raise RuntimeError(f"stage 3: healing {bad} changed the volume {part.volume:.0f} -> {fixed.volume:.0f}")
+        part = fixed
     STAGE3_REPORT["faces_healed_mm"] = bad
     STAGE3_REPORT.update(horn_face_centre=np.round(H, 3).tolist(), horn_axis_into_part=np.round(a, 5).tolist(),
                          elbow_axis_point=np.round(E, 3).tolist(), volume_mm3=round(part.volume, 1))
@@ -995,6 +1010,19 @@ def _round(sh, convex_r, concave_r, where=None, what="solid", ladder=(1.0, 0.67,
 
 
 STAGE2_REPORT = {}
+
+
+def _unmeshed(sh):
+    """Centres of the faces the mesher cannot triangulate."""
+    from OCP.BRep import BRep_Tool
+    from OCP.BRepMesh import BRepMesh_IncrementalMesh
+    from OCP.BRepTools import BRepTools
+    from OCP.TopLoc import TopLoc_Location
+    BRepMesh_IncrementalMesh(sh.wrapped, 0.03, False, 0.2, True)
+    bad = [np.round(tuple(f.center()), 2).tolist() for f in sh.faces()
+           if BRep_Tool.Triangulation_s(f.wrapped, TopLoc_Location()) is None]
+    BRepTools.Clean_s(sh.wrapped)
+    return bad
 
 
 def _round_each(sh, convex_r, concave_r, where=None, what="solid"):

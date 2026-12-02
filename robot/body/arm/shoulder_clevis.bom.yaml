@@ -977,12 +977,12 @@ parts:
   material: ISO 7380-1 M2x8 into STS3250.case+y (aluminium)
   notes: 'Standard part: the designation is the part number. T-rvhrzk B2 (owner M-heceae): the medial elbow case pair through stage 3''s
     medial fork arm into the case''s +y holes 3 / 4, defined M2 tapped in aluminium (fastening/interfaces.py), so machine screws as
-    screw_plan picks for them (the yaw case screws'' kind); stack spacer + 2.59 sleeve (no washer: the head bears on the sleeve and clears the lower cover), length from the defined hole by
+    screw_plan picks for them (the yaw case screws'' kind); stack spacer + 2.59 sleeve (2.49 under R med_1 and L med_2) (no washer: the head bears on the sleeve and clears the lower cover), length from the defined hole by
     robot/body/fastening/screw_plan.py (shoulder_clevis.py manifest). Supplier: no repo source (unknown).'
   generator: shoulder-clevis-cad
   section: Elbow
 config:
-  S3_MED_NY_PAD_R_MM: {value: 5.3, unit: mm, doc: 'Stage 3 medial -y press pad radius: 0.3 mm to the lower cover (5.4 left 0.2).', decision: owner 2026-12-02 (cover candidate B)}
+  S3_MED_NY_PAD_R_MM: {value: 5.3, unit: mm, doc: 'Stage 3 medial -y press pad radius. Leaves 0.21 mm to the lower cover (goal 0.3, not reached: the nearest point is a slanted edge).', decision: owner 2026-12-02 (cover candidate B)}
 assembly:
   subassemblies:
   - name: R_yaw_bench
