@@ -67,9 +67,9 @@ def exact_pairs(ctx):
     print(f"fit: {len(pairs)} pairs x {n_pose} poses, {budget:g} s exact work per pair at most", file=sys.stderr, flush=True)
     for ip, (pname, fam, q) in enumerate(ctx.poses):
         T = {lk: ctx.body.link_T(lk, q) for lk in set(link.values())}
-        beyond = beyond_declared(ctx.body, q)
+        beyond = apart_joints(ctx.body, q)
         if beyond:
-            beyond_poses.append(dict(pose=pname, family=fam, joints=beyond))
+            beyond_poses.append(dict(pose=pname, family=fam, joints=beyond, why=apart_why(ctx.body, q)))
         exact, t_line = 0, time.time()
         for k_pair, (a, b) in enumerate(pairs):
             if time.time() - t_line > PROGRESS_S:
@@ -175,7 +175,7 @@ def mesh_pairs(ctx):
     t0, cache = time.time(), {}
     for pname, fam, q in ctx.poses:
         T = {lk: ctx.body.link_T(lk, q) for lk in {link[n] for a, b, _ in pairs for n in (a, b)}}
-        beyond = beyond_declared(ctx.body, q)
+        beyond = apart_joints(ctx.body, q)
         for a, b, hows in pairs:
             same = link[a] == link[b]
             if same and f"{a} x {b}" in measured:
@@ -205,7 +205,19 @@ def mesh_pairs(ctx):
     return measured, not_measured
 
 
-@register("fit", lambda ctx: any(ctx.parts[n].get("native_step") for n in ctx.scope))
+def apart_joints(body, q):
+    """The joints that put pose q apart from the design poses: beyond a declared range (core.beyond_declared), else at a controller limit
+    (range_sweep.controller_limit: D-15 corners, leg combinations outside the pose library, owner M-386yga); [] for a design pose."""
+    from checks.modules.range_sweep import controller_limit
+    return beyond_declared(body, q) or controller_limit(body, q)
+
+
+def apart_why(body, q):
+    return "beyond declared range" if beyond_declared(body, q) else "controller limit (D-15 corner or outside the leg pose library, M-386yga)"
+
+
+@register("fit", lambda ctx: any(ctx.parts[n].get("native_step") for n in ctx.scope),
+          context=("other_limb_pairs_left_out", "mesh_pairs_measured_approximate", "beyond_declared_range_*", "controller_limit_*"))
 def run(ctx):
     """Exact B-rep overlap (mm3) and minimum distance (mm) of each scoped part against its neighbours over the pose set; worst pose of each."""
     worst, no_step = exact_pairs(ctx)
@@ -236,7 +248,8 @@ def run(ctx):
                                 mesh_pairs_measured_approximate=len(mesh_measured),
                                 mesh_pairs_overlapping=sum(1 for r in mesh_measured.values() if r.get("design_poses", {}).get("max_overlap_mm3", 0) > 1e-3),
                                 mesh_pairs_not_measured=len(mesh_not),
-                                beyond_declared_range_poses=len(fb["poses"]),
+                                beyond_declared_range_poses=sum(1 for x in fb["poses"] if x.get("why") == "beyond declared range"),
+                                controller_limit_poses=sum(1 for x in fb["poses"] if x.get("why", "").startswith("controller limit")),
                                 beyond_declared_range_pairs_overlapping=sum(1 for w in fb["contacts"].values() if w["max_overlap_mm3"] > 1e-3),
                                 **rcount,
                                 pose_pair_overlaps=sum(w["poses_overlapping"] for w in worst.values()),
