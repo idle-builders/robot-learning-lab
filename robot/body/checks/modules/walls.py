@@ -110,6 +110,10 @@ def _split(m, fhit, dirs, d, limit=np.inf):
     return np.where(face, d + EPS, np.inf), np.where(edge, d + EPS, np.inf)
 
 
+ROUNDING_MM = 0.05     # a wall or gap thinner than this is far below what the printer can make (a rounding error of the surface, owner
+                       # 2026-12-02): reported apart, not counted. Thicker ones under a line width still count
+
+
 def measure(m, lw):
     """Wall / gap measurements of closed mesh m (mm) against line width lw (mm, may be None)."""
     pts, fi, w = samples(m)
@@ -124,6 +128,8 @@ def measure(m, lw):
                wall_min_mm=_wq(wall, w, 0), wall_p1_mm=_wq(wall, w, 1), wall_p5_mm=_wq(wall, w, 5), wall_median_mm=_wq(wall, w, 50),
                edge_wall_min_mm=_wq(wedge, w, 0), edge_readings_mm2=area(np.isfinite(wedge)),
                gap_min_mm=_wq(gap, w, 0), gap_samples=int(np.isfinite(gap).sum()), edge_gap_min_mm=_wq(gedge, w, 0))
+    out.update(rounding_mm=ROUNDING_MM, wall_rounding_mm2=area(wall < ROUNDING_MM), gap_rounding_mm2=area(gap < ROUNDING_MM))
+    wall, gap = np.where(wall < ROUNDING_MM, np.inf, wall), np.where(gap < ROUNDING_MM, np.inf, gap)
     if lw:
         out.update(wall_under_1_line_mm2=area(wall < lw), wall_under_2_lines_mm2=area(wall < 2 * lw),
                    edge_wall_under_1_line_mm2=area(wedge < lw), edge_wall_under_2_lines_mm2=area(wedge < 2 * lw),
@@ -156,16 +162,17 @@ def check_part(ctx, n):
     return out
 
 
-@register("walls", lambda ctx: bool(_targets(ctx)), context=("parts", "parts_with_edge_readings_under_2_lines"))
+@register("walls", lambda ctx: bool(_targets(ctx)), context=("parts", "parts_with_edge_readings_under_2_lines", "parts_with_rounding_readings"))
 def run(ctx):
     """Per printed part: wall thickness and gap width (ray casting) against its line width; thinnest spots with locations."""
     per, cases, not_measured = {}, [], []
     ev = dict(parts=0, parts_without_line_width=0, parts_not_measured_no_line_width=0, parts_with_walls_under_1_line=0,
-              parts_with_walls_under_2_lines=0, parts_with_gaps_under_1_line=0, parts_with_edge_readings_under_2_lines=0)
+              parts_with_walls_under_2_lines=0, parts_with_gaps_under_1_line=0, parts_with_edge_readings_under_2_lines=0, parts_with_rounding_readings=0)
     for n in _targets(ctx):
         r = check_part(ctx, n)
         per[n] = r
         ev["parts"] += 1
+        ev["parts_with_rounding_readings"] += r["wall_rounding_mm2"] + r["gap_rounding_mm2"] > 0
         if not r["line_width_mm"]:
             ev["parts_without_line_width"] += 1
             ev["parts_not_measured_no_line_width"] += 1

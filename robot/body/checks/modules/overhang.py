@@ -250,7 +250,7 @@ def check_part(ctx, n):
     return out
 
 
-@register("overhang", lambda ctx: bool(_targets(ctx)), context=("parts", "parts_with_beyond_limit_area"))
+@register("overhang", lambda ctx: bool(_targets(ctx)), context=("parts", "parts_with_beyond_limit_area", "parts_with_support_on_mating_faces"))   # owner 2026-11-30: print supports are fine, mating faces included
 def run(ctx):
     """Per printed part in its print direction: downward area by overhang angle, area beyond the material limit, flat-ceiling bridge spans, beyond-limit area on mating faces."""
     per, cases = {}, []

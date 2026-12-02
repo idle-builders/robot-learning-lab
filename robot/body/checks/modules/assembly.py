@@ -723,6 +723,8 @@ class Walker:
                            covered_later_by=sorted({p for r in ok for p in r.get("covered_later_by", [])}),
                            touches_not_yet_assembled=sorted({p for r in screws.values() for p in r["touches_not_yet_assembled"]}),
                            screw_errors={k: r["error"] for k, r in screws.items() if "error" in r})
+            if kind == "part" and st.get("snap"):
+                row["snap"] = measure_snap(self.ctx, self.T, st, row)
             row["seconds"] = round(time.time() - t0, 2)
             out.append(row)
         links = sorted({parts[n]["owning_link"] for n in named_parts})
@@ -793,6 +795,50 @@ def _selected(ctx, order, scope):
     return sel
 
 
+SNAP_TOL_MM = 0.05       # the sampled depth of a snap may exceed its declared deflection by this (surface sampling)
+
+
+def measure_snap(ctx, T, st, row):
+    """A step's declared snap (owner 2026-11-30: designed snap-fits are valid; definitions step `snap`: part, max_deflection_mm, reason)
+    measured: the deepest interpenetration (fits.penetration) of the step's parts with the snap part, at every sample of the path where
+    they overlap. `ok` when it stays within the declared deflection; a step whose parts never meet the snap part says so."""
+    from checks import screwlib as SL_
+    from checks.core import kit
+    from checks.modules.fits import penetration
+    sp = st["snap"]
+    out = dict(sp, depth_mm=0.0, at_mm=None, ok=False)
+    if sp["part"] not in ctx.body.parts:
+        return dict(out, note="the declared snap part is not in the manifest")
+    place = lambda n: SL_.screen(ctx, n)[2].transform(np.asarray(T[ctx.body.parts[n]["owning_link"]], float)[:3, :4])  # noqa: E731
+    bends = [sp["part"], *ctx.rel.sleeve_sets_of(sp["part"])]        # the sleeves pressed into the snap part bend with it
+    out["with_sleeves"] = bends[1:]
+    obst = place(bends[0])
+    for x in bends[1:]:
+        obst = obst + place(x)
+    d = np.asarray(st["direction"], float); d = d / np.linalg.norm(d)
+    for n, r in row["members"].items():
+        if not any(b["part"] in bends for b in r["by_part"]):
+            continue
+        mover = place(n)
+        for t in np.arange(0.5, r["path_needed_mm"] + 0.5, 0.5):
+            m = _moved(mover, d, float(t))
+            if (m ^ obst).volume() > EPS_MM3:
+                dep = penetration(kit.tm(m), kit.tm(obst), n=1500)
+                if dep > out["depth_mm"]:
+                    out.update(depth_mm=round(dep, 3), at_mm=float(t))
+    out["ok"] = out["at_mm"] is not None and out["depth_mm"] <= sp["max_deflection_mm"] + SNAP_TOL_MM
+    if out["at_mm"] is None:
+        out["note"] = "the step's parts do not meet the declared snap part on their path (stale declaration)"
+    return out
+
+
+def snap_rest(ctx, r):
+    """Parts other than the snap part (and one bought servo's own) that step r touches on its path apart from the seat."""
+    from checks.modules.range_sweep import one_servo
+    return sorted({b["part"] for n, m in (r.get("members") or {}).items() for b in m["by_part"] if b["part"] not in (r["snap"]["part"], *r["snap"].get("with_sleeves", []))
+                   and b["part"] not in m["seat_overlap_by_part"] and not one_servo(ctx.body, n, b["part"])})
+
+
 def design_pairs(ctx, values):
     """{"n x o": value} of a confirmation without the pairs inside one bought servo (range_sweep.one_servo: its case, horn and idler come
     as one unit; gaps, static_audit and fit_class report them apart too, T-qcem3q items 3 / 17)."""
@@ -814,6 +860,8 @@ def path_finding(ctx, r):
     """The same for the first path contact apart from the seat."""
     if not r.get("path_first_contact_mm"):
         return False
+    if (r.get("snap") or {}).get("ok") and not snap_rest(ctx, r):
+        return False                                    # only the declared snap, within its declared deflection
     if not r.get("path_first_exact_mm3"):
         return True
     return any(not isinstance(v, float) or v > EXACT_MIN_MM3 for v in design_pairs(ctx, r["path_first_exact_mm3"]).values())
@@ -842,7 +890,7 @@ def ball_end_reached(r):
 @register("assembly", lambda ctx: bool(ctx.body.parts),
           context=("assemblies", "steps", "seeded_steps", "confirmed_steps", "subassemblies_entered_as_unit", "screw_steps_covered_later_by_shell",
                    "part_steps_with_contact_on_path", "part_steps_with_seat_overlap", "part_steps_touching_a_part_not_in_the_seat",
-                   "part_steps_inside_one_servo_only", "screw_steps_with_straight_obstruction", "screw_steps_reached_by_ball_end_key",
+                   "part_steps_inside_one_servo_only", "part_steps_snap_within_declared", "screw_steps_with_straight_obstruction", "screw_steps_reached_by_ball_end_key",
                    "screw_steps_closed_in_by_later_part"))   # owner 2026-12-02: reachable at its own step is fine; later parts closing it in = context
 def run(ctx):
     """Assembly order walk (the definitions' `assembly` sections): per step the insertion path of a part (first contact mm, overlap mm3 vs what is assembled) or the driver path of a screw at that step, plus whole-body coverage (parts, screws, hardware no step names)."""
@@ -890,6 +938,8 @@ def run(ctx):
                                 part_steps_with_seat_overlap=sum(1 for r in steps if r.get("seat_overlap_mm3", 0) > 0),
                                 part_steps_with_seat_overlap_after_exact=sum(seat_finding(ctx, r) for r in steps),
                                 part_steps_touching_a_part_not_in_the_seat_after_exact=sum(path_finding(ctx, r) for r in steps),
+                                part_steps_snap_within_declared=sum(1 for r in steps if (r.get("snap") or {}).get("ok")),
+                                part_steps_snap_not_as_declared=sum(1 for r in steps if r.get("snap") and not r["snap"]["ok"]),
                                 part_steps_inside_one_servo_only=sum(servo_only(ctx, r) for r in steps),
                                 subassemblies_entered_as_unit=len(order.get("entered_as_unit", {})),
                                 part_steps_path_capped=sum(1 for r in steps if r.get("path_capped")),
