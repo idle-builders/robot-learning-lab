@@ -37,15 +37,19 @@ def run(ctx):
                 j = one_servo(body, a, b)
                 if j:
                     r["inside_one_servo"] = j
+                cp = ctx.rel.co_printed(a, b)
+                if cp:
+                    r["co_printed"] = cp
                 rows[(a, b)] = r
                 per_part.setdefault(a, {})[b] = r
                 if b in ctx.scope:
                     per_part.setdefault(b, {})[a] = r
     tick("static audit", t0)
     cases = [dict(part=a, mating_part=b, pose="standing", location_mm=None, value=r["overlap_mm3"], unit="mm3 overlap", what="standing overlap")
-             for (a, b), r in sorted(rows.items(), key=lambda kv: -kv[1]["overlap_mm3"]) if not r.get("inside_one_servo")]
+             for (a, b), r in sorted(rows.items(), key=lambda kv: -kv[1]["overlap_mm3"]) if not r.get("inside_one_servo") and not r.get("co_printed")]
     for c in cases[:5]:
         c["location_mm"] = ctx.locate(c["part"], c["mating_part"], "standing") if "standing" in [p[0] for p in ctx.poses] else None
-    return dict(per_part=per_part, worst_cases=cases[:20], bad_events=dict(overlapping_pairs_standing=sum(1 for r in rows.values() if not r.get("inside_one_servo"))),
-                context=dict(pairs_inside_one_servo=sum(1 for r in rows.values() if r.get("inside_one_servo"))), evidence=[],
-                notes="closed screening solids (native STEP for scoped parts), manifold3d boolean volume, pairs reported above 0.05 mm3; same-link and cross-link alike; pairs inside one bought servo (range_sweep.one_servo) counted apart (pairs_inside_one_servo)")
+    return dict(per_part=per_part, worst_cases=cases[:20], bad_events=dict(overlapping_pairs_standing=sum(1 for r in rows.values() if not r.get("inside_one_servo") and not r.get("co_printed"))),
+                context=dict(pairs_inside_one_servo=sum(1 for r in rows.values() if r.get("inside_one_servo")),
+                             pairs_co_printed=sum(1 for r in rows.values() if r.get("co_printed"))), evidence=[],
+                notes="closed screening solids (native STEP for scoped parts), manifold3d boolean volume, pairs reported above 0.05 mm3; same-link and cross-link alike; pairs inside one bought servo (range_sweep.one_servo) and pairs a definition declares co_printed (one print job, fused) counted apart")
