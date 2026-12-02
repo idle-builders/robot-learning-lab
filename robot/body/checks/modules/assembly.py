@@ -793,6 +793,38 @@ def _selected(ctx, order, scope):
     return sel
 
 
+def design_pairs(ctx, values):
+    """{"n x o": value} of a confirmation without the pairs inside one bought servo (range_sweep.one_servo: its case, horn and idler come
+    as one unit; gaps, static_audit and fit_class report them apart too, T-qcem3q items 3 / 17)."""
+    from checks.modules.range_sweep import one_servo
+    return {k: v for k, v in (values or {}).items() if not one_servo(ctx.body, *k.split(" x "))}
+
+
+def seat_finding(ctx, r):
+    """Does part step r keep a seat overlap once confirmed, between parts that are not one bought servo? An unconfirmed pair counts."""
+    if not r.get("seat_overlap_mm3", 0) > 0:
+        return False
+    if not r.get("seat_overlap_exact_by_part"):
+        return True
+    vals = design_pairs(ctx, r["seat_overlap_exact_by_part"])
+    return any(not isinstance(v, float) for v in vals.values()) or sum(vals.values()) > EXACT_MIN_MM3
+
+
+def path_finding(ctx, r):
+    """The same for the first path contact apart from the seat."""
+    if not r.get("path_first_contact_mm"):
+        return False
+    if not r.get("path_first_exact_mm3"):
+        return True
+    return any(not isinstance(v, float) or v > EXACT_MIN_MM3 for v in design_pairs(ctx, r["path_first_exact_mm3"]).values())
+
+
+def servo_only(ctx, r):
+    """Is every confirmed seat / path pair of part step r inside one bought servo?"""
+    vals = {**(r.get("seat_overlap_exact_by_part") or {}), **(r.get("path_first_exact_mm3") or {})}
+    return bool(vals) and not design_pairs(ctx, vals)
+
+
 def screw_blocked(r):
     """Does screw step r stay obstructed with the driver it may use: the straight driver, else the ball-end key's tilt sweep (owner
     M-444xnf: a ball-end hex key reach counts as driver access at the screw's own step). A step with several screws is blocked when one is."""
@@ -810,7 +842,7 @@ def ball_end_reached(r):
 @register("assembly", lambda ctx: bool(ctx.body.parts),
           context=("assemblies", "steps", "seeded_steps", "confirmed_steps", "subassemblies_entered_as_unit", "screw_steps_covered_later_by_shell",
                    "part_steps_with_contact_on_path", "part_steps_with_seat_overlap", "part_steps_touching_a_part_not_in_the_seat",
-                   "screw_steps_with_straight_obstruction", "screw_steps_reached_by_ball_end_key",
+                   "part_steps_inside_one_servo_only", "screw_steps_with_straight_obstruction", "screw_steps_reached_by_ball_end_key",
                    "screw_steps_closed_in_by_later_part"))   # owner 2026-12-02: reachable at its own step is fine; later parts closing it in = context
 def run(ctx):
     """Assembly order walk (the definitions' `assembly` sections): per step the insertion path of a part (first contact mm, overlap mm3 vs what is assembled) or the driver path of a screw at that step, plus whole-body coverage (parts, screws, hardware no step names)."""
@@ -830,7 +862,7 @@ def run(ctx):
             for n in ctx.scope:
                 if n in touched:
                     per[n]["steps"].append(dict(assembly=name, **{k: v for k, v in r.items() if k not in ("members", "screws")}))
-            if r.get("first_contact_mm"):
+            if r.get("first_contact_mm") and not servo_only(ctx, r):
                 cases.append(dict(part=(r["names"] or [None])[0], mating_part=r["first_part"], pose="manifest frame (bench)", location_mm=None,
                                   value=r["max_overlap_mm3"], unit="mm3 max overlap along the insertion path",
                                   what=f"{name} step {r['step']} ({r['id']}, {r.get('file')}): first contact {r['first_contact_mm']} mm from the final position along {r['direction']}"))
@@ -856,10 +888,9 @@ def run(ctx):
                                 part_steps_touching_a_part_not_in_the_seat=sum(1 for r in steps if r.get("path_first_contact_mm")),
                                 part_steps_seat_not_released_within_path=sum(1 for r in steps if (r.get("seat_parts_released_at_mm") or 0) >= (r.get("path_mm") or 60) - 1e-9),
                                 part_steps_with_seat_overlap=sum(1 for r in steps if r.get("seat_overlap_mm3", 0) > 0),
-                                part_steps_with_seat_overlap_after_exact=sum(1 for r in steps if r.get("seat_overlap_mm3", 0) > 0
-                                                                            and (r.get("seat_overlap_exact_mm3") is None or r["seat_overlap_exact_mm3"] > EXACT_MIN_MM3)),
-                                part_steps_touching_a_part_not_in_the_seat_after_exact=sum(1 for r in steps if r.get("path_first_contact_mm") and any(
-                                    not isinstance(v, float) or v > EXACT_MIN_MM3 for v in (r.get("path_first_exact_mm3") or {"": None}).values())),
+                                part_steps_with_seat_overlap_after_exact=sum(seat_finding(ctx, r) for r in steps),
+                                part_steps_touching_a_part_not_in_the_seat_after_exact=sum(path_finding(ctx, r) for r in steps),
+                                part_steps_inside_one_servo_only=sum(servo_only(ctx, r) for r in steps),
                                 subassemblies_entered_as_unit=len(order.get("entered_as_unit", {})),
                                 part_steps_path_capped=sum(1 for r in steps if r.get("path_capped")),
                                 parts_named_in_two_assemblies=len(cov["named_in_two_assemblies"]),
