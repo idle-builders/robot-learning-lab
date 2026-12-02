@@ -302,6 +302,8 @@ def fore_mounts(body):
 
 
 S3_RELIEF_CLEAR = 0.3                  # cover to stage 3 (the checks' running clearance)
+S3_WASHER_CLEAR = 0.1                  # cover to the elbow case washer it sits on (seated faces, design kit: 0.1 mm); 0.3 left
+                                       # the cover only 0.2-0.3 mm of wall at the PA2x10_4 tab root
 S3_RELIEF_ZONE = dict(x=(150.0, None), z=(249.0, None))   # x .. stage 3's outer face + clear, z .. its plate top + clear
 
 
@@ -394,7 +396,7 @@ def build(body, st=None):
     # cheek outer face - 1 .. tab start) clears it from inside (hidden, the outer skin untouched)
     facts["stage3_washer_relief"] = {}
     for m in lower_mounts(body):
-        cut = _boss(np.array([0.0, m["y"], m["z"]]), [1, 0, 0], m["washer_r"] + S3_RELIEF_CLEAR, SC.S3_CHEEK_X[1] - 1.0, m["x_tab"][0])
+        cut = _boss(np.array([0.0, m["y"], m["z"]]), [1, 0, 0], m["washer_r"] + S3_WASHER_CLEAR, SC.S3_CHEEK_X[1] - 1.0, m["x_tab"][0])
         v0 = lo.volume(); lo = lo - cut
         facts["stage3_washer_relief"][m["k"]] = dict(removed_mm3=round(float(v0 - lo.volume()), 3),
                                                      outside_outer_mm3=round(float((cut - o_mf).volume()), 4))
