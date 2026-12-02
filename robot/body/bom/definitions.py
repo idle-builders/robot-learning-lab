@@ -370,7 +370,7 @@ class Definitions:
                     for pat in names_of(st.get(k)):
                         if not any(fnmatch.fnmatchcase(n, pat) for n in names):
                             self.find("step_matches_nothing", st["file"], i, f"{k} {pat!r} matches no part (stale step)")
-                row = {k: st[k] for k in ("id", "part", "screw", "with", "direction", "derived", "notes") if k in st}
+                row = {k: st[k] for k in ("id", "part", "screw", "with", "direction", "derived", "notes", "snap") if k in st}
                 row.update(seeded=st.get("status") == "seeded", designer=st.get("status") == "designer", file=st["file"])
                 steps.append(row)
             asm[name] = dict(doc=sa.get("doc"), after=sa.get("after", []), base=names_of(sa.get("base")), plan=sa.get("plan", {}), file=sa["file"], steps=steps)

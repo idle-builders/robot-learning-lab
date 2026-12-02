@@ -1137,6 +1137,28 @@
     },
     "notes": {
      "type": "string"
+    },
+    "snap": {
+     "type": "object",
+     "description": "A designed snap-fit: the step's part bends past `part` on its way in. The assembly check measures how deep they overlap and reads it as intended up to max_deflection_mm; deeper stays a finding.",
+     "required": [
+      "part",
+      "max_deflection_mm",
+      "reason"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "part": {
+       "type": "string"
+      },
+      "max_deflection_mm": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "reason": {
+       "type": "string"
+      }
+     }
     }
    }
   },
