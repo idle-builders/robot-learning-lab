@@ -258,6 +258,7 @@ def lower_mounts(body):
         xw = float(wa[1, 0])
         x0 = xw + 0.05
         out.append(dict(k=k, y=float(b[:, 1].mean()), z=float(b[:, 2].mean()), x_tab=(x0, xw + LOWER_TAB),
+                        washer_r=float(wa[1, 1] - wa[0, 1]) / 2.0,
                         x_head=xw + LOWER_TAB, head_r=float(b[1, 1] - b[0, 1]) / 2.0,
                         sleeve_x=(xw, xw + LOWER_TAB), sleeve_len_mm=LOWER_TAB))
     return out
@@ -388,6 +389,15 @@ def build(body, st=None):
     for lab, cut, box in _s3_pad_relief():
         v0 = lo.volume(); lo = lo - cut
         facts["stage3_pad_relief"][lab] = dict(removed_mm3=round(float(v0 - lo.volume()), 2), box_mm=box)
+    # the washer under each tab (T-rvhrzk, clamp stack at PA2x10_4): the corner relief above trims the cover to the cheek's
+    # outer face + S3_RELIEF_CLEAR only, while the washer runs on to the tab start; a coaxial boss (washer r + S3_RELIEF_CLEAR,
+    # cheek outer face - 1 .. tab start) clears it from inside (hidden, the outer skin untouched)
+    facts["stage3_washer_relief"] = {}
+    for m in lower_mounts(body):
+        cut = _boss(np.array([0.0, m["y"], m["z"]]), [1, 0, 0], m["washer_r"] + S3_RELIEF_CLEAR, SC.S3_CHEEK_X[1] - 1.0, m["x_tab"][0])
+        v0 = lo.volume(); lo = lo - cut
+        facts["stage3_washer_relief"][m["k"]] = dict(removed_mm3=round(float(v0 - lo.volume()), 3),
+                                                     outside_outer_mm3=round(float((cut - o_mf).volume()), 4))
     # 3. forearm: the lower sector and the disc, split front / back, M3x8 bosses
     fore_sector = _mf(_wedge_x(-90.0 + ELB["d_back"], ELB["phi_f"])) + _mf(_cyl_x(ELB["R_d"]))
     fo = sh ^ fore_sector
