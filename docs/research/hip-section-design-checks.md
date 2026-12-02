@@ -45,12 +45,14 @@ Left, with numbers, after this round:
   construction, `rf_roof_pocket`): two 0.47 mm edges where the roof cutter's 0.3 mm end round runs out against the 0.45 mm
   corner relief, inside the rear key pocket under the case boss (0.49 / 0.81 mm off it). Stage 5 0 free (was 4 concave
   6.2 mm edges at the hub pocket floor, x 63.3; the hub recess cutter now carries a 1.0 mm floor round, ef2ccefb8).
-- fem of the mesh-only shells (hip pieces, pelvis core halves, thigh shells): setups declared (thigh shells 2026-11-28;
-  hip pieces and core halves 2026-12-01 in `pelvis_form.bom.yaml`: body weight 25.7 N and 5 x 128 N on a 20 mm skin patch,
-  supports on the pressed steel sleeves), none solved yet. gmsh cannot fill the 6 hip-piece and thigh-shell print meshes
-  ("a segment and a facet intersect"; R hip piece: watertight, 978 zero-area faces in 400k); the core halves mesh to 2.83M
-  tets at h 1.0 and at h 2.5 alike (the print mesh is kept as the boundary) and the solve does not finish in 14 min
-  (labels hip-shells-fem, core-fem-h2p5). TOOLING T-qcem3q: remesh the surface at the FEM size before gmsh.
+- fem of the mesh-only shells: all 8 solve since 786218f6a (T-qcem3q, 2026-12-02; run by the checks session, label shells-fem,
+  mesh h 1.0; not re-run by Hip). p99 strength ratio, body weight 25.7 N / 5 x fall 128 N: hip pieces R 15.93 / 3.18, L 16.2 /
+  3.24; thigh shell front R 8.01 / 1.60, L 7.99 / 1.60; thigh shell back R 18.23 / 3.65, L 18.03 / 3.61; core front 39.42 / 7.88;
+  core back 38.25 / 7.65. Not settled: R thigh shell front reads 1.60 / 1.54 / 1.44 (fall) at h 1.0 / 0.7 / 0.5, still falling;
+  the other 7 ran at h 1.0 only.
+- thigh shell print meshes have crossing facets (T-rkceq9, gmsh on the print mesh; R back 6, R front 8 or more). This is a part
+  defect: the 2026-12-01 ledger line that put the cause in the tool alone was wrong. FEM cleans them, the print files keep them.
+  That line also claimed both core halves failed to solve; only the front was run.
 - everything else is BY-DESIGN, TOOLING (T-qcem3q / T-vftxyn) or OTHER, as below.
 
 Builder robustness (320ab601d): a fillet must leave a sound B-rep (`_rf_sound`: a far point classifies outside, the shape
