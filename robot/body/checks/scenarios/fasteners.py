@@ -17,7 +17,17 @@ THIGH = "R_thigh_roll_flip"                         # the H-cage: shell-post scr
 HIP_PITCH = "R_hip_pitch_to_roll_roll_flip"          # its A9 hip screws are named M3x4 and modelled 8 mm long
 SHOULDER = "R_shoulder_pitch_to_roll_combined,R_shoulder_roll_to_yaw_combined"
 ANKLE = "R_ankle_pitch_ST3025_output,L_ankle_pitch_ST3025_output"
-INDICATOR, FRONT_SHELL = "ape_body_shell__chest_indicator_relief4_r33", "center_front_shell"
+INDICATOR = "ape_body_shell__chest_indicator_relief4_r33"     # the chest accent printed with its shell on the second nozzle
+
+
+def coprinted_def(part):
+    """(definition file, its text, the part it is co-printed with or None) for a part's definition entry: the shell comes from the
+    definition's joined_to {how: co_printed...}, never a name kept here (center_front_shell retired on branch hip, T-qcem3q item 12)."""
+    import yaml
+    f = next(p for p in (ROOT / "robot").rglob("*.bom.yaml") if f"match: {part}" in p.read_text())
+    e = next(e for e in yaml.safe_load(f.read_text())["parts"] if e.get("match") == part)
+    mate = next((j["part"] for j in e.get("joined_to") or [] if str(j.get("how", "")).startswith("co_printed")), None)
+    return f, f.read_bytes(), mate
 
 
 def screws_of(rep, check="screws"):
@@ -148,36 +158,34 @@ def s_ankle(sid):
 
 
 @scenario("fasteners-coprinted", "truth", "connectivity of a part printed with its shell on the second nozzle: edge kinds, contact-only "
-          "breaks; once as the definitions are, once with the joining declared on the part's definition entry (worktree only)")
+          "breaks; once as the definitions are, once with the other state of its co_printed joining (worktree only)")
 def s_coprinted(sid):
-    def measure(tag):
-        r = run_tool(f"{sid}-{tag}", ["--parts", f"{INDICATOR},{FRONT_SHELL}", "--checks", "connectivity"], limit_gb=6)   # loads every solid
+    import yaml
+    defs_f, keep, shell = coprinted_def(INDICATOR)
+
+    def measure(tag, mate):
+        r = run_tool(f"{sid}-{tag}", ["--parts", f"{INDICATOR},{mate}", "--checks", "connectivity"], limit_gb=6)   # loads every solid
         c = ((r["report"] or {}).get("checks", {}).get("connectivity") or {})
         pp = (c.get("per_part") or {}).get(INDICATOR) or {}
-        return dict(rc=r["rc"], exec_s=r["exec_s"], indicator_edges=pp.get("edges"), indicator_chain=pp.get("chain_to_core"),
+        return dict(rc=r["rc"], exec_s=r["exec_s"], shell=mate, indicator_edges=pp.get("edges"), indicator_chain=pp.get("chain_to_core"),
                     break_points_at_indicator=[b for b in c.get("contact_only_breaks", []) if INDICATOR in (b["from_part"], b["to_part"])],
                     edges_joined=(c.get("bad_events") or {}).get("edges_joined", 0), contact_only_break_points=(c.get("bad_events") or {}).get("contact_only_break_points"))
-    out = dict(as_declared=measure("as-declared"))
-    # the declaration a definition owner would add (schema property + entry), injected into this worktree's copy and restored
+    if shell is None:
+        return dict(as_declared="skipped: the definition declares no co_printed joined_to for " + INDICATOR)
+    out = dict(as_declared=measure("as-declared", shell))
     if (ROOT / ".git").is_dir():
-        out["declared"] = "skipped: rewrites definition files in place, run it in a worktree"
+        out["undeclared"] = "skipped: rewrites a definition file in place, run it in a worktree"
         return out
-    import yaml
-    schema_f = ROOT / "robot/body/bom/schema.json"
-    defs_f = next(p for p in (ROOT / "robot").rglob("*.bom.yaml") if f"match: {INDICATOR}" in p.read_text())
-    keep = {schema_f: schema_f.read_bytes(), defs_f: defs_f.read_bytes()}
-    try:
-        sch = json.loads(keep[schema_f])
-        sch["$defs"]["part"]["properties"].setdefault("joined_to", {"type": "array", "items": {"type": "object"}})
-        schema_f.write_text(json.dumps(sch, indent=1))
-        doc = yaml.safe_load(keep[defs_f])
-        e = next(e for e in doc["parts"] if e["match"] == INDICATOR)
-        e["joined_to"] = [dict(part=FRONT_SHELL, how="co_printed")]
+    try:   # the same body without the declaration, in this worktree's copy, restored after
+        doc = yaml.safe_load(keep)
+        e = next(e for e in doc["parts"] if e.get("match") == INDICATOR)
+        e["joined_to"] = [j for j in e["joined_to"] if not str(j.get("how", "")).startswith("co_printed")] or None
+        if e["joined_to"] is None:
+            del e["joined_to"]
         defs_f.write_text(yaml.safe_dump(doc, sort_keys=False))
-        out["declared"] = measure("declared")
+        out["undeclared"] = measure("undeclared", shell)
     finally:
-        for f, b in keep.items():
-            f.write_bytes(b)
+        defs_f.write_bytes(keep)
     return out
 
 

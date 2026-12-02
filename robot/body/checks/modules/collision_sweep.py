@@ -2,8 +2,9 @@
 joint's ends and middle, and pairwise range corners (motor-refit pose_set). Pairs of non-fastener parts near the joint that involve a scoped part:
 max overlap (mm3, exact mesh boolean), minimum clearance (mm), poses overlapping, worst pose. Same-link pairs once at neutral. Pairs of parts on
 two different limbs (the other leg, an arm) are left out, as in range_sweep: their contacts are WBC self-collision limits; counted per joint.
-Poses that are controller-limit corners (data/pose_sets.json controller_limit_corners, owner decision D-15: e.g. all three hip joints at
-their range ends at once) are measured too, but their contacts are reported apart (controller_limit_contacts), not as design overlaps.
+Poses at a controller limit (range_sweep.controller_limit: corners of data/pose_sets.json controller_limit_corners, owner decision D-15,
+e.g. all three hip joints at their range ends at once; and leg combinations outside the pose library, owner M-386yga, e.g. hip yaw at an
+end with pitch at another) are measured too, but their contacts are reported apart (controller_limit_contacts), not as design overlaps.
 Ranges: the declared ones (body definitions `joints:`, core.declare_ranges; joint_ranges and range_findings in the result): every pose
 is inside them. A joint without a range is not swept (joints_without_range) and a neighbour without one is not posed.
 Near-contacts (sampled clearance under REFINE_MM) are refined around the sampled minimum: finer angles and the exact B-rep distance
@@ -200,7 +201,8 @@ def merge_pair_cases(cases):
     return out
 
 
-@register("collision_sweep", lambda ctx: bool(ctx.scope) and bool(getattr(ctx, "joints", None) or scope_joints(ctx)))
+@register("collision_sweep", lambda ctx: bool(ctx.scope) and bool(getattr(ctx, "joints", None) or scope_joints(ctx)),
+          context=("joints_swept", "overlapping_pairs_across_links", "controller_limit_contact_pairs", "other_limb_pairs_left_out"))
 def run(ctx):
     """Per joint that moves a scoped part: pair overlap (mm3) and clearance (mm) over the joint range and neighbouring-joint combinations."""
     asked = getattr(ctx, "joints", None) or scope_joints(ctx)
@@ -245,7 +247,7 @@ def run(ctx):
                                 controller_limit_contact_pairs=len(limit),
                                 other_limb_pairs_left_out=sum(r["other_limb_pairs_left_out"] for r in per_joint.values())),
                 evidence=[], notes=f"step {step} deg; poses = declared joint range + neighbours' declared ranges + corners (joint_ranges: range_source per joint); pairs limited to those with a scoped part; pairs on two different limbs left out (WBC self-collision limits, as range_sweep; other_limb_pairs_left_out, summed over joints); "
-                                   "contacts at controller-limit corners (pose_sets.json controller_limit_corners, D-15) measured and listed apart in controller_limit_contacts, "
+                                   "contacts at controller limits (D-15 corners, leg combinations outside the pose library: M-386yga) measured and listed apart in controller_limit_contacts, "
                                    "not in worst_cases or overlapping_pairs; contacts listed above 0.05 mm3 or below 1 mm clearance; clearance sampled on surface points ~0.7 mm apart (over-states near-contacts), "
                                    f"so a pair below {REFINE_MM} mm is refined (contacts[].refined, used in worst_cases): around the pose of its sampled minimum each joint of the pose "
                                    f"on {REFINE_GRID} angles over +-one step (+-2 steps for a neighbour), then golden section to {REFINE_TOL_DEG} deg, inside the declared range, "

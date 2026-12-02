@@ -243,6 +243,25 @@ parts:
       doc: 'case pocket, CASE_GAP 1.0 mm; nearest at the case''s rear bearing boss 0.27-0.28 mm (designer 2026-11-29): the seam wall
         (WS 0.85 = 2 lines) limits it, and the case-jacket fillet that gave it 0.41 stood 0.3 mm into the seam gap G toward the core
         (0.07 mm from the core''s seam wall at standing); the boss is on the piece''s own link (no relative motion)'
+  fem:
+    _doc: 'Body shell held only at its mount bosses (support: the bore and countersink faces of its pressed steel sleeves, which the M3 screws clamp to the frame); load: a skin push on a 20 mm patch (the cap of a sphere 30 mm outside the skin that reaches the outer skin only) at the outboard cheek skin [81.43, 5.09, 253.0], skin normal [1.0, 0.0, -0.02], along the inward normal: a fall or a hand push lands there. Magnitudes as the thigh shells: the robot''s weight 25.7 N (body manifest 2.62 kg) and 5 x that, 128 N, as the static stand-in of a fall onto a hard floor (assumption: no measured impact data; dynamics and contact stiffness not modelled). Closed mesh by method (M-kfjnn7): the fem check meshes the closed mesh.'
+    mesh_h_mm: 1.0
+    origin_mm: load_centroid
+    supports:
+      posts:
+        contact:
+        - R_hip_cheek_shell_steel_sleeves
+        gap_mm: 0.1
+    load:
+      box: {}
+      within:
+        centre_mm: [111.42, 5.13, 252.35]
+        radius_mm: 31.5
+    load_cases:
+      lean_body_weight:
+        wrench_N_Nmm: [-25.69, 0.0, 0.51, 0.0, 0.0, 0.0]
+      fall_5x_body_weight:
+        wrench_N_Nmm: [-128.47, 0.0, 2.57, 0.0, 0.0, 0.0]
   notes: 'By design (owner 2026-11-28, M-9hgvsd), measured 2026-11-28 (label pelvis-pieces-1): (1) bed: no print direction stands on
     a flat (curved double-walled shell; six axes 0.5..88 mm2 first-layer contact, a 3000-direction search found none over 43 mm2 with
     the centre of mass inside); +x keeps the visible outboard skin as the top surface and prints with the least filament (20.8 g,
@@ -290,6 +309,25 @@ parts:
       doc: 'case pocket, CASE_GAP 1.0 mm; nearest at the case''s rear bearing boss 0.27-0.28 mm (designer 2026-11-29): the seam wall
         (WS 0.85 = 2 lines) limits it, and the case-jacket fillet that gave it 0.41 stood 0.3 mm into the seam gap G toward the core
         (0.07 mm from the core''s seam wall at standing); the boss is on the piece''s own link (no relative motion)'
+  fem:
+    _doc: 'Body shell held only at its mount bosses (support: the bore and countersink faces of its pressed steel sleeves, which the M3 screws clamp to the frame); load: a skin push on a 20 mm patch (the cap of a sphere 30 mm outside the skin that reaches the outer skin only) at the outboard cheek skin [-81.43, 5.09, 253.0], skin normal [-1.0, 0.0, -0.02], along the inward normal: a fall or a hand push lands there. Magnitudes as the thigh shells: the robot''s weight 25.7 N (body manifest 2.62 kg) and 5 x that, 128 N, as the static stand-in of a fall onto a hard floor (assumption: no measured impact data; dynamics and contact stiffness not modelled). Closed mesh by method (M-kfjnn7): the fem check meshes the closed mesh. Mirror (x -> -x) of R_hip_cheek_shell.'
+    mesh_h_mm: 1.0
+    origin_mm: load_centroid
+    supports:
+      posts:
+        contact:
+        - L_hip_cheek_shell_steel_sleeves
+        gap_mm: 0.1
+    load:
+      box: {}
+      within:
+        centre_mm: [-111.42, 5.13, 252.35]
+        radius_mm: 31.5
+    load_cases:
+      lean_body_weight:
+        wrench_N_Nmm: [25.69, 0.0, 0.51, 0.0, 0.0, 0.0]
+      fall_5x_body_weight:
+        wrench_N_Nmm: [128.47, 0.0, 2.57, 0.0, 0.0, 0.0]
   notes: by design as R_hip_cheek_shell (mirror)
   generator: hip-pieces
   section: Hip
@@ -457,6 +495,25 @@ parts:
     combined__stage2_lower_pelvis_battery_cradle:
       class: slide
       doc: 'the cradle keeps CORE_GAP 0.3 from the core''s seam walls (pelvis_cradle.py core_tools)'
+  fem:
+    _doc: 'Body shell held only at its mount bosses (support: the bore and countersink faces of its pressed steel sleeves, which the M3 screws clamp to the frame); load: a skin push on a 20 mm patch (the cap of a sphere 30 mm outside the skin that reaches the outer skin only) at the front of the core (belly) [0.46, -50.5, 315.57], skin normal [0.0, -1.0, 0.0], along the inward normal: a fall or a hand push lands there. Magnitudes as the thigh shells: the robot''s weight 25.7 N (body manifest 2.62 kg) and 5 x that, 128 N, as the static stand-in of a fall onto a hard floor (assumption: no measured impact data; dynamics and contact stiffness not modelled). Closed mesh by method (M-kfjnn7): the fem check meshes the closed mesh.'
+    mesh_h_mm: 1.0
+    origin_mm: load_centroid
+    supports:
+      posts:
+        contact:
+        - pelvis_core_front_steel_sleeves
+        gap_mm: 0.1
+    load:
+      box: {}
+      within:
+        centre_mm: [0.5, -80.5, 315.57]
+        radius_mm: 31.5
+    load_cases:
+      lean_body_weight:
+        wrench_N_Nmm: [0.0, 25.7, 0.0, 0.0, 0.0, 0.0]
+      fall_5x_body_weight:
+        wrench_N_Nmm: [0.0, 128.5, 0.0, 0.0, 0.0, 0.0]
   notes: 'Front half of the pelvis core (owner 2026-11-29, M-mndqec: split front / back at y 5.7, option A): the core of pelvis_form.py
     (one closed calm skin round torso and pelvis, its seam walls round the hip pieces, leg openings beside the keel, neck and shoulder
     openings) on the front side of the seam plane, cut faces 0.3 mm apart; held by 4 countersunk M3 into nuts in posts of the spine
@@ -570,6 +627,25 @@ parts:
     upper__cowl_M2_nut_1:
       class: press
       doc: 'as upper__cowl_M2_nut_0 (mirror)'
+  fem:
+    _doc: 'Body shell held only at its mount bosses (support: the bore and countersink faces of its pressed steel sleeves, which the M3 screws clamp to the frame); load: a skin push on a 20 mm patch (the cap of a sphere 30 mm outside the skin that reaches the outer skin only) at the back of the core (the seat a backward fall lands on) [-0.17, 60.69, 317.56], skin normal [0.0, 1.0, -0.06], along the inward normal: a fall or a hand push lands there. Magnitudes as the thigh shells: the robot''s weight 25.7 N (body manifest 2.62 kg) and 5 x that, 128 N, as the static stand-in of a fall onto a hard floor (assumption: no measured impact data; dynamics and contact stiffness not modelled). Closed mesh by method (M-kfjnn7): the fem check meshes the closed mesh.'
+    mesh_h_mm: 1.0
+    origin_mm: load_centroid
+    supports:
+      posts:
+        contact:
+        - pelvis_core_back_steel_sleeves
+        gap_mm: 0.1
+    load:
+      box: {}
+      within:
+        centre_mm: [-0.18, 90.63, 315.63]
+        radius_mm: 31.5
+    load_cases:
+      lean_body_weight:
+        wrench_N_Nmm: [0.0, -25.65, 1.54, 0.0, 0.0, 0.0]
+      fall_5x_body_weight:
+        wrench_N_Nmm: [0.0, -128.27, 7.7, 0.0, 0.0, 0.0]
   notes: 'Back half of the pelvis core (see pelvis_core_front; the same by-design items, measured 2026-11-29: bed 827 mm2 in 2
     islands, centre of mass 15 mm outside the contact hull at 89 mm, 19 outline corners; 5850 mm2 beyond 70 deg, 0 on a mating
     face; cell 08 on the ribs, 63 mm2 within the contact distance; 2026-11-30 (label core-final): walls 0 mm2 under two lines

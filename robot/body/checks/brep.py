@@ -2,6 +2,8 @@
 (by the body's link_T), memoised optimal bounding boxes. Moved from the lower-leg study's fit_check.py without changing the maths."""
 from __future__ import annotations
 
+import time
+
 import numpy as np
 from build123d import Compound
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
@@ -77,13 +79,18 @@ def bounded(fn, timeout_s):
     """fn() in a forked copy of this process, stopped after timeout_s (CallTimeout). One OCC boolean or distance cannot be
     interrupted from Python (OCP exposes no progress indicator to subclass), so a per-pair budget only holds when the
     call runs where it can be killed (T-6rr3sa: one collar x neck pitch common ran 1476 s past a 120 s budget). Costs
-    about 10 ms per call (measured 2026-11-23: 47 -> 57 ms on a sphere pair, same volume). Without fork: fn() directly."""
+    about 10 ms per call (measured 2026-11-23: 47 -> 57 ms on a sphere pair, same volume). Without fork: fn() directly.
+    bounded.cpu_s: the CPU seconds the last call used (the child's user + system time), for budgets that should not depend on load."""
     import os
     import pickle
     import select
     import signal
     if not hasattr(os, "fork") or timeout_s is None:
-        return fn()
+        c0 = time.process_time()
+        try:
+            return fn()
+        finally:
+            bounded.cpu_s = time.process_time() - c0
     if timeout_s <= 0:
         raise CallTimeout("no time left")
     r, w = os.pipe()
@@ -112,7 +119,8 @@ def bounded(fn, timeout_s):
             data += chunk
     finally:
         os.close(r)
-        os.waitpid(pid, 0)
+        _, _, ru = os.wait4(pid, 0)
+        bounded.cpu_s = float(ru.ru_utime + ru.ru_stime)     # the call's own CPU seconds: what it cost, whatever the machine's load
     if not data:
         raise RuntimeError("the forked exact call died without a result")
     ok, v = pickle.loads(data)

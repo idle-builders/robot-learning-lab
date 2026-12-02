@@ -38,7 +38,7 @@ MATE_K = 8                                # nearest neighbour surface points loo
 
 
 def _targets(ctx):
-    return [n for n in ctx.scope if P.is_printed(ctx, n) and P.effective(ctx, n)["up"] is not None]
+    return [n for n in ctx.scope if P.is_printed(ctx, n) and P.effective(ctx, n)["up"] is not None and not PS.co_print_host(ctx, n)]   # a co-printed guest: in its host's print
 
 
 def _regions(m, sel):

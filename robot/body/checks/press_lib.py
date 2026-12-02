@@ -16,7 +16,9 @@ part (that is how it is pressed), continuous values only (tool sizes from data/p
                 is classified: flat (air within 0.2 mm above the plane, surface within 0.2 mm of it), wall (material
                 above the plane: an integral wall the spacer cannot enter), recess (surface more than 0.2 mm below the
                 plane, within 10 mm), open (nothing within 10 mm below). Shares of the annulus area in *_pct; support_pct =
-                flat + wall (material at the plane). free_depth_mm = how far a spacer can reach along the axis from the
+                flat + wall (material at the plane) + step: recess points on a flat floor (within spacer_step_floor_spread_mm of
+                the recess's median depth, at most spacer_step_max_mm deep) that a printed stepped spacer fills (owner
+                2026-12-02; step_depth_mm reported for the jig; flat_spacer_support_pct = flat + wall). free_depth_mm = how far a spacer can reach along the axis from the
                 flat points before meeting the part (min over those rays, capped at 40 mm; 0 without flat points);
                 axis_free_depth_mm = the same on the sleeve axis itself. The fixed dia 20 x 40 post numbers stay reported.
   heat-set      a sleeve-set item whose definition spec.kind is insert (brass heat-set insert) is melted in from its entry end
@@ -47,6 +49,7 @@ import numpy as np
 TOOLS = json.loads((Path(os.environ.get("LAB_CHECKS_DATA") or Path(__file__).resolve().parent / "data") / "press_tools.json").read_text())
 TIP_D, TIP_L, BODY_D, TOOL_L = TOOLS["tool_tip_dia_mm"], TOOLS["tool_tip_length_mm"], TOOLS["tool_body_dia_mm"], TOOLS["tool_total_length_mm"]
 SPACER_CAP, RECESS_MAX = TOOLS["spacer_free_depth_cap_mm"], TOOLS["spacer_recess_search_mm"]
+STEP_MAX, STEP_SPREAD = TOOLS.get("spacer_step_max_mm", 0.0), TOOLS.get("spacer_step_floor_spread_mm", 0.0)
 ANVIL_D, ANVIL_PATH_D, ANVIL_L, FACE_TOL = TOOLS["anvil_face_dia_mm"], TOOLS["anvil_path_dia_mm"], TOOLS["anvil_path_length_mm"], TOOLS["counter_face_tolerance_mm"]
 EDGE_SKIP = TOOLS["counter_face_edge_skip_mm"]
 INSERT_TIPS = {k: v for k, v in (TOOLS.get("heat_set_insert_tips") or {}).items() if not k.startswith("_")}
@@ -54,7 +57,8 @@ ASSUMPTIONS = dict(tool_tip_dia_mm=TIP_D, tool_tip_length_mm=TIP_L, tool_body_di
                    anvil_face_dia_mm=ANVIL_D, anvil_path_dia_mm=ANVIL_PATH_D, anvil_path_length_mm=ANVIL_L,
                    counter_face_tolerance_mm=FACE_TOL, counter_face_annulus_mm=f'sleeve OD/2 + {EDGE_SKIP} .. {ANVIL_D / 2}', anvil_path_start_mm_beyond_exit_plane=0.2,
                    tool_path_start_mm_beyond_entry_end=0.05,
-                   spacer_free_depth_cap_mm=SPACER_CAP, spacer_recess_search_mm=RECESS_MAX)
+                   spacer_free_depth_cap_mm=SPACER_CAP, spacer_recess_search_mm=RECESS_MAX, spacer_step_max_mm=STEP_MAX,
+                   spacer_step_floor_spread_mm=STEP_SPREAD)
 
 
 def _cyl(p0, d, r, length):
@@ -134,8 +138,19 @@ def spacer_contact(mesh, rays, pts, e, n_out):
     loc, idx, _ = rays.intersects_location(a0, n_out[None], multiple_hits=False)
     axis_free = float(min(np.linalg.norm(loc[0] - a0[0]) + FACE_TOL, SPACER_CAP)) if len(idx) else SPACER_CAP
     sh = lambda m: round(100.0 * float(m.mean()), 1)
-    return dict(flat_pct=sh(flat), wall_pct=sh(wall), recess_pct=sh(recess), open_pct=sh(open_),
-                support_pct=sh(flat | wall), free_depth_mm=round(free_depth, 2), axis_free_depth_mm=round(axis_free, 2))
+    depth = h - FACE_TOL                                         # recess depth below the exit plane (mm), per point
+    rd = depth[recess]
+    step = np.zeros(len(pts), bool)                              # a flat-floored recess a stepped spacer fills (owner 2026-12-02)
+    step_depth = None
+    if len(rd) and STEP_MAX > 0:
+        step_depth = float(np.median(rd))
+        if step_depth <= STEP_MAX:
+            step = recess & (np.abs(depth - step_depth) <= STEP_SPREAD)
+    return dict(flat_pct=sh(flat), wall_pct=sh(wall), recess_pct=sh(recess), open_pct=sh(open_), step_pct=sh(step),
+                step_depth_mm=round(step_depth, 2) if step.any() else None,
+                support_pct=sh(flat | wall | step), flat_spacer_support_pct=sh(flat | wall),
+                free_depth_mm=round(free_depth, 2), axis_free_depth_mm=round(axis_free, 2),
+                recess_depth_mm=dict(zip(("p10", "p50", "p90"), np.round(np.percentile(rd, [10, 50, 90]), 2).tolist())) if len(rd) else None)
 
 
 def counter_face(mesh, rays, e, n_out, r_out, n_ring=10, n_ang=36, outer_d=None):

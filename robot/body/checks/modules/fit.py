@@ -19,7 +19,9 @@ from checks.registry import register
 NEAR_MM = 4.0   # distance is exact below this, the box gap above (as in roll_flip_checks)
 CONTACT_DEPTH_MM = 0.01   # an exact common thinner than this on average (2 V / A) is a face contact, not an overlap (T-rjxa5t)
 PROGRESS_S = 20.0   # a progress line at least this often inside a pose (wide scopes: 160 pairs were silent for 25 min)
-PAIR_BUDGET_S = 120.0   # exact OCC seconds per pair before it stops (run.py --fit-pair-budget-s); each call runs forked and is stopped at the budget (brep.bounded)
+PAIR_BUDGET_S = 120.0   # exact OCC CPU seconds per pair before it stops (run.py --fit-pair-budget-s); each call runs forked (brep.bounded)
+WALL_SLACK = 4.0        # a call is stopped once its wall time passes this x the pair's CPU budget left (a runaway guard). Counting CPU, not wall
+                        # time, keeps the time-outs independent of the machine's load (T-qcem3q item 7: Stage 5 vs pitch case timed out loaded only)
 
 
 def _shape(ctx, n, cache):
@@ -67,9 +69,9 @@ def exact_pairs(ctx):
     print(f"fit: {len(pairs)} pairs x {n_pose} poses, {budget:g} s exact work per pair at most", file=sys.stderr, flush=True)
     for ip, (pname, fam, q) in enumerate(ctx.poses):
         T = {lk: ctx.body.link_T(lk, q) for lk in set(link.values())}
-        beyond = beyond_declared(ctx.body, q)
+        beyond = apart_joints(ctx.body, q)
         if beyond:
-            beyond_poses.append(dict(pose=pname, family=fam, joints=beyond))
+            beyond_poses.append(dict(pose=pname, family=fam, joints=beyond, why=apart_why(ctx.body, q)))
         exact, t_line = 0, time.time()
         for k_pair, (a, b) in enumerate(pairs):
             if time.time() - t_line > PROGRESS_S:
@@ -97,24 +99,31 @@ def exact_pairs(ctx):
                 if glo >= NEAR_MM and glo >= tgt["min_distance_mm"]:
                     v, d = 0.0, float("inf")      # far, cannot lower this pair's minimum (not cached: depends on w)
                 else:
-                    t1 = time.time()
+                    t1, c1, spent_c = time.time(), time.process_time(), [0.0]
+
+                    def call(fn):     # forked, its CPU counted; stopped at WALL_SLACK x the CPU budget left (a runaway guard)
+                        try:
+                            return L.bounded(fn, WALL_SLACK * max(budget - w["exact_seconds"] - spent_c[0], 0.0))
+                        finally:
+                            spent_c[0] += getattr(L.bounded, "cpu_s", 0.0)
                     moved = L.transform_shape(shapes[b], Trel)
                     gap = L.aabb_gap(L.aabb(shapes[a]), L.aabb(moved))
-                    try:        # each exact call in a forked process stopped at what is left of the pair's budget
-                        v, area = L.bounded(lambda: L.common_volume_area(shapes[a], moved), budget - w["exact_seconds"]) if gap <= 0.05 else (0.0, 0.0)
+                    try:        # each exact call in a forked process; the pair's budget counts CPU seconds, not wall time
+                        v, area = call(lambda: L.common_volume_area(shapes[a], moved)) if gap <= 0.05 else (0.0, 0.0)
                         if 0.0 < v and L.contact_depth_mm(v, area) < CONTACT_DEPTH_MM:
                             v = -v      # a face contact: kept as -volume in the cache, counted as contact below
-                        d = (L.bounded(lambda: L.min_distance_mm(shapes[a], moved), budget - w["exact_seconds"] - (time.time() - t1))
-                             if gap < NEAR_MM else round(gap, 3))
+                        d = call(lambda: L.min_distance_mm(shapes[a], moved)) if gap < NEAR_MM else round(gap, 3)
                     except L.CallTimeout as e:
-                        w["exact_seconds"] = round(w["exact_seconds"] + time.time() - t1, 2)
+                        w["exact_seconds"] = round(w["exact_seconds"] + spent_c[0] + time.process_time() - c1, 2)
+                        w["exact_wall_seconds"] = round(w.get("exact_wall_seconds", 0.0) + time.time() - t1, 2)
                         w["timed_out"], w["stopped_in_call"] = True, f"pose {pname}: {e}"
                         print(f"fit: pair {a} x {b}: one exact call at pose {pname} {e}, over its {budget:g} s budget after {w['poses']} poses",
                               file=sys.stderr, flush=True)
                         continue
                     cache[key] = (v, d)
                     exact += 1
-                    w["exact_seconds"] = round(w["exact_seconds"] + time.time() - t1, 2)
+                    w["exact_seconds"] = round(w["exact_seconds"] + spent_c[0] + time.process_time() - c1, 2)
+                    w["exact_wall_seconds"] = round(w.get("exact_wall_seconds", 0.0) + time.time() - t1, 2)
                     if w["exact_seconds"] > budget:
                         w["timed_out"] = True     # stop this pair; its values cover the poses reached (w["poses"] + 1)
                         print(f"fit: pair {a} x {b} over its {budget:g} s budget after {w['poses'] + 1} poses", file=sys.stderr, flush=True)
@@ -175,7 +184,7 @@ def mesh_pairs(ctx):
     t0, cache = time.time(), {}
     for pname, fam, q in ctx.poses:
         T = {lk: ctx.body.link_T(lk, q) for lk in {link[n] for a, b, _ in pairs for n in (a, b)}}
-        beyond = beyond_declared(ctx.body, q)
+        beyond = apart_joints(ctx.body, q)
         for a, b, hows in pairs:
             same = link[a] == link[b]
             if same and f"{a} x {b}" in measured:
@@ -205,7 +214,19 @@ def mesh_pairs(ctx):
     return measured, not_measured
 
 
-@register("fit", lambda ctx: any(ctx.parts[n].get("native_step") for n in ctx.scope))
+def apart_joints(body, q):
+    """The joints that put pose q apart from the design poses: beyond a declared range (core.beyond_declared), else at a controller limit
+    (range_sweep.controller_limit: D-15 corners, leg combinations outside the pose library, owner M-386yga); [] for a design pose."""
+    from checks.modules.range_sweep import controller_limit
+    return beyond_declared(body, q) or controller_limit(body, q)
+
+
+def apart_why(body, q):
+    return "beyond declared range" if beyond_declared(body, q) else "controller limit (D-15 corner or outside the leg pose library, M-386yga)"
+
+
+@register("fit", lambda ctx: any(ctx.parts[n].get("native_step") for n in ctx.scope),
+          context=("other_limb_pairs_left_out", "mesh_pairs_measured_approximate", "beyond_declared_range_*", "controller_limit_*"))
 def run(ctx):
     """Exact B-rep overlap (mm3) and minimum distance (mm) of each scoped part against its neighbours over the pose set; worst pose of each."""
     worst, no_step = exact_pairs(ctx)
@@ -236,7 +257,8 @@ def run(ctx):
                                 mesh_pairs_measured_approximate=len(mesh_measured),
                                 mesh_pairs_overlapping=sum(1 for r in mesh_measured.values() if r.get("design_poses", {}).get("max_overlap_mm3", 0) > 1e-3),
                                 mesh_pairs_not_measured=len(mesh_not),
-                                beyond_declared_range_poses=len(fb["poses"]),
+                                beyond_declared_range_poses=sum(1 for x in fb["poses"] if x.get("why") == "beyond declared range"),
+                                controller_limit_poses=sum(1 for x in fb["poses"] if x.get("why", "").startswith("controller limit")),
                                 beyond_declared_range_pairs_overlapping=sum(1 for w in fb["contacts"].values() if w["max_overlap_mm3"] > 1e-3),
                                 **rcount,
                                 pose_pair_overlaps=sum(w["poses_overlapping"] for w in worst.values()),

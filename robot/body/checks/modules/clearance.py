@@ -1,8 +1,8 @@
 """clearance: scoped parts against their neighbours on other links over the pose set: new overlap vs standing (mm3) and minimum surface distance (mm, capped at search_mm).
 Pairs of parts on two different limbs (the other leg, an arm; limbs from the manifest's joint tree) are left out, as in range_sweep and
-collision_sweep: their contacts are WBC self-collision limits; they are counted and listed (other_limb_pairs). Poses that are
-controller-limit corners (data/pose_sets.json controller_limit_corners, owner decision D-15) are measured, their new overlaps listed
-apart (controller_limit_contacts), not as design overlaps. Poses that set a joint beyond its declared range (body definitions `joints:`,
+collision_sweep: their contacts are WBC self-collision limits; they are counted and listed (other_limb_pairs). Poses at a controller
+limit (range_sweep.controller_limit: corners of data/pose_sets.json controller_limit_corners, owner decision D-15, and leg combinations
+outside the pose library, owner M-386yga) are measured, their new overlaps listed apart (controller_limit_contacts), not as design overlaps. Poses that set a joint beyond its declared range (body definitions `joints:`,
 core.declare_ranges: the A-11 / A-12 leg library, stress ends, fit extremes) are measured and reported apart (beyond_declared_range: per
 pose its joints, declared range and value; per pair the measurements), outside by_pair / worst_cases. Raw function moved from leg/fast_check.py."""
 from __future__ import annotations

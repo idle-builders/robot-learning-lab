@@ -46,10 +46,47 @@ def wide_range(body, jn):
     return (min(min(w), min(r)), max(max(w), max(r)))
 
 
+def _library(body):
+    """(joints, (n, 4) array) of the leg pose library (leg_motion.library_poses, A-11: the 151 design poses, owner M-386yga) on the
+    pose_sets.json leg_motion joints. Cached on the body."""
+    if getattr(body, "_leg_library", None) is None:
+        from leg_motion import library_poses
+        body._leg_library = (list(_PS["leg_motion"]["joints"]), np.array([np.asarray(p, float) for _, p, _ in library_poses()]))
+    return body._leg_library
+
+
+def outside_library(body, q):
+    """The leg joints of pose q when it combines two or more of one leg's library joints (pose_sets.json leg_motion, either leg through
+    core.joint_mirrors) away from standing and from 0, and matches no pose of the leg pose library within end_tol_deg on every library
+    joint; else []. Owner M-386yga (2026-11-22): the library poses are the design poses, combinations outside them are controller
+    self-collision limits (T-qcem3q items 6, 14, 15). A single joint over its range is a design pose (range ends are designed)."""
+    J, L = _library(body)
+    if not len(L) or not all(j in body.joints for j in J):
+        return []
+    tol, st, jm = LIMIT["end_tol_deg"], body.standing, joint_mirrors(body)
+    for side in (J, [jm.get(j, (None,))[0] for j in J]):
+        if not all(j in body.joints for j in side if j) or None in side:
+            continue
+        v = [float(q.get(j, st.get(j, 0.0))) for j in side]
+        moved = [j for j, a in zip(side, v) if abs(a - st.get(j, 0.0)) > tol and abs(a) > tol]
+        if len(moved) < 2:
+            continue
+        sg = [1.0 if side is J else jm[j][1] for j in J]
+        r = np.array([s_ * a for s_, a in zip(sg, v)])          # in the library's (named leg's) angles
+        if np.abs(L - r).max(1).min() > tol:
+            return moved
+    return []
+
+
 def controller_limit(body, q):
-    """The joints of a controller-limit corner at pose q (data/pose_sets.json controller_limit_corners, owner decision D-15): every
+    """The joints of a controller-limit pose q: a corner of data/pose_sets.json controller_limit_corners (owner decision D-15: every
     joint of a group, or of its mirror group (core.joint_mirrors), at (or past) an end of its declared range (core.declare_ranges) at
-    once; [] when q is no such corner. Joints q leaves out stand at 0; a joint without a range makes no corner."""
+    once), or a leg combination outside the pose library (outside_library, owner M-386yga); [] for a design pose. Joints q leaves
+    out stand at 0; a joint without a range makes no corner."""
+    return _corner(body, q) or outside_library(body, q)
+
+
+def _corner(body, q):
     tol = LIMIT["end_tol_deg"]
     at_end = lambda j: q.get(j, 0.0) <= min(body.joints[j]["range_deg"]) + tol or q.get(j, 0.0) >= max(body.joints[j]["range_deg"]) - tol  # noqa: E731
     jm = joint_mirrors(body)
@@ -106,6 +143,18 @@ def own_servo(body, jn):
 def own_servo_pair(body, a, b, joint):
     s = own_servo(body, joint)
     return a in s and b in s
+
+
+def one_servo(body, a, b):
+    """The joint whose own servo (own_servo: case, horn, idler of one bought servo) holds both a and b, else None. Pairs inside one
+    bought servo are the vendor STEP's own members (case vs output bearing seat): gaps, static_audit and fit_class report them apart
+    (T-qcem3q items 3 / 17), never as a design overlap or fit."""
+    for jn in body.joints:
+        if body.joints[jn].get("axis_world_neutral") is None or body.joints[jn].get("origin_world_mm") is None:
+            continue
+        if own_servo_pair(body, a, b, jn):
+            return jn
+    return None
 
 
 def subtree(body, link):

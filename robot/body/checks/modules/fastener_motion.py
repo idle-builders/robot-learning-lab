@@ -3,7 +3,8 @@ range of the joints given with --joints): overlap (mm3, exact manifold boolean, 
 the worst pose; plus screws whose head sits inside a part of their own link at standing (stale models). clearance, fit and collision_sweep skip
 fasteners, which hid the STS3250 case-ear PA2 heads against the hip part on roll-flip Stage 4. Poses that set a joint beyond its declared
 range (body definitions `joints:`, core.declare_ranges) are measured and reported apart (beyond_declared_range: per pose its joints, per
-screw and part the measurements), not in `others` / worst_cases."""
+screw and part the measurements), not in `others` / worst_cases. Poses at a controller limit (range_sweep.controller_limit: D-15
+corners and leg combinations outside the pose library, owner M-386yga) likewise go to controller_limit, as in clearance and collision_sweep."""
 from __future__ import annotations
 
 import time
@@ -54,7 +55,7 @@ def _screw_names(ctx, touching):
     return sorted(names | set(touching))
 
 
-@register("fastener_motion", lambda ctx: bool(ctx.scope), context=("screws", "other_limb_pairs_left_out", "beyond_declared_range_*"))
+@register("fastener_motion", lambda ctx: bool(ctx.scope), context=("screws", "other_limb_pairs_left_out", "beyond_declared_range_*", "controller_limit_*"))
 def run(ctx):
     """Per screw of the scoped links or touching a scoped part: overlap (mm3, head / shank / tip) and minimum distance (mm) against non-fastener parts on other links over the poses, worst pose; screws whose head sits inside a part of their own link."""
     t0 = time.time()
@@ -80,6 +81,8 @@ def run(ctx):
         return w.min(0), w.max(0)
 
     beyond_q = [beyond_declared(body, q) for _, q in poses]      # per pose: joints outside their declared range ([] = a design pose)
+    from checks.modules.range_sweep import controller_limit
+    limit_q = [[] if b else controller_limit(body, q) for b, (_, q) in zip(beyond_q, poses)]   # D-15 corners and leg combinations outside the library (M-386yga)
     per_screw, unmeasured = {}, []
     limb = body.limb_of()                  # limbs from the joint tree (checks/relations.py), as clearance and the sweeps
     other_limb = set()                     # (screw, part) on two different limbs: WBC self-collision limits, left out and listed
@@ -98,9 +101,9 @@ def run(ctx):
         lk = p["owning_link"]
         b = m.bounds
         sc = np.array([[b[i][0], b[j][1], b[k][2]] for i in (0, 1) for j in (0, 1) for k in (0, 1)])
-        rows_d, rows_b, cache = {}, {}, {}
+        rows_d, rows_b, rows_l, cache = {}, {}, {}, {}
         for qi, (pn, q) in enumerate(poses):
-            rows = rows_b if beyond_q[qi] else rows_d
+            rows = rows_b if beyond_q[qi] else rows_l if limit_q[qi] else rows_d
             slo, shi = wbox(sc, lk, qi)
             Ts = link_T(lk, qi)
             for n in cand:
@@ -136,7 +139,7 @@ def run(ctx):
                     r.update(max_overlap_mm3=round(v, 3), pose_of_max=pn, _qi=qi, _Trel=Trel, zones_at_max={k: round(x, 3) for k, x in z.items()}, location_mm=cen)
                 if d < r["min_distance_mm"]:
                     r.update(min_distance_mm=round(d, 3), pose_of_min=pn)
-        for r in list(rows_d.values()) + list(rows_b.values()):       # worst pose again with the part's full manifest mesh (the screening solid is decimated / coarser)
+        for r in list(rows_d.values()) + list(rows_b.values()) + list(rows_l.values()):       # worst pose again with the part's full manifest mesh (the screening solid is decimated / coarser)
             Trel = r.pop("_Trel", None); r.pop("_qi", None)
             if Trel is not None:
                 try:
@@ -164,6 +167,9 @@ def run(ctx):
                              beyond_declared_range=[dict(r, joints_at_max=beyond_q[[n for n, _ in poses].index(r["pose_of_max"])] if r["pose_of_max"] else None)
                                                     for r in sorted(rows_b.values(), key=lambda r: (-r["max_overlap_mm3"], r["min_distance_mm"]))[:6]
                                                     if r["max_overlap_mm3"] > OVERLAP_MM3 or r["min_distance_mm"] < search],
+                             controller_limit=[dict(r, joints_at_max=limit_q[[n for n, _ in poses].index(r["pose_of_max"])] if r["pose_of_max"] else None)
+                                               for r in sorted(rows_l.values(), key=lambda r: (-r["max_overlap_mm3"], r["min_distance_mm"]))[:6]
+                                               if r["max_overlap_mm3"] > OVERLAP_MM3],
                              head_inside_own_link_parts=own,
                              stale_head_in_plate=bool(own and own[0]["head_overlap_mm3"] > HEAD_IN_PLATE_MM3))
     tick("fastener_motion", t0)
@@ -187,12 +193,16 @@ def run(ctx):
     apart = {f"{sn} x {o['part']}": o for sn, r in per_screw.items() for o in r["beyond_declared_range"]}
     apart = dict(sorted(apart.items(), key=lambda t: (-t[1]["max_overlap_mm3"], t[1]["min_distance_mm"])))
     bposes = [dict(pose=n, joints=b) for (n, _), b in zip(poses, beyond_q) if b]
+    lim = {f"{sn} x {o['part']}": o for sn, r in per_screw.items() for o in r["controller_limit"]}
+    lim = dict(sorted(lim.items(), key=lambda t: -t[1]["max_overlap_mm3"]))
     ranges, rcount, rfind = range_report(body, {j for _, q in poses for j in q})
     return dict(per_part=per_part, worst_cases=cases[:30], beyond_declared_range=dict(poses=bposes, contacts=apart),
+                controller_limit=dict(poses=[dict(pose=n, joints=j) for (n, _), j in zip(poses, limit_q) if j], contacts=lim),
                 joint_ranges=ranges, range_findings=rfind,
                 bad_events=dict(screws=len(per_screw), screws_overlapping_other_link=n_ov,
                                 beyond_declared_range_poses=len(bposes),
                                 beyond_declared_range_screw_pairs_overlapping=sum(1 for o in apart.values() if o["max_overlap_mm3"] > OVERLAP_MM3),
+                                controller_limit_poses=sum(1 for j in limit_q if j), controller_limit_screw_pairs_overlapping=len(lim),
                                 **rcount,
                                 screws_head_inside_own_plate=sum(r["stale_head_in_plate"] for r in per_screw.values()),
                                 screws_unmeasured=len(unmeasured), other_limb_pairs_left_out=len(other_limb)),

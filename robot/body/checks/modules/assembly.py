@@ -10,7 +10,7 @@ those screws, threaded sleeves pressed into the part, parts without geometry), a
 direction the part travels while it goes in; the part comes from final position minus t x direction; or "screw axis" = head
 toward tip of each screw), and either `seeded` (drafted by checks/assembly_seed.py, not confirmed) or `confirmed` (what
 supports it: the check measurement or the designer) with `derived` (how it was drafted).
-Frame: standing pose (link transforms at standing), which is the manifest frame.
+Frame: the manifest frame (every joint at 0, manifest_T): the parts as drawn, on the bench; the steps' directions are declared in it.
 
 Part step: the group is translated back along -direction in 1 mm samples (0 < t <= its own travel: until its box clears every
 assembled part's box, capped at PATH_CAP_MM) and its overlap volume
@@ -284,6 +284,14 @@ def sweep_insertion(moving, direction, obstacles, max_mm=PATH_CAP_MM, step_mm=1.
 
 
 # ------------------------------------------------------------------------------------------------ exact confirmation
+def manifest_T(ctx):
+    """{link: 4x4} at zero joint angles: the manifest frame, where the parts are drawn and the steps' directions are declared, and the
+    bench the parts are put together on. Before 2026-12-02 the walk used the standing pose and called it the manifest frame; standing
+    turns the hip and ankle roll joints by -/+2.68 deg, so a declared path ran 1 mm off over 21.5 mm (T-qcem3q items 2, 4: the H-cage
+    p013 read 58.8 mm3 against the roll case at 21.5 mm, 0.0 in the manifest frame)."""
+    return {lk: ctx.body.link_T(lk, {}) for lk in {p["owning_link"] for p in ctx.body.parts.values()}}
+
+
 def step_frame(ctx, n):
     """(STEP path, 4x4 manifest-frame placement of its solids) of part n as screen_solid places it (native_step_offset_mm, the
     roll-flip turn), or (None, why) when the part has no usable STEP."""
@@ -420,13 +428,36 @@ def _exact_child():
         print(json.dumps([v, round(time.time() - t0, 1)]), flush=True)
 
 
+def _closed(ctx, n):
+    """The finest closed solid of part n as a manifold in its manifest placement: its full closed print mesh (core.full_closed_mesh) when
+    it has no STEP, else its STEP tessellated at 0.03 mm (core.step_mesh, native_step_offset_mm). None when it has neither."""
+    from checks.core import full_closed_mesh, kit, step_mesh
+    p = ctx.body.parts[n]
+    if p.get("native_step") and BL.src(p["native_step"]).exists() and not p.get("placement_offset_mm") and step_turn_T(p) is None:
+        return kit.mf(step_mesh(BL.src(p["native_step"]), offset=p.get("native_step_offset_mm"), tol=0.03))
+    m = full_closed_mesh(ctx.body, n)
+    return None if m is None else kit.mf(m)
+
+
+def mesh_common(ctx, n, o, Tn, To):
+    """Overlap volume (mm3) of n placed by Tn and o placed by To on their finest closed solids (_closed); a string why not."""
+    try:
+        a, b = _closed(ctx, n), _closed(ctx, o)
+    except Exception as e:  # noqa: BLE001
+        return f"no closed solid ({type(e).__name__})"
+    if a is None or b is None:
+        return "no closed print mesh"
+    return float((a.transform(np.asarray(Tn, float)[:3, :4]) ^ b.transform(np.asarray(To, float)[:3, :4])).volume())
+
+
 def confirm_exact(ctx, T, rows):
     """Confirm the coarse overlaps of part steps with the exact OCC common of the STEPs where both parts have one: every seat
-    overlap (t = 0) and the first path contact apart from the seat (at the sample of its largest overlap). Adds per step
+    overlap (t = 0) and the first path contact apart from the seat (at the sample of its largest overlap); where a part has no STEP, on
+    the full closed meshes instead (mesh_common: a mesh-only part's print mesh is the part, M-kfjnn7), named in confirmed_on_meshes. Adds per step
     seat_overlap_exact_by_part / seat_overlap_exact_mm3 (None when a part has no STEP: the coarse value stands) and
     path_first_exact_mm3; the coarse values stay as they are."""
     qs, where = [], []
-    frames = {}
+    frames, via = {}, {}
 
     def fr(n):
         if n not in frames:
@@ -444,10 +475,14 @@ def confirm_exact(ctx, T, rows):
                     pairs.append(("path", r["path_first_part"], float(at)))
             for what, o, t in pairs:
                 (sa, Ma), (sb, Mb) = fr(n), fr(o)
-                if sa is None or sb is None:
-                    where.append((row, n, what, o, f"not confirmed: {Ma if sa is None else Mb} ({n if sa is None else o})")); continue
                 sh = np.eye(4); sh[:3, 3] = -t * d
                 Ta, Tb = T[ctx.body.parts[n]["owning_link"]], T[ctx.body.parts[o]["owning_link"]]
+                if sa is None or sb is None:      # a mesh-only part: its full closed print mesh is the part (M-kfjnn7), against the other's
+                    v = mesh_common(ctx, n, o, sh @ Ta, Tb)    # finest closed solid; else the coarse value stands
+                    if isinstance(v, float):
+                        via[(id(row), n, what, o)] = "full closed meshes (a mesh-only part's print mesh; a STEP tessellated at 0.03 mm)"
+                    where.append((row, n, what, o, v if isinstance(v, float) else f"not confirmed: {Ma if sa is None else Mb} ({n if sa is None else o}); {v}"))
+                    continue
                 qs.append(dict(a=[sa, (sh @ Ta @ Ma).tolist()], b=[sb, (Tb @ Mb).tolist()]))
                 where.append((row, n, what, o, len(qs) - 1))
     t0 = time.time()
@@ -455,6 +490,8 @@ def confirm_exact(ctx, T, rows):
     secs = getattr(exact_commons, "seconds", [])
     for row, n, what, o, i in where:
         v = res[i] if isinstance(i, int) else i
+        if (id(row), n, what, o) in via:
+            row.setdefault("confirmed_on_meshes", {})[f"{n} x {o}"] = via[(id(row), n, what, o)]
         if what == "seat":
             row.setdefault("seat_overlap_exact_by_part", {})[f"{n} x {o}"] = v
         else:
@@ -485,7 +522,7 @@ class Coarse:
 
 
 class World:
-    """Coarse screening manifolds at standing, world frame, built once per part."""
+    """Coarse screening manifolds placed by the walk's link transforms (manifest frame), built once per part."""
 
     def __init__(self, ctx, T):
         self.ctx, self.T, self.c = ctx, T, {}
@@ -533,7 +570,7 @@ class Walker:
     def __init__(self, ctx, order):
         self.ctx, self.order = ctx, order
         self.parts = ctx.body.parts
-        self.T = SL.standing_T(ctx)
+        self.T = manifest_T(ctx)
         self.nodes = SL.solid_nodes(ctx)
         self.node_set = set(self.nodes)
         self.WB = {n: SL.world_bounds(ctx, self.T, n) for n in self.nodes}
@@ -756,7 +793,57 @@ def _selected(ctx, order, scope):
     return sel
 
 
-@register("assembly", lambda ctx: bool(ctx.body.parts))
+def design_pairs(ctx, values):
+    """{"n x o": value} of a confirmation without the pairs inside one bought servo (range_sweep.one_servo: its case, horn and idler come
+    as one unit; gaps, static_audit and fit_class report them apart too, T-qcem3q items 3 / 17)."""
+    from checks.modules.range_sweep import one_servo
+    return {k: v for k, v in (values or {}).items() if not one_servo(ctx.body, *k.split(" x "))}
+
+
+def seat_finding(ctx, r):
+    """Does part step r keep a seat overlap once confirmed, between parts that are not one bought servo? An unconfirmed pair counts."""
+    if not r.get("seat_overlap_mm3", 0) > 0:
+        return False
+    if not r.get("seat_overlap_exact_by_part"):
+        return True
+    vals = design_pairs(ctx, r["seat_overlap_exact_by_part"])
+    return any(not isinstance(v, float) for v in vals.values()) or sum(vals.values()) > EXACT_MIN_MM3
+
+
+def path_finding(ctx, r):
+    """The same for the first path contact apart from the seat."""
+    if not r.get("path_first_contact_mm"):
+        return False
+    if not r.get("path_first_exact_mm3"):
+        return True
+    return any(not isinstance(v, float) or v > EXACT_MIN_MM3 for v in design_pairs(ctx, r["path_first_exact_mm3"]).values())
+
+
+def servo_only(ctx, r):
+    """Is every confirmed seat / path pair of part step r inside one bought servo?"""
+    vals = {**(r.get("seat_overlap_exact_by_part") or {}), **(r.get("path_first_exact_mm3") or {})}
+    return bool(vals) and not design_pairs(ctx, vals)
+
+
+def screw_blocked(r):
+    """Does screw step r stay obstructed with the driver it may use: the straight driver, else the ball-end key's tilt sweep (owner
+    M-444xnf: a ball-end hex key reach counts as driver access at the screw's own step). A step with several screws is blocked when one is."""
+    for v in (r.get("screws") or {}).values():
+        if v.get("obstruction_mm3", 0) > 0 and ((v.get("tilt_sweep") or {}).get("best") or {}).get("obstruction_mm3", v["obstruction_mm3"]) > 0:
+            return True
+    return False
+
+
+def ball_end_reached(r):
+    return r.get("obstruction_mm3", 0) > 0 and not screw_blocked(r)
+
+
+# counts that are no finding: totals, drafts, what the exact / ball-end counts supersede, and covers going on over screws (their job)
+@register("assembly", lambda ctx: bool(ctx.body.parts),
+          context=("assemblies", "steps", "seeded_steps", "confirmed_steps", "subassemblies_entered_as_unit", "screw_steps_covered_later_by_shell",
+                   "part_steps_with_contact_on_path", "part_steps_with_seat_overlap", "part_steps_touching_a_part_not_in_the_seat",
+                   "part_steps_inside_one_servo_only", "screw_steps_with_straight_obstruction", "screw_steps_reached_by_ball_end_key",
+                   "screw_steps_closed_in_by_later_part"))   # owner 2026-12-02: reachable at its own step is fine; later parts closing it in = context
 def run(ctx):
     """Assembly order walk (the definitions' `assembly` sections): per step the insertion path of a part (first contact mm, overlap mm3 vs what is assembled) or the driver path of a screw at that step, plus whole-body coverage (parts, screws, hardware no step names)."""
     t0 = time.time()
@@ -775,12 +862,12 @@ def run(ctx):
             for n in ctx.scope:
                 if n in touched:
                     per[n]["steps"].append(dict(assembly=name, **{k: v for k, v in r.items() if k not in ("members", "screws")}))
-            if r.get("first_contact_mm"):
-                cases.append(dict(part=(r["names"] or [None])[0], mating_part=r["first_part"], pose="standing", location_mm=None,
+            if r.get("first_contact_mm") and not servo_only(ctx, r):
+                cases.append(dict(part=(r["names"] or [None])[0], mating_part=r["first_part"], pose="manifest frame (bench)", location_mm=None,
                                   value=r["max_overlap_mm3"], unit="mm3 max overlap along the insertion path",
                                   what=f"{name} step {r['step']} ({r['id']}, {r.get('file')}): first contact {r['first_contact_mm']} mm from the final position along {r['direction']}"))
             elif r.get("obstruction_mm3", 0) > 0:
-                cases.append(dict(part=(r["names"] or [None])[0], mating_part=r["first_part"], pose="standing", location_mm=None,
+                cases.append(dict(part=(r["names"] or [None])[0], mating_part=r["first_part"], pose="manifest frame (bench)", location_mm=None,
                                   value=r["obstruction_within_min_length_mm3"], unit="mm3 in the first driver-path length",
                                   what=f"{name} step {r['step']} ({r['id']}, {r.get('file')}): driver path blocked {r['obstruction_mm3']} mm3, first {r['first_distance_mm']} mm from the head; closed in later by {r['closed_in_by']}"))
     cases.sort(key=lambda c: -c["value"])
@@ -792,7 +879,8 @@ def run(ctx):
     per_asm = {name: dict(cov["per_assembly"].get(name, {}), seconds=w["seconds"],
                           part_steps_with_contact_on_path=sum(1 for r in w["steps"] if r.get("first_contact_mm")),
                           part_steps_touching_a_part_not_in_the_seat=sum(1 for r in w["steps"] if r.get("path_first_contact_mm")),
-                          screw_steps_with_obstruction=sum(1 for r in w["steps"] if r.get("obstruction_mm3", 0) > 0))
+                          screw_steps_with_obstruction=sum(1 for r in w["steps"] if screw_blocked(r)),
+                          screw_steps_reached_by_ball_end_key=sum(1 for r in w["steps"] if ball_end_reached(r)))
                for name, w in evidence_rows.items()}
     tick("assembly", t0)
     return dict(per_part=per, worst_cases=cases[:30],
@@ -800,14 +888,15 @@ def run(ctx):
                                 part_steps_touching_a_part_not_in_the_seat=sum(1 for r in steps if r.get("path_first_contact_mm")),
                                 part_steps_seat_not_released_within_path=sum(1 for r in steps if (r.get("seat_parts_released_at_mm") or 0) >= (r.get("path_mm") or 60) - 1e-9),
                                 part_steps_with_seat_overlap=sum(1 for r in steps if r.get("seat_overlap_mm3", 0) > 0),
-                                part_steps_with_seat_overlap_after_exact=sum(1 for r in steps if r.get("seat_overlap_mm3", 0) > 0
-                                                                            and (r.get("seat_overlap_exact_mm3") is None or r["seat_overlap_exact_mm3"] > EXACT_MIN_MM3)),
-                                part_steps_touching_a_part_not_in_the_seat_after_exact=sum(1 for r in steps if r.get("path_first_contact_mm") and any(
-                                    not isinstance(v, float) or v > EXACT_MIN_MM3 for v in (r.get("path_first_exact_mm3") or {"": None}).values())),
+                                part_steps_with_seat_overlap_after_exact=sum(seat_finding(ctx, r) for r in steps),
+                                part_steps_touching_a_part_not_in_the_seat_after_exact=sum(path_finding(ctx, r) for r in steps),
+                                part_steps_inside_one_servo_only=sum(servo_only(ctx, r) for r in steps),
                                 subassemblies_entered_as_unit=len(order.get("entered_as_unit", {})),
                                 part_steps_path_capped=sum(1 for r in steps if r.get("path_capped")),
                                 parts_named_in_two_assemblies=len(cov["named_in_two_assemblies"]),
-                                screw_steps_with_obstruction=sum(1 for r in steps if r.get("obstruction_mm3", 0) > 0),
+                                screw_steps_with_obstruction=sum(1 for r in steps if screw_blocked(r)),
+                                screw_steps_with_straight_obstruction=sum(1 for r in steps if r.get("obstruction_mm3", 0) > 0),
+                                screw_steps_reached_by_ball_end_key=sum(1 for r in steps if ball_end_reached(r)),
                                 screw_steps_closed_in_by_later_part=sum(1 for r in steps if r.get("closed_in_by")),
                                 screw_steps_covered_later_by_shell=sum(1 for r in steps if r.get("covered_later_by")),
                                 steps_naming_nothing_measurable=sum(1 for r in steps if r.get("error")),
@@ -820,6 +909,6 @@ def run(ctx):
                 entered_as_unit=order.get("entered_as_unit", {}), build_order=W.seq,
                 notes=f"straight insertion along each step's direction in 1 mm samples until the part's box clears every assembled part's box (capped at {PATH_CAP_MM:g} mm: path_capped), exact booleans of the coarse screening solids "
                       "against the parts assembled earlier (this assembly's base and steps, plus every assembly in its `after`); screw steps = driver_access path against the "
-                      "assembled parts only (with a ball-end key tilt sweep where blocked, driver_access tilt_sweep); standing pose; coverage over every manifest part; seeded steps are drafts, confirmed steps name what supports them; "
+                      "assembled parts only (with a ball-end key tilt sweep where blocked, driver_access tilt_sweep); manifest frame (every joint at 0: the bench); coverage over every manifest part; seeded steps are drafts, confirmed steps name what supports them; "
                       "seat overlaps and the first path contact apart from the seat confirmed by the exact OCC common of the STEPs where both parts have one (seat_overlap_exact_mm3, path_first_exact_mm3; the coarse values kept); "
                       "a subassembly whose parts all enter another assembly in one step is a bench unit: built before it (build_order), its parts not counted as named twice (entered_as_unit)")

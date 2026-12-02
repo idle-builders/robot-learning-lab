@@ -41,10 +41,18 @@ lateral cheek thickened (`RF_SHELL_CLEAR` 0.36), sharp edges with a job count as
 (memories M-444xnf and the T-zqs8fr decision).
 
 Left, with numbers, after this round:
-- edges: Stage 4 4 free sharp edges per side, all at the rear key pocket's roof (two concave 10.7 mm edges where the roof
-  meets the pocket's end wall, the 60 deg apex, one 30 deg convex roof corner), inside the pocket under the case boss: the
-  sound-fillet rule (`_rf_sound`) rejects their fillets. Stage 5 4 concave 6.2 mm edges (x 63.3, z 214 / 224) the builder
-  counts as mating faces with no part at standing. Next step if wanted: a 2D-rounded roof profile.
+- edges: Stage 4 2 free sharp edges per side (was 177 before the edges check read edge jobs, 4 before the roof was rounded by
+  construction, `rf_roof_pocket`): two 0.47 mm edges where the roof cutter's 0.3 mm end round runs out against the 0.45 mm
+  corner relief, inside the rear key pocket under the case boss (0.49 / 0.81 mm off it). Stage 5 0 free (was 4 concave
+  6.2 mm edges at the hub pocket floor, x 63.3; the hub recess cutter now carries a 1.0 mm floor round, ef2ccefb8).
+- fem of the mesh-only shells: all 8 solve since 786218f6a (T-qcem3q, 2026-12-02; run by the checks session, label shells-fem,
+  mesh h 1.0; not re-run by Hip). p99 strength ratio, body weight 25.7 N / 5 x fall 128 N: hip pieces R 15.93 / 3.18, L 16.2 /
+  3.24; thigh shell front R 8.01 / 1.60, L 7.99 / 1.60; thigh shell back R 18.23 / 3.65, L 18.03 / 3.61; core front 39.42 / 7.88;
+  core back 38.25 / 7.65. Not settled: R thigh shell front reads 1.60 / 1.54 / 1.44 (fall) at h 1.0 / 0.7 / 0.5, still falling;
+  the other 7 ran at h 1.0 only.
+- thigh shell print meshes have crossing facets (T-rkceq9, gmsh on the print mesh; R back 6, R front 8 or more). This is a part
+  defect: the 2026-12-01 ledger line that put the cause in the tool alone was wrong. FEM cleans them, the print files keep them.
+  That line also claimed both core halves failed to solve; only the front was run.
 - everything else is BY-DESIGN, TOOLING (T-qcem3q / T-vftxyn) or OTHER, as below.
 
 Builder robustness (320ab601d): a fillet must leave a sound B-rep (`_rf_sound`: a far point classifies outside, the shape
@@ -62,8 +70,8 @@ inside: the shell-post bores were never cut (5 mm short; the thigh shell chose M
 | Cradle sleeve set 9 declared vs 6 | motor_refit.bom.yaml | 9 vs 6 | fixed |
 | Retired centre shells still declared | shoulder_shells.bom.yaml | 8 -> 0 findings | fixed on `hip` (837262019); Shoulder session told |
 
-`rollflip-final` Stage 4 R: mating-face support 0.0 mm2, thinnest wall 1.275 mm (0.0 mm2 under 2 lines), FEM min p99
-strength ratio 10.89, 15689.6 mm3, 4 free sharp edges; Stage 5 R: 0.0 mm2, 1.453 mm, FEM 3.54, 4 free sharp edges. L mirrors
+`rollflip-final` Stage 4 R (rounded roof, 2026-12-01): mating-face support 0.0 mm2, thinnest wall 1.275 mm (0.0 mm2 under 2
+lines), FEM min p99 strength ratio 10.85, 15689.9 mm3, 2 free sharp edges; Stage 5 R (hub pocket floor rounded, 2026-12-01): 0.0 mm2, 1.453 mm, FEM 3.54 (roll_stall), 0 free sharp edges. L mirrors
 R. `final-body`: bom 51 findings, none naming a Hip file; Hip assembly step with an obstructed straight driver path only
 right/left_leg:s004 (A14 yaw M3x14, 133.6 mm3; ball-end 0.0, owner: counts).
 

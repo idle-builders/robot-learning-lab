@@ -11,7 +11,7 @@ clear the body (data/tools.json: drive per head type and thread, the tool's swep
 catalogue, `use` = which tool variant (hex: precision driver or ISO 2936 L-key), settable per run with LAB_CHECKS_DATA; the head
 type from the screw's head standard: screw_plan, else its body definition's spec; a screw whose thread neither declares is
 listed as not measured). Measured against the
-non-hardware parts and steel sleeves present at that step, standing frame (coarse screening solids, screwlib.screen): obstruction volume (mm3) over the
+non-hardware parts and steel sleeves present at that step, in the assembly walk's frame (manifest frame, every joint at 0; coarse screening solids, screwlib.screen): obstruction volume (mm3) over the
 whole path and over the first 40 mm the blade and hand need, the share of the path volume it fills, and the first
 obstructing part with its distance along the path from the head top. A body shell already on at the step is in the way like
 any part; in the finished-body context shells are reported apart (shell_obstruction_mm3). A screw whose head
@@ -198,7 +198,7 @@ def run(ctx):
         for n in r["touches"]:
             per[n]["screws"][k] = r
         if r.get("obstruction_mm3", 0) > 0:
-            cases.append(dict(part=r["touches"][0], mating_part=r["first_part"], pose=f"standing, at {r['assembly']} step {r['step']} ({r['step_id']})", location_mm=r["head_world_mm"],
+            cases.append(dict(part=r["touches"][0], mating_part=r["first_part"], pose=f"manifest frame, at {r['assembly']} step {r['step']} ({r['step_id']})", location_mm=r["head_world_mm"],
                               value=r["obstruction_within_min_length_mm3"], unit=f"mm3 in the first {ml:g} mm of the driver path", total_mm3=r["obstruction_mm3"],
                               what=f"screw {k} ({r['head_type']}, {r['drive']} {r['drive_size']}, blade {r['blade_dia_mm']} mm) at {r['assembly']} step {r['step']} ({r['step_id']}; "
                                    f"{r['present_at_step']} parts present): first obstruction {r['first_part']} {r['first_distance_mm']} mm from the head, "
@@ -236,7 +236,7 @@ def run(ctx):
                 notes=f"each screw measured at the assembly step that drives it (the body definitions' `assembly` sections, the order the assembly check walks: a screw step naming it, "
                       f"else a part step carrying it in `with`, its parts then present; the first such step when several name it, the rest in also_named_at): "
                       f"cylinder of the tool blade diameter from {tdata['path']['start_offset_mm']} mm above the head top outward, "
-                      f"{ml:g} mm to the exit of the body's bounding box (max {tdata['path']['max_length_mm']:g}, a long precision driver blade, assumption), standing frame, "
+                      f"{ml:g} mm to the exit of the body's bounding box (max {tdata['path']['max_length_mm']:g}, a long precision driver blade, assumption), manifest frame (the bench), "
                       "against the solids present at that step only (body shells already on count like any part; later parts in closed_in_by / closed_in_beyond_reach, later shells in covered_later_by); "
                       "a screw no step names is listed in screws_in_no_assembly_step and not measured; finished_body per screw (every solid, shells apart) is context, counted only in finished_body_context; "
                       "parts on another limb than the screw's left out (other_limb_parts_left_out); "

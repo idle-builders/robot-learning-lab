@@ -622,12 +622,16 @@ RF_EDGE_ROUND = CFG["RF_EDGE_ROUND"]   # (convex, concave) 3D edge radii of both
 # Construction internals (owner rule 2026-11-24: one CAD operation's values stay in code)
 RF_R2_AX = 64.0                      # the roll axis' x in this builder's old r2 frame (rf_rot turns the old cradle data)
 RF_NECK_FILLET_ALLOW = 0.5           # the arms' r 5 inner fillet (hub -> neck) reaches below the neck's lower edge z RF_AZ + 2
+RF_ROOF_ROUND = 1.0                  # 2D round of the rear key pocket roof's apex and of its kinks into the corner reliefs
+RF_ROOF_END_ROUND = 0.3              # the roof cutter's edges on the pocket's end wall (under RF_KEY_RELIEF_R: they run on
+                                     # along the reliefs' arcs)
 RF_KEY_RELIEF_UP_REAR = True         # rear key pocket: reliefs up the side walls (T-bone); the corner-centred relief came
                                      # 0.89 mm from the rear lower case-ear sleeve bores below it
 RF_KEY_OPEN_BELOW_FRONT = True       # front key pocket runs out through the plates' lower edge: the strip under it (y -10..-8.8,
                                      # z 153.4..154.84) was 1.44 mm under its reliefs (0.99 with corner reliefs, walls) and its top
                                      # a print ceiling 0.05 mm under the boss (support on a mating face, 15.8 mm2); no room to
                                      # lower it (knee case top + 0.4), and the bosses key on their flat sides only
+RF5_HUB_FLOOR_ROUND = 1.0            # the hub pocket's floor corner, rounded in its cutter (2.3 mm from the hub at r 6.8)
 RF5_HUB_FLAT_FILLET = 1.5            # inside corner of the front hub flat at the neck's inboard edge (the flat cut it sharp,
                                      # FEM peak 81-98 MPa there)
 RF5_GUSSET_ENDS_R = [3.0, 2.0]       # 2D fillet radii at the gusset's foot (convex) and at the plate face (concave): the rear
@@ -926,13 +930,36 @@ def rf_key_pocket(case: Shape, y_root: float, y_in: float, y_floor: float, grow:
     xs = [x0, x1]
     if x0 - RF_KEY_RELIEF_R < x_env + 0.15:
         x0, xs = x_env, [x1]
-    box = occ_box(x0, x1, ya, yb, z0, z1)
     zc = z0 + (RF_KEY_RELIEF_R if relief_up else 0.0)
-    roof = []
     if roof_deg:
-        xm, d = 0.5 * (x0 + x1), 0.5 * (x1 - x0) * math.tan(math.radians(roof_deg))
-        roof = [extrude_xy_to_y(Polygon((x0, z0), (xm, z0 - d), (x1, z0), align=None).faces()[0], ya, yb)]
-    return largest_solid(fuse_all([box, *roof] + [occ_cyl((xc, ya, zc), (xc, yb, zc), RF_KEY_RELIEF_R) for xc in xs]))
+        return rf_roof_pocket(x0, x1, z0, z1, ya, yb, xs, zc, roof_deg, y_end=y_floor)
+    box = occ_box(x0, x1, ya, yb, z0, z1)
+    return largest_solid(fuse_all([box] + [occ_cyl((xc, ya, zc), (xc, yb, zc), RF_KEY_RELIEF_R) for xc in xs]))
+
+
+def rf_roof_pocket(x0: float, x1: float, z0: float, z1: float, ya: float, yb: float, xs: list, zc: float, roof_deg: float,
+                   y_end: float) -> Solid:
+    """A key pocket whose lower wall is a roof, rounded by construction: one XZ outline (the pocket rectangle, its
+    reliefs and the roof triangle from the corners (x0 / x1, z0) down to the middle), its apex and the two kinks where the
+    reliefs run into the roof rounded in 2D (RF_ROOF_ROUND), extruded along y, and the cutter's edges on its end face at
+    y_end below the corners rounded RF_ROOF_END_ROUND, so the part's concave edges where the roof meets the pocket's end wall
+    come rounded too. Fillets on the part itself were rejected as unsound there (_rf_sound, 2026-11-30)."""
+    xm, d = 0.5 * (x0 + x1), 0.5 * (x1 - x0) * math.tan(math.radians(roof_deg))
+    f = Pos(0.5 * (x0 + x1), 0.5 * (z0 + z1)) * Rectangle(x1 - x0, z1 - z0) + Polygon((x0, z0), (xm, z0 - d), (x1, z0), align=None)
+    for xc in xs:
+        f = f + Pos(xc, zc) * Circle(RF_KEY_RELIEF_R)
+    f = f.clean().faces()[0]
+    keep = [(xm, z0 - d)] + [(xc, z0) for xc in (x0, x1)]                    # the vertices to round
+    skip = [(v.X, v.Y) for v in f.vertices() if min((v.X - a) ** 2 + (v.Y - b) ** 2 for a, b in keep) > 0.05]
+    f = fillet_2d_face(f, RF_ROOF_ROUND, skip_xy=skip, r_inner=RF_ROOF_ROUND)
+    cut = extrude_xy_to_y(f, ya, yb)
+    end = [e for e in cut.edges() if abs(e.center().Y - y_end) < 1e-6 and e.center().Z < z0 + 0.05]
+    try:
+        cut = cut.fillet(RF_ROOF_END_ROUND, end)
+    except Exception as ex:
+        raise RuntimeError(f"rf_roof_pocket: end-face round of the roof cutter failed ({ex})")
+    assert cut.is_valid and _rf_sound(cut.wrapped), "rf_roof_pocket: unsound cutter"
+    return cut
 
 
 def rf_yellow_keepout_xz() -> Face:
@@ -1470,12 +1497,17 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
     # 3. the non-bore features: centre holes of the arms, the wheel's centre screw head pocket and the driver access to it,
     #    the hub recess, the pitch screws' counterbores, the rear top corner out of the swept centre_back_shell (with its
     #    counter-chamfer), the rear stub's insertion slot
+    # the hub pocket's floor corner rounded in the cutter (RF5_HUB_FLOOR_ROUND): the floor faces the hub top 0.3 mm off, but
+    # its corner at r RF5_HUB_RECESS_R is 2.3 mm from the hub; left sharp, its 4 arcs between the sleeve bores read as free edges
+    x_floor = RF5_HUB_TOP_X + RF5_HUB_CLEAR[1]
+    hub_pocket = occ_cyl((x_face - 1.0, hy, hz), (x_floor, hy, hz), RF5_HUB_RECESS_R)
+    hub_pocket = hub_pocket.fillet(RF5_HUB_FLOOR_ROUND, [e for e in hub_pocket.edges() if abs(e.center().X - x_floor) < 1e-6])
     cutters = [
         occ_cyl((RF_AX, efo - 2.0, RF_AZ), (RF_AX, efi + 2.0, RF_AZ), RF_ROLL_CENTRE_R),
         occ_cyl((RF_AX, eri - 2.0, RF_AZ), (RF_AX, ero + 2.0, RF_AZ), RF_ROLL_CENTRE_R_REAR),
         occ_cyl((x_face - 1.0, hy, hz), (RF5_CENTRE_HEAD_X, hy, hz), 3.25),
         occ_cyl((x_face - 1.0, hy, hz), (x1 + 1.0, hy, hz), RF5_CENTRE_ACCESS_R),
-        occ_cyl((x_face - 1.0, hy, hz), (RF5_HUB_TOP_X + RF5_HUB_CLEAR[1], hy, hz), RF5_HUB_RECESS_R),
+        hub_pocket,
         *[occ_cyl((x_seat, h["opening"][1], h["opening"][2]), (x1 + 28.0, h["opening"][1], h["opening"][2]), RF5_CBORE_R) for h in pitch],
         extrude_xy_to_x(fillet_2d_face(Polygon(*RF5_REAR_CHAMFER_YZ, (RF5_REAR_CHAMFER_YZ[-1][0], 240.0), (RF5_REAR_CHAMFER_YZ[0][0], 240.0),
                                                align=None).faces()[0], 3.0, skip_xy=[RF5_REAR_CHAMFER_YZ[0], RF5_REAR_CHAMFER_YZ[-1],
