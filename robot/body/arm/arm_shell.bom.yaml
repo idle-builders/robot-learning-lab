@@ -465,6 +465,15 @@ parts:
     3.9 / 4.8); PA2x10 engages 3.3 with the tip 0.6 mm or more short of the bottom (PA2x8: 1.3). Standard part: the designation is the part
     number; supplier: no repo source (unknown).'
   section: Elbow
+config:
+  SKIN_TILT_AXIS:
+    value: [-0.2236068, -0.1490712, 0.96308682]
+    doc: Direction the skin's sections tilt to round the yaw seam (the yaw axis declared when the look was approved). Skin sweep only; rotation, seam and lip use the real yaw axis.
+    decision: owner 2026-12-02 (cover candidate B, the look approved 2026-11-24)
+  SEAM_DROP_MM: {value: 32.0, unit: mm, doc: Yaw seam plane below the yaw origin along the real yaw axis., decision: owner 2026-12-02 (cover candidate B)}
+  SEAM_GAP_MM: {value: 1.5, unit: mm, doc: Slit between the hard covers and the lower cover at the yaw seam.}
+  LIP_OUTER_R_MM: {value: 17.5, unit: mm, doc: Outer radius of the lower cover's inner round lip about the real yaw axis., decision: owner 2026-12-02 (cover candidate B)}
+  LIP_LENGTH_MM: {value: 5.0, unit: mm, doc: How far the inner lip reaches above the seam plane into the hard covers.}
 assembly:
   steps:
   - id: right_arm:p034

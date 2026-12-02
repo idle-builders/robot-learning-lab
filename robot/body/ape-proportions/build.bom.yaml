@@ -1448,13 +1448,11 @@ assembly:
     with:
     - upper__R_elbow_case_spacer_med_1
     - upper__R_elbow_case_spacer_med_2
-    - upper__R_elbow_case_washer_med_1
-    - upper__R_elbow_case_washer_med_2
     direction: screw axis
     after:
     - right_arm:p022
     status: seeded
-    derived: 'T-rvhrzk B2: the medial elbow case screws through stage 3''s medial fork arm (shoulder_clevis.py S3_MED), spacer between arm and case, washer under the head; driven from -x (R) before the idler, the forearm and the lower cover close the side'
+    derived: 'T-rvhrzk B2: the medial elbow case screws through stage 3''s medial fork arm (shoulder_clevis.py S3_MED), spacer between arm and case, head on the sleeve; driven from -x (R) before the idler, the forearm and the lower cover close the side'
   - id: right_arm:p023
     subassembly: right_arm
     part: upper__R_elbow_STS3250_idler
@@ -1559,13 +1557,11 @@ assembly:
     with:
     - upper__L_elbow_case_spacer_med_1
     - upper__L_elbow_case_spacer_med_2
-    - upper__L_elbow_case_washer_med_1
-    - upper__L_elbow_case_washer_med_2
     direction: screw axis
     after:
     - left_arm:p022
     status: seeded
-    derived: 'T-rvhrzk B2: the medial elbow case screws through stage 3''s medial fork arm (shoulder_clevis.py S3_MED), spacer between arm and case, washer under the head; driven from -x (R) before the idler, the forearm and the lower cover close the side'
+    derived: 'T-rvhrzk B2: the medial elbow case screws through stage 3''s medial fork arm (shoulder_clevis.py S3_MED), spacer between arm and case, head on the sleeve; driven from -x (R) before the idler, the forearm and the lower cover close the side'
   - id: left_arm:p023
     subassembly: left_arm
     part: upper__L_elbow_STS3250_idler

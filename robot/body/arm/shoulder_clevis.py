@@ -24,6 +24,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "robot/body"))
+sys.path.insert(0, str(ROOT / "robot/body/bom"))
+import bom_config as BOM_CONFIG  # noqa: E402
 from checks import bodylib as F  # noqa: E402
 from design_kit import connector as KC  # noqa: E402
 
@@ -684,13 +686,14 @@ S3_PAD_R = 5.4                         # press pad (M-evmrv6): the medial arm's 
                                        # flat after the 0.4 edge rounds on that side; the +y sleeve's outline is held by the lower
                                        # cover, the bottom by S3_MED_R; on the lateral cheek the pad's join met the plate's -y face
                                        # between the plate underside and top and OCC left 5 join edges sharp: not padded)
-S3_PAD_PLUS = {"STS3250.case-y.3": S3_PAD_R, "STS3250.case+y.3": S3_PAD_R + 0.2}
+S3_PAD_PLUS = {"STS3250.case-y.3": S3_PAD_R, "STS3250.case+y.3": S3_PAD_R + 0.2, "STS3250.case+y.4": BOM_CONFIG.value("shoulder-clevis", "S3_MED_NY_PAD_R_MM")}
                                        # (2026-12-02, the lateral -y sleeve: a round pad in the cheek profile broke the cutter
                                        # boolean after the joins; a pad over the cheek's outer 1.5 mm only does not help: the
                                        # counter disc lies on the cheek's inner face x S3_CHEEK_X[0]. Left at 74 % support)
                                        # M-vwmywq: round flat pads about the +y sleeves (lateral, medial), added to the cheek / arm
                                        # profile as circles (no run down; the medial one 0.2 larger so the arm's +y bottom corner,
-                                       # 5.45 from it, lies inside); the lower cover is cut back behind them (arm_shell)
+                                       # 5.45 from it, lies inside); the medial -y pad (case+y.4) is
+                                       # smaller so it keeps 0.3 mm to the lower cover
 S3_PAD_ARC_R = 25.3                    # medial pads are kept down to this radius about the elbow axis (the arm's S3_MED_R arc relief
                                        # bites round them): in x 116.3 .. 119.6 stage 4 stays within r 20.3 at +-40 deg of the
                                        # vertical over the elbow range 0 .. 95 deg (either sense); the pads span +-10 .. 30 deg
@@ -702,7 +705,7 @@ S3_SPACER = (152.43, 153.43)           # arm_shell's 1.0 spacer between the case
 # inverted U carries it as its medial leg, mirroring the lateral cheek. The case face there is x 120.43 at the holes, its raised
 # panel x 119.33 (y -9.5 .. 3.5, z 230 .. 254.9): the arm's inner face stands 0.1 off the panel.
 S3_MED = ("STS3250.case+y.4", "STS3250.case+y.3")    # the case +y pair (y -13.25 / 7.25, z 248.76): M2 into aluminium
-S3_MED_X = (116.63, 119.23)            # arm outer face (washer seat; the top in print, up -x) .. inner face (panel + 0.1)
+S3_MED_X = (116.63, 119.23)            # arm outer face (screw head seat; the top in print, up -x) .. inner face (panel + 0.1)
 S3_MED_R = 27.5                        # arm bottom: arc about the elbow axis, 1.66 mm of wall under the sleeves (they sit 3.75
                                        # lower than the lateral pair), corners rounded S3_ARM_R in 2D
 S3_MED_TOP = [(-1.0, 259.76), (9.0932, 252.135), (9.95, 249.77)]
@@ -716,8 +719,7 @@ S3_MED_TOP = [(-1.0, 259.76), (9.0932, 252.135), (9.95, 249.77)]
 S3_MED_ROOT = (1.5, 0.45)              # the arm's stub over the plate underside (x past its inner face) and its root (2D): kept
                                        # under 0.5 so the root stays clear of the column's r 7 corner past the slope (x 119.73)
 S3_MED_TOP_R = 0.5                     # concave 2D corners (the press pad's join to the -y edge)
-S3_MED_SLEEVE_L = 2.59                 # 3.2 x 2.2 tube, x 116.63 .. 119.22 (flush with the washer seat, 0.01 off the spacer)
-S3_MED_WASHER = (1.9, 1.1, 0.5)        # M2 washer 2.2/3.8 x 0.5 (as the lateral pair): r outer, r inner, t, on the arm's outer face
+S3_MED_SLEEVE_L = 2.59                 # 3.2 x 2.2 tube, x 116.63 .. 119.22 (flush with the head seat, 0.01 off the spacer)
 STAGE3_REPORT = {}
 
 
@@ -895,21 +897,6 @@ def build_stage3(Ts):
     STAGE3_REPORT.update(horn_face_centre=np.round(H, 3).tolist(), horn_axis_into_part=np.round(a, 5).tolist(),
                          elbow_axis_point=np.round(E, 3).tolist(), volume_mm3=round(part.volume, 1))
     return part, sleeves, sites, spacers
-
-
-def s3_pad_sites(Ts=None):
-    """Stage 3's round +y press pads (M-vwmywq, S3_PAD_PLUS): [(hole, (x0, x1) of the member, y, z, r)] (R, body frame)."""
-    sys.path.insert(0, str(ROOT / "robot/body/fastening"))
-    import interfaces as I
-    defs = json.loads(I.DEFS.read_text())["motors"]["STS3250"]
-    Tc = (Ts or servo_transforms())[("R_", "elbow", "case")]
-    out = []
-    for h in defs["mount_holes"]:
-        if h["hole_id"] in S3_PAD_PLUS:
-            o = Tc[:3, :3] @ np.array(h["opening_mm"], float) + Tc[:3, 3]
-            xs = S3_MED_X if h["hole_id"] in S3_MED else (S3_CHEEK_X[0], S3_PLATE["x"][1])
-            out.append((h["hole_id"], tuple(xs), float(o[1]), float(o[2]), S3_PAD_PLUS[h["hole_id"]]))
-    return out
 
 
 def yaw_pt(v, w, n):
@@ -1565,7 +1552,8 @@ def manifest():
             q.pop("native_step", None); q.pop("native_step_sha256", None)
             parts.append(q); log.append(f"{nm}: spacer {L:.2f} mm at {sp['label']}")
     # stage 3's medial fork arm (owner M-heceae): per case +y hole a 304 tube 3.2 x 2.2 spacer (arm inner face .. case face,
-    # cad-manifest elbow_case_spacers_R, labels case+y) and an M2 washer 2.2/3.8 x 0.5 on the arm's outer face (as the lateral pair)
+    # cad-manifest elbow_case_spacers_R, labels case+y). No washer: the head bears on the steel sleeve; on a washer it stood
+    # 0.18 mm into the lower cover's wall
     def ring(r0, r1, a, b):
         L = float(np.linalg.norm(b - a)); ax = (b - a) / L
         w = trimesh.creation.annulus(r_min=r0, r_max=r1, height=L, sections=64)
@@ -1576,23 +1564,19 @@ def manifest():
         med = [sp for sp in json.loads((OUT / "cad-manifest.json").read_text())["elbow_case_spacers_R"] if "+y" in sp["label"]]
         for i, sp in enumerate(sorted(med, key=lambda q: q["p0"][1]), 1):
             a, b = np.array(sp["p0"]) * [sx, 1, 1], np.array(sp["p1"]) * [sx, 1, 1]
-            wa = np.array([S3_MED_X[0] * sx, a[1], a[2]]); wb = wa - np.array([sx * S3_MED_WASHER[2], 0.0, 0.0])
-            for kind, (w, L), templ, txt in (
-                    ("spacer", ring(M2_SLEEVE[1], M2_SLEEVE[0], a, b), by["upper__R_yaw_case_spacer1"],
-                     "304 tube 3.2 x 2.2 x {L:.1f} spacer between stage 3's medial arm and the elbow case's {lab} face"),
-                    ("washer", ring(S3_MED_WASHER[1], S3_MED_WASHER[0], wa, wb), by[f"upper__{s}elbow_case_washer2"],
-                     "M2 washer 2.2/3.8 x {L:.1f} on stage 3's medial arm, under the {lab} screw head")):
-                nm = f"upper__{s}elbow_case_{kind}_med_{i}"
-                f = PARTS_DIR / f"{nm}.npz"
-                np.savez_compressed(f, vertices=np.asarray(w.vertices, float), faces=np.asarray(w.faces, np.int64))
-                q = copy.deepcopy(templ)
-                q.update(name=nm, physical_part_id=nm, owning_link=f"{s}upper_arm", mesh=_rel(f), mesh_sha256=_sha(f),
-                         bounds_mm=[np.round(w.bounds[0], 3).tolist(), np.round(w.bounds[1], 3).tolist()],
-                         volume_mm3=round(float(w.volume), 3), mass_kg=round(float(w.volume) * 7.93e-6, 7),
-                         shoulder_u=txt.format(L=L, lab=sp["label"]) + " (robot/body/arm/shoulder_clevis.py manifest)")
-                q.pop("native_step", None); q.pop("native_step_sha256", None)
-                parts.append(q); log.append(f"{nm}: {kind} {L:.2f} mm at {sp['label']}")
-                med_clamped.setdefault(s, []).append(nm)
+            w, L = ring(M2_SLEEVE[1], M2_SLEEVE[0], a, b)
+            nm = f"upper__{s}elbow_case_spacer_med_{i}"
+            f = PARTS_DIR / f"{nm}.npz"
+            np.savez_compressed(f, vertices=np.asarray(w.vertices, float), faces=np.asarray(w.faces, np.int64))
+            q = copy.deepcopy(by["upper__R_yaw_case_spacer1"])
+            q.update(name=nm, physical_part_id=nm, owning_link=f"{s}upper_arm", mesh=_rel(f), mesh_sha256=_sha(f),
+                     bounds_mm=[np.round(w.bounds[0], 3).tolist(), np.round(w.bounds[1], 3).tolist()],
+                     volume_mm3=round(float(w.volume), 3), mass_kg=round(float(w.volume) * 7.93e-6, 7),
+                     shoulder_u=f"304 tube 3.2 x 2.2 x {L:.1f} spacer between stage 3's medial arm and the elbow case's {sp['label']} face "
+                                "(robot/body/arm/shoulder_clevis.py manifest)")
+            q.pop("native_step", None); q.pop("native_step_sha256", None)
+            parts.append(q); log.append(f"{nm}: spacer {L:.2f} mm at {sp['label']}")
+            med_clamped.setdefault(s, []).append(nm)
     for q in parts:
         if q["name"] in moves:
             d = moves[q["name"]]
@@ -1640,14 +1624,14 @@ def manifest():
                 plans.append(srows[-1])
     # the medial elbow case screws (ISO 7380-1): the case +y holes are defined M2 tapped in aluminium, so the thread family
     # comes from the hole's terminal material as screw_plan picks it (machine M2, as the yaw case screws); length chosen
-    # from the defined hole and the stack (spacer + sleeve + washer, read inside the washer: r 1.3 / 1.6), head on the washer
+    # from the defined hole and the stack (spacer + sleeve, read on the steel: r 1.3 / 1.5), head on the sleeve
     hs = SP.screw_spec("M2", "M", "ISO 7380-1")
     fams = SP.standards()["families_by_terminal_material"]
     for s in ("R_", "L_"):
         cm = [body.mesh(n) for n in [f"{s}upper_arm_yaw_to_elbow_combined", f"{s}upper_arm_yaw_to_elbow_combined_steel_sleeves"] + med_clamped[s]]
         for i, h in enumerate(SP.hole_positions(iface, servo_name(s, "elbow", "case"), list(S3_MED)), 1):
             fam = fams[h["terminal_material"]]["family"]; thr = "M2" if fam == "M" else "PA2"
-            stk = SP.stack_along_axis(cm, h["opening"], h["axis_out"], radii=(1.3, 1.6))
+            stk = SP.stack_along_axis(cm, h["opening"], h["axis_out"], radii=(1.3, 1.5))
             pick = SP.choose_length(stk["stack_mm"], h["depth_mm"], h["reference_engagement_mm"], hs["lengths"], hs["point_mm"])
             pl = dict(thread="M2", head_dia_mm=hs["dk"], head_height_mm=hs["k"], point_mm=hs["point_mm"], opening=np.asarray(h["opening"], float),
                       axis_out=np.asarray(h["axis_out"], float), stack_mm=stk["stack_mm"], head_gap_mm=stk["gap_mm"], hole_id=h["hole_id"],

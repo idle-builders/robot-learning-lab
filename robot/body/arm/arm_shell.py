@@ -4,8 +4,8 @@ use simple parametric curves to design the shell and think of the entire arm as 
 
 The master surface is a sweep of planar sections:
 
-  station i       centre C_i (mm, body frame at standing), section plane tilt w_i (0 = horizontal, 1 = normal to the
-                  shoulder-yaw axis), half-widths a_out (outboard, +x), a_in, b_front (-y), b_back and one exponent n
+  station i       centre C_i (mm, body frame at standing), section plane tilt w_i (0 = horizontal, 1 = normal to
+                  SKIN_TILT), half-widths a_out (outboard, +x), a_in, b_front (-y), b_back and one exponent n
   along the arm   every column is ONE natural cubic spline over the chord length of the centres (C2: no kinks, curvature
                   changes smoothly); a section is the superellipse |u / a|^n + |v / b|^n = 1 in its plane (u ~ +x, v ~ -y)
   top             route D's hood (kept, owner: "the top cap design is fine like in the pictures with this small cut in"):
@@ -16,9 +16,10 @@ The master surface is a sweep of planar sections:
 
 The joints are simple analytic seams, so the parts keep a constant gap when the arm moves:
 
-  shoulder yaw    a plane normal to the yaw axis (s = p . YAW = SEAM["s"]); around it the master is a circle about the yaw
-                  axis (two stations, n = 2), so the lower cover turns in the hard cover with no step; the lower cover
-                  carries a thin lip (a tube about the yaw axis) up inside the hard cover, RUN_CLEAR from it
+  shoulder yaw    a plane normal to the yaw axis (s = p . YAW = SEAM["s"]). The skin there keeps the owner-approved look (it is
+                  swept along SKIN_TILT, not the yaw axis, and is not a circle about the yaw axis), so the two covers' edges
+                  meet at yaw 0 and step apart when the arm turns; the lower cover carries a flange across to a thin round
+                  lip (a tube about the yaw axis) up inside the hard cover
   elbow           seen along the elbow axis (x), about the axis: the upper-arm part keeps the sector phi_u .. 270 deg (phi
                   measured from straight down toward the front), outside radius R_s; the forearm keeps -90 + d_back ..
                   phi_f and the disc inside R_d (its side walls cover the clevis cheeks). Planes through the axis and a
@@ -106,24 +107,28 @@ def yaw_point(s):
 WALL = 0.9          # shell wall along the surface normal (today's covers 0.84-0.98)
 GAP = SS.GAP        # static: shell inner face to the parts of its own link
 RUN_CLEAR = 1.5     # moving pairs (owner: 1.5-2 mm)
-# yaw seam: plane s = p . YAW, 41.8 mm down the yaw axis from its origin (s 226.0 on the old declared axis; T-rvhrzk
-# 2026-11-28 the axis is the yaw servo's shaft), circle radius about the yaw axis,
-SEAM = dict(s=round(float(YAW_O @ YAW) - 41.797, 3), R=26.0, gap=1.5, lip=5.0, lip_margin=0.5)
-# slit, lip length, extra lip clearance (the skin is a circle only to within a few tenths over the lip)
+CFG = BOM_CONFIG.values("arm-shell")               # robot/body/arm/arm_shell.bom.yaml config:
+# The direction the skin's sections tilt to around the yaw seam: the yaw axis declared when the owner approved the arm's look
+# (2026-11-24). The axis has since moved onto the yaw servo's shaft (YAW); the skin keeps the old direction so the approved
+# outside stays. Used for the skin's sweep ONLY: rotation, seam plane and lip use YAW.
+SKIN_TILT = np.array(CFG["SKIN_TILT_AXIS"], float)
+SKIN_SEAM_R, SKIN_SEAM_DROP = 26.0, 41.797         # the sweep's two "seam" stations: section radius, drop along SKIN_TILT (look only)
+# the seam between the covers: plane square to YAW, below the yaw origin along it; slit; the inner lip (outer radius, length)
+SEAM = dict(s=round(float(YAW_O @ YAW) - CFG["SEAM_DROP_MM"], 3), gap=CFG["SEAM_GAP_MM"], lip_r=CFG["LIP_OUTER_R_MM"], lip=CFG["LIP_LENGTH_MM"])
 ELB = dict(phi_u=134.0, phi_f=34.0, d_back=6.5, R_s=17.1, R_d=15.3)   # elbow split (deg, mm), see the docstring
 FORE_SPLIT = dict(y=-2.85, gap=0.3)                # forearm front / back halves
-_SP = yaw_point(SEAM["s"])
+_skin_seam = lambda up=0.0: tuple(YAW_O + (up - SKIN_SEAM_DROP) * SKIN_TILT)   # noqa: E731
 #                name        centre x, y, z                      tilt  a_out  a_in   b_fr   b_bk   n
 STATIONS = (("hood",        (106.0, 5.775, 360.0),              0.0, 22.30, 22.30, 37.00, 37.00, 4.33),
             ("green U",     (119.5, 5.0, 330.0),                0.0, 22.25, 28.21, 33.96, 36.43, 3.29),
             ("yaw case",    (128.0, -0.5, 298.0),               0.4, 22.93, 23.59, 26.65, 35.55, 3.15),
-            ("seam top",    tuple(yaw_point(SEAM["s"] + 7.0)),  1.0, SEAM["R"], SEAM["R"], SEAM["R"], SEAM["R"], 2.0),
-            ("seam",        tuple(_SP),                         1.0, SEAM["R"], SEAM["R"], SEAM["R"], SEAM["R"], 2.0),
+            ("seam top",    _skin_seam(7.0),                    1.0, SKIN_SEAM_R, SKIN_SEAM_R, SKIN_SEAM_R, SKIN_SEAM_R, 2.0),
+            ("seam",        _skin_seam(),                       1.0, SKIN_SEAM_R, SKIN_SEAM_R, SKIN_SEAM_R, SKIN_SEAM_R, 2.0),
             ("elbow top",   (136.35, -3.0, 232.0),              0.0, 27.44, 27.24, 23.88, 24.02, 3.01),
             ("elbow",       (136.35, -3.0, 212.0),              0.0, 27.44, 27.24, 23.88, 24.02, 3.01),
             ("forearm",     (135.5, -2.0, 178.0),               0.0, 23.82, 24.06, 24.32, 21.80, 2.59),
             ("wrist",       (133.0, -2.5, 141.5),               0.0, 19.28, 25.43, 27.18, 29.41, 2.77))
-# centres, tilts, the seam circle and the hood centre by rule (joint centres, the yaw axis, route D's hood); half-widths and
+# centres, tilts, the seam circle and the hood centre by rule (joint centres, SKIN_TILT, route D's hood); half-widths and
 # exponents from `fit` (least area + smoothness + rounder exponents, every requirement inside)
 CAP = dict(z_top=382.3, p=2.0, p_y=4.0)            # route D hood crest above the first station, dome exponents
 HOOD_MARGIN = 0.6          # extra radial room over the blue U's arc (the need is radial in the section, the skin's normal is not)
@@ -133,9 +138,9 @@ COLS = ("cx", "cy", "cz", "w", "a_out", "a_in", "b_front", "b_back", "n")
 
 # ---------------------------------------------------------------------------------------------- the master surface
 # design_kit.shell.Sweep: superellipse sections on natural cubic splines, tilt 0 = horizontal (up +z), tilt 1 = normal to
-# the yaw axis, U from +x (outboard), V = U x N (~ -y, front), the route D hood as the dome above the first station
+# SKIN_TILT, U from +x (outboard), V = U x N (~ -y, front), the route D hood as the dome above the first station
 def sweep(st=None):
-    return K.Sweep(st or STATIONS, tilt_axis=YAW, up=(0.0, 0.0, 1.0), u_ref=(1.0, 0.0, 0.0), cap=CAP, wall=WALL)
+    return K.Sweep(st or STATIONS, tilt_axis=SKIN_TILT, up=(0.0, 0.0, 1.0), u_ref=(1.0, 0.0, 0.0), cap=CAP, wall=WALL)
 
 
 SWEEP = sweep()
@@ -301,46 +306,6 @@ def fore_mounts(body):
     return out
 
 
-S3_RELIEF_CLEAR = 0.3                  # cover to stage 3 (the checks' running clearance)
-S3_WASHER_CLEAR = 0.1                  # cover to the elbow case washer it sits on (seated faces, design kit: 0.1 mm); 0.3 left
-                                       # the cover only 0.2-0.3 mm of wall at the PA2x10_4 tab root
-S3_RELIEF_ZONE = dict(x=(150.0, None), z=(249.0, None))   # x .. stage 3's outer face + clear, z .. its plate top + clear
-
-
-def _s3_relief():
-    """The cover's cutter at stage 3's lateral +y corner: stage 3's corner block (x <= cheek outer face, y <= plate +y face,
-    z <= plate top, each + S3_RELIEF_CLEAR) behind its sloped facet offset S3_RELIEF_CLEAR, in S3_RELIEF_ZONE (manifold)."""
-    c = S3_RELIEF_CLEAR
-    x1, y1, z1 = SC.S3_CHEEK_X[1] + c, SC.S3_PLATE["y"][1] + c, SC.S3_PLATE["z"][1] + c
-    blk = _mf(trimesh.creation.box(bounds=[[S3_RELIEF_ZONE["x"][0], -20.0, S3_RELIEF_ZONE["z"][0]], [x1, y1, z1]]))
-    P1, P2, P3 = (np.array(q, float) for q in SC.S3_SLOPE)
-    u = (P2 - P1) / np.linalg.norm(P2 - P1); n = np.cross(P2 - P1, P3 - P2); n /= np.linalg.norm(n); w = np.cross(n, u)
-    M = np.eye(4); M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = u, w, n, P1 + c * n
-    beyond = trimesh.creation.box(bounds=[[-40.0, -40.0, 0.0], [40.0, 40.0, 30.0]]); beyond.apply_transform(M)
-    return blk - _mf(beyond)
-
-
-def _s3_pad_relief():
-    """The cover's cutters behind stage 3's round +y press pads (M-vwmywq, SC.s3_pad_sites): per pad the cylinder about its
-    sleeve axis, pad r + S3_RELIEF_CLEAR, over the member's x + S3_RELIEF_CLEAR; the lateral one only where the cheek grew
-    (y >= the plate's +y face) and behind its sloped facet offset S3_RELIEF_CLEAR (as _s3_relief). [(hole, cutter, box)]."""
-    c = S3_RELIEF_CLEAR
-    P1, P2, P3 = (np.array(q, float) for q in SC.S3_SLOPE)
-    u = (P2 - P1) / np.linalg.norm(P2 - P1); n = np.cross(P2 - P1, P3 - P2); n /= np.linalg.norm(n); w = np.cross(n, u)
-    M = np.eye(4); M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = u, w, n, P1 + c * n
-    out = []
-    for lab, (x0, x1), y, z, r in SC.s3_pad_sites():
-        cyl = trimesh.creation.cylinder(radius=r + c, segment=[[x0 - c, y, z], [x1 + c, y, z]], sections=96)
-        box = np.array(cyl.bounds)
-        cut = _mf(cyl)
-        if lab not in SC.S3_MED:
-            box[0, 1] = SC.S3_PLATE["y"][1]
-            beyond = trimesh.creation.box(bounds=[[-40.0, -40.0, 0.0], [40.0, 40.0, 30.0]]); beyond.apply_transform(M)
-            cut = (cut ^ _mf(trimesh.creation.box(bounds=box))) - _mf(beyond)
-        out.append((lab, cut, np.round(box, 2).tolist()))
-    return out
-
-
 def build(body, st=None):
     """The four R covers as trimesh meshes, and facts about the cut."""
     t0 = time.time()
@@ -360,10 +325,10 @@ def build(body, st=None):
     lo = sh.trim_by_plane((-YAW).tolist(), -float(SEAM["s"] - SEAM["gap"]))
     upper_sector = _mf(_wedge_x(ELB["phi_u"], 270.0)) - _mf(_cyl_x(ELB["R_s"]))
     lo = lo ^ (upper_sector + _mf(trimesh.creation.box(bounds=[[60, -80, ELBOW[2] + 45.0], [200, 80, 400]])))
-    R = SEAM["R"]
-    lip_o = R - WALL - RUN_CLEAR - SEAM["lip_margin"]
-    lo = lo + _tube_yaw(lip_o - WALL, lip_o, SEAM["s"] - SEAM["gap"] - 3.0, SEAM["s"] + SEAM["lip"])
-    lo = lo + (_tube_yaw(lip_o - WALL, R - 0.3, SEAM["s"] - SEAM["gap"] - 3.0, SEAM["s"] - SEAM["gap"] - 1.2) ^ o_mf)
+    # inside: the flange (a flat ring from the lip out to the skin all round, under the slit) and the lip on it
+    s_seam, lip_o = SEAM["s"] - SEAM["gap"], SEAM["lip_r"]
+    lo = lo + _tube_yaw(lip_o - WALL, lip_o, s_seam - 3.0, SEAM["s"] + SEAM["lip"])
+    lo = lo + (_tube_yaw(lip_o - WALL, 60.0, s_seam - 3.0, s_seam - 1.2) ^ o_mf)
     sleeves = {"R_upper_arm_lower_cover": [], "R_fore_front_hard_cover": [], "R_fore_back_hard_cover": []}
     # each hard-cover half's well pad is clamped under its M3 head: a pressed 304 sleeve through the pad, head seat to pad
     # face (owner 2026-11-18 / M-d7rbjy: every clamped printed hole carries one; the one-piece cover had none, T-rvhrzk)
@@ -381,25 +346,6 @@ def build(body, st=None):
         lo = lo - _boss(ax, [1, 0, 0], m["head_r"] + 0.45, m["x_head"], 200.0) - _boss(ax, [1, 0, 0], SLEEVE_PA2[0] / 2.0, m["x_tab"][0] - 1.0, m["x_head"] + 0.01)
         sleeves["R_upper_arm_lower_cover"].append(_tube(ax, np.array([1.0, 0.0, 0.0]), m["sleeve_x"][0], m["sleeve_x"][1], *SLEEVE_PA2))
     facts["lower_mounts"] = lower_mounts(body)
-    # stage 3 relief (owner M-5r76hh / M-sxgpsj, T-rvhrzk): stage 3's lateral +y corner (cheek over PA2x10_4, its sloped
-    # facet SC.S3_SLOPE) reaches the inside of the cover's corner at the PA2x10_4 tab root; the cover is cut back there to
-    # S3_RELIEF_CLEAR off that corner, inside S3_RELIEF_ZONE only (the skin outside is untouched)
-    v0 = lo.volume()
-    lo = lo - _s3_relief()
-    facts["stage3_relief_removed_mm3"] = round(float(v0 - lo.volume()), 2)
-    facts["stage3_pad_relief"] = {}                         # M-vwmywq: behind stage 3's round +y press pads, in their boxes only
-    for lab, cut, box in _s3_pad_relief():
-        v0 = lo.volume(); lo = lo - cut
-        facts["stage3_pad_relief"][lab] = dict(removed_mm3=round(float(v0 - lo.volume()), 2), box_mm=box)
-    # the washer under each tab (T-rvhrzk, clamp stack at PA2x10_4): the corner relief above trims the cover to the cheek's
-    # outer face + S3_RELIEF_CLEAR only, while the washer runs on to the tab start; a coaxial boss (washer r + S3_RELIEF_CLEAR,
-    # cheek outer face - 1 .. tab start) clears it from inside (hidden, the outer skin untouched)
-    facts["stage3_washer_relief"] = {}
-    for m in lower_mounts(body):
-        cut = _boss(np.array([0.0, m["y"], m["z"]]), [1, 0, 0], m["washer_r"] + S3_WASHER_CLEAR, SC.S3_CHEEK_X[1] - 1.0, m["x_tab"][0])
-        v0 = lo.volume(); lo = lo - cut
-        facts["stage3_washer_relief"][m["k"]] = dict(removed_mm3=round(float(v0 - lo.volume()), 3),
-                                                     outside_outer_mm3=round(float((cut - o_mf).volume()), 4))
     # 3. forearm: the lower sector and the disc, split front / back, M3x8 bosses
     fore_sector = _mf(_wedge_x(-90.0 + ELB["d_back"], ELB["phi_f"])) + _mf(_cyl_x(ELB["R_d"]))
     fo = sh ^ fore_sector
