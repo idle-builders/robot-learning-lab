@@ -1573,6 +1573,10 @@ assembly:
     - 0.0
     after:
     - right_arm:s004
+    snap:
+      part: R_shoulder_pitch_to_roll_combined
+      max_deflection_mm: 0.8
+      reason: idler stub snaps over the blue U idler arm
     status: designer
     derived: 'T-rvhrzk 2026-11-28: the roll servo with its main horn on the spline and its rear idler on the back stub (rocker screw not yet in)
       slides in between the blue U''s two arms from outside. The horn and the idler face the arms flush; the idler''s shaft stub stands 0.8 mm
@@ -1715,6 +1719,10 @@ assembly:
     - 0.0
     after:
     - left_arm:s004
+    snap:
+      part: L_shoulder_pitch_to_roll_combined
+      max_deflection_mm: 0.8
+      reason: idler stub snaps over the blue U idler arm
     status: designer
     derived: 'T-rvhrzk 2026-11-28: the roll servo with its main horn on the spline and its rear idler on the back stub (rocker screw not yet in)
       slides in between the blue U''s two arms from outside. The horn and the idler face the arms flush; the idler''s shaft stub stands 0.8 mm

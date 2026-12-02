@@ -303,6 +303,10 @@ HORN_CENTRE_R = 3.0                    # through hole for the roll rocker screw 
 IDLER_CENTRE_R, IDLER_POCKET_Y = 3.45, -14.73   # blind pocket over the idler shaft stub (r <= 3.0, to y -14.13): 0.45 mm
                                        # radial, 0.6 axial running clearance (was a r 3.6 through hole: 1.17 mm boss wall to
                                        # the idler sleeves at r 7)
+# lead-in on the idler arm's inner face at the hub disc's +x edge: the roll servo slides in along -x and its rear stub (0.8 mm
+# proud of the idler face) snaps over the arm. A 42 deg slope (width along x, depth at the edge), outside the idler sleeves'
+# dia 10 counter discs (they reach x 117.58 on the stub's path), instead of the edge round that begins square to the stub
+IDLER_LEAD_IN, IDLER_LEAD_IN_R = (0.95, 0.85), 0.2   # (width, depth), rounding of its edges (0.3 fails in OCC)
 # the roll horn sleeve bores (horizontal) are teardrops toward print up, apex rounded 0.5 (1.28 mm left to the centre hole;
 # a roof cut flat read as a floating ceiling); the idler ones stay round (a roof there reaches within 1.0 mm of the idler pocket)
 PITCH_BORE_R, PITCH_CENTRE_R = 3.35, 2.95  # pitch-screw washer / head counterbores, rocker-screw head pocket (the head's seat:
@@ -536,6 +540,13 @@ def pitch_horn_holes(Ts):
             for h in json.loads(I.DEFS.read_text())["motors"]["STS3250"]["mount_holes"] if h["member"] == "horn"]
 
 
+def _prism_z(xy, z0, z1):
+    """Solid over the closed (x, y) polygon, z0 .. z1."""
+    from build123d import Face, Polyline, Solid, Vector, Wire
+    f = Face(Wire(Polyline(*[Vector(x, y, z0) for x, y in xy], close=True).edges()))
+    return Solid.extrude(f, Vector(0, 0, z1 - z0))
+
+
 def build_stage1(holes, pitch_holes):
     """Blue U (pitch link), built from design-kit pieces and rounded while it is built (no fillet pass afterwards):
 
@@ -576,6 +587,13 @@ def build_stage1(holes, pitch_holes):
     hub = largest(_bool("cut", hub, [occ_cyl((rx, iy1, rz), (rx, hy0, rz), ARC_R)]))
     body = KC.unify(largest(_bool("fuse", U, [hub])))
     body = KC.round_edges(body, S1_EDGE_R, S1_HUB_ROOT_R, what="blue U pitch hub root")
+    # lead-in for the servo's rear stub: a prism along z, its (x, y) triangle run 1 mm past the edge and the face
+    lw, ld = IDLER_LEAD_IN
+    xt, xb = rx + HUB_R - lw, rx + HUB_R + 1.0
+    body = largest(_bool("cut", body, [_prism_z([(xt, iy1), (xb, iy1 - ld * (xb - xt) / lw), (xb, iy1 + 1.0), (xt, iy1 + 1.0)],
+                                               rz - HUB_R, rz + HUB_R)]))
+    body = KC.round_edges(body, IDLER_LEAD_IN_R, IDLER_LEAD_IN_R, where=lambda m: m[0] > xt - 0.5 and iy0 + 0.9 < m[1] < iy1 + 0.05,
+                          what="blue U idler lead-in")
     # 3. cutters
     cut, sleeves, sites = [], [], []
     for o in pitch_holes:     # on the pitch horn's defined holes (r 7 about the pitch axis)
