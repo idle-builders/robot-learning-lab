@@ -87,13 +87,13 @@ parts:
       class: press
       doc: pressed 304 sleeves (4.5 x 3.2, 3.6 x 2.2) in printed bores of their outer diameter (0 mm in CAD; the press interference comes from the printer's hole offset)
     R_yaw_upper_horn_reference:
-      class: press
+      class: seated
       doc: the hub's top face clamped on the horn face by the 4 M3 (0 mm gap seated)
     R_hip_pitch_ST3025_case:
-      class: press
+      class: seated
       doc: the plate's pads clamped on the case's main face by the 3 M2 (seated; CAD 0.012 mm)
     R_hip_cheek_shell:
-      class: press
+      class: seated
       doc: the mount arms' undersides clamped on the hip piece's bosses by the 2 M3 countersunk (seated; CAD 0.007 mm)
     R_hip_cheek_shell_steel_sleeves:
       class: slide
@@ -307,13 +307,13 @@ parts:
       class: press
       doc: pressed 304 sleeves (4.5 x 3.2, 3.6 x 2.2) in printed bores of their outer diameter (0 mm in CAD; the press interference comes from the printer's hole offset)
     L_yaw_upper_horn_reference:
-      class: press
+      class: seated
       doc: the hub's top face clamped on the horn face by the 4 M3 (0 mm gap seated)
     L_hip_pitch_ST3025_case:
-      class: press
+      class: seated
       doc: the plate's pads clamped on the case's main face by the 3 M2 (seated; CAD 0.012 mm)
     L_hip_cheek_shell:
-      class: press
+      class: seated
       doc: the mount arms' undersides clamped on the hip piece's bosses by the 2 M3 countersunk (seated; CAD 0.007 mm)
     L_hip_cheek_shell_steel_sleeves:
       class: slide

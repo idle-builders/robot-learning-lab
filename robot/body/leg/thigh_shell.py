@@ -1128,6 +1128,28 @@ def B_roll(q):
     return T
 
 
+PRINT_CLEAN_MM = 0.001     # mm: facets whose removal moves the surface less than this are merged away (far under any print resolution)
+
+
+def crossing_faces(msh):
+    """Number of facets that cross another facet of the closed mesh (pymeshlab)."""
+    import pymeshlab
+    ms = pymeshlab.MeshSet()
+    ms.add_mesh(pymeshlab.Mesh(np.asarray(msh.vertices, float), np.asarray(msh.faces, np.int32)))
+    ms.compute_selection_by_self_intersections_per_face()
+    return int(ms.current_mesh().selected_face_number())
+
+
+def print_clean(msh):
+    """The mesh without the sliver facets the booleans leave, which cross their neighbours once the STL rounds them to float32."""
+    import manifold3d as M
+    import trimesh
+    m = M.Manifold(M.Mesh64(np.asarray(msh.vertices, np.float64), np.asarray(msh.faces, np.uint64)))
+    assert m.status() == M.Error.NoError, m.status()
+    k = m.simplify(PRINT_CLEAN_MM).to_mesh64()
+    return trimesh.Trimesh(np.asarray(k.vert_properties)[:, :3], np.asarray(k.tri_verts, np.int64), process=False)
+
+
 def build():
     import manifold3d as M
     import trimesh
@@ -1189,10 +1211,13 @@ def build():
         parts = mm.split(only_watertight=False)
         mm = max(parts, key=lambda p: abs(p.volume))
         dropped = round(float(sum(abs(p.volume) for p in parts) - abs(mm.volume)), 2)   # slivers of the boss / hole cuts
+        mm = print_clean(mm)
         for side, msh in (("R", mm), ("L", kit.mirror_x(mm))):
             nm = side + name[1:]
             mat, rho = shell_material(nm)
             f = OUT / f"{nm}.stl"; msh.export(f)
+            saved = trimesh.load(f); n_cross = crossing_faces(saved)
+            assert saved.is_watertight and n_cross == 0, f"{nm}: print file watertight {saved.is_watertight}, {n_cross} crossing facets"
             out[nm] = dict(mesh=str(f.relative_to(R.ROOT)), mesh_sha256=hashlib.sha256(f.read_bytes()).hexdigest(),
                            bounds_mm=[np.round(msh.bounds[0], 2).tolist(), np.round(msh.bounds[1], 2).tolist()],
                            volume_mm3=round(float(msh.volume), 1), mass_g=round(float(msh.volume) * rho, 2),

@@ -48,11 +48,16 @@ Left, with numbers, after this round:
 - fem of the mesh-only shells: all 8 solve since 786218f6a (T-qcem3q, 2026-12-02; run by the checks session, label shells-fem,
   mesh h 1.0; not re-run by Hip). p99 strength ratio, body weight 25.7 N / 5 x fall 128 N: hip pieces R 15.93 / 3.18, L 16.2 /
   3.24; thigh shell front R 8.01 / 1.60, L 7.99 / 1.60; thigh shell back R 18.23 / 3.65, L 18.03 / 3.61; core front 39.42 / 7.88;
-  core back 38.25 / 7.65. Not settled: R thigh shell front reads 1.60 / 1.54 / 1.44 (fall) at h 1.0 / 0.7 / 0.5, still falling;
-  the other 7 ran at h 1.0 only.
-- thigh shell print meshes have crossing facets (T-rkceq9, gmsh on the print mesh; R back 6, R front 8 or more). This is a part
-  defect: the 2026-12-01 ledger line that put the cause in the tool alone was wrong. FEM cleans them, the print files keep them.
-  That line also claimed both core halves failed to solve; only the front was run.
+  core back 38.25 / 7.65. Re-run by Hip on
+  the cleaned thigh shells (shells-clean, h 1.0): front R 1.61, L 1.60; back R 3.71, L 3.63 (fall). Not settled: R front fall
+  ratio 1.61 / 1.53 / 1.44 / 1.40 at h 1.0 / 0.7 / 0.5 / 0.4 (p99 25.5 / 26.9 / 28.5 / 29.3 MPa, displacement 3.02 / 3.41 / 3.79 /
+  3.95 mm, labels front-h*); extrapolating the last two points to h 0 gives about 1.27 (linear) to 1.34 (quadratic), an
+  estimate. The local peak (57 to 128 MPa, near the upper front boss (43-46, -28, 167-173)) is above the material strength
+  (41 MPa) at every h and grows with refinement; whether it is the clamped-edge singularity alone was not tested.
+- thigh shell print meshes: crossing facets fixed (2026-12-02): slivers merged at 0.001 mm in double precision before the STL is
+  written (`print_clean`); 0 crossing facets (were 22 / 24 front R / L, 4 back, pymeshlab) and the build stops if they return.
+- fit classes: 10 clamped faces press -> seated, pairs_outside_band 0 (hip-fit-seated); chassis faces read -0.0 mm, overlap
+  0.005-0.017 mm3, at the band's lower edge.
 - everything else is BY-DESIGN, TOOLING (T-qcem3q / T-vftxyn) or OTHER, as below.
 
 Builder robustness (320ab601d): a fillet must leave a sound B-rep (`_rf_sound`: a far point classifies outside, the shape
