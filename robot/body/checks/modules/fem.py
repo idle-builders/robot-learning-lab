@@ -69,7 +69,7 @@ def run(ctx):
                       wrenches_N_Nmm={k: v.tolist() for k, v in wr.items()}, envelope_loads={k: e[2] for k, e in env.items()}, released_rotations=[dict(joint=g["joint"], load_members=g["members"], nodes=int(len(g["nodes"]))) for g in release or []],
                       patches=dict(load=linfo, **{f"support_{k}": i for k, (_, i, _) in sup.items()}),
                       by_layer_normal=res, solver=slog, rigid_load=FC.is_rigid(s["load"]), reaction_plus_wrench_pct_max=max(x.get("reaction_plus_wrench_pct_max", 0.0) for x in slog), mesh_h_mm=float(s.get("mesh_h_mm", 2.2)), regions_elements=mesh.get("region_elements"), bore_collars=mesh.get("bore_collars"), seconds=round(time.time() - t0, 1),
-                      **({"mesh_retry": mesh["mesh_retry"]} if mesh.get("mesh_retry") else {}))
+                      **({"mesh_retry": mesh["mesh_retry"]} if mesh.get("mesh_retry") else {}), **({"surface_remesh": mesh["surface_remesh"]} if mesh.get("surface_remesh") else {}))
         for ln, bm in res.items():
             for m, rows in bm.items():
                 for c, r in rows.items():

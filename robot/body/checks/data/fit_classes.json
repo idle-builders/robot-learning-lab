@@ -3,8 +3,10 @@
   "pair_radius_mm": 1.0,
   "classes": {
     "press": {"min_mm": -0.15, "max_mm": 0.0, "source": "reference value, untested on this printer"},
+    "seated": {"min_mm": 0.0, "max_mm": 0.02, "source": "reference value: faces clamped together by screws (seated, not pressed), contact within the 0.02 mm mesh chords and CAD offsets (Hip request T-qcem3q item 3, 2026-12-02)"},
     "slide": {"min_mm": 0.15, "max_mm": 0.35, "source": "reference value, untested on this printer"},
-    "loose": {"min_mm": 0.35, "max_mm": 0.8, "source": "reference value, untested on this printer"}
+    "loose": {"min_mm": 0.35, "max_mm": 0.8, "source": "reference value, untested on this printer"},
+    "clear": {"min_mm": 0.8, "max_mm": 6.0, "source": "reference value: a static clearance kept on purpose (no contact; print and assembly tolerance), from the loose band's top up to the 6 mm gap search radius (Hip request T-qcem3q item 11, 2026-12-02)"}
   },
   "elephant_foot": {"zone_mm": 0.5, "mate_mm": 0.3, "chamfer_min_mm": 0.2, "sample_mm": 0.5}
 }

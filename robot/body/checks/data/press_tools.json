@@ -11,6 +11,9 @@
  "counter_face_edge_skip_mm": 0.15,
  "spacer_free_depth_cap_mm": 40.0,
  "spacer_recess_search_mm": 10.0,
+ "spacer_step_max_mm": 3.0,
+ "spacer_step_floor_spread_mm": 0.2,
+ "_spacer_step_doc": "Stepped spacer (owner 2026-12-02, T-qcem3q item 8): a printed spacer block with one step fills a recess behind the sleeve whose floor is flat (recess points within spacer_step_floor_spread_mm of the recess's median depth) and at most spacer_step_max_mm deep; those points count as support (step_pct) and the step depth is reported (step_depth_mm) so the jig can be printed. Deeper or uneven recesses stay unsupported.",
  "heat_set_insert_tips": {
   "_doc": "Installation tips for brass heat-set inserts (a part is told to hold inserts by its sleeve set's definition: contains[].spec.kind insert, with its thread, length and outer diameter). Source: McMaster-Carr catalogue, 'Installation Tips for Heat-Set Inserts' (https://www.mcmaster.com/products/heat-set-insert-tips, read 2026-11-24): every tip from 0-80 / M2 to M10 has a 1/4 in (6.35 mm) tip shank with a plug connection; part number per thread below. The catalogue gives no working-end diameter or length, so the check enters none: the working face is taken as the insert's own outer diameter from its definition (the face presses on the insert, which the tip pushes flush), and instead of assuming a working-end length the check measures the length the tip needs for its shank to clear the part (shank_clearance_mm).",
   "M2": {

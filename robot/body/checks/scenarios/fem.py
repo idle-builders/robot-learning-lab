@@ -162,3 +162,22 @@ def s_collar_vs_sleeve(sid):
         r = run_tool(sid, ["--parts", CARRIER, "--checks", "fem,fem_setup", "--fem-variant", "eval_sleeves_bonded"], limit_gb=8, timeout_s=5400,
                      env=dict(os.environ, CHECKS_FEM_SOLVER="spsolve"))     # AMG-CG: no convergence in 2000 iterations on this mesh (2026-11-22)
     return dict(basics(r), fem=_fem_row(r["report"], CARRIER), solver="spsolve", tail=log_tail(r, 4))
+
+
+SHELLS = "R_hip_cheek_shell,R_thigh_shell_front,R_thigh_shell_back,pelvis_core_front"   # mesh-only Hip shells gmsh refused or could not solve (T-qcem3q)
+
+
+@scenario("fem-closed-surface", "robust", "mesh-only printed shells (print meshes with crossing facets, 18k-1.2M faces): the boundary rung "
+          "fem_surface used, tets, volume against the print mesh, CG iterations, seconds and p99 strength ratios per part")
+def s_closed_surface(sid):
+    r = run_tool(sid, ["--parts", SHELLS, "--checks", "fem"], limit_gb=6, timeout_s=1800)
+    per = (((r["report"] or {}).get("checks") or {}).get("fem") or {}).get("per_part") or {}
+    out = {}
+    for n, p in per.items():
+        s = p.get("surface_remesh") or {}
+        out[n] = dict(rung=s.get("rung"), failed_rungs=[t["rung"] for t in s.get("failed_rungs", [])], print_faces=s.get("print_faces"),
+                      boundary_faces=s.get("boundary_faces"), tets=p["tets"], volume_off_print_pct=s.get("tet_volume_off_print_pct"),
+                      surfaces_apart_max_mm=max((s.get(k) or {}).get("max", 0.0) for k in ("boundary_to_print_mm", "print_to_boundary_mm")) if s else None,
+                      cg_iterations_max=max((max(x.get("cg_iterations") or [0]) for x in p["solver"]), default=None), seconds=p["seconds"],
+                      p99_strength_ratio={c: v["p99_strength_ratio"] for bm in p["by_layer_normal"].values() for cs in bm.values() for c, v in cs.items()})
+    return dict(basics(r), parts=out, failed_parts=((r["report"] or {}).get("checks", {}).get("fem") or {}).get("failed_parts"))

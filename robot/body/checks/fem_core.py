@@ -80,6 +80,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from pathlib import Path
 import time
 
 import numpy as np
@@ -463,39 +464,82 @@ def get_mesh(ctx, part, setup):
     return apply_regions(ctx, mesh | extra | {"cached": False, "key": key, "part": part, "mesh_seconds": round(time.time() - t0, 1)}, setup)
 
 
+SURFACE_CLEAN_TOL_MM = 0.05   # fem_lib.fem_surface: print-mesh facets that move the surface less than this are collapsed (below FDM resolution)
+SURFACE_REMESH_TAG = "iso1"    # in the mesh cache key: changes when the boundary recipe changes
+# The boundary a mesh-only part is filled from, tried in order until gmsh fills it: (name, fem_surface mode, feature angle deg, gmsh 3D algorithm).
+# 2026-12-01 (T-qcem3q): the print meshes themselves made gmsh fail (thigh shells: facets crossing each other, "A segment and a facet
+# intersect") or explode (pelvis core 1.2M faces -> 2.83M tets at h 1.0 and 2.5 alike). Cleaned and remeshed isotropically at h they
+# fill in seconds with well-shaped tets (R_hip_cheek_shell: sliver tets, quality < 0.1, 7.8 % on the cleaned-and-refined surface ->
+# 0.5 %, CG iterations per solve ~800 -> 67-85, 468 s -> 23 s); the remesh can fold a sharp corner (cheek at features 30 deg), hence the
+# second angle; the refined and plain cleaned surfaces fill whatever the remesh does.
+SURFACE_RUNGS = (("isotropic remesh at h, features 45 deg", "isotropic", 45.0, 1), ("isotropic remesh at h, features 30 deg", "isotropic", 30.0, 1),
+                 ("cleaned, refined to h", "refined", None, 10), ("cleaned", "cleaned", None, 1))
+
+
+def _fem_surface_process(src, bnd, h, mode, fdeg, limit):
+    """fem_lib.fem_surface in a new Python process (subprocess, not fork: manifold3d's and pymeshlab's thread pools hang or die in a forked
+    copy of a process that used them, 2026-12-02), stopped after limit seconds; returns its info."""
+    import subprocess
+    cmd = [sys.executable, "-B", str(Path(FL.__file__)), "fem-surface", str(src), str(bnd), f"{h:g}", f"{SURFACE_CLEAN_TOL_MM:g}", mode, f"{fdeg or 45.0:g}"]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=limit)
+    except subprocess.TimeoutExpired as e:
+        raise RuntimeError(f"surface step ({mode}) did not finish within {limit:g} s") from e
+    if r.returncode != 0 or not r.stdout.strip():
+        raise RuntimeError(f"surface step ({mode}) failed: " + " ".join((r.stderr or "").strip().splitlines()[-3:])[:300])
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
 def _surface_mesh(ctx, part, setup):
+    """Tets of a mesh-only part: its closed print mesh made a FEM boundary (fem_lib.fem_surface: cleaned at SURFACE_CLEAN_TOL_MM, remeshed at
+    the setup's h) and filled by gmsh, both in one forked, time-limited call; each rung of SURFACE_RUNGS is tried until one fills. The report's
+    surface_remesh names the rung, the face counts and the boundary's volume against the print mesh's; earlier rungs' failures are listed."""
     src = surface_stl(ctx, part)
     if src is None:
         raise RuntimeError(f"{part}: no native STEP and its mesh is not closed: nothing to mesh for FEM")
     if setup.get("bonded"):
         raise RuntimeError(f"{part}: bonded companions are meshed from STEP files; this part has only a closed surface mesh")
     h = float(setup.get("mesh_h_mm", 2.2))
-    key = f"surface{sha(src)[:12]}-h{h:g}"
+    key = f"surface{sha(src)[:12]}-{SURFACE_REMESH_TAG}-c{SURFACE_CLEAN_TOL_MM:g}-h{h:g}"
     f = CACHE / "fem-mesh" / f"{key}.npz"
     d = cachefs.load_npz(f) if f.exists() else None
-    if d is not None:
-        say(f"mesh h {h:g} from the cache ({len(d['points'])} nodes, {len(d['tet'])} tets; closed surface mesh)")
-        return apply_regions(ctx, {k: d[k] for k in ("points", "tet", "tri", "mat_ids", "vol")} | {"cached": True, "key": key, "part": part, "source": "closed surface mesh"}, setup)
+    if d is not None and "remesh" in d:
+        rem = json.loads(str(d["remesh"]))
+        say(f"mesh h {h:g} from the cache ({len(d['points'])} nodes, {len(d['tet'])} tets; closed surface mesh, {rem['rung']})")
+        return apply_regions(ctx, {k: d[k] for k in ("points", "tet", "tri", "mat_ids", "vol")} | {"cached": True, "key": key, "part": part, "source": "closed surface mesh", "surface_remesh": rem}, setup)
     t0 = time.time()
-    say(f"meshing h {h:g} (gmsh, the part's closed surface mesh)")
     from checks import brep as L
-    failed = f.with_suffix(".failed.json")      # a surface gmsh could not fill, remembered by its content: retries cost nothing
+    failed = f.with_suffix(".failed.json")      # a surface no rung could fill, remembered by its content: retries cost nothing
     if failed.exists():
         rec = json.loads(failed.read_text())
         raise RuntimeError(f"{part}: {rec['why']} (remembered from {rec['at']}; the mesh is retried when it changes)")
     limit = float(os.environ.get("CAD_GMSH_SURFACE_TIMEOUT_S", 300))
-    try:   # in a forked, time-limited call: a surface gmsh cannot fill (overlapping facets, a hang) costs this part, not the check
-        mesh = L.bounded(lambda: LL().mesh_closed_surface(src, h_max=h), limit)
-    except Exception as e:  # noqa: BLE001  gmsh raises plain exceptions; CallTimeout when it hangs
-        why = (f"gmsh did not fill its closed surface mesh within {limit:g} s" if isinstance(e, L.CallTimeout) else
-               "gmsh cannot fill its closed surface mesh (the mesh is closed but not a valid boundary, e.g. self-intersecting facets): "
-               + " ".join(str(e).split())[:300])
+    tries = []
+    for i, (rung, mode, fdeg, alg) in enumerate(SURFACE_RUNGS):
+        bnd = WORK / "fem-steps" / f"{key}-{i}{mode}.stl"
+        try:
+            t1 = time.time()
+            say(f"meshing h {h:g} (closed surface mesh, {rung}; gmsh)")
+            info = _fem_surface_process(src, bnd, h, mode, fdeg, limit)
+            mesh = L.bounded(lambda: LL().mesh_closed_surface(bnd, h_max=h, algorithm_3d=alg), max(limit - (time.time() - t1), 1.0))
+        except Exception as e:  # noqa: BLE001  gmsh raises plain exceptions; CallTimeout when it hangs
+            why = f"did not fill within {limit:g} s" if isinstance(e, L.CallTimeout) else " ".join(str(e).split())[:300]
+            tries.append(dict(rung=rung, error=why, seconds=round(time.time() - t1, 1)))
+            say(f"{rung}: {why}")
+            continue
+        vol = float(mesh["vol"].sum())
+        rem = dict(rung=rung, clean_tol_mm=SURFACE_CLEAN_TOL_MM, h_mm=h, **info, seconds=round(time.time() - t1, 1), tet_volume_mm3=round(vol, 1),
+                   tet_volume_off_print_pct=round(100.0 * (vol / max(info["print_volume_mm3"], 1e-9) - 1.0), 3), failed_rungs=tries)
+        break
+    else:
+        why = "no rung could fill its closed surface mesh: " + " | ".join(f"{t['rung']}: {t['error']}" for t in tries)
         failed.parent.mkdir(parents=True, exist_ok=True)
         failed.write_text(json.dumps(dict(why=why, at=time.strftime("%Y-%m-%d %H:%M"), h_mm=h)))
-        raise RuntimeError(f"{part}: {why}") from e
-    cachefs.savez(f, **{k: mesh[k] for k in ("points", "tet", "tri", "mat_ids", "vol")})
-    say(f"meshed: {len(mesh['points'])} nodes, {len(mesh['tet'])} tets in {time.time() - t0:.0f} s")
-    return apply_regions(ctx, mesh | {"cached": False, "key": key, "part": part, "source": "closed surface mesh", "mesh_seconds": round(time.time() - t0, 1)}, setup)
+        raise RuntimeError(f"{part}: {why}")
+    cachefs.savez(f, **{k: mesh[k] for k in ("points", "tet", "tri", "mat_ids", "vol")}, remesh=np.array(json.dumps(rem)))
+    say(f"meshed: {len(mesh['points'])} nodes, {len(mesh['tet'])} tets in {time.time() - t0:.0f} s ({rung}: {rem['print_faces']} -> {rem['boundary_faces']} faces, "
+        f"volume {rem['tet_volume_off_print_pct']:+.2f} % against the print mesh, surfaces apart up to {max(rem['boundary_to_print_mm']['max'], rem['print_to_boundary_mm']['max']):.3f} mm)")
+    return apply_regions(ctx, mesh | {"cached": False, "key": key, "part": part, "source": "closed surface mesh", "surface_remesh": rem, "mesh_seconds": round(time.time() - t0, 1)}, setup)
 
 
 def _sample(mesh, n):

@@ -35,7 +35,7 @@ from checks import cachefs
 ROOT = cachefs.ROOT
 STORE = cachefs.work() / "cad-speed/results"
 DEPSITE = Path(__file__).resolve().parent / "depsite"
-VERSION = 1
+VERSION = 2     # 2 (2026-12-02): entries recorded while a module came from its .pyc lacked its source file
 # the checks' own caches and reports (content-addressed: never an input); scratch files elsewhere under .cache/work (an
 # iteration's manifest or STEP) are inputs like any other (T-vftxyn: a scratch STEP rebuilt in place returned the old result)
 SKIP = (".cache/work/cad-speed/", ".cache/work/mount-check/", ".cache/work/bom/", ".venv/", ".git/", ".bookkeeping/", ".tools/")
@@ -61,6 +61,9 @@ def rel_or_none(p):
     if not s.startswith(ROOT_S):
         return None
     r = s[len(ROOT_S):]
+    if r.endswith(".pyc") and "/__pycache__/" in r:     # a module imported from its bytecode: its source is the input (2026-12-02: a .pyc
+        d, f = r.rsplit("/__pycache__/", 1)            # left by py_compile hid fem_core.py from the record; its edits returned stale fem results)
+        r = f"{d}/{f.split('.', 1)[0]}.py"
     if r.startswith(SKIP) or r.endswith((".pyc", ".lock")) or r in INDEXES or "__path_hook__" in r:
         return None
     return r

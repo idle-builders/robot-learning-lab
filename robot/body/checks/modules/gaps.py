@@ -188,16 +188,31 @@ def run(ctx):
             elif ex:
                 g["overlap_exact_note"] = ex
     tick("gaps (exact overlaps)", t0)
+    from checks.modules.range_sweep import one_servo
+    for k, g in raw.items():                  # the vendor STEP's own members of one bought servo, and parts printed as one: apart
+        if g["overlap_mm3"] > OVERLAP_COUNT_MM3:
+            j = one_servo(ctx.body, *k.split(" x "))
+            if j:
+                g["inside_one_servo"] = j
+            cp = ctx.rel.co_printed(*k.split(" x "))
+            if cp:
+                g["co_printed"] = cp
+    counted = lambda g: g.get("overlap_exact_mm3", g["overlap_mm3"]) > OVERLAP_COUNT_MM3 and not g.get("inside_one_servo") and not g.get("co_printed")  # noqa: E731
     for c in cases:
         g = raw[f"{c['part']} x {c['mating_part']}"]
         c["limiting_location"] = g.get("limiting_location_exact") or g.get("limiting_location")
     return dict(per_part=per_part, worst_cases=cases[:20],
-                bad_events=dict(parts_overlapping_at_standing=sum(1 for g in raw.values() if g.get("overlap_exact_mm3", g["overlap_mm3"]) > OVERLAP_COUNT_MM3),
-                                overlaps_not_confirmed_exactly=sum(1 for g in raw.values() if g["overlap_mm3"] > OVERLAP_COUNT_MM3 and "overlap_exact_mm3" not in g)),
+                bad_events=dict(parts_overlapping_at_standing=sum(1 for g in raw.values() if counted(g)),
+                                overlaps_not_confirmed_exactly=sum(1 for g in raw.values() if counted(g) and "overlap_exact_mm3" not in g)),
                 context=dict(mesh_overlaps_read_zero_exactly=sum(1 for g in raw.values() if g["overlap_mm3"] > OVERLAP_COUNT_MM3
-                                                                  and g.get("overlap_exact_mm3", 1.0) <= OVERLAP_COUNT_MM3)),
+                                                                  and g.get("overlap_exact_mm3", 1.0) <= OVERLAP_COUNT_MM3),
+                             overlaps_inside_one_servo=sum(1 for g in raw.values() if g.get("inside_one_servo")),
+                             overlaps_co_printed=sum(1 for g in raw.values() if g.get("co_printed"))),
                 evidence=[], notes=f"standing pose, search radius 6 mm; overlap = mesh boolean volume, and above {OVERLAP_COUNT_MM3} mm3 the exact OCC common volume of the native STEPs "
                       "(overlap_exact_mm3; coincident cylinders of a pressed sleeve and its bore tessellate into each other and read a few tenths of a mm3 on the meshes), which is the one counted; "
-                      "a pair without two STEPs keeps its mesh value and is counted in overlaps_not_confirmed_exactly too; limiting_location per pair: overlap centroid, else the closest point on "
+                      "a pair without two STEPs keeps its mesh value and is counted in overlaps_not_confirmed_exactly too; an overlap between members of one bought servo "
+                      "(range_sweep.one_servo: case and output of one joint's own servo, the vendor STEP's own parts) is marked inside_one_servo and counted apart "
+                      "(overlaps_inside_one_servo), not as a design overlap; so is an overlap between parts a definition declares co_printed "
+                      "(joined_to: one print job, fused; overlaps_co_printed); limiting_location per pair: overlap centroid, else the closest point on "
                       f"each part (mesh vertex to surface); pairs under {EXACT_UNDER_MM} mm with native STEP on both (the {EXACT_MAX_PAIRS} closest) also get "
                       "limiting_location_exact: exact closest points and the face each lies on (surface type, index in the part's STEP faces, area), BRepExtrema")

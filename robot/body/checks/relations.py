@@ -112,6 +112,15 @@ class Relations:
         e = self.claims.get(n) or {}
         return self.kind(n) == "printed" and (bool(e.get("covers")) or self.in_class(n, "shell"))
 
+    def co_printed(self, a, b):
+        """The `how` of a co_printed joining between a and b when either part's definition declares it (joined_to {part, how:
+        co_printed...}: printed in one job and fused, one solid), else None."""
+        for x, y in ((a, b), (b, a)):
+            for j in (self.claims.get(x) or {}).get("joined_to") or []:
+                if j.get("part") == y and str(j.get("how", "")).startswith("co_printed"):
+                    return j["how"]
+        return None
+
     # ------------------------------------------------------------------------------------------ sleeves
     def sleeve_owner(self, s):
         """The part a sleeve set is pressed into: the definition's joined_to {how: pressed}, else the part on the same link whose
