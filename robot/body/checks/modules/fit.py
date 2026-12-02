@@ -19,7 +19,9 @@ from checks.registry import register
 NEAR_MM = 4.0   # distance is exact below this, the box gap above (as in roll_flip_checks)
 CONTACT_DEPTH_MM = 0.01   # an exact common thinner than this on average (2 V / A) is a face contact, not an overlap (T-rjxa5t)
 PROGRESS_S = 20.0   # a progress line at least this often inside a pose (wide scopes: 160 pairs were silent for 25 min)
-PAIR_BUDGET_S = 120.0   # exact OCC seconds per pair before it stops (run.py --fit-pair-budget-s); each call runs forked and is stopped at the budget (brep.bounded)
+PAIR_BUDGET_S = 120.0   # exact OCC CPU seconds per pair before it stops (run.py --fit-pair-budget-s); each call runs forked (brep.bounded)
+WALL_SLACK = 4.0        # a call is stopped once its wall time passes this x the pair's CPU budget left (a runaway guard). Counting CPU, not wall
+                        # time, keeps the time-outs independent of the machine's load (T-qcem3q item 7: Stage 5 vs pitch case timed out loaded only)
 
 
 def _shape(ctx, n, cache):
@@ -97,24 +99,31 @@ def exact_pairs(ctx):
                 if glo >= NEAR_MM and glo >= tgt["min_distance_mm"]:
                     v, d = 0.0, float("inf")      # far, cannot lower this pair's minimum (not cached: depends on w)
                 else:
-                    t1 = time.time()
+                    t1, c1, spent_c = time.time(), time.process_time(), [0.0]
+
+                    def call(fn):     # forked, its CPU counted; stopped at WALL_SLACK x the CPU budget left (a runaway guard)
+                        try:
+                            return L.bounded(fn, WALL_SLACK * max(budget - w["exact_seconds"] - spent_c[0], 0.0))
+                        finally:
+                            spent_c[0] += getattr(L.bounded, "cpu_s", 0.0)
                     moved = L.transform_shape(shapes[b], Trel)
                     gap = L.aabb_gap(L.aabb(shapes[a]), L.aabb(moved))
-                    try:        # each exact call in a forked process stopped at what is left of the pair's budget
-                        v, area = L.bounded(lambda: L.common_volume_area(shapes[a], moved), budget - w["exact_seconds"]) if gap <= 0.05 else (0.0, 0.0)
+                    try:        # each exact call in a forked process; the pair's budget counts CPU seconds, not wall time
+                        v, area = call(lambda: L.common_volume_area(shapes[a], moved)) if gap <= 0.05 else (0.0, 0.0)
                         if 0.0 < v and L.contact_depth_mm(v, area) < CONTACT_DEPTH_MM:
                             v = -v      # a face contact: kept as -volume in the cache, counted as contact below
-                        d = (L.bounded(lambda: L.min_distance_mm(shapes[a], moved), budget - w["exact_seconds"] - (time.time() - t1))
-                             if gap < NEAR_MM else round(gap, 3))
+                        d = call(lambda: L.min_distance_mm(shapes[a], moved)) if gap < NEAR_MM else round(gap, 3)
                     except L.CallTimeout as e:
-                        w["exact_seconds"] = round(w["exact_seconds"] + time.time() - t1, 2)
+                        w["exact_seconds"] = round(w["exact_seconds"] + spent_c[0] + time.process_time() - c1, 2)
+                        w["exact_wall_seconds"] = round(w.get("exact_wall_seconds", 0.0) + time.time() - t1, 2)
                         w["timed_out"], w["stopped_in_call"] = True, f"pose {pname}: {e}"
                         print(f"fit: pair {a} x {b}: one exact call at pose {pname} {e}, over its {budget:g} s budget after {w['poses']} poses",
                               file=sys.stderr, flush=True)
                         continue
                     cache[key] = (v, d)
                     exact += 1
-                    w["exact_seconds"] = round(w["exact_seconds"] + time.time() - t1, 2)
+                    w["exact_seconds"] = round(w["exact_seconds"] + spent_c[0] + time.process_time() - c1, 2)
+                    w["exact_wall_seconds"] = round(w.get("exact_wall_seconds", 0.0) + time.time() - t1, 2)
                     if w["exact_seconds"] > budget:
                         w["timed_out"] = True     # stop this pair; its values cover the poses reached (w["poses"] + 1)
                         print(f"fit: pair {a} x {b} over its {budget:g} s budget after {w['poses'] + 1} poses", file=sys.stderr, flush=True)
