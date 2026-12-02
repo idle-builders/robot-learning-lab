@@ -7,6 +7,7 @@ from __future__ import annotations
 import fnmatch
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 
@@ -130,6 +131,15 @@ def _diff(a, b, path="", out=None, cap=12):
     return out
 
 
+def _blank_files(x):
+    """Definition file paths blanked: the renamed body's definitions are copies under other paths, which is no measurement."""
+    if isinstance(x, dict):
+        return {_blank_files(k): _blank_files(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_blank_files(v) for v in x]
+    return re.sub(r"[\w./-]+\.bom\.yaml", "<definition file>", x) if isinstance(x, str) else x
+
+
 def compare_renamed(sid, scope, checks, timeout_s=1500, limit_gb=6, joints=False, extra=()):
     real = run_tool(sid + "-real", ["--parts", ",".join(scope), "--checks", checks, *extra], timeout_s=timeout_s, limit_gb=limit_gb)
     mf, defs, psf, data, M = renamed_body(sid, joints)
@@ -138,7 +148,7 @@ def compare_renamed(sid, scope, checks, timeout_s=1500, limit_gb=6, joints=False
                    timeout_s=timeout_s, limit_gb=limit_gb)
     R = {v: k for k, v in M.items()}
     R = dict(sorted(R.items(), key=lambda t: -len(t[0])))       # P0012 before P001 when unmapping text
-    a, b = _norm_pairs(results_of(real["report"])), _unmap(results_of(ren["report"]), R)
+    a, b = _blank_files(_norm_pairs(results_of(real["report"]))), _blank_files(_unmap(results_of(ren["report"]), R))
     per = {c: _diff(a.get(c), b.get(c)) for c in sorted(set(a) | set(b))}
     return dict(rc=[real["rc"], ren["rc"]], checks=len(a), identical=sorted(c for c, d in per.items() if not d),
                 differing={c: d for c, d in per.items() if d})
@@ -182,6 +192,15 @@ def s_renamed_parts(sid):
 @scenario("agnostic-renamed-joints-fem", "truth", "fem + fem_setup on the thigh connector: real vs fully renamed body")
 def s_renamed_fem(sid):
     return compare_renamed(sid, [THIGH], "fem,fem_setup", joints=True, timeout_s=2400, limit_gb=8)
+
+
+@scenario("agnostic-renamed-joints-assembly", "truth", "assembly, fit and the closed-surface fem on leg parts and a mesh-only shell: real "
+          "vs fully renamed body")
+def s_renamed_assembly(sid):
+    out = {k: compare_renamed(f"{sid}-{k}", scope, checks, joints=True, timeout_s=2400, limit_gb=8, extra=extra)
+           for k, scope, checks, extra in (("assembly", [THIGH], "assembly", ()), ("fit", [THIGH], "fit", ("--poses", "fit")),
+                                           ("fem", [THIGH, "R_thigh_shell_back"], "fem,fem_setup", ()))}
+    return out
 
 
 @scenario("steer-definition-setting", "truth", "a setting changed only in a copy of the definitions steers the check that reads it: the "
