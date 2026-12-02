@@ -346,6 +346,9 @@ def check_part(ctx, n, hw, prn):
             _, _, op, det = boss_wall(m, h, win, up)
             r["teardrop_rays_open_pct"] = op
             r.update(boss_wall_open_detail=det)
+        if h["partial"] and str(r.get("role", "")).startswith("head recess"):     # the screw's head passes: no boss wall, but a teardrop is one
+            _, _, op, det = boss_wall(m, h, None, up)
+            r["teardrop_rays_open_pct"], r["teardrop"] = op, is_teardrop(det, op)
         if carries and h["partial"] and r.get("boss_wall_open_detail") is not None:
             op = r.get("boss_wall_open_pct", r.get("teardrop_rays_open_pct"))
             r["teardrop"] = is_teardrop(r["boss_wall_open_detail"], op)

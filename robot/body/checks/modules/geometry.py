@@ -15,6 +15,7 @@ from checks.registry import register
 
 # thresholds of the old audit, kept as named measurement definitions (they define what a counted event is, not a verdict);
 # a part's own values come from its `geometry_thresholds` setting (part_settings.json, defaults there); these are the fallback
+SLIVER_LINES = 0.5      # a sliver face narrower than this many line widths is below what the printer can make: counted apart
 DEFAULT_THRESHOLDS = dict(sliver_mm2=0.25, micro_edge_mm=0.30, acute_normal_deg=125.0, g1_kink_deg=8.0)
 CHAMFER_MAX_MM = 2.0          # a planar strip at most this wide (area / longest edge) is a chamfer (as in edges.py)
 # Parts we make (printed, or kind made / other: cut, machined, harness, insulator) have our own STEP and are audited. Every other part
@@ -473,12 +474,13 @@ def _applies(ctx):
 
 @register("geometry", _applies,
           context=("parts_audited", "bought_parts_not_audited", "parts_without_native_step", "printed_parts_measured_from_own_mesh",
-                   "coplanar_split_faces", "coplanar_split_micro_edges", "unrounded_edges_bounding_holes", "unrounded_chamfer_edges"))
+                   "coplanar_split_faces", "coplanar_split_micro_edges", "unrounded_edges_bounding_holes", "unrounded_chamfer_edges",
+                   "sliver_faces_below_print_resolution"))
 def run(ctx):
     """B-rep hygiene per scoped part (native STEP): invalid solids, sliver faces, micro-edges, acute wedges, G1 kinks, unrounded corners, L/R volume difference, sleeves vs expected."""
     t0 = time.time()
     per_part, cases, skipped = {}, [], []
-    tot = dict(invalid_solids=0, sliver_faces=0, micro_edges=0, acute_wedge_edges=0, non_tangent_hub_steps=0, unrounded_profile_corners=0,
+    tot = dict(invalid_solids=0, sliver_faces=0, sliver_faces_below_print_resolution=0, micro_edges=0, acute_wedge_edges=0, non_tangent_hub_steps=0, unrounded_profile_corners=0,
                coplanar_split_faces=0, coplanar_split_micro_edges=0, unrounded_edges_bounding_holes=0, unrounded_chamfer_edges=0)
     from checks import process as P
     bought, dangling, from_mesh, not_measured = {}, [], [], {}
@@ -503,6 +505,14 @@ def run(ctx):
             skipped.append(n)
             continue
         w = r.pop("_worst")
+        # owner 2026-11-30: a face far narrower than a printed line is no printable feature (the slicer works from the mesh): apart
+        lw = P.effective(ctx, n)["line_width_mm"]
+        fine = [x for x in r["listing"]["sliver_faces"] if lw and x["width_mm"] < SLIVER_LINES * lw]
+        r["sliver_faces_below_print_resolution"] = len(fine)
+        r["sliver_faces"] -= len(fine)
+        if fine:
+            rest = [x for x in r["listing"]["sliver_faces"] if x not in fine]
+            w["sliver"] = (rest[0]["area_mm2"], rest[0]["location_mm"]) if rest else None
         per_part[n] = r
         for k in tot:
             tot[k] += r[k] if k != "invalid_solids" else r["invalid_solids"] + r.get("mirror_invalid_solids", 0)
@@ -558,7 +568,7 @@ def run(ctx):
     cases.sort(key=lambda c: (bool(c.get("context")), c["unit"] != "faces, no solid", -c["value"] if c["unit"].startswith(("%", "sleeves", "mm3")) else c["value"]))
     return dict(per_part=per_part, worst_cases=cases[:20], bought_not_audited=bought, dangling_native_step=dangling, measured_from_own_mesh=from_mesh,
                 not_measured=not_measured,
-                bad_events=dict(parts_audited=len(per_part) - len(from_mesh), bought_parts_not_audited=len(bought), dangling_native_step=len(dangling), invalid_solids=tot["invalid_solids"], sliver_faces=tot["sliver_faces"], micro_edges=tot["micro_edges"],
+                bad_events=dict(parts_audited=len(per_part) - len(from_mesh), bought_parts_not_audited=len(bought), dangling_native_step=len(dangling), invalid_solids=tot["invalid_solids"], sliver_faces=tot["sliver_faces"], sliver_faces_below_print_resolution=tot["sliver_faces_below_print_resolution"], micro_edges=tot["micro_edges"],
                                 acute_wedge_edges=tot["acute_wedge_edges"], non_tangent_hub_steps=tot["non_tangent_hub_steps"],
                                 unrounded_profile_corners=tot["unrounded_profile_corners"], unrounded_edges_bounding_holes=tot["unrounded_edges_bounding_holes"],
                                 unrounded_chamfer_edges=tot["unrounded_chamfer_edges"], coplanar_split_faces=tot["coplanar_split_faces"],
