@@ -485,7 +485,7 @@ config:
   SEAM_DROP_MM: {value: 32.0, unit: mm, doc: Yaw seam plane below the yaw origin along the real yaw axis., decision: owner 2026-12-02 (cover candidate B)}
   SEAM_GAP_MM: {value: 1.5, unit: mm, doc: Slit between the hard covers and the lower cover at the yaw seam.}
   LIP_OUTER_R_MM: {value: 17.5, unit: mm, doc: Outer radius of the lower cover's inner round lip about the real yaw axis., decision: owner 2026-12-02 (cover candidate B)}
-  LIP_LENGTH_MM: {value: 5.0, unit: mm, doc: How far the inner lip reaches above the seam plane into the hard covers.}
+  LIP_LENGTH_MM: {value: 4.9, unit: mm, doc: 'How far the inner lip reaches above the seam plane into the hard covers; with the lip end on the bed the skin rim and both ring faces then lie on 0.2 mm layer boundaries.'}
 assembly:
   subassemblies:
   - name: R_lower_cover_bench

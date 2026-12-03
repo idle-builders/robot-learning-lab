@@ -242,6 +242,10 @@ def _tube_yaw(r_in, r_out, s0, s1):
     return K.tube(yaw_point(s0), yaw_point(s1), r_in, r_out, axis=YAW)
 
 
+def _cyl_yaw(r, s0, s1, sections=240):
+    return _mf(trimesh.creation.cylinder(radius=r, segment=[yaw_point(s0), yaw_point(s1)], sections=sections))
+
+
 LOWER_TAB = 1.5     # lower-cover tab under each elbow-case screw head (on the washer): the screw's stack grows by this
 LOWER_SCREW = dict(src="upper__{S}_elbow_case_PA2x7_{k}", name="upper__{S}_elbow_case_PA2x10_{k}", thread="PA2", length_mm=10.0,
                    head_dia_mm=3.5, head_height_mm=1.3, point_mm=0.5, standard="ISO 7380-1")
@@ -327,8 +331,12 @@ def build(body, st=None):
     lo = lo ^ (upper_sector + _mf(trimesh.creation.box(bounds=[[60, -80, ELBOW[2] + 45.0], [200, 80, 400]])))
     # inside: the flange (a flat ring from the lip out to the skin all round, under the slit) and the lip on it
     s_seam, lip_o = SEAM["s"] - SEAM["gap"], SEAM["lip_r"]
-    lo = lo + _tube_yaw(lip_o - WALL, lip_o, s_seam - 3.0, SEAM["s"] + SEAM["lip"])
-    lo = lo + (_tube_yaw(lip_o - WALL, 60.0, s_seam - 3.0, s_seam - 1.2) ^ o_mf)
+    # one solid with one bore; no two faces lie on each other (coincident faces left closed voids): the lip starts inside the
+    # ring's thickness, the ring ends in the middle of the skin's wall
+    mid = _mf(K.Sweep(st or STATIONS, tilt_axis=SKIN_TILT, up=(0.0, 0.0, 1.0), u_ref=(1.0, 0.0, 0.0), cap=CAP, wall=WALL / 2.0).master()[1])
+    ring = _cyl_yaw(60.0, s_seam - 3.0, s_seam - 1.2) ^ mid
+    ring = ring + _cyl_yaw(lip_o, s_seam - 2.1, SEAM["s"] + SEAM["lip"])
+    lo = lo + (ring - _cyl_yaw(lip_o - WALL, s_seam - 4.0, SEAM["s"] + SEAM["lip"] + 1.0))
     sleeves = {"R_upper_arm_lower_cover": [], "R_fore_front_hard_cover": [], "R_fore_back_hard_cover": []}
     # each hard-cover half's well pad is clamped under its M3 head: a pressed 304 sleeve through the pad, head seat to pad
     # face (owner 2026-11-18 / M-d7rbjy: every clamped printed hole carries one; the one-piece cover had none, T-rvhrzk)
