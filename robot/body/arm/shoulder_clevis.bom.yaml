@@ -1009,7 +1009,7 @@ assembly:
       - R_right_finger
       - R_left_finger
     doc: 'Right arm with hand, built in place on the torso''s shoulder pitch servo: shoulder U, roll / yaw servos, upper arm, elbow, forearm,
-      hand; covers last.'
+      hand. The lower cover comes early, loose with stage 3; the hard covers and the forearm covers last.'
     after:
     - torso
   - name: left_arm

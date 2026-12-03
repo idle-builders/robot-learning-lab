@@ -1615,8 +1615,7 @@ assembly:
     after:
     - right_arm:p018
     status: designer
-    derived: 'T-rvhrzk 2026-11-28: the 4 yaw horn screws through stage 3 and its sleeves into the STS3250 horn, once stage 3 is on (the
-      elbow servo goes on after them: it closes their driver path at 28 mm).'
+    derived: 'T-rvhrzk 2026-12-03 (owner): the 4 yaw horn screws through stage 3 and its sleeves into the STS3250 horn, lower cover seated but loose, before the elbow servo (it closes their driver path at 28 mm). Screw 0 needs a ball-end key held at a tilt; the other three go straight in. Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
   - id: right_arm:p030
     subassembly: right_arm
     part: R_palm_lower
@@ -1761,8 +1760,7 @@ assembly:
     after:
     - left_arm:p018
     status: designer
-    derived: 'T-rvhrzk 2026-11-28: the 4 yaw horn screws through stage 3 and its sleeves into the STS3250 horn, once stage 3 is on (the
-      elbow servo goes on after them: it closes their driver path at 28 mm).'
+    derived: 'T-rvhrzk 2026-12-03 (owner): the 4 yaw horn screws through stage 3 and its sleeves into the STS3250 horn, lower cover seated but loose, before the elbow servo (it closes their driver path at 28 mm). Screw 1 (the left side numbering) needs a ball-end key held at a tilt; the other three go straight in. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
   - id: left_arm:p030
     subassembly: left_arm
     part: L_palm_lower

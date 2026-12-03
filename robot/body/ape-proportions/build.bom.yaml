@@ -415,7 +415,7 @@ parts:
       to the load centroid in the stage''s frame (checks/arm_loads.py). The fem check evaluates every wrench on the unit-wrench basis and reports
       the distribution and the worst pose / direction. Variants: any_direction and cone_45 = stress context (not requirements); short_arm_wrenches
       = the old hand-typed ARM_LOAD_WRENCHES (short arm, history).'
-  section: Elbow
+  section: Shoulder
 - match: R_upper_arm_yaw_to_elbow_combined_steel_sleeves
   kind: hardware
   line: steel-sleeve-sets
@@ -644,7 +644,7 @@ parts:
       to the load centroid in the stage''s frame (checks/arm_loads.py). The fem check evaluates every wrench on the unit-wrench basis and reports
       the distribution and the worst pose / direction. Variants: any_direction and cone_45 = stress context (not requirements); short_arm_wrenches
       = the old hand-typed ARM_LOAD_WRENCHES (short arm, history).'
-  section: Elbow
+  section: Shoulder
 - match: L_upper_arm_yaw_to_elbow_combined_steel_sleeves
   kind: hardware
   line: steel-sleeve-sets
@@ -1416,16 +1416,16 @@ assembly:
     part:
     - R_upper_arm_yaw_to_elbow_combined
     - R_upper_arm_yaw_to_elbow_combined_steel_sleeves
+    - R_upper_arm_lower_cover
+    - R_upper_arm_lower_cover_steel_sleeves
     direction:
-    - -1.0
+    - -0.164
     - 0.0
-    - 0.0
+    - 0.986
     after:
     - right_arm:s017
-    status: seeded
-    derived: 'graph order, fastened distance 4 from what is present (via upper__R_yaw_STS3250_case); direction: mean screw direction of 1 screw(s)
-      joining it to placed parts (upper__R_yaw_central_rocker_M3x6), head to tip when the part carries the head, else reversed; direction searched
-      (six axes vs the seeded [0.164, -0.0, -0.986]): path contact 60.0 -> 0.0 mm out, seat released True -> True, max overlap 5410.8 -> 0.0 mm3'
+    status: designer
+    derived: 'T-rvhrzk 2026-12-03 (owner): stage 3 with the loose lower cover over it (R_lower_cover_bench) goes up onto the yaw horn from below along the yaw axis. From the side (the old direction, x) it hits the yaw centre screw. The hard covers are not on yet. Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
   - id: right_arm:p022
     subassembly: right_arm
     part:
@@ -1437,9 +1437,8 @@ assembly:
     - 1.0
     after:
     - right_arm:s021
-    status: seeded
-    derived: 'graph order, fastened distance 5 from what is present (via R_upper_arm_yaw_to_elbow_combined); direction: mean screw direction of
-      2 screw(s) joining it to placed parts (upper__R_elbow_case_PA2x7), head to tip when the part carries the head, else reversed -- T-rvhrzk B2 (owner M-heceae): stage 3 now grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket'
+    status: designer
+    derived: 'T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
   - id: right_arm:s022
     subassembly: right_arm
     screw:
@@ -1451,8 +1450,9 @@ assembly:
     direction: screw axis
     after:
     - right_arm:p022
-    status: seeded
-    derived: 'T-rvhrzk B2: the medial elbow case screws through stage 3''s medial fork arm (shoulder_clevis.py S3_MED), spacer between arm and case, head on the sleeve; driven from -x (R) before the idler, the forearm and the lower cover close the side'
+    status: designer
+    derived: 'T-rvhrzk 2026-12-03 (owner): the medial elbow case screws, with the lower cover lifted out of the way. First turn the arm 70 degrees on the shoulder yaw (right arm: seen from above, stage 3 turns counter-clockwise under the fixed shoulder). Then lift the loose cover straight up 5 mm, and go on to about 11 mm up, twisted about 23 degrees clockwise seen from above and tilted about 8 degrees, until both screws are free. Screws and spacers go in from the medial side (-x). Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
+    notes: 'The assembly check cannot show the lift-twist-tilt or the arm at yaw 70: it measures this step with the cover in its place and the arm at 0, so it reads the cover as blocking these screws. That finding stays open on purpose; the check does not confirm this step.'
   - id: right_arm:p023
     subassembly: right_arm
     part: upper__R_elbow_STS3250_idler
@@ -1461,7 +1461,7 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - right_arm:s022
+    - right_arm:s038
     status: seeded
     derived: 'graph order, fastened distance 6 from what is present (via upper__R_elbow_STS3250_case); direction: toward the centroid of placed neighbours
       (R_forearm_elbow_to_wrist_combined, upper__R_elbow_STS3250_case), snapped to the nearest axis; moved before R_forearm_elbow_to_wrist_combined
@@ -1525,16 +1525,16 @@ assembly:
     part:
     - L_upper_arm_yaw_to_elbow_combined
     - L_upper_arm_yaw_to_elbow_combined_steel_sleeves
+    - L_upper_arm_lower_cover
+    - L_upper_arm_lower_cover_steel_sleeves
     direction:
-    - 1.0
+    - 0.164
     - 0.0
-    - 0.0
+    - 0.986
     after:
     - left_arm:s017
-    status: seeded
-    derived: 'graph order, fastened distance 4 from what is present (via upper__L_yaw_STS3250_case); direction: mean screw direction of 1 screw(s)
-      joining it to placed parts (upper__L_yaw_central_rocker_M3x6), head to tip when the part carries the head, else reversed; direction searched
-      (six axes vs the seeded [-0.164, 0.0, -0.986]): path contact 60.0 -> 0.0 mm out, seat released True -> True, max overlap 5402.0 -> 0.0 mm3'
+    status: designer
+    derived: 'T-rvhrzk 2026-12-03 (owner): stage 3 with the loose lower cover over it (L_lower_cover_bench) goes up onto the yaw horn from below along the yaw axis. From the side (the old direction, x) it hits the yaw centre screw. The hard covers are not on yet. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
   - id: left_arm:p022
     subassembly: left_arm
     part:
@@ -1546,9 +1546,8 @@ assembly:
     - 1.0
     after:
     - left_arm:s021
-    status: seeded
-    derived: 'graph order, fastened distance 5 from what is present (via L_upper_arm_yaw_to_elbow_combined); direction: mean screw direction of
-      2 screw(s) joining it to placed parts (upper__L_elbow_case_PA2x7), head to tip when the part carries the head, else reversed -- T-rvhrzk B2 (owner M-heceae): stage 3 now grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket'
+    status: designer
+    derived: 'T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
   - id: left_arm:s022
     subassembly: left_arm
     screw:
@@ -1560,8 +1559,9 @@ assembly:
     direction: screw axis
     after:
     - left_arm:p022
-    status: seeded
-    derived: 'T-rvhrzk B2: the medial elbow case screws through stage 3''s medial fork arm (shoulder_clevis.py S3_MED), spacer between arm and case, head on the sleeve; driven from -x (R) before the idler, the forearm and the lower cover close the side'
+    status: designer
+    derived: 'T-rvhrzk 2026-12-03 (owner): the medial elbow case screws, with the lower cover lifted out of the way. First turn the arm 70 degrees on the shoulder yaw (right arm: seen from above, stage 3 turns counter-clockwise under the fixed shoulder; left arm: the mirror, so clockwise, and the twist counter-clockwise). Then lift the loose cover straight up 5 mm, and go on to about 11 mm up, twisted about 23 degrees clockwise seen from above and tilted about 8 degrees, until both screws are free. Screws and spacers go in from the medial side (+x). Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
+    notes: 'The assembly check cannot show the lift-twist-tilt or the arm at yaw 70: it measures this step with the cover in its place and the arm at 0, so it reads the cover as blocking these screws. That finding stays open on purpose; the check does not confirm this step.'
   - id: left_arm:p023
     subassembly: left_arm
     part: upper__L_elbow_STS3250_idler
@@ -1570,7 +1570,7 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - left_arm:s022
+    - left_arm:s038
     status: seeded
     derived: 'graph order, fastened distance 6 from what is present (via upper__L_elbow_STS3250_case); direction: toward the centroid of placed neighbours
       (L_forearm_elbow_to_wrist_combined, upper__L_elbow_STS3250_case), snapped to the nearest axis; moved before L_forearm_elbow_to_wrist_combined
@@ -1595,15 +1595,12 @@ assembly:
     part: upper__L_elbow_STS3250_horn
     direction:
     - 0.0
-    - -1.0
+    - 1.0
     - 0.0
     after:
     - left_arm:p024
     status: seeded
-    derived: 'graph order, fastened distance 6 from what is present (via upper__L_elbow_STS3250_case); direction: mean screw direction of 5 screw(s)
-      joining it to placed parts (upper__L_elbow_central_rocker_M3x6, upper__L_elbow_horn_M3x6), head to tip when the part carries the head, else
-      reversed; direction searched (six axes vs the seeded [1.0, 0.0, 0.0]): path contact 41.5 -> 0.0 mm out, seat released True -> True, max
-      overlap 1323.7 -> 31.4 mm3'
+    derived: 'T-rvhrzk 2026-12-03: +y, the mirror of the right arm (a mirror in x keeps y). The old direction (-y) runs into the lower cover, which is now on before the horn.'
   - id: left_arm:s028
     subassembly: left_arm
     screw: upper__L_elbow_central_rocker_M3x6

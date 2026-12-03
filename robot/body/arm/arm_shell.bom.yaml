@@ -178,14 +178,14 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:3.6x2.2x1.5
-    name: 304 steel compression sleeve 3.6 x 2.2 x 1.5 mm (outer x inner x length)
+  - line: sleeve:3.2x2.2x1.5
+    name: 304 steel compression sleeve 3.2 x 2.2 x 1.5 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
+      outer_dia_mm: 3.2
       inner_dia_mm: 2.2
       length_mm: 1.5
     supplier: unknown
@@ -356,14 +356,14 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:3.6x2.2x1.5
-    name: 304 steel compression sleeve 3.6 x 2.2 x 1.5 mm (outer x inner x length)
+  - line: sleeve:3.2x2.2x1.5
+    name: 304 steel compression sleeve 3.2 x 2.2 x 1.5 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
+      outer_dia_mm: 3.2
       inner_dia_mm: 2.2
       length_mm: 1.5
     supplier: unknown
@@ -475,6 +475,17 @@ config:
   LIP_OUTER_R_MM: {value: 17.5, unit: mm, doc: Outer radius of the lower cover's inner round lip about the real yaw axis., decision: owner 2026-12-02 (cover candidate B)}
   LIP_LENGTH_MM: {value: 5.0, unit: mm, doc: How far the inner lip reaches above the seam plane into the hard covers.}
 assembly:
+  subassemblies:
+  - name: R_lower_cover_bench
+    doc: 'On the bench: the right lower cover slides loose over stage 3 from the hub end (straight down along z). The unit then goes up onto the yaw horn (right_arm:p018).'
+    base:
+    - R_upper_arm_yaw_to_elbow_combined
+    - R_upper_arm_yaw_to_elbow_combined_steel_sleeves
+  - name: L_lower_cover_bench
+    doc: 'On the bench: the left lower cover slides loose over stage 3 from the hub end (straight down along z). The unit then goes up onto the yaw horn (left_arm:p018).'
+    base:
+    - L_upper_arm_yaw_to_elbow_combined
+    - L_upper_arm_yaw_to_elbow_combined_steel_sleeves
   steps:
   - id: right_arm:p034
     subassembly: right_arm
@@ -572,20 +583,17 @@ assembly:
     - left_arm:p044
     status: designer
     derived: 'T-rvhrzk 2026-11-28: the back half''s well screw into its green U nut.'
-  - id: right_arm:p037
-    subassembly: right_arm
+  - id: R_lower_cover_bench:p001
+    subassembly: R_lower_cover_bench
     part:
     - R_upper_arm_lower_cover
     - R_upper_arm_lower_cover_steel_sleeves
     direction:
+    - 0.0
+    - 0.0
     - -1.0
-    - -0.0
-    - -0.0
-    after:
-    - right_arm:s036
-    status: seeded
-    derived: 'graph order, fastened distance 5 from what is present (via R_upper_arm_yaw_to_elbow_combined); direction: mean screw direction of
-      2 screw(s) joining it to placed parts (upper__R_elbow_case_PA2x7), head to tip when the part carries the head, else reversed'
+    status: designer
+    derived: 'T-rvhrzk 2026-12-03 (owner): on the bench the lower cover goes straight down along z over stage 3, from the hub end, and stays loose (no screws). Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
   - id: right_arm:s038
     subassembly: right_arm
     screw:
@@ -598,9 +606,10 @@ assembly:
     - upper__R_elbow_case_washer4
     direction: screw axis
     after:
-    - right_arm:p037
-    status: seeded
-    derived: 2 screw(s) whose joined parts are all placed after R_upper_arm_lower_cover; driver path vs placed parts
+    - right_arm:s022
+    status: designer
+    derived: 'T-rvhrzk 2026-12-03 (owner): with the cover still lifted, put in the lateral spacers and washers 2 and 4, then lower the cover back onto its seat and drive the two PA2x10 screws from outside through the cover sleeves. After this the idler, stage 4 and the elbow horn go on. Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
+    notes: 'Lowering the cover is part of this step: the cover is already counted as placed (bench step), so the check does not measure the way down past the spacers and washers. Outside the check, right arm at yaw 70: the sampled way past both washers touches washer 2 by 0.009 mm3 (about 3.5 mm above the seat), otherwise free.'
   - id: right_arm:p039
     subassembly: right_arm
     part:
@@ -611,7 +620,7 @@ assembly:
     - -1.0
     - 0.0
     after:
-    - right_arm:s038
+    - right_arm:s036
     status: seeded
     derived: 'graph order, fastened distance 7 from what is present (via R_forearm_elbow_to_wrist_combined); direction: mean screw direction of
       1 screw(s) joining it to placed parts (R_fore_back_M3x8), head to tip when the part carries the head, else reversed'
@@ -658,22 +667,17 @@ assembly:
     status: designer
     derived: 'arm shell 2026-11-24: both forearm front screws clamp the front cover through its sleeves (arm_shell.py fore_mounts), so they go
       in after it (they were step right_arm:s026 of ape-proportions/build.bom.yaml, before the cover)'
-  - id: left_arm:p037
-    subassembly: left_arm
+  - id: L_lower_cover_bench:p001
+    subassembly: L_lower_cover_bench
     part:
     - L_upper_arm_lower_cover
     - L_upper_arm_lower_cover_steel_sleeves
     direction:
-    - 1.0
     - 0.0
     - 0.0
-    after:
-    - left_arm:s036
-    status: seeded
-    derived: 'graph order, fastened distance 5 from what is present (via L_upper_arm_yaw_to_elbow_combined); direction: mean screw direction of
-      2 screw(s) joining it to placed parts (upper__L_elbow_case_PA2x7), head to tip when the part carries the head, else reversed; direction
-      searched (six axes vs the seeded [-1.0, 0.0, 0.0]): path contact 60.0 -> 0.0 mm out, seat released True -> True, max overlap 1901.9 -> 1669.8
-      mm3'
+    - -1.0
+    status: designer
+    derived: 'T-rvhrzk 2026-12-03 (owner): on the bench the lower cover goes straight down along z over stage 3, from the hub end, and stays loose (no screws). Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
   - id: left_arm:s038
     subassembly: left_arm
     screw:
@@ -686,9 +690,10 @@ assembly:
     - upper__L_elbow_case_washer4
     direction: screw axis
     after:
-    - left_arm:p037
-    status: seeded
-    derived: 2 screw(s) whose joined parts are all placed after L_upper_arm_lower_cover; driver path vs placed parts
+    - left_arm:s022
+    status: designer
+    derived: 'T-rvhrzk 2026-12-03 (owner): with the cover still lifted, put in the lateral spacers and washers 2 and 4, then lower the cover back onto its seat and drive the two PA2x10 screws from outside through the cover sleeves. After this the idler, stage 4 and the elbow horn go on. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
+    notes: 'Lowering the cover is part of this step: the cover is already counted as placed (bench step), so the check does not measure the way down past the spacers and washers. The left arm was not tested.'
   - id: left_arm:p039
     subassembly: left_arm
     part:
@@ -699,7 +704,7 @@ assembly:
     - -1.0
     - 0.0
     after:
-    - left_arm:s038
+    - left_arm:s036
     status: seeded
     derived: 'graph order, fastened distance 7 from what is present (via L_forearm_elbow_to_wrist_combined); direction: mean screw direction of
       1 screw(s) joining it to placed parts (L_fore_back_M3x8), head to tip when the part carries the head, else reversed'
