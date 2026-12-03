@@ -1128,6 +1128,58 @@ def B_roll(q):
     return T
 
 
+PRINT_CLEAN_MM = 0.001     # mm: facets whose removal moves the surface less than this are merged away (far under any print resolution)
+
+
+def crossing_faces(msh):
+    """Number of facets that cross another facet of the closed mesh (pymeshlab)."""
+    import pymeshlab
+    ms = pymeshlab.MeshSet()
+    ms.add_mesh(pymeshlab.Mesh(np.asarray(msh.vertices, float), np.asarray(msh.faces, np.int32)))
+    ms.compute_selection_by_self_intersections_per_face()
+    return int(ms.current_mesh().selected_face_number())
+
+
+def print_clean(msh):
+    """The mesh without the sliver facets the booleans leave, which cross their neighbours once the STL rounds them to float32."""
+    import manifold3d as M
+    import trimesh
+    m = M.Manifold(M.Mesh64(np.asarray(msh.vertices, np.float64), np.asarray(msh.faces, np.uint64)))
+    assert m.status() == M.Error.NoError, m.status()
+    k = m.simplify(PRINT_CLEAN_MM).to_mesh64()
+    return trimesh.Trimesh(np.asarray(k.vert_properties)[:, :3], np.asarray(k.tri_verts, np.int64), process=False)
+
+
+def boss_fillet(th, zz, Ri, x, z, sg, n=96, steps=10):
+    """Solid of the concave round BOSS_FILLET_R between a post boss (along y, radius BOSS_R) and the inner skin: a ring whose foot follows
+    the inner skin at each angle and is sunk BOSS_FILLET_SINK into the wall, its top running out on the boss. Trim it to the outer hull."""
+    import trimesh
+    a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+
+    def y_in(r):
+        out = np.empty(n)
+        for j, (px, pz) in enumerate(zip(x + r * np.cos(a), z + r * np.sin(a))):
+            k = int(np.clip(np.searchsorted(zz, pz) - 1, 0, len(zz) - 2)); w = (pz - zz[k]) / (zz[k + 1] - zz[k])
+            out[j] = (1 - w) * _outer_y(th, zz[k:k + 1], Ri[k:k + 1], px, pz, sg) + w * _outer_y(th, zz[k + 1:k + 2], Ri[k + 1:k + 2], px, pz, sg)
+        return out
+    R, rin = BOSS_FILLET_R, BOSS_R - 0.5
+    f = np.linspace(0.0, np.pi / 2, steps + 1)
+    prof = [(BOSS_R + R * (1 - np.sin(t)), y_in(BOSS_R + R * (1 - np.sin(t))) - sg * R * (1 - np.cos(t))) for t in f]
+    foot, top = prof[0][1], prof[-1][1]
+    prof = [(BOSS_R + R, foot + sg * BOSS_FILLET_SINK)] + prof + [(rin, top), (rin, y_in(rin) + sg * BOSS_FILLET_SINK)]
+    V = np.vstack([np.c_[x + r * np.cos(a), y, z + r * np.sin(a)] for r, y in prof])
+    m, F = len(prof), []
+    for i in range(m):
+        for j in range(n):
+            b, k = (i + 1) % m, (j + 1) % n
+            F += [[i * n + j, b * n + j, b * n + k], [i * n + j, b * n + k, i * n + k]]
+    t = trimesh.Trimesh(V, np.array(F), process=False)
+    if t.volume < 0:
+        t.invert()
+    assert t.is_watertight, "boss fillet ring not closed"
+    return t, top
+
+
 def build():
     import manifold3d as M
     import trimesh
@@ -1155,11 +1207,15 @@ def build():
     # countersink for an ISO 10642 M3 head, flush with the outer surface or sunk below it (post_fit, post_screws)
     posts = shell_posts(th, zs, ro)
     s4 = body.mesh("R_thigh_roll_flip")
-    bosses, holes = [], []
+    bosses, holes, fillets = [], [], []
     for q in posts:
         x, z, tip, sg, y_out = q["x"], q["z"], q["tip_y"], q["sg"], q["skin_y"]
         q["fit"] = post_fit(q, s4)
         y0, y1 = sorted((tip + sg * BOSS_SEAT_RECESS, y_out + sg * 2.0))   # boss end clear of the post tip: the sleeve seats
+        if q["half"] == "front":     # the front half takes the fall load (fem): its boss roots are rounded
+            ring, top = boss_fillet(th, zs, ri, x, z, sg)
+            assert (sg * (top - (tip + sg * BOSS_SEAT_RECESS))).min() > 0.3, f"boss fillet reaches the boss end at {x}, {z}"
+            fillets.append(ring)
         bosses.append(trimesh.creation.cylinder(BOSS_R, y1 - y0, sections=48, transform=_ty(x, (y0 + y1) / 2, z)))
         # a boss that runs within BOSS_WEB_GAP of the side wall left a V-crevice under one line width (0.02-0.4 mm, it
         # fuses in print): a web from the boss to the wall, BOSS_WEB_H high, fills it
@@ -1172,7 +1228,8 @@ def build():
         holes += head_seat_cutters(x, y_out, z, sg, q["fit"]["recess_mm"], q.get("skin_normal"))
     hull_out = kit.mf(_outer_hull(th, zs, ro))
     boss = M.Manifold.batch_boolean([kit.mf(b) for b in bosses], M.OpType.Add) ^ hull_out
-    shell = (shell + boss) - M.Manifold.batch_boolean([kit.mf(h) for h in holes], M.OpType.Add)
+    round_ = (M.Manifold.batch_boolean([kit.mf(b) for b in fillets], M.OpType.Add) ^ hull_out) - cut
+    shell = (shell + boss + round_) - M.Manifold.batch_boolean([kit.mf(h) for h in holes], M.OpType.Add)
     edge_info["cell_dent"] = rings.get("cell_dent")
     # halves, today's split (front y < 7.7, back y > 8.3) and today's knee cuts
     front = shell ^ kit.mf(trimesh.creation.box(bounds=[[-50, -100, Z0], [150, SPLIT_Y[0], 300]]))
@@ -1189,10 +1246,13 @@ def build():
         parts = mm.split(only_watertight=False)
         mm = max(parts, key=lambda p: abs(p.volume))
         dropped = round(float(sum(abs(p.volume) for p in parts) - abs(mm.volume)), 2)   # slivers of the boss / hole cuts
+        mm = print_clean(mm)
         for side, msh in (("R", mm), ("L", kit.mirror_x(mm))):
             nm = side + name[1:]
             mat, rho = shell_material(nm)
             f = OUT / f"{nm}.stl"; msh.export(f)
+            saved = trimesh.load(f); n_cross = crossing_faces(saved)
+            assert saved.is_watertight and n_cross == 0, f"{nm}: print file watertight {saved.is_watertight}, {n_cross} crossing facets"
             out[nm] = dict(mesh=str(f.relative_to(R.ROOT)), mesh_sha256=hashlib.sha256(f.read_bytes()).hexdigest(),
                            bounds_mm=[np.round(msh.bounds[0], 2).tolist(), np.round(msh.bounds[1], 2).tolist()],
                            volume_mm3=round(float(msh.volume), 1), mass_g=round(float(msh.volume) * rho, 2),
@@ -1235,6 +1295,7 @@ def build():
 # countersink) only when no standard length fits flush. stack = head top to the nut's near face, reference = nut height.
 SLEEVE_R, SLEEVE_BORE_R = CFG["SLEEVE_R"], CFG["SLEEVE_BORE_R"]
 BOSS_R = CFG["BOSS_R"]
+BOSS_FILLET_R, BOSS_FILLET_SINK = CFG["BOSS_FILLET_R"], 0.8   # mm: round at the front boss roots; depth its foot is sunk into the wall
 SPLIT_Y = CFG["SPLIT_Y"]             # front half y < SPLIT_Y[0], back half y > SPLIT_Y[1]
 BOSS_WEB_GAP, BOSS_WEB_H = 1.5, 8.0  # mm: boss-to-wall gap that gets a web, web height
 BOSS_SEAT_RECESS = CFG["BOSS_SEAT_RECESS"]

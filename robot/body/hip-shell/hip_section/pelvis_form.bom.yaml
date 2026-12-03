@@ -235,7 +235,7 @@ parts:
       doc: 'sleeve pressed into the boss bore (bore = sleeve OD + BORE_CHORD 0.02 mm for the mesh chords): 0.0 mm at standing
         (designer 2026-11-28, T-zqs8fr); the interference is the printer''s hole offset, not the CAD'
     R_hip_yaw_to_pitch_combined:
-      class: press
+      class: seated
       doc: 'boss top clamped to the bracket arm''s underside by the M3 mount screw (face contact, designed 0.0 mm; reads 0.01 mm
         on the meshes, 2026-11-28)'
     R_hip_pitch_ST3025_case:
@@ -301,7 +301,7 @@ parts:
       doc: 'sleeve pressed into the boss bore (bore = sleeve OD + BORE_CHORD 0.02 mm for the mesh chords): 0.0 mm at standing
         (designer 2026-11-28, T-zqs8fr); the interference is the printer''s hole offset, not the CAD'
     L_hip_yaw_to_pitch_combined:
-      class: press
+      class: seated
       doc: 'boss top clamped to the bracket arm''s underside by the M3 mount screw (face contact, designed 0.0 mm; reads 0.01 mm
         on the meshes, 2026-11-28)'
     L_hip_pitch_ST3025_case:
@@ -476,7 +476,7 @@ parts:
       doc: 'sleeves pressed into the boss bores (bore = sleeve OD + BORE_CHORD 0.02 mm for the mesh chords); the interference is the
         printer''s hole offset, not the CAD'
     combined__stage1_center_torso_spine_chassis:
-      class: press
+      class: seated
       doc: 'each boss''s face clamped on its chassis post''s end by the M3 (face contact, designed 0.0 mm)'
     combined__stage1_center_torso_spine_chassis_steel_sleeves:
       class: slide
@@ -595,7 +595,7 @@ parts:
       doc: 'sleeves pressed into the boss bores (bore = sleeve OD + BORE_CHORD 0.02 mm for the mesh chords); the interference is the
         printer''s hole offset, not the CAD'
     combined__stage1_center_torso_spine_chassis:
-      class: press
+      class: seated
       doc: 'each boss''s face clamped on its chassis post''s end by the M3 (face contact, designed 0.0 mm)'
     combined__stage1_center_torso_spine_chassis_steel_sleeves:
       class: slide
