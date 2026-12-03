@@ -74,9 +74,15 @@ parts:
   quantity: 1
   generator: arm-shell
   process:
-    material: Bambu PETG-CF
-    seeded: 'material only (T-zfejzf, 2026-11-22), kept by the arm shell (2026-11-24): PETG-CF from the manifest material text; print
-      direction not yet chosen for the arm shell''s covers (the print checks read them as not measured)'
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    nozzle_mm: 0.4
+    up:
+    - 0.164399
+    - 0.0
+    - -0.986394
+    seeded: 'T-rvhrzk 2026-12-03: PAHT-CF (owner; PETG-CF read -2 C beside the elbow servo). Hub end on the bed, yaw axis vertical: best
+      of 4 directions measured (96 mm2 bed contact, does not tip; the flat ring needs support)'
   section: Elbow
 - match: R_fore_front_hard_cover
   kind: printed
@@ -142,9 +148,15 @@ parts:
   quantity: 1
   generator: arm-shell
   process:
-    material: Bambu PETG-CF
-    seeded: 'material only (T-zfejzf, 2026-11-22), kept by the arm shell (2026-11-24): PETG-CF from the manifest material text; print
-      direction not yet chosen for the arm shell''s covers (the print checks read them as not measured)'
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    nozzle_mm: 0.4
+    up:
+    - -0.164399
+    - 0.0
+    - -0.986394
+    seeded: 'T-rvhrzk 2026-12-03: PAHT-CF (owner; PETG-CF read -2 C beside the elbow servo). Hub end on the bed, yaw axis vertical: best
+      of 4 directions measured (96 mm2 bed contact, does not tip; the flat ring needs support)'
   section: Elbow
 - match: L_fore_front_hard_cover
   kind: printed
