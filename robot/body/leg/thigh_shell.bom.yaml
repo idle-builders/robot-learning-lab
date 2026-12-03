@@ -953,6 +953,10 @@ config:
     value: [7.7, 8.3]
     unit: mm (y, both legs)
     doc: 'Split of the shell into its halves, as the hard covers it replaced: the front half ends at the first y, the back half starts at the second (a 0.6 mm gap); each half prints on its split rim.'
+  BOSS_FILLET_R:
+    value: 3.0
+    unit: mm
+    doc: 'Concave round between each front post boss and the inner skin (the fall load overstresses a sharp boss root: 31 mm3 over 41 MPa without, 9 with 3.0, rough test 2026-12-02).'
   BOSS_R:
     value: 4.8
     unit: mm

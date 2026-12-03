@@ -54,6 +54,11 @@ Left, with numbers, after this round:
   3.95 mm, labels front-h*); extrapolating the last two points to h 0 gives about 1.27 (linear) to 1.34 (quadratic), an
   estimate. The local peak (57 to 128 MPa, near the upper front boss (43-46, -28, 167-173)) is above the material strength
   (41 MPa) at every h and grows with refinement; whether it is the clamped-edge singularity alone was not tested.
+- front thigh shell boss roots rounded 3.0 mm (`boss_fillet`, 2026-12-03): the overstress sat 1.5-4 mm off the clamped faces and grew
+  with refinement (14 / 25 / 31 mm3 over 41 MPa at h 1.0 / 0.7 / 0.5), so it was not only the clamped edge. Fall ratio R 1.53 -> 1.86
+  (h 0.7), 1.44 -> 1.76 (h 0.5), displacement 3.79 -> 2.61 mm, 13788.9 -> 13880.9 mm3; L the same within 0.01. Still over 41 MPa
+  locally (peak 90 R / 72 L MPa at h 0.5) and still not settled with h. boss-print / boss-fit: clearance to Stage 4 0.4 mm, no fit,
+  wall, hole, press or screw event; 8 bed corners and 1 floating ceiling per shell as before (known).
 - thigh shell print meshes: crossing facets fixed (2026-12-02): slivers merged at 0.001 mm in double precision before the STL is
   written (`print_clean`); 0 crossing facets (were 22 / 24 front R / L, 4 back, pymeshlab) and the build stops if they return.
 - fit classes: 10 clamped faces press -> seated, pairs_outside_band 0 (hip-fit-seated); chassis faces read -0.0 mm, overlap
