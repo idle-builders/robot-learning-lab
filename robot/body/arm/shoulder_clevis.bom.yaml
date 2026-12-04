@@ -382,41 +382,44 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.2x3.4
-    name: 304 steel compression sleeve 4.5 x 3.2 x 3.4 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 3.4
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 3.5
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  - line: sleeve:4.5x3.2x5
-    name: 304 steel compression sleeve 4.5 x 3.2 x 5.0 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 5.0 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 5.0
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 5
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  - line: sleeve:4.5x3.3x2.5
-    name: 304 steel compression sleeve 4.5 x 3.3 x 2.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x2.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.3
+      inner_dia_mm: 3.1
       length_mm: 2.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
   generator: shoulder-clevis-cad
   section: Shoulder
@@ -729,41 +732,44 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.2x3.4
-    name: 304 steel compression sleeve 4.5 x 3.2 x 3.4 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 3.4
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 3.5
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  - line: sleeve:4.5x3.2x5
-    name: 304 steel compression sleeve 4.5 x 3.2 x 5.0 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 5.0 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 5.0
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 5
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  - line: sleeve:4.5x3.3x2.5
-    name: 304 steel compression sleeve 4.5 x 3.3 x 2.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x2.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.3
+      inner_dia_mm: 3.1
       length_mm: 2.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
   generator: shoulder-clevis-cad
   section: Shoulder
@@ -906,24 +912,23 @@ parts:
   - R_shoulder_u_roll_case_py_spacer_0
   - R_shoulder_u_roll_case_py_spacer_1
   kind: hardware
-  line: hw:M2-spacer-3.2-2.2-x-1.2
-  name: M2 spacer 3.2/2.2 x 1.2 (304 tube)
-  make_buy: make
+  line: hw:M2-spacer-3.0-2.1-x-1.5
+  name: M2 spacer 3.0/2.1 x 1.5 (304 stainless, shop size)
+  make_buy: buy
   quantity: 4
   spec:
     kind: spacer
     thread: M2
-    outer_dia_mm: 3.2
-    inner_dia_mm: 2.2
-    length_mm: 1.2
-    standard: round spacer
-    label: M2 spacer 3.2/2.2 x 1.2
-  supplier: unknown
+    outer_dia_mm: 3.0
+    inner_dia_mm: 2.1
+    length_mm: 1.5
+    standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    label: M2 spacer 3.0/2.1 x 1.5
+  supplier: eBay.de (listing 356750362408)
   part_number: unknown
-  notes: 'T-rvhrzk 2026-11-29: cut from the 304 tube 3.2 x 0.5 the M2 sleeves are cut from; under each +y roll case screw between the
-    sleeve''s inner end (the green U''s +y arm inner face) and the case strip (0.02 mm off it), so the sleeve is pressed against a flat
-    face and the stack stays steel to the case (shoulder_clevis.py ROLL_SPACER). The medial elbow case spacers moved to the shop
-    3.0 x 2.1 x 1.0 line in robot/body/ape-proportions/build.bom.yaml (M-stwfam, 2026-12-04).'
+  notes: 'Shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json; M-stwfam 2026-12-04, was a 3.2 x 2.2
+    tube cut 1.2). Under each +y roll case screw between the green U''s sleeve and the case strip (0.02 mm off it), so the stack
+    stays steel to the case (shoulder_clevis.py ROLL_SPACER / ROLL_SLEEVE_L; it reaches 0.3 into the arm bore, the 6.5 sleeve sits 0.3 inside the inner face).'
   generator: shoulder-clevis-cad
   section: Shoulder
 - match:
@@ -932,21 +937,23 @@ parts:
   - R_shoulder_u_roll_case_ny_spacer_0
   - R_shoulder_u_roll_case_ny_spacer_1
   kind: hardware
-  line: hw:M2-spacer-3.2-2.2-x-2.0
-  name: M2 spacer 3.2/2.2 x 2.0 (304 tube)
-  make_buy: make
+  line: hw:M2-spacer-3.0-2.1-x-2.0
+  name: M2 spacer 3.0/2.1 x 2.0 (304 stainless, shop size)
+  make_buy: buy
   quantity: 4
   spec:
     kind: spacer
     thread: M2
-    outer_dia_mm: 3.2
-    inner_dia_mm: 2.2
-    length_mm: 2.0
-    standard: round spacer
-    label: M2 spacer 3.2/2.2 x 2.0
-  supplier: unknown
+    outer_dia_mm: 3.0
+    inner_dia_mm: 2.1
+    length_mm: 2
+    standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    label: M2 spacer 3.0/2.1 x 2.0
+  supplier: eBay.de (listing 356750362408)
   part_number: unknown
-  notes: 'T-rvhrzk 2026-11-29: as the 1.2 mm spacer, under each -y roll case screw (shoulder_clevis.py ROLL_SPACER).'
+  notes: 'Shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json; M-stwfam 2026-12-04, was a 3.2 x 2.2
+    tube cut 2.0). Under each -y roll case screw between the green U''s sleeve and the case strip (0.02 mm off it), so the stack
+    stays steel to the case (shoulder_clevis.py ROLL_SPACER / ROLL_SLEEVE_L).'
   generator: shoulder-clevis-cad
   section: Shoulder
 - match:
