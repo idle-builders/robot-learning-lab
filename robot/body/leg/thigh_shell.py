@@ -177,7 +177,8 @@ def _spline_basis(zk, z, nu=0):
 # n_back) keeps the spline: the back's lower edge stays near z 150, where the shin back cover meets it at full flexion. The
 # approved upper skin (SURF, 25 values) is unchanged above z 171 (sides) / 166 (front); 5 values more for the lower section.
 LOW_Z_BOT = CFG["LOW_Z_BOT"]
-SIDE_S = CFG.get("SIDE_S")                 # {inboard: [x_bottom, x_top, z0, z1], outboard: [...]} or None
+SIDE_S = CFG.get("SIDE_S")
+KNEE_EDGE_ENVELOPE = CFG.get("KNEE_EDGE_ENVELOPE")   # true: the knee edge is the lowest smooth edge the swept lower leg allows                 # {inboard: [x_bottom, x_top, z0, z1], outboard: [...]} or None
 LOW_X = [17.8, 86.2]                 # outer x extents at the bottom (shin covers' outer outline at z 114: 17.78 .. 86.16)
 LOW_FRONT_Z = CFG["LOW_FRONT_Z"]
 LOW_FRONT = dict(b_front=23.19, n=2.73)
@@ -1150,6 +1151,23 @@ def rim_z(th):
     return CubicSpline(d, z, bc_type="periodic")(np.mod(np.degrees(th) - d[0], 360.0) + d[0])
 
 
+def knee_envelope_req(body, tube, covers):
+    """Per angle the lowest the knee edge may reach: the highest point of the tube that the shin covers (grown COVER_GAP) or the
+    other lower-leg parts (grown CLEAR, shin_sweep) come into over KNEE_RANGE, + 0.3 mm; Z0 + 2 where nothing comes."""
+    import manifold3d as M
+    cps = []
+    for cv in covers:
+        base = dilated(cv, clear=COVER_GAP)
+        for k in np.arange(KNEE_RANGE[0], KNEE_RANGE[1] + 0.1, 2.5):
+            Tm = _rel(body, "R_shin", dict(R_knee=float(k))); cps.append(base.transform(Tm[:3, :4]))
+    sw = shin_sweep(body)
+    sw = sw[0] if isinstance(sw, tuple) else sw
+    a = _theta_extreme(tube ^ M.Manifold.batch_boolean(cps, M.OpType.Add), top=False)
+    b = _theta_extreme(tube ^ sw, top=False)
+    req = np.fmax(a, b)
+    return np.where(np.isnan(req), Z0 + 2.0, req + 0.3)
+
+
 def edge_cut(body, tube, stations_, covers):
     """Top and bottom cutters for the tube, and a report of what set them. stations_ = (angles, heights, outer and inner
     radius grids) of the skin; covers = the shin covers the knee edge keeps COVER_GAP from (shin frame meshes)."""
@@ -1173,6 +1191,11 @@ def edge_cut(body, tube, stations_, covers):
         th, zt, kv = fourier_edge(req_t, top=True, dsdth=dsdth, peak=TOP_PEAK_CAP, dip=TOP_DIP_CAP, slope=TOP_SLOPE_MAX)
     z_e, kinfo = knee_edge(body, tube, stations_, covers)
     zb = edge_on_skin(th, z_e)
+    if KNEE_EDGE_ENVELOPE:     # owner 2026-12-04: close at the knee on both sides: the bottom edge as low as the swept lower leg allows
+        req_b = knee_envelope_req(body, tube, covers)
+        _, nzb, _ = spline_edge(-req_b, TOP_EDGE_KNOTS, dsdth, TOP_EDGE_CURV, TOP_SLOPE_MAX)
+        zb = -nzb
+        kinfo = dict(kinfo, envelope="lowest smooth edge above the shin covers (COVER_GAP) and the other lower-leg parts (CLEAR) swept over KNEE_RANGE")
     deg = np.degrees(th)
     def at(z):
         return {f"{d:+d}": round(float(np.interp(d, deg, z)), 1) for d in (-180, -135, -90, -45, 0, 45, 90, 135)}
