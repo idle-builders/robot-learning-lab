@@ -905,15 +905,11 @@ parts:
   - L_shoulder_u_roll_case_py_spacer_1
   - R_shoulder_u_roll_case_py_spacer_0
   - R_shoulder_u_roll_case_py_spacer_1
-  - upper__L_elbow_case_spacer_med_1
-  - upper__L_elbow_case_spacer_med_2
-  - upper__R_elbow_case_spacer_med_1
-  - upper__R_elbow_case_spacer_med_2
   kind: hardware
   line: hw:M2-spacer-3.2-2.2-x-1.2
   name: M2 spacer 3.2/2.2 x 1.2 (304 tube)
   make_buy: make
-  quantity: 8
+  quantity: 4
   spec:
     kind: spacer
     thread: M2
@@ -926,8 +922,8 @@ parts:
   part_number: unknown
   notes: 'T-rvhrzk 2026-11-29: cut from the 304 tube 3.2 x 0.5 the M2 sleeves are cut from; under each +y roll case screw between the
     sleeve''s inner end (the green U''s +y arm inner face) and the case strip (0.02 mm off it), so the sleeve is pressed against a flat
-    face and the stack stays steel to the case (shoulder_clevis.py ROLL_SPACER). T-rvhrzk B2: also under each medial elbow case screw,
-    between stage 3''s medial fork arm (its sleeve''s inner end) and the case''s +y face (shoulder_clevis.py S3_MED_X).'
+    face and the stack stays steel to the case (shoulder_clevis.py ROLL_SPACER). The medial elbow case spacers moved to the shop
+    3.0 x 2.1 x 1.0 line in robot/body/ape-proportions/build.bom.yaml (M-stwfam, 2026-12-04).'
   generator: shoulder-clevis-cad
   section: Shoulder
 - match:

@@ -41,43 +41,51 @@ parts:
   - upper__R_elbow_case_washer2
   - upper__R_elbow_case_washer4
   kind: hardware
-  line: hw:M2-washer-2.2-3.8-x-0.5
-  name: M2 washer 2.2/3.8 x 0.5
+  line: hw:M2-washer-DIN433-2.2-4.5-x-0.3
+  name: M2 washer DIN 433 2.2/4.5 x 0.3 (A2)
   make_buy: buy
   quantity: 4
   spec:
     kind: washer
     thread: M2
-    standard: custom (measured)
+    standard: DIN 433 / ISO 7092
     inner_dia_mm: 2.2
-    outer_dia_mm: 3.8
-    thickness_mm: 0.5
-    label: M2 washer 2.2/3.8 x 0.5
-  supplier: unknown
-  part_number: unknown
-  notes: Washer size measured off ISO 7089 (hardware.py keeps it as measured); no standard designation, no repo source (unknown).
+    outer_dia_mm: 4.5
+    thickness_mm: 0.3
+    label: M2 washer DIN 433 2.2/4.5 x 0.3
+  supplier: Westfield Fasteners
+  part_number: DIN 433 M2 A2
+  notes: 'Shop size (owner 2026-12-04 M-stwfam), shop page https://westfieldfasteners.co.uk/Metric-Washers/For-Cheesehead-Washer-M2-A2-Stainless.html.
+    On stage 3''s lateral cheek bed face under the lower cover tab and its sleeve (shoulder_clevis.py S3_WASHER; was a measured
+    2.2/3.8 x 0.5).'
   section: Elbow
 - match:
   - upper__L_elbow_case_spacer2
   - upper__L_elbow_case_spacer4
   - upper__R_elbow_case_spacer2
   - upper__R_elbow_case_spacer4
+  - upper__L_elbow_case_spacer_med_1
+  - upper__L_elbow_case_spacer_med_2
+  - upper__R_elbow_case_spacer_med_1
+  - upper__R_elbow_case_spacer_med_2
   kind: hardware
-  line: hw:M2-spacer-3.8-2.4-x-1.0
-  name: M2 spacer 3.8/2.4 x 1.0
+  line: hw:M2-spacer-3.0-2.1-x-1.0
+  name: M2 spacer 3.0/2.1 x 1.0 (A2 sleeve)
   make_buy: buy
-  quantity: 4
+  quantity: 8
   spec:
     kind: spacer
     thread: M2
-    outer_dia_mm: 3.8
-    inner_dia_mm: 2.4
+    outer_dia_mm: 3.0
+    inner_dia_mm: 2.1
     length_mm: 1.0
-    standard: round spacer
-    label: M2 spacer 3.8/2.4 x 1.0
-  supplier: unknown
-  part_number: unknown
-  notes: Spacer / standoff size measured by hardware.py; no standard designation in the repo, no repo source (unknown).
+    standard: stainless A2 sleeve
+    label: M2 spacer 3.0/2.1 x 1.0
+  supplier: eBay.de
+  part_number: listing 356750362408 (3.0 x 2.1 x 1.0)
+  notes: 'Shop size (owner 2026-12-04 M-stwfam; robot/body/checks/data/shop_sleeves.json), shop page https://www.ebay.de/itm/356750362408.
+    Between the elbow case and stage 3: lateral (case -y face .. cheek sleeve, was a measured 3.8/2.4 x 1.0) and medial (case +y
+    face less 0.02 .. medial sleeve end, was a 1.175 cut of 3.2 x 2.2 tube; shoulder_clevis.py S3_SPACER_SHOP).'
   section: Elbow
 - match:
   - upper__L_elbow_central_rocker_M3x6
@@ -423,30 +431,45 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.2x2.2x3
-    name: 304 steel compression sleeve 3.2 x 2.2 x 3 mm (outer x inner x length)
+  - line: sleeve:3.0x2.1x3.0
+    name: A2 stainless sleeve 3.0 x 2.1 x 3.0 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.2
-      inner_dia_mm: 2.2
+      standard: stainless A2 sleeve
+      outer_dia_mm: 3.0
+      inner_dia_mm: 2.1
       length_mm: 3.0
-    supplier: unknown
+    supplier: eBay.de
     part_number: unknown
-  - line: sleeve:4.5x3.2x2.5
-    name: 304 steel compression sleeve 4.5 x 3.2 x 2.5 mm (outer x inner x length)
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Lateral elbow-case PA2x10 sleeves in the cheek (shoulder_clevis.py S3_M2, S3_M2_SLEEVE_L; was a 3.2 x 2.2 x 3 tube cut).'
+  - line: sleeve:3.0x2.1x2.5
+    name: A2 stainless sleeve 3.0 x 2.1 x 2.5 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: stainless A2 sleeve
+      outer_dia_mm: 3.0
+      inner_dia_mm: 2.1
+      length_mm: 2.5
+    supplier: eBay.de
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Medial elbow-case M2x8 sleeves in the medial arm, head seat 0.275 under its face in a counterbore (S3_MED_CBORE_R; was 2.59 tube cuts).'
+  - line: sleeve:4.5x3.1x2.5
+    name: A2 stainless sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: stainless A2 sleeve
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
+      inner_dia_mm: 3.1
       length_mm: 2.5
-    supplier: unknown
+    supplier: eBay.de
     part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Yaw horn M3x6 sleeves under the DIN 433 washers (S3_M3_SLEEVE; was declared 4.5 x 3.2).'
   section: Elbow
 - match: L_upper_arm_yaw_to_elbow_combined
   kind: printed
@@ -652,30 +675,45 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.2x2.2x3
-    name: 304 steel compression sleeve 3.2 x 2.2 x 3 mm (outer x inner x length)
+  - line: sleeve:3.0x2.1x3.0
+    name: A2 stainless sleeve 3.0 x 2.1 x 3.0 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.2
-      inner_dia_mm: 2.2
+      standard: stainless A2 sleeve
+      outer_dia_mm: 3.0
+      inner_dia_mm: 2.1
       length_mm: 3.0
-    supplier: unknown
+    supplier: eBay.de
     part_number: unknown
-  - line: sleeve:4.5x3.2x2.5
-    name: 304 steel compression sleeve 4.5 x 3.2 x 2.5 mm (outer x inner x length)
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Lateral elbow-case PA2x10 sleeves in the cheek (shoulder_clevis.py S3_M2, S3_M2_SLEEVE_L; was a 3.2 x 2.2 x 3 tube cut).'
+  - line: sleeve:3.0x2.1x2.5
+    name: A2 stainless sleeve 3.0 x 2.1 x 2.5 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: stainless A2 sleeve
+      outer_dia_mm: 3.0
+      inner_dia_mm: 2.1
+      length_mm: 2.5
+    supplier: eBay.de
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Medial elbow-case M2x8 sleeves in the medial arm, head seat 0.275 under its face in a counterbore (S3_MED_CBORE_R; was 2.59 tube cuts).'
+  - line: sleeve:4.5x3.1x2.5
+    name: A2 stainless sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: stainless A2 sleeve
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
+      inner_dia_mm: 3.1
       length_mm: 2.5
-    supplier: unknown
+    supplier: eBay.de
     part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Yaw horn M3x6 sleeves under the DIN 433 washers (S3_M3_SLEEVE; was declared 4.5 x 3.2).'
   section: Elbow
 - match: R_forearm_elbow_to_wrist_combined
   kind: printed
