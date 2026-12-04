@@ -1451,7 +1451,7 @@ assembly:
     after:
     - right_arm:p022
     status: designer
-    derived: 'T-rvhrzk 2026-12-03 (owner): the medial elbow case screws, with the lower cover lifted out of the way. First turn the arm 70 degrees on the shoulder yaw (right arm: seen from above, stage 3 turns counter-clockwise under the fixed shoulder). Then lift the loose cover straight up 5 mm, and go on to about 11 mm up, twisted about 23 degrees clockwise seen from above and tilted about 8 degrees, until both screws are free. Screws and spacers go in from the medial side (-x). Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
+    derived: 'Lift the lower cover straight up (world z) at least 6 mm before any twist; lifting along the yaw axis jams (tested on both arms, 2026-12-04). T-rvhrzk 2026-12-03 (owner): the medial elbow case screws, with the lower cover lifted out of the way. First turn the arm 70 degrees on the shoulder yaw (right arm: seen from above, stage 3 turns counter-clockwise under the fixed shoulder). Then lift the loose cover straight up 5 mm, and go on to about 11 mm up, twisted about 23 degrees clockwise seen from above and tilted about 8 degrees, until both screws are free. Screws and spacers go in from the medial side (-x). Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
     notes: 'The assembly check cannot show the lift-twist-tilt or the arm at yaw 70: it measures this step with the cover in its place and the arm at 0, so it reads the cover as blocking these screws. That finding stays open on purpose; the check does not confirm this step.'
   - id: right_arm:p023
     subassembly: right_arm
@@ -1560,7 +1560,7 @@ assembly:
     after:
     - left_arm:p022
     status: designer
-    derived: 'T-rvhrzk 2026-12-03 (owner): the medial elbow case screws, with the lower cover lifted out of the way. First turn the arm 70 degrees on the shoulder yaw (right arm: seen from above, stage 3 turns counter-clockwise under the fixed shoulder; left arm: the mirror, so clockwise, and the twist counter-clockwise). Then lift the loose cover straight up 5 mm, and go on to about 11 mm up, twisted about 23 degrees clockwise seen from above and tilted about 8 degrees, until both screws are free. Screws and spacers go in from the medial side (+x). Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
+    derived: 'Lift the lower cover straight up (world z) at least 6 mm before any twist; lifting along the yaw axis jams (tested on both arms, 2026-12-04). T-rvhrzk 2026-12-03 (owner): the medial elbow case screws, with the lower cover lifted out of the way. First turn the arm 70 degrees on the shoulder yaw (right arm: seen from above, stage 3 turns counter-clockwise under the fixed shoulder; left arm: the mirror, so clockwise, and the twist counter-clockwise). Then lift the loose cover straight up 5 mm, and go on to about 11 mm up, twisted about 23 degrees clockwise seen from above and tilted about 8 degrees, until both screws are free. Screws and spacers go in from the medial side (+x). Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
     notes: 'The assembly check cannot show the lift-twist-tilt or the arm at yaw 70: it measures this step with the cover in its place and the arm at 0, so it reads the cover as blocking these screws. That finding stays open on purpose; the check does not confirm this step.'
   - id: left_arm:p023
     subassembly: left_arm
