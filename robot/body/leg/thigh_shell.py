@@ -322,7 +322,9 @@ def fit_surface():
     (so the top edge keeps its height), and obeys the constraints named above SURF. Prints the new SURF values."""
     from scipy.optimize import minimize
     body = kit.base(R.VARIANT)
-    E = np.load(OUT / "thigh_shell_edges.npz")
+    E = dict(np.load(OUT / "thigh_shell_edges.npz"))
+    if TOP_RIM_Z:              # the skin holds what it covers up to the level rim
+        E["zt"] = np.full(len(E["th"]), float(TOP_RIM_Z))
     Q = requirement(body, E)
     zz = np.arange(SURF_Z[0], SURF_Z[1] + 0.1, 1.0); th = np.linspace(-np.pi, np.pi, 72, endpoint=False)
     zb = np.interp(th, E["th"], E["zb"], period=2 * np.pi); zt = np.interp(th, E["th"], E["zt"], period=2 * np.pi)
@@ -345,7 +347,8 @@ def fit_surface():
     def bounds(v):            # on the spline: the lower section's own targets (LOW_*) are not fitted here
         P = surface(zz, unpack(v), lower=False)
         return np.concatenate([P[:, 5:7].ravel() - SURF_N["min"], SURF_N["front_max"] - P[:, 5], SURF_N["back_max"] - P[:, 6],
-                               SURF_N["round_max"] - P[zz <= SURF_Z_MID, 5], P[:, 1] - SURF_N["cy"][0], SURF_N["cy"][1] - P[:, 1]])
+                               SURF_N["round_max"] - P[zz <= SURF_Z_MID, 5], P[:, 1] - SURF_N["cy"][0], SURF_N["cy"][1] - P[:, 1],
+                               (P[zz >= SURF_N.get("top_z", 1e9), 5:7] - SURF_N.get("top_n_min", 0.0)).ravel()])   # boxy (straight walls) up top
     def free(v):
         return (lim[np.ix_(rows, cols)] - _radial_grid(surface(zz[rows], unpack(v)), th[cols]))[band[np.ix_(rows, cols)]]
     def obj(v):              # the tightest skin (owner 2026-12-04: "no need for the large offsets"; was: closest to today's skin)
@@ -527,25 +530,25 @@ def arm_bands():
     return [(B.RF_ARM_F[0] - B.RF_ARM_THICKEN - CLEAR, B.RF_ARM_F[2] + CLEAR), (B.RF_ARM_R[0] - CLEAR, B.RF_ARM_R[2] + B.RF_ARM_THICKEN + CLEAR)]
 
 
-def arm_slots(body, sweep=None):
-    """The two slots the Stage 5 arms swing in (owner 2026-12-04: "two straight cuts ... where the yellow connector slides
-    into", so the shell around them can stand higher): per arm band, the arm's swept (x, z) section and everything above it
-    (its hull with the same section lifted 200 mm), as a prism across the band: straight walls along y, open to the top."""
+def arm_slots(body, tube, sweep=None):
+    """The squared slots the Stage 5 arms swing in (owner 2026-12-04: "an actual squared slot for the yellow connector to slide
+    in and out of"): per arm band (arm_bands) and per side of the roll axis where the arm's sweep reaches the shell wall, a box
+    across the band with straight sides and a flat floor at the lowest point of the sweep inside the wall, open upward.
+    -> ([manifold], [dict report])."""
     import trimesh
-    from shapely.geometry import MultiPoint
-    sw = kit.tm(yellow_sweep(body) if sweep is None else sweep)
-    out = []
+    sw = yellow_sweep(body) if sweep is None else sweep
+    out, rep = [], []
     for y0, y1 in arm_bands():
-        pts = []
-        for y in np.linspace(y0 + CLEAR, y1 - CLEAR, 5):
-            sec = sw.section(plane_origin=[0, y, 0], plane_normal=[0, 1, 0])
-            if sec is not None:
-                pts.append(sec.vertices[:, [0, 2]])
-        P = np.vstack(pts)
-        hull = MultiPoint(np.vstack([P, P + [0.0, 200.0]])).convex_hull
-        out.append(kit.mf(trimesh.creation.extrude_polygon(hull, y1 - y0).apply_transform(
-            np.array([[1, 0, 0, 0], [0, 0, -1, y1], [0, 1, 0, 0], [0, 0, 0, 1]], float))))
-    return out
+        band = kit.mf(trimesh.creation.box(bounds=[[-100, y0, 0], [250, y1, 400]]))
+        for side, (xa, xb) in (("inboard", (-100.0, B.RF_AX)), ("outboard", (B.RF_AX, 250.0))):
+            half = kit.mf(trimesh.creation.box(bounds=[[xa, y0, 0], [xb, y1, 400]]))
+            hit = kit.tm(sw ^ tube ^ half)
+            if len(hit.faces) == 0:
+                continue
+            z0 = float(hit.vertices[:, 2].min())
+            out.append(kit.mf(trimesh.creation.box(bounds=[[xa, y0, z0], [xb, y1, 400]])))
+            rep.append(dict(side=side, y_band=[round(y0, 2), round(y1, 2)], floor_z=round(z0, 2)))
+    return out, rep
 
 
 def yellow_rest(body):
@@ -711,6 +714,7 @@ TOP_SLOPE_MAX = CFG["TOP_SLOPE_MAX"]
 TOP_RING_Z = 190.0                   # the arc length round the outer skin is taken at this height (the roll axis, mid-band)
 TOP_EDGE_KNOTS = CFG["TOP_EDGE_KNOTS"]   # [] = the Fourier edge (EDGE_K harmonics); else a periodic spline through these angles
 TOP_EDGE_CURV = CFG["TOP_EDGE_CURV"]
+TOP_RIM_Z = CFG.get("TOP_RIM_Z")         # a level top rim at this height (owner 2026-12-04); None = the edge from the sweeps
 # Knee edge (owner 2026-11-23: "the shells can go as close together so that at the maximum knee they basically touch";
 # "same on the front, huge gap"; the leg one continuous calm shell, the minimal joint exposed). Was one tilted plane at
 # z 136.5 (front) .. 150.5 (back), ending above the knee hub, 17-26 mm from the shin covers. Now the edge is one smooth
@@ -1134,7 +1138,10 @@ def edge_cut(body, tube, stations_, covers):
     req_t = np.where(np.isnan(req_h), req_t, np.minimum(req_t, req_h))
     th0 = (np.arange(EDGE_NTH) + 0.5) / EDGE_NTH * 2 * np.pi - np.pi
     _, dsdth = edge_shape(th0, np.zeros(EDGE_NTH))
-    if TOP_EDGE_KNOTS:
+    if TOP_RIM_Z:              # owner 2026-12-04: a level rim, the arms in squared slots; no edge from the sweeps
+        th = (np.arange(EDGE_NTH) + 0.5) / EDGE_NTH * 2 * np.pi - np.pi
+        zt, kv = np.full(EDGE_NTH, float(TOP_RIM_Z)), [float(TOP_RIM_Z)]
+    elif TOP_EDGE_KNOTS:
         th, zt, kv = spline_edge(req_t, TOP_EDGE_KNOTS, dsdth, TOP_EDGE_CURV, TOP_SLOPE_MAX, peak=TOP_PEAK_CAP, dip=TOP_DIP_CAP)
     else:
         th, zt, kv = fourier_edge(req_t, top=True, dsdth=dsdth, peak=TOP_PEAK_CAP, dip=TOP_DIP_CAP, slope=TOP_SLOPE_MAX)
@@ -1244,10 +1251,10 @@ def build():
     cut, edge_info, edge_curves, z_e = edge_cut(body, tube, (th, zs, ro, ri), covers)
     print("edges", json.dumps(edge_info), flush=True)
     shell = tube - cut
-    slots = arm_slots(body)
+    slots, slot_rep = arm_slots(body, tube)
     for sl in slots:
         shell = shell - sl
-    edge_info["arm_slots"] = [dict(y_band=[round(a, 2), round(b, 2)]) for a, b in arm_bands()]
+    edge_info["arm_slots"] = slot_rep
     np.savez(OUT / "thigh_shell_edges.npz", **edge_curves)
     # how well the skin holds what it covers (GAP + WALL included), between the new edges
     L, margin = containment(requirement(body, edge_curves))

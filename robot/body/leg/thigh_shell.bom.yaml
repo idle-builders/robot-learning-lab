@@ -878,7 +878,7 @@ config:
     unit: mm
     doc: 'fit-surface: below this height the ring extents (x min / max, y min / max) never grow toward the knee (no flare); the front stays round (n <= SURF_LIMITS round_max) below it.'
   SURF_LIMITS:
-    value: {min: 2.05, round_max: 4.0, front_max: 6.0, back_max: 6.0, cy: [4.5, 6.7]}
+    value: {min: 2.05, round_max: 4.0, front_max: 8.0, back_max: 8.0, cy: [4.5, 8.0], top_z: 182.0, top_n_min: 5.5}
     unit: exponents unitless, cy mm
     doc: 'fit-surface constraints on the skin: both exponents >= min (> 2: the halves meet at the sides with zero curvature, no crease), front exponent <= front_max and <= round_max below SURF_Z_MID (the front stays round from mid-thigh down), back exponent <= back_max, ring centre cy within this range.'
   LOW_Z_BOT:
@@ -932,6 +932,10 @@ config:
     value: 1.5
     unit: mm/mm
     doc: "mm of height per mm along the edge (was 0.35; 0.7 since 2026-11-26 with the spline edge and its curvature limit TOP_EDGE_CURV)"
+  TOP_RIM_Z:
+    value: 200.0
+    unit: mm (z)
+    doc: 'Level top rim of the thigh shell (owner 2026-12-04: the curved top edge gone, the shell high all round, the Stage 5 arms in squared slots; at the roll servo''s top, z 200.1). The sweeps no longer set the edge; collisions with the neighbours go to the owner as renders.'
   TOP_EDGE_KNOTS:
     value: [-180.0, -157.5, -135.0, -112.5, -90.0, -67.5, -45.0, -22.5, 0.0, 22.5, 45.0, 67.5, 90.0, 112.5, 135.0, 157.5]
     unit: deg
