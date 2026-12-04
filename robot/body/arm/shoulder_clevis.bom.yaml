@@ -1197,40 +1197,35 @@ assembly:
     derived: 'T-rvhrzk 2026-11-28: the 4 horn screws through the blue U''s horn arm into the roll main horn, after the roll servo unit.'
 study:
   study_id: shoulder-roll-u-connectors
-  title: Shoulder roll held on both faces (arc blue U and green U)
+  title: Shoulder and upper-arm connectors on STS3250 servos (blue U, green U, stage 3 Y)
   workspace: Body
-  summary: 'Roll servo held on both faces: blue U (pitch link) on the roll horn + idler (a bearing), its bar now an arc about the roll axis
-    (route D, owner 2026-11-23 / 24); green U (roll link) on the 2 + 2 far case holes. Recovery envelope, PAHT-CF: blue U strength ratio min
-    3.12 R / 3.08 L (straight bar 3.45).'
-  maturity: CAD with the shared checks on both sides (motion, print rules, screws, envelope FEM with one mesh-convergence level on the arc
-    U); owner accepted the look (M-rya3ty, M-eb6cxz). Not printed, not loaded, robot model not updated.
-  observation: 'The shoulder roll servo is held on both faces. The blue U on the pitch link grips the roll horn and the roll idler; since
-    2026-11-24 its bar is an arc concentric with the roll axis (r 15.9 mm, 2.9 mm thick, -125..0 deg, fan arms), so the arm shell''s hood
-    can follow the roll axis with a small cut-in for the hub. The green U on the roll link clamps the roll case on its 2 + 2 far holes and
-    carries the upper-arm cover''s two mounts. Over the arm load envelope (8310 hand-force wrenches per case, push cone) no wrench takes
-    the arc blue U below strength or layer ratio 1 in either material.'
-  measurements: 'Arc blue U, FEM variant shoulder_u (idler as a bearing, h 0.9, 25156 nodes R), worst over the envelope: recovery 4 kg x
-    1.5 g PAHT-CF p99 max 28.2 MPa, strength ratio min 3.12, layer ratio min 5.51, displacement max 0.945 mm (L 28.5 MPa, 3.08, 5.50, 0.958
-    mm); PETG-CF 2.09 / 3.30 / 1.49 mm (L 2.06 / 3.29 / 1.51 mm); support 4 kg x 1 g PAHT-CF 3.81 / 0.79 mm; manipulation 9.41 / 0.32 mm.
-    Straight-bar blue U on the same setup: 3.45 / 0.86 mm (recovery, PAHT-CF). Mesh convergence 0.9 -> 0.7 (41941 nodes, recovery
-    PAHT-CF): p99 max +2.6 % (28.9 MPa), strength ratio 3.04, displacement +6.1 % (1.00 mm). Green U unchanged since its own run
-    (shoulder-u-s2-fem-fixed, 2026-11-22): recovery PAHT-CF strength ratio min 10.25. Motion (arm region library poses, with the arm shell):
-    blue U x roll case 0.60 mm at the pitch 150 / roll 95 / yaw 60 / elbow 95 corner, blue U x upper-arm cover 1.41 mm at roll -15; range
-    sweep pitch, yaw and elbow without contact inside the declared ranges, roll first contact at -15 (lower cover x torso shells, 12.5 + 5.3
-    mm3).'
-  limitations: 'Linear static FEM of the printed part alone: servo case and horn rigid at the patches, the idler a bearing (free about the
-    roll axis); one convergence level on the arc U (R; L its mirror). Yaw-case PA2x7 screws on the green U engage 1.8 of the 3.0 mm
-    reference (today''s interface, unchanged). Driver access: the pitch-horn and inner yaw-case screws are reached only before the roll
-    servo goes in (200-440 mm3 of the driver path). The pitch servo is still held on one side only. Robot model (URDF) and controller not
-    updated. Nothing printed or loaded.'
+  summary: 'STS3250 servos at shoulder and elbow. Blue U (pitch link) and green U (roll link) hold the roll servo on both faces, rounded by
+    construction; stage 3 is a design-kit Y (hub on the yaw horn, fork gripping the elbow servo on both sides). FEM recovery 4 kg x 1.5 g
+    PAHT-CF, strength ratio min: blue U 1.28, stage 3 6.1, green U 8.91 (re-run pending).'
+  maturity: CAD with the shared checks (motion, print rules, screws, assembly, envelope FEM). Blue and green U are PAHT-CF only. Not printed,
+    not loaded, robot model not updated.
+  observation: 'The shoulder and elbow use STS3250 servos. The blue U on the pitch link grips the roll horn and the roll idler; the roll
+    servo snaps into it (the case''s rear idler stub, 0.8 mm proud, rides over the idler arm into its pocket). The green U on the roll link
+    clamps the roll case and carries the yaw servo. Both U are rounded by construction. Stage 3 (upper arm, yaw to elbow) is a design-kit
+    Y: one hub on the yaw horn, coaxial with the arm, forking into a U that grips the elbow servo from both sides (lateral cheek, medial
+    arm with 2 x M2x8), hidden inside the lower arm cover. Every sleeve and spacer is a shop size.'
+  measurements: 'FEM over the arm load envelope (10109 wrenches, push cone), R side, PAHT-CF, worst first. Blue U: recovery 4 kg x 1.5 g
+    strength ratio min 1.28, layer ratio 2.24, p99 68.8 MPa, displacement 3.58 mm; support 4 kg x 1 g 1.92; manipulation 5.11. Stage 3:
+    recovery 6.1 (layer 15.81, displacement 0.36 mm); support 7.12. Green U: recovery 8.91 (layer 12.85, displacement 0.08 mm); support
+    11.08 — from the run before the plate bottom moved 0.35 mm; re-run pending (label slv-u-fem2). Roll servo snap into the blue U: 0.8 mm.'
+  limitations: 'Linear static FEM of each printed part alone (servo cases and horns rigid at the sleeve patches). The blue U is the weakest
+    connector (1.28 in recovery). Open: blue U idler reaches 2.0 of 2.1; one driver path at the spine is blocked; stage 3 prints with
+    support; the green U re-run is pending; the lower cover''s sleeves are hard to press in. Robot model (URDF) and controller not updated.
+    Nothing printed or loaded.'
   scope:
     parts:
     - '*_shoulder_pitch_to_roll_combined*'
     - '*_shoulder_roll_to_yaw_combined*'
     - upper__*_roll_STS3250_idler
     - '*_shoulder_u_*'
+    - '*_upper_arm_yaw_to_elbow_combined*'
   statements:
-  - text: Idle T-2e49mv (connectors), T-tph7xb (arc bar with the arm shell)
+  - text: Idle T-2e49mv (connectors), T-tph7xb (arc bar with the arm shell), T-rvhrzk (STS3250 rework, stage 3 Y)
   - text: 'owner 2026-11-20 (M-rya3ty): "Much better the two U connectors look clean now. Continue"; 2026-11-24 (M-eb6cxz): arc U and arm
       shell approved'
   evidence:

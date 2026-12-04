@@ -840,35 +840,32 @@ defects:
 # moved verbatim from publish_shoulder_shells.py record() (T-zmmdkm, 2026-11-22); the owning session keeps it current.
 study:
   study_id: shoulder-shells-parametric
-  title: Arm shell · one parametric surface from shoulder to wrist
+  title: Arm covers · approved outer shape on the reworked shoulder and upper arm
   workspace: Body
-  summary: The whole arm's covers as one continuous parametric surface (route D hood about the roll axis, arc blue U), cut into four covers
-    per arm; owner-approved 2026-11-24 (M-eb6cxz).
-  maturity: CAD with the shared checks (candidate, range sweep, screws, assembly, BOM); mesh-defined covers, nothing printed
-  observation: 'The arm is closed by one calm surface: superellipse sections (exponent 1.98-4.33) on natural cubic splines along a 224.6 mm
-    spine (min bend radius 32.8 mm), with route D''s hood about the shoulder roll axis over the arc-shaped blue U and a small cut-in for its
-    hub. Analytic seams cut it into the upper-arm hard cover (roll link), the upper-arm lower cover (yaw seam to elbow), and forearm front /
-    back covers, R and L mirrored. The lower cover hangs on a tab under the two elbow-case screws (now PA2x10, a pressed 3.6 / 2.2 sleeve
-    under each head); each forearm cover boss carries a pressed 4.5 / 3.2 sleeve under its M3x8 head. The torso shells keep the round
-    openings about the pitch axis of the earlier shoulder-shells pass.'
-  measurements: 'Covers per side: 20073 / 6851 / 4900 / 6532 mm3 (upper hard / lower / forearm front / back), 48.0 g PETG-CF. Range sweep
-    inside the declared ranges: pitch -60..150, yaw -60..60 and elbow 0..95 without contact; roll: first contact at the -15 end, lower cover
-    x back shell 12.5 mm3 and x front shell 5.3 mm3. Library poses (arm 14 corners): closest own-limb approaches 1.41 mm (blue U x upper
-    cover, roll -15), 1.49 mm (forearm front cover x lower cover, elbow 95), 1.50 mm (upper x lower cover); standing overlap lower cover x
-    upper-arm connector 0.91 mm3. Elbow-case PA2x10 engage 3.3 mm of the 3.0 mm reference. Margins of the build (arm_shell.py report):
-    hood to the arc U sweep -0.0 mm on 2 of 20028 points.'
-  limitations: 'Roll -15 end: the lower cover touches the torso shells (12.5 + 5.3 mm3). Corner pose pitch 150 / roll -15 / yaw -60 /
-    elbow 95 puts the forearm front cover into the head (head carrier 103 mm3, compute board 87, microphone 71): a hand-in-head pose for
-    the controller''s self-collision limits. Assembly: the seeded straight insertion of the upper-arm hard cover meets the green U (2466
-    mm3 along the path, first contact 46 mm out) and of the lower cover the upper-arm connector (880 mm3): the order / direction of these
-    two covers is open. The forearm connector''s own M3 holes carry no sleeve. No print direction chosen for the covers (print checks not
-    run on them); mesh-only covers (B-rep audit and hole checks not run). The elbow crook window stays open (owner did not ask to close it).'
+  summary: The arm keeps the owner-approved outer shape (2026-11-24). Since 2026-12-02 the upper arm's yaw seam is flat and square to the
+    real yaw axis with an inner lip, and the upper-arm covers are PAHT-CF; they sit on the reworked shoulder (STS3250 servos, rounded blue
+    and green U, design-kit stage 3).
+  maturity: CAD with the shared checks (motion, screws, assembly, BOM; FEM on the connectors under the covers). Nothing printed or loaded;
+    robot model not updated.
+  observation: 'The outer skin is the approved one (same stations and sweep tilt, route D hood over the arc blue U); the cuts and the
+    inside changed. The seam between the upper-arm hard covers and the lower cover is a flat plane square to the real yaw axis, 32 mm below
+    the yaw origin, with a round inner lip on the lower cover; no holes or reliefs go through the skin. When the arm yaws, the cover edges
+    step against each other, up to 6.6 mm at yaw 70. Assembly: the lower cover goes over stage 3 on the bench, then both go onto the yaw
+    horn; the medial M2x8 screws are driven at yaw 70 with the cover lifted, twisted and tilted. Upper-arm covers (front and back hard
+    cover, lower cover) print in Bambu PAHT-CF; the forearm covers stay PETG-CF. Every sleeve and spacer is a shop size.'
+  measurements: 'Cover edge step at the yaw seam: up to 6.6 mm at yaw 70. Seam plane 32 mm below the yaw origin along the real yaw axis;
+    lip outer radius 17.5 mm. Parts under the covers, FEM recovery 4 kg x 1.5 g PAHT-CF, strength ratio min (R side): blue U 1.28, stage 3
+    6.1, green U 8.91 (green U re-run on today''s plate pending, label slv-u-fem2). Clearances and screw checks: the newest check reports in
+    this record.'
+  limitations: 'Open: the lower cover''s sleeves are hard to press in; the upper-arm hard covers have 16 sharp bed corners and print with a
+    brim (accepted, owner 2026-12-03); stage 3 prints with support; the blue U idler reaches 2.0 of 2.1; one driver path at the spine is
+    blocked; the green U FEM re-run is pending. Nothing printed or loaded; robot model (URDF) and controller not updated.'
   scope:
     definitions:
     - shoulder-shells
     - arm-shell
   statements:
-  - text: Idle T-tph7xb
+  - text: Idle T-tph7xb, T-rvhrzk (yaw seam, PAHT-CF covers)
   - text: 'owner 2026-11-24 (M-eb6cxz): "well done that is a beautiful design" (candidate arm-shell-3)'
   - text: 'owner decisions 2026-11-22 / 23: cover over the green U, gentle parametric functions, route D top with a small cut-in, one
       continuous calm arm (M-mt72k3, M-ad69hc, M-f5gs7k)'
