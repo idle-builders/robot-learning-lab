@@ -858,7 +858,7 @@ study:
     6.1, green U 8.91 (green U re-run on today''s plate pending, label slv-u-fem2). Clearances and screw checks: the newest check reports in
     this record.'
   limitations: 'Open: the lower cover''s sleeves are hard to press in; the upper-arm hard covers have 16 sharp bed corners and print with a
-    brim (accepted, owner 2026-12-03); stage 3 prints with support; the blue U idler reaches 2.0 of 2.1; one driver path at the spine is
+    brim (accepted, owner 2026-12-03); stage 3 prints with support; the blue U idler screws reach 2.0 mm into the 2.1 mm idler thread; one driver path at the spine is
     blocked; the green U FEM re-run is pending. Nothing printed or loaded; robot model (URDF) and controller not updated.'
   scope:
     definitions:
