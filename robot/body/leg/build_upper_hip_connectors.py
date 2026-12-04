@@ -9,6 +9,9 @@ The truss_box / topopt Stage 4-6 study families this file used to build were aba
   python3 infra/tools/memguard.py --timeout-s 3600 -- .venv/bin/python -B robot/body/leg/build_upper_hip_connectors.py --roll-flip
 """
 from pathlib import Path
+import sys  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fastening"))
+import shop_sleeves as SS  # noqa: E402  shop sizes (M-stwfam)
 import math
 import numpy as np
 from build123d import (
@@ -613,6 +616,8 @@ RF5_SCREW_L = CFG["RF5_SCREW_L"]
 RF5_LAND_R, RF5_HUB_CLEAR, RF5_HUB_RECESS_R = CFG["RF5_LAND_R"], CFG["RF5_HUB_CLEAR"], CFG["RF5_HUB_RECESS_R"]
 RF5_CENTRE_ACCESS_R, RF5_CBORE_R = CFG["RF5_CENTRE_ACCESS_R"], CFG["RF5_CBORE_R"]
 RF5_SLEEVE_R, RF5_SLEEVE_BORE_R = CFG["RF5_SLEEVE_R"], CFG["RF5_SLEEVE_BORE_R"]
+RF_SLEEVE_SHORT_SPAN, RF_SLEEVE_SHORT_OD = 1.5, 4.0   # M2 spans under 1.5 mm take the 4.0 mm sleeve (the 3.5 mm ones start at 1.5 long)
+RF_HEAD_R, RF_CBORE_CLEAR = 1.75, 0.25              # M2 head disc dia 3.5 (RF_LAT_HEAD_K); counterbore clearance over head / sleeve
 RF5_RUN_FIT = CFG["RF5_RUN_FIT"]
 RF5_REAR_CHAMFER_YZ = list(CFG["RF5_REAR_CHAMFER_YZ"])
 RF5_ARM_CORNER_CHAMFER, RF5_ARM_GUSSET = CFG["RF5_ARM_CORNER_CHAMFER"], CFG["RF5_ARM_GUSSET"]
@@ -978,17 +983,21 @@ def rf_yellow_keepout_xz() -> Face:
 
 
 def rf_post_nut_face(tip: float, nut: float) -> float:
-    """y of the tip-side face of a shell post's nut pocket (the face the nut bears on under pull-off)."""
-    return nut + (0.10 + RF_NUT_POCKET_H) * (-1.0 if nut > tip else 1.0)
+    """y of the tip-side face of a shell post's nut pocket (the face the nut bears on under pull-off): the tip wall is as thick
+    as the shop sleeve it carries (M-stwfam), at most 0.5 mm thinner than the pocket's nominal place."""
+    nominal = nut + (0.10 + RF_NUT_POCKET_H) * (-1.0 if nut > tip else 1.0)
+    ss = SS.shop_sleeve("M3", abs(nominal - tip))
+    return tip + math.copysign(ss["length"] * ss["pieces"], nominal - tip)
 
 
-def rf_sleeve(p0, p1) -> Solid:
-    """Steel sleeve dia 2 * RF_SLEEVE_R, bore 2 * RF_SLEEVE_BORE_R, from p0 to p1 (flush with both faces)."""
+def rf_sleeve(p0, p1, r: float = None, ri: float = None) -> Solid:
+    """Steel sleeve dia 2 r (default RF_SLEEVE_R), bore 2 ri (RF_SLEEVE_BORE_R), from p0 to p1."""
+    r, ri = (RF_SLEEVE_R if r is None else r), (RF_SLEEVE_BORE_R if ri is None else ri)
     import numpy as _np
     a, b = _np.array(p0, float), _np.array(p1, float)
     d = (b - a) / _np.linalg.norm(b - a)
-    return largest_solid(cut_all(occ_cyl(tuple(a), tuple(b), RF_SLEEVE_R),
-                                 [occ_cyl(tuple(a - 0.5 * d), tuple(b + 0.5 * d), RF_SLEEVE_BORE_R)]))
+    return largest_solid(cut_all(occ_cyl(tuple(a), tuple(b), r),
+                                 [occ_cyl(tuple(a - 0.5 * d), tuple(b + 0.5 * d), ri)]))
 
 
 def rf_post_nut_pocket(px: float, pz: float, y_a: float, y_b: float) -> Solid:
@@ -1213,10 +1222,15 @@ def rf_screws() -> list[dict]:
             k = int(np.argmax(np.abs(ax)))
             p_in, p_out = o.copy(), o.copy()
             p_in[k], p_out[k] = f_in, f_out
+            span = float(abs(p_out[k] - p_in[k]))
+            ss = SS.shop_sleeve(h["thread"], span, od=RF_SLEEVE_SHORT_OD if span < RF_SLEEVE_SHORT_SPAN else None)
+            p_face, p_out = p_out, p_in.copy()          # the sleeve: flush on the clamp face, a shop length long (M-stwfam);
+            p_out[k] = p_in[k] + math.copysign(ss["length"] * ss["pieces"], f_out - f_in)   # the head seats on its end
             rows.append(dict(group=g, hole_id=h["hole_id"], opening=np.round(o, 3).tolist(), axis_out=np.round(ax, 4).tolist(),
                              depth_mm=h["depth_mm"], thread=h["thread"], reference_engagement_mm=h["reference_engagement_mm"],
                              mate="roll_case" if g.startswith("A13") else "knee_ST3025_case",
                              head=np.round(p_out, 3).tolist(), sleeve=[np.round(p_out, 3).tolist(), np.round(p_in, 3).tolist()],
+                             sleeve_shop=ss, face=np.round(p_face, 3).tolist(),
                              stack_from_opening_mm=round(float(abs(p_out[k] - o[k])), 3)))
     return rows
 
@@ -1395,8 +1409,11 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
         (ax_, ay_, az_), (bx_, by_, bz_) = s["sleeve"]
         a, b = np.array([ax_, ay_, az_]), np.array([bx_, by_, bz_])
         d = (b - a) / np.linalg.norm(b - a)
-        bores.append(rf_teardrop(tuple(a - 1.5 * d), tuple(b + 1.0 * d), RF_SLEEVE_R, RF_PRINT_UP, top=RF_EAR_TEAR_TOP))
-        sleeves.append(rf_sleeve(s["sleeve"][0], s["sleeve"][1]))
+        ss = s["sleeve_shop"]
+        bores.append(rf_teardrop(tuple(a - 1.5 * d), tuple(b + 1.0 * d), ss["od"] / 2.0, RF_PRINT_UP, top=RF_EAR_TEAR_TOP))
+        if ss["recess"] > 1e-3:     # the head sinks onto the shorter shop sleeve: a counterbore from the part's face down to it
+            bores.append(occ_cyl(tuple(a + 0.001 * d), tuple(a - (ss["recess"] + 1.0) * d), max(ss["od"] / 2.0, RF_HEAD_R) + RF_CBORE_CLEAR))
+        sleeves.append(rf_sleeve(s["sleeve"][0], s["sleeve"][1], ss["od"] / 2.0, ss["id"] / 2.0))
     for (px, pz), tip, nut in RF_POSTS:
         nf = rf_post_nut_face(tip, nut)
         y_end = RF_Y_F_OUT + RF_POST_BORE_INTO_PLATE
