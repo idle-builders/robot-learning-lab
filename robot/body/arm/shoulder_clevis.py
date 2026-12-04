@@ -400,6 +400,10 @@ YAW_SLEEVE_L = 1.0                      # shop 3.0 x 2.1 x 1.0 (M-stwfam 2026-12
                                        # 1.0 + 1.0 + 0.2 lead-in -> M2x6 engages 3.3 of 3.0, tip 1.5 off the 4.8 bottom (shop 1.5:
                                        # 2.8 of 3.0, M2x8 then reaches the bottom); head pockets 0.29 deeper, floor ring 0.98 thick
 PLATE_N = (17.575, 30.0)               # plate: bottom = the sleeve / spacer interface (the bed); top = the end-face plane
+PLATE_BED = PLATE_N[0] - 0.35        # the plate bottom (the bed) 0.35 below the sleeve / spacer interface, the spacers
+                                       # 0.35 into the sleeve bores: the ring under the M2 heads (bed .. head pocket floor)
+                                       # 1.33 thick (0.98 left 0.95 mm, under two print lines, with the 1.0 shop sleeve);
+                                       # 0.625 clear of the yaw case tabs (n 16.6)
 PLATE_V_HI = 14.0                      # +v end: 1.5 mm wall around the head pockets at v 10.25 (-v end: G_Z_LO)
 POCKET = dict(v=(-9.55, 9.55), w=(17.8, 29.9), n_top=19.0, r=1.5)   # clears the yaw case's raised pad by 0.3..0.5 mm
 AXIS_HOLE_R = 3.45                     # centre clearance over the yaw case axis boss (r 3.0)
@@ -1156,9 +1160,9 @@ def build_stage2(T, holes, mounts=None, mount_spec=None):
     f_ny = KC._sketch(ny, rnd_ny)
     py_parts = [KC.extrude_y(f_py, Y_SIDE, 40.0)]
     sides = KC.boolean("fuse", py_parts[0], py_parts[1:] + [KC.extrude_y(f_ny, -50.0, Y_SIDE)])
-    bed = KC.transformed(KC.box(-60.0, 60.0, -60.0, 80.0, PLATE_N[0], 80.0), Yc)
+    bed = KC.transformed(KC.box(-60.0, 60.0, -60.0, 80.0, PLATE_BED, 80.0), Yc)
     body = KC.unify(largest(KC.boolean("common", U, [KC.unify(largest(sides)), bed])))
-    on_bed = lambda m: abs(n_of(m) - PLATE_N[0]) < 0.01  # noqa: E731
+    on_bed = lambda m: abs(n_of(m) - PLATE_BED) < 0.01  # noqa: E731
     root_r = lambda m: G_ROOT_R[0] if m[1] > Y_SIDE else G_ROOT_R[1]  # noqa: E731
     body = _round(body, lambda m: G_BED_R if on_bed(m) else G_EDGE_R, root_r, what="green U body")
     # 3. rear cover mount boss: a disc round the mount axis from its back face out to the +y face (the mount sits at the +y
@@ -1200,7 +1204,7 @@ def build_stage2(T, holes, mounts=None, mount_spec=None):
     n0 = PLATE_N[0] + YAW_SLEEVE_L - 0.02
     for u, w in YAW_SITES:
         c = YAW_SLEEVE[0] + BED_CHAMFER + 1.0
-        cut.append(KC.revolved(yc(u, w, PLATE_N[0] - 1.0), nax, [(0, 0), (c, 0), (YAW_SLEEVE[0], c - YAW_SLEEVE[0]),
+        cut.append(KC.revolved(yc(u, w, PLATE_BED - 1.0), nax, [(0, 0), (c, 0), (YAW_SLEEVE[0], c - YAW_SLEEVE[0]),
                                                                 (YAW_SLEEVE[0], 1.0 + YAW_SLEEVE_L + 0.5), (0, 1.0 + YAW_SLEEVE_L + 0.5)]))
         Lh = 60.0 - n0
         if w > 20.0 and u < 0:
@@ -1362,7 +1366,7 @@ def sections():
                               py_z_edge=f"parallel to the yaw axis, {G_BORE_CLEAR} mm clear of the driver bore at (v +10.25, w 32.75)",
                               ny_ear_r=G_EAR_R),
                     roots_r=dict(py=G_ROOT_R[0], ny=G_ROOT_R[1]), roll_case_spacers_mm=dict(py=ROLL_SPACER[0], ny=ROLL_SPACER[1]),
-                    plate=dict(n=list(PLATE_N), v_hi=PLATE_V_HI, top=f"plane {G_END_GAP} mm below the roll case end face (case x {G_END_PLANE:.2f})",
+                    plate=dict(n=list(PLATE_N), bed_n=PLATE_BED, v_hi=PLATE_V_HI, top=f"plane {G_END_GAP} mm below the roll case end face (case x {G_END_PLANE:.2f})",
                                pocket=POCKET, axis_hole_r=AXIS_HOLE_R),
                     yaw_sites=dict(v_w=YAW_SITES, sleeve_bore_r=SLEEVE_BORE_R, sleeve_len=YAW_SLEEVE_L, bed_chamfer=BED_CHAMFER,
                                    head_and_driver_bore_r=HEAD_POCKET_R, head_floor_r=HEAD_FLOOR_R),
