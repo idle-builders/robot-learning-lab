@@ -233,9 +233,28 @@ def side_s(z):
     return out
 
 
+LEG_MASTER = CFG.get("LEG_MASTER")   # true: the skin is the leg master (leg_shell.py), the hip-to-ankle surface (owner 2026-12-04)
+_LEG = {}
+
+
+def leg_rings(z):
+    """Ring parameters (cx, cy, a = a_out, b_front, b_back, n, n_back, a_in) of the leg master (leg_shell.py: horizontal
+    superellipse sections, a_out / a_in about the spine) at heights z."""
+    if not _LEG:
+        import leg_shell as LS
+        S = LS.sweep(); tk, _ = S.knots(); t = np.linspace(tk[0], tk[-1], 4000)
+        C, _, _, _, v = S.frames(t); o = np.argsort(C[:, 2])
+        _LEG.update(z=C[o, 2], P=np.c_[C[o, 0], C[o, 1], v[o, 0], v[o, 2], v[o, 3], v[o, 4], v[o, 4], v[o, 1]])
+    z = np.asarray(z, float)
+    return np.stack([np.interp(z, _LEG["z"], _LEG["P"][:, i]) for i in range(8)], -1)
+
+
 def surface(z, surf=None, nu=0, lower=True):
     """Ring parameters (cx, cy, a, b_front, b_back, n, n_back) of the outer skin at heights z (rows); lower=False (or a
-    derivative, nu > 0) gives the spline alone. With SIDE_S the side extents (cx, a) are the clean S of side_s."""
+    derivative, nu > 0) gives the spline alone. With SIDE_S the side extents (cx, a) are the clean S of side_s. With
+    LEG_MASTER the leg master's rings (leg_rings)."""
+    if LEG_MASTER and nu == 0 and surf is None:
+        return leg_rings(z)
     P = _spline_rings(z, surf, nu)
     P = lower_section(z, P, surf) if lower and nu == 0 else P
     if SIDE_S and nu == 0:
@@ -249,12 +268,18 @@ def ring_params():
     return zs, surface(zs)
 
 
+def _cols(X):
+    """Ring columns cx, cy, a, b_front, b_back, n, n_back and a_in (the inboard half width: the leg master's a_in, else a)."""
+    X = list(X)
+    return X + [X[2]] if len(X) == 7 else X
+
+
 def level(prm, Q):
     """Superellipse level of points Q (x, y) under ring parameters prm (one row per point): <= 1 inside."""
-    cx, cy, a, bf, bk, n, nk = prm.T
+    cx, cy, a, bf, bk, n, nk, ai = _cols(prm.T)
     dx, dy = Q[:, 0] - cx, Q[:, 1] - cy
     back = dy > 0; b = np.where(back, bk, bf); e = np.where(back, nk, n)
-    return (np.abs(dx / a) ** e + np.abs(dy / b) ** e) ** (1 / e)
+    return (np.abs(dx / np.where(dx < 0, ai, a)) ** e + np.abs(dy / b) ** e) ** (1 / e)
 
 
 def requirement(body, edges=None):
@@ -273,39 +298,39 @@ def requirement(body, edges=None):
 def containment(Q, surf=None):
     """Per requirement point: level and radial margin (mm, from CENTRE along the point's angle; >= 0 holds GAP + WALL)."""
     P = surface(Q[:, 2], surf)
-    cx, cy, a, bf, bk, n, nk = P.T
+    cx, cy, a, bf, bk, n, nk, ai = _cols(P.T)
     d = Q[:, :2] - CENTRE; rq = np.hypot(d[:, 0], d[:, 1]); u = d / rq[:, None]
     lo, hi = np.zeros(len(Q)), np.full(len(Q), 200.0)
     for _ in range(50):
         t = (lo + hi) / 2; px, py = CENTRE[0] + t * u[:, 0], CENTRE[1] + t * u[:, 1]
         back = py > cy; b = np.where(back, bk, bf); e = np.where(back, nk, n)
-        f = np.abs((px - cx) / a) ** e + np.abs((py - cy) / b) ** e
+        f = np.abs((px - cx) / np.where(px < cx, ai, a)) ** e + np.abs((py - cy) / b) ** e
         lo, hi = np.where(f < 1, t, lo), np.where(f < 1, hi, t)
     return level(P, Q), (lo + hi) / 2 - rq
 
 
 def se_radial(prm, th):
     """Distance from CENTRE to the superellipse prm = (cx, cy, a, b_front, b_back, n, n_back) along each angle (bisection)."""
-    cx, cy, a, bf, bk, n, nk = prm
+    cx, cy, a, bf, bk, n, nk, ai = _cols(prm)
     d = np.c_[np.cos(th), np.sin(th)]
     lo, hi = np.zeros(len(th)), np.full(len(th), 200.0)
     for _ in range(50):
         t = (lo + hi) / 2; p = CENTRE + t[:, None] * d
         back = p[:, 1] > cy; b = np.where(back, bk, bf); e = np.where(back, nk, n)
-        f = np.abs((p[:, 0] - cx) / a) ** e + np.abs((p[:, 1] - cy) / b) ** e
+        f = np.abs((p[:, 0] - cx) / np.where(p[:, 0] < cx, ai, a)) ** e + np.abs((p[:, 1] - cy) / b) ** e
         lo, hi = np.where(f < 1, t, lo), np.where(f < 1, hi, t)
     return (lo + hi) / 2
 
 
 def _radial_grid(P, th):
     """se_radial for many rings at once: P (m, 7), angles th -> (m, len(th))."""
-    cx, cy, a, bf, bk, n, nk = [P[:, i:i + 1] for i in range(7)]
+    cx, cy, a, bf, bk, n, nk, ai = _cols([P[:, i:i + 1] for i in range(P.shape[1])])
     lo, hi = np.zeros((len(P), len(th))), np.full((len(P), len(th)), 200.0)
     for _ in range(26):
         t = (lo + hi) / 2
         px, py = CENTRE[0] + t * np.cos(th), CENTRE[1] + t * np.sin(th)
         back = py > cy; b = np.where(back, bk, bf); e = np.where(back, nk, n)
-        f = np.abs((px - cx) / a) ** e + np.abs((py - cy) / b) ** e
+        f = np.abs((px - cx) / np.where(px < cx, ai, a)) ** e + np.abs((py - cy) / b) ** e
         lo, hi = np.where(f < 1, t, lo), np.where(f < 1, hi, t)
     return (lo + hi) / 2
 
@@ -732,6 +757,9 @@ TOP_RING_Z = 190.0                   # the arc length round the outer skin is ta
 TOP_EDGE_KNOTS = CFG["TOP_EDGE_KNOTS"]   # [] = the Fourier edge (EDGE_K harmonics); else a periodic spline through these angles
 TOP_EDGE_CURV = CFG["TOP_EDGE_CURV"]
 TOP_RIM_Z = CFG.get("TOP_RIM_Z")         # a level top rim at this height (owner 2026-12-04); None = the edge from the sweeps
+if CFG.get("LEG_MASTER"):                # the leg master's rim (leg_shell.RIM_Z, about its RIM_C)
+    import leg_shell as _LS
+    TOP_RIM_Z = [list(k) for k in _LS.RIM_Z]
 # Knee edge (owner 2026-11-23: "the shells can go as close together so that at the maximum knee they basically touch";
 # "same on the front, huge gap"; the leg one continuous calm shell, the minimal joint exposed). Was one tilted plane at
 # z 136.5 (front) .. 150.5 (back), ending above the knee hub, 17-26 mm from the shin covers. Now the edge is one smooth
@@ -901,13 +929,13 @@ def edge_cutter(th, z_edge, top, far=400.0):
 def _skin_r(th, z):
     """Outer skin radius from CENTRE at each (angle, height) pair (bisection on the ring parameters at that height)."""
     P = surface(np.asarray(z, float))
-    cx, cy, a, bf, bk, n, nk = P.T
+    cx, cy, a, bf, bk, n, nk, ai = _cols(P.T)
     d = np.c_[np.cos(th), np.sin(th)]
     lo, hi = np.zeros(len(th)), np.full(len(th), 200.0)
     for _ in range(50):
         t = (lo + hi) / 2; px, py = CENTRE[0] + t * d[:, 0], CENTRE[1] + t * d[:, 1]
         back = py > cy; b = np.where(back, bk, bf); e = np.where(back, nk, n)
-        f = np.abs((px - cx) / a) ** e + np.abs((py - cy) / b) ** e
+        f = np.abs((px - cx) / np.where(px < cx, ai, a)) ** e + np.abs((py - cy) / b) ** e
         lo, hi = np.where(f < 1, t, lo), np.where(f < 1, hi, t)
     return (lo + hi) / 2
 

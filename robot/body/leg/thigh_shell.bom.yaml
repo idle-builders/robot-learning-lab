@@ -906,6 +906,10 @@ config:
     value: true
     unit: flag
     doc: 'Owner 2026-12-04 ("we can still close at the knee, both sides of the knee"): the knee edge is one smooth periodic spline (TOP_EDGE_KNOTS, slope TOP_SLOPE_MAX, curvature TOP_EDGE_CURV) as low as the shin covers (COVER_GAP) and the other lower-leg parts (CLEAR) swept over KNEE_RANGE allow; the sides come down over the knee joint.'
+  LEG_MASTER:
+    value: true
+    unit: flag
+    doc: 'Owner 2026-12-04 ("design it down to the foot like we have on the arm"; form 3 approved): the outer skin is the leg master of robot/body/leg/leg_shell.py (one sweep from the hip to above the ankle, wide top where nothing reaches it) and the top rim its RIM_Z; SURF, SIDE_S and the lower section are then not used.'
   SIDE_S:
     value: {inboard: [17.8, 40.0, 150.0, 186.0], outboard: [86.2, 72.0, 155.0, 190.0]}
     unit: 'mm [x at the bottom, x at the top, z where the S starts, z where it ends] of the outer skin'
