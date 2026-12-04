@@ -847,7 +847,7 @@ config:
     unit: mm
     doc: 'Clearance of the shell''s edges from the moving neighbours: the yellow pitch-to-roll arms (slot sweep over ROLL_SWEEP_DEG), the green connector / hip-pitch motor rim (green_rim) and the lower-leg parts swept over the knee range (also the clearance shin-cover keeps from the thigh hardware).'
   COVERED:
-    value: [R_thigh_roll_flip, R_roll_STS3250_case, R_knee_ST3025_case, R_roll_STS3250_horn, R_roll_STS3250_idler]
+    value: [R_thigh_roll_flip, R_roll_STS3250_case, R_knee_ST3025_case, R_roll_STS3250_horn, R_roll_STS3250_idler, R_knee_ST3025_PA2x8_0, R_knee_ST3025_PA2x8_1, R_knee_ST3025_PA2x8_lat0, R_knee_ST3025_PA2x8_lat1]
     unit: part names (right leg; the left shell mirrors)
     doc: 'Parts the shell encloses: the skin holds each of them + GAP + WALL (station hulls). The knee output horn is on R_shin and ends at z 132.4, below the tube: it is not covered (hulling it made a lip at the knee end).'
   SURF_Z:
@@ -855,7 +855,7 @@ config:
     unit: mm
     doc: 'Height span of the skin''s ring splines (constant beyond it; the edges cut at z 119 .. 206.5).'
   SURF:
-    value: {cx: [[133.0, 207.0], [51.565, 53.405]], cy: [[133.0], [5.734]], a: [[133.0, 160.0, 178.0, 192.0, 207.0], [24.178, 25.911, 26.484, 20.752, 19.749]], b_front: [[133.0, 160.0, 192.0, 207.0], [24.752, 28.343, 35.976, 30.413]], b_back: [[133.0, 160.0, 178.0, 192.0, 207.0], [22.969, 29.451, 31.021, 31.293, 32.042]], n: [[133.0, 160.0, 192.0, 207.0], [2.522, 3.978, 3.291, 6]], n_back: [[133.0, 160.0, 192.0, 207.0], [5.085, 5.779, 4.746, 5.855]]}
+    value: {cx: [[133.0, 207.0], [51.971, 53.074]], cy: [[133.0], [6.14]], a: [[133.0, 160.0, 178.0, 192.0, 207.0], [24.579, 26.04, 26.54, 21.051, 20.131]], b_front: [[133.0, 160.0, 192.0, 207.0], [25.574, 28.895, 37.081, 31.366]], b_back: [[133.0, 160.0, 178.0, 192.0, 207.0], [23.584, 29.205, 31.194, 31.822, 32.583]], n: [[133.0, 160.0, 192.0, 207.0], [2.387, 3.972, 3.101, 6]], n_back: [[133.0, 160.0, 192.0, 207.0], [5.277, 5.4, 4.38, 5.984]]}
     unit: mm (exponents n, n_back unitless)
     doc: 'Outer skin (owner 2026-11-19: "simple smooth parametric courses, the less parameters the better"). Every ring is a two-depth superellipse |dx/a|^e + |dy/b|^e = 1 about (cx, cy): front half (y < cy) depth b_front and exponent n, back half depth b_back and exponent n_back. Each parameter is one natural cubic spline in z through these (heights, control values); 2 values = a line, 1 = a constant. 25 values, fitted once (fit-surface) as the surface closest to the 2026-11-18 skin that holds COVERED + GAP + WALL, stays inside the top free space and never widens toward the knee below SURF_Z_MID; the approved form.'
   SURF_Z_MID:

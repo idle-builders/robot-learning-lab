@@ -1559,6 +1559,10 @@ config:
     value: 177.0
     unit: mm
     doc: Top (z) of the plates (the print bed, up -z); above the lower ear screws only the shell posts (top 176.3) and the key pocket walls need material; the end walls stop 1 mm under it.
+  RF_LAT_SEAT_X:
+    value: 74.471
+    unit: mm (x)
+    doc: 'Head seat plane of the lateral knee screws (fixed 2026-12-04 at the approved place; before, it followed the thigh shell inner wall, rf_lat_seat_x). The medial seat mirrors it about the knee mid-plane.'
   RF_OUT_WALL_X:
     value: [68.6, 71.6]
     unit: mm

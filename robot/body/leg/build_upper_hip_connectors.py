@@ -619,6 +619,7 @@ RF5_SLEEVE_R, RF5_SLEEVE_BORE_R = CFG["RF5_SLEEVE_R"], CFG["RF5_SLEEVE_BORE_R"]
 RF_SLEEVE_SHORT_SPAN, RF_SLEEVE_SHORT_OD = 1.5, 4.0   # M2 spans under 1.5 mm take the 4.0 mm sleeve (the 3.5 mm ones start at 1.5 long)
 RF_HEAD_R, RF_CBORE_CLEAR = 1.75, 0.25              # M2 head disc dia 3.5 (RF_LAT_HEAD_K); counterbore clearance over head / sleeve
 RF5_RUN_FIT = CFG["RF5_RUN_FIT"]
+RF_LAT_SEAT_X = CFG["RF_LAT_SEAT_X"]
 RF5_SHIMS, RF5_SHIM_OD, RF5_SHIM_ID = (0.1, 0.2, 0.3, 0.5, 1.0), 6.0, 3.0   # DIN 988 3 x 6 stainless shims a shop sells (shop_sleeves.json)
 RF5_REAR_CHAMFER_YZ = list(CFG["RF5_REAR_CHAMFER_YZ"])
 RF5_ARM_CORNER_CHAMFER, RF5_ARM_GUSSET = CFG["RF5_ARM_CORNER_CHAMFER"], CFG["RF5_ARM_GUSSET"]
@@ -1147,18 +1148,10 @@ def rf_shell_xmax(y: float, z: float, r: float) -> float:
 
 
 def rf_lat_seat_x() -> float:
-    """Head seat (x) of the lateral knee screws: the head top (RF_LAT_HEAD_K above the seat) stays RF_SHELL_CLEAR inside
-    the shell's inner wall over the whole head disc (dia 3.5), for both screws (one seat plane, one screw length)."""
-    T = _thigh_shell()
-    r = T.WALL + RF_SHELL_CLEAR
-    xs = []
-    for g, holes in rf_defined_holes_cached().items():
-        if g != "knee_case_lateral":
-            continue
-        for h in holes:
-            _, y, z = h["opening"]
-            xs += [rf_shell_xmax(y + 1.75 * math.cos(t), z + 1.75 * math.sin(t), r) for t in np.linspace(0, 2 * math.pi, 24, endpoint=False)]
-    return round(min(xs) - RF_LAT_HEAD_K, 3)
+    """Head seat (x) of the lateral knee screws: RF_LAT_SEAT_X, fixed (2026-12-04). It used to follow the thigh shell's inner
+    wall (head top RF_SHELL_CLEAR inside it); since the shell is fitted tight round what it covers, knee screw heads
+    included, the seat is the input and the shell follows it (the approved place, x 74.471)."""
+    return RF_LAT_SEAT_X
 
 
 def rf_med_seat_x() -> float:
