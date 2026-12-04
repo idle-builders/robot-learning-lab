@@ -41,9 +41,11 @@ lateral cheek thickened (`RF_SHELL_CLEAR` 0.36), sharp edges with a job count as
 (memories M-444xnf and the T-zqs8fr decision).
 
 Left, with numbers, after this round:
-- edges: Stage 4 2 free sharp edges per side (was 177 before the edges check read edge jobs, 4 before the roof was rounded by
-  construction, `rf_roof_pocket`): two 0.47 mm edges where the roof cutter's 0.3 mm end round runs out against the 0.45 mm
-  corner relief, inside the rear key pocket under the case boss (0.49 / 0.81 mm off it). Stage 5 0 free (was 4 concave
+- edges: Stage 4 0 free sharp edges (2026-12-04, was 2 per side): the roof cutter's whole end face is rounded 0.2 (`rf_roof_pocket`).
+  Overhang: Stage 4 0 floating ceilings (was 4 per side): the shell posts' tip walls stand on the bed on a 9.2 mm wide block
+  (`rf_post_body`; feet 14.4 mm2 or more, bed contact 199.7 -> 275.9 mm2, sharp bed corners 16 -> 15 R / 16 L; FEM 10.93 / 10.85,
+  wall 1.275, mating support 0.0; fit and collision sweep in the library poses without overlap). Tried and dropped: a narrow cap on
+  the bed (1.7 mm2 feet, 4 sharp edges per side), a full-width square (8 sharp edges per side). Stage 5 0 free (was 4 concave
   6.2 mm edges at the hub pocket floor, x 63.3; the hub recess cutter now carries a 1.0 mm floor round, ef2ccefb8).
 - fem of the mesh-only shells: all 8 solve since 786218f6a (T-qcem3q, 2026-12-02; run by the checks session, label shells-fem,
   mesh h 1.0; not re-run by Hip). p99 strength ratio, body weight 25.7 N / 5 x fall 128 N: hip pieces R 15.93 / 3.18, L 16.2 /
@@ -63,6 +65,9 @@ Left, with numbers, after this round:
   written (`print_clean`); 0 crossing facets (were 22 / 24 front R / L, 4 back, pymeshlab) and the build stops if they return.
 - fit classes: 10 clamped faces press -> seated, pairs_outside_band 0 (hip-fit-seated); chassis faces read -0.0 mm, overlap
   0.005-0.017 mm3, at the band's lower edge.
+- pelvis core: 3 floating ceilings under 2 mm2 (front 2, back 1, the caps' domes) and the front half's 23 sharp bed corners, centre of
+  mass 19.2 mm outside the contact: by design, printed on support (part notes, M-9hgvsd; no print direction has more bed).
+  Assembly, Hip files: A14 driver path 133.6 mm3 (ball-end accepted), p001 yaw idler (check fault, withdrawn by T-qcem3q), core seat 0.006 mm3.
 - everything else is BY-DESIGN, TOOLING (T-qcem3q / T-vftxyn) or OTHER, as below.
 
 Builder robustness (320ab601d): a fillet must leave a sound B-rep (`_rf_sound`: a far point classifies outside, the shape
