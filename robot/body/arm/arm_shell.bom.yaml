@@ -190,17 +190,18 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:3.2x2.2x1.5
-    name: 304 steel compression sleeve 3.2 x 2.2 x 1.5 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x1.5
+    name: 304 steel compression sleeve 3.5 x 2.1 x 1.5 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.2
-      inner_dia_mm: 2.2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
       length_mm: 1.5
-    supplier: unknown
+    supplier: eBay.de (listing 356750362408)
+    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
   notes: Under the two elbow-case PA2x10 heads, pressed into the lower cover's tabs from the head seat to the washer (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Elbow
@@ -212,17 +213,18 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:4.5x3.2x2.05
-    name: 304 steel compression sleeve 4.5 x 3.2 x 2.05 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x2.0
+    name: 304 steel compression sleeve 4.5 x 3.1 x 2.0 mm (outer x inner x length)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 2.05
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 2.0
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
   notes: Under the M3x8 head of the upper-arm hard cover's front half, pressed through its well pad from the head seat to the pad face on the green U boss (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries one; T-rvhrzk 2026-11-28).
   section: Shoulder
@@ -234,17 +236,18 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:4.5x3.2x1.43
-    name: 304 steel compression sleeve 4.5 x 3.2 x 1.43 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x1.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 1.43
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 1.5
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
   notes: Under the M3x6 head of the upper-arm hard cover's back half, pressed through its well pad from the head seat to the pad face on the green U boss (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries one; T-rvhrzk 2026-11-28).
   section: Shoulder
@@ -256,17 +259,18 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:4.5x3.2x2.05
-    name: 304 steel compression sleeve 4.5 x 3.2 x 2.05 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x2.0
+    name: 304 steel compression sleeve 4.5 x 3.1 x 2.0 mm (outer x inner x length)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 2.05
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 2.0
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
   notes: Under the M3x8 head of the upper-arm hard cover's front half, pressed through its well pad from the head seat to the pad face on the green U boss (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries one; T-rvhrzk 2026-11-28).
   section: Shoulder
@@ -278,17 +282,18 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:4.5x3.2x1.43
-    name: 304 steel compression sleeve 4.5 x 3.2 x 1.43 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x1.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 1.43
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 1.5
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
   notes: Under the M3x6 head of the upper-arm hard cover's back half, pressed through its well pad from the head seat to the pad face on the green U boss (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries one; T-rvhrzk 2026-11-28).
   section: Shoulder
@@ -368,17 +373,18 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:3.2x2.2x1.5
-    name: 304 steel compression sleeve 3.2 x 2.2 x 1.5 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x1.5
+    name: 304 steel compression sleeve 3.5 x 2.1 x 1.5 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.2
-      inner_dia_mm: 2.2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
       length_mm: 1.5
-    supplier: unknown
+    supplier: eBay.de (listing 356750362408)
+    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
   notes: Under the two elbow-case PA2x10 heads, pressed into the lower cover's tabs from the head seat to the washer (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Elbow

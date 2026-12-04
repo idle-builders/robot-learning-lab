@@ -168,7 +168,7 @@ def _link_pts(body, link, n=2500, exclude=()):
 def requirements(body):
     """Point sets the master must hold, each with its radial need (mm): static parts of each part's link (GAP + WALL),
     the parts turning inside it (RUN_CLEAR + WALL)."""
-    design = SS.mount_design(F.Body(json.loads(SC.MANIFEST.read_text())).mesh("R_upper_arm_hard_cover"))
+    design = hard_design()
     s = lambda P: P @ YAW  # noqa: E731
     out = {}
     roll = np.vstack([SS.requirement(body, design), _link_pts(body, "R_shoulder_roll_link",
@@ -252,8 +252,32 @@ LOWER_SCREW = dict(src="upper__{S}_elbow_case_PA2x7_{k}", name="upper__{S}_elbow
 # the elbow-case screw with the tab in its stack: today's PA2x7 engages 1.8 mm of the STS3250 case hole's reference 3.0
 # (aluminium, modelled depth 3.9 / 4.8); + LOWER_TAB the next standard M2 button-head length that reaches the reference is 10
 # (data/hardware.json: 4, 5, 6, 8, 10): 3.3 mm engaged, tip 0.6 mm or more short of the hole bottom (PA2x8 would engage 1.3)
-SLEEVE_PA2 = (3.2, 2.2)   # 304 sleeve (outer, bore; 3.2 x 0.5 tube, T-rvhrzk 2026-11-29, was 3.6) under a PA2 head (as the shin back cover's, thigh_shell.py SLV_D / SLV_BORE_D)
+SLEEVE_PA2 = (3.5, 2.1)   # 304 sleeve (outer, bore) under a PA2 head, a shop size (owner 2026-12-04 M-stwfam: every sleeve a size a shop
+#                           sells, robot/body/checks/data/shop_sleeves.json M2 3.5 x 2.1, lengths 1.5..10; was a 3.2 x 2.2 tube cut); the
+#                           tab (r 3.6) keeps 1.85 mm of wall round the r 1.75 bore (>= 2 lines at 0.4 nozzle)
+SLEEVE_PA2_SHOP = "https://www.ebay.de/itm/356750362408"
 SLEEVE_M3 = (4.5, 3.3)    # 304 sleeve under an M3 head (4.5 x 0.6 tube, T-rvhrzk 2026-11-29; owner M-pxbsxq: 4.5 x 3.2 tubes; thigh_shell.py SLEEVE_R / SLEEVE_BORE_R)
+# the upper-arm hard covers' well sleeves: shop M3 sleeves 4.5 x 3.1 (shop_sleeves.json, lengths 1..10 step 0.5) at the shop length
+# nearest the source cover's pad (front 2.1 -> 2.0, rear 1.48 -> 1.5); only the seat inside the well moves (hard_design), the
+# screws follow it (same M3x8 / M3x6 into the same nuts)
+SLEEVE_M3_HARD = (4.5, 3.1)
+SLEEVE_M3_SHOP = "https://www.ebay.de/itm/358802411763"
+HARD_SLEEVE_L = {"front": 2.0, "rear": 1.5}
+
+
+def hard_design():
+    """shoulder_shells.mount_design on the source cover's wells, each seat (screw head underside) set HARD_SLEEVE_L from the
+    pad face on the green U boss; the screw tip, its thread past the nut, nut engagement and stack follow the seat."""
+    design = SS.mount_design(F.Body(json.loads(SC.MANIFEST.read_text())).mesh("R_upper_arm_hard_cover"))
+    for k, L in HARD_SLEEVE_L.items():
+        d = design[k]; h = d["head_side"]
+        seat = d["boss_face_y"] + h * L
+        tip = seat - h * SS.MOUNTS[k]["screw"]
+        d.update(seat_y_source=d["seat_y"], seat_y=round(seat, 3), cover_pad_mm=round(L, 3), screw_tip_y=round(tip, 3),
+                 thread_past_nut_mm=round((d["nut_y"][1] - tip) * h, 3),
+                 nut_engaged_mm=round(min(SS.NUT["m"], (d["nut_y"][0] - tip) * h - 0.5), 3),
+                 stack_head_to_nut_mm=round(abs(seat - d["nut_y"][1]), 3))
+    return design
 
 
 def lower_mounts(body):
@@ -318,7 +342,7 @@ def build(body, st=None):
     o_mf = _mf(outer)
     facts = {}
     # 1. hard cover: above the seam plane, the rim (cut-in about the roll axis), the green U wells
-    design = SS.mount_design(F.Body(json.loads(SC.MANIFEST.read_text())).mesh("R_upper_arm_hard_cover"))
+    design = hard_design()
     hard = sh.trim_by_plane(YAW.tolist(), float(SEAM["s"]))
     hard = SS.add_wells(hard, outer, design, **HARD_WELL)
     hard = hard - _mf(SS.rim_cutter(SS._roll_axis_xz(body), RIM))
@@ -344,8 +368,8 @@ def build(body, st=None):
         d = design[k]; (x, z) = d["axis_xz"]
         y0, y1 = sorted((float(d["seat_y"]), float(d["boss_face_y"])))      # seat to the pad face, which sits on the boss face
         ax, dv = np.array([x, 0.0, z]), np.array([0.0, 1.0, 0.0])
-        hard_halves[half] = hard_halves[half] - _boss(ax, dv, SLEEVE_M3[0] / 2.0, y0 - 0.01, y1 + 0.01)
-        sleeves[f"R_upper_arm_{half}_hard_cover"] = [_tube(ax, dv, y0, y1, *SLEEVE_M3)]
+        hard_halves[half] = hard_halves[half] - _boss(ax, dv, SLEEVE_M3_HARD[0] / 2.0, y0 - 0.01, y1 + 0.01)
+        sleeves[f"R_upper_arm_{half}_hard_cover"] = [_tube(ax, dv, y0, y1, *SLEEVE_M3_HARD)]
         facts[f"hard_{half}_sleeve_len_mm"] = round(y1 - y0, 3)
     for m in lower_mounts(body):
         ax = np.array([0.0, m["y"], m["z"]])
@@ -470,13 +494,30 @@ def apply():
                               f"(through washer, the {LOWER_TAB:g} mm cover tab and its sleeve)",
                      arm_shell=dict(me, replaces=old["name"], note=f"{LOWER_TAB} mm cover tab with a pressed sleeve under the head"))
             rows.append(r)
+    # the green U cover-mount screws (shoulder_shells rows): the same M3x8 / M3x6, head on the shop-sleeve seat (hard_design)
+    sys.path.insert(0, str(ROOT / "robot/body/fastening"))
+    import screw_plan as SP
+    for k, d in hard_design().items():
+        pl = SS.screw_plan(k, d)
+        sm = SP.screw_mesh(pl)
+        for s in ("R_", "L_"):
+            nm = f"{s}upper_arm_shell_{k}_M3x{SS.MOUNTS[k]['screw']}"
+            m = sm if s == "R_" else _mirror(sm)
+            old = P.pop(nm)
+            r = {kk: v for kk, v in old.items() if kk not in ("mesh", "mesh_sha256", "bounds_mm", "volume_mm3", "mass_kg")}
+            r.update(**_save(nm, m), mass_kg=round(float(m.volume) * STEEL_KG_MM3, 7),
+                     screw_plan=dict(old["screw_plan"], stack_mm=round(pl["stack_mm"], 3), nut_engaged_mm=d["nut_engaged_mm"],
+                                     thread_past_nut_mm=d["thread_past_nut_mm"]),
+                     arm_shell=dict(me, note=f"head seat moved {d['seat_y'] - d['seat_y_source']:+.3f} mm along y (R) onto the "
+                                             f"{HARD_SLEEVE_L[k]:g} mm shop sleeve"))
+            rows.append(r)
     # sleeve sets
     for n, link in SLEEVE_LINK.items():
         sm = meshes[n + "_steel_sleeves"]
         for s in ("R_", "L_"):
             nm = n.replace("R_", s, 1) + "_steel_sleeves"
             ms = sm if s == "R_" else _mirror(sm)
-            od, bore = SLEEVE_PA2 if n == "R_upper_arm_lower_cover" else SLEEVE_M3
+            od, bore = SLEEVE_PA2 if n == "R_upper_arm_lower_cover" else SLEEVE_M3_HARD if "_hard_cover" in n and "upper_arm" in n else SLEEVE_M3
             rows.append(dict(name=nm, owning_link=link.replace("R_", s, 1), role="compression_limit_sleeves", **_save(nm, ms),
                              mass_kg=round(float(ms.volume) * STEEL_KG_MM3, 6), color=[215, 222, 230, 255],
                              mass_basis="304 SS sleeves, mesh volume x 7.85 g/cm3",
@@ -487,7 +528,7 @@ def apply():
     src_sha = SC._sha(SOURCE)
     rep = dict(idle_task="T-tph7xb", decision="M-eb6cxz", stations=[dict(zip(("name", "centre") + COLS[3:], s)) for s in STATIONS],
                cap=CAP, seam=SEAM, elbow=ELB, fore_split=FORE_SPLIT, wall_mm=WALL, gap_mm=GAP, run_clear_mm=RUN_CLEAR,
-               lower_tab_mm=LOWER_TAB, lower_screw=LOWER_SCREW, sleeves=dict(pa2=SLEEVE_PA2, m3=SLEEVE_M3),
+               lower_tab_mm=LOWER_TAB, lower_screw=LOWER_SCREW, sleeves=dict(pa2=SLEEVE_PA2, m3=SLEEVE_M3, m3_hard=SLEEVE_M3_HARD, hard_len=HARD_SLEEVE_L),
                margins=margins, facts=facts, smoothness=spine_smoothness(), growth_vs_today=growth(src, outer))
     man["arm_shell"] = dict(me, input_manifest=SC._rel(SOURCE), input_manifest_sha256=src_sha, report=SC._rel(REPORT),
                             replaced_screws=[r["arm_shell"]["replaces"] for r in rows if "replaces" in r["arm_shell"]])
@@ -677,7 +718,7 @@ def fit_rim():
     """Re-place the cut-in on this hood (shoulder_shells.fit_rim: least skin open, the swept blue U stem inside with
     margin, the green U enclosure outside); prints RIM to paste above."""
     body = F.Body(json.loads(CANDIDATE.read_text()))
-    design = SS.mount_design(F.Body(json.loads(SC.MANIFEST.read_text())).mesh("R_upper_arm_hard_cover"))
+    design = hard_design()
     outer, inner = master()
     hard = (_mf(outer) - _mf(inner)).trim_by_plane(YAW.tolist(), float(SEAM["s"]))
     hard = SS.add_wells(hard, outer, design, **HARD_WELL)
