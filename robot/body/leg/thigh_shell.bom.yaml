@@ -804,7 +804,7 @@ study:
   title: Hip & thigh redesign · work in progress (2026-12-04)
   workspace: Body
   summary: 'Work in progress on the thigh after the owner''s notes of 2026-12-04, not on main: Stage 4 without the inboard plate fins and with a 3 mm outboard wall; the thigh shell fitted tight round what it covers, its top edge sized to the library poses with two straight slots for the Stage 5 arms; shop-size sleeves and button heads on the hip and thigh shells.'
-  maturity: 'Interim CAD from the hip-sleeves worktree for the owner to mark up (round 3, rim z 200 lowered to 190-197 along the front, squared arm slots, front and back straight up, a clean S on both sides); no design checks run on it yet.'
+  maturity: 'Interim CAD from the hip-sleeves worktree for the owner to mark up (round 3, rim z 200 lowered to 190-197 along the front, squared arm slots, front and back straight up, a clean S on both sides); no design checks run on it yet. The part list (joint links) is the worktree manifest copied into the study folder, so the dashboard moves the new screws and shims with their links.'
   limitations: 'Not checked. Collisions with the neighbours over the library poses are measured apart and go to the owner as renders.'
   cad:
     label: Complete body with the thigh redesign (work in progress)
