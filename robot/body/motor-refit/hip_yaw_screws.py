@@ -56,6 +56,7 @@ CFG = BOM_CONFIG.section("hip-yaw-screws")   # configured values: robot/body/mot
 OUT = ROOT / "artifacts/robot/body/leg/hip-yaw-screws"
 SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"
 VARIANT = SHELL_PASS.with_name("assembly-parts-roll-flip.json")
+import shop_sleeves as SS  # noqa: E402  shop sleeve sizes (M-stwfam)
 PART, SLEEVES = "hip_yaw_to_pitch_combined", "hip_yaw_to_pitch_combined_steel_sleeves"   # the manifest part names (after R_ / L_)
 
 # configured values (hip_yaw_screws.bom.yaml config: the design decisions; unit and doc there)
@@ -378,8 +379,10 @@ def build_right():
     ref_f, depth_f = f0["reference_engagement_mm"], f0["depth_mm"]
     lens_f = st["head_types"]["ISO 7380-1"]["M2"]["lengths"]
     x_face = f0["opening"][0] + 0.02                       # the case face reads 56.64-56.65: the plate 0.02 off it
-    seat_f = PLATE_X[1]
+    ss_f = SS.shop_sleeve("M2", PLATE_X[1] - x_face)           # the front sleeve: a shop length from the case face (M-stwfam);
+    seat_f = x_face + ss_f["length"] * ss_f["pieces"]           # the head sits on its end, in a counterbore under the plate's face
     stack_f = seat_f - x_face
+    ss_y = SS.shop_sleeve("M3", stack)                           # the yaw stack: shop sleeves end to end
     Lf = min(l for l in lens_f if l - pt - stack_f >= ref_f)
     print(f"front: M2x{Lf:g}, ref engagement {ref_f}, depth {depth_f}, stack {stack_f:.2f}, seat x {seat_f:.2f}", flush=True)
 
@@ -478,11 +481,17 @@ def build_right():
         faces_pocket = abs(x - hub[0]) < 1.0 and y < hub[1]
         cut.append(sleeve_teardrop((x, y, seat - 1.0), (x, y, z0 + 1.0), R_SLEEVE_YAW[0], SLEEVE_TEAR_TOP,
                                    gable_deg=SLEEVE_GABLE_DEG if faces_pocket else None))
-        new_sleeves.append(K.sleeve((x, y, seat), (x, y, z0), *R_SLEEVE_YAW).wrapped)
+        n_y, L_y = ss_y["pieces"], ss_y["length"]
+        z_ends = [z0 - i * L_y for i in range(n_y + 1)]             # from the horn face down, the last end = the head seat
+        assert abs(z_ends[-1] - seat) < 0.5 + 1e-6, "yaw sleeves: the shop lengths do not reach the head seat"
+        for za, zb in zip(z_ends[:-1], z_ends[1:]):
+            new_sleeves.append(K.sleeve((x, y, zb), (x, y, za), *R_SLEEVE_YAW).wrapped)
         bores.append(((x, y, seat), (x, y, z0), R_SLEEVE_YAW[0]))
     for h in front:
         _, y, z = h["opening"]
         cut.append(sleeve_teardrop((x_face - 1.0, y, z), (seat_f + 1.0, y, z), R_SLEEVE_FRONT[0], SLEEVE_TEAR_TOP))
+        if PLATE_X[1] - seat_f > 1e-3:   # the head's counterbore from the plate's face down to the sleeve's end
+            cut.append(K.cyl((seat_f - 0.001, y, z), (PLATE_X[1] + 1.0, y, z), st["head_types"]["ISO 7380-1"]["M2"]["dk"] / 2 + 0.25))
         new_sleeves.append(K.sleeve((x_face, y, z), (seat_f, y, z), *R_SLEEVE_FRONT).wrapped)
         bores.append(((x_face, y, z), (seat_f, y, z), R_SLEEVE_FRONT[0]))
     P = K.largest(K.boolean("cut", P, cut + [_b(t) for t in arm_post]))
