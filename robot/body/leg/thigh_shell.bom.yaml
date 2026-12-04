@@ -438,29 +438,51 @@ parts:
   generator: thigh-shell
   section: Hip
 - match:
-  - L_Thigh_carrier_shell_thigh_front_1_M3x16_countersunk
-  - L_Thigh_carrier_shell_thigh_front_2_M3x16_countersunk
-  - R_Thigh_carrier_shell_thigh_front_1_M3x16_countersunk
-  - R_Thigh_carrier_shell_thigh_front_2_M3x16_countersunk
+  - L_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
+  - L_Thigh_rear_carrier_shell_thigh_back_2_M3x6_button
+  - R_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
+  - R_Thigh_rear_carrier_shell_thigh_back_2_M3x6_button
   kind: hardware
-  line: hw:M3-x-16-ISO-10642
-  name: M3 x 16 ISO 10642
+  line: hw:M3-x-6-ISO-7380-1
+  name: M3 x 6 ISO 7380-1
   make_buy: buy
   quantity: 4
   spec:
     kind: screw
     thread: M3
     family: M
-    length_mm: 16.0
-    standard: ISO 10642
-    head_dia_mm: 6.72
-    head_height_mm: 1.86
-    label: M3 x 16 ISO 10642
+    length_mm: 6.0
+    standard: ISO 7380-1
+    head_dia_mm: 5.7
+    head_height_mm: 1.65
+    label: M3 x 6 ISO 7380-1
   supplier: unknown
-  part_number: M3 x 16 ISO 10642
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
-    form. Supplier: no repo source (unknown).'
+  part_number: M3 x 6 ISO 7380-1
+  notes: 'Standard part: the designation is the part number (ISO 7380-1 button head on a shop sleeve, owner 2026-12-04). Supplier: no repo source (unknown).'
+  generator: thigh-shell
+  section: Hip
+- match:
+  - L_Thigh_carrier_shell_thigh_front_1_M3x8_button
+  - L_Thigh_carrier_shell_thigh_front_2_M3x8_button
+  - R_Thigh_carrier_shell_thigh_front_1_M3x8_button
+  - R_Thigh_carrier_shell_thigh_front_2_M3x8_button
+  kind: hardware
+  line: hw:M3-x-8-ISO-7380-1
+  name: M3 x 8 ISO 7380-1
+  make_buy: buy
+  quantity: 4
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    length_mm: 8.0
+    standard: ISO 7380-1
+    head_dia_mm: 5.7
+    head_height_mm: 1.65
+    label: M3 x 8 ISO 7380-1
+  supplier: unknown
+  part_number: M3 x 8 ISO 7380-1
+  notes: 'Standard part: the designation is the part number (ISO 7380-1 button head on a shop sleeve, owner 2026-12-04). Supplier: no repo source (unknown).'
   generator: thigh-shell
   section: Hip
 - match:
@@ -485,58 +507,6 @@ parts:
     label: M3 hex nut ISO 4032
   supplier: unknown
   part_number: M3 hex nut ISO 4032
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
-    form. Supplier: no repo source (unknown).'
-  generator: thigh-shell
-  section: Hip
-- match:
-  - L_Thigh_rear_carrier_shell_thigh_back_1_M3x12_countersunk
-  - R_Thigh_rear_carrier_shell_thigh_back_1_M3x12_countersunk
-  kind: hardware
-  line: hw:M3-x-12-ISO-10642
-  name: M3 x 12 ISO 10642
-  make_buy: buy
-  quantity: 2
-  spec:
-    kind: screw
-    thread: M3
-    family: M
-    length_mm: 12.0
-    standard: ISO 10642
-    head_dia_mm: 6.72
-    head_height_mm: 1.86
-    label: M3 x 12 ISO 10642
-  supplier: unknown
-  part_number: M3 x 12 ISO 10642
-  material: ISO 10642 M3x12 (hex socket countersunk, head flush with the shell skin) into the ISO 4032 M3 nut in the Stage 4 post; head dk 6.72
-    (theoretical) x k 1.86, shank dia 3, 0.5 mm point (envelope)
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
-    form. Supplier: no repo source (unknown).'
-  generator: thigh-shell
-  section: Hip
-- match:
-  - L_Thigh_rear_carrier_shell_thigh_back_2_M3x10_countersunk
-  - R_Thigh_rear_carrier_shell_thigh_back_2_M3x10_countersunk
-  kind: hardware
-  line: hw:M3-x-10-ISO-10642
-  name: M3 x 10 ISO 10642
-  make_buy: buy
-  quantity: 2
-  spec:
-    kind: screw
-    thread: M3
-    family: M
-    length_mm: 10.0
-    standard: ISO 10642
-    head_dia_mm: 6.72
-    head_height_mm: 1.86
-    label: M3 x 10 ISO 10642
-  supplier: unknown
-  part_number: M3 x 10 ISO 10642
-  material: ISO 10642 M3x10 (hex socket countersunk, head sunk 2.0 mm under the shell skin in a counterbore, the skin slopes over the head) into the ISO 4032 M3 nut in the Stage 4 post; head dk 6.72
-    (theoretical) x k 1.86, shank dia 3, 0.5 mm point (envelope)
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
@@ -694,7 +664,7 @@ assembly:
       rear posts'
   - id: right_leg:s019
     subassembly: right_leg
-    screw: R_Thigh_rear_carrier_shell_thigh_back_1_M3x12_countersunk
+    screw: R_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
     with:
     - R_Thigh_rear_carrier_shell_thigh_back_1_nut
     direction: screw axis
@@ -704,7 +674,7 @@ assembly:
     derived: 1 screw(s) whose touched chain parts are all placed after R_thigh_shell_back; driver path vs placed parts
   - id: right_leg:s020
     subassembly: right_leg
-    screw: R_Thigh_rear_carrier_shell_thigh_back_2_M3x10_countersunk
+    screw: R_Thigh_rear_carrier_shell_thigh_back_2_M3x6_button
     with:
     - R_Thigh_rear_carrier_shell_thigh_back_2_nut
     direction: screw axis
@@ -727,7 +697,7 @@ assembly:
     derived: 'hip order (lead 2026-11-20, roll-flip designer): the front half with its pressed boss sleeves along +y onto the front posts'
   - id: right_leg:s022
     subassembly: right_leg
-    screw: R_Thigh_carrier_shell_thigh_front_1_M3x16_countersunk
+    screw: R_Thigh_carrier_shell_thigh_front_1_M3x8_button
     with:
     - R_Thigh_carrier_shell_thigh_front_1_nut
     direction: screw axis
@@ -737,7 +707,7 @@ assembly:
     derived: 1 screw(s) whose touched chain parts are all placed after R_thigh_shell_front; driver path vs placed parts
   - id: right_leg:s023
     subassembly: right_leg
-    screw: R_Thigh_carrier_shell_thigh_front_2_M3x16_countersunk
+    screw: R_Thigh_carrier_shell_thigh_front_2_M3x8_button
     with:
     - R_Thigh_carrier_shell_thigh_front_2_nut
     direction: screw axis
@@ -761,7 +731,7 @@ assembly:
       with its pressed boss sleeves along -y onto the rear posts'
   - id: left_leg:s019
     subassembly: left_leg
-    screw: L_Thigh_rear_carrier_shell_thigh_back_1_M3x12_countersunk
+    screw: L_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
     with:
     - L_Thigh_rear_carrier_shell_thigh_back_1_nut
     direction: screw axis
@@ -772,7 +742,7 @@ assembly:
       path vs placed parts'
   - id: left_leg:s020
     subassembly: left_leg
-    screw: L_Thigh_rear_carrier_shell_thigh_back_2_M3x10_countersunk
+    screw: L_Thigh_rear_carrier_shell_thigh_back_2_M3x6_button
     with:
     - L_Thigh_rear_carrier_shell_thigh_back_2_nut
     direction: screw axis
@@ -797,7 +767,7 @@ assembly:
       boss sleeves along +y onto the front posts'
   - id: left_leg:s022
     subassembly: left_leg
-    screw: L_Thigh_carrier_shell_thigh_front_1_M3x16_countersunk
+    screw: L_Thigh_carrier_shell_thigh_front_1_M3x8_button
     with:
     - L_Thigh_carrier_shell_thigh_front_1_nut
     direction: screw axis
@@ -808,7 +778,7 @@ assembly:
       path vs placed parts'
   - id: left_leg:s023
     subassembly: left_leg
-    screw: L_Thigh_carrier_shell_thigh_front_2_M3x16_countersunk
+    screw: L_Thigh_carrier_shell_thigh_front_2_M3x8_button
     with:
     - L_Thigh_carrier_shell_thigh_front_2_nut
     direction: screw axis
@@ -834,7 +804,7 @@ study:
   title: Hip & thigh redesign · work in progress (2026-12-04)
   workspace: Body
   summary: 'Work in progress on the thigh after the owner''s notes of 2026-12-04, not on main: Stage 4 without the inboard plate fins and with a 3 mm outboard wall; the thigh shell fitted tight round what it covers, its top edge sized to the library poses with two straight slots for the Stage 5 arms; shop-size sleeves and button heads on the hip and thigh shells.'
-  maturity: 'Interim CAD from the hip-sleeves worktree for the owner to mark up (round 2, level rim z 200, squared arm slots, front and back straight up, inboard S to the roll servo); no design checks run on it yet.'
+  maturity: 'Interim CAD from the hip-sleeves worktree for the owner to mark up (round 3, rim z 200 lowered to 190-197 along the front, squared arm slots, front and back straight up, a clean S on both sides); no design checks run on it yet.'
   limitations: 'Not checked. Collisions with the neighbours over the library poses are measured apart and go to the owner as renders.'
   cad:
     label: Complete body with the thigh redesign (work in progress)
@@ -929,9 +899,13 @@ config:
     unit: mm/mm
     doc: "mm of height per mm along the edge (was 0.35; 0.7 since 2026-11-26 with the spline edge and its curvature limit TOP_EDGE_CURV)"
   TOP_RIM_Z:
-    value: 200.0
+    value: [[-180.0, 200.0], [-150.0, 192.0], [-120.0, 190.0], [-90.0, 191.5], [-60.0, 194.0], [-30.0, 197.0], [0.0, 200.0], [60.0, 200.0], [90.0, 200.0], [120.0, 200.0], [150.0, 200.0]]
     unit: mm (z)
     doc: 'Level top rim of the thigh shell (owner 2026-12-04: the curved top edge gone, the shell high all round, the Stage 5 arms in squared slots; at the roll servo''s top, z 200.1). The sweeps no longer set the edge; collisions with the neighbours go to the owner as renders.'
+  SIDE_S:
+    value: {inboard: [17.8, 40.0, 150.0, 186.0], outboard: [86.2, 72.0, 155.0, 190.0]}
+    unit: 'mm [x at the bottom, x at the top, z where the S starts, z where it ends] of the outer skin'
+    doc: 'Owner 2026-12-04: both sides go straight up from the bottom, one clean S (C2 smootherstep), and straight up again: inboard to the roll servo''s side (x 43.6 less gap and wall), outboard to the roll servo''s outboard end and Stage 4''s 3 mm wall; the bottom keeps the shin covers'' outline (LOW_X).'
   TOP_EDGE_KNOTS:
     value: [-180.0, -157.5, -135.0, -112.5, -90.0, -67.5, -45.0, -22.5, 0.0, 22.5, 45.0, 67.5, 90.0, 112.5, 135.0, 157.5]
     unit: deg

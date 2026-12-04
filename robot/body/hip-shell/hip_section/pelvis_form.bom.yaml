@@ -333,31 +333,27 @@ parts:
   generator: hip-pieces
   section: Hip
 - match:
-  - R_hip_cheek_mount_front_M3x10_countersunk
-  - R_hip_cheek_mount_back_M3x10_countersunk
-  - L_hip_cheek_mount_front_M3x10_countersunk
-  - L_hip_cheek_mount_back_M3x10_countersunk
+  - L_hip_cheek_mount_back_M3x8_countersunk
+  - L_hip_cheek_mount_front_M3x8_countersunk
+  - R_hip_cheek_mount_back_M3x8_countersunk
+  - R_hip_cheek_mount_front_M3x8_countersunk
   kind: hardware
-  line: hw:M3-x-10-ISO-10642
-  name: M3 x 10 ISO 10642
+  line: hw:M3-x-8-ISO-7380-1
+  name: M3 x 8 ISO 7380-1
   make_buy: buy
   quantity: 4
   spec:
     kind: screw
     thread: M3
     family: M
-    length_mm: 10.0
-    standard: ISO 10642
-    head_dia_mm: 6.72
-    head_height_mm: 1.86
-    label: M3 x 10 ISO 10642
+    length_mm: 8.0
+    standard: ISO 7380-1
+    head_dia_mm: 5.7
+    head_height_mm: 1.65
+    label: M3 x 8 ISO 7380-1
   supplier: unknown
-  part_number: M3 x 10 ISO 10642
-  material: 'ISO 10642 M3x10 (hex socket countersunk) from below, head flush with the hip piece''s ceiling underside, through the 304 sleeve
-    in the piece''s boss into the ISO 4032 M3 nut in the yaw-to-pitch bracket''s arm (pelvis_form.py mount_hardware: stack 6.24 / 6.40 mm,
-    engagement 3.26 / 3.10 mm against the 2.4 mm nut, tip 0.44 / 0.60 mm under the arm''s top; front / back)'
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). Supplier: no repo source (unknown).'
+  part_number: M3 x 8 ISO 7380-1
+  notes: 'Standard part: the designation is the part number (ISO 7380-1 button head on a shop sleeve, owner 2026-12-04). Supplier: no repo source (unknown).'
   generator: hip-pieces
   section: Hip
 - match:
@@ -663,27 +659,32 @@ parts:
     saddle ribs and the cradle by contact (a cell takes no screw): the one contact-only break point from this half (3 parts beyond).'
   generator: pelvis-core
   section: Torso
-- match: pelvis_core_mount_*_countersunk
+- match:
+  - pelvis_core_mount_L_back_low_M3x8_countersunk
+  - pelvis_core_mount_L_back_up_M3x8_countersunk
+  - pelvis_core_mount_L_front_low_M3x8_countersunk
+  - pelvis_core_mount_L_front_up_M3x8_countersunk
+  - pelvis_core_mount_R_back_low_M3x8_countersunk
+  - pelvis_core_mount_R_back_up_M3x8_countersunk
+  - pelvis_core_mount_R_front_low_M3x8_countersunk
+  - pelvis_core_mount_R_front_up_M3x8_countersunk
   kind: hardware
-  line: hw:M3-x-10-ISO-10642
-  name: M3 x 10 ISO 10642
+  line: hw:M3-x-8-ISO-7380-1
+  name: M3 x 8 ISO 7380-1
   make_buy: buy
   quantity: 8
   spec:
     kind: screw
     thread: M3
     family: M
-    length_mm: 10.0
-    standard: ISO 10642
-    head_dia_mm: 6.72
-    head_height_mm: 1.86
-    label: M3 x 10 ISO 10642
+    length_mm: 8.0
+    standard: ISO 7380-1
+    head_dia_mm: 5.7
+    head_height_mm: 1.65
+    label: M3 x 8 ISO 7380-1
   supplier: unknown
-  part_number: M3 x 10 ISO 10642
-  material: 'ISO 10642 M3x10 (hex socket countersunk), head flush in its well on the core half''s skin, through the 304 sleeve in the half''s
-    boss and the post''s own 2 mm sleeve into the ISO 4032 M3 nut in the spine chassis''s post (pelvis_form.py _core_hardware: head top
-    -> nut seat 7.0 mm, engagement 2.5 mm through the 2.4 mm nut)'
-  notes: 'Standard part: the designation is the part number. Supplier: no repo source (unknown).'
+  part_number: M3 x 8 ISO 7380-1
+  notes: 'Standard part: the designation is the part number (ISO 7380-1 button head on a shop sleeve, owner 2026-12-04). Supplier: no repo source (unknown).'
   generator: pelvis-core
   section: Torso
 - match: pelvis_core_mount_*_nut
@@ -769,8 +770,8 @@ assembly:
       separate part step for them measured nothing: hardware goes in `with`).'
   - id: final_body:s021
     subassembly: final_body
-    screw: [pelvis_core_mount_R_back_low_M3x10_countersunk, pelvis_core_mount_L_back_low_M3x10_countersunk, pelvis_core_mount_R_back_up_M3x10_countersunk,
-      pelvis_core_mount_L_back_up_M3x10_countersunk]
+    screw: [pelvis_core_mount_R_back_low_M3x8_countersunk, pelvis_core_mount_L_back_low_M3x8_countersunk, pelvis_core_mount_R_back_up_M3x8_countersunk,
+      pelvis_core_mount_L_back_up_M3x8_countersunk]
     direction: screw axis
     after: [final_body:p020]
     status: designer
@@ -788,8 +789,8 @@ assembly:
       its own step final_body:p008 after the screws, robot/body/assembly/held_parts.bom.yaml, is gone).'
   - id: final_body:s023
     subassembly: final_body
-    screw: [pelvis_core_mount_R_front_low_M3x10_countersunk, pelvis_core_mount_L_front_low_M3x10_countersunk, pelvis_core_mount_R_front_up_M3x10_countersunk,
-      pelvis_core_mount_L_front_up_M3x10_countersunk]
+    screw: [pelvis_core_mount_R_front_low_M3x8_countersunk, pelvis_core_mount_L_front_low_M3x8_countersunk, pelvis_core_mount_R_front_up_M3x8_countersunk,
+      pelvis_core_mount_L_front_up_M3x8_countersunk]
     direction: screw axis
     after: [final_body:p022]
     status: designer
@@ -818,7 +819,7 @@ assembly:
     derived: 'mirror of right_leg:p040 (R_ <-> L_, x negated)'
   - id: right_leg:s064
     subassembly: right_leg
-    screw: [R_hip_cheek_mount_front_M3x10_countersunk, R_hip_cheek_mount_back_M3x10_countersunk]
+    screw: [R_hip_cheek_mount_front_M3x8_countersunk, R_hip_cheek_mount_back_M3x8_countersunk]
     with: [R_hip_cheek_mount_front_nut, R_hip_cheek_mount_back_nut]
     direction: screw axis
     after: [right_leg:p040]
@@ -831,7 +832,7 @@ assembly:
       so the piece comes off only with the leg off, as it goes on.'
   - id: left_leg:s064
     subassembly: left_leg
-    screw: [L_hip_cheek_mount_front_M3x10_countersunk, L_hip_cheek_mount_back_M3x10_countersunk]
+    screw: [L_hip_cheek_mount_front_M3x8_countersunk, L_hip_cheek_mount_back_M3x8_countersunk]
     with: [L_hip_cheek_mount_front_nut, L_hip_cheek_mount_back_nut]
     direction: screw axis
     after: [left_leg:p040]

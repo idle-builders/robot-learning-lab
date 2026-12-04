@@ -1382,8 +1382,8 @@ def mount_rows(q, heads):
         for h in hw:
             s, p = h["site"], h["plan"]
             lbl = f"M{th[1:]}x{p['length_mm']:g}"
-            sn = f"{side}_hip_cheek_mount_{s['name']}_{lbl}_countersunk"
-            row(sn, mir(h["screw"]), link, role="fastener_proxy", bom_group=f"{side}_hip_cheek_mount_{lbl}_countersunk", color=[195, 204, 214, 255],
+            sn = f"{side}_hip_cheek_mount_{s['name']}_{lbl}_button"
+            row(sn, mir(h["screw"]), link, role="fastener_proxy", bom_group=f"{side}_hip_cheek_mount_{lbl}_button", color=[195, 204, 214, 255],
                 material=f"{hs} {lbl} (hex socket countersunk, head flush with the hip piece's ceiling underside) through the sleeve in the piece's "
                          f"boss into the {ns} {th} nut in the yaw-to-pitch bracket's arm",
                 screw_plan=dict(hole_id=f"{piece[key]} {s['name']} mount: nut in the {side}_hip_yaw_to_pitch_combined arm", thread_label=th,
@@ -2027,7 +2027,7 @@ def step_pelvis_core(args):
             if s["half"] != half:
                 continue
             lbl = f"M{th[1:]}x{p['length_mm']:g}"
-            row(f"pelvis_core_mount_{s['name']}_{lbl}_countersunk", h["screw"], role="fastener_proxy", bom_group=f"pelvis_core_mount_{lbl}_countersunk",
+            row(f"pelvis_core_mount_{s['name']}_{lbl}_button", h["screw"], role="fastener_proxy", bom_group=f"pelvis_core_mount_{lbl}_button",
                 color=[195, 204, 214, 255],
                 material=f"{hs} {lbl} (hex socket countersunk, head flush in its well on the {names[half]} skin) through the sleeve in the half's "
                          f"boss into the {ns} {th} nut in the spine chassis's post",

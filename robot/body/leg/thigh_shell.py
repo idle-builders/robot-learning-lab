@@ -177,6 +177,7 @@ def _spline_basis(zk, z, nu=0):
 # n_back) keeps the spline: the back's lower edge stays near z 150, where the shin back cover meets it at full flexion. The
 # approved upper skin (SURF, 25 values) is unchanged above z 171 (sides) / 166 (front); 5 values more for the lower section.
 LOW_Z_BOT = CFG["LOW_Z_BOT"]
+SIDE_S = CFG.get("SIDE_S")                 # {inboard: [x_bottom, x_top, z0, z1], outboard: [...]} or None
 LOW_X = [17.8, 86.2]                 # outer x extents at the bottom (shin covers' outer outline at z 114: 17.78 .. 86.16)
 LOW_FRONT_Z = CFG["LOW_FRONT_Z"]
 LOW_FRONT = dict(b_front=23.19, n=2.73)
@@ -220,11 +221,26 @@ def lower_section(z, P, surf=None):
     return P
 
 
+def side_s(z):
+    """Outer x extents (inboard, outboard) at heights z from SIDE_S (owner 2026-12-04: each side straight up from the bottom,
+    one clean S, straight up again): x_bottom up to z0, a C2 smootherstep to x_top at z1, x_top above."""
+    z = np.asarray(z, float); out = []
+    for k in ("inboard", "outboard"):
+        xb, xt, z0, z1 = SIDE_S[k]
+        s = np.clip((z - z0) / (z1 - z0), 0.0, 1.0)
+        out.append(xb + (xt - xb) * s ** 3 * (10 - 15 * s + 6 * s * s))
+    return out
+
+
 def surface(z, surf=None, nu=0, lower=True):
     """Ring parameters (cx, cy, a, b_front, b_back, n, n_back) of the outer skin at heights z (rows); lower=False (or a
-    derivative, nu > 0) gives the spline alone."""
+    derivative, nu > 0) gives the spline alone. With SIDE_S the side extents (cx, a) are the clean S of side_s."""
     P = _spline_rings(z, surf, nu)
-    return lower_section(z, P, surf) if lower and nu == 0 else P
+    P = lower_section(z, P, surf) if lower and nu == 0 else P
+    if SIDE_S and nu == 0:
+        x0, x1 = side_s(z)
+        P = P.copy(); P[:, 0], P[:, 2] = (x0 + x1) / 2.0, (x1 - x0) / 2.0
+    return P
 
 
 def ring_params():
@@ -324,7 +340,7 @@ def fit_surface():
     body = kit.base(R.VARIANT)
     E = dict(np.load(OUT / "thigh_shell_edges.npz"))
     if TOP_RIM_Z:              # the skin holds what it covers up to the level rim
-        E["zt"] = np.full(len(E["th"]), float(TOP_RIM_Z))
+        E["zt"] = rim_z(E["th"])
     Q = requirement(body, E)
     zz = np.arange(SURF_Z[0], SURF_Z[1] + 0.1, 1.0); th = np.linspace(-np.pi, np.pi, 72, endpoint=False)
     zb = np.interp(th, E["th"], E["zb"], period=2 * np.pi); zt = np.interp(th, E["th"], E["zt"], period=2 * np.pi)
@@ -545,7 +561,7 @@ def arm_slots(body, tube, sweep=None):
             hit = kit.tm(sw ^ tube ^ half)
             if len(hit.faces) == 0:
                 continue
-            z0 = float(hit.vertices[:, 2].min())
+            z0 = float(hit.vertices[:, 2].min()) - CLEAR      # the arm's lowest point in the wall, less the edge clearance
             out.append(kit.mf(trimesh.creation.box(bounds=[[xa, y0, z0], [xb, y1, 400]])))
             rep.append(dict(side=side, y_band=[round(y0, 2), round(y1, 2)], floor_z=round(z0, 2)))
     return out, rep
@@ -1124,6 +1140,16 @@ def hip_clear_req(body, tube):
     return req, rep
 
 
+def rim_z(th):
+    """Top rim height per angle (rad): TOP_RIM_Z a number (level) or [[deg, z], ...] knots of one periodic cubic spline."""
+    from scipy.interpolate import CubicSpline
+    if not isinstance(TOP_RIM_Z, (list, tuple)):
+        return np.full(len(th), float(TOP_RIM_Z))
+    k = np.array(sorted(TOP_RIM_Z), float)
+    d, z = np.r_[k[:, 0], k[0, 0] + 360.0], np.r_[k[:, 1], k[0, 1]]
+    return CubicSpline(d, z, bc_type="periodic")(np.mod(np.degrees(th) - d[0], 360.0) + d[0])
+
+
 def edge_cut(body, tube, stations_, covers):
     """Top and bottom cutters for the tube, and a report of what set them. stations_ = (angles, heights, outer and inner
     radius grids) of the skin; covers = the shin covers the knee edge keeps COVER_GAP from (shin frame meshes)."""
@@ -1140,7 +1166,7 @@ def edge_cut(body, tube, stations_, covers):
     _, dsdth = edge_shape(th0, np.zeros(EDGE_NTH))
     if TOP_RIM_Z:              # owner 2026-12-04: a level rim, the arms in squared slots; no edge from the sweeps
         th = (np.arange(EDGE_NTH) + 0.5) / EDGE_NTH * 2 * np.pi - np.pi
-        zt, kv = np.full(EDGE_NTH, float(TOP_RIM_Z)), [float(TOP_RIM_Z)]
+        zt, kv = rim_z(th), TOP_RIM_Z
     elif TOP_EDGE_KNOTS:
         th, zt, kv = spline_edge(req_t, TOP_EDGE_KNOTS, dsdth, TOP_EDGE_CURV, TOP_SLOPE_MAX, peak=TOP_PEAK_CAP, dip=TOP_DIP_CAP)
     else:
