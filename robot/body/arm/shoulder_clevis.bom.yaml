@@ -1201,7 +1201,7 @@ study:
   workspace: Body
   summary: 'STS3250 servos at shoulder and elbow. Blue U (pitch link) and green U (roll link) hold the roll servo on both faces, rounded by
     construction; stage 3 is a design-kit Y (hub on the yaw horn, fork gripping the elbow servo on both sides). FEM recovery 4 kg x 1.5 g
-    PAHT-CF, strength ratio min: blue U 1.28, stage 3 6.1, green U 8.91 (re-run pending).'
+    PAHT-CF, strength ratio min: blue U 1.28, stage 3 6.1, green U 9.57.'
   maturity: CAD with the shared checks (motion, print rules, screws, assembly, envelope FEM). Blue and green U are PAHT-CF only. Not printed,
     not loaded, robot model not updated.
   observation: 'The shoulder and elbow use STS3250 servos. The blue U on the pitch link grips the roll horn and the roll idler; the roll
@@ -1211,11 +1211,11 @@ study:
     arm with 2 x M2x8), hidden inside the lower arm cover. Every sleeve and spacer is a shop size.'
   measurements: 'FEM over the arm load envelope (10109 wrenches, push cone), R side, PAHT-CF, worst first. Blue U: recovery 4 kg x 1.5 g
     strength ratio min 1.28, layer ratio 2.24, p99 68.8 MPa, displacement 3.58 mm; support 4 kg x 1 g 1.92; manipulation 5.11. Stage 3:
-    recovery 6.1 (layer 15.81, displacement 0.36 mm); support 7.12. Green U: recovery 8.91 (layer 12.85, displacement 0.08 mm); support
-    11.08 — from the run before the plate bottom moved 0.35 mm; re-run pending (label slv-u-fem2). Roll servo snap into the blue U: 0.8 mm.'
+    recovery 6.1 (layer 15.81, displacement 0.36 mm); support 7.12. Green U: recovery 9.57 (layer 13.82, displacement 0.08 mm); support
+    11.90; manipulation 29.1 (label slv-u-fem2). Roll servo snap into the blue U: 0.8 mm.'
   limitations: 'Linear static FEM of each printed part alone (servo cases and horns rigid at the sleeve patches). The blue U is the weakest
     connector (1.28 in recovery). Open: blue U idler screws reach 2.0 mm into the 2.1 mm idler thread; one driver path at the spine is blocked; stage 3 prints with
-    support; the green U re-run is pending; the lower cover''s sleeves are hard to press in. Robot model (URDF) and controller not updated.
+    support; the lower cover''s sleeves are hard to press in. Robot model (URDF) and controller not updated.
     Nothing printed or loaded.'
   scope:
     parts:
