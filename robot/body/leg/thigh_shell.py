@@ -1166,7 +1166,7 @@ def edge_cut(body, tube, stations_, covers):
     _, dsdth = edge_shape(th0, np.zeros(EDGE_NTH))
     if TOP_RIM_Z:              # owner 2026-12-04: a level rim, the arms in squared slots; no edge from the sweeps
         th = (np.arange(EDGE_NTH) + 0.5) / EDGE_NTH * 2 * np.pi - np.pi
-        zt, kv = rim_z(th), TOP_RIM_Z
+        zt, kv = rim_z(th), [float(v) for v in np.ravel(TOP_RIM_Z)]
     elif TOP_EDGE_KNOTS:
         th, zt, kv = spline_edge(req_t, TOP_EDGE_KNOTS, dsdth, TOP_EDGE_CURV, TOP_SLOPE_MAX, peak=TOP_PEAK_CAP, dip=TOP_DIP_CAP)
     else:
