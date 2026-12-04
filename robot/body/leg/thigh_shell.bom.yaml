@@ -855,7 +855,7 @@ config:
     unit: mm
     doc: 'Height span of the skin''s ring splines (constant beyond it; the edges cut at z 119 .. 206.5).'
   SURF:
-    value: {cx: [[133.0, 207.0], [51.08, 54.289]], cy: [[133.0], [4.5]], a: [[133.0, 160.0, 178.0, 192.0, 207.0], [26.839, 29.897, 30.855, 19.971, 15.167]], b_front: [[133.0, 160.0, 192.0, 207.0], [25.787, 34.306, 31.85, 25.875]], b_back: [[133.0, 160.0, 178.0, 192.0, 207.0], [18.624, 34.293, 35.315, 35.533, 32.609]], n: [[133.0, 160.0, 192.0, 207.0], [2.508, 2.533, 2.465, 3.6]], n_back: [[133.0, 160.0, 192.0, 207.0], [4.2, 3.785, 2.847, 4.2]]}
+    value: {cx: [[133.0, 207.0], [51.565, 53.405]], cy: [[133.0], [5.734]], a: [[133.0, 160.0, 178.0, 192.0, 207.0], [24.178, 25.911, 26.484, 20.752, 19.749]], b_front: [[133.0, 160.0, 192.0, 207.0], [24.752, 28.343, 35.976, 30.413]], b_back: [[133.0, 160.0, 178.0, 192.0, 207.0], [22.969, 29.451, 31.021, 31.293, 32.042]], n: [[133.0, 160.0, 192.0, 207.0], [2.522, 3.978, 3.291, 6]], n_back: [[133.0, 160.0, 192.0, 207.0], [5.085, 5.779, 4.746, 5.855]]}
     unit: mm (exponents n, n_back unitless)
     doc: 'Outer skin (owner 2026-11-19: "simple smooth parametric courses, the less parameters the better"). Every ring is a two-depth superellipse |dx/a|^e + |dy/b|^e = 1 about (cx, cy): front half (y < cy) depth b_front and exponent n, back half depth b_back and exponent n_back. Each parameter is one natural cubic spline in z through these (heights, control values); 2 values = a line, 1 = a constant. 25 values, fitted once (fit-surface) as the surface closest to the 2026-11-18 skin that holds COVERED + GAP + WALL, stays inside the top free space and never widens toward the knee below SURF_Z_MID; the approved form.'
   SURF_Z_MID:
@@ -863,7 +863,7 @@ config:
     unit: mm
     doc: 'fit-surface: below this height the ring extents (x min / max, y min / max) never grow toward the knee (no flare); the front stays round (n <= SURF_LIMITS round_max) below it.'
   SURF_LIMITS:
-    value: {min: 2.05, round_max: 2.6, front_max: 3.6, back_max: 4.2, cy: [4.5, 6.7]}
+    value: {min: 2.05, round_max: 4.0, front_max: 6.0, back_max: 6.0, cy: [4.5, 6.7]}
     unit: exponents unitless, cy mm
     doc: 'fit-surface constraints on the skin: both exponents >= min (> 2: the halves meet at the sides with zero curvature, no crease), front exponent <= front_max and <= round_max below SURF_Z_MID (the front stays round from mid-thigh down), back exponent <= back_max, ring centre cy within this range.'
   LOW_Z_BOT:

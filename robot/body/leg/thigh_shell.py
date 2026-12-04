@@ -356,12 +356,22 @@ def fit_surface():
     if L0 > 1.0:     # a covered part reaches outside today's skin: SLSQP starts infeasible (2026-11-20: it then ran away)
         Lq = lev(v, slice(None)); jq = int(np.argmax(Lq))
         print(f"start: max level {L0:.4f} > 1 at {np.round(Q[jq], 1)} ({int((Lq > 1).sum())} requirement points outside)", flush=True)
+    if L0 > 1.0:     # start from a feasible skin: grow the half-widths until it holds every requirement point
+        grow = np.zeros_like(v)
+        for k in ("a", "b_front", "b_back"):
+            grow[sizes[RING.index(k)]:sizes[RING.index(k) + 1]] = 1.0
+        for _ in range(40):
+            v = v + 0.5 * grow
+            if lev(v, slice(None)).max() <= 1.0:
+                break
+        print(f"feasible start: half-widths grown {float(np.max(np.abs(v - v0))):.1f} mm, max level {lev(v, slice(None)).max():.4f}", flush=True)
     act = lev(v, slice(None)) > 0.85
     for _ in range(4):
         m = np.nonzero(act)[0]
         r = minimize(obj, v, method="SLSQP", options=dict(maxiter=300, ftol=1e-7),
                      constraints=[dict(type="ineq", fun=lambda v, m=m: 1.0 - lev(v, m)), dict(type="ineq", fun=mono),
-                                  dict(type="ineq", fun=bounds), dict(type="ineq", fun=free)])
+                                  dict(type="ineq", fun=bounds)])   # no top free-space constraint since 2026-12-04: the
+                                  # build sets the top edge from the new skin (it no longer has to keep its height)
         v = r.x; L = lev(v, slice(None))
         print(f"{r.message}: mean sq radial change {r.fun:.3f} mm2, max level {L.max():.4f}", flush=True)
         if L.max() <= 1.0 + 1e-4:
