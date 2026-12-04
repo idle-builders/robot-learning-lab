@@ -299,7 +299,7 @@ def top_free_limit(body, th, zz, r_skin, z_top):
     to stay inside it so that the top edge keeps its height."""
     import trimesh
     clip = kit.mf(trimesh.creation.box(bounds=[[-100, -150, B.RF_AZ - B.RF_ROLL_HUB_R], [250, 150, 400]]))
-    free = (green_rim(body)[0] ^ clip) + yellow_sweep(body)
+    free = (green_rim(body)[0] ^ clip) + yellow_rest(body)
     m = kit.tm(free ^ kit.mf(trimesh.creation.box(bounds=[[-10, -50, zz[0] - 1], [120, 60, zz[-1] + 1]])))
     P = np.vstack([m.vertices, trimesh.sample.sample_surface(m, 600000, seed=3)[0]])
     d = P[:, :2] - CENTRE; r = np.hypot(d[:, 0], d[:, 1])
@@ -512,6 +512,41 @@ def cell_dent(body, th, zz, ro):
     return ro - dent, info
 
 
+def arm_bands():
+    """y bands of the Stage 5 arms (front, rear) grown by CLEAR: the shell's slots (owner 2026-12-04)."""
+    return [(B.RF_ARM_F[0] - B.RF_ARM_THICKEN - CLEAR, B.RF_ARM_F[2] + CLEAR), (B.RF_ARM_R[0] - CLEAR, B.RF_ARM_R[2] + B.RF_ARM_THICKEN + CLEAR)]
+
+
+def arm_slots(body, sweep=None):
+    """The two slots the Stage 5 arms swing in (owner 2026-12-04: "two straight cuts ... where the yellow connector slides
+    into", so the shell around them can stand higher): per arm band, the arm's swept (x, z) section and everything above it
+    (its hull with the same section lifted 200 mm), as a prism across the band: straight walls along y, open to the top."""
+    import trimesh
+    from shapely.geometry import MultiPoint
+    sw = kit.tm(yellow_sweep(body) if sweep is None else sweep)
+    out = []
+    for y0, y1 in arm_bands():
+        pts = []
+        for y in np.linspace(y0 + CLEAR, y1 - CLEAR, 5):
+            sec = sw.section(plane_origin=[0, y, 0], plane_normal=[0, 1, 0])
+            if sec is not None:
+                pts.append(sec.vertices[:, [0, 2]])
+        P = np.vstack(pts)
+        hull = MultiPoint(np.vstack([P, P + [0.0, 200.0]])).convex_hull
+        out.append(kit.mf(trimesh.creation.extrude_polygon(hull, y1 - y0).apply_transform(
+            np.array([[1, 0, 0, 0], [0, 0, -1, y1], [0, 1, 0, 0], [0, 0, 0, 1]], float))))
+    return out
+
+
+def yellow_rest(body):
+    """The yellow sweep outside the arm bands (the hub plate and neck): it still bounds the top edge."""
+    import trimesh
+    sw = yellow_sweep(body)
+    for y0, y1 in arm_bands():
+        sw = sw - kit.mf(trimesh.creation.box(bounds=[[-100, y0, 0], [250, y1, 400]]))
+    return sw
+
+
 def yellow_sweep(body):
     """Yellow pitch-to-roll part dilated by CLEAR, turned about the roll axis over ROLL_RANGE, in the thigh frame."""
     import manifold3d as M
@@ -571,6 +606,11 @@ def knee_pit(body):
                                       up_to_deg_above_back=int(bins[(env >= env.max() - 1.0)].max()))
 
 
+def hip_pitch_roll_pairs():
+    """The (pitch, roll) pairs of the hip design poses (hip_design_poses: the HIP_POSE_SET library poses), deg."""
+    return sorted({(round(float(q.get("R_hip_pitch", 0.0)), 1), round(float(q.get("R_hip_roll", 0.0)), 1)) for _, q in hip_design_poses()})
+
+
 def green_rim(body):
     """Top-rim cut {rho >= Rr(psi, y)} about the roll axis (psi from straight up, + outboard). Rr is the green connector's
     smallest distance from the roll axis at that angle and y over its pitch x roll sweep, less CLEAR, then lowered to a
@@ -579,23 +619,23 @@ def green_rim(body):
     import trimesh
     from scipy.ndimage import minimum_filter, gaussian_filter
     ps = np.arange(-180.0, 180.0, 1.0); ys = np.arange(-70.0, 70.01, 1.0)
-    rmin = np.full((len(ps), len(ys)), np.inf)
-    for n in TOP_PARTS:
-        m = R.closed(body, n)
-        V = np.vstack([m.vertices, trimesh.sample.sample_surface(m, 20000, seed=1)[0]])
-        for p in np.arange(PITCH_RANGE[0], PITCH_RANGE[1] + 0.1, 1.0):     # roll keeps rho and y; it only turns psi
+    pairs = hip_pitch_roll_pairs()                 # the design poses' (pitch, roll) pairs (owner M-386yga: library poses, not
+    spread = np.full((len(ps), len(ys)), 1e3)      # every pitch with every roll)
+    for p in sorted({a for a, _ in pairs}):
+        rmin = np.full((len(ps), len(ys)), np.inf)
+        for n in TOP_PARTS:
+            m = R.closed(body, n)
+            V = np.vstack([m.vertices, trimesh.sample.sample_surface(m, 20000, seed=1)[0]])
             T = _rel(body, body.parts[n]["owning_link"], dict(R_hip_pitch=p))
             Q = V @ T[:3, :3].T + T[:3, 3]
             dx, dz = Q[:, 0] - B.RF_AX, Q[:, 2] - B.RF_AZ
             i = np.round(np.degrees(np.arctan2(dx, dz)) + 180.0).astype(int) % len(ps)
             j = np.clip(np.round(Q[:, 1] - ys[0]).astype(int), 0, len(ys) - 1)
             np.minimum.at(rmin, (i, j), np.hypot(dx, dz))
-    # roll q turns psi by -q: q in ROLL_SWEEP spreads each angle over [psi - q_max, psi - q_min]; CLEAR spreads +-5 deg, +-CLEAR in y
-    lo, hi = -int(ROLL_SWEEP[1]) - 5, -int(ROLL_SWEEP[0]) + 5
-    big = np.where(np.isfinite(rmin), rmin, 1e3)
-    spread = np.full_like(big, 1e3)
-    for k in range(lo, hi + 1):
-        spread = np.minimum(spread, np.roll(big, k, axis=0))
+        big = np.where(np.isfinite(rmin), rmin, 1e3)
+        # roll q turns psi by -q (roll keeps rho and y): each of this pitch's rolls, CLEAR spreading +-5 deg, +-CLEAR in y
+        for k in sorted({int(round(-q)) + d for a, q in pairs if a == p for d in range(-5, 6)}):
+            spread = np.minimum(spread, np.roll(big, k, axis=0))
     w = int(np.ceil(CLEAR))
     Rr = np.minimum(minimum_filter(spread, size=(1, 2 * w + 1), mode="nearest") - CLEAR, RIM_R_MAX)
     for _ in range(4):                                             # slope limits (lower envelope): smooth ramps, no steps
@@ -1077,7 +1117,7 @@ def edge_cut(body, tube, stations_, covers):
     # arm hubs' bottom) it says nothing about the shell, so it is clipped there (the full check tests the real green parts)
     import trimesh
     clip = kit.mf(trimesh.creation.box(bounds=[[-100, -150, B.RF_AZ - B.RF_ROLL_HUB_R], [250, 150, 400]]))
-    top_free = (green_rim(body)[0] ^ clip) + yellow_sweep(body)
+    top_free = (green_rim(body)[0] ^ clip) + yellow_rest(body)         # the arms swing in their slots (arm_slots)
     req_t = _theta_extreme(tube ^ top_free, top=True)
     req_t = np.where(np.isnan(req_t), TOP_Z, np.minimum(req_t, TOP_Z))
     req_h, hip_rep = hip_clear_req(body, tube)
@@ -1194,6 +1234,10 @@ def build():
     cut, edge_info, edge_curves, z_e = edge_cut(body, tube, (th, zs, ro, ri), covers)
     print("edges", json.dumps(edge_info), flush=True)
     shell = tube - cut
+    slots = arm_slots(body)
+    for sl in slots:
+        shell = shell - sl
+    edge_info["arm_slots"] = [dict(y_band=[round(a, 2), round(b, 2)]) for a, b in arm_bands()]
     np.savez(OUT / "thigh_shell_edges.npz", **edge_curves)
     # how well the skin holds what it covers (GAP + WALL included), between the new edges
     L, margin = containment(requirement(body, edge_curves))

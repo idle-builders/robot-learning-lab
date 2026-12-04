@@ -1488,9 +1488,9 @@ config:
     unit: mm
     doc: Top (z) of the plates (the print bed, up -z); above the lower ear screws only the shell posts (top 176.3) and the key pocket walls need material; the end walls stop 1 mm under it.
   RF_OUT_WALL_X:
-    value: [68.6, 73.6]
+    value: [68.6, 71.6]
     unit: mm
-    doc: 'Outboard wall (x) on the case''s outboard end face (0.24 mm off it); the plates end in its outer face plane and the lateral knee wing''s bridge leaves it below.'
+    doc: 'Outboard wall (x) on the case''s outboard end face (0.24 mm off it), 3.0 mm thick (5.0 until 2026-12-04, owner: Stage 4 stood out too wide beside the shell); the plates end in its outer face plane and the lateral knee wing''s bridge leaves it below.'
   RF_IN_WALL_X:
     value: [40.4, 43.45]
     unit: mm

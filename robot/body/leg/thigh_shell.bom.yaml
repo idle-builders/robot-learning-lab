@@ -906,11 +906,11 @@ config:
     unit: part names (right leg)
     doc: 'Green parts above the thigh the top edge clears (green_rim).'
   TOP_PEAK_CAP:
-    value: 14.0
+    value: 60.0
     unit: mm
     doc: "mm a hill may rise above the edge's mean height. Was 4.5 (3 harmonics); 14.0 since 2026-11-26 with the spline edge (owner 18 / 19: the back and the front outside may come higher, the inboard stays low for the core's keel)"
   TOP_DIP_CAP:
-    value: 16.0
+    value: 60.0
     unit: mm
     doc: 'mm a valley (16.0 since 2026-11-26, spline edge: the inboard valley under the core keel) may sink below it (the yellow-arm valleys: wide and shallow). Was 5.0; 8.0 since 2026-11-25: the hip shell clearance (HIP_CLEAR) needs the inboard top down to about z 175.5 (core keel at the toes-in climb / wide squat, the hip piece''s inboard face at pitch +45); with 5.0 the cap pulled the whole edge down to that (front -90 deg 188.6 -> 176.0), with 8.0 one wide inboard valley takes it'
   TOP_SLOPE_MAX:

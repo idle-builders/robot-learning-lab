@@ -1325,15 +1325,19 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
 
     # 1. ear plates: XZ outline, the upper edge cut back under the swept Stage 5 arms (plan radius 2.5 there); the four
     #    corners square: the walls end in them (rounded with the part's 3D edges)
-    pl = Polygon((xp0, z0), (xp1, z0), (xp1, RF_PLATE_TOP), (xp0, RF_PLATE_TOP), align=None)
+    #    inboard the plates end on the medial end block's 45 deg slope and the inboard wall's outer face (owner 2026-12-04: the
+    #    plates' ends standing up inboard of the wall were two fins that kept the shell's inboard top away from the motor)
+    mb = rf_med_block_xz()
+    (xb_, zs_), (xw_, zw_) = mb[4], mb[3]
+    pl = Polygon((xp0, z0), (xp1, z0), (xp1, RF_PLATE_TOP), (xw_, RF_PLATE_TOP), (xw_, zw_), (xb_, zs_), align=None)
     pl_face = fillet_2d_face(max((pl - rf_yellow_keepout_xz()).clean().faces(), key=lambda f: f.area), 2.5,
-                             skip_xy=[(xp1, RF_PLATE_TOP), (xp0, RF_PLATE_TOP), (xp0, z0), (xp1, z0)])
+                             skip_xy=[(xp1, RF_PLATE_TOP), (xw_, RF_PLATE_TOP), (xw_, zw_), (xb_, zs_), (xp0, z0), (xp1, z0)])
     plate_f = extrude_xy_to_y(pl_face, yf_o, yf_in)
     # the rear plate reaches lower (RF_REAR_PLATE_Z0: nothing passes under it; the rear case-ear sleeves' press spacer annulus)
     z0r = RF_REAR_PLATE_Z0
-    plr = Polygon((xp0, z0r), (xp1, z0r), (xp1, RF_PLATE_TOP), (xp0, RF_PLATE_TOP), align=None)
+    plr = Polygon((xp0, z0r), (xp1, z0r), (xp1, RF_PLATE_TOP), (xw_, RF_PLATE_TOP), (xw_, zw_), (xb_, zs_), align=None)
     plr_face = fillet_2d_face(max((plr - rf_yellow_keepout_xz()).clean().faces(), key=lambda f: f.area), 2.5,
-                              skip_xy=[(xp1, RF_PLATE_TOP), (xp0, RF_PLATE_TOP), (xp0, z0r), (xp1, z0r)])
+                              skip_xy=[(xp1, RF_PLATE_TOP), (xw_, RF_PLATE_TOP), (xw_, zw_), (xb_, zs_), (xp0, z0r), (xp1, z0r)])
     plate_r = extrude_xy_to_y(plr_face, yr_in, yr_o)
 
     # 2. walls on the case's end faces (YZ outline, 1 mm into each plate, top 1 mm under the plates' top: off the bed next to
