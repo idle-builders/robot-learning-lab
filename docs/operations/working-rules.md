@@ -25,11 +25,11 @@ Every Idle task ends the same way (owner, 2026-12-04).
 
 1. Finish the work and set aside unrelated uncommitted changes. The review scope includes staged, unstaged and untracked files.
 2. From the checkout or worktree that holds the change, run `python3 infra/tools/codex_review.py TASK_ID [--note "what to look at first"]`. The command fetches the Idle brief and launches `codex exec` in the foreground. On `main` it reviews changes since `HEAD`. On another branch it reviews changes since the merge-base with `main`. Use `--base REV` to include task commits already on `main` or select a different starting point. If Idle CLI access is unavailable, pass the task brief already retrieved from Idle with `--brief-file PATH`.
-3. Codex applies in-scope fixes in the working tree and commits nothing. The command saves the Fixed, Left and Checked report in the main checkout at `.bookkeeping/reviews/TASK_ID-codex.md`. Read the report and inspect the edits, then keep, adjust or revert each fix. Commit, land the worktree if there is one, and submit the Idle task with an outcome that lists what Codex fixed and what it left. If a finding needs the owner, use the questionnaire or open a follow-up task and close this one.
+3. Codex applies in-scope fixes in the working tree and commits nothing. The command saves the Fixed, Left and Checked report in the main checkout at `.bookkeeping/reviews/TASK_ID-codex.md`. Read the report and inspect the edits, then keep, adjust or revert each fix. Commit and land the worktree if there is one. Move the Idle task to `submitted`, and Idle takes it to `verified`. Then close it with `python3 infra/tools/codex_review.py TASK_ID --close --outcome "what Codex fixed, what you kept or reverted, what was left"`. If a finding needs the owner, ask with the questionnaire or open a follow-up task, then close this one anyway.
 
 Run this command once per task, including tasks done by a Codex session. It launches a fresh Codex session and replaces the read-only `idle-reviewer`/`review` step of the Idle skills in this repository.
 
-For the working session to close the task, Idle's built-in `review` setting must be off. Idle then takes the submitted task to `done` after its configured checks. With that setting on, a verified task requires a different Idle actor to close it.
+Idle's `review: true` refuses a close from whoever did the work. The Codex round is that independent review, so `--close` records `reviewer/codex` as the closer (owner, 2026-12-04). It refuses when there is no review report for the task. Do not close a task under another actor's name any other way.
 
 ## Storage
 

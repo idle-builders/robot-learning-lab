@@ -4,6 +4,7 @@
 the final say and closes it).
 
   python3 infra/tools/codex_review.py TASK_ID [--base REV] [--note TEXT] [--model M] [--brief-file PATH]
+  python3 infra/tools/codex_review.py TASK_ID --close --outcome TEXT   # after the final say: verified -> done
 
 Run by the session that did the task, from the checkout or worktree that holds the change, once the work is done
 and before closing the Idle task. The change under review is everything since BASE (default: the merge-base with
@@ -14,6 +15,11 @@ Codex gets the task brief (`idle show TASK_ID --brief` or a previously retrieved
 repository rules. It edits files to fix what it finds and commits nothing. The launcher saves the review report
 to .bookkeeping/reviews/<TASK_ID>-codex.md in the main checkout and prints the report and the resulting Git
 status, so the session can keep, adjust or revert each fix, commit and close the task.
+
+--close: Idle's `review: true` lets only someone who did not do the work close a verified task. The Codex round is
+that review (owner 2026-12-04: "Codex closes it"), so after the session's final say, commit and `submitted` (Idle
+moves it to verified), this closes the task as reviewer/codex with the session's outcome. It refuses without a
+review report for the task.
 """
 from __future__ import annotations
 
@@ -64,6 +70,24 @@ def git(*args: str, cwd: Path) -> str:
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
 
 
+def report_path(cwd: Path, task: str) -> Path:
+    """The main checkout's .bookkeeping, also from a worktree."""
+    common = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=cwd)).parent
+    return common / ".bookkeeping" / "reviews" / f"{task}-codex.md"
+
+
+def close(task: str, outcome: str | None, ap: argparse.ArgumentParser) -> int:
+    if not outcome:
+        ap.error("--close needs --outcome")
+    report = report_path(Path.cwd(), task)
+    if not report.is_file():
+        sys.exit(f"no Codex review report at {report}: run the review round first")
+    result = subprocess.run(["idle", "task", "--id", task, "--status", "done", "--by", "reviewer/codex",
+                             "--outcome", f"{outcome} (Codex review: {report.name})"], capture_output=True, text=True)
+    print((result.stdout or result.stderr).strip())
+    return result.returncode
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("task", help="Idle task id, e.g. T-abc123")
@@ -71,9 +95,13 @@ def main() -> int:
     ap.add_argument("--note", default="", help="what the reviewer should know or look at first")
     ap.add_argument("--model", help="Codex model (default: the one in ~/.codex/config.toml)")
     ap.add_argument("--brief-file", type=Path, help="read a task brief previously retrieved from Idle")
+    ap.add_argument("--close", action="store_true", help="close the verified task as reviewer/codex (after the final say)")
+    ap.add_argument("--outcome", help="with --close: what Codex fixed, what was kept, what was left")
     args = ap.parse_args()
     if not re.fullmatch(r"T-[a-z0-9]+", args.task):
         ap.error("expected an Idle task id such as T-abc123")
+    if args.close:
+        return close(args.task, args.outcome, ap)
 
     root = Path(git("rev-parse", "--show-toplevel", cwd=Path.cwd()))
     branch = git("rev-parse", "--abbrev-ref", "HEAD", cwd=root)
@@ -96,9 +124,7 @@ def main() -> int:
     if not brief:
         sys.exit(f"The Idle task brief for {args.task} is empty.")
 
-    # The main checkout's .bookkeeping, also from a worktree.
-    common = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=root)).parent
-    report = common / ".bookkeeping" / "reviews" / f"{args.task}-codex.md"
+    report = report_path(root, args.task)
     report.parent.mkdir(parents=True, exist_ok=True)
 
     prompt = PROMPT.format(task=args.task, root=root, base=base, branch=branch, brief=brief,
