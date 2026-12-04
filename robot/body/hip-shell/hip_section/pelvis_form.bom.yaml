@@ -333,10 +333,10 @@ parts:
   generator: hip-pieces
   section: Hip
 - match:
-  - L_hip_cheek_mount_back_M3x8_countersunk
-  - L_hip_cheek_mount_front_M3x8_countersunk
-  - R_hip_cheek_mount_back_M3x8_countersunk
-  - R_hip_cheek_mount_front_M3x8_countersunk
+  - L_hip_cheek_mount_back_M3x8_button
+  - L_hip_cheek_mount_front_M3x8_button
+  - R_hip_cheek_mount_back_M3x8_button
+  - R_hip_cheek_mount_front_M3x8_button
   kind: hardware
   line: hw:M3-x-8-ISO-7380-1
   name: M3 x 8 ISO 7380-1
@@ -660,14 +660,14 @@ parts:
   generator: pelvis-core
   section: Torso
 - match:
-  - pelvis_core_mount_L_back_low_M3x8_countersunk
-  - pelvis_core_mount_L_back_up_M3x8_countersunk
-  - pelvis_core_mount_L_front_low_M3x8_countersunk
-  - pelvis_core_mount_L_front_up_M3x8_countersunk
-  - pelvis_core_mount_R_back_low_M3x8_countersunk
-  - pelvis_core_mount_R_back_up_M3x8_countersunk
-  - pelvis_core_mount_R_front_low_M3x8_countersunk
-  - pelvis_core_mount_R_front_up_M3x8_countersunk
+  - pelvis_core_mount_L_back_low_M3x8_button
+  - pelvis_core_mount_L_back_up_M3x8_button
+  - pelvis_core_mount_L_front_low_M3x8_button
+  - pelvis_core_mount_L_front_up_M3x8_button
+  - pelvis_core_mount_R_back_low_M3x8_button
+  - pelvis_core_mount_R_back_up_M3x8_button
+  - pelvis_core_mount_R_front_low_M3x8_button
+  - pelvis_core_mount_R_front_up_M3x8_button
   kind: hardware
   line: hw:M3-x-8-ISO-7380-1
   name: M3 x 8 ISO 7380-1
@@ -770,8 +770,8 @@ assembly:
       separate part step for them measured nothing: hardware goes in `with`).'
   - id: final_body:s021
     subassembly: final_body
-    screw: [pelvis_core_mount_R_back_low_M3x8_countersunk, pelvis_core_mount_L_back_low_M3x8_countersunk, pelvis_core_mount_R_back_up_M3x8_countersunk,
-      pelvis_core_mount_L_back_up_M3x8_countersunk]
+    screw: [pelvis_core_mount_R_back_low_M3x8_button, pelvis_core_mount_L_back_low_M3x8_button, pelvis_core_mount_R_back_up_M3x8_button,
+      pelvis_core_mount_L_back_up_M3x8_button]
     direction: screw axis
     after: [final_body:p020]
     status: designer
@@ -789,8 +789,8 @@ assembly:
       its own step final_body:p008 after the screws, robot/body/assembly/held_parts.bom.yaml, is gone).'
   - id: final_body:s023
     subassembly: final_body
-    screw: [pelvis_core_mount_R_front_low_M3x8_countersunk, pelvis_core_mount_L_front_low_M3x8_countersunk, pelvis_core_mount_R_front_up_M3x8_countersunk,
-      pelvis_core_mount_L_front_up_M3x8_countersunk]
+    screw: [pelvis_core_mount_R_front_low_M3x8_button, pelvis_core_mount_L_front_low_M3x8_button, pelvis_core_mount_R_front_up_M3x8_button,
+      pelvis_core_mount_L_front_up_M3x8_button]
     direction: screw axis
     after: [final_body:p022]
     status: designer
@@ -819,7 +819,7 @@ assembly:
     derived: 'mirror of right_leg:p040 (R_ <-> L_, x negated)'
   - id: right_leg:s064
     subassembly: right_leg
-    screw: [R_hip_cheek_mount_front_M3x8_countersunk, R_hip_cheek_mount_back_M3x8_countersunk]
+    screw: [R_hip_cheek_mount_front_M3x8_button, R_hip_cheek_mount_back_M3x8_button]
     with: [R_hip_cheek_mount_front_nut, R_hip_cheek_mount_back_nut]
     direction: screw axis
     after: [right_leg:p040]
@@ -832,7 +832,7 @@ assembly:
       so the piece comes off only with the leg off, as it goes on.'
   - id: left_leg:s064
     subassembly: left_leg
-    screw: [L_hip_cheek_mount_front_M3x8_countersunk, L_hip_cheek_mount_back_M3x8_countersunk]
+    screw: [L_hip_cheek_mount_front_M3x8_button, L_hip_cheek_mount_back_M3x8_button]
     with: [L_hip_cheek_mount_front_nut, L_hip_cheek_mount_back_nut]
     direction: screw axis
     after: [left_leg:p040]
