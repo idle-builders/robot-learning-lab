@@ -244,3 +244,67 @@ Print setup, material limits and printability results are in `design-checks.md`.
 3. Simulation model of the current body: hip shift, roll-flip and ape proportions are not in the WBC plant.
 4. Hip-roll, knee and ankle duty on a real servo: catalogue ratings only.
 5. Continuous swept clearance; thermal and harness routing; the geared hand on a real cube.
+
+## 15. RS05 packaging exploration (2026-12-04)
+
+Design exploration for the owner: which joints gain agility from the RobStride RS05 (Ø46 × 47 mm drum, 191 g, 5.5 N·m,
+about 50 rad/s at 48 V; `actuators-power-and-electronics.md`) and how the drum fits the current slim body. No body
+definition changed; no design check was meant to pass. Scripts in `robot/actuators/rs05-fit/`:
+- `joint_benefit.py` reads the existing allocation report `cove50-agility-allocation-feet-20261106-bfdc7c775840`
+  (inverse dynamics of 70 motions: 43 on the target tape, 27 faster tempos and hops as stress tests, for the brick set
+  and a small-QDD set). Peak torque per joint is interpolated in each actuator's reflected rotor inertia between the
+  two traced sets; the corner (peak speed, peak torque) is set against each torque-speed line. The corner pairs two
+  peaks that may not coincide, so it over-counts for every actuator alike: use it to rank, not as a frame share (the
+  tier pick's exact frame shares stay at 2-5 %).
+- `concepts.py` places the maker STEP on the selected body manifest, wraps touched links in a concept shell (convex
+  hull of the old shell and each drum padded by 2.5 mm, so growth reads high), measures clashes with kept parts and
+  renders each variant (MuJoCo offscreen). Renders are derived: rerun the script.
+
+**Which joints gain** (RS05 on a 36 V rail; motions whose corner is past the line, locked brick → RS05):
+
+| Joint | Locked | Target (43) | Stress (27) | Worst-motion RMS / rated | Reading |
+|---|---|---:|---:|---|---|
+| Knee | ST3025 | 11 → 0 | 14 → 3 | 1.69 → 0.70 | Largest gain: quick crouch 0.2 s, march 0.33 s, hops 1-2 cm |
+| Hip pitch | ST3025 | 11 → 0 | 12 → 0 | 0.95 → 0.68 | Large gain; drum sits in the pelvis, no swing mass |
+| Shoulder pitch | STS3250 | 9 → 0 | 12 → 0 | 1.67 → 0.30 | Large gain, torso-mounted; the brick count leans on the assumed STS3250 rotor inertia (0.024 kg m², not identified) |
+| Ankle pitch | ST3025 | 5 → 0 | 11 → 1 | 0.95 → 0.50 | Gain mostly on hops and fast steps; most distal of the three |
+| Elbow | STS3250 | 6 → 0 | 7 → 0 | 0.70 → 0.09 | Gain on stress tempos, but 117 g more at the forearm |
+| Ankle roll, hip yaw, shoulder roll / yaw | C047 / STS3250 | 2-4 → 0 | 1-5 → 0 | ≤ 1.2 → ≤ 0.4 | Low demand (tape p99 0.1-1.2 N·m); not worth 136 g each |
+| Hip roll | STS3250 | 0 → 0 | 1 → 0 | 0.71 → 1.05 | Worse: torque at low speed heats the RS05 (rated 1.6 N·m) more than the 1:345 brick |
+
+- The rail decides the gain. On 6S (22.2 V) hip pitch still has 3 target motions past the line and hip roll 3 more
+  than the brick; 36 V (10S) clears every target motion. An RS05 body needs a 10S pack and a 12 V converter for the
+  remaining Feetech joints.
+- Hops appear only with RS05 at hip pitch, knee and ankle pitch together (36 V: hops to 1 cm at the knee, 4 cm at
+  hip pitch; 48 V: 2 cm at the knee). Hops stay stress tests, never targets.
+
+**Packaging variants** (right side, mm; shell sizes are width x / depth y / height z):
+
+| Variant | What changes | Shell / envelope | Clash with kept parts | Actuator mass | Leg actuator inertia about hip pitch |
+|---|---|---|---|---:|---:|
+| v0 current | – | hip 71/79/52, thigh 68/71/75, shin 74/50/72 | – | – | 59.7 kg cm² |
+| v1 drop-in, 3 per leg | Drum coaxial on hip pitch, knee, ankle pitch, lying across the leg where the ST3025 lay | Width and depth unchanged (shin +1 mm deep); drums reach 9-11 mm below today's hip, thigh and shin shells | Roll servo shaft 0.03 cm³; hip drums 24 mm apart, the pelvis 21700 cells (22 mm) sit between with 1 mm each side | +201 g / leg | 88.6 (+48 %) |
+| v2 lean | v1 without the ankle drum | As v1, shin unchanged | As v1 | +134 g / leg | 68.1 (+14 %) |
+| v3 coax hip (Mini-Cheetah) | Roll above pitch; knee drum coaxial outboard of the hip drum, crank and push rod down a strut thigh | Hip stack 105 wide (outer x 115 against 81: +34 mm per side), 87 tall; thigh a 16 × 34 strut | None | +201 g / leg | 58.6 (−2 %) |
+| v4 pitch first (G1, Booster T1, K-Bot) | Hip pitch drum in the hip-yaw pelvis slot (axis 43 mm higher), roll below, yaw servo standing in the thigh | Hip envelope 63 wide; thigh 52 wide, 139 mm pitch-to-knee | Three torso 21700 cells (0.7, 0.7, 2.3 cm³) and the battery cradle | +201 g / leg | 152 (+155 %, longer leg) |
+| a1 shoulder pitch | Drum in the chest, flange at today's connector face | Chest shell unchanged | Dorsal cell R2 1.1 cm³ (about 10 mm in z) | +117 g / arm, all on the torso | – |
+| a2 shoulder pitch + roll | a1 plus a roll drum in the deltoid | Upper arm +3 wide, +3 tall; round shoulder knob | As a1 | +233 g / arm | – |
+
+What this says:
+- **The drum fits the current leg.** Today's ST3025 already lies across the leg (44 mm along the joint axis), so a
+  47 mm drum on the axis keeps the leg width; the growth is depth at the joints (20 → 46 mm), which the 50-79 mm deep
+  shells mostly hold, and a 10 mm lower bulge at the knee and ankle: knobbly knees and ankles, not a bigger robot.
+- **The pelvis is the tight spot.** Two inboard hip drums leave exactly the room of the midline cells. Any layout that
+  moves the hip drum up (v4) or adds a second drum on the hip axis (v3) collides with the battery or widens the hips.
+- **Linkages buy little at this size.** The 62 mm shank has no room above the ankle for a drum, and the thigh holds
+  the roll servo above the knee, so knee-at-hip only works by stacking two drums on the hip axis (v3: −34 % leg
+  inertia against v1 for +34 mm hip width per side). Ankle rods (Booster T1, G1) need a longer shank.
+- **Shoulder pitch is the one arm joint worth a drum:** large gain, mass on the torso, chest shell unchanged; one
+  dorsal cell has to move about 10 mm down. Elbow, shoulder roll and yaw put the mass on the moving arm for gains
+  only on stress tempos.
+- **Combined (h1): v1 legs + a1 shoulders,** 8 RS05: +635 g of actuators, about $880 of RS05 against $578 of the
+  6 ST3025 and 2 STS3250 they replace, plus a 10S pack, a 12 V converter and a CAN bus.
+
+Not covered: swept clearance over the joint ranges, the single-sided RS05 output bearing under landing load (the maker
+gives no rating), wiring, heat inside closed shells, and a trained policy on the RS05 plant.
+
