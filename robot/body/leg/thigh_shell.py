@@ -1200,7 +1200,7 @@ def print_clean(msh):
     return trimesh.Trimesh(np.asarray(k.vert_properties)[:, :3], np.asarray(k.tri_verts, np.int64), process=False)
 
 
-def boss_fillet(th, zz, Ri, x, z, sg, n=96, steps=10):
+def boss_fillet(th, zz, Ri, x, z, sg, n=96, steps=10, R=None):
     """Solid of the concave round BOSS_FILLET_R between a post boss (along y, radius BOSS_R) and the inner skin: a ring whose foot follows
     the inner skin at each angle and is sunk BOSS_FILLET_SINK into the wall, its top running out on the boss. Trim it to the outer hull."""
     import trimesh
@@ -1212,7 +1212,7 @@ def boss_fillet(th, zz, Ri, x, z, sg, n=96, steps=10):
             k = int(np.clip(np.searchsorted(zz, pz) - 1, 0, len(zz) - 2)); w = (pz - zz[k]) / (zz[k + 1] - zz[k])
             out[j] = (1 - w) * _outer_y(th, zz[k:k + 1], Ri[k:k + 1], px, pz, sg) + w * _outer_y(th, zz[k + 1:k + 2], Ri[k + 1:k + 2], px, pz, sg)
         return out
-    R, rin = BOSS_FILLET_R, BOSS_R - 0.5
+    R, rin = (BOSS_FILLET_R if R is None else R), BOSS_R - 0.5
     f = np.linspace(0.0, np.pi / 2, steps + 1)
     prof = [(BOSS_R + R * (1 - np.sin(t)), y_in(BOSS_R + R * (1 - np.sin(t))) - sg * R * (1 - np.cos(t))) for t in f]
     foot, top = prof[0][1], prof[-1][1]
@@ -1267,8 +1267,13 @@ def build():
         q["fit"] = post_fit(q, s4)
         y0, y1 = sorted((tip + sg * BOSS_SEAT_RECESS, y_out + sg * 2.0))   # boss end clear of the post tip: the sleeve seats
         if q["half"] == "front":     # the front half takes the fall load (fem): its boss roots are rounded
-            ring, top = boss_fillet(th, zs, ri, x, z, sg)
-            assert (sg * (top - (tip + sg * BOSS_SEAT_RECESS))).min() > 0.3, f"boss fillet reaches the boss end at {x}, {z}"
+            for fr in (BOSS_FILLET_R, 2.5, 2.0, 1.5, 1.0):     # the largest round that stays 0.3 mm short of the boss end
+                ring, top = boss_fillet(th, zs, ri, x, z, sg, R=fr)
+                if (sg * (top - (tip + sg * BOSS_SEAT_RECESS))).min() > 0.3:
+                    break
+            else:
+                raise AssertionError(f"boss fillet reaches the boss end at {x}, {z} even at 1.0 mm")
+            edge_info.setdefault("boss_fillet_r_mm", {})[f"{x:g}"] = fr
             fillets.append(ring)
         bosses.append(trimesh.creation.cylinder(BOSS_R, y1 - y0, sections=48, transform=_ty(x, (y0 + y1) / 2, z)))
         # a boss that runs within BOSS_WEB_GAP of the side wall left a V-crevice under one line width (0.02-0.4 mm, it

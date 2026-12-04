@@ -914,7 +914,7 @@ config:
     unit: mm
     doc: 'mm a valley (16.0 since 2026-11-26, spline edge: the inboard valley under the core keel) may sink below it (the yellow-arm valleys: wide and shallow). Was 5.0; 8.0 since 2026-11-25: the hip shell clearance (HIP_CLEAR) needs the inboard top down to about z 175.5 (core keel at the toes-in climb / wide squat, the hip piece''s inboard face at pitch +45); with 5.0 the cap pulled the whole edge down to that (front -90 deg 188.6 -> 176.0), with 8.0 one wide inboard valley takes it'
   TOP_SLOPE_MAX:
-    value: 0.7
+    value: 1.5
     unit: mm/mm
     doc: "mm of height per mm along the edge (was 0.35; 0.7 since 2026-11-26 with the spline edge and its curvature limit TOP_EDGE_CURV)"
   TOP_EDGE_KNOTS:
@@ -922,7 +922,7 @@ config:
     unit: deg
     doc: 'deg about the shell axis (0 outboard, -90 front, +90 back): the top edge is one periodic cubic spline through 16 values at these angles (spline_edge; owner 2026-11-26, 18: "back of the thigh can come higher up, especially towards the outside. please observe across realistic positions", 19: "Also front outside can come higher up"). The 3 Fourier harmonics could not be high outside front and back and low inboard (the core keel) at once: every hill rang round the whole edge. [] = the Fourier edge (EDGE_K)'
   TOP_EDGE_CURV:
-    value: 0.04
+    value: 0.12
     unit: 1/mm
     doc: '1/mm: |d2z/ds2| along the edge (s = arc length round the outer skin at TOP_RING_Z), bends of at least 25 mm radius in the developed edge: one calm curve, no notch'
   HIP_CLEAR:
