@@ -834,8 +834,8 @@ study:
   title: Hip & thigh redesign · work in progress (2026-12-04)
   workspace: Body
   summary: 'Work in progress on the thigh after the owner''s notes of 2026-12-04, not on main: Stage 4 without the inboard plate fins and with a 3 mm outboard wall; the thigh shell fitted tight round what it covers, its top edge sized to the library poses with two straight slots for the Stage 5 arms; shop-size sleeves and button heads on the hip and thigh shells.'
-  maturity: Interim CAD from the hip-sleeves worktree for the owner to mark up (round 2: level rim z 200, squared arm slots, front and back straight up, inboard S to the roll servo); no design checks run on it yet.
-  limitations: 'Not checked. Known open: inboard top held at z 176 by the pelvis core in the wide-squat library pose; the narrower shell bottom shows Stage 4''s knee wings; a tall flap at the inboard top.'
+  maturity: 'Interim CAD from the hip-sleeves worktree for the owner to mark up (round 2, level rim z 200, squared arm slots, front and back straight up, inboard S to the roll servo); no design checks run on it yet.'
+  limitations: 'Not checked. Collisions with the neighbours over the library poses are measured apart and go to the owner as renders.'
   cad:
     label: Complete body with the thigh redesign (work in progress)
     show_shells: true
