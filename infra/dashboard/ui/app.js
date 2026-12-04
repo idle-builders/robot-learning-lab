@@ -430,7 +430,7 @@ async function showResult(target, options = {}) {
   renderList();
 
   if (isDesign) {
-    const {mountDesignDetail} = await import('./design-detail.js?v=bom-only-20261125');
+    const {mountDesignDetail} = await import('./design-detail.js?v=motion-dock-20261204');
     if (generation !== viewGeneration) return;
     const mounted = await mountDesignDetail($('detail'), row, workspace, {evidenceText, briefText, renderMatrix, renderGrades, imageWidget, fileWidget, modelWidget, modelHost, bindCommon, videoHost, playVideo, showResult}, () => generation === viewGeneration);
     if(generation !== viewGeneration) {mounted.dispose();return;}
@@ -575,7 +575,7 @@ async function showResult(target, options = {}) {
   if (catalogs.length) {
     const host = document.createElement('div');
     $('detail').querySelector('.cards').before(host);
-    const {mountCatalog} = await import('./catalog.js?v=bom-only-20261125');
+    const {mountCatalog} = await import('./catalog.js?v=motion-dock-20261204');
     if (generation !== viewGeneration) return;
     const mounted = await mountCatalog(host, id, catalogs[0].payload);
     if (generation !== viewGeneration) { mounted.dispose(); return; }

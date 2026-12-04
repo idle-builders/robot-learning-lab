@@ -623,7 +623,7 @@ RF_EDGE_ROUND = CFG["RF_EDGE_ROUND"]   # (convex, concave) 3D edge radii of both
 RF_R2_AX = 64.0                      # the roll axis' x in this builder's old r2 frame (rf_rot turns the old cradle data)
 RF_NECK_FILLET_ALLOW = 0.5           # the arms' r 5 inner fillet (hub -> neck) reaches below the neck's lower edge z RF_AZ + 2
 RF_ROOF_ROUND = 1.0                  # 2D round of the rear key pocket roof's apex and of its kinks into the corner reliefs
-RF_ROOF_END_ROUND = 0.3              # the roof cutter's edges on the pocket's end wall (under RF_KEY_RELIEF_R: they run on
+RF_ROOF_END_ROUND = 0.2              # the roof cutter's edges on the pocket's end wall (under RF_KEY_RELIEF_R: they run on
                                      # along the reliefs' arcs)
 RF_KEY_RELIEF_UP_REAR = True         # rear key pocket: reliefs up the side walls (T-bone); the corner-centred relief came
                                      # 0.89 mm from the rear lower case-ear sleeve bores below it
@@ -641,12 +641,9 @@ RF5_SLOT_FLOOR_R = 0.3               # the rear stub slot cutter's floor edges (
 RF_BORE_MIN_SPAN_DEG = 150.0         # rf_edge_classifier: a hole face spans at least this (bores >= 180, teardrops
                                      # 270); the 90 deg quarter cylinders of rounds and 2D profile fillets (r 0.15-5) are not holes
 RF_TEAR_ROOF_R = 0.3                 # the two roof corners of a teardrop bore, in its section (rf_teardrop)
-RF_POST_CAP_R = 0.8                  # the corners of a shell post's tip-wall cap, in its section (rf_post_body)
 RF_POST_FLAT_R = 1.0                 # the corners of a shell post's flat top over the nut span, in its section (rf_post_body)
 RF_BORE_END_R = 0.3                  # the blind ends of the shell posts' screw bores, rounded in the cutter (rf_blind; under the
                                      # rear bores' 0.38 mm depth into the plate)
-RF_POST_CAP_BED_GAP = 0.3            # the shell posts' tip-wall cap (rf_post_body) ends this far under the bed plane: on the bed
-                                     # it would be a 2.6 x 1.6 mm island with an unchamfered edge on the mating tip face
 
 
 def rf5_screws() -> dict:
@@ -942,7 +939,7 @@ def rf_roof_pocket(x0: float, x1: float, z0: float, z1: float, ya: float, yb: fl
     """A key pocket whose lower wall is a roof, rounded by construction: one XZ outline (the pocket rectangle, its
     reliefs and the roof triangle from the corners (x0 / x1, z0) down to the middle), its apex and the two kinks where the
     reliefs run into the roof rounded in 2D (RF_ROOF_ROUND), extruded along y, and the cutter's edges on its end face at
-    y_end below the corners rounded RF_ROOF_END_ROUND, so the part's concave edges where the roof meets the pocket's end wall
+    y_end (all of them: a round that stops above the corners leaves sharp run-outs) rounded RF_ROOF_END_ROUND, so the part's concave edges where the roof meets the pocket's end wall
     come rounded too. Fillets on the part itself were rejected as unsound there (_rf_sound, 2026-11-30)."""
     xm, d = 0.5 * (x0 + x1), 0.5 * (x1 - x0) * math.tan(math.radians(roof_deg))
     f = Pos(0.5 * (x0 + x1), 0.5 * (z0 + z1)) * Rectangle(x1 - x0, z1 - z0) + Polygon((x0, z0), (xm, z0 - d), (x1, z0), align=None)
@@ -953,7 +950,7 @@ def rf_roof_pocket(x0: float, x1: float, z0: float, z1: float, ya: float, yb: fl
     skip = [(v.X, v.Y) for v in f.vertices() if min((v.X - a) ** 2 + (v.Y - b) ** 2 for a, b in keep) > 0.05]
     f = fillet_2d_face(f, RF_ROOF_ROUND, skip_xy=skip, r_inner=RF_ROOF_ROUND)
     cut = extrude_xy_to_y(f, ya, yb)
-    end = [e for e in cut.edges() if abs(e.center().Y - y_end) < 1e-6 and e.center().Z < z0 + 0.05]
+    end = [e for e in cut.edges() if abs(e.center().Y - y_end) < 1e-6]
     try:
         cut = cut.fillet(RF_ROOF_END_ROUND, end)
     except Exception as ex:
@@ -1011,23 +1008,19 @@ def rf_post_nut_pocket(px: float, pz: float, y_a: float, y_b: float) -> Solid:
 
 def rf_post_body(px: float, pz: float, y_tip: float, y_nut: float, y_in: float) -> Solid:
     """Shell post (RF_POST_R about (px, pz), along y) in two flat members: the tip wall (from the tip face y_tip to the nut
-    face y_nut: the round section with a teardrop cap, 45 deg flanks tangent to the post and a flat RF_POST_CAP_BED_GAP
-    under the bed plane RF_PLATE_TOP (print up -z), 3.2 mm wide, its corners rounded RF_POST_CAP_R in the section: the round
-    crest printed as one 1.2 mm wide layer) and the
+    face y_nut: the round section with a block up to the bed plane RF_PLATE_TOP (print up -z), as wide as the section is at the
+    nut span's flat top: the wall stands on the bed on a 9.2 mm wide foot, and its upright edges are rounded with the part) and the
     nut span (from y_nut into the plate, y_in): the round section cut flat at the height where the walls beside the
     captive nut's slot (half width 3.38) are two lines of the 0.6 nozzle, 1.24 mm (chord half width 4.62), its two corners
     rounded RF_POST_FLAT_R in the section (rounded by construction; the nut, top vertex 2.75 above the axis, stands above
     the flat in the U of the slot walls)."""
-    r, k = RF_POST_R, RF_POST_R / math.sqrt(2.0)
-    h = RF_PLATE_TOP - RF_POST_CAP_BED_GAP - pz
-    w = r * math.sqrt(2.0) - h
-    assert w > 0.62, "post cap: flat narrower than one line"
-    tip = (Pos(px, pz) * Circle(r) + Polygon((px - k, pz + k), (px + k, pz + k), (px + w, pz + h), (px - w, pz + h), align=None)).clean()
-    tip = fillet_2d_face(tip.faces()[0], RF_POST_CAP_R, skip_xy=[(px - k, pz + k), (px + k, pz + k)])
-    z_cut = rf_post_flat_z(pz)
+    r, z_cut = RF_POST_R, rf_post_flat_z(pz)
+    w = math.sqrt(r ** 2 - (z_cut - pz) ** 2)       # the round section's half width at z_cut: the block's sides meet it there
+    tip = extrude_xy_to_y((Pos(px, pz) * Circle(r)).faces()[0], y_tip, y_nut)
+    block = occ_box(px - w, px + w, min(y_tip, y_nut), max(y_tip, y_nut), pz, RF_PLATE_TOP)
     sec = (Pos(px, pz) * Circle(r)) & (Pos(px, z_cut - r) * Rectangle(4.0 * r, 2.0 * r))
     sec = fillet_2d_face(sec.faces()[0], RF_POST_FLAT_R)
-    return largest_solid(fuse_all([extrude_xy_to_y(tip, y_tip, y_nut), extrude_xy_to_y(sec, y_nut, y_in)]))
+    return largest_solid(fuse_all([tip, block, extrude_xy_to_y(sec, y_nut, y_in)]))
 
 
 def rf_post_flat_z(pz: float) -> float:

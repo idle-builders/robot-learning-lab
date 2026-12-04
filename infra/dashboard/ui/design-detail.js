@@ -1,7 +1,7 @@
-import {inspectionMarkup, bindInspectionTools, navigationMarkup} from './cad-catalog.js?v=bom-only-20261125';
+import {inspectionMarkup, bindInspectionTools, navigationMarkup} from './cad-catalog.js?v=motion-dock-20261204';
 import {designEvidence} from './design-evidence.js?v=fem-pictures-20261024';
 import {esc, briefText, evidenceText, shortText} from './readable.js?v=studies-final-20261020';
-import {mountCatalog} from './catalog.js?v=bom-only-20261125';
+import {mountCatalog} from './catalog.js?v=motion-dock-20261204';
 import {createCadViewer} from './cad-viewer.js?v=bom-only-20261125';
 import {sectionView} from './cad-bom.js?v=bom-only-20261125';
 import {mountStudyBom} from './design-bom.js?v=bom-only-20261125';

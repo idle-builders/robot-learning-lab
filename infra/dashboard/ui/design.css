@@ -49,3 +49,23 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .design-dashboard.nav-collapsed main:has(.catalog-page){display:block}.design-dashboard.nav-collapsed main:has(.catalog-page)>aside{display:none}
 /* CAD tool panel sits permanently below the viewer (owner 2026-11-22) */
 .single-study .cad-inspection,.single-study .option-image{grid-column:1;grid-row:1;border-right:0;position:relative}.single-study .option-body{grid-column:1;grid-row:2}.single-study .review-panel{grid-column:1;grid-row:3}.single-study .cad-tool-panel .joint-controls{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.single-study .cad-tool-panel .cad-controls{display:flex;flex-wrap:wrap;gap:.4rem 1rem;align-items:center}
+/* Motion controls float over the 3D view (expanded: all; collapsed: pinned joints only); full screen fills the browser. */
+.cad-overlay-tools{flex-wrap:wrap;justify-content:flex-end;left:.6rem;pointer-events:none}
+.cad-overlay-tools>*{pointer-events:auto}
+.cad-canvas{position:relative}
+.cad-overlay-tools button[aria-expanded=true],.cad-overlay-tools button[aria-pressed=true]{background:#244f46;color:#fff;border-color:#244f46}
+.cad-motion-dock{position:absolute;left:.6rem;bottom:.6rem;z-index:2;width:min(320px,calc(100% - 1.2rem));max-height:calc(100% - 4.2rem);overflow:auto;border:1px solid #b4c3b6;border-radius:.5rem;background:#f8faf5e8;backdrop-filter:blur(4px);box-shadow:0 2px 10px #0000001f;overscroll-behavior:contain}
+.cad-motion-dock[hidden]{display:none}
+.single-study .cad-motion-dock .cad-motion,.cad-motion-dock .cad-motion{padding:.6rem .7rem;background:transparent;border:0}
+.cad-motion-dock .joint-controls,.single-study .cad-motion-dock .cad-motion .joint-controls{display:grid;grid-template-columns:1fr;gap:.35rem}
+.cad-motion-dock .joint-controls label{grid-template-columns:1fr auto auto;align-items:center;gap:0 .35rem}
+.cad-motion-dock .joint-controls label[hidden]{display:none}
+.cad-motion-dock .joint-controls input{margin:.15rem 0}
+.joint-pin{grid-column:3;grid-row:1;border:0;background:none;padding:0 .1rem;font-size:.9rem;line-height:1;color:#7d918a;cursor:pointer}
+.joint-pin[aria-pressed=true]{color:#b7860b}
+.cad-motion-dock[data-expanded=false] .cad-motion>:not(.joint-controls){display:none}
+.cad-motion-dock[data-expanded=false] .joint-pin{opacity:.6}
+.cad-inspection.cad-full{position:fixed!important;inset:0;z-index:900;border-radius:0!important;background:#e9ede6;overflow:hidden}
+.cad-inspection.cad-full .cad-canvas{height:100vh!important;height:100dvh!important;min-height:0!important;max-height:none!important}
+.cad-inspection.cad-full .cad-part-label{position:absolute;right:.6rem;bottom:.6rem;left:auto;z-index:2;max-width:min(55%,700px);margin:0;padding:.35rem .6rem;min-height:0;border-radius:.4rem;background:#ffffffd9;font-size:.75rem}
+body.cad-full-open{overflow:hidden}

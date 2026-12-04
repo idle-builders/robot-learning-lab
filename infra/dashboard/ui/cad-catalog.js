@@ -26,7 +26,20 @@ export function cadMarkup(cad){
   const anchors=cad.inspection_anchor_links || [];
   const overlays=(cad.overlays || []).map(o=>`<label title="${esc(o.description || '')}"><input type="checkbox" class="cad-show-overlay" data-overlay-id="${esc(o.id)}" ${o.visible ? 'checked' : ''}> ${esc(o.label)}</label>`).join('');
   const anchorMarkup=anchors.length ? `<label class="inspection-anchor-wrap" hidden>Hold still<select class="inspection-anchor" aria-label="Inspection anchor">${anchors.map(a=>`<option value="${esc(a.link)}">${esc(a.label || a.link)}</option>`).join('')}</select><small>Reference frame only; support and loads are not simulated.</small></label>` : '';
-  return `<div class="cad-inspection"><div class="cad-canvas" aria-label="Interactive CAD assembly"></div><div class="cad-overlay-tools"><button type="button" class="cad-snapshot" title="Freeze this view, draw on it and send it to Claude, Codex or ChatGPT">Snapshot & annotate</button></div><p class="cad-part-label" role="status">CAD preview loads when visible.</p><label>CAD configuration<select class="cad-view-choice">${cad.views.map((v,i)=>`<option value="${i}">${esc(v.label)}</option>`).join('')}</select></label><div class="cad-controls"><label><input type="checkbox" class="cad-show-shells" ${cad.show_shells === false ? '' : 'checked'}> ${esc(cad.body_panel_label || 'Ape body panels')}</label>${cad.neighbor_reference_label ? `<label><input type="checkbox" class="cad-show-reference" ${cad.show_neighbor_reference ? 'checked' : ''}> ${esc(cad.neighbor_reference_label)}</label>` : ''}${overlays}<button type="button" class="cad-fit">Fit mechanism</button>${cad.has_body_reference ? `<button type="button" class="cad-fit-all">${esc(cad.fit_reference_label || 'Fit ape body')}</button>` : ''}</div>${navigationMarkup()}${inspectionMarkup()}<div class="cad-motion" aria-label="Motion controls"><p class="motion-status" role="status">Checking native joint data…</p>${anchorMarkup}<div class="joint-controls"></div><div class="pose-controls" ${cad.views.length > 1 ? '' : 'hidden'}><label>Saved configuration<input type="range" class="pose-scrub" min="0" max="${cad.views.length-1}" step="1" value="0"><output class="pose-output">${esc(cad.views[0].label)}</output></label></div><div class="motion-actions"><button type="button" class="motion-play" disabled>Play motion</button><button type="button" class="motion-reset" disabled>Reset</button><label>Speed<select class="motion-speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div></div><details class="cad-scope"><summary>Scope of this CAD view</summary>${evidenceText(cad.scope || 'Saved native CAD configurations; inspection does not establish physical behavior.',2)}</details><div class="cad-downloads">${cad.step_path?`<a href="${asset(cad.step_path)}" download>Download assembly STEP</a>`:''}${cad.report_path?`<a href="${asset(cad.report_path)}" target="_blank" rel="noopener">Evaluation and failures</a>`:''}</div>${bomMarkup(cad)}</div>`;
+  return `<div class="cad-inspection"><div class="cad-canvas" aria-label="Interactive CAD assembly"><div class="cad-motion-dock" data-expanded="false"></div></div><div class="cad-overlay-tools"><button type="button" class="cad-motion-toggle" aria-expanded="false" title="Show all motion controls over the 3D view (pin ☆ the ones to keep shown when collapsed)">Motion controls</button><button type="button" class="cad-fullscreen" aria-pressed="false" title="Fill the browser window with the 3D view (Esc to leave)">Full screen</button><button type="button" class="cad-snapshot" title="Freeze this view, draw on it and send it to Claude, Codex or ChatGPT">Snapshot & annotate</button></div><p class="cad-part-label" role="status">CAD preview loads when visible.</p><label>CAD configuration<select class="cad-view-choice">${cad.views.map((v,i)=>`<option value="${i}">${esc(v.label)}</option>`).join('')}</select></label><div class="cad-controls"><label><input type="checkbox" class="cad-show-shells" ${cad.show_shells === false ? '' : 'checked'}> ${esc(cad.body_panel_label || 'Ape body panels')}</label>${cad.neighbor_reference_label ? `<label><input type="checkbox" class="cad-show-reference" ${cad.show_neighbor_reference ? 'checked' : ''}> ${esc(cad.neighbor_reference_label)}</label>` : ''}${overlays}<button type="button" class="cad-fit">Fit mechanism</button>${cad.has_body_reference ? `<button type="button" class="cad-fit-all">${esc(cad.fit_reference_label || 'Fit ape body')}</button>` : ''}</div>${navigationMarkup()}${inspectionMarkup()}<div class="cad-motion" aria-label="Motion controls"><p class="motion-status" role="status">Checking native joint data…</p>${anchorMarkup}<div class="joint-controls"></div><div class="pose-controls" ${cad.views.length > 1 ? '' : 'hidden'}><label>Saved configuration<input type="range" class="pose-scrub" min="0" max="${cad.views.length-1}" step="1" value="0"><output class="pose-output">${esc(cad.views[0].label)}</output></label></div><div class="motion-actions"><button type="button" class="motion-play" disabled>Play motion</button><button type="button" class="motion-reset" disabled>Reset</button><label>Speed<select class="motion-speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div></div><details class="cad-scope"><summary>Scope of this CAD view</summary>${evidenceText(cad.scope || 'Saved native CAD configurations; inspection does not establish physical behavior.',2)}</details><div class="cad-downloads">${cad.step_path?`<a href="${asset(cad.step_path)}" download>Download assembly STEP</a>`:''}${cad.report_path?`<a href="${asset(cad.report_path)}" target="_blank" rel="noopener">Evaluation and failures</a>`:''}</div>${bomMarkup(cad)}</div>`;
+}
+const PIN_KEY='ape-cad-pinned-joints:',EXPANDED_KEY='ape-cad-motion-expanded';
+// Motion controls float over the 3D view: expanded shows them all, collapsed only the pinned joints.
+function updateDock(state){
+  const expanded=state.dock.dataset.expanded==='true';
+  const rows=[...state.joints.querySelectorAll('label')];
+  let shown=0;
+  rows.forEach(row=>{const pinned=state.pinned.has(row.querySelector('input').dataset.joint);row.classList.toggle('pinned',pinned);
+    const pin=row.querySelector('.joint-pin');pin.setAttribute('aria-pressed',String(pinned));pin.textContent=pinned?'★':'☆';
+    row.hidden=!expanded&&!pinned;if(!row.hidden)shown++;});
+  state.dock.hidden=!expanded&&!shown;
+  state.motionToggle.setAttribute('aria-expanded',String(expanded));
+  state.motionToggle.textContent=expanded?'Hide motion controls':`Motion controls${state.pinned.size?` · ${state.pinned.size} pinned`:''}`;
 }
 export function mountCadCards(host,options,{resultId=null}={}){
   let active=true;const states=[];
@@ -48,7 +61,12 @@ export function mountCadCards(host,options,{resultId=null}={}){
   }
   function configureRig(state){
     state.rig=state.option.cad.motion_mode!=='saved_configurations'&&Number(state.choice.value)===0&&state.metadata ? state.viewer?.rig(state.metadata,{scale:state.option.cad.model_units==='mm'?1:.001,limits:state.option.cad.motion_limits || {},ranges:state.option.cad.joint_ranges || {},controlNames:state.option.cad.motion_controls}) : null;
-    state.joints.innerHTML=state.rig ? state.rig.controls.map(j=>`<label>${esc(j.name.replaceAll('_',' '))}<input type="range" data-joint="${esc(j.name)}" aria-label="${esc(j.name.replaceAll('_',' '))} angle" min="${j.range[0]}" max="${j.range[1]}" step="0.1" value="${Math.max(j.range[0],Math.min(j.range[1],state.jointValues?.[j.name] ?? 0))}"><output>0.0°</output></label>`).join('') : '';
+    state.joints.innerHTML=state.rig ? state.rig.controls.map(j=>`<label>${esc(j.name.replaceAll('_',' '))}<input type="range" data-joint="${esc(j.name)}" aria-label="${esc(j.name.replaceAll('_',' '))} angle" min="${j.range[0]}" max="${j.range[1]}" step="0.1" value="${Math.max(j.range[0],Math.min(j.range[1],state.jointValues?.[j.name] ?? 0))}"><output>0.0°</output><button type="button" class="joint-pin" data-pin="${esc(j.name)}" aria-pressed="${state.pinned.has(j.name)}" title="Keep this control shown when the motion controls are collapsed">${state.pinned.has(j.name)?'★':'☆'}</button></label>`).join('') : '';
+    state.joints.querySelectorAll('.joint-pin').forEach(button=>button.onclick=event=>{event.preventDefault();
+      const name=button.dataset.pin;state.pinned.has(name)?state.pinned.delete(name):state.pinned.add(name);
+      try{localStorage.setItem(PIN_KEY+state.option.id,JSON.stringify([...state.pinned]));}catch{}
+      updateDock(state);});
+    updateDock(state);
     state.joints.querySelectorAll('input').forEach(input=>input.oninput=()=>{stop(state);pose(state);});
     const anchor=state.card.querySelector('.inspection-anchor-wrap');if(anchor)anchor.hidden=!state.rig;
     const references=state.rig?.mappedReferenceParts || 0;
@@ -117,6 +135,20 @@ export function mountCadCards(host,options,{resultId=null}={}){
 
     const state={card,option,viewer:null,metadata:null,rig:null,loading:false,visible:false,generation:0,loadGeneration:0,playing:false,frame:0,canvas:card.querySelector('.cad-canvas'),label:card.querySelector('.cad-part-label'),choice:card.querySelector('.cad-view-choice'),shells:card.querySelector('.cad-show-shells'),references:card.querySelector('.cad-show-reference'),status:card.querySelector('.motion-status'),joints:card.querySelector('.joint-controls'),play:card.querySelector('.motion-play'),reset:card.querySelector('.motion-reset'),speed:card.querySelector('.motion-speed'),scrub:card.querySelector('.pose-scrub'),output:card.querySelector('.pose-output')};
     state.navigationMode='orbit';
+    state.dock=card.querySelector('.cad-motion-dock');state.dock.append(card.querySelector('.cad-motion'));
+    try{state.pinned=new Set(JSON.parse(localStorage.getItem(PIN_KEY+option.id)||'[]'));}catch{state.pinned=new Set();}
+    state.dock.dataset.expanded=String(localStorage.getItem(EXPANDED_KEY)!=='false');
+    state.motionToggle=card.querySelector('.cad-motion-toggle');
+    state.motionToggle.onclick=()=>{const open=state.dock.dataset.expanded!=='true';state.dock.dataset.expanded=String(open);
+      try{localStorage.setItem(EXPANDED_KEY,String(open));}catch{}updateDock(state);};
+    const inspection=card.querySelector('.cad-inspection'),full=card.querySelector('.cad-fullscreen');
+    const setFull=on=>{inspection.classList.toggle('cad-full',on);document.body.classList.toggle('cad-full-open',on);
+      full.setAttribute('aria-pressed',String(on));full.textContent=on?'Exit full screen':'Full screen';};
+    full.onclick=()=>setFull(!inspection.classList.contains('cad-full'));
+    state.escHandler=event=>{if(event.key==='Escape'&&inspection.classList.contains('cad-full')&&!document.querySelector('.cad-feedback'))setFull(false);};
+    document.addEventListener('keydown',state.escHandler);
+    state.exitFull=()=>setFull(false);
+    updateDock(state);
     card.querySelector('.cad-snapshot').onclick=async()=>{
       const shot=state.viewer?.snapshot();
       if(!shot){state.label.textContent='Snapshot needs the CAD view to finish loading.';return;}
@@ -166,5 +198,5 @@ export function mountCadCards(host,options,{resultId=null}={}){
       state.frame=requestAnimationFrame(tick);
     };
   });
-  return {dispose(){active=false;observer.disconnect();states.forEach(state=>{stop(state);state.disposeBom?.();state.card.removeEventListener('cad-isolate-parts',state.isolateHandler);state.card.removeEventListener('cad-select-part',state.selectHandler);++state.generation;state.viewer?.dispose();});}};
+  return {dispose(){active=false;observer.disconnect();states.forEach(state=>{stop(state);document.removeEventListener('keydown',state.escHandler);state.exitFull?.();state.disposeBom?.();state.card.removeEventListener('cad-isolate-parts',state.isolateHandler);state.card.removeEventListener('cad-select-part',state.selectHandler);++state.generation;state.viewer?.dispose();});}};
 }
