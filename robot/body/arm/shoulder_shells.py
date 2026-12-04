@@ -918,10 +918,14 @@ def fit_all():
 #   slot: nut insertion direction in (x, z), default +z; rear tilted 15 deg toward +x: straight up the slot passes 0.25 mm
 #   from the +y arm's M2 sleeve bore, straight along +x it cuts the yaw-screw counterbore
 #   the screw tip past a pocket gets its own closed bore (front)
+#   inset: the pad, seat and boss back moved this far toward the green U from the source cover's well (owner 2026-12-04: slimmer upper
+#   cover from the side; the green U's side arms 2 mm thinner): front 1.5 keeps 1.35 mm of wall between the nut pocket and
+#   the -y arm's inner face over the roll case; rear none (2.0 put its nut pocket through to the +y arm's inner face, and the
+#   back of the cover is held by the yaw case and the hood, not by the green U)
 NUT = dict(s=5.5, m=2.4, clear=0.15, depth_clear=0.2)    # ISO 4032 M3; pocket: flats along the slot walls
 NUT_HW = NUT["s"] / 2 + NUT["clear"]
 MOUNTS = {
-    "front": dict(axis=(116.5, 336.5), head=-1, sleeve=2.5, screw=8, back=-16.9),
+    "front": dict(axis=(116.5, 336.5), head=-1, sleeve=2.5, screw=8, back=-16.9, inset=1.5),
     "rear": dict(axis=(130.5, 329.8), head=+1, sleeve=1.5, screw=6, back=25.3, pocket_extra=0.7,
                  slot=(0.258819, 0.965926)),
 }
@@ -956,13 +960,14 @@ def mount_design(cover):
     for k, m in MOUNTS.items():
         (x, z), h = m["axis"], m["head"]
         pad, seat, spread = pad_faces(cover, x, z, h)
+        pad, seat = pad - h * m.get("inset", 0.0), seat - h * m.get("inset", 0.0)
         face = pad - h * PAD_GAP
         s_end = face - h * m["sleeve"]                       # sleeve end = nut seat
         n_far = s_end - h * (NUT["m"] + m.get("pocket_extra", NUT["depth_clear"]))  # pocket far face
         nut_far = s_end - h * NUT["m"]
         tip = seat - h * m["screw"]
         out[k] = dict(axis_xz=[x, z], head_side=h, pad_face_y=round(pad, 3), seat_y=round(seat, 3), cover_pad_mm=round(abs(seat - pad), 3),
-                      boss_face_y=round(face, 3), boss_back_y=m["back"], boss_r=BOSS_R, sleeve_y=[round(face, 3), round(s_end, 3)],
+                      boss_face_y=round(face, 3), boss_back_y=round(m["back"] - h * m.get("inset", 0.0), 3), boss_r=BOSS_R, sleeve_y=[round(face, 3), round(s_end, 3)],
                       sleeve_len=m["sleeve"], nut_y=[round(s_end, 3), round(nut_far, 3)], pocket_y=[round(s_end, 3), round(n_far, 3)],
                       screw=f"{HEAD} M3x{m['screw']}", screw_tip_y=round(tip, 3),
                       thread_past_nut_mm=round((nut_far - tip) * h, 3), nut_engaged_mm=round(min(NUT["m"], (s_end - tip) * h - 0.5), 3),

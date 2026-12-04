@@ -119,8 +119,8 @@ ELB = dict(phi_u=134.0, phi_f=34.0, d_back=6.5, R_s=17.1, R_d=15.3)   # elbow sp
 FORE_SPLIT = dict(y=-2.85, gap=0.3)                # forearm front / back halves
 _skin_seam = lambda up=0.0: tuple(YAW_O + (up - SKIN_SEAM_DROP) * SKIN_TILT)   # noqa: E731
 #                name        centre x, y, z                      tilt  a_out  a_in   b_fr   b_bk   n
-STATIONS = (("hood",        (106.0, 5.775, 360.0),              0.0, 22.30, 22.30, 33.50, 34.00, 4.50),
-            ("green U",     (119.5, 5.0, 330.0),                0.0, 22.25, 28.21, 32.50, 32.00, 4.20),
+STATIONS = (("hood",        (106.0, 5.775, 360.0),              0.0, 22.30, 22.30, 34.20, 34.70, 4.50),
+            ("green U",     (119.5, 5.0, 330.0),                0.0, 22.25, 28.21, 29.00, 32.00, 4.50),
             ("yaw case",    (128.0, -0.5, 298.0),               0.4, 22.93, 23.59, 26.65, 35.55, 3.15),
             ("seam top",    _skin_seam(7.0),                    1.0, SKIN_SEAM_R, SKIN_SEAM_R, SKIN_SEAM_R, SKIN_SEAM_R, 2.0),
             ("seam",        _skin_seam(),                       1.0, SKIN_SEAM_R, SKIN_SEAM_R, SKIN_SEAM_R, SKIN_SEAM_R, 2.0),
@@ -131,7 +131,7 @@ STATIONS = (("hood",        (106.0, 5.775, 360.0),              0.0, 22.30, 22.3
 # centres, tilts, the seam circle and the hood centre by rule (joint centres, SKIN_TILT, route D's hood); half-widths and
 # exponents from `fit`, except the hood's and green U's depths (b_front, b_back) and exponents, set by hand 2026-12-04 to
 # the parts' depth + need + the superellipse corner (owner: the upper cover looked too deep from the side; was 37/37 n 4.33
-# and 33.96/36.43 n 3.29) (least area + smoothness + rounder exponents, every requirement inside)
+# and 33.96/36.43 n 3.29; the green U's side arms 2 mm thinner since, shoulder_clevis G_NY_OUT / MOUNTS inset) (least area + smoothness + rounder exponents, every requirement inside)
 CAP = dict(z_top=382.3, p=2.0, p_y=4.0)            # route D hood crest above the first station, dome exponents
 HOOD_MARGIN = 0.6          # extra radial room over the blue U's arc (the need is radial in the section, the skin's normal is not)
 RIM = None                 # the cut-in about the roll axis (shoulder_shells.RIM form); None = route D's; `fit-rim` re-places it on this skin

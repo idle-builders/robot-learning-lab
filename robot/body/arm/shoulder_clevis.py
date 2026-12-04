@@ -355,10 +355,12 @@ M2_SLEEVE = (1.50, 1.05)               # shop sleeve 3.0 x 2.1 (M-stwfam 2026-12
 # before any cut (T-rvhrzk 2026-11-29: rounding by construction, no fillet pass on the finished part).
 G_IN = (7.62, -27.62)                  # arm inner faces (+y, -y): 0.12 mm off the raised panels; the case strips (6.40,
                                        # -25.60) under the far holes are reached by a loose steel spacer per screw (ROLL_SPACER)
-G_NY_OUT = -33.62                      # -y arm outer face (6.0 thick: sleeve 6.0 + spacer 2.0 = stack 8.0 -> M2x12)
+G_NY_OUT = -31.62                      # -y arm outer face (4.0 thick: sleeve 4.0 + spacer 2.0 = stack 6.0 -> M2x10, 4 mm in the
+                                       # case thread as before; owner 2026-12-04: slimmer upper cover, was 6.0 thick with M2x12)
                                        # +y outer face = the rear cover pad plane (shoulder_shells MOUNTS rear boss face, case
                                        # y ~14.39): the cover pad bears on the U's own face, no recess (stack 6.8 + 1.2)
-ROLL_SLEEVE_L = (6.5, 6.0)             # +y, -y: shop sleeve 3.0 x 2.1 lengths (M-stwfam 2026-12-04; +y was 6.8): the head end stays where it
+ROLL_SLEEVE_L = (6.5, 4.0)             # +y, -y: shop sleeve 3.0 x 2.1 lengths (M-stwfam 2026-12-04; -y 6.0 before the -y arm lost 2 mm
+                                       # with the front cover mount's inset, shoulder_shells.MOUNTS; +y was 6.8): the head end stays where it
                                        # was, so the +y sleeve's clamped end lies 0.3 inside the arm's inner face and its spacer
                                        # (1.5, was 1.2) reaches 0.3 into the r 1.50 bore; stack 8.0 both sides, no face moved
 ROLL_SPACER = (1.5, 2.0)               # +y, -y: shop spacer 3.0 x 2.1 (was a 3.2 x 2.2 tube cut), between the sleeve's inner

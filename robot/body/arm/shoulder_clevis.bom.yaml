@@ -44,7 +44,7 @@ generators:
   manifest_out: artifacts/robot/body/arm/shoulder-clevis/assembly-parts-shoulder-u.json
   resources:
     timeout_s: 1800
-  notes: 'Applies the shoulder U connectors to the roll-flip body: per side a roll idler, generated M3x8 x4, M3x6 x4, M2x12 x4 and the yaw case
+  notes: 'Applies the shoulder U connectors to the roll-flip body: per side a roll idler, generated M3x8 x4, M3x6 x4, M2x12 x2, M2x10 x2 and the yaw case
     clamp M2 x4 (from the yaw case''s defined holes, T-rvhrzk); removes the roll case''s 4 PA2, the yaw case''s 2 PA2x7 + 2 PA2x9.2 and the
     two upper-arm cover posts with their M3 screws and nuts.'
   after:
@@ -845,19 +845,15 @@ parts:
   generator: shoulder-clevis-cad
   section: Shoulder
 - match:
-  - L_shoulder_u_roll_case_ny_screw_0
-  - L_shoulder_u_roll_case_ny_screw_1
   - L_shoulder_u_roll_case_py_screw_0
   - L_shoulder_u_roll_case_py_screw_1
-  - R_shoulder_u_roll_case_ny_screw_0
-  - R_shoulder_u_roll_case_ny_screw_1
   - R_shoulder_u_roll_case_py_screw_0
   - R_shoulder_u_roll_case_py_screw_1
   kind: hardware
   line: hw:M2-x-12-ISO-7380-1
   name: M2 x 12 ISO 7380-1
   make_buy: buy
-  quantity: 8
+  quantity: 4
   spec:
     kind: screw
     thread: M2
@@ -870,6 +866,33 @@ parts:
   supplier: unknown
   part_number: M2 x 12 ISO 7380-1
   material: ISO 7380-1 M2x12 into STS3250.case+y.3 (aluminium)
+  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
+    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
+    form. Supplier: no repo source (unknown).'
+  generator: shoulder-clevis-cad
+  section: Shoulder
+- match:
+  - L_shoulder_u_roll_case_ny_screw_0
+  - L_shoulder_u_roll_case_ny_screw_1
+  - R_shoulder_u_roll_case_ny_screw_0
+  - R_shoulder_u_roll_case_ny_screw_1
+  kind: hardware
+  line: hw:M2-x-10-ISO-7380-1
+  name: M2 x 10 ISO 7380-1
+  make_buy: buy
+  quantity: 4
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    length_mm: 10.0
+    standard: ISO 7380-1
+    head_dia_mm: 3.5
+    head_height_mm: 1.3
+    label: M2 x 10 ISO 7380-1
+  supplier: unknown
+  part_number: M2 x 10 ISO 7380-1
+  material: ISO 7380-1 M2x10 into STS3250.case-y.3 (aluminium)
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'

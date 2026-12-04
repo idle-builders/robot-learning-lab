@@ -344,8 +344,8 @@ parts:
     supplier: eBay.de (listing 356750362408)
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  - line: sleeve:3x2.1x6
-    name: 304 steel compression sleeve 3 x 2.1 x 6.0 mm (outer x inner x length); -y roll case
+  - line: sleeve:3x2.1x4
+    name: 304 steel compression sleeve 3 x 2.1 x 4.0 mm (outer x inner x length); -y roll case
     quantity: 2
     make_buy: buy
     spec:
@@ -353,7 +353,7 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 3
       inner_dia_mm: 2.1
-      length_mm: 6
+      length_mm: 4
     supplier: eBay.de (listing 356750362408)
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
@@ -673,8 +673,8 @@ parts:
     supplier: eBay.de (listing 356750362408)
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  - line: sleeve:3x2.1x6
-    name: 304 steel compression sleeve 3 x 2.1 x 6.0 mm (outer x inner x length); -y roll case
+  - line: sleeve:3x2.1x4
+    name: 304 steel compression sleeve 3 x 2.1 x 4.0 mm (outer x inner x length); -y roll case
     quantity: 2
     make_buy: buy
     spec:
@@ -682,7 +682,7 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 3
       inner_dia_mm: 2.1
-      length_mm: 6
+      length_mm: 4
     supplier: eBay.de (listing 356750362408)
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
