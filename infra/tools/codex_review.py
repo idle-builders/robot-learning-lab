@@ -16,10 +16,11 @@ repository rules. It edits files to fix what it finds and commits nothing. The l
 to .bookkeeping/reviews/<TASK_ID>-codex.md in the main checkout and prints the report and the resulting Git
 status, so the session can keep, adjust or revert each fix, commit and close the task.
 
---close: Idle's `review: true` lets only someone who did not do the work close a verified task. The Codex round is
-that review (owner 2026-12-04: "Codex closes it"), so after the session's final say, commit and `submitted` (Idle
-moves it to verified), this closes the task as reviewer/codex with the session's outcome. It refuses without a
-review report for the task.
+--close: Idle's `review: true` lets only someone who did not do the work close a verified task. Owner 2026-12-04:
+a task reviewed independently with the verdict done is closed by Codex or by the owner. So after the session's
+final say, commit and `submitted` (Idle moves it to verified), this closes the task as reviewer/codex with the
+session's outcome, but only when the report's last verdict line is "Verdict: done". Otherwise the task stays
+verified for the owner.
 """
 from __future__ import annotations
 
@@ -63,6 +64,9 @@ Return the Markdown report as your final message with three sections. The launch
 1. Fixed: each finding, its consequence, and the files/lines you changed.
 2. Left: each finding you did not fix and why.
 3. Checked: what you looked at and found fine, in one or two lines.
+End with exactly one last line, your verdict on the task as a whole after your fixes:
+  Verdict: done        (the task's goal is reached; anything left is outside its scope or a question for the owner)
+  Verdict: not done    (followed by what keeps the goal from being reached)
 """
 
 
@@ -76,12 +80,20 @@ def report_path(cwd: Path, task: str) -> Path:
     return common / ".bookkeeping" / "reviews" / f"{task}-codex.md"
 
 
+def verdict_of(report: Path) -> str:
+    found = re.findall(r"^\W*Verdict:\W*(not done|done)\b", report.read_text(encoding="utf-8"), re.I | re.M)
+    return found[-1].lower() if found else "missing"
+
+
 def close(task: str, outcome: str | None, ap: argparse.ArgumentParser) -> int:
     if not outcome:
         ap.error("--close needs --outcome")
     report = report_path(Path.cwd(), task)
     if not report.is_file():
         sys.exit(f"no Codex review report at {report}: run the review round first")
+    verdict = verdict_of(report)
+    if verdict != "done":
+        sys.exit(f"Codex's verdict is {verdict!r}, not 'done': the task stays verified for the owner to close or reopen")
     result = subprocess.run(["idle", "task", "--id", task, "--status", "done", "--by", "reviewer/codex",
                              "--outcome", f"{outcome} (Codex review: {report.name})"], capture_output=True, text=True)
     print((result.stdout or result.stderr).strip())
@@ -145,6 +157,7 @@ def main() -> int:
         output.replace(report)
 
     print("\n=== Codex report ===\n" + report.read_text(encoding="utf-8"))
+    print(f"=== Codex verdict: {verdict_of(report)} ===")
     print("=== Working tree after review ===")
     print(git("status", "--short", "--untracked-files=all", cwd=root) or "(clean)")
     return 0
