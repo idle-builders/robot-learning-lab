@@ -313,12 +313,12 @@ def top_free_limit(body, th, zz, r_skin, z_top):
     return lim
 
 
-FIT_MAX_CHANGE = 8.0               # fit-surface refuses a result that moves any control value further (mm / exponent units)
+FIT_MAX_CHANGE = 30.0               # fit-surface refuses a result that moves any control value further (mm / exponent units)
 
 
 def fit_surface():
-    """Re-fit the SURF control values (same heights) after a covered or neighbouring part moved: the surface closest to
-    today's SURF skin between the edges that holds the requirement, stays inside the top free space below the top edge
+    """Re-fit the SURF control values (same heights): the tightest surface (least mean radius between the edges) that holds
+    the requirement, stays inside the top free space below the top edge
     (so the top edge keeps its height), and obeys the constraints named above SURF. Prints the new SURF values."""
     from scipy.optimize import minimize
     body = kit.base(R.VARIANT)
@@ -348,8 +348,8 @@ def fit_surface():
                                SURF_N["round_max"] - P[zz <= SURF_Z_MID, 5], P[:, 1] - SURF_N["cy"][0], SURF_N["cy"][1] - P[:, 1]])
     def free(v):
         return (lim[np.ix_(rows, cols)] - _radial_grid(surface(zz[rows], unpack(v)), th[cols]))[band[np.ix_(rows, cols)]]
-    def obj(v):
-        return float(np.mean(((_radial_grid(surface(zz, unpack(v)), th) - R0)[vis]) ** 2))
+    def obj(v):              # the tightest skin (owner 2026-12-04: "no need for the large offsets"; was: closest to today's skin)
+        return float(np.mean(_radial_grid(surface(zz, unpack(v)), th)[vis]))
     v = np.concatenate([np.asarray(SURF[k][1], float) for k in RING])
     v0 = v.copy()
     L0 = lev(v, slice(None)).max()
