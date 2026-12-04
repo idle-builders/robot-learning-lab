@@ -132,6 +132,22 @@ def export(inventory_path, destination):
     print(json.dumps({"export": str(destination), "files": len(inventory["files"]), "gitleaks_findings": 0, "git_history_copied": False}))
 
 
+def public_link(name, blob):
+    """A tracked symlink is public when it is relative and resolves to a public path in the repo
+    (e.g. .claude/skills -> ../.agents/skills); links into private stores or outside the repo are refused."""
+    relative(name)
+    target = subprocess.check_output(["git", "cat-file", "blob", blob], cwd=ROOT).decode()
+    resolved = Path(os.path.normpath(ROOT / PurePosixPath(name).parent / target))
+    if PurePosixPath(target).is_absolute() or not resolved.is_relative_to(ROOT) or resolved == ROOT:
+        raise ValueError(f"Tracked symlink leaves the repository: {name} -> {target}")
+    inside = resolved.relative_to(ROOT).as_posix()
+    if inside.split("/")[0] in PRIVATE_ROOTS or not resolved.exists():
+        raise ValueError(f"Tracked symlink target is private or missing: {name} -> {target}")
+    tracked = subprocess.check_output(["git", "ls-files", "-z", "--", inside], cwd=ROOT).decode().strip("\0")
+    if not tracked:
+        raise ValueError(f"Tracked symlink target is not tracked public source: {name} -> {target}")
+
+
 def check():
     """Check the tracked public tree, including Git modes, without cloud access."""
     policy = json.loads(POLICY.read_text())
@@ -142,6 +158,10 @@ def check():
             continue
         info, name = entry.split("\t", 1)
         mode = info.split()[0]
+        if mode == "120000":
+            public_link(name, info.split()[1])
+            count += 1
+            continue
         if mode not in {"100644", "100755"} or not (allowed(name, policy) or name in policy["overlays"]):
             raise ValueError(f"Tracked path or Git mode is outside public source policy: {name}")
         raw, _ = read_source(name)
