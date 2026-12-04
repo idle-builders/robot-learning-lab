@@ -966,9 +966,9 @@ config:
     unit: mm
     doc: 'Outer radius of the 304 steel sleeve pressed into each post boss (dia 4.5) and of its bore in the boss (bore = sleeve OD in CAD; the press comes from the printer''s hole offset).'
   SLEEVE_BORE_R:
-    value: 1.6
+    value: 1.55
     unit: mm
-    doc: 'Inner radius of the sleeve (dia 3.2: M3 clearance).'
+    doc: 'Inner radius of the sleeve (dia 3.1: the shop sleeve, M-stwfam; M3 clearance).'
   BOSS_SEAT_RECESS:
     value: 0.4
     unit: mm
@@ -994,7 +994,7 @@ config:
     unit: mm
     doc: '45 deg chamfer round the counterbore mouth, on a cone about the local skin normal (the seat meets the sloping skin with an even lip, not a 0.3 mm knife edge on its shallow side).'
   CS_HEAD:
-    value: ISO 10642
+    value: ISO 7380-1
     unit: standard (robot/actuators/interfaces/standard-parts.json)
     doc: 'Shell screw head: ISO 10642 hex socket countersunk, M3, through the boss sleeve into the nut in the Stage 4 post.'
   NUT_STD:

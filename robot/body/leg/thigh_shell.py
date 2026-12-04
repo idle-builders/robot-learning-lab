@@ -1225,7 +1225,7 @@ def build():
                 xa, xb = sorted((x, x + dx * 12.0))
                 bosses.append(trimesh.creation.box(bounds=[[xa, y0, z - BOSS_WEB_H / 2], [xb, y1, z + BOSS_WEB_H / 2]]))
         holes.append(trimesh.creation.cylinder(SLEEVE_R, 40.0, sections=48, transform=_ty(x, tip + sg * 15.0, z)))
-        holes += head_seat_cutters(x, y_out, z, sg, q["fit"]["recess_mm"], q.get("skin_normal"))
+        holes += head_seat_cutters(x, y_out, z, sg, q["fit"]["y_seat"], q.get("skin_normal"))
     hull_out = kit.mf(_outer_hull(th, zs, ro))
     boss = M.Manifold.batch_boolean([kit.mf(b) for b in bosses], M.OpType.Add) ^ hull_out
     round_ = (M.Manifold.batch_boolean([kit.mf(b) for b in fillets], M.OpType.Add) ^ hull_out) - cut
@@ -1284,15 +1284,13 @@ def build():
 
 
 # ------------------------------------------------------------------------------------------------ shell screws
-# The shell halves are bolted to the four Stage 4 posts (RF_POSTS / RF_POSTS_R): an ISO 10642 M3 countersunk screw, head
-# flush with the outer skin at the post axis, through a 304 steel sleeve (dia 4.5 / 3.2) pressed into the boss from the
-# post tip to the countersink (its outer end countersunk 90 deg like the shell, so the head bears on the steel and the clamp
-# is head -> sleeve -> nut: the printed boss is not crushed and the preload does not creep away), into the ISO 4032 M3 nut
-# in the post's captive-nut pocket, behind a solid wall at the post tip (B.RF_POST_NUT_SHIFT): under pull-off the nut bears
-# on that wall, and the clamp is head -> sleeve -> post tip wall -> nut. post_fit picks the length and the head recess: the
-# thread runs through the whole nut and the tip stays POST_TIP_MIN short of the post bore's bottom (the whole screw
-# length, point included); flush heads first, then the shortest length; a head sinks below the skin (counterbore over the
-# countersink) only when no standard length fits flush. stack = head top to the nut's near face, reference = nut height.
+# The shell halves are bolted to the four Stage 4 posts (RF_POSTS / RF_POSTS_R): an ISO 7380-1 M3 button head screw in a round
+# pocket under the skin, its head on the end of a plain shop steel sleeve (4.5 / 3.1, owner M-stwfam and decision 2026-12-04:
+# no machined sleeves) pressed into the boss from the post tip, so the clamp is head -> sleeve -> post tip wall -> nut and the
+# printed boss is not crushed; into the ISO 4032 M3 nut in the post's captive-nut pocket. The head top stays HEAD_BELOW_SKIN
+# under the skin over its whole disc; the sleeve is the longest shop length that leaves the head there (post_fit), and the
+# screw the shortest standard length whose thread runs through the whole nut with its tip POST_TIP_MIN short of the post
+# bore's bottom. stack = head seat (the sleeve's outer end) to the nut's near face, reference = nut height.
 SLEEVE_R, SLEEVE_BORE_R = CFG["SLEEVE_R"], CFG["SLEEVE_BORE_R"]
 BOSS_R = CFG["BOSS_R"]
 BOSS_FILLET_R, BOSS_FILLET_SINK = CFG["BOSS_FILLET_R"], 0.8   # mm: round at the front boss roots; depth its foot is sunk into the wall
@@ -1307,9 +1305,12 @@ HEAD_BELOW_SKIN = CFG["HEAD_BELOW_SKIN"]
                                   # at the axis stood 1.51 / 0.78 mm proud at front_2 / back_2)
 CB_SEAT_CHAMFER = CFG["CB_SEAT_CHAMFER"]
                                   # seat meets the sloping skin with an even lip instead of a 0.3 mm knife edge on its shallow side
-HEAD_DISC_R = [0.0, 1.2, 2.3, 3.36]  # radii (mm) the skin is sampled at over the head disc (dk/2 = 3.36)
+HEAD_DISC_R = [0.0, 1.2, 2.3, 3.1]  # radii (mm) the skin is sampled at over the head pocket (dk/2 2.85 + POST_CBORE_CLEAR)
 CS_HEAD, NUT_STD, THREAD = CFG["CS_HEAD"], CFG["NUT_STD"], CFG["THREAD"]
 
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fastening"))
+import shop_sleeves as SS  # noqa: E402  shop sizes (M-stwfam)
 
 def _hw():
     sys.path.insert(0, str(R.ROOT / "robot/body/fastening"))
@@ -1341,62 +1342,40 @@ def _skin_normal_at(th, zz, Ro, x, z, sg, h=2.0):
     return (n / np.linalg.norm(n)).tolist()
 
 
-def countersink(x, y_out, z, sg):
-    """90-deg countersink cutter for the ISO 10642 head: radius dk/2 at the skin point (x, y_out, z), apex inward."""
+def head_seat_cutters(x, y_out, z, sg, y_seat, normal=None):
+    """The head pocket: a counterbore of the head's radius + POST_CBORE_CLEAR from the head seat y_seat (the sleeve's outer end)
+    out through the skin point (x, y_out, z), its mouth chamfered CB_SEAT_CHAMFER at 45 deg on a cone about the local skin
+    normal (the skin slopes across the counterbore: an axial chamfer would be 0 on one side and eat through the wall on the other)."""
     import trimesh
-    rcs = _hw()[2]["dk"] / 2.0
-    rb = rcs + 6.0
-    cone = trimesh.creation.cone(radius=rb, height=rb, sections=64)        # apex up (local z), 45 deg
-    T = np.eye(4); T[:3, :3] = [[1, 0, 0], [0, 0, -sg], [0, sg, 0]]        # apex (local z) points inward
-    T[:3, 3] = [x, y_out + sg * (rb - rcs), z]
-    cone.apply_transform(T)
-    return cone
-
-
-def head_seat_cutters(x, y_out, z, sg, recess, normal=None):
-    """Countersink with its head top `recess` below the skin point (x, y_out, z), plus (recess > 0) a counterbore of the
-    head's radius + POST_CBORE_CLEAR from that plane out through the skin, its mouth chamfered CB_SEAT_CHAMFER at 45 deg on
-    a cone about the local skin normal (the skin slopes across the counterbore: an axial chamfer would be 0 on one side and
-    eat through the wall on the other)."""
-    import trimesh
-    y_seat = y_out - sg * recess
-    out = [countersink(x, y_seat, z, sg)]
-    if recess > 1e-6:
-        r = _hw()[2]["dk"] / 2.0 + POST_CBORE_CLEAR
-        out.append(trimesh.creation.cylinder(r, 12.0, sections=64, transform=_ty(x, y_seat + sg * 6.0, z)))
-        n = np.asarray(normal if normal is not None else [0.0, sg, 0.0], float); n /= np.linalg.norm(n)
-        cos_t = abs(float(n[1]))
-        rs = r / cos_t + CB_SEAT_CHAMFER                      # cone radius in the skin plane: the counterbore's ellipse + the chamfer
-        big = rs + 6.0
-        cone = trimesh.creation.cone(radius=big, height=big, sections=96)   # base at local z 0, apex at +big
-        cone.apply_transform(trimesh.geometry.align_vectors([0, 0, 1], -n))  # apex inward along -n
-        cone.apply_translation(np.array([x, y_out, z]) - n * rs + n * big)  # apex rs inside the skin point: radius rs at the skin
-        out.append(cone)
+    r = _hw()[2]["dk"] / 2.0 + POST_CBORE_CLEAR
+    out = [trimesh.creation.cylinder(r, 12.0, sections=64, transform=_ty(x, y_seat + sg * 6.0, z))]
+    n = np.asarray(normal if normal is not None else [0.0, sg, 0.0], float); n /= np.linalg.norm(n)
+    rs = r / abs(float(n[1])) + CB_SEAT_CHAMFER           # cone radius in the skin plane: the counterbore's ellipse + the chamfer
+    big = rs + 6.0
+    cone = trimesh.creation.cone(radius=big, height=big, sections=96)
+    cone.apply_transform(trimesh.geometry.align_vectors([0, 0, 1], -n))
+    cone.apply_translation(np.array([x, y_out, z]) - n * rs + n * big)
+    out.append(cone)
     return out
 
 
 def post_fit(q, s4):
-    """Length and head recess for one post (see the comment above SLEEVE_R): dist = flush head top -> nut near face,
-    free = nut near face -> post bore bottom."""
+    """Head pocket, sleeve and screw for one post (see the comment above SLEEVE_R). u = coordinate outward (sg * y)."""
     SP, st, head, nut = _hw()
-    pt, m = st["point_mm"], nut["m"]
-    tip, sg, y_out, nf = q["tip_y"], q["sg"], q["skin_y"], q["nut_face_y"]
+    pt, m, k = st["point_mm"], nut["m"], head["k"]
+    tip, sg, nf = q["tip_y"], q["sg"], q["nut_face_y"]
     bottom = _bore_bottom(s4, q["x"], q["z"], tip, sg)
-    dist0, free = abs(y_out - nf), abs(bottom - nf)
-    proud = max(float((-sg * (np.asarray(q["skin_y_over_head"]) - y_out)).max()), 0.0)   # head top over the skin, flush at the axis
-    s_min = proud + HEAD_BELOW_SKIN if proud > 0 else 0.0  # the whole head disc at or under the skin
-    cands = []
-    for L in head["lengths"]:
-        s = max(s_min, dist0 + m - (L - pt))               # recess that runs the thread through the whole nut, head under the skin
-        if s <= POST_RECESS_MAX and (dist0 - s + free) - L >= POST_TIP_MIN - 1e-6:
-            cands.append((round(s, 6), L, s))
-    if cands:
-        _, L, s = min(cands)
-    else:                                                    # nothing fits: flush, nearest length by violation
-        s, L = 0.0, SP.choose_length(dist0, free - pt, nut["reference_engagement_mm"], head["lengths"], pt)["length_mm"]
-    return dict(length_mm=float(L), recess_mm=round(s, 3), head_proud_if_flush_mm=round(proud, 3), dist_flush_mm=round(dist0, 3), dist_mm=round(dist0 - s, 3),
+    u_skin = float(min(sg * np.asarray(q["skin_y_over_head"])))           # the skin's lowest point over the head pocket
+    span = (u_skin - HEAD_BELOW_SKIN - k) - sg * tip                     # tip -> the highest head seat that keeps the head under
+    ss = SS.shop_sleeve(THREAD, span)
+    y_seat = tip + sg * ss["length"] * ss["pieces"]
+    stack, free = abs(y_seat - nf), abs(bottom - nf)
+    fits = [L for L in head["lengths"] if L - pt >= stack + m - 1e-6 and stack + free - L >= POST_TIP_MIN - 1e-6]
+    L = min(fits) if fits else SP.choose_length(stack, free - pt, nut["reference_engagement_mm"], head["lengths"], pt)["length_mm"]
+    return dict(length_mm=float(L), y_seat=round(y_seat, 3), y_head_top=round(y_seat + sg * k, 3), sleeve=ss,
+                head_below_skin_min_mm=round(u_skin - sg * (y_seat + sg * k), 3), stack_mm=round(stack, 3),
                 free_mm=round(free, 3), bore_bottom_y=round(bottom, 3), nut_face_y=round(nf, 3),
-                tip_wall_mm=round(abs(nf - tip), 3), fits=bool(cands))
+                tip_wall_mm=round(abs(nf - tip), 3), fits=bool(fits))
 
 
 def _shell_hardware(name):
@@ -1423,47 +1402,47 @@ def post_screws(posts, body):
     for q in posts:
         x, z, tip, sg, y_out = q["x"], q["z"], q["tip_y"], q["sg"], q["skin_y"]
         fit = q.get("fit") or post_fit(q, s4)
-        nf, rec, free, L = fit["nut_face_y"], fit["recess_mm"], fit["free_mm"], fit["length_mm"]
-        y_head = y_out - sg * rec                                    # head top (flush, or sunk by the recess)
-        dist = abs(y_head - nf)                                      # head top -> nut near face
+        nf, free, L, y_seat = fit["nut_face_y"], fit["free_mm"], fit["length_mm"], fit["y_seat"]
+        y_head = fit["y_head_top"]
+        dist = abs(y_seat - nf)                                      # head seat (sleeve end) -> nut near face
         pick = SP.choose_length(dist, free - pt, nut["reference_engagement_mm"], [L], pt)
         eng = pick["engagement_mm"]
-        plan = dict(thread=THREAD, head_dia_mm=head["dk"], head_height_mm=head["k"], length_mm=L, point_mm=pt, countersunk=True,
+        plan = dict(thread=THREAD, head_dia_mm=head["dk"], head_height_mm=head["k"], length_mm=L, point_mm=pt, countersunk=False,
                     axis_out=np.array([0.0, sg, 0.0]), opening=np.array([x, nf, z]), stack_mm=dist)
         sm = SP.screw_mesh(plan)
         nc = nf - sg * nut["m"] / 2                                  # nut against the tip wall (pull-off direction)
         nm = trimesh.creation.cylinder(nut["s"] / np.sqrt(3.0), nut["m"], sections=6, transform=_ty(x, nc, z))
         nm = kit.tm(kit.mf(nm) - kit.mf(trimesh.creation.cylinder(1.25, nut["m"] + 2.0, sections=32, transform=_ty(x, nc, z))))
-        sl_len = abs(y_head - tip)                                   # sleeve: post tip -> head seat
+        sl_len = abs(y_seat - tip)                                   # shop sleeve: post tip -> head seat
         tube = trimesh.creation.cylinder(SLEEVE_R, sl_len, sections=48, transform=_ty(x, tip + sg * sl_len / 2, z))
         bore = trimesh.creation.cylinder(SLEEVE_BORE_R, sl_len + 2.0, sections=48, transform=_ty(x, tip + sg * sl_len / 2, z))
-        sl = kit.mf(tube) - kit.mf(bore) - kit.mf(countersink(x, y_head, z, sg))
+        sl = kit.mf(tube) - kit.mf(bore)
         sleeves[q["half"]].append(sl)
         over = np.array(q["skin_y_over_head"]) - y_head
         r = dict(site=q["stem"], post_xz_mm=[x, z], half=q["half"], head_standard=CS_HEAD, length_mm=L,
-                 head_recess_below_skin_mm=rec, fits_full_nut_and_tip_margin=fit["fits"],
+                 head_below_skin_min_mm=fit["head_below_skin_min_mm"], sleeve=fit["sleeve"], fits_full_nut_and_tip_margin=fit["fits"],
                  post_tip_wall_mm=fit["tip_wall_mm"], nut_face_y_mm=nf,
-                 head_top_to_nut_mm=round(dist, 3), nut_to_bore_bottom_mm=round(free, 3),
+                 head_seat_to_nut_mm=round(dist, 3), nut_to_bore_bottom_mm=round(free, 3),
                  thread_in_nut_mm=round(min(max(eng, 0.0), nut["m"]), 3), nut_height_mm=nut["m"],
                  thread_past_nut_mm=round(eng - nut["m"], 3), tip_to_bore_bottom_mm=round(dist + free - L, 3),
                  shortfall_mm=pick["shortfall_mm"], overrun_mm=pick["overrun_mm"],
                  skin_vs_head_top_over_head_disc_mm=[round(float((-sg * over).min()), 2), round(float((-sg * over).max()), 2)],
-                 sleeve_len_axis_mm=round(sl_len - (head["dk"] / 2 - SLEEVE_R), 3))
+                 sleeve_len_mm=round(sl_len, 3))
         rep.append(r)
         lbl = f"M3x{L:g}"
         for side in ("R", "L"):
             mir = (lambda m: kit.mirror_x(m)) if side == "L" else (lambda m: m)
-            sn = f"{side}_{q['stem']}_{lbl}_countersunk"
+            sn = f"{side}_{q['stem']}_{lbl}_button"
             ms = mir(sm)
-            rows.append(dict(name=sn, physical_part_id=sn, bom_group=f"{side}_thigh_shell_{lbl}_countersunk", owning_link=f"{side}_roll_link",
+            rows.append(dict(name=sn, physical_part_id=sn, bom_group=f"{side}_thigh_shell_{lbl}_button", owning_link=f"{side}_roll_link",
                              role="fastener_proxy", **R.save_npz(sn, ms), volume_mm3=round(float(ms.volume), 3),
                              mass_kg=round(float(ms.volume) * STEEL / 1000.0, 7),
-                             material=f"{CS_HEAD} {lbl} (hex socket countersunk, head flush with the shell skin) into the {NUT_STD} M3 nut in the "
+                             material=f"{CS_HEAD} {lbl} (hex socket button head, in a pocket under the shell skin, on the shop sleeve's end) into the {NUT_STD} M3 nut in the "
                                       f"Stage 4 post; head dk {head['dk']} (theoretical) x k {head['k']}, shank dia 3, {pt} mm point (envelope)",
                              color=list(CFG["SCREW_COLOR"]), display_group="mechanism", display_groups=["mechanism"],
                              overlay_id="actuators_and_hardware", parent_assembly="complete_fdm_ape_body_assembly",
                              inspection_reference=False, mass_basis=STEEL_BASIS,
-                             roll_flip="generated from the shell's countersink and the post's nut by thigh_shell.py post_screws",
+                             roll_flip="generated from the shell's head pocket and the post's nut by thigh_shell.py post_screws",
                              screw_plan=dict(hole_id=f"{q['stem']}: nut in the Stage 4 post", thread_label="M3", head_standard=CS_HEAD,
                                              length_mm=L, stack_mm=round(dist, 3), engagement_mm=round(eng, 3),
                                              reference_engagement_mm=nut["reference_engagement_mm"], hole_depth_mm=round(free, 3),
@@ -1487,8 +1466,8 @@ def post_screws(posts, body):
             rows.append(dict(name=nm_, owning_link=f"{side}_roll_link", role="compression_limit_sleeves", **R.save_npz(nm_, ms),
                              volume_mm3=round(float(ms.volume), 3), mass_kg=round(float(ms.volume) * STEEL / 1000.0, 6),
                              color=list(CFG["SLEEVE_COLOR"]), mass_basis="304 SS sleeves, " + STEEL_BASIS,
-                             material=f"304 stainless tube dia {2 * SLEEVE_R:g} / {2 * SLEEVE_BORE_R:g}, pressed into the shell boss, outer end "
-                                      "countersunk 90 deg (hand countersink to the OD) so the screw head bears on it",
+                             material=f"304 stainless shop sleeves dia {2 * SLEEVE_R:g} / {2 * SLEEVE_BORE_R:g} (shop lengths, M-stwfam), pressed into the "
+                                      "shell boss from the post tip; the button head bears on the outer end",
                              roll_flip="generated at the posts by thigh_shell.py post_screws"))
     return rows, rep
 
