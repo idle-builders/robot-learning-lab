@@ -438,50 +438,30 @@ parts:
   generator: thigh-shell
   section: Hip
 - match:
-  - L_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
-  - L_Thigh_rear_carrier_shell_thigh_back_2_M3x6_button
-  - R_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
-  - R_Thigh_rear_carrier_shell_thigh_back_2_M3x6_button
+  - L_Thigh_carrier_shell_thigh_front_1_M3x10_button
+  - L_Thigh_carrier_shell_thigh_front_2_M3x10_button
+  - L_Thigh_rear_carrier_shell_thigh_back_1_M3x10_button
+  - L_Thigh_rear_carrier_shell_thigh_back_2_M3x10_button
+  - R_Thigh_carrier_shell_thigh_front_1_M3x10_button
+  - R_Thigh_carrier_shell_thigh_front_2_M3x10_button
+  - R_Thigh_rear_carrier_shell_thigh_back_1_M3x10_button
+  - R_Thigh_rear_carrier_shell_thigh_back_2_M3x10_button
   kind: hardware
-  line: hw:M3-x-6-ISO-7380-1
-  name: M3 x 6 ISO 7380-1
+  line: hw:M3-x-10-ISO-7380-1
+  name: M3 x 10 ISO 7380-1
   make_buy: buy
-  quantity: 4
+  quantity: 8
   spec:
     kind: screw
     thread: M3
     family: M
-    length_mm: 6.0
+    length_mm: 10.0
     standard: ISO 7380-1
     head_dia_mm: 5.7
     head_height_mm: 1.65
-    label: M3 x 6 ISO 7380-1
+    label: M3 x 10 ISO 7380-1
   supplier: unknown
-  part_number: M3 x 6 ISO 7380-1
-  notes: 'Standard part: the designation is the part number (ISO 7380-1 button head on a shop sleeve, owner 2026-12-04). Supplier: no repo source (unknown).'
-  generator: thigh-shell
-  section: Hip
-- match:
-  - L_Thigh_carrier_shell_thigh_front_1_M3x8_button
-  - L_Thigh_carrier_shell_thigh_front_2_M3x8_button
-  - R_Thigh_carrier_shell_thigh_front_1_M3x8_button
-  - R_Thigh_carrier_shell_thigh_front_2_M3x8_button
-  kind: hardware
-  line: hw:M3-x-8-ISO-7380-1
-  name: M3 x 8 ISO 7380-1
-  make_buy: buy
-  quantity: 4
-  spec:
-    kind: screw
-    thread: M3
-    family: M
-    length_mm: 8.0
-    standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 8 ISO 7380-1
-  supplier: unknown
-  part_number: M3 x 8 ISO 7380-1
+  part_number: M3 x 10 ISO 7380-1
   notes: 'Standard part: the designation is the part number (ISO 7380-1 button head on a shop sleeve, owner 2026-12-04). Supplier: no repo source (unknown).'
   generator: thigh-shell
   section: Hip
@@ -664,7 +644,7 @@ assembly:
       rear posts'
   - id: right_leg:s019
     subassembly: right_leg
-    screw: R_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
+    screw: R_Thigh_rear_carrier_shell_thigh_back_1_M3x10_button
     with:
     - R_Thigh_rear_carrier_shell_thigh_back_1_nut
     direction: screw axis
@@ -674,7 +654,7 @@ assembly:
     derived: 1 screw(s) whose touched chain parts are all placed after R_thigh_shell_back; driver path vs placed parts
   - id: right_leg:s020
     subassembly: right_leg
-    screw: R_Thigh_rear_carrier_shell_thigh_back_2_M3x6_button
+    screw: R_Thigh_rear_carrier_shell_thigh_back_2_M3x10_button
     with:
     - R_Thigh_rear_carrier_shell_thigh_back_2_nut
     direction: screw axis
@@ -697,7 +677,7 @@ assembly:
     derived: 'hip order (lead 2026-11-20, roll-flip designer): the front half with its pressed boss sleeves along +y onto the front posts'
   - id: right_leg:s022
     subassembly: right_leg
-    screw: R_Thigh_carrier_shell_thigh_front_1_M3x8_button
+    screw: R_Thigh_carrier_shell_thigh_front_1_M3x10_button
     with:
     - R_Thigh_carrier_shell_thigh_front_1_nut
     direction: screw axis
@@ -707,7 +687,7 @@ assembly:
     derived: 1 screw(s) whose touched chain parts are all placed after R_thigh_shell_front; driver path vs placed parts
   - id: right_leg:s023
     subassembly: right_leg
-    screw: R_Thigh_carrier_shell_thigh_front_2_M3x8_button
+    screw: R_Thigh_carrier_shell_thigh_front_2_M3x10_button
     with:
     - R_Thigh_carrier_shell_thigh_front_2_nut
     direction: screw axis
@@ -731,7 +711,7 @@ assembly:
       with its pressed boss sleeves along -y onto the rear posts'
   - id: left_leg:s019
     subassembly: left_leg
-    screw: L_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
+    screw: L_Thigh_rear_carrier_shell_thigh_back_1_M3x10_button
     with:
     - L_Thigh_rear_carrier_shell_thigh_back_1_nut
     direction: screw axis
@@ -742,7 +722,7 @@ assembly:
       path vs placed parts'
   - id: left_leg:s020
     subassembly: left_leg
-    screw: L_Thigh_rear_carrier_shell_thigh_back_2_M3x6_button
+    screw: L_Thigh_rear_carrier_shell_thigh_back_2_M3x10_button
     with:
     - L_Thigh_rear_carrier_shell_thigh_back_2_nut
     direction: screw axis
@@ -767,7 +747,7 @@ assembly:
       boss sleeves along +y onto the front posts'
   - id: left_leg:s022
     subassembly: left_leg
-    screw: L_Thigh_carrier_shell_thigh_front_1_M3x8_button
+    screw: L_Thigh_carrier_shell_thigh_front_1_M3x10_button
     with:
     - L_Thigh_carrier_shell_thigh_front_1_nut
     direction: screw axis
@@ -778,7 +758,7 @@ assembly:
       path vs placed parts'
   - id: left_leg:s023
     subassembly: left_leg
-    screw: L_Thigh_carrier_shell_thigh_front_2_M3x8_button
+    screw: L_Thigh_carrier_shell_thigh_front_2_M3x10_button
     with:
     - L_Thigh_carrier_shell_thigh_front_2_nut
     direction: screw axis
