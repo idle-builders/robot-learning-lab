@@ -1278,10 +1278,11 @@ def build():
                 ring, top = boss_fillet(th, zs, ri, x, z, sg, R=fr)
                 if (sg * (top - (tip + sg * BOSS_SEAT_RECESS))).min() > 0.3:
                     break
-            else:
-                raise AssertionError(f"boss fillet reaches the boss end at {x}, {z} even at 1.0 mm")
+            else:                    # the boss is too short for any round (the front wall at the post tips, owner 2026-12-04)
+                ring, fr = None, 0.0
             edge_info.setdefault("boss_fillet_r_mm", {})[f"{x:g}"] = fr
-            fillets.append(ring)
+            if ring is not None:
+                fillets.append(ring)
         bosses.append(trimesh.creation.cylinder(BOSS_R, y1 - y0, sections=48, transform=_ty(x, (y0 + y1) / 2, z)))
         # a boss that runs within BOSS_WEB_GAP of the side wall left a V-crevice under one line width (0.02-0.4 mm, it
         # fuses in print): a web from the boss to the wall, BOSS_WEB_H high, fills it
@@ -1294,8 +1295,8 @@ def build():
         holes += head_seat_cutters(x, y_out, z, sg, q["fit"]["y_seat"], q.get("skin_normal"))
     hull_out = kit.mf(_outer_hull(th, zs, ro))
     boss = M.Manifold.batch_boolean([kit.mf(b) for b in bosses], M.OpType.Add) ^ hull_out
-    round_ = (M.Manifold.batch_boolean([kit.mf(b) for b in fillets], M.OpType.Add) ^ hull_out) - cut
-    shell = (shell + boss + round_) - M.Manifold.batch_boolean([kit.mf(h) for h in holes], M.OpType.Add)
+    round_ = ((M.Manifold.batch_boolean([kit.mf(b) for b in fillets], M.OpType.Add) ^ hull_out) - cut) if fillets else None
+    shell = ((shell + boss + round_) if round_ is not None else (shell + boss)) - M.Manifold.batch_boolean([kit.mf(h) for h in holes], M.OpType.Add)
     edge_info["cell_dent"] = rings.get("cell_dent")
     # halves, today's split (front y < 7.7, back y > 8.3) and today's knee cuts
     front = shell ^ kit.mf(trimesh.creation.box(bounds=[[-50, -100, Z0], [150, SPLIT_Y[0], 300]]))
