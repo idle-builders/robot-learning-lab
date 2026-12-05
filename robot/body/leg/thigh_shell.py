@@ -1414,6 +1414,8 @@ def build():
             mat, rho = shell_material(nm)
             f = OUT / f"{nm}.stl"; msh.export(f)
             saved = trimesh.load(f); n_cross = crossing_faces(saved)
+            if n_cross:                # float32 rounding of the STL made slivers cross: clean the saved copy and save again
+                msh = print_clean(saved); msh.export(f); saved = trimesh.load(f); n_cross = crossing_faces(saved)
             assert saved.is_watertight and n_cross == 0, f"{nm}: print file watertight {saved.is_watertight}, {n_cross} crossing facets"
             out[nm] = dict(mesh=str(f.relative_to(R.ROOT)), mesh_sha256=hashlib.sha256(f.read_bytes()).hexdigest(),
                            bounds_mm=[np.round(msh.bounds[0], 2).tolist(), np.round(msh.bounds[1], 2).tolist()],
