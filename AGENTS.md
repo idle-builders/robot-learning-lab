@@ -20,6 +20,7 @@ What the robot has to do is set by the owner-approved targets in `infra/config/t
 - Prefer work the owner would care about; drop a line of work that neither moves APE0 forward nor teaches something worth knowing. When the owner rejects a direction, stop it.
 - When results disappoint, question your own setup (objectives, references, measurements) before asking for more compute or stronger hardware.
 - Leave nothing running or billing when the work ends. Mention GPU hours or money only when some were spent.
+- Finish every Idle task with one Codex review round that fixes findings directly. The agent doing the work has the final say on the fixes. A task whose independent review gives the verdict done is closed, by Codex or by the owner. Carry findings that need the owner forward as questions or new tasks.
 
 ## Scores, not verdicts
 
