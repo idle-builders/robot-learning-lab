@@ -1547,6 +1547,19 @@ def post_fit(q, s4):
     y_seat = tip + sg * ss["length"] * ss["pieces"]
     stack, free = abs(y_seat - nf), abs(bottom - nf)
     fits = [L for L in head["lengths"] if L - pt >= stack + m - 1e-6 and stack + free - L >= POST_TIP_MIN - 1e-6]
+    if not fits:
+        # A shorter shop sleeve can move the head in far enough to use the next standard screw length.
+        for length in reversed(SS.lengths(THREAD, ss["od"])):
+            if length >= ss["length"] * ss["pieces"] or u_skin - (sg * tip + length + k) > POST_RECESS_MAX:
+                continue
+            candidate_stack = abs(tip - nf) + length
+            fits = [L for L in head["lengths"] if L - pt >= candidate_stack + m - 1e-6
+                    and candidate_stack + free - L >= POST_TIP_MIN - 1e-6]
+            if fits:
+                ss = SS.shop_sleeve(THREAD, length, od=ss["od"])
+                ss.update(span=round(span, 3), recess=round(span - length, 3))
+                y_seat, stack = tip + sg * length, candidate_stack
+                break
     L = min(fits) if fits else SP.choose_length(stack, free - pt, nut["reference_engagement_mm"], head["lengths"], pt)["length_mm"]
     return dict(length_mm=float(L), y_seat=round(y_seat, 3), y_head_top=round(y_seat + sg * k, 3), sleeve=ss,
                 head_below_skin_min_mm=round(u_skin - sg * (y_seat + sg * k), 3), stack_mm=round(stack, 3),
@@ -2129,7 +2142,7 @@ FRONT_BOSS_R = 4.6          # as the assembly's front cover bosses (assemble_com
 FRONT_FACE_Y = -14.0        # the bosses' inner end: on the frame's front plate at the nuts (as the assembly's)
 
 
-def shin_front_cover(body, man):
+def shin_front_cover(body):
     """The shin front cover from the leg master (leg_shell.shin_halves, owner 2026-12-05): the two M3x8 into the frame
     nuts stay where they are, each through a boss (FRONT_BOSS_R, from the frame face out to the skin) with a pressed shop
     sleeve (M-stwfam) from the frame face to the head seat; the head sits on the sleeve in a counterbore. The screw moves
@@ -2228,7 +2241,7 @@ def shin_cover():
     covers_out = [(SHIN_COVER, mm)]
     front_rep = None
     if KNEE_SEAM:              # the front cover from the same master, its screws on shop sleeves
-        fm, f_sleeves, moves, front_rep = shin_front_cover(body, man)
+        fm, f_sleeves, moves, front_rep = shin_front_cover(body)
         covers_out.append(("R_shin_front_hard_cover", fm))
         fs = kit.tm(M.Manifold.batch_boolean(f_sleeves, M.OpType.Add))
         for sd in ("R", "L"):
@@ -2244,7 +2257,11 @@ def shin_cover():
             for sd in ("R", "L"):
                 n = sd + n0[1:]
                 p = entry[n]; t = body.mesh(n).copy(); t.apply_translation([0.0, dy, 0.0])
-                p.update(R.save_npz(n, t), bounds_mm=[np.round(t.bounds[0], 3).tolist(), np.round(t.bounds[1], 3).tolist()])
+                p.update(R.save_npz(n, t))
+                p.pop("placement_offset_mm", None)  # the exported mesh is already in the manifest frame
+                if p.get("native_step"):
+                    step_offset = np.asarray(p.get("native_step_offset_mm") or [0.0, 0.0, 0.0], float)
+                    p["native_step_offset_mm"] = (step_offset + [0.0, dy, 0.0]).tolist()
                 p["roll_flip"] = f"moved {dy:+.2f} mm along y onto the front cover's shop sleeve (thigh_shell.py shin-cover)"
     out = {}
     for cname, cmesh in covers_out:

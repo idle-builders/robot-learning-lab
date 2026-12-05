@@ -425,7 +425,7 @@ assembly:
     after:
     - right_leg:p010
     status: designer
-    derived: 'hip order (lead 2026-11-20, roll-flip designer): horn / idler screws once the unit sits in the U (3 idler screws since 2026-11-22:
+    derived: 'hip order (lead 2026-11-20, roll-flip designer): fit a 0.2 mm shim under each idler screw as the roll unit is secured (3 idler screws since 2026-11-22:
       the (56, 183) one gave way to the stub''s insertion slot; screw(s) whose touched chain parts are all placed after R_roll_STS3250_idler;
       driver path vs placed parts)'
   - id: right_leg:s012
@@ -435,12 +435,12 @@ assembly:
     - R_A9_hip_M3x4_0_1
     - R_A9_hip_M3x4_0_2
     - R_A9_hip_M3x4_0_3
+    with: [R_hip_pitch_to_roll_roll_flip_shims]
     direction: screw axis
     after:
     - right_leg:s011
     status: designer
-    derived: 'hip order (lead 2026-11-20, roll-flip designer): horn / idler screws once the unit sits in the U (4 screw(s) whose touched chain
-      parts are all placed after R_roll_STS3250_horn; driver path vs placed parts)'
+    derived: 'hip order (lead 2026-11-20, roll-flip designer): fit a 0.3 mm shim under each horn screw as the roll unit is secured'
   - id: right_leg:s014
     subassembly: right_leg
     screw:
@@ -580,6 +580,7 @@ assembly:
     - L_A9_hip_M3x4_0_1
     - L_A9_hip_M3x4_0_2
     - L_A9_hip_M3x4_0_3
+    with: [L_hip_pitch_to_roll_roll_flip_shims]
     direction: screw axis
     after:
     - left_leg:s011

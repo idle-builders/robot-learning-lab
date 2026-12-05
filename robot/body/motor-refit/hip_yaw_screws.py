@@ -552,12 +552,16 @@ def swap_parts(parts):
         print(f"WARNING hip yaw-to-pitch: {(OUT / 'records.json').relative_to(ROOT)} missing, the OLD connector stays in the "
               "manifest; run `.venv/bin/python -B robot/body/motor-refit/hip_yaw_screws.py build` first")
         return parts
-    recs = json.loads((OUT / "records.json").read_text())["records"]
+    built = json.loads((OUT / "records.json").read_text())
+    recs, plan = built["records"], built["plan"]
     res = []
     for p in parts:
         if p["name"] in recs:
             q = dict(p); q.update(recs[p["name"]]); q.pop("placement_offset_mm", None)
             q["hip_yaw_screws"] = "built by robot/body/motor-refit/hip_yaw_screws.py"
+            if p["name"][2:] == PART:
+                x = plan["front_seat_x"] if p["name"].startswith("R_") else -plan["front_seat_x"]
+                q["screw_seat_planes"] = {"A14_front": [0, x]}
             res.append(q)
         else:
             res.append(p)
@@ -566,19 +570,8 @@ def swap_parts(parts):
 
 def patch_parts(parts, man):
     import roll_flip_checks as RF
-    recs = json.loads((OUT / "records.json").read_text())["records"]
-    res = []
-    for p in parts:
-        n = p["name"]
-        if n in recs:
-            q = dict(p); q.update({k: v for k, v in recs[n].items()}); q.pop("placement_offset_mm", None)
-            q["hip_yaw_screws"] = "built by robot/body/motor-refit/hip_yaw_screws.py"
-            res.append(q)
-        elif n[2:].startswith(("A14_yaw_M3x14_", "A14_front_PA2x4_")):
-            continue
-        else:
-            res.append(p)
-    rows, _ = RF.hip_screws(res, man, only=("hip_yaw_to_pitch_combined",))
+    res = [p for p in swap_parts(parts) if not p["name"][2:].startswith(("A14_yaw_M3x14_", "A14_front_PA2x4_"))]
+    rows, _ = RF.hip_screws(res, man, only=(PART,))
     return res + rows
 
 
