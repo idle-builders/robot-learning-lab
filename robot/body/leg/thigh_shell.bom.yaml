@@ -129,11 +129,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 3.0
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
   notes: Under the two M3x8 heads of the shin front cover (thigh_shell.py shin-cover, shin_front_cover), pressed into the bosses
     from the head seat to the boss end on the shin frame's front plate; a shop size (M-stwfam).
@@ -155,11 +155,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 3.0
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
   notes: Under the two M3x8 heads of the shin front cover (thigh_shell.py shin-cover, shin_front_cover), pressed into the bosses
     from the head seat to the boss end on the shin frame's front plate; a shop size (M-stwfam).
@@ -616,11 +616,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 3.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: front shell bosses
   generator: thigh-shell
@@ -638,11 +638,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 3.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: front shell bosses
   generator: thigh-shell
@@ -660,11 +660,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 3.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: rear shell bosses
   generator: thigh-shell
@@ -682,11 +682,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 3.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: rear shell bosses
   generator: thigh-shell
