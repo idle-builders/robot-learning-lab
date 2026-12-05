@@ -145,7 +145,7 @@ def _cyl_x(r, x0=-20.0, x1=140.0):
 # step to look through; the lip laps over the shin cover. Its turn is BACK_LIP["deg"] times a C2 smootherstep across x,
 # rising over x[0]..x[1] and falling over x[2]..x[3] (room measured per 6 mm of x at 1.5 mm from the swept shin parts:
 # 9.4-10.1 deg over x 38-68, 7.5 at x 26-32, 3.9 at x 20-26, 5.0 at x 74-80, 1.2 at x 80-86).
-BACK_LIP = dict(deg=9.0, x=(22.0, 36.0, 66.0, 80.0))
+BACK_LIP = dict(deg=3.5, x=(22.0, 36.0, 66.0, 80.0))
 
 
 def _lip_f(x):
