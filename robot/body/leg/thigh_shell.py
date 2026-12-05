@@ -178,6 +178,7 @@ def _spline_basis(zk, z, nu=0):
 # approved upper skin (SURF, 25 values) is unchanged above z 171 (sides) / 166 (front); 5 values more for the lower section.
 LOW_Z_BOT = CFG["LOW_Z_BOT"]
 SIDE_S = CFG.get("SIDE_S")
+S4_RELIEF = CFG.get("S4_RELIEF")       # {clear, z: [lo, hi]}: the inner wall relieved round the Stage 4 bracket (posts kept)
 KNEE_SEAM = CFG.get("KNEE_SEAM")       # true: the knee seam is the arm's elbow (leg_shell.KNEE_SEAM): thigh / shin sectors about the knee axis
 KNEE_EDGE_ENVELOPE = CFG.get("KNEE_EDGE_ENVELOPE")   # true: the knee edge is the lowest smooth edge the swept lower leg allows                 # {inboard: [x_bottom, x_top, z0, z1], outboard: [...]} or None
 LOW_X = [17.8, 86.2]                 # outer x extents at the bottom (shin covers' outer outline at z 114: 17.78 .. 86.16)
@@ -499,13 +500,17 @@ def prism_x(poly_yz, x0=-20.0, x1=130.0):
     return m
 
 
-def dilated(m, vox=0.5, faces=None, clear=None):
-    """Closed mesh m grown by `clear` (default CLEAR; voxel dilation + marching cubes), optionally decimated, as a manifold."""
+def dilated(m, vox=0.5, faces=None, clear=None, z=None):
+    """Closed mesh m grown by `clear` (default CLEAR; voxel dilation + marching cubes), optionally decimated, as a manifold;
+    z = (lo, hi): only that height band (the grid is cut there; the result is closed at the band's ends)."""
     CLEAR_ = CLEAR if clear is None else clear
     import trimesh
     from scipy.ndimage import binary_dilation
     from skimage.measure import marching_cubes
-    lo = m.bounds[0] - CLEAR_ - 2 * vox; shape = np.ceil((m.bounds[1] + CLEAR_ + 2 * vox - lo) / vox).astype(int)
+    b0, b1 = m.bounds[0].copy(), m.bounds[1].copy()
+    if z is not None:
+        b0[2], b1[2] = max(b0[2], z[0] - CLEAR_), min(b1[2], z[1] + CLEAR_)
+    lo = b0 - CLEAR_ - 2 * vox; shape = np.ceil((b1 + CLEAR_ + 2 * vox - lo) / vox).astype(int)
     g = np.stack(np.meshgrid(*[lo[i] + vox * np.arange(shape[i]) for i in range(3)], indexing="ij"), -1).reshape(-1, 3)
     inside = m.contains(g).reshape(shape)
     k = int(np.ceil(CLEAR_ / vox))
@@ -1391,6 +1396,13 @@ def build():
     boss = M.Manifold.batch_boolean([kit.mf(b) for b in bosses], M.OpType.Add) ^ hull_out
     round_ = ((M.Manifold.batch_boolean([kit.mf(b) for b in fillets], M.OpType.Add) ^ hull_out) - cut) if fillets else None
     shell = ((shell + boss + round_) if round_ is not None else (shell + boss)) - M.Manifold.batch_boolean([kit.mf(h) for h in holes], M.OpType.Add)
+    if S4_RELIEF:              # the inner wall clear of the Stage 4 bracket's inboard corners (the outer skin is the leg master as approved)
+        box = kit.mf(trimesh.creation.box(bounds=[[-50, -100, S4_RELIEF["z"][0]], [150, 100, S4_RELIEF["z"][1]]]))
+        keep = M.Manifold.batch_boolean([kit.mf(trimesh.creation.cylinder(BOSS_R + 1.0, 80.0, sections=48, transform=_ty(q["x"], 0.0, q["z"])))
+                                         for q in posts], M.OpType.Add)
+        relief = (dilated(s4, vox=0.2, clear=S4_RELIEF["clear"], z=S4_RELIEF["z"]) ^ box) - keep
+        v0 = shell.volume(); shell = shell - relief
+        edge_info["s4_relief"] = dict(S4_RELIEF, removed_mm3=round(v0 - shell.volume(), 2))
     edge_info["cell_dent"] = rings.get("cell_dent")
     # halves, today's split (front y < 7.7, back y > 8.3) and today's knee cuts
     front = shell ^ kit.mf(trimesh.creation.box(bounds=[[-50, -100, Z0], [150, SPLIT_Y[0], 300]]))

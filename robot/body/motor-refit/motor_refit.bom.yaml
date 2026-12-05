@@ -518,7 +518,9 @@ assembly:
       True -> True, max overlap 38.7 -> 0.0 mm3'
   - id: right_leg:p032
     subassembly: right_leg
-    part: R_shin_front_hard_cover
+    part:
+    - R_shin_front_hard_cover
+    - R_shin_front_hard_cover_steel_sleeves
     direction:
     - 0.0
     - 1.0
@@ -615,7 +617,9 @@ assembly:
       0.0, 1.0]): path contact 23.5 -> 0.0 mm out, seat released True -> True, max overlap 38.8 -> 0.0 mm3'
   - id: left_leg:p032
     subassembly: left_leg
-    part: L_shin_front_hard_cover
+    part:
+    - L_shin_front_hard_cover
+    - L_shin_front_hard_cover_steel_sleeves
     direction:
     - -0.0
     - 1.0

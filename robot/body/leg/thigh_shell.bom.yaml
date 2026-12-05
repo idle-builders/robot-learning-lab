@@ -965,6 +965,10 @@ config:
     value: true
     unit: flag
     doc: 'Owner 2026-12-04 ("we can still close at the knee, both sides of the knee"): the knee edge is one smooth periodic spline (TOP_EDGE_KNOTS, slope TOP_SLOPE_MAX, curvature TOP_EDGE_CURV) as low as the shin covers (COVER_GAP) and the other lower-leg parts (CLEAR) swept over KNEE_RANGE allow; the sides come down over the knee joint.'
+  S4_RELIEF:
+    value: {clear: 0.6, z: [166.0, 184.0]}
+    unit: 'mm clearance, mm (z band)'
+    doc: 'Designer 2026-12-05: with the leg master''s skin the inner wall met the Stage 4 bracket''s inboard corners at z 176 (0.06 mm3, 0.41 mm offset): the clearance is radial in the fit, the wall normal is not, and the approved inboard top leaves no room to grow the skin there. The shell is relieved by the bracket grown by this clearance in this band, round the post bosses kept (BOSS_R + 1); the wall thins locally, the outer skin is unchanged.'
   KNEE_SEAM:
     value: true
     unit: flag
