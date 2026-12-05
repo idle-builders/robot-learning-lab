@@ -329,11 +329,13 @@ body changes. Each RS05 sits coaxial on its joint axis, case on the parent link,
   is unchanged outside; inside, the spine chassis and front power carrier are cut around the shoulder drums.
 - **Clearance** (`robot/body/checks/run.py --manifest` on the variant, 151 leg poses and the arm corners, both sides): new
   overlaps 0.7 mm³ (shin back cover × thigh at knee 95) and 0.1 mm³ (each drum × its own output, split surfaces); the
-  torso keeps only the four static contacts today's body has. CAD parts +0.71 kg against today's manifest.
+  torso keeps only the four static contacts today's body has. With the elbow: at most 1.2 mm³ (forearm connector ×
+  upper-arm cover at elbow 95) and 1 mm³ forearm cover × head at the extreme arm corner pose, as today's arm shell.
 - **Movement at each set's top tempo** (`robot/actuators/rs05-fit/motion_clips.py`, kinematic playback on both CAD
   bodies, owner 2026-12-05: no learned movement): fastest tempo whose worst joint stays within 2 % of frames past its
   line, today → RS05: knee bounce 2.5 → 3.5 Hz, quick crouch 0.35 → 0.2 s, march none (0.5 s at 3.0 %) → 0.33 s, side
-  shuffle 0.5 → 0.4 s, arm display 1 → 2 Hz, hop none (6.4-8.4 %) → 4 cm (1.1 %).
+  shuffle 0.5 → 0.4 s, arm display 1 → 2 Hz, hop none (6.4-8.4 %) → 4 cm (1.1 %), knuckle walk 1 s → 0.5 s (with the
+  elbow; hip yaw 1.9 % at 0.5 s).
 - **Elbow:** the drum lies across the arm on the elbow axis (centre x 139, output medial like today's horn), the upper
   arm grips its back face and ring under today's yaw-horn region, the forearm takes the flange and turns in under the drum
   into today's forearm column. The forearm runs on the flange only: a lateral idler arm (the kit's two-sided rule) made

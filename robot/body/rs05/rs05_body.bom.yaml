@@ -43,8 +43,8 @@ study:
     ankle pitch 2 -> 0. Fastest carried tempo today -> RS05: knee bounce 2.5 -> 3.5 Hz, quick crouch 0.35 -> 0.2 s, march none -> 0.33 s,
     side shuffle 0.5 -> 0.4 s, arm display 1 -> 2 Hz, hop none -> 4 cm, knuckle walk 1 s -> 0.5 s (the elbow limits all-fours walking:
     7.5-8 % of frames past its line at 0.6-0.4 s today, 0 % with the RS05; the four other drums alone do not change it). Clearance, 151 leg poses and the arm corners, both sides: new
-    overlaps 0.7 mm3 (shin back cover x thigh at knee 95) and 0.1 mm3 (each drum x its own output, split surfaces); torso static overlaps
-    only the four of today''s body. Shell growth: thigh up to 6.5 mm, shin up to 10.6 mm. Actuators +0.64 kg, CAD parts +0.71 kg.'
+    overlaps at most 1.2 mm3 (forearm connector x upper-arm cover at elbow 95), 1 mm3 forearm cover x head at the arm corner pose
+    (as today''s arm shell), 0.1 mm3 each drum x its own output (split surfaces); torso static overlaps only the four of today''s body. Shell growth: thigh up to 6.4 mm, shin up to 9.4 mm, upper arm and forearm up to about 10 mm at the elbow corners. Actuators +0.87 kg.'
   observation: 'Per-joint inverse dynamics (each joint group swapped alone, 59 target motions + 41 stress tempos) puts the gain at hip pitch,
     knee, shoulder pitch, then ankle pitch; hip roll runs hotter on the RS05 and the light joints gain only stress tempos. Each RS05 sits
     coaxial on its joint, case on the parent link, gripped on its back face and housing ring; the driven link takes the flange and runs
