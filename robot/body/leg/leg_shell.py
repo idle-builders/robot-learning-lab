@@ -41,18 +41,20 @@ KNEE = np.array([52.0, 4.0, 123.0])     # knee axis point (manifest R_knee origi
 ANKLE_Z = 61.0
 TOP_Z = 200.0
 #                name       centre x, y, z           tilt  a_out  a_in   b_fr   b_bk   n
-STATIONS = (("rim",       (55.0, 6.0, 200.0),        0.0, 26.50, 15.00, 28.60, 30.50, 4.00),
-            ("S top",     (54.5, 6.0, 186.0),        0.0, 27.50, 15.00, 28.80, 31.50, 4.00),
+STATIONS = (("rim",       (55.0, 6.0, 200.0),        0.0, 17.00, 15.00, 28.60, 30.50, 4.00),
+            ("hip",       (55.0, 6.0, 193.0),        0.0, 17.00, 15.00, 28.70, 31.00, 4.00),
+            ("S top",     (54.5, 6.0, 184.0),        0.0, 22.00, 15.00, 28.80, 31.50, 4.00),
             ("thigh",     (54.0, 6.0, 160.0),        0.0, 27.95, 28.08, 32.89, 33.91, 3.40),
             ("knee top",  (53.0, 5.0, 138.0),        0.0, 31.34, 34.86, 31.58, 32.69, 3.08),
             ("knee",      (52.5, 4.5, 123.0),        0.0, 32.21, 36.05, 29.81, 29.91, 2.94),
             ("calf",      (52.5, 4.5, 95.0),         0.0, 33.38, 35.16, 26.31, 24.86, 3.12),
             ("ankle top", (51.0, 4.0, 50.0),         0.0, 36.00, 32.03, 22.00, 22.00, 3.07))
 # fitted 2026-12-04, form 2 (as the arm: round sections, exponent 2.6-3.4, depth >= 22 per side, smooth 1600; rim and S top fixed)
-# form 3: the top widened outboard and back where no neighbour reaches it in the library poses (owner 2026-12-04: "the parts
-# that can be changed without leading to collision feel free to change if it makes it more look like a leg"); inboard it
-# keeps the approved 15 mm.
-FIXED = ("rim", "S top")
+# form 4 (owner approved 2026-12-05): the top widened where no neighbour reaches it in the library poses (owner 2026-12-04: "the parts that can be changed
+# without leading to collision feel free to change if it makes it more look like a leg"): at the back (b_back 30.5 .. 31.5)
+# and outboard below z 193; above it the outboard wall stays at the approved x 72 (the Stage 5 cross bar between the arms
+# comes in to x 72.4 from z 193.5 at roll -45), inboard at the approved 15 mm.
+FIXED = ("rim", "hip", "S top")
 RIM_C = (55.0, 6.0)   # rim angles about this point: 0 = outboard (+x), -90 = front (-y), +90 = back, 180 = inboard
 # top rim height per angle (deg, z): the lowest neighbour point inside the skin over the library poses, less 1.5 mm, as one
 # periodic cubic spline; the front dips where the hip piece and core front swing in at deep flexion (a hip crease)
@@ -83,10 +85,11 @@ def rim_cutter():
     return c.warp_batch(w)
 
 
-def skin(st=None, z_low=None):
-    """The outer skin as a manifold, cut at the rim (and optionally below z_low)."""
-    outer, _ = sweep(st).master()
-    m = K.to_manifold(outer) - rim_cutter()
+def skin(st=None, z_low=None, wall=False):
+    """The outer skin as a manifold (wall=True: the shell wall, outer less inner), cut at the rim (and optionally below z_low)."""
+    outer, inner = sweep(st).master()
+    m = K.to_manifold(outer)
+    m = (m - K.to_manifold(inner) if wall else m) - rim_cutter()
     return m.trim_by_plane([0.0, 0.0, 1.0], z_low) if z_low is not None else m
 
 
@@ -168,12 +171,25 @@ def form(out):
     f.tight_layout(); f.savefig(out); print(out)
 
 
-def overlaps():
-    """Overlap (mm3, exact) of the skin above z 150 with the hip neighbours in every library pose; worst pose per part."""
+YELLOW = "R_hip_pitch_to_roll_roll_flip"
+
+
+def overlaps(st=None):
+    """Overlap (mm3, exact) of the shell wall above z 150 with the parts of other links in every library pose; worst pose per
+    part. The Stage 5 arms are left out in their y bands (the wall gets squared slots there, thigh_shell.arm_slots)."""
     import manifold3d as M
     from checks import core as CC
+    sys.path.insert(0, str(HERE))
+    import build_upper_hip_connectors as B
+    clear = 1.5
+    bands = [(B.RF_ARM_F[0] - B.RF_ARM_THICKEN - clear, B.RF_ARM_F[2] + clear), (B.RF_ARM_R[0] - clear, B.RF_ARM_R[2] + B.RF_ARM_THICKEN + clear)]
+    cut = None
+    for y0, y1 in bands:
+        bx = K.to_manifold(trimesh.creation.box(bounds=[[-100, y0, 0], [250, y1, 400]]))
+        cut = bx if cut is None else cut + bx
     b = CC.load_body(MANIFEST); body = F.Body(json.loads(MANIFEST.read_text()))
-    o = skin(z_low=150.0)
+    o = skin(st, z_low=150.0, wall=True)
+    ylink = body.parts[YELLOW]["owning_link"]
     nb = [k for k, p in body.parts.items() if p.get("mesh") and p.get("owning_link") not in ("R_roll_link", "R_shin", "R_foot", None)
           and not k.startswith("L_") and (p.get("bounds_mm") or [[0, 0, 0]])[0][2] > 120 and "thigh_shell" not in k] + ["L_thigh_shell_front", "L_thigh_shell_back"]
     worst = {}
@@ -188,7 +204,8 @@ def overlaps():
             if t.bounds[1][2] < 150 or t.bounds[0][2] > 202:
                 continue
             t.merge_vertices()
-            v = (o ^ M.Manifold(M.Mesh(np.asarray(t.vertices, np.float32), np.asarray(t.faces, np.uint32)))).volume()
+            tm = M.Manifold(M.Mesh(np.asarray(t.vertices, np.float32), np.asarray(t.faces, np.uint32)))
+            v = ((o ^ tm) - cut).volume() if body.parts[n]["owning_link"] == ylink else (o ^ tm).volume()
             if v > worst.get(n, (0.0, ""))[0]:
                 worst[n] = (v, lab)
     for n, (v, lab) in sorted(worst.items(), key=lambda x: -x[1][0]):
