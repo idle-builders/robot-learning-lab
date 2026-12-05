@@ -2221,6 +2221,10 @@ def shin_cover():
     # lower edge: the source cover's lower lip is scalloped (teeth and bulbs z 46.5-50.5, necks of 0.2-0.5 mm that read as walls
     # under one line after cleaning); one straight edge at COVER_Z_LOW instead
     kept = kept ^ kit.mf(trimesh.creation.box(bounds=[[-50.0, -50.0, COVER_Z_LOW], [200.0, 100.0, 300.0]]))
+    if KNEE_SEAM:              # the leg master's curved bottom edge (leg_shell.BOTTOM_Z: clear of the ankle over its range)
+        import leg_shell as LS
+        if LS.BOTTOM_Z:
+            kept = kept - LS.floor_cutter()
     mm = kit.tm(kept)
     parts = mm.split(only_watertight=False)
     mm = max(parts, key=lambda p_: abs(p_.volume))       # the source's loose 2.7 mm3 fragment (4.4 mm off the shell) goes

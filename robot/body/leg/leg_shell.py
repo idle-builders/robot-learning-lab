@@ -92,6 +92,34 @@ def rim_cutter():
     return c.warp_batch(w)
 
 
+BOTTOM_C = (52.5, 4.5)  # bottom edge angles about this point (as RIM_C: 0 outboard, -90 front, +90 back, 180 inboard)
+# [(deg, z)]: the shin covers' bottom edge as one periodic cubic spline; None = level at the z_low given. Owner 2026-12-05
+# ("collision around the foot": the shin back cover x the ankle coupler at ankle pitch 25; the pose library never moves the
+# ankle). Measured over ankle pitch -25..25 x roll -20..20, the parts that come within 1.5 mm of the covers (the coupler's
+# side cheeks, 0.4 mm inside the side walls at every pose, left out): back corners up to z 59.3 (+35 deg) / 58.6 (+145),
+# between them 53.6-57.9; front (the foot roll case) up to 51.3 at -125. The back edge one level arc at 60.5, the front 53.3.
+BOTTOM_Z = ((-180, 52.5), (-150, 52.5), (-125, 53.3), (-100, 52.5), (-60, 52.5), (-30, 52.5), (0, 52.5), (20, 56.0),
+            (35, 60.5), (90, 60.5), (145, 60.5), (160, 56.0))
+
+
+def bottom_z(deg):
+    from scipy.interpolate import CubicSpline
+    k = np.array(sorted(BOTTOM_Z), float)
+    d, z = np.r_[k[:, 0], k[0, 0] + 360.0], np.r_[k[:, 1], k[0, 1]]
+    return CubicSpline(d, z, bc_type="periodic")(np.mod(np.asarray(deg, float) - d[0], 360.0) + d[0])
+
+
+def floor_cutter():
+    """Everything below the bottom edge: a cylinder about BOTTOM_C whose top is warped to bottom_z(angle)."""
+    import manifold3d as M
+    c = M.Manifold.cylinder(1.0, 120.0, 120.0, 180).refine(12)
+
+    def w(v):
+        v = np.array(v, float); z1 = bottom_z(np.degrees(np.arctan2(v[:, 1], v[:, 0])))
+        return np.c_[v[:, 0] + BOTTOM_C[0], v[:, 1] + BOTTOM_C[1], -10.0 + v[:, 2] * (z1 + 10.0)]
+    return c.warp_batch(w)
+
+
 def skin(st=None, z_low=None, wall=False):
     """The outer skin as a manifold (wall=True: the shell wall, outer less inner), cut at the rim (and optionally below z_low)."""
     outer, inner = sweep(st).master()
@@ -108,10 +136,38 @@ def _cyl_x(r, x0=-20.0, x1=140.0):
     return K.to_manifold(K.seam_cylinder([x0, KNEE[1], KNEE[2]], [x1, KNEE[1], KNEE[2]], r))
 
 
+# The thigh's back edge comes lower in the middle of the width, where the shin cover and frame leave room at full flexion
+# (owner 2026-12-05: "there is still a gap we can close with going a bit lower down or a smarter curve"): the thigh's back
+# wall sits 42-52 mm from the knee axis there, the shin back cover 32-44 mm, so at 95 deg the one-plane seam left a radial
+# step to look through; the lip laps over the shin cover. Its turn is BACK_LIP["deg"] times a C2 smootherstep across x,
+# rising over x[0]..x[1] and falling over x[2]..x[3] (room measured per 6 mm of x at 1.5 mm from the swept shin parts:
+# 9.4-10.1 deg over x 38-68, 7.5 at x 26-32, 3.9 at x 20-26, 5.0 at x 74-80, 1.2 at x 80-86).
+BACK_LIP = dict(deg=8.5, x=(22.0, 36.0, 66.0, 80.0))
+
+
+def _lip_f(x):
+    x0, x1, x2, x3 = BACK_LIP["x"]
+    up = np.clip((x - x0) / (x1 - x0), 0.0, 1.0); dn = np.clip((x3 - x) / (x3 - x2), 0.0, 1.0)
+    sm = lambda s: s ** 3 * (10 - 15 * s + 6 * s * s)  # noqa: E731
+    return np.minimum(sm(up), sm(dn))
+
+
 def thigh_region():
-    """What the thigh part keeps of the leg (manifold): its sector about the knee axis outside R_s."""
+    """What the thigh part keeps of the leg (manifold): its sector about the knee axis outside R_s, and the back lip."""
     S = KNEE_SEAM
-    return _wedge_x(S["phi_tf"], S["phi_sb"] - 95.0 - S["d_back"] + 360.0) - _cyl_x(S["R_s"])
+    tb = S["phi_sb"] - 95.0 - S["d_back"]
+    main = _wedge_x(S["phi_tf"], tb + 360.0) - _cyl_x(S["R_s"])
+    if not BACK_LIP or BACK_LIP["deg"] <= 0:
+        return main
+    k = BACK_LIP["deg"]
+    lip = _wedge_x(tb, tb + k).refine(24)
+
+    def w(v):
+        v = np.array(v, float); dy, dz = v[:, 1] - KNEE[1], v[:, 2] - KNEE[2]
+        r = np.hypot(dy, dz); ph = np.degrees(np.arctan2(-dy, -dz))
+        ph2 = np.radians(tb + (ph - tb) * np.maximum(_lip_f(v[:, 0]), 1e-3))
+        return np.c_[v[:, 0], KNEE[1] - r * np.sin(ph2), KNEE[2] - r * np.cos(ph2)]
+    return main + (lip.warp_batch(w) - _cyl_x(S["R_s"]))
 
 
 def shin_region():
@@ -130,6 +186,8 @@ def shin_halves(split_y, z_low, st=None):
     """The shin part of the wall split front (y < split_y[0]) / back (y > split_y[1]) above z_low -> trimesh (front, back),
     leg frame at standing (= the shin frame at knee 0)."""
     w = skin(st, z_low=z_low, wall=True) ^ shin_region()
+    if BOTTOM_Z:
+        w = w - floor_cutter()
     big = 300.0
     fr = w ^ K.to_manifold(trimesh.creation.box(bounds=[[-big, -big, z_low], [big, split_y[0], big]]))
     bk = w ^ K.to_manifold(trimesh.creation.box(bounds=[[-big, split_y[1], z_low], [big, big, big]]))
