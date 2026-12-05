@@ -252,6 +252,14 @@ def build_manifest():
                               mass_basis=f"native STEP volume x {r['polymer_density_g_cm3']} g/cm3 ({r['polymer_material']}, "
                                          "part setting material, checks/data/materials.json)" if role != "compression_limit_sleeves"
                               else "304 SS sleeves, native STEP volume", roll_flip="new part (build_upper_hip_connectors.py --roll-flip)"))
+    for r in cad["parts"]:
+        sh = r.get("shims")
+        if sh:      # DIN 988 shims under the Stage 5 arm screws' heads (shop sizes, M-stwfam)
+            parts.append(dict(name=sh["name"], owning_link=r["owning_link"], role="fastener_proxy", native_step=sh["native_step"],
+                              native_step_sha256=sh["native_step_sha256"], mesh=sh["mesh"], mesh_sha256=sh["mesh_sha256"], mesh_units="mm",
+                              bounds_mm=sh["bounds_mm"], mass_kg=round(sh["mass_g"] / 1000.0, 6), volume_mm3=sh["volume_mm3"],
+                              color=[200, 205, 210, 255], mass_basis="304 SS shims, native STEP volume",
+                              roll_flip="new part (build_upper_hip_connectors.py --roll-flip)"))
     man["parts"] = parts
     # the other sections' edits of this manifest (edited connectors, generated screws, held parts) and the hip screws are
     # declared as `compose` entries into stage roll-flip in their own definitions (robot/body/bom/compose.py); a new

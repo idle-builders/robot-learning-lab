@@ -52,8 +52,9 @@ generators:
   in_place_edits:
   - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
   manifest_out: artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  notes: Trims the lower leg's back hard cover along a plane through the knee axis (COVER_CUT_DEG, clear of the thigh
-    hardware over KNEE_RANGE) and re-mounts it with PA2x8 screws. Peaks at about 6.6 GB.
+  notes: With KNEE_SEAM, cuts the lower leg's front and back covers from the leg master's shin part (leg_shell.py, the knee
+    as the arm's elbow); trims the back cover along a plane through the knee axis (COVER_CUT_DEG, clear of the thigh
+    hardware over KNEE_RANGE) and mounts it with PA2x8 screws, the front one with its two M3x8 on shop sleeves. Peaks at about 6.6 GB.
   resources:
     limit_gb: 8
     timeout_s: 2400
@@ -67,16 +68,16 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.6x2.2x3.75
-    name: 304 steel compression sleeve 3.6 x 2.2 x 3.75 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x3.5
+    name: 304 steel compression sleeve 3.5 x 2.1 x 3.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
-      length_mm: 3.75
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 3.5
     supplier: unknown
     part_number: unknown
   notes: Under the four PA2x8 heads of the shin back cover's side mounts (thigh_shell.py shin-cover, cover_mounts), pressed into
@@ -90,21 +91,99 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.6x2.2x3.75
-    name: 304 steel compression sleeve 3.6 x 2.2 x 3.75 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x3.5
+    name: 304 steel compression sleeve 3.5 x 2.1 x 3.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
-      length_mm: 3.75
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 3.5
     supplier: unknown
     part_number: unknown
   notes: Under the four PA2x8 heads of the shin back cover's side mounts (thigh_shell.py shin-cover, cover_mounts), pressed into
     the bosses from the counterbore floor to the boss end, which seats on the shin frame's side wall.
   generator: shin-cover
+  section: Knee
+- match: R_shin_front_hard_cover_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  contains:
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel compression sleeve 4.5 x 3.1 x 3 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3.0
+    supplier: unknown
+    part_number: unknown
+  notes: Under the two M3x8 heads of the shin front cover (thigh_shell.py shin-cover, shin_front_cover), pressed into the bosses
+    from the head seat to the boss end on the shin frame's front plate; a shop size (M-stwfam).
+  generator: shin-cover
+  section: Knee
+- match: L_shin_front_hard_cover_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  contains:
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel compression sleeve 4.5 x 3.1 x 3 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3.0
+    supplier: unknown
+    part_number: unknown
+  notes: Under the two M3x8 heads of the shin front cover (thigh_shell.py shin-cover, shin_front_cover), pressed into the bosses
+    from the head seat to the boss end on the shin frame's front plate; a shop size (M-stwfam).
+  generator: shin-cover
+  section: Knee
+- match: R_shin_front_hard_cover
+  kind: printed
+  line: print:R_shin_front_hard_cover
+  name: R_shin_front_hard_cover
+  make_buy: make
+  quantity: 1
+  generator: shin-cover
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: 'designer 2026-12-05: as the shin back cover and the thigh shells (one skin, one material; the back cover''s
+      material_source in build_upper_hip_connectors.bom.yaml); was PETG-CF seeded from the assembly''s manifest text.'
+    up: -y
+    up_source: 'designer 2026-12-05: the split face (y 7.7) on the bed, as the back cover''s front edges (up +y) and the thigh front
+      shell (up -y). Moved here from motor_refit.bom.yaml: thigh_shell.py shin-cover now cuts it from the leg master.'
+  section: Knee
+- match: L_shin_front_hard_cover
+  kind: printed
+  line: print:L_shin_front_hard_cover
+  name: L_shin_front_hard_cover
+  make_buy: make
+  quantity: 1
+  generator: shin-cover
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: 'designer 2026-12-05: as the shin back cover and the thigh shells (one skin, one material; the back cover''s
+      material_source in build_upper_hip_connectors.bom.yaml); was PETG-CF seeded from the assembly''s manifest text.'
+    up: -y
+    up_source: 'designer 2026-12-05: the split face (y 7.7) on the bed, as the back cover''s front edges (up +y) and the thigh front
+      shell (up -y). Moved here from motor_refit.bom.yaml: thigh_shell.py shin-cover now cuts it from the leg master.'
   section: Knee
 # The thigh shells, their pressed boss sleeves and the countersunk M3 screws and nuts at the four Stage 4 posts per leg:
 # all written by thigh_shell.py build (moved here 2026-11-28 from build_upper_hip_connectors.bom.yaml / roll_flip_checks.bom.yaml,
@@ -438,29 +517,31 @@ parts:
   generator: thigh-shell
   section: Hip
 - match:
-  - L_Thigh_carrier_shell_thigh_front_1_M3x16_countersunk
-  - L_Thigh_carrier_shell_thigh_front_2_M3x16_countersunk
-  - R_Thigh_carrier_shell_thigh_front_1_M3x16_countersunk
-  - R_Thigh_carrier_shell_thigh_front_2_M3x16_countersunk
+  - L_Thigh_carrier_shell_thigh_front_1_M3x10_button
+  - L_Thigh_carrier_shell_thigh_front_2_M3x10_button
+  - L_Thigh_rear_carrier_shell_thigh_back_1_M3x10_button
+  - L_Thigh_rear_carrier_shell_thigh_back_2_M3x10_button
+  - R_Thigh_carrier_shell_thigh_front_1_M3x10_button
+  - R_Thigh_carrier_shell_thigh_front_2_M3x10_button
+  - R_Thigh_rear_carrier_shell_thigh_back_1_M3x10_button
+  - R_Thigh_rear_carrier_shell_thigh_back_2_M3x10_button
   kind: hardware
-  line: hw:M3-x-16-ISO-10642
-  name: M3 x 16 ISO 10642
+  line: hw:M3-x-10-ISO-7380-1
+  name: M3 x 10 ISO 7380-1
   make_buy: buy
-  quantity: 4
+  quantity: 8
   spec:
     kind: screw
     thread: M3
     family: M
-    length_mm: 16.0
-    standard: ISO 10642
-    head_dia_mm: 6.72
-    head_height_mm: 1.86
-    label: M3 x 16 ISO 10642
+    length_mm: 10.0
+    standard: ISO 7380-1
+    head_dia_mm: 5.7
+    head_height_mm: 1.65
+    label: M3 x 10 ISO 7380-1
   supplier: unknown
-  part_number: M3 x 16 ISO 10642
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
-    form. Supplier: no repo source (unknown).'
+  part_number: M3 x 10 ISO 7380-1
+  notes: 'Standard part: the designation is the part number (ISO 7380-1 button head on a shop sleeve, owner 2026-12-04). Supplier: no repo source (unknown).'
   generator: thigh-shell
   section: Hip
 - match:
@@ -485,58 +566,6 @@ parts:
     label: M3 hex nut ISO 4032
   supplier: unknown
   part_number: M3 hex nut ISO 4032
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
-    form. Supplier: no repo source (unknown).'
-  generator: thigh-shell
-  section: Hip
-- match:
-  - L_Thigh_rear_carrier_shell_thigh_back_1_M3x12_countersunk
-  - R_Thigh_rear_carrier_shell_thigh_back_1_M3x12_countersunk
-  kind: hardware
-  line: hw:M3-x-12-ISO-10642
-  name: M3 x 12 ISO 10642
-  make_buy: buy
-  quantity: 2
-  spec:
-    kind: screw
-    thread: M3
-    family: M
-    length_mm: 12.0
-    standard: ISO 10642
-    head_dia_mm: 6.72
-    head_height_mm: 1.86
-    label: M3 x 12 ISO 10642
-  supplier: unknown
-  part_number: M3 x 12 ISO 10642
-  material: ISO 10642 M3x12 (hex socket countersunk, head flush with the shell skin) into the ISO 4032 M3 nut in the Stage 4 post; head dk 6.72
-    (theoretical) x k 1.86, shank dia 3, 0.5 mm point (envelope)
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
-    form. Supplier: no repo source (unknown).'
-  generator: thigh-shell
-  section: Hip
-- match:
-  - L_Thigh_rear_carrier_shell_thigh_back_2_M3x10_countersunk
-  - R_Thigh_rear_carrier_shell_thigh_back_2_M3x10_countersunk
-  kind: hardware
-  line: hw:M3-x-10-ISO-10642
-  name: M3 x 10 ISO 10642
-  make_buy: buy
-  quantity: 2
-  spec:
-    kind: screw
-    thread: M3
-    family: M
-    length_mm: 10.0
-    standard: ISO 10642
-    head_dia_mm: 6.72
-    head_height_mm: 1.86
-    label: M3 x 10 ISO 10642
-  supplier: unknown
-  part_number: M3 x 10 ISO 10642
-  material: ISO 10642 M3x10 (hex socket countersunk, head sunk 2.0 mm under the shell skin in a counterbore, the skin slopes over the head) into the ISO 4032 M3 nut in the Stage 4 post; head dk 6.72
-    (theoretical) x k 1.86, shank dia 3, 0.5 mm point (envelope)
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
@@ -694,7 +723,7 @@ assembly:
       rear posts'
   - id: right_leg:s019
     subassembly: right_leg
-    screw: R_Thigh_rear_carrier_shell_thigh_back_1_M3x12_countersunk
+    screw: R_Thigh_rear_carrier_shell_thigh_back_1_M3x10_button
     with:
     - R_Thigh_rear_carrier_shell_thigh_back_1_nut
     direction: screw axis
@@ -704,7 +733,7 @@ assembly:
     derived: 1 screw(s) whose touched chain parts are all placed after R_thigh_shell_back; driver path vs placed parts
   - id: right_leg:s020
     subassembly: right_leg
-    screw: R_Thigh_rear_carrier_shell_thigh_back_2_M3x10_countersunk
+    screw: R_Thigh_rear_carrier_shell_thigh_back_2_M3x10_button
     with:
     - R_Thigh_rear_carrier_shell_thigh_back_2_nut
     direction: screw axis
@@ -727,7 +756,7 @@ assembly:
     derived: 'hip order (lead 2026-11-20, roll-flip designer): the front half with its pressed boss sleeves along +y onto the front posts'
   - id: right_leg:s022
     subassembly: right_leg
-    screw: R_Thigh_carrier_shell_thigh_front_1_M3x16_countersunk
+    screw: R_Thigh_carrier_shell_thigh_front_1_M3x10_button
     with:
     - R_Thigh_carrier_shell_thigh_front_1_nut
     direction: screw axis
@@ -737,7 +766,7 @@ assembly:
     derived: 1 screw(s) whose touched chain parts are all placed after R_thigh_shell_front; driver path vs placed parts
   - id: right_leg:s023
     subassembly: right_leg
-    screw: R_Thigh_carrier_shell_thigh_front_2_M3x16_countersunk
+    screw: R_Thigh_carrier_shell_thigh_front_2_M3x10_button
     with:
     - R_Thigh_carrier_shell_thigh_front_2_nut
     direction: screw axis
@@ -761,7 +790,7 @@ assembly:
       with its pressed boss sleeves along -y onto the rear posts'
   - id: left_leg:s019
     subassembly: left_leg
-    screw: L_Thigh_rear_carrier_shell_thigh_back_1_M3x12_countersunk
+    screw: L_Thigh_rear_carrier_shell_thigh_back_1_M3x10_button
     with:
     - L_Thigh_rear_carrier_shell_thigh_back_1_nut
     direction: screw axis
@@ -772,7 +801,7 @@ assembly:
       path vs placed parts'
   - id: left_leg:s020
     subassembly: left_leg
-    screw: L_Thigh_rear_carrier_shell_thigh_back_2_M3x10_countersunk
+    screw: L_Thigh_rear_carrier_shell_thigh_back_2_M3x10_button
     with:
     - L_Thigh_rear_carrier_shell_thigh_back_2_nut
     direction: screw axis
@@ -797,7 +826,7 @@ assembly:
       boss sleeves along +y onto the front posts'
   - id: left_leg:s022
     subassembly: left_leg
-    screw: L_Thigh_carrier_shell_thigh_front_1_M3x16_countersunk
+    screw: L_Thigh_carrier_shell_thigh_front_1_M3x10_button
     with:
     - L_Thigh_carrier_shell_thigh_front_1_nut
     direction: screw axis
@@ -808,7 +837,7 @@ assembly:
       path vs placed parts'
   - id: left_leg:s023
     subassembly: left_leg
-    screw: L_Thigh_carrier_shell_thigh_front_2_M3x16_countersunk
+    screw: L_Thigh_carrier_shell_thigh_front_2_M3x10_button
     with:
     - L_Thigh_carrier_shell_thigh_front_2_nut
     direction: screw axis
@@ -829,6 +858,17 @@ defects:
     the B-rep audit is not run and fem cannot mesh it (tooling request 2026-11-28).
   fix: A B-rep rebuild of the skin (loft of the spline sections) and its edges; worth it only if a check (fem) or a supplier needs B-rep.
   effort: large (optional)
+study:
+  study_id: ape0-hip-thigh-redesign-wip
+  title: Hip & thigh redesign · work in progress (2026-12-04)
+  workspace: Body
+  summary: 'Work in progress on the thigh after the owner''s notes of 2026-12-04, not on main: Stage 4 without the inboard plate fins and with a 3 mm outboard wall; the thigh shell fitted tight round what it covers, its top edge sized to the library poses with two straight slots for the Stage 5 arms; shop-size sleeves and button heads on the hip and thigh shells.'
+  maturity: 'Interim CAD from the hip-sleeves worktree for the owner to mark up (round 4: as round 3, the top approved; the knee edge as low as the swept lower leg allows, closing both sides of the knee); no design checks run on it yet. The part list (joint links) is the worktree manifest copied into the study folder, so the dashboard moves the new screws and shims with their links.'
+  limitations: 'Not checked. Collisions with the neighbours over the library poses are measured apart and go to the owner as renders.'
+  cad:
+    label: Complete body with the thigh redesign (work in progress)
+    show_shells: true
+    motion_note: Joint sliders are inspection commands over the declared ranges, not qualified travel.
 config:
   # thigh-shell (build): the robot configuration of the thigh shells - clearances, wall, the approved skin and edge form, the sweeps
   # and poses the edges clear, the split, bosses, sleeves, screw rules, hardware and colours. Construction internals (tube extents,
@@ -847,7 +887,7 @@ config:
     unit: mm
     doc: 'Clearance of the shell''s edges from the moving neighbours: the yellow pitch-to-roll arms (slot sweep over ROLL_SWEEP_DEG), the green connector / hip-pitch motor rim (green_rim) and the lower-leg parts swept over the knee range (also the clearance shin-cover keeps from the thigh hardware).'
   COVERED:
-    value: [R_thigh_roll_flip, R_roll_STS3250_case, R_knee_ST3025_case, R_roll_STS3250_horn, R_roll_STS3250_idler]
+    value: [R_thigh_roll_flip, R_roll_STS3250_case, R_knee_ST3025_case, R_roll_STS3250_horn, R_roll_STS3250_idler, R_knee_ST3025_PA2x8_0, R_knee_ST3025_PA2x8_1, R_knee_ST3025_PA2x8_lat0, R_knee_ST3025_PA2x8_lat1]
     unit: part names (right leg; the left shell mirrors)
     doc: 'Parts the shell encloses: the skin holds each of them + GAP + WALL (station hulls). The knee output horn is on R_shin and ends at z 132.4, below the tube: it is not covered (hulling it made a lip at the knee end).'
   SURF_Z:
@@ -855,7 +895,7 @@ config:
     unit: mm
     doc: 'Height span of the skin''s ring splines (constant beyond it; the edges cut at z 119 .. 206.5).'
   SURF:
-    value: {cx: [[133.0, 207.0], [51.08, 54.289]], cy: [[133.0], [4.5]], a: [[133.0, 160.0, 178.0, 192.0, 207.0], [26.839, 29.897, 30.855, 19.971, 15.167]], b_front: [[133.0, 160.0, 192.0, 207.0], [25.787, 34.306, 31.85, 25.875]], b_back: [[133.0, 160.0, 178.0, 192.0, 207.0], [18.624, 34.293, 35.315, 35.533, 32.609]], n: [[133.0, 160.0, 192.0, 207.0], [2.508, 2.533, 2.465, 3.6]], n_back: [[133.0, 160.0, 192.0, 207.0], [4.2, 3.785, 2.847, 4.2]]}
+    value: {cx: [[133.0, 160.0, 172.0, 178.0, 186.0, 196.0, 207.0], [51.97, 53.2, 55.25, 55.75, 56, 56, 56]], cy: [[133.0], [6.6]], a: [[133.0, 160.0, 172.0, 178.0, 186.0, 196.0, 207.0], [24.58, 26.8, 20.25, 19.25, 16.2, 16.2, 16.2]], b_front: [[133.0, 160.0, 185.0, 207.0], [25.57, 28.6, 28.6, 28.6]], b_back: [[133.0, 160.0, 178.0, 192.0, 207.0], [23.58, 28.6, 28.6, 28.6, 28.6]], n: [[133.0, 160.0, 172.0, 185.0, 207.0], [2.39, 5, 8, 8, 8]], n_back: [[133.0, 160.0, 185.0, 207.0], [5.28, 6, 8, 8]]}
     unit: mm (exponents n, n_back unitless)
     doc: 'Outer skin (owner 2026-11-19: "simple smooth parametric courses, the less parameters the better"). Every ring is a two-depth superellipse |dx/a|^e + |dy/b|^e = 1 about (cx, cy): front half (y < cy) depth b_front and exponent n, back half depth b_back and exponent n_back. Each parameter is one natural cubic spline in z through these (heights, control values); 2 values = a line, 1 = a constant. 25 values, fitted once (fit-surface) as the surface closest to the 2026-11-18 skin that holds COVERED + GAP + WALL, stays inside the top free space and never widens toward the knee below SURF_Z_MID; the approved form.'
   SURF_Z_MID:
@@ -863,7 +903,7 @@ config:
     unit: mm
     doc: 'fit-surface: below this height the ring extents (x min / max, y min / max) never grow toward the knee (no flare); the front stays round (n <= SURF_LIMITS round_max) below it.'
   SURF_LIMITS:
-    value: {min: 2.05, round_max: 2.6, front_max: 3.6, back_max: 4.2, cy: [4.5, 6.7]}
+    value: {min: 2.05, round_max: 4.0, front_max: 8.0, back_max: 8.0, cy: [4.5, 8.0], top_z: 182.0, top_n_min: 5.5}
     unit: exponents unitless, cy mm
     doc: 'fit-surface constraints on the skin: both exponents >= min (> 2: the halves meet at the sides with zero curvature, no crease), front exponent <= front_max and <= round_max below SURF_Z_MID (the front stays round from mid-thigh down), back exponent <= back_max, ring centre cy within this range.'
   LOW_Z_BOT:
@@ -906,23 +946,47 @@ config:
     unit: part names (right leg)
     doc: 'Green parts above the thigh the top edge clears (green_rim).'
   TOP_PEAK_CAP:
-    value: 14.0
+    value: 60.0
     unit: mm
     doc: "mm a hill may rise above the edge's mean height. Was 4.5 (3 harmonics); 14.0 since 2026-11-26 with the spline edge (owner 18 / 19: the back and the front outside may come higher, the inboard stays low for the core's keel)"
   TOP_DIP_CAP:
-    value: 16.0
+    value: 60.0
     unit: mm
     doc: 'mm a valley (16.0 since 2026-11-26, spline edge: the inboard valley under the core keel) may sink below it (the yellow-arm valleys: wide and shallow). Was 5.0; 8.0 since 2026-11-25: the hip shell clearance (HIP_CLEAR) needs the inboard top down to about z 175.5 (core keel at the toes-in climb / wide squat, the hip piece''s inboard face at pitch +45); with 5.0 the cap pulled the whole edge down to that (front -90 deg 188.6 -> 176.0), with 8.0 one wide inboard valley takes it'
   TOP_SLOPE_MAX:
-    value: 0.7
+    value: 1.5
     unit: mm/mm
     doc: "mm of height per mm along the edge (was 0.35; 0.7 since 2026-11-26 with the spline edge and its curvature limit TOP_EDGE_CURV)"
+  TOP_RIM_Z:
+    value: [[-180.0, 200.0], [-150.0, 192.0], [-120.0, 190.0], [-90.0, 191.5], [-60.0, 194.0], [-30.0, 197.0], [0.0, 200.0], [60.0, 200.0], [90.0, 200.0], [120.0, 200.0], [150.0, 200.0]]
+    unit: mm (z)
+    doc: 'Level top rim of the thigh shell (owner 2026-12-04: the curved top edge gone, the shell high all round, the Stage 5 arms in squared slots; at the roll servo''s top, z 200.1). The sweeps no longer set the edge; collisions with the neighbours go to the owner as renders.'
+  KNEE_EDGE_ENVELOPE:
+    value: true
+    unit: flag
+    doc: 'Owner 2026-12-04 ("we can still close at the knee, both sides of the knee"): the knee edge is one smooth periodic spline (TOP_EDGE_KNOTS, slope TOP_SLOPE_MAX, curvature TOP_EDGE_CURV) as low as the shin covers (COVER_GAP) and the other lower-leg parts (CLEAR) swept over KNEE_RANGE allow; the sides come down over the knee joint.'
+  S4_RELIEF:
+    value: {clear: 0.6, z: [166.0, 184.0]}
+    unit: 'mm clearance, mm (z band)'
+    doc: 'Designer 2026-12-05: with the leg master''s skin the inner wall met the Stage 4 bracket''s inboard corners at z 176 (0.06 mm3, 0.41 mm offset): the clearance is radial in the fit, the wall normal is not, and the approved inboard top leaves no room to grow the skin there. The shell is relieved by the bracket grown by this clearance in this band, round the post bosses kept (BOSS_R + 1); the wall thins locally, the outer skin is unchanged.'
+  KNEE_SEAM:
+    value: true
+    unit: flag
+    doc: 'Owner 2026-12-05 (arm-style knee, back window accepted): the thigh shell keeps its sector about the knee axis outside R_s, the shin covers are the front / back halves of the leg master''s shin part (its sector and the disc inside R_d), robot/body/leg/leg_shell.py KNEE_SEAM; the knee edge fit (KNEE_EDGE_*) and the source shin covers are then not used.'
+  LEG_MASTER:
+    value: true
+    unit: flag
+    doc: 'Owner 2026-12-04 ("design it down to the foot like we have on the arm"; form 3 approved): the outer skin is the leg master of robot/body/leg/leg_shell.py (one sweep from the hip to above the ankle, wide top where nothing reaches it) and the top rim its RIM_Z; SURF, SIDE_S and the lower section are then not used.'
+  SIDE_S:
+    value: {inboard: [17.8, 40.0, 150.0, 186.0], outboard: [86.2, 72.0, 155.0, 190.0]}
+    unit: 'mm [x at the bottom, x at the top, z where the S starts, z where it ends] of the outer skin'
+    doc: 'Owner 2026-12-04: both sides go straight up from the bottom, one clean S (C2 smootherstep), and straight up again: inboard to the roll servo''s side (x 43.6 less gap and wall), outboard to the roll servo''s outboard end and Stage 4''s 3 mm wall; the bottom keeps the shin covers'' outline (LOW_X).'
   TOP_EDGE_KNOTS:
     value: [-180.0, -157.5, -135.0, -112.5, -90.0, -67.5, -45.0, -22.5, 0.0, 22.5, 45.0, 67.5, 90.0, 112.5, 135.0, 157.5]
     unit: deg
     doc: 'deg about the shell axis (0 outboard, -90 front, +90 back): the top edge is one periodic cubic spline through 16 values at these angles (spline_edge; owner 2026-11-26, 18: "back of the thigh can come higher up, especially towards the outside. please observe across realistic positions", 19: "Also front outside can come higher up"). The 3 Fourier harmonics could not be high outside front and back and low inboard (the core keel) at once: every hill rang round the whole edge. [] = the Fourier edge (EDGE_K)'
   TOP_EDGE_CURV:
-    value: 0.04
+    value: 0.12
     unit: 1/mm
     doc: '1/mm: |d2z/ds2| along the edge (s = arc length round the outer skin at TOP_RING_Z), bends of at least 25 mm radius in the developed edge: one calm curve, no notch'
   HIP_CLEAR:
@@ -966,9 +1030,9 @@ config:
     unit: mm
     doc: 'Outer radius of the 304 steel sleeve pressed into each post boss (dia 4.5) and of its bore in the boss (bore = sleeve OD in CAD; the press comes from the printer''s hole offset).'
   SLEEVE_BORE_R:
-    value: 1.6
+    value: 1.55
     unit: mm
-    doc: 'Inner radius of the sleeve (dia 3.2: M3 clearance).'
+    doc: 'Inner radius of the sleeve (dia 3.1: the shop sleeve, M-stwfam; M3 clearance).'
   BOSS_SEAT_RECESS:
     value: 0.4
     unit: mm
@@ -994,7 +1058,7 @@ config:
     unit: mm
     doc: '45 deg chamfer round the counterbore mouth, on a cone about the local skin normal (the seat meets the sloping skin with an even lip, not a 0.3 mm knife edge on its shallow side).'
   CS_HEAD:
-    value: ISO 10642
+    value: ISO 7380-1
     unit: standard (robot/actuators/interfaces/standard-parts.json)
     doc: 'Shell screw head: ISO 10642 hex socket countersunk, M3, through the boss sleeve into the nut in the Stage 4 post.'
   NUT_STD:
@@ -1082,13 +1146,13 @@ config:
     unit: mm
     doc: 'Clearance the land keeps outside the ankle coupler''s top arc (about the ankle pitch axis) where their x spans come within it.'
   SLV_D:
-    value: 3.6
+    value: 3.5
     unit: mm
-    doc: 'Outer diameter of the 304 sleeve under each PA2 head (owner 2026-11-18: every clamped printed hole carries one).'
+    doc: 'Outer diameter of the 304 sleeve under each PA2 head (owner 2026-11-18: every clamped printed hole carries one); a shop size (M-stwfam, robot/body/fastening/shop_sleeves.py; was 3.6, no shop sells it), its length the shop length that fits the span.'
   SLV_BORE_D:
-    value: 2.2
+    value: 2.1
     unit: mm
-    doc: 'Bore of that sleeve.'
+    doc: 'Bore of that sleeve (the shop 3.5 x 2.1 tube; was 2.2).'
   PA2_L:
     value: 8.0
     unit: mm

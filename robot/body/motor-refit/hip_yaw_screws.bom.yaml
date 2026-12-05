@@ -468,13 +468,13 @@ config:
   # embedding, the captive-nut lip's radius and position, the edge-round search (scales, chunks, orders), the nut pockets'
   # keep-out boxes, the output folders.
   R_SLEEVE_YAW:
-    value: [2.25, 1.6]
+    value: [2.25, 1.55]
     unit: mm [outer, inner] radius
-    doc: 304 steel sleeve under each yaw-horn M3 (4.5 x 3.2, standard-parts sleeve.bore_for), pressed through the drum and the deck from the horn face to the head seat.
+    doc: 304 steel shop sleeves under each yaw-horn M3 (4.5 x 3.1, M-stwfam), end to end through the drum and the deck from the horn face to the head seat (shop_sleeves.py picks the pieces).
   R_SLEEVE_FRONT:
-    value: [1.8, 1.1]
+    value: [1.75, 1.05]
     unit: mm [outer, inner] radius
-    doc: 304 steel sleeve under each front M2 into the hip pitch case (3.6 x 2.2), through the plate from the case face to the head seat.
+    doc: 304 steel shop sleeve under each front M2 into the hip pitch case (3.5 x 2.1, M-stwfam), from the case face; the head sits on its end in a counterbore under the plate's face.
   HUB_STACK:
     value: 12.0
     unit: mm
