@@ -51,6 +51,7 @@ import argparse
 import copy
 import hashlib
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -544,7 +545,7 @@ def part_row(name, link, role, mesh_path, mesh, *, kind, doc, mass_kg=None, step
 
 def build(out_dir=OUT):
     t0 = time.time()
-    out_dir = Path(out_dir).resolve()
+    out_dir = Path(os.path.abspath(out_dir))   # keep symlinked artifacts inside the checkout
     parts_dir = out_dir / "parts"
     parts_dir.mkdir(parents=True, exist_ok=True)
     from bodylib import load_mesh
@@ -793,7 +794,7 @@ def views(out_dir=OUT):
     sys.path.insert(0, str(ROOT / "robot/actuators/rs05-fit"))
     import views as V
     from PIL import Image
-    out_dir = Path(out_dir).resolve()
+    out_dir = Path(os.path.abspath(out_dir))   # keep symlinked artifacts inside the checkout
     rd = out_dir / "renders"
     rd.mkdir(parents=True, exist_ok=True)
     V.PLAIN = True
