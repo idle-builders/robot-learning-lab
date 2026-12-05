@@ -1526,6 +1526,7 @@ assembly:
     part:
     - upper__R_elbow_STS3250_case
     - upper__R_elbow_STS3250_shaft
+    - upper__R_elbow_STS3250_horn
     direction:
     - 0.0
     - 0.0
@@ -1533,7 +1534,7 @@ assembly:
     after:
     - right_arm:s021
     status: designer
-    derived: 'T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
+    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
   - id: right_arm:s022
     subassembly: right_arm
     screw:
@@ -1577,6 +1578,10 @@ assembly:
     - 1.0
     after:
     - right_arm:p023
+    snap:
+      part: upper__R_elbow_STS3250_case
+      max_deflection_mm: 0.8
+      reason: the idler cheek springs about 0.8 mm over the elbow case's centre boss on the way up (estimate about 36 MPa layer bending in PAHT-CF vs 64 MPa layer tensile, once per assembly)
     status: seeded
     notes: 'Stage 4 Y (stage4_y.py): before stage 4 goes onto the elbow servo, the 4 forearm cover nuts go down the column from the
       bar''s open top and into their hex pockets (the servo case closes the top once stage 4 is on); they wait there loose for the cover
@@ -1597,26 +1602,12 @@ assembly:
     status: designer
     derived: 'Stage 4 Y (stage4_y.py, owner-approved 2026-12-04/05): the 4 M3x6 ISO 7380-1 through the idler cheek''s 3.5 sleeves into the
       elbow idler (shoulder_clevis.py SPECS stage4_elbow), once stage 4 is on.'
-  - id: right_arm:p027
-    subassembly: right_arm
-    part: upper__R_elbow_STS3250_horn
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
-    after:
-    - right_arm:s045
-    status: seeded
-    derived: 'graph order, fastened distance 6 from what is present (via upper__R_elbow_STS3250_case); direction: mean screw direction of 5 screw(s)
-      joining it to placed parts (upper__R_elbow_central_rocker_M3x6, upper__R_elbow_horn_M3x6), head to tip when the part carries the head, else
-      reversed; direction searched (six axes vs the seeded [-1.0, 0.0, 0.0]): path contact 41.5 -> 0.0 mm out, seat released True -> True, max
-      overlap 1323.8 -> 31.4 mm3'
   - id: right_arm:s028
     subassembly: right_arm
     screw: upper__R_elbow_central_rocker_M3x6
     direction: screw axis
     after:
-    - right_arm:p027
+    - right_arm:s045
     status: seeded
     derived: 1 screw(s) whose joined parts are all placed after upper__R_elbow_STS3250_horn; driver path vs placed parts
   - id: right_arm:s029
@@ -1652,6 +1643,7 @@ assembly:
     part:
     - upper__L_elbow_STS3250_case
     - upper__L_elbow_STS3250_shaft
+    - upper__L_elbow_STS3250_horn
     direction:
     - 0.0
     - 0.0
@@ -1659,7 +1651,7 @@ assembly:
     after:
     - left_arm:s021
     status: designer
-    derived: 'T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
+    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
   - id: left_arm:s022
     subassembly: left_arm
     screw:
@@ -1703,6 +1695,10 @@ assembly:
     - 1.0
     after:
     - left_arm:p023
+    snap:
+      part: upper__L_elbow_STS3250_case
+      max_deflection_mm: 0.8
+      reason: the idler cheek springs about 0.8 mm over the elbow case's centre boss on the way up (estimate about 36 MPa layer bending in PAHT-CF vs 64 MPa layer tensile, once per assembly)
     status: seeded
     notes: 'Stage 4 Y (stage4_y.py): before stage 4 goes onto the elbow servo, the 4 forearm cover nuts go down the column from the
       bar''s open top and into their hex pockets (the servo case closes the top once stage 4 is on); they wait there loose for the cover
@@ -1723,23 +1719,12 @@ assembly:
     status: designer
     derived: 'Stage 4 Y (stage4_y.py, owner-approved 2026-12-04/05): the 4 M3x6 ISO 7380-1 through the idler cheek''s 3.5 sleeves into the
       elbow idler (shoulder_clevis.py SPECS stage4_elbow), once stage 4 is on.'
-  - id: left_arm:p027
-    subassembly: left_arm
-    part: upper__L_elbow_STS3250_horn
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
-    after:
-    - left_arm:s045
-    status: seeded
-    derived: 'T-rvhrzk 2026-12-03: +y, the mirror of the right arm (a mirror in x keeps y). The old direction (-y) runs into the lower cover, which is now on before the horn.'
   - id: left_arm:s028
     subassembly: left_arm
     screw: upper__L_elbow_central_rocker_M3x6
     direction: screw axis
     after:
-    - left_arm:p027
+    - left_arm:s045
     status: seeded
     derived: 1 screw(s) whose joined parts are all placed after upper__L_elbow_STS3250_horn; driver path vs placed parts
   - id: left_arm:s029
