@@ -98,8 +98,9 @@ BOTTOM_C = (52.5, 4.5)  # bottom edge angles about this point (as RIM_C: 0 outbo
 # ankle). Measured over ankle pitch -25..25 x roll -20..20, the parts that come within 1.5 mm of the covers (the coupler's
 # side cheeks, 0.4 mm inside the side walls at every pose, left out): back corners up to z 59.3 (+35 deg) / 58.6 (+145),
 # between them 53.6-57.9; front (the foot roll case) up to 51.3 at -125. The back edge one level arc at 60.5, the front 53.3.
-BOTTOM_Z = ((-180, 52.5), (-150, 52.5), (-125, 53.3), (-100, 52.5), (-60, 52.5), (-30, 52.5), (0, 52.5), (20, 56.0),
-            (35, 60.5), (90, 60.5), (145, 60.5), (160, 56.0))
+BOTTOM_Z = ((-180, 52.5), (-165, 52.5), (-145, 52.8), (-125, 53.3), (-105, 52.8), (-85, 52.5), (-60, 52.5), (-35, 52.5),
+            (-15, 52.5), (0, 52.5), (11, 54.0), (22, 58.2), (34, 60.5), (60, 60.5), (90, 60.5), (120, 60.5), (146, 60.5),
+            (158, 58.2), (169, 54.0))
 
 
 def bottom_z(deg):
