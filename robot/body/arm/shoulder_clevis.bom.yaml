@@ -1299,15 +1299,18 @@ study:
     palm carrying the forearm cover pads; it snaps 0.8 mm over the elbow case''s centre boss on the way up. Covers: the approved outer skin;
     the upper cover''s hood and green U stations set to the parts'' depth (owner: it looked too deep from the side); the yaw seam flat and
     square to the yaw axis with an inner lip; the lower cover goes over stage 3 on the bench. Every sleeve and spacer is a shop size.'
-  measurements: 'FEM over the arm load envelope (10109 wrenches, push cone), R side, PAHT-CF, worst first. Blue U: recovery 1.28 (layer
-    2.24, displacement 3.58 mm); support 1.92; manipulation 5.11. Stage 4: recovery 1.38 (layer 2.77, 14.3 mm); support 1.98; manipulation
-    5.29 (3.75 mm) (s4-int-fem). Stage 3: recovery 6.1; support 7.12. Green U: recovery 9.22; support 11.46; manipulation 27.96 (slimu-2).
-    Upper cover depth from the side: 62.6 mm at the green U (approved skin 70.4), 68.9 at the hood (74). Snaps: roll servo 0.8 mm, stage 4
-    0.795 mm.'
+  measurements: 'Full design-check run over both arms (arm-all-2, FEM included; print and fit checks re-run as arm-all-4). FEM over the
+    arm load envelope (10109 wrenches, push cone), PAHT-CF, p99 strength ratio R / L, worst first. Blue U: recovery 1.28 / 1.27 (layer
+    2.24), support 1.92, manipulation 5.11. Stage 4: recovery 1.41 / 1.41 (layer 2.94), support 2.02, manipulation 5.40; 18.15 g. Stage 3:
+    recovery 6.10, support 7.12. Green U: recovery 9.20, support 11.50, manipulation 28.2. Wrist: M3x10 into an ISO 4032 nut, 2.4 mm of
+    thread (was 0). Thinnest walls: green U 1.04 mm at the front-mount ear (was 0.004), stage 4 1.0 mm printed floor under the wrist nut
+    slots (cheeks 1.25 / 1.45, column 1.56). Upper cover depth from the side: 62.6 mm at the green U (approved skin 70.4), 68.9 at the
+    hood (74). Snaps: roll servo 0.8 mm, stage 4 0.795 mm. Arm BOM lines all match the CAD.'
   limitations: 'Linear static FEM of each printed part alone; the covers have no FEM setup. Open: blue U idler screws reach 2.0 mm into
     the 2.1 mm idler thread; one driver path at the spine is blocked; stage 3 prints with support; the lower cover''s sleeves are hard to
     press in; stage 4''s cover nuts go down its column with long tweezers; the wrist nuts sit loose in their floor slots when the
-    wrist screws go in from below; the green U yaw sleeves sit 0.35 mm below the plate face, so they are pressed with their spacer or a
+    wrist screws go in from below; the covers print with slicer support (bosses included); stage 4 keeps 20 short sharp edges inside its
+    column and nut slots; the green U yaw sleeves sit 0.35 mm below the plate face, so they are pressed with their spacer or a
     stepped pin, not the flat 8 mm tool the press check assumes. At the corner of the ranges (shoulder roll -12.5, yaw -65..-70, elbow 95;
     roll -12.5 with yaw +70) the forearm cover rim reaches 1.8 mm under the pelvis front rim and the lower cover 0.4 mm into its side;
     the ranges stay and the controller keeps out of that corner (owner 2026-12-05). Robot model (URDF) and controller not updated. Nothing
