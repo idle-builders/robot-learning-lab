@@ -1,5 +1,5 @@
 """RS05 body: the selected APE0 body with RobStride RS05 drums at hip pitch, knee, ankle pitch and shoulder pitch
-(the elbow keeps today's STS3250 unless ELBOW_RS05).
+(the elbow keeps today's STS3250 unless APE0_ELBOW_MOTOR names a round elbow motor, see ELBOW_MOTOR).
 
 Design study (robot/actuators/rs05-fit, docs/research/mechanical-design.md section 15). It reads the selected body
 manifest and writes a separate variant manifest; it never edits the selected body or another builder's parts.
@@ -76,15 +76,41 @@ RS05_STEP = ROOT / "artifacts/robot/actuators/interfaces/sources/RobStride_RS05-
 RS05_MASS_KG = 0.191
 CANDIDATES = ROOT / "robot/actuators/interfaces/candidate-parts.json"
 
-ELBOW_RS05 = False         # owner 2026-12-05: the RS05 elbow (corners up to 10 mm fuller, a 44 x 46 drum in a 54 mm arm) looks
+ELBOW_MOTOR = os.environ.get("APE0_ELBOW_MOTOR", "sts3250")
+                           # owner 2026-12-05: the RS05 elbow (corners up to 10 mm fuller, a 44 x 46 drum in a 54 mm arm) looks
                            # too big; the elbow keeps today's STS3250 (all 59 target motions within its line, knuckle walk 1 s).
-                           # True rebuilds the measured RS05 elbow below (knuckle walk 0.5 s, +0.23 kg).
+                           # rs05 rebuilds the measured RS05 elbow (knuckle walk 0.5 s, +0.23 kg); dm-j3507 and ake40-6 are the
+                           # narrower round motors (owner 2026-12-05: the RS05 elbow grew the arm mostly in width).
+ELBOW_RS05 = ELBOW_MOTOR != "sts3250"       # a round motor at the elbow (name kept from the RS05-only builder)
+# Round motor geometry in its own frame (output +z, axis through the origin), from the makers' drawings (2026-12-05):
+#   face_z    the case face the front cheek seats on; out_z the output face the hub seats on; back_z the back face
+#   case_r    case radius; ring_r0 the front cheek's bore (clear of the turning output + RUN); flange_r the output radius
+#   front / back / horn: (count, radius, clearance radius) of the case-front, case-back and output bolt circles
+#   tail      (radius, length) behind back_z that is not a mounting face (AKE40-6: magnet hub + an encoder board, assumed)
+MOTORS = {
+    "rs05": dict(face_z=30.5, out_z=30.5, back_z=-13.5, case_r=23.0, ring_r0=17.5, flange_r=15.0, hub_r=14.5, mass_kg=0.191,
+                 front=None, back=None, horn=None, dowels=[(-8.23, 4.75), (8.23, 4.75), (0.0, -9.5)], dowel_r=2.15, tail=None,
+                 tag="RS05", label="RobStride RS05"),
+    "dm-j3507": dict(face_z=0.0, out_z=1.0, back_z=-36.9, case_r=23.0, ring_r0=16.5, flange_r=15.0, hub_r=14.5, mass_kg=0.150,
+                     front=(4, 20.5, 1.7), back=(4, 19.0, 1.7), horn=(6, 12.0, 1.7), dowels=[(0.0, 12.0)], dowel_r=1.6, tail=None,
+                     tag="DMJ3507", label="Damiao DM-J3507"),
+    "ake40-6": dict(face_z=3.0, out_z=5.0, back_z=-21.5, case_r=25.5, ring_r0=12.5, flange_r=11.0, hub_r=10.0, mass_kg=0.140,
+                    front=(6, 16.0, 1.45), back=None, horn=(6, 8.0, 1.45), dowels=[(0.0, 8.0), (6.93, -4.0), (-6.93, -4.0)],
+                    dowel_r=1.35, tail=(11.0, 12.0), spigot=(18.5, 3.0),
+                    tag="AKE406", label="CubeMars AKE40-6"),
+}
 ELBOW_C = 139.0            # mm: elbow drum centre along its axis (x): the drum + medial flange stack (x 109.5-161 + cheek)
                            # sits centred in today's 56 mm arm (x 108-164); at 136 the inner-back corner of the covers grew 9.5 mm
 ELBOW_TWO_SIDED = False    # the forearm takes the elbow flange only: a lateral idler arm makes the elbow 12 mm wider (measured
                            # shell growth 13.4 mm); departs from the kit's two-sided rule on the driven side (the case stays
                            # gripped on both faces); QDD humanoids drive the elbow from the actuator flange alone
 EC, EP = 2.5, 3.5          # elbow case cheeks and driven plates (thinner than the leg's 3 / 4: the arm is 56 mm wide)
+EM = MOTORS.get(ELBOW_MOTOR, MOTORS["rs05"])     # the elbow motor's geometry
+E_HALF = 0.5 * (EM["face_z"] - EM["back_z"])     # face to case centre along the axis
+if ELBOW_MOTOR not in ("rs05", "sts3250"):       # centre the whole stack (back cheek or tail, case, output plate) in the arm
+    _lat = EM["tail"][1] if EM["tail"] else (EC if EM["back"] else 0.0)
+    _med = max(EC + 1.5, EM["out_z"] - EM["face_z"]) + EP
+    ELBOW_C = 136.35 - 0.5 * (_lat - _med)       # today's arm skin at the elbow axis spans x 108.8-163.9
 # Drum placement (R side): axis point (y, z), output face x (local z 30.5), joint name
 DRUMS = dict(
     hip_pitch=dict(joint="R_hip_pitch", yz=(2.0, 219.0 + 7.0), face_x=66.0, case_link="R_yaw_link", out_link="R_pitch_link"),
@@ -92,12 +118,12 @@ DRUMS = dict(
     ankle_pitch=dict(joint="R_ankle_pitch", yz=(4.0, 61.0), face_x=75.0, case_link="R_shin", out_link="R_ankle_pitch"),
     shoulder_pitch=dict(joint="R_shoulder_pitch", yz=(9.0, 364.0), face_x=75.5, case_link="torso",
                         out_link="R_shoulder_pitch_link"),
-    elbow=dict(joint="R_elbow", yz=(-3.0, 219.7638 + 12.0), face_x=ELBOW_C - 22.0, out=-1, case_link="R_upper_arm",
-               out_link="R_forearm"),
+    elbow=dict(joint="R_elbow", yz=(-3.0, 219.7638 + 12.0), face_x=ELBOW_C - E_HALF, out=-1, case_link="R_upper_arm",
+               out_link="R_forearm", motor=ELBOW_MOTOR),
 )
 # The elbow drum's output faces medially (-x, as today's elbow horn). Its connectors are built for the mirror image of the
 # drum about x = ELBOW_C (output +x, the same helpers as the leg) and mirrored back; the RS05 hole patterns are radial.
-DRUMS["elbow_v"] = dict(DRUMS["elbow"], face_x=ELBOW_C + 22.0, out=1)
+DRUMS["elbow_v"] = dict(DRUMS["elbow"], face_x=ELBOW_C + E_HALF, out=1)
 VIRTUAL = ("elbow_v",)
 if not ELBOW_RS05:
     del DRUMS["elbow"], DRUMS["elbow_v"]
@@ -181,13 +207,14 @@ def drum_T(key, side="R"):
     """4x4 transform from the RS05 STEP frame to the body (neutral pose) for drum `key` on `side`."""
     d = DRUMS[key]
     y, z = d["yz"]
+    face_z = MOTORS[d.get("motor", "rs05")]["face_z"]
     T = np.eye(4)
     if d.get("out", 1) > 0:
         T[:3, :3] = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])   # local z -> +x, local x -> -z, local y -> y
-        T[:3, 3] = [d["face_x"] - FACE_Z, y, z]
+        T[:3, 3] = [d["face_x"] - face_z, y, z]
     else:
         T[:3, :3] = np.array([[0, 0, -1.0], [0, 1.0, 0], [1.0, 0, 0]])   # local z -> -x (output medial)
-        T[:3, 3] = [d["face_x"] + FACE_Z, y, z]
+        T[:3, 3] = [d["face_x"] + face_z, y, z]
     if side == "L":
         T = np.diag([-1.0, 1, 1, 1]) @ T @ np.diag([-1.0, 1, 1, 1])     # mirror x (keeps a right-handed frame)
     return T
@@ -197,8 +224,15 @@ def local_to_world(T, p):
     return (T[:3, :3] @ np.asarray(p, float).T).T + T[:3, 3]
 
 
-def holes(kind):
-    """Local hole openings of the RS05 (candidate-parts.json): 'front' (8 x M3), 'back' (4 x M3), 'horn' (6 x M4)."""
+def holes(kind, motor="rs05"):
+    """Local hole openings: the RS05's from candidate-parts.json ('front' 8 x M3, 'back' 4 x M3, 'horn' 6 x M4); another
+    motor's from its MOTORS bolt circles (evenly spaced, the first at +y)."""
+    if motor != "rs05":
+        m = MOTORS[motor]
+        n, r, _ = m[kind]
+        zz = dict(front=m["face_z"], back=m["back_z"], horn=m["out_z"])[kind]
+        a = np.radians(90.0 + 360.0 / n * np.arange(n) + (180.0 / n if kind == "horn" else 0.0))
+        return np.c_[r * np.cos(a), r * np.sin(a), np.full(n, zz)]
     c = json.loads(CANDIDATES.read_text())["motors"]["RS05"]["mount_holes"]
     pre = dict(front="RS05.case+z", back="RS05.case-z", horn="RS05.horn+z")[kind]
     return np.array([h["opening_mm"] for h in c if h["hole_id"].startswith(pre)], float)
@@ -236,9 +270,12 @@ def cut(a, tools):
     return KC.largest(KC.boolean("cut", a, tools))
 
 
-def ring_holes_x(T, kind, x0, x1, r):
-    """Bores along x through a cheek between x0 and x1 at the drum's `kind` hole positions."""
-    P = local_to_world(T, holes(kind))
+def ring_holes_x(T, kind, x0, x1, r, motor="rs05"):
+    """Bores along x through a cheek between x0 and x1 at the drum's `kind` hole positions (another motor: its own
+    clearance radius)."""
+    if motor != "rs05":
+        r = MOTORS[motor][kind][2]
+    P = local_to_world(T, holes(kind, motor))
     return [KC.cyl((x0 - 1, p[1], p[2]), (x1 + 1, p[1], p[2]), r) for p in P]
 
 
@@ -290,12 +327,13 @@ def output_hub(key, plate_x0):
     """The hub on drum `key`'s flange: a boss r HUB_R from the flange face to plate_x0, with the 6 x M4 bores and the
     three dowel holes."""
     y, z = DRUMS[key]["yz"]
-    xf = DRUMS[key]["face_x"]
-    boss = disc_x(xf, plate_x0, y, z, HUB_R)
+    mo = DRUMS[key].get("motor", "rs05"); m = MOTORS[mo]
     T = drum_T(key)
-    dowels = local_to_world(T, [(-8.23, 4.75, 33.5), (8.23, 4.75, 33.5), (0.0, -9.5, 33.5)])   # 3 x dia 4 on dia 19, 3 mm proud
-    tools = [disc_x(xf - 1, xf + 3.4, p[1], p[2], 2.15) for p in dowels]
-    tools += ring_holes_x(T, "horn", xf, plate_x0 + PLATE_T, 2.2)  # M4 clearance through boss and plate
+    xo = DRUMS[key]["face_x"] + (m["out_z"] - m["face_z"])      # the output face (RS05: flush with the case face)
+    boss = disc_x(xo, plate_x0, y, z, m["hub_r"])
+    dowels = local_to_world(T, [(a, b, m["out_z"] + 3.0) for a, b in m["dowels"]])   # RS05: 3 x dia 4 on dia 19, 3 mm proud
+    tools = [disc_x(xo - 1, xo + 3.4, p[1], p[2], m["dowel_r"]) for p in dowels]
+    tools += ring_holes_x(T, "horn", xo, plate_x0 + PLATE_T, 2.2, mo)  # M4 clearance through boss and plate (RS05)
     return boss, tools
 
 
@@ -454,20 +492,32 @@ def _mirror_elbow(m):
 
 def upper_arm_elbow(src):
     """U on the upper arm: today's yaw-horn region (kept, z >= ELBOW_HUB_CUT, raised with the shoulder) on webs down to the
-    elbow drum's back-face disc (lateral, with the idler-pin boss) and ring cheek (medial), a bar over the drum."""
+    elbow drum's back-face disc (lateral) and front cheek (medial), a bar over the drum. A motor with no back mounting face
+    (AKE40-6) hangs from its front cheek alone, as its maker mounts it; its bar then ends over the back face."""
     key = "elbow_v"
+    mo, m = ELBOW_MOTOR, EM
     y, z = DRUMS[key]["yz"]
     T = drum_T(key)
-    xb, xf = T[0, 3] + BACK_Z, DRUMS[key]["face_x"]
-    back = cut(disc_x(xb - EC, xb, y, z, CASE_R), ring_holes_x(T, "back", xb - EC, xb, KC.SLEEVES["M3"][0]))
-    boss = disc_x(xb - EC - 1.5, xb - EC, y, z, 7.0) if ELBOW_TWO_SIDED else None
-    ring = cut(disc_x(xf, xf + EC, y, z, 24.8), [disc_x(xf - 1, xf + EC + 1, y, z, RING_R0 + 0.5)]
-               + ring_holes_x(T, "front", xf, xf + EC, KC.SLEEVES["M3"][0]))
+    xb, xf = T[0, 3] + m["back_z"], DRUMS[key]["face_x"]
+    r_ring = m["case_r"] + 1.8
+    parts = []
+    if m["back"] is not None or mo == "rs05":
+        parts.append(cut(disc_x(xb - EC, xb, y, z, m["case_r"]), ring_holes_x(T, "back", xb - EC, xb, KC.SLEEVES["M3"][0], mo)))
+        x_lo = xb - EC
+    else:
+        x_lo = xb
+    if ELBOW_TWO_SIDED:
+        parts.append(disc_x(xb - EC - 1.5, xb - EC, y, z, 7.0))
+    parts.append(cut(disc_x(xf, xf + EC, y, z, r_ring), [disc_x(xf - 1, xf + EC + 1, y, z, m["ring_r0"] + 0.5)]
+                     + ring_holes_x(T, "front", xf, xf + EC, KC.SLEEVES["M3"][0], mo)))
     from build123d import Pos, RectangleRounded
     zt = ELBOW_HUB_CUT + 1.0
-    web = lambda x0, x1: plate_x(x0, x1, Pos(y - 2.0, 0.5 * (z + 15.0 + zt)) * RectangleRounded(24.0, zt - z - 15.0, 3.0))
-    top = KC.box(xb - EC, xf + EC, y - 12.0, y + 8.0, z + CASE_R + RUN, zt)
-    solid = fuse([p for p in (back, boss, ring, web(xb - EC, xb), web(xf, xf + EC), top) if p is not None])
+    zr = z + m["case_r"] - 8.0
+    web = lambda x0, x1: plate_x(x0, x1, Pos(y - 2.0, 0.5 * (zr + zt)) * RectangleRounded(24.0, zt - zr, 3.0))
+    if x_lo < xb:
+        parts.append(web(xb - EC, xb))
+    parts += [web(xf, xf + EC), KC.box(x_lo, xf + EC, y - 12.0, y + 8.0, z + m["case_r"] + RUN, zt)]
+    solid = fuse(parts)
     if ELBOW_TWO_SIDED:
         solid = cut(solid, [disc_x(xb - EC - 3.0, xb - 0.5, y, z, PIN_R)])
     old = clip(src("R_upper_arm_yaw_to_elbow_combined").apply_translation([0, 0, SHOULDER_RAISE]), ELBOW_HUB_CUT, "above")
@@ -475,26 +525,27 @@ def upper_arm_elbow(src):
 
 
 def forearm_elbow(src):
-    """U on the forearm: a plate on the elbow flange (medial) and an arm on the idler pin (lateral), down to today's
-    wrist-side forearm column (kept, z <= ELBOW_FORE_CUT, raised with the shoulder)."""
+    """U on the forearm: a plate on the elbow output (medial), turning in under the drum and down the arm's middle into
+    today's wrist-side forearm column (kept, z <= ELBOW_FORE_CUT, raised with the shoulder)."""
     key = "elbow_v"
+    m = EM
     y, z = DRUMS[key]["yz"]
     T = drum_T(key)
-    xb, xf = T[0, 3] + BACK_Z, DRUMS[key]["face_x"]
-    x_o0 = xf + EC + RUN
+    xb, xf = T[0, 3] + m["back_z"], DRUMS[key]["face_x"]
+    x_o0 = xf + max(EC + RUN, m["out_z"] - m["face_z"])
     boss, tools = output_hub(key, x_o0)
     x_i1 = xb - EC - 1.5 - RUN
-    # one-sided: the plate turns in under the drum, outside the upper arm's ring cheek (r 24.8) + RUN about the axis
-    zb = ELBOW_FORE_CUT - 6.0 if ELBOW_TWO_SIDED else z - (24.8 + RUN) - 2.0
-    outer = plate_x(x_o0, x_o0 + EP, KC.fillet_2d(stadium((y, z), (y, zb), HUB_R + 1.0).faces()[0], 3.0, r_inner=5.0))
-    inner = plate_x(x_i1 - EP, x_i1, KC.fillet_2d(stadium((y, z), (y, zb), 9.5).faces()[0], 3.0, r_inner=5.0))
+    r_ring = m["case_r"] + 1.8
+    zb = ELBOW_FORE_CUT - 6.0 if ELBOW_TWO_SIDED else z - (r_ring + RUN) - 2.0
+    outer = plate_x(x_o0, x_o0 + EP, KC.fillet_2d(stadium((y, z), (y, zb), m["hub_r"] + 1.0).faces()[0], 3.0, r_inner=5.0))
     if ELBOW_TWO_SIDED:
+        inner = plate_x(x_i1 - EP, x_i1, KC.fillet_2d(stadium((y, z), (y, zb), 9.5).faces()[0], 3.0, r_inner=5.0))
         floor = KC.box(x_i1 - EP, x_o0 + EP, y - 11.0, y + 11.0, zb - 4.0, zb + 3.0)    # joins the two arms under the drum
         solid = cut(fuse([boss, outer, inner, floor]), tools + [disc_x(x_i1 - EP - 1, x_i1 + 1, y, z, PIN_R + 0.1)])
-    else:   # the flange plate turns in under the drum and runs down the arm's middle into today's forearm column
+    else:   # the output plate turns in under the drum and runs down the arm's middle into today's forearm column
         fz0 = ELBOW_FORE_CUT - 4.0
-        floor = KC.box(ELBOW_C, x_o0 + EP, y - 9.0, y + 9.0, zb - 7.0, zb + 2.0)   # under the drum, from the plate to mid-arm; top at r 26.3
-        column = KC.box(2 * ELBOW_C - ELBOW_C - 8.0, 2 * ELBOW_C - ELBOW_C + 8.0, y - 8.0, y + 8.0, fz0, zb - 6.0)
+        floor = KC.box(ELBOW_C, x_o0 + EP, y - 9.0, y + 9.0, zb - 7.0, zb + 2.0)
+        column = KC.box(ELBOW_C - 8.0, ELBOW_C + 8.0, y - 8.0, y + 8.0, fz0, zb - 6.0)
         solid = cut(fuse([boss, outer, floor, column]), tools)
     old = clip(src("R_forearm_elbow_to_wrist_combined").apply_translation([0, 0, SHOULDER_RAISE]), ELBOW_FORE_CUT, "below")
     return mesh_union([_mirror_elbow(to_mesh(solid)), old]), None
@@ -690,27 +741,46 @@ def build(out_dir=OUT):
     cutter.apply_translation([0, 0, 28.6 + 3.0])
     rs_out = KS.to_trimesh(KS.to_manifold(rs_mesh) ^ KS.to_manifold(cutter))
     rs_case = KS.to_trimesh(KS.to_manifold(rs_mesh) - KS.to_manifold(cutter))
+
+    def envelope(mo):
+        """Case and output meshes of a motor without a STEP here: cylinders from its drawing (case, spigot, tail, output)."""
+        m = MOTORS[mo]
+        def cyl(r, z0, z1):
+            c = trimesh.creation.cylinder(radius=r, height=z1 - z0, sections=128); c.apply_translation([0, 0, 0.5 * (z0 + z1)])
+            return KS.to_manifold(c)
+        z_case = m["face_z"] - (m["spigot"][1] if m.get("spigot") else 0.0)
+        case = cyl(m["case_r"], m["back_z"], z_case)
+        if m.get("spigot"):
+            case = case + cyl(m["spigot"][0], z_case - 0.5, m["face_z"])
+        if m.get("tail"):
+            case = case + cyl(m["tail"][0], m["back_z"] - m["tail"][1], m["back_z"] + 0.5)
+        out = cyl(m["flange_r"], m["face_z"] - 0.5, m["out_z"] + (3.0 if m["out_z"] == m["face_z"] else 0.0))
+        return KS.to_trimesh(case - out), KS.to_trimesh(out)
+
     for key, d in DRUMS.items():
         if key in VIRTUAL:
             continue
+        mo_name = d.get("motor", "rs05"); M_ = MOTORS[mo_name]; tag = M_["tag"]
+        case0, out0 = (rs_case, rs_out) if mo_name == "rs05" else envelope(mo_name)
         for s in ("R", "L"):
             T = drum_T(key, s)
-            mo = rs_out.copy(); mo.apply_transform(T)
-            fo = parts_dir / f"{s}_{key}_RS05_output.stl"; mo.export(fo)
+            mo = out0.copy(); mo.apply_transform(T)
+            fo = parts_dir / f"{s}_{key}_{tag}_output.stl"; mo.export(fo)
             olink = d["out_link"].replace("R_", f"{s}_")
-            new_rows.append(part_row(f"{s}_{key}_RS05_output", olink, "output", fo, mo, kind="actuator_output",
-                                     color=(90, 92, 98, 255), doc=f"RS05 output flange and dowels on {olink} (split from the maker STEP)"))
-            m = rs_case.copy(); m.apply_transform(T)
-            name = f"{s}_{key}_RS05"
+            new_rows.append(part_row(f"{s}_{key}_{tag}_output", olink, "output", fo, mo, kind="actuator_output",
+                                     color=(90, 92, 98, 255), doc=f"{M_['label']} output on {olink}"))
+            m = case0.copy(); m.apply_transform(T)
+            name = f"{s}_{key}_{tag}"
             f = parts_dir / f"{name}.stl"; m.export(f)
-            step = parts_dir / f"{name}.step"
-            if not step.exists():
-                export_step(KC.transformed(rs, T) if s == "R" else KC.transformed(rs, T), str(step))
+            if mo_name == "rs05":
+                step = parts_dir / f"{name}.step"
+                if not step.exists():
+                    export_step(KC.transformed(rs, T), str(step))
             link = d["case_link"].replace("R_", f"{s}_")
-            new_rows.append(part_row(name, link, "motor", f, m, kind="actuator", step=None, mass_kg=RS05_MASS_KG,
+            new_rows.append(part_row(name, link, "motor", f, m, kind="actuator", step=None, mass_kg=M_["mass_kg"],
                                      color=(40, 42, 46, 255),
-                                     doc=f"RobStride RS05 on {s}_{d['joint'][2:]} (maker STEP, case on {link}, output on "
-                                         f"{d['out_link'].replace('R_', s + '_')})"))
+                                     doc=f"{M_['label']} on {s}_{d['joint'][2:]} ({'maker STEP' if mo_name == 'rs05' else 'envelope from the maker drawing'}, "
+                                         f"case on {link}, output on {d['out_link'].replace('R_', s + '_')})"))
             new_meshes[f"drum:{key}:{s}"] = KS.to_trimesh(KS.to_manifold(m) + KS.to_manifold(mo))
 
     # connectors
@@ -903,7 +973,7 @@ def build(out_dir=OUT):
             j["origin_world_mm"] = [j["origin_world_mm"][0], j["origin_world_mm"][1], j["origin_world_mm"][2] + SHOULDER_RAISE]
     out["rs05_body"] = dict(builder="robot/body/rs05/rs05_body.py", source=str(SOURCE.relative_to(ROOT)),
                             source_sha256=hashlib.sha256(SOURCE.read_bytes()).hexdigest(), drums=DRUMS,
-                            shoulder_raise_mm=SHOULDER_RAISE, removed=sorted(remove), report=report)
+                            shoulder_raise_mm=SHOULDER_RAISE, elbow_motor=ELBOW_MOTOR, removed=sorted(remove), report=report)
     out["study_id"] = "ape0-rs05-body"
     f = out_dir / "assembly-parts-rs05.json"
     f.write_text(json.dumps(out, indent=1))

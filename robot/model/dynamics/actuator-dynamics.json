@@ -646,6 +646,54 @@
     "source": "not published (assumption)"
    },
    "catalog_source": "RobStride RS05 user manual 260713 and spec sheet (docs/research/actuators-power-and-electronics.md, RS05 detail): 5.5 N m peak, 1.6 N m rated (48 V, 70 x 70 mm aluminium heat sink), 480 rpm no-load at 48 V, 191 g. The 36 V no-load speed is the steady-state back-EMF + I.R model there (44 rad/s) derated 15 % as at 48 V (59 model -> 50 spec). Peak torque is used as the stall intercept of a line to no-load speed, conservative for a current-limited QDD at mid speed (the model keeps 5.5 N m to about 16 rad/s). The runtime rail/12 factor (0.925) then stands for a sagging 10S pack (33.3 V). Rated 1.6 N m was measured on a heat sink; inside a closed printed shell it is likely lower (unmeasured)."
+  },
+  "ake40-6": {
+   "model": "CubeMars AKE40-6 KV90 (24 V; 6:1 planetary QDD, no driver or encoder: external AK48-2405-2D-A2 board, 48 x 48 x 9.5 mm, 15-28 V)",
+   "joints": "candidate elbow motor (RS05 fit study, narrower elbow; robot/actuators/rs05-fit)",
+   "mass_kg": 0.14,
+   "stall_torque_Nm": 5.5,
+   "no_load_speed_rad_s": 34.56,
+   "rated_torque_Nm": 1.8,
+   "idle_current_A": 0.1,
+   "stall_current_A": 8.0,
+   "rated_current_A": 2.5,
+   "supply_V": 24.0,
+   "law": "feetech_duty",
+   "duty_gain_per_rad": {
+    "nominal": 6.43,
+    "low": 5.3,
+    "high": 7.0,
+    "source": "driver position loop is user-set; the ST3025's BAM-fitted gain per output radian is assumed (kp = peak torque x gain)"
+   },
+   "max_duty": {
+    "nominal": 1.0,
+    "source": "full bus voltage (assumption)"
+   },
+   "target_rate_limit_rad_s": {
+    "nominal": 1000.0,
+    "low": 15.0,
+    "high": 1000.0,
+    "source": "no firmware target-rate limit assumed"
+   },
+   "backlash_rad": {
+    "nominal": 0.0026,
+    "low": 0.0,
+    "high": 0.0052,
+    "source": "9 arcmin (maker page)"
+   },
+   "armature_kg_m2": {
+    "nominal": 0.00068,
+    "low": 0.00034,
+    "high": 0.0014,
+    "source": "188.78 g cm2 motor-side rotor x 6^2 (read as motor side; not stated)"
+   },
+   "frictionloss_Nm": {
+    "nominal": 0.05,
+    "low": 0.025,
+    "high": 0.1,
+    "source": "not published (assumption)"
+   },
+   "catalog_source": "CubeMars AKE40-6 KV90 product page and 2D drawing (2026-12-05, cubemars.com/product/ake40-6-kv90-quasi-direct-drive-actuator.html): 5.5 N m peak, 1.8 N m rated, 330 rpm no-load at 24 V, 140 g without driver, phi51 x 24.5 mm (+ ~9 mm rear magnet hub), 9 arcmin backlash, rotor 188.78 g cm2 (side not stated; read as motor side). Peak torque is the stall intercept of a line to no-load speed. Values at 24 V; the runtime rail/12 factor equals 22.2/24 (6S). The driver board (mass not stated) is not counted at the joint."
   }
  },
  "unchanged_from_r3": [

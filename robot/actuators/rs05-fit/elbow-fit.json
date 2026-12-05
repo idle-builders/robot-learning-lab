@@ -1,0 +1,270 @@
+{
+ "schema": "ape0.elbow-fit.v1",
+ "method": "Elbow fit of round motors: the arm's outer width (x) and depth (y) around the elbow axis on each variant manifest of\nrobot/body/rs05/rs05_body.py (APE0_ELBOW_MOTOR=...), against today's arm (the selected body, raised with the shoulder),\nand side-by-side renders of the right arm.\n\nPer manifest: the convex outline of the upper-arm lower cover and both forearm covers in horizontal sections at the\nelbow axis and 12 / 23 mm above and below it; width and depth in mm and their growth over today's arm.\n\n    .venv/bin/python -B robot/actuators/rs05-fit/elbow_fit.py --variant rs05=PATH --variant dm-j3507=PATH ...         --out robot/actuators/rs05-fit/elbow-fit.json --renders DIR",
+ "elbow_axis_z_mm": 231.7638,
+ "today": {
+  "-23": {
+   "width_mm": 52.0,
+   "depth_mm": 38.7,
+   "x": [
+    110.4,
+    162.4
+   ],
+   "y": [
+    -18.5,
+    20.2
+   ]
+  },
+  "-12": {
+   "width_mm": 54.1,
+   "depth_mm": 33.4,
+   "x": [
+    109.4,
+    163.5
+   ],
+   "y": [
+    -12.5,
+    20.9
+   ]
+  },
+  "0": {
+   "width_mm": 55.1,
+   "depth_mm": 39.3,
+   "x": [
+    108.8,
+    163.9
+   ],
+   "y": [
+    -18.3,
+    21.0
+   ]
+  },
+  "12": {
+   "width_mm": 54.7,
+   "depth_mm": 36.4,
+   "x": [
+    109.1,
+    163.8
+   ],
+   "y": [
+    -15.4,
+    21.0
+   ]
+  },
+  "23": {
+   "width_mm": 53.2,
+   "depth_mm": 48.7,
+   "x": [
+    110.5,
+    163.8
+   ],
+   "y": [
+    -26.8,
+    21.8
+   ]
+  }
+ },
+ "variants": {
+  "rs05": {
+   "manifest": ".cache/work/rs05-elbow/rs05/assembly-parts-rs05.json",
+   "levels": {
+    "-23": {
+     "width_mm": 68.1,
+     "depth_mm": 50.7,
+     "x": [
+      102.9,
+      171.0
+     ],
+     "y": [
+      -23.8,
+      26.9
+     ]
+    },
+    "-12": {
+     "width_mm": 71.3,
+     "depth_mm": 45.4,
+     "x": [
+      101.9,
+      173.2
+     ],
+     "y": [
+      -15.9,
+      29.4
+     ]
+    },
+    "0": {
+     "width_mm": 72.1,
+     "depth_mm": 49.1,
+     "x": [
+      101.7,
+      173.8
+     ],
+     "y": [
+      -19.7,
+      29.3
+     ]
+    },
+    "12": {
+     "width_mm": 69.7,
+     "depth_mm": 48.8,
+     "x": [
+      103.7,
+      173.4
+     ],
+     "y": [
+      -19.6,
+      29.2
+     ]
+    },
+    "23": {
+     "width_mm": 66.0,
+     "depth_mm": 59.3,
+     "x": [
+      105.5,
+      171.4
+     ],
+     "y": [
+      -31.6,
+      27.7
+     ]
+    }
+   },
+   "width_growth_max_mm": 17.2,
+   "depth_growth_max_mm": 12.4
+  },
+  "dm-j3507": {
+   "manifest": ".cache/work/rs05-elbow/dm-j3507/assembly-parts-rs05.json",
+   "levels": {
+    "-23": {
+     "width_mm": 61.8,
+     "depth_mm": 46.5,
+     "x": [
+      105.7,
+      167.6
+     ],
+     "y": [
+      -21.1,
+      25.3
+     ]
+    },
+    "-12": {
+     "width_mm": 65.2,
+     "depth_mm": 41.7,
+     "x": [
+      104.5,
+      169.7
+     ],
+     "y": [
+      -14.3,
+      27.5
+     ]
+    },
+    "0": {
+     "width_mm": 65.9,
+     "depth_mm": 48.7,
+     "x": [
+      104.3,
+      170.2
+     ],
+     "y": [
+      -21.0,
+      27.7
+     ]
+    },
+    "12": {
+     "width_mm": 64.0,
+     "depth_mm": 45.3,
+     "x": [
+      105.5,
+      169.4
+     ],
+     "y": [
+      -17.7,
+      27.6
+     ]
+    },
+    "23": {
+     "width_mm": 60.7,
+     "depth_mm": 55.9,
+     "x": [
+      107.7,
+      168.4
+     ],
+     "y": [
+      -29.5,
+      26.3
+     ]
+    }
+   },
+   "width_growth_max_mm": 11.1,
+   "depth_growth_max_mm": 9.4
+  },
+  "ake40-6": {
+   "manifest": ".cache/work/rs05-elbow/ake40-6/assembly-parts-rs05.json",
+   "levels": {
+    "-23": {
+     "width_mm": 55.9,
+     "depth_mm": 45.1,
+     "x": [
+      106.9,
+      162.8
+     ],
+     "y": [
+      -18.5,
+      26.6
+     ]
+    },
+    "-12": {
+     "width_mm": 59.1,
+     "depth_mm": 41.6,
+     "x": [
+      105.3,
+      164.4
+     ],
+     "y": [
+      -13.0,
+      28.6
+     ]
+    },
+    "0": {
+     "width_mm": 60.1,
+     "depth_mm": 47.7,
+     "x": [
+      104.8,
+      164.9
+     ],
+     "y": [
+      -18.8,
+      28.9
+     ]
+    },
+    "12": {
+     "width_mm": 59.4,
+     "depth_mm": 45.7,
+     "x": [
+      105.2,
+      164.6
+     ],
+     "y": [
+      -16.8,
+      28.8
+     ]
+    },
+    "23": {
+     "width_mm": 56.4,
+     "depth_mm": 57.1,
+     "x": [
+      107.8,
+      164.2
+     ],
+     "y": [
+      -29.7,
+      27.5
+     ]
+    }
+   },
+   "width_growth_max_mm": 5.0,
+   "depth_growth_max_mm": 9.3
+  }
+ }
+}
