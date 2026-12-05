@@ -314,7 +314,7 @@ def build_stage4(report=None, Ts=None):
     part, left7 = _round_each(part, SC.G_MOUTH_R, None, what="stage 4 rocker hole mouth",
                               where=lambda m: abs(m[0] - hx0) < 0.05 and np.hypot(m[1] - ey, m[2] - ez) < ROCKER_R * 1.5)
     left6 = left6 + left7
-    still = {tuple(np.round(KC.edge_mid(e), 2)) for e, _ in SC._sharp(body)}
+    still = {tuple(np.round(KC.edge_mid(e), 2)) for e, _ in SC._sharp(part)}
     left = sorted({tuple(q) for q in left0 + left1 + left2 + left3 + left6 if tuple(np.round(q, 2)) in still})
     rep.update(edges_left_sharp=[list(q) for q in left], volume_mm3=round(part.volume, 1), elbow_axis=np.round(E, 3).tolist(),
                horn_cheek_x=[round(hx0, 3), round(hx1, 3)], idler_cheek_x=[round(ix0, 3), round(ix1, 3)], sleeves=slist,

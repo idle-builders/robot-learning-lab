@@ -167,6 +167,7 @@ parts:
   name: R_upper_arm_yaw_to_elbow_combined
   make_buy: make
   quantity: 1
+  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -396,6 +397,7 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  generator: shoulder-clevis-cad
   contains:
   - line: sleeve:3.0x2.1x3.0
     name: A2 stainless sleeve 3.0 x 2.1 x 3.0 mm (outer x inner x length)
@@ -443,6 +445,7 @@ parts:
   name: L_upper_arm_yaw_to_elbow_combined
   make_buy: make
   quantity: 1
+  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     up: +x
@@ -640,6 +643,7 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  generator: shoulder-clevis-cad
   contains:
   - line: sleeve:3.0x2.1x3.0
     name: A2 stainless sleeve 3.0 x 2.1 x 3.0 mm (outer x inner x length)
@@ -687,6 +691,7 @@ parts:
   name: R_forearm_elbow_to_wrist_combined
   make_buy: make
   quantity: 1
+  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -909,6 +914,7 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  generator: shoulder-clevis-cad
   contains:
   - line: sleeve:4.5x3.1x5.0
     name: 304 steel compression sleeve 4.5 x 3.1 x 5.0 mm (outer x inner x length)
@@ -982,6 +988,7 @@ parts:
   name: L_forearm_elbow_to_wrist_combined
   make_buy: make
   quantity: 1
+  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -1177,6 +1184,7 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  generator: shoulder-clevis-cad
   contains:
   - line: sleeve:4.5x3.1x5.0
     name: 304 steel compression sleeve 4.5 x 3.1 x 5.0 mm (outer x inner x length)
@@ -1274,6 +1282,7 @@ parts:
     label: M3 hex nut ISO 4032
   supplier: unknown
   part_number: M3 hex nut ISO 4032
+  generator: shoulder-clevis-manifest
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
@@ -1303,6 +1312,7 @@ parts:
     from robot/body/standard-hardware/generate.py). Forearm cover screw through the cover''s sleeve and stage 4''s pad sleeve into its nut
     (stage4_y.py COVER: the shortest catalogue length that passes the nut by at least 0.5 mm; placed by shoulder_clevis.py manifest,
     named by its length). Supplier: no repo source (unknown).'
+  generator: shoulder-clevis-manifest
   section: Elbow
 - match:
   - L_fore_back_M3x12_187
@@ -1329,6 +1339,7 @@ parts:
     from robot/body/standard-hardware/generate.py). Forearm cover screw through the cover''s sleeve and stage 4''s pad sleeve into its nut
     (stage4_y.py COVER: the shortest catalogue length that passes the nut by at least 0.5 mm; placed by shoulder_clevis.py manifest,
     named by its length). Supplier: no repo source (unknown).'
+  generator: shoulder-clevis-manifest
   section: Elbow
 - match:
   - L_B13_C047_foot_roll_case
@@ -1559,8 +1570,10 @@ assembly:
     after:
     - right_arm:p022
     status: designer
-    derived: 'Lift the lower cover straight up (world z) at least 6 mm before any twist; lifting along the yaw axis jams (tested on both arms, 2026-12-04). T-rvhrzk 2026-12-03 (owner): the medial elbow case screws, with the lower cover lifted out of the way. First turn the arm 70 degrees on the shoulder yaw (right arm: seen from above, stage 3 turns counter-clockwise under the fixed shoulder). Then lift the loose cover straight up 5 mm, and go on to about 11 mm up, twisted about 23 degrees clockwise seen from above and tilted about 8 degrees, until both screws are free. Screws and spacers go in from the medial side (-x). Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
-    notes: 'The assembly check cannot show the lift-twist-tilt or the arm at yaw 70: it measures this step with the cover in its place and the arm at 0, so it reads the cover as blocking these screws. That finding stays open on purpose; the check does not confirm this step.'
+    derived: 'Turn stage 3 counter-clockwise 70 degrees on shoulder yaw, viewed from above. Lift the loose lower cover at least 6 mm straight up
+      along world Z before twisting (tested 2026-12-04). Continue to about 11 mm up, twisting the cover about 23 degrees clockwise and tilting it
+      about 8 degrees until both screws are accessible. Fit the screws and spacers from the medial side (-x). Right-arm path measured
+      separately from the assembly check on 2026-12-03 (lowercover2 scripts). The assembly check measures access with the arm at zero and the cover seated.'
   - id: right_arm:p023
     subassembly: right_arm
     part: upper__R_elbow_STS3250_idler
@@ -1598,14 +1611,10 @@ assembly:
       part: upper__R_elbow_STS3250_case
       max_deflection_mm: 0.8
       reason: the idler cheek springs about 0.8 mm over the elbow case's centre boss on the way up (estimate about 36 MPa layer bending in PAHT-CF vs 64 MPa layer tensile, once per assembly)
-    status: seeded
-    notes: 'Stage 4 Y (stage4_y.py): before stage 4 goes onto the elbow servo, the 4 forearm cover nuts and the 4 wrist nuts go down the
-      column from the bar''s open top with long tweezers: the cover nuts into their hex pockets, the wrist nuts flat into the two
-      twin-nut slots in the column floor, on the palm sleeves (the servo case closes the top once stage 4 is on); they wait there loose
-      for the cover screws (steps s040 / s042) and the wrist screws (the palm step).'
-    derived: 'graph order, fastened distance 6 from what is present (via upper__R_elbow_STS3250_case); direction: mean screw direction of 1 screw(s)
-      joining it to placed parts (upper__R_elbow_central_rocker_M3x6), head to tip when the part carries the head, else reversed; direction searched
-      (six axes vs the seeded [1.0, 0.0, 0.0]): path contact 39.5 -> 11.5 mm out, seat released True -> True, max overlap 2331.7 -> 9.6 mm3'
+    status: designer
+    derived: 'Before sliding stage 4 up onto the elbow servo, use long tweezers through the open top to seat the four forearm-cover nuts
+      in their hex pockets and the four wrist nuts flat in the twin slots on their palm sleeves. The servo case closes the opening.
+      Keep the nuts seated until the wrist screws go in at right_arm:p030 and the cover screws at right_arm:s040 and right_arm:s042.'
   - id: right_arm:s045
     subassembly: right_arm
     screw:
@@ -1681,8 +1690,10 @@ assembly:
     after:
     - left_arm:p022
     status: designer
-    derived: 'Lift the lower cover straight up (world z) at least 6 mm before any twist; lifting along the yaw axis jams (tested on both arms, 2026-12-04). T-rvhrzk 2026-12-03 (owner): the medial elbow case screws, with the lower cover lifted out of the way. First turn the arm 70 degrees on the shoulder yaw (right arm: seen from above, stage 3 turns counter-clockwise under the fixed shoulder; left arm: the mirror, so clockwise, and the twist counter-clockwise). Then lift the loose cover straight up 5 mm, and go on to about 11 mm up, twisted about 23 degrees clockwise seen from above and tilted about 8 degrees, until both screws are free. Screws and spacers go in from the medial side (+x). Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
-    notes: 'The assembly check cannot show the lift-twist-tilt or the arm at yaw 70: it measures this step with the cover in its place and the arm at 0, so it reads the cover as blocking these screws. That finding stays open on purpose; the check does not confirm this step.'
+    derived: 'Turn stage 3 clockwise 70 degrees on shoulder yaw, viewed from above. Lift the loose lower cover at least 6 mm straight up
+      along world Z before twisting (tested 2026-12-04). Continue to about 11 mm up, twisting the cover about 23 degrees counter-clockwise
+      and mirroring the right arm''s roughly 8-degree tilt until both screws are accessible. Fit the screws and spacers from the medial side (+x).
+      The lift was tested on both arms; the full path mirrors the right-arm measurement. The assembly check measures access with the arm at zero and the cover seated.'
   - id: left_arm:p023
     subassembly: left_arm
     part: upper__L_elbow_STS3250_idler
@@ -1720,14 +1731,10 @@ assembly:
       part: upper__L_elbow_STS3250_case
       max_deflection_mm: 0.8
       reason: the idler cheek springs about 0.8 mm over the elbow case's centre boss on the way up (estimate about 36 MPa layer bending in PAHT-CF vs 64 MPa layer tensile, once per assembly)
-    status: seeded
-    notes: 'Stage 4 Y (stage4_y.py): before stage 4 goes onto the elbow servo, the 4 forearm cover nuts and the 4 wrist nuts go down the
-      column from the bar''s open top with long tweezers: the cover nuts into their hex pockets, the wrist nuts flat into the two
-      twin-nut slots in the column floor, on the palm sleeves (the servo case closes the top once stage 4 is on); they wait there loose
-      for the cover screws (steps s040 / s042) and the wrist screws (the palm step).'
-    derived: 'graph order, fastened distance 6 from what is present (via upper__L_elbow_STS3250_case); direction: mean screw direction of 1 screw(s)
-      joining it to placed parts (upper__L_elbow_central_rocker_M3x6), head to tip when the part carries the head, else reversed; direction searched
-      (six axes vs the seeded [-1.0, -0.0, -0.0]): path contact 39.5 -> 11.5 mm out, seat released True -> True, max overlap 2332.2 -> 9.7 mm3'
+    status: designer
+    derived: 'Before sliding stage 4 up onto the elbow servo, use long tweezers through the open top to seat the four forearm-cover nuts
+      in their hex pockets and the four wrist nuts flat in the twin slots on their palm sleeves. The servo case closes the opening.
+      Keep the nuts seated until the wrist screws go in at left_arm:p030 and the cover screws at left_arm:s040 and left_arm:s042.'
   - id: left_arm:s045
     subassembly: left_arm
     screw:

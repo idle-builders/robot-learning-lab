@@ -887,7 +887,7 @@ parts:
     stage 4''s 4.5 x 3.1 x 1.0 palm sleeves into the ISO 4032 M3 wrist nuts on their top ends (robot/body/arm/stage4_y.py PALM_HOLES;
     nuts in ape-proportions/build.bom.yaml); mesh and screw_plan from those sleeves by robot/body/arm/shoulder_clevis.py wrist_screws.
     Supplier: no repo source (unknown).'
-  generator: shoulder-clevis-cad
+  generator: shoulder-clevis-manifest
   section: Elbow
 - match: R_palm_lower
   kind: printed
@@ -1643,10 +1643,9 @@ assembly:
     - 1.0
     after:
     - right_arm:s029
-    status: seeded
-    derived: 'graph order, fastened distance 7 from what is present (via R_forearm_elbow_to_wrist_combined); direction: toward the centroid of
-      placed neighbours (R_forearm_elbow_to_wrist_combined, R_forearm_elbow_to_wrist_combined_steel_sleeves), snapped to the nearest axis; moved
-      before R_right_finger (it touched R_right_finger 53.5 mm out, 1191.677 mm3)'
+    status: designer
+    derived: 'Seat the lower palm and drive the four M3x10 wrist screws from below into the nuts fitted in step right_arm:p024.
+      Fit the fingers and upper palm after tightening the wrist screws.'
   - id: right_arm:p031
     subassembly: right_arm
     part: R_left_finger
@@ -1788,10 +1787,9 @@ assembly:
     - 1.0
     after:
     - left_arm:s029
-    status: seeded
-    derived: 'graph order, fastened distance 7 from what is present (via L_forearm_elbow_to_wrist_combined); direction: toward the centroid of
-      placed neighbours (L_forearm_elbow_to_wrist_combined, L_forearm_elbow_to_wrist_combined_steel_sleeves), snapped to the nearest axis; moved
-      before L_right_finger (it touched L_right_finger 53.5 mm out, 1191.658 mm3)'
+    status: designer
+    derived: 'Seat the lower palm and drive the four M3x10 wrist screws from below into the nuts fitted in step left_arm:p024.
+      Fit the fingers and upper palm after tightening the wrist screws.'
   - id: left_arm:p031
     subassembly: left_arm
     part: L_left_finger

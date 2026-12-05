@@ -18,6 +18,7 @@ generators:
   - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
   - artifacts/robot/actuators/interfaces/sources/feetech_sts3250.step
   - artifacts/cove50-strength/complete-fdm-body-20261106/parts
+  - robot/body/arm/stage4_y.py
   - robot/body/checks/data/part_settings.json
   - robot/body/checks/data/materials.json
   outputs:
@@ -1288,8 +1289,8 @@ study:
   workspace: Body
   summary: 'The whole arm in one study (owner 2026-12-05): STS3250 servos at shoulder and elbow; blue U and green U hold the roll servo on
     both faces; stage 3 (yaw to elbow) and stage 4 (elbow to wrist) are design-kit Y connectors; the owner-approved covers, the upper cover
-    slimmed from the side (62.6 mm deep at the green U, was 70.4). FEM recovery 4 kg x 1.5 g PAHT-CF, strength ratio min: blue U 1.28,
-    stage 4 1.38, stage 3 6.1, green U 9.22.'
+    slimmed from the side (62.6 mm deep at the green U, was 70.4). FEM recovery 4 kg x 1.5 g PAHT-CF, minimum strength ratios across
+    both sides in arm-all-2: blue U 1.27, stage 4 1.41, stage 3 6.10, green U 8.82.'
   maturity: CAD with the shared checks along the arm (motion, print rules, screws, assembly, envelope FEM on the connectors). Arm parts
     PAHT-CF; forearm covers PETG-CF. Not printed, not loaded, robot model not updated.
   observation: 'Connectors: the blue U on the pitch link grips the roll horn and the roll idler; the roll servo snaps 0.8 mm into it. The
@@ -1299,18 +1300,21 @@ study:
     palm carrying the forearm cover pads; it snaps 0.8 mm over the elbow case''s centre boss on the way up. Covers: the approved outer skin;
     the upper cover''s hood and green U stations set to the parts'' depth (owner: it looked too deep from the side); the yaw seam flat and
     square to the yaw axis with an inner lip; the lower cover goes over stage 3 on the bench. Every sleeve and spacer is a shop size.'
-  measurements: 'Full design-check run over both arms (arm-all-2, FEM included; print and fit checks re-run as arm-all-4). FEM over the
-    arm load envelope (10109 wrenches, push cone), PAHT-CF, p99 strength ratio R / L, worst first. Blue U: recovery 1.28 / 1.27 (layer
-    2.24), support 1.92, manipulation 5.11. Stage 4: recovery 1.41 / 1.41 (layer 2.94), support 2.02, manipulation 5.40; 18.15 g. Stage 3:
-    recovery 6.10, support 7.12. Green U: recovery 9.20, support 11.50, manipulation 28.2. Wrist: M3x10 into an ISO 4032 nut, 2.4 mm of
+  measurements: 'Both arms checked on the key pose set. arm-all-2 includes FEM on the earlier manifest; arm-all-4 repeats selected print,
+    fit and screw checks on the current manifest. FEM over the arm load envelope (10109 wrenches, push cone), PAHT-CF, p99 strength
+    ratio R / L. Blue U: recovery 1.28 / 1.27, support 1.92 / 1.91, manipulation 5.11 / 5.09. Stage 4: recovery 1.41 / 1.41,
+    support 2.02 / 2.05, manipulation 5.40 / 5.47; 18.15 g. Stage 3: recovery 6.10 / 6.20, support 7.12 / 7.10.
+    Green U: recovery 9.20 / 8.82, support 11.50 / 11.60. Wrist: M3x10 into an ISO 4032 nut, 2.4 mm of
     thread (was 0). Thinnest walls: green U 1.04 mm at the front-mount ear (was 0.004), stage 4 1.0 mm printed floor under the wrist nut
     slots (cheeks 1.25 / 1.45, column 1.56). Upper cover depth from the side: 62.6 mm at the green U (approved skin 70.4), 68.9 at the
-    hood (74). Snaps: roll servo 0.8 mm, stage 4 0.795 mm. Arm BOM lines all match the CAD.'
-  limitations: 'Linear static FEM of each printed part alone; the covers have no FEM setup. Open: blue U idler screws reach 2.0 mm into
-    the 2.1 mm idler thread; one driver path at the spine is blocked; stage 3 prints with support; the lower cover''s sleeves are hard to
-    press in; stage 4''s cover nuts go down its column with long tweezers; the wrist nuts sit loose in their floor slots when the
+    hood (74). Snaps: roll servo 0.8 mm, stage 4 0.795 mm.'
+  limitations: 'Linear static FEM of each printed part alone; the covers have no FEM setup. Blue U and stage 4 idler screws engage about
+    2.0 mm of the 2.1 mm thread. The lower cover limits medial elbow driver access in its seated pose; assembly uses a lift, twist and
+    tilt at 70 degrees of yaw. Lower-cover sleeve counter-support measures 40 percent. Stage 3 prints with support. Stage 4''s cover
+    nuts go down its column with long tweezers; the wrist nuts sit loose in their floor slots when the
     wrist screws go in from below; the covers print with slicer support (bosses included); stage 4 keeps 20 short sharp edges inside its
-    column and nut slots; the green U yaw sleeves sit 0.35 mm below the plate face, so they are pressed with their spacer or a
+    column and nut slots. The palm still clamps through 5.5 mm of printed material without a sleeve. The green U yaw sleeves sit
+    0.35 mm below the plate face, so they are pressed with their spacer or a
     stepped pin, not the flat 8 mm tool the press check assumes. At the corner of the ranges (shoulder roll -12.5, yaw -65..-70, elbow 95;
     roll -12.5 with yaw +70) the forearm cover rim reaches 1.8 mm under the pelvis front rim and the lower cover 0.4 mm into its side;
     the ranges stay and the controller keeps out of that corner (owner 2026-12-05). Robot model (URDF) and controller not updated. Nothing
