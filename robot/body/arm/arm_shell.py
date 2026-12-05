@@ -118,7 +118,7 @@ SKIN_SEAM_R, SKIN_SEAM_DROP = 26.0, 41.797         # the sweep's two "seam" stat
 SEAM = dict(s=round(float(YAW_O @ YAW) - CFG["SEAM_DROP_MM"], 3), gap=CFG["SEAM_GAP_MM"], lip_r=CFG["LIP_OUTER_R_MM"], lip=CFG["LIP_LENGTH_MM"])
 ELB = dict(phi_u=134.0, phi_f=34.0, d_back=6.5, R_s=17.1, R_d=15.3)   # elbow split (deg, mm), see the docstring
 FORE_SPLIT = dict(y=-2.85, gap=0.3)                # forearm front / back halves
-FORE_CHAMFER = (2.0, 3.0)                          # forearm boss end: chamfer tip radius, height (mm); r 4.52 at its top
+FORE_CHAMFER = (3.5, 1.2)                          # forearm boss end: chamfer tip radius, height (mm); r 4.51 at its top
 _skin_seam = lambda up=0.0: tuple(YAW_O + (up - SKIN_SEAM_DROP) * SKIN_TILT)   # noqa: E731
 #                name        centre x, y, z                      tilt  a_out  a_in   b_fr   b_bk   n
 STATIONS = (("hood",        (106.0, 5.775, 360.0),              0.0, 22.30, 22.30, 34.20, 34.70, 4.50),
@@ -410,9 +410,9 @@ def build(body, st=None):
                 continue
             ax = np.array([m["x"], 0.0, m["z"]]); d = np.array([0.0, m["h"], 0.0])
             # each half prints on its split face, so the boss hangs from the skin toward the bed and its flat end on the stage 4
-            # pad floated (47.6 mm2 ceiling). FORE_CHAMFER narrows the end at 40 deg from the print axis to inside the sleeve's
-            # bore: the boss widens from a thin ring, nothing flat faces the bed. The pressed sleeve still runs to the pad
-            # face and carries the clamp; the plastic stops a quarter millimetre short of it
+            # pad floated (47.6 mm2 ceiling). FORE_CHAMFER narrows the end at 40 deg from the print axis to a 1.25 mm ring
+            # round the sleeve bore (two lines: a tip inside the bore left sub-line slivers); the pressed sleeve still runs to
+            # the pad face and carries the clamp
             t0, (tip_r, ch) = m["h"] * m["face"] + 0.1, FORE_CHAMFER
             cone = SS._cone_y(m["x"], m["z"], m["h"] * t0, m["h"] * (t0 + ch), tip_r, tip_r + ch * np.tan(np.radians(40.0)))
             boss = (_boss(ax, d, 4.5, t0, 80.0) ^ (cone + _boss(ax, d, 5.0, t0 + ch - 0.01, 80.0))) ^ o_mf

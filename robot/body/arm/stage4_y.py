@@ -78,8 +78,6 @@ PALM_SLEEVE_L = 1.0                     # 4.5 x 3.1 x 1.0 shop sleeve from the b
 # back 178 cover nut (y >= 7.75 from z 142.6) leaves no room for a raised nut boss, hence sunk. The nuts go down the column
 # before stage 4 meets the elbow servo, as the cover nuts.
 WRIST_NUT_TOP = 0.1                     # nut top below the floor face
-WRIST_NUT_MOUTH = 0.3                   # 45 deg chamfer round each slot's mouth into the hollow: 0.3 deep, so the flats keep 2.2 of
-                                        # the nut's 2.4; the 2.2 floor rib between the two slots keeps 1.6 at the floor face
 # ---- forearm-cover mounts (screw axes and cover unchanged): (name, z, y of the cover sleeve end = the pad's seat face, shop
 # sleeve length, sleeve od, y of the screw head's bearing face on the cover). The nut seats on the sleeve's inner end.
 COVER_X = 138.0
@@ -140,20 +138,6 @@ def interface(Ts=None):
     hx = float(np.mean([p[0] for _, p in out["horn"]])); ix = float(np.mean([p[0] for _, p in out["idler"]]))
     E = np.mean([p for _, p in out["horn"]], axis=0)
     return E, hx, ix, out
-
-
-def _offset_poly(pts, d):
-    """Convex polygon pts (counter-clockwise) with each edge k moved outward by d[k] (its corners where the moved edges meet)."""
-    P = np.asarray(pts, float); n = len(P); lines = []
-    for k in range(n):
-        a, b = P[k], P[(k + 1) % n]; t = (b - a) / np.linalg.norm(b - a); nn = np.array([t[1], -t[0]])
-        lines.append((a + d[k] * nn, t))
-    out = []
-    for k in range(n):
-        (p0, t0), (p1, t1) = lines[k - 1], lines[k]
-        s_ = np.linalg.solve(np.c_[t0, -t1], p1 - p0)[0]
-        out.append(tuple(p0 + s_ * t0))
-    return out
 
 
 def build_stage4(report=None, Ts=None):
@@ -290,24 +274,13 @@ def build_stage4(report=None, Ts=None):
         slist.append(dict(hole=f"palm ({x}, {y})", screw="R_wrist_M3x10 from below (palm) + ISO 4032 M3 nut", shop=sh, at=[x, y, PALM_Z],
                           wrist_nut_z=[round(z0, 3), round(z1, 3)]))
         wn.append(dict(name=f"wrist ({x}, {y})", x=x, y=y, z0=round(z0, 3), z1=round(z1, 3)))
-    y_in = [float(np.interp(zf, [q[0] for q in COL_S], [q[2][0] for q in COL_S])) + COL_WALL_FRONT,   # hollow walls at the floor
-            float(np.interp(zf, [q[0] for q in COL_S], [q[2][1] for q in COL_S])) - COL_WALL]
     for y in sorted({y for _, y in PALM_HOLES}):   # one twin-nut slot per row: the hull of the two hexes (flats normal to y)
         xs = [x for x, yy in PALM_HOLES if yy == y]
         a = NUT_AF / 2 + NUT_GAP; c = a / np.cos(np.radians(30))
         x0, x1 = min(xs), max(xs)
-        hull = [(x0 - c, y), (x0 - c / 2, y - a), (x1 + c / 2, y - a), (x1 + c, y), (x1 + c / 2, y + a), (x0 - c / 2, y + a)]
-        slot = bd.Polygon(*hull, align=None).faces()[0]
+        slot = bd.Polygon(*[(x0 - c, y), (x0 - c / 2, y - a), (x1 + c / 2, y - a), (x1 + c, y), (x1 + c / 2, y + a), (x0 - c / 2, y + a)],
+                          align=None).faces()[0]
         cut.append(KC.extrude_z(slot, wn[0]["z0"], zf + 1.1))   # up through the hollow floor's 1.0 rim round
-        # its mouth chamfered 45 deg by a frustum (hull at zf - m, each side out 2 m at zf + m: a planar strip m wide on the
-        # floor face); a flat side that lies in the hollow floor's rim round (the back row's +y flat, 0.23 from the inner
-        # wall) is not moved, as the strip would cut into the column wall there
-        m = WRIST_NUT_MOUTH
-        dd = [0.0 if abs(yy - y) > a - 1e-6 and abs(yy) + 2 * m > abs(y_in[int(yy > 0)]) - 1.0 and abs(yy) > abs(y) else 2 * m
-              for (xx, yy) in [((hull[k][0] + hull[(k + 1) % 6][0]) / 2, (hull[k][1] + hull[(k + 1) % 6][1]) / 2) for k in range(6)]]
-        w0 = bd.Polygon(*hull, align=None).wire().moved(bd.Location((0, 0, zf - m)))
-        w1 = bd.Polygon(*_offset_poly(hull, dd), align=None).wire().moved(bd.Location((0, 0, zf + m)))
-        cut.append(bd.Solid.make_loft([w0, w1]))
     nuts = []
     for name, z, yo, L, od, yhead in COVER:    # y holes: shop sleeve from the seat in, the nut on its inner end, hex pocket
         d = -1.0 if yo > 0 else 1.0             # into the column
