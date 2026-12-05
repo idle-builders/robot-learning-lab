@@ -178,6 +178,7 @@ def _spline_basis(zk, z, nu=0):
 # approved upper skin (SURF, 25 values) is unchanged above z 171 (sides) / 166 (front); 5 values more for the lower section.
 LOW_Z_BOT = CFG["LOW_Z_BOT"]
 SIDE_S = CFG.get("SIDE_S")
+KNEE_SEAM = CFG.get("KNEE_SEAM")       # true: the knee seam is the arm's elbow (leg_shell.KNEE_SEAM): thigh / shin sectors about the knee axis
 KNEE_EDGE_ENVELOPE = CFG.get("KNEE_EDGE_ENVELOPE")   # true: the knee edge is the lowest smooth edge the swept lower leg allows                 # {inboard: [x_bottom, x_top, z0, z1], outboard: [...]} or None
 LOW_X = [17.8, 86.2]                 # outer x extents at the bottom (shin covers' outer outline at z 114: 17.78 .. 86.16)
 LOW_FRONT_Z = CFG["LOW_FRONT_Z"]
@@ -1217,9 +1218,14 @@ def edge_cut(body, tube, stations_, covers):
         th, zt, kv = spline_edge(req_t, TOP_EDGE_KNOTS, dsdth, TOP_EDGE_CURV, TOP_SLOPE_MAX, peak=TOP_PEAK_CAP, dip=TOP_DIP_CAP)
     else:
         th, zt, kv = fourier_edge(req_t, top=True, dsdth=dsdth, peak=TOP_PEAK_CAP, dip=TOP_DIP_CAP, slope=TOP_SLOPE_MAX)
-    z_e, kinfo = knee_edge(body, tube, stations_, covers)
-    zb = edge_on_skin(th, z_e)
-    if KNEE_EDGE_ENVELOPE:     # owner 2026-12-04: close at the knee on both sides: the bottom edge as low as the swept lower leg allows
+    if KNEE_SEAM:              # owner 2026-12-05: the knee as the arm's elbow (leg_shell.KNEE_SEAM): sectors about the knee axis
+        import leg_shell as LS
+        z_e, zb = None, np.full(len(th), float(LS.KNEE[2]))
+        kinfo = dict(seam="sectors about the knee axis as the arm's elbow (leg_shell.py KNEE_SEAM)", **LS.KNEE_SEAM)
+    else:
+        z_e, kinfo = knee_edge(body, tube, stations_, covers)
+        zb = edge_on_skin(th, z_e)
+    if KNEE_EDGE_ENVELOPE and not KNEE_SEAM:     # owner 2026-12-04: close at the knee on both sides: the bottom edge as low as the swept lower leg allows
         req_b = knee_envelope_req(body, tube, covers)
         _, nzb, _ = spline_edge(-req_b, TOP_EDGE_KNOTS, dsdth, TOP_EDGE_CURV, TOP_SLOPE_MAX)
         zb = -nzb
@@ -1240,7 +1246,12 @@ def edge_cut(body, tube, stations_, covers):
                 angles="deg about the shell axis: 0 outboard (+x), -90 front (-y), +90 back (+y), 180 inboard")
     # the edges stay the lines on the outer skin; the faces across the wall follow the skin normal
     cut_t, zt_out = normal_edge_cutter(th, zt, True)
-    cut_b, zb_out = normal_edge_cutter(th, zb, False)
+    if KNEE_SEAM:
+        import leg_shell as LS
+        cut_b = kit.mf(trimesh.creation.box(bounds=[[-100, -150, 0], [250, 150, 175]])) - LS.thigh_region()
+        zb_out = zb
+    else:
+        cut_b, zb_out = normal_edge_cutter(th, zb, False)
     info["edge_faces"] = dict(along="outer skin normal", out_mm=EDGE_OUT, in_mm=EDGE_IN,
                               top_outer_edge_lowered_mm=round(float(np.max(zt - zt_out)), 3),
                               knee_outer_edge_raised_mm=round(float(np.max(zb_out - zb)), 3))
@@ -1275,13 +1286,19 @@ def crossing_faces(msh):
 
 
 def print_clean(msh):
-    """The mesh without the sliver facets the booleans leave, which cross their neighbours once the STL rounds them to float32."""
+    """The mesh without the sliver facets the booleans leave, which cross their neighbours once the STL rounds them to float32:
+    simplified by PRINT_CLEAN_MM, and by up to 10x that (still far under any print resolution) while a float32 copy has
+    crossing facets."""
     import manifold3d as M
     import trimesh
     m = M.Manifold(M.Mesh64(np.asarray(msh.vertices, np.float64), np.asarray(msh.faces, np.uint64)))
     assert m.status() == M.Error.NoError, m.status()
-    k = m.simplify(PRINT_CLEAN_MM).to_mesh64()
-    return trimesh.Trimesh(np.asarray(k.vert_properties)[:, :3], np.asarray(k.tri_verts, np.int64), process=False)
+    for tol in (PRINT_CLEAN_MM, 3 * PRINT_CLEAN_MM, 10 * PRINT_CLEAN_MM):
+        k = m.simplify(tol).to_mesh64()
+        t = trimesh.Trimesh(np.asarray(k.vert_properties)[:, :3], np.asarray(k.tri_verts, np.int64), process=False)
+        if crossing_faces(trimesh.Trimesh(np.asarray(t.vertices, np.float32).astype(float), t.faces, process=False)) == 0:
+            break
+    return t
 
 
 def boss_fillet(th, zz, Ri, x, z, sg, n=96, steps=10, R=None):
@@ -1380,10 +1397,11 @@ def build():
     back = shell ^ kit.mf(trimesh.creation.box(bounds=[[-50, SPLIT_Y[1], Z0], [150, 100, 300]]))
     # the knee edge rises steeply where the side walls meet the split (slope ~1.3 at y 8.3): the back half's corner there
     # was a 37 deg knife (0.01 mm wall over 6 mm2); a level land SPLIT_LAND_MM above the edge's height at the split blunts it
-    yl = np.linspace(SPLIT_Y[1], 20.0, 1171); z0 = float(z_e(np.array([SPLIT_Y[1]]))[0])
-    y1 = float(yl[np.argmax(z_e(yl) >= z0 + SPLIT_LAND_MM)])
-    back = back - kit.mf(trimesh.creation.box(bounds=[[-50, SPLIT_Y[1] - 1.0, Z0 - 10.0], [150, y1, z0 + SPLIT_LAND_MM]]))
-    edge_info["knee_edge"]["back_split_land"] = dict(z=round(z0 + SPLIT_LAND_MM, 2), y=[SPLIT_Y[1], round(y1, 2)])
+    if z_e is not None:        # (the sector seam has no such corner: the knee edge is a plane through the axis)
+        yl = np.linspace(SPLIT_Y[1], 20.0, 1171); z0 = float(z_e(np.array([SPLIT_Y[1]]))[0])
+        y1 = float(yl[np.argmax(z_e(yl) >= z0 + SPLIT_LAND_MM)])
+        back = back - kit.mf(trimesh.creation.box(bounds=[[-50, SPLIT_Y[1] - 1.0, Z0 - 10.0], [150, y1, z0 + SPLIT_LAND_MM]]))
+        edge_info["knee_edge"]["back_split_land"] = dict(z=round(z0 + SPLIT_LAND_MM, 2), y=[SPLIT_Y[1], round(y1, 2)])
     out = {}
     for name, part in zip(NAMES, (front, back)):
         mm = kit.tm(part)
@@ -2090,6 +2108,51 @@ def mount_screws(sites):
     return rows
 
 
+FRONT_SCREWS = "R_Shin_carrier_shell_shin_front_{k}_M3x8"   # construction (names): the shin front cover's two M3x8 (into frame nuts)
+FRONT_BOSS_R = 4.6          # as the assembly's front cover bosses (assemble_complete_fdm_body.py)
+FRONT_FACE_Y = -14.0        # the bosses' inner end: on the frame's front plate at the nuts (as the assembly's)
+
+
+def shin_front_cover(body, man):
+    """The shin front cover from the leg master (leg_shell.shin_halves, owner 2026-12-05): the two M3x8 into the frame
+    nuts stay where they are, each through a boss (FRONT_BOSS_R, from the frame face out to the skin) with a pressed shop
+    sleeve (M-stwfam) from the frame face to the head seat; the head sits on the sleeve in a counterbore. The screw moves
+    by the difference between its old seat and the sleeve's end. -> (cover trimesh, sleeve manifolds, {screw: dy}, report)."""
+    import trimesh
+    import leg_shell as LS
+    front, _ = LS.shin_halves(SPLIT_Y, COVER_Z_LOW)
+    outer, _ = LS.sweep().master()
+    o = kit.mf(outer)
+    cov = kit.mf(front)
+    sleeves, moves, rep = [], {}, []
+    hd = dict(d=5.7, h=1.65)     # ISO 7380-1 M3 head
+    for k in (1, 2):
+        n = FRONT_SCREWS.format(k=k)
+        b = np.array(body.parts[n]["bounds_mm"])
+        x, z = float(b[:, 0].mean()), float(b[:, 2].mean())
+        seat_old = float(b[0, 1]) + hd["h"]                      # head underside (head toward -y)
+        ss = SS.shop_sleeve("M3", FRONT_FACE_Y - seat_old)
+        seat = FRONT_FACE_Y - ss["length"]
+        ax, d = np.array([x, 0.0, z]), np.array([0.0, -1.0, 0.0])
+        boss = kit.mf(trimesh.creation.cylinder(FRONT_BOSS_R, 60.0, sections=64, transform=_ty(x, FRONT_FACE_Y - 30.0, z))) ^ o
+        cov = cov + boss
+        cov = cov - kit.mf(trimesh.creation.cylinder(ss["od"] / 2.0, abs(seat - FRONT_FACE_Y) + 0.02, sections=48, transform=_ty(x, (seat + FRONT_FACE_Y) / 2.0, z)))
+        cov = cov - kit.mf(trimesh.creation.cylinder(hd["d"] / 2.0 + POST_CBORE_CLEAR, 60.0, sections=48, transform=_ty(x, seat - 30.0, z)))
+        sleeves.append(K_tube(ax, d, -FRONT_FACE_Y, -seat, ss["od"], ss["id"]))
+        moves[n] = seat - seat_old
+        rep.append(dict(screw=n, x=round(x, 2), z=round(z, 2), sleeve=ss, seat_y=round(seat, 2), screw_moved_y_mm=round(seat - seat_old, 2)))
+    mm = kit.tm(cov)
+    mm = max(mm.split(only_watertight=False), key=lambda p_: abs(p_.volume))
+    return print_clean(mm), sleeves, moves, rep
+
+
+def K_tube(a, d, t0, t1, od, bore):
+    """Sleeve solid on the axis a + t d, t0..t1 (design_kit.shell.sleeve_tube)."""
+    sys.path.insert(0, str(R.ROOT / "robot/body"))
+    from design_kit import shell as DK
+    return DK.sleeve_tube(a, d, t0, t1, od, bore)
+
+
 def shin_cover():
     import manifold3d as M
     import trimesh
@@ -2097,9 +2160,13 @@ def shin_cover():
     man = json.loads(R.VARIANT.read_text())
     entry = {p["name"]: p for p in man["parts"]}
     body = kit.base(R.VARIANT)
-    src = entry[SHIN_COVER].get("trim_source_mesh") or entry[SHIN_COVER]["mesh"]
-    d = np.load(R.ROOT / src) if src.endswith(".npz") else None
-    cov_tm = trimesh.Trimesh(d["vertices"], d["faces"], process=True) if d is not None else trimesh.load(R.ROOT / src)
+    if KNEE_SEAM:              # the back half of the leg master's shin part (leg_shell.shin_halves, owner 2026-12-05)
+        import leg_shell as LS
+        cov_tm = LS.shin_halves(SPLIT_Y, COVER_Z_LOW)[1]
+    else:
+        src = entry[SHIN_COVER].get("trim_source_mesh") or entry[SHIN_COVER]["mesh"]
+        d = np.load(R.ROOT / src) if src.endswith(".npz") else None
+        cov_tm = trimesh.Trimesh(d["vertices"], d["faces"], process=True) if d is not None else trimesh.load(R.ROOT / src)
     cov = kit.mf(cov_tm)
     side = M.Manifold.batch_boolean([kit.mf(R.closed(body, n)) for n in THIGH_SIDE if n in body.parts], M.OpType.Add)
     poses = [np.linalg.inv(_rel(body, "R_shin", dict(R_knee=float(k)))) for k in np.arange(KNEE_RANGE[0], KNEE_RANGE[1] + 0.1, 2.5)]
@@ -2142,9 +2209,31 @@ def shin_cover():
     mm, trims = print_trims(mm)
     frame_rows, frame_rep = frame_pilots(man, sites)
     screw_rows = mount_screws(sites) + cover_sleeve_rows(sleeve_solids)
+    covers_out = [(SHIN_COVER, mm)]
+    front_rep = None
+    if KNEE_SEAM:              # the front cover from the same master, its screws on shop sleeves
+        fm, f_sleeves, moves, front_rep = shin_front_cover(body, man)
+        covers_out.append(("R_shin_front_hard_cover", fm))
+        fs = kit.tm(M.Manifold.batch_boolean(f_sleeves, M.OpType.Add))
+        for sd in ("R", "L"):
+            nm = f"{sd}_shin_front_hard_cover_steel_sleeves"
+            ms = kit.mirror_x(fs) if sd == "L" else fs
+            screw_rows.append(dict(name=nm, owning_link=f"{sd}_shin", role="compression_limit_sleeves", **R.save_npz(nm, ms),
+                                   volume_mm3=round(float(ms.volume), 3), mass_kg=round(float(ms.volume) * STEEL / 1000.0, 6),
+                                   color=[215, 222, 230, 255], mass_basis="304 SS sleeves, " + STEEL_BASIS,
+                                   material="304 stainless shop sleeve dia 4.5 / 3.1 x 3 (M-stwfam), pressed into each front-cover boss "
+                                            "from the frame face to the head seat; the M3 head bears on it, its far end on the frame",
+                                   roll_flip="generated at the shin front cover's bosses by thigh_shell.py shin-cover"))
+        for n0, dy in moves.items():   # the screws sit on the sleeves (R; L mirrored)
+            for sd in ("R", "L"):
+                n = sd + n0[1:]
+                p = entry[n]; t = body.mesh(n).copy(); t.apply_translation([0.0, dy, 0.0])
+                p.update(R.save_npz(n, t), bounds_mm=[np.round(t.bounds[0], 3).tolist(), np.round(t.bounds[1], 3).tolist()])
+                p["roll_flip"] = f"moved {dy:+.2f} mm along y onto the front cover's shop sleeve (thigh_shell.py shin-cover)"
     out = {}
-    for sd, msh in (("R", mm), ("L", kit.mirror_x(mm))):
-        nm = sd + SHIN_COVER[1:]
+    for cname, cmesh in covers_out:
+      for sd, msh in (("R", cmesh), ("L", kit.mirror_x(cmesh))):
+        nm = sd + cname[1:]
         f = OUT / f"{nm}.stl"; msh.export(f)
         out[nm] = dict(mesh=str(f.relative_to(R.ROOT)), mesh_sha256=hashlib.sha256(f.read_bytes()).hexdigest(),
                        bounds_mm=[np.round(msh.bounds[0], 2).tolist(), np.round(msh.bounds[1], 2).tolist()],
@@ -2160,7 +2249,11 @@ def shin_cover():
                      mass_basis=f"mesh volume x {rho * 1e3:g} g/cm3 ({mat}, checks/data/materials.json)",
                      roll_flip="top-back cut along the knee axis to clear the thigh over the knee range (thigh_shell.py shin-cover)")
             p.pop("native_step", None); p.pop("native_step_sha256", None)
-            p["roll_flip"] += "; mounted by 4 PA2x8 through side bosses into the shin frame's side walls (shin_cover_mounts)"
+            if "front" in p["name"]:
+                p["roll_flip"] = ("the front half of the leg master's shin part (leg_shell.py, the knee seam as the arm's elbow); two M3x8 "
+                                  "into the frame nuts through bosses with pressed shop sleeves (thigh_shell.py shin-cover)")
+            else:
+                p["roll_flip"] += "; mounted by 4 PA2x8 through side bosses into the shin frame's side walls (shin_cover_mounts)"
         if p["name"] in frame_rows:
             p.update(frame_rows[p["name"]])
     gone = [p["name"] for p in man["parts"] if p["name"][2:].startswith("Shin_carrier_shell_shin_back")]
@@ -2181,7 +2274,7 @@ def shin_cover():
                top_edge_z_at_y={f"{y}": round(c + q * y, 1) for y in (8.3, 15, 20, 25, 29.4)},
                old_mount_screw_centre_above_cut_mm=old_mounts, removed_parts=gone,
                mounts=dict(sites=sites, frame=frame_rep, screws=[r["name"] for r in screw_rows]),
-               fragments=len(parts), parts=out, seconds=round(time.time() - t0, 1))
+               fragments=len(parts), parts=out, front_cover=front_rep, seconds=round(time.time() - t0, 1))
     R.merge("shin_back_cover_trim", rep)
     print(json.dumps(rep, indent=1))
 

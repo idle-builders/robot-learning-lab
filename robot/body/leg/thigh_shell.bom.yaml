@@ -886,6 +886,10 @@ config:
     value: true
     unit: flag
     doc: 'Owner 2026-12-04 ("we can still close at the knee, both sides of the knee"): the knee edge is one smooth periodic spline (TOP_EDGE_KNOTS, slope TOP_SLOPE_MAX, curvature TOP_EDGE_CURV) as low as the shin covers (COVER_GAP) and the other lower-leg parts (CLEAR) swept over KNEE_RANGE allow; the sides come down over the knee joint.'
+  KNEE_SEAM:
+    value: true
+    unit: flag
+    doc: 'Owner 2026-12-05 (arm-style knee, back window accepted): the thigh shell keeps its sector about the knee axis outside R_s, the shin covers are the front / back halves of the leg master''s shin part (its sector and the disc inside R_d), robot/body/leg/leg_shell.py KNEE_SEAM; the knee edge fit (KNEE_EDGE_*) and the source shin covers are then not used.'
   LEG_MASTER:
     value: true
     unit: flag

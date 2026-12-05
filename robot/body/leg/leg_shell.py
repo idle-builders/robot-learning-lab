@@ -64,7 +64,8 @@ RIM_Z = ((-180, 196.0), (-150, 196.0), (-135, 196.5), (-120, 193.0), (-105, 188.
 # down toward the front (-y). The thigh part keeps the sector phi_tf .. phi_tb + 360 (front, over the top, to the back)
 # outside R_s; the shin part keeps phi_sb .. phi_sf and the disc inside R_d (on its side walls). At the front the seam is
 # tight (phi_tf - phi_sf); the shin's back edge turns by the knee range (95) and still stays d_back short of the thigh's.
-KNEE_SEAM = dict(phi_sf=83.5, phi_tf=90.0, phi_sb=-34.0, d_back=5.0, R_d=20.0, R_s=21.5)
+KNEE_SEAM = dict(phi_sf=83.5, phi_tf=90.0, phi_sb=-39.0, d_back=5.0, R_d=20.0, R_s=21.5)
+# phi_sb -39: the shin back cover's radial top-back plane (thigh_shell.bom.yaml COVER_CUT_DEG -51 from horizontal)
 FIT = dict(smooth=400.0, n_pref=2.6, n_weight=0.5, w_min=8.0, w_max=45.0, n_min=2.05, n_max=8.0)
 
 
@@ -106,14 +107,32 @@ def _cyl_x(r, x0=-20.0, x1=140.0):
     return K.to_manifold(K.seam_cylinder([x0, KNEE[1], KNEE[2]], [x1, KNEE[1], KNEE[2]], r))
 
 
+def thigh_region():
+    """What the thigh part keeps of the leg (manifold): its sector about the knee axis outside R_s."""
+    S = KNEE_SEAM
+    return _wedge_x(S["phi_tf"], S["phi_sb"] - 95.0 - S["d_back"] + 360.0) - _cyl_x(S["R_s"])
+
+
+def shin_region():
+    """What the shin part keeps (manifold, standing): its sector about the knee axis and the disc inside R_d."""
+    S = KNEE_SEAM
+    return _wedge_x(S["phi_sb"], S["phi_sf"]) + _cyl_x(S["R_d"])
+
+
 def knee_split(st=None, z_low=ANKLE_Z - 11.0):
     """The shell wall cut at the knee seam -> (thigh part, shin part) as manifolds (no mounts yet)."""
-    S = KNEE_SEAM
     w = skin(st, z_low=z_low, wall=True)
-    phi_tb = S["phi_sb"] - 95.0 - S["d_back"]
-    thigh = w ^ (_wedge_x(S["phi_tf"], phi_tb + 360.0) - _cyl_x(S["R_s"]))
-    shin = w ^ (_wedge_x(S["phi_sb"], S["phi_sf"]) + _cyl_x(S["R_d"]))
-    return thigh, shin
+    return w ^ thigh_region(), w ^ shin_region()
+
+
+def shin_halves(split_y, z_low, st=None):
+    """The shin part of the wall split front (y < split_y[0]) / back (y > split_y[1]) above z_low -> trimesh (front, back),
+    leg frame at standing (= the shin frame at knee 0)."""
+    w = skin(st, z_low=z_low, wall=True) ^ shin_region()
+    big = 300.0
+    fr = w ^ K.to_manifold(trimesh.creation.box(bounds=[[-big, -big, z_low], [big, split_y[0], big]]))
+    bk = w ^ K.to_manifold(trimesh.creation.box(bounds=[[-big, split_y[1], z_low], [big, big, big]]))
+    return K.to_trimesh(fr), K.to_trimesh(bk)
 
 
 def knee_views(out, qs=(0.0, 45.0, 95.0)):
