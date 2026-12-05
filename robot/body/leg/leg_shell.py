@@ -44,7 +44,7 @@ TOP_Z = 200.0
 STATIONS = (("rim",       (55.0, 6.0, 200.0),        0.0, 17.00, 15.00, 28.60, 30.50, 4.00),
             ("hip",       (55.0, 6.0, 193.0),        0.0, 17.00, 15.00, 28.70, 31.00, 4.00),
             ("S top",     (54.5, 6.0, 184.0),        0.0, 22.00, 15.00, 28.80, 31.50, 4.00),
-            ("thigh",     (54.0, 6.0, 160.0),        0.0, 29.08, 28.98, 34.76, 35.46, 2.60),
+            ("thigh",     (54.0, 6.0, 160.0),        0.0, 29.08, 28.98, 34.76, 31.00, 2.60),
             ("knee top",  (53.0, 5.0, 138.0),        0.0, 31.34, 34.86, 31.58, 32.69, 3.08),
             ("knee",      (52.5, 4.5, 123.0),        0.0, 32.21, 36.05, 29.81, 29.91, 2.94),
             ("calf",      (52.5, 4.5, 95.0),         0.0, 33.38, 35.16, 26.31, 24.86, 3.12),
@@ -55,6 +55,8 @@ STATIONS = (("rim",       (55.0, 6.0, 200.0),        0.0, 17.00, 15.00, 28.60, 3
 # and outboard below z 193; above it the outboard wall stays at the approved x 72 (the Stage 5 cross bar between the arms
 # comes in to x 72.4 from z 193.5 at roll -45), inboard at the approved 15 mm.
 # thigh refitted alone 2026-12-05 (the others fixed): with form 4's top the Stage 4 bracket came 1.7 mm inside the need at z 170-180
+# thigh back 35.46 -> 31.00 (owner 2026-12-05, knee at 86 deg: "cut in a bit more deeper that requires less of the shell cut off"):
+# the back runs straight from the rim (y 36.5) to the knee top (y 37.7); the thigh parts keep their margin (worst 0.75 mm, at z 185)
 FIXED = ("rim", "hip", "S top")
 RIM_C = (55.0, 6.0)   # rim angles about this point: 0 = outboard (+x), -90 = front (-y), +90 = back, 180 = inboard
 # top rim height per angle (deg, z): the lowest neighbour point inside the skin over the library poses, less 1.5 mm, as one
@@ -143,7 +145,7 @@ def _cyl_x(r, x0=-20.0, x1=140.0):
 # step to look through; the lip laps over the shin cover. Its turn is BACK_LIP["deg"] times a C2 smootherstep across x,
 # rising over x[0]..x[1] and falling over x[2]..x[3] (room measured per 6 mm of x at 1.5 mm from the swept shin parts:
 # 9.4-10.1 deg over x 38-68, 7.5 at x 26-32, 3.9 at x 20-26, 5.0 at x 74-80, 1.2 at x 80-86).
-BACK_LIP = dict(deg=8.5, x=(22.0, 36.0, 66.0, 80.0))
+BACK_LIP = dict(deg=9.0, x=(22.0, 36.0, 66.0, 80.0))
 
 
 def _lip_f(x):
