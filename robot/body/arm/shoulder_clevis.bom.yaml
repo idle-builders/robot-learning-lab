@@ -1282,33 +1282,31 @@ assembly:
     status: designer
     derived: 'T-rvhrzk 2026-11-28: the 4 horn screws through the blue U''s horn arm into the roll main horn, after the roll servo unit.'
 study:
-  study_id: shoulder-roll-u-connectors
-  title: Arm connectors on STS3250 servos (blue U, green U, stage 3 Y, stage 4 Y)
+  study_id: ape0-arm
+  title: Arm · STS3250 connectors and the approved covers, shoulder to wrist
   workspace: Body
-  summary: 'STS3250 servos at shoulder and elbow. Blue U (pitch link) and green U (roll link) hold the roll servo on both faces, rounded by
-    construction; stage 3 is a design-kit Y (hub on the yaw horn, fork gripping the elbow servo on both sides); stage 4 (elbow to wrist)
-    is a design-kit Y too (hub cheeks on the elbow horn and idler, one arc bar, a hollow column to the palm). FEM recovery 4 kg x 1.5 g
-    PAHT-CF, strength ratio min: blue U 1.28, stage 4 1.38, stage 3 6.1, green U 9.22.'
-  maturity: CAD with the shared checks (motion, print rules, screws, assembly, envelope FEM). Blue and green U are PAHT-CF only. Not printed,
-    not loaded, robot model not updated.
-  observation: 'The shoulder and elbow use STS3250 servos. The blue U on the pitch link grips the roll horn and the roll idler; the roll
-    servo snaps into it (the case''s rear idler stub, 0.8 mm proud, rides over the idler arm into its pocket). The green U on the roll link
-    clamps the roll case and carries the yaw servo. Both U are rounded by construction. Stage 3 (upper arm, yaw to elbow) is a design-kit
-    Y: one hub on the yaw horn, coaxial with the arm, forking into a U that grips the elbow servo from both sides (lateral cheek, medial
-    arm with 2 x M2x8), hidden inside the lower arm cover. Stage 4 (2026-12-05, owner: the old one was too bulky) grips the elbow servo
-    with 4 + 4 screws (horn cheek as the blue U''s horn arm, 4.98 mm on 5.0 sleeves; the old part had no idler screws), snaps 0.8 mm over
-    the case''s centre boss on the way up, and carries the forearm cover pads on its column (17.9 g, was 19.8). The green U''s -y arm is
-    4.0 mm (was 6.0) so the upper cover could slim. Every sleeve and spacer is a shop size.'
-  measurements: 'FEM over the arm load envelope (10109 wrenches, push cone), R side, PAHT-CF, worst first. Blue U: recovery 4 kg x 1.5 g
-    strength ratio min 1.28, layer ratio 2.24, p99 68.8 MPa, displacement 3.58 mm; support 4 kg x 1 g 1.92; manipulation 5.11. Stage 3:
-    recovery 6.1 (layer 15.81, displacement 0.36 mm); support 7.12. Green U: recovery 9.22 (layer 13.31); support 11.46; manipulation
-    27.96 (label slimu-2). Stage 4: recovery 1.38 (layer 2.77, displacement 14.3 mm); support 1.98; manipulation 5.29 (displacement 3.75
-    mm; the old part 0.93 / 1.33 / 3.55, 6.3 mm) (label s4-int-fem). Roll servo snap into the blue U: 0.8 mm; stage 4 snap 0.795 mm.'
-  limitations: 'Linear static FEM of each printed part alone (servo cases and horns rigid at the sleeve patches). The blue U is the weakest
-    connector (1.28 in recovery). Open: blue U idler screws reach 2.0 mm into the 2.1 mm idler thread; one driver path at the spine is blocked; stage 3 prints with
-    support; the lower cover''s sleeves are hard to press in; stage 4''s cover nuts go down its column with long tweezers before it goes
-    on; stage 4 has 18 short free sharp edges (66.7 mm, the old part 230). Robot model (URDF) and controller not updated.
-    Nothing printed or loaded.'
+  summary: 'The whole arm in one study (owner 2026-12-05): STS3250 servos at shoulder and elbow; blue U and green U hold the roll servo on
+    both faces; stage 3 (yaw to elbow) and stage 4 (elbow to wrist) are design-kit Y connectors; the owner-approved covers, the upper cover
+    slimmed from the side (62.6 mm deep at the green U, was 70.4). FEM recovery 4 kg x 1.5 g PAHT-CF, strength ratio min: blue U 1.28,
+    stage 4 1.38, stage 3 6.1, green U 9.22.'
+  maturity: CAD with the shared checks along the arm (motion, print rules, screws, assembly, envelope FEM on the connectors). Arm parts
+    PAHT-CF; forearm covers PETG-CF. Not printed, not loaded, robot model not updated.
+  observation: 'Connectors: the blue U on the pitch link grips the roll horn and the roll idler; the roll servo snaps 0.8 mm into it. The
+    green U on the roll link clamps the roll case (its -y arm 4.0 mm since 2026-12-05) and carries the yaw servo. Stage 3 is a Y: one hub
+    on the yaw horn forking into a U that grips the elbow servo from both sides, hidden in the lower cover. Stage 4 is a Y: hub cheeks on
+    the elbow horn (4.98 mm, as the blue U''s horn arm) and idler with 4 + 4 screws, one arc bar under the servo, a hollow column to the
+    palm carrying the forearm cover pads; it snaps 0.8 mm over the elbow case''s centre boss on the way up. Covers: the approved outer skin;
+    the upper cover''s hood and green U stations set to the parts'' depth (owner: it looked too deep from the side); the yaw seam flat and
+    square to the yaw axis with an inner lip; the lower cover goes over stage 3 on the bench. Every sleeve and spacer is a shop size.'
+  measurements: 'FEM over the arm load envelope (10109 wrenches, push cone), R side, PAHT-CF, worst first. Blue U: recovery 1.28 (layer
+    2.24, displacement 3.58 mm); support 1.92; manipulation 5.11. Stage 4: recovery 1.38 (layer 2.77, 14.3 mm); support 1.98; manipulation
+    5.29 (3.75 mm) (s4-int-fem). Stage 3: recovery 6.1; support 7.12. Green U: recovery 9.22; support 11.46; manipulation 27.96 (slimu-2).
+    Upper cover depth from the side: 62.6 mm at the green U (approved skin 70.4), 68.9 at the hood (74). Snaps: roll servo 0.8 mm, stage 4
+    0.795 mm.'
+  limitations: 'Linear static FEM of each printed part alone; the covers have no FEM setup. Open: blue U idler screws reach 2.0 mm into
+    the 2.1 mm idler thread; one driver path at the spine is blocked; stage 3 prints with support; the lower cover''s sleeves are hard to
+    press in; stage 4''s cover nuts go down its column with long tweezers; the wrist screws end in the palm-pad sleeves with nothing taking
+    their thread. Robot model (URDF) and controller not updated. Nothing printed or loaded.'
   scope:
     parts:
     - '*_shoulder_pitch_to_roll_combined*'
@@ -1317,21 +1315,29 @@ study:
     - '*_shoulder_u_*'
     - '*_upper_arm_yaw_to_elbow_combined*'
     - '*_forearm_elbow_to_wrist_combined*'
+    - '*_upper_arm_*cover*'
+    - '*_fore_*cover*'
   statements:
-  - text: Idle T-2e49mv (connectors), T-tph7xb (arc bar with the arm shell), T-rvhrzk (STS3250 rework, stage 3 Y)
+  - text: Idle T-2e49mv (connectors), T-tph7xb (arc bar, arm shell), T-rvhrzk (STS3250 rework, stage 3 and 4 Y, slimmer upper cover)
   - text: 'owner 2026-11-20 (M-rya3ty): "Much better the two U connectors look clean now. Continue"; 2026-11-24 (M-eb6cxz): arc U and arm
-      shell approved'
+      shell approved, "well done that is a beautiful design"'
+  - text: 'owner 2026-12-05: stage 4 as a design-kit Y ("too bulky, doesn''t look optimised like the yellow connector"); slim the upper
+      cover and the green U; one branch and one study for the arm'
   evidence:
-  - label: Blue U FEM setups (shoulder_u, shoulder_u_convergence) and their convergence record
-    path: robot/body/arm/shoulder_clevis.bom.yaml
-  - label: Shoulder U builder (arc bar ARC_R / ARC_T)
+  - label: Connector builder (blue U, green U, stage 3, stage 4 via stage4_y.py)
     path: robot/body/arm/shoulder_clevis.py
+  - label: Stage 4 Y builder
+    path: robot/body/arm/stage4_y.py
+  - label: Arm shell build report (stations, seams, margins, smoothness)
+    path: artifacts/robot/body/arm/arm-shell/report.json
+  - label: Cover shape parameters (STATIONS, CAP, SEAM, ELB, WALL, RUN_CLEAR)
+    path: robot/body/arm/arm_shell.py
   renders:
-  - label: arm shell standing (arc blue U under the hood)
+  - label: arm shell standing
     path: artifacts/robot/body/arm/arm-shell/renders/arm-shell-standing.png
   - label: arm shell range ends
     path: artifacts/robot/body/arm/arm-shell/renders/arm-shell-range-ends.png
   cad:
-    label: Complete body with the shoulder U connectors and the arm shell
+    label: Complete body with the arm (connectors and covers)
     show_shells: true
     motion_note: Joint sliders are inspection commands over the declared ranges, not qualified travel.
