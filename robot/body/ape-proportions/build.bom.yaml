@@ -1253,14 +1253,14 @@ parts:
   - R_fore_back_187_M3_nut
   - R_fore_front_178_M3_nut
   - R_fore_front_187_M3_nut
-  - Lwrist_M3_nut_1
-  - Lwrist_M3_nut_2
-  - Lwrist_M3_nut_3
-  - Lwrist_M3_nut_4
-  - Rwrist_M3_nut_1
-  - Rwrist_M3_nut_2
-  - Rwrist_M3_nut_3
-  - Rwrist_M3_nut_4
+  - L_wrist_M3_nut_1
+  - L_wrist_M3_nut_2
+  - L_wrist_M3_nut_3
+  - L_wrist_M3_nut_4
+  - R_wrist_M3_nut_1
+  - R_wrist_M3_nut_2
+  - R_wrist_M3_nut_3
+  - R_wrist_M3_nut_4
   kind: hardware
   line: hw:M3-hex-nut-ISO-4032
   name: M3 hex nut ISO 4032

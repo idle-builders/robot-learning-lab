@@ -1307,7 +1307,11 @@ study:
   limitations: 'Linear static FEM of each printed part alone; the covers have no FEM setup. Open: blue U idler screws reach 2.0 mm into
     the 2.1 mm idler thread; one driver path at the spine is blocked; stage 3 prints with support; the lower cover''s sleeves are hard to
     press in; stage 4''s cover nuts go down its column with long tweezers; the wrist nuts sit loose in their floor slots when the
-    wrist screws go in from below. Robot model (URDF) and controller not updated. Nothing printed or loaded.'
+    wrist screws go in from below; the green U yaw sleeves sit 0.35 mm below the plate face, so they are pressed with their spacer or a
+    stepped pin, not the flat 8 mm tool the press check assumes. At the corner of the ranges (shoulder roll -12.5, yaw -65..-70, elbow 95;
+    roll -12.5 with yaw +70) the forearm cover rim reaches 1.8 mm under the pelvis front rim and the lower cover 0.4 mm into its side;
+    the ranges stay and the controller keeps out of that corner (owner 2026-12-05). Robot model (URDF) and controller not updated. Nothing
+    printed or loaded.'
   scope:
     parts:
     - '*_shoulder_pitch_to_roll_combined*'
