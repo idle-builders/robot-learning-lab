@@ -60,6 +60,11 @@ RIM_C = (55.0, 6.0)   # rim angles about this point: 0 = outboard (+x), -90 = fr
 # periodic cubic spline; the front dips where the hip piece and core front swing in at deep flexion (a hip crease)
 RIM_Z = ((-180, 196.0), (-150, 196.0), (-135, 196.5), (-120, 193.0), (-105, 188.5), (-90, 188.5), (-75, 190.0),
          (-60, 190.5), (-45, 196.5), (-30, 200.0), (0, 200.0), (60, 200.0), (120, 200.0), (150, 199.0), (165, 197.5))
+# Knee seam, as the arm's elbow (arm_shell.py ELB), mirrored: the shin turns back. phi about the knee axis (x) from straight
+# down toward the front (-y). The thigh part keeps the sector phi_tf .. phi_tb + 360 (front, over the top, to the back)
+# outside R_s; the shin part keeps phi_sb .. phi_sf and the disc inside R_d (on its side walls). At the front the seam is
+# tight (phi_tf - phi_sf); the shin's back edge turns by the knee range (95) and still stays d_back short of the thigh's.
+KNEE_SEAM = dict(phi_sf=83.5, phi_tf=90.0, phi_sb=-34.0, d_back=5.0, R_d=20.0, R_s=21.5)
 FIT = dict(smooth=400.0, n_pref=2.6, n_weight=0.5, w_min=8.0, w_max=45.0, n_min=2.05, n_max=8.0)
 
 
@@ -91,6 +96,64 @@ def skin(st=None, z_low=None, wall=False):
     m = K.to_manifold(outer)
     m = (m - K.to_manifold(inner) if wall else m) - rim_cutter()
     return m.trim_by_plane([0.0, 0.0, 1.0], z_low) if z_low is not None else m
+
+
+def _wedge_x(phi0, phi1, x0=-20.0, x1=140.0):
+    return K.to_manifold(K.seam_sector(KNEE, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), (0.0, 0.0, -1.0), (0.0, -1.0, 0.0), phi0, phi1, x0, x1))
+
+
+def _cyl_x(r, x0=-20.0, x1=140.0):
+    return K.to_manifold(K.seam_cylinder([x0, KNEE[1], KNEE[2]], [x1, KNEE[1], KNEE[2]], r))
+
+
+def knee_split(st=None, z_low=ANKLE_Z - 11.0):
+    """The shell wall cut at the knee seam -> (thigh part, shin part) as manifolds (no mounts yet)."""
+    S = KNEE_SEAM
+    w = skin(st, z_low=z_low, wall=True)
+    phi_tb = S["phi_sb"] - 95.0 - S["d_back"]
+    thigh = w ^ (_wedge_x(S["phi_tf"], phi_tb + 360.0) - _cyl_x(S["R_s"]))
+    shin = w ^ (_wedge_x(S["phi_sb"], S["phi_sf"]) + _cyl_x(S["R_d"]))
+    return thigh, shin
+
+
+def knee_views(out, qs=(0.0, 45.0, 95.0)):
+    """The two parts on the leg at knee flexion qs, from the outboard side and from behind (thigh part blue, shin part orange)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.collections import PolyCollection
+    from checks import core as CC
+    b = CC.load_body(MANIFEST); body = F.Body(json.loads(MANIFEST.read_text()))
+    th, sh = (K.to_trimesh(m) for m in knee_split())
+    skip = ("thigh_shell", "shin_front_hard_cover", "shin_back_hard_cover", "screw", "nut", "PA2", "M3x", "M2x", "washer", "sleeve", "_shims")
+    names = [k for k, p in body.parts.items() if p.get("mesh") and not k.startswith("L_") and not any(x in k for x in skip)
+             and p.get("owning_link") in ("R_roll_link", "R_shin", "R_ankle_pitch", "R_foot", "R_ankle_roll")]
+    L = np.array([0.35, -0.75, 0.55]); L /= np.linalg.norm(L)
+    views = (("outboard side (+x)", (1, 0, 0)), ("back 3/4", (0.5, 0.85, 0.15)))
+    f, a = plt.subplots(len(views), len(qs), figsize=(8 * len(qs), 8 * len(views)), dpi=80)
+    for j, q in enumerate(qs):
+        qq = {**b.standing, "R_knee": q}
+        T0 = np.linalg.inv(b.link_T("R_roll_link", qq)); Tsh = T0 @ b.link_T("R_shin", qq)
+        ms = []
+        for n in names:
+            t = body.mesh(n).copy(); t.apply_transform(T0 @ b.link_T(body.parts[n]["owning_link"], qq))
+            ms.append((t, np.array((body.parts[n].get("color") or [170, 170, 170])[:3]) / 255.0))
+        s2 = sh.copy(); s2.apply_transform(Tsh @ np.linalg.inv(b.link_T("R_shin", {**b.standing, "R_knee": 0.0})) @ b.link_T("R_roll_link", {**b.standing, "R_knee": 0.0}))
+        ms += [(th, np.array([0.18, 0.42, 0.8])), (s2, np.array([0.93, 0.6, 0.25]))]
+        for i, (nm, v) in enumerate(views):
+            ax = a[i, j]
+            v = np.array(v, float); v /= np.linalg.norm(v); r = np.cross([0, 0, 1.0], v); r /= np.linalg.norm(r); u = np.cross(v, r)
+            P, C, D = [], [], []
+            for t, c in ms:
+                tri = t.vertices[t.faces]; nn = t.face_normals; fm = nn @ v > 0
+                P.append(np.stack([tri[fm] @ r, tri[fm] @ u], -1)); C.append(np.clip(c[None] * (0.35 + 0.65 * np.clip(nn[fm] @ L, 0, 1))[:, None], 0, 1))
+                D.append((tri[fm] @ v).mean(1))
+            P, C, D = np.concatenate(P), np.concatenate(C), np.concatenate(D); o = np.argsort(D)
+            ax.add_collection(PolyCollection(P[o], facecolors=C[o], edgecolors="none", antialiased=False))
+            c0 = KNEE + [0, 0, 5.0]; ax.set_xlim(c0 @ r - 95, c0 @ r + 95); ax.set_ylim(c0 @ u - 95, c0 @ u + 95)
+            ax.set_aspect("equal"); ax.axis("off"); ax.set_title(f"knee {q:g} deg: {nm}", fontsize=15)
+    f.suptitle("Knee seam as the arm's elbow: thigh part (blue) outside R_s in its sector, shin part (orange) in its sector + disc", fontsize=16)
+    f.tight_layout(); f.savefig(out); print(out)
 
 
 def _pts(body, names, n=3000):
@@ -214,4 +277,4 @@ def overlaps(st=None):
 
 
 if __name__ == "__main__":
-    {"fit": lambda: fit(), "form": lambda: form(sys.argv[2]), "overlaps": lambda: overlaps()}[sys.argv[1]]()
+    {"fit": lambda: fit(), "form": lambda: form(sys.argv[2]), "overlaps": lambda: overlaps(), "knee": lambda: knee_views(sys.argv[2])}[sys.argv[1]]()
