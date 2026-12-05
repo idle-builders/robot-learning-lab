@@ -29,6 +29,8 @@ import bom_config as BOM_CONFIG  # noqa: E402
 from checks import bodylib as F  # noqa: E402
 from design_kit import connector as KC  # noqa: E402
 
+sys.modules.setdefault("shoulder_clevis", sys.modules[__name__])   # stage4_y.py imports this module by name: one copy when run as a script
+
 MANIFEST = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json"
 WORK = ROOT / ".cache/work/shoulder-clevis"
 VIEWS = ROOT / ".cache/work/shoulder-views"
@@ -651,6 +653,9 @@ def build_stage1(holes, pitch_holes):
 
 
 S3 = "R_upper_arm_yaw_to_elbow_combined"
+S4 = "R_forearm_elbow_to_wrist_combined"   # stage 4 (design-kit Y, owner 2026-12-04/05): built by stage4_y.py build_stage4
+STAGE4_REPORT = {}
+S4_PRINT = "palm face on the bed (layer normal Z, up +z): robot/body/arm/stage4_y.py"
 HORN_R = 10.0                          # STS3250 horn disc radius (STEP solid 11: x -35.5 .. -15.5 about x -25.5)
 HORN_SLEEVE_L = 2.49                   # pitch / yaw horn sleeves: 2.5 + DIN 433 washer 0.5 = stack 3.0 -> M3x6 ISO 7380 engages
                                        # the horn's 2.5 mm thread past its 0.5 mm point
@@ -1394,10 +1399,13 @@ def build():
     servos = build_servos(Ts)
     s3, s3_slv, s3_sites, s3_spacers = build_stage3(Ts)
     print(f"stage 3 built ({time.time() - t0:.1f} s): {s3.volume:.0f} mm3, valid {s3.is_valid}", flush=True)
+    import stage4_y
+    s4, s4_slv = stage4_y.build_stage4(STAGE4_REPORT, Ts)
+    print(f"stage 4 built ({time.time() - t0:.1f} s): {s4.volume:.0f} mm3, valid {s4.is_valid}", flush=True)
     print(f"servos placed ({time.time() - t0:.1f} s): {len(servos)} STS3250 members", flush=True)
     rows = {}
     for side, f in (("R_", lambda s: s), ("L_", mirror_x)):
-        for base, sol, slv in ((S1, s1, s1_slv), (S2, s2, s2_slv), (S3, s3, s3_slv)):
+        for base, sol, slv in ((S1, s1, s1_slv), (S2, s2, s2_slv), (S3, s3, s3_slv), (S4, s4, s4_slv)):
             nm = base.replace("R_", side, 1)
             r = _export(nm, [f(sol)]); mat, rho = _density(nm)
             r.update(material=mat, density_g_cm3=rho, mass_g=round(r["volume_mm3"] * rho * 1e-3, 2))
@@ -1423,7 +1431,7 @@ def build():
                                     for lab, a, e, g in s2_spacers],
                elbow_case_spacers_R=[dict(label=lab, p0=np.round(a, 4).tolist(), p1=np.round(e, 4).tolist(), to_case_mm=g)
                                      for lab, a, e, g in s3_spacers],
-               cover_mounts_R=design, stage2=STAGE2_REPORT, stage3=STAGE3_REPORT, parts=rows, seconds=round(time.time() - t0, 1),
+               cover_mounts_R=design, stage2=STAGE2_REPORT, stage3=STAGE3_REPORT, stage4=STAGE4_REPORT, parts=rows, seconds=round(time.time() - t0, 1),
                source=dict(path=_rel(__file__), sha256=_sha(__file__)))
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "cad-manifest.json").write_text(json.dumps(rep, indent=1) + "\n")
@@ -1454,6 +1462,16 @@ SPECS = {   # screw_plan.plan_connector specs (connector_screws.json format; not
                         "groups": {"yaw_horn": {"standard_part": "upper__{S}yaw_STS3250_horn", "head": "ISO 7380-1",
                                                 "holes": [f"STS3250.horn+y.{k}" for k in range(1, 5)],
                                                 "name": "{S}upper_arm_yaw_horn_screw_{i}", "owning_link": "{S}upper_arm"}}},
+    # the elbow horn and idler screws through stage 4's cheeks (stage4_y.py: horn cheek 4.98 on 4.5 x 3.1 x 5.0 sleeves, no washer
+    # -> M3x8 as the blue U's roll horn arm; idler cheek on 4.5 x 3.1 x 3.5 sleeves -> M3x6); were today's M3x6 + washers on the
+    # horn only (the old stage 4 had no idler screws)
+    "stage4_elbow": {"clamped": ["{S}forearm_elbow_to_wrist_combined", "{S}forearm_elbow_to_wrist_combined_steel_sleeves"],
+                     "groups": {"elbow_horn": {"standard_part": "upper__{S}elbow_STS3250_horn", "head": "ISO 7380-1",
+                                               "holes": [f"STS3250.horn+y.{k}" for k in range(1, 5)],
+                                               "name": "{S}forearm_elbow_horn_screw_{i}", "owning_link": "{S}forearm"},
+                                "elbow_idler": {"standard_part": "upper__{S}elbow_STS3250_idler", "head": "ISO 7380-1",
+                                                "holes": [f"STS3250.idler-y.{k}" for k in range(1, 5)],
+                                                "name": "{S}forearm_elbow_idler_screw_{i}", "owning_link": "{S}forearm"}}},
     # the roll case screws: head on the sleeve (arm outer face .. inner face), a loose spacer (ROLL_SPACER) on to the case strip
     "shoulder_u_stage2": {"clamped": ["{S}shoulder_roll_to_yaw_combined", "{S}shoulder_roll_to_yaw_combined_steel_sleeves"]
                                      + [f"{{S}}shoulder_u_roll_case_{g}_spacer_{i}" for g in ("py", "ny") for i in range(2)],
@@ -1481,7 +1499,8 @@ SPECS = {   # screw_plan.plan_connector specs (connector_screws.json format; not
 REMOVED = ([f"upper__{{S}}roll_case_{k}{i}" for k in ("PA2x7_", "washer", "spacer") for i in range(1, 5)]
            + [f"upper__{{S}}roll_horn_{k}{i}" for k in ("M3x6_", "washer") for i in range(1, 5)]
            + [f"upper__{{S}}yaw_case_PA2x7_{i}" for i in range(1, 5)] + [f"{{S}}yawcase_PA2x9p2_{i}" for i in range(1, 5)]
-           + [f"upper__{{S}}{j}_horn_M3x6_{i}" for j in ("pitch", "yaw") for i in range(1, 5)]
+           + [f"upper__{{S}}{j}_horn_M3x6_{i}" for j in ("pitch", "yaw", "elbow") for i in range(1, 5)]
+           + [f"upper__{{S}}elbow_horn_washer{i}" for i in range(1, 5)]     # stage 4's M3x8 heads bear on the horn cheek
            + [f"upper__{{S}}yaw_case_washer{i}" for i in range(1, 5)]
            # the cover posts on stage 2 are dropped (cover redesigned with the shell): their M3 screws / nuts go too
            + [f"{{S}}upper_arm_shell_{k}_{h}" for k in ("front", "rear") for h in ("M3x8", "M3_nut")])
@@ -1555,18 +1574,16 @@ def manifest():
             if j == "elbow":
                 continue
             moves[f"upper__{s}{j}_central_rocker_M3x6"] = (Tn[:3, :3] @ pc + Tn[:3, 3]) - (To[:3, :3] @ pc + To[:3, 3])
-    # the elbow horn hardware (rocker screw, 4 horn screws and their washers, on stage 4 untouched in this step): moved with
-    # the horn's hole-pattern centre from the old C047 horn mesh's registered pose to the STS3250 horn's (the R C047 horn
-    # registers mirrored and the members are turned 90 / 180 deg about the output axis onto the same 4-hole pattern, so only the
+    # the elbow rocker screw (the horn screws come from the defined holes, SPECS stage4_elbow): moved with the horn's
+    # hole-pattern centre from the old C047 horn mesh's registered pose to the STS3250 horn's (the R C047 horn registers
+    # mirrored and the members are turned 90 / 180 deg about the output axis onto the same 4-hole pattern, so only the
     # centre's shift is carried over, as for the shoulder rocker screws)
     hc = np.mean([np.array(h["opening_mm"], float) for h in json.loads(I.DEFS.read_text())["motors"]["STS3250"]["mount_holes"]
                   if h["member"] == "horn"], axis=0)
     for s in ("R_", "L_"):
         Tn, To = Ts[(s, "elbow", "horn")], _REG[(s, "elbow", "horn")]
         d = (Tn[:3, :3] @ hc + Tn[:3, 3]) - (To[:3, :3] @ hc + To[:3, 3])
-        for n in ([f"upper__{s}elbow_central_rocker_M3x6"] + [f"upper__{s}elbow_horn_M3x6_{i}" for i in range(1, 5)]
-                  + [f"upper__{s}elbow_horn_washer{i}" for i in range(1, 5)]):
-            moves[n] = d
+        moves[f"upper__{s}elbow_central_rocker_M3x6"] = d
     # the pitch / yaw horn washers: DIN 433 M3 (6 x 3.2 x 0.5) on the horn sleeves' exit, each at the hole nearest the old
     # one (the old 3.2/6 x 1 washers, no standard size, were modelled inside the sleeves)
     import trimesh
@@ -1671,6 +1688,50 @@ def manifest():
             q.update(mesh=_rel(f), mesh_sha256=_sha(f), bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()])
             q.pop("native_step", None); q.pop("native_step_sha256", None)
             log.append(f"{q['name']}: re-seated by {np.round(d, 3).tolist()} mm on the STS3250 member")
+    # stage 4's forearm cover mounts (stage4_y.py COVER; cad-manifest stage4 sleeves / nuts, R; L = mirror x): each nut moved
+    # along its axis onto its sleeve's inner end in the hex pocket, each cover screw an ISO 7380-1 of the length the report
+    # chose (head face on the cover unchanged, 0.5..2.0 mm through the nut), named by that length
+    s4rep = json.loads((OUT / "cad-manifest.json").read_text())["stage4"]
+    hs = SP.screw_spec("M3", "M", "ISO 7380-1")
+    idx = {q["name"]: k for k, q in enumerate(parts)}
+    for s, sx in (("R_", 1.0), ("L_", -1.0)):
+        for nut in s4rep["nuts"]:
+            q = parts[idx[f"{s}fore_{nut['name']}_M3_nut"]]
+            m = F.load_mesh(q["mesh"]).copy()
+            out_face = m.bounds[0][1] if nut["y0"] < 0 else m.bounds[1][1]       # the face toward the cover
+            d = np.array([0.0, nut["y0"] - out_face, 0.0]); m.apply_translation(d)
+            f = PARTS_DIR / f"{q['name']}.npz"
+            np.savez_compressed(f, vertices=np.asarray(m.vertices, float), faces=np.asarray(m.faces, np.int64))
+            q.update(mesh=_rel(f), mesh_sha256=_sha(f), bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()],
+                     shoulder_u="ISO 4032 M3 in stage 4's hex pocket on its cover sleeve's inner end (robot/body/arm/stage4_y.py COVER)")
+            if "native_step_offset_mm" in q:
+                q["native_step_offset_mm"] = [round(float(v + dv), 4) for v, dv in zip(q["native_step_offset_mm"], d)]
+            log.append(f"{q['name']}: moved {np.round(d, 3).tolist()} onto stage 4's sleeve")
+        for sl in s4rep["sleeves"]:
+            if not sl.get("cover"):
+                continue
+            half, tag = sl["cover"].split("_"); L = float(sl["screw_mm"]); out = -1.0 if half == "front" else 1.0
+            old = f"{s}fore_{half}_M3x8_{tag}"; nm = f"{s}fore_{half}_M3x{L:g}_{tag}"
+            pl = dict(thread="M3", head_dia_mm=hs["dk"], head_height_mm=hs["k"], point_mm=hs["point_mm"], length_mm=L, stack_mm=0.0,
+                      opening=np.array([sx * sl["at"][0], sl["head_face_y"], sl["at"][2]]), axis_out=np.array([0.0, out, 0.0]))
+            m = SP.screw_mesh(pl)
+            f = PARTS_DIR / f"{nm}.npz"
+            np.savez_compressed(f, vertices=np.asarray(m.vertices, float), faces=np.asarray(m.faces, np.int64))
+            q = copy.deepcopy(parts[idx[old]])
+            for k in ("native_step", "native_step_sha256", "native_step_offset_mm"):
+                q.pop(k, None)
+            q.update(name=nm, mesh=_rel(f), mesh_sha256=_sha(f), mesh_units="mm",
+                     bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()],
+                     volume_mm3=round(float(m.volume), 3), mass_kg=round(float(m.volume) * 7.85e-6, 7),
+                     shoulder_u=f"ISO 7380-1 M3x{L:g} through the forearm cover and stage 4's sleeve into its nut, "
+                                f"{sl['protrusion_mm']} mm past it (robot/body/arm/stage4_y.py COVER)")
+            if "physical_part_id" in q:
+                q["physical_part_id"] = nm
+            parts[idx[old]] = q
+            log.append(f"{old}: replaced by {nm}")
+    for q in parts:
+        if q["name"] in (S4, S4.replace("R_", "L_", 1)):
+            q["print_orientation"] = S4_PRINT
     body = F.Body(dict(man, parts=parts))
     need = {servo_name(s, j, m) for s in ("R_", "L_") for j in SERVO_JOINTS for m in SERVO_MEMBERS}
     sub = dict(man, parts=[p for p in parts if p["name"] in need or p.get("motor")])

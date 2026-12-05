@@ -45,6 +45,7 @@ definitions (robot/body/bom/bom_config.py). Measurements only; nothing accepts o
 from __future__ import annotations
 
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -212,7 +213,7 @@ def requirements(body):
             Q = trimesh.transform_points(tor, np.linalg.inv(T))
             ex.append(Q[(Q[:, 2] > ELBOW[2] + 22.0) & (np.abs(Q[:, 0] - 120.0) < 45.0)])
     out["EXCLUDE torso shells beside the arm (roll low end + 10, pitch range)"] = (SS._thin(np.vstack(ex), 1.0), RUN_CLEAR)
-    heads = [k for k in body.parts if k.startswith("R_fore_") and "_M3x8_" in k]
+    heads = [k for k in body.parts if FORE_SCREW.match(k)]
     fo = _link_pts(body, "R_forearm", exclude=set(heads))
     fo = fo[(fo[:, 2] > 141.0)]
     out["forearm: forearm parts (static)"] = (fo, GAP + WALL)
@@ -223,7 +224,12 @@ def requirements(body):
 
 
 def report_margins(body, st=None, verbose=True):
-    return (sweep(st) if st else SWEEP).report_margins(requirements(body), verbose=verbose)
+    req = requirements(body)
+    for k in [k for k, (P, _) in req.items() if len(P) == 0]:   # e.g. the stage 4 Y never turns into the lower cover's sector
+        req.pop(k)
+        if verbose:
+            print(f"{k:50s} no points (nothing of it reaches this shell)")
+    return (sweep(st) if st else SWEEP).report_margins(req, verbose=verbose)
 
 
 # ---------------------------------------------------------------------------------------------- the cut into parts
@@ -310,8 +316,16 @@ def lower_screw_mesh(m):
 _tube = K.sleeve_tube   # sleeve solid on the axis a + t d, t0..t1 (manifold)
 
 
+FORE_SCREW = re.compile(r"R_fore_(front|back)_M3x\d+_(178|187)$")   # the forearm cover screws, named by length (stage4_y.py)
+
+
+def fore_screw(body, half, tag):
+    """The forearm cover screw of one mount (its length is in the name: M3x8 / M3x10 / M3x12)."""
+    return next(k for k in body.parts if FORE_SCREW.match(k) and k.startswith(f"R_fore_{half}_") and k.endswith(f"_{tag}"))
+
+
 def fore_mounts(body):
-    """Forearm cover screws (M3x8 along y): axis (x, z), head side, seat (head underside), the forearm's outermost face
+    """Forearm cover screws (M3 along y): axis (x, z), head side, seat (head underside), the forearm's outermost face
     within the boss radius along the axis."""
     conn = [n for n, p in body.parts.items() if p["owning_link"] == "R_forearm" and p.get("role") != "body_shell"
             and not n.startswith("R_fore_") and p.get("mesh")]
@@ -320,7 +334,7 @@ def fore_mounts(body):
     out = {}
     for half, h in (("front", -1.0), ("back", 1.0)):
         for tag in ("178", "187"):
-            b = body.mesh(f"R_fore_{half}_M3x8_{tag}").bounds
+            b = body.mesh(fore_screw(body, half, tag)).bounds
             x, z = float(b[:, 0].mean()), float(b[:, 2].mean())
             head = float(b[1, 1] if h > 0 else b[0, 1])
             seat = head - h * 1.65                                     # ISO 7380-1 M3 head height
@@ -584,7 +598,7 @@ CAMS = (("owner camera (front + outside, 49 deg above)",) + tuple(SS.OWNER_CAM),
 def _cls(n, p):
     if p.get("role") == "body_shell" and not n.endswith("_nut"):
         return "cover" if n in OUT_COVERS else "shell"
-    if ("_M3x8_" in n and n.startswith("R_fore_")) or n.startswith("upper__R_elbow_case_PA2x") or ("upper_arm_shell_" in n and "_M3x" in n):
+    if FORE_SCREW.match(n) or n.startswith("upper__R_elbow_case_PA2x") or ("upper_arm_shell_" in n and "_M3x" in n):
         return "screw"
     if n.startswith("R_palm") or "_hand" in n:
         return "hand"

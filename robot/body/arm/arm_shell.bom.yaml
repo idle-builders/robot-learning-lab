@@ -645,11 +645,8 @@ assembly:
   - id: right_arm:s040
     subassembly: right_arm
     screw:
-    - R_fore_back_M3x8_178
-    - R_fore_back_M3x8_187
-    with:
-    - R_fore_back_178_M3_nut
-    - R_fore_back_187_M3_nut
+    - R_fore_back_M3x10_178
+    - R_fore_back_M3x12_187
     direction: screw axis
     after:
     - right_arm:p039
@@ -675,10 +672,7 @@ assembly:
     subassembly: right_arm
     screw:
     - R_fore_front_M3x8_178
-    - R_fore_front_M3x8_187
-    with:
-    - R_fore_front_178_M3_nut
-    - R_fore_front_187_M3_nut
+    - R_fore_front_M3x12_187
     direction: screw axis
     after:
     - right_arm:p041
@@ -729,11 +723,8 @@ assembly:
   - id: left_arm:s040
     subassembly: left_arm
     screw:
-    - L_fore_back_M3x8_178
-    - L_fore_back_M3x8_187
-    with:
-    - L_fore_back_178_M3_nut
-    - L_fore_back_187_M3_nut
+    - L_fore_back_M3x10_178
+    - L_fore_back_M3x12_187
     direction: screw axis
     after:
     - left_arm:p039
@@ -759,10 +750,7 @@ assembly:
     subassembly: left_arm
     screw:
     - L_fore_front_M3x8_178
-    - L_fore_front_M3x8_187
-    with:
-    - L_fore_front_178_M3_nut
-    - L_fore_front_187_M3_nut
+    - L_fore_front_M3x12_187
     direction: screw axis
     after:
     - left_arm:p041

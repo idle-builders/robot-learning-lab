@@ -89,20 +89,12 @@ parts:
   section: Elbow
 - match:
   - upper__L_elbow_central_rocker_M3x6
-  - upper__L_elbow_horn_M3x6_1
-  - upper__L_elbow_horn_M3x6_2
-  - upper__L_elbow_horn_M3x6_3
-  - upper__L_elbow_horn_M3x6_4
   - upper__R_elbow_central_rocker_M3x6
-  - upper__R_elbow_horn_M3x6_1
-  - upper__R_elbow_horn_M3x6_2
-  - upper__R_elbow_horn_M3x6_3
-  - upper__R_elbow_horn_M3x6_4
   kind: hardware
   line: hw:M3-x-6-ISO-7380-1
   name: M3 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 10
+  quantity: 2
   spec:
     kind: screw
     thread: M3
@@ -117,32 +109,6 @@ parts:
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  section: Elbow
-- match:
-  - upper__L_elbow_horn_washer1
-  - upper__L_elbow_horn_washer2
-  - upper__L_elbow_horn_washer3
-  - upper__L_elbow_horn_washer4
-  - upper__R_elbow_horn_washer1
-  - upper__R_elbow_horn_washer2
-  - upper__R_elbow_horn_washer3
-  - upper__R_elbow_horn_washer4
-  kind: hardware
-  line: hw:M3-washer-3.2-6-x-1
-  name: M3 washer 3.2/6 x 1
-  make_buy: buy
-  quantity: 8
-  spec:
-    kind: washer
-    thread: M3
-    standard: custom (measured)
-    inner_dia_mm: 3.2
-    outer_dia_mm: 6.0
-    thickness_mm: 1.0
-    label: M3 washer 3.2/6 x 1
-  supplier: unknown
-  part_number: unknown
-  notes: Washer size measured off ISO 7089 (hardware.py keeps it as measured); no standard designation, no repo source (unknown).
   section: Elbow
 - match:
   - upper__L_elbow_STS3250_horn
@@ -725,14 +691,10 @@ parts:
     printer: Bambu X2D
     material: Bambu PAHT-CF
     layer_normal_axes:
-    - x
-    up: +x
-    material_alternatives:
-    - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''YZ Medial-Spine Bed (layer normal X)''; chosen by bed contact, then least overhang (bed mm2,
-      overhang>45deg mm2) {''+x'': (865.9, 3274.6), ''-x'': (834.6, 3314.9)}; SIGN AMBIGUOUS'
-    seeded_keys:
-    - up
+    - z
+    up: +z
+    _doc: 'Stage 4 Y (robot/body/arm/stage4_y.py, built and applied by robot/body/arm/shoulder_clevis.py; owner-approved 2026-12-04/05):
+      palm face on the bed (z up), the horizontal holes teardrops (apex +z). PAHT-CF only (owner: arm connectors PAHT-CF only).'
   loadpath_slices:
     axis: z
     range_mm:
@@ -750,7 +712,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    - Bambu PETG-CF
     regions:
     - material: Steel 304 sleeve
       where:
@@ -949,30 +910,58 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.2x3
-    name: 304 steel compression sleeve 4.5 x 3.2 x 3 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x5.0
+    name: 304 steel compression sleeve 4.5 x 3.1 x 5.0 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 3.0
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 5.0
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  - line: sleeve:4.5x3.2x3.8
-    name: 304 steel compression sleeve 4.5 x 3.2 x 3.8 mm (outer x inner x length)
-    quantity: 4
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Elbow horn M3x8 sleeves in the 4.98 horn cheek (stage4_y.py HORN_SLEEVE, modelled 0.02 short), no washer: the heads bear on the cheek.'
+  - line: sleeve:4.5x3.1x3.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
+    quantity: 8
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 3.8
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 3.5
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 elbow idler M3x6 sleeves in the idler cheek (IDLER_SLEEVE, modelled 0.01 short) and 4 palm sleeves in the palm pad, flush with the bed face and the column floor (PALM_HOLES, COL_FLOOR).'
+  - line: sleeve:4.5x3.1x1.0
+    name: 304 steel compression sleeve 4.5 x 3.1 x 1.0 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 1.0
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover 178 mounts (front M3x8, back M3x10): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
+  - line: sleeve:4.0x3.1x5.0
+    name: 304 steel compression sleeve 4.0 x 3.1 x 5.0 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4.0
+      inner_dia_mm: 3.1
+      length_mm: 5.0
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover 187 mounts (front and back M3x12): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
   section: Elbow
 - match: L_forearm_elbow_to_wrist_combined
   kind: printed
@@ -982,22 +971,17 @@ parts:
   quantity: 1
   process:
     printer: Bambu X2D
-    up: -x
     material: Bambu PAHT-CF
-    material_alternatives:
-    - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''YZ Medial-Spine Bed (layer normal X)''; chosen by bed contact, then least overhang (bed mm2,
-      overhang>45deg mm2) {''+x'': (834.6, 3315.1), ''-x'': (865.9, 3273.9)}; SIGN AMBIGUOUS; material from manifest text ''Bambu PAHT-CF / PA12-CF
-      (1.22 g/cm3) or PETG-CF (1.25 g/cm3)'''
-    seeded_keys:
-    - up
-    - material
+    layer_normal_axes:
+    - z
+    up: +z
+    _doc: 'Stage 4 Y (robot/body/arm/stage4_y.py, built and applied by robot/body/arm/shoulder_clevis.py; owner-approved 2026-12-04/05):
+      palm face on the bed (z up), the horizontal holes teardrops (apex +z). PAHT-CF only (owner: arm connectors PAHT-CF only).'
   fem:
     mesh_h_mm: 0.9
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    - Bambu PETG-CF
     regions:
     - material: Steel 304 sleeve
       where:
@@ -1181,30 +1165,58 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.2x3
-    name: 304 steel compression sleeve 4.5 x 3.2 x 3 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x5.0
+    name: 304 steel compression sleeve 4.5 x 3.1 x 5.0 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 3.0
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 5.0
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  - line: sleeve:4.5x3.2x3.8
-    name: 304 steel compression sleeve 4.5 x 3.2 x 3.8 mm (outer x inner x length)
-    quantity: 4
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Elbow horn M3x8 sleeves in the 4.98 horn cheek (stage4_y.py HORN_SLEEVE, modelled 0.02 short), no washer: the heads bear on the cheek.'
+  - line: sleeve:4.5x3.1x3.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
+    quantity: 8
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 3.8
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 3.5
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 elbow idler M3x6 sleeves in the idler cheek (IDLER_SLEEVE, modelled 0.01 short) and 4 palm sleeves in the palm pad, flush with the bed face and the column floor (PALM_HOLES, COL_FLOOR).'
+  - line: sleeve:4.5x3.1x1.0
+    name: 304 steel compression sleeve 4.5 x 3.1 x 1.0 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 1.0
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover 178 mounts (front M3x8, back M3x10): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
+  - line: sleeve:4.0x3.1x5.0
+    name: 304 steel compression sleeve 4.0 x 3.1 x 5.0 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4.0
+      inner_dia_mm: 3.1
+      length_mm: 5.0
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover 187 mounts (front and back M3x12): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
   section: Elbow
 - match:
   - L_fore_back_178_M3_nut
@@ -1233,19 +1245,13 @@ parts:
     form. Supplier: no repo source (unknown).'
   section: Elbow
 - match:
-  - L_fore_back_M3x8_178
-  - L_fore_back_M3x8_187
   - L_fore_front_M3x8_178
-  - L_fore_front_M3x8_187
-  - R_fore_back_M3x8_178
-  - R_fore_back_M3x8_187
   - R_fore_front_M3x8_178
-  - R_fore_front_M3x8_187
   kind: hardware
   line: hw:M3-x-8-ISO-7380-1
   name: M3 x 8 ISO 7380-1
   make_buy: buy
-  quantity: 8
+  quantity: 2
   spec:
     kind: screw
     thread: M3
@@ -1258,8 +1264,59 @@ parts:
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
-    form. Supplier: no repo source (unknown).'
+    from robot/body/standard-hardware/generate.py). Forearm cover screw through the cover''s sleeve and stage 4''s pad sleeve into its nut
+    (stage4_y.py COVER: the shortest catalogue length that passes the nut by at least 0.5 mm; placed by shoulder_clevis.py manifest,
+    named by its length). Supplier: no repo source (unknown).'
+  section: Elbow
+- match:
+  - L_fore_back_M3x10_178
+  - R_fore_back_M3x10_178
+  kind: hardware
+  line: hw:M3-x-10-ISO-7380-1
+  name: M3 x 10 ISO 7380-1
+  make_buy: buy
+  quantity: 2
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    length_mm: 10.0
+    standard: ISO 7380-1
+    head_dia_mm: 5.7
+    head_height_mm: 1.65
+    label: M3 x 10 ISO 7380-1
+  supplier: unknown
+  part_number: M3 x 10 ISO 7380-1
+  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
+    from robot/body/standard-hardware/generate.py). Forearm cover screw through the cover''s sleeve and stage 4''s pad sleeve into its nut
+    (stage4_y.py COVER: the shortest catalogue length that passes the nut by at least 0.5 mm; placed by shoulder_clevis.py manifest,
+    named by its length). Supplier: no repo source (unknown).'
+  section: Elbow
+- match:
+  - L_fore_back_M3x12_187
+  - L_fore_front_M3x12_187
+  - R_fore_back_M3x12_187
+  - R_fore_front_M3x12_187
+  kind: hardware
+  line: hw:M3-x-12-ISO-7380-1
+  name: M3 x 12 ISO 7380-1
+  make_buy: buy
+  quantity: 4
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    length_mm: 12.0
+    standard: ISO 7380-1
+    head_dia_mm: 5.7
+    head_height_mm: 1.65
+    label: M3 x 12 ISO 7380-1
+  supplier: unknown
+  part_number: M3 x 12 ISO 7380-1
+  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
+    from robot/body/standard-hardware/generate.py). Forearm cover screw through the cover''s sleeve and stage 4''s pad sleeve into its nut
+    (stage4_y.py COVER: the shortest catalogue length that passes the nut by at least 0.5 mm; placed by shoulder_clevis.py manifest,
+    named by its length). Supplier: no repo source (unknown).'
   section: Elbow
 - match:
   - L_B13_C047_foot_roll_case
@@ -1509,6 +1566,11 @@ assembly:
     part:
     - R_forearm_elbow_to_wrist_combined
     - R_forearm_elbow_to_wrist_combined_steel_sleeves
+    with:
+    - R_fore_front_178_M3_nut
+    - R_fore_front_187_M3_nut
+    - R_fore_back_178_M3_nut
+    - R_fore_back_187_M3_nut
     direction:
     - 0.0
     - 0.0
@@ -1516,9 +1578,25 @@ assembly:
     after:
     - right_arm:p023
     status: seeded
+    notes: 'Stage 4 Y (stage4_y.py): before stage 4 goes onto the elbow servo, the 4 forearm cover nuts go down the column from the
+      bar''s open top and into their hex pockets (the servo case closes the top once stage 4 is on); they wait there loose for the cover
+      screws (steps s040 / s042).'
     derived: 'graph order, fastened distance 6 from what is present (via upper__R_elbow_STS3250_case); direction: mean screw direction of 1 screw(s)
       joining it to placed parts (upper__R_elbow_central_rocker_M3x6), head to tip when the part carries the head, else reversed; direction searched
       (six axes vs the seeded [1.0, 0.0, 0.0]): path contact 39.5 -> 11.5 mm out, seat released True -> True, max overlap 2331.7 -> 9.6 mm3'
+  - id: right_arm:s045
+    subassembly: right_arm
+    screw:
+    - R_forearm_elbow_idler_screw_0
+    - R_forearm_elbow_idler_screw_1
+    - R_forearm_elbow_idler_screw_2
+    - R_forearm_elbow_idler_screw_3
+    direction: screw axis
+    after:
+    - right_arm:p024
+    status: designer
+    derived: 'Stage 4 Y (stage4_y.py, owner-approved 2026-12-04/05): the 4 M3x6 ISO 7380-1 through the idler cheek''s 3.5 sleeves into the
+      elbow idler (shoulder_clevis.py SPECS stage4_elbow), once stage 4 is on.'
   - id: right_arm:p027
     subassembly: right_arm
     part: upper__R_elbow_STS3250_horn
@@ -1527,7 +1605,7 @@ assembly:
     - 1.0
     - 0.0
     after:
-    - right_arm:p024
+    - right_arm:s045
     status: seeded
     derived: 'graph order, fastened distance 6 from what is present (via upper__R_elbow_STS3250_case); direction: mean screw direction of 5 screw(s)
       joining it to placed parts (upper__R_elbow_central_rocker_M3x6, upper__R_elbow_horn_M3x6), head to tip when the part carries the head, else
@@ -1544,20 +1622,16 @@ assembly:
   - id: right_arm:s029
     subassembly: right_arm
     screw:
-    - upper__R_elbow_horn_M3x6_1
-    - upper__R_elbow_horn_M3x6_2
-    - upper__R_elbow_horn_M3x6_3
-    - upper__R_elbow_horn_M3x6_4
-    with:
-    - upper__R_elbow_horn_washer1
-    - upper__R_elbow_horn_washer2
-    - upper__R_elbow_horn_washer3
-    - upper__R_elbow_horn_washer4
+    - R_forearm_elbow_horn_screw_0
+    - R_forearm_elbow_horn_screw_1
+    - R_forearm_elbow_horn_screw_2
+    - R_forearm_elbow_horn_screw_3
     direction: screw axis
     after:
     - right_arm:s028
-    status: seeded
-    derived: 4 screw(s) whose joined parts are all placed after upper__R_elbow_STS3250_horn; driver path vs placed parts
+    status: designer
+    derived: 'Stage 4 Y (stage4_y.py, owner-approved 2026-12-04/05): the 4 M3x8 ISO 7380-1 through the 4.98 horn cheek''s 5.0 sleeves
+      into the elbow horn, no washer (heads on the cheek, as the blue U''s roll horn arm; shoulder_clevis.py SPECS stage4_elbow).'
   - id: left_arm:p018
     subassembly: left_arm
     part:
@@ -1618,6 +1692,11 @@ assembly:
     part:
     - L_forearm_elbow_to_wrist_combined
     - L_forearm_elbow_to_wrist_combined_steel_sleeves
+    with:
+    - L_fore_front_178_M3_nut
+    - L_fore_front_187_M3_nut
+    - L_fore_back_178_M3_nut
+    - L_fore_back_187_M3_nut
     direction:
     - 0.0
     - 0.0
@@ -1625,9 +1704,25 @@ assembly:
     after:
     - left_arm:p023
     status: seeded
+    notes: 'Stage 4 Y (stage4_y.py): before stage 4 goes onto the elbow servo, the 4 forearm cover nuts go down the column from the
+      bar''s open top and into their hex pockets (the servo case closes the top once stage 4 is on); they wait there loose for the cover
+      screws (steps s040 / s042).'
     derived: 'graph order, fastened distance 6 from what is present (via upper__L_elbow_STS3250_case); direction: mean screw direction of 1 screw(s)
       joining it to placed parts (upper__L_elbow_central_rocker_M3x6), head to tip when the part carries the head, else reversed; direction searched
       (six axes vs the seeded [-1.0, -0.0, -0.0]): path contact 39.5 -> 11.5 mm out, seat released True -> True, max overlap 2332.2 -> 9.7 mm3'
+  - id: left_arm:s045
+    subassembly: left_arm
+    screw:
+    - L_forearm_elbow_idler_screw_0
+    - L_forearm_elbow_idler_screw_1
+    - L_forearm_elbow_idler_screw_2
+    - L_forearm_elbow_idler_screw_3
+    direction: screw axis
+    after:
+    - left_arm:p024
+    status: designer
+    derived: 'Stage 4 Y (stage4_y.py, owner-approved 2026-12-04/05): the 4 M3x6 ISO 7380-1 through the idler cheek''s 3.5 sleeves into the
+      elbow idler (shoulder_clevis.py SPECS stage4_elbow), once stage 4 is on.'
   - id: left_arm:p027
     subassembly: left_arm
     part: upper__L_elbow_STS3250_horn
@@ -1636,7 +1731,7 @@ assembly:
     - 1.0
     - 0.0
     after:
-    - left_arm:p024
+    - left_arm:s045
     status: seeded
     derived: 'T-rvhrzk 2026-12-03: +y, the mirror of the right arm (a mirror in x keeps y). The old direction (-y) runs into the lower cover, which is now on before the horn.'
   - id: left_arm:s028
@@ -1650,20 +1745,16 @@ assembly:
   - id: left_arm:s029
     subassembly: left_arm
     screw:
-    - upper__L_elbow_horn_M3x6_1
-    - upper__L_elbow_horn_M3x6_2
-    - upper__L_elbow_horn_M3x6_3
-    - upper__L_elbow_horn_M3x6_4
-    with:
-    - upper__L_elbow_horn_washer1
-    - upper__L_elbow_horn_washer2
-    - upper__L_elbow_horn_washer3
-    - upper__L_elbow_horn_washer4
+    - L_forearm_elbow_horn_screw_0
+    - L_forearm_elbow_horn_screw_1
+    - L_forearm_elbow_horn_screw_2
+    - L_forearm_elbow_horn_screw_3
     direction: screw axis
     after:
     - left_arm:s028
-    status: seeded
-    derived: 4 screw(s) whose joined parts are all placed after upper__L_elbow_STS3250_horn; driver path vs placed parts
+    status: designer
+    derived: 'Stage 4 Y (stage4_y.py, owner-approved 2026-12-04/05): the 4 M3x8 ISO 7380-1 through the 4.98 horn cheek''s 5.0 sleeves
+      into the elbow horn, no washer (heads on the cheek, as the blue U''s roll horn arm; shoulder_clevis.py SPECS stage4_elbow).'
   - id: right_leg:s026
     subassembly: right_leg
     screw: R_B13R14_raised_B11_inner_PA2x6_proposal_1
