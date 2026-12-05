@@ -224,7 +224,7 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
 **CAD for studies.** The RS05 is a candidate entry in `robot/actuators/interfaces/standard_parts.py` (`CANDIDATES`).
 `standard_parts.py --candidates` writes `candidate-parts.json`, which has the same fields as `standard-parts.json`.
 - **STEP:** pinned by URL and sha256; `fetch_sources()` downloads it again if missing.
-- **Frame:** output axis +z through the origin; output flange face at z 30.5 with the Ø19 spigot up to z 33.5; back
+- **Frame:** output axis +z through the origin; output flange face at z 30.5 with three Ø4 dowel pins on Ø19 up to z 33.5 (the drawing's "spigot dia 19" is that dowel circle); back
   face at z −13.5.
 - **Mount holes read from the B-rep,** matching the maker drawing:
   - 6 × M4 on Ø24 on the output flange (`horn`), 3.5 deep.

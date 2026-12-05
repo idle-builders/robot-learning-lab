@@ -1,0 +1,73 @@
+# APE0 body definition for robot/body/rs05/rs05_body.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
+# A design study, not the selected body: the generator reads the selected body manifest and writes a separate variant manifest
+# with RobStride RS05 drums at hip pitch, knee, ankle pitch and shoulder pitch (robot/actuators/rs05-fit, research
+# docs/research/mechanical-design.md section 15). It declares no parts: part entries apply to every manifest, so RS05 lines
+# here would read as entries matching nothing on the selected body. Its new parts show as undefined in this study's own
+# record; their BOM lines are listed in the study text below until the owner picks the RS05 body.
+schema: cove50-body-definition/1
+definition: rs05-body
+owner: RS05 fit study session (2026-12-05)
+doc: RS05 body study; generator and dashboard study only.
+generators:
+- id: rs05-body
+  command:
+  - .venv/bin/python
+  - -B
+  - robot/body/rs05/rs05_body.py
+  - build
+  inputs:
+  - artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json
+  - robot/actuators/interfaces/candidate-parts.json
+  - artifacts/robot/actuators/interfaces/sources/RobStride_RS05-20261109.stp
+  outputs:
+  - artifacts/robot/body/rs05/assembly-parts-rs05.json
+  - artifacts/robot/body/rs05/parts
+  - artifacts/robot/body/rs05/report.json
+  manifest_out: artifacts/robot/body/rs05/assembly-parts-rs05.json
+  resources:
+    timeout_s: 2400
+  notes: Variant manifest of the RS05 study; never the selected body.
+  after:
+  - pelvis-core-body
+study:
+  study_id: ape0-rs05-body
+  title: RS05 body · RobStride drums at hip pitch, knee, ankle pitch and shoulder pitch
+  workspace: Body
+  summary: The four joints that gain most from the RS05 take it inside today's silhouette; leg width unchanged, hips and shoulders
+    re-pivoted a few mm, about +0.64 kg of actuators.
+  maturity: Design study CAD on the selected body (connectors on the design kit, shells grown or sleeved from today's), clearance over
+    the 151-pose leg library and the arm corners; no FEM, print or assembly checks; nothing bought or printed.
+  manifest: artifacts/robot/body/rs05/assembly-parts-rs05.json
+  observation: 'Per-joint inverse dynamics (each joint group swapped alone, 59 target motions + 41 stress tempos) puts the gain at hip pitch,
+    knee, shoulder pitch, then ankle pitch; hip roll runs hotter on the RS05 and the light joints gain only stress tempos. Each RS05 sits
+    coaxial on its joint, case on the parent link, gripped on its back face and housing ring; the driven link takes the flange and runs
+    on an idler pin on the other side. The knee and ankle drums lie across the leg where the ST3025 lay, so the leg keeps its width; the
+    hip drum sits in a round sleeve under the pelvis; the shoulder drum hides in the chest.'
+  limitations: 'Joint changes against today: hip pitch axis +7 mm, hip roll axis -5 mm (roll case clears the hip drum over the declared
+    roll range), shoulder pitch axis +12 mm (drum clears the dorsal cells). The spine chassis and front power carrier are cut around the
+    shoulder drums (13.1 / 0.4 cm3); the chest back shell gets a 0.3 mm inner relief. Connectors keep today''s interface regions where
+    the mount is unchanged (yaw horn, roll servo, foot-roll servo) as meshes; mesh-only shells; no sleeves, screws or assembly steps for
+    the new parts; masses of printed parts at 1.25 g/cm3. BOM lines (not declared, see the header): 8 RobStride RS05 (buy, RobStride),
+    4 x 2 printed connectors per side, 2 steel idler pins dia 8 per side.'
+  statements:
+  - text: 'owner 2026-12-04: "do a design exploration and check which joints would benefit from the increased speed ... only adding the
+      robstride where useful ... keeping it slim and small"'
+  - text: 'owner 2026-12-05: "until you have a CAD design that looks nearly like today''s design you are not done"'
+  evidence:
+  - label: RS05 body build report (connectors, shell growth, cuts)
+    path: artifacts/robot/body/rs05/report.json
+  - label: Builder and its layout rules
+    path: robot/body/rs05/rs05_body.py
+  - label: Per-joint motion validation (robot/actuators/rs05-fit/per_joint.py)
+    path: robot/actuators/rs05-fit/per-joint.json
+  renders:
+  - label: today vs RS05, whole body
+    path: artifacts/robot/body/rs05/renders/compare-body.png
+  - label: today vs RS05, right leg
+    path: artifacts/robot/body/rs05/renders/compare-leg.png
+  - label: RS05 leg at the range ends (hip pitch -85, knee 95, ankle +-25)
+    path: artifacts/robot/body/rs05/renders/range-ends.png
+  cad:
+    label: RS05 body (display GLB of the study manifest)
+    show_shells: true
+    motion_note: Joint sliders are inspection commands over the declared ranges, not qualified travel.

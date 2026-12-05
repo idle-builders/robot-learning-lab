@@ -598,6 +598,54 @@
     "source": "not published (assumption)"
    },
    "catalog_source": "damiao.enactic.ai DM-J4310-2EC V1.1 (catalogue): 7 N m peak, 3 N m rated, 200 rpm no-load, 300 g, phi56 x 46 mm, $116. Peak torque is used as the stall intercept of a line to no-load speed (conservative for a current-limited QDD at mid speed). Values at 24 V; the runtime rail/12 factor equals 22.2/24 (6S). Catalogue: robot/actuators/category-round/catalogue.json."
+  },
+  "rs05": {
+   "model": "RobStride RS05 (QDD 7.75:1, integrated driver, CAN 2.0; values at a 36 V (10S) rail)",
+   "joints": "candidate joint motor (RS05 fit study, robot/actuators/rs05-fit)",
+   "mass_kg": 0.191,
+   "stall_torque_Nm": 5.5,
+   "no_load_speed_rad_s": 37.4,
+   "rated_torque_Nm": 1.6,
+   "idle_current_A": 0.1,
+   "stall_current_A": 11.0,
+   "rated_current_A": 1.7,
+   "supply_V": 36.0,
+   "law": "feetech_duty",
+   "duty_gain_per_rad": {
+    "nominal": 6.43,
+    "low": 5.3,
+    "high": 7.0,
+    "source": "driver position loop is user-set (MIT kp/kd); the ST3025's BAM-fitted gain per output radian is assumed, as for the other QDD entries"
+   },
+   "max_duty": {
+    "nominal": 1.0,
+    "source": "full bus voltage (assumption)"
+   },
+   "target_rate_limit_rad_s": {
+    "nominal": 1000.0,
+    "low": 15.0,
+    "high": 1000.0,
+    "source": "no firmware target-rate limit assumed"
+   },
+   "backlash_rad": {
+    "nominal": 0.0035,
+    "low": 0.0,
+    "high": 0.0087,
+    "source": "not published; typical small planetary QDD (assumption)"
+   },
+   "armature_kg_m2": {
+    "nominal": 0.0012,
+    "low": 0.0006,
+    "high": 0.0024,
+    "source": "not published; rotor about 200 g cm2 (control/wbc/agility/categories.py QDD_ROTOR_GCM2) x 7.75^2 (estimate)"
+   },
+   "frictionloss_Nm": {
+    "nominal": 0.05,
+    "low": 0.025,
+    "high": 0.1,
+    "source": "not published (assumption)"
+   },
+   "catalog_source": "RobStride RS05 user manual 260713 and spec sheet (docs/research/actuators-power-and-electronics.md, RS05 detail): 5.5 N m peak, 1.6 N m rated (48 V, 70 x 70 mm aluminium heat sink), 480 rpm no-load at 48 V, 191 g. The 36 V no-load speed is the steady-state back-EMF + I.R model there (44 rad/s) derated 15 % as at 48 V (59 model -> 50 spec). Peak torque is used as the stall intercept of a line to no-load speed, conservative for a current-limited QDD at mid speed (the model keeps 5.5 N m to about 16 rad/s). The runtime rail/12 factor (0.925) then stands for a sagging 10S pack (33.3 V). Rated 1.6 N m was measured on a heat sink; inside a closed printed shell it is likely lower (unmeasured)."
   }
  },
  "unchanged_from_r3": [
@@ -664,7 +712,7 @@
    }
   }
  },
- "revision": 4,
+ "revision": 5,
  "revisions": [
   {
    "revision": 1,
@@ -697,6 +745,10 @@
   {
    "revision": 4,
    "note": "Adds four 24 V brushless joint motors (edulite-05, gim3505-8, dm-j3507, dm-j4310) from the category-round catalogue for whole-body 24 V plant variants."
+  },
+  {
+   "revision": 5,
+   "note": "Adds the RobStride RS05 (36 V values) for the RS05 fit study's per-joint allocations (control/wbc/agility/allocation.py tier3-rs05-*) and the RS05 WBC plant."
   }
  ]
 }

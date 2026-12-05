@@ -1,0 +1,8617 @@
+{
+ "schema": "ape0.rs05-per-joint.v1",
+ "method": "Per-joint validation of the RobStride RS05: each joint group swapped to the RS05 on its own, against the locked\nthree-tier set, on the target motions and the stress tempos (inverse dynamics, control/wbc/agility/allocation.py).\n\nInput: one allocation report per allocation and motion set (allocation.py --allocation NAME, one process each):\n  DIR/target/<allocation>/report.json   the 59 playful-ape-t1 motions on the long-arm body\n  DIR/stress/<allocation>/report.json   the agility catalogue: faster tempos and hops (stress tests, never targets)\n\nPer joint group g (R and L pooled, frame-weighted; the worse side for the worst motion), for the locked set and for\n`tier3-rs05-<g>` (only g changed: its actuator law, rotor inertia, friction and mass):\n  motor line   share of frames past the actuator's torque-speed line (exact per frame), over the target tape and per\n               motion; motions past 2 % of their frames\n  heat         RMS torque over rated over the whole target tape (a 402 s play session)\n  overload     the hardest single motion's RMS over rated\n  stress       the fastest tempo of each stress family whose frames stay within 2 % past the line\nEach is graded 0-5 with infra.storage.score_guard.grade (2.5 at the reference: 2 %, 0.7 x rated, 1.6 x rated, as the tier\npick). The joint's grade is the lowest of the three. The swap's cost to the rest of the body (the heavier RS05 changes\nthe other joints' loads) is reported as the change of every other group's motor-line share and heat.\n\n    python3 robot/actuators/rs05-fit/per_joint.py --runs .cache/work/rs05-alloc --out robot/actuators/rs05-fit/per-joint.json\n\nLower bound for a perfect controller on the rigid model; scores, not verdicts.",
+ "runs": ".cache/work/rs05-alloc",
+ "base": "tier3-st3025-sts3250-c047",
+ "locked": {
+  "hip_pitch": {
+   "tape_beyond_share": 0.0004,
+   "tape_rms_over_rated": 0.323,
+   "worst_motion": "crouch-scan-0.5hz",
+   "worst_motion_rms_over_rated": 0.56,
+   "target_motions_past_line": [
+    [
+     "quick-crouch-0.27s",
+     0.027
+    ]
+   ],
+   "stress_motions_past_line": [
+    [
+     "knee-bounce-3.5hz",
+     0.161
+    ],
+    [
+     "hop-4cm",
+     0.077
+    ],
+    [
+     "hop-2cm",
+     0.066
+    ],
+    [
+     "quick-crouch-0.2s",
+     0.057
+    ],
+    [
+     "hop-1cm",
+     0.036
+    ],
+    [
+     "march-0.33s",
+     0.022
+    ]
+   ],
+   "stress_fastest_within": {
+    "forward-walk": {
+     "tempos": [
+      1.0,
+      1.25,
+      1.5
+     ],
+     "fastest_within": 1.5
+    },
+    "deep-squat": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "deep-rise": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "bilateral-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "alternating-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "chest-beat": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "overhead-wave": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "arm-display": {
+     "tempos": [
+      0.5,
+      1.0,
+      2.0
+     ],
+     "fastest_within": 2.0
+    },
+    "knee-bounce": {
+     "tempos": [
+      1.5,
+      2.5,
+      3.5
+     ],
+     "fastest_within": 2.5
+    },
+    "side-sway": {
+     "tempos": [
+      0.75,
+      1.5,
+      2.5
+     ],
+     "fastest_within": 2.5
+    },
+    "quick-crouch": {
+     "tempos": [
+      1.6666666666666667,
+      2.857142857142857,
+      5.0
+     ],
+     "fastest_within": 2.857142857142857
+    },
+    "hop": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": null
+    },
+    "turn": {
+     "tempos": [
+      30.0,
+      60.0
+     ],
+     "fastest_within": 60.0
+    },
+    "march": {
+     "tempos": [
+      2.0,
+      3.0303030303030303
+     ],
+     "fastest_within": 2.0
+    }
+   },
+   "peak_speed_rad_s": 11.37,
+   "grades": {
+    "motor_line": 4.94,
+    "heat": 3.63,
+    "overload": 3.92,
+    "joint": 3.63
+   },
+   "robot_mass_kg": 4.579
+  },
+  "knee": {
+   "tape_beyond_share": 0.0016,
+   "tape_rms_over_rated": 0.247,
+   "worst_motion": "forward-walk-x1.1",
+   "worst_motion_rms_over_rated": 0.45,
+   "target_motions_past_line": [
+    [
+     "march-0.5s",
+     0.03
+    ],
+    [
+     "side-shuffle-0.4s",
+     0.028
+    ]
+   ],
+   "stress_motions_past_line": [
+    [
+     "march-0.33s",
+     0.094
+    ],
+    [
+     "hop-4cm",
+     0.084
+    ],
+    [
+     "hop-2cm",
+     0.078
+    ],
+    [
+     "hop-1cm",
+     0.064
+    ],
+    [
+     "march-0.5s",
+     0.03
+    ]
+   ],
+   "stress_fastest_within": {
+    "forward-walk": {
+     "tempos": [
+      1.0,
+      1.25,
+      1.5
+     ],
+     "fastest_within": 1.5
+    },
+    "deep-squat": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "deep-rise": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "bilateral-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "alternating-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "chest-beat": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "overhead-wave": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "arm-display": {
+     "tempos": [
+      0.5,
+      1.0,
+      2.0
+     ],
+     "fastest_within": 2.0
+    },
+    "knee-bounce": {
+     "tempos": [
+      1.5,
+      2.5,
+      3.5
+     ],
+     "fastest_within": 3.5
+    },
+    "side-sway": {
+     "tempos": [
+      0.75,
+      1.5,
+      2.5
+     ],
+     "fastest_within": 2.5
+    },
+    "quick-crouch": {
+     "tempos": [
+      1.6666666666666667,
+      2.857142857142857,
+      5.0
+     ],
+     "fastest_within": 5.0
+    },
+    "hop": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": null
+    },
+    "turn": {
+     "tempos": [
+      30.0,
+      60.0
+     ],
+     "fastest_within": 60.0
+    },
+    "march": {
+     "tempos": [
+      2.0,
+      3.0303030303030303
+     ],
+     "fastest_within": null
+    }
+   },
+   "peak_speed_rad_s": 25.87,
+   "grades": {
+    "motor_line": 4.73,
+    "heat": 3.92,
+    "overload": 4.11,
+    "joint": 3.92
+   },
+   "robot_mass_kg": 4.579
+  },
+  "ankle_pitch": {
+   "tape_beyond_share": 0.0001,
+   "tape_rms_over_rated": 0.262,
+   "worst_motion": "forward-walk-x1.1",
+   "worst_motion_rms_over_rated": 0.465,
+   "target_motions_past_line": [],
+   "stress_motions_past_line": [
+    [
+     "hop-2cm",
+     0.031
+    ],
+    [
+     "hop-4cm",
+     0.031
+    ]
+   ],
+   "stress_fastest_within": {
+    "forward-walk": {
+     "tempos": [
+      1.0,
+      1.25,
+      1.5
+     ],
+     "fastest_within": 1.5
+    },
+    "deep-squat": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "deep-rise": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "bilateral-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "alternating-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "chest-beat": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "overhead-wave": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "arm-display": {
+     "tempos": [
+      0.5,
+      1.0,
+      2.0
+     ],
+     "fastest_within": 2.0
+    },
+    "knee-bounce": {
+     "tempos": [
+      1.5,
+      2.5,
+      3.5
+     ],
+     "fastest_within": 3.5
+    },
+    "side-sway": {
+     "tempos": [
+      0.75,
+      1.5,
+      2.5
+     ],
+     "fastest_within": 2.5
+    },
+    "quick-crouch": {
+     "tempos": [
+      1.6666666666666667,
+      2.857142857142857,
+      5.0
+     ],
+     "fastest_within": 5.0
+    },
+    "hop": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 1.0
+    },
+    "turn": {
+     "tempos": [
+      30.0,
+      60.0
+     ],
+     "fastest_within": 60.0
+    },
+    "march": {
+     "tempos": [
+      2.0,
+      3.0303030303030303
+     ],
+     "fastest_within": 3.0303030303030303
+    }
+   },
+   "peak_speed_rad_s": 14.5,
+   "grades": {
+    "motor_line": 4.98,
+    "heat": 3.86,
+    "overload": 4.09,
+    "joint": 3.86
+   },
+   "robot_mass_kg": 4.579
+  },
+  "hip_roll": {
+   "tape_beyond_share": 0.0002,
+   "tape_rms_over_rated": 0.389,
+   "worst_motion": "side-shuffle-0.8s",
+   "worst_motion_rms_over_rated": 0.872,
+   "target_motions_past_line": [],
+   "stress_motions_past_line": [
+    [
+     "side-sway-2.5hz",
+     0.192
+    ]
+   ],
+   "stress_fastest_within": {
+    "forward-walk": {
+     "tempos": [
+      1.0,
+      1.25,
+      1.5
+     ],
+     "fastest_within": 1.5
+    },
+    "deep-squat": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "deep-rise": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "bilateral-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "alternating-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "chest-beat": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "overhead-wave": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "arm-display": {
+     "tempos": [
+      0.5,
+      1.0,
+      2.0
+     ],
+     "fastest_within": 2.0
+    },
+    "knee-bounce": {
+     "tempos": [
+      1.5,
+      2.5,
+      3.5
+     ],
+     "fastest_within": 3.5
+    },
+    "side-sway": {
+     "tempos": [
+      0.75,
+      1.5,
+      2.5
+     ],
+     "fastest_within": 1.5
+    },
+    "quick-crouch": {
+     "tempos": [
+      1.6666666666666667,
+      2.857142857142857,
+      5.0
+     ],
+     "fastest_within": 5.0
+    },
+    "hop": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "turn": {
+     "tempos": [
+      30.0,
+      60.0
+     ],
+     "fastest_within": 60.0
+    },
+    "march": {
+     "tempos": [
+      2.0,
+      3.0303030303030303
+     ],
+     "fastest_within": 3.0303030303030303
+    }
+   },
+   "peak_speed_rad_s": 6.06,
+   "grades": {
+    "motor_line": 4.97,
+    "heat": 3.4,
+    "overload": 3.43,
+    "joint": 3.4
+   },
+   "robot_mass_kg": 4.579
+  },
+  "hip_yaw": {
+   "tape_beyond_share": 0.0004,
+   "tape_rms_over_rated": 0.165,
+   "worst_motion": "forward-walk-x1.1",
+   "worst_motion_rms_over_rated": 0.782,
+   "target_motions_past_line": [
+    [
+     "forward-walk-x1.1",
+     0.022
+    ]
+   ],
+   "stress_motions_past_line": [
+    [
+     "forward-walk-x1.5",
+     0.075
+    ],
+    [
+     "forward-walk-x1.25",
+     0.047
+    ]
+   ],
+   "stress_fastest_within": {
+    "forward-walk": {
+     "tempos": [
+      1.0,
+      1.25,
+      1.5
+     ],
+     "fastest_within": 1.0
+    },
+    "deep-squat": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "deep-rise": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "bilateral-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "alternating-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "chest-beat": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "overhead-wave": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "arm-display": {
+     "tempos": [
+      0.5,
+      1.0,
+      2.0
+     ],
+     "fastest_within": 2.0
+    },
+    "knee-bounce": {
+     "tempos": [
+      1.5,
+      2.5,
+      3.5
+     ],
+     "fastest_within": 3.5
+    },
+    "side-sway": {
+     "tempos": [
+      0.75,
+      1.5,
+      2.5
+     ],
+     "fastest_within": 2.5
+    },
+    "quick-crouch": {
+     "tempos": [
+      1.6666666666666667,
+      2.857142857142857,
+      5.0
+     ],
+     "fastest_within": 5.0
+    },
+    "hop": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "turn": {
+     "tempos": [
+      30.0,
+      60.0
+     ],
+     "fastest_within": 60.0
+    },
+    "march": {
+     "tempos": [
+      2.0,
+      3.0303030303030303
+     ],
+     "fastest_within": 3.0303030303030303
+    }
+   },
+   "peak_speed_rad_s": 5.48,
+   "grades": {
+    "motor_line": 4.94,
+    "heat": 4.24,
+    "overload": 3.56,
+    "joint": 3.56
+   },
+   "robot_mass_kg": 4.579
+  },
+  "ankle_roll": {
+   "tape_beyond_share": 0.0,
+   "tape_rms_over_rated": 0.279,
+   "worst_motion": "forward-walk-x1.1",
+   "worst_motion_rms_over_rated": 0.646,
+   "target_motions_past_line": [],
+   "stress_motions_past_line": [
+    [
+     "side-sway-2.5hz",
+     0.087
+    ]
+   ],
+   "stress_fastest_within": {
+    "forward-walk": {
+     "tempos": [
+      1.0,
+      1.25,
+      1.5
+     ],
+     "fastest_within": 1.5
+    },
+    "deep-squat": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "deep-rise": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "bilateral-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "alternating-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "chest-beat": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "overhead-wave": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "arm-display": {
+     "tempos": [
+      0.5,
+      1.0,
+      2.0
+     ],
+     "fastest_within": 2.0
+    },
+    "knee-bounce": {
+     "tempos": [
+      1.5,
+      2.5,
+      3.5
+     ],
+     "fastest_within": 3.5
+    },
+    "side-sway": {
+     "tempos": [
+      0.75,
+      1.5,
+      2.5
+     ],
+     "fastest_within": 1.5
+    },
+    "quick-crouch": {
+     "tempos": [
+      1.6666666666666667,
+      2.857142857142857,
+      5.0
+     ],
+     "fastest_within": 5.0
+    },
+    "hop": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "turn": {
+     "tempos": [
+      30.0,
+      60.0
+     ],
+     "fastest_within": 60.0
+    },
+    "march": {
+     "tempos": [
+      2.0,
+      3.0303030303030303
+     ],
+     "fastest_within": 3.0303030303030303
+    }
+   },
+   "peak_speed_rad_s": 3.66,
+   "grades": {
+    "motor_line": 5.0,
+    "heat": 3.79,
+    "overload": 3.78,
+    "joint": 3.78
+   },
+   "robot_mass_kg": 4.579
+  },
+  "shoulder_pitch": {
+   "tape_beyond_share": 0.0009,
+   "tape_rms_over_rated": 0.262,
+   "worst_motion": "side-rock-reach-0.5hz",
+   "worst_motion_rms_over_rated": 0.651,
+   "target_motions_past_line": [],
+   "stress_motions_past_line": [
+    [
+     "arm-display-2hz",
+     0.249
+    ]
+   ],
+   "stress_fastest_within": {
+    "forward-walk": {
+     "tempos": [
+      1.0,
+      1.25,
+      1.5
+     ],
+     "fastest_within": 1.5
+    },
+    "deep-squat": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "deep-rise": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "bilateral-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "alternating-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "chest-beat": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "overhead-wave": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "arm-display": {
+     "tempos": [
+      0.5,
+      1.0,
+      2.0
+     ],
+     "fastest_within": 1.0
+    },
+    "knee-bounce": {
+     "tempos": [
+      1.5,
+      2.5,
+      3.5
+     ],
+     "fastest_within": 3.5
+    },
+    "side-sway": {
+     "tempos": [
+      0.75,
+      1.5,
+      2.5
+     ],
+     "fastest_within": 2.5
+    },
+    "quick-crouch": {
+     "tempos": [
+      1.6666666666666667,
+      2.857142857142857,
+      5.0
+     ],
+     "fastest_within": 5.0
+    },
+    "hop": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "turn": {
+     "tempos": [
+      30.0,
+      60.0
+     ],
+     "fastest_within": 60.0
+    },
+    "march": {
+     "tempos": [
+      2.0,
+      3.0303030303030303
+     ],
+     "fastest_within": 3.0303030303030303
+    }
+   },
+   "peak_speed_rad_s": 12.05,
+   "grades": {
+    "motor_line": 4.85,
+    "heat": 3.86,
+    "overload": 3.77,
+    "joint": 3.77
+   },
+   "robot_mass_kg": 4.579
+  },
+  "shoulder_roll": {
+   "tape_beyond_share": 0.0,
+   "tape_rms_over_rated": 0.169,
+   "worst_motion": "overhead-wave-2.5hz",
+   "worst_motion_rms_over_rated": 0.663,
+   "target_motions_past_line": [],
+   "stress_motions_past_line": [
+    [
+     "overhead-wave-3hz",
+     0.088
+    ]
+   ],
+   "stress_fastest_within": {
+    "forward-walk": {
+     "tempos": [
+      1.0,
+      1.25,
+      1.5
+     ],
+     "fastest_within": 1.5
+    },
+    "deep-squat": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "deep-rise": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "bilateral-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "alternating-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "chest-beat": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "overhead-wave": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 2.0
+    },
+    "arm-display": {
+     "tempos": [
+      0.5,
+      1.0,
+      2.0
+     ],
+     "fastest_within": 2.0
+    },
+    "knee-bounce": {
+     "tempos": [
+      1.5,
+      2.5,
+      3.5
+     ],
+     "fastest_within": 3.5
+    },
+    "side-sway": {
+     "tempos": [
+      0.75,
+      1.5,
+      2.5
+     ],
+     "fastest_within": 2.5
+    },
+    "quick-crouch": {
+     "tempos": [
+      1.6666666666666667,
+      2.857142857142857,
+      5.0
+     ],
+     "fastest_within": 5.0
+    },
+    "hop": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "turn": {
+     "tempos": [
+      30.0,
+      60.0
+     ],
+     "fastest_within": 60.0
+    },
+    "march": {
+     "tempos": [
+      2.0,
+      3.0303030303030303
+     ],
+     "fastest_within": 3.0303030303030303
+    }
+   },
+   "peak_speed_rad_s": 6.57,
+   "grades": {
+    "motor_line": 5.0,
+    "heat": 4.23,
+    "overload": 3.75,
+    "joint": 3.75
+   },
+   "robot_mass_kg": 4.579
+  },
+  "shoulder_yaw": {
+   "tape_beyond_share": 0.0,
+   "tape_rms_over_rated": 0.167,
+   "worst_motion": "excited-beat-bounce-2.5hz",
+   "worst_motion_rms_over_rated": 0.666,
+   "target_motions_past_line": [],
+   "stress_motions_past_line": [
+    [
+     "chest-beat-3hz",
+     0.109
+    ]
+   ],
+   "stress_fastest_within": {
+    "forward-walk": {
+     "tempos": [
+      1.0,
+      1.25,
+      1.5
+     ],
+     "fastest_within": 1.5
+    },
+    "deep-squat": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "deep-rise": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "bilateral-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "alternating-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "chest-beat": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 2.0
+    },
+    "overhead-wave": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "arm-display": {
+     "tempos": [
+      0.5,
+      1.0,
+      2.0
+     ],
+     "fastest_within": 2.0
+    },
+    "knee-bounce": {
+     "tempos": [
+      1.5,
+      2.5,
+      3.5
+     ],
+     "fastest_within": 3.5
+    },
+    "side-sway": {
+     "tempos": [
+      0.75,
+      1.5,
+      2.5
+     ],
+     "fastest_within": 2.5
+    },
+    "quick-crouch": {
+     "tempos": [
+      1.6666666666666667,
+      2.857142857142857,
+      5.0
+     ],
+     "fastest_within": 5.0
+    },
+    "hop": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "turn": {
+     "tempos": [
+      30.0,
+      60.0
+     ],
+     "fastest_within": 60.0
+    },
+    "march": {
+     "tempos": [
+      2.0,
+      3.0303030303030303
+     ],
+     "fastest_within": 3.0303030303030303
+    }
+   },
+   "peak_speed_rad_s": 7.23,
+   "grades": {
+    "motor_line": 5.0,
+    "heat": 4.24,
+    "overload": 3.75,
+    "joint": 3.75
+   },
+   "robot_mass_kg": 4.579
+  },
+  "elbow": {
+   "tape_beyond_share": 0.0007,
+   "tape_rms_over_rated": 0.24,
+   "worst_motion": "knuckle-walk-0.8s",
+   "worst_motion_rms_over_rated": 0.668,
+   "target_motions_past_line": [
+    [
+     "knuckle-walk-0.8s",
+     0.047
+    ]
+   ],
+   "stress_motions_past_line": [
+    [
+     "overhead-wave-3hz",
+     0.055
+    ]
+   ],
+   "stress_fastest_within": {
+    "forward-walk": {
+     "tempos": [
+      1.0,
+      1.25,
+      1.5
+     ],
+     "fastest_within": 1.5
+    },
+    "deep-squat": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "deep-rise": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "bilateral-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "alternating-arms": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "chest-beat": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 3.0
+    },
+    "overhead-wave": {
+     "tempos": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "fastest_within": 2.0
+    },
+    "arm-display": {
+     "tempos": [
+      0.5,
+      1.0,
+      2.0
+     ],
+     "fastest_within": 2.0
+    },
+    "knee-bounce": {
+     "tempos": [
+      1.5,
+      2.5,
+      3.5
+     ],
+     "fastest_within": 3.5
+    },
+    "side-sway": {
+     "tempos": [
+      0.75,
+      1.5,
+      2.5
+     ],
+     "fastest_within": 2.5
+    },
+    "quick-crouch": {
+     "tempos": [
+      1.6666666666666667,
+      2.857142857142857,
+      5.0
+     ],
+     "fastest_within": 5.0
+    },
+    "hop": {
+     "tempos": [
+      1.0,
+      2.0,
+      4.0
+     ],
+     "fastest_within": 4.0
+    },
+    "turn": {
+     "tempos": [
+      30.0,
+      60.0
+     ],
+     "fastest_within": 60.0
+    },
+    "march": {
+     "tempos": [
+      2.0,
+      3.0303030303030303
+     ],
+     "fastest_within": 3.0303030303030303
+    }
+   },
+   "peak_speed_rad_s": 6.66,
+   "grades": {
+    "motor_line": 4.89,
+    "heat": 3.94,
+    "overload": 3.74,
+    "joint": 3.74
+   },
+   "robot_mass_kg": 4.579
+  }
+ },
+ "swaps": {
+  "hip_pitch": {
+   "allocation": "tier3-rs05-hip_pitch",
+   "rs05": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.253,
+    "worst_motion": "crouch-scan-0.5hz",
+    "worst_motion_rms_over_rated": 0.461,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 11.37,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 3.89,
+     "overload": 4.09,
+     "joint": 3.89
+    },
+    "robot_mass_kg": 4.713
+   },
+   "locked": {
+    "tape_beyond_share": 0.0004,
+    "tape_rms_over_rated": 0.323,
+    "worst_motion": "crouch-scan-0.5hz",
+    "worst_motion_rms_over_rated": 0.56,
+    "target_motions_past_line": [
+     [
+      "quick-crouch-0.27s",
+      0.027
+     ]
+    ],
+    "stress_motions_past_line": [
+     [
+      "knee-bounce-3.5hz",
+      0.161
+     ],
+     [
+      "hop-4cm",
+      0.077
+     ],
+     [
+      "hop-2cm",
+      0.066
+     ],
+     [
+      "quick-crouch-0.2s",
+      0.057
+     ],
+     [
+      "hop-1cm",
+      0.036
+     ],
+     [
+      "march-0.33s",
+      0.022
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 2.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 2.857142857142857
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": null
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 2.0
+     }
+    },
+    "peak_speed_rad_s": 11.37,
+    "grades": {
+     "motor_line": 4.94,
+     "heat": 3.63,
+     "overload": 3.92,
+     "joint": 3.63
+    },
+    "robot_mass_kg": 4.579
+   },
+   "gain": {
+    "grade": 0.26,
+    "target_motions_freed": 1,
+    "stress_motions_freed": 6
+   },
+   "cost": {
+    "mass_g_per_side": 67,
+    "robot_mass_kg": 4.713,
+    "worst_other_joint": "hip_roll",
+    "worst_other_d_rms_over_rated": 0.009
+   },
+   "others": {
+    "knee": {
+     "d_beyond_share": -0.0,
+     "d_rms_over_rated": 0.008
+    },
+    "ankle_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": -0.001
+    },
+    "hip_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.009
+    },
+    "hip_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.001
+    },
+    "ankle_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.002
+    },
+    "shoulder_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": -0.0
+    },
+    "shoulder_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": -0.0
+    },
+    "shoulder_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.0
+    },
+    "elbow": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": -0.0
+    }
+   }
+  },
+  "knee": {
+   "allocation": "tier3-rs05-knee",
+   "rs05": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.189,
+    "worst_motion": "forward-walk-x1.1",
+    "worst_motion_rms_over_rated": 0.328,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 25.87,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.15,
+     "overload": 4.34,
+     "joint": 4.15
+    },
+    "robot_mass_kg": 4.713
+   },
+   "locked": {
+    "tape_beyond_share": 0.0016,
+    "tape_rms_over_rated": 0.247,
+    "worst_motion": "forward-walk-x1.1",
+    "worst_motion_rms_over_rated": 0.45,
+    "target_motions_past_line": [
+     [
+      "march-0.5s",
+      0.03
+     ],
+     [
+      "side-shuffle-0.4s",
+      0.028
+     ]
+    ],
+    "stress_motions_past_line": [
+     [
+      "march-0.33s",
+      0.094
+     ],
+     [
+      "hop-4cm",
+      0.084
+     ],
+     [
+      "hop-2cm",
+      0.078
+     ],
+     [
+      "hop-1cm",
+      0.064
+     ],
+     [
+      "march-0.5s",
+      0.03
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": null
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": null
+     }
+    },
+    "peak_speed_rad_s": 25.87,
+    "grades": {
+     "motor_line": 4.73,
+     "heat": 3.92,
+     "overload": 4.11,
+     "joint": 3.92
+    },
+    "robot_mass_kg": 4.579
+   },
+   "gain": {
+    "grade": 0.23,
+    "target_motions_freed": 2,
+    "stress_motions_freed": 5
+   },
+   "cost": {
+    "mass_g_per_side": 67,
+    "robot_mass_kg": 4.713,
+    "worst_other_joint": "hip_roll",
+    "worst_other_d_rms_over_rated": 0.009
+   },
+   "others": {
+    "hip_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": -0.0
+    },
+    "ankle_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.007
+    },
+    "hip_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.009
+    },
+    "hip_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.002
+    },
+    "ankle_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.006
+    },
+    "shoulder_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": -0.0
+    },
+    "shoulder_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": -0.0
+    },
+    "shoulder_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.0
+    },
+    "elbow": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.0
+    }
+   }
+  },
+  "ankle_pitch": {
+   "allocation": "tier3-rs05-ankle_pitch",
+   "rs05": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.208,
+    "worst_motion": "knuckle-drop-0.45s",
+    "worst_motion_rms_over_rated": 0.357,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 14.5,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.07,
+     "overload": 4.28,
+     "joint": 4.07
+    },
+    "robot_mass_kg": 4.713
+   },
+   "locked": {
+    "tape_beyond_share": 0.0001,
+    "tape_rms_over_rated": 0.262,
+    "worst_motion": "forward-walk-x1.1",
+    "worst_motion_rms_over_rated": 0.465,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "hop-2cm",
+      0.031
+     ],
+     [
+      "hop-4cm",
+      0.031
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 1.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 14.5,
+    "grades": {
+     "motor_line": 4.98,
+     "heat": 3.86,
+     "overload": 4.09,
+     "joint": 3.86
+    },
+    "robot_mass_kg": 4.579
+   },
+   "gain": {
+    "grade": 0.21,
+    "target_motions_freed": 0,
+    "stress_motions_freed": 2
+   },
+   "cost": {
+    "mass_g_per_side": 67,
+    "robot_mass_kg": 4.713,
+    "worst_other_joint": "hip_roll",
+    "worst_other_d_rms_over_rated": 0.009
+   },
+   "others": {
+    "hip_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.001
+    },
+    "knee": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.002
+    },
+    "hip_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.009
+    },
+    "hip_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.001
+    },
+    "ankle_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.007
+    },
+    "shoulder_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": -0.0
+    },
+    "shoulder_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": -0.0
+    },
+    "shoulder_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.0
+    },
+    "elbow": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": -0.0
+    }
+   }
+  },
+  "hip_roll": {
+   "allocation": "tier3-rs05-hip_roll",
+   "rs05": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.386,
+    "worst_motion": "side-shuffle-0.8s",
+    "worst_motion_rms_over_rated": 0.909,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.06,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 3.41,
+     "overload": 3.37,
+     "joint": 3.37
+    },
+    "robot_mass_kg": 4.812
+   },
+   "locked": {
+    "tape_beyond_share": 0.0002,
+    "tape_rms_over_rated": 0.389,
+    "worst_motion": "side-shuffle-0.8s",
+    "worst_motion_rms_over_rated": 0.872,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "side-sway-2.5hz",
+      0.192
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 1.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.06,
+    "grades": {
+     "motor_line": 4.97,
+     "heat": 3.4,
+     "overload": 3.43,
+     "joint": 3.4
+    },
+    "robot_mass_kg": 4.579
+   },
+   "gain": {
+    "grade": -0.03,
+    "target_motions_freed": 0,
+    "stress_motions_freed": 1
+   },
+   "cost": {
+    "mass_g_per_side": 116.5,
+    "robot_mass_kg": 4.812,
+    "worst_other_joint": "knee",
+    "worst_other_d_rms_over_rated": 0.013
+   },
+   "others": {
+    "hip_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.002
+    },
+    "knee": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.013
+    },
+    "ankle_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.001
+    },
+    "hip_yaw": {
+     "d_beyond_share": -0.0001,
+     "d_rms_over_rated": -0.01
+    },
+    "ankle_roll": {
+     "d_beyond_share": -0.0,
+     "d_rms_over_rated": -0.004
+    },
+    "shoulder_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.0
+    },
+    "shoulder_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.0
+    },
+    "shoulder_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.0
+    },
+    "elbow": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": -0.0
+    }
+   }
+  },
+  "hip_yaw": {
+   "allocation": "tier3-rs05-hip_yaw",
+   "rs05": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.057,
+    "worst_motion": "forward-walk-x1.1",
+    "worst_motion_rms_over_rated": 0.205,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 5.48,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.72,
+     "overload": 4.58,
+     "joint": 4.58
+    },
+    "robot_mass_kg": 4.851
+   },
+   "locked": {
+    "tape_beyond_share": 0.0004,
+    "tape_rms_over_rated": 0.165,
+    "worst_motion": "forward-walk-x1.1",
+    "worst_motion_rms_over_rated": 0.782,
+    "target_motions_past_line": [
+     [
+      "forward-walk-x1.1",
+      0.022
+     ]
+    ],
+    "stress_motions_past_line": [
+     [
+      "forward-walk-x1.5",
+      0.075
+     ],
+     [
+      "forward-walk-x1.25",
+      0.047
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.0
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 5.48,
+    "grades": {
+     "motor_line": 4.94,
+     "heat": 4.24,
+     "overload": 3.56,
+     "joint": 3.56
+    },
+    "robot_mass_kg": 4.579
+   },
+   "gain": {
+    "grade": 1.02,
+    "target_motions_freed": 1,
+    "stress_motions_freed": 2
+   },
+   "cost": {
+    "mass_g_per_side": 136,
+    "robot_mass_kg": 4.851,
+    "worst_other_joint": "knee",
+    "worst_other_d_rms_over_rated": 0.016
+   },
+   "others": {
+    "hip_pitch": {
+     "d_beyond_share": 0.0001,
+     "d_rms_over_rated": 0.011
+    },
+    "knee": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.016
+    },
+    "ankle_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.006
+    },
+    "hip_roll": {
+     "d_beyond_share": -0.0001,
+     "d_rms_over_rated": 0.014
+    },
+    "ankle_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.003
+    },
+    "shoulder_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.0
+    },
+    "shoulder_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": -0.0
+    },
+    "shoulder_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.0
+    },
+    "elbow": {
+     "d_beyond_share": -0.0,
+     "d_rms_over_rated": 0.001
+    }
+   }
+  },
+  "ankle_roll": {
+   "allocation": "tier3-rs05-ankle_roll",
+   "rs05": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.179,
+    "worst_motion": "side-shuffle-0.8s",
+    "worst_motion_rms_over_rated": 0.404,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 3.66,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.19,
+     "overload": 4.2,
+     "joint": 4.19
+    },
+    "robot_mass_kg": 4.851
+   },
+   "locked": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.279,
+    "worst_motion": "forward-walk-x1.1",
+    "worst_motion_rms_over_rated": 0.646,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "side-sway-2.5hz",
+      0.087
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 1.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 3.66,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 3.79,
+     "overload": 3.78,
+     "joint": 3.78
+    },
+    "robot_mass_kg": 4.579
+   },
+   "gain": {
+    "grade": 0.41,
+    "target_motions_freed": 0,
+    "stress_motions_freed": 1
+   },
+   "cost": {
+    "mass_g_per_side": 136,
+    "robot_mass_kg": 4.851,
+    "worst_other_joint": "hip_roll",
+    "worst_other_d_rms_over_rated": 0.018
+   },
+   "others": {
+    "hip_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.002
+    },
+    "knee": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.002
+    },
+    "ankle_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.001
+    },
+    "hip_roll": {
+     "d_beyond_share": -0.0,
+     "d_rms_over_rated": 0.018
+    },
+    "hip_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.002
+    },
+    "shoulder_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": -0.0
+    },
+    "shoulder_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": -0.0
+    },
+    "shoulder_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.0
+    },
+    "elbow": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.0
+    }
+   }
+  },
+  "shoulder_pitch": {
+   "allocation": "tier3-rs05-shoulder_pitch",
+   "rs05": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.121,
+    "worst_motion": "side-rock-reach-0.5hz",
+    "worst_motion_rms_over_rated": 0.229,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 12.05,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.43,
+     "overload": 4.53,
+     "joint": 4.43
+    },
+    "robot_mass_kg": 4.812
+   },
+   "locked": {
+    "tape_beyond_share": 0.0009,
+    "tape_rms_over_rated": 0.262,
+    "worst_motion": "side-rock-reach-0.5hz",
+    "worst_motion_rms_over_rated": 0.651,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "arm-display-2hz",
+      0.249
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 1.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 12.05,
+    "grades": {
+     "motor_line": 4.85,
+     "heat": 3.86,
+     "overload": 3.77,
+     "joint": 3.77
+    },
+    "robot_mass_kg": 4.579
+   },
+   "gain": {
+    "grade": 0.66,
+    "target_motions_freed": 0,
+    "stress_motions_freed": 1
+   },
+   "cost": {
+    "mass_g_per_side": 116.5,
+    "robot_mass_kg": 4.812,
+    "worst_other_joint": "hip_pitch",
+    "worst_other_d_rms_over_rated": 0.02
+   },
+   "others": {
+    "hip_pitch": {
+     "d_beyond_share": 0.0003,
+     "d_rms_over_rated": 0.02
+    },
+    "knee": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.017
+    },
+    "ankle_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.012
+    },
+    "hip_roll": {
+     "d_beyond_share": -0.0,
+     "d_rms_over_rated": 0.013
+    },
+    "hip_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.002
+    },
+    "ankle_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.002
+    },
+    "shoulder_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.0
+    },
+    "shoulder_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": -0.0
+    },
+    "elbow": {
+     "d_beyond_share": -0.0001,
+     "d_rms_over_rated": -0.005
+    }
+   }
+  },
+  "shoulder_roll": {
+   "allocation": "tier3-rs05-shoulder_roll",
+   "rs05": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.109,
+    "worst_motion": "overhead-wave-2.5hz",
+    "worst_motion_rms_over_rated": 0.242,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.57,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.49,
+     "overload": 4.5,
+     "joint": 4.49
+    },
+    "robot_mass_kg": 4.812
+   },
+   "locked": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.169,
+    "worst_motion": "overhead-wave-2.5hz",
+    "worst_motion_rms_over_rated": 0.663,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "overhead-wave-3hz",
+      0.088
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 2.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.57,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.23,
+     "overload": 3.75,
+     "joint": 3.75
+    },
+    "robot_mass_kg": 4.579
+   },
+   "gain": {
+    "grade": 0.74,
+    "target_motions_freed": 0,
+    "stress_motions_freed": 1
+   },
+   "cost": {
+    "mass_g_per_side": 116.5,
+    "robot_mass_kg": 4.812,
+    "worst_other_joint": "hip_pitch",
+    "worst_other_d_rms_over_rated": 0.022
+   },
+   "others": {
+    "hip_pitch": {
+     "d_beyond_share": 0.0003,
+     "d_rms_over_rated": 0.022
+    },
+    "knee": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.015
+    },
+    "ankle_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.015
+    },
+    "hip_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.013
+    },
+    "hip_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.001
+    },
+    "ankle_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.001
+    },
+    "shoulder_pitch": {
+     "d_beyond_share": -0.0,
+     "d_rms_over_rated": 0.001
+    },
+    "shoulder_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.0
+    },
+    "elbow": {
+     "d_beyond_share": -0.0,
+     "d_rms_over_rated": 0.002
+    }
+   }
+  },
+  "shoulder_yaw": {
+   "allocation": "tier3-rs05-shoulder_yaw",
+   "rs05": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.027,
+    "worst_motion": "excited-beat-bounce-2.5hz",
+    "worst_motion_rms_over_rated": 0.09,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 7.23,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.87,
+     "overload": 4.81,
+     "joint": 4.81
+    },
+    "robot_mass_kg": 4.812
+   },
+   "locked": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.167,
+    "worst_motion": "excited-beat-bounce-2.5hz",
+    "worst_motion_rms_over_rated": 0.666,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "chest-beat-3hz",
+      0.109
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 2.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 7.23,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.24,
+     "overload": 3.75,
+     "joint": 3.75
+    },
+    "robot_mass_kg": 4.579
+   },
+   "gain": {
+    "grade": 1.06,
+    "target_motions_freed": 0,
+    "stress_motions_freed": 1
+   },
+   "cost": {
+    "mass_g_per_side": 116.5,
+    "robot_mass_kg": 4.812,
+    "worst_other_joint": "hip_pitch",
+    "worst_other_d_rms_over_rated": 0.026
+   },
+   "others": {
+    "hip_pitch": {
+     "d_beyond_share": 0.0002,
+     "d_rms_over_rated": 0.026
+    },
+    "knee": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.006
+    },
+    "ankle_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.02
+    },
+    "hip_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.014
+    },
+    "hip_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.003
+    },
+    "ankle_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.002
+    },
+    "shoulder_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.006
+    },
+    "shoulder_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.013
+    },
+    "elbow": {
+     "d_beyond_share": -0.0,
+     "d_rms_over_rated": 0.002
+    }
+   }
+  },
+  "elbow": {
+   "allocation": "tier3-rs05-elbow",
+   "rs05": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.085,
+    "worst_motion": "knuckle-walk-2s",
+    "worst_motion_rms_over_rated": 0.163,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.66,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.59,
+     "overload": 4.66,
+     "joint": 4.59
+    },
+    "robot_mass_kg": 4.812
+   },
+   "locked": {
+    "tape_beyond_share": 0.0007,
+    "tape_rms_over_rated": 0.24,
+    "worst_motion": "knuckle-walk-0.8s",
+    "worst_motion_rms_over_rated": 0.668,
+    "target_motions_past_line": [
+     [
+      "knuckle-walk-0.8s",
+      0.047
+     ]
+    ],
+    "stress_motions_past_line": [
+     [
+      "overhead-wave-3hz",
+      0.055
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 2.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.66,
+    "grades": {
+     "motor_line": 4.89,
+     "heat": 3.94,
+     "overload": 3.74,
+     "joint": 3.74
+    },
+    "robot_mass_kg": 4.579
+   },
+   "gain": {
+    "grade": 0.85,
+    "target_motions_freed": 1,
+    "stress_motions_freed": 1
+   },
+   "cost": {
+    "mass_g_per_side": 116.5,
+    "robot_mass_kg": 4.812,
+    "worst_other_joint": "shoulder_roll",
+    "worst_other_d_rms_over_rated": 0.031
+   },
+   "others": {
+    "hip_pitch": {
+     "d_beyond_share": 0.0002,
+     "d_rms_over_rated": 0.027
+    },
+    "knee": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.001
+    },
+    "ankle_pitch": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.02
+    },
+    "hip_roll": {
+     "d_beyond_share": -0.0,
+     "d_rms_over_rated": 0.016
+    },
+    "hip_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.003
+    },
+    "ankle_roll": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.003
+    },
+    "shoulder_pitch": {
+     "d_beyond_share": 0.0001,
+     "d_rms_over_rated": 0.015
+    },
+    "shoulder_roll": {
+     "d_beyond_share": 0.0004,
+     "d_rms_over_rated": 0.031
+    },
+    "shoulder_yaw": {
+     "d_beyond_share": 0.0,
+     "d_rms_over_rated": 0.0
+    }
+   }
+  }
+ },
+ "combos": {
+  "tier3-rs05-hip-knee": {
+   "hip_pitch": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.253,
+    "worst_motion": "crouch-scan-0.5hz",
+    "worst_motion_rms_over_rated": 0.46,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 11.37,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 3.89,
+     "overload": 4.1,
+     "joint": 3.89
+    },
+    "robot_mass_kg": 4.847
+   },
+   "knee": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.196,
+    "worst_motion": "deep-squat-x3",
+    "worst_motion_rms_over_rated": 0.327,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 25.87,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.12,
+     "overload": 4.34,
+     "joint": 4.12
+    },
+    "robot_mass_kg": 4.847
+   },
+   "ankle_pitch": {
+    "tape_beyond_share": 0.0001,
+    "tape_rms_over_rated": 0.268,
+    "worst_motion": "forward-walk-x1.1",
+    "worst_motion_rms_over_rated": 0.472,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "hop-2cm",
+      0.031
+     ],
+     [
+      "hop-4cm",
+      0.031
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 1.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 14.5,
+    "grades": {
+     "motor_line": 4.98,
+     "heat": 3.83,
+     "overload": 4.08,
+     "joint": 3.83
+    },
+    "robot_mass_kg": 4.847
+   },
+   "hip_roll": {
+    "tape_beyond_share": 0.0002,
+    "tape_rms_over_rated": 0.406,
+    "worst_motion": "side-shuffle-0.8s",
+    "worst_motion_rms_over_rated": 0.914,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "side-sway-2.5hz",
+      0.198
+     ],
+     [
+      "forward-walk-x1.5",
+      0.022
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.25
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 1.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.06,
+    "grades": {
+     "motor_line": 4.97,
+     "heat": 3.34,
+     "overload": 3.37,
+     "joint": 3.34
+    },
+    "robot_mass_kg": 4.847
+   },
+   "hip_yaw": {
+    "tape_beyond_share": 0.0004,
+    "tape_rms_over_rated": 0.167,
+    "worst_motion": "forward-walk-x1.1",
+    "worst_motion_rms_over_rated": 0.786,
+    "target_motions_past_line": [
+     [
+      "forward-walk-x1.1",
+      0.022
+     ]
+    ],
+    "stress_motions_past_line": [
+     [
+      "forward-walk-x1.5",
+      0.079
+     ],
+     [
+      "forward-walk-x1.25",
+      0.047
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.0
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 5.48,
+    "grades": {
+     "motor_line": 4.94,
+     "heat": 4.24,
+     "overload": 3.56,
+     "joint": 3.56
+    },
+    "robot_mass_kg": 4.847
+   },
+   "ankle_roll": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.286,
+    "worst_motion": "forward-walk-x1.1",
+    "worst_motion_rms_over_rated": 0.646,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "side-sway-2.5hz",
+      0.102
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 1.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 3.66,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 3.77,
+     "overload": 3.78,
+     "joint": 3.77
+    },
+    "robot_mass_kg": 4.847
+   },
+   "shoulder_pitch": {
+    "tape_beyond_share": 0.0009,
+    "tape_rms_over_rated": 0.262,
+    "worst_motion": "side-rock-reach-0.5hz",
+    "worst_motion_rms_over_rated": 0.651,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "arm-display-2hz",
+      0.249
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 1.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 12.05,
+    "grades": {
+     "motor_line": 4.85,
+     "heat": 3.86,
+     "overload": 3.77,
+     "joint": 3.77
+    },
+    "robot_mass_kg": 4.847
+   },
+   "shoulder_roll": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.169,
+    "worst_motion": "overhead-wave-2.5hz",
+    "worst_motion_rms_over_rated": 0.663,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "overhead-wave-3hz",
+      0.088
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 2.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.57,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.23,
+     "overload": 3.75,
+     "joint": 3.75
+    },
+    "robot_mass_kg": 4.847
+   },
+   "shoulder_yaw": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.167,
+    "worst_motion": "excited-beat-bounce-2.5hz",
+    "worst_motion_rms_over_rated": 0.666,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "chest-beat-3hz",
+      0.109
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 2.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 7.23,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.24,
+     "overload": 3.75,
+     "joint": 3.75
+    },
+    "robot_mass_kg": 4.847
+   },
+   "elbow": {
+    "tape_beyond_share": 0.0007,
+    "tape_rms_over_rated": 0.239,
+    "worst_motion": "knuckle-walk-0.8s",
+    "worst_motion_rms_over_rated": 0.668,
+    "target_motions_past_line": [
+     [
+      "knuckle-walk-0.8s",
+      0.047
+     ]
+    ],
+    "stress_motions_past_line": [
+     [
+      "overhead-wave-3hz",
+      0.055
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 2.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.66,
+    "grades": {
+     "motor_line": 4.89,
+     "heat": 3.94,
+     "overload": 3.74,
+     "joint": 3.74
+    },
+    "robot_mass_kg": 4.847
+   }
+  },
+  "tier3-rs05-legs": {
+   "hip_pitch": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.254,
+    "worst_motion": "crouch-scan-0.5hz",
+    "worst_motion_rms_over_rated": 0.459,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 11.37,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 3.89,
+     "overload": 4.1,
+     "joint": 3.89
+    },
+    "robot_mass_kg": 4.981
+   },
+   "knee": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.198,
+    "worst_motion": "forward-walk-x1.1",
+    "worst_motion_rms_over_rated": 0.329,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 25.87,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.11,
+     "overload": 4.34,
+     "joint": 4.11
+    },
+    "robot_mass_kg": 4.981
+   },
+   "ankle_pitch": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.213,
+    "worst_motion": "knuckle-drop-0.45s",
+    "worst_motion_rms_over_rated": 0.362,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 14.5,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.05,
+     "overload": 4.27,
+     "joint": 4.05
+    },
+    "robot_mass_kg": 4.981
+   },
+   "hip_roll": {
+    "tape_beyond_share": 0.0002,
+    "tape_rms_over_rated": 0.415,
+    "worst_motion": "side-shuffle-0.8s",
+    "worst_motion_rms_over_rated": 0.937,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "side-sway-2.5hz",
+      0.192
+     ],
+     [
+      "forward-walk-x1.5",
+      0.026
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.25
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 1.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.06,
+    "grades": {
+     "motor_line": 4.97,
+     "heat": 3.31,
+     "overload": 3.33,
+     "joint": 3.31
+    },
+    "robot_mass_kg": 4.981
+   },
+   "hip_yaw": {
+    "tape_beyond_share": 0.0004,
+    "tape_rms_over_rated": 0.169,
+    "worst_motion": "forward-walk-x1.1",
+    "worst_motion_rms_over_rated": 0.79,
+    "target_motions_past_line": [
+     [
+      "forward-walk-x1.1",
+      0.025
+     ]
+    ],
+    "stress_motions_past_line": [
+     [
+      "forward-walk-x1.5",
+      0.082
+     ],
+     [
+      "forward-walk-x1.25",
+      0.047
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.0
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 5.48,
+    "grades": {
+     "motor_line": 4.94,
+     "heat": 4.23,
+     "overload": 3.55,
+     "joint": 3.55
+    },
+    "robot_mass_kg": 4.981
+   },
+   "ankle_roll": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.293,
+    "worst_motion": "forward-walk-x1.1",
+    "worst_motion_rms_over_rated": 0.648,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "side-sway-2.5hz",
+      0.108
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 1.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 3.66,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 3.74,
+     "overload": 3.78,
+     "joint": 3.74
+    },
+    "robot_mass_kg": 4.981
+   },
+   "shoulder_pitch": {
+    "tape_beyond_share": 0.0009,
+    "tape_rms_over_rated": 0.262,
+    "worst_motion": "side-rock-reach-0.5hz",
+    "worst_motion_rms_over_rated": 0.651,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "arm-display-2hz",
+      0.249
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 1.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 12.05,
+    "grades": {
+     "motor_line": 4.85,
+     "heat": 3.86,
+     "overload": 3.77,
+     "joint": 3.77
+    },
+    "robot_mass_kg": 4.981
+   },
+   "shoulder_roll": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.169,
+    "worst_motion": "overhead-wave-2.5hz",
+    "worst_motion_rms_over_rated": 0.663,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "overhead-wave-3hz",
+      0.088
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 2.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.57,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.23,
+     "overload": 3.75,
+     "joint": 3.75
+    },
+    "robot_mass_kg": 4.981
+   },
+   "shoulder_yaw": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.167,
+    "worst_motion": "excited-beat-bounce-2.5hz",
+    "worst_motion_rms_over_rated": 0.666,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "chest-beat-3hz",
+      0.109
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 2.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 7.23,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.24,
+     "overload": 3.75,
+     "joint": 3.75
+    },
+    "robot_mass_kg": 4.981
+   },
+   "elbow": {
+    "tape_beyond_share": 0.0007,
+    "tape_rms_over_rated": 0.239,
+    "worst_motion": "knuckle-walk-0.8s",
+    "worst_motion_rms_over_rated": 0.668,
+    "target_motions_past_line": [
+     [
+      "knuckle-walk-0.8s",
+      0.047
+     ]
+    ],
+    "stress_motions_past_line": [
+     [
+      "overhead-wave-3hz",
+      0.055
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 2.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.66,
+    "grades": {
+     "motor_line": 4.89,
+     "heat": 3.94,
+     "overload": 3.74,
+     "joint": 3.74
+    },
+    "robot_mass_kg": 4.981
+   }
+  },
+  "tier3-rs05-legs-shoulder": {
+   "hip_pitch": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.271,
+    "worst_motion": "crouch-scan-0.5hz",
+    "worst_motion_rms_over_rated": 0.491,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 11.37,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 3.82,
+     "overload": 4.04,
+     "joint": 3.82
+    },
+    "robot_mass_kg": 5.214
+   },
+   "knee": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.212,
+    "worst_motion": "deep-squat-x3",
+    "worst_motion_rms_over_rated": 0.353,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 25.87,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.05,
+     "overload": 4.29,
+     "joint": 4.05
+    },
+    "robot_mass_kg": 5.214
+   },
+   "ankle_pitch": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.223,
+    "worst_motion": "knuckle-drop-0.45s",
+    "worst_motion_rms_over_rated": 0.393,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 14.5,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.01,
+     "overload": 4.22,
+     "joint": 4.01
+    },
+    "robot_mass_kg": 5.214
+   },
+   "hip_roll": {
+    "tape_beyond_share": 0.0002,
+    "tape_rms_over_rated": 0.427,
+    "worst_motion": "side-shuffle-0.8s",
+    "worst_motion_rms_over_rated": 0.968,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "side-sway-2.5hz",
+      0.198
+     ],
+     [
+      "forward-walk-x1.5",
+      0.03
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.25
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 1.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.06,
+    "grades": {
+     "motor_line": 4.97,
+     "heat": 3.27,
+     "overload": 3.29,
+     "joint": 3.27
+    },
+    "robot_mass_kg": 5.214
+   },
+   "hip_yaw": {
+    "tape_beyond_share": 0.0004,
+    "tape_rms_over_rated": 0.171,
+    "worst_motion": "forward-walk-x1.1",
+    "worst_motion_rms_over_rated": 0.79,
+    "target_motions_past_line": [
+     [
+      "forward-walk-x1.1",
+      0.028
+     ]
+    ],
+    "stress_motions_past_line": [
+     [
+      "forward-walk-x1.5",
+      0.082
+     ],
+     [
+      "forward-walk-x1.25",
+      0.05
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.0
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 5.48,
+    "grades": {
+     "motor_line": 4.93,
+     "heat": 4.22,
+     "overload": 3.55,
+     "joint": 3.55
+    },
+    "robot_mass_kg": 5.214
+   },
+   "ankle_roll": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.293,
+    "worst_motion": "forward-walk-x1.1",
+    "worst_motion_rms_over_rated": 0.661,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "side-sway-2.5hz",
+      0.108
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 1.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 3.66,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 3.74,
+     "overload": 3.75,
+     "joint": 3.74
+    },
+    "robot_mass_kg": 5.214
+   },
+   "shoulder_pitch": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.121,
+    "worst_motion": "side-rock-reach-0.5hz",
+    "worst_motion_rms_over_rated": 0.229,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 12.05,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.44,
+     "overload": 4.53,
+     "joint": 4.44
+    },
+    "robot_mass_kg": 5.214
+   },
+   "shoulder_roll": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.169,
+    "worst_motion": "overhead-wave-2.5hz",
+    "worst_motion_rms_over_rated": 0.663,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "overhead-wave-3hz",
+      0.088
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 2.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.57,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.23,
+     "overload": 3.75,
+     "joint": 3.75
+    },
+    "robot_mass_kg": 5.214
+   },
+   "shoulder_yaw": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.167,
+    "worst_motion": "excited-beat-bounce-2.5hz",
+    "worst_motion_rms_over_rated": 0.666,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [
+     [
+      "chest-beat-3hz",
+      0.109
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 2.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 7.23,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.24,
+     "overload": 3.75,
+     "joint": 3.75
+    },
+    "robot_mass_kg": 5.214
+   },
+   "elbow": {
+    "tape_beyond_share": 0.0005,
+    "tape_rms_over_rated": 0.234,
+    "worst_motion": "knuckle-walk-0.8s",
+    "worst_motion_rms_over_rated": 0.615,
+    "target_motions_past_line": [
+     [
+      "knuckle-walk-0.8s",
+      0.038
+     ]
+    ],
+    "stress_motions_past_line": [
+     [
+      "overhead-wave-3hz",
+      0.055
+     ]
+    ],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 2.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.66,
+    "grades": {
+     "motor_line": 4.91,
+     "heat": 3.96,
+     "overload": 3.83,
+     "joint": 3.83
+    },
+    "robot_mass_kg": 5.214
+   }
+  }
+ }
+}

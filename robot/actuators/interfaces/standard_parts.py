@@ -110,8 +110,8 @@ CANDIDATES = {
         tiers=["candidate (torque survey 2026-11-25): leg joints; not in the motor map"],
         step="artifacts/robot/actuators/interfaces/sources/RobStride_RS05-20261109.stp",
         case_exterior=[0], members={}, case_material="aluminium", horn_material="aluminium",
-        frame="output axis along +z through (0, 0); output flange face z 30.5 with the dia 19 spigot to z 33.5; back "
-              "face z -13.5; body dia 46, 44 long + 3 spigot (maker drawing). One fused solid: the rotating output "
+        frame="output axis along +z through (0, 0); output flange face z 30.5 with three dia 4 dowel pins on dia 19 to z 33.5 (the STEP; the maker drawing's "
+              "dia 19); back face z -13.5; body dia 46, 44 long + 3 dowels (maker drawing). One fused solid: the rotating output "
               "flange is not a separate body",
         output_axis=((0.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
         case_screws=[],

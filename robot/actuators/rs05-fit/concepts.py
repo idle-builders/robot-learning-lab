@@ -109,8 +109,7 @@ def box(lo, hi):
 
 def mirror_x(m):
     m = m.copy()
-    m.apply_transform(np.diag([-1, 1, 1, 1.0]))
-    m.invert()
+    m.apply_transform(np.diag([-1, 1, 1, 1.0]))   # trimesh flips the winding of a reflection itself
     return m
 
 

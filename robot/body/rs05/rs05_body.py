@@ -1,0 +1,832 @@
+"""RS05 body: the selected APE0 body with RobStride RS05 drums at hip pitch, knee, ankle pitch and shoulder pitch.
+
+Design study (robot/actuators/rs05-fit, docs/research/mechanical-design.md section 15). It reads the selected body
+manifest and writes a separate variant manifest; it never edits the selected body or another builder's parts.
+
+Layout (right side; the left mirrors x). Each drum sits coaxial on its joint axis (local +z of the maker STEP = output),
+the case on the parent link, the output flange on the lateral face:
+
+  hip pitch       axis x through (y 2, z 226), output face x 66: the back face (x 22) swings clear of the midline 21700
+                  cells over hip yaw +-40 deg; 7 mm above
+                  today's axis so the drum clears the roll case under it (pitch-to-roll 29 -> 36 mm, hip pitch to knee
+                  96 -> 103 mm; standing height unchanged)
+  knee            axis x through (y 4, z 123), output face x 75: the drum lies across the leg where the ST3025 lay
+  ankle pitch     axis x through (y 4, z 61), output face x 75
+  shoulder pitch  axis x through (y 9, z 364): 12 mm above today's axis so the drum clears the dorsal cells; output
+                  face x 75.5 (the ring cheek stays inside the chest side wall; a longer hub boss reaches today's
+                  connector face x 83); the whole arm moves up 12 mm with it
+
+Connectors follow the design kit (docs/design/design-kit.md section 3). Every drum is gripped on both faces of its case:
+the back face (4 x M3 on r 19.25) and the housing ring around the output (8 x M3 on r 20.75; the ring is flush with
+the output flange at local z 30.5, the flange is r 15, the ring starts at r 17.5). The driven link takes the output
+flange (6 x M4 on r 12, three dia 4 dowels on r 9.5) through the ring cheek with 3 mm radial clearance, and its second side runs on an idler pin
+bolted to the case cheek on the back face (the RS05 has no rear output), so knee and ankle stay two-sided like today's
+horn + idler joints.
+
+  hip yaw-to-pitch  Y: today's hub under the yaw horn (kept, z >= HUB_CUT) on a column, forking into a U about the
+                    hip drum (back-face disc, ring cheek, an arc bar over the drum about the pitch axis)
+  hip pitch-to-roll Y: a hub on the hip drum flange, a plate down to today's roll-servo arms (kept, z <= ROLL_CUT)
+  thigh             H: today's roll-case cage (kept, z >= THIGH_CUT) on two cheeks that grip the knee drum, the inner
+                    one carrying the knee idler pin
+  shin              H: outer plate on the knee flange, inner arm on the knee idler pin; at the ankle a back-face disc
+                    (with the ankle idler pin) and a ring cheek on the ankle drum
+  ankle coupler     U: outer plate on the ankle flange, inner arm on the ankle idler pin, into today's foot-roll grip
+                    (kept, z <= COUPLER_CUT)
+  shoulder bracket  U: back-face disc and ring cheek on the shoulder drum, an arc bar over it and a foot to the chassis
+  shoulder hub      a disc on the shoulder drum flange under today's pitch-to-roll connector (kept, moved up 12 mm)
+
+Shells keep today's look: each touched shell is today's shell, pushed out only where a new part needs room (radial
+growth field about the limb axis, the room each new part needs = GAP + WALL, smoothed so the skin stays calm: a
+Gaussian of GROW_SIGMA mm / deg over (z, angle) after a dilation, never pulled in). Today's seams, edges and mounts
+stay where they are.
+
+    MUJOCO_GL=cgl .venv/bin/python -B robot/body/rs05/rs05_body.py build [--out DIR]
+    MUJOCO_GL=cgl .venv/bin/python -B robot/body/rs05/rs05_body.py views [--out DIR]
+
+Measurements only; nothing accepts or rejects.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import trimesh
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path.insert(0, str(ROOT / "robot/body"))
+sys.path.insert(0, str(ROOT / "robot/body/bom"))
+sys.path.insert(0, str(ROOT / "robot/body/checks"))
+from design_kit import connector as KC  # noqa: E402
+from design_kit import shell as KS  # noqa: E402
+
+SOURCE = ROOT / "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json"   # the selected body (read)
+OUT = ROOT / "artifacts/robot/body/rs05"
+RS05_STEP = ROOT / "artifacts/robot/actuators/interfaces/sources/RobStride_RS05-20261109.stp"
+RS05_MASS_KG = 0.191
+CANDIDATES = ROOT / "robot/actuators/interfaces/candidate-parts.json"
+
+# Drum placement (R side): axis point (y, z), output face x (local z 30.5), joint name
+DRUMS = dict(
+    hip_pitch=dict(joint="R_hip_pitch", yz=(2.0, 219.0 + 7.0), face_x=66.0, case_link="R_yaw_link", out_link="R_pitch_link"),
+    knee=dict(joint="R_knee", yz=(4.0, 123.0), face_x=75.0, case_link="R_roll_link", out_link="R_shin"),
+    ankle_pitch=dict(joint="R_ankle_pitch", yz=(4.0, 61.0), face_x=75.0, case_link="R_shin", out_link="R_ankle_pitch"),
+    shoulder_pitch=dict(joint="R_shoulder_pitch", yz=(9.0, 364.0), face_x=75.5, case_link="torso",
+                        out_link="R_shoulder_pitch_link"),
+)
+ROLL_DROP = 5.0            # mm: the hip roll axis z 190 -> 185 (roll servo, its horn, idler and the kept cage and arms move
+                           # with it) so the roll case corners clear the hip drum over the declared roll range
+HIP_PITCH_RAISE = 7.0      # mm: the hip pitch axis z 219 -> 226 so the drum (r 23) clears the roll case top (z 200) by 3 mm
+SHOULDER_RAISE = 12.0       # mm: today's shoulder pitch axis z 352 -> 364 (drum clears dorsal cell R2 top z 340 by 1.8 mm)
+FACE_Z, BACK_Z, CASE_R = 30.5, -13.5, 23.0       # local: housing ring / flange face, back face, case radius
+RING_R0, FLANGE_R = 17.5, 15.0                   # housing ring inner radius, output flange radius
+CHEEK_T = 3.0              # case cheeks (back-face disc, ring cheek)
+PLATE_T = 4.0              # plates of the driven links
+RUN = KC.RUN_CLEAR         # 1.5 mm between bodies that move against each other
+HUB_R = 14.5               # hub boss on the flange: M4 bolt circle 12 + 2.5
+PIN_R, BEARING_R = 4.0, 8.0                      # idler pin (steel) and the bearing boss around it
+HUB_CUT, ROLL_CUT, THIGH_CUT, COUPLER_CUT = 262.0, 204.0, 152.0, 34.0   # where today's kept interface regions are cut
+
+REMOVE = ["{s}_hip_pitch_ST3025_case", "{s}_hip_pitch_ST3025_output", "{s}_knee_ST3025_case", "{s}_knee_ST3025_output",
+          "{s}_ankle_pitch_ST3025_case", "{s}_ankle_pitch_ST3025_output",
+          "{s}_hip_yaw_to_pitch_combined", "{s}_hip_yaw_to_pitch_combined_steel_sleeves",
+          "{s}_hip_pitch_to_roll_roll_flip", "{s}_hip_pitch_to_roll_roll_flip_steel_sleeves",
+          "{s}_thigh_roll_flip", "{s}_thigh_roll_flip_steel_sleeves",
+          "{s}_shin_combined", "{s}_shin_combined_steel_sleeves",
+          "{s}_ankle_coupler_combined", "{s}_ankle_coupler_combined_steel_sleeves",
+          "upper__{s}_pitch_C047_case", "upper__{s}_pitch_C047_main_horn", "upper__{s}_pitch_C047_rear_idler",
+          "upper__A_{s}_clocked_pitch_spacer_3mm_0", "upper__A_{s}_clocked_pitch_spacer_3mm_2"]
+ROLL_PARTS = ("{s}_roll_STS3250_case", "{s}_roll_STS3250_horn", "{s}_roll_STS3250_shaft", "{s}_roll_STS3250_idler")
+ARM_LINKS = ("shoulder_pitch_link", "shoulder_roll_link", "upper_arm", "forearm", "right_finger", "left_finger")
+ARM_JOINTS = ("shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow", "right_finger_opening", "left_finger_opening")
+
+# Shells that grow (R names; L mirrors): group -> (parts, limb axis point (x, y) for the radial field, new-part keys)
+SHELLS = dict(
+    thigh=(["R_thigh_shell_front", "R_thigh_shell_back"], (53.0, 4.0), ["drum:knee", "R_thigh_rs05"]),
+    shin=(["R_shin_front_hard_cover", "R_shin_back_hard_cover"], (53.0, 4.0),
+          ["drum:knee", "drum:ankle_pitch", "R_shin_rs05", "R_ankle_coupler_rs05"]),
+)
+# Parts cut where a new part needs room and no shell can wrap it (the roll case sits right under the hip drum):
+#   clear:KEY      the drum's cylinder + RUN; sweep:PART:JOINT  PART swept over JOINT's declared range, + RUN
+CUTS = {
+        "R_thigh_shell_back": ["invsweep:R_hip_pitch_to_roll_rs05:R_hip_roll"],
+        "R_thigh_shell_front": ["invsweep:R_hip_pitch_to_roll_rs05:R_hip_roll"],
+        "R_shoulder_pitch_bracket_rs05": ["kept:pelvis_core_back", "kept:pelvis_core_front", "kept:combined__neck_root_cradle"],
+        "combined__neck_root_cradle": ["clear:shoulder_pitch:L"],
+        "R_shin_back_hard_cover": ["invsweep:R_thigh_shell_back:R_knee", "invsweep:R_thigh_shell_front:R_knee"],
+        "R_shin_front_hard_cover": ["invsweep:R_thigh_shell_back:R_knee", "invsweep:R_thigh_shell_front:R_knee"],
+        "combined__stage3_front_power_electronics_carrier": ["clear:shoulder_pitch", "clear:shoulder_pitch:L",
+                                                             "part:R_shoulder_pitch_bracket_rs05", "part:L_shoulder_pitch_bracket_rs05"],
+        "pelvis_core_back": ["tight:shoulder_pitch", "tight:shoulder_pitch:L"],
+        "R_hip_yaw_to_pitch_rs05": ["invsweep_kept:pelvis_core_back:R_hip_yaw", "invsweep_kept:pelvis_core_front:R_hip_yaw"],
+        "R_ankle_coupler_rs05": ["sweep_kept:R_foot_boot_shell:R_ankle_roll"],
+        "combined__stage1_center_torso_spine_chassis": ["clear:shoulder_pitch", "clear:shoulder_pitch:L",
+                                                        "part:R_shoulder_pitch_bracket_rs05", "part:L_shoulder_pitch_bracket_rs05"]}
+GAP, WALL = 1.5, 2.1       # room a new part needs inside a shell (gap + wall; thigh wall 2.1 mm)
+GROW_SIGMA = (6.0, 14.0)   # smoothing of the growth field: mm along z, deg around
+DENSITY_G_MM3 = 1.25e-3    # printed connector density (PETG-CF / PAHT-CF class, solid), g/mm3; a study value
+
+
+# ============================================================================================ placement
+def drum_T(key, side="R"):
+    """4x4 transform from the RS05 STEP frame to the body (neutral pose) for drum `key` on `side`."""
+    d = DRUMS[key]
+    y, z = d["yz"]
+    T = np.eye(4)
+    T[:3, :3] = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])   # local z -> +x, local x -> -z, local y -> y
+    T[:3, 3] = [d["face_x"] - FACE_Z, y, z]
+    if side == "L":
+        T = np.diag([-1.0, 1, 1, 1]) @ T @ np.diag([-1.0, 1, 1, 1])     # mirror x (keeps a right-handed frame)
+    return T
+
+
+def local_to_world(T, p):
+    return (T[:3, :3] @ np.asarray(p, float).T).T + T[:3, 3]
+
+
+def holes(kind):
+    """Local hole openings of the RS05 (candidate-parts.json): 'front' (8 x M3), 'back' (4 x M3), 'horn' (6 x M4)."""
+    c = json.loads(CANDIDATES.read_text())["motors"]["RS05"]["mount_holes"]
+    pre = dict(front="RS05.case+z", back="RS05.case-z", horn="RS05.horn+z")[kind]
+    return np.array([h["opening_mm"] for h in c if h["hole_id"].startswith(pre)], float)
+
+
+# ============================================================================================ B-rep helpers
+def disc_x(x0, x1, y, z, r):
+    return KC.cyl((x0, y, z), (x1, y, z), r)
+
+
+def plate_x(x0, x1, outline):
+    """A plate normal to x from x0 to x1 with a 2D outline in (y, z) (a build123d face)."""
+    from build123d import Plane, extrude
+    return extrude(Plane.YZ.offset(x0) * outline, amount=x1 - x0).solids()[0]
+
+
+def stadium(p0, p1, r):
+    """2D face: a rounded bar of radius r between (y, z) points p0 and p1 (a hull of two circles)."""
+    from build123d import Circle, Pos, Polygon
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    d = p1 - p0; L = np.linalg.norm(d); n = np.array([-d[1], d[0]]) / L * r
+    quad = Polygon(*[tuple(p0 + n), tuple(p1 + n), tuple(p1 - n), tuple(p0 - n)], align=None)
+    return (quad + Pos(*p0) * Circle(r) + Pos(*p1) * Circle(r)).clean()
+
+
+def fuse(parts):
+    return KC.largest(KC.boolean("fuse", parts[0], parts[1:]))
+
+
+def cut(a, tools):
+    return KC.largest(KC.boolean("cut", a, tools))
+
+
+def ring_holes_x(T, kind, x0, x1, r):
+    """Bores along x through a cheek between x0 and x1 at the drum's `kind` hole positions."""
+    P = local_to_world(T, holes(kind))
+    return [KC.cyl((x0 - 1, p[1], p[2]), (x1 + 1, p[1], p[2]), r) for p in P]
+
+
+def to_mesh(solid, tol=0.08):
+    v, f = solid.tessellate(tol, 0.3)
+    return trimesh.Trimesh(np.array([[q.X, q.Y, q.Z] for q in v]), np.array(f), process=True)
+
+
+def mesh_union(meshes):
+    import manifold3d as M
+    out = None
+    for m in meshes:
+        mm = KS.to_manifold(m)
+        out = mm if out is None else out + mm
+    return KS.to_trimesh(out)
+
+
+def clip(mesh, z, keep="above"):
+    """The part of a closed mesh above (or below) the plane z = const, closed (manifold intersection with a box)."""
+    lo, hi = mesh.bounds - 5.0, mesh.bounds + 5.0
+    lo, hi = lo[0].copy(), hi[1].copy()
+    if keep == "above":
+        lo[2] = z
+    else:
+        hi[2] = z
+    b = trimesh.creation.box(extents=hi - lo)
+    b.apply_translation((lo + hi) / 2)
+    return KS.to_trimesh(KS.to_manifold(mesh) ^ KS.to_manifold(b))
+
+
+# ============================================================================================ connectors (R side)
+def case_cheeks(key, back_r=CASE_R, ring_r1=24.8, back_pin=False):
+    """The two case cheeks of drum `key`: a disc on the back face and a ring on the housing ring, with sleeve bores."""
+    T = drum_T(key)
+    y, z = DRUMS[key]["yz"]
+    xb = T[0, 3] + BACK_Z            # back face x (local z -13.5)
+    xf = DRUMS[key]["face_x"]          # housing ring face x
+    back = disc_x(xb - CHEEK_T, xb, y, z, back_r)
+    back = cut(back, ring_holes_x(T, "back", xb - CHEEK_T, xb, KC.SLEEVES["M3"][0]))
+    ring = cut(disc_x(xf, xf + CHEEK_T, y, z, ring_r1), [disc_x(xf - 1, xf + CHEEK_T + 1, y, z, RING_R0 + 0.5)]
+               + ring_holes_x(T, "front", xf, xf + CHEEK_T, KC.SLEEVES["M3"][0]))
+    parts = [back, ring]
+    if back_pin:   # idler pin boss on the back cheek (the pin itself is a steel part)
+        parts.append(disc_x(xb - CHEEK_T - 2.0, xb - CHEEK_T, y, z, BEARING_R))
+    return parts, xb, xf
+
+
+def output_hub(key, plate_x0):
+    """The hub on drum `key`'s flange: a boss r HUB_R from the flange face to plate_x0, with the 6 x M4 bores and the
+    three dowel holes."""
+    y, z = DRUMS[key]["yz"]
+    xf = DRUMS[key]["face_x"]
+    boss = disc_x(xf, plate_x0, y, z, HUB_R)
+    T = drum_T(key)
+    dowels = local_to_world(T, [(-8.23, 4.75, 33.5), (8.23, 4.75, 33.5), (0.0, -9.5, 33.5)])   # 3 x dia 4 on dia 19, 3 mm proud
+    tools = [disc_x(xf - 1, xf + 3.4, p[1], p[2], 2.15) for p in dowels]
+    tools += ring_holes_x(T, "horn", xf, plate_x0 + PLATE_T, 2.2)  # M4 clearance through boss and plate
+    return boss, tools
+
+
+def arc_bar_x(x0, x1, y, z, r_in, t, psi0, psi1):
+    """An arc bar about the x axis through (y, z): ring r_in .. r_in + t over psi0..psi1 (deg, from +z toward -y = front)."""
+    from build123d import Circle, Pos
+    ro = r_in + t
+    w = KC.wedge(0.0, 0.0, 2 * ro, psi0, psi1)   # psi from +second axis toward +first axis in the sketch plane
+    band = (Pos(y, z) * Circle(ro) - Pos(y, z) * Circle(r_in)) & (Pos(y, z) * w)
+    face = KC.fillet_2d(band.faces()[0], 1.0, r_inner=1.0)
+    return plate_x(x0, x1, face)
+
+
+def hip_yaw_to_pitch(src):
+    """Y: today's hub under the yaw horn (z >= HUB_CUT) on a column into a U about the hip drum."""
+    key = "hip_pitch"
+    y, z = DRUMS[key]["yz"]
+    (back, ring), xb, xf = case_cheeks(key, ring_r1=24.8)[0], *case_cheeks(key, ring_r1=24.8)[1:]
+    # the bar runs behind the drum (+y), clear of the pelvis floor above the drum's inner half
+    bar = arc_bar_x(xb - CHEEK_T, xf + CHEEK_T, y, z, CASE_R + RUN, 3.0, 55.0, 115.0)
+    from build123d import Pos, RectangleRounded
+    zt = HUB_CUT + 4.0
+    z_over = z + CASE_R + RUN                  # above the drum the column stays clear of its case
+    col = plate_x(xf - 13.0, xf, Pos(6.0, 0.5 * (z_over + zt)) * RectangleRounded(26.0, zt - z_over, 3.0))
+    web = plate_x(xf, xf + CHEEK_T, Pos(6.0, 0.5 * (z + 14.0 + zt)) * RectangleRounded(26.0, zt - z - 14.0, 3.0))   # on the ring cheek plane
+    solid = fuse([back, ring, bar, col, web])
+    solid = cut(solid, [disc_x(xf - 1, xf + CHEEK_T + 1, y, z, RING_R0 + 0.5)])   # the output hub passes the web
+    new = to_mesh(solid)
+    old = clip(src("R_hip_yaw_to_pitch_combined"), HUB_CUT, "above")
+    return mesh_union([new, old]), solid
+
+
+def hip_pitch_to_roll(src):
+    """Y: a hub on the hip drum flange and a plate down to today's roll-servo arms (z <= ROLL_CUT)."""
+    key = "hip_pitch"
+    y, z = DRUMS[key]["yz"]
+    xf = DRUMS[key]["face_x"]
+    x0 = xf + CHEEK_T + RUN            # plate clears the ring cheek
+    boss, tools = output_hub(key, x0)
+    from build123d import Circle, Pos, RectangleRounded
+    zp = 190.0 - ROLL_DROP + 10.0 + 6.0 + RUN          # roll case top lifted by the roll range ends, + run clearance
+    outline = (Pos(y, z) * Circle(HUB_R + 1.5) + Pos(6.5, 0.5 * (z + zp)) * RectangleRounded(46.0, z - zp, 4.0)).clean()
+    outline = KC.fillet_2d(outline.faces()[0], 3.0, r_inner=6.0)
+    plate = plate_x(x0, x0 + PLATE_T, outline)
+    solid = cut(fuse([boss, plate]), tools)
+    old = clip(src("R_hip_pitch_to_roll_roll_flip"), ROLL_CUT + 1.0, "below")
+    old.apply_translation([0, 0, -ROLL_DROP])
+    bridges = [to_mesh(KC.box(min(old.bounds[1][0] - 6, x0), x0 + PLATE_T, y0, y1, ROLL_CUT - ROLL_DROP - 8, zp + 3.0))
+               for y0, y1 in ((-17.0, -12.5), (25.5, 30.0))]   # down the horn and idler arms only
+    return mesh_union([to_mesh(solid), old] + bridges), solid
+
+
+def thigh(src):
+    """H: today's roll-case cage (z >= THIGH_CUT) on two cheeks that grip the knee drum; knee idler pin boss inside."""
+    key = "knee"
+    y, z = DRUMS[key]["yz"]
+    (back, ring, pinboss), xb, xf = case_cheeks(key, back_pin=True)[0], *case_cheeks(key, back_pin=True)[1:]
+    from build123d import Pos, RectangleRounded
+    zt = THIGH_CUT + 4.0
+    web = lambda x0, x1: plate_x(x0, x1, Pos(4.0, 0.5 * (z + 8 + zt)) * RectangleRounded(42.0, zt - z - 8, 4.0))
+    cheeks = [web(xb - CHEEK_T, xb), web(xf, xf + CHEEK_T)]
+    solid = fuse([back, ring, pinboss] + cheeks)
+    for kind, x0, x1 in (("back", xb - CHEEK_T, xb), ("front", xf, xf + CHEEK_T)):
+        solid = cut(solid, ring_holes_x(drum_T(key), kind, x0, x1, KC.SLEEVES["M3"][0]))
+    solid = cut(solid, [disc_x(xf - 1, xf + CHEEK_T + 1, y, z, RING_R0 + 0.5),
+                        disc_x(xb - CHEEK_T - 3.0, xb - 0.5, y, z, PIN_R)])        # the knee idler pin, pressed in
+    old = clip(src("R_thigh_roll_flip"), THIGH_CUT, "above")
+    old.apply_translation([0, 0, -ROLL_DROP])
+    return mesh_union([to_mesh(solid), old]), solid
+
+
+def shin(src):
+    """H: outer plate on the knee flange, inner arm on the knee idler pin; at the ankle a back-face disc with the ankle
+    idler pin and a ring cheek, joined to the outer plate above the ankle (clear of the coupler hub)."""
+    kn, an = DRUMS["knee"], DRUMS["ankle_pitch"]
+    yk, zk = kn["yz"]; ya, za = an["yz"]
+    xfk = kn["face_x"]; xfa = an["face_x"]
+    x_out0 = xfk + CHEEK_T + RUN                       # outer plate (clears the thigh ring cheek)
+    boss, tools = output_hub("knee", x_out0)
+    xb_k = drum_T("knee")[0, 3] + BACK_Z               # knee back face
+    x_in1 = xb_k - CHEEK_T - 2.0 - RUN                 # inner arm (clears the thigh back cheek and its pin boss)
+    x_in0 = x_in1 - PLATE_T
+    from build123d import Circle, Pos
+    outer_outline = KC.fillet_2d(stadium((yk, zk), (ya + 2.0, za + 24.0), 15.5).faces()[0], 3.0, r_inner=5.0)
+    outer = plate_x(x_out0, x_out0 + PLATE_T, outer_outline)
+    outer = cut(outer, [disc_x(x_out0 - 1, x_out0 + PLATE_T + 1, ya, za, RING_R0 + 1.0)])   # coupler hub passes
+    inner_outline = KC.fillet_2d(stadium((yk, zk), (ya, za), 12.0).faces()[0], 3.0, r_inner=5.0)
+    inner = plate_x(x_in0, x_in1, inner_outline)
+    knee_bearing = disc_x(x_in0, x_in1, yk, zk, BEARING_R + 1.5)
+    # ankle: back-face disc (case grip) bridging to the inner plate, and a ring cheek bridged to the outer plate
+    Ta = drum_T("ankle_pitch")
+    xb_a = Ta[0, 3] + BACK_Z
+    back_a = disc_x(x_in1, xb_a, ya, za, CASE_R)
+    ring_a = disc_x(xfa, x_out0, ya, za, 26.0)
+    bridge = plate_x(xfa, x_out0 + 0.01, Pos(ya, za + 21.0) * Circle(7.0))
+    solid = fuse([boss, outer, inner, knee_bearing, back_a, ring_a, bridge])
+    solid = cut(solid, tools + [disc_x(x_in0 - 1, x_in1 + 1, yk, zk, PIN_R + 0.1),
+                                disc_x(x_in0 - 1, xb_a - 0.5, ya, za, PIN_R),          # the ankle idler pin, pressed in
+                                disc_x(xfa - 1, x_out0 + 1, ya, za, RING_R0 + 0.5)]
+                + ring_holes_x(Ta, "back", x_in1, xb_a, KC.SLEEVES["M3"][0])
+                + ring_holes_x(Ta, "front", xfa, x_out0, KC.SLEEVES["M3"][0]))
+    return to_mesh(solid), solid
+
+
+def ankle_coupler(src):
+    """U: outer plate on the ankle flange, inner arm on the ankle idler pin, into today's foot-roll grip."""
+    an = DRUMS["ankle_pitch"]
+    ya, za = an["yz"]
+    xfa = an["face_x"]
+    x_out0 = xfa + CHEEK_T + RUN + PLATE_T + RUN   # outside the shin's outer plate
+    boss, tools = output_hub("ankle_pitch", x_out0)
+    Ta = drum_T("ankle_pitch")
+    xb_a = Ta[0, 3] + BACK_Z
+    shin_in0 = drum_T("knee")[0, 3] + BACK_Z - CHEEK_T - 2.0 - RUN - PLATE_T
+    x_in1 = shin_in0 - RUN
+    x_in0 = x_in1 - 3.5
+    old = clip(src("R_ankle_coupler_combined"), COUPLER_CUT, "below")
+    zb = COUPLER_CUT - 6.0
+    outline_o = KC.fillet_2d(stadium((ya, za), (ya, zb), HUB_R + 1.5).faces()[0], 3.0, r_inner=5.0)
+    outline_i = KC.fillet_2d(stadium((ya, za), (ya, zb), BEARING_R + 2.0).faces()[0], 3.0, r_inner=5.0)
+    outer = plate_x(x_out0, x_out0 + PLATE_T, outline_o)
+    inner = plate_x(x_in0, x_in1, outline_i)
+    lo, hi = old.bounds
+    foot_o = KC.box(min(hi[0] - 4.0, x_out0), x_out0 + PLATE_T, ya - 12, ya + 12, COUPLER_CUT - 3.0, COUPLER_CUT + 0.5)
+    foot_i = KC.box(x_in0, max(lo[0] + 4.0, x_in1), ya - 9, ya + 9, COUPLER_CUT - 3.0, COUPLER_CUT + 0.5)
+    solid = cut(fuse([boss, outer, inner, foot_o, foot_i]), tools + [disc_x(x_in0 - 1, x_in1 + 1, ya, za, PIN_R + 0.1)])
+    return mesh_union([to_mesh(solid), old]), solid
+
+
+def shoulder_bracket(src):
+    """U on the torso: back-face disc and ring cheek on the shoulder drum, an arc bar over it, a foot to the chassis."""
+    key = "shoulder_pitch"
+    y, z = DRUMS[key]["yz"]
+    (back, ring), xb, xf = case_cheeks(key)[0], *case_cheeks(key)[1:]
+    bar = arc_bar_x(xb - CHEEK_T, xf + CHEEK_T, y, z, CASE_R + RUN, 3.0, 95.0, 140.0)   # low behind the drum, 2.8 mm over the cells
+    foot = KC.box(xb - CHEEK_T - 12.0, xb, y + 14.0, y + 26.0, z - 8.0, z + 4.0)          # to the chassis
+    return to_mesh(fuse([back, ring, bar, foot])), None
+
+
+def shoulder_hub(src):
+    key = "shoulder_pitch"
+    xf = DRUMS[key]["face_x"]
+    boss, tools = output_hub(key, 83.0 + 0.0)
+    hub = to_mesh(cut(boss, tools))
+    conn = src("R_shoulder_pitch_to_roll_combined").apply_translation([0, 0, SHOULDER_RAISE])
+    return KS.to_trimesh(KS.to_manifold(hub) - KS.to_manifold(conn)), None
+
+
+def pin(key, x0, x1):
+    y, z = DRUMS[key]["yz"]
+    return to_mesh(disc_x(x0, x1, y, z, PIN_R))
+
+
+# ============================================================================================ shells
+def radial(P, c):
+    d = P[:, :2] - np.asarray(c)
+    return np.hypot(d[:, 0], d[:, 1]), np.degrees(np.arctan2(d[:, 1], d[:, 0])) % 360.0
+
+
+def grow_field(shell_meshes, needs, c, zr, dz=1.0, dth=3.0):
+    """Outward growth (mm) on a (z, angle) grid about the vertical axis through c: how far the room each new part needs
+    lies outside today's outer skin, dilated and smoothed (never negative)."""
+    from scipy.ndimage import gaussian_filter, grey_dilation
+    z = np.arange(zr[0], zr[1] + dz, dz)
+    th = np.arange(0.0, 360.0, dth)
+    skin = np.zeros((len(z), len(th)))
+    for m in shell_meshes:
+        r, a = radial(m.vertices, c)
+        iz = np.clip(((m.vertices[:, 2] - z[0]) / dz).round().astype(int), 0, len(z) - 1)
+        ia = (a / dth).round().astype(int) % len(th)
+        np.maximum.at(skin, (iz, ia), r)
+    # fill holes in the skin map along the angle and z (max of neighbours) so gaps in the sampling read as skin
+    skin = grey_dilation(skin, size=(3, 3), mode="wrap")
+    need = np.zeros_like(skin)
+    for m in needs:
+        P = m.sample(40000) if len(m.faces) else m.vertices
+        r, a = radial(P, c)
+        ok = (P[:, 2] >= z[0]) & (P[:, 2] <= z[-1])
+        iz = ((P[ok, 2] - z[0]) / dz).round().astype(int)
+        ia = (a[ok] / dth).round().astype(int) % len(th)
+        np.maximum.at(need, (iz, ia), r[ok] + GAP + WALL)
+    grow = np.where((need > 0) & (skin > 0), np.maximum(need - skin, 0.0), 0.0)
+    grow = grey_dilation(grow, size=(9, 7), mode="wrap")
+    sig = (GROW_SIGMA[0] / dz, GROW_SIGMA[1] / dth)
+    sm = gaussian_filter(grow, sig, mode="wrap")
+    peak = gaussian_filter(grey_dilation(grow, size=(int(4 * sig[0]) | 1, int(4 * sig[1]) | 1), mode="wrap"), sig, mode="wrap")
+    field = np.maximum(sm, np.minimum(peak, grow.max())) if grow.max() > 0 else sm
+    return z, th, field, float(grow.max())
+
+
+def apply_growth(mesh, c, z, th, field):
+    """Push every vertex radially out by the field at its (z, angle) (inner and outer skins move together)."""
+    from scipy.interpolate import RegularGridInterpolator
+    th2 = np.r_[th, 360.0]
+    f2 = np.c_[field, field[:, :1]]
+    it = RegularGridInterpolator((z, th2), f2, bounds_error=False, fill_value=0.0)
+    r, a = radial(mesh.vertices, c)
+    g = it(np.c_[np.clip(mesh.vertices[:, 2], z[0], z[-1]), a])
+    d = mesh.vertices[:, :2] - np.asarray(c)
+    u = d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
+    out = mesh.copy()
+    out.vertices[:, :2] += u * g[:, None]
+    return out, float(g.max())
+
+
+# ============================================================================================ cuts
+def drum_clear(key, side="R", pad=RUN):
+    """The drum's case cylinder grown by pad (a cutter), in the body frame."""
+    T = drum_T(key, side)
+    c = trimesh.creation.cylinder(radius=CASE_R + pad, height=(FACE_Z - BACK_Z) + 2 * pad + 3.0, sections=96)
+    c.apply_translation([0, 0, 0.5 * (FACE_Z + BACK_Z) + 1.5])
+    c.apply_transform(T)
+    return c
+
+
+def swept(mesh, joint, step_deg=5.0, pad=RUN, sign=1.0):
+    """mesh swept about the joint's axis over its declared range (body definitions), grown by pad (a cutter)."""
+    import bom_config as BOM_CONFIG
+    lo, hi = BOM_CONFIG.joint_range(joint)
+    j = JOINTS[joint]
+    out = None
+    base = KS.to_manifold(mesh)
+    for a in np.arange(lo, hi + 1e-6, step_deg):
+        R = trimesh.transformations.rotation_matrix(np.radians(sign * a), j["axis_world_neutral"], j["origin_world_mm"])
+        m = KS.to_manifold(mesh.copy().apply_transform(R))
+        out = m if out is None else out + m
+    hull = KS.to_trimesh(out)
+    # grow by pad: Minkowski with a small sphere is costly; offset the hull outward along vertex normals instead
+    hull.vertices += hull.vertex_normals * pad
+    return hull
+
+
+JOINTS = {}
+CHEEK_RIM_Z = 248.0        # today's hip cheek is kept above this height (its flared rim under the pelvis)
+
+
+def hip_cheek(src, new_meshes):
+    """The hip cheek around the drum: a calm sleeve coaxial with the pitch axis (r CASE_R + RUN .. + 2.1 wall) from the
+    back face to the ring cheek, joined to today's rim (z >= CHEEK_RIM_Z), cut where the U, the Y (over the pitch range)
+    and the roll case (over pitch x roll ranges) pass. Like today's cheek it sleeves the hip-pitch motor; the Y stays
+    outside it."""
+    import bom_config as BOM_CONFIG
+    y, z = DRUMS["hip_pitch"]["yz"]
+    T = drum_T("hip_pitch")
+    xb = T[0, 3] + BACK_Z
+    xf = DRUMS["hip_pitch"]["face_x"]
+    r0, r1 = CASE_R + RUN, CASE_R + RUN + WALL
+    outer = trimesh.creation.cylinder(radius=r1, segment=[[xb - 0.5, y, z], [xf - 0.5, y, z]], sections=128)
+    inner = trimesh.creation.cylinder(radius=r0, segment=[[xb - 2.0, y, z], [xf + 1.0, y, z]], sections=128)
+    sleeve = KS.to_manifold(outer) - KS.to_manifold(inner)
+    rim = clip(src("R_hip_cheek_shell"), CHEEK_RIM_Z, "above")
+    shell = sleeve + KS.to_manifold(rim)
+    shell = shell - KS.to_manifold(drum_clear("hip_pitch"))
+    u = new_meshes["R_hip_yaw_to_pitch_rs05:R"].copy(); u.vertices += u.vertex_normals * RUN
+    shell = shell - KS.to_manifold(u)
+    shell = shell - KS.to_manifold(swept(new_meshes["R_hip_pitch_to_roll_rs05:R"], "R_hip_pitch"))
+    for torso_shell in ("pelvis_core_front", "pelvis_core_back"):     # the pelvis floor over the hip yaw range
+        shell = shell - KS.to_manifold(swept(src(torso_shell), "R_hip_yaw", step_deg=10.0, sign=-1.0))
+    case = src("R_roll_STS3250_case").apply_translation([0, 0, -ROLL_DROP])
+    jp, jr = JOINTS["R_hip_pitch"], JOINTS["R_hip_roll"]
+    lo_p, hi_p = BOM_CONFIG.joint_range("R_hip_pitch")
+    lo_r, hi_r = BOM_CONFIG.joint_range("R_hip_roll")
+    acc = None
+    for a in np.arange(lo_p, hi_p + 1e-6, 10.0):
+        Rp = trimesh.transformations.rotation_matrix(np.radians(a), jp["axis_world_neutral"], jp["origin_world_mm"])
+        for b in (lo_r, 0.5 * lo_r, 0.0, hi_r):
+            Rr = trimesh.transformations.rotation_matrix(np.radians(b), jr["axis_world_neutral"], jr["origin_world_mm"])
+            m = KS.to_manifold(case.convex_hull.copy().apply_transform(Rp @ Rr))
+            acc = m if acc is None else acc + m
+    sw = KS.to_trimesh(acc); sw.vertices += sw.vertex_normals * RUN
+    shell = shell - KS.to_manifold(sw)
+    return KS.to_trimesh(shell)
+
+
+# ============================================================================================ build
+def mirror_mesh(m):
+    m = m.copy()
+    m.apply_transform(np.diag([-1.0, 1, 1, 1]))   # trimesh flips the winding of a reflection itself
+    return m
+
+
+def part_row(name, link, role, mesh_path, mesh, *, kind, doc, mass_kg=None, step=None, color=(230, 120, 30, 255)):
+    lo, hi = mesh.bounds
+    row = dict(name=name, owning_link=link, role=role, mesh=str(mesh_path.relative_to(ROOT)), mesh_units="mm",
+               bounds_mm=[[round(float(v), 3) for v in lo], [round(float(v), 3) for v in hi]],
+               mesh_sha256=hashlib.sha256(mesh_path.read_bytes()).hexdigest(), color=list(color),
+               display_group="mechanism", display_groups=["mechanism"], parent_assembly="rs05_body",
+               rs05_new=True, rs05_kind=kind, notes=doc, volume_mm3=round(float(abs(mesh.volume)), 1))
+    if mass_kg is not None:
+        row["mass_kg"] = round(mass_kg, 4)
+        row["mass_basis"] = "RS05 catalogue 191 g" if role == "motor" else (
+            f"mesh volume x {DENSITY_G_MM3 * 1e3:g} g/cm3 (printed connector study density, rs05_body.py)")
+    if step:
+        row["native_step"] = str(step.relative_to(ROOT))
+    return row
+
+
+def build(out_dir=OUT):
+    t0 = time.time()
+    out_dir = Path(out_dir).resolve()
+    parts_dir = out_dir / "parts"
+    parts_dir.mkdir(parents=True, exist_ok=True)
+    from bodylib import load_mesh
+    man = json.loads(SOURCE.read_text())
+    by = {p["name"]: p for p in man["parts"]}
+
+    def src(name):
+        p = by[name]
+        m = load_mesh(p["mesh"])
+        if p.get("placement_offset_mm"):
+            m.apply_translation(p["placement_offset_mm"])
+        return m
+
+    remove = {n.format(s=s) for n in REMOVE for s in ("R", "L")}
+    JOINTS.update({j["name"]: dict(j) for j in man["joints"]})
+    JOINTS["R_hip_pitch"]["origin_world_mm"] = [JOINTS["R_hip_pitch"]["origin_world_mm"][0], DRUMS["hip_pitch"]["yz"][0],
+                                                DRUMS["hip_pitch"]["yz"][1]]
+    for sd in ("R", "L"):
+        o = JOINTS[f"{sd}_hip_pitch"]["origin_world_mm"]
+        JOINTS[f"{sd}_hip_pitch"]["origin_world_mm"] = [o[0], DRUMS["hip_pitch"]["yz"][0], DRUMS["hip_pitch"]["yz"][1]]
+        o = JOINTS[f"{sd}_hip_roll"]["origin_world_mm"]
+        JOINTS[f"{sd}_hip_roll"]["origin_world_mm"] = [o[0], o[1], o[2] - ROLL_DROP]
+    new_rows, new_meshes, report = [], {}, dict(parts={}, shells={})
+
+    # RS05 drums
+    from build123d import import_step, export_step
+    rs = import_step(str(RS05_STEP))
+    rs_mesh = to_mesh(rs, 0.1)
+    # the maker STEP is one fused solid: split off the output (flange r <= 15.2 above local z 28.6, with its dowels) so
+    # it turns with the driven link
+    cutter = trimesh.creation.cylinder(radius=15.2, height=6.0, sections=128)
+    cutter.apply_translation([0, 0, 28.6 + 3.0])
+    rs_out = KS.to_trimesh(KS.to_manifold(rs_mesh) ^ KS.to_manifold(cutter))
+    rs_case = KS.to_trimesh(KS.to_manifold(rs_mesh) - KS.to_manifold(cutter))
+    for key, d in DRUMS.items():
+        for s in ("R", "L"):
+            T = drum_T(key, s)
+            mo = rs_out.copy(); mo.apply_transform(T)
+            fo = parts_dir / f"{s}_{key}_RS05_output.stl"; mo.export(fo)
+            olink = d["out_link"].replace("R_", f"{s}_")
+            new_rows.append(part_row(f"{s}_{key}_RS05_output", olink, "output", fo, mo, kind="actuator_output",
+                                     color=(90, 92, 98, 255), doc=f"RS05 output flange and dowels on {olink} (split from the maker STEP)"))
+            m = rs_case.copy(); m.apply_transform(T)
+            name = f"{s}_{key}_RS05"
+            f = parts_dir / f"{name}.stl"; m.export(f)
+            step = parts_dir / f"{name}.step"
+            if not step.exists():
+                export_step(KC.transformed(rs, T) if s == "R" else KC.transformed(rs, T), str(step))
+            link = d["case_link"].replace("R_", f"{s}_")
+            new_rows.append(part_row(name, link, "motor", f, m, kind="actuator", step=None, mass_kg=RS05_MASS_KG,
+                                     color=(40, 42, 46, 255),
+                                     doc=f"RobStride RS05 on {s}_{d['joint'][2:]} (maker STEP, case on {link}, output on "
+                                         f"{d['out_link'].replace('R_', s + '_')})"))
+            new_meshes[f"drum:{key}:{s}"] = KS.to_trimesh(KS.to_manifold(m) + KS.to_manifold(mo))
+
+    # connectors
+    builders = [("R_hip_yaw_to_pitch_rs05", "R_yaw_link", hip_yaw_to_pitch, "Y: yaw hub (kept) into a U about the hip drum"),
+                ("R_hip_pitch_to_roll_rs05", "R_pitch_link", hip_pitch_to_roll, "Y: hip drum flange to the roll-servo arms (kept)"),
+                ("R_thigh_rs05", "R_roll_link", thigh, "H: roll-case cage (kept) on two knee-drum cheeks, knee idler pin boss"),
+                ("R_shin_rs05", "R_shin", shin, "H: knee flange + knee idler arm, ankle drum back disc + ring cheek"),
+                ("R_ankle_coupler_rs05", "R_ankle_pitch", ankle_coupler, "U: ankle flange + idler arm into the foot-roll grip (kept)"),
+                ("R_shoulder_pitch_bracket_rs05", "torso", shoulder_bracket, "U: shoulder drum case cheeks and arc bar, foot to the chassis"),
+                ("R_shoulder_pitch_hub_rs05", "R_shoulder_pitch_link", shoulder_hub, "hub on the shoulder drum flange under the pitch-to-roll connector")]
+    for name, link, fn, doc in builders:
+        tb = time.time()
+        m, solid = fn(src)
+        for s in ("R", "L"):
+            mm = m if s == "R" else mirror_mesh(m)
+            n = name if s == "R" else "L" + name[1:]
+            f = parts_dir / f"{n}.stl"; mm.export(f)
+            step = None
+            if solid is not None and n == name and abs(abs(m.volume) - solid.volume) < 0.02 * solid.volume:   # the STEP is the whole part
+                step = parts_dir / f"{n}.step"; export_step(solid, str(step))
+            mass = abs(mm.volume) * DENSITY_G_MM3 / 1000
+            new_rows.append(part_row(n, link.replace("R_", f"{s}_"), "printed_structural_connector", f, mm, kind="connector",
+                                     doc=doc, mass_kg=mass, step=step, color=(70, 130, 220, 255)))
+            new_meshes[f"{name}:{s}"] = mm
+        report["parts"][name] = dict(volume_mm3=round(float(abs(m.volume)), 0), mass_g=round(abs(m.volume) * DENSITY_G_MM3, 1),
+                                     watertight=bool(m.is_watertight), bounds_mm=np.round(m.bounds, 1).tolist(),
+                                     seconds=round(time.time() - tb, 1))
+        print(f"  {name}: {report['parts'][name]['mass_g']} g, watertight {m.is_watertight}, {time.time() - tb:.0f} s", flush=True)
+
+    # idler pins (steel)
+    xb_k = drum_T("knee")[0, 3] + BACK_Z
+    xb_a = drum_T("ankle_pitch")[0, 3] + BACK_Z
+    shin_in0 = xb_k - CHEEK_T - 2.0 - RUN - PLATE_T
+    for name, key, x0, x1, link in (("R_knee_idler_pin", "knee", shin_in0 - 0.5, xb_k - 0.5, "R_roll_link"),
+                                    ("R_ankle_idler_pin", "ankle_pitch", shin_in0 - RUN - 4.0, xb_a - 0.5, "R_shin")):
+        m = pin(key, x0, x1)
+        for s in ("R", "L"):
+            mm = m if s == "R" else mirror_mesh(m)
+            n = name if s == "R" else "L" + name[1:]
+            f = parts_dir / f"{n}.stl"; mm.export(f)
+            new_rows.append(part_row(n, link.replace("R_", f"{s}_"), "bearing", f, mm, kind="pin",
+                                     doc=f"steel idler pin d{2 * PIN_R:g} on the {key} axis (second side of the driven link)",
+                                     mass_kg=abs(mm.volume) * 7.9e-6, color=(150, 150, 155, 255)))
+
+    # shells: today's, grown where a new part needs room
+    for g, (names, c, keys) in SHELLS.items():
+        olds = [src(n) for n in names]
+        needs = []
+        for k in keys:
+            if k.startswith("drum:"):
+                needs.append(new_meshes[f"{k}:R"])
+            else:
+                needs.append(new_meshes[f"{k}:R"])
+        lo = min(m.bounds[0][2] for m in olds); hi = max(m.bounds[1][2] for m in olds)
+        z, th, field, gmax = grow_field(olds, needs, c, (lo - 2, hi + 2))
+        for n, om in zip(names, olds):
+            gm, applied = apply_growth(om, c, z, th, field)
+            new_meshes[f"shell:{n}"] = gm
+            new_meshes[f"shell:L{n[1:]}"] = mirror_mesh(gm)
+            for s in ("R", "L"):
+                mm = gm if s == "R" else mirror_mesh(gm)
+                nn = n if s == "R" else "L" + n[1:]
+                f = parts_dir / f"{nn}.stl"; mm.export(f)
+                row = copy.deepcopy(by[nn])
+                row.update(mesh=str(f.relative_to(ROOT)), mesh_sha256=hashlib.sha256(f.read_bytes()).hexdigest(),
+                           bounds_mm=[[round(float(v), 3) for v in mm.bounds[0]], [round(float(v), 3) for v in mm.bounds[1]]],
+                           rs05_grown=True, rs05_kind="shell")
+                row.pop("native_step", None); row.pop("placement_offset_mm", None)
+                new_rows.append(row)
+                remove.add(nn)
+        b0 = np.array([[m.bounds[0], m.bounds[1]] for m in olds])
+        report["shells"][g] = dict(growth_max_mm=round(gmax, 2), parts=names,
+                                   field_p95_mm=round(float(np.percentile(field[field > 0.05], 95)) if (field > 0.05).any() else 0.0, 2),
+                                   grown_area_share=round(float((field > 0.5).mean()), 3))
+        print(f"  shell {g}: growth max {gmax:.1f} mm", flush=True)
+
+    # hip cheek: today's rim on a sleeve around the drum
+    hc = hip_cheek(src, new_meshes)
+    for s in ("R", "L"):
+        mm = hc if s == "R" else mirror_mesh(hc)
+        n = f"{s}_hip_cheek_shell"
+        f = parts_dir / f"{n}.stl"; mm.export(f)
+        row = copy.deepcopy(by[n])
+        row.update(mesh=str(f.relative_to(ROOT)), mesh_sha256=hashlib.sha256(f.read_bytes()).hexdigest(),
+                   bounds_mm=[[round(float(v), 3) for v in mm.bounds[0]], [round(float(v), 3) for v in mm.bounds[1]]],
+                   rs05_kind="shell", notes="today's hip cheek rim (z >= CHEEK_RIM_Z) on a sleeve coaxial with the hip pitch drum")
+        row.pop("native_step", None); row.pop("placement_offset_mm", None)
+        new_rows.append(row); remove.add(n)
+    report["shells"]["hip"] = dict(sleeve_r_mm=[CASE_R + RUN, CASE_R + RUN + WALL], rim_above_z=CHEEK_RIM_Z,
+                                   volume_mm3=round(float(abs(hc.volume)), 0))
+
+    # cuts
+    for name, cutters in CUTS.items():
+        for s in ("R", "L") if name.startswith("R_") else ("",):
+            n = name if s in ("R", "") else "L" + name[1:]
+            base = new_meshes.get(f"shell:{n}") or new_meshes.get(f"{name}:{s or 'R'}") or src(n)
+            tools = []
+            for c in cutters:
+                kind, *rest = c.split(":")
+                if kind == "clear":
+                    tools.append(drum_clear(rest[0], rest[1] if len(rest) > 1 else (s or "R")))
+                elif kind == "tight":         # a static neighbour on the same link: 0.3 mm relief on its inside
+                    tools.append(drum_clear(rest[0], rest[1] if len(rest) > 1 else (s or "R"), pad=0.3))
+                elif kind in ("sweep_kept", "invsweep_kept"):
+                    nm = rest[0] if s != "L" else "L" + rest[0][1:] if rest[0].startswith("R_") else rest[0]
+                    jn = rest[1] if s != "L" else "L" + rest[1][1:]
+                    sw = swept(src(nm), jn, step_deg=10.0, sign=1.0 if kind == "sweep_kept" else -1.0)
+                    tools.append(sw)
+                elif kind == "sweep":
+                    sw = swept(new_meshes[f"{rest[0]}:R"], rest[1])
+                    tools.append(sw if s != "L" else mirror_mesh(sw))
+                elif kind == "part":          # a neighbour on the same link, grown by RUN
+                    nm = rest[0] if s != "L" else ("L" + rest[0][1:] if rest[0].startswith("R_") else rest[0])
+                    key = f"{nm[:1].replace('L', 'R')}{nm[1:]}:{'L' if nm.startswith('L_') else 'R'}"
+                    m = new_meshes[key].copy()
+                    m.vertices += m.vertex_normals * RUN
+                    tools.append(m)
+                elif kind == "kept":          # a kept neighbour (same link), grown by RUN
+                    m = src(rest[0]).copy()
+                    m.vertices += m.vertex_normals * RUN
+                    tools.append(m)
+                    continue
+                elif kind == "invsweep":      # the neighbour on the parent link, seen from this part's link
+                    sw = swept(new_meshes.get(f"shell:{rest[0]}") or new_meshes[f"{rest[0]}:R"], rest[1], sign=-1.0)
+                    tools.append(sw if s != "L" else mirror_mesh(sw))
+            v0 = abs(base.volume)
+            res = KS.to_manifold(base)
+            for t in tools:
+                res = res - KS.to_manifold(t)
+            mm = KS.to_trimesh(res)
+            f = parts_dir / f"{n}.stl"; mm.export(f)
+            prev = [r for r in new_rows if r["name"] == n]
+            row = copy.deepcopy(prev[0] if prev else by[n])
+            row.update(mesh=str(f.relative_to(ROOT)), mesh_sha256=hashlib.sha256(f.read_bytes()).hexdigest(),
+                       bounds_mm=[[round(float(v), 3) for v in mm.bounds[0]], [round(float(v), 3) for v in mm.bounds[1]]],
+                       rs05_cut=cutters)
+            row.setdefault("rs05_kind", "cut")
+            if prev and row.get("mass_kg") and row.get("rs05_kind") == "connector":
+                row["mass_kg"] = round(abs(mm.volume) * DENSITY_G_MM3 / 1000, 4)
+            new_meshes[f"{name}:{s or 'R'}"] = mm
+            row.pop("native_step", None); row.pop("placement_offset_mm", None)
+            new_rows = [r for r in new_rows if r["name"] != n]     # a grown shell that is cut again keeps one row
+            new_rows.append(row)
+            remove.add(n)
+            report.setdefault("cuts", {})[n] = dict(removed_mm3=round(v0 - abs(mm.volume), 1), cutters=cutters)
+            print(f"  cut {n}: {v0 - abs(mm.volume):.0f} mm3 removed", flush=True)
+
+    # assemble the variant manifest
+    out = copy.deepcopy(man)
+    rows = []
+    arm_links = {f"{s}_{l}" for l in ARM_LINKS for s in ("R", "L")}
+    roll_parts = {n.format(s=s) for n in ROLL_PARTS for s in ("R", "L")}
+    for p in out["parts"]:
+        if p["name"] in remove:
+            continue
+        if p["owning_link"] in arm_links:
+            off = list(p.get("placement_offset_mm") or [0, 0, 0])
+            off[2] += SHOULDER_RAISE
+            p["placement_offset_mm"] = off
+            b = p["bounds_mm"]; p["bounds_mm"] = [[b[0][0], b[0][1], b[0][2] + SHOULDER_RAISE], [b[1][0], b[1][1], b[1][2] + SHOULDER_RAISE]]
+        if p["name"] in roll_parts:
+            off = list(p.get("placement_offset_mm") or [0, 0, 0])
+            off[2] -= ROLL_DROP
+            p["placement_offset_mm"] = off
+            b = p["bounds_mm"]; p["bounds_mm"] = [[b[0][0], b[0][1], b[0][2] - ROLL_DROP], [b[1][0], b[1][1], b[1][2] - ROLL_DROP]]
+        rows.append(p)
+    for r in new_rows:
+        if r["owning_link"] in arm_links:       # new arm-side parts are built at the raised axis already
+            pass
+        rows.append(r)
+    out["parts"] = rows
+    for j in out["joints"]:
+        if j["name"] in ("R_hip_roll", "L_hip_roll"):
+            j["origin_world_mm"] = [j["origin_world_mm"][0], j["origin_world_mm"][1], j["origin_world_mm"][2] - ROLL_DROP]
+        if j["name"] in ("R_hip_pitch", "L_hip_pitch"):
+            j["origin_world_mm"] = [j["origin_world_mm"][0], j["origin_world_mm"][1], j["origin_world_mm"][2] + HIP_PITCH_RAISE]
+        if any(j["name"].endswith(a) for a in ARM_JOINTS) and j["name"][:2] in ("R_", "L_"):
+            j["origin_world_mm"] = [j["origin_world_mm"][0], j["origin_world_mm"][1], j["origin_world_mm"][2] + SHOULDER_RAISE]
+    out["rs05_body"] = dict(builder="robot/body/rs05/rs05_body.py", source=str(SOURCE.relative_to(ROOT)),
+                            source_sha256=hashlib.sha256(SOURCE.read_bytes()).hexdigest(), drums=DRUMS,
+                            shoulder_raise_mm=SHOULDER_RAISE, removed=sorted(remove), report=report)
+    out["study_id"] = "ape0-rs05-body"
+    f = out_dir / "assembly-parts-rs05.json"
+    f.write_text(json.dumps(out, indent=1))
+    (out_dir / "report.json").write_text(json.dumps(report, indent=1))
+    print(f"wrote {f.relative_to(ROOT)} ({len(rows)} parts, {time.time() - t0:.0f} s)")
+    return f
+
+
+def views(out_dir=OUT):
+    """Owner views of the study (derived; recreated here): today vs RS05 (plain colours) for the body and the right leg, and
+    the RS05 leg at range ends."""
+    sys.path.insert(0, str(ROOT / "robot/actuators/rs05-fit"))
+    import views as V
+    from PIL import Image
+    out_dir = Path(out_dir).resolve()
+    rd = out_dir / "renders"
+    rd.mkdir(parents=True, exist_ok=True)
+    V.PLAIN = True
+    today = json.loads(SOURCE.read_text())
+    rs = json.loads((out_dir / "assembly-parts-rs05.json").read_text())
+    right = r"^L_|^upper__L|lower__L"
+    jobs = dict(body=(None, "[[0,0,0.25],1.25]", 560), leg=(right, "[[0.04,0,0.17],0.62]", 600))
+    for name, (excl, focus, size) in jobs.items():
+        a = V.render(today, rd / f"today-{name}.png", None, "solid", focus, {}, size, excl)
+        b = V.render(rs, rd / f"rs05-{name}.png", None, "solid", focus, {}, size, excl)
+        A, B = Image.open(a), Image.open(b)
+        C = Image.new("RGB", (A.width, A.height * 2), "white"); C.paste(A, (0, 0)); C.paste(B, (0, A.height))
+        C.save(rd / f"compare-{name}.png")
+    V.PLAIN = False
+    poses = [dict(R_hip_pitch=-85.0), dict(R_knee=95.0), dict(R_ankle_pitch=25.0, R_ankle_roll=20.0), dict(R_ankle_pitch=-25.0, R_ankle_roll=-20.0)]
+    imgs = [Image.open(V.render(rs, rd / f"pose-{i}.png", None, "clear", "[[0.04,0,0.17],0.62]", pz, 420, right)) for i, pz in enumerate(poses)]
+    C = Image.new("RGB", (imgs[0].width, imgs[0].height * len(imgs)), "white")
+    for i, im in enumerate(imgs):
+        C.paste(im, (0, i * im.height))
+    C.save(rd / "range-ends.png")
+    print("renders in", rd.relative_to(ROOT))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=("build", "views"))
+    ap.add_argument("--out", default=str(OUT))
+    a = ap.parse_args()
+    if a.cmd == "build":
+        build(a.out)
+    else:
+        views(a.out)
+
+
+if __name__ == "__main__":
+    main()
