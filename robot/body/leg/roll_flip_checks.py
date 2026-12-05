@@ -123,14 +123,13 @@ def _generated(name):
     return False
 
 
-def _builder_openings():
-    """{(connector, group): [opening]} of the right leg's screws as roll-flip-cad placed them (cad-manifest screws /
-    stage5_screws): the hole each sleeve and head seat was built on."""
+def _builder_screw_sites():
+    """Right-leg hole openings and head seats recorded by roll-flip-cad, grouped by connector and screw group."""
     cad = json.loads((OUT / "cad-manifest.json").read_text())
     out = {}
     for conn, key in (("thigh_roll_flip", "screws"), ("hip_pitch_to_roll_roll_flip", "stage5_screws")):
         for r in cad.get(key, {}).get("rows", []):
-            out.setdefault((conn, r["group"]), []).append(np.asarray(r["opening"], float))
+            out.setdefault((conn, r["group"]), []).append(r)
     return out
 
 
@@ -139,7 +138,7 @@ def _mirrored_holes(spec, iface, conn, r_open, tol=0.2, side="L_", mirror=True):
     screws: the mirrored standard parts number their holes differently, so the right labels (STS3250.idler-y.1 / .2 / .4,
     the .3 dropped for the stub slot) put a left screw in the dropped site and left a sleeve without one. A right opening
     with no left hole within tol keeps its label. side="R_", mirror=False: the right side's labels chosen the same way from
-    the openings the builder used (_builder_openings): a member with a 4-fold hole pattern (the STS3250 horn / idler) can
+    the openings the builder used (_builder_screw_sites): a member with a 4-fold hole pattern (the STS3250 horn / idler) can
     register on any of its four turns, so its labels do not say where a hole is."""
     import copy
     spec = copy.deepcopy(spec)
@@ -163,7 +162,8 @@ def hip_screws(parts, man, only=None):
     """The hip / thigh screws of both sides, generated from the defined tapped holes they land in (robot/body/fastening/
     screw_plan.py, connector_screws.json): axis = the registered standard part's hole axis, head on the clamped parts'
     outer face, family by terminal material, standard length (data/hardware.json screw_standards). `parts` is the
-    manifest part list without these screws; `only` = connector names to generate (default all). Returns (rows, plans)."""
+    manifest part list without these screws; `only` = connector names to generate (default all). Builders can record
+    head seats where the screw clamps onto a recessed sleeve. Returns (rows, plans)."""
     sys.path.insert(0, str(ROOT / "robot/body/fastening"))
     import interfaces as I
     import screw_plan as SP
@@ -171,10 +171,13 @@ def hip_screws(parts, man, only=None):
     iface = I.instances(body, man)
     rows, plans = [], []
     r_open = {}                                    # (connector, group) -> R openings in plan order
-    built = _builder_openings()
+    sites = _builder_screw_sites()
+    built = {key: [np.asarray(r["opening"], float) for r in group] for key, group in sites.items()}
     for side in ("R_", "L_"):
+        mirror = np.array([-1.0 if side == "L_" else 1.0, 1.0, 1.0])
         for conn in (only or SP.connectors()):
             spec = SP.connectors()[conn]
+            seat_planes = body.parts.get(side + conn, {}).get("screw_seat_planes", {})
             if side == "L_":
                 spec = _mirrored_holes(spec, iface, conn, r_open)
             else:
@@ -182,6 +185,19 @@ def hip_screws(parts, man, only=None):
             for pl in SP.plan_connector(body, iface, conn, side, spec=spec):
                 if side == "R_":
                     r_open.setdefault((conn, pl["group"]), []).append(np.asarray(pl["opening"], float))
+                key = (conn, pl["group"])
+                if pl["group"] in seat_planes:
+                    axis, seat = seat_planes[pl["group"]]
+                    stack = (seat - pl["opening"][axis]) / pl["axis_out"][axis]
+                elif key in sites:
+                    site = min(sites[key], key=lambda r: np.linalg.norm(mirror * r["opening"] - pl["opening"]))
+                    stack = (mirror * site["head"] - pl["opening"]) @ pl["axis_out"]
+                else:
+                    stack = pl["stack_mm"]
+                if stack != pl["stack_mm"]:
+                    hw = SP.screw_spec(pl["thread"], pl["family"], pl["head_standard"])
+                    pl.update(SP.choose_length(stack, pl["hole_depth_mm"], pl["reference_engagement_mm"], hw["lengths"], pl["point_mm"]))
+                    pl["stack_mm"] = stack
                 m = SP.screw_mesh(pl)
                 nm = pl["name"]
                 lbl = f"{pl['thread_label']}x{pl['length_mm']:g}"

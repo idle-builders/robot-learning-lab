@@ -191,9 +191,9 @@ config:
       back_up: {half: back, skin_xz: [60.0, 338.0], axis: [-0.5, -0.866, 0.0]}
     unit: "per site: half, skin point (x, z) on the half's side (mm, right side; the left mirrors x), inward axis (unit vector, right side), boss_r: the site's boss radius (mm; CORE_BOSS_R unless set)"
     doc: "the core's mount screws, 4 per half, each into a post of the spine chassis (owner: each half to the spine chassis). Chosen 2026-11-29 by a corridor search on the selected body: lines from the skin to the chassis along which a post of radius 4.8 mm misses every other torso part (carriers, boards, cells, fins, sleeves) and the yaw-link parts turned over yaw +-40; per site post length (inner wall to chassis) / free radius: front_low 26.5 / 5.2 (R; stage 3 carrier) and 7.1 (L), front_up 30.4 / 5.5 (shoulder pitch case), back_low 15.8 / 5.0 (cell 04 / 02 in their chassis tubes), back_up 12.4 / 5.3 (cell 05 / 01). The axis leans off the skin normal by 4.4 / 21.4 / 2.3 / 2.1 deg (front_up: the only corridor past the stage-3 boards and the shoulder pitch cases runs 21 deg off the normal where the chest rolls over into the top; its head sits in a deeper well). The right half of the front, in front of the stage-3 power boards, has no corridor to the chassis nearer the middle. front_low at z 260 (258 until 2026-11-29: its post's underside, 255.4, met the front half's cap over the hip piece 16 mm before the seat, 4.9 mm3 on the +y path). front_up's boss is 5.3 (2026-11-29): its sleeve's exit plane (the head end, 1.1 mm inside the head top) leans 21 deg to the wall, and outside the 4.5 boss it passed into the hollow on the deep side, so a spacer block found only 83.6-83.9 % flat + wall support over the press annulus (sleeve OD to dia 10, press check); the boss now covers the annulus (the shoulder pitch case is 20 mm away)"
-  CORE_FACE_DEPTH: {value: 5.0, unit: "mm", doc: "clamp face (the boss's end = the chassis post's end) from the head top along the screw axis: the 2.0 mm wall + a 3 mm boss; the sleeve runs head seat -> nut (+ MOUNT_NUT_WALL), 7 mm"}
+  CORE_FACE_DEPTH: {value: 5.0, unit: "mm", doc: "Boss-to-post clamp face measured along the screw axis from the skin reference. The 3 mm core sleeve sits against a separate 2 mm sleeve in the chassis post."}
   CORE_BOSS_R: {value: 4.5, unit: "mm", doc: "radius of the core's boss round each sleeve (2.25 mm wall round the 4.5 mm sleeve, as the hip pieces)"}
-  CORE_WELL_CLEAR: {value: 0.3, unit: "mm (radial)", doc: "the well round each countersunk head: the head disc + this, from the head top outward (the head top is the skin's innermost point over the disc, so no head stands proud)"}
+  CORE_WELL_CLEAR: {value: 0.3, unit: "mm (radial)", doc: "Radial clearance of the button-head pocket from the sleeve seat out through the skin."}
   CORE_CELL_CLEAR: {value: 0.3, unit: "mm", doc: "static gap the core keeps from battery cells 08 / 09 (cell_clear_sd; the ribs under cell 08 come to CORE_CELL_RIBS gap): the core's seam walls stood 0.19 mm into cell 08 (keel_wall_sd)"}
   CORE_KEEL_WALL_X: {value: 13.5, unit: "mm (|x|)", doc: "keel_wall_sd puts the core's seam walls back at S_R (Rev(c_i) .. Rev(c_o)) within this distance of the midplane, over the cells' length and height: the leg openings' RIM_OPEN round and the keel round moved them up to 0.8 mm toward the cells there (x 10.55 .. 11.15 at z 220 for 11.08 .. 11.92), 0.19 mm into cell 08; the hip piece's seam wall keeps G from it"}
   CORE_CASE_GAP: {value: 0.4, unit: "mm", doc: "pocket the core keeps round each shoulder pitch case (static, same link): the case's box cut by its chamfer planes (pelvis_form.py CORE_CASE_BOX, CASE_CHAMFER_MM: measured on the case meshes, R and mirrored L) grown this gap. The plain box (45..81, -3..21, 342..387 until 2026-11-29) left the chest's skin 0.30 mm of wall over its top outer corner (back half, x 81.5, z 384.4), while the case itself lies 2.12 mm under the skin there; with the chamfers the wall over the pocket is >= 1.55 mm"}
@@ -385,32 +385,20 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.2x5.15
-    name: 304 steel compression sleeve 4.5 x 3.2 x 5.15 mm (outer x inner x length)
-    quantity: 1
+  - line: sleeve:4.5x3.1x4.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 4.5 mm (outer x inner x length)
+    quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 5.15
+      inner_dia_mm: 3.1
+      length_mm: 4.5
     supplier: unknown
     part_number: unknown
-  - line: sleeve:4.5x3.2x5.3
-    name: 304 steel compression sleeve 4.5 x 3.2 x 5.3 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 5.3
-    supplier: unknown
-    part_number: unknown
-  notes: 'pressed into the hip piece''s front / back mount boss; outer (lower) end countersunk 90 deg to the OD so the head bears on it
-    (lengths at the OD, as the bom check reads the STEP; on the axis head top to nut seat 6.24 / 6.40 mm: 4.24 / 4.40 in the boss, 2.0 proud of it into the bracket arm''s floor, where it locates the piece)'
+    notes: one sleeve per cheek mount
+  notes: 'Pressed into the hip piece and proud by 2.0 mm into the yaw bracket arm. The button head bears on the lower end.'
   generator: hip-pieces
   section: Hip
 - match: L_hip_cheek_shell_steel_sleeves
@@ -420,30 +408,19 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.2x5.15
-    name: 304 steel compression sleeve 4.5 x 3.2 x 5.15 mm (outer x inner x length)
-    quantity: 1
+  - line: sleeve:4.5x3.1x4.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 4.5 mm (outer x inner x length)
+    quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 5.15
+      inner_dia_mm: 3.1
+      length_mm: 4.5
     supplier: unknown
     part_number: unknown
-  - line: sleeve:4.5x3.2x5.3
-    name: 304 steel compression sleeve 4.5 x 3.2 x 5.3 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 5.3
-    supplier: unknown
-    part_number: unknown
+    notes: one sleeve per cheek mount
   notes: mirror of R_hip_cheek_shell_steel_sleeves
   generator: hip-pieces
   section: Hip
@@ -513,7 +490,7 @@ parts:
         wrench_N_Nmm: [0.0, 128.5, 0.0, 0.0, 0.0, 0.0]
   notes: 'Front half of the pelvis core (owner 2026-11-29, M-mndqec: split front / back at y 5.7, option A): the core of pelvis_form.py
     (one closed calm skin round torso and pelvis, its seam walls round the hip pieces, leg openings beside the keel, neck and shoulder
-    openings) on the front side of the seam plane, cut faces 0.3 mm apart; held by 4 countersunk M3 into nuts in posts of the spine
+    openings) on the front side of the seam plane, cut faces 0.3 mm apart; held by four M3x8 button heads into nuts in posts of the spine
     chassis (CORE_MOUNTS). By design (owner 2026-11-28, M-9hgvsd), measured 2026-11-29 on the selected body (labels polish-probe2,
     polish-final): (1) bed: up -z puts the chest''s top on the bed, 616 mm2 in 2 islands beside the neck opening under the 197 mm
     tall half, centre of mass 18.5 mm outside the contact hull at 86 mm height, 25 outline corners under 100 deg where the seam
@@ -712,22 +689,20 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.2x3.89
-    name: 304 steel compression sleeve 4.5 x 3.2 x 3.89 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel compression sleeve 4.5 x 3.1 x 3 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 3.89
+      inner_dia_mm: 3.1
+      length_mm: 3.0
     supplier: unknown
     part_number: unknown
-  notes: 'pressed into the front half''s 4 mount bosses; outer end countersunk 90 deg to the OD so the head bears on it (length at the OD,
-    as the bom check reads it; on the axis head top -> boss face 5.0 mm); the post''s own 2.0 mm sleeve (torso_screws.bom.yaml) carries
-    the clamp on to the nut. Nothing stands out of the boss face, so the half goes on straight along y past its four posts, whose axes
-    differ by up to 35 deg'
+    notes: one sleeve per core mount
+  notes: 'Pressed into the four front core bosses, flush with the boss face. The separate 2.0 mm sleeve in each chassis post carries the clamp to the nut.'
   generator: pelvis-core
   section: Torso
 - match: pelvis_core_back_steel_sleeves
@@ -737,18 +712,19 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.2x3.89
-    name: 304 steel compression sleeve 4.5 x 3.2 x 3.89 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel compression sleeve 4.5 x 3.1 x 3 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 3.89
+      inner_dia_mm: 3.1
+      length_mm: 3.0
     supplier: unknown
     part_number: unknown
+    notes: one sleeve per core mount
   notes: as pelvis_core_front_steel_sleeves (back half)
   generator: pelvis-core
   section: Torso
@@ -775,7 +751,7 @@ assembly:
     direction: screw axis
     after: [final_body:p020]
     status: designer
-    derived: 'designer 2026-11-29 (T-zqs8fr): the back half''s four countersunk M3x10 from outside (2.0 mm hex), heads flush in their wells,
+    derived: 'designer 2026-11-29 (T-zqs8fr): the back half''s four ISO 7380-1 M3x8 button heads from outside (2.0 mm hex), heads recessed in their pockets,
       into the nuts in the chassis posts.'
   - id: final_body:p022
     subassembly: final_body
@@ -794,7 +770,7 @@ assembly:
     direction: screw axis
     after: [final_body:p022]
     status: designer
-    derived: 'designer 2026-11-29 (T-zqs8fr): the front half''s four countersunk M3x10 from outside, heads flush in their wells.'
+    derived: 'designer 2026-11-29 (T-zqs8fr): the front half''s four ISO 7380-1 M3x8 button heads from outside, heads recessed in their pockets.'
   - id: right_leg:p040
     subassembly: right_leg
     part: [R_hip_cheek_shell, R_hip_cheek_shell_steel_sleeves]
@@ -820,11 +796,10 @@ assembly:
   - id: right_leg:s064
     subassembly: right_leg
     screw: [R_hip_cheek_mount_front_M3x8_button, R_hip_cheek_mount_back_M3x8_button]
-    with: [R_hip_cheek_mount_front_nut, R_hip_cheek_mount_back_nut]
     direction: screw axis
     after: [right_leg:p040]
     status: designer
-    derived: 'designer 2026-11-28 (T-zqs8fr): the hip piece''s two mount screws, driven straight up from below (2.0 mm hex, ISO 10642)
+    derived: 'designer 2026-11-28 (T-zqs8fr): the hip piece''s two mount screws, driven straight up from below (2.0 mm hex, ISO 7380-1)
       once the piece is up (p040) and before Stage 5 (p008) goes on; the nuts go into the bracket arms'' pockets (open toward the
       yaw axis side, -x) on the bench before p003. Assembly check (hip-pieces-3-asm): driver path at this step 0.0 mm3 over the
       whole path; Stage 5 (p008) closes it in afterwards. With the whole leg on at standing (driver_access, hip-pieces-3): front
@@ -833,7 +808,6 @@ assembly:
   - id: left_leg:s064
     subassembly: left_leg
     screw: [L_hip_cheek_mount_front_M3x8_button, L_hip_cheek_mount_back_M3x8_button]
-    with: [L_hip_cheek_mount_front_nut, L_hip_cheek_mount_back_nut]
     direction: screw axis
     after: [left_leg:p040]
     status: designer
