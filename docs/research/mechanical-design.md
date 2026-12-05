@@ -301,7 +301,9 @@ on a training tape): knuckle walk 0.6 / 0.5 / 0.4 s, drop 0.35 / 0.3 s, rock 2.5
 - Cost on the target tape: model mass 5.21 → 5.45 kg; elbow grade 3.83 → 4.58; other joints −0.04 to −0.10 (shoulder roll
   3.75 → 3.65, shoulder pitch 4.44 → 4.34, hip pitch 3.82 → 3.74, hip roll 3.27 → 3.23).
 
-So the elbow joins the RS05 set for an ape that moves on all fours.
+The RS05 elbow was built (15.2) and dropped: its drum made the arm up to 10 mm fuller at the elbow corners, and the owner
+judged it too big for the look (2026-12-05). The 0.5 s knuckle walk is a stress tempo, not a target; today's STS3250
+carries all target motions (elbow grade 3.83) and knuckle walking at 1 s. `ELBOW_RS05 = True` in the builder rebuilds it.
 
 ### 15.2 The RS05 body (`robot/body/rs05/rs05_body.py`, study `ape0-rs05-body`)
 
@@ -329,18 +331,19 @@ body changes. Each RS05 sits coaxial on its joint axis, case on the parent link,
   is unchanged outside; inside, the spine chassis and front power carrier are cut around the shoulder drums.
 - **Clearance** (`robot/body/checks/run.py --manifest` on the variant, 151 leg poses and the arm corners, both sides): new
   overlaps 0.7 mm³ (shin back cover × thigh at knee 95) and 0.1 mm³ (each drum × its own output, split surfaces); the
-  torso keeps only the four static contacts today's body has. With the elbow: at most 1.2 mm³ (forearm connector ×
-  upper-arm cover at elbow 95) and 1 mm³ forearm cover × head at the extreme arm corner pose, as today's arm shell.
+  torso keeps only the four static contacts today's body has. The RS05 elbow (dropped) measured at most 1.2 mm³ (forearm
+  connector × upper-arm cover at elbow 95).
 - **Movement at each set's top tempo** (`robot/actuators/rs05-fit/motion_clips.py`, kinematic playback on both CAD
   bodies, owner 2026-12-05: no learned movement): fastest tempo whose worst joint stays within 2 % of frames past its
   line, today → RS05: knee bounce 2.5 → 3.5 Hz, quick crouch 0.35 → 0.2 s, march none (0.5 s at 3.0 %) → 0.33 s, side
-  shuffle 0.5 → 0.4 s, arm display 1 → 2 Hz, hop none (6.4-8.4 %) → 4 cm (1.1 %), knuckle walk 1 s → 0.5 s (with the
-  elbow; hip yaw 1.9 % at 0.5 s).
-- **Elbow:** the drum lies across the arm on the elbow axis (centre x 139, output medial like today's horn), the upper
+  shuffle 0.5 → 0.4 s, arm display 1 → 2 Hz, hop none (6.4-8.4 %) → 4 cm (1.1 %), knuckle walk 1 s (0.5 s only with an
+  RS05 elbow, dropped).
+- **Elbow (built, then dropped for the look):** the drum lay across the arm on the elbow axis (centre x 139, output medial like today's horn), the upper
   arm grips its back face and ring under today's yaw-horn region, the forearm takes the flange and turns in under the drum
   into today's forearm column. The forearm runs on the flange only: a lateral idler arm (the kit's two-sided rule) made
   the elbow about 12 mm wider. Even so the arm grows up to 9-10 mm at the elbow's corners: seen from above the drum is a
   44 × 46 mm rectangle whose corners reach 31.8 mm from the arm axis, where the rounded 54 mm arm reaches about 24 mm. The
-  knee absorbs the same footprint because the leg is 74 mm wide. A knobby elbow is the look cost of fast all-fours walking.
+  knee absorbs the same footprint because the leg is 74 mm wide. The owner kept the STS3250 elbow (2026-12-05): the body
+  carries RS05 drums at four joints and today's arm.
 - Leg width unchanged (the drum lies across the leg where the ST3025 lay); the visible differences are a fuller knee, a
   lower shin up to about 6 mm fuller at the ankle, the round hip sleeve and the flange face beside the pitch-to-roll arm.

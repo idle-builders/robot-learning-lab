@@ -1,4 +1,5 @@
-"""RS05 body: the selected APE0 body with RobStride RS05 drums at hip pitch, knee, ankle pitch and shoulder pitch.
+"""RS05 body: the selected APE0 body with RobStride RS05 drums at hip pitch, knee, ankle pitch and shoulder pitch
+(the elbow keeps today's STS3250 unless ELBOW_RS05).
 
 Design study (robot/actuators/rs05-fit, docs/research/mechanical-design.md section 15). It reads the selected body
 manifest and writes a separate variant manifest; it never edits the selected body or another builder's parts.
@@ -75,6 +76,9 @@ RS05_STEP = ROOT / "artifacts/robot/actuators/interfaces/sources/RobStride_RS05-
 RS05_MASS_KG = 0.191
 CANDIDATES = ROOT / "robot/actuators/interfaces/candidate-parts.json"
 
+ELBOW_RS05 = False         # owner 2026-12-05: the RS05 elbow (corners up to 10 mm fuller, a 44 x 46 drum in a 54 mm arm) looks
+                           # too big; the elbow keeps today's STS3250 (all 59 target motions within its line, knuckle walk 1 s).
+                           # True rebuilds the measured RS05 elbow below (knuckle walk 0.5 s, +0.23 kg).
 ELBOW_C = 139.0            # mm: elbow drum centre along its axis (x): the drum + medial flange stack (x 109.5-161 + cheek)
                            # sits centred in today's 56 mm arm (x 108-164); at 136 the inner-back corner of the covers grew 9.5 mm
 ELBOW_TWO_SIDED = False    # the forearm takes the elbow flange only: a lateral idler arm makes the elbow 12 mm wider (measured
@@ -95,6 +99,8 @@ DRUMS = dict(
 # drum about x = ELBOW_C (output +x, the same helpers as the leg) and mirrored back; the RS05 hole patterns are radial.
 DRUMS["elbow_v"] = dict(DRUMS["elbow"], face_x=ELBOW_C + 22.0, out=1)
 VIRTUAL = ("elbow_v",)
+if not ELBOW_RS05:
+    del DRUMS["elbow"], DRUMS["elbow_v"]
 ROLL_DROP = 5.0            # mm: the hip roll axis z 190 -> 185 (roll servo, its horn, idler and the kept cage and arms move
                            # with it) so the roll case corners clear the hip drum over the declared roll range
 HIP_PITCH_RAISE = 7.0      # mm: the hip pitch axis z 219 -> 226 so the drum (r 23) clears the roll case top (z 200) by 3 mm
@@ -117,8 +123,8 @@ REMOVE = ["{s}_hip_pitch_ST3025_case", "{s}_hip_pitch_ST3025_output", "{s}_knee_
           "{s}_shin_combined", "{s}_shin_combined_steel_sleeves",
           "{s}_ankle_coupler_combined", "{s}_ankle_coupler_combined_steel_sleeves",
           "upper__{s}_pitch_C047_case", "upper__{s}_pitch_C047_main_horn", "upper__{s}_pitch_C047_rear_idler",
-          "upper__A_{s}_clocked_pitch_spacer_3mm_0", "upper__A_{s}_clocked_pitch_spacer_3mm_2",
-          "upper__{s}_elbow_C047_case", "upper__{s}_elbow_C047_main_horn", "upper__{s}_elbow_C047_rear_idler",
+          "upper__A_{s}_clocked_pitch_spacer_3mm_0", "upper__A_{s}_clocked_pitch_spacer_3mm_2"]
+REMOVE_ELBOW = ["upper__{s}_elbow_C047_case", "upper__{s}_elbow_C047_main_horn", "upper__{s}_elbow_C047_rear_idler",
           "upper__{s}_elbow_case_washer2", "upper__{s}_elbow_case_washer4", "upper__{s}_elbow_case_spacer2",
           "upper__{s}_elbow_case_spacer4", "upper__{s}_elbow_case_PA2x10_2", "upper__{s}_elbow_case_PA2x10_4",
           "{s}_upper_arm_yaw_to_elbow_combined", "{s}_upper_arm_yaw_to_elbow_combined_steel_sleeves",
@@ -126,6 +132,8 @@ REMOVE = ["{s}_hip_pitch_ST3025_case", "{s}_hip_pitch_ST3025_output", "{s}_knee_
           "upper__{s}_elbow_central_rocker_M3x6", "upper__{s}_elbow_horn_M3x6_1", "upper__{s}_elbow_horn_M3x6_2",
           "upper__{s}_elbow_horn_M3x6_3", "upper__{s}_elbow_horn_M3x6_4", "upper__{s}_elbow_horn_washer1",
           "upper__{s}_elbow_horn_washer2", "upper__{s}_elbow_horn_washer3", "upper__{s}_elbow_horn_washer4"]
+if ELBOW_RS05:
+    REMOVE += REMOVE_ELBOW
 ROLL_PARTS = ("{s}_roll_STS3250_case", "{s}_roll_STS3250_horn", "{s}_roll_STS3250_shaft", "{s}_roll_STS3250_idler")
 ARM_LINKS = ("shoulder_pitch_link", "shoulder_roll_link", "upper_arm", "forearm", "right_finger", "left_finger")
 ARM_JOINTS = ("shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow", "right_finger_opening", "left_finger_opening")
@@ -139,6 +147,8 @@ SHELLS = dict(
     shin=(["R_shin_front_hard_cover", "R_shin_back_hard_cover"], (53.0, 4.0),
           ["drum:knee", "drum:ankle_pitch", "R_shin_rs05", "R_ankle_coupler_rs05"]),
 )
+if not ELBOW_RS05:
+    del SHELLS["upper_arm"], SHELLS["forearm"]
 # Parts cut where a new part needs room and no shell can wrap it (the roll case sits right under the hip drum):
 #   clear:KEY      the drum's cylinder + RUN; sweep:PART:JOINT  PART swept over JOINT's declared range, + RUN
 CUTS = {
@@ -158,6 +168,9 @@ CUTS = {
         "R_ankle_coupler_rs05": ["sweep_kept:R_foot_boot_shell:R_ankle_roll"],
         "combined__stage1_center_torso_spine_chassis": ["clear:shoulder_pitch", "clear:shoulder_pitch:L",
                                                         "part:R_shoulder_pitch_bracket_rs05", "part:L_shoulder_pitch_bracket_rs05"]}
+if not ELBOW_RS05:
+    for _n in ("R_upper_arm_lower_cover", "R_fore_front_hard_cover", "R_fore_back_hard_cover"):
+        del CUTS[_n]
 GAP, WALL = 1.5, 2.1       # room a new part needs inside a shell (gap + wall; thigh wall 2.1 mm)
 GROW_SIGMA = (6.0, 14.0)   # smoothing of the growth field: mm along z, deg around
 DENSITY_G_MM3 = 1.25e-3    # printed connector density (PETG-CF / PAHT-CF class, solid), g/mm3; a study value
@@ -708,8 +721,9 @@ def build(out_dir=OUT):
                 ("R_ankle_coupler_rs05", "R_ankle_pitch", ankle_coupler, "U: ankle flange + idler arm into the foot-roll grip (kept)"),
                 ("R_shoulder_pitch_bracket_rs05", "torso", shoulder_bracket, "U: shoulder drum case cheeks and arc bar, foot to the chassis"),
                 ("R_shoulder_pitch_hub_rs05", "R_shoulder_pitch_link", shoulder_hub, "hub on the shoulder drum flange under the pitch-to-roll connector"),
-                ("R_upper_arm_elbow_rs05", "R_upper_arm", upper_arm_elbow, "U: yaw-horn region (kept) on webs to the elbow drum's back disc and ring cheek"),
-                ("R_forearm_elbow_rs05", "R_forearm", forearm_elbow, "U: elbow flange plate + idler arm into the wrist-side column (kept)")]
+                ] + ([("R_upper_arm_elbow_rs05", "R_upper_arm", upper_arm_elbow, "U: yaw-horn region (kept) on webs to the elbow drum's back disc and ring cheek"),
+                      ("R_forearm_elbow_rs05", "R_forearm", forearm_elbow, "U: elbow flange plate + idler arm into the wrist-side column (kept)")]
+                     if ELBOW_RS05 else [])
     for name, link, fn, doc in builders:
         tb = time.time()
         m, solid = fn(src)
@@ -733,9 +747,10 @@ def build(out_dir=OUT):
     xb_k = drum_T("knee")[0, 3] + BACK_Z
     xb_a = drum_T("ankle_pitch")[0, 3] + BACK_Z
     shin_in0 = xb_k - CHEEK_T - 2.0 - RUN - PLATE_T
-    Te = drum_T("elbow")
-    xb_e = Te[0, 3] - BACK_Z                              # real back face (lateral): local -13.5 maps to +x here
-    pins = [("R_elbow_idler_pin", "elbow", xb_e + 0.5, xb_e + EC + 1.5 + RUN + EP + 0.5, "R_upper_arm")] if ELBOW_TWO_SIDED else []
+    pins = []
+    if ELBOW_RS05 and ELBOW_TWO_SIDED:
+        xb_e = drum_T("elbow")[0, 3] - BACK_Z             # real back face (lateral): local -13.5 maps to +x here
+        pins = [("R_elbow_idler_pin", "elbow", xb_e + 0.5, xb_e + EC + 1.5 + RUN + EP + 0.5, "R_upper_arm")]
     for name, key, x0, x1, link in pins + [("R_knee_idler_pin", "knee", shin_in0 - 0.5, xb_k - 0.5, "R_roll_link"),
                                     ("R_ankle_idler_pin", "ankle_pitch", shin_in0 - RUN - 4.0, xb_a - 0.5, "R_shin")]:
         m = pin(key, x0, x1)
@@ -911,7 +926,7 @@ def views(out_dir=OUT):
     rs = json.loads((out_dir / "assembly-parts-rs05.json").read_text())
     right = r"^L_|^upper__L|lower__L"
     jobs = dict(body=(None, "[[0,0,0.25],1.25]", 560), leg=(right, "[[0.04,0,0.17],0.62]", 600),
-                arm=(right, "[[0.11,0,0.25],0.6]", 480))
+                **(dict(arm=(right, "[[0.11,0,0.25],0.6]", 480)) if ELBOW_RS05 else {}))
     for name, (excl, focus, size) in jobs.items():
         a = V.render(today, rd / f"today-{name}.png", None, "solid", focus, {}, size, excl)
         b = V.render(rs, rd / f"rs05-{name}.png", None, "solid", focus, {}, size, excl)

@@ -31,20 +31,23 @@ generators:
   - pelvis-core-body
 study:
   study_id: ape0-rs05-body
-  title: RS05 body · RobStride drums at hip pitch, knee, ankle pitch, shoulder pitch and elbow
+  title: RS05 body · RobStride drums at hip pitch, knee, ankle pitch and shoulder pitch
   workspace: Body
-  summary: The five joints that gain most from the RS05 take it inside today's silhouette; leg width unchanged, the elbow up to 9-10 mm
-    fuller at its corners (fast all-fours walking needs it), hips and shoulders re-pivoted a few mm, about +0.87 kg of actuators.
+  summary: The four joints that gain most from the RS05 take it inside today's silhouette; leg width unchanged, the arm as today
+    (the elbow keeps its STS3250), hips and shoulders re-pivoted a few mm, about +0.64 kg of actuators.
   maturity: Design study CAD on the selected body (connectors on the design kit, shells grown or sleeved from today's), clearance over
     the 151-pose leg library and the arm corners; no FEM, print or assembly checks; nothing bought or printed.
   manifest: artifacts/robot/body/rs05/assembly-parts-rs05.json
   measurements: 'Per-joint inverse dynamics (grades 0-5, 2.5 at the tier-pick references): hip pitch 3.63 -> 3.89, knee 3.92 -> 4.15, ankle
     pitch 3.86 -> 4.07, shoulder pitch 3.77 -> 4.44 (four together); stress motions past 2 % of frames: hip pitch 6 -> 0, knee 5 -> 0,
     ankle pitch 2 -> 0. Fastest carried tempo today -> RS05: knee bounce 2.5 -> 3.5 Hz, quick crouch 0.35 -> 0.2 s, march none -> 0.33 s,
-    side shuffle 0.5 -> 0.4 s, arm display 1 -> 2 Hz, hop none -> 4 cm, knuckle walk 1 s -> 0.5 s (the elbow limits all-fours walking:
-    7.5-8 % of frames past its line at 0.6-0.4 s today, 0 % with the RS05; the four other drums alone do not change it). Clearance, 151 leg poses and the arm corners, both sides: new
-    overlaps at most 1.2 mm3 (forearm connector x upper-arm cover at elbow 95), 1 mm3 forearm cover x head at the arm corner pose
-    (as today''s arm shell), 0.1 mm3 each drum x its own output (split surfaces); torso static overlaps only the four of today''s body. Shell growth: thigh up to 6.4 mm, shin up to 9.4 mm, upper arm and forearm up to about 10 mm at the elbow corners. Actuators +0.87 kg.'
+    side shuffle 0.5 -> 0.4 s, arm display 1 -> 2 Hz, hop none -> 4 cm, knuckle walk stays at 1 s (the elbow limits all-fours walking:
+    7.5-8 % of frames past its line at 0.6-0.4 s; an RS05 elbow takes it to 0 % and 0.5 s, but its 44 x 46 mm drum made the 54 mm arm up
+    to 10 mm fuller at the elbow corners and the owner kept the STS3250, 2026-12-05). Clearance, 151 leg poses and the arm corners, both sides
+    (label rs05-study-lib4): new overlaps at most 3.4 mm3 inside today''s elbow servo (case x horn at elbow 95), 0.9 mm3 forearm
+    cover x head microphone at the extreme arm corner pose (today''s arm), 0.1 mm3 each drum x its own output (split surfaces);
+    standing contacts only the press-fit idler pins and today''s arm cover seam. Shell growth: thigh up to 6.2 mm, shin up to 9.3 mm;
+    arm unchanged. Actuators +0.64 kg.'
   observation: 'Per-joint inverse dynamics (each joint group swapped alone, 59 target motions + 41 stress tempos) puts the gain at hip pitch,
     knee, shoulder pitch, then ankle pitch; hip roll runs hotter on the RS05 and the light joints gain only stress tempos. Each RS05 sits
     coaxial on its joint, case on the parent link, gripped on its back face and housing ring; the driven link takes the flange and runs
@@ -72,8 +75,6 @@ study:
     path: artifacts/robot/body/rs05/renders/compare-body.png
   - label: today vs RS05, right leg
     path: artifacts/robot/body/rs05/renders/compare-leg.png
-  - label: today vs RS05, right arm (elbow)
-    path: artifacts/robot/body/rs05/renders/compare-arm.png
   - label: RS05 leg at the range ends (hip pitch -85, knee 95, ankle +-25)
     path: artifacts/robot/body/rs05/renders/range-ends.png
   cad:
