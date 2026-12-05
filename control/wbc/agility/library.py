@@ -827,6 +827,17 @@ def knuckle_catalogue(B):
     return out
 
 
+def knuckle_stress_catalogue(B):
+    """Faster all-fours tempos than the target's, for the actuator checks only (stress tests: infra/config/targets.json
+    keeps them off every training tape). Same generators as knuckle_catalogue (RS05 fit study, owner 2026-12-05)."""
+    out = [lambda T=T: knuckle_drop(B, T) for T in (.35, .3)]
+    out += [lambda f=f: knuckle_rock(B, f) for f in (2.5, 3)]
+    out += [lambda f=f: knuckle_sway(B, f) for f in (2, 2.5)]
+    out += [lambda f=f: knuckle_bounce(B, f) for f in (3, 3.5)]
+    out += [lambda T=T: knuckle_walk(B, T) for T in (.6, .5, .4)]
+    return out
+
+
 def ape_catalogue(B):
     out = [lambda s=s: retained(B, 'forward-walk', s) for s in (1.1,)]
     out += [lambda n=n, s=s: retained(B, n, s) for n in ('deep-squat', 'deep-rise', 'bilateral-arms', 'alternating-arms') for s in (3,)]
@@ -962,14 +973,14 @@ def main():
     parser.add_argument('--only', nargs='*')
     parser.add_argument('--derive', type=Path, help='a folder of built target motions: write training variants of them '
         '(mirror images and arm-leg combinations, never the validation catalogue\'s) instead of a catalogue')
-    parser.add_argument('--catalogue', choices=('agility', 'ape', 'knuckle', 'validation'), default='agility',
+    parser.add_argument('--catalogue', choices=('agility', 'ape', 'knuckle', 'knuckle-stress', 'validation'), default='agility',
         help='ape: step-4 tempos and ape moves; knuckle: moves on feet and knuckles (needs long arms, APE0_ARM_SCALE); '
              'validation: never-trained tempos, mirror images and arm-leg combinations (long-arm settings)')
     args = parser.parse_args()
     B = Body()
     args.output.mkdir(parents=True, exist_ok=True)
     rows = []
-    makers = derived(B, args.derive) if args.derive else dict(agility=catalogue, ape=ape_catalogue, knuckle=knuckle_catalogue,
+    makers = derived(B, args.derive) if args.derive else dict(agility=catalogue, ape=ape_catalogue, knuckle=knuckle_catalogue, **{'knuckle-stress': knuckle_stress_catalogue},
         validation=validation_catalogue)[args.catalogue](B)
     for make in makers:
         motion = make()

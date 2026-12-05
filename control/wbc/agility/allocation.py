@@ -62,6 +62,7 @@ for _g in GROUPS:
 ALLOCATIONS['tier3-rs05-legs'] = dict(_TIER3, **{g: 'rs05' for g in PITCH})
 ALLOCATIONS['tier3-rs05-hip-knee'] = dict(_TIER3, hip_pitch='rs05', knee='rs05')
 ALLOCATIONS['tier3-rs05-legs-shoulder'] = dict(_TIER3, shoulder_pitch='rs05', **{g: 'rs05' for g in PITCH})
+ALLOCATIONS['tier3-rs05-legs-shoulder-elbow'] = dict(_TIER3, shoulder_pitch='rs05', elbow='rs05', **{g: 'rs05' for g in PITCH})
 SIDE = body.SIDECAR['models']
 
 

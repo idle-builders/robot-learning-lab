@@ -286,6 +286,23 @@ perfect controller; summary in `robot/actuators/rs05-fit/per-joint.json`.
   its mass does not swing). Left on bricks: hip roll (no gain), hip yaw (walk tempo only), ankle roll and the distal arm
   joints (one stress tempo each, 136 g more at a limb end).
 
+### 15.1b All fours and the elbow (2026-12-05)
+
+The target's 16 all-fours moves were in 15.1, but no faster all-fours tempo was, so the elbow was never pushed the way the
+legs were. `library.py --catalogue knuckle-stress` adds faster versions from the same generators (stress tests, never
+on a training tape): knuckle walk 0.6 / 0.5 / 0.4 s, drop 0.35 / 0.3 s, rock 2.5 / 3 Hz, sway 2 / 2.5 Hz, bounce 3 / 3.5 Hz.
+
+- The elbow limits all-fours walking. On the target tape it is the worst joint of the 0.8 s knuckle walk (4.7 % of frames
+  past its line) and its heat climbs 0.18 → 0.67 × rated from the 2 s to the 0.8 s walk. At 0.6 / 0.5 / 0.4 s it runs
+  8.1 / 8.0 / 7.5 % past the line at 1.1-2.1 × rated; every other joint stays within its line.
+- The four RS05 joints of 15.1 do not change that (elbow still 7.5-8 %). With the elbow as well, the walk stays within 2 %
+  down to 0.5 s; hip yaw is next (1.0-1.9 %, 2.4 % at 0.4 s). Fast drops are limited by shoulder pitch and hip pitch,
+  which the four already fix; those drop references also ask 13-22 % of body weight more than the floor can carry.
+- Cost on the target tape: model mass 5.21 → 5.45 kg; elbow grade 3.83 → 4.58; other joints −0.04 to −0.10 (shoulder roll
+  3.75 → 3.65, shoulder pitch 4.44 → 4.34, hip pitch 3.82 → 3.74, hip roll 3.27 → 3.23).
+
+So the elbow joins the RS05 set for an ape that moves on all fours.
+
 ### 15.2 The RS05 body (`robot/body/rs05/rs05_body.py`, study `ape0-rs05-body`)
 
 A variant manifest of the selected body (`artifacts/robot/body/rs05/assembly-parts-rs05.json`); nothing in the selected
@@ -317,5 +334,11 @@ body changes. Each RS05 sits coaxial on its joint axis, case on the parent link,
   bodies, owner 2026-12-05: no learned movement): fastest tempo whose worst joint stays within 2 % of frames past its
   line, today → RS05: knee bounce 2.5 → 3.5 Hz, quick crouch 0.35 → 0.2 s, march none (0.5 s at 3.0 %) → 0.33 s, side
   shuffle 0.5 → 0.4 s, arm display 1 → 2 Hz, hop none (6.4-8.4 %) → 4 cm (1.1 %).
+- **Elbow:** the drum lies across the arm on the elbow axis (centre x 139, output medial like today's horn), the upper
+  arm grips its back face and ring under today's yaw-horn region, the forearm takes the flange and turns in under the drum
+  into today's forearm column. The forearm runs on the flange only: a lateral idler arm (the kit's two-sided rule) made
+  the elbow about 12 mm wider. Even so the arm grows up to 9-10 mm at the elbow's corners: seen from above the drum is a
+  44 × 46 mm rectangle whose corners reach 31.8 mm from the arm axis, where the rounded 54 mm arm reaches about 24 mm. The
+  knee absorbs the same footprint because the leg is 74 mm wide. A knobby elbow is the look cost of fast all-fours walking.
 - Leg width unchanged (the drum lies across the leg where the ST3025 lay); the visible differences are a fuller knee, a
   lower shin up to about 6 mm fuller at the ankle, the round hip sleeve and the flange face beside the pitch-to-roll arm.

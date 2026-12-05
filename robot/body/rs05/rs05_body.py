@@ -12,6 +12,8 @@ the case on the parent link, the output flange on the lateral face:
                   96 -> 103 mm; standing height unchanged)
   knee            axis x through (y 4, z 123), output face x 75: the drum lies across the leg where the ST3025 lay
   ankle pitch     axis x through (y 4, z 61), output face x 75
+  elbow           axis x through (y -3, z 231.8, the raised arm), drum centre x 139, output medial (x 117) as today's horn;
+                  the forearm takes the flange only (ELBOW_TWO_SIDED): a lateral idler arm made the elbow 12 mm wider
   shoulder pitch  axis x through (y 9, z 364): 12 mm above today's axis so the drum clears the dorsal cells; output
                   face x 75.5 (the ring cheek stays inside the chest side wall; a longer hub boss reaches today's
                   connector face x 83); the whole arm moves up 12 mm with it
@@ -73,6 +75,12 @@ RS05_STEP = ROOT / "artifacts/robot/actuators/interfaces/sources/RobStride_RS05-
 RS05_MASS_KG = 0.191
 CANDIDATES = ROOT / "robot/actuators/interfaces/candidate-parts.json"
 
+ELBOW_C = 139.0            # mm: elbow drum centre along its axis (x): the drum + medial flange stack (x 109.5-161 + cheek)
+                           # sits centred in today's 56 mm arm (x 108-164); at 136 the inner-back corner of the covers grew 9.5 mm
+ELBOW_TWO_SIDED = False    # the forearm takes the elbow flange only: a lateral idler arm makes the elbow 12 mm wider (measured
+                           # shell growth 13.4 mm); departs from the kit's two-sided rule on the driven side (the case stays
+                           # gripped on both faces); QDD humanoids drive the elbow from the actuator flange alone
+EC, EP = 2.5, 3.5          # elbow case cheeks and driven plates (thinner than the leg's 3 / 4: the arm is 56 mm wide)
 # Drum placement (R side): axis point (y, z), output face x (local z 30.5), joint name
 DRUMS = dict(
     hip_pitch=dict(joint="R_hip_pitch", yz=(2.0, 219.0 + 7.0), face_x=66.0, case_link="R_yaw_link", out_link="R_pitch_link"),
@@ -80,7 +88,13 @@ DRUMS = dict(
     ankle_pitch=dict(joint="R_ankle_pitch", yz=(4.0, 61.0), face_x=75.0, case_link="R_shin", out_link="R_ankle_pitch"),
     shoulder_pitch=dict(joint="R_shoulder_pitch", yz=(9.0, 364.0), face_x=75.5, case_link="torso",
                         out_link="R_shoulder_pitch_link"),
+    elbow=dict(joint="R_elbow", yz=(-3.0, 219.7638 + 12.0), face_x=ELBOW_C - 22.0, out=-1, case_link="R_upper_arm",
+               out_link="R_forearm"),
 )
+# The elbow drum's output faces medially (-x, as today's elbow horn). Its connectors are built for the mirror image of the
+# drum about x = ELBOW_C (output +x, the same helpers as the leg) and mirrored back; the RS05 hole patterns are radial.
+DRUMS["elbow_v"] = dict(DRUMS["elbow"], face_x=ELBOW_C + 22.0, out=1)
+VIRTUAL = ("elbow_v",)
 ROLL_DROP = 5.0            # mm: the hip roll axis z 190 -> 185 (roll servo, its horn, idler and the kept cage and arms move
                            # with it) so the roll case corners clear the hip drum over the declared roll range
 HIP_PITCH_RAISE = 7.0      # mm: the hip pitch axis z 219 -> 226 so the drum (r 23) clears the roll case top (z 200) by 3 mm
@@ -93,6 +107,7 @@ RUN = KC.RUN_CLEAR         # 1.5 mm between bodies that move against each other
 HUB_R = 14.5               # hub boss on the flange: M4 bolt circle 12 + 2.5
 PIN_R, BEARING_R = 4.0, 8.0                      # idler pin (steel) and the bearing boss around it
 HUB_CUT, ROLL_CUT, THIGH_CUT, COUPLER_CUT = 262.0, 204.0, 152.0, 34.0   # where today's kept interface regions are cut
+ELBOW_HUB_CUT, ELBOW_FORE_CUT = 270.0, 204.0     # upper-arm yaw region and forearm column kept (raised frame)
 
 REMOVE = ["{s}_hip_pitch_ST3025_case", "{s}_hip_pitch_ST3025_output", "{s}_knee_ST3025_case", "{s}_knee_ST3025_output",
           "{s}_ankle_pitch_ST3025_case", "{s}_ankle_pitch_ST3025_output",
@@ -102,13 +117,24 @@ REMOVE = ["{s}_hip_pitch_ST3025_case", "{s}_hip_pitch_ST3025_output", "{s}_knee_
           "{s}_shin_combined", "{s}_shin_combined_steel_sleeves",
           "{s}_ankle_coupler_combined", "{s}_ankle_coupler_combined_steel_sleeves",
           "upper__{s}_pitch_C047_case", "upper__{s}_pitch_C047_main_horn", "upper__{s}_pitch_C047_rear_idler",
-          "upper__A_{s}_clocked_pitch_spacer_3mm_0", "upper__A_{s}_clocked_pitch_spacer_3mm_2"]
+          "upper__A_{s}_clocked_pitch_spacer_3mm_0", "upper__A_{s}_clocked_pitch_spacer_3mm_2",
+          "upper__{s}_elbow_C047_case", "upper__{s}_elbow_C047_main_horn", "upper__{s}_elbow_C047_rear_idler",
+          "upper__{s}_elbow_case_washer2", "upper__{s}_elbow_case_washer4", "upper__{s}_elbow_case_spacer2",
+          "upper__{s}_elbow_case_spacer4", "upper__{s}_elbow_case_PA2x10_2", "upper__{s}_elbow_case_PA2x10_4",
+          "{s}_upper_arm_yaw_to_elbow_combined", "{s}_upper_arm_yaw_to_elbow_combined_steel_sleeves",
+          "{s}_forearm_elbow_to_wrist_combined", "{s}_forearm_elbow_to_wrist_combined_steel_sleeves",
+          "upper__{s}_elbow_central_rocker_M3x6", "upper__{s}_elbow_horn_M3x6_1", "upper__{s}_elbow_horn_M3x6_2",
+          "upper__{s}_elbow_horn_M3x6_3", "upper__{s}_elbow_horn_M3x6_4", "upper__{s}_elbow_horn_washer1",
+          "upper__{s}_elbow_horn_washer2", "upper__{s}_elbow_horn_washer3", "upper__{s}_elbow_horn_washer4"]
 ROLL_PARTS = ("{s}_roll_STS3250_case", "{s}_roll_STS3250_horn", "{s}_roll_STS3250_shaft", "{s}_roll_STS3250_idler")
 ARM_LINKS = ("shoulder_pitch_link", "shoulder_roll_link", "upper_arm", "forearm", "right_finger", "left_finger")
 ARM_JOINTS = ("shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow", "right_finger_opening", "left_finger_opening")
 
 # Shells that grow (R names; L mirrors): group -> (parts, limb axis point (x, y) for the radial field, new-part keys)
 SHELLS = dict(
+    upper_arm=(["R_upper_arm_lower_cover"], (ELBOW_C, -3.0), ["drum:elbow", "R_upper_arm_elbow_rs05"], 12.0, 262.0),   # no growth at the yaw seam
+    forearm=(["R_fore_front_hard_cover", "R_fore_back_hard_cover"], (ELBOW_C, -3.0),
+             ["drum:elbow", "R_upper_arm_elbow_rs05", "R_forearm_elbow_rs05"], 12.0),
     thigh=(["R_thigh_shell_front", "R_thigh_shell_back"], (53.0, 4.0), ["drum:knee", "R_thigh_rs05"]),
     shin=(["R_shin_front_hard_cover", "R_shin_back_hard_cover"], (53.0, 4.0),
           ["drum:knee", "drum:ankle_pitch", "R_shin_rs05", "R_ankle_coupler_rs05"]),
@@ -120,6 +146,9 @@ CUTS = {
         "R_thigh_shell_front": ["invsweep:R_hip_pitch_to_roll_rs05:R_hip_roll"],
         "R_shoulder_pitch_bracket_rs05": ["kept:pelvis_core_back", "kept:pelvis_core_front", "kept:combined__neck_root_cradle"],
         "combined__neck_root_cradle": ["clear:shoulder_pitch:L"],
+        "R_upper_arm_lower_cover": ["part:R_upper_arm_elbow_rs05"],
+        "R_fore_front_hard_cover": ["invsweep:R_upper_arm_lower_cover:R_elbow"],
+        "R_fore_back_hard_cover": ["invsweep:R_upper_arm_lower_cover:R_elbow"],
         "R_shin_back_hard_cover": ["invsweep:R_thigh_shell_back:R_knee", "invsweep:R_thigh_shell_front:R_knee"],
         "R_shin_front_hard_cover": ["invsweep:R_thigh_shell_back:R_knee", "invsweep:R_thigh_shell_front:R_knee"],
         "combined__stage3_front_power_electronics_carrier": ["clear:shoulder_pitch", "clear:shoulder_pitch:L",
@@ -140,8 +169,12 @@ def drum_T(key, side="R"):
     d = DRUMS[key]
     y, z = d["yz"]
     T = np.eye(4)
-    T[:3, :3] = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])   # local z -> +x, local x -> -z, local y -> y
-    T[:3, 3] = [d["face_x"] - FACE_Z, y, z]
+    if d.get("out", 1) > 0:
+        T[:3, :3] = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])   # local z -> +x, local x -> -z, local y -> y
+        T[:3, 3] = [d["face_x"] - FACE_Z, y, z]
+    else:
+        T[:3, :3] = np.array([[0, 0, -1.0], [0, 1.0, 0], [1.0, 0, 0]])   # local z -> -x (output medial)
+        T[:3, 3] = [d["face_x"] + FACE_Z, y, z]
     if side == "L":
         T = np.diag([-1.0, 1, 1, 1]) @ T @ np.diag([-1.0, 1, 1, 1])     # mirror x (keeps a right-handed frame)
     return T
@@ -165,8 +198,12 @@ def disc_x(x0, x1, y, z, r):
 
 def plate_x(x0, x1, outline):
     """A plate normal to x from x0 to x1 with a 2D outline in (y, z) (a build123d face)."""
-    from build123d import Plane, extrude
-    return extrude(Plane.YZ.offset(x0) * outline, amount=x1 - x0).solids()[0]
+    from build123d import Plane, extrude, Pos
+    s = extrude(Plane.YZ.offset(x0) * outline, amount=x1 - x0).solids()[0]
+    lo = s.bounding_box().min.X
+    if abs(lo - x0) > 1e-3:        # a clockwise outline (normal -x) extrudes backwards: put the plate where it was asked
+        s = Pos(x0 - lo, 0, 0) * s
+    return s
 
 
 def stadium(p0, p1, r):
@@ -394,6 +431,62 @@ def shoulder_hub(src):
     return KS.to_trimesh(KS.to_manifold(hub) - KS.to_manifold(conn)), None
 
 
+def _mirror_elbow(m):
+    """Mesh of the virtual elbow (output +x) mirrored about x = ELBOW_C to the real one (output medial)."""
+    m = m.copy()
+    M = np.eye(4); M[0, 0] = -1.0; M[0, 3] = 2.0 * ELBOW_C
+    m.apply_transform(M)
+    return m
+
+
+def upper_arm_elbow(src):
+    """U on the upper arm: today's yaw-horn region (kept, z >= ELBOW_HUB_CUT, raised with the shoulder) on webs down to the
+    elbow drum's back-face disc (lateral, with the idler-pin boss) and ring cheek (medial), a bar over the drum."""
+    key = "elbow_v"
+    y, z = DRUMS[key]["yz"]
+    T = drum_T(key)
+    xb, xf = T[0, 3] + BACK_Z, DRUMS[key]["face_x"]
+    back = cut(disc_x(xb - EC, xb, y, z, CASE_R), ring_holes_x(T, "back", xb - EC, xb, KC.SLEEVES["M3"][0]))
+    boss = disc_x(xb - EC - 1.5, xb - EC, y, z, 7.0) if ELBOW_TWO_SIDED else None
+    ring = cut(disc_x(xf, xf + EC, y, z, 24.8), [disc_x(xf - 1, xf + EC + 1, y, z, RING_R0 + 0.5)]
+               + ring_holes_x(T, "front", xf, xf + EC, KC.SLEEVES["M3"][0]))
+    from build123d import Pos, RectangleRounded
+    zt = ELBOW_HUB_CUT + 1.0
+    web = lambda x0, x1: plate_x(x0, x1, Pos(y - 2.0, 0.5 * (z + 15.0 + zt)) * RectangleRounded(24.0, zt - z - 15.0, 3.0))
+    top = KC.box(xb - EC, xf + EC, y - 12.0, y + 8.0, z + CASE_R + RUN, zt)
+    solid = fuse([p for p in (back, boss, ring, web(xb - EC, xb), web(xf, xf + EC), top) if p is not None])
+    if ELBOW_TWO_SIDED:
+        solid = cut(solid, [disc_x(xb - EC - 3.0, xb - 0.5, y, z, PIN_R)])
+    old = clip(src("R_upper_arm_yaw_to_elbow_combined").apply_translation([0, 0, SHOULDER_RAISE]), ELBOW_HUB_CUT, "above")
+    return mesh_union([_mirror_elbow(to_mesh(solid)), old]), None
+
+
+def forearm_elbow(src):
+    """U on the forearm: a plate on the elbow flange (medial) and an arm on the idler pin (lateral), down to today's
+    wrist-side forearm column (kept, z <= ELBOW_FORE_CUT, raised with the shoulder)."""
+    key = "elbow_v"
+    y, z = DRUMS[key]["yz"]
+    T = drum_T(key)
+    xb, xf = T[0, 3] + BACK_Z, DRUMS[key]["face_x"]
+    x_o0 = xf + EC + RUN
+    boss, tools = output_hub(key, x_o0)
+    x_i1 = xb - EC - 1.5 - RUN
+    # one-sided: the plate turns in under the drum, outside the upper arm's ring cheek (r 24.8) + RUN about the axis
+    zb = ELBOW_FORE_CUT - 6.0 if ELBOW_TWO_SIDED else z - (24.8 + RUN) - 2.0
+    outer = plate_x(x_o0, x_o0 + EP, KC.fillet_2d(stadium((y, z), (y, zb), HUB_R + 1.0).faces()[0], 3.0, r_inner=5.0))
+    inner = plate_x(x_i1 - EP, x_i1, KC.fillet_2d(stadium((y, z), (y, zb), 9.5).faces()[0], 3.0, r_inner=5.0))
+    if ELBOW_TWO_SIDED:
+        floor = KC.box(x_i1 - EP, x_o0 + EP, y - 11.0, y + 11.0, zb - 4.0, zb + 3.0)    # joins the two arms under the drum
+        solid = cut(fuse([boss, outer, inner, floor]), tools + [disc_x(x_i1 - EP - 1, x_i1 + 1, y, z, PIN_R + 0.1)])
+    else:   # the flange plate turns in under the drum and runs down the arm's middle into today's forearm column
+        fz0 = ELBOW_FORE_CUT - 4.0
+        floor = KC.box(ELBOW_C, x_o0 + EP, y - 9.0, y + 9.0, zb - 7.0, zb + 2.0)   # under the drum, from the plate to mid-arm; top at r 26.3
+        column = KC.box(2 * ELBOW_C - ELBOW_C - 8.0, 2 * ELBOW_C - ELBOW_C + 8.0, y - 8.0, y + 8.0, fz0, zb - 6.0)
+        solid = cut(fuse([boss, outer, floor, column]), tools)
+    old = clip(src("R_forearm_elbow_to_wrist_combined").apply_translation([0, 0, SHOULDER_RAISE]), ELBOW_FORE_CUT, "below")
+    return mesh_union([_mirror_elbow(to_mesh(solid)), old]), None
+
+
 def pin(key, x0, x1):
     y, z = DRUMS[key]["yz"]
     return to_mesh(disc_x(x0, x1, y, z, PIN_R))
@@ -563,6 +656,10 @@ def build(out_dir=OUT):
     JOINTS.update({j["name"]: dict(j) for j in man["joints"]})
     JOINTS["R_hip_pitch"]["origin_world_mm"] = [JOINTS["R_hip_pitch"]["origin_world_mm"][0], DRUMS["hip_pitch"]["yz"][0],
                                                 DRUMS["hip_pitch"]["yz"][1]]
+    for jn, j in JOINTS.items():                          # arm joints move up with the shoulder
+        if jn[:2] in ("R_", "L_") and any(jn.endswith(a) for a in ARM_JOINTS):
+            o = j["origin_world_mm"]
+            j["origin_world_mm"] = [o[0], o[1], o[2] + SHOULDER_RAISE]
     for sd in ("R", "L"):
         o = JOINTS[f"{sd}_hip_pitch"]["origin_world_mm"]
         JOINTS[f"{sd}_hip_pitch"]["origin_world_mm"] = [o[0], DRUMS["hip_pitch"]["yz"][0], DRUMS["hip_pitch"]["yz"][1]]
@@ -581,6 +678,8 @@ def build(out_dir=OUT):
     rs_out = KS.to_trimesh(KS.to_manifold(rs_mesh) ^ KS.to_manifold(cutter))
     rs_case = KS.to_trimesh(KS.to_manifold(rs_mesh) - KS.to_manifold(cutter))
     for key, d in DRUMS.items():
+        if key in VIRTUAL:
+            continue
         for s in ("R", "L"):
             T = drum_T(key, s)
             mo = rs_out.copy(); mo.apply_transform(T)
@@ -608,7 +707,9 @@ def build(out_dir=OUT):
                 ("R_shin_rs05", "R_shin", shin, "H: knee flange + knee idler arm, ankle drum back disc + ring cheek"),
                 ("R_ankle_coupler_rs05", "R_ankle_pitch", ankle_coupler, "U: ankle flange + idler arm into the foot-roll grip (kept)"),
                 ("R_shoulder_pitch_bracket_rs05", "torso", shoulder_bracket, "U: shoulder drum case cheeks and arc bar, foot to the chassis"),
-                ("R_shoulder_pitch_hub_rs05", "R_shoulder_pitch_link", shoulder_hub, "hub on the shoulder drum flange under the pitch-to-roll connector")]
+                ("R_shoulder_pitch_hub_rs05", "R_shoulder_pitch_link", shoulder_hub, "hub on the shoulder drum flange under the pitch-to-roll connector"),
+                ("R_upper_arm_elbow_rs05", "R_upper_arm", upper_arm_elbow, "U: yaw-horn region (kept) on webs to the elbow drum's back disc and ring cheek"),
+                ("R_forearm_elbow_rs05", "R_forearm", forearm_elbow, "U: elbow flange plate + idler arm into the wrist-side column (kept)")]
     for name, link, fn, doc in builders:
         tb = time.time()
         m, solid = fn(src)
@@ -632,8 +733,11 @@ def build(out_dir=OUT):
     xb_k = drum_T("knee")[0, 3] + BACK_Z
     xb_a = drum_T("ankle_pitch")[0, 3] + BACK_Z
     shin_in0 = xb_k - CHEEK_T - 2.0 - RUN - PLATE_T
-    for name, key, x0, x1, link in (("R_knee_idler_pin", "knee", shin_in0 - 0.5, xb_k - 0.5, "R_roll_link"),
-                                    ("R_ankle_idler_pin", "ankle_pitch", shin_in0 - RUN - 4.0, xb_a - 0.5, "R_shin")):
+    Te = drum_T("elbow")
+    xb_e = Te[0, 3] - BACK_Z                              # real back face (lateral): local -13.5 maps to +x here
+    pins = [("R_elbow_idler_pin", "elbow", xb_e + 0.5, xb_e + EC + 1.5 + RUN + EP + 0.5, "R_upper_arm")] if ELBOW_TWO_SIDED else []
+    for name, key, x0, x1, link in pins + [("R_knee_idler_pin", "knee", shin_in0 - 0.5, xb_k - 0.5, "R_roll_link"),
+                                    ("R_ankle_idler_pin", "ankle_pitch", shin_in0 - RUN - 4.0, xb_a - 0.5, "R_shin")]:
         m = pin(key, x0, x1)
         for s in ("R", "L"):
             mm = m if s == "R" else mirror_mesh(m)
@@ -644,8 +748,10 @@ def build(out_dir=OUT):
                                      mass_kg=abs(mm.volume) * 7.9e-6, color=(150, 150, 155, 255)))
 
     # shells: today's, grown where a new part needs room
-    for g, (names, c, keys) in SHELLS.items():
-        olds = [src(n) for n in names]
+    for g, spec in SHELLS.items():
+        names, c, keys = spec[:3]
+        lift = spec[3] if len(spec) > 3 else 0.0
+        olds = [src(n).apply_translation([0, 0, lift]) for n in names]
         needs = []
         for k in keys:
             if k.startswith("drum:"):
@@ -654,6 +760,9 @@ def build(out_dir=OUT):
                 needs.append(new_meshes[f"{k}:R"])
         lo = min(m.bounds[0][2] for m in olds); hi = max(m.bounds[1][2] for m in olds)
         z, th, field, gmax = grow_field(olds, needs, c, (lo - 2, hi + 2))
+        if len(spec) > 4:          # fade the growth to zero over 8 mm below zmax (a seam above stays as it is)
+            zmax = spec[4]
+            field *= np.clip((zmax - z) / 8.0, 0.0, 1.0)[:, None]
         for n, om in zip(names, olds):
             gm, applied = apply_growth(om, c, z, th, field)
             new_meshes[f"shell:{n}"] = gm
@@ -801,7 +910,8 @@ def views(out_dir=OUT):
     today = json.loads(SOURCE.read_text())
     rs = json.loads((out_dir / "assembly-parts-rs05.json").read_text())
     right = r"^L_|^upper__L|lower__L"
-    jobs = dict(body=(None, "[[0,0,0.25],1.25]", 560), leg=(right, "[[0.04,0,0.17],0.62]", 600))
+    jobs = dict(body=(None, "[[0,0,0.25],1.25]", 560), leg=(right, "[[0.04,0,0.17],0.62]", 600),
+                arm=(right, "[[0.11,0,0.25],0.6]", 480))
     for name, (excl, focus, size) in jobs.items():
         a = V.render(today, rd / f"today-{name}.png", None, "solid", focus, {}, size, excl)
         b = V.render(rs, rd / f"rs05-{name}.png", None, "solid", focus, {}, size, excl)

@@ -161,20 +161,23 @@ def render_clip(models, motions, labels, out, seconds=6.0, size=480):
     return out
 
 
-def fastest(runs):
+def fastest(runs, rs05=RS05, kinds=('target', 'stress'), families=FAMILIES):
     """Per family: the fastest motion each set carries (worst-joint share past the line <= 2 %), with that share."""
     def table(alloc):
         out = {}
-        for kind in ('target', 'stress'):
-            rep = json.loads((Path(runs) / kind / alloc / 'report.json').read_text())
+        for kind in kinds:
+            f = Path(runs) / kind / alloc / 'report.json'
+            if not f.exists():
+                continue
+            rep = json.loads(f.read_text())
             for row in rep['rows']:
                 worst = max(row['joints'].items(), key=lambda kv: kv[1]['beyond_share'])
                 out[row['motion']] = (worst[1]['beyond_share'], worst[0])
         return out
-    A, B = table(LOCKED), table(RS05)
+    A, B = table(LOCKED), table(rs05)
     res = {}
-    for f in FAMILIES:
-        ladder = sorted((family_tempo(m)[1], m) for m in A if family_tempo(m)[0] == f)
+    for f in families:
+        ladder = sorted((family_tempo(m)[1], m) for m in A if family_tempo(m)[0] == f and m in B)
         a = [m for _, m in ladder if A[m][0] <= BEYOND]
         b = [m for _, m in ladder if B[m][0] <= BEYOND]
         res[f] = dict(ladder=[m for _, m in ladder], today=a[-1] if a else None, rs05=b[-1] if b else None,
@@ -191,6 +194,9 @@ def main():
     ap.add_argument('--out', required=True)
     ap.add_argument('--only', nargs='*')
     ap.add_argument('--seconds', type=float, default=6.0)
+    ap.add_argument('--rs05-alloc', default=RS05)
+    ap.add_argument('--kinds', nargs='+', default=['target', 'stress'])
+    ap.add_argument('--families', nargs='+', default=list(FAMILIES))
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     V.PLAIN = True
@@ -200,7 +206,7 @@ def main():
         meta = json.loads((Path(d) / 'motions.json').read_text())
         for m in meta['motions']:   # qpos follows the R3 model's joint order (motions.json joint_names is another order)
             lib.setdefault(m['name'], dict(path=Path(d) / f"{m['name']}.npz", names=R3_JOINTS, fps=m.get('fps', 200)))
-    plan = fastest(a.runs)
+    plan = fastest(a.runs, a.rs05_alloc, a.kinds, a.families)
     summary = {}
     for f, p in plan.items():
         if a.only and f not in a.only:
@@ -218,7 +224,9 @@ def main():
         summary[f] = dict(today=left, today_within=bool(p['today']), today_worst=[round(sa[0], 4), sa[1]], rs05=right,
                           rs05_worst=[round(sb[0], 4), sb[1]], ladder=p['ladder'], clip=str(clip))
         print(f, '->', clip, flush=True)
-    (out / 'clips.json').write_text(json.dumps(summary, indent=1))
+    old = json.loads((out / 'clips.json').read_text()) if (out / 'clips.json').exists() else {}
+    old.update(summary)
+    (out / 'clips.json').write_text(json.dumps(old, indent=1))
 
 
 if __name__ == '__main__':
