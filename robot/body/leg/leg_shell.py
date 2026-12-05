@@ -99,8 +99,8 @@ BOTTOM_C = (52.5, 4.5)  # bottom edge angles about this point (as RIM_C: 0 outbo
 # side cheeks, 0.4 mm inside the side walls at every pose, left out): back corners up to z 59.3 (+35 deg) / 58.6 (+145),
 # between them 53.6-57.9; front (the foot roll case) up to 51.3 at -125. The back edge one level arc at 60.5, the front 53.3.
 BOTTOM_Z = ((-180, 52.5), (-165, 52.5), (-145, 52.8), (-125, 53.3), (-105, 52.8), (-85, 52.5), (-60, 52.5), (-35, 52.5),
-            (-15, 52.5), (0, 52.5), (11, 54.0), (22, 58.2), (34, 60.5), (60, 60.5), (90, 60.5), (120, 60.5), (146, 60.5),
-            (158, 58.2), (169, 54.0))
+            (-15, 52.5), (-5, 52.5), (5, 53.2), (14, 57.8), (22, 61.3), (30, 61.7), (45, 61.7), (60, 61.7), (90, 61.7),
+            (120, 61.7), (135, 61.7), (150, 61.7), (158, 61.3), (166, 57.8), (175, 53.2))
 
 
 def bottom_z(deg):
