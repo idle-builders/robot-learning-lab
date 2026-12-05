@@ -925,7 +925,7 @@ parts:
     notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Elbow horn M3x8 sleeves in the 4.98 horn cheek (stage4_y.py HORN_SLEEVE, modelled 0.02 short), no washer: the heads bear on the cheek.'
   - line: sleeve:4.5x3.1x3.5
     name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
-    quantity: 8
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
@@ -935,10 +935,10 @@ parts:
       length_mm: 3.5
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 elbow idler M3x6 sleeves in the idler cheek (IDLER_SLEEVE, modelled 0.01 short) and 4 palm sleeves in the palm pad, flush with the bed face and the column floor (PALM_HOLES, COL_FLOOR).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 elbow idler M3x6 sleeves in the idler cheek (IDLER_SLEEVE, modelled 0.01 short).'
   - line: sleeve:4.5x3.1x1.0
     name: 304 steel compression sleeve 4.5 x 3.1 x 1.0 mm (outer x inner x length)
-    quantity: 2
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
@@ -948,7 +948,20 @@ parts:
       length_mm: 1.0
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover 178 mounts (front M3x8, back M3x10): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 palm sleeves in the palm pad from the bed face up, the wrist nut on the top end (stage4_y.py PALM_HOLES, PALM_SLEEVE_L).'
+  - line: sleeve:4.5x3.1x1.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 1.5
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover 178 mounts (front and back M3x10): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
   - line: sleeve:4.0x3.1x5.0
     name: 304 steel compression sleeve 4.0 x 3.1 x 5.0 mm (outer x inner x length)
     quantity: 2
@@ -1180,7 +1193,7 @@ parts:
     notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Elbow horn M3x8 sleeves in the 4.98 horn cheek (stage4_y.py HORN_SLEEVE, modelled 0.02 short), no washer: the heads bear on the cheek.'
   - line: sleeve:4.5x3.1x3.5
     name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
-    quantity: 8
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
@@ -1190,10 +1203,10 @@ parts:
       length_mm: 3.5
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 elbow idler M3x6 sleeves in the idler cheek (IDLER_SLEEVE, modelled 0.01 short) and 4 palm sleeves in the palm pad, flush with the bed face and the column floor (PALM_HOLES, COL_FLOOR).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 elbow idler M3x6 sleeves in the idler cheek (IDLER_SLEEVE, modelled 0.01 short).'
   - line: sleeve:4.5x3.1x1.0
     name: 304 steel compression sleeve 4.5 x 3.1 x 1.0 mm (outer x inner x length)
-    quantity: 2
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
@@ -1203,7 +1216,20 @@ parts:
       length_mm: 1.0
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover 178 mounts (front M3x8, back M3x10): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 palm sleeves in the palm pad from the bed face up, the wrist nut on the top end (stage4_y.py PALM_HOLES, PALM_SLEEVE_L).'
+  - line: sleeve:4.5x3.1x1.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 1.5
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover 178 mounts (front and back M3x10): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
   - line: sleeve:4.0x3.1x5.0
     name: 304 steel compression sleeve 4.0 x 3.1 x 5.0 mm (outer x inner x length)
     quantity: 2
@@ -1227,11 +1253,19 @@ parts:
   - R_fore_back_187_M3_nut
   - R_fore_front_178_M3_nut
   - R_fore_front_187_M3_nut
+  - Lwrist_M3_nut_1
+  - Lwrist_M3_nut_2
+  - Lwrist_M3_nut_3
+  - Lwrist_M3_nut_4
+  - Rwrist_M3_nut_1
+  - Rwrist_M3_nut_2
+  - Rwrist_M3_nut_3
+  - Rwrist_M3_nut_4
   kind: hardware
   line: hw:M3-hex-nut-ISO-4032
   name: M3 hex nut ISO 4032
   make_buy: buy
-  quantity: 8
+  quantity: 16
   spec:
     kind: nut
     thread: M3
@@ -1245,37 +1279,15 @@ parts:
     form. Supplier: no repo source (unknown).'
   section: Elbow
 - match:
-  - L_fore_front_M3x8_178
-  - R_fore_front_M3x8_178
-  kind: hardware
-  line: hw:M3-x-8-ISO-7380-1
-  name: M3 x 8 ISO 7380-1
-  make_buy: buy
-  quantity: 2
-  spec:
-    kind: screw
-    thread: M3
-    family: M
-    length_mm: 8.0
-    standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 8 ISO 7380-1
-  supplier: unknown
-  part_number: M3 x 8 ISO 7380-1
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). Forearm cover screw through the cover''s sleeve and stage 4''s pad sleeve into its nut
-    (stage4_y.py COVER: the shortest catalogue length that passes the nut by at least 0.5 mm; placed by shoulder_clevis.py manifest,
-    named by its length). Supplier: no repo source (unknown).'
-  section: Elbow
-- match:
   - L_fore_back_M3x10_178
   - R_fore_back_M3x10_178
+  - L_fore_front_M3x10_178
+  - R_fore_front_M3x10_178
   kind: hardware
   line: hw:M3-x-10-ISO-7380-1
   name: M3 x 10 ISO 7380-1
   make_buy: buy
-  quantity: 2
+  quantity: 4
   spec:
     kind: screw
     thread: M3
@@ -1572,6 +1584,10 @@ assembly:
     - R_fore_front_187_M3_nut
     - R_fore_back_178_M3_nut
     - R_fore_back_187_M3_nut
+    - R_wrist_M3_nut_1
+    - R_wrist_M3_nut_2
+    - R_wrist_M3_nut_3
+    - R_wrist_M3_nut_4
     direction:
     - 0.0
     - 0.0
@@ -1583,9 +1599,10 @@ assembly:
       max_deflection_mm: 0.8
       reason: the idler cheek springs about 0.8 mm over the elbow case's centre boss on the way up (estimate about 36 MPa layer bending in PAHT-CF vs 64 MPa layer tensile, once per assembly)
     status: seeded
-    notes: 'Stage 4 Y (stage4_y.py): before stage 4 goes onto the elbow servo, the 4 forearm cover nuts go down the column from the
-      bar''s open top and into their hex pockets (the servo case closes the top once stage 4 is on); they wait there loose for the cover
-      screws (steps s040 / s042).'
+    notes: 'Stage 4 Y (stage4_y.py): before stage 4 goes onto the elbow servo, the 4 forearm cover nuts and the 4 wrist nuts go down the
+      column from the bar''s open top with long tweezers: the cover nuts into their hex pockets, the wrist nuts flat into the two
+      twin-nut slots in the column floor, on the palm sleeves (the servo case closes the top once stage 4 is on); they wait there loose
+      for the cover screws (steps s040 / s042) and the wrist screws (the palm step).'
     derived: 'graph order, fastened distance 6 from what is present (via upper__R_elbow_STS3250_case); direction: mean screw direction of 1 screw(s)
       joining it to placed parts (upper__R_elbow_central_rocker_M3x6), head to tip when the part carries the head, else reversed; direction searched
       (six axes vs the seeded [1.0, 0.0, 0.0]): path contact 39.5 -> 11.5 mm out, seat released True -> True, max overlap 2331.7 -> 9.6 mm3'
@@ -1689,6 +1706,10 @@ assembly:
     - L_fore_front_187_M3_nut
     - L_fore_back_178_M3_nut
     - L_fore_back_187_M3_nut
+    - L_wrist_M3_nut_1
+    - L_wrist_M3_nut_2
+    - L_wrist_M3_nut_3
+    - L_wrist_M3_nut_4
     direction:
     - 0.0
     - 0.0
@@ -1700,9 +1721,10 @@ assembly:
       max_deflection_mm: 0.8
       reason: the idler cheek springs about 0.8 mm over the elbow case's centre boss on the way up (estimate about 36 MPa layer bending in PAHT-CF vs 64 MPa layer tensile, once per assembly)
     status: seeded
-    notes: 'Stage 4 Y (stage4_y.py): before stage 4 goes onto the elbow servo, the 4 forearm cover nuts go down the column from the
-      bar''s open top and into their hex pockets (the servo case closes the top once stage 4 is on); they wait there loose for the cover
-      screws (steps s040 / s042).'
+    notes: 'Stage 4 Y (stage4_y.py): before stage 4 goes onto the elbow servo, the 4 forearm cover nuts and the 4 wrist nuts go down the
+      column from the bar''s open top with long tweezers: the cover nuts into their hex pockets, the wrist nuts flat into the two
+      twin-nut slots in the column floor, on the palm sleeves (the servo case closes the top once stage 4 is on); they wait there loose
+      for the cover screws (steps s040 / s042) and the wrist screws (the palm step).'
     derived: 'graph order, fastened distance 6 from what is present (via upper__L_elbow_STS3250_case); direction: mean screw direction of 1 screw(s)
       joining it to placed parts (upper__L_elbow_central_rocker_M3x6), head to tip when the part carries the head, else reversed; direction searched
       (six axes vs the seeded [-1.0, -0.0, -0.0]): path contact 39.5 -> 11.5 mm out, seat released True -> True, max overlap 2332.2 -> 9.7 mm3'

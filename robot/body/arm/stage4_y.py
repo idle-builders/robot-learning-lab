@@ -8,7 +8,8 @@
            cheek: it hugs the axis, so the gap to the case stays constant over the elbow range
   column   one smooth hollow loft (I) from the bar straight down to the wrist block on the palm: three rounded-rectangle
            sections (COL_S), wall COL_WALL, open up through the bar (driver path to the 4 palm screws before the servo goes
-           in), its floor (COL_FLOOR) the palm pad with the 4 palm sleeves at the current screw positions
+           in), its floor (COL_FLOOR) the palm pad with the 4 palm sleeves at the current screw positions, each with an
+           ISO 4032 M3 nut on its top end, sunk into the floor in two twin-nut slots (WRIST_NUT_*)
   pads     the 4 forearm-cover mounts (screw / nut positions unchanged) are bosses through the column's front / back walls,
            each nut in a hex pocket open to the column's inside
 Members are built from 2D-rounded sketches, fused, the joins rounded (as build_stage3), then the cutters. Print: palm face on
@@ -45,8 +46,13 @@ HUB_R = 12.0                            # cheek hub radius: bolt circle 7 + slee
 ROCKER_R = 3.25                         # horn cheek: the central rocker M3x6 head (dk 5.7) passes clear (as S3_ROCKER_R)
 IDLER_CENTRE_R = 3.45                   # idler cheek: clear of the case's centre boss (to x 155.03, r <= 3.0): 0.45 mm, as the
                                         # blue U (shoulder_clevis IDLER_CENTRE_R); it cannot grow: 1.3 mm wall to the r 7 sleeves
-CENTRE_TOP = 3.85                       # both centre holes' teardrop roofs cut flat 3.85 above the axis (a 1.6-2.0 mm bridge): the
-                                        # full apex (4.6 / 4.9) left 0.26 mm (or nothing) to the top sleeve bore at r 4.75
+CENTRE_TOP = 3.5                        # both centre holes' teardrop roofs cut flat 3.5 above the axis: a 1.25 mm bridge to the top
+                                        # sleeve bore at r 4.75 (3.85 left 0.90; the full apex 4.6 / 4.9 left 0.26 or nothing); still
+                                        # clear of the rocker head (r 2.85) and the case's centre boss (r <= 3.0) by 0.65 / 0.5
+LOW_SLEEVE_TOP = 2.3                    # the lower sleeve bores' (below the axis) teardrop roofs cut flat 2.3 above their centre
+                                        # (a 1.3 mm bridge): the full apex (3.18) left 0.47 / 0.68 mm (idler / horn) to the centre
+                                        # hole at r 3.45 / 3.25; now 1.25 / 1.45 (>= 2 lines of 0.62)
+PALM_BED_CHAMFER = 0.3                  # 45 deg entry chamfer of the palm sleeve bores on the bed (elephant foot), as BED_CHAMFER
 # ---- arc bar about the elbow axis (phi 0 = straight down, + toward +y / back)
 BAR_R, BAR_T = 15.9, 5.0                # inner radius (case reaches r 14.3 over phi -20..120: 1.6 gap), thickness (strength pass:
                                         # 4.0 -> 5.0 for the horn cheek-bar root at the bar's back end, the peak of
@@ -59,21 +65,33 @@ COL_S = [(138.76, (122.0, 144.5), (-16.0, 9.4), 3.0),
                                                         # it came through the seats into the cover's 178 bosses)
          (203.5, (125.0, 145.0), (-6.5, 8.0), 3.0)]
 COL_WALL = 1.6                          # >= 2 lines of a 0.6 nozzle + margin
-COL_FLOOR = 3.5                         # palm pad = one 4.5 x 3.1 x 3.5 shop sleeve
+COL_WALL_FRONT = 1.75                   # the front wall leans back up to 23 deg (y0 -17.6 -> -6.5): its sections sit 1.6 / cos further
+                                        # in, so the wall stays ~1.6 normal to the surface
+COL_FLOOR = 3.5                         # palm pad thickness: the 1.0 palm sleeve + the 2.4 wrist nut + 0.1
 PALM_Z = 138.76                         # palm_lower top (138.71) + 0.05
 PALM_HOLES = [(128.0, -3.0), (128.0, 5.0), (135.0, -3.0), (135.0, 5.0)]   # current wrist sleeves (kept)
+PALM_SLEEVE_L = 1.0                     # 4.5 x 3.1 x 1.0 shop sleeve from the bed face up; the wrist nut seats on its top end
+# The wrist screws (shoulder_clevis.py WRIST_SCREW, M3x10 from below through the palm) end in ISO 4032 M3 nuts sunk into the
+# floor, one per palm sleeve, nut top 0.1 under the floor face (the floor stays one 3.5 pad). Nuts 7 mm apart in x leave 0.3
+# mm between two hex pockets (corners along x) or 1.2 (flats along x), so each y row is one slot over both nuts: flats normal
+# to y (the slot walls stop them turning), the hull of their two hexes, open up into the column. Above the floor face the
+# back 178 cover nut (y >= 7.75 from z 142.6) leaves no room for a raised nut boss, hence sunk. The nuts go down the column
+# before stage 4 meets the elbow servo, as the cover nuts.
+WRIST_NUT_TOP = 0.1                     # nut top below the floor face
 # ---- forearm-cover mounts (screw axes and cover unchanged): (name, z, y of the cover sleeve end = the pad's seat face, shop
 # sleeve length, sleeve od, y of the screw head's bearing face on the cover). The nut seats on the sleeve's inner end.
 COVER_X = 138.0
-COVER = [("front_178", 145.76, -18.15, 1.0, 4.5, -22.244), ("front_187", 154.76, -22.25, 5.0, 4.0, -25.527),
-         ("back_178", 145.76, 11.65, 1.0, 4.5, 16.242), ("back_187", 154.76, 15.65, 5.0, 4.0, 19.526)]
+COVER = [("front_178", 145.76, -18.15, 1.5, 4.5, -22.244), ("front_187", 154.76, -22.25, 5.0, 4.0, -25.527),
+         ("back_178", 145.76, 11.65, 1.5, 4.5, 16.242), ("back_187", 154.76, 15.65, 5.0, 4.0, 19.526)]
+# (178: the 1.5 sleeve, the flange between seat face and nut pocket 1.5 >= 2 lines; with the 1.0 sleeve it was 1.0)
 # the cover's own bosses (measured on R_fore_*_hard_cover): two 9 x 9 blocks per side, x 133.5..142.5, the 178 face
 # z 141.26..150.26, the 187 face z 150.26..159.26; between them the cover steps (an up face at z 150.26 from the 178 face out
-# to the 187 face). The pad copies the step 1.5 mm higher (PAD_STEP_Z) so only its seat faces come near the cover; its seats
-# reach 1.5 past the cover blocks in x and above (PAD_X, PAD_TOP_Z), the 178 seat runs down to the bed.
+# to the 187 face). The pad copies the step 1.15 mm higher (PAD_STEP_Z) so only its seat faces come near the cover (at + 1.5
+# the 187 sleeve bore left 0.9 mm under the step); its seats reach 1.5 past the cover blocks in x and above (PAD_X,
+# PAD_TOP_Z), the 178 seat runs down to the bed.
 COVER_STEP_Z = 150.26
 PAD_GAP = 1.5
-PAD_STEP_Z = COVER_STEP_Z + PAD_GAP
+PAD_STEP_Z = COVER_STEP_Z + 1.15
 PAD_TOP_Z = 159.26 + PAD_GAP
 PAD_X = (133.5 - PAD_GAP, 142.5 + PAD_GAP)
 PAD_TOP_R, PAD_LEDGE_R = 1.0, 0.4      # 2D: seat top corner, ledge outer corner
@@ -162,9 +180,10 @@ def build_stage4(report=None, Ts=None):
                               what="stage 4 horn rim bevel + back chamfer")
     # 2. column: outer loft (into the bar); the pads go on it before it meets the fork (its creases round there, they did
     # not once the column was fused with the fork)
-    def sec(s, off):
+    def sec(s, off):                           # off: one inward offset, or (x0, x1, y0, y1) per side
         z, (a0, a1), (b0, b1), r = s
-        f = KC.rounded_rect(a0 + off, a1 - off, b0 + off, b1 - off, max(r - off, 0.5))
+        o = (off,) * 4 if np.isscalar(off) else off
+        f = KC.rounded_rect(a0 + o[0], a1 - o[1], b0 + o[2], b1 - o[3], max(r - min(o), 0.5))   # corners >= min(o) from the outer
         return (bd.Pos(0, 0, z) * f).outer_wire()
     outer = bd.Solid.make_loft([sec(s, 0.0) for s in COL_S])
     # 3. cover pads (one stepped block per side, the cover's 178 / 187 bosses copied): a (y, z) profile from the 178 seat
@@ -206,13 +225,17 @@ def build_stage4(report=None, Ts=None):
     # column (with pads) into the fork, the column-bar crease rounded
     body = KC.unify(largest(_bool("fuse", fork, [body])))
     body, left1 = _round_each(body, EDGE_R, ROOT_R, where=lambda m: m[2] > PAD_TOP_Z + 20.0, what="stage 4 column-bar crease")
-    # 4. hollow: the sections offset -COL_WALL from the floor up, carried straight up through the bar (the hand / tool path
-    # to the cover nuts), floor rim rounded
+    # 4. hollow: the outer sections offset inward at the same z, so the inner loft follows the outer one (lofted from the
+    # floor instead, its spline bent away and left 1.09 mm in the front wall); the front by COL_WALL_FRONT, as it leans back.
+    # Cut off at the floor, carried straight up through the bar (the hand / tool path to the cover nuts), floor rim rounded
     zf = PALM_Z + COL_FLOOR
-    s0 = (zf,) + COL_S[0][1:]; s1 = COL_S[1]; s2 = COL_S[2]; s3 = (ez - BAR_R + 10.0,) + COL_S[2][1:]   # the window runs out through the bar (no flat step in its arc)
-    hol = bd.Solid.make_loft([sec(s0, COL_WALL), sec(s1, COL_WALL), sec(s2, COL_WALL)])
-    top = KC.extrude_z(KC.rounded_rect(s2[1][0] + COL_WALL, s2[1][1] - COL_WALL, s2[2][0] + COL_WALL, s2[2][1] - COL_WALL,
-                                       s2[3] - COL_WALL), s2[0] - 0.01, s3[0])
+    s2 = COL_S[2]; s3 = (ez - BAR_R + 10.0,) + COL_S[2][1:]   # the window runs out through the bar (no flat step in its arc)
+    wo = (COL_WALL, COL_WALL, COL_WALL_FRONT, COL_WALL)
+    hol = bd.Solid.make_loft([sec(s, wo) for s in COL_S])
+    hol = KC.unify(largest(_bool("cut", hol, [KC.box(100.0, 170.0, -40.0, 40.0, PALM_Z - 1.0, zf)])))
+    (a0, a1), (b0, b1) = s2[1], s2[2]
+    top = KC.extrude_z(KC.rounded_rect(a0 + wo[0], a1 - wo[1], b0 + wo[2], b1 - wo[3], max(s2[3] - min(wo), 0.5)),
+                       s2[0] - 0.01, s3[0])
     hol = KC.unify(largest(_bool("fuse", hol, [top])))
     hol = KC.round_edges(hol, 1.0, where=lambda m: m[2] < zf + 0.05, what="stage 4 hollow floor")
     body = KC.unify(largest(_bool("cut", body, [hol])))
@@ -226,23 +249,38 @@ def build_stage4(report=None, Ts=None):
     def x_hole(yc, zc, r, x0, x1, top=None):   # teardrop along x (apex +z), optionally its roof cut flat at `top`
         return KC.transformed(KC.extrude_z(KC.teardrop(yc, zc, r, up=UP, top=top, tip_r=SC.TEAR_TIP_R), x0, x1), YZ)
     for lab, p in holes["horn"]:
-        cut.append(x_hole(p[1], p[2], HORN_SLEEVE[0], hx0 - 1.0, hx1 + 0.5))
+        cut.append(x_hole(p[1], p[2], HORN_SLEEVE[0], hx0 - 1.0, hx1 + 0.5, top=LOW_SLEEVE_TOP if p[2] < ez - 1.0 else None))
         a, b = np.array([hx1, p[1], p[2]]), np.array([hx1 - HORN_SLEEVE[2], p[1], p[2]])
         sleeves.append(KC.sleeve(a, b, HORN_SLEEVE[0], HORN_SLEEVE[1]))
         slist.append(dict(hole=lab, screw=HORN_SCREW, shop=SHOP.shop_sleeve("M3", HORN_SLEEVE[2] + 0.02),
                           at=np.round(p, 2).tolist()))
     cut.append(x_hole(ey, ez, ROCKER_R, hx0 - 1.0, hx1 + 0.5, top=CENTRE_TOP))
     for lab, p in holes["idler"]:
-        cut.append(x_hole(p[1], p[2], IDLER_SLEEVE[0], ix0 - 0.5, ix1 + 1.0))
+        cut.append(x_hole(p[1], p[2], IDLER_SLEEVE[0], ix0 - 0.5, ix1 + 1.0, top=LOW_SLEEVE_TOP if p[2] < ez - 1.0 else None))
         a, b = np.array([ix0, p[1], p[2]]), np.array([ix0 + IDLER_SLEEVE[2], p[1], p[2]])
         sleeves.append(KC.sleeve(a, b, IDLER_SLEEVE[0], IDLER_SLEEVE[1]))
         slist.append(dict(hole=lab, screw="M3x6 ISO 7380", shop=SHOP.shop_sleeve("M3", IDLER_SLEEVE[2] + 0.01), at=np.round(p, 2).tolist()))
     cut.append(x_hole(ey, ez, IDLER_CENTRE_R, ix0 - 0.5, ix1 + 1.0, top=CENTRE_TOP))
-    for x, y in PALM_HOLES:                    # vertical (print z): plain bores, sleeves flush with the bed face and the floor
-        cut.append(KC.cyl((x, y, PALM_Z - 1.0), (x, y, zf + 1.0), 2.25))
-        sh = SHOP.shop_sleeve("M3", COL_FLOOR)
+    wn = []
+    for x, y in PALM_HOLES:                    # vertical (print z): plain bores, sleeves from the bed face, the nut on top
+        c = 2.25 + PALM_BED_CHAMFER + 1.0      # entry chamfer: the cone reaches the bore radius 0.3 above the bed
+        cut.append(KC.revolved((x, y, PALM_Z - 1.0), (0, 0, 1), [(0, 0), (c, 0), (2.25, c - 2.25), (2.25, zf - PALM_Z + 2.0),
+                                                                 (0, zf - PALM_Z + 2.0)]))
+        sh = SHOP.shop_sleeve("M3", PALM_SLEEVE_L)
+        assert sh["length"] == PALM_SLEEVE_L and sh["pieces"] == 1, sh
         sleeves.append(KC.sleeve((x, y, PALM_Z), (x, y, PALM_Z + sh["length"]), 2.25, 1.55))
-        slist.append(dict(hole=f"palm ({x}, {y})", screw="R_wrist_M3x8 from below (palm)", shop=sh, at=[x, y, PALM_Z]))
+        z0 = PALM_Z + sh["length"]; z1 = z0 + NUT_T
+        assert z1 <= zf - WRIST_NUT_TOP + 1e-6, (z1, zf)
+        slist.append(dict(hole=f"palm ({x}, {y})", screw="R_wrist_M3x10 from below (palm) + ISO 4032 M3 nut", shop=sh, at=[x, y, PALM_Z],
+                          wrist_nut_z=[round(z0, 3), round(z1, 3)]))
+        wn.append(dict(name=f"wrist ({x}, {y})", x=x, y=y, z0=round(z0, 3), z1=round(z1, 3)))
+    for y in sorted({y for _, y in PALM_HOLES}):   # one twin-nut slot per row: the hull of the two hexes (flats normal to y)
+        xs = [x for x, yy in PALM_HOLES if yy == y]
+        a = NUT_AF / 2 + NUT_GAP; c = a / np.cos(np.radians(30))
+        x0, x1 = min(xs), max(xs)
+        slot = bd.Polygon(*[(x0 - c, y), (x0 - c / 2, y - a), (x1 + c / 2, y - a), (x1 + c, y), (x1 + c / 2, y + a), (x0 - c / 2, y + a)],
+                          align=None).faces()[0]
+        cut.append(KC.extrude_z(slot, wn[0]["z0"], zf + 1.1))   # up through the hollow floor's 1.0 rim round
     nuts = []
     for name, z, yo, L, od, yhead in COVER:    # y holes: shop sleeve from the seat in, the nut on its inner end, hex pocket
         d = -1.0 if yo > 0 else 1.0             # into the column
@@ -280,7 +318,7 @@ def build_stage4(report=None, Ts=None):
     left = sorted({tuple(q) for q in left0 + left1 + left2 + left3 + left6 if tuple(np.round(q, 2)) in still})
     rep.update(edges_left_sharp=[list(q) for q in left], volume_mm3=round(part.volume, 1), elbow_axis=np.round(E, 3).tolist(),
                horn_cheek_x=[round(hx0, 3), round(hx1, 3)], idler_cheek_x=[round(ix0, 3), round(ix1, 3)], sleeves=slist,
-               nuts=nuts)
+               nuts=nuts, wrist_nuts=wn)
     return part, sleeves
 
 

@@ -92,9 +92,13 @@ parts:
   quantity: 1
   generator: arm-shell
   process:
+    printer: Bambu X2D
     material: Bambu PETG-CF
-    seeded: 'material only (T-zfejzf, 2026-11-22), kept by the arm shell (2026-11-24): PETG-CF from the manifest material text; print
-      direction not yet chosen for the arm shell''s covers (the print checks read them as not measured)'
+    nozzle_mm: 0.4
+    doc: 0.4 mm nozzle so the 0.8 mm skin keeps two lines, like the upper-arm hard cover halves
+    up: -y
+    seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text. Print direction T-rvhrzk 2026-12-05: the front half printed
+      on its flat split face (y = FORE_SPLIT plane), the same way as the upper-arm hard cover halves'
   section: Elbow
 - match: R_fore_back_hard_cover
   kind: printed
@@ -104,9 +108,13 @@ parts:
   quantity: 1
   generator: arm-shell
   process:
+    printer: Bambu X2D
     material: Bambu PETG-CF
-    seeded: 'material only (T-zfejzf, 2026-11-22), kept by the arm shell (2026-11-24): PETG-CF from the manifest material text; print
-      direction not yet chosen for the arm shell''s covers (the print checks read them as not measured)'
+    nozzle_mm: 0.4
+    doc: 0.4 mm nozzle so the 0.8 mm skin keeps two lines, like the upper-arm hard cover halves
+    up: +y
+    seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text. Print direction T-rvhrzk 2026-12-05: the back half printed
+      on its flat split face (y = FORE_SPLIT plane), the same way as the upper-arm hard cover halves'
   section: Elbow
 - match: L_upper_arm_front_hard_cover
   kind: printed
@@ -166,9 +174,13 @@ parts:
   quantity: 1
   generator: arm-shell
   process:
+    printer: Bambu X2D
     material: Bambu PETG-CF
-    seeded: 'material only (T-zfejzf, 2026-11-22), kept by the arm shell (2026-11-24): PETG-CF from the manifest material text; print
-      direction not yet chosen for the arm shell''s covers (the print checks read them as not measured)'
+    nozzle_mm: 0.4
+    doc: 0.4 mm nozzle so the 0.8 mm skin keeps two lines, like the upper-arm hard cover halves
+    up: -y
+    seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text. Print direction T-rvhrzk 2026-12-05: the front half printed
+      on its flat split face (y = FORE_SPLIT plane), the same way as the upper-arm hard cover halves'
   section: Elbow
 - match: L_fore_back_hard_cover
   kind: printed
@@ -178,9 +190,13 @@ parts:
   quantity: 1
   generator: arm-shell
   process:
+    printer: Bambu X2D
     material: Bambu PETG-CF
-    seeded: 'material only (T-zfejzf, 2026-11-22), kept by the arm shell (2026-11-24): PETG-CF from the manifest material text; print
-      direction not yet chosen for the arm shell''s covers (the print checks read them as not measured)'
+    nozzle_mm: 0.4
+    doc: 0.4 mm nozzle so the 0.8 mm skin keeps two lines, like the upper-arm hard cover halves
+    up: +y
+    seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text. Print direction T-rvhrzk 2026-12-05: the back half printed
+      on its flat split face (y = FORE_SPLIT plane), the same way as the upper-arm hard cover halves'
   section: Elbow
 - match: R_upper_arm_lower_cover_steel_sleeves
   kind: hardware
@@ -671,7 +687,7 @@ assembly:
   - id: right_arm:s042
     subassembly: right_arm
     screw:
-    - R_fore_front_M3x8_178
+    - R_fore_front_M3x10_178
     - R_fore_front_M3x12_187
     direction: screw axis
     after:
@@ -749,7 +765,7 @@ assembly:
   - id: left_arm:s042
     subassembly: left_arm
     screw:
-    - L_fore_front_M3x8_178
+    - L_fore_front_M3x10_178
     - L_fore_front_M3x12_187
     direction: screw axis
     after:

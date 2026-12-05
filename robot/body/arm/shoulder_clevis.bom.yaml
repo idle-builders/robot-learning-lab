@@ -49,7 +49,8 @@ generators:
     clamp M2 x4 (from the yaw case''s defined holes, T-rvhrzk); removes the roll case''s 4 PA2, the yaw case''s 2 PA2x7 + 2 PA2x9.2 and the
     two upper-arm cover posts with their M3 screws and nuts. Stage 4 Y (stage4_y.py): the elbow horn M3x8 x4 and idler M3x6 x4 from their
     defined holes (the old horn M3x6 and washers removed), the 4 forearm cover nuts moved into its pockets and the cover screws at the lengths
-    it chose (M3x8 / M3x10 / M3x12, named by length).'
+    it chose (M3x10 / M3x12, named by length); the 4 wrist screws M3x10 (renamed from the assembler''s M3x8) and 4 new wrist nuts on its
+    palm sleeves.'
   after:
   - shoulder-clevis-cad
 parts:
@@ -1305,8 +1306,8 @@ study:
     0.795 mm.'
   limitations: 'Linear static FEM of each printed part alone; the covers have no FEM setup. Open: blue U idler screws reach 2.0 mm into
     the 2.1 mm idler thread; one driver path at the spine is blocked; stage 3 prints with support; the lower cover''s sleeves are hard to
-    press in; stage 4''s cover nuts go down its column with long tweezers; the wrist screws end in the palm-pad sleeves with nothing taking
-    their thread. Robot model (URDF) and controller not updated. Nothing printed or loaded.'
+    press in; stage 4''s cover nuts go down its column with long tweezers; the wrist nuts sit loose in their floor slots when the
+    wrist screws go in from below. Robot model (URDF) and controller not updated. Nothing printed or loaded.'
   scope:
     parts:
     - '*_shoulder_pitch_to_roll_combined*'

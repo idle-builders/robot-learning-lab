@@ -858,25 +858,36 @@ parts:
     the named head form. Supplier: no repo source (unknown).'
   section: Knee
 - match:
-  - R_wrist_M3x8_1
-  - L_wrist_M3x8_1
-  - R_wrist_M3x8_2
-  - L_wrist_M3x8_2
-  - R_wrist_M3x8_3
-  - L_wrist_M3x8_3
-  - R_wrist_M3x8_4
-  - L_wrist_M3x8_4
+  - R_wrist_M3x10_1
+  - L_wrist_M3x10_1
+  - R_wrist_M3x10_2
+  - L_wrist_M3x10_2
+  - R_wrist_M3x10_3
+  - L_wrist_M3x10_3
+  - R_wrist_M3x10_4
+  - L_wrist_M3x10_4
   kind: hardware
-  line: hw:M3-x-8-ISO-7380-1
-  name: M3 x 8 ISO 7380-1
+  line: hw:M3-x-10-ISO-7380-1
+  name: M3 x 10 ISO 7380-1
   make_buy: buy
   quantity: 8
-  spec: *id009
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    length_mm: 10.0
+    standard: ISO 7380-1
+    head_dia_mm: 5.7
+    head_height_mm: 1.65
+    label: M3 x 10 ISO 7380-1
   supplier: unknown
-  part_number: M3 x 8 ISO 7380-1
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with
-    the named head form. Supplier: no repo source (unknown).'
+  part_number: M3 x 10 ISO 7380-1
+  material: ISO 7380-1 M3x10 through palm_lower and stage 4's palm sleeve into its wrist nut
+  notes: 'Standard part: the designation is the part number. Wrist screws from below, head on the palm_lower counterbore floor, through
+    stage 4''s 4.5 x 3.1 x 1.0 palm sleeves into the ISO 4032 M3 wrist nuts on their top ends (robot/body/arm/stage4_y.py PALM_HOLES;
+    nuts in ape-proportions/build.bom.yaml); mesh and screw_plan from those sleeves by robot/body/arm/shoulder_clevis.py wrist_screws.
+    Supplier: no repo source (unknown).'
+  generator: shoulder-clevis-cad
   section: Elbow
 - match: R_palm_lower
   kind: printed
@@ -1622,10 +1633,10 @@ assembly:
     with:
     - R_hand_OEM_case
     - R_hand_driven_front_bush
-    - R_wrist_M3x8_1
-    - R_wrist_M3x8_2
-    - R_wrist_M3x8_3
-    - R_wrist_M3x8_4
+    - R_wrist_M3x10_1
+    - R_wrist_M3x10_2
+    - R_wrist_M3x10_3
+    - R_wrist_M3x10_4
     direction:
     - 0.0
     - 0.0
@@ -1767,10 +1778,10 @@ assembly:
     with:
     - L_hand_OEM_case
     - L_hand_driven_front_bush
-    - L_wrist_M3x8_1
-    - L_wrist_M3x8_2
-    - L_wrist_M3x8_3
-    - L_wrist_M3x8_4
+    - L_wrist_M3x10_1
+    - L_wrist_M3x10_2
+    - L_wrist_M3x10_3
+    - L_wrist_M3x10_4
     direction:
     - 0.0
     - 0.0

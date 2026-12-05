@@ -423,8 +423,10 @@ DRIVER_R = 1.75                        # driver channel above the counterbores (
 POCKET_ROOF_R = 1.0                    # yaw pad pocket roof rounding
 TEAR_TIP_R = 0.25                      # teardrop apex rounding (a 0.5 apex reads as a > 1 mm2 flat ceiling over the 6-7 mm bores)
 SCREW_BORE_R_M3 = 1.7                  # cover mounts: M3 clearance for the screw tip past the nut
-G_EAR_X0, G_EAR_T = -2.0, 0.9         # the ear's outer face 0.7 mm proud of the -y arm's from case x -2.0 (1.3 mm over the nut
-                                       # slot where the pad does not cover it; 1.2 mm off the cover)
+G_EAR_X0, G_EAR_T = -1.5, 1.4         # the ear's outer face 1.4 mm proud of the -y arm's, its 45 deg step from the arm tip (case x
+                                       # -1.5): over the nut slot where the pad does not cover it (was -2.0, 0.9 on the 6 mm arm; with
+                                       # the 4 mm arm and the 1.5 inset the slot lies 0.1 inside the arm face, and 0.9 left its
+                                       # mouths unroundable and a 0.7 mm neck at the pad's edge)
 G_EAR_UP = 3.0                         # -y arm ear: x .. x_mount - G_EAR_R, z_mount - G_EAR_R .. + G_EAR_R + G_EAR_UP (the nut slot opens
                                        # 20 deg off -x toward +z: walls >= 1.6 beside it)
 
@@ -1250,7 +1252,12 @@ def build_stage2(T, holes, mounts=None, mount_spec=None):
         cut.append(KC.round_edges(nc, G_POCKET_R, where=lambda q, far_y=far_y: abs(q[1] - far_y) < 0.01, what=f"{k} nut slot cutter"))
         p1 = m["pocket"][1]                                                  # the screw tip's bore past the pocket (closed top)
         if (p1 - m["tip"]) * h > 0:
-            cut.append(KC.extrude_y(KC.teardrop(x, z, SCREW_BORE_R_M3, up=up_xz, tip_r=TEAR_TIP_R), p1 + h * 0.05, m["tip"] - h * 0.5))
+            # closed 0.5 past the tip; where that leaves under 2 lines (1.24) to the arm's inner face, open through it instead
+            # (front: with the 1.5 inset the closed end lay on the -y inner face, a 0.06 mm skin)
+            end, y_in = m["tip"] - h * 0.5, G_IN[1] if h < 0 else G_IN[0]
+            if (y_in - end) * -h < 1.24:
+                end = y_in - h * 1.0
+            cut.append(KC.extrude_y(KC.teardrop(x, z, SCREW_BORE_R_M3, up=up_xz, tip_r=TEAR_TIP_R), p1 + h * 0.05, end))
     part = largest(KC.boolean("cut", body, cut))
     # 5. cutter mouths: every sharp edge left (all convex) filleted G_MOUTH_R, one call per chain of edges that share vertices
     # (a mouth loop, or the loops of cutters that run into each other), a smaller radius where OCC cannot build it, edge by
@@ -1506,6 +1513,79 @@ REMOVED = ([f"upper__{{S}}roll_case_{k}{i}" for k in ("PA2x7_", "washer", "space
            + [f"{{S}}upper_arm_shell_{k}_{h}" for k in ("front", "rear") for h in ("M3x8", "M3_nut")])
 
 
+WRIST_SCREW = ("M3", "ISO 7380-1", 10.0)  # thread, head, length of R/L_wrist_M3x10_1..4 (assemble_complete_fdm_body.bom.yaml):
+                                          # through the palm and the 1.0 palm sleeve into the wrist nut (stage4_y.py), the
+                                          # M3x8 the assembler places ended 1.0 into the nut
+
+
+def wrist_screws(parts, s4rep):
+    """The 4 wrist screws per hand (R/L_wrist_M3x10_1..4, palm_lower -> stage 4), screw from below, and their 4 wrist nuts
+    (R/L_wrist_M3_nut_1..4): screw rows with a mesh and a screw_plan in place of the assembler's bounds-only R/L_wrist_M3x8
+    rows (renamed by length), nut rows new (a forearm cover nut's row and mesh turned onto the z axis, flats normal to y).
+    Axis and opening from stage 4's palm sleeves (cad-manifest stage4 sleeves 'palm (x, y)', R; L = mirror x), the opening
+    on the sleeve's bed end; the head seat is the palm's counterbore floor, measured along the axis on R/L_palm_lower
+    (screw_plan.stack_along_axis, rays inside the r 2.9 counterbore). The thread ends in the ISO 4032 nut on the sleeve's top
+    end (wrist_nut_z): engagement_mm = full thread (less the point) inside the nut, protrusion_mm = tip past its top face.
+    Numbering as the assembler: x 128 / 135 outer, y -3 / 5 inner. Returns log lines."""
+    import copy
+    sys.path.insert(0, str(ROOT / "robot/body/fastening"))
+    import screw_plan as SP
+    thr, head, L = WRIST_SCREW
+    hs = SP.screw_spec(thr, "M", head)
+    idx = {q["name"]: k for k, q in enumerate(parts)}
+    palm = sorted((sl for sl in s4rep["sleeves"] if sl["hole"].startswith("palm")), key=lambda sl: (sl["at"][0], sl["at"][1]))
+    log = []
+    Rn = np.array([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])   # cover nut (axis y, flats normal to x) -> axis z, flats normal to y
+    for s, sx in (("R_", 1.0), ("L_", -1.0)):
+        pm = F.load_mesh(parts[idx[f"{s}palm_lower"]]["mesh"])
+        nsrc = parts[idx[f"{s}fore_front_178_M3_nut"]]
+        for i, sl in enumerate(palm, 1):
+            nm = f"{s}wrist_{thr}x{L:g}_{i}"; old = f"{s}wrist_{thr}x8_{i}"
+            op = np.array([sx * sl["at"][0], sl["at"][1], sl["at"][2]]); a = np.array([0.0, 0.0, -1.0])
+            stk = SP.stack_along_axis([pm], op, a, radii=(1.9, 2.3, 2.7))
+            sleeve_len = float(sl["shop"]["length"])
+            into = L - hs["point_mm"] - stk["stack_mm"]                      # shank (less the point) past the opening
+            nz0, nz1 = (z - sl["at"][2] for z in sl["wrist_nut_z"])         # nut faces above the opening
+            eng = max(0.0, min(into, nz1) - nz0); prot = L - stk["stack_mm"] - nz1
+            pl = dict(thread=thr, head_dia_mm=hs["dk"], head_height_mm=hs["k"], point_mm=hs["point_mm"], length_mm=L,
+                      opening=op, axis_out=a, stack_mm=stk["stack_mm"])
+            m = SP.screw_mesh(pl)
+            f = PARTS_DIR / f"{nm}.npz"
+            np.savez_compressed(f, vertices=np.asarray(m.vertices, float), faces=np.asarray(m.faces, np.int64))
+            q = copy.deepcopy(parts[idx[old]])
+            q.update(name=nm, physical_part_id=nm, bom_group=f"{s}wrist_{thr}x{L:g}", role="fastener_proxy", mesh=_rel(f), mesh_sha256=_sha(f),
+                     mesh_units="mm", bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()],
+                     volume_mm3=round(float(m.volume), 3), mass_kg=round(float(m.volume) * 7.85e-6, 7),
+                     material=f"{head} {thr}x{L:g} through {s}palm_lower and stage 4's palm sleeve into its wrist nut",
+                     mass_basis="mesh volume x 7.85 g/cm3",
+                     shoulder_u=f"from stage 4's palm sleeve {sl['hole']} (robot/body/arm/stage4_y.py PALM_HOLES) by "
+                                "robot/body/arm/shoulder_clevis.py wrist_screws: head on the palm counterbore floor, screw from below",
+                     screw_plan=dict(hole_id=f"{S4.replace('R_', s, 1)}:{sl['hole']}", thread_label=thr, head_standard=head, length_mm=L,
+                                     point_mm=hs["point_mm"], stack_mm=stk["stack_mm"], head_gap_mm=stk["gap_mm"],
+                                     stack_spread_mm=stk["spread_mm"], into_sleeve_mm=round(into, 3), sleeve_length_mm=sleeve_len,
+                                     engagement_mm=round(eng, 3), protrusion_mm=round(prot, 3),
+                                     terminal=f"ISO 4032 M3 nut {s}wrist_M3_nut_{i} on the sleeve's top end (stage4_y.py)"))
+            parts[idx[old]] = q
+            # the wrist nut: the cover nut's mesh turned onto the z axis, its bottom face on the sleeve's top end
+            nn = f"{s}wrist_M3_nut_{i}"
+            mn = F.load_mesh(nsrc["mesh"]).copy()
+            mn.apply_translation(-mn.bounds.mean(axis=0))
+            T = np.eye(4); T[:3, :3] = Rn; mn.apply_transform(T)
+            mn.apply_translation([op[0], op[1], sl["wrist_nut_z"][0] - mn.bounds[0][2]])
+            f = PARTS_DIR / f"{nn}.npz"
+            np.savez_compressed(f, vertices=np.asarray(mn.vertices, float), faces=np.asarray(mn.faces, np.int64))
+            qn = copy.deepcopy(nsrc)
+            for k in ("native_step", "native_step_sha256", "native_step_offset_mm", "physical_part_id"):
+                qn.pop(k, None)
+            qn.update(name=nn, mesh=_rel(f), mesh_sha256=_sha(f), mesh_units="mm",
+                      bounds_mm=[np.round(mn.bounds[0], 3).tolist(), np.round(mn.bounds[1], 3).tolist()],
+                      shoulder_u=f"ISO 4032 M3 on stage 4's palm sleeve {sl['hole']}, in its twin-nut slot in the column floor "
+                                 "(robot/body/arm/stage4_y.py PALM_HOLES; shoulder_clevis.py wrist_screws)")
+            parts.append(qn)
+            log.append(f"{nm}: {thr}x{L:g} from {sl['hole']}, stack {stk['stack_mm']}, {eng:.2f} mm thread in {nn}, tip {prot:.2f} past it")
+    return log
+
+
 def manifest():
     import copy
     sys.path.insert(0, str(ROOT / "robot/body/fastening"))
@@ -1729,6 +1809,7 @@ def manifest():
                 q["physical_part_id"] = nm
             parts[idx[old]] = q
             log.append(f"{old}: replaced by {nm}")
+    log += wrist_screws(parts, s4rep)
     for q in parts:
         if q["name"] in (S4, S4.replace("R_", "L_", 1)):
             q["print_orientation"] = S4_PRINT
