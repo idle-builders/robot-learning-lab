@@ -310,5 +310,12 @@ body changes. Each RS05 sits coaxial on its joint axis, case on the parent link,
   shin covers get a cut-in for the grown thigh over the knee range. The hip cheek is today's rim on a sleeve coaxial with
   the hip drum, cut only where the Y and the roll case pass: the hip reads as a round joint under the pelvis. The chest
   is unchanged outside; inside, the spine chassis and front power carrier are cut around the shoulder drums.
+- **Clearance** (`robot/body/checks/run.py --manifest` on the variant, 151 leg poses and the arm corners, both sides): new
+  overlaps 0.7 mm³ (shin back cover × thigh at knee 95) and 0.1 mm³ (each drum × its own output, split surfaces); the
+  torso keeps only the four static contacts today's body has. CAD parts +0.71 kg against today's manifest.
+- **Movement at each set's top tempo** (`robot/actuators/rs05-fit/motion_clips.py`, kinematic playback on both CAD
+  bodies, owner 2026-12-05: no learned movement): fastest tempo whose worst joint stays within 2 % of frames past its
+  line, today → RS05: knee bounce 2.5 → 3.5 Hz, quick crouch 0.35 → 0.2 s, march none (0.5 s at 3.0 %) → 0.33 s, side
+  shuffle 0.5 → 0.4 s, arm display 1 → 2 Hz, hop none (6.4-8.4 %) → 4 cm (1.1 %).
 - Leg width unchanged (the drum lies across the leg where the ST3025 lay); the visible differences are a fuller knee, a
   lower shin up to about 6 mm fuller at the ankle, the round hip sleeve and the flange face beside the pitch-to-roll arm.

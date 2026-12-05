@@ -38,6 +38,12 @@ study:
   maturity: Design study CAD on the selected body (connectors on the design kit, shells grown or sleeved from today's), clearance over
     the 151-pose leg library and the arm corners; no FEM, print or assembly checks; nothing bought or printed.
   manifest: artifacts/robot/body/rs05/assembly-parts-rs05.json
+  measurements: 'Per-joint inverse dynamics (grades 0-5, 2.5 at the tier-pick references): hip pitch 3.63 -> 3.89, knee 3.92 -> 4.15, ankle
+    pitch 3.86 -> 4.07, shoulder pitch 3.77 -> 4.44 (four together); stress motions past 2 % of frames: hip pitch 6 -> 0, knee 5 -> 0,
+    ankle pitch 2 -> 0. Fastest carried tempo today -> RS05: knee bounce 2.5 -> 3.5 Hz, quick crouch 0.35 -> 0.2 s, march none -> 0.33 s,
+    side shuffle 0.5 -> 0.4 s, arm display 1 -> 2 Hz, hop none -> 4 cm. Clearance, 151 leg poses and the arm corners, both sides: new
+    overlaps 0.7 mm3 (shin back cover x thigh at knee 95) and 0.1 mm3 (each drum x its own output, split surfaces); torso static overlaps
+    only the four of today's body. Shell growth: thigh up to 6.5 mm, shin up to 10.6 mm. Actuators +0.64 kg, CAD parts +0.71 kg.'
   observation: 'Per-joint inverse dynamics (each joint group swapped alone, 59 target motions + 41 stress tempos) puts the gain at hip pitch,
     knee, shoulder pitch, then ankle pitch; hip roll runs hotter on the RS05 and the light joints gain only stress tempos. Each RS05 sits
     coaxial on its joint, case on the parent link, gripped on its back face and housing ring; the driven link takes the flange and runs
