@@ -1847,6 +1847,8 @@ def cover_mounts(cov, c, q, body):
             # head seat: wholly under the skin, and deep enough for the reference engagement in the frame (PA2_ENG)
             head_top = max(max(o_head, key=lambda v: d * v) + d * 0.2, ff - d * (PA2_L + PA2_HH - PA2_ENG), key=lambda v: d * v)
             seat = head_top + d * PA2_HH                       # head bearing face = the sleeve's outer end
+            sv = SS.shop_sleeve("M2", abs(end - seat), od=SLV_D)   # the shop length that fits (M-stwfam): the head sits that much deeper
+            seat = end + (seat - end) * sv["length"] / abs(end - seat); head_top = seat - d * PA2_HH
             m = m - _cyl_x(xs - d * 4.0, end + d * 1.0, y, z, HOLE_D)
             m = m - _cyl_x(seat - d * 0.01, end + d * 1.0, y, z, SLV_D)
             m = m - _cyl_x(xs - d * 4.0, seat, y, z, CB_D)
@@ -1860,7 +1862,7 @@ def cover_mounts(cov, c, q, body):
             e = CB_CHAMFER_LEN / 2
             m = m - M.Manifold.batch_hull([_cyl_x(xc, xc + d * 0.01, y, z, CB_D),
                                            _cyl_x(xc - d * CB_CHAMFER_LEN, xc - d * (CB_CHAMFER_LEN - 0.01), y + e, z, CB_D + 2 * e)])
-            sleeves.append(_cyl_x(seat, end, y, z, SLV_D) - _cyl_x(seat - d, end + d, y, z, SLV_BORE_D))
+            sleeves.append(_cyl_x(seat, end, y, z, sv["od"]) - _cyl_x(seat - d, end + d, y, z, sv["id"]))
             tip = head_top + d * (PA2_HH + PA2_L)
             ring_wall = []                                     # solid frame wall around the pilot (no other hole there)
             for a in np.linspace(0, 2 * np.pi, 16, endpoint=False):
@@ -1875,7 +1877,7 @@ def cover_mounts(cov, c, q, body):
                               boss_to_x=round(float(end), 2), boss_sunk_under_skin_mm=SINK,
                               counterbore_depth_at_centre_mm=round(float(d * (head_top - xo)) + PA2_HH, 2),
                               head_top_x=round(float(head_top), 2), frame_face_x=round(float(ff), 2),
-                              sleeve_x=[round(float(seat), 2), round(float(end), 2)], sleeve_len_mm=round(float(abs(end - seat)), 2),
+                              sleeve_x=[round(float(seat), 2), round(float(end), 2)], sleeve_len_mm=round(float(abs(end - seat)), 2), sleeve_shop=sv,
                               frame_wall_inner_x=round(float(fin), 2), screw_tip_x=round(float(tip), 2),
                               thread_engagement_mm=round(float(d * (tip - ff)), 2),
                               pilot_bottom_to_wall_inner_mm=round(float(d * (fin - ff) - PILOT_DEPTH), 2),

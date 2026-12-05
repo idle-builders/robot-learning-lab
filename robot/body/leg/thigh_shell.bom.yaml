@@ -52,8 +52,9 @@ generators:
   in_place_edits:
   - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
   manifest_out: artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  notes: Trims the lower leg's back hard cover along a plane through the knee axis (COVER_CUT_DEG, clear of the thigh
-    hardware over KNEE_RANGE) and re-mounts it with PA2x8 screws. Peaks at about 6.6 GB.
+  notes: With KNEE_SEAM, cuts the lower leg's front and back covers from the leg master's shin part (leg_shell.py, the knee
+    as the arm's elbow); trims the back cover along a plane through the knee axis (COVER_CUT_DEG, clear of the thigh
+    hardware over KNEE_RANGE) and mounts it with PA2x8 screws, the front one with its two M3x8 on shop sleeves. Peaks at about 6.6 GB.
   resources:
     limit_gb: 8
     timeout_s: 2400
@@ -67,16 +68,16 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.6x2.2x3.75
-    name: 304 steel compression sleeve 3.6 x 2.2 x 3.75 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x3.5
+    name: 304 steel compression sleeve 3.5 x 2.1 x 3.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
-      length_mm: 3.75
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 3.5
     supplier: unknown
     part_number: unknown
   notes: Under the four PA2x8 heads of the shin back cover's side mounts (thigh_shell.py shin-cover, cover_mounts), pressed into
@@ -90,21 +91,99 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.6x2.2x3.75
-    name: 304 steel compression sleeve 3.6 x 2.2 x 3.75 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x3.5
+    name: 304 steel compression sleeve 3.5 x 2.1 x 3.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
-      length_mm: 3.75
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 3.5
     supplier: unknown
     part_number: unknown
   notes: Under the four PA2x8 heads of the shin back cover's side mounts (thigh_shell.py shin-cover, cover_mounts), pressed into
     the bosses from the counterbore floor to the boss end, which seats on the shin frame's side wall.
   generator: shin-cover
+  section: Knee
+- match: R_shin_front_hard_cover_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  contains:
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel compression sleeve 4.5 x 3.1 x 3 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3.0
+    supplier: unknown
+    part_number: unknown
+  notes: Under the two M3x8 heads of the shin front cover (thigh_shell.py shin-cover, shin_front_cover), pressed into the bosses
+    from the head seat to the boss end on the shin frame's front plate; a shop size (M-stwfam).
+  generator: shin-cover
+  section: Knee
+- match: L_shin_front_hard_cover_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  contains:
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel compression sleeve 4.5 x 3.1 x 3 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3.0
+    supplier: unknown
+    part_number: unknown
+  notes: Under the two M3x8 heads of the shin front cover (thigh_shell.py shin-cover, shin_front_cover), pressed into the bosses
+    from the head seat to the boss end on the shin frame's front plate; a shop size (M-stwfam).
+  generator: shin-cover
+  section: Knee
+- match: R_shin_front_hard_cover
+  kind: printed
+  line: print:R_shin_front_hard_cover
+  name: R_shin_front_hard_cover
+  make_buy: make
+  quantity: 1
+  generator: shin-cover
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: 'designer 2026-12-05: as the shin back cover and the thigh shells (one skin, one material; the back cover''s
+      material_source in build_upper_hip_connectors.bom.yaml); was PETG-CF seeded from the assembly''s manifest text.'
+    up: -y
+    up_source: 'designer 2026-12-05: the split face (y 7.7) on the bed, as the back cover''s front edges (up +y) and the thigh front
+      shell (up -y). Moved here from motor_refit.bom.yaml: thigh_shell.py shin-cover now cuts it from the leg master.'
+  section: Knee
+- match: L_shin_front_hard_cover
+  kind: printed
+  line: print:L_shin_front_hard_cover
+  name: L_shin_front_hard_cover
+  make_buy: make
+  quantity: 1
+  generator: shin-cover
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: 'designer 2026-12-05: as the shin back cover and the thigh shells (one skin, one material; the back cover''s
+      material_source in build_upper_hip_connectors.bom.yaml); was PETG-CF seeded from the assembly''s manifest text.'
+    up: -y
+    up_source: 'designer 2026-12-05: the split face (y 7.7) on the bed, as the back cover''s front edges (up +y) and the thigh front
+      shell (up -y). Moved here from motor_refit.bom.yaml: thigh_shell.py shin-cover now cuts it from the leg master.'
   section: Knee
 # The thigh shells, their pressed boss sleeves and the countersunk M3 screws and nuts at the four Stage 4 posts per leg:
 # all written by thigh_shell.py build (moved here 2026-11-28 from build_upper_hip_connectors.bom.yaml / roll_flip_checks.bom.yaml,
@@ -1083,13 +1162,13 @@ config:
     unit: mm
     doc: 'Clearance the land keeps outside the ankle coupler''s top arc (about the ankle pitch axis) where their x spans come within it.'
   SLV_D:
-    value: 3.6
+    value: 3.5
     unit: mm
-    doc: 'Outer diameter of the 304 sleeve under each PA2 head (owner 2026-11-18: every clamped printed hole carries one).'
+    doc: 'Outer diameter of the 304 sleeve under each PA2 head (owner 2026-11-18: every clamped printed hole carries one); a shop size (M-stwfam, robot/body/fastening/shop_sleeves.py; was 3.6, no shop sells it), its length the shop length that fits the span.'
   SLV_BORE_D:
-    value: 2.2
+    value: 2.1
     unit: mm
-    doc: 'Bore of that sleeve.'
+    doc: 'Bore of that sleeve (the shop 3.5 x 2.1 tube; was 2.2).'
   PA2_L:
     value: 8.0
     unit: mm
