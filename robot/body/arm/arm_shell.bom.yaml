@@ -482,8 +482,8 @@ parts:
   - upper__R_elbow_case_M2x10_2
   - upper__R_elbow_case_M2x10_4
   kind: hardware
-  line: hw:M2-x-10-ISO-7380-1
-  name: M2 x 10 ISO 7380-1
+  line: hw:M2-x-10-button-head-3.8
+  name: M2 x 10 hex-socket button-head machine screw (3.8 mm head)
   make_buy: buy
   quantity: 4
   generator: arm-shell
@@ -496,11 +496,13 @@ parts:
     head_dia_mm: 3.8
     head_height_mm: 1.3
     label: M2 x 10 ISO 7380-1
-  supplier: unknown
-  part_number: M2 x 10 ISO 7380-1
+  supplier: Aspen Fasteners
+  part_number: ME125-204X10
+  material: A2 stainless steel
   notes: 'Elbow-case screws (were PA2x7, claimed in ape-proportions/build.bom.yaml): the lower cover''s 1.5 mm tab and its sleeve sit between
     washer and head, so the stack grows by 1.5 mm. Machine screws (2026-12-06, were PA2x10 thread-forming): the STS3250 case holes are
-    tapped M2, as for the stage 3 medial and the roll / yaw case screws. Supplier unknown.'
+    tapped M2, as for the stage 3 medial and the roll / yaw case screws. The M2 head is vendor-dimensioned; ISO 7380-1 covers M3 to M16.
+    Drawing: https://www.aspenfasteners.com/content/2D_PDF/product64/ME125-204X10.PDF'
   section: Shoulder
 config:
   SKIN_TILT_AXIS:

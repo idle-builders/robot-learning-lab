@@ -1545,6 +1545,9 @@ assembly:
     - upper__R_elbow_STS3250_case
     - upper__R_elbow_STS3250_shaft
     - upper__R_elbow_STS3250_horn
+    with:
+    - upper__R_elbow_case_spacer_med_1
+    - upper__R_elbow_case_spacer_med_2
     direction:
     - 0.0
     - 0.0
@@ -1552,21 +1555,18 @@ assembly:
     after:
     - right_arm:s021
     status: designer
-    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
+    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Right arm measured 2026-12-03 outside the check (lowercover2 scripts). The two 3.0 x 2.1 x 1.0 medial spacers ride up on the case''s medial holes, held by a dab of grease (2026-12-07, after Codex round 4: they cannot pass stage 3''s 2.1 mm sleeve bore); measured on the meshes, 0 mm3 overlap with stage 3, its sleeves and the lower cover over the 37 mm path, sliding past stage 3''s medial face at 0 to 0.01 mm (the spacer fills the gap).'
   - id: right_arm:s022
     subassembly: right_arm
     screw:
     - upper__R_elbow_case_M2x8_med_1
     - upper__R_elbow_case_M2x8_med_2
-    with:
-    - upper__R_elbow_case_spacer_med_1
-    - upper__R_elbow_case_spacer_med_2
     direction: screw axis
     after:
     - right_arm:p022
     status: designer
-    derived: 'With the lower cover seated, put the spacers in from the medial side (-x) and drive the two M2x8 through the cover''s two
-      4.3 mm access holes on their axes (owner 2026-12-06: no lifted pose of the cover cleared the heads, it stands 0.75 mm off them).'
+    derived: 'The two spacers came up on the case at p022 (a dab of grease on its medial holes). With the lower cover seated, drive the
+      two M2x8 through the cover''s two 4.3 mm access holes on their axes (owner 2026-12-06: no lifted pose of the cover cleared the heads, it stands 0.75 mm off them).'
   - id: right_arm:p023
     subassembly: right_arm
     part: upper__R_elbow_STS3250_idler
@@ -1663,6 +1663,9 @@ assembly:
     - upper__L_elbow_STS3250_case
     - upper__L_elbow_STS3250_shaft
     - upper__L_elbow_STS3250_horn
+    with:
+    - upper__L_elbow_case_spacer_med_1
+    - upper__L_elbow_case_spacer_med_2
     direction:
     - 0.0
     - 0.0
@@ -1670,21 +1673,18 @@ assembly:
     after:
     - left_arm:s021
     status: designer
-    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
+    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left. The two 3.0 x 2.1 x 1.0 medial spacers ride up on the case''s medial holes, held by a dab of grease (2026-12-07, after Codex round 4: they cannot pass stage 3''s 2.1 mm sleeve bore); measured on the meshes, 0 mm3 overlap with stage 3, its sleeves and the lower cover over the 37 mm path, sliding past stage 3''s medial face at 0 to 0.01 mm (the spacer fills the gap).'
   - id: left_arm:s022
     subassembly: left_arm
     screw:
     - upper__L_elbow_case_M2x8_med_1
     - upper__L_elbow_case_M2x8_med_2
-    with:
-    - upper__L_elbow_case_spacer_med_1
-    - upper__L_elbow_case_spacer_med_2
     direction: screw axis
     after:
     - left_arm:p022
     status: designer
-    derived: 'With the lower cover seated, put the spacers in from the medial side (+x) and drive the two M2x8 through the cover''s two
-      4.3 mm access holes on their axes (owner 2026-12-06: no lifted pose of the cover cleared the heads, it stands 0.75 mm off them).'
+    derived: 'The two spacers came up on the case at p022 (a dab of grease on its medial holes). With the lower cover seated, drive the
+      two M2x8 through the cover''s two 4.3 mm access holes on their axes (owner 2026-12-06: no lifted pose of the cover cleared the heads, it stands 0.75 mm off them).'
   - id: left_arm:p023
     subassembly: left_arm
     part: upper__L_elbow_STS3250_idler
