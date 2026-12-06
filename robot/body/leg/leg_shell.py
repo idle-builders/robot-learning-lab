@@ -44,7 +44,7 @@ TOP_Z = 200.0
 STATIONS = (("rim",       (55.0, 6.0, 200.0),        0.0, 17.00, 15.00, 28.60, 30.50, 4.00),
             ("hip",       (55.0, 6.0, 193.0),        0.0, 17.00, 15.00, 28.70, 31.00, 4.00),
             ("S top",     (54.5, 6.0, 184.0),        0.0, 22.00, 15.00, 28.80, 31.50, 4.00),
-            ("thigh",     (54.0, 6.0, 160.0),        0.0, 29.08, 28.98, 34.76, 27.50, 3.20),
+            ("thigh",     (54.0, 6.0, 160.0),        0.0, 29.08, 28.98, 34.76, 27.80, 3.20),
             ("knee top",  (53.0, 5.0, 138.0),        0.0, 31.34, 34.86, 31.58, 31.00, 3.08),
             ("knee",      (52.5, 4.5, 123.0),        0.0, 32.21, 36.05, 29.81, 29.91, 2.94),
             ("calf",      (52.5, 4.5, 95.0),         0.0, 33.38, 35.16, 26.31, 24.86, 3.12),
@@ -55,7 +55,7 @@ STATIONS = (("rim",       (55.0, 6.0, 200.0),        0.0, 17.00, 15.00, 28.60, 3
 # and outboard below z 193; above it the outboard wall stays at the approved x 72 (the Stage 5 cross bar between the arms
 # comes in to x 72.4 from z 193.5 at roll -45), inboard at the approved 15 mm.
 # thigh refitted alone 2026-12-05 (the others fixed): with form 4's top the Stage 4 bracket came 1.7 mm inside the need at z 170-180
-# thigh back 35.46 -> 27.50 (n 2.60 -> 3.20) and knee top back 32.69 -> 31.00 (owner 2026-12-05/06, knee fully bent: the thigh
+# thigh back 35.46 -> 27.80 (n 2.60 -> 3.20; 27.80 leaves the rear posts room for the 1 mm shop sleeve) and knee top back 32.69 -> 31.00 (owner 2026-12-05/06, knee fully bent: the thigh
 # and the shin cover "should really meet at one exact point"): below the fixed top the back runs in a straight line to the shin
 # back cover's corner at 95 deg (y 33.5, z 150.6), within 0.5 mm. The squarer section keeps the inboard-back corner over the
 # thigh roll-flip, which stays the tightest point (S4_RELIEF thins the wall there, as before).
