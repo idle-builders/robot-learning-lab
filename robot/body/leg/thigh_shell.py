@@ -2226,6 +2226,12 @@ def cap_mount(cov, body):
     m = m + boss
     m = m - kit.mf(trimesh.creation.cylinder(ss["od"] / 2.0, seat - CAP_FACE_X + 0.1, sections=48, transform=_tx((seat + CAP_FACE_X) / 2.0 - 0.05, y, z)))
     m = m - kit.mf(trimesh.creation.cylinder(rr, 60.0, sections=48, transform=_tx(seat + 30.0, y, z)))
+    # a 45 deg chamfer at the counterbore's mouth from 0.5 mm under the skin: the sloped skin left a feather edge at the rim
+    cone = trimesh.creation.revolve(np.array([(0.0, 0.0), (rr, 0.0), (rr + 4.0, 4.0), (0.0, 4.0)]), sections=48)
+    Tc = _tx(skin_x - 0.5, y, z); cone.apply_transform(Tc)
+    if cone.volume < 0:
+        cone.invert()
+    m = m - kit.mf(cone)
     # the idler hole sits 2.7 mm behind the split: the bore opens to the split face through a slot (CAP_SLOT_W wide) instead of a
     # wall under one line; the sleeve stays held round about 280 deg and the walls beside the slot keep about 1 mm
     m = m - kit.mf(trimesh.creation.box(bounds=[[plate_x, SPLIT_Y[1] - 1.0, z - CAP_SLOT_W / 2.0], [seat, y, z + CAP_SLOT_W / 2.0]]))
