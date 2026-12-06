@@ -492,11 +492,12 @@ def apply():
             nm = n.replace("R_", s, 1)
             m = meshes[n] if s == "R_" else _mirror(meshes[n])
             q = P[nm]
-            for k in ("native_step", "native_step_sha256", "native_step_unmorphed", "shoulder_shells"):
+            for k in ("native_step", "native_step_sha256", "native_step_unmorphed", "native_solid_count", "native_validity", "shoulder_shells"):
                 q.pop(k, None)
+            material = BOM_CONFIG.material(nm)
             rho = BOM_CONFIG.density_kg_mm3(nm)
-            q.update(_save(nm, m), mass_kg=round(float(m.volume) * rho, 6),
-                     mass_basis=f"mesh volume x {rho * 1e6:g} g/cm3 ({BOM_CONFIG.material(nm)}, declared in robot/body/arm/arm_shell.bom.yaml)",
+            q.update(_save(nm, m), material=material, mass_kg=round(float(m.volume) * rho, 6),
+                     mass_basis=f"mesh volume x {rho * 1e6:g} g/cm3 ({material}, declared in robot/body/arm/arm_shell.bom.yaml)",
                      mesh_note="arm_shell.py: one parametric arm surface (superellipse sections, natural cubic splines along "
                                "the arm, route D hood) cut at the yaw seam and the elbow",
                      arm_shell=dict(me, mirror_of=n if s == "L_" else None))

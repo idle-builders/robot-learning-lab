@@ -28,8 +28,8 @@ generators:
   resources:
     limit_gb: 6
     timeout_s: 1800
-  notes: Writes the body manifest (`body.manifest` in robot/body/complete_body.bom.yaml) from the shoulder-shells body; only the eight cover rows, the four
-    elbow-case screws and six sleeve-set rows change. Shape parameters (STATIONS, CAP, SEAM, ELB, FORE_SPLIT, WALL, RUN_CLEAR) are code
+  notes: Writes the arm-shell manifest from the shoulder-shells body. The pelvis-core-body generator then composes the selected manifest, replacing the
+    centre shells with the pelvis core. Shape parameters (STATIONS, CAP, SEAM, ELB, FORE_SPLIT, WALL, RUN_CLEAR) are code
     constants fitted by `arm_shell.py fit` (not part of the rebuild); joint ranges from the definitions (bom_config).
   after:
   - shoulder-shells
@@ -79,8 +79,8 @@ parts:
     - 0.164399
     - 0.0
     - -0.986394
-    seeded: 'T-rvhrzk 2026-12-03: PAHT-CF (owner; PETG-CF read -2 C beside the elbow servo). Hub end on the bed, yaw axis vertical: best
-      of 4 directions measured (96 mm2 bed contact, does not tip; the flat ring needs support)'
+    up_source: 'Designer: hub end on the bed, yaw axis vertical. Of four directions measured, this gave 96.4 mm2 bed contact with the centre
+      of mass 8.77 mm inside the contact hull (arm-all-8). Enable support under the flat ring.'
   section: Shoulder
 - match: R_fore_front_hard_cover
   kind: printed
@@ -159,8 +159,8 @@ parts:
     - -0.164399
     - 0.0
     - -0.986394
-    seeded: 'T-rvhrzk 2026-12-03: PAHT-CF (owner; PETG-CF read -2 C beside the elbow servo). Hub end on the bed, yaw axis vertical: best
-      of 4 directions measured (96 mm2 bed contact, does not tip; the flat ring needs support)'
+    up_source: 'Designer: mirror the right cover with the hub end on the bed and the yaw axis vertical (arm-all-8: 96.4 mm2 contact,
+      centre of mass 8.77 mm inside the contact hull). Enable support under the flat ring.'
   section: Shoulder
 - match: L_fore_front_hard_cover
   kind: printed
@@ -499,10 +499,9 @@ parts:
   supplier: unknown
   part_number: PA2 x 10 ISO 7380-1
   notes: 'Elbow-case screws (were PA2x7, claimed in ape-proportions/build.bom.yaml): the lower cover''s 1.5 mm tab and its sleeve sit between
-    washer and head, so the stack grows by 1.5. PA2x7 engaged 1.8 mm of the STS3250 case hole''s 3.0 mm reference (aluminium, modelled depth
-    3.9 / 4.8); PA2x10 engages 3.3 with the tip 0.6 mm or more short of the bottom (PA2x8: 1.3). Standard part: the designation is the part
-    number; supplier: no repo source (unknown).'
-  section: Elbow
+    washer and head, so the stack grows by 1.5 mm. S3-flush2 measured 3.50 mm of engagement in the STS3250 tapped holes against the
+    3.0 mm reference. Supplier unknown.'
+  section: Shoulder
 config:
   SKIN_TILT_AXIS:
     value: [-0.2236068, -0.1490712, 0.96308682]
