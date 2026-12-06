@@ -2176,6 +2176,7 @@ def shin_front_cover(body):
 
 
 CAP_HOLE = "ST3025.idler-z.2"   # the cap's screw: the knee servo's idler screw at y 11, z 123 (the back half), outboard
+CAP_SLOT_W = 3.0                # the cap sleeve bore's opening to the split face (cap_mount)
 CAP_FACE_X = 79.95              # the shin frame's outboard sleeve end there (R_shin_combined_steel_sleeves): the new sleeve stands on it
 
 
@@ -2225,6 +2226,9 @@ def cap_mount(cov, body):
     m = m + boss
     m = m - kit.mf(trimesh.creation.cylinder(ss["od"] / 2.0, seat - CAP_FACE_X + 0.1, sections=48, transform=_tx((seat + CAP_FACE_X) / 2.0 - 0.05, y, z)))
     m = m - kit.mf(trimesh.creation.cylinder(rr, 60.0, sections=48, transform=_tx(seat + 30.0, y, z)))
+    # the idler hole sits 2.7 mm behind the split: the bore opens to the split face through a slot (CAP_SLOT_W wide) instead of a
+    # wall under one line; the sleeve stays held round about 280 deg and the walls beside the slot keep about 1 mm
+    m = m - kit.mf(trimesh.creation.box(bounds=[[plate_x, SPLIT_Y[1] - 1.0, z - CAP_SLOT_W / 2.0], [seat, y, z + CAP_SLOT_W / 2.0]]))
     sleeve = K_tube(np.array([0.0, y, z]), np.array([1.0, 0.0, 0.0]), CAP_FACE_X, seat, ss["od"], ss["id"])
     plan = dict(thread="M3", head_dia_mm=hd, head_height_mm=hh, length_mm=L, point_mm=pt, countersunk=False,
                 axis_out=d, opening=opening, stack_mm=seat - opening[0])
