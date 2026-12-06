@@ -174,10 +174,9 @@ parts:
     layer_normal_axes:
     - x
     up: -x
-    seeded: 'up from manifest print_orientation ''YZ Elbow-Ear Flange Bed (layer normal X)''; chosen by bed contact, then least overhang (bed
-      mm2, overhang>45deg mm2) {''+x'': (0.0, 1460.2), ''-x'': (319.2, 1210.3)}'
-    seeded_keys:
-    - up
+    up_source: 'designer 2026-12-06 (T-rvhrzk): the elbow-ear flange on the bed, the largest flat (318 mm2). No axis direction puts the
+      centre of mass over the bed contact (best 3.7 mm outside, -z, 11 mm2 of bed); in this one it sits 4.2 mm (L 8.1) outside at 22 mm height, so
+      it prints on its slicer support (3.3 g) with a brim.'
   loadpath_slices:
     axis: z
     range_mm:
@@ -449,13 +448,9 @@ parts:
   process:
     printer: Bambu X2D
     up: +x
+    up_source: mirror of R_upper_arm_yaw_to_elbow_combined (-x -> +x; the elbow-ear flange on the bed, support and a brim)
     material: Bambu PAHT-CF
-    seeded: 'up from manifest print_orientation ''YZ Elbow-Ear Flange Bed (layer normal X)''; chosen by bed contact, then least overhang (bed
-      mm2, overhang>45deg mm2) {''+x'': (319.2, 1210.3), ''-x'': (0.0, 1460.7)}; material from manifest text ''Bambu PAHT-CF / PA12-CF (1.22 g/cm3)
-      or PETG-CF (1.25 g/cm3)'''
-    seeded_keys:
-    - up
-    - material
+    material_source: as R_upper_arm_yaw_to_elbow_combined
   fem:
     mesh_h_mm: 0.7
     origin_mm: load_centroid
