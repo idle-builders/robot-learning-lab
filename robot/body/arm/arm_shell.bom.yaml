@@ -219,7 +219,7 @@ parts:
     supplier: eBay.de (listing 356750362408)
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  notes: Under the two elbow-case PA2x10 heads, pressed into the lower cover's tabs from the head seat to the washer (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
+  notes: Under the two elbow-case PA2x10 heads, pressed into the lower cover's tabs from the head seat to the washer; each tab is a flat r 5.4 pad on the washer (the press counter face) with an r 4.15 head recess for the press tool's 8 mm tip (arm_shell.py LOWER_PAD, build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Elbow
 - match: R_upper_arm_front_hard_cover_steel_sleeves
   kind: hardware
@@ -402,7 +402,7 @@ parts:
     supplier: eBay.de (listing 356750362408)
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  notes: Under the two elbow-case PA2x10 heads, pressed into the lower cover's tabs from the head seat to the washer (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
+  notes: Under the two elbow-case PA2x10 heads, pressed into the lower cover's tabs from the head seat to the washer; each tab is a flat r 5.4 pad on the washer (the press counter face) with an r 4.15 head recess for the press tool's 8 mm tip (arm_shell.py LOWER_PAD, build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Elbow
 - match: L_fore_front_hard_cover_steel_sleeves
   kind: hardware

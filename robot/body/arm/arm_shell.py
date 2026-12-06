@@ -263,8 +263,13 @@ LOWER_SCREW = dict(src="upper__{S}_elbow_case_PA2x7_{k}", name="upper__{S}_elbow
 # (data/hardware.json: 4, 5, 6, 8, 10): 3.3 mm engaged, tip 0.6 mm or more short of the hole bottom (PA2x8 would engage 1.3)
 SLEEVE_PA2 = (3.5, 2.1)   # 304 sleeve (outer, bore) under a PA2 head, a shop size (owner 2026-12-04 M-stwfam: every sleeve a size a shop
 #                           sells, robot/body/checks/data/shop_sleeves.json M2 3.5 x 2.1, lengths 1.5..10; was a 3.2 x 2.2 tube cut); the
-#                           tab (r 3.6) keeps 1.85 mm of wall round the r 1.75 bore (>= 2 lines at 0.4 nozzle)
+#                           tab (LOWER_PAD) keeps 3.65 mm of wall round the r 1.75 bore
 SLEEVE_PA2_SHOP = "https://www.ebay.de/itm/356750362408"
+# each lower-cover tab is a pad r 5.4 on the washer side (was r 3.6: the press check's 10 mm counter disc lay 60 % over the
+# recess behind it, support 40 %), and its head recess is r 4.15 (was head r + 0.45 = 2.35) so the press tool's 8 mm tip
+# (data/press_tools.json) reaches the sleeve from the head side (r 2.35 took 99-104 mm3 of it); the pad keeps 1.25 mm of wall
+# round the recess, and the skin moves only inside r 4.15 of the screw axis (as the hard covers' rear well, HARD_WELL)
+LOWER_PAD = dict(pad_r=5.4, tool_r=4.15)
 SLEEVE_M3 = (4.5, 3.3)    # 304 sleeve under an M3 head (4.5 x 0.6 tube, T-rvhrzk 2026-11-29; owner M-pxbsxq: 4.5 x 3.2 tubes; thigh_shell.py SLEEVE_R / SLEEVE_BORE_R)
 # the upper-arm hard covers' well sleeves: shop M3 sleeves 4.5 x 3.1 (shop_sleeves.json, lengths 1..10 step 0.5) at the shop length
 # nearest the source cover's pad (front 2.1 -> 2.0, rear 1.48 -> 1.5); only the seat inside the well moves (hard_design), the
@@ -390,9 +395,9 @@ def build(body, st=None):
         facts[f"hard_{half}_sleeve_len_mm"] = round(y1 - y0, 3)
     for m in lower_mounts(body):
         ax = np.array([0.0, m["y"], m["z"]])
-        tab = _boss(ax, [1, 0, 0], 3.6, m["x_tab"][0], 200.0) ^ o_mf
+        tab = _boss(ax, [1, 0, 0], LOWER_PAD["pad_r"], m["x_tab"][0], 200.0) ^ o_mf
         lo = lo + tab
-        lo = lo - _boss(ax, [1, 0, 0], m["head_r"] + 0.45, m["x_head"], 200.0) - _boss(ax, [1, 0, 0], SLEEVE_PA2[0] / 2.0, m["x_tab"][0] - 1.0, m["x_head"] + 0.01)
+        lo = lo - _boss(ax, [1, 0, 0], max(m["head_r"] + 0.45, LOWER_PAD["tool_r"]), m["x_head"], 200.0) - _boss(ax, [1, 0, 0], SLEEVE_PA2[0] / 2.0, m["x_tab"][0] - 1.0, m["x_head"] + 0.01)
         sleeves["R_upper_arm_lower_cover"].append(_tube(ax, np.array([1.0, 0.0, 0.0]), m["sleeve_x"][0], m["sleeve_x"][1], *SLEEVE_PA2))
     facts["lower_mounts"] = lower_mounts(body)
     # 3. forearm: the lower sector and the disc, split front / back, M3x8 bosses

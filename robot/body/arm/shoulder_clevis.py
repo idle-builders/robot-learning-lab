@@ -300,7 +300,9 @@ HORN_ARM_T = 4.98                      # horn arm 23.284 .. 28.274: stack 4.99 (
 IDLER_FACE_Y = -13.33                  # idler outer face (official STEP, registered case transform)
 IDLER_ARM_T = 3.49                     # idler arm -13.33 .. -16.82: shop sleeve 4.5 x 3.1 x 3.5 less 0.01 (M-stwfam 2026-12-04; was 3.39
                                        # for a 3.4 tube cut): stack 3.495 from the hole opening (-13.325) -> M3x6 engages 2.005 of 2.1
-                                       # (1.995 on the bought 3.5); a 3.0 sleeve under a 0.39 counterbore makes M3x6 bottom (2.495)
+                                       # (1.995 on the bought 3.5); a 3.0 sleeve under a 0.39 counterbore makes M3x6 bottom (2.495).
+                                       # Kept (2026-12-06): full 2.1 needs the tip 0.9 past the idler, 0.3 from the roll case behind
+                                       # it (1.20 gap); 2.0 of 2.1 leaves the tip short of the idler's back face and 1.2 from the case
 HUB_R = 12.5                           # arm hub about the roll axis: bolt circle r 7 + 5.0 (the press spacer's dia 10 counter face
                                        # round each sleeve lies on the arm's flat face) + 0.5 (its edge rounding); was 12.0
 HUB_JOIN_R = 2.0                       # 2D fillet where the arm's hub disc meets the fan
@@ -396,18 +398,16 @@ YAW_N = np.array([-0.1643989873053573, 0.0, 0.9863939238321437])
 YAW_V = np.array([0.9863939238321437, 0.0, 0.1643989873053573])
 YAW_SITES = [(u, w) for u in (-10.25, 10.25) for w in (8.30, 32.75)]
 # yaw clamp (T-rvhrzk 2026-11-29): sleeve 1.5 (was 3.0: the two heads at v -10.25 stood 0.9 mm into the roll case's far end
-# face, 3.6 / 0.7 mm3): spacer 1.0 + sleeve 1.5 + the hole's 0.2 mm lead-in = 2.7 -> M2x6 engages 3.3 of 3.0; head top n
-# 20.375, 0.57 mm under the case end face
+# face, 3.6 / 0.7 mm3): spacer 1.0 + sleeve 1.5 = stack 2.5 -> M2x6; head top n 20.375, 0.57 mm under the case end face
 YAW_CASE_N = 16.575                    # the yaw case strip face (n), under the 1.0 mm spacers
 YAW_SLEEVE = (1.50, 1.05)              # shop sleeve 3.0 x 2.1 (r outer, r bore; M-stwfam 2026-12-04, was a 3.2 x 2.2 tube cut)
-YAW_SLEEVE_L = 1.0                      # shop 3.0 x 2.1 x 1.0 (M-stwfam 2026-12-04, was 1.29; 0.99 crashed OCC's mouth fillets): spacer
-                                       # 1.0 + 1.0 + 0.2 lead-in -> M2x6 engages 3.3 of 3.0, tip 1.5 off the 4.8 bottom (shop 1.5:
-                                       # 2.8 of 3.0, M2x8 then reaches the bottom); head pockets 0.29 deeper, floor ring 0.98 thick
+YAW_SLEEVE_L = 1.5                      # shop 3.0 x 2.1 x 1.5 (was 1.0 on a bed 0.35 lower, which left the sleeve's bed end 0.35 deep
+                                       # in its bore: the press tool's 8 mm tip met the bed ring, ~12 mm3 each): head on the sleeve,
+                                       # sleeve on the 1.0 spacer, spacer on the yaw case strip (stack 2.5 -> M2x6, tip 1.8 off the
+                                       # 4.8 bottom); ring under the heads (bed .. head pocket floor) 1.48 thick
 PLATE_N = (17.575, 30.0)               # plate: bottom = the sleeve / spacer interface (the bed); top = the end-face plane
-PLATE_BED = PLATE_N[0] - 0.35        # the plate bottom (the bed) 0.35 below the sleeve / spacer interface, the spacers
-                                       # 0.35 into the sleeve bores: the ring under the M2 heads (bed .. head pocket floor)
-                                       # 1.33 thick (0.98 left 0.95 mm, under two print lines, with the 1.0 shop sleeve);
-                                       # 0.625 clear of the yaw case tabs (n 16.6)
+PLATE_BED = PLATE_N[0]                 # the bed flush with the sleeves' clamped ends (pressed from the bed, the spacers bear on the
+                                       # sleeve ends outside the plate); 0.975 clear of the yaw case tabs (n 16.6)
 PLATE_V_HI = 14.0                      # +v end: 1.5 mm wall around the head pockets at v 10.25 (-v end: G_Z_LO)
 POCKET = dict(v=(-9.55, 9.55), w=(17.8, 29.9), n_top=19.0, r=1.5)   # clears the yaw case's raised pad by 0.3..0.5 mm
 AXIS_HOLE_R = 3.45                     # centre clearance over the yaw case axis boss (r 3.0)
@@ -1489,7 +1489,7 @@ SPECS = {   # screw_plan.plan_connector specs (connector_screws.json format; not
                                                       "holes": ["STS3250.case-y.3", "STS3250.case-y.4"],
                                                       "name": "{S}shoulder_u_roll_case_ny_screw_{i}", "owning_link": "{S}shoulder_roll_link"}}},
     # the yaw case clamp on the green U's plate (4 sites): screws from the yaw case's defined -y holes (STS3250 aluminium,
-    # M2 tapped 4.8 deep) through the 1.0 spacer, the plate's 3.0 sleeve and the 0.5 washer; replaces the 4 PA2x7 / PA2x9.2
+    # M2 tapped 4.8 deep) through the 1.0 spacer and the plate's 1.5 sleeve; replaces the 4 PA2x7 / PA2x9.2
     # inherited from the old assembler (1.8 of 3.0 mm engaged, two heads 2.7 mm off their seat)
     # the heads sit on the washers inside the plate's r 2.25 head pockets: screw_plan's seat rays (r 1.9 / 2.3 / 2.7) read the
     # plate top (up to 7.9 mm thick) there, so this group's seat is found with rays inside the pocket (seat_radii_mm)
@@ -1542,7 +1542,7 @@ def wrist_screws(parts, s4rep):
         for i, sl in enumerate(palm, 1):
             nm = f"{s}wrist_{thr}x{L:g}_{i}"; old = f"{s}wrist_{thr}x8_{i}"
             op = np.array([sx * sl["at"][0], sl["at"][1], sl["at"][2]]); a = np.array([0.0, 0.0, -1.0])
-            stk = SP.stack_along_axis([pm], op, a, radii=(1.9, 2.3, 2.7))
+            stk = SP.stack_along_axis([pm], op, a, radii=(2.4, 2.6, 2.8))
             sleeve_len = float(sl["shop"]["length"])
             into = L - hs["point_mm"] - stk["stack_mm"]                      # shank (less the point) past the opening
             nz0, nz1 = (z - sl["at"][2] for z in sl["wrist_nut_z"])         # nut faces above the opening

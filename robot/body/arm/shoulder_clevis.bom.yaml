@@ -1309,13 +1309,12 @@ study:
     slots (cheeks 1.25 / 1.45, column 1.56). Upper cover depth from the side: 62.6 mm at the green U (approved skin 70.4), 68.9 at the
     hood (74). Snaps: roll servo 0.8 mm, stage 4 0.795 mm.'
   limitations: 'Linear static FEM of each printed part alone; the covers have no FEM setup. Blue U and stage 4 idler screws engage about
-    2.0 mm of the 2.1 mm thread. The lower cover limits medial elbow driver access in its seated pose; assembly uses a lift, twist and
-    tilt at 70 degrees of yaw. Lower-cover sleeve counter-support measures 40 percent. Stage 3 prints with support. Stage 4''s cover
+    2.0 mm of the 2.1 mm thread, kept: full thread puts the screw tip 0.3 mm from the servo case (1.2 now). The green U yaw
+    M2x6 engage 2.8 of 3.0 mm (an M2x8 reaches the 4.8 mm tap bottom). The lower cover limits medial elbow driver access in its seated pose; assembly uses a lift, twist and
+    tilt at 70 degrees of yaw. Stage 3 prints with support. Stage 4''s cover
     nuts go down its column with long tweezers; the wrist nuts sit loose in their floor slots when the
-    wrist screws go in from below; the covers print with slicer support (bosses included); stage 4 keeps 20 short sharp edges inside its
-    column and nut slots. The palm still clamps through 5.5 mm of printed material without a sleeve. The green U yaw sleeves sit
-    0.35 mm below the plate face, so they are pressed with their spacer or a
-    stepped pin, not the flat 8 mm tool the press check assumes. At the corner of the ranges (shoulder roll -12.5, yaw -65..-70, elbow 95;
+    wrist screws go in from below; the covers print with slicer support (bosses included); stage 4 keeps 2 short sharp edges (a 26 degree kink inside its
+    hollow column). At the corner of the ranges (shoulder roll -12.5, yaw -65..-70, elbow 95;
     roll -12.5 with yaw +70) the forearm cover rim reaches 1.8 mm under the pelvis front rim and the lower cover 0.4 mm into its side;
     the ranges stay and the controller keeps out of that corner (owner 2026-12-05). Robot model (URDF) and controller not updated. Nothing
     printed or loaded.'

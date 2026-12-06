@@ -883,8 +883,8 @@ parts:
   supplier: unknown
   part_number: M3 x 10 ISO 7380-1
   material: ISO 7380-1 M3x10 through palm_lower and stage 4's palm sleeve into its wrist nut
-  notes: 'Standard part: the designation is the part number. Wrist screws from below, head on the palm_lower counterbore floor, through
-    stage 4''s 4.5 x 3.1 x 1.0 palm sleeves into the ISO 4032 M3 wrist nuts on their top ends (robot/body/arm/stage4_y.py PALM_HOLES;
+  notes: 'Standard part: the designation is the part number. Wrist screws from below, head on the palm_lower counterbore floor and the end of its 4.5 x 3.1 x 5.5
+    palm sleeve, through stage 4''s 4.5 x 3.1 x 1.0 palm sleeves into the ISO 4032 M3 wrist nuts on their top ends (robot/body/arm/stage4_y.py PALM_HOLES;
     nuts in ape-proportions/build.bom.yaml); mesh and screw_plan from those sleeves by robot/body/arm/shoulder_clevis.py wrist_screws.
     Supplier: no repo source (unknown).'
   generator: shoulder-clevis-manifest
@@ -902,6 +902,31 @@ parts:
       'PAHT-CF'
     seeded_keys:
     - material
+  section: Hand / wrist
+- match:
+  - R_palm_lower_steel_sleeves
+  - L_palm_lower_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 2
+  contains:
+  - line: sleeve:4.5x3.1x5.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 5.5 mm (outer x inner x length)
+    quantity: 8
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 5.5
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Palm wrist sleeves, 4 per palm_lower: from the
+      counterbore floor (the M3x10 wrist screw head seats on the sleeve end) up to the palm top face that meets stage 4, flush with
+      both, pressed from the top face before stage 4 goes on (assemble_complete_fdm_body.py PALM_SLEEVE).'
   section: Hand / wrist
 - match: R_palm_upper
   kind: printed

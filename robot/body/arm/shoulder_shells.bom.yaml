@@ -318,8 +318,8 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3x2.1x1
-    name: 304 steel compression sleeve 3 x 2.1 x 1.0 mm (outer x inner x length); yaw clamp
+  - line: sleeve:3x2.1x1.5
+    name: 304 steel compression sleeve 3 x 2.1 x 1.5 mm (outer x inner x length); yaw clamp
     quantity: 4
     make_buy: buy
     spec:
@@ -327,7 +327,7 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 3
       inner_dia_mm: 2.1
-      length_mm: 1
+      length_mm: 1.5
     supplier: eBay.de (listing 356750362408)
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
@@ -647,8 +647,8 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3x2.1x1
-    name: 304 steel compression sleeve 3 x 2.1 x 1.0 mm (outer x inner x length); yaw clamp
+  - line: sleeve:3x2.1x1.5
+    name: 304 steel compression sleeve 3 x 2.1 x 1.5 mm (outer x inner x length); yaw clamp
     quantity: 4
     make_buy: buy
     spec:
@@ -656,7 +656,7 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 3
       inner_dia_mm: 2.1
-      length_mm: 1
+      length_mm: 1.5
     supplier: eBay.de (listing 356750362408)
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown

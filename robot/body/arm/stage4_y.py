@@ -40,7 +40,8 @@ HORN_ARM_T = SC.HORN_ARM_T              # horn cheek 4.98 thick, as the blue U's
 HORN_SLEEVE = (2.25, 1.55, HORN_ARM_T)  # 4.5 x 3.1 x 5.0 shop sleeve, modelled 0.02 short: stack 4.985 from the horn face ->
                                         # M3x8 ISO 7380 (no washer) engages the horn's thread 3.0 mm, as the blue U horn arm
 HORN_SCREW = "M3x8 ISO 7380 (no washer)"
-IDLER_SLEEVE = (2.25, 1.55, 3.49)       # 4.5 x 3.1 x 3.5 shop sleeve, modelled 0.01 short (SC.IDLER_ARM_T)
+IDLER_SLEEVE = (2.25, 1.55, 3.49)       # 4.5 x 3.1 x 3.5 shop sleeve, modelled 0.01 short (SC.IDLER_ARM_T): M3x6 2.0 of 2.1, kept
+                                        # (2026-12-06; full thread puts the tip 0.3 from the case, see SC.IDLER_ARM_T)
 FACE_OFF = SC.HORN_FACE_OFF             # printed seat faces stand this far off the horn / idler faces
 HUB_R = 12.0                            # cheek hub radius: bolt circle 7 + sleeve 2.25 + 2.75 wall (kit, KC.hub_radius)
 ROCKER_R = 3.25                         # horn cheek: the central rocker M3x6 head (dk 5.7) passes clear (as S3_ROCKER_R)
@@ -112,6 +113,9 @@ BACK_CHAMFER_D = 2.9                    # face): a plane through the (y, z) trac
                                         # cover's medial wall rounds outward there (x 111.5 at y 7 / z 204, 112.4 at y 10): the
                                         # flat 4.98 face left 0.95 mm, the rim bevel alone 1.2. The hub and the horn screw heads
                                         # (back head to y 6.85 at z 219.8, 7 mm off the trace) stay flat.
+STEP_R = 0.4                            # the pad step's concave corner (y 178 seat, z PAD_STEP_Z)
+SLOT_CORNER_R = 0.5                     # wrist nut slots: plan corners (2D)
+SLOT_FLOOR_R = 0.14                     # wrist nut slots: concave floor rim (nut side gap NUT_GAP 0.15)
 UP = (0.0, 1.0)                         # print up (+z) in a (y, z) sketch
 
 
@@ -278,8 +282,10 @@ def build_stage4(report=None, Ts=None):
         xs = [x for x, yy in PALM_HOLES if yy == y]
         a = NUT_AF / 2 + NUT_GAP; c = a / np.cos(np.radians(30))
         x0, x1 = min(xs), max(xs)
-        slot = bd.Polygon(*[(x0 - c, y), (x0 - c / 2, y - a), (x1 + c / 2, y - a), (x1 + c, y), (x1 + c / 2, y + a), (x0 - c / 2, y + a)],
-                          align=None).faces()[0]
+        # its 6 corners rounded SLOT_CORNER_R in 2D (each 0.08 mm in from the hull, the nut's corners keep 0.10), so its mouth and
+        # floor rims are one tangent chain each and round in one call
+        slot = KC._sketch([(x0 - c, y), (x0 - c / 2, y - a), (x1 + c / 2, y - a), (x1 + c, y), (x1 + c / 2, y + a), (x0 - c / 2, y + a)],
+                          {i: SLOT_CORNER_R for i in range(6)})
         cut.append(KC.extrude_z(slot, wn[0]["z0"], zf + 1.1))   # up through the hollow floor's 1.0 rim round
     nuts = []
     for name, z, yo, L, od, yhead in COVER:    # y holes: shop sleeve from the seat in, the nut on its inner end, hex pocket
@@ -307,13 +313,28 @@ def build_stage4(report=None, Ts=None):
     part = body
     for c in cut:
         part = largest(_bool("cut", part, [c]))
+    # what the pads' step cut left sharp: the step's concave corner (y = 178 seat plane, z PAD_STEP_Z) rounded STEP_R, small
+    # enough to stay 1.1 mm off the cover's step corner (1.15 below it), and the short corners where the cut meets the pad
+    # ends' rounds G_MOUTH_R. Rounded on the finished part: rounded before the hollow cut, that boolean came out invalid
+    at_step = lambda m: (PAD_X[0] - 0.5 < m[0] < PAD_X[1] + 0.5 and PAD_STEP_Z - 0.7 < m[2] < PAD_STEP_Z + 0.05  # noqa: E731
+                         and any(-0.05 < np.sign(yl) * (m[1] - yl) < 0.7 for yl in steps))
+    part, left8 = _round_each(part, SC.G_MOUTH_R, STEP_R, where=at_step, what="stage 4 pad step")
+    # the wrist nut slots: mouths on the floor face rounded G_MOUTH_R, their floor's concave rim SLOT_FLOOR_R (inside the
+    # nut's 0.15 side gap; the nut seats on the sleeve end and the floor inside the rim)
+    rows = sorted({y for _, y in PALM_HOLES}); a_s = NUT_AF / 2 + NUT_GAP; c_s = a_s / np.cos(np.radians(30))
+    xs_s = (min(x for x, _ in PALM_HOLES) - c_s - 0.05, max(x for x, _ in PALM_HOLES) + c_s + 0.05)
+    in_slot = lambda m: xs_s[0] < m[0] < xs_s[1] and any(abs(m[1] - y) < a_s + 0.05 for y in rows)  # noqa: E731
+    part, left9 = _round_each(part, SC.G_MOUTH_R, None, what="stage 4 wrist slot mouths",
+                              where=lambda m: in_slot(m) and zf - 0.05 < m[2] < zf + 0.6)
+    part, left10 = _round_each(part, None, SLOT_FLOOR_R, what="stage 4 wrist slot floors",
+                               where=lambda m: in_slot(m) and abs(m[2] - wn[0]["z0"]) < 0.05)
     # the idler centre hole's outer mouth (no sleeve, no mate there) rounded G_MOUTH_R
     part, left6 = _round_each(part, SC.G_MOUTH_R, None, what="stage 4 idler centre mouth",
                               where=lambda m: abs(m[0] - ix1) < 0.05 and np.hypot(m[1] - ey, m[2] - ez) < IDLER_CENTRE_R * 1.5)
     # the rocker hole's outer mouth (on the 4.98 cheek's outer face, free since the washers went) rounded G_MOUTH_R too
     part, left7 = _round_each(part, SC.G_MOUTH_R, None, what="stage 4 rocker hole mouth",
                               where=lambda m: abs(m[0] - hx0) < 0.05 and np.hypot(m[1] - ey, m[2] - ez) < ROCKER_R * 1.5)
-    left6 = left6 + left7
+    left6 = left6 + left7 + left8 + left9 + left10
     still = {tuple(np.round(KC.edge_mid(e), 2)) for e, _ in SC._sharp(part)}
     left = sorted({tuple(q) for q in left0 + left1 + left2 + left3 + left6 if tuple(np.round(q, 2)) in still})
     rep.update(edges_left_sharp=[list(q) for q in left], volume_mm3=round(part.volume, 1), elbow_axis=np.round(E, 3).tolist(),
