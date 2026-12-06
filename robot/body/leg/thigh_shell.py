@@ -2235,6 +2235,8 @@ def cap_mount(cov, body):
     # the idler hole sits 2.7 mm behind the split: the bore opens to the split face through a slot (CAP_SLOT_W wide) instead of a
     # wall under one line; the sleeve stays held round about 280 deg and the walls beside the slot keep about 1 mm
     m = m - kit.mf(trimesh.creation.box(bounds=[[plate_x, SPLIT_Y[1] - 1.0, z - CAP_SLOT_W / 2.0], [seat, y, z + CAP_SLOT_W / 2.0]]))
+    # beside the counterbore the split edge would keep a sliver under two lines: the edge steps back 0.9 mm along the head
+    m = m - kit.mf(trimesh.creation.box(bounds=[[seat - 0.01, SPLIT_Y[1] - 1.0, z - rr - 1.5], [skin_x + 5.0, SPLIT_Y[1] + 0.9, z + rr + 1.5]]))
     sleeve = K_tube(np.array([0.0, y, z]), np.array([1.0, 0.0, 0.0]), CAP_FACE_X, seat, ss["od"], ss["id"])
     plan = dict(thread="M3", head_dia_mm=hd, head_height_mm=hh, length_mm=L, point_mm=pt, countersunk=False,
                 axis_out=d, opening=opening, stack_mm=seat - opening[0])
