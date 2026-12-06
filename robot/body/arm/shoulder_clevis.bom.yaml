@@ -892,7 +892,7 @@ parts:
     family: M
     length_mm: 10.0
     standard: ISO 7380-1
-    head_dia_mm: 3.5
+    head_dia_mm: 3.8
     head_height_mm: 1.3
     label: M2 x 10 ISO 7380-1
   supplier: unknown
@@ -1290,7 +1290,7 @@ study:
   summary: 'The whole arm in one study (owner 2026-12-05): STS3250 servos at shoulder and elbow; blue U and green U hold the roll servo on
     both faces; stage 3 (yaw to elbow) and stage 4 (elbow to wrist) are design-kit Y connectors; the owner-approved covers, the upper cover
     slimmed from the side (62.6 mm deep at the green U, was 70.4). FEM recovery 4 kg x 1.5 g PAHT-CF, minimum strength ratios across
-    both sides in arm-all-8 (stage 3 from s3-flush2) were 1.27 for the blue U, 1.40 for stage 4, 5.98 for stage 3 and 8.18 for the green U.'
+    both sides in arm-all-9 were 1.27 for the blue U, 1.40 for stage 4, 5.98 for stage 3 and 8.18 for the green U.'
   maturity: CAD with the shared checks along the arm (motion, print rules, screws, assembly, envelope FEM on the connectors). Arm parts
     PAHT-CF; forearm covers PETG-CF. Not printed, not loaded, robot model not updated.
   observation: 'Connectors: the blue U on the pitch link grips the roll horn and the roll idler; the roll servo snaps 0.8 mm into it. The
@@ -1300,28 +1300,28 @@ study:
     palm carrying the forearm cover pads; it snaps 0.8 mm over the elbow case''s centre boss on the way up. Covers: the approved outer skin;
     the upper cover''s hood and green U stations set to the parts'' depth (owner: it looked too deep from the side); the yaw seam flat and
     square to the yaw axis with an inner lip; the lower cover goes over stage 3 on the bench.'
-  measurements: 'Arm-all-8 ran the checks on both arms and lower palms with the pose library. The slicer ran on all 18 parts with a declared
-    direction. S3-flush2 checked the final stage 3 with the key pose set and reran its print, sleeve, screw, assembly and FEM checks after
-    its medial sleeves went flush. Both final stage 3 parts sliced. FEM over the arm load envelope
+  measurements: 'Arm-all-9 ran the checks on both arms and lower palms with the 59-pose library on the final parts (stage 3 with flush
+    medial sleeves, lower covers with the medial access holes and M2x10 machine screws); every exact-fit pair finished, none timed out.
+    The slicer ran on all 18 parts with a declared direction. FEM over the arm load envelope
     (10109 wrenches, push cone), PAHT-CF, p99 strength ratio R / L. Blue U: recovery
     1.28 / 1.27, support 1.92 / 1.91, manipulation 5.11 / 5.09. Stage 4: recovery 1.40 / 1.40, support 2.04 / 2.03, manipulation
     5.40 / 5.43; 18.15 g. Stage 3: recovery 5.98 / 6.07, support 6.97 / 6.95. Green U: recovery 8.60 / 8.18, support 10.74 / 10.85.
     Wrist: M3x10 through a 4.5 x 3.1 x 5.5 palm sleeve into an ISO 4032 nut, 2.4 mm of thread. Sleeve pressing: lower cover pads 100 %
     backed with no tool obstruction (were 40 %, 104 mm3); stage 3 medial sleeves flush with no tool obstruction (were 0.275 mm down,
-    7.8 mm3); forearm cover bosses 70 to 72 % backed. Forearm cover nuts engage 2.5 mm on all four screws. Thinnest walls: green U 1.04 mm at the
+    7.8 mm3); forearm cover bosses 70 to 72 % backed. Forearm cover nuts engage 2.5 mm on all four screws. Lower cover M2x10 engage 3.5 mm in the tapped elbow case; stage 3 medial M2x8
+    3.78 mm, with the driver path through the access holes clear (was 1.43 mm3 into the seated cover). Stage 3 walls: none under one line
+    (p1 1.87 mm; were 3.8 mm2 under one line at the medial counterbore ledge). Thinnest walls: green U 1.04 mm at the
     front-mount ear, stage 4 1.0 mm printed floor under the wrist nut slots (cheeks 1.25 / 1.45, column 1.56). Stage 4 free sharp edges
     2 per side (were 20). Upper cover depth from the side: 62.6 mm at the green U (approved skin 70.4), 68.9 at the hood (74). Snaps:
     roll servo 0.8 mm, stage 4 0.795 mm.'
   limitations: 'The fit and sweep runs used the pelvis core as the trunk neighbour. The selected manifest replaces the centre shells
-    that shoulder_shells.py shapes, so the checks cover the pelvis core interface. The library exact-fit run timed out before measuring
-    the right green U against its sleeves. Final stage 3 exact fit covers the 27 key poses.
-    Linear static FEM used the pitch, roll, yaw and elbow connectors individually. Stage 3 used the same x layer normal as its later
+    that shoulder_shells.py shapes, so the checks cover the pelvis core interface. Linear static FEM used the pitch, roll, yaw and elbow connectors individually. Stage 3 used the same x layer normal as its later
     designer-declared print direction; green U used a z layer-normal approximation for the tilted print direction. Stage 3 needs support
     and a brim with its centre of mass 8.24 mm outside the contact hull. The lower palms, from the hand study, lack a print direction and their mesh-derived STEP
     could not be measured by the geometry and press checks. Blue U and stage 4 idler screws engage about
     2.0 mm of the 2.1 mm thread, kept: full thread puts the screw tip 0.3 mm from the servo case (1.2 now). The green U yaw
-    M2x6 engage 2.8 of 3.0 mm (an M2x8 reaches the 4.8 mm tap bottom). The seated lower cover gives up to 1.44 mm3 of medial elbow driver
-    obstruction at the best tested ball-end angle. Assembly uses the separately developed lift, twist and tilt at 70 degrees of yaw.
+    M2x6 engage 2.8 of 3.0 mm (an M2x8 reaches the 4.8 mm tap bottom). The stage 3 medial screws go in through two 4.3 mm access holes in the
+    lower cover''s torso side (owner 2026-12-06).
     The latest cover slices use support. Their overhang readings include spans of 69.6 to 110.8 mm requiring support, and the lower
     covers have local features down to 0.296 mm over two layers. Stage 4''s cover
     nuts go down its column with long tweezers; the wrist nuts sit loose in their floor slots when the

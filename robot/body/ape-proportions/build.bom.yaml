@@ -410,7 +410,7 @@ parts:
       length_mm: 3.0
     supplier: eBay.de
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Lateral elbow-case PA2x10 sleeves in the cheek (shoulder_clevis.py S3_M2, S3_M2_SLEEVE_L; was a 3.2 x 2.2 x 3 tube cut).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Lateral elbow-case M2x10 sleeves in the cheek (shoulder_clevis.py S3_M2, S3_M2_SLEEVE_L; was a 3.2 x 2.2 x 3 tube cut).'
   - line: sleeve:3.0x2.1x2.5
     name: A2 stainless sleeve 3.0 x 2.1 x 2.5 mm (outer x inner x length)
     quantity: 2
@@ -652,7 +652,7 @@ parts:
       length_mm: 3.0
     supplier: eBay.de
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Lateral elbow-case PA2x10 sleeves in the cheek (shoulder_clevis.py S3_M2, S3_M2_SLEEVE_L; was a 3.2 x 2.2 x 3 tube cut).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Lateral elbow-case M2x10 sleeves in the cheek (shoulder_clevis.py S3_M2, S3_M2_SLEEVE_L; was a 3.2 x 2.2 x 3 tube cut).'
   - line: sleeve:3.0x2.1x2.5
     name: A2 stainless sleeve 3.0 x 2.1 x 2.5 mm (outer x inner x length)
     quantity: 2
@@ -1565,10 +1565,8 @@ assembly:
     after:
     - right_arm:p022
     status: designer
-    derived: 'Turn stage 3 counter-clockwise 70 degrees on shoulder yaw, viewed from above. Lift the loose lower cover at least 6 mm straight up
-      along world Z before twisting (tested 2026-12-04). Continue to about 11 mm up, twisting the cover about 23 degrees clockwise and tilting it
-      about 8 degrees until both screws are accessible. Fit the screws and spacers from the medial side (-x). Right-arm path measured
-      separately from the assembly check on 2026-12-03 (lowercover2 scripts). The assembly check measures access with the arm at zero and the cover seated.'
+    derived: 'With the lower cover seated, put the spacers in from the medial side (-x) and drive the two M2x8 through the cover''s two
+      4.3 mm access holes on their axes (owner 2026-12-06: no lifted pose of the cover cleared the heads, it stands 0.75 mm off them).'
   - id: right_arm:p023
     subassembly: right_arm
     part: upper__R_elbow_STS3250_idler
@@ -1685,10 +1683,8 @@ assembly:
     after:
     - left_arm:p022
     status: designer
-    derived: 'Turn stage 3 clockwise 70 degrees on shoulder yaw, viewed from above. Lift the loose lower cover at least 6 mm straight up
-      along world Z before twisting (tested 2026-12-04). Continue to about 11 mm up, twisting the cover about 23 degrees counter-clockwise
-      and mirroring the right arm''s roughly 8-degree tilt until both screws are accessible. Fit the screws and spacers from the medial side (+x).
-      The lift was tested on both arms; the full path mirrors the right-arm measurement. The assembly check measures access with the arm at zero and the cover seated.'
+    derived: 'With the lower cover seated, put the spacers in from the medial side (+x) and drive the two M2x8 through the cover''s two
+      4.3 mm access holes on their axes (owner 2026-12-06: no lifted pose of the cover cleared the heads, it stands 0.75 mm off them).'
   - id: left_arm:p023
     subassembly: left_arm
     part: upper__L_elbow_STS3250_idler

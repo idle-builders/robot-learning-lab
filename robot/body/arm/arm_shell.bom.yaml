@@ -2,7 +2,7 @@
 # The arm shell: the whole arm's covers as one parametric surface (superellipse sections on natural cubic splines along the
 # arm, route D's hood about the shoulder roll axis), cut at the shoulder-yaw seam and the elbow into four covers per arm.
 # Owner-approved 2026-11-24 (candidate arm-shell-3, decision M-eb6cxz, Idle T-tph7xb). The eight covers, their sleeve sets
-# and the four elbow-case screws (now PA2x10: the lower cover's tab is in their stack) are claimed here; the claims moved
+# and the four elbow-case screws (now M2x10, were PA2x7: the lower cover's tab is in their stack) are claimed here; the claims moved
 # from shoulder_shells.bom.yaml (upper-arm hard covers) and ape-proportions/build.bom.yaml (lower covers, forearm covers,
 # elbow-case PA2x7) on 2026-11-24, with their assembly steps. The forearm-cover M3x10/M3x12 screws are declared in
 # shoulder_clevis.bom.yaml and fitted here after the covers.
@@ -215,7 +215,7 @@ parts:
     supplier: eBay.de (listing 356750362408)
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  notes: Under the two elbow-case PA2x10 heads, pressed into the lower cover's tabs from the head seat to the washer; each tab is a flat r 5.4 pad on the washer (the press counter face) with an r 4.15 head recess for the press tool's 8 mm tip (arm_shell.py LOWER_PAD, build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
+  notes: Under the two elbow-case M2x10 heads, pressed into the lower cover's tabs from the head seat to the washer; each tab is a flat r 5.4 pad on the washer (the press counter face) with an r 4.15 head recess for the press tool's 8 mm tip (arm_shell.py LOWER_PAD, build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Shoulder
 - match: R_upper_arm_front_hard_cover_steel_sleeves
   kind: hardware
@@ -402,7 +402,7 @@ parts:
     supplier: eBay.de (listing 356750362408)
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  notes: Under the two elbow-case PA2x10 heads, pressed into the lower cover's tabs from the head seat to the washer; each tab is a flat r 5.4 pad on the washer (the press counter face) with an r 4.15 head recess for the press tool's 8 mm tip (arm_shell.py LOWER_PAD, build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
+  notes: Under the two elbow-case M2x10 heads, pressed into the lower cover's tabs from the head seat to the washer; each tab is a flat r 5.4 pad on the washer (the press counter face) with an r 4.15 head recess for the press tool's 8 mm tip (arm_shell.py LOWER_PAD, build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Shoulder
 - match: L_fore_front_hard_cover_steel_sleeves
   kind: hardware
@@ -477,30 +477,30 @@ parts:
   notes: Under the M3x10 and M3x12 heads of the forearm back cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Elbow
 - match:
-  - upper__L_elbow_case_PA2x10_2
-  - upper__L_elbow_case_PA2x10_4
-  - upper__R_elbow_case_PA2x10_2
-  - upper__R_elbow_case_PA2x10_4
+  - upper__L_elbow_case_M2x10_2
+  - upper__L_elbow_case_M2x10_4
+  - upper__R_elbow_case_M2x10_2
+  - upper__R_elbow_case_M2x10_4
   kind: hardware
-  line: hw:PA2-x-10-ISO-7380-1
-  name: PA2 x 10 ISO 7380-1
+  line: hw:M2-x-10-ISO-7380-1
+  name: M2 x 10 ISO 7380-1
   make_buy: buy
   quantity: 4
   generator: arm-shell
   spec:
     kind: screw
     thread: M2
-    family: PA
+    family: M
     length_mm: 10.0
     standard: ISO 7380-1
-    head_dia_mm: 3.5
+    head_dia_mm: 3.8
     head_height_mm: 1.3
-    label: PA2 x 10 ISO 7380-1
+    label: M2 x 10 ISO 7380-1
   supplier: unknown
-  part_number: PA2 x 10 ISO 7380-1
+  part_number: M2 x 10 ISO 7380-1
   notes: 'Elbow-case screws (were PA2x7, claimed in ape-proportions/build.bom.yaml): the lower cover''s 1.5 mm tab and its sleeve sit between
-    washer and head, so the stack grows by 1.5 mm. S3-flush2 measured 3.50 mm of engagement in the STS3250 tapped holes against the
-    3.0 mm reference. Supplier unknown.'
+    washer and head, so the stack grows by 1.5 mm. Machine screws (2026-12-06, were PA2x10 thread-forming): the STS3250 case holes are
+    tapped M2, as for the stage 3 medial and the roll / yaw case screws. Supplier unknown.'
   section: Shoulder
 config:
   SKIN_TILT_AXIS:
@@ -634,8 +634,8 @@ assembly:
   - id: right_arm:s038
     subassembly: right_arm
     screw:
-    - upper__R_elbow_case_PA2x10_2
-    - upper__R_elbow_case_PA2x10_4
+    - upper__R_elbow_case_M2x10_2
+    - upper__R_elbow_case_M2x10_4
     with:
     - upper__R_elbow_case_spacer2
     - upper__R_elbow_case_spacer4
@@ -645,7 +645,7 @@ assembly:
     after:
     - right_arm:s022
     status: designer
-    derived: 'T-rvhrzk 2026-12-03 (owner): with the cover still lifted, put in the lateral spacers and washers 2 and 4, then lower the cover back onto its seat and drive the two PA2x10 screws from outside through the cover sleeves. After this the idler, stage 4 and the elbow horn go on. Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
+    derived: 'T-rvhrzk 2026-12-03 (owner): lift the loose cover off its seat, put in the lateral spacers and washers 2 and 4, then lower the cover back onto its seat and drive the two M2x10 screws from outside through the cover sleeves. After this the idler, stage 4 and the elbow horn go on. Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
     notes: 'Lowering the cover is part of this step: the cover is already counted as placed (bench step), so the check does not measure the way down past the spacers and washers. Outside the check, right arm at yaw 70: the sampled way past both washers touches washer 2 by 0.009 mm3 (about 3.5 mm above the seat), otherwise free.'
   - id: right_arm:p039
     subassembly: right_arm
@@ -709,8 +709,8 @@ assembly:
   - id: left_arm:s038
     subassembly: left_arm
     screw:
-    - upper__L_elbow_case_PA2x10_2
-    - upper__L_elbow_case_PA2x10_4
+    - upper__L_elbow_case_M2x10_2
+    - upper__L_elbow_case_M2x10_4
     with:
     - upper__L_elbow_case_spacer2
     - upper__L_elbow_case_spacer4
@@ -720,7 +720,7 @@ assembly:
     after:
     - left_arm:s022
     status: designer
-    derived: 'T-rvhrzk 2026-12-03 (owner): with the cover still lifted, put in the lateral spacers and washers 2 and 4, then lower the cover back onto its seat and drive the two PA2x10 screws from outside through the cover sleeves. After this the idler, stage 4 and the elbow horn go on. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
+    derived: 'T-rvhrzk 2026-12-03 (owner): lift the loose cover off its seat, put in the lateral spacers and washers 2 and 4, then lower the cover back onto its seat and drive the two M2x10 screws from outside through the cover sleeves. After this the idler, stage 4 and the elbow horn go on. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
     notes: 'Lowering the cover is part of this step: the cover is already counted as placed (bench step), so the check does not measure the way down past the spacers and washers. The left arm was not tested.'
   - id: left_arm:p039
     subassembly: left_arm

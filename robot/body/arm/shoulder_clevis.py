@@ -686,7 +686,7 @@ S3_PLATE = dict(x=(119.2, 156.43), y=(-15.95, 9.95), z=(255.0, 259.76))   # clam
 S3_LAP = 1.0                           # members sharing an outer face overlap this far (their rounded ends inside each other)
 S3_SLOPE = ((150.5, 9.95, 259.76), (156.43, 5.0, 259.76), (156.43, 9.25, 254.4))   # lateral +y corner: one sloped facet
                                        # through the plate's plan chamfer at its top, down the cheek (no ledge) 1.1 mm clear of
-                                       # the PA2x10_4 sleeve; the lower cover is trimmed locally to clear it (M-5r76hh)
+                                       # the M2x10_4 sleeve; the lower cover is trimmed locally to clear it (M-5r76hh)
 S3_RIM_END = 130.0                     # the plate's +y rim (y to S3_PLATE y1) ends at this x (was 128: 3.1 mm of the column's
                                        # straight +y face now lie between its r 8 corner and the rim end, inside the lower cover).
                                        # The rim end's underside edges stay sharp until the fuse: rounded on the plate alone, their
@@ -718,7 +718,7 @@ S3_PAD_ARC_R = 25.3                    # medial pads are kept down to this radiu
                                        # bites round them): in x 116.3 .. 119.6 stage 4 stays within r 20.3 at +-40 deg of the
                                        # vertical over the elbow range 0 .. 95 deg (either sense); the pads span +-10 .. 30 deg
 S3_ROCKER_R = 3.25                     # yaw rocker M3x6 head (dk 5.7) passes clear through the hub plate (never clamped)
-S3_ELBOW = ("STS3250.case-y.4", "STS3250.case-y.3")   # the case -y upper pair (y -13.25 / 7.25, z 252.51; PA2x10_2 / _4)
+S3_ELBOW = ("STS3250.case-y.4", "STS3250.case-y.3")   # the case -y upper pair (y -13.25 / 7.25, z 252.51; M2x10_2 / _4)
 S3_M2_SLEEVE_L = 2.99                  # shop 3.0 x 2.1 x 3.0 less 0.01: x 153.44 .. 156.43 (flush with the washer seat)
 S3_SPACER = (152.43, 153.43)           # the 1.0 spacer between the case face and the cheek: shop 3.0 x 2.1 x 1.0 (S3_SPACER_SHOP)
 # Shop sizes (owner 2026-12-04 M-stwfam: every sleeve, spacer and washer a size a shop sells; robot/body/fastening/shop_sleeves.py,
