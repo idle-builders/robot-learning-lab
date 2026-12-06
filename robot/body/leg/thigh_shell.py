@@ -2175,6 +2175,90 @@ def shin_front_cover(body):
     return print_clean(mm), sleeves, moves, rep
 
 
+CAP_HOLE = "ST3025.idler-z.2"   # the cap's screw: the knee servo's idler screw at y 11, z 123 (the back half), outboard
+CAP_FACE_X = 79.95              # the shin frame's outboard sleeve end there (R_shin_combined_steel_sleeves): the new sleeve stands on it
+
+
+def cap_mount(cov, body):
+    """The round cap's screw (owner 2026-12-06: "there is even a screw point right there"): the knee servo's idler screw
+    CAP_HOLE becomes an ISO 7380-1 M3 through a boss (FRONT_BOSS_R) from the shin frame's sleeve end out to the skin, with a
+    pressed shop sleeve (M-stwfam) from that sleeve end to the head seat; the head sits in a counterbore under the skin.
+    The idler hole's opening is the horn hole of the same (x, y) mapped through the servo frame (standard-parts.json:
+    horn +z at 22.85, idler -z at -26.05). -> (cover trimesh, sleeve manifold, screw rows R and L, report)."""
+    import trimesh
+    import leg_shell as LS
+    sys.path.insert(0, str(R.ROOT / "robot/actuators/interfaces"))
+    import interfaces as I
+    import screw_plan as SP
+    std = json.loads((R.ROOT / "robot/actuators/interfaces/standard-parts.json").read_text())["motors"]["ST3025"]
+    hs = {h["hole_id"]: h for h in std["mount_holes"]}
+    idl = hs[CAP_HOLE]
+    horn = next(h for h in std["mount_holes"] if h["member"] == "horn" and h["opening_mm"][:2] == idl["opening_mm"][:2])
+    man = json.loads(R.VARIANT.read_text())
+    iface = I.instances(body, man)
+    hb = {h["hole_id"]: h for h in iface["holes"]}["R_knee_ST3025_output:" + horn["hole_id"]]
+    a_h = np.asarray(hb["axis_out"], float)                     # body direction of the servo's +z
+    opening = np.asarray(hb["opening"], float) + a_h * (idl["opening_mm"][2] - horn["opening_mm"][2])
+    d = -a_h                                                    # the idler hole's axis_out (servo -z)
+    assert abs(d[0] - 1.0) < 1e-6, "cap screw axis not along +x"
+    y, z = float(opening[1]), float(opening[2])
+    spec = SP.screw_spec("M3", "M", CS_HEAD)
+    hd, hh, pt = spec["dk"], spec["k"], spec["point_mm"]
+    outer, _ = LS.sweep().master()
+    ot = kit.tm(kit.mf(outer)) if not isinstance(outer, trimesh.Trimesh) else outer
+    rr = hd / 2.0 + POST_CBORE_CLEAR
+    ring = [(y, z)] + [(y + r_ * np.cos(t), z + r_ * np.sin(t)) for r_ in (rr / 2, rr) for t in np.linspace(0, 2 * np.pi, 12, endpoint=False)]
+    org = np.array([[CAP_FACE_X, yy, zz] for yy, zz in ring])
+    loc, idx, _ = ot.ray.intersects_location(org, np.tile([1.0, 0, 0], (len(org), 1)))
+    skin_x = min(float(loc[idx == i][:, 0].min()) for i in range(len(org)))
+    seat_want = skin_x - hh - HEAD_BELOW_SKIN
+    ss = SS.shop_sleeve("M3", seat_want - CAP_FACE_X)
+    seat = CAP_FACE_X + ss["pieces"] * ss["length"]
+    pick = SP.choose_length(seat - opening[0], idl["modelled_depth_mm"], idl["reference_engagement_mm"], spec["lengths"], pt)
+    L = pick["length_mm"]
+    o = kit.mf(ot)
+    m = kit.mf(cov)
+    m = m + (kit.mf(trimesh.creation.cylinder(FRONT_BOSS_R, 60.0, sections=64, transform=_tx(CAP_FACE_X + 0.05 + 30.0, y, z))) ^ o)
+    m = m - kit.mf(trimesh.creation.cylinder(ss["od"] / 2.0, seat - CAP_FACE_X + 0.1, sections=48, transform=_tx((seat + CAP_FACE_X) / 2.0 - 0.05, y, z)))
+    m = m - kit.mf(trimesh.creation.cylinder(rr, 60.0, sections=48, transform=_tx(seat + 30.0, y, z)))
+    sleeve = K_tube(np.array([0.0, y, z]), np.array([1.0, 0.0, 0.0]), CAP_FACE_X, seat, ss["od"], ss["id"])
+    plan = dict(thread="M3", head_dia_mm=hd, head_height_mm=hh, length_mm=L, point_mm=pt, countersunk=False,
+                axis_out=d, opening=opening, stack_mm=seat - opening[0])
+    sm = SP.screw_mesh(plan)
+    lbl = f"M3x{L:g}"
+    rows = []
+    for side in ("R", "L"):
+        sn = f"{side}_shin_back_cover_cap_{lbl}_button"
+        ms = kit.mirror_x(sm) if side == "L" else sm
+        rows.append(dict(name=sn, physical_part_id=sn, bom_group=f"{side}_shin_back_cover_cap_{lbl}_button", owning_link=f"{side}_shin",
+                         role="fastener_proxy", **R.save_npz(sn, ms), volume_mm3=round(float(ms.volume), 3),
+                         mass_kg=round(float(ms.volume) * STEEL / 1000.0, 7),
+                         material=f"{CS_HEAD} {lbl} (hex socket button head, in a counterbore under the cap's skin, on the shop sleeve) "
+                                  f"through the shin frame into the knee servo's idler hole {CAP_HOLE} (M3, {idl['modelled_depth_mm']} mm); "
+                                  f"head dk {hd} x k {hh}, shank dia 3, {pt} mm point (envelope)",
+                         color=list(CFG["SCREW_COLOR"]), display_group="mechanism", display_groups=["mechanism"],
+                         overlay_id="actuators_and_hardware", parent_assembly="complete_fdm_ape_body_assembly",
+                         inspection_reference=False, mass_basis=STEEL_BASIS,
+                         roll_flip="the shin back cover's round cap screw, generated by thigh_shell.py cap_mount",
+                         screw_plan=dict(hole_id=f"{side}_knee_ST3025_output:{CAP_HOLE}", thread_label="M3", head_standard=CS_HEAD,
+                                         length_mm=L, stack_mm=round(seat - opening[0], 3), engagement_mm=pick["engagement_mm"],
+                                         reference_engagement_mm=idl["reference_engagement_mm"], hole_depth_mm=idl["modelled_depth_mm"],
+                                         tip_margin_mm=pick["tip_margin_mm"], shortfall_mm=pick["shortfall_mm"],
+                                         overrun_mm=pick["overrun_mm"], stack_change_to_fit_mm=pick["stack_change_to_fit_mm"])))
+    rep = dict(hole=CAP_HOLE, opening_mm=np.round(opening, 2).tolist(), skin_x_over_head_mm=round(skin_x, 2), sleeve=ss,
+               seat_x_mm=round(seat, 2), head_top_below_skin_mm=round(skin_x - seat - hh, 2), screw=lbl,
+               engagement_mm=pick["engagement_mm"], tip_margin_mm=pick["tip_margin_mm"])
+    out = kit.tm(m)
+    out = max(out.split(only_watertight=False), key=lambda p_: abs(p_.volume))
+    return out, sleeve, rows, rep
+
+
+def _tx(x, y, z):
+    """A cylinder's transform with its axis along x, centred at (x, y, z)."""
+    T = np.eye(4); T[:3, :3] = [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]; T[:3, 3] = [x, y, z]
+    return T
+
+
 def K_tube(a, d, t0, t1, od, bore):
     """Sleeve solid on the axis a + t d, t0..t1 (design_kit.shell.sleeve_tube)."""
     sys.path.insert(0, str(R.ROOT / "robot/body"))
@@ -2218,6 +2302,9 @@ def shin_cover():
     if len(P):
         c = min(c, float(np.min(P[:, 2] - q * P[:, 1] - CLEAR * np.sqrt(1 + q * q))))
     kept = cov ^ plane_cutter((c, 0.0, q))
+    if KNEE_SEAM:              # the round cap: the back half of the knee disc (r < R_d) stays on the side walls, joined to the
+        import leg_shell as LS    # cover along its radial edge (owner 2026-12-06, "close this gap ... connect to the rest of the shell")
+        kept = kept + (cov ^ LS._cyl_x(LS.KNEE_SEAM["R_d"]))
     # lower edge: the source cover's lower lip is scalloped (teeth and bulbs z 46.5-50.5, necks of 0.2-0.5 mm that read as walls
     # under one line after cleaning); one straight edge at COVER_Z_LOW instead
     kept = kept ^ kit.mf(trimesh.creation.box(bounds=[[-50.0, -50.0, COVER_Z_LOW], [200.0, 100.0, 300.0]]))
@@ -2235,13 +2322,17 @@ def shin_cover():
                   for n in old}
     vol_clean = float(mm.volume)
     mm, sites, sleeve_solids = cover_mounts(mm, c, q, body)
+    cap_rows, cap_rep = [], None
+    if KNEE_SEAM:
+        mm, cap_sleeve, cap_rows, cap_rep = cap_mount(mm, body)
+        sleeve_solids = list(sleeve_solids) + [cap_sleeve]
     vol_mounted = float(mm.volume)
     mm, n_deburr = deburr(mm, DEBURR_W, max_wedge=60.0)
     mm = trimesh_clean(mm)
     vol_deburred = float(mm.volume)
     mm, trims = print_trims(mm)
     frame_rows, frame_rep = frame_pilots(man, sites)
-    screw_rows = mount_screws(sites) + cover_sleeve_rows(sleeve_solids)
+    screw_rows = mount_screws(sites) + cover_sleeve_rows(sleeve_solids) + cap_rows
     covers_out = [(SHIN_COVER, mm)]
     front_rep = None
     if KNEE_SEAM:              # the front cover from the same master, its screws on shop sleeves
@@ -2297,6 +2388,7 @@ def shin_cover():
     new_names = {r["name"] for r in screw_rows}
     man["parts"] = [p for p in man["parts"] if p["name"] not in gone and p["name"] not in new_names
                     and not p["name"][2:].startswith("shin_back_cover_PA2")
+                    and not p["name"][2:].startswith("shin_back_cover_cap_")
                     and p["name"][2:] != "shin_back_hard_cover_steel_sleeves"] + screw_rows
     R.VARIANT.write_text(json.dumps(man, indent=1) + "\n")
     rep = dict(plane_shin_frame=dict(c=round(c, 2), q=round(q, 2), radial_c=round(c_radial, 2), cut_deg=COVER_CUT_DEG,
@@ -2311,7 +2403,7 @@ def shin_cover():
                top_edge_z_at_y={f"{y}": round(c + q * y, 1) for y in (8.3, 15, 20, 25, 29.4)},
                old_mount_screw_centre_above_cut_mm=old_mounts, removed_parts=gone,
                mounts=dict(sites=sites, frame=frame_rep, screws=[r["name"] for r in screw_rows]),
-               fragments=len(parts), parts=out, front_cover=front_rep, seconds=round(time.time() - t0, 1))
+               fragments=len(parts), parts=out, front_cover=front_rep, cap=cap_rep, seconds=round(time.time() - t0, 1))
     R.merge("shin_back_cover_trim", rep)
     print(json.dumps(rep, indent=1))
 
