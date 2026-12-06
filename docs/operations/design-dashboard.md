@@ -1,6 +1,6 @@
 # Robot design dashboard
 
-[Robot design](http://127.0.0.1:8805/design/) shows the robot body, its parts and its bill of materials. [Robot learning](http://127.0.0.1:8805/) is for policies, perception, motion control and planning. Start both with `.venv/bin/python infra/dashboard/results_hub.py serve`.
+[Robot design](http://127.0.0.1:8805/design/) shows the robot body, its parts and its bill of materials. [Robot learning](http://127.0.0.1:8805/) is for policies, perception, motion control and planning. Start both with `.venv/bin/python infra/dashboard/results_hub.py serve`. Tailscale Serve proxies them to the tailnet, Funnel off, at [https://tgs-macbook-pro.tailbe79cc.ts.net/design/](https://tgs-macbook-pro.tailbe79cc.ts.net/design/) (set with `tailscale serve --bg 8805`, removed with `tailscale serve reset`). There, Copy image works and Save for Claude / Codex is refused, since writes are accepted only from `127.0.0.1`.
 
 ## The robot is the sum of its parts
 

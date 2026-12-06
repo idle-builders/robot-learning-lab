@@ -53,6 +53,7 @@ sys.path.insert(0, str(ROOT / "robot/body"))
 # ------------------------------------------------------------------------------------------------------------ parameters
 sys.path.insert(0, str(ROOT / "robot/body/bom"))
 sys.path.insert(0, str(ROOT / "robot/body/fastening"))
+import shop_sleeves as SS  # noqa: E402  shop sleeve sizes (M-stwfam)
 import bom_config as BOM_CONFIG  # noqa: E402
 CFG = BOM_CONFIG.section("pelvis-form")   # configured values: robot/body/hip-shell/hip_section/pelvis_form.bom.yaml config:
 # Construction internals, tool settings and publishing data (configured-values rule, owner 2026-11-24: not robot
@@ -770,7 +771,7 @@ def cap_open_sd(q, X, boss_strip=False):
     return boss if boss_strip else np.minimum(body, through)
 
 
-# ---- mount of the piece on the yaw-to-pitch bracket (T-zqs8fr, 2026-11-28): two countersunk M3 from below through the front
+# ---- mount of the piece on the yaw-to-pitch bracket (T-zqs8fr): two M3 button heads from below through the front
 # and back ceilings (MOUNT_XY), each through a 304 sleeve pressed into a boss of the piece, into an ISO 4032 nut in an arm of
 # the bracket (hip_yaw_screws.py builds the arms from the same values). Right yaw-link frame; the left piece mirrors it.
 def print_up(name):
@@ -869,10 +870,19 @@ def mount_head_z(q, s, n=48):
     return float(zs.max()), float(zs.min())
 
 
+def mount_seat_z(q, s, zh):
+    """Head seat z of a hip-piece site: the lower end of the longest shop sleeve (M-stwfam) from the nut seat that keeps the
+    button head (k) inside the skin (its outer face at or above zh, the skin's highest point over the pocket)."""
+    import screw_plan as SP
+    import shop_sleeves as SS
+    hs, th, _ = q["MOUNT_HEAD"]
+    k = SP.standards()["head_types"][hs][th]["k"]
+    ss = SS.shop_sleeve(th, s["z_nut"] - (zh + k))
+    return s["z_nut"] - ss["length"] * ss["pieces"]
+
+
 def mount_cut_sd(q, X, heads):
-    """Cutter (- inside) of each site's sleeve bore (MOUNT_SLEEVE outer) and head seat: a 90 deg countersink from dk at the
-    head top plane up, and the head's cylinder down from that plane through the skin (where the skin over the disc lies
-    lower than the head top)."""
+    """Cutter (- inside) for each sleeve bore and button-head pocket, from the sleeve end out through the skin."""
     import screw_plan as SP
     hd = SP.standards()["head_types"][q["MOUNT_HEAD"][0]][q["MOUNT_HEAD"][1]]["dk"] / 2.0
     out = np.full(len(X), np.inf)
@@ -881,9 +891,9 @@ def mount_cut_sd(q, X, heads):
         z = X[:, 2]
         rb = teardrop_sd(X, [s["x"], s["y"], 0.0], [0.0, 0.0, 1.0], q["MOUNT_SLEEVE"][0] / 2 + BORE_CHORD, print_up(q["PUB_NAMES"][1]))
         bore = np.maximum(rb, np.abs(z - (zh + s["z_face"]) / 2) - ((s["z_face"] - zh) / 2 + 1.0))   # roof 45 deg toward the print up
-        cone = np.maximum((r - (hd - (z - zh))) * np.sqrt(0.5), zh - z)
-        below = np.maximum(r - hd, z - zh)
-        out = np.minimum.reduce([out, bore, cone, below])
+        z_seat = mount_seat_z(q, s, zh)
+        pocket = np.maximum(r - (hd + q["MOUNT_POCKET_CLEAR"]), z - z_seat)     # the button head's pocket, seat -> out through the skin
+        out = np.minimum.reduce([out, bore, pocket])
     return out
 
 
@@ -1292,10 +1302,10 @@ def step_hip_pieces(args):
 
 
 def mount_hardware(q, heads):
-    """Right-side mount hardware (yaw-link frame) from the mount sites and head heights: per site the countersunk screw
+    """Right-side mount hardware (yaw-link frame) from the mount sites and head heights: per site the button-head screw
     (screw_plan.screw_mesh), the nut on the arm's floor, the sleeve (head seat -> nut seat: pressed into the piece's boss,
     standing MOUNT_NUT_WALL proud of it into the arm's floor bore, so the clamp is head -> sleeve -> nut, all steel, and
-    the sleeve locates the piece on the bracket; outer end countersunk), and
+    the sleeve locates the piece on the bracket), and
     the numbers the screw_plan entry and the report carry. -> [dict(site, screw, nut, sleeve, plan)]."""
     import manifold3d as M
     import trimesh
@@ -1307,12 +1317,14 @@ def mount_hardware(q, heads):
     ro, ri = q["MOUNT_SLEEVE"][0] / 2, q["MOUNT_SLEEVE"][1] / 2
     out = []
     for s, zh in zip(mount_sites(q), heads):
-        stack = s["z_nut"] - zh                                         # head top -> nut seat (its near face)
-        room = s["z_top"] - zh                                          # head top -> top of the arm
+        ss = SS.shop_sleeve(th, s["z_nut"] - (zh + head["k"]))          # the longest shop sleeve that keeps the head inside the skin
+        z_seat = s["z_nut"] - ss["length"] * ss["pieces"]               # head seat = the sleeve's lower end; head top k below it
+        stack = s["z_nut"] - z_seat                                     # head seat -> nut seat (its near face)
+        room = s["z_top"] - z_seat                                      # head seat -> top of the arm
         fits = [L for L in head["lengths"] if L - pt - stack >= nut["m"] - 1e-9]
         L = min(fits)
         eng = L - pt - stack
-        plan = dict(thread=th, head_dia_mm=head["dk"], head_height_mm=head["k"], length_mm=float(L), point_mm=pt, countersunk=True,
+        plan = dict(thread=th, head_dia_mm=head["dk"], head_height_mm=head["k"], length_mm=float(L), point_mm=pt, countersunk=False,
                     axis_out=np.array([0.0, 0.0, -1.0]), opening=np.array([s["x"], s["y"], s["z_nut"]]), stack_mm=stack)
         screw = SP.screw_mesh(plan)
         zc = s["z_nut"] + nut["m"] / 2
@@ -1320,20 +1332,18 @@ def mount_hardware(q, heads):
         hexm = trimesh.creation.cylinder(nut["s"] / np.sqrt(3.0), nut["m"], sections=6, transform=T)
         nm = M.Manifold.cylinder(nut["m"] + 2.0, 1.25, 1.25, 32).translate([s["x"], s["y"], zc - nut["m"] / 2 - 1.0])
         nutm = M.Manifold(M.Mesh(np.asarray(hexm.vertices, np.float32), np.asarray(hexm.faces, np.uint32))) - nm
-        sl_len = s["z_nut"] - zh                                       # head seat -> nut: through the boss and the arm's floor
-        tube = M.Manifold.cylinder(sl_len, ro, ro, 64).translate([s["x"], s["y"], zh])
-        bore = M.Manifold.cylinder(sl_len + 2.0, ri, ri, 64).translate([s["x"], s["y"], zh - 1.0])
-        hd = head["dk"] / 2
-        cone = M.Manifold.cylinder(hd + 0.01, hd, 0.0, 64).translate([s["x"], s["y"], zh])      # 90 deg countersink, apex up
-        sleeve = tube - bore - cone
+        sl_len = stack                                                 # head seat -> nut: through the boss and the arm's floor
+        tube = M.Manifold.cylinder(sl_len, ro, ro, 64).translate([s["x"], s["y"], z_seat])
+        bore = M.Manifold.cylinder(sl_len + 2.0, ri, ri, 64).translate([s["x"], s["y"], z_seat - 1.0])
+        sleeve = tube - bore
         def tm(m):
             mm = m.to_mesh()
             return trimesh.Trimesh(np.asarray(mm.vert_properties)[:, :3], np.asarray(mm.tri_verts), process=False)
         out.append(dict(site=s, screw=screw, nut=tm(nutm), sleeve=tm(sleeve), plan=dict(
             thread_label=th, head_standard=hs, nut_standard=ns, length_mm=float(L), stack_mm=round(stack, 3), engagement_mm=round(eng, 3),
             reference_engagement_mm=nut["reference_engagement_mm"], thread_past_nut_mm=round(eng - nut["m"], 3),
-            tip_below_arm_top_mm=round(room - L, 3), head_top_z_mm=round(zh, 3), sleeve_length_mm=round(sl_len, 3),
-            sleeve_length_outer_wall_mm=round(sl_len - (hd - ro), 3))))
+            tip_below_arm_top_mm=round(room - L, 3), head_top_z_mm=round(z_seat - head["k"], 3), head_seat_z_mm=round(z_seat, 3),
+            head_below_skin_mm=round(z_seat - head["k"] - zh, 3), sleeve_length_mm=round(sl_len, 3), sleeve=ss)))
     return out
 
 
@@ -1370,9 +1380,9 @@ def mount_rows(q, heads):
         for h in hw:
             s, p = h["site"], h["plan"]
             lbl = f"M{th[1:]}x{p['length_mm']:g}"
-            sn = f"{side}_hip_cheek_mount_{s['name']}_{lbl}_countersunk"
-            row(sn, mir(h["screw"]), link, role="fastener_proxy", bom_group=f"{side}_hip_cheek_mount_{lbl}_countersunk", color=[195, 204, 214, 255],
-                material=f"{hs} {lbl} (hex socket countersunk, head flush with the hip piece's ceiling underside) through the sleeve in the piece's "
+            sn = f"{side}_hip_cheek_mount_{s['name']}_{lbl}_button"
+            row(sn, mir(h["screw"]), link, role="fastener_proxy", bom_group=f"{side}_hip_cheek_mount_{lbl}_button", color=[195, 204, 214, 255],
+                material=f"{hs} {lbl} (hex socket button head recessed into the hip piece's underside) through the sleeve in the piece's "
                          f"boss into the {ns} {th} nut in the yaw-to-pitch bracket's arm",
                 screw_plan=dict(hole_id=f"{piece[key]} {s['name']} mount: nut in the {side}_hip_yaw_to_pitch_combined arm", thread_label=th,
                                 head_standard=hs, length_mm=p["length_mm"], stack_mm=p["stack_mm"], engagement_mm=p["engagement_mm"],
@@ -1385,7 +1395,7 @@ def mount_rows(q, heads):
                 rep.append(dict(site=s["name"], axis_xy_mm=[s["x"], s["y"]], clamp_face_z_mm=s["z_face"], **p))
         row(f"{piece[key]}_steel_sleeves", trimesh.util.concatenate(sleeves), link, role="compression_limit_sleeves", color=[215, 222, 230, 255],
             material=f"304 stainless tube dia {q['MOUNT_SLEEVE'][0]:g} / {q['MOUNT_SLEEVE'][1]:g}, pressed into the hip piece's mount bosses, "
-                     "outer end countersunk 90 deg to its OD so the screw head bears on it")
+                     "a shop size (M-stwfam); the button head bears on its outer end")
     return rows, rep
 
 
@@ -1408,8 +1418,8 @@ def add_pieces(man):
 # Owner 2026-11-29 (M-mndqec): the core splits FRONT / BACK at y = CORE_SEAM_Y (the line of the old centre shells, the seam
 # down each side through the shoulder opening). Each half is the core's shell on its side of a plane cut with a hairline gap
 # (design kit, static split: a plane with a small gap), so each closes in itself; the cut edges are rounded CORE_SEAM_ROUND.
-# Mount (the thigh shell's scheme): per site an ISO 10642 M3 countersunk screw along the site's axis, its head flush in a
-# well on the skin, through a 304 sleeve pressed into the half's boss (head seat -> boss face) and a second one pressed into the
+# Mount (the thigh shell's scheme): per site an ISO 7380-1 M3 button head screw along the site's axis, in a pocket under the
+# skin on the end of a shop sleeve (M-stwfam, M-pnwr6k), through a 304 sleeve pressed into the half's boss (head seat -> boss face) and a second one pressed into the
 # chassis post's wall (boss face -> nut, MOUNT_NUT_WALL long), into an ISO 4032 nut captive in the post (built by
 # robot/body/torso/torso_screws.py from CORE_OUT/mounts.json): the clamp is head -> sleeve -> sleeve -> nut, steel only. Nothing
 # stands out of a half (the four axes of a half differ by up to 35 deg, so a locating sleeve in the post's bore would block
@@ -1659,10 +1669,7 @@ CORE_MOUTH = 0.3   # mm: 45 deg chamfer of the sleeve bore's mouth at the boss f
 
 
 def core_mount_cut_sd(q, X, half):
-    """Cutter (- inside) per site: the sleeve bore (MOUNT_SLEEVE outer, teardrop toward the print up) from the head top through
-    the boss with a CORE_MOUTH chamfer at the boss face, the 90 deg countersink from dk at the head top inward, and the well: the head's disc + CORE_WELL_CLEAR from the head top outward."""
-    import screw_plan as SP
-    hd = SP.standards()["head_types"][q["MOUNT_HEAD"][0]][q["MOUNT_HEAD"][1]]["dk"] / 2.0
+    """Cutter (- inside) for each teardrop sleeve bore and its CORE_MOUTH chamfer at the boss face."""
     up = print_up(q["CORE_NAMES"][CORE_HALVES.index(half)])
     out = np.full(len(X), np.inf)
     for s in _csites(q):
@@ -1671,11 +1678,21 @@ def core_mount_cut_sd(q, X, half):
         t, r = _local(X, s)
         rb = teardrop_sd(X, s["p0"], s["a"], q["MOUNT_SLEEVE"][0] / 2 + BORE_CHORD, up)   # roof 45 deg toward the print up
         bore = np.maximum(rb, np.maximum((s["t_head"] - 1.0) - t, t - (s["t_face"] + 1.0)))
-        cone = np.maximum((r - (hd + BORE_CHORD - (t - s["t_head"]))) * np.sqrt(0.5), s["t_head"] - t)   # off the sleeve's own cone
         mouth = np.maximum((r - (q["MOUNT_SLEEVE"][0] / 2 + BORE_CHORD + CORE_MOUTH - (s["t_face"] - t))) * np.sqrt(0.5),
                            t - (s["t_face"] + 1.0))                     # 45 deg entry chamfer at the boss face
-        out = np.minimum.reduce([out, bore, cone, mouth])
+        out = np.minimum.reduce([out, bore, mouth])
     return out
+
+
+def core_seat_t(q):
+    """Head seat of a core site along its axis from the skin's head-top point: the boss face less the longest shop sleeve
+    (M-stwfam) that leaves the button head (k) inside the skin."""
+    import screw_plan as SP
+    import shop_sleeves as SS
+    hs, th, _ = q["MOUNT_HEAD"]
+    k = SP.standards()["head_types"][hs][th]["k"]
+    ss = SS.shop_sleeve(th, q["CORE_FACE_DEPTH"] - k)
+    return q["CORE_FACE_DEPTH"] - ss["length"] * ss["pieces"]
 
 
 def core_well_sd(q, X, half):
@@ -1688,7 +1705,8 @@ def core_well_sd(q, X, half):
         if s["half"] != half:
             continue
         t, r = _local(X, s)
-        out = np.minimum(out, np.maximum(r - (hd + q["CORE_WELL_CLEAR"]), np.maximum(t - s["t_head"], (s["t_head"] - 12.0) - t)))
+        t_seat = s["t_head"] + core_seat_t(q)                  # the button head's pocket: from the shop sleeve's end out through the skin
+        out = np.minimum(out, np.maximum(r - (hd + q["CORE_WELL_CLEAR"]), np.maximum(t - t_seat, (s["t_head"] - 12.0) - t)))
     return out
 
 
@@ -1759,7 +1777,7 @@ def core_half_field(q, X, half):
     """One core half as a closed shell (torso frame, - inside the material): the core (core_field) with the half's mount
     bosses (filleted RIM into the wall, clipped to the outer solid), the seam walls beside the cells (keel_wall_sd), the cells'
     clearance (cell_clear_sd), the saddle ribs under cell 08 (cell_rib_sd) and the pockets round the shoulder pitch cases, on its side of the seam plane y = CORE_SEAM_Y less half
-    CORE_SEAM_GAP (cut edges rounded CORE_SEAM_ROUND), less the wells (rim rounded BULL x WALL), sleeve bores and countersinks;
+    CORE_SEAM_GAP (cut edges rounded CORE_SEAM_ROUND), less the button-head pockets and chamfered sleeve bores;
     the back half also carries the nut blocks of the neck's rear cowl (cowl_block_sd / cowl_pocket_sd)."""
     F = core_field(q, X)
     P = core_solid(q, X)
@@ -1857,8 +1875,8 @@ def core_half_box(q, half):
 
 
 def _core_hardware(q):
-    """Per site: the countersunk screw (screw_plan.screw_mesh), the nut and the sleeve (manifest frame), with the plan numbers.
-    Along the axis from the head top: clamp face CORE_FACE_DEPTH, nut seat + MOUNT_NUT_WALL; the screw is the shortest stocked
+    """Per site: the button-head screw, nut, sleeve and plan numbers in the manifest frame.
+    Along the axis from the skin: clamp face CORE_FACE_DEPTH, nut seat + MOUNT_NUT_WALL. The screw is the shortest stocked
     length whose thread runs through the whole nut."""
     import manifold3d as M
     import trimesh
@@ -1867,18 +1885,19 @@ def _core_hardware(q):
     hs, th, ns = q["MOUNT_HEAD"]
     head, nut, pt = st["head_types"][hs][th], st["nut_standards"][ns][th], st["point_mm"]
     ro, ri = q["MOUNT_SLEEVE"][0] / 2, q["MOUNT_SLEEVE"][1] / 2
-    hd = head["dk"] / 2
     out = []
     for s in _csites(q):
         a = s["a"]
         u, v = _frame(a)
         R = np.c_[u, v, a]
         T = np.eye(4); T[:3, :3] = R; T[:3, 3] = s["p0"] + a * s["t_head"]      # local frame: z along a from the head top
-        stack = q["CORE_FACE_DEPTH"] + q["MOUNT_NUT_WALL"]                     # head top -> nut seat
-        sl = q["CORE_FACE_DEPTH"]                                              # the half's sleeve: head seat -> boss face
+        ss = SS.shop_sleeve(th, q["CORE_FACE_DEPTH"] - head["k"])            # the half's shop sleeve: head seat -> boss face
+        sl = ss["length"] * ss["pieces"]
+        seat = q["CORE_FACE_DEPTH"] - sl                                        # head seat from the skin's head-top point, along a
+        stack = sl + q["MOUNT_NUT_WALL"]                                       # head seat -> nut seat
         L = min(L_ for L_ in head["lengths"] if L_ - pt - stack >= nut["m"] - 1e-9)
-        plan = dict(thread=th, head_dia_mm=head["dk"], head_height_mm=head["k"], length_mm=float(L), point_mm=pt, countersunk=True,
-                    axis_out=-a, opening=s["p0"] + a * (s["t_head"] + stack), stack_mm=stack)
+        plan = dict(thread=th, head_dia_mm=head["dk"], head_height_mm=head["k"], length_mm=float(L), point_mm=pt, countersunk=False,
+                    axis_out=-a, opening=s["p0"] + a * (s["t_head"] + seat + stack), stack_mm=stack)
         screw = SP.screw_mesh(plan)
 
         def tm(m):
@@ -1887,17 +1906,16 @@ def _core_hardware(q):
             t_.apply_transform(T)
             return t_
         hexm = trimesh.creation.cylinder(nut["s"] / np.sqrt(3.0), nut["m"], sections=6,
-                                         transform=trimesh.transformations.translation_matrix([0, 0, stack + nut["m"] / 2]))
+                                         transform=trimesh.transformations.translation_matrix([0, 0, seat + stack + nut["m"] / 2]))
         nutm = M.Manifold(M.Mesh(np.asarray(hexm.vertices, np.float32), np.asarray(hexm.faces, np.uint32))) - \
-            M.Manifold.cylinder(nut["m"] + 2.0, 1.25, 1.25, 32).translate([0, 0, stack - 1.0])
-        tube = M.Manifold.cylinder(sl, ro, ro, 64)
-        bore = M.Manifold.cylinder(sl + 2.0, ri, ri, 64).translate([0, 0, -1.0])
-        cone = M.Manifold.cylinder(hd + 0.01, hd, 0.0, 64)
-        out.append(dict(site=s, screw=screw, nut=tm(nutm), sleeve=tm(tube - bore - cone), plan=dict(
+            M.Manifold.cylinder(nut["m"] + 2.0, 1.25, 1.25, 32).translate([0, 0, seat + stack - 1.0])
+        tube = M.Manifold.cylinder(sl, ro, ro, 64).translate([0, 0, seat])
+        bore = M.Manifold.cylinder(sl + 2.0, ri, ri, 64).translate([0, 0, seat - 1.0])
+        out.append(dict(site=s, screw=screw, nut=tm(nutm), sleeve=tm(tube - bore), plan=dict(
             thread_label=th, head_standard=hs, nut_standard=ns, length_mm=float(L), stack_mm=round(stack, 3),
             engagement_mm=round(L - pt - stack, 3), reference_engagement_mm=nut["reference_engagement_mm"],
-            thread_past_nut_mm=round(L - pt - stack - nut["m"], 3), sleeve_length_mm=round(sl, 3),
-            sleeve_length_outer_wall_mm=round(sl - (hd - ro), 3))))
+            thread_past_nut_mm=round(L - pt - stack - nut["m"], 3), sleeve_length_mm=round(sl, 3), sleeve=ss,
+            head_seat_from_skin_mm=round(seat, 3), head_below_skin_mm=round(seat - head["k"], 3))))
     return out
 
 
@@ -1913,11 +1931,13 @@ def core_mounts_json(q, hw):
     for h in hw:
         s, p = h["site"], h["plan"]
         a = s["a"]
-        head_top = s["p0"] + a * s["t_head"]
-        rows.append(dict(name=s["name"], half=s["half"], axis=np.round(a, 6).tolist(), head_top_mm=np.round(head_top, 4).tolist(),
-                         face_mm=np.round(head_top + a * q["CORE_FACE_DEPTH"], 4).tolist(),
-                         nut_seat_mm=np.round(head_top + a * p["stack_mm"], 4).tolist(),
-                         tip_mm=np.round(head_top + a * p["length_mm"], 4).tolist(),
+        skin = s["p0"] + a * s["t_head"]
+        seat = skin + a * p["head_seat_from_skin_mm"]
+        # The chassis builder's legacy head_top_mm is the origin of screw_length_mm.
+        rows.append(dict(name=s["name"], half=s["half"], axis=np.round(a, 6).tolist(), head_top_mm=np.round(seat, 4).tolist(),
+                         face_mm=np.round(skin + a * q["CORE_FACE_DEPTH"], 4).tolist(),
+                         nut_seat_mm=np.round(seat + a * p["stack_mm"], 4).tolist(),
+                         tip_mm=np.round(seat + a * p["length_mm"], 4).tolist(),
                          sleeve=dict(od_mm=q["MOUNT_SLEEVE"][0], id_mm=q["MOUNT_SLEEVE"][1]), nut_wall_mm=q["MOUNT_NUT_WALL"], thread=th,
                          nut=dict(standard=ns, s_mm=nut["s"], m_mm=nut["m"]), screw_length_mm=p["length_mm"]))
     return dict(doc="Core mount sites (robot/body/hip-shell/hip_section/pelvis_form.py pelvis-core): the spine chassis posts are built "
@@ -2003,9 +2023,9 @@ def step_pelvis_core(args):
             if s["half"] != half:
                 continue
             lbl = f"M{th[1:]}x{p['length_mm']:g}"
-            row(f"pelvis_core_mount_{s['name']}_{lbl}_countersunk", h["screw"], role="fastener_proxy", bom_group=f"pelvis_core_mount_{lbl}_countersunk",
+            row(f"pelvis_core_mount_{s['name']}_{lbl}_button", h["screw"], role="fastener_proxy", bom_group=f"pelvis_core_mount_{lbl}_button",
                 color=[195, 204, 214, 255],
-                material=f"{hs} {lbl} (hex socket countersunk, head flush in its well on the {names[half]} skin) through the sleeve in the half's "
+                material=f"{hs} {lbl} (hex socket button head recessed into the {names[half]} skin) through the sleeve in the half's "
                          f"boss into the {ns} {th} nut in the spine chassis's post",
                 screw_plan=dict(hole_id=f"{names[half]} {s['name']} mount: nut in the spine chassis post", thread_label=th, head_standard=hs,
                                 length_mm=p["length_mm"], stack_mm=p["stack_mm"], engagement_mm=p["engagement_mm"],
@@ -2013,10 +2033,11 @@ def step_pelvis_core(args):
             row(f"pelvis_core_mount_{s['name']}_nut", h["nut"], role="fastener_proxy", bom_group=f"pelvis_core_mount_nut_{th}", color=[220, 185, 75, 255],
                 material=f"{ns} {th} hex nut captive in the spine chassis post's pocket (open upward), on the post's wall")
             sleeves.append(h["sleeve"])
-            rep.append(dict(site=s["name"], half=half, axis=np.round(s["a"], 4).tolist(), head_top_mm=np.round(s["p0"] + s["a"] * s["t_head"], 3).tolist(), **p))
+            head_top = s["p0"] + s["a"] * (s["t_head"] + p["head_below_skin_mm"])
+            rep.append(dict(site=s["name"], half=half, axis=np.round(s["a"], 4).tolist(), head_top_mm=np.round(head_top, 3).tolist(), **p))
         row(f"{names[half]}_steel_sleeves", trimesh.util.concatenate(sleeves), role="compression_limit_sleeves", color=[215, 222, 230, 255],
             material=f"304 stainless tube dia {q['MOUNT_SLEEVE'][0]:g} / {q['MOUNT_SLEEVE'][1]:g}, pressed into the {half} half's mount bosses, "
-                     "outer end countersunk 90 deg to its OD so the screw head bears on it")
+                     "a shop size (M-stwfam); the button head bears on its outer end")
     for r_ in rep:
         print("mount", r_, flush=True)
     (CORE_OUT / "mounts.json").write_text(json.dumps(core_mounts_json(q, hw), indent=1) + "\n")

@@ -9,6 +9,9 @@ The truss_box / topopt Stage 4-6 study families this file used to build were aba
   python3 infra/tools/memguard.py --timeout-s 3600 -- .venv/bin/python -B robot/body/leg/build_upper_hip_connectors.py --roll-flip
 """
 from pathlib import Path
+import sys  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fastening"))
+import shop_sleeves as SS  # noqa: E402  shop sizes (M-stwfam)
 import math
 import numpy as np
 from build123d import (
@@ -613,7 +616,11 @@ RF5_SCREW_L = CFG["RF5_SCREW_L"]
 RF5_LAND_R, RF5_HUB_CLEAR, RF5_HUB_RECESS_R = CFG["RF5_LAND_R"], CFG["RF5_HUB_CLEAR"], CFG["RF5_HUB_RECESS_R"]
 RF5_CENTRE_ACCESS_R, RF5_CBORE_R = CFG["RF5_CENTRE_ACCESS_R"], CFG["RF5_CBORE_R"]
 RF5_SLEEVE_R, RF5_SLEEVE_BORE_R = CFG["RF5_SLEEVE_R"], CFG["RF5_SLEEVE_BORE_R"]
+RF_SLEEVE_SHORT_SPAN, RF_SLEEVE_SHORT_OD = 1.5, 4.0   # M2 spans under 1.5 mm take the 4.0 mm sleeve (the 3.5 mm ones start at 1.5 long)
+RF_HEAD_R, RF_CBORE_CLEAR = 1.75, 0.25              # M2 head disc dia 3.5 (RF_LAT_HEAD_K); counterbore clearance over head / sleeve
 RF5_RUN_FIT = CFG["RF5_RUN_FIT"]
+RF_LAT_SEAT_X = CFG["RF_LAT_SEAT_X"]
+RF5_SHIMS, RF5_SHIM_OD, RF5_SHIM_ID = (0.1, 0.2, 0.3, 0.5, 1.0), 6.0, 3.0   # DIN 988 3 x 6 stainless shims a shop sells (shop_sleeves.json)
 RF5_REAR_CHAMFER_YZ = list(CFG["RF5_REAR_CHAMFER_YZ"])
 RF5_ARM_CORNER_CHAMFER, RF5_ARM_GUSSET = CFG["RF5_ARM_CORNER_CHAMFER"], CFG["RF5_ARM_GUSSET"]
 RF5_STUB_CLEAR = CFG["RF5_STUB_CLEAR"]
@@ -978,17 +985,21 @@ def rf_yellow_keepout_xz() -> Face:
 
 
 def rf_post_nut_face(tip: float, nut: float) -> float:
-    """y of the tip-side face of a shell post's nut pocket (the face the nut bears on under pull-off)."""
-    return nut + (0.10 + RF_NUT_POCKET_H) * (-1.0 if nut > tip else 1.0)
+    """y of the tip-side face of a shell post's nut pocket (the face the nut bears on under pull-off): the tip wall is as thick
+    as the shop sleeve it carries (M-stwfam), at most 0.5 mm thinner than the pocket's nominal place."""
+    nominal = nut + (0.10 + RF_NUT_POCKET_H) * (-1.0 if nut > tip else 1.0)
+    ss = SS.shop_sleeve("M3", abs(nominal - tip))
+    return tip + math.copysign(ss["length"] * ss["pieces"], nominal - tip)
 
 
-def rf_sleeve(p0, p1) -> Solid:
-    """Steel sleeve dia 2 * RF_SLEEVE_R, bore 2 * RF_SLEEVE_BORE_R, from p0 to p1 (flush with both faces)."""
+def rf_sleeve(p0, p1, r: float = None, ri: float = None) -> Solid:
+    """Steel sleeve dia 2 r (default RF_SLEEVE_R), bore 2 ri (RF_SLEEVE_BORE_R), from p0 to p1."""
+    r, ri = (RF_SLEEVE_R if r is None else r), (RF_SLEEVE_BORE_R if ri is None else ri)
     import numpy as _np
     a, b = _np.array(p0, float), _np.array(p1, float)
     d = (b - a) / _np.linalg.norm(b - a)
-    return largest_solid(cut_all(occ_cyl(tuple(a), tuple(b), RF_SLEEVE_R),
-                                 [occ_cyl(tuple(a - 0.5 * d), tuple(b + 0.5 * d), RF_SLEEVE_BORE_R)]))
+    return largest_solid(cut_all(occ_cyl(tuple(a), tuple(b), r),
+                                 [occ_cyl(tuple(a - 0.5 * d), tuple(b + 0.5 * d), ri)]))
 
 
 def rf_post_nut_pocket(px: float, pz: float, y_a: float, y_b: float) -> Solid:
@@ -1137,18 +1148,10 @@ def rf_shell_xmax(y: float, z: float, r: float) -> float:
 
 
 def rf_lat_seat_x() -> float:
-    """Head seat (x) of the lateral knee screws: the head top (RF_LAT_HEAD_K above the seat) stays RF_SHELL_CLEAR inside
-    the shell's inner wall over the whole head disc (dia 3.5), for both screws (one seat plane, one screw length)."""
-    T = _thigh_shell()
-    r = T.WALL + RF_SHELL_CLEAR
-    xs = []
-    for g, holes in rf_defined_holes_cached().items():
-        if g != "knee_case_lateral":
-            continue
-        for h in holes:
-            _, y, z = h["opening"]
-            xs += [rf_shell_xmax(y + 1.75 * math.cos(t), z + 1.75 * math.sin(t), r) for t in np.linspace(0, 2 * math.pi, 24, endpoint=False)]
-    return round(min(xs) - RF_LAT_HEAD_K, 3)
+    """Head seat (x) of the lateral knee screws: RF_LAT_SEAT_X, fixed (2026-12-04). It used to follow the thigh shell's inner
+    wall (head top RF_SHELL_CLEAR inside it); since the shell is fitted tight round what it covers, knee screw heads
+    included, the seat is the input and the shell follows it (the approved place, x 74.471)."""
+    return RF_LAT_SEAT_X
 
 
 def rf_med_seat_x() -> float:
@@ -1213,10 +1216,15 @@ def rf_screws() -> list[dict]:
             k = int(np.argmax(np.abs(ax)))
             p_in, p_out = o.copy(), o.copy()
             p_in[k], p_out[k] = f_in, f_out
+            span = float(abs(p_out[k] - p_in[k]))
+            ss = SS.shop_sleeve(h["thread"], span, od=RF_SLEEVE_SHORT_OD if span < RF_SLEEVE_SHORT_SPAN else None)
+            p_face, p_out = p_out, p_in.copy()          # the sleeve: flush on the clamp face, a shop length long (M-stwfam);
+            p_out[k] = p_in[k] + math.copysign(ss["length"] * ss["pieces"], f_out - f_in)   # the head seats on its end
             rows.append(dict(group=g, hole_id=h["hole_id"], opening=np.round(o, 3).tolist(), axis_out=np.round(ax, 4).tolist(),
                              depth_mm=h["depth_mm"], thread=h["thread"], reference_engagement_mm=h["reference_engagement_mm"],
                              mate="roll_case" if g.startswith("A13") else "knee_ST3025_case",
                              head=np.round(p_out, 3).tolist(), sleeve=[np.round(p_out, 3).tolist(), np.round(p_in, 3).tolist()],
+                             sleeve_shop=ss, face=np.round(p_face, 3).tolist(),
                              stack_from_opening_mm=round(float(abs(p_out[k] - o[k])), 3)))
     return rows
 
@@ -1311,15 +1319,19 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
 
     # 1. ear plates: XZ outline, the upper edge cut back under the swept Stage 5 arms (plan radius 2.5 there); the four
     #    corners square: the walls end in them (rounded with the part's 3D edges)
-    pl = Polygon((xp0, z0), (xp1, z0), (xp1, RF_PLATE_TOP), (xp0, RF_PLATE_TOP), align=None)
+    #    inboard the plates end on the medial end block's 45 deg slope and the inboard wall's outer face (owner 2026-12-04: the
+    #    plates' ends standing up inboard of the wall were two fins that kept the shell's inboard top away from the motor)
+    mb = rf_med_block_xz()
+    (xb_, zs_), (xw_, zw_) = mb[4], mb[3]
+    pl = Polygon((xp0, z0), (xp1, z0), (xp1, RF_PLATE_TOP), (xw_, RF_PLATE_TOP), (xw_, zw_), (xb_, zs_), align=None)
     pl_face = fillet_2d_face(max((pl - rf_yellow_keepout_xz()).clean().faces(), key=lambda f: f.area), 2.5,
-                             skip_xy=[(xp1, RF_PLATE_TOP), (xp0, RF_PLATE_TOP), (xp0, z0), (xp1, z0)])
+                             skip_xy=[(xp1, RF_PLATE_TOP), (xw_, RF_PLATE_TOP), (xw_, zw_), (xb_, zs_), (xp0, z0), (xp1, z0)])
     plate_f = extrude_xy_to_y(pl_face, yf_o, yf_in)
     # the rear plate reaches lower (RF_REAR_PLATE_Z0: nothing passes under it; the rear case-ear sleeves' press spacer annulus)
     z0r = RF_REAR_PLATE_Z0
-    plr = Polygon((xp0, z0r), (xp1, z0r), (xp1, RF_PLATE_TOP), (xp0, RF_PLATE_TOP), align=None)
+    plr = Polygon((xp0, z0r), (xp1, z0r), (xp1, RF_PLATE_TOP), (xw_, RF_PLATE_TOP), (xw_, zw_), (xb_, zs_), align=None)
     plr_face = fillet_2d_face(max((plr - rf_yellow_keepout_xz()).clean().faces(), key=lambda f: f.area), 2.5,
-                              skip_xy=[(xp1, RF_PLATE_TOP), (xp0, RF_PLATE_TOP), (xp0, z0r), (xp1, z0r)])
+                              skip_xy=[(xp1, RF_PLATE_TOP), (xw_, RF_PLATE_TOP), (xw_, zw_), (xb_, zs_), (xp0, z0r), (xp1, z0r)])
     plate_r = extrude_xy_to_y(plr_face, yr_in, yr_o)
 
     # 2. walls on the case's end faces (YZ outline, 1 mm into each plate, top 1 mm under the plates' top: off the bed next to
@@ -1395,8 +1407,11 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
         (ax_, ay_, az_), (bx_, by_, bz_) = s["sleeve"]
         a, b = np.array([ax_, ay_, az_]), np.array([bx_, by_, bz_])
         d = (b - a) / np.linalg.norm(b - a)
-        bores.append(rf_teardrop(tuple(a - 1.5 * d), tuple(b + 1.0 * d), RF_SLEEVE_R, RF_PRINT_UP, top=RF_EAR_TEAR_TOP))
-        sleeves.append(rf_sleeve(s["sleeve"][0], s["sleeve"][1]))
+        ss = s["sleeve_shop"]
+        bores.append(rf_teardrop(tuple(a - 1.5 * d), tuple(b + 1.0 * d), ss["od"] / 2.0, RF_PRINT_UP, top=RF_EAR_TEAR_TOP))
+        if ss["recess"] > 1e-3:     # the head sinks onto the shorter shop sleeve: a counterbore from the part's face down to it
+            bores.append(occ_cyl(tuple(a + 0.001 * d), tuple(a - (ss["recess"] + 1.0) * d), max(ss["od"] / 2.0, RF_HEAD_R) + RF_CBORE_CLEAR))
+        sleeves.append(rf_sleeve(s["sleeve"][0], s["sleeve"][1], ss["od"] / 2.0, ss["id"] / 2.0))
     for (px, pz), tip, nut in RF_POSTS:
         nf = rf_post_nut_face(tip, nut)
         y_end = RF_Y_F_OUT + RF_POST_BORE_INTO_PLATE
@@ -1439,6 +1454,7 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
     rounded together (rf_round) except the edges that have a job (rf_edge_classifier); the sleeve bores are cut last."""
     if side == "L":
         r_res, r_slv = _RF_BUILT.get("stage5") or build_stage5_pitch_to_roll_roll_flip("R")
+        _RF_BUILT["stage5_shims_L"] = [mirror_x(s) for s in _RF_BUILT.get("stage5_shims", [])]
         return mirror_x(r_res), [mirror_x(s) for s in r_slv]
     S = rf5_screws()
     pitch, horn, idler = S["A13_pitch_horn"]["holes"], S["A9_roll_horn"]["holes"], S["A9_roll_idler"]["holes"]
@@ -1454,8 +1470,17 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
     # each arm's faces: inner = the clamp face (the servo face less the running fit), outer = the head-seat plane of the chosen
     # screws (front 0.2 mm inside the old envelope RF_ARM_F[0] - RF_ARM_THICKEN, rear 0.35 mm outside RF_ARM_R[2] +
     # RF_ARM_THICKEN): one plane each, no sub-mm clamp discs or seat pads
-    efo, efi = yfo, yfi
-    eri, ero = yri, yro
+    # shop sleeves (M-stwfam): each arm's sleeve is the longest shop length within its span; a DIN 988 shim (3 x 6) under the
+    # heads takes up the rest down to the next shim thickness, the arm's inner face moves out by what remains (the running fit
+    # grows by at most 0.1 mm); the seat and the screws stay
+    def shop_arm(y_out, y_in):
+        sg = math.copysign(1.0, y_in - y_out)             # outer face -> inner face
+        ss = SS.shop_sleeve("M3", abs(y_in - y_out))
+        shim = max([t for t in RF5_SHIMS if t <= ss["recess"] + 1e-6], default=0.0)
+        y_o = y_out + sg * shim
+        return y_o, y_o + sg * ss["length"] * ss["pieces"], ss, shim
+    efo, efi, ss_f, shim_f = shop_arm(yfo, yfi)
+    ero, eri, ss_r, shim_r = shop_arm(yro, yri)
 
     # 1. lateral plate (YZ outline) on the ST3025 output wheel, spreading fore-aft to the two arms' outer faces
     lp = Polygon((efo, z_low), (ero, z_low), (ero, RF_WING_TOP), (hy + 7.5, hz + 6.0), (hy - 7.5, hz + 6.0), (efo, RF_WING_TOP), align=None)
@@ -1518,6 +1543,14 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
         bores.append(occ_cyl((x_face - 1.0, by_c, bz_c), (x_seat + 0.5, by_c, bz_c), RF5_SLEEVE_R))
         sleeves.append(largest_solid(cut_all(occ_cyl((x_face, by_c, bz_c), (x_seat, by_c, bz_c), RF5_SLEEVE_R),
                                              [occ_cyl((x_face - 0.5, by_c, bz_c), (x_seat + 0.5, by_c, bz_c), RF5_SLEEVE_BORE_R)])))
+    shims = []
+    for y_s, sh, sg, hs in ((yfo, shim_f, 1.0, horn), (yro, shim_r, -1.0, idler)):
+        for h in hs:
+            if sh > 1e-6:
+                bx_c, _, bz_c = h["opening"]
+                shims.append(largest_solid(cut_all(occ_cyl((bx_c, y_s, bz_c), (bx_c, y_s + sg * sh, bz_c), RF5_SHIM_OD / 2.0),
+                                                   [occ_cyl((bx_c, y_s - 1.0, bz_c), (bx_c, y_s + 1.0, bz_c), RF5_SHIM_ID / 2.0)])))
+    _RF_BUILT["stage5_shims"] = shims
     for hf in horn:
         bx_c, _, bz_c = hf["opening"]
         bores.append(rf5_arm_bore((bx_c, efo - 2.0, bz_c), (bx_c, efi + 1.0, bz_c)))
@@ -1662,6 +1695,16 @@ def build_roll_flip(stage5_only: bool = False):
         sl_name = f"{pname}_steel_sleeves"
         sl_step, sl_stl = parts_dir / f"{sl_name}.step", parts_dir / f"{sl_name}.stl"
         sl_comp = export_compound_and_mesh(sleeves, sl_step, sl_stl)
+        shims = _RF_BUILT.get("stage5_shims" if side == "R" else "stage5_shims_L", []) if stage.startswith("stage5") else []
+        shim_row = None
+        if shims:
+            sh_name = f"{pname}_shims"
+            sh_step, sh_stl = parts_dir / f"{sh_name}.step", parts_dir / f"{sh_name}.stl"
+            sh_comp = export_compound_and_mesh(shims, sh_step, sh_stl)
+            hb, sh_vol = sh_comp.bounding_box(), float(sum(x.volume for x in shims))
+            shim_row = {"name": sh_name, "native_step": rel(sh_step), "native_step_sha256": sha(sh_step), "mesh": rel(sh_stl),
+                        "mesh_sha256": sha(sh_stl), "count": len(shims), "volume_mm3": round(sh_vol, 3), "mass_g": round(sh_vol * rho["Steel_Sleeve"], 3),
+                        "bounds_mm": [[round(hb.min.X, 3), round(hb.min.Y, 3), round(hb.min.Z, 3)], [round(hb.max.X, 3), round(hb.max.Y, 3), round(hb.max.Z, 3)]]}
         bb, sbb = sol.bounding_box(), sl_comp.bounding_box()
         vol, sl_vol = float(sol.volume), float(sum(s.volume for s in sleeves))
         c = sol.center()
@@ -1678,6 +1721,7 @@ def build_roll_flip(stage5_only: bool = False):
                         "mesh_sha256": sha(sl_stl), "count": len(sleeves), "volume_mm3": round(sl_vol, 3),
                         "mass_g": round(sl_vol * rho["Steel_Sleeve"], 3),
                         "bounds_mm": [[round(sbb.min.X, 3), round(sbb.min.Y, 3), round(sbb.min.Z, 3)], [round(sbb.max.X, 3), round(sbb.max.Y, 3), round(sbb.max.Z, 3)]]},
+            "shims": shim_row,
             "total_stage_mass_g": round(vol * rho_p + sl_vol * rho["Steel_Sleeve"], 3),
             # right part's sharp edges by why they stay sharp (rf_round_free_edges; the left part mirrors it)
             "sharp_edges_kept": _RF_BUILT.get(f"{stage[:6]}_sharp"),
