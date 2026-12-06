@@ -2218,7 +2218,11 @@ def cap_mount(cov, body):
     L = pick["length_mm"]
     o = kit.mf(ot)
     m = kit.mf(cov)
-    m = m + (kit.mf(trimesh.creation.cylinder(FRONT_BOSS_R, 60.0, sections=64, transform=_tx(CAP_FACE_X + 0.05 + 30.0, y, z))) ^ o)
+    fv = body.mesh(FRAME).vertices                              # the frame's plate face round the site: the boss stands 0.05 off it
+    plate_x = float(fv[(np.hypot(fv[:, 1] - y, fv[:, 2] - z) < FRONT_BOSS_R + 0.5) & (fv[:, 0] > CAP_FACE_X - 3.0), 0].max())
+    boss = kit.mf(trimesh.creation.cylinder(FRONT_BOSS_R, 60.0, sections=64, transform=_tx(plate_x + 0.05 + 30.0, y, z))) ^ o
+    boss = boss ^ kit.mf(trimesh.creation.box(bounds=[[0.0, SPLIT_Y[1], 0.0], [200.0, 100.0, 300.0]]))   # the back half only
+    m = m + boss
     m = m - kit.mf(trimesh.creation.cylinder(ss["od"] / 2.0, seat - CAP_FACE_X + 0.1, sections=48, transform=_tx((seat + CAP_FACE_X) / 2.0 - 0.05, y, z)))
     m = m - kit.mf(trimesh.creation.cylinder(rr, 60.0, sections=48, transform=_tx(seat + 30.0, y, z)))
     sleeve = K_tube(np.array([0.0, y, z]), np.array([1.0, 0.0, 0.0]), CAP_FACE_X, seat, ss["od"], ss["id"])
@@ -2245,7 +2249,7 @@ def cap_mount(cov, body):
                                          reference_engagement_mm=idl["reference_engagement_mm"], hole_depth_mm=idl["modelled_depth_mm"],
                                          tip_margin_mm=pick["tip_margin_mm"], shortfall_mm=pick["shortfall_mm"],
                                          overrun_mm=pick["overrun_mm"], stack_change_to_fit_mm=pick["stack_change_to_fit_mm"])))
-    rep = dict(hole=CAP_HOLE, opening_mm=np.round(opening, 2).tolist(), skin_x_over_head_mm=round(skin_x, 2), sleeve=ss,
+    rep = dict(hole=CAP_HOLE, opening_mm=np.round(opening, 2).tolist(), boss_from_x_mm=round(plate_x + 0.05, 2), skin_x_over_head_mm=round(skin_x, 2), sleeve=ss,
                seat_x_mm=round(seat, 2), head_top_below_skin_mm=round(skin_x - seat - hh, 2), screw=lbl,
                engagement_mm=pick["engagement_mm"], tip_margin_mm=pick["tip_margin_mm"])
     out = kit.tm(m)
