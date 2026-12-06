@@ -217,30 +217,6 @@ parts:
     supplier: unknown
     part_number: unknown
   section: Knee
-- match: R_shin_front_hard_cover
-  kind: printed
-  line: print:R_shin_front_hard_cover
-  name: R_shin_front_hard_cover
-  make_buy: make
-  quantity: 1
-  process:
-    material: Bambu PETG-CF
-    seeded: 'material only (T-zfejzf, 2026-11-22): no designer setting existed (print_setup: no material, so walls had no line width); PETG-CF
-      from the manifest material text ''PETG / polycarbonate hard-shell cover'', as the thigh and shin back shells were seeded. Print direction
-      left open for the shell''s designer.'
-  section: Knee
-- match: L_shin_front_hard_cover
-  kind: printed
-  line: print:L_shin_front_hard_cover
-  name: L_shin_front_hard_cover
-  make_buy: make
-  quantity: 1
-  process:
-    material: Bambu PETG-CF
-    seeded: 'material only (T-zfejzf, 2026-11-22): no designer setting existed (print_setup: no material, so walls had no line width); PETG-CF
-      from the manifest material text ''PETG / polycarbonate hard-shell cover'', as the thigh and shin back shells were seeded. Print direction
-      left open for the shell''s designer.'
-  section: Knee
 - match:
   - R_hip_pitch_ST3025_case
   - L_hip_pitch_ST3025_case
@@ -542,7 +518,9 @@ assembly:
       True -> True, max overlap 38.7 -> 0.0 mm3'
   - id: right_leg:p032
     subassembly: right_leg
-    part: R_shin_front_hard_cover
+    part:
+    - R_shin_front_hard_cover
+    - R_shin_front_hard_cover_steel_sleeves
     direction:
     - 0.0
     - 1.0
@@ -639,7 +617,9 @@ assembly:
       0.0, 1.0]): path contact 23.5 -> 0.0 mm out, seat released True -> True, max overlap 38.8 -> 0.0 mm3'
   - id: left_leg:p032
     subassembly: left_leg
-    part: L_shin_front_hard_cover
+    part:
+    - L_shin_front_hard_cover
+    - L_shin_front_hard_cover_steel_sleeves
     direction:
     - -0.0
     - 1.0

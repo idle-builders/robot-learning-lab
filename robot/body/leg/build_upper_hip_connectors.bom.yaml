@@ -505,84 +505,58 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.6x2.2x4.15
-    name: 304 steel compression sleeve 3.6 x 2.2 x 4.15 mm (outer x inner x length)
-    quantity: 2
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel compression sleeve 3.5 x 2.1 x 4 mm (outer x inner x length)
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
-      length_mm: 4.15
-    supplier: unknown
-    part_number: unknown
-    notes: case front ear screws (plate + rib)
-  - line: sleeve:3.6x2.2x4
-    name: 304 steel compression sleeve 3.6 x 2.2 x 4 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
       length_mm: 4.0
     supplier: unknown
     part_number: unknown
-    notes: case rear ear screws
-  - line: sleeve:3.6x2.2x1.25
-    name: 304 steel compression sleeve 3.6 x 2.2 x 1.25 mm (outer x inner x length)
-    quantity: 2
+    notes: front and rear case ear screws
+  - line: sleeve:4x2.1x1
+    name: 304 steel compression sleeve 4 x 2.1 x 1 mm (outer x inner x length)
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
-      length_mm: 1.25
+      outer_dia_mm: 4.0
+      inner_dia_mm: 2.1
+      length_mm: 1.0
     supplier: unknown
     part_number: unknown
-    notes: medial knee screws (on the medial wing's flat seat face, the mirror of the lateral one)
-  - line: sleeve:3.6x2.2x1.26
-    name: 304 steel compression sleeve 3.6 x 2.2 x 1.26 mm (outer x inner x length)
+    notes: medial and lateral knee screws
+  - line: sleeve:4.5x3.1x2.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
-      length_mm: 1.26
-    supplier: unknown
-    part_number: unknown
-    notes: lateral knee screws (flat cheek)
-  - line: sleeve:4.5x3.2x2.58
-    name: 304 steel compression sleeve 4.5 x 3.2 x 2.58 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 2.58
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 2.5
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: front shell-post tip walls (shell screw clamp, nut bears on it)
-  - line: sleeve:4.5x3.2x1.58
-    name: 304 steel compression sleeve 4.5 x 3.2 x 1.58 mm (outer x inner x length)
+    notes: front shell-post tip walls
+  - line: sleeve:4.5x3.1x1.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 1.58
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 1.5
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: rear shell-post tip walls (shell screw clamp, nut bears on it)
+    notes: rear shell-post tip walls
   section: Hip
 - match: L_thigh_roll_flip
   edges:
@@ -707,84 +681,58 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.6x2.2x4.15
-    name: 304 steel compression sleeve 3.6 x 2.2 x 4.15 mm (outer x inner x length)
-    quantity: 2
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel compression sleeve 3.5 x 2.1 x 4 mm (outer x inner x length)
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
-      length_mm: 4.15
-    supplier: unknown
-    part_number: unknown
-    notes: case front ear screws (plate + rib)
-  - line: sleeve:3.6x2.2x4
-    name: 304 steel compression sleeve 3.6 x 2.2 x 4 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
       length_mm: 4.0
     supplier: unknown
     part_number: unknown
-    notes: case rear ear screws
-  - line: sleeve:3.6x2.2x1.25
-    name: 304 steel compression sleeve 3.6 x 2.2 x 1.25 mm (outer x inner x length)
-    quantity: 2
+    notes: front and rear case ear screws
+  - line: sleeve:4x2.1x1
+    name: 304 steel compression sleeve 4 x 2.1 x 1 mm (outer x inner x length)
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
-      length_mm: 1.25
+      outer_dia_mm: 4.0
+      inner_dia_mm: 2.1
+      length_mm: 1.0
     supplier: unknown
     part_number: unknown
-    notes: medial knee screws (on the medial wing's flat seat face, the mirror of the lateral one)
-  - line: sleeve:3.6x2.2x1.26
-    name: 304 steel compression sleeve 3.6 x 2.2 x 1.26 mm (outer x inner x length)
+    notes: medial and lateral knee screws
+  - line: sleeve:4.5x3.1x2.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
-      length_mm: 1.26
-    supplier: unknown
-    part_number: unknown
-    notes: lateral knee screws (flat cheek)
-  - line: sleeve:4.5x3.2x2.58
-    name: 304 steel compression sleeve 4.5 x 3.2 x 2.58 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 2.58
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 2.5
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: front shell-post tip walls (shell screw clamp, nut bears on it)
-  - line: sleeve:4.5x3.2x1.58
-    name: 304 steel compression sleeve 4.5 x 3.2 x 1.58 mm (outer x inner x length)
+    notes: front shell-post tip walls
+  - line: sleeve:4.5x3.1x1.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 1.58
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 1.5
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: rear shell-post tip walls (shell screw clamp, nut bears on it)
+    notes: rear shell-post tip walls
   section: Hip
 - match: R_hip_pitch_to_roll_roll_flip
   edges:
@@ -941,6 +889,41 @@ parts:
         p99_strength_ratio: 5.62
       reaction_plus_wrench_pct_max: 0.0006
   section: Hip
+- match: R_hip_pitch_to_roll_roll_flip_shims
+  kind: hardware
+  line: shim-sets
+  name: Shim sets (CAD parts; the shims are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  contains:
+  - line: shim:DIN988-3x6x0.3
+    name: DIN 988 stainless shim ring 3 x 6 x 0.3 mm
+    quantity: 4
+    make_buy: buy
+    spec:
+      kind: washer
+      standard: DIN 988
+      inner_dia_mm: 3.0
+      outer_dia_mm: 6.0
+      thickness_mm: 0.3
+      length_mm: 0.3
+    supplier: eBay.de (listing 356402461247)
+    part_number: DIN 988 3x6x0.3 V2A
+  - line: shim:DIN988-3x6x0.2
+    name: DIN 988 stainless shim ring 3 x 6 x 0.2 mm
+    quantity: 3
+    make_buy: buy
+    spec:
+      kind: washer
+      standard: DIN 988
+      inner_dia_mm: 3.0
+      outer_dia_mm: 6.0
+      thickness_mm: 0.2
+      length_mm: 0.2
+    supplier: eBay.de (listing 356402461247)
+    part_number: DIN 988 3x6x0.2 V2A
+  notes: 'under the heads of the Stage 5 roll horn (0.3, 4) and idler (0.2, 3) screws: the shop sleeves (M-stwfam) are shorter than the arm span; the shims make up the rest so the screws and the head seats stay'
+  section: Hip
 - match: R_hip_pitch_to_roll_roll_flip_steel_sleeves
   kind: hardware
   line: steel-sleeve-sets
@@ -948,42 +931,45 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.2x4.8
-    name: 304 steel compression sleeve 4.5 x 3.2 x 4.8 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 4.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 4.8
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 4.5
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  - line: sleeve:4.5x3.2x5.15
-    name: 304 steel compression sleeve 4.5 x 3.2 x 5.15 mm (outer x inner x length)
+    notes: roll horn arm
+  - line: sleeve:4.5x3.1x5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 5.0 mm (outer x inner x length)
     quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 5.15
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 5.0
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  - line: sleeve:4.5x3.2x8.5
-    name: 304 steel compression sleeve 4.5 x 3.2 x 8.5 mm (outer x inner x length)
+    notes: roll idler arm
+  - line: sleeve:4.5x3.1x8.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 8.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
+      inner_dia_mm: 3.1
       length_mm: 8.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
+    notes: pitch wheel
   fit_classes:
     R_roll_STS3250_horn:
       class: slide
@@ -1104,6 +1090,41 @@ parts:
           joint: L_hip_pitch
           torque_Nmm: 3922.7
   section: Hip
+- match: L_hip_pitch_to_roll_roll_flip_shims
+  kind: hardware
+  line: shim-sets
+  name: Shim sets (CAD parts; the shims are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  contains:
+  - line: shim:DIN988-3x6x0.3
+    name: DIN 988 stainless shim ring 3 x 6 x 0.3 mm
+    quantity: 4
+    make_buy: buy
+    spec:
+      kind: washer
+      standard: DIN 988
+      inner_dia_mm: 3.0
+      outer_dia_mm: 6.0
+      thickness_mm: 0.3
+      length_mm: 0.3
+    supplier: eBay.de (listing 356402461247)
+    part_number: DIN 988 3x6x0.3 V2A
+  - line: shim:DIN988-3x6x0.2
+    name: DIN 988 stainless shim ring 3 x 6 x 0.2 mm
+    quantity: 3
+    make_buy: buy
+    spec:
+      kind: washer
+      standard: DIN 988
+      inner_dia_mm: 3.0
+      outer_dia_mm: 6.0
+      thickness_mm: 0.2
+      length_mm: 0.2
+    supplier: eBay.de (listing 356402461247)
+    part_number: DIN 988 3x6x0.2 V2A
+  notes: 'under the heads of the Stage 5 roll horn (0.3, 4) and idler (0.2, 3) screws: the shop sleeves (M-stwfam) are shorter than the arm span; the shims make up the rest so the screws and the head seats stay'
+  section: Hip
 - match: L_hip_pitch_to_roll_roll_flip_steel_sleeves
   kind: hardware
   line: steel-sleeve-sets
@@ -1111,42 +1132,45 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.2x4.8
-    name: 304 steel compression sleeve 4.5 x 3.2 x 4.8 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 4.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 4.8
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 4.5
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  - line: sleeve:4.5x3.2x5.15
-    name: 304 steel compression sleeve 4.5 x 3.2 x 5.15 mm (outer x inner x length)
+    notes: roll horn arm
+  - line: sleeve:4.5x3.1x5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 5.0 mm (outer x inner x length)
     quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 5.15
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 5.0
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  - line: sleeve:4.5x3.2x8.5
-    name: 304 steel compression sleeve 4.5 x 3.2 x 8.5 mm (outer x inner x length)
+    notes: roll idler arm
+  - line: sleeve:4.5x3.1x8.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 8.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
+      inner_dia_mm: 3.1
       length_mm: 8.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
+    notes: pitch wheel
   fit_classes:
     L_roll_STS3250_horn:
       class: slide
@@ -1272,6 +1296,11 @@ assembly:
     part:
     - R_thigh_roll_flip
     - R_thigh_roll_flip_steel_sleeves
+    with:
+    - R_Thigh_carrier_shell_thigh_front_1_nut
+    - R_Thigh_carrier_shell_thigh_front_2_nut
+    - R_Thigh_rear_carrier_shell_thigh_back_1_nut
+    - R_Thigh_rear_carrier_shell_thigh_back_2_nut
     direction:
     - 0.0
     - 0.0
@@ -1279,7 +1308,7 @@ assembly:
     after:
     - right_leg:s012
     status: designer
-    derived: 'hip order (lead 2026-11-20, roll-flip designer): the H-cage rises onto the hanging roll case from below (+z), the case''s ear bosses
+    derived: 'hip order (lead 2026-11-20, roll-flip designer): install the four shell nuts in the H-cage on the bench. The H-cage rises onto the hanging roll case from below (+z); the case''s ear bosses
       pass up its key pockets'
   - id: right_leg:p025
     subassembly: right_leg
@@ -1332,6 +1361,11 @@ assembly:
     part:
     - L_thigh_roll_flip
     - L_thigh_roll_flip_steel_sleeves
+    with:
+    - L_Thigh_carrier_shell_thigh_front_1_nut
+    - L_Thigh_carrier_shell_thigh_front_2_nut
+    - L_Thigh_rear_carrier_shell_thigh_back_1_nut
+    - L_Thigh_rear_carrier_shell_thigh_back_2_nut
     direction:
     - -0.0
     - 0.0
@@ -1487,10 +1521,14 @@ config:
     value: 177.0
     unit: mm
     doc: Top (z) of the plates (the print bed, up -z); above the lower ear screws only the shell posts (top 176.3) and the key pocket walls need material; the end walls stop 1 mm under it.
+  RF_LAT_SEAT_X:
+    value: 74.471
+    unit: mm (x)
+    doc: 'Head seat plane of the lateral knee screws (fixed 2026-12-04 at the approved place; before, it followed the thigh shell inner wall, rf_lat_seat_x). The medial seat mirrors it about the knee mid-plane.'
   RF_OUT_WALL_X:
-    value: [68.6, 73.6]
+    value: [68.6, 71.6]
     unit: mm
-    doc: 'Outboard wall (x) on the case''s outboard end face (0.24 mm off it); the plates end in its outer face plane and the lateral knee wing''s bridge leaves it below.'
+    doc: 'Outboard wall (x) on the case''s outboard end face (0.24 mm off it), 3.0 mm thick (5.0 until 2026-12-04, owner: Stage 4 stood out too wide beside the shell); the plates end in its outer face plane and the lateral knee wing''s bridge leaves it below.'
   RF_IN_WALL_X:
     value: [40.4, 43.45]
     unit: mm
@@ -1572,9 +1610,9 @@ config:
     unit: mm
     doc: 'Nut pocket shift deeper into the post (front, rear), so the nut sits behind a solid tip wall (it used to open through the tip and leave with the shell). The rear is smaller: the rear screw bore cannot pass y 26.0 (the rear key pocket floor at 25.5), and the blind end keeps 1.32 mm over that floor.'
   RF_POST_BORE_FREE:
-    value: 3.2
+    value: 3.4
     unit: mm
-    doc: 'Rear posts: screw bore beyond the nut''s tip-side face = a full nut (2.4) + point (0.5) + tip margin (0.3).'
+    doc: 'Rear posts: bore beyond the nut seat. With a 1.5 mm post sleeve, 3.5 mm shell sleeve and M3x8, the 3.4 mm bore leaves 0.4 mm at the tip and 1.2 mm to the rear key-pocket floor.'
   RF_POST_BORE_INTO_PLATE:
     value: 1.0
     unit: mm
@@ -1598,13 +1636,13 @@ config:
     unit: unit vector
     doc: Stage 4 print direction (its definition entry process.up -z); the teardrop roofs point along it.
   RF_SLEEVE_R:
-    value: 1.8
+    value: 1.75
     unit: mm
-    doc: Stage 4 sleeve outer radius (304 sleeve dia 3.6 / 2.2 for M2, design kit).
+    doc: Stage 4 sleeve outer radius (shop 304 sleeve dia 3.5 / 2.1 for M2, M-stwfam; spans under 1.5 mm take the 4.0 / 2.1 sleeve, rf_screws).
   RF_SLEEVE_BORE_R:
-    value: 1.1
+    value: 1.05
     unit: mm
-    doc: Stage 4 sleeve bore radius (M2).
+    doc: Stage 4 sleeve bore radius (M2; shop sleeves are 2.1 inside, M-stwfam).
   # --- Stage 5 (hip pitch to roll)
   RF_PLATE_X:
     value: [63.0, 71.0]
@@ -1712,9 +1750,9 @@ config:
     unit: mm
     doc: Stage 5 (and shell post) sleeve outer radius (304 sleeve dia 4.5 / 3.2 for M3, design kit).
   RF5_SLEEVE_BORE_R:
-    value: 1.6
+    value: 1.55
     unit: mm
-    doc: Stage 5 sleeve bore radius (M3).
+    doc: Stage 5 sleeve bore radius (M3; shop sleeves are 3.1 inside, M-stwfam).
   # --- both
   RF_EDGE_ROUND:
     value: [0.40, 0.75]

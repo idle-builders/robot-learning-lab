@@ -1464,7 +1464,21 @@ def build_cute_ape_head_shell() -> tuple[trimesh.Trimesh, trimesh.Trimesh, trime
     return _to_tm(mf_shell), _to_tm(mf_collar)
 
 
-def build_compact_geared_hands(scale: float = 0.50) -> tuple[dict[str, Solid], dict[str, tuple[trimesh.Trimesh, str, str, list[int]]]]:
+# Palm wrist sleeves (design kit: a pressed 304 shop sleeve in every clamped printed hole). Each of the 4 wrist bores of
+# palm_lower carries a 4.5 x 3.1 x 5.5 shop sleeve (robot/body/checks/data/shop_sleeves.json) from the counterbore floor (the
+# screw head seats on the sleeve's end and the floor ring around it) up to the palm's top face that meets stage 4, flush with
+# both: the clamp runs head -> palm sleeve -> stage 4's palm sleeve -> wrist nut in steel. The counterbore floor sits 5.5 under
+# the top face (builder z 170.95 -> 165.45, was 165.5) so the shop length fills the span exactly. Bore r 2.25 as every 4.5
+# sleeve bore (stage4_y.py PALM_HOLES); pressed from the top face before stage 4 goes on. Builder coordinates; the
+# ape-proportions step moves the hand in z only (x, y unchanged).
+PALM_TOP_Z = 170.95
+PALM_SLEEVE = (2.25, 1.55, 5.5)          # outer r, inner r, shop length (4.5 x 3.1 x 5.5)
+PALM_SEAT_Z = PALM_TOP_Z - PALM_SLEEVE[2]   # head seat: counterbore floor = sleeve bottom end
+PALM_CBORE_R = 2.90                      # ISO 7380-1 M3 head dk 5.7 (r 2.85) + 0.05
+PALM_PAD_WALL = 2.0                      # boss wall around each sleeve bore (kit: 1.5-2 mm around a sleeve)
+
+
+def build_compact_geared_hands(scale: float = 0.50) -> tuple[dict[str, Solid], dict[str, tuple[trimesh.Trimesh, str, str, list[int]]], dict[str, Compound]]:
     """Build the decided Symmetric Geared Gripper (`cove50-hand-symmetric-geared-r1`, M-qxw97p)
     scaled by `scale=0.50` around the wrist mating center `(u=2.0, v=0.0, d=-42.0)` so the hands fit
     proportionally (`42.1 x 39.0 x 53.8 mm`, `~41 g/hand`) under the forearm `Z = 171.0 mm` 4-bolt wrist deck
@@ -1495,22 +1509,38 @@ def build_compact_geared_hands(scale: float = 0.50) -> tuple[dict[str, Solid], d
     r_rfing = _tf_right_brep(r_fing_raw)
     r_lfing = _tf_right_brep(l_fing_raw)
 
-    # Fuse an internal 4-bolt wrist mounting boss at Z in [164.0, 170.95] and drill the 4 unscaled M3 wrist bolt bores + counterbores
-    wrist_pad = Pos(131.5, 1.0, 167.475) * Box(13.0, 13.0, 6.95)
+    # Fuse an internal 4-bolt wrist mounting boss from the head seat up to the top face (Z in [PALM_SEAT_Z, PALM_TOP_Z]) and drill
+    # the 4 unscaled M3 wrist sleeve bores + head counterbores. The boss reaches PALM_PAD_WALL past every sleeve bore (it was
+    # 13 x 13 from z 164: 0.25 mm of wall at the y -3 sleeves, the r 2.9 counterbores broke through its sides).
+    pad_x = (128.0 - PALM_SLEEVE[0] - PALM_PAD_WALL, 135.0 + PALM_SLEEVE[0] + PALM_PAD_WALL)
+    pad_y = (-3.0 - PALM_SLEEVE[0] - PALM_PAD_WALL, 5.0 + PALM_SLEEVE[0] + PALM_PAD_WALL)
+    wrist_pad = Pos(sum(pad_x) / 2, sum(pad_y) / 2, (PALM_SEAT_Z + PALM_TOP_Z) / 2) * Box(
+        pad_x[1] - pad_x[0], pad_y[1] - pad_y[0], PALM_TOP_Z - PALM_SEAT_Z)
     qf = BRepAlgoAPI_Fuse(r_palm_low.wrapped, wrist_pad.wrapped)
     qf.Build()
     r_palm_low = largest_solid(Compound(qf.Shape()))
 
     wrist_cutters = []
+    r_wrist_sleeves = []
     r_wrist_screws: dict[str, Solid] = {}
     idx = 1
+    ro, ri, _ = PALM_SLEEVE
     for bx in (128.0, 135.0):
         for by in (-3.0, 5.0):
-            wrist_cutters.append(occ_cyl((bx, by, 155.0), (bx, by, 172.0), 1.65))
-            wrist_cutters.append(occ_cyl((bx, by, 150.0), (bx, by, 165.5), 2.90))
-            r_wrist_screws[f"R_wrist_M3x8_{idx}"] = _make_m3x8_screw((bx, by, 165.5), (0.0, 0.0, -1.0))
+            wrist_cutters.append(occ_cyl((bx, by, PALM_SEAT_Z - 1.0), (bx, by, PALM_TOP_Z + 1.0), ro))   # sleeve bore
+            wrist_cutters.append(occ_cyl((bx, by, 150.0), (bx, by, PALM_SEAT_Z), PALM_CBORE_R))          # head counterbore
+            sl_out = occ_cyl((bx, by, PALM_SEAT_Z), (bx, by, PALM_TOP_Z), ro)
+            sl_in = occ_cyl((bx, by, PALM_SEAT_Z - 0.5), (bx, by, PALM_TOP_Z + 0.5), ri)
+            r_wrist_sleeves.append(largest_solid(cut_all(sl_out, [sl_in])))
+            r_wrist_screws[f"R_wrist_M3x8_{idx}"] = _make_m3x8_screw((bx, by, PALM_SEAT_Z), (0.0, 0.0, -1.0))
             idx += 1
+        # head relief under the seat over both counterbores of this x column: the r 2.9 counterbores alone clipped the
+        # palm's internal rib (x 132.0-133.1 below z ~162) into knife edges (0.001-0.04 mm) and a 0.1 skin at x 132.1; the
+        # box, 0.3 wider on -x, cuts the rib through over y -5.9..7.9 and leaves flat rib ends
+        wrist_cutters.append(occ_box(bx - PALM_CBORE_R - 0.3, bx + PALM_CBORE_R, -3.0 - PALM_CBORE_R, 5.0 + PALM_CBORE_R, 150.0, PALM_SEAT_Z))
     r_palm_low = largest_solid(cut_all(r_palm_low, wrist_cutters))
+    r_wrist_slv = Compound(children=r_wrist_sleeves)
+    hand_sleeves = {"R_palm_lower_steel_sleeves": r_wrist_slv, "L_palm_lower_steel_sleeves": Compound(children=[mirror_x(x) for x in r_wrist_sleeves])}
 
     printed_hand_solids = {
         "R_palm_lower": r_palm_low,
@@ -1561,7 +1591,7 @@ def build_compact_geared_hands(scale: float = 0.50) -> tuple[dict[str, Solid], d
         f_l = f_s[:, [0, 2, 1]].copy()
         hand_hw_meshes[l_scr_nm] = (trimesh.Trimesh(vertices=v_l, faces=f_l, process=False), "L_forearm", "fastener", [205, 212, 220, 255])
 
-    return printed_hand_solids, hand_hw_meshes
+    return printed_hand_solids, hand_hw_meshes, hand_sleeves
 
 
 def sha256_file(path: Path) -> str:
@@ -1932,7 +1962,7 @@ def build_complete_assembly() -> dict:
     # Run all OpenCASCADE BRep fillet / boolean builders BEFORE any manifold3d import occurs
     thigh_overrides = build_contoured_thigh_and_covers()
     shoulder_overrides = build_redesigned_shoulder_and_upper_arm()
-    printed_hand_solids, hand_hw_meshes = build_compact_geared_hands(scale=0.50)
+    printed_hand_solids, hand_hw_meshes, hand_sleeves = build_compact_geared_hands(scale=0.50)
 
     torso_man = read_json(ROOT / "artifacts/robot/body/torso/combined/assembly-parts.json")
     torso_cad = read_json(ROOT / "artifacts/robot/body/torso/combined/manifest.json")
@@ -2606,11 +2636,34 @@ def build_complete_assembly() -> dict:
             "mesh_sha256": sha256_file(out_npz),
             "volume_mm3": round(vol_mm3, 2),
             "polymer_mass_g": poly_g,
-            "sleeves_count": 0,
-            "sleeves_mass_g": 0.0,
+            "sleeves_count": len(hand_sleeves[f"{pname}_steel_sleeves"].solids()) if f"{pname}_steel_sleeves" in hand_sleeves else 0,
+            "sleeves_mass_g": round(float(hand_sleeves[f"{pname}_steel_sleeves"].volume) * 7.93e-3, 3) if f"{pname}_steel_sleeves" in hand_sleeves else 0.0,
             "print_orientation": p_orient,
         })
         _register_part(pname, owning_lk, "printed_structural_connector", m_mm, PALETTE[pal_key], p_entry)
+
+    # The palm wrist sleeves (4 x 4.5 x 3.1 x 5.5 per palm_lower, PALM_SLEEVE): one steel sleeve set per palm, as the other parts
+    for pname, slv in hand_sleeves.items():
+        owning_lk = f"{pname[:2]}forearm"
+        out_step = PARTS_DIR / f"{pname}.step"
+        out_npz = PARTS_DIR / f"{pname}.npz"
+        m_mm = save_solid_step_and_npz(slv, out_step, out_npz, tol=0.05)
+        skeleton_compound_solids.extend(slv.solids())
+        vol_mm3 = float(slv.volume)
+        _register_part(pname, owning_lk, "compression_limit_sleeves", m_mm, PALETTE["sleeve"], {
+            "name": pname,
+            "owning_link": owning_lk,
+            "role": "compression_limit_sleeves",
+            "material": "304 Stainless Steel compression sleeves (7.93 g/cm3), 4 x 4.5 x 3.1 x 5.5 shop size",
+            "volume_mm3": round(vol_mm3, 3),
+            "mass_kg": round(vol_mm3 * 7.93e-6, 7),
+            "mass_basis": "native STEP volume x 7.93 g/cm3",
+            "native_step": rel_path(out_step),
+            "native_step_sha256": sha256_file(out_step),
+            "mesh": rel_path(out_npz),
+            "mesh_sha256": sha256_file(out_npz),
+            "native_solid_count": len(slv.solids()),
+        })
 
     for hw_nm, (m_hw, hw_lk, hw_role, hw_rgba) in hand_hw_meshes.items():
         _register_part(hw_nm, hw_lk, hw_role, m_hw, hw_rgba, {"name": hw_nm, "owning_link": hw_lk, "role": hw_role})
