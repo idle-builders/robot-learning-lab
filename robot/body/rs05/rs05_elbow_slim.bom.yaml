@@ -1,0 +1,78 @@
+# APE0 body definition for robot/body/rs05/rs05_body.py run with the slim DM-J3507 elbow (schema robot/body/bom/schema.json).
+# A design study beside ape0-rs05-body, not the selected body: the same RS05 legs and shoulders, with a Damiao DM-J3507
+# (48 V version, on the RS05s' 36 V rail) at the elbow in the slim layout (APE0_ELBOW_MOTOR / APE0_ELBOW_SLIM in the
+# builder; research docs/research/mechanical-design.md section 15). It declares no parts, for the reason in
+# rs05_body.bom.yaml.
+schema: cove50-body-definition/1
+definition: rs05-elbow-slim
+owner: RS05 fit study session (2026-12-06)
+doc: RS05 body with the slim DM-J3507 elbow; generator and dashboard study only.
+generators:
+- id: rs05-elbow-slim
+  command:
+  - env
+  - APE0_ELBOW_MOTOR=dm-j3507
+  - APE0_ELBOW_SLIM=1
+  - .venv/bin/python
+  - -B
+  - robot/body/rs05/rs05_body.py
+  - build
+  - --out
+  - artifacts/robot/body/rs05-elbow-slim
+  inputs:
+  - artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json
+  - robot/actuators/interfaces/candidate-parts.json
+  - artifacts/robot/actuators/interfaces/sources/RobStride_RS05-20261109.stp
+  outputs:
+  - artifacts/robot/body/rs05-elbow-slim/assembly-parts-rs05.json
+  - artifacts/robot/body/rs05-elbow-slim/parts
+  - artifacts/robot/body/rs05-elbow-slim/report.json
+  manifest_out: artifacts/robot/body/rs05-elbow-slim/assembly-parts-rs05.json
+  resources:
+    timeout_s: 2400
+  notes: Variant manifest of the RS05 study with the slim DM-J3507 elbow; never the selected body.
+  after:
+  - pelvis-core-body
+study:
+  study_id: ape0-rs05-elbow-slim
+  title: RS05 body with a slim DM-J3507 elbow
+  workspace: Body
+  summary: The RS05 body (drums at hip pitch, knee, ankle pitch and shoulder pitch) with a Damiao DM-J3507 at the elbow in a slim
+    layout; the elbow grows the arm 4.5 mm in width and 4.8 mm in depth and carries the 0.5 s knuckle walk that today's STS3250 cannot.
+  maturity: Design study CAD on the selected body; the DM-J3507 is an envelope from the maker drawing (no STEP); clearance over the arm
+    corners and elbow range; no FEM, print or assembly checks; nothing bought or printed.
+  manifest: artifacts/robot/body/rs05-elbow-slim/assembly-parts-rs05.json
+  measurements: 'Arm at the elbow (convex outline of the covers 23 mm above to 23 mm below the axis), growth over today''s arm, width / depth:
+    RS05 earlier layout +17.2 / +12.4 mm, RS05 slim +9.1 / +7.7 mm, DM-J3507 slim +4.5 / +4.8 mm (robot/actuators/rs05-fit/elbow-fit.json).
+    Elbow on the target tape with the four RS05 joints (inverse dynamics, grades 0-5): STS3250 3.83, RS05 4.58, DM-J3507 4.21; knuckle
+    walk 0.6 / 0.5 / 0.4 s, elbow frames past its line: STS3250 7.6 / 8.0 / 7.5 %, DM-J3507 0 / 0 / 0 % (elbow-motors.json; the 24 V
+    DM-J3507 line, 48 rad/s, stands in for the 48 V version on 36 V). Model mass 5.21 kg (STS3250 elbow) -> 5.37 kg. Clearance, arm
+    corners and elbow range, both sides: new overlaps only the forearm cover x head at the extreme arm corner pose (0.9 mm3, as today''s
+    arm); no standing overlaps.'
+  observation: 'The RS05 elbow grew the arm mostly in width: its 44 mm length plus cheeks, plate, gap and wall on both sides did not fit a
+    55 mm arm. The slim elbow makes the outer parts the shell: the back-face cheek (lateral) and the output plate (medial) are flush panels
+    in the covers, the motor hangs from its back face, and the covers keep 1 mm to the drum. With the 6 mm shorter DM-J3507 the stack is
+    45 mm across.'
+  limitations: 'Departs from the design kit: the elbow shell carries load (flush cheek and plate), and the motor is held from one face only
+    (its back face; QDD arms commonly mount so). The DM-J3507 has 3 N m peak against the RS05''s 5.5. Depth still grows about 5 mm: the
+    arm is 33-39 mm deep at the elbow (the front is cut back for bending) and the motor is 46 mm across. Envelope motor model (no maker
+    STEP); mesh-only shells and connectors; no screws, sleeves or assembly steps; printed masses at 1.25 g/cm3. Other joints, shoulders
+    and legs as in ape0-rs05-body.'
+  statements:
+  - text: 'owner 2026-12-05: "the issue with the robstride is the width not the diameter"'
+  - text: 'owner 2026-12-06: "we need something that has the same rail as the robstride or the st3250. no more extra rails ... since the
+      actuator gets wider we need to be smarter with the space outside of it"'
+  evidence:
+  - label: Build report (connectors, shell growth, cuts)
+    path: artifacts/robot/body/rs05-elbow-slim/report.json
+  - label: Elbow motors on the motion sets (robot/actuators/rs05-fit/elbow_motors.py)
+    path: robot/actuators/rs05-fit/elbow-motors.json
+  - label: Arm width and depth at the elbow (robot/actuators/rs05-fit/elbow_fit.py)
+    path: robot/actuators/rs05-fit/elbow-fit.json
+  renders:
+  - label: right arm, top to bottom - today, RS05 earlier layout, RS05 slim, DM-J3507 slim
+    path: artifacts/robot/body/rs05/elbow-motors/compare-elbow-motors.png
+  cad:
+    label: RS05 body with the slim DM-J3507 elbow (display GLB of the study manifest)
+    show_shells: true
+    motion_note: Joint sliders are inspection commands over the declared ranges, not qualified travel.
