@@ -537,11 +537,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 2.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: front shell-post tip walls
   - line: sleeve:4.5x3.1x1.5
@@ -550,11 +550,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 1.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: rear shell-post tip walls
   section: Hip
@@ -713,11 +713,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 2.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: front shell-post tip walls
   - line: sleeve:4.5x3.1x1.5
@@ -726,11 +726,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 1.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: rear shell-post tip walls
   section: Hip
@@ -937,24 +937,24 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 4.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: roll horn arm
   - line: sleeve:4.5x3.1x5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 5 mm (outer x inner x length)
+    name: 304 steel compression sleeve 4.5 x 3.1 x 5.0 mm (outer x inner x length)
     quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 5.0
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: roll idler arm
   - line: sleeve:4.5x3.1x8.5
@@ -963,11 +963,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 8.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: pitch wheel
   fit_classes:
@@ -1138,24 +1138,24 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 4.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: roll horn arm
   - line: sleeve:4.5x3.1x5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 5 mm (outer x inner x length)
+    name: 304 steel compression sleeve 4.5 x 3.1 x 5.0 mm (outer x inner x length)
     quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 5.0
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: roll idler arm
   - line: sleeve:4.5x3.1x8.5
@@ -1164,11 +1164,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 8.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: pitch wheel
   fit_classes:

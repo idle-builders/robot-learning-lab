@@ -85,7 +85,7 @@ continuous design".
 7. **Mounts:**
    - Screws go through wells in the shell into pads or posts on a connector. Never into a floating boss.
    - Button or flat heads sit flush in the wells.
-   - Every clamped printed hole carries a pressed 304 sleeve (4.5 x 3.2 under M3; owner 2026-11-18).
+   - Every clamped printed hole carries a pressed 304 sleeve. Size the joint for a sleeve sold at the required length (owner decisions 2026-11-18 and 2026-12-04).
    - Captive nuts sit in open slots.
 
 ### What to report with a shell candidate
@@ -142,7 +142,7 @@ Build a connector from these shapes. If a part fits none of them, rethink the la
   - Hub radius = bolt circle + sleeve radius + about 2.75 mm wall (shoulder: r 7 + 2.25 + 2.75 = 12).
   - Boss wall around a sleeve: 1.5-2 mm. Head pockets keep at least 2 mm of wall.
 - **Fasteners:**
-  - A pressed 304 sleeve in every clamped printed hole: 4.5 x 3.2 under M3, 3.6 x 2.2 under M2.
+  - A pressed 304 sleeve in every clamped printed hole. Use stocked sleeve and spacer sizes from `robot/body/checks/data/shop_sleeves.json`.
   - Every sleeve must be pressable, with a flat counter face and a path for the heated press (owner 2026-11-17, D-14).
   - Inserts only where no press path exists. Horizontal holes are teardrops.
 - **Gaps that survive printing and hand assembly:**

@@ -4,8 +4,8 @@ use simple parametric curves to design the shell and think of the entire arm as 
 
 The master surface is a sweep of planar sections:
 
-  station i       centre C_i (mm, body frame at standing), section plane tilt w_i (0 = horizontal, 1 = normal to the
-                  shoulder-yaw axis), half-widths a_out (outboard, +x), a_in, b_front (-y), b_back and one exponent n
+  station i       centre C_i (mm, body frame at standing), section plane tilt w_i (0 = horizontal, 1 = normal to
+                  SKIN_TILT), half-widths a_out (outboard, +x), a_in, b_front (-y), b_back and one exponent n
   along the arm   every column is ONE natural cubic spline over the chord length of the centres (C2: no kinks, curvature
                   changes smoothly); a section is the superellipse |u / a|^n + |v / b|^n = 1 in its plane (u ~ +x, v ~ -y)
   top             route D's hood (kept, owner: "the top cap design is fine like in the pictures with this small cut in"):
@@ -16,9 +16,10 @@ The master surface is a sweep of planar sections:
 
 The joints are simple analytic seams, so the parts keep a constant gap when the arm moves:
 
-  shoulder yaw    a plane normal to the yaw axis (s = p . YAW = SEAM["s"]); around it the master is a circle about the yaw
-                  axis (two stations, n = 2), so the lower cover turns in the hard cover with no step; the lower cover
-                  carries a thin lip (a tube about the yaw axis) up inside the hard cover, RUN_CLEAR from it
+  shoulder yaw    a plane normal to the yaw axis (s = p . YAW = SEAM["s"]). The skin there keeps the owner-approved look (it is
+                  swept along SKIN_TILT, not the yaw axis, and is not a circle about the yaw axis), so the two covers' edges
+                  meet at yaw 0 and step apart when the arm turns; the lower cover carries a flange across to a thin round
+                  lip (a tube about the yaw axis) up inside the hard cover
   elbow           seen along the elbow axis (x), about the axis: the upper-arm part keeps the sector phi_u .. 270 deg (phi
                   measured from straight down toward the front), outside radius R_s; the forearm keeps -90 + d_back ..
                   phi_f and the disc inside R_d (its side walls cover the clevis cheeks). Planes through the axis and a
@@ -44,6 +45,7 @@ definitions (robot/body/bom/bom_config.py). Measurements only; nothing accepts o
 from __future__ import annotations
 
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -77,6 +79,13 @@ COVERS = ("R_upper_arm_hard_cover", "R_upper_arm_lower_cover", "R_fore_front_har
 # closed, it could not go on by any straight path (best 494 mm3 over 160 directions: its hood hugs the blue U arc); each
 # half slides on along +-y (0.0 mm3 against the whole arm in place) and is held by its own green U well screw
 HARD_HALVES = ("R_upper_arm_front_hard_cover", "R_upper_arm_back_hard_cover")
+# Each half's green U well (printed +-y, its pad face looking down at the green U boss): the tube r 5.4 holds the press
+# check's 10 mm counter disc (r 4.75 left 20 % of it open); the flat pad stays r 4.75 (boss r 4.5) and the tube widens
+# from it at 45 deg away from the pad, so the widening adds no ceiling; the pad face lies on the boss face (was PAD_GAP off)
+# The rear well's head recess is r 4.15 (was r 3.25) so the press tool's 8 mm tip (data/press_tools.json) reaches the
+# sleeve from the head side (r 3.25 took 171 mm3 of it; from the pad side the 20 mm tool body grazed the half's wall at
+# r 9.7, 14 mm3); the recess stays inside the r 5.4 tube, so the skin moves only inside r 4.15 of the axis
+HARD_WELL = dict(tube_r=5.4, on_boss=True, chamfer_r=SS.WELL_R[1], recess_r={"rear": 4.15})
 OUT_COVERS = HARD_HALVES + COVERS[1:]                  # the covers this builder writes
 
 
@@ -99,23 +108,32 @@ def yaw_point(s):
 WALL = 0.9          # shell wall along the surface normal (today's covers 0.84-0.98)
 GAP = SS.GAP        # static: shell inner face to the parts of its own link
 RUN_CLEAR = 1.5     # moving pairs (owner: 1.5-2 mm)
-SEAM = dict(s=226.0, R=26.0, gap=1.5, lip=5.0, lip_margin=0.5)   # yaw seam: plane s, circle radius about the yaw axis,
-# slit, lip length, extra lip clearance (the skin is a circle only to within a few tenths over the lip)
+CFG = BOM_CONFIG.values("arm-shell")               # robot/body/arm/arm_shell.bom.yaml config:
+# The direction the skin's sections tilt to around the yaw seam: the yaw axis declared when the owner approved the arm's look
+# (2026-11-24). The axis has since moved onto the yaw servo's shaft (YAW); the skin keeps the old direction so the approved
+# outside stays. Used for the skin's sweep ONLY: rotation, seam plane and lip use YAW.
+SKIN_TILT = np.array(CFG["SKIN_TILT_AXIS"], float)
+SKIN_SEAM_R, SKIN_SEAM_DROP = 26.0, 41.797         # the sweep's two "seam" stations: section radius, drop along SKIN_TILT (look only)
+# the seam between the covers: plane square to YAW, below the yaw origin along it; slit; the inner lip (outer radius, length)
+SEAM = dict(s=round(float(YAW_O @ YAW) - CFG["SEAM_DROP_MM"], 3), gap=CFG["SEAM_GAP_MM"], lip_r=CFG["LIP_OUTER_R_MM"], lip=CFG["LIP_LENGTH_MM"])
 ELB = dict(phi_u=134.0, phi_f=34.0, d_back=6.5, R_s=17.1, R_d=15.3)   # elbow split (deg, mm), see the docstring
 FORE_SPLIT = dict(y=-2.85, gap=0.3)                # forearm front / back halves
-_SP = yaw_point(SEAM["s"])
+FORE_CHAMFER = (3.5, 1.2)                          # forearm boss end: chamfer tip radius, height (mm); r 4.51 at its top
+_skin_seam = lambda up=0.0: tuple(YAW_O + (up - SKIN_SEAM_DROP) * SKIN_TILT)   # noqa: E731
 #                name        centre x, y, z                      tilt  a_out  a_in   b_fr   b_bk   n
-STATIONS = (("hood",        (106.0, 5.775, 360.0),              0.0, 22.30, 22.30, 37.00, 37.00, 4.33),
-            ("green U",     (119.5, 5.0, 330.0),                0.0, 22.25, 28.21, 33.96, 36.43, 3.29),
+STATIONS = (("hood",        (106.0, 5.775, 360.0),              0.0, 22.30, 22.30, 34.20, 34.70, 4.50),
+            ("green U",     (119.5, 5.0, 330.0),                0.0, 22.25, 28.21, 29.00, 32.00, 4.50),
             ("yaw case",    (128.0, -0.5, 298.0),               0.4, 22.93, 23.59, 26.65, 35.55, 3.15),
-            ("seam top",    tuple(yaw_point(SEAM["s"] + 7.0)),  1.0, SEAM["R"], SEAM["R"], SEAM["R"], SEAM["R"], 2.0),
-            ("seam",        tuple(_SP),                         1.0, SEAM["R"], SEAM["R"], SEAM["R"], SEAM["R"], 2.0),
+            ("seam top",    _skin_seam(7.0),                    1.0, SKIN_SEAM_R, SKIN_SEAM_R, SKIN_SEAM_R, SKIN_SEAM_R, 2.0),
+            ("seam",        _skin_seam(),                       1.0, SKIN_SEAM_R, SKIN_SEAM_R, SKIN_SEAM_R, SKIN_SEAM_R, 2.0),
             ("elbow top",   (136.35, -3.0, 232.0),              0.0, 27.44, 27.24, 23.88, 24.02, 3.01),
             ("elbow",       (136.35, -3.0, 212.0),              0.0, 27.44, 27.24, 23.88, 24.02, 3.01),
             ("forearm",     (135.5, -2.0, 178.0),               0.0, 23.82, 24.06, 24.32, 21.80, 2.59),
             ("wrist",       (133.0, -2.5, 141.5),               0.0, 19.28, 25.43, 27.18, 29.41, 2.77))
-# centres, tilts, the seam circle and the hood centre by rule (joint centres, the yaw axis, route D's hood); half-widths and
-# exponents from `fit` (least area + smoothness + rounder exponents, every requirement inside)
+# centres, tilts, the seam circle and the hood centre by rule (joint centres, SKIN_TILT, route D's hood); half-widths and
+# exponents from `fit`, except the hood's and green U's depths (b_front, b_back) and exponents, set by hand 2026-12-04 to
+# the parts' depth + need + the superellipse corner (owner: the upper cover looked too deep from the side; was 37/37 n 4.33
+# and 33.96/36.43 n 3.29; the green U's side arms 2 mm thinner since, shoulder_clevis G_NY_OUT / MOUNTS inset) (least area + smoothness + rounder exponents, every requirement inside)
 CAP = dict(z_top=382.3, p=2.0, p_y=4.0)            # route D hood crest above the first station, dome exponents
 HOOD_MARGIN = 0.6          # extra radial room over the blue U's arc (the need is radial in the section, the skin's normal is not)
 RIM = None                 # the cut-in about the roll axis (shoulder_shells.RIM form); None = route D's; `fit-rim` re-places it on this skin
@@ -124,9 +142,9 @@ COLS = ("cx", "cy", "cz", "w", "a_out", "a_in", "b_front", "b_back", "n")
 
 # ---------------------------------------------------------------------------------------------- the master surface
 # design_kit.shell.Sweep: superellipse sections on natural cubic splines, tilt 0 = horizontal (up +z), tilt 1 = normal to
-# the yaw axis, U from +x (outboard), V = U x N (~ -y, front), the route D hood as the dome above the first station
+# SKIN_TILT, U from +x (outboard), V = U x N (~ -y, front), the route D hood as the dome above the first station
 def sweep(st=None):
-    return K.Sweep(st or STATIONS, tilt_axis=YAW, up=(0.0, 0.0, 1.0), u_ref=(1.0, 0.0, 0.0), cap=CAP, wall=WALL)
+    return K.Sweep(st or STATIONS, tilt_axis=SKIN_TILT, up=(0.0, 0.0, 1.0), u_ref=(1.0, 0.0, 0.0), cap=CAP, wall=WALL)
 
 
 SWEEP = sweep()
@@ -154,7 +172,7 @@ def _link_pts(body, link, n=2500, exclude=()):
 def requirements(body):
     """Point sets the master must hold, each with its radial need (mm): static parts of each part's link (GAP + WALL),
     the parts turning inside it (RUN_CLEAR + WALL)."""
-    design = SS.mount_design(F.Body(json.loads(SC.MANIFEST.read_text())).mesh("R_upper_arm_hard_cover"))
+    design = hard_design()
     s = lambda P: P @ YAW  # noqa: E731
     out = {}
     roll = np.vstack([SS.requirement(body, design), _link_pts(body, "R_shoulder_roll_link",
@@ -196,7 +214,7 @@ def requirements(body):
             Q = trimesh.transform_points(tor, np.linalg.inv(T))
             ex.append(Q[(Q[:, 2] > ELBOW[2] + 22.0) & (np.abs(Q[:, 0] - 120.0) < 45.0)])
     out["EXCLUDE torso shells beside the arm (roll low end + 10, pitch range)"] = (SS._thin(np.vstack(ex), 1.0), RUN_CLEAR)
-    heads = [k for k in body.parts if k.startswith("R_fore_") and "_M3x8_" in k]
+    heads = [k for k in body.parts if FORE_SCREW.match(k)]
     fo = _link_pts(body, "R_forearm", exclude=set(heads))
     fo = fo[(fo[:, 2] > 141.0)]
     out["forearm: forearm parts (static)"] = (fo, GAP + WALL)
@@ -207,7 +225,12 @@ def requirements(body):
 
 
 def report_margins(body, st=None, verbose=True):
-    return (sweep(st) if st else SWEEP).report_margins(requirements(body), verbose=verbose)
+    req = requirements(body)
+    for k in [k for k, (P, _) in req.items() if len(P) == 0]:   # e.g. the stage 4 Y never turns into the lower cover's sector
+        req.pop(k)
+        if verbose:
+            print(f"{k:50s} no points (nothing of it reaches this shell)")
+    return (sweep(st) if st else SWEEP).report_margins(req, verbose=verbose)
 
 
 # ---------------------------------------------------------------------------------------------- the cut into parts
@@ -228,14 +251,47 @@ def _tube_yaw(r_in, r_out, s0, s1):
     return K.tube(yaw_point(s0), yaw_point(s1), r_in, r_out, axis=YAW)
 
 
+def _cyl_yaw(r, s0, s1, sections=240):
+    return _mf(trimesh.creation.cylinder(radius=r, segment=[yaw_point(s0), yaw_point(s1)], sections=sections))
+
+
 LOWER_TAB = 1.5     # lower-cover tab under each elbow-case screw head (on the washer): the screw's stack grows by this
 LOWER_SCREW = dict(src="upper__{S}_elbow_case_PA2x7_{k}", name="upper__{S}_elbow_case_PA2x10_{k}", thread="PA2", length_mm=10.0,
                    head_dia_mm=3.5, head_height_mm=1.3, point_mm=0.5, standard="ISO 7380-1")
 # the elbow-case screw with the tab in its stack: today's PA2x7 engages 1.8 mm of the STS3250 case hole's reference 3.0
 # (aluminium, modelled depth 3.9 / 4.8); + LOWER_TAB the next standard M2 button-head length that reaches the reference is 10
 # (data/hardware.json: 4, 5, 6, 8, 10): 3.3 mm engaged, tip 0.6 mm or more short of the hole bottom (PA2x8 would engage 1.3)
-SLEEVE_PA2 = (3.6, 2.2)   # 304 sleeve (outer, bore) under a PA2 head (as the shin back cover's, thigh_shell.py SLV_D / SLV_BORE_D)
-SLEEVE_M3 = (4.5, 3.2)    # 304 sleeve under an M3 head (owner M-pxbsxq: 4.5 x 3.2 tubes; thigh_shell.py SLEEVE_R / SLEEVE_BORE_R)
+SLEEVE_PA2 = (3.5, 2.1)   # 304 sleeve (outer, bore) under a PA2 head, a shop size (owner 2026-12-04 M-stwfam: every sleeve a size a shop
+#                           sells, robot/body/checks/data/shop_sleeves.json M2 3.5 x 2.1, lengths 1.5..10; was a 3.2 x 2.2 tube cut); the
+#                           tab (LOWER_PAD) keeps 3.65 mm of wall round the r 1.75 bore
+SLEEVE_PA2_SHOP = "https://www.ebay.de/itm/356750362408"
+# each lower-cover tab is a pad r 5.4 on the washer side (was r 3.6: the press check's 10 mm counter disc lay 60 % over the
+# recess behind it, support 40 %), and its head recess is r 4.15 (was head r + 0.45 = 2.35) so the press tool's 8 mm tip
+# (data/press_tools.json) reaches the sleeve from the head side (r 2.35 took 99-104 mm3 of it); the pad keeps 1.25 mm of wall
+# round the recess, and the skin moves only inside r 4.15 of the screw axis (as the hard covers' rear well, HARD_WELL)
+LOWER_PAD = dict(pad_r=5.4, tool_r=4.15)
+SLEEVE_M3 = (4.5, 3.3)    # 304 sleeve under an M3 head (4.5 x 0.6 tube, T-rvhrzk 2026-11-29; owner M-pxbsxq: 4.5 x 3.2 tubes; thigh_shell.py SLEEVE_R / SLEEVE_BORE_R)
+# the upper-arm hard covers' well sleeves: shop M3 sleeves 4.5 x 3.1 (shop_sleeves.json, lengths 1..10 step 0.5) at the shop length
+# nearest the source cover's pad (front 2.1 -> 2.0, rear 1.48 -> 1.5); only the seat inside the well moves (hard_design), the
+# screws follow it (same M3x8 / M3x6 into the same nuts)
+SLEEVE_M3_HARD = (4.5, 3.1)
+SLEEVE_M3_SHOP = "https://www.ebay.de/itm/358802411763"
+HARD_SLEEVE_L = {"front": 2.0, "rear": 1.5}
+
+
+def hard_design():
+    """shoulder_shells.mount_design on the source cover's wells, each seat (screw head underside) set HARD_SLEEVE_L from the
+    pad face on the green U boss; the screw tip, its thread past the nut, nut engagement and stack follow the seat."""
+    design = SS.mount_design(F.Body(json.loads(SC.MANIFEST.read_text())).mesh("R_upper_arm_hard_cover"))
+    for k, L in HARD_SLEEVE_L.items():
+        d = design[k]; h = d["head_side"]
+        seat = d["boss_face_y"] + h * L
+        tip = seat - h * SS.MOUNTS[k]["screw"]
+        d.update(seat_y_source=d["seat_y"], seat_y=round(seat, 3), cover_pad_mm=round(L, 3), screw_tip_y=round(tip, 3),
+                 thread_past_nut_mm=round((d["nut_y"][1] - tip) * h, 3),
+                 nut_engaged_mm=round(min(SS.NUT["m"], (d["nut_y"][0] - tip) * h - 0.5), 3),
+                 stack_head_to_nut_mm=round(abs(seat - d["nut_y"][1]), 3))
+    return design
 
 
 def lower_mounts(body):
@@ -249,6 +305,7 @@ def lower_mounts(body):
         xw = float(wa[1, 0])
         x0 = xw + 0.05
         out.append(dict(k=k, y=float(b[:, 1].mean()), z=float(b[:, 2].mean()), x_tab=(x0, xw + LOWER_TAB),
+                        washer_r=float(wa[1, 1] - wa[0, 1]) / 2.0,
                         x_head=xw + LOWER_TAB, head_r=float(b[1, 1] - b[0, 1]) / 2.0,
                         sleeve_x=(xw, xw + LOWER_TAB), sleeve_len_mm=LOWER_TAB))
     return out
@@ -265,8 +322,16 @@ def lower_screw_mesh(m):
 _tube = K.sleeve_tube   # sleeve solid on the axis a + t d, t0..t1 (manifold)
 
 
+FORE_SCREW = re.compile(r"R_fore_(front|back)_M3x\d+_(178|187)$")   # the forearm cover screws, named by length (stage4_y.py)
+
+
+def fore_screw(body, half, tag):
+    """The forearm cover screw of one mount (its length is in the name: M3x8 / M3x10 / M3x12)."""
+    return next(k for k in body.parts if FORE_SCREW.match(k) and k.startswith(f"R_fore_{half}_") and k.endswith(f"_{tag}"))
+
+
 def fore_mounts(body):
-    """Forearm cover screws (M3x8 along y): axis (x, z), head side, seat (head underside), the forearm's outermost face
+    """Forearm cover screws (M3 along y): axis (x, z), head side, seat (head underside), the forearm's outermost face
     within the boss radius along the axis."""
     conn = [n for n, p in body.parts.items() if p["owning_link"] == "R_forearm" and p.get("role") != "body_shell"
             and not n.startswith("R_fore_") and p.get("mesh")]
@@ -275,7 +340,7 @@ def fore_mounts(body):
     out = {}
     for half, h in (("front", -1.0), ("back", 1.0)):
         for tag in ("178", "187"):
-            b = body.mesh(f"R_fore_{half}_M3x8_{tag}").bounds
+            b = body.mesh(fore_screw(body, half, tag)).bounds
             x, z = float(b[:, 0].mean()), float(b[:, 2].mean())
             head = float(b[1, 1] if h > 0 else b[0, 1])
             seat = head - h * 1.65                                     # ISO 7380-1 M3 head height
@@ -299,9 +364,9 @@ def build(body, st=None):
     o_mf = _mf(outer)
     facts = {}
     # 1. hard cover: above the seam plane, the rim (cut-in about the roll axis), the green U wells
-    design = SS.mount_design(F.Body(json.loads(SC.MANIFEST.read_text())).mesh("R_upper_arm_hard_cover"))
+    design = hard_design()
     hard = sh.trim_by_plane(YAW.tolist(), float(SEAM["s"]))
-    hard = SS.add_wells(hard, outer, design)
+    hard = SS.add_wells(hard, outer, design, **HARD_WELL)
     hard = hard - _mf(SS.rim_cutter(SS._roll_axis_xz(body), RIM))
     hard_halves = {}
     for half, sgn in (("front", -1.0), ("back", 1.0)):
@@ -310,25 +375,29 @@ def build(body, st=None):
     lo = sh.trim_by_plane((-YAW).tolist(), -float(SEAM["s"] - SEAM["gap"]))
     upper_sector = _mf(_wedge_x(ELB["phi_u"], 270.0)) - _mf(_cyl_x(ELB["R_s"]))
     lo = lo ^ (upper_sector + _mf(trimesh.creation.box(bounds=[[60, -80, ELBOW[2] + 45.0], [200, 80, 400]])))
-    R = SEAM["R"]
-    lip_o = R - WALL - RUN_CLEAR - SEAM["lip_margin"]
-    lo = lo + _tube_yaw(lip_o - WALL, lip_o, SEAM["s"] - SEAM["gap"] - 3.0, SEAM["s"] + SEAM["lip"])
-    lo = lo + (_tube_yaw(lip_o - WALL, R - 0.3, SEAM["s"] - SEAM["gap"] - 3.0, SEAM["s"] - SEAM["gap"] - 1.2) ^ o_mf)
+    # inside: the flange (a flat ring from the lip out to the skin all round, under the slit) and the lip on it
+    s_seam, lip_o = SEAM["s"] - SEAM["gap"], SEAM["lip_r"]
+    # one solid with one bore; no two faces lie on each other (coincident faces left closed voids): the lip starts inside the
+    # ring's thickness, the ring ends in the middle of the skin's wall
+    mid = _mf(K.Sweep(st or STATIONS, tilt_axis=SKIN_TILT, up=(0.0, 0.0, 1.0), u_ref=(1.0, 0.0, 0.0), cap=CAP, wall=WALL / 2.0).master()[1])
+    ring = _cyl_yaw(60.0, s_seam - 3.0, s_seam - 1.2) ^ mid
+    ring = ring + _cyl_yaw(lip_o, s_seam - 2.1, SEAM["s"] + SEAM["lip"])
+    lo = lo + (ring - _cyl_yaw(lip_o - WALL, s_seam - 4.0, SEAM["s"] + SEAM["lip"] + 1.0))
     sleeves = {"R_upper_arm_lower_cover": [], "R_fore_front_hard_cover": [], "R_fore_back_hard_cover": []}
     # each hard-cover half's well pad is clamped under its M3 head: a pressed 304 sleeve through the pad, head seat to pad
     # face (owner 2026-11-18 / M-d7rbjy: every clamped printed hole carries one; the one-piece cover had none, T-rvhrzk)
     for half, k in (("front", "front"), ("back", "rear")):
         d = design[k]; (x, z) = d["axis_xz"]
-        y0, y1 = sorted((float(d["seat_y"]), float(d["pad_face_y"])))
+        y0, y1 = sorted((float(d["seat_y"]), float(d["boss_face_y"])))      # seat to the pad face, which sits on the boss face
         ax, dv = np.array([x, 0.0, z]), np.array([0.0, 1.0, 0.0])
-        hard_halves[half] = hard_halves[half] - _boss(ax, dv, SLEEVE_M3[0] / 2.0, y0 - 0.01, y1 + 0.01)
-        sleeves[f"R_upper_arm_{half}_hard_cover"] = [_tube(ax, dv, y0, y1, *SLEEVE_M3)]
+        hard_halves[half] = hard_halves[half] - _boss(ax, dv, SLEEVE_M3_HARD[0] / 2.0, y0 - 0.01, y1 + 0.01)
+        sleeves[f"R_upper_arm_{half}_hard_cover"] = [_tube(ax, dv, y0, y1, *SLEEVE_M3_HARD)]
         facts[f"hard_{half}_sleeve_len_mm"] = round(y1 - y0, 3)
     for m in lower_mounts(body):
         ax = np.array([0.0, m["y"], m["z"]])
-        tab = _boss(ax, [1, 0, 0], 3.6, m["x_tab"][0], 200.0) ^ o_mf
+        tab = _boss(ax, [1, 0, 0], LOWER_PAD["pad_r"], m["x_tab"][0], 200.0) ^ o_mf
         lo = lo + tab
-        lo = lo - _boss(ax, [1, 0, 0], m["head_r"] + 0.45, m["x_head"], 200.0) - _boss(ax, [1, 0, 0], SLEEVE_PA2[0] / 2.0, m["x_tab"][0] - 1.0, m["x_head"] + 0.01)
+        lo = lo - _boss(ax, [1, 0, 0], max(m["head_r"] + 0.45, LOWER_PAD["tool_r"]), m["x_head"], 200.0) - _boss(ax, [1, 0, 0], SLEEVE_PA2[0] / 2.0, m["x_tab"][0] - 1.0, m["x_head"] + 0.01)
         sleeves["R_upper_arm_lower_cover"].append(_tube(ax, np.array([1.0, 0.0, 0.0]), m["sleeve_x"][0], m["sleeve_x"][1], *SLEEVE_PA2))
     facts["lower_mounts"] = lower_mounts(body)
     # 3. forearm: the lower sector and the disc, split front / back, M3x8 bosses
@@ -345,7 +414,13 @@ def build(body, st=None):
             if not k.startswith(half):
                 continue
             ax = np.array([m["x"], 0.0, m["z"]]); d = np.array([0.0, m["h"], 0.0])
-            boss = _boss(ax, d, 4.5, m["h"] * (m["face"]) + 0.1, 80.0) ^ o_mf
+            # each half prints on its split face, so the boss hangs from the skin toward the bed and its flat end on the stage 4
+            # pad floated (47.6 mm2 ceiling). FORE_CHAMFER narrows the end at 40 deg from the print axis to a 1.25 mm ring
+            # round the sleeve bore (two lines: a tip inside the bore left sub-line slivers); the pressed sleeve still runs to
+            # the pad face and carries the clamp
+            t0, (tip_r, ch) = m["h"] * m["face"] + 0.1, FORE_CHAMFER
+            cone = SS._cone_y(m["x"], m["z"], m["h"] * t0, m["h"] * (t0 + ch), tip_r, tip_r + ch * np.tan(np.radians(40.0)))
+            boss = (_boss(ax, d, 4.5, t0, 80.0) ^ (cone + _boss(ax, d, 5.0, t0 + ch - 0.01, 80.0))) ^ o_mf
             part = part + boss
             part = part - _boss(ax, d, 3.25, m["h"] * m["seat"], 80.0) - _boss(ax, d, SLEEVE_M3[0] / 2.0, m["h"] * m["face"] - 1.0, m["h"] * m["seat"] + 0.01)
             sleeves[f"R_fore_{half}_hard_cover"].append(_tube(ax, d, m["h"] * m["face"], m["h"] * m["seat"], *SLEEVE_M3))
@@ -447,13 +522,30 @@ def apply():
                               f"(through washer, the {LOWER_TAB:g} mm cover tab and its sleeve)",
                      arm_shell=dict(me, replaces=old["name"], note=f"{LOWER_TAB} mm cover tab with a pressed sleeve under the head"))
             rows.append(r)
+    # the green U cover-mount screws (shoulder_shells rows): the same M3x8 / M3x6, head on the shop-sleeve seat (hard_design)
+    sys.path.insert(0, str(ROOT / "robot/body/fastening"))
+    import screw_plan as SP
+    for k, d in hard_design().items():
+        pl = SS.screw_plan(k, d)
+        sm = SP.screw_mesh(pl)
+        for s in ("R_", "L_"):
+            nm = f"{s}upper_arm_shell_{k}_M3x{SS.MOUNTS[k]['screw']}"
+            m = sm if s == "R_" else _mirror(sm)
+            old = P.pop(nm)
+            r = {kk: v for kk, v in old.items() if kk not in ("mesh", "mesh_sha256", "bounds_mm", "volume_mm3", "mass_kg")}
+            r.update(**_save(nm, m), mass_kg=round(float(m.volume) * STEEL_KG_MM3, 7),
+                     screw_plan=dict(old["screw_plan"], stack_mm=round(pl["stack_mm"], 3), nut_engaged_mm=d["nut_engaged_mm"],
+                                     thread_past_nut_mm=d["thread_past_nut_mm"]),
+                     arm_shell=dict(me, note=f"head seat moved {d['seat_y'] - d['seat_y_source']:+.3f} mm along y (R) onto the "
+                                             f"{HARD_SLEEVE_L[k]:g} mm shop sleeve"))
+            rows.append(r)
     # sleeve sets
     for n, link in SLEEVE_LINK.items():
         sm = meshes[n + "_steel_sleeves"]
         for s in ("R_", "L_"):
             nm = n.replace("R_", s, 1) + "_steel_sleeves"
             ms = sm if s == "R_" else _mirror(sm)
-            od, bore = SLEEVE_PA2 if n == "R_upper_arm_lower_cover" else SLEEVE_M3
+            od, bore = SLEEVE_PA2 if n == "R_upper_arm_lower_cover" else SLEEVE_M3_HARD if "_hard_cover" in n and "upper_arm" in n else SLEEVE_M3
             rows.append(dict(name=nm, owning_link=link.replace("R_", s, 1), role="compression_limit_sleeves", **_save(nm, ms),
                              mass_kg=round(float(ms.volume) * STEEL_KG_MM3, 6), color=[215, 222, 230, 255],
                              mass_basis="304 SS sleeves, mesh volume x 7.85 g/cm3",
@@ -464,7 +556,7 @@ def apply():
     src_sha = SC._sha(SOURCE)
     rep = dict(idle_task="T-tph7xb", decision="M-eb6cxz", stations=[dict(zip(("name", "centre") + COLS[3:], s)) for s in STATIONS],
                cap=CAP, seam=SEAM, elbow=ELB, fore_split=FORE_SPLIT, wall_mm=WALL, gap_mm=GAP, run_clear_mm=RUN_CLEAR,
-               lower_tab_mm=LOWER_TAB, lower_screw=LOWER_SCREW, sleeves=dict(pa2=SLEEVE_PA2, m3=SLEEVE_M3),
+               lower_tab_mm=LOWER_TAB, lower_screw=LOWER_SCREW, sleeves=dict(pa2=SLEEVE_PA2, m3=SLEEVE_M3, m3_hard=SLEEVE_M3_HARD, hard_len=HARD_SLEEVE_L),
                margins=margins, facts=facts, smoothness=spine_smoothness(), growth_vs_today=growth(src, outer))
     man["arm_shell"] = dict(me, input_manifest=SC._rel(SOURCE), input_manifest_sha256=src_sha, report=SC._rel(REPORT),
                             replaced_screws=[r["arm_shell"]["replaces"] for r in rows if "replaces" in r["arm_shell"]])
@@ -518,7 +610,7 @@ CAMS = (("owner camera (front + outside, 49 deg above)",) + tuple(SS.OWNER_CAM),
 def _cls(n, p):
     if p.get("role") == "body_shell" and not n.endswith("_nut"):
         return "cover" if n in OUT_COVERS else "shell"
-    if ("_M3x8_" in n and n.startswith("R_fore_")) or n.startswith("upper__R_elbow_case_PA2x") or ("upper_arm_shell_" in n and "_M3x" in n):
+    if FORE_SCREW.match(n) or n.startswith("upper__R_elbow_case_PA2x") or ("upper_arm_shell_" in n and "_M3x" in n):
         return "screw"
     if n.startswith("R_palm") or "_hand" in n:
         return "hand"
@@ -654,10 +746,10 @@ def fit_rim():
     """Re-place the cut-in on this hood (shoulder_shells.fit_rim: least skin open, the swept blue U stem inside with
     margin, the green U enclosure outside); prints RIM to paste above."""
     body = F.Body(json.loads(CANDIDATE.read_text()))
-    design = SS.mount_design(F.Body(json.loads(SC.MANIFEST.read_text())).mesh("R_upper_arm_hard_cover"))
+    design = hard_design()
     outer, inner = master()
     hard = (_mf(outer) - _mf(inner)).trim_by_plane(YAW.tolist(), float(SEAM["s"]))
-    hard = SS.add_wells(hard, outer, design)
+    hard = SS.add_wells(hard, outer, design, **HARD_WELL)
     sweep = SS.blue_roll_sweep(body, step=1.0, n=12000)
     rim, st = SS.fit_rim(body, _tm(hard), design, sweep, m_set=(8.0, 12.0, 16.0))
     print("RIM =", rim, json.dumps(st))

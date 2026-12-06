@@ -47,7 +47,10 @@ joints:
     library''s chest beat asks -72.'
   decision: 'owner 2026-11-28 (T-rvhrzk questionnaire): -70 .. +70, using the room the CAD has (was +-60)'
   origin_mm: {R_shoulder_yaw: [127.0, -10.0, 306.0], L_shoulder_yaw: [-127.0, -10.0, 306.0]}
-  axis: {R_shoulder_yaw: [-0.2236068, -0.1490712, 0.96308682], L_shoulder_yaw: [-0.2236068, 0.1490712, -0.96308682]}
+  # the yaw servo's output axis (STS3250 STEP placed on the body's yaw case, T-rvhrzk 2026-11-28): the old declared axis
+  # (-0.2236, -0.1491, 0.9631) ran 9.3 deg off the shaft the upper arm actually turns on, so its horn swept 87 mm3 through
+  # the case at -70; the axis passes through the declared origin (0.002 mm)
+  axis: {R_shoulder_yaw: [-0.164399, 0.0, 0.986394], L_shoulder_yaw: [-0.164399, 0.0, -0.986394]}
 - match: [R_elbow, L_elbow]
   range_deg: [0.0, 95.0]
   doc: Elbow flexion.

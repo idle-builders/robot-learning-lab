@@ -46,8 +46,6 @@ parts:
     - -0.164399
     - 0.0
     - 0.986394
-    material_alternatives:
-    - Bambu PETG-CF
     up_source: 'designed (robot/body/arm/shoulder_clevis.py): the green U is printed on its plate bottom (yaw-saddle plane), up = the yaw-local
       normal, 9.5 deg off +z; layer_normal_axes z = the nearest axis, used by the FEM because up is not along an axis'
   loadpath_slices:
@@ -71,7 +69,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    - Bambu PETG-CF
     regions:
     - material: Steel 304 sleeve
       where:
@@ -84,8 +81,8 @@ parts:
         holes:
           of: R_shoulder_roll_to_yaw_combined_steel_sleeves
           mate:
-          - upper__R_roll_C047_case
-          gap_mm: 2.0
+          - upper__R_roll_STS3250_case
+          gap_mm: 2.5
           r_max_mm: 5.0
           rim_mm: 2.0
           axis_within_deg:
@@ -98,7 +95,7 @@ parts:
       holes:
         of: R_shoulder_roll_to_yaw_combined_steel_sleeves
         mate:
-        - upper__R_yaw_C047_case
+        - upper__R_yaw_STS3250_case
         gap_mm: 2.0
         r_max_mm: 5.0
         rim_mm: 2.0
@@ -275,7 +272,6 @@ parts:
           the -y arm rests on, so gap 2.0 caught only the +y pair (review 2026-11-22).'
         materials:
         - Bambu PAHT-CF
-        - Bambu PETG-CF
         mesh_h_mm: 1.2
         convergence:
           manifest: 'artifacts/robot/body/arm/shoulder-clevis/assembly-parts-shoulder-u.json (stiffened green: 7.0 / 6.0 mm arms, plate to the
@@ -298,7 +294,7 @@ parts:
             holes:
               of: R_shoulder_roll_to_yaw_combined_steel_sleeves
               mate:
-              - upper__R_roll_C047_case
+              - upper__R_roll_STS3250_case
               gap_mm: 3.0
               r_max_mm: 5.0
               rim_mm: 2.0
@@ -322,65 +318,70 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.5x2.4x3
-    name: 304 steel compression sleeve 3.5 x 2.4 x 3 mm (outer x inner x length)
+  - line: sleeve:3x2.1x1.5
+    name: 304 steel compression sleeve 3 x 2.1 x 1.5 mm (outer x inner x length); yaw clamp
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.5
-      inner_dia_mm: 2.4
-      length_mm: 3.0
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:3.6x2.2x7.95
-    name: 304 steel compression sleeve 3.6 x 2.2 x 7.95 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
-      length_mm: 7.95
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:3.6x2.2x8.15
-    name: 304 steel compression sleeve 3.6 x 2.2 x 8.15 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
-      length_mm: 8.15
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:4.5x3.2x2.5
-    name: 304 steel compression sleeve 4.5 x 3.2 x 2.5 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 2.5
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:4.5x3.2x1.5
-    name: 304 steel compression sleeve 4.5 x 3.2 x 1.5 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3
+      inner_dia_mm: 2.1
       length_mm: 1.5
-    supplier: unknown
+    supplier: eBay.de (listing 356750362408)
+    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
+    part_number: unknown
+  - line: sleeve:3x2.1x6.5
+    name: 304 steel compression sleeve 3 x 2.1 x 6.5 mm (outer x inner x length); +y roll case
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3
+      inner_dia_mm: 2.1
+      length_mm: 6.5
+    supplier: eBay.de (listing 356750362408)
+    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
+    part_number: unknown
+  - line: sleeve:3x2.1x4
+    name: 304 steel compression sleeve 3 x 2.1 x 4.0 mm (outer x inner x length); -y roll case
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3
+      inner_dia_mm: 2.1
+      length_mm: 4
+    supplier: eBay.de (listing 356750362408)
+    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
+    part_number: unknown
+  - line: sleeve:4.5x3.1x2.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 2.5
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
+    part_number: unknown
+  - line: sleeve:4.5x3.1x1.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 1.5
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
   section: Shoulder
 - match: L_shoulder_roll_to_yaw_combined
@@ -396,8 +397,6 @@ parts:
     - 0.0
     - 0.986394
     material: Bambu PAHT-CF
-    material_alternatives:
-    - Bambu PETG-CF
     seeded: 'up from manifest print_orientation ''XZ Roll-Horn Flange Bed (layer normal Y)''; chosen by bed contact, then least overhang (bed
       mm2, overhang>45deg mm2) {''+y'': (20.3, 867.3), ''-y'': (20.3, 870.0)}; SIGN AMBIGUOUS; material from manifest text ''Bambu PAHT-CF / PA12-CF
       (1.22 g/cm3) or PETG-CF (1.25 g/cm3)'''
@@ -412,7 +411,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    - Bambu PETG-CF
     regions:
     - material: Steel 304 sleeve
       where:
@@ -425,8 +423,8 @@ parts:
         holes:
           of: L_shoulder_roll_to_yaw_combined_steel_sleeves
           mate:
-          - upper__L_roll_C047_case
-          gap_mm: 2.0
+          - upper__L_roll_STS3250_case
+          gap_mm: 2.5
           r_max_mm: 5.0
           rim_mm: 2.0
           axis_within_deg:
@@ -439,7 +437,7 @@ parts:
       holes:
         of: L_shoulder_roll_to_yaw_combined_steel_sleeves
         mate:
-        - upper__L_yaw_C047_case
+        - upper__L_yaw_STS3250_case
         gap_mm: 2.0
         r_max_mm: 5.0
         rim_mm: 2.0
@@ -603,7 +601,6 @@ parts:
           the -y arm rests on, so gap 2.0 caught only the +y pair (review 2026-11-22).'
         materials:
         - Bambu PAHT-CF
-        - Bambu PETG-CF
         mesh_h_mm: 1.2
         convergence:
           manifest: 'artifacts/robot/body/arm/shoulder-clevis/assembly-parts-shoulder-u.json (stiffened green: 7.0 / 6.0 mm arms, plate to the
@@ -626,7 +623,7 @@ parts:
             holes:
               of: L_shoulder_roll_to_yaw_combined_steel_sleeves
               mate:
-              - upper__L_roll_C047_case
+              - upper__L_roll_STS3250_case
               gap_mm: 3.0
               r_max_mm: 5.0
               rim_mm: 2.0
@@ -650,65 +647,70 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.5x2.4x3
-    name: 304 steel compression sleeve 3.5 x 2.4 x 3 mm (outer x inner x length)
+  - line: sleeve:3x2.1x1.5
+    name: 304 steel compression sleeve 3 x 2.1 x 1.5 mm (outer x inner x length); yaw clamp
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.5
-      inner_dia_mm: 2.4
-      length_mm: 3.0
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:3.6x2.2x7.95
-    name: 304 steel compression sleeve 3.6 x 2.2 x 7.95 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
-      length_mm: 7.95
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:3.6x2.2x8.15
-    name: 304 steel compression sleeve 3.6 x 2.2 x 8.15 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
-      length_mm: 8.15
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:4.5x3.2x2.5
-    name: 304 steel compression sleeve 4.5 x 3.2 x 2.5 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 2.5
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:4.5x3.2x1.5
-    name: 304 steel compression sleeve 4.5 x 3.2 x 1.5 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3
+      inner_dia_mm: 2.1
       length_mm: 1.5
-    supplier: unknown
+    supplier: eBay.de (listing 356750362408)
+    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
+    part_number: unknown
+  - line: sleeve:3x2.1x6.5
+    name: 304 steel compression sleeve 3 x 2.1 x 6.5 mm (outer x inner x length); +y roll case
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3
+      inner_dia_mm: 2.1
+      length_mm: 6.5
+    supplier: eBay.de (listing 356750362408)
+    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
+    part_number: unknown
+  - line: sleeve:3x2.1x4
+    name: 304 steel compression sleeve 3 x 2.1 x 4.0 mm (outer x inner x length); -y roll case
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3
+      inner_dia_mm: 2.1
+      length_mm: 4
+    supplier: eBay.de (listing 356750362408)
+    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
+    part_number: unknown
+  - line: sleeve:4.5x3.1x2.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 2.5
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
+    part_number: unknown
+  - line: sleeve:4.5x3.1x1.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 1.5
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
   section: Shoulder
 - match:
@@ -786,10 +788,12 @@ assembly:
     part:
     - R_shoulder_roll_to_yaw_combined
     - R_shoulder_roll_to_yaw_combined_steel_sleeves
-    - upper__R_yaw_C047_case
+    - upper__R_yaw_STS3250_case
+    - upper__R_yaw_STS3250_shaft
+    - upper__R_yaw_STS3250_horn
     with:
     - R_shoulder_u_yaw_case_screw_*
-    - upper__R_yaw_case_washer*
+    - upper__R_yaw_central_rocker_M3x6
     - upper__R_yaw_case_spacer*
     direction:
     - -0.164
@@ -805,10 +809,12 @@ assembly:
     part:
     - L_shoulder_roll_to_yaw_combined
     - L_shoulder_roll_to_yaw_combined_steel_sleeves
-    - upper__L_yaw_C047_case
+    - upper__L_yaw_STS3250_case
+    - upper__L_yaw_STS3250_shaft
+    - upper__L_yaw_STS3250_horn
     with:
     - L_shoulder_u_yaw_case_screw_*
-    - upper__L_yaw_case_washer*
+    - upper__L_yaw_central_rocker_M3x6
     - upper__L_yaw_case_spacer*
     direction:
     - 0.164
@@ -830,59 +836,4 @@ defects:
   fix: 'Same as above: stretch the B-rep in build.py (BRepBuilderAPI_GTransform for the axial scale; a piecewise stretch needs a split, scale,
     fuse) and write native_step (medium).'
   effort: medium
-# Dashboard study of this builder (robot/body/bom/publish_body.py --study shoulder-shells-parametric --publish): the text is
-# moved verbatim from publish_shoulder_shells.py record() (T-zmmdkm, 2026-11-22); the owning session keeps it current.
-study:
-  study_id: shoulder-shells-parametric
-  title: Arm shell · one parametric surface from shoulder to wrist
-  workspace: Body
-  summary: The whole arm's covers as one continuous parametric surface (route D hood about the roll axis, arc blue U), cut into four covers
-    per arm; owner-approved 2026-11-24 (M-eb6cxz).
-  maturity: CAD with the shared checks (candidate, range sweep, screws, assembly, BOM); mesh-defined covers, nothing printed
-  observation: 'The arm is closed by one calm surface: superellipse sections (exponent 1.98-4.33) on natural cubic splines along a 224.6 mm
-    spine (min bend radius 32.8 mm), with route D''s hood about the shoulder roll axis over the arc-shaped blue U and a small cut-in for its
-    hub. Analytic seams cut it into the upper-arm hard cover (roll link), the upper-arm lower cover (yaw seam to elbow), and forearm front /
-    back covers, R and L mirrored. The lower cover hangs on a tab under the two elbow-case screws (now PA2x10, a pressed 3.6 / 2.2 sleeve
-    under each head); each forearm cover boss carries a pressed 4.5 / 3.2 sleeve under its M3x8 head. The torso shells keep the round
-    openings about the pitch axis of the earlier shoulder-shells pass.'
-  measurements: 'Covers per side: 20073 / 6851 / 4900 / 6532 mm3 (upper hard / lower / forearm front / back), 48.0 g PETG-CF. Range sweep
-    inside the declared ranges: pitch -60..150, yaw -60..60 and elbow 0..95 without contact; roll: first contact at the -15 end, lower cover
-    x back shell 12.5 mm3 and x front shell 5.3 mm3. Library poses (arm 14 corners): closest own-limb approaches 1.41 mm (blue U x upper
-    cover, roll -15), 1.49 mm (forearm front cover x lower cover, elbow 95), 1.50 mm (upper x lower cover); standing overlap lower cover x
-    upper-arm connector 0.91 mm3. Elbow-case PA2x10 engage 3.3 mm of the 3.0 mm reference. Margins of the build (arm_shell.py report):
-    hood to the arc U sweep -0.0 mm on 2 of 20028 points.'
-  limitations: 'Roll -15 end: the lower cover touches the torso shells (12.5 + 5.3 mm3). Corner pose pitch 150 / roll -15 / yaw -60 /
-    elbow 95 puts the forearm front cover into the head (head carrier 103 mm3, compute board 87, microphone 71): a hand-in-head pose for
-    the controller''s self-collision limits. Assembly: the seeded straight insertion of the upper-arm hard cover meets the green U (2466
-    mm3 along the path, first contact 46 mm out) and of the lower cover the upper-arm connector (880 mm3): the order / direction of these
-    two covers is open. The forearm connector''s own M3 holes carry no sleeve. No print direction chosen for the covers (print checks not
-    run on them); mesh-only covers (B-rep audit and hole checks not run). The elbow crook window stays open (owner did not ask to close it).'
-  scope:
-    definitions:
-    - shoulder-shells
-    - arm-shell
-  statements:
-  - text: Idle T-tph7xb
-  - text: 'owner 2026-11-24 (M-eb6cxz): "well done that is a beautiful design" (candidate arm-shell-3)'
-  - text: 'owner decisions 2026-11-22 / 23: cover over the green U, gentle parametric functions, route D top with a small cut-in, one
-      continuous calm arm (M-mt72k3, M-ad69hc, M-f5gs7k)'
-  evidence:
-  - label: Arm shell build report (stations, seams, margins, smoothness, growth)
-    path: artifacts/robot/body/arm/arm-shell/report.json
-  - label: Shape parameters (STATIONS, CAP, SEAM, ELB, FORE_SPLIT, WALL, RUN_CLEAR)
-    path: robot/body/arm/arm_shell.py
-  - label: Shoulder shells build report (torso openings)
-    path: artifacts/robot/body/arm/shoulder-clevis/shells/report.json
-  renders:
-  - label: arm shell standing
-    path: artifacts/robot/body/arm/arm-shell/renders/arm-shell-standing.png
-  - label: arm shell range ends
-    path: artifacts/robot/body/arm/arm-shell/renders/arm-shell-range-ends.png
-  - label: arm shell full body
-    path: artifacts/robot/body/arm/arm-shell/renders/arm-shell-full-body.png
-  - label: arm shell open area
-    path: artifacts/robot/body/arm/arm-shell/renders/arm-shell-open-area.png
-  cad:
-    label: Complete body with the parametric arm shell
-    show_shells: true
-    motion_note: Joint sliders are inspection commands over the declared ranges, not qualified travel.
+# Dashboard: the covers are part of the one arm study (study ape0-arm, robot/body/arm/shoulder_clevis.bom.yaml; owner 2026-12-05).

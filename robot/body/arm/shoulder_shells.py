@@ -71,8 +71,10 @@ TORSO_SHELLS = ("center_front_shell", "center_back_shell")
 WALL = 0.9                 # cover wall along the surface normal (today's cover: 0.84-0.98, median 0.89)
 GAP = 1.75                 # cover inner wall to the green U, its sleeves and screws
 BLUE_CLEAR = 3.0           # blue U to every cut face, over the joint range
-YAW_AXIS = np.array([-0.2236068, -0.1490712, 0.96308682])
-BOTTOM_S = 246.75          # today's elbow cut, kept: the cover is the part with p . YAW_AXIS >= BOTTOM_S
+YAW_AXIS = np.array([-0.164399, 0.0, 0.986394])   # the declared R_shoulder_yaw axis (build_arm_connectors.bom.yaml)
+# the elbow cut: the cover is the part with p . YAW_AXIS >= BOTTOM_S, half the cap gap above the plane where the lower cover's
+# yaw-normal cut crosses the yaw axis (ape-proportions CAP_CUT_Z 285, CAP_GAP 1.5): 260.418 (246.75 on the old axis)
+BOTTOM_S = 260.418
 
 # Outer skin: per height z a ring |dx / a|^n + |dy / b|^n = 1 about (cx, cy), a = a_out (dx > 0, outboard) or a_in, b = b_back
 # (dy > 0) or b_front, n = n_back (dy > 0) or n_front; with n > 2 the four quarters meet with matching tangent and zero
@@ -344,15 +346,30 @@ def _cyl_y(x, z, y0, y1, r, n=72):
     return _mf(trimesh.creation.cylinder(radius=r, segment=[[x, y0, z], [x, y1, z]], sections=n))
 
 
-def add_wells(shell, outer, design):
+def _cone_y(x, z, y0, y1, r0, r1, n=72):
+    """Frustum along y: radius r0 at y0 to r1 at y1."""
+    a = np.radians(np.arange(n) * 360.0 / n)
+    ring = lambda y, r: np.c_[x + r * np.cos(a), np.full(n, y), z + r * np.sin(a)]  # noqa: E731
+    return _mf(trimesh.convex.convex_hull(np.r_[ring(y0, r0), ring(y1, r1)]))
+
+
+def add_wells(shell, outer, design, tube_r=WELL_R[1], on_boss=False, chamfer_r=None, recess_r=None):
     """Screw wells at the mount axes (R): a tube r 4.75 from the pad face out to the skin, recess r 3.25 from the seat
-    outward, M3 clearance through the pad (pad thickness = |seat - pad face|, as today's cover)."""
+    outward, M3 clearance through the pad (pad thickness = |seat - pad face|, as today's cover).
+    tube_r: tube radius; on_boss: the pad face on the green U boss face (boss_face_y) instead of the cover's pad face;
+    chamfer_r: the flat pad face's radius, the tube widening from it to tube_r at 45 deg away from the pad (a chamfer
+    under the tube when the pad face looks down in the print); recess_r: {mount: recess radius} for wells whose recess
+    differs from WELL_R[0] (e.g. one that lets the press tool's tip reach the sleeve)."""
     o = _mf(outer)
-    for d in design.values():
+    for k, d in design.items():
         (x, z), h = d["axis_xz"], d["head_side"]
-        pad, seat = d["pad_face_y"], d["seat_y"]
-        shell = shell + (_cyl_y(x, z, pad, pad + h * 40.0, WELL_R[1]) ^ o)
-        shell = shell - _cyl_y(x, z, seat, seat + h * 40.0, WELL_R[0]) - _cyl_y(x, z, pad - h * 2.0, seat + h * 40.0, WELL_HOLE_R)
+        pad, seat = (d["boss_face_y"] if on_boss else d["pad_face_y"]), d["seat_y"]
+        if chamfer_r is None:
+            shell = shell + (_cyl_y(x, z, pad, pad + h * 40.0, tube_r) ^ o)
+        else:
+            c = tube_r - chamfer_r
+            shell = shell + ((_cone_y(x, z, pad, pad + h * c, chamfer_r, tube_r) + _cyl_y(x, z, pad + h * c, pad + h * 40.0, tube_r)) ^ o)
+        shell = shell - _cyl_y(x, z, seat, seat + h * 40.0, (recess_r or {}).get(k, WELL_R[0])) - _cyl_y(x, z, pad - h * 2.0, seat + h * 40.0, WELL_HOLE_R)
     return shell
 
 
@@ -623,7 +640,7 @@ def blue_roll_sweep(body, step=1.0, n=25000, names=None):
 
 def enclosed_static(body, design):
     """Roll-link points the cover keeps inside with GAP + WALL: the green U set (requirement) and the roll servo case."""
-    return np.vstack([requirement(body, design), _pts(body, ["upper__R_roll_C047_case"], n=30000)])
+    return np.vstack([requirement(body, design), _pts(body, ["upper__R_roll_STS3250_case"], n=30000)])
 
 
 def _thin(P, cell=0.8):
@@ -891,30 +908,29 @@ def fit_all():
     print("TORSO_SLOPE = dict(" + ", ".join(f"{k}={v}" for k, v in ts.items()) + ")")
 
 
-# ---------------------------------------------------------------------------------------------- cover mount (B-rep)
-# The cover keeps its two screw wells (inward tubes r 3.25..4.75 ending in a flat pad with an M3 clearance hole, made
-# for the old stage-2 posts); a boss on the green U meets each pad. R frame (body mm); L = mirror x, as the build.
+# ---------------------------------------------------------------------------------------------- cover mount
+# The cover keeps its two screw wells (inward tubes r 3.25..4.75 ending in a flat pad with an M3 clearance hole); the green U
+# meets each pad (shoulder_clevis.build_stage2 builds the U with these mounts, rounded by construction: the front pad on the
+# -y arm, the rear boss at the +y arm's corner). R frame (body mm); L = mirror x, as the build.
 #   axis: (x, z) of the well (along y); head: side of the screw head (-1 face / -y, +1 back / +y)
 #   sleeve: pressed 304 sleeve length from the pad face (the clamp: head - cover pad - sleeve - nut)
-#   back: boss end away from the pad; chamfer: 45 deg underside where the boss overhangs the arm (print up ~ +z)
-#   bore_slot: the screw bore behind the nut runs out of the arm's top edge (front: a 0.004 mm skin), so it is
-#   opened to +z like the nut slot
+#   back: boss end away from the pad (rear: the boss's back face; the yaw-screw driver channel passes behind it)
 #   slot: nut insertion direction in (x, z), default +z; rear tilted 15 deg toward +x: straight up the slot passes 0.25 mm
-#   from the +y arm's M2 sleeve bore, straight along +x it cuts the yaw-screw counterbore (sleeve support 82 -> 60 %)
-#   pocket_extra: pocket depth past the nut (default 0.2); rear 0.6 so the pocket opens cleanly into the yaw-screw
-#   driver channel (r 2.25 at x ~133.4) instead of leaving a 0.08 mm membrane against it
+#   from the +y arm's M2 sleeve bore, straight along +x it cuts the yaw-screw counterbore
+#   the screw tip past a pocket gets its own closed bore (front)
+#   inset: the pad, seat and boss back moved this far toward the green U from the source cover's well (owner 2026-12-04: slimmer upper
+#   cover from the side; the green U's side arms 2 mm thinner): front 1.5 keeps 1.35 mm of wall between the nut pocket and
+#   the -y arm's inner face over the roll case; rear none (2.0 put its nut pocket through to the +y arm's inner face, and the
+#   back of the cover is held by the yaw case and the hood, not by the green U)
 NUT = dict(s=5.5, m=2.4, clear=0.15, depth_clear=0.2)    # ISO 4032 M3; pocket: flats along the slot walls
 NUT_HW = NUT["s"] / 2 + NUT["clear"]
 MOUNTS = {
-    "front": dict(axis=(116.5, 336.5), head=-1, sleeve=2.5, screw=8, back=-16.9, chamfer=True, bore_slot=True),
-    "rear": dict(axis=(130.5, 329.8), head=+1, sleeve=1.5, screw=6, back=25.3, chamfer=False, bore_slot=False, pocket_extra=0.6,
+    "front": dict(axis=(116.5, 336.5), head=-1, sleeve=2.5, screw=8, back=-16.9, inset=1.5),
+    "rear": dict(axis=(130.5, 329.8), head=+1, sleeve=1.5, screw=6, back=25.3, pocket_extra=0.7,
                  slot=(0.258819, 0.965926)),
 }
 BOSS_R = 4.5                  # boss radius = the well's flat pad (r 4.75) less 0.25
 PAD_GAP = 0.05                # boss face to pad face
-PAD_KEEP_R = 5.5              # no static clearance cut of the cover inside this radius of a mount axis (the pads)
-SCREW_BORE_R = 1.7            # M3 clearance behind the nut
-SLOT_TOP = 2.0                # boss top over the nut slot (above the axis): slot walls >= 1.15 mm wide (0.62 mm line)
 HEAD = "ISO 7380-1"           # button head as the old cover screws, seated in the well
 
 
@@ -938,92 +954,25 @@ def pad_faces(cover, x, z, head):
     return pad, seat, dict(pad_spread=float(np.ptp(out["pad"][:, 0])), seat_spread=float(np.ptp(out["seat"][:, 1])))
 
 
-def _ccw(pts):
-    """Counter-clockwise order (build123d extrudes along the face normal, which flips for a clockwise outline)."""
-    a = np.asarray(pts, float)
-    area = 0.5 * float(np.sum(a[:, 0] * np.roll(a[:, 1], -1) - np.roll(a[:, 0], -1) * a[:, 1]))
-    return [tuple(map(float, q)) for q in (a if area > 0 else a[::-1])]
-
-
-def _prism_y(pts_xz, y0, y1):
-    """Prism of a polygon (x, z) between y0 < y1."""
-    from build123d import Polygon, extrude
-    s = extrude(Polygon(*_ccw(pts_xz), align=None), amount=y1 - y0)
-    T = np.eye(4); T[:3, :3] = [[1, 0, 0], [0, 0, -1], [0, 1, 0]]; T[1, 3] = y1
-    return SC.transformed(s, T)
-
-
-def _prism_x(pts_yz, x0, x1):
-    from build123d import Polygon, extrude
-    s = extrude(Polygon(*_ccw(pts_yz), align=None), amount=x1 - x0)
-    T = np.eye(4); T[:3, :3] = [[0, 0, 1], [1, 0, 0], [0, 1, 0]]; T[0, 3] = x0
-    return SC.transformed(s, T)
-
-
 def mount_design(cover):
     """Per mount: the pad / seat from the cover, the boss, sleeve, nut and screw positions (R frame)."""
     out = {}
     for k, m in MOUNTS.items():
         (x, z), h = m["axis"], m["head"]
         pad, seat, spread = pad_faces(cover, x, z, h)
+        pad, seat = pad - h * m.get("inset", 0.0), seat - h * m.get("inset", 0.0)
         face = pad - h * PAD_GAP
         s_end = face - h * m["sleeve"]                       # sleeve end = nut seat
         n_far = s_end - h * (NUT["m"] + m.get("pocket_extra", NUT["depth_clear"]))  # pocket far face
         nut_far = s_end - h * NUT["m"]
         tip = seat - h * m["screw"]
         out[k] = dict(axis_xz=[x, z], head_side=h, pad_face_y=round(pad, 3), seat_y=round(seat, 3), cover_pad_mm=round(abs(seat - pad), 3),
-                      boss_face_y=round(face, 3), boss_back_y=m["back"], boss_r=BOSS_R, sleeve_y=[round(face, 3), round(s_end, 3)],
+                      boss_face_y=round(face, 3), boss_back_y=round(m["back"] - h * m.get("inset", 0.0), 3), boss_r=BOSS_R, sleeve_y=[round(face, 3), round(s_end, 3)],
                       sleeve_len=m["sleeve"], nut_y=[round(s_end, 3), round(nut_far, 3)], pocket_y=[round(s_end, 3), round(n_far, 3)],
                       screw=f"{HEAD} M3x{m['screw']}", screw_tip_y=round(tip, 3),
                       thread_past_nut_mm=round((nut_far - tip) * h, 3), nut_engaged_mm=round(min(NUT["m"], (s_end - tip) * h - 0.5), 3),
                       stack_head_to_nut_mm=round(abs(seat - nut_far), 3), pad_ray_spread_mm=spread)
     return out
-
-
-def build_mounts(design):
-    """Green U (R, from the build output) with the two bosses, sleeve bores, nut pockets and screw bores; the 2 new
-    sleeves. Returns (part, [sleeve solids])."""
-    from build123d import import_step
-    cad = json.loads((SC.OUT / "cad-manifest.json").read_text())["parts"]
-    green = SC.largest(import_step(str(ROOT / cad[SC.S2]["native_step"])))
-    add, cut, sleeves = [], [], []
-    for k, d in design.items():
-        (x, z), h, m = d["axis_xz"], d["head_side"], MOUNTS[k]
-        face, back = d["boss_face_y"], m["back"]
-        y0, y1 = sorted((face, back))
-        boss = SC._bool("fuse", SC.occ_cyl((x, y0, z), (x, y1, z), BOSS_R), [SC.occ_box(x - BOSS_R, x + BOSS_R, y0, y1, z - 14.0, z)])
-        if m["chamfer"]:          # underside: z_bottom = z - R at the pad face, falling 45 deg toward the back
-            zb = z - BOSS_R
-            yf, yb = face + h * 1.0, face - h * 16.0
-            tri = [(yf, zb + 1.0), (yb, zb - 16.0), (yb, z - 40.0), (yf, z - 40.0)]
-            boss = SC._bool("cut", SC.largest(boss), [_prism_x(tri, x - BOSS_R - 1, x + BOSS_R + 1)])
-        else:
-            boss = SC._bool("cut", SC.largest(boss), [SC.occ_box(x - 9, x + 9, y0 - 1, y1 + 1, z - 40.0, z - BOSS_R)])
-        # over the nut slot the round boss top would leave knife-edged slot walls: flat top at z + SLOT_TOP
-        s_end, back_ = d["sleeve_y"][1], m["back"]
-        ya, yb = sorted((s_end, back_ - h * 0.5))
-        boss = SC._bool("cut", SC.largest(boss), [SC.occ_box(x - BOSS_R - 1, x + BOSS_R + 1, ya, yb, z + m.get("slot_top", SLOT_TOP), z + 20.0)])
-        add.append(SC.largest(boss))
-        # green material beyond the pad face (the plate at the rear reaches 0.16 mm into the cover's pad)
-        cut.append(SC.occ_cyl((x, face, z), (x, face + h * 4.0, z), PAD_KEEP_R))
-        # ... and run that trim out through the plate's bottom edge (a disc alone leaves a 0.06 mm lip under it)
-        cut.append(SC.occ_box(x - PAD_KEEP_R, x + PAD_KEEP_R, face, face + h * 4.0, z - 20.0, z))
-        s0, s1 = d["sleeve_y"]
-        cut.append(SC.occ_cyl((x, s0 + h * 0.5, z), (x, s1, z), SC.M3_SLEEVE[0]))
-        p0, p1 = d["pocket_y"]
-        hw, e = NUT["s"] / 2 + NUT["clear"], (NUT["s"] / np.sqrt(3) + NUT["clear"] / np.cos(np.pi / 6))
-        su = np.array(m.get("slot", (0.0, 1.0)), float)          # slot direction in (x, z); flats face across it
-        sv = np.array([-su[1], su[0]])
-        prof = [tuple(np.array([x, z]) + u * su + v * sv) for u, v in ((-e, 0.0), (-e / 2, -hw), (20.0, -hw), (20.0, hw), (-e / 2, hw))]
-        a, b = sorted((p0, p1))
-        cut.append(_prism_y(prof, a, b))
-        cut.append(SC.occ_cyl((x, p1 + h * 0.01, z), (x, d["screw_tip_y"] - h * 0.5, z), SCREW_BORE_R))
-        if m["bore_slot"]:
-            a2, b2 = sorted((p1 + h * 0.01, d["screw_tip_y"] - h * 0.5))
-            cut.append(SC.occ_box(x - SCREW_BORE_R, x + SCREW_BORE_R, a2, b2, z, z + 20.0))
-        sleeves.append(SC.sleeve((x, s1, z), (x, s0, z), *SC.M3_SLEEVE))
-    part = SC.largest(SC._bool("cut", SC.largest(SC._bool("fuse", green, add)), cut))
-    return part, sleeves
 
 
 def nut_mesh(x, z, y_near, y_far, slot=(0.0, 1.0)):
@@ -1148,23 +1097,8 @@ def apply():
     design = mount_design(src.mesh("R_upper_arm_hard_cover"))
     rep["mounts"] = design
     print("mounts:", json.dumps(design), flush=True)
-    part, new_sl = build_mounts(design)
-    cad = json.loads((SC.OUT / "cad-manifest.json").read_text())["parts"]
-    old_sl = import_step(str(ROOT / cad[SC.S2 + "_steel_sleeves"]["native_step"])).solids()
-    print(f"green U with mounts: {part.volume:.0f} mm3 (was {cad[SC.S2]['volume_mm3']}), valid {part.is_valid} ({time.time() - t0:.0f} s)", flush=True)
-    for s, f in (("R_", lambda x: x), ("L_", SC.mirror_x)):
-        nm = _side(SC.S2, s); r = _export(nm, [f(part)]); mat, rho = SC._density(nm)
-        q = P[nm]; q.update(r, mass_kg=round(r["volume_mm3"] * rho * 1e-6, 6),
-                            mass_basis=f"native STEP volume x {rho} g/cm3 ({mat}, part setting material)",
-                            shoulder_shells="green U of the build + 2 cover-mount bosses (sleeve bore, captive M3 nut slot), shoulder_shells.py")
-        q.pop("native_validity", None)
-        nm2 = nm + "_steel_sleeves"
-        sls = [f(x) for x in (list(old_sl) if s == "R_" else [])] + [f(x) for x in new_sl]
-        if s == "L_":
-            sls = [x for x in import_step(str(ROOT / cad[nm2]["native_step"])).solids()] + [SC.mirror_x(x) for x in new_sl]
-        r = _export(nm2, sls)
-        P[nm2].update(r, mass_kg=round(r["volume_mm3"] * 7.93e-6, 7), mass_basis="304 SS sleeves, native STEP volume x 7.93 g/cm3",
-                      shoulder_shells=f"{len(sls) - 2} U sleeves of the build + 2 cover-mount sleeves (4.5 x 3.2), shoulder_shells.py")
+    # the bosses, sleeves, nut slots and pads are built with the green U itself (shoulder_clevis.build_stage2, rounded by
+    # construction, T-rvhrzk 2026-11-29); the candidate's green U rows already carry them
     # 2. hardware rows (old names of the cover-post hardware)
     templ = dict(screw=SP_["R_upper_arm_shell_front_M3x8"], nut=SP_["R_upper_arm_shell_front_M3_nut"])
     hw = hardware_rows(design, templ)
@@ -1191,7 +1125,7 @@ def apply():
     Gs = G[::3]
     dG = cKDTree(Sc).query(Gs)[0] * np.where(cov_R.contains(Gs), -1.0, 1.0)      # < 0: inside the cover material
     inside = cover_outer().contains(Gs); opened = rim_open(Gs, ax)
-    case = _pts(body, ["upper__R_roll_C047_case"], n=40000)
+    case = _pts(body, ["upper__R_roll_STS3250_case"], n=40000)
     dC = cKDTree(Sc).query(case)[0]
     sweep = blue_roll_sweep(body, n=12000)
     S_ = Sc[::4]
@@ -1293,9 +1227,9 @@ def _scene_rows(man, s="R_"):
     rows = [(n, LIGHT["shell"]) for n in TORSO_SHELLS] + [(f"{s}upper_arm_hard_cover", LIGHT["cover"])]
     rows += [(_side(SC.S1, s), SC.COL["blue"]), (_side(SC.S2, s), SC.COL["green"]),
              (_side(SC.S1, s) + "_steel_sleeves", SC.COL["sleeve"]), (_side(SC.S2, s) + "_steel_sleeves", SC.COL["sleeve"]),
-             (f"upper__{s}roll_C047_case", SC.COL["case"]), (f"upper__{s}roll_C047_main_horn", SC.COL["horn"]),
-             (_side(SC.IDLER, s), SC.COL["idler"]), (f"upper__{s}pitch_C047_main_horn", SC.COL["horn"]),
-             (f"upper__{s}yaw_C047_case", SC.COL["pitchcase"])]
+             (f"upper__{s}roll_STS3250_case", SC.COL["case"]), (f"upper__{s}roll_STS3250_horn", SC.COL["horn"]),
+             (_side(SC.IDLER, s), SC.COL["idler"]), (f"upper__{s}pitch_STS3250_horn", SC.COL["horn"]),
+             (f"upper__{s}yaw_STS3250_case", SC.COL["pitchcase"])]
     rows += [(n, SC.COL["screw"]) for n in names if n.startswith(f"{s}shoulder_u_")]
     rows += [(n, LIGHT["nut"] if n.endswith("_nut") else SC.COL["screw"]) for n in names if n.startswith(f"{s}upper_arm_shell_")]
     return [(n, c) for n, c in rows if n in names and names[n].get("mesh")]
@@ -1390,7 +1324,7 @@ def exposure(body, q, d, up, px=0.25):
         again = rx.intersects_any(o, N[sel])
         c2 = np.where(again, 2, 1); cls[sel] = c2
     turn = {i for i, n in enumerate(names) if body.parts[n]["owning_link"] == "R_shoulder_pitch_link"}
-    roll = {i for i, n in enumerate(names) if n.startswith("upper__R_roll_C047")}
+    roll = {i for i, n in enumerate(names) if n.startswith("upper__R_roll_STS3250")}
     ns = hit & ~shell[np.maximum(pid, 0)]
     cls[ns & np.isin(pid, list(turn))] = 3
     cls[ns & np.isin(pid, list(roll))] = 4
@@ -1500,7 +1434,7 @@ def views():
 def _torso_rows(man):
     """Torso-link parts near the right shoulder that show through its openings (pitch servo, chassis), mid grey."""
     names = {p["name"]: p for p in man["parts"]}
-    keep = ("upper__R_pitch_C047_case", "upper__R_pitch_C047_rear_idler", "combined__stage1_center_torso_spine_chassis",
+    keep = ("upper__R_pitch_STS3250_case", "upper__R_pitch_STS3250_idler", "combined__stage1_center_torso_spine_chassis",
             "combined__stage3_front_power_electronics_carrier")
     return [(n, SC.COL["pitchcase"]) for n in keep if n in names and names[n].get("mesh")]
 

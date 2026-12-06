@@ -178,3 +178,151 @@ def root_fillet(corner_x, face_y, side, r, z0, z1):
     xc, yc = corner_x - r, face_y - side * r
     blk = box(xc, corner_x, yc, face_y, z0, z1)
     return largest(boolean("cut", blk, [cyl((xc, yc, z0 - 1.0), (xc, yc, z1 + 1.0), r)]))
+
+
+# ---------------------------------------------------------------------------------------------- rounding by construction
+# A part is rounded while it is built, not by a fillet pass over the finished part: profiles are 2D-filleted before they
+# are extruded or revolved, each simple solid has its free edges filleted before it meets the next one (one OCC call per
+# solid, where every edge of a chain has the same convexity), and every cutter is a solid of revolution whose floor and
+# transitions are rounded in its 2D profile. Mating faces (seats on a horn, sleeve bores) stay sharp.
+def unify(sh):
+    """Coplanar / cocylindrical faces of a solid merged into one (no split faces where pieces were fused flush)."""
+    from build123d import Compound
+    from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
+    u = ShapeUpgrade_UnifySameDomain(sh.wrapped, True, True, True)
+    u.Build()
+    return largest(Compound(u.Shape()))
+
+
+def _face_normal(face, pnt):
+    from OCP.BRep import BRep_Tool
+    from OCP.BRepGProp import BRepGProp_Face
+    from OCP.GeomAPI import GeomAPI_ProjectPointOnSurf
+    from OCP.gp import gp_Pnt, gp_Vec
+    pr = GeomAPI_ProjectPointOnSurf(pnt, BRep_Tool.Surface_s(face))
+    if pr.NbPoints() == 0:
+        return None
+    u, v = pr.LowerDistanceParameters()
+    p, n = gp_Pnt(), gp_Vec()
+    BRepGProp_Face(face).Normal(u, v, p, n)
+    a = np.array([n.X(), n.Y(), n.Z()])
+    return a / np.linalg.norm(a) if np.linalg.norm(a) > 1e-12 else None
+
+
+def edge_mid(e):
+    """Midpoint of an OCC edge (array)."""
+    from OCP.BRepAdaptor import BRepAdaptor_Curve
+    c = BRepAdaptor_Curve(e)
+    q = c.Value(0.5 * (c.FirstParameter() + c.LastParameter()))
+    return np.array([q.X(), q.Y(), q.Z()])
+
+
+def sharp_edges(sh, deg=20.0, where=None):
+    """[(edge, convex)] of the edges whose two faces meet at more than deg (the design checks' edges rule), optionally only
+    those whose midpoint p has where(p); convex = the material angle is under 180 deg: a probe off the edge along n1 - n2
+    (the face normals at its midpoint) lands in material only at a concave edge."""
+    import math
+    from OCP.BRep import BRep_Tool
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+    from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_IN
+    from OCP.TopExp import TopExp
+    from OCP.TopoDS import TopoDS
+    from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape
+    from OCP.gp import gp_Pnt
+    ef = TopTools_IndexedDataMapOfShapeListOfShape()
+    TopExp.MapShapesAndAncestors_s(sh.wrapped, TopAbs_EDGE, TopAbs_FACE, ef)
+    out = []
+    for i in range(1, ef.Extent() + 1):
+        e = TopoDS.Edge_s(ef.FindKey(i)); lst = ef.FindFromIndex(i)
+        if BRep_Tool.Degenerated_s(e) or lst.Extent() != 2:
+            continue
+        f1, f2 = TopoDS.Face_s(lst.First()), TopoDS.Face_s(lst.Last())
+        if f1.IsSame(f2):
+            continue
+        m = edge_mid(e); pm = gp_Pnt(*map(float, m))
+        n1, n2 = _face_normal(f1, pm), _face_normal(f2, pm)
+        if n1 is None or n2 is None or math.degrees(math.acos(np.clip(float(n1 @ n2), -1, 1))) <= deg:
+            continue
+        if where is not None and not where(m):
+            continue
+        d = (n1 - n2) / np.linalg.norm(n1 - n2)
+        cl = BRepClass3d_SolidClassifier(sh.wrapped, gp_Pnt(*map(float, m + 0.02 * d)), 1e-7)
+        out.append((e, cl.State() != TopAbs_IN))
+    return out
+
+
+def fillet_edges(sh, items):
+    """One OCC fillet call: items = [(edge, radius)]. None when OCC cannot build it."""
+    from build123d import Compound
+    from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+    if not items:
+        return sh
+    mk = BRepFilletAPI_MakeFillet(sh.wrapped)
+    for e, r in items:
+        mk.Add(float(r), e)
+    mk.Build()
+    if not mk.IsDone():
+        return None
+    out = largest(Compound(mk.Shape()))
+    return out if out.is_valid else None
+
+
+def round_edges(sh, convex_r, concave_r=None, where=None, what="solid"):
+    """Every sharp edge of sh (optionally only where(midpoint)) filleted in one call: convex_r on convex edges, concave_r
+    (default convex_r) on concave ones. Raises when OCC cannot build it (the caller changes the construction, never
+    leaves the part sharp)."""
+    es = sharp_edges(sh, where=where)
+    out = fillet_edges(sh, [(e, convex_r if cv else (concave_r or convex_r)) for e, cv in es])
+    if out is None:
+        raise RuntimeError(f"{what}: rounding {len(es)} sharp edges failed")
+    return out
+
+
+def _sketch(prof, rounds):
+    """Closed polygon face in the sketch plane, vertex i rounded rounds[i] (2D, tangent)."""
+    import build123d as bd
+    with bd.BuildSketch() as sk:
+        bd.Polygon(*prof, align=None)
+        for r in sorted(set(rounds.values())):
+            want = [prof[i] for i, ri in rounds.items() if ri == r]
+            vs = [v for v in sk.vertices() if any(abs(v.X - a) < 1e-6 and abs(v.Y - b) < 1e-6 for a, b in want)]
+            if vs:
+                bd.fillet(vs, r)
+    return sk.sketch.faces()[0]
+
+
+def revolved(p0, axis, prof, rounds=None, ref=None, angle_deg=360.0):
+    """Solid of revolution about the line p0 + t axis: prof = closed polygon of (radius, t) (radius >= 0), vertex i rounded
+    rounds[i] in 2D. A partial revolve (angle_deg < 360) starts at the direction ref (normal to axis) and turns right-handed
+    about axis. Cutters (bores with a rounded floor, pockets with a rounded roof) and rounded discs are built with it."""
+    from build123d import Solid
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeRevol
+    from OCP.gp import gp_Ax1, gp_Dir, gp_Pnt
+    d = np.asarray(axis, float); d /= np.linalg.norm(d)
+    if ref is None:
+        ref = np.cross(d, [1.0, 0, 0] if abs(d[0]) < 0.9 else [0, 0, 1.0])
+    u = np.asarray(ref, float) - (np.asarray(ref, float) @ d) * d; u /= np.linalg.norm(u)
+    w = np.cross(u, d)                     # local X = u (radius), Y = d (axis), Z = u x d; +angle about +Y turns X toward -Z = d x u
+    face = _sketch(prof, rounds or {})
+    rev = BRepPrimAPI_MakeRevol(face.wrapped, gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(0, 1, 0)), np.radians(angle_deg)).Shape()
+    M = np.eye(4); M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = u, d, w, p0
+    return transformed(Solid(rev), M)
+
+
+def teardrop(cx, cz, r, up=(1.0, 0.0), top=None, tip_r=0.5):
+    """Horizontal-hole outline (a face in the sketch plane): the circle r about (cx, cz) with a 45 deg roof toward the 2D
+    print-up direction `up`, so the hole prints without support. The roof's apex lies r sqrt 2 off the centre; with `top`
+    (r < top < r sqrt 2) it is cut flat at that distance (a short bridge between the two 45 deg faces, for holes with
+    little wall above them). Roof corners rounded tip_r."""
+    from build123d import Face, Polyline, ThreePointArc, Vector, Wire
+    u = np.asarray(up, float); u /= np.linalg.norm(u); v = np.array([-u[1], u[0]])
+    c = np.array([cx, cz], float); s = np.sqrt(0.5); h = r * np.sqrt(2.0)
+    qa, qb = c + r * s * (u + v), c + r * s * (u - v)
+    roof = [c + h * u] if top is None else [c + top * u - (h - top) * v, c + top * u + (h - top) * v]
+    V = lambda q: Vector(float(q[0]), float(q[1]), 0.0)
+    arc = ThreePointArc(V(qa), V(c - r * u), V(qb))
+    lines = Polyline(*[V(q) for q in [qb] + roof + [qa]])
+    f = Face(Wire(arc.edges() + lines.edges()))
+    if tip_r:
+        f = f.fillet_2d(tip_r, [min(f.vertices(), key=lambda q: (q.X - t[0]) ** 2 + (q.Y - t[1]) ** 2) for t in roof])
+    return f
