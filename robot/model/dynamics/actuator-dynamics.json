@@ -694,6 +694,54 @@
     "source": "not published (assumption)"
    },
    "catalog_source": "CubeMars AKE40-6 KV90 product page and 2D drawing (2026-12-05, cubemars.com/product/ake40-6-kv90-quasi-direct-drive-actuator.html): 5.5 N m peak, 1.8 N m rated, 330 rpm no-load at 24 V, 140 g without driver, phi51 x 24.5 mm (+ ~9 mm rear magnet hub), 9 arcmin backlash, rotor 188.78 g cm2 (side not stated; read as motor side). Peak torque is the stall intercept of a line to no-load speed. Values at 24 V; the runtime rail/12 factor equals 22.2/24 (6S). The driver board (mass not stated) is not counted at the joint."
+  },
+  "gim4305-10": {
+   "model": "SteadyWin GIM4305-10 GDZ34 (24 V nominal, 12-40 V; 10:1 planetary, integrated driver, CAN / RS-485; values at a 36 V (10S) rail)",
+   "joints": "candidate elbow motor (RS05 fit study, short elbow; robot/actuators/rs05-fit)",
+   "mass_kg": 0.15,
+   "stall_torque_Nm": 3.82,
+   "no_load_speed_rad_s": 63.1,
+   "rated_torque_Nm": 1.05,
+   "idle_current_A": 0.1,
+   "stall_current_A": 14.99,
+   "rated_current_A": 2.18,
+   "supply_V": 36.0,
+   "law": "feetech_duty",
+   "duty_gain_per_rad": {
+    "nominal": 6.43,
+    "low": 5.3,
+    "high": 7.0,
+    "source": "driver position loop is user-set; the ST3025's BAM-fitted gain per output radian is assumed (kp = peak torque x gain)"
+   },
+   "max_duty": {
+    "nominal": 1.0,
+    "source": "full bus voltage (assumption)"
+   },
+   "target_rate_limit_rad_s": {
+    "nominal": 1000.0,
+    "low": 15.0,
+    "high": 1000.0,
+    "source": "no firmware target-rate limit assumed"
+   },
+   "backlash_rad": {
+    "nominal": 0.0044,
+    "low": 0.0,
+    "high": 0.0087,
+    "source": "15 arcmin (maker page)"
+   },
+   "armature_kg_m2": {
+    "nominal": 0.0004,
+    "low": 0.0002,
+    "high": 0.0008,
+    "source": "not published; 4005 rotor about 40 g cm2 (estimate) x 10^2"
+   },
+   "frictionloss_Nm": {
+    "nominal": 0.05,
+    "low": 0.025,
+    "high": 0.1,
+    "source": "not published (assumption)"
+   },
+   "catalog_source": "SteadyWin GIM4305-10 product page, GDZ34 driver column (2026-12-06, steadywin.cn/en/h-pd-9.html): 1.05 N m nominal, 3.82 N m stall, 402 rpm max after reduction at 24 V nominal, 16.75 rpm/V, 12-40 V, 150 g with driver, phi53 x 32 mm with driver (26 without), 15 arcmin. No-load speed at 36 V is the speed constant x 36 V (extrapolated; the stall torque is the 24 V figure kept at 36 V). A full 10S pack (42 V) is above the 40 V limit."
   }
  },
  "unchanged_from_r3": [

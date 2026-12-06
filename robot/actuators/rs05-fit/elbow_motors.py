@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from per_joint import BASE, GROUPS, fastest, group_measures, load, summary  # noqa: E402
 
-MOTORS = ('sts3250', 'rs05', 'dm-j3507', 'ake40-6')
+MOTORS = ('sts3250', 'rs05', 'dm-j3507', 'ake40-6', 'gim4305-10')
 
 
 def alloc(motor, with_four):

@@ -432,3 +432,8 @@ voltage-dependent speed for the plant.
 - **Moving the RS05 slim elbow axis back** (owner's look, 2026-12-06): with today's axis at y −3 the slim RS05 elbow
   grows the arm +9.1 mm wide / +7.7 mm deep; 2 mm back gives +11.3 / +8.7, 4 mm back +13.7 / +10.1. The covers
   follow the drum and the bending cut, so the shift adds size on both axes; it was dropped from the builder.
+- **GIM4305-10 at the elbow, measured** (maker page: Ø53 × 32 mm with its driver, not 26; 1.05 / 3.82 N·m; 402 rpm at
+  24 V, about 63 rad/s at 36 V by its speed constant; 12-40 V): with the four RS05, elbow grade 4.39 (RS05 4.58,
+  STS3250 3.83), elbow heat 0.13× rated over the tapes (RS05 0.09×), worst motion 0.27× (RS05 0.18×), 0 % of the
+  knuckle walk past the line, body 5.37 kg (RS05 5.45 kg). Fit not built: it is 12 mm shorter and 7 mm wider in
+  diameter than the RS05, and it needs the pack under 40 V.

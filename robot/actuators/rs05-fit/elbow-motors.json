@@ -1053,6 +1053,266 @@
     }
    }
   },
+  "gim4305-10": {
+   "allocation": "tier3-gim4305-10-elbow",
+   "elbow": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.125,
+    "worst_motion": "knuckle-walk-2s",
+    "worst_motion_rms_over_rated": 0.244,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.66,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.42,
+     "overload": 4.5,
+     "joint": 4.42
+    },
+    "robot_mass_kg": 4.73
+   },
+   "robot_mass_kg": 4.73,
+   "joint_grades": {
+    "hip_pitch": 3.57,
+    "knee": 3.91,
+    "ankle_pitch": 3.81,
+    "hip_roll": 3.37,
+    "hip_yaw": 3.54,
+    "ankle_roll": 3.77,
+    "shoulder_pitch": 3.73,
+    "shoulder_roll": 3.69,
+    "shoulder_yaw": 3.75,
+    "elbow": 4.42
+   },
+   "knuckle_walk_beyond_share": {
+    "knuckle-walk-0.6s": {
+     "hip_pitch": 0.0,
+     "knee": 0.0,
+     "ankle_pitch": 0.017,
+     "hip_roll": 0.009,
+     "hip_yaw": 0.01,
+     "ankle_roll": 0.0,
+     "shoulder_pitch": 0.0,
+     "shoulder_roll": 0.0,
+     "shoulder_yaw": 0.0,
+     "elbow": 0.0
+    },
+    "knuckle-walk-0.5s": {
+     "hip_pitch": 0.007,
+     "knee": 0.006,
+     "ankle_pitch": 0.019,
+     "hip_roll": 0.01,
+     "hip_yaw": 0.019,
+     "ankle_roll": 0.0,
+     "shoulder_pitch": 0.04,
+     "shoulder_roll": 0.0,
+     "shoulder_yaw": 0.0,
+     "elbow": 0.0
+    },
+    "knuckle-walk-0.4s": {
+     "hip_pitch": 0.015,
+     "knee": 0.032,
+     "ankle_pitch": 0.024,
+     "hip_roll": 0.012,
+     "hip_yaw": 0.024,
+     "ankle_roll": 0.0,
+     "shoulder_pitch": 0.058,
+     "shoulder_roll": 0.0,
+     "shoulder_yaw": 0.0,
+     "elbow": 0.0
+    }
+   },
+   "knuckle_fastest_within": {
+    "elbow": {
+     "knuckle-drop": {
+      "tempos": [
+       2.857142857142857,
+       3.3333333333333335
+      ],
+      "fastest_within": 3.3333333333333335
+     },
+     "knuckle-rock": {
+      "tempos": [
+       2.5,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "knuckle-sway": {
+      "tempos": [
+       2.0,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "knuckle-bounce": {
+      "tempos": [
+       3.0,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "knuckle-walk": {
+      "tempos": [
+       1.6666666666666667,
+       2.0,
+       2.5
+      ],
+      "fastest_within": 2.5
+     }
+    },
+    "worst_joint": {
+     "knuckle-drop": {
+      "tempos": [
+       2.857142857142857,
+       3.3333333333333335
+      ],
+      "fastest_within": null
+     },
+     "knuckle-rock": {
+      "tempos": [
+       2.5,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "knuckle-sway": {
+      "tempos": [
+       2.0,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "knuckle-bounce": {
+      "tempos": [
+       3.0,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "knuckle-walk": {
+      "tempos": [
+       1.6666666666666667,
+       2.0,
+       2.5
+      ],
+      "fastest_within": 1.6666666666666667
+     }
+    }
+   }
+  },
   "four+sts3250": {
    "allocation": "tier3-rs05-legs-shoulder",
    "elbow": {
@@ -1985,6 +2245,266 @@
     "shoulder_roll": 3.7,
     "shoulder_yaw": 3.75,
     "elbow": 4.63
+   },
+   "knuckle_walk_beyond_share": {
+    "knuckle-walk-0.6s": {
+     "hip_pitch": 0.0,
+     "knee": 0.0,
+     "ankle_pitch": 0.0,
+     "hip_roll": 0.009,
+     "hip_yaw": 0.01,
+     "ankle_roll": 0.0,
+     "shoulder_pitch": 0.0,
+     "shoulder_roll": 0.0,
+     "shoulder_yaw": 0.0,
+     "elbow": 0.0
+    },
+    "knuckle-walk-0.5s": {
+     "hip_pitch": 0.0,
+     "knee": 0.0,
+     "ankle_pitch": 0.0,
+     "hip_roll": 0.01,
+     "hip_yaw": 0.019,
+     "ankle_roll": 0.0,
+     "shoulder_pitch": 0.0,
+     "shoulder_roll": 0.0,
+     "shoulder_yaw": 0.0,
+     "elbow": 0.0
+    },
+    "knuckle-walk-0.4s": {
+     "hip_pitch": 0.0,
+     "knee": 0.0,
+     "ankle_pitch": 0.0,
+     "hip_roll": 0.012,
+     "hip_yaw": 0.024,
+     "ankle_roll": 0.0,
+     "shoulder_pitch": 0.0,
+     "shoulder_roll": 0.0,
+     "shoulder_yaw": 0.0,
+     "elbow": 0.0
+    }
+   },
+   "knuckle_fastest_within": {
+    "elbow": {
+     "knuckle-drop": {
+      "tempos": [
+       2.857142857142857,
+       3.3333333333333335
+      ],
+      "fastest_within": 3.3333333333333335
+     },
+     "knuckle-rock": {
+      "tempos": [
+       2.5,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "knuckle-sway": {
+      "tempos": [
+       2.0,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "knuckle-bounce": {
+      "tempos": [
+       3.0,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "knuckle-walk": {
+      "tempos": [
+       1.6666666666666667,
+       2.0,
+       2.5
+      ],
+      "fastest_within": 2.5
+     }
+    },
+    "worst_joint": {
+     "knuckle-drop": {
+      "tempos": [
+       2.857142857142857,
+       3.3333333333333335
+      ],
+      "fastest_within": 3.3333333333333335
+     },
+     "knuckle-rock": {
+      "tempos": [
+       2.5,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "knuckle-sway": {
+      "tempos": [
+       2.0,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "knuckle-bounce": {
+      "tempos": [
+       3.0,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "knuckle-walk": {
+      "tempos": [
+       1.6666666666666667,
+       2.0,
+       2.5
+      ],
+      "fastest_within": 2.0
+     }
+    }
+   }
+  },
+  "four+gim4305-10": {
+   "allocation": "tier3-rs05-legs-shoulder-elbow-gim4305-10",
+   "elbow": {
+    "tape_beyond_share": 0.0,
+    "tape_rms_over_rated": 0.132,
+    "worst_motion": "knuckle-walk-2s",
+    "worst_motion_rms_over_rated": 0.274,
+    "target_motions_past_line": [],
+    "stress_motions_past_line": [],
+    "stress_fastest_within": {
+     "forward-walk": {
+      "tempos": [
+       1.0,
+       1.25,
+       1.5
+      ],
+      "fastest_within": 1.5
+     },
+     "deep-squat": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "deep-rise": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "bilateral-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "alternating-arms": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "chest-beat": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "overhead-wave": {
+      "tempos": [
+       1.0,
+       2.0,
+       3.0
+      ],
+      "fastest_within": 3.0
+     },
+     "arm-display": {
+      "tempos": [
+       0.5,
+       1.0,
+       2.0
+      ],
+      "fastest_within": 2.0
+     },
+     "knee-bounce": {
+      "tempos": [
+       1.5,
+       2.5,
+       3.5
+      ],
+      "fastest_within": 3.5
+     },
+     "side-sway": {
+      "tempos": [
+       0.75,
+       1.5,
+       2.5
+      ],
+      "fastest_within": 2.5
+     },
+     "quick-crouch": {
+      "tempos": [
+       1.6666666666666667,
+       2.857142857142857,
+       5.0
+      ],
+      "fastest_within": 5.0
+     },
+     "hop": {
+      "tempos": [
+       1.0,
+       2.0,
+       4.0
+      ],
+      "fastest_within": 4.0
+     },
+     "turn": {
+      "tempos": [
+       30.0,
+       60.0
+      ],
+      "fastest_within": 60.0
+     },
+     "march": {
+      "tempos": [
+       2.0,
+       3.0303030303030303
+      ],
+      "fastest_within": 3.0303030303030303
+     }
+    },
+    "peak_speed_rad_s": 6.66,
+    "grades": {
+     "motor_line": 5.0,
+     "heat": 4.39,
+     "overload": 4.44,
+     "joint": 4.39
+    },
+    "robot_mass_kg": 5.365
+   },
+   "robot_mass_kg": 5.365,
+   "joint_grades": {
+    "hip_pitch": 3.77,
+    "knee": 4.05,
+    "ankle_pitch": 3.97,
+    "hip_roll": 3.24,
+    "hip_yaw": 3.53,
+    "ankle_roll": 3.74,
+    "shoulder_pitch": 4.38,
+    "shoulder_roll": 3.69,
+    "shoulder_yaw": 3.75,
+    "elbow": 4.39
    },
    "knuckle_walk_beyond_share": {
     "knuckle-walk-0.6s": {
