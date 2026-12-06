@@ -258,6 +258,46 @@ robot has: 36 V (10S, the RS05s) or the 11.1 V 3S pack (the bus servos). No extr
 - Others checked: CubeMars AK40-10 (Ø53 × 40.2, 24 V only), SteadyWin GIM3505-8 (reseller data only, peak under 3 N·m
   likely), MyActuator RMD-X2 (28:1, not QDD).
 
+### Deal survey for the RS05 set (2026-12-06)
+
+Shop pages read in a browser (product page or the store's Shopify variant JSON), no purchase, no sign-in; prices
+before shipping and duty unless stated. Amazon, Alibaba, Waveshare and RobotShop could not be read (blocked, CAPTCHA,
+bot check); none of RobStride, Damiao or Feetech runs a priced web store.
+
+| Motor | Best page price | Next offers |
+|---|---|---|
+| RobStride RS05 | AIFitLab $103 at 5+ ($110 at 1), ships DDU from China | Seeed $110 (US/DE stock); AliExpress CHF 89.32 + CHF 25.61 to CH; OpenELAB EU EUR 131.38 incl. VAT (Munich stock) |
+| Damiao DM-J3507 48 V | AIFitLab / TorqueMicro $130 | OpenELAB US $160.99 (duties and US shipping included); cheaper listings are the 24 V version |
+| Feetech STS3250 | WowRobo C002 $43 (far under the others: unconfirmed) | AliExpress 2-packs CHF 54.15 each, free to CH; resellers $85-89 |
+| Feetech ST3215-C047 12 V | Seeed $22 (exact SKU 108090003) | Bot'n Roll EUR 19.43; Tinytronics EUR 23 incl. VAT; C018 listings are a different servo |
+
+The DM-J3507 48 V costing more than the RS05 ended its elbow role (owner 2026-12-06: drop it, and use each actuator
+type several times).
+
+### RS05-class alternatives, bought and DIY (2026-12-06)
+
+Bought (complete actuators; reseller pages unless marked maker): nothing is both shorter than the RS05 and at least
+4 N·m within Ø50.
+- **SteadyWin GIM4305-10:** Ø53 × 26 mm, 150 g, 3.82 N·m stall / 1.05 rated, 10:1, about 63 rad/s at 36 V (16.75 rpm/V),
+  12-40 V (a full 10S pack is 42 V), CAN / RS-485, $70 backordered (roboticscenter.ai). The one short option.
+- **CubeMars AK40-10:** Ø53 × 37 mm, 185 g, 4.1 / 1.3 N·m, 24 V rated (maker page).
+- **RobStride EduLite 05:** the RS05's Ø46 × 44 mm body, 242 g, 6 / 1.8 N·m, 9:1, 15-60 V, speed not published, $80
+  (Seeed). A cheaper stand-in at RS05 joints if its speed holds.
+- Too slow, heavy or driverless: HighTorque HTDW-4438-30 (8 rad/s), CubeMars AK45-10 (19 rad/s), SteadyWin GIM3510-8
+  (Ø46 × 51.5, 260 g), MyActuator RMD-X2 (28:1), Unitree GO-M8010, Encos EC-A4310, CubeMars AKE (no driver).
+
+DIY (gaps of §3b): no open design has measured numbers inside 3-7 N·m, 220 g, Ø55 × 45 mm.
+- **YHorizon-JM** is the closest measured one: Ø58 × 58 mm, 360 g, 5 N·m held over 5 minutes at 32 V, 5 arcmin, CNC gears,
+  24 V design, CERN-OHL-S / GPLv3. A template (two MT6701 vernier encoders, firmware), not a fit.
+- **Drivers on 36 V behind a Ø40-50 motor:** moteus-c1 (10-51 V, 20 A, 38 × 38 × 9 mm, encoder on board, $69, open
+  KiCad) and probably KRC FOC v2.6 (60 V parts, tested at 25.2 V, $26 at JLC, MIT). ODrive Micro (31 V max) and
+  B-G431B-ESC1 (6S) do not run on 36 V.
+- **Shortest motor:** WK4310 frameless Ø49 × 13.5 mm, 78 g; its gimbal winding is too slow, a lower-turn winding (WK4310H,
+  specs not found) is needed. A one-stage printed planetary or cycloid adds about 12-16 mm.
+- **Estimate for a 4310 short joint** (WK4310H, printed 8:1, moteus-c1): Ø52-55 × 36-42 mm, 170-210 g, about 5 N·m
+  peak, $118 a unit at qty 10 ($75 with a KRC board), plus 40-80 h of design and about 3 h of build per unit.
+  Shorter than the RS05 but wider, not lighter, and cheaper only with a self-made board.
+
 ## 3b. DIY and open actuator census (2026-11-25)
 
 The owner pointed out that the first pass in §3a missed most DIY work, especially on YouTube. A wider census now
@@ -389,3 +429,6 @@ voltage-dependent speed for the plant.
 5. Check identity, spline, connector and CAD per unit; never trust a family name.
 6. Read before energising: meter the connector, check the adapter's power path, limit the current, start unloaded and
    restrained.
+- **Moving the RS05 slim elbow axis back** (owner's look, 2026-12-06): with today's axis at y −3 the slim RS05 elbow
+  grows the arm +9.1 mm wide / +7.7 mm deep; 2 mm back gives +11.3 / +8.7, 4 mm back +13.7 / +10.1. The covers
+  follow the drum and the bending cut, so the shift adds size on both axes; it was dropped from the builder.

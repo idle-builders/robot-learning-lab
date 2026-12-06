@@ -998,7 +998,7 @@ def build(out_dir=OUT):
             j["origin_world_mm"] = [j["origin_world_mm"][0], j["origin_world_mm"][1], j["origin_world_mm"][2] + SHOULDER_RAISE]
     out["rs05_body"] = dict(builder="robot/body/rs05/rs05_body.py", source=str(SOURCE.relative_to(ROOT)),
                             source_sha256=hashlib.sha256(SOURCE.read_bytes()).hexdigest(), drums=DRUMS,
-                            shoulder_raise_mm=SHOULDER_RAISE, elbow_motor=ELBOW_MOTOR, removed=sorted(remove), report=report)
+                            shoulder_raise_mm=SHOULDER_RAISE, elbow_motor=ELBOW_MOTOR, elbow_slim=ELBOW_SLIM, removed=sorted(remove), report=report)
     out["study_id"] = "ape0-rs05-body"
     f = out_dir / "assembly-parts-rs05.json"
     f.write_text(json.dumps(out, indent=1))
