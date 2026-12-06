@@ -270,7 +270,7 @@ SLEEVE_PA2_SHOP = "https://www.ebay.de/itm/356750362408"
 # (data/press_tools.json) reaches the sleeve from the head side (r 2.35 took 99-104 mm3 of it); the pad keeps 1.25 mm of wall
 # round the recess, and the skin moves only inside r 4.15 of the screw axis (as the hard covers' rear well, HARD_WELL)
 LOWER_PAD = dict(pad_r=5.4, tool_r=4.15)
-SLEEVE_M3 = (4.5, 3.3)    # 304 sleeve under an M3 head (4.5 x 0.6 tube, T-rvhrzk 2026-11-29; owner M-pxbsxq: 4.5 x 3.2 tubes; thigh_shell.py SLEEVE_R / SLEEVE_BORE_R)
+SLEEVE_M3 = (4.5, 3.1)    # 304 sleeve under the forearm cover M3 heads: shop 4.5 x 3.1 (shop_sleeves.json; lengths set by stage4_y.py COVER head faces)
 # the upper-arm hard covers' well sleeves: shop M3 sleeves 4.5 x 3.1 (shop_sleeves.json, lengths 1..10 step 0.5) at the shop length
 # nearest the source cover's pad (front 2.1 -> 2.0, rear 1.48 -> 1.5); only the seat inside the well moves (hard_design), the
 # screws follow it (same M3x8 / M3x6 into the same nuts)

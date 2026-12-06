@@ -738,7 +738,12 @@ SHOP_M2_WASHER = "https://westfieldfasteners.co.uk/Metric-Washers/For-Cheesehead
 # inverted U carries it as its medial leg, mirroring the lateral cheek. The case face there is x 120.43 at the holes, its raised
 # panel x 119.33 (y -9.5 .. 3.5, z 230 .. 254.9): the arm's inner face stands 0.1 off the panel.
 S3_MED = ("STS3250.case+y.4", "STS3250.case+y.3")    # the case +y pair (y -13.25 / 7.25, z 248.76): M2 into aluminium
-S3_MED_X = (116.63, 119.23)            # arm outer face (screw head seat; the top in print, up -x) .. inner face (panel + 0.1)
+S3_MED_X = (116.90, 119.23)            # arm outer face (screw head seat; the top in print, up -x) .. inner face (panel + 0.1);
+                                       # 2026-12-06: 0.27 in from 116.63 so the 2.5 shop sleeve ends 0 to 0.01 under the face (at
+                                       # 116.905 one span read under 2.5 and took a 2.0 sleeve 0.5 down; was 0.275
+                                       # down a r 2.1 counterbore the press tool's 8 mm tip could not enter, 7.8 mm3); the bore then
+                                       # takes a plain entry chamfer (a counterbore under the chamfer depth left a 0.6 mm ledge);
+                                       # the head stack (head on the sleeve end) is unchanged
 S3_MED_R = 27.5                        # arm bottom: arc about the elbow axis, 1.66 mm of wall under the sleeves (they sit 3.75
                                        # lower than the lateral pair), corners rounded S3_ARM_R in 2D
 S3_MED_TOP = [(-1.0, 259.76), (9.0932, 252.135), (9.95, 249.77)]
@@ -752,11 +757,11 @@ S3_MED_TOP = [(-1.0, 259.76), (9.0932, 252.135), (9.95, 249.77)]
 S3_MED_ROOT = (1.5, 0.45)              # the arm's stub over the plate underside (x past its inner face) and its root (2D): kept
                                        # under 0.5 so the root stays clear of the column's r 7 corner past the slope (x 119.73)
 S3_MED_TOP_R = 0.5                     # concave 2D corners (the press pad's join to the -y edge)
-# medial sleeves: shop 3.0 x 2.1 at the shop length that fills spacer end .. arm face (span 2.775 -> 2.5, recess 0.275: shop_sleeve);
+# medial sleeves: shop 3.0 x 2.1 at the shop length that fills spacer end .. arm face (span 2.5 since 2026-12-06, flush; was 2.775 -> 2.5, recess 0.275);
 # the head seats on the sleeve end in a counterbore that deep (was seat 0.1 / 0 on 2.59 tube cuts): the M2x8 head keeps more
 # than the 0.3 mm it kept to the lower cover. The arm's faces are unmoved: the sleeve's inner end stands 0.175 proud of the arm's
 # inner face (x 119.23) on the spacer (x 119.405 .. 120.405, 0.02 off the case), so the stack is steel head to case
-S3_MED_CBORE_R = 2.1                   # head counterbore (dia 3.8 head 0.2 clear), floor flush with the sleeve end, 45 deg entry
+S3_MED_CBORE_R = 2.1                   # head counterbore, used only while the sleeve sits deeper than the chamfer (dia 3.8 head 0.2 clear), floor flush with the sleeve end, 45 deg entry
 S3_MED_CBORE_CH = 0.15                 # chamfer on the press face
 STAGE3_REPORT = {}
 
@@ -922,8 +927,9 @@ def build_stage3(Ts):
         assert shop["pieces"] == 1, shop
         seat = shop["recess"]; MED_SHOP[lab] = dict(shop, sleeve_proud_of_arm_mm=round(float(s0[0] - mx1), 3))
         L = mx1 + 1.0 - (mx0 - 1.0); c, rc, rb = S3_MED_CBORE_CH, S3_MED_CBORE_R, S3_M2[0]
-        cut.append(KC.revolved((mx0 - 1.0, o[1], o[2]), (1, 0, 0), [(0, 0), (rc + 1.0 + c, 0), (rc, 1.0 + c), (rc, 1.0 + seat),
-                                                                  (rb, 1.0 + seat), (rb, L), (0, L)]))
+        prof = ([(0, 0), (rc + 1.0 + c, 0), (rc, 1.0 + c), (rc, 1.0 + seat), (rb, 1.0 + seat), (rb, L), (0, L)] if seat > c
+                else [(0, 0), (rb + 1.0 + c, 0), (rb, 1.0 + c), (rb, L), (0, L)])   # sleeve flush: plain bore, entry chamfer
+        cut.append(KC.revolved((mx0 - 1.0, o[1], o[2]), (1, 0, 0), prof))
         pa, pb = s0 - np.array([0.01, 0.0, 0.0]), np.array([mx0 + seat, o[1], o[2]])   # modelled 0.01 short of the spacer
         sleeves.append(sleeve(tuple(pa), tuple(pb), *S3_M2)); spacers.append((lab, s0, e, 0.0))
         sites.append(dict(hole=lab + " (elbow medial)", clamp=e, head_face=pb, spacer_mm=S3_SPACER_SHOP[2], spacer_to_case_mm=SLEEVE_CASE_GAP))
@@ -1784,8 +1790,9 @@ def manifest():
             np.savez_compressed(f, vertices=np.asarray(m.vertices, float), faces=np.asarray(m.faces, np.int64))
             q.update(mesh=_rel(f), mesh_sha256=_sha(f), bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()],
                      shoulder_u="ISO 4032 M3 in stage 4's hex pocket on its cover sleeve's inner end (robot/body/arm/stage4_y.py COVER)")
-            if "native_step_offset_mm" in q:
-                q["native_step_offset_mm"] = [round(float(v + dv), 4) for v, dv in zip(q["native_step_offset_mm"], d)]
+            # The translated nut mesh is generated here. The old shell-hardware STEPs are absent from the blob index.
+            for k in ("native_step", "native_step_sha256", "native_step_offset_mm"):
+                q.pop(k, None)
             log.append(f"{q['name']}: moved {np.round(d, 3).tolist()} onto stage 4's sleeve")
         for sl in s4rep["sleeves"]:
             if not sl.get("cover"):

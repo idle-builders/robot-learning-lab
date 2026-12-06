@@ -4,8 +4,8 @@
 # Owner-approved 2026-11-24 (candidate arm-shell-3, decision M-eb6cxz, Idle T-tph7xb). The eight covers, their sleeve sets
 # and the four elbow-case screws (now PA2x10: the lower cover's tab is in their stack) are claimed here; the claims moved
 # from shoulder_shells.bom.yaml (upper-arm hard covers) and ape-proportions/build.bom.yaml (lower covers, forearm covers,
-# elbow-case PA2x7) on 2026-11-24, with their assembly steps; the forearm-cover M3x8 screws stay claimed in
-# ape-proportions/build.bom.yaml, but their steps (both clamp the covers) moved here, after the covers.
+# elbow-case PA2x7) on 2026-11-24, with their assembly steps. The forearm-cover M3x10/M3x12 screws are declared in
+# shoulder_clevis.bom.yaml and fitted here after the covers.
 schema: cove50-body-definition/1
 definition: arm-shell
 owner: arm shell session (Idle T-tph7xb)
@@ -47,8 +47,7 @@ parts:
     nozzle_mm: 0.4
     doc: PAHT-CF (owner 2026-11-30, heat margin to the yaw STS3250 case; PETG-CF read -2 C at 1.15 mm), 0.4 mm nozzle so the 0.8 mm skin keeps two lines
     up: -y
-    seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text. Print direction T-rvhrzk 2026-11-28: the front half of the
-      hard cover printed on its flat split face (y = -2.85 plane); the one-piece cover was measured at -z (464 mm2 beyond 70 deg, 9 mm2 bed)'
+    up_source: 'Designer: flat split face on the bed. Use support and a brim (owner M-8wysqb); scrape support off the screw pads before pressing the sleeves (M-7fncgw).'
   section: Shoulder
 - match: R_upper_arm_back_hard_cover
   kind: printed
@@ -63,8 +62,7 @@ parts:
     nozzle_mm: 0.4
     doc: PAHT-CF (owner 2026-11-30, heat margin to the yaw STS3250 case; PETG-CF read -2 C at 1.15 mm), 0.4 mm nozzle so the 0.8 mm skin keeps two lines
     up: +y
-    seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text. Print direction T-rvhrzk 2026-11-28: the back half of the
-      hard cover printed on its flat split face (y = -2.85 plane); the one-piece cover was measured at -z (464 mm2 beyond 70 deg, 9 mm2 bed)'
+    up_source: 'Designer: flat split face on the bed. Use support and a brim (owner M-8wysqb); scrape support off the screw pads before pressing the sleeves (M-7fncgw).'
   section: Shoulder
 - match: R_upper_arm_lower_cover
   kind: printed
@@ -83,7 +81,7 @@ parts:
     - -0.986394
     seeded: 'T-rvhrzk 2026-12-03: PAHT-CF (owner; PETG-CF read -2 C beside the elbow servo). Hub end on the bed, yaw axis vertical: best
       of 4 directions measured (96 mm2 bed contact, does not tip; the flat ring needs support)'
-  section: Elbow
+  section: Shoulder
 - match: R_fore_front_hard_cover
   kind: printed
   line: print:R_fore_front_hard_cover
@@ -129,8 +127,7 @@ parts:
     nozzle_mm: 0.4
     doc: PAHT-CF (owner 2026-11-30, heat margin to the yaw STS3250 case; PETG-CF read -2 C at 1.15 mm), 0.4 mm nozzle so the 0.8 mm skin keeps two lines
     up: -y
-    seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text. Print direction T-rvhrzk 2026-11-28: the front half of the
-      hard cover printed on its flat split face (y = -2.85 plane); the one-piece cover was measured at -z (464 mm2 beyond 70 deg, 9 mm2 bed)'
+    up_source: 'Designer: flat split face on the bed. Use support and a brim (owner M-8wysqb); scrape support off the screw pads before pressing the sleeves (M-7fncgw).'
   section: Shoulder
 - match: L_upper_arm_back_hard_cover
   kind: printed
@@ -145,8 +142,7 @@ parts:
     nozzle_mm: 0.4
     doc: PAHT-CF (owner 2026-11-30, heat margin to the yaw STS3250 case; PETG-CF read -2 C at 1.15 mm), 0.4 mm nozzle so the 0.8 mm skin keeps two lines
     up: +y
-    seeded: 'material (T-zfejzf, 2026-11-22) from the manifest material text. Print direction T-rvhrzk 2026-11-28: the back half of the
-      hard cover printed on its flat split face (y = -2.85 plane); the one-piece cover was measured at -z (464 mm2 beyond 70 deg, 9 mm2 bed)'
+    up_source: 'Designer: flat split face on the bed. Use support and a brim (owner M-8wysqb); scrape support off the screw pads before pressing the sleeves (M-7fncgw).'
   section: Shoulder
 - match: L_upper_arm_lower_cover
   kind: printed
@@ -165,7 +161,7 @@ parts:
     - -0.986394
     seeded: 'T-rvhrzk 2026-12-03: PAHT-CF (owner; PETG-CF read -2 C beside the elbow servo). Hub end on the bed, yaw axis vertical: best
       of 4 directions measured (96 mm2 bed contact, does not tip; the flat ring needs support)'
-  section: Elbow
+  section: Shoulder
 - match: L_fore_front_hard_cover
   kind: printed
   line: print:L_fore_front_hard_cover
@@ -220,7 +216,7 @@ parts:
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
   notes: Under the two elbow-case PA2x10 heads, pressed into the lower cover's tabs from the head seat to the washer; each tab is a flat r 5.4 pad on the washer (the press counter face) with an r 4.15 head recess for the press tool's 8 mm tip (arm_shell.py LOWER_PAD, build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
-  section: Elbow
+  section: Shoulder
 - match: R_upper_arm_front_hard_cover_steel_sleeves
   kind: hardware
   line: steel-sleeve-sets
@@ -321,31 +317,33 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:4.5x3.2x3.35
-    name: 304 steel compression sleeve 4.5 x 3.2 x 3.35 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3.0
+    name: 304 steel compression sleeve 4.5 x 3.1 x 3.0 mm (outer x inner x length)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 3.35
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 3.0
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  - line: sleeve:4.5x3.2x4.1
-    name: 304 steel compression sleeve 4.5 x 3.2 x 4.1 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4.0
+    name: 304 steel compression sleeve 4.5 x 3.1 x 4.0 mm (outer x inner x length)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 4.1
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 4.0
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  notes: Under the two M3x8 heads of the forearm front cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
+  notes: Under the M3x10 and M3x12 heads of the forearm front cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Elbow
 - match: R_fore_back_hard_cover_steel_sleeves
   kind: hardware
@@ -355,31 +353,33 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:4.5x3.2x3.85
-    name: 304 steel compression sleeve 4.5 x 3.2 x 3.85 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4.0
+    name: 304 steel compression sleeve 4.5 x 3.1 x 4.0 mm (outer x inner x length)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 3.85
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 4.0
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  - line: sleeve:4.5x3.2x4.6
-    name: 304 steel compression sleeve 4.5 x 3.2 x 4.6 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 4.5 mm (outer x inner x length)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 4.6
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 4.5
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  notes: Under the two M3x8 heads of the forearm back cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
+  notes: Under the M3x10 and M3x12 heads of the forearm back cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Elbow
 - match: L_upper_arm_lower_cover_steel_sleeves
   kind: hardware
@@ -403,7 +403,7 @@ parts:
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
   notes: Under the two elbow-case PA2x10 heads, pressed into the lower cover's tabs from the head seat to the washer; each tab is a flat r 5.4 pad on the washer (the press counter face) with an r 4.15 head recess for the press tool's 8 mm tip (arm_shell.py LOWER_PAD, build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
-  section: Elbow
+  section: Shoulder
 - match: L_fore_front_hard_cover_steel_sleeves
   kind: hardware
   line: steel-sleeve-sets
@@ -412,31 +412,33 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:4.5x3.2x3.35
-    name: 304 steel compression sleeve 4.5 x 3.2 x 3.35 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3.0
+    name: 304 steel compression sleeve 4.5 x 3.1 x 3.0 mm (outer x inner x length)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 3.35
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 3.0
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  - line: sleeve:4.5x3.2x4.1
-    name: 304 steel compression sleeve 4.5 x 3.2 x 4.1 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4.0
+    name: 304 steel compression sleeve 4.5 x 3.1 x 4.0 mm (outer x inner x length)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 4.1
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 4.0
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  notes: Under the two M3x8 heads of the forearm front cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
+  notes: Under the M3x10 and M3x12 heads of the forearm front cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Elbow
 - match: L_fore_back_hard_cover_steel_sleeves
   kind: hardware
@@ -446,31 +448,33 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:4.5x3.2x3.85
-    name: 304 steel compression sleeve 4.5 x 3.2 x 3.85 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4.0
+    name: 304 steel compression sleeve 4.5 x 3.1 x 4.0 mm (outer x inner x length)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 3.85
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 4.0
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  - line: sleeve:4.5x3.2x4.6
-    name: 304 steel compression sleeve 4.5 x 3.2 x 4.6 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 4.5 mm (outer x inner x length)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 4.6
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 4.5
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
     part_number: unknown
-  notes: Under the two M3x8 heads of the forearm back cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
+  notes: Under the M3x10 and M3x12 heads of the forearm back cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Elbow
 - match:
   - upper__L_elbow_case_PA2x10_2
@@ -656,8 +660,7 @@ assembly:
     after:
     - right_arm:s036
     status: seeded
-    derived: 'graph order, fastened distance 7 from what is present (via R_forearm_elbow_to_wrist_combined); direction: mean screw direction of
-      1 screw(s) joining it to placed parts (R_fore_back_M3x8), head to tip when the part carries the head, else reversed'
+    derived: 'Straight approach along -Y in arm-all-6: 1.35 mm3 overlap with the lower upper-arm cover, first contact 10.64 mm from the seat.'
   - id: right_arm:s040
     subassembly: right_arm
     screw:
@@ -681,9 +684,7 @@ assembly:
     after:
     - right_arm:s040
     status: seeded
-    derived: 'graph order, fastened distance 16 from what is present (via R_forearm_elbow_to_wrist_combined); direction: toward the centroid of
-      placed neighbours (R_forearm_elbow_to_wrist_combined), snapped to the nearest axis; direction searched (six axes vs the seeded [0.0, 0.0,
-      1.0]): path contact 60.0 -> 0.0 mm out, seat released True -> True, max overlap 618.2 -> 0.0 mm3'
+    derived: 'Straight approach along +Y in arm-all-6: 1.17 mm3 overlap with the lower upper-arm cover, first contact 10.76 mm from the seat.'
   - id: right_arm:s042
     subassembly: right_arm
     screw:
@@ -734,8 +735,7 @@ assembly:
     after:
     - left_arm:s036
     status: seeded
-    derived: 'graph order, fastened distance 7 from what is present (via L_forearm_elbow_to_wrist_combined); direction: mean screw direction of
-      1 screw(s) joining it to placed parts (L_fore_back_M3x8), head to tip when the part carries the head, else reversed'
+    derived: 'Straight approach along -Y in arm-all-6: 1.35 mm3 overlap with the lower upper-arm cover, first contact 10.64 mm from the seat.'
   - id: left_arm:s040
     subassembly: left_arm
     screw:
@@ -759,9 +759,7 @@ assembly:
     after:
     - left_arm:s040
     status: seeded
-    derived: 'graph order, fastened distance 16 from what is present (via L_forearm_elbow_to_wrist_combined); direction: toward the centroid of
-      placed neighbours (L_forearm_elbow_to_wrist_combined), snapped to the nearest axis; direction searched (six axes vs the seeded [0.0, 0.0,
-      1.0]): path contact 60.0 -> 0.0 mm out, seat released True -> True, max overlap 618.5 -> 0.0 mm3'
+    derived: 'Straight approach along +Y in arm-all-6: 1.17 mm3 overlap with the lower upper-arm cover, first contact 10.76 mm from the seat.'
   - id: left_arm:s042
     subassembly: left_arm
     screw:

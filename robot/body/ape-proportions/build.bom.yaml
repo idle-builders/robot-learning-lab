@@ -423,7 +423,7 @@ parts:
       length_mm: 2.5
     supplier: eBay.de
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Medial elbow-case M2x8 sleeves in the medial arm, head seat 0.275 under its face in a counterbore (S3_MED_CBORE_R; was 2.59 tube cuts).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Medial elbow-case M2x8 sleeves in the medial arm, sleeve end flush with its face (0 to 0.01 mm under) under a plain entry chamfer (was 0.275 down a counterbore the press tool could not enter; before that 2.59 tube cuts).'
   - line: sleeve:4.5x3.1x2.5
     name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
     quantity: 4
@@ -437,7 +437,7 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Yaw horn M3x6 sleeves under the DIN 433 washers (S3_M3_SLEEVE; was declared 4.5 x 3.2).'
-  section: Elbow
+  section: Shoulder
 - match: L_upper_arm_yaw_to_elbow_combined
   kind: printed
   line: print:L_upper_arm_yaw_to_elbow_combined
@@ -665,7 +665,7 @@ parts:
       length_mm: 2.5
     supplier: eBay.de
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Medial elbow-case M2x8 sleeves in the medial arm, head seat 0.275 under its face in a counterbore (S3_MED_CBORE_R; was 2.59 tube cuts).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Medial elbow-case M2x8 sleeves in the medial arm, sleeve end flush with its face (0 to 0.01 mm under) under a plain entry chamfer (was 0.275 down a counterbore the press tool could not enter; before that 2.59 tube cuts).'
   - line: sleeve:4.5x3.1x2.5
     name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
     quantity: 4
@@ -679,7 +679,7 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Yaw horn M3x6 sleeves under the DIN 433 washers (S3_M3_SLEEVE; was declared 4.5 x 3.2).'
-  section: Elbow
+  section: Shoulder
 - match: R_forearm_elbow_to_wrist_combined
   kind: printed
   line: print:R_forearm_elbow_to_wrist_combined
