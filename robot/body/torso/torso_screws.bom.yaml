@@ -96,8 +96,8 @@ parts:
       holes:
         of: combined__stage1_center_torso_spine_chassis_steel_sleeves
         mate:
-        - upper__L_pitch_C047_case
-        - upper__R_pitch_C047_case
+        - upper__L_pitch_STS3250_case
+        - upper__R_pitch_STS3250_case
         - upper__neck_yaw_case_XM335
         - combined__neck_root_cradle
         gap_mm: 3.5

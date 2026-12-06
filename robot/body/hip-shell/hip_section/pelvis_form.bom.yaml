@@ -391,11 +391,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 4.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: one sleeve per cheek mount
   notes: 'Pressed into the hip piece and proud by 2.0 mm into the yaw bracket arm. The button head bears on the lower end.'
@@ -414,11 +414,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 4.5
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: one sleeve per cheek mount
   notes: mirror of R_hip_cheek_shell_steel_sleeves
@@ -695,11 +695,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 3.0
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: one sleeve per core mount
   notes: 'Pressed into the four front core bosses, flush with the boss face. The separate 2.0 mm sleeve in each chassis post carries the clamp to the nut.'
@@ -718,11 +718,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 3.0
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: one sleeve per core mount
   notes: as pelvis_core_front_steel_sleeves (back half)
