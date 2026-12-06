@@ -137,8 +137,31 @@ def _wedge_x(phi0, phi1, x0=-20.0, x1=140.0):
     return K.to_manifold(K.seam_sector(KNEE, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), (0.0, 0.0, -1.0), (0.0, -1.0, 0.0), phi0, phi1, x0, x1))
 
 
+_AXIS = []
+
+
+def knee_axis():
+    """The knee's turning axis in the leg frame at standing -> (point at x = KNEE[0], unit direction). The standing hip roll
+    (-2.68 deg) tilts it from x: at the outboard wall (x 82) it runs 1.1 mm above KNEE, so a disc centred on KNEE swings
+    1.6 mm off its seat by full flexion (owner's knee cap, 2026-12-06)."""
+    if not _AXIS:
+        from checks import core as CC
+        b = CC.load_body(MANIFEST)
+        qq = {**b.standing, "R_knee": 90.0}
+        T = b.link_T("R_roll_link", b.standing) @ np.linalg.inv(b.link_T("R_roll_link", qq)) @ b.link_T("R_shin", qq) \
+            @ np.linalg.inv(b.link_T("R_shin", b.standing))
+        w, v = np.linalg.eig(T[:3, :3])
+        a = np.real(v[:, np.argmin(abs(w - 1.0))]); a = a / np.linalg.norm(a) * np.sign(np.real(v[0, np.argmin(abs(w - 1.0))]))
+        p = np.linalg.lstsq(np.eye(3) - T[:3, :3], T[:3, 3], rcond=None)[0]
+        _AXIS.append((p + (KNEE[0] - p[0]) / a[0] * a, a))
+    return _AXIS[0]
+
+
 def _cyl_x(r, x0=-20.0, x1=140.0):
-    return K.to_manifold(K.seam_cylinder([x0, KNEE[1], KNEE[2]], [x1, KNEE[1], KNEE[2]], r))
+    """Cylinder of radius r about the knee's turning axis (knee_axis), so the shin's disc and the thigh's round cut stay
+    concentric through the knee range."""
+    p, a = knee_axis()
+    return K.to_manifold(K.seam_cylinder(p + (x0 - p[0]) / a[0] * a, p + (x1 - p[0]) / a[0] * a, r))
 
 
 # The thigh's back edge is a straight cut parallel to the shin back cover's straight edge at full flexion, BACK_GAP off it
