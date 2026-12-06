@@ -107,10 +107,21 @@ ELBOW_TWO_SIDED = False    # the forearm takes the elbow flange only: a lateral 
 EC, EP = 2.5, 3.5          # elbow case cheeks and driven plates (thinner than the leg's 3 / 4: the arm is 56 mm wide)
 EM = MOTORS.get(ELBOW_MOTOR, MOTORS["rs05"])     # the elbow motor's geometry
 E_HALF = 0.5 * (EM["face_z"] - EM["back_z"])     # face to case centre along the axis
-if ELBOW_MOTOR not in ("rs05", "sts3250"):       # centre the whole stack (back cheek or tail, case, output plate) in the arm
-    _lat = EM["tail"][1] if EM["tail"] else (EC if EM["back"] else 0.0)
-    _med = max(EC + 1.5, EM["out_z"] - EM["face_z"]) + EP
+ELBOW_SLIM = os.environ.get("APE0_ELBOW_SLIM", "0") == "1"
+                           # owner 2026-12-06: be smarter with the space outside a wider actuator. Slim elbow: the back-face
+                           # cheek and the output plate are the shell wall there (flush panels in the cover, no gap + wall
+                           # outside them); a motor with a back mounting face hangs from it alone (no front ring cheek, the
+                           # output plate runs RUN off the case face); the covers keep ELBOW_GAP to the drum (the upper-arm
+                           # cover is on the case's link, the forearm cover turns about the drum's own axis).
+ELBOW_GAP = 1.0
+E_BACK_MOUNT = EM["back"] is not None or ELBOW_MOTOR == "rs05"
+E_RING = not (ELBOW_SLIM and E_BACK_MOUNT)       # the front ring cheek on the case face
+if ELBOW_SLIM or ELBOW_MOTOR not in ("rs05", "sts3250"):   # centre the whole stack (back cheek or tail, case, plate) in the arm
+    _lat = EM["tail"][1] if EM["tail"] else (EC if E_BACK_MOUNT else 0.0)
+    _med = max((EC if E_RING else 0.0) + 1.5, EM["out_z"] - EM["face_z"]) + EP
     ELBOW_C = 136.35 - 0.5 * (_lat - _med)       # today's arm skin at the elbow axis spans x 108.8-163.9
+E_X_LAT = ELBOW_C + E_HALF + (EC if E_BACK_MOUNT else 0.0)                                     # real frame, lateral edge
+E_X_MED = ELBOW_C - E_HALF - max((EC if E_RING else 0.0) + 1.5, EM["out_z"] - EM["face_z"]) - EP   # medial edge
 # Drum placement (R side): axis point (y, z), output face x (local z 30.5), joint name
 DRUMS = dict(
     hip_pitch=dict(joint="R_hip_pitch", yz=(2.0, 219.0 + 7.0), face_x=66.0, case_link="R_yaw_link", out_link="R_pitch_link"),
@@ -197,6 +208,11 @@ CUTS = {
 if not ELBOW_RS05:
     for _n in ("R_upper_arm_lower_cover", "R_fore_front_hard_cover", "R_fore_back_hard_cover"):
         del CUTS[_n]
+elif ELBOW_SLIM:   # the flush cheek and plate pass through the covers; each cover clears the other link's part over the range
+    CUTS["R_upper_arm_lower_cover"] = ["part:R_upper_arm_elbow_rs05", "sweep:R_forearm_elbow_rs05:R_elbow"]
+    for _n in ("R_fore_front_hard_cover", "R_fore_back_hard_cover"):
+        CUTS[_n] = ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_rs05",
+                    "invsweep:R_upper_arm_elbow_rs05:R_elbow"]
 GAP, WALL = 1.5, 2.1       # room a new part needs inside a shell (gap + wall; thigh wall 2.1 mm)
 GROW_SIGMA = (6.0, 14.0)   # smoothing of the growth field: mm along z, deg around
 DENSITY_G_MM3 = 1.25e-3    # printed connector density (PETG-CF / PAHT-CF class, solid), g/mm3; a study value
@@ -501,22 +517,24 @@ def upper_arm_elbow(src):
     xb, xf = T[0, 3] + m["back_z"], DRUMS[key]["face_x"]
     r_ring = m["case_r"] + 1.8
     parts = []
-    if m["back"] is not None or mo == "rs05":
+    if E_BACK_MOUNT:
         parts.append(cut(disc_x(xb - EC, xb, y, z, m["case_r"]), ring_holes_x(T, "back", xb - EC, xb, KC.SLEEVES["M3"][0], mo)))
         x_lo = xb - EC
     else:
         x_lo = xb
     if ELBOW_TWO_SIDED:
         parts.append(disc_x(xb - EC - 1.5, xb - EC, y, z, 7.0))
-    parts.append(cut(disc_x(xf, xf + EC, y, z, r_ring), [disc_x(xf - 1, xf + EC + 1, y, z, m["ring_r0"] + 0.5)]
-                     + ring_holes_x(T, "front", xf, xf + EC, KC.SLEEVES["M3"][0], mo)))
+    if E_RING:
+        parts.append(cut(disc_x(xf, xf + EC, y, z, r_ring), [disc_x(xf - 1, xf + EC + 1, y, z, m["ring_r0"] + 0.5)]
+                         + ring_holes_x(T, "front", xf, xf + EC, KC.SLEEVES["M3"][0], mo)))
     from build123d import Pos, RectangleRounded
     zt = ELBOW_HUB_CUT + 1.0
     zr = z + m["case_r"] - 8.0
     web = lambda x0, x1: plate_x(x0, x1, Pos(y - 2.0, 0.5 * (zr + zt)) * RectangleRounded(24.0, zt - zr, 3.0))
     if x_lo < xb:
         parts.append(web(xb - EC, xb))
-    parts += [web(xf, xf + EC), KC.box(x_lo, xf + EC, y - 12.0, y + 8.0, z + m["case_r"] + RUN, zt)]
+    x_hi = xf + EC if E_RING else xf - 1.0
+    parts += ([web(xf, xf + EC)] if E_RING else []) + [KC.box(x_lo, x_hi, y - 12.0, y + 8.0, z + m["case_r"] + RUN, zt)]
     solid = fuse(parts)
     if ELBOW_TWO_SIDED:
         solid = cut(solid, [disc_x(xb - EC - 3.0, xb - 0.5, y, z, PIN_R)])
@@ -532,10 +550,10 @@ def forearm_elbow(src):
     y, z = DRUMS[key]["yz"]
     T = drum_T(key)
     xb, xf = T[0, 3] + m["back_z"], DRUMS[key]["face_x"]
-    x_o0 = xf + max(EC + RUN, m["out_z"] - m["face_z"])
+    x_o0 = xf + max((EC if E_RING else 0.0) + RUN, m["out_z"] - m["face_z"])
     boss, tools = output_hub(key, x_o0)
     x_i1 = xb - EC - 1.5 - RUN
-    r_ring = m["case_r"] + 1.8
+    r_ring = m["case_r"] + (1.8 if E_RING else 0.0)
     zb = ELBOW_FORE_CUT - 6.0 if ELBOW_TWO_SIDED else z - (r_ring + RUN) - 2.0
     outer = plate_x(x_o0, x_o0 + EP, KC.fillet_2d(stadium((y, z), (y, zb), m["hub_r"] + 1.0).faces()[0], 3.0, r_inner=5.0))
     if ELBOW_TWO_SIDED:
@@ -578,12 +596,14 @@ def grow_field(shell_meshes, needs, c, zr, dz=1.0, dth=3.0):
     skin = grey_dilation(skin, size=(3, 3), mode="wrap")
     need = np.zeros_like(skin)
     for m in needs:
+        m, margin = m if isinstance(m, tuple) else (m, GAP + WALL)     # margin: mm, or a function of the points
         P = m.sample(40000) if len(m.faces) else m.vertices
         r, a = radial(P, c)
         ok = (P[:, 2] >= z[0]) & (P[:, 2] <= z[-1])
         iz = ((P[ok, 2] - z[0]) / dz).round().astype(int)
         ia = (a[ok] / dth).round().astype(int) % len(th)
-        np.maximum.at(need, (iz, ia), r[ok] + GAP + WALL)
+        mg = margin(P[ok]) if callable(margin) else margin
+        np.maximum.at(need, (iz, ia), r[ok] + mg)
     grow = np.where((need > 0) & (skin > 0), np.maximum(need - skin, 0.0), 0.0)
     grow = grey_dilation(grow, size=(9, 7), mode="wrap")
     sig = (GROW_SIGMA[0] / dz, GROW_SIGMA[1] / dth)
@@ -838,11 +858,16 @@ def build(out_dir=OUT):
         lift = spec[3] if len(spec) > 3 else 0.0
         olds = [src(n).apply_translation([0, 0, lift]) for n in names]
         needs = []
+        slim = ELBOW_SLIM and g in ("upper_arm", "forearm")
         for k in keys:
-            if k.startswith("drum:"):
-                needs.append(new_meshes[f"{k}:R"])
+            mesh = new_meshes[f"{k}:R"]
+            if slim and k.startswith("drum:"):
+                needs.append((mesh, ELBOW_GAP + WALL))
+            elif slim:                    # the back cheek and the output plate are the wall: their outer faces are the skin
+                needs.append((mesh, lambda P: np.where((P[:, 0] > E_X_LAT - EC - 0.05) | (P[:, 0] < E_X_MED + EP + 0.05),
+                                                       0.0, GAP + WALL)))
             else:
-                needs.append(new_meshes[f"{k}:R"])
+                needs.append(mesh)
         lo = min(m.bounds[0][2] for m in olds); hi = max(m.bounds[1][2] for m in olds)
         z, th, field, gmax = grow_field(olds, needs, c, (lo - 2, hi + 2))
         if len(spec) > 4:          # fade the growth to zero over 8 mm below zmax (a seam above stays as it is)

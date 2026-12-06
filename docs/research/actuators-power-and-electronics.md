@@ -236,6 +236,28 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
 - **Not wired into the body:** the body generators and the mount check read only `standard-parts.json`, so the RS05
   is not in the selected body or the motor map.
 
+### Narrower than the RS05, complete and on an existing rail (read 2026-12-05 / 06)
+
+The RS05 elbow grew the arm mostly in width (its 44 mm length across a 55 mm arm), so the elbow search asked for a
+complete actuator (motor, gearbox, encoder, driver) clearly shorter than 44 mm that runs on one of the two rails the
+robot has: 36 V (10S, the RS05s) or the 11.1 V 3S pack (the bus servos). No extra rail (owner 2026-12-06).
+
+- **RS05 is RobStride's smallest.** The RS00 is 57 × 57 × 51 mm, 310 g; the EL05 is 46 × 46 × 44 mm, 242 g.
+- **Damiao DM-J3507-2EC, 48 V version: the one complete fit.** Ø46 × 37.9 mm (36.9 without the Ø30 × 1 output boss),
+  about 150 g, 7:1, 3 / 0.8 N·m peak / rated, 24-48 V, 900 rpm no-load at 48 V (about 675 rpm at 36 V, scaled). Driver
+  and two 14-bit encoders built in, CAN. Output: 6 × M3 on Ø24, Ø25 locating, one Ø3 dowel; case: 4 × M3 on Ø41 on the
+  output face, 4 × M3 on about Ø38 on the back. The 24 V version's driver stops at 32 V. Damiao 2025 selection manual
+  pp. 6, 7, 25; damiaokeji.com product page and drawing. Our sidecar entry `dm-j3507` is the 24 V line (48 rad/s), a
+  conservative stand-in for the 48 V version on 36 V.
+- **CubeMars AKE40-6 KV90 is a motor kit, not an actuator.** Ø51 × 24.5 mm, 140 g, 6:1, 5.5 / 1.8 N·m, 330 rpm at 24 V,
+  ships with a rear magnet only; both mounts (6 × M2.5 on Ø32 case, 6 × M2.5 on Ø16 output) on the front face. CubeMars'
+  only listed driver (AK48-2405-2D-A2, Ø48 × 9.5 mm, encoder chip facing the rear magnet) is 15-28 V, and no CubeMars
+  board above 28 V fits it. On 36 V it needs a third-party board such as the moteus-c1 (10-51 V, 38 × 38 × 9 mm, on-axis
+  AS5047P), which makes it about Ø51 × 36-40 mm: no narrower than the DM-J3507. Dropped.
+- **Nothing complete is specified for the 11.1 V rail** (Damiao's small driver starts at 4S, CubeMars at 15 V).
+- Others checked: CubeMars AK40-10 (Ø53 × 40.2, 24 V only), SteadyWin GIM3505-8 (reseller data only, peak under 3 N·m
+  likely), MyActuator RMD-X2 (28:1, not QDD).
+
 ## 3b. DIY and open actuator census (2026-11-25)
 
 The owner pointed out that the first pass in §3a missed most DIY work, especially on YouTube. A wider census now

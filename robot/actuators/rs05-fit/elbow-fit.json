@@ -132,139 +132,139 @@
    "width_growth_max_mm": 17.2,
    "depth_growth_max_mm": 12.4
   },
-  "dm-j3507": {
-   "manifest": ".cache/work/rs05-elbow/dm-j3507/assembly-parts-rs05.json",
+  "rs05-slim": {
+   "manifest": ".cache/work/rs05-elbow/rs05-slim/assembly-parts-rs05.json",
    "levels": {
     "-23": {
-     "width_mm": 61.8,
-     "depth_mm": 46.5,
+     "width_mm": 59.8,
+     "depth_mm": 44.4,
      "x": [
-      105.7,
-      167.6
+      107.1,
+      166.9
      ],
      "y": [
-      -21.1,
-      25.3
+      -20.0,
+      24.4
      ]
     },
     "-12": {
-     "width_mm": 65.2,
-     "depth_mm": 41.7,
+     "width_mm": 63.2,
+     "depth_mm": 40.3,
      "x": [
-      104.5,
-      169.7
+      105.6,
+      168.8
      ],
      "y": [
-      -14.3,
-      27.5
+      -13.9,
+      26.4
      ]
     },
     "0": {
-     "width_mm": 65.9,
-     "depth_mm": 48.7,
+     "width_mm": 64.1,
+     "depth_mm": 47.0,
      "x": [
-      104.3,
-      170.2
+      105.1,
+      169.2
      ],
      "y": [
-      -21.0,
-      27.7
+      -20.3,
+      26.8
      ]
     },
     "12": {
-     "width_mm": 64.0,
-     "depth_mm": 45.3,
+     "width_mm": 62.4,
+     "depth_mm": 43.8,
      "x": [
-      105.5,
-      169.4
-     ],
-     "y": [
-      -17.7,
-      27.6
-     ]
-    },
-    "23": {
-     "width_mm": 60.7,
-     "depth_mm": 55.9,
-     "x": [
-      107.7,
+      106.1,
       168.4
      ],
      "y": [
-      -29.5,
-      26.3
-     ]
-    }
-   },
-   "width_growth_max_mm": 11.1,
-   "depth_growth_max_mm": 9.4
-  },
-  "ake40-6": {
-   "manifest": ".cache/work/rs05-elbow/ake40-6/assembly-parts-rs05.json",
-   "levels": {
-    "-23": {
-     "width_mm": 55.9,
-     "depth_mm": 45.1,
-     "x": [
-      106.9,
-      162.8
-     ],
-     "y": [
-      -18.5,
-      26.6
-     ]
-    },
-    "-12": {
-     "width_mm": 59.1,
-     "depth_mm": 41.6,
-     "x": [
-      105.3,
-      164.4
-     ],
-     "y": [
-      -13.0,
-      28.6
-     ]
-    },
-    "0": {
-     "width_mm": 60.1,
-     "depth_mm": 47.7,
-     "x": [
-      104.8,
-      164.9
-     ],
-     "y": [
-      -18.8,
-      28.9
-     ]
-    },
-    "12": {
-     "width_mm": 59.4,
-     "depth_mm": 45.7,
-     "x": [
-      105.2,
-      164.6
-     ],
-     "y": [
-      -16.8,
-      28.8
+      -17.1,
+      26.7
      ]
     },
     "23": {
-     "width_mm": 56.4,
-     "depth_mm": 57.1,
+     "width_mm": 59.7,
+     "depth_mm": 54.5,
      "x": [
-      107.8,
-      164.2
+      108.0,
+      167.7
      ],
      "y": [
-      -29.7,
-      27.5
+      -29.0,
+      25.5
      ]
     }
    },
-   "width_growth_max_mm": 5.0,
-   "depth_growth_max_mm": 9.3
+   "width_growth_max_mm": 9.1,
+   "depth_growth_max_mm": 7.7
+  },
+  "dm-j3507-slim": {
+   "manifest": ".cache/work/rs05-elbow/dm-j3507-slim/assembly-parts-rs05.json",
+   "levels": {
+    "-23": {
+     "width_mm": 54.9,
+     "depth_mm": 41.6,
+     "x": [
+      109.4,
+      164.3
+     ],
+     "y": [
+      -18.5,
+      23.1
+     ]
+    },
+    "-12": {
+     "width_mm": 58.5,
+     "depth_mm": 37.5,
+     "x": [
+      107.8,
+      166.3
+     ],
+     "y": [
+      -12.6,
+      25.0
+     ]
+    },
+    "0": {
+     "width_mm": 59.6,
+     "depth_mm": 43.5,
+     "x": [
+      107.2,
+      166.7
+     ],
+     "y": [
+      -18.3,
+      25.2
+     ]
+    },
+    "12": {
+     "width_mm": 58.2,
+     "depth_mm": 41.2,
+     "x": [
+      107.9,
+      166.1
+     ],
+     "y": [
+      -16.0,
+      25.2
+     ]
+    },
+    "23": {
+     "width_mm": 55.8,
+     "depth_mm": 52.0,
+     "x": [
+      109.6,
+      165.5
+     ],
+     "y": [
+      -27.6,
+      24.4
+     ]
+    }
+   },
+   "width_growth_max_mm": 4.5,
+   "depth_growth_max_mm": 4.8
   }
  }
 }
