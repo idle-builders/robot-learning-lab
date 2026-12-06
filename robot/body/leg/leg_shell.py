@@ -44,8 +44,8 @@ TOP_Z = 200.0
 STATIONS = (("rim",       (55.0, 6.0, 200.0),        0.0, 17.00, 15.00, 28.60, 30.50, 4.00),
             ("hip",       (55.0, 6.0, 193.0),        0.0, 17.00, 15.00, 28.70, 31.00, 4.00),
             ("S top",     (54.5, 6.0, 184.0),        0.0, 22.00, 15.00, 28.80, 31.50, 4.00),
-            ("thigh",     (54.0, 6.0, 160.0),        0.0, 29.08, 28.98, 34.76, 31.00, 2.60),
-            ("knee top",  (53.0, 5.0, 138.0),        0.0, 31.34, 34.86, 31.58, 32.69, 3.08),
+            ("thigh",     (54.0, 6.0, 160.0),        0.0, 29.08, 28.98, 34.76, 27.50, 3.20),
+            ("knee top",  (53.0, 5.0, 138.0),        0.0, 31.34, 34.86, 31.58, 31.00, 3.08),
             ("knee",      (52.5, 4.5, 123.0),        0.0, 32.21, 36.05, 29.81, 29.91, 2.94),
             ("calf",      (52.5, 4.5, 95.0),         0.0, 33.38, 35.16, 26.31, 24.86, 3.12),
             ("ankle top", (51.0, 4.0, 50.0),         0.0, 36.00, 32.03, 22.00, 22.00, 3.07))
@@ -55,8 +55,10 @@ STATIONS = (("rim",       (55.0, 6.0, 200.0),        0.0, 17.00, 15.00, 28.60, 3
 # and outboard below z 193; above it the outboard wall stays at the approved x 72 (the Stage 5 cross bar between the arms
 # comes in to x 72.4 from z 193.5 at roll -45), inboard at the approved 15 mm.
 # thigh refitted alone 2026-12-05 (the others fixed): with form 4's top the Stage 4 bracket came 1.7 mm inside the need at z 170-180
-# thigh back 35.46 -> 31.00 (owner 2026-12-05, knee at 86 deg: "cut in a bit more deeper that requires less of the shell cut off"):
-# the back runs straight from the rim (y 36.5) to the knee top (y 37.7); the thigh parts keep their margin (worst 0.75 mm, at z 185)
+# thigh back 35.46 -> 27.50 (n 2.60 -> 3.20) and knee top back 32.69 -> 31.00 (owner 2026-12-05/06, knee fully bent: the thigh
+# and the shin cover "should really meet at one exact point"): below the fixed top the back runs in a straight line to the shin
+# back cover's corner at 95 deg (y 33.5, z 150.6), within 0.5 mm. The squarer section keeps the inboard-back corner over the
+# thigh roll-flip, which stays the tightest point (S4_RELIEF thins the wall there, as before).
 FIXED = ("rim", "hip", "S top")
 RIM_C = (55.0, 6.0)   # rim angles about this point: 0 = outboard (+x), -90 = front (-y), +90 = back, 180 = inboard
 # top rim height per angle (deg, z): the lowest neighbour point inside the skin over the library poses, less 1.5 mm, as one
@@ -66,8 +68,8 @@ RIM_Z = ((-180, 196.0), (-150, 196.0), (-135, 196.5), (-120, 193.0), (-105, 188.
 # Knee seam, as the arm's elbow (arm_shell.py ELB), mirrored: the shin turns back. phi about the knee axis (x) from straight
 # down toward the front (-y). The thigh part keeps the sector phi_tf .. phi_tb + 360 (front, over the top, to the back)
 # outside R_s; the shin part keeps phi_sb .. phi_sf and the disc inside R_d (on its side walls). At the front the seam is
-# tight (phi_tf - phi_sf); the shin's back edge turns by the knee range (95) and still stays d_back short of the thigh's.
-KNEE_SEAM = dict(phi_sf=83.5, phi_tf=90.0, phi_sb=-39.0, d_back=5.0, R_d=20.0, R_s=21.5)
+# tight (phi_tf - phi_sf); at the back the thigh is cut parallel to the shin's edge at full flexion (BACK_GAP, below).
+KNEE_SEAM = dict(phi_sf=83.5, phi_tf=90.0, phi_sb=-39.0, R_d=20.0, R_s=21.5)
 # phi_sb -39: the shin back cover's radial top-back plane (thigh_shell.bom.yaml COVER_CUT_DEG -51 from horizontal)
 FIT = dict(smooth=400.0, n_pref=2.6, n_weight=0.5, w_min=8.0, w_max=45.0, n_min=2.05, n_max=8.0)
 
@@ -139,38 +141,35 @@ def _cyl_x(r, x0=-20.0, x1=140.0):
     return K.to_manifold(K.seam_cylinder([x0, KNEE[1], KNEE[2]], [x1, KNEE[1], KNEE[2]], r))
 
 
-# The thigh's back edge comes lower in the middle of the width, where the shin cover and frame leave room at full flexion
-# (owner 2026-12-05: "there is still a gap we can close with going a bit lower down or a smarter curve"): the thigh's back
-# wall sits 42-52 mm from the knee axis there, the shin back cover 32-44 mm, so at 95 deg the one-plane seam left a radial
-# step to look through; the lip laps over the shin cover. Its turn is BACK_LIP["deg"] times a C2 smootherstep across x,
-# rising over x[0]..x[1] and falling over x[2]..x[3] (room measured per 6 mm of x at 1.5 mm from the swept shin parts:
-# 9.4-10.1 deg over x 38-68, 7.5 at x 26-32, 3.9 at x 20-26, 5.0 at x 74-80, 1.2 at x 80-86).
-BACK_LIP = dict(deg=3.5, x=(22.0, 36.0, 66.0, 80.0))
+# The thigh's back edge is a straight cut parallel to the shin back cover's straight edge at full flexion, BACK_GAP off it
+# (owner 2026-12-06: "the blue shell should also have an straight line cut out like the calf shell, and those straight lines
+# should be parallel once full curled at the knee"; the thigh and shin shells "should really meet at one exact point"). The
+# shin cover's edge is its seam plane phi_sb, which at knee 95 lies at phi_sb - 95 in the thigh frame; a plane through the
+# knee axis turning away from a parallel plane only opens the gap, so 95 deg is the closest approach.
+BACK_GAP = 1.0
 
 
-def _lip_f(x):
-    x0, x1, x2, x3 = BACK_LIP["x"]
-    up = np.clip((x - x0) / (x1 - x0), 0.0, 1.0); dn = np.clip((x3 - x) / (x3 - x2), 0.0, 1.0)
-    sm = lambda s: s ** 3 * (10 - 15 * s + 6 * s * s)  # noqa: E731
-    return np.minimum(sm(up), sm(dn))
+def _back_cut():
+    """Half-space on the thigh side of the plane parallel to the shin cover's edge at knee 95, BACK_GAP off it (manifold)."""
+    a = np.radians(KNEE_SEAM["phi_sb"] - 95.0)            # phi from straight down toward the front
+    d = np.array([-np.sin(a), -np.cos(a)])                  # (y, z) direction of the edge from the knee axis
+    n = np.array([d[1], -d[0]])                            # normal toward the shin cover
+    if n @ np.array([0.0, 1.0]) > 0:
+        n = -n
+    big = 400.0
+    box = trimesh.creation.box(extents=[big, big, big])
+    box.apply_translation([0.0, 0.0, big / 2.0])           # the half-space z' > 0
+    R = np.eye(4); R[1:3, 1:3] = np.c_[d, -n]              # y' -> edge direction, z' -> away from the cover
+    R[1:3, 3] = KNEE[1:] - n * BACK_GAP
+    box.apply_transform(R); box.apply_translation([KNEE[0], 0.0, 0.0])
+    return K.to_manifold(box)
 
 
 def thigh_region():
-    """What the thigh part keeps of the leg (manifold): its sector about the knee axis outside R_s, and the back lip."""
+    """What the thigh part keeps of the leg (manifold): its sector about the knee axis outside R_s, cut at the back by the
+    plane parallel to the shin cover's edge at full flexion."""
     S = KNEE_SEAM
-    tb = S["phi_sb"] - 95.0 - S["d_back"]
-    main = _wedge_x(S["phi_tf"], tb + 360.0) - _cyl_x(S["R_s"])
-    if not BACK_LIP or BACK_LIP["deg"] <= 0:
-        return main
-    k = BACK_LIP["deg"]
-    lip = _wedge_x(tb, tb + k).refine(24)
-
-    def w(v):
-        v = np.array(v, float); dy, dz = v[:, 1] - KNEE[1], v[:, 2] - KNEE[2]
-        r = np.hypot(dy, dz); ph = np.degrees(np.arctan2(-dy, -dz))
-        ph2 = np.radians(tb + (ph - tb) * np.maximum(_lip_f(v[:, 0]), 1e-3))
-        return np.c_[v[:, 0], KNEE[1] - r * np.sin(ph2), KNEE[2] - r * np.cos(ph2)]
-    return main + (lip.warp_batch(w) - _cyl_x(S["R_s"]))
+    return (_wedge_x(S["phi_tf"], 270.0) - _cyl_x(S["R_s"])) ^ _back_cut()
 
 
 def shin_region():
