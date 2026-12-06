@@ -2,7 +2,7 @@
 robot/body/rs05/rs05_body.py (APE0_ELBOW_MOTOR=...), against today's arm (the selected body, raised with the shoulder),
 and side-by-side renders of the right arm.
 
-Per manifest: the convex outline of the upper-arm lower cover and both forearm covers in horizontal sections at the
+Per manifest: the convex outline of every right-arm part at the elbow (covers, motor, connectors) in horizontal sections at the
 elbow axis and 12 / 23 mm above and below it; width and depth in mm and their growth over today's arm.
 
     .venv/bin/python -B robot/actuators/rs05-fit/elbow_fit.py --variant rs05=PATH --variant dm-j3507=PATH ... \
@@ -28,11 +28,24 @@ ELBOW_Z = 219.7638 + 12.0          # the elbow axis with the arm raised 12 mm (s
 LEVELS = (-23, -12, 0, 12, 23)
 
 
+VISIBLE = True     # every right-arm part at the elbow (motor, connectors, covers); False: the covers alone
+
+
+def arm_parts(man, lift):
+    """Every part on the right arm (x > 95 mm) whose bounds cross the measured levels: what you see at the elbow."""
+    out = []
+    for p in man["parts"]:
+        b, o = p.get("bounds_mm"), p.get("placement_offset_mm") or [0.0, 0.0, 0.0]
+        if b and b[0][0] + o[0] > 95.0 and b[0][2] + o[2] + lift < ELBOW_Z + max(LEVELS) and b[1][2] + o[2] + lift > ELBOW_Z + min(LEVELS):
+            out.append(p["name"])
+    return out
+
+
 def covers(manifest, lift=0.0):
     man = json.loads(Path(manifest).read_text())
     by = {p["name"]: p for p in man["parts"]}
     out = []
-    for n in COVERS:
+    for n in (arm_parts(man, lift) if VISIBLE else COVERS):
         p = by[n]
         m = load_mesh(p["mesh"])
         if p.get("placement_offset_mm"):
@@ -61,7 +74,10 @@ def main():
     ap.add_argument("--variant", action="append", default=[], help="NAME=manifest")
     ap.add_argument("--out", required=True)
     ap.add_argument("--renders")
+    ap.add_argument("--covers-only", action="store_true", help="measure the three covers alone (the first fit study)")
     a = ap.parse_args()
+    global VISIBLE
+    VISIBLE = not a.covers_only
     today = measure(covers(TODAY, 12.0))       # today's covers sit 12 mm lower than on the raised-shoulder variants
     res = dict(schema="ape0.elbow-fit.v1", method=__doc__.strip(), elbow_axis_z_mm=ELBOW_Z, today=today, variants={})
     print(f"{'arm':10s} " + "  ".join(f"dz {dz:+3d}: w x d" for dz in LEVELS) + "   max growth w / d")

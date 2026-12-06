@@ -613,6 +613,76 @@ def grow_field(shell_meshes, needs, c, zr, dz=1.0, dth=3.0):
     return z, th, field, float(grow.max())
 
 
+def grow_field_y(shell_meshes, needs, cy, zr, xr, dz=1.0, dx=1.0):
+    """Slim elbow: growth (mm) front (-y) and back (+y) only, on a (z, x) grid: how far the room each new part needs lies
+    beyond today's skin along y from the plane y = cy. The arm keeps today's width (the radial field turns a need at the
+    front or a corner into width as well). Returns z, x, (front, back) fields."""
+    from scipy.ndimage import gaussian_filter, grey_dilation
+    z = np.arange(zr[0], zr[1] + dz, dz)
+    x = np.arange(xr[0], xr[1] + dx, dx)
+    fields = []
+    for sgn in (-1.0, 1.0):
+        skin = np.zeros((len(z), len(x)))
+        for m in shell_meshes:
+            V = m.vertices
+            d = sgn * (V[:, 1] - cy)
+            ok = d > 0
+            iz = np.clip(((V[ok, 2] - z[0]) / dz).round().astype(int), 0, len(z) - 1)
+            ix = np.clip(((V[ok, 0] - x[0]) / dx).round().astype(int), 0, len(x) - 1)
+            np.maximum.at(skin, (iz, ix), d[ok])
+        skin = grey_dilation(skin, size=(3, 3))
+        need = np.zeros_like(skin)
+        for m in needs:
+            m, margin = m if isinstance(m, tuple) else (m, GAP + WALL)
+            P = m.sample(40000) if len(m.faces) else m.vertices
+            d = sgn * (P[:, 1] - cy)
+            ok = (d > 0) & (P[:, 2] >= z[0]) & (P[:, 2] <= z[-1]) & (P[:, 0] >= x[0]) & (P[:, 0] <= x[-1])
+            iz = ((P[ok, 2] - z[0]) / dz).round().astype(int)
+            ix = ((P[ok, 0] - x[0]) / dx).round().astype(int)
+            mg = margin(P[ok]) if callable(margin) else margin
+            np.maximum.at(need, (iz, ix), d[ok] + mg)
+        grow = np.where((need > 0) & (skin > 0), np.maximum(need - skin, 0.0), 0.0)
+        grow = grey_dilation(grow, size=(7, 7))
+        if grow.max() > 0:         # smoothed, but the peak kept (as grow_field): the skin reaches every need
+            sig = (GROW_SIGMA[0] / dz, GROW_SIGMA[0] / dx)
+            sm = gaussian_filter(grow, sig)
+            peak = gaussian_filter(grey_dilation(grow, size=(int(4 * sig[0]) | 1, int(4 * sig[1]) | 1)), sig)
+            grow = np.maximum(sm, np.minimum(peak, grow.max()))
+        fields.append(grow)
+    return z, x, fields, float(max(f.max() for f in fields))
+
+
+def apply_growth_y(mesh, cy, z, x, fields):
+    """Stretch each half of the shell along y away from y = cy so its skin moves out by the field at (z, x); a vertex moves
+    in proportion to its distance from cy relative to the skin there (inner and outer skins stay in step)."""
+    from scipy.interpolate import RegularGridInterpolator
+    out = mesh.copy()
+    V = out.vertices
+    q = np.c_[np.clip(V[:, 2], z[0], z[-1]), np.clip(V[:, 0], x[0], x[-1])]
+    moved = 0.0
+    for sgn, f in zip((-1.0, 1.0), fields):
+        d = sgn * (V[:, 1] - cy)
+        side = d > 0
+        g = RegularGridInterpolator((z, x), f, bounds_error=False, fill_value=0.0)(q[side])
+        skin = RegularGridInterpolator((z, x), _skin_y(mesh, cy, sgn, z, x), bounds_error=False, fill_value=0.0)(q[side])
+        w = np.clip(d[side] / np.maximum(skin, 1.0), 0.0, 1.0)
+        V[side, 1] += sgn * g * w
+        moved = max(moved, float(g.max()) if len(g) else 0.0)
+    return out, moved
+
+
+def _skin_y(mesh, cy, sgn, z, x):
+    from scipy.ndimage import grey_dilation, maximum_filter
+    s = np.zeros((len(z), len(x)))
+    V = mesh.vertices
+    d = sgn * (V[:, 1] - cy)
+    ok = d > 0
+    iz = np.clip(((V[ok, 2] - z[0]) / (z[1] - z[0])).round().astype(int), 0, len(z) - 1)
+    ix = np.clip(((V[ok, 0] - x[0]) / (x[1] - x[0])).round().astype(int), 0, len(x) - 1)
+    np.maximum.at(s, (iz, ix), d[ok])
+    return maximum_filter(grey_dilation(s, size=(3, 3)), size=(5, 5))
+
+
 def apply_growth(mesh, c, z, th, field):
     """Push every vertex radially out by the field at its (z, angle) (inner and outer skins move together)."""
     from scipy.interpolate import RegularGridInterpolator
@@ -869,12 +939,18 @@ def build(out_dir=OUT):
             else:
                 needs.append(mesh)
         lo = min(m.bounds[0][2] for m in olds); hi = max(m.bounds[1][2] for m in olds)
-        z, th, field, gmax = grow_field(olds, needs, c, (lo - 2, hi + 2))
+        if slim:                   # front-to-back only: the arm keeps today's width
+            x0 = min(m.bounds[0][0] for m in olds); x1 = max(m.bounds[1][0] for m in olds)
+            z, th, fy, gmax = grow_field_y(olds, needs, c[1], (lo - 2, hi + 2), (x0 - 2, x1 + 2))
+            field = fy
+        else:
+            z, th, field, gmax = grow_field(olds, needs, c, (lo - 2, hi + 2))
         if len(spec) > 4:          # fade the growth to zero over 8 mm below zmax (a seam above stays as it is)
             zmax = spec[4]
-            field *= np.clip((zmax - z) / 8.0, 0.0, 1.0)[:, None]
+            fade = np.clip((zmax - z) / 8.0, 0.0, 1.0)[:, None]
+            field = [f * fade for f in field] if slim else field * fade
         for n, om in zip(names, olds):
-            gm, applied = apply_growth(om, c, z, th, field)
+            gm, applied = apply_growth_y(om, c[1], z, th, field) if slim else apply_growth(om, c, z, th, field)
             new_meshes[f"shell:{n}"] = gm
             new_meshes[f"shell:L{n[1:]}"] = mirror_mesh(gm)
             for s in ("R", "L"):
@@ -889,9 +965,10 @@ def build(out_dir=OUT):
                 new_rows.append(row)
                 remove.add(nn)
         b0 = np.array([[m.bounds[0], m.bounds[1]] for m in olds])
-        report["shells"][g] = dict(growth_max_mm=round(gmax, 2), parts=names,
-                                   field_p95_mm=round(float(np.percentile(field[field > 0.05], 95)) if (field > 0.05).any() else 0.0, 2),
-                                   grown_area_share=round(float((field > 0.5).mean()), 3))
+        fa = np.maximum(*field) if slim else field
+        report["shells"][g] = dict(growth_max_mm=round(gmax, 2), parts=names, growth="front-back" if slim else "radial",
+                                   field_p95_mm=round(float(np.percentile(fa[fa > 0.05], 95)) if (fa > 0.05).any() else 0.0, 2),
+                                   grown_area_share=round(float((fa > 0.5).mean()), 3))
         print(f"  shell {g}: growth max {gmax:.1f} mm", flush=True)
 
     # hip cheek: today's rim on a sleeve around the drum
