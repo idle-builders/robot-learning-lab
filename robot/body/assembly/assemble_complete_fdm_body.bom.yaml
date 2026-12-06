@@ -914,7 +914,7 @@ parts:
   contains:
   - line: sleeve:4.5x3.1x5.5
     name: 304 steel compression sleeve 4.5 x 3.1 x 5.5 mm (outer x inner x length)
-    quantity: 8
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
@@ -1656,6 +1656,7 @@ assembly:
     subassembly: right_arm
     part: R_palm_lower
     with:
+    - R_palm_lower_steel_sleeves
     - R_hand_OEM_case
     - R_hand_driven_front_bush
     - R_wrist_M3x10_1
@@ -1669,7 +1670,7 @@ assembly:
     after:
     - right_arm:s029
     status: designer
-    derived: 'Seat the lower palm and drive the four M3x10 wrist screws from below into the nuts fitted in step right_arm:p024.
+    derived: 'Press the four wrist sleeves into the lower palm from its top face, seat the lower palm and drive the four M3x10 wrist screws from below into the nuts fitted in step right_arm:p024.
       Fit the fingers and upper palm after tightening the wrist screws.'
   - id: right_arm:p031
     subassembly: right_arm
@@ -1800,6 +1801,7 @@ assembly:
     subassembly: left_arm
     part: L_palm_lower
     with:
+    - L_palm_lower_steel_sleeves
     - L_hand_OEM_case
     - L_hand_driven_front_bush
     - L_wrist_M3x10_1
@@ -1813,7 +1815,7 @@ assembly:
     after:
     - left_arm:s029
     status: designer
-    derived: 'Seat the lower palm and drive the four M3x10 wrist screws from below into the nuts fitted in step left_arm:p024.
+    derived: 'Press the four wrist sleeves into the lower palm from its top face, seat the lower palm and drive the four M3x10 wrist screws from below into the nuts fitted in step left_arm:p024.
       Fit the fingers and upper palm after tightening the wrist screws.'
   - id: left_arm:p031
     subassembly: left_arm
