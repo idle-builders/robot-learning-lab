@@ -482,12 +482,12 @@ assembly:
     - R_shin_back_cover_PA2x8_1
     - R_shin_back_cover_PA2x8_2
     - R_shin_back_cover_PA2x8_3
+    - R_shin_back_cover_cap_M3x8_button
     direction: screw axis
     after:
     - right_leg:p030
     status: seeded
-    derived: 4 screw(s) whose touched chain parts are all placed after R_shin_back_hard_cover; driver path vs placed parts; moved after s031 (its
-      part R_shin_back_hard_cover blocked that screw's driver path, 9.508 mm3)
+    derived: With the back cover seated, drive four PA2x8 side screws and the M3x8 through the cap sleeve into the knee idler.
   - id: right_leg:s038
     subassembly: right_leg
     screw:
@@ -629,12 +629,12 @@ assembly:
     - L_shin_back_cover_PA2x8_1
     - L_shin_back_cover_PA2x8_2
     - L_shin_back_cover_PA2x8_3
+    - L_shin_back_cover_cap_M3x8_button
     direction: screw axis
     after:
     - left_leg:p030
     status: seeded
-    derived: 'mirror of right_leg s28 (R_ <-> L_, x negated): 4 screw(s) whose touched chain parts are all placed after R_shin_back_hard_cover;
-      driver path vs placed parts; moved after s031 (its part L_shin_back_hard_cover blocked that screw''s driver path, 9.508 mm3)'
+    derived: With the back cover seated, drive four PA2x8 side screws and the M3x8 through the cap sleeve into the knee idler.
   - id: left_leg:s038
     subassembly: left_leg
     screw:
