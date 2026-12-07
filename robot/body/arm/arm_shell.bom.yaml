@@ -31,6 +31,7 @@ generators:
   notes: Writes the arm-shell manifest from the shoulder-shells body. The pelvis-core-body generator then composes the selected manifest, replacing the
     centre shells with the pelvis core. Shape parameters (STATIONS, CAP, SEAM, ELB, FORE_SPLIT, WALL, RUN_CLEAR) are code
     constants fitted by `arm_shell.py fit` (not part of the rebuild); joint ranges from the definitions (bom_config).
+    The six printed upper-arm covers use this builder's closed meshes as their print source (owner M-kfjnn7).
   after:
   - shoulder-shells
 parts:
@@ -639,15 +640,13 @@ assembly:
     - upper__R_elbow_case_M2x10_2
     - upper__R_elbow_case_M2x10_4
     with:
-    - upper__R_elbow_case_spacer2
-    - upper__R_elbow_case_spacer4
     - upper__R_elbow_case_washer2
     - upper__R_elbow_case_washer4
     direction: screw axis
     after:
     - right_arm:s022
     status: designer
-    derived: 'T-rvhrzk 2026-12-03 (owner): lift the loose cover off its seat, put in the lateral spacers and washers 2 and 4, then lower the cover back onto its seat and drive the two M2x10 screws from outside through the cover sleeves. After this the idler, stage 4 and the elbow horn go on. Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
+    derived: 'T-rvhrzk 2026-12-03 (owner): lift the loose cover off its seat. Lateral spacers 2 and 4 came up on the elbow case at p022, between the case and the stage 3 cheek; place washers 2 and 4 on the outside of the cheek. Lower the cover onto its seat and drive the two M2x10 screws from outside through the cover sleeves. The horn is already on the servo from p022. The idler and stage 4 go on next.'
     notes: 'Lowering the cover is part of this step: the cover is already counted as placed (bench step), so the check does not measure the way down past the spacers and washers. Outside the check, right arm at yaw 70: the sampled way past both washers touches washer 2 by 0.009 mm3 (about 3.5 mm above the seat), otherwise free.'
   - id: right_arm:p039
     subassembly: right_arm
@@ -714,15 +713,13 @@ assembly:
     - upper__L_elbow_case_M2x10_2
     - upper__L_elbow_case_M2x10_4
     with:
-    - upper__L_elbow_case_spacer2
-    - upper__L_elbow_case_spacer4
     - upper__L_elbow_case_washer2
     - upper__L_elbow_case_washer4
     direction: screw axis
     after:
     - left_arm:s022
     status: designer
-    derived: 'T-rvhrzk 2026-12-03 (owner): lift the loose cover off its seat, put in the lateral spacers and washers 2 and 4, then lower the cover back onto its seat and drive the two M2x10 screws from outside through the cover sleeves. After this the idler, stage 4 and the elbow horn go on. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
+    derived: 'T-rvhrzk 2026-12-03 (owner): lift the loose cover off its seat. Lateral spacers 2 and 4 came up on the elbow case at p022, between the case and the stage 3 cheek; place washers 2 and 4 on the outside of the cheek. Lower the cover onto its seat and drive the two M2x10 screws from outside through the cover sleeves. The horn is already on the servo from p022. The idler and stage 4 go on next. Mirror the right-arm moves in x.'
     notes: 'Lowering the cover is part of this step: the cover is already counted as placed (bench step), so the check does not measure the way down past the spacers and washers. The left arm was not tested.'
   - id: left_arm:p039
     subassembly: left_arm
@@ -776,12 +773,8 @@ defects:
 - id: arm-shell-mesh-only
   kind: other
   parts:
-  - '*_upper_arm_front_hard_cover'
-  - '*_upper_arm_back_hard_cover'
-  - '*_upper_arm_lower_cover'
   - '*_fore_front_hard_cover'
   - '*_fore_back_hard_cover'
-  - '*_upper_arm_lower_cover_steel_sleeves'
   - '*_fore_front_hard_cover_steel_sleeves'
   - '*_fore_back_hard_cover_steel_sleeves'
   state: 'arm_shell.py builds the covers and sleeves with mesh booleans (manifold3d) from the parametric surface and writes closed meshes
