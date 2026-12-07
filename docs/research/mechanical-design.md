@@ -174,6 +174,43 @@ Lessons from the older XL330-jaw hand (2026-10-09/10, 20 mm, 6.25 g floor cube),
 
 Open: the geared hand has not been tested on a floor cube; servo duty at the gripper.
 
+### Hand redesign: one servo, three fingers (T-zv3tby, 2026-12-07)
+
+The owner rejected the geared gripper's look as bulky and not round, and noted that it has no defined servo. They asked
+for three fingers closed by one servo, with the servo allowed in the forearm. The concept study is
+`robot/body/hand/concepts.py`. Its renders and `report.json` go to `.cache/work/hand-concepts/`.
+
+Starting points (survey 2026-12-07, read from the sources):
+- [Yale OpenHand Model T](https://www.eng.yale.edu/grablab/openhand/model_t.html): one servo drives 4 fingers through a
+  pulley/whiffletree tree. It holds 10-13 N. Spectra line runs over steel guide pins, because the line cuts printed
+  plastic.
+- [NASA three-finger hand](https://www.techbriefs.com/component/content/article/29527-npo20907): one winch, about 5 cm
+  across. Each flexor ends in a series spring.
+- [BRL/Pisa/IIT SoftHand](https://arxiv.org/abs/2206.12655): one motor, rubber-band return. 5.5 N per finger.
+- No single-servo hand was found on InMoov, Poppy, Robotis OP3, Berkeley Humanoid Lite or Microduck. No published robot
+  fist is built for knuckle-walking loads.
+
+Rules carried into the concepts:
+- An equal-arm whiffletree gives the thumb T/2 and each finger T/4.
+- Every bend in the tendon path is a free pulley or a steel pin. The capstan loss is about 15-30 % per 90° over a fixed
+  pin, with μ 0.10-0.22 for UHMWPE on steel.
+- Fist load in the closing direction ends on hard stops. A tendon only pulls, so the servo stays unloaded. Only loads
+  that open the fist reach the drive.
+- Keep the thumb tucked above the knuckle pad.
+
+Concept numbers (statics and volume estimates, servo STS3032):
+
+| Concept | Wrist to fingertip | Wrist to fist bottom | Hand mass | Inertia about the elbow | Finger force, rated / stall |
+|---|---|---|---|---|---|
+| A: palm servo, linkage | 82.3 mm | 50.9 mm | 61.7 g with servo | 0.92 g·m² | 1.4 / 4.2 N |
+| B: forearm servo, tendon | 66.3 mm | 34.9 mm | 36.8 g | 0.54 g·m² | 1.0 / 3.0 N |
+| C: forearm servo, linkage | 66.3 mm | 34.9 mm | 38.4 g | 0.56 g·m² | 1.4 / 4.2 N |
+
+- Inertia about the elbow includes the servo.
+- Finger force is per finger, at 25 mm.
+- For reference, today's hand prints 35.4 g solid and has 0.41 g·m² about the elbow without its servo. It is 42 x 39 x 41
+  mm.
+
 ## 9. Neck and head
 
 Current: four-stage FDM neck and head (neck root cradle, yaw-to-pitch L-link, pitch-to-head cradle, head sensor /
