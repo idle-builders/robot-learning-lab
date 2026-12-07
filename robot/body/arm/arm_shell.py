@@ -29,7 +29,7 @@ The joints are simple analytic seams, so the parts keep a constant gap when the 
 Parts (R; L = exact mirror x -> -x): R_upper_arm_front_hard_cover / R_upper_arm_back_hard_cover (roll link: shoulder to the
 yaw seam, split at y = FORE_SPLIT like the forearm so each half slides on along y; one green U mount well each),
 R_upper_arm_lower_cover (upper arm: yaw seam to the elbow; a tab with a pressed 304 sleeve under each of the two elbow-case
-screws, which become PA2x10: the tab adds LOWER_TAB to their stack), R_fore_front_hard_cover / R_fore_back_hard_cover
+screws, which become M2x10 (machine screws: the STS3250 case holes are tapped M2): the tab adds LOWER_TAB to their stack), R_fore_front_hard_cover / R_fore_back_hard_cover
 (forearm: M3x8 into the forearm nuts, as today, through a pressed 304 sleeve dia 4.5 / 3.2 in each boss, owner 2026-11-18:
 every clamped printed hole carries one), and the sleeve sets R_upper_arm_lower_cover_steel_sleeves,
 R_fore_{front,back}_hard_cover_steel_sleeves.
@@ -256,11 +256,12 @@ def _cyl_yaw(r, s0, s1, sections=240):
 
 
 LOWER_TAB = 1.5     # lower-cover tab under each elbow-case screw head (on the washer): the screw's stack grows by this
-LOWER_SCREW = dict(src="upper__{S}_elbow_case_PA2x7_{k}", name="upper__{S}_elbow_case_PA2x10_{k}", thread="PA2", length_mm=10.0,
-                   head_dia_mm=3.5, head_height_mm=1.3, point_mm=0.5, standard="ISO 7380-1")
+LOWER_SCREW = dict(src="upper__{S}_elbow_case_PA2x7_{k}", name="upper__{S}_elbow_case_M2x10_{k}", thread="M2", length_mm=10.0,
+                   head_dia_mm=3.8, head_height_mm=1.3, point_mm=0.0, standard="ISO 7380-1")   # data/hardware.json ISO 7380-1 M2
 # the elbow-case screw with the tab in its stack: today's PA2x7 engages 1.8 mm of the STS3250 case hole's reference 3.0
 # (aluminium, modelled depth 3.9 / 4.8); + LOWER_TAB the next standard M2 button-head length that reaches the reference is 10
-# (data/hardware.json: 4, 5, 6, 8, 10): 3.3 mm engaged, tip 0.6 mm or more short of the hole bottom (PA2x8 would engage 1.3)
+# (data/hardware.json: 4, 5, 6, 8, 10): 3.3 mm engaged, tip 0.6 mm or more short of the hole bottom (PA2x8 would engage 1.3); 2026-12-06: M2x10 ISO 7380-1 in place of the PA2x10, as the stage 3 medial and
+# roll / yaw case screws: a thread-forming PA screw does not belong in a tapped M2 hole (Codex review), same envelope
 SLEEVE_PA2 = (3.5, 2.1)   # 304 sleeve (outer, bore) under a PA2 head, a shop size (owner 2026-12-04 M-stwfam: every sleeve a size a shop
 #                           sells, robot/body/checks/data/shop_sleeves.json M2 3.5 x 2.1, lengths 1.5..10; was a 3.2 x 2.2 tube cut); the
 #                           tab (LOWER_PAD) keeps 3.65 mm of wall round the r 1.75 bore
@@ -270,7 +271,7 @@ SLEEVE_PA2_SHOP = "https://www.ebay.de/itm/356750362408"
 # (data/press_tools.json) reaches the sleeve from the head side (r 2.35 took 99-104 mm3 of it); the pad keeps 1.25 mm of wall
 # round the recess, and the skin moves only inside r 4.15 of the screw axis (as the hard covers' rear well, HARD_WELL)
 LOWER_PAD = dict(pad_r=5.4, tool_r=4.15)
-SLEEVE_M3 = (4.5, 3.3)    # 304 sleeve under an M3 head (4.5 x 0.6 tube, T-rvhrzk 2026-11-29; owner M-pxbsxq: 4.5 x 3.2 tubes; thigh_shell.py SLEEVE_R / SLEEVE_BORE_R)
+SLEEVE_M3 = (4.5, 3.1)    # 304 sleeve under the forearm cover M3 heads: shop 4.5 x 3.1 (shop_sleeves.json; lengths set by stage4_y.py COVER head faces)
 # the upper-arm hard covers' well sleeves: shop M3 sleeves 4.5 x 3.1 (shop_sleeves.json, lengths 1..10 step 0.5) at the shop length
 # nearest the source cover's pad (front 2.1 -> 2.0, rear 1.48 -> 1.5); only the seat inside the well moves (hard_design), the
 # screws follow it (same M3x8 / M3x6 into the same nuts)
@@ -292,6 +293,22 @@ def hard_design():
                  nut_engaged_mm=round(min(SS.NUT["m"], (d["nut_y"][0] - tip) * h - 0.5), 3),
                  stack_head_to_nut_mm=round(abs(seat - d["nut_y"][1]), 3))
     return design
+
+
+MEDIAL_ACCESS_CLEAR = 0.25   # radial clearance of the lower cover's access holes over the stage 3 medial M2x8 heads (dia 3.8)
+# owner 2026-12-06: two access holes through the lower cover's medial (torso) side on the stage 3 medial screw axes, so those
+# screws go in and are driven with the cover seated. The seated cover stood 0.75 mm off the heads; no lifted pose of the loose
+# cover cleared them (best of 150: the cover 8.4 mm3 into stage 3, and only a 1.42 mm key past the 3.8 mm heads).
+
+
+def medial_access(body):
+    """The stage 3 medial screws (head toward -x): (y, z) axis, head end x, hole radius."""
+    out = []
+    for k in ("1", "2"):
+        b = body.mesh(f"upper__R_elbow_case_M2x8_med_{k}").bounds
+        out.append(dict(k=k, y=float(b[:, 1].mean()), z=float(b[:, 2].mean()), x_head=float(b[0, 0]),
+                        r=float(b[1, 1] - b[0, 1]) / 2.0 + MEDIAL_ACCESS_CLEAR))
+    return out
 
 
 def lower_mounts(body):
@@ -399,7 +416,10 @@ def build(body, st=None):
         lo = lo + tab
         lo = lo - _boss(ax, [1, 0, 0], max(m["head_r"] + 0.45, LOWER_PAD["tool_r"]), m["x_head"], 200.0) - _boss(ax, [1, 0, 0], SLEEVE_PA2[0] / 2.0, m["x_tab"][0] - 1.0, m["x_head"] + 0.01)
         sleeves["R_upper_arm_lower_cover"].append(_tube(ax, np.array([1.0, 0.0, 0.0]), m["sleeve_x"][0], m["sleeve_x"][1], *SLEEVE_PA2))
+    for m in medial_access(body):                           # the access holes (owner 2026-12-06), cover wall only: x 60 .. the head end
+        lo = lo - _boss(np.array([0.0, m["y"], m["z"]]), [1, 0, 0], m["r"], 60.0, m["x_head"])
     facts["lower_mounts"] = lower_mounts(body)
+    facts["medial_access"] = medial_access(body)
     # 3. forearm: the lower sector and the disc, split front / back, M3x8 bosses
     fore_sector = _mf(_wedge_x(-90.0 + ELB["d_back"], ELB["phi_f"])) + _mf(_cyl_x(ELB["R_d"]))
     fo = sh ^ fore_sector
@@ -492,11 +512,12 @@ def apply():
             nm = n.replace("R_", s, 1)
             m = meshes[n] if s == "R_" else _mirror(meshes[n])
             q = P[nm]
-            for k in ("native_step", "native_step_sha256", "native_step_unmorphed", "shoulder_shells"):
+            for k in ("native_step", "native_step_sha256", "native_step_unmorphed", "native_solid_count", "native_validity", "shoulder_shells"):
                 q.pop(k, None)
+            material = BOM_CONFIG.material(nm)
             rho = BOM_CONFIG.density_kg_mm3(nm)
-            q.update(_save(nm, m), mass_kg=round(float(m.volume) * rho, 6),
-                     mass_basis=f"mesh volume x {rho * 1e6:g} g/cm3 ({BOM_CONFIG.material(nm)}, declared in robot/body/arm/arm_shell.bom.yaml)",
+            q.update(_save(nm, m), material=material, mass_kg=round(float(m.volume) * rho, 6),
+                     mass_basis=f"mesh volume x {rho * 1e6:g} g/cm3 ({material}, declared in robot/body/arm/arm_shell.bom.yaml)",
                      mesh_note="arm_shell.py: one parametric arm surface (superellipse sections, natural cubic splines along "
                                "the arm, route D hood) cut at the yaw seam and the elbow",
                      arm_shell=dict(me, mirror_of=n if s == "L_" else None))
@@ -610,7 +631,7 @@ CAMS = (("owner camera (front + outside, 49 deg above)",) + tuple(SS.OWNER_CAM),
 def _cls(n, p):
     if p.get("role") == "body_shell" and not n.endswith("_nut"):
         return "cover" if n in OUT_COVERS else "shell"
-    if FORE_SCREW.match(n) or n.startswith("upper__R_elbow_case_PA2x") or ("upper_arm_shell_" in n and "_M3x" in n):
+    if FORE_SCREW.match(n) or n.startswith(("upper__R_elbow_case_PA2x", "upper__R_elbow_case_M2x10_")) or ("upper_arm_shell_" in n and "_M3x" in n):
         return "screw"
     if n.startswith("R_palm") or "_hand" in n:
         return "hand"

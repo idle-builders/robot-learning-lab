@@ -855,8 +855,8 @@ parts:
   - R_shoulder_u_roll_case_py_screw_0
   - R_shoulder_u_roll_case_py_screw_1
   kind: hardware
-  line: hw:M2-x-12-ISO-7380-1
-  name: M2 x 12 ISO 7380-1
+  line: hw:M2-x-12-button-head-3.8
+  name: M2 x 12 hex-socket button-head machine screw (3.8 mm head)
   make_buy: buy
   quantity: 4
   spec:
@@ -865,15 +865,14 @@ parts:
     family: M
     length_mm: 12.0
     standard: ISO 7380-1
-    head_dia_mm: 3.5
+    head_dia_mm: 3.8
     head_height_mm: 1.3
     label: M2 x 12 ISO 7380-1
-  supplier: unknown
-  part_number: M2 x 12 ISO 7380-1
-  material: ISO 7380-1 M2x12 into STS3250.case+y.3 (aluminium)
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
-    form. Supplier: no repo source (unknown).'
+  supplier: Aspen Fasteners
+  part_number: ME125-204X12
+  material: A2 stainless steel
+  notes: 'Full-thread M2 x 0.4 into STS3250.case+y.3. The M2 head is vendor-dimensioned; ISO 7380-1 covers M3 to M16.
+    Drawing: https://www.aspenfasteners.com/content/2D_PDF/product64/ME125-204X12.PDF'
   generator: shoulder-clevis-cad
   section: Shoulder
 - match:
@@ -882,8 +881,8 @@ parts:
   - R_shoulder_u_roll_case_ny_screw_0
   - R_shoulder_u_roll_case_ny_screw_1
   kind: hardware
-  line: hw:M2-x-10-ISO-7380-1
-  name: M2 x 10 ISO 7380-1
+  line: hw:M2-x-10-button-head-3.8
+  name: M2 x 10 hex-socket button-head machine screw (3.8 mm head)
   make_buy: buy
   quantity: 4
   spec:
@@ -892,15 +891,14 @@ parts:
     family: M
     length_mm: 10.0
     standard: ISO 7380-1
-    head_dia_mm: 3.5
+    head_dia_mm: 3.8
     head_height_mm: 1.3
     label: M2 x 10 ISO 7380-1
-  supplier: unknown
-  part_number: M2 x 10 ISO 7380-1
-  material: ISO 7380-1 M2x10 into STS3250.case-y.3 (aluminium)
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
-    form. Supplier: no repo source (unknown).'
+  supplier: Aspen Fasteners
+  part_number: ME125-204X10
+  material: A2 stainless steel
+  notes: 'Full-thread M2 x 0.4 into STS3250.case-y.3. The M2 head is vendor-dimensioned; ISO 7380-1 covers M3 to M16.
+    Drawing: https://www.aspenfasteners.com/content/2D_PDF/product64/ME125-204X10.PDF'
   generator: shoulder-clevis-cad
   section: Shoulder
 - match:
@@ -913,8 +911,8 @@ parts:
   - R_shoulder_u_yaw_case_screw_2
   - R_shoulder_u_yaw_case_screw_3
   kind: hardware
-  line: hw:M2-x-6-ISO-7380-1
-  name: M2 x 6 ISO 7380-1
+  line: hw:M2-x-6-button-head-3.8
+  name: M2 x 6 hex-socket button-head machine screw (3.8 mm head)
   make_buy: buy
   quantity: 8
   spec:
@@ -923,15 +921,16 @@ parts:
     family: M
     length_mm: 6.0
     standard: ISO 7380-1
-    head_dia_mm: 3.5
+    head_dia_mm: 3.8
     head_height_mm: 1.3
     label: M2 x 6 ISO 7380-1
-  supplier: unknown
-  part_number: M2 x 6 ISO 7380-1
-  material: ISO 7380-1 M2x6 into STS3250.case-y (aluminium)
-  notes: 'Standard part: the designation is the part number. The yaw servo clamp on the green U (shoulder_clevis.py SPECS shoulder_u_stage2_yaw,
+  supplier: Aspen Fasteners
+  part_number: ME125-204X6
+  material: A2 stainless steel
+  notes: 'Full-thread M2 x 0.4 into STS3250.case-y. The M2 head is vendor-dimensioned; ISO 7380-1 covers M3 to M16.
+    The yaw servo clamp on the green U (shoulder_clevis.py SPECS shoulder_u_stage2_yaw,
     length from the defined hole by robot/body/fastening/screw_plan.py; replaces the PA2 x 7 / PA2 x 9.2 of the old assembler, T-rvhrzk; M2x8 -> M2x6 with the 1.5 mm plate sleeves, 2026-11-29: the two heads under the roll case end stood 0.9 mm into it).
-    Supplier: no repo source (unknown).'
+    Drawing: https://www.aspenfasteners.com/content/2D_PDF/product64/ME125-204X6.PDF'
   generator: shoulder-clevis-cad
   section: Shoulder
 - match:
@@ -990,8 +989,8 @@ parts:
   - upper__R_elbow_case_M2x8_med_1
   - upper__R_elbow_case_M2x8_med_2
   kind: hardware
-  line: hw:M2-x-8-ISO-7380-1
-  name: M2 x 8 ISO 7380-1
+  line: hw:M2-x-8-button-head-3.8
+  name: M2 x 8 hex-socket button-head machine screw (3.8 mm head)
   make_buy: buy
   quantity: 4
   spec:
@@ -1000,18 +999,17 @@ parts:
     family: M
     length_mm: 8.0
     standard: ISO 7380-1
-    head_dia_mm: 3.5
+    head_dia_mm: 3.8
     head_height_mm: 1.3
     label: M2 x 8 ISO 7380-1
-  supplier: unknown
-  part_number: M2 x 8 ISO 7380-1
-  material: ISO 7380-1 M2x8 into STS3250.case+y (aluminium)
-  notes: 'Standard part: the designation is the part number. T-rvhrzk B2 (owner M-heceae): the medial elbow case pair through stage 3''s
-    medial fork arm into the case''s +y holes 3 / 4, defined M2 tapped in aluminium (fastening/interfaces.py), so machine screws as
-    screw_plan picks for them (the yaw case screws'' kind); stack spacer + 2.59 sleeve (2.49 under R med_1 and L med_2) (no washer: the head bears on the sleeve and clears the lower cover), length from the defined hole by
-    robot/body/fastening/screw_plan.py (shoulder_clevis.py manifest). Supplier: no repo source (unknown).'
+  supplier: Aspen Fasteners
+  part_number: ME125-204X8
+  material: A2 stainless steel
+  notes: 'Full-thread M2 x 0.4 for the two tapped case holes behind stage 3''s medial arm. A 1.0 mm spacer sits between the sleeve and case,
+    and the head bears directly on the sleeve. The M2 head is vendor-dimensioned; ISO 7380-1 covers M3 to M16.
+    Drawing: https://www.aspenfasteners.com/content/2D_PDF/product64/ME125-204X8.PDF'
   generator: shoulder-clevis-cad
-  section: Elbow
+  section: Shoulder
 - match:
   - L_forearm_elbow_horn_screw_0
   - L_forearm_elbow_horn_screw_1
@@ -1100,7 +1098,14 @@ assembly:
       - R_right_finger
       - R_left_finger
     doc: 'Right arm with hand, built in place on the torso''s shoulder pitch servo: shoulder U, roll / yaw servos, upper arm, elbow, forearm,
-      hand. The lower cover comes early, loose with stage 3; the hard covers and the forearm covers last.'
+      hand. Slice stage 3 with support and explicitly enable a brim for stage 3 and both upper hard-cover halves.
+      The lower cover comes early, loose with stage 3.
+      At s021 use a 2 mm ball-end hex key for yaw horn screw 0, tilted about 15 degrees from the screw axis.
+      At p022 hold all four spacers against the elbow servo case with a dab of grease and slide them up with the case.
+      At s022 insert the medial screws through the lower cover''s two access holes. At s038 set shoulder yaw to +70 degrees,
+      lift the loose cover vertically first, then twist and tilt it to reach the outside of the stage 3 cheek.
+      Set washers 2 and 4 on the cheek, reverse the cover motion to seat it, and drive the two lateral screws through the cover sleeves.
+      The hard covers and the forearm covers go on last.'
     after:
     - torso
   - name: left_arm
@@ -1113,7 +1118,8 @@ assembly:
       - L_right_finger
       - L_left_finger
       mirror_of: right_arm
-    doc: 'Left arm with hand: the mirror of right_arm (R_ <-> L_, x negated), extended where the sides differ.'
+    doc: 'Mirror the right-arm instructions in x, including the loose lower-cover motion at shoulder yaw +70 degrees.
+      At s021 use the 2 mm ball-end hex key on yaw horn screw 1.'
     after:
     - torso
   steps:
@@ -1290,7 +1296,7 @@ study:
   summary: 'The whole arm in one study (owner 2026-12-05): STS3250 servos at shoulder and elbow; blue U and green U hold the roll servo on
     both faces; stage 3 (yaw to elbow) and stage 4 (elbow to wrist) are design-kit Y connectors; the owner-approved covers, the upper cover
     slimmed from the side (62.6 mm deep at the green U, was 70.4). FEM recovery 4 kg x 1.5 g PAHT-CF, minimum strength ratios across
-    both sides in arm-all-2: blue U 1.27, stage 4 1.41, stage 3 6.10, green U 8.82.'
+    both sides in arm-all-9 were 1.27 for the blue U, 1.40 for stage 4, 5.98 for stage 3 and 8.18 for the green U.'
   maturity: CAD with the shared checks along the arm (motion, print rules, screws, assembly, envelope FEM on the connectors). Arm parts
     PAHT-CF; forearm covers PETG-CF. Not printed, not loaded, robot model not updated.
   observation: 'Connectors: the blue U on the pitch link grips the roll horn and the roll idler; the roll servo snaps 0.8 mm into it. The
@@ -1299,27 +1305,47 @@ study:
     the elbow horn (4.98 mm, as the blue U''s horn arm) and idler with 4 + 4 screws, one arc bar under the servo, a hollow column to the
     palm carrying the forearm cover pads; it snaps 0.8 mm over the elbow case''s centre boss on the way up. Covers: the approved outer skin;
     the upper cover''s hood and green U stations set to the parts'' depth (owner: it looked too deep from the side); the yaw seam flat and
-    square to the yaw axis with an inner lip; the lower cover goes over stage 3 on the bench. Every sleeve and spacer is a shop size.'
-  measurements: 'Both arms and the palms checked on the pose library (arm-all-6, every check incl. FEM, sweeps and the slicer, on the
-    current manifest). FEM over the arm load envelope (10109 wrenches, push cone), PAHT-CF, p99 strength ratio R / L. Blue U: recovery
-    1.28 / 1.27, support 1.92 / 1.91, manipulation 5.11 / 5.09. Stage 4: recovery 1.40 / 1.40, support 2.03 / 2.04, manipulation
-    5.40 / 5.43; 18.15 g. Stage 3: recovery 6.10 / 6.20, support 7.12 / 7.10. Green U: recovery 8.60 / 8.18, support 10.74 / 10.85.
+    square to the yaw axis with an inner lip; the lower cover goes over stage 3 on the bench.'
+  measurements: 'Arm-all-9 ran the checks on both arms and lower palms with the 59-pose library on the final parts (stage 3 with flush
+    medial sleeves, lower covers with the medial access holes and M2x10 machine screws). Zero exact-fit pairs timed out; two palm STEP
+    files were unreadable and 36 mesh pairs were not measured.
+    The slicer ran on all 18 parts with a declared direction. FEM over the arm load envelope
+    (10109 wrenches, push cone), PAHT-CF, p99 strength ratio R / L. Blue U: recovery
+    1.28 / 1.27, support 1.92 / 1.91, manipulation 5.11 / 5.09. Stage 4: recovery 1.40 / 1.40, support 2.04 / 2.03, manipulation
+    5.40 / 5.43; 18.15 g. Stage 3: recovery 5.98 / 6.07, support 6.97 / 6.95. Green U: recovery 8.60 / 8.18, support 10.74 / 10.85.
     Wrist: M3x10 through a 4.5 x 3.1 x 5.5 palm sleeve into an ISO 4032 nut, 2.4 mm of thread. Sleeve pressing: lower cover pads 100 %
-    backed with no tool obstruction (were 40 %, 104 mm3); forearm cover bosses 70 to 72 % backed. Thinnest walls: green U 1.04 mm at the
+    backed with no tool obstruction (were 40 %, 104 mm3); stage 3 medial sleeves flush with no tool obstruction (were 0.275 mm down,
+    7.8 mm3); forearm cover bosses 70 to 72 % backed. Forearm cover nuts engage 2.5 mm on all four screws. Lower cover M2x10 engage 3.5 mm in the tapped elbow case; stage 3 medial M2x8
+    3.78 mm, with the driver path through the access holes clear (was 1.43 mm3 into the seated cover). Stage 3 walls: none under one line
+    (p1 1.87 mm; were 3.8 mm2 under one line at the medial counterbore ledge). Thinnest walls: green U 1.04 mm at the
     front-mount ear, stage 4 1.0 mm printed floor under the wrist nut slots (cheeks 1.25 / 1.45, column 1.56). Stage 4 free sharp edges
     2 per side (were 20). Upper cover depth from the side: 62.6 mm at the green U (approved skin 70.4), 68.9 at the hood (74). Snaps:
     roll servo 0.8 mm, stage 4 0.795 mm.'
-  limitations: 'Linear static FEM of each printed part alone; the covers and palm have no FEM setup. The palm (a mesh-derived STEP from the hand study) has no print direction and fails the geometry and press checks, so its own printability is not measured here. Blue U and stage 4 idler screws engage about
+  limitations: 'The selected manifest replaces the centre shells that shoulder_shells.py shapes with the pelvis core. The collision sweep
+    measures that interface. The upper-arm covers use the scripted closed print meshes (owner M-kfjnn7), so their geometry checks use
+    mesh measurements and omit the native B-rep audit. Linear static FEM used the pitch, roll, yaw and elbow connectors individually. Stage 3 used the same x layer normal as its later
+    designer-declared print direction; green U used a z layer-normal approximation for the tilted print direction. Each stage 3 flange has
+    278.6 mm2 of bed contact, with the centre of mass 8.24 mm outside the contact hull. The saved slices used 3.50 g right and 3.36 g
+    left of support. Explicitly enable a brim for printing, as the saved auto-brim slices contain no brim toolpaths.
+    The lower palms, from the hand study, lack a print direction and their mesh-derived STEP
+    could not be measured by the geometry and press checks. Blue U and stage 4 idler screws engage about
     2.0 mm of the 2.1 mm thread, kept: full thread puts the screw tip 0.3 mm from the servo case (1.2 now). The green U yaw
-    M2x6 engage 2.8 of 3.0 mm (an M2x8 reaches the 4.8 mm tap bottom). The lower cover limits medial elbow driver access in its seated pose; assembly uses a lift, twist and
-    tilt at 70 degrees of yaw. Stage 3 prints with support. Stage 4''s cover
+    M2x6 engage 2.8 of 3.0 mm (an M2x8 reaches the 4.8 mm tap bottom). The stage 3 medial screws go in through two 4.3 mm access holes in the
+    lower cover''s torso side (owner 2026-12-06). The 3.0 mm OD elbow spacers (two medial, two lateral per arm) cannot pass stage 3''s
+    2.1 mm sleeve bores, so they ride up on the elbow case''s holes with a dab of grease (step p022). A separate mesh sweep measured 0 mm3
+    overlap over the 37 mm path for all four on both arms and 0 to 0.01 mm clearance past stage 3''s faces. The shared assembly check measures the servo path and records the spacers
+    as accompanying hardware. The printed clearance is unmeasured.
+    The latest cover slices use support. Their overhang readings include spans of 69.6 to 110.8 mm requiring support, and the lower
+    covers have local features down to 0.296 mm over two layers. Stage 4''s cover
     nuts go down its column with long tweezers; the wrist nuts sit loose in their floor slots when the
     wrist screws go in from below; the covers print with slicer support (bosses included); stage 4 keeps 2 short sharp edges (a 26 degree kink inside its
     hollow column). At the corner of the ranges (shoulder roll -12.5, yaw -65..-70, elbow 95;
-    roll -12.5 with yaw +70) the forearm cover rim reaches 1.8 mm under the pelvis front rim and the lower cover 0.4 mm into its side;
-    the ranges stay and the controller keeps out of that corner (owner 2026-12-05). At the overhead corner (shoulder pitch +150, roll -12.5,
-    yaw -70, elbow 95) the forearm cover and palm reach into the head (up to 62 mm3 cover, 840 mm3 palm); same rule, the controller
-    keeps out of it. Robot model (URDF) and controller not updated. Nothing
+    roll -12.5 with yaw +70) the forearm cover rim reaches 1.8 mm under the pelvis front rim and the lower cover 0.4 mm into its side
+    (swept overlap against the pelvis front up to 13.03 mm3 at the forearm cover and 6.71 mm3 at the lower cover).
+    The ranges stay, with those corner combinations reserved for controller avoidance (owner 2026-12-05). At the overhead corner
+    (shoulder pitch +150, roll -12.5, yaw -70, elbow 95) the forearm connector, cover and palm reach into the head (up to 23.15 mm3
+    exact overlap for the connector, 62.3 mm3 and 839.2 mm3 mesh overlap for the cover and palm). Controller avoidance of these
+    corners is pending. Robot model (URDF) and controller not updated. Nothing
     printed or loaded.'
   scope:
     parts:

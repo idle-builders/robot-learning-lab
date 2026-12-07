@@ -410,7 +410,7 @@ parts:
       length_mm: 3.0
     supplier: eBay.de
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Lateral elbow-case PA2x10 sleeves in the cheek (shoulder_clevis.py S3_M2, S3_M2_SLEEVE_L; was a 3.2 x 2.2 x 3 tube cut).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Lateral elbow-case M2x10 sleeves in the cheek (shoulder_clevis.py S3_M2, S3_M2_SLEEVE_L; was a 3.2 x 2.2 x 3 tube cut).'
   - line: sleeve:3.0x2.1x2.5
     name: A2 stainless sleeve 3.0 x 2.1 x 2.5 mm (outer x inner x length)
     quantity: 2
@@ -423,7 +423,7 @@ parts:
       length_mm: 2.5
     supplier: eBay.de
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Medial elbow-case M2x8 sleeves in the medial arm, head seat 0.275 under its face in a counterbore (S3_MED_CBORE_R; was 2.59 tube cuts).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Medial elbow-case M2x8 sleeves in the medial arm, sleeve end flush with its face (0 to 0.01 mm under) under a plain entry chamfer (was 0.275 down a counterbore the press tool could not enter; before that 2.59 tube cuts).'
   - line: sleeve:4.5x3.1x2.5
     name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
     quantity: 4
@@ -437,7 +437,7 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Yaw horn M3x6 sleeves under the DIN 433 washers (S3_M3_SLEEVE; was declared 4.5 x 3.2).'
-  section: Elbow
+  section: Shoulder
 - match: L_upper_arm_yaw_to_elbow_combined
   kind: printed
   line: print:L_upper_arm_yaw_to_elbow_combined
@@ -652,7 +652,7 @@ parts:
       length_mm: 3.0
     supplier: eBay.de
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Lateral elbow-case PA2x10 sleeves in the cheek (shoulder_clevis.py S3_M2, S3_M2_SLEEVE_L; was a 3.2 x 2.2 x 3 tube cut).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Lateral elbow-case M2x10 sleeves in the cheek (shoulder_clevis.py S3_M2, S3_M2_SLEEVE_L; was a 3.2 x 2.2 x 3 tube cut).'
   - line: sleeve:3.0x2.1x2.5
     name: A2 stainless sleeve 3.0 x 2.1 x 2.5 mm (outer x inner x length)
     quantity: 2
@@ -665,7 +665,7 @@ parts:
       length_mm: 2.5
     supplier: eBay.de
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Medial elbow-case M2x8 sleeves in the medial arm, head seat 0.275 under its face in a counterbore (S3_MED_CBORE_R; was 2.59 tube cuts).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Medial elbow-case M2x8 sleeves in the medial arm, sleeve end flush with its face (0 to 0.01 mm under) under a plain entry chamfer (was 0.275 down a counterbore the press tool could not enter; before that 2.59 tube cuts).'
   - line: sleeve:4.5x3.1x2.5
     name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
     quantity: 4
@@ -679,7 +679,7 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Yaw horn M3x6 sleeves under the DIN 433 washers (S3_M3_SLEEVE; was declared 4.5 x 3.2).'
-  section: Elbow
+  section: Shoulder
 - match: R_forearm_elbow_to_wrist_combined
   kind: printed
   line: print:R_forearm_elbow_to_wrist_combined
@@ -1545,6 +1545,11 @@ assembly:
     - upper__R_elbow_STS3250_case
     - upper__R_elbow_STS3250_shaft
     - upper__R_elbow_STS3250_horn
+    with:
+    - upper__R_elbow_case_spacer_med_1
+    - upper__R_elbow_case_spacer_med_2
+    - upper__R_elbow_case_spacer2
+    - upper__R_elbow_case_spacer4
     direction:
     - 0.0
     - 0.0
@@ -1552,23 +1557,18 @@ assembly:
     after:
     - right_arm:s021
     status: designer
-    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
+    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Right arm measured 2026-12-03 outside the check (lowercover2 scripts). The 3.0 x 2.1 x 1.0 spacers, two medial and two lateral (lateral moved here after Codex round 5), ride up on the case''s holes, held by a dab of grease (2026-12-07, after Codex round 4: they cannot pass stage 3''s 2.1 mm sleeve bore); measured on the meshes, 0 mm3 overlap with stage 3, its sleeves and the lower cover over the 37 mm path for all four, each filling its 1.0 mm gap and sliding past stage 3''s face at 0 to 0.01 mm.'
   - id: right_arm:s022
     subassembly: right_arm
     screw:
     - upper__R_elbow_case_M2x8_med_1
     - upper__R_elbow_case_M2x8_med_2
-    with:
-    - upper__R_elbow_case_spacer_med_1
-    - upper__R_elbow_case_spacer_med_2
     direction: screw axis
     after:
     - right_arm:p022
     status: designer
-    derived: 'Turn stage 3 counter-clockwise 70 degrees on shoulder yaw, viewed from above. Lift the loose lower cover at least 6 mm straight up
-      along world Z before twisting (tested 2026-12-04). Continue to about 11 mm up, twisting the cover about 23 degrees clockwise and tilting it
-      about 8 degrees until both screws are accessible. Fit the screws and spacers from the medial side (-x). Right-arm path measured
-      separately from the assembly check on 2026-12-03 (lowercover2 scripts). The assembly check measures access with the arm at zero and the cover seated.'
+    derived: 'The two spacers came up on the case at p022 (a dab of grease on its medial holes). With the lower cover seated, drive the
+      two M2x8 through the cover''s two 4.3 mm access holes on their axes (owner 2026-12-06: no lifted pose of the cover cleared the heads, it stands 0.75 mm off them).'
   - id: right_arm:p023
     subassembly: right_arm
     part: upper__R_elbow_STS3250_idler
@@ -1665,6 +1665,11 @@ assembly:
     - upper__L_elbow_STS3250_case
     - upper__L_elbow_STS3250_shaft
     - upper__L_elbow_STS3250_horn
+    with:
+    - upper__L_elbow_case_spacer_med_1
+    - upper__L_elbow_case_spacer_med_2
+    - upper__L_elbow_case_spacer2
+    - upper__L_elbow_case_spacer4
     direction:
     - 0.0
     - 0.0
@@ -1672,23 +1677,18 @@ assembly:
     after:
     - left_arm:s021
     status: designer
-    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
+    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left. The 3.0 x 2.1 x 1.0 spacers, two medial and two lateral (lateral moved here after Codex round 5), ride up on the case''s holes, held by a dab of grease (2026-12-07, after Codex round 4: they cannot pass stage 3''s 2.1 mm sleeve bore); measured on the meshes, 0 mm3 overlap with stage 3, its sleeves and the lower cover over the 37 mm path for all four, each filling its 1.0 mm gap and sliding past stage 3''s face at 0 to 0.01 mm.'
   - id: left_arm:s022
     subassembly: left_arm
     screw:
     - upper__L_elbow_case_M2x8_med_1
     - upper__L_elbow_case_M2x8_med_2
-    with:
-    - upper__L_elbow_case_spacer_med_1
-    - upper__L_elbow_case_spacer_med_2
     direction: screw axis
     after:
     - left_arm:p022
     status: designer
-    derived: 'Turn stage 3 clockwise 70 degrees on shoulder yaw, viewed from above. Lift the loose lower cover at least 6 mm straight up
-      along world Z before twisting (tested 2026-12-04). Continue to about 11 mm up, twisting the cover about 23 degrees counter-clockwise
-      and mirroring the right arm''s roughly 8-degree tilt until both screws are accessible. Fit the screws and spacers from the medial side (+x).
-      The lift was tested on both arms; the full path mirrors the right-arm measurement. The assembly check measures access with the arm at zero and the cover seated.'
+    derived: 'The two spacers came up on the case at p022 (a dab of grease on its medial holes). With the lower cover seated, drive the
+      two M2x8 through the cover''s two 4.3 mm access holes on their axes (owner 2026-12-06: no lifted pose of the cover cleared the heads, it stands 0.75 mm off them).'
   - id: left_arm:p023
     subassembly: left_arm
     part: upper__L_elbow_STS3250_idler
