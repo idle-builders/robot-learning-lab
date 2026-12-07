@@ -1,0 +1,98 @@
+# Design kit for the RS05 bodies
+
+The `parallel/rs05` exploration (never merged to main) builds APE0 with RobStride RS05 drums. The servo kit
+(`design-kit.md`) still sets the look, the shell recipe, the vocabulary (U / H / I / Y) and the print, sleeve and gap
+rules. This file holds what changes for a round aluminium joint actuator: how a link grips it, and where a connector
+and the shell become one part. Measurements, not gates; edited in place as patterns are approved or rejected.
+
+## 1. What the RS05 offers a connector
+
+From the maker's STEP (`robot/actuators/interfaces/candidate-parts.json`):
+
+| Face | Holes | What fixes to it |
+|---|---|---|
+| Output flange (front) | 6 x M4 on dia 24, 3 dowels dia 4 on dia 19 | the driven link |
+| Housing ring (front, around the flange) | 8 x M3 on dia 41.5 | the parent link, next to the output |
+| Back face | 4 x M3 on dia 38.5 | the parent link, opposite the output |
+
+The case is a 46 x 44 mm aluminium drum, 191 g, 5.5 N m peak torque. There is no rear output. A second support for
+the driven link is a steel idler pin pressed into the parent's back cheek, with the driven link's inner arm running on it.
+The maker's documents give no rating for axial, radial or tilting load on the output bearing (searched
+2026-12-07: RobStride's product-information README lists torque, speed and mass only, and its manual links are dead).
+Treat the bearing's moment capacity as unknown until measured.
+
+## 2. FEM of the patterns
+
+`robot/body/rs05/kit/connector_fem.py` -> `robot/body/rs05/kit/connector-fem.json`. Each test piece is one link on
+one RS05 in the same frame: axis x, link 60 mm down to a clamped end block, actuator side a rigid load patch on the
+bores the pattern uses (an idler pin may turn about the axis). Layers are normal to the plate (printed flat). Mesh 1.2 mm.
+
+Load cases, at the case centre: **stall** 5.5 N m about the axis; **landing** stall plus 160 N along the link (5.45 kg
+at 3 g on one leg); **fall_side** 160 N along the axis; **knock_fore** 60 N across the link.
+
+p99 strength ratio (material strength over p99 von Mises) and largest displacement, PAHT-CF / PETG-CF:
+
+| Pattern | Grip | Piece mass, PAHT g | Width outside the case, mm | stall | landing | fall_side | fall_side displacement, mm |
+|---|---|---|---|---|---|---|---|
+| out_plate | flange, 4 mm plate | 14.7 | 8.5 | 10.4 / 7.0 | 1.8 / 1.2 | 0.97 / 0.65 | 27 / 42 |
+| out_plate6 | flange, 6 mm plate | 20.6 | 10.5 | 15.7 / 10.5 | 3.4 / 2.3 | 2.0 / 1.3 | 9.3 / 14.6 |
+| out_disc | flange, flush r 26 disc | 19.5 | 8.5 | 10.5 / 7.0 | 1.8 / 1.2 | 1.0 / 0.67 | 31 / 49 |
+| out_disc_shell | flush disc + shell side walls | 35.3 * | 8.5 | 16.1 / 10.8 | 2.6 / 1.7 | 3.3 / 2.2 | 3.9 / 6.2 |
+| out_u | flange + idler pin (U) | 44.0 ** | 8.5 + 10.5 | 11.3 / 7.6 | 11.0 / 7.4 | 5.3 / 3.6 | 1.3 / 2.1 |
+| case_back | back face, 4 mm | 15.0 | 4 | 10.4 / 6.9 | 2.0 / 1.4 | 0.97 / 0.65 | 30 / 47 |
+| case_back6 | back face, 6 mm | 22.4 | 6 | 15.5 / 10.4 | 3.8 / 2.6 | 2.0 / 1.3 | 10 / 16 |
+| case_ring | housing ring, 4 mm | 10.8 | 4 | 10.5 / 7.0 | 2.0 / 1.4 | 0.95 / 0.64 | 30 / 47 |
+| case_back_shell | back face + shell side walls | 31.1 * | 4 | 13.8 / 9.3 | 3.1 / 2.1 | 3.2 / 2.1 | 3.6 / 5.7 |
+| case_u | back face + ring (U) | 42.1 ** | 4 + 4 | 21.3 / 14.3 | 19.2 / 12.8 | 7.3 / 4.9 | 0.7 / 1.1 |
+
+\* includes about 16 g of shell wall that the body carries anyway. \** the test piece's straight bar is a 60 mm block;
+a real U's bar is an arc and lighter.
+
+What the numbers say:
+
+- **Torque is not the design load.** Every pattern carries the 5.5 N m stall at a strength ratio of 7 or more in
+  PETG-CF. Bolt circles, dowels and plate outline can be chosen for fit and look.
+- **Load across the plate is.** A one-sided plate takes a side fall and the landing force (which passes the drum
+  centre 26 mm beside the plate) as bending out of its plane. That is the only case where any pattern drops below
+  a ratio of 2. A 4 mm one-sided plate reaches 0.97 / 0.65 and bends tens of millimetres; 6 mm doubles it.
+- **Two-sided is still the strongest** (U: 5.3-7.3 in a side fall, about 1 mm displacement). It costs the second stack
+  of 8-10 mm across the joint, which is what made the RS05 arm and leg wide.
+- **The shell can be the second side.** A one-sided flush disc joined to the shell's two side walls is a channel. It
+  reaches 3.3 / 2.2 in a side fall, 3x the bare plate, at the plate's width. The body carries those walls anyway.
+- **Flush disc vs hub-and-plate:** the same strength (the disc adds 4.8 g). Making the plate the round cap is free
+  structurally; it is a look and part-count choice.
+- **Ring vs back face** for the parent: the same strength one-sided; the ring is 4 g lighter but sits in the same
+  plane as the output, so the driven plate must stack outside it (1.5 mm run + plate).
+
+## 3. Patterns
+
+### P1 Flush cap (shell-connector merge)
+
+Where a link's grip on the RS05 meets the shell surface, the grip is the shell. The flange plate (driven side) or the
+back-face cheek (parent side) is a flat disc flush with the shell skin, the hinge seam's round disc of the servo kit
+(the arm elbow disc `R_d`, the thigh's knee round cap). It is joined along its rim to the link's shell walls, so the
+shell and the plate make a channel. References: the slim RS05 elbow (`APE0_ELBOW_SLIM=1`, back-face cheek lateral and
+output plate medial, both flush, margin 0); main's knee round cap (`thigh_shell.py` `cap_mount`).
+
+- Use it where the joint is in the silhouette and width matters (elbow, knee, ankle).
+- The joined shell walls must reach the plate rim in one piece, at least 2.1 mm, and run past the drum to where the
+  link's load leaves.
+- Width per side: plate 4 mm (+1.5 mm run on the output side). Measured slim elbow: today's arm width, +17.1 mm depth.
+
+### P2 Two-sided U
+
+Parent: back cheek + housing-ring cheek, joined by an arc bar around the case. Driven: flange plate + inner arm on the
+idler pin, joined around the case. Use it where width is free and the load across the plate is high (hip pitch inside
+the pelvis, shoulder pitch inside the chest).
+
+### Avoid
+
+- A bare one-sided plate that is not part of a channel (a ratio under 1 in a side fall in both materials).
+- Dowels as the only torque path into a print: the 3 dowels stand 3 mm proud, so each carries about 190 N at stall
+  on 12 mm2 of printed bore. The 6 x M4 with sleeves carry it at about 76 N each.
+
+## 4. Open questions
+
+- The RS05 output bearing's moment rating (a one-sided driven link puts the whole side-fall moment through it).
+- The test pieces clamp the link end. In the body the next joint and its connector set that boundary, so check
+  candidates with the body FEM once the RS05 parts carry sleeve companions and FEM setups.

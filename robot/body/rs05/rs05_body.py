@@ -189,8 +189,8 @@ if not ELBOW_RS05:
 # Parts cut where a new part needs room and no shell can wrap it (the roll case sits right under the hip drum):
 #   clear:KEY      the drum's cylinder + RUN; sweep:PART:JOINT  PART swept over JOINT's declared range, + RUN
 CUTS = {
-        "R_thigh_shell_back": ["invsweep:R_hip_pitch_to_roll_rs05:R_hip_roll"],
-        "R_thigh_shell_front": ["invsweep:R_hip_pitch_to_roll_rs05:R_hip_roll"],
+        "R_thigh_shell_back": ["invsweep:R_hip_pitch_to_roll_rs05:R_hip_roll", "hipsweep:drum:hip_pitch:R", "hipsweep:R_hip_yaw_to_pitch_rs05:R"],
+        "R_thigh_shell_front": ["invsweep:R_hip_pitch_to_roll_rs05:R_hip_roll", "hipsweep:drum:hip_pitch:R", "hipsweep:R_hip_yaw_to_pitch_rs05:R"],
         "R_shoulder_pitch_bracket_rs05": ["kept:pelvis_core_back", "kept:pelvis_core_front", "kept:combined__neck_root_cradle"],
         "combined__neck_root_cradle": ["clear:shoulder_pitch:L"],
         "R_upper_arm_lower_cover": ["part:R_upper_arm_elbow_rs05"],
@@ -726,6 +726,24 @@ def swept(mesh, joint, step_deg=5.0, pad=RUN, sign=1.0):
 
 
 JOINTS = {}
+
+
+def hip_invsweep(mesh, pad=RUN):
+    """A part fixed above the hip pitch joint, seen from the hip roll link over the pitch x roll ranges (10 deg pitch steps,
+    five roll steps), grown by pad: the room a thigh part leaves it."""
+    import bom_config as BOM_CONFIG
+    jp, jr = JOINTS["R_hip_pitch"], JOINTS["R_hip_roll"]
+    lo_p, hi_p = BOM_CONFIG.joint_range("R_hip_pitch")
+    lo_r, hi_r = BOM_CONFIG.joint_range("R_hip_roll")
+    acc = None
+    for a in np.arange(lo_p, hi_p + 1e-6, 10.0):
+        Rp = trimesh.transformations.rotation_matrix(np.radians(a), jp["axis_world_neutral"], jp["origin_world_mm"])
+        for b in (lo_r, 0.5 * lo_r, 0.0, 0.5 * hi_r, hi_r):
+            Rr = trimesh.transformations.rotation_matrix(np.radians(b), jr["axis_world_neutral"], jr["origin_world_mm"])
+            m = KS.to_manifold(mesh.copy().apply_transform(np.linalg.inv(Rp @ Rr)))
+            acc = m if acc is None else acc + m
+    sw = KS.to_trimesh(acc); sw.vertices += sw.vertex_normals * pad
+    return sw
 CHEEK_RIM_Z = 248.0        # today's hip cheek is kept above this height (its flared rim under the pelvis)
 
 
@@ -1017,6 +1035,9 @@ def build(out_dir=OUT):
                     m.vertices += m.vertex_normals * RUN
                     tools.append(m)
                     continue
+                elif kind == "hipsweep":      # a part above the hip pitch joint, seen from the roll link over pitch x roll (main's
+                    sw = hip_invsweep(new_meshes[":".join(rest)])   # thigh shells reach up to the hip drum, 2026-12-07)
+                    tools.append(sw if s != "L" else mirror_mesh(sw))
                 elif kind == "invsweep":      # the neighbour on the parent link, seen from this part's link
                     sw = swept(new_meshes.get(f"shell:{rest[0]}") or new_meshes[f"{rest[0]}:R"], rest[1], sign=-1.0)
                     tools.append(sw if s != "L" else mirror_mesh(sw))

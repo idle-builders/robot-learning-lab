@@ -46,7 +46,7 @@ study:
     to 10 mm fuller at the elbow corners and the owner kept the STS3250, 2026-12-05). Clearance, 151 leg poses and the arm corners, both sides
     (label rs05-study-lib4): new overlaps at most 3.4 mm3 inside today''s elbow servo (case x horn at elbow 95), 0.9 mm3 forearm
     cover x head microphone at the extreme arm corner pose (today''s arm), 0.1 mm3 each drum x its own output (split surfaces);
-    standing contacts only the press-fit idler pins and today''s arm cover seam. Shell growth: thigh up to 6.2 mm, shin up to 9.3 mm;
+    standing contacts only the press-fit idler pins and today''s arm cover seam. Shell growth on main''s thigh shell and knee cap (merged 2026-12-07): thigh up to 1.6 mm, shin up to 8.7 mm; the thigh shells are cut around the hip drum and yaw-to-pitch connector over hip pitch x roll (leg-out overlap 127.8 -> 0.1 mm3);
     arm unchanged. Actuators +0.64 kg.'
   observation: 'Per-joint inverse dynamics (each joint group swapped alone, 59 target motions + 41 stress tempos) puts the gain at hip pitch,
     knee, shoulder pitch, then ankle pitch; hip roll runs hotter on the RS05 and the light joints gain only stress tempos. Each RS05 sits
