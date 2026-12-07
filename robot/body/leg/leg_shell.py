@@ -44,8 +44,8 @@ TOP_Z = 200.0
 STATIONS = (("rim",       (55.0, 6.0, 200.0),        0.0, 17.00, 15.00, 28.60, 30.50, 4.00),
             ("hip",       (55.0, 6.0, 193.0),        0.0, 17.00, 15.00, 28.70, 31.00, 4.00),
             ("S top",     (54.5, 6.0, 184.0),        0.0, 22.00, 15.00, 28.80, 31.50, 4.00),
-            ("thigh",     (54.0, 6.0, 160.0),        0.0, 29.08, 28.98, 34.76, 35.46, 2.60),
-            ("knee top",  (53.0, 5.0, 138.0),        0.0, 31.34, 34.86, 31.58, 32.69, 3.08),
+            ("thigh",     (54.0, 6.0, 160.0),        0.0, 29.08, 28.98, 34.76, 27.90, 3.60),
+            ("knee top",  (53.0, 5.0, 138.0),        0.0, 31.34, 34.86, 31.58, 28.00, 3.08),
             ("knee",      (52.5, 4.5, 123.0),        0.0, 32.21, 36.05, 29.81, 29.91, 2.94),
             ("calf",      (52.5, 4.5, 95.0),         0.0, 33.38, 35.16, 26.31, 24.86, 3.12),
             ("ankle top", (51.0, 4.0, 50.0),         0.0, 36.00, 32.03, 22.00, 22.00, 3.07))
@@ -55,6 +55,10 @@ STATIONS = (("rim",       (55.0, 6.0, 200.0),        0.0, 17.00, 15.00, 28.60, 3
 # and outboard below z 193; above it the outboard wall stays at the approved x 72 (the Stage 5 cross bar between the arms
 # comes in to x 72.4 from z 193.5 at roll -45), inboard at the approved 15 mm.
 # thigh refitted alone 2026-12-05 (the others fixed): with form 4's top the Stage 4 bracket came 1.7 mm inside the need at z 170-180
+# thigh back 35.46 -> 27.90 (n 2.60 -> 3.60: the flatter back leaves the rear posts at x 46 / 66 room for the 1 mm shop sleeve) and knee top back 32.69 -> 28.00 (owner 2026-12-05/06, knee fully bent: the thigh
+# and the shin cover "should really meet at one exact point"): below the fixed top the back runs in a straight line to the shin
+# back cover's corner at 95 deg (y 33.5, z 150.6), within 0.7 mm. The squarer section keeps the inboard-back corner over the
+# thigh roll-flip, which stays the tightest point (S4_RELIEF thins the wall there, as before).
 FIXED = ("rim", "hip", "S top")
 RIM_C = (55.0, 6.0)   # rim angles about this point: 0 = outboard (+x), -90 = front (-y), +90 = back, 180 = inboard
 # top rim height per angle (deg, z): the lowest neighbour point inside the skin over the library poses, less 1.5 mm, as one
@@ -64,8 +68,8 @@ RIM_Z = ((-180, 196.0), (-150, 196.0), (-135, 196.5), (-120, 193.0), (-105, 188.
 # Knee seam, as the arm's elbow (arm_shell.py ELB), mirrored: the shin turns back. phi about the knee axis (x) from straight
 # down toward the front (-y). The thigh part keeps the sector phi_tf .. phi_tb + 360 (front, over the top, to the back)
 # outside R_s; the shin part keeps phi_sb .. phi_sf and the disc inside R_d (on its side walls). At the front the seam is
-# tight (phi_tf - phi_sf); the shin's back edge turns by the knee range (95) and still stays d_back short of the thigh's.
-KNEE_SEAM = dict(phi_sf=83.5, phi_tf=90.0, phi_sb=-39.0, d_back=5.0, R_d=20.0, R_s=21.5)
+# tight (phi_tf - phi_sf); at the back the thigh is cut parallel to the shin's edge at full flexion (BACK_GAP, below).
+KNEE_SEAM = dict(phi_sf=83.5, phi_tf=90.0, phi_sb=-39.0, R_d=20.0, R_s=21.5)
 # phi_sb -39: the shin back cover's radial top-back plane (thigh_shell.bom.yaml COVER_CUT_DEG -51 from horizontal)
 FIT = dict(smooth=400.0, n_pref=2.6, n_weight=0.5, w_min=8.0, w_max=45.0, n_min=2.05, n_max=8.0)
 
@@ -92,6 +96,35 @@ def rim_cutter():
     return c.warp_batch(w)
 
 
+BOTTOM_C = (52.5, 4.5)  # bottom edge angles about this point (as RIM_C: 0 outboard, -90 front, +90 back, 180 inboard)
+# [(deg, z)]: the shin covers' bottom edge as one periodic cubic spline; None = level at the z_low given. Owner 2026-12-05
+# ("collision around the foot": the shin back cover x the ankle coupler at ankle pitch 25; the pose library never moves the
+# ankle). Measured over ankle pitch -25..25 x roll -20..20, the parts that come within 1.5 mm of the covers (the coupler's
+# side cheeks, 0.4 mm inside the side walls at every pose, left out): back corners up to z 59.3 (+35 deg) / 58.6 (+145),
+# between them 53.6-57.9; front (the foot roll case) up to 51.3 at -125. The back edge one level arc at 60.5, the front 53.3.
+BOTTOM_Z = ((-180, 52.5), (-165, 52.5), (-145, 52.8), (-125, 53.3), (-105, 52.8), (-85, 52.5), (-60, 52.5), (-35, 52.5),
+            (-15, 52.5), (-5, 52.5), (5, 53.2), (14, 57.8), (22, 61.3), (30, 61.7), (45, 61.7), (60, 61.7), (90, 61.7),
+            (120, 61.7), (135, 61.7), (150, 61.7), (158, 61.3), (166, 57.8), (175, 53.2))
+
+
+def bottom_z(deg):
+    from scipy.interpolate import CubicSpline
+    k = np.array(sorted(BOTTOM_Z), float)
+    d, z = np.r_[k[:, 0], k[0, 0] + 360.0], np.r_[k[:, 1], k[0, 1]]
+    return CubicSpline(d, z, bc_type="periodic")(np.mod(np.asarray(deg, float) - d[0], 360.0) + d[0])
+
+
+def floor_cutter():
+    """Everything below the bottom edge: a cylinder about BOTTOM_C whose top is warped to bottom_z(angle)."""
+    import manifold3d as M
+    c = M.Manifold.cylinder(1.0, 120.0, 120.0, 180).refine(12)
+
+    def w(v):
+        v = np.array(v, float); z1 = bottom_z(np.degrees(np.arctan2(v[:, 1], v[:, 0])))
+        return np.c_[v[:, 0] + BOTTOM_C[0], v[:, 1] + BOTTOM_C[1], -10.0 + v[:, 2] * (z1 + 10.0)]
+    return c.warp_batch(w)
+
+
 def skin(st=None, z_low=None, wall=False):
     """The outer skin as a manifold (wall=True: the shell wall, outer less inner), cut at the rim (and optionally below z_low)."""
     outer, inner = sweep(st).master()
@@ -108,10 +141,35 @@ def _cyl_x(r, x0=-20.0, x1=140.0):
     return K.to_manifold(K.seam_cylinder([x0, KNEE[1], KNEE[2]], [x1, KNEE[1], KNEE[2]], r))
 
 
+# The thigh's back edge is a straight cut parallel to the shin back cover's straight edge at full flexion, BACK_GAP off it
+# (owner 2026-12-06: "the blue shell should also have an straight line cut out like the calf shell, and those straight lines
+# should be parallel once full curled at the knee"; the thigh and shin shells "should really meet at one exact point"). The
+# shin cover's edge is its seam plane phi_sb, which at knee 95 lies at phi_sb - 95 in the thigh frame; a plane through the
+# knee axis turning away from a parallel plane only opens the gap, so 95 deg is the closest approach.
+BACK_GAP = 1.0
+
+
+def _back_cut():
+    """Half-space on the thigh side of the plane parallel to the shin cover's edge at knee 95, BACK_GAP off it (manifold)."""
+    a = np.radians(KNEE_SEAM["phi_sb"] - 95.0)            # phi from straight down toward the front
+    d = np.array([-np.sin(a), -np.cos(a)])                  # (y, z) direction of the edge from the knee axis
+    n = np.array([d[1], -d[0]])                            # normal toward the shin cover
+    if n @ np.array([0.0, 1.0]) > 0:
+        n = -n
+    big = 400.0
+    box = trimesh.creation.box(extents=[big, big, big])
+    box.apply_translation([0.0, 0.0, big / 2.0])           # the half-space z' > 0
+    R = np.eye(4); R[1:3, 1:3] = np.c_[d, -n]              # y' -> edge direction, z' -> away from the cover
+    R[1:3, 3] = KNEE[1:] - n * BACK_GAP
+    box.apply_transform(R); box.apply_translation([KNEE[0], 0.0, 0.0])
+    return K.to_manifold(box)
+
+
 def thigh_region():
-    """What the thigh part keeps of the leg (manifold): its sector about the knee axis outside R_s."""
+    """What the thigh part keeps of the leg (manifold): its sector about the knee axis outside R_s, cut at the back by the
+    plane parallel to the shin cover's edge at full flexion."""
     S = KNEE_SEAM
-    return _wedge_x(S["phi_tf"], S["phi_sb"] - 95.0 - S["d_back"] + 360.0) - _cyl_x(S["R_s"])
+    return (_wedge_x(S["phi_tf"], 270.0) - _cyl_x(S["R_s"])) ^ _back_cut()
 
 
 def shin_region():
@@ -130,6 +188,8 @@ def shin_halves(split_y, z_low, st=None):
     """The shin part of the wall split front (y < split_y[0]) / back (y > split_y[1]) above z_low -> trimesh (front, back),
     leg frame at standing (= the shin frame at knee 0)."""
     w = skin(st, z_low=z_low, wall=True) ^ shin_region()
+    if BOTTOM_Z:
+        w = w - floor_cutter()
     big = 300.0
     fr = w ^ K.to_manifold(trimesh.creation.box(bounds=[[-big, -big, z_low], [big, split_y[0], big]]))
     bk = w ^ K.to_manifold(trimesh.creation.box(bounds=[[-big, split_y[1], z_low], [big, big, big]]))

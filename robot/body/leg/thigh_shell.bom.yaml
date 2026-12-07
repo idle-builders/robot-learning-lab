@@ -54,7 +54,8 @@ generators:
   manifest_out: artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
   notes: With KNEE_SEAM, cuts the lower leg's front and back covers from the leg master's shin part (leg_shell.py, the knee
     as the arm's elbow); trims the back cover along a plane through the knee axis (COVER_CUT_DEG, clear of the thigh
-    hardware over KNEE_RANGE) and mounts it with PA2x8 screws, the front one with its two M3x8 on shop sleeves. Peaks at about 6.6 GB.
+    hardware over KNEE_RANGE). The back cover mounts with four PA2x8 and an M3x8 on a shop sleeve at the knee cap.
+    The front cover mounts with two M3x8 on shop sleeves. Peaks at about 6.6 GB.
   resources:
     limit_gb: 8
     timeout_s: 2400
@@ -83,8 +84,20 @@ parts:
       length_mm: 3.5
     supplier: unknown
     part_number: unknown
-  notes: Under the four PA2x8 heads of the shin back cover's side mounts (thigh_shell.py shin-cover, cover_mounts), pressed into
-    the bosses from the counterbore floor to the boss end, which seats on the shin frame's side wall.
+  - line: sleeve:4.5x3.1x2.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 2.5
+    supplier: unknown
+    part_number: unknown
+  notes: Four sleeves seat on the shin frame under the PA2x8 side mounts. The cap sleeve seats on the shin frame's
+    outboard knee sleeve under the M3x8 head.
   generator: shin-cover
   section: Knee
 - match: L_shin_back_hard_cover_steel_sleeves
@@ -109,8 +122,42 @@ parts:
       length_mm: 3.5
     supplier: unknown
     part_number: unknown
-  notes: Under the four PA2x8 heads of the shin back cover's side mounts (thigh_shell.py shin-cover, cover_mounts), pressed into
-    the bosses from the counterbore floor to the boss end, which seats on the shin frame's side wall.
+  - line: sleeve:4.5x3.1x2.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 2.5
+    supplier: unknown
+    part_number: unknown
+  notes: Four sleeves seat on the shin frame under the PA2x8 side mounts. The cap sleeve seats on the shin frame's
+    outboard knee sleeve under the M3x8 head.
+  generator: shin-cover
+  section: Knee
+- match:
+  - R_shin_back_cover_cap_M3x8_button
+  - L_shin_back_cover_cap_M3x8_button
+  kind: hardware
+  line: hw:M3-x-8-ISO-7380-1
+  name: M3 x 8 ISO 7380-1
+  make_buy: buy
+  quantity: 2
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    length_mm: 8.0
+    standard: ISO 7380-1
+    head_dia_mm: 5.7
+    head_height_mm: 1.65
+    label: M3 x 8 ISO 7380-1
+  supplier: unknown
+  part_number: M3 x 8 ISO 7380-1
+  notes: One per cap, through the cap and shin frame sleeves into ST3025.idler-z.2.
   generator: shin-cover
   section: Knee
 - match: R_shin_front_hard_cover_steel_sleeves
@@ -270,7 +317,7 @@ parts:
     load:
       box: {}
       within:
-        centre_mm: [52.48, -51.65, 129.71]
+        centre_mm: [52.48, -56.0, 129.71]  # regenerated outer crown, 275 mm² by STL facet centres
         radius_mm: 31.5
     load_cases:
       lean_body_weight:
@@ -354,7 +401,7 @@ parts:
     load:
       box: {}
       within:
-        centre_mm: [-52.48, -51.65, 129.71]
+        centre_mm: [-52.48, -56.0, 129.71]
         radius_mm: 31.5
     load_cases:
       lean_body_weight:
@@ -433,7 +480,7 @@ parts:
     load:
       box: {}
       within:
-        centre_mm: [55.04, 68.05, 153.38]
+        centre_mm: [55.04, 63.25, 153.38]  # regenerated outer crown, 283 mm² by STL facet centres
         radius_mm: 31.6
     load_cases:
       lean_body_weight:
@@ -513,7 +560,7 @@ parts:
     load:
       box: {}
       within:
-        centre_mm: [-55.04, 68.05, 153.38]
+        centre_mm: [-55.04, 63.25, 153.38]
         radius_mm: 31.6
     load_cases:
       lean_body_weight:
@@ -529,26 +576,26 @@ parts:
   generator: thigh-shell
   section: Hip
 - match:
-  - L_Thigh_rear_carrier_shell_thigh_back_1_M3x8_button
-  - L_Thigh_rear_carrier_shell_thigh_back_2_M3x8_button
-  - R_Thigh_rear_carrier_shell_thigh_back_1_M3x8_button
-  - R_Thigh_rear_carrier_shell_thigh_back_2_M3x8_button
+  - L_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
+  - L_Thigh_rear_carrier_shell_thigh_back_2_M3x6_button
+  - R_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
+  - R_Thigh_rear_carrier_shell_thigh_back_2_M3x6_button
   kind: hardware
-  line: hw:M3-x-8-ISO-7380-1
-  name: M3 x 8 ISO 7380-1
+  line: hw:M3-x-6-ISO-7380-1
+  name: M3 x 6 ISO 7380-1
   make_buy: buy
   quantity: 4
   spec:
     kind: screw
     thread: M3
     family: M
-    length_mm: 8.0
+    length_mm: 6.0
     standard: ISO 7380-1
     head_dia_mm: 5.7
     head_height_mm: 1.65
-    label: M3 x 8 ISO 7380-1
+    label: M3 x 6 ISO 7380-1
   supplier: unknown
-  part_number: M3 x 8 ISO 7380-1
+  part_number: M3 x 6 ISO 7380-1
   notes: 'Standard part: the designation is the part number (ISO 7380-1 button head on a shop sleeve, owner 2026-12-04). Supplier: no repo source (unknown).'
   generator: thigh-shell
   section: Hip
@@ -654,8 +701,8 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.1x3.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x1.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
@@ -663,7 +710,7 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 3.5
+      length_mm: 1.5
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: rear shell bosses
@@ -676,8 +723,8 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.1x3.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x1.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
@@ -685,7 +732,7 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 3.5
+      length_mm: 1.5
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: rear shell bosses
@@ -711,7 +758,7 @@ assembly:
       rear posts'
   - id: right_leg:s019
     subassembly: right_leg
-    screw: R_Thigh_rear_carrier_shell_thigh_back_1_M3x8_button
+    screw: R_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
     direction: screw axis
     after:
     - right_leg:p018
@@ -719,7 +766,7 @@ assembly:
     derived: 1 screw(s) whose touched chain parts are all placed after R_thigh_shell_back; driver path vs placed parts
   - id: right_leg:s020
     subassembly: right_leg
-    screw: R_Thigh_rear_carrier_shell_thigh_back_2_M3x8_button
+    screw: R_Thigh_rear_carrier_shell_thigh_back_2_M3x6_button
     direction: screw axis
     after:
     - right_leg:s019
@@ -770,7 +817,7 @@ assembly:
       with its pressed boss sleeves along -y onto the rear posts'
   - id: left_leg:s019
     subassembly: left_leg
-    screw: L_Thigh_rear_carrier_shell_thigh_back_1_M3x8_button
+    screw: L_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
     direction: screw axis
     after:
     - left_leg:p018
@@ -779,7 +826,7 @@ assembly:
       path vs placed parts'
   - id: left_leg:s020
     subassembly: left_leg
-    screw: L_Thigh_rear_carrier_shell_thigh_back_2_M3x8_button
+    screw: L_Thigh_rear_carrier_shell_thigh_back_2_M3x6_button
     direction: screw axis
     after:
     - left_leg:s019
