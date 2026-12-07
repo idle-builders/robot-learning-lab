@@ -60,7 +60,7 @@ WALL = 1.8                              # skin (3 lines of a 0.6 nozzle)
 DECK_T = 5.5                            # wrist deck = the wrist sleeve length (4.5 x 3.1 x 5.5 shop size): heads seat on its underside
 DECK_Z0 = WRIST_Z - DECK_T
 PALM_HOLES = [(128.0, -3.0), (128.0, 5.0), (135.0, -3.0), (135.0, 5.0)]   # stage4_y.PALM_HOLES (kept)
-EYELET = (139.5, 1.0)                   # main line through the deck (between the wrist nut slots of stage 4's floor)
+EYELET = (141.5, 1.0)                   # main line through the deck, past stage 4's wrist nut slots; 7.6 mm from the nearest wrist bore (press anvil r 5)
 SLEEVE_M3 = (2.25, 1.55)                # 4.5 x 3.1 shop sleeves (robot/body/checks/data/shop_sleeves.json)
 SPLIT_Z = 129.5                         # static split palm_lower / paw (kit: a plane, PLANE_GAP)
 PLANE_GAP = 0.3
@@ -83,7 +83,7 @@ _fin_in = ((_thumb_slot[0] - IN_FIN, _thumb_slot[0]), (_thumb_slot[1], _thumb_sl
 FINGER_Y = (_fin_in[0][0] - GAP - FINGER_W2, _fin_in[1][1] + GAP + FINGER_W2)
 FINGER_SLOTS = ((FINGER_Y[0] - FINGER_W2 - GAP, _fin_in[0][0]), (_fin_in[1][1], FINGER_Y[1] + FINGER_W2 + GAP))
 MCP_PIN_D, PIP_PIN_D = 3.0, 2.0         # ISO 2338 m6 dowels: pressed (bore = d) in the holding part, clearance d + 0.1 in the turning one
-PIN_CLEAR = 0.1
+PIN_CLEAR = 0.05                        # radial: 3.1 / 2.1 bores on m6 dowels (turning fit)
 # chain: hinge (x, z), segment lengths, half thickness (x at open) at the root / end of each phalanx, half widths, sense
 # (-1 curls to -x: the fingers; +1 to +x: the thumb), the PIP fork cheek
 FINGER = dict(mcp=(139.0, 110.0), seg=(20.0, 14.0), t=((6.2, 5.6), (5.0, 4.2)), w=(FINGER_W2, 3.2), sense=-1.0, cheek=1.5)
@@ -103,6 +103,9 @@ WT_PIN = (2.0, 6.0)                     # ISO 2338 2 x 6 at the lateral end
 PAW_SCREWS = [(134.0, "front"), (134.0, "back")]   # M2 along y through the paw skin into the lip pads, at z SCREW_Z
 SCREW_Z = 125.5
 LIP_T, LIP_DEPTH = 1.4, 4.0
+PRESS_POCKET_R = 4.5                    # recess over each line-exit sleeve: the 8 mm heated press tip (press_tools.json) + 0.5
+M2 = dict(head_k=1.3, head_r=1.75, well_r=4.3, well_depth=1.4, sleeve=(1.5, 1.05, 1.5), boss_r=5.5, gap=0.15, pad_t=3.6,
+          pad_half_x=6.0, nut_af=4.0, nut_t=1.6, nut_at=1.0, len=6.0)   # ISO 7380 M2 head, 3.0 x 2.1 x 1.5 sleeve, ISO 4032 M2
 
 COLOURS = dict(palm=[231, 222, 201, 255], finger=[214, 204, 180, 255], whiffle=[64, 156, 212, 255], sleeve=[215, 222, 230, 255],
                fastener=[205, 212, 220, 255], servo=[40, 60, 120, 255])
@@ -271,6 +274,7 @@ def build_palm():
         L = shop_length(KNUCKLE_TOP - roof)
         exits.append(dict(name=name, x=x, y=y, roof_z=round(roof, 3), sleeve_len=L))
         body = body - cyl((x, y, roof - 1.0), (x, y, KNUCKLE_TOP + 1.0), SLEEVE_M3[0], 32)
+        body = body - cyl((x, y, roof + L), (x, y, KNUCKLE_TOP + 1.0), PRESS_POCKET_R, 48)   # the press tip lands flush
     # ---- the main line's eyelet through the deck (4.5 x 3.1 x 5.5, as the wrist sleeves)
     for x, y in PALM_HOLES + [EYELET]:
         body = body - cyl((x, y, DECK_Z0 - 1.0), (x, y, WRIST_Z + 1.0), SLEEVE_M3[0], 32)
@@ -278,30 +282,38 @@ def build_palm():
     lip_out = mf(trimesh.Trimesh(*_offset(inner, -0.15)))
     lip_in = mf(trimesh.Trimesh(*_offset(inner, -0.15 - LIP_T)))
     lip = (lip_out - lip_in) ^ box((GROOVE_X + GAP, -100, SPLIT_Z - LIP_DEPTH), (300, 100, SPLIT_Z))
-    pads, nuts_cut, screw_cut, screws = None, None, None, []
+    lower = body ^ box((0, -100, SPLIT_Z), (300, 100, 400))
+    paw = body ^ box((0, -100, 0), (300, 100, SPLIT_Z - PLANE_GAP))
+    # ---- M2 paw screws (front -y, back +y): head flush in a well of an inward boss on the paw skin, a 3.0 x 2.1 x 1.5 sleeve under the
+    # head, the boss rises through a slot in the lip (open at the lip's lower edge), the nut sits in a pad on the lip behind the boss
+    # (slot open toward +x: the nut slides in sideways and the screw captures it)
+    screws = []
     for x, side in PAW_SCREWS:
         sgn = -1.0 if side == "front" else 1.0
-        ys = _skin_y(outer, x, SCREW_Z, sgn)                                          # outer skin y at the screw
-        pad = box((x - 3.0, ys - sgn * (WALL + 0.15 + LIP_T + 2.4) if sgn > 0 else ys + WALL + 0.15, SCREW_Z - 3.0),
-                  (x + 3.0, ys - WALL - 0.15 if sgn > 0 else ys + WALL + 0.15 + LIP_T + 2.4, SCREW_Z + 3.0))
-        pads = pad if pads is None else pads + pad
-        screws.append(dict(side=side, x=x, z=SCREW_Z, y_skin=round(ys, 3), sgn=sgn))
-    lower = (body ^ box((0, -100, SPLIT_Z), (300, 100, 400))) + lip + (pads ^ mf(trimesh.Trimesh(*_offset(inner, -0.15))))
-    paw = body ^ box((0, -100, 0), (300, 100, SPLIT_Z - PLANE_GAP))
-    # M2 screws: well + 2.1 x 3.0 x 1.5 sleeve in the paw skin (thickened boss), clearance through the lip pad, nut pocket inside
-    for s_ in screws:
-        x, z, ys, sgn = s_["x"], s_["z"], s_["y_skin"], s_["sgn"]
-        boss = ycyl(x, z, ys - sgn * (WALL + 1.6), ys, 3.4, 40) ^ o
-        paw = paw + (boss - lower)
-        well_floor = ys - sgn * 1.4                                                   # ISO 7380 M2 head k 1.3 + 0.1
-        paw = paw - ycyl(x, z, ys + sgn * 5.0, well_floor, 2.0, 32)                    # head well (dk 3.5 + 0.5)
-        paw = paw - ycyl(x, z, well_floor, well_floor - sgn * 1.5, 1.5, 24)           # 2.1 x 3.0 x 1.5 sleeve bore
-        paw = paw - ycyl(x, z, well_floor - sgn * 1.5, well_floor - sgn * 6.0, 1.2, 20)
-        lower = lower - ycyl(x, z, well_floor, well_floor - sgn * 9.0, 1.2, 20)       # M2 clearance
-        nut_y = well_floor - sgn * (1.5 + 0.15 + 1.6)                                 # nut seat on the pad's inner face side
-        nut = m3d.Manifold.cylinder(1.8, 2.31 + 0.1, 2.31 + 0.1, 6).rotate((90.0, 0.0, 0.0)).translate((x, nut_y + sgn * 1.8 if sgn < 0 else nut_y, z))
-        lower = lower - (nut + box((x - 2.1, nut_y - 0.9, z), (x + 2.1, nut_y + 0.9, z + 8.0)))   # nut slot open upward
-        s_["well_floor_y"] = round(well_floor, 3)
+        ys = _skin_y(outer, x, SCREW_Z, sgn)
+        wf = ys - sgn * M2["well_depth"]                                               # well floor = head seat = sleeve outer end
+        yb = wf - sgn * (M2["sleeve"][0] + 0.1)                                         # boss inner face
+        yp = yb - sgn * M2["gap"]                                                       # pad face
+        yn0 = yp - sgn * M2["nut_at"]                                                   # nut seat (near face)
+        lo_y, hi_y = sorted((ys + sgn * 2.0, yb))
+        boss = (box((x - M2["boss_r"], lo_y, SCREW_Z - M2["boss_r"]), (x + M2["boss_r"], hi_y, SCREW_Z + M2["boss_r"])) +
+                ycyl(x, SCREW_Z, lo_y, hi_y, M2["boss_r"], 40)) ^ o
+        paw = paw + (boss ^ box((0, -100, 0), (300, 100, SPLIT_Z - PLANE_GAP)))
+        paw = paw - ycyl(x, SCREW_Z, ys + sgn * 5.0, wf, M2["well_r"], 40)              # head well
+        paw = paw - ycyl(x, SCREW_Z, wf + sgn * 0.01, wf - sgn * M2["sleeve"][2], M2["sleeve"][0] + 0.0, 32)   # sleeve bore 3.0 (press)
+        paw = paw - ycyl(x, SCREW_Z, wf, yb - sgn * 1.0, 1.15, 24)                      # M2 clearance through the boss
+        win = box((x - M2["boss_r"] - 0.4, min(ys, yp) - 1, SPLIT_Z - LIP_DEPTH - 1.0), (x + M2["boss_r"] + 0.4, max(ys, yp) + 1, SCREW_Z + M2["boss_r"] + 0.4))
+        lip = lip - win
+        p_lo, p_hi = sorted((yp, yp - sgn * M2["pad_t"]))
+        pad = box((x - M2["pad_half_x"], p_lo, max(SCREW_Z - M2["boss_r"], KNUCKLE_TOP + 0.6)), (x + M2["pad_half_x"], p_hi, SPLIT_Z)) ^ \
+            mf(trimesh.Trimesh(*_offset(inner, -0.15)))                                 # stays 0.6 above the paw's solid floor
+        pad = pad - ycyl(x, SCREW_Z, yp + sgn, yp - sgn * (M2["pad_t"] + 1.0), 1.15, 24)   # M2 clearance
+        n_lo, n_hi = sorted((yn0, yn0 - sgn * (M2["nut_t"] + 0.2)))
+        nut_r = M2["nut_af"] / np.sqrt(3.0) + 0.12
+        pad = pad - (box((x - M2["nut_af"] / 2 - 0.12, n_lo, SCREW_Z - nut_r), (x + 30.0, n_hi, SCREW_Z + nut_r)))  # nut slot open to +x
+        lower = lower + pad
+        screws.append(dict(side=side, x=x, z=SCREW_Z, y_skin=round(ys, 3), sgn=sgn, well_floor_y=round(wf, 3), nut_y=round(yn0, 3)))
+    lower = lower + lip
     return dict(palm_lower=lower, paw=paw, outer=o, inner=i, swept=sw, exits=exits, pins=pins, screws=screws,
                 skin_cut_mm3=cut_skin)
 
@@ -346,7 +358,7 @@ def sleeves(palm):
         s = c if s is None else s + c
     for sc in palm["screws"]:
         x, z, wf, sgn = sc["x"], sc["z"], sc["well_floor_y"], sc["sgn"]
-        c = ycyl(x, z, wf, wf - sgn * 1.5, 1.5, 24) - ycyl(x, z, wf + sgn, wf - sgn * 2.5, 1.05, 20)
+        c = ycyl(x, z, wf, wf - sgn * M2["sleeve"][2], M2["sleeve"][0], 24) - ycyl(x, z, wf + sgn, wf - sgn * 2.5, M2["sleeve"][1], 20)
         s = c + s
     return lower, s
 
@@ -368,13 +380,15 @@ def pin_solids(palm):
 def screw_solids(palm):
     out = {}
     for sc in palm["screws"]:
-        x, z, wf, sgn = sc["x"], sc["z"], sc["well_floor_y"], sc["sgn"]
-        head = ycyl(x, z, wf, wf + sgn * 1.3, 1.75, 24)
-        shank = ycyl(x, z, wf, wf - sgn * 6.0, 1.0, 16)
+        x, z, wf, sgn, yn = sc["x"], sc["z"], sc["well_floor_y"], sc["sgn"], sc["nut_y"]
+        head = ycyl(x, z, wf, wf + sgn * M2["head_k"], M2["head_r"], 24)
+        shank = ycyl(x, z, wf, wf - sgn * M2["len"], 1.0, 16)
         out[f"paw_M2x6_{sc['side']}"] = head + shank
-        ny = wf - sgn * (1.5 + 0.15 + 1.6)
-        out[f"paw_M2_nut_{sc['side']}"] = m3d.Manifold.cylinder(1.6, 2.31, 2.31, 6).rotate((90.0, 0.0, 0.0)).translate(
-            (x, ny + 1.6 if sgn < 0 else ny, z)) - ycyl(x, z, ny - 3, ny + 3, 1.0, 16)
+        y0, y1 = sorted((yn, yn - sgn * M2["nut_t"]))
+        nut = m3d.Manifold.cylinder(y1 - y0, M2["nut_af"] / np.sqrt(3.0), M2["nut_af"] / np.sqrt(3.0), 6).rotate((-90.0, 0.0, 0.0)).rotate((0.0, 30.0, 0.0))
+        nb = nut.bounding_box()
+        nut = nut.translate((x - 0.5 * (nb[0] + nb[3]), y0 - nb[1], z - 0.5 * (nb[2] + nb[5])))
+        out[f"paw_M2_nut_{sc['side']}"] = nut - ycyl(x, z, y0 - 1, y1 + 1, 1.0, 16)
     return out
 
 
@@ -476,9 +490,11 @@ def build():
     for side in ("R", "L"):
         for n, role, note in (("hand_STS3032_case", "motor", "geometry with stage 4's cradle (stage4_y.py, after T-rvhrzk)"),
                               ("hand_buck_6V", "purchased_module", "on the forearm harness; no geometry yet"),
-                              ("hand_torsion_springs", "nominal_hardware", "3 on the 3 mm knuckle pins, 3 on the 2 mm PIP pins, in the knuckle pockets"),
                               ("hand_line", "cut_material", "Dyneema main line + thumb line + finger-pair line")):
             records[f"{side}_{n}"] = dict(name=f"{side}_{n}", owning_link=f"{side}_forearm", role=role, mesh_units="mm", note=note)
+        for jn in JOINTS:                                                           # one torsion spring per joint, in its knuckle pocket
+            records[f"{side}_hand_spring_{jn}"] = dict(name=f"{side}_hand_spring_{jn}", owning_link=f"{side}_forearm", role="nominal_hardware",
+                                                     mesh_units="mm", note=f"torsion spring on the {jn} pin, in the knuckle pocket")
     joints, controls = joint_records()
     rep = report(palm, ph, records)
     OUT.mkdir(parents=True, exist_ok=True)
