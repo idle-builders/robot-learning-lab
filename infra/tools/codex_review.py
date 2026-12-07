@@ -48,6 +48,10 @@ Rules:
 - Nothing on the local CPU that the rules send to the GPU (no simulation, training or rollouts). CAD checks under
   infra/tools/memguard.py are allowed when a finding needs one to confirm a fix.
 - Small, surgical edits. Do not reformat or rewrite what is fine.
+- Weigh relevance (owner 2026-12-07): spend the round on what would stop the goal, such as a part that cannot be
+  built, assembled, mounted or carry its load, a wrong measurement or claim, or a break with an owner decision. A
+  small reading the study already states as a limitation, or one only a print can settle, is a line in Checked,
+  not a finding, and does not make the verdict "not done".
 
 The change under review: commits {base}..HEAD on branch {branch}, plus uncommitted edits.
   git log --oneline {base}..HEAD
