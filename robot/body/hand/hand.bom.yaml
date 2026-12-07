@@ -1,0 +1,717 @@
+# APE0 body definition for robot/body/hand/hand.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
+# The hand (T-zv3tby, owner 2026-12-07, decision M-w37qdv): two fingers and an opposing thumb on steel pins with torsion springs,
+# closed by one Feetech STS3032 in the forearm through a Dyneema line and a floating whiffletree; a round paw-end palm in two
+# pieces (wrist piece R_palm_lower on stage 4's wrist screws, paw R_palm_paw). It replaces the geared gripper (old
+# R/L_palm_lower, palm_upper, right_finger, left_finger, OEM servo and bushes) in the selected body through the compose entry
+# `hand` (stage pelvis-core, the last stage of the body chain).
+schema: cove50-body-definition/1
+definition: hand
+owner: hand session (Idle T-zv3tby)
+doc: The APE0 hand, concept B of robot/body/hand/concepts.py, detailed in robot/body/hand/hand.py.
+generators:
+- id: hand
+  command:
+  - .venv/bin/python
+  - -B
+  - robot/body/hand/hand.py
+  - build
+  inputs:
+  - robot/body/hand/hand.bom.yaml
+  - robot/body/checks/data/materials.json
+  outputs:
+  - artifacts/robot/body/hand/records.json
+  - artifacts/robot/body/hand/report.json
+  - artifacts/robot/body/hand/parts
+  notes: 'The hand''s printed parts, sleeves, pins, screws and nuts as closed meshes (owner M-kfjnn7), the right hand built, the left the
+    x mirror; records.json also carries the joints and the close control. Reads no body: the wrist face, the 4 wrist holes and the
+    arm-shell wrist station are constants in hand.py (stage4_y.PALM_HOLES / PALM_Z, arm_shell.STATIONS "wrist"). The compose entry `hand`
+    puts it in the selected body.'
+  resources:
+    limit_gb: 6
+    timeout_s: 1800
+compose:
+- id: hand
+  into: pelvis-core
+  call: robot/body/hand/hand.py:add_hand
+  takes: manifest
+  needs: [hand]
+  notes: 'the geared gripper''s parts, joints and opening control out, this hand''s parts, joints and close control in (owner 2026-12-07,
+    M-w37qdv). The old hand still comes out of assemble_complete_fdm_body.py and ape-proportions upstream (their FEM hand_parts lists and the
+    arm shell''s fit read it); removing it there is a follow-up once T-rvhrzk has landed.'
+joints:
+- match: [R_hand_close, L_hand_close]
+  range_deg: [0.0, 85.0]
+  doc: 'The hand''s one control (the STS3032 through the line): 0 = open (the built pose), 85 = fist. Every finger joint is driven linearly
+    by it (driven_by in the manifest), the coefficient = the joint''s range / 85: a rigid stand-in for the underactuated close (each finger
+    really stops on its own contact).'
+  decision: M-w37qdv
+- match: [R_finger_front_mcp, R_finger_back_mcp, L_finger_front_mcp, L_finger_back_mcp]
+  range_deg: [0.0, 85.0]
+  doc: 'Finger knuckle, from the open pose (5 deg curled) to the fist (90 deg: the proximal phalanx under the paw, its back the knuckle pad,
+    stopped by the slot roof).'
+  decision: M-w37qdv
+  origin_mm: {R_finger_front_mcp: [139.0, -14.7, 110.0], R_finger_back_mcp: [139.0, 11.7, 110.0], L_finger_front_mcp: [-139.0, -14.7, 110.0],
+    L_finger_back_mcp: [-139.0, 11.7, 110.0]}
+  axis: {R_finger_front_mcp: [0.0, 1.0, 0.0], R_finger_back_mcp: [0.0, 1.0, 0.0], L_finger_front_mcp: [0.0, -1.0, 0.0], L_finger_back_mcp: [0.0, -1.0, 0.0]}
+- match: [R_finger_front_pip, R_finger_back_pip, L_finger_front_pip, L_finger_back_pip]
+  range_deg: [0.0, 80.0]
+  doc: Finger middle joint, from 10 deg (open) to 90 deg (fist, the distal phalanx in its groove on the palm face).
+  decision: M-w37qdv
+  origin_mm: {R_finger_front_pip: [137.2569, -14.7, 90.0761], R_finger_back_pip: [137.2569, 11.7, 90.0761], L_finger_front_pip: [-137.2569, -14.7, 90.0761],
+    L_finger_back_pip: [-137.2569, 11.7, 90.0761]}
+  axis: {R_finger_front_pip: [0.0, 1.0, 0.0], R_finger_back_pip: [0.0, 1.0, 0.0], L_finger_front_pip: [0.0, -1.0, 0.0], L_finger_back_pip: [0.0, -1.0, 0.0]}
+- match: [R_thumb_mcp, L_thumb_mcp]
+  range_deg: [0.0, 80.0]
+  doc: Thumb knuckle, from 10 deg (open) to 90 deg (fist, tucked between the fingers, 3 mm above the knuckle pad).
+  decision: M-w37qdv
+  origin_mm: {R_thumb_mcp: [125.0, -1.5, 112.0], L_thumb_mcp: [-125.0, -1.5, 112.0]}
+  axis: {R_thumb_mcp: [0.0, -1.0, 0.0], L_thumb_mcp: [0.0, 1.0, 0.0]}
+- match: [R_thumb_ip, L_thumb_ip]
+  range_deg: [0.0, 57.0]
+  doc: Thumb tip joint, from 8 deg (open) to 65 deg (fist).
+  decision: M-w37qdv
+  origin_mm: {R_thumb_ip: [126.9101, -1.5, 101.1671], L_thumb_ip: [-126.9101, -1.5, 101.1671]}
+  axis: {R_thumb_ip: [0.0, -1.0, 0.0], L_thumb_ip: [0.0, 1.0, 0.0]}
+parts:
+- match: R_palm_lower
+  kind: printed
+  line: print:palm_lower
+  name: Palm wrist piece
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    up: -z
+    up_source: 'Designer: the wrist face (top of the deck, z 138.71) on the bed; the skin and the lip grow up from it. Support under the M2 nut pads (owner M-gvmyp5: support is fine).'
+  notes: 'Skin from the forearm covers (0.3 under them) down to the split, the 5.5 mm wrist deck with the 4 wrist sleeves and the main line''s eyelet sleeve, a 1.4 mm lip that reaches 4 mm down inside the paw, and two M2 nut pads.'
+  section: Hand / wrist
+  fem:
+    _doc: 'The wrist piece carries the whole hand load (M-s8gt2p arm envelope, hand_envelope cases as stage 4): supported where its deck
+      meets stage 4 (the 4 wrist screws clamp it there), loaded where the paw sits on its lip and split face (rigid patch). Steel collars
+      0.7 mm around the deck sleeves.'
+    mesh_h_mm: 0.9
+    origin_mm: load_centroid
+    materials: [Bambu PAHT-CF]
+    regions:
+    - material: Steel 304 sleeve
+      where: {bore_collars: {of: R_palm_lower_steel_sleeves, r_extra_mm: 0.7, end_extra_mm: 0.25}}
+    supports:
+      stage4_floor: {contact: [R_forearm_elbow_to_wrist_combined, R_palm_lower_steel_sleeves], gap_mm: 0.3}
+    load: {contact: [R_palm_paw], gap_mm: 0.45, rigid: true}
+    load_cases:
+      manip_1p5kg_reach:
+        hand_envelope: {force_N: 14.71, hand_parts: ['R_palm_*', 'R_finger_*', 'R_thumb_*'], stage_link: R_forearm, step_deg: 15.0, directions: 96, cone_deg: 30.0}
+      support_4kg_1g:
+        hand_envelope: {force_N: 39.23, hand_parts: ['R_palm_*', 'R_finger_*', 'R_thumb_*'], stage_link: R_forearm, step_deg: 15.0, directions: 96, cone_deg: 30.0}
+      recovery_4kg_1p5g:
+        hand_envelope: {force_N: 58.84, hand_parts: ['R_palm_*', 'R_finger_*', 'R_thumb_*'], stage_link: R_forearm, step_deg: 15.0, directions: 96, cone_deg: 30.0}
+- match: L_palm_lower
+  kind: printed
+  line: print:palm_lower
+  name: Palm wrist piece
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    up: -z
+    up_source: 'Designer: the wrist face (top of the deck, z 138.71) on the bed; the skin and the lip grow up from it. Support under the M2 nut pads (owner M-gvmyp5: support is fine).'
+  notes: 'Skin from the forearm covers (0.3 under them) down to the split, the 5.5 mm wrist deck with the 4 wrist sleeves and the main line''s eyelet sleeve, a 1.4 mm lip that reaches 4 mm down inside the paw, and two M2 nut pads.'
+  section: Hand / wrist
+  fem:
+    _doc: 'The wrist piece carries the whole hand load (M-s8gt2p arm envelope, hand_envelope cases as stage 4): supported where its deck
+      meets stage 4 (the 4 wrist screws clamp it there), loaded where the paw sits on its lip and split face (rigid patch). Steel collars
+      0.7 mm around the deck sleeves.'
+    mesh_h_mm: 0.9
+    origin_mm: load_centroid
+    materials: [Bambu PAHT-CF]
+    regions:
+    - material: Steel 304 sleeve
+      where: {bore_collars: {of: L_palm_lower_steel_sleeves, r_extra_mm: 0.7, end_extra_mm: 0.25}}
+    supports:
+      stage4_floor: {contact: [L_forearm_elbow_to_wrist_combined, L_palm_lower_steel_sleeves], gap_mm: 0.3}
+    load: {contact: [L_palm_paw], gap_mm: 0.45, rigid: true}
+    load_cases:
+      manip_1p5kg_reach:
+        hand_envelope: {force_N: 14.71, hand_parts: ['L_palm_*', 'L_finger_*', 'L_thumb_*'], stage_link: L_forearm, step_deg: 15.0, directions: 96, cone_deg: 30.0}
+      support_4kg_1g:
+        hand_envelope: {force_N: 39.23, hand_parts: ['L_palm_*', 'L_finger_*', 'L_thumb_*'], stage_link: L_forearm, step_deg: 15.0, directions: 96, cone_deg: 30.0}
+      recovery_4kg_1p5g:
+        hand_envelope: {force_N: 58.84, hand_parts: ['L_palm_*', 'L_finger_*', 'L_thumb_*'], stage_link: L_forearm, step_deg: 15.0, directions: 96, cone_deg: 30.0}
+- match: R_palm_paw
+  kind: printed
+  line: print:palm_paw
+  name: Palm paw (knuckle end)
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    up: -z
+    up_source: 'Designer: the split face on the bed, the dome up. Support inside the whiffletree cavity (its floor is an overhang) and in the finger slots (owner M-gvmyp5).'
+  notes: 'Skin below the split, solid below z 120.5 with the finger slots and palm-face grooves cut by the swept fingers (what remains are the four fins that carry the knuckle pins), the three line-exit sleeves, two M2 screw bosses.'
+  section: Hand / wrist
+  fem:
+    _doc: 'The paw under the hand load envelope (as the wrist piece): loaded at the three knuckle pins (rigid patch: the fist acts as one body
+      through its pins), supported on the wrist piece''s lip and split face and at the two M2 screws. The fist''s roof contact (a closed
+      finger pressing the slot roof) is a second path the setup leaves out: pins only is the harder case for the fins.'
+    mesh_h_mm: 0.8
+    origin_mm: load_centroid
+    materials: [Bambu PAHT-CF]
+    regions:
+    - material: Steel 304 sleeve
+      where: {bore_collars: {of: R_palm_paw_steel_sleeves, r_extra_mm: 0.7, end_extra_mm: 0.25}}
+    supports:
+      lip_and_screws: {contact: [R_palm_lower, R_hand_paw_M2x6_front, R_hand_paw_M2x6_back], gap_mm: 0.45}
+    load: {contact: [R_hand_pin_finger_front_mcp, R_hand_pin_finger_back_mcp, R_hand_pin_thumb_mcp], gap_mm: 0.12, rigid: true}
+    load_cases:
+      manip_1p5kg_reach:
+        hand_envelope: {force_N: 14.71, hand_parts: ['R_palm_*', 'R_finger_*', 'R_thumb_*'], stage_link: R_forearm, step_deg: 15.0, directions: 96, cone_deg: 30.0}
+      support_4kg_1g:
+        hand_envelope: {force_N: 39.23, hand_parts: ['R_palm_*', 'R_finger_*', 'R_thumb_*'], stage_link: R_forearm, step_deg: 15.0, directions: 96, cone_deg: 30.0}
+      recovery_4kg_1p5g:
+        hand_envelope: {force_N: 58.84, hand_parts: ['R_palm_*', 'R_finger_*', 'R_thumb_*'], stage_link: R_forearm, step_deg: 15.0, directions: 96, cone_deg: 30.0}
+- match: L_palm_paw
+  kind: printed
+  line: print:palm_paw
+  name: Palm paw (knuckle end)
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    up: -z
+    up_source: 'Designer: the split face on the bed, the dome up. Support inside the whiffletree cavity (its floor is an overhang) and in the finger slots (owner M-gvmyp5).'
+  notes: 'Skin below the split, solid below z 120.5 with the finger slots and palm-face grooves cut by the swept fingers (what remains are the four fins that carry the knuckle pins), the three line-exit sleeves, two M2 screw bosses.'
+  section: Hand / wrist
+  fem:
+    _doc: 'The paw under the hand load envelope (as the wrist piece): loaded at the three knuckle pins (rigid patch: the fist acts as one body
+      through its pins), supported on the wrist piece''s lip and split face and at the two M2 screws. The fist''s roof contact (a closed
+      finger pressing the slot roof) is a second path the setup leaves out: pins only is the harder case for the fins.'
+    mesh_h_mm: 0.8
+    origin_mm: load_centroid
+    materials: [Bambu PAHT-CF]
+    regions:
+    - material: Steel 304 sleeve
+      where: {bore_collars: {of: L_palm_paw_steel_sleeves, r_extra_mm: 0.7, end_extra_mm: 0.25}}
+    supports:
+      lip_and_screws: {contact: [L_palm_lower, L_hand_paw_M2x6_front, L_hand_paw_M2x6_back], gap_mm: 0.45}
+    load: {contact: [L_hand_pin_finger_front_mcp, L_hand_pin_finger_back_mcp, L_hand_pin_thumb_mcp], gap_mm: 0.12, rigid: true}
+    load_cases:
+      manip_1p5kg_reach:
+        hand_envelope: {force_N: 14.71, hand_parts: ['L_palm_*', 'L_finger_*', 'L_thumb_*'], stage_link: L_forearm, step_deg: 15.0, directions: 96, cone_deg: 30.0}
+      support_4kg_1g:
+        hand_envelope: {force_N: 39.23, hand_parts: ['L_palm_*', 'L_finger_*', 'L_thumb_*'], stage_link: L_forearm, step_deg: 15.0, directions: 96, cone_deg: 30.0}
+      recovery_4kg_1p5g:
+        hand_envelope: {force_N: 58.84, hand_parts: ['L_palm_*', 'L_finger_*', 'L_thumb_*'], stage_link: L_forearm, step_deg: 15.0, directions: 96, cone_deg: 30.0}
+- match: R_finger_front_proximal
+  kind: printed
+  line: print:finger_proximal
+  name: Finger, proximal phalanx
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    nozzle_mm: 0.4
+    up: +y
+    up_source: 'Designer: on its side, so the pin bores stand vertical and the flexor channel lies along the bed; support under the round side (M-gvmyp5). 0.4 mm nozzle for the 1.5 mm fork cheeks.'
+  notes: 'Turns on its 3 mm knuckle pin; the PIP fork holds the 2 mm pin of the distal phalanx; flexor channel 1.4 mm.'
+  section: Hand / wrist
+  fem:
+    _doc: 'Knuckle walking on the fist (M-s8gt2p recovery force 58.84 N, half per finger): the ground presses the proximal phalanx''s back
+      toward its palm side; it is held by its knuckle pin and, closed, by the slot roof along its palm side. Built pose is the open hand: the
+      back is the +x face (mirror for L), the roof-side face the -x face. Load patch: the back between z 93 and 104; supports: the pin bore
+      and the palm-side face between z 93 and 106. 30 deg off the closing direction as a second case.'
+    mesh_h_mm: 0.5
+    origin_mm: load_centroid
+    materials: [Bambu PAHT-CF]
+    supports:
+      pin: {contact: [R_hand_pin_finger_front_mcp], gap_mm: 0.12}
+      roof_side: {box: {x: [null, 135.0], z: [93.0, 106.0]}}
+    load: {box: {x: [143.0, null], z: [93.0, 104.0]}}
+    load_cases:
+      knuckle_walk_half_58N: {wrench_N_Nmm: [-29.42, 0.0, 0.0, 0.0, 0.0, 0.0]}
+      knuckle_walk_half_58N_30deg_side: {wrench_N_Nmm: [-25.48, 14.71, 0.0, 0.0, 0.0, 0.0]}
+- match: R_finger_back_proximal
+  kind: printed
+  line: print:finger_proximal
+  name: Finger, proximal phalanx
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    nozzle_mm: 0.4
+    up: +y
+    up_source: 'Designer: on its side, so the pin bores stand vertical and the flexor channel lies along the bed; support under the round side (M-gvmyp5). 0.4 mm nozzle for the 1.5 mm fork cheeks.'
+  notes: 'Turns on its 3 mm knuckle pin; the PIP fork holds the 2 mm pin of the distal phalanx; flexor channel 1.4 mm.'
+  section: Hand / wrist
+  fem:
+    _doc: 'Knuckle walking on the fist (M-s8gt2p recovery force 58.84 N, half per finger): the ground presses the proximal phalanx''s back
+      toward its palm side; it is held by its knuckle pin and, closed, by the slot roof along its palm side. Built pose is the open hand: the
+      back is the +x face (mirror for L), the roof-side face the -x face. Load patch: the back between z 93 and 104; supports: the pin bore
+      and the palm-side face between z 93 and 106. 30 deg off the closing direction as a second case.'
+    mesh_h_mm: 0.5
+    origin_mm: load_centroid
+    materials: [Bambu PAHT-CF]
+    supports:
+      pin: {contact: [R_hand_pin_finger_back_mcp], gap_mm: 0.12}
+      roof_side: {box: {x: [null, 135.0], z: [93.0, 106.0]}}
+    load: {box: {x: [143.0, null], z: [93.0, 104.0]}}
+    load_cases:
+      knuckle_walk_half_58N: {wrench_N_Nmm: [-29.42, 0.0, 0.0, 0.0, 0.0, 0.0]}
+      knuckle_walk_half_58N_30deg_side: {wrench_N_Nmm: [-25.48, 14.71, 0.0, 0.0, 0.0, 0.0]}
+- match: L_finger_front_proximal
+  kind: printed
+  line: print:finger_proximal
+  name: Finger, proximal phalanx
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    nozzle_mm: 0.4
+    up: +y
+    up_source: 'Designer: on its side, so the pin bores stand vertical and the flexor channel lies along the bed; support under the round side (M-gvmyp5). 0.4 mm nozzle for the 1.5 mm fork cheeks.'
+  notes: 'Turns on its 3 mm knuckle pin; the PIP fork holds the 2 mm pin of the distal phalanx; flexor channel 1.4 mm.'
+  section: Hand / wrist
+  fem:
+    _doc: 'Knuckle walking on the fist (M-s8gt2p recovery force 58.84 N, half per finger): the ground presses the proximal phalanx''s back
+      toward its palm side; it is held by its knuckle pin and, closed, by the slot roof along its palm side. Built pose is the open hand: the
+      back is the +x face (mirror for L), the roof-side face the -x face. Load patch: the back between z 93 and 104; supports: the pin bore
+      and the palm-side face between z 93 and 106. 30 deg off the closing direction as a second case.'
+    mesh_h_mm: 0.5
+    origin_mm: load_centroid
+    materials: [Bambu PAHT-CF]
+    supports:
+      pin: {contact: [L_hand_pin_finger_front_mcp], gap_mm: 0.12}
+      roof_side: {box: {x: [-135.0, null], z: [93.0, 106.0]}}
+    load: {box: {x: [null, -143.0], z: [93.0, 104.0]}}
+    load_cases:
+      knuckle_walk_half_58N: {wrench_N_Nmm: [29.42, 0.0, 0.0, 0.0, 0.0, 0.0]}
+      knuckle_walk_half_58N_30deg_side: {wrench_N_Nmm: [25.48, 14.71, 0.0, 0.0, 0.0, 0.0]}
+- match: L_finger_back_proximal
+  kind: printed
+  line: print:finger_proximal
+  name: Finger, proximal phalanx
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    nozzle_mm: 0.4
+    up: +y
+    up_source: 'Designer: on its side, so the pin bores stand vertical and the flexor channel lies along the bed; support under the round side (M-gvmyp5). 0.4 mm nozzle for the 1.5 mm fork cheeks.'
+  notes: 'Turns on its 3 mm knuckle pin; the PIP fork holds the 2 mm pin of the distal phalanx; flexor channel 1.4 mm.'
+  section: Hand / wrist
+  fem:
+    _doc: 'Knuckle walking on the fist (M-s8gt2p recovery force 58.84 N, half per finger): the ground presses the proximal phalanx''s back
+      toward its palm side; it is held by its knuckle pin and, closed, by the slot roof along its palm side. Built pose is the open hand: the
+      back is the +x face (mirror for L), the roof-side face the -x face. Load patch: the back between z 93 and 104; supports: the pin bore
+      and the palm-side face between z 93 and 106. 30 deg off the closing direction as a second case.'
+    mesh_h_mm: 0.5
+    origin_mm: load_centroid
+    materials: [Bambu PAHT-CF]
+    supports:
+      pin: {contact: [L_hand_pin_finger_back_mcp], gap_mm: 0.12}
+      roof_side: {box: {x: [-135.0, null], z: [93.0, 106.0]}}
+    load: {box: {x: [null, -143.0], z: [93.0, 104.0]}}
+    load_cases:
+      knuckle_walk_half_58N: {wrench_N_Nmm: [29.42, 0.0, 0.0, 0.0, 0.0, 0.0]}
+      knuckle_walk_half_58N_30deg_side: {wrench_N_Nmm: [25.48, 14.71, 0.0, 0.0, 0.0, 0.0]}
+- match: [R_finger_front_distal, R_finger_back_distal, L_finger_front_distal, L_finger_back_distal]
+  kind: printed
+  line: print:finger_distal
+  name: Finger, distal phalanx
+  make_buy: make
+  quantity: 4
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    nozzle_mm: 0.4
+    up: +y
+    up_source: 'Designer: on its side (pin bore vertical).'
+  section: Hand / wrist
+- match: [R_thumb_proximal, L_thumb_proximal]
+  kind: printed
+  line: print:thumb_proximal
+  name: Thumb, proximal phalanx
+  make_buy: make
+  quantity: 2
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    nozzle_mm: 0.4
+    up: +y
+    up_source: 'Designer: on its side (pin bores vertical); 0.4 mm nozzle for the 1.3 mm fork cheeks.'
+  section: Hand / wrist
+- match: [R_thumb_distal, L_thumb_distal]
+  kind: printed
+  line: print:thumb_distal
+  name: Thumb, distal phalanx
+  make_buy: make
+  quantity: 2
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    nozzle_mm: 0.4
+    up: +y
+    up_source: 'Designer: on its side (pin bore vertical).'
+  section: Hand / wrist
+- match: [R_hand_whiffletree, L_hand_whiffletree]
+  kind: printed
+  line: print:hand_whiffletree
+  name: Hand whiffletree bar
+  make_buy: make
+  quantity: 2
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    nozzle_mm: 0.4
+    up: +z
+    up_source: 'Designer: flat on its underside; the pin bore horizontal (2 mm, bridged).'
+  notes: Floats on the lines in the paw's cavity (equal arms, thumb line at one end, the finger-pair line looping over its pin at the other).
+  section: Hand / wrist
+- match: [R_palm_lower_steel_sleeves, L_palm_lower_steel_sleeves]
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 2
+  contains:
+  - line: sleeve:4.5x3.1x5.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 5.5 mm (outer x inner x length)
+    quantity: 5
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 5.5
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam). 4 wrist sleeves through the deck (the M3x10 wrist screw heads seat on their lower ends, stage4_y.PALM_HOLES)
+      and 1 eyelet for the main line (steel: the line cuts printed plastic). Pressed from the deck''s top face before stage 4 goes on.'
+  section: Hand / wrist
+- match: [R_palm_paw_steel_sleeves, L_palm_paw_steel_sleeves]
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 2
+  contains:
+  - line: sleeve:4.5x3.1-line-exit
+    name: 304 steel compression sleeve 4.5 x 3.1 mm, line exits (length per report.json line exits)
+    quantity: 3
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'One per line exit, flush with the slot roof, pressed from the cavity: the line bends over the steel rim, not printed plastic.
+      Lengths are the longest shop size that fits the roof-to-cavity distance (hand.py shop_length; report.json "line exits").'
+  - line: sleeve:2.1x3.0x1.5
+    name: 304 steel sleeve 3.0 x 2.1 x 1.5 mm (M2)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3.0
+      inner_dia_mm: 2.1
+      length_mm: 1.5
+    supplier: unknown
+    part_number: unknown
+    notes: The two paw M2 screws' sleeves, under their heads in the paw skin bosses.
+  section: Hand / wrist
+- match: [R_hand_pin_finger_front_mcp, R_hand_pin_finger_back_mcp, L_hand_pin_finger_front_mcp, L_hand_pin_finger_back_mcp]
+  kind: hardware
+  line: pin:ISO2338-3x16
+  name: Dowel pin ISO 2338 3 m6 x 16
+  make_buy: buy
+  quantity: 4
+  spec: {kind: other, standard: ISO 2338 m6, outer_dia_mm: 3.0, length_mm: 16.0, label: dowel pin 3 x 16}
+  supplier: unknown
+  part_number: ISO 2338 3 m6 x 16
+  notes: Finger knuckle pin, pressed from outside through the paw's outer wall into the inner fin (blind); the finger turns on it (3.1 bore).
+  section: Hand / wrist
+- match: [R_hand_pin_thumb_mcp, L_hand_pin_thumb_mcp]
+  kind: hardware
+  line: pin:ISO2338-3x14
+  name: Dowel pin ISO 2338 3 m6 x 14
+  make_buy: buy
+  quantity: 2
+  spec: {kind: other, standard: ISO 2338 m6, outer_dia_mm: 3.0, length_mm: 14.0, label: dowel pin 3 x 14}
+  supplier: unknown
+  part_number: ISO 2338 3 m6 x 14
+  notes: Thumb knuckle pin, pressed through the front finger's slot (before the front finger goes in) through the inner front fin, the thumb and into the inner back fin.
+  section: Hand / wrist
+- match: [R_hand_pin_finger_front_pip, R_hand_pin_finger_back_pip, L_hand_pin_finger_front_pip, L_hand_pin_finger_back_pip]
+  kind: hardware
+  line: pin:ISO2338-2x10
+  name: Dowel pin ISO 2338 2 m6 x 10
+  make_buy: buy
+  quantity: 4
+  spec: {kind: other, standard: ISO 2338 m6, outer_dia_mm: 2.0, length_mm: 10.0, label: dowel pin 2 x 10}
+  supplier: unknown
+  part_number: ISO 2338 2 m6 x 10
+  notes: Finger middle joint pin, pressed into the proximal's fork cheeks; the distal phalanx turns on it.
+  section: Hand / wrist
+- match: [R_hand_pin_thumb_pip, L_hand_pin_thumb_pip]
+  kind: hardware
+  line: pin:ISO2338-2x8
+  name: Dowel pin ISO 2338 2 m6 x 8
+  make_buy: buy
+  quantity: 2
+  spec: {kind: other, standard: ISO 2338 m6, outer_dia_mm: 2.0, length_mm: 8.0, label: dowel pin 2 x 8}
+  supplier: unknown
+  part_number: ISO 2338 2 m6 x 8
+  notes: Thumb tip joint pin.
+  section: Hand / wrist
+- match: [R_hand_whiffletree_pin, L_hand_whiffletree_pin]
+  kind: hardware
+  line: pin:ISO2338-2x6
+  name: Dowel pin ISO 2338 2 m6 x 6
+  make_buy: buy
+  quantity: 2
+  spec: {kind: other, standard: ISO 2338 m6, outer_dia_mm: 2.0, length_mm: 6.0, label: dowel pin 2 x 6}
+  supplier: unknown
+  part_number: ISO 2338 2 m6 x 6
+  notes: The whiffletree's lateral end; the finger-pair line loops over it.
+  section: Hand / wrist
+- match: [R_hand_paw_M2x6_front, R_hand_paw_M2x6_back, L_hand_paw_M2x6_front, L_hand_paw_M2x6_back]
+  kind: hardware
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
+  make_buy: buy
+  quantity: 4
+  spec: {kind: screw, thread: M2, family: M, length_mm: 6.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 6 ISO 7380-1}
+  supplier: unknown
+  part_number: M2 x 6 ISO 7380-1
+  notes: 'Standard part. Paw to wrist piece: through the paw skin boss and its 2.1 x 3.0 x 1.5 sleeve into an M2 nut in the lip pad.'
+  section: Hand / wrist
+- match: [R_hand_paw_M2_nut_front, R_hand_paw_M2_nut_back, L_hand_paw_M2_nut_front, L_hand_paw_M2_nut_back]
+  kind: hardware
+  line: hw:M2-nut-ISO-4032
+  name: M2 nut ISO 4032
+  make_buy: buy
+  quantity: 4
+  spec: {kind: nut, thread: M2, standard: ISO 4032, across_flats_mm: 4.0, thickness_mm: 1.6, label: M2 nut ISO 4032}
+  supplier: unknown
+  part_number: M2 ISO 4032
+  notes: In the lip pad's slot, dropped in from the open bottom of the wrist piece before the paw goes on.
+  section: Hand / wrist
+- match: [R_hand_STS3032_case, L_hand_STS3032_case]
+  kind: purchased
+  line: servo:Feetech-STS3032
+  name: Feetech STS3032 (6 V micro serial-bus servo, hand)
+  make_buy: buy
+  quantity: 2
+  spec: {kind: servo, label: 'Feetech STS3032: 23 x 12 x 27.5 mm, ears 32 mm, 20.6 g, 4-7.4 V, stall 4.5 kg cm / rated 1.5 kg cm at 6 V, 1:205, 12-bit magnetic encoder, 5264-3P'}
+  supplier: Feetech
+  part_number: STS3032
+  url: https://www.feetechrc.com/Data/feetechrc/upload/file/20211019/6377025719620052024350972.pdf
+  notes: 'Spec sheet A/0 (2020-06-08) read 2026-12-07. In the forearm, its cradle is stage 4''s column (robot/body/arm/stage4_y.py), to be
+    redesigned after T-rvhrzk lands; no geometry in the body until then (hand.py renders it at SERVO_C). Spool on its output, the main line
+    down through the deck eyelet. Same Feetech protocol as the arm, on its own 6 V buck.'
+  heat_source:
+    kind: servo_case
+  section: Hand / wrist
+- match: [R_hand_buck_6V, L_hand_buck_6V]
+  kind: purchased
+  line: hw:waveshare-serial-bus-buck-6V
+  name: Waveshare Serial Bus Servo DC Buck Adapter (6 V)
+  make_buy: buy
+  quantity: 2
+  spec: {kind: electronics, label: '9-36 V in, 6 V out, 3 A peak, 21.5 x 34 mm, about 10 g, 5264-3P in / out, data line passes through'}
+  supplier: Waveshare
+  part_number: unknown
+  url: https://www.waveshare.com/product/modules/dc-buck-adapter-7.2v.htm
+  notes: 'Feeds the hand servo 6 V from the 12 V bus and passes the data line straight through (7.2 V version schematic; the 6 V version
+    assumed the same). Its pin 1 is DATA where Feetech''s pin 1 is GND: check the lead before plugging. Place: forearm harness, no geometry yet.'
+  section: Hand / wrist
+- match: [R_hand_torsion_springs, L_hand_torsion_springs]
+  kind: hardware
+  line: hand-torsion-spring-sets
+  name: Hand torsion spring sets (6 per hand)
+  make_buy: context
+  quantity: 2
+  contains:
+  - line: spring:torsion-3mm-pin
+    name: Torsion spring for a 3 mm pin (knuckles)
+    quantity: 3
+    make_buy: buy
+    spec: {kind: other, inner_dia_mm: 3.2, outer_dia_mm: 4.4, label: 'torsion spring, wire about 0.4 mm, ID 3.2, coil length <= 2.8 mm, 90-180 deg legs'}
+    supplier: unknown
+    part_number: unknown
+    notes: In the 3.0 mm wide pocket of each knuckle; one leg in the phalanx, one on the fin. Rate to set once the finger force is measured.
+  - line: spring:torsion-2mm-pin
+    name: Torsion spring for a 2 mm pin (middle joints)
+    quantity: 3
+    make_buy: buy
+    spec: {kind: other, inner_dia_mm: 2.2, outer_dia_mm: 3.2, label: 'torsion spring, wire about 0.3 mm, ID 2.2, coil length <= 2.2 mm'}
+    supplier: unknown
+    part_number: unknown
+    notes: In the 2.4 mm wide pocket of each distal knuckle.
+  section: Hand / wrist
+- match: [R_hand_line, L_hand_line]
+  kind: other
+  line: hand-line-dyneema
+  name: Dyneema / UHMWPE braided line, 0.5-0.6 mm (about 100 lb)
+  make_buy: buy
+  quantity: 2
+  unit: about 0.5 m per hand
+  supplier: unknown
+  part_number: unknown
+  notes: Main line (spool to whiffletree), thumb line, finger-pair line (front fingertip, over the whiffletree pin, back fingertip); knotted in the fingertip pockets.
+  section: Hand / wrist
+assembly:
+  steps:
+  - id: right_arm:p030
+    subassembly: right_arm
+    part: [R_palm_lower, R_palm_lower_steel_sleeves]
+    with: [R_wrist_M3x10_1, R_wrist_M3x10_2, R_wrist_M3x10_3, R_wrist_M3x10_4]
+    direction: [0.0, 0.0, 1.0]
+    after: [right_arm:s029]
+    status: designer
+    notes: 'Press the 4 wrist sleeves and the eyelet sleeve into the deck from its top face; seat the wrist piece under stage 4 and drive
+      the 4 M3x10 wrist screws from below (the paw is not on yet: open from below). Thread the main line down through the eyelet.'
+  - id: right_arm:p031
+    subassembly: right_arm
+    part: [R_palm_paw, R_palm_paw_steel_sleeves, R_hand_whiffletree, R_hand_whiffletree_pin]
+    with: [R_hand_line]
+    direction: [0.0, 0.0, 1.0]
+    after: [right_arm:p030]
+    status: designer
+    notes: 'On the bench: press the 3 line-exit sleeves into the paw from the cavity, press the pin into the whiffletree, tie the main line
+      to the bar''s middle, the thumb line to its medial end, loop the finger-pair line over its pin and lead the three lines down through
+      the exit sleeves. Drop the two M2 nuts into the lip pads, then push the paw up onto the lip.'
+  - id: right_arm:s032
+    subassembly: right_arm
+    screw: [R_hand_paw_M2x6_front, R_hand_paw_M2x6_back]
+    with: [R_hand_paw_M2_nut_front, R_hand_paw_M2_nut_back]
+    direction: screw axis
+    after: [right_arm:p031]
+    status: designer
+  - id: right_arm:h033a
+    subassembly: right_arm
+    part: [R_thumb_proximal, R_thumb_distal, R_hand_pin_thumb_pip]
+    with: [R_hand_torsion_springs]
+    direction: [0.0, 0.0, 1.0]
+    after: [right_arm:s032]
+    status: designer
+    notes: 'Thumb (distal on its pin with its spring) up into its slot with the knuckle spring in its pocket; thread the thumb line through
+      its flexor channel and knot it in the tip pocket.'
+  - id: right_arm:h033b
+    subassembly: right_arm
+    part: R_hand_pin_thumb_mcp
+    direction: [0.0, 1.0, 0.0]
+    after: [right_arm:h033a]
+    status: designer
+    notes: Press the thumb pin in through the front finger's slot (the front finger is not in yet).
+  - id: right_arm:h033c
+    subassembly: right_arm
+    part: [R_finger_front_proximal, R_finger_front_distal, R_hand_pin_finger_front_pip]
+    direction: [0.0, 0.0, 1.0]
+    after: [right_arm:h033b]
+    status: designer
+  - id: right_arm:h033d
+    subassembly: right_arm
+    part: [R_finger_back_proximal, R_finger_back_distal, R_hand_pin_finger_back_pip]
+    direction: [0.0, 0.0, 1.0]
+    after: [right_arm:h033c]
+    status: designer
+  - id: right_arm:h033e
+    subassembly: right_arm
+    part: R_hand_pin_finger_front_mcp
+    direction: [0.0, 1.0, 0.0]
+    after: [right_arm:h033d]
+    status: designer
+  - id: right_arm:p033
+    subassembly: right_arm
+    part: R_hand_pin_finger_back_mcp
+    direction: [0.0, -1.0, 0.0]
+    after: [right_arm:h033e]
+    status: designer
+    notes: 'Last hand step (the arm shell''s covers follow, arm_shell.bom.yaml right_arm:p034). Thread the finger-pair line through both
+      fingers and knot it in the two tip pockets with the hand open; set the main line on the spool with the hand open.'
+  - id: left_arm:p030
+    subassembly: left_arm
+    part: [L_palm_lower, L_palm_lower_steel_sleeves]
+    with: [L_wrist_M3x10_1, L_wrist_M3x10_2, L_wrist_M3x10_3, L_wrist_M3x10_4]
+    direction: [0.0, 0.0, 1.0]
+    after: [left_arm:s029]
+    status: designer
+    notes: As right_arm:p030.
+  - id: left_arm:p031
+    subassembly: left_arm
+    part: [L_palm_paw, L_palm_paw_steel_sleeves, L_hand_whiffletree, L_hand_whiffletree_pin]
+    with: [L_hand_line]
+    direction: [0.0, 0.0, 1.0]
+    after: [left_arm:p030]
+    status: designer
+    notes: As right_arm:p031.
+  - id: left_arm:s032
+    subassembly: left_arm
+    screw: [L_hand_paw_M2x6_front, L_hand_paw_M2x6_back]
+    with: [L_hand_paw_M2_nut_front, L_hand_paw_M2_nut_back]
+    direction: screw axis
+    after: [left_arm:p031]
+    status: designer
+  - id: left_arm:h033a
+    subassembly: left_arm
+    part: [L_thumb_proximal, L_thumb_distal, L_hand_pin_thumb_pip]
+    with: [L_hand_torsion_springs]
+    direction: [0.0, 0.0, 1.0]
+    after: [left_arm:s032]
+    status: designer
+  - id: left_arm:h033b
+    subassembly: left_arm
+    part: L_hand_pin_thumb_mcp
+    direction: [0.0, 1.0, 0.0]
+    after: [left_arm:h033a]
+    status: designer
+  - id: left_arm:h033c
+    subassembly: left_arm
+    part: [L_finger_front_proximal, L_finger_front_distal, L_hand_pin_finger_front_pip]
+    direction: [0.0, 0.0, 1.0]
+    after: [left_arm:h033b]
+    status: designer
+  - id: left_arm:h033d
+    subassembly: left_arm
+    part: [L_finger_back_proximal, L_finger_back_distal, L_hand_pin_finger_back_pip]
+    direction: [0.0, 0.0, 1.0]
+    after: [left_arm:h033c]
+    status: designer
+  - id: left_arm:h033e
+    subassembly: left_arm
+    part: L_hand_pin_finger_front_mcp
+    direction: [0.0, 1.0, 0.0]
+    after: [left_arm:h033d]
+    status: designer
+  - id: left_arm:p033
+    subassembly: left_arm
+    part: L_hand_pin_finger_back_mcp
+    direction: [0.0, -1.0, 0.0]
+    after: [left_arm:h033e]
+    status: designer
+defects:
+- id: hand-servo-cradle
+  parts: [R_hand_STS3032_case, L_hand_STS3032_case]
+  what: 'The hand servo has no mount and no geometry in the body: its cradle is stage 4''s column (robot/body/arm/stage4_y.py), which
+    T-rvhrzk owns until it lands; the main line also needs a 1.6 mm hole in stage 4''s floor above the deck eyelet (139.5, 1.0) between
+    the wrist nut slots.'
+  fix: 'After T-rvhrzk lands: reshape stage 4''s column into a two-sided cradle for the STS3032 (ears 32 mm, holes 28 mm apart), a redirect
+    pin so the line drops at the eyelet, the floor hole; then give the servo and its spool geometry here.'
+- id: hand-old-gripper-upstream
+  parts: [R_palm_paw, L_palm_paw]
+  what: 'The old geared gripper is still generated upstream (assemble_complete_fdm_body.py, ape-proportions move list) and removed only at
+    the last stage by the compose entry `hand`; the arm FEM setups'' hand_envelope.hand_parts (ape-proportions/build.bom.yaml) still name
+    R_left_finger / R_right_finger.'
+  fix: After T-rvhrzk lands, drop the old hand from the assembler and ape-proportions and point hand_parts at R_palm_* + R_finger_* + R_thumb_*.
