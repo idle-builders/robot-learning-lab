@@ -669,7 +669,7 @@ parts:
       length_mm: 4.0
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: front shell bosses
+    notes: 'front shell bosses; press the inboard sleeve from outside through the head pocket with a 4.5-5 mm flat heated tip (owner 2026-12-08): the 8 mm tip meets the 6.2 mm head pocket from outside and the shell wall from inside (50-66 mm3); a 4.5 or 6 mm tip reads 0 mm3 on all 8 thigh-shell sleeves, 93.1 % counter-face support (press-tip4.5 / press-tip6.0 runs)'
   generator: thigh-shell
   section: Hip
 - match: L_thigh_shell_front_steel_sleeves
@@ -691,7 +691,7 @@ parts:
       length_mm: 4.0
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: front shell bosses
+    notes: 'front shell bosses; press the inboard sleeve from outside through the head pocket with a 4.5-5 mm flat heated tip (owner 2026-12-08): the 8 mm tip meets the 6.2 mm head pocket from outside and the shell wall from inside (50-66 mm3); a 4.5 or 6 mm tip reads 0 mm3 on all 8 thigh-shell sleeves, 93.1 % counter-face support (press-tip4.5 / press-tip6.0 runs)'
   generator: thigh-shell
   section: Hip
 - match: R_thigh_shell_back_steel_sleeves
@@ -713,7 +713,7 @@ parts:
       length_mm: 1.5
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: rear shell bosses
+    notes: 'rear shell bosses; press the inboard sleeve from outside through the head pocket with a 4.5-5 mm flat heated tip (owner 2026-12-08): the 8 mm tip meets the 6.2 mm head pocket from outside and the shell wall from inside (50-66 mm3); a 4.5 or 6 mm tip reads 0 mm3 on all 8 thigh-shell sleeves, 93.1 % counter-face support (press-tip4.5 / press-tip6.0 runs)'
   generator: thigh-shell
   section: Hip
 - match: L_thigh_shell_back_steel_sleeves
@@ -735,7 +735,7 @@ parts:
       length_mm: 1.5
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: rear shell bosses
+    notes: 'rear shell bosses; press the inboard sleeve from outside through the head pocket with a 4.5-5 mm flat heated tip (owner 2026-12-08): the 8 mm tip meets the 6.2 mm head pocket from outside and the shell wall from inside (50-66 mm3); a 4.5 or 6 mm tip reads 0 mm3 on all 8 thigh-shell sleeves, 93.1 % counter-face support (press-tip4.5 / press-tip6.0 runs)'
   generator: thigh-shell
   section: Hip
 assembly:
