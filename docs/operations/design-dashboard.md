@@ -20,6 +20,18 @@ A record is built from the study block (title, summary, observation, measurement
 
 After a redesign edit the definitions (parts, steps, study text), commit and publish again; never hand-edit a record or a publisher. A new study is a `study` block, not a new publisher.
 
+## Preview a worktree
+
+`--publish` refuses a linked worktree: its `data/` is main's, so it would write the worktree's branch into the shared dashboard. To look at a worktree's body or study, run in the worktree (in the background; it is the server):
+
+```sh
+.venv/bin/python -B robot/body/bom/publish_body.py --study ape0-hand --preview      # [--port N] [--minutes M]
+```
+
+Use the study's generated manifest and CAD in that worktree. If the inputs need building, use [`make.py`](../../robot/body/bom/README.md) first. The preview command packages the display GLB if stale, builds the record from the working tree, and lists uncommitted source edits in the record. It publishes to a fresh `.cache/dashboard-preview/<study_id>.sqlite` in the worktree, never to `data/results.sqlite` or the remote view; do not make a `data/` folder or a database of your own in a worktree.
+
+The preview prints a local link and, when Tailscale is available, a tailnet link such as `https://tgs-macbook-pro.tailbe79cc.ts.net:PORT/design/?result=…`. By default it picks a free port in 8810–8899. Relaunching the same study stops its earlier server and reuses its port if available. The server and its foreground Tailscale mapping (main's 8805 mapping stays as it is) end after `--minutes` (120 by default) or when stopped. `worktree.py land` and `remove` stop the worktree's previews and remove their databases with the worktree. Publishing for everyone uses `--publish` from main after landing.
+
 ## Sections
 
 A record's sections are the distinct `section` values its parts' definitions declare (part view `body_view.parts[*].section`); `results_hub.py` derives them when it publishes and serves the record. The names are the definitions' own (`Hip`, `Knee`, `Ankle / foot`, `Shoulder`, `Elbow`, `Hand / wrist`, `Neck / head`, `Torso`, `Waist / pelvis`); there is no "Whole robot", "Electronics" or alias section. A part without a section belongs to no section view; fix its definition.
