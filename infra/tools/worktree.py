@@ -34,6 +34,7 @@ import ctypes
 import fcntl
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -175,10 +176,25 @@ def run(cmd, cwd):
     return subprocess.run(cmd, cwd=cwd).returncode
 
 
+def stop_previews(path: Path):
+    """End the dashboard previews the worktree serves (robot/body/bom/publish_body.py --preview; their databases in its
+    .cache/dashboard-preview/ go with the worktree)."""
+    for st in (path / ".cache/dashboard-preview").glob("*.json"):
+        try:
+            pid = int(json.loads(st.read_text())["pid"])
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        cmd = subprocess.run(["ps", "-ww", "-p", str(pid), "-o", "command="], capture_output=True, text=True).stdout
+        if "results_hub.py" in cmd and str(path) in cmd:
+            os.kill(pid, signal.SIGTERM)
+            print(f"ended the dashboard preview of {path.name} (pid {pid})")
+
+
 def remove(path: Path, branch: str, force=False):
     d = dirty(path)
     if d and not force:
         sys.exit(f"{path.name} has uncommitted changes ({len(d)}): {', '.join(l[3:] for l in d[:8])}; commit them or pass --force")
+    stop_previews(path)
     git("worktree", "remove", *(["--force"] if force else []), str(path), cwd=MAIN)
     if branch and git("merge-base", "--is-ancestor", branch, "main", cwd=MAIN, check=False).returncode == 0:
         git("branch", "-d", branch, cwd=MAIN)

@@ -16,10 +16,18 @@ and the definition file to fix. design.bom is the BOM of the same build (robot B
                                                                          # display GLB of the manifest (when it changed)
   .venv/bin/python -B robot/body/bom/publish_body.py --publish          # main checkout only: package if stale, then
                                                                          # results_hub.py publish (sources must be committed)
+  .venv/bin/python -B robot/body/bom/publish_body.py --preview          # any checkout, e.g. a worktree: package if stale,
+                                                                         # the record of the working tree into this checkout's
+                                                                         # .cache/dashboard-preview/<study_id>.sqlite (never
+                                                                         # data/results.sqlite), then serve it on a free port
+                                                                         # (8810 up) and the tailnet for --minutes (120)
   --study ID          another declared study (default: the body's study, `body.study` of the definitions)
   --manifest PATH     another manifest (default: the study's `manifest`, else body_manifest)
   --definitions F...  explicit definition files (replay tests on temporary copies; robot/body/bom/definitions.py)
   --checks-dir DIR    check reports (default .cache/work/cad-speed/checks)
+  --port N            preview: this port (default: the port of this study's earlier preview, else the first free from 8810)
+  --minutes M         preview: the server ends on its own after M minutes (default 120); a new preview of the same study
+                      in this checkout ends the earlier one and takes over its port
 
 Derived output only: the record is recreated by this script whenever the body or a definition changes.
 """
@@ -29,6 +37,8 @@ import argparse
 import hashlib
 import json
 import os
+import signal
+import socket
 import subprocess
 import sys
 import time
@@ -45,6 +55,8 @@ import bom_config  # noqa: E402
 CHECKS = ROOT / ".cache/work/cad-speed/checks"
 OUT = ROOT / ".cache/work/bom"                     # default record file: OUT/<study_id>-record.json
 GLB_DIR = "artifacts/robot/body/studies"   # display GLB per study (derived; recreated by `package`)
+PREVIEW = ROOT / ".cache/dashboard-preview"  # --preview: <study_id>.sqlite, -record.json and .json (its server); Git-ignored,
+                                             # removed with the worktree
 
 
 def glb_path(study_id):
@@ -360,7 +372,74 @@ def committed_definitions(D, study):
 
 
 def main_checkout():
-    return (ROOT / ".git").exists() and "/.cache/work/" not in str(ROOT)
+    """The main checkout has a .git folder; a linked worktree has a .git file and its data/ links to main's database."""
+    return (ROOT / ".git").is_dir() and "/.cache/work/" not in str(ROOT)
+
+
+def package_if_stale(study, mp):
+    if not glb_state(sha_file(ROOT / mp), glb_path(study["study_id"]))[1]:
+        print("display GLB is stale: packaging it under memguard", flush=True)
+        subprocess.run(["python3", "infra/tools/memguard.py", "--limit-gb", "6", "--timeout-s", "1800", "--",
+                        sys.executable, "-B", rel(Path(__file__)), "package", "--study", study["study_id"], "--manifest", mp], cwd=ROOT, check=True)
+
+
+def stop_preview(state):
+    """End this checkout's earlier preview server of the study (its pid in the state file); returns its port or None."""
+    try:
+        st = json.loads(state.read_text())
+        pid, port = int(st["pid"]), int(st["port"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    cmd = subprocess.run(["ps", "-ww", "-p", str(pid), "-o", "command="], capture_output=True, text=True).stdout
+    if "results_hub.py" not in cmd or str(PREVIEW) not in cmd:
+        return port                                    # ended already (or the pid is another process now)
+    os.kill(pid, signal.SIGTERM)
+    for _ in range(100):
+        if subprocess.run(["ps", "-p", str(pid)], capture_output=True).returncode:
+            break
+        time.sleep(0.1)
+    print(f"ended the earlier preview (pid {pid}, port {port})", flush=True)
+    return port
+
+
+def free(port):
+    with socket.socket() as s:
+        try:
+            s.bind(("127.0.0.1", port))
+            return True
+        except OSError:
+            return False
+
+
+def preview(study, D, mp, checks_dir, port, minutes):
+    """The study as this checkout's working tree has it, on a dashboard of its own: package the GLB if stale, publish the
+    record into PREVIEW/<study_id>.sqlite (made fresh each time) and become its results_hub server (exec: the pid in the
+    state file is the server's)."""
+    sid = study["study_id"]
+    PREVIEW.mkdir(parents=True, exist_ok=True)
+    db, state, out = PREVIEW / f"{sid}.sqlite", PREVIEW / f"{sid}.json", PREVIEW / f"{sid}-record.json"
+    earlier = stop_preview(state)
+    package_if_stale(study, mp)
+    rec = record(study, D, mp, checks_dir)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", *sources(D, study)], cwd=ROOT, capture_output=True, text=True).stdout.splitlines()
+    rec["snapshot"] = dict(commit=head, definitions_from="working tree (preview)", working_tree_edits_included=[l[3:] for l in dirty],
+                           manifest=mp, manifest_sha256=sha_file(ROOT / mp))
+    rec["sections"][0]["payload"]["snapshot"] = rec["snapshot"]
+    out.write_text(json.dumps(rec, indent=1, default=str) + "\n")
+    for f in PREVIEW.glob(f"{sid}.sqlite*"):
+        f.unlink()
+    hub = [sys.executable, "infra/dashboard/results_hub.py", "--db", str(db)]
+    subprocess.run(hub + ["publish", rel(out)], cwd=ROOT, check=True)
+    port = port or next((p for p in [earlier, *range(8810, 8900)] if p and p != 8805 and free(p)), None)
+    if not port:
+        raise SystemExit("no free port in 8810-8899; pass --port")
+    state.write_text(json.dumps(dict(pid=os.getpid(), port=port, study=sid, db=rel(db), started=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                                     minutes=minutes)) + "\n")
+    if dirty:
+        print(f"preview includes uncommitted edits of {len(dirty)} source(s); HEAD {head[:9]}", flush=True)
+    os.chdir(ROOT)
+    os.execv(sys.executable, hub + ["serve", "--port", str(port), "--minutes", str(minutes), "--tailnet", "--result-id", sid])
 
 
 def main():
@@ -372,23 +451,28 @@ def main():
     ap.add_argument("--checks-dir", default=str(CHECKS))
     ap.add_argument("--out", help=f"record file (default {rel(OUT)}/<study_id>-record.json)")
     ap.add_argument("--publish", action="store_true")
+    ap.add_argument("--preview", action="store_true", help="serve the study on this checkout's own dashboard (a worktree's view)")
+    ap.add_argument("--port", type=int)
+    ap.add_argument("--minutes", type=float, default=120)
     a = ap.parse_args()
+    if a.publish and a.preview:
+        ap.error("--publish or --preview, not both")
     D = DEF.load(a.definitions)
     study = pick_study(D, a.study)
     mp = a.manifest or study.get("manifest") or bom_config.body_manifest(D)
     if a.action == "package":
         return package(mp, study["study_id"])
+    if a.preview:
+        return preview(study, D, mp, a.checks_dir, a.port, a.minutes)
     if a.publish:
         if not main_checkout() or a.definitions:
-            raise SystemExit("publish runs from the main checkout on its own definitions; this copy writes the record with --out only")
+            raise SystemExit("publish runs from the main checkout on its own definitions; here use --preview (this checkout's own "
+                             "dashboard) or --out FILE")
         # a consistent snapshot, never main's working tree: the definitions as committed at HEAD; work in progress in other
         # sessions stays out until they commit (the dashboard keeps its last committed state); never blocks the publish
         D, snap = committed_definitions(D, study)
         study = pick_study(D, a.study)
-        if not glb_state(sha_file(ROOT / mp), glb_path(study["study_id"]))[1]:
-            print("display GLB is stale: packaging it under memguard", flush=True)
-            subprocess.run(["python3", "infra/tools/memguard.py", "--limit-gb", "6", "--timeout-s", "1800", "--",
-                            sys.executable, "-B", rel(Path(__file__)), "package", "--study", study["study_id"], "--manifest", mp], cwd=ROOT, check=True)
+        package_if_stale(study, mp)
     rec = record(study, D, mp, a.checks_dir)
     if a.publish:
         rec["snapshot"] = dict(snap, manifest=mp, manifest_sha256=sha_file(ROOT / mp))
