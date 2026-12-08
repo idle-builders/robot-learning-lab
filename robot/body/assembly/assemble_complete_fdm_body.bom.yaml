@@ -1154,8 +1154,10 @@ assembly:
     doc: 'Right leg, built in place on the torso''s hip yaw servo (lower__R_yaw_servo_case_reference, in the torso assembly): hip yaw-to-pitch,
       pitch servo, roll-flip Stage 5 and H-cage, knee, shin, ankle, foot; covers last. Hip steps without `seeded` are the roll-flip designer''s
       order (2026-11-20/22). At s004, use a 2.5 mm ball-end hex key tilted about 10 degrees for the two yaw-horn screws through
-      the bracket windows (screws _1 and _2). At p018 and p021, slide each thigh shell with its sleeves onto its posts while flexing the top of the
-      outboard wall outward past the Stage 5 arm. The depth probe measured up to 1.9 mm of interference on the way in. Let the wall
+      the bracket windows (screws _1 and _2). Before p018 and p021, press the inboard sleeves from outside through the button-head
+      pockets with a 4.5-5 mm flat heated tip. Support each boss from inside with a stepped spacer that fills the 0.4 mm recess.
+      At p018 and p021, slide each thigh shell with its sleeves onto its posts while flexing the top of the outboard wall outward
+      past the Stage 5 arm. The depth probe measured up to 1.9 mm of interference on the way in. Let the wall
       spring back before fitting its screws. The seated wall has 1.3 mm clearance at Stage 5.'
     after:
     - torso
@@ -1170,8 +1172,9 @@ assembly:
       - L_foot
       mirror_of: right_leg
     doc: 'Left leg: the mirror of right_leg (R_ <-> L_, x negated), extended where the sides differ. At s004, use a 2.5 mm ball-end
-      hex key tilted about 10 degrees for yaw-horn screws _1 and _2. At p018 and p021, flex the top of the outboard thigh-shell wall
-      outward past the Stage 5 arm as on the right leg.'
+      hex key tilted about 10 degrees for yaw-horn screws _1 and _2. Before p018 and p021, press the inboard sleeves from outside
+      with the same 4.5-5 mm flat heated tip and stepped spacer as on the right leg. At p018 and p021, flex the top of the outboard
+      thigh-shell wall outward past the Stage 5 arm.'
     after:
     - torso
   steps:
