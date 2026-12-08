@@ -34,8 +34,10 @@ Derived output only: the record is recreated by this script whenever the body or
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import json
+import math
 import os
 import signal
 import socket
@@ -390,26 +392,36 @@ def stop_preview(state):
         pid, port = int(st["pid"]), int(st["port"])
     except (OSError, ValueError, KeyError, TypeError):
         return None
-    cmd = subprocess.run(["ps", "-ww", "-p", str(pid), "-o", "command="], capture_output=True, text=True).stdout
-    if "results_hub.py" not in cmd or str(PREVIEW) not in cmd:
+    if pid <= 0:
+        return port
+    command = ["ps", "-ww", "-p", str(pid), "-o", "command="]
+    expected = f"infra/dashboard/results_hub.py --db {state.with_suffix('.sqlite')} serve "
+    if expected not in subprocess.run(command, capture_output=True, text=True).stdout:
         return port                                    # ended already (or the pid is another process now)
-    os.kill(pid, signal.SIGTERM)
-    for _ in range(100):
-        if subprocess.run(["ps", "-p", str(pid)], capture_output=True).returncode:
-            break
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        return port
+    deadline = time.monotonic() + 25   # allow the hub's bounded Tailscale startup and cleanup to finish
+    while expected in subprocess.run(command, capture_output=True, text=True).stdout:
+        if time.monotonic() >= deadline:
+            raise SystemExit(f"earlier preview (pid {pid}, port {port}) has not stopped")
         time.sleep(0.1)
     print(f"ended the earlier preview (pid {pid}, port {port})", flush=True)
     return port
 
 
-def free(port):
-    with socket.socket() as s:
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)   # as the server binds: a just-ended preview's port is free
+def preview_listener(ports):
+    for port in ports:
+        listener = socket.socket()
         try:
-            s.bind(("127.0.0.1", port))
-            return True
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            listener.bind(("127.0.0.1", port))
+            listener.listen()
+            return listener
         except OSError:
-            return False
+            listener.close()
+    return None
 
 
 def preview(study, D, mp, checks_dir, port, minutes):
@@ -417,9 +429,18 @@ def preview(study, D, mp, checks_dir, port, minutes):
     record into PREVIEW/<study_id>.sqlite (made fresh each time) and become its results_hub server (exec: the pid in the
     state file is the server's)."""
     sid = study["study_id"]
+    if not (ROOT / mp).is_file():
+        raise SystemExit(f"preview needs the study manifest {mp}; use robot/body/bom/make.py for the study's generated inputs")
     PREVIEW.mkdir(parents=True, exist_ok=True)
+    # Hold through exec; a concurrent launch must see the server's PID before it replaces the database.
+    with (PREVIEW / f"{sid}.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        launch_preview(study, D, mp, checks_dir, port, minutes)
+
+
+def launch_preview(study, D, mp, checks_dir, port, minutes):
+    sid = study["study_id"]
     db, state, out = PREVIEW / f"{sid}.sqlite", PREVIEW / f"{sid}.json", PREVIEW / f"{sid}-record.json"
-    earlier = stop_preview(state)
     package_if_stale(study, mp)
     rec = record(study, D, mp, checks_dir)
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
@@ -427,20 +448,27 @@ def preview(study, D, mp, checks_dir, port, minutes):
     rec["snapshot"] = dict(commit=head, definitions_from="working tree (preview)", working_tree_edits_included=[l[3:] for l in dirty],
                            manifest=mp, manifest_sha256=sha_file(ROOT / mp))
     rec["sections"][0]["payload"]["snapshot"] = rec["snapshot"]
-    out.write_text(json.dumps(rec, indent=1, default=str) + "\n")
-    for f in PREVIEW.glob(f"{sid}.sqlite*"):
-        f.unlink()
-    hub = [sys.executable, "infra/dashboard/results_hub.py", "--db", str(db)]
-    subprocess.run(hub + ["publish", rel(out)], cwd=ROOT, check=True)
-    port = port or next((p for p in [earlier, *range(8810, 8900)] if p and p != 8805 and free(p)), None)
-    if not port:
-        raise SystemExit("no free port in 8810-8899; pass --port")
-    state.write_text(json.dumps(dict(pid=os.getpid(), port=port, study=sid, db=rel(db), started=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                                     minutes=minutes)) + "\n")
-    if dirty:
-        print(f"preview includes uncommitted edits of {len(dirty)} source(s); HEAD {head[:9]}", flush=True)
-    os.chdir(ROOT)
-    os.execv(sys.executable, hub + ["serve", "--port", str(port), "--minutes", str(minutes), "--tailnet", "--result-id", sid])
+    earlier = stop_preview(state)
+    ports = [port] if port is not None else [p for p in (earlier, *range(8810, 8900)) if p and p not in (8804, 8805)]
+    listener = preview_listener(ports)
+    if listener is None:
+        raise SystemExit(f"cannot listen on preview port {port}" if port else "no free port in 8810-8899; pass --port")
+    with listener:
+        out.write_text(json.dumps(rec, indent=1, default=str) + "\n")
+        for suffix in ("", "-journal", "-wal", "-shm"):
+            db.with_name(db.name + suffix).unlink(missing_ok=True)
+        hub = [sys.executable, "infra/dashboard/results_hub.py", "--db", str(db)]
+        subprocess.run(hub + ["publish", rel(out)], cwd=ROOT, check=True)
+        port = listener.getsockname()[1]
+        state.write_text(json.dumps(dict(pid=os.getpid(), port=port, study=sid, db=rel(db),
+                                         started=time.strftime("%Y-%m-%dT%H:%M:%S%z"), minutes=minutes)) + "\n")
+        if dirty:
+            print(f"preview includes uncommitted edits of {len(dirty)} source(s); HEAD {head[:9]}", flush=True)
+        os.chdir(ROOT)
+        # Hand over the listening socket so a second worktree cannot claim the port before the hub starts.
+        listener.set_inheritable(True)
+        os.execv(sys.executable, hub + ["serve", "--port", str(port), "--listen-fd", str(listener.fileno()),
+                                        "--minutes", str(minutes), "--tailnet", "--result-id", sid])
 
 
 def main():
@@ -458,6 +486,11 @@ def main():
     a = ap.parse_args()
     if a.publish and a.preview:
         ap.error("--publish or --preview, not both")
+    if a.preview:
+        if a.port is not None and (not 1 <= a.port <= 65535 or a.port in (8804, 8805)):
+            ap.error("--port must be in 1-65535, excluding the shared dashboard ports 8804 and 8805")
+        if not math.isfinite(a.minutes * 60) or a.minutes <= 0:
+            ap.error("--minutes must be a positive, finite duration")
     D = DEF.load(a.definitions)
     study = pick_study(D, a.study)
     mp = a.manifest or study.get("manifest") or bom_config.body_manifest(D)

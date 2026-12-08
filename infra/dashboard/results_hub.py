@@ -17,15 +17,17 @@ import gzip
 import hashlib
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 import os
 import re
 from pathlib import Path
 import shutil
 import signal
+import socket
 import sqlite3
 import subprocess
 import sys
-import threading
+import time
 import mimetypes
 from urllib.parse import parse_qs, urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # this checkout's infra, whatever is installed
@@ -1247,41 +1249,58 @@ def tailnet_twin(port):
         return None, "tailscale is not installed"
     try:
         status = subprocess.run([exe, "status", "--json"], capture_output=True, text=True, timeout=10)
-        name = json.loads(status.stdout)["Self"]["DNSName"].rstrip(".")
-    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
-        return None, "tailscale is not running"
-    proc = subprocess.Popen([exe, "serve", f"--https={port}", f"http://127.0.0.1:{port}"], stdin=subprocess.DEVNULL,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        name = json.loads(status.stdout)["Self"]["DNSName"]
+        if status.returncode or not isinstance(name, str) or not name.rstrip("."):
+            return None, "tailscale has no active DNS name"
+        proc = subprocess.Popen([exe, "serve", f"--https={port}", f"http://127.0.0.1:{port}"], stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError) as exc:
+        return None, f"tailscale startup failed: {exc}"
     try:
         out = proc.communicate(timeout=3)[0]           # still running after 3 s: the port is served
         return None, f"tailscale serve --https={port} ended: {out.strip()[:300]}"
     except subprocess.TimeoutExpired:
-        return proc, f"https://{name}:{port}"
+        return proc, f"https://{name.rstrip('.')}:{port}"
 
 
-def serve(port, minutes=None, tailnet=False, result_id=None):
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    page = f"/design/?result={result_id}" if result_id else "/design/"
-    if not result_id:
-        print(f"Results: http://127.0.0.1:{port}/", flush=True)
-    print(f"Design: http://127.0.0.1:{port}{page}", flush=True)
+def serve(port, minutes=None, tailnet=False, result_id=None, listen_fd=None):
+    stopping = False
+
+    def request_stop(*_):
+        # Let startup finish taking ownership of the Tailscale child before cleaning up.
+        nonlocal stopping
+        stopping = True
+
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, request_stop)
     twin = None
-    if tailnet:
-        twin, url = tailnet_twin(port)
-        print(f"Tailnet: {url}{page}" if twin else f"No tailnet twin: {url}", flush=True)
-    if DB != MAIN_DB:
-        print(f"Database: {DB}", flush=True)
-    if minutes:
-        timer = threading.Timer(minutes * 60, server.shutdown)
-        timer.daemon = True
-        timer.start()
-        print(f"Ends on its own after {minutes:g} min", flush=True)
-    for sig in (signal.SIGTERM, signal.SIGHUP):          # stop the tailnet twin with the server
-        signal.signal(sig, lambda *_: sys.exit(0))
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler, bind_and_activate=listen_fd is None)
     try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
+        if listen_fd is not None:
+            server.socket.close()
+            server.socket = socket.socket(fileno=listen_fd)
+            server.socket.set_inheritable(False)
+            server.server_address = server.socket.getsockname()
+            server.server_name, server.server_port = server.server_address
+        port = server.server_port
+        page = f"/design/?result={result_id}" if result_id else "/design/"
+        if not result_id:
+            print(f"Results: http://127.0.0.1:{port}/", flush=True)
+        print(f"Design: http://127.0.0.1:{port}{page}", flush=True)
+        if tailnet and not stopping:
+            twin, url = tailnet_twin(port)
+            print(f"Tailnet: {url}{page}" if twin else f"No tailnet twin: {url}", flush=True)
+        if DB != MAIN_DB:
+            print(f"Database: {DB}", flush=True)
+        deadline = time.monotonic() + minutes * 60 if minutes is not None else math.inf
+        if minutes is not None:
+            print(f"Ends on its own after {minutes:g} min", flush=True)
+        while not stopping:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            server.timeout = min(0.5, remaining)
+            server.handle_request()
     finally:
         if twin:
             twin.terminate()
@@ -1289,6 +1308,7 @@ def serve(port, minutes=None, tailnet=False, result_id=None):
                 twin.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 twin.kill()
+                twin.wait()
         server.server_close()
 
 
@@ -1302,6 +1322,7 @@ def main():
     parser.add_argument("--limit", type=int)
     parser.add_argument("--result-id", help="Limit clip upload to this result, leaving other runs untouched; serve: print the links to it")
     parser.add_argument("--port", type=int, default=8805)
+    parser.add_argument("--listen-fd", type=int, help=argparse.SUPPRESS)  # reserved by publish_body.py --preview
     parser.add_argument("--db", type=Path, help="Database file (default data/results.sqlite); a worktree preview uses its own")
     parser.add_argument("--minutes", type=float, help="serve: end the server after this many minutes")
     parser.add_argument("--tailnet", action="store_true", help="serve: also expose the port on the tailnet while serving")
@@ -1312,6 +1333,16 @@ def main():
     args = parser.parse_args()
     if args.db:
         DB = args.db.resolve()
+        protected = {MAIN_DB.resolve()}
+        common = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=ROOT, capture_output=True, text=True)
+        if common.returncode == 0:
+            protected.add(((ROOT / common.stdout.strip()).resolve().parent / "data/results.sqlite").resolve())
+        if DB in protected or (DB.exists() and any(path.exists() and DB.samefile(path) for path in protected)):
+            parser.error("--db requires a separate database")
+        if args.command == "upload":
+            parser.error("upload requires the default database")
+    if args.minutes is not None and (not math.isfinite(args.minutes * 60) or args.minutes <= 0):
+        parser.error("--minutes must be a positive, finite duration")
     if args.close_run and args.command != "publish":
         parser.error("--close-run applies to publish")
     if args.close_run and args.db:
@@ -1357,7 +1388,7 @@ def main():
             upload(db, args.limit, args.result_id)
             refresh_web_snapshot()
         elif args.command == "serve":
-            serve(args.port, args.minutes, args.tailnet, args.result_id)
+            serve(args.port, args.minutes, args.tailnet, args.result_id, args.listen_fd)
 
 
 if __name__ == "__main__":

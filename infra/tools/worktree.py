@@ -187,8 +187,11 @@ def stop_previews(path: Path):
             continue
         cmd = subprocess.run(["ps", "-ww", "-p", str(pid), "-o", "command="], capture_output=True, text=True).stdout
         if "results_hub.py" in cmd and str(path) in cmd:
-            os.kill(pid, signal.SIGTERM)
-            print(f"ended the dashboard preview of {path.name} (pid {pid})")
+            try:
+                os.kill(pid, signal.SIGTERM)
+                print(f"ended the dashboard preview of {path.name} (pid {pid})")
+            except ProcessLookupError:
+                pass                                        # it ended on its own meanwhile
 
 
 def remove(path: Path, branch: str, force=False):
