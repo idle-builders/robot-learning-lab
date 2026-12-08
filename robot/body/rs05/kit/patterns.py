@@ -302,22 +302,24 @@ def pair_D(option):
 
 
 def pair_E(option):
-    """E: ankle RS05 output (medial, the A2 layout) to the foot-roll C047 horn and idler: C1's Y plate, mirrored into the
-    hub's medial slab, the arms running on to ears in that slab above the C047's sweep."""
+    """E: ankle RS05 output (medial, the A2 layout) to the foot-roll C047 horn and idler (the C047 turned 180 deg, its
+    output medial: rig.foot_roll): C1's Y plate, mirrored into the hub's medial slab, the arms running on to ears in that
+    slab above the C047's sweep."""
     N, F = rig.ankle("medial"), rig.foot_roll()
     P = Part()
     hub(P, N, r=17.0)
     xs = (31.0 - RUN - PLATE, 31.0 - RUN)                  # the slab beside the ankle's output face, medially
     # E1 ears r 4 at z 40 and 4 mm arms; E2 deeper arms (ears r 8 at z 38, 5 mm): the arms carry the landing 40 mm out
     ear_x = 0.5 * (xs[0] + xs[1])
-    ear_z, ear_r, t_arm = (40.0, 4.0, PLATE) if option == "E1" else (38.0, 8.0, 5.0)
+    ear_z, ear_r, t_arm = (38.0, 4.0, PLATE) if option == "E1" else (37.0, 7.0, 5.0)
     arms = Part()
     servo_ear(arms, F, "horn", ear_x, ear_z, ear_r, r=10.0, t=t_arm)
     servo_ear(arms, F, "idler", ear_x, ear_z, ear_r, r=10.0, t=t_arm)
     P.add(S.inter(arms.body, S.half([xs[0], 0, 0], [-1, 0, 0]), k=2.0), k=3.0)    # nothing medial of the plate's face
     P.cuts += arms.cuts
     P.screws += arms.screws
-    yb, yf = 8.8 + 9.2 + 0.5 * t_arm, 8.8 - 27.4 - 0.5 * t_arm      # the arms' mid planes (horn behind, idler in front)
+    ys = sorted(float(F.ax(y)[1]) for y in (9.2, -27.4))           # horn and idler faces (the turned C047: horn in front)
+    yf, yb = ys[0] - 0.5 * t_arm, ys[1] + 0.5 * t_arm               # the arms' mid planes
     u, v = np.array([0, 1.0, 0]), np.array([0, 0, 1.0])
     P.add(S.inter(S.hull2d([0, 0, 0], u, v, [(yf, ear_z, ear_r), (yb, ear_z, ear_r), (4.0, 61.0, 17.0)]),
                   S.slab([0, 0, 0], [1, 0, 0], *xs), k=2.0), k=3.0)
@@ -325,7 +327,7 @@ def pair_E(option):
     fem = dict(support=("ankle", "output"), load=("foot_roll", None), origin=F.ax(0.5 * (9.2 - 27.4)), axis=N.a,
                extra=dict(roll_stall=[0, 0, 0, 0, 1900.0, 0]))
     return P, [N, F], dict(moving=[(N, "case", "spin"), (F, "case", ("roll", F.ax(0), np.array([0, 1.0, 0]), -20, 20))],
-                           static=[]), (np.array([16, -32, 0]), np.array([82, 32, 82])), fem
+                           static=[]), (np.array([16, -32, -2]), np.array([82, 32, 82])), fem
 
 
 PAIRS = {"A": (pair_A, ("A1", "A2", "A3"), "knee RS05 output -> ankle RS05 case (shin)"),

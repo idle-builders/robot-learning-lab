@@ -225,11 +225,18 @@ def shoulder_yaw():
     return Servo("shoulder_yaw", np.column_stack([xl, yl, zl]), A0 + t * a)
 
 
-def foot_roll():
+def foot_roll(turned=True):
     """Foot-roll servo (Feetech ST3215-C047, the body's B13 part): the STS3250 / ST3215 case CAD and terminals (the
-    two share the case, standard-parts.json), placed as the RS05 body has it: output axis y through (x 67, z 19), horn
-    on +y (back), the case lying medially from the axis on the foot."""
+    two share the case, standard-parts.json). As the RS05 body has it (turned=False): output axis y through (x 67,
+    z 19), horn on +y (back), the case lying medially from the axis. turned (owner 2026-12-09, "Rotate the c047 by 180
+    degrees"): the same case turned 180 deg about the vertical through its centre (x 54.5, y -0.3): it fills the same
+    space, its output axis moves to x 42 (medial, beside the ankle's medial output) and the horn to the front."""
     R = np.column_stack([(-1.0, 0, 0), (0, 1.0, 0), (0, 0, -1.0)])       # local x -> -x, y -> +y, z -> -z
-    sv = Servo("foot_roll", R, (67.0, 8.8, 19.0))
+    O = np.array([67.0, 8.8, 19.0])
+    if turned:
+        Rz = np.diag([-1.0, -1.0, 1.0])
+        c = np.array([54.5, -0.3, 0.0])
+        R, O = Rz @ R, Rz @ (O - c) + c
+    sv = Servo("foot_roll", R, O)
     sv.kind = "C047"
     return sv

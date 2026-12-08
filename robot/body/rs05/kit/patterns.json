@@ -1028,24 +1028,24 @@
   "pair": "ankle RS05 output -> foot-roll C047 horn + idler",
   "name": "medial Y plate (C1's form): tangent hull of hub and two ears",
   "mass_g": {
-   "PAHT-CF": 12.2,
-   "PETG-CF": 14.3
+   "PAHT-CF": 10.2,
+   "PETG-CF": 12.1
   },
-  "volume_cm3": 11.47,
+  "volume_cm3": 9.64,
   "bodies": 1,
   "widths": {
    "medial_mm": 3.2,
    "lateral_mm": 0.0
   },
   "outside_hull": {
-   "p95_mm": 4.3,
-   "max_mm": 8.4,
-   "area_out_pct": 54.5
+   "p95_mm": 4.8,
+   "max_mm": 8.1,
+   "area_out_pct": 59.4
   },
   "clearance": {
    "ankle": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.45
+    "min_mm": 1.46
    },
    "foot_roll": {
     "kind": "swept over its roll range -20..20 deg",
@@ -1145,19 +1145,19 @@
   "pair": "ankle RS05 output -> foot-roll C047 horn + idler",
   "name": "E1 with deeper arms (ears r 8, arms 5 mm)",
   "mass_g": {
-   "PAHT-CF": 17.2,
-   "PETG-CF": 20.3
+   "PAHT-CF": 13.0,
+   "PETG-CF": 15.3
   },
-  "volume_cm3": 16.27,
+  "volume_cm3": 12.26,
   "bodies": 1,
   "widths": {
    "medial_mm": 3.3,
    "lateral_mm": 0.0
   },
   "outside_hull": {
-   "p95_mm": 6.0,
-   "max_mm": 11.9,
-   "area_out_pct": 59.7
+   "p95_mm": 6.1,
+   "max_mm": 10.5,
+   "area_out_pct": 62.9
   },
   "clearance": {
    "ankle": {
@@ -1166,7 +1166,7 @@
    },
    "foot_roll": {
     "kind": "swept over its roll range -20..20 deg",
-    "min_mm": 1.93
+    "min_mm": 1.14
    }
   },
   "screws": [
