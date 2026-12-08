@@ -1022,5 +1022,239 @@
     "free_driver_mm": 80.0
    }
   ]
+ },
+ "E1": {
+  "option": "E1",
+  "pair": "ankle RS05 output -> foot-roll C047 horn + idler",
+  "name": "medial Y plate (C1's form): tangent hull of hub and two ears",
+  "mass_g": {
+   "PAHT-CF": 12.2,
+   "PETG-CF": 14.3
+  },
+  "volume_cm3": 11.47,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 3.2,
+   "lateral_mm": 0.0
+  },
+  "outside_hull": {
+   "p95_mm": 4.3,
+   "max_mm": 8.4,
+   "area_out_pct": 54.5
+  },
+  "clearance": {
+   "ankle": {
+    "kind": "turns about its own axis (case)",
+    "min_mm": 1.45
+   },
+   "foot_roll": {
+    "kind": "swept over its roll range -20..20 deg",
+    "min_mm": 2.0
+   }
+  },
+  "screws": [
+   {
+    "id": "RS05.horn+z.1",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.horn+y.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.idler-y.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.idler-y.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.idler-y.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.idler-y.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
+ },
+ "E2": {
+  "option": "E2",
+  "pair": "ankle RS05 output -> foot-roll C047 horn + idler",
+  "name": "E1 with deeper arms (ears r 8, arms 5 mm)",
+  "mass_g": {
+   "PAHT-CF": 17.2,
+   "PETG-CF": 20.3
+  },
+  "volume_cm3": 16.27,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 3.3,
+   "lateral_mm": 0.0
+  },
+  "outside_hull": {
+   "p95_mm": 6.0,
+   "max_mm": 11.9,
+   "area_out_pct": 59.7
+  },
+  "clearance": {
+   "ankle": {
+    "kind": "turns about its own axis (case)",
+    "min_mm": 1.46
+   },
+   "foot_roll": {
+    "kind": "swept over its roll range -20..20 deg",
+    "min_mm": 1.93
+   }
+  },
+  "screws": [
+   {
+    "id": "RS05.horn+z.1",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.horn+y.1",
+    "thread": "M3",
+    "part_mm": 5.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "thread": "M3",
+    "part_mm": 5.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "thread": "M3",
+    "part_mm": 5.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "thread": "M3",
+    "part_mm": 5.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.idler-y.1",
+    "thread": "M3",
+    "part_mm": 5.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.idler-y.2",
+    "thread": "M3",
+    "part_mm": 5.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.idler-y.3",
+    "thread": "M3",
+    "part_mm": 5.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.idler-y.4",
+    "thread": "M3",
+    "part_mm": 5.0,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
  }
 }

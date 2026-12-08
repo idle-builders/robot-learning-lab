@@ -223,3 +223,13 @@ def shoulder_yaw():
     t = (298.4 + 1.6 + 9.2 * abs(yl[2]) - A0[2]) / a[2]     # horn's lowest point at z 298.4 (RS05 body; the tilted horn
                                                            # disc reaches 1.6 mm below its centre)
     return Servo("shoulder_yaw", np.column_stack([xl, yl, zl]), A0 + t * a)
+
+
+def foot_roll():
+    """Foot-roll servo (Feetech ST3215-C047, the body's B13 part): the STS3250 / ST3215 case CAD and terminals (the
+    two share the case, standard-parts.json), placed as the RS05 body has it: output axis y through (x 67, z 19), horn
+    on +y (back), the case lying medially from the axis on the foot."""
+    R = np.column_stack([(-1.0, 0, 0), (0, 1.0, 0), (0, 0, -1.0)])       # local x -> -x, y -> +y, z -> -z
+    sv = Servo("foot_roll", R, (67.0, 8.8, 19.0))
+    sv.kind = "C047"
+    return sv

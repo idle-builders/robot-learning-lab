@@ -193,12 +193,14 @@ the collar's underside to the elbow skirt: the short arm of a 2.5 mm ball-end ke
 | D2 | fork socket: D1 + medial horseshoe collar | 28.8 / 34.0 | 0.0 / 4.3 | 5.0 | elbow 0; shoulder yaw 2.76 | 11 M3 |
 | D3 | single column behind the horn screws + cup | 26.2 / 30.8 | 0.0 / 4.3 | 5.0 | elbow 0; shoulder yaw 2.88 | 8 M3 |
 | D4 | twin blades: two flat side-plane plates, collar to skirt | 28.8 / 34.0 | 0.0 / 4.3 | 5.0 | elbow 0; shoulder yaw 2.26 | 8 M3 |
+| E1 | medial Y plate (C1's form): tangent hull of hub and two ears | 12.2 / 14.3 | 3.2 / 0.0 | 8.4 | ankle 1.45; foot roll 2.0 | 8 M3, 6 M4 |
+| E2 | E1 with deeper arms (ears r 8, arms 5 mm) | 17.2 / 20.3 | 3.3 / 0.0 | 11.9 | ankle 1.46; foot roll 1.93 | 8 M3, 6 M4 |
 
 FEM (owner 2026-12-08: "run simulations and FEM to decide which shapes work the best"): `patterns_fem.py` ->
 `patterns-fem.json`. Voxel tets at 0.5 mm straight from each part's distance field (every option meshed alike); held on
 the driving actuator's screw bores, a rigid load patch on the driven actuator's bores, loaded at its centre: stall
-5.5 N m about the joint axis, landing stall + 160 N up, side fall 160 N along x, knock 60 N fore-aft, and for C the
-roll servo's 4.9 N m stall. p99 strength ratio, Bambu PAHT-CF solved (layers normal to x), PETG-CF estimated by the
+5.5 N m about the joint axis, landing stall + 160 N up, side fall 160 N along x, knock 60 N fore-aft, and for C and E
+the roll servo's stall (STS3250 4.9 N m, C047 1.9 N m). p99 strength ratio, Bambu PAHT-CF solved (layers normal to x), PETG-CF estimated by the
 strength ratio 59 / 88:
 
 | Option | stall | landing | side fall | knock | roll stall | side-fall displacement, mm | worst, PAHT-CF (PETG-CF est.) |
@@ -214,6 +216,8 @@ strength ratio 59 / 88:
 | D2 | 7.67 | 7.13 | 1.8 | 8.03 | - | 8.5 | fall side 1.8 (1.21) |
 | D3 | 2.31 | 2.12 | 1.3 | 3.61 | - | 14.7 | fall side 1.3 (0.87) |
 | D4 | 6.56 | 6.32 | 2.98 | 8.12 | - | 4.2 | fall side 2.98 (2.0) |
+| E1 | 5.31 | 1.57 | 2.62 | 6.95 | 5.29 | 5.5 | landing 1.57 (1.05) |
+| E2 | 9.49 | 2.65 | 3.86 | 11.18 | 9.01 | 2.9 | landing 2.65 (1.78) |
 
 What decided it (owner approved the four picks as renders, 2026-12-09: "The options all make sense ... The rest is good
 and approved"):
@@ -231,11 +235,20 @@ and approved"):
 - **D upper arm: D4 twin blades, approved (added after the FEM of D1-D3).** Round legs and a column bend sideways in a
   side fall (ratio 1.3-1.8, 8.5-14.7 mm). Two flat blades deep along x, in front of and behind the horn screws, take it
   to 2.98 and 4.2 mm at about the same mass (28.8 g); the D2 collar adds nothing in a side fall.
+- **E ankle to foot roll: E2, the approved C1 form on the C047 (owner to review).** The ankle output is medial in the
+  A2 layout, so the Y plate lies in the hub's medial slab (x 25.5-29.5), where the C047's sweep never reaches (its
+  medial corners swing out to x 29.8 only near the roll axis's height), and the arms run 40 mm out under the drum to
+  the horn and idler. With C1's 4 mm arms and small ears (E1) they bend in a landing (1.57, 9.3 mm); deeper arms (ears
+  r 8, 5 mm, trimmed flush with the plate's outer face) hold 2.65 and 4.5 mm for 5 g more at the same 3.3 mm of width.
+  The C047 is drawn with the STS3250 / ST3215 case CAD and terminals it shares (`standard-parts.json`).
+- **F drum to torso** has no second actuator: the torso side is a frame, so it is drawn with the torso in the body
+  rebuild, from B1's grip (back disc and top skirt) with a foot on the frame. The hip yaw to hip pitch link (an STS3250
+  horn on the yaw axis to an RS05 case across it) is pair D, so D4 applies there.
 - **Rejected:** A1, A3 (one-sided plate, side fall), B2 (collar on the output side costs the hub's width), C2 (round
   bars, roll stall), D1, D2, D3 (round legs, side fall).
 - Every approved pattern keeps the case on its back face and leaves the output side to the hub (section 3), and stays
   within 5-7 mm of the actuators' hull; the C plate's 7.7 mm is front and back of the hip, where its ears meet the arms.
-- Next: E (C1's form on the C047 foot roll) and F (drum to torso), the same way. The output's 6 x M4 have no sleeve in
+- The output's 6 x M4 have no sleeve in
   the shop list (`shop_sleeves.json`); drawn 5.5 x 4.1.
 
 ### P1 Flush cap (shell-connector merge)
