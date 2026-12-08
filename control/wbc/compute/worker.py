@@ -223,7 +223,11 @@ def run_wbc_pilot(data):
             stage('benchmark', [py, st, 'benchmark', *common, '--variant', arms[0], '--out', 'evidence/benchmark',
                 '--worlds', *map(str, plan['benchmark_worlds']), '--steps', str(plan['benchmark_steps'])], plan['timeouts_s']['benchmark'])
         start = ['--checkpoint', plan['init_from']] if plan.get('init_from') else []
-        if plan.get('zero_shot') or plan.get('evaluate_only'):  # the starting weights before any training
+        if plan.get('eval_runs'):  # paired evaluations of one teacher; each run appends its own arguments (later ones win)
+            for run in plan['eval_runs']:
+                stage(f"evaluate-{run['name']}", [py, st, 'evaluate', *swap(common), *evaluation, '--variant', arms[0],
+                    '--out', f"evidence/evaluate-{run['name']}", *start, *run['args']], evaluate_s)
+        elif plan.get('zero_shot') or plan.get('evaluate_only'):  # the starting weights before any training
             name = 'evaluate-start' if start else 'evaluate-zero-shot'
             stage(name, [py, st, 'evaluate', *swap(common), *(terrain_evaluation if plan.get('terrain') else evaluation),
                 '--variant', arms[0], '--out', f'evidence/{name}', *start], evaluate_s)
