@@ -353,6 +353,9 @@ def delete_keys(bucket: str, keys: list) -> int:
 def publish(out: Path = WORK / "site", bucket: str = WEB_BUCKET, upload: bool = True) -> dict:
     if upload and not bucket:
         raise RuntimeError("Set ROBOTLAB_WEB_BUCKET or web_bucket in data/private-archive.json to upload")
+    if upload and (why := hub.remote_view_source()):
+        # the bucket mirrors one database and loses every key it does not name: only main's may write it
+        raise SystemExit(f"web_export uploads from the main checkout's data/results.sqlite only: {why}")
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     index = Index(out)
@@ -423,6 +426,8 @@ def main(argv=None):
     parser.add_argument("--bucket", default=WEB_BUCKET)
     parser.add_argument("--refresh", action="store_true", help="Coalesced update (run after publish, upload and commits on main)")
     args = parser.parse_args(argv)
+    if (args.refresh or args.upload) and (why := hub.remote_view_source()):
+        raise SystemExit(f"web_export uploads from the main checkout's data/results.sqlite only: {why}")
     if args.refresh:
         return refresh()
     with SiteLock(blocking=True):
