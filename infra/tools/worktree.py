@@ -18,7 +18,8 @@ cache (robot/body/bom/gencache.py) are shared, so the first build or check in th
 
 land, run by the worktree's own agent when its work is committed: merges the branch into main (`Merge NAME: <subject>`;
 a conflict leaves main unchanged: `git merge main` in the worktree, resolve, land again), removes the worktree and its
-branch (--keep keeps them) and runs the generator cache gc. Seconds; it builds nothing (owner 2026-11-24: generated files
+branch (--keep keeps them; remove also ends the worktree's dashboard previews, publish_body.py --preview) and runs the
+generator cache gc. Seconds; it builds nothing (owner 2026-11-24: generated files
 are built on demand with `robot/body/bom/make.py TARGET` by whoever needs them, and cached for every checkout).
 Main stays open for small edits (docs, Idle bookkeeping); work that runs builders or checks belongs in a worktree.
 

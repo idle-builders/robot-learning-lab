@@ -404,6 +404,7 @@ def stop_preview(state):
 
 def free(port):
     with socket.socket() as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)   # as the server binds: a just-ended preview's port is free
         try:
             s.bind(("127.0.0.1", port))
             return True

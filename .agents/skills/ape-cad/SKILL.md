@@ -17,7 +17,7 @@ The robot is the sum of the parts its body definitions declare (`robot/**/<build
    `python3 infra/tools/memguard.py --timeout-s 900 -- .venv/bin/python -B robot/body/checks/run.py --parts NAME --checks light`
    Iterate on `light` (15-20 s warm); before showing a candidate run `--checks candidate --poses library`; run `fit` and `fem` once on the candidate you intend to show; the whole body runs once before release to print ([checks](references/checks.md)). Several jobs may run in parallel; memguard schedules them within the laptop's memory.
 6. **Show the owner** a candidate only together with its findings (measurements in native units, worst cases, counts of bad events) and renders of any notable look trade-off.
-7. **Publish** from the main checkout: `robot/body/bom/publish_body.py [--study ID] --publish`, from the definition's `study` block (sections come from the parts' `section`). Never hand-edit a publisher. See [design dashboard](../../../docs/operations/design-dashboard.md).
+7. **Publish** from the main checkout: `robot/body/bom/publish_body.py [--study ID] --publish`, from the definition's `study` block (sections come from the parts' `section`). Before landing, show a worktree's study with `publish_body.py --study ID --preview` in the worktree (its own dashboard on a free port, local and tailnet links printed). Never hand-edit a publisher. See [design dashboard](../../../docs/operations/design-dashboard.md).
 8. **Land.** Commit, then `python3 infra/tools/worktree.py land` from the worktree. Set any feedback item you addressed to `Status: addressed: <commit>`.
 
 Use a fresh agent for each CAD step instead of resuming a long one.
