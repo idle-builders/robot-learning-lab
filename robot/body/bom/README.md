@@ -61,7 +61,9 @@ subassemblies in assembly order with their steps; per part its BOM line, STEP / 
 regenerate command, assembly step and direction, print setup, check worst cases, BOM findings and the definition file to
 fix), the CAD panel's BOM table and the part card shown when a CAD part is clicked; `design.bom` is the same BOM for robot
 BOM & costs. Without `--publish` it writes `.cache/work/bom/<study_id>-record.json` (the rebuild copy does only this; it
-refuses `--publish` outside the main checkout). `--publish` packages the display GLB
+refuses `--publish` outside the main checkout, worktrees included). `--preview` serves the working tree's record from the
+checkout's own `.cache/dashboard-preview/` database on a free port (a worktree's view before it lands; see
+[design dashboard](../../../docs/operations/design-dashboard.md#preview-a-worktree)). `--publish` packages the display GLB
 (`artifacts/robot/body/studies/<study_id>/assembly.glb`, one per study, one named node per manifest part) under memguard when the manifest changed,
 then runs `results_hub.py publish`; the record's sources (definitions, generator scripts, these tools)
 must be committed: their last commit is the version. `--study ID` publishes another declared study (e.g.
