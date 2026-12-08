@@ -307,7 +307,7 @@ parts:
       cover''s own inertia are not modelled). The patch is a free point on the skin, so it follows the part only through the sphere centre
       (fixed in the manifest frame). The fem check runs on a native STEP; this part is a closed mesh (thigh_shell.py, mesh solid by
       method): the fem check cannot mesh it until it runs on closed meshes (tooling request 2026-11-28; a faceted STEP of the mesh crashed gmsh). R front (one-off 2026-11-28, checks/fem_lib elasticity and ABS table on 121k P1 tets of the closed mesh, remeshed and decimated to 60k faces for gmsh; nodes on the sleeve faces clamped, the force spread by area over the 287 mm2 patch, layers normal to y): body weight p99 von Mises 3.5 MPa (p99 strength ratio 11.6, layer ratio 24.7), max displacement 0.37 mm at the inboard knee corner; 5 x fall p99 17.7 MPa (ratio 2.3, layer ratio 5.0), 1.8 mm. The peak (34 / 168 MPa) sits on the clamped boss-end edge at front_2, a singularity of fully clamped nodes, not a reading of the part.'
-    mesh_h_mm: 1.0
+    mesh_h_mm: 0.5   # designer 2026-12-08 (T-zqs8fr, T-rkceq9): the thin shell is mesh-sensitive; front p99 strength ratio at fall 5x 1.78 / 1.59 / 1.46 at h 1.0 / 0.7 / 0.5, still falling, trend ~1.3-1.4; h 0.5 reports the conservative value
     origin_mm: load_centroid
     supports:
       posts:
@@ -391,7 +391,7 @@ parts:
       cover''s own inertia are not modelled). The patch is a free point on the skin, so it follows the part only through the sphere centre
       (fixed in the manifest frame). Mirror (x -> -x) of R_thigh_shell_front. The fem check runs on a native STEP; this part is a closed mesh (thigh_shell.py, mesh solid by
       method): the fem check cannot mesh it until it runs on closed meshes (tooling request 2026-11-28; a faceted STEP of the mesh crashed gmsh). R front (one-off 2026-11-28, checks/fem_lib elasticity and ABS table on 121k P1 tets of the closed mesh, remeshed and decimated to 60k faces for gmsh; nodes on the sleeve faces clamped, the force spread by area over the 287 mm2 patch, layers normal to y): body weight p99 von Mises 3.5 MPa (p99 strength ratio 11.6, layer ratio 24.7), max displacement 0.37 mm at the inboard knee corner; 5 x fall p99 17.7 MPa (ratio 2.3, layer ratio 5.0), 1.8 mm. The peak (34 / 168 MPa) sits on the clamped boss-end edge at front_2, a singularity of fully clamped nodes, not a reading of the part. The L half mirrors it.'
-    mesh_h_mm: 1.0
+    mesh_h_mm: 0.5   # designer 2026-12-08 (T-zqs8fr, T-rkceq9): the thin shell is mesh-sensitive; front p99 strength ratio at fall 5x 1.78 / 1.59 / 1.46 at h 1.0 / 0.7 / 0.5, still falling, trend ~1.3-1.4; h 0.5 reports the conservative value
     origin_mm: load_centroid
     supports:
       posts:
@@ -470,7 +470,7 @@ parts:
       cover''s own inertia are not modelled). The patch is a free point on the skin, so it follows the part only through the sphere centre
       (fixed in the manifest frame). The fem check runs on a native STEP; this part is a closed mesh (thigh_shell.py, mesh solid by
       method): the fem check cannot mesh it until it runs on closed meshes (tooling request 2026-11-28; a faceted STEP of the mesh crashed gmsh). R back (one-off 2026-11-28, checks/fem_lib elasticity and ABS table on 356k P1 tets of the closed mesh, remeshed for gmsh; nodes on the sleeve faces clamped, the force spread by area over the 210 mm2 patch, layers normal to y): body weight p99 von Mises 1.8 MPa (p99 strength ratio 22.8, layer ratio 53.8), max displacement 0.08 mm; 5 x fall p99 9.0 MPa (ratio 4.6, layer ratio 10.8), 0.38 mm. The peak (24 / 122 MPa) sits on the clamped boss-end edge at back_2, a singularity of fully clamped nodes.'
-    mesh_h_mm: 1.0
+    mesh_h_mm: 0.5   # designer 2026-12-08 (T-zqs8fr, T-rkceq9): the thin shell is mesh-sensitive; back p99 strength ratio at fall 5x 2.66 / 2.45 / 2.23 at h 1.0 / 0.7 / 0.5, still falling, trend ~2.0; h 0.5 reports the conservative value
     origin_mm: load_centroid
     supports:
       posts:
@@ -550,7 +550,7 @@ parts:
       cover''s own inertia are not modelled). The patch is a free point on the skin, so it follows the part only through the sphere centre
       (fixed in the manifest frame). Mirror (x -> -x) of R_thigh_shell_back. The fem check runs on a native STEP; this part is a closed mesh (thigh_shell.py, mesh solid by
       method): the fem check cannot mesh it until it runs on closed meshes (tooling request 2026-11-28; a faceted STEP of the mesh crashed gmsh). R back (one-off 2026-11-28, checks/fem_lib elasticity and ABS table on 356k P1 tets of the closed mesh, remeshed for gmsh; nodes on the sleeve faces clamped, the force spread by area over the 210 mm2 patch, layers normal to y): body weight p99 von Mises 1.8 MPa (p99 strength ratio 22.8, layer ratio 53.8), max displacement 0.08 mm; 5 x fall p99 9.0 MPa (ratio 4.6, layer ratio 10.8), 0.38 mm. The peak (24 / 122 MPa) sits on the clamped boss-end edge at back_2, a singularity of fully clamped nodes. The L half mirrors it.'
-    mesh_h_mm: 1.0
+    mesh_h_mm: 0.5   # designer 2026-12-08 (T-zqs8fr, T-rkceq9): the thin shell is mesh-sensitive; back p99 strength ratio at fall 5x 2.66 / 2.45 / 2.23 at h 1.0 / 0.7 / 0.5, still falling, trend ~2.0; h 0.5 reports the conservative value
     origin_mm: load_centroid
     supports:
       posts:
