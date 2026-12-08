@@ -211,6 +211,21 @@ Concept numbers (statics and volume estimates, servo STS3032):
 - For reference, today's hand prints 35.4 g solid and has 0.41 g·m² about the elbow without its servo. It is 42 x 39 x 41
   mm.
 
+The owner chose B (decision M-w37qdv). The detailed builder is `robot/body/hand/hand.py`, defined in `hand.bom.yaml`
+(2026-12-08, owner accepted the rendered candidate):
+- Printed: wrist piece (palm_lower) and paw, two fingers of 20 + 13 mm, a thumb of 10 + 7.5 mm, the whiffletree; 33.6 g
+  per hand.
+- Pins and springs: finger knuckles on 3 mm dowels and 3 mm torsion springs; finger middle joints and both thumb joints on
+  2 mm dowels and 2 mm springs.
+- Lines run in channels through the middle of each phalanx. Moment arms are 3.9 / 3.3 mm (finger) and 3.3 / 3.3 mm
+  (thumb).
+- Line taken up open to fist: 10.4 mm per finger, 7.9 mm for the thumb. The whiffletree's finger end rises to z 132.7
+  under the deck at 133.2.
+- FEM, hand envelope plus jam and stall cases: lowest p99 strength ratio 4.65, the whiffletree at 88 N servo stall.
+  Distal phalanges are 6.5-8.3; the palm parts are above 44.
+- The thumb tip and the finger knuckles pass through windows in the back of the paw while closing. Keeping them inside
+  would need a fuller paw back of about 2 mm.
+
 ## 9. Neck and head
 
 Current: four-stage FDM neck and head (neck root cradle, yaw-to-pitch L-link, pitch-to-head cradle, head sensor /
