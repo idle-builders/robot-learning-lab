@@ -235,7 +235,7 @@ and approved"):
 - **D upper arm: D4 twin blades, approved (added after the FEM of D1-D3).** Round legs and a column bend sideways in a
   side fall (ratio 1.3-1.8, 8.5-14.7 mm). Two flat blades deep along x, in front of and behind the horn screws, take it
   to 2.98 and 4.2 mm at about the same mass (28.8 g); the D2 collar adds nothing in a side fall.
-- **E ankle to foot roll: E1, the approved C1 form on the C047 turned 180 deg (owner to review).** The ankle output is
+- **E ankle to foot roll: E1, the approved C1 form on the C047 turned 180 deg, approved (owner 2026-12-09).** The ankle output is
   medial in the A2 layout, so the Y plate lies in the hub's medial slab (x 25.5-29.5). With the C047 as the RS05 body
   has it (output lateral, x 67) the arms ran 40 mm under the drum and bent in a landing (1.57, 9.3 mm; 2.65 with deeper
   arms). The owner turned the C047 180 deg (2026-12-09): the case fills the same space, its output moves to x 42 beside
@@ -244,10 +244,11 @@ and approved"):
   medially in the body. The C047 is drawn with the STS3250 / ST3215 case CAD and terminals it shares
   (`standard-parts.json`).
 - **F drum to torso** has no second actuator: the torso side is a frame, so it is drawn with the torso in the body
-  rebuild, from B1's grip (back disc and top skirt) with a foot on the frame. The hip yaw to hip pitch link (an STS3250
+  rebuild (owner 2026-12-09), from B1's grip (back disc and top skirt) with a foot on the frame. The hip yaw to hip pitch link (an STS3250
   horn on the yaw axis to an RS05 case across it) is pair D, so D4 applies there.
 - **Rejected:** A1, A3 (one-sided plate, side fall), B2 (collar on the output side costs the hub's width), C2 (round
-  bars, roll stall), D1, D2, D3 (round legs, side fall).
+  bars, roll stall), D1, D2, D3 (round legs, side fall), E2 (deeper arms gain little once the C047 is turned and run
+  1.14 mm from its sweep).
 - Every approved pattern keeps the case on its back face and leaves the output side to the hub (section 3), and stays
   within 5-7 mm of the actuators' hull; the C plate's 7.7 mm is front and back of the hip, where its ears meet the arms.
 - The output's 6 x M4 have no sleeve in
