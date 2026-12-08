@@ -338,6 +338,17 @@ voltage-dependent speed for the plant.
 - Unverified per part: LeRobot `sts3215` expects model number 777 and 4096 counts; the C018 spec writes 360° / 4095
   with midpoint 2047; velocity units are unverified. LeRobot calibration routines write registers: do not run them for a
   read-only identity check. Record identity, firmware, mode and original settings before any configuration change.
+- **Hand servo (survey 2026-12-07, shop pages, nothing measured):**
+  - No micro servo on the Feetech protocol runs at 12.6 V. SCS0009, Waveshare SC09 and STS3032 are 6 V parts. The 12 V
+    parts found are arm-servo sized, such as the STS3020 at 40 x 20 x 40 mm and 62 g.
+  - Lead: Feetech STS3032. 23.2 x 12.1 x 28.5 mm, 20 g, 4.8-6 V, stall 4.5 / rated 1.5 kg·cm at 6 V, 12-bit magnetic
+    encoder, about $40 ([aifitlab](https://aifitlab.com/collections/feetech/products/feetech-sts3032-servo-motor)).
+  - It needs its own 6 V buck on the bus, sharing the data line. Waveshare sells a 9-36 V to 6 V / 7.2 V serial-bus buck
+    adapter for this ([waveshare](https://www.waveshare.com/product/modules/dc-buck-adapter-7.2v.htm)). Its data
+    pass-through is not yet confirmed from a pinout.
+  - Cheaper fallback: SCS0009, 2.3 kg·cm, potentiometer, about $9.
+  - Robotis XC330 / XL330 would bring a second protocol and are rated to 12.0 V / 6 V.
+  - The ear and shaft dimensions of the STS3032 are not confirmed. Read a Feetech drawing before detail CAD.
 
 ## 7. Power and energy
 

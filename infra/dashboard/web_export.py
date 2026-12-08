@@ -350,9 +350,16 @@ def delete_keys(bucket: str, keys: list) -> int:
         return sum(pool.map(lambda key: s3.delete_object(Bucket=bucket, Key=key) and 1, keys))
 
 
+def require_remote_view_source() -> None:
+    if why := hub.remote_view_source():
+        raise SystemExit(f"web_export uploads from the main checkout's data/results.sqlite only: {why}")
+
+
 def publish(out: Path = WORK / "site", bucket: str = WEB_BUCKET, upload: bool = True) -> dict:
-    if upload and not bucket:
-        raise RuntimeError("Set ROBOTLAB_WEB_BUCKET or web_bucket in data/private-archive.json to upload")
+    if upload:
+        require_remote_view_source()
+        if not bucket:
+            raise RuntimeError("Set ROBOTLAB_WEB_BUCKET or web_bucket in data/private-archive.json to upload")
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     index = Index(out)
@@ -399,6 +406,7 @@ def refresh():
 
     Requests arriving while a refresh runs leave a pending mark; the running refresh
     repeats once for all of them, so a burst of publishes costs one or two exports."""
+    require_remote_view_source()
     pending = WORK / "refresh.pending"
     WORK.mkdir(parents=True, exist_ok=True)
     pending.touch()
@@ -425,6 +433,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.refresh:
         return refresh()
+    if args.upload:
+        require_remote_view_source()
     with SiteLock(blocking=True):
         report = publish(args.out, args.bucket, upload=args.upload)
     print(json.dumps(report, indent=1))
