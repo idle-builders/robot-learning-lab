@@ -1226,11 +1226,30 @@ class Handler(SimpleHTTPRequestHandler):
         super().do_GET()
 
 
+def remote_view_source() -> str | None:
+    """Why this process may not update the remote view, or None when it may: only the main checkout on its own
+    data/results.sqlite. The export mirrors this database and deletes every bucket key it does not name, so a
+    worktree's database (a preview, or a data/ folder of its own) would replace the remote view (2026-12-08: a
+    publish in the hand worktree deleted 101 keys)."""
+    if not (ROOT / ".git").is_dir():
+        return "not the main checkout (a linked worktree)"
+    source = DB.resolve()
+    if source != MAIN_DB:
+        return f"not main's database ({source})"
+    if not MAIN_DB.is_file():
+        return f"main's database is missing ({MAIN_DB})"
+    return None
+
+
 def refresh_web_snapshot() -> None:
     """Start the remote read-only view's refresh in the background (web_export.py --refresh).
 
-    LAB_WEB_REFRESH=0 skips it, e.g. for a batch of publishes followed by one manual export."""
+    LAB_WEB_REFRESH=0 skips it, e.g. for a batch of publishes followed by one manual export. Only the main checkout
+    on its own database refreshes it (remote_view_source)."""
     if os.environ.get("LAB_WEB_REFRESH", "1") == "0":
+        return
+    if why := remote_view_source():
+        print(f"Remote view not refreshed: {why}; it follows main's dashboard")
         return
     log = ROOT / ".cache/web-export/refresh.log"
     log.parent.mkdir(parents=True, exist_ok=True)
