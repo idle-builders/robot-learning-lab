@@ -144,6 +144,55 @@ def bore(p, axis, r, t0=-50.0, t1=50.0):
     return disc(p, axis, r, t0, t1, e=0.0)
 
 
+def hull2d(c, u, v, circles):
+    """Convex hull of circles [(a, b, r), ...] (centres in counter-clockwise order, every circle on the hull) in the plane
+    through c spanned by u, v: tangent lines between circles, the circles' arcs at the corners. A 2D distance of the
+    in-plane coordinates (P - c) . u, (P - c) . v; give it thickness with `inter(.., slab(..))`."""
+    c, u, v = np.asarray(c, float), _unit(u), _unit(v)
+    C = np.array([(a, b) for a, b, _ in circles], float)
+    R = np.array([r for _, _, r in circles], float)
+    pts = []
+    n_ = len(C)
+    for i in range(n_):
+        j = (i + 1) % n_
+        d = C[j] - C[i]
+        L = np.linalg.norm(d)
+        dh = d / L
+        right = np.array([dh[1], -dh[0]])                  # outside of a counter-clockwise loop
+        k = (R[i] - R[j]) / L
+        nrm = k * dh + np.sqrt(max(0.0, 1 - k * k)) * right
+        pts += [C[i] + R[i] * nrm, C[j] + R[j] * nrm]
+    poly = np.array(pts)
+
+    def f(P):
+        d = P - c
+        q = np.column_stack([d @ u, d @ v])
+        # polygon distance (exact, even-odd sign)
+        dist = np.full(len(q), np.inf)
+        sgn = np.ones(len(q))
+        m = len(poly)
+        for i in range(m):
+            a, b = poly[i], poly[(i + 1) % m]
+            e, w = b - a, q - a
+            t = np.clip((w @ e) / (e @ e), 0, 1)
+            dist = np.minimum(dist, np.linalg.norm(w - t[:, None] * e, axis=1))
+            c1 = q[:, 1] >= a[1]
+            c2 = q[:, 1] < b[1]
+            c3 = e[0] * w[:, 1] > e[1] * w[:, 0]
+            flip = (c1 & c2 & c3) | (~c1 & ~c2 & ~c3)
+            sgn = np.where(flip, -sgn, sgn)
+        dpoly = sgn * dist
+        dcirc = np.min([np.hypot(q[:, 0] - a, q[:, 1] - b) - r for a, b, r in circles], axis=0)
+        return np.minimum(dpoly, dcirc)
+    return f
+
+
+def plate(c, u, v, circles, t0, t1, e=1.0):
+    """A flat plate t0..t1 along u x v whose outline is the convex hull of circles (hull2d), edges rounded e."""
+    w = np.cross(_unit(u), _unit(v))
+    return inter(hull2d(c, u, v, circles), slab(c, w, t0, t1), k=2 * e)
+
+
 # ---------------------------------------------------------------------------------------------- operations
 def union(*fs):
     return lambda P: np.min([f(P) for f in fs], axis=0)

@@ -5,112 +5,19 @@
   "pair": "knee RS05 output -> ankle RS05 case (shin)",
   "name": "stadium plate + ankle cup (ankle output medial)",
   "mass_g": {
-   "PAHT-CF": 34.1,
-   "PETG-CF": 40.2
+   "PAHT-CF": 32.8,
+   "PETG-CF": 38.7
   },
-  "volume_cm3": 32.18,
+  "volume_cm3": 30.98,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
-   "lateral_mm": 2.8
+   "lateral_mm": 2.3
   },
   "outside_hull": {
-   "p95_mm": 5.2,
-   "max_mm": 6.6,
-   "area_out_pct": 43.9
-  },
-  "clearance": {
-   "ankle": {
-    "kind": "static",
-    "min_mm": -0.02
-   },
-   "knee": {
-    "kind": "turns about its own axis (case)",
-    "min_mm": 1.46
-   }
-  },
-  "screws": [
-   {
-    "id": "RS05.case-z.1",
-    "thread": "M3",
-    "part_mm": 4.0,
-    "free_driver_mm": 80.0
-   },
-   {
-    "id": "RS05.case-z.2",
-    "thread": "M3",
-    "part_mm": 4.0,
-    "free_driver_mm": 80.0
-   },
-   {
-    "id": "RS05.case-z.3",
-    "thread": "M3",
-    "part_mm": 4.0,
-    "free_driver_mm": 80.0
-   },
-   {
-    "id": "RS05.case-z.4",
-    "thread": "M3",
-    "part_mm": 4.0,
-    "free_driver_mm": 80.0
-   },
-   {
-    "id": "RS05.horn+z.1",
-    "thread": "M4",
-    "part_mm": 4.5,
-    "free_driver_mm": 80.0
-   },
-   {
-    "id": "RS05.horn+z.2",
-    "thread": "M4",
-    "part_mm": 4.5,
-    "free_driver_mm": 80.0
-   },
-   {
-    "id": "RS05.horn+z.3",
-    "thread": "M4",
-    "part_mm": 4.5,
-    "free_driver_mm": 80.0
-   },
-   {
-    "id": "RS05.horn+z.4",
-    "thread": "M4",
-    "part_mm": 4.5,
-    "free_driver_mm": 80.0
-   },
-   {
-    "id": "RS05.horn+z.5",
-    "thread": "M4",
-    "part_mm": 4.5,
-    "free_driver_mm": 80.0
-   },
-   {
-    "id": "RS05.horn+z.6",
-    "thread": "M4",
-    "part_mm": 4.5,
-    "free_driver_mm": 80.0
-   }
-  ],
-  "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
- },
- "A2": {
-  "option": "A2",
-  "pair": "knee RS05 output -> ankle RS05 case (shin)",
-  "name": "stadium channel: A1 + edge rims + hood under the knee",
-  "mass_g": {
-   "PAHT-CF": 47.0,
-   "PETG-CF": 55.5
-  },
-  "volume_cm3": 44.37,
-  "bodies": 1,
-  "widths": {
-   "medial_mm": 0.0,
-   "lateral_mm": 3.6
-  },
-  "outside_hull": {
-   "p95_mm": 6.3,
-   "max_mm": 7.7,
-   "area_out_pct": 47.7
+   "p95_mm": 4.9,
+   "max_mm": 5.9,
+   "area_out_pct": 43.7
   },
   "clearance": {
    "ankle": {
@@ -186,24 +93,117 @@
   ],
   "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
  },
+ "A2": {
+  "option": "A2",
+  "pair": "knee RS05 output -> ankle RS05 case (shin)",
+  "name": "stadium channel: A1 + edge rims + hood under the knee",
+  "mass_g": {
+   "PAHT-CF": 44.6,
+   "PETG-CF": 52.6
+  },
+  "volume_cm3": 42.09,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 0.0,
+   "lateral_mm": 3.0
+  },
+  "outside_hull": {
+   "p95_mm": 5.8,
+   "max_mm": 6.9,
+   "area_out_pct": 48.5
+  },
+  "clearance": {
+   "ankle": {
+    "kind": "static",
+    "min_mm": -0.02
+   },
+   "knee": {
+    "kind": "turns about its own axis (case)",
+    "min_mm": 1.47
+   }
+  },
+  "screws": [
+   {
+    "id": "RS05.case-z.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.1",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
+ },
  "A3": {
   "option": "A3",
   "pair": "knee RS05 output -> ankle RS05 case (shin)",
   "name": "crossing web to a medial ankle cup (ankle output lateral)",
   "mass_g": {
-   "PAHT-CF": 41.9,
-   "PETG-CF": 49.5
+   "PAHT-CF": 39.6,
+   "PETG-CF": 46.7
   },
-  "volume_cm3": 39.56,
+  "volume_cm3": 37.35,
   "bodies": 1,
   "widths": {
-   "medial_mm": 5.6,
-   "lateral_mm": 2.8
+   "medial_mm": 5.0,
+   "lateral_mm": 2.0
   },
   "outside_hull": {
-   "p95_mm": 4.4,
-   "max_mm": 5.7,
-   "area_out_pct": 41.9
+   "p95_mm": 4.0,
+   "max_mm": 5.0,
+   "area_out_pct": 41.3
   },
   "clearance": {
    "ankle": {
@@ -212,7 +212,7 @@
    },
    "knee": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.46
+    "min_mm": 1.45
    }
   },
   "screws": [
@@ -284,24 +284,24 @@
   "pair": "hip-roll STS3250 case -> knee RS05 case (thigh)",
   "name": "cradle cup: medial back disc + top skirt + roll-case cheeks",
   "mass_g": {
-   "PAHT-CF": 24.3,
-   "PETG-CF": 28.7
+   "PAHT-CF": 21.0,
+   "PETG-CF": 24.8
   },
-  "volume_cm3": 22.96,
+  "volume_cm3": 19.83,
   "bodies": 1,
   "widths": {
-   "medial_mm": 5.0,
+   "medial_mm": 4.3,
    "lateral_mm": 0.0
   },
   "outside_hull": {
-   "p95_mm": 4.6,
-   "max_mm": 5.7,
-   "area_out_pct": 34.8
+   "p95_mm": 4.1,
+   "max_mm": 5.0,
+   "area_out_pct": 33.1
   },
   "clearance": {
    "knee": {
     "kind": "static",
-    "min_mm": -0.01
+    "min_mm": -0.02
    },
    "hip_roll": {
     "kind": "static",
@@ -364,24 +364,24 @@
   "pair": "hip-roll STS3250 case -> knee RS05 case (thigh)",
   "name": "cradle socket: B1 + lateral horseshoe collar",
   "mass_g": {
-   "PAHT-CF": 25.6,
-   "PETG-CF": 30.2
+   "PAHT-CF": 22.4,
+   "PETG-CF": 26.4
   },
-  "volume_cm3": 24.13,
+  "volume_cm3": 21.09,
   "bodies": 1,
   "widths": {
-   "medial_mm": 5.0,
+   "medial_mm": 4.3,
    "lateral_mm": 1.0
   },
   "outside_hull": {
-   "p95_mm": 4.5,
-   "max_mm": 5.7,
-   "area_out_pct": 36.9
+   "p95_mm": 4.1,
+   "max_mm": 5.0,
+   "area_out_pct": 36.2
   },
   "clearance": {
    "knee": {
     "kind": "static",
-    "min_mm": -0.01
+    "min_mm": -0.03
    },
    "hip_roll": {
     "kind": "static",
@@ -454,30 +454,30 @@
  "C1": {
   "option": "C1",
   "pair": "hip-pitch RS05 output -> hip-roll STS3250 horn + idler",
-  "name": "lateral arch: hub, crossbar and legs in the hub's slab",
+  "name": "lateral Y plate: tangent hull of hub and two ears",
   "mass_g": {
-   "PAHT-CF": 12.2,
-   "PETG-CF": 14.3
+   "PAHT-CF": 11.3,
+   "PETG-CF": 13.3
   },
-  "volume_cm3": 11.46,
+  "volume_cm3": 10.64,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
-   "lateral_mm": 4.1
+   "lateral_mm": 4.6
   },
   "outside_hull": {
-   "p95_mm": 5.7,
-   "max_mm": 8.5,
-   "area_out_pct": 52.6
+   "p95_mm": 4.2,
+   "max_mm": 7.7,
+   "area_out_pct": 49.7
   },
   "clearance": {
    "hip_pitch": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.38
+    "min_mm": 1.37
    },
    "hip_roll": {
     "kind": "swept over its roll range -45..25 deg",
-    "min_mm": 0.5
+    "min_mm": 1.63
    }
   },
   "screws": [
@@ -571,30 +571,30 @@
  "C2": {
   "option": "C2",
   "pair": "hip-pitch RS05 output -> hip-roll STS3250 horn + idler",
-  "name": "lateral wishbone: two bent legs in the hub's slab",
+  "name": "lateral wishbone: two straight bars from the hub to the ears",
   "mass_g": {
-   "PAHT-CF": 10.8,
-   "PETG-CF": 12.8
+   "PAHT-CF": 8.7,
+   "PETG-CF": 10.2
   },
-  "volume_cm3": 10.23,
+  "volume_cm3": 8.19,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
-   "lateral_mm": 4.1
+   "lateral_mm": 4.6
   },
   "outside_hull": {
-   "p95_mm": 5.7,
-   "max_mm": 9.1,
-   "area_out_pct": 52.1
+   "p95_mm": 4.0,
+   "max_mm": 7.7,
+   "area_out_pct": 48.2
   },
   "clearance": {
    "hip_pitch": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.4
+    "min_mm": 1.34
    },
    "hip_roll": {
     "kind": "swept over its roll range -45..25 deg",
-    "min_mm": 0.5
+    "min_mm": 1.9
    }
   },
   "screws": [
@@ -690,28 +690,28 @@
   "pair": "shoulder-yaw STS3250 horn -> elbow RS05 case (upper arm)",
   "name": "fork cup: two legs to a top skirt + lateral back disc",
   "mass_g": {
-   "PAHT-CF": 31.1,
-   "PETG-CF": 36.7
+   "PAHT-CF": 27.5,
+   "PETG-CF": 32.5
   },
-  "volume_cm3": 29.33,
+  "volume_cm3": 25.97,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
-   "lateral_mm": 5.0
+   "lateral_mm": 4.3
   },
   "outside_hull": {
-   "p95_mm": 4.4,
-   "max_mm": 5.7,
-   "area_out_pct": 29.9
+   "p95_mm": 4.0,
+   "max_mm": 5.0,
+   "area_out_pct": 28.5
   },
   "clearance": {
    "elbow": {
     "kind": "static",
-    "min_mm": -0.01
+    "min_mm": -0.02
    },
    "shoulder_yaw": {
     "kind": "swept over its yaw range -70..70 deg",
-    "min_mm": 1.63
+    "min_mm": 2.76
    }
   },
   "screws": [
@@ -725,7 +725,7 @@
     "id": "STS3250.horn+y.2",
     "thread": "M3",
     "part_mm": 4.0,
-    "free_driver_mm": 38.5
+    "free_driver_mm": 39.0
    },
    {
     "id": "STS3250.horn+y.3",
@@ -770,28 +770,28 @@
   "pair": "shoulder-yaw STS3250 horn -> elbow RS05 case (upper arm)",
   "name": "fork socket: D1 + medial horseshoe collar",
   "mass_g": {
-   "PAHT-CF": 32.3,
-   "PETG-CF": 38.0
+   "PAHT-CF": 28.8,
+   "PETG-CF": 34.0
   },
-  "volume_cm3": 30.44,
+  "volume_cm3": 27.17,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
-   "lateral_mm": 5.0
+   "lateral_mm": 4.3
   },
   "outside_hull": {
-   "p95_mm": 4.3,
-   "max_mm": 5.7,
-   "area_out_pct": 29.7
+   "p95_mm": 4.0,
+   "max_mm": 5.0,
+   "area_out_pct": 28.2
   },
   "clearance": {
    "elbow": {
     "kind": "static",
-    "min_mm": -0.02
+    "min_mm": -0.01
    },
    "shoulder_yaw": {
     "kind": "swept over its yaw range -70..70 deg",
-    "min_mm": 1.63
+    "min_mm": 2.76
    }
   },
   "screws": [
@@ -805,7 +805,7 @@
     "id": "STS3250.horn+y.2",
     "thread": "M3",
     "part_mm": 4.0,
-    "free_driver_mm": 38.5
+    "free_driver_mm": 39.0
    },
    {
     "id": "STS3250.horn+y.3",
@@ -868,28 +868,28 @@
   "pair": "shoulder-yaw STS3250 horn -> elbow RS05 case (upper arm)",
   "name": "single column behind the horn screws + cup",
   "mass_g": {
-   "PAHT-CF": 29.0,
-   "PETG-CF": 34.2
+   "PAHT-CF": 26.2,
+   "PETG-CF": 30.8
   },
-  "volume_cm3": 27.37,
+  "volume_cm3": 24.67,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
-   "lateral_mm": 5.0
+   "lateral_mm": 4.3
   },
   "outside_hull": {
-   "p95_mm": 4.5,
-   "max_mm": 5.8,
-   "area_out_pct": 31.5
+   "p95_mm": 4.0,
+   "max_mm": 5.0,
+   "area_out_pct": 31.0
   },
   "clearance": {
    "elbow": {
     "kind": "static",
-    "min_mm": -0.02
+    "min_mm": -0.01
    },
    "shoulder_yaw": {
     "kind": "swept over its yaw range -70..70 deg",
-    "min_mm": 1.63
+    "min_mm": 2.88
    }
   },
   "screws": [
@@ -903,7 +903,87 @@
     "id": "STS3250.horn+y.2",
     "thread": "M3",
     "part_mm": 4.0,
+    "free_driver_mm": 39.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "thread": "M3",
+    "part_mm": 4.0,
     "free_driver_mm": 38.5
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 38.5
+   },
+   {
+    "id": "RS05.case-z.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   }
+  ]
+ },
+ "D4": {
+  "option": "D4",
+  "pair": "shoulder-yaw STS3250 horn -> elbow RS05 case (upper arm)",
+  "name": "twin blades: two flat side-plane plates, collar to skirt",
+  "mass_g": {
+   "PAHT-CF": 28.8,
+   "PETG-CF": 34.0
+  },
+  "volume_cm3": 27.22,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 0.0,
+   "lateral_mm": 4.3
+  },
+  "outside_hull": {
+   "p95_mm": 4.0,
+   "max_mm": 5.0,
+   "area_out_pct": 28.9
+  },
+  "clearance": {
+   "elbow": {
+    "kind": "static",
+    "min_mm": -0.01
+   },
+   "shoulder_yaw": {
+    "kind": "swept over its yaw range -70..70 deg",
+    "min_mm": 2.26
+   }
+  },
+  "screws": [
+   {
+    "id": "STS3250.horn+y.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 40.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 39.0
    },
    {
     "id": "STS3250.horn+y.3",
