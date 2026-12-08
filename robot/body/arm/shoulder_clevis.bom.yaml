@@ -1098,7 +1098,14 @@ assembly:
       - R_right_finger
       - R_left_finger
     doc: 'Right arm with hand, built in place on the torso''s shoulder pitch servo: shoulder U, roll / yaw servos, upper arm, elbow, forearm,
-      hand. The lower cover comes early, loose with stage 3; the hard covers and the forearm covers last.'
+      hand. Slice stage 3 with support and explicitly enable a brim for stage 3 and both upper hard-cover halves.
+      The lower cover comes early, loose with stage 3.
+      At s021 use a 2 mm ball-end hex key for yaw horn screw 0, tilted about 15 degrees from the screw axis.
+      At p022 hold all four spacers against the elbow servo case with a dab of grease and slide them up with the case.
+      At s022 insert the medial screws through the lower cover''s two access holes. At s038 set shoulder yaw to +70 degrees,
+      lift the loose cover vertically first, then twist and tilt it to reach the outside of the stage 3 cheek.
+      Set washers 2 and 4 on the cheek, reverse the cover motion to seat it, and drive the two lateral screws through the cover sleeves.
+      The hard covers and the forearm covers go on last.'
     after:
     - torso
   - name: left_arm
@@ -1111,7 +1118,8 @@ assembly:
       - L_right_finger
       - L_left_finger
       mirror_of: right_arm
-    doc: 'Left arm with hand: the mirror of right_arm (R_ <-> L_, x negated), extended where the sides differ.'
+    doc: 'Mirror the right-arm instructions in x, including the loose lower-cover motion at shoulder yaw +70 degrees.
+      At s021 use the 2 mm ball-end hex key on yaw horn screw 1.'
     after:
     - torso
   steps:
@@ -1313,26 +1321,31 @@ study:
     front-mount ear, stage 4 1.0 mm printed floor under the wrist nut slots (cheeks 1.25 / 1.45, column 1.56). Stage 4 free sharp edges
     2 per side (were 20). Upper cover depth from the side: 62.6 mm at the green U (approved skin 70.4), 68.9 at the hood (74). Snaps:
     roll servo 0.8 mm, stage 4 0.795 mm.'
-  limitations: 'The fit and sweep runs used the pelvis core as the trunk neighbour. The selected manifest replaces the centre shells
-    that shoulder_shells.py shapes, so the checks cover the pelvis core interface. Linear static FEM used the pitch, roll, yaw and elbow connectors individually. Stage 3 used the same x layer normal as its later
-    designer-declared print direction; green U used a z layer-normal approximation for the tilted print direction. Stage 3 needs support
-    and a brim with its centre of mass 8.24 mm outside the contact hull. The lower palms, from the hand study, lack a print direction and their mesh-derived STEP
+  limitations: 'The selected manifest replaces the centre shells that shoulder_shells.py shapes with the pelvis core. The collision sweep
+    measures that interface. The upper-arm covers use the scripted closed print meshes (owner M-kfjnn7), so their geometry checks use
+    mesh measurements and omit the native B-rep audit. Linear static FEM used the pitch, roll, yaw and elbow connectors individually. Stage 3 used the same x layer normal as its later
+    designer-declared print direction; green U used a z layer-normal approximation for the tilted print direction. Each stage 3 flange has
+    278.6 mm2 of bed contact, with the centre of mass 8.24 mm outside the contact hull. The saved slices used 3.50 g right and 3.36 g
+    left of support. Explicitly enable a brim for printing, as the saved auto-brim slices contain no brim toolpaths.
+    The lower palms, from the hand study, lack a print direction and their mesh-derived STEP
     could not be measured by the geometry and press checks. Blue U and stage 4 idler screws engage about
     2.0 mm of the 2.1 mm thread, kept: full thread puts the screw tip 0.3 mm from the servo case (1.2 now). The green U yaw
     M2x6 engage 2.8 of 3.0 mm (an M2x8 reaches the 4.8 mm tap bottom). The stage 3 medial screws go in through two 4.3 mm access holes in the
-    lower cover''s torso side (owner 2026-12-06). The 3.0 mm OD spacers cannot pass stage 3''s 2.1 mm sleeve bores, so they ride up
-    on the elbow case''s medial holes with a dab of grease (step p022); on the meshes they overlap nothing over the 37 mm path, but they
-    slide past stage 3''s medial face at 0 to 0.01 mm, which only a print will confirm.
+    lower cover''s torso side (owner 2026-12-06). The 3.0 mm OD elbow spacers (two medial, two lateral per arm) cannot pass stage 3''s
+    2.1 mm sleeve bores, so they ride up on the elbow case''s holes with a dab of grease (step p022). A separate mesh sweep measured 0 mm3
+    overlap over the 37 mm path for all four on both arms and 0 to 0.01 mm clearance past stage 3''s faces. The shared assembly check measures the servo path and records the spacers
+    as accompanying hardware. The printed clearance is unmeasured.
     The latest cover slices use support. Their overhang readings include spans of 69.6 to 110.8 mm requiring support, and the lower
     covers have local features down to 0.296 mm over two layers. Stage 4''s cover
     nuts go down its column with long tweezers; the wrist nuts sit loose in their floor slots when the
     wrist screws go in from below; the covers print with slicer support (bosses included); stage 4 keeps 2 short sharp edges (a 26 degree kink inside its
     hollow column). At the corner of the ranges (shoulder roll -12.5, yaw -65..-70, elbow 95;
     roll -12.5 with yaw +70) the forearm cover rim reaches 1.8 mm under the pelvis front rim and the lower cover 0.4 mm into its side
-    (6.71 mm3 worst overlap against the pelvis front in the swept poses);
-    the ranges stay and the controller keeps out of that corner (owner 2026-12-05). At the overhead corner (shoulder pitch +150, roll -12.5,
-    yaw -70, elbow 95) the forearm cover and palm reach into the head (up to 62 mm3 cover, 840 mm3 palm); same rule, the controller
-    keeps out of it. Robot model (URDF) and controller not updated. Nothing
+    (swept overlap against the pelvis front up to 13.03 mm3 at the forearm cover and 6.71 mm3 at the lower cover).
+    The ranges stay, with those corner combinations reserved for controller avoidance (owner 2026-12-05). At the overhead corner
+    (shoulder pitch +150, roll -12.5, yaw -70, elbow 95) the forearm connector, cover and palm reach into the head (up to 23.15 mm3
+    exact overlap for the connector, 62.3 mm3 and 839.2 mm3 mesh overlap for the cover and palm). Controller avoidance of these
+    corners is pending. Robot model (URDF) and controller not updated. Nothing
     printed or loaded.'
   scope:
     parts:

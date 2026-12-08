@@ -1548,6 +1548,8 @@ assembly:
     with:
     - upper__R_elbow_case_spacer_med_1
     - upper__R_elbow_case_spacer_med_2
+    - upper__R_elbow_case_spacer2
+    - upper__R_elbow_case_spacer4
     direction:
     - 0.0
     - 0.0
@@ -1555,7 +1557,7 @@ assembly:
     after:
     - right_arm:s021
     status: designer
-    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Right arm measured 2026-12-03 outside the check (lowercover2 scripts). The two 3.0 x 2.1 x 1.0 medial spacers ride up on the case''s medial holes, held by a dab of grease (2026-12-07, after Codex round 4: they cannot pass stage 3''s 2.1 mm sleeve bore); measured on the meshes, 0 mm3 overlap with stage 3, its sleeves and the lower cover over the 37 mm path, sliding past stage 3''s medial face at 0 to 0.01 mm (the spacer fills the gap).'
+    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Right arm measured 2026-12-03 outside the check (lowercover2 scripts). The 3.0 x 2.1 x 1.0 spacers, two medial and two lateral (lateral moved here after Codex round 5), ride up on the case''s holes, held by a dab of grease (2026-12-07, after Codex round 4: they cannot pass stage 3''s 2.1 mm sleeve bore); measured on the meshes, 0 mm3 overlap with stage 3, its sleeves and the lower cover over the 37 mm path for all four, each filling its 1.0 mm gap and sliding past stage 3''s face at 0 to 0.01 mm.'
   - id: right_arm:s022
     subassembly: right_arm
     screw:
@@ -1666,6 +1668,8 @@ assembly:
     with:
     - upper__L_elbow_case_spacer_med_1
     - upper__L_elbow_case_spacer_med_2
+    - upper__L_elbow_case_spacer2
+    - upper__L_elbow_case_spacer4
     direction:
     - 0.0
     - 0.0
@@ -1673,7 +1677,7 @@ assembly:
     after:
     - left_arm:s021
     status: designer
-    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left. The two 3.0 x 2.1 x 1.0 medial spacers ride up on the case''s medial holes, held by a dab of grease (2026-12-07, after Codex round 4: they cannot pass stage 3''s 2.1 mm sleeve bore); measured on the meshes, 0 mm3 overlap with stage 3, its sleeves and the lower cover over the 37 mm path, sliding past stage 3''s medial face at 0 to 0.01 mm (the spacer fills the gap).'
+    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left. The 3.0 x 2.1 x 1.0 spacers, two medial and two lateral (lateral moved here after Codex round 5), ride up on the case''s holes, held by a dab of grease (2026-12-07, after Codex round 4: they cannot pass stage 3''s 2.1 mm sleeve bore); measured on the meshes, 0 mm3 overlap with stage 3, its sleeves and the lower cover over the 37 mm path for all four, each filling its 1.0 mm gap and sliding past stage 3''s face at 0 to 0.01 mm.'
   - id: left_arm:s022
     subassembly: left_arm
     screw:

@@ -933,7 +933,12 @@ assembly:
       - R_foot
     doc: 'Right leg, built in place on the torso''s hip yaw servo (lower__R_yaw_servo_case_reference, in the torso assembly): hip yaw-to-pitch,
       pitch servo, roll-flip Stage 5 and H-cage, knee, shin, ankle, foot; covers last. Hip steps without `seeded` are the roll-flip designer''s
-      order (2026-11-20/22).'
+      order (2026-11-20/22). At s004, use a 2.5 mm ball-end hex key tilted about 10 degrees for the two yaw-horn screws through
+      the bracket windows (screws _1 and _2). Before p018 and p021, press the inboard sleeves from outside through the button-head
+      pockets with a 4.5-5 mm flat heated tip. Support each boss from inside with a stepped spacer that fills the 0.4 mm recess.
+      At p018 and p021, slide each thigh shell with its sleeves onto its posts while flexing the top of the outboard wall outward
+      past the Stage 5 arm. The depth probe measured up to 1.9 mm of interference on the way in. Let the wall
+      spring back before fitting its screws. The seated wall has 1.3 mm clearance at Stage 5.'
     after:
     - torso
   - name: left_leg
@@ -946,7 +951,10 @@ assembly:
       - L_ankle_pitch
       - L_foot
       mirror_of: right_leg
-    doc: 'Left leg: the mirror of right_leg (R_ <-> L_, x negated), extended where the sides differ.'
+    doc: 'Left leg: the mirror of right_leg (R_ <-> L_, x negated), extended where the sides differ. At s004, use a 2.5 mm ball-end
+      hex key tilted about 10 degrees for yaw-horn screws _1 and _2. Before p018 and p021, press the inboard sleeves from outside
+      with the same 4.5-5 mm flat heated tip and stepped spacer as on the right leg. At p018 and p021, flex the top of the outboard
+      thigh-shell wall outward past the Stage 5 arm.'
     after:
     - torso
   steps:
@@ -1056,7 +1064,9 @@ assembly:
       joining it to placed parts (upper__neck_root_M2x6), head to tip when the part carries the head, else reversed'
   - id: torso:p041
     subassembly: torso
-    part: lower__L_yaw_servo_case_reference
+    part:
+    - lower__L_yaw_servo_case_reference
+    - L_yaw_passive_idler_reference
     direction:
     - 1.0
     - 0.0
@@ -1064,11 +1074,14 @@ assembly:
     after:
     - torso:p040
     status: seeded
+    notes: 'designer 2026-12-07 (T-zqs8fr): the yaw servo goes in with its passive idler already on (both come with the bought servo, the idler is its bearing cap); placed on its own in the leg the idler ran 0.85 mm into its own case on the way in'
     derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
       centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis'
   - id: torso:p042
     subassembly: torso
-    part: lower__R_yaw_servo_case_reference
+    part:
+    - lower__R_yaw_servo_case_reference
+    - R_yaw_passive_idler_reference
     direction:
     - -1.0
     - 0.0
@@ -1076,6 +1089,7 @@ assembly:
     after:
     - torso:p041
     status: seeded
+    notes: 'designer 2026-12-07 (T-zqs8fr): the yaw servo goes in with its passive idler already on (both come with the bought servo, the idler is its bearing cap); placed on its own in the leg the idler ran 0.85 mm into its own case on the way in'
     derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
       centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis'
   - id: torso:p045
@@ -1531,8 +1545,6 @@ assembly:
     - 0.0
     - 0.0
     - 1.0
-    after:
-    - right_leg:p001
     status: seeded
     derived: 'graph order, fastened distance 1 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (lower__R_yaw_servo_case_reference),
       snapped to the nearest axis'
@@ -1560,17 +1572,6 @@ assembly:
     derived: 1 screw(s) whose touched chain parts are all placed after R_shin_front_hard_cover; driver path vs placed parts; moved after s033
       (its part R_shin_front_hard_cover blocked that screw's driver path, 9.307 mm3); moved after s034 (its part R_shin_front_hard_cover blocked
       that screw's driver path, 9.508 mm3)
-  - id: left_leg:p001
-    subassembly: left_leg
-    part: L_yaw_passive_idler_reference
-    direction:
-    - 1.0
-    - 0.0
-    - 0.0
-    status: seeded
-    derived: 'mirror of right_leg p01 (R_ <-> L_, x negated): graph order, fastened distance 1 from the base; direction: no screw to placed parts:
-      toward the centroid of placed neighbours (lower__R_yaw_servo_case_reference), snapped to the nearest axis; direction searched (six axes
-      vs the seeded [-0.0, 0.0, -1.0]): path contact 60.0 -> 12.5 mm out, seat released True -> True, max overlap 645.5 -> 49.9 mm3'
   - id: left_leg:p002
     subassembly: left_leg
     part: L_yaw_upper_horn_reference
@@ -1578,8 +1579,6 @@ assembly:
     - -0.0
     - 0.0
     - 1.0
-    after:
-    - left_leg:p001
     status: seeded
     derived: 'mirror of right_leg p02 (R_ <-> L_, x negated): graph order, fastened distance 1 from the base; direction: no screw to placed parts:
       toward the centroid of placed neighbours (lower__R_yaw_servo_case_reference), snapped to the nearest axis'
