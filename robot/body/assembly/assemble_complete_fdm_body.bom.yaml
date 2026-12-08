@@ -1276,7 +1276,9 @@ assembly:
       joining it to placed parts (upper__neck_root_M2x6), head to tip when the part carries the head, else reversed'
   - id: torso:p041
     subassembly: torso
-    part: lower__L_yaw_servo_case_reference
+    part:
+    - lower__L_yaw_servo_case_reference
+    - L_yaw_passive_idler_reference
     direction:
     - 1.0
     - 0.0
@@ -1284,11 +1286,14 @@ assembly:
     after:
     - torso:p040
     status: seeded
+    notes: 'designer 2026-12-07 (T-zqs8fr): the yaw servo goes in with its passive idler already on (both come with the bought servo, the idler is its bearing cap); placed on its own in the leg the idler ran 0.85 mm into its own case on the way in'
     derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
       centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis'
   - id: torso:p042
     subassembly: torso
-    part: lower__R_yaw_servo_case_reference
+    part:
+    - lower__R_yaw_servo_case_reference
+    - R_yaw_passive_idler_reference
     direction:
     - -1.0
     - 0.0
@@ -1296,6 +1301,7 @@ assembly:
     after:
     - torso:p041
     status: seeded
+    notes: 'designer 2026-12-07 (T-zqs8fr): the yaw servo goes in with its passive idler already on (both come with the bought servo, the idler is its bearing cap); placed on its own in the leg the idler ran 0.85 mm into its own case on the way in'
     derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
       centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis'
   - id: torso:p045
@@ -1861,17 +1867,6 @@ assembly:
     status: seeded
     derived: 'graph order, fastened distance 17 from what is present (via L_palm_lower); direction: toward the centroid of placed neighbours (L_left_finger,
       L_palm_lower, L_palm_upper), snapped to the nearest axis; moved before L_palm_lower (it touched L_palm_lower 21.5 mm out, 148.499 mm3)'
-  - id: right_leg:p001
-    subassembly: right_leg
-    part: R_yaw_passive_idler_reference
-    direction:
-    - -1.0
-    - 0.0
-    - 0.0
-    status: seeded
-    derived: 'graph order, fastened distance 1 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (lower__R_yaw_servo_case_reference),
-      snapped to the nearest axis; direction searched (six axes vs the seeded [0.0, 0.0, -1.0]): path contact 60.0 -> 12.5 mm out, seat released
-      True -> True, max overlap 716.9 -> 49.9 mm3'
   - id: right_leg:p002
     subassembly: right_leg
     part: R_yaw_upper_horn_reference
@@ -1879,8 +1874,6 @@ assembly:
     - 0.0
     - 0.0
     - 1.0
-    after:
-    - right_leg:p001
     status: seeded
     derived: 'graph order, fastened distance 1 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (lower__R_yaw_servo_case_reference),
       snapped to the nearest axis'
@@ -1908,17 +1901,6 @@ assembly:
     derived: 1 screw(s) whose touched chain parts are all placed after R_shin_front_hard_cover; driver path vs placed parts; moved after s033
       (its part R_shin_front_hard_cover blocked that screw's driver path, 9.307 mm3); moved after s034 (its part R_shin_front_hard_cover blocked
       that screw's driver path, 9.508 mm3)
-  - id: left_leg:p001
-    subassembly: left_leg
-    part: L_yaw_passive_idler_reference
-    direction:
-    - 1.0
-    - 0.0
-    - 0.0
-    status: seeded
-    derived: 'mirror of right_leg p01 (R_ <-> L_, x negated): graph order, fastened distance 1 from the base; direction: no screw to placed parts:
-      toward the centroid of placed neighbours (lower__R_yaw_servo_case_reference), snapped to the nearest axis; direction searched (six axes
-      vs the seeded [-0.0, 0.0, -1.0]): path contact 60.0 -> 12.5 mm out, seat released True -> True, max overlap 645.5 -> 49.9 mm3'
   - id: left_leg:p002
     subassembly: left_leg
     part: L_yaw_upper_horn_reference
@@ -1926,8 +1908,6 @@ assembly:
     - -0.0
     - 0.0
     - 1.0
-    after:
-    - left_leg:p001
     status: seeded
     derived: 'mirror of right_leg p02 (R_ <-> L_, x negated): graph order, fastened distance 1 from the base; direction: no screw to placed parts:
       toward the centroid of placed neighbours (lower__R_yaw_servo_case_reference), snapped to the nearest axis'
