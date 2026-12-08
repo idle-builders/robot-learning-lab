@@ -64,6 +64,34 @@ What the numbers say:
 - **Ring vs back face** for the parent: the same strength one-sided; the ring is 4 g lighter but sits in the same
   plane as the output, so the driven plate must stack outside it (1.5 mm run + plate).
 
+### Flush caps on the leg (ape0-rs05-flush)
+
+`robot/body/rs05/kit/leg_flush_fem.py` -> `robot/body/rs05/kit/leg-flush-fem.json`, on the parts of the flush leg
+(`APE0_LEG_FLUSH=1`): each grip held at its far joint (shin: the knee horn bores; thigh: its top 3 mm) and loaded rigidly
+on the drum's bores, alone and joined to its shell parts as one body. Hold and load act on the connector's own walls only.
+Linear tets cut straight from a 0.5 mm voxel fill; mean load-patch displacement and the p99 von Mises of the connector's
+and the shell's cells. PAHT-CF solved; PETG-CF scaled by its whole-body ratios.
+
+| Grip | Mass, PAHT g | Side fall: connector ratio | patch displacement, mm | shell ratio | Landing ratio |
+|---|---|---|---|---|---|
+| shin on the ankle, alone | 14.2 | 1.85 / 1.24 | 3.9 / 6.1 | - | 2.84 / 1.90 |
+| shin joined to its covers | 33.9 | 2.41 / 1.61 | 2.5 / 3.9 | 3.75 / 2.51 | 4.03 / 2.70 |
+| thigh on the knee, alone | 24.7 | 3.61 / 2.42 | 2.4 / 3.9 | - | 3.28 / 2.20 |
+| thigh joined to its shells | 48.5 | 3.93 / 2.63 | 2.3 / 3.7 | 14.2 / 9.5 | 3.69 / 2.47 |
+
+- The shell is the second side where the grip is weakest: the bare shin plate is the leg's lowest side-fall ratio,
+  and joining the covers raises it 30 % and cuts its deflection by a third. The thigh grip is already a deep part;
+  its shells add about 9 %.
+- Leg outline width at the knee / ankle: today 69.3 / 69.0, RS05 body 80.7 / 84.8, flush 66.1 / 65.7 mm (depth
+  +2 / +9 mm over today).
+- **Mesh method.** gmsh at h 1.5 mm locks in bending on these 4 mm plates: the bare shin's side-fall ratio was 2.41
+  there against 1.97 on voxel tets, its largest displacement 4.1 against 5.7 mm. The table in section 2 used gmsh at
+  1.2 mm, so its plate ratios are likely optimistic by a similar margin; the ranking holds. Voxel results still move
+  about 20 % in patch displacement between 0.35, 0.5 and 0.7 mm pitch; compare cases at one pitch.
+- Two pitfalls met: a cover wall that crosses a bore circle joins the patch unless the patch is limited to the
+  connector, and the ankle coupler is two bodies as built (the foot boot's roll sweep cuts its bridge, in the RS05
+  body too), so it has no FEM yet.
+
 ## 3. Patterns
 
 ### P1 Flush cap (shell-connector merge)
@@ -77,7 +105,10 @@ output plate medial, both flush, margin 0); main's knee round cap (`thigh_shell.
 - Use it where the joint is in the silhouette and width matters (elbow, knee, ankle).
 - The joined shell walls must reach the plate rim in one piece, at least 2.1 mm, and run past the drum to where the
   link's load leaves.
-- Width per side: plate 4 mm (+1.5 mm run on the output side). Measured slim elbow: today's arm width, +17.1 mm depth.
+- Width per side: plate 4 mm (+1.5 mm run on the output side). Measured slim elbow: today's arm width, +17.1 mm depth;
+  flush knee and ankle: 3 mm under today's leg width, +2 / +9 mm depth (ape0-rs05-flush).
+- Screws under the cap go in before the shell part that covers them (the front shin cover over 2 of the 6 knee horn
+  screws).
 
 ### P2 Two-sided U
 

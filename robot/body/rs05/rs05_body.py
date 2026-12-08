@@ -151,6 +151,21 @@ HUB_R = 14.5               # hub boss on the flange: M4 bolt circle 12 + 2.5
 PIN_R, BEARING_R = 4.0, 8.0                      # idler pin (steel) and the bearing boss around it
 HUB_CUT, ROLL_CUT, THIGH_CUT, COUPLER_CUT = 262.0, 204.0, 152.0, 34.0   # where today's kept interface regions are cut
 ELBOW_HUB_CUT, ELBOW_FORE_CUT = 270.0, 204.0     # upper-arm yaw region and forearm column kept (raised frame)
+LEG_FLUSH = os.environ.get("APE0_LEG_FLUSH", "0") == "1"
+                           # owner 2026-12-07 (design-kit-rs05.md P1 at knee and ankle): each link grips its RS05 from one
+                           # side with a flat cap that is the leg's skin there. Thigh: the knee's back face (medial). Shin: one
+                           # flat lateral plate from the knee flange down onto the ankle drum's back face (the ankle drum turns
+                           # round, output medial). Ankle coupler: the ankle flange (medial). No idler pins; the shells are drawn
+                           # onto the two cap planes (the leg narrows from 68 to 53.5 mm there) and seat on the caps' rims.
+LEG_C = 53.0               # leg centre x (today's shells about x 53 at the knee)
+LEG_SEAM_Y = 8.5           # the thigh and shin covers part front / back at y 7.8-8.8
+if LEG_FLUSH:
+    _cc = LEG_C - 0.5 * RUN                                   # knee case centre: the stack medial cap .. drum .. run + plate centred
+    DRUMS["knee"]["face_x"] = _cc + 0.5 * (FACE_Z - BACK_Z)   # 74.25: output face, lateral
+    DRUMS["ankle_pitch"].update(face_x=DRUMS["knee"]["face_x"] + RUN - (FACE_Z - BACK_Z), out=-1)   # back face on the shin plate
+L_X_LAT = DRUMS["knee"]["face_x"] + RUN + PLATE_T              # lateral cap plane (outer face)
+L_X_MED = DRUMS["knee"]["face_x"] - (FACE_Z - BACK_Z) - PLATE_T   # medial cap plane (outer face)
+SEAT = KC.SEAT_FIT         # a shell seated on a cap rim: 0.1 mm
 
 REMOVE = ["{s}_hip_pitch_ST3025_case", "{s}_hip_pitch_ST3025_output", "{s}_knee_ST3025_case", "{s}_knee_ST3025_output",
           "{s}_ankle_pitch_ST3025_case", "{s}_ankle_pitch_ST3025_output",
@@ -169,6 +184,8 @@ REMOVE_ELBOW = ["upper__{s}_elbow_C047_case", "upper__{s}_elbow_C047_main_horn",
           "upper__{s}_elbow_central_rocker_M3x6", "upper__{s}_elbow_horn_M3x6_1", "upper__{s}_elbow_horn_M3x6_2",
           "upper__{s}_elbow_horn_M3x6_3", "upper__{s}_elbow_horn_M3x6_4", "upper__{s}_elbow_horn_washer1",
           "upper__{s}_elbow_horn_washer2", "upper__{s}_elbow_horn_washer3", "upper__{s}_elbow_horn_washer4"]
+REMOVE += ["{s}_knee_ST3025_PA2x8_0", "{s}_knee_ST3025_PA2x8_1", "{s}_knee_ST3025_PA2x8_lat0", "{s}_knee_ST3025_PA2x8_lat1",
+           "{s}_shin_back_cover_cap_M3x8_button"]   # screws into the knee servo, which the RS05 replaces (2026-12-07)
 if ELBOW_RS05:
     REMOVE += REMOVE_ELBOW
 ROLL_PARTS = ("{s}_roll_STS3250_case", "{s}_roll_STS3250_horn", "{s}_roll_STS3250_shaft", "{s}_roll_STS3250_idler")
@@ -213,6 +230,12 @@ elif ELBOW_SLIM:   # the flush cheek and plate pass through the covers; each cov
     for _n in ("R_fore_front_hard_cover", "R_fore_back_hard_cover"):
         CUTS[_n] = ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_rs05",
                     "invsweep:R_upper_arm_elbow_rs05:R_elbow"]
+if LEG_FLUSH:   # the caps are the skin: each shell seats on its own link's cap and clears the other link's cap over the range
+    for _n in ("R_thigh_shell_back", "R_thigh_shell_front"):
+        CUTS[_n] = CUTS[_n] + ["seat:R_thigh_rs05", "sweep:R_shin_rs05:R_knee"]
+    for _n in ("R_shin_back_hard_cover", "R_shin_front_hard_cover"):
+        CUTS[_n] = CUTS[_n] + ["seat:R_shin_rs05", "invsweep:R_thigh_rs05:R_knee", "sweep:R_ankle_coupler_rs05:R_ankle_pitch",
+                               "case:ankle_pitch"]
 GAP, WALL = 1.5, 2.1       # room a new part needs inside a shell (gap + wall; thigh wall 2.1 mm)
 GROW_SIGMA = (6.0, 14.0)   # smoothing of the growth field: mm along z, deg around
 DENSITY_G_MM3 = 1.25e-3    # printed connector density (PETG-CF / PAHT-CF class, solid), g/mm3; a study value
@@ -479,6 +502,58 @@ def ankle_coupler(src):
     return mesh_union([to_mesh(solid), old]), solid
 
 
+def thigh_flush(src):
+    """P1 flush cap: today's roll-case cage (z >= THIGH_CUT) on one medial plate, the knee's back-face cap (r CASE_R, 4 x M3)
+    and a web up to the cage, its outer face the leg's medial skin."""
+    from build123d import Circle, Pos, RectangleRounded
+    key = "knee"
+    y, z = DRUMS[key]["yz"]
+    T = drum_T(key)
+    xb = T[0, 3] + BACK_Z
+    zt = THIGH_CUT + 4.0
+    face = (Pos(y, z) * Circle(CASE_R) + Pos(4.0, 0.5 * (z + zt)) * RectangleRounded(42.0, zt - z, 4.0)).clean()
+    face = KC.fillet_2d(face.faces()[0], 3.0, r_inner=6.0)
+    solid = cut(plate_x(xb - PLATE_T, xb, face), ring_holes_x(T, "back", xb - PLATE_T, xb, KC.SLEEVES["M3"][0]))
+    old = clip(src("R_thigh_roll_flip"), THIGH_CUT, "above")
+    old.apply_translation([0, 0, -ROLL_DROP])
+    return mesh_union([to_mesh(solid), old]), solid
+
+
+def shin_flush(src):
+    """P1 flush cap, I: one flat lateral plate, the leg's lateral skin from knee to ankle: on the knee flange (hub boss RUN
+    off the case face, 6 x M4 + dowels) and seated on the ankle drum's back face (4 x M3)."""
+    kn, an = DRUMS["knee"], DRUMS["ankle_pitch"]
+    yk, zk = kn["yz"]; ya, za = an["yz"]
+    x0 = kn["face_x"] + RUN
+    boss, tools = output_hub("knee", x0)
+    outline = KC.fillet_2d(stadium((yk, zk), (ya, za), CASE_R).faces()[0], 3.0, r_inner=5.0)
+    solid = cut(fuse([boss, plate_x(x0, x0 + PLATE_T, outline)]),
+                tools + ring_holes_x(drum_T("ankle_pitch"), "back", x0, x0 + PLATE_T, KC.SLEEVES["M3"][0]))
+    return to_mesh(solid), solid
+
+
+def ankle_coupler_flush(src):
+    """P1 flush cap: a medial plate on the ankle flange (output medial; hub boss RUN off the case face), the leg's medial skin
+    at the ankle, down and across under the drum into today's foot-roll grip (kept, z <= COUPLER_CUT)."""
+    an = DRUMS["ankle_pitch"]
+    ya, za = an["yz"]
+    T = drum_T("ankle_pitch")
+    xo = an["face_x"]
+    x1 = xo - RUN; x0 = x1 - PLATE_T
+    m = MOTORS["rs05"]
+    boss = disc_x(x1, xo, ya, za, HUB_R)
+    dow = local_to_world(T, [(a, b, m["out_z"] + 3.0) for a, b in m["dowels"]])
+    tools = [disc_x(xo - 3.4, xo + 1.0, p[1], p[2], m["dowel_r"]) for p in dow] + ring_holes_x(T, "horn", x0, xo, 2.2)
+    old = clip(src("R_ankle_coupler_combined"), COUPLER_CUT, "below")
+    zb = COUPLER_CUT - 6.0
+    plate = plate_x(x0, x1, KC.fillet_2d(stadium((ya, za), (ya, zb), HUB_R + 1.5).faces()[0], 3.0, r_inner=5.0))
+    lo, hi = old.bounds
+    # under the drum, both grip arms: 0.5 mm over the foot-roll case (top z 31.4), 2 mm under the drum (bottom z 38)
+    bridge = KC.box(x0, max(hi[0] - 4.0, x1), ya - 12, ya + 12, COUPLER_CUT - 2.1, COUPLER_CUT + 2.0)
+    solid = cut(fuse([boss, plate, bridge]), tools)
+    return mesh_union([to_mesh(solid), old]), solid
+
+
 def shoulder_bracket(src):
     """U on the torso: back-face disc and ring cheek on the shoulder drum, an arc bar over it, a foot to the chassis."""
     key = "shoulder_pitch"
@@ -652,20 +727,29 @@ def grow_field_y(shell_meshes, needs, cy, zr, xr, dz=1.0, dx=1.0):
     return z, x, fields, float(max(f.max() for f in fields))
 
 
-def apply_growth_y(mesh, cy, z, x, fields):
+def apply_growth_y(mesh, cy, z, x, fields, band=None):
     """Stretch each half of the shell along y away from y = cy so its skin moves out by the field at (z, x); a vertex moves
-    in proportion to its distance from cy relative to the skin there (inner and outer skins stay in step)."""
+    in proportion to its distance from cy relative to the skin there (inner and outer skins stay in step). With `band`
+    (flush leg), the outer `band` mm move rigidly by the full field and the rest ramps to zero over FLUSH_RAMP: the
+    proportional stretch moves the inner face g x wall / skin less than the skin and used up the gap over the ankle drum."""
     from scipy.interpolate import RegularGridInterpolator
     out = mesh.copy()
     V = out.vertices
     q = np.c_[np.clip(V[:, 2], z[0], z[-1]), np.clip(V[:, 0], x[0], x[-1])]
     moved = 0.0
+    home = np.sign(np.median(V[:, 1]) - cy)   # band mode: a cover moves only on its own side (the back cover laps 1 mm past the seam)
     for sgn, f in zip((-1.0, 1.0), fields):
+        if band is not None and sgn != home:
+            continue
         d = sgn * (V[:, 1] - cy)
         side = d > 0
         g = RegularGridInterpolator((z, x), f, bounds_error=False, fill_value=0.0)(q[side])
         skin = RegularGridInterpolator((z, x), _skin_y(mesh, cy, sgn, z, x), bounds_error=False, fill_value=0.0)(q[side])
-        w = np.clip(d[side] / np.maximum(skin, 1.0), 0.0, 1.0)
+        if band is None:
+            w = np.clip(d[side] / np.maximum(skin, 1.0), 0.0, 1.0)
+        else:
+            t = np.clip((d[side] - (skin - band - FLUSH_RAMP)) / FLUSH_RAMP, 0.0, 1.0)
+            w = t * t * (3 - 2 * t)
         V[side, 1] += sgn * g * w
         moved = max(moved, float(g.max()) if len(g) else 0.0)
     return out, moved
@@ -681,6 +765,80 @@ def _skin_y(mesh, cy, sgn, z, x):
     ix = np.clip(((V[ok, 0] - x[0]) / (x[1] - x[0])).round().astype(int), 0, len(x) - 1)
     np.maximum.at(s, (iz, ix), d[ok])
     return maximum_filter(grey_dilation(s, size=(3, 3)), size=(5, 5))
+
+
+def _plane_points(face_fn, step=1.0):
+    """(y, z) points on a grid inside a build123d face (the cap outline)."""
+    from build123d import Vector
+    f = face_fn()
+    bb = f.bounding_box()
+    ys = np.arange(bb.min.X, bb.max.X + step, step); zs = np.arange(bb.min.Y, bb.max.Y + step, step)
+    Y, Z = np.meshgrid(ys, zs)
+    P = np.c_[Y.ravel(), Z.ravel()]
+    ok = np.array([f.is_inside(Vector(a, b, 0)) for a, b in P])
+    return P[ok]
+
+
+def _flush_targets_shin():
+    kn, an = DRUMS["knee"], DRUMS["ankle_pitch"]
+    P = _plane_points(lambda: stadium(kn["yz"], an["yz"], CASE_R).faces()[0])
+    return {1.0: (L_X_LAT, P), -1.0: (L_X_MED, P)}
+
+
+def _flush_targets_thigh():
+    from build123d import Circle, Pos, RectangleRounded
+    y, z = DRUMS["knee"]["yz"]
+    zt = THIGH_CUT + 4.0
+    disc = _plane_points(lambda: (Pos(y, z) * Circle(CASE_R)).faces()[0])
+    med = _plane_points(lambda: (Pos(y, z) * Circle(CASE_R) + Pos(4.0, 0.5 * (z + zt)) * RectangleRounded(42.0, zt - z, 4.0)).clean().faces()[0])
+    return {1.0: (L_X_LAT, disc), -1.0: (L_X_MED, med)}
+
+
+FLUSH_TARGETS = dict(thigh=_flush_targets_thigh, shin=_flush_targets_shin)
+
+
+FLUSH_WALL, FLUSH_RAMP = 2.5, 14.0   # the outer band that moves whole (the 2.1 mm wall + margin) and the ramp inside it, mm
+
+
+def flush_field_x(shell_meshes, targets, cx, zr, dz=1.0):
+    """Leg flush caps: per side (medial -1, lateral +1) the skin's reach from x = cx along z (the 99th percentile of the
+    shells' vertices in each 1 mm slab, smoothed) and the x shift (mm, <= 0: inward only) that puts it on the cap plane
+    where the cap outline spans that z, faded out over about 2 GROW_SIGMA beyond it. One value per z: a (z, y) grid made
+    the curved side walls tear (2026-12-08)."""
+    from scipy.ndimage import gaussian_filter1d
+    z = np.arange(zr[0], zr[1] + dz, dz)
+    skins, shifts = [], []
+    for sgn in (-1.0, 1.0):
+        sk = np.zeros(len(z))
+        V = np.vstack([m.vertices for m in shell_meshes])
+        d = sgn * (V[:, 0] - cx); ok = d > 0
+        iz = np.clip(((V[ok, 2] - z[0]) / dz).round().astype(int), 0, len(z) - 1)
+        for k in np.unique(iz):
+            sk[k] = np.percentile(d[ok][iz == k], 99)
+        has = sk > 0
+        sk = np.interp(z, z[has], sk[has])
+        sk = gaussian_filter1d(sk, 3.0 / dz, mode="nearest")
+        xt, P = targets[sgn]
+        inside = (z >= P[:, 1].min()) & (z <= P[:, 1].max())
+        delta = np.where(inside, np.minimum(sgn * (xt - cx) - sk, 0.0), 0.0)
+        w = gaussian_filter1d(inside.astype(float), GROW_SIGMA[0] / dz, mode="nearest")
+        ext = gaussian_filter1d(delta, GROW_SIGMA[0] / dz, mode="nearest") / np.maximum(w, 1e-6)
+        shift = np.where(inside, delta, ext * np.clip(w / 0.5, 0.0, 1.0))
+        skins.append(sk); shifts.append(gaussian_filter1d(shift, 1.0 / dz, mode="nearest"))
+    return z, skins, shifts
+
+
+def apply_flush_x(mesh, cx, z, skins, shifts):
+    """Move each half of the shell along x by the shift at its z: the outer FLUSH_WALL mm below the skin whole, ramping to
+    nothing over FLUSH_RAMP mm further in (a monotonic map in x: nothing folds or tears)."""
+    out = mesh.copy()
+    V = out.vertices
+    for sgn, sk, sh in zip((-1.0, 1.0), skins, shifts):
+        d = sgn * (V[:, 0] - cx); side = d > 0
+        S = np.interp(V[side, 2], z, sk); D = np.interp(V[side, 2], z, sh)
+        t = np.clip((d[side] - (S - FLUSH_WALL - FLUSH_RAMP)) / FLUSH_RAMP, 0.0, 1.0)
+        V[side, 0] += sgn * D * t * t * (3.0 - 2.0 * t)
+    return out
 
 
 def apply_growth(mesh, c, z, th, field):
@@ -704,6 +862,16 @@ def drum_clear(key, side="R", pad=RUN):
     T = drum_T(key, side)
     c = trimesh.creation.cylinder(radius=CASE_R + pad, height=(FACE_Z - BACK_Z) + 2 * pad + 3.0, sections=96)
     c.apply_translation([0, 0, 0.5 * (FACE_Z + BACK_Z) + 1.5])
+    c.apply_transform(T)
+    return c
+
+
+def case_clear(key, side="R", pad=GAP):
+    """The drum's case grown by pad radially and past its back face only (a cutter): a flush cover's wall, drawn in to the
+    cap plane, must not reach past its cap into the case; the face side is left as it is."""
+    T = drum_T(key, side)
+    c = trimesh.creation.cylinder(radius=CASE_R + pad, height=(FACE_Z - BACK_Z) + pad, sections=96)
+    c.apply_translation([0, 0, 0.5 * (FACE_Z + BACK_Z - pad)])
     c.apply_transform(T)
     return c
 
@@ -894,9 +1062,13 @@ def build(out_dir=OUT):
     # connectors
     builders = [("R_hip_yaw_to_pitch_rs05", "R_yaw_link", hip_yaw_to_pitch, "Y: yaw hub (kept) into a U about the hip drum"),
                 ("R_hip_pitch_to_roll_rs05", "R_pitch_link", hip_pitch_to_roll, "Y: hip drum flange to the roll-servo arms (kept)"),
-                ("R_thigh_rs05", "R_roll_link", thigh, "H: roll-case cage (kept) on two knee-drum cheeks, knee idler pin boss"),
-                ("R_shin_rs05", "R_shin", shin, "H: knee flange + knee idler arm, ankle drum back disc + ring cheek"),
-                ("R_ankle_coupler_rs05", "R_ankle_pitch", ankle_coupler, "U: ankle flange + idler arm into the foot-roll grip (kept)"),
+                ] + ([("R_thigh_rs05", "R_roll_link", thigh_flush, "P1: roll-case cage (kept) on the knee's medial back-face cap"),
+                      ("R_shin_rs05", "R_shin", shin_flush, "P1, I: lateral plate on the knee flange and the ankle drum's back face"),
+                      ("R_ankle_coupler_rs05", "R_ankle_pitch", ankle_coupler_flush, "P1: medial ankle flange cap into the foot-roll grip (kept)")]
+                     if LEG_FLUSH else
+                     [("R_thigh_rs05", "R_roll_link", thigh, "H: roll-case cage (kept) on two knee-drum cheeks, knee idler pin boss"),
+                      ("R_shin_rs05", "R_shin", shin, "H: knee flange + knee idler arm, ankle drum back disc + ring cheek"),
+                      ("R_ankle_coupler_rs05", "R_ankle_pitch", ankle_coupler, "U: ankle flange + idler arm into the foot-roll grip (kept)")]) + [
                 ("R_shoulder_pitch_bracket_rs05", "torso", shoulder_bracket, "U: shoulder drum case cheeks and arc bar, foot to the chassis"),
                 ("R_shoulder_pitch_hub_rs05", "R_shoulder_pitch_link", shoulder_hub, "hub on the shoulder drum flange under the pitch-to-roll connector"),
                 ] + ([("R_upper_arm_elbow_rs05", "R_upper_arm", upper_arm_elbow, "U: yaw-horn region (kept) on webs to the elbow drum's back disc and ring cheek"),
@@ -929,8 +1101,10 @@ def build(out_dir=OUT):
     if ELBOW_RS05 and ELBOW_TWO_SIDED:
         xb_e = drum_T("elbow")[0, 3] - BACK_Z             # real back face (lateral): local -13.5 maps to +x here
         pins = [("R_elbow_idler_pin", "elbow", xb_e + 0.5, xb_e + EC + 1.5 + RUN + EP + 0.5, "R_upper_arm")]
-    for name, key, x0, x1, link in pins + [("R_knee_idler_pin", "knee", shin_in0 - 0.5, xb_k - 0.5, "R_roll_link"),
-                                    ("R_ankle_idler_pin", "ankle_pitch", shin_in0 - RUN - 4.0, xb_a - 0.5, "R_shin")]:
+    if not LEG_FLUSH:
+        pins += [("R_knee_idler_pin", "knee", shin_in0 - 0.5, xb_k - 0.5, "R_roll_link"),
+                 ("R_ankle_idler_pin", "ankle_pitch", shin_in0 - RUN - 4.0, xb_a - 0.5, "R_shin")]
+    for name, key, x0, x1, link in pins:
         m = pin(key, x0, x1)
         for s in ("R", "L"):
             mm = m if s == "R" else mirror_mesh(m)
@@ -946,20 +1120,22 @@ def build(out_dir=OUT):
         lift = spec[3] if len(spec) > 3 else 0.0
         olds = [src(n).apply_translation([0, 0, lift]) for n in names]
         needs = []
-        slim = ELBOW_SLIM and g in ("upper_arm", "forearm")
+        leg_flush = LEG_FLUSH and g in ("thigh", "shin")
+        slim = (ELBOW_SLIM and g in ("upper_arm", "forearm")) or leg_flush
+        xl, xm = ((L_X_LAT - PLATE_T, L_X_MED + PLATE_T) if leg_flush else (E_X_LAT - EC, E_X_MED + EP))
+        cy = LEG_SEAM_Y if leg_flush else c[1]   # stretch front and back from the covers' seam (y 4 moved a front strip into the back)
         for k in keys:
             mesh = new_meshes[f"{k}:R"]
             if slim and k.startswith("drum:"):
                 needs.append((mesh, ELBOW_GAP + WALL))
             elif slim:                    # the back cheek and the output plate are the wall: their outer faces are the skin
-                needs.append((mesh, lambda P: np.where((P[:, 0] > E_X_LAT - EC - 0.05) | (P[:, 0] < E_X_MED + EP + 0.05),
-                                                       0.0, GAP + WALL)))
+                needs.append((mesh, lambda P, xl=xl, xm=xm: np.where((P[:, 0] > xl - 0.05) | (P[:, 0] < xm + 0.05), 0.0, GAP + WALL)))
             else:
                 needs.append(mesh)
         lo = min(m.bounds[0][2] for m in olds); hi = max(m.bounds[1][2] for m in olds)
         if slim:                   # front-to-back only: the arm keeps today's width
             x0 = min(m.bounds[0][0] for m in olds); x1 = max(m.bounds[1][0] for m in olds)
-            z, th, fy, gmax = grow_field_y(olds, needs, c[1], (lo - 2, hi + 2), (x0 - 2, x1 + 2))
+            z, th, fy, gmax = grow_field_y(olds, needs, cy, (lo - 2, hi + 2), (x0 - 2, x1 + 2))
             field = fy
         else:
             z, th, field, gmax = grow_field(olds, needs, c, (lo - 2, hi + 2))
@@ -967,8 +1143,15 @@ def build(out_dir=OUT):
             zmax = spec[4]
             fade = np.clip((zmax - z) / 8.0, 0.0, 1.0)[:, None]
             field = [f * fade for f in field] if slim else field * fade
+        if leg_flush:              # draw the shells onto the two cap planes
+            fz, fsk, fx = flush_field_x(olds, FLUSH_TARGETS[g](), LEG_C, (lo - 2, hi + 2))
+            report.setdefault("flush", {})[g] = dict(lateral_mm=[round(float(fx[1].min()), 1), round(float(fx[1].max()), 1)],
+                                                    medial_mm=[round(float(fx[0].min()), 1), round(float(fx[0].max()), 1)])
         for n, om in zip(names, olds):
-            gm, applied = apply_growth_y(om, c[1], z, th, field) if slim else apply_growth(om, c, z, th, field)
+            gm, applied = (apply_growth_y(om, cy, z, th, field, band=4.0 if leg_flush else None) if slim
+                           else apply_growth(om, c, z, th, field))
+            if leg_flush:
+                gm = apply_flush_x(gm, LEG_C, fz, fsk, fx)
             new_meshes[f"shell:{n}"] = gm
             new_meshes[f"shell:L{n[1:]}"] = mirror_mesh(gm)
             for s in ("R", "L"):
@@ -1004,7 +1187,9 @@ def build(out_dir=OUT):
     report["shells"]["hip"] = dict(sleeve_r_mm=[CASE_R + RUN, CASE_R + RUN + WALL], rim_above_z=CHEEK_RIM_Z,
                                    volume_mm3=round(float(abs(hc.volume)), 0))
 
-    # cuts
+    # cuts (a swept tool is built once per side and reused; the flush leg made the loop pass memguard's 24 GB)
+    import gc
+    tool_cache = {}
     for name, cutters in CUTS.items():
         for s in ("R", "L") if name.startswith("R_") else ("",):
             n = name if s in ("R", "") else "L" + name[1:]
@@ -1012,8 +1197,13 @@ def build(out_dir=OUT):
             tools = []
             for c in cutters:
                 kind, *rest = c.split(":")
+                if kind in ("hipsweep", "invsweep", "sweep") and (c, s) in tool_cache:
+                    tools.append(tool_cache[(c, s)])
+                    continue
                 if kind == "clear":
                     tools.append(drum_clear(rest[0], rest[1] if len(rest) > 1 else (s or "R")))
+                elif kind == "case":
+                    tools.append(case_clear(rest[0], s or "R"))
                 elif kind == "tight":         # a static neighbour on the same link: 0.3 mm relief on its inside
                     tools.append(drum_clear(rest[0], rest[1] if len(rest) > 1 else (s or "R"), pad=0.3))
                 elif kind in ("sweep_kept", "invsweep_kept"):
@@ -1030,6 +1220,11 @@ def build(out_dir=OUT):
                     m = new_meshes[key].copy()
                     m.vertices += m.vertex_normals * RUN
                     tools.append(m)
+                elif kind == "seat":          # a cap on the same link that the shell seats on: grown by SEAT
+                    nm = rest[0] if s != "L" else ("L" + rest[0][1:] if rest[0].startswith("R_") else rest[0])
+                    m = new_meshes[f"R{nm[1:]}:{'L' if nm.startswith('L_') else 'R'}"].copy()
+                    m.vertices += m.vertex_normals * SEAT
+                    tools.append(m)
                 elif kind == "kept":          # a kept neighbour (same link), grown by RUN
                     m = src(rest[0]).copy()
                     m.vertices += m.vertex_normals * RUN
@@ -1041,6 +1236,9 @@ def build(out_dir=OUT):
                 elif kind == "invsweep":      # the neighbour on the parent link, seen from this part's link
                     sw = swept(new_meshes.get(f"shell:{rest[0]}") or new_meshes[f"{rest[0]}:R"], rest[1], sign=-1.0)
                     tools.append(sw if s != "L" else mirror_mesh(sw))
+            for c, t in zip(cutters, tools):
+                if c.split(":")[0] in ("hipsweep", "invsweep", "sweep"):
+                    tool_cache[(c, s)] = t
             v0 = abs(base.volume)
             res = KS.to_manifold(base)
             for t in tools:
@@ -1062,6 +1260,9 @@ def build(out_dir=OUT):
             remove.add(n)
             report.setdefault("cuts", {})[n] = dict(removed_mm3=round(v0 - abs(mm.volume), 1), cutters=cutters)
             print(f"  cut {n}: {v0 - abs(mm.volume):.0f} mm3 removed", flush=True)
+            del res, tools
+            gc.collect()
+    tool_cache.clear()
 
     # assemble the variant manifest
     out = copy.deepcopy(man)
@@ -1096,7 +1297,7 @@ def build(out_dir=OUT):
             j["origin_world_mm"] = [j["origin_world_mm"][0], j["origin_world_mm"][1], j["origin_world_mm"][2] + SHOULDER_RAISE]
     out["rs05_body"] = dict(builder="robot/body/rs05/rs05_body.py", source=str(SOURCE.relative_to(ROOT)),
                             source_sha256=hashlib.sha256(SOURCE.read_bytes()).hexdigest(), drums=DRUMS,
-                            shoulder_raise_mm=SHOULDER_RAISE, elbow_motor=ELBOW_MOTOR, elbow_slim=ELBOW_SLIM, removed=sorted(remove), report=report)
+                            shoulder_raise_mm=SHOULDER_RAISE, elbow_motor=ELBOW_MOTOR, elbow_slim=ELBOW_SLIM, leg_flush=LEG_FLUSH, removed=sorted(remove), report=report)
     out["study_id"] = "ape0-rs05-body"
     f = out_dir / "assembly-parts-rs05.json"
     f.write_text(json.dumps(out, indent=1))
@@ -1120,12 +1321,39 @@ def views(out_dir=OUT):
     right = r"^L_|^upper__L|lower__L"
     jobs = dict(body=(None, "[[0,0,0.25],1.25]", 560), leg=(right, "[[0.04,0,0.17],0.62]", 600),
                 **(dict(arm=(right, "[[0.11,0,0.25],0.6]", 480)) if ELBOW_RS05 else {}))
+    base = None                    # the flush leg: the RS05 body's leg (flange plates and today's width) as the middle row
+    if LEG_FLUSH and (OUT / "assembly-parts-rs05.json").exists() and out_dir != OUT:
+        base = json.loads((OUT / "assembly-parts-rs05.json").read_text())
+        jobs["knee"] = (right, "[[0.053,0,0.125],0.32]", 600)
     for name, (excl, focus, size) in jobs.items():
-        a = V.render(today, rd / f"today-{name}.png", None, "solid", focus, {}, size, excl)
-        b = V.render(rs, rd / f"rs05-{name}.png", None, "solid", focus, {}, size, excl)
-        A, B = Image.open(a), Image.open(b)
-        C = Image.new("RGB", (A.width, A.height * 2), "white"); C.paste(A, (0, 0)); C.paste(B, (0, A.height))
+        rows = [V.render(today, rd / f"today-{name}.png", None, "solid", focus, {}, size, excl)]
+        if base is not None and name in ("leg", "knee"):
+            rows.append(V.render(base, rd / f"base-{name}.png", None, "solid", focus, {}, size, excl))
+        rows.append(V.render(rs, rd / f"rs05-{name}.png", None, "solid", focus, {}, size, excl))
+        ims = [Image.open(p) for p in rows]
+        C = Image.new("RGB", (ims[0].width, ims[0].height * len(ims)), "white")
+        for i, im in enumerate(ims):
+            C.paste(im, (0, i * im.height))
         C.save(rd / f"compare-{name}.png")
+    if base is not None:           # the right leg's outline (every leg part, standing) within one case radius of each joint axis
+        LEG_LINKS = {"R_yaw_link", "R_pitch_link", "R_roll_link", "R_shin", "R_ankle_pitch", "R_foot"}
+
+        def outline(man, zc):
+            P = []
+            for p in man["parts"]:
+                if not p.get("mesh") or p["role"] in V.SKIP_ROLES or p.get("owning_link") not in LEG_LINKS:
+                    continue
+                v = V.load(p).vertices
+                v = v[(np.abs(v[:, 2] - zc) <= CASE_R) & (v[:, 0] > 0)]
+                if len(v):
+                    P.append(v)
+            P = np.vstack(P)
+            return dict(width_mm=round(float(np.ptp(P[:, 0])), 1), depth_mm=round(float(np.ptp(P[:, 1])), 1),
+                        x_mm=[round(float(P[:, 0].min()), 1), round(float(P[:, 0].max()), 1)])
+        widths = {k: {n: outline(m, DRUMS[k]["yz"][1]) for n, m in (("today", today), ("rs05", base), ("flush", rs))}
+                  for k in ("knee", "ankle_pitch")}
+        (rd / "leg-widths.json").write_text(json.dumps(widths, indent=1))
+        print("leg outline:", widths)
     V.PLAIN = False
     poses = [dict(R_hip_pitch=-85.0), dict(R_knee=95.0), dict(R_ankle_pitch=25.0, R_ankle_roll=20.0), dict(R_ankle_pitch=-25.0, R_ankle_roll=-20.0)]
     imgs = [Image.open(V.render(rs, rd / f"pose-{i}.png", None, "clear", "[[0.04,0,0.17],0.62]", pz, 420, right)) for i, pz in enumerate(poses)]
