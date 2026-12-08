@@ -342,7 +342,7 @@ NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium
          "D2": "fork socket: D1 + medial horseshoe collar", "D3": "single column behind the horn screws + cup",
          "D4": "twin blades: two flat side-plane plates, collar to skirt",
          "E1": "medial Y plate (C1's form): tangent hull of hub and two ears",
-         "E2": "E1 with deeper arms (ears r 8, arms 5 mm)"}
+         "E2": "E1 with deeper arms (ears r 7, arms 5 mm)"}
 
 
 # ---------------------------------------------------------------------------------------------- measurements

@@ -1040,12 +1040,12 @@
   "outside_hull": {
    "p95_mm": 4.8,
    "max_mm": 8.1,
-   "area_out_pct": 59.4
+   "area_out_pct": 59.6
   },
   "clearance": {
    "ankle": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.46
+    "min_mm": 1.45
    },
    "foot_roll": {
     "kind": "swept over its roll range -20..20 deg",
@@ -1143,7 +1143,7 @@
  "E2": {
   "option": "E2",
   "pair": "ankle RS05 output -> foot-roll C047 horn + idler",
-  "name": "E1 with deeper arms (ears r 8, arms 5 mm)",
+  "name": "E1 with deeper arms (ears r 7, arms 5 mm)",
   "mass_g": {
    "PAHT-CF": 13.0,
    "PETG-CF": 15.3
@@ -1157,16 +1157,16 @@
   "outside_hull": {
    "p95_mm": 6.1,
    "max_mm": 10.5,
-   "area_out_pct": 62.9
+   "area_out_pct": 63.3
   },
   "clearance": {
    "ankle": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.46
+    "min_mm": 1.45
    },
    "foot_roll": {
     "kind": "swept over its roll range -20..20 deg",
-    "min_mm": 1.14
+    "min_mm": 1.15
    }
   },
   "screws": [

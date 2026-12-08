@@ -194,7 +194,7 @@ the collar's underside to the elbow skirt: the short arm of a 2.5 mm ball-end ke
 | D3 | single column behind the horn screws + cup | 26.2 / 30.8 | 0.0 / 4.3 | 5.0 | elbow 0; shoulder yaw 2.88 | 8 M3 |
 | D4 | twin blades: two flat side-plane plates, collar to skirt | 28.8 / 34.0 | 0.0 / 4.3 | 5.0 | elbow 0; shoulder yaw 2.26 | 8 M3 |
 | E1 | medial Y plate (C1's form): tangent hull of hub and two ears | 10.2 / 12.1 | 3.2 / 0.0 | 8.1 | ankle 1.46; foot roll 2.0 | 8 M3, 6 M4 |
-| E2 | E1 with deeper arms (ears r 8, arms 5 mm) | 13.0 / 15.3 | 3.3 / 0.0 | 10.5 | ankle 1.46; foot roll 1.14 | 8 M3, 6 M4 |
+| E2 | E1 with deeper arms (ears r 7, arms 5 mm) | 13.0 / 15.3 | 3.3 / 0.0 | 10.5 | ankle 1.46; foot roll 1.14 | 8 M3, 6 M4 |
 
 FEM (owner 2026-12-08: "run simulations and FEM to decide which shapes work the best"): `patterns_fem.py` ->
 `patterns-fem.json`. Voxel tets at 0.5 mm straight from each part's distance field (every option meshed alike); held on
