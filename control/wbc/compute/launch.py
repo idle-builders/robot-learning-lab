@@ -616,8 +616,9 @@ def _foot_plan(sole, smoke):
         eval_segments=['quick-crouch-0.27s', 'knuckle-drop-0.45s'] if smoke else [n for n in _VAL_SEGS if not n.startswith('window-')],
         eval_worlds=4 if smoke else 16, extra_files={feet: FOOT_SOLES[sole], _FOOT_STRESS_TAPE: f'{FOOT_WORK}/stress/motions/agility-tape.npz',
             str(Path(_FOOT_STRESS_TAPE).parent / 'motions.json'): f'{FOOT_WORK}/stress/motions/motions.json'},
-        timeouts_s=dict(bootstrap=1200, benchmark=900, evaluate=600 if smoke else 2400), hard_deadline_s=1500 if smoke else 6900,
-        provider_policy=dict(executionTimeout=1_800_000 if smoke else 7_200_000, ttl=14_400_000))
+        # The worker starts a stage only with its timeout plus reserve_s left: the 1,200 s bootstrap needs 1,500 s.
+        timeouts_s=dict(bootstrap=1200, benchmark=900, evaluate=600 if smoke else 1800), hard_deadline_s=3300 if smoke else 7000,
+        provider_policy=dict(executionTimeout=3_600_000 if smoke else 7_200_000, ttl=14_400_000))
     if smoke:
         return dict(plan, question='Does the sole variant build and stand on the worker, and do the per-foot contact logs read '
             'sensibly (both feet carrying the weight, centre of pressure under the sole), before the paired evaluation?',
@@ -625,7 +626,7 @@ def _foot_plan(sole, smoke):
             cheaper_check='Local: the variant compiles from the sole mesh with today\'s ankle frames, the sole bottom on the '
                 'ground plane (z -21 mm in the foot frame, as today), mass unchanged; its flat-ground contacts cover 96% of the '
                 'footprint (today 91-97%). No physics runs on the laptop.',
-            value='A 30 min bounded check of new evaluation code on two short motions and one hop, so the 2 GPU-h paired job '
+            value='A bounded check (60 min cap, about 20 min expected) of new evaluation code on two short motions and one hop, so the 2 GPU-h paired job '
                 'does not fail on setup.')
     return dict(plan, question='Does the redesigned TPU sole hold APE0 through the motions at least as well as today\'s foot, '
         'under the same controller: slip, planted-foot lift, centre-of-pressure margin, falls, FSR site loads, landing peaks?',
