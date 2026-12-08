@@ -246,7 +246,7 @@ parts:
         (0.07 mm from the core''s seam wall at standing); the boss is on the piece''s own link (no relative motion)'
   fem:
     _doc: 'Body shell held only at its mount bosses (support: the bore and countersink faces of its pressed steel sleeves, which the M3 screws clamp to the frame); load: a skin push on a 20 mm patch (the cap of a sphere 30 mm outside the skin that reaches the outer skin only) at the outboard cheek skin [81.43, 5.09, 253.0], skin normal [1.0, 0.0, -0.02], along the inward normal: a fall or a hand push lands there. Magnitudes as the thigh shells: the robot''s weight 25.7 N (body manifest 2.62 kg) and 5 x that, 128 N, as the static stand-in of a fall onto a hard floor (assumption: no measured impact data; dynamics and contact stiffness not modelled). Closed mesh by method (M-kfjnn7): the fem check meshes the closed mesh.'
-    mesh_h_mm: 1.0
+    mesh_h_mm: 1.1   # designer 2026-12-08 (T-zqs8fr): at h 1.0 gmsh could not fill this surface within 300 s on any rung; h 1.1 fills and solves (p99 strength ratio 3.33 at fall 5x body weight; mirror L at h 1.0 reads 3.11)
     origin_mm: load_centroid
     supports:
       posts:
@@ -471,7 +471,7 @@ parts:
       doc: 'the cradle keeps CORE_GAP 0.3 from the core''s seam walls (pelvis_cradle.py core_tools)'
   fem:
     _doc: 'Body shell held only at its mount bosses (support: the bore and countersink faces of its pressed steel sleeves, which the M3 screws clamp to the frame); load: a skin push on a 20 mm patch (the cap of a sphere 30 mm outside the skin that reaches the outer skin only) at the front of the core (belly) [0.46, -50.5, 315.57], skin normal [0.0, -1.0, 0.0], along the inward normal: a fall or a hand push lands there. Magnitudes as the thigh shells: the robot''s weight 25.7 N (body manifest 2.62 kg) and 5 x that, 128 N, as the static stand-in of a fall onto a hard floor (assumption: no measured impact data; dynamics and contact stiffness not modelled). Closed mesh by method (M-kfjnn7): the fem check meshes the closed mesh.'
-    mesh_h_mm: 1.0
+    mesh_h_mm: 1.4   # designer 2026-12-08 (T-zqs8fr): at h 1.0 gmsh could not fill the core surface within 300 s on any rung; h 1.4 fills and solves (p99 strength ratio 10.37 at fall 5x body weight; h 1.8 within 2 %)
     origin_mm: load_centroid
     supports:
       posts:
@@ -603,7 +603,7 @@ parts:
       doc: 'as upper__cowl_M2_nut_0 (mirror)'
   fem:
     _doc: 'Body shell held only at its mount bosses (support: the bore and countersink faces of its pressed steel sleeves, which the M3 screws clamp to the frame); load: a skin push on a 20 mm patch (the cap of a sphere 30 mm outside the skin that reaches the outer skin only) at the back of the core (the seat a backward fall lands on) [-0.17, 60.69, 317.56], skin normal [0.0, 1.0, -0.06], along the inward normal: a fall or a hand push lands there. Magnitudes as the thigh shells: the robot''s weight 25.7 N (body manifest 2.62 kg) and 5 x that, 128 N, as the static stand-in of a fall onto a hard floor (assumption: no measured impact data; dynamics and contact stiffness not modelled). Closed mesh by method (M-kfjnn7): the fem check meshes the closed mesh.'
-    mesh_h_mm: 1.0
+    mesh_h_mm: 1.4   # designer 2026-12-08 (T-zqs8fr): at h 1.0 gmsh could not fill the core surface within 300 s on any rung; h 1.4 fills and solves (p99 strength ratio 10.00 at fall 5x body weight; h 1.8 within 2 %)
     origin_mm: load_centroid
     supports:
       posts:
