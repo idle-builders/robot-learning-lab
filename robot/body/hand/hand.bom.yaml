@@ -8,6 +8,27 @@ schema: cove50-body-definition/1
 definition: hand
 owner: hand session (Idle T-zv3tby)
 doc: The APE0 hand, concept B of robot/body/hand/concepts.py, detailed in robot/body/hand/hand.py.
+study:
+  study_id: ape0-hand
+  title: Hand · one servo, two fingers and a thumb on a tendon
+  workspace: Body
+  scope: {definitions: [hand]}
+  summary: 'The new hand (owner chose concept B, M-w37qdv; candidate accepted, M-p5af5j): a round paw-end palm in two printed pieces,
+    two fingers (20 + 13 mm) and an opposing thumb (10 + 7.5 mm) on steel dowels with torsion-spring return, closed by one Feetech STS3032
+    in the forearm through a Dyneema line and an equal-arm whiffletree (thumb T/2, each finger T/4). 33.5 g printed per hand.'
+  maturity: 'CAD with the shared checks (print rules, press, screws, assembly, library-pose clearance, FEM). The servo has no mount yet:
+    its cradle in forearm stage 4 is T-5vttqm. Not printed, not loaded, robot model not updated.'
+  measurements: 'Print, press, bed, overhang, walls and small-feature checks: 0 findings. FEM (hand load envelope M-s8gt2p, fingertip
+    jam 20 N, whiffletree at 88 N servo stall), PAHT-CF, lowest p99 strength ratios: whiffletree 4.34, thumb tip 6.6, finger tips
+    8.3-8.4, thumb base 11.6, palm parts above 45, finger bases above 100. Line taken up open to fist: 10.4 mm per finger, 7.9 mm for the
+    thumb; the tilted whiffletree clears the deck by 0.36 mm at full fist.'
+  limitations: 'Clearance: 39 pairs overlap at the overhead arm corner (shoulder pitch +150, roll -12.5, yaw -70, elbow 95) that the owner
+    gave to the controller (worst 419 mm3, palm against the head computer). The thumb tip and the finger knuckles pass through windows
+    in the back of the paw while closing. The old geared gripper is still built upstream and removed by compose (T-jdnefg).'
+  cad:
+    label: Hand with the forearm
+    show_shells: true
+    motion_note: R/L_hand_close drives every finger joint; the sliders are inspection commands over the declared ranges.
 generators:
 - id: hand
   command:
