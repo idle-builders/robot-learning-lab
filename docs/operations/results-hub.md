@@ -102,7 +102,9 @@ files/design/<study>/<version>/<file>    GLB models (gltfpack web copies) and pa
 files/videos/<result>/<clip>.mp4         one clip per current run, copied inside object storage from the private archive
 ```
 
-Every `publish`, `upload` and every commit or merge on `main` (`.githooks/post-commit`, `post-merge`) updates it in the background (`web_export.py --refresh`, log in `.cache/web-export/refresh.log`): it uploads only `files/` keys that are new (a key names one study version or clip, so it never changes), mirrors `site/`, then deletes keys nothing refers to. Refreshes run one at a time and requests that arrive meanwhile are folded into one follow-up run. Only the main checkout on its own `data/results.sqlite` updates it: the export mirrors one database and deletes every key that database does not name, so a worktree (a preview database or a `data/` folder of its own) is refused. Set `LAB_WEB_REFRESH=0` to skip it, for example during a batch of publishes, and refresh once by hand from the main checkout:
+Publishing or uploading clips in the main checkout and committing or merging on `main` (`.githooks/post-commit`, `post-merge`) refreshes the remote view in the background. `web_export.py --refresh` uploads only new `files/` keys because each names an immutable study version or clip. It then mirrors `site/` and deletes keys the index no longer references. Refreshes run one at a time and requests that arrive meanwhile are folded into one follow-up run. The log is in `.cache/web-export/refresh.log`.
+
+The export requires the main checkout's existing `data/results.sqlite`. It refuses linked worktrees, alternate databases and a missing or redirected default database. Set `LAB_WEB_REFRESH=0` during a batch of publishes to skip background refreshes, then refresh once by hand from the main checkout:
 
 ```sh
 .venv/bin/python infra/dashboard/web_export.py --upload

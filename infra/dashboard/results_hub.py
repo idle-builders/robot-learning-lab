@@ -1233,8 +1233,11 @@ def remote_view_source() -> str | None:
     publish in the hand worktree deleted 101 keys)."""
     if not (ROOT / ".git").is_dir():
         return "not the main checkout (a linked worktree)"
-    if DB.resolve() != MAIN_DB.resolve():
-        return f"not main's database ({DB})"
+    source = DB.resolve()
+    if source != MAIN_DB:
+        return f"not main's database ({source})"
+    if not MAIN_DB.is_file():
+        return f"main's database is missing ({MAIN_DB})"
     return None
 
 
