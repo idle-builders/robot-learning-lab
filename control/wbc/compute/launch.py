@@ -613,6 +613,7 @@ def _foot_plan(sole, smoke):
     if not smoke:
         runs.append(dict(name='baseline-repeat', args=pinned))
     plan = dict(PILOTS['t1-tier3-validation-20261108'], idle_task=None, eval_runs=runs, eval_modes=['teacher'],
+        eval_motion='control/wbc/motions/eval/agility-tape.npz', eval_source='.cache/work/wbc-validation/motions',
         eval_segments=['quick-crouch-0.27s', 'knuckle-drop-0.45s'] if smoke else [n for n in _VAL_SEGS if not n.startswith('window-')],
         eval_worlds=4 if smoke else 16, extra_files={feet: FOOT_SOLES[sole], _FOOT_STRESS_TAPE: f'{FOOT_WORK}/stress/motions/agility-tape.npz',
             str(Path(_FOOT_STRESS_TAPE).parent / 'motions.json'): f'{FOOT_WORK}/stress/motions/motions.json'},

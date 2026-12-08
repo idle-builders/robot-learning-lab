@@ -22,6 +22,7 @@ MEASURES = {  # name: (extractor, unit, lower is better)
     'CoP margin min': (lambda r: r['cop_margin_mm']['min'], 'mm', False),
     'CoP margin p5': (lambda r: r['cop_margin_mm']['p5'], 'mm', False),
     'CoP margin p50': (lambda r: r['cop_margin_mm']['p50'], 'mm', False),
+    'CoP on the edge, share of supporting frames': (lambda r: r['edge_share'], '', True),
     'friction use p95': (lambda r: r['friction_use']['p95'], 'Ft/Fn', True),
     'friction use max': (lambda r: r['friction_use']['max'], 'Ft/Fn', True),
     'peak force one foot, median world': (lambda r: r['peak_force_n']['one_foot_median_world'], 'N', True),

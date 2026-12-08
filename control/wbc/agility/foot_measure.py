@@ -14,14 +14,17 @@ lowest height (the foot-contact band of reward set v3); 'loaded' frames carry mo
 - planted-foot lift: the foot origin's peak height above its own 5th-percentile height on planted frames (mm; median
   world, as the target's "planted contact" measure, reference 5 mm, lower is better);
 - centre-of-pressure margin: signed distance from the centre of pressure (from the net ground wrench, in the foot
-  frame) to the edge of that arm's footprint (mm, min and p5 over loaded frames); an edge event is a planted interval
-  with the margin under 2 mm for two control frames or more;
+  frame) to the edge of that arm's footprint (mm, min and p5 over supporting frames, those carrying more than 20% of
+  the weight: at touchdown and lift-off a lightly loaded foot stands on one or two contact points and its centre of
+  pressure sits on the edge by construction); an edge event is a planted interval with the margin under 2 mm on two
+  or more supporting control frames, and the edge share is the share of supporting frames with the margin under 2 mm
+  (a rigid sole tilted by a degree already stands on its edge);
 - friction use: tangential over normal ground force on loaded frames (p95 and max; the cone is 0.8);
 - landing peaks: the largest normal force of one foot and of both feet over every 2 ms substep (N);
 - FSR site loads, a MODEL: the simulation treats the sole as rigid and does not resolve pressure inside it. The load
   at each FSR 402 site is the pressure of a rigid sole on an elastic floor that carries no tension (a plane through the
-  measured normal force and centre of pressure, cut at zero, over the arm's footprint) times the 10 mm actuator disc;
-  'unloaded share' is the share of loaded frames on which a site reads zero;
+  measured normal force and centre of pressure, cut at zero, over the arm's footprint) times the 10 mm actuator disc,
+  on supporting frames; 'unloaded share' is the share of supporting frames on which a site reads zero;
 - falls: worlds reaching a native fall condition (anchor height or orientation, end effector height).
 Leg and arm joint RMS error ride along to show whether the foot changed the tracking.
 """
@@ -35,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[3]
 DT = .02
 BAND = .005
 WEIGHT_SHARE = .05
+SUPPORT_SHARE = .2  # margin, edge events and FSR loads: frames where the foot carries real load, not touchdown or lift-off
 EDGE_MM, EDGE_FRAMES = 2.0, 2
 MU = .8
 ARMS = ('baseline', 'sole', 'baseline-repeat', 'baseline-stress', 'sole-stress')
@@ -137,6 +141,7 @@ def measure_trace(t, prints, weight_n, legs, arms):
     ref_z = t['ref_end_z'][:T, :, :2]
     planted = ref_z <= ref_z.min(0, keepdims=True) + BAND
     loaded = Fn > WEIGHT_SHARE * weight_n
+    support = Fn > SUPPORT_SHARE * weight_n
     held = planted & loaded
     z = pos[..., 2]
     lift = z - np.percentile(z, 5, axis=0, keepdims=True)
@@ -152,16 +157,18 @@ def measure_trace(t, prints, weight_n, legs, arms):
             for a, b in runs(m):
                 slide = float(slip_speed[a:b, w, f].sum() * DT)
                 worst_slide = max(worst_slide, slide)
+                sup = support[a:b, w, f]
                 mg = prints[f].margin(cop_foot[a:b, w, f])
-                if np.any(np.convolve(mg < EDGE_MM / 1000, np.ones(EDGE_FRAMES), 'valid') >= EDGE_FRAMES):
+                if np.any(np.convolve((mg < EDGE_MM / 1000) & sup, np.ones(EDGE_FRAMES), 'valid') >= EDGE_FRAMES):
                     edge_events += 1
             if planted[:, w, f].any():
                 worst_lift = max(worst_lift, float(lift[planted[:, w, f], w, f].max()))
-            L = loaded[:, w, f]
+            L, S = loaded[:, w, f], support[:, w, f]
             if L.any():
-                margins.append(prints[f].margin(cop_foot[L, w, f]))
                 use.append(Ft[L, w, f] / Fn[L, w, f])
-                site, conv = prints[f].site_force(Fn[L, w, f], cop_foot[L, w, f])
+            if S.any():
+                margins.append(prints[f].margin(cop_foot[S, w, f]))
+                site, conv = prints[f].site_force(Fn[S, w, f], cop_foot[S, w, f])
                 nonconv += int((~conv).sum())
                 for k, vk in site.items():
                     fsr[k].append(vk)
@@ -177,6 +184,7 @@ def measure_trace(t, prints, weight_n, legs, arms):
         planted_lift_mm=dict(median_world=float(np.median(world_lift)) * 1000, worst_world=float(np.max(world_lift)) * 1000,
             worlds_over_5mm=int(np.sum(np.array(world_lift) > .005))),
         cop_margin_mm=dict(min=pct(margins * 1000, 0), p5=pct(margins * 1000, 5), p50=pct(margins * 1000, 50)),
+        edge_share=float((margins * 1000 < EDGE_MM).mean()) if len(margins) else None,
         edge_events=edge_events,
         friction_use=dict(p95=pct(use, 95), max=pct(use, 100), frames_over_0_7=int((use > .7).sum()), loaded_frames=int(len(use))),
         peak_force_n=dict(one_foot_median_world=float(np.median(sub.max(axis=(0, 2, 3)))), one_foot_max=float(sub.max()),
