@@ -92,7 +92,118 @@ and the shell's cells. PAHT-CF solved; PETG-CF scaled by its whole-body ratios.
   connector, and the ankle coupler is two bodies as built (the foot boot's roll sweep cuts its bridge, in the RS05
   body too), so it has no FEM yet.
 
-## 3. Patterns
+## 3. Structures between two actuators (the plan, written before the designs; T-sy4b26)
+
+The servo kit's connectors (rendered side by side, 2026-12-08) get their calm look from a few habits: a round hub
+concentric with each output, a lobe of material around each sleeve, an arc bar concentric with the axis it turns about,
+and, where the link runs between two joints, one lofted tube whose section changes smoothly from the round collar of one
+actuator to the clevis of the next (the upper-arm yaw-to-elbow connector). No straight walls meeting at corners, no
+stacked blocks.
+
+### What a printed part can hold on to
+
+| Actuator | Terminals (from the maker STEP) | What the part does there |
+|---|---|---|
+| RS05 output | 6 x M4 on dia 24, 3 dowels | a **hub**: a disc on the flange (driven link) |
+| RS05 front ring | 8 x M3 on dia 41.5, in the output's plane | a **collar**: an annulus round the output (parent link) |
+| RS05 back face | 4 x M3 on dia 38.5 | a **back disc** (parent link) |
+| STS3250 horn / idler | 4 x M3 on dia 14 each, on the two output faces | a **U** on horn and idler (the servo kit) |
+| STS3250 case | 4 x M2 on each output face, beside the horn and idler | an **H** cheek on the case faces |
+
+The RS05's round side carries no terminal: the 8 radial holes 3 mm behind the ring are the housing's closing screws
+(unthreaded, not in the drawing). So every screwed contact with an RS05 is a disc or annulus normal to its axis, and the
+drum's side can be hugged by a skirt but not screwed to. That answers the owner's "attach to the body" for the knee: the
+thigh can wrap the drum, while its screws stay on the faces.
+
+Grips on one RS05, each a surface of revolution about the drum's axis:
+
+- **Hub**: the driven link on the output. Radius about 17 (M4 circle 12 + sleeve + wall), clear of the ring screw heads
+  (r 18-23.5) by 1 mm. Ring screws under a driven arm are reached by turning the joint.
+- **Cup**: the back disc plus a skirt along the drum. The skirt turns the disc from a plate that bends in a side fall into
+  a shell (the shell walls tripled the flush cap's side-fall ratio).
+- **Collar**: the ring annulus plus a skirt backward along the drum.
+- **Socket**: back disc and ring collar joined by a skirt over part of the drum: the RS05's U, two-sided in one part. The
+  drum slides in sideways, so the skirt spans at most 180 deg and the ring annulus is a horseshoe open on that side; it
+  keeps the 3 ring screws opposite the opening (with the 4 back screws, 7 M3).
+- A driven link may also carry a **hood** about the drum's axis (a skirt of revolution 1.5 mm off the case) to stiffen
+  its hub without a second terminal.
+
+### What makes a printed connector calm and robust
+
+- **Load path.** Torque is not the design load (section 2); the side fall and the landing force across a plate are. The
+  connector turns them from bending of a plate into stress in a section: a cup, a channel, a tube. Depth, not thickness.
+- **One continuous body.** A grip at each actuator and one bone between them, the bone's section changing smoothly
+  (tapered, lofted) from one grip to the other, blended into the grips with large radii (3-6 mm). Shapes from few
+  parameters: discs, round cones, arcs about the axes, and smooth blends between them.
+- **Surfaces of revolution next to a moving neighbour** (hub, hood, the arc of a Y about the next joint's axis).
+- **Print.** One print direction per part; supports are allowed (owner 2026-11-30) but a part whose screw faces lie in
+  one plane can print with them on the bed. Walls at least 2 lines, no slit under 1 mm, no knife edge.
+- **Screws.** Every screw on a straight driver path along its axis from outside, or reached by turning the joint;
+  sleeves pressed from the head side onto a flat counter face. Each pattern lists each screw's free driver length.
+- **Space (owner 2026-12-08: the RS05 is bulky; the body has to fit in nearly the same shell).** An RS05 is 44 mm long
+  plus 3 mm of dowels. A grip on a face adds its plate (4 mm) on that side, the output side another 1.5 mm run. So:
+  - one plate per face: the case is held on its back face and the output side carries only the driven hub (joint
+    44 + 4 + 4.5 = 52.5 mm, the dowels inside the hub). A ring collar beside the output makes the hub stack outside
+    it (about +6 mm) or shrink to r 16 inside its bore;
+  - **the case side wraps, the output side hubs.** The link that holds the case may hug the drum with a skirt (they do
+    not move against each other); the driven link takes the hub and leaves in the sector the case's link leaves free;
+  - a skirt costs 2.8 mm radially (0.4 gap + 2.4 wall), no more than the shell's own gap + wall, so where a skirt
+    is, it should be the shell's skin (the flush cap P1 grown into a cup);
+  - bones run in the gaps between actuators or in a face's own plane, never round the outside.
+
+### Pairs and orientations
+
+| # | Pair | Axes | Where in the RS05 body | Structures to try |
+|---|---|---|---|---|
+| A | RS05 output to RS05 case | parallel, offset across the axes | knee to ankle (shin) | same-side bone with rolled edges (a channel), one-sided at both drums; bone to an ankle socket; crossing bone (output and back face on opposite sides) |
+| B | STS3250 case to RS05 case | perpendicular, offset along the link | hip roll and knee (thigh) | H cheeks on the roll case into a tube that ends in a knee socket; into a knee cup |
+| C | RS05 output to STS3250 outputs | perpendicular, offset along the link | hip pitch to roll | Y: hub, stem, fork into a U on horn and idler, the U's bar an arc about the roll axis; saddle over the roll case |
+| D | STS3250 output to RS05 case | the horn's axis along the link, the drum across it | shoulder yaw to elbow (upper arm), hip yaw to pitch | loft from a round horn collar to a socket or a cup on the drum |
+| E | RS05 output to C047 outputs | perpendicular | ankle to foot roll | as C, on the C047 |
+| F | RS05 case to the torso | - | hip pitch, shoulder pitch | cup or socket with a foot to the frame |
+| - | RS05 output to RS05 case, perpendicular; RS05 case to RS05 case; RS05 output to RS05 output | - | a body with more RS05 (hip roll, shoulder roll) | not needed by today's RS05 bodies |
+
+Round 1 designs A to D on the two actuators alone at their body spacing; E reuses C's form on the C047, F has a frame
+rather than a second actuator.
+
+## 4. Patterns
+
+### Round 1 on two actuators (2026-12-08, for the owner's review)
+
+`robot/body/rs05/kit/patterns.py` builds each pattern as one printed part on the two actuators alone at their RS05-body
+spacing (`rig.py`: maker STEPs, terminals from `robot/actuators/interfaces/*-parts.json`), modelled as smooth blends of
+discs, round cones and arcs (`sdf.py`) with sharp seats and sleeve bores; renders in `.cache/work/rs05-kit/patterns/`
+(`sheet-A.png` .. `sheet-D.png`), numbers in `robot/body/rs05/kit/patterns.json`. Concept geometry: no FEM, no
+sweeps of the body. Clearance is to the actuator envelopes (a seated face reads about 0; a drum that turns against
+the part is measured outside its flange; the roll and yaw servos are swept over their ranges). Free driver path: a
+4 mm bundle along each screw's axis from its head, up to 80 mm, against the part and both actuators.
+
+| Option | Pattern | Mass, PAHT-CF / PETG-CF g | Beyond the actuators along the axes, medial / lateral mm | Outside the actuators' hull, max mm | Clearance, mm | Screws |
+|---|---|---|---|---|---|---|
+| A1 | stadium plate + ankle cup (ankle output medial) | 34.1 / 40.2 | 0 / 2.8 | 6.6 | ankle 0; knee 1.46 | 4 M3, 6 M4 |
+| A2 | stadium channel: A1 + edge rims + hood under the knee | 47.0 / 55.5 | 0 / 3.6 | 7.7 | ankle 0; knee 1.45 | 4 M3, 6 M4 |
+| A3 | crossing web to a medial ankle cup (ankle output lateral) | 41.9 / 49.5 | 5.6 / 2.8 | 5.7 | ankle 0; knee 1.46 | 4 M3, 6 M4 |
+| B1 | cradle cup: medial back disc + top skirt + roll-case cheeks | 24.3 / 28.7 | 5.0 / 0 | 5.7 | knee 0; roll case 0.36 | 4 M2, 4 M3 |
+| B2 | cradle socket: B1 + lateral horseshoe collar | 25.6 / 30.2 | 5.0 / 1.0 | 5.7 | knee 0; roll case 0.36 | 4 M2, 6 M3 |
+| C1 | lateral arch: hub, crossbar and legs in the hub's slab | 12.2 / 14.3 | 0 / 4.1 | 8.5 | pitch drum 1.38; roll swept 0.5 | 8 M3, 6 M4 |
+| C2 | lateral wishbone: two bent legs in the hub's slab | 10.8 / 12.8 | 0 / 4.1 | 9.1 | pitch drum 1.4; roll swept 0.5 | 8 M3, 6 M4 |
+| D1 | fork cup: two legs to a top skirt + lateral back disc | 31.1 / 36.7 | 0 / 5.0 | 5.7 | elbow 0; yaw swept 1.63 | 8 M3 |
+| D2 | fork socket: D1 + medial horseshoe collar | 32.3 / 38.0 | 0 / 5.0 | 5.7 | elbow 0; yaw swept 1.63 | 11 M3 |
+| D3 | single column behind the horn screws + cup | 29.0 / 34.2 | 0 / 5.0 | 5.8 | elbow 0; yaw swept 1.63 | 8 M3 |
+
+- Every screw has an 80 mm straight driver path except the yaw-horn screws of D (38.5 mm from the collar's underside
+  down to the elbow skirt: the short arm of a 2.5 mm ball-end key, its long arm out between the legs or in front of
+  the column).
+- B and D measure 0 beyond the actuators on the output side only because the driven link is not in the pair: B2 and D2
+  put a collar there, so the shin or forearm hub has to stack outside it or shrink to r 16.
+- C first had an arc bridge about the roll axis (the servo kit's arc bar): it reached 10.9 mm lateral of the actuators
+  and swept into the roll case (-1.6 mm). Between the pitch drum (r 24.5 off its axis) and the roll case's sweep
+  (its top corners at r 16 off the roll axis) there is no room inside the drum's face, so the Y lives in the hub's own
+  lateral slab (x 67.5-71.5), above the sweep (z >= 197.6) where it crosses the case.
+- The roll-case blend reads 0.5 mm at its closest (a fillet near the roll axis), under the 1.5 mm run clearance.
+- The output's 6 x M4 have no sleeve in the shop list (`shop_sleeves.json`); drawn 5.5 x 4.1.
+- E (ankle to the C047 foot roll) is C's form on the C047; F (drum to torso) is a cup with a foot to the frame. Neither
+  is drawn yet.
 
 ### P1 Flush cap (shell-connector merge)
 
@@ -122,7 +233,7 @@ the pelvis, shoulder pitch inside the chest).
 - Dowels as the only torque path into a print: the 3 dowels stand 3 mm proud, so each carries about 190 N at stall
   on 12 mm2 of printed bore. The 6 x M4 with sleeves carry it at about 76 N each.
 
-## 4. Open questions
+## 5. Open questions
 
 - The RS05 output bearing's moment rating (a one-sided driven link puts the whole side-fall moment through it).
 - The test pieces clamp the link end. In the body the next joint and its connector set that boundary, so check

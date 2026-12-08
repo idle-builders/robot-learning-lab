@@ -1,0 +1,225 @@
+"""Two-actuator rigs for the RS05 design kit (docs/design/design-kit-rs05.md section 3): the maker STEP of each
+actuator placed at its spacing in the RS05 body, with its screw terminals (robot/actuators/interfaces/*-parts.json) and
+an analytic envelope for clearance and driver-path measurements.
+
+Frames are the RS05 body's (right side): +x lateral, -y face side, +z up, mm. Joint positions are the RS05 body
+manifest's (artifacts/robot/body/rs05/assembly-parts-rs05.json, rs05_body.py); the kit never reads a shell or another
+connector. Measurements only.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[4]
+CACHE = ROOT / ".cache/work/rs05-kit/parts"
+SRC = ROOT / "artifacts/robot/actuators/interfaces/sources"
+
+
+def _entry(path, key):
+    d = json.loads((ROOT / path).read_text())
+
+    def find(o):
+        if isinstance(o, dict):
+            if key in o and isinstance(o[key], dict) and "mount_holes" in o[key]:
+                return o[key]
+            for v in o.values():
+                r = find(v)
+                if r:
+                    return r
+    return find(d)
+
+
+def _step_meshes(step, groups, tol=0.05):
+    """{group: trimesh (local mm)} of a STEP's solids, cached. groups = {name: [solid index] or None (= the rest)}."""
+    import trimesh
+    CACHE.mkdir(parents=True, exist_ok=True)
+    out, missing = {}, []
+    for g in groups:
+        f = CACHE / f"{Path(step).stem}-{g}.npz"
+        if f.exists():
+            z = np.load(f)
+            out[g] = trimesh.Trimesh(z["v"], z["f"], process=False)
+        else:
+            missing.append(g)
+    if not missing:
+        return out
+    from build123d import Compound, export_stl, import_step
+    sols = import_step(str(step)).solids()
+    taken = {i for v in groups.values() if v for i in v}
+    for g in missing:
+        idx = groups[g] if groups[g] is not None else [i for i in range(len(sols)) if i not in taken]
+        tmp = CACHE / f"{Path(step).stem}-{g}.stl"
+        export_stl(Compound([sols[i] for i in idx]), str(tmp), tolerance=tol, angular_tolerance=0.2)
+        m = trimesh.load(tmp)
+        tmp.unlink()
+        np.savez(CACHE / f"{Path(step).stem}-{g}.npz", v=m.vertices, f=m.faces)
+        out[g] = m
+    return out
+
+
+class Actuator:
+    """An actuator placed in the world: world = O + R @ (local - pivot). Members are meshes in world mm, holes are
+    terminals {id, member, thread, p (on the seat face), out (unit, away from the actuator)}."""
+
+    def __init__(self, name, kind, R, O, pivot=(0, 0, 0)):
+        self.name, self.kind = name, kind
+        self.R, self.O, self.pivot = np.asarray(R, float), np.asarray(O, float), np.asarray(pivot, float)
+
+    def w(self, p):
+        return self.O + (np.asarray(p, float) - self.pivot) @ self.R.T
+
+    def wd(self, d):
+        return np.asarray(d, float) @ self.R.T
+
+    def local(self, P):
+        return (np.asarray(P, float) - self.O) @ self.R + self.pivot
+
+    def meshes(self):
+        out = {}
+        for g, m in self._local_meshes().items():
+            mm = m.copy()
+            mm.vertices = self.w(mm.vertices)
+            out[g] = mm
+        return out
+
+
+# ---------------------------------------------------------------------------------------------- RS05
+RS05 = dict(face=30.5, back=-13.5, r=23.0, flange_r=15.2, ring_r0=17.5, dowel_top=33.5, dowel_r=2.15,
+            ring_bc=20.75, back_bc=19.25, out_bc=12.0)
+
+
+class Drum(Actuator):
+    """RobStride RS05: local +z = output, back face z -13.5, ring and output face z 30.5, case r 23."""
+    G = RS05
+
+    def __init__(self, name, centre, axis, ref=(0, 0, 1)):
+        a = np.asarray(axis, float) / np.linalg.norm(axis)
+        u = np.asarray(ref, float) - (np.asarray(ref, float) @ a) * a
+        u /= np.linalg.norm(u)
+        v = np.cross(a, u)
+        mid = 0.5 * (RS05["face"] + RS05["back"])
+        super().__init__(name, "RS05", np.column_stack([u, v, a]), np.asarray(centre, float), (0, 0, mid))
+        e = _entry("robot/actuators/interfaces/candidate-parts.json", "RS05")
+        self.holes = []
+        for h in e["mount_holes"]:
+            lo = np.array(h["opening_mm"], float)
+            face = RS05["face"] if h["axis_out"][2] > 0 else RS05["back"]
+            lo[2] = face                                       # the seat face (the STEP opens M3 at a counterbore floor)
+            member = "output" if h["hole_id"].startswith("RS05.horn") else ("ring" if h["axis_out"][2] > 0 else "back")
+            self.holes.append(dict(id=h["hole_id"], member=member, thread=h["thread"], p=self.w(lo),
+                                   out=self.wd(h["axis_out"]), ang=float(np.degrees(np.arctan2(lo[1], lo[0])))))
+        self.a = a
+        self.dowels = [self.w((r * np.cos(t), r * np.sin(t), RS05["face"])) for r, t in self._dowel_rt()]
+
+    def _dowel_rt(self):
+        """The three dowels (rs05_body MOTORS: local x, y of the maker drawing's dia 19 circle)."""
+        return [(float(np.hypot(x, y)), float(np.arctan2(y, x))) for x, y in ((-8.23, 4.75), (8.23, 4.75), (0.0, -9.5))]
+
+    def _local_meshes(self):
+        """The maker STEP as one mesh (it is one fused solid with its screws; the output is not a separate body)."""
+        if not hasattr(self, "_lm"):
+            self._lm = {"case": _step_meshes(SRC / "RobStride_RS05-20261109.stp", {"all": None})["all"]}
+        return self._lm
+
+    def at(self, r, ang_deg, z):
+        """World point at radius r, angle (deg, from the frame's u toward v) and local z."""
+        t = np.radians(ang_deg)
+        return self.w((r * np.cos(t), r * np.sin(t), z))
+
+    def ax(self, z):
+        """World point on the axis at local z."""
+        return self.w((0, 0, z))
+
+    def envelope(self, P, member="case"):
+        """Signed distance of world points to the drum (case: r 23 from back to face; output: flange r 15.2 and dowels)."""
+        L = self.local(P)
+        q, z = np.hypot(L[:, 0], L[:, 1]), L[:, 2]
+        if member == "case":
+            g = self.G
+            dx, dy = q - g["r"], np.abs(z - 0.5 * (g["face"] + g["back"])) - 0.5 * (g["face"] - g["back"])
+        else:
+            dx, dy = q - self.G["flange_r"], np.abs(z - 0.5 * (28.6 + self.G["dowel_top"])) - 0.5 * (self.G["dowel_top"] - 28.6)
+        return np.minimum(np.maximum(dx, dy), 0) + np.hypot(np.maximum(dx, 0), np.maximum(dy, 0))
+
+
+# ---------------------------------------------------------------------------------------------- STS3250
+STS = dict(axis_x=-25.5, horn_face=9.2, idler_face=-27.4, case=((-35.6, 9.6), (-25.4, 6.2), (-12.4, 12.4)))
+
+
+class Servo(Actuator):
+    """Feetech STS3250 (maker frame: output axis +y through (x -25.5, z 0), horn on +y, case toward +x)."""
+
+    def __init__(self, name, R, O):
+        super().__init__(name, "STS3250", R, O, (STS["axis_x"], 0, 0))
+        e = _entry("robot/actuators/interfaces/standard-parts.json", "STS3250")
+        self.holes = [dict(id=h["hole_id"], member=h["hole_id"].split(".")[1].split("+")[0].split("-")[0],
+                           thread=h["thread"], p=self.w(h["opening_mm"]), out=self.wd(h["axis_out"]),
+                           centre=".centre" in h["hole_id"]) for h in e["mount_holes"]]
+        self.a = self.wd((0, 1, 0))                    # output axis, toward the horn
+
+    def _local_meshes(self):
+        if not hasattr(self, "_lm"):
+            self._lm = _step_meshes(SRC / "feetech_sts3250.step",
+                                    {"case": None, "horn": [11], "idler": [12], "shaft": [9, 10]})
+        return self._lm
+
+    def ax(self, y):
+        return self.w((STS["axis_x"], y, 0))
+
+    def envelope(self, P, member="case"):
+        L = self.local(P)
+        (x0, x1), (y0, y1), (z0, z1) = STS["case"]
+        if member != "case":                           # horn or idler disc r 10 on its face
+            y0, y1 = (4.7, 9.2) if member == "horn" else (-27.4, -24.3)
+            q = np.hypot(L[:, 0] - STS["axis_x"], L[:, 2])
+            dx, dy = q - 10.0, np.abs(L[:, 1] - 0.5 * (y0 + y1)) - 0.5 * (y1 - y0)
+            return np.minimum(np.maximum(dx, dy), 0) + np.hypot(np.maximum(dx, 0), np.maximum(dy, 0))
+        c = np.array([0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)])
+        h = np.array([0.5 * (x1 - x0), 0.5 * (y1 - y0), 0.5 * (z1 - z0)])
+        q = np.abs(L - c) - h
+        return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0)
+
+
+# ---------------------------------------------------------------------------------------------- the RS05 body's actuators
+def knee():
+    """Knee RS05: axis x through (y 4, z 123), output lateral at x 75 (RS05 body)."""
+    return Drum("knee", (75.0 - 22.0, 4.0, 123.0), (1, 0, 0))
+
+
+def ankle(output="lateral"):
+    """Ankle-pitch RS05: axis x through (y 4, z 61); its lateral face at x 75 (output lateral) or its back face there."""
+    if output == "lateral":
+        return Drum("ankle", (75.0 - 22.0, 4.0, 61.0), (1, 0, 0))
+    return Drum("ankle", (75.0 - 22.0, 4.0, 61.0), (-1, 0, 0))
+
+
+def hip_pitch():
+    """Hip-pitch RS05: axis x through (y 2, z 226), output lateral at x 66."""
+    return Drum("hip_pitch", (66.0 - 22.0, 2.0, 226.0), (1, 0, 0))
+
+
+def elbow():
+    """Elbow RS05 (the measured RS05 elbow, rs05_body ELBOW_C 139): axis x through (y -3, z 231.8), output medial."""
+    return Drum("elbow", (139.0, -3.0, 231.8), (-1, 0, 0))
+
+
+def hip_roll():
+    """Hip-roll STS3250: output axis y through (x 56, z 185), horn on -y; the case hangs below the axis on the thigh."""
+    R = np.column_stack([(0, 0, -1.0), (0, -1.0, 0), (-1.0, 0, 0)])       # local x -> -z, y -> -y, z -> -x
+    return Servo("hip_roll", R, (56.0, -2.4 + 0.0, 185.0) + np.array([0, 0, 0]))
+
+
+def shoulder_yaw():
+    """Shoulder-yaw STS3250: output axis along the upper arm (-0.16, 0, 0.99) through (127, -10, 318), horn at the
+    bottom; the case lies toward +y (back) from the axis."""
+    a = np.array([-0.16, 0.0, 0.99]); a /= np.linalg.norm(a)
+    yl = -a                                    # horn toward the elbow
+    xl = np.array([0, 1.0, 0]); xl -= (xl @ yl) * yl; xl /= np.linalg.norm(xl)
+    zl = np.cross(xl, yl)
+    A0 = np.array([127.0, -10.0, 318.0])
+    t = (298.4 + 1.6 + 9.2 * abs(yl[2]) - A0[2]) / a[2]     # horn's lowest point at z 298.4 (RS05 body; the tilted horn
+                                                           # disc reaches 1.6 mm below its centre)
+    return Servo("shoulder_yaw", np.column_stack([xl, yl, zl]), A0 + t * a)
