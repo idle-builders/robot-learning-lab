@@ -135,7 +135,7 @@ def skirt(P, D, a0, a1, z0, z1, ri=None, t=SKIRT_T, k=6.0):
 
 def servo_arm(P, Sv, member, r=12.0, t=PLATE):
     """A U arm on an STS3250 horn or idler: disc r about the output axis, t thick outside the face; 4 x M3."""
-    face = 9.2 if member == "horn" else -27.4
+    face = Sv.face(member)
     out = Sv.a if member == "horn" else -Sv.a
     c = Sv.ax(face)
     P.add(S.disc(c, out, r, 0.0, t, e=1.2), k=4.0)
@@ -145,26 +145,31 @@ def servo_arm(P, Sv, member, r=12.0, t=PLATE):
     return c, out
 
 
-def servo_cheek(P, Sv, face, ids, t=3.0, margin=4.5, z_low=140.0):
+def servo_cheek(P, Sv, face, ids, t=3.0, margin=4.5, z_low=128.0):
     """Cheek on an STS3250 case face (+y horn side / -y idler side): one flat plate, a rounded rectangle round the M2
-    terminals used (margin round each), carried down to z_low where it meets the part below."""
+    terminals used (margin round each), carried down to z_low where it meets the part below. It seats on the highest
+    point of the case STEP inside its footprint (the idler face has lugs 1.8 mm proud round its lower M2 holes)."""
     hs = [h for h in Sv.holes if h["id"].split(".")[1] == f"case{face}" and int(h["id"].split(".")[-1]) in ids]
     P_ = np.array([h["p"] for h in hs])
     o = hs[0]["out"]
     lo, hi = P_.min(0) - margin, P_.max(0) + margin
     lo[2] = z_low
-    c = 0.5 * (lo + hi) + 0.5 * t * o
+    ax = int(np.argmax(np.abs(o)))
+    V = Sv.meshes()["case"].vertices
+    inside = np.all([(V[:, i] >= lo[i]) & (V[:, i] <= hi[i]) for i in range(3) if i != ax], axis=0)
+    seat = max(0.0, float(((V[inside] - P_[0]) @ o).max())) if inside.any() else 0.0
+    c = 0.5 * (lo + hi) + (seat + 0.5 * t) * o
     half = 0.5 * (hi - lo)
-    half[np.argmax(np.abs(o))] = 0.5 * t
+    half[ax] = 0.5 * t
     P.add(S.rbox(c, np.eye(3), half, e=1.2), k=3.0)
     for h in hs:
-        P.screw(h, t, Sv.name)
+        P.screw(h, seat + t, Sv.name)
 
 
 def servo_ear(P, Sv, member, ear_x, ear_z, ear_r=4.0, r=12.0, t=PLATE):
     """A U arm on an STS3250 horn or idler whose outline runs on to an ear (x, z) on its lateral side: the convex hull
     of the arm disc and the ear circle, one flat plate (the arm plane is normal to the servo's axis, y here)."""
-    face = 9.2 if member == "horn" else -27.4
+    face = Sv.face(member)
     out = Sv.a if member == "horn" else -Sv.a
     c = Sv.ax(face)
     ex, ez = np.array([1.0, 0, 0]), np.array([0, 0, 1.0])
@@ -173,6 +178,9 @@ def servo_ear(P, Sv, member, ear_x, ear_z, ear_r=4.0, r=12.0, t=PLATE):
     circ = [(0.0, 0.0, r), (ear_x - c[0], ear_z - c[2], ear_r)]      # in the plate's own (x, z) about c
     t0, t1 = (0.0, t) if s > 0 else (-t, 0.0)
     P.add(S.plate(c, ex, ez, circ, t0, t1, e=1.2), k=3.0)
+    if member == "idler":
+        # The centre boss on the case stands proud of the idler's mounting face.
+        P.cuts.append(S.disc(Sv.idler_boss["p"], out, rig.STS["idler_boss_r"] + GAP, -2.0, GAP, e=0.0))
     for h in Sv.holes:
         if h["member"] == member and not h.get("centre"):
             P.screw(h, t, Sv.name)
@@ -211,7 +219,9 @@ def pair_A(option):
         back_disc(P, N, r=26.0)
         a0, a1 = sector_of(N, up, 125.0)
         skirt(P, N, a0, a1, N.G["back"] - PLATE + 1.0, N.G["face"] - 4.0, k=3.0)
-    P.reliefs.append(S.disc(N.ax(0), N.a, N.G["r"] + GAP, N.G["back"], N.G["face"] + 0.5, e=0.0))
+    # The A2 rim crosses a housing detail that reaches r 23.58 in the STEP.
+    relief_r = 23.7 if option == "A2" else N.G["r"] + GAP
+    P.reliefs.append(S.disc(N.ax(0), N.a, relief_r, N.G["back"], N.G["face"] + 0.5, e=0.0))
     P.reliefs.append(hub_relief(K))
     hub(P, K, r=17.0)
     fem = dict(support=("knee", "output"), load=("ankle", None), origin=N.ax(0.5 * (N.G["face"] + N.G["back"])), axis=K.a)
@@ -224,15 +234,17 @@ def pair_B(option):
     P = Part()
     up = np.array([0, 0, 1.0])
     back_disc(P, K, r=26.0)
-    a0, a1 = sector_of(K, up, 100.0 if option == "B1" else 90.0)
-    skirt(P, K, a0, a1, K.G["back"] - PLATE + 1.0, K.G["face"] - (1.5 if option == "B1" else 0.0), k=3.0)
+    a0, a1 = sector_of(K, up, 90.0 if option == "B2" else 100.0)
+    skirt(P, K, a0, a1, K.G["back"] - PLATE + 1.0, K.G["face"] - (0.0 if option == "B2" else 1.5), k=3.0)
     if option == "B2":     # horseshoe collar on the lateral ring, open toward the shin's sweep (bottom and back)
         c0, c1 = sector_of(K, up, 80.0)
         collar(P, K, c0, c1, r=26.0)
     # one flat cheek on each roll case face (front: horn side, back: idler side) round its lower M2 pair, down into the skirt
-    servo_cheek(P, R, "+y", (3, 4))
-    servo_cheek(P, R, "-y", (3, 4))
-    P.reliefs.append(S.disc(K.ax(0), K.a, K.G["r"] + GAP, K.G["back"], K.G["face"] + 0.6, e=0.0))
+    t_ch = 6.0 if option == "B3" else 3.0           # B3: the cheeks carry knee torque and landing into 4 M2 bores
+    servo_cheek(P, R, "+y", (3, 4), t=t_ch)
+    servo_cheek(P, R, "-y", (3, 4), t=t_ch)
+    P.reliefs.append(S.disc(K.ax(0), K.a, K.G["r"] + GAP, K.G["back"],
+                            K.G["face"] + (0.0 if option == "B2" else 0.6), e=0.0))
     P.reliefs.append(S.rbox([56.0, 7.2, 172.5], np.eye(3), [12.4 + GAP, 15.8 + GAP, 22.6 + GAP], e=0.0))
     fem = dict(support=("hip_roll", None), load=("knee", None), origin=K.ax(0.5 * (K.G["face"] + K.G["back"])), axis=K.a)
     return P, [K, R], dict(moving=[], static=[K, R]), (np.array([18, -30, 92]), np.array([84, 40, 170])), fem
@@ -265,8 +277,9 @@ def pair_C(option):
     P.reliefs.append(hub_relief(H))
     P.reliefs.append(S.disc([56.0, 0.0, 185.0], [0, 1, 0], 16.0 + RUN, -8.6 - 0.5, 23.0 + 0.5, e=0.0))   # the roll case's
     # swept core (its top corners at r 16) between its faces
-    fem = dict(support=("hip_pitch", "output"), load=("hip_roll", None), origin=R.ax(0.5 * (9.2 - 27.4)), axis=H.a,
-               extra=dict(roll_stall=[0, 0, 0, 0, 4900.0, 0]))
+    fem = dict(support=("hip_pitch", "output"), load=("hip_roll", None),
+               origin=R.ax(0.5 * (R.face("horn") + R.face("idler"))), axis=H.a,
+               roll=(R.a, 4900.0))
     return P, [H, R], dict(moving=[(H, "case", "spin"), (R, "case", ("roll", R.ax(0), np.array([0, 1.0, 0]), -45, 25))],
                            static=[]), (np.array([30, -30, 160]), np.array([84, 40, 248])), fem
 
@@ -295,7 +308,9 @@ def pair_D(option):
         for y0 in (-24.0, 0.0):
             P.add(S.plate([0.0, y0, 0.0], [1, 0, 0], [0, 0, 1], [(130.5, 293.0, 7.0), (139.0, 247.0, 16.0)], -4.0, 0.0,
                           e=1.2), k=3.0)
-    P.reliefs.append(S.disc(E.ax(0), E.a, E.G["r"] + GAP, E.G["back"], E.G["face"] + 0.6, e=0.0))
+    P.reliefs.append(S.half(c_h, o_h))
+    P.reliefs.append(S.disc(E.ax(0), E.a, E.G["r"] + GAP, E.G["back"],
+                            E.G["face"] + (0.0 if option == "D2" else 0.6), e=0.0))
     fem = dict(support=("shoulder_yaw", None), load=("elbow", None), origin=E.ax(0.5 * (E.G["face"] + E.G["back"])), axis=E.a)
     return P, [Y, E], dict(moving=[(Y, "case", ("yaw", Y.ax(0), Y.wd((0, 1, 0)), -70, 70))], static=[E]), \
         (np.array([104, -34, 200]), np.array([172, 30, 312])), fem
@@ -309,7 +324,7 @@ def pair_E(option):
     P = Part()
     hub(P, N, r=17.0)
     xs = (31.0 - RUN - PLATE, 31.0 - RUN)                  # the slab beside the ankle's output face, medially
-    # E1 ears r 4 at z 40 and 4 mm arms; E2 deeper arms (ears r 8 at z 38, 5 mm): the arms carry the landing 40 mm out
+    # E1 has 4 mm arms with r 4 ears; E2 has 5 mm arms with r 7 ears.
     ear_x = 0.5 * (xs[0] + xs[1])
     ear_z, ear_r, t_arm = (38.0, 4.0, PLATE) if option == "E1" else (37.0, 7.0, 5.0)
     arms = Part()
@@ -318,26 +333,27 @@ def pair_E(option):
     P.add(S.inter(arms.body, S.half([xs[0], 0, 0], [-1, 0, 0]), k=2.0), k=3.0)    # nothing medial of the plate's face
     P.cuts += arms.cuts
     P.screws += arms.screws
-    ys = sorted(float(F.ax(y)[1]) for y in (9.2, -27.4))           # horn and idler faces (the turned C047: horn in front)
+    ys = sorted(float(F.ax(F.face(member))[1]) for member in ("horn", "idler"))
     yf, yb = ys[0] - 0.5 * t_arm, ys[1] + 0.5 * t_arm               # the arms' mid planes
     u, v = np.array([0, 1.0, 0]), np.array([0, 0, 1.0])
     P.add(S.inter(S.hull2d([0, 0, 0], u, v, [(yf, ear_z, ear_r), (yb, ear_z, ear_r), (4.0, 61.0, 17.0)]),
                   S.slab([0, 0, 0], [1, 0, 0], *xs), k=2.0), k=3.0)
     P.reliefs.append(hub_relief(N))
-    fem = dict(support=("ankle", "output"), load=("foot_roll", None), origin=F.ax(0.5 * (9.2 - 27.4)), axis=N.a,
-               extra=dict(roll_stall=[0, 0, 0, 0, 1900.0, 0]))
+    fem = dict(support=("ankle", "output"), load=("foot_roll", None),
+               origin=F.ax(0.5 * (F.face("horn") + F.face("idler"))), axis=N.a,
+               roll=(F.a, 1900.0))
     return P, [N, F], dict(moving=[(N, "case", "spin"), (F, "case", ("roll", F.ax(0), np.array([0, 1.0, 0]), -20, 20))],
                            static=[]), (np.array([16, -32, -2]), np.array([82, 32, 82])), fem
 
 
 PAIRS = {"A": (pair_A, ("A1", "A2", "A3"), "knee RS05 output -> ankle RS05 case (shin)"),
-         "B": (pair_B, ("B1", "B2"), "hip-roll STS3250 case -> knee RS05 case (thigh)"),
+         "B": (pair_B, ("B1", "B2", "B3"), "hip-roll STS3250 case -> knee RS05 case (thigh)"),
          "C": (pair_C, ("C1", "C2"), "hip-pitch RS05 output -> hip-roll STS3250 horn + idler"),
          "D": (pair_D, ("D1", "D2", "D3", "D4"), "shoulder-yaw STS3250 horn -> elbow RS05 case (upper arm)"),
          "E": (pair_E, ("E1", "E2"), "ankle RS05 output -> foot-roll C047 horn + idler")}
 NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium channel: A1 + a rim, rounded shoulders",
          "A3": "crossing web to a medial ankle cup (ankle output lateral)", "B1": "cradle cup: medial back disc + top skirt + roll-case cheeks",
-         "B2": "cradle socket: B1 + lateral horseshoe collar", "C1": "lateral Y plate: tangent hull of hub and two ears",
+         "B2": "cradle socket: B1 + lateral horseshoe collar", "B3": "B1 with 6 mm roll-case cheeks", "C1": "lateral Y plate: tangent hull of hub and two ears",
          "C2": "lateral wishbone: two straight bars from the hub to the ears", "D1": "fork cup: two legs to a top skirt + lateral back disc",
          "D2": "fork socket: D1 + medial horseshoe collar", "D3": "single column behind the horn screws + cup",
          "D4": "twin blades: two flat side-plane plates, collar to skirt",
@@ -397,6 +413,12 @@ def driver_paths(f_part, acts, screws, reach=80.0, r=2.0):
     return rows
 
 
+def standing_step_intrusion(f_part, acts):
+    """Largest sampled intrusion into the print at each actuator member's STEP mesh vertices, in mm."""
+    return {a.name: {g: round(max(0.0, -float(f_part(m.vertices).min())), 2)
+                     for g, m in a.meshes().items()} for a in acts}
+
+
 def widths(mesh, acts):
     """How far the part reaches beyond the actuators along x (the joint axes of the leg and elbow drums): medial and
     lateral, mm (0 when inside)."""
@@ -446,7 +468,7 @@ def build(option, h=0.4):
     rep = dict(option=option, pair=PAIRS[option[0]][2], name=NAMES[option],
                mass_g={k: round(vol * d, 1) for k, d in DENSITY.items()}, volume_cm3=round(vol, 2),
                bodies=len(bodies), widths=widths(mesh, acts), outside_hull=outside_hull(mesh, acts), clearance=clearance(mesh, acts, motion),
-               screws=driver_paths(f, acts, P.screws))
+               screws=driver_paths(f, acts, P.screws), standing_step_intrusion_mm=standing_step_intrusion(f, acts))
     if any(s["thread"] == "M4" for s in P.screws):
         rep["note"] = NOTE_M4
     P.fem = fem

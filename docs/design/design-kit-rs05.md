@@ -168,91 +168,105 @@ rather than a second actuator.
 
 ## 4. Patterns
 
-### Round 1 on two actuators (2026-12-08)
+### Round 1 on two actuators (2026-12-08 / 09)
 
 `robot/body/rs05/kit/patterns.py` builds each pattern as one printed part on the two actuators alone at their RS05-body
-spacing (`rig.py`: maker STEPs, terminals from `robot/actuators/interfaces/*-parts.json`). The forms are plain
-parametric pieces (`sdf.py`): flat plates whose outline is the tangent hull of a few circles, straight tapered bars,
-walls of revolution about the joint axes, about 2 mm fillets where they meet (owner 2026-12-08: "simple calm parametric
-curves", no over-optimised shapes); seats and sleeve bores are cut sharp. Renders: `.cache/work/rs05-kit/patterns/`
-(`sheet-A.png` .. `sheet-D.png`); numbers: `patterns.json`. Clearance is to the actuator envelopes (a seated face reads
-0; a drum that turns against the part is measured outside its flange; the roll and yaw servos are swept over their
-ranges). Every screw has an 80 mm straight driver path along its axis except the yaw-horn screws of D (38.5-40 mm from
-the collar's underside to the elbow skirt: the short arm of a 2.5 mm ball-end key).
+spacing (`rig.py`: maker STEPs placed as the body has them, terminals from `robot/actuators/interfaces/*-parts.json`;
+the C047 foot roll is the ST3215 STEP with its own terminals). The forms are plain parametric pieces (`sdf.py`): flat
+plates whose outline is the tangent hull of a few circles, straight tapered bars, walls of revolution about the joint
+axes, about 2 mm fillets where they meet (owner 2026-12-08: "simple calm parametric curves", no over-optimised shapes);
+seats and sleeve bores are cut sharp, and each grip seats on the highest point of the actuator's STEP under it (the
+roll case's idler face has lugs 1.8 mm proud round its lower M2 holes). Renders: `.cache/work/rs05-kit/patterns/`
+(`sheet-A.png` .. `sheet-E.png`, `approved.png`, `best-<option>.png`); numbers: `patterns.json`, with each part's
+largest intrusion into the actuators' STEP meshes (0 for every option). Clearance is to the actuator envelopes (a
+seated face reads 0; a drum that turns against the part is measured outside its flange; the roll and yaw servos are
+swept over their ranges, and the 0.4 mm read on C and E is the static gap round the idler's centre boss, which turns
+about its own axis). Every screw has an 80 mm straight driver path along its axis except D's yaw-horn screws (38.5-40
+mm to the elbow skirt): there a 2 mm or 2.5 mm L-key's short arm (18-20 mm) reaches each screw and its long arm swings
+free through 150-210 deg in D4 (60 deg per stroke turns a hex).
 
 | Option | Pattern | Mass, PAHT-CF / PETG-CF g | Beyond the actuators along the axes, medial / lateral mm | Outside the actuators' hull, max mm | Clearance, mm | Screws |
 |---|---|---|---|---|---|---|
-| A1 | stadium plate + ankle cup (ankle output medial) | 32.8 / 38.7 | 0.0 / 2.3 | 5.9 | ankle 0; knee 1.45 | 4 M3, 6 M4 |
-| A2 | stadium channel: A1 + a rim, rounded shoulders | 44.3 / 52.3 | 0.0 / 3.0 | 6.9 | ankle 0; knee 1.46 | 4 M3, 6 M4 |
-| A3 | crossing web to a medial ankle cup (ankle output lateral) | 39.6 / 46.7 | 5.0 / 2.0 | 5.0 | ankle 0; knee 1.45 | 4 M3, 6 M4 |
-| B1 | cradle cup: medial back disc + top skirt + roll-case cheeks | 21.0 / 24.8 | 4.3 / 0.0 | 5.0 | knee 0; hip roll 0.36 | 4 M2, 4 M3 |
-| B2 | cradle socket: B1 + lateral horseshoe collar | 22.4 / 26.4 | 4.3 / 1.0 | 5.0 | knee 0; hip roll 0.36 | 4 M2, 6 M3 |
-| C1 | lateral Y plate: tangent hull of hub and two ears | 11.3 / 13.3 | 0.0 / 4.6 | 7.7 | hip pitch 1.37; hip roll 1.63 | 8 M3, 6 M4 |
-| C2 | lateral wishbone: two straight bars from the hub to the ears | 8.7 / 10.2 | 0.0 / 4.6 | 7.7 | hip pitch 1.34; hip roll 1.9 | 8 M3, 6 M4 |
-| D1 | fork cup: two legs to a top skirt + lateral back disc | 27.5 / 32.5 | 0.0 / 4.3 | 5.0 | elbow 0; shoulder yaw 2.76 | 8 M3 |
-| D2 | fork socket: D1 + medial horseshoe collar | 28.8 / 34.0 | 0.0 / 4.3 | 5.0 | elbow 0; shoulder yaw 2.76 | 11 M3 |
-| D3 | single column behind the horn screws + cup | 26.2 / 30.8 | 0.0 / 4.3 | 5.0 | elbow 0; shoulder yaw 2.88 | 8 M3 |
-| D4 | twin blades: two flat side-plane plates, collar to skirt | 28.8 / 34.0 | 0.0 / 4.3 | 5.0 | elbow 0; shoulder yaw 2.26 | 8 M3 |
-| E1 | medial Y plate (C1's form): tangent hull of hub and two ears | 10.2 / 12.1 | 3.2 / 0.0 | 8.1 | ankle 1.46; foot roll 2.0 | 8 M3, 6 M4 |
-| E2 | E1 with deeper arms (ears r 7, arms 5 mm) | 13.0 / 15.3 | 3.3 / 0.0 | 10.5 | ankle 1.46; foot roll 1.14 | 8 M3, 6 M4 |
+| A1 | stadium plate + ankle cup (ankle output medial) | 32.8 / 38.7 | 0.0 / 2.3 | 5.9 | ankle 0; knee 1.46 | 4 M3, 6 M4 |
+| A2 | stadium channel: A1 + a rim, rounded shoulders | 42.9 / 50.6 | 0.0 / 3.0 | 6.9 | ankle -0.0; knee 1.46 | 4 M3, 6 M4 |
+| A3 | crossing web to a medial ankle cup (ankle output lateral) | 39.6 / 46.7 | 5.0 / 2.0 | 5.0 | ankle 0; knee 1.47 | 4 M3, 6 M4 |
+| B1 | cradle cup: medial back disc + top skirt + roll-case cheeks | 21.8 / 25.7 | 4.3 / 0.0 | 5.0 | knee -0.0; hip roll 1.1 | 4 M2, 4 M3 |
+| B2 | cradle socket: B1 + lateral horseshoe collar | 23.3 / 27.5 | 4.3 / 1.0 | 5.0 | knee 0; hip roll 1.1 | 4 M2, 6 M3 |
+| B3 | B1 with 6 mm roll-case cheeks | 26.1 / 30.8 | 4.3 / 0.0 | 5.0 | knee 0; hip roll 1.1 | 4 M2, 4 M3 |
+| C1 | lateral Y plate: tangent hull of hub and two ears | 11.2 / 13.2 | 0.0 / 4.6 | 7.8 | hip pitch 1.36; hip roll 0.36 | 8 M3, 6 M4 |
+| C2 | lateral wishbone: two straight bars from the hub to the ears | 8.6 / 10.2 | 0.0 / 4.6 | 7.7 | hip pitch 1.4; hip roll 0.36 | 8 M3, 6 M4 |
+| D1 | fork cup: two legs to a top skirt + lateral back disc | 27.5 / 32.5 | 0.0 / 4.3 | 5.0 | elbow 0; shoulder yaw 3.0 | 8 M3 |
+| D2 | fork socket: D1 + medial horseshoe collar | 28.9 / 34.1 | 0.0 / 4.3 | 5.0 | elbow 0; shoulder yaw 3.0 | 11 M3 |
+| D3 | single column behind the horn screws + cup | 26.1 / 30.8 | 0.0 / 4.3 | 5.0 | elbow 0; shoulder yaw 3.0 | 8 M3 |
+| D4 | twin blades: two flat side-plane plates, collar to skirt | 28.8 / 34.0 | 0.0 / 4.3 | 5.0 | elbow 0; shoulder yaw 3.0 | 8 M3 |
+| E1 | medial Y plate (C1's form): tangent hull of hub and two ears | 10.3 / 12.1 | 3.2 / 0.0 | 9.1 | ankle 1.45; foot roll 0.37 | 8 M3, 6 M4 |
+| E2 | E1 with deeper arms (ears r 7, arms 5 mm) | 13.0 / 15.4 | 3.3 / 0.0 | 11.6 | ankle 1.46; foot roll 0.36 | 8 M3, 6 M4 |
 
 FEM (owner 2026-12-08: "run simulations and FEM to decide which shapes work the best"): `patterns_fem.py` ->
-`patterns-fem.json`. Voxel tets at 0.5 mm straight from each part's distance field (every option meshed alike); held on
-the driving actuator's screw bores, a rigid load patch on the driven actuator's bores, loaded at its centre: stall
-5.5 N m about the joint axis, landing stall + 160 N up, side fall 160 N along x, knock 60 N fore-aft, and for C and E
-the roll servo's stall (STS3250 4.9 N m, C047 1.9 N m). p99 strength ratio, Bambu PAHT-CF solved (layers normal to x), PETG-CF estimated by the
+`patterns-fem.json`. Voxel tets at 0.5 mm straight from each part's distance field (every option meshed alike; a part
+in two bodies is reported, not solved quietly). Held on the driving actuator's sleeve bore walls, a rigid load patch on
+the driven actuator's sleeve bore walls (a compression-limiting sleeve carries the screw's load by bearing on its bore,
+not by clamping the print), loaded at the drum's centre or midway between the servo's horn and idler seats; on C and E
+the idler turns free about the roll axis, so the horn carries the roll torque. Cases: stall 5.5 N m about the joint
+axis, landing stall + 160 N up, side fall 160 N along x, knock 60 N fore-aft, and for C and E the roll servo's stall
+(STS3250 4.9 N m, C047 1.9 N m). p99 strength ratio, Bambu PAHT-CF solved (layers normal to x), PETG-CF estimated by the
 strength ratio 59 / 88:
 
 | Option | stall | landing | side fall | knock | roll stall | side-fall displacement, mm | worst, PAHT-CF (PETG-CF est.) |
 |---|---|---|---|---|---|---|---|
-| A1 | 18.06 | 2.76 | 1.65 | 12.24 | - | 14.1 | fall side 1.65 (1.11) |
-| A2 | 30.21 | 7.0 | 3.78 | 25.98 | - | 3.8 | fall side 3.78 (2.53) |
-| A3 | 9.21 | 2.47 | 1.44 | 12.0 | - | 18.6 | fall side 1.44 (0.97) |
-| B1 | 8.43 | 7.0 | 13.98 | 21.75 | - | 0.4 | landing 7.0 (4.69) |
-| B2 | 12.91 | 10.22 | 17.23 | 33.8 | - | 0.2 | landing 10.22 (6.85) |
-| C1 | 14.28 | 4.55 | 3.0 | 20.83 | 2.22 | 2.8 | roll stall 2.22 (1.49) |
-| C2 | 4.34 | 1.83 | 1.2 | 7.41 | 0.97 | 7.2 | roll stall 0.97 (0.65) |
-| D1 | 5.92 | 5.14 | 1.78 | 7.37 | - | 8.6 | fall side 1.78 (1.19) |
-| D2 | 7.67 | 7.13 | 1.8 | 8.03 | - | 8.5 | fall side 1.8 (1.21) |
-| D3 | 2.31 | 2.12 | 1.3 | 3.61 | - | 14.7 | fall side 1.3 (0.87) |
-| D4 | 6.56 | 6.32 | 2.98 | 8.12 | - | 4.2 | fall side 2.98 (2.0) |
-| E1 | 10.93 | 4.07 | 2.76 | 17.57 | 5.38 | 3.1 | fall side 2.76 (1.85) |
-| E2 | 18.68 | 5.94 | 3.51 | 25.78 | 7.88 | 2.1 | fall side 3.51 (2.35) |
+| A1 | 17.97 | 2.73 | 1.61 | 12.0 | - | 14.5 | fall side 1.61 (1.08) |
+| A2 | 29.58 | 6.76 | 3.61 | 24.46 | - | 4.0 | fall side 3.61 (2.42) |
+| A3 | 9.2 | 2.43 | 1.4 | 11.64 | - | 19.2 | fall side 1.4 (0.94) |
+| B1 | 9.51 | 7.8 | 14.07 | 22.31 | - | 0.4 | landing 7.8 (5.23) |
+| B2 | 13.75 | 10.62 | 18.23 | 33.02 | - | 0.2 | landing 10.62 (7.12) |
+| B3 | 13.6 | 9.44 | 17.04 | 33.19 | - | 0.3 | landing 9.44 (6.33) |
+| C1 | 4.35 | 2.99 | 2.97 | 18.31 | 1.71 | 3.1 | roll stall 1.71 (1.15) |
+| C2 | 2.08 | 1.41 | 1.21 | 6.92 | 0.84 | 7.8 | roll stall 0.84 (0.56) |
+| D1 | 5.67 | 4.93 | 1.76 | 7.23 | - | 9.0 | fall side 1.76 (1.18) |
+| D2 | 7.49 | 7.04 | 1.78 | 7.84 | - | 8.8 | fall side 1.78 (1.19) |
+| D3 | 2.29 | 2.11 | 1.26 | 3.55 | - | 15.5 | fall side 1.26 (0.84) |
+| D4 | 6.26 | 6.02 | 2.81 | 7.83 | - | 4.7 | fall side 2.81 (1.88) |
+| E1 | 3.75 | 2.57 | 2.69 | 15.78 | 3.9 | 3.6 | landing 2.57 (1.72) |
+| E2 | 6.9 | 4.53 | 3.39 | 21.16 | 6.74 | 2.4 | fall side 3.39 (2.27) |
 
-What decided it (owner approved the four picks as renders, 2026-12-09: "The options all make sense ... The rest is good
-and approved"):
+What decided it (owner approved A2, B1, C1 and D4 as renders, 2026-12-09: "The options all make sense ... The rest is
+good and approved"; E1 the same day):
 
-- **A shin: A2 stadium channel, approved.** A one-sided plate (A1, A3) bends 14-19 mm in a side fall (ratio 1.65 /
-  1.44, under 1.2 in PETG-CF). The rim that turns the plate into a channel takes it to 3.78 and 3.8 mm for 11 g and
-  0.7 mm of width; A3's web through the gap does not help, the load still crosses the one-sided knee plate. The owner
-  asked to round down the corners that stood out beside the knee hub like wings: rounding the stadium's top corners
-  with a 12 mm blend kept the strength (3.73 -> 3.78). Letting the rim fade into the narrow knee end instead removed
-  them but dropped the side fall to 2.10 (8.3 mm): the rim beside the knee carries the load up to the hub.
-- **B thigh: B1 cradle cup, approved.** Both are strong (worst 7.0 / 10.2); B2's collar on the knee ring would push the
-  shin hub out (about +6 mm) or shrink it, against the space rule, for strength B1 does not need.
-- **C hip Y: C1 lateral Y plate, approved.** The wishbone's round bars fail the roll stall (0.97); the plate holds
-  2.22 at 11.3 g in the same slab and width.
+- **A shin: A2 stadium channel, approved.** A one-sided plate (A1, A3) bends 14-19 mm in a side fall (ratio
+  1.61 / 1.4, about 1 in PETG-CF). The rim that turns the plate into a channel takes it to 3.61 and
+  4.0 mm for 10 g and 0.7 mm of width; A3's web through the gap does not help, the load still crosses the
+  one-sided knee plate. The owner asked to round down the corners that stood out beside the knee hub like wings:
+  rounding the stadium's top corners with a 12 mm blend kept the strength. Letting the rim fade into the narrow knee
+  end instead removed them but dropped the side fall to 2.10 (8.3 mm, the earlier patch setup): the rim beside the knee
+  carries the load up to the hub.
+- **B thigh: B1 cradle cup, approved.** All three hold every case at 7.8 or more. B2's collar on the knee ring
+  would push the shin hub out (about +6 mm) or shrink it, against the space rule; B3's 6 mm cheeks add 4 g for no need.
+  The 4 M2 terminals on the roll case are the joint's narrowest point (B1's peak stress sits at the front cheek's bore).
+- **C hip Y: C1 lateral Y plate, approved.** The wishbone's round bars fail the roll stall (0.84); the plate holds
+  1.71 (its roll stall, the horn carrying it alone) at 11.2 g in the same slab and width.
 - **D upper arm: D4 twin blades, approved (added after the FEM of D1-D3).** Round legs and a column bend sideways in a
-  side fall (ratio 1.3-1.8, 8.5-14.7 mm). Two flat blades deep along x, in front of and behind the horn screws, take it
-  to 2.98 and 4.2 mm at about the same mass (28.8 g); the D2 collar adds nothing in a side fall.
-- **E ankle to foot roll: E1, the approved C1 form on the C047 turned 180 deg, approved (owner 2026-12-09).** The ankle output is
-  medial in the A2 layout, so the Y plate lies in the hub's medial slab (x 25.5-29.5). With the C047 as the RS05 body
-  has it (output lateral, x 67) the arms ran 40 mm under the drum and bent in a landing (1.57, 9.3 mm; 2.65 with deeper
-  arms). The owner turned the C047 180 deg (2026-12-09): the case fills the same space, its output moves to x 42 beside
-  the ankle's output, and the arms shrink to about 15 mm. E1 then holds every case at 2.76 or more for 10.2 g; deeper
-  arms (E2) add little (worst 3.51) and come within 1.14 mm of the swept C047. This moves the ankle-roll axis 25 mm
-  medially in the body. The C047 is drawn with the STS3250 / ST3215 case CAD and terminals it shares
-  (`standard-parts.json`).
+  side fall (ratio 1.26-1.78, 8.8-15.5 mm). Two flat blades deep along x, in front of and behind the horn
+  screws, take it to 2.81 and 4.7 mm at about the same mass; the D2 collar adds nothing in a side fall.
+- **E ankle to foot roll: E1, the approved C1 form on the C047 turned 180 deg, approved (owner 2026-12-09).** The
+  ankle output is medial in the A2 layout, so the Y plate lies in the hub's medial slab (x 25.5-29.5). With the C047
+  as the RS05 body has it (output lateral, x 67) the arms ran 40 mm under the drum and bent in a landing (1.57, 9.3 mm,
+  the earlier setup). The owner turned the C047 180 deg about the vertical through its case's centre: the case fills
+  the same space, its output moves to x 42 beside the ankle's output, and the arms shrink to about 15 mm. E1 then
+  holds every case at 2.57 or more for 10.3 g; deeper arms (E2) add 0.82 at the worst case for 2.7 g.
+  This moves the ankle-roll axis 25 mm medially in the body.
 - **F drum to torso** has no second actuator: the torso side is a frame, so it is drawn with the torso in the body
-  rebuild (owner 2026-12-09), from B1's grip (back disc and top skirt) with a foot on the frame. The hip yaw to hip pitch link (an STS3250
-  horn on the yaw axis to an RS05 case across it) is pair D, so D4 applies there.
-- **Rejected:** A1, A3 (one-sided plate, side fall), B2 (collar on the output side costs the hub's width), C2 (round
-  bars, roll stall), D1, D2, D3 (round legs, side fall), E2 (deeper arms gain little once the C047 is turned and run
-  1.14 mm from its sweep).
-- Every approved pattern keeps the case on its back face and leaves the output side to the hub (section 3), and stays
-  within 5-7 mm of the actuators' hull; the C plate's 7.7 mm is front and back of the hip, where its ears meet the arms.
-- The output's 6 x M4 have no sleeve in
-  the shop list (`shop_sleeves.json`); drawn 5.5 x 4.1.
+  rebuild (owner 2026-12-09), from B1's grip (back disc and top skirt) with a foot on the frame. The hip yaw to hip pitch
+  link (an STS3250 horn on the yaw axis to an RS05 case across it) is pair D, so D4 applies there.
+- **Rejected:** A1, A3 (one-sided plate, side fall), B2 (collar on the output side costs the hub's width), B3 (thicker
+  cheeks not needed), C2 (round bars, roll stall), D1, D2, D3 (round legs, side fall), E2 (little gain once the C047 is
+  turned).
+- The approved cups hold the drums by their back faces and leave the output side to the hub (section 3). They stand
+  5.0-8.1 mm outside the actuators' hull; the C and E plates' 7.7 / 8.1 mm are front and back, where their ears meet
+  the arms.
+- The output's 6 x M4 have no sleeve in the shop list (`shop_sleeves.json`); drawn 5.5 x 4.1.
+- The first FEM pass (before the T-sy4b26 Codex review) also loaded facets at the sleeve ends and locked the idler, and
+  its B parts carried a back cheek that no longer reached the skirt once seated on the lugs; the tables above are the
+  corrected rerun, and the ranking of every pair is unchanged.
 
 ### P1 Flush cap (shell-connector merge)
 
@@ -284,6 +298,8 @@ the pelvis, shoulder pitch inside the chest).
 
 ## 5. Open questions
 
+- Print orientation, support removal and press-tool access on the approved forms are not measured yet (the FEM
+  assumes layers normal to x); they come with the body rebuild's design checks.
 - The RS05 output bearing's moment rating (a one-sided driven link puts the whole side-fall moment through it).
 - The test pieces clamp the link end. In the body the next joint and its connector set that boundary, so check
   candidates with the body FEM once the RS05 parts carry sleeve companions and FEM setups.

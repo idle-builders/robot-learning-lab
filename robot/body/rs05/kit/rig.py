@@ -146,41 +146,50 @@ class Drum(Actuator):
 
 
 # ---------------------------------------------------------------------------------------------- STS3250
-STS = dict(axis_x=-25.5, horn_face=9.2, idler_face=-27.4, case=((-35.6, 9.6), (-25.4, 6.2), (-12.4, 12.4)))
+STS = dict(axis_x=-25.5, case=((-35.6, 9.6), (-25.4, 6.2), (-12.4, 12.4)), idler_boss_r=3.0)
 
 
 class Servo(Actuator):
     """Feetech STS3250 (maker frame: output axis +y through (x -25.5, z 0), horn on +y, case toward +x)."""
 
-    def __init__(self, name, R, O):
-        super().__init__(name, "STS3250", R, O, (STS["axis_x"], 0, 0))
-        e = _entry("robot/actuators/interfaces/standard-parts.json", "STS3250")
+    def __init__(self, name, R, O, model="STS3250"):
+        super().__init__(name, model, R, O, (STS["axis_x"], 0, 0))
+        self.entry = _entry("robot/actuators/interfaces/standard-parts.json", model)
         self.holes = [dict(id=h["hole_id"], member=h["hole_id"].split(".")[1].split("+")[0].split("-")[0],
                            thread=h["thread"], p=self.w(h["opening_mm"]), out=self.wd(h["axis_out"]),
-                           centre=".centre" in h["hole_id"]) for h in e["mount_holes"]]
+                           centre=".centre" in h["hole_id"]) for h in self.entry["mount_holes"]]
         self.a = self.wd((0, 1, 0))                    # output axis, toward the horn
+        self.idler_boss = next(h for h in self.holes if h["member"] == "idler" and h["centre"])
 
     def _local_meshes(self):
         if not hasattr(self, "_lm"):
-            self._lm = _step_meshes(SRC / "feetech_sts3250.step",
-                                    {"case": None, "horn": [11], "idler": [12], "shaft": [9, 10]})
+            self._lm = _step_meshes(ROOT / self.entry["step"], {"case": None, **self.entry["members"]})
         return self._lm
 
     def ax(self, y):
         return self.w((STS["axis_x"], y, 0))
 
+    def face(self, member):
+        return next(h["opening_mm"][1] for h in self.entry["mount_holes"]
+                    if h["member"] == member and ".centre" not in h["hole_id"])
+
     def envelope(self, P, member="case"):
         L = self.local(P)
         (x0, x1), (y0, y1), (z0, z1) = STS["case"]
+        q = np.hypot(L[:, 0] - STS["axis_x"], L[:, 2])
         if member != "case":                           # horn or idler disc r 10 on its face
-            y0, y1 = (4.7, 9.2) if member == "horn" else (-27.4, -24.3)
-            q = np.hypot(L[:, 0] - STS["axis_x"], L[:, 2])
+            y0, y1 = (4.7, self.face("horn")) if member == "horn" else (self.face("idler"), -24.3)
             dx, dy = q - 10.0, np.abs(L[:, 1] - 0.5 * (y0 + y1)) - 0.5 * (y1 - y0)
             return np.minimum(np.maximum(dx, dy), 0) + np.hypot(np.maximum(dx, 0), np.maximum(dy, 0))
         c = np.array([0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)])
         h = np.array([0.5 * (x1 - x0), 0.5 * (y1 - y0), 0.5 * (z1 - z0)])
-        q = np.abs(L - c) - h
-        return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0)
+        d = np.abs(L - c) - h
+        box = np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0)
+        boss_y = float(self.local(self.idler_boss["p"])[1])
+        dx = q - STS["idler_boss_r"]
+        dy = np.abs(L[:, 1] - 0.5 * (boss_y + y0)) - 0.5 * (y0 - boss_y)
+        boss = np.minimum(np.maximum(dx, dy), 0) + np.hypot(np.maximum(dx, 0), np.maximum(dy, 0))
+        return np.minimum(box, boss)
 
 
 # ---------------------------------------------------------------------------------------------- the RS05 body's actuators
@@ -209,7 +218,7 @@ def elbow():
 def hip_roll():
     """Hip-roll STS3250: output axis y through (x 56, z 185), horn on -y; the case hangs below the axis on the thigh."""
     R = np.column_stack([(0, 0, -1.0), (0, -1.0, 0), (-1.0, 0, 0)])       # local x -> -z, y -> -y, z -> -x
-    return Servo("hip_roll", R, (56.0, -2.4 + 0.0, 185.0) + np.array([0, 0, 0]))
+    return Servo("hip_roll", R, (56.0, -2.4, 185.0))
 
 
 def shoulder_yaw():
@@ -226,17 +235,15 @@ def shoulder_yaw():
 
 
 def foot_roll(turned=True):
-    """Foot-roll servo (Feetech ST3215-C047, the body's B13 part): the STS3250 / ST3215 case CAD and terminals (the
-    two share the case, standard-parts.json). As the RS05 body has it (turned=False): output axis y through (x 67,
+    """Foot-roll servo (Feetech ST3215-C047, the body's B13 part): the ST3215 STEP and its own terminal faces.
+    As the RS05 body has it (turned=False): output axis y through (x 67,
     z 19), horn on +y (back), the case lying medially from the axis. turned (owner 2026-12-09, "Rotate the c047 by 180
-    degrees"): the same case turned 180 deg about the vertical through its centre (x 54.5, y -0.3): it fills the same
+    degrees"): the same case turned 180 deg about the vertical through the case envelope centre (x 54.5, y -1.65): it fills the same
     space, its output axis moves to x 42 (medial, beside the ankle's medial output) and the horn to the front."""
     R = np.column_stack([(-1.0, 0, 0), (0, 1.0, 0), (0, 0, -1.0)])       # local x -> -x, y -> +y, z -> -z
-    O = np.array([67.0, 8.8, 19.0])
+    O = np.array([67.0, 8.4, 19.0])
     if turned:
         Rz = np.diag([-1.0, -1.0, 1.0])
-        c = np.array([54.5, -0.3, 0.0])
+        c = np.array([54.5, -1.65, 0.0])
         R, O = Rz @ R, Rz @ (O - c) + c
-    sv = Servo("foot_roll", R, O)
-    sv.kind = "C047"
-    return sv
+    return Servo("foot_roll", R, O, model="ST3215")

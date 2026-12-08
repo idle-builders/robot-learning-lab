@@ -4,12 +4,15 @@
 Each part is meshed straight from its distance field: linear tets from a voxel fill at PITCH (six per cube, conforming;
 the same as leg_flush_fem.py, so every option of a pair is meshed alike and compared at one pitch). The driving side
 is held on its screw bores (the sleeve walls), the driven side is a rigid load patch on its screw bores, loaded at the
-driven actuator's centre:
+    driven drum centre or the midpoint between the servo's horn and idler seats:
 
   A shin        held on the knee output's 6 M4 bores; load on the ankle drum's bores
   B thigh       held on the roll case cheeks' 4 M2 bores; load on the knee drum's bores
   C hip Y       held on the hip-pitch output's 6 M4 bores; load on the roll horn and idler bores (8 M3)
   D upper arm   held on the yaw horn's 4 M3 bores; load on the elbow drum's bores
+  E ankle Y     held on the ankle output's 6 M4 bores; load on the foot-roll horn and idler bores (8 M3)
+
+The C and E idlers can rotate about the roll axis, so the horn carries the roll torque.
 
 Load cases (N, N mm, the body frame: x lateral, y back, z up), as leg_flush_fem.py:
   stall        5.5 N m about the joint axis of the drum the part grips (RS05 peak torque)
@@ -17,14 +20,14 @@ Load cases (N, N mm, the body frame: x lateral, y back, z up), as leg_flush_fem.
                the hands
   fall_side    160 N along x (a side fall onto the limb)
   knock_fore   60 N along y
-  roll_stall   (C only) 4.9 N m about the roll axis (STS3250 stall)
+  roll_stall   4.9 N m on C (STS3250) and 1.9 N m on E (ST3215-C047), about the horn axis
 
 Material Bambu PAHT-CF solved (layers normal to x: each part prints on its x face); PETG-CF ratios are the PAHT-CF
 ratios times the strength ratio of the two (59 / 88 in plane), the stress field being nearly the same. Writes
 robot/body/rs05/kit/patterns-fem.json: p99 strength and layer ratios, the largest displacement and the load patch's
 mean displacement per case. Measurements only; nothing accepts or rejects.
 
-    python3 infra/tools/memguard.py --timeout-s 5400 -- .venv/bin/python -B robot/body/rs05/kit/patterns_fem.py [--only A1 ...] [--pitch 0.6]
+    python3 infra/tools/memguard.py --timeout-s 5400 -- .venv/bin/python -B robot/body/rs05/kit/patterns_fem.py [--only A1 ...] [--pitch 0.5]
 """
 from __future__ import annotations
 
@@ -59,6 +62,8 @@ def voxel_mesh(f, lo, hi, pitch):
     occ = V < 0
     lab, _ = label(occ)
     cnt = np.bincount(lab.ravel())[1:]
+    dropped = sorted((round(float(c) * pitch ** 3) for i, c in enumerate(cnt) if i != np.argmax(cnt) and c * pitch ** 3 >= 1.0),
+                     reverse=True)
     occ = lab == (np.argmax(cnt) + 1)
     cells = np.argwhere(occ)
     corner = np.array([[(c >> 0) & 1, (c >> 1) & 1, (c >> 2) & 1] for c in range(8)])
@@ -80,19 +85,26 @@ def voxel_mesh(f, lo, hi, pitch):
             q = cid[np.flatnonzero(open_)][:, quad]
             tri += [q[:, [0, 1, 3]], q[:, [0, 3, 2]]]
     return dict(points=pts, tet=tet.astype(np.int64), tri=np.concatenate(tri).astype(np.int64),
-                mat_ids=np.ones(len(tet), np.int64), volume_mm3=round(len(cells) * pitch ** 3, 0))
+                mat_ids=np.ones(len(tet), np.int64), volume_mm3=round(len(cells) * pitch ** 3, 0), dropped_mm3=dropped)
 
 
 def on_bores(screws, tol):
     """Boundary facets on the sleeve bore walls of these screws (within tol of the bore radius, along the bore)."""
-    def pred(c, _v):
+    def pred(c, v):
+        if v.shape[1] != 3:  # the generic selector's fallback has no boundary face normals
+            return np.zeros(len(c), bool)
+        normal = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])
+        normal /= np.linalg.norm(normal, axis=1)[:, None]
         hit = np.zeros(len(c), bool)
         for s in screws:
             o = s["out"] / np.linalg.norm(s["out"])
             d = c - s["p"]
             t = d @ o
             r = np.linalg.norm(d - t[:, None] * o, axis=1)
-            hit |= (np.abs(r - PT.SLEEVE[s["thread"]][0]) < tol) & (t > -0.6) & (t < s["t"] + 0.6)
+            # Voxel walls are stair-stepped. Exclude the mating and head-seat faces,
+            # while keeping the wall facets of the tilted shoulder screw bores.
+            hit |= ((np.abs(r - PT.SLEEVE[s["thread"]][0]) < tol)
+                    & (t > 0) & (t < s["t"]) & (np.abs(normal @ o) < 0.5))
         return hit
     return pred
 
@@ -109,7 +121,9 @@ def wrenches(fem):
     a = np.asarray(fem["axis"], float) / np.linalg.norm(fem["axis"])
     stall = [0, 0, 0, *(5500.0 * a)]
     w = dict(stall=stall, landing=[0, 0, 160.0, *(5500.0 * a)], fall_side=[160.0, 0, 0, 0, 0, 0], knock_fore=[0, 60.0, 0, 0, 0, 0])
-    w.update(fem.get("extra", {}))
+    if "roll" in fem:
+        axis, torque = fem["roll"]
+        w["roll_stall"] = [0, 0, 0, *(torque * axis)]
     return {k: np.asarray(v, float) for k, v in w.items()}
 
 
@@ -124,11 +138,21 @@ def run(option, pitch):
     tol = 0.35 + 0.5 * pitch
     sup, lod = pick(P.screws, fem["support"]), pick(P.screws, fem["load"])
     w_sup = FL.select_patch_weights(mesh["points"], mesh["tri"], on_bores(sup, tol))
-    w_load = FL.select_patch_weights(mesh["points"], mesh["tri"], on_bores(lod, tol))
+    points, tri = mesh["points"], mesh["tri"]
+    release = []
+    if "roll" in fem:
+        idler = FL.select_patch_weights(points, tri, on_bores([s for s in lod if ".idler-" in s["id"]], tol))
+        horn = FL.select_patch_weights(points, tri, on_bores([s for s in lod if ".horn+" in s["id"]], tol))
+        if not idler.any() or not horn.any():
+            raise RuntimeError(f"{option}: missing horn or idler bore patch")
+        release.append(dict(nodes=np.flatnonzero(idler), axis=fem["roll"][0], point=fem["origin"]))
+        w_load = idler + horn
+    else:
+        w_load = FL.select_patch_weights(points, tri, on_bores(lod, tol))
     if (w_load > 0).sum() < 10 or (w_sup > 0).sum() < 10:
         raise RuntimeError(f"{option}: patch too small (load {(w_load > 0).sum()}, support {(w_sup > 0).sum()})")
     wr = wrenches(fem)
-    rows = FC.solve(mesh, [w_sup], w_load, np.asarray(fem["origin"], float), wr, MAT, 0, rigid_load=True)
+    rows = FC.solve(mesh, [w_sup], w_load, np.asarray(fem["origin"], float), wr, MAT, 0, rigid_load=True, release=release)
     keys = ("p99_strength_ratio", "p99_layer_ratio", "p99_vm_MPa", "peak_vm_MPa", "max_displacement_mm", "peak_vm_location_mm")
     cases = {}
     for c, r in rows.items():
@@ -136,7 +160,10 @@ def run(option, pitch):
         row["PETG-CF_p99_strength_ratio_est"] = round(r["p99_strength_ratio"] * PETG_SCALE, 2)
         cases[c] = row
     worst = min(cases, key=lambda c: cases[c]["p99_strength_ratio"])
+    if mesh["dropped_mm3"]:
+        print(f"  {option}: separate bodies left out of the solve: {mesh['dropped_mm3']} mm3", flush=True)
     return dict(option=option, name=PT.NAMES[option], pitch_mm=pitch, voxel_volume_mm3=mesh["volume_mm3"],
+                separate_bodies_left_out_mm3=mesh["dropped_mm3"],
                 nodes=int(len(mesh["points"])), tets=int(len(mesh["tet"])), support=f"{fem['support'][0]} bores "
                 f"({len(sup)} screws, {(w_sup > 0).sum()} nodes)", load=f"{fem['load'][0]} bores ({len(lod)} screws, "
                 f"{(w_load > 0).sum()} nodes)", origin_mm=np.round(fem["origin"], 1).tolist(), cases=cases,
@@ -146,7 +173,7 @@ def run(option, pitch):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="*")
-    ap.add_argument("--pitch", type=float, default=0.6)
+    ap.add_argument("--pitch", type=float, default=0.5)
     a = ap.parse_args()
     opts = [o for k, (_, os_, _) in PT.PAIRS.items() for o in os_]
     out = json.loads(OUT.read_text()) if OUT.exists() else {}
