@@ -96,21 +96,21 @@
  "A2": {
   "option": "A2",
   "pair": "knee RS05 output -> ankle RS05 case (shin)",
-  "name": "stadium channel: A1 + edge rims + hood under the knee",
+  "name": "stadium channel: A1 + a rim, rounded shoulders",
   "mass_g": {
-   "PAHT-CF": 44.6,
-   "PETG-CF": 52.6
+   "PAHT-CF": 44.3,
+   "PETG-CF": 52.3
   },
-  "volume_cm3": 42.09,
+  "volume_cm3": 41.83,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
    "lateral_mm": 3.0
   },
   "outside_hull": {
-   "p95_mm": 5.8,
+   "p95_mm": 5.7,
    "max_mm": 6.9,
-   "area_out_pct": 48.5
+   "area_out_pct": 47.6
   },
   "clearance": {
    "ankle": {
@@ -119,7 +119,7 @@
    },
    "knee": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.47
+    "min_mm": 1.46
    }
   },
   "screws": [

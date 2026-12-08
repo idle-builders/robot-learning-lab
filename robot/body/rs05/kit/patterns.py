@@ -196,14 +196,12 @@ def pair_A(option):
         a0, a1 = sector_of(N, up, 125.0)                   # the cup's skirt over all but the bottom 110 deg
         skirt(P, N, a0, a1, N.G["back"] - PLATE + 1.0, N.G["face"] - 2.0, k=3.0)
         if option == "A2":
-            # channel: below the knee axis the plate is the full stadium (knee r 27.5, ankle r 26.5) and its rim turns
-            # 13 mm medially (a 2.5 mm wall on the stadium outline); the rim ends on the horizontal plane through the
-            # knee axis and runs RUN off the knee case round the bottom of the drum
-            stad = S.rcone(kc, nc, 27.5, 26.5)
-            below = S.half(K.ax(0), [0, 0, 1])
-            P.add(S.inter(S.inter(stad, side, k=2.0), below, k=2.0), k=3.0)
-            rim = S.inter(S.inter(S.shell_of(stad, 2.5), S.slab([xl - 13.0, 0, 0], [1, 0, 0], 0.0, 13.0 + PLATE + 0.5), k=2.0),
-                          below, k=2.0)
+            # channel: below the knee axis the plate is the full stadium (knee r 27.5, ankle r 26.5) and its outline turns
+            # 13 mm medially as a 2.5 mm rim, up to the horizontal through the knee axis; the stadium's top corners there
+            # are rounded with a 12 mm blend (about 6 mm radius), so no corners stand out beside the hub (owner 2026-12-08)
+            outline = S.inter(S.rcone(kc, nc, 27.5, 26.5), S.half(K.ax(0), [0, 0, 1]), k=12.0)
+            P.add(S.inter(outline, side, k=2.0), k=3.0)
+            rim = S.inter(S.shell_of(outline, 2.5), S.slab([xl - 13.0, 0, 0], [1, 0, 0], 0.0, 13.0 + PLATE + 0.5), k=2.0)
             P.add(rim, k=3.0)
     else:   # A3 crossing web: knee hub lateral, a web through the gap between the drums, a cup on the medial back face
         P.add(S.inter(S.rcone(kc, np.array([xl + 2.25, 4.0, 92.0]), 19.0, 14.0), side, k=2.0), k=1.0)
@@ -307,7 +305,7 @@ PAIRS = {"A": (pair_A, ("A1", "A2", "A3"), "knee RS05 output -> ankle RS05 case 
          "B": (pair_B, ("B1", "B2"), "hip-roll STS3250 case -> knee RS05 case (thigh)"),
          "C": (pair_C, ("C1", "C2"), "hip-pitch RS05 output -> hip-roll STS3250 horn + idler"),
          "D": (pair_D, ("D1", "D2", "D3", "D4"), "shoulder-yaw STS3250 horn -> elbow RS05 case (upper arm)")}
-NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium channel: A1 + edge rims + hood under the knee",
+NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium channel: A1 + a rim, rounded shoulders",
          "A3": "crossing web to a medial ankle cup (ankle output lateral)", "B1": "cradle cup: medial back disc + top skirt + roll-case cheeks",
          "B2": "cradle socket: B1 + lateral horseshoe collar", "C1": "lateral Y plate: tangent hull of hub and two ears",
          "C2": "lateral wishbone: two straight bars from the hub to the ears", "D1": "fork cup: two legs to a top skirt + lateral back disc",

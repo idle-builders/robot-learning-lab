@@ -183,7 +183,7 @@ the collar's underside to the elbow skirt: the short arm of a 2.5 mm ball-end ke
 | Option | Pattern | Mass, PAHT-CF / PETG-CF g | Beyond the actuators along the axes, medial / lateral mm | Outside the actuators' hull, max mm | Clearance, mm | Screws |
 |---|---|---|---|---|---|---|
 | A1 | stadium plate + ankle cup (ankle output medial) | 32.8 / 38.7 | 0.0 / 2.3 | 5.9 | ankle 0; knee 1.45 | 4 M3, 6 M4 |
-| A2 | stadium channel: A1 + edge rims + hood under the knee | 44.6 / 52.6 | 0.0 / 3.0 | 6.9 | ankle 0; knee 1.47 | 4 M3, 6 M4 |
+| A2 | stadium channel: A1 + a rim, rounded shoulders | 44.3 / 52.3 | 0.0 / 3.0 | 6.9 | ankle 0; knee 1.46 | 4 M3, 6 M4 |
 | A3 | crossing web to a medial ankle cup (ankle output lateral) | 39.6 / 46.7 | 5.0 / 2.0 | 5.0 | ankle 0; knee 1.45 | 4 M3, 6 M4 |
 | B1 | cradle cup: medial back disc + top skirt + roll-case cheeks | 21.0 / 24.8 | 4.3 / 0.0 | 5.0 | knee 0; hip roll 0.36 | 4 M2, 4 M3 |
 | B2 | cradle socket: B1 + lateral horseshoe collar | 22.4 / 26.4 | 4.3 / 1.0 | 5.0 | knee 0; hip roll 0.36 | 4 M2, 6 M3 |
@@ -204,7 +204,7 @@ strength ratio 59 / 88:
 | Option | stall | landing | side fall | knock | roll stall | side-fall displacement, mm | worst, PAHT-CF (PETG-CF est.) |
 |---|---|---|---|---|---|---|---|
 | A1 | 18.06 | 2.76 | 1.65 | 12.24 | - | 14.1 | fall side 1.65 (1.11) |
-| A2 | 29.8 | 6.92 | 3.73 | 25.32 | - | 3.8 | fall side 3.73 (2.5) |
+| A2 | 30.21 | 7.0 | 3.78 | 25.98 | - | 3.8 | fall side 3.78 (2.53) |
 | A3 | 9.21 | 2.47 | 1.44 | 12.0 | - | 18.6 | fall side 1.44 (0.97) |
 | B1 | 8.43 | 7.0 | 13.98 | 21.75 | - | 0.4 | landing 7.0 (4.69) |
 | B2 | 12.91 | 10.22 | 17.23 | 33.8 | - | 0.2 | landing 10.22 (6.85) |
@@ -215,22 +215,28 @@ strength ratio 59 / 88:
 | D3 | 2.31 | 2.12 | 1.3 | 3.61 | - | 14.7 | fall side 1.3 (0.87) |
 | D4 | 6.56 | 6.32 | 2.98 | 8.12 | - | 4.2 | fall side 2.98 (2.0) |
 
-What decides it, and the picks (owner to review as renders):
+What decided it (owner approved the four picks as renders, 2026-12-09: "The options all make sense ... The rest is good
+and approved"):
 
-- **A shin: A2 stadium channel.** A one-sided plate (A1, A3) bends 14-19 mm in a side fall (ratio 1.65 / 1.44,
-  under 1.2 in PETG-CF). The rim that turns the plate into a channel takes it to 3.73 and 3.8 mm for 12 g and 0.7 mm
-  of width. A3's web through the gap does not help: the load still crosses the one-sided knee plate.
-- **B thigh: B1 cradle cup.** Both are strong (worst 7.0 / 10.2); B2's collar on the knee ring would push the shin hub
-  out (about +6 mm) or shrink it, against the space rule, for strength B1 does not need.
-- **C hip Y: C1 lateral Y plate.** The wishbone's round bars fail the roll stall (0.97); the plate holds 2.22 at
-  11.3 g in the same slab and width.
-- **D upper arm: D4 twin blades (added after the FEM of D1-D3).** Round legs and a column bend sideways in a side fall
-  (ratio 1.3-1.8, 8.5-14.7 mm). Two flat blades deep along x, in front of and behind the horn screws, take it to
-  2.98 and 4.2 mm at about the same mass (28.8 g); the D2 collar adds nothing in a side fall.
-- Every pick keeps the case on its back face and leaves the output side to the hub (section 3), and stays within 5 mm
-  of the actuators' hull except the C plate (7.7 mm, front and back of the hip where its ears meet the arms).
-- Not drawn yet: E (C's form on the C047) and F (drum to torso).
-- The output's 6 x M4 have no sleeve in the shop list (`shop_sleeves.json`); drawn 5.5 x 4.1.
+- **A shin: A2 stadium channel, approved.** A one-sided plate (A1, A3) bends 14-19 mm in a side fall (ratio 1.65 /
+  1.44, under 1.2 in PETG-CF). The rim that turns the plate into a channel takes it to 3.78 and 3.8 mm for 11 g and
+  0.7 mm of width; A3's web through the gap does not help, the load still crosses the one-sided knee plate. The owner
+  asked to round down the corners that stood out beside the knee hub like wings: rounding the stadium's top corners
+  with a 12 mm blend kept the strength (3.73 -> 3.78). Letting the rim fade into the narrow knee end instead removed
+  them but dropped the side fall to 2.10 (8.3 mm): the rim beside the knee carries the load up to the hub.
+- **B thigh: B1 cradle cup, approved.** Both are strong (worst 7.0 / 10.2); B2's collar on the knee ring would push the
+  shin hub out (about +6 mm) or shrink it, against the space rule, for strength B1 does not need.
+- **C hip Y: C1 lateral Y plate, approved.** The wishbone's round bars fail the roll stall (0.97); the plate holds
+  2.22 at 11.3 g in the same slab and width.
+- **D upper arm: D4 twin blades, approved (added after the FEM of D1-D3).** Round legs and a column bend sideways in a
+  side fall (ratio 1.3-1.8, 8.5-14.7 mm). Two flat blades deep along x, in front of and behind the horn screws, take it
+  to 2.98 and 4.2 mm at about the same mass (28.8 g); the D2 collar adds nothing in a side fall.
+- **Rejected:** A1, A3 (one-sided plate, side fall), B2 (collar on the output side costs the hub's width), C2 (round
+  bars, roll stall), D1, D2, D3 (round legs, side fall).
+- Every approved pattern keeps the case on its back face and leaves the output side to the hub (section 3), and stays
+  within 5-7 mm of the actuators' hull; the C plate's 7.7 mm is front and back of the hip, where its ears meet the arms.
+- Next: E (C1's form on the C047 foot roll) and F (drum to torso), the same way. The output's 6 x M4 have no sleeve in
+  the shop list (`shop_sleeves.json`); drawn 5.5 x 4.1.
 
 ### P1 Flush cap (shell-connector merge)
 

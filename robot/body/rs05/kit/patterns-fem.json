@@ -159,11 +159,11 @@
  },
  "A2": {
   "option": "A2",
-  "name": "stadium channel: A1 + edge rims + hood under the knee",
+  "name": "stadium channel: A1 + a rim, rounded shoulders",
   "pitch_mm": 0.5,
-  "voxel_volume_mm3": 41566.0,
-  "nodes": 391525,
-  "tets": 1995180,
+  "voxel_volume_mm3": 41320.0,
+  "nodes": 389003,
+  "tets": 1983384,
   "support": "knee bores (6 screws, 3277 nodes)",
   "load": "ankle bores (4 screws, 1656 nodes)",
   "origin_mm": [
@@ -173,61 +173,61 @@
   ],
   "cases": {
    "stall": {
-    "p99_strength_ratio": 29.8,
-    "p99_layer_ratio": 356.46,
-    "p99_vm_MPa": 2.953,
+    "p99_strength_ratio": 30.21,
+    "p99_layer_ratio": 349.54,
+    "p99_vm_MPa": 2.913,
     "peak_vm_MPa": 11.82,
-    "max_displacement_mm": 0.0979,
+    "max_displacement_mm": 0.0972,
     "peak_vm_location_mm": [
      76.6,
      -9.6,
      114.8
     ],
-    "PETG-CF_p99_strength_ratio_est": 19.98
+    "PETG-CF_p99_strength_ratio_est": 20.25
    },
    "landing": {
-    "p99_strength_ratio": 6.92,
-    "p99_layer_ratio": 40.3,
-    "p99_vm_MPa": 12.723,
-    "peak_vm_MPa": 78.95,
-    "max_displacement_mm": 2.1162,
+    "p99_strength_ratio": 7.0,
+    "p99_layer_ratio": 38.48,
+    "p99_vm_MPa": 12.575,
+    "peak_vm_MPa": 79.17,
+    "max_displacement_mm": 2.1241,
     "peak_vm_location_mm": [
      79.4,
      4.6,
      107.2
     ],
-    "PETG-CF_p99_strength_ratio_est": 4.64
+    "PETG-CF_p99_strength_ratio_est": 4.69
    },
    "fall_side": {
-    "p99_strength_ratio": 3.73,
-    "p99_layer_ratio": 16.68,
-    "p99_vm_MPa": 23.615,
-    "peak_vm_MPa": 173.64,
-    "max_displacement_mm": 3.7863,
+    "p99_strength_ratio": 3.78,
+    "p99_layer_ratio": 16.12,
+    "p99_vm_MPa": 23.3,
+    "peak_vm_MPa": 173.69,
+    "max_displacement_mm": 3.7989,
     "peak_vm_location_mm": [
      79.4,
      4.6,
      107.2
     ],
-    "PETG-CF_p99_strength_ratio_est": 2.5
+    "PETG-CF_p99_strength_ratio_est": 2.53
    },
    "knock_fore": {
-    "p99_strength_ratio": 25.32,
-    "p99_layer_ratio": 119.28,
-    "p99_vm_MPa": 3.476,
-    "peak_vm_MPa": 22.72,
-    "max_displacement_mm": 0.3746,
+    "p99_strength_ratio": 25.98,
+    "p99_layer_ratio": 120.25,
+    "p99_vm_MPa": 3.388,
+    "peak_vm_MPa": 21.77,
+    "max_displacement_mm": 0.3649,
     "peak_vm_location_mm": [
      79.4,
      18.1,
      116.2
     ],
-    "PETG-CF_p99_strength_ratio_est": 16.98
+    "PETG-CF_p99_strength_ratio_est": 17.42
    }
   },
   "worst_case": "fall_side",
-  "worst_p99_strength_ratio": 3.73,
-  "seconds": 121
+  "worst_p99_strength_ratio": 3.78,
+  "seconds": 234
  },
  "A3": {
   "option": "A3",
