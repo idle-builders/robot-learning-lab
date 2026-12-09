@@ -233,6 +233,103 @@ parts:
     seeded_keys:
     - up
     - material
+  fem:
+    _doc: 'Mirror of the R setup (the body mirrors x -> -x; added 2026-12-09, the L part had none; same rule as the L shin): R_ names ->
+      L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x negated and y +5.5 mm (the L_ankle_roll origin
+      lies 5.5 mm further along the roll axis than R''s, y -19.0 vs -13.5, so the same offset put the L wrench origin 5.5 mm off the
+      mirror of R''s point; with +5.5 it is R''s point mirrored), a stall about the L joint with the R magnitude, mesh size, materials
+      and variants as R (the R convergence study is not repeated). The R setup''s own _doc follows. Motor-refit ankle coupler (old
+      fem_refit PARTS[''ankle_coupler''], leg fem_evaluate stage 2). Supports: both ankle-pitch cheeks (axis band around the ankle pitch
+      axis, bolt circle 7 mm +- 3.8); load: the foot-roll horn''s 4 M3 screw holes. Manifest frame = old r1 frame + 4 mm in x.'
+    mesh_h_mm: 1.2
+    bonded:
+    - part: L_ankle_coupler_combined_steel_sleeves
+      material: Steel 304 sleeve
+    origin_mm:
+      joint: L_ankle_roll
+      offset_mm:
+      - 0.0
+      - 37.0
+      - 0.0
+    materials:
+    - Bambu PAHT-CF
+    supports:
+      ankle_cheek_low:
+        axis_band:
+          joint: L_ankle_pitch
+          r_mm:
+          - 3.2
+          - 10.8
+          mate: L_ankle_pitch_ST3025_output
+          side: low
+      ankle_cheek_high:
+        axis_band:
+          joint: L_ankle_pitch
+          r_mm:
+          - 3.2
+          - 10.8
+          mate: L_ankle_pitch_ST3025_output
+          side: high
+    load:
+      holes:
+        mate:
+        - L_B13_output_NBK_M3x4_H0p8_0
+        - L_B13_output_NBK_M3x4_H0p8_1
+        - L_B13_output_NBK_M3x4_H0p8_2
+        - L_B13_output_NBK_M3x4_H0p8_3
+        gap_mm: 2.0
+        r_max_mm: 3.0
+        rim_mm: 2.0
+      rigid: true
+    load_cases:
+      stance_4kg_1g:
+        wrench_N_Nmm:
+        - 0.0
+        - -6.0
+        - 39.23
+        - 1180.0
+        - -490.0
+        - -95.0
+      recovery_4kg_1p5g:
+        wrench_N_Nmm:
+        - -16.0
+        - -22.0
+        - 58.84
+        - 1960.0
+        - -980.0
+        - -340.0
+      light_3kg_1p5g:
+        wrench_N_Nmm:
+        - -12.0
+        - -16.5
+        - 44.13
+        - 1470.0
+        - -735.0
+        - -255.0
+      heavy_6kg_1p5g:
+        wrench_N_Nmm:
+        - -24.0
+        - -33.0
+        - 88.26
+        - 2940.0
+        - -1470.0
+        - -510.0
+      servo_stall:
+        stall:
+          joint: L_ankle_pitch
+          torque_Nmm: 3922.7
+    variants:
+      loose_load:
+        load:
+          holes:
+            mate:
+            - L_B13_output_NBK_M3x4_H0p8_0
+            - L_B13_output_NBK_M3x4_H0p8_1
+            - L_B13_output_NBK_M3x4_H0p8_2
+            - L_B13_output_NBK_M3x4_H0p8_3
+            gap_mm: 2.0
+            r_max_mm: 3.0
+            rim_mm: 2.0
   section: Ankle / foot
 - match: L_ankle_coupler_combined_steel_sleeves
   kind: hardware
