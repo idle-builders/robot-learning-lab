@@ -303,13 +303,12 @@ cells, 3 mm under the chest shell and 2.6 mm behind the power supervisor board; 
 nothing to screw it to (the old servo's four mount sleeves are inside the drum). The free room is medial: 18 mm between
 the drum's back face and the chassis tower beside the neck (lateral face x 13.4), over the battery tray. `rig.py`
 places the drum clocked 8 deg so its four back-face screws sit on the diagonals, the roll servo as the body has it
-(turned 20 deg about y, fitted to the placed mesh), and the torso as obstacles (`Torso`: chassis, neck-root cradle,
-front carrier, chest shells as meshes; cells and neck-yaw servo as boxes).
+(turned 20 deg about y, fitted to the placed mesh), and the torso as obstacles (`Torso`: chassis and sleeves/inserts,
+neck-root cradle, front carrier, power supervisor board and chest shells as meshes, cells and neck-yaw servo as boxes).
 
-- **F's terminals.** No straight driver reaches the tower or the back face once the drum is in (the tower, the neck
-  and the opposite tower close every path), so F takes the back face on the bench and screws down onto the tray from
-  above, before the chest shells: M3 heat-set inserts in new chassis bosses (tops z 347.5, the cells 7 mm under them).
-  Its medial edge bears on the tower. The chassis's old mount pad is trimmed to x 27.3 and flat at z 347.5 for it.
+- **F's terminals.** For F1–F4, attach the grip to the drum's back face on the bench, then screw it down onto the tray
+  from above before the chest shells. The M3 heat-set inserts sit in new chassis bosses at z 347.5, 7 mm above the
+  cells. The old mount pad is trimmed to x 27.3 and flattened at z 347.5.
 - **G** is C turned: the hub on the flange, a plate in the hub's lateral slab (x 77-81), arms on the roll horn and idler
   running on to ears in that slab. The six M4 hub screws are driven before the roll servo goes on (80 mm free on the
   bench; 9-17 mm with the roll servo in place).
@@ -317,16 +316,17 @@ front carrier, chest shells as meshes; cells and neck-yaw servo as boxes).
 | Option | Pattern | Mass, PAHT-CF / PETG-CF g | Beyond the drum along x, medial / lateral mm | Clearance, mm | Screws |
 |---|---|---|---|---|---|
 | F1 | back bridge: back disc + foot on the chassis tray + central web | 9.5 / 11.2 | 18.7 / 0.0 | cells 1.0, neck yaw 3.3, chest shells 0.4 | 4 M3 + 2 M3 inserts |
-| F2 | cradle: F1 + back-top skirt + front-ring collar | 15.7 / 18.5 | 18.7 / 1.0 | 2.0 into the back chest shell | 5 M3 + 2 M3 inserts |
-| F3 | back cup: F1 + back-top skirt over the medial half | 12.0 / 14.2 | 18.7 / 0.0 | cells 1.0, chest shells 0.35 | 4 M3 + 2 M3 inserts |
+| F2 | cradle: F1 + back-top skirt + front-ring collar | 15.7 / 18.5 | 18.7 / 1.0 | 2.0 into the back chest shell, 1.2 into chassis hardware | 5 M3 + 2 M3 inserts |
+| F3 | back cup: F1 + back-top skirt over the medial half | 12.0 / 14.2 | 18.7 / 0.0 | cells 1.0, chest shells 0.35, 1.2 into chassis hardware | 4 M3 + 2 M3 inserts |
 | F4 | F1 on four chassis inserts (second pair at x 24) | 9.4 / 11.0 | 18.7 / 0.0 | cells 1.0, neck yaw 3.3, chest shells 0.4 | 4 M3 + 4 M3 inserts |
 | F5 | F4's grip printed as part of the chassis | 9.7 / 11.4 (in the chassis) | 18.7 / 0.0 | cells 1.0, neck yaw 3.3, chest shells 0.4 | 4 M3 |
-| G1 | Y plate in the hub's slab (C1's form) | 9.4 / 11.0 | 0.0 / 0.0 | drum 1.42, roll servo 0.38 (swept -12.5..95 deg) | 6 M4, 8 M3 |
-| G2 | wishbone: two straight bars hub to ears (C2's form) | 8.6 / 10.2 | 0.0 / 0.0 | drum 1.43, roll servo 0.38 | 6 M4, 8 M3 |
+| G1 | Y plate in the hub's slab (C1's form) | 9.4 / 11.0 | 0.0 / 0.0 | drum 1.40, roll servo 0.36 (swept -12.5..95 deg) | 6 M4, 8 M3 |
+| G2 | wishbone: two straight bars hub to ears (C2's form) | 8.6 / 10.2 | 0.0 / 0.0 | drum 1.42, roll servo 0.38 (same sweep) | 6 M4, 8 M3 |
 
-F's medial 18.7 mm runs in the free room between the drum and the tower, not outside the body. FEM as round 1; F is
-held on its insert bores and loaded on the drum's case bores at the drum centre; G as C (the roll idler free about the
-roll axis, roll stall 4.9 N m):
+F's medial 18.7 mm occupies the space between the drum and the tower. The F5 grip is about 7.3 mm from the power
+supervisor board. FEM uses the round 1 loads. F1–F4 are held on the insert bores and loaded through the case bores at
+the drum centre; F5 is held on the tray footprint it shares with the chassis. G follows C with the idler free about
+the roll axis and 4.9 N m roll stall torque.
 
 | Option | stall | landing | side fall | knock | roll stall | landing displacement, mm | worst, PAHT-CF (PETG-CF est.) |
 |---|---|---|---|---|---|---|---|
@@ -334,7 +334,7 @@ roll axis, roll stall 4.9 N m):
 | F2 | 3.23 | 2.23 | 6.51 | 13.61 | - | 3.2 | landing 2.23 (1.5) |
 | F3 | 3.07 | 2.04 | 6.0 | 12.81 | - | 2.4 | landing 2.04 (1.37) |
 | F4 | 4.84 | 3.87 | 9.54 | 17.84 | - | 0.6 | landing 3.87 (2.59) |
-| F5 | 21.51 | 6.4 | 11.03 | 53.45 | - | 0.4 | landing 6.4 (4.29) |
+| F5 | 11.54 | 5.95 | 11.07 | 28.69 | - | 0.4 | landing 5.95 (3.99) |
 | G1 | 2.25 | 2.28 | 10.23 | 11.42 | 2.21 | 1.9 | roll stall 2.21 (1.48) |
 | G2 | 2.0 | 2.02 | 8.2 | 10.55 | 1.97 | 2.2 | roll stall 1.97 (1.32) |
 
@@ -344,25 +344,33 @@ roll axis, roll stall 4.9 N m):
   in beside the drum (the shell would grow about 5 mm there), pushes G 4 mm outward past its collar, and one collar
   sleeve has no clear anvil.
 - **F5: the grip is the chassis, approved (owner 2026-12-09; on F4: "F4 shouldn't exist that should directly mount
-  to the core piece").** F4's disc, web and foot printed as part of the chassis, held in the FEM on the faces it shares with the
-  tray and the tower: 6.4 at its worst (landing), 0.4 mm, against F4's 3.87 on four inserts; one part and four inserts
-  fewer. The cost is assembly: the drum's back screws are driven in place, from the gap between the two shoulders,
-  before the neck-root cradle and the neck go in (57.5 mm straight path to the other shoulder's grip). One back screw
-  sits behind the chassis tower whatever the clocking (the tower spans 121 deg of the back screws' circle, the screws
-  are 90 deg apart): a 5 mm hole through each tower wall at (y 22.6, z 350.4), 7.8 mm from the cradle's sleeves, opens
-  its path; nothing else of the chassis lies on it. Taking a shoulder drum out later means taking the neck-root
-  cradle off first.
+  to the core piece").** F4's disc, web and foot printed as part of the chassis, one part and four inserts fewer.
+  Held in the FEM on the tray footprint it shares with the chassis (235 mm2, the bond plane only; the tower is not
+  counted): 5.95 at its worst (landing, PETG-CF about 4.0), 0.4 mm, against F4's 3.87 on four inserts.
+- **F5 assembly.** The drum's back screws are driven in place from between the shoulders, before the neck-root cradle
+  and the neck go in: three have 57.5 mm of straight path (4 mm driver) to the other shoulder. On the right the low
+  rear screw sits behind the chassis tower whatever the clocking (the tower spans 121 deg of the back screws' circle,
+  the screws are 90 deg apart): 12.0 mm of path, 40.5 mm through a 5 mm bore in the tower wall at (y 22.6, z 350.4),
+  7.8 mm from the cradle's sleeves. Taking a shoulder drum out later means taking the neck-root cradle off first.
+- **The left shoulder is not the right one mirrored.** Where the right side has the tower, the chassis's left side
+  has the neck-root cradle's anchor pad (x -28..-13, y 17-25, top z 351.5, an M3 insert along y and the screws
+  `neck_anchor_M3x8_0/1`; the first touches the left drum's envelope today, 0.0 mm). It fills the left grip's room:
+  the mirrored low rear back screw's head lands inside it (6.5 mm of path), and no clocking of the left drum keeps all
+  four back screws clear of both the pad and the foot (checked over 90 deg in 1 deg steps). This holds for every F
+  option, F4 included. The body rebuild moves the left neck anchor so the left side mirrors the right (a tower the
+  cradle screws to along x, with the same driver bore); the left grip is then F5 mirrored.
 - **G: G1 is the FEM's pick**, the plate over the round bars as in C (roll stall 2.21 against 1.97). **Approved by the
-  owner 2026-12-09** ("G1 makes sense").
+  owner 2026-12-09** ("G1 makes sense"). The roll sweep includes 95 deg. On the moving STEP case, the tightest
+  sampled clearance is about 0.40 mm at the idler boss.
 - **Rejected:** F1-F3 (two inserts carry the arm, skirt and collar add little; F2 also into the chest shell), F4 (a
   separate bracket the chassis can be: owner), G2 (round bars, roll stall).
 - Print and press: F4 builds +z (124 mm2 support), sleeves 40 mm press path, anvil 3.0 mm at the x 24 inserts; G1
   builds +z (187 mm2), press 40 mm, anvil 8 mm.
-- F5 asks the chassis (body rebuild) for: the grip itself (disc, web, foot on the tray), a 5 mm driver hole through
-  each tower at (y 22.6, z 350.4), the old mount pad trimmed and its post removed,
-  the deck cut under the drum (the drum's bottom is 0.6 mm into it today), and the assembly order: shoulder drums before
-  the neck-root cradle. The chest shell's front mount boss beside the drum (x 41-54, z 371-384) is cut off from the
-  chassis by the drum's clear cut today; F5 does not carry it.
+- F5 asks the chassis (body rebuild) for: the grip itself on each side (disc, web, foot on the tray), a 5 mm driver bore
+  through each tower, the left neck anchor moved to mirror the right tower, the old mount pad trimmed and its post
+  removed, the deck cut under the drum (the drum's bottom is 0.6 mm into it today), and the assembly order: shoulder
+  drums before the neck-root cradle. The drum's clear cut disconnects the chest shell's front mount boss (x 41-54,
+  z 371-384) from the chassis today; F5 does not carry it.
 
 ### P1 Flush cap (shell-connector merge)
 

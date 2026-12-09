@@ -377,8 +377,8 @@ def pair_E(option):
 def pair_F(option):
     """F: shoulder-pitch RS05 case to the torso (round 2, T-qn5xgc). The drum's back face (x 31.5) faces the chassis
     tower beside the neck (x 13.4) across 18 mm of free space above the battery tray; the cells are 0.5 mm under the drum
-    and the shell top 3 mm over it. The part takes the drum's back face (4 M3, screwed on the bench: no driver reaches
-    them once the part is in) and sits on the chassis tray on two M3 heat-set inserts in new bosses at (x 18, y 3.4 /
+    and the shell top 3 mm over it. For F1–F4 the part takes the drum's back face (4 M3, screwed on the bench)
+    and sits on the chassis tray on M3 heat-set inserts in new bosses at (x 18, y 3.4 /
     14.6, top z 347.5), screwed from above before the shells go on; its medial edge bears on the tower face.
 
       F1  back bridge: back disc (cut flat 1 mm over the cells) + a foot plate on the tray + one central web
@@ -386,7 +386,7 @@ def pair_F(option):
       F3  back cup: F1 + the same skirt over the medial half of the drum only (no collar)
       F4  F1 on four inserts (a second pair at x 24, beside the disc)
       F5  F4's disc, web and foot printed as part of the chassis (owner 2026-12-09: "F4 shouldn't exist that should
-          directly mount to the core piece"): no inserts, the foot bonded to the tray and the tower; the drum's back
+          directly mount to the core piece"): no inserts, the foot bonded to the tray; the drum's back
           screws are then driven in place, before the neck-root cradle and the neck go in, between the two shoulders
     """
     ins = (((18.0, 3.4), (18.0, 14.6)) if option != "F5" else ()) + \
@@ -429,22 +429,36 @@ def pair_F(option):
     P.reliefs.append(S.half([0, 0, 389.0], [0, 0, -1]))      # under the chest shell's inside (z 389.6 over the drum)
     fem = dict(support=("torso", None), load=("shoulder_pitch", None), origin=D.ax(0.5 * (f0 + b)), axis=D.a)
     extra = {"torso": [rig.Torso(shells=False)]}
+    motion = dict(moving=[], static=[T], driver_extra=extra)
     if option == "F5":
-        # held where it is the chassis: the foot's underside on the tray and its medial face on the tower
-        fem["seat"] = [dict(normal=(0, 0, -1.0), lo=(13.0, -6.0, zt - 0.6), hi=(27.4, 22.0, zt + 0.6)),
-                       dict(normal=(-1.0, 0, 0), lo=(13.0, -6.0, zt - 0.6), hi=(14.4, 22.0, zt + PLATE + 0.6))]
-        # in place: the chassis (tower) and the other shoulder's drum and grip, mirrored about x 0
-        Dl = rig.Drum("shoulder_pitch_L", (-53.5, 9.0, 364.0), (-1, 0, 0))
+        # The tray is the co-print interface. The tower starts at y 15.6, beyond the medial face of the foot.
+        fem["seat"] = [dict(axis=2, plane=zt, lo=(13.4, -3.0, zt), hi=(27.3, 21.0, zt))]
         flip = np.array([-1.0, 1.0, 1.0])
-        mirror = Obstacle("L_grip", lambda Q: np.minimum(P.sdf()(np.asarray(Q) * flip), Dl.envelope(Q)))
-        extra["shoulder_pitch"] = [rig.Torso(shells=False, only=("combined__stage1_center_torso_spine_chassis",)), mirror]
-    return P, [D], dict(moving=[], static=[T], driver_extra=extra), \
-        (np.array([10, -24, 336]), np.array([84, 40, 394])), fem
+        grip = P.sdf()
+        mirror = Obstacle("L_shoulder", lambda Q: np.minimum(grip(Q * flip), D.envelope(Q * flip)))
+        assembly = rig.Torso(shells=False, before_neck=True)
+        # A 5 mm bore through each tower wall at the low rear screw axis. Include the thicker left wall.
+        opening = P.screws[0]["p"]
+        tower_bores = S.union(
+            S.disc(opening, [1, 0, 0], 2.5, 7.0 - opening[0], 14.0 - opening[0], e=0.0),
+            S.disc(opening * flip, [1, 0, 0], 2.5, opening[0] - 20.0, opening[0] - 7.0, e=0.0),
+        )
+        drilled = Obstacle("torso_with_tower_bores", lambda Q: assembly.envelope(Q, tower_bores=tower_bores))
+        extra["shoulder_pitch"] = [drilled, mirror]
+        # The grips are mirrored, but the torso and its steel hardware are not.
+        motion["driver_variants"] = {
+            "undrilled_driver_mm": {"shoulder_pitch": [assembly, mirror]},
+            "left_driver_mm": {"shoulder_pitch": [Obstacle(drilled.name, lambda Q: drilled.envelope(Q * flip)), mirror]},
+            "left_undrilled_driver_mm": {
+                "shoulder_pitch": [Obstacle(assembly.name, lambda Q: assembly.envelope(Q * flip)), mirror]
+            },
+        }
+    return P, [D], motion, (np.array([10, -24, 336]), np.array([84, 40, 394])), fem
 
 
 def pair_G(option):
     """G: shoulder-pitch RS05 output to the shoulder-roll STS3250 horn and idler (round 2, T-qn5xgc): the roll axis (y)
-    crosses the pitch axis (x) 30.5 mm lateral of the drum face and 8 mm above it. C's Y, turned: a plate in the hub's
+    sits 30.5 mm lateral of the drum face and 8 mm above the pitch axis. C's Y, turned: a plate in the hub's
     lateral slab (x 77-81, RUN off the ring face) whose outline runs from the hub to an ear beside each roll face, and an
     arm on the horn and on the idler that runs on to that ear.
 
@@ -525,7 +539,7 @@ def clearance(mesh, acts, motion):
         else:
             name, p0, ax, a0, a1 = how
             best = 1e9
-            for q in np.arange(a0, a1 + 0.1, 5.0):
+            for q in np.r_[np.arange(a0, a1, 5.0), a1]:
                 Rm = _rot(ax, -q)
                 Vq = (V - p0) @ Rm.T + p0
                 best = min(best, float(D.envelope(Vq).min()))
@@ -684,6 +698,10 @@ def build(option, h=0.4):
     for T in motion["static"]:
         if getattr(T, "kind", "") == "torso":
             rep["torso"] = torso_clearance(f, mesh, T)
+    for field, obstacles in motion.get("driver_variants", {}).items():
+        paths = driver_paths(f, acts, P.screws, extra=obstacles)
+        for row, path in zip(rep["screws"], paths):
+            row[field] = path["free_driver_mm"]
     if motion.get("driver_skip"):
         inplace = driver_paths(f, acts, P.screws, extra=motion.get("driver_extra"))
         for row, ip in zip(rep["screws"], inplace):

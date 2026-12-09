@@ -3,8 +3,8 @@ actuator placed at its spacing in the RS05 body, with its screw terminals (robot
 an analytic envelope for clearance and driver-path measurements.
 
 Frames are the RS05 body's (right side): +x lateral, -y face side, +z up, mm. Joint positions are the RS05 body
-manifest's (artifacts/robot/body/rs05/assembly-parts-rs05.json, rs05_body.py); the kit never reads a shell or another
-connector. Measurements only.
+manifest's (artifacts/robot/body/rs05/assembly-parts-rs05.json, rs05_body.py). The shoulder mount also reads torso
+meshes around the drum. Measurements only.
 """
 from __future__ import annotations
 
@@ -262,7 +262,7 @@ def shoulder_pitch(clock_deg=8.0):
 def shoulder_roll():
     """Shoulder-roll STS3250 as the RS05 body has it (the shoulder-clevis mesh, raised 12 mm with the arm): output axis
     along y through (x 106, z 372), horn on +y (back, face y 23.3), idler face y -13.3, the case hanging below the axis
-    and turned 20 deg laterally about y (fitted to the placed mesh: horn screws 0.02 mm, case surface 0.34 mm mean)."""
+    and turned 20 deg laterally about y (fitted to the placed mesh)."""
     t = np.radians(-20.0)
     Ry = np.array([[np.cos(t), 0, np.sin(t)], [0, 1.0, 0], [-np.sin(t), 0, np.cos(t)]])
     R = Ry @ np.column_stack([(0, 0, -1.0), (0, 1.0, 0), (1.0, 0, 0)])     # local x -> -z, y -> +y, z -> +x, then turned
@@ -270,23 +270,25 @@ def shoulder_roll():
 
 
 class Torso:
-    """The torso round the right shoulder drum as obstacles and terminals (the RS05 body's manifest; shells=False leaves out the pelvis-core shells, which go on after the arm; only names the members kept): the spine chassis,
-    the neck-root cradle, the front electronics carrier, the pelvis-core shells (meshes, clipped to the shoulder) and the
-    battery cells and the neck-yaw servo (their bounding boxes). The chassis pad beside the drum's back face (top z 347.5,
-    x 13.4-29.8, y -3..21, the cells 6 mm below) takes F's screws: M3 heat-set inserts, screwed from above. The chassis
-    tower (lateral face x 13.4, y 15.6-33.2, z 341.8-374.7) is a bearing face only: no straight driver reaches it."""
+    """Torso obstacles and terminals from the RS05 body manifest, clipped around the shoulder.
+
+    Omit the shells for assembly access. For F5's assembly step, include both towers and omit the neck and cradle.
+    The tray beside the drum's back face takes the F1–F4 heat-set inserts at z 347.5, 7 mm above the cells.
+    """
     name, kind = "torso", "torso"
     BOX = (np.array([-2.0, -40.0, 320.0]), np.array([95.0, 62.0, 395.0]))
-    MESHES = ("combined__stage1_center_torso_spine_chassis", "combined__neck_root_cradle",
-              "combined__stage3_front_power_electronics_carrier", "pelvis_core_front", "pelvis_core_back")
+    CHASSIS = "combined__stage1_center_torso_spine_chassis"
+    MESHES = (CHASSIS, CHASSIS + "_steel_sleeves", "combined__neck_root_cradle",
+              "combined__stage3_front_power_electronics_carrier", "Power_supervisor_source_board",
+              "pelvis_core_front", "pelvis_core_back")
     BOXES = (("Honeycomb_Cell_04_Upper_Dorsal_R1", (11.7, 14.8, 269.1), (33.1, 36.4, 340.5)),
              ("Honeycomb_Cell_05_Upper_Dorsal_R2", (34.0, 14.8, 269.1), (55.5, 36.4, 340.5)),
              ("Honeycomb_Cell_07_Upper_Core_R", (0.5, -4.5, 269.1), (21.9, 16.9, 340.5)),
              ("neck_yaw_XM335", (-9.5, -4.5, 348.5), (9.5, 30.5, 370.5)))
     PAD_Z = 347.5
 
-    def __init__(self, inserts=((18.0, 3.4), (18.0, 14.6)), shells=True, only=None):
-        self.shells, self.only = shells, only
+    def __init__(self, inserts=((18.0, 3.4), (18.0, 14.6)), shells=True, before_neck=False):
+        self.shells, self.before_neck = shells, before_neck
         self.holes = [dict(id=f"torso.pad.{i + 1}", member="pad", thread="M3", p=np.array([x, y, self.PAD_Z]),
                            out=np.array([0, 0, 1.0])) for i, (x, y) in enumerate(inserts)]
 
@@ -297,7 +299,11 @@ class Torso:
             P = {p["name"]: p for p in man["parts"]}
             out = {}
             lo, hi = self.BOX
+            if self.before_neck:
+                lo = np.array([-hi[0], lo[1], lo[2]])
             for n in self.MESHES:
+                if (not self.shells and n.startswith("pelvis_core")) or (self.before_neck and n == "combined__neck_root_cradle"):
+                    continue
                 path = ROOT / P[n]["mesh"]
                 if path.suffix == ".npz":
                     z = np.load(path)
@@ -307,13 +313,14 @@ class Torso:
                 c = m.triangles_center
                 m.update_faces(np.all((c > lo) & (c < hi), axis=1))
                 m.remove_unreferenced_vertices()
-                if n == "combined__stage1_center_torso_spine_chassis":
+                if n == self.CHASSIS:
                     # the old shoulder post on the pad (x 11.8-24, up to z 358.7) is the old servo's mount: the pad is
                     # flat at z 347.5 for F and ends at x 27.3 (the rebuild trims it); the drum's own clear cut stays
                     c = m.triangles_center
-                    post = (c[:, 0] > 13.6) & (c[:, 0] < 29.9) & (c[:, 1] > -3.5) & (c[:, 1] < 21.5) & (c[:, 2] > self.PAD_Z + 0.2)
+                    x = np.abs(c[:, 0])
+                    post = (x > 13.6) & (x < 29.9) & (c[:, 1] > -3.5) & (c[:, 1] < 21.5) & (c[:, 2] > self.PAD_Z + 0.2)
                     # and its lateral end (x 27.3-29.8) under F's back disc
-                    edge = (c[:, 0] > 27.3) & (c[:, 0] < 31.0) & (c[:, 1] > -3.5) & (c[:, 1] < 21.5) & (c[:, 2] > 340.9)
+                    edge = (x > 27.3) & (x < 31.0) & (c[:, 1] > -3.5) & (c[:, 1] < 21.5) & (c[:, 2] > 340.9)
                     m.update_faces(~(post | edge))
                     m.remove_unreferenced_vertices()
                     # the drum's clear cut left 4 mm3 specks of the old servo's mount bosses over the drum (x 40.5-44.3,
@@ -322,25 +329,30 @@ class Torso:
                     m = trimesh.util.concatenate(parts)
                 out[n] = m
             for n, a, b in self.BOXES:
-                out[n] = trimesh.creation.box(bounds=[a, b])
+                if not (self.before_neck and n == "neck_yaw_XM335"):
+                    out[n] = trimesh.creation.box(bounds=[a, b])
             self._m = out
         return self._m
 
-    def _tree(self):
+    def _trees(self):
         if not hasattr(self, "_t"):
             from scipy.spatial import cKDTree
-            pts = np.vstack([m.sample(max(2000, int(m.area / 0.04))) for n, m in self.meshes().items()
-                             if n in self.MESHES and (self.shells or not n.startswith("pelvis_core"))
-                             and (self.only is None or n in self.only)])
-            self._t = cKDTree(pts)
+            from trimesh.sample import sample_surface
+            self._t = {n: cKDTree(sample_surface(m, max(2000, int(m.area / 0.04)), seed=i)[0])
+                       for i, (n, m) in enumerate(self.meshes().items()) if n in self.MESHES}
         return self._t
 
-    def envelope(self, P, member="case"):
+    def envelope(self, P, member="case", tower_bores=None):
         """Distance (mm) to the nearest torso surface (meshes: unsigned, less 0.3 mm sampling; boxes: signed)."""
         P = np.asarray(P, float)
-        d = self._tree().query(P)[0] - 0.3
+        d = np.full(len(P), np.inf)
+        for n, tree in self._trees().items():
+            near = tree.query(P)[0] - 0.3
+            if n == self.CHASSIS and tower_bores is not None:
+                near = np.maximum(near, -tower_bores(P))
+            d = np.minimum(d, near)
         for n, a, b in self.BOXES:
-            if self.only is not None and n not in self.only:
+            if self.before_neck and n == "neck_yaw_XM335":
                 continue
             c, h = 0.5 * (np.array(a) + b), 0.5 * (np.array(b) - a)
             q = np.abs(P - c) - h

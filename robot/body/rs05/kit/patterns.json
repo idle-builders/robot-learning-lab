@@ -2561,6 +2561,14 @@
    "neck_yaw_XM335": {
     "min_mm": 3.3,
     "intrusion_mm": 0.0
+   },
+   "combined__stage1_center_torso_spine_chassis_steel_sleeves": {
+    "min_mm": 4.67,
+    "intrusion_mm": 0.0
+   },
+   "Power_supervisor_source_board": {
+    "min_mm": 7.32,
+    "intrusion_mm": 0.0
    }
   }
  },
@@ -2723,6 +2731,14 @@
    "neck_yaw_XM335": {
     "min_mm": 3.29,
     "intrusion_mm": 0.0
+   },
+   "combined__stage1_center_torso_spine_chassis_steel_sleeves": {
+    "min_mm": 0.04,
+    "intrusion_mm": 1.19
+   },
+   "Power_supervisor_source_board": {
+    "min_mm": 7.32,
+    "intrusion_mm": 0.0
    }
   }
  },
@@ -2874,6 +2890,14 @@
    "neck_yaw_XM335": {
     "min_mm": 3.3,
     "intrusion_mm": 0.0
+   },
+   "combined__stage1_center_torso_spine_chassis_steel_sleeves": {
+    "min_mm": 0.05,
+    "intrusion_mm": 1.19
+   },
+   "Power_supervisor_source_board": {
+    "min_mm": 7.32,
+    "intrusion_mm": 0.0
    }
   }
  },
@@ -2899,11 +2923,11 @@
   "clearance": {
    "shoulder_pitch": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.42
+    "min_mm": 1.4
    },
    "shoulder_roll": {
     "kind": "swept over its roll range -12.5..95 deg",
-    "min_mm": 0.38
+    "min_mm": 0.36
    }
   },
   "screws": [
@@ -3117,7 +3141,7 @@
   "clearance": {
    "shoulder_pitch": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.43
+    "min_mm": 1.42
    },
    "shoulder_roll": {
     "kind": "swept over its roll range -12.5..95 deg",
@@ -3483,6 +3507,14 @@
    "neck_yaw_XM335": {
     "min_mm": 3.3,
     "intrusion_mm": 0.0
+   },
+   "combined__stage1_center_torso_spine_chassis_steel_sleeves": {
+    "min_mm": 4.6,
+    "intrusion_mm": 0.0
+   },
+   "Power_supervisor_source_board": {
+    "min_mm": 7.32,
+    "intrusion_mm": 0.0
    }
   }
  },
@@ -3501,9 +3533,9 @@
    "lateral_mm": 0.0
   },
   "outside_hull": {
-   "p95_mm": 13.3,
+   "p95_mm": 13.6,
    "max_mm": 18.7,
-   "area_out_pct": 66.9
+   "area_out_pct": 67.4
   },
   "clearance": {
    "torso": {
@@ -3516,25 +3548,37 @@
     "id": "RS05.case-z.1",
     "thread": "M3",
     "part_mm": 4.0,
-    "free_driver_mm": 12.0
+    "free_driver_mm": 40.5,
+    "undrilled_driver_mm": 12.0,
+    "left_driver_mm": 6.5,
+    "left_undrilled_driver_mm": 6.5
    },
    {
     "id": "RS05.case-z.2",
     "thread": "M3",
     "part_mm": 4.0,
-    "free_driver_mm": 57.5
+    "free_driver_mm": 57.5,
+    "undrilled_driver_mm": 57.5,
+    "left_driver_mm": 57.5,
+    "left_undrilled_driver_mm": 57.5
    },
    {
     "id": "RS05.case-z.3",
     "thread": "M3",
     "part_mm": 4.0,
-    "free_driver_mm": 57.5
+    "free_driver_mm": 57.5,
+    "undrilled_driver_mm": 57.5,
+    "left_driver_mm": 57.5,
+    "left_undrilled_driver_mm": 57.5
    },
    {
     "id": "RS05.case-z.4",
     "thread": "M3",
     "part_mm": 4.0,
-    "free_driver_mm": 57.5
+    "free_driver_mm": 57.5,
+    "undrilled_driver_mm": 57.5,
+    "left_driver_mm": 57.5,
+    "left_undrilled_driver_mm": 57.5
    }
   ],
   "standing_step_intrusion_mm": {
@@ -3578,19 +3622,27 @@
   },
   "torso": {
    "combined__stage1_center_torso_spine_chassis": {
-    "min_mm": 0.02,
-    "intrusion_mm": 0.51
+    "min_mm": 0.04,
+    "intrusion_mm": 0.3
+   },
+   "combined__stage1_center_torso_spine_chassis_steel_sleeves": {
+    "min_mm": 4.65,
+    "intrusion_mm": 0.0
    },
    "combined__neck_root_cradle": {
-    "min_mm": 14.7,
+    "min_mm": 14.66,
     "intrusion_mm": 0.0
    },
    "combined__stage3_front_power_electronics_carrier": {
-    "min_mm": 0.59,
+    "min_mm": 0.63,
+    "intrusion_mm": 0.0
+   },
+   "Power_supervisor_source_board": {
+    "min_mm": 7.32,
     "intrusion_mm": 0.0
    },
    "pelvis_core_front": {
-    "min_mm": 0.44,
+    "min_mm": 0.49,
     "intrusion_mm": 0.0
    },
    "pelvis_core_back": {
@@ -3598,15 +3650,15 @@
     "intrusion_mm": 0.0
    },
    "Honeycomb_Cell_04_Upper_Dorsal_R1": {
-    "min_mm": 1.02,
+    "min_mm": 1.03,
     "intrusion_mm": 0.0
    },
    "Honeycomb_Cell_05_Upper_Dorsal_R2": {
-    "min_mm": 3.33,
+    "min_mm": 3.32,
     "intrusion_mm": 0.0
    },
    "Honeycomb_Cell_07_Upper_Core_R": {
-    "min_mm": 6.13,
+    "min_mm": 6.12,
     "intrusion_mm": 0.0
    },
    "neck_yaw_XM335": {

@@ -1535,7 +1535,7 @@
   "separate_bodies_left_out_mm3": [],
   "nodes": 84726,
   "tets": 438132,
-  "support": "bonded faces (1622 nodes)",
+  "support": "bonded faces (1038 nodes)",
   "load": "shoulder_pitch bores (4 screws, 1296 nodes)",
   "origin_mm": [
    53.5,
@@ -1544,60 +1544,60 @@
   ],
   "cases": {
    "stall": {
-    "p99_strength_ratio": 21.51,
-    "p99_layer_ratio": 104.99,
-    "p99_vm_MPa": 4.091,
-    "peak_vm_MPa": 113.76,
-    "max_displacement_mm": 0.042,
+    "p99_strength_ratio": 11.54,
+    "p99_layer_ratio": 58.9,
+    "p99_vm_MPa": 7.625,
+    "peak_vm_MPa": 97.05,
+    "max_displacement_mm": 0.0864,
     "peak_vm_location_mm": [
-     27.6,
-     21.9,
-     348.2
+     27.4,
+     -2.2,
+     347.6
     ],
-    "PETG-CF_p99_strength_ratio_est": 14.42
+    "PETG-CF_p99_strength_ratio_est": 7.74
    },
    "landing": {
-    "p99_strength_ratio": 6.4,
-    "p99_layer_ratio": 24.88,
-    "p99_vm_MPa": 13.745,
-    "peak_vm_MPa": 178.91,
-    "max_displacement_mm": 0.3865,
+    "p99_strength_ratio": 5.95,
+    "p99_layer_ratio": 20.73,
+    "p99_vm_MPa": 14.781,
+    "peak_vm_MPa": 137.99,
+    "max_displacement_mm": 0.4186,
     "peak_vm_location_mm": [
-     28.1,
-     22.2,
-     347.9
+     27.6,
+     20.8,
+     347.4
     ],
-    "PETG-CF_p99_strength_ratio_est": 4.29
+    "PETG-CF_p99_strength_ratio_est": 3.99
    },
    "fall_side": {
-    "p99_strength_ratio": 11.03,
-    "p99_layer_ratio": 21.73,
-    "p99_vm_MPa": 7.978,
-    "peak_vm_MPa": 28.61,
-    "max_displacement_mm": 0.2231,
+    "p99_strength_ratio": 11.07,
+    "p99_layer_ratio": 23.61,
+    "p99_vm_MPa": 7.949,
+    "peak_vm_MPa": 17.33,
+    "max_displacement_mm": 0.2322,
     "peak_vm_location_mm": [
-     28.1,
-     22.2,
-     347.9
+     27.6,
+     -2.1,
+     347.8
     ],
-    "PETG-CF_p99_strength_ratio_est": 7.4
+    "PETG-CF_p99_strength_ratio_est": 7.42
    },
    "knock_fore": {
-    "p99_strength_ratio": 53.45,
-    "p99_layer_ratio": 166.0,
-    "p99_vm_MPa": 1.646,
-    "peak_vm_MPa": 43.34,
-    "max_displacement_mm": 0.0124,
+    "p99_strength_ratio": 28.69,
+    "p99_layer_ratio": 77.38,
+    "p99_vm_MPa": 3.067,
+    "peak_vm_MPa": 35.0,
+    "max_displacement_mm": 0.0247,
     "peak_vm_location_mm": [
-     28.1,
-     22.2,
-     347.9
+     27.6,
+     20.8,
+     347.4
     ],
-    "PETG-CF_p99_strength_ratio_est": 35.84
+    "PETG-CF_p99_strength_ratio_est": 19.24
    }
   },
   "worst_case": "landing",
-  "worst_p99_strength_ratio": 6.4,
-  "seconds": 17
+  "worst_p99_strength_ratio": 5.95,
+  "seconds": 18
  }
 }

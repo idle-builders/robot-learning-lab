@@ -8,14 +8,14 @@ is held on its screw bores (the sleeve walls), the driven side is a rigid load p
 
   A shin        held on the knee output's 6 M4 bores; load on the ankle drum's bores
   B thigh       held on the roll case cheeks' 4 M2 bores; load on the knee drum's bores
-  F shoulder    held on the chassis inserts' bores (F5: on the faces it shares with the chassis); load on the drum's
+  F shoulder    held on the chassis inserts' bores (F5: on the bonded tray footprint); load on the drum's
                 back-face bores
   G shoulder    as C, on the shoulder-pitch output and the shoulder-roll horn and idler
   C hip Y       held on the hip-pitch output's 6 M4 bores; load on the roll horn and idler bores (8 M3)
   D upper arm   held on the yaw horn's 4 M3 bores; load on the elbow drum's bores
   E ankle Y     held on the ankle output's 6 M4 bores; load on the foot-roll horn and idler bores (8 M3)
 
-The C and E idlers can rotate about the roll axis, so the horn carries the roll torque.
+The C, E and G idlers can rotate about the roll axis, so the horn carries the roll torque.
 
 Load cases (N, N mm, the body frame: x lateral, y back, z up), as leg_flush_fem.py:
   stall        5.5 N m about the joint axis of the drum the part grips (RS05 peak torque)
@@ -23,7 +23,7 @@ Load cases (N, N mm, the body frame: x lateral, y back, z up), as leg_flush_fem.
                the hands
   fall_side    160 N along x (a side fall onto the limb)
   knock_fore   60 N along y
-  roll_stall   4.9 N m on C (STS3250) and 1.9 N m on E (ST3215-C047), about the horn axis
+  roll_stall   4.9 N m on C and G (STS3250) and 1.9 N m on E (ST3215-C047), about the horn axis
 
 Material Bambu PAHT-CF solved with a common x layer normal for comparisons. The print study chooses the build
 direction separately by support area. PETG-CF strength ratios are estimated by scaling the PAHT-CF strength ratios
@@ -113,8 +113,7 @@ def on_bores(screws, tol):
 
 
 def on_faces(regions, tol):
-    """Boundary facets along a region's normal (either winding) inside its box (lo, hi): the faces a grip shares with the part it
-    is printed as one with."""
+    """Boundary facets aligned with each bond plane and within its footprint. Allow voxel tolerance only in depth."""
     def pred(c, v):
         if v.shape[1] != 3:
             return np.zeros(len(c), bool)
@@ -122,8 +121,11 @@ def on_faces(regions, tol):
         normal /= np.linalg.norm(normal, axis=1)[:, None]
         hit = np.zeros(len(c), bool)
         for r in regions:
-            lo, hi = np.asarray(r["lo"]) - tol, np.asarray(r["hi"]) + tol
-            hit |= np.all((c >= lo) & (c <= hi), axis=1) & (np.abs(normal @ np.asarray(r["normal"], float)) > 0.9)
+            axis = r["axis"]
+            tangent = [i for i in range(3) if i != axis]
+            lo, hi = np.asarray(r["lo"])[tangent], np.asarray(r["hi"])[tangent]
+            inside = np.all((c[:, tangent] >= lo) & (c[:, tangent] <= hi), axis=1)
+            hit |= inside & (np.abs(c[:, axis] - r["plane"]) <= tol) & (np.abs(normal[:, axis]) > 0.9)
         return hit
     return pred
 
