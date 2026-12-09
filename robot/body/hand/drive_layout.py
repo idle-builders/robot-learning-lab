@@ -12,22 +12,24 @@ stage 4's hollow column and the servo stands beside the column under the forearm
   turn      the main line rises from the plate, wraps a steel pin across the column (REDIRECT) and runs out along +x through
             the column's outer wall (MAIN_HOLE) to the spool
   servo     STS3032 upside down beside the column (shaft down): the spool on its spline below it winds the main line; its
-            ears rest on two shelves of stage 4 (EAR_SHELVES), M2 screws into nuts under them. The ear tips are trimmed to
-            EAR_TRIM_X (a 45 deg snip): the cover rounds there
+            ears rest on two shelves of stage 4 (EAR_SHELVES), M2 screws up from under them into nuts on the ears. Each ear's
+            outer edge is cut back to EAR_TRIM_X: the cover rounds there
 """
 from __future__ import annotations
 
 # ---- lines through the wrist deck (palm_lower) and stage 4's floor: vertical holes, (x, y); they clear the wrist screws'
 # twin-nut slots in stage 4's floor (>= 1.24 mm) and the press tip on the deck sleeves
-LINE_HOLES = {"thumb": (128.3, -9.0), "finger_front": (135.0, -11.0), "finger_back": (140.8, 6.6)}
+LINE_HOLES = {"thumb": (128.3, -9.0), "finger_front": (135.0, -11.0), "finger_back": (140.3, 4.5)}   # the back one clear of the
+# back cover nuts inside the column (y >= 7.75) and of the column's inner wall (x 142.9)
 DECK_SLEEVE = (1.5, 1.05)               # 3.0 x 2.1 shop sleeve (M2 family) in the deck: the line bends on its steel rim
-FLOOR_HOLE_R = 1.0                      # stage 4's floor: a plain 2 mm hole (the line runs straight through it)
+FLOOR_HOLE_R = 0.6                      # stage 4's floor: a plain 1.2 mm hole (the 0.5-0.6 line runs straight through it)
 
 # ---- floating plate (2D whiffletree)
 _t, _f, _b = LINE_HOLES["thumb"], LINE_HOLES["finger_front"], LINE_HOLES["finger_back"]
 PLATE_MAIN = ((2 * _t[0] + _f[0] + _b[0]) / 4.0, (2 * _t[1] + _f[1] + _b[1]) / 4.0)
-PLATE_T = 3.0                           # plate thickness
-PLATE_Z0_OPEN = 142.26 + 0.6            # plate underside at open, 0.6 over stage 4's floor face (PALM_Z 138.76 + COL_FLOOR 3.5)
+PLATE_T = 4.0                           # plate thickness (3.0 gave a p99 strength ratio of 1.08 at stall: the knot recesses left 1.8)
+PLATE_Z0_OPEN = 147.4                   # plate underside at open: 0.58 over the front 178 cover screw (z 146.82 under it)
+PLATE_LUG = {"thumb": 2.6, "finger_front": 2.6, "finger_back": 2.0, "main": 2.6}   # corner radii (the back one by the column's inner wall)
 
 # ---- spool and servo (STS3032: 23 x 12 x 27.5, ears 32 x 1.5 with holes 28 apart at 20.5 from the case bottom, shaft 5.71 from
 # one end; Feetech spec sheet A/0). Upside down: shaft face at SERVO_SHAFT_Z, case bottom at the top.
@@ -42,11 +44,13 @@ EAR_Z = (SERVO_TOP_Z - 20.5 - 1.5, SERVO_TOP_Z - 20.5)  # ear plate (1.5 thick)
 SERVO_YC = 0.5 * sum(SERVO_Y)
 EAR_HOLES = [(SERVO_SHAFT[0], SERVO_YC - 14.0), (SERVO_SHAFT[0], SERVO_YC + 14.0)]
 EAR_Y = (SERVO_YC - 16.0, SERVO_YC + 16.0)
-EAR_TRIM_X = 155.3                      # ear tips trimmed to this x (both ends): the cover's inner skin rounds there
+EAR_TRIM_X = 154.0                      # each ear's outer edge (+x) cut back to this x, 3.35 mm: the cover's inner skin rounds there
 EAR_SHELF_T = 3.0                       # stage 4's shelves under the ears
-EAR_SHELVES = [((141.0, EAR_Y[0], EAR_Z[0] - EAR_SHELF_T), (EAR_TRIM_X, SERVO_Y[0], EAR_Z[0])),
-               ((144.6, SERVO_Y[1], EAR_Z[0] - EAR_SHELF_T), (EAR_TRIM_X, EAR_Y[1], EAR_Z[0]))]
-EAR_SCREW = "M2x6 ISO 7380-1"           # down through each ear into an ISO 4032 M2 nut under its shelf
+EAR_SHELF_X1 = 153.8                    # shelves end 1 mm inside the cover's inner skin (it rounds toward the corners)
+EAR_SHELF_R = 1.0                       # plan corner radius
+EAR_SHELVES = [((141.0, EAR_Y[0] - 0.6, EAR_Z[0] - EAR_SHELF_T), (EAR_SHELF_X1, SERVO_Y[0], EAR_Z[0])),
+               ((143.6, SERVO_Y[1], EAR_Z[0] - EAR_SHELF_T), (EAR_SHELF_X1, EAR_Y[1] + 0.6, EAR_Z[0]))]
+EAR_SCREW = "M2x8 ISO 7380-1"           # up from under each shelf through it and the ear into an ISO 4032 M2 nut on the ear
 
 # ---- the turn inside the column and the hole out to the spool
 REDIRECT_R = 1.0                        # ISO 2338 2 m6 dowel across the column, pressed into its front and back walls

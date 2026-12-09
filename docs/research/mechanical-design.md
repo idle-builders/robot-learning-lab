@@ -226,6 +226,39 @@ The owner chose B (decision M-w37qdv). The detailed builder is `robot/body/hand/
 - The thumb tip and the finger knuckles pass through windows in the back of the paw while closing. Keeping them inside
   would need a fuller paw back of about 2 mm.
 
+Rework, 2026-12-09: the owner found that this hand had no open pose (it rested closed and folded further in) and that the
+thumb was small next to the fingers. The changes:
+- The hand rests open and closes to a fist. The rest pose is finger -25°, thumb -40°, which gives 49.8 mm between the
+  finger tips and the thumb tip. The fist is finger 90° / 90°, thumb 95° / 95°.
+- The thumb is 16 + 11 mm and thicker (decision M-jwv8dw). Printed mass is 34.2 g per hand.
+- The line travel open to fist is 13.0 mm (finger) and 13.3 mm (thumb). That does not fit under the deck, so the
+  whiffletree became a floating triangle plate in stage 4's hollow column: the thumb line at one corner, the finger lines
+  at the other two, the main line at the weighted centre (thumb T/2, each finger T/4). The plate is 4 mm thick and lifts
+  13.1 mm, to 0.57 mm under the redirect pin.
+- Each digit line bends on a 3.0 x 2.1 steel sleeve in the wrist deck and rises through a 1.2 mm hole in stage 4's floor.
+  The main line turns over a 2 x 28 mm steel dowel across the column and runs out through its outer wall to a 3.95 mm
+  spool. That spool turns 190.5° open to fist.
+- The STS3032 is upside down beside the column under the forearm cover. Its ears rest on two shelves on stage 4, held by
+  M2x8 screws from below into nuts on the ears. Each ear's outer edge is cut back 3.35 mm.
+- The forearm cover is 3.2 mm fuller on its outer side and slightly squarer there (decision M-5cbnxa). The servo case
+  clears the cover by 0.57 mm at its closest corner.
+
+FEM, lowest p99 strength ratio per part:
+- Plate: 1.53 at servo stall (111 N on the main line; 3 mm gave 1.08 because the knot recesses left 1.8 mm). At rated
+  torque the line pulls about 37 N.
+- Spool: 4.81 at stall. Phalanges: 9.05 (thumb tip, 20 N jam) and up.
+- Stage 4 with the shelves and line holes: 1.59 at the 1.5 g recovery load, against 1.58 on main without them. Its
+  load cases do not include the servo's own reaction.
+
+Remaining readings (hand section and forearm, candidate checks):
+- Both PETG-CF covers sit 0.6-1.8 mm from the servo case (no contact). The heat check rates the case at 70 °C against
+  PETG-CF's 68 °C HDT: a margin of -2 °C on 4 pairs. Stage 4 (PAHT-CF) carries the servo with a 100 °C margin.
+- The two servo shelves add 41 mm of sharp edges on stage 4, because OCC crashes when rounding their joins. They also
+  leave a 0.1 mm crevice of 0.7 mm² that fuses when printed.
+- The servo envelope has no vendor STEP (2 geometry readings).
+- The front ear screw lies within the 4 mm selection ring of the front cover, which goes on later. The real gaps are
+  1.7 mm (head) and 1.5 mm (nut).
+
 ## 9. Neck and head
 
 Current: four-stage FDM neck and head (neck root cradle, yaw-to-pitch L-link, pitch-to-head cradle, head sensor /

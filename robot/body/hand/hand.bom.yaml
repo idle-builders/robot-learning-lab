@@ -466,8 +466,8 @@ parts:
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
     supports:
-      main_line: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [133.1, -5.6, 142.9], radius_mm: 2.4}}
-    load: [{box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [128.3, -9, 145.9], radius_mm: 2.4}}, {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [135, -11, 145.9], radius_mm: 2.4}}, {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [140.8, 6.6, 145.9], radius_mm: 2.4}}]
+      main_line: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [132.975, -6.125, 147.4], radius_mm: 1.8}}
+    load: [{box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [128.3, -9, 151.4], radius_mm: 1.8}}, {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [135, -11, 151.4], radius_mm: 1.8}}, {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [140.3, 4.5, 151.4], radius_mm: 1.8}}]
     load_cases:
       stall_111N: {wrench_N_Nmm: [0.0, 0.0, -111.0, 0.0, 0.0, 0.0]}
 
@@ -493,7 +493,7 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       spline: {contact: [R_hand_STS3032_case], gap_mm: 0.12}
-    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [151.3, -5.6, 167.3], radius_mm: 2.0}}
+    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [151.3, -6.125, 167.3], radius_mm: 1.2}}
     load_cases:
       stall_111N: {wrench_N_Nmm: [-111.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
 
@@ -618,8 +618,8 @@ parts:
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
     supports:
-      main_line: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-133.1, -5.6, 142.9], radius_mm: 2.4}}
-    load: [{box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-128.3, -9, 145.9], radius_mm: 2.4}}, {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-135, -11, 145.9], radius_mm: 2.4}}, {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-140.8, 6.6, 145.9], radius_mm: 2.4}}]
+      main_line: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-132.975, -6.125, 147.4], radius_mm: 1.8}}
+    load: [{box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-128.3, -9, 151.4], radius_mm: 1.8}}, {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-135, -11, 151.4], radius_mm: 1.8}}, {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-140.3, 4.5, 151.4], radius_mm: 1.8}}]
     load_cases:
       stall_111N: {wrench_N_Nmm: [0.0, 0.0, -111.0, 0.0, 0.0, 0.0]}
 
@@ -645,7 +645,7 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       spline: {contact: [L_hand_STS3032_case], gap_mm: 0.12}
-    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-151.3, -5.6, 167.3], radius_mm: 2.0}}
+    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-151.3, -6.125, 167.3], radius_mm: 1.2}}
     load_cases:
       stall_111N: {wrench_N_Nmm: [111.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
 
@@ -799,17 +799,27 @@ parts:
   part_number: ISO 2338 2 m6 x 28
   notes: Across stage 4's column, pressed into its front and back walls (1.3-1.5 mm each); the main line wraps its top on the way from the plate out to the spool.
   section: Hand / wrist
-- match: [R_hand_paw_M2x6_front, R_hand_paw_M2x6_back, L_hand_paw_M2x6_front, L_hand_paw_M2x6_back, R_hand_servo_M2x6_front,
-    R_hand_servo_M2x6_back, L_hand_servo_M2x6_front, L_hand_servo_M2x6_back]
+- match: [R_hand_paw_M2x6_front, R_hand_paw_M2x6_back, L_hand_paw_M2x6_front, L_hand_paw_M2x6_back]
   kind: hardware
   line: hw:M2-x-6-ISO-7380-1
   name: M2 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 8
+  quantity: 4
   spec: {kind: screw, thread: M2, family: M, length_mm: 6.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 6 ISO 7380-1}
   supplier: unknown
   part_number: M2 x 6 ISO 7380-1
-  notes: 'Standard part. Paw to wrist piece: through the paw skin boss and its 2.1 x 3.0 x 1.5 sleeve into an M2 nut in the lip pad; and the hand servo''s two ears onto stage 4''s shelves, into a nut under each.'
+  notes: 'Standard part. Paw to wrist piece: through the paw skin boss and its 2.1 x 3.0 x 1.5 sleeve into an M2 nut in the lip pad.'
+  section: Hand / wrist
+- match: [R_hand_servo_M2x8_front, R_hand_servo_M2x8_back, L_hand_servo_M2x8_front, L_hand_servo_M2x8_back]
+  kind: hardware
+  line: hw:M2-x-8-ISO-7380-1
+  name: M2 x 8 ISO 7380-1
+  make_buy: buy
+  quantity: 4
+  spec: {kind: screw, thread: M2, family: M, length_mm: 8.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 8 ISO 7380-1}
+  supplier: unknown
+  part_number: M2 x 8 ISO 7380-1
+  notes: 'Standard part. The hand servo''s ears onto stage 4''s two shelves: up from under each shelf through it and the ear into an M2 nut on the ear (driven from below, covers off).'
   section: Hand / wrist
 - match: [R_hand_paw_M2_nut_front, R_hand_paw_M2_nut_back, L_hand_paw_M2_nut_front, L_hand_paw_M2_nut_back, R_hand_servo_M2_nut_front,
     R_hand_servo_M2_nut_back, L_hand_servo_M2_nut_front, L_hand_servo_M2_nut_back]
@@ -821,7 +831,7 @@ parts:
   spec: {kind: nut, thread: M2, standard: ISO 4032, across_flats_mm: 4.0, thickness_mm: 1.6, label: M2 nut ISO 4032}
   supplier: unknown
   part_number: M2 ISO 4032
-  notes: Paw joint - slide into the lip pad's slot from the lateral (+x right / -x left) side before the paw goes on. Servo - in the hex pocket under each ear shelf.
+  notes: Paw joint - slide into the lip pad's slot from the lateral (+x right / -x left) side before the paw goes on. Servo - on top of each ear, on the M2x8 from below.
   section: Hand / wrist
 - match: [R_hand_STS3032_case, L_hand_STS3032_case]
   kind: purchased
@@ -834,8 +844,9 @@ parts:
   part_number: STS3032
   url: https://www.feetechrc.com/Data/feetechrc/upload/file/20211019/6377025719620052024350972.pdf
   notes: 'Spec sheet A/0 (2020-06-08) read 2026-12-07. Upside down beside stage 4''s column under the forearm cover (owner 2026-12-09,
-    M-5cbnxa: the cover''s outer side 3.2 mm fuller for it): slides in from the outer side, its ears on stage 4''s two shelves with M2x6
-    screws into nuts; trim each ear tip to the line 2 mm in from its outer edge (a 45 deg snip) first, the cover rounds there. Spool on its
+    M-5cbnxa: the cover''s outer side 3.2 mm fuller for it): slides in from the outer side, its ears on stage 4''s two shelves with M2x8
+    screws up through each shelf into an M2 nut on the ear; first cut 3.35 mm off each ear''s outer edge (the side away from the column),
+    the cover rounds there. Spool on its
     spline, the main line into stage 4 to the plate. Same Feetech protocol as the arm, on its own 6 V buck.'
   heat_source:
     kind: servo_case
@@ -891,14 +902,14 @@ assembly:
   - id: right_arm:h030
     subassembly: right_arm
     part: [R_hand_STS3032_case, R_hand_spool]
-    with: [R_hand_servo_M2x6_front, R_hand_servo_M2x6_back, R_hand_servo_M2_nut_front, R_hand_servo_M2_nut_back]
+    with: [R_hand_servo_M2x8_front, R_hand_servo_M2x8_back, R_hand_servo_M2_nut_front, R_hand_servo_M2_nut_back]
     direction: [-1.0, 0.0, 0.0]
     after: [right_arm:s029]
     status: designer
-    notes: 'Covers off. Trim each servo ear tip 2 mm (45 deg snip at its outer edge), press the spool on the spline with the M2.3 horn screw,
-      tie the main line (out of stage 4''s outer wall) through the spool''s cross hole and wind it on with the servo at its open end. Seat the
-      two M2 nuts in the pockets under stage 4''s ear shelves, slide the servo in from the outer side (ears over the shelves, spool under them)
-      and drive the two M2x6 down through the ears.'
+    notes: 'Covers off. Trim each servo ear tip 2.6 mm at its outer edge, press the spool on the spline with the M2.3 horn screw,
+      tie the main line (out of stage 4''s outer wall) through the spool''s cross hole and wind it on with the servo at its open end. Slide the
+      servo in from the outer side (ears over stage 4''s shelves, spool under them), drive the two M2x8 up from under the shelves through the
+      ears and run an M2 nut down on each.'
   - id: right_arm:p030
     subassembly: right_arm
     part: [R_palm_lower, R_palm_lower_steel_sleeves]
@@ -955,14 +966,14 @@ assembly:
   - id: left_arm:h030
     subassembly: left_arm
     part: [L_hand_STS3032_case, L_hand_spool]
-    with: [L_hand_servo_M2x6_front, L_hand_servo_M2x6_back, L_hand_servo_M2_nut_front, L_hand_servo_M2_nut_back]
+    with: [L_hand_servo_M2x8_front, L_hand_servo_M2x8_back, L_hand_servo_M2_nut_front, L_hand_servo_M2_nut_back]
     direction: [1.0, 0.0, 0.0]
     after: [left_arm:s029]
     status: designer
-    notes: 'Covers off. Trim each servo ear tip 2 mm (45 deg snip at its outer edge), press the spool on the spline with the M2.3 horn screw,
-      tie the main line (out of stage 4''s outer wall) through the spool''s cross hole and wind it on with the servo at its open end. Seat the
-      two M2 nuts in the pockets under stage 4''s ear shelves, slide the servo in from the outer side (ears over the shelves, spool under them)
-      and drive the two M2x6 down through the ears.'
+    notes: 'Covers off. Trim each servo ear tip 2.6 mm at its outer edge, press the spool on the spline with the M2.3 horn screw,
+      tie the main line (out of stage 4''s outer wall) through the spool''s cross hole and wind it on with the servo at its open end. Slide the
+      servo in from the outer side (ears over stage 4''s shelves, spool under them), drive the two M2x8 up from under the shelves through the
+      ears and run an M2 nut down on each.'
   - id: left_arm:p030
     subassembly: left_arm
     part: [L_palm_lower, L_palm_lower_steel_sleeves]

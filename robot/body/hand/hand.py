@@ -68,7 +68,8 @@ PALM_HOLES = [(128.0, -3.0), (128.0, 5.0), (135.0, -3.0), (135.0, 5.0)]   # stag
 SLEEVE_M3 = (2.25, 1.55)                # 4.5 x 3.1 shop sleeves (robot/body/checks/data/shop_sleeves.json)
 SPLIT_Z = 129.5                         # static split palm_lower / paw (kit: a plane, PLANE_GAP)
 PLANE_GAP = 0.3
-KNUCKLE_TOP = 119.65                    # the paw is solid below this (fins, pin bores, line exits): the exit sleeves (3.0 fingers, 1.5 thumb) flush
+KNUCKLE_TOP = 119.0                     # the paw is solid below this (fins, pin bores, line exits); 2.3 over the finger slot roofs
+THUMB_TOP, THUMB_TOP_X = 119.8, 133.5   # ... and up to here over the thumb band short of the thumb's tuck (roof over its slot >= 1 line)
 GROOVE_X, GROOVE_TOP = 125.4, SPLIT_Z - PLANE_GAP   # ... and on the medial side up to the split (the fingertips' grooves: 1.3 wall)
 #                name         centre                       tilt  +x     -x     +y     -y     n   (U = +x, V = +y; up = -z)
 PALM_ST = (("knuckle",  (132.5, -1.5, 113.0),       0.0, 14.3,  13.0,  23.8,  23.8,  2.6),   # +x 14.3: >= 1.3 around the finger pins
@@ -115,7 +116,7 @@ PAW_SCREWS = [(134.0, "front"), (134.0, "back")]   # M2 along y through the paw 
 SCREW_Z = 123.3                         # the boss (r 5.5) stays under the paw's print bed; the pad sleeve's press tip clears the collar
 LIP_T, LIP_DEPTH = 1.4, 4.5            # its lower edge clear of the nut slots' ceilings
 TIE_STEP = 0.3                          # the 45 deg collar / gussets that tie the lip and pads into the skin: one layer per step
-EXIT_PROUD = 0.3                        # a line-exit sleeve may stand this far below its slot roof
+EXIT_PROUD = 0.45                       # a line-exit sleeve may stand this far below its slot roof (the thumb's 1.0: 0.42, inside its 0.6 slot gap)
 PRESS_POCKET_R = 4.5                    # recess over each line-exit sleeve: the 8 mm heated press tip (press_tools.json) + 0.5
 M2 = dict(head_k=1.3, head_r=1.75, well_r=4.3, well_depth=1.4, sleeve=(1.5, 1.05, 1.5), boss_r=5.6, gap=0.0, pad_t=5.4,
           pad_half_x=6.0, nut_af=4.0, nut_t=1.6, nut_at=2.0, len=6.0)   # ISO 7380 M2 head, 3.0 x 2.1 x 1.5 sleeve, ISO 4032 M2
@@ -310,7 +311,9 @@ def build_palm():
     o, i = mf(outer), mf(inner)
     o = o - box((0, -100, TOP_CUT_Z), (300, 100, 400)) - box((0, -100, 0), (300, 100, PAW_FLOOR_Z))
     sw = swept()
-    solid_low = o ^ (box((0, -100, 0), (300, 100, KNUCKLE_TOP)) + box((0, -100, 0), (GROOVE_X, 100, GROOVE_TOP)))
+    ht = THUMB_W2 - FLAT_IN + GAP
+    solid_low = o ^ (box((0, -100, 0), (300, 100, KNUCKLE_TOP)) + box((0, -100, 0), (GROOVE_X, 100, GROOVE_TOP))
+                     + box((0, TY - ht, 0), (THUMB_TOP_X, TY + ht, THUMB_TOP)))
     skin = o - i
     deck = (o ^ box((0, -100, DECK_Z0), (300, 100, TOP_CUT_Z))) - stage4_pocket()     # deck + flat top ring, stage 4's floor in a pocket
     body = skin + deck + solid_low
@@ -346,13 +349,14 @@ def build_palm():
         loc, _, _ = probe.ray.intersects_location([[x, y, 60.0]], [[0.0, 0.0, 1.0]])
         zs = sorted(float(p[2]) for p in loc)
         roof = zs[0]                                                                  # first solid from below: the slot roof
-        avail = KNUCKLE_TOP - roof
+        top = THUMB_TOP if (name == "thumb" and x < THUMB_TOP_X) else KNUCKLE_TOP     # the paw's top there
+        avail = top - roof
         L = float(np.ceil(avail / 0.5 - 1e-9) * 0.5)                                    # shortest shop length through the roof
         assert L - avail <= EXIT_PROUD, (name, avail)
-        z0 = KNUCKLE_TOP - L
+        z0 = top - L
         exits.append(dict(name=name, x=x, y=y, roof_z=round(roof, 3), z0=round(z0, 3), sleeve_len=L))
-        body = body - cyl((x, y, min(z0, roof) - 1.0), (x, y, KNUCKLE_TOP + 1.0), SLEEVE_M3[0], 32)
-        body = body - cyl((x, y, KNUCKLE_TOP), (x, y, GROOVE_TOP + 0.1), PRESS_POCKET_R, 48)   # the press tool's path
+        body = body - cyl((x, y, min(z0, roof) - 1.0), (x, y, top + 1.0), SLEEVE_M3[0], 32)
+        body = body - cyl((x, y, top), (x, y, GROOVE_TOP + 0.1), PRESS_POCKET_R, 48)   # the press tool's path
     # ---- the main line's eyelet through the deck (4.5 x 3.1 x 5.5, as the wrist sleeves)
     for x, y in PALM_HOLES:
         body = body - cyl((x, y, DECK_Z0 - 1.0), (x, y, WRIST_Z + 1.0), SLEEVE_M3[0], 32)
@@ -369,6 +373,7 @@ def build_palm():
     for y in FINGER_Y:                                                                 # finger knuckles open on the back (no sheet where
         paw = paw - box((FINGER["mcp"][0] + 2.0, y - hf, 0), (300, y + hf, FINGER_BACK_Z))   # the knuckle grazes the skin)
     paw = paw - box((FINGER["mcp"][0] + 2.0, TY - ht, 0), (300, TY + ht, THUMB_BACK_Z))   # the thumb tip passes the back mid-close
+    paw = paw - box((THUMB_TOP_X, TY - ht, KNUCKLE_TOP - 3.0), (300, TY + ht, KNUCKLE_TOP + 2.0))   # and tucks up into the cavity: no sheet left over it
     paw = paw - box((0, -60, 0), (300, FINGER_Y[0] + hf, FIN_BOTTOM_Z)) - box((0, FINGER_Y[1] - hf, 0), (300, 60, FIN_BOTTOM_Z))
     zb = SPLIT_Z - PLANE_GAP                                                             # print bed of the paw: relieve the inner edge
     paw = paw - (mf(trimesh.Trimesh(*_offset(inner, BED_RELIEF))) ^ box((GROOVE_X, -100, zb - BED_RELIEF), (300, 100, zb + 1.0)))
@@ -447,8 +452,11 @@ def plate(close=0.0):
     travel (nominal), so the plate lifts and tilts; the main line holds its weighted centre DL.PLATE_MAIN."""
     corners = {k: np.array(v, float) for k, v in DL.LINE_HOLES.items()}
     pm = np.array(DL.PLATE_MAIN, float)
-    z0, t, lug = DL.PLATE_Z0_OPEN, DL.PLATE_T, 2.6
-    body = hull(*[cyl((x, y, z0), (x, y, z0 + t), lug, 40) for x, y in list(corners.values()) + [pm]])
+    z0, t = DL.PLATE_Z0_OPEN, DL.PLATE_T
+    body = hull(*[cyl((x, y, z0), (x, y, z0 + t), DL.PLATE_LUG[k], 40) for k, (x, y) in list(corners.items()) + [("main", pm)]])
+    ch = 0.4                                                                           # bed edge chamfer (elephant foot)
+    body = body - (hull(*[cyl((x, y, z0 - 1.0), (x, y, z0 + ch), DL.PLATE_LUG[k] + 2.0, 40) for k, (x, y) in list(corners.items()) + [("main", pm)]]) -
+                   hull(*[cyl((x, y, z0), (x, y, z0 + ch), DL.PLATE_LUG[k] - ch, 40, DL.PLATE_LUG[k]) for k, (x, y) in list(corners.items()) + [("main", pm)]]))
     for x, y in corners.values():                       # each digit line up through its corner, its knot in a recess on top
         body = body - cyl((x, y, z0 - 1.0), (x, y, z0 + t + 1.0), LINE_HOLE / 2, 16) - cyl((x, y, z0 + t - 1.2), (x, y, z0 + t + 1.0), 1.0, 20)
     body = body - cyl((pm[0], pm[1], z0 - 1.0), (pm[0], pm[1], z0 + t + 1.0), LINE_HOLE / 2, 16) - \
@@ -471,10 +479,10 @@ def spool():
     """On the servo's spline under its output boss: a hub with a groove for the main line (radius DL.SPOOL_R), flanges, the
     spline bore (pressed, M2.3 horn screw from below) and a cross hole that anchors the line."""
     x, y = DL.SERVO_SHAFT
-    top, bot, g = DL.SERVO_SHAFT_Z - 1.0, DL.LINE_Z - 2.3, DL.LINE_Z
-    s = cyl((x, y, bot), (x, y, top), DL.SPOOL_FLANGE_R, 48)
+    top, bot, g = DL.SERVO_SHAFT_Z - 1.0, DL.LINE_Z - 2.9, DL.LINE_Z
+    s = cyl((x, y, bot), (x, y, top - 0.4), DL.SPOOL_FLANGE_R, 48) + cyl((x, y, top - 0.4), (x, y, top), DL.SPOOL_FLANGE_R, 48, DL.SPOOL_FLANGE_R - 0.4)
     s = s - (cyl((x, y, g - 0.7), (x, y, g + 0.7), DL.SPOOL_FLANGE_R + 1.0, 48) - cyl((x, y, g - 1.0), (x, y, g + 1.0), DL.SPOOL_R, 48))
-    s = s - cyl((x, y, top - 3.4), (x, y, top + 1.0), 2.5, 32)                       # 25T spline (4.95) + 0.025
+    s = s - cyl((x, y, top - 2.5), (x, y, top + 1.0), 2.5, 32) - cyl((x, y, top - 0.4), (x, y, top + 0.01), 2.5, 32, 2.9)   # 25T spline (4.95) + 0.025, mouth chamfer
     s = s - cyl((x, y, bot - 1.0), (x, y, top), 1.25, 24) - cyl((x, y, bot - 1.0), (x, y, bot + 1.0), 2.2, 24)   # M2.3 screw, head
     s = s - cyl((x - 6.0, y, g), (x + 6.0, y, g), 0.6, 12)                            # line anchor (knot on the far side)
     return s
@@ -490,7 +498,7 @@ def servo_solid():
         ears = ears - cyl((hx, hy, DL.EAR_Z[0] - 1.0), (hx, hy, DL.EAR_Z[1] + 1.0), 1.1, 20)
     sx, sy = DL.SERVO_SHAFT
     boss = cyl((sx, sy, DL.SERVO_SHAFT_Z - 1.0), (sx, sy, DL.SERVO_SHAFT_Z + 0.01), 3.0, 32)
-    spline = cyl((sx, sy, DL.SERVO_SHAFT_Z - 4.4), (sx, sy, DL.SERVO_SHAFT_Z - 0.99), 2.475, 25)
+    spline = cyl((sx, sy, DL.SERVO_SHAFT_Z - 3.5), (sx, sy, DL.SERVO_SHAFT_Z - 0.99), 2.475, 25)   # as deep as the spool's bore
     return body + ears + boss + spline
 
 
@@ -512,15 +520,15 @@ def redirect_pin():
 
 
 def ear_screws():
-    """M2x6 ISO 7380 down through each ear and shelf into an ISO 4032 M2 nut in a pocket under the shelf."""
+    """M2x8 ISO 7380 up from under each shelf through it and the ear into an ISO 4032 M2 nut on top of the ear (driven from
+    below, before the covers go on)."""
     out = {}
     for k, (x, y) in zip(("front", "back"), DL.EAR_HOLES):
-        z = DL.EAR_Z[1]
-        out[f"servo_M2x6_{k}"] = (cyl((x, y, z), (x, y, z + M2["head_k"]), M2["head_r"], 24) + cyl((x, y, z - M2["len"]), (x, y, z), 1.0, 16),
-                                  "ISO 7380-1 M2x6")
-        zb = DL.EAR_Z[0] - DL.EAR_SHELF_T                                            # shelf underside: the nut's pocket
-        nut = m3d.Manifold.cylinder(M2["nut_t"], M2["nut_af"] / np.sqrt(3.0), M2["nut_af"] / np.sqrt(3.0), 6).translate((x, y, zb + 0.05))
-        out[f"servo_M2_nut_{k}"] = (nut - cyl((x, y, zb - 1.0), (x, y, zb + 3.0), 1.0, 16), "ISO 4032 M2")
+        zb, zt = DL.EAR_Z[0] - DL.EAR_SHELF_T, DL.EAR_Z[1]
+        out[f"servo_M2x8_{k}"] = (cyl((x, y, zb - M2["head_k"]), (x, y, zb), M2["head_r"], 24) + cyl((x, y, zb), (x, y, zb + 8.0), 1.0, 16),
+                                  "ISO 7380-1 M2x8")
+        nut = m3d.Manifold.cylinder(M2["nut_t"], M2["nut_af"] / np.sqrt(3.0), M2["nut_af"] / np.sqrt(3.0), 6).translate((x, y, zt))
+        out[f"servo_M2_nut_{k}"] = (nut - cyl((x, y, zt - 1.0), (x, y, zt + 3.0), 1.0, 16), "ISO 4032 M2")
     return out
 
 
@@ -622,7 +630,7 @@ def build():
         R[f"R_{n}"] = (m, f"R_{n}", "printed_structural_connector", COLOURS["finger"], None)
     R["R_hand_plate"] = (pl, "R_forearm", "printed_structural_connector", COLOURS["whiffle"], None)
     R["R_hand_spool"] = (sp, "R_forearm", "printed_structural_connector", COLOURS["whiffle"], None)
-    R["R_hand_STS3032_case"] = (sv, "R_forearm", "motor", COLOURS["servo"], "Feetech STS3032 envelope, ear tips trimmed to x 155.3")
+    R["R_hand_STS3032_case"] = (sv, "R_forearm", "motor", COLOURS["servo"], "Feetech STS3032 envelope, ear edges cut back to x 154.0")
     R["R_hand_redirect_pin"] = (rp, "R_forearm", "fastener", COLOURS["fastener"], f"ISO 2338 2 m6 x {DL.REDIRECT_LEN:g}")
     for n, (m, spec) in es.items():
         R[f"R_hand_{n}"] = (m, "R_forearm", "fastener", COLOURS["fastener"], spec)
