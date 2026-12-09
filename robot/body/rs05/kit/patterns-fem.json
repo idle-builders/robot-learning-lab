@@ -1525,6 +1525,79 @@
   },
   "worst_case": "landing",
   "worst_p99_strength_ratio": 3.87,
-  "seconds": 19
+  "seconds": 18
+ },
+ "F5": {
+  "option": "F5",
+  "name": "F4's grip printed as part of the chassis (no separate part, no inserts)",
+  "pitch_mm": 0.5,
+  "voxel_volume_mm3": 9128.0,
+  "separate_bodies_left_out_mm3": [],
+  "nodes": 84726,
+  "tets": 438132,
+  "support": "bonded faces (1622 nodes)",
+  "load": "shoulder_pitch bores (4 screws, 1296 nodes)",
+  "origin_mm": [
+   53.5,
+   9.0,
+   364.0
+  ],
+  "cases": {
+   "stall": {
+    "p99_strength_ratio": 21.51,
+    "p99_layer_ratio": 104.99,
+    "p99_vm_MPa": 4.091,
+    "peak_vm_MPa": 113.76,
+    "max_displacement_mm": 0.042,
+    "peak_vm_location_mm": [
+     27.6,
+     21.9,
+     348.2
+    ],
+    "PETG-CF_p99_strength_ratio_est": 14.42
+   },
+   "landing": {
+    "p99_strength_ratio": 6.4,
+    "p99_layer_ratio": 24.88,
+    "p99_vm_MPa": 13.745,
+    "peak_vm_MPa": 178.91,
+    "max_displacement_mm": 0.3865,
+    "peak_vm_location_mm": [
+     28.1,
+     22.2,
+     347.9
+    ],
+    "PETG-CF_p99_strength_ratio_est": 4.29
+   },
+   "fall_side": {
+    "p99_strength_ratio": 11.03,
+    "p99_layer_ratio": 21.73,
+    "p99_vm_MPa": 7.978,
+    "peak_vm_MPa": 28.61,
+    "max_displacement_mm": 0.2231,
+    "peak_vm_location_mm": [
+     28.1,
+     22.2,
+     347.9
+    ],
+    "PETG-CF_p99_strength_ratio_est": 7.4
+   },
+   "knock_fore": {
+    "p99_strength_ratio": 53.45,
+    "p99_layer_ratio": 166.0,
+    "p99_vm_MPa": 1.646,
+    "peak_vm_MPa": 43.34,
+    "max_displacement_mm": 0.0124,
+    "peak_vm_location_mm": [
+     28.1,
+     22.2,
+     347.9
+    ],
+    "PETG-CF_p99_strength_ratio_est": 35.84
+   }
+  },
+  "worst_case": "landing",
+  "worst_p99_strength_ratio": 6.4,
+  "seconds": 17
  }
 }

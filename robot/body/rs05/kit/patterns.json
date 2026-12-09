@@ -3485,5 +3485,134 @@
     "intrusion_mm": 0.0
    }
   }
+ },
+ "F5": {
+  "option": "F5",
+  "pair": "shoulder-pitch RS05 case -> torso (chassis tray)",
+  "name": "F4's grip printed as part of the chassis (no separate part, no inserts)",
+  "mass_g": {
+   "PAHT-CF": 9.7,
+   "PETG-CF": 11.4
+  },
+  "volume_cm3": 9.13,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 18.7,
+   "lateral_mm": 0.0
+  },
+  "outside_hull": {
+   "p95_mm": 13.3,
+   "max_mm": 18.7,
+   "area_out_pct": 66.9
+  },
+  "clearance": {
+   "torso": {
+    "kind": "static",
+    "min_mm": -0.29
+   }
+  },
+  "screws": [
+   {
+    "id": "RS05.case-z.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 12.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 57.5
+   },
+   {
+    "id": "RS05.case-z.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 57.5
+   },
+   {
+    "id": "RS05.case-z.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 57.5
+   }
+  ],
+  "standing_step_intrusion_mm": {
+   "shoulder_pitch": {
+    "case": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "+y",
+   "support_mm2": 132.0,
+   "by_up_mm2": {
+    "+x": 1724.0,
+    "-x": 1465.0,
+    "+y": 132.0,
+    "-y": 147.0,
+    "+z": 163.0,
+    "-z": 289.0
+   }
+  },
+  "torso": {
+   "combined__stage1_center_torso_spine_chassis": {
+    "min_mm": 0.02,
+    "intrusion_mm": 0.51
+   },
+   "combined__neck_root_cradle": {
+    "min_mm": 14.7,
+    "intrusion_mm": 0.0
+   },
+   "combined__stage3_front_power_electronics_carrier": {
+    "min_mm": 0.59,
+    "intrusion_mm": 0.0
+   },
+   "pelvis_core_front": {
+    "min_mm": 0.44,
+    "intrusion_mm": 0.0
+   },
+   "pelvis_core_back": {
+    "min_mm": 0.4,
+    "intrusion_mm": 0.0
+   },
+   "Honeycomb_Cell_04_Upper_Dorsal_R1": {
+    "min_mm": 1.02,
+    "intrusion_mm": 0.0
+   },
+   "Honeycomb_Cell_05_Upper_Dorsal_R2": {
+    "min_mm": 3.33,
+    "intrusion_mm": 0.0
+   },
+   "Honeycomb_Cell_07_Upper_Core_R": {
+    "min_mm": 6.13,
+    "intrusion_mm": 0.0
+   },
+   "neck_yaw_XM335": {
+    "min_mm": 3.3,
+    "intrusion_mm": 0.0
+   }
+  }
  }
 }

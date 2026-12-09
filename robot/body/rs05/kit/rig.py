@@ -270,7 +270,7 @@ def shoulder_roll():
 
 
 class Torso:
-    """The torso round the right shoulder drum as obstacles and terminals (the RS05 body's manifest; shells=False leaves out the pelvis-core shells, which go on after the arm): the spine chassis,
+    """The torso round the right shoulder drum as obstacles and terminals (the RS05 body's manifest; shells=False leaves out the pelvis-core shells, which go on after the arm; only names the members kept): the spine chassis,
     the neck-root cradle, the front electronics carrier, the pelvis-core shells (meshes, clipped to the shoulder) and the
     battery cells and the neck-yaw servo (their bounding boxes). The chassis pad beside the drum's back face (top z 347.5,
     x 13.4-29.8, y -3..21, the cells 6 mm below) takes F's screws: M3 heat-set inserts, screwed from above. The chassis
@@ -285,8 +285,8 @@ class Torso:
              ("neck_yaw_XM335", (-9.5, -4.5, 348.5), (9.5, 30.5, 370.5)))
     PAD_Z = 347.5
 
-    def __init__(self, inserts=((18.0, 3.4), (18.0, 14.6)), shells=True):
-        self.shells = shells
+    def __init__(self, inserts=((18.0, 3.4), (18.0, 14.6)), shells=True, only=None):
+        self.shells, self.only = shells, only
         self.holes = [dict(id=f"torso.pad.{i + 1}", member="pad", thread="M3", p=np.array([x, y, self.PAD_Z]),
                            out=np.array([0, 0, 1.0])) for i, (x, y) in enumerate(inserts)]
 
@@ -330,7 +330,8 @@ class Torso:
         if not hasattr(self, "_t"):
             from scipy.spatial import cKDTree
             pts = np.vstack([m.sample(max(2000, int(m.area / 0.04))) for n, m in self.meshes().items()
-                             if n in self.MESHES and (self.shells or not n.startswith("pelvis_core"))])
+                             if n in self.MESHES and (self.shells or not n.startswith("pelvis_core"))
+                             and (self.only is None or n in self.only)])
             self._t = cKDTree(pts)
         return self._t
 
@@ -338,7 +339,9 @@ class Torso:
         """Distance (mm) to the nearest torso surface (meshes: unsigned, less 0.3 mm sampling; boxes: signed)."""
         P = np.asarray(P, float)
         d = self._tree().query(P)[0] - 0.3
-        for _, a, b in self.BOXES:
+        for n, a, b in self.BOXES:
+            if self.only is not None and n not in self.only:
+                continue
             c, h = 0.5 * (np.array(a) + b), 0.5 * (np.array(b) - a)
             q = np.abs(P - c) - h
             d = np.minimum(d, np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0))

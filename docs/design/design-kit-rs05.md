@@ -320,6 +320,7 @@ front carrier, chest shells as meshes; cells and neck-yaw servo as boxes).
 | F2 | cradle: F1 + back-top skirt + front-ring collar | 15.7 / 18.5 | 18.7 / 1.0 | 2.0 into the back chest shell | 5 M3 + 2 M3 inserts |
 | F3 | back cup: F1 + back-top skirt over the medial half | 12.0 / 14.2 | 18.7 / 0.0 | cells 1.0, chest shells 0.35 | 4 M3 + 2 M3 inserts |
 | F4 | F1 on four chassis inserts (second pair at x 24) | 9.4 / 11.0 | 18.7 / 0.0 | cells 1.0, neck yaw 3.3, chest shells 0.4 | 4 M3 + 4 M3 inserts |
+| F5 | F4's grip printed as part of the chassis | 9.7 / 11.4 (in the chassis) | 18.7 / 0.0 | cells 1.0, neck yaw 3.3, chest shells 0.4 | 4 M3 |
 | G1 | Y plate in the hub's slab (C1's form) | 9.4 / 11.0 | 0.0 / 0.0 | drum 1.42, roll servo 0.38 (swept -12.5..95 deg) | 6 M4, 8 M3 |
 | G2 | wishbone: two straight bars hub to ears (C2's form) | 8.6 / 10.2 | 0.0 / 0.0 | drum 1.43, roll servo 0.38 | 6 M4, 8 M3 |
 
@@ -333,6 +334,7 @@ roll axis, roll stall 4.9 N m):
 | F2 | 3.23 | 2.23 | 6.51 | 13.61 | - | 3.2 | landing 2.23 (1.5) |
 | F3 | 3.07 | 2.04 | 6.0 | 12.81 | - | 2.4 | landing 2.04 (1.37) |
 | F4 | 4.84 | 3.87 | 9.54 | 17.84 | - | 0.6 | landing 3.87 (2.59) |
+| F5 | 21.51 | 6.4 | 11.03 | 53.45 | - | 0.4 | landing 6.4 (4.29) |
 | G1 | 2.25 | 2.28 | 10.23 | 11.42 | 2.21 | 1.9 | roll stall 2.21 (1.48) |
 | G2 | 2.0 | 2.02 | 8.2 | 10.55 | 1.97 | 2.2 | roll stall 1.97 (1.32) |
 
@@ -341,7 +343,17 @@ roll axis, roll stall 4.9 N m):
   landing deflection from 1.9 to 0.6 mm at the same mass. F2 also runs 2.0 mm into the back chest shell where it curves
   in beside the drum (the shell would grow about 5 mm there), pushes G 4 mm outward past its collar, and one collar
   sleeve has no clear anvil.
-- **G: G1 is the FEM's pick**, the plate over the round bars as in C (roll stall 2.21 against 1.97).
+- **F5: the grip is the chassis (owner 2026-12-09 on F4: "F4 shouldn't exist that should directly mount to the core
+  piece").** F4's disc, web and foot printed as part of the chassis, held in the FEM on the faces it shares with the
+  tray and the tower: 6.4 at its worst (landing), 0.4 mm, against F4's 3.87 on four inserts; one part and four inserts
+  fewer. The cost is assembly: the drum's back screws are driven in place, from the gap between the two shoulders,
+  before the neck-root cradle and the neck go in (57.5 mm straight path to the other shoulder's grip). One back screw
+  sits behind the chassis tower whatever the clocking (the tower spans 121 deg of the back screws' circle, the screws
+  are 90 deg apart): a 5 mm hole through each tower wall at (y 22.6, z 350.4), 7.8 mm from the cradle's sleeves, opens
+  its path; nothing else of the chassis lies on it. Taking a shoulder drum out later means taking the neck-root
+  cradle off first.
+- **G: G1 is the FEM's pick**, the plate over the round bars as in C (roll stall 2.21 against 1.97). **Approved by the
+  owner 2026-12-09** ("G1 makes sense").
 - Print and press: F4 builds +z (124 mm2 support), sleeves 40 mm press path, anvil 3.0 mm at the x 24 inserts; G1
   builds +z (187 mm2), press 40 mm, anvil 8 mm.
 - F asks the chassis (body rebuild) for: four insert bosses on the tray, the old mount pad trimmed and its post removed,

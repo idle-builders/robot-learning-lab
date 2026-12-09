@@ -8,6 +8,9 @@ is held on its screw bores (the sleeve walls), the driven side is a rigid load p
 
   A shin        held on the knee output's 6 M4 bores; load on the ankle drum's bores
   B thigh       held on the roll case cheeks' 4 M2 bores; load on the knee drum's bores
+  F shoulder    held on the chassis inserts' bores (F5: on the faces it shares with the chassis); load on the drum's
+                back-face bores
+  G shoulder    as C, on the shoulder-pitch output and the shoulder-roll horn and idler
   C hip Y       held on the hip-pitch output's 6 M4 bores; load on the roll horn and idler bores (8 M3)
   D upper arm   held on the yaw horn's 4 M3 bores; load on the elbow drum's bores
   E ankle Y     held on the ankle output's 6 M4 bores; load on the foot-roll horn and idler bores (8 M3)
@@ -109,6 +112,22 @@ def on_bores(screws, tol):
     return pred
 
 
+def on_faces(regions, tol):
+    """Boundary facets along a region's normal (either winding) inside its box (lo, hi): the faces a grip shares with the part it
+    is printed as one with."""
+    def pred(c, v):
+        if v.shape[1] != 3:
+            return np.zeros(len(c), bool)
+        normal = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])
+        normal /= np.linalg.norm(normal, axis=1)[:, None]
+        hit = np.zeros(len(c), bool)
+        for r in regions:
+            lo, hi = np.asarray(r["lo"]) - tol, np.asarray(r["hi"]) + tol
+            hit |= np.all((c >= lo) & (c <= hi), axis=1) & (np.abs(normal @ np.asarray(r["normal"], float)) > 0.9)
+        return hit
+    return pred
+
+
 def pick(screws, spec):
     act, member = spec
     out = [s for s in screws if s["act"] == act]
@@ -137,7 +156,10 @@ def run(option, pitch):
     mesh = voxel_mesh(f, lo, hi, pitch)
     tol = 0.35 + 0.5 * pitch
     sup, lod = pick(P.screws, fem["support"]), pick(P.screws, fem["load"])
-    w_sup = FL.select_patch_weights(mesh["points"], mesh["tri"], on_bores(sup, tol))
+    if "seat" in fem:   # held on faces bonded to the neighbour (a grip printed as part of it)
+        w_sup = FL.select_patch_weights(mesh["points"], mesh["tri"], on_faces(fem["seat"], 0.5 * pitch + 0.1))
+    else:
+        w_sup = FL.select_patch_weights(mesh["points"], mesh["tri"], on_bores(sup, tol))
     points, tri = mesh["points"], mesh["tri"]
     release = []
     if "roll" in fem:
@@ -164,8 +186,9 @@ def run(option, pitch):
         print(f"  {option}: separate bodies left out of the solve: {mesh['dropped_mm3']} mm3", flush=True)
     return dict(option=option, name=PT.NAMES[option], pitch_mm=pitch, voxel_volume_mm3=mesh["volume_mm3"],
                 separate_bodies_left_out_mm3=mesh["dropped_mm3"],
-                nodes=int(len(mesh["points"])), tets=int(len(mesh["tet"])), support=f"{fem['support'][0]} bores "
-                f"({len(sup)} screws, {(w_sup > 0).sum()} nodes)", load=f"{fem['load'][0]} bores ({len(lod)} screws, "
+                nodes=int(len(mesh["points"])), tets=int(len(mesh["tet"])),
+                support=(f"bonded faces ({(w_sup > 0).sum()} nodes)" if "seat" in fem else
+                         f"{fem['support'][0]} bores ({len(sup)} screws, {(w_sup > 0).sum()} nodes)"), load=f"{fem['load'][0]} bores ({len(lod)} screws, "
                 f"{(w_load > 0).sum()} nodes)", origin_mm=np.round(fem["origin"], 1).tolist(), cases=cases,
                 worst_case=worst, worst_p99_strength_ratio=cases[worst]["p99_strength_ratio"], seconds=round(time.time() - t0))
 

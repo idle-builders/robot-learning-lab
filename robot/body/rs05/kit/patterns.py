@@ -76,6 +76,16 @@ class Part:
         self.screws.append(dict(id=h["id"], act=act, thread=th, p=p, out=o, t=t, seat_offset=seat_offset))
 
 
+class Obstacle:
+    """A named distance field standing in for an actuator in the driver-path measure."""
+
+    def __init__(self, name, f):
+        self.name, self.kind, self.f = name, "obstacle", f
+
+    def envelope(self, P, member="case"):
+        return self.f(P)
+
+
 def sector_of(D, centre_dir, half_deg):
     """(a0, a1) of the drum's angle frame for a sector of half width half_deg about a world direction."""
     u, v = D.R[:, 0], D.R[:, 1]
@@ -375,8 +385,12 @@ def pair_F(option):
       F2  cradle: F1 + a skirt over the drum's back-top quarter + a horseshoe collar on the front ring (two-sided)
       F3  back cup: F1 + the same skirt over the medial half of the drum only (no collar)
       F4  F1 on four inserts (a second pair at x 24, beside the disc)
+      F5  F4's disc, web and foot printed as part of the chassis (owner 2026-12-09: "F4 shouldn't exist that should
+          directly mount to the core piece"): no inserts, the foot bonded to the tray and the tower; the drum's back
+          screws are then driven in place, before the neck-root cradle and the neck go in, between the two shoulders
     """
-    ins = ((18.0, 3.4), (18.0, 14.6)) + (((24.0, 3.4), (24.0, 14.6)) if option == "F4" else ())
+    ins = (((18.0, 3.4), (18.0, 14.6)) if option != "F5" else ()) + \
+        (((24.0, 3.4), (24.0, 14.6)) if option == "F4" else ())
     D, T = rig.shoulder_pitch(), rig.Torso(inserts=ins)
     P = Part()
     P.torso = T
@@ -414,7 +428,17 @@ def pair_F(option):
     P.reliefs.append(S.disc(D.ax(0), D.a, D.G["flange_r"] + RUN, f0 - 1.0, f0 + 20.0, e=0.0))   # the output turns
     P.reliefs.append(S.half([0, 0, 389.0], [0, 0, -1]))      # under the chest shell's inside (z 389.6 over the drum)
     fem = dict(support=("torso", None), load=("shoulder_pitch", None), origin=D.ax(0.5 * (f0 + b)), axis=D.a)
-    return P, [D], dict(moving=[], static=[T], driver_extra={"torso": [rig.Torso(shells=False)]}), \
+    extra = {"torso": [rig.Torso(shells=False)]}
+    if option == "F5":
+        # held where it is the chassis: the foot's underside on the tray and its medial face on the tower
+        fem["seat"] = [dict(normal=(0, 0, -1.0), lo=(13.0, -6.0, zt - 0.6), hi=(27.4, 22.0, zt + 0.6)),
+                       dict(normal=(-1.0, 0, 0), lo=(13.0, -6.0, zt - 0.6), hi=(14.4, 22.0, zt + PLATE + 0.6))]
+        # in place: the chassis (tower) and the other shoulder's drum and grip, mirrored about x 0
+        Dl = rig.Drum("shoulder_pitch_L", (-53.5, 9.0, 364.0), (-1, 0, 0))
+        flip = np.array([-1.0, 1.0, 1.0])
+        mirror = Obstacle("L_grip", lambda Q: np.minimum(P.sdf()(np.asarray(Q) * flip), Dl.envelope(Q)))
+        extra["shoulder_pitch"] = [rig.Torso(shells=False, only=("combined__stage1_center_torso_spine_chassis",)), mirror]
+    return P, [D], dict(moving=[], static=[T], driver_extra=extra), \
         (np.array([10, -24, 336]), np.array([84, 40, 394])), fem
 
 
@@ -459,7 +483,7 @@ PAIRS = {"A": (pair_A, ("A1", "A2", "A3"), "knee RS05 output -> ankle RS05 case 
          "C": (pair_C, ("C1", "C2"), "hip-pitch RS05 output -> hip-roll STS3250 horn + idler"),
          "D": (pair_D, ("D1", "D2", "D3", "D4"), "shoulder-yaw STS3250 horn -> elbow RS05 case (upper arm)"),
          "E": (pair_E, ("E1", "E2"), "ankle RS05 output -> foot-roll C047 horn + idler"),
-         "F": (pair_F, ("F1", "F2", "F3", "F4"), "shoulder-pitch RS05 case -> torso (chassis tray)"),
+         "F": (pair_F, ("F1", "F2", "F3", "F4", "F5"), "shoulder-pitch RS05 case -> torso (chassis tray)"),
          "G": (pair_G, ("G1", "G2"), "shoulder-pitch RS05 output -> shoulder-roll STS3250 horn + idler")}
 NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium channel: A1 + a rim, rounded shoulders",
          "A3": "crossing web to a medial ankle cup (ankle output lateral)", "B1": "cradle cup: medial back disc + top skirt + roll-case cheeks",
@@ -473,6 +497,7 @@ NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium
          "F2": "cradle: F1 + back-top skirt + front-ring collar (two-sided)",
          "F3": "back cup: F1 + back-top skirt over the medial half",
          "F4": "F1 on four chassis inserts (second pair at x 24)",
+         "F5": "F4's grip printed as part of the chassis (no separate part, no inserts)",
          "G1": "Y plate in the hub's slab: tangent hull of hub and two ears (C1's form)",
          "G2": "wishbone: two straight bars from the hub to the ears (C2's form)"}
 
