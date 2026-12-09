@@ -139,14 +139,16 @@ SHELLS = dict(
     thigh=(["R_thigh_shell_front", "R_thigh_shell_back"], (53.0, 4.0), ["drum:knee", "R_thigh_rs05"], 0.0, None, None),
     shin=(["R_shin_front_hard_cover", "R_shin_back_hard_cover"], (53.0, 4.0),
           ["drum:knee", "drum:ankle_pitch", "R_shin_rs05", "R_ankle_coupler_rs05"], 0.0, None, None),
-    upper_arm=(["R_upper_arm_lower_cover"], (139.0, -3.0), ["drum:elbow", "R_upper_arm_elbow_rs05"], SHOULDER_RAISE, 280.0,
-               (231.8, 400.0)),
-    forearm=(["R_fore_front_hard_cover", "R_fore_back_hard_cover"], (139.0, -3.0),
-             ["drum:elbow", "R_forearm_elbow_rs05"], SHOULDER_RAISE, None, None),
+    # the upper-arm cover and the forearm covers nest round the elbow (today the forearm covers' tops sit inside the
+    # upper cover): one field for all three keeps that nesting (two fields pushed the forearm covers through it)
+    elbow=(["R_upper_arm_lower_cover", "R_fore_front_hard_cover", "R_fore_back_hard_cover"], (139.0, -3.0),
+           ["drum:elbow", "R_upper_arm_elbow_rs05", "R_forearm_elbow_rs05"], SHOULDER_RAISE, 280.0, None),
 )
 GROW_SIGMA = (5.0, 6.0)    # smoothing of the growth field, mm along z and deg around: the earlier builder's (6, 14) with its
                            # extra dilation spread a corner's need round the limb (knee 83 mm wide against today's 69)
 GAP_WALL = CB.GAP + CB.WALL
+ELBOW_FLUSH_X = 164.9      # D4's lateral back disc (x 161-165) is the arm's skin there (pattern P1, as the slim elbow): the
+                           # covers grow no room over its outer face and are cut round it (today's skin x 163.9)
 
 
 def grow_field(shell_meshes, needs, c, zr, dz=1.0, dth=2.0):
@@ -163,11 +165,13 @@ def grow_field(shell_meshes, needs, c, zr, dz=1.0, dth=2.0):
     skin = grey_dilation(skin, size=(3, 3), mode="wrap")
     need = np.zeros_like(skin)
     for m in needs:
+        m, flush_x = m if isinstance(m, tuple) else (m, None)
         P = m.sample(60000)
         r, a = CB.radial(P, c)
         ok = (P[:, 2] >= z[0]) & (P[:, 2] <= z[-1])
+        margin = np.full(ok.sum(), GAP_WALL) if flush_x is None else np.where(P[ok, 0] > flush_x, 0.0, GAP_WALL)
         np.maximum.at(need, (((P[ok, 2] - z[0]) / dz).round().astype(int), (a[ok] / dth).round().astype(int) % len(th)),
-                      r[ok] + GAP_WALL)
+                      r[ok] + margin)
     grow = np.where((need > 0) & (skin > 0), np.maximum(need - skin, 0.0), 0.0)
     sg = (GROW_SIGMA[0] / dz, GROW_SIGMA[1] / dth)
     peak = gaussian_filter(grey_dilation(grow, size=(int(4 * sg[0]) | 1, int(4 * sg[1]) | 1), mode="wrap"), sg, mode="wrap")
@@ -640,6 +644,8 @@ def build(out_dir=OUT):
         if zneed is not None:          # the upper-arm cover wraps the drum's top half only (the forearm covers its bottom)
             needs = [CB.clip(CB.clip(m, zneed[0], "above"), zneed[1], "below") for m in needs]
             needs = [m for m in needs if len(m.faces)]
+        if g == "elbow":
+            needs = [(m, ELBOW_FLUSH_X) for m in needs]
         lo = min(m.bounds[0][2] for m in olds)
         hi = max(m.bounds[1][2] for m in olds)
         z, th, field, gmax = grow_field(olds, needs, c, (lo - 2, hi + 2))
@@ -661,9 +667,37 @@ def build(out_dir=OUT):
         replace(f"{s}_hip_cheek_shell", mm, extra=dict(rs05_kind="shell", notes="today's hip cheek rim on a sleeve coaxial with the hip drum"))
         new_meshes[f"shell:{s}_hip_cheek_shell"] = mm
 
-    # ---- cuts
-    tool_cache = {}
+    # ---- cuts (a swept tool is built once on the right, mirrored for the left, and dropped after its part: keeping
+    # them all took the build past 24 GB)
+    SWEPT = ("sweep", "invsweep", "sweep_kept", "invsweep_kept", "hipsweep", "anklesweep")
+
+    def dec(m, faces=40000):
+        """A dense mesh decimated for sweeping (the cut tool is grown by RUN anyway)."""
+        return m.simplify_quadric_decimation(face_count=faces) if len(m.faces) > faces else m
+
+    def tool(cu, s):
+        kind, *rest = cu.split(":")
+        if kind == "clear":
+            return CB.drum_clear(rest[0], rest[1] if len(rest) > 1 else (s or "R"))
+        if kind == "tight":
+            return CB.drum_clear(rest[0], rest[1] if len(rest) > 1 else (s or "R"), pad=0.3)
+        if kind == "part":
+            m = new_meshes[f"{rest[0]}:{s or 'R'}"].copy()
+            m.vertices += m.vertex_normals * RUN
+            return m
+        if kind in ("sweep", "invsweep"):
+            m0 = new_meshes.get(f"shell:{rest[0]}") or new_meshes[f"{rest[0]}:R"]
+            return CB.swept(dec(m0), rest[1], sign=1.0 if kind == "sweep" else -1.0)
+        if kind in ("sweep_kept", "invsweep_kept"):
+            return CB.swept(dec(src(rest[0])), rest[1], step_deg=10.0, sign=1.0 if kind == "sweep_kept" else -1.0)
+        if kind == "hipsweep":
+            return CB.hip_invsweep(dec(new_meshes[":".join(rest) + ":R"]))
+        if kind == "anklesweep":     # convex hull of the shin part below z 95 (the full meshes: 24 GB)
+            return ankle_sweep(CB.clip(new_meshes[":".join(rest) + ":R"], 95.0, "below").convex_hull)
+        raise ValueError(cu)
+
     for name, cutters in CUTS.items():
+        swept_R = {}
         for s in (("R", "L") if name.startswith("R_") else ("",)):
             n = name if s in ("R", "") else "L" + name[1:]
             base = (new_meshes.get(f"shell:{n}") or new_meshes.get(f"{name}:{s or 'R'}") or
@@ -672,39 +706,19 @@ def build(out_dir=OUT):
                 continue
             tools = []
             for cu in cutters:
-                kind, *rest = cu.split(":")
-                ck = (cu, s)
-                if ck in tool_cache:
-                    tools.append(tool_cache[ck])
-                    continue
-                if kind == "clear":
-                    t = CB.drum_clear(rest[0], rest[1] if len(rest) > 1 else (s or "R"))
-                elif kind == "tight":
-                    t = CB.drum_clear(rest[0], rest[1] if len(rest) > 1 else (s or "R"), pad=0.3)
-                elif kind in ("sweep", "invsweep"):
-                    m0 = new_meshes.get(f"shell:{rest[0]}") or new_meshes[f"{rest[0]}:R"]
-                    t = CB.swept(m0, rest[1], sign=1.0 if kind == "sweep" else -1.0)
-                    t = t if s != "L" else mirror(t)
-                elif kind in ("sweep_kept", "invsweep_kept"):
-                    t = CB.swept(src(rest[0]), rest[1], step_deg=10.0, sign=1.0 if kind == "sweep_kept" else -1.0)
-                    t = t if s != "L" else mirror(t)
-                elif kind == "hipsweep":
-                    t = CB.hip_invsweep(new_meshes[":".join(rest) + ":R"])
-                    t = t if s != "L" else mirror(t)
-                elif kind == "anklesweep":     # convex hulls of the shin parts below z 95 (full meshes: 24 GB)
-                    t = ankle_sweep(CB.clip(new_meshes[":".join(rest) + ":R"], 95.0, "below").convex_hull)
-                    t = t if s != "L" else mirror(t)
-                elif kind == "part":
-                    m = new_meshes[f"{rest[0]}:{s or 'R'}"].copy()
-                    m.vertices += m.vertex_normals * RUN
-                    t = m
-                tool_cache[ck] = t
-                tools.append(t)
+                if cu.split(":")[0] in SWEPT:
+                    if cu not in swept_R:
+                        swept_R[cu] = tool(cu, "R")
+                    tools.append(swept_R[cu] if s != "L" else mirror(swept_R[cu]))
+                else:
+                    tools.append(tool(cu, s))
             v0 = abs(base.volume)
             res = M(base)
             for t in tools:
                 res = res - M(t)
+            del tools
             mm, dropped = clean(T(res))
+            del res
             if dropped:
                 report.setdefault("fragments_dropped_mm3", {})[n] = dropped
             if n in by:
@@ -723,8 +737,8 @@ def build(out_dir=OUT):
             new_meshes[key] = mm
             report["cuts"][n] = dict(removed_mm3=round(v0 - abs(mm.volume), 1), cutters=cutters)
             print(f"  cut {n}: {v0 - abs(mm.volume):.0f} mm3 removed", flush=True)
-            gc.collect()
-    tool_cache.clear()
+        del swept_R
+        gc.collect()
 
     # ---- the variant manifest
     out = copy.deepcopy(man)

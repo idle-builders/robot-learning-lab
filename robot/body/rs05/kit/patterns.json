@@ -3672,10 +3672,10 @@
   "pair": "hip-yaw STS3250 horn -> hip-pitch RS05 case (D at hip spacing)",
   "name": "D4 twin blades at the hip: horn collar, two x-z blades onto a top skirt + medial back disc",
   "mass_g": {
-   "PAHT-CF": 25.5,
-   "PETG-CF": 30.1
+   "PAHT-CF": 24.3,
+   "PETG-CF": 28.6
   },
-  "volume_cm3": 24.07,
+  "volume_cm3": 22.88,
   "bodies": 1,
   "widths": {
    "medial_mm": 4.3,
@@ -3684,7 +3684,7 @@
   "outside_hull": {
    "p95_mm": 4.0,
    "max_mm": 5.0,
-   "area_out_pct": 31.1
+   "area_out_pct": 31.9
   },
   "clearance": {
    "hip_pitch": {
@@ -3804,10 +3804,10 @@
    "support_mm2": 943.0,
    "by_up_mm2": {
     "+x": 2014.0,
-    "-x": 1979.0,
-    "+y": 2176.0,
-    "-y": 2175.0,
-    "+z": 1308.0,
+    "-x": 1948.0,
+    "+y": 1964.0,
+    "-y": 1963.0,
+    "+z": 1460.0,
     "-z": 943.0
    }
   }
@@ -3817,10 +3817,10 @@
   "pair": "hip-yaw STS3250 horn -> hip-pitch RS05 case (D at hip spacing)",
   "name": "H1 + a medial web across the blades (a channel)",
   "mass_g": {
-   "PAHT-CF": 27.3,
-   "PETG-CF": 32.2
+   "PAHT-CF": 25.3,
+   "PETG-CF": 29.9
   },
-  "volume_cm3": 25.73,
+  "volume_cm3": 23.91,
   "bodies": 1,
   "widths": {
    "medial_mm": 4.3,
@@ -3829,7 +3829,7 @@
   "outside_hull": {
    "p95_mm": 4.0,
    "max_mm": 5.0,
-   "area_out_pct": 30.0
+   "area_out_pct": 30.6
   },
   "clearance": {
    "hip_pitch": {
@@ -3948,11 +3948,11 @@
    "best_up": "-z",
    "support_mm2": 928.0,
    "by_up_mm2": {
-    "+x": 2330.0,
-    "-x": 2256.0,
-    "+y": 2104.0,
-    "-y": 2103.0,
-    "+z": 1207.0,
+    "+x": 2327.0,
+    "-x": 2196.0,
+    "+y": 1959.0,
+    "-y": 1958.0,
+    "+z": 1366.0,
     "-z": 928.0
    }
   }

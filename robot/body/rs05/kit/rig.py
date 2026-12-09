@@ -275,11 +275,14 @@ def source_mesh(name):
 
 
 def yaw_floor(axis_xy=(59.0, 2.0), dr=2.0):
-    """The pelvis battery cradle over the hip, seen from the hip yaw link: (r, z) of the cradle's lowest point within dr of
-    each radius r (mm, 0.5 mm steps) from the yaw axis, over every angle (the yaw range turns the link under most of
-    it). A part on the yaw link stays below this floor less RUN."""
+    """The torso over the hip, seen from the hip yaw link: (r, z) of the lowest point within dr of each radius r (mm,
+    0.5 mm steps) from the yaw axis, over every angle (the yaw range turns the link under most of it), of the pelvis
+    battery cradle and of the pelvis shells' floor above z 240 (z 255 at r 20 down to 248 at r 45, open inside r 20 for
+    the yaw horn). A part on the yaw link stays below this floor less RUN."""
     from trimesh.sample import sample_surface
-    V = sample_surface(source_mesh("combined__stage2_lower_pelvis_battery_cradle"), 200000, seed=0)[0]
+    V = np.vstack([sample_surface(source_mesh(n), 300000, seed=0)[0] for n in
+                   ("combined__stage2_lower_pelvis_battery_cradle", "pelvis_core_front", "pelvis_core_back")])
+    V = V[(V[:, 2] > 240.0) & (V[:, 2] < 300.0)]
     r = np.hypot(V[:, 0] - axis_xy[0], V[:, 1] - axis_xy[1])
     rs = np.arange(0.0, 80.0, 0.5)
     z = np.array([V[np.abs(r - q) <= dr, 2].min() if (np.abs(r - q) <= dr).any() else 1e3 for q in rs])
