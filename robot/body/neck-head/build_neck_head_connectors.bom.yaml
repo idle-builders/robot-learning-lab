@@ -369,10 +369,10 @@ assembly:
     - 0.0
     - -1.0
     after:
-    - neck_head:core-cross-pin
+    - neck_head:core-head-u
     status: designer
     derived: 'T-v7bxz9 (concept): the head unit built on the bench (neck_head_bench: carrier and every head internal but the two cameras) is
-      lowered onto the neck head U (-z) once the head pitch cross pin is in. The carrier''s seat and screws on the U are not designed yet; until
+      lowered onto the neck head U (-z) once the head U and its pins are in. The carrier''s seat and screws on the U are not designed yet; until
       then this step only fixes the order.'
   - id: neck_head_bench:s006
     subassembly: neck_head_bench

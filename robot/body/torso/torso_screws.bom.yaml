@@ -151,7 +151,7 @@ parts:
   contains:
   - line: sleeve:3.3x2.1x3.6
     name: 304 steel compression sleeve 3.3 x 2.1 x 3.6 mm (outer x inner x length)
-    quantity: 20
+    quantity: 16
     make_buy: buy
     spec:
       kind: sleeve
@@ -213,7 +213,7 @@ parts:
       sleeve -> this one -> nut, steel only'
   - line: insert:M3x4-brass-heat-set
     name: Brass knurled heat-set insert M3 x 4 mm (hole 4.0)
-    quantity: 2
+    quantity: 4
     make_buy: buy
     spec:
       kind: insert
@@ -224,12 +224,14 @@ parts:
       label: M3 x 4 brass heat-set insert, hole 4.0
     supplier: unknown
     part_number: unknown
-    notes: 'The 2 neck anchor inserts in the chassis pad (T-jxshhv, robot/body/neck-head/neck_anchor.json; the same part as the head root
-      joint''s inserts). Pressed into the bare chassis from the pad''s rear face, flush with it; a 3.4 mm tip bore runs 2.0 mm on behind each.
+    notes: 'The 4 neck anchor inserts in the chassis pad behind the yaw ST3215 (T-v7bxz9: 2 for the neck pitch mount, 2 for the neck yaw mount;
+      T-jxshhv: 2 for the XM335 root cradle before; robot/body/neck-head/neck_anchor.json; the same part as the head root joint''s inserts). Pressed into the bare chassis from the pad''s rear face, flush with it; a 3.4 mm tip bore runs 2.0 mm on behind each.
       ASSUMPTION as for the head root inserts: no supplier data in the repo; 4.0 mm hole from the common makers'' tables, knurl OD 4.6 entered;
       the STEP models each insert as a tube of the 4.0 mm hole with the M3 minor diameter as bore.'
   notes: 'The 2 M3 sleeves 4.7 x 3.2 x 3.6 at the old neck anchor sites (x -29 / -21, y 27.5, z 347.5) stood in air behind the chassis and are
-    dropped by torso_screws.py (T-jxshhv); the 2 neck anchor heat-set inserts are in this part.'
+    dropped by torso_screws.py (T-jxshhv); so are the 4 M2 sleeves 3.3 x 2.1 x 3.6 of the XM335 neck root''s right-cheek mounts (x 11.5,
+    T-v7bxz9: no part screws into them since the XM335 neck left; two stood 1.05 mm inside the yaw ST3215, neck_anchor.json
+    legacy_chassis_sleeves_xyz_mm). The 4 neck anchor heat-set inserts are in this part.'
   section: Torso
 - match: combined__stage3_front_power_electronics_carrier
   kind: printed
