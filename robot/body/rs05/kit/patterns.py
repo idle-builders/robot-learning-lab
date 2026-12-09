@@ -364,11 +364,103 @@ def pair_E(option):
                            static=[]), (np.array([16, -32, -2]), np.array([82, 32, 82])), fem
 
 
+def pair_F(option):
+    """F: shoulder-pitch RS05 case to the torso (round 2, T-qn5xgc). The drum's back face (x 31.5) faces the chassis
+    tower beside the neck (x 13.4) across 18 mm of free space above the battery tray; the cells are 0.5 mm under the drum
+    and the shell top 3 mm over it. The part takes the drum's back face (4 M3, screwed on the bench: no driver reaches
+    them once the part is in) and sits on the chassis tray on two M3 heat-set inserts in new bosses at (x 18, y 3.4 /
+    14.6, top z 347.5), screwed from above before the shells go on; its medial edge bears on the tower face.
+
+      F1  back bridge: back disc (cut flat 1 mm over the cells) + a foot plate on the tray + one central web
+      F2  cradle: F1 + a skirt over the drum's back-top quarter + a horseshoe collar on the front ring (two-sided)
+      F3  back cup: F1 + the same skirt over the medial half of the drum only (no collar)
+      F4  F1 on four inserts (a second pair at x 24, beside the disc)
+    """
+    ins = ((18.0, 3.4), (18.0, 14.6)) + (((24.0, 3.4), (24.0, 14.6)) if option == "F4" else ())
+    D, T = rig.shoulder_pitch(), rig.Torso(inserts=ins)
+    P = Part()
+    P.torso = T
+    b, f0 = D.G["back"], D.G["face"]
+    xb = 31.5                                                  # back face plane
+    floor = S.half([0, 0, 341.5], [0, 0, -1])                  # nothing under z 341.5 (cell tops 340.5)
+    front = S.half([0, -13.2, 0], [0, -1, 0])                 # a flat chord 0.5 mm behind the front carrier (y -13.7)
+    disc = S.inter(S.inter(S.disc(D.ax(0), D.a, 25.5, b - PLATE, b, e=1.2), floor, k=2.0), front, k=2.0)
+    P.add(disc, k=4.0)
+    for h in D.holes:
+        if h["member"] == "back":
+            P.screw(h, PLATE, D.name)
+    # the foot: a flat plate on the tray, outline the hull of the two insert circles and two circles on the disc, between
+    # the drivers of the two low back screws (y -4.6, 22.6)
+    zt = T.PAD_Z
+    u, v = np.array([1.0, 0, 0]), np.array([0, 1.0, 0])
+    foot = [(18.0, 3.4, 4.5), (xb - 2.0, 3.4, 4.5), (xb - 2.0, 14.6, 4.5), (18.0, 14.6, 4.5)]
+    P.add(S.plate([0, 0, 0], u, v, [(13.6 + 4.5, 3.4, 4.5)] + foot[1:3] + [(13.6 + 4.5, 14.6, 4.5)], zt, zt + PLATE,
+                  e=1.2), k=3.0)
+    # one central web (y 7-11) from the foot's medial end up the disc: a tangent-hull plate in the x-z plane
+    P.add(S.plate([0, 9.0, 0], [1, 0, 0], [0, 0, 1], [(16.0, zt + 2.0, 2.0), (xb - 2.0, zt + 2.0, 2.0),
+                                                       (xb - 2.0, 372.0, 2.0)], -2.0, 2.0, e=1.0), k=4.0)
+    for h in T.holes:
+        P.screw(h, PLATE, "torso")
+    # the foot's underside is the seat on the tray: cut flat and sharp (the blends would bulge under it), medial of the
+    # disc; the chassis's old mount pad is trimmed to x 27.3 for the disc (Torso)
+    P.cuts.append(S.rbox([0.0, 5.0, zt - 20.0], np.eye(3), [27.3, 40.0, 20.0], e=0.0))
+    if option in ("F2", "F3"):
+        a0, a1 = sector_of(D, np.array([0, np.cos(np.radians(30)), np.sin(np.radians(30))]), 50.0)
+        z1 = f0 - (0.0 if option == "F2" else 22.0)
+        skirt(P, D, a0, a1, b - PLATE + 1.0, z1, k=3.0)
+        if option == "F2":
+            collar(P, D, a0, a1, r=26.0)
+    P.reliefs.append(S.disc(D.ax(0), D.a, D.G["r"] + GAP, b, f0 + (0.0 if option == "F2" else 0.6), e=0.0))
+    P.reliefs.append(S.disc(D.ax(0), D.a, D.G["flange_r"] + RUN, f0 - 1.0, f0 + 20.0, e=0.0))   # the output turns
+    P.reliefs.append(S.half([0, 0, 389.0], [0, 0, -1]))      # under the chest shell's inside (z 389.6 over the drum)
+    fem = dict(support=("torso", None), load=("shoulder_pitch", None), origin=D.ax(0.5 * (f0 + b)), axis=D.a)
+    return P, [D], dict(moving=[], static=[T], driver_extra={"torso": [rig.Torso(shells=False)]}), \
+        (np.array([10, -24, 336]), np.array([84, 40, 394])), fem
+
+
+def pair_G(option):
+    """G: shoulder-pitch RS05 output to the shoulder-roll STS3250 horn and idler (round 2, T-qn5xgc): the roll axis (y)
+    crosses the pitch axis (x) 30.5 mm lateral of the drum face and 8 mm above it. C's Y, turned: a plate in the hub's
+    lateral slab (x 77-81, RUN off the ring face) whose outline runs from the hub to an ear beside each roll face, and an
+    arm on the horn and on the idler that runs on to that ear.
+
+      G1  Y plate: the tangent hull of the hub circle and the two ears (C1's form)
+      G2  wishbone: two straight tapered bars from the hub to the ears (C2's form)
+    """
+    D, R = rig.shoulder_pitch(), rig.shoulder_roll()
+    P = Part()
+    hub(P, D, r=17.0)
+    xs = (D.G["face"] + 45.0 + RUN, D.G["face"] + 45.0 + RUN + PLATE)    # x 77-81 (the drum's local face 30.5 is x 75.5)
+    ear_x, ear_z, ear_r = 0.5 * (xs[0] + xs[1]), 368.0, 4.0
+    servo_ear(P, R, "horn", ear_x, ear_z, ear_r)
+    servo_ear(P, R, "idler", ear_x, ear_z, ear_r)
+    ys = sorted(float(R.ax(R.face(m))[1]) for m in ("horn", "idler"))
+    yf, yb = ys[0] - 0.5 * PLATE, ys[1] + 0.5 * PLATE
+    u, v = np.array([0, 1.0, 0]), np.array([0, 0, 1.0])
+    slab = S.slab([0, 0, 0], [1, 0, 0], *xs)
+    if option == "G1":
+        P.add(S.inter(S.hull2d([0, 0, 0], u, v, [(yf, ear_z, ear_r), (yb, ear_z, ear_r), (9.0, 364.0, 17.0)]), slab, k=2.0),
+              k=3.0)
+    else:
+        for yy in (yf, yb):
+            top = np.array([ear_x, 9.0 + 0.45 * (yy - 9.0), 366.0])
+            P.add(S.inter(S.rcone(top, [ear_x, yy, ear_z], 6.0, ear_r), slab, k=1.5), k=3.0)
+    P.reliefs.append(hub_relief(D))
+    fem = dict(support=("shoulder_pitch", "output"), load=("shoulder_roll", None),
+               origin=R.ax(0.5 * (R.face("horn") + R.face("idler"))), axis=D.a, roll=(R.a, 4900.0))
+    return P, [D, R], dict(moving=[(D, "case", "spin"), (R, "case", ("roll", np.array([106.0, 5.05, 372.0]),
+                                                                    np.array([0, -1.0, 0]), -12.5, 95))], static=[],
+                           driver_skip={"shoulder_pitch": ("shoulder_roll",)}), \
+        (np.array([60, -30, 336]), np.array([124, 40, 394])), fem
+
+
 PAIRS = {"A": (pair_A, ("A1", "A2", "A3"), "knee RS05 output -> ankle RS05 case (shin)"),
          "B": (pair_B, ("B1", "B2", "B3"), "hip-roll STS3250 case -> knee RS05 case (thigh)"),
          "C": (pair_C, ("C1", "C2"), "hip-pitch RS05 output -> hip-roll STS3250 horn + idler"),
          "D": (pair_D, ("D1", "D2", "D3", "D4"), "shoulder-yaw STS3250 horn -> elbow RS05 case (upper arm)"),
-         "E": (pair_E, ("E1", "E2"), "ankle RS05 output -> foot-roll C047 horn + idler")}
+         "E": (pair_E, ("E1", "E2"), "ankle RS05 output -> foot-roll C047 horn + idler"),
+         "F": (pair_F, ("F1", "F2", "F3", "F4"), "shoulder-pitch RS05 case -> torso (chassis tray)"),
+         "G": (pair_G, ("G1", "G2"), "shoulder-pitch RS05 output -> shoulder-roll STS3250 horn + idler")}
 NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium channel: A1 + a rim, rounded shoulders",
          "A3": "crossing web to a medial ankle cup (ankle output lateral)", "B1": "cradle cup: medial back disc + top skirt + roll-case cheeks",
          "B2": "cradle socket: B1 + lateral horseshoe collar", "B3": "B1 with 6 mm roll-case cheeks", "C1": "lateral Y plate: tangent hull of hub and two ears",
@@ -376,7 +468,13 @@ NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium
          "D2": "fork socket: D1 + medial horseshoe collar", "D3": "single column behind the horn screws + cup",
          "D4": "twin blades: two flat side-plane plates, collar to skirt",
          "E1": "medial Y plate (C1's form): tangent hull of hub and two ears",
-         "E2": "E1 with deeper arms (ears r 7, arms 5 mm)"}
+         "E2": "E1 with deeper arms (ears r 7, arms 5 mm)",
+         "F1": "back bridge: back disc + foot on the chassis tray + central web",
+         "F2": "cradle: F1 + back-top skirt + front-ring collar (two-sided)",
+         "F3": "back cup: F1 + back-top skirt over the medial half",
+         "F4": "F1 on four chassis inserts (second pair at x 24)",
+         "G1": "Y plate in the hub's slab: tangent hull of hub and two ears (C1's form)",
+         "G2": "wishbone: two straight bars from the hub to the ears (C2's form)"}
 
 
 # ---------------------------------------------------------------------------------------------- measurements
@@ -410,11 +508,16 @@ def clearance(mesh, acts, motion):
     return out
 
 
-def driver_paths(f_part, acts, screws, reach=80.0, r=2.0):
+def driver_paths(f_part, acts, screws, reach=80.0, r=2.0, extra=None, skip=None):
     """Free straight driver length (mm, up to reach) along each screw's axis from its head: a bundle of rays r off the
-    axis against the part and the actuator envelopes."""
+    axis against the part and the actuator envelopes (and, for the screws of an actuator named in extra, those
+    obstacles too: the torso for the screws driven in place; skip names actuators mounted after an actuator's screws are
+    driven, as {act: (names)}: those screws are measured on the bench)."""
     rows = []
+    extra = extra or {}
+    skip = skip or {}
     for s in screws:
+        obst = [D for D in acts if D.name not in skip.get(s["act"], ())] + list(extra.get(s["act"], []))
         o = s["out"] / np.linalg.norm(s["out"])
         u = np.cross(o, [1, 0, 0]) if abs(o[0]) < 0.9 else np.cross(o, [0, 1, 0]); u /= np.linalg.norm(u)
         v = np.cross(o, u)
@@ -423,7 +526,7 @@ def driver_paths(f_part, acts, screws, reach=80.0, r=2.0):
         ts = np.arange(0.0, reach + 0.01, 0.5)
         Pts = np.array([start + t * o + q for t in ts for q in ring])
         d = f_part(Pts)
-        for D in acts:
+        for D in obst:
             d = np.minimum(d, D.envelope(Pts))
         blocked = (d < 0).reshape(len(ts), len(ring)).any(1)
         free = float(ts[np.argmax(blocked)]) if blocked.any() else reach
@@ -507,6 +610,19 @@ def outside_hull(mesh, acts):
                 area_out_pct=round(100.0 * float((d > 0.5).mean()), 1))
 
 
+def torso_clearance(f_part, mesh, torso):
+    """Per torso member: the smallest distance (mm) from the part's surface to it, and how deep its surface lies inside
+    the part (mm, 0 when it does not; a seat on the chassis reads about 0)."""
+    from scipy.spatial import cKDTree
+    V = mesh.sample(30000)
+    out = {}
+    for n, m in torso.meshes().items():
+        pts = m.sample(max(4000, int(m.area / 0.25)))
+        d = float(cKDTree(pts).query(V)[0].min())
+        out[n] = dict(min_mm=round(d, 2), intrusion_mm=round(max(0.0, -float(f_part(pts).min())), 2))
+    return out
+
+
 def screw_meshes(screws):
     import trimesh
     ms, sl = [], []
@@ -537,8 +653,17 @@ def build(option, h=0.4):
     rep = dict(option=option, pair=PAIRS[option[0]][2], name=NAMES[option],
                mass_g={k: round(vol * d, 1) for k, d in DENSITY.items()}, volume_cm3=round(vol, 2),
                bodies=len(bodies), widths=widths(mesh, acts), outside_hull=outside_hull(mesh, acts), clearance=clearance(mesh, acts, motion),
-               screws=driver_paths(f, acts, P.screws), standing_step_intrusion_mm=standing_step_intrusion(f, acts),
+               screws=driver_paths(f, acts, P.screws, extra=motion.get("driver_extra"), skip=motion.get("driver_skip")),
+               standing_step_intrusion_mm=standing_step_intrusion(f, acts),
                press=press_paths(f, P.screws), print=print_direction(mesh))
+    for T in motion["static"]:
+        if getattr(T, "kind", "") == "torso":
+            rep["torso"] = torso_clearance(f, mesh, T)
+    if motion.get("driver_skip"):
+        inplace = driver_paths(f, acts, P.screws, extra=motion.get("driver_extra"))
+        for row, ip in zip(rep["screws"], inplace):
+            if ip["free_driver_mm"] != row["free_driver_mm"]:
+                row["in_place_driver_mm"] = ip["free_driver_mm"]
     if any(s["thread"] == "M4" for s in P.screws):
         rep["note"] = NOTE_M4
     P.fem = fem
@@ -551,6 +676,11 @@ def render(option, rep, mesh, P, acts, out):
         col = KV.COL["rs05"] if D.kind == "RS05" else KV.COL["servo"]
         for g, m in D.meshes().items():
             items.append((m, col if g == "case" else KV.COL["servo"], 1.0))
+    T = getattr(P, "torso", None)
+    if T is not None:          # the torso round the drum, ghosted (the shells left out: they hide the part)
+        for n, m in T.meshes().items():
+            if not n.startswith("pelvis_core"):
+                items.append((m, KV.COL["ghost"] if "Cell" not in n else (0.45, 0.70, 0.45), 0.45))
     items.append((mesh, KV.COL["print"], 1.0))
     heads, sleeves = screw_meshes(P.screws)
     items += [(m, KV.COL["screw"], 1.0) for m in heads] + [(m, KV.COL["sleeve"], 1.0) for m in sleeves]

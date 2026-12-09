@@ -2412,5 +2412,1078 @@
     "-z": 778.0
    }
   }
+ },
+ "F1": {
+  "option": "F1",
+  "pair": "shoulder-pitch RS05 case -> torso (chassis tray)",
+  "name": "back bridge: back disc + foot on the chassis tray + central web",
+  "mass_g": {
+   "PAHT-CF": 9.5,
+   "PETG-CF": 11.2
+  },
+  "volume_cm3": 8.99,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 18.7,
+   "lateral_mm": 0.0
+  },
+  "outside_hull": {
+   "p95_mm": 13.9,
+   "max_mm": 18.7,
+   "area_out_pct": 67.5
+  },
+  "clearance": {
+   "torso": {
+    "kind": "static",
+    "min_mm": -0.3
+   }
+  },
+  "screws": [
+   {
+    "id": "RS05.case-z.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "torso.pad.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "torso.pad.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "standing_step_intrusion_mm": {
+   "shoulder_pitch": {
+    "case": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "torso.pad.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "torso.pad.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "+z",
+   "support_mm2": 138.0,
+   "by_up_mm2": {
+    "+x": 1733.0,
+    "-x": 1474.0,
+    "+y": 149.0,
+    "-y": 164.0,
+    "+z": 138.0,
+    "-z": 252.0
+   }
+  },
+  "torso": {
+   "combined__stage1_center_torso_spine_chassis": {
+    "min_mm": 0.03,
+    "intrusion_mm": 0.53
+   },
+   "combined__neck_root_cradle": {
+    "min_mm": 14.66,
+    "intrusion_mm": 0.0
+   },
+   "combined__stage3_front_power_electronics_carrier": {
+    "min_mm": 0.55,
+    "intrusion_mm": 0.0
+   },
+   "pelvis_core_front": {
+    "min_mm": 0.49,
+    "intrusion_mm": 0.0
+   },
+   "pelvis_core_back": {
+    "min_mm": 0.4,
+    "intrusion_mm": 0.0
+   },
+   "Honeycomb_Cell_04_Upper_Dorsal_R1": {
+    "min_mm": 1.02,
+    "intrusion_mm": 0.0
+   },
+   "Honeycomb_Cell_05_Upper_Dorsal_R2": {
+    "min_mm": 3.33,
+    "intrusion_mm": 0.0
+   },
+   "Honeycomb_Cell_07_Upper_Core_R": {
+    "min_mm": 6.13,
+    "intrusion_mm": 0.0
+   },
+   "neck_yaw_XM335": {
+    "min_mm": 3.3,
+    "intrusion_mm": 0.0
+   }
+  }
+ },
+ "F2": {
+  "option": "F2",
+  "pair": "shoulder-pitch RS05 case -> torso (chassis tray)",
+  "name": "cradle: F1 + back-top skirt + front-ring collar (two-sided)",
+  "mass_g": {
+   "PAHT-CF": 15.7,
+   "PETG-CF": 18.5
+  },
+  "volume_cm3": 14.78,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 18.7,
+   "lateral_mm": 1.0
+  },
+  "outside_hull": {
+   "p95_mm": 10.2,
+   "max_mm": 18.7,
+   "area_out_pct": 63.8
+  },
+  "clearance": {
+   "torso": {
+    "kind": "static",
+    "min_mm": -0.3
+   }
+  },
+  "screws": [
+   {
+    "id": "RS05.case-z.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "torso.pad.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "torso.pad.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case+z.5",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "standing_step_intrusion_mm": {
+   "shoulder_pitch": {
+    "case": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "torso.pad.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "torso.pad.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case+z.5",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 0.0
+   }
+  ],
+  "print": {
+   "best_up": "+z",
+   "support_mm2": 326.0,
+   "by_up_mm2": {
+    "+x": 1888.0,
+    "-x": 1632.0,
+    "+y": 870.0,
+    "-y": 880.0,
+    "+z": 326.0,
+    "-z": 326.0
+   }
+  },
+  "torso": {
+   "combined__stage1_center_torso_spine_chassis": {
+    "min_mm": 0.03,
+    "intrusion_mm": 0.26
+   },
+   "combined__neck_root_cradle": {
+    "min_mm": 14.67,
+    "intrusion_mm": 0.0
+   },
+   "combined__stage3_front_power_electronics_carrier": {
+    "min_mm": 0.57,
+    "intrusion_mm": 0.0
+   },
+   "pelvis_core_front": {
+    "min_mm": 0.5,
+    "intrusion_mm": 0.0
+   },
+   "pelvis_core_back": {
+    "min_mm": 0.04,
+    "intrusion_mm": 1.97
+   },
+   "Honeycomb_Cell_04_Upper_Dorsal_R1": {
+    "min_mm": 1.01,
+    "intrusion_mm": 0.0
+   },
+   "Honeycomb_Cell_05_Upper_Dorsal_R2": {
+    "min_mm": 3.33,
+    "intrusion_mm": 0.0
+   },
+   "Honeycomb_Cell_07_Upper_Core_R": {
+    "min_mm": 6.14,
+    "intrusion_mm": 0.0
+   },
+   "neck_yaw_XM335": {
+    "min_mm": 3.29,
+    "intrusion_mm": 0.0
+   }
+  }
+ },
+ "F3": {
+  "option": "F3",
+  "pair": "shoulder-pitch RS05 case -> torso (chassis tray)",
+  "name": "back cup: F1 + back-top skirt over the medial half",
+  "mass_g": {
+   "PAHT-CF": 12.0,
+   "PETG-CF": 14.2
+  },
+  "volume_cm3": 11.34,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 18.7,
+   "lateral_mm": 0.0
+  },
+  "outside_hull": {
+   "p95_mm": 12.1,
+   "max_mm": 18.7,
+   "area_out_pct": 65.3
+  },
+  "clearance": {
+   "torso": {
+    "kind": "static",
+    "min_mm": -0.28
+   }
+  },
+  "screws": [
+   {
+    "id": "RS05.case-z.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "torso.pad.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "torso.pad.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "standing_step_intrusion_mm": {
+   "shoulder_pitch": {
+    "case": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "torso.pad.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "torso.pad.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "+z",
+   "support_mm2": 224.0,
+   "by_up_mm2": {
+    "+x": 1708.0,
+    "-x": 1488.0,
+    "+y": 482.0,
+    "-y": 491.0,
+    "+z": 224.0,
+    "-z": 283.0
+   }
+  },
+  "torso": {
+   "combined__stage1_center_torso_spine_chassis": {
+    "min_mm": 0.03,
+    "intrusion_mm": 0.25
+   },
+   "combined__neck_root_cradle": {
+    "min_mm": 14.7,
+    "intrusion_mm": 0.0
+   },
+   "combined__stage3_front_power_electronics_carrier": {
+    "min_mm": 0.62,
+    "intrusion_mm": 0.0
+   },
+   "pelvis_core_front": {
+    "min_mm": 0.46,
+    "intrusion_mm": 0.0
+   },
+   "pelvis_core_back": {
+    "min_mm": 0.35,
+    "intrusion_mm": 0.0
+   },
+   "Honeycomb_Cell_04_Upper_Dorsal_R1": {
+    "min_mm": 1.01,
+    "intrusion_mm": 0.0
+   },
+   "Honeycomb_Cell_05_Upper_Dorsal_R2": {
+    "min_mm": 3.36,
+    "intrusion_mm": 0.0
+   },
+   "Honeycomb_Cell_07_Upper_Core_R": {
+    "min_mm": 6.12,
+    "intrusion_mm": 0.0
+   },
+   "neck_yaw_XM335": {
+    "min_mm": 3.3,
+    "intrusion_mm": 0.0
+   }
+  }
+ },
+ "G1": {
+  "option": "G1",
+  "pair": "shoulder-pitch RS05 output -> shoulder-roll STS3250 horn + idler",
+  "name": "Y plate in the hub's slab: tangent hull of hub and two ears (C1's form)",
+  "mass_g": {
+   "PAHT-CF": 9.4,
+   "PETG-CF": 11.0
+  },
+  "volume_cm3": 8.83,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 0.0,
+   "lateral_mm": 0.0
+  },
+  "outside_hull": {
+   "p95_mm": 3.5,
+   "max_mm": 5.3,
+   "area_out_pct": 26.8
+  },
+  "clearance": {
+   "shoulder_pitch": {
+    "kind": "turns about its own axis (case)",
+    "min_mm": 1.42
+   },
+   "shoulder_roll": {
+    "kind": "swept over its roll range -12.5..95 deg",
+    "min_mm": 0.38
+   }
+  },
+  "screws": [
+   {
+    "id": "RS05.horn+z.1",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0,
+    "in_place_driver_mm": 17.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0,
+    "in_place_driver_mm": 14.5
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0,
+    "in_place_driver_mm": 15.5
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0,
+    "in_place_driver_mm": 10.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0,
+    "in_place_driver_mm": 11.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0,
+    "in_place_driver_mm": 9.0
+   },
+   {
+    "id": "STS3250.horn+y.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.idler-y.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.idler-y.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.idler-y.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.idler-y.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "standing_step_intrusion_mm": {
+   "shoulder_pitch": {
+    "case": 0.0
+   },
+   "shoulder_roll": {
+    "case": 0.0,
+    "horn": 0.0,
+    "idler": 0.0,
+    "shaft": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "RS05.horn+z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.idler-y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.idler-y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.idler-y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.idler-y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "+z",
+   "support_mm2": 187.0,
+   "by_up_mm2": {
+    "+x": 696.0,
+    "-x": 818.0,
+    "+y": 1028.0,
+    "-y": 1021.0,
+    "+z": 187.0,
+    "-z": 241.0
+   }
+  },
+  "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
+ },
+ "G2": {
+  "option": "G2",
+  "pair": "shoulder-pitch RS05 output -> shoulder-roll STS3250 horn + idler",
+  "name": "wishbone: two straight bars from the hub to the ears (C2's form)",
+  "mass_g": {
+   "PAHT-CF": 8.6,
+   "PETG-CF": 10.2
+  },
+  "volume_cm3": 8.13,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 0.0,
+   "lateral_mm": 0.0
+  },
+  "outside_hull": {
+   "p95_mm": 3.5,
+   "max_mm": 5.3,
+   "area_out_pct": 28.4
+  },
+  "clearance": {
+   "shoulder_pitch": {
+    "kind": "turns about its own axis (case)",
+    "min_mm": 1.43
+   },
+   "shoulder_roll": {
+    "kind": "swept over its roll range -12.5..95 deg",
+    "min_mm": 0.38
+   }
+  },
+  "screws": [
+   {
+    "id": "RS05.horn+z.1",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0,
+    "in_place_driver_mm": 17.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0,
+    "in_place_driver_mm": 14.5
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0,
+    "in_place_driver_mm": 15.5
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0,
+    "in_place_driver_mm": 10.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0,
+    "in_place_driver_mm": 11.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0,
+    "in_place_driver_mm": 9.0
+   },
+   {
+    "id": "STS3250.horn+y.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.idler-y.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.idler-y.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.idler-y.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "STS3250.idler-y.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "standing_step_intrusion_mm": {
+   "shoulder_pitch": {
+    "case": 0.0
+   },
+   "shoulder_roll": {
+    "case": 0.0,
+    "horn": 0.0,
+    "idler": 0.0,
+    "shaft": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "RS05.horn+z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.idler-y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.idler-y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.idler-y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.idler-y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "+z",
+   "support_mm2": 181.0,
+   "by_up_mm2": {
+    "+x": 665.0,
+    "-x": 757.0,
+    "+y": 1020.0,
+    "-y": 1005.0,
+    "+z": 181.0,
+    "-z": 227.0
+   }
+  },
+  "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
+ },
+ "F4": {
+  "option": "F4",
+  "pair": "shoulder-pitch RS05 case -> torso (chassis tray)",
+  "name": "F1 on four chassis inserts (second pair at x 24)",
+  "mass_g": {
+   "PAHT-CF": 9.4,
+   "PETG-CF": 11.0
+  },
+  "volume_cm3": 8.83,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 18.7,
+   "lateral_mm": 0.0
+  },
+  "outside_hull": {
+   "p95_mm": 14.0,
+   "max_mm": 18.7,
+   "area_out_pct": 67.8
+  },
+  "clearance": {
+   "torso": {
+    "kind": "static",
+    "min_mm": -0.29
+   }
+  },
+  "screws": [
+   {
+    "id": "RS05.case-z.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "torso.pad.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "torso.pad.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "torso.pad.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "torso.pad.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "standing_step_intrusion_mm": {
+   "shoulder_pitch": {
+    "case": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "torso.pad.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "torso.pad.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "torso.pad.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 3.0
+   },
+   {
+    "id": "torso.pad.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 3.0
+   }
+  ],
+  "print": {
+   "best_up": "+z",
+   "support_mm2": 124.0,
+   "by_up_mm2": {
+    "+x": 1741.0,
+    "-x": 1490.0,
+    "+y": 167.0,
+    "-y": 181.0,
+    "+z": 124.0,
+    "-z": 216.0
+   }
+  },
+  "torso": {
+   "combined__stage1_center_torso_spine_chassis": {
+    "min_mm": 0.05,
+    "intrusion_mm": 0.51
+   },
+   "combined__neck_root_cradle": {
+    "min_mm": 14.68,
+    "intrusion_mm": 0.0
+   },
+   "combined__stage3_front_power_electronics_carrier": {
+    "min_mm": 0.51,
+    "intrusion_mm": 0.0
+   },
+   "pelvis_core_front": {
+    "min_mm": 0.51,
+    "intrusion_mm": 0.0
+   },
+   "pelvis_core_back": {
+    "min_mm": 0.39,
+    "intrusion_mm": 0.0
+   },
+   "Honeycomb_Cell_04_Upper_Dorsal_R1": {
+    "min_mm": 1.01,
+    "intrusion_mm": 0.0
+   },
+   "Honeycomb_Cell_05_Upper_Dorsal_R2": {
+    "min_mm": 3.33,
+    "intrusion_mm": 0.0
+   },
+   "Honeycomb_Cell_07_Upper_Core_R": {
+    "min_mm": 6.12,
+    "intrusion_mm": 0.0
+   },
+   "neck_yaw_XM335": {
+    "min_mm": 3.3,
+    "intrusion_mm": 0.0
+   }
+  }
  }
 }

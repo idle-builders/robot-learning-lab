@@ -160,11 +160,12 @@ Grips on one RS05, each a surface of revolution about the drum's axis:
 | C | RS05 output to STS3250 outputs | perpendicular, offset along the link | hip pitch to roll | Y: hub, stem, fork into a U on horn and idler, the U's bar an arc about the roll axis; saddle over the roll case |
 | D | STS3250 output to RS05 case | the horn's axis along the link, the drum across it | shoulder yaw to elbow (upper arm), hip yaw to pitch | loft from a round horn collar to a socket or a cup on the drum |
 | E | RS05 output to C047 outputs | perpendicular | ankle to foot roll | as C, on the C047 |
-| F | RS05 case to the torso | - | hip pitch, shoulder pitch | cup or socket with a foot to the frame |
+| F | RS05 case to the torso | - | shoulder pitch (the hip-pitch case hangs on the yaw link: D) | cup or socket with a foot to the frame |
+| G | RS05 output to STS3250 outputs | perpendicular, offset across the drum's axis | shoulder pitch to roll | as C, the roll axis lateral of the drum face |
 | - | RS05 output to RS05 case, perpendicular; RS05 case to RS05 case; RS05 output to RS05 output | - | a body with more RS05 (hip roll, shoulder roll) | not needed by today's RS05 bodies |
 
-Round 1 designs A to D on the two actuators alone at their body spacing; E reuses C's form on the C047, F has a frame
-rather than a second actuator.
+Round 1 designs A to D on the two actuators alone at their body spacing; E reuses C's form on the C047. Round 2
+(T-qn5xgc) designs F against the torso round the shoulder drum and G, the shoulder's C.
 
 ## 4. Patterns
 
@@ -177,7 +178,7 @@ plates whose outline is the tangent hull of a few circles, straight tapered bars
 axes, about 2 mm fillets where they meet (owner 2026-12-08: "simple calm parametric curves", no over-optimised shapes).
 Seats and sleeve bores are cut sharp. The roll-case cheeks clear the highest point of the STEP in their footprints and
 reach each screw land with a pad (below the print and press table).
-Run `patterns.py` as shown in its header to recreate the 14 option renders and `sheet-A.png` through `sheet-E.png`
+Run `patterns.py` as shown in its header to recreate the option renders and `sheet-A.png` through `sheet-G.png`
 in `.cache/work/rs05-kit/patterns/`. The builder writes the measurements to `patterns.json`. Maximum sampled intrusion
 at the standing STEP mesh vertices is 0.01 mm at the STS3250 case for B1–B3 and 0.00 mm elsewhere. Clearance is
 measured separately against the actuator envelopes (a
@@ -256,8 +257,7 @@ good and approved"; E1 the same day):
   the same space, its output moves to x 42 beside the ankle's output, and the arms shrink to about 15 mm. E1 then
   holds every case at 2.57 or more for 10.3 g; deeper arms (E2) add 0.82 at the worst case for 2.7 g.
   This moves the ankle-roll axis 25 mm medially in the body.
-- **F drum to torso** has no second actuator: the torso side is a frame, so it is drawn with the torso in the body
-  rebuild (owner 2026-12-09), from B1's grip (back disc and top skirt) with a foot on the frame. The hip yaw to hip pitch
+- **F drum to torso** was deferred to round 2 (owner 2026-12-09, "Study F first"), below. The hip yaw to hip pitch
   link shares pair D's terminals and orientation. D4 is the starting pattern for fitting that link at hip spacing
   during the body rebuild. The D4 measurements above are from the upper-arm rig.
 - **Rejected:** A1, A3 (one-sided plate, side fall), B2 (collar on the output side costs the hub's width), B3 (thicker
@@ -295,6 +295,58 @@ The roll case's lower M2 terminals sit on lands 0.2 mm proud of the tabulated op
 pad (r 3.0 mm, the land is flat to r 3.5) reaches down to the land, and the steel sleeve runs from the land to the
 head in one shop length (M2 3.0 x 2.1: 4.5 mm on the horn side, 5.0 mm on the idler side, the cheek grown to it): the
 screw's preload goes through steel into the case. B1 then reads 7.96 at its worst (landing).
+
+### Round 2 on the shoulder (2026-12-09, T-qn5xgc)
+
+The shoulder-pitch drum (axis x through y 9, z 364; back face x 31.5, output x 75.5) sits 0.5 mm over the dorsal
+cells, 3 mm under the chest shell and 2.6 mm behind the power supervisor board; the clear cut for it left the chassis
+nothing to screw it to (the old servo's four mount sleeves are inside the drum). The free room is medial: 18 mm between
+the drum's back face and the chassis tower beside the neck (lateral face x 13.4), over the battery tray. `rig.py`
+places the drum clocked 8 deg so its four back-face screws sit on the diagonals, the roll servo as the body has it
+(turned 20 deg about y, fitted to the placed mesh), and the torso as obstacles (`Torso`: chassis, neck-root cradle,
+front carrier, chest shells as meshes; cells and neck-yaw servo as boxes).
+
+- **F's terminals.** No straight driver reaches the tower or the back face once the drum is in (the tower, the neck
+  and the opposite tower close every path), so F takes the back face on the bench and screws down onto the tray from
+  above, before the chest shells: M3 heat-set inserts in new chassis bosses (tops z 347.5, the cells 7 mm under them).
+  Its medial edge bears on the tower. The chassis's old mount pad is trimmed to x 27.3 and flat at z 347.5 for it.
+- **G** is C turned: the hub on the flange, a plate in the hub's lateral slab (x 77-81), arms on the roll horn and idler
+  running on to ears in that slab. The six M4 hub screws are driven before the roll servo goes on (80 mm free on the
+  bench; 9-17 mm with the roll servo in place).
+
+| Option | Pattern | Mass, PAHT-CF / PETG-CF g | Beyond the drum along x, medial / lateral mm | Clearance, mm | Screws |
+|---|---|---|---|---|---|
+| F1 | back bridge: back disc + foot on the chassis tray + central web | 9.5 / 11.2 | 18.7 / 0.0 | cells 1.0, neck yaw 3.3, chest shells 0.4 | 4 M3 + 2 M3 inserts |
+| F2 | cradle: F1 + back-top skirt + front-ring collar | 15.7 / 18.5 | 18.7 / 1.0 | 2.0 into the back chest shell | 5 M3 + 2 M3 inserts |
+| F3 | back cup: F1 + back-top skirt over the medial half | 12.0 / 14.2 | 18.7 / 0.0 | cells 1.0, chest shells 0.35 | 4 M3 + 2 M3 inserts |
+| F4 | F1 on four chassis inserts (second pair at x 24) | 9.4 / 11.0 | 18.7 / 0.0 | cells 1.0, neck yaw 3.3, chest shells 0.4 | 4 M3 + 4 M3 inserts |
+| G1 | Y plate in the hub's slab (C1's form) | 9.4 / 11.0 | 0.0 / 0.0 | drum 1.42, roll servo 0.38 (swept -12.5..95 deg) | 6 M4, 8 M3 |
+| G2 | wishbone: two straight bars hub to ears (C2's form) | 8.6 / 10.2 | 0.0 / 0.0 | drum 1.43, roll servo 0.38 | 6 M4, 8 M3 |
+
+F's medial 18.7 mm runs in the free room between the drum and the tower, not outside the body. FEM as round 1; F is
+held on its insert bores and loaded on the drum's case bores at the drum centre; G as C (the roll idler free about the
+roll axis, roll stall 4.9 N m):
+
+| Option | stall | landing | side fall | knock | roll stall | landing displacement, mm | worst, PAHT-CF (PETG-CF est.) |
+|---|---|---|---|---|---|---|---|
+| F1 | 2.94 | 1.91 | 5.58 | 12.22 | - | 1.9 | landing 1.91 (1.28) |
+| F2 | 3.23 | 2.23 | 6.51 | 13.61 | - | 3.2 | landing 2.23 (1.5) |
+| F3 | 3.07 | 2.04 | 6.0 | 12.81 | - | 2.4 | landing 2.04 (1.37) |
+| F4 | 4.84 | 3.87 | 9.54 | 17.84 | - | 0.6 | landing 3.87 (2.59) |
+| G1 | 2.25 | 2.28 | 10.23 | 11.42 | 2.21 | 1.9 | roll stall 2.21 (1.48) |
+| G2 | 2.0 | 2.02 | 8.2 | 10.55 | 1.97 | 2.2 | roll stall 1.97 (1.32) |
+
+- **F: F4 is the FEM's pick.** In F1-F3 the peak sits at the two insert bores (35 mm from the drum centre): skirt
+  and collar add 0.1-0.3 for 2.5-6 g. A second pair of inserts 6 mm lateral doubles the worst case (3.87) and cuts the
+  landing deflection from 1.9 to 0.6 mm at the same mass. F2 also runs 2.0 mm into the back chest shell where it curves
+  in beside the drum (the shell would grow about 5 mm there), pushes G 4 mm outward past its collar, and one collar
+  sleeve has no clear anvil.
+- **G: G1 is the FEM's pick**, the plate over the round bars as in C (roll stall 2.21 against 1.97).
+- Print and press: F4 builds +z (124 mm2 support), sleeves 40 mm press path, anvil 3.0 mm at the x 24 inserts; G1
+  builds +z (187 mm2), press 40 mm, anvil 8 mm.
+- F asks the chassis (body rebuild) for: four insert bosses on the tray, the old mount pad trimmed and its post removed,
+  the deck cut under the drum (the drum's bottom is 0.6 mm into it today). The chest shell's front mount boss beside
+  the drum (x 41-54, z 371-384) is cut off from the chassis by the drum's clear cut today; F does not carry it.
 
 ### P1 Flush cap (shell-connector merge)
 
