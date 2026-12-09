@@ -4,6 +4,7 @@
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # 2026-12-08: the shin frame screwed to both flanges of the knee ST3025 output wheel, as the ankle coupler is to the ankle
 # wheel (ankle_coupler_screws.py): the motor refit had dropped the r1 knee horn screws.
+# 2026-12-09 (owner, candidate D): a channel for the horn hub through the horn-side ring, the horn hole in its path left empty.
 schema: cove50-body-definition/1
 definition: knee-shin-screws
 owner: (set by the owning session)
@@ -52,7 +53,7 @@ parts:
     part_number: unknown
   - line: sleeve:4.5x3.1x2.5
     name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
-    quantity: 4
+    quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
@@ -74,7 +75,7 @@ parts:
       length_mm: 2.0
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  notes: 'Knee: 4 x 2.5 under the horn-flange screws and 4 x 2 on the idler flange (3 under the idler screws, 1 under the knee
+  notes: 'Knee: 3 x 2.5 under the horn-flange screws (none at the horn hole in the hub channel) and 4 x 2 on the idler flange (3 under the idler screws, 1 under the knee
     cap''s sleeve at ST3025.idler-z.2), pressed into the frame from the head side, each ending on the flange face (the cap''s ends
     0.2 mm short of it, where it always stood). The 2 x 3.6 sleeves are the ankle case PA2 screws'' (motor refit, unchanged).'
   generator: knee-shin-screws
@@ -94,14 +95,12 @@ parts:
   section: Knee
 - match:
   - R_knee_horn_M3x6_0
-  - R_knee_horn_M3x6_1
   - R_knee_horn_M3x6_2
   - R_knee_horn_M3x6_3
   - R_knee_idler_M3x6_0
   - R_knee_idler_M3x6_2
   - R_knee_idler_M3x6_3
   - L_knee_horn_M3x6_0
-  - L_knee_horn_M3x6_1
   - L_knee_horn_M3x6_2
   - L_knee_horn_M3x6_3
   - L_knee_idler_M3x6_0
@@ -111,7 +110,7 @@ parts:
   line: hw:M3-x-6-ISO-7380-1
   name: M3 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 14
+  quantity: 12
   spec:
     kind: screw
     thread: M3
@@ -123,7 +122,8 @@ parts:
     label: M3 x 6 ISO 7380-1
   supplier: unknown
   part_number: M3 x 6 ISO 7380-1
-  notes: 'The shin frame on the knee wheel: 4 into the horn flange (ST3025.horn+z.1-4), 3 into the idler flange (ST3025.idler-z.1, .3,
+  notes: 'The shin frame on the knee wheel: 3 into the horn flange (index = the hole''s place in horn+z.1-4; R horn+z.2 / L horn+z.4
+    lies in the horn hub''s slide-on channel and stays empty), 3 into the idler flange (ST3025.idler-z.1, .3,
     .4; index = the hole''s place in idler-z.1-4, the knee cap''s M3x8 takes idler-z.2). Standard part: the designation is the
     part number; supplier: no repo source (unknown).'
   generator: knee-shin-screws
@@ -134,14 +134,13 @@ assembly:
     subassembly: right_leg
     screw:
     - R_knee_horn_M3x6_0
-    - R_knee_horn_M3x6_1
     - R_knee_horn_M3x6_2
     - R_knee_horn_M3x6_3
     direction: screw axis
     after:
     - right_leg:p025
     status: designer
-    derived: the 4 medial screws through the shin frame's horn-side plate into the knee horn flange, driven from the inside of the leg
+    derived: the 3 medial screws through the shin frame's horn-side plate into the knee horn flange, driven from the inside of the leg
       (-x) once the frame is on the wheel and before the shin covers
   - id: right_leg:knee-idler-M3x6
     subassembly: right_leg
@@ -159,7 +158,6 @@ assembly:
     subassembly: left_leg
     screw:
     - L_knee_horn_M3x6_0
-    - L_knee_horn_M3x6_1
     - L_knee_horn_M3x6_2
     - L_knee_horn_M3x6_3
     direction: screw axis
@@ -236,6 +234,12 @@ config:
   WHEEL_CENTRE_R:
     value: 3.4
     doc: 'central hole after closing, as the ankle coupler: 7 - 2.25 - 3.4 = 1.35 mm wall between sleeve and hole'
+  HUB_SLIDE:
+    value: [0.0, 1.0, 0.0]
+    doc: the frame slides onto the knee wheel along +y (assembly step p025); the horn hub sweeps the ring on that side of the axis
+  HUB_CHANNEL_CLEAR:
+    value: 0.1
+    doc: 'hub channel radius = measured hub radius + this (owner 2026-12-09, candidate D: channel through the horn-side ring, the horn hole in its path left empty)'
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
     doc: Material (robot/body/checks/data/materials.json entry) of the sleeves this builder writes when the part's entry names none.

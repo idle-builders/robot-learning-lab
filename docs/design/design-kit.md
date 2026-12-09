@@ -145,6 +145,8 @@ Build a connector from these shapes. If a part fits none of them, rethink the la
   - A pressed 304 sleeve in every clamped printed hole. Use stocked sleeve and spacer sizes from `robot/body/checks/data/shop_sleeves.json`.
   - Every sleeve must be pressable, with a flat counter face and a path for the heated press (owner 2026-11-17, D-14).
   - Inserts only where no press path exists. Horizontal holes are teardrops.
+  - When a servo hub has to pass a clamping ring during slide-on, cut a hub channel through the ring and leave the one
+    horn hole in its path empty (owner 2026-12-09).
 - **Gaps that survive printing and hand assembly:**
   - Seated faces: arm on horn or idler face, 0.1 mm per side.
   - Separate bodies that move against each other: 1.5-2 mm.

@@ -192,7 +192,7 @@ parts:
     part_number: unknown
   - line: sleeve:4.5x3.2x2.5
     name: 304 steel compression sleeve 4.5 x 3.2 x 2.5 mm (outer x inner x length)
-    quantity: 4
+    quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
@@ -255,7 +255,7 @@ parts:
     part_number: unknown
   - line: sleeve:4.5x3.2x2.5
     name: 304 steel compression sleeve 4.5 x 3.2 x 2.5 mm (outer x inner x length)
-    quantity: 4
+    quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
@@ -366,6 +366,21 @@ config:
   BACK_PAD_TOP:
     value: 23.8
     doc: 'outer face of the motor-refit pad (motor_refit.py: pad 20.8 -> 23.8)'
+  HUB_SLIDE:
+    value: [0.0, 0.0, 1.0]
+    doc: the coupler slides onto the ankle-pitch wheel along +z (assembly step p036); the horn hub and both flanges sweep the coupler above the axis
+  HUB_CHANNEL_CLEAR:
+    value: 0.1
+    doc: 'hub channel radius = measured hub radius + this (owner 2026-12-09, candidate D: channel through the horn-side bosses, the horn hole in its path, ST3025.horn+z.3, left empty)'
+  RIM_TRIM_HALF_W:
+    value: 9.3
+    doc: 'the locating rim is trimmed within this of the slide line on the entry side: the flange radius (9.2, measured) + 0.1'
+  RIM_TRIM_PROBE_R:
+    value: 9.0
+    doc: radius on the slide side where the flange's back face is measured (an axial ray through the flange)
+  RIM_TRIM_PAST:
+    value: 0.1
+    doc: the rim trim runs this far past the flange's back face
   WHEEL:
     value: ankle_pitch_ST3025_output
   WHEEL_GROUPS:

@@ -25,7 +25,7 @@ reference 3.5), and had no screws. The horn side plate floated 2.0 mm above the 
 horn hub plane, not on the flange); the walls between sleeve and central hole were 0.25 mm. Same recipe as above, along x:
   holes     the hole positions of the registered right wheel (R_ankle_pitch_ST3025_output, horn and idler holes, rms 0.048),
             through screw_plan.hole_positions like the left.
-  screws    4 + 4 x ISO 7380-1 M3x6 (screw_plan standard lengths; stack = L - point - reference engagement: horn 2.55, idler
+  screws    3 + 4 x ISO 7380-1 M3x6 (screw_plan standard lengths; stack = L - point - reference engagement: horn 2.55, idler
             2.0; the plate is not thickened, the longest length whose stack fits), connector entry ankle_coupler_combined groups ST3025_horn / ST3025_idler in connector_screws.json.
   bosses    printed boss of radius EAR_R from the measured wheel face to the head seat under every sleeve (horn side: 2.0 mm
             long, clipped to the horn hub's radius + clearance; both clipped to a cylinder about the wheel axis SHIN_CLEAR inside the
@@ -33,6 +33,12 @@ horn hub plane, not on the flange); the walls between sleeve and central hole we
             plate above is pocketed to the head seat as for the horn-roll side.
   rim       the plate's 0.6 mm locating rim is notched where the anvil annulus stands (it ended 0.4 / 3 mm beyond the wheel face).
   centre    the plate's central hole is closed to WHEEL_CENTRE_R (the shaft screws stay reachable).
+  channel   the coupler slides onto the wheel along HUB_SLIDE (+z, step p036) and the horn hub (r 4.0, 2.0 tall) sweeps the
+            horn-side bosses on the way: a channel of hub radius + HUB_CHANNEL_CLEAR from the flange face to the plate face, open
+            along the slide. The horn hole it crosses (R ST3025.horn+z.3, the top one) has no screw (connector_screws.json lists
+            the other three), no sleeve, and the plate's old bore there is filled (owner 2026-12-09, candidate D).
+  rim trim  the 0.6 mm locating rim passed through both flanges on that slide: it is trimmed on the entry side of the axis,
+            within RIM_TRIM_HALF_W of the slide line, over each flange's thickness (measured on the wheel mesh).
 
   recreate:  .venv/bin/python -B robot/body/motor-refit/ankle_coupler_screws.py build   (parts + records.json in OUT)
              .venv/bin/python -B robot/body/motor-refit/ankle_coupler_screws.py apply   (patch the roll-flip variant manifest)
@@ -81,6 +87,11 @@ SHIN_CLEAR = CFG["SHIN_CLEAR"]
 HUB_CLEAR = CFG["HUB_CLEAR"]
 POCKET_TOP = CFG["POCKET_TOP"]
 BACK_PAD_TOP = CFG["BACK_PAD_TOP"]
+HUB_SLIDE = CFG["HUB_SLIDE"]
+HUB_CHANNEL_CLEAR = CFG["HUB_CHANNEL_CLEAR"]
+RIM_TRIM_HALF_W = CFG["RIM_TRIM_HALF_W"]
+RIM_TRIM_PROBE_R = CFG["RIM_TRIM_PROBE_R"]
+RIM_TRIM_PAST = CFG["RIM_TRIM_PAST"]
 
 
 def bbox(s):
@@ -200,6 +211,32 @@ def axis_cylinder(xa, xb, cy, cz, r):
     return BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(xa, cy, cz), gp_Dir(1, 0, 0), gp_Dir(0, 1, 1)), float(r), float(xb - xa)).Shape()
 
 
+def slide_strip(xa, xb, cy, cz, half_w, length=30.0):
+    """Box from xa to xb along x, from the axis line (cy, cz) out along HUB_SLIDE by length, half_w either side across it: the
+    strip of the coupler that the wheel passes through while the coupler slides on."""
+    d = np.array([0.0, *np.asarray(HUB_SLIDE, float)[1:]]); d /= np.linalg.norm(d)
+    perp = np.array([0.0, -d[2], d[1]])
+    a, b = np.array([xa, cy, cz]) - perp * half_w, np.array([xb, cy, cz]) + perp * half_w + d * length
+    return C.box(np.minimum(a, b), np.maximum(a, b))
+
+
+def slide_side(cy, cz, p, half_w):
+    """True when the point p (y, z) lies on the slide-on side of the axis (cy, cz), within half_w of the line along HUB_SLIDE."""
+    d = np.asarray(HUB_SLIDE, float)[1:]; d = d / np.linalg.norm(d)
+    u = np.asarray(p, float) - [cy, cz]
+    return float(u @ d) > 0 and abs(float(u @ [-d[1], d[0]])) < half_w
+
+
+def flange_back(mesh, base, s, cy, cz):
+    """x of the flange's back face at RIM_TRIM_PROBE_R on the slide side: the second hit of an axial ray from outside the face."""
+    d = np.array([0.0, *np.asarray(HUB_SLIDE, float)[1:]]); d /= np.linalg.norm(d)
+    o = np.array([base + s * 5.0, cy, cz]) + d * RIM_TRIM_PROBE_R
+    loc, _, _ = mesh.ray.intersects_location([o], [[-s, 0.0, 0.0]], multiple_hits=True)
+    xs = sorted(loc[:, 0], key=lambda x: (x - o[0]) * -s)
+    assert len(xs) >= 2 and abs(xs[0] - base) < 0.2, (xs, base)
+    return float(xs[1])
+
+
 def wheel_face(mesh, h, ring=3.0, n=8):
     """x of the wheel flange face around a hole: median of the first hit of axial rays on a ring around the hole opening."""
     a = np.asarray(h["axis_out"], float); o = np.asarray(h["opening"], float)
@@ -215,9 +252,10 @@ def wheel_side(P, old_sleeves, iface, st, mesh, old_part_mesh, shin_mesh):
     pt = st["point_mm"]
     lens = st["head_types"]["ISO 7380-1"]["M3"]["lengths"]
     grp = {name: SP.hole_positions(iface, "R_" + WHEEL, g[name]["holes"]) for name, _ in WHEEL_GROUPS}
-    hh = [h for name, _ in WHEEL_GROUPS for h in grp[name] if name == "ST3025_horn"]
+    hh = grp["ST3025_idler"]               # the wheel axis: the centre of the four idler holes (the horn has three screws)
+    assert len(hh) == 4, len(hh)
     cy = float(np.mean([h["opening"][1] for h in hh])); cz = float(np.mean([h["opening"][2] for h in hh]))
-    add, pockets, bores, new_sleeves, plan, notch = [], [], [], [], {}, []
+    add, pockets, bores, new_sleeves, plan, notch, channels, rims, matched = [], [], [], [], {}, [], [], [], []
     bore_r = shin_bore_r(shin_mesh, cy, cz)
     print(f"shin bore r {bore_r:.3f} about the ankle-pitch axis -> bosses clipped to r {bore_r - SHIN_CLEAR:.3f}", flush=True)
     for name, member in WHEEL_GROUPS:
@@ -229,7 +267,8 @@ def wheel_side(P, old_sleeves, iface, st, mesh, old_part_mesh, shin_mesh):
         mine = [b for b in (bbox(x) for x in old_sleeves)
                 if any(abs((b[1] + b[4]) / 2 - h["opening"][1]) < 0.5 and abs((b[2] + b[5]) / 2 - h["opening"][2]) < 0.5 for h in holes)
                 and abs((b[0] + b[3]) / 2 - base) < 6.0]
-        assert len(mine) == 4, (name, len(mine))
+        assert len(mine) == len(holes), (name, len(mine), len(holes))
+        matched += mine
         x_in = min(b[0] for b in mine) if s > 0 else max(b[3] for b in mine)             # plate face toward the wheel
         x_out = max(b[3] for b in mine) if s > 0 else min(b[0] for b in mine)            # plate face away from the wheel
         # the plate is not thickened: the longest standard length whose clamped stack fits between the wheel face and the plate's outer face
@@ -264,10 +303,33 @@ def wheel_side(P, old_sleeves, iface, st, mesh, old_part_mesh, shin_mesh):
                          C.cylinder((x_in - 1, cy, cz), (x_out + s * 1, cy, cz), WHEEL_CENTRE_R)))
         pockets.append(C.cylinder((x_in - s * 1, cy, cz), (x_out + s * 1, cy, cz), WHEEL_CENTRE_R))
         plan[name] = dict(length_mm=L, stack_mm=stack, head_seat_x=x_seat, wheel_face_x=base, plate_in_x=x_in, plate_out_x=x_out,
-                          hub_r_mm=hub_r)
+                          hub_r_mm=hub_r, holes=[h.get("label") or h["hole_id"] for h in holes])
+        if hub_r:                 # the hub sweeps the gap between face and plate as the coupler slides on: a channel up to the plate face
+            hr = hub_r + HUB_CHANNEL_CLEAR
+            xa, xb = sorted((base - s * 1.0, x_in))
+            channels.append(C.fuse(slide_strip(xa, xb, cy, cz, hr), C.cylinder((xa, cy, cz), (xb, cy, cz), hr)))
+            # the horn hole in the channel has no screw (connector_screws.json lists the other three): its old sleeve site
+            # (an old sleeve no listed hole matched) has no sleeve and its old bore through the plate is filled
+            old_b = [bbox(x) for x in old_sleeves]
+            free = [b for b in old_b if not any(np.allclose(b, m) for m in matched) and abs((b[0] + b[3]) / 2 - base) < 6.0]
+            assert len(free) == 1, f"expected the one horn sleeve site in the hub channel without a screw, found {len(free)}"
+            fy, fz = float((free[0][1] + free[0][4]) / 2), float((free[0][2] + free[0][5]) / 2)
+            assert slide_side(cy, cz, (fy, fz), hr + R_SLEEVE[0]), f"the empty horn site ({fy:.2f}, {fz:.2f}) is not in the hub channel"
+            add.append(C.cylinder((x_in - s * 0.1, fy, fz), (x_out, fy, fz), R_SLEEVE[0] + 0.3))
+            plan[name].update(hub_channel_r_mm=hr, hub_channel_x=[xa, xb], empty_site_yz=[fy, fz])
+        # the 0.6 mm locating rim passes through the flange on the slide-on: trimmed on the entry side within the flange's width
+        back = flange_back(mesh, base, s, cy, cz)
+        rims.append(slide_strip(*sorted((base, back - s * RIM_TRIM_PAST)), cy, cz, RIM_TRIM_HALF_W))
+        plan[name].update(rim_trim_x=sorted((base, back - s * RIM_TRIM_PAST)))
     v0 = C.volume(P)
     P = C.fuse(P, *add)
     P = C.cut_many(P, pockets + bores + notch)
+    v1 = C.volume(P)
+    P = C.cut(P, *channels)
+    v2 = C.volume(P)
+    P = C.cut(P, *rims)
+    plan.update(hub_channel_removed_mm3=v1 - v2, rim_trim_removed_mm3=v2 - C.volume(P))
+    print(f"hub channel removed {v1 - v2:.2f} mm3, rim trim {v2 - C.volume(P):.2f} mm3", flush=True)
     P = C.largest_solid(P)
     assert C.valid(P), "edited coupler is not a valid solid"
     print(f"wheel side: printed volume {v0:.0f} -> {C.volume(P):.0f} mm3, solids {C.n_solids(P)}", flush=True)

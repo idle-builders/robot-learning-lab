@@ -10,8 +10,8 @@ definition of the registered knee wheel (robot/actuators/interfaces/standard-par
   holes     the knee wheel registers as its horn member (interfaces.instances: the horn alone fits it tighter than the whole
             output, rms 0.021 against 0.032, both with every hole located), so the idler holes are the horn's registration
             applied to the idler rows of the same definition, as cap_mount places the cap's hole.
-  screws    ISO 7380-1 M3 on every horn hole (ST3025.horn+z.1-4, tapped through the 2.95 flange) and on the idler holes
-            ST3025.idler-z.1, .3, .4 (tapped through 3.5); ST3025.idler-z.2 keeps the knee cap's M3x8 and its stack (owner-
+  screws    ISO 7380-1 M3 on three horn holes (ST3025.horn+z.1, .3, .4 on the right, tapped through the 2.95 flange) and on the
+            idler holes ST3025.idler-z.1, .3, .4 (tapped through 3.5); ST3025.idler-z.2 keeps the knee cap's M3x8 and its stack (owner-
             approved cap: its sleeve on the frame's sleeve end at CAP_FACE_X is not moved). The length is the longest standard
             length whose reference-engagement window (screw_plan: stack = L - point - reference engagement) fits between the
             wheel face and the frame plate's outer face (the plate is not thickened); the sleeve is the shop length that fills
@@ -26,6 +26,10 @@ definition of the registered knee wheel (robot/actuators/interfaces/standard-par
             (hex-key access and press-tool path in one cut); where it reaches the knee disc's outline (r 10.5 against the head
             pocket's 11.05) it runs on radially as a slot of its own width through the rim (no feather edge).
   centre    each plate's central hole is closed to WHEEL_CENTRE_R (the horn and idler centre screws stay reachable).
+  channel   the frame slides onto the wheel along HUB_SLIDE (+y, step p025) and the horn hub (r 4.0, 2.0 tall) sweeps through the
+            horn-side ring on the way: a channel of hub radius + HUB_CHANNEL_CLEAR through the ring, from the flange face to the
+            plate face, open along the slide; the one horn hole it crosses (R horn+z.2, L horn+z.4) gets no screw and no sleeve and
+            the frame's old bore there is filled (owner 2026-12-09, candidate D).
 
 The L parts are the mirror (x -> -x) of the R ones, as in the motor refit; the L screws are the mirrored R screws, each matched
 to the L wheel's own registered hole.
@@ -71,6 +75,8 @@ RING_EMBED = CFG["RING_EMBED"]
 CENTRE_OLD_R = CFG["CENTRE_OLD_R"]
 SLOT_WITHIN = CFG["SLOT_WITHIN"]
 WHEEL_CENTRE_R = CFG["WHEEL_CENTRE_R"]
+HUB_SLIDE = CFG["HUB_SLIDE"]
+HUB_CHANNEL_CLEAR = CFG["HUB_CHANNEL_CLEAR"]
 
 
 def bbox(s):
@@ -88,6 +94,22 @@ def axis_ring(xa, xb, cy, cz, r_in, r_out):
     cyl = lambda r, a, b: BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(a, cy, cz), gp_Dir(1, 0, 0), gp_Dir(0, 1, 1)), float(r), float(b - a)).Shape()
     outer = cyl(r_out, xa, xb)
     return C.cut(outer, cyl(r_in, xa - 1.0, xb + 1.0)) if r_in > 0 else outer
+
+
+def slide_side(cy, cz, p, half_w):
+    """True when the point p (y, z) lies on the slide-on side of the axis (cy, cz), within half_w of the line along HUB_SLIDE."""
+    d = np.asarray(HUB_SLIDE, float)[1:]; d = d / np.linalg.norm(d)
+    u = np.asarray(p, float) - [cy, cz]
+    return float(u @ d) > 0 and abs(float(u @ [-d[1], d[0]])) < half_w
+
+
+def hub_channel(xa, xb, cy, cz, r, length=30.0):
+    """The horn hub's sweep while the frame slides on along HUB_SLIDE: a cylinder of radius r about the axis between xa and xb,
+    run out along the slide direction as a strip of its own width (design kit: a hub that passes a clamping ring)."""
+    d = np.array([0.0, *np.asarray(HUB_SLIDE, float)[1:]]); d /= np.linalg.norm(d)
+    perp = np.array([0.0, -d[2], d[1]])
+    a, b = np.array([xa, cy, cz]) - perp * r, np.array([xb, cy, cz]) + perp * r + d * length
+    return C.fuse(C.box(np.minimum(a, b), np.maximum(a, b)), C.cylinder((xa, cy, cz), (xb, cy, cz), r))
 
 
 def pocket_along_x(x_seat, s, y, z, x_end, r, fr, out=None):
@@ -212,7 +234,7 @@ def build_right():
     ring_r = plate_r - RING_INSET
     print(f"knee wheel registered as {holes[CAP_HOLE]['registered_member']} (rms {holes[CAP_HOLE]['registration_rms_mm']}); "
           f"plate disc r {plate_r:.2f} -> rings r {ring_r:.2f}", flush=True)
-    add, pockets, bores, sleeves, plan, screws = [], [], [], [], {}, []
+    add, pockets, bores, sleeves, plan, screws, channels, empty = [], [], [], [], {}, [], [], []
     for member, labels in GROUPS.items():
         hs = [holes[k] for k in labels]
         s = float(np.sign(hs[0]["axis_out"][0]))
@@ -235,6 +257,10 @@ def build_right():
             hub_r = float(np.hypot(*(np.asarray(sec.vertices)[:, 1:] - [cy, cz]).T).max()) if sec is not None else 0.0
         r_in = (hub_r + HUB_CLEAR) if hub_r else WHEEL_CENTRE_R
         add.append(axis_ring(face, x_in + s * RING_EMBED, cy, cz, r_in, ring_r))
+        channel_r = None
+        if hub_r:                         # the hub sweeps through the ring as the frame slides on: a channel up to the plate face
+            channel_r = hub_r + HUB_CHANNEL_CLEAR
+            channels.append(hub_channel(*sorted((face - s * 1.0, x_in)), cy, cz, channel_r))
         x_centre = plate_face_near_centre(shin, cy, cz, s, x_in)
         add.append(axis_ring(x_in, x_centre, cy, cz, WHEEL_CENTRE_R, CENTRE_OLD_R + 0.3))        # the plate's centre closed to WHEEL_CENTRE_R
         pockets.append(C.cylinder((x_in - s * 1.0, cy, cz), (x_centre + s * 1.0, cy, cz), WHEEL_CENTRE_R))
@@ -251,6 +277,12 @@ def build_right():
             # the old bore (dia 4.496) filled first, so the new one is cut into solid: a bore cut 0.002 mm wider than the old one
             # left the old face in pieces at the ring's embed end, and gmsh could not close the right frame's 1D mesh there
             add.append(C.cylinder((x_in - s * 0.1, y, z), (x_out, y, z), SLEEVE_OD / 2 + 0.3))
+            if channel_r and slide_side(cy, cz, (y, z), channel_r + SLEEVE_OD / 2):
+                # the hole in the hub's path (owner 2026-12-09, candidate D): no screw, no sleeve, its old bore filled
+                empty.append(k)
+                rows.append(dict(hole=k, screw=None, note=f"in the horn hub's slide-on channel (r {channel_r:.2f} along {HUB_SLIDE}): "
+                                                           "left empty, the frame's old bore filled"))
+                continue
             if k == CAP_HOLE:             # the cap's stack stays: its frame sleeve where it was, the bore through the ring
                 a0, a1 = (ob[0], ob[3]) if s > 0 else (ob[3], ob[0])
                 bores.append(C.cylinder((face - s * 0.5, y, z), (x_out + s * 0.5, y, z), SLEEVE_OD / 2))
@@ -279,14 +311,17 @@ def build_right():
                              outline_from_hole_mm=round(edge, 2), pocket_runs_through_rim=bool(edge < TIP_R + SLOT_WITHIN)))
         plan[member] = dict(length_mm=pick["length_mm"], window_length_mm=L0, sleeve=ss, stack_mm=round(stack, 3), head_seat_x=round(x_seat, 3),
                             flange_face_x=round(face, 3), opening_x=round(x_open, 3), plate_in_x=round(float(x_in), 3),
-                            plate_out_x=round(float(x_out), 3), hub_r_mm=hub_r, ring_r_mm=[round(r_in, 3), round(ring_r, 3)], holes=rows)
+                            plate_out_x=round(float(x_out), 3), hub_r_mm=hub_r, ring_r_mm=[round(r_in, 3), round(ring_r, 3)], holes=rows,
+                            hub_channel_r_mm=round(channel_r, 3) if channel_r else None)
     v0 = C.volume(P)
     P = C.fuse(P, *add)
     P = C.cut_many(P, pockets + bores)
+    assert len(empty) == 1, f"the horn hub's channel should cross exactly one horn hole, crosses {empty}"
+    P = C.cut(P, *channels)
     P = C.largest_solid(P)
     assert C.valid(P), "edited shin frame is not a valid solid"
     print(f"printed volume {v0:.0f} -> {C.volume(P):.0f} mm3, solids {C.n_solids(P)}", flush=True)
-    plan.update(plate_disc_r_mm=round(plate_r, 3), volume_before_mm3=round(v0, 1), volume_after_mm3=round(C.volume(P), 1),
+    plan.update(empty_hole=empty[0], hub_slide=HUB_SLIDE, plate_disc_r_mm=round(plate_r, 3), volume_before_mm3=round(v0, 1), volume_after_mm3=round(C.volume(P), 1),
                 registered_member=holes[CAP_HOLE]["registered_member"])
     return dict(part=P, sleeves=MR.compound(keep + sleeves), screws=screws, plan=plan, iface_L=wheel_holes(iface, "L_"))
 
@@ -304,7 +339,7 @@ def save_screw(name, mesh):
 
 def screw_rows(screws, iface_L):
     import screw_plan as SP
-    rho = SP.standards()["density_g_cm3"] * 1e-3
+    rho = SP.standards()["density_g_cm3"] * 1e-3      # g/mm3
     rows = {}
     for sp in screws:
         m = SP.screw_mesh(sp)
@@ -322,7 +357,7 @@ def screw_rows(screws, iface_L):
             nm = screw_name(side, sp)
             lbl = f"M3x{sp['length_mm']:g}"
             rows[nm] = dict(name=nm, physical_part_id=nm, bom_group=nm, owning_link=f"{side}shin", role="fastener_proxy",
-                            **save_screw(nm, ms), volume_mm3=round(float(ms.volume), 3), mass_kg=round(float(ms.volume) * rho, 7),
+                            **save_screw(nm, ms), volume_mm3=round(float(ms.volume), 3), mass_kg=round(float(ms.volume) * rho * 1e-3, 7),
                             material=f"{HEAD} {lbl} (hex socket button head on the shop sleeve) through the shin frame into the knee wheel's "
                                      f"{hole_id.split(':')[1]} ({sp['terminal_material']}, M3 tapped through {sp['hole_depth_mm']} mm); head dk "
                                      f"{sp['head_dia_mm']} x k {sp['head_height_mm']}, shank dia 3, {sp['point_mm']} mm point (envelope)",
