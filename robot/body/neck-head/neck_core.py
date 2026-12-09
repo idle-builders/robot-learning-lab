@@ -588,5 +588,67 @@ def screen_pitch(sm, env, out):
     return rows
 
 
+# ---------------------------------------------------------------- generator output and manifest compose (concept parts)
+ART = ROOT / "artifacts/robot/body/neck-head/core"
+PRINTED = {"neck_post", "neck_lifter", "neck_collar_lift", "neck_pitch_arm_horn", "neck_pitch_arm_idler", "neck_push_link",
+           "neck_head_u"}
+COLORS = {"case": [64, 72, 82, 255], "horn": [230, 168, 52, 255], "printed_yaw": [28, 164, 142, 255],
+          "printed_head": [212, 134, 52, 255], "printed_torso": [110, 120, 200, 255], "steel": [170, 172, 176, 255]}
+
+
+def build_parts():
+    """Write every concept part as a closed mesh (npz) + records.json (manifest entries) to ART."""
+    sm = servo_meshes()
+    parts, geo = build(sm)
+    (ART / "parts").mkdir(parents=True, exist_ok=True)
+    rho = BOM_CONFIG.density_g_mm3("Bambu PAHT-CF")
+    steel = BOM_CONFIG.density_g_mm3("Steel 304 sleeve")
+    recs = []
+    for n, (m, link, kind) in parts.items():
+        if n == "neck_push_link":
+            m = push_link_mesh(geo, 0.0)
+        f = ART / "parts" / f"{n}.npz"
+        np.savez_compressed(f, vertices=np.asarray(m.vertices), faces=np.asarray(m.faces))
+        if n.endswith("_case"):
+            role, col, mass = "actuator", COLORS["case"], 0.055
+        elif n.endswith(("_horn", "_idler")) and "ST3215" in n:
+            role, col, mass = "output_horn", COLORS["horn"], 0.0
+        elif n in PRINTED:
+            role = "printed_structural_connector"
+            col = COLORS["printed_head"] if link == "head" else COLORS["printed_yaw"] if link == "neck_yaw" else COLORS["printed_torso"]
+            mass = abs(m.volume) * rho
+        else:
+            role, col, mass = "standard_nominal", COLORS["steel"], abs(m.volume) * steel
+        recs.append(dict(name=n, owning_link=link, role=role, mesh=str(f.relative_to(ROOT)), mesh_units="mm",
+                         bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()], color=col,
+                         mass_kg=round(float(mass), 6), display_group="mechanism", display_groups=["mechanism"],
+                         overlay_id="actuators_and_hardware", parent_assembly="complete_fdm_ape_body_assembly",
+                         inspection_reference=False, neck_core=f"concept part, motion {kind} (neck_core.py, T-v7bxz9)"))
+    (ART / "records.json").write_text(json.dumps(dict(source="robot/body/neck-head/neck_core.py build", parts=recs), indent=1))
+    print(f"neck core: {len(recs)} parts written to {ART.relative_to(ROOT)}")
+
+
+DROP_ON_APPLY = tuple(n for n in REPLACED if n != "head_neck_collar")   # the collar shell stays for the look until it is redesigned
+
+
+def apply(man: dict) -> list[str]:
+    """Compose step (into roll-flip): drop the XM335 neck and its connectors / screws, add the concept parts of records.json."""
+    f = ART / "records.json"
+    if not f.exists():
+        print(f"WARNING neck core: {f.relative_to(ROOT)} missing; run neck_core.py build. The XM335 neck stays.")
+        return ["neck core: not built, XM335 neck kept"]
+    recs = json.loads(f.read_text())["parts"]
+    before = len(man["parts"])
+    gone = [p["name"] for p in man["parts"] if p["name"].startswith(DROP_ON_APPLY)]
+    man["parts"] = [p for p in man["parts"] if not p["name"].startswith(DROP_ON_APPLY)]
+    have = {p["name"] for p in man["parts"]}
+    man["parts"] += [r for r in recs if r["name"] not in have]
+    return [f"neck core: dropped {len(gone)} XM335-neck parts ({', '.join(sorted(gone)[:6])}...), added {len(recs)} concept parts "
+            f"({before} -> {len(man['parts'])})"]
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["build"]:
+        build_parts()
+    else:
+        main()
