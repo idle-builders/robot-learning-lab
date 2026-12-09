@@ -1,9 +1,11 @@
 # APE0 body definition for robot/body/neck-head/neck_core.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
 # The neck with both ST3215-C047 servos in the torso core and a lift linkage to the head (Idle T-v7bxz9; owner M-s2tdwt,
 # M-qfdxba, M-z9djet, M-kzxmg6; clean restart M-eckxsd). CONCEPT STAGE (2026-12-08): the printed parts are concept solids
-# (manifold3d boxes, cylinders and hulls), not yet design-kit B-reps; no screws, sleeves or inserts are declared yet; the
-# linkage parts between the two neck joints (pitch arms, lift collar, lifter, push link) are posed at head pitch 0 by
-# the checks, which pose only real joints (tooling T-nj2pxc). The spine-chassis pocket (M-hnkamg) is not cut yet.
+# (manifold3d boxes, cylinders and hulls), not yet design-kit B-reps; no screws, sleeves or inserts are declared yet. The
+# linkage parts between the two neck joints (pitch arms, lift collar, lifter, push link) ride on links of their own whose
+# manifest joints are driven by neck_pitch through tables from the kinematics (driven_by.table_deg), so the dashboard and
+# the checks move them with the head. The spine-chassis pocket (M-hnkamg) is not cut yet. The old head_neck_collar shell
+# is dropped (owner 2026-12-09) with its builder robot/body/assembly/neck_collar.py.
 schema: cove50-body-definition/1
 definition: neck-core
 owner: claude-code/opus-5.5 (T-v7bxz9)
@@ -28,7 +30,7 @@ compose:                           # edits of the manifest composed by roll_flip
   takes: manifest
   after: [neck-parts]
   needs: [neck-core]
-  notes: drops the XM335 neck (cases, horns, root cradle, yaw-to-pitch link, pitch-to-head cradle, their screws) and adds the core-neck parts
+  notes: drops the XM335 neck (cases, horns, root cradle, yaw-to-pitch link, pitch-to-head cradle, their screws) and the head_neck_collar shell, adds the core-neck parts and the linkage joints driven by neck_pitch
 parts:
 - match:
   - neck_yaw_ST3215_case

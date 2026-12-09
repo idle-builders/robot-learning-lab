@@ -4,7 +4,7 @@
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # Initial content migrated 2026-11-22 (Idle T-ghvncz) from chain.json, lines.json, the hardware specs, the sleeve STEPs and
 # assembly_order.json; part ownership by the generator whose output folder holds the part's file. Both manifest generators also
-# read the torso / foot / hip-yaw screws, held-parts and neck-collar records they swap in (TS/FS/HYS/HP/NC.swap_parts).
+# read the torso / foot / hip-yaw screws and held-parts records they swap in (TS/FS/HYS/HP.swap_parts).
 schema: cove50-body-definition/1
 definition: roll-flip-checks
 owner: (set by the owning session)
@@ -23,7 +23,6 @@ generators:
   - artifacts/robot/body/leg/foot-screws/records.json
   - artifacts/robot/body/leg/hip-yaw-screws/records.json
   - artifacts/robot/body/assembly/held-parts/records.json
-  - artifacts/robot/body/assembly/neck-collar/records.json
   outputs:
   - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
   - artifacts/robot/body/leg/roll-flip/parts/moved

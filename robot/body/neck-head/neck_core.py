@@ -596,8 +596,43 @@ COLORS = {"case": [64, 72, 82, 255], "horn": [230, 168, 52, 255], "printed_yaw":
           "printed_head": [212, 134, 52, 255], "printed_torso": [110, 120, 200, 255], "steel": [170, 172, 176, 255]}
 
 
+# the linkage between the two neck joints rides on links of its own, driven by neck_pitch (manifest joints with driven_by
+# tables, posed by the dashboard (infra/dashboard/ui/cad-motion.js) and the checks (checks.bodylib.Body.link_T))
+LINKAGE_LINK = {"neck_pitch_ST3215_horn": "neck_pitch_arms", "neck_pitch_ST3215_idler": "neck_pitch_arms",
+                "neck_pitch_arm_horn": "neck_pitch_arms", "neck_pitch_arm_idler": "neck_pitch_arms",
+                "neck_collar_lift": "neck_lift", "neck_lifter": "neck_lifter", "neck_lift_bearing": "neck_lifter",
+                "neck_push_link": "neck_push_link"}
+
+
+def linkage_joints(geo, step=1.0):
+    """Manifest joints of the linkage links: each driven by neck_pitch through a table [head pitch deg, value] from the
+    kinematics (value: deg for a revolute joint, mm along the axis for a prismatic one)."""
+    ax, ay = P["yaw_axis"]
+    lo, hi = PITCH_RANGE
+    ths = sorted(set(np.round(np.arange(lo, hi + 1e-9, step), 6).tolist()) | {float(lo), float(hi)})
+    z0 = lifter_pin_z(0.0)
+
+    def link_angle(th):
+        cy, cz = head_crank(th)
+        return math.degrees(math.atan2(cz - lifter_pin_z(th), cy - geo["ear_y"]))
+    a0 = link_angle(0.0)
+    lift = [[t, round(lifter_pin_z(t) - z0, 4)] for t in ths]
+    arms = [[t, round(fork(lifter_pin_z(t) - z0)[0], 4)] for t in ths]
+    link = [[t, round(link_angle(t) - a0, 4)] for t in ths]
+    note = "neck_core.py (T-v7bxz9): linkage driven by the head pitch"
+
+    def J(name, parent, typ, origin, axis, table, units):
+        return dict(name=name, parent=parent, child=name, type=typ, origin_world_mm=[round(float(v), 4) for v in origin],
+                    axis_world_neutral=list(axis), driven_by=dict(dof="neck_pitch", table_deg=table, value_units=units),
+                    neck_core=note)
+    return [J("neck_pitch_arms", "torso", "revolute", (P["pitch_x"], 0.0, P["pitch_z_out"]), (0.0, 1.0, 0.0), arms, "deg"),
+            J("neck_lift", "torso", "prismatic", (ax, ay, geo["pin_z0"]), (0.0, 0.0, 1.0), lift, "mm"),
+            J("neck_lifter", "neck_yaw", "prismatic", (ax, ay, geo["pin_z0"]), (0.0, 0.0, 1.0), lift, "mm"),
+            J("neck_push_link", "neck_lifter", "revolute", (ax, geo["ear_y"], geo["pin_z0"]), (1.0, 0.0, 0.0), link, "deg")]
+
+
 def build_parts():
-    """Write every concept part as a closed mesh (npz) + records.json (manifest entries) to ART."""
+    """Write every concept part as a closed mesh (npz) + records.json (manifest entries and the linkage joints) to ART."""
     sm = servo_meshes()
     parts, geo = build(sm)
     (ART / "parts").mkdir(parents=True, exist_ok=True)
@@ -616,19 +651,21 @@ def build_parts():
         elif n in PRINTED:
             role = "printed_structural_connector"
             col = COLORS["printed_head"] if link == "head" else COLORS["printed_yaw"] if link == "neck_yaw" else COLORS["printed_torso"]
-            mass = abs(m.volume) * rho
+            mass = abs(m.volume) * rho / 1000.0            # g -> kg
         else:
-            role, col, mass = "standard_nominal", COLORS["steel"], abs(m.volume) * steel
+            role, col, mass = "standard_nominal", COLORS["steel"], abs(m.volume) * steel / 1000.0
+        link = LINKAGE_LINK.get(n, link)
         recs.append(dict(name=n, owning_link=link, role=role, mesh=str(f.relative_to(ROOT)), mesh_units="mm",
                          bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()], color=col,
                          mass_kg=round(float(mass), 6), display_group="mechanism", display_groups=["mechanism"],
                          overlay_id="actuators_and_hardware", parent_assembly="complete_fdm_ape_body_assembly",
                          inspection_reference=False, neck_core=f"concept part, motion {kind} (neck_core.py, T-v7bxz9)"))
-    (ART / "records.json").write_text(json.dumps(dict(source="robot/body/neck-head/neck_core.py build", parts=recs), indent=1))
+    (ART / "records.json").write_text(json.dumps(dict(source="robot/body/neck-head/neck_core.py build", parts=recs,
+                                                      joints=linkage_joints(geo)), indent=1))
     print(f"neck core: {len(recs)} parts written to {ART.relative_to(ROOT)}")
 
 
-DROP_ON_APPLY = tuple(n for n in REPLACED if n != "head_neck_collar")   # the collar shell stays for the look until it is redesigned
+DROP_ON_APPLY = REPLACED      # head_neck_collar too (owner 2026-12-09: removed; it was screwed to the XM335 yaw-to-pitch link)
 
 
 def apply(man: dict) -> list[str]:
@@ -643,8 +680,11 @@ def apply(man: dict) -> list[str]:
     man["parts"] = [p for p in man["parts"] if not p["name"].startswith(DROP_ON_APPLY)]
     have = {p["name"] for p in man["parts"]}
     man["parts"] += [r for r in recs if r["name"] not in have]
+    joints = json.loads(f.read_text()).get("joints", [])
+    names = {j["name"] for j in joints}
+    man["joints"] = [j for j in man["joints"] if j["name"] not in names] + joints
     return [f"neck core: dropped {len(gone)} XM335-neck parts ({', '.join(sorted(gone)[:6])}...), added {len(recs)} concept parts "
-            f"({before} -> {len(man['parts'])})"]
+            f"({before} -> {len(man['parts'])}) and {len(joints)} linkage joints driven by neck_pitch"]
 
 
 if __name__ == "__main__":
