@@ -6,7 +6,8 @@ RUN is a restored foot-evaluation run (evidence/evaluate-ARM: report.json and tr
 (footprints and FSR sites of both arms). ARM defaults to baseline, sole, baseline-repeat, baseline-stress, sole-stress;
 an arm whose name contains 'sole' is measured against the sole footprint, the others against today's.
 
-Per motion, 16 worlds, each foot. 'Planted' frames are those where the reference keeps the foot within 5 mm of its
+Per motion, 16 worlds, each foot, from 0.5 s after the reset (the reset's joint draws drop the robot onto the floor).
+'Planted' frames are those where the reference keeps the foot within 5 mm of its
 lowest height (the foot-contact band of reward set v3); 'loaded' frames carry more than 5% of the robot's weight.
 - slip: horizontal speed of the foot's material point at the centre of pressure on planted, loaded frames (mm/s, p95
   over frames) and the distance it slides over one planted interval (mm, the largest interval per world; median and
@@ -36,6 +37,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
 DT = .02
+SETTLE = 25  # control frames (0.5 s) after the reset left out: the reset's joint draws (+-0.1 rad) drop a foot up to ~9 mm
 BAND = .005
 WEIGHT_SHARE = .05
 SUPPORT_SHARE = .2  # margin, edge events and FSR loads: frames where the foot carries real load, not touchdown or lift-off
@@ -71,7 +73,7 @@ def runs(mask):
 class Footprint:
     """A footprint polygon (foot frame, m): signed edge distance and the no-tension elastic-floor pressure."""
 
-    def __init__(self, xy, sites, disc_d_mm, cell=.002):
+    def __init__(self, xy, sites, disc_d_mm, cell=.003):
         import shapely
         from shapely.geometry import Polygon
         self.shapely, self.poly = shapely, Polygon(xy)
@@ -89,27 +91,30 @@ class Footprint:
         d = s.distance(self.poly.exterior, s.points(xy))
         return np.where(s.contains_xy(self.poly, xy[:, 0], xy[:, 1]), d, -d)
 
-    def site_force(self, F, cop, iters=30):
+    def site_force(self, F, cop, iters=50):
         """Per sample (normal force F [N], centre of pressure cop [N, 2]): {site: force (N)} under p = max(c . [1, x, y], 0)."""
         out = {k: np.zeros(len(F)) for k in self.sites}
         if not len(F):
             return out, np.zeros(0, bool)
         X = np.c_[np.ones(len(self.grid)), self.grid]                         # [G, 3]
+        XX = np.stack([X[:, i] * X[:, j] for i in range(3) for j in range(3)], 1) * self.cell_area  # [G, 9]
         target = F[:, None] * np.c_[np.ones(len(F)), cop]                     # [N, 3]: force and first moments
-        full = X.T @ X * self.cell_area
-        c = np.linalg.solve(full, target.T).T                                  # no uplift: the linear solution
-        converged = np.zeros(len(F), bool)
+        c = np.linalg.solve(X.T @ X * self.cell_area, target.T).T              # no uplift: the linear solution
+        todo = np.flatnonzero((X @ c.T < 0).any(0))                            # only where part of the sole lifts
         for _ in range(iters):
-            p = X @ c.T                                                        # [G, N]
-            active = p > 0
-            r = (np.where(active, p, 0).T @ X) * self.cell_area - target       # [N, 3]
-            converged = np.abs(r[:, 0]) < 1e-3 * np.maximum(F, 1)
-            if converged.all():
+            if not len(todo):
                 break
-            J = np.einsum('gn,gi,gj->nij', active.astype(float), X, X) * self.cell_area
-            J += 1e-12 * np.eye(3)
-            step = np.linalg.solve(J, r[..., None])[..., 0]
-            c = c - np.where(converged[:, None], 0, step)
+            active = (X @ c[todo].T > 0).astype(float)                         # [G, n]
+            p = np.maximum(X @ c[todo].T, 0)
+            r = (p.T @ X) * self.cell_area - target[todo]
+            done = np.abs(r).max(1) < 1e-4 * np.maximum(F[todo], 1)
+            todo = todo[~done]
+            if not len(todo):
+                break
+            J = (active[:, ~done].T @ XX).reshape(-1, 3, 3) + 1e-12 * np.eye(3)
+            c[todo] -= np.linalg.solve(J, r[~done][..., None])[..., 0]
+        converged = np.ones(len(F), bool)
+        converged[todo] = False
         for k, s in self.sites.items():
             out[k] = np.maximum(c @ np.r_[1, s], 0) * self.disc
         return out, converged
@@ -123,6 +128,8 @@ def pct(v, q):
 
 def measure_trace(t, prints, weight_n, legs, arms):
     T = len(t['foot_force']) - 1                                               # the last row's reference has wrapped
+    t = {k: t[k][SETTLE:T] for k in t.files if k != 'push_velocity_xy'}         # after the reset has settled
+    T -= SETTLE
     F, tau, cpos = t['foot_force'][:T], t['foot_torque'][:T], t['foot_cpos'][:T]
     W = F.shape[1]
     Fz = F[..., 2]
@@ -192,7 +199,7 @@ def measure_trace(t, prints, weight_n, legs, arms):
         fsr_model_n={k: dict(p50=pct(np.concatenate(v), 50), p95=pct(np.concatenate(v), 95), max=pct(np.concatenate(v), 100),
             unloaded_share=float((np.concatenate(v) <= 1e-6).mean())) for k, v in fsr.items() if v},
         fsr_model_unconverged_frames=nonconv,
-        falls=int(flags.any(0).sum()), first_fall_s=[float(np.argmax(flags[:, w]) * DT) for w in range(W) if flags[:, w].any()],
+        falls=int(flags.any(0).sum()), first_fall_s=[float((np.argmax(flags[:, w]) + SETTLE) * DT) for w in range(W) if flags[:, w].any()],
         leg_rms_err_rad=rms(legs), arm_rms_err_rad=rms(arms),
         planted_loaded_share=float(held.sum() / max(planted.sum(), 1)))
     return out

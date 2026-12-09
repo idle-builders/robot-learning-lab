@@ -144,6 +144,21 @@ Not shown: radial and moment load on the servo output bearing, printed seats und
 Current: the six-stage lower body (shin, ankle coupler, foot monocoque, thigh, hip pitch-to-roll, hip yaw-to-pitch)
 with ST3025 at knee and ankle pitch, C047 at ankle roll. The foot monocoque grew to 78 x 112 mm (section 1).
 
+TPU sole candidate 1 in physics (2026-12-09, `cove50-wbc-foot-sole-c1-20261209`; `control/wbc/feet.py`,
+`control/wbc/agility/foot_measure.py`). Today's controller on the long-arm R3 body, the sole's collision shape the only
+change (117 x 85 mm contact face against today's 112 x 78 mm, same ankle height, mass and friction 0.8), 94 plane
+motions and 14 stress motions, 16 worlds; a repeat of the baseline moved per-motion values by at most about 1 mm of
+slide and 3 N of peak force (p10-p90), and margins, lift and FSR loads by about 0.1 mm or 0.01 N.
+- The wider sole holds a planted foot a little better: centre-of-pressure margin p5 1.3 to 2.6 mm (median over
+  motions), share of supporting frames with the centre of pressure on the edge 7.8% to 3.8%, planted-foot lift 1.06 to
+  0.80 mm. Slip (p95 2.2-2.3 mm/s), friction use (p95 0.42) and landing peaks (hops 100-150 N on one foot, about 3x
+  the 4.58 kg weight) are unchanged.
+- Its inside edge reaches 3.7 mm further inboard, and turning in place puts one sole on the other: footprints overlapped
+  in all four turns (today's cleared by 0.8-6 mm), and in the clockwise 30 deg/s turn the swing foot landed on the
+  stance sole and 12 of 16 worlds fell at 2.9 s (today: none). The medial edge sets the turn clearance.
+- The FSR sites (load modelled from force and centre of pressure, not simulated) read zero on 22-29% of supporting
+  frames (today's foot at the same sites: 25-34%).
+
 Lessons that still apply:
 - Foot shape steers the gait. Changing only the sole in simulation moved a learned walk's yaw from +0.055 to
   +0.258 rad and worst lateral drift from 0.98 to 1.22 m over 8 s (same policy, 16 worlds). Soles must match CAD
