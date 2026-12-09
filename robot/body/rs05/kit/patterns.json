@@ -15,18 +15,18 @@
    "lateral_mm": 2.3
   },
   "outside_hull": {
-   "p95_mm": 5.0,
-   "max_mm": 5.9,
-   "area_out_pct": 43.7
+   "p95_mm": 4.9,
+   "max_mm": 6.0,
+   "area_out_pct": 43.3
   },
   "clearance": {
    "ankle": {
     "kind": "static",
-    "min_mm": -0.02
+    "min_mm": -0.01
    },
    "knee": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.46
+    "min_mm": 1.45
    }
   },
   "screws": [
@@ -97,6 +97,70 @@
    },
    "ankle": {
     "case": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.horn+z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "+z",
+   "support_mm2": 838.0,
+   "by_up_mm2": {
+    "+x": 3851.0,
+    "-x": 3652.0,
+    "+y": 1747.0,
+    "-y": 1747.0,
+    "+z": 838.0,
+    "-z": 889.0
    }
   },
   "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
@@ -118,7 +182,7 @@
   "outside_hull": {
    "p95_mm": 5.7,
    "max_mm": 6.9,
-   "area_out_pct": 54.9
+   "area_out_pct": 54.7
   },
   "clearance": {
    "ankle": {
@@ -127,7 +191,7 @@
    },
    "knee": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.46
+    "min_mm": 1.48
    }
   },
   "screws": [
@@ -200,6 +264,70 @@
     "case": 0.0
    }
   },
+  "press": [
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.horn+z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "-z",
+   "support_mm2": 955.0,
+   "by_up_mm2": {
+    "+x": 4485.0,
+    "-x": 3888.0,
+    "+y": 2349.0,
+    "-y": 2350.0,
+    "+z": 1000.0,
+    "-z": 955.0
+   }
+  },
   "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
  },
  "A3": {
@@ -219,12 +347,12 @@
   "outside_hull": {
    "p95_mm": 4.0,
    "max_mm": 5.0,
-   "area_out_pct": 41.2
+   "area_out_pct": 40.8
   },
   "clearance": {
    "ankle": {
     "kind": "static",
-    "min_mm": -0.02
+    "min_mm": -0.03
    },
    "knee": {
     "kind": "turns about its own axis (case)",
@@ -301,6 +429,70 @@
     "case": 0.0
    }
   },
+  "press": [
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.horn+z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "+z",
+   "support_mm2": 909.0,
+   "by_up_mm2": {
+    "+x": 3321.0,
+    "-x": 3415.0,
+    "+y": 2218.0,
+    "-y": 2217.0,
+    "+z": 909.0,
+    "-z": 935.0
+   }
+  },
   "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
  },
  "B1": {
@@ -320,12 +512,12 @@
   "outside_hull": {
    "p95_mm": 4.1,
    "max_mm": 5.0,
-   "area_out_pct": 38.1
+   "area_out_pct": 38.4
   },
   "clearance": {
    "knee": {
     "kind": "static",
-    "min_mm": -0.0
+    "min_mm": -0.01
    },
    "hip_roll": {
     "kind": "static",
@@ -392,6 +584,60 @@
     "idler": 0.0,
     "shaft": 0.0
    }
+  },
+  "press": [
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "STS3250.case+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 7.0
+   },
+   {
+    "id": "STS3250.case+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 7.0
+   },
+   {
+    "id": "STS3250.case-y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 3.5
+   },
+   {
+    "id": "STS3250.case-y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 3.5
+   }
+  ],
+  "print": {
+   "best_up": "-z",
+   "support_mm2": 752.0,
+   "by_up_mm2": {
+    "+x": 1879.0,
+    "-x": 1987.0,
+    "+y": 2004.0,
+    "-y": 1857.0,
+    "+z": 953.0,
+    "-z": 752.0
+   }
   }
  },
  "B2": {
@@ -411,7 +657,7 @@
   "outside_hull": {
    "p95_mm": 4.1,
    "max_mm": 5.0,
-   "area_out_pct": 40.6
+   "area_out_pct": 40.3
   },
   "clearance": {
    "knee": {
@@ -495,6 +741,70 @@
     "idler": 0.0,
     "shaft": 0.0
    }
+  },
+  "press": [
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case+z.7",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 3.0
+   },
+   {
+    "id": "RS05.case+z.8",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 3.0
+   },
+   {
+    "id": "STS3250.case+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 7.0
+   },
+   {
+    "id": "STS3250.case+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 7.0
+   },
+   {
+    "id": "STS3250.case-y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 3.5
+   },
+   {
+    "id": "STS3250.case-y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 3.5
+   }
+  ],
+  "print": {
+   "best_up": "-z",
+   "support_mm2": 863.0,
+   "by_up_mm2": {
+    "+x": 2170.0,
+    "-x": 2219.0,
+    "+y": 1685.0,
+    "-y": 1535.0,
+    "+z": 1032.0,
+    "-z": 863.0
+   }
   }
  },
  "C1": {
@@ -513,17 +823,17 @@
   },
   "outside_hull": {
    "p95_mm": 4.2,
-   "max_mm": 7.8,
-   "area_out_pct": 50.6
+   "max_mm": 7.7,
+   "area_out_pct": 50.8
   },
   "clearance": {
    "hip_pitch": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.36
+    "min_mm": 1.37
    },
    "hip_roll": {
     "kind": "swept over its roll range -45..25 deg",
-    "min_mm": 0.36
+    "min_mm": 0.35
    }
   },
   "screws": [
@@ -621,6 +931,90 @@
     "horn": 0.0,
     "idler": 0.0,
     "shaft": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "RS05.horn+z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.idler-y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.idler-y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.idler-y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.idler-y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "+z",
+   "support_mm2": 143.0,
+   "by_up_mm2": {
+    "+x": 1288.0,
+    "-x": 1277.0,
+    "+y": 868.0,
+    "-y": 905.0,
+    "+z": 143.0,
+    "-z": 201.0
    }
   },
   "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
@@ -640,18 +1034,18 @@
    "lateral_mm": 4.6
   },
   "outside_hull": {
-   "p95_mm": 4.0,
+   "p95_mm": 3.9,
    "max_mm": 7.7,
-   "area_out_pct": 47.8
+   "area_out_pct": 47.5
   },
   "clearance": {
    "hip_pitch": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.4
+    "min_mm": 1.42
    },
    "hip_roll": {
     "kind": "swept over its roll range -45..25 deg",
-    "min_mm": 0.36
+    "min_mm": 0.38
    }
   },
   "screws": [
@@ -749,6 +1143,90 @@
     "horn": 0.0,
     "idler": 0.0,
     "shaft": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "RS05.horn+z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.idler-y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.idler-y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.idler-y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.idler-y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "+z",
+   "support_mm2": 125.0,
+   "by_up_mm2": {
+    "+x": 877.0,
+    "-x": 820.0,
+    "+y": 874.0,
+    "-y": 861.0,
+    "+z": 125.0,
+    "-z": 138.0
    }
   },
   "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
@@ -770,12 +1248,12 @@
   "outside_hull": {
    "p95_mm": 4.0,
    "max_mm": 5.0,
-   "area_out_pct": 28.6
+   "area_out_pct": 28.8
   },
   "clearance": {
    "elbow": {
     "kind": "static",
-    "min_mm": -0.01
+    "min_mm": -0.02
    },
    "shoulder_yaw": {
     "kind": "swept over its yaw range -70..70 deg",
@@ -842,6 +1320,60 @@
    "elbow": {
     "case": 0.0
    }
+  },
+  "press": [
+   {
+    "id": "STS3250.horn+y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   }
+  ],
+  "print": {
+   "best_up": "-z",
+   "support_mm2": 996.0,
+   "by_up_mm2": {
+    "+x": 2303.0,
+    "-x": 2211.0,
+    "+y": 1494.0,
+    "-y": 1593.0,
+    "+z": 1106.0,
+    "-z": 996.0
+   }
   }
  },
  "D2": {
@@ -861,7 +1393,7 @@
   "outside_hull": {
    "p95_mm": 4.0,
    "max_mm": 5.0,
-   "area_out_pct": 27.9
+   "area_out_pct": 28.3
   },
   "clearance": {
    "elbow": {
@@ -951,6 +1483,75 @@
    "elbow": {
     "case": 0.0
    }
+  },
+  "press": [
+   {
+    "id": "STS3250.horn+y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case+z.6",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 3.0
+   },
+   {
+    "id": "RS05.case+z.7",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 3.0
+   },
+   {
+    "id": "RS05.case+z.8",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 3.0
+   }
+  ],
+  "print": {
+   "best_up": "-z",
+   "support_mm2": 1044.0,
+   "by_up_mm2": {
+    "+x": 2518.0,
+    "-x": 2496.0,
+    "+y": 1229.0,
+    "-y": 1322.0,
+    "+z": 1190.0,
+    "-z": 1044.0
+   }
   }
  },
  "D3": {
@@ -970,12 +1571,12 @@
   "outside_hull": {
    "p95_mm": 4.0,
    "max_mm": 5.0,
-   "area_out_pct": 31.4
+   "area_out_pct": 31.7
   },
   "clearance": {
    "elbow": {
     "kind": "static",
-    "min_mm": -0.01
+    "min_mm": -0.02
    },
    "shoulder_yaw": {
     "kind": "swept over its yaw range -70..70 deg",
@@ -1041,6 +1642,60 @@
    },
    "elbow": {
     "case": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "STS3250.horn+y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   }
+  ],
+  "print": {
+   "best_up": "+z",
+   "support_mm2": 992.0,
+   "by_up_mm2": {
+    "+x": 2068.0,
+    "-x": 2025.0,
+    "+y": 1373.0,
+    "-y": 1437.0,
+    "+z": 992.0,
+    "-z": 1048.0
    }
   }
  },
@@ -1061,12 +1716,12 @@
   "outside_hull": {
    "p95_mm": 4.0,
    "max_mm": 5.0,
-   "area_out_pct": 28.8
+   "area_out_pct": 29.2
   },
   "clearance": {
    "elbow": {
     "kind": "static",
-    "min_mm": -0.01
+    "min_mm": -0.0
    },
    "shoulder_yaw": {
     "kind": "swept over its yaw range -70..70 deg",
@@ -1132,6 +1787,60 @@
    },
    "elbow": {
     "case": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "STS3250.horn+y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   }
+  ],
+  "print": {
+   "best_up": "+z",
+   "support_mm2": 1092.0,
+   "by_up_mm2": {
+    "+x": 1992.0,
+    "-x": 1989.0,
+    "+y": 2725.0,
+    "-y": 2930.0,
+    "+z": 1092.0,
+    "-z": 1148.0
    }
   }
  },
@@ -1157,7 +1866,7 @@
   "clearance": {
    "ankle": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.45
+    "min_mm": 1.46
    },
    "foot_roll": {
     "kind": "swept over its roll range -20..20 deg",
@@ -1261,6 +1970,90 @@
     "shaft": 0.0
    }
   },
+  "press": [
+   {
+    "id": "RS05.horn+z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "ST3215.horn+y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "ST3215.horn+y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "ST3215.horn+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "ST3215.horn+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "ST3215.idler-y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "ST3215.idler-y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "ST3215.idler-y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "ST3215.idler-y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "+z",
+   "support_mm2": 140.0,
+   "by_up_mm2": {
+    "+x": 1263.0,
+    "-x": 1317.0,
+    "+y": 751.0,
+    "-y": 700.0,
+    "+z": 140.0,
+    "-z": 203.0
+   }
+  },
   "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
  },
  "E2": {
@@ -1278,18 +2071,18 @@
    "lateral_mm": 0.0
   },
   "outside_hull": {
-   "p95_mm": 6.3,
+   "p95_mm": 6.2,
    "max_mm": 11.6,
-   "area_out_pct": 63.4
+   "area_out_pct": 63.1
   },
   "clearance": {
    "ankle": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.46
+    "min_mm": 1.44
    },
    "foot_roll": {
     "kind": "swept over its roll range -20..20 deg",
-    "min_mm": 0.36
+    "min_mm": 0.37
    }
   },
   "screws": [
@@ -1389,6 +2182,90 @@
     "shaft": 0.0
    }
   },
+  "press": [
+   {
+    "id": "RS05.horn+z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "ST3215.horn+y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "ST3215.horn+y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "ST3215.horn+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "ST3215.horn+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "ST3215.idler-y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "ST3215.idler-y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "ST3215.idler-y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "ST3215.idler-y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "+z",
+   "support_mm2": 151.0,
+   "by_up_mm2": {
+    "+x": 1492.0,
+    "-x": 1655.0,
+    "+y": 798.0,
+    "-y": 744.0,
+    "+z": 151.0,
+    "-z": 228.0
+   }
+  },
   "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
  },
  "B3": {
@@ -1408,7 +2285,7 @@
   "outside_hull": {
    "p95_mm": 4.5,
    "max_mm": 5.0,
-   "area_out_pct": 39.4
+   "area_out_pct": 40.0
   },
   "clearance": {
    "knee": {
@@ -1479,6 +2356,60 @@
     "horn": 0.0,
     "idler": 0.0,
     "shaft": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.5
+   },
+   {
+    "id": "STS3250.case+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 7.0
+   },
+   {
+    "id": "STS3250.case+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 7.0
+   },
+   {
+    "id": "STS3250.case-y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 3.5
+   },
+   {
+    "id": "STS3250.case-y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 3.5
+   }
+  ],
+  "print": {
+   "best_up": "-z",
+   "support_mm2": 766.0,
+   "by_up_mm2": {
+    "+x": 2009.0,
+    "-x": 2116.0,
+    "+y": 1928.0,
+    "-y": 1968.0,
+    "+z": 1146.0,
+    "-z": 766.0
    }
   }
  }

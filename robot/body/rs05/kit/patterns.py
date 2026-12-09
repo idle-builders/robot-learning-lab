@@ -413,6 +413,54 @@ def driver_paths(f_part, acts, screws, reach=80.0, r=2.0):
     return rows
 
 
+PRESS_TIP_R = 2.5     # heated flat press tip, 4.5-5 mm (owner 2026-12-08, Hip T-zqs8fr)
+ANVIL_R = (3.0, 8.0)  # flat anvil radii tried on the counter side
+OVERHANG_DEG = 70.0   # Bambu PAHT-CF max overhang from vertical (materials.json print.max_overhang_deg)
+
+
+def press_paths(f_part, screws, reach=40.0):
+    """Each sleeve is pressed into the part before assembly, from its head face, with the part's seat face on a flat
+    anvil. Per sleeve: the press tip's free straight path (mm, up to reach) along the axis from the head face against the
+    part alone, and the largest anvil radius (mm, ANVIL_R) round the sleeve that meets no part material on the counter
+    side within 15 mm of the seat plane."""
+    rows = []
+    for s in screws:
+        o = s["out"] / np.linalg.norm(s["out"])
+        u = np.cross(o, [1, 0, 0]) if abs(o[0]) < 0.9 else np.cross(o, [0, 1, 0]); u /= np.linalg.norm(u)
+        v = np.cross(o, u)
+        ring = lambda r, n=12: [r * (np.cos(t) * u + np.sin(t) * v) for t in np.linspace(0, 2 * np.pi, n, endpoint=False)]
+        start = s["p"] + (s["t"] + 0.3) * o
+        ts = np.arange(0.0, reach + 0.01, 0.5)
+        pts = np.array([start + t * o + q for t in ts for q in [np.zeros(3)] + ring(PRESS_TIP_R)])
+        blocked = (f_part(pts) < 0).reshape(len(ts), -1).any(1)
+        free = float(ts[np.argmax(blocked)]) if blocked.any() else reach
+        anvil = 0.0
+        for r in np.arange(ANVIL_R[0], ANVIL_R[1] + 0.01, 0.5):
+            disc = [q for rr in np.arange(SLEEVE[s["thread"]][0] + 0.3, max(r, SLEEVE[s["thread"]][0] + 0.3) + 0.01, 0.5)
+                    for q in ring(rr, 24)]
+            P_ = np.array([s["p"] - t * o + q for t in np.arange(0.3, 15.0, 0.5) for q in disc])
+            if (f_part(P_) < 0).any():
+                break
+            anvil = float(r)
+        rows.append(dict(id=s["id"], press_path_mm=round(free, 1), anvil_r_mm=anvil))
+    return rows
+
+
+def print_direction(mesh):
+    """The build direction (one of +-x, +-y, +-z) that leaves the least area needing support: down-facing facets
+    steeper than OVERHANG_DEG from vertical, not on the bed (within 0.3 mm of the lowest point). mm2 per direction."""
+    n, a, c = mesh.face_normals, mesh.area_faces, mesh.triangles_center
+    lim = -np.sin(np.radians(OVERHANG_DEG))
+    out = {}
+    for name, d in (("+x", (1, 0, 0)), ("-x", (-1, 0, 0)), ("+y", (0, 1, 0)), ("-y", (0, -1, 0)), ("+z", (0, 0, 1)), ("-z", (0, 0, -1))):
+        d = np.asarray(d, float)
+        h = c @ d
+        need = (n @ d < lim) & (h > h.min() + 0.3)
+        out[name] = round(float(a[need].sum()), 0)
+    best = min(out, key=out.get)
+    return dict(best_up=best, support_mm2=out[best], by_up_mm2=out)
+
+
 def standing_step_intrusion(f_part, acts):
     """Largest sampled intrusion into the print at each actuator member's STEP mesh vertices, in mm."""
     return {a.name: {g: round(max(0.0, -float(f_part(m.vertices).min())), 2)
@@ -468,7 +516,8 @@ def build(option, h=0.4):
     rep = dict(option=option, pair=PAIRS[option[0]][2], name=NAMES[option],
                mass_g={k: round(vol * d, 1) for k, d in DENSITY.items()}, volume_cm3=round(vol, 2),
                bodies=len(bodies), widths=widths(mesh, acts), outside_hull=outside_hull(mesh, acts), clearance=clearance(mesh, acts, motion),
-               screws=driver_paths(f, acts, P.screws), standing_step_intrusion_mm=standing_step_intrusion(f, acts))
+               screws=driver_paths(f, acts, P.screws), standing_step_intrusion_mm=standing_step_intrusion(f, acts),
+               press=press_paths(f, P.screws), print=print_direction(mesh))
     if any(s["thread"] == "M4" for s in P.screws):
         rep["note"] = NOTE_M4
     P.fem = fem

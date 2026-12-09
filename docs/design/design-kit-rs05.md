@@ -268,6 +268,24 @@ good and approved"; E1 the same day):
   its B parts carried a back cheek that no longer reached the skirt once seated on the lugs; the tables above are the
   corrected rerun, and the ranking of every pair is unchanged.
 
+Print and press of the approved patterns (`patterns.json` `print`, `press`). Build direction: the one of +-x, +-y, +-z
+that leaves the least down-facing area steeper than PAHT-CF's 70 deg overhang limit off the bed (supports are allowed,
+owner 2026-11-30). Each sleeve is pressed before assembly from its head face with the 4.5-5 mm flat heated tip, the
+seat face on a flat anvil: the tip's free straight path along the axis (up to 40 mm) and the largest anvil radius that
+meets no part material within 15 mm on the counter side (3-8 mm tried):
+
+| Pattern | Build up | Support area, mm2 (best / worst direction) | Sleeves | Press path, mm (min) | Anvil radius, mm (min) |
+|---|---|---|---|---|---|
+| A2 | -z | 955 / 4485 | 10 | 40.0 | 4.5 |
+| B1 | -z | 752 / 2004 | 8 | 40.0 | 3.5 |
+| C1 | +z | 143 / 1288 | 14 | 40.0 | 8.0 |
+| D4 | +z | 1092 / 2930 | 8 | 40.0 | 4.5 |
+| E1 | +z | 140 / 1317 | 14 | 40.0 | 8.0 |
+
+B1's two back-cheek M2 sleeves have the smallest land (anvil r 3.5 mm round a 3.0 mm sleeve: the skirt runs up close
+behind the cheek); every other sleeve takes a 4.5 mm or larger anvil. The FEM's layer normal (x) is not each part's
+best build direction; the body rebuild's design checks take the print direction per part.
+
 ### P1 Flush cap (shell-connector merge)
 
 Where a link's grip on the RS05 meets the shell surface, the grip is the shell. The flange plate (driven side) or the
@@ -298,8 +316,8 @@ the pelvis, shoulder pitch inside the chest).
 
 ## 5. Open questions
 
-- Print orientation, support removal and press-tool access on the approved forms are not measured yet (the FEM
-  assumes layers normal to x); they come with the body rebuild's design checks.
+- Support removal is not measured (only the support area), and the FEM assumes layers normal to x rather than each
+  part's build direction; both come with the body rebuild's design checks.
 - The RS05 output bearing's moment rating (a one-sided driven link puts the whole side-fall moment through it).
 - The test pieces clamp the link end. In the body the next joint and its connector set that boundary, so check
   candidates with the body FEM once the RS05 parts carry sleeve companions and FEM setups.
