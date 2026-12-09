@@ -192,7 +192,6 @@ parts:
   - L_ankle_pitch_horn_M3x6_0
   - L_ankle_pitch_horn_M3x6_1
   - L_ankle_pitch_horn_M3x6_2
-  - L_ankle_pitch_horn_M3x6_3
   - L_ankle_pitch_idler_M3x6_0
   - L_ankle_pitch_idler_M3x6_1
   - L_ankle_pitch_idler_M3x6_2
@@ -204,7 +203,6 @@ parts:
   - R_ankle_pitch_horn_M3x6_0
   - R_ankle_pitch_horn_M3x6_1
   - R_ankle_pitch_horn_M3x6_2
-  - R_ankle_pitch_horn_M3x6_3
   - R_ankle_pitch_idler_M3x6_0
   - R_ankle_pitch_idler_M3x6_1
   - R_ankle_pitch_idler_M3x6_2
@@ -213,7 +211,7 @@ parts:
   line: hw:M3-x-6-ISO-7380-1
   name: M3 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 24
+  quantity: 22
   spec:
     kind: screw
     thread: M3
@@ -676,13 +674,13 @@ assembly:
     - R_ankle_pitch_horn_M3x6_0
     - R_ankle_pitch_horn_M3x6_1
     - R_ankle_pitch_horn_M3x6_2
-    - R_ankle_pitch_horn_M3x6_3
     direction: screw axis
     subassembly: right_leg
     after:
     - right_leg:p036
     status: seeded
-    derived: 4 screw(s) whose joined parts are all placed after R_ankle_coupler_combined; driver path vs placed parts
+    derived: '3 screw(s) whose joined parts are all placed after R_ankle_coupler_combined; driver path vs placed parts (the fourth horn
+      hole, R ST3025.horn+z.3, lies in the hub channel and stays empty; owner 2026-12-09)'
   - id: right_leg:ankle-idler-M3x6
     screw:
     - R_ankle_pitch_idler_M3x6_0
@@ -700,13 +698,13 @@ assembly:
     - L_ankle_pitch_horn_M3x6_0
     - L_ankle_pitch_horn_M3x6_1
     - L_ankle_pitch_horn_M3x6_2
-    - L_ankle_pitch_horn_M3x6_3
     direction: screw axis
     subassembly: left_leg
     after:
     - left_leg:p036
     status: seeded
-    derived: 4 screw(s) whose joined parts are all placed after L_ankle_coupler_combined; driver path vs placed parts
+    derived: '3 screw(s) whose joined parts are all placed after L_ankle_coupler_combined; driver path vs placed parts (mirror of
+      right_leg:ankle-horn-M3x6: the horn hole in the hub channel stays empty)'
   - id: left_leg:ankle-idler-M3x6
     screw:
     - L_ankle_pitch_idler_M3x6_0
