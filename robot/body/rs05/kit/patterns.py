@@ -32,9 +32,9 @@ REPORT = HERE / "patterns.json"
 DENSITY = {"PAHT-CF": 1.06, "PETG-CF": 1.25}          # g/cm3, robot/body/checks/data/materials.json
 
 # fasteners: sleeve (outer r, bore r), head (r, height) of a button head (ISO 7380; M2 as DIN 912)
-SLEEVE = {"M2": (1.5, 1.05), "M3": (2.25, 1.55), "M4": (2.75, 2.05)}
+SLEEVE = {"M2": (1.5, 1.05), "M3": (2.25, 1.55), "M4": (3.0, 2.05)}   # M4: 4.1 x 6 x 4.5, shop_sleeves.json
 HEAD = {"M2": (1.9, 2.0), "M3": (2.85, 1.65), "M4": (3.8, 2.2)}
-NOTE_M4 = "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
+NOTE_M4 = "M4 sleeves 304 A2 4.1 x 6 x 4.5 mm (shop_sleeves.json: eBay.de 358802415154, confirmed 2026-12-09)"
 PLATE = 4.0         # grip plates on a face (mm), the kit's 4 mm
 HUB_T = 4.5         # driven hub on the RS05 flange
 SKIRT_T = 2.4       # skirt wall (thigh shell 2.1, a little more as it carries the grip)
@@ -492,13 +492,81 @@ def pair_G(option):
         (np.array([60, -30, 336]), np.array([124, 40, 394])), fem
 
 
+def pair_H(option):
+    """H: hip-yaw STS3250 horn (axis vertical, horn down, face z 275) to the hip-pitch RS05 case (axis x through y 2,
+    z 226, back face x 22 medial): pair D's terminals and orientation at hip spacing (D4 is the starting pattern,
+    design-kit-rs05.md section 4). The part turns with hip yaw under the pelvis battery cradle, so it stays under the
+    cradle's floor seen from the yaw link (rig.yaw_floor) less RUN; lateral of the drum's face it leaves the room to the
+    C plate (x 67.5).
+
+      H1  D4 twin blades: a round horn collar, two flat x-z blades in front of and behind the horn screws down onto a
+          skirt over the drum's top and the medial back disc
+      H2  H1 + a medial web joining the blades beside the horn screws (a channel open laterally)
+    """
+    Y, H = rig.hip_yaw(), rig.hip_pitch()
+    P = Part()
+    c_h, o_h = servo_arm(P, Y, "horn", r=15.0, t=PLATE)                 # collar z 271-275 about (59, 2)
+    up = np.array([0, 0, 1.0])
+    back_disc(P, H, r=26.0)                                           # medial back face, x 18-22
+    a0, a1 = sector_of(H, up, 105.0)
+    skirt(P, H, a0, a1, H.G["back"] - PLATE + 1.0, H.G["face"] - 1.5, k=3.0)
+    # blades 4 mm thick, their inner faces 0.65 mm outside the horn screws' head spot faces (y 2 -+ 10.35)
+    for y0 in (-9.0, 17.0):        # the plate runs from y0 toward -y (u x v = -y): y -13..-9 and 13..17
+        P.add(S.plate([0.0, y0, 0.0], [1, 0, 0], [0, 0, 1], [(59.0, 269.0, 7.0), (42.0, 236.0, 20.0)], 0.0, 4.0, e=1.2),
+              k=3.0)
+    if option == "H2":     # a medial web across the blades (x 41-45), beside the horn screw at x 52
+        P.add(S.rbox([43.0, 2.0, 258.0], np.eye(3), [2.0, 15.0, 13.0], e=1.2), k=3.0)
+    rs, zf = rig.yaw_floor()
+    P.reliefs.append(S.half(c_h, o_h))                                # nothing above the horn face
+    P.reliefs.append(S.disc(H.ax(0), H.a, H.G["r"] + GAP, H.G["back"], H.G["face"] + 0.6, e=0.0))
+    P.reliefs.append(lambda Q: np.interp(np.hypot(Q[:, 0] - 59.0, Q[:, 1] - 2.0), rs, zf) - RUN - Q[:, 2])
+    P.reliefs.append(S.half([66.0, 0, 0], [-1, 0, 0]))               # nothing lateral of the drum face (the C plate turns there)
+    fem = dict(support=("hip_yaw", None), load=("hip_pitch", None), origin=H.ax(0.5 * (H.G["face"] + H.G["back"])), axis=H.a)
+    return P, [Y, H], dict(moving=[(Y, "case", ("yaw", Y.ax(0), np.array([0, 0, 1.0]), -40, 40))], static=[H]), \
+        (np.array([10, -30, 196]), np.array([80, 34, 282])), fem
+
+
+def pair_I(option):
+    """I: elbow RS05 output (medial, face x 117) to the forearm's wrist-side column (the selected body's
+    R_forearm_elbow_to_wrist_combined below z 204, raised 12 mm with the shoulder: x 123-145, y -11 to 10 at its top). The
+    driven link takes the hub and leaves in the sector the case's link leaves free (below the drum); the part ends on a
+    stub of the column's top section (z 196-206), the seam where the body joins it to the kept column.
+
+      I1  channel: a plate in the hub's medial slab from the hub to under the drum, its outline below the elbow axis turned
+          laterally as a 2.5 mm rim (A2's form) that runs under the drum into the column
+      I2  L: the same plate and a flat 4 mm floor under the drum into the column (the earlier builder's form, a reference)
+    """
+    E = rig.elbow()
+    P = Part()
+    hub(P, E, r=17.0)
+    xf = float(E.ax(E.G["face"])[0])                                 # 117
+    xs = (xf - RUN - PLATE, xf - RUN)                                 # 111.5-115.5
+    side = S.slab([xs[0], 0, 0], [1, 0, 0], 0.0, PLATE)
+    # the outline in the (y, z) plane, a prism along x: the hub circle and a circle as wide as the column's top
+    outline = S.hull2d([0, 0, 0], [0, 1.0, 0], [0, 0, 1.0], [(-3.0, 231.8, 17.0), (-0.8, 199.0, 10.5)])
+    P.add(S.inter(outline, side, k=2.0), k=3.0)
+    P.add(S.rbox([134.0, -0.8, 201.0], np.eye(3), [11.0, 10.5, 5.0], e=1.5), k=4.0)    # the column's top section
+    if option == "I1":
+        rim = S.inter(S.shell_of(outline, 2.5), S.slab([xs[0], 0, 0], [1, 0, 0], 0.0, 22.0), k=2.0)
+        P.add(S.inter(rim, S.half(E.ax(0), [0, 0, 1]), k=6.0), k=3.0)   # below the elbow axis only (the case turns above)
+    else:
+        P.add(S.rbox([0.5 * (xs[0] + 134.0), -1.0, 205.0], np.eye(3), [0.5 * (134.0 - xs[0]), 10.0, 2.0], e=1.2), k=3.0)
+    P.reliefs.append(hub_relief(E))
+    P.reliefs.append(S.half([0, 0, 196.0], [0, 0, 1]))               # below the seam to the kept column
+    fem = dict(support=("elbow", "output"), load=("forearm", None), origin=np.array([134.0, -0.8, 196.0]), axis=E.a,
+               load_seat=[dict(axis=2, plane=196.0, lo=(110.0, -30.0, 196.0), hi=(150.0, 30.0, 196.0))])
+    return P, [E], dict(moving=[(E, "case", "spin")], static=[]), (np.array([104, -30, 190]), np.array([150, 24, 256])), fem
+
+
 PAIRS = {"A": (pair_A, ("A1", "A2", "A3"), "knee RS05 output -> ankle RS05 case (shin)"),
          "B": (pair_B, ("B1", "B2", "B3"), "hip-roll STS3250 case -> knee RS05 case (thigh)"),
          "C": (pair_C, ("C1", "C2"), "hip-pitch RS05 output -> hip-roll STS3250 horn + idler"),
          "D": (pair_D, ("D1", "D2", "D3", "D4"), "shoulder-yaw STS3250 horn -> elbow RS05 case (upper arm)"),
          "E": (pair_E, ("E1", "E2"), "ankle RS05 output -> foot-roll C047 horn + idler"),
          "F": (pair_F, ("F1", "F2", "F3", "F4", "F5"), "shoulder-pitch RS05 case -> torso (chassis tray)"),
-         "G": (pair_G, ("G1", "G2"), "shoulder-pitch RS05 output -> shoulder-roll STS3250 horn + idler")}
+         "G": (pair_G, ("G1", "G2"), "shoulder-pitch RS05 output -> shoulder-roll STS3250 horn + idler"),
+         "H": (pair_H, ("H1", "H2"), "hip-yaw STS3250 horn -> hip-pitch RS05 case (D at hip spacing)"),
+         "I": (pair_I, ("I1", "I2"), "elbow RS05 output -> forearm column")}
 NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium channel: A1 + a rim, rounded shoulders",
          "A3": "crossing web to a medial ankle cup (ankle output lateral)", "B1": "cradle cup: medial back disc + top skirt + roll-case cheeks",
          "B2": "cradle socket: B1 + lateral horseshoe collar", "B3": "B1 with 6 mm roll-case cheeks", "C1": "lateral Y plate: tangent hull of hub and two ears",
@@ -513,7 +581,11 @@ NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium
          "F4": "F1 on four chassis inserts (second pair at x 24)",
          "F5": "F4's grip printed as part of the chassis (no separate part, no inserts)",
          "G1": "Y plate in the hub's slab: tangent hull of hub and two ears (C1's form)",
-         "G2": "wishbone: two straight bars from the hub to the ears (C2's form)"}
+         "G2": "wishbone: two straight bars from the hub to the ears (C2's form)",
+         "H1": "D4 twin blades at the hip: horn collar, two x-z blades onto a top skirt + medial back disc",
+         "H2": "H1 + a medial web across the blades (a channel)",
+         "I1": "channel: hub plate in the medial slab, its lower outline turned laterally as a rim into the column",
+         "I2": "L: hub plate + a flat floor under the drum into the column (reference)"}
 
 
 # ---------------------------------------------------------------------------------------------- measurements

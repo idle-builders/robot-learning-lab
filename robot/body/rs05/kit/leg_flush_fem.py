@@ -53,7 +53,7 @@ sys.path.insert(0, str(ROOT / "robot/body"))
 sys.path.insert(0, str(ROOT / "robot/body/checks"))
 sys.path.insert(0, str(HERE.parent))
 os.environ.setdefault("APE0_LEG_FLUSH", "1")
-import rs05_body as B  # noqa: E402
+import rs05_cheek_body as B  # noqa: E402
 from design_kit import connector as KC  # noqa: E402
 from design_kit import shell as KS  # noqa: E402
 

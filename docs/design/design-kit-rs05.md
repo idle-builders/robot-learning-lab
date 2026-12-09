@@ -384,6 +384,32 @@ C with the idler free about the roll axis and 4.9 N m roll stall torque.
   4 mm stack, fit the hub before the roll servo, and check the assembled shoulder through pitch and roll with the
   rebuilt torso and shells in place.
 
+### Round 3 in the body rebuild (2026-12-09, T-rkrjfg)
+
+Two links of the RS05 body had no approved pattern: the hip yaw to hip pitch link (pair D's terminals at hip spacing,
+D4 named as its starting pattern) and the forearm on the elbow output (the RS05 elbow that D4 grips). Both are kit
+pairs now (`patterns.py` pair_H, pair_I), measured and FEM-ranked as the others (round 1 loads; H held on the yaw horn
+bores and loaded on the drum's back-face bores; I held on the elbow output bores and loaded through its bonded seam to
+the kept forearm column at z 196). H turns with hip yaw under the pelvis battery cradle: it stays under the cradle's
+floor seen from the yaw link (`rig.yaw_floor`, every angle) less 1.5 mm, and medial of the hip drum's face (x 66).
+
+| Option | Pattern | Mass, PAHT-CF / PETG-CF g | Beyond the actuators along x, medial / lateral mm | Clearance, mm | Shortest driver path, mm | stall | landing | side fall | knock | side-fall displacement, mm |
+|---|---|---|---|---|---|---|---|---|---|---|
+| H1 | D4 twin blades at the hip: horn collar r 15, blades at y -13..-9 / 13..17 onto a top skirt + medial back disc | 25.5 / 30.1 | 4.3 / 0.0 | yaw case 3.0 over +-40 deg | 20.5 (yaw horn screws) | 5.01 | 4.12 | 3.76 | 10.03 | 2.7 |
+| H2 | H1 + a medial web across the blades (x 41-45) | 27.3 / 32.2 | 4.3 / 0.0 | yaw case 3.0 | 20.5 | 5.68 | 4.87 | 5.43 | 12.77 | 1.5 |
+| I1 | channel: plate in the hub's medial slab, its outline below the elbow axis turned laterally as a 2.5 mm rim into the column | 12.6 / 14.9 | 3.3 / 0.0 | elbow case 1.46 | 80 | 9.49 | 2.66 | 3.27 | 13.99 | 1.9 |
+| I2 | L: the same plate and a flat 4 mm floor under the drum (the earlier builder's form) | 12.1 / 14.3 | 3.3 / 0.0 | elbow case 1.46 | 80 | 7.05 | 2.26 | 2.84 | 10.86 | 2.3 |
+
+- **H2, the FEM's pick.** The web closes the blades into a channel: the worst case rises from 3.76 (side fall) to 4.87
+  (landing) and the side-fall deflection halves, for 1.8 g. The four yaw-horn screws have 20.5-21 mm of straight path
+  below their heads before the skirt over the drum: a 2.5 mm L-key's short arm (18-20 mm, as at D4's yaw horn).
+- **I1, the FEM's pick.** The rim turns the plate into a channel under the drum (landing 2.66 against 2.26, side fall
+  3.27 against 2.84) at 0.5 g more. The weakest case is the landing, as a fall onto the hands.
+- **M4 output sleeve (both rounds' open item).** A shop sells it: 304 A2, 4.1 x 6 x 4.5 mm (eBay.de 358802415154, the
+  seller of the M2 sleeves, read from the live page 2026-12-09; `shop_sleeves.json`). Nothing narrower than OD 6 with a
+  4.1-4.2 bore was found. Every kit part's M4 seats are cut for it now (radius 3.0); the FEM rows above and of rounds 1
+  and 2 were solved with the 5.5 mm seats.
+
 ### P1 Flush cap (shell-connector merge)
 
 Where a link's grip on the RS05 meets the shell surface, the grip is the shell. The flange plate (driven side) or the

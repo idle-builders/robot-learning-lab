@@ -1,5 +1,5 @@
 """Elbow fit of round motors: the arm's outer width (x) and depth (y) around the elbow axis on each variant manifest of
-robot/body/rs05/rs05_body.py (APE0_ELBOW_MOTOR=...), against today's arm (the selected body, raised with the shoulder),
+robot/body/rs05/rs05_cheek_body.py (APE0_ELBOW_MOTOR=...), against today's arm (the selected body, raised with the shoulder),
 and side-by-side renders of the right arm.
 
 Per manifest: the convex outline of every right-arm part at the elbow (covers, motor, connectors) in horizontal sections at the

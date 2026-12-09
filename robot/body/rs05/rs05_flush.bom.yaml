@@ -1,4 +1,4 @@
-# APE0 body definition for robot/body/rs05/rs05_body.py run with the slim RS05 elbow and the flush RS05 leg caps (schema
+# APE0 body definition for robot/body/rs05/rs05_cheek_body.py run with the slim RS05 elbow and the flush RS05 leg caps (schema
 # robot/body/bom/schema.json). A design study beside ape0-rs05-elbow-slim, not the selected body: the knee and the ankle
 # take pattern P1 of docs/design/design-kit-rs05.md (APE0_LEG_FLUSH in the builder). It declares no parts, for the reason
 # in rs05_body.bom.yaml.
@@ -15,7 +15,7 @@ generators:
   - APE0_LEG_FLUSH=1
   - .venv/bin/python
   - -B
-  - robot/body/rs05/rs05_body.py
+  - robot/body/rs05/rs05_cheek_body.py
   - build
   - --out
   - artifacts/robot/body/rs05-flush

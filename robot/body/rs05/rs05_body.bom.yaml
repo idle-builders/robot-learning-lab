@@ -1,12 +1,13 @@
 # APE0 body definition for robot/body/rs05/rs05_body.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
 # A design study, not the selected body: the generator reads the selected body manifest and writes a separate variant manifest
-# with RobStride RS05 drums at hip pitch, knee, ankle pitch and shoulder pitch (robot/actuators/rs05-fit, research
-# docs/research/mechanical-design.md section 15). It declares no parts: part entries apply to every manifest, so RS05 lines
-# here would read as entries matching nothing on the selected body. Its new parts show as undefined in this study's own
-# record; their BOM lines are listed in the study text below until the owner picks the RS05 body.
+# with RobStride RS05 drums at hip pitch, knee, ankle pitch, shoulder pitch and elbow, every connector a pattern of the
+# RS05 design kit (docs/design/design-kit-rs05.md section 4, robot/body/rs05/kit; rebuilt 2026-12-09, T-rkrjfg). It declares
+# no parts: part entries apply to every manifest, so RS05 lines here would read as entries matching nothing on the
+# selected body. Its new parts show as undefined in this study's own record; their BOM lines are listed in the study text
+# below until the owner picks the RS05 body.
 schema: cove50-body-definition/1
 definition: rs05-body
-owner: RS05 fit study session (2026-12-05)
+owner: RS05 body rebuild session (2026-12-09, T-rkrjfg)
 doc: RS05 body study; generator and dashboard study only.
 generators:
 - id: rs05-body
@@ -18,7 +19,12 @@ generators:
   inputs:
   - artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json
   - robot/actuators/interfaces/candidate-parts.json
+  - robot/actuators/interfaces/standard-parts.json
   - artifacts/robot/actuators/interfaces/sources/RobStride_RS05-20261109.stp
+  - robot/body/rs05/kit/patterns.py
+  - robot/body/rs05/kit/rig.py
+  - robot/body/rs05/kit/sdf.py
+  - robot/body/rs05/rs05_cheek_body.py
   outputs:
   - artifacts/robot/body/rs05/assembly-parts-rs05.json
   - artifacts/robot/body/rs05/parts

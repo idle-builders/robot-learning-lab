@@ -1599,5 +1599,297 @@
   "worst_case": "landing",
   "worst_p99_strength_ratio": 5.95,
   "seconds": 18
+ },
+ "H1": {
+  "option": "H1",
+  "name": "D4 twin blades at the hip: horn collar, two x-z blades onto a top skirt + medial back disc",
+  "pitch_mm": 0.5,
+  "voxel_volume_mm3": 24124.0,
+  "separate_bodies_left_out_mm3": [],
+  "nodes": 231704,
+  "tets": 1157952,
+  "support": "hip_yaw bores (4 screws, 1053 nodes)",
+  "load": "hip_pitch bores (4 screws, 1296 nodes)",
+  "origin_mm": [
+   44.0,
+   2.0,
+   226.0
+  ],
+  "cases": {
+   "stall": {
+    "p99_strength_ratio": 5.01,
+    "p99_layer_ratio": 10.57,
+    "p99_vm_MPa": 17.573,
+    "peak_vm_MPa": 82.99,
+    "max_displacement_mm": 2.2151,
+    "peak_vm_location_mm": [
+     57.4,
+     11.2,
+     271.1
+    ],
+    "PETG-CF_p99_strength_ratio_est": 3.36
+   },
+   "landing": {
+    "p99_strength_ratio": 4.12,
+    "p99_layer_ratio": 10.46,
+    "p99_vm_MPa": 21.346,
+    "peak_vm_MPa": 115.37,
+    "max_displacement_mm": 2.6661,
+    "peak_vm_location_mm": [
+     57.4,
+     11.2,
+     271.1
+    ],
+    "PETG-CF_p99_strength_ratio_est": 2.76
+   },
+   "fall_side": {
+    "p99_strength_ratio": 3.76,
+    "p99_layer_ratio": 14.23,
+    "p99_vm_MPa": 23.374,
+    "peak_vm_MPa": 108.04,
+    "max_displacement_mm": 2.6731,
+    "peak_vm_location_mm": [
+     60.8,
+     -7.1,
+     271.1
+    ],
+    "PETG-CF_p99_strength_ratio_est": 2.52
+   },
+   "knock_fore": {
+    "p99_strength_ratio": 10.03,
+    "p99_layer_ratio": 28.14,
+    "p99_vm_MPa": 8.771,
+    "peak_vm_MPa": 44.97,
+    "max_displacement_mm": 0.9948,
+    "peak_vm_location_mm": [
+     57.4,
+     11.2,
+     271.1
+    ],
+    "PETG-CF_p99_strength_ratio_est": 6.72
+   }
+  },
+  "worst_case": "fall_side",
+  "worst_p99_strength_ratio": 3.76,
+  "seconds": 74
+ },
+ "H2": {
+  "option": "H2",
+  "name": "H1 + a medial web across the blades (a channel)",
+  "pitch_mm": 0.5,
+  "voxel_volume_mm3": 25762.0,
+  "separate_bodies_left_out_mm3": [],
+  "nodes": 246469,
+  "tets": 1236588,
+  "support": "hip_yaw bores (4 screws, 1053 nodes)",
+  "load": "hip_pitch bores (4 screws, 1296 nodes)",
+  "origin_mm": [
+   44.0,
+   2.0,
+   226.0
+  ],
+  "cases": {
+   "stall": {
+    "p99_strength_ratio": 5.68,
+    "p99_layer_ratio": 12.57,
+    "p99_vm_MPa": 15.48,
+    "peak_vm_MPa": 79.75,
+    "max_displacement_mm": 1.8062,
+    "peak_vm_location_mm": [
+     57.4,
+     11.2,
+     271.1
+    ],
+    "PETG-CF_p99_strength_ratio_est": 3.81
+   },
+   "landing": {
+    "p99_strength_ratio": 4.87,
+    "p99_layer_ratio": 11.84,
+    "p99_vm_MPa": 18.056,
+    "peak_vm_MPa": 92.93,
+    "max_displacement_mm": 2.1403,
+    "peak_vm_location_mm": [
+     57.4,
+     11.2,
+     271.1
+    ],
+    "PETG-CF_p99_strength_ratio_est": 3.27
+   },
+   "fall_side": {
+    "p99_strength_ratio": 5.43,
+    "p99_layer_ratio": 18.18,
+    "p99_vm_MPa": 16.202,
+    "peak_vm_MPa": 83.74,
+    "max_displacement_mm": 1.4919,
+    "peak_vm_location_mm": [
+     49.8,
+     3.6,
+     274.9
+    ],
+    "PETG-CF_p99_strength_ratio_est": 3.64
+   },
+   "knock_fore": {
+    "p99_strength_ratio": 12.77,
+    "p99_layer_ratio": 30.73,
+    "p99_vm_MPa": 6.889,
+    "peak_vm_MPa": 38.86,
+    "max_displacement_mm": 0.7623,
+    "peak_vm_location_mm": [
+     57.4,
+     11.2,
+     271.1
+    ],
+    "PETG-CF_p99_strength_ratio_est": 8.56
+   }
+  },
+  "worst_case": "landing",
+  "worst_p99_strength_ratio": 4.87,
+  "seconds": 81
+ },
+ "I1": {
+  "option": "I1",
+  "name": "channel: hub plate in the medial slab, its lower outline turned laterally as a rim into the column",
+  "pitch_mm": 0.5,
+  "voxel_volume_mm3": 11860.0,
+  "separate_bodies_left_out_mm3": [],
+  "nodes": 110024,
+  "tets": 569268,
+  "support": "elbow bores (6 screws, 2751 nodes)",
+  "load": "forearm bores (0 screws, 2459 nodes) on the bonded seam",
+  "origin_mm": [
+   134.0,
+   -0.8,
+   196.0
+  ],
+  "cases": {
+   "stall": {
+    "p99_strength_ratio": 9.49,
+    "p99_layer_ratio": 42.23,
+    "p99_vm_MPa": 9.276,
+    "peak_vm_MPa": 21.47,
+    "max_displacement_mm": 0.0878,
+    "peak_vm_location_mm": [
+     111.8,
+     -11.4,
+     196.4
+    ],
+    "PETG-CF_p99_strength_ratio_est": 6.36
+   },
+   "landing": {
+    "p99_strength_ratio": 2.66,
+    "p99_layer_ratio": 19.31,
+    "p99_vm_MPa": 33.079,
+    "peak_vm_MPa": 126.35,
+    "max_displacement_mm": 2.2819,
+    "peak_vm_location_mm": [
+     115.6,
+     -14.6,
+     210.2
+    ],
+    "PETG-CF_p99_strength_ratio_est": 1.78
+   },
+   "fall_side": {
+    "p99_strength_ratio": 3.27,
+    "p99_layer_ratio": 23.78,
+    "p99_vm_MPa": 26.902,
+    "peak_vm_MPa": 129.68,
+    "max_displacement_mm": 1.8755,
+    "peak_vm_location_mm": [
+     115.4,
+     -2.4,
+     216.2
+    ],
+    "PETG-CF_p99_strength_ratio_est": 2.19
+   },
+   "knock_fore": {
+    "p99_strength_ratio": 13.99,
+    "p99_layer_ratio": 37.38,
+    "p99_vm_MPa": 6.289,
+    "peak_vm_MPa": 31.02,
+    "max_displacement_mm": 0.2774,
+    "peak_vm_location_mm": [
+     115.6,
+     -14.6,
+     210.2
+    ],
+    "PETG-CF_p99_strength_ratio_est": 9.38
+   }
+  },
+  "worst_case": "landing",
+  "worst_p99_strength_ratio": 2.66,
+  "seconds": 31
+ },
+ "I2": {
+  "option": "I2",
+  "name": "L: hub plate + a flat floor under the drum into the column (reference)",
+  "pitch_mm": 0.5,
+  "voxel_volume_mm3": 11418.0,
+  "separate_bodies_left_out_mm3": [],
+  "nodes": 105036,
+  "tets": 548046,
+  "support": "elbow bores (6 screws, 2760 nodes)",
+  "load": "forearm bores (0 screws, 2080 nodes) on the bonded seam",
+  "origin_mm": [
+   134.0,
+   -0.8,
+   196.0
+  ],
+  "cases": {
+   "stall": {
+    "p99_strength_ratio": 7.05,
+    "p99_layer_ratio": 41.49,
+    "p99_vm_MPa": 12.483,
+    "peak_vm_MPa": 31.0,
+    "max_displacement_mm": 0.1269,
+    "peak_vm_location_mm": [
+     114.4,
+     -10.9,
+     196.2
+    ],
+    "PETG-CF_p99_strength_ratio_est": 4.73
+   },
+   "landing": {
+    "p99_strength_ratio": 2.26,
+    "p99_layer_ratio": 14.79,
+    "p99_vm_MPa": 39.022,
+    "peak_vm_MPa": 135.09,
+    "max_displacement_mm": 2.8226,
+    "peak_vm_location_mm": [
+     115.4,
+     -2.4,
+     216.2
+    ],
+    "PETG-CF_p99_strength_ratio_est": 1.52
+   },
+   "fall_side": {
+    "p99_strength_ratio": 2.84,
+    "p99_layer_ratio": 19.76,
+    "p99_vm_MPa": 30.968,
+    "peak_vm_MPa": 144.31,
+    "max_displacement_mm": 2.2813,
+    "peak_vm_location_mm": [
+     115.4,
+     -2.4,
+     216.2
+    ],
+    "PETG-CF_p99_strength_ratio_est": 1.9
+   },
+   "knock_fore": {
+    "p99_strength_ratio": 10.86,
+    "p99_layer_ratio": 28.96,
+    "p99_vm_MPa": 8.103,
+    "peak_vm_MPa": 23.38,
+    "max_displacement_mm": 0.422,
+    "peak_vm_location_mm": [
+     112.6,
+     8.8,
+     222.9
+    ],
+    "PETG-CF_p99_strength_ratio_est": 7.28
+   }
+  },
+  "worst_case": "landing",
+  "worst_p99_strength_ratio": 2.26,
+  "seconds": 25
  }
 }

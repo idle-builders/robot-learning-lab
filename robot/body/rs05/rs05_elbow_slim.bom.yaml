@@ -1,4 +1,4 @@
-# APE0 body definition for robot/body/rs05/rs05_body.py run with the slim RS05 elbow (schema robot/body/bom/schema.json).
+# APE0 body definition for robot/body/rs05/rs05_cheek_body.py run with the slim RS05 elbow (schema robot/body/bom/schema.json).
 # A design study beside ape0-rs05-body, not the selected body: the same RS05 legs and shoulders, with a fifth RS05 at the
 # elbow in the slim layout (APE0_ELBOW_MOTOR / APE0_ELBOW_SLIM in the builder; research
 # docs/research/mechanical-design.md section 15). It declares no parts, for the reason in
@@ -15,7 +15,7 @@ generators:
   - APE0_ELBOW_SLIM=1
   - .venv/bin/python
   - -B
-  - robot/body/rs05/rs05_body.py
+  - robot/body/rs05/rs05_cheek_body.py
   - build
   - --out
   - artifacts/robot/body/rs05-elbow-slim

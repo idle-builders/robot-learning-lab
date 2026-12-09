@@ -2906,10 +2906,10 @@
   "pair": "shoulder-pitch RS05 output -> shoulder-roll STS3250 horn + idler",
   "name": "Y plate in the hub's slab: tangent hull of hub and two ears (C1's form)",
   "mass_g": {
-   "PAHT-CF": 9.4,
-   "PETG-CF": 11.0
+   "PAHT-CF": 9.2,
+   "PETG-CF": 10.9
   },
-  "volume_cm3": 8.83,
+  "volume_cm3": 8.71,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
@@ -2918,16 +2918,16 @@
   "outside_hull": {
    "p95_mm": 3.5,
    "max_mm": 5.3,
-   "area_out_pct": 26.8
+   "area_out_pct": 27.1
   },
   "clearance": {
    "shoulder_pitch": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.4
+    "min_mm": 1.42
    },
    "shoulder_roll": {
     "kind": "swept over its roll range -12.5..95 deg",
-    "min_mm": 0.36
+    "min_mm": 0.38
    }
   },
   "screws": [
@@ -3107,17 +3107,17 @@
   ],
   "print": {
    "best_up": "+z",
-   "support_mm2": 187.0,
+   "support_mm2": 189.0,
    "by_up_mm2": {
-    "+x": 696.0,
-    "-x": 818.0,
-    "+y": 1028.0,
-    "-y": 1021.0,
-    "+z": 187.0,
-    "-z": 241.0
+    "+x": 671.0,
+    "-x": 794.0,
+    "+y": 1029.0,
+    "-y": 1022.0,
+    "+z": 189.0,
+    "-z": 243.0
    }
   },
-  "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
+  "note": "M4 sleeves 304 A2 4.1 x 6 x 4.5 mm (shop_sleeves.json: eBay.de 358802415154, confirmed 2026-12-09)"
  },
  "G2": {
   "option": "G2",
@@ -3533,14 +3533,14 @@
    "lateral_mm": 0.0
   },
   "outside_hull": {
-   "p95_mm": 13.6,
+   "p95_mm": 13.4,
    "max_mm": 18.7,
-   "area_out_pct": 67.4
+   "area_out_pct": 67.6
   },
   "clearance": {
    "torso": {
     "kind": "static",
-    "min_mm": -0.29
+    "min_mm": -0.3
    }
   },
   "screws": [
@@ -3622,19 +3622,19 @@
   },
   "torso": {
    "combined__stage1_center_torso_spine_chassis": {
-    "min_mm": 0.04,
+    "min_mm": 0.01,
     "intrusion_mm": 0.3
    },
    "combined__stage1_center_torso_spine_chassis_steel_sleeves": {
-    "min_mm": 4.65,
+    "min_mm": 4.63,
     "intrusion_mm": 0.0
    },
    "combined__neck_root_cradle": {
-    "min_mm": 14.66,
+    "min_mm": 14.63,
     "intrusion_mm": 0.0
    },
    "combined__stage3_front_power_electronics_carrier": {
-    "min_mm": 0.63,
+    "min_mm": 0.36,
     "intrusion_mm": 0.0
    },
    "Power_supervisor_source_board": {
@@ -3642,11 +3642,11 @@
     "intrusion_mm": 0.0
    },
    "pelvis_core_front": {
-    "min_mm": 0.49,
+    "min_mm": 0.52,
     "intrusion_mm": 0.0
    },
    "pelvis_core_back": {
-    "min_mm": 0.4,
+    "min_mm": 0.38,
     "intrusion_mm": 0.0
    },
    "Honeycomb_Cell_04_Upper_Dorsal_R1": {
@@ -3654,17 +3654,535 @@
     "intrusion_mm": 0.0
    },
    "Honeycomb_Cell_05_Upper_Dorsal_R2": {
-    "min_mm": 3.32,
+    "min_mm": 3.33,
     "intrusion_mm": 0.0
    },
    "Honeycomb_Cell_07_Upper_Core_R": {
-    "min_mm": 6.12,
+    "min_mm": 6.13,
     "intrusion_mm": 0.0
    },
    "neck_yaw_XM335": {
-    "min_mm": 3.3,
+    "min_mm": 3.29,
     "intrusion_mm": 0.0
    }
   }
+ },
+ "H1": {
+  "option": "H1",
+  "pair": "hip-yaw STS3250 horn -> hip-pitch RS05 case (D at hip spacing)",
+  "name": "D4 twin blades at the hip: horn collar, two x-z blades onto a top skirt + medial back disc",
+  "mass_g": {
+   "PAHT-CF": 25.5,
+   "PETG-CF": 30.1
+  },
+  "volume_cm3": 24.07,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 4.3,
+   "lateral_mm": 0.0
+  },
+  "outside_hull": {
+   "p95_mm": 4.0,
+   "max_mm": 5.0,
+   "area_out_pct": 31.1
+  },
+  "clearance": {
+   "hip_pitch": {
+    "kind": "static",
+    "min_mm": -0.0
+   },
+   "hip_yaw": {
+    "kind": "swept over its yaw range -40..40 deg",
+    "min_mm": 3.0
+   }
+  },
+  "screws": [
+   {
+    "id": "STS3250.horn+y.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 20.5
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 21.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 21.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 20.5
+   },
+   {
+    "id": "RS05.case-z.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "standing_step_intrusion_mm": {
+   "hip_yaw": {
+    "case": 0.0,
+    "horn": 0.0,
+    "idler": 0.0,
+    "shaft": 0.0
+   },
+   "hip_pitch": {
+    "case": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "STS3250.horn+y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.0
+   }
+  ],
+  "print": {
+   "best_up": "-z",
+   "support_mm2": 943.0,
+   "by_up_mm2": {
+    "+x": 2014.0,
+    "-x": 1979.0,
+    "+y": 2176.0,
+    "-y": 2175.0,
+    "+z": 1308.0,
+    "-z": 943.0
+   }
+  }
+ },
+ "H2": {
+  "option": "H2",
+  "pair": "hip-yaw STS3250 horn -> hip-pitch RS05 case (D at hip spacing)",
+  "name": "H1 + a medial web across the blades (a channel)",
+  "mass_g": {
+   "PAHT-CF": 27.3,
+   "PETG-CF": 32.2
+  },
+  "volume_cm3": 25.73,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 4.3,
+   "lateral_mm": 0.0
+  },
+  "outside_hull": {
+   "p95_mm": 4.0,
+   "max_mm": 5.0,
+   "area_out_pct": 30.0
+  },
+  "clearance": {
+   "hip_pitch": {
+    "kind": "static",
+    "min_mm": -0.0
+   },
+   "hip_yaw": {
+    "kind": "swept over its yaw range -40..40 deg",
+    "min_mm": 3.0
+   }
+  },
+  "screws": [
+   {
+    "id": "STS3250.horn+y.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 20.5
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 21.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 21.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 20.5
+   },
+   {
+    "id": "RS05.case-z.1",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "standing_step_intrusion_mm": {
+   "hip_yaw": {
+    "case": 0.0,
+    "horn": 0.0,
+    "idler": 0.0,
+    "shaft": 0.0
+   },
+   "hip_pitch": {
+    "case": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "STS3250.horn+y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 4.0
+   }
+  ],
+  "print": {
+   "best_up": "-z",
+   "support_mm2": 928.0,
+   "by_up_mm2": {
+    "+x": 2330.0,
+    "-x": 2256.0,
+    "+y": 2104.0,
+    "-y": 2103.0,
+    "+z": 1207.0,
+    "-z": 928.0
+   }
+  }
+ },
+ "I1": {
+  "option": "I1",
+  "pair": "elbow RS05 output -> forearm column",
+  "name": "channel: hub plate in the medial slab, its lower outline turned laterally as a rim into the column",
+  "mass_g": {
+   "PAHT-CF": 12.6,
+   "PETG-CF": 14.9
+  },
+  "volume_cm3": 11.89,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 3.3,
+   "lateral_mm": 0.0
+  },
+  "outside_hull": {
+   "p95_mm": 13.3,
+   "max_mm": 15.1,
+   "area_out_pct": 78.6
+  },
+  "clearance": {
+   "elbow": {
+    "kind": "turns about its own axis (case)",
+    "min_mm": 1.46
+   }
+  },
+  "screws": [
+   {
+    "id": "RS05.horn+z.1",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "standing_step_intrusion_mm": {
+   "elbow": {
+    "case": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "RS05.horn+z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "+z",
+   "support_mm2": 466.0,
+   "by_up_mm2": {
+    "+x": 1266.0,
+    "-x": 1259.0,
+    "+y": 626.0,
+    "-y": 597.0,
+    "+z": 466.0,
+    "-z": 629.0
+   }
+  },
+  "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
+ },
+ "I2": {
+  "option": "I2",
+  "pair": "elbow RS05 output -> forearm column",
+  "name": "L: hub plate + a flat floor under the drum into the column (reference)",
+  "mass_g": {
+   "PAHT-CF": 12.1,
+   "PETG-CF": 14.3
+  },
+  "volume_cm3": 11.42,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 3.3,
+   "lateral_mm": 0.0
+  },
+  "outside_hull": {
+   "p95_mm": 13.2,
+   "max_mm": 14.9,
+   "area_out_pct": 76.8
+  },
+  "clearance": {
+   "elbow": {
+    "kind": "turns about its own axis (case)",
+    "min_mm": 1.46
+   }
+  },
+  "screws": [
+   {
+    "id": "RS05.horn+z.1",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "thread": "M4",
+    "part_mm": 4.5,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "standing_step_intrusion_mm": {
+   "elbow": {
+    "case": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "RS05.horn+z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.5",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.horn+z.6",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "-y",
+   "support_mm2": 331.0,
+   "by_up_mm2": {
+    "+x": 1146.0,
+    "-x": 1181.0,
+    "+y": 341.0,
+    "-y": 331.0,
+    "+z": 591.0,
+    "-z": 614.0
+   }
+  },
+  "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
  }
 }

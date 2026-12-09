@@ -14,6 +14,8 @@ is held on its screw bores (the sleeve walls), the driven side is a rigid load p
   C hip Y       held on the hip-pitch output's 6 M4 bores; load on the roll horn and idler bores (8 M3)
   D upper arm   held on the yaw horn's 4 M3 bores; load on the elbow drum's bores
   E ankle Y     held on the ankle output's 6 M4 bores; load on the foot-roll horn and idler bores (8 M3)
+  H hip yaw     held on the yaw horn's 4 M3 bores; load on the hip-pitch drum's back-face bores
+  I forearm     held on the elbow output's 6 M4 bores; load on the bonded seam to the kept forearm column (z 196)
 
 The C, E and G idlers can rotate about the roll axis, so the horn carries the roll torque.
 
@@ -171,6 +173,8 @@ def run(option, pitch):
             raise RuntimeError(f"{option}: missing horn or idler bore patch")
         release.append(dict(nodes=np.flatnonzero(idler), axis=fem["roll"][0], point=fem["origin"]))
         w_load = idler + horn
+    elif "load_seat" in fem:   # loaded through a face bonded to the part it joins (I: the kept forearm column)
+        w_load = FL.select_patch_weights(points, tri, on_faces(fem["load_seat"], 0.5 * pitch + 0.1))
     else:
         w_load = FL.select_patch_weights(points, tri, on_bores(lod, tol))
     if (w_load > 0).sum() < 10 or (w_sup > 0).sum() < 10:
@@ -191,7 +195,7 @@ def run(option, pitch):
                 nodes=int(len(mesh["points"])), tets=int(len(mesh["tet"])),
                 support=(f"bonded faces ({(w_sup > 0).sum()} nodes)" if "seat" in fem else
                          f"{fem['support'][0]} bores ({len(sup)} screws, {(w_sup > 0).sum()} nodes)"), load=f"{fem['load'][0]} bores ({len(lod)} screws, "
-                f"{(w_load > 0).sum()} nodes)", origin_mm=np.round(fem["origin"], 1).tolist(), cases=cases,
+                f"{(w_load > 0).sum()} nodes)" + (" on the bonded seam" if "load_seat" in fem else ""), origin_mm=np.round(fem["origin"], 1).tolist(), cases=cases,
                 worst_case=worst, worst_p99_strength_ratio=cases[worst]["p99_strength_ratio"], seconds=round(time.time() - t0))
 
 

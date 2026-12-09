@@ -3,7 +3,7 @@ actuator placed at its spacing in the RS05 body, with its screw terminals (robot
 an analytic envelope for clearance and driver-path measurements.
 
 Frames are the RS05 body's (right side): +x lateral, -y face side, +z up, mm. Joint positions are the RS05 body
-manifest's (artifacts/robot/body/rs05/assembly-parts-rs05.json, rs05_body.py). The shoulder mount also reads torso
+manifest (rs05_body.py places them the same way). The shoulder mount also reads torso
 meshes around the drum. Measurements only.
 """
 from __future__ import annotations
@@ -249,6 +249,43 @@ def foot_roll(turned=True):
     return Servo("foot_roll", R, O, model="ST3215")
 
 
+def hip_yaw():
+    """Hip-yaw STS3250 (the selected body's lower__R_yaw_servo_case_reference): output axis vertical through (x 59, y 2),
+    horn down with its face at z 275 (R_yaw_upper_horn_reference), the case lying medially from the axis."""
+    R = np.column_stack([(-1.0, 0, 0), (0, 0, -1.0), (0, -1.0, 0)])       # local x -> -x, y -> -z, z -> -y
+    return Servo("hip_yaw", R, (59.0, 2.0, 275.0 + 9.2))
+
+
+SOURCE = ROOT / "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json"   # the selected body
+
+
+def source_mesh(name):
+    """A part of the selected body as a mesh (mm, placement offset applied)."""
+    import trimesh
+    P = {p["name"]: p for p in json.loads(SOURCE.read_text())["parts"]}
+    path = ROOT / P[name]["mesh"]
+    if path.suffix == ".npz":
+        z = np.load(path)
+        m = trimesh.Trimesh(z["vertices"], z["faces"], process=False)
+    else:
+        m = trimesh.load(path, force="mesh")
+    if P[name].get("placement_offset_mm"):
+        m.apply_translation(P[name]["placement_offset_mm"])
+    return m
+
+
+def yaw_floor(axis_xy=(59.0, 2.0), dr=2.0):
+    """The pelvis battery cradle over the hip, seen from the hip yaw link: (r, z) of the cradle's lowest point within dr of
+    each radius r (mm, 0.5 mm steps) from the yaw axis, over every angle (the yaw range turns the link under most of
+    it). A part on the yaw link stays below this floor less RUN."""
+    from trimesh.sample import sample_surface
+    V = sample_surface(source_mesh("combined__stage2_lower_pelvis_battery_cradle"), 200000, seed=0)[0]
+    r = np.hypot(V[:, 0] - axis_xy[0], V[:, 1] - axis_xy[1])
+    rs = np.arange(0.0, 80.0, 0.5)
+    z = np.array([V[np.abs(r - q) <= dr, 2].min() if (np.abs(r - q) <= dr).any() else 1e3 for q in rs])
+    return rs, z
+
+
 # ---------------------------------------------------------------------------------------------- the shoulder (round 2)
 def shoulder_pitch(clock_deg=8.0):
     """Shoulder-pitch RS05 (rs05_body DRUMS shoulder_pitch): axis x through (y 9, z 364), output lateral at x 75.5, back
@@ -269,8 +306,42 @@ def shoulder_roll():
     return Servo("shoulder_roll", R, (106.0, 14.074, 372.0))
 
 
+def _drum_cut(m, name):
+    """A torso part of the selected body as the RS05 bodies cut it round the two shoulder drums (the earlier builder's
+    clear cut: the drum cylinder r 23 + 1.5 from 1.5 mm behind the back face to 4.5 mm past the output; the chest back
+    shell 0.3 mm). Read from the selected body so the kit does not depend on the RS05 body it feeds."""
+    import trimesh
+    pad = {"combined__stage1_center_torso_spine_chassis": 1.5, "combined__stage1_center_torso_spine_chassis_steel_sleeves": 1.5,
+           "combined__stage3_front_power_electronics_carrier": 1.5, "combined__neck_root_cradle": 1.5,
+           "pelvis_core_back": 0.3}.get(name)
+    if pad is None:
+        return m
+    import manifold3d as M3
+
+    def man(t):
+        t = trimesh.Trimesh(t.vertices, t.faces, process=True)
+        return M3.Manifold(M3.Mesh(vert_properties=np.asarray(t.vertices, np.float32), tri_verts=np.asarray(t.faces, np.uint32)))
+    res = man(m)
+    if res.is_empty():          # not a closed volume: cut by faces instead (triangles inside the cylinder dropped)
+        c = m.triangles_center
+        keep = np.ones(len(c), bool)
+        for sg in (1.0, -1.0):
+            inside = (np.hypot(c[:, 1] - 9.0, c[:, 2] - 364.0) < 23.0 + pad) & (sg * c[:, 0] > 31.5 - pad) & (sg * c[:, 0] < 78.5 + pad)
+            keep &= ~inside
+        m = m.copy()
+        m.update_faces(keep)
+        m.remove_unreferenced_vertices()
+        return m
+    for sg in (1.0, -1.0):
+        x0, x1 = sorted((sg * (31.5 - pad), sg * (75.5 + 3.0 + pad)))
+        res = res - man(trimesh.creation.cylinder(radius=23.0 + pad, segment=[[x0, 9.0, 364.0], [x1, 9.0, 364.0]], sections=96))
+    r = res.to_mesh()
+    return trimesh.Trimesh(np.asarray(r.vert_properties)[:, :3], np.asarray(r.tri_verts), process=False)
+
+
 class Torso:
-    """Torso obstacles and terminals from the RS05 body manifest, clipped around the shoulder.
+    """Torso obstacles and terminals from the selected body cut round the shoulder drums (_drum_cut), clipped around
+    the shoulder.
 
     Omit the shells for assembly access. For F5's assembly step, include both towers and omit the neck and cradle.
     The tray beside the drum's back face takes the F1–F4 heat-set inserts at z 347.5, 7 mm above the cells.
@@ -295,8 +366,6 @@ class Torso:
     def meshes(self):
         if not hasattr(self, "_m"):
             import trimesh
-            man = json.loads((ROOT / "artifacts/robot/body/rs05/assembly-parts-rs05.json").read_text())
-            P = {p["name"]: p for p in man["parts"]}
             out = {}
             lo, hi = self.BOX
             if self.before_neck:
@@ -304,12 +373,7 @@ class Torso:
             for n in self.MESHES:
                 if (not self.shells and n.startswith("pelvis_core")) or (self.before_neck and n == "combined__neck_root_cradle"):
                     continue
-                path = ROOT / P[n]["mesh"]
-                if path.suffix == ".npz":
-                    z = np.load(path)
-                    m = trimesh.Trimesh(z["vertices"], z["faces"], process=False)
-                else:
-                    m = trimesh.load(path, force="mesh")
+                m = _drum_cut(source_mesh(n), n)
                 c = m.triangles_center
                 m.update_faces(np.all((c > lo) & (c < hi), axis=1))
                 m.remove_unreferenced_vertices()
