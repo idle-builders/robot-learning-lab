@@ -22,10 +22,10 @@ Load cases (N, N mm, the body frame: x lateral, y back, z up), as leg_flush_fem.
   knock_fore   60 N along y
   roll_stall   4.9 N m on C (STS3250) and 1.9 N m on E (ST3215-C047), about the horn axis
 
-Material Bambu PAHT-CF solved (layers normal to x: each part prints on its x face); PETG-CF ratios are the PAHT-CF
-ratios times the strength ratio of the two (59 / 88 in plane), the stress field being nearly the same. Writes
-robot/body/rs05/kit/patterns-fem.json: p99 strength and layer ratios, the largest displacement and the load patch's
-mean displacement per case. Measurements only; nothing accepts or rejects.
+Material Bambu PAHT-CF solved with a common x layer normal for comparisons. The print study chooses the build
+direction separately by support area. PETG-CF strength ratios are estimated by scaling the PAHT-CF strength ratios
+by 59 / 88 (in-plane material strengths). Writes robot/body/rs05/kit/patterns-fem.json: p99 strength and layer ratios,
+stress and maximum displacement per case. Measurements only; nothing accepts or rejects.
 
     python3 infra/tools/memguard.py --timeout-s 5400 -- .venv/bin/python -B robot/body/rs05/kit/patterns_fem.py [--only A1 ...] [--pitch 0.5]
 """

@@ -177,9 +177,10 @@ plates whose outline is the tangent hull of a few circles, straight tapered bars
 axes, about 2 mm fillets where they meet (owner 2026-12-08: "simple calm parametric curves", no over-optimised shapes).
 Seats and sleeve bores are cut sharp. The roll-case cheeks clear the highest point of the STEP in their footprints and
 reach each screw land with a pad (below the print and press table).
-Renders: `.cache/work/rs05-kit/patterns/`
-(`sheet-A.png` .. `sheet-E.png`, `approved.png`, `best-<option>.png`); numbers: `patterns.json`, with each part's
-largest intrusion into the actuators' STEP meshes (0 for every option). Clearance is to the actuator envelopes (a
+Run `patterns.py` as shown in its header to recreate the 14 option renders and `sheet-A.png` through `sheet-E.png`
+in `.cache/work/rs05-kit/patterns/`. The builder writes the measurements to `patterns.json`. Maximum sampled intrusion
+at the standing STEP mesh vertices is 0.01 mm at the STS3250 case for B1–B3 and 0.00 mm elsewhere. Clearance is
+measured separately against the actuator envelopes (a
 seated face reads 0; a drum that turns against the part is measured outside its flange; the roll and yaw servos are
 swept over their ranges, and the 0.4 mm read on C and E is the static gap round the idler's centre boss, which turns
 about its own axis). Every screw has an 80 mm straight driver path along its axis except D's yaw-horn screws (38.5-40
@@ -257,14 +258,16 @@ good and approved"; E1 the same day):
   This moves the ankle-roll axis 25 mm medially in the body.
 - **F drum to torso** has no second actuator: the torso side is a frame, so it is drawn with the torso in the body
   rebuild (owner 2026-12-09), from B1's grip (back disc and top skirt) with a foot on the frame. The hip yaw to hip pitch
-  link (an STS3250 horn on the yaw axis to an RS05 case across it) is pair D, so D4 applies there.
+  link shares pair D's terminals and orientation. D4 is the starting pattern for fitting that link at hip spacing
+  during the body rebuild. The D4 measurements above are from the upper-arm rig.
 - **Rejected:** A1, A3 (one-sided plate, side fall), B2 (collar on the output side costs the hub's width), B3 (thicker
   cheeks not needed), C2 (round bars, roll stall), D1, D2, D3 (round legs, side fall), E2 (little gain once the C047 is
   turned).
 - The approved cups hold the drums by their back faces and leave the output side to the hub (section 3). The approved
   patterns extend 5.0-9.1 mm outside the actuators' hull. At the C and E plates the ears and arms account for the
   7.8 and 9.1 mm extensions.
-- The output's 6 x M4 have no sleeve in the shop list (`shop_sleeves.json`); drawn 5.5 x 4.1.
+- The six M4 sleeves at each RS05 output are drawn at Ø5.5 × Ø4.1 × 4.5 mm for the pattern study. The shop list
+  (`shop_sleeves.json`) has no M4 sleeve. Sourcing the output stack belongs to the body rebuild (T-rkrjfg).
 - The first FEM pass (before the T-sy4b26 Codex review) also loaded facets at the sleeve ends and locked the idler, and
   its B parts carried a back cheek that no longer reached the skirt once seated on the lugs; the tables above are the
   corrected rerun, and the ranking of every pair is unchanged.
