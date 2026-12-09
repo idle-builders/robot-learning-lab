@@ -338,13 +338,13 @@ roll axis, roll stall 4.9 N m):
 | G1 | 2.25 | 2.28 | 10.23 | 11.42 | 2.21 | 1.9 | roll stall 2.21 (1.48) |
 | G2 | 2.0 | 2.02 | 8.2 | 10.55 | 1.97 | 2.2 | roll stall 1.97 (1.32) |
 
-- **F: F4 is the FEM's pick.** In F1-F3 the peak sits at the two insert bores (35 mm from the drum centre): skirt
+- **F4, the FEM's pick among the separate brackets.** In F1-F3 the peak sits at the two insert bores (35 mm from the drum centre): skirt
   and collar add 0.1-0.3 for 2.5-6 g. A second pair of inserts 6 mm lateral doubles the worst case (3.87) and cuts the
   landing deflection from 1.9 to 0.6 mm at the same mass. F2 also runs 2.0 mm into the back chest shell where it curves
   in beside the drum (the shell would grow about 5 mm there), pushes G 4 mm outward past its collar, and one collar
   sleeve has no clear anvil.
-- **F5: the grip is the chassis (owner 2026-12-09 on F4: "F4 shouldn't exist that should directly mount to the core
-  piece").** F4's disc, web and foot printed as part of the chassis, held in the FEM on the faces it shares with the
+- **F5: the grip is the chassis, approved (owner 2026-12-09; on F4: "F4 shouldn't exist that should directly mount
+  to the core piece").** F4's disc, web and foot printed as part of the chassis, held in the FEM on the faces it shares with the
   tray and the tower: 6.4 at its worst (landing), 0.4 mm, against F4's 3.87 on four inserts; one part and four inserts
   fewer. The cost is assembly: the drum's back screws are driven in place, from the gap between the two shoulders,
   before the neck-root cradle and the neck go in (57.5 mm straight path to the other shoulder's grip). One back screw
@@ -354,11 +354,15 @@ roll axis, roll stall 4.9 N m):
   cradle off first.
 - **G: G1 is the FEM's pick**, the plate over the round bars as in C (roll stall 2.21 against 1.97). **Approved by the
   owner 2026-12-09** ("G1 makes sense").
+- **Rejected:** F1-F3 (two inserts carry the arm, skirt and collar add little; F2 also into the chest shell), F4 (a
+  separate bracket the chassis can be: owner), G2 (round bars, roll stall).
 - Print and press: F4 builds +z (124 mm2 support), sleeves 40 mm press path, anvil 3.0 mm at the x 24 inserts; G1
   builds +z (187 mm2), press 40 mm, anvil 8 mm.
-- F asks the chassis (body rebuild) for: four insert bosses on the tray, the old mount pad trimmed and its post removed,
-  the deck cut under the drum (the drum's bottom is 0.6 mm into it today). The chest shell's front mount boss beside
-  the drum (x 41-54, z 371-384) is cut off from the chassis by the drum's clear cut today; F does not carry it.
+- F5 asks the chassis (body rebuild) for: the grip itself (disc, web, foot on the tray), a 5 mm driver hole through
+  each tower at (y 22.6, z 350.4), the old mount pad trimmed and its post removed,
+  the deck cut under the drum (the drum's bottom is 0.6 mm into it today), and the assembly order: shoulder drums before
+  the neck-root cradle. The chest shell's front mount boss beside the drum (x 41-54, z 371-384) is cut off from the
+  chassis by the drum's clear cut today; F5 does not carry it.
 
 ### P1 Flush cap (shell-connector merge)
 
