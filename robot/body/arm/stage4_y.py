@@ -31,6 +31,8 @@ sys.path.insert(0, str(ROOT / "robot/body/arm"))
 sys.path.insert(0, str(ROOT / "robot/body/fastening"))
 import shoulder_clevis as SC  # noqa: E402
 from shoulder_clevis import KC, _bool, _round_each, largest  # noqa: E402
+sys.path.insert(0, str(ROOT / "robot/body/hand"))
+import drive_layout as DL  # noqa: E402  (the hand drive: line holes, redirect pin, main-line hole, servo ear shelves)
 
 OUT = ROOT / ".cache/work/stage4-y"
 
@@ -232,6 +234,13 @@ def build_stage4(report=None, Ts=None):
     # column (with pads) into the fork, the column-bar crease rounded
     body = KC.unify(largest(_bool("fuse", fork, [body])))
     body, left1 = _round_each(body, EDGE_R, ROOT_R, where=lambda m: m[2] > PAD_TOP_Z + 20.0, what="stage 4 column-bar crease")
+    # 3b. the hand servo's two ear shelves (DL.EAR_SHELVES) on the column's outer side, fused before the hollow is cut (what
+    # reaches into it goes), their free edges rounded
+    shelves = [KC.box(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]) for lo, hi in DL.EAR_SHELVES]
+    body = KC.unify(largest(_bool("fuse", body, shelves)))
+    in_shelf = lambda m: any(lo[0] + 0.3 < m[0] < hi[0] + 0.3 and lo[1] - 0.3 < m[1] < hi[1] + 0.3 and lo[2] - 0.3 < m[2] < hi[2] + 0.3  # noqa: E731
+                             for lo, hi in DL.EAR_SHELVES)
+    body, left11 = _round_each(body, EDGE_R, ROOT_R, where=in_shelf, what="stage 4 servo ear shelves")
     # 4. hollow: the outer sections offset inward at the same z, so the inner loft follows the outer one (lofted from the
     # floor instead, its spline bent away and left 1.09 mm in the front wall); the front by COL_WALL_FRONT, as it leans back.
     # Cut off at the floor, carried straight up through the bar (the hand / tool path to the cover nuts), floor rim rounded
@@ -290,6 +299,19 @@ def build_stage4(report=None, Ts=None):
         slot = KC._sketch([(x0 - c, y), (x0 - c / 2, y - a), (x1 + c / 2, y - a), (x1 + c, y), (x1 + c / 2, y + a), (x0 - c / 2, y + a)],
                           {i: SLOT_CORNER_R for i in range(6)})
         cut.append(KC.extrude_z(slot, wn[0]["z0"], zf + 1.1))   # up through the hollow floor's 1.0 rim round
+    # the hand drive (DL): the three lines up through the floor, the redirect pin across the column (front and back walls), the
+    # main line out through the outer wall, an M2 hole and a nut pocket (from below) in each ear shelf
+    for x, y in DL.LINE_HOLES.values():
+        cut.append(KC.cyl((x, y, PALM_Z - 1.0), (x, y, zf + 1.0), DL.FLOOR_HOLE_R))
+    rx, rz = DL.REDIRECT
+    cut.append(KC.transformed(KC.extrude_z(KC.teardrop(rx, rz, DL.REDIRECT_R, up=UP, tip_r=SC.TEAR_TIP_R), -40.0, 40.0), XZ))
+    cut.append(x_hole(DL.PLATE_MAIN[1], DL.LINE_Z, DL.MAIN_HOLE_R, 138.0, 150.0))
+    m2_a = 2.0 + NUT_GAP; m2_c = m2_a / np.cos(np.radians(30))
+    for (hx, hy), (lo, hi) in zip(DL.EAR_HOLES, DL.EAR_SHELVES):
+        cut.append(KC.revolved((hx, hy, lo[2] - 1.0), (0, 0, 1), [(0, 0), (1.1, 0), (1.1, hi[2] - lo[2] + 2.0), (0, hi[2] - lo[2] + 2.0)]))
+        hexf = bd.Polygon(*[(hx + m2_c, hy), (hx + m2_c / 2, hy + m2_a), (hx - m2_c / 2, hy + m2_a), (hx - m2_c, hy),
+                            (hx - m2_c / 2, hy - m2_a), (hx + m2_c / 2, hy - m2_a)], align=None).faces()[0]
+        cut.append(KC.extrude_z(hexf, lo[2] - 1.0, lo[2] + 1.75))
     nuts = []
     for name, z, yo, L, od, yhead in COVER:    # y holes: shop sleeve from the seat in, the nut on its inner end, hex pocket
         d = -1.0 if yo > 0 else 1.0             # into the column
@@ -337,12 +359,12 @@ def build_stage4(report=None, Ts=None):
     # the rocker hole's outer mouth (on the 4.98 cheek's outer face, free since the washers went) rounded G_MOUTH_R too
     part, left7 = _round_each(part, SC.G_MOUTH_R, None, what="stage 4 rocker hole mouth",
                               where=lambda m: abs(m[0] - hx0) < 0.05 and np.hypot(m[1] - ey, m[2] - ez) < ROCKER_R * 1.5)
-    left6 = left6 + left7 + left8 + left9 + left10
+    left6 = left6 + left7 + left8 + left9 + left10 + left11
     still = {tuple(np.round(KC.edge_mid(e), 2)) for e, _ in SC._sharp(part)}
     left = sorted({tuple(q) for q in left0 + left1 + left2 + left3 + left6 if tuple(np.round(q, 2)) in still})
     rep.update(edges_left_sharp=[list(q) for q in left], volume_mm3=round(part.volume, 1), elbow_axis=np.round(E, 3).tolist(),
                horn_cheek_x=[round(hx0, 3), round(hx1, 3)], idler_cheek_x=[round(ix0, 3), round(ix1, 3)], sleeves=slist,
-               nuts=nuts, wrist_nuts=wn)
+               nuts=nuts, wrist_nuts=wn, hand_drive=dict(line_holes=DL.LINE_HOLES, redirect=DL.REDIRECT, ear_shelves=DL.EAR_SHELVES))
     return part, sleeves
 
 

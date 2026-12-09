@@ -128,7 +128,7 @@ STATIONS = (("hood",        (106.0, 5.775, 360.0),              0.0, 22.30, 22.3
             ("seam",        _skin_seam(),                       1.0, SKIN_SEAM_R, SKIN_SEAM_R, SKIN_SEAM_R, SKIN_SEAM_R, 2.0),
             ("elbow top",   (136.35, -3.0, 232.0),              0.0, 27.44, 27.24, 23.88, 24.02, 3.01),
             ("elbow",       (136.35, -3.0, 212.0),              0.0, 27.44, 27.24, 23.88, 24.02, 3.01),
-            ("forearm",     (135.5, -2.0, 178.0),               0.0, 23.82, 24.06, 24.32, 21.80, 2.59),
+            ("forearm",     (135.5, -2.0, 178.0),               0.0, 27.00, 24.06, 24.32, 21.80, 2.59),   # a_out 23.82 -> 27.0: room for the hand servo (owner 2026-12-09, M-5cbnxa)
             ("wrist",       (133.0, -2.5, 141.5),               0.0, 19.28, 25.43, 27.18, 29.41, 2.77))
 # centres, tilts, the seam circle and the hood centre by rule (joint centres, SKIN_TILT, route D's hood); half-widths and
 # exponents from `fit`, except the hood's and green U's depths (b_front, b_back) and exponents, set by hand 2026-12-04 to

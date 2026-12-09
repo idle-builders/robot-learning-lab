@@ -1596,6 +1596,8 @@ assembly:
     - R_wrist_M3_nut_2
     - R_wrist_M3_nut_3
     - R_wrist_M3_nut_4
+    - R_hand_plate
+    - R_hand_redirect_pin
     direction:
     - 0.0
     - 0.0
@@ -1609,7 +1611,10 @@ assembly:
     status: designer
     derived: 'Before sliding stage 4 up onto the elbow servo, use long tweezers through the open top to seat the four forearm-cover nuts
       in their hex pockets and the four wrist nuts flat in the twin slots on their palm sleeves. The servo case closes the opening.
-      Keep the nuts seated until the wrist screws go in at right_arm:p030 and the cover screws at right_arm:s040 and right_arm:s042.'
+      Keep the nuts seated until the wrist screws go in at right_arm:p030 and the cover screws at right_arm:s040 and right_arm:s042.
+      Also through the open top (hand.bom.yaml, T-zv3tby): the hand''s plate with its four lines tied on, edge first, onto the floor; the three
+      digit lines down through their floor holes, the main line out through the outer-wall hole; then press the 2 x 28 redirect pin in from
+      the front wall to the back wall with the main line held over it.'
   - id: right_arm:s045
     subassembly: right_arm
     screw:
@@ -1716,6 +1721,8 @@ assembly:
     - L_wrist_M3_nut_2
     - L_wrist_M3_nut_3
     - L_wrist_M3_nut_4
+    - L_hand_plate
+    - L_hand_redirect_pin
     direction:
     - 0.0
     - 0.0

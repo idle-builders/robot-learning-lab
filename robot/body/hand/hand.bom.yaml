@@ -62,37 +62,37 @@ compose:
     arm shell''s fit read it); removing it there is a follow-up once T-rvhrzk has landed.'
 joints:
 - match: [R_hand_close, L_hand_close]
-  range_deg: [0.0, 85.0]
-  doc: 'The hand''s one control (the STS3032 through the line): 0 = open (the built pose), 85 = fist. Every finger joint is driven linearly
-    by it (driven_by in the manifest), the coefficient = the joint''s range / 85: a rigid stand-in for the underactuated close (each finger
+  range_deg: [0.0, 115.0]
+  doc: 'The hand''s one control (the STS3032 through the line): 0 = open (the built rest pose, held by the springs), 115 = fist. Every finger joint is driven linearly
+    by it (driven_by in the manifest), the coefficient = the joint''s range / 115: a rigid stand-in for the underactuated close (each finger
     really stops on its own contact).'
   decision: M-w37qdv
 - match: [R_finger_front_mcp, R_finger_back_mcp, L_finger_front_mcp, L_finger_back_mcp]
-  range_deg: [0.0, 85.0]
-  doc: 'Finger knuckle, from the open pose (5 deg curled) to the fist (90 deg: the proximal phalanx under the paw, its back the knuckle pad,
+  range_deg: [0.0, 115.0]
+  doc: 'Finger knuckle, from the open rest pose (25 deg back) to the fist (90 deg: the proximal phalanx under the paw, its back the knuckle pad,
     stopped by the slot roof).'
   decision: M-w37qdv
   origin_mm: {R_finger_front_mcp: [139.0, -14.7, 110.0], R_finger_back_mcp: [139.0, 11.7, 110.0], L_finger_front_mcp: [-139.0, -14.7, 110.0],
     L_finger_back_mcp: [-139.0, 11.7, 110.0]}
   axis: {R_finger_front_mcp: [0.0, 1.0, 0.0], R_finger_back_mcp: [0.0, 1.0, 0.0], L_finger_front_mcp: [0.0, -1.0, 0.0], L_finger_back_mcp: [0.0, -1.0, 0.0]}
 - match: [R_finger_front_pip, R_finger_back_pip, L_finger_front_pip, L_finger_back_pip]
-  range_deg: [0.0, 80.0]
-  doc: Finger middle joint, from 10 deg (open) to 90 deg (fist, the distal phalanx in its groove on the palm face).
+  range_deg: [0.0, 90.0]
+  doc: Finger middle joint, from 0 deg (open, straight) to 90 deg (fist, the distal phalanx in its groove on the palm face).
   decision: M-w37qdv
-  origin_mm: {R_finger_front_pip: [137.2569, -14.7, 90.0761], R_finger_back_pip: [137.2569, 11.7, 90.0761], L_finger_front_pip: [-137.2569, -14.7, 90.0761],
-    L_finger_back_pip: [-137.2569, 11.7, 90.0761]}
+  origin_mm: {R_finger_front_pip: [147.4524, -14.7, 91.8738], R_finger_back_pip: [147.4524, 11.7, 91.8738], L_finger_front_pip: [-147.4524, -14.7, 91.8738],
+    L_finger_back_pip: [-147.4524, 11.7, 91.8738]}
   axis: {R_finger_front_pip: [0.0, 1.0, 0.0], R_finger_back_pip: [0.0, 1.0, 0.0], L_finger_front_pip: [0.0, -1.0, 0.0], L_finger_back_pip: [0.0, -1.0, 0.0]}
 - match: [R_thumb_mcp, L_thumb_mcp]
-  range_deg: [0.0, 80.0]
+  range_deg: [0.0, 135.0]
   doc: Thumb knuckle, from 10 deg (open) to 90 deg (fist, tucked between the fingers, 3 mm above the knuckle pad).
   decision: M-w37qdv
   origin_mm: {R_thumb_mcp: [125.0, -1.5, 112.0], L_thumb_mcp: [-125.0, -1.5, 112.0]}
   axis: {R_thumb_mcp: [0.0, -1.0, 0.0], L_thumb_mcp: [0.0, 1.0, 0.0]}
 - match: [R_thumb_ip, L_thumb_ip]
-  range_deg: [0.0, 57.0]
+  range_deg: [0.0, 95.0]
   doc: Thumb tip joint, from 8 deg (open) to 65 deg (fist).
   decision: M-w37qdv
-  origin_mm: {R_thumb_ip: [126.7365, -1.5, 102.1519], L_thumb_ip: [-126.7365, -1.5, 102.1519]}
+  origin_mm: {R_thumb_ip: [114.7154, -1.5, 99.7433], L_thumb_ip: [-114.7154, -1.5, 99.7433]}
   axis: {R_thumb_ip: [0.0, -1.0, 0.0], L_thumb_ip: [0.0, 1.0, 0.0]}
 parts:
 - match: R_palm_lower
@@ -253,11 +253,11 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       pin: {contact: [R_hand_pin_finger_front_mcp], gap_mm: 0.12}
-      roof_side: {box: {x: [null, 135.0], z: [93.0, 106.0]}}
-    load: {box: {x: [143.0, null], z: [93.0, 104.0]}}
+      roof_side: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [136.76, -14.7, 102.33], radius_mm: 5}}
+    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [149, -14.7, 102.52], radius_mm: 5}}
     load_cases:
-      knuckle_walk_half_58N: {wrench_N_Nmm: [-29.42, 0.0, 0.0, 0.0, 0.0, 0.0]}
-      knuckle_walk_half_58N_30deg_side: {wrench_N_Nmm: [-25.48, 14.71, 0.0, 0.0, 0.0, 0.0]}
+      knuckle_walk_half_58N: {wrench_N_Nmm: [-26.66, 0, -12.43, 0.0, 0.0, 0.0]}
+      knuckle_walk_half_58N_30deg_side: {wrench_N_Nmm: [-23.09, 14.71, -10.77, 0.0, 0.0, 0.0]}
 - match: R_finger_back_proximal
   kind: printed
   line: print:finger_proximal
@@ -282,11 +282,11 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       pin: {contact: [R_hand_pin_finger_back_mcp], gap_mm: 0.12}
-      roof_side: {box: {x: [null, 135.0], z: [93.0, 106.0]}}
-    load: {box: {x: [143.0, null], z: [93.0, 104.0]}}
+      roof_side: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [136.76, 11.7, 102.33], radius_mm: 5}}
+    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [149, 11.7, 102.52], radius_mm: 5}}
     load_cases:
-      knuckle_walk_half_58N: {wrench_N_Nmm: [-29.42, 0.0, 0.0, 0.0, 0.0, 0.0]}
-      knuckle_walk_half_58N_30deg_side: {wrench_N_Nmm: [-25.48, 14.71, 0.0, 0.0, 0.0, 0.0]}
+      knuckle_walk_half_58N: {wrench_N_Nmm: [-26.66, 0, -12.43, 0.0, 0.0, 0.0]}
+      knuckle_walk_half_58N_30deg_side: {wrench_N_Nmm: [-23.09, 14.71, -10.77, 0.0, 0.0, 0.0]}
 - match: L_finger_front_proximal
   kind: printed
   line: print:finger_proximal
@@ -311,11 +311,11 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       pin: {contact: [L_hand_pin_finger_front_mcp], gap_mm: 0.12}
-      roof_side: {box: {x: [-135.0, null], z: [93.0, 106.0]}}
-    load: {box: {x: [null, -143.0], z: [93.0, 104.0]}}
+      roof_side: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-136.76, -14.7, 102.33], radius_mm: 5}}
+    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-149, -14.7, 102.52], radius_mm: 5}}
     load_cases:
-      knuckle_walk_half_58N: {wrench_N_Nmm: [29.42, 0.0, 0.0, 0.0, 0.0, 0.0]}
-      knuckle_walk_half_58N_30deg_side: {wrench_N_Nmm: [25.48, 14.71, 0.0, 0.0, 0.0, 0.0]}
+      knuckle_walk_half_58N: {wrench_N_Nmm: [26.66, 0, -12.43, 0.0, 0.0, 0.0]}
+      knuckle_walk_half_58N_30deg_side: {wrench_N_Nmm: [23.09, 14.71, -10.77, 0.0, 0.0, 0.0]}
 - match: L_finger_back_proximal
   kind: printed
   line: print:finger_proximal
@@ -340,11 +340,11 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       pin: {contact: [L_hand_pin_finger_back_mcp], gap_mm: 0.12}
-      roof_side: {box: {x: [-135.0, null], z: [93.0, 106.0]}}
-    load: {box: {x: [null, -143.0], z: [93.0, 104.0]}}
+      roof_side: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-136.76, 11.7, 102.33], radius_mm: 5}}
+    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-149, 11.7, 102.52], radius_mm: 5}}
     load_cases:
-      knuckle_walk_half_58N: {wrench_N_Nmm: [29.42, 0.0, 0.0, 0.0, 0.0, 0.0]}
-      knuckle_walk_half_58N_30deg_side: {wrench_N_Nmm: [25.48, 14.71, 0.0, 0.0, 0.0, 0.0]}
+      knuckle_walk_half_58N: {wrench_N_Nmm: [26.66, 0, -12.43, 0.0, 0.0, 0.0]}
+      knuckle_walk_half_58N_30deg_side: {wrench_N_Nmm: [23.09, 14.71, -10.77, 0.0, 0.0, 0.0]}
 - match: R_finger_front_distal
   kind: printed
   line: print:finger_distal
@@ -365,10 +365,10 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       pip_pin: {contact: [R_hand_pin_finger_front_pip], gap_mm: 0.12}
-    load: {box: {x: [null, 134.5], z: [74.0, 80.0]}}
+    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [148.04, -14.7, 80.67], radius_mm: 4}}
     load_cases:
-      jam_20N: {wrench_N_Nmm: [20.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
-      grip_stall_5N: {wrench_N_Nmm: [5.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
+      jam_20N: {wrench_N_Nmm: [18.13, 0, 8.45, 0.0, 0.0, 0.0]}
+      grip_stall_5N: {wrench_N_Nmm: [4.53, 0, 2.11, 0.0, 0.0, 0.0]}
 
 - match: R_finger_back_distal
   kind: printed
@@ -390,10 +390,10 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       pip_pin: {contact: [R_hand_pin_finger_back_pip], gap_mm: 0.12}
-    load: {box: {x: [null, 134.5], z: [74.0, 80.0]}}
+    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [148.04, 11.7, 80.67], radius_mm: 4}}
     load_cases:
-      jam_20N: {wrench_N_Nmm: [20.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
-      grip_stall_5N: {wrench_N_Nmm: [5.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
+      jam_20N: {wrench_N_Nmm: [18.13, 0, 8.45, 0.0, 0.0, 0.0]}
+      grip_stall_5N: {wrench_N_Nmm: [4.53, 0, 2.11, 0.0, 0.0, 0.0]}
 
 - match: R_thumb_proximal
   kind: printed
@@ -415,9 +415,9 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       mcp_pin: {contact: [R_hand_pin_thumb_mcp], gap_mm: 0.12}
-    load: {box: {x: [128.0, null], z: [99.5, 104.0]}}
+    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [120.76, -1.5, 98.85], radius_mm: 4}}
     load_cases:
-      jam_20N: {wrench_N_Nmm: [-20.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
+      jam_20N: {wrench_N_Nmm: [-15.32, 0, 12.86, 0.0, 0.0, 0.0]}
 
 - match: R_thumb_distal
   kind: printed
@@ -439,14 +439,14 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       ip_pin: {contact: [R_hand_pin_thumb_pip], gap_mm: 0.12}
-    load: {box: {x: [129.0, null], z: [90.5, 95.5]}}
+    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [112.98, -1.5, 91.15], radius_mm: 4}}
     load_cases:
-      jam_20N: {wrench_N_Nmm: [-20.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
+      jam_20N: {wrench_N_Nmm: [-15.32, 0, 12.86, 0.0, 0.0, 0.0]}
 
-- match: R_hand_whiffletree
+- match: R_hand_plate
   kind: printed
-  line: print:hand_whiffletree
-  name: Hand whiffletree bar
+  line: print:hand_plate
+  name: Hand drive plate (floating, in stage 4 column)
   make_buy: make
   quantity: 1
   process:
@@ -454,18 +454,48 @@ parts:
     material: Bambu PAHT-CF
     nozzle_mm: 0.4
     up: +z
-    up_source: 'Designer: flat on its underside; the pin bore horizontal (1 mm, bridged).'
+    up_source: 'Designer: flat on its underside (the main line''s knot recess is a small bridge).'
+  notes: 'A floating triangle (2D whiffletree, owner 2026-12-08 M-jwv8dw): the thumb line at one corner, each finger line at the other two,
+    knotted in recesses on top; the main line at the weighted centre (2 thumb + front + back) / 4, knotted underneath, so the thumb takes T/2
+    and each finger T/4 and every digit closes until it meets something. It lifts about 13 mm from open to fist inside stage 4''s column.'
   section: Hand / wrist
   fem:
-    _doc: 'The bar at servo stall: main line 0.44 N m / 5 mm spool = 88 N up at the middle, the thumb line and the finger-pair loop pulling down at the ends.'
+    _doc: 'The plate at servo stall: 0.44 N m on the 3.95 mm spool = 111 N up at the main line, the three digit lines pulling down at the
+      corners (spread over the three corner patches).'
     mesh_h_mm: 0.35
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
     supports:
-      main_line: {box: {x: [134.8, 137.2]}}
-    load: [{box: {x: [null, 132.2]}}, {box: {x: [139.8, null]}}]
+      main_line: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [133.1, -5.6, 142.9], radius_mm: 2.4}}
+    load: [{box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [128.3, -9, 145.9], radius_mm: 2.4}}, {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [135, -11, 145.9], radius_mm: 2.4}}, {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [140.8, 6.6, 145.9], radius_mm: 2.4}}]
     load_cases:
-      stall_88N: {wrench_N_Nmm: [0.0, 0.0, -88.0, 0.0, 0.0, 0.0]}
+      stall_111N: {wrench_N_Nmm: [0.0, 0.0, -111.0, 0.0, 0.0, 0.0]}
+
+- match: R_hand_spool
+  kind: printed
+  line: print:hand_spool
+  name: Hand line spool (on the STS3032 spline)
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    nozzle_mm: 0.4
+    up: -z
+    up_source: 'Designer: the spline end on the bed, the groove a 1.4 mm channel between the flanges (bridged).'
+  notes: 'Pressed on the servo''s 25T spline under its output boss and held by the M2.3 horn screw from below; the main line runs into its
+    groove (radius 3.95: 190 deg of turn from open to fist) and is anchored through the cross hole.'
+  section: Hand / wrist
+  fem:
+    _doc: 'The spool at servo stall: 111 N along the main line at the groove''s tangent point (toward the redirect pin), against the spline.'
+    mesh_h_mm: 0.35
+    origin_mm: load_centroid
+    materials: [Bambu PAHT-CF]
+    supports:
+      spline: {contact: [R_hand_STS3032_case], gap_mm: 0.12}
+    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [151.3, -5.6, 167.3], radius_mm: 2.0}}
+    load_cases:
+      stall_111N: {wrench_N_Nmm: [-111.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
 
 - match: L_finger_front_distal
   kind: printed
@@ -487,10 +517,10 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       pip_pin: {contact: [L_hand_pin_finger_front_pip], gap_mm: 0.12}
-    load: {box: {x: [-134.5, null], z: [74.0, 80.0]}}
+    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-148.04, -14.7, 80.67], radius_mm: 4}}
     load_cases:
-      jam_20N: {wrench_N_Nmm: [-20.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
-      grip_stall_5N: {wrench_N_Nmm: [-5.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
+      jam_20N: {wrench_N_Nmm: [-18.13, 0, 8.45, 0.0, 0.0, 0.0]}
+      grip_stall_5N: {wrench_N_Nmm: [-4.53, 0, 2.11, 0.0, 0.0, 0.0]}
 
 - match: L_finger_back_distal
   kind: printed
@@ -512,10 +542,10 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       pip_pin: {contact: [L_hand_pin_finger_back_pip], gap_mm: 0.12}
-    load: {box: {x: [-134.5, null], z: [74.0, 80.0]}}
+    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-148.04, 11.7, 80.67], radius_mm: 4}}
     load_cases:
-      jam_20N: {wrench_N_Nmm: [-20.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
-      grip_stall_5N: {wrench_N_Nmm: [-5.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
+      jam_20N: {wrench_N_Nmm: [-18.13, 0, 8.45, 0.0, 0.0, 0.0]}
+      grip_stall_5N: {wrench_N_Nmm: [-4.53, 0, 2.11, 0.0, 0.0, 0.0]}
 
 - match: L_thumb_proximal
   kind: printed
@@ -537,9 +567,9 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       mcp_pin: {contact: [L_hand_pin_thumb_mcp], gap_mm: 0.12}
-    load: {box: {x: [null, -128.0], z: [99.5, 104.0]}}
+    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-120.76, -1.5, 98.85], radius_mm: 4}}
     load_cases:
-      jam_20N: {wrench_N_Nmm: [20.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
+      jam_20N: {wrench_N_Nmm: [15.32, 0, 12.86, 0.0, 0.0, 0.0]}
 
 - match: L_thumb_distal
   kind: printed
@@ -561,14 +591,14 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       ip_pin: {contact: [L_hand_pin_thumb_pip], gap_mm: 0.12}
-    load: {box: {x: [null, -129.0], z: [90.5, 95.5]}}
+    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-112.98, -1.5, 91.15], radius_mm: 4}}
     load_cases:
-      jam_20N: {wrench_N_Nmm: [20.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
+      jam_20N: {wrench_N_Nmm: [15.32, 0, 12.86, 0.0, 0.0, 0.0]}
 
-- match: L_hand_whiffletree
+- match: L_hand_plate
   kind: printed
-  line: print:hand_whiffletree
-  name: Hand whiffletree bar
+  line: print:hand_plate
+  name: Hand drive plate (floating, in stage 4 column)
   make_buy: make
   quantity: 1
   process:
@@ -576,18 +606,48 @@ parts:
     material: Bambu PAHT-CF
     nozzle_mm: 0.4
     up: +z
-    up_source: 'Designer: flat on its underside; the pin bore horizontal (1 mm, bridged).'
+    up_source: 'Designer: flat on its underside (the main line''s knot recess is a small bridge).'
+  notes: 'A floating triangle (2D whiffletree, owner 2026-12-08 M-jwv8dw): the thumb line at one corner, each finger line at the other two,
+    knotted in recesses on top; the main line at the weighted centre (2 thumb + front + back) / 4, knotted underneath, so the thumb takes T/2
+    and each finger T/4 and every digit closes until it meets something. It lifts about 13 mm from open to fist inside stage 4''s column.'
   section: Hand / wrist
   fem:
-    _doc: 'The bar at servo stall: main line 0.44 N m / 5 mm spool = 88 N up at the middle, the thumb line and the finger-pair loop pulling down at the ends.'
+    _doc: 'The plate at servo stall: 0.44 N m on the 3.95 mm spool = 111 N up at the main line, the three digit lines pulling down at the
+      corners (spread over the three corner patches).'
     mesh_h_mm: 0.35
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
     supports:
-      main_line: {box: {x: [-137.2, -134.8]}}
-    load: [{box: {x: [-132.2, null]}}, {box: {x: [null, -139.8]}}]
+      main_line: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-133.1, -5.6, 142.9], radius_mm: 2.4}}
+    load: [{box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-128.3, -9, 145.9], radius_mm: 2.4}}, {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-135, -11, 145.9], radius_mm: 2.4}}, {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-140.8, 6.6, 145.9], radius_mm: 2.4}}]
     load_cases:
-      stall_88N: {wrench_N_Nmm: [0.0, 0.0, -88.0, 0.0, 0.0, 0.0]}
+      stall_111N: {wrench_N_Nmm: [0.0, 0.0, -111.0, 0.0, 0.0, 0.0]}
+
+- match: L_hand_spool
+  kind: printed
+  line: print:hand_spool
+  name: Hand line spool (on the STS3032 spline)
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    nozzle_mm: 0.4
+    up: -z
+    up_source: 'Designer: the spline end on the bed, the groove a 1.4 mm channel between the flanges (bridged).'
+  notes: 'Pressed on the servo''s 25T spline under its output boss and held by the M2.3 horn screw from below; the main line runs into its
+    groove (radius 3.95: 190 deg of turn from open to fist) and is anchored through the cross hole.'
+  section: Hand / wrist
+  fem:
+    _doc: 'The spool at servo stall: 111 N along the main line at the groove''s tangent point (toward the redirect pin), against the spline.'
+    mesh_h_mm: 0.35
+    origin_mm: load_centroid
+    materials: [Bambu PAHT-CF]
+    supports:
+      spline: {contact: [L_hand_STS3032_case], gap_mm: 0.12}
+    load: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-151.3, -5.6, 167.3], radius_mm: 2.0}}
+    load_cases:
+      stall_111N: {wrench_N_Nmm: [111.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
 
 - match: [R_palm_lower_steel_sleeves, L_palm_lower_steel_sleeves]
   kind: hardware
@@ -598,7 +658,7 @@ parts:
   contains:
   - line: sleeve:4.5x3.1x5.5
     name: 304 steel compression sleeve 4.5 x 3.1 x 5.5 mm (outer x inner x length)
-    quantity: 5
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
@@ -610,6 +670,19 @@ parts:
     part_number: unknown
     notes: 'Shop size (M-stwfam). 4 wrist sleeves through the deck (the M3x10 wrist screw heads seat on their lower ends, stage4_y.PALM_HOLES)
       and 1 eyelet for the main line (steel: the line cuts printed plastic). Pressed from the deck''s top face before stage 4 goes on.'
+  - line: sleeve:2.1x3.0x5.5
+    name: 304 steel sleeve 3.0 x 2.1 x 5.5 mm (M2)
+    quantity: 3
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3.0
+      inner_dia_mm: 2.1
+      length_mm: 5.5
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+    notes: The three line sleeves through the wrist deck (thumb, front finger, back finger), pressed from the deck's top face; each line bends on its lower rim from the palm cavity up into stage 4.
   - line: sleeve:2.1x3.0x2.0
     name: 304 steel sleeve 3.0 x 2.1 x 2.0 mm (M2)
     quantity: 2
@@ -715,38 +788,40 @@ parts:
   part_number: ISO 2338 2 m6 x 8
   notes: Thumb tip joint pin.
   section: Hand / wrist
-- match: [R_hand_whiffletree_pin, L_hand_whiffletree_pin]
+- match: [R_hand_redirect_pin, L_hand_redirect_pin]
   kind: hardware
-  line: pin:ISO2338-1x6
-  name: Dowel pin ISO 2338 1 m6 x 6
+  line: pin:ISO2338-2x28
+  name: Dowel pin ISO 2338 2 m6 x 28
   make_buy: buy
   quantity: 2
-  spec: {kind: other, standard: ISO 2338 m6, outer_dia_mm: 1.0, length_mm: 6.0, label: dowel pin 1 x 6}
+  spec: {kind: other, standard: ISO 2338 m6, outer_dia_mm: 2.0, length_mm: 28.0, label: dowel pin 2 x 28}
   supplier: unknown
-  part_number: ISO 2338 1 m6 x 6
-  notes: The whiffletree's lateral end; the finger-pair line loops over it.
+  part_number: ISO 2338 2 m6 x 28
+  notes: Across stage 4's column, pressed into its front and back walls (1.3-1.5 mm each); the main line wraps its top on the way from the plate out to the spool.
   section: Hand / wrist
-- match: [R_hand_paw_M2x6_front, R_hand_paw_M2x6_back, L_hand_paw_M2x6_front, L_hand_paw_M2x6_back]
+- match: [R_hand_paw_M2x6_front, R_hand_paw_M2x6_back, L_hand_paw_M2x6_front, L_hand_paw_M2x6_back, R_hand_servo_M2x6_front,
+    R_hand_servo_M2x6_back, L_hand_servo_M2x6_front, L_hand_servo_M2x6_back]
   kind: hardware
   line: hw:M2-x-6-ISO-7380-1
   name: M2 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 4
+  quantity: 8
   spec: {kind: screw, thread: M2, family: M, length_mm: 6.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 6 ISO 7380-1}
   supplier: unknown
   part_number: M2 x 6 ISO 7380-1
-  notes: 'Standard part. Paw to wrist piece: through the paw skin boss and its 2.1 x 3.0 x 1.5 sleeve into an M2 nut in the lip pad.'
+  notes: 'Standard part. Paw to wrist piece: through the paw skin boss and its 2.1 x 3.0 x 1.5 sleeve into an M2 nut in the lip pad; and the hand servo''s two ears onto stage 4''s shelves, into a nut under each.'
   section: Hand / wrist
-- match: [R_hand_paw_M2_nut_front, R_hand_paw_M2_nut_back, L_hand_paw_M2_nut_front, L_hand_paw_M2_nut_back]
+- match: [R_hand_paw_M2_nut_front, R_hand_paw_M2_nut_back, L_hand_paw_M2_nut_front, L_hand_paw_M2_nut_back, R_hand_servo_M2_nut_front,
+    R_hand_servo_M2_nut_back, L_hand_servo_M2_nut_front, L_hand_servo_M2_nut_back]
   kind: hardware
   line: hw:M2-nut-ISO-4032
   name: M2 nut ISO 4032
   make_buy: buy
-  quantity: 4
+  quantity: 8
   spec: {kind: nut, thread: M2, standard: ISO 4032, across_flats_mm: 4.0, thickness_mm: 1.6, label: M2 nut ISO 4032}
   supplier: unknown
   part_number: M2 ISO 4032
-  notes: Slide into the lip pad's slot from the lateral (+x right / -x left) side before the paw goes on.
+  notes: Paw joint - slide into the lip pad's slot from the lateral (+x right / -x left) side before the paw goes on. Servo - in the hex pocket under each ear shelf.
   section: Hand / wrist
 - match: [R_hand_STS3032_case, L_hand_STS3032_case]
   kind: purchased
@@ -758,9 +833,10 @@ parts:
   supplier: Feetech
   part_number: STS3032
   url: https://www.feetechrc.com/Data/feetechrc/upload/file/20211019/6377025719620052024350972.pdf
-  notes: 'Spec sheet A/0 (2020-06-08) read 2026-12-07. In the forearm, its cradle is stage 4''s column (robot/body/arm/stage4_y.py), to be
-    redesigned after T-rvhrzk lands; no geometry in the body until then (hand.py renders it at SERVO_C). Spool on its output, the main line
-    down through the deck eyelet. Same Feetech protocol as the arm, on its own 6 V buck.'
+  notes: 'Spec sheet A/0 (2020-06-08) read 2026-12-07. Upside down beside stage 4''s column under the forearm cover (owner 2026-12-09,
+    M-5cbnxa: the cover''s outer side 3.2 mm fuller for it): slides in from the outer side, its ears on stage 4''s two shelves with M2x6
+    screws into nuts; trim each ear tip to the line 2 mm in from its outer edge (a 45 deg snip) first, the cover rounds there. Spool on its
+    spline, the main line into stage 4 to the plate. Same Feetech protocol as the arm, on its own 6 V buck.'
   heat_source:
     kind: servo_case
   section: Hand / wrist
@@ -808,29 +884,41 @@ parts:
   unit: about 0.5 m per hand
   supplier: unknown
   part_number: unknown
-  notes: Main line (spool to whiffletree), thumb line, finger-pair line (front fingertip, over the whiffletree pin, back fingertip); knotted in the fingertip pockets.
+  notes: Main line (spool, over the redirect pin, to the plate's centre), thumb line and two finger lines (fingertip knot pocket to a plate corner); about 0.5 m per hand.
   section: Hand / wrist
 assembly:
   steps:
+  - id: right_arm:h030
+    subassembly: right_arm
+    part: [R_hand_STS3032_case, R_hand_spool]
+    with: [R_hand_servo_M2x6_front, R_hand_servo_M2x6_back, R_hand_servo_M2_nut_front, R_hand_servo_M2_nut_back]
+    direction: [-1.0, 0.0, 0.0]
+    after: [right_arm:s029]
+    status: designer
+    notes: 'Covers off. Trim each servo ear tip 2 mm (45 deg snip at its outer edge), press the spool on the spline with the M2.3 horn screw,
+      tie the main line (out of stage 4''s outer wall) through the spool''s cross hole and wind it on with the servo at its open end. Seat the
+      two M2 nuts in the pockets under stage 4''s ear shelves, slide the servo in from the outer side (ears over the shelves, spool under them)
+      and drive the two M2x6 down through the ears.'
   - id: right_arm:p030
     subassembly: right_arm
     part: [R_palm_lower, R_palm_lower_steel_sleeves]
-    with: [R_wrist_M3x10_1, R_wrist_M3x10_2, R_wrist_M3x10_3, R_wrist_M3x10_4, R_hand_STS3032_case, R_hand_buck_6V]
+    with: [R_wrist_M3x10_1, R_wrist_M3x10_2, R_wrist_M3x10_3, R_wrist_M3x10_4, R_hand_buck_6V]
     direction: [0.0, 0.0, 1.0]
-    after: [right_arm:s029]
+    after: [right_arm:h030]
     status: designer
-    notes: 'Press the two M2 pad sleeves from the pad faces. Press the 4 wrist sleeves and the eyelet sleeve into the deck from its top face; seat the wrist piece under stage 4 and drive
-      the 4 M3x10 wrist screws from below (the paw is not on yet: open from below). Thread the main line down through the eyelet.'
+    notes: 'Press the two M2 pad sleeves from the pad faces. Press the 4 wrist sleeves and the 3 line sleeves into the deck from its top face;
+      feed the three digit lines (hanging from the plate down through stage 4''s floor) through their deck sleeves, seat the wrist piece under
+      stage 4 and drive the 4 M3x10 wrist screws from below (the paw is not on yet: open from below).'
   - id: right_arm:p031
     subassembly: right_arm
-    part: [R_palm_paw, R_palm_paw_steel_sleeves, R_hand_whiffletree]
-    with: [R_hand_whiffletree_pin, R_hand_line, R_hand_paw_M2_nut_front, R_hand_paw_M2_nut_back]
+    part: [R_palm_paw, R_palm_paw_steel_sleeves]
+    with: [R_hand_line, R_hand_paw_M2_nut_front, R_hand_paw_M2_nut_back]
     direction: [0.0, 0.0, 1.0]
     after: [right_arm:p030]
     status: designer
-    notes: 'On the bench: press the three line-exit sleeves into the paw from the cavity and the two screw sleeves from their head wells. Press the pin into the whiffletree, tie the main line
-      to the bar''s middle (its knot in the recess under the bar), the thumb line to its medial end (knot in the recess on top), loop the finger-pair line over its pin and lead the three lines down through
-      the exit sleeves. Slide the two M2 nuts into the lip pads from the lateral side, then push the paw up onto the lip.'
+    notes: 'On the bench: press the three line-exit sleeves into the paw from the cavity and the two screw sleeves from their head wells.
+      Lead the three digit lines down through their exit sleeves, slide the two M2 nuts into the lip pads from the lateral side, then push the
+      paw up onto the lip.'
   - id: right_arm:s032
     subassembly: right_arm
     screw: [R_hand_paw_M2x6_front, R_hand_paw_M2x6_back]
@@ -862,20 +950,31 @@ assembly:
     after: [right_arm:h033c]
     status: designer
     notes: 'Back finger as the front one, its pin from the back face. Last hand step (the arm shell''s covers follow, arm_shell.bom.yaml
-      right_arm:p034). Thread the finger-pair line through both fingers over the whiffletree pin and knot it in the two tip pockets with the hand
-      open; set the main line on the spool with the hand open.'
+      right_arm:p034). Thread each finger line through its channel and knot it in the tip pocket with the hand open and the plate down;
+      tension the main line on the spool with the hand open.'
+  - id: left_arm:h030
+    subassembly: left_arm
+    part: [L_hand_STS3032_case, L_hand_spool]
+    with: [L_hand_servo_M2x6_front, L_hand_servo_M2x6_back, L_hand_servo_M2_nut_front, L_hand_servo_M2_nut_back]
+    direction: [1.0, 0.0, 0.0]
+    after: [left_arm:s029]
+    status: designer
+    notes: 'Covers off. Trim each servo ear tip 2 mm (45 deg snip at its outer edge), press the spool on the spline with the M2.3 horn screw,
+      tie the main line (out of stage 4''s outer wall) through the spool''s cross hole and wind it on with the servo at its open end. Seat the
+      two M2 nuts in the pockets under stage 4''s ear shelves, slide the servo in from the outer side (ears over the shelves, spool under them)
+      and drive the two M2x6 down through the ears.'
   - id: left_arm:p030
     subassembly: left_arm
     part: [L_palm_lower, L_palm_lower_steel_sleeves]
-    with: [L_wrist_M3x10_1, L_wrist_M3x10_2, L_wrist_M3x10_3, L_wrist_M3x10_4, L_hand_STS3032_case, L_hand_buck_6V]
+    with: [L_wrist_M3x10_1, L_wrist_M3x10_2, L_wrist_M3x10_3, L_wrist_M3x10_4, L_hand_buck_6V]
     direction: [0.0, 0.0, 1.0]
-    after: [left_arm:s029]
+    after: [left_arm:h030]
     status: designer
     notes: As right_arm:p030.
   - id: left_arm:p031
     subassembly: left_arm
-    part: [L_palm_paw, L_palm_paw_steel_sleeves, L_hand_whiffletree]
-    with: [L_hand_whiffletree_pin, L_hand_line, L_hand_paw_M2_nut_front, L_hand_paw_M2_nut_back]
+    part: [L_palm_paw, L_palm_paw_steel_sleeves]
+    with: [L_hand_line, L_hand_paw_M2_nut_front, L_hand_paw_M2_nut_back]
     direction: [0.0, 0.0, 1.0]
     after: [left_arm:p030]
     status: designer
@@ -911,16 +1010,9 @@ assembly:
     after: [left_arm:h033c]
     status: designer
     notes: 'Back finger as the front one, its pin from the back face. Last hand step (the arm shell''s covers follow, arm_shell.bom.yaml
-      left_arm:p034). Thread the finger-pair line through both fingers over the whiffletree pin and knot it in the two tip pockets with the hand
-      open; set the main line on the spool with the hand open.'
+      left_arm:p034). Thread each finger line through its channel and knot it in the tip pocket with the hand open and the plate down;
+      tension the main line on the spool with the hand open.'
 defects:
-- id: hand-servo-cradle
-  parts: [R_hand_STS3032_case, L_hand_STS3032_case]
-  what: 'The hand servo has no mount and no geometry in the body: its cradle is stage 4''s column (robot/body/arm/stage4_y.py), which
-    T-rvhrzk owns until it lands; the main line also needs a 1.6 mm hole in stage 4''s floor above the deck eyelet (x ±140.6, y 1.0) between
-    the wrist nut slots.'
-  fix: 'After T-rvhrzk lands: reshape stage 4''s column into a two-sided cradle for the STS3032 (ears 32 mm, holes 28 mm apart), a redirect
-    pin so the line drops at the eyelet, the floor hole; then give the servo and its spool geometry here.'
 - id: hand-old-gripper-upstream
   parts: [R_palm_paw, L_palm_paw]
   what: 'The old geared gripper is still generated upstream (assemble_complete_fdm_body.py, ape-proportions move list) and removed only at
