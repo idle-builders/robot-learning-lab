@@ -156,11 +156,6 @@ def fork(dz):
     return -math.degrees(a - a0), xp + R * math.cos(a), R      # about +y: a positive turn lowers the +x tip, so the lift is -
 
 
-def collar_drift(th):
-    """The collar's x drift (mm) at head pitch th: the arm pins' arc (the outer race floats along x in the collar)."""
-    return fork(lifter_pin_z(th) - lifter_pin_z(0.0))[1] - P["prong_x"]
-
-
 def link_angle(th):
     """Push link direction (deg in the y-z plane, lifter pin to crank pin) at head pitch th."""
     cy, cz = head_crank(th)
@@ -258,8 +253,8 @@ def pose_T(kind, yaw, theta, geo):
         return np.eye(4)
     if kind == "yaw":
         return Ry
-    if kind == "lift":                     # the collar rides on the arm pins: their arc drifts it along x
-        return Tmat(t=(collar_drift(theta), 0, dz))
+    if kind == "lift":
+        return L
     if kind == "lift_yaw":
         return Ry @ L
     if kind == "head":
@@ -289,16 +284,14 @@ def linkage_joints(geo, step=1.0):
         return dict(name=name, parent=parent, child=name, type=typ, origin_world_mm=[round(float(v), 4) for v in origin],
                     axis_world_neutral=list(axis), driven_by=dict(dof="neck_pitch", table_deg=table, value_units=units),
                     neck_core=note)
-    drift = [[t, round(collar_drift(t), 4)] for t in ths]
     return [J("neck_pitch_arms", "torso", "revolute", (P["pitch_x"], 0.0, P["pitch_z_out"]), (0.0, 1.0, 0.0), arms, "deg"),
-            J("neck_lift_x", "torso", "prismatic", (ax, ay, geo["pin_z0"]), (1.0, 0.0, 0.0), drift, "mm"),
-            J("neck_lift", "neck_lift_x", "prismatic", (ax, ay, geo["pin_z0"]), (0.0, 0.0, 1.0), lift, "mm"),
+            J("neck_lift", "torso", "prismatic", (ax, ay, geo["pin_z0"]), (0.0, 0.0, 1.0), lift, "mm"),
             J("neck_lifter", "neck_yaw", "prismatic", (ax, ay, geo["pin_z0"]), (0.0, 0.0, 1.0), lift, "mm"),
             J("neck_push_link", "neck_lifter", "revolute", (ax, geo["ear_y"], geo["pin_z0"]), (1.0, 0.0, 0.0), link, "deg")]
 
 
 # ---------------------------------------------------------------------------------------------- generator output
-PRINTED = ("neck_post", "neck_lifter", "neck_collar_lift", "neck_collar_cap", "neck_pitch_arm_horn", "neck_pitch_arm_idler", "neck_push_link",
+PRINTED = ("neck_post", "neck_lifter", "neck_collar_lift", "neck_pitch_arm_horn", "neck_pitch_arm_idler", "neck_push_link",
            "neck_head_u", "neck_yaw_mount", "neck_pitch_mount")
 COLORS = {"case": [64, 72, 82, 255], "horn": [230, 168, 52, 255], "printed_yaw": [28, 164, 142, 255],
           "printed_head": [212, 134, 52, 255], "mount": [86, 96, 160, 255],
@@ -420,18 +413,6 @@ def build_parts(out=ART, chassis=True):
                 **base))
             print(f"  {pl['name']}: {lbl} stack {pl['stack_mm']:.2f}, engagement {pl['engagement_mm']} of "
                   f"{pl['reference_engagement_mm']}, tip margin {pl['tip_margin_mm']}", flush=True)
-    import neck_core_parts as NPm
-    for i, (x, y) in enumerate(NPm.collar_cap_screws(geo)):     # ISO 4032 M2 nuts under the collar's cap screws
-        zn = geo["lifter_z0"] - NPm.COLLAR_LIP_H - NPm.COLLAR_NUT_H + NPm.COLLAR_NUT_POCKET
-        m = trimesh.creation.cylinder(radius=4.0 / math.sqrt(3.0), height=NPm.COLLAR_NUT_M, sections=6)
-        m.apply_translation((x, y, zn - NPm.COLLAR_NUT_M / 2))
-        nm = f"neck_collar_cap_M2_nut_{i}"
-        f = npz(nm, m)
-        recs.append(dict(name=nm, owning_link="neck_lift", role="standard_nominal", mesh=rel(f), mesh_units="mm",
-                         bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()],
-                         volume_mm3=round(float(m.volume), 3), mass_kg=round(float(m.volume) * steel / 1000.0, 7), color=COLORS["steel"],
-                         material="ISO 4032 M2 hex nut (s 4.0, m 1.6) in the collar lug's pocket under a cap screw (envelope)",
-                         hardware_kind="nut", **base))
     for nm, link, a, b, L, why in pins(geo):
         m = _cyl_mesh(a, b, 1.5)
         f = npz(nm, m)

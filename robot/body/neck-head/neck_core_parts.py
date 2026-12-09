@@ -12,12 +12,9 @@ neutral pose yaw 0, head pitch 0):
                         press) under a shoulder; one tongue in front carrying the lifter pin (running). Turns with yaw,
                         lifts.
   neck_lift_bearing     61803-2RS 17 x 26 x 5, inner race on the lifter, outer race in the collar.
-  neck_collar_lift      Y: a ring round the bearing's outer race forking into two prongs that hang down beside the pitch arm
-                        tips; each arm's pressed pin turns in its prong's bore. The arm pins' arc drifts the collar along x
-                        (0.95 mm), so the outer race floats in an x stadium of the ring between its bottom lip and the cap.
-                        Lifts, never turns.
-  neck_collar_cap       the collar's top lip: a flat ring over the outer race, 3 x M2 through the collar's pressed sleeves
-                        into M2 nuts in the lugs' pockets.
+  neck_collar_lift      Y: a ring round the bearing's outer race (pressed in against its bottom lip) forking into two prongs that
+                        hang down beside the pitch arm tips; each arm's pressed pin slides in its prong's x slot (the pin's
+                        arc drifts 0.95 mm along x). Lifts, never turns.
   neck_pitch_arm_horn   flat arm (I): a hub on the pitch ST3215 horn (4 x M3x5, sleeves 4.5 x 3.1 x 2, heads in
                         counterbores), a tip boss with a 3 mm steel dowel pressed through it into the prong's bore.
   neck_pitch_arm_idler  the same on the idler (4 x M3x5, the case's static centre nub in a concentric pocket). The ST3215 idler
@@ -74,6 +71,7 @@ R_CVX, R_CCV = 0.4, 0.75   # 3D edge rounds (kit: r_outer ~0.4 touch, r_inner ~0
 PIN_D = 3.0
 PIN_PRESS_R = 1.5      # printed bore of a pressed dowel: nominal (the interference comes from the printer's hole offset)
 PIN_RUN_R = 1.6        # printed bore a dowel turns in (0.1 per side)
+PRESS_TIP_R = 4.1      # pocket over a sleeve's head end: the heated press tip (press_tools.json tool_tip_dia_mm 8) + 0.1
 TEAR_TOP = 0.35        # flat teardrop roof this far over a horizontal bore's circle (hip_yaw_screws SLEEVE_TEAR_TOP)
 
 # ---------------------------------------------------------------------------------------------- post / lifter / collar
@@ -92,16 +90,6 @@ TONGUE_BOSS_R = 3.0
 COLLAR_R_OUT = 15.5
 COLLAR_LIP_R = 12.3    # the collar's bottom lip (and the cap) over the outer race's faces (outer ring 11.85 .. 13)
 COLLAR_LIP_H = 1.2
-FLOAT_CLEAR = 0.05     # the outer race in its x stadium: radial play (it slides along x, is held in y)
-COLLAR_CAP_IN = 12.3
-COLLAR_CAP_H = 1.2     # cap over the race: the lifter tongue's boss passes 1.3 over it with yaw
-COLLAR_SCREW_R = 16.0  # the cap's 3 M2 screws about the yaw axis (outside the race's +x float)
-COLLAR_SCREW_DEG = (90.0, 180.0, 270.0)
-COLLAR_LUG_R = 3.0     # boss round each cap screw's sleeve (kit: 1.5 mm wall round the 3.0 sleeve)
-COLLAR_SLEEVE_OD = 3.0
-COLLAR_NUT_AF, COLLAR_NUT_M = 4.1, 1.6   # ISO 4032 M2 (s 4.0, m 1.6): pocket 0.1 over the flats
-COLLAR_NUT_H = 2.0     # the lugs stand this far under the ring for the nut pocket
-COLLAR_NUT_POCKET = 1.8
 PRONG_X = (-12.9, -5.0)  # collar prongs (x); the slot runs over the arm pin's x drift + PIN_RUN_R
 PRONG_HORN_Y = (22.8, 25.4)  # horn-side prong: 1.5 off the pitch case (y 21.3), THRUST to the arm (25.7)
 PRONG_IDLER_T = 2.5    # idler-side prong thickness, THRUST from the idler arm
@@ -116,7 +104,7 @@ FORK_SLOT_HALF = 1.8   # the link's fork slot round the lifter tongue (THRUST)
 FORK_SLOT_R = 3.5      # slot radius round the lifter pin (tongue boss + 0.5)
 HEAD_U_X = (7.0, 10.5)     # head U cheeks (|x|): RUN outside the lifter's keyed sleeve, THRUST outside the link
 HEAD_U_PIN_R = 4.5         # cheek boss round the cross pin and the crank pin
-HEAD_U_BAR_Z = (419.3, 422.3)  # top bar: RUN over the column's top (r 3.8 about the cross pin)
+HEAD_U_BAR_Z = (419.3, 421.8)  # top bar: RUN over the column's top (r 3.8 about the cross pin), 1.5 under the ROCK4D
 HEAD_U_FRONT_Y = -10.0     # the cheeks' flat front face (the head carrier's rear face is 0.15 in front of it)
 HEAD_U_BACK_Y = 8.3        # the top bar's rear face (the fan bridge plate starts at y 8.6)
 
@@ -125,24 +113,27 @@ ANCHOR = json.loads((HERE / "neck_anchor.json").read_text())   # the chassis pad
 PAD_FACE_Y = float(ANCHOR["face_y_mm"])   # its rear face: the mounts' rear plates sit SEAT behind it
 REAR_PLATE_T = 3.0     # the rear plates (pitch arm H, yaw flange) on the pad: the anchor sleeve (3.0) runs pad face -> head
 MOUNT_PAD_R = 3.25     # boss round an M2 case screw on a mount plate (sleeve 1.75 + 1.5 wall; the case's middle band ~3.5 off)
-PITCH_H_X = (-40.0, 3.0)   # horn-side arm of the pitch mount (x), over the case (and 1 mm past its bosses) on to the pad
+PITCH_H_X = (-40.0, 5.5)   # horn-side arm of the pitch mount (x), over the case (and 1 mm past its bosses) on to the pad
 PITCH_H_Z = (343.5, 366.0) # it stays RUN under the pitch arm's hub (367.5) and over the pad's root chamfer (343)
 PITCH_I_X = (-40.0, -11.1)
-PITCH_I_Z = (342.3, 350.2) # idler strip: over the front carrier's tab (342.0), under the case's front band (350.5)
+PITCH_I_Z = (342.3, 347.9) # idler strip: over the front carrier's tab (342.0), 0.15 under the case's idler-side band (sx 4.45)
+PITCH_I_X_LOW = -21.8      # left of the front carrier the strip reaches down to PITCH_I_Z_LOW (the press spacer's face)
+PITCH_I_Z_LOW = 340.3
+IDLER_SLEEVE_OD = 3.0      # the case's idler-side holes sit 2.95 off its band: a 3.0 sleeve leaves 1.15 of wall
 PITCH_I_Y0 = -12.6         # its front face: STATIC behind the front power carrier (y -12.9)
 PITCH_BAR_X = (-12.9, -11.1)  # the bar between the cases: STATIC to the pitch case, RUN to the yaw idler (x -9.6)
 PITCH_BAR_Z = (342.3, 361.5)  # under the power supervisor's H4 nut (362.0)
 YAW_BAR_X = (35.4, 38.2)   # the yaw mount's bar: 0.2 inside the shoulder STS3250's screw heads (x 38.4)
-YAW_TOP_Z1 = 386.7         # top arm's upper face (the torso shells' inside is at z 389.3 above it): a 4.0 sleeve from the rim
+YAW_TOP_SLEEVE = 4.0       # top arm: a 4.0 sleeve from the rim face, its end flush with the arm's upper face (shells at z 389.3)
 YAW_TOP_X0 = 24.0
-YAW_BOT_X0 = 27.8          # bottom arm starts past the case's idler-side band (x 19.5 .. 27.5)
+YAW_BOT_X0 = 30.1          # bottom arm starts 0.15 past the case's idler-side band (servo x 4.45)
 YAW_BOT_Z0 = 347.6         # SEAT over the chassis deck (347.5)
-YAW_FLANGE_X0 = 20.0
+YAW_FLANGE_X0 = 19.0
 YAW_FLANGE_Z1 = 358.0
 ANCHOR_SITES = [tuple(map(float, q)) for q in ANCHOR["sites_xz_mm"]]   # (x, z) of the pad's M3 inserts: 2 pitch, 2 yaw mount
 YAW_IDLER_CLEAR_R = 9.6 + RUN    # cylinder about the yaw axis the chassis keeps clear of the yaw idler disc
 
-PRINT_UP = {"neck_post": (0, 0, 1), "neck_lifter": (0, 0, 1), "neck_collar_lift": (0, 0, -1), "neck_collar_cap": (0, 0, 1),
+PRINT_UP = {"neck_post": (0, 0, 1), "neck_lifter": (0, 0, 1), "neck_collar_lift": (0, 0, -1),
             "neck_pitch_arm_horn": (0, 1, 0), "neck_pitch_arm_idler": (0, -1, 0), "neck_push_link": (1, 0, 0),
             "neck_head_u": (0, 0, -1), "neck_yaw_mount": (-1, 0, 0), "neck_pitch_mount": (0, 0, 1)}
 
@@ -351,10 +342,11 @@ def post(geo):
     stack = 3.0                                              # ISO 7380-1 M3x6: 6 - 0.5 - 2.5 (ankle_coupler_screws)
     hub_top = zh + stack
     hub = ext_z(circle(ax, ay, HUB_R), zh + SEAT, hub_top)
-    col_face = K.fillet_2d(rect(ax - POST_HALF, ax + POST_HALF, ay - POST_HALF, ay + POST_HALF), POST_CORNER_R)
-    col = ext_z(col_face, hub_top - 0.5, geo["pitch_z"])
-    cap = ext_x(circle(ay, geo["pitch_z"], POST_HALF), ax - POST_HALF, ax + POST_HALF)
-    body = fuse(hub, col, cap)
+    # the column: one x extrusion of its side outline (a rectangle up to the cross pin under a half circle about it), so its top
+    # is a cylinder about the pin; the vertical corners are rounded with the rest below
+    col = ext_x(union2d(rect(ay - POST_HALF, ay + POST_HALF, hub_top - 0.5, geo["pitch_z"]), circle(ay, geo["pitch_z"], POST_HALF)),
+                ax - POST_HALF, ax + POST_HALF)
+    body = fuse(hub, col)
     body, _ = round_all(body, R_CVX, 0.3, what="neck_post")      # root rounds stay 0.3: the heads stand 0.35 off the column
     cuts, sleeves, screws = [], [], []
     for i, h in enumerate(holes):
@@ -402,35 +394,20 @@ def bearing(geo):
     return Part("neck_lift_bearing", ring, "neck_lifter", "lift_yaw", notes="61803-2RS 17 x 26 x 5 envelope")
 
 
-def _stadium_z(cx0, cx1, cy, r, z0, z1):
-    """A stadium along x (centres cx0 .. cx1 at y cy, radius r) extruded z0 .. z1: the outer race's x-float seat."""
-    f = circle(cx0, cy, r) if cx1 - cx0 < 1e-6 else hull2((cx0, cy), r, (cx1, cy), r)
-    return ext_z(f, z0, z1)
-
-
-def collar_cap_screws(geo):
-    """(x, y) of the cap screws at neutral (collar frame): COLLAR_SCREW_R about the yaw axis at COLLAR_SCREW_DEG."""
-    return [(geo["ax"] + COLLAR_SCREW_R * math.cos(math.radians(a)), geo["ay"] + COLLAR_SCREW_R * math.sin(math.radians(a)))
-            for a in COLLAR_SCREW_DEG]
-
-
 def collar(geo):
-    """Y: the ring round the bearing's outer race forks into the two prongs; with the two arms pinned to it the collar is the
-    bar of the pitch U (horn arm + idler arm). The arm pins' arc drifts the collar along x (pin_x_range); the outer race floats
-    in an x stadium of the ring (FLOAT_CLEAR in y) between the ring's bottom lip and the cap (neck_collar_cap)."""
+    """Y: the ring round the bearing's outer race (pressed in from above against the bottom lip) forks into the two prongs;
+    each arm's pressed pin slides in its prong's x slot (the pin's arc drifts it 0.95 mm along x)."""
     ax, ay, L0 = geo["ax"], geo["ay"], geo["lifter_z0"]
     up = PRINT_UP["neck_collar_lift"]
     b = geo["bearing"]
     z0, z1 = L0 - COLLAR_LIP_H, L0 + b["B"]
-    drift = geo["pin_x_range"][1] - geo["pin_x_range"][0]         # the race moves +x in the collar's frame by this much
-    lugs = [ext_z(circle(x, y, COLLAR_LUG_R), z0 - COLLAR_NUT_H, z1) for x, y in collar_cap_screws(geo)]
     ring = ext_z(circle(ax, ay, COLLAR_R_OUT), z0, z1)
     pz = geo["pitch_z_out"]
     x0, x1 = PRONG_X
-    zbot = pz - PIN_RUN_R - PRONG_WALL
+    zbot = pz - PIN_RUN_R - TEAR_TOP - PRONG_WALL
     yh0, yh1 = PRONG_HORN_Y
     yi0, yi1 = geo["idler_arm_y"][1] + THRUST, geo["idler_arm_y"][1] + THRUST + PRONG_IDLER_T
-    parts = [ring] + lugs
+    parts = [ring]
     for (ya, yb) in ((yh0, yh1), (yi0, yi1)):
         prong = ext_y(K.fillet_2d(rect(x0, x1, zbot, z1), 2.0), ya, yb)
         yr = ay + (1 if ya > ay else -1) * (COLLAR_R_OUT - 4.0)
@@ -438,58 +415,14 @@ def collar(geo):
         parts += [prong, web]
     body = fuse(*parts)
     body, _ = round_all(body, R_CVX, 1.2, what="neck_collar_lift")
-    r_seat = b["D"] / 2 + FLOAT_CLEAR
-    cuts = [_stadium_z(ax, ax + drift + 0.05, ay, r_seat, L0, z1 + 1),
-            _stadium_z(ax, ax + drift + 0.05, ay, COLLAR_LIP_R, z0 - 1, z1 + 1)]
-    xp = geo["prong_x"]
+    xa, xb = geo["pin_x_range"]
+    cuts = [ext_z(circle(ax, ay, b["D"] / 2), L0, z1 + 1), ext_z(circle(ax, ay, COLLAR_LIP_R), z0 - 1, z1 + 1)]
     for (ya, yb) in ((yh0, yh1), (yi0, yi1)):
-        cuts.append(bore((xp, ya, pz), (xp, yb, pz), PIN_RUN_R, up))
-    sleeves, screws = [], []
-    s = SS.shop_sleeve("M2", z1 + COLLAR_CAP_H - (z0 - COLLAR_NUT_H + COLLAR_NUT_POCKET), COLLAR_SLEEVE_OD)
-    for i, (x, y) in enumerate(collar_cap_screws(geo)):
-        zn = z0 - COLLAR_NUT_H + COLLAR_NUT_POCKET                 # the nut's top: the sleeve stands on it
-        cuts.append(K.cyl((x, y, zn - 0.01), (x, y, z1 + 1), s["od"] / 2))
-        cuts.append(hex_pocket(x, y, z0 - COLLAR_NUT_H - 1, zn, COLLAR_NUT_AF))
-        sleeves.append(((x, y, zn), (x, y, zn + s["length"]), s["od"], s["id"]))
-        hole = dict(hole_id=f"neck_collar_cap_nut_{i}", thread="M2", opening=[x, y, zn], axis_out=[0.0, 0.0, 1.0],
-                    depth_mm=COLLAR_NUT_M, reference_engagement_mm=COLLAR_NUT_M, terminal_material="steel nut", seat_mm=0.0)
-        screws.append(screw_plan("neck_collar_cap", hole, s["length"], owning_link="neck_lift", group="neck_collar_cap",
-                                 index=i, depth=COLLAR_NUT_M + 2.0, ref=COLLAR_NUT_M))
+        cuts.append(slot_x(xa - 0.05, xb + 0.05, pz, ya, yb, PIN_RUN_R, up))
     sol = cut(body, *cuts)
-    return Part("neck_collar_lift", sol, "neck_lift", "lift", sleeves, screws,
-                notes=f"ring r {COLLAR_LIP_R}..{COLLAR_R_OUT} z {z0}..{z1}, race float {drift:.2f} mm in x; prongs x {x0}..{x1}, "
-                      f"horn y {yh0}..{yh1}, idler y {yi0:.2f}..{yi1:.2f}, pin bores at x {xp}")
-
-
-def hex_pocket(x, y, z0, z1, af):
-    """A hex nut pocket (across flats af, flats facing +-y) along z from z0 to z1."""
-    r = af / math.sqrt(3.0)
-    return ext_z(poly(*[(x + r * math.cos(math.radians(60 * k)), y + r * math.sin(math.radians(60 * k))) for k in range(6)]), z0, z1)
-
-
-def collar_cap(geo):
-    """The collar's top lip as a ring on the ring's top face over the outer race (COLLAR_CAP_IN): it holds the race down when
-    the arms pull the head chin-down. Three M2 through the cap, the pressed sleeves of the collar and their nuts under the lugs."""
-    ax, ay, L0 = geo["ax"], geo["ay"], geo["lifter_z0"]
-    b = geo["bearing"]
-    z1 = L0 + b["B"]
-    drift = geo["pin_x_range"][1] - geo["pin_x_range"][0]
-    ring = ext_z(circle(ax, ay, COLLAR_R_OUT), z1, z1 + COLLAR_CAP_H)
-    lugs = [ext_z(circle(x, y, COLLAR_LUG_R), z1, z1 + COLLAR_CAP_H) for x, y in collar_cap_screws(geo)]
-    body = fuse(ring, *lugs)
-    body = cut(body, _stadium_z(ax, ax + drift + 0.05, ay, COLLAR_CAP_IN, z1 - 1, z1 + COLLAR_CAP_H + 1))
-    body, _ = round_all(body, R_CVX, R_CCV, where=lambda p: p[2] > z1 + 0.05, what="neck_collar_cap")
-    cuts = []
-    import screw_plan as SPL
-    dk = SPL.standards()["head_types"]["ISO 7380-1"]["M2"]["dk"]
-    zn = L0 - COLLAR_LIP_H - COLLAR_NUT_H + COLLAR_NUT_POCKET
-    s = SS.shop_sleeve("M2", z1 + COLLAR_CAP_H - zn, COLLAR_SLEEVE_OD)
-    for x, y in collar_cap_screws(geo):
-        cuts.append(K.cyl((x, y, z1 - 1), (x, y, z1 + COLLAR_CAP_H + 1), s["od"] / 2))
-        cuts.append(K.cyl((x, y, zn + s["length"]), (x, y, z1 + COLLAR_CAP_H + 1), dk / 2 + 0.3))
-    sol = cut(body, *cuts)
-    return Part("neck_collar_cap", sol, "neck_lift", "lift",
-                notes=f"ring r {COLLAR_CAP_IN}..{COLLAR_R_OUT} z {z1}..{z1 + COLLAR_CAP_H} over the outer race")
+    return Part("neck_collar_lift", sol, "neck_lift", "lift",
+                notes=f"ring r {COLLAR_LIP_R}..{COLLAR_R_OUT} z {z0}..{z1}; prongs x {x0}..{x1}, horn y {yh0}..{yh1}, "
+                      f"idler y {yi0:.2f}..{yi1:.2f}, slots x {xa - 0.05:.2f}..{xb + 0.05:.2f}")
 
 
 def arm(geo, side):
@@ -514,7 +447,7 @@ def arm(geo, side):
         s, sl = sleeve_on(h, stack, f"neck_pitch_arm_{side}")
         sleeves += sl
         cuts.append(K.cyl(o - a, o + a * (stack + 0.01), s["od"] / 2))
-        cuts.append(K.cyl(o + a * s["length"] * s["pieces"], o + a * (ARM_T_IDLER + SEAT + 1.0), dk / 2 + 0.25))      # head counterbore
+        cuts.append(K.cyl(o + a * s["length"] * s["pieces"], o + a * (ARM_T_IDLER + SEAT + 1.0), PRESS_TIP_R))  # head + press tip pocket
         screws.append(screw_plan(f"neck_pitch_arm_{side}", h, s["length"] * s["pieces"], owning_link="neck_pitch_arms",
                                  group=f"neck_pitch_arm_{side}", index=i))
     c = np.array([xp, face, zp])
@@ -569,7 +502,7 @@ def head_u(geo):
                 notes=f"cheeks |x| {xi}..{xo}, cross pin ({ay}, {pz}), crank pin ({cy}, {pz}), front face y {HEAD_U_FRONT_Y}")
 
 
-def _case_pads(geo, servo, labels, plate_face, sgn_out, part, up, stack_of, group="case"):
+def _case_pads(geo, servo, labels, plate_face, sgn_out, part, up, stack_of, group="case", od=None):
     """Bosses (MOUNT_PAD_R) on the mount plate down to SEAT off the case face at each hole, the sleeve bores, sleeves and screws.
     plate_face: the plate's inner face coordinate along the hole axis."""
     pads, cuts, sleeves, screws = [], [], [], []
@@ -577,13 +510,14 @@ def _case_pads(geo, servo, labels, plate_face, sgn_out, part, up, stack_of, grou
         h = next(q for q in geo["holes"][servo] if q["hole_id"] == lab)
         o, a = np.asarray(h["opening"], float), np.asarray(h["axis_out"], float)
         seat = o + a * h["seat_mm"]
-        pads.append(K.cyl(seat + a * SEAT, seat + a * (_along(plate_face, seat, a) + 0.5), MOUNT_PAD_R))
-        s, sl = sleeve_on(h, stack_of(h), part)
+        if _along(plate_face, seat, a) > SEAT + 0.05:                # the plate stands off the face here: a boss down to it
+            pads.append(K.cyl(seat + a * SEAT, seat + a * (_along(plate_face, seat, a) + 0.5), MOUNT_PAD_R))
+        s, sl = sleeve_on(h, stack_of(h), part, od)
         sleeves += sl
         L = s["length"] * s["pieces"]
         end = seat + a * L                                             # the head seats on the sleeve's end
         cuts.append(bore(seat - a * 0.5, end, s["od"] / 2, up, over=0.0))
-        cuts.append(bore(end, end + a * 8.0, 2.2, up, over=0.0))       # head counterbore / clearance out of the plate
+        cuts.append(bore(end, end + a * 8.0, PRESS_TIP_R, up, over=0.0))   # head and press-tip pocket out of the plate
         screws.append(screw_plan(f"{part}_{group}", h, L + float(h["seat_mm"]), owning_link="torso", group=f"{part}_{group}", index=i))
     return pads, cuts, sleeves, screws
 
@@ -624,17 +558,19 @@ def pitch_mount(geo):
     hole_i = next(q for q in geo["holes"]["pitch"] if q["hole_id"] == geo["pitch_idler_hole"])
     face_i = float(np.asarray(hole_i["opening"])[1] + np.asarray(hole_i["axis_out"])[1] * hole_i["seat_mm"])
     y_i1 = face_i - SEAT
-    I = ext_y(K.fillet_2d(rect(*PITCH_I_X, *PITCH_I_Z), 1.5), PITCH_I_Y0, y_i1)
+    I = ext_y(K.fillet_2d(union2d(rect(*PITCH_I_X, *PITCH_I_Z), rect(PITCH_I_X[0], PITCH_I_X_LOW, PITCH_I_Z_LOW, PITCH_I_Z[1])), 1.5),
+              PITCH_I_Y0, y_i1)
     bar = box(*PITCH_BAR_X, PITCH_I_Y0, y_h1, *PITCH_BAR_Z)
     env = [grown((PITCH_H_X[0], y_h0, PITCH_H_Z[0]), (PITCH_H_X[1], y_h1, PITCH_H_Z[1]), keep_y0=PAD_FACE_Y + 0.02),
            grown((PITCH_I_X[0], PITCH_I_Y0, PITCH_I_Z[0]), (PITCH_I_X[1], y_i1, PITCH_I_Z[1])),
+           grown((PITCH_I_X[0], PITCH_I_Y0, PITCH_I_Z_LOW), (PITCH_I_X_LOW, y_i1, PITCH_I_Z[1])),
            grown((PITCH_BAR_X[0], PITCH_I_Y0, PITCH_BAR_Z[0]), (PITCH_BAR_X[1], y_h1, PITCH_BAR_Z[1]))]
     pads_h, cuts_h, sl_h, sc_h = _case_pads(geo, "pitch", geo["pitch_horn_holes"], y_h0, 1, "neck_pitch_mount", up,
                                             lambda h: _along(y_h1, np.asarray(h["opening"]) + np.asarray(h["axis_out"]) * h["seat_mm"], np.asarray(h["axis_out"], float)),
                                             group="case_horn")
     pads_i, cuts_i, sl_i, sc_i = _case_pads(geo, "pitch", [geo["pitch_idler_hole"]], y_i1, -1, "neck_pitch_mount", up,
                                             lambda h: _along(PITCH_I_Y0, np.asarray(h["opening"]) + np.asarray(h["axis_out"]) * h["seat_mm"], np.asarray(h["axis_out"], float)),
-                                            group="case_idler")
+                                            group="case_idler", od=IDLER_SLEEVE_OD)
     body = fuse(H, I, bar, *pads_h, *pads_i)
     body, _ = round_all(body, R_CVX, R_CCV, what="neck_pitch_mount")
     ca, sa, sca = _anchor(geo, [x for x, _ in ANCHOR_SITES[:2]], "neck_pitch_mount", up)
@@ -652,6 +588,7 @@ def yaw_mount(geo):
     bot_h = next(q for q in geo["holes"]["yaw"] if q["hole_id"] == geo["yaw_bottom_holes"][0])
     bot_face = float(np.asarray(bot_h["opening"])[2] + np.asarray(bot_h["axis_out"])[2] * bot_h["seat_mm"])
     band_top = geo["yaw_top_band_z"]
+    YAW_TOP_Z1 = top_face + YAW_TOP_SLEEVE
     top_z0 = band_top + STATIC
     ty0 = min(y0, min(float(np.asarray(next(q for q in geo["holes"]["yaw"] if q["hole_id"] == l)["opening"])[1]) for l in geo["yaw_top_holes"]) - MOUNT_PAD_R - 0.5)
     ty1 = max(y1, max(float(np.asarray(next(q for q in geo["holes"]["yaw"] if q["hole_id"] == l)["opening"])[1]) for l in geo["yaw_top_holes"]) + MOUNT_PAD_R + 0.5)
@@ -671,7 +608,7 @@ def yaw_mount(geo):
     # bottom: the heads sit in counterbores inside the arm (the chassis deck is under it): the sleeve's shop length
     # 2.0 from the case face (M2x5: 2.5 of the 2.8 mm modelled hole); the chassis pocket takes the head under the arm
     pads_b, cuts_b, sl_b, sc_b = _case_pads(geo, "yaw", geo["yaw_bottom_holes"], bot_face - SEAT, -1, "neck_yaw_mount", up,
-                                            lambda h: 2.0, group="case_bottom")
+                                            lambda h: 2.0, group="case_bottom", od=IDLER_SLEEVE_OD)
     body = fuse(top, bot, bar, flange, *pads_t)
     body, _ = round_all(body, R_CVX, R_CCV, what="neck_yaw_mount")
     ca, sa, sca = _anchor(geo, [x for x, _ in ANCHOR_SITES[2:]], "neck_yaw_mount", up)
@@ -753,6 +690,6 @@ def save(name, shape, closed=True):
 
 
 def build_all(geo):
-    parts = [post(geo), lifter(geo), bearing(geo), collar(geo), collar_cap(geo), arm(geo, "horn"), arm(geo, "idler"), push_link(geo),
+    parts = [post(geo), lifter(geo), bearing(geo), collar(geo), arm(geo, "horn"), arm(geo, "idler"), push_link(geo),
              head_u(geo), yaw_mount(geo), pitch_mount(geo)]
     return {p.name: p for p in parts}
