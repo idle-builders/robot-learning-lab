@@ -103,22 +103,22 @@
    {
     "id": "RS05.case-z.1",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case-z.2",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case-z.3",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case-z.4",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.horn+z.1",
@@ -268,22 +268,22 @@
    {
     "id": "RS05.case-z.1",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case-z.2",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case-z.3",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case-z.4",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.horn+z.1",
@@ -433,22 +433,22 @@
    {
     "id": "RS05.case-z.1",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 8.0
+    "anvil_r_mm": 7.5
    },
    {
     "id": "RS05.case-z.2",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case-z.3",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case-z.4",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.horn+z.1",
@@ -500,10 +500,10 @@
   "pair": "hip-roll STS3250 case -> knee RS05 case (thigh)",
   "name": "cradle cup: medial back disc + top skirt + roll-case cheeks",
   "mass_g": {
-   "PAHT-CF": 21.8,
-   "PETG-CF": 25.7
+   "PAHT-CF": 22.3,
+   "PETG-CF": 26.3
   },
-  "volume_cm3": 20.59,
+  "volume_cm3": 21.01,
   "bodies": 1,
   "widths": {
    "medial_mm": 4.3,
@@ -512,7 +512,7 @@
   "outside_hull": {
    "p95_mm": 4.1,
    "max_mm": 5.0,
-   "area_out_pct": 38.4
+   "area_out_pct": 38.0
   },
   "clearance": {
    "knee": {
@@ -521,7 +521,7 @@
    },
    "hip_roll": {
     "kind": "static",
-    "min_mm": 1.1
+    "min_mm": 0.2
    }
   },
   "screws": [
@@ -552,25 +552,25 @@
    {
     "id": "STS3250.case+y.3",
     "thread": "M2",
-    "part_mm": 4.3,
+    "part_mm": 4.5,
     "free_driver_mm": 80.0
    },
    {
     "id": "STS3250.case+y.4",
     "thread": "M2",
-    "part_mm": 4.3,
+    "part_mm": 4.5,
     "free_driver_mm": 80.0
    },
    {
     "id": "STS3250.case-y.3",
     "thread": "M2",
-    "part_mm": 5.1,
+    "part_mm": 5.0,
     "free_driver_mm": 80.0
    },
    {
     "id": "STS3250.case-y.4",
     "thread": "M2",
-    "part_mm": 5.1,
+    "part_mm": 5.0,
     "free_driver_mm": 80.0
    }
   ],
@@ -579,7 +579,7 @@
     "case": 0.0
    },
    "hip_roll": {
-    "case": 0.0,
+    "case": 0.01,
     "horn": 0.0,
     "idler": 0.0,
     "shaft": 0.0
@@ -599,12 +599,12 @@
    {
     "id": "RS05.case-z.3",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case-z.4",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "STS3250.case+y.3",
@@ -629,14 +629,14 @@
   ],
   "print": {
    "best_up": "-z",
-   "support_mm2": 752.0,
+   "support_mm2": 764.0,
    "by_up_mm2": {
-    "+x": 1879.0,
-    "-x": 1987.0,
-    "+y": 2004.0,
-    "-y": 1857.0,
-    "+z": 953.0,
-    "-z": 752.0
+    "+x": 1896.0,
+    "-x": 2004.0,
+    "+y": 1969.0,
+    "-y": 1834.0,
+    "+z": 976.0,
+    "-z": 764.0
    }
   }
  },
@@ -645,10 +645,10 @@
   "pair": "hip-roll STS3250 case -> knee RS05 case (thigh)",
   "name": "cradle socket: B1 + lateral horseshoe collar",
   "mass_g": {
-   "PAHT-CF": 23.3,
-   "PETG-CF": 27.5
+   "PAHT-CF": 23.8,
+   "PETG-CF": 28.0
   },
-  "volume_cm3": 22.01,
+  "volume_cm3": 22.43,
   "bodies": 1,
   "widths": {
    "medial_mm": 4.3,
@@ -657,16 +657,16 @@
   "outside_hull": {
    "p95_mm": 4.1,
    "max_mm": 5.0,
-   "area_out_pct": 40.3
+   "area_out_pct": 40.0
   },
   "clearance": {
    "knee": {
     "kind": "static",
-    "min_mm": -0.02
+    "min_mm": -0.03
    },
    "hip_roll": {
     "kind": "static",
-    "min_mm": 1.1
+    "min_mm": 0.2
    }
   },
   "screws": [
@@ -709,25 +709,25 @@
    {
     "id": "STS3250.case+y.3",
     "thread": "M2",
-    "part_mm": 4.3,
+    "part_mm": 4.5,
     "free_driver_mm": 80.0
    },
    {
     "id": "STS3250.case+y.4",
     "thread": "M2",
-    "part_mm": 4.3,
+    "part_mm": 4.5,
     "free_driver_mm": 80.0
    },
    {
     "id": "STS3250.case-y.3",
     "thread": "M2",
-    "part_mm": 5.1,
+    "part_mm": 5.0,
     "free_driver_mm": 80.0
    },
    {
     "id": "STS3250.case-y.4",
     "thread": "M2",
-    "part_mm": 5.1,
+    "part_mm": 5.0,
     "free_driver_mm": 80.0
    }
   ],
@@ -736,7 +736,7 @@
     "case": 0.0
    },
    "hip_roll": {
-    "case": 0.0,
+    "case": 0.01,
     "horn": 0.0,
     "idler": 0.0,
     "shaft": 0.0
@@ -756,22 +756,22 @@
    {
     "id": "RS05.case-z.3",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case-z.4",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case+z.7",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 3.0
+    "anvil_r_mm": 0.0
    },
    {
     "id": "RS05.case+z.8",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 3.0
+    "anvil_r_mm": 0.0
    },
    {
     "id": "STS3250.case+y.3",
@@ -796,14 +796,14 @@
   ],
   "print": {
    "best_up": "-z",
-   "support_mm2": 863.0,
+   "support_mm2": 875.0,
    "by_up_mm2": {
-    "+x": 2170.0,
-    "-x": 2219.0,
-    "+y": 1685.0,
-    "-y": 1535.0,
-    "+z": 1032.0,
-    "-z": 863.0
+    "+x": 2188.0,
+    "-x": 2237.0,
+    "+y": 1649.0,
+    "-y": 1511.0,
+    "+z": 1055.0,
+    "-z": 875.0
    }
   }
  },
@@ -1355,12 +1355,12 @@
    {
     "id": "RS05.case-z.3",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case-z.4",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    }
   ],
   "print": {
@@ -1518,27 +1518,27 @@
    {
     "id": "RS05.case-z.3",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case-z.4",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case+z.6",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 3.0
+    "anvil_r_mm": 0.0
    },
    {
     "id": "RS05.case+z.7",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 3.0
+    "anvil_r_mm": 0.0
    },
    {
     "id": "RS05.case+z.8",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 3.0
+    "anvil_r_mm": 0.0
    }
   ],
   "print": {
@@ -1678,12 +1678,12 @@
    {
     "id": "RS05.case-z.3",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case-z.4",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    }
   ],
   "print": {
@@ -1823,12 +1823,12 @@
    {
     "id": "RS05.case-z.3",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case-z.4",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    }
   ],
   "print": {
@@ -2273,10 +2273,10 @@
   "pair": "hip-roll STS3250 case -> knee RS05 case (thigh)",
   "name": "B1 with 6 mm roll-case cheeks",
   "mass_g": {
-   "PAHT-CF": 26.1,
-   "PETG-CF": 30.8
+   "PAHT-CF": 26.6,
+   "PETG-CF": 31.4
   },
-  "volume_cm3": 24.64,
+  "volume_cm3": 25.11,
   "bodies": 1,
   "widths": {
    "medial_mm": 4.3,
@@ -2284,17 +2284,17 @@
   },
   "outside_hull": {
    "p95_mm": 4.5,
-   "max_mm": 5.0,
-   "area_out_pct": 40.0
+   "max_mm": 5.1,
+   "area_out_pct": 39.7
   },
   "clearance": {
    "knee": {
     "kind": "static",
-    "min_mm": -0.01
+    "min_mm": -0.03
    },
    "hip_roll": {
     "kind": "static",
-    "min_mm": 1.1
+    "min_mm": 0.2
    }
   },
   "screws": [
@@ -2325,25 +2325,25 @@
    {
     "id": "STS3250.case+y.3",
     "thread": "M2",
-    "part_mm": 7.3,
+    "part_mm": 7.5,
     "free_driver_mm": 80.0
    },
    {
     "id": "STS3250.case+y.4",
     "thread": "M2",
-    "part_mm": 7.3,
+    "part_mm": 7.5,
     "free_driver_mm": 80.0
    },
    {
     "id": "STS3250.case-y.3",
     "thread": "M2",
-    "part_mm": 8.1,
+    "part_mm": 8.0,
     "free_driver_mm": 80.0
    },
    {
     "id": "STS3250.case-y.4",
     "thread": "M2",
-    "part_mm": 8.1,
+    "part_mm": 8.0,
     "free_driver_mm": 80.0
    }
   ],
@@ -2352,7 +2352,7 @@
     "case": 0.0
    },
    "hip_roll": {
-    "case": 0.0,
+    "case": 0.01,
     "horn": 0.0,
     "idler": 0.0,
     "shaft": 0.0
@@ -2372,12 +2372,12 @@
    {
     "id": "RS05.case-z.3",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "RS05.case-z.4",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 4.5
+    "anvil_r_mm": 4.0
    },
    {
     "id": "STS3250.case+y.3",
@@ -2402,14 +2402,14 @@
   ],
   "print": {
    "best_up": "-z",
-   "support_mm2": 766.0,
+   "support_mm2": 778.0,
    "by_up_mm2": {
-    "+x": 2009.0,
-    "-x": 2116.0,
-    "+y": 1928.0,
-    "-y": 1968.0,
-    "+z": 1146.0,
-    "-z": 766.0
+    "+x": 2028.0,
+    "-x": 2135.0,
+    "+y": 1887.0,
+    "-y": 1957.0,
+    "+z": 1170.0,
+    "-z": 778.0
    }
   }
  }

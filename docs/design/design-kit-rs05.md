@@ -174,9 +174,10 @@ rather than a second actuator.
 spacing (`rig.py`: maker STEPs placed as the body has them, terminals from `robot/actuators/interfaces/*-parts.json`;
 the C047 foot roll is the ST3215 STEP with its own terminals). The forms are plain parametric pieces (`sdf.py`): flat
 plates whose outline is the tangent hull of a few circles, straight tapered bars, walls of revolution about the joint
-axes, about 2 mm fillets where they meet (owner 2026-12-08: "simple calm parametric curves", no over-optimised shapes);
-seats and sleeve bores are cut sharp, and each grip seats on the highest point of the actuator's STEP under it (the
-roll case's idler face has lugs 1.8 mm proud round its lower M2 holes). Renders: `.cache/work/rs05-kit/patterns/`
+axes, about 2 mm fillets where they meet (owner 2026-12-08: "simple calm parametric curves", no over-optimised shapes).
+Seats and sleeve bores are cut sharp. The roll-case cheeks clear the highest point of the STEP in their footprints and
+reach each screw land with a pad (below the print and press table).
+Renders: `.cache/work/rs05-kit/patterns/`
 (`sheet-A.png` .. `sheet-E.png`, `approved.png`, `best-<option>.png`); numbers: `patterns.json`, with each part's
 largest intrusion into the actuators' STEP meshes (0 for every option). Clearance is to the actuator envelopes (a
 seated face reads 0; a drum that turns against the part is measured outside its flange; the roll and yaw servos are
@@ -190,9 +191,9 @@ free through 150-210 deg in D4 (60 deg per stroke turns a hex).
 | A1 | stadium plate + ankle cup (ankle output medial) | 32.8 / 38.7 | 0.0 / 2.3 | 5.9 | ankle 0; knee 1.46 | 4 M3, 6 M4 |
 | A2 | stadium channel: A1 + a rim, rounded shoulders | 42.9 / 50.6 | 0.0 / 3.0 | 6.9 | ankle -0.0; knee 1.46 | 4 M3, 6 M4 |
 | A3 | crossing web to a medial ankle cup (ankle output lateral) | 39.6 / 46.7 | 5.0 / 2.0 | 5.0 | ankle 0; knee 1.47 | 4 M3, 6 M4 |
-| B1 | cradle cup: medial back disc + top skirt + roll-case cheeks | 21.8 / 25.7 | 4.3 / 0.0 | 5.0 | knee -0.0; hip roll 1.1 | 4 M2, 4 M3 |
-| B2 | cradle socket: B1 + lateral horseshoe collar | 23.3 / 27.5 | 4.3 / 1.0 | 5.0 | knee 0; hip roll 1.1 | 4 M2, 6 M3 |
-| B3 | B1 with 6 mm roll-case cheeks | 26.1 / 30.8 | 4.3 / 0.0 | 5.0 | knee 0; hip roll 1.1 | 4 M2, 4 M3 |
+| B1 | cradle cup: medial back disc + top skirt + roll-case cheeks | 22.3 / 26.3 | 4.3 / 0.0 | 5.0 | knee 0; hip roll 0.2 | 4 M2, 4 M3 |
+| B2 | cradle socket: B1 + lateral horseshoe collar | 23.8 / 28.0 | 4.3 / 1.0 | 5.0 | knee 0; hip roll 0.2 | 4 M2, 6 M3 |
+| B3 | B1 with 6 mm roll-case cheeks | 26.6 / 31.4 | 4.3 / 0.0 | 5.1 | knee 0; hip roll 0.2 | 4 M2, 4 M3 |
 | C1 | lateral Y plate: tangent hull of hub and two ears | 11.2 / 13.2 | 0.0 / 4.6 | 7.8 | hip pitch 1.36; hip roll 0.36 | 8 M3, 6 M4 |
 | C2 | lateral wishbone: two straight bars from the hub to the ears | 8.6 / 10.2 | 0.0 / 4.6 | 7.7 | hip pitch 1.4; hip roll 0.36 | 8 M3, 6 M4 |
 | D1 | fork cup: two legs to a top skirt + lateral back disc | 27.5 / 32.5 | 0.0 / 4.3 | 5.0 | elbow 0; shoulder yaw 3.0 | 8 M3 |
@@ -217,9 +218,9 @@ strength ratio 59 / 88:
 | A1 | 17.97 | 2.73 | 1.61 | 12.0 | - | 14.5 | fall side 1.61 (1.08) |
 | A2 | 29.58 | 6.76 | 3.61 | 24.46 | - | 4.0 | fall side 3.61 (2.42) |
 | A3 | 9.2 | 2.43 | 1.4 | 11.64 | - | 19.2 | fall side 1.4 (0.94) |
-| B1 | 9.51 | 7.8 | 14.07 | 22.31 | - | 0.4 | landing 7.8 (5.23) |
-| B2 | 13.75 | 10.62 | 18.23 | 33.02 | - | 0.2 | landing 10.62 (7.12) |
-| B3 | 13.6 | 9.44 | 17.04 | 33.19 | - | 0.3 | landing 9.44 (6.33) |
+| B1 | 10.11 | 7.96 | 14.85 | 23.76 | - | 0.4 | landing 7.96 (5.34) |
+| B2 | 14.07 | 10.75 | 19.75 | 35.67 | - | 0.2 | landing 10.75 (7.21) |
+| B3 | 13.89 | 9.53 | 17.34 | 34.41 | - | 0.3 | landing 9.53 (6.39) |
 | C1 | 4.35 | 2.99 | 2.97 | 18.31 | 1.71 | 3.1 | roll stall 1.71 (1.15) |
 | C2 | 2.08 | 1.41 | 1.21 | 6.92 | 0.84 | 7.8 | roll stall 0.84 (0.56) |
 | D1 | 5.67 | 4.93 | 1.76 | 7.23 | - | 9.0 | fall side 1.76 (1.18) |
@@ -239,7 +240,7 @@ good and approved"; E1 the same day):
   rounding the stadium's top corners with a 12 mm blend kept the strength. Letting the rim fade into the narrow knee
   end instead removed them but dropped the side fall to 2.10 (8.3 mm, the earlier patch setup): the rim beside the knee
   carries the load up to the hub.
-- **B thigh: B1 cradle cup, approved.** All three hold every case at 7.8 or more. B2's collar on the knee ring
+- **B thigh: B1 cradle cup, approved.** All three hold every case at 7.96 or more. B2's collar on the knee ring
   would push the shin hub out (about +6 mm) or shrink it, against the space rule; B3's 6 mm cheeks add 4 g for no need.
   The 4 M2 terminals on the roll case are the joint's narrowest point (B1's peak stress sits at the front cheek's bore).
 - **C hip Y: C1 lateral Y plate, approved.** The wishbone's round bars fail the roll stall (0.84); the plate holds
@@ -260,9 +261,9 @@ good and approved"; E1 the same day):
 - **Rejected:** A1, A3 (one-sided plate, side fall), B2 (collar on the output side costs the hub's width), B3 (thicker
   cheeks not needed), C2 (round bars, roll stall), D1, D2, D3 (round legs, side fall), E2 (little gain once the C047 is
   turned).
-- The approved cups hold the drums by their back faces and leave the output side to the hub (section 3). They stand
-  5.0-8.1 mm outside the actuators' hull; the C and E plates' 7.7 / 8.1 mm are front and back, where their ears meet
-  the arms.
+- The approved cups hold the drums by their back faces and leave the output side to the hub (section 3). The approved
+  patterns extend 5.0-9.1 mm outside the actuators' hull. At the C and E plates the ears and arms account for the
+  7.8 and 9.1 mm extensions.
 - The output's 6 x M4 have no sleeve in the shop list (`shop_sleeves.json`); drawn 5.5 x 4.1.
 - The first FEM pass (before the T-sy4b26 Codex review) also loaded facets at the sleeve ends and locked the idler, and
   its B parts carried a back cheek that no longer reached the skirt once seated on the lugs; the tables above are the
@@ -276,15 +277,21 @@ meets no part material within 15 mm on the counter side (3-8 mm tried):
 
 | Pattern | Build up | Support area, mm2 (best / worst direction) | Sleeves | Press path, mm (min) | Anvil radius, mm (min) |
 |---|---|---|---|---|---|
-| A2 | -z | 955 / 4485 | 10 | 40.0 | 4.5 |
-| B1 | -z | 752 / 2004 | 8 | 40.0 | 3.5 |
+| A2 | -z | 955 / 4485 | 10 | 40.0 | 4.0 |
+| B1 | -z | 764 / 2004 | 8 | 40.0 | 3.5 |
 | C1 | +z | 143 / 1288 | 14 | 40.0 | 8.0 |
-| D4 | +z | 1092 / 2930 | 8 | 40.0 | 4.5 |
+| D4 | +z | 1092 / 2930 | 8 | 40.0 | 4.0 |
 | E1 | +z | 140 / 1317 | 14 | 40.0 | 8.0 |
 
-B1's two back-cheek M2 sleeves have the smallest land (anvil r 3.5 mm round a 3.0 mm sleeve: the skirt runs up close
-behind the cheek); every other sleeve takes a 4.5 mm or larger anvil. The FEM's layer normal (x) is not each part's
-best build direction; the body rebuild's design checks take the print direction per part.
+The smallest clear anvil radius among the approved patterns is 3.5 mm (B1's idler-side pads, a 2 mm land round the 3.0 mm sleeve). The B2 and D2 collars have two and three
+sleeve positions, respectively, where the skirt obstructs a 3 mm radius anvil. The FEM uses a common x layer normal.
+The body rebuild's design checks use the print direction per part.
+
+The roll case's lower M2 terminals sit on lands 0.2 mm proud of the tabulated openings, and the idler face carries lugs
+1.9 mm above those lands (from r 3.5-4 mm round each hole). The B cheeks clear the lugs, so under each screw a printed
+pad (r 3.0 mm, the land is flat to r 3.5) reaches down to the land, and the steel sleeve runs from the land to the
+head in one shop length (M2 3.0 x 2.1: 4.5 mm on the horn side, 5.0 mm on the idler side, the cheek grown to it): the
+screw's preload goes through steel into the case. B1 then reads 7.96 at its worst (landing).
 
 ### P1 Flush cap (shell-connector merge)
 

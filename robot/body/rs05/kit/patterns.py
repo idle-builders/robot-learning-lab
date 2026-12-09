@@ -49,8 +49,8 @@ class Part:
 
     def __init__(self):
         self.body, self.late = None, None
-        self.reliefs, self.cuts = [], []
-        self.screws = []          # dict(thread, p (seat on the terminal), out (toward the head), t (part thickness))
+        self.reliefs, self.cuts, self.pads = [], [], []
+        self.screws = []          # p (terminal opening), out (toward the head), t (opening to head), seat_offset (opening to sleeve)
 
     def add(self, f, k=6.0, late=False):
         if late:
@@ -63,16 +63,17 @@ class Part:
         if self.late is not None:
             f = S.blend(f, self.late, k=2.0)
             f = S.cut(f, *self.reliefs) if self.reliefs else f
+        if self.pads:        # seat pads reach a terminal's land inside the reliefs; sized from the STEP, never cut back
+            f = S.blend(f, *self.pads, k=1.0)
         return S.cut(f, *self.cuts) if self.cuts else f
 
-    def screw(self, h, t, act):
-        """A screw in terminal h of actuator `act` through t mm of part: sleeve bore, flat spot face over the head, the
-        screw row."""
+    def screw(self, h, t, act, seat_offset=0.0):
+        """Cut a sleeve bore and head spot face for a screw t mm above the terminal opening."""
         th = h["thread"]
         p, o = np.asarray(h["p"], float), np.asarray(h["out"], float)
         self.cuts.append(S.disc(p, o, SLEEVE[th][0], -1.0, t + 0.5, e=0.0))
         self.cuts.append(S.disc(p, o, HEAD[th][0] + 0.5, t, t + 40.0, e=0.0))
-        self.screws.append(dict(id=h["id"], act=act, thread=th, p=p, out=o, t=t))
+        self.screws.append(dict(id=h["id"], act=act, thread=th, p=p, out=o, t=t, seat_offset=seat_offset))
 
 
 def sector_of(D, centre_dir, half_deg):
@@ -145,10 +146,16 @@ def servo_arm(P, Sv, member, r=12.0, t=PLATE):
     return c, out
 
 
+M2_SHOP_LENGTHS = np.arange(1.0, 10.01, 0.5)   # 304 sleeves 3.0 x 2.1, robot/body/checks/data/shop_sleeves.json (M2, confirmed)
+PAD_R = 3.0                                      # seat pad round an M2 sleeve: 1.5 sleeve + 1.5 wall; the land is flat to r 3.5
+
+
 def servo_cheek(P, Sv, face, ids, t=3.0, margin=4.5, z_low=128.0):
     """Cheek on an STS3250 case face (+y horn side / -y idler side): one flat plate, a rounded rectangle round the M2
-    terminals used (margin round each), carried down to z_low where it meets the part below. It seats on the highest
-    point of the case STEP inside its footprint (the idler face has lugs 1.8 mm proud round its lower M2 holes)."""
+    terminals used (margin round each), carried down to z_low where it meets the part below. The plate clears the
+    highest point of the case STEP in its footprint (the idler face has lugs 1.9 mm above the screw lands); under each
+    screw a pad of radius PAD_R reaches down to the screw's land (read from the STEP), so the steel sleeve runs from the
+    land to the head in one shop length and the screw's preload goes through steel into the case."""
     hs = [h for h in Sv.holes if h["id"].split(".")[1] == f"case{face}" and int(h["id"].split(".")[-1]) in ids]
     P_ = np.array([h["p"] for h in hs])
     o = hs[0]["out"]
@@ -158,12 +165,23 @@ def servo_cheek(P, Sv, face, ids, t=3.0, margin=4.5, z_low=128.0):
     V = Sv.meshes()["case"].vertices
     inside = np.all([(V[:, i] >= lo[i]) & (V[:, i] <= hi[i]) for i in range(3) if i != ax], axis=0)
     seat = max(0.0, float(((V[inside] - P_[0]) @ o).max())) if inside.any() else 0.0
+    lands = []
+    for h in hs:
+        d = V - h["p"]
+        tt = d @ o
+        rr = np.linalg.norm(d - tt[:, None] * o, axis=1)
+        lands.append(max(0.0, float(tt[(rr <= PAD_R + 0.3) & (tt > -3.0)].max())))
+    land = max(lands)
+    L = float(M2_SHOP_LENGTHS[np.searchsorted(M2_SHOP_LENGTHS, seat - land + t - 1e-6)])   # the stack, a shop length
+    t = land + L - seat                                                                    # the plate grows to it
     c = 0.5 * (lo + hi) + (seat + 0.5 * t) * o
     half = 0.5 * (hi - lo)
     half[ax] = 0.5 * t
     P.add(S.rbox(c, np.eye(3), half, e=1.2), k=3.0)
     for h in hs:
-        P.screw(h, seat + t, Sv.name)
+        if seat - land > 0.05:
+            P.pads.append(S.disc(h["p"], o, PAD_R, land, seat + 0.5, e=0.0))
+        P.screw(h, land + L, Sv.name, seat_offset=land)
 
 
 def servo_ear(P, Sv, member, ear_x, ear_z, ear_r=4.0, r=12.0, t=PLATE):
@@ -409,7 +427,8 @@ def driver_paths(f_part, acts, screws, reach=80.0, r=2.0):
             d = np.minimum(d, D.envelope(Pts))
         blocked = (d < 0).reshape(len(ts), len(ring)).any(1)
         free = float(ts[np.argmax(blocked)]) if blocked.any() else reach
-        rows.append(dict(id=s["id"], thread=s["thread"], part_mm=round(float(s["t"]), 1), free_driver_mm=round(free, 1)))
+        rows.append(dict(id=s["id"], thread=s["thread"], part_mm=round(float(s["t"] - s["seat_offset"]), 1),
+                         free_driver_mm=round(free, 1)))
     return rows
 
 
@@ -434,11 +453,11 @@ def press_paths(f_part, screws, reach=40.0):
         pts = np.array([start + t * o + q for t in ts for q in [np.zeros(3)] + ring(PRESS_TIP_R)])
         blocked = (f_part(pts) < 0).reshape(len(ts), -1).any(1)
         free = float(ts[np.argmax(blocked)]) if blocked.any() else reach
+        seat = s["p"] + s["seat_offset"] * o
         anvil = 0.0
         for r in np.arange(ANVIL_R[0], ANVIL_R[1] + 0.01, 0.5):
-            disc = [q for rr in np.arange(SLEEVE[s["thread"]][0] + 0.3, max(r, SLEEVE[s["thread"]][0] + 0.3) + 0.01, 0.5)
-                    for q in ring(rr, 24)]
-            P_ = np.array([s["p"] - t * o + q for t in np.arange(0.3, 15.0, 0.5) for q in disc])
+            disc = [np.zeros(3)] + [q for rr in np.arange(0.5, r + 0.01, 0.5) for q in ring(rr, 24)]
+            P_ = np.array([seat - t * o + q for t in np.arange(0.3, 15.0, 0.5) for q in disc])
             if (f_part(P_) < 0).any():
                 break
             anvil = float(r)
@@ -499,9 +518,11 @@ def screw_meshes(screws):
         head = trimesh.creation.cylinder(radius=hr, height=hh, sections=24,
                                          segment=[top, top + hh * o])
         ms.append(head)
-        if s["t"] > 0.5:
-            sleeve = trimesh.creation.annulus(r_min=ri, r_max=ro, height=s["t"], sections=24,
-                                              segment=[s["p"], top])
+        length = s["t"] - s["seat_offset"]
+        if length > 0.5:
+            seat = s["p"] + s["seat_offset"] * o
+            sleeve = trimesh.creation.annulus(r_min=ri, r_max=ro, height=length, sections=24,
+                                              segment=[seat, top])
             sl.append(sleeve)
     return ms, sl
 
