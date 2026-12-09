@@ -566,7 +566,13 @@ def stage_interface_specs() -> dict:
     """
     # Screw sites of the XM335 horns / cases come from the standard-part definitions (defined_holes.py, M-jpppfb).
     import defined_holes as DH
-    sites = {c: DH.seat_sites(c) for c in DH.connectors()}
+    try:
+        sites = {c: DH.seat_sites(c) for c in DH.connectors()}
+        pcj = pitch_case_joint()
+    except KeyError:     # the XM335 neck left the body (T-v7bxz9): its defined holes are gone, the stage 1-3 specs keep no sites
+        sites = {c: [] for c in DH.connectors()}
+        pcj = json.loads((Path(__file__).resolve().parent / "pitch_case_joint.json").read_text())
+        pcj["plate_t_mm"] = float(pcj["plate_min_mm"])
 
     def _pts(connector, group):
         return [np.asarray(x["centre"], float) for x in sites[connector] if x["group"] == group]
@@ -593,7 +599,6 @@ def stage_interface_specs() -> dict:
     # Stage 3 (`neck_pitch_to_head_cradle`)
     s3_sup_pts = _pts("neck_pitch_to_head_cradle", "pitch_case_rear")
     s3_sup_norms = _norms("neck_pitch_to_head_cradle", "pitch_case_rear")
-    pcj = pitch_case_joint()
 
     # neck root (T-9wjdqc): one pair of axes for the carrier holes and the cradle tongue's M3 heat-set inserts (head_carrier_posts.json
     # neck_root); the inserts sit flush in the tongue from its rear face (the carrier's seat) to its front face

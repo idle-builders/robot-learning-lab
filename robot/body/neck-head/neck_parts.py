@@ -53,6 +53,9 @@ LEGACY = {"neck_root_cradle": ("neck_root_M2x6_", "neck_root_M2_washer_"),
           "head_sensor_compute_carrier": ()}
 
 
+XM335_CONNECTORS = ("neck_root_cradle", "neck_yaw_to_pitch_link", "neck_pitch_to_head_cradle")
+
+
 def _sha(f: Path) -> str:
     return hashlib.sha256(f.read_bytes()).hexdigest()
 
@@ -122,6 +125,8 @@ def apply(man: dict) -> list[str]:
     import trimesh
     log, built = [], []
     for conn, stage in STAGE.items():
+        if conn in XM335_CONNECTORS:      # the XM335 neck left the body (T-v7bxz9): neck_core.py apply drops these connectors and
+            continue                      # their screws, and their defined holes are no longer in the body manifest
         bname = C.STAGE_PART_BASENAMES[stage]
         name = f"combined__{bname}"
         rho = printed_g_cm3(name)
