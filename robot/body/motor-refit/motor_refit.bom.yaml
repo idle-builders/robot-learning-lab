@@ -457,7 +457,7 @@ assembly:
     - 0.0
     - -1.0
     after:
-    - neck_head:s040
+    - neck_head:s038
     status: seeded
     derived: 'graph order, fastened distance 17 from what is present (via B0196_supplier_native_v23); direction: toward the centroid of placed
       neighbours (B0196_supplier_native_v23), snapped to the nearest axis; direction searched (six axes vs the seeded [0.0, -1.0, 0.0]): path

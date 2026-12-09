@@ -154,3 +154,105 @@ parts:
   supplier: unknown
   part_number: unknown
   section: Neck / head
+assembly:                          # concept order (seeded): the servo mounts, pins and screws are not designed yet
+  steps:
+  - id: torso:neck-core-servos
+    subassembly: torso
+    part:
+    - neck_yaw_ST3215_case
+    - neck_yaw_ST3215_horn
+    - neck_yaw_ST3215_idler
+    - neck_pitch_ST3215_case
+    - neck_pitch_ST3215_horn
+    - neck_pitch_ST3215_idler
+    direction:
+    - 0.0
+    - 0.0
+    - -1.0
+    after:
+    - torso:s033
+    status: seeded
+    derived: 'T-v7bxz9 (concept): both neck servos with their horns and idlers as supplied go into the torso core where the XM335 yaw case went
+      (after torso:s033); the yaw servo output up on the neck axis, the pitch servo beside it on the -x side with its output along y. Their
+      seats in the spine chassis (pocket, M-hnkamg) and screws are not designed yet.'
+  - id: neck_head:core-post
+    subassembly: neck_head
+    part: neck_post
+    direction:
+    - 0.0
+    - 0.0
+    - -1.0
+    status: seeded
+    derived: 'T-v7bxz9 (concept): the yaw post onto the yaw horn from above; its horn screws are not declared yet.'
+  - id: neck_head:core-lifter
+    subassembly: neck_head
+    part:
+    - neck_lifter
+    - neck_lift_bearing
+    - neck_collar_lift
+    direction:
+    - 0.0
+    - 0.0
+    - -1.0
+    after:
+    - neck_head:core-post
+    status: seeded
+    derived: 'T-v7bxz9 (concept): lifter, bearing and collar as one unit (bearing pressed onto the lifter and into the collar on the bench) slid
+      down over the post; the collar prongs hang at +-y beside the pitch arm tips, the arms not on yet.'
+  - id: neck_head:core-arm-horn
+    subassembly: neck_head
+    part: neck_pitch_arm_horn
+    direction:
+    - 0.0
+    - -1.0
+    - 0.0
+    after:
+    - neck_head:core-lifter
+    status: seeded
+    derived: 'T-v7bxz9 (concept): the horn-side pitch arm onto the pitch horn from +y, its tip pin into the +y collar prong slot.'
+  - id: neck_head:core-arm-idler
+    subassembly: neck_head
+    part: neck_pitch_arm_idler
+    direction:
+    - 0.0
+    - 1.0
+    - 0.0
+    after:
+    - neck_head:core-arm-horn
+    status: seeded
+    derived: 'T-v7bxz9 (concept): the idler-side pitch arm onto the pitch idler from -y, its tip pin into the -y collar prong slot.'
+  - id: neck_head:core-push-link
+    subassembly: neck_head
+    part: neck_push_link
+    direction:
+    - 0.0
+    - 1.0
+    - 0.0
+    after:
+    - neck_head:core-arm-idler
+    status: seeded
+    derived: 'T-v7bxz9 (concept): the push link onto the lifter''s front clevis from the face side; its upper pin waits for the head U crank.'
+  - id: neck_head:core-head-u
+    subassembly: neck_head
+    part: neck_head_u
+    direction:
+    - 0.0
+    - 0.0
+    - -1.0
+    after:
+    - neck_head:core-push-link
+    status: seeded
+    derived: 'T-v7bxz9 (concept): the head U lowered over the post top, its cheeks outside the post and its crank onto the push link''s upper
+      pin.'
+  - id: neck_head:core-cross-pin
+    subassembly: neck_head
+    part: neck_cross_pin
+    direction:
+    - -1.0
+    - 0.0
+    - 0.0
+    after:
+    - neck_head:core-head-u
+    status: seeded
+    derived: 'T-v7bxz9 (concept): the head pitch cross pin along x through the U cheeks and the post; its retention is not designed yet. The head
+      unit (neck_head:p007) follows.'
