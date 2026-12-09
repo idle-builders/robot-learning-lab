@@ -1315,6 +1315,7 @@ assembly:
     part:
     - R_shin_combined
     - R_shin_combined_steel_sleeves
+    - R_shin_combined_front_steel_sleeves
     direction:
     - 0.0
     - 1.0
@@ -1381,6 +1382,7 @@ assembly:
     part:
     - L_shin_combined
     - L_shin_combined_steel_sleeves
+    - L_shin_combined_front_steel_sleeves
     direction:
     - 0.0
     - 1.0

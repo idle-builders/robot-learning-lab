@@ -1917,8 +1917,9 @@ def trimesh_clean(m):
     return max(m.split(only_watertight=False), key=lambda p_: abs(p_.volume))
 
 
-def frame_pilots(man, sites):
-    """Pilot holes drilled into the shin frame's STEP (both legs; left = mirror x); manifest rows by name."""
+def frame_pilots(man, sites, fronts=()):
+    """Pilot holes drilled into the shin frame's STEP (both legs; left = mirror x) and its front lips under the front cover's
+    screws (frame_front_lips); manifest rows by name."""
     import trimesh
     from build123d import Location, Solid, Plane, export_step, export_stl, import_step, Compound
     rows, rep = {}, {}
@@ -1935,6 +1936,9 @@ def frame_pilots(man, sites):
             x0 = sx * st["frame_face_x"] - d * 0.5
             cyl = Solid.make_cylinder(PILOT_D / 2, PILOT_DEPTH + 0.5, Plane(origin=(x0, st["y"], st["z"]), z_dir=(d, 0, 0)))
             sh = sh - cyl
+        lips = []
+        if fronts:
+            sh, lips = frame_front_lips(sh, sx, fronts)
         sh = Compound(children=list(sh.solids())) if hasattr(sh, "solids") else sh
         f = OUT / f"{n}.step"; export_step(sh, str(f))
         fs = OUT / f"{n}.stl"; export_stl(sh, str(fs), tolerance=0.02, angular_tolerance=0.2)
@@ -1946,8 +1950,11 @@ def frame_pilots(man, sites):
                        bounds_mm=[[round(bb.min.X, 3), round(bb.min.Y, 3), round(bb.min.Z, 3)], [round(bb.max.X, 3), round(bb.max.Y, 3), round(bb.max.Z, 3)]],
                        mass_kg=round(sh.volume * shell_material(n)[1] / 1000.0, 6),
                        mass_basis=f"native STEP volume x {shell_material(n)[1] * 1e3:g} g/cm3 ({shell_material(n)[0]}, the part's print setting)",
-                       roll_flip=f"{len(sites)} pilot holes dia {PILOT_D} x {PILOT_DEPTH} for the shin back cover's PA2x8 side screws")
-        rep[n] = dict(volume_before_mm3=round(v0, 1), volume_after_mm3=round(sh.volume, 1), mesh_watertight=bool(tm.is_watertight))
+                       roll_flip=f"{len(sites)} pilot holes dia {PILOT_D} x {PILOT_DEPTH} for the shin back cover's PA2x8 side screws"
+                                 + (f"; front lips {FRONT_LIP} mm with a pressed shop sleeve under the front cover's {len(lips)} M3x8, "
+                                    "nut pockets behind them" if lips else ""))
+        rep[n] = dict(volume_before_mm3=round(v0, 1), volume_after_mm3=round(sh.volume, 1), mesh_watertight=bool(tm.is_watertight),
+                      solids=len(sh.solids()), valid=bool(sh.is_valid), front_lips=lips)
     return rows, rep
 
 
@@ -2140,6 +2147,68 @@ def mount_screws(sites):
 FRONT_SCREWS = "R_Shin_carrier_shell_shin_front_{k}_M3x8"   # construction (names): the shin front cover's two M3x8 (into frame nuts)
 FRONT_BOSS_R = 4.6          # as the assembly's front cover bosses (assemble_complete_fdm_body.py)
 FRONT_FACE_Y = -14.0        # the bosses' inner end: on the frame's front plate at the nuts (as the assembly's)
+# The frame side of the two front screws (2026-12-09): the frame's front posts (leg/common.py add_shin_shell_mounts) held each nut
+# behind a 1.18 mm lip with a dia 3.4 hole, so the cover sleeve's end (dia 4.5 / 3.1) stood on that plastic lip, and the nut sat
+# 1.05 mm forward into it. Now the lip is FRONT_LIP thick (the nut pocket cut again behind it, FRONT_NUT_POCKET_H deep) with a
+# pressed shop sleeve through it: head -> cover sleeve -> frame sleeve -> nut, steel throughout, and the nut on the sleeve end.
+FRONT_NUTS = "R_Shin_carrier_shell_shin_front_{k}_nut"   # construction (names): the frame's captive nuts under the front screws
+FRONT_LIP = 2.0             # mm: the lip under each front screw = one shop sleeve dia 4.5 / 3.1 x 2 (shop_sleeves.json); the nut pocket moves back
+FRONT_POST_R = 4.8          # construction: the frame's front post radius (common.add_shin_shell_mounts; 4.80 on the frame STEP)
+FRONT_POCKET_H = 2.6        # construction: the old nut pocket's depth (common.make_captive_nut_pocket's default; ISO 4032 m 2.4 + 0.2)
+FRONT_SLEEVE_PROUD = 0.05   # construction: the sleeve's end stands this far out of the lip into the pocket: the nut bears on steel only
+FILL_OVERLAP = 0.45         # construction: the lip fill reaches this far into the old lip, past the 0.4 round on its back top edge (0.2 left 0.08-0.2 mm edges)
+LIP_TOP_ROUND = 0.4         # construction: round on the lip's back top edge at the slot (the old lip's torus, 0.4)
+FRONT_NUT_POCKET_H = 2.55   # construction: the new nut pocket's depth: nut 2.4 + the sleeve's 0.05 + 0.1 play, its back in the plane of the frame's
+                            # front plate face (y -9.5) where the slot leaves the post (2.6 cut a 0.05 mm step into that face)
+
+
+def front_sites(body):
+    """The front screws' axes (right leg, x z) and the shop sleeve that fills the frame lip under each (from the frame face
+    FRONT_FACE_Y back to the nut's near face)."""
+    ss = SS.shop_sleeve("M3", FRONT_LIP)
+    out = []
+    for k in (1, 2):
+        b = np.array(body.parts[FRONT_SCREWS.format(k=k)]["bounds_mm"])
+        out.append(dict(k=k, x=float(b[:, 0].mean()), z=float(b[:, 2].mean()), sleeve=ss,
+                        sleeve_end_y=FRONT_FACE_Y + ss["pieces"] * ss["length"]))
+    return out
+
+
+def frame_front_lips(sh, sx, fronts):
+    """Thicken the frame's lip in front of each front-screw nut to the sleeve end less FRONT_SLEEVE_PROUD (the old pocket's
+    front filled inside the post), bore it for the pressed sleeve (dia = sleeve OD in CAD) and cut the nut pocket again
+    behind it (common.make_captive_nut_pocket, same profile, FRONT_NUT_POCKET_H deep). -> (shape, report rows)."""
+    import trimesh
+    from build123d import Plane, Solid
+    import common as LC
+    v, f = sh.tessellate(0.02, 0.2)
+    tm = trimesh.Trimesh(np.array([tuple(p) for p in v]), np.array(f), process=False)
+    rep = []
+    for st in fronts:
+        x, z = sx * st["x"], st["z"]
+        loc, _, _ = tm.ray.intersects_location([[x + 2.0, FRONT_FACE_Y - 20.0, z]], [[0.0, 1.0, 0.0]])
+        ys = np.sort(loc[:, 1])
+        assert abs(ys[0] - FRONT_FACE_Y) < 0.05, f"frame face at the front screw x {x}: {ys[:3]}"
+        old_back = float(ys[1])                                    # the old lip's back face = the old pocket's front
+        lip_back = st["sleeve_end_y"] - FRONT_SLEEVE_PROUD
+        # the old pocket, run FILL_OVERLAP forward into the lip (its back top edge is rounded; flush, the fill left a 0.01 mm crack)
+        old = LC.make_captive_nut_pocket((x, old_back + FRONT_POCKET_H + 0.10, z), (0.0, 1.0, 0.0), h=FRONT_POCKET_H + FILL_OVERLAP)
+        post = Solid.make_cylinder(FRONT_POST_R, lip_back + 0.5 - (old_back - 2 * FILL_OVERLAP),
+                                   Plane(origin=(x, old_back - 2 * FILL_OVERLAP, z), z_dir=(0, 1, 0)))
+        sh = sh + (old & post)
+        od = st["sleeve"]["od"]
+        sh = sh - Solid.make_cylinder(od / 2.0, lip_back + 0.1 - (FRONT_FACE_Y - 0.5),
+                                      Plane(origin=(x, FRONT_FACE_Y - 0.5, z), z_dir=(0, 1, 0)))
+        sh = sh - LC.make_captive_nut_pocket((x, lip_back + FRONT_NUT_POCKET_H + 0.10, z), (0.0, 1.0, 0.0), h=FRONT_NUT_POCKET_H)
+        # the lip's back top edge where the slot leaves the post: rounded as the old lip's was (the nut slides past it)
+        top = [e for e in sh.edges() if abs(e.center().Y - lip_back) < 0.01 and abs(e.center().X - x) < FRONT_POST_R
+               and e.center().Z > z + 2.0 and e.length > 5.0]
+        assert len(top) == 1, f"lip top edge at x {x}: {len(top)} found"
+        sh = sh.fillet(LIP_TOP_ROUND, top)
+        rep.append(dict(x=round(x, 2), z=round(z, 2), lip_mm=[round(old_back - FRONT_FACE_Y, 2), round(lip_back - FRONT_FACE_Y, 2)],
+                        pocket_y=[round(lip_back, 2), round(lip_back + FRONT_NUT_POCKET_H, 2)], sleeve=st["sleeve"],
+                        sleeve_y=[FRONT_FACE_Y, round(st["sleeve_end_y"], 2)]))
+    return sh, rep
 
 
 def shin_front_cover(body):
@@ -2347,7 +2416,8 @@ def shin_cover():
     mm = trimesh_clean(mm)
     vol_deburred = float(mm.volume)
     mm, trims = print_trims(mm)
-    frame_rows, frame_rep = frame_pilots(man, sites)
+    fronts = front_sites(body) if KNEE_SEAM else []    # the front cover's screws: the frame lip, sleeve and nut under each
+    frame_rows, frame_rep = frame_pilots(man, sites, fronts)
     screw_rows = mount_screws(sites) + cover_sleeve_rows(sleeve_solids) + cap_rows
     covers_out = [(SHIN_COVER, mm)]
     front_rep = None
@@ -2374,6 +2444,34 @@ def shin_cover():
                     step_offset = np.asarray(p.get("native_step_offset_mm") or [0.0, 0.0, 0.0], float)
                     p["native_step_offset_mm"] = (step_offset + [0.0, dy, 0.0]).tolist()
                 p["roll_flip"] = f"moved {dy:+.2f} mm along y onto the front cover's shop sleeve (thigh_shell.py shin-cover)"
+        lip_sleeves = [K_tube(np.array([st["x"], 0.0, st["z"]]), np.array([0.0, -1.0, 0.0]), -st["sleeve_end_y"], -FRONT_FACE_Y,
+                              st["sleeve"]["od"], st["sleeve"]["id"]) for st in fronts]
+        ls = kit.tm(M.Manifold.batch_boolean(lip_sleeves, M.OpType.Add))
+        for sd in ("R", "L"):
+            nm = f"{sd}_shin_combined_front_steel_sleeves"
+            ms = kit.mirror_x(ls) if sd == "L" else ls
+            s0 = fronts[0]["sleeve"]
+            screw_rows.append(dict(name=nm, owning_link=f"{sd}_shin", role="compression_limit_sleeves", **R.save_npz(nm, ms),
+                                   volume_mm3=round(float(ms.volume), 3), mass_kg=round(float(ms.volume) * STEEL / 1000.0, 6),
+                                   color=[215, 222, 230, 255], mass_basis="304 SS sleeves, " + STEEL_BASIS,
+                                   material=f"304 stainless shop sleeve dia {s0['od']:g} / {s0['id']:g} x {s0['length']:g} (M-stwfam), pressed "
+                                            "into the shin frame's front lip under each front-cover screw, from the frame face to the nut: "
+                                            "the cover sleeve's end bears on it, the nut on its far end",
+                                   roll_flip="generated at the shin frame's front lips by thigh_shell.py shin-cover (frame_front_lips)"))
+        for st in fronts:              # the nuts on the frame sleeves' ends (R; L mirrored)
+            for sd in ("R", "L"):
+                n = sd + FRONT_NUTS.format(k=st["k"])[1:]
+                p = entry[n]; t = body.mesh(n).copy()
+                dy = st["sleeve_end_y"] - float(t.bounds[0][1])
+                t.apply_translation([0.0, dy, 0.0])
+                p.update(R.save_npz(n, t))
+                p.pop("placement_offset_mm", None)
+                if p.get("native_step"):
+                    step_offset = np.asarray(p.get("native_step_offset_mm") or [0.0, 0.0, 0.0], float)
+                    p["native_step_offset_mm"] = (step_offset + [0.0, dy, 0.0]).tolist()
+                p["roll_flip"] = f"moved {dy:+.2f} mm along y onto the frame lip's shop sleeve (thigh_shell.py shin-cover)"
+                st.setdefault("nut_moved_y_mm", {})[sd] = round(dy, 3)
+        front_rep = dict(screws=front_rep, frame_lips=fronts)
     out = {}
     for cname, cmesh in covers_out:
       for sd, msh in (("R", cmesh), ("L", kit.mirror_x(cmesh))):
