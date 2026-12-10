@@ -408,9 +408,11 @@ connector's hub was as narrow), flaring below the chassis into the blades over t
   same way (under the battery cradle alone: 4.87 against 3.76; with the pelvis floor and a 15 mm collar: 4.30 against
   3.68), until the body check found that collar in the chassis's yaw-servo mount (500 mm3 at standing). Fit the part to
   the yaw horn before the hip drum: the horn screws then have 80 mm of straight path (13.5 mm with the drum in place).
-- **B1 in the body.** The body check put the shin's A2 rim (x 62-79.5) into B1's skirt over the knee drum at knee 95
-  deg (150 mm3). B1's skirt now ends at x 60.5 (it ran to 73.5): worst case 7.44 (landing) against 7.96, 19.7 g against
-  22.3. I1's rim corner gives way to D4's front blade at elbow 95 deg in the body (a 0.5 cm3 cut by D4's sweep).
+- **B1 and A2 together in the body.** The body check put the shin's A2 rim (x 62-79.5) into B1's skirt over the knee
+  drum at knee 95 deg (150 mm3). B1's skirt now ends at x 60.5 (it ran to 73.5): worst case 7.44 (landing) against 7.96,
+  19.7 g against 22.3. The next run found the rim's back part under B1's lateral idler-side M2 pad from knee 30 deg (82
+  mm3 at 57 deg); A2 now gives way to B1 swept over the knee range (`swept_relief`): 41.8 g, worst case side fall 3.21
+  (PETG-CF est. 2.15, 5.1 mm) against 3.61 (4.0 mm); landing 5.78 against 6.76. I1's rim corner gives way to D4's front blade at elbow 95 deg in the body (a 0.5 cm3 cut by D4's sweep).
 - **I1, the FEM's pick.** The rim turns the plate into a channel under the drum (landing 2.66 against 2.26, side fall
   3.27 against 2.84) at 0.5 g more. The weakest case is the landing, as a fall onto the hands.
 - **M4 output sleeve (both rounds' open item).** A shop sells it: 304 A2, 4.1 x 6 x 4.5 mm (eBay.de 358802415154, the

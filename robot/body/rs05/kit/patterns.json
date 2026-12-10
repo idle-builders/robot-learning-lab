@@ -170,10 +170,10 @@
   "pair": "knee RS05 output -> ankle RS05 case (shin)",
   "name": "stadium channel: A1 + a rim, rounded shoulders",
   "mass_g": {
-   "PAHT-CF": 42.9,
-   "PETG-CF": 50.6
+   "PAHT-CF": 41.8,
+   "PETG-CF": 49.3
   },
-  "volume_cm3": 40.45,
+  "volume_cm3": 39.4,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
@@ -182,7 +182,7 @@
   "outside_hull": {
    "p95_mm": 5.7,
    "max_mm": 6.9,
-   "area_out_pct": 54.7
+   "area_out_pct": 54.9
   },
   "clearance": {
    "ankle": {
@@ -191,7 +191,7 @@
    },
    "knee": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.48
+    "min_mm": 1.47
    }
   },
   "screws": [
@@ -318,17 +318,17 @@
   ],
   "print": {
    "best_up": "-z",
-   "support_mm2": 955.0,
+   "support_mm2": 976.0,
    "by_up_mm2": {
-    "+x": 4485.0,
-    "-x": 3888.0,
-    "+y": 2349.0,
-    "-y": 2350.0,
-    "+z": 1000.0,
-    "-z": 955.0
+    "+x": 4452.0,
+    "-x": 3931.0,
+    "+y": 2219.0,
+    "-y": 2208.0,
+    "+z": 1053.0,
+    "-z": 976.0
    }
   },
-  "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
+  "note": "M4 sleeves 304 A2 4.1 x 6 x 4.5 mm (shop_sleeves.json: eBay.de 358802415154, confirmed 2026-12-09)"
  },
  "A3": {
   "option": "A3",

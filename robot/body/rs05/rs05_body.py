@@ -136,7 +136,7 @@ ARM_LINKS, ARM_JOINTS = CB.ARM_LINKS, CB.ARM_JOINTS
 # shells grown radially about the limb axis where a new part needs room (grow_field): group -> (parts, limb axis (x, y),
 # new-part keys, lift, fade above z, need z range)
 SHELLS = dict(
-    thigh=(["R_thigh_shell_front", "R_thigh_shell_back"], (53.0, 4.0), ["drum:knee", "R_thigh_rs05"], 0.0, None, None),
+    thigh=(["R_thigh_shell_front", "R_thigh_shell_back"], (53.0, 4.0), ["drum:knee", "R_thigh_rs05"], 0.0, 165.0, None),
     shin=(["R_shin_front_hard_cover", "R_shin_back_hard_cover"], (53.0, 4.0),
           ["drum:knee", "drum:ankle_pitch", "R_shin_rs05", "R_ankle_coupler_rs05"], 0.0, None, None),
     # the upper-arm cover and the forearm covers nest round the elbow (today the forearm covers' tops sit inside the
@@ -197,7 +197,10 @@ CUTS = {
                                 "invsweep:R_upper_arm_elbow_rs05:R_elbow"],
     "R_fore_back_hard_cover": ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_rs05",
                                "invsweep:R_upper_arm_elbow_rs05:R_elbow"],
-    "R_hip_yaw_to_pitch_rs05": ["invsweep_kept:pelvis_core_back:R_hip_yaw", "invsweep_kept:pelvis_core_front:R_hip_yaw"],
+    "R_hip_yaw_to_pitch_rs05": ["invsweep_kept:pelvis_core_back:R_hip_yaw", "invsweep_kept:pelvis_core_front:R_hip_yaw",
+                                "kept:R_hip_cheek_shell_steel_sleeves"],
+    # the mirrored left tower's top meets the neck yaw link at neck yaw -60 (4 mm3, the body check)
+    "combined__stage1_center_torso_spine_chassis": ["sweep_kept:combined__neck_yaw_to_pitch_link:neck_yaw"],
     # D4's front blade over I1's rim at elbow 95 (the body check: 67 mm3): the rim's corner gives way
     "R_forearm_elbow_rs05": ["invsweep:R_upper_arm_elbow_rs05:R_elbow"],
     "R_foot_boot_shell": ["invsweep:R_ankle_coupler_rs05:R_ankle_roll", "anklesweep:drum:ankle_pitch", "anklesweep:R_shin_rs05"],
@@ -216,6 +219,7 @@ CUTS = {
 POST = ((13.6, -3.5, 347.7), (29.9, 21.5, 400.0))       # the old shoulder servo's post on the pad (rig.Torso)
 PAD_END = ((27.3, -3.5, 340.9), (31.0, 21.5, 400.0))    # the pad's lateral end under the grip's back disc
 LEFT_PAD = ((-33.5, 18.6, 340.9), (-8.6, 26.0, 353.0))  # the neck-root cradle's anchor pad on the left
+OLD_TOP = ((37.5, -5.0, 380.0), (47.5, 23.5, 392.0))    # the old servo's top mount bosses and sleeves over the drum
 TOWER = ((8.6, 15.0, 340.9), (13.6, 33.5, 392.0))       # the right tower, mirrored onto the left
 CRADLE_X = 9.2                                          # the cradle keeps |x| <= this (the towers' medial faces at 9.4)
 CRADLE_SCREW = dict(x=12.9, z=360.0, y_tab=(33.5, 36.5), boss_y=(26.0, 33.0), boss_r=3.4, insert_r=2.0, insert_depth=5.7)
@@ -363,7 +367,7 @@ def torso(src, grip, P_f5, report):
     ch = ch - M(box(ml, mh)) + M(mirror(right_tower))
     # trims: the old post, the pad end under the disc (both sides), the left anchor pad
     trims = []
-    for lo, hi in (POST, PAD_END):
+    for lo, hi in (POST, PAD_END, OLD_TOP):
         trims += [box(lo, hi), box(*mbox(lo, hi))]
     trims.append(box(*LEFT_PAD))
     for t in trims:
@@ -559,6 +563,9 @@ def build(out_dir=OUT):
         D = fac()
         cutter = trimesh.creation.cylinder(radius=15.2, height=6.0, sections=128)
         cutter.apply_translation([0, 0, 28.6 + 3.0])
+        inner = trimesh.creation.cylinder(radius=13.6, height=2.2, sections=128)   # the M4 holes (r 12, 3.5 deep) turn
+        inner.apply_translation([0, 0, 26.8 + 1.1])                                # with the output
+        cutter = T(M(cutter) + M(inner))
         out0, case0 = T(M(local) ^ M(cutter)), T(M(local) - M(cutter))
         TR = drum_transform(D)
         for s in ("R", "L"):
@@ -629,7 +636,7 @@ def build(out_dir=OUT):
             add(sn.replace("_R_", f"_{s}_"), "torso", "fastener_proxy", sm, "screw",
                 f"M3 button head, the shoulder drum's back face into the chassis grip (driven before the neck-root cradle)",
                 mass_kg=abs(sm.volume) * STEEL_KG_MM3, color=(120, 120, 125, 255))
-    new_meshes["chassis"] = tparts["combined__stage1_center_torso_spine_chassis"]
+    new_meshes["combined__stage1_center_torso_spine_chassis:R"] = tparts["combined__stage1_center_torso_spine_chassis"]
     print(f"  torso: {report['torso']}", flush=True)
 
     # ---- the foot-roll C047 turned (case and screws on the foot, horn and idler on the ankle link), monocoque grip turned
@@ -694,6 +701,11 @@ def build(out_dir=OUT):
             return CB.drum_clear(rest[0], rest[1] if len(rest) > 1 else (s or "R"), pad=0.3)
         if kind == "part":
             m = new_meshes[f"{rest[0]}:{s or 'R'}"].copy()
+            m.vertices += m.vertex_normals * RUN
+            return m
+        if kind == "kept":           # a kept part on the same link, grown by RUN
+            nm = rest[0] if s != "L" else "L" + rest[0][1:]
+            m = src(nm).copy()
             m.vertices += m.vertex_normals * RUN
             return m
         if kind in ("sweep", "invsweep"):

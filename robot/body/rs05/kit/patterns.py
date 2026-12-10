@@ -98,6 +98,41 @@ def in_sector(ang, a0, a1, margin=0.0):
     return margin <= d <= (a1 - a0) - margin
 
 
+def swept_relief(mesh, c, axis, a0, a1, slab, pitch=0.25, pad=RUN, step=2.5):
+    """What a part (mesh) on the neighbouring link fills when it turns about the axis (a unit vector along x here)
+    through c by a0..a1 deg, within the slab x0..x1, grown by pad: a distance field from the union of its rotated
+    cross-sections on a (y, z) grid (conservative across the slab)."""
+    from scipy.ndimage import distance_transform_edt
+    V = mesh.sample(200000)
+    V = V[(V[:, 0] >= slab[0] - pad) & (V[:, 0] <= slab[1] + pad)]
+    c, a = np.asarray(c, float), np.asarray(axis, float) / np.linalg.norm(axis)
+    pts = []
+    for t in np.radians(np.arange(a0, a1 + 1e-6, step)):
+        d = V - c
+        K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+        R = np.eye(3) + np.sin(t) * K + (1 - np.cos(t)) * K @ K
+        pts.append(d @ R.T + c)
+    Q = np.vstack(pts)[:, 1:]
+    lo, hi = Q.min(0) - 3 * pad - 2, Q.max(0) + 3 * pad + 2
+    n = np.ceil((hi - lo) / pitch).astype(int) + 1
+    occ = np.zeros(n, bool)
+    ij = np.clip(((Q - lo) / pitch).round().astype(int), 0, n - 1)
+    from scipy.ndimage import binary_closing
+    occ[ij[:, 0], ij[:, 1]] = True
+    occ = binary_closing(occ, iterations=3)
+    din = distance_transform_edt(occ) * pitch
+    dout = distance_transform_edt(~occ) * pitch
+    sd = dout - din - pad
+
+    def f(P):
+        q = np.clip(((P[:, 1:] - lo) / pitch).round().astype(int), 0, n - 1)
+        inside_box = np.all((P[:, 1:] >= lo) & (P[:, 1:] <= hi), axis=1)
+        d2 = np.where(inside_box, sd[q[:, 0], q[:, 1]], 50.0)
+        dx = np.maximum(slab[0] - P[:, 0], P[:, 0] - slab[1])
+        return np.maximum(d2, dx)
+    return f
+
+
 def hub(P, D, r=17.0, t=HUB_T):
     """Driven hub on the RS05 output: seat r 15 on the flange, r beyond that raised RUN off the ring face."""
     f0 = D.G["face"]
@@ -251,6 +286,11 @@ def pair_A(option):
     relief_r = 23.7 if option == "A2" else N.G["r"] + GAP
     P.reliefs.append(S.disc(N.ax(0), N.a, relief_r, N.G["back"], N.G["face"] + 0.5, e=0.0))
     P.reliefs.append(hub_relief(K))
+    if option == "A2":
+        # in the body the thigh's B1 sits over the knee: its idler-side cheek and pad (x 62-71) cross the rim's back part
+        # from knee 30 deg (82 mm3 at 57 deg, the body check), so the rim gives way to B1 swept over the knee range
+        Pb, _, _, (lo_b, hi_b), _ = pair_B("B1")
+        P.reliefs.append(swept_relief(S.mesh_of(Pb.sdf(), lo_b, hi_b, 0.5), K.ax(0), K.a, -95.0, 0.0, (xl - 14.0, xl)))
     hub(P, K, r=17.0)
     fem = dict(support=("knee", "output"), load=("ankle", None), origin=N.ax(0.5 * (N.G["face"] + N.G["back"])), axis=K.a)
     return P, [K, N], dict(moving=[(K, "case", "spin")], static=[N]), (np.array([20, -30, 28]), np.array([86, 38, 148])), fem
