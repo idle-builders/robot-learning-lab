@@ -596,7 +596,14 @@ if _restored_teacher('world-matched-2-20261112'):
 # twice: the repeat is the paired comparison's noise floor (mujoco_warp is not deterministic). A sole is a feet.py JSON
 # built from its mesh in FOOT_WORK; the smoke runs two short motions and one hop on 4 worlds per arm first.
 FOOT_WORK = '.cache/work/foot-physics'
-FOOT_SOLES = {'c1': f'{FOOT_WORK}/feet-c1.json'}
+# sole: (feet.py JSON, pilot date, contact face against today's 112 x 78 mm). c2 (owner, 2026-12-10: "Yes, 1 then back to
+# 0") pulls the medial edge back from c1's x 13.75 to 18.4 mm (today's 17.6), after c1's swing foot landed on the other
+# sole in the clockwise turn; same paired plan.
+FOOT_SOLES = {'c1': (f'{FOOT_WORK}/feet-c1.json', '20261209', '117 x 85 mm'),
+    'c2': (f'{FOOT_WORK}/feet-c2.json', '20261210', '118 x 80.5 mm (medial edge 0.8 mm outboard of today\'s)')}
+# The capsule's training tape (--work DIR/motions) is never stepped here: worker.py swaps in the evaluation tape for
+# eval_runs. Both soles bundle the stress tape there (DIR/motions -> stress/motions); with it, c1's capsule manifest rebuilds
+# exactly (bundle.json manifest_sha256).
 FOOT_STRESS = ['deep-rise-x3', 'bilateral-arms-x3', 'alternating-arms-x3', 'arm-display-1.5hz', 'knee-bounce-3hz',
     'side-sway-2hz', 'hop-1.5cm', 'march-0.4s', 'side-rock-reach-0.75hz', 'side-rock-reach-1hz', 'side-shuffle-0.33s',
     'hop-1cm', 'hop-2cm', 'hop-4cm']
@@ -615,7 +622,7 @@ def _foot_plan(sole, smoke):
     plan = dict(PILOTS['t1-tier3-validation-20261108'], idle_task=None, eval_runs=runs, eval_modes=['teacher'],
         eval_motion='control/wbc/motions/eval/agility-tape.npz', eval_source='.cache/work/wbc-validation/motions',
         eval_segments=['quick-crouch-0.27s', 'knuckle-drop-0.45s'] if smoke else [n for n in _VAL_SEGS if not n.startswith('window-')],
-        eval_worlds=4 if smoke else 16, extra_files={feet: FOOT_SOLES[sole], _FOOT_STRESS_TAPE: f'{FOOT_WORK}/stress/motions/agility-tape.npz',
+        eval_worlds=4 if smoke else 16, extra_files={feet: FOOT_SOLES[sole][0], _FOOT_STRESS_TAPE: f'{FOOT_WORK}/stress/motions/agility-tape.npz',
             str(Path(_FOOT_STRESS_TAPE).parent / 'motions.json'): f'{FOOT_WORK}/stress/motions/motions.json'},
         # The worker starts a stage only with its timeout plus reserve_s left: the 1,200 s bootstrap needs 1,500 s.
         timeouts_s=dict(bootstrap=1200, benchmark=900, evaluate=600 if smoke else 1800), hard_deadline_s=3300 if smoke else 7000,
@@ -632,16 +639,16 @@ def _foot_plan(sole, smoke):
     return dict(plan, question='Does the redesigned TPU sole hold APE0 through the motions at least as well as today\'s foot, '
         'under the same controller: slip, planted-foot lift, centre-of-pressure margin, falls, FSR site loads, landing peaks?',
         decision='Whether the sole candidate goes ahead as drawn, or its outline needs to change before printing.',
-        cheaper_check='Static footprint check (local): the sole is 117 x 85 mm against today\'s 112 x 78 mm with the same ankle '
-            'height; the smoke ran the variant and logs on the worker.',
+        cheaper_check=f'Static footprint check (local): the sole is {FOOT_SOLES[sole][2]} against today\'s 112 x 78 mm with the '
+            'same ankle height; ' + ('the smoke' if sole == 'c1' else 'the c1 smoke and job') + ' ran the variant and logs on the worker.',
         value='The owner\'s requested physics measurement, one change (the sole) over all 108 motions, with a repeat of the '
             'baseline as the noise floor.')
 
 
 if _VAL.exists() and 't1-tier3-validation-20261108' in PILOTS:
-    for _sole in FOOT_SOLES:
-        PILOTS[f'foot-sole-{_sole}-smoke-20261209'] = _foot_plan(_sole, smoke=True)
-        PILOTS[f'foot-sole-{_sole}-20261209'] = _foot_plan(_sole, smoke=False)
+    for _sole, (_, _day, _) in FOOT_SOLES.items():
+        PILOTS[f'foot-sole-{_sole}-smoke-{_day}'] = _foot_plan(_sole, smoke=True)
+        PILOTS[f'foot-sole-{_sole}-{_day}'] = _foot_plan(_sole, smoke=False)
 # t1-tier3-armbin-20261108 (a reward change aimed at the fast arm beats) was cancelled after 984 s on the worker: the
 # owner scores agility across all motions, and single motions are irrelevant (infra/config/targets.json). Its receipt is in
 # data/cove50-wbc-t1-tier3-armbin-20261108; the plan and its code are removed.
