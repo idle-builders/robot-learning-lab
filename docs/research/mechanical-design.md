@@ -159,6 +159,30 @@ slide and 3 N of peak force (p10-p90), and margins, lift and FSR loads by about 
 - The FSR sites (load modelled from force and centre of pressure, not simulated) read zero on 22-29% of supporting
   frames (today's foot at the same sites: 25-34%).
 
+TPU sole candidate 2 in physics (2026-12-10, `cove50-wbc-foot-sole-c2-20261210`, the same capsule as c1 apart from
+the sole; `control/wbc/agility/foot_overlap.py` for the turns). 118 x 80.5 mm contact face, medial edge at x 18.4 mm
+(today 17.6, c1 13.75). Its baseline and repeat matched c1's run within the repeat noise. Medians over the 94 plane
+motions, today / c1 / c2:
+- It holds a planted foot about as c1 does, a little closer to the edge: centre-of-pressure margin p5 1.3 / 2.6 / 2.1
+  mm, p50 24.4 / 30.1 / 28.6 mm; edge share 7.8% / 3.8% / 4.7%; planted-foot lift 1.05 / 0.80 / 0.79 mm (worst world
+  2.05 / 1.68 / 1.78). Slip at the centre of pressure p95 2.2 / 2.3 / 2.2 mm/s, slide per planted interval 2.4 / 2.3 /
+  2.2 mm (worst world 4.7 / 4.8 / 4.5), friction use p95 0.41 / 0.42 / 0.42, one-foot peak 43 / 42 / 42 N, and leg and
+  arm tracking error (0.019 and 0.029-0.030 rad) do not change beyond 0.001 rad or the repeat noise.
+- Stress tape (14 motions, no falls on any foot): margin p50 18 / 27 / 26 mm, edge share 14.6% / 10.9% / 12.0%; hop
+  landings on one foot 103-143 / 113-149 / 116-153 N over the 1-4 cm hops, about 10 N above today on both candidates.
+- FSR sites (model): p95 toe-lateral 0.56 / 0.42 / 0.41 N, heel-lateral 0.44 / 0.35 / 0.35 N, mid-medial 0.38 / 0.30 /
+  0.34 N; zero on 24-34% / 23-29% / 22-31% of supporting frames.
+- It still falls in the clockwise 30 deg/s turn: 13 of 16 worlds (c1 12, today 0), first falls at 2.9-7.1 s (c1 mostly
+  2.9-3.0 s); none in the other four turns (c1 one, in the turn with arm display). Sole overlap on the ground, per world
+  up to its fall, median / worst world: clockwise 24 / 81 mm2 in all 16 worlds (c1 126 / 435 in 16, today 0 / 4 in 2);
+  counter-clockwise 30 deg/s 0 / 3 mm2 in 5 worlds (c1 83 / 154 in 16), with arm display 5 / 25 in 14 (c1 139 / 199 in
+  16); 45 and 60 deg/s at most 2 mm2. Moving the medial edge out cut the overlap four- to five-fold, not the falls.
+- The overlap moved from c1's mid-medial edge to the medial heel corners of both feet (foot frames: R about x -45 to
+  -50 mm, L about -58 mm), with the other foot 1.5-11 mm up; falls come 0.5-0.7 s after the last overlap. Today's heel
+  tapers on the medial side: 10 mm before its end its medial edge is 8 mm further outboard than c2's (R foot at x -50
+  mm: today -40.4 mm, c2 -48.6 mm), 4 mm further at 15 mm before the end. The medial heel corner, not the medial edge,
+  sets the turn clearance.
+
 Lessons that still apply:
 - Foot shape steers the gait. Changing only the sole in simulation moved a learned walk's yaw from +0.055 to
   +0.258 rad and worst lateral drift from 0.98 to 1.22 m over 8 s (same policy, 16 worlds). Soles must match CAD
