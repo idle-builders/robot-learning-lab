@@ -21,6 +21,7 @@ generators:
   - artifacts/robot/body/leg/roll-flip/cad-manifest.json
   - artifacts/robot/body/torso/torso-screws/records.json
   - artifacts/robot/body/leg/foot-screws/records.json
+  - artifacts/robot/body/leg/foot-roll-servo/records.json
   - artifacts/robot/body/leg/hip-yaw-screws/records.json
   - artifacts/robot/body/assembly/held-parts/records.json
   - artifacts/robot/body/assembly/neck-collar/records.json
@@ -32,6 +33,7 @@ generators:
     writes (circular). Without records.json it keeps the unedited coupler and prints a WARNING.'
   after:
   - roll-flip-cad
+  - foot-roll-servo
   writes_into: &id001
   - artifacts/robot/body/neck-head/parts
   - artifacts/robot/body/neck-head/combined
@@ -497,7 +499,7 @@ assembly:
     after:
     - right_leg:p037
     status: seeded
-    derived: 4 screw(s) whose touched chain parts are all placed after R_B13_C047_foot_roll_main_horn; driver path vs placed parts
+    derived: 4 screw(s) whose touched chain parts are all placed after R_foot_roll_ST3215_horn; driver path vs placed parts
   - id: right_leg:s040
     subassembly: right_leg
     screw:
@@ -507,7 +509,7 @@ assembly:
     after:
     - right_leg:p043
     status: seeded
-    derived: 2 screw(s) whose touched chain parts are all placed after R_B13_C047_foot_roll_case; driver path vs placed parts
+    derived: 2 screw(s) whose touched chain parts are all placed after R_foot_roll_ST3215_case; driver path vs placed parts
     notes: 'T-6c2e93: driven after the foot monocoque (p043) they fasten, which the seeded order placed after them; before the boot shell halves (p060, p061)'
   - id: right_leg:s041
     subassembly: right_leg
@@ -518,7 +520,7 @@ assembly:
     after:
     - right_leg:s040
     status: seeded
-    derived: 2 screw(s) whose touched chain parts are all placed after R_B13_C047_foot_roll_case; driver path vs placed parts
+    derived: 2 screw(s) whose touched chain parts are all placed after R_foot_roll_ST3215_case; driver path vs placed parts
   - id: left_leg:s004
     subassembly: left_leg
     screw:
@@ -644,7 +646,7 @@ assembly:
     after:
     - left_leg:p037
     status: seeded
-    derived: 'mirror of right_leg s36 (R_ <-> L_, x negated): 4 screw(s) whose touched chain parts are all placed after R_B13_C047_foot_roll_main_horn;
+    derived: 'mirror of right_leg s36 (R_ <-> L_, x negated): 4 screw(s) whose touched chain parts are all placed after R_foot_roll_ST3215_horn;
       driver path vs placed parts'
   - id: left_leg:s040
     subassembly: left_leg
@@ -655,7 +657,7 @@ assembly:
     after:
     - left_leg:p043
     status: seeded
-    derived: 'mirror of right_leg s38 (R_ <-> L_, x negated): 2 screw(s) whose touched chain parts are all placed after R_B13_C047_foot_roll_case;
+    derived: 'mirror of right_leg s38 (R_ <-> L_, x negated): 2 screw(s) whose touched chain parts are all placed after R_foot_roll_ST3215_case;
       driver path vs placed parts'
     notes: 'T-6c2e93: driven after the foot monocoque (p043) they fasten, which the seeded order placed after them; before the boot shell halves (p060, p061)'
   - id: left_leg:s041
@@ -667,7 +669,7 @@ assembly:
     after:
     - left_leg:s040
     status: seeded
-    derived: 'mirror of right_leg s39 (R_ <-> L_, x negated): 2 screw(s) whose touched chain parts are all placed after R_B13_C047_foot_roll_case;
+    derived: 'mirror of right_leg s39 (R_ <-> L_, x negated): 2 screw(s) whose touched chain parts are all placed after R_foot_roll_ST3215_case;
       driver path vs placed parts'
   - id: right_leg:ankle-horn-M3x6
     screw:
@@ -722,5 +724,5 @@ compose:                           # edits of the manifest composed by roll_flip
   into: roll-flip
   call: robot/body/leg/roll_flip_checks.py:add_hip_screws
   takes: manifest
-  after: [held-parts, roll-servos]
+  after: [held-parts, roll-servos, foot-roll-servos]
   notes: hip / thigh screws generated from their defined holes, on the swapped-in connectors

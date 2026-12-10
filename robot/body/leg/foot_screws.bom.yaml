@@ -17,6 +17,7 @@ generators:
   inputs:
   - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
   - robot/body/fastening/connector_screws.json
+  - artifacts/robot/body/leg/foot-roll-servo/records.json
   outputs:
   - artifacts/robot/body/leg/foot-screws/records.json
   - artifacts/robot/body/leg/foot-screws/parts
@@ -25,6 +26,7 @@ generators:
     warns (2026-11-20 run).
   after:
   - shell-pass
+  - foot-roll-servo
 parts:
 - match: R_foot_monocoque_combined
   kind: printed
@@ -299,7 +301,7 @@ assembly:
     after:
     - right_leg:p042
     status: seeded
-    derived: 'graph order, fastened distance 55 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (R_B13_C047_foot_roll_case),
+    derived: 'graph order, fastened distance 55 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (R_foot_roll_ST3215_case),
       snapped to the nearest axis'
   - id: left_leg:p043
     subassembly: left_leg
@@ -314,7 +316,7 @@ assembly:
     - left_leg:p042
     status: seeded
     derived: 'mirror of right_leg p41 (R_ <-> L_, x negated): graph order, fastened distance 55 from the base; direction: no screw to placed parts:
-      toward the centroid of placed neighbours (R_B13_C047_foot_roll_case), snapped to the nearest axis'
+      toward the centroid of placed neighbours (R_foot_roll_ST3215_case), snapped to the nearest axis'
 compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
 - id: foot-screws
   into: roll-flip
@@ -331,8 +333,10 @@ config:
     value: foot_monocoque_combined
   SLEEVES:
     value: foot_monocoque_combined_steel_sleeves
-  CASE:
-    value: B13_C047_foot_roll_case
+  KEEP_OUT:
+    value: [foot_roll_ST3215_case, foot_roll_ST3215_shaft, foot_roll_ST3215_idler]
+    doc: 'the ankle-roll ST3215 members (foot_roll_servo.py) the printed ears stop at: case, output shaft and idler (the old C047 case carried
+      the shaft)'
   POCKET_R:
     value: 4.05
     doc: '= 8.0 / 2 + 0.05. pocket radius around each head: the heated press tip (checks/press_lib.py TIP_D / 2) + clearance, so the tip reaches the sleeve'

@@ -29,7 +29,7 @@
    "_doc": "ST3025_horn lists three of the four horn holes: ST3025.horn+z.3 (right; the top one) lies in the horn hub's slide-on channel through the coupler and stays empty (owner 2026-12-09, candidate D; ankle_coupler_screws.py).",
    "clamped": ["{S}ankle_coupler_combined", "{S}ankle_coupler_combined_steel_sleeves"],
    "groups": {
-    "B13_horn": {"standard_part": "{S}B13_C047_foot_roll_main_horn", "holes": ["ST3215.horn+y.1", "ST3215.horn+y.2", "ST3215.horn+y.3", "ST3215.horn+y.4"],
+    "B13_horn": {"standard_part": "{S}foot_roll_ST3215_horn", "holes": ["ST3215.horn+y.1", "ST3215.horn+y.2", "ST3215.horn+y.3", "ST3215.horn+y.4"],
                  "owning_link": "{S}ankle_pitch", "name": "{S}B13_output_NBK_M3x4_H0p8_{i}", "head": "ISO 7380-1"},
     "ST3025_horn": {"standard_part": "{S}ankle_pitch_ST3025_output", "holes": ["ST3025.horn+z.1", "ST3025.horn+z.2", "ST3025.horn+z.4"],
                     "owning_link": "{S}ankle_pitch", "name": "{S}ankle_pitch_horn_M3x6_{i}", "head": "ISO 7380-1"},
@@ -40,9 +40,9 @@
   "foot_monocoque_combined": {
    "clamped": ["{S}foot_monocoque_combined", "{S}foot_monocoque_combined_steel_sleeves"],
    "groups": {
-    "B13_case_front": {"standard_part": "{S}B13_C047_foot_roll_case", "holes": ["ST3215.case+y.4", "ST3215.case+y.2"], "holes_L": ["ST3215.case+y.3", "ST3215.case+y.1"],
+    "B13_case_front": {"standard_part": "{S}foot_roll_ST3215_case", "holes": ["ST3215.case+y.4", "ST3215.case+y.2"], "holes_L": ["ST3215.case+y.3", "ST3215.case+y.1"],
                        "owning_link": "{S}foot", "name": "{S}B13_front_PA2x6_{i}", "head": "ISO 7045"},
-    "B13_case_rear": {"standard_part": "{S}B13_C047_foot_roll_case", "holes": ["ST3215.case-y.4", "ST3215.case-y.2"], "holes_L": ["ST3215.case-y.3", "ST3215.case-y.1"],
+    "B13_case_rear": {"standard_part": "{S}foot_roll_ST3215_case", "holes": ["ST3215.case-y.4", "ST3215.case-y.2"], "holes_L": ["ST3215.case-y.3", "ST3215.case-y.1"],
                       "owning_link": "{S}foot", "name": "{S}B13_rear_PA2x6_{i}", "head": "ISO 7045"}
    }
   },

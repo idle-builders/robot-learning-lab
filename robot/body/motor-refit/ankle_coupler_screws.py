@@ -342,7 +342,9 @@ def build_right():
     from checks import bodylib as F
     man = json.loads(VARIANT.read_text())
     body = F.Body(man)
-    iface = I.instances(body, man)
+    sys.path.insert(0, str(ROOT / "robot/body/leg"))
+    import foot_roll_servo as FRS
+    iface = FRS.snap_iface(I.instances(body, man))   # the horn's holes where foot_roll_servo placed them (no fit noise)
     st = SP.standards()
     pt = st["point_mm"]
     g = SP.connectors()[CONNECTOR]["groups"]["B13_horn"]
