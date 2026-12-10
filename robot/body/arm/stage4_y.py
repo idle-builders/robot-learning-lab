@@ -1,4 +1,5 @@
-"""Stage 4 (right forearm: elbow STS3250 -> wrist block on the palm) as a design-kit Y + I (concept, T-stage4-y):
+"""Stage 4 (right forearm: elbow STS3250 -> the hand servo's top end) and the wrist block (the hand servo's bottom end -> palm), as
+design-kit pieces (concept T-stage4-y; inline hand servo owner 2026-12-09, T-zv3tby M-95qqe6):
 
   fork     two flat cheeks gripping the elbow servo from both sides: the horn cheek (medial, x HORN_X, 4.98 thick, M3x8 ISO
            7380 without washer on a 4.5 x 3.1 x 5.0 shop sleeve, as the blue U's roll horn arm) and the idler cheek (lateral,
@@ -6,18 +7,20 @@
            (KC.hub_fan) about the elbow axis, extruded along x
   bar      one arc bar under the servo, concentric with the elbow axis (BAR_R .. BAR_R + BAR_T over BAR_PHI), from cheek to
            cheek: it hugs the axis, so the gap to the case stays constant over the elbow range
-  column   one smooth hollow loft (I) from the bar straight down to the wrist block on the palm: three rounded-rectangle
-           sections (COL_S), wall COL_WALL, open up through the bar (driver path to the 4 palm screws before the servo goes
-           in), its floor (COL_FLOOR) the palm pad with the 4 palm sleeves at the current screw positions, each with an
-           ISO 4032 M3 nut on its top end, sunk into the floor in two twin-nut slots (WRIST_NUT_*)
-  pads     the 4 forearm-cover mounts (screw / nut positions unchanged) are bosses through the column's front / back walls,
-           each nut in a hex pocket open to the column's inside
-Members are built from 2D-rounded sketches, fused, the joins rounded (as build_stage3), then the cutters. Print: palm face on
-the bed (z up); the horizontal holes are teardrops (apex +z). Body frame, mm.
+  frames   the hand servo (ST3215, drive_layout.py) stands under the bar along the forearm, output end up: on each of its two
+           faces a frame of two tines either side of the horn / idler, each on one of the case's upper M2 holes (3.0 x 2.1
+           sleeve, ISO 7380 M2 into the plastic case), joined over the window round the output axis and up into the bar
+  beam     across the two front tines over the main line: pin A (vertical) in its lateral end, pin B (along y) in a lug under
+           it, the two turns of the main line on its way from the spool to the whiffletree
+The wrist block (a separate part) sits on the palm: the floor (COL_FLOOR) with the 4 palm sleeves and their M3 nuts in two
+twin-nut slots, the forearm covers' four mounts (stepped pads, nuts in hex pockets), a well open to the top (the nuts go in
+from above before the servo), and four legs up the case's faces to its lower M2 holes.
+Members are built from boxes, discs and 2D-rounded sketches, fused, the joins rounded, then the cutters. Print stage 4 on its
+horn cheek's outer face (up +x on R, -x on L) and the wrist block on its palm face (up +z). Body frame, mm.
 
 Built for the body by shoulder_clevis.py build (both sides, L = mirror x) and applied by its manifest (horn / idler screws from
-the defined holes, cover screws and nuts from the report's `sleeves` / `nuts`). Run alone it writes a study copy to
-.cache/work/stage4-y/."""
+the defined holes, cover screws and nuts and the wrist screws from the report's `sleeves` / `nuts`; the case screws come from
+hand.py). Run alone it writes a study copy to .cache/work/stage4-y/."""
 from __future__ import annotations
 
 import json
@@ -31,6 +34,8 @@ sys.path.insert(0, str(ROOT / "robot/body/arm"))
 sys.path.insert(0, str(ROOT / "robot/body/fastening"))
 import shoulder_clevis as SC  # noqa: E402
 from shoulder_clevis import KC, _bool, _round_each, largest  # noqa: E402
+sys.path.insert(0, str(ROOT / "robot/body/hand"))
+import drive_layout as DL  # noqa: E402  (the hand drive: line holes, redirect pin, main-line hole, servo ear shelves)
 
 OUT = ROOT / ".cache/work/stage4-y"
 
@@ -59,16 +64,7 @@ BAR_R, BAR_T = 15.9, 5.0                # inner radius (case reaches r 14.3 over
                                         # 4.0 -> 5.0 for the horn cheek-bar root at the bar's back end, the peak of
                                         # recovery_4kg_1p5g once the cheek was 4.98; outer r 20.9 stays >= 2.0 from the covers)
 BAR_PHI = (-14.0, 38.0)                 # span: front end clear of the case's r 17.5 lobe at phi < -20
-# ---- column (outer sections: z, (x0, x1), (y0, y1), corner r)
-COL_S = [(138.76, (122.0, 144.5), (-16.0, 9.4), 3.0),
-         (158.0, (122.0, 144.5), (-17.6, 11.2), 3.0),   # the smooth loft stays >= 0.67 mm behind the 178 seats up to the
-                                                        # pad step (front -17.48 / back 10.82 at z 151.76; with -18.8 / 12.6
-                                                        # it came through the seats into the cover's 178 bosses)
-         (203.5, (125.0, 145.0), (-6.5, 8.0), 3.0)]
-COL_WALL = 1.6                          # >= 2 lines of a 0.6 nozzle + margin
-COL_WALL_FRONT = 1.75                   # the front wall leans back up to 23 deg (y0 -17.6 -> -6.5): its sections sit 1.6 / cos further
-                                        # in, so the wall stays ~1.6 normal to the surface
-COL_FLOOR = 3.5                         # palm pad thickness: the 1.0 palm sleeve + the 2.4 wrist nut + 0.1
+COL_FLOOR = 3.5                         # the wrist block's floor: the 1.0 palm sleeve + the 2.4 wrist nut + 0.1
 PALM_Z = 138.76                         # palm_lower top (138.71) + 0.05
 PALM_HOLES = [(128.0, -3.0), (128.0, 5.0), (135.0, -3.0), (135.0, 5.0)]   # current wrist sleeves (kept)
 PALM_SLEEVE_L = 1.0                     # 4.5 x 3.1 x 1.0 shop sleeve from the bed face up; the wrist nut seats on its top end
@@ -82,8 +78,10 @@ WRIST_NUT_TOP = 0.1                     # nut top below the floor face
 # ---- forearm-cover mounts (screw axes and cover unchanged): (name, z, y of the cover sleeve end = the pad's seat face, shop
 # sleeve length, sleeve od, y of the screw head's bearing face on the cover). The nut seats on the sleeve's inner end.
 COVER_X = 138.0
-COVER = [("front_178", 145.76, -18.15, 1.5, 4.5, -22.15), ("front_187", 154.76, -22.25, 5.0, 4.0, -25.25),
-         ("back_178", 145.76, 11.65, 1.5, 4.5, 16.15), ("back_187", 154.76, 15.65, 5.0, 4.0, 19.65)]
+COVER = [("front_178", 145.76, -18.15, 1.5, 4.5, -22.15), ("front_187", 154.76, -22.25, 4.0, 4.0, -25.25),
+         ("back_178", 145.76, 11.65, 1.5, 4.5, 16.15), ("back_187", 154.76, 15.65, 1.0, 4.0, 19.65)]
+# (the 187 sleeves were 5.0 / 5.0 in the column: with the hand servo's case in the block's well, the front one is 4.0 (M3x10, tip
+# 0.64 off the case) and the back one 1.0 (M3x8, nut 2.1 and tip 1.5 off the case))
 # head faces set so the forearm cover's own sleeve (pad seat face .. head face, arm_shell.py) is a shop M3 4.5 x 3.1 length:
 # front 4.0 / 3.0, back 4.5 / 4.0 (were 4.094 / 3.277 / 4.592 / 3.876 tube cuts at -22.244 / -25.527 / 16.242 / 19.526); the
 # front 187 head goes in (it stood 0.07 under the skin), the back 187 out 0.12 (1.1 under the skin)
@@ -119,6 +117,29 @@ BACK_CHAMFER_D = 2.9                    # face): a plane through the (y, z) trac
 STEP_R = 0.4                            # the pad step's concave corner (y 178 seat, z PAD_STEP_Z)
 SLOT_CORNER_R = 0.5                     # wrist nut slots: plan corners (2D)
 SLOT_FLOOR_R = 0.14                     # wrist nut slots: concave floor rim (nut side gap NUT_GAP 0.15)
+# ---- the hand servo's ends (DL: the ST3215 placement): stage 4's frames on its top end, the wrist block's legs on its bottom end
+SEAT_GAP, TINE_T, LEG_T = DL.SEAT_GAP, DL.TINE_T, DL.LEG_T
+TINE_IN = 10.6                          # tines start this far from the output axis (|y - y0|): clear of the r 10.3 window
+TINE_OUT = (14.5, 13.5)                 # .. and end this far, front / back (the back corner of the cover is tighter)
+FRAME_TOP_Z = 200.0                     # the frames' full width ends here; a neck inside the bar's span runs up into it
+PAD_R = 3.0                             # M2 seat pad round each case hole (sleeve r 1.5 + 1.5; 2.8 left a 1.21 boss wall)
+PIN_PRESS = 0.02                        # the line pins' holes undersize (pressed)
+PIN_WALL = 1.2
+BEAM_MAIN_X = (121.0, 151.05)           # the beam's full depth (y BEAM_Y); medial of it a link back to the front medial tine
+BEAM_MED_Y0 = -17.5                     # (the cover's front-medial corner)
+BEAM_LAT_Y = (-18.8, -12.0)             # its lateral end round pin A, back to the front lateral tine (the case's top end is at
+                                        # x <= 149.5 there)
+LUG_HALF, LUG_LINE_GAP = 3.0, 0.8       # pin B's lug: half width (x), gap to the main line's plane
+WB_NARROW = ((122.0, 144.5), (-16.0, 9.4), 3.0)    # the block's foot (in the palm's pocket): stage 4's old floor outline
+WB_WIDE = None                          # set below from the legs: (x, y, corner r)
+WB_FLARE_Z = (140.6, 149.5)             # foot -> wide outline (45 deg at the lateral side)
+CASE_GAP = 0.5
+WB_TOP = DL.CASE_BOTTOM_Z - 0.55        # the block's top under the case's bottom end
+LEG_Y = (7.6, 13.0)                     # legs either side of the axis (|y - y0|), clear of the +y bulge (6.6); each leg is the hull of
+                                        # this and its pad round the hole (PAD_R): the union left a 0.35 mm sliver gmsh could not mesh
+WB_WELL = ((123.6, 142.9), (-14.25, 7.8), 1.5)     # the well (x, y, corner r): stage 4's old hollow at the floor
+NUT_POCKET_RUN = {"178": 3.0, "187": 5.0}   # cover nut pockets run this far past the nut toward the well / the case's void (the
+                                        # 187s open into the void; 5.0 on the back 178 left a 0.05 sliver at the well)
 UP = (0.0, 1.0)                         # print up (+z) in a (y, z) sketch
 
 
@@ -185,74 +206,14 @@ def build_stage4(report=None, Ts=None):
     fork = KC.unify(largest(_bool("cut", fork, [KC.transformed(ch, M)])))
     fork, left0 = _round_each(fork, EDGE_R, EDGE_R, where=lambda m: m[0] < hx0 + max(RIM_BEVEL, dch) + 0.5,
                               what="stage 4 horn rim bevel + back chamfer")
-    # 2. column: outer loft (into the bar); the pads go on it before it meets the fork (its creases round there, they did
-    # not once the column was fused with the fork)
-    def sec(s, off):                           # off: one inward offset, or (x0, x1, y0, y1) per side
-        z, (a0, a1), (b0, b1), r = s
-        o = (off,) * 4 if np.isscalar(off) else off
-        f = KC.rounded_rect(a0 + o[0], a1 - o[1], b0 + o[2], b1 - o[3], max(r - min(o), 0.5))   # corners >= min(o) from the outer
-        return (bd.Pos(0, 0, z) * f).outer_wire()
-    outer = bd.Solid.make_loft([sec(s, 0.0) for s in COL_S])
-    # 3. cover pads (one stepped block per side, the cover's 178 / 187 bosses copied): a (y, z) profile from the 178 seat
-    # (down to the bed) out to the 187 seat at PAD_STEP_Z (the relief over the cover's step: that concave corner stays sharp,
-    # a round would grow toward the cover), up to PAD_TOP_Z, then a 45 deg roof back into the column; extruded over PAD_X,
-    # its outer corners rounded in 2D, fused before the hollow is cut (what reaches into it goes), then its joins rounded
-    pads, steps, pad_y = [], [], []
-    for side in (-1.0, 1.0):                   # front (-y), back (+y)
-        (_, _, yl, *_), (_, _, yu, *_) = [c for c in COVER if np.sign(c[2]) == side]
-        yi = yl - side * 8.0                   # inside the column
-        prof = [(yi, PALM_Z), (yl, PALM_Z), (yl, PAD_STEP_Z), (yu, PAD_STEP_Z), (yu, PAD_TOP_Z),
-                (yi, PAD_TOP_Z + abs(yu - yi))]
-        f = KC._sketch(prof, {3: PAD_LEDGE_R, 4: PAD_TOP_R})
-        blk = KC.transformed(KC.extrude_z(f, *PAD_X), YZ)
-        # its x ends rounded while it is a prism: PAD_END_R[1] round the 187 seat (4 mm proud), PAD_END_R[0] round the 178 seat
-        # (the column lies 0.67 behind it at the step); not the bed outline, the step's concave corner or what lies inside
-        # (not the roof's ends either: rounded there, the roof-column crease could not be rounded after the fuse)
-        inside = lambda m, yi=yi, side=side: side * (m[1] - yi) < 0.5  # noqa: E731
-        roof = lambda m, yu=yu, side=side: side * (m[1] - yu) < -0.3 and m[2] > PAD_TOP_Z + 0.3  # noqa: E731
-        r_end = lambda m, yl=yl, side=side: PAD_END_R[1] if side * (m[1] - yl) > 0.6 else PAD_END_R[0]  # noqa: E731
-        blk = SC._round(blk, r_end, None, what="stage 4 pad ends",
-                        where=lambda m, yl=yl, i=inside, rf=roof: m[2] > PALM_Z + 0.05 and not i(m) and not rf(m)
-                        and not (abs(m[1] - yl) < 0.05 and abs(m[2] - PAD_STEP_Z) < 0.05))
-        pads.append(blk); steps.append(yl); pad_y.append((yl, yu))
-    body = KC.unify(largest(_bool("fuse", outer, pads)))
-    is_step = lambda m: any(abs(m[1] - yl) < 0.1 and abs(m[2] - PAD_STEP_Z) < 0.1 for yl in steps)  # noqa: E731
-    near_pad = lambda m: (PAD_X[0] - 3.0 < m[0] < PAD_X[1] + 3.0 and PALM_Z + 0.05 < m[2] < PAD_TOP_Z + 12.0  # noqa: E731
-                          and abs(m[1]) > 8.0 and not is_step(m))
-    body, left3 = _round_each(body, None, ROOT_R, where=near_pad, what="stage 4 pad-column creases")   # creases first
-    body, left4 = _round_each(body, EDGE_R, None, where=near_pad, what="stage 4 pad edges")
-    body, left5 = _round_each(body, EDGE_R, None, where=lambda m: m[2] < PALM_Z + 0.05, what="stage 4 foot (bed outline)")
-    left3 = left3 + left4 + left5
-    # the step's concave corner back to sharp: OCC carries the crease rounds along the tangent chain of the pad ends into it
-    # (a round there leaves 0.3 mm to the cover's step corner); everything outward of the 178 seat plane and under the step
-    # is empty by design, so that box is cut
-    for yl, yu in pad_y:
-        lo, hi = sorted((yl, yu + np.sign(yu) * 2.0))
-        body = KC.unify(largest(_bool("cut", body, [KC.box(PAD_X[0] - 2.0, PAD_X[1] + 2.0, lo, hi, PALM_Z - 1.0, PAD_STEP_Z)])))
-    # column (with pads) into the fork, the column-bar crease rounded
-    body = KC.unify(largest(_bool("fuse", fork, [body])))
-    body, left1 = _round_each(body, EDGE_R, ROOT_R, where=lambda m: m[2] > PAD_TOP_Z + 20.0, what="stage 4 column-bar crease")
-    # 4. hollow: the outer sections offset inward at the same z, so the inner loft follows the outer one (lofted from the
-    # floor instead, its spline bent away and left 1.09 mm in the front wall); the front by COL_WALL_FRONT, as it leans back.
-    # Cut off at the floor, carried straight up through the bar (the hand / tool path to the cover nuts), floor rim rounded
-    zf = PALM_Z + COL_FLOOR
-    s2 = COL_S[2]; s3 = (ez - BAR_R + 10.0,) + COL_S[2][1:]   # the window runs out through the bar (no flat step in its arc)
-    wo = (COL_WALL, COL_WALL, COL_WALL_FRONT, COL_WALL)
-    hol = bd.Solid.make_loft([sec(s, wo) for s in COL_S])
-    hol = KC.unify(largest(_bool("cut", hol, [KC.box(100.0, 170.0, -40.0, 40.0, PALM_Z - 1.0, zf)])))
-    (a0, a1), (b0, b1) = s2[1], s2[2]
-    top = KC.extrude_z(KC.rounded_rect(a0 + wo[0], a1 - wo[1], b0 + wo[2], b1 - wo[3], max(s2[3] - min(wo), 0.5)),
-                       s2[0] - 0.01, s3[0])
-    hol = KC.unify(largest(_bool("fuse", hol, [top])))
-    hol = KC.round_edges(hol, 1.0, where=lambda m: m[2] < zf + 0.05, what="stage 4 hollow floor")
-    body = KC.unify(largest(_bool("cut", body, [hol])))
-    body, left2 = _round_each(body, EDGE_R, None, where=lambda m: m[2] > s2[0] - 3.0, what="stage 4 bar window")
-    # 5. cutters
+    # 2. the servo's top end: one frame per case face (tines either side of the horn / idler, joined over the window round the
+    # output axis and up into the bar), the front beam across them carrying the two line pins, then fused with the fork
+    body = KC.unify(largest(_bool("fuse", fork, servo_frames(ey, ez))))
+    print("[stage4_y] frames fused", flush=True)
+    body, left1 = _round_each(body, EDGE_R, ROOT_R, where=lambda m: m[2] < ez - BAR_R + 2.0, what="stage 4 servo frames")
+    print("[stage4_y] frames rounded", flush=True)
+    # 3. cutters: the elbow horn / idler holes, the case's upper M2 sleeves, the two line pins
     cut, sleeves, slist = [], [], []
-    XZ = _xz()
-    def y_hole(r, zc, ya, yb):                 # teardrop along y at x COVER_X (apex +z)
-        lo, hi = sorted((-ya, -yb))
-        return KC.transformed(KC.extrude_z(KC.teardrop(COVER_X, zc, r, up=UP, tip_r=SC.TEAR_TIP_R), lo, hi), XZ)
     def x_hole(yc, zc, r, x0, x1, top=None):   # teardrop along x (apex +z), optionally its roof cut flat at `top`
         return KC.transformed(KC.extrude_z(KC.teardrop(yc, zc, r, up=UP, top=top, tip_r=SC.TEAR_TIP_R), x0, x1), YZ)
     for lab, p in holes["horn"]:
@@ -268,9 +229,199 @@ def build_stage4(report=None, Ts=None):
         sleeves.append(KC.sleeve(a, b, IDLER_SLEEVE[0], IDLER_SLEEVE[1]))
         slist.append(dict(hole=lab, screw="M3x6 ISO 7380", shop=SHOP.shop_sleeve("M3", IDLER_SLEEVE[2] + 0.01), at=np.round(p, 2).tolist()))
     cut.append(x_hole(ey, ez, IDLER_CENTRE_R, ix0 - 0.5, ix1 + 1.0, top=CENTRE_TOP))
+    c2, s2, l2 = case_sleeves("upper")
+    cut += c2; sleeves += s2; slist += l2
+    ax_, ay_ = DL.PIN_A                        # pin A: vertical, pressed up into the beam (blind, from below)
+    cut.append(KC.cyl((ax_, ay_, DL.PIN_A_Z[0] - 1.0), (ax_, ay_, DL.PIN_A_Z[1]), DL.PIN_R - PIN_PRESS))
+    bx_, bz_ = DL.PIN_B                        # pin B: along y through the lug (from the front)
+    cut.append(KC.transformed(KC.extrude_z(KC.teardrop(bx_, bz_, DL.PIN_R - PIN_PRESS, up=UP, tip_r=SC.TEAR_TIP_R),
+                                           -(DL.PIN_B_Y[1] + 1.0), -(DL.PIN_B_Y[0] - 1.0)), _xz()))
+    part = body
+    for c in cut:
+        part = largest(_bool("cut", part, [c]))
+    # the idler centre hole's and the rocker hole's outer mouths (no sleeve, no mate there) rounded G_MOUTH_R, as the M2 sleeve
+    # mouths and the pin holes'
+    print("[stage4_y] stage 4 cut", flush=True)
+    part, left6 = _round_each(part, SC.G_MOUTH_R, None, what="stage 4 idler centre mouth",
+                              where=lambda m: abs(m[0] - ix1) < 0.05 and np.hypot(m[1] - ey, m[2] - ez) < IDLER_CENTRE_R * 1.5)
+    part, left7 = _round_each(part, SC.G_MOUTH_R, None, what="stage 4 rocker hole mouth",
+                              where=lambda m: abs(m[0] - hx0) < 0.05 and np.hypot(m[1] - ey, m[2] - ez) < ROCKER_R * 1.5)
+    pins = [np.array([ax_, ay_, DL.BEAM_Z[0]]), np.array([bx_, DL.PIN_B_Y[0], bz_])]
+    part, left8 = _round_each(part, SC.G_MOUTH_R, None, what="stage 4 pin mouths",
+                              where=lambda m: any(np.linalg.norm(np.asarray(m[:3]) - q) < DL.PIN_R + 0.6 for q in pins))
+    left6 = left6 + left7 + left8
+    still = {tuple(np.round(KC.edge_mid(e), 2)) for e, _ in SC._sharp(part)}
+    left = sorted({tuple(q) for q in left0 + left1 + left6 if tuple(np.round(q, 2)) in still})
+    rep.update(edges_left_sharp=[list(q) for q in left], volume_mm3=round(part.volume, 1), elbow_axis=np.round(E, 3).tolist(),
+               horn_cheek_x=[round(hx0, 3), round(hx1, 3)], idler_cheek_x=[round(ix0, 3), round(ix1, 3)], sleeves=slist,
+               hand_drive=dict(servo=DL.SERVO, pin_a=DL.PIN_A, pin_b=DL.PIN_B, beam_z=DL.BEAM_Z, beam_y=DL.BEAM_Y))
+    return part, sleeves
+
+
+def _xhull(x0, x1, ya, yb, zb, yc, zc, r):
+    """A prism along x over x0..x1: the (y, z) hull of the bottom edge (ya .. yb at zb) and the circle (yc, zc, r) above it, two
+    tangent lines and the arc over the top (r wider or narrower than the base)."""
+    import build123d as bd
+    def tangent(py, side):
+        d = np.array([py - yc, zb - zc]); L = float(np.hypot(*d))
+        th, ph = np.arctan2(d[1], d[0]), np.arccos(r / L)
+        ts = [(yc + r * np.cos(th + s * ph), zc + r * np.sin(th + s * ph)) for s in (-1.0, 1.0)]
+        return min(ts) if side < 0 else max(ts)
+    P = lambda y, z: bd.Vector(x0, y, z)  # noqa: E731
+    ta, tb = tangent(ya, -1), tangent(yb, 1)
+    w = bd.Wire([bd.Edge.make_line(P(ya, zb), P(*ta)), bd.Edge.make_three_point_arc(P(*ta), P(yc, zc + r), P(*tb)),
+                 bd.Edge.make_line(P(*tb), P(yb, zb)), bd.Edge.make_line(P(yb, zb), P(ya, zb))])
+    return bd.Solid.extrude(bd.Face(w), bd.Vector(x1 - x0, 0, 0))
+
+
+def _xprism(x0, x1, pts=None, box=None, circle=None):
+    """A prism along x over x0..x1: a (y, z) box (y0, y1, z0, z1) or circle (y, z, r)."""
+    if box is not None:
+        y0, y1, z0, z1 = box
+        return KC.box(x0, x1, y0, y1, z0, z1)
+    y, z, r = circle
+    return KC.cyl((x0, y, z), (x1, y, z), r)
+
+
+_faces_x = DL.faces_x
+
+
+WB_WIDE = ((DL.FACE_MED - SEAT_GAP - LEG_T["med"], DL.FACE_LAT + SEAT_GAP + LEG_T["lat"]), (DL.CASE_Y[0] - 1.0, DL.CASE_Y[1] + 1.0), 6.5)
+
+
+def servo_frames(ey, ez):
+    """Stage 4's members on the servo's top end (solids to fuse with the fork): per case face a frame (two tines on the upper M2
+    holes either side of the horn / idler, joined over the window round the output axis, up into the arc bar's span), and the
+    front beam across the two front tines over the main line, with the lug that holds pin B."""
+    y0, zc = DL.SERVO_Y0, float(DL.AXIS[2])
+    out = []
+    for face, ((x0, x1), _, _) in _faces_x().items():
+        span = (ey + BAR_R * np.sin(np.radians(BAR_PHI[0])) + 0.3, ey + BAR_R * np.sin(np.radians(BAR_PHI[1])) - 0.3)
+        fr = KC.unify(largest(_bool("fuse", _xprism(x0, x1, box=(y0 - TINE_OUT[0], y0 + TINE_OUT[1], DL.UPPER_Z, FRAME_TOP_Z)),
+                                    [_xprism(x0, x1, box=(span[0], span[1], FRAME_TOP_Z - 1.0, ez - BAR_R + 4.0))])))
+        fr = largest(_bool("cut", fr, [_xprism(x0 - 1, x1 + 1, circle=(y0, zc, DL.DISC_CLEAR)),
+                                       _xprism(x0 - 1, x1 + 1, box=(y0 - TINE_IN, y0 + TINE_IN, DL.UPPER_Z - 5.0, zc))]))
+        pads = [_xprism(x0, x1, circle=(y0 + s * DL.HOLE_DY, DL.UPPER_Z, PAD_R)) for s in (-1.0, 1.0)]
+        fr = KC.unify(largest(_bool("fuse", fr, pads)))
+        fr = largest(_bool("cut", fr, [_xprism(x0 - 1, x1 + 1, circle=(y0, zc, DL.DISC_CLEAR)),
+                                       _xprism(x0 - 1, x1 + 1, circle=(ey, ez, BAR_R))]))
+        out.append(fr)
+    (mx0, _), _, _ = _faces_x()["med"]; (_, lx1), _, _ = _faces_x()["lat"]
+    by0, by1 = DL.BEAM_Y; bz0, bz1 = DL.BEAM_Z
+    beam = [KC.box(BEAM_MAIN_X[0], BEAM_MAIN_X[1], by0, by1, bz0, bz1),
+            KC.box(mx0, BEAM_MAIN_X[0] + 0.5, BEAM_MED_Y0, by1, bz0, bz1),            # medial link to the front medial tine
+            KC.box(BEAM_MAIN_X[1] - 0.5, DL.PIN_A[0] + DL.PIN_R + PIN_WALL, BEAM_LAT_Y[0], BEAM_LAT_Y[1], bz0, bz1),   # pin A end
+            KC.box(DL.PIN_B[0] - LUG_HALF, DL.PIN_B[0] + LUG_HALF, by0, DL.BAR2_Y - LUG_LINE_GAP,
+                   DL.PIN_B[1] - DL.PIN_R - PIN_WALL, bz0 + 0.5)]                       # the lug under it, in front of the line
+    out.append(KC.unify(largest(_bool("fuse", beam[0], beam[1:]))))
+    return out
+
+
+def case_sleeves(which):
+    """Cutters, sleeves and sleeve records for the case's M2 holes at one end ('upper': stage 4's tines, 'lower': the wrist block's
+    legs): a bore along x through the tine / leg, the shop sleeve from its seat face out."""
+    import shop_sleeves as SHOP
+    cut, sleeves, slist = [], [], []
+    fx = _faces_x()
+    for hid, (o, ax, face) in DL.case_holes().items():
+        upper = o[2] > DL.AXIS[2] - 20.0
+        if upper != (which == "upper"):
+            continue
+        f = "lat" if face == "+y" else "med"
+        (t0, t1), (l0, l1), seat = fx[f]
+        x0, x1 = (t0, t1) if upper else (l0, l1)
+        out = x1 if f == "lat" else x0
+        y, z = float(o[1]), float(o[2])
+        cut.append(KC.cyl((x0 - 1.0, y, z), (x1 + 1.0, y, z), DL.CASE_SLEEVE[0]))
+        sh = SHOP.shop_sleeve("M2", abs(out - seat), od=2 * DL.CASE_SLEEVE[0])
+        end = seat + np.sign(out - seat) * sh["length"]
+        sleeves.append(KC.sleeve((seat, y, z), (end, y, z), DL.CASE_SLEEVE[0], DL.CASE_SLEEVE[1]))
+        slist.append(dict(hole=hid, screw=DL.CASE_SCREW, shop=sh, at=[round(seat, 3), round(y, 3), round(z, 3)], case_hole=hid,
+                          head_face_x=round(out, 3), opening_x=round(float(o[0]), 3)))
+    return cut, sleeves, slist
+
+
+def build_wrist_block(report=None):
+    """The wrist block (the hand's end of the forearm, one part): the floor on the palm (4 palm sleeves, the wrist nuts in their
+    slots), the forearm covers' four mounts, a well up to the case's bottom end, and four legs on the case's lower M2 holes.
+    -> (part, sleeves) in the body frame."""
+    import build123d as bd
+    import shop_sleeves as SHOP
+    rep = {} if report is None else report
+    YZ = _yz()
+    fx = _faces_x()
+    (n_x, n_y, n_r), (w_x, w_y, w_r) = WB_NARROW, WB_WIDE
+    def wire(xs, ys, r, z):
+        return (bd.Pos(0, 0, z) * KC.rounded_rect(xs[0], xs[1], ys[0], ys[1], r)).outer_wire()
+    base = [KC.extrude_z(KC.rounded_rect(n_x[0], n_x[1], n_y[0], n_y[1], n_r), PALM_Z, WB_FLARE_Z[0]),
+            bd.Solid.make_loft([wire(n_x, n_y, n_r, WB_FLARE_Z[0]), wire(w_x, w_y, w_r, WB_FLARE_Z[1])], ruled=True),
+            KC.extrude_z(KC.rounded_rect(w_x[0], w_x[1], w_y[0], w_y[1], w_r), WB_FLARE_Z[1], WB_TOP)]
+    body = KC.unify(largest(_bool("fuse", base[0], base[1:])))
+    # cover pads (one stepped block per side, the cover's 178 / 187 bosses copied, as stage 4's column had them)
+    pads, steps, pad_y = [], [], []
+    for side in (-1.0, 1.0):                   # front (-y), back (+y)
+        (_, _, yl, *_), (_, _, yu, *_) = [c for c in COVER if np.sign(c[2]) == side]
+        yi = yl - side * 8.0
+        prof = [(yi, PALM_Z), (yl, PALM_Z), (yl, PAD_STEP_Z), (yu, PAD_STEP_Z), (yu, PAD_TOP_Z), (yi, PAD_TOP_Z + abs(yu - yi))]
+        f = KC._sketch(prof, {3: PAD_LEDGE_R, 4: PAD_TOP_R})
+        blk = KC.transformed(KC.extrude_z(f, *PAD_X), YZ)
+        inside = lambda m, yi=yi, side=side: side * (m[1] - yi) < 0.5  # noqa: E731
+        roof = lambda m, yu=yu, side=side: side * (m[1] - yu) < -0.3 and m[2] > PAD_TOP_Z + 0.3  # noqa: E731
+        r_end = lambda m, yl=yl, side=side: PAD_END_R[1] if side * (m[1] - yl) > 0.6 else PAD_END_R[0]  # noqa: E731
+        blk = SC._round(blk, r_end, None, what="wrist block pad ends",
+                        where=lambda m, yl=yl, i=inside, rf=roof: m[2] > PALM_Z + 0.05 and not i(m) and not rf(m)
+                        and not (abs(m[1] - yl) < 0.05 and abs(m[2] - PAD_STEP_Z) < 0.05))
+        pads.append(blk); steps.append(yl); pad_y.append((yl, yu))
+    body = KC.unify(largest(_bool("fuse", body, pads)))
+    for yl, yu in pad_y:                       # the step's concave corner sharp: outward of the 178 seat and under the step is empty
+        lo, hi = sorted((yl, yu + np.sign(yu) * 2.0))
+        body = KC.unify(largest(_bool("cut", body, [KC.box(PAD_X[0] - 2.0, PAD_X[1] + 2.0, lo, hi, PALM_Z - 1.0, PAD_STEP_Z)])))
+    # the pads end flat at PAD_TOP_Z: the column's 45 deg roofs back into it rose into the whiffletree bars' space (73 mm3 into bar 2)
+    for yl, yu in pad_y:
+        lo, hi = sorted((yu + np.sign(yu) * 2.0, DL.CASE_Y[0] - CASE_GAP if yu < 0 else DL.CASE_Y[1] + CASE_GAP))
+        body = KC.unify(largest(_bool("cut", body, [KC.box(PAD_X[0] - 2.0, PAD_X[1] + 2.0, lo, hi, PAD_TOP_Z, PAD_TOP_Z + 30.0)])))
+    # the case's bottom end: everything over the block's top inside the case's outline (+ CASE_GAP) goes, then the legs
+    y0 = DL.SERVO_Y0
+    void = KC.box(DL.BULGE_MED[0] - CASE_GAP, DL.BULGE_LAT[0] + CASE_GAP, DL.CASE_Y[0] - CASE_GAP, DL.CASE_Y[1] + CASE_GAP, WB_TOP, 240.0)
+    body = KC.unify(largest(_bool("cut", body, [void])))
+    legs = []
+    for f, hz in (("lat", DL.LOWER_Z_LAT), ("med", DL.LOWER_Z_MED)):
+        _, (x0, x1), _ = fx[f]
+        for s in (-1.0, 1.0):
+            a, b = sorted((y0 + s * LEG_Y[0], y0 + s * LEG_Y[1]))
+            legs.append(_xhull(x0, x1, a, b, WB_TOP - 2.0, y0 + s * DL.HOLE_DY, hz, PAD_R))
+    body = KC.unify(largest(_bool("fuse", body, legs)))
+    bulge = KC.box(DL.BULGE_MED[0] - CASE_GAP, DL.FACE_MED + 0.3, y0 - DL.BULGE_MED[1] - CASE_GAP, y0 + DL.BULGE_MED[1] + CASE_GAP,
+                   float(DL.to_body((5.2, 0, 0))[2]) - CASE_GAP, 240.0)
+    body = KC.unify(largest(_bool("cut", body, [bulge])))
+    print("[stage4_y] wrist legs fused", flush=True)
+    near_new = lambda m: m[2] > WB_FLARE_Z[0] - 0.5 and not (PAD_X[0] - 3.0 < m[0] < PAD_X[1] + 3.0 and abs(m[1] - y0) > 11.0)  # noqa: E731
+    body, left3 = _round_each(body, EDGE_R, ROOT_R, where=near_new, what="wrist block legs and top")
+    near_pad = lambda m: (PAD_X[0] - 3.0 < m[0] < PAD_X[1] + 3.0 and PALM_Z + 0.05 < m[2] < PAD_TOP_Z + 12.0  # noqa: E731
+                          and abs(m[1]) > 8.0 and not any(abs(m[1] - yl) < 0.1 and abs(m[2] - PAD_STEP_Z) < 0.1 for yl in steps)
+                          and not (abs(m[2] - WB_TOP) < 0.6 and DL.CASE_Y[0] - 1.0 < m[1] < DL.CASE_Y[1] + 1.0))
+    # (the pads' joins to the block's top round the case's end stay sharp: three fillets met there in a 0.0005 mm edge gmsh
+    # could not mesh)
+    body, left4 = _round_each(body, EDGE_R, ROOT_R, where=near_pad, what="wrist block pads")
+    body, left5 = _round_each(body, EDGE_R, None, where=lambda m: m[2] < PALM_Z + 0.05, what="wrist block foot (bed outline)")
+    print("[stage4_y] wrist rounded", flush=True)
+    # the well: from the floor up through the top (the wrist nuts and the cover nuts go in from above before the servo)
+    zf = PALM_Z + COL_FLOOR
+    (hx_, hy_, hr_) = WB_WELL
+    hol = KC.extrude_z(KC.rounded_rect(hx_[0], hx_[1], hy_[0], hy_[1], hr_), zf, WB_TOP + 5.0)
+    hol = KC.round_edges(hol, 1.0, where=lambda m: m[2] < zf + 0.05 and min(abs(m[1] - y) for y in hy_) > 0.1,
+                         what="wrist block well floor")    # the long front / back floor edges sharp: the 178 nut pockets run
+                                                            # into the well there (a 1.0 fillet left a 0.05 sliver under them)
+    body = largest(_bool("cut", body, [hol]))           # (unify segfaults on this cut in OCC)
+    print("[stage4_y] wrist well cut", flush=True)
+    cut, sleeves, slist = [], [], []
+    XZ = _xz()
+    def y_hole(r, zc, ya, yb):                 # teardrop along y at x COVER_X (apex +z)
+        lo, hi = sorted((-ya, -yb))
+        return KC.transformed(KC.extrude_z(KC.teardrop(COVER_X, zc, r, up=UP, tip_r=SC.TEAR_TIP_R), lo, hi), XZ)
     wn = []
     for x, y in PALM_HOLES:                    # vertical (print z): plain bores, sleeves from the bed face, the nut on top
-        c = 2.25 + PALM_BED_CHAMFER + 1.0      # entry chamfer: the cone reaches the bore radius 0.3 above the bed
+        c = 2.25 + PALM_BED_CHAMFER + 1.0
         cut.append(KC.revolved((x, y, PALM_Z - 1.0), (0, 0, 1), [(0, 0), (c, 0), (2.25, c - 2.25), (2.25, zf - PALM_Z + 2.0),
                                                                  (0, zf - PALM_Z + 2.0)]))
         sh = SHOP.shop_sleeve("M3", PALM_SLEEVE_L)
@@ -285,64 +436,51 @@ def build_stage4(report=None, Ts=None):
         xs = [x for x, yy in PALM_HOLES if yy == y]
         a = NUT_AF / 2 + NUT_GAP; c = a / np.cos(np.radians(30))
         x0, x1 = min(xs), max(xs)
-        # its 6 corners rounded SLOT_CORNER_R in 2D (each 0.08 mm in from the hull, the nut's corners keep 0.10), so its mouth and
-        # floor rims are one tangent chain each and round in one call
         slot = KC._sketch([(x0 - c, y), (x0 - c / 2, y - a), (x1 + c / 2, y - a), (x1 + c, y), (x1 + c / 2, y + a), (x0 - c / 2, y + a)],
                           {i: SLOT_CORNER_R for i in range(6)})
-        cut.append(KC.extrude_z(slot, wn[0]["z0"], zf + 1.1))   # up through the hollow floor's 1.0 rim round
+        cut.append(KC.extrude_z(slot, wn[0]["z0"], zf + 0.5))   # (zf + 1.1 left 0.05 mm under the back 178 nut pocket)
     nuts = []
     for name, z, yo, L, od, yhead in COVER:    # y holes: shop sleeve from the seat in, the nut on its inner end, hex pocket
-        d = -1.0 if yo > 0 else 1.0             # into the column
+        d = -1.0 if yo > 0 else 1.0
         sh = SHOP.shop_sleeve("M3", L, od=od)
         assert sh["length"] == L and sh["pieces"] == 1, sh
-        y1 = yo + d * L                         # sleeve end = nut seat
-        yn = y1 + d * NUT_T                     # nut's far face
+        y1 = yo + d * L
+        yn = y1 + d * NUT_T
         cut.append(y_hole(M3_CLEAR, z, yo - 1.0 * d, yn + 2.0 * d))
         cut.append(y_hole(od / 2, z, yo - 0.5 * d, y1))
         sleeves.append(KC.sleeve((COVER_X, yo, z), (COVER_X, y1, z), od / 2, sh["id"] / 2))
-        need = abs(yn - yhead) + 0.5            # head face .. nut far face + 0.5 protrusion
+        need = abs(yn - yhead) + 0.5
         Ls = min(l for l in (8, 10, 12, 14, 16) if l >= need - 1e-6)
         slist.append(dict(hole=f"cover {name}", screw=f"M3x{Ls} (head face y {yhead}) + ISO 4032 M3 nut", shop=sh, at=[COVER_X, yo, z],
                           cover=name, screw_mm=Ls, head_face_y=yhead,
                           nut_y=[round(y1, 3), round(yn, 3)], screw_tip_y=round(yhead + d * Ls, 3),
                           protrusion_mm=round(Ls - abs(yn - yhead), 3)))
         nuts.append(dict(name=name, y0=y1, y1=yn, z=z))
-        # hex pocket (flats normal to x, corners along z, as the nut), from the seat through the wall into the hollow
         a = NUT_AF / 2 + NUT_GAP; c = a / np.cos(np.radians(30))
         hexf = bd.Polygon(*[(COVER_X, z + c), (COVER_X + a, z + c / 2), (COVER_X + a, z - c / 2), (COVER_X, z - c),
                             (COVER_X - a, z - c / 2), (COVER_X - a, z + c / 2)], align=None).faces()[0]
-        lo, hi = sorted((-y1, -(yn + 3.0 * d)))
+        lo, hi = sorted((-y1, -(yn + NUT_POCKET_RUN[name.split("_")[1]] * d)))
         cut.append(KC.transformed(KC.extrude_z(hexf, lo, hi), XZ))
+    c2, s2, l2 = case_sleeves("lower")
+    cut += c2; sleeves += s2; slist += l2
     part = body
     for c in cut:
         part = largest(_bool("cut", part, [c]))
-    # what the pads' step cut left sharp: the step's concave corner (y = 178 seat plane, z PAD_STEP_Z) rounded STEP_R, small
-    # enough to stay 1.1 mm off the cover's step corner (1.15 below it), and the short corners where the cut meets the pad
-    # ends' rounds G_MOUTH_R. Rounded on the finished part: rounded before the hollow cut, that boolean came out invalid
     at_step = lambda m: (PAD_X[0] - 0.5 < m[0] < PAD_X[1] + 0.5 and PAD_STEP_Z - 0.7 < m[2] < PAD_STEP_Z + 0.05  # noqa: E731
                          and any(-0.05 < np.sign(yl) * (m[1] - yl) < 0.7 for yl in steps))
-    part, left8 = _round_each(part, SC.G_MOUTH_R, STEP_R, where=at_step, what="stage 4 pad step")
-    # the wrist nut slots: mouths on the floor face rounded G_MOUTH_R, their floor's concave rim SLOT_FLOOR_R (inside the
-    # nut's 0.15 side gap; the nut seats on the sleeve end and the floor inside the rim)
+    part, left8 = _round_each(part, SC.G_MOUTH_R, STEP_R, where=at_step, what="wrist block pad step")
     rows = sorted({y for _, y in PALM_HOLES}); a_s = NUT_AF / 2 + NUT_GAP; c_s = a_s / np.cos(np.radians(30))
     xs_s = (min(x for x, _ in PALM_HOLES) - c_s - 0.05, max(x for x, _ in PALM_HOLES) + c_s + 0.05)
     in_slot = lambda m: xs_s[0] < m[0] < xs_s[1] and any(abs(m[1] - y) < a_s + 0.05 for y in rows)  # noqa: E731
-    part, left9 = _round_each(part, SC.G_MOUTH_R, None, what="stage 4 wrist slot mouths",
+    part, left9 = _round_each(part, SC.G_MOUTH_R, None, what="wrist block slot mouths",
                               where=lambda m: in_slot(m) and zf - 0.05 < m[2] < zf + 0.6)
-    part, left10 = _round_each(part, None, SLOT_FLOOR_R, what="stage 4 wrist slot floors",
+    part, left10 = _round_each(part, None, SLOT_FLOOR_R, what="wrist block slot floors",
                                where=lambda m: in_slot(m) and abs(m[2] - wn[0]["z0"]) < 0.05)
-    # the idler centre hole's outer mouth (no sleeve, no mate there) rounded G_MOUTH_R
-    part, left6 = _round_each(part, SC.G_MOUTH_R, None, what="stage 4 idler centre mouth",
-                              where=lambda m: abs(m[0] - ix1) < 0.05 and np.hypot(m[1] - ey, m[2] - ez) < IDLER_CENTRE_R * 1.5)
-    # the rocker hole's outer mouth (on the 4.98 cheek's outer face, free since the washers went) rounded G_MOUTH_R too
-    part, left7 = _round_each(part, SC.G_MOUTH_R, None, what="stage 4 rocker hole mouth",
-                              where=lambda m: abs(m[0] - hx0) < 0.05 and np.hypot(m[1] - ey, m[2] - ez) < ROCKER_R * 1.5)
-    left6 = left6 + left7 + left8 + left9 + left10
     still = {tuple(np.round(KC.edge_mid(e), 2)) for e, _ in SC._sharp(part)}
-    left = sorted({tuple(q) for q in left0 + left1 + left2 + left3 + left6 if tuple(np.round(q, 2)) in still})
-    rep.update(edges_left_sharp=[list(q) for q in left], volume_mm3=round(part.volume, 1), elbow_axis=np.round(E, 3).tolist(),
-               horn_cheek_x=[round(hx0, 3), round(hx1, 3)], idler_cheek_x=[round(ix0, 3), round(ix1, 3)], sleeves=slist,
+    left = sorted({tuple(q) for q in left3 + left4 + left5 + left8 + left9 + left10 if tuple(np.round(q, 2)) in still})
+    rep.update(wrist_block=dict(edges_left_sharp=[list(q) for q in left], volume_mm3=round(part.volume, 1), top_z=round(WB_TOP, 3)),
                nuts=nuts, wrist_nuts=wn)
+    rep["sleeves"] = rep.get("sleeves", []) + slist
     return part, sleeves
 
 
@@ -356,14 +494,14 @@ if __name__ == "__main__":
     import build123d as bd
     OUT.mkdir(parents=True, exist_ok=True)
     rep = {}
-    part, sleeves = build_stage4(rep)
-    rep["sleeves_volume_mm3"] = round(sum(s.volume for s in sleeves), 2)
-    rep["mass_g_paht_cf"] = round(part.volume * 1.06e-3, 2)
-    bd.export_step(part, str(OUT / "stage4_y.step"))
-    bd.export_step(bd.Compound(sleeves), str(OUT / "stage4_y_sleeves.step"))
-    for nm, sh in (("stage4_y", part), ("stage4_y_sleeves", bd.Compound(sleeves))):
-        m = to_mesh(sh)
-        np.savez_compressed(OUT / f"{nm}.npz", vertices=np.asarray(m.vertices, float), faces=np.asarray(m.faces, np.int64))
+    for nm, fn in (("stage4_y", build_stage4), ("wrist_block", build_wrist_block)):
+        part, sleeves = fn(rep)
+        rep[f"{nm}_sleeves_volume_mm3"] = round(sum(s.volume for s in sleeves), 2)
+        rep[f"{nm}_mass_g_paht_cf"] = round(part.volume * 1.06e-3, 2)
+        bd.export_step(part, str(OUT / f"{nm}.step"))
+        for n2, sh in ((nm, part), (f"{nm}_sleeves", bd.Compound(sleeves))):
+            m = to_mesh(sh)
+            np.savez_compressed(OUT / f"{n2}.npz", vertices=np.asarray(m.vertices, float), faces=np.asarray(m.faces, np.int64))
+        print(nm, "valid", part.is_valid, "solids", len(part.solids()), "volume", round(part.volume, 1))
     (OUT / "stage4_y_report.json").write_text(json.dumps(rep, indent=1, default=str))
     print(json.dumps({k: v for k, v in rep.items() if k != "sleeves"}, default=str))
-    print("valid", part.is_valid, "solids", len(part.solids()))
