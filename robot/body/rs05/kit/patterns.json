@@ -812,10 +812,10 @@
   "pair": "hip-pitch RS05 output -> hip-roll STS3250 horn + idler",
   "name": "lateral Y plate: tangent hull of hub and two ears",
   "mass_g": {
-   "PAHT-CF": 11.2,
-   "PETG-CF": 13.2
+   "PAHT-CF": 10.9,
+   "PETG-CF": 12.9
   },
-  "volume_cm3": 10.59,
+  "volume_cm3": 10.33,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
@@ -823,13 +823,13 @@
   },
   "outside_hull": {
    "p95_mm": 4.2,
-   "max_mm": 7.7,
-   "area_out_pct": 50.8
+   "max_mm": 7.8,
+   "area_out_pct": 50.3
   },
   "clearance": {
    "hip_pitch": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.37
+    "min_mm": 1.36
    },
    "hip_roll": {
     "kind": "swept over its roll range -45..25 deg",
@@ -1007,17 +1007,17 @@
   ],
   "print": {
    "best_up": "+z",
-   "support_mm2": 143.0,
+   "support_mm2": 160.0,
    "by_up_mm2": {
-    "+x": 1288.0,
-    "-x": 1277.0,
-    "+y": 868.0,
-    "-y": 905.0,
-    "+z": 143.0,
-    "-z": 201.0
+    "+x": 1262.0,
+    "-x": 1255.0,
+    "+y": 838.0,
+    "-y": 875.0,
+    "+z": 160.0,
+    "-z": 218.0
    }
   },
-  "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
+  "note": "M4 sleeves 304 A2 4.1 x 6 x 4.5 mm (shop_sleeves.json: eBay.de 358802415154, confirmed 2026-12-09)"
  },
  "C2": {
   "option": "C2",
@@ -1704,10 +1704,10 @@
   "pair": "shoulder-yaw STS3250 horn -> elbow RS05 case (upper arm)",
   "name": "twin blades: two flat side-plane plates, collar to skirt",
   "mass_g": {
-   "PAHT-CF": 28.8,
-   "PETG-CF": 34.0
+   "PAHT-CF": 28.6,
+   "PETG-CF": 33.7
   },
-  "volume_cm3": 27.17,
+  "volume_cm3": 26.99,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
@@ -1716,12 +1716,12 @@
   "outside_hull": {
    "p95_mm": 4.0,
    "max_mm": 5.0,
-   "area_out_pct": 29.2
+   "area_out_pct": 29.1
   },
   "clearance": {
    "elbow": {
     "kind": "static",
-    "min_mm": -0.0
+    "min_mm": -0.02
    },
    "shoulder_yaw": {
     "kind": "swept over its yaw range -70..70 deg",
@@ -1833,14 +1833,14 @@
   ],
   "print": {
    "best_up": "+z",
-   "support_mm2": 1092.0,
+   "support_mm2": 1050.0,
    "by_up_mm2": {
-    "+x": 1992.0,
-    "-x": 1989.0,
-    "+y": 2725.0,
-    "-y": 2930.0,
-    "+z": 1092.0,
-    "-z": 1148.0
+    "+x": 2003.0,
+    "-x": 1997.0,
+    "+y": 2733.0,
+    "-y": 2941.0,
+    "+z": 1050.0,
+    "-z": 1109.0
    }
   }
  },
@@ -1849,10 +1849,10 @@
   "pair": "ankle RS05 output -> foot-roll C047 horn + idler",
   "name": "medial Y plate (C1's form): tangent hull of hub and two ears",
   "mass_g": {
-   "PAHT-CF": 10.3,
-   "PETG-CF": 12.1
+   "PAHT-CF": 10.0,
+   "PETG-CF": 11.8
   },
-  "volume_cm3": 9.68,
+  "volume_cm3": 9.42,
   "bodies": 1,
   "widths": {
    "medial_mm": 3.2,
@@ -1861,12 +1861,12 @@
   "outside_hull": {
    "p95_mm": 5.1,
    "max_mm": 9.1,
-   "area_out_pct": 59.6
+   "area_out_pct": 59.9
   },
   "clearance": {
    "ankle": {
     "kind": "turns about its own axis (case)",
-    "min_mm": 1.46
+    "min_mm": 1.47
    },
    "foot_roll": {
     "kind": "swept over its roll range -20..20 deg",
@@ -2044,17 +2044,17 @@
   ],
   "print": {
    "best_up": "+z",
-   "support_mm2": 140.0,
+   "support_mm2": 170.0,
    "by_up_mm2": {
-    "+x": 1263.0,
-    "-x": 1317.0,
-    "+y": 751.0,
-    "-y": 700.0,
-    "+z": 140.0,
-    "-z": 203.0
+    "+x": 1244.0,
+    "-x": 1291.0,
+    "+y": 709.0,
+    "-y": 661.0,
+    "+z": 170.0,
+    "-z": 233.0
    }
   },
-  "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
+  "note": "M4 sleeves 304 A2 4.1 x 6 x 4.5 mm (shop_sleeves.json: eBay.de 358802415154, confirmed 2026-12-09)"
  },
  "E2": {
   "option": "E2",
@@ -2906,10 +2906,10 @@
   "pair": "shoulder-pitch RS05 output -> shoulder-roll STS3250 horn + idler",
   "name": "Y plate in the hub's slab: tangent hull of hub and two ears (C1's form)",
   "mass_g": {
-   "PAHT-CF": 9.2,
-   "PETG-CF": 10.9
+   "PAHT-CF": 9.1,
+   "PETG-CF": 10.7
   },
-  "volume_cm3": 8.71,
+  "volume_cm3": 8.57,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
@@ -2918,7 +2918,7 @@
   "outside_hull": {
    "p95_mm": 3.5,
    "max_mm": 5.3,
-   "area_out_pct": 27.1
+   "area_out_pct": 27.3
   },
   "clearance": {
    "shoulder_pitch": {
@@ -3107,14 +3107,14 @@
   ],
   "print": {
    "best_up": "+z",
-   "support_mm2": 189.0,
+   "support_mm2": 198.0,
    "by_up_mm2": {
-    "+x": 671.0,
-    "-x": 794.0,
-    "+y": 1029.0,
-    "-y": 1022.0,
-    "+z": 189.0,
-    "-z": 243.0
+    "+x": 680.0,
+    "-x": 803.0,
+    "+y": 991.0,
+    "-y": 981.0,
+    "+z": 198.0,
+    "-z": 252.0
    }
   },
   "note": "M4 sleeves 304 A2 4.1 x 6 x 4.5 mm (shop_sleeves.json: eBay.de 358802415154, confirmed 2026-12-09)"
@@ -3672,10 +3672,10 @@
   "pair": "hip-yaw STS3250 horn -> hip-pitch RS05 case (D at hip spacing)",
   "name": "D4 twin blades at the hip: horn hub flaring under the chassis, two x-z blades onto a top skirt + medial back disc",
   "mass_g": {
-   "PAHT-CF": 28.4,
-   "PETG-CF": 33.5
+   "PAHT-CF": 27.4,
+   "PETG-CF": 32.3
   },
-  "volume_cm3": 26.78,
+  "volume_cm3": 25.88,
   "bodies": 1,
   "widths": {
    "medial_mm": 4.3,
@@ -3684,7 +3684,7 @@
   "outside_hull": {
    "p95_mm": 4.0,
    "max_mm": 5.0,
-   "area_out_pct": 31.1
+   "area_out_pct": 30.6
   },
   "clearance": {
    "hip_pitch": {
@@ -3801,14 +3801,14 @@
   ],
   "print": {
    "best_up": "-z",
-   "support_mm2": 685.0,
+   "support_mm2": 645.0,
    "by_up_mm2": {
-    "+x": 2435.0,
-    "-x": 1988.0,
-    "+y": 1585.0,
-    "-y": 1584.0,
-    "+z": 970.0,
-    "-z": 685.0
+    "+x": 2480.0,
+    "-x": 2033.0,
+    "+y": 1624.0,
+    "-y": 1624.0,
+    "+z": 930.0,
+    "-z": 645.0
    }
   }
  },
@@ -3817,10 +3817,10 @@
   "pair": "hip-yaw STS3250 horn -> hip-pitch RS05 case (D at hip spacing)",
   "name": "H1 + a medial web across the blades (a channel)",
   "mass_g": {
-   "PAHT-CF": 28.5,
-   "PETG-CF": 33.6
+   "PAHT-CF": 27.5,
+   "PETG-CF": 32.5
   },
-  "volume_cm3": 26.89,
+  "volume_cm3": 25.98,
   "bodies": 1,
   "widths": {
    "medial_mm": 4.3,
@@ -3829,7 +3829,7 @@
   "outside_hull": {
    "p95_mm": 4.0,
    "max_mm": 5.0,
-   "area_out_pct": 31.1
+   "area_out_pct": 29.9
   },
   "clearance": {
    "hip_pitch": {
@@ -3946,14 +3946,14 @@
   ],
   "print": {
    "best_up": "-z",
-   "support_mm2": 685.0,
+   "support_mm2": 645.0,
    "by_up_mm2": {
-    "+x": 2435.0,
-    "-x": 1988.0,
-    "+y": 1584.0,
-    "-y": 1584.0,
-    "+z": 995.0,
-    "-z": 685.0
+    "+x": 2480.0,
+    "-x": 2033.0,
+    "+y": 1624.0,
+    "-y": 1624.0,
+    "+z": 954.0,
+    "-z": 645.0
    }
   }
  },

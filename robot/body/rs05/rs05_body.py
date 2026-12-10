@@ -437,6 +437,10 @@ def torso(src, grip, P_f5, report):
     strap = S.rbox([0.0, 0.5 * sum(c["y_tab"]), c["z"]], np.eye(3), [c["x"] + 5.0, 0.5 * (c["y_tab"][1] - c["y_tab"][0]), 7.0], e=1.2)
     holes = [S.disc([sg * c["x"], 0.0, c["z"]], [0, 1, 0], PT.SLEEVE["M3"][0], c["y_tab"][0] - 1.0, c["y_tab"][1] + 1.0, e=0.0)
              for sg in (1.0, -1.0)]
+    # the neck servo's four M2 screws into the cradle are driven from behind through the strap
+    for n in ("upper__neck_root_M2x6_0", "upper__neck_root_M2x6_1", "upper__neck_root_M2x6_2", "upper__neck_root_M2x6_3"):
+        q = src(n).bounds.mean(0)
+        holes.append(S.disc([q[0], 0.0, q[2]], [0, 1, 0], 2.6, c["y_tab"][0] - 1.0, c["y_tab"][1] + 1.0, e=0.0))
     strap_m = sdf_mesh(S.cut(strap, *holes), (-c["x"] - 7, c["y_tab"][0] - 1, c["z"] - 9), (c["x"] + 7, c["y_tab"][1] + 1, c["z"] + 9),
                        h=0.25)
     cradle = T(cr + M(strap_m))

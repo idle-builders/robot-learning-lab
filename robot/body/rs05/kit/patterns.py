@@ -185,10 +185,18 @@ def servo_arm(P, Sv, member, r=12.0, t=PLATE):
     out = Sv.a if member == "horn" else -Sv.a
     c = Sv.ax(face)
     P.add(S.disc(c, out, r, 0.0, t, e=1.2), k=4.0)
+    if member == "horn":
+        rocker_hole(P, c, out, t)
     for h in Sv.holes:
         if h["member"] == member and not h.get("centre"):
             P.screw(h, t, Sv.name)
     return c, out
+
+
+def rocker_hole(P, c, out, t):
+    """A hole over the horn's central rocker screw (M3 head r 2.85 on the horn face): the screw that holds the horn on
+    the spline stays reachable and its head stays out of the part (the body check found it inside D4 and G1)."""
+    P.cuts.append(S.disc(c, out, HEAD["M3"][0] + 0.5, -1.0, t + 41.0, e=0.0))
 
 
 M2_SHOP_LENGTHS = np.arange(1.0, 10.01, 0.5)   # 304 sleeves 3.0 x 2.1, robot/body/checks/data/shop_sleeves.json (M2, confirmed)
@@ -241,6 +249,8 @@ def servo_ear(P, Sv, member, ear_x, ear_z, ear_r=4.0, r=12.0, t=PLATE):
     circ = [(0.0, 0.0, r), (ear_x - c[0], ear_z - c[2], ear_r)]      # in the plate's own (x, z) about c
     t0, t1 = (0.0, t) if s > 0 else (-t, 0.0)
     P.add(S.plate(c, ex, ez, circ, t0, t1, e=1.2), k=3.0)
+    if member == "horn":
+        rocker_hole(P, c, out, t)
     if member == "idler":
         # The centre boss on the case stands proud of the idler's mounting face.
         P.cuts.append(S.disc(Sv.idler_boss["p"], out, rig.STS["idler_boss_r"] + GAP, -2.0, GAP, e=0.0))

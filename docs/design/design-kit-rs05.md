@@ -398,13 +398,13 @@ connector's hub was as narrow), flaring below the chassis into the blades over t
 
 | Option | Pattern | Mass, PAHT-CF / PETG-CF g | Beyond the actuators along x, medial / lateral mm | Clearance, mm | Shortest driver path, mm | stall | landing | side fall | knock | side-fall displacement, mm |
 |---|---|---|---|---|---|---|---|---|---|---|
-| H1 | D4 twin blades at the hip: horn hub r 12 x 11 flaring to r 18, blades at y -13..-9 / 13..17 onto a top skirt + medial back disc | 28.4 / 33.5 | 4.3 / 0.0 | yaw case 3.0 over +-40 deg | 13.5 with the drum in place, 80 before it | 6.18 | 5.20 | 12.04 | 17.72 | 0.7 |
-| H2 | H1 + a medial web across the blades (x 41-45) | 28.5 / 33.6 | 4.3 / 0.0 | yaw case 3.0 | 13.5 / 80 | 6.46 | 5.37 | 12.10 | 18.20 | 0.6 |
+| H1 | D4 twin blades at the hip: horn hub r 12 x 11 flaring to r 18, blades at y -13..-9 / 13..17 onto a top skirt + medial back disc | 27.4 / 32.3 | 4.3 / 0.0 | yaw case 3.0 over +-40 deg | 13.5 with the drum in place, 80 before it | 5.93 | 5.01 | 10.63 | 16.64 | 0.7 |
+| H2 | H1 + a medial web across the blades (x 41-45) | 27.5 / 32.5 | 4.3 / 0.0 | yaw case 3.0 | 13.5 / 80 | 6.16 | 5.15 | 10.67 | 17.00 | 0.7 |
 | I1 | channel: plate in the hub's medial slab, its outline below the elbow axis turned laterally as a 2.5 mm rim into the column | 12.6 / 14.9 | 3.3 / 0.0 | elbow case 1.46 | 80 | 9.49 | 2.66 | 3.27 | 13.99 | 1.9 |
 | I2 | L: the same plate and a flat 4 mm floor under the drum (the earlier builder's form) | 12.1 / 14.3 | 3.3 / 0.0 | elbow case 1.46 | 80 | 7.05 | 2.26 | 2.84 | 10.86 | 2.3 |
 
-- **H2, the FEM's pick, by a small margin.** With the solid hub both carry the leg through the hub: worst case 5.37
-  (landing) against H1's 5.20 for 0.1 g; the web is mostly cut away under the floor. Two earlier passes ranked them the
+- **H2, the FEM's pick, by a small margin.** With the solid hub both carry the leg through the hub: worst case 5.15
+  (landing) against H1's 5.01 for 0.1 g; the web is mostly cut away under the floor. Two earlier passes ranked them the
   same way (under the battery cradle alone: 4.87 against 3.76; with the pelvis floor and a 15 mm collar: 4.30 against
   3.68), until the body check found that collar in the chassis's yaw-servo mount (500 mm3 at standing). Fit the part to
   the yaw horn before the hip drum: the horn screws then have 80 mm of straight path (13.5 mm with the drum in place).
@@ -413,6 +413,9 @@ connector's hub was as narrow), flaring below the chassis into the blades over t
   19.7 g against 22.3. The next run found the rim's back part under B1's lateral idler-side M2 pad from knee 30 deg (82
   mm3 at 57 deg); A2 now gives way to B1 swept over the knee range (`swept_relief`): 41.8 g, worst case side fall 3.21
   (PETG-CF est. 2.15, 5.1 mm) against 3.61 (4.0 mm); landing 5.78 against 6.76. I1's rim corner gives way to D4's front blade at elbow 95 deg in the body (a 0.5 cm3 cut by D4's sweep).
+- **Horn rocker screw.** Every grip on an STS3250 or C047 horn (C1, D4, E1, G1, H) now has a 6.7 mm hole over the
+  horn's central rocker screw, whose head sat inside D4 and G1 in the body check (42 mm3). FEM after the hole: C1 1.70,
+  D4 2.80, E1 2.55, G1 2.20 (0.01-0.02 below the tables above), H2 5.15 and H1 5.01.
 - **I1, the FEM's pick.** The rim turns the plate into a channel under the drum (landing 2.66 against 2.26, side fall
   3.27 against 2.84) at 0.5 g more. The weakest case is the landing, as a fall onto the hands.
 - **M4 output sleeve (both rounds' open item).** A shop sells it: 304 A2, 4.1 x 6 x 4.5 mm (eBay.de 358802415154, the
