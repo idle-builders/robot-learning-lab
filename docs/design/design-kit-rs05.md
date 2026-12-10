@@ -391,21 +391,26 @@ D4 named as its starting pattern) and the forearm on the elbow output (the RS05 
 pairs now (`patterns.py` pair_H, pair_I), measured and FEM-ranked as the others (round 1 loads; H held on the yaw horn
 bores and loaded on the drum's back-face bores; I held on the elbow output bores and loaded through its bonded seam to
 the kept forearm column at z 196). H turns with hip yaw under the pelvis: it stays under the torso's floor seen from
-the yaw link (`rig.yaw_floor`, every angle: the battery cradle and the pelvis shells' floor, z 255 at 20 mm from the yaw
-axis down to 248 at 45 mm, open inside 20 mm for the yaw horn) less 1.5 mm, and medial of the hip drum's face (x 66).
-So over the drum it is a neck through that opening under the horn collar.
+the yaw link (`rig.yaw_floor`, every angle, smoothed: the battery cradle, the pelvis shells' floor, z 255 at 20 mm from
+the yaw axis down to 248 at 45 mm, open inside 20 mm, and the spine chassis's yaw-servo mount, z 266 from 12.3 mm) less
+1.5 mm, and medial of the hip drum's face (x 66). So on the horn it is a hub of radius 12 and 11 mm deep (the old
+connector's hub was as narrow), flaring below the chassis into the blades over the drum.
 
 | Option | Pattern | Mass, PAHT-CF / PETG-CF g | Beyond the actuators along x, medial / lateral mm | Clearance, mm | Shortest driver path, mm | stall | landing | side fall | knock | side-fall displacement, mm |
 |---|---|---|---|---|---|---|---|---|---|---|
-| H1 | D4 twin blades at the hip: horn collar r 15, blades at y -13..-9 / 13..17 onto a top skirt + medial back disc | 24.3 / 28.6 | 4.3 / 0.0 | yaw case 3.0 over +-40 deg | 20.5 (yaw horn screws) | 4.64 | 3.85 | 3.68 | 9.64 | 3.0 |
-| H2 | H1 + a medial web across the blades (x 41-45) | 25.3 / 29.9 | 4.3 / 0.0 | yaw case 3.0 | 20.5 | 4.98 | 4.30 | 5.18 | 11.82 | 1.7 |
+| H1 | D4 twin blades at the hip: horn hub r 12 x 11 flaring to r 18, blades at y -13..-9 / 13..17 onto a top skirt + medial back disc | 28.4 / 33.5 | 4.3 / 0.0 | yaw case 3.0 over +-40 deg | 13.5 with the drum in place, 80 before it | 6.18 | 5.20 | 12.04 | 17.72 | 0.7 |
+| H2 | H1 + a medial web across the blades (x 41-45) | 28.5 / 33.6 | 4.3 / 0.0 | yaw case 3.0 | 13.5 / 80 | 6.46 | 5.37 | 12.10 | 18.20 | 0.6 |
 | I1 | channel: plate in the hub's medial slab, its outline below the elbow axis turned laterally as a 2.5 mm rim into the column | 12.6 / 14.9 | 3.3 / 0.0 | elbow case 1.46 | 80 | 9.49 | 2.66 | 3.27 | 13.99 | 1.9 |
 | I2 | L: the same plate and a flat 4 mm floor under the drum (the earlier builder's form) | 12.1 / 14.3 | 3.3 / 0.0 | elbow case 1.46 | 80 | 7.05 | 2.26 | 2.84 | 10.86 | 2.3 |
 
-- **H2, the FEM's pick.** The web closes the blades into a channel: the worst case rises from 3.68 (side fall) to 4.30
-  (landing) and the side-fall deflection falls from 3.0 to 1.7 mm, for 1.0 g. (A first pass under the battery cradle
-  alone ranked them the same, 3.76 against 4.87; the body's pelvis floor then cut 1.3 cm3 from it.) The four yaw-horn screws have 20.5-21 mm of straight path
-  below their heads before the skirt over the drum: a 2.5 mm L-key's short arm (18-20 mm, as at D4's yaw horn).
+- **H2, the FEM's pick, by a small margin.** With the solid hub both carry the leg through the hub: worst case 5.37
+  (landing) against H1's 5.20 for 0.1 g; the web is mostly cut away under the floor. Two earlier passes ranked them the
+  same way (under the battery cradle alone: 4.87 against 3.76; with the pelvis floor and a 15 mm collar: 4.30 against
+  3.68), until the body check found that collar in the chassis's yaw-servo mount (500 mm3 at standing). Fit the part to
+  the yaw horn before the hip drum: the horn screws then have 80 mm of straight path (13.5 mm with the drum in place).
+- **B1 in the body.** The body check put the shin's A2 rim (x 62-79.5) into B1's skirt over the knee drum at knee 95
+  deg (150 mm3). B1's skirt now ends at x 60.5 (it ran to 73.5): worst case 7.44 (landing) against 7.96, 19.7 g against
+  22.3. I1's rim corner gives way to D4's front blade at elbow 95 deg in the body (a 0.5 cm3 cut by D4's sweep).
 - **I1, the FEM's pick.** The rim turns the plate into a channel under the drum (landing 2.66 against 2.26, side fall
   3.27 against 2.84) at 0.5 g more. The weakest case is the landing, as a fall onto the hands.
 - **M4 output sleeve (both rounds' open item).** A shop sells it: 304 A2, 4.1 x 6 x 4.5 mm (eBay.de 358802415154, the

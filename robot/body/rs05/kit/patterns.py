@@ -263,7 +263,9 @@ def pair_B(option):
     up = np.array([0, 0, 1.0])
     back_disc(P, K, r=26.0)
     a0, a1 = sector_of(K, up, 90.0 if option == "B2" else 100.0)
-    skirt(P, K, a0, a1, K.G["back"] - PLATE + 1.0, K.G["face"] - (0.0 if option == "B2" else 1.5), k=3.0)
+    # the skirt ends at local z 16 (x 60.5): beyond it the shin's A2 rim (x 62-79.5) swings over the drum's top at knee
+    # 95 deg (the body check: 150 mm3 with the skirt to x 73.5); B2 keeps its collar side
+    skirt(P, K, a0, a1, K.G["back"] - PLATE + 1.0, K.G["face"] if option == "B2" else 16.0, k=3.0)
     if option == "B2":     # horseshoe collar on the lateral ring, open toward the shin's sweep (bottom and back)
         c0, c1 = sector_of(K, up, 80.0)
         collar(P, K, c0, c1, r=26.0)
@@ -499,13 +501,17 @@ def pair_H(option):
     cradle's floor seen from the yaw link (rig.yaw_floor) less RUN; lateral of the drum's face it leaves the room to the
     C plate (x 67.5).
 
-      H1  D4 twin blades: a round horn collar, two flat x-z blades in front of and behind the horn screws down onto a
-          skirt over the drum's top and the medial back disc
+      H1  D4 twin blades: a round hub on the horn flaring below the chassis, two flat x-z blades in front of and behind
+          the horn screws down onto a skirt over the drum's top and the medial back disc
       H2  H1 + a medial web joining the blades beside the horn screws (a channel open laterally)
     """
     Y, H = rig.hip_yaw(), rig.hip_pitch()
     P = Part()
-    c_h, o_h = servo_arm(P, Y, "horn", r=15.0, t=PLATE)                 # collar z 271-275 about (59, 2)
+    # a hub r 12 on the horn, 11 mm deep (z 264-275): the chassis's yaw-servo mount starts 12.3 mm from the yaw axis at
+    # z 266, so above z 264.5 the link stays inside r 12; below it the hub flares (r 12 -> 18 by z 255, inside the
+    # pelvis floor's opening) into the blades
+    c_h, o_h = servo_arm(P, Y, "horn", r=12.0, t=11.0)
+    P.add(S.rcone([59.0, 2.0, 264.5], [59.0, 2.0, 255.0], 12.0, 18.0), k=3.0)
     up = np.array([0, 0, 1.0])
     back_disc(P, H, r=26.0)                                           # medial back face, x 18-22
     a0, a1 = sector_of(H, up, 105.0)
@@ -582,7 +588,7 @@ NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium
          "F5": "F4's grip printed as part of the chassis (no separate part, no inserts)",
          "G1": "Y plate in the hub's slab: tangent hull of hub and two ears (C1's form)",
          "G2": "wishbone: two straight bars from the hub to the ears (C2's form)",
-         "H1": "D4 twin blades at the hip: horn collar, two x-z blades onto a top skirt + medial back disc",
+         "H1": "D4 twin blades at the hip: horn hub flaring under the chassis, two x-z blades onto a top skirt + medial back disc",
          "H2": "H1 + a medial web across the blades (a channel)",
          "I1": "channel: hub plate in the medial slab, its lower outline turned laterally as a rim into the column",
          "I2": "L: hub plate + a flat floor under the drum into the column (reference)"}

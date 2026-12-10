@@ -198,11 +198,18 @@ CUTS = {
     "R_fore_back_hard_cover": ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_rs05",
                                "invsweep:R_upper_arm_elbow_rs05:R_elbow"],
     "R_hip_yaw_to_pitch_rs05": ["invsweep_kept:pelvis_core_back:R_hip_yaw", "invsweep_kept:pelvis_core_front:R_hip_yaw"],
+    # D4's front blade over I1's rim at elbow 95 (the body check: 67 mm3): the rim's corner gives way
+    "R_forearm_elbow_rs05": ["invsweep:R_upper_arm_elbow_rs05:R_elbow"],
     "R_foot_boot_shell": ["invsweep:R_ankle_coupler_rs05:R_ankle_roll", "anklesweep:drum:ankle_pitch", "anklesweep:R_shin_rs05"],
     "R_foot_boot_heel_shell": ["invsweep:R_ankle_coupler_rs05:R_ankle_roll", "anklesweep:drum:ankle_pitch", "anklesweep:R_shin_rs05"],
     "R_foot_monocoque_combined": ["invsweep:R_ankle_coupler_rs05:R_ankle_roll"],
     "combined__stage3_front_power_electronics_carrier": ["clear:shoulder_pitch", "clear:shoulder_pitch:L"],
-    "pelvis_core_back": ["tight:shoulder_pitch", "tight:shoulder_pitch:L"],
+    # G1 turns with shoulder pitch in the chest shell's shoulder opening and carries the upper-arm covers' roll joint
+    "pelvis_core_front": ["sweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_pitch", "sweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_pitch:L"],
+    "pelvis_core_back": ["tight:shoulder_pitch", "tight:shoulder_pitch:L", "sweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_pitch",
+                         "sweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_pitch:L"],
+    "R_upper_arm_front_hard_cover": ["invsweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_roll"],
+    "R_upper_arm_back_hard_cover": ["invsweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_roll"],
 }
 
 # torso (F5): what the rebuild trims from the chassis on the right (mirrored on the left), as boxes (lo, hi)
@@ -211,7 +218,9 @@ PAD_END = ((27.3, -3.5, 340.9), (31.0, 21.5, 400.0))    # the pad's lateral end 
 LEFT_PAD = ((-33.5, 18.6, 340.9), (-8.6, 26.0, 353.0))  # the neck-root cradle's anchor pad on the left
 TOWER = ((8.6, 15.0, 340.9), (13.6, 33.5, 392.0))       # the right tower, mirrored onto the left
 CRADLE_X = 9.2                                          # the cradle keeps |x| <= this (the towers' medial faces at 9.4)
-CRADLE_SCREW = dict(x=11.4, z=360.0, y_tab=(33.5, 36.5), boss_y=(26.0, 33.0), boss_r=3.5, insert_r=2.0, insert_depth=5.7)
+CRADLE_SCREW = dict(x=12.9, z=360.0, y_tab=(33.5, 36.5), boss_y=(26.0, 33.0), boss_r=3.4, insert_r=2.0, insert_depth=5.7)
+                                                        # the boss bulges outward only (x 9.5-16.3): the neck servo
+                                                        # (|x| <= 9.5) and the cradle sit against the towers' inner faces
 M3_HEAD = PT.HEAD["M3"]
 
 
@@ -429,8 +438,10 @@ def foot_monocoque(src, side="R"):
     m = src(f"{side}_foot_monocoque_combined")
     lo, hi = GRIP_BOX if side == "R" else mbox(*GRIP_BOX)
     b = M(box(lo, hi))
-    grip = T(M(m) ^ b)
-    return T(M(m) - b + M(turn_c047(grip, side)))
+    grip = M(turn_c047(T(M(m) ^ b), side))
+    for shell in ("foot_boot_shell", "foot_boot_heel_shell"):     # the turned grip's lateral end stays inside the boot
+        grip = grip - M(src(f"{side}_{shell}"))
+    return T(M(m) - b + grip)
 
 
 # ============================================================================================ sweeps (cut tools)
@@ -696,6 +707,7 @@ def build(out_dir=OUT):
             return ankle_sweep(CB.clip(new_meshes[":".join(rest) + ":R"], 95.0, "below").convex_hull)
         raise ValueError(cu)
 
+    arm_links_all = {f"{sd}_{l}" for l in ARM_LINKS for sd in ("R", "L")}
     for name, cutters in CUTS.items():
         swept_R = {}
         for s in (("R", "L") if name.startswith("R_") else ("",)):
@@ -704,12 +716,16 @@ def build(out_dir=OUT):
                     (src(n) if n in by else None))
             if base is None:
                 continue
+            if s and by.get(n, {}).get("owning_link") in arm_links_all and f"shell:{n}" not in new_meshes:
+                base = base.copy().apply_translation([0, 0, SHOULDER_RAISE])     # a kept arm part, raised with the arm
             tools = []
             for cu in cutters:
-                if cu.split(":")[0] in SWEPT:
-                    if cu not in swept_R:
-                        swept_R[cu] = tool(cu, "R")
-                    tools.append(swept_R[cu] if s != "L" else mirror(swept_R[cu]))
+                left = cu.endswith(":L") and cu.split(":")[0] in SWEPT        # an unsided part cut by the left twin's sweep
+                cb = cu[:-2] if left else cu
+                if cb.split(":")[0] in SWEPT:
+                    if cb not in swept_R:
+                        swept_R[cb] = tool(cb, "R")
+                    tools.append(mirror(swept_R[cb]) if (s == "L" or left) else swept_R[cb])
                 else:
                     tools.append(tool(cu, s))
             v0 = abs(base.volume)

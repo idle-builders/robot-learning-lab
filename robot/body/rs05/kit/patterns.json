@@ -500,24 +500,24 @@
   "pair": "hip-roll STS3250 case -> knee RS05 case (thigh)",
   "name": "cradle cup: medial back disc + top skirt + roll-case cheeks",
   "mass_g": {
-   "PAHT-CF": 22.3,
-   "PETG-CF": 26.3
+   "PAHT-CF": 19.7,
+   "PETG-CF": 23.2
   },
-  "volume_cm3": 21.01,
+  "volume_cm3": 18.58,
   "bodies": 1,
   "widths": {
    "medial_mm": 4.3,
    "lateral_mm": 0.0
   },
   "outside_hull": {
-   "p95_mm": 4.1,
+   "p95_mm": 4.2,
    "max_mm": 5.0,
-   "area_out_pct": 38.0
+   "area_out_pct": 39.9
   },
   "clearance": {
    "knee": {
     "kind": "static",
-    "min_mm": -0.01
+    "min_mm": -0.02
    },
    "hip_roll": {
     "kind": "static",
@@ -609,7 +609,7 @@
    {
     "id": "STS3250.case+y.3",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 7.0
+    "anvil_r_mm": 8.0
    },
    {
     "id": "STS3250.case+y.4",
@@ -619,7 +619,7 @@
    {
     "id": "STS3250.case-y.3",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 3.5
+    "anvil_r_mm": 7.5
    },
    {
     "id": "STS3250.case-y.4",
@@ -629,14 +629,14 @@
   ],
   "print": {
    "best_up": "-z",
-   "support_mm2": 764.0,
+   "support_mm2": 552.0,
    "by_up_mm2": {
-    "+x": 1896.0,
+    "+x": 1893.0,
     "-x": 2004.0,
-    "+y": 1969.0,
-    "-y": 1834.0,
-    "+z": 976.0,
-    "-z": 764.0
+    "+y": 1744.0,
+    "-y": 1668.0,
+    "+z": 718.0,
+    "-z": 552.0
    }
   }
  },
@@ -3670,12 +3670,12 @@
  "H1": {
   "option": "H1",
   "pair": "hip-yaw STS3250 horn -> hip-pitch RS05 case (D at hip spacing)",
-  "name": "D4 twin blades at the hip: horn collar, two x-z blades onto a top skirt + medial back disc",
+  "name": "D4 twin blades at the hip: horn hub flaring under the chassis, two x-z blades onto a top skirt + medial back disc",
   "mass_g": {
-   "PAHT-CF": 24.3,
-   "PETG-CF": 28.6
+   "PAHT-CF": 28.4,
+   "PETG-CF": 33.5
   },
-  "volume_cm3": 22.88,
+  "volume_cm3": 26.78,
   "bodies": 1,
   "widths": {
    "medial_mm": 4.3,
@@ -3684,7 +3684,7 @@
   "outside_hull": {
    "p95_mm": 4.0,
    "max_mm": 5.0,
-   "area_out_pct": 31.9
+   "area_out_pct": 31.1
   },
   "clearance": {
    "hip_pitch": {
@@ -3700,26 +3700,26 @@
    {
     "id": "STS3250.horn+y.1",
     "thread": "M3",
-    "part_mm": 4.0,
-    "free_driver_mm": 20.5
+    "part_mm": 11.0,
+    "free_driver_mm": 13.0
    },
    {
     "id": "STS3250.horn+y.2",
     "thread": "M3",
-    "part_mm": 4.0,
-    "free_driver_mm": 21.0
+    "part_mm": 11.0,
+    "free_driver_mm": 13.5
    },
    {
     "id": "STS3250.horn+y.3",
     "thread": "M3",
-    "part_mm": 4.0,
-    "free_driver_mm": 21.0
+    "part_mm": 11.0,
+    "free_driver_mm": 13.5
    },
    {
     "id": "STS3250.horn+y.4",
     "thread": "M3",
-    "part_mm": 4.0,
-    "free_driver_mm": 20.5
+    "part_mm": 11.0,
+    "free_driver_mm": 13.0
    },
    {
     "id": "RS05.case-z.1",
@@ -3801,14 +3801,14 @@
   ],
   "print": {
    "best_up": "-z",
-   "support_mm2": 943.0,
+   "support_mm2": 685.0,
    "by_up_mm2": {
-    "+x": 2014.0,
-    "-x": 1948.0,
-    "+y": 1964.0,
-    "-y": 1963.0,
-    "+z": 1460.0,
-    "-z": 943.0
+    "+x": 2435.0,
+    "-x": 1988.0,
+    "+y": 1585.0,
+    "-y": 1584.0,
+    "+z": 970.0,
+    "-z": 685.0
    }
   }
  },
@@ -3817,10 +3817,10 @@
   "pair": "hip-yaw STS3250 horn -> hip-pitch RS05 case (D at hip spacing)",
   "name": "H1 + a medial web across the blades (a channel)",
   "mass_g": {
-   "PAHT-CF": 25.3,
-   "PETG-CF": 29.9
+   "PAHT-CF": 28.5,
+   "PETG-CF": 33.6
   },
-  "volume_cm3": 23.91,
+  "volume_cm3": 26.89,
   "bodies": 1,
   "widths": {
    "medial_mm": 4.3,
@@ -3829,7 +3829,7 @@
   "outside_hull": {
    "p95_mm": 4.0,
    "max_mm": 5.0,
-   "area_out_pct": 30.6
+   "area_out_pct": 31.1
   },
   "clearance": {
    "hip_pitch": {
@@ -3845,26 +3845,26 @@
    {
     "id": "STS3250.horn+y.1",
     "thread": "M3",
-    "part_mm": 4.0,
-    "free_driver_mm": 20.5
+    "part_mm": 11.0,
+    "free_driver_mm": 13.0
    },
    {
     "id": "STS3250.horn+y.2",
     "thread": "M3",
-    "part_mm": 4.0,
-    "free_driver_mm": 21.0
+    "part_mm": 11.0,
+    "free_driver_mm": 13.5
    },
    {
     "id": "STS3250.horn+y.3",
     "thread": "M3",
-    "part_mm": 4.0,
-    "free_driver_mm": 21.0
+    "part_mm": 11.0,
+    "free_driver_mm": 13.5
    },
    {
     "id": "STS3250.horn+y.4",
     "thread": "M3",
-    "part_mm": 4.0,
-    "free_driver_mm": 20.5
+    "part_mm": 11.0,
+    "free_driver_mm": 13.0
    },
    {
     "id": "RS05.case-z.1",
@@ -3946,14 +3946,14 @@
   ],
   "print": {
    "best_up": "-z",
-   "support_mm2": 928.0,
+   "support_mm2": 685.0,
    "by_up_mm2": {
-    "+x": 2327.0,
-    "-x": 2196.0,
-    "+y": 1959.0,
-    "-y": 1958.0,
-    "+z": 1366.0,
-    "-z": 928.0
+    "+x": 2435.0,
+    "-x": 1988.0,
+    "+y": 1584.0,
+    "-y": 1584.0,
+    "+z": 995.0,
+    "-z": 685.0
    }
   }
  },

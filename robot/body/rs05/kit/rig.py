@@ -251,9 +251,9 @@ def foot_roll(turned=True):
 
 def hip_yaw():
     """Hip-yaw STS3250 (the selected body's lower__R_yaw_servo_case_reference): output axis vertical through (x 59, y 2),
-    horn down with its face at z 275 (R_yaw_upper_horn_reference), the case lying medially from the axis."""
+    horn down with its face at z 274.75 (R_yaw_upper_horn_reference), the case lying medially from the axis."""
     R = np.column_stack([(-1.0, 0, 0), (0, 0, -1.0), (0, -1.0, 0)])       # local x -> -x, y -> -z, z -> -y
-    return Servo("hip_yaw", R, (59.0, 2.0, 275.0 + 9.2))
+    return Servo("hip_yaw", R, (59.0, 2.0, 274.75 + 9.2))
 
 
 SOURCE = ROOT / "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json"   # the selected body
@@ -277,15 +277,22 @@ def source_mesh(name):
 def yaw_floor(axis_xy=(59.0, 2.0), dr=2.0):
     """The torso over the hip, seen from the hip yaw link: (r, z) of the lowest point within dr of each radius r (mm,
     0.5 mm steps) from the yaw axis, over every angle (the yaw range turns the link under most of it), of the pelvis
-    battery cradle and of the pelvis shells' floor above z 240 (z 255 at r 20 down to 248 at r 45, open inside r 20 for
-    the yaw horn). A part on the yaw link stays below this floor less RUN."""
+    battery cradle, of the pelvis shells' floor above z 240 (z 255 at r 20 down to 248 at r 45, open inside r 20 for
+    the yaw horn) and of the spine chassis's yaw-servo mount (z 266 from r 12.3). A part on the yaw link stays below
+    this floor less RUN."""
     from trimesh.sample import sample_surface
     V = np.vstack([sample_surface(source_mesh(n), 300000, seed=0)[0] for n in
-                   ("combined__stage2_lower_pelvis_battery_cradle", "pelvis_core_front", "pelvis_core_back")])
+                   ("combined__stage2_lower_pelvis_battery_cradle", "pelvis_core_front", "pelvis_core_back",
+                    "combined__stage1_center_torso_spine_chassis")])
     V = V[(V[:, 2] > 240.0) & (V[:, 2] < 300.0)]
     r = np.hypot(V[:, 0] - axis_xy[0], V[:, 1] - axis_xy[1])
     rs = np.arange(0.0, 80.0, 0.5)
     z = np.array([V[np.abs(r - q) <= dr, 2].min() if (np.abs(r - q) <= dr).any() else 1e3 for q in rs])
+    # a calm profile: the lowest within 2 mm either side, averaged over 4 mm and lowered 0.3 mm (the sampled floor is
+    # noisy and terraced the parts cut under it)
+    from scipy.ndimage import minimum_filter1d, uniform_filter1d
+    z = np.minimum(z, 400.0)
+    z = uniform_filter1d(minimum_filter1d(z, 9, mode="nearest"), 9, mode="nearest") - 0.3
     return rs, z
 
 
