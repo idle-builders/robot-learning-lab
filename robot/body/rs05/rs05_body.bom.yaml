@@ -37,51 +37,66 @@ generators:
   - pelvis-core-body
 study:
   study_id: ape0-rs05-body
-  title: RS05 body · RobStride drums at hip pitch, knee, ankle pitch and shoulder pitch
+  title: RS05 body · built from the RS05 design kit
   workspace: Body
-  summary: The four joints that gain most from the RS05 take it inside today's silhouette; leg width unchanged, the arm as today
-    (the elbow keeps its STS3250), hips and shoulders re-pivoted a few mm, about +0.64 kg of actuators.
-  maturity: Design study CAD on the selected body (connectors on the design kit, shells grown or sleeved from today's), clearance over
-    the 151-pose leg library and the arm corners; no FEM, print or assembly checks; nothing bought or printed.
+  summary: 'RobStride RS05 drums at hip pitch, knee, ankle pitch, shoulder pitch and elbow, every connector a pattern of the RS05
+    design kit (docs/design/design-kit-rs05.md section 4): A2 shin channel, B1 thigh cradle cup, C1 hip Y plate, D4 upper-arm twin
+    blades, E1 ankle Y plate on the C047 turned 180 deg, F5 shoulder grips printed as part of the spine chassis, G1 shoulder Y plate,
+    and the two links the kit added in this rebuild, H2 (hip yaw to hip pitch) and I1 (forearm on the elbow output).'
+  maturity: 'Design study CAD on the selected body: actuators from the makers'' STEPs placed as the kit''s rigs, connectors meshed from the
+    kit''s distance fields with their sleeves and screw proxies, shells grown from today''s; kit FEM per pattern on its two actuators;
+    the body checks run on the RS05 parts (candidate preset, 151-pose library). The parts are not declared in a definition (see the
+    header), so print, BOM and assembly-order checks read them without a print setup or assembly steps. Nothing bought or printed.'
   manifest: artifacts/robot/body/rs05/assembly-parts-rs05.json
-  measurements: 'Per-joint inverse dynamics (grades 0-5, 2.5 at the tier-pick references): hip pitch 3.63 -> 3.89, knee 3.92 -> 4.15, ankle
-    pitch 3.86 -> 4.07, shoulder pitch 3.77 -> 4.44 (four together); stress motions past 2 % of frames: hip pitch 6 -> 0, knee 5 -> 0,
-    ankle pitch 2 -> 0. Fastest carried tempo today -> RS05: knee bounce 2.5 -> 3.5 Hz, quick crouch 0.35 -> 0.2 s, march none -> 0.33 s,
-    side shuffle 0.5 -> 0.4 s, arm display 1 -> 2 Hz, hop none -> 4 cm, knuckle walk stays at 1 s (the elbow limits all-fours walking:
-    7.5-8 % of frames past its line at 0.6-0.4 s; an RS05 elbow takes it to 0 % and 0.5 s, but its 44 x 46 mm drum made the 54 mm arm up
-    to 10 mm fuller at the elbow corners and the owner kept the STS3250, 2026-12-05). Clearance, 151 leg poses and the arm corners, both sides
-    (label rs05-study-lib4): new overlaps at most 3.4 mm3 inside today''s elbow servo (case x horn at elbow 95), 0.9 mm3 forearm
-    cover x head microphone at the extreme arm corner pose (today''s arm), 0.1 mm3 each drum x its own output (split surfaces);
-    standing contacts only the press-fit idler pins and today''s arm cover seam. Shell growth on main''s thigh shell and knee cap (merged 2026-12-07): thigh up to 1.6 mm, shin up to 8.7 mm; the thigh shells are cut around the hip drum and yaw-to-pitch connector over hip pitch x roll (leg-out overlap 127.8 -> 0.1 mm3);
-    arm unchanged. Actuators +0.64 kg.'
-  observation: 'Per-joint inverse dynamics (each joint group swapped alone, 59 target motions + 41 stress tempos) puts the gain at hip pitch,
-    knee, shoulder pitch, then ankle pitch; hip roll runs hotter on the RS05 and the light joints gain only stress tempos. Each RS05 sits
-    coaxial on its joint, case on the parent link, gripped on its back face and housing ring; the driven link takes the flange and runs
-    on an idler pin on the other side. The knee and ankle drums lie across the leg where the ST3025 lay, so the leg keeps its width; the
-    hip drum sits in a round sleeve under the pelvis; the shoulder drum hides in the chest.'
-  limitations: 'Joint changes against today: hip pitch axis +7 mm, hip roll axis -5 mm (roll case clears the hip drum over the declared
-    roll range), shoulder pitch axis +12 mm (drum clears the dorsal cells). The spine chassis and front power carrier are cut around the
-    shoulder drums (13.1 / 0.4 cm3); the chest back shell gets a 0.3 mm inner relief. Connectors keep today''s interface regions where
-    the mount is unchanged (yaw horn, roll servo, foot-roll servo) as meshes; mesh-only shells; no sleeves, screws or assembly steps for
-    the new parts; masses of printed parts at 1.25 g/cm3. BOM lines (not declared, see the header): 8 RobStride RS05 (buy, RobStride),
-    4 x 2 printed connectors per side, 2 steel idler pins dia 8 per side.'
+  measurements: 'Connectors, PAHT-CF, per side: H2 28.5 g, C1 11.1, B1 19.7, A2 41.8, E1 10.1, G1 9.2, D4 28.8, I1 22.4 (with the kept
+    wrist column), F5 9.7 in the chassis. Kit FEM, worst p99 strength ratio PAHT-CF (case): A2 3.21 (side fall, 5.1 mm), B1 7.44
+    (landing), C1 1.71 (roll stall), D4 2.81 (side fall), E1 2.57 (landing), F5 5.95 (landing), G1 2.21 (roll stall), H2 5.37 (landing),
+    I1 2.66 (landing). Actuators: 10 RS05 (1.91 kg) for 6 ST3025 and 4 STS3250 (1.02 kg), +0.89 kg. Outline (width x depth mm, every
+    part within 15 mm of the joint height), today -> RS05 body: hip 60.9 x 58.9 -> 56.3 x 53.1, knee 69.0 x 50.6 -> 72.4 x 61.8,
+    ankle 68.7 x 46.6 -> 73.9 x 65.0, elbow 55.1 x 39.7 -> 66.8 x 59.2. Shoulder drum back screws: 57 mm of straight 4 mm driver path,
+    both sides, the low rear one through the 5 mm tower bore; neck-root cradle screws 80 mm. Body checks (label rs05-rebuild-candidate,
+    35 parts, 151 leg poses and the arm and torso corners; then rs05-rebuild-motion on the parts the first round changed): new
+    overlaps left, thigh front shell x chest-pelvis shell 67 mm3 at climb step (hip pitch -85, the hip axis 7 mm higher), A2 x thigh
+    back shell 8 mm3 at the same pose, I1 x a head part 5 mm3 at the extreme arm corner, drum x its own output 0.2-4.5 mm3 (the fused
+    STEP split). Found and fixed on the way: A2 x B1 150 mm3 (knee 95), H x the chassis''s yaw-servo mount 500 mm3 (standing), G1 x the
+    chest shell 158 mm3 (standing), I1 x D4 67 mm3 (elbow 95), chassis x neck link 4 mm3.'
+  observation: 'The kit''s patterns fit the body with four fit changes the body checks asked for: B1''s skirt ends at x 60.5 and A2''s rim
+    gives way to B1 swept over the knee (A2 side fall 3.61 -> 3.21), H is a narrow hub under the chassis''s yaw-servo mount flaring
+    into the blades (as today''s yaw connector), I1 gives way to D4 at elbow 95. Width stays within 3-5 mm of today at knee and ankle
+    and shrinks at the hip; the depth grows 11-18 mm at the knee and ankle and 19 mm at the elbow, set by the 46 mm RS05 drum against
+    today''s 20 mm ST3025 and STS3250.'
+  limitations: 'Joints against today: hip pitch axis +7 mm, hip roll axis -5 mm, shoulder pitch and the arm +12 mm, ankle roll axis
+    25 mm medial (x 67 -> 42, the C047 turned 180 deg; owner 2026-12-09). The neck-root cradle is cut to the room between the towers
+    and screwed along y into a boss on each tower''s back edge, not along x as the kit noted: after the drums (their low rear screws
+    are driven through the tower bores) an x screw has no driver path. The hip cheek shell''s two mount screws now sit in H2''s skirt
+    (the shell is not fastened to H2 yet). The foot monocoque''s C047 grip is turned with the case; two of its four case screws have
+    an obstructed driver path in the assembly walk. The chassis''s FEM setup cannot mesh the rebuilt chassis (gmsh: overlapping
+    facets), so F5 is measured by the kit FEM only. Masses of printed parts at PAHT-CF 1.06 g/cm3. BOM lines (not declared, see the
+    header): 10 RobStride RS05 (buy, RobStride), 60 M4 sleeves 304 A2 4.1 x 6 x 4.5 (eBay.de 358802415154), the kit connectors.'
   statements:
-  - text: 'owner 2026-12-04: "do a design exploration and check which joints would benefit from the increased speed ... only adding the
-      robstride where useful ... keeping it slim and small"'
-  - text: 'owner 2026-12-05: "until you have a CAD design that looks nearly like today''s design you are not done"'
+  - text: 'owner 2026-12-09: "Alright please start a new session to work on the rebuild the body with the rs05 based design kit"'
+  - text: 'owner 2026-12-08: "keep in mind that the rs05 is bulky so we need very space efficient solutions to be able to fit in nearly
+      the same shell still"'
+  - text: 'owner 2026-12-09: "Rotate the c047 by 180 degrees"'
   evidence:
-  - label: RS05 body build report (connectors, shell growth, cuts)
+  - label: RS05 body build report (connectors, shell growth, cuts, dropped fragments)
     path: artifacts/robot/body/rs05/report.json
-  - label: Builder and its layout rules
+  - label: Builder
     path: robot/body/rs05/rs05_body.py
-  - label: Per-joint motion validation (robot/actuators/rs05-fit/per_joint.py)
-    path: robot/actuators/rs05-fit/per-joint.json
+  - label: RS05 design kit (patterns, FEM, round 3 in the body rebuild)
+    path: docs/design/design-kit-rs05.md
+  - label: Kit measurements and FEM
+    path: robot/body/rs05/kit/patterns-fem.json
+  - label: Body checks, candidate preset
+    path: .cache/work/cad-speed/checks/rs05-rebuild-candidate/report.json
   renders:
   - label: today vs RS05, whole body
     path: artifacts/robot/body/rs05/renders/compare-body.png
   - label: today vs RS05, right leg
     path: artifacts/robot/body/rs05/renders/compare-leg.png
-  - label: RS05 leg at the range ends (hip pitch -85, knee 95, ankle +-25)
+  - label: today vs RS05, right arm
+    path: artifacts/robot/body/rs05/renders/compare-arm.png
+  - label: RS05 leg at the range ends (hip pitch -85, knee 95, ankle +-25 / roll +-20)
     path: artifacts/robot/body/rs05/renders/range-ends.png
   cad:
     label: RS05 body (display GLB of the study manifest)

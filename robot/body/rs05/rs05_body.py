@@ -126,6 +126,10 @@ REMOVE = [
     "{s}_upper_arm_yaw_to_elbow_combined", "{s}_upper_arm_yaw_to_elbow_combined_steel_sleeves",
     "{s}_forearm_elbow_to_wrist_combined", "{s}_forearm_elbow_to_wrist_combined_steel_sleeves",
     "{s}_upper_arm_yaw_horn_screw_*", "upper__{s}_yaw_horn_washer*",
+    # shell screws whose partner was a replaced connector (thigh cage, shin connector, hip yaw connector): the shells'
+    # fastening to the kit connectors is not designed yet (the body report lists it)
+    "{s}_Thigh_carrier_shell_thigh_front_*", "{s}_Thigh_rear_carrier_shell_thigh_back_*",
+    "{s}_Shin_carrier_shell_shin_front_*", "{s}_shin_back_cover_PA2x8_*", "{s}_hip_cheek_mount_*",
 ]
 REMOVE_TORSO = ["neck_anchor_M3x8_0", "neck_anchor_M3x8_1"]       # the cradle's old anchor on the left pad
 TURNED = ["{s}_B13_C047_foot_roll_case", "{s}_B13_C047_foot_roll_main_horn", "{s}_B13_C047_foot_roll_rear_idler",
@@ -289,9 +293,20 @@ def drum_transform(D):
     return Tm
 
 
+def engagement(s):
+    """Thread engagement (mm) below a screw's terminal opening, kept inside the threaded member: the STS3250 / ST3215
+    horn (4.5 thick) 4.0, its idler (3.1) 3.0, the RS05 output's M4 holes (3.5 deep) 3.5, the RS05 case holes (7-10)
+    5.0, the servo case M2 holes 4.0."""
+    sid = s["id"]
+    if ".horn+y" in sid:
+        return 4.0
+    if ".idler-y" in sid:
+        return 3.0
+    return {"M2": 4.0, "M3": 5.0, "M4": 3.5}[s["thread"]]
+
+
 def screw_parts(P, name):
     """Screw proxies (button head + shank into the thread) and one combined sleeve part for a kit part's screws."""
-    engage = {"M2": 4.0, "M3": 5.0, "M4": 3.5}          # into the actuator's threads (RS05 output M4 holes are 3.5 deep)
     screws, sleeves = [], []
     for i, s in enumerate(P.screws):
         o = np.asarray(s["out"], float) / np.linalg.norm(s["out"])
@@ -299,9 +314,9 @@ def screw_parts(P, name):
         top = s["p"] + s["t"] * o
         head = trimesh.creation.cylinder(radius=hr, height=hh, sections=24, segment=[top, top + hh * o])
         d = int(s["thread"][1:]) * 0.5
-        shank = trimesh.creation.cylinder(radius=d, height=s["t"] + engage[s["thread"]], sections=16,
-                                          segment=[s["p"] - engage[s["thread"]] * o, top])
-        length = s["t"] + engage[s["thread"]]
+        e = engagement(s)
+        shank = trimesh.creation.cylinder(radius=d, height=s["t"] + e, sections=16, segment=[s["p"] - e * o, top])
+        length = s["t"] + e
         screws.append((f"{name}_screw_{i}_{s['thread']}x{int(round(length))}", T(M(head) + M(shank)), s))
         L = s["t"] - s["seat_offset"]
         if L > 0.5:
