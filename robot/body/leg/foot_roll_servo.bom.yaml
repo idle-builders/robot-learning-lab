@@ -1,0 +1,196 @@
+# APE0 body definition for robot/body/leg/foot_roll_servo.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
+# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
+# (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
+# Created 2026-12-09: the ankle-roll servo as the Waveshare ST3215 12 V vendor STEP members (owner 2026-12-09, M-6xcapp), in
+# place of the 2026-10-21 foot-roll-v13-r1 / common-C047 STEPs; parts and assembly steps moved here from
+# robot/body/ape-proportions/build.bom.yaml (R/L_B13_C047_foot_roll_case / main_horn / rear_idler).
+schema: cove50-body-definition/1
+definition: foot-roll-servo
+owner: (set by the owning session)
+generators:
+- id: foot-roll-servo
+  command:
+  - .venv/bin/python
+  - -B
+  - robot/body/leg/foot_roll_servo.py
+  - build
+  inputs:
+  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
+  - robot/actuators/interfaces/standard-parts.json
+  - artifacts/robot/actuators/interfaces/sources/st3215-3d/ST3215.step
+  - robot/body/leg/foot_roll_servo.bom.yaml
+  outputs:
+  - artifacts/robot/body/leg/foot-roll-servo/records.json
+  - artifacts/robot/body/leg/foot-roll-servo/parts
+  notes: The ankle-roll ST3215 members (case, horn, shaft, idler) of the vendor STEP placed with the transform registered on the old shell-pass
+    C047 rows, and the faces of old and new members at every defined hole (records.json faces).
+  after:
+  - shell-pass
+compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
+- id: foot-roll-servos
+  into: roll-flip
+  call: robot/body/leg/foot_roll_servo.py:swap_parts
+  takes: parts
+  needs: [foot-roll-servo]
+  notes: the old C047 foot-roll rows replaced by the Waveshare ST3215 STEP members (case on the foot, horn / shaft / idler on the ankle-pitch
+    link)
+parts:
+- match:
+  - L_foot_roll_ST3215_case
+  - R_foot_roll_ST3215_case
+  kind: purchased
+  line: servo:Feetech-ST3215-C047-12-V-light-tier
+  name: Feetech ST3215-C047 12 V (light tier)
+  make_buy: buy
+  quantity: 2
+  supplier: Waveshare
+  part_number: 22414 (ST3215 12 V; Feetech ST-3215-C047)
+  notes: 'The ankle-roll servo bought (owner 2026-12-09: the ankle roll keeps the light tier, the Waveshare ST3215 12 V, SKU 22414, the same
+    servo as the Feetech ST-3215-C047; M-6xcapp): the case solids of Waveshare''s own STEP (standard-parts.json ST3215, solids 0-4), placed by
+    foot_roll_servo.py with the transform registered on the old C047 rows (rms 0.047 mm), snapped to the body grid; the left one is the same
+    servo placed properly (no mirror). The old C047 case was this STEP''s case and output shaft in one: every case, horn and idler face at the
+    defined holes stays where it was (records.json faces). supplier from robot/model/motor-map/motor-map.json (tiers.light: part "Waveshare
+    ST3215 12 V (SKU 22414)", price_basis Waveshare store).'
+  heat_source:
+    kind: servo_case
+  section: Ankle / foot
+- match:
+  - R_foot_roll_ST3215_horn
+  - R_foot_roll_ST3215_shaft
+  - R_foot_roll_ST3215_idler
+  kind: included
+  line: servo-horns-idlers
+  name: Servo horns and idlers (supplied with each servo)
+  make_buy: included
+  quantity: 3
+  notes: 'Come in the ST3215 box: the horn, the output shaft (the STEP''s shaft stub outside the case solids and the horn, it turns with the horn; the vendor case
+    solids have no bore for it) and the idler of the
+    right ankle-roll servo, its own STEP members (foot_roll_servo.py); listed so every CAD part has a line.'
+  fit_classes:
+    R_foot_roll_ST3215_shaft:
+      class: press
+      doc: the horn sits on the shaft's spline (0.0 mm; the STEP's spline overlap is cut out of the shaft)
+  section: Ankle / foot
+- match:
+  - L_foot_roll_ST3215_horn
+  - L_foot_roll_ST3215_shaft
+  - L_foot_roll_ST3215_idler
+  kind: included
+  line: servo-horns-idlers
+  name: Servo horns and idlers (supplied with each servo)
+  make_buy: included
+  quantity: 3
+  notes: 'Come in the ST3215 box: the horn, the output shaft (the STEP''s shaft stub outside the case solids and the horn, it turns with the horn; the vendor case
+    solids have no bore for it) and the idler of the
+    left ankle-roll servo, its own STEP members (foot_roll_servo.py); listed so every CAD part has a line.'
+  fit_classes:
+    L_foot_roll_ST3215_shaft:
+      class: press
+      doc: the horn sits on the shaft's spline (0.0 mm; the STEP's spline overlap is cut out of the shaft)
+  section: Ankle / foot
+assembly:
+  steps:
+  - id: right_leg:p037
+    subassembly: right_leg
+    part: R_foot_roll_ST3215_horn
+    direction:
+    - 0.0
+    - 1.0
+    - 0.0
+    after:
+    - right_leg:p036
+    status: designer
+    notes: 'the horn goes into the coupler''s horn pocket from the case side (+y), before the case: the seeded -y path ran through the
+      coupler (506 mm3 exact path contact, 2026-12-10); its screws (s038) are driven from the coupler''s outer face'
+    derived: 'graph order, fastened distance 52 from the base; direction: mean screw direction of 4 screw(s) joining it to placed parts (R_B13_output_NBK_M3x4_H0p8_0,
+      R_B13_output_NBK_M3x4_H0p8_1, R_B13_output_NBK_M3x4_H0p8_2, R_B13_output_NBK_M3x4_H0p8_3), head to tip when the part carries the head, else
+      reversed'
+  - id: right_leg:p039
+    subassembly: right_leg
+    part:
+    - R_foot_roll_ST3215_case
+    - R_foot_roll_ST3215_shaft
+    direction:
+    - 0.0
+    - 1.0
+    - 0.0
+    after:
+    - right_leg:s038
+    status: seeded
+    derived: 'graph order, fastened distance 53 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (R_foot_roll_ST3215_horn),
+      snapped to the nearest axis'
+    notes: the output shaft goes in inside the case, its spline into the horn (the old C047 case STEP carried it)
+  - id: right_leg:p042
+    subassembly: right_leg
+    part: R_foot_roll_ST3215_idler
+    direction:
+    - 0.0
+    - 1.0
+    - 0.0
+    after:
+    - right_leg:p039
+    status: seeded
+    derived: 'graph order, fastened distance 54 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (R_foot_roll_ST3215_case),
+      snapped to the nearest axis'
+    notes: 'T-6c2e93: right after the foot-roll case, so the monocoque (p043) and then its case screws (s040, s041) follow'
+  - id: left_leg:p037
+    subassembly: left_leg
+    part: L_foot_roll_ST3215_horn
+    direction:
+    - 0.0
+    - 1.0
+    - 0.0
+    after:
+    - left_leg:p036
+    status: designer
+    notes: 'as right_leg:p037: the horn goes into the coupler''s horn pocket from the case side (+y), before the case'
+    derived: 'mirror of right_leg p35 (R_ <-> L_, x negated): graph order, fastened distance 52 from the base; direction: mean screw direction
+      of 4 screw(s) joining it to placed parts (R_B13_output_NBK_M3x4_H0p8_0, R_B13_output_NBK_M3x4_H0p8_1, R_B13_output_NBK_M3x4_H0p8_2, R_B13_output_NBK_M3x4_H0p8_3),
+      head to tip when the part carries the head, else reversed'
+  - id: left_leg:p039
+    subassembly: left_leg
+    part:
+    - L_foot_roll_ST3215_case
+    - L_foot_roll_ST3215_shaft
+    direction:
+    - -0.0
+    - 1.0
+    - 0.0
+    after:
+    - left_leg:s038
+    status: seeded
+    derived: 'mirror of right_leg p37 (R_ <-> L_, x negated): graph order, fastened distance 53 from the base; direction: no screw to placed parts:
+      toward the centroid of placed neighbours (R_foot_roll_ST3215_horn), snapped to the nearest axis'
+    notes: the output shaft goes in inside the case, its spline into the horn (the old C047 case STEP carried it)
+  - id: left_leg:p042
+    subassembly: left_leg
+    part: L_foot_roll_ST3215_idler
+    direction:
+    - -0.0
+    - 1.0
+    - 0.0
+    after:
+    - left_leg:p039
+    status: seeded
+    derived: 'mirror of right_leg p40 (R_ <-> L_, x negated): graph order, fastened distance 54 from the base; direction: no screw to placed parts:
+      toward the centroid of placed neighbours (R_foot_roll_ST3215_case), snapped to the nearest axis'
+    notes: 'T-6c2e93: right after the foot-roll case, so the monocoque (p043) and then its case screws (s040, s041) follow'
+config:
+  # robot/body/leg/foot_roll_servo.py module constants
+  STANDARD_PART:
+    value: ST3215
+    doc: standard-parts.json motors key (Waveshare's STEP, its members and holes)
+  NAME:
+    value: foot_roll_ST3215
+    doc: 'member rows are named {side}_<NAME>_{case, horn, shaft, idler}'
+  MOTOR:
+    value: Waveshare ST3215 12 V (SKU 22414; Feetech ST-3215-C047), light tier
+    doc: the case row's motor text (interfaces.model_of matches ST3215 on it)
+  OLD_ROWS:
+    value:
+      case: B13_C047_foot_roll_case
+      horn: B13_C047_foot_roll_main_horn
+      idler: B13_C047_foot_roll_rear_idler
+    doc: 'the shell-pass rows (2026-10-21 foot-roll-v13-r1 / common-C047 STEPs) the members are registered on and replace; the shaft copies the
+      horn''s row'

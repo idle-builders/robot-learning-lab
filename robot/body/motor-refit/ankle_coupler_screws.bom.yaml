@@ -18,6 +18,7 @@ generators:
   - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
   - robot/actuators/interfaces/standard-parts.json
   - robot/body/fastening/connector_screws.json
+  - artifacts/robot/body/leg/foot-roll-servo/records.json
   outputs:
   - artifacts/robot/body/leg/ankle-coupler-screws/records.json
   - artifacts/robot/body/leg/ankle-coupler-screws/parts
@@ -421,7 +422,8 @@ config:
   SLEEVES:
     value: ankle_coupler_combined_steel_sleeves
   HORN:
-    value: B13_C047_foot_roll_main_horn
+    value: foot_roll_ST3215_horn
+    doc: the ankle-roll ST3215 horn (foot_roll_servo.py) whose four tapped holes take the coupler's M3 screws
   R_SLEEVE:
     value: [2.25, 1.6]
     doc: = (4.5 / 2, 3.2 / 2). OD / ID of the 304 tube for M3 (standard-parts sleeve.bore_for)

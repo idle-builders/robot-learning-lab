@@ -49,7 +49,7 @@ SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-pa
 VARIANT = SHELL_PASS.with_name("assembly-parts-roll-flip.json")
 CONNECTOR = CFG["CONNECTOR"]
 PART, SLEEVES = CFG["PART"], CFG["SLEEVES"]
-CASE = CFG["CASE"]
+KEEP_OUT = CFG["KEEP_OUT"]
 OLD_SCREWS = ("B13_front_PA2x6_", "B13_rear_PA2x6_")
 POCKET_R = CFG["POCKET_R"]
 EAR_R = CFG["EAR_R"]
@@ -89,8 +89,11 @@ def build_right():
     import interfaces as I
     import screw_plan as SP
     from checks import bodylib as F
+    sys.path.insert(0, str(HERE))
+    import foot_roll_servo as FRS
     man = json.loads(SHELL_PASS.read_text())      # the declared input: the unedited sources (build is repeatable after apply)
-    iface = I.instances(F.Body(man), man)         # foot servo holes are identical in the roll-flip variant (written later in the chain)
+    man["parts"] = FRS.swap_parts(man["parts"])   # the ankle-roll ST3215 STEP members in place of the old C047 rows, as in the variant
+    iface = FRS.snap_iface(I.instances(F.Body(man), man))   # holes where foot_roll_servo placed them; identical in the roll-flip variant
     st = SP.standards()
     pt = st["point_mm"]
     by = {p["name"]: p for p in man["parts"]}
@@ -124,7 +127,7 @@ def build_right():
                              head_seat_y=round(y1, 3)))
             print(plan[-1], flush=True)
     v0 = C.volume(P)
-    keep_out = [load("R_" + n) for n in (CASE, "B13_C047_foot_roll_rear_idler")]   # the ears stop at the servo (standing contact, no overlap)
+    keep_out = [load("R_" + n) for n in KEEP_OUT]   # the ears stop at the servo: case, shaft, idler (standing contact, no overlap)
     ears = [C.cut(e, *keep_out) for e in ears]
     P = C.largest_solid(C.cut_many(C.fuse(P, *ears), pockets))
     P, boot = boot_bosses(P, man)
