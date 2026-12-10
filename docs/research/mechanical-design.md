@@ -259,6 +259,58 @@ Remaining readings (hand section and forearm, candidate checks):
 - The front ear screw lies within the 4 mm selection ring of the front cover, which goes on later. The real gaps are
   1.7 mm (head) and 1.5 mm (nut).
 
+Inline ST3215, 2026-12-10: the owner questioned the STS3032 (not in the catalog, needs a 6 V buck adapter) and its
+place beside the column, and chose a catalog Waveshare / Feetech ST3215 12 V standing inline in the forearm as structure
+(decision M-95qqe6), output end up (M-9bbkmy: turned over, its spool would cross the cover where it narrows at the wrist,
+by 1.5-4 mm). The shared layout is `robot/body/hand/drive_layout.py`:
+- Stage 4 keeps its elbow fork and holds the servo's top end: two frames, each with two tines on the case's upper M2
+  holes either side of the horn or idler, and a front beam that carries the two 3 mm turning pins. Its column is gone.
+  A new part, the wrist block, holds the case's bottom end on four legs. It carries the palm's four wrist holes and the
+  four forearm cover mounts that the column carried before.
+- The spool is on the aluminium horn: an M3 centre screw into the shaft and two 2.5 mm dowels in horn holes. The review
+  added a 4.5 × 3.1 × 3.5 mm compression sleeve under the screw head. The main
+  line winds on r 5 and turns 150.5° open to fist. It turns along -x round pin A and down round pin B to a two-bar
+  whiffletree in the gap in front of the case. Bar 2 carries the thumb and bar 1, which carries the two fingers. The
+  111 N FEM load corresponds to 0.555 N·m on the 5 mm spool. The ST3215 is rated at 0.98 N·m and stalls at
+  2.94 N·m (588 N ideal line tension at stall). The servo's percentage limit needs to be calibrated against
+  measured line tension before relying on the FEM load. [Waveshare ST memory table](https://docs.waveshare.com/Memory_Map_Explanation/ST_Servo_Memory_Map_Explanation)
+- Each digit line bends on its deck sleeve and rises through the palm's flat top ring. The thumb bore continues through
+  the ring. The finger bores end at the deck's top, and one box above them (1.6 mm clear of each line along x and to the
+  front, 1.8 mm behind) lets the 3 mm sleeves press through from above. The palm's FEM fill (gmsh) is fragile here: at
+  mesh size 0.9 mm every box wide enough for the sleeves failed every surface rung (overlapping facets, with no thin wall
+  or self-intersection to show), so the palm meshes at 1.0 mm. The thumb sleeve is at x 145, 1 mm in from its bar hole,
+  so its line clears the wrist block's front pad.
+- Stage 4 prints on its horn cheek's outer face. Upright, its bed contact was 2.7 mm² in four islands; on its side it is
+  397 mm² in one.
+
+Against the STS3032 layout (commit da8a9c46f), with the same hand and fuller cover. The ST3215 column is after the
+review edits; its stage 4 and wrist block loads now include the fingers and thumb (lowest point z 75.9 mm instead of the
+palm at z 104.15 mm). The STS3032 layout was not rerun with that load, so its stage 4 figure is on the old palm-only load
+(the ST3215 layout read 1.60 on that same load).
+
+| | STS3032 beside the column | ST3215 inline |
+|---|---|---|
+| Servo | 20.6 g + 6 V buck adapter, stall 0.44 N·m at 6 V | 55 g, 12 V bus, rated 0.98 / stall 2.94 N·m |
+| Printed forearm end | stage 4 18.45 g | stage 4 10.65 g + wrist block 7.5 g |
+| Stage 4, p99 strength ratio at 1.5 g recovery | 1.59 (palm-only load) | 1.42 (layer normal x, layer ratio 2.32) |
+| Whiffletree at 111 N on the main line | plate 1.53 | bar 2 1.42, bar 1 4.67 |
+| Spool | 4.81 | 8.26 (with its steel sleeve) |
+| Wrist block | (stage 4's column) | 10.4 |
+| Palm | above 44 | 63.8 |
+
+Remaining readings (hand section and forearm, candidate checks):
+- The case model has 1.4 / 2.8 mm deep holes. On the right the screw tips run 1.10–2.70 mm past the modelled bottoms.
+  Waveshare supplies 2 × 6 mm self-tappers and warns against bottoming mounting screws. Confirm the hole depth,
+  screw type and engagement before using the case as a structural link. [Waveshare ST3215 mounting FAQ](https://docs.waveshare.com/ST3215_Servo/FAQ)
+- The forearm geometry audit counts one dead-end branch in stage 4's z slabs (174-218 mm): the tine tips, where the case
+  screws bring the load in.
+- Stage 4 and the wrist block keep sharp edges where OCC rounding failed or left open fillet loops that gmsh could not
+  mesh: the legs' tangent hull, the pads' joins to the block's top, the well's long floor edges.
+- Bar 1 is 2.0 mm thick round 1.2 mm line holes, which leaves 0.4 mm walls. Printed with layer normal y, they are top
+  and bottom skins, not perimeters.
+- Both covers sit 2.8-2.9 mm from the ST3215 case (0.6-1.8 mm from the STS3032). The heat check still rates the case at
+  70 °C against PETG-CF's 68 °C HDT: a margin of -2 °C on 4 pairs, as before.
+
 ## 9. Neck and head
 
 Current: four-stage FDM neck and head (neck root cradle, yaw-to-pitch L-link, pitch-to-head cradle, head sensor /

@@ -19,6 +19,8 @@ generators:
   - artifacts/robot/actuators/interfaces/sources/feetech_sts3250.step
   - artifacts/cove50-strength/complete-fdm-body-20261106/parts
   - robot/body/arm/stage4_y.py
+  - robot/body/hand/drive_layout.py
+  - robot/actuators/interfaces/standard-parts.json
   - robot/body/checks/data/part_settings.json
   - robot/body/checks/data/materials.json
   outputs:
@@ -26,9 +28,9 @@ generators:
   - artifacts/robot/body/arm/shoulder-clevis/parts
   resources:
     timeout_s: 1800
-  notes: 'Shoulder U connectors and the STS3250 roll idler (B-rep), placed against the roll-flip body. Selected for Shoulder at f5dc4f036 (study
-    shoulder-roll-u-connectors). Also stages 3 and 4 of the arm (stage 4 from robot/body/arm/stage4_y.py, the design-kit Y), both sides
-    (L = mirror x).'
+  notes: 'Shoulder U connectors and the STS3250 roll idler (B-rep), placed against the roll-flip body. Selected for Shoulder at f5dc4f036
+    (study shoulder-roll-u-connectors). Also arm stages 3 and 4 and the wrist block, both sides (L = mirror x). Stage 4 and the wrist
+    block use the inline ST3215 layout from drive_layout.py.'
   after:
   - shin-cover
 - id: shoulder-clevis-manifest
@@ -49,9 +51,8 @@ generators:
   notes: 'Applies the shoulder U connectors to the roll-flip body: per side a roll idler, generated M3x8 x4, M3x6 x4, M2x12 x2, M2x10 x2 and the yaw case
     clamp M2 x4 (from the yaw case''s defined holes, T-rvhrzk); removes the roll case''s 4 PA2, the yaw case''s 2 PA2x7 + 2 PA2x9.2 and the
     two upper-arm cover posts with their M3 screws and nuts. Stage 4 Y (stage4_y.py): the elbow horn M3x8 x4 and idler M3x6 x4 from their
-    defined holes (the old horn M3x6 and washers removed), the 4 forearm cover nuts moved into its pockets and the cover screws at the lengths
-    it chose (M3x10 / M3x12, named by length); the 4 wrist screws M3x10 (renamed from the assembler''s M3x8) and 4 new wrist nuts on its
-    palm sleeves.'
+    defined holes (the old horn M3x6 and washers removed). The wrist block carries the 4 forearm cover nuts and cover screws
+    (M3x10 / M3x8, named by length), and the 4 M3x10 wrist screws and nuts.'
   after:
   - shoulder-clevis-cad
 parts:
@@ -1355,6 +1356,7 @@ study:
     - '*_shoulder_u_*'
     - '*_upper_arm_yaw_to_elbow_combined*'
     - '*_forearm_elbow_to_wrist_combined*'
+    - '*_forearm_wrist_block*'
     - '*_upper_arm_*cover*'
     - '*_fore_*cover*'
   statements:

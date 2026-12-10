@@ -657,7 +657,9 @@ def build_stage1(holes, pitch_holes):
 S3 = "R_upper_arm_yaw_to_elbow_combined"
 S4 = "R_forearm_elbow_to_wrist_combined"   # stage 4 (design-kit Y, owner 2026-12-04/05): built by stage4_y.py build_stage4
 STAGE4_REPORT = {}
-S4_PRINT = "palm face on the bed (layer normal Z, up +z): robot/body/arm/stage4_y.py"
+S4_PRINT = "horn cheek's outer face on the bed (layer normal X, up +x R / -x L): robot/body/arm/stage4_y.py (hand servo inline, 2026-12-10)"
+S4W = "R_forearm_wrist_block"             # the hand servo's bottom end -> palm (owner 2026-12-09, inline ST3215): stage4_y.py build_wrist_block
+S4W_PRINT = "palm face on the bed (layer normal Z, up +z): robot/body/arm/stage4_y.py build_wrist_block"
 HORN_R = 10.0                          # STS3250 horn disc radius (STEP solid 11: x -35.5 .. -15.5 about x -25.5)
 HORN_SLEEVE_L = 2.49                   # pitch / yaw horn sleeves: 2.5 + DIN 433 washer 0.5 = stack 3.0 -> M3x6 ISO 7380 engages
                                        # the horn's 2.5 mm thread past its 0.5 mm point
@@ -1355,6 +1357,8 @@ def _density(part):
         sys.path.insert(0, str(ROOT / "robot/body"))
     from checks.ctx import overlay_definitions
     settings, _, _ = overlay_definitions(json.loads((data / "part_settings.json").read_text()), str(MANIFEST))
+    if part not in settings and S4W.split("_", 1)[1] in part:     # the wrist block is new: not in the input manifest yet, stage 4's setting
+        part = part.replace(S4W.split("_", 1)[1], S4.split("_", 1)[1])
     mat = settings[part]["process"]["material"]
     return mat, json.loads((data / "materials.json").read_text())[mat]["density_g_cm3"]
 
@@ -1415,10 +1419,12 @@ def build():
     import stage4_y
     s4, s4_slv = stage4_y.build_stage4(STAGE4_REPORT, Ts)
     print(f"stage 4 built ({time.time() - t0:.1f} s): {s4.volume:.0f} mm3, valid {s4.is_valid}", flush=True)
+    s4w, s4w_slv = stage4_y.build_wrist_block(STAGE4_REPORT)
+    print(f"wrist block built ({time.time() - t0:.1f} s): {s4w.volume:.0f} mm3, valid {s4w.is_valid}", flush=True)
     print(f"servos placed ({time.time() - t0:.1f} s): {len(servos)} STS3250 members", flush=True)
     rows = {}
     for side, f in (("R_", lambda s: s), ("L_", mirror_x)):
-        for base, sol, slv in ((S1, s1, s1_slv), (S2, s2, s2_slv), (S3, s3, s3_slv), (S4, s4, s4_slv)):
+        for base, sol, slv in ((S1, s1, s1_slv), (S2, s2, s2_slv), (S3, s3, s3_slv), (S4, s4, s4_slv), (S4W, s4w, s4w_slv)):
             nm = base.replace("R_", side, 1)
             r = _export(nm, [f(sol)]); mat, rho = _density(nm)
             r.update(material=mat, density_g_cm3=rho, mass_g=round(r["volume_mm3"] * rho * 1e-3, 2))
@@ -1562,11 +1568,11 @@ def wrist_screws(parts, s4rep):
             q.update(name=nm, physical_part_id=nm, bom_group=f"{s}wrist_{thr}x{L:g}", role="fastener_proxy", mesh=_rel(f), mesh_sha256=_sha(f),
                      mesh_units="mm", bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()],
                      volume_mm3=round(float(m.volume), 3), mass_kg=round(float(m.volume) * 7.85e-6, 7),
-                     material=f"{head} {thr}x{L:g} through {s}palm_lower and stage 4's palm sleeve into its wrist nut",
+                     material=f"{head} {thr}x{L:g} through {s}palm_lower and the wrist block's palm sleeve into its wrist nut",
                      mass_basis="mesh volume x 7.85 g/cm3",
-                     shoulder_u=f"from stage 4's palm sleeve {sl['hole']} (robot/body/arm/stage4_y.py PALM_HOLES) by "
+                     shoulder_u=f"from the wrist block's palm sleeve {sl['hole']} (robot/body/arm/stage4_y.py PALM_HOLES) by "
                                 "robot/body/arm/shoulder_clevis.py wrist_screws: head on the palm counterbore floor, screw from below",
-                     screw_plan=dict(hole_id=f"{S4.replace('R_', s, 1)}:{sl['hole']}", thread_label=thr, head_standard=head, length_mm=L,
+                     screw_plan=dict(hole_id=f"{S4W.replace('R_', s, 1)}:{sl['hole']}", thread_label=thr, head_standard=head, length_mm=L,
                                      point_mm=hs["point_mm"], stack_mm=stk["stack_mm"], head_gap_mm=stk["gap_mm"],
                                      stack_spread_mm=stk["spread_mm"], into_sleeve_mm=round(into, 3), sleeve_length_mm=sleeve_len,
                                      engagement_mm=round(eng, 3), protrusion_mm=round(prot, 3),
@@ -1585,11 +1591,26 @@ def wrist_screws(parts, s4rep):
                 qn.pop(k, None)
             qn.update(name=nn, mesh=_rel(f), mesh_sha256=_sha(f), mesh_units="mm",
                       bounds_mm=[np.round(mn.bounds[0], 3).tolist(), np.round(mn.bounds[1], 3).tolist()],
-                      shoulder_u=f"ISO 4032 M3 on stage 4's palm sleeve {sl['hole']}, in its twin-nut slot in the column floor "
+                      shoulder_u=f"ISO 4032 M3 on the wrist block's palm sleeve {sl['hole']}, in its twin-nut slot in the floor "
                                  "(robot/body/arm/stage4_y.py PALM_HOLES; shoulder_clevis.py wrist_screws)")
             parts.append(qn)
             log.append(f"{nm}: {thr}x{L:g} from {sl['hole']}, stack {stk['stack_mm']}, {eng:.2f} mm thread in {nn}, tip {prot:.2f} past it")
     return log
+
+
+def _rebuilt_row(p, r):
+    """A manifest row p carried onto the rebuilt part r (cad-manifest parts row)."""
+    import copy
+    q = copy.deepcopy(p)
+    for k in ("native_solid_count", "native_validity", "volume_mm3", "mass_kg", "mass_basis"):
+        q.pop(k, None)
+    q.update(native_step=r["native_step"], native_step_sha256=r["native_step_sha256"], mesh=r["mesh"], mesh_sha256=r["mesh_sha256"],
+             mesh_units="mm", bounds_mm=r["bounds_mm"], volume_mm3=r["volume_mm3"], native_solid_count=r["solids"],
+             mass_kg=round(r["mass_g"] / 1000.0, 6),
+             mass_basis=(f"native STEP volume x {r['density_g_cm3']} g/cm3 ({r['material']}, part setting material)"
+                         if "density_g_cm3" in r else "304 SS sleeves, native STEP volume x 7.93 g/cm3"),
+             shoulder_u="rebuilt by robot/body/arm/shoulder_clevis.py build (owner 2026-11-20, blue / green U)")
+    return q
 
 
 def manifest():
@@ -1607,17 +1628,17 @@ def manifest():
         if n in removed:
             log.append(f"{n}: removed (replaced by a screw generated from its defined hole, or no longer used)"); continue
         if n in cad:
-            r = cad[n]; q = copy.deepcopy(p)
-            for k in ("native_solid_count", "native_validity", "volume_mm3", "mass_kg", "mass_basis"):
-                q.pop(k, None)
-            q.update(native_step=r["native_step"], native_step_sha256=r["native_step_sha256"], mesh=r["mesh"], mesh_sha256=r["mesh_sha256"],
-                     mesh_units="mm", bounds_mm=r["bounds_mm"], volume_mm3=r["volume_mm3"], native_solid_count=r["solids"],
-                     mass_kg=round(r["mass_g"] / 1000.0, 6),
-                     mass_basis=(f"native STEP volume x {r['density_g_cm3']} g/cm3 ({r['material']}, part setting material)"
-                                 if "density_g_cm3" in r else "304 SS sleeves, native STEP volume x 7.93 g/cm3"),
-                     shoulder_u="rebuilt by robot/body/arm/shoulder_clevis.py build (owner 2026-11-20, blue / green U)")
-            parts.append(q); log.append(f"{n}: rebuilt"); continue
+            parts.append(_rebuilt_row(p, cad[n])); log.append(f"{n}: rebuilt"); continue
         parts.append(p)
+    # the wrist block (new with the inline hand servo): its rows copy stage 4's
+    have = {q["name"] for q in parts}
+    for s in ("R_", "L_"):
+        for suf in ("", "_steel_sleeves"):
+            nm = S4W.replace("R_", s, 1) + suf
+            if nm in cad and nm not in have:
+                q = _rebuilt_row(by[S4.replace("R_", s, 1) + suf], cad[nm])
+                q.update(name=nm, physical_part_id=nm)
+                parts.append(q); log.append(f"{nm}: added (stage4_y.py build_wrist_block)")
     # the shoulder servos: the old C047 rows are replaced by the STS3250 STEP members (servo_name); the case row keeps the
     # servo's catalogue mass and motor identity, horn / idler are inside that mass
     old = {f"upper__{s}{j}_{OLD_MEMBER[m]}": (s, j, m) for s in ("R_", "L_") for j in SERVO_JOINTS for m in SERVO_MEMBERS
@@ -1789,11 +1810,11 @@ def manifest():
             f = PARTS_DIR / f"{q['name']}.npz"
             np.savez_compressed(f, vertices=np.asarray(m.vertices, float), faces=np.asarray(m.faces, np.int64))
             q.update(mesh=_rel(f), mesh_sha256=_sha(f), bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()],
-                     shoulder_u="ISO 4032 M3 in stage 4's hex pocket on its cover sleeve's inner end (robot/body/arm/stage4_y.py COVER)")
+                     shoulder_u="ISO 4032 M3 in the wrist block's hex pocket on its cover sleeve's inner end (robot/body/arm/stage4_y.py COVER)")
             # The translated nut mesh is generated here. The old shell-hardware STEPs are absent from the blob index.
             for k in ("native_step", "native_step_sha256", "native_step_offset_mm"):
                 q.pop(k, None)
-            log.append(f"{q['name']}: moved {np.round(d, 3).tolist()} onto stage 4's sleeve")
+            log.append(f"{q['name']}: moved {np.round(d, 3).tolist()} onto the wrist block's sleeve")
         for sl in s4rep["sleeves"]:
             if not sl.get("cover"):
                 continue
@@ -1810,7 +1831,7 @@ def manifest():
             q.update(name=nm, mesh=_rel(f), mesh_sha256=_sha(f), mesh_units="mm",
                      bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()],
                      volume_mm3=round(float(m.volume), 3), mass_kg=round(float(m.volume) * 7.85e-6, 7),
-                     shoulder_u=f"ISO 7380-1 M3x{L:g} through the forearm cover and stage 4's sleeve into its nut, "
+                     shoulder_u=f"ISO 7380-1 M3x{L:g} through the forearm cover and the wrist block's sleeve into its nut, "
                                 f"{sl['protrusion_mm']} mm past it (robot/body/arm/stage4_y.py COVER)")
             if "physical_part_id" in q:
                 q["physical_part_id"] = nm
@@ -1820,6 +1841,8 @@ def manifest():
     for q in parts:
         if q["name"] in (S4, S4.replace("R_", "L_", 1)):
             q["print_orientation"] = S4_PRINT
+        if q["name"] in (S4W, S4W.replace("R_", "L_", 1)):
+            q["print_orientation"] = S4W_PRINT
     body = F.Body(dict(man, parts=parts))
     need = {servo_name(s, j, m) for s in ("R_", "L_") for j in SERVO_JOINTS for m in SERVO_MEMBERS}
     sub = dict(man, parts=[p for p in parts if p["name"] in need or p.get("motor")])

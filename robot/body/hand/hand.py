@@ -1,15 +1,16 @@
 """APE0 hand (T-zv3tby, owner 2026-12-07, decision M-w37qdv: concept B of robot/body/hand/concepts.py; open rest pose and the
-16 + 11 thumb 2026-12-08 M-jwv8dw; servo beside stage 4 under a 3.2 mm fuller forearm cover 2026-12-09 M-5cbnxa).
+16 + 11 thumb 2026-12-08 M-jwv8dw; fuller forearm cover 2026-12-09 M-5cbnxa; a catalog ST3215 inline as forearm structure
+2026-12-09 M-95qqe6).
 
-Two fingers and an opposing thumb, closed together by ONE Feetech STS3032 in the forearm through Dyneema lines and a floating
-plate (a 2D whiffletree); the springs on every pin hold the hand open (about 50 mm between thumb and finger tips); a round
+Two fingers and an opposing thumb, closed together by ONE Waveshare / Feetech ST3215 12 V in the forearm through Dyneema lines
+and a two-bar whiffletree; the springs on every pin hold the hand open (about 50 mm between thumb and finger tips); a round
 paw-end palm that the curled fingers wrap. Generated as closed meshes (owner M-kfjnn7). Body frame, mm; built for the right
 hand, the left is the x mirror.
 
 Kit pattern (docs/design/design-kit.md):
   palm      one superellipse sweep (design_kit.shell.Sweep) from the arm-shell's wrist station (inset 0.8, 0.3 under the
             forearm covers) down to a domed paw end; static split at SPLIT_Z (kit: a plane) into
-              R_palm_lower  the wrist piece: skin above SPLIT_Z, the wrist deck under stage 4 with the 4 wrist sleeves
+              R_palm_lower  the wrist piece: skin above SPLIT_Z, the wrist deck under the wrist block with the 4 wrist sleeves
                             (stage4_y.PALM_HOLES, 4.5 x 3.1 x 5.5, the M3x10 wrist screws from below), the three line
                             sleeves (drive_layout.LINE_HOLES, 3.0 x 2.1 x 5.5), and a lip that reaches down inside the paw
               R_palm_paw    the paw: skin below SPLIT_Z, solid below KNUCKLE_TOP, cut by the swept fingers into slots and
@@ -25,12 +26,13 @@ Kit pattern (docs/design/design-kit.md):
             backs of the proximal phalanges presses them into the roofs: the line goes slack and the servo carries nothing
   drive     (drive_layout.py, shared with stage4_y.py) each digit line runs in a channel `arm` off the pins on the palmar side,
             knotted in the fingertip, leaves the paw through a pressed steel sleeve at the slot roof, crosses the palm cavity
-            to its steel sleeve in the wrist deck and rises through stage 4's floor to a corner of the floating plate in
-            stage 4's column; the main line holds the plate's weighted centre (thumb T/2, each finger T/4: the Yale OpenHand
-            Model T split, here in 2D), wraps a steel pin across the column and runs out through its outer wall to the spool
-  servo     Feetech STS3032 (spec sheet A/0: 23 x 12 x 27.5 mm, ears 32 mm, 20.6 g, 4-7.4 V, stall 4.5 kg cm at 6 V) upside
-            down beside stage 4's column under the forearm cover, its ears (tips trimmed) on stage 4's two shelves; spool on
-            its spline; a 6 V Waveshare serial-bus buck (data passes through) on the forearm harness
+            to its steel sleeve in the wrist deck and rises in front of the servo to its whiffletree bar: the thumb's to bar 2's
+            lateral end, the fingers' to bar 1, which hangs on bar 2's medial end (thumb T/2, each finger T/4: the Yale OpenHand
+            Model T split). The main line holds bar 2's centre, turns round two steel pins in stage 4's front beam and winds
+            on the spool
+  servo     Waveshare / Feetech ST3215 12 V (catalog feetech-st3215-c018, STEP members) inline along the forearm, output end up,
+            horn lateral: stage 4's tines on its upper M2 holes, the wrist block's legs on its lower ones (M2 through 3.0 x 2.1
+            sleeves into the plastic case); the spool on its horn (centre screw + two dowels); on the arm's 12 V bus
 
 Commands: build (parts + records.json + report.json in OUT), views (renders), report (print the report)."""
 from __future__ import annotations
@@ -77,8 +79,11 @@ PALM_ST = (("knuckle",  (132.5, -1.5, 113.0),       0.0, 14.3,  13.0,  23.8,  23
            ("flare",    (132.8, -2.0, 133.0),       0.0, 16.4,  19.6,  25.8,  24.8,  2.7),
            ("wrist",    (133.0, -2.5, PALM_TOP_Z),  0.0, 18.48, 24.63, 28.61, 26.38, 2.77))  # arm_shell wrist station - 0.8
 PALM_CAP = dict(z_top=-104.0, p=2.2, p_y=4.0)       # the paw end: a dome down to z 104, boxier in y (holds the outer fins)
-STAGE4_MESH = "artifacts/robot/body/arm/shoulder-clevis/parts/R_forearm_elbow_to_wrist_combined.stl"   # its floor sits in a pocket
+STAGE4_MESH = "artifacts/robot/body/arm/shoulder-clevis/parts/R_forearm_wrist_block.stl"   # the wrist block: its floor sits in a pocket
 STAGE4_POCKET_GAP, BED_RELIEF = 0.3, 0.4
+LINE_BOX = (1.6, 1.6, 1.8)              # the box round the finger lines through the flat top ring: beyond the lines along x, in
+                                        # front, behind (build_palm): wider than the 3.0 line sleeves pressed from above (1.2 along x
+                                        # stopped them, Codex review 2026-12-10); 1.8 along x left 0.5 mm to the cover pad pocket's mouth
 FINGER_BACK_Z = 115.0                   # the finger knuckles' windows in the back of the paw (>= 1.3 wall above, every y)
 THUMB_BACK_Z = 125.0                    # ... through a window in the back of the paw up to here (2.0 wall above): the 16 + 11 thumb swings out the back mid-close
 PAW_FLOOR_Z = 104.15                    # the dome's pole flattened (its tessellation folds there)
@@ -357,11 +362,17 @@ def build_palm():
         exits.append(dict(name=name, x=x, y=y, roof_z=round(roof, 3), z0=round(z0, 3), sleeve_len=L))
         body = body - cyl((x, y, min(z0, roof) - 1.0), (x, y, top + 1.0), SLEEVE_M3[0], 32)
         body = body - cyl((x, y, top), (x, y, GROOVE_TOP + 0.1), PRESS_POCKET_R, 48)   # the press tool's path
-    # ---- the main line's eyelet through the deck (4.5 x 3.1 x 5.5, as the wrist sleeves)
+    # ---- the wrist screws and the three digit-line sleeves through the deck
     for x, y in PALM_HOLES:
         body = body - cyl((x, y, DECK_Z0 - 1.0), (x, y, WRIST_Z + 1.0), SLEEVE_M3[0], 32)
-    for x, y in DL.LINE_HOLES.values():                                               # the three lines up into stage 4
-        body = body - cyl((x, y, DECK_Z0 - 1.0), (x, y, WRIST_Z + 1.0), DL.DECK_SLEEVE[0], 32)
+    # the three lines up to the bars through the flat top ring (WRIST_Z .. TOP_CUT_Z; bores to WRIST_Z + 1 left the finger lines in
+    # 0.9 mm of it): the thumb's bore on up, the finger bores end at the deck's top and one box LINE_BOX round both lines goes on up
+    # (finger bores run on up instead left 0.2 mm to the wrist block's pocket and the palm's FEM surface remesh overlapped)
+    for k, (x, y) in DL.LINE_HOLES.items():
+        z1 = TOP_CUT_Z + 1.0 if k == "thumb" else WRIST_Z
+        body = body - cyl((x, y, DECK_Z0 - 1.0), (x, y, z1), DL.DECK_SLEEVE[0], 32)
+    (fx0, fy), (fx1, _) = DL.LINE_HOLES["finger_front"], DL.LINE_HOLES["finger_back"]
+    body = body - box((fx0 - LINE_BOX[0], fy - LINE_BOX[1], WRIST_Z), (fx1 + LINE_BOX[0], fy + LINE_BOX[2], TOP_CUT_Z + 1.0))
     # ---- split: palm_lower above SPLIT_Z (+ a lip inside the paw), paw below SPLIT_Z - PLANE_GAP
     lip_out = mf(trimesh.Trimesh(*_offset(inner, -0.15)))
     lip_in = mf(trimesh.Trimesh(*_offset(inner, -0.15 - LIP_T)))
@@ -447,88 +458,125 @@ def line_travel(key):
     return float(sum(a * np.radians(f - o) for a, f, o in zip(spec["arm"], FIST[key], OPEN[key])))
 
 
-def plate(close=0.0):
-    """The floating plate (2D whiffletree) in stage 4's column at close (0 open, 1 fist): each corner rises its digit's line
-    travel (nominal), so the plate lifts and tilts; the main line holds its weighted centre DL.PLATE_MAIN."""
-    corners = {k: np.array(v, float) for k, v in DL.LINE_HOLES.items()}
-    pm = np.array(DL.PLATE_MAIN, float)
-    z0, t = DL.PLATE_Z0_OPEN, DL.PLATE_T
-    body = hull(*[cyl((x, y, z0), (x, y, z0 + t), DL.PLATE_LUG[k], 40) for k, (x, y) in list(corners.items()) + [("main", pm)]])
-    ch = 0.4                                                                           # bed edge chamfer (elephant foot)
-    body = body - (hull(*[cyl((x, y, z0 - 1.0), (x, y, z0 + ch), DL.PLATE_LUG[k] + 2.0, 40) for k, (x, y) in list(corners.items()) + [("main", pm)]]) -
-                   hull(*[cyl((x, y, z0), (x, y, z0 + ch), DL.PLATE_LUG[k] - ch, 40, DL.PLATE_LUG[k]) for k, (x, y) in list(corners.items()) + [("main", pm)]]))
-    for x, y in corners.values():                       # each digit line up through its corner, its knot in a recess on top
-        body = body - cyl((x, y, z0 - 1.0), (x, y, z0 + t + 1.0), LINE_HOLE / 2, 16) - cyl((x, y, z0 + t - 1.2), (x, y, z0 + t + 1.0), 1.0, 20)
-    body = body - cyl((pm[0], pm[1], z0 - 1.0), (pm[0], pm[1], z0 + t + 1.0), LINE_HOLE / 2, 16) - \
-        cyl((pm[0], pm[1], z0 - 1.0), (pm[0], pm[1], z0 + 1.2), 1.0, 20)               # the main line's knot underneath
-    if close == 0.0:
-        return body
-    P0 = np.array([[x, y, z0] for x, y in corners.values()])
-    P1 = P0 + np.array([[0.0, 0.0, close * line_travel("thumb" if k == "thumb" else "finger")] for k in corners])
-    n0, n1 = np.array([0.0, 0.0, 1.0]), np.cross(P1[1] - P1[0], P1[2] - P1[0])
-    n1 = n1 / np.linalg.norm(n1) * np.sign(n1[2])
-    v = np.cross(n0, n1); c = float(n0 @ n1)
-    vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
-    Rm = np.eye(3) + vx + vx @ vx / (1.0 + c)
-    w = np.array([2.0, 1.0, 1.0]) / 4.0
-    c0, c1 = w @ P0, w @ P1
-    return place(body, Rm, c1 - Rm @ c0)
+def xcyl(y, z, x0, x1, r, seg=40):
+    return cyl((x0, y, z), (x1, y, z), r, seg)
+
+
+def bars(close=0.0):
+    """The two whiffletree bars at close (0 open, 1 fist; lifted the weighted line travel): stadium outlines in planes normal to
+    y. Bar 2 (y DL.BAR2_Y): the thumb line at its lateral end, bar 1's pin at its medial end, the main line at its centre. Bar 1
+    (y DL.BAR1_Y): the two finger lines either side of the pin. Each line up through its bar, the knot in a recess on top; the
+    main line down into bar 2, its knot underneath (no groove there)."""
+    tr = {k: line_travel(k) for k in OPEN}
+    lift = close * (2 * tr["thumb"] + 2 * tr["finger"]) / 4
+    z0, h, r = DL.BAR_Z0_OPEN + lift, DL.BAR_H, LINE_HOLE / 2
+    zm = z0 + h / 2
+    def bar(y, t, xa, xb):
+        return hull(ycyl(xa, zm, y - t / 2, y + t / 2, h / 2, 40), ycyl(xb, zm, y - t / 2, y + t / 2, h / 2, 40))
+    t = 3.0
+    def up_hole(m, x, y):
+        return m - cyl((x, y, z0 - 1.0), (x, y, z0 + h + 1.0), r, 16) - ycyl(x, z0 + h, y - t, y + t, 0.9, 16)   # knot groove on top
+    b2 = bar(DL.BAR2_Y, DL.BAR_T2, DL.BAR1_X - DL.BAR_END + h / 2, DL.THUMB_X + DL.BAR_END - h / 2)
+    b2 = up_hole(b2, DL.THUMB_X, DL.BAR2_Y)
+    b2 = b2 - cyl((DL.MAIN_X, DL.BAR2_Y, z0 - 1.0), (DL.MAIN_X, DL.BAR2_Y, z0 + h + 1.0), r, 16)   # main line knot under it (no groove: max bending there)
+    b1 = bar(DL.BAR1_Y, DL.BAR_T1, DL.BAR1_X - DL.FINGER_HALF - DL.BAR_END + h / 2, DL.BAR1_X + DL.FINGER_HALF + DL.BAR_END - h / 2)
+    for dx in (-DL.FINGER_HALF, DL.FINGER_HALF):
+        b1 = up_hole(b1, DL.BAR1_X + dx, DL.BAR1_Y)
+    pin = ycyl(DL.BAR1_X, zm, DL.BAR1_Y - t, DL.BAR2_Y + t, DL.BAR_PIN_R + PIN_CLEAR, 24)
+    return b2 - pin, b1 - pin, zm
+
+
+def bar_pin(close=0.0):
+    _, _, zm = bars(close)
+    yc = 0.5 * (DL.BAR1_Y + DL.BAR2_Y)
+    y0, y1 = yc - DL.BAR_PIN_L / 2, yc + DL.BAR_PIN_L / 2
+    return ycyl(DL.BAR1_X, zm, y0, y1, DL.BAR_PIN_R, 20), f"ISO 2338 {2 * DL.BAR_PIN_R:g} m6 x {DL.BAR_PIN_L:g}"
+
+
+SPOOL_SLEEVE_L = 3.5
 
 
 def spool():
-    """On the servo's spline under its output boss: a hub with a groove for the main line (radius DL.SPOOL_R), flanges, the
-    spline bore (pressed, M2.3 horn screw from below) and a cross hole that anchors the line."""
-    x, y = DL.SERVO_SHAFT
-    top, bot, g = DL.SERVO_SHAFT_Z - 1.0, DL.LINE_Z - 2.9, DL.LINE_Z
-    s = cyl((x, y, bot), (x, y, top - 0.4), DL.SPOOL_FLANGE_R, 48) + cyl((x, y, top - 0.4), (x, y, top), DL.SPOOL_FLANGE_R, 48, DL.SPOOL_FLANGE_R - 0.4)
-    s = s - (cyl((x, y, g - 0.7), (x, y, g + 0.7), DL.SPOOL_FLANGE_R + 1.0, 48) - cyl((x, y, g - 1.0), (x, y, g + 1.0), DL.SPOOL_R, 48))
-    s = s - cyl((x, y, top - 2.5), (x, y, top + 1.0), 2.5, 32) - cyl((x, y, top - 0.4), (x, y, top + 0.01), 2.5, 32, 2.9)   # 25T spline (4.95) + 0.025, mouth chamfer
-    s = s - cyl((x, y, bot - 1.0), (x, y, top), 1.25, 24) - cyl((x, y, bot - 1.0), (x, y, bot + 1.0), 2.2, 24)   # M2.3 screw, head
-    s = s - cyl((x - 6.0, y, g), (x + 6.0, y, g), 0.6, 12)                            # line anchor (knot on the far side)
+    """On the ST3215's aluminium horn (face x DL.HORN_FACE): a base flange with two dowels into two horn holes, the hub the main
+    line winds on (DL.SPOOL_R), a lip; the centre screw through the hub into the shaft (its head in the lip's counterbore);
+    the line anchored through a hole in the lip (knot on its outer face)."""
+    y, z = DL.SERVO_Y0, float(DL.AXIS[2])
+    x0 = DL.HORN_FACE
+    x1 = x0 + DL.SPOOL_BASE_T; x2 = x1 + DL.SPOOL_GROOVE_W; x3 = x2 + DL.SPOOL_LIP_T
+    s = xcyl(y, z, x0, x1 - 0.4, DL.SPOOL_BASE_R, 64) + cyl((x1 - 0.4, y, z), (x1, y, z), DL.SPOOL_BASE_R, 64, DL.SPOOL_BASE_R - 0.4) + \
+        xcyl(y, z, x1 - 0.01, x2 + 0.01, DL.SPOOL_R, 48) + xcyl(y, z, x2, x3, DL.SPOOL_LIP_R, 48)
+    s = s - xcyl(y, z, x0 - 1.0, x3 + 1.0, SLEEVE_M3[0], 32)  # compression sleeve from the horn to the head
+    s = s - xcyl(y, z, x0 + SPOOL_SLEEVE_L, x3 + 1.0, 3.1, 32)
+    for sx, sz in DL.SPOOL_DOWELS:
+        q = DL.to_body((sx, 0.0, sz))
+        s = s - xcyl(q[1], q[2], x0 - 1.0, x1 - 0.5, 1.24, 20)                          # 2.5 dowels pressed (blind)
+    s = s - cyl((x2 - 0.5, y, z + DL.SPOOL_R + 0.5), (x3 + 1.0, y, z + DL.SPOOL_R + 0.5), 0.6, 12)   # line anchor through the lip
     return s
 
 
-def servo_solid():
-    """STS3032 envelope (Feetech spec sheet A/0: 23 x 12 x 27.5, ears 32 x 1.5 with holes 28 apart at 20.5 from the case bottom,
-    output boss 1.0 under the shaft face) upside down beside stage 4's column; the ear tips trimmed to DL.EAR_TRIM_X."""
-    (x0, x1), (y0, y1) = DL.SERVO_X, DL.SERVO_Y
-    body = box((x0, y0, DL.SERVO_SHAFT_Z), (x1, y1, DL.SERVO_TOP_Z))
-    ears = box((x0, DL.EAR_Y[0], DL.EAR_Z[0]), (min(x1, DL.EAR_TRIM_X), DL.EAR_Y[1], DL.EAR_Z[1]))
-    for hx, hy in DL.EAR_HOLES:
-        ears = ears - cyl((hx, hy, DL.EAR_Z[0] - 1.0), (hx, hy, DL.EAR_Z[1] + 1.0), 1.1, 20)
-    sx, sy = DL.SERVO_SHAFT
-    boss = cyl((sx, sy, DL.SERVO_SHAFT_Z - 1.0), (sx, sy, DL.SERVO_SHAFT_Z + 0.01), 3.0, 32)
-    spline = cyl((sx, sy, DL.SERVO_SHAFT_Z - 3.5), (sx, sy, DL.SERVO_SHAFT_Z - 0.99), 2.475, 25)   # as deep as the spool's bore
-    return body + ears + boss + spline
+def spool_hardware():
+    y, z = DL.SERVO_Y0, float(DL.AXIS[2])
+    x0 = DL.HORN_FACE
+    seat = x0 + SPOOL_SLEEVE_L
+    sleeve = xcyl(y, z, x0, seat, SLEEVE_M3[0], 32) - xcyl(y, z, x0 - 1.0, seat + 1.0, SLEEVE_M3[1], 24)
+    out = {"spool_M3x10": (xcyl(y, z, seat, seat + 1.65, 2.85, 24) + xcyl(y, z, seat - 10.0, seat, 1.5, 16), DL.CENTRE_SCREW),
+           "spool_steel_sleeves": (sleeve, f"304 steel compression sleeve 4.5 x 3.1 x {SPOOL_SLEEVE_L:g} mm")}
+    for k, (sx, sz) in zip(("front", "back"), DL.SPOOL_DOWELS):
+        q = DL.to_body((sx, 0.0, sz))
+        out[f"spool_dowel_{k}"] = (xcyl(q[1], q[2], x0 - 2.5, x0 + DL.SPOOL_BASE_T - 0.5, 1.25, 20), "ISO 2338 2.5 m6 x 4")
+    return out
 
 
-def _column_span_y(x, z):
-    """Front and back outer faces of stage 4's column at (x, z) (its mesh), for the redirect pin."""
-    m = trimesh.load(ROOT / STAGE4_MESH, force="mesh")
-    zr = z + 2.0 * DL.REDIRECT_R                                                      # beside the pin's own hole
-    loc, _, _ = m.ray.intersects_location([[x, -60.0, zr], [x, 60.0, zr]], [[0, 1.0, 0], [0, -1.0, 0]])
-    ys = sorted(float(p[1]) for p in loc)
-    return ys[0], ys[-1]
-
-
-def redirect_pin():
-    """ISO 2338 2 m6 dowel across the column (axis y) under the main line's turn, centred between its outer faces."""
-    x, z = DL.REDIRECT
-    yf, yb = _column_span_y(x, z)
-    yc = 0.5 * (yf + yb)
-    return ycyl(x, z, yc - DL.REDIRECT_LEN / 2, yc + DL.REDIRECT_LEN / 2, DL.REDIRECT_R, 24), (yf, yb)
-
-
-def ear_screws():
-    """M2x8 ISO 7380 up from under each shelf through it and the ear into an ISO 4032 M2 nut on top of the ear (driven from
-    below, before the covers go on)."""
+def servo_members():
+    """The ST3215 STEP members (robot/actuators/interfaces/standard-parts.json motors.ST3215) placed by DL.servo_T():
+    {case, horn, idler, shaft} -> manifold."""
+    import build123d as bd
+    d = json.loads((ROOT / "robot/actuators/interfaces/standard-parts.json").read_text())["motors"][DL.SERVO]
+    sols = bd.import_step(str(ROOT / d["step"])).solids()
+    mem = {k: v for k, v in d["members"].items()}
+    mem["case"] = list(d["case_exterior"])                                        # the exterior only: solids 3-4 are internals
+    T = DL.servo_T()
     out = {}
-    for k, (x, y) in zip(("front", "back"), DL.EAR_HOLES):
-        zb, zt = DL.EAR_Z[0] - DL.EAR_SHELF_T, DL.EAR_Z[1]
-        out[f"servo_M2x8_{k}"] = (cyl((x, y, zb - M2["head_k"]), (x, y, zb), M2["head_r"], 24) + cyl((x, y, zb), (x, y, zb + 8.0), 1.0, 16),
-                                  "ISO 7380-1 M2x8")
-        nut = m3d.Manifold.cylinder(M2["nut_t"], M2["nut_af"] / np.sqrt(3.0), M2["nut_af"] / np.sqrt(3.0), 6).translate((x, y, zt))
-        out[f"servo_M2_nut_{k}"] = (nut - cyl((x, y, zt - 1.0), (x, y, zt + 3.0), 1.0, 16), "ISO 4032 M2")
+    for k, idx in mem.items():
+        ms = []
+        for i in idx:
+            v, f = sols[i].tessellate(0.05, 0.3)
+            t = trimesh.Trimesh([(q.X, q.Y, q.Z) for q in v], f); t.apply_transform(T)
+            ms.append(mf(t))
+        acc = ms[0]
+        for m in ms[1:]:
+            acc = acc + m
+        out[k] = acc
+    # as the elbow's STS3250 (shoulder_clevis.SERVO_MEMBERS): the shaft less the horn on its spline (1.8 mm3), the case less the
+    # shaft (its exterior solid fills the shaft's bore, 765 mm3), so the three only touch
+    out["shaft"] = out["shaft"] - out["horn"]
+    out["case"] = out["case"] - out["shaft"]
+    return out
+
+
+def line_pins():
+    """Pin A (vertical) and pin B (along y), ISO 2338 3 m6, pressed into stage 4's front beam (DL.PIN_A / PIN_B)."""
+    (ax, ay), (bx, bz) = DL.PIN_A, DL.PIN_B
+    a = cyl((ax, ay, DL.PIN_A_Z[0]), (ax, ay, DL.PIN_A_Z[1]), DL.PIN_R, 24)
+    b = ycyl(bx, bz, DL.PIN_B_Y[0], DL.PIN_B_Y[1], DL.PIN_R, 24)
+    d = 2 * DL.PIN_R
+    return {"pin_A": (a, f"ISO 2338 {d:g} m6 x {DL.PIN_A_Z[1] - DL.PIN_A_Z[0]:g}"), "pin_B": (b, f"ISO 2338 {d:g} m6 x {DL.PIN_B_Y[1] - DL.PIN_B_Y[0]:g}")}
+
+
+def case_screws():
+    """ISO 7380-1 M2 through stage 4's tines (upper) and the wrist block's legs (lower) into the case's 8 holes: the head on the
+    tine / leg's outer face, the length the one whose thread in the case comes nearest DL.ENGAGE_MM."""
+    out = {}
+    for hid, o, ax, hx, which, face in DL.case_screw_seats():
+        grip = abs(hx - float(o[0]))
+        L = min((4.0, 5.0, 6.0, 8.0, 10.0), key=lambda L: abs(L - 0.5 - grip - DL.ENGAGE_MM))
+        sgn = float(np.sign(ax[0]))                                                       # out of the case
+        y, z = float(o[1]), float(o[2])
+        head = xcyl(y, z, hx, hx + sgn * M2["head_k"], M2["head_r"], 24) if sgn > 0 else xcyl(y, z, hx + sgn * M2["head_k"], hx, M2["head_r"], 24)
+        a, b = sorted((hx, hx - sgn * L))
+        side = "front" if y < DL.SERVO_Y0 else "back"
+        out[f"case_M2x{L:g}_{which}_{face}_{side}"] = (head + xcyl(y, z, a, b, 1.0, 16), f"ISO 7380-1 M2x{L:g}",
+                                                       dict(hole=hid, grip_mm=round(grip, 2), thread_in_case_mm=round(L - 0.5 - grip, 2)))
     return out
 
 
@@ -607,15 +655,19 @@ def _sha(f):
 
 
 ROLES = {"palm_lower": ("printed_structural_connector", "palm"), "palm_paw": ("printed_structural_connector", "palm"),
-         "hand_plate": ("printed_structural_connector", "whiffle"), "hand_spool": ("printed_structural_connector", "whiffle")}
+         "hand_bar1": ("printed_structural_connector", "whiffle"), "hand_bar2": ("printed_structural_connector", "whiffle"),
+         "hand_spool": ("printed_structural_connector", "whiffle")}
 
 
 def build():
     palm = build_palm()
     ph = fingers()
-    pl, sp, sv = plate(0.0), spool(), servo_solid()
-    rp, rp_span = redirect_pin()
-    es = ear_screws()
+    b2, b1, _ = bars(0.0)
+    bp, bp_spec = bar_pin(0.0)
+    sp, sph = spool(), spool_hardware()
+    sv = servo_members()
+    lp = line_pins()
+    cs = case_screws()
     lower_sl, paw_sl = sleeves(palm)
     pins = pin_solids(palm)
     pips = pip_pins()
@@ -628,11 +680,20 @@ def build():
     R["R_palm_paw_steel_sleeves"] = (paw_sl, "R_forearm", "compression_limit_sleeves", COLOURS["sleeve"], "3 line exits 4.5 x 3.1, 2 M2 2.1 x 3.0 x 1.5")
     for n, m in ph.items():
         R[f"R_{n}"] = (m, f"R_{n}", "printed_structural_connector", COLOURS["finger"], None)
-    R["R_hand_plate"] = (pl, "R_forearm", "printed_structural_connector", COLOURS["whiffle"], None)
+    R["R_hand_bar2"] = (b2, "R_forearm", "printed_structural_connector", COLOURS["whiffle"], None)
+    R["R_hand_bar1"] = (b1, "R_forearm", "printed_structural_connector", COLOURS["whiffle"], None)
+    R["R_hand_bar_pin"] = (bp, "R_forearm", "fastener", COLOURS["fastener"], bp_spec)
     R["R_hand_spool"] = (sp, "R_forearm", "printed_structural_connector", COLOURS["whiffle"], None)
-    R["R_hand_STS3032_case"] = (sv, "R_forearm", "motor", COLOURS["servo"], "Feetech STS3032 envelope, ear edges cut back to x 154.0")
-    R["R_hand_redirect_pin"] = (rp, "R_forearm", "fastener", COLOURS["fastener"], f"ISO 2338 2 m6 x {DL.REDIRECT_LEN:g}")
-    for n, (m, spec) in es.items():
+    for n, (m, spec) in sph.items():
+        is_sleeve = n == "spool_steel_sleeves"
+        role = "compression_limit_sleeves" if is_sleeve else "fastener"
+        R[f"R_hand_{n}"] = (m, "R_forearm", role, COLOURS["sleeve" if is_sleeve else "fastener"], spec)
+    for k, m in sv.items():
+        R[f"R_hand_ST3215_{k}"] = (m, "R_forearm", "motor" if k == "case" else "output", COLOURS["servo"],
+                                   f"Waveshare / Feetech ST3215 12 V ({DL.SERVO_CATALOG}), STEP member {k}")
+    for n, (m, spec) in lp.items():
+        R[f"R_hand_{n}"] = (m, "R_forearm", "fastener", COLOURS["fastener"], spec)
+    for n, (m, spec, _) in cs.items():
         R[f"R_hand_{n}"] = (m, "R_forearm", "fastener", COLOURS["fastener"], spec)
     for n, (m, spec, _) in pins.items():
         R[f"R_hand_{n}"] = (m, "R_forearm", "fastener", COLOURS["fastener"], spec)
@@ -659,17 +720,18 @@ def build():
                 rec["mass_note"] = f"no declared material: {e}"
         if spec:
             rec["spec"] = spec
+        if n.endswith("ST3215_case"):
+            rec.update(motor=DL.SERVO_CATALOG, mass_kg=0.055, mass_basis="catalog mass of the whole servo (robot/actuators/catalog.yaml)")
         records[n] = rec
-    # parts without geometry: the servo's 6 V buck, the six torsion springs, the line
+    # parts without geometry: the six torsion springs, the line
     for side in ("R", "L"):
-        for n, role, note in (("hand_buck_6V", "purchased_module", "on the forearm harness; no geometry yet"),
-                              ("hand_line", "cut_material", "Dyneema main line + thumb line + two finger lines")):
+        for n, role, note in (("hand_line", "cut_material", "Dyneema main line + thumb line + two finger lines"),):
             records[f"{side}_{n}"] = dict(name=f"{side}_{n}", owning_link=f"{side}_forearm", role=role, mesh_units="mm", note=note)
         for jn in JOINTS:                                                           # one torsion spring per joint, in its knuckle pocket
             records[f"{side}_hand_spring_{jn}"] = dict(name=f"{side}_hand_spring_{jn}", owning_link=f"{side}_forearm", role="nominal_hardware",
                                                      mesh_units="mm", note=f"torsion spring on the {jn} pin, in the knuckle pocket")
     joints, controls = joint_records()
-    rep = report(palm, ph, records, rp_span)
+    rep = report(palm, ph, records, {n: d for n, (_, _, d) in cs.items()})
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "records.json").write_text(json.dumps(dict(records=records, joints=joints, controls=controls), indent=1) + "\n")
     (OUT / "report.json").write_text(json.dumps(rep, indent=1) + "\n")
@@ -727,7 +789,7 @@ def line_paths(palm):
     return out
 
 
-def report(palm, ph, records, rp_span=None):
+def report(palm, ph, records, case_screws=None):
     """Measurements (native units)."""
     fist = fingers(FIST)
     paw, lower = palm["paw"], palm["palm_lower"]
@@ -743,7 +805,7 @@ def report(palm, ph, records, rp_span=None):
         for sgn in (-1.0, 1.0):
             ys = _skin_y(t, x, z, sgn)
             walls[f"{k} skin y {'front' if sgn < 0 else 'back'}"] = round(ys, 2)
-    mass = {n: r.get("mass_kg") for n, r in records.items() if n.startswith("R_") and r.get("mass_kg")}
+    mass = {n: r.get("mass_kg") for n, r in records.items() if n.startswith("R_") and r.get("mass_kg") and r.get("role", "").startswith("printed")}
     tr = {k: round(line_travel(k), 2) for k in OPEN}
     def tip(spec, a):
         R_, P_ = chain_frames(spec, a)[1]
@@ -762,7 +824,7 @@ def report(palm, ph, records, rp_span=None):
                 d = trimesh.proximity.signed_distance(tm(m), pts)
                 dmin = min(dmin, float(-d.max()))
         clear[key] = dict(through_solid=inside, min_gap_to_phalanges_mm=round(dmin, 2), from_mm=np.round(a, 2).tolist(), to_mm=np.round(b, 2).tolist())
-    top = float(plate(1.0).bounding_box()[5])
+    top = max(float(b.bounding_box()[5]) for b in bars(1.0)[:2])
     out = {"hand": "robot/body/hand/hand.py (T-zv3tby, concept B, open rest pose)",
            "printed mass per hand g": round(sum(mass.values()) * 1e3, 1), "printed parts g": {k: round(v * 1e3, 2) for k, v in mass.items()},
            "opening at rest (finger tip x - thumb tip x) mm": round(opening, 1),
@@ -770,14 +832,12 @@ def report(palm, ph, records, rp_span=None):
            "fist: lowest point per phalanx z mm": lowest, "fist bottom below the wrist face mm": round(WRIST_Z - min(lowest.values()), 2),
            "palm skin cut by the finger motion mm3 (above the solid paw)": round(palm["skin_cut_mm3"], 1),
            "line exits": palm["exits"], "lines across the palm": clear, "pin skin y (outer skin at each pin axis)": walls,
-           "line travel open -> fist mm": tr, "plate lift (weighted) mm": round((2 * tr["thumb"] + 2 * tr["finger"]) / 4, 2),
+           "line travel open -> fist mm": tr, "bar 2 lift (weighted) mm": round((2 * tr["thumb"] + 2 * tr["finger"]) / 4, 2),
            "spool turn open -> fist deg": round(float(np.degrees((2 * tr["thumb"] + 2 * tr["finger"]) / 4 / DL.SPOOL_R)), 1),
-           "plate top at fist z mm / redirect pin underside": [round(top, 2), round(DL.REDIRECT[1] - DL.REDIRECT_R, 2)],
+           "bars' top at fist z mm / pin B underside": [round(top, 2), round(DL.PIN_B[1] - DL.PIN_R, 2)],
+           "torque for 111 N on the main line N m (spool r mm)": [round(111.0 * DL.SPOOL_R / 1000.0, 3), DL.SPOOL_R],
+           "case screws": case_screws or {},
            "watertight": {n: r["watertight"] for n, r in records.items() if n.startswith("R_") and "watertight" in r}}
-    if rp_span:
-        yc = 0.5 * (rp_span[0] + rp_span[1])
-        out["redirect pin: column outer faces y / pin ends y"] = [round(rp_span[0], 2), round(rp_span[1], 2),
-                                                                  round(yc - DL.REDIRECT_LEN / 2, 2), round(yc + DL.REDIRECT_LEN / 2, 2)]
     return out
 
 
@@ -825,8 +885,8 @@ def views():
             ctx.append((m, kind))
     palm = build_palm()
     col = lambda c: tuple(np.array(c[:3]) / 255.0)  # noqa: E731
-    sv, spl = servo_solid(), spool()
-    rp, _ = redirect_pin()
+    sv, spl = servo_members(), spool()
+    lp = line_pins()
 
     def scene(pose, cut=None):
         sc = []
@@ -834,8 +894,8 @@ def views():
         parts = [(palm["palm_lower"], COLOURS["palm"]), (palm["paw"], COLOURS["palm"])] + \
             [(m, COLOURS["finger"]) for m in fingers(pose).values()]
         if cut is not None:
-            parts += [(plate(0.0 if pose is OPEN else 1.0), COLOURS["whiffle"]), (sv, COLOURS["servo"]), (spl, COLOURS["whiffle"]),
-                      (rp, COLOURS["fastener"])]
+            parts += [(b, COLOURS["whiffle"]) for b in bars(0.0 if pose is OPEN else 1.0)[:2]] + \
+                [(m, COLOURS["servo"]) for m in sv.values()] + [(spl, COLOURS["whiffle"])] + [(m, COLOURS["fastener"]) for m, _ in lp.values()]
         for m, c in parts:
             m2 = m ^ half if half is not None else m
             if not m2.is_empty():
