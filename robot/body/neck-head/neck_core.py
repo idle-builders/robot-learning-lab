@@ -303,13 +303,14 @@ def pins(geo):
     ax, ay, pz, cy, py, pz0 = geo["ax"], geo["ay"], geo["pitch_z"], geo["crank_y0"], geo["ear_y"], geo["pin_z0"]
     hx, hy, xp, zo = 10.0, P["pitch_horn_y"], P["prong_x"], P["pitch_z_out"]
     ia = geo["idler_arm_y"]
+    import neck_core_parts as NPm
     return [("neck_cross_pin", "head", (ax - hx, ay, pz), (ax + hx, ay, pz), 20.0,
              "pressed in both head U cheeks, turns in the post's bore"),
             ("neck_crank_pin", "head", (ax - hx, cy, pz), (ax + hx, cy, pz), 20.0,
              "pressed in both head U cheeks, the push link's upper eye turns on it"),
             ("neck_lifter_pin", "neck_push_link", (ax - 5.0, py, pz0), (ax + 5.0, py, pz0), 10.0,
              "pressed in the push link's fork cheeks, the lifter's tongue turns on it"),
-            ("neck_arm_pin_horn", "neck_pitch_arms", (xp, hy + 0.1 + 4.0 - 0.5, zo), (xp, hy + 0.1 + 4.0 - 6.5, zo), 6.0,
+            ("neck_arm_pin_horn", "neck_pitch_arms", (xp, hy + 0.1 + NPm.ARM_T - 0.5, zo), (xp, hy + 0.1 + NPm.ARM_T - 6.5, zo), 6.0,
              "pressed in the horn arm's tip 0.5 under its face, runs in the collar's horn-side slot"),
             ("neck_arm_pin_idler", "neck_pitch_arms", (xp, ia[0] + 0.5, zo), (xp, ia[0] + 6.5, zo), 6.0,
              "pressed in the idler arm's tip 0.5 under its face, runs in the collar's idler-side slot")]
@@ -444,7 +445,7 @@ def build_parts(out=ART, chassis=True):
 # ---------------------------------------------------------------------------------------------- compose
 REPLACED = ("upper__neck_yaw_case_XM335", "upper__neck_pitch_case_XM335", "upper__neck_yaw_front_horn",
             "upper__neck_pitch_front_horn", "combined__neck_root_cradle", "combined__neck_yaw_to_pitch_link",
-            "combined__neck_pitch_to_head_cradle", "neck_anchor_M3x", "upper__neck_root_M2", "upper__neck_yaw_horn_M2",
+            "combined__neck_pitch_to_head_cradle", "neck_anchor_", "upper__neck_root_M2", "upper__neck_yaw_horn_M2",
             "upper__neck_pitch_horn_M2", "upper__neck_head_M2", "head_root_M3x6", "head_neck_collar")
 DROP_ON_APPLY = REPLACED      # head_neck_collar too (owner 2026-12-09: removed; it was screwed to the XM335 yaw-to-pitch link)
 

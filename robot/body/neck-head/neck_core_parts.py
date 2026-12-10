@@ -94,7 +94,7 @@ PRONG_X = (-12.9, -5.0)  # collar prongs (x); the slot runs over the arm pin's x
 PRONG_HORN_Y = (22.8, 25.4)  # horn-side prong: 1.5 off the pitch case (y 21.3), THRUST to the arm (25.7)
 PRONG_IDLER_T = 2.5    # idler-side prong thickness, THRUST from the idler arm
 PRONG_WALL = 2.0       # prong material under the slot
-ARM_T = 4.0
+ARM_T = 4.7            # horn arm: sleeve 3.0 (M3x6) over the 1.95 deep pocket of the horn's centre screw head, head 1.65 in its pocket
 ARM_T_IDLER = 4.2      # the idler arm's heads (stack 2.5 + head 1.65) stay 0.15 under its face
 ARM_HUB_R = 10.5       # 7 + 2.25 + 1.25 (2 lines): the torso shells' neck opening sits 0.13 over the concept arm's hub
 ARM_TIP_R = 4.5
@@ -113,9 +113,9 @@ ANCHOR = json.loads((HERE / "neck_anchor.json").read_text())   # the chassis pad
 PAD_FACE_Y = float(ANCHOR["face_y_mm"])   # its rear face: the mounts' rear plates sit SEAT behind it
 REAR_PLATE_T = 3.0     # the rear plates (pitch arm H, yaw flange) on the pad: the anchor sleeve (3.0) runs pad face -> head
 MOUNT_PAD_R = 3.25     # boss round an M2 case screw on a mount plate (sleeve 1.75 + 1.5 wall; the case's middle band ~3.5 off)
-PITCH_H_X = (-40.0, 5.5)   # horn-side arm of the pitch mount (x), over the case (and 1 mm past its bosses) on to the pad
+PITCH_H_X = (-41.5, 5.5)   # horn-side arm of the pitch mount (x), over the case (and 1 mm past its bosses) on to the pad
 PITCH_H_Z = (343.5, 366.0) # it stays RUN under the pitch arm's hub (367.5) and over the pad's root chamfer (343)
-PITCH_I_X = (-40.0, -11.1)
+PITCH_I_X = (-41.5, -11.1)
 PITCH_I_Z = (342.3, 347.9) # idler strip: over the front carrier's tab (342.0), 0.15 under the case's idler-side band (sx 4.45)
 PITCH_I_X_LOW = -21.8      # left of the front carrier the strip reaches down to PITCH_I_Z_LOW (the press spacer's face)
 PITCH_I_Z_LOW = 340.3
@@ -129,7 +129,7 @@ YAW_TOP_X0 = 24.0
 YAW_BOT_X0 = 30.1          # bottom arm starts 0.15 past the case's idler-side band (servo x 4.45)
 YAW_BOT_Z0 = 347.6         # SEAT over the chassis deck (347.5)
 YAW_FLANGE_X0 = 19.0
-YAW_FLANGE_Z1 = 358.0
+YAW_FLANGE_Z1 = None       # the flange runs up into the top arm (a closed box with the bar: 3.8 mm at the 40 % yaw stall as an L)
 ANCHOR_SITES = [tuple(map(float, q)) for q in ANCHOR["sites_xz_mm"]]   # (x, z) of the pad's M3 inserts: 2 pitch, 2 yaw mount
 YAW_IDLER_CLEAR_R = 9.6 + RUN    # cylinder about the yaw axis the chassis keeps clear of the yaw idler disc
 
@@ -390,7 +390,8 @@ def lifter(geo):
 def bearing(geo):
     b = geo["bearing"]
     ax, ay, L0 = geo["ax"], geo["ay"], geo["lifter_z0"]
-    ring = cut(ext_z(circle(ax, ay, b["D"] / 2), L0, L0 + b["B"]), ext_z(circle(ax, ay, b["d"] / 2), L0 - 1, L0 + b["B"] + 1))
+    # the envelope 0.02 inside both seats (the press fits are 0 in CAD; coincident cylinders read as overlap on meshes)
+    ring = cut(ext_z(circle(ax, ay, b["D"] / 2 - 0.02), L0, L0 + b["B"]), ext_z(circle(ax, ay, b["d"] / 2 + 0.02), L0 - 1, L0 + b["B"] + 1))
     return Part("neck_lift_bearing", ring, "neck_lifter", "lift_yaw", notes="61803-2RS 17 x 26 x 5 envelope")
 
 
@@ -438,7 +439,8 @@ def arm(geo, side):
     body = ext_y(outline, y_in, y_out)
     body, _ = round_all(body, R_CVX, R_CCV, what=f"neck_pitch_arm_{side}")
     ref = holes[0]["reference_engagement_mm"]
-    stack = 2.0 if side == "horn" else 2.5                       # M3x5: horn 5 - 0.5 - 2.5; idler 2.0 of its 2.2 (a 2.0 stack ran 0.3 past it)
+    stack = 3.0 if side == "horn" else 2.5                       # horn M3x6 (6 - 0.5 - 2.5; a 2.0 stack left 0.05 mm over the centre
+                                                                 # pocket); idler M3x5, 2.0 of its 2.2 (a 2.0 stack ran 0.3 past it)
     cuts, sleeves, screws = [], [], []
     import screw_plan as SPL
     dk = SPL.standards()["head_types"]["ISO 7380-1"]["M3"]["dk"]
@@ -447,7 +449,11 @@ def arm(geo, side):
         s, sl = sleeve_on(h, stack, f"neck_pitch_arm_{side}")
         sleeves += sl
         cuts.append(K.cyl(o - a, o + a * (stack + 0.01), s["od"] / 2))
-        cuts.append(K.cyl(o + a * s["length"] * s["pieces"], o + a * (ARM_T_IDLER + SEAT + 1.0), PRESS_TIP_R))  # head + press tip pocket
+        # head + press-tip pocket, run out radially past the hub's edge (a round pocket met the edge at a shallow angle: 0.05 mm wedges)
+        rad = np.array([o[0] - xp, o[2] - zp]); rad = rad / max(np.linalg.norm(rad), 1e-9)
+        slot = hull2((o[0], o[2]), PRESS_TIP_R, (o[0] + 6.0 * rad[0], o[2] + 6.0 * rad[1]), PRESS_TIP_R)
+        y_a = o[1] + a[1] * s["length"] * s["pieces"]
+        cuts.append(ext_y(slot, y_a, y_a + a[1] * (max(ARM_T, ARM_T_IDLER) + SEAT + 1.0)))
         screws.append(screw_plan(f"neck_pitch_arm_{side}", h, s["length"] * s["pieces"], owning_link="neck_pitch_arms",
                                  group=f"neck_pitch_arm_{side}", index=i))
     c = np.array([xp, face, zp])
@@ -485,7 +491,7 @@ def head_u(geo):
     up = PRINT_UP["neck_head_u"]
     zb0, zb1 = HEAD_U_BAR_Z
     prof = union2d(hull2((ay, pz), HEAD_U_PIN_R, (cy, pz), HEAD_U_PIN_R),
-                   rect(HEAD_U_FRONT_Y, HEAD_U_BACK_Y, zb0 - 1.0, zb1),
+                   rect(HEAD_U_FRONT_Y, HEAD_U_BACK_Y, pz, zb1),
                    rect(HEAD_U_FRONT_Y, cy, pz - HEAD_U_PIN_R, zb1))
     prof = K.fillet_2d(prof, 1.5)
     xi, xo = HEAD_U_X
@@ -592,14 +598,17 @@ def yaw_mount(geo):
     top_z0 = band_top + STATIC
     ty0 = min(y0, min(float(np.asarray(next(q for q in geo["holes"]["yaw"] if q["hole_id"] == l)["opening"])[1]) for l in geo["yaw_top_holes"]) - MOUNT_PAD_R - 0.5)
     ty1 = max(y1, max(float(np.asarray(next(q for q in geo["holes"]["yaw"] if q["hole_id"] == l)["opening"])[1]) for l in geo["yaw_top_holes"]) + MOUNT_PAD_R + 0.5)
-    top = ext_z(K.fillet_2d(rect(YAW_TOP_X0, YAW_BAR_X[1], ty0, ty1), 2.0), top_z0, YAW_TOP_Z1)
-    bot = ext_z(K.fillet_2d(rect(YAW_BOT_X0, YAW_BAR_X[1], y0, case[1][1]), 2.0), YAW_BOT_Z0, bot_face - SEAT)
+    bot_y1 = float(ANCHOR["pad"]["y_from_mm"]) - STATIC        # the bottom arm runs back to STATIC off the chassis pad
+    bot = ext_z(K.fillet_2d(rect(YAW_BOT_X0, YAW_BAR_X[1], y0, bot_y1), 2.0), YAW_BOT_Z0, bot_face - SEAT)
     y_f0 = PAD_FACE_Y + SEAT
     y_f1 = y_f0 + REAR_PLATE_T - SEAT
+    ty1 = y_f1                                              # the top arm reaches back over the yaw case to the flange
+    YAW_FLANGE_Z1 = top_z0 + 0.5
+    top = ext_z(K.fillet_2d(rect(YAW_TOP_X0, YAW_BAR_X[1], ty0, ty1), 2.0), top_z0, YAW_TOP_Z1)
     bar = box(*YAW_BAR_X, min(y0, ty0), y_f1, YAW_BOT_Z0, YAW_TOP_Z1)
     flange = ext_y(K.fillet_2d(rect(YAW_FLANGE_X0, YAW_BAR_X[1], YAW_BOT_Z0, YAW_FLANGE_Z1), 2.0), y_f0, y_f1)
     env = [grown((YAW_TOP_X0, ty0, top_z0), (YAW_BAR_X[1], ty1, YAW_TOP_Z1)),
-           grown((YAW_BOT_X0, y0, YAW_BOT_Z0), (YAW_BAR_X[1], case[1][1], bot_face - SEAT)),
+           grown((YAW_BOT_X0, y0, YAW_BOT_Z0), (YAW_BAR_X[1], bot_y1, bot_face - SEAT)),
            grown((YAW_BAR_X[0], min(y0, ty0), YAW_BOT_Z0), (YAW_BAR_X[1], y_f1, YAW_TOP_Z1)),
            grown((YAW_FLANGE_X0, y_f0, YAW_BOT_Z0), (YAW_BAR_X[1], y_f1, YAW_FLANGE_Z1), keep_y0=PAD_FACE_Y + 0.02)]
     pads_t, cuts_t, sl_t, sc_t = _case_pads(geo, "yaw", geo["yaw_top_holes"], top_z0, 1, "neck_yaw_mount", up,
