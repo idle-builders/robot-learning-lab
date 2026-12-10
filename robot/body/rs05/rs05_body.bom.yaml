@@ -83,12 +83,8 @@ study:
     path: artifacts/robot/body/rs05/report.json
   - label: Builder
     path: robot/body/rs05/rs05_body.py
-  - label: RS05 design kit (patterns, FEM, round 3 in the body rebuild)
-    path: docs/design/design-kit-rs05.md
   - label: Kit measurements and FEM
     path: robot/body/rs05/kit/patterns-fem.json
-  - label: Body checks, candidate preset
-    path: .cache/work/cad-speed/checks/rs05-rebuild-candidate/report.json
   renders:
   - label: today vs RS05, whole body
     path: artifacts/robot/body/rs05/renders/compare-body.png
