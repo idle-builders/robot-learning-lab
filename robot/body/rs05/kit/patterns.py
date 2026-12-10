@@ -102,8 +102,9 @@ def swept_relief(mesh, c, axis, a0, a1, slab, pitch=0.25, pad=RUN, step=2.5):
     """What a part (mesh) on the neighbouring link fills when it turns about the axis (a unit vector along x here)
     through c by a0..a1 deg, within the slab x0..x1, grown by pad: a distance field from the union of its rotated
     cross-sections on a (y, z) grid (conservative across the slab)."""
-    from scipy.ndimage import distance_transform_edt
-    V = mesh.sample(200000)
+    from scipy.ndimage import binary_closing, distance_transform_edt
+    from trimesh.sample import sample_surface
+    V, _ = sample_surface(mesh, 200000, seed=0)
     V = V[(V[:, 0] >= slab[0] - pad) & (V[:, 0] <= slab[1] + pad)]
     c, a = np.asarray(c, float), np.asarray(axis, float) / np.linalg.norm(axis)
     pts = []
@@ -117,7 +118,6 @@ def swept_relief(mesh, c, axis, a0, a1, slab, pitch=0.25, pad=RUN, step=2.5):
     n = np.ceil((hi - lo) / pitch).astype(int) + 1
     occ = np.zeros(n, bool)
     ij = np.clip(((Q - lo) / pitch).round().astype(int), 0, n - 1)
-    from scipy.ndimage import binary_closing
     occ[ij[:, 0], ij[:, 1]] = True
     occ = binary_closing(occ, iterations=3)
     din = distance_transform_edt(occ) * pitch

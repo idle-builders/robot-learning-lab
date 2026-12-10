@@ -40,6 +40,7 @@ Measurements only; nothing accepts or rejects.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import copy
 import gc
 import hashlib
@@ -120,7 +121,7 @@ REMOVE = [
     # shoulder pitch: the STS3250, its mount posts' hardware and the pitch-to-roll connector with its screws
     "upper__{s}_pitch_STS3250_*", "upper__A_{s}_clocked_pitch_*", "upper__{s}_pitch_horn_washer*",
     "upper__{s}_pitch_central_rocker_M3x6", "{s}_shoulder_pitch_to_roll_combined", "{s}_shoulder_pitch_to_roll_combined_steel_sleeves",
-    "{s}_shoulder_u_*_screw_*",
+    "{s}_shoulder_u_pitch_horn_screw_*", "{s}_shoulder_u_roll_horn_screw_*", "{s}_shoulder_u_roll_idler_screw_*",
     # elbow: the STS3250, its hardware, both arm connectors at the elbow and their screws
     "upper__{s}_elbow_*", "{s}_forearm_elbow_horn_screw_*", "{s}_forearm_elbow_idler_screw_*",
     "{s}_upper_arm_yaw_to_elbow_combined", "{s}_upper_arm_yaw_to_elbow_combined_steel_sleeves",
@@ -159,6 +160,7 @@ def grow_field(shell_meshes, needs, c, zr, dz=1.0, dth=2.0):
     """Outward growth (mm) on a (z, angle) grid about the vertical axis through c: how far the room each new part needs
     (its surface + GAP_WALL) lies outside today's outer skin, smoothed by GROW_SIGMA with its peaks kept (never negative)."""
     from scipy.ndimage import gaussian_filter, grey_dilation
+    from trimesh.sample import sample_surface
     z = np.arange(zr[0], zr[1] + dz, dz)
     th = np.arange(0.0, 360.0, dth)
     skin = np.zeros((len(z), len(th)))
@@ -170,7 +172,7 @@ def grow_field(shell_meshes, needs, c, zr, dz=1.0, dth=2.0):
     need = np.zeros_like(skin)
     for m in needs:
         m, flush_x = m if isinstance(m, tuple) else (m, None)
-        P = m.sample(60000)
+        P, _ = sample_surface(m, 60000, seed=0)
         r, a = CB.radial(P, c)
         ok = (P[:, 2] >= z[0]) & (P[:, 2] <= z[-1])
         margin = np.full(ok.sum(), GAP_WALL) if flush_x is None else np.where(P[ok, 0] > flush_x, 0.0, GAP_WALL)
@@ -226,7 +228,7 @@ LEFT_PAD = ((-33.5, 18.6, 340.9), (-8.6, 26.0, 353.0))  # the neck-root cradle's
 OLD_TOP = ((37.5, -5.0, 380.0), (47.5, 23.5, 392.0))    # the old servo's top mount bosses and sleeves over the drum
 TOWER = ((8.6, 15.0, 340.9), (13.6, 33.5, 392.0))       # the right tower, mirrored onto the left
 CRADLE_X = 9.2                                          # the cradle keeps |x| <= this (the towers' medial faces at 9.4)
-CRADLE_SCREW = dict(x=12.9, z=360.0, y_tab=(33.5, 36.5), boss_y=(26.0, 33.0), boss_r=3.4, insert_r=2.0, insert_depth=5.7)
+CRADLE_SCREW = dict(x=12.9, z=360.0, y_tab=(33.5, 36.5), boss_y=(26.0, 33.5), boss_r=3.4, insert_r=2.0, insert_depth=5.7)
                                                         # the boss bulges outward only (x 9.5-16.3): the neck servo
                                                         # (|x| <= 9.5) and the cradle sit against the towers' inner faces
 M3_HEAD = PT.HEAD["M3"]
@@ -293,15 +295,27 @@ def drum_transform(D):
     return Tm
 
 
+def left_case_clock(D):
+    """Clock a stock left housing onto the mirrored back screws, independently of the output flange.
+
+    The x reflection in the STEP frame preserves the M4 holes and dowels, but the four rear M3 holes
+    are clocked off the STEP axes. Match their mirrored pattern with the smallest turn of the case.
+    """
+    rear = [D.local(h["p"]) for h in D.holes if h["member"] == "back"]
+    x, y, _ = max(rear, key=lambda p: p[0])
+    clock = (180.0 - 2.0 * np.degrees(np.arctan2(y, x)) + 45.0) % 90.0 - 45.0
+    return trimesh.transformations.rotation_matrix(np.radians(clock), [0, 0, 1])
+
+
 def engagement(s):
     """Thread engagement (mm) below a screw's terminal opening, kept inside the threaded member: the STS3250 / ST3215
-    horn (4.5 thick) 4.0, its idler (3.1) 3.0, the RS05 output's M4 holes (3.5 deep) 3.5, the RS05 case holes (7-10)
-    5.0, the servo case M2 holes 4.0."""
+    horn (4.5 thick) 4.0, its idler (2.1–2.2 at the tapped holes) 2.0, the RS05 output's M4 holes (3.5 deep)
+    3.5, the RS05 case holes (7-10) 5.0, the servo case M2 holes 4.0."""
     sid = s["id"]
     if ".horn+y" in sid:
         return 4.0
     if ".idler-y" in sid:
-        return 3.0
+        return 2.0
     return {"M2": 4.0, "M3": 5.0, "M4": 3.5}[s["thread"]]
 
 
@@ -359,11 +373,9 @@ def chest_bridge():
 
 
 def tower_boss():
-    """A boss on the right tower's back edge for the cradle screw (along y), with the heat-set insert's hole."""
+    """A boss on the right tower's back edge for the cradle screw (along y)."""
     c = CRADLE_SCREW
     f = S.disc([c["x"], 0.0, c["z"]], [0, 1, 0], c["boss_r"], c["boss_y"][0], c["boss_y"][1], e=1.0)
-    f = S.cut(f, S.disc([c["x"], 0.0, c["z"]], [0, 1, 0], c["insert_r"], c["boss_y"][1] - c["insert_depth"],
-                        c["boss_y"][1] + 1.0, e=0.0))
     return sdf_mesh(f, (c["x"] - 5, c["boss_y"][0] - 1, c["z"] - 5), (c["x"] + 5, c["boss_y"][1] + 1, c["z"] + 5), h=0.25)
 
 
@@ -398,6 +410,13 @@ def torso(src, grip, P_f5, report):
     br = chest_bridge()
     bo = tower_boss()
     ch = ch + M(grip) + M(mirror(grip)) + M(br) + M(mirror(br)) + M(bo) + M(mirror(bo))
+    # Bore the insert pockets through the joined solid, including the original tower inside each boss.
+    c = CRADLE_SCREW
+    y = c["boss_y"][1]
+    for x in (c["x"], -c["x"]):
+        pocket = trimesh.creation.cylinder(radius=c["insert_r"], sections=48,
+                                           segment=[[x, y - c["insert_depth"], c["z"]], [x, y + 1.0, c["z"]]])
+        ch = ch - M(pocket)
     # the 5 mm driver bore through each tower on the low rear back screw's axis
     s = low_rear_screw(P_f5)
     p = np.asarray(s["p"], float)
@@ -413,7 +432,6 @@ def torso(src, grip, P_f5, report):
                           tower_bore=dict(r_mm=2.5, axis_y=round(float(p[1]), 2), axis_z=round(float(p[2]), 2)),
                           grip_volume_mm3=round(float(abs(grip.volume)), 0), bridge_volume_mm3=round(float(abs(br.volume)), 0))
     # the neck-root cradle: cut to the room between the towers, a back strap with a tab behind each tower's back edge
-    c = CRADLE_SCREW
     cr0 = src("combined__neck_root_cradle")
     cr = M(cr0) ^ M(box((-CRADLE_X, 0.0, 330.0), (CRADLE_X, 50.0, 380.0)))
     strap = S.rbox([0.0, 0.5 * sum(c["y_tab"]), c["z"]], np.eye(3), [c["x"] + 5.0, 0.5 * (c["y_tab"][1] - c["y_tab"][0]), 7.0], e=1.2)
@@ -449,7 +467,8 @@ def torso(src, grip, P_f5, report):
 
 
 # ============================================================================================ foot
-GRIP_BOX = ((18.0, -28.0, 6.5), (58.5, 25.0, 16.0))   # the foot monocoque's C047 case grip (walls and bosses above the plate)
+GRIP_BOX = ((18.0, -28.0, 6.5), (58.5, 25.0, 16.0))
+SRC_NAMES = []                                          # the selected body's part names (set by build)   # the foot monocoque's C047 case grip (walls and bosses above the plate)
 
 
 def foot_monocoque(src, side="R"):
@@ -460,7 +479,19 @@ def foot_monocoque(src, side="R"):
     grip = M(turn_c047(T(M(m) ^ b), side))
     for shell in ("foot_boot_shell", "foot_boot_heel_shell"):     # the turned grip's lateral end stays inside the boot
         grip = grip - M(src(f"{side}_{shell}"))
-    return T(M(m) - b + grip)
+    out = M(m) - b + grip
+    # a driver channel (r 2.6, 40 mm) outward along each turned case screw: after the turn the monocoque's un-turned
+    # structure sat 5 mm from one head (the body check's assembly walk)
+    for pat in ("{s}_B13_front_PA2x6_*", "{s}_B13_rear_PA2x6_*"):
+        for n in sorted(k for k in SRC_NAMES if fnmatch.fnmatch(k, pat.format(s=side))):
+            sm = turn_c047(src(n), side)
+            lo, hi = sm.bounds
+            c = 0.5 * (lo + hi)
+            sg = 1.0 if c[1] > TURN_C[1] else -1.0                      # the head is on the side away from the case
+            y0 = hi[1] if sg > 0 else lo[1]
+            out = out - M(trimesh.creation.cylinder(radius=2.6, sections=32,
+                                                    segment=[[c[0], y0 - sg * 0.5, c[2]], [c[0], y0 + sg * 40.0, c[2]]]))
+    return T(out)
 
 
 # ============================================================================================ sweeps (cut tools)
@@ -511,8 +542,11 @@ def build(out_dir=OUT):
         f.unlink()
     from bodylib import load_mesh
     import bom_config as BC
+    import definitions as DEF
+    defs = DEF.load()
     man = json.loads(SOURCE.read_text())
     by = {p["name"]: p for p in man["parts"]}
+    SRC_NAMES[:] = list(by)
 
     def src(name):
         p = by[name]
@@ -537,7 +571,6 @@ def build(out_dir=OUT):
     CB.JOINTS.clear()
     CB.JOINTS.update(JOINTS)
 
-    import fnmatch
     names = [p["name"] for p in man["parts"]]
     remove = set()
     for pat in REMOVE:
@@ -551,6 +584,9 @@ def build(out_dir=OUT):
         mesh.export(f)
         row = CB.part_row(name, link, role, f, mesh, kind=kind, doc=doc, mass_kg=mass_kg, color=color)
         row["parent_assembly"] = "rs05_body"
+        if mass_kg is not None and kind in ("connector", "sleeves", "screw"):
+            density = PT.DENSITY["PAHT-CF"] if kind == "connector" else STEEL_KG_MM3 * 1e6
+            row["mass_basis"] = f"closed mesh volume × {density:g} g/cm³"
         row.update(extra or {})
         new_rows.append(row)
         return row
@@ -565,6 +601,12 @@ def build(out_dir=OUT):
                    volume_mm3=round(float(abs(mesh.volume)), 1), rs05_kind=row.get("rs05_kind", "changed"))
         row.pop("native_step", None)
         row.pop("placement_offset_mm", None)
+        if row["role"] in ("body_shell", "printed_structural_connector", "printed_structural_carrier"):
+            try:
+                row.update(BC.mass_record(name, abs(mesh.volume), defs=defs, basis="Closed mesh volume"))
+            except BC.Undeclared:
+                row.pop("mass_kg", None)
+                row.pop("mass_basis", None)
         row.update(extra or {})
         new_rows[:] = [r for r in new_rows if r["name"] != name]
         new_rows.append(row)
@@ -578,7 +620,7 @@ def build(out_dir=OUT):
         D = fac()
         cutter = trimesh.creation.cylinder(radius=15.2, height=6.0, sections=128)
         cutter.apply_translation([0, 0, 28.6 + 3.0])
-        inner = trimesh.creation.cylinder(radius=13.6, height=2.2, sections=128)   # the M4 holes (r 12, 3.5 deep) turn
+        inner = trimesh.creation.cylinder(radius=14.1, height=2.2, sections=128)   # the M4 holes (r 12 + r 2) turn
         inner.apply_translation([0, 0, 26.8 + 1.1])                                # with the output
         cutter = T(M(cutter) + M(inner))
         out0, case0 = T(M(local) ^ M(cutter)), T(M(local) - M(cutter))
@@ -586,7 +628,7 @@ def build(out_dir=OUT):
         for s in ("R", "L"):
             Tm = TR if s == "R" else np.diag([-1.0, 1, 1, 1]) @ TR @ np.diag([-1.0, 1, 1, 1])
             mc, mo = case0.copy(), out0.copy()
-            mc.apply_transform(Tm)
+            mc.apply_transform(Tm if s == "R" else Tm @ left_case_clock(D))
             mo.apply_transform(Tm)
             cl, ol = case_link.replace("R_", f"{s}_"), out_link.replace("R_", f"{s}_")
             add(f"{s}_{key}_RS05", cl, "motor", mc, "actuator", f"RobStride RS05 on {s}_{joint[2:]} (maker STEP, placed as kit/rig.py)",
@@ -808,6 +850,14 @@ def build(out_dir=OUT):
     out["parts"] = rows
     for j in out["joints"]:
         j["origin_world_mm"] = JOINTS[j["name"]]["origin_world_mm"]
+        if j["name"][2:] == "ankle_roll":
+            j["geometric_output_relative_case_sign"] *= -1
+            j["reason"] = "The C047 turns 180 degrees with its output on the pitch link. The functional axis convention is preserved."
+        elif j["name"][2:] in DRUMS:
+            for field in ("motor_command_sign_refit", "servo_mount_reversed", "motor_allocation"):
+                j.pop(field, None)
+            j["motor_command_sign"] = None
+            j["electrical_calibration"] = "RS05 command polarity and zero are unmeasured."
     report["removed_count"] = len(remove)
     out["rs05_body"] = dict(builder="robot/body/rs05/rs05_body.py", source=str(SOURCE.relative_to(ROOT)),
                             source_sha256=hashlib.sha256(SOURCE.read_bytes()).hexdigest(),
