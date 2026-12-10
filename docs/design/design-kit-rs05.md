@@ -451,6 +451,26 @@ the pelvis, shoulder pitch inside the chest).
 - Dowels as the only torque path into a print: the 3 dowels stand 3 mm proud, so each carries about 190 N at stall
   on 12 mm2 of printed bore. The 6 x M4 with sleeves carry it at about 76 N each.
 
+### Screened: the elbow RS05 turned along the upper arm with a bevel pair (2026-12-11, T-x4drek)
+
+Owner idea: turn the elbow drum 90 deg (axis down the upper arm) and bring the motion back onto the elbow axis with a
+gear stage. One motor needs a 1:1 bevel pair, not a differential. Paper screen on the RS05 body's manifest
+(`robot/body/rs05/kit/elbow_bevel_screen.py`), before any CAD:
+
+- Gear: the smallest stock steel pair rated over the RS05's 5.5 N m peak is Maedler 38551100 (spiral 1:1, m1, 20/20,
+  outside dia 31.4, hub dia 25, bore 8 H7 plain, mounting distance 26 mm, 6.3 N m admissible to DIN 3991 at 10,000 h,
+  112 g per pair, 55 EUR). Lighter or smaller pairs are rated 2.2-2.5 N m; KHK MMSB1.5-20 (7.3 N m, backlash 0.05-0.15 mm,
+  about 0.2-0.6 deg) is the same size. The pinion hub covers the RS05's M4 circle, so an adapter with a stub shaft sits
+  between them.
+- Stack: gear 26 + adapter 4 + RS05 44 + plate 4 = 78 mm from the elbow axis to the shoulder-yaw horn, against 66.6 mm
+  of room. The elbow drops 11-14 mm (upper arm 144 -> about 157 mm) or the gear needs custom machining.
+- Arm mass +152 g (gears 112, adapter and shaft with bearings about 40), 0.321 -> 0.473 kg of the parts with a declared
+  mass. Inertia about the shoulder: pitch x1.21-1.25, roll x1.23-1.27 with the elbow lowered (x1.04 / x1.07 if it fit
+  without): the steel at the elbow outweighs moving the drum up.
+- Elbow outline (estimate from the gear and drum sizes): width about today's 67 mm (the gear's 26 mm mounting distance
+  and the shaft bearings on one side, the pinion on the other), depth about 49 against 59; the upper arm round the drum
+  about 58-60 mm.
+
 ## 5. Open questions
 
 - Support removal is not measured (only the support area), and the FEM assumes layers normal to x rather than each
