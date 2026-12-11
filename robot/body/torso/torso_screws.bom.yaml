@@ -66,7 +66,8 @@ parts:
   fem:
     _doc: 'Torso stage 1 spine chassis (old torso fem_evaluate stage1_center_torso_spine_chassis, LOAD_CASES incl. the combined bilateral shoulder
       + hip yaw + neck stall). Supports: the 8 hip-yaw C047 case mount sleeve sites (both sides) at the lower yaw servo case references; load:
-      the shoulder-pitch C047 case sleeve sites (both sides), the neck-yaw XM335 case sites and the neck root cradle anchor sites. Force + moment
+      the shoulder-pitch C047 case sleeve sites (both sides) and the neck pad''s 4 anchor inserts under the neck yaw and pitch servo mounts''
+      M3 screws (T-v7bxz9; the XM335 neck case and root cradle sites before). Force + moment
       as a wrench at the load patch centroid (the old script spread the moment as a force couple over the load nodes with a lever of 121 mm and
       a stage-volume factor). Steel collars 0.7 mm around every sleeve bore of the chassis. The sleeve sites sit 2.4 mm (hip yaw case) and 3.0-3.3
       mm (shoulder pitch case) from the servo case surfaces (3 mm mount spacers), hence gap 3.5 mm.'
@@ -98,8 +99,8 @@ parts:
         mate:
         - upper__L_pitch_STS3250_case
         - upper__R_pitch_STS3250_case
-        - upper__neck_yaw_case_XM335
-        - combined__neck_root_cradle
+        - neck_yaw_mount
+        - neck_pitch_mount
         gap_mm: 3.5
         r_max_mm: 5.0
         rim_mm: 2.0

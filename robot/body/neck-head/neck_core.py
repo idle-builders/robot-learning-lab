@@ -8,10 +8,13 @@ main on 2026-12-08 (M-eckxsd).
 Mechanism (world frame of the body manifest: +x right, -y face side, +z up, mm):
   yaw servo     static in the torso, output on the neck yaw axis (0, 5), horn up; its case runs along +x
   post          neck_yaw link: bolted to the yaw horn, a square column up to the head cross pin at z 414
-  lifter        slides on the column (keyed by its square section, turns with yaw), carries the 61803-2RS bearing
-  collar        holds the bearing's outer race: lifts with the lifter but never turns; two prongs hang down at +-y
+  lifter        slides on the column (keyed by its square section, turns with yaw), carries the 61803-2RS bearing; a clip in a
+                groove under the inner race locks it (owner M-62tf9m)
+  collar        holds the bearing's outer race: lifts with the lifter but never turns; two prongs hang down at +-y; a screwed cap
+                over the outer race locks it (owner M-62tf9m)
   pitch servo   static in the torso beside the yaw servo (-x side), output axis along y; an arm on its horn and one on
-                its idler reach the collar prongs and lift them through pins in short x slots (the arm tip's x drift)
+                its idler reach the collar prongs and lift them through pins in short x slots (the arm tip's x drift); the idler
+                arm is a passive guide (the idler spins free), its pin 1.5 mm further out on its own driven joint (owner M-cntx7v)
   push link     from the lifter's tongue up to the head crank pin (r_h in front of the pitch axis)
   head U        head link: two cheeks on the cross pin outside the column and on the crank pin, a top bar
 The printed parts, the two servo mounts, their hardware and the chassis pocket are design-kit B-reps built by
@@ -59,12 +62,15 @@ P = dict(
     pitch_x=-25.5, pitch_z_out=378.0,  # pitch servo output axis (along y) at (x, z); horn on +y
     pitch_horn_y=25.6,            # horn face y
     bearing=dict(name="61803-2RS", d=17.0, D=26.0, B=5.0),
-    lifter_z0=396.6,              # lifter bottom = bearing bottom at neutral: at the lowest lift 0.5 over the post's horn
-                                  # screw heads (hub top 388.81 + head 1.65)
-    prong_x=-9.0,                 # arm pins (and collar prongs) at x, level with the pitch output at head pitch 0
+    lifter_z0=397.6,              # lifter bottom = bearing bottom at neutral: at the lowest lift (-5.50) the inner-race clip
+                                  # groove (1.05 under it) stays 1.59 over the post's horn screw heads (hub top 387.81 + head 1.65)
+    prong_x=-9.0,                 # horn-side arm pin (and its collar prong) at x, level with the pitch output at head pitch 0
+    prong_x_idler=-7.5,           # idler-side arm pin: 1.5 further out (R 18.0) so its prong clears the pitch case by 1.5 mm
+                                  # (owner M-cntx7v); the idler arm is a passive guide on the free idler and follows the collar
     r_h=10.0,                     # head crank radius (crank pin in front of the pitch axis, owner M-frcwcr)
-    link_len=8.0,                 # push link eye to eye; 13 in the concept put its lower pin inside the bearing's plan at the
-                                  # bearing's height and the lifter onto the yaw horn screws (see neck_core.bom.yaml notes)
+    link_len=7.0,                 # push link eye to eye; 13 in the concept put its lower pin inside the bearing's plan at the
+                                  # bearing's height; 8 -> 7 (2026-12-10, M-62tf9m) lifts the lifter 1 mm for the inner-race clip
+                                  # under the bearing (lift -5.53..+5.11 -> -5.50..+5.13 mm, head torque 0.50..0.66 -> 0.48..0.67 Nm)
     torque_limit=0.40,            # M-kzxmg6
     stall_Nm=2.72,                # ST3215 C047 at 11.1 V (head_torque basis, M-qfdxba)
     hold_Nm=0.072,                # worst head-holding torque about pitch (M-qfdxba)
@@ -144,11 +150,13 @@ def lifter_pin_z(theta_deg):
     return cz - math.sqrt(P["link_len"] ** 2 - (cy - y0) ** 2)
 
 
-def fork(dz):
-    """Pitch servo arm rotation (deg about +y, the manifest joint's axis) and pin x for a collar lift dz (0 at head pitch 0).
-    The concept returned the angle with the opposite sign, so its arms turned down while the collar went up."""
+def fork(dz, xc=None):
+    """Pitch servo arm rotation (deg about +y, the manifest joint's axis) and pin x for a collar lift dz (0 at head pitch 0), for
+    the arm whose pin sits at x xc at head pitch 0 (default the horn arm's). The concept returned the angle with the opposite
+    sign, so its arms turned down while the collar went up."""
     xp, zp = P["pitch_x"], P["pitch_z_out"]
-    xc, zc0 = P["prong_x"], P["pitch_z_out"]          # pins level with the output at head pitch 0
+    xc = P["prong_x"] if xc is None else xc
+    zc0 = P["pitch_z_out"]          # pins level with the output at head pitch 0
     R = math.hypot(xc - xp, zc0 - zp)
     a0 = math.atan2(zc0 - zp, xc - xp)
     s = (zc0 + dz - zp) / R
@@ -168,8 +176,10 @@ def kinematics():
     for th in np.linspace(PITCH_RANGE[0], PITCH_RANGE[1], 27):
         dz = lifter_pin_z(th) - z0
         phi, xpin, R = fork(dz)
+        phi_i, xpin_i, _ = fork(dz, P["prong_x_idler"])
         rows.append(dict(head_pitch_deg=round(float(th), 2), lift_mm=round(dz, 3), servo_deg=round(phi, 3),
-                         pin_x_drift_mm=round(xpin - P["prong_x"], 3)))
+                         pin_x_drift_mm=round(xpin - P["prong_x"], 3), idler_arm_deg=round(phi_i, 3),
+                         idler_pin_x_drift_mm=round(xpin_i - P["prong_x_idler"], 3)))
     for i in range(len(rows)):
         j0, j1 = max(0, i - 1), min(len(rows) - 1, i + 1)
         dth = rows[j1]["head_pitch_deg"] - rows[j0]["head_pitch_deg"]
@@ -203,6 +213,7 @@ def geometry(sm):
     ax, ay = P["yaw_axis"]
     kin = kinematics()
     drift = [r["pin_x_drift_mm"] for r in kin]
+    drift_i = [r["idler_pin_x_drift_mm"] for r in kin]
     holes = {}
     for servo, T in (("yaw", Ty), ("pitch", Tp)):
         R = T[:3, :3]
@@ -222,8 +233,9 @@ def geometry(sm):
     idler_face_y = float((Tp @ np.array([-25.5, -27.65, 0, 1]))[1])
     return dict(
         ax=ax, ay=ay, z_h=z_h, Ty=Ty, Tp=Tp, pitch_z=P["pitch_z"], pitch_x=P["pitch_x"], pitch_z_out=P["pitch_z_out"],
-        pitch_horn_y=P["pitch_horn_y"], pitch_idler_y=idler_face_y, prong_x=P["prong_x"],
+        pitch_horn_y=P["pitch_horn_y"], pitch_idler_y=idler_face_y, prong_x=P["prong_x"], prong_x_idler=P["prong_x_idler"],
         pin_x_range=(P["prong_x"] + min(drift), P["prong_x"] + max(drift)),
+        pin_x_range_idler=(P["prong_x_idler"] + min(drift_i), P["prong_x_idler"] + max(drift_i)),
         idler_arm_y=(idler_face_y - 0.1 - 4.2, idler_face_y - 0.1),
         lifter_z0=P["lifter_z0"], bearing=P["bearing"], ear_y=ay - P["r_h"], crank_y0=ay - P["r_h"],
         pin_z0=lifter_pin_z(0.0), holes=holes,
@@ -240,7 +252,7 @@ def geometry(sm):
 # the linkage between the two neck joints rides on links of its own, driven by neck_pitch (manifest joints with driven_by
 # tables, posed by the dashboard (infra/dashboard/ui/cad-motion.js) and the checks (checks.bodylib.Body.link_T))
 LINK_KIND = {"torso": "static", "neck_yaw": "yaw", "neck_lift": "lift", "neck_lifter": "lift_yaw", "head": "head",
-             "neck_pitch_arms": "fork", "neck_push_link": "link"}
+             "neck_pitch_arms": "fork", "neck_pitch_arm_idler": "fork_idler", "neck_push_link": "link"}
 
 
 def pose_T(kind, yaw, theta, geo):
@@ -259,8 +271,8 @@ def pose_T(kind, yaw, theta, geo):
         return Ry @ L
     if kind == "head":
         return Ry @ rot((1, 0, 0), theta, (0, ay, P["pitch_z"]))
-    if kind == "fork":
-        phi, _, _ = fork(dz)
+    if kind in ("fork", "fork_idler"):
+        phi, _, _ = fork(dz, P["prong_x_idler"] if kind == "fork_idler" else None)
         return rot((0, 1, 0), phi, (P["pitch_x"], 0, P["pitch_z_out"]))
     if kind == "link":
         return Ry @ L @ rot((1, 0, 0), link_angle(theta) - link_angle(0.0), (0, geo["ear_y"], geo["pin_z0"]))
@@ -277,6 +289,7 @@ def linkage_joints(geo, step=1.0):
     a0 = link_angle(0.0)
     lift = [[t, round(lifter_pin_z(t) - z0, 4)] for t in ths]
     arms = [[t, round(fork(lifter_pin_z(t) - z0)[0], 4)] for t in ths]
+    idler = [[t, round(fork(lifter_pin_z(t) - z0, P["prong_x_idler"])[0], 4)] for t in ths]
     link = [[t, round(link_angle(t) - a0, 4)] for t in ths]
     note = "neck_core.py (T-v7bxz9): linkage driven by the head pitch"
 
@@ -285,14 +298,15 @@ def linkage_joints(geo, step=1.0):
                     axis_world_neutral=list(axis), driven_by=dict(dof="neck_pitch", table_deg=table, value_units=units),
                     neck_core=note)
     return [J("neck_pitch_arms", "torso", "revolute", (P["pitch_x"], 0.0, P["pitch_z_out"]), (0.0, 1.0, 0.0), arms, "deg"),
+            J("neck_pitch_arm_idler", "torso", "revolute", (P["pitch_x"], 0.0, P["pitch_z_out"]), (0.0, 1.0, 0.0), idler, "deg"),
             J("neck_lift", "torso", "prismatic", (ax, ay, geo["pin_z0"]), (0.0, 0.0, 1.0), lift, "mm"),
             J("neck_lifter", "neck_yaw", "prismatic", (ax, ay, geo["pin_z0"]), (0.0, 0.0, 1.0), lift, "mm"),
             J("neck_push_link", "neck_lifter", "revolute", (ax, geo["ear_y"], geo["pin_z0"]), (1.0, 0.0, 0.0), link, "deg")]
 
 
 # ---------------------------------------------------------------------------------------------- generator output
-PRINTED = ("neck_post", "neck_lifter", "neck_collar_lift", "neck_pitch_arm_horn", "neck_pitch_arm_idler", "neck_push_link",
-           "neck_head_u", "neck_yaw_mount", "neck_pitch_mount")
+PRINTED = ("neck_post", "neck_lifter", "neck_lifter_clip", "neck_collar_lift", "neck_collar_cap", "neck_pitch_arm_horn",
+           "neck_pitch_arm_idler", "neck_push_link", "neck_head_u", "neck_yaw_mount", "neck_pitch_mount")
 COLORS = {"case": [64, 72, 82, 255], "horn": [230, 168, 52, 255], "printed_yaw": [28, 164, 142, 255],
           "printed_head": [212, 134, 52, 255], "mount": [86, 96, 160, 255],
           "steel": [170, 172, 176, 255], "screw": [195, 204, 214, 255]}
@@ -302,6 +316,7 @@ def pins(geo):
     """Dowel pins (ISO 2338 3 m6 x L): (name, link, end a, end b, L, why) at neutral."""
     ax, ay, pz, cy, py, pz0 = geo["ax"], geo["ay"], geo["pitch_z"], geo["crank_y0"], geo["ear_y"], geo["pin_z0"]
     hx, hy, xp, zo = 10.0, P["pitch_horn_y"], P["prong_x"], P["pitch_z_out"]
+    xi = P["prong_x_idler"]
     ia = geo["idler_arm_y"]
     import neck_core_parts as NPm
     return [("neck_cross_pin", "head", (ax - hx, ay, pz), (ax + hx, ay, pz), 20.0,
@@ -312,7 +327,7 @@ def pins(geo):
              "pressed in the push link's fork cheeks, the lifter's tongue turns on it"),
             ("neck_arm_pin_horn", "neck_pitch_arms", (xp, hy + 0.1 + NPm.ARM_T - 0.5, zo), (xp, hy + 0.1 + NPm.ARM_T - 6.5, zo), 6.0,
              "pressed in the horn arm's tip 0.5 under its face, runs in the collar's horn-side slot"),
-            ("neck_arm_pin_idler", "neck_pitch_arms", (xp, ia[0] + 0.5, zo), (xp, ia[0] + 6.5, zo), 6.0,
+            ("neck_arm_pin_idler", "neck_pitch_arm_idler", (xi, ia[0] + 0.5, zo), (xi, ia[0] + 6.5, zo), 6.0,
              "pressed in the idler arm's tip 0.5 under its face, runs in the collar's idler-side slot")]
 
 
@@ -361,7 +376,7 @@ def build_parts(out=ART, chassis=True):
     # servos (supplier STEP members placed; the horns and idlers turn with the linkage links)
     Ty, Tp = geo["Ty"], geo["Tp"]
     for nm, T, links in (("neck_yaw_ST3215", Ty, dict(case="torso", horn="neck_yaw", idler="neck_yaw")),
-                         ("neck_pitch_ST3215", Tp, dict(case="torso", horn="neck_pitch_arms", idler="neck_pitch_arms"))):
+                         ("neck_pitch_ST3215", Tp, dict(case="torso", horn="neck_pitch_arms", idler="neck_pitch_arm_idler"))):
         for mem in ("case", "horn", "idler"):
             m = sm[mem].copy().apply_transform(T)
             f = npz(f"{nm}_{mem}", m)
@@ -394,6 +409,18 @@ def build_parts(out=ART, chassis=True):
                              mass_basis=f"native STEP volume x {steel * 1e3:g} g/cm3 (Steel 304 sleeve)",
                              sleeves=[dict(od=od, id=idd, length=round(float(np.linalg.norm(np.subtract(b, a))), 3))
                                       for a, b, od, idd in p.sleeves], **sf, **base))
+        for nm, c, ax_, af, t, fn in p.nuts:                # ISO 4032 nuts in the part's open slots (hex prism)
+            m = trimesh.creation.cylinder(radius=af / math.sqrt(3.0), height=t, sections=6)
+            zax = np.asarray(ax_, float); xax = np.asarray(fn, float)
+            ang = math.atan2(float(np.cross([1.0, 0, 0], xax) @ zax), float(xax @ [1.0, 0, 0])) if abs(zax[2]) > 0.9 else 0.0
+            m.apply_transform(rot((0, 0, 1), math.degrees(ang) - 30.0, (0, 0, 0)))
+            m.apply_transform(Tmat(t=c))
+            f = npz(nm, m)
+            recs.append(dict(name=nm, owning_link=p.link, role="standard_fastener_reference", mesh=rel(f), mesh_units="mm",
+                             bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()],
+                             volume_mm3=round(float(m.volume), 3), mass_kg=round(float(m.volume) * steel / 1000.0, 7), color=COLORS["screw"],
+                             material=f"ISO 4032 M2 nut ({af:g} across flats x {t:g}) captive in {name}'s open slot", hardware_kind="nut",
+                             mass_basis=f"mesh volume x {steel * 1e3:g} g/cm3 (Steel 304 sleeve)", **base))
         for pl in p.screws:
             m = SPL.screw_mesh(pl)
             f = npz(pl["name"], m)
@@ -580,7 +607,7 @@ def render(parts, geo, env_meshes, out_png, yaw=0.0, theta=0.0, title=""):
     for n, (m, link, kind) in parts.items():
         mm = m.copy().apply_transform(pose_T(kind, yaw, theta, geo))
         col = dict(static=(0.35, 0.38, 0.62), yaw=(0.85, 0.55, 0.2), lift=(0.3, 0.7, 0.9), lift_yaw=(0.9, 0.75, 0.3),
-                   fork=(0.55, 0.35, 0.85), head=(0.35, 0.8, 0.45), link=(0.9, 0.3, 0.3))[kind]
+                   fork=(0.55, 0.35, 0.85), fork_idler=(0.6, 0.45, 0.9), head=(0.35, 0.8, 0.45), link=(0.9, 0.3, 0.3))[kind]
         if n.endswith("_case"):
             col = (0.18, 0.18, 0.2)
         items.append((mm, np.array(col), False))
