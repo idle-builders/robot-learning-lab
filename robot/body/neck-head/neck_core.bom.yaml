@@ -152,13 +152,16 @@ parts:
     material: Bambu PAHT-CF
     up: +z
     layer_normal_axes: [z]
-    _doc: 'the four lands under the clip groove on the bed (4 islands, about 40 mm2: print with a brim); the key bore''s bed edge relieved
-      0.4 mm; the tongue''s pin bore across the layers is a flat-topped teardrop toward +z.'
+    nozzle_mm: 0.4
+    _doc: 'the lands under the clip groove on the bed; the key bore''s bed edge relieved 0.4 mm; the tongue''s pin bore across the layers
+      is a flat-topped teardrop toward +z. Nozzle 0.4 (PAHT-CF offers 0.4 / 0.6 / 0.8): the lands under the clip are 1.0 mm thick, set by
+      the bearing''s place and the post''s horn screw heads under the lifter at the lowest lift, two 0.42 mm lines. The key bore''s bed
+      edge is chamfered 0.3 (elephant foot on the face that slides on the post).'
   notes: 'Keyed slider on the post''s column (square bore 8.0, 0.2 per side), turns with yaw and lifts. The 61803-2RS inner race is
     pressed onto its seat (d 17) from below against the shoulder (r 9.5) above it and held there by the clip (neck_lifter_clip) in the
-    groove under it (root r 7.9, 1.05 wide); the clip rests on four lands (r 6.3 .. 9.0, +-10 deg about the diagonals) between the post''s
-    horn screw heads (face-mids). At the lowest lift the groove''s root ring stays 1.5 mm over those heads and the lands 0.6 mm over
-    them, 1.3 mm beside them. The tongue (3 thick) carries the lifter pin that the push link''s fork presses in.'
+    groove under it (root r 7.9, 1.05 wide); the clip rests on four bow-tie lands at the diagonals (the disc r 9.0 under the groove less
+    a pocket r 4.15 round each of the post''s horn screw heads at the face-mids). At the lowest lift the groove''s root ring stays 1.5 mm
+    over those heads and the lands stay 1.3 mm beside them. The tongue (3 thick) carries the lifter pin that the push link''s fork presses in.'
   fem:
     _doc: 'Support: the bearing seat (the inner race); load: the tongue''s pin bore, the push link''s force at the 40 % pitch limit with the
       head at 3 g (75 N) along the link, both ways.'
@@ -189,9 +192,12 @@ parts:
     material: Bambu PAHT-CF
     up: +z
     layer_normal_axes: [z]
-    _doc: 'flat, its lower face on the bed.'
+    nozzle_mm: 0.4
+    _doc: 'flat, its lower face on the bed. Nozzle 0.4 (PAHT-CF offers 0.4 / 0.6 / 0.8): the clip is 1.0 mm thick (the groove under the
+      inner race), two 0.42 mm lines.'
   notes: 'Inner-race clip (owner M-62tf9m): a flat horseshoe r 7.95 .. 9.5, 1.0 thick, in the lifter''s groove under the 61803''s inner
-    race; its 15.0 mm opening snaps over the 15.8 mm groove root (0.4 mm per tip). It holds the race against the chin-down pull and rests
+    race; its ends are half discs (no corner in its outline) 15.0 mm apart, which snap over the 15.8 mm groove root (0.4 mm per end); its
+    bed edges rounded 0.3. It holds the race against the chin-down pull and rests
     on the lifter''s lands at three of the four diagonals (the opening spans the fourth). Turns with yaw and lifts with the lifter.'
   fem:
     _doc: 'Support: the lifter''s lands (contact with the lifter); load: the inner race on its upper face, the chin-down pull at the 40 %
@@ -239,8 +245,10 @@ parts:
   notes: 'Kit Y: the ring round the bearing''s outer race (pressed in from above against the bottom lip r 12.3, held down by the cap)
     forks into two prongs that hang beside the pitch arm tips; each arm''s pressed pin slides in its prong''s x slot (horn side x -12.9 ..
     -5.0 for the pin at x -9.0, drift 0.97 mm; idler side x -11.27 .. -4.65 for the pin at x -7.5, drift 0.87 mm: 1.8 mm off the pitch
-    case''s end, owner M-cntx7v). Two ears behind (r 16.8, +-60 deg about +y) hold the cap''s captive ISO 4032 M2 nuts in open radial slots
-    under pressed sleeves 3.0 x 2.1 x 2.5. Lifts, never turns. Only the horn-side arm lifts it: the idler-side arm turns free on the
+    case''s end, owner M-cntx7v). Two ears behind (r 5.4 round the screws at r 17.3, +-60 deg about +y: the sleeves'' press counter face, a
+    10 mm disc, flat on the ear) hold the cap''s captive ISO 4032 M2 nuts in open radial slots under pressed sleeves 3.0 x 2.1 x 2.5.
+    Built from a plan outline (ring, ears, a web to each prong 1 mm wider than it) extruded over the ring''s height, the prongs hanging
+    from the webs. Lifts, never turns. Only the horn-side arm lifts it: the idler-side arm turns free on the
     ST3215''s undriven idler, so the collar''s tilt (66 N x 19 mm = 1.25 Nm at the torque limit) is taken by the horn-side prong''s face on
     the horn arm (THRUST 0.3 mm) and the bearing.'
   fem:
@@ -294,8 +302,8 @@ parts:
     layer_normal_axes: [z]
     _doc: 'flat, its lower face (on the outer race and the collar''s ears) on the bed; the two sleeve bores vertical, chamfered 0.5 at the
       bed.'
-  notes: 'Outer-race cap (owner M-62tf9m): a flat C r 12.3 .. 15.5, 2.0 thick, over the 61803''s outer race and the collar''s top, +-80 deg
-    about +y with an ear round each screw: 2 x ISO 7380-1 M2x8 through pressed sleeves 3.0 x 2.1 x 2 into the collar''s captive nuts. It
+  notes: 'Outer-race cap (owner M-62tf9m): a flat C r 12.3 .. 15.5, 2.0 thick, over the 61803''s outer race and the collar''s top, +-66 deg
+    about +y, its ends inside an ear r 5.4 round each screw (r 17.3, +-60 deg; the sleeve''s press counter face): 2 x ISO 7380-1 M2x8 through pressed sleeves 3.0 x 2.1 x 2 into the collar''s captive nuts. It
     holds the outer race against the chin-down pull. Departure: a C, not a full ring: in front, the push link (on the lifter, |x| 6.7, its
     lower eye 1.4 mm over the race) sweeps +-94 deg about -y over yaw +-60, and nothing can stand over the race there.'
   fem:
@@ -501,8 +509,8 @@ parts:
   notes: 'Kit U: two cheeks (|x| 7.0 .. 10.5, 1.5 mm outside the lifter''s keyed sleeve, 0.3 outside the push link) on the cross pin (3 x
     20 dowel pressed in both cheeks, turning in the post) and on the crank pin (3 x 20, pressed, the push link turning on it), joined by
     the top bar over the post (1.5 mm over its top). The cheeks'' front faces are one flat plane at y -10.0: the head carrier''s seat. A lug
-    on each cheek''s outer face (a boss r 4.0 at x +-13, z 417.8 joined to the cheek over its height, y -10.0 .. -7.0, its top the bar''s
-    top) holds a pressed 304 sleeve 4.5 x 3.1 x 3 (shop) for an ISO 7380-1 M3x8 from behind into the carrier pad''s brass insert
+    on each cheek''s outer face (a boss r 4.0 at x +-13, z 417.8 joined to the cheek over its height, its outer side straight up to the
+    bar''s top, y -10.0 .. -7.0) holds a pressed 304 sleeve 4.5 x 3.1 x 3 (shop) for an ISO 7380-1 M3x8 from behind into the carrier pad''s brass insert
     (head_unit.bom.yaml); the lug ends 0.5 in front of the crank pin''s bore, so both pins still press in along x.'
   fem:
     _doc: 'Support: the cross-pin bores; load: the crank-pin bores, the push link''s force at the 40 % pitch limit with the head at 3 g (75 N),
@@ -560,7 +568,10 @@ parts:
     on the rim beside the case''s raised band), the bottom arm under its idler-side face (2 x M2x5 into case-y.3/.4, sleeves 3.5 x 2.1 x 2,
     heads in counterbores inside the arm: put on with the servo on the bench), the bar at the case''s +x end (0.2 mm inside the right
     shoulder STS3250''s screw heads), the rear flange on the chassis pad (2 x ISO 7380-1 M3x8 from behind into the pad''s brass inserts,
-    sleeves 4.5 x 3.1 x 3). The holes beside the output (case+-y.1/.2) stay free: the post''s hub and the idler turn there.'
+    sleeves 4.5 x 3.1 x 3). The holes beside the output (case+-y.1/.2) stay free: the post''s hub and the idler turn there. Rounded by
+    construction (design kit; owner M-rjegqg): the top arm and the bar are one L outline extruded along y into the flange, the flange
+    stands 1.3 mm over the top arm''s face so the L ends inside its front face, the bottom arm is a (y, z) outline extruded into the
+    bar''s face; each union rounds only its seam, the bed (+x face) and the deck face keep their edges.'
   fem:
     _doc: 'Support: the 2 anchor screws in the pad; load: the yaw case''s 4 screw holes (rigid case). The yaw servo at the 40 % limit and the
       head at 3 g through the yaw output.'
@@ -640,7 +651,11 @@ parts:
     brass inserts, sleeves 4.5 x 3.1 x 3), the idler-side strip on the -y face (1 x M2x6 into case-y.3, sleeve 3.5 x 2.1 x 3), the bar
     between the two servo cases (1.5 mm off the yaw idler). Departure: 2 + 1 case screws instead of 2 + 2: the front power carrier
     (combined__stage3_front_power_electronics_carrier, y -12.9) stands in front of case-y.4, and the upper holes (z 369.7) lie under
-    the pitch arms'' sweep.'
+    the pitch arms'' sweep. Every member stands on the bed (z 342.3, over the front carrier''s tab and 0.7 over the chassis deck under the
+    H plate), so the part''s centre of mass lies inside its first layer; the strip clamps on the case''s idler-side face itself (0.02),
+    its tab left of the case''s band reaching up the idler screw''s press counter face; the bar''s ends lie inside the strip''s post and the
+    H plate, the boss beside the bar runs into it. Rounded by construction: (x, z) outlines extruded along y, each union rounding its
+    seam.'
   fem:
     _doc: 'Support: the 2 anchor screws in the pad; load: the pitch case''s 3 screw holes (rigid case). The pitch servo at the 40 % limit
       about its output and the arm pin''s lift force (66 N) with the collar''s side push on the horn arm (60 N).'
