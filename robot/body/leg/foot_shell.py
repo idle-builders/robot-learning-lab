@@ -33,9 +33,10 @@ Kit pattern (docs/design/design-kit.md section 2):
   split     the coupler plate behind the roll servo goes through the boot to the horn, so no single direction puts a
             closed boot on: a plane at the opening's back edge (0.3 mm gap, the kit's static split) makes the toe part
             (slides on from the toe along +y) and the heel cap (slides on from behind along -y), both after the foot screws
-            and the coupler. Measured with straight-path overlap (`assembly`). Retention (proposal, not modelled yet): each
-            part keeps today's one PA2x8 along its slide direction into the monocoque's existing boot bosses (toe x 52 z 9.7,
-            heel), as shells.py BOOT_SITES; the tab / well detail is the next step.
+            and the coupler. Measured with straight-path overlap (`assembly`).
+  retention one PA2x8 per part along its slide direction into the plate's two boot bosses (toe x 52 z 9.7, heel x 50.5 z 8;
+            the manifest's shell_pass.boot.screws): a pad inside the part seats on the boss face, a pressed shop sleeve
+            3.5 / 2.1 x 2.5 carries the clamp, the button head sits in a dia 4.0 well under the skin (RET, `retain`).
   heel      candidate 3: the medial half-section's width scales with w(y) from y 12 to the heel tip, the boot's base outline
             an elastica in plan between the parts' need, the toe part's slide line over the plate rail, candidate 2's
             outline and today's foot outline (see HEEL_*); the sole follows the footprint. measure also writes the physics
@@ -51,6 +52,8 @@ Kit pattern (docs/design/design-kit.md section 2):
   python3 infra/tools/memguard.py --timeout-s 900 -- .venv/bin/python -B robot/body/leg/foot_shell.py views    # renders + skin profile
   ... foot_shell.py taper                                    # the heel taper fit
   ... foot_shell.py views standing                          # a subset of the renders
+  ... foot_shell.py views body                              # as built in the body, with the retention close-ups
+  ... foot_shell.py split 0 0.5 -0.5:1.5                    # split-plane options (shift[:trim]) for the sliver defect
 `build` reads the roll-flip manifest (BUILD_MANIFEST) before the foot shell is in it and writes BUILD_OUT; the other
 commands read the body manifest (bom_config.body_manifest()) of BODY_ROOT (default this checkout; APE_BODY_ROOT points at
 another checkout, read only). Derived meshes and the report go to OUT (.cache/work/foot-shell); renders to RENDERS.
@@ -182,6 +185,21 @@ HEEL_DPHI = 0.25         # deg: the plan curve's node spacing about (CX, HEEL_ST
 # sensor's own extent (toe: +y, heel: -y, mid: +x)
 POCKET = dict(head_d=19.4, head_floor=0.77, neck_w=14.0, neck=(6.0, 12.0), tail_w=10.0, tail_len=22.0, tail_floor=0.95)
 SITES = ("toe_lateral", "heel_lateral", "mid_medial")
+# Boot retention (owner 2026-12-11, "Fix both, then merge"): one PA2x8 per boot part into the foot plate's two boot bosses,
+# which stay as they are (foot_screws.py boot_bosses; sites, pilot dia 1.7 x 6 from the face, from the manifest's
+# shell_pass.boot.screws, which ape-proportions/shells.py writes: toe x 52 z 9.7 face y -63.25 screw +y, heel x 50.5 z 8 face
+# y 44.35 screw -y; right foot). Kit fasteners (design-kit.md 2.7 and 3): the screw goes through a well in the shell into
+# the boss; a round pad on the part's inside bridges its static gap (toe 4.9 mm, heel 1.7 mm on the axis) and seats on the
+# boss face; a pressed shop sleeve 3.5 / 2.1 x 2.5 (the M2 default outer, shop_sleeves.json) from the boss face to the head
+# seat carries the clamp; the button head sits in a dia 4.0 well (as the shin back cover's). The heel sets the length: boss
+# face to skin on its axis is 3.78 mm (wall 2.1 + gap 1.68), so head 1.3 + sleeve 2.5 puts the head's top 0.02 mm over the
+# skin at the axis; the 2.0 sleeve would run the screw tip to the 6.0 mm pilot's bottom. The toe takes the same sleeve (one
+# size), its head 2.3 mm under the skin. Pad: wall 2.25 round the sleeve, 2.0 round the well, straight up to the skin above it
+# (a round top met the toe's inner skin in a 0.05 mm slit); its bottom stays PAD_CLEAR over the plate under it (the toe's
+# front ledge, z 5.4).
+RET = dict(screw=dict(label="PA2 x 8 ISO 7380-1", length=8.0, head_d=3.5, head_h=1.3, shank_d=2.0, point=0.6, thread_point=0.5),
+           sleeve=dict(od=3.5, id=2.1, length=2.5), pad_r=4.0, well_d=4.0, pad_clear=0.5)
+HARDWARE_MATERIAL = "Steel 304 sleeve"   # materials.json entry of the screws and sleeves (as hardware.json's screw material)
 
 
 # ---------------------------------------------------------------------------------------------- body (read only)
@@ -965,6 +983,119 @@ def split(w, sp=None):
     return toe, heel
 
 
+def retention_sites():
+    """{toe, heel: site} of the plate's two boot bosses (right foot), from the manifest's shell_pass.boot.screws."""
+    sites = ((manifest().get("shell_pass") or {}).get("boot") or {}).get("screws") or []
+    out = {s["half"]: s for s in sites}
+    assert set(out) == {"toe", "heel"}, f"the manifest names boot bosses {sorted(out)}, not toe and heel"
+    return out
+
+
+def _ycyl(x, z, y0, y1, r, n=64):
+    return K.boss([x, 0.0, z], [0.0, 1.0, 0.0], r, min(y0, y1), max(y0, y1), sections=n)
+
+
+def _plate_top_under(s, r, reach=8.0):
+    """Highest z of the foot plate under a pad of radius r on site s, from its face outward `reach` mm (ray grid)."""
+    pl = mesh("R_foot_monocoque_combined")
+    d = s["dir"]
+    xs = np.linspace(s["x"] - r, s["x"] + r, 17)
+    ys = np.linspace(s["face_y"] - d * 0.05, s["face_y"] - d * reach, 17)
+    O = np.array([[x, y, 60.0] for x in xs for y in ys])
+    loc, _, _ = pl.ray.intersects_location(O, np.broadcast_to([0.0, 0.0, -1.0], O.shape))
+    return float(loc[:, 2].max()) if len(loc) else Z_BASE
+
+
+def retention_stack(s):
+    """Axial stations (y, manifest frame) of one site's screw: boss face, seat (sleeve end = head bearing face), head top, tip."""
+    d, R = s["dir"], RET
+    seat = s["face_y"] - d * R["sleeve"]["length"]
+    top = seat - d * R["screw"]["head_h"]
+    return dict(face=s["face_y"], seat=seat, head_top=top, tip=top + d * (R["screw"]["head_h"] + R["screw"]["length"]))
+
+
+def pad_floor(s):
+    return max(_plate_top_under(s, RET["pad_r"]), Z_BASE) + RET["pad_clear"]
+
+
+def retain(part, half, outer):
+    """The boot part (manifold) with its retention: the pad on the inside (round below the axis, straight up to the skin above
+    it, so no slot between pad and skin; cut to the outer skin, its bottom PAD_CLEAR over the plate), the press bore for the sleeve from the boss face to the head seat and the head well out through the skin."""
+    import manifold3d as M
+    s = retention_sites()[half]
+    d, x, z, R = s["dir"], s["x"], s["z"], RET
+    q = retention_stack(s)
+    y0, y1 = sorted((q["face"], q["face"] - d * 30.0))
+    up = _box([x - R["pad_r"], y0, z], [x + R["pad_r"], y1, z + 60.0])     # up to the skin above it: no slot over the pad
+    pad = ((_ycyl(x, z, q["face"], q["face"] - d * 30.0, R["pad_r"], 96) + up) ^ K.to_manifold(outer)).trim_by_plane([0.0, 0.0, 1.0], pad_floor(s))
+    m = part + pad
+    m = m - _ycyl(x, z, q["face"] + d * 1.0, q["seat"], R["sleeve"]["od"] / 2.0, 64)
+    m = m - _ycyl(x, z, q["seat"], q["face"] - d * 40.0, R["well_d"] / 2.0, 64)
+    assert m.status() == M.Error.NoError
+    return m
+
+
+def retention_hardware(half):
+    """(screw proxy, sleeve) trimeshes of one site (right foot): the PA2 envelope (head 3.5 x 1.3, shank 2, 0.6 mm point, as
+    the shin back cover's proxies) and the shop sleeve from the boss face to the head seat."""
+    s = retention_sites()[half]
+    d, R = s["dir"], RET
+    q = retention_stack(s)
+    c = R["screw"]
+    prof = [(0.0, 0.0), (c["head_d"] / 2, 0.0), (c["head_d"] / 2, c["head_h"]), (c["shank_d"] / 2, c["head_h"]),
+            (c["shank_d"] / 2, c["head_h"] + c["length"] - c["point"]), (0.0, c["head_h"] + c["length"])]
+    sc = trimesh.creation.revolve(np.array(prof), sections=48)
+    T = np.eye(4); T[:3, :3] = [[1, 0, 0], [0, 0, d], [0, -d, 0]]      # axis z -> d y (head first)
+    T[:3, 3] = [s["x"], q["head_top"], s["z"]]
+    sc.apply_transform(T)
+    if sc.volume < 0:
+        sc.invert()
+    sl = K.to_trimesh(K.sleeve_tube([s["x"], 0.0, s["z"]], [0.0, 1.0, 0.0], min(q["face"], q["seat"]), max(q["face"], q["seat"]),
+                                    R["sleeve"]["od"], R["sleeve"]["id"]))
+    return sc, sl
+
+
+def retention_report(outer=None):
+    """Per site: the stack (sleeve, screw in the boss, engagement, tip to the pilot's bottom), the head against the skin, the
+    walls round sleeve and well, the pad's seat on the boss face and its floor over the plate (mm)."""
+    from shapely.geometry import Point, box
+    outer = outer if outer is not None else sweep().master()[0]
+    R, out = RET, {}
+    for half, s in retention_sites().items():
+        d, x, z = s["dir"], s["x"], s["z"]
+        q = retention_stack(s)
+
+        def skin(r, a):
+            o = [x + r * np.cos(a), q["face"] - d * 40.0, z + r * np.sin(a)]
+            loc, _, _ = outer.ray.intersects_location([o], [[0.0, d, 0.0]])
+            return float(loc[np.argmin(np.abs(loc[:, 1] - o[1])), 1]) if len(loc) else np.nan
+        ang = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+        sk0 = skin(0.0, 0.0)
+        below = lambda y: round(float(d * (q["head_top"] - y)), 3)   # noqa: E731  > 0: the head's top under the skin there
+        into = R["screw"]["length"] - R["sleeve"]["length"]
+        fl = pad_floor(s)
+        disc = Point(x, z).buffer(R["pad_r"], 128).intersection(box(-1e3, fl, 1e3, 1e3))
+        seat = disc.intersection(box(s["boss_lo"][0], s["boss_lo"][2], s["boss_hi"][0], s["boss_hi"][2])).difference(
+            Point(x, z).buffer(R["sleeve"]["od"] / 2, 128))
+        out[half] = dict(site=dict(x=x, z=z, face_y=s["face_y"], screw_dir_y=d, pilot_dia_mm=s["pilot_dia_mm"], pilot_depth_mm=s["pilot_depth_mm"]),
+                         sleeve=dict(od_mm=R["sleeve"]["od"], id_mm=R["sleeve"]["id"], length_mm=R["sleeve"]["length"], y=[q["face"], q["seat"]]),
+                         head_top_y=round(q["head_top"], 3), skin_y_on_axis=round(sk0, 3),
+                         head_top_under_skin_on_axis_mm=below(sk0),
+                         head_top_under_skin_over_head_rim_min_mm=min(below(skin(R["screw"]["head_d"] / 2, a)) for a in ang),
+                         head_top_under_skin_over_well_rim_min_mm=min(below(skin(R["well_d"] / 2, a)) for a in ang),
+                         well_depth_on_axis_mm=round(float(d * (q["seat"] - sk0)), 3),
+                         screw_in_boss_mm=round(into, 3), engagement_mm=round(into - R["screw"]["thread_point"], 3),
+                         reference_engagement_mm=round(2 * R["screw"]["shank_d"], 2),
+                         tip_to_pilot_bottom_mm=round(s["pilot_depth_mm"] - into, 3),
+                         pad_radius_mm=R["pad_r"], pad_floor_z=round(fl, 3), pad_floor_over_plate_mm=R["pad_clear"],
+                         wall_round_sleeve_mm=round(R["pad_r"] - R["sleeve"]["od"] / 2, 3),
+                         wall_round_well_mm=round(R["pad_r"] - R["well_d"] / 2, 3),
+                         wall_under_well_mm=round(z - R["well_d"] / 2 - fl, 3),
+                         pad_seat_on_boss_face_mm2=round(seat.area, 1),
+                         boss_face_x_z=[s["boss_lo"][0], s["boss_hi"][0], s["boss_lo"][2], s["boss_hi"][2]])
+    return out
+
+
 def footprint(st=None, caps=None):
     """The boot's outline at Z_BASE (shapely polygon): the outer skin's section there."""
     from shapely.geometry import Polygon
@@ -1052,10 +1183,14 @@ def pocket(site):
 
 
 # ---------------------------------------------------------------------------------------------- parts, measurements, views
-def parts(st=None, mo=None, caps=None):
-    """{name: trimesh} of the candidate: the boot's toe part and heel cap and the TPU sole (right foot, zero pose); the sole's
-    top is recessed by the bond film (R_sole_pad_bond_v19, 0.05 mm) where the manifest has it, as today's pad was."""
+def parts(st=None, mo=None, caps=None, retention=True):
+    """{name: trimesh} of the candidate: the boot's toe part and heel cap (with their retention pads, sleeve bores and head
+    wells) and the TPU sole (right foot, zero pose); the sole's top is recessed by the bond film (R_sole_pad_bond_v19, 0.05 mm)
+    where the manifest has it, as today's pad was."""
     toe, heel = split(boot(st, mo, caps=caps), split_of(mo))
+    if retention:
+        outer = sweep(st, caps).master()[0]
+        toe, heel = retain(toe, "toe", outer), retain(heel, "heel", outer)
     so = sole(st, caps)
     if f"R_{BOND}" in body().parts:
         so = so - K.to_manifold(mesh(f"R_{BOND}"))
@@ -1166,14 +1301,36 @@ def measure(st=None, mo=None, out=None, caps=None):
     print(f"[{time.time() - t0:.0f} s] parts, mass, footprint, wall, medial heel, contact mesh", flush=True)
     boots = {k: v for k, v in pt.items() if "boot" in k}
     gaps = {k: Gap(m) for k, m in pt.items()}
-    # static: boot parts to the foot link's own parts
+    # static: boot parts to the foot link's own parts; the retention pads' seats on the plate's boss faces (by design 0, the pad's
+    # edges 0.3-0.4 mm from the boss's sides and the plate's rear face beside it) are left out of the plate's points (within 1 mm
+    # of a boss face plane and of a pad's outline) and reported with the retention (static_clearance_at_seats)
+    rep["retention"] = retention_report()
+    seats = [(s, s["face_y"]) for s in retention_sites().values()]
+
+    def off_seats(P):
+        keep = np.ones(len(P), bool)
+        for s, fy in seats:
+            pad = (np.hypot(P[:, 0] - s["x"], P[:, 2] - s["z"]) < RET["pad_r"] + 1.0) | ((np.abs(P[:, 0] - s["x"]) < RET["pad_r"] + 1.0) & (P[:, 2] > s["z"]))
+            keep &= ~((np.abs(P[:, 1] - fy) < 1.0) & pad)
+        return keep
     stat = []
     for n in foot_parts():
         if mesh(n).bounds[1][2] < Z_BASE + 0.1:
             continue
         for k in boots:
-            d, at = gaps[k].to(mesh(n), n=30000)
+            if n == "R_foot_monocoque_combined":
+                P = _pts_of(mesh(n), 30000); P = P[off_seats(P)]
+                dd = gaps[k].points(P); i = int(np.argmin(dd))
+                d, at = round(float(dd[i]), 2), np.round(P[i], 1).tolist()
+            else:
+                d, at = gaps[k].to(mesh(n), n=30000)
             stat.append((d, k, n, at))
+    seat_rows = []
+    for k in boots:
+        P = _pts_of(mesh("R_foot_monocoque_combined"), 30000); P = P[~off_seats(P)]
+        dd = gaps[k].points(P); i = int(np.argmin(dd))
+        seat_rows.append(dict(mm=round(float(dd[i]), 2), boot=k, at=np.round(P[i], 1).tolist()))
+    rep["static_clearance_at_seats"] = seat_rows
     stat.sort(key=lambda r: r[0])
     rep["static_clearance_foot_parts"] = [dict(mm=d, boot=k, part=n, at=at) for d, k, n, at in stat[:8]]
     print(f"[{time.time() - t0:.0f} s] static", flush=True)
@@ -1634,6 +1791,44 @@ def views(out=None, st=None, mo=None, caps=None, which=None):
         render(a[1], ms, (1, 0, 0.15), C0 + [0, 0, -5], 110, "outboard side, exploded 45 mm")
         f.tight_layout(); f.savefig(out / f"{PREFIX}-assembly.png"); plt.close(f); print(out / f"{PREFIX}-assembly.png", flush=True)
 
+    if which is not None and "body" in which:     # as built in the body manifest (only on request: reads the body's meshes)
+        b = body()
+        built = {k: mesh(k) for k in ("R_foot_boot_toe", "R_foot_boot_heel", "R_foot_sole_tpu")}
+        hw = [n for n in (f"R_foot_boot_{h}_{k}" for h in ("toe", "heel") for k in ("PA2x8", "steel_sleeve")) if n in b.parts]
+        Tf = b.link_T("R_foot", {})
+        ms = scene({}, built) + [(mesh(n).copy().apply_transform(Tf), np.array(b.parts[n]["color"][:3]) / 255.0, n) for n in hw]
+        S = retention_sites(); sp = split_of(MOUTH)
+        f, a = plt.subplots(3, 3, figsize=(27, 27), dpi=80)
+        render(a[0, 0], ms, OWNER, C0, 80, "standing: owner camera (front + outside, 49 deg above)")
+        render(a[0, 1], ms, (1, 0, 0), C0, 80, "standing: outboard side (+x)")
+        render(a[0, 2], ms, (0, 0, -1), (56, -12, 0), 68, "from below (ground side)", up=(0, 1, 0))
+        t, h = S["toe"], S["heel"]
+        render(a[1, 0], ms, (0.25, -1, 0.3), (t["x"], t["face_y"] - 7, t["z"]), 11, "toe screw: head in its well at the toe tip (from the front)")
+        render(a[1, 1], ms, (0.25, 1, 0.3), (h["x"], h["face_y"] + 4, h["z"]), 11, "heel screw: head in its well at the heel (from behind)")
+        render(a[1, 2], ms, (-0.45, 0.35, 0.82), (46, sp["y"], 26), 24, f"split line (y {sp['y']:g}, {sp['gap']:g} mm seam) behind the opening, inboard-top",
+               drop=lambda n: b_shin(n))
+        for ax, (nm, s) in zip(a[2, :2], (("toe", t), ("heel", h))):
+            for lbl, m, col in [("boot", built[f"R_foot_boot_{nm}"], "#c9b98f"), ("plate", mesh("R_foot_monocoque_combined"), "#d4863a"),
+                                ("sole", built["R_foot_sole_tpu"], "0.25")] + [(n, mesh(n), "#9aa4b0" if "PA2" in n else "#d7dde6") for n in hw if f"_{nm}_" in n]:
+                sec = m.section([1, 0, 0], [s["x"], 0, 0])
+                if sec is None:
+                    continue
+                for pl in sec.discrete:
+                    ax.fill(pl[:, 1], pl[:, 2], color=col, alpha=0.9, lw=0.4, ec="k")
+            q = retention_stack(s)
+            ax.set_xlim(min(q["head_top"], q["tip"]) - 4, max(q["head_top"], q["tip"]) + 4); ax.set_ylim(0, 18); ax.set_aspect("equal"); ax.grid(alpha=0.3)
+            ax.set_title(f"{nm} screw: section x = {s['x']:g} (y-z, mm): boot + pad (cream), sleeve, PA2x8, plate boss (orange)", fontsize=12)
+        ax = a[2, 2]
+        for n_, m_ in (("toe part", built["R_foot_boot_toe"]), ("heel cap", built["R_foot_boot_heel"])):
+            s_ = m_.section([0, 0, 1], [0, 0, 30.0])
+            for pl in ([] if s_ is None else s_.discrete):
+                ax.fill(pl[:, 0], pl[:, 1], color="#c9b98f" if "toe" in n_ else "#a99b70", alpha=0.9, lw=0.4, ec="k")
+        ax.axhline(sp["y"], color="r", lw=0.8, ls="--"); ax.set_xlim(10, 100); ax.set_ylim(sp["y"] - 12, sp["y"] + 12); ax.set_aspect("equal")
+        ax.grid(alpha=0.3); ax.set_title("section z = 30 at the split (x-y, mm): toe part (light), heel cap (dark), split plane (red)", fontsize=12)
+        f.suptitle("APE0 right foot as built in the body (foot shell candidate 3): boot toe part + heel cap (cream), TPU sole (dark), "
+                   "one PA2x8 per boot part on a pressed 3.5 / 2.1 x 2.5 sleeve into the plate's boot bosses", fontsize=15)
+        f.tight_layout(rect=(0, 0, 1, 0.96)); f.savefig(out / f"{PREFIX}-body.png"); plt.close(f); print(out / f"{PREFIX}-body.png", flush=True)
+
 
 INBOARD_FRONT = (-0.7, -0.6, 0.4)
 
@@ -1796,7 +1991,8 @@ def build():
     """Chain step (generator foot-shell, after shin-cover): the right foot's parts from the roll-flip manifest's foot link,
     the left foot's as their x-mirror (the manifest's left foot is the x-mirror of the right), as closed STLs in
     BUILD_OUT/parts; then the roll-flip manifest edited in place: today's boot (with its retention screws and washers),
-    sole shell and pad out, the six new rows in, each with its mass from its definition's declared material."""
+    sole shell and pad out, the six new rows in, each with its mass from its definition's declared material, and per boot part
+    its retention screw (R/L_foot_boot_{toe,heel}_PA2x8) and pressed sleeve (R/L_foot_boot_{toe,heel}_steel_sleeve)."""
     import hashlib
     import time
     import bom_config
@@ -1838,10 +2034,45 @@ def build():
             rec[nm] = dict(volume_mm3=row["volume_mm3"], mass_g=round(mr["mass_kg"] * 1000.0, 2), bounds_mm=row["bounds_mm"],
                            watertight=bool(saved.is_watertight), crossing_faces=n_cross, mesh_sha256=row["mesh_sha256"])
             print(nm, rec[nm], flush=True)
+    # retention hardware: per boot part one PA2x8 proxy and its pressed shop sleeve (a one-sleeve set, as the shin back cover's)
+    rho = bom_config.density_g_mm3(HARDWARE_MATERIAL) * 1e-3                 # kg / mm3
+    hw_basis = f"mesh volume x {rho * 1e6:g} g/cm3 ({HARDWARE_MATERIAL}, foot_shell.py HARDWARE_MATERIAL)"
+    R = RET
+    for half in ("toe", "heel"):
+        sc, sl = retention_hardware(half)
+        for side in ("R", "L"):
+            for kind, m in (("PA2x8", sc), ("steel_sleeve", sl)):
+                nm = f"{side}_foot_boot_{half}_{kind}"
+                f = BUILD_OUT / "parts" / f"{nm}.stl"
+                (m if side == "R" else mirror_x(m)).export(f)
+                saved = trimesh.load(f, force="mesh")
+                assert saved.is_watertight, f"{nm}: not closed"
+                vol = float(saved.volume)
+                part = f"{side}_foot_boot_{half}"
+                if kind == "PA2x8":
+                    extra = dict(bom_group=nm, role="fastener_proxy", color=[195, 204, 214, 255],
+                                 material=(f"PA2x8 self-tapping, ISO 7380-1 button head in the dia {R['well_d']:g} well of {part}, on the end of its "
+                                           f"pressed {R['sleeve']['od']:g} / {R['sleeve']['id']:g} x {R['sleeve']['length']:g} sleeve, into the dia "
+                                           f"1.7 x 6 pilot of the foot plate's boot boss (PA2 family envelope: head dia {R['screw']['head_d']:g} x "
+                                           f"{R['screw']['head_h']:g}, shank dia {R['screw']['shank_d']:g}, {R['screw']['point']:g} mm point)"))
+                else:
+                    extra = dict(bom_group=nm, role="compression_limit_sleeves", color=[215, 222, 230, 255],
+                                 material=(f"304 stainless shop sleeve dia {R['sleeve']['od']:g} / {R['sleeve']['id']:g} x {R['sleeve']['length']:g}, "
+                                           f"pressed into the pad of {part} from its end face; its far end seats on the foot plate's boot boss, "
+                                           "the PA2 head bears on its near end"))
+                rows.append(dict(name=nm, physical_part_id=nm, owning_link=f"{side}_foot", mesh=str(f.relative_to(ROOT)),
+                                 mesh_sha256=hashlib.sha256(f.read_bytes()).hexdigest(), mesh_units="mm",
+                                 bounds_mm=[np.round(saved.bounds[0], 3).tolist(), np.round(saved.bounds[1], 3).tolist()],
+                                 volume_mm3=round(vol, 3), mass_kg=round(vol * rho, 7), mass_basis=hw_basis, display_group="mechanism",
+                                 display_groups=["mechanism"], overlay_id="actuators_and_hardware", parent_assembly="complete_fdm_ape_body_assembly",
+                                 inspection_reference=False, foot_shell=f"boot retention (foot_shell.py build), {half} site"
+                                 + ("; x-mirror of the right foot's" if side == "L" else ""), **extra))
+                rec[nm] = dict(volume_mm3=round(vol, 3), mass_g=round(vol * rho * 1000.0, 3), bounds_mm=rows[-1]["bounds_mm"])
+    adds = [r["name"] for r in rows]
     man["parts"] = [p for p in man["parts"] if not replaced(p)] + rows
-    man.setdefault("roll_flip", {})["foot_shell"] = dict(replaces=[n for n in gone if n[2:] not in NEW], adds=[r["name"] for r in rows],
+    man.setdefault("roll_flip", {})["foot_shell"] = dict(replaces=[n for n in gone if n not in adds], adds=adds,
                                                         source=str(Path(__file__).relative_to(ROOT)), candidate=3, wall_mm=WALL, gap_mm=GAP,
-                                                        run_clear_mm=RUN_CLEAR, split=split_of(MOUTH))
+                                                        run_clear_mm=RUN_CLEAR, split=split_of(MOUTH), retention=retention_report())
     BUILD_MANIFEST.write_text(json.dumps(man, indent=1) + "\n")
     rep = dict(manifest=str(BUILD_MANIFEST.relative_to(ROOT)), replaced=man["roll_flip"]["foot_shell"]["replaces"], parts=rec,
                split=split_of(MOUTH), heel_taper=dict(lsq_status=int(T.status), cost=round(T.cost, 6), plan_radius=T.radius),
@@ -1850,8 +2081,59 @@ def build():
     print(json.dumps({k: v for k, v in rep.items() if k != "parts"}, indent=1, default=float))
 
 
+# ---------------------------------------------------------------------------------------------- split options (defect foot-shell-split-sliver)
+def trim_cutter(yb, w_min, mo=None):
+    """Option: the toe part's corner strips behind the main mouth, where narrower than w_min between the mouth's back edge and
+    the toe part's end yb, cut away (a band in (phi, y) about the roll axis, warped as the mouth cutter)."""
+    import manifold3d as M
+    mo = mo or MOUTH
+    e = mo["main"]
+    ph = np.linspace(e["phi_c"] - e["phi_h"], e["phi_c"] + e["phi_h"], 34001)
+    u = np.abs((ph - e["phi_c"]) / e["phi_h"])
+    y_edge = e["y_c"] + e["y_h"] * np.clip(1.0 - u ** e["m"], 0.0, None) ** (1.0 / e["m"])
+    sel = y_edge >= yb - w_min
+    lo, hi = float(ph[sel].min()), float(ph[sel].max())
+    rect = [[yb - w_min - 0.5, lo], [yb + 1.0, lo], [yb + 1.0, hi], [yb - w_min - 0.5, hi]]
+    cs = M.CrossSection([rect]) if M.CrossSection([rect]).area() > 0 else M.CrossSection([rect[::-1]])
+    m = M.Manifold.extrude(cs, mo["r1"] - mo["r0"]).translate([0.0, 0.0, mo["r0"]]).refine_to_length(1.5)
+
+    def w(v):
+        v = np.array(v, float); p = np.radians(v[:, 1])
+        return np.c_[ROLL_O[0] + v[:, 2] * np.cos(p), v[:, 0], ROLL_O[2] + v[:, 2] * np.sin(p)]
+    return m.warp_batch(w)
+
+
+def split_screen(options):
+    """The split plane moved by d mm (+: toward the heel) from the opening's back edge, optionally with the toe part's corner
+    strips under w_min mm cut away (trim_cutter): per option the walls and thin features of both parts (the checks' own
+    measures, line 0.42, layer 0.2, print +z), the toe part's medial base x at its end (the plate rail allows 14.7) and the
+    straight assembly paths (`assembly`). The heel taper stays as it is (solved with today's split). Measurements only."""
+    from checks.modules import walls as W, small_features as SF
+    heel_taper()
+    edge = split_of(MOUTH)["y"]
+    w, so = boot(), K.to_trimesh(sole())
+    out = {}
+    for d, w_min in options:
+        sp = dict(SPLIT, y=round(edge + d, 2)); yb = sp["y"] - sp["gap"] / 2.0
+        toe, heel = split(w, sp)
+        if w_min:
+            toe = toe - trim_cutter(yb, w_min)
+        pt = {"R_foot_boot_toe": K.to_trimesh(toe), "R_foot_boot_heel": K.to_trimesh(heel), "R_foot_sole_tpu": so}
+        r = dict(split_y=sp["y"], toe_end_y=yb, toe_medial_x_at_end=round(float(CX - heel_taper()(np.array([yb]))[0]), 3))
+        for k in ("R_foot_boot_toe", "R_foot_boot_heel"):
+            t = pt[k]; wm = W.measure(t, 0.42); th = SF.thin_features(t, 0.2, 0.42)
+            r[k] = dict(wall_under_1_line_mm2=wm["wall_under_1_line_mm2"], wall_under_2_lines_mm2=wm["wall_under_2_lines_mm2"],
+                        thin_features_under_1_line=sum(f["width_mm"] < 0.42 for f in th), thin_features_under_2_lines=len(th),
+                        thinnest=[dict(width_mm=f["width_mm"], z=f["z_mm"], xy=f["xy_mm"]) for f in sorted(th, key=lambda f: f["width_mm"])[:3]])
+        r["assembly"] = {k: v["overlaps"] for k, v in assembly(pt).items()}
+        out[f"shift {d:+.2f}, trim {w_min:g}"] = r
+        print(f"shift {d:+.2f} trim {w_min:g}:", json.dumps(r, default=float), flush=True)
+    return out
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "fit"
     {"build": lambda: build(), "fit": lambda: fit(), "design": lambda: design(), "margins": lambda: margins(), "mouth": lambda: fit_mouth(), "measure": lambda: measure(),
      "assembly": lambda: print(json.dumps(assembly(), indent=1)), "views": lambda: (views(which=sys.argv[2:] or None), None if sys.argv[2:] else profile_view()),
-     "taper": lambda: heel_taper(verbose=True)}[cmd]()
+     "taper": lambda: heel_taper(verbose=True),
+     "split": lambda: split_screen([tuple(float(v) for v in (a.split(":") + ["0"])[:2]) for a in sys.argv[2:]] or [(0.0, 0.0)])}[cmd]()
