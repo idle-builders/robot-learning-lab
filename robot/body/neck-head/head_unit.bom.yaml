@@ -128,7 +128,7 @@ parts:
       170 C).'
   notes: 'head_unit.py build_guard (T-v7bxz9): a native B-rep in place of the legacy STEP (artifacts/cove50-sensor-integration/
     original-shell-layout-20261026, no script), on its envelope: legs 0.5 off the heatsink''s sides (1.3 thick, was 1.0: two lines; the
-    0.3 goes outward), the bar 0.5 over its top and 1.3 thick (z 455.6 .. 456.9, under the mic screw's driver path; now from y 1.9 to
+    0.3 goes outward), the bar 0.5 over its top and 1.3 thick (z 455.6 .. 456.9, under the mic screw''s driver path; now from y 1.9 to
     the plate, under the whole tab), the tab clamped between standoff_1 and the fan bridge plate on the upper fan-bridge screw, widened to
     r 3.5 round a pressed 304 sleeve 4.0 x 3.1 x 2.5 (shop M3 size on the M2.5 screw; there is no M2.5 shop sleeve). Every edge off the bed
     rounded (0.5 convex, 0.75 concave), plan corners 0.6. 1.24 cm3 (legacy 0.82).'
