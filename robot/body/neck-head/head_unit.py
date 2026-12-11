@@ -471,7 +471,14 @@ def build(out=ART):
     step = PARTS / f"{CARRIER}.step"
     export_step(sol, str(step))
     npz = PARTS / f"{CARRIER}.npz"
-    C.save_solid_npz(sol, npz, tol=0.05)
+    for tol in (0.05, 0.03, 0.1, 0.2):          # the rounded plate's tessellation can come out open at one tolerance and closed at another
+        try:
+            C.save_solid_npz(sol, npz, tol=tol)
+            break
+        except AssertionError as exc:
+            print(f"{CARRIER}: closed mesh at {tol} mm failed ({exc}); next tolerance", flush=True)
+    else:
+        raise RuntimeError(f"{CARRIER}: no closed tessellation at 0.05 / 0.03 / 0.1 / 0.2 mm")
     z = np.load(npz); m = trimesh.Trimesh(z["vertices"], z["faces"], process=False)
     recs.append(dict(name=CARRIER, native_step=_rel(step), native_step_sha256=_sha(step), **_facts(npz, m), native_solid_count=1,
                      native_validity=[bool(sol.is_valid)], volume_mm3=round(float(sol.volume), 2),

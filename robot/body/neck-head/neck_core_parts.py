@@ -419,7 +419,7 @@ def round_all(sol, r_cvx=R_CVX, r_ccv=R_CCV, where=None, what="part", chamfer=0.
     return cur, left
 
 
-def round_each(sol, r_cvx=R_CVX, r_ccv=R_CCV, where=None, what="part", chamfer=0.3):
+def round_each(sol, r_cvx=R_CVX, r_ccv=R_CCV, where=None, what="part", chamfer=0.3, scales=(1.0, 0.5, 0.25, 0.12)):
     """round_all for large parts (the head carrier: ~500 sharp edges), per scale in two phases: chunks of 8 accepted cumulatively on
     one solid (no single-edge retries there: with hundreds of accepted edges each retry re-fillets them all), then every edge still
     sharp tried alone on the current solid and applied at once (edges tracked by their midpoints). Same radii and scales, then the
@@ -435,7 +435,7 @@ def round_each(sol, r_cvx=R_CVX, r_ccv=R_CCV, where=None, what="part", chamfer=0
 
     def checked(fn):
         return lambda: (lambda r: r if ok(r) else None)(fn())
-    steps = [("fillet", sc) for sc in (1.0, 0.5, 0.25, 0.12)] + ([("chamfer", chamfer), ("chamfer", 0.5 * chamfer)] if chamfer else [])
+    steps = [("fillet", sc) for sc in scales] + ([("chamfer", chamfer), ("chamfer", 0.5 * chamfer)] if chamfer else [])
     for kind, sc in steps:
         def make(items):
             if kind == "fillet":

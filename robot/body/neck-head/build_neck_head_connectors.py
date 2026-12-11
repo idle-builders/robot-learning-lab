@@ -722,7 +722,10 @@ def build_stage4(family: str) -> Solid:
     # every edge off the insert / washer seats rounded like the neck core's parts (neck_core_parts.round_each: greedy fillets, then 45 deg
     # chamfers where no fillet builds); bevel_3d_edges' all-or-nothing call left 223 free sharp edges on this plate (T-v7bxz9)
     skip = _skip_near_stage_bores("stage4_head_sensor_compute_carrier")
-    out, _ = NCP.round_each(cut_sol, 0.4, 0.75, where=lambda p: not skip(*p), what="combined__head_sensor_compute_carrier")
+    # scales 1.0 and 0.5 only, no chamfers: on this plate the 0.1 / 0.05 rounds took 18 edges in 27 min, the chamfers none in 18 min,
+    # and the smallest rounds left faces OCC tessellated open at 0.05 mm (T-v7bxz9, 2026-12-11)
+    out, _ = NCP.round_each(cut_sol, 0.4, 0.75, where=lambda p: not skip(*p), what="combined__head_sensor_compute_carrier",
+                            chamfer=None, scales=(1.0, 0.5))
     return out
 
 
