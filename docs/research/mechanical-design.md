@@ -299,9 +299,18 @@ palm at z 104.15 mm). The STS3032 layout was not rerun with that load, so its st
 | Palm | above 44 | 63.8 |
 
 Remaining readings (hand section and forearm, candidate checks):
-- The case model has 1.4 / 2.8 mm deep holes. On the right the screw tips run 1.10–2.70 mm past the modelled bottoms.
-  Waveshare supplies 2 × 6 mm self-tappers and warns against bottoming mounting screws. Confirm the hole depth,
-  screw type and engagement before using the case as a structural link. [Waveshare ST3215 mounting FAQ](https://docs.waveshare.com/ST3215_Servo/FAQ)
+- Case screw depth (2026-12-11). No source publishes the tap depth of the case's M2 holes: not Waveshare's FAQ, wiki or
+  2D drawing, and not Feetech. The vendor CAD draws them 1.4 mm (horn side) and 2.8 mm (idler side) deep, which real
+  screws contradict. The SO-101 arm ([SO101 Assembly.step](https://github.com/TheRobotStudio/SO-ARM100/tree/main/STEP/SO101),
+  the same SCS215 case CAD, holes drawn 1.4 / 2.8 mm) fastens its motors with M2x6 ([LeRobot SO-101 assembly](https://huggingface.co/docs/lerobot/so101)).
+  Measured along each covered hole in that assembly, the plate under the head is 2.0 mm (base motor, 0.46 mm off the case)
+  and 2.2 mm (gripper motor, 0.11-0.24 mm off). So its M2x6 tips reach 3.54-3.69 mm into the case, 0.7-2.1 mm past the
+  drawn bottoms, on an arm built many times. Our case screws are now all M2x6 with the head sunk into the tine or leg
+  (1.0 mm in the lateral tines, 0.5 mm in the medial tines and legs). They reach 3.25 mm into the case, and 3.75 mm at the
+  2.0 mm lateral legs. Before, M2x8 screws reached 4.25-4.75 mm on six of the eight holes.
+  Rebuilt and checked: every head sits flat on its sleeve; stage 4 (p99 strength ratio 1.42) and the wrist block (10.4)
+  are unchanged; the pockets leave a rim of 0.87-0.98 mm (1.4-1.6 lines) round them, 0.5-1.0 mm deep and off the load path.
+  [Waveshare ST3215 mounting FAQ](https://docs.waveshare.com/ST3215_Servo/FAQ)
 - The forearm geometry audit counts one dead-end branch in stage 4's z slabs (174-218 mm): the tine tips, where the case
   screws bring the load in.
 - Stage 4 and the wrist block keep sharp edges where OCC rounding failed or left open fillet loops that gmsh could not

@@ -565,11 +565,11 @@ def line_pins():
 
 def case_screws():
     """ISO 7380-1 M2 through stage 4's tines (upper) and the wrist block's legs (lower) into the case's 8 holes: the head on the
-    tine / leg's outer face, the length the one whose thread in the case comes nearest DL.ENGAGE_MM."""
+    floor of its head pocket in the tine / leg, all DL.CASE_SCREW_L long (the reach into the case follows the SO-101's, see DL)."""
     out = {}
     for hid, o, ax, hx, which, face in DL.case_screw_seats():
         grip = abs(hx - float(o[0]))
-        L = min((4.0, 5.0, 6.0, 8.0, 10.0), key=lambda L: abs(L - 0.5 - grip - DL.ENGAGE_MM))
+        L = DL.CASE_SCREW_L
         sgn = float(np.sign(ax[0]))                                                       # out of the case
         y, z = float(o[1]), float(o[2])
         head = xcyl(y, z, hx, hx + sgn * M2["head_k"], M2["head_r"], 24) if sgn > 0 else xcyl(y, z, hx + sgn * M2["head_k"], hx, M2["head_r"], 24)
