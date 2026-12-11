@@ -26,8 +26,9 @@ generators:
   after:
   - shell-pass
   - motor-refit
-  notes: 'The head carrier (native STEP + closed mesh) and its brass insert set, the head skin halves (closed meshes), their sleeve and
-    insert sets, the 2 seat screws and the 7 skin screws, and records.json (their manifest entries).'
+  notes: 'The head carrier (native STEP + closed mesh) and its brass insert set, the heatsink guard (native STEP + closed mesh) and its
+    sleeve, the head skin halves (closed meshes), their sleeve and insert sets, the 2 seat screws and the 7 skin screws, and records.json
+    (their manifest entries).'
   resources:
     limit_gb: 6
     timeout_s: 1800
@@ -38,7 +39,7 @@ compose:                           # edits of the manifest composed by roll_flip
   takes: manifest
   after: [neck-parts, neck-core]
   needs: [head-unit]
-  notes: 'the carrier and its insert set take the files head_unit.py build wrote; the one-piece skin original_profile_head_skin_v23 leaves,
+  notes: 'the carrier, its insert set and the heatsink guard take the files head_unit.py build wrote; the one-piece skin original_profile_head_skin_v23 leaves,
     the two skin halves, their sleeve / insert sets and the seat and skin screws come in'
 parts:
 - match: head_skin_front
@@ -110,6 +111,68 @@ parts:
     load_cases:
       fall_on_back_6g:
         wrench_N_Nmm: [0.0, -17.7, 0.0, 0.0, 0.0, 0.0]
+  section: Neck / head
+- match: heatsink_nonpreloaded_guard
+  kind: printed
+  line: print:heatsink_nonpreloaded_guard
+  name: Heatsink guard (non-preloaded U over the compute heatsink)
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    up: -y
+    layer_normal_axes: [y]
+    _doc: 'every back face lies in the fan bridge plate''s plane (y 8.6), which is the bed: one island (legs, bar and tab), the legs and the
+      tab rise from it; the sleeve bore runs along the print''s up (round, no teardrop). PAHT-CF next to the compute board (80 C; HDT 194 /
+      170 C).'
+  notes: 'head_unit.py build_guard (T-v7bxz9): a native B-rep in place of the legacy STEP (artifacts/cove50-sensor-integration/
+    original-shell-layout-20261026, no script), on its envelope: legs 0.5 off the heatsink''s sides (1.3 thick, was 1.0: two lines; the
+    0.3 goes outward), the bar 0.6 over its top (now from y 1.9 to the plate, under the whole tab), the tab clamped between standoff_1 and
+    the fan bridge plate on the upper fan-bridge screw, widened to r 3.3 round a pressed 304 sleeve 4.0 x 3.1 x 2.5 (shop M3 size on the
+    M2.5 screw; there is no M2.5 shop sleeve). Every edge rounded (0.5 convex, 0.75 concave). 1.36 cm3 (legacy 0.82).'
+  fem:
+    _doc: 'Fall: the heatsink (Radian INL25001, about 10 g with its TIM; ASSUMPTION, no supplier mass in the repo) at 50 g into the guard''s
+      bar (up) or a leg (sideways), contact within 0.7, held on the tab''s sleeve bore round the upper fan-bridge screw; a non-preloaded
+      guard only takes load when the heatsink lets go (backwards it meets the fan bridge plate, not the guard).'
+    mesh_h_mm: 0.6
+    origin_mm: load_centroid
+    materials: [Bambu PAHT-CF]
+    bonded:
+    - part: heatsink_nonpreloaded_guard_steel_sleeves
+      material: Steel 304 sleeve
+    supports:
+      fan_bridge_screw:
+        holes:
+          screws: [compute_M2p5x25_1]
+          of: heatsink_nonpreloaded_guard_steel_sleeves
+          r_max_mm: 2.5
+          rim_mm: 0.5
+    load:
+      contact: [Radian_INL25001_bare]
+      gap_mm: 0.7
+    load_cases:
+      heatsink_off_50g_up:
+        wrench_N_Nmm: [0.0, 0.0, 4.9, 0.0, 0.0, 0.0]
+      heatsink_off_50g_side:
+        wrench_N_Nmm: [4.9, 0.0, 0.0, 0.0, 0.0, 0.0]
+  section: Neck / head
+- match: heatsink_nonpreloaded_guard_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  contains:
+  - line: sleeve:4x3.1x2.5
+    name: 304 steel compression sleeve 4 x 3.1 x 2.5 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.0, inner_dia_mm: 3.1, length_mm: 2.5}
+    supplier: unknown
+    part_number: unknown
+    notes: 'the guard''s tab on the upper fan-bridge screw (M2.5)'
+  notes: 'Pressed into the tab from its front face with the guard alone on the bench; the back face (the bed) is the counter face.'
   section: Neck / head
 - match: head_skin_front_steel_sleeves
   kind: hardware
@@ -187,7 +250,7 @@ parts:
   spec: {kind: screw, thread: M3, family: M, length_mm: 8.0, standard: ISO 7380-1, head_dia_mm: 5.7, head_height_mm: 1.65, label: M3 x 8 ISO 7380-1}
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
-  notes: 'Standard part. The head carrier''s seat: from behind the neck head U''s lugs through their 4.5 x 3.1 x 3 sleeves and the 0.1 mm seat
+  notes: 'Standard part. The head carrier''s seat: from behind the neck head U''s lugs through their 4.5 x 3.1 x 3 sleeves and the 0.02 mm seat
     gap into the carrier pad''s brass M3 x 4 insert (engagement 4.0 of the 3.0 reference; the tip runs into the pad''s 3.4 mm tip bore).'
   section: Neck / head
 - match:

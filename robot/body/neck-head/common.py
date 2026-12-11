@@ -620,9 +620,9 @@ def stage_interface_specs() -> dict:
     s3_load_norms = [np.array([0.0, -1.0, 0.0])] * len(s3_load_pts)
 
     import neck_core_parts as NCP       # the head U's seat lugs (one source: the U's builder)
-    SEAT_X, SEAT_Z, SEAT_FACE_Y = float(NCP.SEAT_X), float(NCP.SEAT_Z), float(NCP.HEAD_U_FRONT_Y - NCP.SEAT)
+    SEAT_X, SEAT_Z, SEAT_FACE_Y = float(NCP.SEAT_X), float(NCP.SEAT_Z), float(NCP.HEAD_U_FRONT_Y - NCP.CLAMP)
     # Stage 4 (`head_sensor_compute_carrier`): the seat on the neck head U's lugs (T-v7bxz9): 2 brass M3 x 4 heat-set inserts (the
-    # catalogue insert neck_root used), pressed into the pads from the seat face (SEAT_GAP in front of the U's front face) toward -y
+    # catalogue insert neck_root used), pressed into the pads from the seat face (CLAMP in front of the U's front face) toward -y
     s4_sup_pts = [np.array([s * SEAT_X, SEAT_FACE_Y, SEAT_Z]) for s in (-1.0, 1.0)]
     s4_sup_norms = [np.array([0.0, -1.0, 0.0])] * len(s4_sup_pts)
     # the head skin's front half (head_unit.py, owner M-z2kpw7): 4 brass M2 x 3 heat-set inserts in the side lugs, pressed from the lug's

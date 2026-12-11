@@ -9,9 +9,11 @@ Kit patterns (docs/design/design-kit.md; world frame of the body manifest: +x ri
 
   combined__head_sensor_compute_carrier  the head carrier plate (build_neck_head_connectors.build_stage4, its legacy builder): two seat
         pads on the neck head U's lugs (neck_core_parts.head_u: 2 x ISO 7380-1 M3 from behind through the lugs' pressed 304 sleeves
-        4.5 x 3.1 x 3 into brass M3 x 4 heat-set inserts pressed into the pads from their seat face, SEAT in front of the U); the plate's
+        4.5 x 3.1 x 3 into brass M3 x 4 heat-set inserts pressed into the pads from their seat face, CLAMP 0.02 in front of the U); the plate's
         bottom edge straight at z 420.2 (the tongue down to the retired XM335 cradle is gone, so nothing hangs into the push link's and
         lifter's sweep); 4 side lugs with brass M2 x 3 inserts for the skin's front half.
+  heatsink_nonpreloaded_guard            a U over the compute heatsink (two legs 0.5 off its sides, a bar 0.6 over its top) hung from a tab
+        clamped on the upper fan-bridge screw (pressed 304 sleeve), a native B-rep on the legacy STEP's envelope (build_guard).
   head_skin_front / head_skin_back       the one-piece skin (original_profile_head_skin_v23, motor-refit) with its lower edge shaped
         for the throat (throat_cut), split on y SEAM_Y with SEAM_GAP (kit 2.4: a static split is a plane with a 0.3 mm gap).
         Front half: the face; a boss at each carrier lug (pressed 304 sleeve 3.0 x 2.1, an ISO 7380-1 M2x8 from outside in a well
@@ -51,7 +53,7 @@ FRONT, BACK = "head_skin_front", "head_skin_back"
 # ---------------------------------------------------------------------------------------------- skin split and screws
 SEAM_Y = 5.0            # the neck-axes plane (owner M-z2kpw7)
 SEAM_GAP = 0.3          # kit: static split
-SEAT = 0.1              # seated faces (kit)
+SEAT = 0.02             # screw-clamped faces (boss on lug, tab under boss): fit class seated [0, 0.02]; 0.1 read as clamp-stack gaps
 WALL_MERGE = 0.6        # a boss or tab starts this far inside the skin wall, so it joins it
 SLEEVE_OD, SLEEVE_ID = 3.0, 2.1     # shop M2 sleeve (robot/body/checks/data/shop_sleeves.json)
 BOSS_R = 3.5            # boss round a skin screw: the well (head dk 3.8 + 0.6) keeps 1.3 of wall
@@ -336,7 +338,7 @@ def build_skin():
 # ---------------------------------------------------------------------------------------------- the carrier seat screws
 def seat_plans():
     """The 2 seat screws: ISO 7380-1 M3 heads on the neck head U lugs' rear faces (the sleeves' ends), through the sleeves and the
-    SEAT gap into the carrier pad's brass M3 x 4 insert and its tip bore."""
+    CLAMP gap into the carrier pad's brass M3 x 4 insert and its tip bore."""
     import common as C
     import build_neck_head_connectors as B
     import neck_core_parts as NCP
@@ -349,8 +351,52 @@ def seat_plans():
         hole = dict(hole_id=f"carrier_seat_insert_{i}", thread="M3", opening=np.asarray(c, float), axis_out=np.array([0.0, 1.0, 0.0]),
                     depth_mm=float(ins["length"]) + float(B.SEAT_FLOOR), reference_engagement_mm=float(ins["engagement_x_d"]) * 3.0,
                     terminal_material="brass")
-        out.append(NCP.screw_plan("head_seat", hole, NCP.SEAT + sl, owning_link="head", terminal="brass", group="head_seat", index=i))
+        out.append(NCP.screw_plan("head_seat", hole, NCP.CLAMP + sl, owning_link="head", terminal="brass", group="head_seat", index=i))
     return out
+
+
+# ---------------------------------------------------------------------------------------------- the heatsink guard
+GUARD = "heatsink_nonpreloaded_guard"
+GUARD_SRC = "artifacts/cove50-sensor-integration/original-shell-layout-20261026/parts/heatsink_nonpreloaded_guard.step"
+GUARD_T = 1.3           # leg thickness (x): 2 lines of 0.62 + 0.06; the legacy legs were 1.0 (the extra 0.3 goes outward, the 0.5 gap
+                        # to the heatsink's sides stays)
+GUARD_LEG_L = (-10.04 - GUARD_T, -10.04, 429.29)   # left leg: x0, x1, bottom z (y -4.9 .. back)
+GUARD_LEG_R = (15.46, 15.46 + GUARD_T, 435.8)      # right leg: x0, x1, bottom z (y 1.9 .. back)
+GUARD_Y = (-4.9, 1.9, 6.1, 8.6)           # left leg front, right leg front, bar / tab front (standoff_1's end), back (fan bridge plate)
+GUARD_BAR_Z = (455.7, 457.7)              # bar over the heatsink (its top 455.09: 0.61 gap)
+GUARD_HOLE = (17.665, 474.864)            # the fan-bridge screw (compute_M2p5_CS30_1) axis (x, z), along y
+GUARD_SLEEVE = (4.0, 3.1)                 # shop M3 sleeve on the M2.5 screw (no M2.5 shop size), from the tab's front face to its back
+GUARD_TAB_R = 3.3                         # tab round the sleeve: 2.0 + 1.3 wall
+
+
+def build_guard():
+    """The heatsink guard as a native B-rep (kit: a U over the heatsink hung from a tab on the upper fan-bridge screw), on the legacy STEP's
+    envelope (GUARD_SRC, no script): two legs beside the heatsink (0.5 mm off its sides), a bar 0.6 over its top and the tab clamped
+    between standoff_1 and the fan bridge plate. All back faces lie in the plate's plane (y 8.6), the print's bed (up -y): one island.
+    Every edge rounded (bed edges too: no sharp first-layer corner, no elephant foot on the plate); the tab's clamped hole carries a pressed
+    304 sleeve (owner M-pxbsxq / M-evmrv6 / M-stwfam). Returns (solid, sleeve rows [(a, b, od, id)])."""
+    import neck_core_parts as NCP
+    from design_kit import connector as K
+    yl, yr, yf, yb = GUARD_Y
+    z0, z1 = GUARD_BAR_Z
+    (lx0, lx1, lz), (rx0, rx1, rz) = GUARD_LEG_L, GUARD_LEG_R
+    hx, hz = GUARD_HOLE
+    r = GUARD_TAB_R
+    # the bar runs from the right leg's front (y 1.9) to the plate and on under the whole tab, so the tab stands on it in an L-step and the
+    # right leg is flush with it in front; the left leg runs on in front to y -4.9. Leg bottom corners are left to the 3D rounds; the
+    # concave corners under the bar r 0.6, which keeps the heatsink's top edges 0.5 off (a 1.5 root fillet came within 0.04)
+    bar = NCP.union2d(NCP.rect(lx0, lx1, lz, z1), NCP.rect(lx0, hx + r, z0, z1), NCP.rect(rx0, rx1, rz, z1))
+    bar = K.fillet_2d(bar, 1.0, r_inner=0.6, skip_xy=[(lx0, lz), (lx1, lz), (rx0, rz), (rx1, rz)])
+    tab = K.fillet_2d(NCP.union2d(NCP.rect(hx - r, hx + r, z0 + 1.0, hz), NCP.circle(hx, hz, r)), 1.0, skip_xy=[(hx - r, z0 + 1.0), (hx + r, z0 + 1.0)])
+    back = NCP.fuse(NCP.ext_y(bar, yr, yb), NCP.ext_y(tab, yf, yb))
+    legl = NCP.ext_y(NCP.rect(lx0, lx1, lz, z1), yl, yb)
+    body = NCP.fuse(back, legl)
+    body, _ = NCP.round_all(body, 0.5, 0.75, what=GUARD)
+    od, idd = GUARD_SLEEVE
+    rows = [((hx, yf, hz), (hx, yb, hz), od, idd)]
+    sol = NCP.cut(body, NCP.bore((hx, yf, hz), (hx, yb, hz), od / 2, (0.0, -1.0, 0.0)))
+    sol = NCP.finish(sol, GUARD, rows)
+    return sol, rows
 
 
 # ---------------------------------------------------------------------------------------------- generator output
@@ -445,6 +491,23 @@ def build(out=ART):
                      material=f"{len(slv)} brass knurled heat-set inserts ({', '.join(f'{k} {v}' for k, v in counts.items())}), modelled at their "
                               "holes with the thread's minor diameter as bore",
                      head_unit="common.build_stage_sleeves via head_unit.py build (T-v7bxz9)"))
+    # the heatsink guard (native B-rep in place of the legacy STEP) and its pressed sleeve
+    gsol, grows = build_guard()
+    gstep = PARTS / f"{GUARD}.step"
+    export_step(gsol, str(gstep))
+    gnpz = PARTS / f"{GUARD}.npz"
+    C.save_solid_npz(gsol, gnpz, tol=0.03)
+    z = np.load(gnpz); gm = trimesh.Trimesh(z["vertices"], z["faces"], process=False)
+    recs.append(dict(name=GUARD, native_step=_rel(gstep), native_step_sha256=_sha(gstep), **_facts(gnpz, gm), native_solid_count=1,
+                     native_validity=[bool(gsol.is_valid)], volume_mm3=round(float(gsol.volume), 2),
+                     **BOM_CONFIG.mass_record(GUARD, float(gsol.volume), DEFINITION),
+                     head_unit=f"head_unit.build_guard (T-v7bxz9): native B-rep on the envelope of {GUARD_SRC}"))
+    gsm = _tubes(grows)
+    f = _npz(f"{GUARD}_steel_sleeves", gsm)
+    recs.append(dict(name=f"{GUARD}_steel_sleeves", owning_link="head", role="compression_limit_sleeves", color=COLORS["steel"], **_facts(f, gsm),
+                     mass_kg=round(abs(float(gsm.volume)) * steel / 1000.0, 6), mass_basis=f"mesh volume x {steel * 1e3:g} g/cm3",
+                     material="1 304 sleeve 4.0 x 3.1 x 2.5 (shop)",
+                     sleeves=[dict(od=od, id=idd, length=round(float(np.linalg.norm(np.subtract(b, a))), 3)) for a, b, od, idd in grows], **BASE))
     plans = seat_plans()
     # the skin halves
     front, back, sleeves, inserts, skin_plans, notes = build_skin()
