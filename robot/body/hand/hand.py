@@ -842,13 +842,12 @@ def report(palm, ph, records, case_screws=None):
 
 
 # ---------------------------------------------------------------------------------------------- compose entry
-OLD_HAND = ("palm_lower", "palm_upper", "right_finger", "left_finger", "hand_OEM_case", "hand_OEM_horn", "hand_driven_front_bush",
-            "hand_right_rear_bush", "hand_left_rear_bush", "hand_left_front_bush", "palm_lower_steel_sleeves")
-OLD_JOINTS = ("finger_opening", "right_finger_opening", "left_finger_opening")
+OLD_HAND = ("palm_lower", "palm_upper", "hand_OEM_case", "hand_driven_front_bush", "hand_right_rear_bush", "hand_left_rear_bush",
+            "hand_left_front_bush", "palm_lower_steel_sleeves")   # the geared gripper's remains the assembler still makes (its fingers went 2026-12-11)
 
 
 def add_hand(man):
-    """compose entry `hand` (hand.bom.yaml, stage pelvis-core): the old geared gripper's parts, joints and control out, this
+    """compose entry `hand` (hand.bom.yaml, stage pelvis-core): the old geared gripper's remaining parts out, this
     hand's parts, joints and control in (records.json of the generator `hand`). -> log lines."""
     f = OUT / "records.json"
     if not f.exists():
@@ -857,13 +856,12 @@ def add_hand(man):
         return [msg]
     d = json.loads(f.read_text())
     old = {f"{s}_{n}" for s in "RL" for n in OLD_HAND}
-    oldj = {f"{s}_{n}" for s in "RL" for n in OLD_JOINTS}
     gone = [p["name"] for p in man["parts"] if p["name"] in old]
     man["parts"] = [p for p in man["parts"] if p["name"] not in old and p["name"] not in d["records"]] + \
         [{k: v for k, v in r.items() if k not in ("watertight", "triangles")} for r in d["records"].values()]
-    man["joints"] = [j for j in man["joints"] if j["name"] not in oldj and j["name"] not in {x["name"] for x in d["joints"]}] + d["joints"]
-    man["controls"] = [c for c in man.get("controls", []) if c["name"] not in oldj and c["name"] not in {x["name"] for x in d["controls"]}] + d["controls"]
-    return [f"hand: removed {len(gone)} parts of the geared gripper and its joints, added {len(d['records'])} parts, "
+    man["joints"] = [j for j in man["joints"] if j["name"] not in {x["name"] for x in d["joints"]}] + d["joints"]
+    man["controls"] = [c for c in man.get("controls", []) if c["name"] not in {x["name"] for x in d["controls"]}] + d["controls"]
+    return [f"hand: removed {len(gone)} parts of the geared gripper, added {len(d['records'])} parts, "
             f"{len(d['joints'])} joints and {len(d['controls'])} controls ({f.relative_to(ROOT)})"]
 
 

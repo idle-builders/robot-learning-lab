@@ -10,7 +10,7 @@ beyond a plane move rigidly with it. Shell covers (meshes) stretch the same way 
 
   Arm (both sides, the hanging arm runs along world -z):
     - forearm: plane z = 195 mm (between the elbow-case screws at z >= 217 and the wrist shell mounts at z <= 190),
-      forearm links and both fingers;
+      forearm links (the hand is added later, by robot/body/hand);
     - upper arm: plane z = 270 mm (the single strap of the down-first Stage 3 connector), the upper-arm link and
       everything below it; the upper-arm hard cover (on the shoulder-roll link) stretches at z = 290 mm by the same
       amount, so the gap between the upper-arm and forearm covers stays as designed.
@@ -282,7 +282,7 @@ def arm_ops(man, side):
     J = {j["name"]: j for j in man["joints"]}
     yaw = np.array(J[f"{side}_shoulder_yaw"]["origin_world_mm"], float)
     elbow = np.array(J[f"{side}_elbow"]["origin_world_mm"], float)
-    hand = [f"{side}_forearm", f"{side}_right_finger", f"{side}_left_finger"]
+    hand = [f"{side}_forearm"]
     tip_z = min(p["bounds_mm"][0][2] for p in man["parts"] if p["owning_link"] in hand and p.get("mesh"))
     dx, dy, dz = elbow - yaw
     upper0 = float(np.linalg.norm(elbow - yaw))

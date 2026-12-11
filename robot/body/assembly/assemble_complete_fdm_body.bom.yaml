@@ -30,8 +30,6 @@ generators:
   - artifacts/cove50-fitted-shell/r1-20261027/panels/T02_back.step
   - artifacts/cove50-engineering-competition/hand-radical-20261026/A/twin-crawl-wrist-seats-r1/palm_lower.brep
   - artifacts/cove50-engineering-competition/hand-radical-20261026/A/twin-gear-r0/palm_upper.brep
-  - artifacts/cove50-engineering-competition/hand-radical-20261026/A/twin-crawl-r1/right_finger.brep
-  - artifacts/cove50-engineering-competition/hand-radical-20261026/A/twin-crawl-r1/left_finger.brep
   - artifacts/cove50-engineering-competition/hand-radical-20261026/lead-twin-crawl-r1/cad/assembly.glb
   outputs:
   - artifacts/robot/body/assembly/assembly-parts.json
@@ -70,8 +68,6 @@ generators:
   - artifacts/cove50-fitted-shell/r1-20261027/panels/T02_back.step
   - artifacts/cove50-engineering-competition/hand-radical-20261026/A/twin-crawl-wrist-seats-r1/palm_lower.brep
   - artifacts/cove50-engineering-competition/hand-radical-20261026/A/twin-gear-r0/palm_upper.brep
-  - artifacts/cove50-engineering-competition/hand-radical-20261026/A/twin-crawl-r1/right_finger.brep
-  - artifacts/cove50-engineering-competition/hand-radical-20261026/A/twin-crawl-r1/left_finger.brep
   - artifacts/cove50-engineering-competition/hand-radical-20261026/lead-twin-crawl-r1/cad/assembly.glb
   outputs:
   - artifacts/robot/body/assembly/renders
@@ -1630,22 +1626,6 @@ defects:
   why: the manifest gives these bought M2 hex nuts role body_shell; checks that read the role treat them as covers (the definition declares them
     hardware, spec nut, printed false)
   fix: the builder writes role nominal_hardware (or fastener) for them; until then the checks use the declared kind (design-check tooling session)
-# Joint ranges of the geared hands this builder adds: the single source of these ranges (owner 2026-11-23); see
-# robot/body/bom/bom_config.py. The finger joints are driven by the opening control (driven_by in the manifest).
-joints:
-- match: [R_finger_opening, L_finger_opening]
-  range_deg: [0.0, 45.0]
-  doc: Hand opening control.
-- match: [R_right_finger_opening, L_right_finger_opening]
-  range_deg: [0.0, 45.0]
-  doc: Right finger, driven +1 by the opening control.
-  origin_mm: {R_right_finger_opening: [139.5, 1.0, 141.45], L_right_finger_opening: [-139.5, 1.0, 141.45]}
-  axis: {R_right_finger_opening: [0.0, -1.0, 0.0], L_right_finger_opening: [0.0, 1.0, 0.0]}
-- match: [R_left_finger_opening, L_left_finger_opening]
-  range_deg: [-45.0, 0.0]
-  doc: Left finger, driven -1 by the opening control.
-  origin_mm: {R_left_finger_opening: [121.5, 1.0, 141.45], L_left_finger_opening: [-121.5, 1.0, 141.45]}
-  axis: {R_left_finger_opening: [0.0, -1.0, 0.0], L_left_finger_opening: [0.0, 1.0, 0.0]}
 config:
   PRINTED_MATERIAL:
     value: Bambu PAHT-CF

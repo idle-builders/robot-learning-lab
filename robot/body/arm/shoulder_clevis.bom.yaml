@@ -128,8 +128,8 @@ parts:
           force_N: 14.71
           hand_parts:
           - R_palm_*
-          - R_left_finger
-          - R_right_finger
+          - R_finger_*
+          - R_thumb_*
           stage_link: R_shoulder_pitch_link
           step_deg: 15.0
           directions: 96
@@ -139,8 +139,8 @@ parts:
           force_N: 39.23
           hand_parts:
           - R_palm_*
-          - R_left_finger
-          - R_right_finger
+          - R_finger_*
+          - R_thumb_*
           stage_link: R_shoulder_pitch_link
           step_deg: 15.0
           directions: 96
@@ -150,8 +150,8 @@ parts:
           force_N: 58.84
           hand_parts:
           - R_palm_*
-          - R_left_finger
-          - R_right_finger
+          - R_finger_*
+          - R_thumb_*
           stage_link: R_shoulder_pitch_link
           step_deg: 15.0
           directions: 96
@@ -220,8 +220,8 @@ parts:
               force_N: 14.71
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_shoulder_pitch_link
               step_deg: 15.0
               directions: 96
@@ -230,8 +230,8 @@ parts:
               force_N: 39.23
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_shoulder_pitch_link
               step_deg: 15.0
               directions: 96
@@ -240,8 +240,8 @@ parts:
               force_N: 58.84
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_shoulder_pitch_link
               step_deg: 15.0
               directions: 96
@@ -252,8 +252,8 @@ parts:
               force_N: 14.71
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_shoulder_pitch_link
               step_deg: 15.0
               directions: 96
@@ -263,8 +263,8 @@ parts:
               force_N: 39.23
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_shoulder_pitch_link
               step_deg: 15.0
               directions: 96
@@ -274,8 +274,8 @@ parts:
               force_N: 58.84
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_shoulder_pitch_link
               step_deg: 15.0
               directions: 96
@@ -353,8 +353,8 @@ parts:
               force_N: 58.84
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_shoulder_pitch_link
               step_deg: 15.0
               directions: 96
@@ -491,8 +491,8 @@ parts:
           force_N: 14.71
           hand_parts:
           - L_palm_*
-          - L_left_finger
-          - L_right_finger
+          - L_finger_*
+          - L_thumb_*
           stage_link: L_shoulder_pitch_link
           step_deg: 15.0
           directions: 96
@@ -502,8 +502,8 @@ parts:
           force_N: 39.23
           hand_parts:
           - L_palm_*
-          - L_left_finger
-          - L_right_finger
+          - L_finger_*
+          - L_thumb_*
           stage_link: L_shoulder_pitch_link
           step_deg: 15.0
           directions: 96
@@ -513,8 +513,8 @@ parts:
           force_N: 58.84
           hand_parts:
           - L_palm_*
-          - L_left_finger
-          - L_right_finger
+          - L_finger_*
+          - L_thumb_*
           stage_link: L_shoulder_pitch_link
           step_deg: 15.0
           directions: 96
@@ -570,8 +570,8 @@ parts:
               force_N: 14.71
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_shoulder_pitch_link
               step_deg: 15.0
               directions: 96
@@ -580,8 +580,8 @@ parts:
               force_N: 39.23
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_shoulder_pitch_link
               step_deg: 15.0
               directions: 96
@@ -590,8 +590,8 @@ parts:
               force_N: 58.84
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_shoulder_pitch_link
               step_deg: 15.0
               directions: 96
@@ -602,8 +602,8 @@ parts:
               force_N: 14.71
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_shoulder_pitch_link
               step_deg: 15.0
               directions: 96
@@ -613,8 +613,8 @@ parts:
               force_N: 39.23
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_shoulder_pitch_link
               step_deg: 15.0
               directions: 96
@@ -624,8 +624,8 @@ parts:
               force_N: 58.84
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_shoulder_pitch_link
               step_deg: 15.0
               directions: 96
@@ -703,8 +703,8 @@ parts:
               force_N: 58.84
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_shoulder_pitch_link
               step_deg: 15.0
               directions: 96
@@ -1096,8 +1096,12 @@ assembly:
       - R_shoulder_roll_link
       - R_upper_arm
       - R_forearm
-      - R_right_finger
-      - R_left_finger
+      - R_finger_front_proximal
+      - R_finger_front_distal
+      - R_finger_back_proximal
+      - R_finger_back_distal
+      - R_thumb_proximal
+      - R_thumb_distal
     doc: 'Right arm with hand, built in place on the torso''s shoulder pitch servo: shoulder U, roll / yaw servos, upper arm, elbow, forearm,
       hand. Slice stage 3 with support and explicitly enable a brim for stage 3 and both upper hard-cover halves.
       The lower cover comes early, loose with stage 3.
@@ -1116,8 +1120,12 @@ assembly:
       - L_shoulder_roll_link
       - L_upper_arm
       - L_forearm
-      - L_right_finger
-      - L_left_finger
+      - L_finger_front_proximal
+      - L_finger_front_distal
+      - L_finger_back_proximal
+      - L_finger_back_distal
+      - L_thumb_proximal
+      - L_thumb_distal
       mirror_of: right_arm
     doc: 'Mirror the right-arm instructions in x, including the loose lower-cover motion at shoulder yaw +70 degrees.
       At s021 use the 2 mm ball-end hex key on yaw horn screw 1.'

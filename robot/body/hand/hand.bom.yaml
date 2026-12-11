@@ -1207,8 +1207,8 @@ assembly:
 defects:
 - id: hand-old-gripper-upstream
   parts: [R_palm_paw, L_palm_paw]
-  what: 'The old geared gripper is still generated upstream (assemble_complete_fdm_body.py, ape-proportions move list) and removed only at
-    the last stage by the compose entry `hand`; the upstream upper-arm FEM setups'' hand_envelope.hand_parts (ape-proportions/build.bom.yaml) still name
-    R_left_finger / R_right_finger, and the old finger joints stay declared in assemble_complete_fdm_body.bom.yaml for the assembler
-    (6 joint_not_in_manifest BOM findings until then).'
-  fix: After T-rvhrzk lands, drop the old hand from the assembler and ape-proportions and point hand_parts at R_palm_* + R_finger_* + R_thumb_*.
+  what: 'The old geared gripper''s palms, motor case, bushes and wrist sleeves are still generated upstream (assemble_complete_fdm_body.py) and
+    removed only at the last stage by the compose entry `hand` (OLD_HAND): arm_shell.py shapes the forearm cover''s wrist end from the old
+    palms'' points, and shoulder_clevis.py seats the wrist screws on the old palm_lower. Its fingers, finger joints and their declarations
+    went 2026-12-11; the FEM hand loads, the assembly plan and the arm pose regions name this hand''s fingers and thumb.'
+  fix: Give arm_shell.py and shoulder_clevis.py this hand's palm (or fixed reference points) and drop the old palms from the assembler.
