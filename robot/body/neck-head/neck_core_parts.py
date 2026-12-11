@@ -66,6 +66,8 @@ DEFINITION = "neck-core"
 
 # ---------------------------------------------------------------------------------------------- gaps and rounds
 SEAT = 0.1             # seated faces (arm on horn / idler / case face), per side (kit)
+CLAMP = 0.02           # screw-clamped printed faces that carry the clamp themselves (case pads, the head carrier's seat): fit class
+                       # seated [0, 0.02] (checks/data/fit_classes.json); 0.1 read as a clamp-stack gap in the screws check
 RUN = 1.5              # separate bodies moving against each other (kit 1.5-2)
 THRUST = 0.3           # side faces of a pin joint (the pin locates them; a thrust face, not a sweep)
 SLIDE = 0.2            # the lifter's keyed bore on the column, per side
@@ -100,6 +102,8 @@ TONGUE_BOSS_R = 3.0
 CLIP_T = 1.0           # clip thickness; its top is the inner race's bottom face
 GROOVE_W = 1.05        # groove width (CLIP_T + 0.05): at the lowest lift its root ring stays 1.5 over the post's horn screw heads
 GROOVE_R = 7.9         # groove root radius (seat 8.5)
+CLIP_RELIEF = 0.15     # the lifter's groove ceiling over the clip's top: the inner race alone presses the clip onto the lands (the clip's
+                       # FEM support on the lands and load under the race no longer share its inner top edge)
 CLIP_R_IN, CLIP_R_OUT = 7.95, 9.5   # clip ring: 0.05 round the groove root, out to the inner ring's shoulder (OD ~19.3)
 CLIP_OPEN = 15.0       # chord of the horseshoe's opening: it snaps over the 15.8 mm groove root (0.4 mm per tip)
 CLIP_OPEN_DIR = (1.0, -1.0)   # opening toward the front-right diagonal (lifter frame): three of the four lands carry it
@@ -129,7 +133,7 @@ PRONG_SIDE_WALL = 1.3  # idler prong: wall each side of its slot (x)
 ARM_T = 4.7            # horn arm: sleeve 3.0 (M3x6) over the 1.95 deep pocket of the horn's centre screw head, head 1.65 in its pocket
 ARM_T_IDLER = 4.2      # the idler arm's heads (stack 2.5 + head 1.65) stay 0.15 under its face
 ARM_HUB_R = 10.5       # 7 + 2.25 + 1.25 (2 lines): the torso shells' neck opening sits 0.13 over the concept arm's hub
-ARM_TIP_R = 4.5
+ARM_TIP_R = 4.8         # horn arm tip boss round the pressed pin (4.5 read p99 ratio 1.69-1.71 at the prong side push; 4.8 deepens the beam)
 IDLER_BEAM_R = 7.6     # the idler arm's beam leaves its r 10.5 hub as the hull of an r 7.6 circle and its tip boss (r 3.4, 1.9 mm
 IDLER_TIP_R = 3.4      # round the pressed pin): its lower edge stays 1.5 over the front power carrier's ledge (z 367.5) at the lowest
                        # lift (the r 10.5 / 4.5 hull came within 0.26 mm)
@@ -319,7 +323,7 @@ def round_lines(sol, r, lines, what, axis=2):
 
     def where(p):
         return any(abs(p[o[0]] - u) < 0.05 and abs(p[o[1]] - v) < 0.05 for u, v in lines)
-    out, _ = round_all(sol, r, R_CCV, where=where, what=f"{what} (plan corners r {r})")
+    out, _ = round_all(sol, r, R_CCV, where=where, what=f"{what} (plan corners r {r})", chamfer=None)
     return out
 
 
@@ -354,11 +358,12 @@ def _fork_ok(fn):
     return os.WIFEXITED(st) and os.WEXITSTATUS(st) == 0
 
 
-def round_all(sol, r_cvx=R_CVX, r_ccv=R_CCV, where=None, what="part"):
+def round_all(sol, r_cvx=R_CVX, r_ccv=R_CCV, where=None, what="part", chamfer=0.3):
     """Every sharp edge (kit sharp_edges: faces meeting at more than 20 deg) filleted, convex r_cvx / concave r_ccv: all in one
     OCC call when it builds, else the largest set found greedily; the rest is retried at half and a quarter of the radius. A
     fillet counts only when OCC returns a valid solid whose volume moves less than 2 % (OCC can return a 'valid' solid with a
-    nonsense volume). Returns (solid, edges left sharp)."""
+    nonsense volume). What no fillet takes gets a 45 deg chamfer (`chamfer`, then half of it; 0 / None: none). Returns (solid, edges
+    left sharp)."""
     cur = sol
     v0 = abs(sol.volume)
 
@@ -391,8 +396,91 @@ def round_all(sol, r_cvx=R_CVX, r_ccv=R_CCV, where=None, what="part"):
             cur = nxt if nxt is not None else cur
         print(f"{what}: rounds x{scale}: {len(keep)} of {len(items)} edges", flush=True)
     left = K.sharp_edges(cur, where=where)
+    if left and chamfer:                 # what no fillet takes (edges meeting at a mixed convex / concave vertex): a 45 deg chamfer,
+        def make_c(items):               # which the edges check reads as a bevel, not as a sharp edge
+            sh = _chamfer_edges(cur, items)
+            if sh is None or not sh.is_valid or abs(sh.volume - cur.volume) > 0.02 * v0 or len(sh.solids()) != 1:
+                return None
+            return sh
+        for d in (chamfer, 0.5 * chamfer):
+            es = K.sharp_edges(cur, where=where)
+            if not es:
+                break
+            keep = []
+            for e, _ in es:
+                if _fork_ok(lambda: make_c(keep + [(e, d)])):
+                    keep.append((e, d))
+            if keep:
+                nxt = make_c(keep)
+                cur = nxt if nxt is not None else cur
+            print(f"{what}: chamfers {d:g}: {len(keep)} of {len(es)} edges", flush=True)
+        left = K.sharp_edges(cur, where=where)
     print(f"{what}: {len(left)} sharp edges left, volume {sol.volume:.1f} -> {cur.volume:.1f} mm3", flush=True)
     return cur, left
+
+
+def round_each(sol, r_cvx=R_CVX, r_ccv=R_CCV, where=None, what="part", chamfer=0.3):
+    """round_all for large parts (the head carrier: ~500 sharp edges): every accepted chunk of 8 (else each edge of a refused chunk)
+    is applied at once and the sharp edges are listed again, so each OCC call fillets a few edges on the current solid instead of
+    the whole accepted set again; edges are tracked by their midpoints. Same radii, scales and chamfer fallback. Returns (solid, left)."""
+    cur = sol
+    v0 = abs(sol.volume)
+
+    def ok(sh):
+        return sh is not None and sh.is_valid and abs(sh.volume - cur.volume) <= 0.02 * v0 and len(sh.solids()) == 1
+
+    def key(e):
+        return tuple(np.round(K.edge_mid(e), 2))
+    steps = [("fillet", sc) for sc in (1.0, 0.5, 0.25, 0.12)] + ([("chamfer", chamfer), ("chamfer", 0.5 * chamfer)] if chamfer else [])
+    for kind, sc in steps:
+        tried, n_ok = set(), 0
+        while True:
+            cand = [(e, cv) for e, cv in K.sharp_edges(cur, where=where) if key(e) not in tried]
+            if not cand:
+                break
+            chunk = cand[:8]
+            for e, _ in chunk:
+                tried.add(key(e))
+
+            def make(items):
+                if kind == "fillet":
+                    return K.fillet_edges(cur, [(e, (r_cvx if cv else r_ccv) * sc) for e, cv in items])
+                return _chamfer_edges(cur, [(e, sc) for e, _ in items])
+            if _fork_ok(lambda: make(chunk) if ok(make(chunk)) else None):
+                nxt = make(chunk)
+                if ok(nxt):
+                    cur, n_ok = nxt, n_ok + len(chunk)
+                    continue
+            for it in chunk:
+                if _fork_ok(lambda: make([it]) if ok(make([it])) else None):
+                    nxt = make([it])
+                    if ok(nxt):
+                        cur, n_ok = nxt, n_ok + 1
+                        break           # the solid changed: list the sharp edges again (the rest of this chunk is marked tried
+                                        # only by key, so it comes back as a candidate if it is still sharp)
+            else:
+                continue
+            for e, _ in chunk:          # the chunk's other edges get another chance on the new solid
+                tried.discard(key(e))
+            tried.add(key(it[0]))
+        print(f"{what}: {kind} x{sc:g}: {n_ok} edges", flush=True)
+    left = K.sharp_edges(cur, where=where)
+    print(f"{what}: {len(left)} sharp edges left, volume {sol.volume:.1f} -> {cur.volume:.1f} mm3", flush=True)
+    return cur, left
+
+
+def _chamfer_edges(sh, items):
+    """One OCC chamfer call: items = [(edge, distance)] (equal distances, 45 deg). None when OCC cannot build it."""
+    from build123d import Compound
+    from OCP.BRepFilletAPI import BRepFilletAPI_MakeChamfer
+    mk = BRepFilletAPI_MakeChamfer(sh.wrapped)
+    for e, d in items:
+        mk.Add(float(d), e)
+    mk.Build()
+    if not mk.IsDone():
+        return None
+    out = K.largest(Compound(mk.Shape()))
+    return out if out.is_valid else None
 
 
 # ---------------------------------------------------------------------------------------------- hardware plans
@@ -477,7 +565,7 @@ def lifter(geo):
     up = PRINT_UP["neck_lifter"]
     b = geo["bearing"]
     pin_y, pin_z = geo["ear_y"], geo["pin_z0"]
-    seat = ext_z(circle(ax, ay, b["d"] / 2), L0, L0 + b["B"] + 0.3)
+    seat = ext_z(circle(ax, ay, b["d"] / 2), L0 + CLIP_RELIEF, L0 + b["B"] + 0.3)   # the groove's ceiling stands CLIP_RELIEF over the clip
     shoulder = ext_z(circle(ax, ay, SHOULDER_R), L0 + b["B"], L0 + b["B"] + SHOULDER_H)
     top = L0 + b["B"] + SHOULDER_H
     sl_face = K.fillet_2d(rect(ax - LIFTER_SLEEVE_HALF, ax + LIFTER_SLEEVE_HALF, ay - LIFTER_SLEEVE_HALF, ay + LIFTER_SLEEVE_HALF), 1.5)
@@ -496,9 +584,11 @@ def lifter(geo):
         r = math.hypot(p[0] - ax, p[1] - ay)
         if abs(p[2] - (L0 + b["B"])) < 0.05 and abs(r - b["d"] / 2) < 0.05:
             return True
-        if z_g - 0.05 <= p[2] <= L0 + 0.05 and abs(r - GROOVE_R) < 0.1:
+        if z_g - 0.05 <= p[2] <= L0 + CLIP_RELIEF + 0.05 and abs(r - GROOVE_R) < 0.1:
             return True
-        return z_g + 0.05 < p[2] <= L0 + 0.05 and r > GROOVE_R - 0.05
+        if abs(p[2] - z_g) < 0.08 and r > GROOVE_R - 4.0:   # the groove floor's level (lands' tops under the clip, pocket ceilings):
+            return True                                     # rounds there met at mixed vertices and left 0.005 mm slivers
+        return z_g + 0.05 < p[2] <= L0 + CLIP_RELIEF + 0.05 and r > GROOVE_R - 0.05
     body, _ = round_all(body, R_CVX, R_CCV, where=lambda p: not keep(p), what="neck_lifter")
     key = K.fillet_2d(rect(ax - POST_HALF - SLIDE, ax + POST_HALF + SLIDE, ay - POST_HALF - SLIDE, ay + POST_HALF + SLIDE),
                       POST_CORNER_R + SLIDE)
@@ -689,7 +779,8 @@ def arm(geo, side):
         nub = next(h for h in geo["holes"]["pitch"] if h["member"] == "idler" and h.get("centre"))
         depth = abs(float(nub["opening"][1]) - face) + NUB_CLEAR
         cuts.append(K.cyl(c - a, c + a * depth, NUB_POCKET_R))
-    cuts.append(K.cyl((x_pin, y_in - 1, zp), (x_pin, y_out + 1, zp), PIN_PRESS_R))
+    cuts.append(K.cyl((x_pin, y_in - sgn, zp), (x_pin, y_out + sgn, zp), PIN_PRESS_R))   # through (the idler arm's ran y_in-1..y_out+1:
+                                                                                         # a closed 13.5 mm3 void under a 0.5 mm skin)
     cuts.append(bed_chamfer((x_pin, y_in, zp), a, PIN_PRESS_R))
     sol = cut(body, *cuts)
     sol = finish(sol, f"neck_pitch_arm_{side}", sleeves, up, float(np.asarray(up, float) @ [0.0, y_in, 0.0]))
@@ -740,7 +831,10 @@ def head_u(geo):
         lugs.append(ext_y(union2d(circle(xc, SEAT_Z, SEAT_LUG_R),
                                   rect(min(xc, xr), max(xc, xr), SEAT_Z - SEAT_LUG_R, SEAT_Z + SEAT_LUG_R)), y0, y1))
     body = fuse(body, *lugs)
-    body, _ = round_all(body, 1.5, R_CCV, where=lambda p: abs(abs(p[0] - ax) - xo) < 0.05,
+    # the r 1.5 rounds stay off the lugs' junction with the cheek: there they left 0.003 mm2 faces that OCC tessellates open (the
+    # checks' press / gaps could not read the STEP)
+    body, _ = round_all(body, 1.5, R_CCV, where=lambda p: abs(abs(p[0] - ax) - xo) < 0.05
+                        and not (p[1] < y1 + 0.5 and p[2] > SEAT_Z - SEAT_LUG_R - 0.5),
                         what="neck_head_u (cheek outer faces r 1.5: the bar's bed corners)")
     body, _ = round_all(body, R_CVX, R_CCV, what="neck_head_u")
     sleeves = []
@@ -758,15 +852,15 @@ def head_u(geo):
 
 
 def _case_pads(geo, servo, labels, plate_face, sgn_out, part, up, stack_of, group="case", od=None):
-    """Bosses (MOUNT_PAD_R) on the mount plate down to SEAT off the case face at each hole, the sleeve bores, sleeves and screws.
+    """Bosses (MOUNT_PAD_R) on the mount plate down to CLAMP off the case face at each hole, the sleeve bores, sleeves and screws.
     plate_face: the plate's inner face coordinate along the hole axis."""
     pads, cuts, sleeves, screws = [], [], [], []
     for i, lab in enumerate(labels):
         h = next(q for q in geo["holes"][servo] if q["hole_id"] == lab)
         o, a = np.asarray(h["opening"], float), np.asarray(h["axis_out"], float)
         seat = o + a * h["seat_mm"]
-        if _along(plate_face, seat, a) > SEAT + 0.05:                # the plate stands off the face here: a boss down to it
-            pads.append(K.cyl(seat + a * SEAT, seat + a * (_along(plate_face, seat, a) + 0.5), MOUNT_PAD_R))
+        if _along(plate_face, seat, a) > CLAMP + 0.05:               # the plate stands off the face here: a boss down to it
+            pads.append(K.cyl(seat + a * CLAMP, seat + a * (_along(plate_face, seat, a) + 0.5), MOUNT_PAD_R))
         s, sl = sleeve_on(h, stack_of(h), part, od)
         sleeves += sl
         L = s["length"] * s["pieces"]
@@ -819,7 +913,9 @@ def pitch_mount(geo):
     face_i = float(np.asarray(hole_i["opening"])[1] + np.asarray(hole_i["axis_out"])[1] * hole_i["seat_mm"])
     y_i1 = face_i - SEAT
     I = ext_y(K.fillet_2d(union2d(rect(PITCH_I_X[0], PITCH_I_X[1] + 2.0, *PITCH_I_Z),       # 2 mm past the bar: no corner round at it
-                                  rect(PITCH_I_X[0], PITCH_I_X_LOW, PITCH_I_Z_LOW, PITCH_I_Z[1])), 1.5),
+                                  rect(PITCH_I_X[0], PITCH_I_X_LOW, PITCH_I_Z_LOW, PITCH_I_Z[1])), 1.5,
+                          skip_xy=[(PITCH_I_X[0], PITCH_I_Z_LOW), (PITCH_I_X_LOW, PITCH_I_Z_LOW)]),   # square to the bed: its plan
+                                                                                                         # corners round (round_lines)
               PITCH_I_Y0, y_i1)
     I = round_lines(I, 0.9, [(x, y) for x in (PITCH_I_X[0], PITCH_I_X_LOW) for y in (PITCH_I_Y0, y_i1)], "neck_pitch_mount strip")
     bar = box(*PITCH_BAR_X, PITCH_I_Y0, y_h0 + 1.0, *PITCH_BAR_Z)        # into the H plate 1 mm (its sloped underside stays whole)
@@ -856,7 +952,7 @@ def yaw_mount(geo):
     ty0 = min(y0, min(float(np.asarray(next(q for q in geo["holes"]["yaw"] if q["hole_id"] == l)["opening"])[1]) for l in geo["yaw_top_holes"]) - MOUNT_PAD_R - 0.5)
     ty1 = max(y1, max(float(np.asarray(next(q for q in geo["holes"]["yaw"] if q["hole_id"] == l)["opening"])[1]) for l in geo["yaw_top_holes"]) + MOUNT_PAD_R + 0.5)
     bot_y1 = float(ANCHOR["pad"]["y_from_mm"]) - STATIC        # the bottom arm runs back to STATIC off the chassis pad
-    bot = ext_z(K.fillet_2d(rect(YAW_BOT_X0, YAW_BAR_X[1], y0, bot_y1), 2.0), YAW_BOT_Z0, bot_face - SEAT)
+    bot = ext_z(K.fillet_2d(rect(YAW_BOT_X0, YAW_BAR_X[1], y0, bot_y1), 2.0), YAW_BOT_Z0, bot_face - CLAMP)
     y_f0 = PAD_FACE_Y + SEAT
     y_f1 = y_f0 + REAR_PLATE_T - SEAT
     ty1 = y_f1                                              # the top arm reaches back over the yaw case to the flange
@@ -868,7 +964,7 @@ def yaw_mount(geo):
     flange = ext_y(K.fillet_2d(union2d(rect(YAW_FLANGE_X0, YAW_BAR_X[1], YAW_BOT_Z0, YAW_FLANGE_Z1),
                                        rect(YAW_TOP_X0, YAW_BAR_X[1], YAW_BOT_Z0, YAW_TOP_Z1)), 2.0), y_f0, y_f1)   # up through the top arm
     env = [grown((YAW_TOP_X0, ty0, top_z0), (YAW_BAR_X[1], ty1, YAW_TOP_Z1)),
-           grown((YAW_BOT_X0, y0, YAW_BOT_Z0), (YAW_BAR_X[1], bot_y1, bot_face - SEAT)),
+           grown((YAW_BOT_X0, y0, YAW_BOT_Z0), (YAW_BAR_X[1], bot_y1, bot_face - CLAMP)),
            grown((YAW_BAR_X[0], min(y0, ty0), YAW_BOT_Z0), (YAW_BAR_X[1], y_f1, YAW_TOP_Z1)),
            grown((YAW_FLANGE_X0, y_f0, YAW_BOT_Z0), (YAW_BAR_X[1], y_f1, YAW_FLANGE_Z1), keep_y0=PAD_FACE_Y + 0.02),
            grown((YAW_TOP_X0, y_f0, YAW_BOT_Z0), (YAW_BAR_X[1], y_f1, YAW_TOP_Z1), keep_y0=PAD_FACE_Y + 0.02)]
@@ -877,7 +973,7 @@ def yaw_mount(geo):
                                             group="case_top")
     # bottom: the heads sit in counterbores inside the arm (the chassis deck is under it): the sleeve's shop length
     # 2.0 from the case face (M2x5: 2.5 of the 2.8 mm modelled hole); the chassis pocket takes the head under the arm
-    pads_b, cuts_b, sl_b, sc_b = _case_pads(geo, "yaw", geo["yaw_bottom_holes"], bot_face - SEAT, -1, "neck_yaw_mount", up,
+    pads_b, cuts_b, sl_b, sc_b = _case_pads(geo, "yaw", geo["yaw_bottom_holes"], bot_face - CLAMP, -1, "neck_yaw_mount", up,
                                             lambda h: 2.0, group="case_bottom", od=IDLER_SLEEVE_OD)
     body = fuse(top, bot, bar, flange, *pads_t)
     body = round_lines(body, 1.5, [(y, z) for y in (min(y0, ty0), y_f1) for z in (YAW_BOT_Z0, YAW_TOP_Z1)], "neck_yaw_mount", axis=0)
