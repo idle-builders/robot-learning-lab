@@ -239,8 +239,12 @@
      "R_shoulder_roll_link",
      "R_upper_arm",
      "R_forearm",
-     "R_right_finger",
-     "R_left_finger"
+     "R_finger_front_proximal",
+     "R_finger_front_distal",
+     "R_finger_back_proximal",
+     "R_finger_back_distal",
+     "R_thumb_proximal",
+     "R_thumb_distal"
     ],
     "ends": [
      "R_shoulder_pitch",
@@ -251,10 +255,14 @@
     "combinations": [
      {
       "ends": {
-       "R_right_finger_opening": "hi",
-       "R_left_finger_opening": "lo"
+       "R_finger_front_mcp": "hi",
+       "R_finger_front_pip": "hi",
+       "R_finger_back_mcp": "hi",
+       "R_finger_back_pip": "hi",
+       "R_thumb_mcp": "hi",
+       "R_thumb_ip": "hi"
       },
-      "name": "R_fingers open"
+      "name": "R_hand fist"
      },
      {
       "ends": {
@@ -304,8 +312,12 @@
      "L_shoulder_roll_link",
      "L_upper_arm",
      "L_forearm",
-     "L_right_finger",
-     "L_left_finger"
+     "L_finger_front_proximal",
+     "L_finger_front_distal",
+     "L_finger_back_proximal",
+     "L_finger_back_distal",
+     "L_thumb_proximal",
+     "L_thumb_distal"
     ],
     "ends": [
      "L_shoulder_pitch",
@@ -316,10 +328,14 @@
     "combinations": [
      {
       "ends": {
-       "L_right_finger_opening": "hi",
-       "L_left_finger_opening": "lo"
+       "L_finger_front_mcp": "hi",
+       "L_finger_front_pip": "hi",
+       "L_finger_back_mcp": "hi",
+       "L_finger_back_pip": "hi",
+       "L_thumb_mcp": "hi",
+       "L_thumb_ip": "hi"
       },
-      "name": "L_fingers open"
+      "name": "L_hand fist"
      },
      {
       "ends": {

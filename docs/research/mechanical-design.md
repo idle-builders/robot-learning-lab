@@ -311,6 +311,13 @@ Remaining readings (hand section and forearm, candidate checks):
   Rebuilt and checked: every head sits flat on its sleeve; stage 4 (p99 strength ratio 1.42) and the wrist block (10.4)
   are unchanged; the pockets leave a rim of 0.87-0.98 mm (1.4-1.6 lines) round them, 0.5-1.0 mm deep and off the load path.
   [Waveshare ST3215 mounting FAQ](https://docs.waveshare.com/ST3215_Servo/FAQ)
+- Old gripper and the arm's hand load (2026-12-11). The assembler no longer makes the geared gripper's fingers or their opening
+  joints (6 BOM findings gone); its palms, case and bushes stay as reference geometry for arm_shell.py and shoulder_clevis.py and
+  are removed by the hand's compose entry. The upper-arm FEM setups put the hand tip at the box of the parts they name; with the old
+  fingers gone they had fallen back to the palm bottom (z 104.2) instead of this hand's fingertips (z 75.9), 28 mm short. Pointed at
+  R_finger_* / R_thumb_*, recovery 4 kg x 1.5 g p99 strength ratios (PAHT-CF, right side): shoulder stage 1 1.36 -> 1.26, stage 2
+  8.69 -> 8.47, stage 3 6.42 -> 5.98; stage 4 already used the fingertips and stays 1.42. The arm pose regions now include the
+  fingers and thumb and a fist pose; at the fist the thumb's two segments touch 0.7 mm3 at the end of its declared range.
 - The forearm geometry audit counts one dead-end branch in stage 4's z slabs (174-218 mm): the tine tips, where the case
   screws bring the load in.
 - Stage 4 and the wrist block keep sharp edges where OCC rounding failed or left open fillet loops that gmsh could not
