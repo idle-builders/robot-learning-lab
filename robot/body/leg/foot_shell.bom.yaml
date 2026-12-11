@@ -1,0 +1,281 @@
+# APE0 body definition for robot/body/leg/foot_shell.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
+# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
+# (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
+# Created 2026-12-11: the foot shell, candidate 3 (owner 2026-12-11: "Take C3, fix turn in control"), in place of today's boot
+# (ape-proportions/shells.py, its PA2x8 / M2 washer retention), sole shell and TPU pad (ape-proportions/build.bom.yaml).
+schema: cove50-body-definition/1
+definition: foot-shell
+owner: Ankle / foot (foot redesign, owner 2026-12-08 / 2026-12-11)
+doc: The foot's boot (a toe part and a heel cap) and its TPU sole, one parametric surface on the arm-shell recipe (design kit);
+  the foot plate, the foot-roll ST3215, the ankle coupler, the FSR stacks and the sole bond film stay as they are.
+generators:
+- id: foot-shell
+  command:
+  - .venv/bin/python
+  - -B
+  - robot/body/leg/foot_shell.py
+  - build
+  inputs:
+  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
+  - robot/body/checks/data/materials.json
+  - robot/body/leg/foot_shell.bom.yaml
+  outputs:
+  - artifacts/robot/body/leg/foot-shell/parts
+  - artifacts/robot/body/leg/foot-shell/report.json
+  in_place_edits:
+  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
+  manifest_out: artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
+  notes: Builds the right foot's toe part, heel cap and TPU sole from the roll-flip manifest's foot link (the heel taper is solved
+    from the foot link's parts and the roll horn / shaft / idler swept over the roll range), mirrors them in x for the left foot,
+    and replaces R/L_foot_boot_shell, R/L_foot_boot_heel_shell, their R/L_foot_boot_{toe,heel}_{PA2x8,M2_washer}, R/L_foot_sole_shell
+    and R/L_sensor_pocket_pad_v19 in the manifest (shells.py still writes the old boot upstream, because foot_screws.py takes the
+    plate's boot-boss sites from it). Surface, opening and taper parameters are code constants (STATIONS, CAPS, MOUTH, HEEL_*);
+    `design`, `measure` and `views` are not part of the rebuild.
+  resources:
+    limit_gb: 4
+    timeout_s: 2400
+  after:
+  - shin-cover
+parts:
+- match: R_foot_boot_toe
+  kind: printed
+  line: print:R_foot_boot_toe
+  name: R_foot_boot_toe
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: 'designer 2026-12-11: the body shell material, as the thigh shells and shin covers (one skin, one material;
+      the reasoning in robot/body/leg/thigh_shell.bom.yaml R_thigh_shell_front)'
+    up: +z
+    up_source: 'designer 2026-12-11: the open rim (z 2, the sole top) on the bed, the part''s one flat face; the inner crown and the
+      mouth''s top edge print on support inside. Not compared over the six directions yet.'
+  notes: 'Toe part of the boot (wall 2.1 mm along the normal, static gap 1.5 mm, running clearance 1.5 mm), split from the heel cap
+    by a plane at the opening''s back edge (y 23.43 / 23.73, 0.3 mm seam). Slides on from the toe along +y over the plate''s medial
+    rail. No retention modelled yet (defect foot-shell-retention).'
+  section: Ankle / foot
+- match: L_foot_boot_toe
+  kind: printed
+  line: print:L_foot_boot_toe
+  name: L_foot_boot_toe
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: 'designer 2026-12-11: the body shell material, as the thigh shells and shin covers (one skin, one material;
+      the reasoning in robot/body/leg/thigh_shell.bom.yaml R_thigh_shell_front)'
+    up: +z
+    up_source: 'mirror of R_foot_boot_toe (x mirror keeps +z): the open rim on the bed.'
+  notes: x-mirror of R_foot_boot_toe.
+  section: Ankle / foot
+- match: R_foot_boot_heel
+  kind: printed
+  line: print:R_foot_boot_heel
+  name: R_foot_boot_heel
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: 'designer 2026-12-11: the body shell material, as the thigh shells and shin covers (one skin, one material;
+      the reasoning in robot/body/leg/thigh_shell.bom.yaml R_thigh_shell_front)'
+    up: +z
+    up_source: 'designer 2026-12-11: the open rim (z 2) on the bed, as the toe part. Not compared over the six directions yet.'
+  notes: 'Heel cap of the boot; its medial side tapers from y 12 to the heel tip (candidate 3: inside candidate 2''s outline, outside
+    the foot link''s parts, from y 26 within 0.3 mm of today''s heel or 1 mm of the parts'' need). Slides on from behind along -y. No
+    retention modelled yet (defect foot-shell-retention).'
+  section: Ankle / foot
+- match: L_foot_boot_heel
+  kind: printed
+  line: print:L_foot_boot_heel
+  name: L_foot_boot_heel
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: 'designer 2026-12-11: the body shell material, as the thigh shells and shin covers (one skin, one material;
+      the reasoning in robot/body/leg/thigh_shell.bom.yaml R_thigh_shell_front)'
+    up: +z
+    up_source: 'mirror of R_foot_boot_heel (x mirror keeps +z): the open rim on the bed.'
+  notes: x-mirror of R_foot_boot_heel.
+  section: Ankle / foot
+- match: R_foot_sole_tpu
+  kind: printed
+  line: print:R_foot_sole_tpu
+  name: R_foot_sole_tpu
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu TPU 95A HF
+    material_source: 'designer 2026-12-11: TPU 95A as today''s pad (TPU95A) and the candidate''s design density (1.22 g/cm3); the HF
+      grade has X2D system profiles in Bambu Studio 2.8.2 (0.4 / 0.6 / 0.8 mm nozzles) and a data sheet (checks/data/materials.json)'
+    nozzle_mm: 0.4
+    up: +z
+    up_source: 'designer 2026-12-11: the ground face on the bed (flat, the 0.8 mm edge chamfer is the first layers), the FSR pockets
+      open upward, no support.'
+  joined_to:
+  - part: R_foot_monocoque_combined
+    how: bonded (through the sole bond film R_sole_pad_bond_v19, 3M 467MP, under the plate's outline)
+  notes: 'TPU sole, ground face at z -2 (today''s ground plane), top at z 2 (the plate''s bottom), outline = the boot''s footprint with
+    its medial side at the plate''s edge (x 17.6) and two 6 mm roundings; 0.8 mm chamfer round the ground face; top-open pockets for
+    the three FSR 402 stacks at today''s sites; the bond film recessed 0.05 mm into its top, as today''s pad.'
+  section: Ankle / foot
+- match: L_foot_sole_tpu
+  kind: printed
+  line: print:L_foot_sole_tpu
+  name: L_foot_sole_tpu
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu TPU 95A HF
+    material_source: 'mirror of R_foot_sole_tpu'
+    nozzle_mm: 0.4
+    up: +z
+    up_source: 'mirror of R_foot_sole_tpu (x mirror keeps +z): the ground face on the bed.'
+  joined_to:
+  - part: L_foot_monocoque_combined
+    how: bonded (through the sole bond film L_sole_pad_bond_v19, 3M 467MP, under the plate's outline)
+  notes: x-mirror of R_foot_sole_tpu.
+  section: Ankle / foot
+assembly:
+  steps:
+  - id: right_leg:foot-boot-toe
+    subassembly: right_leg
+    part: R_foot_boot_toe
+    direction: [0.0, 1.0, 0.0]
+    after:
+    - right_leg:p057
+    - right_leg:s038
+    - right_leg:s040
+    - right_leg:s041
+    status: designer
+    notes: 'The toe part goes on first of the foot''s cover, after the foot-roll horn screws (s038), the monocoque case screws (s040,
+      s041) and the FSR stacks: it slides on from the toe along +y, its medial wall over the plate''s inboard rail (x 17.6, z 2-13.8),
+      until its back edge meets the split plane behind the roll servo.'
+  - id: right_leg:foot-boot-heel
+    subassembly: right_leg
+    part: R_foot_boot_heel
+    direction: [0.0, -1.0, 0.0]
+    after:
+    - right_leg:foot-boot-toe
+    status: designer
+    notes: The heel cap slides on from behind along -y and meets the toe part at the 0.3 mm seam behind the opening.
+  - id: right_leg:foot-sole
+    subassembly: right_leg
+    part: R_foot_sole_tpu
+    direction: [0.0, 0.0, 1.0]
+    after:
+    - right_leg:foot-boot-heel
+    status: designer
+    notes: 'The sole goes on last, from below: up onto the plate''s bottom on the bond film (p051), the FSR stacks into its pockets,
+      its top closing the boot''s open rim.'
+  - id: left_leg:foot-boot-toe
+    subassembly: left_leg
+    part: L_foot_boot_toe
+    direction: [0.0, 1.0, 0.0]
+    after:
+    - left_leg:p057
+    - left_leg:s038
+    - left_leg:s040
+    - left_leg:s041
+    status: designer
+    notes: mirror of right_leg:foot-boot-toe (R_ <-> L_, x negated).
+  - id: left_leg:foot-boot-heel
+    subassembly: left_leg
+    part: L_foot_boot_heel
+    direction: [0.0, -1.0, 0.0]
+    after:
+    - left_leg:foot-boot-toe
+    status: designer
+    notes: mirror of right_leg:foot-boot-heel (R_ <-> L_, x negated).
+  - id: left_leg:foot-sole
+    subassembly: left_leg
+    part: L_foot_sole_tpu
+    direction: [0.0, 0.0, 1.0]
+    after:
+    - left_leg:foot-boot-heel
+    status: designer
+    notes: mirror of right_leg:foot-sole (R_ <-> L_, x negated).
+defects:
+- id: foot-shell-mesh-only
+  kind: other
+  parts:
+  - '*_foot_boot_toe'
+  - '*_foot_boot_heel'
+  - '*_foot_sole_tpu'
+  state: 'foot_shell.py builds the boot and sole with mesh booleans (manifold3d) from the parametric surface and writes closed meshes
+    (.stl), no STEP: the checks read the mesh (B-rep audit not run).'
+  fix: Build the same sweep as a B-rep (lofted superellipse sections in build123d / OCC) and cut it with the same analytic opening and
+    split plane (medium), only if a check or a supplier needs B-rep.
+  effort: medium
+- id: foot-shell-retention
+  kind: other
+  parts:
+  - '*_foot_boot_toe'
+  - '*_foot_boot_heel'
+  state: 'No retention is modelled: the toe part and the heel cap are located by the plate''s rail and the sole only and held by nothing.
+    The plate keeps its two boot bosses (toe x 52 z 9.7, heel; dia 1.7 x 6 PA2 pilots, foot_screws.py boot_bosses) from today''s boot.'
+  fix: 'Proposal from the design (foot_shell.py docstring): one PA2x8 per part along its slide direction into those bosses, with a tab /
+    well detail in the wall; then the screws, washers and their assembly steps here and a FEM setup on the tab supports.'
+  effort: small
+- id: foot-shell-split-sliver
+  kind: other
+  parts:
+  - '*_foot_boot_toe'
+  - '*_foot_boot_heel'
+  state: 'The split plane sits at the opening''s back edge (split_of: y = the mouth''s largest y), so where the mouth''s outline runs
+    tangent to the plane the wall ends in a knife edge: toe part 54.5 mm2 of wall under one 0.42 mm line and 7-8 thin features down
+    to 0.01 mm at y 23.4 (x 32, z 30-32); heel cap one 0.002 mm feature at y 23.7 (walls / small_features, 2026-12-11).'
+  fix: 'Owner''s call (the shape is settled): leave it (the sliver prints as a ragged lip or not at all), or move the split plane 0.5-1
+    mm behind the mouth''s back edge so both parts end on a full wall there (a small change to SPLIT / split_of).'
+  effort: small
+study:
+  study_id: ape0-foot-shell
+  title: Foot · boot and TPU sole (candidate 3)
+  workspace: Body
+  scope: {definitions: [foot-shell]}
+  summary: 'The foot''s new cover, candidate 3 (owner 2026-12-11: "Take C3, fix turn in control"): one calm parametric boot in two
+    parts (a toe part that slides on along +y over the plate''s rail and a heel cap from behind) and a TPU sole with the three FSR
+    pockets, in place of the voxel boot, the sole shell and the TPU pad. Candidate 2''s form with the medial heel tapered toward
+    today''s outline.'
+  maturity: 'CAD in the body with the shared checks (candidate set over the library poses, fit, FEM coverage). No retention for the
+    boot parts yet; not printed; the physics model''s foot is not updated.'
+  observation: 'The boot holds the foot link''s parts at its static gap and the coupler and shin covers at its running clearance over the
+    declared ankle ranges; the opening behind the roll servo lets the coupler through. The sole''s contact face is 80.6 x 117.9 mm
+    against today''s plate of 78 x 112.'
+  measurements: 'As built in the body (foot_shell.py measure on the body manifest, with the foot-roll ST3215; candidate 3''s design
+    numbers on the C047 STEPs in brackets): least static gap boot to the foot link''s parts 1.50 mm (1.49), heel cap to the plate at
+    the heel; coupler clearance 1.61 mm over roll -20..+20 (1.60), toe part at roll -20; shin cover clearance 1.59 mm (1.59), front
+    cover at pitch -40 / roll +20 (a stress box beyond the declared pitch +-25); minimum wall 2.02 mm (2.02, nominal 2.1); masses toe
+    part 20.4 g and heel cap 8.2 g (Bambu ABS), sole 42.6 g (42.7; Bambu TPU 95A HF 1.22 g/cm3, less the 0.05 mm bond film recess);
+    sole contact face 80.6 x 117.9 mm (91.6 cm2 outline). Library motions: 57430 frames, none under 1.5 mm, closest 1.78 mm (toe part
+    to coupler, side-shuffle). Checks (run.py): standing overlaps 0 mm3; static gap heel cap to plate 1.489 mm, toe part to the ST3215
+    case 1.703 mm; library-pose clearance worst 1.93 mm (heel cap to coupler, standing); roll sweep contact-free -25..+22.5 deg
+    (declared +-20; first contact toe part x coupler at +25 / -27.5), pitch sweep contact-free -40..+40; assembly: toe part path
+    0.28 mm3 against the plate''s rail 18 mm out and 0.20 mm3 against the ST3215 case 28 mm out (exact), seat 0; heel cap and sole
+    paths free.'
+  limitations: 'Physics (16 worlds, clockwise 30 deg/s turn in place): falls today / C1 / C2 / C3 = 0 / 13 / 13 / 16, the soles meeting at
+    the medial heel corners; the owner gave the turn to the controller (Idle T-ekfqjr). Sole-to-sole margin p5 today / C1 / C2 / C3 =
+    1.3 / 2.6 / 2.1 / 1.9 mm. The boot parts have no retention yet (defect foot-shell-retention); the sole is held by the bond film,
+    whose adhesion on TPU is untested. Mesh only (no STEP).'
+  statements:
+  - date: '2026-12-08'
+    who: owner
+    text: 'Foot shell and bottom need a complete redesign. That currently is basically throw away.'
+    source: robot/body/leg/foot_shell.py
+  - date: '2026-12-11'
+    who: owner
+    text: 'Take C3, fix turn in control'
+    source: T-ekfqjr
+  evidence:
+  - label: The generator (surface, opening, heel taper, sole, build)
+    path: robot/body/leg/foot_shell.py
+  cad:
+    label: Foot with the ankle
+    show_shells: true

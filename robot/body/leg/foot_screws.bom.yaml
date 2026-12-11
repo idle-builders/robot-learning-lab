@@ -75,7 +75,7 @@ parts:
         gap_mm: 2.0
     load:
       contact:
-      - R_sensor_pocket_pad_v19
+      - R_foot_sole_tpu
       gap_mm: 0.5
     load_cases:
       stance_4kg_1g:
@@ -216,7 +216,7 @@ parts:
         gap_mm: 2.0
     load:
       contact:
-      - L_sensor_pocket_pad_v19
+      - L_foot_sole_tpu
       gap_mm: 0.5
     load_cases:
       stance_4kg_1g:
