@@ -1,7 +1,7 @@
 # APE0 body definition for robot/body/neck-head/head_unit.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
 # The head unit (Idle T-v7bxz9): the head carrier seated on the neck head U and the head skin split front / back. head_unit.py builds
-# the carrier through its legacy builder (build_neck_head_connectors.build_stage4, which build_neck_head_connectors.bom.yaml claims), its
-# brass inserts, the two skin halves from motor-refit's one-piece skin, their sleeves and inserts, and the seat and skin screws; the
+# the carrier as a native design-kit B-rep (build_carrier; owner M-rjegqg), its brass inserts, the heatsink guard, the two skin halves
+# from motor-refit's one-piece skin, their sleeves and inserts, and the seat and skin screws; the
 # compose step puts them into the roll-flip manifest in place of the one-piece skin. Owner decisions: M-z2kpw7 (skin split front / back
 # on y 5, face one piece, 4 M2x8 into carrier lugs + 3 M2x6 joining the halves, PAHT-CF), M-pxbsxq / M-d7rbjy (pressed 304 sleeves in
 # clamped printed holes), M-evmrv6 (pressable), M-stwfam (shop sizes), M-kzxmg6 (40 % torque limit design load).
@@ -42,6 +42,137 @@ compose:                           # edits of the manifest composed by roll_flip
   notes: 'the carrier, its insert set and the heatsink guard take the files head_unit.py build wrote; the one-piece skin original_profile_head_skin_v23 leaves,
     the two skin halves, their sleeve / insert sets and the seat and skin screws come in'
 parts:
+- match: combined__head_sensor_compute_carrier
+  kind: printed
+  line: print:combined__head_sensor_compute_carrier
+  name: Head carrier (cameras, compute board, mic on the neck head U)
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    layer_normal_axes:
+    - y
+    up: +y
+    material_alternatives:
+    - Bambu PETG-CF
+    _doc: 'T-v7bxz9: the front on the bed: the 8 camera columns'' tips and the 4 skin lugs'' fronts (y -17.87, their bed edges chamfered
+      0.25 for the elephant foot); the plate''s front 4.97, the seat pads'' fronts 2.85 and the mic wing''s front 3.97 above (support allowed,
+      owner M-gvmyp5). Horizontal insert holes (mic boss, skin lugs) are flat-topped teardrops toward +y, the mic boss''s underside a 45 deg
+      teardrop toward the bed.'
+  notes: 'head_unit.py build_carrier (T-v7bxz9, owner M-rjegqg): a native design-kit B-rep in place of the legacy plate
+    (build_neck_head_connectors.build_stage4, whose single rounding call left 223 sharp free edges), rounded by construction: each piece
+    (the plate with its windows and its lobe to the mic wing, the rib network behind it, the two seat pads, the four skin lugs, the mic
+    wing and its boss) an extrusion of a 2D-rounded outline with its own cap edges rounded 0.4, each union rounding only its new junction
+    (0.6 concave, one OCC call); the camera and compute columns revolved with their root rounds in the profile; bores cut with their
+    entry rounds in their profiles. Same interfaces: seated on the neck head U''s two lugs through two discs (x +-13, r 4, the lug''s
+    circle, from 0.02 in front of the U''s front face y -10.0 to y -15.02), each with a brass M3 x 4 heat-set insert pressed in from the
+    seat face and a 3.4 tip bore through its 1 mm floor; 2 ISO 7380-1 M3x8 from behind. The plate (1.5 mm, y -12.9 .. -11.4): bottom
+    straight at z 420.2 (the push link and the lifter sweep under it), sides x +-44 from z 423, top z 480.3 (the upper compute column''s
+    base on flat plate); 3 ribs 1.25 behind it (a spine between the camera inserts'' press windows, a bottom rib, a middle rib). 8 camera
+    columns (head_holes.column_profile radii, steps at 15 deg, at least 2.9 over the insert) with M2 x 3 inserts from the rear face; 4
+    compute posts (2 plain holes, 2 printed columns behind the plate with the washer counterbore in front); 4 skin lugs (x +-42 .. 46.5 /
+    47.5, z 432 / 451) with brass M2 x 3 inserts for the head skin''s front half (owner M-z2kpw7); the mic wing (1.4 thick on the board''s
+    back) with the insert boss, the locating pin and the port relief.'
+  loadpath_slices:
+    axis: z
+    range_mm:
+    - 417.0
+    - 452.0
+    n_slices: 12
+    set_by: 'builder/opus 2026-11-19: dominant axis and span between the centroids of the FEM support holes and load holes (first reading, not
+      designer-confirmed)'
+  fem:
+    _doc: 'T-v7bxz9: supports on the seat (the pads'' insert bores round the 2 seat screws to the neck head U, and the seat faces within 0.3
+      of the U''s lugs), load on the compute and camera holes as before. Load cases at the neck''s design load (owner M-kzxmg6): the head
+      (0.3 kg) at 3 g with the pitch servo''s torque at its 40 % limit reaching the head (0.67 Nm, neck_core kinematics; the crank force
+      itself runs push link -> crank pin -> U -> cross pin -> post and only the torque the head takes reaches the carrier), chin-down and
+      chin-up, and the yaw servo at 40 % (1.09 Nm) with the head at 3 g sideways. Origin: the head''s centre of mass (-4, -2, 445), as the
+      old setups had it. Brass inserts as collars round their bores. The load sites are the declared compute and camera screws (the mate
+      fallback of before took bores within 2 mm of the open supplier meshes, the seat pads'' among them: 398 mm2 shared with the support).'
+    mesh_h_mm: 1.5
+    origin_mm: [-4.0, -2.0, 445.0]
+    load_cases:
+      pitch_40pct_chin_down_head_3g:
+        wrench_N_Nmm: [0.0, 0.0, -8.83, 670.0, 0.0, 0.0]
+      pitch_40pct_chin_up_head_3g:
+        wrench_N_Nmm: [0.0, 0.0, -8.83, -670.0, 0.0, 0.0]
+      yaw_40pct_head_3g_side:
+        wrench_N_Nmm: [8.83, 0.0, -2.94, 0.0, 0.0, 1088.0]
+    materials:
+    - Bambu PAHT-CF
+    bonded: []
+    regions:
+    - material: Steel 304 sleeve
+      where:
+        bore_collars:
+          of: combined__head_sensor_compute_carrier_steel_sleeves
+          r_extra_mm: 0.85
+          end_extra_mm: 0.35
+    supports:
+      seat:
+      - holes:
+          mate:
+          - neck_head_u
+          gap_mm: 2.0
+          r_min_mm: 1.6
+          r_max_mm: 2.5
+          rim_mm: 2.0
+      - contact:
+        - neck_head_u
+        gap_mm: 0.3
+    load:
+      holes:
+        screws: [compute_M2p5x25_0, compute_M2p5x25_1, compute_M2p5x12_2, compute_M2p5x12_3, B0410_camera_M2x10_0, B0410_camera_M2x10_1,
+          B0410_camera_M2x10_2, B0410_camera_M2x10_3, B0196_camera_M2x10_0, B0196_camera_M2x10_1, B0196_camera_M2x10_2, B0196_camera_M2x10_3]
+        gap_mm: 2.0
+        r_max_mm: 2.0
+        rim_mm: 2.0
+  section: Neck / head
+- match: combined__head_sensor_compute_carrier_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm (knurl OD 3.6, hole 3.2)
+    quantity: 13
+    make_buy: buy
+    spec:
+      kind: insert
+      standard: brass knurled heat-set insert for plastics
+      thread: M2
+      length_mm: 3.0
+      outer_dia_mm: 3.6
+      label: M2 x 3 brass heat-set insert, OD 3.6
+    supplier: unknown
+    part_number: unknown
+    notes: '8 camera posts (pushed from the plate rear face up to the column ledge) + 1 mic post (pushed from the wing boss end up to the
+      floor) + 4 head skin lugs (pushed into each lug''s end face, flush; T-v7bxz9, owner M-z2kpw7), set on the bench before the carrier goes
+      on the neck (T-5bqc3m). Catalogue class CNC Kitchen / Ruthex M2 x 3: knurl OD 3.6 mm,
+      recommended hole 3.2 mm, which the carrier has (head_carrier_posts.json); the STEP models each insert as a tube of the 3.2 mm hole with the
+      M2 minor diameter as bore. Assumption: no supplier data in the repo (hole size from the manufacturers'' published tables); supplier /
+      part number unknown. The compute posts have plain clearance holes (T-5bqc3m K2: the 6 steel rings of the earlier STEP are gone; the
+      name keeps its _steel_sleeves suffix, by which the checks find a part''s sleeves).'
+  - line: insert:M3x4-brass-heat-set
+    name: Brass knurled heat-set insert M3 x 4 mm (hole 4.0)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: insert
+      standard: brass knurled heat-set insert for plastics
+      thread: M3
+      length_mm: 4.0
+      outer_dia_mm: 4.6
+      label: M3 x 4 brass heat-set insert, hole 4.0
+    supplier: unknown
+    part_number: unknown
+    notes: 'The seat (T-v7bxz9): one in each pad, pressed from the seat face (flush with it) up to the 1 mm floor, the carrier alone on the
+      bench; the seat screw''s tension pulls it against the neck head U''s lug. The catalogue insert of the neck anchor and the old cradle
+      tongue (head_carrier_posts.json neck_root.insert; ASSUMPTION as there: no supplier data in the repo).'
+  section: Neck / head
 - match: head_skin_front
   kind: printed
   line: print:head_skin_front
@@ -180,32 +311,25 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3x2.1x2.5
-    name: 304 steel compression sleeve 3 x 2.1 x 2.5 mm (outer x inner x length)
-    quantity: 1
+  - line: sleeve:3x2.1x2
+    name: 304 steel compression sleeve 3 x 2.1 x 2 mm (outer x inner x length)
+    quantity: 3
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 3.0, inner_dia_mm: 2.1, length_mm: 2.5}
+    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 3.0, inner_dia_mm: 2.1, length_mm: 2.0}
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
-    notes: 'the top joining boss (M2x6)'
-  - line: sleeve:3x2.1x3
-    name: 304 steel compression sleeve 3 x 2.1 x 3 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 3.0, inner_dia_mm: 2.1, length_mm: 3.0}
-    supplier: eBay.de (listing 356750362408)
-    part_number: unknown
-    notes: 'the two side joining bosses (M2x6)'
-  - line: sleeve:3x2.1x4.5
-    name: 304 steel compression sleeve 3 x 2.1 x 4.5 mm (outer x inner x length)
+    notes: 'the three joining bosses (M2x6: 2.0 lets its thread fill the back half''s whole M2 x 3 insert)'
+  - line: sleeve:3x2.1x4
+    name: 304 steel compression sleeve 3 x 2.1 x 4 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 3.0, inner_dia_mm: 2.1, length_mm: 4.5}
+    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 3.0, inner_dia_mm: 2.1, length_mm: 4.0}
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
-    notes: 'the four carrier lug bosses (z 432 and 451, M2x8; with the boss 0.02 off the lug all four take 4.5)'
-  notes: 'Pressed from the well floor (the head''s seat) with the front half alone on the bench; the boss face is the counter face. Lengths
-    are the longest shop length that leaves the head 0.1 mm or more under the skin on the axis (head_unit.sleeve_len).'
+    notes: 'the four carrier lug bosses (z 432 and 451, M2x8: 4.0 lets its thread fill the lug''s whole M2 x 3 insert)'
+  notes: 'Pressed from the boss face with the front half alone on the bench; the well floor is the counter face (the lug bosses are r 5.2
+    so skin carries all of it). Lengths are the longest shop length that leaves the head 0.1 mm or more under the skin on the axis and lets
+    the screw''s thread fill the whole insert (head_unit.sleeve_len, LUG_SCREW_L / JOIN_SCREW_L).'
   section: Neck / head
 - match: head_skin_back_steel_sleeves
   kind: hardware

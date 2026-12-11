@@ -7,11 +7,12 @@ M-d7rbjy), every sleeve pressable (M-evmrv6) and a shop size (M-stwfam); design 
 
 Kit patterns (docs/design/design-kit.md; world frame of the body manifest: +x right, -y face side, +z up, mm; neutral pose):
 
-  combined__head_sensor_compute_carrier  the head carrier plate (build_neck_head_connectors.build_stage4, its legacy builder): two seat
-        pads on the neck head U's lugs (neck_core_parts.head_u: 2 x ISO 7380-1 M3 from behind through the lugs' pressed 304 sleeves
-        4.5 x 3.1 x 3 into brass M3 x 4 heat-set inserts pressed into the pads from their seat face, CLAMP 0.02 in front of the U); the plate's
-        bottom edge straight at z 420.2 (the tongue down to the retired XM335 cradle is gone, so nothing hangs into the push link's and
-        lifter's sweep); 4 side lugs with brass M2 x 3 inserts for the skin's front half.
+  combined__head_sensor_compute_carrier  the head carrier, a flat plate (an I from the neck head U to the sensors) built natively and
+        rounded by construction (build_carrier; owner M-rjegqg): two seat pads on the neck head U's lugs (neck_core_parts.head_u: 2 x
+        ISO 7380-1 M3 from behind through the lugs' pressed 304 sleeves 4.5 x 3.1 x 3 into brass M3 x 4 heat-set inserts pressed into the
+        pads from their seat face, CLAMP 0.02 in front of the U); the plate's bottom edge straight at z 420.2 (nothing hangs into the push
+        link's and lifter's sweep); ribs behind; camera and compute columns; 4 side lugs with brass M2 x 3 inserts for the skin's front
+        half; the mic wing.
   heatsink_nonpreloaded_guard            a U over the compute heatsink (two legs 0.5 off its sides, a bar 0.6 over its top) hung from a tab
         clamped on the upper fan-bridge screw (pressed 304 sleeve), a native B-rep on the legacy STEP's envelope (build_guard).
   head_skin_front / head_skin_back       the one-piece skin (original_profile_head_skin_v23, motor-refit) with its lower edge shaped
@@ -56,15 +57,22 @@ SEAM_GAP = 0.3          # kit: static split
 SEAT = 0.02             # screw-clamped faces (boss on lug, tab under boss): fit class seated [0, 0.02]; 0.1 read as clamp-stack gaps
 WALL_MERGE = 0.6        # a boss or tab starts this far inside the skin wall, so it joins it
 SLEEVE_OD, SLEEVE_ID = 3.0, 2.1     # shop M2 sleeve (robot/body/checks/data/shop_sleeves.json)
-BOSS_R = 3.5            # boss round a skin screw: the well (head dk 3.8 + 0.6) keeps 1.3 of wall
+LUG_BOSS_R = 5.2        # boss round a skin screw (lug and joining): its well floor, the press's counter face (a 10 mm disc), has skin or boss
+                        # all round (3.5 left 15-60 % of it open); the joining bosses are cut at the seam
 WELL_CLEAR = 0.3        # radial clearance of the head in its well
 HEAD_SINK = 0.1         # the head's top this far under the skin's outer surface on the axis
-JOIN_OFF = 5.0          # joining screw axis in front of the seam: the boss (BOSS_R) keeps 1.5 to the seam
+JOIN_OFF = 5.0          # joining screw axis in front of the seam
+JOIN_CLIP = 0.6         # a joining boss stops this far short of the seam face (the front half's bed: off the bed outline, which mates the
+                        # back half)
 JOIN_BOSS_H = 2.5       # the front half's joining boss stands this far inside the wall's inner surface
 TAB_R = 3.5             # back half tab half width round the insert (insert hole 3.2: 1.9 of wall)
 TAB_T = 4.5             # tab thickness along the screw: insert 3.0 + tip bore 1.5
 TAB_BACK = 6.0          # the tab runs this far behind the seam into the back wall
+BACK_BED_FLAT = 0.3     # the back half's occiput (its bed) cut flat this deep: a 236 mm2 round contact with the centre of mass 4.1 inside it
+                        # (the skin's own 101 mm2 facet had 12 corners under 100 deg and the centre of mass 1.9 outside); wall 1.65 -> 1.35
 TIP_BORE = 2.4          # M2 clearance for the screw tip past an insert
+LUG_SCREW_L, JOIN_SCREW_L = 8.0, 6.0    # owner M-z2kpw7: M2x8 into the carrier lugs, M2x6 joining the halves; each sleeve is the longest shop
+                                        # length that lets the screw's thread fill the whole M2 x 3 insert (the checks' reference)
 JOINS = (("top", (0.0, 0.0, 1.0), 0.0), ("left", (-1.0, 0.0, 0.0), 444.0), ("right", (1.0, 0.0, 0.0), 444.0))
 #        name, outward direction the site is found along (from the head centre HEAD_C), and its height (z) on the sides
 HEAD_C = np.array([0.0, 0.0, 450.0])
@@ -265,31 +273,33 @@ def build_skin():
     whole, throat_note = throat_cut(skin)
     front = whole ^ halfspace(1, hi=SEAM_Y - SEAM_GAP / 2)
     back = whole ^ halfspace(1, lo=SEAM_Y + SEAM_GAP / 2)
+    back = back ^ halfspace(1, hi=float(skin.bounds[1][1]) - BACK_BED_FLAT)     # the occiput's bed flat
     ins = HH.sleeve("camera")                # catalogue brass M2 x 3 insert, hole 3.2 (the carrier's camera / mic inserts)
     ins_r, ins_len = float(ins["ro"]), float(ins["length"])
     import screw_plan as SPL
     k = SPL.standards()["head_types"]["ISO 7380-1"]["M2"]["k"]
+    pt = float(SPL.standards()["point_mm"])
     dk = SPL.standards()["head_types"]["ISO 7380-1"]["M2"]["dk"]
     well_r = dk / 2 + WELL_CLEAR
     sleeves, inserts, screws, notes = [], [], [], []
-    g = np.arange(-BOSS_R - 0.4, BOSS_R + 0.4 + 1e-6, GRID)
-    S, T = np.meshgrid(g, g, indexing="ij")
+    gl = np.arange(-LUG_BOSS_R - 0.4, LUG_BOSS_R + 0.4 + 1e-6, GRID)
+    SL, TL = np.meshgrid(gl, gl, indexing="ij")
     # front half: the 4 carrier lug bosses (axis along x through the lug's insert)
     adds_f, cuts_f = [], []
     for i, (sgn, zl, xe) in enumerate(C.SKIN_LUGS):
         P, _ = skin_screw_site(skin, np.array([sgn * 90.0, C.SKIN_LUG_Y, zl]), np.array([-sgn, 0.0, 0.0]))
         fr = Frame(P, (-sgn, 0.0, 0.0))
         w_face = (sgn * (xe + SEAT) - P[0]) * (-sgn)                      # the boss's inner face, SEAT outside the lug's end face
-        w_out, w_in = wall_depths(skin, fr, S, T)
+        w_out, w_in = wall_depths(skin, fr, SL, TL)
         w_top = np.where(np.isfinite(w_in), w_in - WALL_MERGE, w_face - 0.5)
-        adds_f.append(heightfield(fr, S, T, np.minimum(w_top, w_face - 0.5), np.full_like(S, w_face)) ^ cyl(fr, BOSS_R, -20, 40))
-        L = sleeve_len(w_face - (k + HEAD_SINK))
+        adds_f.append(heightfield(fr, SL, TL, np.minimum(w_top, w_face - 0.5), np.full_like(SL, w_face)) ^ cyl(fr, LUG_BOSS_R, -20, 40))
+        L = sleeve_len(min(w_face - (k + HEAD_SINK), LUG_SCREW_L - pt - ins_len - SEAT))   # the M2x8's thread fills the insert
         w_floor = w_face - L
         cuts_f += [cyl(fr, well_r, -20.0, w_floor), cyl(fr, SLEEVE_OD / 2, w_floor - 0.01, w_face + 1.0)]
         sleeves.append((fr.world(0, 0, w_floor), fr.world(0, 0, w_face), SLEEVE_OD, SLEEVE_ID))
         depth = ins_len + 1.5                    # the lug's insert and its tip bore (build_stage4 SKIN_TIP_DEPTH)
         screws.append(screw_plan_skin(f"head_skin_lug_#_{i}", "head_skin_lug", "M2", fr.world(0, 0, w_face + SEAT), -fr.a,
-                                      L + SEAT, depth, 2.0))
+                                      L + SEAT, depth, ins_len))
         notes.append(f"lug {i}: x {sgn * xe:+.1f} z {zl:g}: wall {np.nanmin(w_in - w_out):.2f}..{np.nanmax(w_in - w_out):.2f}, "
                      f"sleeve {L:g}, head {w_floor - k:.2f} under the outer surface")
     # the 3 joining screws: front boss JOIN_OFF in front of the seam, back tab under it
@@ -302,27 +312,32 @@ def build_skin():
         start = HEAD_C + np.array([0.0, SEAM_Y - JOIN_OFF - HEAD_C[1], (zj - HEAD_C[2]) if zj else 0.0]) + 90.0 * d
         P, a = skin_screw_site(skin, start, -d)
         fr = Frame(P, a)
-        w_out, w_in = wall_depths(skin, fr, S, T)
+        w_out, w_in = wall_depths(skin, fr, SL, TL)
         w_in0 = float(wall_depths(skin, fr, np.zeros((1, 1)), np.zeros((1, 1)))[1][0, 0])
         w_face = w_in0 + JOIN_BOSS_H
         w_top = np.where(np.isfinite(w_in), w_in - WALL_MERGE, w_face - 0.5)
-        adds_f.append(heightfield(fr, S, T, np.minimum(w_top, w_face - 0.5), np.full_like(S, w_face)) ^ cyl(fr, BOSS_R, -20, 40))
-        L = sleeve_len(w_face - (k + HEAD_SINK))
+        adds_f.append(heightfield(fr, SL, TL, np.minimum(w_top, w_face - 0.5), np.full_like(SL, w_face)) ^ cyl(fr, LUG_BOSS_R, -20, 40)
+                      ^ halfspace(1, hi=SEAM_Y - SEAM_GAP / 2 - JOIN_CLIP))   # as wide as a lug boss (the press's counter face),
+                                                                                   # cut short of the seam face (the bed)
+        L = sleeve_len(min(w_face - (k + HEAD_SINK), JOIN_SCREW_L - pt - ins_len - SEAT))  # the M2x6's thread fills the insert
         w_floor = w_face - L
         cuts_f += [cyl(fr, well_r, -20.0, w_floor), cyl(fr, SLEEVE_OD / 2, w_floor - 0.01, w_face + 1.0)]
         sleeves.append((fr.world(0, 0, w_floor), fr.world(0, 0, w_face), SLEEVE_OD, SLEEVE_ID))
         # the back half's tab: flat face SEAT under the boss in front of the seam, rising into the back wall behind it
         w_t0 = w_face + SEAT
+        # a flat-topped block (face to TAB_T) over the whole stadium, and behind the seam face (cut exactly in its plane, so the two merge
+        # flush: a height field switching there left 0.16 mm steps) a block from inside the back wall down to the tab's bottom
         wo2, wi2 = wall_depths(skin, fr, S2, T2)
-        yw = fr.world(S2, T2, np.where(np.isfinite(wi2), wi2, w_t0))[..., 1]
-        behind = yw > SEAM_Y + SEAM_GAP / 2 + 0.05
-        top = np.where(behind & np.isfinite(wi2), wi2 - WALL_MERGE, w_t0)
-        tab = heightfield(fr, S2, T2, np.minimum(top, w_t0), np.full_like(S2, w_t0 + TAB_T)) ^ prism(fr, stadium_st(TAB_R, JOIN_OFF + TAB_BACK), -20, 40)
+        stad = prism(fr, stadium_st(TAB_R, JOIN_OFF + TAB_BACK), -20, 40)
+        bot = np.full_like(S2, w_t0 + TAB_T)
+        root = np.where(np.isfinite(wi2), np.minimum(wi2 - WALL_MERGE, w_t0), w_t0)
+        tab = ((heightfield(fr, S2, T2, np.full_like(S2, w_t0), bot) ^ stad)
+               + (heightfield(fr, S2, T2, root, bot) ^ stad ^ halfspace(1, lo=SEAM_Y + SEAM_GAP / 2)))
         adds_b.append(tab)
         cuts_b += [cyl(fr, ins_r, w_t0 - 1.0, w_t0 + ins_len), cyl(fr, TIP_BORE / 2, w_t0 + ins_len - 0.2, w_t0 + TAB_T + 1.0)]
         inserts.append((fr.world(0, 0, w_t0), fr.world(0, 0, w_t0 + ins_len), 2 * ins_r, float(HH.thread("M2")["minor_dia"])))
         screws.append(screw_plan_skin(f"head_skin_join_#_{j}", "head_skin_join", "M2", fr.world(0, 0, w_t0), -fr.a, L + SEAT,
-                                      ins_len + TAB_T - ins_len, 2.0))
+                                      TAB_T, ins_len))
         notes.append(f"join {nm}: P {np.round(P, 1).tolist()}, wall {w_in0:.2f}, sleeve {L:g}")
     for x in adds_f:
         front = front + x
@@ -367,8 +382,11 @@ GUARD_BAR_Z = (455.6, 456.9)              # bar over the heatsink (its top 455.0
                                           # screw's driver path (mic_side_M2x6_0 along -x at z 458.28, blade 2.5: from z 457.03)
 GUARD_HOLE = (17.665, 474.864)            # the fan-bridge screw (compute_M2p5_CS30_1) axis (x, z), along y
 GUARD_SLEEVE = (4.0, 3.1)                 # shop M3 sleeve on the M2.5 screw (no M2.5 shop size), from the tab's front face to its back
-GUARD_TAB_R = 3.5                         # tab round the sleeve: 2.0 + 1.5 wall (1.3 read 1.1 past the edge rounds)
-GUARD_LEG_R_END = 0.6                     # plan corners of the legs and the bar (the bed outline's corners; a leg is 1.3 wide)
+GUARD_TAB_R = 3.5                         # tab's sides under the sleeve: 2.0 + 1.5 wall (1.3 read 1.1 past the edge rounds)
+GUARD_TAB_DISC = (5.4, 3.9)               # the tab round the sleeve: a disc r 5.4 cut at x + 3.9 (ROCK4D's components 0.6 off there), so
+                                          # the bed face round the sleeve (the press's counter face, a 10 mm disc) is flat over 92 % of it
+GUARD_LEG_R_END = 0.6                     # plan corners of the bar (the bed outline's corners)
+GUARD_LEG_END_R = 0.45                    # plan corners of a leg's bottom end (1.3 wide: 0.6 left a 0.1 mm edge between them)
 
 
 def build_guard():
@@ -384,19 +402,21 @@ def build_guard():
     (lx0, lx1, lz), (rx0, rx1, rz) = GUARD_LEG_L, GUARD_LEG_R
     hx, hz = GUARD_HOLE
     r = GUARD_TAB_R
+    rd, xd = GUARD_TAB_DISC
     # the bar runs from the right leg's front (y 1.9) to the plate and on under the whole tab, so the tab stands on it in an L-step and the
     # right leg is flush with it in front; the left leg runs on in front to y -4.9. The legs are their own extrusions with plan-rounded
     # bottom ends (bed outline corners); the bar's profile only carries their tops. The concave corners under the bar r 0.6 keep the
     # heatsink's top edges 0.5 off (a 1.5 root fillet came within 0.04). Edges in the bed plane stay sharp (first layer).
     lt = z0 - 1.5
-    bar = NCP.union2d(NCP.rect(lx0, lx1, lt, z1), NCP.rect(lx0, hx + r, z0, z1), NCP.rect(rx0, rx1, lt, z1))
+    bar = NCP.union2d(NCP.rect(lx0, lx1, lt, z1), NCP.rect(lx0, hx + xd, z0, z1), NCP.rect(rx0, rx1, lt, z1))
     # the bar's top-right corner stays square under the tab (the tab's side runs on flush from it; in front of the tab the 3D rounds take it)
-    bar = K.fillet_2d(bar, GUARD_LEG_R_END, r_inner=0.6, skip_xy=[(lx0, lt), (lx1, lt), (rx0, lt), (rx1, lt), (hx + r, z1)])
+    bar = K.fillet_2d(bar, GUARD_LEG_R_END, r_inner=0.6, skip_xy=[(lx0, lt), (lx1, lt), (rx0, lt), (rx1, lt), (hx + xd, z1)])
     zt = z1 - 0.1
-    tab = K.fillet_2d(NCP.union2d(NCP.rect(hx - r, hx + r, zt, hz), NCP.circle(hx, hz, r)), 1.0, skip_xy=[(hx - r, zt), (hx + r, zt)])
+    disc = (NCP.circle(hx, hz, rd) & NCP.rect(hx - rd - 1.0, hx + xd, hz - rd - 1.0, hz + rd + 1.0)).faces()[0]
+    tab = K.fillet_2d(NCP.union2d(NCP.rect(hx - r, hx + xd, zt, hz), disc), 1.0, skip_xy=[(hx - r, zt), (hx + xd, zt)])
     back = NCP.fuse(NCP.ext_y(bar, yr, yb), NCP.ext_y(tab, yf, yb))
-    legl = NCP.ext_y(K.fillet_2d(NCP.rect(lx0, lx1, lz, z1), GUARD_LEG_R_END), yl, yb)
-    legr = NCP.ext_y(K.fillet_2d(NCP.rect(rx0, rx1, rz, z1), GUARD_LEG_R_END), yr, yb)
+    legl = NCP.ext_y(K.fillet_2d(NCP.rect(lx0, lx1, lz, z1), GUARD_LEG_END_R), yl, yb)
+    legr = NCP.ext_y(K.fillet_2d(NCP.rect(rx0, rx1, rz, z1), GUARD_LEG_END_R), yr, yb)
     body = NCP.fuse(back, legl, legr)
     body, _ = NCP.round_all(body, 0.5, 0.75, where=lambda p: p[1] < yb - 0.6, what=GUARD)
     od, idd = GUARD_SLEEVE
@@ -405,6 +425,326 @@ def build_guard():
                   NCP.bed_chamfer((hx, yb, hz), (0.0, -1.0, 0.0), od / 2))       # the bore's entry in the bed face (elephant foot)
     sol = NCP.finish(sol, GUARD, rows, (0.0, -1.0, 0.0), -yb)
     return sol, rows
+
+
+# ---------------------------------------------------------------------------------------------- the head carrier
+# Kit pattern (docs/design/design-kit.md section 3, "rounding by construction"): a flat plate (an I from the neck head U's two lugs to
+# the head's sensors) built from a few simple pieces, each an extrusion of a 2D-rounded outline or a revolved 2D-rounded profile with its
+# own free edges rounded before it meets the next piece; each union rounds only its new junction (one OCC call); columns and bores carry
+# their root and entry rounds in their profiles. Interfaces as before (common.stage_interface_specs, head_holes.py): seat inserts on the
+# neck head U, camera columns + inserts, compute holes and printed columns, skin lugs + inserts, the mic wing with its boss, pin and port.
+# Print up +y: the front on the bed (the camera columns' tips and the skin lugs' fronts).
+CARRIER_OUTLINE = ((41.0, 420.2), (44.0, 423.0), (44.0, 476.0), (41.0, 480.3),
+                   (-41.0, 480.3), (-44.0, 476.0), (-44.0, 423.0), (-41.0, 420.2))
+# the plate's outline (x, z): its bottom straight at z 420.2 (the push link and the lifter sweep under it); the sides x +-44 from z 423
+# (the plain compute posts at x -40.3 keep 3.7 to the side and 4.6 to the lower corner's slant); the top z 480.3 (the upper compute
+# column's base r 4 and its root round keep 0.4 of flat plate under them; ROCK4D, up to z 481.1, is behind the plate)
+PLATE_R, PLATE_R_IN = 2.0, 1.5          # plan corners of the plate (convex; concave: the lobe to the mic wing, its round 1.3 short of the wing)
+WINDOWS = ((-21.0, 433.0, 15.0, 8.0), (-21.0, 456.0, 18.0, 16.0), (21.0, 458.0, 16.0, 16.0), (27.5, 433.0, 11.0, 9.5))
+WINDOW_R = 2.0                          # lightening windows (centre x, z, width, height) and their plan corners
+RIBS = ((-3.5, 2.0, 424.3, 476.0),      # spine (x -3.5 .. 2.0; notched at the camera inserts' press windows), up to 4.3 under the top
+        (-20.0, 10.0, 424.3, 427.0),    # bottom rib: 1.8 over the seat discs, 2.0 under the lower-left window
+        (-31.0, 29.0, 440.3, 444.7),    # cross rib between the windows (in pieces between the press windows)
+        (-10.0, 11.5, 455.0, 458.0),    # middle rib, between the large windows
+        (-31.0, 2.0, 469.4, 473.6))     # top rib, left of the spine (the upper compute column's base is right of it)
+RIB_Y = 1.25                            # rib height behind the plate (to y -10.15: ROCK4D's components start at -9.86)
+RIB_R = 1.0                             # plan corners of the rib network
+R_EDGE = 0.4                            # convex 3D rounds (kit r_outer ~0.4)
+R_ROOT = 0.6                            # concave junction rounds (kit r_inner ~0.75; 0.6 where a 1.25 rib meets the plate)
+BURY = 0.5                              # a piece starts this far inside the one it joins
+COL_FLARE = 0.6                         # root round of a camera column on the plate face, in its revolved profile
+BASE_FLARE = 0.4                        # root round of a compute column's base on the rear face (0.3 off the seat disc's root round)
+PAD_EAR = 1.4                           # the plate's ear round a seat insert reaches this far past the seat discs (their junction rounds on
+                                        # flat plate)
+SEAT_BAR_Z = (421.4, 425.0, 434.0)      # the seat bar between the pads in front of the plate: 1.2 over the plate's bottom, full width
+                                        # (x +-13) to z 425 (the front compute counterbore at x 17.7), x +-SEAT_BAR_X2 on to z 434
+SEAT_BAR_X2 = 11.0                      # (the lower-left window from x -13.5, the cameras' columns from z 437)
+SEAT_BAR_FRONT = -16.0                  # the bar's front face, 3.1 in front of the plate
+COL_TIP_CHAMFER = 0.25                  # 45 deg chamfer on the bed edges (camera columns' tips, skin lugs' fronts): within the first layer
+COL_SLOPE = math.tan(math.radians(15.0))   # a column's radius steps run at 15 deg to its axis (a soft kink, not a sharp edge)
+CAM_INSERT_WALL = 1.3                   # camera column radius >= insert hole + this over the insert's length (2 lines + 0.06)
+LUG_X0 = 41.0                           # skin lugs start 1.0 outside the camera boards (x +-40), 1.3 behind the lower lugs' tip bores
+LUG_TIP = 1.2                           # tip bore past a lug insert (the M2x8's tip stands 0.98 past the insert)
+LUG_R = 1.2                             # plan corners of a skin lug
+LUG_REAR = 0.5                          # a lug runs this far behind the plate's rear face (its walls cross the plate: no flush faces)
+WING_T = 1.4                            # mic wing thickness (x 46.8 .. 48.2, where the head skin closes in over it)
+WING_FRONT = None                       # the wing's front: on the bed with the camera columns' tips (a wing front in the air was a floating
+                                        # ceiling with a one-layer first slice)
+WING_BACK = 7.0                         # the wing's back edge: 1.4 behind the mic boss
+WING_LOW = (456.8, 453.0, -8.0)         # the wing's bottom z in front (0.6 over the skin's upper lug boss as the front half slides on),
+                                        # behind (under the mic boss), and the y of the step between
+WING_TOP = (464.6, 471.6, -7.8, -2.0)   # its top in front (its bed face 1.4 x 7.8: one island over 10 mm2) and behind, and the slant's ends (y)
+LOBE_Z = (457.9, 462.3)                 # the plate's lobe out to the wing (in the plate's slab, buried 0.7 into the wing)
+PORT_R = 0.4                            # entry round of the port relief on the wing's outer face
+
+
+def _cap_edges(sol, axis, vals):
+    return [e for e in sol.edges() if any(abs(e.center().to_tuple()[axis] - v) < 1e-4 and e.bounding_box().size.to_tuple()[axis] < 1e-4
+                                          for v in vals)]
+
+
+def _round_caps(sol, axis, vals, r, what, chamfer=False):
+    """Every edge of sol lying in one of the planes (coordinate `axis`) = vals rounded r (or chamfered r) in one OCC call."""
+    from design_kit import connector as K
+    import neck_core_parts as NCP
+    es = _cap_edges(sol, axis, vals)
+    out = NCP._chamfer_edges(sol, [(e.wrapped, r) for e in es]) if chamfer else K.fillet_edges(sol, [(e.wrapped, r) for e in es])
+    if out is None:
+        raise RuntimeError(f"{what}: {'chamfering' if chamfer else 'rounding'} {len(es)} cap edges at {'xyz'[axis]} {vals} by {r} failed")
+    return out
+
+
+def _yprism(face, y0, y1, r0=R_EDGE, r1=R_EDGE, what="piece", chamfer0=None):
+    """A 2D-rounded outline (x, z) extruded across y0 .. y1, its caps' edges rounded r0 / r1 (None: sharp; chamfer0: a 45 deg chamfer
+    on the y0 cap instead)."""
+    import common as C
+    sol = C.extrude_xy_to_y(face, y0, y1)
+    if chamfer0:
+        sol = _round_caps(sol, 1, [y0], chamfer0, what, chamfer=True)
+    elif r0:
+        sol = _round_caps(sol, 1, [y0], r0, what)
+    if r1:
+        sol = _round_caps(sol, 1, [y1], r1, what)
+    return sol
+
+
+def _junction(sol, parts, tol=1e-3):
+    """Sharp edges (kit sharp_edges: faces at more than 20 deg) of sol lying on the boundary of every one of `parts`: a union's seam."""
+    from build123d import Vertex
+    from design_kit import connector as K
+    from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+    out = []
+    for e, cv in K.sharp_edges(sol):
+        v = Vertex(*map(float, K.edge_mid(e)))
+        if all(BRepExtrema_DistShapeShape(v.wrapped, p.wrapped).Value() < tol for p in parts):
+            out.append((e, cv))
+    return out
+
+
+def _fuse_round(a, b, what, r=R_ROOT):
+    """a + b with its new junction edges rounded r (concave) / R_EDGE (convex) in one OCC call; raises when OCC cannot build it (the
+    construction changes then, the part is never left sharp)."""
+    from design_kit import connector as K
+    import neck_core_parts as NCP
+    u = NCP.fuse(a, b)
+    es = _junction(u, [a, b])
+    if not es:
+        return u
+    out = K.fillet_edges(u, [(e, R_EDGE if cv else r) for e, cv in es])
+    if out is None or len(out.solids()) != 1:
+        raise RuntimeError(f"{what}: junction rounds on {len(es)} edges ({sum(cv for _, cv in es)} convex) failed")
+    return out
+
+
+def _rev_y(c, prof, rounds):
+    """Solid of revolution about the line through (x, z) of c along +y: prof = closed polygon of (radius, y), vertex i rounded."""
+    from design_kit import connector as K
+    return K.revolved((float(c[0]), 0.0, float(c[2])), (0.0, 1.0, 0.0), prof, rounds, ref=(1.0, 0.0, 0.0))
+
+
+def _camera_column(c, bands, y_tip, y_plate, r_min, y_ins):
+    """A camera column revolved about its insert axis, from its tip in the bed (y_tip, chamfered) to the plate's front face (y_plate,
+    root round COL_FLARE in the profile). bands = [(y0, y1, r)] from head_holes.column_profile (the radius that keeps the board's
+    components clear); each radius step runs at COL_SLOPE; over the insert (from y_ins) the radius is at least r_min.
+    Returns (solid, base radius)."""
+    pts = []
+    r_prev = None
+    for y0, y1, r_band in bands:
+        raised = float(y1) > y_ins + 1e-6 and float(r_band) < r_min
+        r = r_min if raised else float(r_band)
+        if r_prev is None:
+            pts += [(r - COL_TIP_CHAMFER, y_tip), (r, y_tip + COL_TIP_CHAMFER)]
+        elif abs(r - r_prev) > 1e-3:
+            if r > r_prev:                  # widening toward the plate: the slope starts where the narrower band ends
+                ys = max(float(y0), pts[-1][1] + 0.05)
+                if raised and float(y0) > y_ins - (r - r_prev) / COL_SLOPE:
+                    ys = max(pts[-1][1] + 0.05, y_ins - (r - r_prev) / COL_SLOPE)    # reach r_min by the insert's front end
+                if ys + (r - r_prev) / COL_SLOPE > y_plate - COL_FLARE - 0.1:      # no room before the root round: stay narrower
+                    continue
+                pts += [(r_prev, ys), (r, ys + (r - r_prev) / COL_SLOPE)]
+            else:                           # narrowing toward the plate: the slope ends where the wider band ends
+                ye = float(y0)
+                pts += [(r_prev, ye - (r_prev - r) / COL_SLOPE), (r, ye)]
+        r_prev = r
+    prof = ([(0.0, y_tip)] + pts + [(r_prev, y_plate), (r_prev + COL_FLARE + 0.05, y_plate), (r_prev + COL_FLARE + 0.05, y_plate + BURY),
+                                    (0.0, y_plate + BURY)])
+    return _rev_y(c, prof, {len(prof) - 4: COL_FLARE}), r_prev, prof
+
+
+def _cutter_y(c, segs, entry=None):
+    """A bore along y at (x, z) of c: segs = [(y0, y1, r)] fused; entry = (y_face, r_round, sense): a round on the bore's rim in the
+    face at y_face, built in a revolved profile (sense -1: the face looks toward -y, +1 toward +y)."""
+    from design_kit import connector as K
+    import neck_core_parts as NCP
+    parts = [K.cyl((c[0], min(y0, y1), c[2]), (c[0], max(y0, y1), c[2]), r) for y0, y1, r in segs]
+    if entry is not None:
+        yf, rr, s = entry
+        r0 = [r for y0, y1, r in segs if min(y0, y1) - 1e-6 <= yf <= max(y0, y1) + 1e-6][0]
+        # (radius, y): the bore wall from inside the part to the face, out along the face, back through the air side
+        prof = [(0.0, yf - s * 2.0), (r0, yf - s * 2.0), (r0, yf), (r0 + rr + 1.0, yf), (r0 + rr + 1.0, yf + s * 1.0), (0.0, yf + s * 1.0)]
+        parts.append(_rev_y(c, prof, {2: rr}))
+    return NCP.fuse(*parts) if len(parts) > 1 else parts[0]
+
+
+def build_carrier():
+    """The head carrier as a native B-rep (kit: rounding by construction). Returns (solid, notes)."""
+    import time
+    import common as C
+    import head_holes as HH
+    import neck_core_parts as NCP
+    from design_kit import connector as K
+    import build_neck_head_connectors as B
+    t0 = time.time()
+    specs = C.stage_interface_specs()["stage4_head_sensor_compute_carrier"]
+    yf, yr = (float(v) for v in HH.plate_faces())
+    notes = []
+    up = np.array([0.0, 1.0, 0.0])
+    gl, gm, seat, sk, cam = specs["load"], specs["mic"], specs["support"], specs["skin"], specs["camera"]
+    gc = gl["column"]
+    # 1. the plate: the outline, an ear where a compute column's base would leave the plate, the lobe out to the mic wing; the windows;
+    # both faces' edges rounded
+    ears = []
+    for post in gl["posts"]:
+        if post["kind"] != "column":
+            continue
+        cx, cz = float(post["centre"][0]), float(post["centre"][2])
+        need = float(gc["base_ro"]) + BASE_FLARE + R_EDGE + 0.3
+        if cz + need > CARRIER_OUTLINE[3][1] or cz - need < CARRIER_OUTLINE[0][1]:
+            ears.append(NCP.circle(cx, cz, need))
+    for c in seat["centres"]:
+        ears.append(NCP.circle(float(c[0]), float(c[2]), float(NCP.SEAT_LUG_R) + PAD_EAR))
+    xf = float(gm["wing_face"])
+    xt = xf + WING_T
+    lobe = NCP.rect(CARRIER_OUTLINE[1][0] - 1.0, xf + 0.7, LOBE_Z[0], LOBE_Z[1])
+    prof = K.fillet_2d(NCP.union2d(NCP.poly(*CARRIER_OUTLINE), lobe, *ears), PLATE_R, r_inner=PLATE_R_IN,
+                       skip_xy=[(xf + 0.7, LOBE_Z[0]), (xf + 0.7, LOBE_Z[1])])      # the lobe's end is buried in the wing: square
+    for x, z, w, h in WINDOWS:
+        prof = (prof - K.fillet_2d(NCP.rect(x - w / 2, x + w / 2, z - h / 2, z + h / 2), WINDOW_R)).faces()[0]
+    sol = _yprism(prof, yf, yr, R_EDGE, R_EDGE, what="carrier plate")
+    notes.append(f"plate y {yf:g} .. {yr:g}: {len(ears) - len(seat['centres'])} ear(s) for the compute columns, 2 round the seat inserts, "
+                 f"lobe to the mic wing z {LOBE_Z}")
+    # 2. the ribs behind the plate: the rectangles' union less the camera inserts' press windows (the heated tip's path), each connected
+    # piece one 2D-rounded outline extruded from inside the plate
+    pc = float(cam["press_clear_mm"])
+    import build123d as bd
+    with bd.BuildSketch() as rsk:
+        for r in RIBS:
+            bd.add(NCP.rect(*r))
+        for c in cam["centres"]:
+            bd.add(NCP.rect(float(c[0]) - pc, float(c[0]) + pc, float(c[2]) - pc, float(c[2]) + pc), mode=bd.Mode.SUBTRACT)
+    pieces = sorted(rsk.sketch.faces(), key=lambda f: -f.area)
+    for k, f in enumerate(pieces):
+        rib = _yprism(K.fillet_2d(f, RIB_R, r_inner=RIB_R), yr - BURY, yr + RIB_Y, None, R_EDGE, what="carrier rib")
+        sol = _fuse_round(sol, rib, f"carrier rib {k}")
+    notes.append(f"ribs: {len(pieces)} pieces, {sum(f.area for f in pieces):.0f} mm2")
+    # 3. the seat: the plate carries an ear round each seat insert (PAD_EAR); in front of the plate a bar joins the two pads' fronts
+    # (the discs round the inserts and a bar between them over the plate's bottom, SEAT_BAR_Z) from the insert's floor; behind it a disc
+    # round each insert (the U lug's circle) to the seat face (CLAMP in front of the U). Every junction lies on the plate's flat faces.
+    y_seat = float(seat["centres"][0][1])
+    ins_len = float(seat["sleeve_len"])
+    y_pad0 = y_seat - ins_len - float(B.SEAT_FLOOR)
+    r_pad = float(NCP.SEAT_LUG_R)
+    cs = [(float(c[0]), float(c[2])) for c in seat["centres"]]
+    xa = max(abs(x) for x, _ in cs)
+    front = NCP.union2d(*[NCP.circle(x, z, r_pad) for x, z in cs], NCP.rect(-xa, xa, SEAT_BAR_Z[0], SEAT_BAR_Z[1]),
+                        NCP.rect(-SEAT_BAR_X2, SEAT_BAR_X2, SEAT_BAR_Z[0], SEAT_BAR_Z[2]))
+    front = K.fillet_2d(front, 1.5, r_inner=1.5)
+    sol = _fuse_round(sol, _yprism(front, SEAT_BAR_FRONT, yf + BURY, R_EDGE, None, what="seat bar"), "seat bar (front)")
+    for x, z in cs:
+        sol = _fuse_round(sol, _yprism(NCP.circle(x, z, r_pad), yr - BURY, y_seat, None, R_EDGE, what="seat pad"), f"seat pad x {x:+g}")
+    notes.append(f"seat: bar in front y {SEAT_BAR_FRONT:g} .. {yf:g} (z {SEAT_BAR_Z}), discs behind to the seat face y {y_seat:g} (r {r_pad:g}), "
+                 f"plate ears r {r_pad + PAD_EAR:g}")
+    # 4. the skin lugs: blocks along y from the bed (the camera columns' tips) to LUG_REAR behind the plate, their bed edges chamfered
+    y_bed = float(HH.column_profile()[0]["segments"][0][1])
+    hy, hz = C.SKIN_LUG_HALF
+    for sgn, zl, xe in C.SKIN_LUGS:
+        x0, x1 = sorted((sgn * LUG_X0, sgn * xe))
+        face = K.fillet_2d(NCP.rect(x0, x1, zl - hz, zl + hz), LUG_R)
+        sol = _fuse_round(sol, _yprism(face, y_bed, yr + LUG_REAR, None, R_EDGE, what="skin lug", chamfer0=COL_TIP_CHAMFER),
+                          f"skin lug x {sgn * xe:+g} z {zl:g}")
+    # 5. the mic wing: its (y, z) outline extruded across x (the board's back face rests on its inner face), the plate's lobe buried in it
+    zl0, zl1, yl = WING_LOW
+    zt0, zt1, ys0, ys1 = WING_TOP
+    yw = y_bed if WING_FRONT is None else WING_FRONT
+    wing = NCP.poly((yw, zl0), (yl - 1.0, zl0), (yl + 1.0, zl1), (WING_BACK, zl1), (WING_BACK, zt1), (ys1, zt1), (ys0, zt0), (yw, zt0))
+    wing = K.fillet_2d(wing, 1.2, r_inner=1.6, skip_xy=[(yw, zl0), (yw, zt0)])      # square on the bed
+    w = C.extrude_xy_to_x(wing, xf, xt)
+    es = [e for e in _cap_edges(w, 0, [xf, xt]) if e.center().Y > yw + 1e-3]       # the bed face's edges stay sharp (first layer)
+    w = K.fillet_edges(w, [(e.wrapped, R_EDGE) for e in es])
+    if w is None:
+        raise RuntimeError("mic wing: cap rounds failed")
+    sol = _fuse_round(sol, w, "mic wing")
+    # the boss on the wing's skin side: a horizontal teardrop (its underside 45 deg toward the bed, -y) from inside the wing to the insert's
+    # end, its end face (the insert's press face) rounded at its rim
+    c_mic = np.asarray(gm["centres"][0], float)
+    boss_end = float(gm["sleeve_starts"][0]) + float(gm["sleeve_lens"][0])
+    ro = float(gm["boss"]["ro"])
+    td = K.teardrop(float(c_mic[1]), float(c_mic[2]), ro, up=(-1.0, 0.0), top=ro * 1.01, tip_r=1.0)
+    boss = _round_caps(C.extrude_xy_to_x(td, xt - BURY, boss_end), 0, [boss_end], R_EDGE, "mic boss")
+    sol = _fuse_round(sol, boss, "mic boss")
+    # the locating pin into the board's second hole (sharp: inside the board's hole, on the board's face)
+    pin = gm["pin"]
+    py, pz = float(pin["centre"][1]), float(pin["centre"][2])
+    sol = NCP.fuse(sol, K.cyl((xf + BURY, py, pz), (xf - float(pin["length"]), py, pz), float(pin["dia"]) / 2.0))
+    print(f"carrier: pieces joined in {time.time() - t0:.0f} s", flush=True)
+    # 6. the camera columns (revolved, root round in the profile) and 7. the compute columns behind the plate
+    sl = HH.sleeve("camera")
+    cam_rmin = float(sl["ro"]) + CAM_INSERT_WALL
+    for k, p in enumerate(HH.column_profile()):
+        c = np.asarray(p["centre"], float)
+        col, rb, _ = _camera_column(c, p["bands"], y_bed, yf, cam_rmin, float(cam["sleeve_starts"][k]))
+        sol = NCP.fuse(sol, col)
+        notes.append(f"camera column {k}: bands {[(round(a, 2), round(b, 2), r) for a, b, r in p['bands']]}, base r {rb:.2f}")
+    for post in gl["posts"]:
+        if post["kind"] != "column":
+            continue
+        c = np.asarray(post["centre"], float)
+        ro_c, rb = float(gc["ro"]), float(gc["base_ro"])
+        y_base = max(yr, float(post["floor"])) + float(gc["base_above_floor_mm"])
+        top = float(post["column_top"])
+        prof = [(0.0, yr - BURY), (rb + BASE_FLARE + 0.05, yr - BURY), (rb + BASE_FLARE + 0.05, yr), (rb, yr), (rb, y_base),
+                (ro_c, y_base + (rb - ro_c)), (ro_c, top), (0.0, top)]
+        sol = NCP.fuse(sol, _rev_y(c, prof, {3: BASE_FLARE, 4: 0.5, 5: 0.5}))
+    print(f"carrier: columns in {time.time() - t0:.0f} s", flush=True)
+    # 8. the holes: compute (plain through holes; the column posts' washer counterbore with an entry round on the front face), seat
+    # inserts and their tip bores (the exit on the pad's front rounded), camera inserts from the rear face and their bores through the
+    # columns, skin lug inserts (teardrops toward +y) with round tip bores, the mic insert (teardrop) and its bore, the port relief
+    cuts = []
+    rh = float(gl["sleeve_ro"])
+    for post, cpt in zip(gl["posts"], gl["centres"]):
+        c = np.asarray(cpt, float)
+        if post["kind"] == "column":
+            cb, fl = float(gl["counterbore_r"]), float(post["floor"])
+            cuts.append(_cutter_y(c, [(yf - 1.0, fl, cb), (fl - 0.01, float(post["column_top"]) + 1.0, rh)], entry=(yf, R_EDGE, -1)))
+        else:
+            cuts.append(K.cyl((c[0], yf - 1.0, c[2]), (c[0], yr + 1.0, c[2]), rh))
+    for c in seat["centres"]:
+        c = np.asarray(c, float)
+        cuts.append(_cutter_y(c, [(y_seat - ins_len, y_seat + 1.0, float(seat["sleeve_ro"])),
+                                  (SEAT_BAR_FRONT - 1.0, y_seat - ins_len + 0.01, B.SEAT_TIP_BORE / 2)], entry=(SEAT_BAR_FRONT, R_EDGE, -1)))
+    bore_r = float(cam["column"]["bore_dia"]) / 2.0
+    for k, cpt in enumerate(cam["centres"]):
+        y0, L = float(cam["sleeve_starts"][k]), float(cam["sleeve_lens"][k])
+        c = np.asarray(cpt, float)
+        cuts.append(K.cyl((c[0], y0, c[2]), (c[0], y0 + L + 1.0, c[2]), float(sl["ro"])))
+        cuts.append(K.cyl((c[0], y_bed - 1.0, c[2]), (c[0], y0 + 0.01, c[2]), bore_r))
+        cuts.append(NCP.bed_chamfer((c[0], y_bed, c[2]), (0.0, 1.0, 0.0), bore_r, COL_TIP_CHAMFER))   # the bore's exit in the bed
+    for c, n in zip(sk["centres"], sk["normals"]):
+        c, n = np.asarray(c, float), np.asarray(n, float)
+        L = float(sk["sleeve_len"])
+        cuts.append(NCP.bore(c, c + (L - 1.0) * n, float(sk["sleeve_ro"]), up, over=1.0))     # from 1.0 outside to the insert's end
+        cuts.append(K.cyl(c + (L - 0.01) * n, c + (L + LUG_TIP) * n, B.SKIN_TIP_BORE / 2))
+    c_ins = np.array([float(gm["sleeve_starts"][0]), c_mic[1], c_mic[2]])
+    cuts.append(NCP.bore(c_ins + (1.0, 0.0, 0.0), (boss_end, c_mic[1], c_mic[2]), float(gm["sleeve_ro"]), up, over=1.0))
+    cuts.append(K.cyl((xf - 1.0, c_mic[1], c_mic[2]), (c_ins[0] + 0.01, c_mic[1], c_mic[2]), float(gm["wing"]["bore_dia"]) / 2.0))
+    port = gm["port"]
+    pr = float(port["dia"]) / 2.0
+    cuts.append(K.revolved((xt, float(port["y"]), float(port["z"])), (-1.0, 0.0, 0.0),
+                           [(0.0, -1.0), (pr + PORT_R + 1.0, -1.0), (pr + PORT_R + 1.0, 0.0), (pr, 0.0), (pr, WING_T + 1.0),
+                            (0.0, WING_T + 1.0)], {3: PORT_R}))
+    sol = NCP.cut(sol, *cuts)
+    print(f"carrier: holes in {time.time() - t0:.0f} s; volume {sol.volume:.0f} mm3, valid {sol.is_valid}", flush=True)
+    return sol, notes
 
 
 # ---------------------------------------------------------------------------------------------- generator output
@@ -432,7 +772,8 @@ def _tubes(rows):
     for a, b, od, idd in rows:
         a, b = np.asarray(a, float), np.asarray(b, float)
         L = float(np.linalg.norm(b - a))
-        m = trimesh.creation.annulus(r_min=idd / 2, r_max=od / 2, height=L, sections=48)
+        # inscribed in the 64-gon bores the mesh-only parts are cut with (a 48-gon on the circle stood 0.13-0.19 mm3 in their walls)
+        m = trimesh.creation.annulus(r_min=idd / 2, r_max=od / 2 * math.cos(math.pi / 64), height=L, sections=64)
         T = trimesh.geometry.align_vectors([0, 0, 1], (b - a) / L)
         T[:3, 3] = (a + b) / 2
         m.apply_transform(T)
@@ -465,7 +806,6 @@ def build(out=ART):
     import trimesh
     from build123d import Compound, export_step
     import common as C
-    import build_neck_head_connectors as B
     PARTS = out / "parts"
     PARTS.mkdir(parents=True, exist_ok=True)
     for f in PARTS.glob("*"):
@@ -475,23 +815,16 @@ def build(out=ART):
     recs = []
     # the carrier and its brass inserts
     stage = "stage4_head_sensor_compute_carrier"
-    sol = B.build_stage4(C.COMBINED_WINNERS[stage])
+    sol, cnotes = build_carrier()
     step = PARTS / f"{CARRIER}.step"
     export_step(sol, str(step))
     npz = PARTS / f"{CARRIER}.npz"
-    for tol in (0.05, 0.03, 0.1, 0.2):          # the rounded plate's tessellation can come out open at one tolerance and closed at another
-        try:
-            C.save_solid_npz(sol, npz, tol=tol)
-            break
-        except AssertionError as exc:
-            print(f"{CARRIER}: closed mesh at {tol} mm failed ({exc}); next tolerance", flush=True)
-    else:
-        raise RuntimeError(f"{CARRIER}: no closed tessellation at 0.05 / 0.03 / 0.1 / 0.2 mm")
+    C.save_solid_npz(sol, npz, tol=0.03)
     z = np.load(npz); m = trimesh.Trimesh(z["vertices"], z["faces"], process=False)
     recs.append(dict(name=CARRIER, native_step=_rel(step), native_step_sha256=_sha(step), **_facts(npz, m), native_solid_count=1,
                      native_validity=[bool(sol.is_valid)], volume_mm3=round(float(sol.volume), 2),
-                     **BOM_CONFIG.mass_record(CARRIER, float(sol.volume), "build-neck-head-connectors"),
-                     head_unit="build_neck_head_connectors.build_stage4 via robot/body/neck-head/head_unit.py build (T-v7bxz9)"))
+                     **BOM_CONFIG.mass_record(CARRIER, float(sol.volume), DEFINITION),
+                     head_unit="head_unit.build_carrier (T-v7bxz9): native design-kit B-rep, rounded by construction"))
     slv = C.build_stage_sleeves(stage)
     sstep = PARTS / f"{CARRIER}_steel_sleeves.step"
     export_step(Compound(children=[s["solid"] for s in slv]), str(sstep))
@@ -555,7 +888,7 @@ def build(out=ART):
         r.setdefault("color", COLORS["carrier"])
         for k, v in BASE.items():
             r.setdefault(k, v)
-    doc = dict(source="robot/body/neck-head/head_unit.py build", parts=recs, notes=notes, replaces=[SKIN_SRC_NAME])
+    doc = dict(source="robot/body/neck-head/head_unit.py build", parts=recs, notes=cnotes + notes, replaces=[SKIN_SRC_NAME])
     (out / "records.json").write_text(json.dumps(doc, indent=1, default=lambda o: np.asarray(o).tolist()))
     for n in notes:
         print(n)

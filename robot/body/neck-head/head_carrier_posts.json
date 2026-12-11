@@ -89,7 +89,9 @@
     "catalogue_od": 3.6,
     "thread": "M2",
     "length": 3.0,
-    "engagement_x_d": 1.0
+    "engagement_x_d": 1.5,
+    "tip_past_insert_mm": 2.0,
+    "engagement_note": "T-v7bxz9: the reference is the insert's whole thread length (3.0 = 1.5 d, the design checks' reference for a brass insert); the M2x10 tip then stands 1.76 / 1.83 mm behind the insert's rear end (the plate's rear face) in the press window, 1.75 mm short of ROCK4D's board face (rays along each axis)"
    },
    "head_side": "rear",
    "washers": [
