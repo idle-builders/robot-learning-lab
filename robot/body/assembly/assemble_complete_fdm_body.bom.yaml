@@ -634,6 +634,15 @@ parts:
   name: heatsink_nonpreloaded_guard
   make_buy: make
   quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    up: +x
+    layer_normal_axes: [x]
+    _doc: 'T-v7bxz9 (2026-12-11, run.py bed / overhang / small_features with --process up over the six axes): +x puts the long leg''s
+      outer face (x -11.04, 375.6 mm2) on the bed, the centre of mass over it, 190 mm2 beyond the overhang limit (support allowed, owner
+      M-gvmyp5) and no feature under two lines; -y had 129.7 mm2 on the bed in 2 islands and 34 features under two lines, +-z 10-13 mm2
+      with the centre of mass outside the contact. PAHT-CF next to the compute board (80 C; HDT 194 / 170 C).'
   section: Neck / head
 - match:
   - compute_FF4_spacer_2
@@ -1533,7 +1542,6 @@ defects:
 - id: old-study-head-electronics
   kind: no_scripted_step
   parts:
-  - original_profile_head_skin_v23
   - fan_lead_guide_r16
   - fan_bridge_standoff_*
   - heatsink_nonpreloaded_guard
@@ -1542,9 +1550,10 @@ defects:
     commit, private history included, holds the script that wrote them; only robot/electronics-integration/r1-20261026/render.py (commit ebc1c3118)
     reads them.
   fix: 'Rewrite as one parametric script (robot/body/neck-head/head_electronics.py) from the measured STEPs: standoffs and guard are extrusions
-    (small); fan lead guide small; the head skin is an organic shell: rebuild as a loft / offset of the head profile against the ape look reference
-    (medium). The neck collar is done (robot/body/assembly/neck_collar.py, parametric B-rep).'
-  effort: small for 4 parts, medium for 1
+    (small); fan lead guide small. The head skin left this list (T-v7bxz9): robot/body/neck-head/head_unit.py builds its two halves from the
+    one-piece skin this file''s builder generates (build_cute_ape_head_shell, motor-refit''s range notch). The neck collar is done
+    (robot/body/assembly/neck_collar.py, parametric B-rep).'
+  effort: small for 4 parts
 - id: nut-role-body-shell
   kind: other
   parts:

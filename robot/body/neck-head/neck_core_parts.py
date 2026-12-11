@@ -140,8 +140,15 @@ FORK_SLOT_R = 3.5      # slot radius round the lifter pin (tongue boss + 0.5)
 HEAD_U_X = (7.0, 10.5)     # head U cheeks (|x|): RUN outside the lifter's keyed sleeve, THRUST outside the link
 HEAD_U_PIN_R = 4.5         # cheek boss round the cross pin and the crank pin
 HEAD_U_BAR_Z = (419.3, 421.8)  # top bar: RUN over the column's top (r 3.8 about the cross pin), 1.5 under the ROCK4D
-HEAD_U_FRONT_Y = -10.0     # the cheeks' flat front face (the head carrier's rear face is 0.15 in front of it)
+HEAD_U_FRONT_Y = -10.0     # the cheeks' flat front face: the head carrier's seat (its pads SEAT in front of it)
 HEAD_U_BACK_Y = 8.3        # the top bar's rear face (the fan bridge plate starts at y 8.6)
+# The head carrier's seat (head_unit.py): a lug on each cheek's outer face, flush with the front face, holding a pressed 304 sleeve
+# (shop 4.5 x 3.1 x 3.0) for an ISO 7380-1 M3 from behind into the carrier pad's brass M3 x 4 insert. The lug ends 3.0 behind the
+# front face (y -7.0), 0.5 in front of the crank pin's bore (y -6.5), so the pin still presses in along x; its top is the bar's top.
+SEAT_X = 13.0              # |x| of the seat screws: the head (dk 5.7) clears the cheek's outer face (10.5) by 0.35
+SEAT_Z = 417.8             # the lug's top on the bar's top (421.8) with SEAT_LUG_R
+SEAT_LUG_R = 4.0           # sleeve 2.25 + 1.75 wall
+SEAT_SLEEVE = (4.5, 3.1, 3.0)   # shop M3 sleeve (od, id, length): the lug's depth along y
 
 # ---------------------------------------------------------------------------------------------- mounts
 ANCHOR = json.loads((HERE / "neck_anchor.json").read_text())   # the chassis pad the torso builder fuses on (one source)
@@ -723,14 +730,31 @@ def head_u(geo):
     body = ext_x(prof, ax - xo, ax + xo)
     gap = ext_x(rect(HEAD_U_FRONT_Y - 5, HEAD_U_BACK_Y + 5, pz - 20, zb0), ax - xi, ax + xi)
     body = cut(body, gap)
+    # the carrier seat: a lug on each cheek's outer face (a boss round the sleeve joined to the cheek over its own height),
+    # flush with the cheeks' front face and the bar's top (the bed)
+    so, si, sl = SEAT_SLEEVE
+    y0, y1 = HEAD_U_FRONT_Y, HEAD_U_FRONT_Y + sl
+    lugs = []
+    for s in (-1.0, 1.0):
+        xc, xr = ax + s * SEAT_X, ax + s * (xo - 1.0)
+        lugs.append(ext_y(union2d(circle(xc, SEAT_Z, SEAT_LUG_R),
+                                  rect(min(xc, xr), max(xc, xr), SEAT_Z - SEAT_LUG_R, SEAT_Z + SEAT_LUG_R)), y0, y1))
+    body = fuse(body, *lugs)
     body, _ = round_all(body, 1.5, R_CCV, where=lambda p: abs(abs(p[0] - ax) - xo) < 0.05,
                         what="neck_head_u (cheek outer faces r 1.5: the bar's bed corners)")
     body, _ = round_all(body, R_CVX, R_CCV, what="neck_head_u")
+    sleeves = []
     cuts = [bore((ax - xo, ay, pz), (ax + xo, ay, pz), PIN_PRESS_R, up),
             bore((ax - xo, cy, pz), (ax + xo, cy, pz), PIN_PRESS_R, up)]
+    for s in (-1.0, 1.0):
+        xc = ax + s * SEAT_X
+        cuts.append(bore((xc, y0, SEAT_Z), (xc, y1, SEAT_Z), so / 2, up))
+        sleeves.append(((xc, y0, SEAT_Z), (xc, y1, SEAT_Z), so, si))
     sol = cut(body, *cuts)
-    return Part("neck_head_u", sol, "head", "head",
-                notes=f"cheeks |x| {xi}..{xo}, cross pin ({ay}, {pz}), crank pin ({cy}, {pz}), front face y {HEAD_U_FRONT_Y}")
+    sol = finish(sol, "neck_head_u", sleeves, up, -zb1)
+    return Part("neck_head_u", sol, "head", "head", sleeves,
+                notes=f"cheeks |x| {xi}..{xo}, cross pin ({ay}, {pz}), crank pin ({cy}, {pz}), front face y {HEAD_U_FRONT_Y}; carrier seat "
+                      f"lugs at x +-{SEAT_X}, z {SEAT_Z}, sleeves {so} x {si} x {sl} (y {y0} .. {y1})")
 
 
 def _case_pads(geo, servo, labels, plate_face, sgn_out, part, up, stack_of, group="case", od=None):

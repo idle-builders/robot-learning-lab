@@ -33,18 +33,26 @@ parts:
   name: combined__head_sensor_compute_carrier
   make_buy: make
   quantity: 1
+  generator: head-unit
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
     layer_normal_axes:
     - y
-    up: -y
+    up: +y
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''XZ Carrier Plate & Dorsal Ribs Flat on Build Plate (layer normal Y)''; chosen by bed contact,
-      then least overhang (bed mm2, overhang>45deg mm2) {''+y'': (17.3, 3858.2), ''-y'': (14.9, 3801.1)}; SIGN AMBIGUOUS'
-    seeded_keys:
-    - up
+    _doc: 'T-v7bxz9: the front on the bed, the 8 camera columns'' tips (y -17.87) on it, the seat pads'' fronts 2.8 and the skin lugs 0.67
+      above (support allowed, owner M-gvmyp5); the seeded -y stood the part on the mic wing''s edge (9.7 mm2). Horizontal holes (mic boss,
+      skin lug inserts) are teardrops toward +y.'
+  notes: 'Built by build_neck_head_connectors.build_stage4 through robot/body/neck-head/head_unit.py build (definition head-unit). Since
+    T-v7bxz9: seated on the neck head U''s two lugs through two D-shaped pads (x +-13, round the U lug''s outline, from 0.1 in front of the
+    U''s front face y -10.0 to y -15.1), each with a brass M3 x 4 heat-set insert pressed in from the seat face and a 3.4 tip bore through
+    its 1 mm floor; 2 ISO 7380-1 M3x8 from behind (head_unit.bom.yaml). The tongue down to the retired XM335 cradle (x -4.2 .. 2.5, z 409.2)
+    and its two plain M3 holes are gone: the plate''s bottom edge runs straight at z 420.2 and the vertical rib starts at 421.2, so the push
+    link and the lifter sweep under it (3.5 mm at neck pitch +35, against 5.5 mm3 overlap before). Four side lugs (x +-42 .. 46.5 / 47.5,
+    z 432 / 451) carry brass M2 x 3 inserts for the head skin''s front half (owner M-z2kpw7); the two plain M2 skin bores went with the
+    one-piece skin.'
   loadpath_slices:
     axis: z
     range_mm:
@@ -54,78 +62,21 @@ parts:
     set_by: 'builder/opus 2026-11-19: dominant axis and span between the centroids of the FEM support holes and load holes (first reading, not
       designer-confirmed)'
   fem:
-    _doc: 'Old neck-head fem_evaluate stage4_head_sensor_compute_carrier (''combined'' family): head wrench at [-4.0, -2.0, 445.0] transferred
-      to the load patch centroid with stage scale 0.75 and lever 0.45; stored setup: supports and load = the part''s own holes next to the named
-      mating screws / servo parts (holes patches, follow the part); the pressed-in parts are steel bore-collar regions (0.85 mm around each
-      bore of the companion part; the companions are not bonded in the mesh): since T-5bqc3m K2 only the 9 brass heat-set inserts (no brass in
-      checks/data/materials.json: modelled as Steel 304 sleeve, stiffer than brass).'
-    mesh_h_mm: 2.2
-    origin_mm: load_centroid
+    _doc: 'T-v7bxz9: supports on the seat (the pads'' insert bores round the 2 seat screws to the neck head U, and the seat faces within 0.3
+      of the U''s lugs), load on the compute and camera holes as before. Load cases at the neck''s design load (owner M-kzxmg6): the head
+      (0.3 kg) at 3 g with the pitch servo''s torque at its 40 % limit reaching the head (0.67 Nm, neck_core kinematics; the crank force
+      itself runs push link -> crank pin -> U -> cross pin -> post and only the torque the head takes reaches the carrier), chin-down and
+      chin-up, and the yaw servo at 40 % (1.09 Nm) with the head at 3 g sideways. Origin: the head''s centre of mass (-4, -2, 445), as the
+      old setups had it. Brass inserts as collars round their bores.'
+    mesh_h_mm: 1.5
+    origin_mm: [-4.0, -2.0, 445.0]
     load_cases:
-      upright_gravity_1g:
-        transfer:
-          F_N:
-          - 0.5
-          - -1.8
-          - -3.5
-          M_Nm:
-          - 0.14
-          - 0.06
-          - 0.05
-          scale: 0.75
-          from_mm:
-          - -4.0
-          - -2.0
-          - 445.0
-          lever: 0.45
-      dynamic_nod_turn_3g:
-        transfer:
-          F_N:
-          - 4.5
-          - -7.5
-          - -11.0
-          M_Nm:
-          - 0.48
-          - 0.32
-          - 0.42
-          scale: 0.75
-          from_mm:
-          - -4.0
-          - -2.0
-          - 445.0
-          lever: 0.45
-      fall_recovery_head_6g:
-        transfer:
-          F_N:
-          - 10.5
-          - -16.0
-          - -21.0
-          M_Nm:
-          - 0.95
-          - 0.68
-          - 0.62
-          scale: 0.75
-          from_mm:
-          - -4.0
-          - -2.0
-          - 445.0
-          lever: 0.45
-      adverse_neck_stall:
-        transfer:
-          F_N:
-          - 13.0
-          - 14.5
-          - -12.0
-          M_Nm:
-          - 1.25
-          - 0.85
-          - 1.15
-          scale: 0.75
-          from_mm:
-          - -4.0
-          - -2.0
-          - 445.0
-          lever: 0.45
+      pitch_40pct_chin_down_head_3g:
+        wrench_N_Nmm: [0.0, 0.0, -8.83, 670.0, 0.0, 0.0]
+      pitch_40pct_chin_up_head_3g:
+        wrench_N_Nmm: [0.0, 0.0, -8.83, -670.0, 0.0, 0.0]
+      yaw_40pct_head_3g_side:
+        wrench_N_Nmm: [8.83, 0.0, -2.94, 0.0, 0.0, 1088.0]
     materials:
     - Bambu PAHT-CF
     bonded: []
@@ -137,16 +88,16 @@ parts:
           r_extra_mm: 0.85
           end_extra_mm: 0.35
     supports:
-      tongue:
+      seat:
       - holes:
           mate:
-          - combined__neck_pitch_to_head_cradle
+          - neck_head_u
           gap_mm: 2.0
-          r_max_mm: 3.0
+          r_max_mm: 2.5
           rim_mm: 2.0
       - contact:
-        - combined__neck_pitch_to_head_cradle
-        gap_mm: 0.5
+        - neck_head_u
+        gap_mm: 0.3
     load:
       holes:
         mate:
@@ -156,11 +107,6 @@ parts:
         gap_mm: 2.0
         r_max_mm: 2.0
         rim_mm: 2.0
-    convergence:
-      manifest: artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json sha256 068f643641fe3695 (the part's STEP and sleeves
-        are identical in the motor-refit manifest it first ran on, sha e8b9ae95)
-      result: '2.2 -> 1.8 (1.6 exceeds the 6 GB cap): p99 +3.3..+5.8 %, displacement +5.4..+6.2 %; not below 5 % for every case; stored h 2.2'
-      stored_h_rule: first level whose p99 change to the next finer level is < 5 %
   section: Neck / head
 - match: combined__head_sensor_compute_carrier_steel_sleeves
   kind: hardware
@@ -168,10 +114,11 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  generator: head-unit
   contains:
   - line: insert:M2x3-brass-heat-set
     name: Brass knurled heat-set insert M2 x 3 mm (knurl OD 3.6, hole 3.2)
-    quantity: 9
+    quantity: 13
     make_buy: buy
     spec:
       kind: insert
@@ -183,11 +130,28 @@ parts:
     supplier: unknown
     part_number: unknown
     notes: '8 camera posts (pushed from the plate rear face up to the column ledge) + 1 mic post (pushed from the wing boss end up to the
-      floor), set on the bench before the carrier goes on the neck (T-5bqc3m). Catalogue class CNC Kitchen / Ruthex M2 x 3: knurl OD 3.6 mm,
+      floor) + 4 head skin lugs (pushed into each lug''s end face, flush; T-v7bxz9, owner M-z2kpw7), set on the bench before the carrier goes
+      on the neck (T-5bqc3m). Catalogue class CNC Kitchen / Ruthex M2 x 3: knurl OD 3.6 mm,
       recommended hole 3.2 mm, which the carrier has (head_carrier_posts.json); the STEP models each insert as a tube of the 3.2 mm hole with the
       M2 minor diameter as bore. Assumption: no supplier data in the repo (hole size from the manufacturers'' published tables); supplier /
-      part number unknown. The part holds only these 9 inserts: the neck-root and compute posts have plain clearance holes (T-5bqc3m K2: the
-      6 steel rings of the earlier STEP are gone; the name keeps its _steel_sleeves suffix, by which the checks find a part''s sleeves).'
+      part number unknown. The compute posts have plain clearance holes (T-5bqc3m K2: the 6 steel rings of the earlier STEP are gone; the
+      name keeps its _steel_sleeves suffix, by which the checks find a part''s sleeves).'
+  - line: insert:M3x4-brass-heat-set
+    name: Brass knurled heat-set insert M3 x 4 mm (hole 4.0)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: insert
+      standard: brass knurled heat-set insert for plastics
+      thread: M3
+      length_mm: 4.0
+      outer_dia_mm: 4.6
+      label: M3 x 4 brass heat-set insert, hole 4.0
+    supplier: unknown
+    part_number: unknown
+    notes: 'The seat (T-v7bxz9): one in each pad, pressed from the seat face (flush with it) up to the 1 mm floor, the carrier alone on the
+      bench; the seat screw''s tension pulls it against the neck head U''s lug. The catalogue insert of the neck anchor and the old cradle
+      tongue (head_carrier_posts.json neck_root.insert; ASSUMPTION as there: no supplier data in the repo).'
   section: Neck / head
 - match:
   - compute_M2p5x25_0
@@ -317,7 +281,7 @@ assembly:
       2 M2.5 x 12, thermal tape, heatsink, socket header, the two fan-bridge standoffs, the heatsink guard, the fan unit (neck_head_fan_bench)
       and the 2 M2.5 x 25 from the carrier front. The whole head unit then goes onto the neck head U as one part (neck_head:p007); the two
       cameras go on the carrier front after that, on the neck. The old neck pitch-to-head cradle and its 2 M3x6 root screws went with the XM335
-      neck (T-v7bxz9, 2026-12-09); the carrier''s seat on the neck head U is not designed yet.'
+      neck (T-v7bxz9, 2026-12-09); the carrier now seats on the neck head U''s two lugs (2 M3x8 from behind, head_unit.bom.yaml).'
     base:
     - combined__head_sensor_compute_carrier
     - combined__head_sensor_compute_carrier_steel_sleeves
@@ -371,9 +335,9 @@ assembly:
     after:
     - neck_head:core-head-u
     status: designer
-    derived: 'T-v7bxz9 (concept): the head unit built on the bench (neck_head_bench: carrier and every head internal but the two cameras) is
-      lowered onto the neck head U (-z) once the head U and its pins are in. The carrier''s seat and screws on the U are not designed yet; until
-      then this step only fixes the order.'
+    derived: 'T-v7bxz9: the head unit built on the bench (neck_head_bench: carrier and every head internal but the two cameras) is lowered
+      onto the neck head U (-z) once the head U and its pins are in, the carrier''s two pads sliding down 0.1 mm in front of the U''s lugs
+      until their insert axes line up with the lugs'' sleeves; the seat screws follow (neck_head:seat-screws).'
   - id: neck_head_bench:s006
     subassembly: neck_head_bench
     screw:

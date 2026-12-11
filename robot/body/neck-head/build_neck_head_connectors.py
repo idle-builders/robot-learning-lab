@@ -105,8 +105,10 @@ def _cut_stage_bores(sol: Solid, stage_key: str) -> Solid:
     specs = stage_interface_specs()[stage_key]
     cut_tools = []
     keep_out = []
-    for role_key in [r for r in ("support", "load", "camera", "mic") if r in specs]:
+    for role_key in [r for r in ("support", "load", "camera", "mic", "skin") if r in specs]:
         grp = specs[role_key]
+        if grp.get("cut_by_builder"):       # the stage's builder cuts these holes itself (stage 4 seat and skin lugs, T-v7bxz9)
+            continue
         centres = grp["centres"]
         normals = grp.get("normals", [grp["normal"]] * len(centres))
         ro = float(grp["sleeve_ro"])
@@ -194,7 +196,7 @@ def _cut_stage_bores(sol: Solid, stage_key: str) -> Solid:
 def _skip_near_stage_bores(stage_key: str, margin: float = 0.75):
     specs = stage_interface_specs()[stage_key]
     cyls = []
-    for role_key in [r for r in ("support", "load", "camera", "mic") if r in specs]:
+    for role_key in [r for r in ("support", "load", "camera", "mic", "skin") if r in specs]:
         grp = specs[role_key]
         centres = grp["centres"]
         normals = grp.get("normals", [grp["normal"]] * len(centres))
@@ -547,6 +549,10 @@ def build_stage3(family: str) -> Solid:
 # ==============================================================================
 # STAGE 4: `stage4_head_sensor_compute_carrier` (on `head`)
 # ==============================================================================
+SEAT_FLOOR = 1.0       # material in front of the seat insert (its ledge); the screw's tip runs on through SEAT_TIP_BORE
+SEAT_TIP_BORE = 3.4    # M3 clearance (ISO 273 medium) for the screw's tip past the insert
+SKIN_TIP_BORE = 2.4    # M2 clearance for the skin screw's tip past the lug insert
+SKIN_TIP_DEPTH = 1.5
 def build_stage4(family: str) -> Solid:
     """Build Stage 4 (`head_sensor_compute_carrier`): consolidates `single_shared_carrier_v23`
     and `microphone_compact_tab_v23` into a single one-piece FDM carrier with 9 brass M2 heat-set inserts (8 camera columns,
@@ -554,13 +560,11 @@ def build_stage4(family: str) -> Solid:
     printed columns at the fan-bridge posts; no steel rings, T-5bqc3m K2), integrated right microphone side wing, radial
     head-skin lugs, and dorsal stiffening ribs in the collision-free `Y in [-11.40, -10.15]` corridor.
     """
-    # 1. Main carrier XZ profile (Y in [-12.90, -11.40]); lower neck tongue X in [-4.2, 2.5] clears Stage 3 X >= 3.25
+    # 1. Main carrier XZ profile (Y in [-12.90, -11.40]). Its bottom edge runs straight at z 420.2: the tongue down to the XM335 cradle
+    # (x -4.2 .. 2.5, z 409.2) is gone with the cradle; the carrier sits on the neck head U's lugs through two pads (seat_pads below),
+    # and the push link and lifter sweep under it (T-v7bxz9)
     pts_main = [
-        (-4.2, 409.2),
-        (2.5, 409.2),
-        (2.5, 422.0),
-        (9.2, 422.0),
-        (41.5, 422.0),
+        (41.5, 420.2),
         (44.0, 427.5),
         (44.0, 471.5),
         (39.2, 477.5),
@@ -568,9 +572,8 @@ def build_stage4(family: str) -> Solid:
         (-44.0, 471.5),
         (-44.0, 427.5),
         (-41.5, 420.2),
-        (-4.2, 420.2),
     ]
-    f_main = fillet_2d_face(Polygon(*pts_main, align=None), r_default=2.0, r_inner=2.8, skip_xy=[(2.5, 422.0)])
+    f_main = fillet_2d_face(Polygon(*pts_main, align=None), r_default=2.0, r_inner=2.8)
 
     # Cut family-specific lightening windows in non-structural zones between camera & compute bosses
     if family == "truss_box":
@@ -618,7 +621,7 @@ def build_stage4(family: str) -> Solid:
 
     # 2. Dorsal stiffening rib network in the collision-free rear zone Y in [-11.40, -10.15]
     # staying strictly outside the 4 compute_FF4_spacer seats and clear of lightening windows:
-    rib1 = extrude_xy_to_y(fillet_2d_face(Pos(-0.7, 442.0) * Rectangle(5.6, 52.0), r_default=1.5), y_rear, y_rear + 1.25)
+    rib1 = extrude_xy_to_y(fillet_2d_face(Pos(-0.7, 444.6) * Rectangle(5.6, 46.8), r_default=1.5), y_rear, y_rear + 1.25)   # from z 421.2
     rib2 = extrude_xy_to_y(fillet_2d_face(Pos(-1.5, 425.0) * Rectangle(21.0, 3.6), r_default=1.2), y_rear, y_rear + 1.25)
     rib3 = extrude_xy_to_y(fillet_2d_face(Pos(-1.0, 442.5) * Rectangle(60.0, 4.4), r_default=1.2), y_rear, y_rear + 1.25)
     # rib4's +x end stops at the press window of the camera insert at (35, 472.17) (x 35 - press_clear_mm = 30.1): ending at 31 it ran 0.9 mm
@@ -627,15 +630,29 @@ def build_stage4(family: str) -> Solid:
     x4 = 35.0 - float(HH.POSTS["camera"]["press_clear_mm"])
     rib4 = extrude_xy_to_y(fillet_2d_face(Pos((x4 - 31.0) / 2, 471.5) * Rectangle(x4 + 31.0, 4.2), r_default=1.2), y_rear, y_rear + 1.25)
 
-    # 3. Radial head-skin mounting lugs at X in [-45.5, -43.2] and [43.2, 45.5], Y in [-17.2, -11.4], Z in [447.2, 454.8]
-    f_lug = fillet_2d_face(
-        Pos(-14.3, 451.0) * Rectangle(5.8, 7.6),
-        r_default=1.2,
-        r_inner=1.6,
-        skip_xy=[(-11.4, 447.2), (-11.4, 454.8)],
-    )
-    s_lug_l = extrude_xy_to_x(f_lug, -45.5, -43.2)
-    s_lug_r = extrude_xy_to_x(f_lug, 43.2, 45.5)
+    # 3. Head-skin lugs (head_unit.py, owner M-z2kpw7: the skin's front half on 4 M2x8): a block along x from under the plate's side edge
+    # to its end |x| at each of SKIN_LUGS, a brass M2 x 3 insert pressed into its end face (cut below)
+    from common import SKIN_LUGS, SKIN_LUG_Y, SKIN_LUG_HALF, SKIN_LUG_X0
+    hy, hz = SKIN_LUG_HALF
+    s_lugs = []
+    for sgn, zl, xe in SKIN_LUGS:
+        f_lug = fillet_2d_face(Pos(SKIN_LUG_Y, zl) * Rectangle(2 * hy, 2 * hz), r_default=1.2)
+        x0, x1 = sorted((sgn * SKIN_LUG_X0, sgn * xe))
+        s_lugs.append(extrude_xy_to_x(f_lug, x0, x1))
+
+    # 3b. The seat on the neck head U (T-v7bxz9): a pad at each U lug, from SEAT in front of the U's front face to the plate's front
+    # and on to the insert's floor; in plan a D round the insert axis (the U lug's outline) running up into the plate
+    import neck_core_parts as NCP
+    seat = stage_interface_specs()["stage4_head_sensor_compute_carrier"]["support"]
+    y_seat = float(seat["centres"][0][1])
+    ins_len = float(seat["sleeve_len"])
+    y_pad0 = y_seat - ins_len - SEAT_FLOOR
+    s_pads = []
+    for c in seat["centres"]:
+        xc, zc = float(c[0]), float(c[2])
+        r = float(NCP.SEAT_LUG_R)
+        f_pad = (Pos(xc, zc) * Circle(r) + Pos(xc, (zc + 421.6) / 2) * Rectangle(2 * r, 421.6 - zc)).faces()[0]
+        s_pads.append(extrude_xy_to_y(f_pad, y_pad0, y_seat))
 
     # 4. Right microphone wing (T-5bqc3m review: mic, insert and cable fitted on the bench before the skin goes on): a front bridge from the
     # plate and a side wing in the board's back plane, thinned where the head skin closes in; one boss on its skin side carries the insert
@@ -684,11 +701,24 @@ def build_stage4(family: str) -> Solid:
         segs = [("cyl", y_rear, y_base, rb, rb), ("cone", y_base, y_base + (rb - ro_c), rb, ro_c),
                 ("cyl", y_base + (rb - ro_c), float(post["column_top"]), ro_c, ro_c)]
         cols.append(revolved_column(np.asarray(c, float), segs))
-    raw = s_plate + rib1 + rib2 + rib3 + rib4 + s_lug_l + s_lug_r + s_mic
-    for b in cols:
+    raw = s_plate + rib1 + rib2 + rib3 + rib4 + s_mic
+    for b in cols + s_lugs + s_pads:
         raw = raw + b
     raw = Solid(raw.wrapped)
     cut_sol = _cut_stage_bores(raw, "stage4_head_sensor_compute_carrier")
+    # the builder's own holes: the seat inserts (hole, then a tip bore through the floor; vertical in the print, along y) and the skin
+    # lugs' inserts (horizontal in the print: 45 deg teardrops toward the print's up, +y), each with a tip bore past the insert
+    up_print = np.array([0.0, 1.0, 0.0])
+    for c, n in zip(seat["centres"], seat["normals"]):
+        c, n = np.asarray(c, float), np.asarray(n, float)
+        cut_sol = Solid((cut_sol - cyl_along(c - 1.0 * n, n, float(seat["sleeve_ro"]), ins_len + 1.0)).wrapped)
+        cut_sol = Solid((cut_sol - cyl_along(c + (ins_len - 0.2) * n, n, SEAT_TIP_BORE / 2, SEAT_FLOOR + 1.2)).wrapped)
+    sk = stage_interface_specs()["stage4_head_sensor_compute_carrier"]["skin"]
+    for c, n in zip(sk["centres"], sk["normals"]):
+        c, n = np.asarray(c, float), np.asarray(n, float)
+        L = float(sk["sleeve_len"])
+        cut_sol = Solid((cut_sol - teardrop_along(c - 1.0 * n, n, float(sk["sleeve_ro"]), L + 1.0, up_print)).wrapped)
+        cut_sol = Solid((cut_sol - teardrop_along(c + (L - 0.2) * n, n, SKIN_TIP_BORE / 2, SKIN_TIP_DEPTH + 0.2, up_print)).wrapped)
     return bevel_3d_edges(cut_sol, r_outer=0.32, r_inner=0.60, skip_fn=_skip_near_stage_bores("stage4_head_sensor_compute_carrier"))
 
 

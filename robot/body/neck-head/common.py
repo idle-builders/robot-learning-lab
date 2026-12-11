@@ -50,6 +50,16 @@ REPLACED_NECK_HEAD_PARTS = {
     "mic_foot_M2x3_1",
 }
 
+# The carrier's side lugs for the head skin's front half (head_unit.py, owner M-z2kpw7: 4 M2x8 into carrier lugs): (side, z, end |x|) of each
+# lug: the insert axis runs along x at SKIN_LUG_Y, the insert flush with the lug's end face. z 451 is the old lugs' height (the mic wing's
+# bottom rests on the right one); z 432 the lowest the plate's side edge (from z 427.5) carries. The end |x| puts the skin boss's inner
+# face (SEAT outside it) 4.5 + 0.1 + the head's 1.3 + 0.1 inside the skin's outer surface on the axis (52.5 at z 432, 53.6 at z 451), so
+# every lug takes the same 4.5 mm shop sleeve and an M2x8.
+SKIN_LUGS = ((-1.0, 432.0, 46.5), (-1.0, 451.0, 47.5), (1.0, 432.0, 46.5), (1.0, 451.0, 47.5))
+SKIN_LUG_Y = -14.3          # the old lugs' centre (y -17.2 .. -11.4)
+SKIN_LUG_HALF = (2.9, 3.8)  # half extent (y, z): 1.3 / 2.2 mm round the 3.2 mm insert hole (catalogue knurl OD 3.6)
+SKIN_LUG_X0 = 42.0          # the lug starts under the plate's side (x 44) and 2.0 outside the B0196 (x 40)
+
 # Exact neck joint origins and axes in world neutral coordinates (mm)
 P_NECK_YAW = np.array(CFG["P_NECK_YAW"], dtype=float)
 AXIS_NECK_YAW = np.array(CFG["AXIS_NECK_YAW"], dtype=float)
@@ -609,9 +619,16 @@ def stage_interface_specs() -> dict:
     s3_load_pts = [np.array([float(x), y_tongue, float(z)]) for x, z in nr["sites_xz_mm"]]
     s3_load_norms = [np.array([0.0, -1.0, 0.0])] * len(s3_load_pts)
 
-    # Stage 4 (`head_sensor_compute_carrier`)
-    s4_sup_pts = [np.array([float(x), -12.9, float(z)]) for x, z in nr["sites_xz_mm"]]
-    s4_sup_norms = [np.array([0.0, 1.0, 0.0])] * len(s4_sup_pts)
+    import neck_core_parts as NCP       # the head U's seat lugs (one source: the U's builder)
+    SEAT_X, SEAT_Z, SEAT_FACE_Y = float(NCP.SEAT_X), float(NCP.SEAT_Z), float(NCP.HEAD_U_FRONT_Y - NCP.SEAT)
+    # Stage 4 (`head_sensor_compute_carrier`): the seat on the neck head U's lugs (T-v7bxz9): 2 brass M3 x 4 heat-set inserts (the
+    # catalogue insert neck_root used), pressed into the pads from the seat face (SEAT_GAP in front of the U's front face) toward -y
+    s4_sup_pts = [np.array([s * SEAT_X, SEAT_FACE_Y, SEAT_Z]) for s in (-1.0, 1.0)]
+    s4_sup_norms = [np.array([0.0, -1.0, 0.0])] * len(s4_sup_pts)
+    # the head skin's front half (head_unit.py, owner M-z2kpw7): 4 brass M2 x 3 heat-set inserts in the side lugs, pressed from the lug's
+    # end face inward (along -+x), flush with it; the M2x8 comes from outside the skin through the skin's sleeve
+    s4_skin_pts = [np.array([s * xe, SKIN_LUG_Y, z]) for s, z, xe in SKIN_LUGS]
+    s4_skin_norms = [np.array([-s, 0.0, 0.0]) for s, _, _ in SKIN_LUGS]
 
     # compute, camera posts: bores of the supplier spacers / nuts (head_holes.py, T-5bqc3m)
     hs = HH.sites()
@@ -709,18 +726,29 @@ def stage_interface_specs() -> dict:
             "aux_bores": [],
         },
         "stage4_head_sensor_compute_carrier": {
-            "support": {    # no sleeve (T-5bqc3m K2): plain clearance hole, ISO 7380-1 M3 head on the rear face in a clearance cut through the ribs
-                "name": "carrier_neck_root",
-                "normal": np.array([0.0, 1.0, 0.0]),
+            "support": {    # the seat (T-v7bxz9): brass M3 x 4 inserts in the pads, flush with the seat face; holes cut by build_stage4
+                "name": "carrier_seat",
+                "normal": np.array([0.0, -1.0, 0.0]),
                 "normals": s4_sup_norms,
                 "centres": s4_sup_pts,
-                "no_sleeve": True,
-                "sleeve_ro": float(root["hole_dia"]) / 2.0,
-                "sleeve_ri": float(root["hole_dia"]) / 2.0,
-                "sleeve_len": plate_t,
-                "head_clear_r": float(root_head["dk"]) / 2.0 + float(root["head_clear_mm"]),
-                "rib_window_half": float(root["rib_window_half_mm"]),
-                "patch_r": 3.6,
+                "sleeve_ro": float(ins3["ro"]),
+                "sleeve_ri": float(ins3["ri"]),
+                "sleeve_len": float(ins3["length"]),
+                "threaded": True,
+                "cut_by_builder": True,
+                "patch_r": 3.0,
+            },
+            "skin": {       # the head skin's side lugs (head_unit.py, M-z2kpw7): brass M2 x 3 inserts; holes cut by build_stage4
+                "name": "head_skin_lugs",
+                "normal": s4_skin_norms[0],
+                "normals": s4_skin_norms,
+                "centres": s4_skin_pts,
+                "sleeve_ro": cm["ro"],
+                "sleeve_ri": cm["ri"],
+                "sleeve_len": float(cm["length"]),
+                "threaded": True,
+                "cut_by_builder": True,
+                "patch_r": 2.3,
             },
             "load": {       # no sleeve (T-5bqc3m K2): plain clearance hole, ISO 7092 washer on the front (counterbore + printed column where needed)
                 "name": "compute_and_camera_mounts",
@@ -771,11 +799,7 @@ def stage_interface_specs() -> dict:
                 "port": HH.POSTS["mic"]["port"],
                 "patch_r": 2.3,
             },
-            "aux_bores": [
-                # 2x M2 radial head skin screw bores at X = ±44.0..45.5, Y = -14.9, Z = 451.0
-                {"pt": np.array([45.5, -14.9, 451.0]), "normal": np.array([-1.0, 0.0, 0.0]), "ri": 1.05, "length": 1.8, "driver_dir": np.array([1.0, 0.0, 0.0])},
-                {"pt": np.array([-45.5, -14.9, 451.0]), "normal": np.array([1.0, 0.0, 0.0]), "ri": 1.05, "length": 1.8, "driver_dir": np.array([-1.0, 0.0, 0.0])},
-            ],
+            "aux_bores": [],     # the 2 plain M2 skin bores left with the one-piece skin (the skin lugs carry inserts, T-v7bxz9)
         },
     }
 
@@ -788,7 +812,7 @@ def build_stage_sleeves(stage_key: str) -> list[dict]:
 
     specs = stage_interface_specs()[stage_key]
     out = []
-    for role_key in [r for r in ("support", "load", "camera", "mic") if r in specs and not specs[r].get("no_sleeve")]:
+    for role_key in [r for r in ("support", "load", "camera", "mic", "skin") if r in specs and not specs[r].get("no_sleeve")]:
         grp = specs[role_key]
         norms = grp.get("normals", [grp["normal"]] * len(grp["centres"]))
         ro = float(grp["sleeve_ro"])

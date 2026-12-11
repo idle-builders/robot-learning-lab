@@ -203,10 +203,10 @@
     "ro": 3.3,
     "teardrop_down": [
      0.0,
-     1.0,
+     -1.0,
      0.0
     ],
-    "teardrop_note": "down in the carrier's print direction (process up -y in build_neck_head_connectors.bom.yaml, seeded)"
+    "teardrop_note": "down in the carrier's print direction (process up +y in build_neck_head_connectors.bom.yaml, T-v7bxz9: the camera columns' tips and the seat pads' fronts on the bed; the seeded -y stood the carrier on the mic wing's edge)"
    },
    "pin": {
     "dia": 2.1,

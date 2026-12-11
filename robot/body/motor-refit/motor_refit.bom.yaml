@@ -114,13 +114,6 @@ parts:
     (pelvis-cradle) drops the old front shell''s two post-tab sleeves 3.3 x 2.1 x 7.6 (inside the core tools) and the old back shell''s
     low-screw sleeve 4.1 x 3.2 x 4.2 (RETIRED_SLEEVES); they left this list with them.'
   section: Waist / pelvis
-- match: original_profile_head_skin_v23
-  kind: printed
-  line: print:original_profile_head_skin_v23
-  name: original_profile_head_skin_v23
-  make_buy: make
-  quantity: 1
-  section: Neck / head
 - match:
   - R_hip_pitch_ST3025_output
   - L_hip_pitch_ST3025_output
@@ -449,21 +442,6 @@ assembly:
     derived: 'not reached by the connection graph (no screw, joint or contact edge to what is present): placed before the covers; direction: toward
       the centroid of placed neighbours (Honeycomb_Cell_08_Lower_Pelvis_L), snapped to the nearest axis; direction searched (six axes vs the seeded
       [0.0, 0.0, 1.0]): path contact 7.5 -> 0.0 mm out, seat released True -> True, max overlap 7.0 -> 0.0 mm3'
-  - id: neck_head:p041
-    subassembly: neck_head
-    part: original_profile_head_skin_v23
-    direction:
-    - 0.0
-    - 0.0
-    - -1.0
-    after:
-    - neck_head:s038
-    status: seeded
-    derived: 'graph order, fastened distance 17 from what is present (via B0196_supplier_native_v23); direction: toward the centroid of placed
-      neighbours (B0196_supplier_native_v23), snapped to the nearest axis; direction searched (six axes vs the seeded [0.0, -1.0, 0.0]): path
-      contact 60.0 -> 60.0 mm out, seat released True -> True, max overlap 5135.9 -> 1234.8 mm3; moved before ROCK4D_official (it touched ROCK4D_official
-      60.0 mm out, 1234.847 mm3); moved before combined__head_sensor_compute_carrier (it touched combined__head_sensor_compute_carrier 60.0 mm
-      out, 347.709 mm3); back to the end (covers last; an earlier reorder had moved it forward)'
   - id: right_leg:p005
     subassembly: right_leg
     part:
