@@ -27,12 +27,14 @@ study:
     stage 4 10.65 g and the wrist block 7.5 g (the STS3032 layout''s stage 4 18.45 g). Line taken up open to fist: 13.0 mm per finger,
     13.3 mm for the thumb; the spool turns 150.5 deg; the bars lift 13.1 mm and their top at fist stays 2.3 mm under pin B.'
   limitations: 'The ST3215''s case tap depth is published nowhere (the vendor CAD draws 1.4 / 2.8 mm). The case screws are M2x6 with
-    sunk heads reaching 3.25 mm into the case (3.75 at the lateral legs), against 3.54-3.69 mm for the SO-101 arm''s M2x6 in the same case.
+    head pockets on six holes per hand. The tips reach 3.25 mm into the case there and 3.75 mm at the two lateral legs, against
+    3.54-3.69 mm for the SO-101 arm''s M2x6 in the same case.
     The head pockets leave a 0.87-0.98 mm rim round them, 0.5-1.0 mm deep.
     The 111 N line load assumes an effective torque limit of 0.555 N m, still to be measured on hardware. Stage 4 and the wrist block keep sharp edges where
-    OCC rounding failed or left fillets gmsh could not mesh. Clearance: 33 pairs overlap at the overhead arm corner (shoulder pitch
-    +150, roll -12.5, yaw -70, elbow 95) that the owner gave to the controller (worst 422 mm3, palm against the head). The thumb tip and the finger knuckles pass through
-    windows in the back of the paw while closing. The old geared gripper is still built upstream and removed by compose (T-jdnefg).'
+    OCC rounding failed or left fillets gmsh could not mesh. The largest clearance overlap is 422 mm3, palm against head at the overhead arm corner
+    (shoulder pitch +150, roll -12.5, yaw -70, elbow 95) that the owner gave to the controller. At the fist endpoint the two thumb segments overlap 0.7 mm3.
+    The thumb tip and the finger knuckles pass through windows in the back of the paw while closing. The old gripper''s remaining reference
+    parts are removed by compose (T-jdnefg).'
   cad:
     label: Hand with the forearm
     show_shells: true
@@ -68,9 +70,8 @@ compose:
   call: robot/body/hand/hand.py:add_hand
   takes: manifest
   needs: [hand]
-  notes: 'the geared gripper''s parts, joints and opening control out, this hand''s parts, joints and close control in (owner 2026-12-07,
-    M-w37qdv). The old hand still comes out of assemble_complete_fdm_body.py and ape-proportions upstream (their FEM hand_parts lists and the
-    arm shell''s fit read it); removing it there is a follow-up once T-rvhrzk has landed.'
+  notes: 'Replaces the geared gripper''s remaining reference parts with this hand''s parts, joints and close control. The arm shell and wrist screw
+    generators still use the old palms upstream. The upper-arm FEM setups use the tendon hand.'
 joints:
 - match: [R_hand_close, L_hand_close]
   range_deg: [0.0, 115.0]
@@ -95,13 +96,13 @@ joints:
   axis: {R_finger_front_pip: [0.0, 1.0, 0.0], R_finger_back_pip: [0.0, 1.0, 0.0], L_finger_front_pip: [0.0, -1.0, 0.0], L_finger_back_pip: [0.0, -1.0, 0.0]}
 - match: [R_thumb_mcp, L_thumb_mcp]
   range_deg: [0.0, 135.0]
-  doc: Thumb knuckle, from 10 deg (open) to 90 deg (fist, tucked between the fingers, 3 mm above the knuckle pad).
+  doc: Thumb knuckle, from 40 deg back at rest to 95 deg curled at the fist.
   decision: M-w37qdv
   origin_mm: {R_thumb_mcp: [125.0, -1.5, 112.0], L_thumb_mcp: [-125.0, -1.5, 112.0]}
   axis: {R_thumb_mcp: [0.0, -1.0, 0.0], L_thumb_mcp: [0.0, 1.0, 0.0]}
 - match: [R_thumb_ip, L_thumb_ip]
   range_deg: [0.0, 95.0]
-  doc: Thumb tip joint, from 8 deg (open) to 65 deg (fist).
+  doc: Thumb tip joint, from straight at rest to 95 deg curled at the fist.
   decision: M-w37qdv
   origin_mm: {R_thumb_ip: [114.7154, -1.5, 99.7433], L_thumb_ip: [-114.7154, -1.5, 99.7433]}
   axis: {R_thumb_ip: [0.0, -1.0, 0.0], L_thumb_ip: [0.0, 1.0, 0.0]}
@@ -930,7 +931,7 @@ parts:
   spec: {kind: screw, thread: M2, family: M, length_mm: 6.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 6 ISO 7380-1}
   supplier: unknown
   part_number: M2 x 6 ISO 7380-1
-  notes: 'Standard part. Into the ST3215''s plastic case through a 3.0 x 2.1 sleeve in stage 4''s tine (upper holes) or the wrist block''s leg (lower holes), the head in a pocket: 3.25 mm into the case (3.75 at the thin lateral legs). The tap depth is published nowhere; the SO-101 arm drives its M2x6 motor screws 3.54-3.69 mm into the same case (drive_layout.CASE_SCREW_L).'
+  notes: 'Standard part. Into the ST3215''s plastic case through a 3.0 x 2.1 sleeve in stage 4''s tine (upper holes) or the wrist block''s leg (lower holes). The tips reach 3.25 mm into the case with a recessed head and 3.75 mm at the lateral legs with a surface head. The tap depth is unpublished. The SO-101 arm drives its M2x6 motor screws 3.54-3.69 mm into the same case (drive_layout.CASE_SCREW_L).'
   section: Hand / wrist
 - match: [R_hand_paw_M2x6_front, R_hand_paw_M2x6_back, L_hand_paw_M2x6_front, L_hand_paw_M2x6_back]
   kind: hardware

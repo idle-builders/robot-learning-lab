@@ -576,7 +576,7 @@ def case_screws():
         a, b = sorted((hx, hx - sgn * L))
         side = "front" if y < DL.SERVO_Y0 else "back"
         out[f"case_M2x{L:g}_{which}_{face}_{side}"] = (head + xcyl(y, z, a, b, 1.0, 16), f"ISO 7380-1 M2x{L:g}",
-                                                       dict(hole=hid, grip_mm=round(grip, 2), thread_in_case_mm=round(L - 0.5 - grip, 2)))
+                                                       dict(hole=hid, grip_mm=round(grip, 2), tip_into_case_mm=round(L - grip, 2)))
     return out
 
 
