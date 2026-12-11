@@ -67,7 +67,8 @@ parts:
       (0.3 kg) at 3 g with the pitch servo''s torque at its 40 % limit reaching the head (0.67 Nm, neck_core kinematics; the crank force
       itself runs push link -> crank pin -> U -> cross pin -> post and only the torque the head takes reaches the carrier), chin-down and
       chin-up, and the yaw servo at 40 % (1.09 Nm) with the head at 3 g sideways. Origin: the head''s centre of mass (-4, -2, 445), as the
-      old setups had it. Brass inserts as collars round their bores.'
+      old setups had it. Brass inserts as collars round their bores. The load sites are the declared compute and camera screws (the mate
+      fallback of before took bores within 2 mm of the open supplier meshes, the seat pads'' among them: 398 mm2 shared with the support).'
     mesh_h_mm: 1.5
     origin_mm: [-4.0, -2.0, 445.0]
     load_cases:
@@ -100,11 +101,8 @@ parts:
         gap_mm: 0.3
     load:
       holes:
-        mate:
-        - ROCK4D_official
-        - B0410_supplier_native_v23
-        - B0196_supplier_native_v23
-        gap_mm: 2.0
+        screws: [compute_M2p5x25_0, compute_M2p5x25_1, compute_M2p5x12_2, compute_M2p5x12_3, B0410_camera_M2x8_0, B0410_camera_M2x8_1,
+          B0410_camera_M2x8_2, B0410_camera_M2x8_3, B0196_camera_M2x8_0, B0196_camera_M2x8_1, B0196_camera_M2x8_2, B0196_camera_M2x8_3]
         r_max_mm: 2.0
         rim_mm: 2.0
   section: Neck / head
@@ -427,8 +425,12 @@ joints:
   range_deg: [-60.0, 60.0]
   doc: Neck yaw (was hard-coded in neck-head/package_and_render.py).
 - match: neck_pitch
-  range_deg: [-30.0, 35.0]
-  doc: Neck pitch (was hard-coded in neck-head/package_and_render.py).
+  range_deg: [-30.0, 18.0]
+  doc: 'Neck pitch, + = chin down. Chin-up -30. Chin-down is limited by yaw (coupled limit, owner M-n7qgzf): +18 at yaw 0, tapering
+    linearly to +12 at yaw +-60, i.e. upper(yaw) = 18 - 6 |yaw| / 60 deg, so the head skin clears the torso front shell by 1.5 mm or
+    more (past it the chin overlaps the shell: 360 mm3 at yaw 0, pitch +25). The schema has no yaw-dependent range, so range_deg holds
+    the widest end (+18) and the controller must clamp chin-down to the taper; the checks sweep the rectangle -30..+18 x -60..+60.'
+  decision: M-n7qgzf
 config:
   # robot/body/neck-head/build_neck_head_connectors.py module constants (moved 2026-11-24)
   RIB_HEIGHT:
