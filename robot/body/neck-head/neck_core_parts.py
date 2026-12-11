@@ -485,18 +485,18 @@ def lifter(geo):
                for d in (45.0, 135.0, 225.0, 315.0)]        # round the post's horn screw heads (face-mids) under the groove
     body = cut(fuse(seat, shoulder, sleeve, tongue, root, *lips), *pockets)
 
-    def keep(p):      # the seat and its edges (inner race), the groove the clip sits in
+    def keep(p):      # the seat and its edges (inner race), the groove's root wall and inside (the clip); the lands' rims round
         r = math.hypot(p[0] - ax, p[1] - ay)
         if abs(p[2] - (L0 + b["B"])) < 0.05 and abs(r - b["d"] / 2) < 0.05:
             return True
-        return z_g - 0.05 <= p[2] <= L0 + 0.05 and r > GROOVE_R - 0.05
+        if z_g - 0.05 <= p[2] <= L0 + 0.05 and abs(r - GROOVE_R) < 0.1:
+            return True
+        return z_g + 0.05 < p[2] <= L0 + 0.05 and r > GROOVE_R - 0.05
     body, _ = round_all(body, R_CVX, R_CCV, where=lambda p: not keep(p), what="neck_lifter")
     key = K.fillet_2d(rect(ax - POST_HALF - SLIDE, ax + POST_HALF + SLIDE, ay - POST_HALF - SLIDE, ay + POST_HALF + SLIDE),
                       POST_CORNER_R + SLIDE)
-    relief = K.fillet_2d(rect(ax - POST_HALF - SLIDE - 0.4, ax + POST_HALF + SLIDE + 0.4, ay - POST_HALF - SLIDE - 0.4,
-                              ay + POST_HALF + SLIDE + 0.4), POST_CORNER_R + SLIDE + 0.4)
     bed = z_g - LAND_T
-    cuts = [ext_z(key, bed - 1, LIFTER_SLEEVE_TOP + 1), ext_z(relief, bed - 1, bed + 0.35),     # the key bore's bed edge relieved 0.4
+    cuts = [ext_z(key, bed - 1, LIFTER_SLEEVE_TOP + 1),
             bore((ax - TONGUE_HALF, pin_y, pin_z), (ax + TONGUE_HALF, pin_y, pin_z), PIN_RUN_R, up)]
     sol = cut(body, *cuts)
     sol = finish(sol, "neck_lifter", (), up, bed, keep=keep)
@@ -521,6 +521,7 @@ def lifter_clip(geo):
     tips = [c + s_ * w * n + t * d for s_ in (1, -1) for t in (math.sqrt(CLIP_R_IN ** 2 - w ** 2), math.sqrt(CLIP_R_OUT ** 2 - w ** 2))]
     sol, _ = round_all(sol, 0.6, R_CCV, where=lambda p: any(math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3 for q in tips),
                        what="neck_lifter_clip (tip corners)")
+    sol = cut(sol, bed_chamfer((ax, ay, L0 - CLIP_T), (0, 0, 1), CLIP_R_IN, 0.3))
     sol = finish(sol, "neck_lifter_clip", (), PRINT_UP["neck_lifter_clip"], L0 - CLIP_T)
     return Part("neck_lifter_clip", sol, "neck_lifter", "lift_yaw",
                 notes=f"horseshoe r {CLIP_R_IN}..{CLIP_R_OUT}, {CLIP_T} thick, z {L0 - CLIP_T}..{L0}, opening {CLIP_OPEN} toward {CLIP_OPEN_DIR}")
@@ -573,7 +574,7 @@ def collar(geo):
     corners = []
     for (ya, yb, x0, x1) in ((yh0, yh1, *PRONG_X), (yi0, yi1, xi0, xi1)):
         prong = ext_y(K.fillet_2d(rect(x0, x1, zbot, z1), 2.0), ya, yb)
-        yr = ay + (1 if ya > ay else -1) * (COLLAR_R_OUT - 4.0)
+        yr = ay + (1 if ya > ay else -1) * (math.sqrt(COLLAR_R_OUT ** 2 - max(x0 * x0, x1 * x1)) - 1.0)   # 1 mm inside the ring
         web = box(x0, x1, min(ya, yr), max(yb, yr), z0, z1)
         parts += [prong, web]
         corners += [(x, y) for x in (x0, x1) for y in (ya, yb)]
@@ -602,7 +603,9 @@ def collar(geo):
         cuts.append(K.cyl((c[0], c[1], z0 - 1), (c[0], c[1], nz0), 1.1))  # the screw's tip below the nut
         nuts.append((f"neck_collar_cap_nut_M2_{k}", np.array([c[0], c[1], (nz0 + nz1) / 2]), a, NUT_AF, NUT_T, t3))
     sol = cut(body, *cuts)
-    sol = finish(sol, "neck_collar_lift", sleeves, up, -z1, r_ccv=1.2)
+    seat = lambda p: (abs(math.hypot(p[0] - ax, p[1] - ay) - b["D"] / 2) < 0.1 and L0 - 0.05 <= p[2] <= z1 + 0.05) or \
+        (abs(p[2] - L0) < 0.05 and math.hypot(p[0] - ax, p[1] - ay) < b["D"] / 2 + 0.1)      # the outer race's seat and lip stay sharp
+    sol = finish(sol, "neck_collar_lift", sleeves, up, -z1, keep=seat, r_ccv=1.2)
     return Part("neck_collar_lift", sol, "neck_lift", "lift", sleeves, (), nuts=nuts,
                 notes=f"ring r {COLLAR_LIP_R}..{COLLAR_R_OUT} z {z0}..{z1}; prongs: horn x {PRONG_X[0]}..{PRONG_X[1]} y {yh0}..{yh1}, "
                       f"idler x {xi0:.2f}..{xi1:.2f} y {yi0:.2f}..{yi1:.2f}; slots x {xa - 0.05:.2f}..{xb + 0.05:.2f} / {xia - 0.05:.2f}..{xib + 0.05:.2f}; "
@@ -664,7 +667,8 @@ def arm(geo, side):
         cuts.append(bed_chamfer(o + a * SEAT, a, s["od"] / 2))
         # head + press-tip pocket, run out radially past the hub's edge (a round pocket met the edge at a shallow angle: 0.05 mm wedges)
         rad = np.array([o[0] - xp, o[2] - zp]); rad = rad / max(np.linalg.norm(rad), 1e-9)
-        slot = hull2((o[0], o[2]), PRESS_TIP_R, (o[0] + 6.0 * rad[0], o[2] + 6.0 * rad[1]), PRESS_TIP_R)
+        slot = hull2((o[0], o[2]), PRESS_TIP_R, (o[0] + 6.0 * rad[0], o[2] + 6.0 * rad[1]), PRESS_TIP_R) \
+            if side == "horn" or rad[0] < 0.9 else circle(o[0], o[2], PRESS_TIP_R)    # toward the idler arm's narrow beam: no run-out
         y_a = o[1] + a[1] * s["length"] * s["pieces"]
         cuts.append(ext_y(slot, y_a, y_a + a[1] * (max(ARM_T, ARM_T_IDLER) + SEAT + 1.0)))
         screws.append(screw_plan(f"neck_pitch_arm_{side}", h, s["length"] * s["pieces"],
@@ -790,12 +794,13 @@ def pitch_mount(geo):
     hole_i = next(q for q in geo["holes"]["pitch"] if q["hole_id"] == geo["pitch_idler_hole"])
     face_i = float(np.asarray(hole_i["opening"])[1] + np.asarray(hole_i["axis_out"])[1] * hole_i["seat_mm"])
     y_i1 = face_i - SEAT
-    I = ext_y(K.fillet_2d(union2d(rect(*PITCH_I_X, *PITCH_I_Z), rect(PITCH_I_X[0], PITCH_I_X_LOW, PITCH_I_Z_LOW, PITCH_I_Z[1])), 1.5),
+    I = ext_y(K.fillet_2d(union2d(rect(PITCH_I_X[0], PITCH_I_X[1] + 2.0, *PITCH_I_Z),       # 2 mm past the bar: no corner round at it
+                                  rect(PITCH_I_X[0], PITCH_I_X_LOW, PITCH_I_Z_LOW, PITCH_I_Z[1])), 1.5),
               PITCH_I_Y0, y_i1)
     I = round_lines(I, 0.9, [(x, y) for x in (PITCH_I_X[0], PITCH_I_X_LOW) for y in (PITCH_I_Y0, y_i1)], "neck_pitch_mount strip")
-    bar = box(*PITCH_BAR_X, PITCH_I_Y0, y_h1, *PITCH_BAR_Z)
+    bar = box(*PITCH_BAR_X, PITCH_I_Y0, y_h0 + 1.0, *PITCH_BAR_Z)        # into the H plate 1 mm (its sloped underside stays whole)
     env = [grown((PITCH_H_X[0], y_h0, PITCH_H_Z[0]), (PITCH_H_X[1], y_h1, PITCH_H_Z[1]), keep_y0=PAD_FACE_Y + 0.02),
-           grown((PITCH_I_X[0], PITCH_I_Y0, PITCH_I_Z[0]), (PITCH_I_X[1], y_i1, PITCH_I_Z[1])),
+           grown((PITCH_I_X[0], PITCH_I_Y0, PITCH_I_Z[0]), (PITCH_I_X[1] + 2.0, y_i1, PITCH_I_Z[1])),
            grown((PITCH_I_X[0], PITCH_I_Y0, PITCH_I_Z_LOW), (PITCH_I_X_LOW, y_i1, PITCH_I_Z[1])),
            grown((PITCH_BAR_X[0], PITCH_I_Y0, PITCH_BAR_Z[0]), (PITCH_BAR_X[1], y_h1, PITCH_BAR_Z[1]))]
     pads_h, cuts_h, sl_h, sc_h = _case_pads(geo, "pitch", geo["pitch_horn_holes"], y_h0, 1, "neck_pitch_mount", up,
@@ -836,11 +841,13 @@ def yaw_mount(geo):
     top = K.largest(K.boolean("common", top, [ext_y(K.fillet_2d(rect(YAW_TOP_X0, YAW_BAR_X[1] + 5.0, top_z0, YAW_TOP_Z1), 0.8),
                                                     ty0 - 1.0, ty1 + 1.0)]))   # its free x0 edges round in the profile (fillet failed)
     bar = box(*YAW_BAR_X, min(y0, ty0), y_f1, YAW_BOT_Z0, YAW_TOP_Z1)
-    flange = ext_y(K.fillet_2d(rect(YAW_FLANGE_X0, YAW_BAR_X[1], YAW_BOT_Z0, YAW_FLANGE_Z1), 2.0), y_f0, y_f1)
+    flange = ext_y(K.fillet_2d(union2d(rect(YAW_FLANGE_X0, YAW_BAR_X[1], YAW_BOT_Z0, YAW_FLANGE_Z1),
+                                       rect(YAW_TOP_X0, YAW_BAR_X[1], YAW_BOT_Z0, YAW_TOP_Z1)), 2.0), y_f0, y_f1)   # up through the top arm
     env = [grown((YAW_TOP_X0, ty0, top_z0), (YAW_BAR_X[1], ty1, YAW_TOP_Z1)),
            grown((YAW_BOT_X0, y0, YAW_BOT_Z0), (YAW_BAR_X[1], bot_y1, bot_face - SEAT)),
            grown((YAW_BAR_X[0], min(y0, ty0), YAW_BOT_Z0), (YAW_BAR_X[1], y_f1, YAW_TOP_Z1)),
-           grown((YAW_FLANGE_X0, y_f0, YAW_BOT_Z0), (YAW_BAR_X[1], y_f1, YAW_FLANGE_Z1), keep_y0=PAD_FACE_Y + 0.02)]
+           grown((YAW_FLANGE_X0, y_f0, YAW_BOT_Z0), (YAW_BAR_X[1], y_f1, YAW_FLANGE_Z1), keep_y0=PAD_FACE_Y + 0.02),
+           grown((YAW_TOP_X0, y_f0, YAW_BOT_Z0), (YAW_BAR_X[1], y_f1, YAW_TOP_Z1), keep_y0=PAD_FACE_Y + 0.02)]
     pads_t, cuts_t, sl_t, sc_t = _case_pads(geo, "yaw", geo["yaw_top_holes"], top_z0, 1, "neck_yaw_mount", up,
                                             lambda h: _along(YAW_TOP_Z1, np.asarray(h["opening"]) + np.asarray(h["axis_out"]) * h["seat_mm"], np.asarray(h["axis_out"], float)),
                                             group="case_top")
