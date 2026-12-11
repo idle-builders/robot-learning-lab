@@ -326,7 +326,7 @@ parts:
     part_number: unknown
     notes: 'the three joining bosses (M2x6: 2.0 lets its thread fill the back half''s whole M2 x 3 insert)'
   - line: sleeve:3x2.1x4
-    name: 304 steel compression sleeve 3 x 2.1 x 4 mm (outer x inner x length)
+    name: 304 steel compression sleeve 3 x 2.1 x 4.0 mm (outer x inner x length); -y roll case
     quantity: 4
     make_buy: buy
     spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 3.0, inner_dia_mm: 2.1, length_mm: 4.0}
