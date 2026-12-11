@@ -8,7 +8,15 @@ stand on an inscribed quadrilateral; the cells put contact points along the whol
 flat-ground support area each arm actually gets). Mass, inertia, contact parameters and the ankle frames are unchanged:
 the foot's collision shape is the one change.
 
+A contact solid (the sole united with the printed boot up to some height, filled) is built with --sole-top: the sole
+cells stop at the sole's top face as above, the solid between that face and its own top is cut into boot cells (the
+convex hull, per grid column of the boot's outline, of the solid's horizontal sections), and the baseline is clipped at
+the solid's top. The boot cells start at the sole top, far above plane_convex's 1 mm search band, so the ground contact
+is the sole's alone; they add the boot's outline, which bulges past the sole, to collisions with the other foot and the
+world.
+
     .venv/bin/python -B control/wbc/feet.py build --sole SOLE.stl --out FEET.json   # local, trimesh + shapely
+    .venv/bin/python -B control/wbc/feet.py build --sole CONTACT.stl --sole-top 2 --out FEET.json
     tracking.env_cfg(..., sole=FEET.json)                                          # worker, numpy + mujoco only
 
 Frames. The sole mesh is in the body manifest frame (mm): +x outboard of the R_ leg, -y toe, +z up, ground z = -2,
@@ -121,7 +129,52 @@ def footprint(pieces):
     return unary_union(faces), MultiPoint(np.array(pts)[:, :2]).convex_hull, len(pts), zmin
 
 
-def build(sole, out, cells=(4, 2)):
+def boot_cells(mesh, z_mm, cells, step_mm=2.75, tol_mm=0.25, max_dev_mm=0.5, min_mm=4.0):
+    """Convex cells of the solid between heights z_mm = (sole top, solid top), manifest mm, as foot-frame vertex arrays:
+    per column of a grid over the boot's outline, the hull of the solid's sections (taken 0.05 mm inside each end,
+    placed at the ends) cut to that column. A column whose sections' hulls stand off them by more than max_dev_mm (a
+    concave stretch, such as where the boot's medial bulge meets the heel taper) is halved along its longer side until
+    they do or it is min_mm wide; the boot never touches the ground, so its cells are free to follow the outline."""
+    from scipy.spatial import ConvexHull
+    from shapely.geometry import MultiPoint, Polygon, box
+    from shapely.ops import unary_union
+    n = int(np.ceil((z_mm[1] - z_mm[0]) / step_mm - 1e-9)) + 1
+    levels = np.linspace(z_mm[0], z_mm[1], n)
+    secs = []
+    for zl in levels:
+        cut = mesh.section(plane_origin=[0, 0, float(np.clip(zl, z_mm[0] + 0.05, z_mm[1] - 0.05))], plane_normal=[0, 0, 1])
+        sec = unary_union([Polygon(d[:, :2]).buffer(0) for d in cut.discrete]).simplify(tol_mm)
+        secs.append(unary_union([Polygon(to_foot(np.array(g.exterior.coords[:-1]))) for g in getattr(sec, 'geoms', [sec])]))
+    x0, y0, x1, y1 = unary_union(secs).bounds
+    zf = (levels - ANKLE_ROLL_MM[2]) / 1000
+    out = []
+
+    def column(b):
+        parts = [[g for g in getattr(sec.intersection(box(*b)), 'geoms', [sec.intersection(box(*b))])
+                  if g.geom_type == 'Polygon' and g.area > 1e-8] for sec in secs]
+        dev = max([MultiPoint(np.concatenate([np.array(g.exterior.coords) for g in gs])).convex_hull.exterior
+                   .hausdorff_distance(unary_union(gs).boundary) for gs in parts if gs] or [0.0])
+        w, h = b[2] - b[0], b[3] - b[1]
+        if dev > max_dev_mm / 1000 and max(w, h) > 2 * min_mm / 1000:
+            mid = (b[0] + w / 2, b[1] + h / 2)
+            halves = ((b[0], b[1], mid[0], b[3]), (mid[0], b[1], b[2], b[3])) if w >= h else \
+                ((b[0], b[1], b[2], mid[1]), (b[0], mid[1], b[2], b[3]))
+            for hb in halves:
+                column(hb)
+            return
+        pts = [np.c_[np.array(g.exterior.coords[:-1]), np.full(len(g.exterior.coords) - 1, z)]
+               for gs, z in zip(parts, zf) for g in gs]
+        if pts and len(P := np.concatenate(pts)) >= 4 and np.ptp(P[:, 2]) > 1e-4:
+            out.append(P[ConvexHull(P).vertices])
+
+    for i in range(cells[0]):
+        for j in range(cells[1]):
+            column((x0 + (x1 - x0) * i / cells[0], y0 + (y1 - y0) * j / cells[1],
+                    x0 + (x1 - x0) * (i + 1) / cells[0], y0 + (y1 - y0) * (j + 1) / cells[1]))
+    return out, levels
+
+
+def build(sole, out, cells=(4, 2), sole_top=None):
     import trimesh
     from shapely.geometry import Polygon, box
     from shapely.ops import unary_union
@@ -131,7 +184,7 @@ def build(sole, out, cells=(4, 2)):
     z = mesh.vertices[:, 2]
     if abs(z.min() - GROUND_MM) > 1e-3:
         raise ValueError(f'sole bottom at {z.min():.3f} mm, expected the ground plane {GROUND_MM}')
-    top_mm = z.max()
+    top_mm = z.max() if sole_top is None else sole_top
     bottom = np.all(np.abs(mesh.triangles[:, :, 2] - z.min()) < 1e-4, axis=1)
     outline_mm = unary_union([Polygon(t[:, :2]) for t in mesh.triangles[bottom]]).simplify(0.05)
     outline = Polygon(to_foot(np.array(outline_mm.exterior.coords[:-1])))
@@ -153,13 +206,21 @@ def build(sole, out, cells=(4, 2)):
         frames=dict(ankle_roll_mm=ANKLE_ROLL_MM, ankle_pitch_mm=ANKLE_PITCH_MM, ground_mm=GROUND_MM, left_shift_m=L_SHIFT_M,
             map='R_foot (m) = (-(y - 13.5), x - 67, z - 19) / 1000 of the manifest (mm); L = mirror y, x - 0.0055'),
         base_scale=BASE_SCALE, sole_top_m=z1, cells=list(cells), fsr_actuator_d_mm=FSR_ACTUATOR_D_MM, sides={}, arms={})
+    clip, boot = z1, []
+    if sole_top is not None:  # a contact solid: the boot above the sole top, the baseline clipped at the solid's top
+        boot, levels = boot_cells(mesh, (sole_top, z.max()), cells)
+        clip = (z.max() - ANKLE_ROLL_MM[2]) / 1000
+        doc.update(contact_top_m=clip, boot_levels_mm=levels.round(3).tolist())
     for side in 'RL':
         base = r3_foot_pieces(side)
-        upper = [p for p in (clip_above(V, z1) for V in base) if p is not None]
+        upper = [p for p in (clip_above(V, clip) for V in base) if p is not None]
         cells_side = sole_cells if side == 'R' else [mirror(c) for c in sole_cells]
+        boot_side = boot if side == 'R' else [mirror(c) for c in boot]
         doc['sides'][side] = dict(upper=[p.round(7).tolist() for p in upper], sole=[c.round(7).tolist() for c in cells_side],
             fsr_sites={k: (v if side == 'R' else mirror(np.array(v)).tolist()) for k, v in sites.items()})
-        for arm, pieces in (('baseline', base), ('sole', upper + cells_side)):
+        if sole_top is not None:
+            doc['sides'][side]['boot'] = [c.round(7).tolist() for c in boot_side]
+        for arm, pieces in (('baseline', base), ('sole', upper + cells_side + boot_side)):
             foot, support, n, zmin = footprint(pieces)
             doc['arms'].setdefault(arm, {})[side] = dict(
                 footprint=[list(c) for c in np.round(np.array(foot.convex_hull.exterior.coords[:-1]), 6)]
@@ -175,7 +236,8 @@ def build(sole, out, cells=(4, 2)):
 
 def apply(spec, feet_json):
     """Replace both feet's collision pieces in an R3 spec (unscaled) by the variant's: the baseline pieces clipped at
-    the sole top plus the sole cells, with the R3 foot geoms' own contact parameters. Mass and inertia are untouched."""
+    the sole top (a contact solid's top) plus the sole cells (and boot cells), with the R3 foot geoms' own contact
+    parameters. Mass and inertia are untouched."""
     import mujoco
     doc = json.loads(Path(feet_json).read_text())
     for side in 'RL':
@@ -189,7 +251,7 @@ def apply(spec, feet_json):
             gap=ref.gap, solmix=ref.solmix, rgba=list(ref.rgba))
         for g in old:
             spec.delete(g)
-        pieces = doc['sides'][side]['upper'] + doc['sides'][side]['sole']
+        pieces = doc['sides'][side]['upper'] + doc['sides'][side]['sole'] + doc['sides'][side].get('boot', [])
         for i, verts in enumerate(pieces):
             mesh = spec.add_mesh(name=f'c_{side}_foot_variant_{i}', uservert=np.asarray(verts, float).ravel().tolist())
             body.add_geom(name=f'collision_{side}_foot_{i}', type=mujoco.mjtGeom.mjGEOM_MESH, meshname=mesh.name,
@@ -204,8 +266,9 @@ def main():
     b.add_argument('--sole', type=Path, required=True, help='sole mesh (STL), right foot, manifest frame (mm)')
     b.add_argument('--out', type=Path, required=True)
     b.add_argument('--cells', type=int, nargs=2, default=(4, 2), help='sole cells along the length and across')
+    b.add_argument('--sole-top', type=float, help='for a contact solid (sole and lower boot): the sole top face (manifest mm)')
     args = parser.parse_args()
-    print(json.dumps(build(args.sole, args.out, tuple(args.cells)), indent=1))
+    print(json.dumps(build(args.sole, args.out, tuple(args.cells), args.sole_top), indent=1))
 
 
 if __name__ == '__main__':
