@@ -134,18 +134,16 @@ parts:
   fem:
     _doc: 'Fall: the heatsink (Radian INL25001, about 10 g with its TIM; ASSUMPTION, no supplier mass in the repo) at 50 g into the guard''s
       bar (up) or a leg (sideways), contact within 0.7, held on the tab''s sleeve bore round the upper fan-bridge screw; a non-preloaded
-      guard only takes load when the heatsink lets go (backwards it meets the fan bridge plate, not the guard).'
+      guard only takes load when the heatsink lets go (backwards it meets the fan bridge plate, not the guard). The sleeve is not bonded
+      (its set is a mesh-only part, which the bonded collars cannot read): the tab is all PAHT-CF, the weaker case.'
     mesh_h_mm: 0.6
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
-    bonded:
-    - part: heatsink_nonpreloaded_guard_steel_sleeves
-      material: Steel 304 sleeve
     supports:
       fan_bridge_screw:
         holes:
           screws: [compute_M2p5x25_1]
-          of: heatsink_nonpreloaded_guard_steel_sleeves
+          gap_mm: 1.0
           r_max_mm: 2.5
           rim_mm: 0.5
     load:
@@ -197,22 +195,14 @@ parts:
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'the two side joining bosses (M2x6)'
-  - line: sleeve:3x2.1x4
-    name: 304 steel compression sleeve 3 x 2.1 x 4.0 mm (outer x inner x length); -y roll case
-    quantity: 2
-    make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 3.0, inner_dia_mm: 2.1, length_mm: 4.0}
-    supplier: eBay.de (listing 356750362408)
-    part_number: unknown
-    notes: 'the two lower carrier lug bosses (z 432, M2x8)'
   - line: sleeve:3x2.1x4.5
     name: 304 steel compression sleeve 3 x 2.1 x 4.5 mm (outer x inner x length)
-    quantity: 2
+    quantity: 4
     make_buy: buy
     spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 3.0, inner_dia_mm: 2.1, length_mm: 4.5}
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
-    notes: 'the two upper carrier lug bosses (z 451, M2x8)'
+    notes: 'the four carrier lug bosses (z 432 and 451, M2x8; with the boss 0.02 off the lug all four take 4.5)'
   notes: 'Pressed from the well floor (the head''s seat) with the front half alone on the bench; the boss face is the counter face. Lengths
     are the longest shop length that leaves the head 0.1 mm or more under the skin on the axis (head_unit.sleeve_len).'
   section: Neck / head

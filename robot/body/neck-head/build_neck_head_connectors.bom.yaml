@@ -103,6 +103,7 @@ parts:
       holes:
         screws: [compute_M2p5x25_0, compute_M2p5x25_1, compute_M2p5x12_2, compute_M2p5x12_3, B0410_camera_M2x8_0, B0410_camera_M2x8_1,
           B0410_camera_M2x8_2, B0410_camera_M2x8_3, B0196_camera_M2x8_0, B0196_camera_M2x8_1, B0196_camera_M2x8_2, B0196_camera_M2x8_3]
+        gap_mm: 2.0
         r_max_mm: 2.0
         rim_mm: 2.0
   section: Neck / head
