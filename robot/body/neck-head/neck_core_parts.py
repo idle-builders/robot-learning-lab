@@ -420,9 +420,10 @@ def round_all(sol, r_cvx=R_CVX, r_ccv=R_CCV, where=None, what="part", chamfer=0.
 
 
 def round_each(sol, r_cvx=R_CVX, r_ccv=R_CCV, where=None, what="part", chamfer=0.3):
-    """round_all for large parts (the head carrier: ~500 sharp edges): every accepted chunk of 8 (else each edge of a refused chunk)
-    is applied at once and the sharp edges are listed again, so each OCC call fillets a few edges on the current solid instead of
-    the whole accepted set again; edges are tracked by their midpoints. Same radii, scales and chamfer fallback. Returns (solid, left)."""
+    """round_all for large parts (the head carrier: ~500 sharp edges), per scale in two phases: chunks of 8 accepted cumulatively on
+    one solid (no single-edge retries there: with hundreds of accepted edges each retry re-fillets them all), then every edge still
+    sharp tried alone on the current solid and applied at once (edges tracked by their midpoints). Same radii and scales, then the
+    chamfer fallback edge by edge. Returns (solid, left)."""
     cur = sol
     v0 = abs(sol.volume)
 
@@ -431,39 +432,41 @@ def round_each(sol, r_cvx=R_CVX, r_ccv=R_CCV, where=None, what="part", chamfer=0
 
     def key(e):
         return tuple(np.round(K.edge_mid(e), 2))
+
+    def checked(fn):
+        return lambda: (lambda r: r if ok(r) else None)(fn())
     steps = [("fillet", sc) for sc in (1.0, 0.5, 0.25, 0.12)] + ([("chamfer", chamfer), ("chamfer", 0.5 * chamfer)] if chamfer else [])
     for kind, sc in steps:
-        tried, n_ok = set(), 0
+        def make(items):
+            if kind == "fillet":
+                return K.fillet_edges(cur, [(e, (r_cvx if cv else r_ccv) * sc) for e, cv in items])
+            return _chamfer_edges(cur, [(e, sc) for e, _ in items])
+        n_bulk = n_one = 0
+        es = K.sharp_edges(cur, where=where)
+        if not es:
+            break
+        if kind == "fillet":
+            keep = []
+            for k in range(0, len(es), 8):
+                chunk = es[k:k + 8]
+                if _fork_ok(checked(lambda: make(keep + chunk))):
+                    keep += chunk
+            if keep:
+                nxt = make(keep)
+                if ok(nxt):
+                    cur, n_bulk = nxt, len(keep)
+        tried = set()
         while True:
             cand = [(e, cv) for e, cv in K.sharp_edges(cur, where=where) if key(e) not in tried]
             if not cand:
                 break
-            chunk = cand[:8]
-            for e, _ in chunk:
-                tried.add(key(e))
-
-            def make(items):
-                if kind == "fillet":
-                    return K.fillet_edges(cur, [(e, (r_cvx if cv else r_ccv) * sc) for e, cv in items])
-                return _chamfer_edges(cur, [(e, sc) for e, _ in items])
-            if _fork_ok(lambda: make(chunk) if ok(make(chunk)) else None):
-                nxt = make(chunk)
-                if ok(nxt):
-                    cur, n_ok = nxt, n_ok + len(chunk)
-                    continue
-            for it in chunk:
-                if _fork_ok(lambda: make([it]) if ok(make([it])) else None):
-                    nxt = make([it])
-                    if ok(nxt):
-                        cur, n_ok = nxt, n_ok + 1
-                        break           # the solid changed: list the sharp edges again (the rest of this chunk is marked tried
-                                        # only by key, so it comes back as a candidate if it is still sharp)
-            else:
-                continue
-            for e, _ in chunk:          # the chunk's other edges get another chance on the new solid
-                tried.discard(key(e))
+            it = cand[0]
             tried.add(key(it[0]))
-        print(f"{what}: {kind} x{sc:g}: {n_ok} edges", flush=True)
+            if _fork_ok(checked(lambda: make([it]))):
+                nxt = make([it])
+                if ok(nxt):
+                    cur, n_one = nxt, n_one + 1
+        print(f"{what}: {kind} x{sc:g}: {n_bulk} in chunks, {n_one} one by one", flush=True)
     left = K.sharp_edges(cur, where=where)
     print(f"{what}: {len(left)} sharp edges left, volume {sol.volume:.1f} -> {cur.volume:.1f} mm3", flush=True)
     return cur, left

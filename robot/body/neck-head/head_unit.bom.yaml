@@ -31,7 +31,7 @@ generators:
     (their manifest entries).'
   resources:
     limit_gb: 6
-    timeout_s: 1800
+    timeout_s: 5400                # the carrier's edge rounds (neck_core_parts.round_each, ~500 edges) take 20-40 min
 compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
 - id: head-unit
   into: roll-flip
