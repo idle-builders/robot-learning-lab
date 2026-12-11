@@ -614,6 +614,75 @@ def pair_I(option):
     return P, [E], dict(moving=[(E, "case", "spin")], static=[]), (np.array([104, -30, 190]), np.array([150, 24, 256])), fem
 
 
+def pair_J(option):
+    """J: shoulder-yaw STS3250 horn to the turned elbow RS05 (rig.elbow_turned: axis vertical, back face up under the
+    horn, output down onto the bevel pinion) and the fixed elbow shaft (T-x4drek). The motor hangs from its back face.
+
+      J1  clevis: a 5 mm plate on the yaw horn and the drum's back face (horn screws in counterbores on its underside,
+          the drum's back screws from above), a medial wall down the drum to a boss that holds the 8 mm elbow shaft, and a
+          skirt over the drum's medial half
+    """
+    Y, D = rig.shoulder_yaw(), rig.elbow_turned()
+    B, ez = rig.BEVEL, rig.elbow_z()
+    P = Part()
+    tseat = B["plate"] - HEAD["M3"][1] - 0.3                          # the horn screws' heads sit in the plate's underside
+    c_h, o_h = servo_arm(P, Y, "horn", r=14.0, t=tseat)
+    P.add(S.disc(c_h, o_h, 14.0, 0.0, B["plate"] + 1.0, e=1.2), k=4.0)
+    back_disc(P, D, r=26.0, t=B["plate"])                             # the drum's back face, z 293.4-298.4
+    a0, a1 = sector_of(D, np.array([-1.0, 0, 0]), 100.0)
+    skirt(P, D, a0, a1, D.G["back"] + 1.0, D.G["face"] - 1.5, k=3.0)   # the medial half, back face to output ring
+    xw = rig.TURNED_X - D.G["r"] - GAP - PLATE                        # the medial wall, x 107.1-111.1
+    zb = float(D.ax(D.G["back"])[2])
+    P.add(S.plate([0.0, 0.0, 0.0], [0, 1.0, 0], [0, 0, 1.0], [(-3.0, zb + 0.5 * B["plate"], 22.0), (-3.0, ez, 8.0)],
+                  xw, xw + PLATE, e=1.2), k=4.0)
+    P.add(S.disc([xw, -3.0, ez], [1.0, 0, 0], 8.0, 0.0, 118.0 - xw, e=1.0), k=3.0)    # the shaft boss, x 107.1-118
+    P.reliefs.append(S.half(c_h, o_h))                                # nothing above the horn face
+    P.reliefs.append(S.disc(D.ax(0), D.a, D.G["r"] + GAP, D.G["back"], D.G["face"] + 0.6, e=0.0))
+    # the turning output, adapter and pinion (r 15.7) below the output face, + RUN
+    P.reliefs.append(S.disc(D.ax(0), D.a, 0.5 * B["da"] + RUN, D.G["face"], D.G["face"] + B["adapter"] + B["E"] - B["toe"] + RUN,
+                            e=0.0))
+    P.cuts.append(S.disc([xw - 1.0, -3.0, ez], [1.0, 0, 0], B["shaft_r"], 0.0, 30.0, e=0.0))   # the shaft's bore
+    fem = dict(support=("shoulder_yaw", None), load=("elbow", None), origin=np.array([rig.TURNED_X, -3.0, ez]), axis=D.a,
+               load_cyl=[dict(p=[xw, -3.0, ez], axis=[1.0, 0, 0], r=B["shaft_r"], t0=0.5, t1=118.0 - xw - 0.5)])
+    return P, [Y, D], dict(moving=[(Y, "case", ("yaw", Y.ax(0), Y.wd((0, 1, 0)), -70, 70))], static=[D]), \
+        (np.array([100, -34, 205]), np.array([170, 30, 312])), fem
+
+
+def pair_K(option):
+    """K: the bevel gear (on the elbow axis, back face lateral at x 152.1) to the forearm's wrist-side column (I's seam,
+    4 mm lower with the turned elbow). The forearm turns on two 688 bearings in its hub on the fixed shaft; the gear's
+    back face carries the torque on 3 x M3 at r 11.5 (T-x4drek).
+
+      K1  channel (I1's form, lateral): a hub with the bearing bore, a plate in the slab beside the gear from the hub to
+          under the column, its outline below the elbow axis turned medially as a 2.5 mm rim into the column
+    """
+    B, ez = rig.BEVEL, rig.elbow_z()
+    xg = rig.TURNED_X + B["E"]                                        # the gear's back face, x 152.1
+    zs = 196.0 - rig.ELBOW_DROP                                       # the seam to the kept column
+    P = Part()
+    P.add(S.disc([xg, -3.0, ez], [1.0, 0, 0], 14.5, 0.0, 11.0, e=1.2), k=3.0)
+    side = S.slab([xg, 0, 0], [1, 0, 0], 0.0, PLATE)
+    outline = S.hull2d([0, 0, 0], [0, 1.0, 0], [0, 0, 1.0], [(-3.0, ez, 19.0), (-0.8, zs + 3.0, 10.5)])
+    P.add(S.inter(outline, side, k=2.0), k=3.0)
+    P.add(S.rbox([139.5, -0.8, zs + 5.0], np.eye(3), [16.5, 10.5, 5.0], e=1.5), k=4.0)      # the column's top section
+    rim = S.inter(S.shell_of(outline, 2.5), S.slab([xg - 22.0, 0, 0], [1, 0, 0], 0.0, 22.0 + PLATE), k=2.0)
+    P.add(S.inter(rim, S.half([0, 0, ez], [0, 0, 1]), k=6.0), k=3.0)  # below the elbow axis only
+    # the gear (static on this part, r 15.7) + GAP, and the bearings' bore with a shoulder; the shaft passes
+    P.reliefs.append(S.disc([rig.TURNED_X, -3.0, ez], [1.0, 0, 0], 0.5 * B["da"] + GAP, B["toe"] - 1.0, B["E"], e=0.0))
+    P.cuts.append(S.disc([xg, -3.0, ez], [1.0, 0, 0], 0.5 * B["bearing"][1], 1.0, 12.0, e=0.0))
+    P.cuts.append(S.disc([xg, -3.0, ez], [1.0, 0, 0], B["shaft_r"] + 1.0, -1.0, 2.0, e=0.0))
+    P.reliefs.append(S.half([0, 0, zs], [0, 0, 1]))                  # below the seam to the kept column
+    for i, ang in enumerate((90.0, 210.0, 330.0)):
+        t = np.radians(ang)
+        h = dict(id=f"bevel.gear.back{i}", thread="M3", p=np.array([xg, -3.0 + 11.5 * np.cos(t), ez + 11.5 * np.sin(t)]),
+                 out=np.array([1.0, 0, 0]))
+        P.screw(h, 11.0, "bevel_gear")
+    fem = dict(support=("bevel_gear", None), load=("forearm", None), origin=np.array([134.0, -0.8, zs]), axis=np.array([1.0, 0, 0]),
+               support_cyl=[dict(p=[xg, -3.0, ez], axis=[1.0, 0, 0], r=0.5 * B["bearing"][1], t0=1.5, t1=10.5)],
+               load_seat=[dict(axis=2, plane=zs, lo=(110.0, -30.0, zs), hi=(160.0, 30.0, zs))])
+    return P, [], dict(moving=[], static=[]), (np.array([112, -30, 186]), np.array([168, 24, 252])), fem
+
+
 PAIRS = {"A": (pair_A, ("A1", "A2", "A3"), "knee RS05 output -> ankle RS05 case (shin)"),
          "B": (pair_B, ("B1", "B2", "B3"), "hip-roll STS3250 case -> knee RS05 case (thigh)"),
          "C": (pair_C, ("C1", "C2"), "hip-pitch RS05 output -> hip-roll STS3250 horn + idler"),
@@ -622,7 +691,9 @@ PAIRS = {"A": (pair_A, ("A1", "A2", "A3"), "knee RS05 output -> ankle RS05 case 
          "F": (pair_F, ("F1", "F2", "F3", "F4", "F5"), "shoulder-pitch RS05 case -> torso (chassis tray)"),
          "G": (pair_G, ("G1", "G2"), "shoulder-pitch RS05 output -> shoulder-roll STS3250 horn + idler"),
          "H": (pair_H, ("H1", "H2"), "hip-yaw STS3250 horn -> hip-pitch RS05 case (D at hip spacing)"),
-         "I": (pair_I, ("I1", "I2"), "elbow RS05 output -> forearm column")}
+         "I": (pair_I, ("I1", "I2"), "elbow RS05 output -> forearm column"),
+         "J": (pair_J, ("J1",), "shoulder-yaw STS3250 horn -> turned elbow RS05 case + elbow shaft (T-x4drek)"),
+         "K": (pair_K, ("K1",), "elbow bevel gear -> forearm column, on bearings (T-x4drek)")}
 NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium channel: A1 + a rim, rounded shoulders",
          "A3": "crossing web to a medial ankle cup (ankle output lateral)", "B1": "cradle cup: medial back disc + top skirt + roll-case cheeks",
          "B2": "cradle socket: B1 + lateral horseshoe collar", "B3": "B1 with 6 mm roll-case cheeks", "C1": "lateral Y plate: tangent hull of hub and two ears",
@@ -641,7 +712,9 @@ NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium
          "H1": "D4 twin blades at the hip: horn hub flaring under the chassis, two x-z blades onto a top skirt + medial back disc",
          "H2": "H1 + a medial web across the blades (a channel)",
          "I1": "channel: hub plate in the medial slab, its lower outline turned laterally as a rim into the column",
-         "I2": "L: hub plate + a flat floor under the drum into the column (reference)"}
+         "I2": "L: hub plate + a flat floor under the drum into the column (reference)",
+         "J1": "clevis: plate on the yaw horn and the turned drum's back face, medial wall to the elbow-shaft boss",
+         "K1": "channel (I1's form, lateral): bearing hub on the gear's back face, plate and rim into the column"}
 
 
 # ---------------------------------------------------------------------------------------------- measurements

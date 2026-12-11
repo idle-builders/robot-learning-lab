@@ -16,6 +16,9 @@ is held on its screw bores (the sleeve walls), the driven side is a rigid load p
   E ankle Y     held on the ankle output's 6 M4 bores; load on the foot-roll horn and idler bores (8 M3)
   H hip yaw     held on the yaw horn's 4 M3 bores; load on the hip-pitch drum's back-face bores
   I forearm     held on the elbow output's 6 M4 bores; load on the bonded seam to the kept forearm column (z 196)
+  J turned arm  held on the yaw horn's 4 M3 bores; load on the turned drum's back-face bores and the elbow shaft's bore
+                as one rigid patch, at the elbow axis (stall about the drum's axis: the motor case's reaction)
+  K bevel fore  held on the bevel gear's 3 M3 bores and the bearing bore; load on the bonded seam to the column (z 192)
 
 The C, E and G idlers can rotate about the roll axis, so the horn carries the roll torque.
 
@@ -132,6 +135,22 @@ def on_faces(regions, tol):
     return pred
 
 
+def on_cyls(cyls, tol):
+    """Boundary facets on cylinder walls {p, axis, r, t0, t1} (a shaft or bearing bore)."""
+    def pred(c, v):
+        if v.shape[1] != 3:
+            return np.zeros(len(c), bool)
+        hit = np.zeros(len(c), bool)
+        for cy in cyls:
+            a = np.asarray(cy["axis"], float) / np.linalg.norm(cy["axis"])
+            d = c - np.asarray(cy["p"], float)
+            t = d @ a
+            r = np.linalg.norm(d - t[:, None] * a, axis=1)
+            hit |= (np.abs(r - cy["r"]) < tol) & (t > cy["t0"]) & (t < cy["t1"])
+        return hit
+    return pred
+
+
 def pick(screws, spec):
     act, member = spec
     out = [s for s in screws if s["act"] == act]
@@ -164,6 +183,8 @@ def run(option, pitch):
         w_sup = FL.select_patch_weights(mesh["points"], mesh["tri"], on_faces(fem["seat"], 0.5 * pitch + 0.1))
     else:
         w_sup = FL.select_patch_weights(mesh["points"], mesh["tri"], on_bores(sup, tol))
+    if "support_cyl" in fem:   # K: also held on its bearing bore (the fixed shaft)
+        w_sup = w_sup + FL.select_patch_weights(mesh["points"], mesh["tri"], on_cyls(fem["support_cyl"], tol))
     points, tri = mesh["points"], mesh["tri"]
     release = []
     if "roll" in fem:
@@ -177,6 +198,8 @@ def run(option, pitch):
         w_load = FL.select_patch_weights(points, tri, on_faces(fem["load_seat"], 0.5 * pitch + 0.1))
     else:
         w_load = FL.select_patch_weights(points, tri, on_bores(lod, tol))
+    if "load_cyl" in fem:      # J: the drum's back screws and the elbow shaft's bore as one rigid load patch
+        w_load = w_load + FL.select_patch_weights(points, tri, on_cyls(fem["load_cyl"], tol))
     if (w_load > 0).sum() < 10 or (w_sup > 0).sum() < 10:
         raise RuntimeError(f"{option}: patch too small (load {(w_load > 0).sum()}, support {(w_sup > 0).sum()})")
     wr = wrenches(fem)

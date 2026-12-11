@@ -35,6 +35,11 @@ where a neighbour on another link turns through them over the declared ranges.
     MUJOCO_GL=cgl .venv/bin/python -B robot/body/rs05/rs05_body.py build [--out DIR]
     MUJOCO_GL=cgl .venv/bin/python -B robot/body/rs05/rs05_body.py views [--out DIR]
 
+APE0_ELBOW_BEVEL=1 builds the turned-elbow study (T-x4drek, owner 2026-12-11) into artifacts/robot/body/rs05-bevel: the
+elbow RS05 turned 90 deg with its axis down the upper arm (kit/rig.py elbow_turned), driving the elbow through a 1:1
+bevel pair with its hubs turned off (rig.BEVEL), J1 on the upper arm and K1 on the forearm in place of D4 and I1, and
+the elbow and everything below it 4 mm lower (rig.ELBOW_DROP).
+
 Measurements only; nothing accepts or rejects.
 """
 from __future__ import annotations
@@ -67,7 +72,10 @@ import sdf as S  # noqa: E402
 from design_kit import shell as KS  # noqa: E402
 
 SOURCE = CB.SOURCE                    # the selected body (read only)
-OUT = ROOT / "artifacts/robot/body/rs05"
+ELBOW_BEVEL = os.environ.get("APE0_ELBOW_BEVEL", "0") == "1"
+OUT = ROOT / ("artifacts/robot/body/rs05-bevel" if ELBOW_BEVEL else "artifacts/robot/body/rs05")
+STUDY_ID = "ape0-rs05-elbow-bevel" if ELBOW_BEVEL else "ape0-rs05-body"
+RS05_BODY = ROOT / "artifacts/robot/body/rs05/assembly-parts-rs05.json"     # the bevel study's comparison
 MESH_H = 0.4                          # marching-cubes pitch of the kit parts (mm), as the kit's renders and measurements
 RUN = PT.RUN
 SHOULDER_RAISE, ROLL_DROP, HIP_PITCH_RAISE = CB.SHOULDER_RAISE, CB.ROLL_DROP, CB.HIP_PITCH_RAISE
@@ -220,6 +228,28 @@ CUTS = {
     "R_upper_arm_front_hard_cover": ["invsweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_roll"],
     "R_upper_arm_back_hard_cover": ["invsweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_roll"],
 }
+
+BELOW_ELBOW = ("forearm", "right_finger", "left_finger")      # the links the turned elbow lowers by rig.ELBOW_DROP
+BEVEL_PARTS = []                                              # the gear stage's part names (set by build)
+if ELBOW_BEVEL:
+    CONNECTORS["upper_arm"] = ("J1", "R_upper_arm_elbow_bevel", "R_upper_arm",
+                               "J1: plate on the shoulder-yaw horn and the turned elbow drum's back face, medial wall to the "
+                               "elbow-shaft boss")
+    CONNECTORS["forearm"] = ("K1", "R_forearm_elbow_bevel", "R_forearm",
+                             "K1: bearing hub screwed to the elbow bevel gear, a lateral plate and rim into the kept wrist column")
+    DRUMS["elbow"] = (rig.elbow_turned, "R_elbow", "R_upper_arm", "R_upper_arm")   # the output turns the pinion, inside the arm
+    FOREARM_KEEP_Z -= rig.ELBOW_DROP
+    _gear = ["R_elbow_bevel_pinion", "R_elbow_bevel_gear", "R_elbow_bevel_adapter", "R_elbow_bevel_shaft",
+             "R_elbow_bevel_bearing_0", "R_elbow_bevel_bearing_1"]
+    SHELLS["elbow"] = (SHELLS["elbow"][0], (rig.TURNED_X, -3.0),
+                       ["drum:elbow", "R_upper_arm_elbow_bevel", "R_forearm_elbow_bevel"] + _gear, SHOULDER_RAISE, 280.0, None)
+    del CUTS["R_forearm_elbow_rs05"]
+    CUTS["R_upper_arm_lower_cover"] = ["part:R_upper_arm_elbow_bevel", "sweep:R_forearm_elbow_bevel:R_elbow",
+                                       "sweep:R_elbow_bevel_gear:R_elbow"]
+    for _n in ("R_fore_front_hard_cover", "R_fore_back_hard_cover"):
+        CUTS[_n] = ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_bevel",
+                    "invsweep:R_upper_arm_elbow_bevel:R_elbow", "invsweep:R_elbow_bevel_pinion:R_elbow"]
+    CUTS["R_forearm_elbow_bevel"] = ["invsweep:R_upper_arm_elbow_bevel:R_elbow", "invsweep:R_elbow_bevel_pinion:R_elbow"]
 
 # torso (F5): what the rebuild trims from the chassis on the right (mirrored on the left), as boxes (lo, hi)
 POST = ((13.6, -3.5, 347.7), (29.9, 21.5, 400.0))       # the old shoulder servo's post on the pad (rig.Torso)
@@ -551,6 +581,15 @@ def build(out_dir=OUT):
     man = json.loads(SOURCE.read_text())
     by = {p["name"]: p for p in man["parts"]}
     SRC_NAMES[:] = list(by)
+    if ELBOW_BEVEL:          # the elbow and everything below it 4 mm lower (rig.ELBOW_DROP)
+        below = {f"{s}_{l}" for s in ("R", "L") for l in BELOW_ELBOW}
+        for p in man["parts"]:
+            if p["owning_link"] in below:
+                off = list(p.get("placement_offset_mm") or [0, 0, 0])
+                off[2] -= rig.ELBOW_DROP
+                p["placement_offset_mm"] = off
+                b = p["bounds_mm"]
+                p["bounds_mm"] = [[b[0][0], b[0][1], b[0][2] - rig.ELBOW_DROP], [b[1][0], b[1][1], b[1][2] - rig.ELBOW_DROP]]
 
     def src(name):
         p = by[name]
@@ -572,6 +611,9 @@ def build(out_dir=OUT):
         if jn[:2] in ("R_", "L_") and any(jn.endswith(a) for a in ARM_JOINTS):
             o = j["origin_world_mm"]
             j["origin_world_mm"] = [o[0], o[1], o[2] + SHOULDER_RAISE]
+        if ELBOW_BEVEL and jn[:2] in ("R_", "L_") and jn[2:] in ("elbow", "right_finger_opening", "left_finger_opening"):
+            o = j["origin_world_mm"]
+            j["origin_world_mm"] = [o[0], o[1], o[2] - rig.ELBOW_DROP]
     CB.JOINTS.clear()
     CB.JOINTS.update(JOINTS)
 
@@ -678,6 +720,19 @@ def build(out_dir=OUT):
                                      bodies=len(mesh.split(only_watertight=False)), screws=len(P.screws),
                                      seconds=round(time.time() - tb, 1))
         print(f"  {name} ({opt}): {report['parts'][name]['mass_g_PAHT_CF']} g, {len(P.screws)} screws, {time.time() - tb:.0f} s", flush=True)
+
+    # ---- the turned elbow's gear stage (rig.bevel_parts): pinion, adapter and shaft on the upper arm, gear and bearings
+    # on the forearm
+    if ELBOW_BEVEL:
+        for n, (m, link, role, kg, doc) in rig.bevel_parts().items():
+            BEVEL_PARTS.append(n)
+            for s in ("R", "L"):
+                mm = m if s == "R" else mirror(m)
+                add(n if s == "R" else "L" + n[1:], link.replace("R_", f"{s}_"), "mechanism", mm, "hardware", doc, mass_kg=kg,
+                    color=(150, 152, 160, 255), extra=dict(rs05_kind="elbow_bevel", mass_basis="shop data / steel volume"))
+                new_meshes[f"{n}:{s}"] = mm
+        report["elbow_bevel"] = dict(gear=rig.BEVEL, elbow_drop_mm=rig.ELBOW_DROP, drum_axis_x=rig.TURNED_X,
+                                     parts={n: round(v[3] * 1e3, 1) for n, v in rig.bevel_parts().items()})
 
     # ---- torso: F5 grips in the chassis, towers, cradle
     P_f5, grip = f5_grip()
@@ -862,12 +917,14 @@ def build(out_dir=OUT):
                 j.pop(field, None)
             j["motor_command_sign"] = None
             j["electrical_calibration"] = "RS05 command polarity and zero are unmeasured."
+            if ELBOW_BEVEL and j["name"][2:] == "elbow":
+                j["transmission"] = f"1:1 bevel pair ({rig.BEVEL['part']}) from the turned RS05 (axis down the upper arm)"
     report["removed_count"] = len(remove)
     out["rs05_body"] = dict(builder="robot/body/rs05/rs05_body.py", source=str(SOURCE.relative_to(ROOT)),
                             source_sha256=hashlib.sha256(SOURCE.read_bytes()).hexdigest(),
                             connectors={k: v[0] for k, v in CONNECTORS.items()}, shoulder_raise_mm=SHOULDER_RAISE,
                             foot_roll_turned_about=TURN_C.tolist(), removed=sorted(remove), report=report)
-    out["study_id"] = "ape0-rs05-body"
+    out["study_id"] = STUDY_ID
     f = out_dir / "assembly-parts-rs05.json"
     f.write_text(json.dumps(out, indent=1))
     (out_dir / "report.json").write_text(json.dumps(report, indent=1, default=float))
@@ -885,7 +942,7 @@ def views(out_dir=OUT):
     rd = out_dir / "renders"
     rd.mkdir(parents=True, exist_ok=True)
     V.PLAIN = True
-    today = json.loads(SOURCE.read_text())
+    today = json.loads((RS05_BODY if ELBOW_BEVEL else SOURCE).read_text())
     rs = json.loads((out_dir / "assembly-parts-rs05.json").read_text())
     right = r"^L_|^upper__L|lower__L"
     jobs = dict(body=(None, "[[0,0,0.25],1.25]", 560), leg=(right, "[[0.04,0,0.17],0.62]", 600),
@@ -901,7 +958,11 @@ def views(out_dir=OUT):
     V.PLAIN = False
     poses = [dict(R_hip_pitch=-85.0), dict(R_knee=95.0), dict(R_ankle_pitch=25.0, R_ankle_roll=20.0),
              dict(R_ankle_pitch=-25.0, R_ankle_roll=-20.0)]
-    imgs = [Image.open(V.render(rs, rd / f"pose-{i}.png", None, "clear", "[[0.04,0,0.17],0.62]", pz, 420, right))
+    focus = "[[0.04,0,0.17],0.62]"
+    if ELBOW_BEVEL:          # the arm: elbow straight and at 95, with shoulder yaw at its ends
+        poses = [dict(R_elbow=0.0), dict(R_elbow=95.0), dict(R_elbow=95.0, R_shoulder_yaw=70.0), dict(R_elbow=95.0, R_shoulder_yaw=-70.0)]
+        focus = "[[0.13,0,0.25],0.42]"
+    imgs = [Image.open(V.render(rs, rd / f"pose-{i}.png", None, "clear", focus, pz, 420, right))
             for i, pz in enumerate(poses)]
     C = Image.new("RGB", (imgs[0].width, imgs[0].height * len(imgs)), "white")
     for i, im in enumerate(imgs):

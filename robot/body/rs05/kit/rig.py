@@ -215,6 +215,76 @@ def elbow():
     return Drum("elbow", (139.0, -3.0, 231.8), (-1, 0, 0))
 
 
+# ---------------------------------------------------------------------------------------------- the turned elbow
+# T-x4drek (owner 2026-12-11): the elbow RS05 turned 90 deg, its axis down the upper arm and its output toward the elbow,
+# driving the elbow through a 1:1 steel bevel pair (robot/body/rs05/kit/elbow_bevel_screen.py). The pair is Maedler 38551100
+# (maedler.de/Article/38551100, read 2026-12-11: spiral, m1, 20/20, pitch dia 30, outside dia 31.4, bore 8 H7, mounting
+# distance 26 to the hub's back face, hub dia 25 x 8.4, length 17.3, 6.3 N m admissible, 112 g per pair) with both soft
+# hubs turned off: each gear then mounts by its back face, 17.6 mm from the apex (toe at 8.7), about 27 g. The pinion
+# screws to a 4 mm 7075 adapter on the RS05 output (6 x M4 countersunk into the flange, 3 x M3 into the pinion's back
+# face); the gear screws to the forearm part, which turns on two 688 bearings (8 x 16 x 5) on a fixed 8 mm shaft.
+BEVEL = dict(part="Maedler 38551100, hubs turned off", E=17.6, toe=8.7, d=30.0, da=31.4, b=8.0, bore=8.0,
+             rated_Nm=6.3, gear_kg=round(0.056 - 0.0291, 4), adapter=4.0, plate=5.0, bearing=(8.0, 16.0, 5.0),
+             bearing_kg=0.004, shaft_r=4.0)
+ELBOW_DROP = 4.0          # the stack (gear 17.6 + adapter 4 + RS05 44 + plate 5 under the yaw horn's lowest point, z 298.4)
+                          # needs the elbow 4 mm lower than the RS05 body's (z 231.76 -> 227.76)
+TURNED_X = 134.5          # the drum axis (vertical) meets the elbow axis here, under the upper arm's middle
+
+
+def elbow_z():
+    """The turned elbow's axis height (raised frame): the RS05 body's elbow less ELBOW_DROP."""
+    return 231.7638 - ELBOW_DROP
+
+
+def elbow_turned():
+    """Turned elbow RS05: axis vertical through (x TURNED_X, y -3), output face down at the pinion adapter's top."""
+    face_z = elbow_z() + BEVEL["E"] + BEVEL["adapter"]
+    return Drum("elbow", (TURNED_X, -3.0, face_z + 0.5 * (RS05["face"] - RS05["back"])), (0, 0, -1), ref=(1, 0, 0))
+
+
+def bevel_gear_mesh(apex, axis, bore_r):
+    """The hubless bevel gear's envelope (teeth as their tip cone; trimesh): toe at 8.7 from the apex, tip cone from
+    r 10.0 there to the heel's outside dia 31.4 at 15.0, the back cone down to r 13 at the back face (17.6), a bore."""
+    import trimesh
+    B = BEVEL
+    prof = [(bore_r, B["toe"]), (10.0, B["toe"]), (0.5 * B["da"], 15.0), (0.5 * B["da"], 15.6), (13.0, B["E"]),
+            (bore_r, B["E"]), (bore_r, B["toe"])]
+    m = trimesh.creation.revolve(np.array(prof, float), sections=96)
+    a = np.asarray(axis, float) / np.linalg.norm(axis)
+    T = trimesh.geometry.align_vectors([0, 0, 1.0], a)
+    T[:3, 3] = apex
+    m.apply_transform(T)
+    if m.volume < 0:
+        m.invert()
+    return m
+
+
+def bevel_parts():
+    """The gear stage in the raised frame (right arm): {name: (mesh, link, role, kg, doc)}."""
+    import trimesh
+    B, ez = BEVEL, elbow_z()
+    apex = np.array([TURNED_X, -3.0, ez])
+    xg = TURNED_X + B["E"]                                         # the gear's back face (lateral), x 152.1
+    out = {}
+    out["R_elbow_bevel_pinion"] = (bevel_gear_mesh(apex, (0, 0, 1.0), 0.5 * B["bore"]), "R_upper_arm", "gear", B["gear_kg"],
+                                   f"bevel pinion on the turned elbow RS05's output ({B['part']})")
+    out["R_elbow_bevel_gear"] = (bevel_gear_mesh(apex, (1.0, 0, 0), 0.5 * B["bore"] + 0.5), "R_forearm", "gear", B["gear_kg"],
+                                 f"bevel gear on the elbow, screwed to the forearm part ({B['part']}; bore opened to 9 mm "
+                                 "to run clear of the fixed shaft)")
+    ad = trimesh.creation.cylinder(radius=15.0, sections=96, segment=[apex + [0, 0, B["E"]], apex + [0, 0, B["E"] + B["adapter"]]])
+    out["R_elbow_bevel_adapter"] = (ad, "R_upper_arm", "adapter", round(ad.volume * 2.81e-6, 4),
+                                    "7075 adapter disc, RS05 output flange -> pinion back face (6 x M4 countersunk, 3 x M3)")
+    x0 = TURNED_X - 23.0 - 0.4 - 4.0                              # the upper-arm part's medial wall, outer face
+    sh = trimesh.creation.cylinder(radius=B["shaft_r"], sections=48, segment=[[x0, -3.0, ez], [xg + 11.5, -3.0, ez]])
+    out["R_elbow_bevel_shaft"] = (sh, "R_upper_arm", "shaft", round(sh.volume * 7.85e-6, 4),
+                                  "8 mm hardened steel shaft, fixed in the upper-arm part's medial boss; the forearm turns on it")
+    for i, x in enumerate((xg + 1.0, xg + 6.0)):
+        br = trimesh.creation.annulus(r_min=0.5 * B["bearing"][0], r_max=0.5 * B["bearing"][1], height=B["bearing"][2], sections=48,
+                                      segment=[[x, -3.0, ez], [x + B["bearing"][2], -3.0, ez]])
+        out[f"R_elbow_bevel_bearing_{i}"] = (br, "R_forearm", "bearing", B["bearing_kg"], "688 ball bearing (8 x 16 x 5) in the forearm hub")
+    return out
+
+
 def hip_roll():
     """Hip-roll STS3250: output axis y through (x 56, z 185), horn on -y; the case hangs below the axis on the thigh."""
     R = np.column_stack([(0, 0, -1.0), (0, -1.0, 0), (-1.0, 0, 0)])       # local x -> -z, y -> -y, z -> -x
