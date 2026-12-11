@@ -319,7 +319,8 @@ def servo_frames(ey, ez):
 
 def case_sleeves(which):
     """Cutters, sleeves and sleeve records for the case's M2 holes at one end ('upper': stage 4's tines, 'lower': the wrist block's
-    legs): a bore along x through the tine / leg, the shop sleeve from its seat face out."""
+    legs): a bore along x through the tine / leg, the head pocket (DL.HEAD_POCKET) in its outer face, the shop sleeve from its seat
+    face out to the pocket floor."""
     import shop_sleeves as SHOP
     cut, sleeves, slist = [], [], []
     fx = _faces_x()
@@ -330,9 +331,13 @@ def case_sleeves(which):
         f = "lat" if face == "+y" else "med"
         (t0, t1), (l0, l1), seat = fx[f]
         x0, x1 = (t0, t1) if upper else (l0, l1)
-        out = x1 if f == "lat" else x0
+        pk = DL.HEAD_POCKET[(which, f)]
+        out = x1 - pk if f == "lat" else x0 + pk                                   # the head seat (pocket floor)
         y, z = float(o[1]), float(o[2])
         cut.append(KC.cyl((x0 - 1.0, y, z), (x1 + 1.0, y, z), DL.CASE_SLEEVE[0]))
+        if pk > 0:
+            cut.append(KC.cyl((out, y, z), (x1 + 1.0, y, z), DL.HEAD_POCKET_R) if f == "lat" else
+                       KC.cyl((x0 - 1.0, y, z), (out, y, z), DL.HEAD_POCKET_R))
         sh = SHOP.shop_sleeve("M2", abs(out - seat), od=2 * DL.CASE_SLEEVE[0])
         end = seat + np.sign(out - seat) * sh["length"]
         sleeves.append(KC.sleeve((seat, y, z), (end, y, z), DL.CASE_SLEEVE[0], DL.CASE_SLEEVE[1]))

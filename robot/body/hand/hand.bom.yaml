@@ -19,15 +19,16 @@ study:
     Waveshare / Feetech ST3215 12 V standing inline in the forearm (stage 4 on its top end, the wrist block on its bottom end, M-95qqe6)
     through Dyneema lines and a two-bar whiffletree (thumb T/2, each finger T/4).'
   maturity: 'CAD with the shared checks (print rules, press, screws, assembly, library-pose clearance, FEM). The ST3215 case carries the
-    forearm between stage 4 and the wrist block on its 8 M2 holes (plastic case, tap depth not given). Not printed, not loaded, robot model
+    forearm between stage 4 and the wrist block on its 8 M2 holes (plastic case; screw reach from the SO-101 arm). Not printed, not loaded, robot model
     not updated.'
   measurements: 'FEM (PAHT-CF, lowest p99 strength ratio): stage 4 1.42 at the 1.5 g recovery load with the fingers and thumb
     in the load (layer normal x; 1.60 with the palm-only load, the STS3032 layout 1.59 on that), the wrist block 10.4, whiffletree bar 2 1.42 and bar 1 4.67 at 111 N on the main line (the ST3215 torque limit 0.56
     N m; rated 0.98, stall 2.94), the spool 8.26 (with its steel sleeve), the palm 63.8; phalanges 9.05 and up (fingertip jam 20 N). Printed per hand 34.9 g;
     stage 4 10.65 g and the wrist block 7.5 g (the STS3032 layout''s stage 4 18.45 g). Line taken up open to fist: 13.0 mm per finger,
     13.3 mm for the thumb; the spool turns 150.5 deg; the bars lift 13.1 mm and their top at fist stays 2.3 mm under pin B.'
-  limitations: 'The ST3215''s case holes are modelled 1.4 / 2.8 mm deep. The specified screws project 1.10-2.70 mm beyond those depths
-    on the right; Waveshare supplies 2 x 6 mm self-tappers, so confirm the real hole, screw type and available depth before fitting.
+  limitations: 'The ST3215''s case tap depth is published nowhere (the vendor CAD draws 1.4 / 2.8 mm). The case screws are M2x6 with
+    sunk heads reaching 3.25 mm into the case (3.75 at the lateral legs), against 3.54-3.69 mm for the SO-101 arm''s M2x6 in the same case.
+    The head pockets leave a 0.87-0.98 mm rim round them, 0.5-1.0 mm deep.
     The 111 N line load assumes an effective torque limit of 0.555 N m, still to be measured on hardware. Stage 4 and the wrist block keep sharp edges where
     OCC rounding failed or left fillets gmsh could not mesh. Clearance: 33 pairs overlap at the overhead arm corner (shoulder pitch
     +150, roll -12.5, yaw -70, elbow 95) that the owner gave to the controller (worst 422 mm3, palm against the head). The thumb tip and the finger knuckles pass through
@@ -917,29 +918,19 @@ parts:
   part_number: unknown
   notes: Seats between the horn face and the M3 centre screw head.
   section: Hand / wrist
-- match: [R_hand_case_M2x8_upper_lat_front, R_hand_case_M2x8_upper_lat_back, R_hand_case_M2x8_upper_med_front, R_hand_case_M2x8_upper_med_back,
-    R_hand_case_M2x8_lower_med_front, R_hand_case_M2x8_lower_med_back, L_hand_case_M2x8_upper_lat_front, L_hand_case_M2x8_upper_lat_back,
-    L_hand_case_M2x8_upper_med_front, L_hand_case_M2x8_upper_med_back, L_hand_case_M2x8_lower_med_front, L_hand_case_M2x8_lower_med_back]
-  kind: hardware
-  line: hw:M2-x-8-ISO-7380-1
-  name: M2 x 8 ISO 7380-1
-  make_buy: buy
-  quantity: 12
-  spec: {kind: screw, thread: M2, family: M, length_mm: 8.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 8 ISO 7380-1}
-  supplier: unknown
-  part_number: M2 x 8 ISO 7380-1
-  notes: 'Standard part. Into the ST3215''s plastic case through a 3.0 x 2.1 sleeve in stage 4''s tine (upper holes) or the wrist block''s medial leg (lower holes): about 3.8-4.3 mm of thread in the case (its tap depth is not given; hand.py report "case screws").'
-  section: Hand / wrist
-- match: [R_hand_case_M2x6_lower_lat_front, R_hand_case_M2x6_lower_lat_back, L_hand_case_M2x6_lower_lat_front, L_hand_case_M2x6_lower_lat_back]
+- match: [R_hand_case_M2x6_upper_lat_front, R_hand_case_M2x6_upper_lat_back, R_hand_case_M2x6_upper_med_front, R_hand_case_M2x6_upper_med_back,
+    R_hand_case_M2x6_lower_med_front, R_hand_case_M2x6_lower_med_back, R_hand_case_M2x6_lower_lat_front, R_hand_case_M2x6_lower_lat_back,
+    L_hand_case_M2x6_upper_lat_front, L_hand_case_M2x6_upper_lat_back, L_hand_case_M2x6_upper_med_front, L_hand_case_M2x6_upper_med_back,
+    L_hand_case_M2x6_lower_med_front, L_hand_case_M2x6_lower_med_back, L_hand_case_M2x6_lower_lat_front, L_hand_case_M2x6_lower_lat_back]
   kind: hardware
   line: hw:M2-x-6-ISO-7380-1
   name: M2 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 4
+  quantity: 16
   spec: {kind: screw, thread: M2, family: M, length_mm: 6.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 6 ISO 7380-1}
   supplier: unknown
   part_number: M2 x 6 ISO 7380-1
-  notes: 'Standard part. Into the ST3215''s plastic case through a sleeve in the wrist block''s lateral leg (lower +y holes): about 3.25 mm of thread in the case.'
+  notes: 'Standard part. Into the ST3215''s plastic case through a 3.0 x 2.1 sleeve in stage 4''s tine (upper holes) or the wrist block''s leg (lower holes), the head in a pocket: 3.25 mm into the case (3.75 at the thin lateral legs). The tap depth is published nowhere; the SO-101 arm drives its M2x6 motor screws 3.54-3.69 mm into the same case (drive_layout.CASE_SCREW_L).'
   section: Hand / wrist
 - match: [R_hand_paw_M2x6_front, R_hand_paw_M2x6_back, L_hand_paw_M2x6_front, L_hand_paw_M2x6_back]
   kind: hardware
@@ -1034,8 +1025,8 @@ assembly:
     subassembly: right_arm
     part: [R_hand_ST3215_case, R_hand_ST3215_horn, R_hand_ST3215_idler, R_hand_ST3215_shaft, R_forearm_wrist_block,
       R_forearm_wrist_block_steel_sleeves, R_hand_spool, R_hand_spool_steel_sleeves]
-    with: [R_hand_case_M2x6_lower_lat_front, R_hand_case_M2x6_lower_lat_back, R_hand_case_M2x8_lower_med_front,
-      R_hand_case_M2x8_lower_med_back, R_hand_spool_M3x10, R_hand_spool_dowel_front, R_hand_spool_dowel_back,
+    with: [R_hand_case_M2x6_lower_lat_front, R_hand_case_M2x6_lower_lat_back, R_hand_case_M2x6_lower_med_front,
+      R_hand_case_M2x6_lower_med_back, R_hand_spool_M3x10, R_hand_spool_dowel_front, R_hand_spool_dowel_back,
       R_fore_front_178_M3_nut, R_fore_front_187_M3_nut, R_fore_back_178_M3_nut, R_fore_back_187_M3_nut,
       R_wrist_M3_nut_1, R_wrist_M3_nut_2, R_wrist_M3_nut_3, R_wrist_M3_nut_4, R_hand_bar2, R_hand_bar1, R_hand_bar_pin]
     direction: [0.0, 0.0, 1.0]
@@ -1049,8 +1040,8 @@ assembly:
       end; tie the bars (bar pin through both) and the three digit lines on. Then slide the servo and block up between stage 4''s tines.'
   - id: right_arm:s030
     subassembly: right_arm
-    screw: [R_hand_case_M2x8_upper_lat_front, R_hand_case_M2x8_upper_lat_back, R_hand_case_M2x8_upper_med_front,
-      R_hand_case_M2x8_upper_med_back]
+    screw: [R_hand_case_M2x6_upper_lat_front, R_hand_case_M2x6_upper_lat_back, R_hand_case_M2x6_upper_med_front,
+      R_hand_case_M2x6_upper_med_back]
     direction: screw axis
     after: [right_arm:h030]
     status: designer
@@ -1128,8 +1119,8 @@ assembly:
     subassembly: left_arm
     part: [L_hand_ST3215_case, L_hand_ST3215_horn, L_hand_ST3215_idler, L_hand_ST3215_shaft, L_forearm_wrist_block,
       L_forearm_wrist_block_steel_sleeves, L_hand_spool, L_hand_spool_steel_sleeves]
-    with: [L_hand_case_M2x6_lower_lat_front, L_hand_case_M2x6_lower_lat_back, L_hand_case_M2x8_lower_med_front,
-      L_hand_case_M2x8_lower_med_back, L_hand_spool_M3x10, L_hand_spool_dowel_front, L_hand_spool_dowel_back,
+    with: [L_hand_case_M2x6_lower_lat_front, L_hand_case_M2x6_lower_lat_back, L_hand_case_M2x6_lower_med_front,
+      L_hand_case_M2x6_lower_med_back, L_hand_spool_M3x10, L_hand_spool_dowel_front, L_hand_spool_dowel_back,
       L_fore_front_178_M3_nut, L_fore_front_187_M3_nut, L_fore_back_178_M3_nut, L_fore_back_187_M3_nut,
       L_wrist_M3_nut_1, L_wrist_M3_nut_2, L_wrist_M3_nut_3, L_wrist_M3_nut_4, L_hand_bar2, L_hand_bar1, L_hand_bar_pin]
     direction: [0.0, 0.0, 1.0]
@@ -1143,8 +1134,8 @@ assembly:
       end; tie the bars (bar pin through both) and the three digit lines on. Then slide the servo and block up between stage 4''s tines.'
   - id: left_arm:s030
     subassembly: left_arm
-    screw: [L_hand_case_M2x8_upper_lat_front, L_hand_case_M2x8_upper_lat_back, L_hand_case_M2x8_upper_med_front,
-      L_hand_case_M2x8_upper_med_back]
+    screw: [L_hand_case_M2x6_upper_lat_front, L_hand_case_M2x6_upper_lat_back, L_hand_case_M2x6_upper_med_front,
+      L_hand_case_M2x6_upper_med_back]
     direction: screw axis
     after: [left_arm:h030]
     status: designer

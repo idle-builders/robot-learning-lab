@@ -67,9 +67,15 @@ LOWER_Z_MED = float(to_body((7.25, 0.0, 0.0))[2])   # lower M2 holes, -y (idler)
 CASE_BOTTOM_Z = float(to_body((9.61, 0.0, 0.0))[2])
 CASE_Y = (SERVO_Y0 - 12.36, SERVO_Y0 + 12.36)
 HOLE_DY = 10.25                          # the M2 holes' offset either side of the axis (servo z +-10.25)
-CASE_SCREW = "ISO 7380-1 M2"             # through the tine / leg and its 3.0 x 2.1 sleeve into the plastic case; the length per hole
-                                         # aims at ENGAGE_MM of thread in the case (its tap depth is not given)
-ENGAGE_MM = 3.5
+CASE_SCREW = "ISO 7380-1 M2"             # through the tine / leg and its 3.0 x 2.1 sleeve into the plastic case
+CASE_SCREW_L = 6.0                       # every case screw M2x6. The case's tap depth is published nowhere (the vendor CAD draws
+                                         # 1.4 / 2.8 mm); the SO-101 arm (TheRobotStudio/SO-ARM100, SO101 Assembly.step, same SCS215
+                                         # case CAD) drives its M2x6 motor screws through 2.0-2.2 mm plates 3.54-3.69 mm into it.
+                                         # The head pockets below keep ours at 3.25 (6 holes) and 3.75 (the two thin lateral legs)
+HEAD_POCKET = {("upper", "lat"): 1.0, ("upper", "med"): 0.5, ("lower", "med"): 0.5, ("lower", "lat"): 0.0}
+                                         # head seat sunk into the tine / leg's outer face (mm); what is left under it stays a shop
+                                         # sleeve length (0.5 mm steps)
+HEAD_POCKET_R = 2.0                      # ISO 7380-1 M2 head r 1.75
 CASE_SLEEVE = (1.5, 1.05)                # 3.0 x 2.1 shop sleeve (M2 family)
 SEAT_GAP = 0.05                          # printed seat faces off the case's hole strips
 TINE_T = {"lat": 3.5, "med": 3.0}        # stage 4's frames on the horn (lateral) / idler (medial) face (x)
@@ -86,7 +92,7 @@ def faces_x():
 
 def case_screw_seats():
     """[(hole_id, opening, axis_out, head face x, 'upper' | 'lower', face)]: each case M2 hole and where its screw head seats (the
-    outer face of stage 4's tine or the wrist block's leg)."""
+    floor of its HEAD_POCKET in the outer face of stage 4's tine or the wrist block's leg)."""
     out = []
     fx = faces_x()
     for hid, (o, ax, face) in case_holes().items():
@@ -94,7 +100,8 @@ def case_screw_seats():
         f = "lat" if face == "+y" else "med"
         (t0, t1), (l0, l1), _ = fx[f]
         x0, x1 = (t0, t1) if which == "upper" else (l0, l1)
-        out.append((hid, o, ax, x1 if f == "lat" else x0, which, f))
+        pk = HEAD_POCKET[(which, f)]
+        out.append((hid, o, ax, x1 - pk if f == "lat" else x0 + pk, which, f))
     return out
 
 # ---- spool on the horn
