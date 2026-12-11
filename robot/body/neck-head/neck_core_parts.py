@@ -81,12 +81,12 @@ PIN_PRESS_R = 1.5      # printed bore of a pressed dowel: nominal (the interfere
 PIN_RUN_R = 1.6        # printed bore a dowel turns in (0.1 per side)
 PRESS_TIP_R = 4.1      # pocket over a sleeve's head end: the heated press tip (press_tools.json tool_tip_dia_mm 8) + 0.1
 IDLER_HEAD_POCKET_R = 3.1   # the idler arm's head pockets: ISO 7380-1 M3 dk 5.7 + 0.25 per side
-TEAR_TOP = 0.35        # flat teardrop roof this far over a horizontal bore's circle (hip_yaw_screws SLEEVE_TEAR_TOP)
+TEAR_TOP = 0.2         # flat teardrop roof this far over a horizontal bore's circle (0.35 left 1.1-1.15 mm over the M2 sleeves' bosses)
 
 # ---------------------------------------------------------------------------------------------- post / lifter / collar
 HUB_R = 11.5           # post hub on the yaw horn: bolt circle 7 + sleeve 2.25 + 2.25 wall (kit 2.75: the collar lip above)
 HORN_POCKET_R = 3.25   # pocket round the horn's centre screw head (ISO 7380-1 M3 dk 5.7 + 0.4, hip_yaw_screws HUB_POCKET_R)
-HORN_POCKET_H = 1.95   # its depth from the horn face (head 1.65 + 0.3)
+HORN_POCKET_H = 1.9    # its depth from the horn face (head 1.65 + 0.25: 1.27 mm of floor under the press-tip pockets)
 NUB_POCKET_R = 3.7     # idler-side pocket round the case's static centre nub (r 3.0, 0.55 proud of the idler face): 0.7 radial gap, the
                        # widest that leaves 1.3 mm (2 lines) to the 4.0 sleeve bores on the idler's r 7 bolt circle
 NUB_CLEAR = 1.5        # the pocket's floor this far beyond the nub's top (owner M-cntx7v: 1.5 mm to the pitch case)
@@ -111,14 +111,15 @@ CLIP_OPEN = 15.0       # chord of the horseshoe's opening: it snaps over the 15.
 CLIP_OPEN_DIR = (1.0, -1.0)   # opening toward the front-right diagonal (lifter frame): three of the four lands carry it
 CLIP_BED_R = 0.3       # round of the clip's bed face edges (it lies on the lifter's lands: elephant foot)
 LAND_T = 1.0           # lands under the groove at the diagonals (the post's heads sit at the face-mids)
-LAND_R = (6.3, 9.0)
+LAND_R = (6.3, 10.5)   # the lands reach r 10.5 (their first-layer islands about 20 mm2 each; the clip lies on them to r 9.5)
 LAND_CLEAR = 1.55      # the lands stay this far (plan) from the post's horn screw heads (ISO 7380-1 M3, dk HEAD_DK); their pockets meet the key bore on its corner arcs (no 0.24 mm edge)
 HEAD_DK = 5.7
 KEY_BED_CHAMFER = 0.3  # 45 deg chamfer on the key bore's bed edge
+LAND_CORNER_R = 0.8    # plan corners of the lands (their first-layer outline)
 TONGUE_UNDER = 1.0     # the tongue's top under the keyed sleeve's
 COLLAR_R_OUT = 15.5
 COLLAR_LIP_R = 12.3    # the collar's bottom lip (and the cap) over the outer race's faces (outer ring 11.85 .. 13)
-COLLAR_LIP_H = 1.2
+COLLAR_LIP_H = 1.3
 # outer-race cap (owner M-62tf9m): a C sector over the outer race behind the push link's swept sector, 2 x M2 into captive nuts
 CAP_T = 2.0            # cap thickness (shop sleeve 3.0 x 2.1 x 2)
 CAP_R_IN = 12.3        # over the outer race's top face (outer ring 11.85 .. 13)
@@ -186,6 +187,7 @@ PITCH_BED_Z = 342.3        # the U's bed: H plate, bar and strip all start here 
 PITCH_POST_W = 2.0         # the strip's post round the bar's front end: this far past the bar's -x face
 PITCH_I_TAB_X1 = -35.35    # the strip's tab up the idler-side screw's counter face, left of the case's band (x -34.75 .. -16.5)
 PITCH_I_TAB_Z1 = 350.7
+PITCH_PAD_BED_R = 0.3      # the pitch mount's bed edge along the chassis pad's face
 PRESS_SEAM_R = 0.3         # seam round of a boss whose foot is a sleeve's press counter face (the floor round it stays flat)
 POCKET_FLOOR_R = 0.5       # floor-to-wall round of the arms' head / press-tip pockets, built into the cutter
 YAW_BAR_X = (35.4, 38.2)   # the yaw mount's bar: 0.2 inside the shoulder STS3250's screw heads (x 38.4)
@@ -611,12 +613,17 @@ def lifter(geo):
                            skip_xy=[(ay - LIFTER_SLEEVE_HALF + 0.5, top - 0.8), (ay - LIFTER_SLEEVE_HALF + 0.5, LIFTER_SLEEVE_TOP - TONGUE_UNDER)])
     tongue = ext_x(tongue_f, ax - TONGUE_HALF, ax + TONGUE_HALF)           # its top under the sleeve's (a flush top met it at a mixed corner)
     z_g = L0 - GROOVE_W
-    root = ext_z(circle(ax, ay, GROOVE_R), z_g - LAND_T, L0 + 0.5)
-    lips = [ext_z(circle(ax, ay, LAND_R[1]), z_g - LAND_T, z_g)]
-    # the lands: the disc under the groove less a clearance cylinder round each of the post's horn screw heads (their dk + 2 x LAND_CLEAR):
-    # four bow-tie lands at the diagonals, wider than the old +-10 deg sectors (the first layer's islands)
-    pockets = [ext_z(circle(float(h["opening"][0]), float(h["opening"][1]), HEAD_DK / 2 + LAND_CLEAR), z_g - LAND_T - 1, z_g)
-               for h in horn_holes(geo, "yaw", "horn")]
+    root = ext_z(circle(ax, ay, GROOVE_R), z_g, L0 + 0.5)
+    # the lands: the disc under the groove less a clearance circle round each of the post's horn screw heads (dk + 2 x LAND_CLEAR) and
+    # less the key bore: four bow-tie lands at the diagonals (the first layer's islands), their plan corners rounded in 2D
+    kh = POST_HALF + SLIDE
+    key = K.fillet_2d(rect(ax - kh, ax + kh, ay - kh, ay + kh), POST_CORNER_R + SLIDE)
+    lf = circle(ax, ay, LAND_R[1])
+    for h in horn_holes(geo, "yaw", "horn"):
+        lf = lf.cut(circle(float(h["opening"][0]), float(h["opening"][1]), HEAD_DK / 2 + LAND_CLEAR))
+    lf = lf.cut(rect(ax - kh, ax + kh, ay - kh, ay + kh))
+    lips = [ext_z(K.fillet_2d(f, LAND_CORNER_R), z_g - LAND_T, z_g) for f in lf.faces()]
+    pockets = []
     body = cut(fuse(seat, shoulder, sleeve, tongue, root, *lips), *pockets)
 
     def keep(p):      # the seat and its edges (inner race), the groove's root wall and inside (the clip); the lands' rims round
@@ -629,16 +636,17 @@ def lifter(geo):
             return True                                     # rounds there met at mixed vertices and left 0.005 mm slivers
         return z_g + 0.05 < p[2] <= L0 + CLIP_RELIEF + 0.05 and r > GROOVE_R - 0.05
     body, _ = round_all(body, R_CVX, R_CCV, where=lambda p: not keep(p), what="neck_lifter")
-    key = K.fillet_2d(rect(ax - POST_HALF - SLIDE, ax + POST_HALF + SLIDE, ay - POST_HALF - SLIDE, ay + POST_HALF + SLIDE),
-                      POST_CORNER_R + SLIDE)
     bed = z_g - LAND_T
     cuts = [ext_z(key, bed - 1, LIFTER_SLEEVE_TOP + 1),
             bore((ax - TONGUE_HALF, pin_y, pin_z), (ax + TONGUE_HALF, pin_y, pin_z), PIN_RUN_R, up)]
     sol = cut(body, *cuts)
     # the key bore's bed edge: a 45 deg chamfer KEY_BED_CHAMFER (elephant foot on the face that slides on the post)
-    kh = POST_HALF + SLIDE
     es = [e.wrapped for e in _cap_edges(sol, 2, [bed]) if max(abs(e.center().X - ax), abs(e.center().Y - ay)) < kh + 0.05]
-    out = _chamfer_edges(sol, [(e, KEY_BED_CHAMFER) for e in es]) if es else None
+    try:
+        out = _chamfer_edges(sol, [(e, KEY_BED_CHAMFER) for e in es]) if es else None
+    except Exception:                    # noqa: BLE001  (OCC raises on some chamfer sets)
+        out = None
+    print(f"neck_lifter: key bore bed chamfer on {len(es)} edges {'done' if out is not None else 'FAILED'}", flush=True)
     sol = out if out is not None else sol
     sol = finish(sol, "neck_lifter", (), up, bed, keep=keep, bed_band=0.05)
     return Part("neck_lifter", sol, "neck_lifter", "lift_yaw",
@@ -715,7 +723,8 @@ def collar(geo):
     for (ya, yb, x0, x1) in ((yh0, yh1, *PRONG_X), (yi0, yi1, xi0, xi1)):
         sg = 1.0 if ya > ay else -1.0
         y_in = ya if sg > 0 else yb                                     # the prong's face toward the ring
-        yr = ay + sg * (math.sqrt(COLLAR_R_OUT ** 2 - max(x0 * x0, x1 * x1)) - 1.0)   # 1 mm inside the ring
+        xw = max((x0 - WEB_OUT) ** 2, (x1 + WEB_OUT) ** 2)
+        yr = ay + sg * (math.sqrt(COLLAR_R_OUT ** 2 - xw) - 1.0)        # the web's corners 1 mm inside the ring
         y_out = yb if sg > 0 else ya                                    # the prong's outer face
         ye = y_out + sg * WEB_OUT                                        # the web covers the prong's top and runs WEB_OUT past it
         plan.append(rect(x0 - WEB_OUT, x1 + WEB_OUT, min(yr, ye), max(yr, ye)))
@@ -754,7 +763,7 @@ def collar(geo):
     def in_slot(p):        # the nut slots' own edges stay sharp (a round in their corners stood 0.13 mm into the nut)
         for c2, t2, n2, w_, r_, za, zb in slots:
             d = np.asarray(p[:2], float) - c2
-            if abs(float(d @ t2)) <= w_ + 0.05 and -r_ - 0.05 <= float(d @ n2) and za - 0.05 <= p[2] <= zb + 0.05:
+            if abs(float(d @ t2)) <= w_ + 0.05 and -r_ - 0.05 <= float(d @ n2) <= r_ + 0.5 and za - 0.05 <= p[2] <= zb + 0.05:
                 return True
         return False
     seat = lambda p: (abs(math.hypot(p[0] - ax, p[1] - ay) - b["D"] / 2) < 0.1 and L0 - 0.05 <= p[2] <= z1 + 0.05) or \
@@ -876,7 +885,8 @@ def head_u(geo):
     prof = union2d(hull2((ay, pz), HEAD_U_PIN_R, (cy, pz), HEAD_U_PIN_R),
                    rect(HEAD_U_FRONT_Y, HEAD_U_BACK_Y, pz, zb1),
                    rect(HEAD_U_FRONT_Y, cy, pz - HEAD_U_PIN_R, zb1))
-    prof = K.fillet_2d(prof, 1.5, skip_xy=[(HEAD_U_BACK_Y, zb1)])   # the bar's back meets the bed square: its 3D round is the bed's
+    prof = K.fillet_2d(prof, 1.5, skip_xy=[(HEAD_U_FRONT_Y, zb1), (HEAD_U_BACK_Y, zb1)])   # the bar meets the bed square: its 3D round
+                                                                                           # is the bed's (as the lugs')
     xi, xo = HEAD_U_X
     # one extrusion of the cheek outline across the U, the gap between the cheeks cut out under the bar (its two inner
     # corners rounded in the cutter's profile), so cheeks and bar share one outline
@@ -1014,6 +1024,11 @@ def pitch_mount(geo):
                                             group="case_idler", od=IDLER_SLEEVE_OD)
     for k, pd in enumerate(pads_h + pads_i):
         body = fuse_round(body, pd, f"pitch mount boss {k}", r=PRESS_SEAM_R, keep=on_bed)
+    # the H plate's bed edge on the chassis pad's face (x over the pad): rounded PITCH_PAD_BED_R (elephant foot on a mating face)
+    es = [e for e in _cap_edges(body, 2, [zb]) if abs(e.center().Y - y_h0) < 0.05 and e.center().X > float(ANCHOR["pad"]["x_mm"][0]) - 1.0]
+    out = K.fillet_edges(body, [(e.wrapped, PITCH_PAD_BED_R) for e in es]) if es else None
+    print(f"pitch mount: pad-side bed edge round on {len(es)} edges {'done' if out is not None else 'FAILED'}", flush=True)
+    body = out if out is not None else body
     ca, sa, sca = _anchor(geo, [x for x, _ in ANCHOR_SITES[:2]], "neck_pitch_mount", up)
     sol = cut(body, *cuts_h, *cuts_i, *ca)
     sol = finish(sol, "neck_pitch_mount", sl_h + sl_i + sa, up, zb, keep=on_bed)
@@ -1043,6 +1058,7 @@ def yaw_mount(geo):
     # a (y, z) outline extruded along x into the bar's -x face; (4) the bosses under the top arm's screws. The bed plane (x = xb1) and
     # the faces on the chassis deck (z = YAW_BOT_Z0) and the case (the bosses' clamp faces) keep their edges.
     keep = lambda p: p[0] > xb1 - 0.01 or p[2] < YAW_BOT_Z0 + 0.01
+    on_bed = lambda p: p[0] > xb1 - 0.01
     top_y0 = ty0
     L_face = K.fillet_2d(union2d(rect(YAW_TOP_X0, xb1, top_z0, YAW_TOP_Z1), rect(xb0, xb1, YAW_BOT_Z0, YAW_TOP_Z1)), 1.0, r_inner=1.5,
                          skip_xy=[(xb1, YAW_BOT_Z0), (xb1, YAW_TOP_Z1), (xb0, YAW_BOT_Z0)])
@@ -1052,7 +1068,8 @@ def yaw_mount(geo):
     flange = prism(fl_face, 1, y_f0, y_f1, R_CVX, R_CVX, keep, "yaw mount flange")
     body = fuse_round(flange, body, "yaw mount L into the flange", keep=keep)
     yb0 = y0 - YAW_BOT_FRONT
-    b_face = K.fillet_2d(rect(yb0, bot_y1, YAW_BOT_Z0, bot_face - CLAMP), 1.0, skip_xy=[(yb0, YAW_BOT_Z0), (bot_y1, YAW_BOT_Z0)])
+    b_face = rect(yb0, bot_y1, YAW_BOT_Z0, bot_face - CLAMP)       # (its edges round with the rest after the cuts: a 2D-rounded top
+                                                                    # left a seam face gmsh could not mesh)
     bot = prism(b_face, 0, YAW_BOT_X0, xb0 + 0.5, R_CVX, None, keep, "yaw mount bottom arm")
     body = fuse_round(body, bot, "yaw mount bottom arm", keep=keep)
     env = [grown((YAW_TOP_X0, top_y0, top_z0), (xb1, y_f0, YAW_TOP_Z1)),
@@ -1069,13 +1086,19 @@ def yaw_mount(geo):
     for k, pd in enumerate(pads_t):
         body = fuse_round(body, pd, f"yaw mount top boss {k}", r=PRESS_SEAM_R)
     ca, sa, sca = _anchor(geo, [x for x, _ in ANCHOR_SITES[2:]], "neck_yaw_mount", up)
+    # the front bottom pocket runs on out through the arm's front (a press-tip pocket that only grazed the arm-to-bar corner left a
+    # seam face gmsh could not mesh)
+    for a_, b_, _, _ in sl_b:
+        e = np.asarray(b_, float)
+        if e[1] < 0.5 * (yb0 + bot_y1):
+            cuts_b.append(box(e[0] - PRESS_TIP_R, e[0] + PRESS_TIP_R, yb0 - 1.0, e[1], e[2] - 8.0, e[2]))
     sol = cut(body, *cuts_t, *cuts_b, *ca)
     ends_b = [(np.asarray(b_, float), np.asarray(a_, float)) for a_, b_, _, _ in sl_b]     # the bottom sleeves' head ends (pocket floors)
 
     def land(p):            # a bottom pocket's floor-to-wall corner stays sharp: its round stood 0.4 mm into the press tip's path
         return any(abs(float((np.asarray(p) - e) @ np.array([0, 0, 1.0]))) < 0.3 and
                    math.hypot(p[0] - e[0], p[1] - e[1]) < PRESS_TIP_R + 0.2 for e, _ in ends_b)
-    sol = finish(sol, "neck_yaw_mount", sl_t + sl_b + sa, up, -xb1, keep=lambda p: keep(p) or land(p))
+    sol = finish(sol, "neck_yaw_mount", sl_t + sl_b + sa, up, -xb1, keep=lambda p: on_bed(p) or land(p))
     return Part("neck_yaw_mount", sol, "torso", "static", sl_t + sl_b + sa, sc_t + sc_b + sca, env,
                 notes="U: top arm on the case's horn-side face, bottom arm under its idler-side face, bar at the +x end, flange on the pad")
 
