@@ -231,6 +231,35 @@ def throat_cut(skin):
                  f"{sk.volume() - out.volume():.0f} mm3 off the underside")
 
 
+THROAT_CORNER = (0.75, 0.9, 2.0)    # the front half's bed corners where the throat meets the seam face (70 deg) cut by a chamfer: legs up the
+                                    # throat's wall and along the skin's outer surface (mm), tapered out over this length in front of the seam
+
+
+def throat_corner_cuts(skin):
+    """Cutters (manifolds) that chamfer the two corners of the front half's bed outline (its seam face) where the neck opening meets the
+    skin's outer surface: the 70 deg corner becomes two of about 115 and 135 deg; each cutter tapers to a point THROAT_CORNER[2] in front
+    of the seam face, so it leaves no flat face of its own."""
+    import manifold3d as M
+    t = THROAT
+    y0 = SEAM_Y - SEAM_GAP / 2
+    a, b, taper = THROAT_CORNER
+    xt = t["half_x"] * (1.0 - abs((y0 - t["centre_y"]) / t["half_y"]) ** t["n"]) ** (1.0 / t["n"])
+    out = []
+    for sgn in (-1.0, 1.0):
+        zs = []
+        for dx in (0.02, 1.0):
+            h = ray_hits(skin, np.array([[sgn * (xt + dx), y0 - 0.05, 300.0]]), np.array([0.0, 0.0, 1.0]))[0]
+            zs.append(300.0 + h[0])
+        slope = (zs[1] - zs[0]) / 0.98
+        C = np.array([xt, zs[0]])
+        q1, q2 = C + (0.0, a), C + (b, slope * b)
+        d = (q2 - q1) / np.linalg.norm(q2 - q1)
+        tri = [q1 - 0.5 * d, q2 + 0.5 * d, C + (-0.6, -0.6)]
+        pts = [(sgn * u, y0 + 0.6, w) for u, w in tri] + [(sgn * C[0], y0 - taper, C[1])]
+        out.append(M.Manifold.hull_points([tuple(map(float, p)) for p in pts]))
+    return out
+
+
 def sleeve_len(span):
     """Longest shop M2 3.0 x 2.1 sleeve not longer than span (0.5 mm steps)."""
     import shop_sleeves as SS
@@ -272,6 +301,8 @@ def build_skin():
     skin = skin_source()
     whole, throat_note = throat_cut(skin)
     front = whole ^ halfspace(1, hi=SEAM_Y - SEAM_GAP / 2)
+    for cutter in throat_corner_cuts(skin):
+        front = front - cutter
     back = whole ^ halfspace(1, lo=SEAM_Y + SEAM_GAP / 2)
     back = back ^ halfspace(1, hi=float(skin.bounds[1][1]) - BACK_BED_FLAT)     # the occiput's bed flat
     ins = HH.sleeve("camera")                # catalogue brass M2 x 3 insert, hole 3.2 (the carrier's camera / mic inserts)
@@ -328,7 +359,8 @@ def build_skin():
         # a flat-topped block (face to TAB_T) over the whole stadium, and behind the seam face (cut exactly in its plane, so the two merge
         # flush: a height field switching there left 0.16 mm steps) a block from inside the back wall down to the tab's bottom
         wo2, wi2 = wall_depths(skin, fr, S2, T2)
-        stad = prism(fr, stadium_st(TAB_R, JOIN_OFF + TAB_BACK), -20, 40)
+        stad = prism(fr, stadium_st(TAB_R, JOIN_OFF + TAB_BACK + 2.0), -20, 40) ^ halfspace(1, hi=SEAM_Y + TAB_BACK)   # the end a y plane:
+        # the layers' plane (up -y), so the end's first layer is the whole section (a frame-square end on the tilted top axis left 0.41)
         bot = np.full_like(S2, w_t0 + TAB_T)
         root = np.where(np.isfinite(wi2), np.minimum(wi2 - WALL_MERGE, w_t0), w_t0)
         tab = ((heightfield(fr, S2, T2, np.full_like(S2, w_t0), bot) ^ stad)
@@ -440,10 +472,11 @@ CARRIER_OUTLINE = ((41.0, 420.2), (44.0, 423.0), (44.0, 476.0), (41.0, 480.3),
 # (the plain compute posts at x -40.3 keep 3.7 to the side and 4.6 to the lower corner's slant); the top z 480.3 (the upper compute
 # column's base r 4 and its root round keep 0.4 of flat plate under them; ROCK4D, up to z 481.1, is behind the plate)
 PLATE_R, PLATE_R_IN = 2.0, 1.5          # plan corners of the plate (convex; concave: the lobe to the mic wing, its round 1.3 short of the wing)
+EAR_R_IN = 3.0                          # concave plan corners where the seat ears meet the plate's bottom (the yaw case's peak there at 1.5)
 WINDOWS = ((-21.0, 433.0, 15.0, 8.0), (-21.0, 456.0, 18.0, 16.0), (21.0, 458.0, 16.0, 16.0), (27.5, 433.0, 11.0, 9.5))
 WINDOW_R = 2.0                          # lightening windows (centre x, z, width, height) and their plan corners
 RIBS = ((-3.5, 2.0, 424.3, 476.0),      # spine (x -3.5 .. 2.0; notched at the camera inserts' press windows), up to 4.3 under the top
-        (-20.0, 10.0, 424.3, 427.0),    # bottom rib: 1.8 over the seat discs, 2.0 under the lower-left window
+        (-24.0, 12.0, 423.2, 427.0),    # bottom rib: 1.4 over the seat discs, 1.2 left of the lower compute column's base
         (-31.0, 29.0, 440.3, 444.7),    # cross rib between the windows (in pieces between the press windows)
         (-10.0, 11.5, 455.0, 458.0),    # middle rib, between the large windows
         (-31.0, 2.0, 469.4, 473.6))     # top rib, left of the spine (the upper compute column's base is right of it)
@@ -456,10 +489,12 @@ COL_FLARE = 0.6                         # root round of a camera column on the p
 BASE_FLARE = 0.4                        # root round of a compute column's base on the rear face (0.3 off the seat disc's root round)
 PAD_EAR = 1.4                           # the plate's ear round a seat insert reaches this far past the seat discs (their junction rounds on
                                         # flat plate)
-SEAT_BAR_Z = (421.4, 425.0, 434.0)      # the seat bar between the pads in front of the plate: 1.2 over the plate's bottom, full width
-                                        # (x +-13) to z 425 (the front compute counterbore at x 17.7), x +-SEAT_BAR_X2 on to z 434
-SEAT_BAR_X2 = 11.0                      # (the lower-left window from x -13.5, the cameras' columns from z 437)
-SEAT_BAR_FRONT = -16.0                  # the bar's front face, 3.1 in front of the plate
+SEAT_BAR = ((-36.0, 12.5, 421.4, 427.5), (-11.0, 11.0, 421.4, 434.0), (22.5, 36.0, 421.4, 426.6))
+# the seat bar in front of the plate's lower band (nothing of the cameras is below z 436): from x -36 (the plain compute post's washer at
+# -40.3) to 12.5 (the lower compute column's counterbore at 17.7), 1.2 over the plate's bottom, under the lower windows; up to z 434
+# between the camera columns; a second piece right of the counterbore under the lower-right window
+SEAT_BAR_FRONT = None                   # the bar's front face: on the bed with the camera columns' tips (3.1 in front of the plate its front
+                                        # face was a 49 mm flat ceiling over the bed)
 COL_TIP_CHAMFER = 0.25                  # 45 deg chamfer on the bed edges (camera columns' tips, skin lugs' fronts): within the first layer
 COL_SLOPE = math.tan(math.radians(15.0))   # a column's radius steps run at 15 deg to its axis (a soft kink, not a sharp edge)
 CAM_INSERT_WALL = 1.3                   # camera column radius >= insert hole + this over the insert's length (2 lines + 0.06)
@@ -616,7 +651,8 @@ def build_carrier():
     xf = float(gm["wing_face"])
     xt = xf + WING_T
     lobe = NCP.rect(CARRIER_OUTLINE[1][0] - 1.0, xf + 0.7, LOBE_Z[0], LOBE_Z[1])
-    prof = K.fillet_2d(NCP.union2d(NCP.poly(*CARRIER_OUTLINE), lobe, *ears), PLATE_R, r_inner=PLATE_R_IN,
+    prof = K.fillet_2d(NCP.union2d(NCP.poly(*CARRIER_OUTLINE), *ears), PLATE_R, r_inner=EAR_R_IN)
+    prof = K.fillet_2d(NCP.union2d(prof, lobe), PLATE_R, r_inner=PLATE_R_IN,
                        skip_xy=[(xf + 0.7, LOBE_Z[0]), (xf + 0.7, LOBE_Z[1])])      # the lobe's end is buried in the wing: square
     for x, z, w, h in WINDOWS:
         prof = (prof - K.fillet_2d(NCP.rect(x - w / 2, x + w / 2, z - h / 2, z + h / 2), WINDOW_R)).faces()[0]
@@ -646,13 +682,14 @@ def build_carrier():
     r_pad = float(NCP.SEAT_LUG_R)
     cs = [(float(c[0]), float(c[2])) for c in seat["centres"]]
     xa = max(abs(x) for x, _ in cs)
-    front = NCP.union2d(*[NCP.circle(x, z, r_pad) for x, z in cs], NCP.rect(-xa, xa, SEAT_BAR_Z[0], SEAT_BAR_Z[1]),
-                        NCP.rect(-SEAT_BAR_X2, SEAT_BAR_X2, SEAT_BAR_Z[0], SEAT_BAR_Z[2]))
-    front = K.fillet_2d(front, 1.5, r_inner=1.5)
-    sol = _fuse_round(sol, _yprism(front, SEAT_BAR_FRONT, yf + BURY, R_EDGE, None, what="seat bar"), "seat bar (front)")
+    y_bed = float(HH.column_profile()[0]["segments"][0][1])
+    y_bar = y_bed if SEAT_BAR_FRONT is None else SEAT_BAR_FRONT
+    front = NCP.union2d(*[NCP.circle(x, z, r_pad) for x, z in cs], NCP.rect(*SEAT_BAR[0]), NCP.rect(*SEAT_BAR[1]))
+    for k, f in enumerate([K.fillet_2d(front, 1.5, r_inner=1.5), K.fillet_2d(NCP.rect(*SEAT_BAR[2]), 1.5)]):
+        sol = _fuse_round(sol, _yprism(f, y_bar, yf + BURY, None, None, what="seat bar"), f"seat bar {k} (front)")
     for x, z in cs:
         sol = _fuse_round(sol, _yprism(NCP.circle(x, z, r_pad), yr - BURY, y_seat, None, R_EDGE, what="seat pad"), f"seat pad x {x:+g}")
-    notes.append(f"seat: bar in front y {SEAT_BAR_FRONT:g} .. {yf:g} (z {SEAT_BAR_Z}), discs behind to the seat face y {y_seat:g} (r {r_pad:g}), "
+    notes.append(f"seat: bar in front y {y_bar:g} .. {yf:g} ({SEAT_BAR}), discs behind to the seat face y {y_seat:g} (r {r_pad:g}), "
                  f"plate ears r {r_pad + PAD_EAR:g}")
     # 4. the skin lugs: blocks along y from the bed (the camera columns' tips) to LUG_REAR behind the plate, their bed edges chamfered
     y_bed = float(HH.column_profile()[0]["segments"][0][1])
@@ -721,7 +758,7 @@ def build_carrier():
     for c in seat["centres"]:
         c = np.asarray(c, float)
         cuts.append(_cutter_y(c, [(y_seat - ins_len, y_seat + 1.0, float(seat["sleeve_ro"])),
-                                  (SEAT_BAR_FRONT - 1.0, y_seat - ins_len + 0.01, B.SEAT_TIP_BORE / 2)], entry=(SEAT_BAR_FRONT, R_EDGE, -1)))
+                                  (y_bar - 1.0, y_seat - ins_len + 0.01, B.SEAT_TIP_BORE / 2)]))
     bore_r = float(cam["column"]["bore_dia"]) / 2.0
     for k, cpt in enumerate(cam["centres"]):
         y0, L = float(cam["sleeve_starts"][k]), float(cam["sleeve_lens"][k])

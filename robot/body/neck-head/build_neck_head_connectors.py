@@ -719,9 +719,8 @@ def build_stage4(family: str) -> Solid:
         L = float(sk["sleeve_len"])
         cut_sol = Solid((cut_sol - teardrop_along(c - 1.0 * n, n, float(sk["sleeve_ro"]), L + 1.0, up_print)).wrapped)
         cut_sol = Solid((cut_sol - teardrop_along(c + (L - 0.2) * n, n, SKIN_TIP_BORE / 2, SKIN_TIP_DEPTH + 0.2, up_print)).wrapped)
-    # bevel_3d_edges' single call leaves most plate edges sharp; the neck core's greedy rounds (neck_core_parts.round_each) took 357 of
-    # ~490 edges but cost 25-75 min and left a solid OCC tessellates open at 0.03-0.2 mm (the generator failed on its mesh, T-v7bxz9,
-    # 2026-12-11): the plate needs a native kit rebuild, not more rounds on the legacy profile
+    # bevel_3d_edges' single call leaves most plate edges sharp (223 free); the body's carrier is no longer built here: head_unit.py
+    # build_carrier rebuilds it natively, rounded by construction (T-v7bxz9, owner M-rjegqg)
     return bevel_3d_edges(cut_sol, r_outer=0.32, r_inner=0.60, skip_fn=_skip_near_stage_bores("stage4_head_sensor_compute_carrier"))
 
 

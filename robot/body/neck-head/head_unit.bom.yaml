@@ -188,10 +188,13 @@ parts:
       muzzle''s underside overhang (support allowed, owner M-gvmyp5); the four lug screws'' axes run along x, in the layers.'
   notes: 'The one-piece skin (original_profile_head_skin_v23, motor-refit) with the neck opening cut through its underside (head_unit.py
     THROAT: superellipse half 28 x 30 at y 6, n 2.4, along z), cut at y 4.85 (SEAM_Y 5 - SEAM_GAP / 2; owner M-z2kpw7). Four bosses at the
-    carrier''s side lugs (BOSS_R 3.5, inner face SEAT outside the lug''s end face), each with a pressed 304 sleeve 3.0 x 2.1 from the boss
-    face to the floor of a well flush with the skin (ISO 7380-1 M2 head 0.1-0.5 under the surface); three joining bosses 5 mm in front of
-    the seam (JOIN_BOSS_H 2.5 inside the wall) with the same sleeves for the M2x6 into the back half''s tabs. Mesh-only part (owner
-    M-kfjnn7): head_unit.py builds it from the skin''s mesh, so its features are height fields measured on the skin by rays.'
+    carrier''s side lugs (LUG_BOSS_R 5.2, so the well floor, the press''s counter face, has boss all round; inner face SEAT outside the
+    lug''s end face), each with a pressed 304 sleeve 3.0 x 2.1 x 4 from the boss face to the floor of a well (ISO 7380-1 M2 head 0.6-0.7
+    under the surface; 4 lets the M2x8''s thread fill the lug''s whole insert); three joining bosses 5 mm in front of the seam (JOIN_BOSS_H
+    2.5 inside the wall, r 5.2, stopped 0.6 short of the seam face) with 3.0 x 2.1 x 2 sleeves for the M2x6 into the back half''s tabs.
+    The two corners where the neck opening meets the seam face (the bed outline''s, 70 deg) are chamfered 0.75 x 0.9, tapering out 2 mm
+    in front of the seam (throat_corner_cuts). Mesh-only part (owner M-kfjnn7): head_unit.py builds it from the skin''s mesh, so its
+    features are height fields measured on the skin by rays.'
   fem:
     _doc: 'Fall on the face: the head (0.3 kg) at 6 g into the muzzle front (box y <= -38), held at the 4 lug bosses'' faces on the carrier
       lugs (contact 0.2: a mesh-only part has no B-rep holes for a holes patch).'
@@ -221,12 +224,14 @@ parts:
     material: Bambu PAHT-CF
     up: -y
     layer_normal_axes: [y]
-    _doc: 'the occiput on the bed, the seam face (y 5.15) up: the three tabs reach 5 mm past the seam face toward -y, so the seam face
-      cannot lie on the bed; the dome''s lower flanks stand on support (allowed, owner M-gvmyp5). The tab inserts are pressed along the
-      tabs'' axes (in the layers at the sides, across them at the top).'
-  notes: 'The one-piece skin with the neck opening, cut at y 5.15. Three tabs (TAB_R 3.5, TAB_T 4.5) reach forward from the back wall
-    under the front half''s joining bosses (SEAT under them, 2.5 mm or more under the front wall beside them), each holding a brass M2 x
-    3 heat-set insert pressed into its face (flush) from the front with the half alone on the bench. Mesh-only part (owner M-kfjnn7).'
+    _doc: 'the occiput on the bed (cut flat 0.3 deep: a round 236 mm2 contact with the centre of mass inside it), the seam face (y 5.15)
+      up: the three tabs reach 5 mm past the seam face toward -y, so the seam face cannot lie on the bed; the dome''s lower flanks stand on
+      support (allowed, owner M-gvmyp5). The tab inserts are pressed along the tabs'' axes (in the layers at the sides, across them at the
+      top).'
+  notes: 'The one-piece skin with the neck opening, cut at y 5.15, its occiput cut flat 0.3 deep for the bed (BACK_BED_FLAT). Three tabs
+    (TAB_R 3.5, TAB_T 4.5) reach forward from the back wall under the front half''s joining bosses (SEAT under them, 2.5 mm or more under
+    the front wall beside them; behind the seam face they hang from the back wall, their ends in a y plane), each holding a brass M2 x 3
+    heat-set insert pressed into its face (flush) from the front with the half alone on the bench. Mesh-only part (owner M-kfjnn7).'
   fem:
     _doc: 'Fall on the back of the head: the head (0.3 kg) at 6 g into the occiput (box y >= 44), held at the 3 tab faces under the front
       half''s joining bosses (contact 0.2: a mesh-only part has no B-rep holes for a holes patch).'
@@ -260,9 +265,10 @@ parts:
   notes: 'head_unit.py build_guard (T-v7bxz9): a native B-rep in place of the legacy STEP (artifacts/cove50-sensor-integration/
     original-shell-layout-20261026, no script), on its envelope: legs 0.5 off the heatsink''s sides (1.3 thick, was 1.0: two lines; the
     0.3 goes outward), the bar 0.5 over its top and 1.3 thick (z 455.6 .. 456.9, under the mic screw''s driver path; now from y 1.9 to
-    the plate, under the whole tab), the tab clamped between standoff_1 and the fan bridge plate on the upper fan-bridge screw, widened to
-    r 3.5 round a pressed 304 sleeve 4.0 x 3.1 x 2.5 (shop M3 size on the M2.5 screw; there is no M2.5 shop sleeve). Every edge off the bed
-    rounded (0.5 convex, 0.75 concave), plan corners 0.6. 1.24 cm3 (legacy 0.82).'
+    the plate, under the whole tab), the tab clamped between standoff_1 and the fan bridge plate on the upper fan-bridge screw round a
+    pressed 304 sleeve 4.0 x 3.1 x 2.5 (shop M3 size on the M2.5 screw; there is no M2.5 shop sleeve): a disc r 5.4 cut at x + 3.9
+    (ROCK4D''s components 0.6 off there), so the bed face round the sleeve, the press''s counter face, is 92 % flat. Every edge off the bed
+    rounded (0.5 convex, 0.75 concave), plan corners 0.6, the legs'' bottom ends 0.45. 1.34 cm3 (legacy 0.82).'
   fem:
     _doc: 'Fall: the heatsink (Radian INL25001, about 10 g with its TIM; ASSUMPTION, no supplier mass in the repo) at 50 g into the guard''s
       bar (up) or a leg (sideways), contact within 0.7, held on the tab''s sleeve bore round the upper fan-bridge screw; a non-preloaded
