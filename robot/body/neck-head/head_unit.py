@@ -363,17 +363,19 @@ GUARD_T = 1.3           # leg thickness (x): 2 lines of 0.62 + 0.06; the legacy 
 GUARD_LEG_L = (-10.04 - GUARD_T, -10.04, 429.29)   # left leg: x0, x1, bottom z (y -4.9 .. back)
 GUARD_LEG_R = (15.46, 15.46 + GUARD_T, 435.8)      # right leg: x0, x1, bottom z (y 1.9 .. back)
 GUARD_Y = (-4.9, 1.9, 6.1, 8.6)           # left leg front, right leg front, bar / tab front (standoff_1's end), back (fan bridge plate)
-GUARD_BAR_Z = (455.7, 457.7)              # bar over the heatsink (its top 455.09: 0.61 gap)
+GUARD_BAR_Z = (455.6, 456.9)              # bar over the heatsink (its top 455.09: 0.51 gap), 1.3 thick; its top stays under the mic
+                                          # screw's driver path (mic_side_M2x6_0 along -x at z 458.28, blade 2.5: from z 457.03)
 GUARD_HOLE = (17.665, 474.864)            # the fan-bridge screw (compute_M2p5_CS30_1) axis (x, z), along y
 GUARD_SLEEVE = (4.0, 3.1)                 # shop M3 sleeve on the M2.5 screw (no M2.5 shop size), from the tab's front face to its back
-GUARD_TAB_R = 3.3                         # tab round the sleeve: 2.0 + 1.3 wall
+GUARD_TAB_R = 3.5                         # tab round the sleeve: 2.0 + 1.5 wall (1.3 read 1.1 past the edge rounds)
+GUARD_LEG_R_END = 0.6                     # plan corners of the legs and the bar (the bed outline's corners; a leg is 1.3 wide)
 
 
 def build_guard():
     """The heatsink guard as a native B-rep (kit: a U over the heatsink hung from a tab on the upper fan-bridge screw), on the legacy STEP's
     envelope (GUARD_SRC, no script): two legs beside the heatsink (0.5 mm off its sides), a bar 0.6 over its top and the tab clamped
     between standoff_1 and the fan bridge plate. All back faces lie in the plate's plane (y 8.6), the print's bed (up -y): one island.
-    Every edge rounded (bed edges too: no sharp first-layer corner, no elephant foot on the plate); the tab's clamped hole carries a pressed
+    Every edge off the bed plane rounded, the legs' ends round in plan; the tab's clamped hole carries a pressed
     304 sleeve (owner M-pxbsxq / M-evmrv6 / M-stwfam). Returns (solid, sleeve rows [(a, b, od, id)])."""
     import neck_core_parts as NCP
     from design_kit import connector as K
@@ -383,19 +385,25 @@ def build_guard():
     hx, hz = GUARD_HOLE
     r = GUARD_TAB_R
     # the bar runs from the right leg's front (y 1.9) to the plate and on under the whole tab, so the tab stands on it in an L-step and the
-    # right leg is flush with it in front; the left leg runs on in front to y -4.9. Leg bottom corners are left to the 3D rounds; the
-    # concave corners under the bar r 0.6, which keeps the heatsink's top edges 0.5 off (a 1.5 root fillet came within 0.04)
-    bar = NCP.union2d(NCP.rect(lx0, lx1, lz, z1), NCP.rect(lx0, hx + r, z0, z1), NCP.rect(rx0, rx1, rz, z1))
-    bar = K.fillet_2d(bar, 1.0, r_inner=0.6, skip_xy=[(lx0, lz), (lx1, lz), (rx0, rz), (rx1, rz)])
-    tab = K.fillet_2d(NCP.union2d(NCP.rect(hx - r, hx + r, z0 + 1.0, hz), NCP.circle(hx, hz, r)), 1.0, skip_xy=[(hx - r, z0 + 1.0), (hx + r, z0 + 1.0)])
+    # right leg is flush with it in front; the left leg runs on in front to y -4.9. The legs are their own extrusions with plan-rounded
+    # bottom ends (bed outline corners); the bar's profile only carries their tops. The concave corners under the bar r 0.6 keep the
+    # heatsink's top edges 0.5 off (a 1.5 root fillet came within 0.04). Edges in the bed plane stay sharp (first layer).
+    lt = z0 - 1.5
+    bar = NCP.union2d(NCP.rect(lx0, lx1, lt, z1), NCP.rect(lx0, hx + r, z0, z1), NCP.rect(rx0, rx1, lt, z1))
+    # the bar's top-right corner stays square under the tab (the tab's side runs on flush from it; in front of the tab the 3D rounds take it)
+    bar = K.fillet_2d(bar, GUARD_LEG_R_END, r_inner=0.6, skip_xy=[(lx0, lt), (lx1, lt), (rx0, lt), (rx1, lt), (hx + r, z1)])
+    zt = z1 - 0.1
+    tab = K.fillet_2d(NCP.union2d(NCP.rect(hx - r, hx + r, zt, hz), NCP.circle(hx, hz, r)), 1.0, skip_xy=[(hx - r, zt), (hx + r, zt)])
     back = NCP.fuse(NCP.ext_y(bar, yr, yb), NCP.ext_y(tab, yf, yb))
-    legl = NCP.ext_y(NCP.rect(lx0, lx1, lz, z1), yl, yb)
-    body = NCP.fuse(back, legl)
-    body, _ = NCP.round_all(body, 0.5, 0.75, what=GUARD)
+    legl = NCP.ext_y(K.fillet_2d(NCP.rect(lx0, lx1, lz, z1), GUARD_LEG_R_END), yl, yb)
+    legr = NCP.ext_y(K.fillet_2d(NCP.rect(rx0, rx1, rz, z1), GUARD_LEG_R_END), yr, yb)
+    body = NCP.fuse(back, legl, legr)
+    body, _ = NCP.round_all(body, 0.5, 0.75, where=lambda p: p[1] < yb - 0.6, what=GUARD)
     od, idd = GUARD_SLEEVE
     rows = [((hx, yf, hz), (hx, yb, hz), od, idd)]
-    sol = NCP.cut(body, NCP.bore((hx, yf, hz), (hx, yb, hz), od / 2, (0.0, -1.0, 0.0)))
-    sol = NCP.finish(sol, GUARD, rows)
+    sol = NCP.cut(body, NCP.bore((hx, yf, hz), (hx, yb, hz), od / 2, (0.0, -1.0, 0.0)),
+                  NCP.bed_chamfer((hx, yb, hz), (0.0, -1.0, 0.0), od / 2))       # the bore's entry in the bed face (elephant foot)
+    sol = NCP.finish(sol, GUARD, rows, (0.0, -1.0, 0.0), -yb)
     return sol, rows
 
 
