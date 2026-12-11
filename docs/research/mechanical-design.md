@@ -305,9 +305,10 @@ Remaining readings (hand section and forearm, candidate checks):
   the same SCS215 case CAD, holes drawn 1.4 / 2.8 mm) fastens its motors with M2x6 ([LeRobot SO-101 assembly](https://huggingface.co/docs/lerobot/so101)).
   Measured along each covered hole in that assembly, the plate under the head is 2.0 mm (base motor, 0.46 mm off the case)
   and 2.2 mm (gripper motor, 0.11-0.24 mm off). So its M2x6 tips reach 3.54-3.69 mm into the case, 0.7-2.1 mm past the
-  drawn bottoms, on an arm built many times. Our case screws are now all M2x6 with the head sunk into the tine or leg
-  (1.0 mm in the lateral tines, 0.5 mm in the medial tines and legs). They reach 3.25 mm into the case, and 3.75 mm at the
-  2.0 mm lateral legs. Before, M2x8 screws reached 4.25-4.75 mm on six of the eight holes.
+  drawn bottoms, on an arm built many times. Our M2x6 screws have 1.0 mm head pockets in the lateral tines and 0.5 mm pockets
+  in the medial tines and legs. The tips reach 3.25 mm into the case at those six holes and 3.75 mm at the two 2.0 mm lateral
+  legs, where the heads sit on the surface. This measures penetration past the opening. Usable engagement remains unknown.
+  Before, M2x8 screws reached 4.25-4.75 mm on six of the eight holes.
   Rebuilt and checked: every head sits flat on its sleeve; stage 4 (p99 strength ratio 1.42) and the wrist block (10.4)
   are unchanged; the pockets leave a rim of 0.87-0.98 mm (1.4-1.6 lines) round them, 0.5-1.0 mm deep and off the load path.
   [Waveshare ST3215 mounting FAQ](https://docs.waveshare.com/ST3215_Servo/FAQ)
