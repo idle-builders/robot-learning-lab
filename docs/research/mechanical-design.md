@@ -183,6 +183,29 @@ motions, today / c1 / c2:
   mm: today -40.4 mm, c2 -48.6 mm), 4 mm further at 15 mm before the end. The medial heel corner, not the medial edge,
   sets the turn clearance.
 
+Foot candidate 3 in physics (2026-12-11, `cove50-wbc-foot-sole-c3-20261211`, the same capsule apart from the foot).
+c3 tapers the medial heel (R foot at x -45 mm: medial edge -39.6 mm, c2 -48.6, today -44.6), and its collision shape is
+the TPU sole united with the printed boot up to 15 mm above the ground (`feet.py build --sole-top`): the sole cells
+alone touch the floor as before, boot cells above them carry the boot's outline, which bulges up to 4.3 mm past the
+sole on the medial side (R foot y -53 to -54 mm from x +40 to -30 mm, the sole -48.6). c1 and c2 modelled only the
+sole, with the much smaller R3 foot pieces above it. Baseline and repeat matched the earlier runs. Medians over the 94 plane
+motions, today (this run's baseline) / c1 / c2 / c3:
+- Planted foot: centre-of-pressure margin p5 1.3 / 2.6 / 2.1 / 1.9 mm, p50 24.4 / 30.1 / 28.6 / 28.5 mm; edge share
+  7.6% / 3.8% / 4.7% / 5.2%; planted-foot lift 1.07 / 0.80 / 0.78 / 0.81 mm (worst world 2.05 / 1.68 / 1.78 / 2.02).
+  Slip, slide, friction use, peaks, FSR site loads and tracking stay where c2 had them. Stress tape: no falls, margin
+  p50 26 mm (today 18), one-foot hop landings 107-150 N (today 105-142).
+- Falls: 16 of 1,504 runs, all 16 worlds of the clockwise 30 deg/s turn (c1 13, c2 13, today 0), at 2.9-5.2 s; none in
+  the other turns or the stress tape. Sole overlap on the ground is gone outside the clockwise turn (counter-clockwise
+  0 / 0 mm2, c2 0 / 3; with arm display 0 / 0, c2 5 / 25; median / worst world) and 0 / 506 mm2 in it (2 worlds, as
+  they fall; c2 24 / 81 in 16).
+- What touches: the boots. In the clockwise turn the two feet are in contact on 16-36% of the frames before the fall in
+  every world, in no other turn ever. In 11 of the 16 worlds the deepest contact is the lifted left foot's medial heel at
+  its sole top (L frame x -44 mm) resting on the stance right boot's medial bulge at its modelled top (R frame x -26 to
+  -30 mm, y -52 mm), 0.2-0.5 mm deep, for 0.5-1.4 s before the fall; in the others a heel or toe corner meets the other
+  foot's boot. The heel taper cleared the soles; the rear end of the boot's medial bulge, where it meets the heel taper,
+  now sets the turn clearance. Above 15 mm the model still carries R3 pieces, so contact higher up the real boot is
+  not represented.
+
 Lessons that still apply:
 - Foot shape steers the gait. Changing only the sole in simulation moved a learned walk's yaw from +0.055 to
   +0.258 rad and worst lateral drift from 0.98 to 1.22 m over 8 s (same policy, 16 worlds). Soles must match CAD
