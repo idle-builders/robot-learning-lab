@@ -55,14 +55,17 @@ BRACKET_SWEEP = dict(r=20.1, z1=266.7)   # yaw bracket: r 18.6 about the axis up
 YAW_BORE_R = 12.3            # torso_screws.bom.yaml CHASSIS_YAW_BORE: bracket hub r 10.55 + 1.75
 CASE_Y = (-10.4, 14.4)       # case footprint in y
 RAIL_Z = (272.15, 278.15)    # floor rail: top = the case's horn-face holes (z 278.15), 6.0 thick (a shop sleeve length)
-RAIL_X = (16.5, 45.0)       # inner edge 1.9 clear of the core fin windows (x <= 14.6)
+RAIL_X = (16.5, 43.5)       # inner edge 1.9 clear of the core fin windows (x <= 14.6); outer end 15.5 off the yaw axis (hub r 11.3)
+                            # and 1.5 off where the bracket sweep's cylinder (r 20.1) crosses the front face's plane
 RIDGE = dict(x=(23.6, 63.0), y=(-5.4, 9.4), z0=275.75)      # channel for the case's lower ridge (y -4.91 .. 8.91, z 276.25 .. 278)
 DECK_Z = (309.75, 315.25)    # deck: underside on the case's top strip (holes z 309.75), 5.5 thick (shop sleeve length)
 DECK_X = (16.5, 46.0)
 PLATEAU = dict(x=(29.0, 63.0), y=(-7.6, 11.6), z1=312.2)    # clearance over the case's raised top (x 29.3 .., y -7.23 .. 11.23, z <= 311.6)
 SADDLE_Y = (-12.4, 20.0)    # the back runs into the cell pockets: the pocket cut trims it on the pocket wall
-RAIL_NOSE = dict(x=(34.0, 47.0), y=(-16.4, -9.4), z=(259.0, RAIL_Z[1]))     # landing of the front-low core post
-CHEEK_NOSE = dict(x=(40.4, 52.6), y=(-16.0, -5.4), z=(367.0, 384.0))           # landing of the front-up core post (in front of the
+RAIL_LEG = dict(x0=30.0, z0=259.0)   # the rail's downward leg (x x0 .. RAIL_X[1], z z0 .. the rail): the front-low core post lands on
+                                     # the rail's front face (an L profile extruded along y; a lip in front of the rail left corners OCC
+                                     # would not round)
+CHEEK_NOSE = dict(x=(40.4, 52.6), y=(-16.0, -5.4), z=(368.5, 384.0))           # landing of the front-up core post (in front of the
                                                                               # pitch case y >= -3.36, outboard of the neck yaw mount x <= 38.2)
 BACK_RAISE = dict(x=(46.0, BACK_X), y=(28.0, BACK_Y), z1=344.0)   # the tube's top raised over the outer back corners: the back-up
                                                                 # core posts (top 342.5) stay round inside it (a post trimmed flat
@@ -82,6 +85,9 @@ PITCH_HOLES = ((-1.25, 360.3), (19.25, 360.3), (-1.25, 384.75), (19.25, 384.75))
 M2_SLEEVE = (3.5, 2.1)       # outer, inner (robot/body/checks/data/shop_sleeves.json, eBay 356750362408)
 M3_SLEEVE = (4.5, 3.1)
 THREADED_M2 = dict(od=3.5, minor=1.567, length=3.0)   # internally threaded steel sleeve (owner 2026-11-22, T-bv7bwe)
+STAGE3_JOINT_X = 20.0       # the front power carrier's 4 joints, x +-20: 2 into the yaw rails' front faces (z mid-rail) and 2 into
+STAGE3_TOP_BLOCK = dict(x=(16.5, 24.5), y=(-12.4, 0.0), z=(328.0, Z_CAP - 1.5))   # top under the cap's rounded edge   # blocks above the core fins (fins x <= 14.2, z <= 335.2)
+STAGE3_FRONT_Y = -12.4       # the rails' and blocks' front face (the carrier's seat)
 STAGE2_JOINTS = ((-33.6, 271.5), (-11.2, 271.5), (11.2, 271.5), (33.6, 271.5))   # (x, z) on the back face, screws from the cradle
 EDGE_R = (0.4, 0.75)         # convex / concave rounding of the finished solid (design kit bevel_3d)
 
@@ -212,15 +218,18 @@ def _trim(piece, cav, extra=()):
 
 
 def rail_r(cav):
-    """Floor rail of the R hip yaw saddle with the front-low core post's nose: ridge channel and yaw bracket bore cut, rounded,
-    trimmed by the pocket."""
+    """Floor rail of the R hip yaw saddle with its leg for the front-low core post: an L profile in x-z (2D rounded) extruded along y,
+    the ridge channel and the bracket sweep cut, rounded, trimmed by the pocket."""
+    bd = _bd()
     K = _K()
-    rail = _ext_z(K.rounded_rect(RAIL_X[0], RAIL_X[1], SADDLE_Y[0], SADDLE_Y[1], 3.0), *RAIL_Z)
-    nose = _box(RAIL_NOSE["x"][0], RAIL_NOSE["x"][1], RAIL_NOSE["y"][0], RAIL_NOSE["y"][1], *RAIL_NOSE["z"])
+    band = bd.Pos(0.5 * (RAIL_X[0] + RAIL_X[1]), 0.5 * (RAIL_Z[0] + RAIL_Z[1])) * bd.Rectangle(RAIL_X[1] - RAIL_X[0], RAIL_Z[1] - RAIL_Z[0])
+    leg = bd.Pos(0.5 * (RAIL_LEG["x0"] + RAIL_X[1]), 0.5 * (RAIL_LEG["z0"] + RAIL_Z[1])) * bd.Rectangle(RAIL_X[1] - RAIL_LEG["x0"], RAIL_Z[1] - RAIL_LEG["z0"])
+    prof = _round2d((band + leg).clean().faces()[0], 1.0, 1.5)              # (x, z) sketch
+    s = _ext_y(prof, SADDLE_Y[0], SADDLE_Y[1])
     ch = _ext_z(K.rounded_rect(RIDGE["x"][0], RIDGE["x"][1], RIDGE["y"][0], RIDGE["y"][1], 1.0), RIDGE["z0"], RAIL_Z[1] + 0.5)
     x, y = YAW_AXIS
-    sweep = _cyl((x, y, 250.0), (x, y, BRACKET_SWEEP["z1"]), BRACKET_SWEEP["r"])
-    s = K.unify(K.largest(K.boolean("cut", K.largest(K.boolean("fuse", rail, [nose])), [ch, sweep])))
+    sweep = _cyl((x, y, 250.0), (x, y, RAIL_Z[0]), BRACKET_SWEEP["r"])   # up to the rail: also takes the leg's back off
+    s = K.unify(K.largest(K.boolean("cut", s, [ch, sweep])))
     return _trim(_round_piece(s, 0.75, 1.0, "rail"), cav)   # channel walls 2.4 tall: 0.75 + 1.0 fit
 
 
@@ -231,6 +240,13 @@ def deck_r(cav):
     pl = _ext_z(K.rounded_rect(PLATEAU["x"][0], PLATEAU["x"][1], PLATEAU["y"][0], PLATEAU["y"][1], 1.5), DECK_Z[0] - 0.5, PLATEAU["z1"])
     s = K.unify(K.largest(K.boolean("cut", deck, [pl])))
     return _trim(_round_piece(s, 0.75, 1.0, "deck"), cav)   # plateau pocket walls 2.45 tall
+
+
+def stage3_block_r(cav):
+    """The R top joint block of the front power carrier: a rounded block in front of core cell 07 above its fin, trimmed into the tube."""
+    b = STAGE3_TOP_BLOCK
+    blk = _box(b["x"][0], b["x"][1], b["y"][0], b["y"][1], b["z"][0], b["z"][1])
+    return _trim(_round_piece(blk, 0.75, 1.0, "stage 3 block"), cav)
 
 
 def cheek_r(cav):
@@ -307,6 +323,20 @@ def mirror_site(s):
     if "screw_axis" in s:
         t["screw_axis"] = [-s["screw_axis"][0], s["screw_axis"][1], s["screw_axis"][2]]
     return t
+
+
+def front_joint_sites():
+    """Threaded M2 sleeves in the front faces (y STAGE3_FRONT_Y) of the yaw rails and the top blocks, screws from -y (the carrier)."""
+    out = []
+    zs = (0.5 * (RAIL_Z[0] + RAIL_Z[1]), 0.5 * (STAGE3_TOP_BLOCK["z"][0] + STAGE3_TOP_BLOCK["z"][1]) + 1.0)
+    i = 0
+    for z in zs:
+        for x in (-STAGE3_JOINT_X, STAGE3_JOINT_X):
+            out.append(sleeve_site((x, STAGE3_FRONT_Y, z), (x, STAGE3_FRONT_Y + THREADED_M2["length"], z), THREADED_M2["od"],
+                                   THREADED_M2["minor"], "threaded", job=f"stage3 joint {i}", joint=f"stage3_{i}", thread="M2",
+                                   screw_axis=(0, 1, 0)))
+            i += 1
+    return out
 
 
 def back_joint_sites(stage4_sites):
@@ -398,7 +428,7 @@ def build(stage4_sites, cfg=None, log=print):
     K = _K()
     cav = cavity_face()
     tube = tube_solid(cav)
-    pieces = [rail_r(cav), deck_r(cav), cheek_r(cav)]
+    pieces = [rail_r(cav), deck_r(cav), cheek_r(cav), stage3_block_r(cav)]
     pieces += _mirror(pieces)
     pad, pad_holes, na = neck_pad()
     body = K.unify(K.largest(K.boolean("fuse", tube, pieces + [pad])))
@@ -428,7 +458,7 @@ def build(stage4_sites, cfg=None, log=print):
     except RuntimeError as exc:
         refused.append(str(exc)); log(str(exc))
     sites = hardware_r()
-    sites += [mirror_site(q) for q in sites] + back_joint_sites(stage4_sites)
+    sites += [mirror_site(q) for q in sites] + back_joint_sites(stage4_sites) + front_joint_sites()
     cuts = list(pad_holes) + list(post_cuts)
     for q in sites:
         a_, b_ = np.array(q["p_in"]), np.array(q["p_out"])
