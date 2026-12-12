@@ -101,7 +101,9 @@ def mf(m):
 def tm(x):
     import trimesh
     r = x.to_mesh()
-    return trimesh.Trimesh(np.asarray(r.vert_properties)[:, :3], np.asarray(r.tri_verts), process=True)
+    # as manifold3d gives it, a closed mesh; trimesh's processing merged near-coincident vertices of slivers and left the skins' files
+    # unclosed, with stray faces (3 at the lugs, more wherever a cut grazes a faceted surface)
+    return trimesh.Trimesh(np.asarray(r.vert_properties)[:, :3], np.asarray(r.tri_verts), process=False)
 
 
 def halfspace(axis, lo=None, hi=None, big=400.0):
