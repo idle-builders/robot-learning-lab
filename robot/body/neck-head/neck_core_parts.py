@@ -105,15 +105,16 @@ TONGUE_BOSS_R = 3.0
 # inner-race clip (owner M-62tf9m): a printed horseshoe snapped into a groove under the inner race, on the lifter's land ring
 CLIP_T = 1.0           # clip thickness; its top is the inner race's bottom face
 GROOVE_W = 1.05        # groove width (CLIP_T + 0.05): at the lowest lift its root ring stays 1.5 over the post's horn screw heads
-GROOVE_R = 7.9         # groove root radius (seat 8.5)
+GROOVE_R = 7.4         # groove root radius (seat 8.5): the clip bears on the land ring from r 7.45 to 8.45 (as a DIN 471 ring on its groove's
+                       # wall; round 1's 7.9 root on lands to r 10.5 left the 61803 no way onto its seat from below)
 CLIP_RELIEF = 0.15     # the lifter's groove ceiling over the clip's top: the inner race alone presses the clip onto the land ring (the clip's
                        # FEM support on the ring and load under the race no longer share its inner top edge)
-CLIP_R_IN, CLIP_R_OUT = 7.95, 9.5   # clip ring: 0.05 round the groove root, out to the inner ring's shoulder (OD ~19.3)
-CLIP_OPEN = 15.0       # chord of the horseshoe's opening: it snaps over the 15.8 mm groove root (0.4 mm per tip)
+CLIP_R_IN, CLIP_R_OUT = 7.45, 9.5   # clip ring: 0.05 round the groove root, out to the inner ring's shoulder (OD ~19.3)
+CLIP_OPEN = 14.0       # chord of the horseshoe's opening: it snaps over the 14.8 mm groove root (0.4 mm per tip)
 CLIP_OPEN_DIR = (1.0, -1.0)   # opening toward the front-right diagonal (lifter frame)
 CLIP_BED_R = 0.3       # round of the clip's bed face edges (it lies on the lifter's land ring: elephant foot)
 LAND_T = 1.0           # the land ring under the groove
-LAND_R = (6.3, 10.5)   # the land ring reaches r 10.5 (the clip lies on it to r 9.5)
+LAND_R = (6.3, 8.45)   # the land ring under the groove stays inside the 61803's bore (r 8.5): the race is pressed on from below past it
 KEY_BED_CHAMFER = 0.3  # 45 deg chamfer on the key bore's bed edge
 LAND_BED_R = 0.2       # the land ring's bed outline (elephant foot on the key bore; the chamfer_min the check reads)
 TONGUE_UNDER = 0.4     # the tongue's top this far under the keyed sleeve's (flush, the two tops met at a mixed corner no round takes;
@@ -639,12 +640,13 @@ def lifter(geo):
     tongue = prism(tongue_f, 0, ax - TONGUE_HALF, ax + TONGUE_HALF, R_CVX, R_CVX, None, "neck_lifter tongue")
     z_g = L0 - GROOVE_W
     root = ext_z(circle(ax, ay, GROOVE_R), z_g, L0 + 0.5)
-    # the land: one ring under the groove (the key bore cut later), its outer rim rounded, its bed outline rounded LAND_BED_R. Over the
-    # declared head pitch -30 .. +18 deg the lowest lift is -3.07 mm, so the ring's underside stays 3.0 mm over the post's horn screw
+    # the land: one ring under the groove inside the bearing's bore (the key bore cut later), its top rim under the clip, its bed outline
+    # rounded LAND_BED_R. Over the declared head pitch -30 .. +18 deg the lowest lift is -3.07 mm, so its underside stays 2.0 mm over the
+    # post's horn screw
     # heads: no pockets round them (pockets under the groove root left 16 free sharp edges at the groove floor; round 2, T-ehaxks)
     kh = POST_HALF + SLIDE
     key = K.fillet_2d(rect(ax - kh, ax + kh, ay - kh, ay + kh), POST_CORNER_R + SLIDE)
-    land = prism(circle(ax, ay, LAND_R[1]), 2, z_g - LAND_T, z_g, LAND_BED_R, R_CVX, what="neck_lifter land")
+    land = prism(circle(ax, ay, LAND_R[1]), 2, z_g - LAND_T, z_g, LAND_BED_R, None, what="neck_lifter land")   # (its top rim under the clip)
     body = fuse(seat, shoulder, sleeve, root, land)
 
     def keep(p):      # the seat and its edges (inner race), the groove's root wall and inside (the clip); the ring's rim rounds
@@ -653,7 +655,7 @@ def lifter(geo):
             return True
         if z_g - 0.05 <= p[2] <= L0 + CLIP_RELIEF + 0.05 and abs(r - GROOVE_R) < 0.1:
             return True
-        if abs(p[2] - z_g) < 0.08 and r < GROOVE_R + 0.1:   # the groove floor's corner at the root (the clip's inner edge sits there)
+        if abs(p[2] - z_g) < 0.08 and r < LAND_R[1] + 0.1:  # the groove floor (the clip covers it to r 9.5): its corner at the root, its rim
             return True
         return z_g + 0.05 < p[2] <= L0 + CLIP_RELIEF + 0.05 and r > GROOVE_R - 0.05
     body, _ = round_all(body, R_CVX, R_CCV, where=lambda p: not keep(p), what="neck_lifter")
@@ -662,6 +664,10 @@ def lifter(geo):
     cuts = [ext_z(key, bed - 1, LIFTER_SLEEVE_TOP + 1),
             bore((ax - TONGUE_HALF, pin_y, pin_z), (ax + TONGUE_HALF, pin_y, pin_z), PIN_RUN_R, up)]
     sol = cut(body, *cuts)
+    kes = [e for e in _cap_edges(sol, 2, [bed]) if math.hypot(e.center().X - ax, e.center().Y - ay) < kh + 1.0]
+    out = _chamfer_edges(sol, [(e.wrapped, KEY_BED_CHAMFER) for e in kes]) if kes else None   # the key bore's bed edge (elephant foot on the
+    sol = out if out is not None else sol                                                    # face that slides on the post)
+    print(f"neck_lifter: key bore bed chamfer on {len(kes)} edges {'done' if out is not None else 'FAILED'}", flush=True)
     in_pin = lambda p: abs(p[0] - ax) < TONGUE_HALF - 0.05 and math.hypot(p[1] - pin_y, p[2] - pin_z) < PIN_RUN_R + TEAR_TOP + 0.05
     sol = finish(sol, "neck_lifter", (), up, bed, keep=lambda p: keep(p) or in_pin(p), bed_band=0.05)   # (the pin bore's teardrop roof
                                                                                                         # inside the tongue stays: the pin)
@@ -1035,10 +1041,11 @@ def pitch_mount(geo):
     y_h1 = y_h0 + REAR_PLATE_T - SEAT
     hx0, hx1 = PITCH_H_X
     vr = lambda xs: (lambda p: BED_CORNER_R if min(abs(p[0] - x) for x in xs) < 0.01 else R_CVX)   # the end verticals
-    h_f = rect(hx0, hx1, zb, PITCH_H_Z[1]).cut(circle(geo["pitch_x"], geo["pitch_z_out"], PITCH_H_NOTCH_R))
-    h_f = max(h_f.faces(), key=lambda q: q.area) if hasattr(h_f, "faces") else h_f
-    H = prism(K.fillet_2d(h_f, 2.0, skip_xy=[(hx0, zb), (hx1, zb)]), 1, y_h0, y_h1,                              # on the bed: plan
+    H = prism(K.fillet_2d(rect(hx0, hx1, zb, PITCH_H_Z[1]), 2.0, skip_xy=[(hx0, zb), (hx1, zb)]), 1, y_h0, y_h1,   # on the bed: plan
               vr((hx0, hx1)), vr((hx0, hx1)), on_bed, "pitch mount H")                                         # corners read round
+    # the arc under the horn arm's bottom lobe: cut after the prism (fillet_2d rebuilds an outline from its vertices and dropped the arc),
+    # its edges rounded with the rest after the cuts
+    H = cut(H, K.cyl((geo["pitch_x"], y_h0 - 1.0, geo["pitch_z_out"]), (geo["pitch_x"], y_h1 + 1.0, geo["pitch_z_out"]), PITCH_H_NOTCH_R))
     hole_i = next(q for q in geo["holes"]["pitch"] if q["hole_id"] == geo["pitch_idler_hole"])
     face_i = float(np.asarray(hole_i["opening"])[1] + np.asarray(hole_i["axis_out"])[1] * hole_i["seat_mm"])
     y_i1 = face_i - SEAT              # the strip SEAT off the case's idler-side face (its sleeve takes the clamp): the servo slides in along x

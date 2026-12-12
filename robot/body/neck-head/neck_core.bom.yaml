@@ -158,10 +158,11 @@ parts:
       lines. The ring''s bed outline is rounded 0.2 (elephant foot on the key bore, the face that slides on the post).'
   notes: 'Keyed slider on the post''s column (square bore 8.0, 0.2 per side), turns with yaw and lifts. The 61803-2RS inner race is
     pressed onto its seat (d 17) from below against the shoulder (r 9.5) above it and held there by the clip (neck_lifter_clip) in the
-    groove under it (root r 7.9, 1.05 wide); the clip rests on a land ring (r 10.5, 1.0 thick, less the key bore; 269 mm2 on the bed, its
-    rim and bed outline rounded). Over the declared head pitch -30 .. +18 deg the lowest lift is -3.07 mm: the ring''s underside stays
-    2.0 mm over the post''s horn screw heads (round 1''s pockets round those heads, sized for a -5.5 mm lift, left 16 free sharp edges at
-    the groove floor). The tongue (3 thick, its (y, z) outline rounded in 2D, its x faces'' edges rounded, joined by one seam round)
+    groove under it (root r 7.4, 1.05 wide); the clip rests on a land ring inside the bearing''s bore (r 8.45, 1.0 thick, less the key
+    bore; the clip bears on it from r 7.45 to 8.45 as a DIN 471 ring on its groove wall; its bed outline rounded, the key bore''s bed edge
+    chamfered 0.3), so the race goes on from below past it (round 1''s lands to r 10.5 stood 115 mm3 in its way). Over the declared head
+    pitch -30 .. +18 deg the lowest lift is -3.07 mm: the ring''s underside stays 2.0 mm over the post''s horn screw heads (round 1''s
+    pockets round those heads, sized for a -5.5 mm lift, left 16 free sharp edges at the groove floor). The tongue (3 thick, its (y, z) outline rounded in 2D, its x faces'' edges rounded, joined by one seam round)
     carries the lifter pin that the push link''s fork presses in; its top 0.4 under the keyed sleeve''s.'
   fem:
     _doc: 'Support: the bearing seat (the inner race); load: the tongue''s pin bore, the push link''s force at the 40 % pitch limit with the
@@ -196,8 +197,8 @@ parts:
     nozzle_mm: 0.4
     _doc: 'flat, its lower face on the bed. Nozzle 0.4 (PAHT-CF offers 0.4 / 0.6 / 0.8): the clip is 1.0 mm thick (the groove under the
       inner race), two 0.42 mm lines.'
-  notes: 'Inner-race clip (owner M-62tf9m): a flat horseshoe r 7.95 .. 9.5, 1.0 thick, in the lifter''s groove under the 61803''s inner
-    race; its ends are half discs (no corner in its outline) 15.0 mm apart, which snap over the 15.8 mm groove root (0.4 mm per end); its
+  notes: 'Inner-race clip (owner M-62tf9m): a flat horseshoe r 7.45 .. 9.5, 1.0 thick, in the lifter''s groove under the 61803''s inner
+    race; its ends are half discs (no corner in its outline) 14.0 mm apart, which snap over the 14.8 mm groove root (0.4 mm per end); its
     bed edges rounded 0.3. It holds the race against the chin-down pull and rests on the lifter''s land ring. Turns with yaw and lifts
     with the lifter.'
   fem:
@@ -872,6 +873,10 @@ assembly:
     part: neck_lifter_clip
     direction: [0.7071, -0.7071, 0.0]
     after: [neck_lift_bench:bearing]
+    snap:
+      part: neck_lifter
+      max_deflection_mm: 0.4
+      reason: the horseshoe's ends (14.0 mm apart) spring 0.4 mm each over the 14.8 mm groove root on the way in, once per assembly
     status: designer
     derived: 'designer 2026-12-10 (T-v7bxz9): the clip slid sideways into the groove under the inner race, its opening first (toward the
       front-right diagonal), and snapped over the groove root (0.4 mm per tip).'
