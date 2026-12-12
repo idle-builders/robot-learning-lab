@@ -137,7 +137,7 @@ parts:
     quantity: 4
     make_buy: buy
     spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.0, inner_dia_mm: 3.1, length_mm: 3.0}
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'one per horn screw, from the horn face to the head (shop size, robot/body/checks/data/shop_sleeves.json: M3 4.0 / 3.1 row)'
   section: Neck / head
@@ -360,7 +360,8 @@ parts:
     press-tip pockets; each hub has a lobe r 5.6 round its -x and its bottom sleeve, where the pocket closes and the sleeve''s 10 mm press
     counter disc lies on the arm; the top sleeve''s pocket runs out past the r 10.5 hub edge, under the torso shells'' neck opening, and
     the +x one lies in the beam; the pitch mount''s H plate steps down under the horn arm''s bottom lobe) and one on its idler (4.7 thick; 4 x M3x6,
-    sleeves 4.0 x 3.1 x 3: the idler''s whole 2.2 mm thread, the tip 0.3 past it and 1.05 off the case), a concentric pocket r 3.7 round
+    sleeves 4.0 x 3.1 x 3: the idler''s whole 2.2 mm thread, the full-diameter shank 0.3 past it and the point 0.55 mm from the case at
+    the closest checked pose), a concentric pocket r 3.7 round
     the case''s static centre nub, its floor 1.5 mm over the
     nub), each out to a tip boss (horn r 4.8, idler r 3.4) with a 3 mm dowel pressed through it into the collar''s prong: the horn arm''s at x -9.0 (R 16.5), the
     idler arm''s at x -7.5 (R 18.0, owner M-cntx7v: its prong 1.8 mm off the pitch case''s end). The horn arm drives the collar; the idler
@@ -442,7 +443,7 @@ parts:
     quantity: 4
     make_buy: buy
     spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.0, inner_dia_mm: 3.1, length_mm: 3.0}
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'one per horn screw'
   section: Neck / head
@@ -459,7 +460,7 @@ parts:
     quantity: 4
     make_buy: buy
     spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.0, inner_dia_mm: 3.1, length_mm: 3.0}
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'one per idler screw'
   section: Neck / head
@@ -568,15 +569,16 @@ parts:
     up: -x
     layer_normal_axes: [x]
     nozzle_mm: 0.4
-    _doc: 'on its bar (the +x face on the bed): the two arms and the flange stand as walls; the sleeve bores along z and y lie across the
-      layers as flat-topped teardrops toward -x. Nozzle 0.4 (PAHT-CF offers 0.4 / 0.6 / 0.8; owner M-4mac7v): the bottom arm''s sleeves sit
-      2.75 mm off the yaw case''s idler-side band (supplier geometry), which leaves 1.19 mm of boss wall on their band side, two 0.42 mm
-      lines (2 x 0.62 = 1.24 with the 0.6 nozzle).'
+    _doc: 'on its bar (the +x face on the bed): the two arms and the flange stand as walls; the top and flange sleeve bores are flat-topped
+      teardrops toward -x, and the short bottom sleeve bores are round. Nozzle 0.4 (PAHT-CF offers 0.4 / 0.6 / 0.8; owner M-4mac7v): the bottom arm''s sleeves sit
+      2.75 mm off the yaw case''s idler-side band (supplier geometry), which leaves 1.19 mm of boss wall on their band side. On the rear
+      side of the rear bottom sleeve, the minimum boss wall is 0.61 mm (two lines need 0.84 mm).'
   notes: 'Kit U: the top arm on the case''s horn-side face (2 x ISO 7380-1 M2x6 into ST3215.case+y.3/.4, sleeves 3.5 x 2.1 x 4, bosses
-    on the rim beside the case''s raised band), the bottom arm under its idler-side face (2 x M2x5 into case-y.3/.4, sleeves 3.5 x 2.1 x 2,
+    on the rim beside the case''s raised band), the bottom arm under its idler-side face (2 x M2x5 into case-y.3/.4, sleeves 3.0 x 2.1 x 2,
     heads in counterbores inside the arm: put on with the servo on the bench; the arm runs 6.25 mm in front of the front sleeve and on
-    toward -x past the case''s idler-side band (y -4.3 .. 14.3) in a lobe beside each sleeve, so their 10 mm press counter discs and boss
-    walls lie on it; each press-tip pocket round on the bar''s side and run out toward -x as a slot 9.7 wide), the top arm''s bosses
+    toward -x past the case''s idler-side band (y -4.3 .. 14.3) in a lobe beside each sleeve. The 10 mm press spacer has 91.9% support
+    at the front bottom sleeve and 71.1% at the rear. Each press-tip pocket is round on the bar''s side and runs out toward -x as a
+    9.7 mm slot), the top arm''s bosses
     stadiums running 1 mm on toward -x (two lines over their sleeves'' teardrop roofs), the bar at the case''s +x end (0.2 mm inside the right
     shoulder STS3250''s screw heads), the rear flange on the chassis pad (2 x ISO 7380-1 M3x8 from behind into the pad''s brass inserts,
     sleeves 4.5 x 3.1 x 3). The holes beside the output (case+-y.1/.2) stay free: the post''s hub and the idler turn there. Rounded by
@@ -625,7 +627,7 @@ parts:
     quantity: 2
     make_buy: buy
     spec: {kind: sleeve, standard: 304 stainless compression sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 4.0}
-    supplier: unknown
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'top arm, one per case screw'
   - line: sleeve:3x2.1x2
@@ -713,7 +715,7 @@ parts:
     quantity: 2
     make_buy: buy
     spec: {kind: sleeve, standard: 304 stainless compression sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 4.0}
-    supplier: unknown
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'horn-side arm, one per case screw'
   - line: sleeve:3x2.1x3
@@ -746,8 +748,8 @@ parts:
   supplier: unknown
   part_number: M3 x 6 ISO 7380-1
   notes: 'Standard part. The horn-side pitch arm to the pitch horn (tapped through 2.5 mm, engagement 2.5); the idler-side arm to the
-    idler (its whole 2.2 mm thread, the tip 0.3 past), heads in counterbores; the post hub to the yaw horn (3.0 sleeves, engagement 2.5 of
-    the horn''s 2.5).'
+    idler (its whole 2.2 mm thread, the full-diameter shank 0.3 mm past), heads in counterbores; the post hub to the yaw horn (3.0 sleeves,
+    engagement 2.5 of the horn''s 2.5).'
   section: Neck / head
 - match: neck_collar_cap_M2x8_*
   kind: hardware
@@ -844,7 +846,8 @@ parts:
   spec: {kind: other, standard: ISO 2338 m6, outer_dia_mm: 3.0, length_mm: 6.0, label: dowel pin 3 x 6}
   supplier: unknown
   part_number: ISO 2338 3 m6 x 6
-  notes: 'Pressed through each pitch arm''s tip boss (0.5 mm under its outer face), turning in the collar prong''s bore.'
+  notes: 'Pressed through each pitch arm''s tip boss (0.5 mm under the horn arm''s outer face and 1.0 mm under the idler arm''s),
+    turning in the collar prong''s bore.'
   section: Neck / head
 assembly:
   subassemblies:
@@ -867,7 +870,8 @@ assembly:
     part: neck_lift_bearing
     direction: [0.0, 0.0, 1.0]
     status: designer
-    derived: 'designer 2026-12-10 (T-v7bxz9): the 61803''s inner race pressed onto the lifter''s seat from below, against the shoulder.'
+    derived: 'Lift bench: the 61803 passes over the land ring from below (0.05 mm nominal radial clearance). Press on the inner race
+      until it seats against the lifter''s shoulder.'
   - id: neck_lift_bench:clip
     subassembly: neck_lift_bench
     part: neck_lifter_clip
@@ -886,8 +890,8 @@ assembly:
     direction: [0.0, 0.0, 1.0]
     after: [neck_lift_bench:clip]
     status: designer
-    derived: 'designer 2026-12-10 (T-v7bxz9): the collar (its 2 ear sleeves pressed from the top face) pressed up onto the outer race until
-      its bottom lip seats, the prongs hanging at +-y.'
+    derived: 'Lift bench: with its 2 ear sleeves pressed from the top, bring the collar up over the bearing, prongs hanging at +-y.
+      Keep the bearing load on the outer race as the chamfer leads it into the 26 mm seat and the bottom lip seats against it.'
   - id: neck_lift_bench:nut-0
     subassembly: neck_lift_bench
     part: neck_collar_cap_nut_M2_0

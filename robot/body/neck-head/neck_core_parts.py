@@ -142,8 +142,8 @@ PRONG_SIDE_WALL = 1.3  # idler prong: wall each side of its slot (x)
 WEB_OUT = 1.0          # a prong's web from the ring runs this far past the prong's sides and outer face (the prong hangs from its underside)
 ARM_T = 4.7            # horn arm: sleeve 3.0 (M3x6) over the 1.95 deep pocket of the horn's centre screw head, head 1.65 in its pocket
 ARM_T_IDLER = 4.7      # the idler arm's heads (stack 3.0 + head 1.65) stay 0.15 under its face
-IDLER_STACK = 3.0      # idler arm: M3x6 on a 3.0 sleeve engages the idler's whole 2.2 mm tapped-through holes, its tip 0.3 past the idler's
-                       # back face (1.05 off the case); the head pockets' floor-to-wall round stays 1.39 from the nub pocket's (2.5: M3x5 engaged
+IDLER_STACK = 3.0      # idler arm: M3x6 on a 3.0 sleeve engages the idler's whole 2.2 mm tapped-through holes, its full-diameter shank 0.3 past
+                       # the back face (the point comes within 0.55 of the case); the head pockets' floor-to-wall round stays 1.39 from the nub pocket's (2.5: M3x5 engaged
                        # 2.0 of 2.2 and left 0.99 there, where the pockets overlap in plan: r 7 bolt circle, pockets r 3.1 and r 3.7)
 ARM_HUB_R = 10.5       # 7 + 2.25 + 1.25 (2 lines): the torso shells' neck opening sits 0.13 over the concept arm's hub
 ARM_TIP_R = 4.8         # horn arm tip boss round the pressed pin (4.5 read p99 ratio 1.69-1.71 at the prong side push; 4.8 deepens the beam)
@@ -1048,9 +1048,8 @@ def pitch_mount(geo):
     H = cut(H, K.cyl((geo["pitch_x"], y_h0 - 1.0, geo["pitch_z_out"]), (geo["pitch_x"], y_h1 + 1.0, geo["pitch_z_out"]), PITCH_H_NOTCH_R))
     hole_i = next(q for q in geo["holes"]["pitch"] if q["hole_id"] == geo["pitch_idler_hole"])
     face_i = float(np.asarray(hole_i["opening"])[1] + np.asarray(hole_i["axis_out"])[1] * hole_i["seat_mm"])
-    y_i1 = face_i - SEAT              # the strip SEAT off the case's idler-side face (its sleeve takes the clamp): the servo slides in along x
-                                      # past it (0.02 off, the face stood 28 mm3 in the case's path on the tessellations); the case now comes down from
-                                      # above (along +x its raised +y band ran through the far horn-side boss)
+    y_i1 = face_i - SEAT              # the strip sits SEAT off the case's idler-side face (its sleeve takes the clamp).
+                                      # The servo comes down from above, past this face and the horn-side bosses.
     ix0, ix1 = PITCH_I_X[0], PITCH_I_X[1] + 2.0
     bx0, bx1 = PITCH_BAR_X
     strip_f = union2d(rect(ix0, ix1, zb, PITCH_I_Z[1]), rect(bx0 - PITCH_POST_W, ix1, zb, PITCH_BAR_Z[1]),
@@ -1125,7 +1124,7 @@ def yaw_mount(geo):
     body = fuse_round(flange, body, "yaw mount L into the flange", keep=keep)
     # the bottom arm: a plan (x, y) outline extruded along z (its clamp face under the case's step, its underside over the chassis deck),
     # its end in the bar; beside each sleeve a lobe on toward -x past the case's idler-side band (y YAW_BAND_Y, its underside 348.7 there)
-    # and the front YAW_BOT_FRONT past the front sleeve: each sleeve's press counter disc (10 mm) and its boss wall lie on the arm
+    # and the front YAW_BOT_FRONT past the front sleeve to support the press counter spacer.
     ys = sorted(float(np.asarray(q["opening"])[1]) for q in geo["holes"]["yaw"] if q["hole_id"] in geo["yaw_bottom_holes"])
     yb0 = ys[0] - YAW_BOT_FRONT
     by0, by1 = YAW_BAND_Y[0] - STATIC - YAW_LOBE_R_IN, YAW_BAND_Y[1] + STATIC + YAW_LOBE_R_IN
