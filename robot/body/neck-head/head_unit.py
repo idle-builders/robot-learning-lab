@@ -243,19 +243,27 @@ def throat_corner_cuts(skin):
     t = THROAT
     y0 = SEAM_Y - SEAM_GAP / 2
     a, b, taper = THROAT_CORNER
-    xt = t["half_x"] * (1.0 - abs((y0 - t["centre_y"]) / t["half_y"]) ** t["n"]) ** (1.0 / t["n"])
-    out = []
-    for sgn in (-1.0, 1.0):
+
+    def corner(y, sgn):
+        """The corner (|x|, z) where the opening's wall meets the skin's outer underside at y, and the underside's slope across x."""
+        xt = t["half_x"] * (1.0 - abs((y - t["centre_y"]) / t["half_y"]) ** t["n"]) ** (1.0 / t["n"])
         zs = []
         for dx in (0.02, 1.0):
-            h = ray_hits(skin, np.array([[sgn * (xt + dx), y0 - 0.05, 300.0]]), np.array([0.0, 0.0, 1.0]))[0]
+            h = ray_hits(skin, np.array([[sgn * (xt + dx), y, 300.0]]), np.array([0.0, 0.0, 1.0]))[0]
             zs.append(300.0 + h[0])
-        slope = (zs[1] - zs[0]) / 0.98
-        C = np.array([xt, zs[0]])
+        return np.array([xt, zs[0]]), (zs[1] - zs[0]) / 0.98
+
+    out = []
+    for sgn in (-1.0, 1.0):
+        C, slope = corner(y0 - 0.05, sgn)
         q1, q2 = C + (0.0, a), C + (b, slope * b)
         d = (q2 - q1) / np.linalg.norm(q2 - q1)
         tri = [q1 - 0.5 * d, q2 + 0.5 * d, C + (-0.6, -0.6)]
-        pts = [(sgn * u, y0 + 0.6, w) for u, w in tri] + [(sgn * C[0], y0 - taper, C[1])]
+        # the point it tapers to lies 0.1 off the corner as it is there, in the opening and under the skin (the underside drops 0.17 mm
+        # per mm forward and the opening's wall moves in): a point on the seam face's corner left a 0.07 mm sliver under the cutter for
+        # the last 1.5 mm of its taper
+        Ct = corner(y0 - taper, sgn)[0] - 0.1
+        pts = [(sgn * u, y0 + 0.6, w) for u, w in tri] + [(sgn * Ct[0], y0 - taper, Ct[1])]
         out.append(M.Manifold.hull_points([tuple(map(float, p)) for p in pts]))
     return out
 
