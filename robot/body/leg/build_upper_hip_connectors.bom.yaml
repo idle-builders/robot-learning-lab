@@ -1410,19 +1410,6 @@ assembly:
       behind the shin goes on from behind along -y, its side wings sliding along the shin frame''s sides; then the 4 PA2x8 through the wings along
       x (the seeded +x, the mean screw direction, pushed the whole cover sideways through the shin); moved after s031 (its part L_shin_back_hard_cover
       blocked that screw''s driver path, 9.508 mm3)'
-defects:
-- id: voxel-shells
-  kind: no_scripted_step
-  parts:
-  - '*_foot_boot_shell'
-  - '*_foot_boot_heel_shell'
-  - '*_foot_sole_shell'
-  state: Regenerable by script (ape-proportions/shells.py voxel sweep + marching cubes; ape-proportions/build.py) but mesh only by method. The
-    STL prints; the B-rep checks screen them as closed meshes. (The thigh shells, listed here until 2026-11-29, are no voxel shells (a lofted
-    spline skin with manifold3d booleans); their own mesh-only defect is in robot/body/leg/thigh_shell.bom.yaml.)
-  fix: Not a recreation defect. A native STEP needs a B-rep shell method (offset surface or loft of sections) instead of voxels (large); only
-    worth it if a check or a supplier needs B-rep.
-  effort: large (optional)
 config:
   # robot/body/leg/build_upper_hip_connectors.py --roll-flip: the robot configuration of the roll-flip Stage 4 (H-cage thigh)
   # and Stage 5 (hip pitch to roll) connectors (owner D-12 / D-13, M-hh3cae, M-fkyw37, M-zm6qeg): joint frame, mating faces

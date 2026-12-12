@@ -82,6 +82,9 @@ continuous design".
 6. **Openings and cut-ins** are one simple closed curve in the joint's own coordinates. Example: the arm hood's rim
    is a superellipse in (angle about the roll axis, position along it) over the sector the blue U sweeps. Nothing
    else is open.
+   Exception: at a static split just behind an opening, the part's corner strips between the opening and the split
+   may be cut away where narrower than 1.5 mm, though the opening's edge then stops being one curve (foot boot,
+   owner 2026-12-12).
 7. **Mounts:**
    - Screws go through wells in the shell into pads or posts on a connector. Never into a floating boss.
    - Button or flat heads sit flush in the wells.
