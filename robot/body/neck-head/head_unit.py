@@ -18,7 +18,7 @@ Kit patterns (docs/design/design-kit.md; world frame of the body manifest: +x ri
   head_skin_front / head_skin_back       the one-piece skin (original_profile_head_skin_v23, motor-refit) with its lower edge shaped
         for the throat (throat_cut), split on y SEAM_Y with SEAM_GAP (kit 2.4: a static split is a plane with a 0.3 mm gap).
         Front half: the face, its muzzle walls grown from inside to two lines and its chin's fold mended (face_walls,
-        chin_repair); a boss at each carrier lug (pressed 304 sleeve 3.0 x 2.1, an ISO 7380-1 M2x8 from outside in a well
+        chin_repair), the eye collars' ends chamfered (eye_collar_cuts); a boss at each carrier lug (pressed 304 sleeve 3.0 x 2.1, an ISO 7380-1 M2x8 from outside in a well
         flush with the skin into the lug's insert); 3 bosses JOIN_OFF in front of the seam (sleeve, M2x6 from outside). Back half:
         3 tabs reaching forward under the front bosses, each with a brass M2 x 3 insert pressed into its face. Features are height
         fields over the skin measured by rays along each screw axis, so they follow the skin as it is.
@@ -363,6 +363,31 @@ def face_walls(whole, hole):
                  f"grown from inside to {FACE_WALL:g} ({add.volume():.0f} mm3 band)")
 
 
+# ---------------------------------------------------------------------------------------------- the eye collars
+# Behind each eye window the skin carries a collar (bore r 7.8, outside r 9.8) reaching from the skin's inner face (y -27.6 .. -28.3) to
+# y -25.5, 0.2 (B0196) / 1.4 (B0410) in front of the camera boards. Printed up -y its end ring (110 mm2) is a ceiling over nothing. Its
+# outer edge is chamfered EYE_CONE_DEG from the print axis, from the bore's rim at the end (EYE_CONE_IN inside the faceted bore, so no
+# sliver of the ring is left) to the outside, which it meets 2 mm up; the collar now ends in a sharp ring at the bore's rim. The bore (the
+# window, the cameras' field of view) and the outer face of the skin stay as they are.
+EYES = ((-20.9, 456.0), (20.9, 456.0))     # (x, z) of the eye windows' axes (along y)
+EYE_BORE_R, EYE_COLLAR_R, EYE_COLLAR_END = 7.8, 9.8, -25.5
+EYE_CONE_DEG, EYE_CONE_IN = 45.0, 0.05
+
+
+def eye_collar_cuts():
+    """Cutters (manifolds) that chamfer the eye collars' end rings into cones."""
+    import manifold3d as M
+    e, r0, r1 = EYE_COLLAR_END, EYE_BORE_R - EYE_CONE_IN, EYE_COLLAR_R
+    k = math.tan(math.radians(EYE_CONE_DEG))
+    run = (r1 - r0) / k                     # along y, from the end to the collar's outside
+    # (r, y): the cone through (r0, e) and (r1, e - run), carried 0.3 past the end (into the bore's air) and beside the collar (air:
+    # the skin's inner face round it lies at y -27.64 or higher)
+    prof = [(r0 - 0.3 * k, e + 0.3), (r1, e - run), (r1 + 0.3, e - run), (r1 + 0.3, e + 0.3)]     # counter-clockwise
+    ring = M.CrossSection([prof]).revolve(128)                  # about the section's y axis: r -> (x, y), y -> z
+    T = np.array([[1.0, 0, 0, 0], [0, 0, 1.0, 0], [0, 1.0, 0, 0]])   # (x, y, z) -> (x, z, y): the axis along world y
+    return [ring.transform(T).translate((cx, 0.0, cz)) for cx, cz in EYES]
+
+
 def sleeve_len(span):
     """Longest shop M2 3.0 x 2.1 sleeve not longer than span (0.5 mm steps)."""
     import shop_sleeves as SS
@@ -406,7 +431,7 @@ def build_skin():
     whole, chin_note = chin_repair(whole)
     walls_add, walls_note = face_walls(whole, throat_hole())
     front = whole ^ halfspace(1, hi=SEAM_Y - SEAM_GAP / 2)
-    for cutter in throat_corner_cuts(skin):
+    for cutter in throat_corner_cuts(skin) + eye_collar_cuts():
         front = front - cutter
     back = whole ^ halfspace(1, lo=SEAM_Y + SEAM_GAP / 2)
     back = back ^ halfspace(1, hi=float(skin.bounds[1][1]) - BACK_BED_FLAT)     # the occiput's bed flat
