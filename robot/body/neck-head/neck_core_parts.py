@@ -115,7 +115,7 @@ LAND_R = (6.3, 10.5)   # the lands reach r 10.5 (their first-layer islands about
 LAND_CLEAR = 1.55      # the lands stay this far (plan) from the post's horn screw heads (ISO 7380-1 M3, dk HEAD_DK); their pockets meet the key bore on its corner arcs (no 0.24 mm edge)
 HEAD_DK = 5.7
 KEY_BED_CHAMFER = 0.3  # 45 deg chamfer on the key bore's bed edge
-LAND_CORNER_R = 0.8    # plan corners of the lands (their first-layer outline)
+LAND_CORNER_R = 0.6    # plan corners of the lands (their first-layer outline; 0.8 failed at the acute outer corners)
 TONGUE_UNDER = 1.0     # the tongue's top under the keyed sleeve's
 COLLAR_R_OUT = 15.5
 COLLAR_LIP_R = 12.3    # the collar's bottom lip (and the cap) over the outer race's faces (outer ring 11.85 .. 13)
@@ -618,13 +618,22 @@ def lifter(geo):
     # less the key bore: four bow-tie lands at the diagonals (the first layer's islands), their plan corners rounded in 2D
     kh = POST_HALF + SLIDE
     key = K.fillet_2d(rect(ax - kh, ax + kh, ay - kh, ay + kh), POST_CORNER_R + SLIDE)
-    lf = circle(ax, ay, LAND_R[1])
-    for h in horn_holes(geo, "yaw", "horn"):
-        lf = lf.cut(circle(float(h["opening"][0]), float(h["opening"][1]), HEAD_DK / 2 + LAND_CLEAR))
-    lf = lf.cut(rect(ax - kh, ax + kh, ay - kh, ay + kh))
-    lips = [ext_z(K.fillet_2d(f, LAND_CORNER_R), z_g - LAND_T, z_g) for f in lf.faces()]
+    disc = ext_z(circle(ax, ay, LAND_R[1]), z_g - LAND_T, z_g)
+    lcut = [ext_z(circle(float(h["opening"][0]), float(h["opening"][1]), HEAD_DK / 2 + LAND_CLEAR), z_g - LAND_T - 1, z_g + 1)
+            for h in horn_holes(geo, "yaw", "horn")] + [ext_z(key, z_g - LAND_T - 1, z_g + 1)]
+    lips = []
+    for isl in K.boolean("cut", disc, lcut).solids():          # each land's plan corners (its standing edges) rounded LAND_CORNER_R
+        es = [e for e, _ in K.sharp_edges(isl) if abs(K.edge_mid(e)[2] - (z_g - LAND_T / 2)) < 0.1]
+        out = K.fillet_edges(isl, [(e, LAND_CORNER_R) for e in es])
+        isl = out if out is not None else isl
+        bes = _cap_edges(isl, 2, [z_g - LAND_T])                 # its bed outline rounded KEY_BED_CHAMFER (elephant foot on the key bore)
+        out = K.fillet_edges(isl, [(e.wrapped, KEY_BED_CHAMFER) for e in bes])
+        lips.append(out if out is not None else isl)
     pockets = []
     body = cut(fuse(seat, shoulder, sleeve, tongue, root, *lips), *pockets)
+
+    def land_dir(p):  # within a land's angular span (the diagonals)
+        return abs(math.degrees(math.atan2(p[0] - ax, p[1] - ay)) % 90.0 - 45.0) < 25.0
 
     def keep(p):      # the seat and its edges (inner race), the groove's root wall and inside (the clip); the lands' rims round
         r = math.hypot(p[0] - ax, p[1] - ay)
@@ -633,21 +642,13 @@ def lifter(geo):
         if z_g - 0.05 <= p[2] <= L0 + CLIP_RELIEF + 0.05 and abs(r - GROOVE_R) < 0.1:
             return True
         if abs(p[2] - z_g) < 0.08 and r > GROOVE_R - 4.0:   # the groove floor's level (lands' tops under the clip, pocket ceilings):
-            return True                                     # rounds there met at mixed vertices and left 0.005 mm slivers
+            return True                                     # rounds there met at mixed vertices (all at once: 50 of them failed)
         return z_g + 0.05 < p[2] <= L0 + CLIP_RELIEF + 0.05 and r > GROOVE_R - 0.05
     body, _ = round_all(body, R_CVX, R_CCV, where=lambda p: not keep(p), what="neck_lifter")
     bed = z_g - LAND_T
     cuts = [ext_z(key, bed - 1, LIFTER_SLEEVE_TOP + 1),
             bore((ax - TONGUE_HALF, pin_y, pin_z), (ax + TONGUE_HALF, pin_y, pin_z), PIN_RUN_R, up)]
     sol = cut(body, *cuts)
-    # the key bore's bed edge: a 45 deg chamfer KEY_BED_CHAMFER (elephant foot on the face that slides on the post)
-    es = [e.wrapped for e in _cap_edges(sol, 2, [bed]) if max(abs(e.center().X - ax), abs(e.center().Y - ay)) < kh + 0.05]
-    try:
-        out = _chamfer_edges(sol, [(e, KEY_BED_CHAMFER) for e in es]) if es else None
-    except Exception:                    # noqa: BLE001  (OCC raises on some chamfer sets)
-        out = None
-    print(f"neck_lifter: key bore bed chamfer on {len(es)} edges {'done' if out is not None else 'FAILED'}", flush=True)
-    sol = out if out is not None else sol
     sol = finish(sol, "neck_lifter", (), up, bed, keep=keep, bed_band=0.05)
     return Part("neck_lifter", sol, "neck_lifter", "lift_yaw",
                 notes=f"bearing seat d {b['d']} z {L0}..{L0 + b['B']}, clip groove r {GROOVE_R} z {z_g:.2f}..{L0}, lands at the diagonals, "
