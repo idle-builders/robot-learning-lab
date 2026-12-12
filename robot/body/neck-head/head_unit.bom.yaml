@@ -193,7 +193,11 @@ parts:
     under the surface; 4 lets the M2x8''s thread fill the lug''s whole insert); three joining bosses 5 mm in front of the seam (JOIN_BOSS_H
     2.5 inside the wall, r 5.2, stopped 0.6 short of the seam face) with 3.0 x 2.1 x 2 sleeves for the M2x6 into the back half''s tabs.
     The two corners where the neck opening meets the seam face (the bed outline''s, 70 deg) are chamfered 0.75 x 0.9, tapering out 2 mm
-    in front of the seam (throat_corner_cuts). Mesh-only part (owner M-kfjnn7): head_unit.py builds it from the skin''s mesh, so its
+    in front of the seam (throat_corner_cuts). The muzzle''s walls (0.52 at the thinnest round its outline and sides, behind the mouth
+    line) grow from inside to 1.32, two lines and a margin, and the outer surface stays (face_walls: a level-set band 0.3 .. 1.32 under
+    the outer surface where a wall reads under 1.47); the chin''s middle, where the source mesh folds at its mirror seam (a 0.3 mm lip,
+    a 0.15 mm slit inside), has the lip''s rear face set upright as at |x| 1.2 (the pocket behind it filled, at most 0.25 mm, under the
+    chin) and a wedge in its inner crease (chin_repair). Mesh-only part (owner M-kfjnn7): head_unit.py builds it from the skin''s mesh, so its
     features are height fields measured on the skin by rays.'
   fem:
     _doc: 'Fall on the face: the head (0.3 kg) at 6 g into the muzzle front (box y <= -38), held at the 4 lug bosses'' faces on the carrier

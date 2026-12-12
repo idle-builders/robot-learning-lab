@@ -17,7 +17,8 @@ Kit patterns (docs/design/design-kit.md; world frame of the body manifest: +x ri
         clamped on the upper fan-bridge screw (pressed 304 sleeve), a native B-rep on the legacy STEP's envelope (build_guard).
   head_skin_front / head_skin_back       the one-piece skin (original_profile_head_skin_v23, motor-refit) with its lower edge shaped
         for the throat (throat_cut), split on y SEAM_Y with SEAM_GAP (kit 2.4: a static split is a plane with a 0.3 mm gap).
-        Front half: the face; a boss at each carrier lug (pressed 304 sleeve 3.0 x 2.1, an ISO 7380-1 M2x8 from outside in a well
+        Front half: the face, its muzzle walls grown from inside to two lines and its chin's fold mended (face_walls,
+        chin_repair); a boss at each carrier lug (pressed 304 sleeve 3.0 x 2.1, an ISO 7380-1 M2x8 from outside in a well
         flush with the skin into the lug's insert); 3 bosses JOIN_OFF in front of the seam (sleeve, M2x6 from outside). Back half:
         3 tabs reaching forward under the front bosses, each with a brass M2 x 3 insert pressed into its face. Features are height
         fields over the skin measured by rays along each screw axis, so they follow the skin as it is.
@@ -217,14 +218,20 @@ def skin_source():
 THROAT = dict(half_x=28.0, half_y=30.0, centre_y=6.0, n=2.4, z=(370.0, 425.0))
 
 
-def throat_cut(skin):
-    """The skin with the neck opening (THROAT) cut through its underside. Returns the manifold and a note."""
+def throat_hole():
+    """The neck opening's cutter (THROAT), a manifold."""
     import manifold3d as M
     t = THROAT
     ph = np.linspace(0.0, 2 * np.pi, 256, endpoint=False)
     c, sn = np.cos(ph), np.sin(ph)
     pts = np.c_[t["half_x"] * np.sign(c) * np.abs(c) ** (2 / t["n"]), t["centre_y"] + t["half_y"] * np.sign(sn) * np.abs(sn) ** (2 / t["n"])]
-    hole = M.CrossSection([pts.tolist()]).extrude(t["z"][1] - t["z"][0]).translate((0.0, 0.0, t["z"][0]))
+    return M.CrossSection([pts.tolist()]).extrude(t["z"][1] - t["z"][0]).translate((0.0, 0.0, t["z"][0]))
+
+
+def throat_cut(skin):
+    """The skin with the neck opening (THROAT) cut through its underside. Returns the manifold and a note."""
+    t = THROAT
+    hole = throat_hole()
     sk = mf(skin)
     out = sk - hole
     return out, (f"neck opening: superellipse half {t['half_x']:g} x {t['half_y']:g} at y {t['centre_y']:g} (n {t['n']:g}) along z: "
@@ -268,6 +275,92 @@ def throat_corner_cuts(skin):
     return out
 
 
+# ---------------------------------------------------------------------------------------------- the face's walls from inside
+# The face skin (motor-refit's mesh) runs thinner than two lines (1.24 mm at the 0.62 line) in a band round the muzzle and down its sides
+# (0.52 at x -27, z 420) and behind the mouth line; at the chin's middle (|x| < 1.2) the mesh folds where its two mirrored halves meet (a
+# 0.3 mm lip leaning back under the floor outside, a 0.15 mm slit into the crease inside). The outer surface stays as it is, except the
+# fold, where the lip's rear face is set upright as its neighbours' (the pocket behind it filled, up to 0.25 mm, under the chin) and a
+# wedge fills the inner crease; every other wall of the muzzle region grows from inside to FACE_WALL: a band
+# FACE_WALL_FROM .. FACE_WALL under the outer surface, a level set on a FACE_GRID grid, only within FACE_REACH of a spot thinner than
+# FACE_WALL + 0.15, so it ends inside walls that are thick enough.
+FACE_BOX = ((-34.0, -47.0, 398.0), (34.0, -16.0, 450.0))     # the muzzle region (world mm), clear of the eye windows (EYE_KEEP)
+FACE_C = (0.0, -20.0, 425.0)        # inside the muzzle: a face of the skin whose normal points away from it is on the outer surface
+EYE_KEEP = 11.0                     # faces within this of an eye window's axis (x +-20.9, z 456) are left out
+FACE_WALL, FACE_WALL_FROM = 1.32, 0.3
+FACE_REACH, FACE_GRID = 2.0, 0.15
+CHIN_KEEP = ((-6.0, -43.0, 399.0), (6.0, -34.0, 408.0))   # the face walls band leaves this box (round the chin's fold) alone
+# The fold mended by two hulls (y, z), full over |x| <= x0 and tapering to a point inside the material at |x| x1:
+CHIN_LIP = (((-38.62, 401.70), (-38.52, 401.70), (-38.52, 402.30), (-38.80, 402.30), (-38.80, 401.95)), (0.9, 1.4),
+            (-38.62, 401.85))           # the lip's pocket: its rear face upright at y -38.52 as at |x| 1.2, not leaning back over air
+CHIN_WEDGE = (((-39.45, 404.05), (-38.6, 403.0), (-37.2, 403.7)), (1.6, 3.4),
+              (-38.45, 403.05))         # the inner crease: from the front wall's inner face to the floor, over the slit
+
+
+def chin_repair(whole):
+    """The skin with its chin's fold mended: the lip's pocket filled (CHIN_LIP) and a wedge in the inner crease (CHIN_WEDGE)."""
+    import manifold3d as M
+    out = whole
+    for prof, (x0, x1), tip in (CHIN_LIP, CHIN_WEDGE):
+        pts = [(sg * x0, y, z) for sg in (-1, 1) for y, z in prof] + [(sg * x1, *tip) for sg in (-1, 1)]
+        out = out + M.Manifold.hull_points([tuple(map(float, p)) for p in pts])
+    return out, f"chin: fold mended (lip pocket and inner crease filled, {out.volume() - whole.volume():+.2f} mm3)"
+
+
+def face_walls(whole, hole):
+    """The material that brings the muzzle region's walls to FACE_WALL from inside (a manifold; the neck opening `hole` cut from it)."""
+    import trimesh
+    from scipy import ndimage
+    from scipy.spatial import cKDTree
+    from skimage import measure
+    saved = list(sys.path)
+    from checks.modules import walls as W          # the walls check's own sampling and ray reading (its import moves sys.path)
+    sys.path[:] = saved
+    sk = tm(whole)
+    lo_b, hi_b = np.array(FACE_BOX[0]), np.array(FACE_BOX[1])
+    tc, n = sk.triangles_center, sk.face_normals
+    inb = np.all((tc > lo_b) & (tc < hi_b), axis=1)
+    for sx in (-1.0, 1.0):
+        inb &= np.hypot(tc[:, 0] - sx * 20.9, tc[:, 2] - 456.0) > EYE_KEEP
+    inb &= ~np.all((tc > np.array(CHIN_KEEP[0])) & (tc < np.array(CHIN_KEEP[1])), axis=1)
+    # spots thinner than FACE_WALL + 0.15, read as the walls check reads them (inward ray to a face looking back within 30 deg)
+    sub = sk.submesh([np.flatnonzero(inb)], append=True)
+    P, f, _ = W.samples(sub, spacing=0.25)
+    N = sub.face_normals[f]
+    d, hit = W._cast(sk, P - W.EPS * N, -N)
+    wall, _ = W._split(sk, hit, -N, d)
+    thin = P[wall < FACE_WALL + 0.15]
+    if not len(thin):
+        return None, "face walls: none under the target"
+    # the outer surface: the faces looking away from the muzzle's inside
+    outer = inb & (np.einsum("ij,ij->i", n, tc - np.array(FACE_C)) > 0)
+    so = sk.submesh([np.flatnonzero(outer)], append=True)
+    Q, fq, _ = W.samples(so, spacing=0.1)
+    NQ = so.face_normals[fq]
+    h = FACE_GRID
+    lo = thin.min(0) - (FACE_REACH + 1.0)
+    shape = np.ceil((thin.max(0) + FACE_REACH + 1.0 - lo) / h).astype(int) + 1
+    occ = np.zeros(shape, bool)
+    occ[tuple(np.round((thin - lo) / h).astype(int).T)] = True
+    reach = ndimage.distance_transform_edt(~occ, sampling=h)
+    R = reach < FACE_REACH
+    ijk = np.argwhere(R)
+    X = lo + ijk * h
+    dist, k = cKDTree(Q).query(X, distance_upper_bound=FACE_WALL + 0.5, workers=-1)
+    ok = np.isfinite(dist)
+    kk = np.minimum(k, len(Q) - 1)
+    depth = np.where(ok, dist * np.sign(np.einsum("ij,ij->i", Q[kk] - X, NQ[kk])), -9.0)    # > 0 under the outer surface
+    val = np.maximum.reduce([FACE_WALL_FROM - depth, depth - FACE_WALL, reach[R] - FACE_REACH])
+    vol = np.ones(shape + 2, np.float32)
+    vol[tuple((ijk + 1).T)] = np.minimum(val, 1.0)
+    v, fc, _, _ = measure.marching_cubes(vol, level=0.0, spacing=(h, h, h))
+    m = trimesh.Trimesh(v + lo - h, fc, process=False)
+    if m.volume < 0:
+        m.invert()
+    add = mf(m).simplify(0.02) - hole
+    return add, (f"face walls: {len(thin)} spots under {FACE_WALL + 0.15:.2f} in the muzzle region (thinnest {np.min(wall):.2f}); "
+                 f"grown from inside to {FACE_WALL:g} ({add.volume():.0f} mm3 band)")
+
+
 def sleeve_len(span):
     """Longest shop M2 3.0 x 2.1 sleeve not longer than span (0.5 mm steps)."""
     import shop_sleeves as SS
@@ -308,6 +401,8 @@ def build_skin():
     import head_holes as HH
     skin = skin_source()
     whole, throat_note = throat_cut(skin)
+    whole, chin_note = chin_repair(whole)
+    walls_add, walls_note = face_walls(whole, throat_hole())
     front = whole ^ halfspace(1, hi=SEAM_Y - SEAM_GAP / 2)
     for cutter in throat_corner_cuts(skin):
         front = front - cutter
@@ -324,7 +419,7 @@ def build_skin():
     gl = np.arange(-LUG_BOSS_R - 0.4, LUG_BOSS_R + 0.4 + 1e-6, GRID)
     SL, TL = np.meshgrid(gl, gl, indexing="ij")
     # front half: the 4 carrier lug bosses (axis along x through the lug's insert)
-    adds_f, cuts_f = [], []
+    adds_f, cuts_f = ([walls_add] if walls_add is not None else []), []
     for i, (sgn, zl, xe) in enumerate(C.SKIN_LUGS):
         P, _ = skin_screw_site(skin, np.array([sgn * 90.0, C.SKIN_LUG_Y, zl]), np.array([-sgn, 0.0, 0.0]))
         fr = Frame(P, (-sgn, 0.0, 0.0))
@@ -387,7 +482,7 @@ def build_skin():
         back = back + x
     for x in cuts_b:
         back = back - x
-    return front, back, sleeves, inserts, screws, notes + [throat_note]
+    return front, back, sleeves, inserts, screws, notes + [throat_note, chin_note, walls_note]
 
 
 # ---------------------------------------------------------------------------------------------- the carrier seat screws
