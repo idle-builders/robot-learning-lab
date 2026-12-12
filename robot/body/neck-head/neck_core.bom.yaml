@@ -566,8 +566,11 @@ parts:
     material: Bambu PAHT-CF
     up: -x
     layer_normal_axes: [x]
+    nozzle_mm: 0.4
     _doc: 'on its bar (the +x face on the bed): the two arms and the flange stand as walls; the sleeve bores along z and y lie across the
-      layers as flat-topped teardrops toward -x.'
+      layers as flat-topped teardrops toward -x. Nozzle 0.4 (PAHT-CF offers 0.4 / 0.6 / 0.8; owner M-4mac7v): the bottom arm''s sleeves sit
+      2.75 mm off the yaw case''s idler-side band (supplier geometry), which leaves 1.19 mm of boss wall on their band side, two 0.42 mm
+      lines (2 x 0.62 = 1.24 with the 0.6 nozzle).'
   notes: 'Kit U: the top arm on the case''s horn-side face (2 x ISO 7380-1 M2x6 into ST3215.case+y.3/.4, sleeves 3.5 x 2.1 x 4, bosses
     on the rim beside the case''s raised band), the bottom arm under its idler-side face (2 x M2x5 into case-y.3/.4, sleeves 3.5 x 2.1 x 2,
     heads in counterbores inside the arm: put on with the servo on the bench; the arm runs 6.25 mm in front of the front sleeve and on
