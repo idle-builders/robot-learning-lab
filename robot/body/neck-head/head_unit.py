@@ -18,7 +18,7 @@ Kit patterns (docs/design/design-kit.md; world frame of the body manifest: +x ri
   head_skin_front / head_skin_back       the one-piece skin (original_profile_head_skin_v23, motor-refit) with its lower edge shaped
         for the throat (throat_cut), split on y SEAM_Y with SEAM_GAP (kit 2.4: a static split is a plane with a 0.3 mm gap).
         Front half: the face, its muzzle walls grown from inside to two lines and its chin's fold mended (face_walls,
-        chin_repair), the eye collars' ends chamfered (eye_collar_cuts); a boss at each carrier lug (pressed 304 sleeve 3.0 x 2.1, an ISO 7380-1 M2x8 from outside in a well
+        chin_repair), the eye collars cut back to the inner face (eye_collar_cuts); a boss at each carrier lug (pressed 304 sleeve 3.0 x 2.1, an ISO 7380-1 M2x8 from outside in a well
         flush with the skin into the lug's insert); 3 bosses JOIN_OFF in front of the seam (sleeve, M2x6 from outside). Back half:
         3 tabs reaching forward under the front bosses, each with a brass M2 x 3 insert pressed into its face. Features are height
         fields over the skin measured by rays along each screw axis, so they follow the skin as it is.
@@ -364,28 +364,75 @@ def face_walls(whole, hole):
 
 
 # ---------------------------------------------------------------------------------------------- the eye collars
-# Behind each eye window the skin carries a collar (bore r 7.8, outside r 9.8) reaching from the skin's inner face (y -27.6 .. -28.3) to
-# y -25.5, 0.2 (B0196) / 1.4 (B0410) in front of the camera boards. Printed up -y its end ring (110 mm2) is a ceiling over nothing. Its
-# outer edge is chamfered EYE_CONE_DEG from the print axis, from the bore's rim at the end (EYE_CONE_IN inside the faceted bore, so no
-# sliver of the ring is left) to the outside, which it meets 2 mm up; the collar now ends in a sharp ring at the bore's rim. The bore (the
-# window, the cameras' field of view) and the outer face of the skin stay as they are.
+# Behind each eye window the source skin carries a collar (bore r 7.8, outside r 9.8) from the skin's inner face (y -27.6 .. -28.3) to
+# y -25.5. It locates nothing (the camera boards sit 0.2 (B0196) / 1.4 (B0410) behind its end, on the carrier's columns) and, printed
+# up -y, its end starts in the air whatever its shape. It is cut back to the inner face: the face round each window, read by rays
+# along +y in the ring EYE_FIT (r), is fitted as y = f(r, theta) about the axis (harmonics to EYE_HARM in theta, each quadratic in r: the
+# face there runs nearly level along r and tilts with theta), and a cutter takes everything above the surface f - D(r), where D, along
+# the window's axis below the fitted face, is
+#   EYE_ROUND + EYE_SINK at the bore's rim, a quarter round of radius EYE_ROUND from the bore's wall into the face (the bore's
+#     inner edge rounded, tangent to the bore at its rim, to the face at r 7.8 + EYE_ROUND),
+#   EYE_SINK out to EYE_CUT_R (just past the collar's outside),
+#   rising on an arc of radius EYE_RISE beyond it, so the cut leaves the real inner face at a glancing angle (no step, no ridge).
+# The bore through the wall, the window and the outer face of the skin stay as they are.
 EYES = ((-20.9, 456.0), (20.9, 456.0))     # (x, z) of the eye windows' axes (along y)
-EYE_BORE_R, EYE_COLLAR_R, EYE_COLLAR_END = 7.8, 9.8, -25.5
-EYE_CONE_DEG, EYE_CONE_IN = 45.0, 0.05
+EYE_BORE_R = 7.8
+EYE_FIT, EYE_HARM = (10.1, 12.6), 6       # the inner face is read in this ring round each axis (the collar ends at r 9.8)
+EYE_ROUND, EYE_SINK, EYE_CUT_R, EYE_RISE = 0.5, 0.05, 10.0, 6.0
+EYE_TOP = -24.0                            # the cutter's top (air: the collar ended at y -25.5)
 
 
-def eye_collar_cuts():
-    """Cutters (manifolds) that chamfer the eye collars' end rings into cones."""
-    import manifold3d as M
-    e, r0, r1 = EYE_COLLAR_END, EYE_BORE_R - EYE_CONE_IN, EYE_COLLAR_R
-    k = math.tan(math.radians(EYE_CONE_DEG))
-    run = (r1 - r0) / k                     # along y, from the end to the collar's outside
-    # (r, y): the cone through (r0, e) and (r1, e - run), carried 0.3 past the end (into the bore's air) and beside the collar (air:
-    # the skin's inner face round it lies at y -27.64 or higher)
-    prof = [(r0 - 0.3 * k, e + 0.3), (r1, e - run), (r1 + 0.3, e - run), (r1 + 0.3, e + 0.3)]     # counter-clockwise
-    ring = M.CrossSection([prof]).revolve(128)                  # about the section's y axis: r -> (x, y), y -> z
-    T = np.array([[1.0, 0, 0, 0], [0, 0, 1.0, 0], [0, 1.0, 0, 0]])   # (x, y, z) -> (x, z, y): the axis along world y
-    return [ring.transform(T).translate((cx, 0.0, cz)) for cx, cz in EYES]
+def _eye_basis(r, t):
+    """Fit basis about an eye's axis: 1, r, r^2 times cos / sin (k theta), k <= EYE_HARM."""
+    return np.stack([r ** p * g(k * t) for k in range(EYE_HARM + 1) for g in ((np.cos,) if k == 0 else (np.cos, np.sin))
+                     for p in range(3)], -1)
+
+
+def eye_collar_cuts(skin):
+    """Cutters (manifolds) that cut the eye collars back to the skin's inner face, and a note."""
+    import trimesh
+    out, notes = [], []
+    th = np.linspace(0.0, 2 * np.pi, 360, endpoint=False)
+    for cx, cz in EYES:
+        # the inner face round the collar: the second hit of a ray along +y (outer face, inner face)
+        rr, tt = np.meshgrid(np.linspace(*EYE_FIT, 12), np.linspace(0.0, 2 * np.pi, 180, endpoint=False), indexing="ij")
+        rr, tt = rr.ravel(), tt.ravel()
+        hits = ray_hits(skin, np.c_[cx + rr * np.cos(tt), np.full_like(rr, -60.0), cz + rr * np.sin(tt)], np.array([0.0, 1.0, 0.0]))
+        y = np.array([h[1] - 60.0 if len(h) > 1 else np.nan for h in hits])
+        ok = np.isfinite(y)
+        c = np.linalg.lstsq(_eye_basis(rr, tt)[ok], y[ok], rcond=None)[0]
+        res = y[ok] - _eye_basis(rr, tt)[ok] @ c
+        # D(r) below the fitted face on a radial profile (r from inside the bore's air to where the cut is 0.3 over the face)
+        a = np.linspace(0.0, np.pi / 2, 25)
+        r_round = EYE_BORE_R + EYE_ROUND * (1 - np.cos(a))
+        d_round = EYE_SINK + EYE_ROUND * (1 - np.sin(a))
+        rise_end = math.sqrt(EYE_RISE ** 2 - (EYE_RISE - (EYE_SINK + 0.3)) ** 2)
+        b = np.linspace(0.0, rise_end, 25)[1:]
+        r_rise = EYE_CUT_R + b
+        d_rise = EYE_SINK - (EYE_RISE - np.sqrt(EYE_RISE ** 2 - b * b))
+        R = np.r_[EYE_BORE_R - 0.5, r_round, EYE_CUT_R, r_rise]
+        D = np.r_[EYE_SINK + EYE_ROUND, d_round, EYE_SINK, d_rise]
+        # an annular height field: bottom f - D, top EYE_TOP, closed by its inner and outer cylinders
+        n, k = len(R), len(th)
+        U, W = R[:, None] * np.cos(th)[None, :], R[:, None] * np.sin(th)[None, :]
+        Rg, Tg = np.meshgrid(R, th, indexing="ij")
+        bot = np.stack([cx + U, _eye_basis(Rg, Tg) @ c - D[:, None], cz + W], -1).reshape(-1, 3)
+        top = np.stack([cx + U, np.full_like(U, EYE_TOP), cz + W], -1).reshape(-1, 3)
+        idx = np.arange(n * k).reshape(n, k)
+        i0, i1 = idx[:-1, :], idx[1:, :]
+        j0, j1 = idx[:-1, np.r_[1:k, 0]], idx[1:, np.r_[1:k, 0]]
+        o = n * k
+        F = [np.c_[i0.ravel(), j0.ravel(), j1.ravel()], np.c_[i0.ravel(), j1.ravel(), i1.ravel()],
+             np.c_[i0.ravel() + o, j1.ravel() + o, j0.ravel() + o], np.c_[i0.ravel() + o, i1.ravel() + o, j1.ravel() + o]]
+        for ring in (idx[0], idx[-1]):
+            r2 = np.roll(ring, -1)
+            F += [np.c_[ring, r2 + o, r2], np.c_[ring, ring + o, r2 + o]]
+        m = trimesh.Trimesh(np.vstack([bot, top]), np.vstack(F), process=False)
+        trimesh.repair.fix_normals(m)
+        out.append(mf(m))
+        notes.append(f"x {cx:+.1f}: inner face fit rms {np.sqrt(np.mean(res ** 2)):.3f} / max {np.max(np.abs(res)):.3f} mm "
+                     f"({ok.sum()} rays), y {np.min(y[ok]):.2f}..{np.max(y[ok]):.2f}")
+    return out, "eye collars cut back to the inner face: " + "; ".join(notes)
 
 
 def sleeve_len(span):
@@ -431,7 +478,8 @@ def build_skin():
     whole, chin_note = chin_repair(whole)
     walls_add, walls_note = face_walls(whole, throat_hole())
     front = whole ^ halfspace(1, hi=SEAM_Y - SEAM_GAP / 2)
-    for cutter in throat_corner_cuts(skin) + eye_collar_cuts():
+    eye_cuts, eye_note = eye_collar_cuts(skin)
+    for cutter in throat_corner_cuts(skin) + eye_cuts:
         front = front - cutter
     back = whole ^ halfspace(1, lo=SEAM_Y + SEAM_GAP / 2)
     back = back ^ halfspace(1, hi=float(skin.bounds[1][1]) - BACK_BED_FLAT)     # the occiput's bed flat
@@ -509,7 +557,7 @@ def build_skin():
         back = back + x
     for x in cuts_b:
         back = back - x
-    return front, back, sleeves, inserts, screws, notes + [throat_note, chin_note, walls_note]
+    return front, back, sleeves, inserts, screws, notes + [throat_note, chin_note, walls_note, eye_note]
 
 
 # ---------------------------------------------------------------------------------------------- the carrier seat screws

@@ -197,11 +197,13 @@ parts:
     line) grow from inside to 1.32, two lines and a margin, and the outer surface stays (face_walls: a level-set band 0.3 .. 1.32 under
     the outer surface where a wall reads under 1.47); the chin''s middle, where the source mesh folds at its mirror seam (a 0.3 mm lip,
     a 0.15 mm slit inside), has the lip''s rear face set upright as at |x| 1.2 (the pocket behind it filled, at most 0.25 mm, under the
-    chin) and a wedge in its inner crease (chin_repair). The collar behind each eye window (bore r 7.8, outside r 9.8, from the skin to
-    y -25.5) ended in a flat ring, 110 mm2 printed as a ceiling over nothing; its outer edge is chamfered 45 deg from the bore''s rim
-    to the collar''s outside 2 mm up (eye_collar_cuts), so it ends in a sharp ring at the bore''s rim (the slicer starts that ring in
-    the air, 0.6 mm wide about 0.6 mm up; it sits 0.2 / 1.4 mm in front of the B0196 / B0410 boards). Bore, window and outer face
-    as they were; the cameras'' fields of view clear by 19.5 / 14.5 deg. Mesh-only part (owner M-kfjnn7): head_unit.py builds it from the skin''s mesh, so its
+    chin) and a wedge in its inner crease (chin_repair). The collar the source skin carries behind each eye window (bore r 7.8, outside r
+    9.8, from the inner face to y -25.5; it locates nothing: the B0196 / B0410 boards sit 0.2 / 1.4 mm behind its end on the carrier''s
+    columns) is cut back to the skin''s inner face (eye_collar_cuts): the face round the window (r 10.1 .. 12.6) is fitted about the axis
+    (rms 0.003-0.004 mm) and the cut follows it 0.05 below, the bore''s inner edge rounded r 0.5 into it and the cut rising on an arc r 6
+    beyond r 10 out of the face (meets it at a glancing angle, no step). Bore, window and outer face as they were; the cameras'' fields of
+    view (nominal H x V rectangles from the optical origins in sensors.json, ray-cast) clear the skin by 15.6 (B0410) / 20.2 (B0196) deg, as
+    before. Mesh-only part (owner M-kfjnn7): head_unit.py builds it from the skin''s mesh, so its
     features are height fields measured on the skin by rays.'
   fem:
     _doc: 'Fall on the face: the head (0.3 kg) at 6 g into the muzzle front (box y <= -38), held at the 4 lug bosses'' faces on the carrier
