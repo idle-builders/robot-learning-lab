@@ -31,9 +31,11 @@ Kit pattern (docs/design/design-kit.md section 2):
             of. The relief exists because at pitch -25 / roll +20 the front cover's inboard bottom corner comes 2.8 mm from
             the roll servo case's top edge, where a closed wall needs GAP + WALL + RUN_CLEAR = 5.1 mm. Nothing else is open.
   split     the coupler plate behind the roll servo goes through the boot to the horn, so no single direction puts a
-            closed boot on: a plane at the opening's back edge (0.3 mm gap, the kit's static split) makes the toe part
-            (slides on from the toe along +y) and the heel cap (slides on from behind along -y), both after the foot screws
-            and the coupler. Measured with straight-path overlap (`assembly`).
+            closed boot on: a plane 0.5 mm toe-side of the opening's back edge (0.3 mm gap, the kit's static split) makes the
+            toe part (slides on from the toe along +y) and the heel cap (slides on from behind along -y), both after the foot
+            screws and the coupler. Measured with straight-path overlap (`assembly`). The toe part's two corner strips between
+            the opening and the plane are cut away where narrower than 1.5 mm, so the opening's back corners are not one
+            curve with it (the kit's approved exception, owner 2026-12-12; SPLIT).
   retention one PA2x8 per part along its slide direction into the plate's two boot bosses (toe x 52 z 9.7, heel x 50.5 z 8;
             the manifest's shell_pass.boot.screws): a pad inside the part seats on the boss face, a pressed shop sleeve
             3.5 / 2.1 x 2.5 carries the clamp, the button head sits in a dia 4.0 well under the skin (RET, `retain`).
@@ -53,7 +55,7 @@ Kit pattern (docs/design/design-kit.md section 2):
   ... foot_shell.py taper                                    # the heel taper fit
   ... foot_shell.py views standing                          # a subset of the renders
   ... foot_shell.py views body                              # as built in the body, with the retention close-ups
-  ... foot_shell.py split 0 0.5 -0.5:1.5                    # split-plane options (shift[:trim]) for the sliver defect
+  ... foot_shell.py split 0 0.5 -0.5:1.5                    # split options (shift[:trim]) from the opening's back edge
 `build` reads the roll-flip manifest (BUILD_MANIFEST) before the foot shell is in it and writes BUILD_OUT; the other
 commands read the body manifest (bom_config.body_manifest()) of BODY_ROOT (default this checkout; APE_BODY_ROOT points at
 another checkout, read only). Derived meshes and the report go to OUT (.cache/work/foot-shell); renders to RENDERS.
@@ -141,8 +143,13 @@ MOUTH = dict(main=dict(phi_c=103.54, phi_h=73.50, y_c=11.52, y_h=12.06, m=8.0),
 # fitted 2026-12-09, candidate 2 (`design`, covers over COVER_BOX): main phi 30.0..177.0 deg, y -0.5..23.6; relief phi
 # 119.0..172.0, y -15.8..1.5 (the cover need: phi 119.0..171.7, y -15.8..-1.0). The relief exists because at pitch -25 /
 # roll +20 the front cover's inboard bottom corner comes 2.8 mm from the roll case, under the 5.1 mm a wall needs.
-SPLIT = dict(y=23.81, gap=0.3)    # toe part / heel cap; y is set by split_of(MOUTH): the opening's back edge, so the
-# heel cap's front is one plane normal to the roll axis
+# toe part / heel cap (fix A, owner 2026-12-12: "Fix A, then merge"): a plane normal to the roll axis `shift` mm from the
+# opening's back edge (split_of; -: toward the toe), so the heel cap's front is one plane, with the toe part's two corner
+# strips behind the opening cut away where narrower than `trim` mm (trim_cutter). At the edge itself the toe part ended in a
+# knife edge (54.5 mm2 of wall under one line, features down to 0.01 mm); screened 2026-12-12 (`split`): -0.5:1.5 leaves no
+# wall under two lines and no thin feature, the toe's medial end at x 14.63 (rail 14.7), the toe's path 0.07 mm3, the heel
+# cap's free; the opening grows about 5 mm2 at its two back corners. The heel taper keeps the edge (heel_taper).
+SPLIT = dict(gap=0.3, shift=-0.5, trim=1.5)
 MATERIAL = dict(boot="Bambu ABS", sole="Bambu TPU 95A HF")   # measure's masses; build takes each part's from its definition
 SOLE_EDGE = 0.8                  # sole bottom edge chamfer (mm)
 # the sole's medial (inboard) edge at today's line (R_sensor_pocket_pad_v19 / plate x min): physics on candidate 1 (its
@@ -620,7 +627,8 @@ def heel_taper(verbose=False, today_y=None, slack=None):
     Y = np.r_[np.arange(HEEL_START - 2.0, tip, HEEL_DY), tip]
     wc2 = c2_half_width(Y)[0]
     need = _heel_need(Y)
-    sp = split_of(MOUTH)
+    # the toe part's slide line up to the opening's back edge (as solved before fix A moved the split 0.5 mm toe-side)
+    sp = dict(split_of(MOUTH)); sp["y"] = sp["edge"]
     c0 = np.array([CX, HEEL_START])
 
     def polar(x, y):
@@ -969,17 +977,25 @@ def boot(st=None, mo=None, cut_mouth=True, caps=None):
     return w - mouth_cutter(mo) if cut_mouth else w
 
 
+def mouth_edge(mo=None):
+    """The opening's back edge: its largest y (mm)."""
+    return round(float(mouth_polygon(mo)[:, 0].max()), 2)
+
+
 def split_of(mo=None):
-    """The split plane for an opening: at its back edge (its largest y), so the heel cap's front is one plane."""
-    return dict(SPLIT, y=round(float(mouth_polygon(mo)[:, 0].max()), 2))
+    """The split for an opening (SPLIT): the plane y = its back edge + SPLIT["shift"], with `edge` the back edge."""
+    e = mouth_edge(mo)
+    return dict(SPLIT, y=round(e + SPLIT["shift"], 2), edge=e)
 
 
-def split(w, sp=None):
-    """(toe part, heel cap) of the boot wall w at the plane y = SPLIT["y"], each SPLIT["gap"] / 2 off it."""
-    sp = sp or SPLIT
+def split(w, sp, mo=None):
+    """(toe part, heel cap) of the boot wall w at the plane y = sp["y"], each sp["gap"] / 2 off it; with sp["trim"], the toe
+    part's corner strips behind the opening narrower than that are cut away (trim_cutter)."""
     g = sp["gap"] / 2.0
     toe = w ^ _box([-200, -300, -50], [300, sp["y"] - g, 200])
     heel = w ^ _box([-200, sp["y"] + g, -50], [300, 300, 200])
+    if sp.get("trim"):
+        toe = toe - trim_cutter(sp["y"] - g, sp["trim"], mo)
     return toe, heel
 
 
@@ -1187,7 +1203,7 @@ def parts(st=None, mo=None, caps=None, retention=True):
     """{name: trimesh} of the candidate: the boot's toe part and heel cap (with their retention pads, sleeve bores and head
     wells) and the TPU sole (right foot, zero pose); the sole's top is recessed by the bond film (R_sole_pad_bond_v19, 0.05 mm)
     where the manifest has it, as today's pad was."""
-    toe, heel = split(boot(st, mo, caps=caps), split_of(mo))
+    toe, heel = split(boot(st, mo, caps=caps), split_of(mo), mo)
     if retention:
         outer = sweep(st, caps).master()[0]
         toe, heel = retain(toe, "toe", outer), retain(heel, "heel", outer)
@@ -1608,7 +1624,8 @@ def profile(st=None, caps=None, ths=(-90.0, -45.0, -135.0)):
 
 
 def mouth_area(st=None, mo=None, n=400000, caps=None):
-    """Area (mm2) of the outer skin above Z_BASE inside the mouth."""
+    """Area (mm2) of the outer skin above Z_BASE inside the mouth, and what the split's trim (SPLIT trim, trim_cutter) opens
+    besides: the toe part's skin in the trim band short of its end, outside the mouth."""
     outer, _ = sweep(st, caps).master()
     P, fi = trimesh.sample.sample_surface(outer, n, seed=3)
     A = outer.area
@@ -1616,7 +1633,14 @@ def mouth_area(st=None, mo=None, n=400000, caps=None):
     ph, rho, y = roll_polar(P)
     inside = (mouth_F(ph, y, mo) < 1.0) & up
     main = (_se(ph, y, (mo or MOUTH)["main"]) < 1.0) & up
-    return dict(open_mm2=round(A * inside.sum() / n, 0), main_mouth_mm2=round(A * main.sum() / n, 0), skin_above_sole_mm2=round(A * up.sum() / n, 0))
+    sp = split_of(mo); yb = sp["y"] - sp["gap"] / 2.0
+    trim = np.zeros(len(P), bool)
+    if sp.get("trim"):
+        lo, hi = trim_band(yb, sp["trim"], mo)
+        trim = up & ~inside & (ph >= lo) & (ph <= hi) & (y >= yb - sp["trim"] - 0.5) & (y < yb)
+    return dict(open_mm2=round(A * inside.sum() / n, 0), split_trim_mm2=round(A * trim.sum() / n, 1),
+                open_with_trim_mm2=round(A * (inside | trim).sum() / n, 0), main_mouth_mm2=round(A * main.sum() / n, 0),
+                skin_above_sole_mm2=round(A * up.sum() / n, 0))
 
 
 def assembly(pt=None, step=1.0):
@@ -1798,7 +1822,7 @@ def views(out=None, st=None, mo=None, caps=None, which=None):
         Tf = b.link_T("R_foot", {})
         ms = scene({}, built) + [(mesh(n).copy().apply_transform(Tf), np.array(b.parts[n]["color"][:3]) / 255.0, n) for n in hw]
         S = retention_sites(); sp = split_of(MOUTH)
-        f, a = plt.subplots(3, 3, figsize=(27, 27), dpi=80)
+        f, a = plt.subplots(4, 3, figsize=(27, 36), dpi=80)
         render(a[0, 0], ms, OWNER, C0, 80, "standing: owner camera (front + outside, 49 deg above)")
         render(a[0, 1], ms, (1, 0, 0), C0, 80, "standing: outboard side (+x)")
         render(a[0, 2], ms, (0, 0, -1), (56, -12, 0), 68, "from below (ground side)", up=(0, 1, 0))
@@ -1825,6 +1849,26 @@ def views(out=None, st=None, mo=None, caps=None, which=None):
                 ax.fill(pl[:, 0], pl[:, 1], color="#c9b98f" if "toe" in n_ else "#a99b70", alpha=0.9, lw=0.4, ec="k")
         ax.axhline(sp["y"], color="r", lw=0.8, ls="--"); ax.set_xlim(10, 100); ax.set_ylim(sp["y"] - 12, sp["y"] + 12); ax.set_aspect("equal")
         ax.grid(alpha=0.3); ax.set_title("section z = 30 at the split (x-y, mm): toe part (light), heel cap (dark), split plane (red)", fontsize=12)
+        # the split's trim (SPLIT): the toe part's two corner strips behind the opening, cut where under sp["trim"] wide
+        yb = sp["y"] - sp["gap"] / 2.0; tlo, thi = trim_band(yb, sp["trim"]); tv = built["R_foot_boot_toe"].vertices
+        tph, trho, ty = roll_polar(tv)
+        # the right foot's inboard corner faces -x, out of the owner camera's sight; the camera sees it on the left foot, whose
+        # view is the right foot's seen from the x-mirrored camera
+        for ax, (nm_, ph0, v_, how) in zip(a[3, :2], (("outboard", tlo, OWNER, "owner camera"),
+                                                      ("inboard", thi, (-OWNER[0], OWNER[1], OWNER[2]), "owner camera, left foot"))):
+            k = (np.abs(tph - ph0) < 4.0) & (ty > yb - 4.0)
+            c = tv[k][np.argmax(trho[k])] if k.any() else ROLL_O + [0, yb - ROLL_O[1], 0]
+            render(ax, ms, v_, c, 9, f"trimmed {nm_} corner ({sp['trim']:g} mm face, phi {ph0:.0f} deg): {how}", drop=lambda n: b_shin(n))
+        ax = a[3, 2]
+        e = MOUTH["main"]; pp = mouth_polygon(MOUTH)
+        ax.plot(pp[:, 1], pp[:, 0], "k", lw=1.0, label="opening (one curve)")
+        ax.fill([tlo, thi, thi, tlo], [yb - sp["trim"] - 0.5, yb - sp["trim"] - 0.5, yb, yb], color="#d95f02", alpha=0.35,
+                label=f"trim band: cut from the toe part where the strip is under {sp['trim']:g} mm")
+        ax.axhline(sp["edge"], color="0.5", lw=0.8, ls=":", label=f"opening's back edge y {sp['edge']:g} (the split before)")
+        ax.axhline(sp["y"], color="r", lw=0.8, ls="--", label=f"split y {sp['y']:g} (toe part ends at {yb:g})")
+        ax.set_xlim(e["phi_c"] - e["phi_h"] - 5, e["phi_c"] + e["phi_h"] + 5); ax.set_ylim(yb - 8, sp["edge"] + 2); ax.grid(alpha=0.3)
+        ax.set_xlabel("phi about the roll axis (deg, 0 = outboard +x, 90 = up)"); ax.set_ylabel("y (mm)"); ax.legend(fontsize=10, loc="lower center")
+        ax.set_title("the opening's back, unrolled about the roll axis", fontsize=12)
         f.suptitle("APE0 right foot as built in the body (foot shell candidate 3): boot toe part + heel cap (cream), TPU sole (dark), "
                    "one PA2x8 per boot part on a pressed 3.5 / 2.1 x 2.5 sleeve into the plate's boot bosses", fontsize=15)
         f.tight_layout(rect=(0, 0, 1, 0.96)); f.savefig(out / f"{PREFIX}-body.png"); plt.close(f); print(out / f"{PREFIX}-body.png", flush=True)
@@ -2081,18 +2125,24 @@ def build():
     print(json.dumps({k: v for k, v in rep.items() if k != "parts"}, indent=1, default=float))
 
 
-# ---------------------------------------------------------------------------------------------- split options (defect foot-shell-split-sliver)
-def trim_cutter(yb, w_min, mo=None):
-    """Option: the toe part's corner strips behind the main mouth, where narrower than w_min between the mouth's back edge and
-    the toe part's end yb, cut away (a band in (phi, y) about the roll axis, warped as the mouth cutter)."""
-    import manifold3d as M
-    mo = mo or MOUTH
-    e = mo["main"]
+# ---------------------------------------------------------------------------------------------- split trim and options
+def trim_band(yb, w_min, mo=None):
+    """(phi lo, phi hi) deg about the roll axis where the main mouth's back edge comes within w_min of the toe part's end yb."""
+    e = (mo or MOUTH)["main"]
     ph = np.linspace(e["phi_c"] - e["phi_h"], e["phi_c"] + e["phi_h"], 34001)
     u = np.abs((ph - e["phi_c"]) / e["phi_h"])
     y_edge = e["y_c"] + e["y_h"] * np.clip(1.0 - u ** e["m"], 0.0, None) ** (1.0 / e["m"])
     sel = y_edge >= yb - w_min
-    lo, hi = float(ph[sel].min()), float(ph[sel].max())
+    return float(ph[sel].min()), float(ph[sel].max())
+
+
+def trim_cutter(yb, w_min, mo=None):
+    """The toe part's corner strips behind the main mouth, where narrower than w_min between the mouth's back edge and the
+    toe part's end yb, cut away (a band in (phi, y) about the roll axis, warped as the mouth cutter); each strip then ends
+    in a face w_min wide."""
+    import manifold3d as M
+    mo = mo or MOUTH
+    lo, hi = trim_band(yb, w_min, mo)
     rect = [[yb - w_min - 0.5, lo], [yb + 1.0, lo], [yb + 1.0, hi], [yb - w_min - 0.5, hi]]
     cs = M.CrossSection([rect]) if M.CrossSection([rect]).area() > 0 else M.CrossSection([rect[::-1]])
     m = M.Manifold.extrude(cs, mo["r1"] - mo["r0"]).translate([0.0, 0.0, mo["r0"]]).refine_to_length(1.5)
@@ -2104,20 +2154,18 @@ def trim_cutter(yb, w_min, mo=None):
 
 
 def split_screen(options):
-    """The split plane moved by d mm (+: toward the heel) from the opening's back edge, optionally with the toe part's corner
+    """The split plane moved by d mm (+: toward the heel) from the opening's back edge (the build: SPLIT), optionally with the toe part's corner
     strips under w_min mm cut away (trim_cutter): per option the walls and thin features of both parts (the checks' own
     measures, line 0.42, layer 0.2, print +z), the toe part's medial base x at its end (the plate rail allows 14.7) and the
     straight assembly paths (`assembly`). The heel taper stays as it is (solved with today's split). Measurements only."""
     from checks.modules import walls as W, small_features as SF
     heel_taper()
-    edge = split_of(MOUTH)["y"]
+    edge = split_of(MOUTH)["edge"]
     w, so = boot(), K.to_trimesh(sole())
     out = {}
     for d, w_min in options:
-        sp = dict(SPLIT, y=round(edge + d, 2)); yb = sp["y"] - sp["gap"] / 2.0
+        sp = dict(SPLIT, y=round(edge + d, 2), trim=w_min); yb = sp["y"] - sp["gap"] / 2.0
         toe, heel = split(w, sp)
-        if w_min:
-            toe = toe - trim_cutter(yb, w_min)
         pt = {"R_foot_boot_toe": K.to_trimesh(toe), "R_foot_boot_heel": K.to_trimesh(heel), "R_foot_sole_tpu": so}
         r = dict(split_y=sp["y"], toe_end_y=yb, toe_medial_x_at_end=round(float(CX - heel_taper()(np.array([yb]))[0]), 3))
         for k in ("R_foot_boot_toe", "R_foot_boot_heel"):

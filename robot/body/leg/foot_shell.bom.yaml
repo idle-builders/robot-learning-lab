@@ -384,28 +384,6 @@ defects:
   fix: Build the same sweep as a B-rep (lofted superellipse sections in build123d / OCC) and cut it with the same analytic opening and
     split plane (medium), only if a check or a supplier needs B-rep.
   effort: medium
-- id: foot-shell-split-sliver
-  kind: other
-  parts:
-  - '*_foot_boot_toe'
-  - '*_foot_boot_heel'
-  state: 'The split plane sits at the opening''s back edge (split_of: y = the mouth''s largest y), so where the mouth''s outline runs
-    tangent to the plane the wall ends in a knife edge: toe part 54.5 mm2 of wall under one 0.42 mm line and 7-8 thin features down
-    to 0.01 mm at y 23.4 (x 32, z 30-32); heel cap one 0.002 mm feature at y 23.7 (walls / small_features, 2026-12-11; unchanged
-    2026-12-12 with the retention).'
-  fix: 'Owner''s call; screened 2026-12-12 (foot_shell.py split; walls / thin features by the checks'' own measures, line 0.42,
-    layer 0.2; assembly = straight-path overlap; the heel taper unchanged). The planned move toward the heel does not clear it: the toe
-    part then closes behind the opening (a strip 0.35-0.85 mm wide across its whole back edge) and runs into the coupler on its
-    slide-on path, and its medial end leaves the rail''s x 14.7. +0.5 mm: toe 261.5 / 362.2 mm2 under 1 / 2 lines, 8 thin features
-    under 1 line, end x 14.89, path into the coupler 20.0 mm3, plate rail 6.6, ST3215 case 2.4. +1.0 mm: toe 74.7 / 167.4 mm2, heel
-    cap 6.8 / 71.2 mm2 (its medial wall cut across the taper''s bend), end x 15.23, path 48.2 / 25.5 / 5.7 mm3. Toward the toe the
-    knife edge only moves down the opening''s corner: -0.5 mm toe 16.0 / 24.7 mm2, 14 thin features (0.005 mm), path 0.07 mm3; -1.0 mm
-    6.2 / 10.8 mm2, 7 (0.022 mm), path free. What clears it: -0.5 mm plus the toe part''s two corner strips behind the opening cut
-    away where under 1.5 mm wide (trim_cutter: a band about the roll axis, each strip then ends in a 1.5 mm face): toe 0 / 0 mm2
-    and no thin feature, heel cap only its crown''s top layer (0.079 mm), toe path 0.07 mm3 (plate) and nothing else, heel path
-    free; it opens about 5 mm2 more at the opening''s two back corners (10.9 mm3 of wall) and departs from the kit''s one-curve
-    opening. Or leave it (the sliver prints as a ragged lip or not at all).'
-  effort: small
 study:
   study_id: ape0-foot-shell
   title: Foot · boot and TPU sole (candidate 3)
@@ -421,27 +399,32 @@ study:
     declared ankle ranges; the opening behind the roll servo lets the coupler through. The sole''s contact face is 80.6 x 117.9 mm
     against today''s plate of 78 x 112.'
   measurements: 'As built in the body (foot_shell.py measure on the body manifest, with the foot-roll ST3215; candidate 3''s design
-    numbers on the C047 STEPs in brackets): least static gap boot to the foot link''s parts away from the retention pads 1.49 mm
-    (1.49), toe part to the plate''s front ledge, heel cap 1.62 mm; the pads seat on the bosses (0), the toe pad''s floor 0.50 mm
-    over the plate''s front ledge, the heel pad 1.0 mm from the boss''s top edge behind its face; coupler clearance 1.62 mm over roll
-    -20..+20 (1.60), toe part at roll -20; shin cover clearance 1.59 mm (1.59), front cover at pitch -40 / roll +20 (a stress box
-    beyond the declared pitch +-25); minimum wall 2.02 mm (2.02, nominal 2.1); masses toe part 20.6 g and heel cap 8.3 g (Bambu ABS,
+    numbers on the C047 STEPs in brackets): least static gap boot to the foot link''s parts away from the retention pads 1.50 mm
+    (1.49), toe part to the plate''s front ledge, heel cap 1.61 mm; the pads seat on the bosses (0), the toe pad''s floor 0.50 mm
+    over the plate''s front ledge, the heel pad 1.0 mm from the boss''s top edge behind its face; coupler clearance 1.61 mm over roll
+    -20..+20 (1.60), heel cap at roll -20 (toe part 1.62); shin cover clearance 1.59 mm (1.59), front cover at pitch -40 / roll +20 (a stress box
+    beyond the declared pitch +-25); minimum wall 2.02 mm (2.02, nominal 2.1); masses toe part 20.5 g and heel cap 8.4 g (Bambu ABS,
     the pads add 0.2 / 0.1 g), sole 42.6 g (42.7; Bambu TPU 95A HF 1.22 g/cm3, less the 0.05 mm bond film recess); sole contact face
-    80.6 x 117.9 mm (91.6 cm2 outline). Retention (per boot part, foot_shell.py RET): sleeve 3.5 / 2.1 x 2.5 from the boss face,
+    80.6 x 117.9 mm (91.6 cm2 outline). Split (fix A, owner 2026-12-12): the plane at y 23.08, 0.5 mm toe-side of the opening''s
+    back edge (23.58), the toe part''s two corner strips behind the opening cut where under 1.5 mm wide (each ends in a 1.5 mm face):
+    no wall under two lines and no thin feature on the toe part (before: 54.5 mm2 under one line, features down to 0.01 mm), the
+    opening 4.6 mm2 larger (2493 against 2488 mm2), the toe part''s medial end at x 14.63 (rail 14.7). Retention (per boot part, foot_shell.py RET): sleeve 3.5 / 2.1 x 2.5 from the boss face,
     5.5 mm of the screw in the boss, engagement 5.0 mm (reference 4.0), tip 0.5 mm short of the pilot''s bottom; toe head 2.38 mm
     under the skin at its well''s rim (3.32 on the axis), heel head 0.02 mm over the skin on the axis and 0.09 at the well''s lowest
     rim point (flat 3.5 x 1.3 envelope); wall 2.25 mm round the sleeve, 2.0 round the well, 1.8 under the toe''s well; pad seat on the
-    boss face 34.4 / 34.7 mm2. Library motions: 57430 frames, none under 1.5 mm, closest 1.78 mm (toe part to coupler,
-    side-shuffle). Checks (run.py): standing overlaps 0 mm3; library-pose clearance worst 1.93 mm (heel cap to coupler, standing);
+    boss face 34.4 / 34.7 mm2. Library motions: 57430 frames, none under 1.5 mm, closest 1.68 mm (heel cap to coupler,
+    side-shuffle). Checks (run.py): standing overlaps 0 mm3; library-pose clearance worst 1.77 mm (heel cap to coupler, climb step);
     screws: engagement 5.0 of 4.0, hole offset 0, clamp gap 0, driver paths free (0 mm3); press: heel sleeve 100 % support, no tool
     obstruction, toe sleeve 73.1 % support and 161 mm3 tool obstruction (the 8 mm press tip in the 4 mm well); roll sweep
     contact-free -25..+22.5 deg (declared +-20; first contact toe part x coupler at +25 / -27.5), pitch sweep contact-free -40..+40;
-    assembly: toe part path 0.28 mm3 against the plate''s rail and 0.20 mm3 against the ST3215 case (exact), seat 0; heel cap, sole
-    and the four screws'' paths free.'
+    assembly: toe part path 0.07 mm3 against the plate (exact), seat 0; heel cap, sole and the four screws'' paths free; walls: boot
+    parts no wall under two lines (edge readings apart: toe part 2.9 mm2 under one line, 0.5 of it at the wedge tips where the trim
+    meets the opening''s curve, down to 0.01 mm; heel cap 0.5 mm2), the heel cap''s crown one 0.08 mm top layer on wider material;
+    sole 0.6 mm2 under one line at its medial edge.'
   limitations: 'Physics (16 worlds, clockwise 30 deg/s turn in place): falls today / C1 / C2 / C3 = 0 / 13 / 13 / 16, the soles meeting at
     the medial heel corners; the owner gave the turn to the controller (Idle T-ekfqjr). Sole-to-sole margin p5 today / C1 / C2 / C3 =
-    1.3 / 2.6 / 2.1 / 1.9 mm. The split leaves a knife edge on the toe part behind the opening (defect foot-shell-split-sliver,
-    owner''s call). The heel screw''s head stands 0.02-0.09 mm proud of the skin. The sole is held by the bond film, whose adhesion on
+    1.3 / 2.6 / 2.1 / 1.9 mm. The opening''s back corners are not one curve with it (the trimmed strips; the kit''s approved
+    exception, owner 2026-12-12), and each trimmed strip meets the opening''s curve in a wedge tip. The heel screw''s head stands 0.02-0.09 mm proud of the skin. The sole is held by the bond film, whose adhesion on
     TPU is untested. Mesh only (no STEP).'
   statements:
   - date: '2026-12-08'
@@ -452,6 +435,10 @@ study:
     who: owner
     text: 'Take C3, fix turn in control'
     source: T-ekfqjr
+  - date: '2026-12-12'
+    who: owner
+    text: 'Fix A, then merge'
+    source: robot/body/leg/foot_shell.py
   evidence:
   - label: The generator (surface, opening, heel taper, sole, build)
     path: robot/body/leg/foot_shell.py
