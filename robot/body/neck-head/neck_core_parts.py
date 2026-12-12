@@ -189,8 +189,8 @@ PITCH_BED_Z = 342.3        # the U's bed: H plate, bar and strip all start here 
 PITCH_BAR_STEP = 1.5       # the bar's top steps down 1 mm this far behind the strip (its end inside the post)
 PITCH_POST_W = 3.3         # the strip's post round the bar's front end: this far past the bar's -x face (to 0.3 off the case's band: the
                            # strip's stiffness, its lower part over the bed 5.6 tall)
-PITCH_I_TAB_X1 = -35.05    # the strip's tab up the idler-side screw's counter face, left of the case's band (x -34.75 .. -16.5), 0.3 off it
-PITCH_I_TAB_Z1 = 358.0     # and on up the case's face: the strip's left post (its stiffness)
+PITCH_I_TAB_X1 = -35.05    # (no tab over the strip: the servo slides in along +x and its idler-side band (x -34.75 .. -16.5, z from 348.3,
+PITCH_I_TAB_Z1 = PITCH_I_Z[1]   # 1.9 proud) passes over the strip's top; a tab up the case face stood 113 mm3 in its path)
 PITCH_PAD_BED_R = 0.3      # the pitch mount's bed edge along the chassis pad's face
 PRESS_SEAM_R = 0.3         # seam round of a boss whose foot is a sleeve's press counter face (the floor round it stays flat)
 POCKET_FLOOR_R = 0.5       # floor-to-wall round of the arms' head / press-tip pockets, built into the cutter

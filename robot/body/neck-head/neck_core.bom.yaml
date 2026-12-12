@@ -159,9 +159,10 @@ parts:
       edge is chamfered 0.3 (elephant foot on the face that slides on the post).'
   notes: 'Keyed slider on the post''s column (square bore 8.0, 0.2 per side), turns with yaw and lifts. The 61803-2RS inner race is
     pressed onto its seat (d 17) from below against the shoulder (r 9.5) above it and held there by the clip (neck_lifter_clip) in the
-    groove under it (root r 7.9, 1.05 wide); the clip rests on four bow-tie lands at the diagonals (the disc r 9.0 under the groove less
-    a pocket r 4.15 round each of the post''s horn screw heads at the face-mids). At the lowest lift the groove''s root ring stays 1.5 mm
-    over those heads and the lands stay 1.3 mm beside them. The tongue (3 thick) carries the lifter pin that the push link''s fork presses in.'
+    groove under it (root r 7.9, 1.05 wide); the clip rests on four bow-tie lands at the diagonals (the disc r 10.5 under the groove less
+    a pocket r 4.4 round each of the post''s horn screw heads at the face-mids and less the key bore; 15-19 mm2 each on the bed, their
+    plan corners and bed outline rounded). At the lowest lift the groove''s root ring stays 1.5 mm over those heads and the lands stay
+    1.55 mm beside them. The tongue (3 thick) carries the lifter pin that the push link''s fork presses in.'
   fem:
     _doc: 'Support: the bearing seat (the inner race); load: the tongue''s pin bore, the push link''s force at the 40 % pitch limit with the
       head at 3 g (75 N) along the link, both ways.'
@@ -653,8 +654,9 @@ parts:
     (combined__stage3_front_power_electronics_carrier, y -12.9) stands in front of case-y.4, and the upper holes (z 369.7) lie under
     the pitch arms'' sweep. Every member stands on the bed (z 342.3, over the front carrier''s tab and 0.7 over the chassis deck under the
     H plate), so the part''s centre of mass lies inside its first layer; the strip clamps on the case''s idler-side face itself (0.02),
-    its tab left of the case''s band reaching up the idler screw''s press counter face; the bar''s ends lie inside the strip''s post and the
-    H plate, the boss beside the bar runs into it. Rounded by construction: (x, z) outlines extruded along y, each union rounding its
+    its post round the bar's front end reaching 0.3 mm off the case's band; the bar (full height along the case) steps 1 mm down over
+    its front end inside the post (under the power supervisor's H4 nut), its rear end lies inside the H plate, the boss beside the bar
+    runs into it. Rounded by construction: (x, z) outlines extruded along y, each union rounding its
     seam.'
   fem:
     _doc: 'Support: the 2 anchor screws in the pad; load: the pitch case''s 3 screw holes (rigid case). The pitch servo at the 40 % limit
