@@ -92,8 +92,8 @@ parts:
     layer_normal_axes: [z]
     _doc: 'hub face on the bed (its underside is the seat on the horn), the column straight up; the cross-pin bore across the layers is a
       flat-topped teardrop toward +z.'
-  notes: 'Kit I on a hub: hub r 11.5, 2.0 thick, on the yaw ST3215 horn (4 x ISO 7380-1 M3x5 into the horn''s tapped holes, sleeves
-    4.0 x 3.1 x 2 from the horn face to the heads, so the heads stand 1 mm lower than M3x6 for the lifter''s clip; pocket r 3.25 for the
+  notes: 'Kit I on a hub: hub r 11.5, 3.0 thick, on the yaw ST3215 horn (4 x ISO 7380-1 M3x6 into the horn''s tapped holes, sleeves
+    4.0 x 3.1 x 3 from the horn face to the heads; the heads stay 2.0 under the lifter''s land at its lowest lift; pocket r 3.25 for the
     horn''s centre screw head, under the column), square column 7.6 x 7.6 (the lifter''s key) to the head cross pin at z 414, its top a
     half cylinder r 3.8 about the pin. Bed-face sleeve bores chamfered 0.5. Departure: the column''s root round 0.3 (the screw heads
     stand 0.35 mm off its faces).'
@@ -110,7 +110,7 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       yaw_horn_screws:
-        contact: [neck_post_horn_M3x5_0, neck_post_horn_M3x5_1, neck_post_horn_M3x5_2, neck_post_horn_M3x5_3]
+        contact: [neck_post_horn_M3x6_0, neck_post_horn_M3x6_1, neck_post_horn_M3x6_2, neck_post_horn_M3x6_3]
         gap_mm: 2.0
     load:
       contact: [neck_cross_pin]
@@ -132,12 +132,12 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4x3.1x2
-    name: 304 steel compression sleeve 4 x 3.1 x 2 mm (outer x inner x length)
+  - line: sleeve:4x3.1x3
+    name: 304 steel compression sleeve 4 x 3.1 x 3 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.0, inner_dia_mm: 3.1, length_mm: 2.0}
-    supplier: unknown
+    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.0, inner_dia_mm: 3.1, length_mm: 3.0}
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'one per horn screw, from the horn face to the head (shop size, robot/body/checks/data/shop_sleeves.json: M3 4.0 / 3.1 row)'
   section: Neck / head
@@ -153,16 +153,17 @@ parts:
     up: +z
     layer_normal_axes: [z]
     nozzle_mm: 0.4
-    _doc: 'the lands under the clip groove on the bed; the key bore''s bed edge relieved 0.4 mm; the tongue''s pin bore across the layers
-      is a flat-topped teardrop toward +z. Nozzle 0.4 (PAHT-CF offers 0.4 / 0.6 / 0.8): the lands under the clip are 1.0 mm thick, set by
-      the bearing''s place and the post''s horn screw heads under the lifter at the lowest lift, two 0.42 mm lines. The key bore''s bed
-      edge is chamfered 0.3 (elephant foot on the face that slides on the post).'
+    _doc: 'the land ring under the clip groove on the bed; the tongue''s pin bore across the layers is a flat-topped teardrop toward +z.
+      Nozzle 0.4 (PAHT-CF offers 0.4 / 0.6 / 0.8): the land ring under the clip is 1.0 mm thick, set by the bearing''s place, two 0.42 mm
+      lines. The ring''s bed outline is rounded 0.2 (elephant foot on the key bore, the face that slides on the post).'
   notes: 'Keyed slider on the post''s column (square bore 8.0, 0.2 per side), turns with yaw and lifts. The 61803-2RS inner race is
     pressed onto its seat (d 17) from below against the shoulder (r 9.5) above it and held there by the clip (neck_lifter_clip) in the
-    groove under it (root r 7.9, 1.05 wide); the clip rests on four bow-tie lands at the diagonals (the disc r 10.5 under the groove less
-    a pocket r 4.4 round each of the post''s horn screw heads at the face-mids and less the key bore; 15-19 mm2 each on the bed, their
-    plan corners and bed outline rounded). At the lowest lift the groove''s root ring stays 1.5 mm over those heads and the lands stay
-    1.55 mm beside them. The tongue (3 thick) carries the lifter pin that the push link''s fork presses in.'
+    groove under it (root r 7.4, 1.05 wide); the clip rests on a land ring inside the bearing''s bore (r 8.45, 1.0 thick, less the key
+    bore; the clip bears on it from r 7.45 to 8.45 as a DIN 471 ring on its groove wall; its bed outline rounded, the key bore''s bed edge
+    chamfered 0.3), so the race goes on from below past it (round 1''s lands to r 10.5 stood 115 mm3 in its way). Over the declared head
+    pitch -30 .. +18 deg the lowest lift is -3.07 mm: the ring''s underside stays 2.0 mm over the post''s horn screw heads (round 1''s
+    pockets round those heads, sized for a -5.5 mm lift, left 16 free sharp edges at the groove floor). The tongue (3 thick, its (y, z) outline rounded in 2D, its x faces'' edges rounded, joined by one seam round)
+    carries the lifter pin that the push link''s fork presses in; its top 0.4 under the keyed sleeve''s.'
   fem:
     _doc: 'Support: the bearing seat (the inner race); load: the tongue''s pin bore, the push link''s force at the 40 % pitch limit with the
       head at 3 g (75 N) along the link, both ways.'
@@ -196,12 +197,12 @@ parts:
     nozzle_mm: 0.4
     _doc: 'flat, its lower face on the bed. Nozzle 0.4 (PAHT-CF offers 0.4 / 0.6 / 0.8): the clip is 1.0 mm thick (the groove under the
       inner race), two 0.42 mm lines.'
-  notes: 'Inner-race clip (owner M-62tf9m): a flat horseshoe r 7.95 .. 9.5, 1.0 thick, in the lifter''s groove under the 61803''s inner
-    race; its ends are half discs (no corner in its outline) 15.0 mm apart, which snap over the 15.8 mm groove root (0.4 mm per end); its
-    bed edges rounded 0.3. It holds the race against the chin-down pull and rests
-    on the lifter''s lands at three of the four diagonals (the opening spans the fourth). Turns with yaw and lifts with the lifter.'
+  notes: 'Inner-race clip (owner M-62tf9m): a flat horseshoe r 7.45 .. 9.5, 1.0 thick, in the lifter''s groove under the 61803''s inner
+    race; its ends are half discs (no corner in its outline) 14.0 mm apart, which snap over the 14.8 mm groove root (0.4 mm per end); its
+    bed edges rounded 0.3. It holds the race against the chin-down pull and rests on the lifter''s land ring. Turns with yaw and lifts
+    with the lifter.'
   fem:
-    _doc: 'Support: the lifter''s lands (contact with the lifter); load: the inner race on its upper face, the chin-down pull at the 40 %
+    _doc: 'Support: the lifter''s land ring (contact with the lifter); load: the inner race on its upper face, the chin-down pull at the 40 %
       pitch limit (66 N) down.'
     mesh_h_mm: 0.4
     origin_mm: load_centroid
@@ -356,8 +357,12 @@ parts:
     layer_normal_axes: [y]
     _doc: 'flat plate, the inner face (on the horn) on the bed; all bores along y are vertical in the print.'
   notes: 'Flat arms (kit I): a hub r 10.5 on the pitch ST3215''s horn (4.7 thick; 4 x ISO 7380-1 M3x6, sleeves 4.0 x 3.1 x 3, heads in
-    press-tip pockets run out past the hub edge) and one on its idler (4 x M3x5, sleeves 4.0 x 3.1 x 2.5 (2.0 mm of the idler''s 2.2 mm
-    thread: a 2.0 stack ran the tip 0.3 past it), a concentric pocket r 3.7 round the case''s static centre nub, its floor 1.5 mm over the
+    press-tip pockets; each hub has a lobe r 5.6 round its -x and its bottom sleeve, where the pocket closes and the sleeve''s 10 mm press
+    counter disc lies on the arm; the top sleeve''s pocket runs out past the r 10.5 hub edge, under the torso shells'' neck opening, and
+    the +x one lies in the beam; the pitch mount''s H plate steps down under the horn arm''s bottom lobe) and one on its idler (4.7 thick; 4 x M3x6,
+    sleeves 4.0 x 3.1 x 3: the idler''s whole 2.2 mm thread, the full-diameter shank 0.3 past it and the point 0.55 mm from the case at
+    the closest checked pose), a concentric pocket r 3.7 round
+    the case''s static centre nub, its floor 1.5 mm over the
     nub), each out to a tip boss (horn r 4.8, idler r 3.4) with a 3 mm dowel pressed through it into the collar''s prong: the horn arm''s at x -9.0 (R 16.5), the
     idler arm''s at x -7.5 (R 18.0, owner M-cntx7v: its prong 1.8 mm off the pitch case''s end). The horn arm drives the collar; the idler
     arm turns free on the idler (the ST3215 idler is not driven), follows the collar on its own driven joint (neck_pitch_arm_idler) and
@@ -412,7 +417,7 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       hub_screws:
-        contact: [neck_pitch_arm_idler_M3x5_0, neck_pitch_arm_idler_M3x5_1, neck_pitch_arm_idler_M3x5_2, neck_pitch_arm_idler_M3x5_3]
+        contact: [neck_pitch_arm_idler_M3x6_0, neck_pitch_arm_idler_M3x6_1, neck_pitch_arm_idler_M3x6_2, neck_pitch_arm_idler_M3x6_3]
         gap_mm: 2.0
     load:
       contact: [neck_arm_pin_idler]
@@ -438,7 +443,7 @@ parts:
     quantity: 4
     make_buy: buy
     spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.0, inner_dia_mm: 3.1, length_mm: 3.0}
-    supplier: unknown
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'one per horn screw'
   section: Neck / head
@@ -450,12 +455,12 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4x3.1x2.5
-    name: 304 steel compression sleeve 4 x 3.1 x 2.5 mm (outer x inner x length)
+  - line: sleeve:4x3.1x3
+    name: 304 steel compression sleeve 4 x 3.1 x 3 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.0, inner_dia_mm: 3.1, length_mm: 2.5}
-    supplier: unknown
+    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.0, inner_dia_mm: 3.1, length_mm: 3.0}
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'one per idler screw'
   section: Neck / head
@@ -563,16 +568,24 @@ parts:
     material: Bambu PAHT-CF
     up: -x
     layer_normal_axes: [x]
-    _doc: 'on its bar (the +x face on the bed): the two arms and the flange stand as walls; the sleeve bores along z and y lie across the
-      layers as flat-topped teardrops toward -x.'
+    nozzle_mm: 0.4
+    _doc: 'on its bar (the +x face on the bed): the two arms and the flange stand as walls; the top and flange sleeve bores are flat-topped
+      teardrops toward -x, and the short bottom sleeve bores are round. Nozzle 0.4 (PAHT-CF offers 0.4 / 0.6 / 0.8; owner M-4mac7v): the bottom arm''s sleeves sit
+      2.75 mm off the yaw case''s idler-side band (supplier geometry), which leaves 1.19 mm of boss wall on their band side. On the rear
+      side of the rear bottom sleeve, the minimum boss wall is 0.61 mm (two lines need 0.84 mm).'
   notes: 'Kit U: the top arm on the case''s horn-side face (2 x ISO 7380-1 M2x6 into ST3215.case+y.3/.4, sleeves 3.5 x 2.1 x 4, bosses
-    on the rim beside the case''s raised band), the bottom arm under its idler-side face (2 x M2x5 into case-y.3/.4, sleeves 3.5 x 2.1 x 2,
-    heads in counterbores inside the arm: put on with the servo on the bench), the bar at the case''s +x end (0.2 mm inside the right
+    on the rim beside the case''s raised band), the bottom arm under its idler-side face (2 x M2x5 into case-y.3/.4, sleeves 3.0 x 2.1 x 2,
+    heads in counterbores inside the arm: put on with the servo on the bench; the arm runs 6.25 mm in front of the front sleeve and on
+    toward -x past the case''s idler-side band (y -4.3 .. 14.3) in a lobe beside each sleeve. The 10 mm press spacer has 91.9% support
+    at the front bottom sleeve and 71.1% at the rear. Each press-tip pocket is round on the bar''s side and runs out toward -x as a
+    9.7 mm slot), the top arm''s bosses
+    stadiums running 1 mm on toward -x (two lines over their sleeves'' teardrop roofs), the bar at the case''s +x end (0.2 mm inside the right
     shoulder STS3250''s screw heads), the rear flange on the chassis pad (2 x ISO 7380-1 M3x8 from behind into the pad''s brass inserts,
     sleeves 4.5 x 3.1 x 3). The holes beside the output (case+-y.1/.2) stay free: the post''s hub and the idler turn there. Rounded by
     construction (design kit; owner M-rjegqg): the top arm and the bar are one L outline extruded along y into the flange, the flange
-    stands 1.3 mm over the top arm''s face so the L ends inside its front face, the bottom arm is a (y, z) outline extruded into the
-    bar''s face; each union rounds only its seam, the bed (+x face) and the deck face keep their edges.'
+    stands 1.3 mm over the top arm''s face so the L ends inside its front face, the bottom arm is a plan (x, y) outline (lobes rounded in
+    2D) extruded along z into the bar''s face, its front 1.25 inside the L''s; each union rounds only its seam, the bed (+x face) and the
+    deck face keep their edges.'
   fem:
     _doc: 'Support: the 2 anchor screws in the pad; load: the yaw case''s 4 screw holes (rigid case). The yaw servo at the 40 % limit and the
       head at 3 g through the yaw output.'
@@ -614,7 +627,7 @@ parts:
     quantity: 2
     make_buy: buy
     spec: {kind: sleeve, standard: 304 stainless compression sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 4.0}
-    supplier: unknown
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'top arm, one per case screw'
   - line: sleeve:3x2.1x2
@@ -653,11 +666,14 @@ parts:
     between the two servo cases (1.5 mm off the yaw idler). Departure: 2 + 1 case screws instead of 2 + 2: the front power carrier
     (combined__stage3_front_power_electronics_carrier, y -12.9) stands in front of case-y.4, and the upper holes (z 369.7) lie under
     the pitch arms'' sweep. Every member stands on the bed (z 342.3, over the front carrier''s tab and 0.7 over the chassis deck under the
-    H plate), so the part''s centre of mass lies inside its first layer; the strip stands 0.1 off the case''s idler-side face (its sleeve takes the clamp),
-    its post round the bar''s front end reaching 0.3 mm off the case''s band; the bar (full height along the case) steps 1 mm down over
-    its front end inside the post (under the power supervisor''s H4 nut), its rear end lies inside the H plate, the boss beside the bar
-    runs into it. Rounded by construction: (x, z) outlines extruded along y, each union rounding its
-    seam.'
+    H plate), so the part''s centre of mass lies inside its first layer; the strip stands 0.1 off the case''s idler-side face (its sleeve
+    takes the clamp), 0.12 under the case''s idler-side band, and rises to z 350.4 left of the band (two lines over its sleeve''s teardrop
+    roof); its -x end at x -39.3 passes 0.5 inside the spine chassis'' rib (z 368 .. 380) as the unit goes down into the pocket; its post
+    round the bar''s front end reaches 0.3 mm off the case''s band; the bar (full height along the case) steps 1 mm down over its front end
+    inside the post (under the power supervisor''s H4 nut), its rear end lies inside the H plate, the boss beside the bar runs into it.
+    The H plate''s top steps down to z 363.9 (x -35.8 .. -15.2) under the horn arm''s bottom lobe. The servo goes in from above (round 2,
+    T-ehaxks: along +x its raised +y band ran through the far horn-side boss). Rounded by construction: (x, z) outlines extruded along y,
+    each union rounding its seam.'
   fem:
     _doc: 'Support: the 2 anchor screws in the pad; load: the pitch case''s 3 screw holes (rigid case). The pitch servo at the 40 % limit
       about its output and the arm pin''s lift force (66 N) with the collar''s side push on the horn arm (60 N).'
@@ -699,7 +715,7 @@ parts:
     quantity: 2
     make_buy: buy
     spec: {kind: sleeve, standard: 304 stainless compression sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 4.0}
-    supplier: unknown
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'horn-side arm, one per case screw'
   - line: sleeve:3x2.1x3
@@ -721,28 +737,18 @@ parts:
   section: Neck / head
 - match:
   - neck_pitch_arm_horn_M3x6_*
+  - neck_pitch_arm_idler_M3x6_*
+  - neck_post_horn_M3x6_*
   kind: hardware
   line: hw:M3-x-6-ISO-7380-1
   name: M3 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 4
+  quantity: 12
   spec: {kind: screw, thread: M3, family: M, length_mm: 6.0, standard: ISO 7380-1, head_dia_mm: 5.7, head_height_mm: 1.65, label: M3 x 6 ISO 7380-1}
   supplier: unknown
   part_number: M3 x 6 ISO 7380-1
-  notes: 'Standard part. The horn-side pitch arm to the pitch horn (tapped through 2.5 mm, engagement 2.5).'
-  section: Neck / head
-- match:
-  - neck_pitch_arm_idler_M3x5_*
-  - neck_post_horn_M3x5_*
-  kind: hardware
-  line: hw:M3-x-5-ISO-7380-1
-  name: M3 x 5 ISO 7380-1
-  make_buy: buy
-  quantity: 8
-  spec: {kind: screw, thread: M3, family: M, length_mm: 5.0, standard: ISO 7380-1, head_dia_mm: 5.7, head_height_mm: 1.65, label: M3 x 5 ISO 7380-1}
-  supplier: unknown
-  part_number: M3 x 5 ISO 7380-1
-  notes: 'Standard part. Idler-side pitch arm to the idler (2.0 of 2.2), heads in counterbores; the post hub to the yaw horn (2.0 sleeves,
+  notes: 'Standard part. The horn-side pitch arm to the pitch horn (tapped through 2.5 mm, engagement 2.5); the idler-side arm to the
+    idler (its whole 2.2 mm thread, the full-diameter shank 0.3 mm past), heads in counterbores; the post hub to the yaw horn (3.0 sleeves,
     engagement 2.5 of the horn''s 2.5).'
   section: Neck / head
 - match: neck_collar_cap_M2x8_*
@@ -840,7 +846,8 @@ parts:
   spec: {kind: other, standard: ISO 2338 m6, outer_dia_mm: 3.0, length_mm: 6.0, label: dowel pin 3 x 6}
   supplier: unknown
   part_number: ISO 2338 3 m6 x 6
-  notes: 'Pressed through each pitch arm''s tip boss (0.5 mm under its outer face), turning in the collar prong''s bore.'
+  notes: 'Pressed through each pitch arm''s tip boss (0.5 mm under the horn arm''s outer face and 1.0 mm under the idler arm''s),
+    turning in the collar prong''s bore.'
   section: Neck / head
 assembly:
   subassemblies:
@@ -863,12 +870,17 @@ assembly:
     part: neck_lift_bearing
     direction: [0.0, 0.0, 1.0]
     status: designer
-    derived: 'designer 2026-12-10 (T-v7bxz9): the 61803''s inner race pressed onto the lifter''s seat from below, against the shoulder.'
+    derived: 'Lift bench: the 61803 passes over the land ring from below (0.05 mm nominal radial clearance). Press on the inner race
+      until it seats against the lifter''s shoulder.'
   - id: neck_lift_bench:clip
     subassembly: neck_lift_bench
     part: neck_lifter_clip
     direction: [0.7071, -0.7071, 0.0]
     after: [neck_lift_bench:bearing]
+    snap:
+      part: neck_lifter
+      max_deflection_mm: 0.4
+      reason: the horseshoe's ends (14.0 mm apart) spring 0.4 mm each over the 14.8 mm groove root on the way in, once per assembly
     status: designer
     derived: 'designer 2026-12-10 (T-v7bxz9): the clip slid sideways into the groove under the inner race, its opening first (toward the
       front-right diagonal), and snapped over the groove root (0.4 mm per tip).'
@@ -878,8 +890,8 @@ assembly:
     direction: [0.0, 0.0, 1.0]
     after: [neck_lift_bench:clip]
     status: designer
-    derived: 'designer 2026-12-10 (T-v7bxz9): the collar (its 2 ear sleeves pressed from the top face) pressed up onto the outer race until
-      its bottom lip seats, the prongs hanging at +-y.'
+    derived: 'Lift bench: with its 2 ear sleeves pressed from the top, bring the collar up over the bearing, prongs hanging at +-y.
+      Keep the bearing load on the outer race as the chamfer leads it into the 26 mm seat and the bottom lip seats against it.'
   - id: neck_lift_bench:nut-0
     subassembly: neck_lift_bench
     part: neck_collar_cap_nut_M2_0
@@ -926,9 +938,11 @@ assembly:
   - id: neck_pitch_bench:servo
     subassembly: neck_pitch_bench
     part: [neck_pitch_ST3215_case, neck_pitch_ST3215_horn, neck_pitch_ST3215_idler]
-    direction: [1.0, 0.0, 0.0]
+    direction: [0.0, 0.0, -1.0]
     status: designer
-    derived: 'designer 2026-12-10 (T-v7bxz9): the pitch ST3215 slid into the mount''s U along +x toward the bar, horn on +y.'
+    derived: 'designer 2026-12-12 (T-ehaxks): the pitch ST3215 lowered into the mount''s U from above, output end up, horn on +y, its +y
+      face sliding down past the horn-side arm''s two bosses and its -y face past the idler strip (along +x the case''s raised +y band ran
+      through the far boss: 28 mm3 at 20.4 mm; from above nothing stands in its path).'
   - id: neck_pitch_bench:case-screws
     subassembly: neck_pitch_bench
     screw: [neck_pitch_mount_case_horn_M2x6_0, neck_pitch_mount_case_horn_M2x6_1, neck_pitch_mount_case_idler_M2x6_0]
@@ -980,11 +994,11 @@ assembly:
       at yaw 0.'
   - id: neck_head:core-post-screws
     subassembly: neck_head
-    screw: [neck_post_horn_M3x5_0, neck_post_horn_M3x5_1, neck_post_horn_M3x5_2, neck_post_horn_M3x5_3]
+    screw: [neck_post_horn_M3x6_0, neck_post_horn_M3x6_1, neck_post_horn_M3x6_2, neck_post_horn_M3x6_3]
     direction: screw axis
     after: [neck_head:core-post]
     status: designer
-    derived: 'designer 2026-12-09 (T-v7bxz9): the hub''s 4 ISO 7380-1 M3x5 from above beside the column (2.0 mm hex), into the horn.'
+    derived: 'designer 2026-12-09 (T-v7bxz9): the hub''s 4 ISO 7380-1 M3x6 from above beside the column (2.0 mm hex), into the horn.'
   - id: neck_head:core-lifter
     subassembly: neck_head
     part: [neck_lifter, neck_lift_bearing, neck_lifter_clip, neck_collar_lift, neck_collar_lift_steel_sleeves, neck_collar_cap_nut_M2_0,
@@ -1022,11 +1036,11 @@ assembly:
       idler-side prong''s bore.'
   - id: neck_head:core-arm-idler-screws
     subassembly: neck_head
-    screw: [neck_pitch_arm_idler_M3x5_0, neck_pitch_arm_idler_M3x5_1, neck_pitch_arm_idler_M3x5_2, neck_pitch_arm_idler_M3x5_3]
+    screw: [neck_pitch_arm_idler_M3x6_0, neck_pitch_arm_idler_M3x6_1, neck_pitch_arm_idler_M3x6_2, neck_pitch_arm_idler_M3x6_3]
     direction: screw axis
     after: [neck_head:core-arm-idler]
     status: designer
-    derived: 'designer 2026-12-09 (T-v7bxz9) the idler arm''s 4 ISO 7380-1 M3x5 from -y, heads in the counterbores.'
+    derived: 'designer 2026-12-09 (T-v7bxz9) the idler arm''s 4 ISO 7380-1 M3x6 from -y, heads in the counterbores.'
   - id: neck_head:core-push-link
     subassembly: neck_head
     part: neck_push_link
