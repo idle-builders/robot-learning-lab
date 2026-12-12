@@ -81,7 +81,8 @@ PIN_PRESS_R = 1.5      # printed bore of a pressed dowel: nominal (the interfere
 PIN_RUN_R = 1.6        # printed bore a dowel turns in (0.1 per side)
 PRESS_TIP_R = 4.1      # pocket over a sleeve's head end: the heated press tip (press_tools.json tool_tip_dia_mm 8) + 0.1
 IDLER_HEAD_POCKET_R = 3.1   # the idler arm's head pockets: ISO 7380-1 M3 dk 5.7 + 0.25 per side
-TEAR_TOP = 0.2         # flat teardrop roof this far over a horizontal bore's circle (0.35 left 1.1-1.15 mm over the M2 sleeves' bosses)
+TEAR_TOP = 0.35        # flat teardrop roof this far over a horizontal bore's circle (hip_yaw_screws SLEEVE_TEAR_TOP; 0.2 left 0.11-0.22 mm
+                       # edges where the M2 sleeves' roofs meet their end faces)
 
 # ---------------------------------------------------------------------------------------------- post / lifter / collar
 HUB_R = 11.5           # post hub on the yaw horn: bolt circle 7 + sleeve 2.25 + 2.25 wall (kit 2.75: the collar lip above)
@@ -115,8 +116,9 @@ LAND_R = (6.3, 10.5)   # the lands reach r 10.5 (their first-layer islands about
 LAND_CLEAR = 1.55      # the lands stay this far (plan) from the post's horn screw heads (ISO 7380-1 M3, dk HEAD_DK); their pockets meet the key bore on its corner arcs (no 0.24 mm edge)
 HEAD_DK = 5.7
 KEY_BED_CHAMFER = 0.3  # 45 deg chamfer on the key bore's bed edge
+LAND_BED_R = 0.2       # the lands' bed outline (elephant foot on the key bore; the chamfer_min the check reads)
 LAND_CORNER_R = 0.6    # plan corners of the lands (their first-layer outline; 0.8 failed at the acute outer corners)
-TONGUE_UNDER = 1.0     # the tongue's top under the keyed sleeve's
+TONGUE_UNDER = 0.0     # the tongue's top on the keyed sleeve's (lowered 1 mm it took material off its root: FEM 6.84 against 6.89)
 COLLAR_R_OUT = 15.5
 COLLAR_LIP_R = 12.3    # the collar's bottom lip (and the cap) over the outer race's faces (outer ring 11.85 .. 13)
 COLLAR_LIP_H = 1.3
@@ -184,6 +186,7 @@ PITCH_BAR_X = (-12.9, -11.1)  # the bar between the cases: STATIC to the pitch c
 PITCH_BAR_Z = (342.3, 361.5)  # under the power supervisor's H4 nut (362.0): the strip's post; the bar 1 mm lower, its end inside the post
 PITCH_BED_Z = 342.3        # the U's bed: H plate, bar and strip all start here (over the front carrier's tab 342.0, 0.7 over the
                            # chassis deck under the H plate 341.6): the part stands on all three members (its centre of mass inside)
+PITCH_BAR_STEP = 1.5       # the bar's top steps down 1 mm this far behind the strip (its end inside the post)
 PITCH_POST_W = 2.0         # the strip's post round the bar's front end: this far past the bar's -x face
 PITCH_I_TAB_X1 = -35.35    # the strip's tab up the idler-side screw's counter face, left of the case's band (x -34.75 .. -16.5)
 PITCH_I_TAB_Z1 = 350.7
@@ -472,7 +475,7 @@ def prism(face, axis, a0, a1, r0=R_CVX, r1=R_CVX, keep=None, what="piece", chamf
             sol = out
         elif r:
             es = _cap_edges(sol, axis, [a], keep)
-            out = K.fillet_edges(sol, [(e.wrapped, r) for e in es])
+            out = K.fillet_edges(sol, [(e.wrapped, r(np.asarray(e.center().to_tuple())) if callable(r) else r) for e in es])
             if out is None:
                 raise RuntimeError(f"{what}: rounding {len(es)} cap edges at {'xyz'[axis]} {a:g} by {r} failed")
             sol = out
@@ -608,9 +611,8 @@ def lifter(geo):
     top = L0 + b["B"] + SHOULDER_H
     sl_face = K.fillet_2d(rect(ax - LIFTER_SLEEVE_HALF, ax + LIFTER_SLEEVE_HALF, ay - LIFTER_SLEEVE_HALF, ay + LIFTER_SLEEVE_HALF), 1.5)
     sleeve = ext_z(sl_face, top - 0.3, LIFTER_SLEEVE_TOP)
-    tongue_f = K.fillet_2d(union2d(circle(pin_y, pin_z, TONGUE_BOSS_R), rect(pin_y, ay - LIFTER_SLEEVE_HALF + 0.5, top - 0.8,
-                                                                                    LIFTER_SLEEVE_TOP - TONGUE_UNDER)), 1.0, r_inner=1.0,
-                           skip_xy=[(ay - LIFTER_SLEEVE_HALF + 0.5, top - 0.8), (ay - LIFTER_SLEEVE_HALF + 0.5, LIFTER_SLEEVE_TOP - TONGUE_UNDER)])
+    tongue_f = union2d(circle(pin_y, pin_z, TONGUE_BOSS_R), rect(pin_y, ay - LIFTER_SLEEVE_HALF + 0.5, top - 0.8,
+                                                                  LIFTER_SLEEVE_TOP - TONGUE_UNDER))   # 0.4 over the seal
     tongue = ext_x(tongue_f, ax - TONGUE_HALF, ax + TONGUE_HALF)           # its top under the sleeve's (a flush top met it at a mixed corner)
     z_g = L0 - GROOVE_W
     root = ext_z(circle(ax, ay, GROOVE_R), z_g, L0 + 0.5)
@@ -624,10 +626,16 @@ def lifter(geo):
     lips = []
     for isl in K.boolean("cut", disc, lcut).solids():          # each land's plan corners (its standing edges) rounded LAND_CORNER_R
         es = [e for e, _ in K.sharp_edges(isl) if abs(K.edge_mid(e)[2] - (z_g - LAND_T / 2)) < 0.1]
-        out = K.fillet_edges(isl, [(e, LAND_CORNER_R) for e in es])
-        isl = out if out is not None else isl
+        for e in es:                                             # each as large as it takes (acute corners need a large round to read
+            for rr in (1.4, 1.1, 0.8, LAND_CORNER_R):            # as round in the first layer's outline)
+                hit = [q for q, _ in K.sharp_edges(isl) if abs(K.edge_mid(q)[2] - (z_g - LAND_T / 2)) < 0.1
+                       and np.linalg.norm(K.edge_mid(q) - K.edge_mid(e)) < 0.05]
+                out = K.fillet_edges(isl, [(hit[0], rr)]) if hit else None
+                if out is not None:
+                    isl = out
+                    break
         bes = _cap_edges(isl, 2, [z_g - LAND_T])                 # its bed outline rounded KEY_BED_CHAMFER (elephant foot on the key bore)
-        out = K.fillet_edges(isl, [(e.wrapped, KEY_BED_CHAMFER) for e in bes])
+        out = K.fillet_edges(isl, [(e.wrapped, LAND_BED_R) for e in bes])
         lips.append(out if out is not None else isl)
     pockets = []
     body = cut(fuse(seat, shoulder, sleeve, tongue, root, *lips), *pockets)
@@ -997,8 +1005,9 @@ def pitch_mount(geo):
     y_h0 = PAD_FACE_Y + SEAT
     y_h1 = y_h0 + REAR_PLATE_T - SEAT
     hx0, hx1 = PITCH_H_X
-    H = prism(K.fillet_2d(rect(hx0, hx1, zb, PITCH_H_Z[1]), 2.0, skip_xy=[(hx0, zb), (hx1, zb)]), 1, y_h0, y_h1, R_CVX, R_CVX, on_bed,
-              "pitch mount H")
+    vr = lambda xs: (lambda p: BED_CORNER_R if min(abs(p[0] - x) for x in xs) < 0.01 else R_CVX)   # the end verticals
+    H = prism(K.fillet_2d(rect(hx0, hx1, zb, PITCH_H_Z[1]), 2.0, skip_xy=[(hx0, zb), (hx1, zb)]), 1, y_h0, y_h1,   # on the bed: plan
+              vr((hx0, hx1)), vr((hx0, hx1)), on_bed, "pitch mount H")                                         # corners read round
     hole_i = next(q for q in geo["holes"]["pitch"] if q["hole_id"] == geo["pitch_idler_hole"])
     face_i = float(np.asarray(hole_i["opening"])[1] + np.asarray(hole_i["axis_out"])[1] * hole_i["seat_mm"])
     y_i1 = face_i - CLAMP                                              # the strip clamps on the case's idler-side face itself
@@ -1006,10 +1015,16 @@ def pitch_mount(geo):
     bx0, bx1 = PITCH_BAR_X
     strip_f = union2d(rect(ix0, ix1, zb, PITCH_I_Z[1]), rect(bx0 - PITCH_POST_W, ix1, zb, PITCH_BAR_Z[1]),
                       rect(ix0, PITCH_I_TAB_X1, zb, PITCH_I_TAB_Z1))
-    I = prism(K.fillet_2d(strip_f, 1.5, r_inner=0.5, skip_xy=[(ix0, zb), (ix1, zb)]), 1, PITCH_I_Y0, y_i1, R_CVX, R_CVX, on_bed,
+    I = prism(K.fillet_2d(strip_f, 1.5, r_inner=0.5, skip_xy=[(ix0, zb), (ix1, zb)]), 1, PITCH_I_Y0, y_i1, vr((ix0, ix1)), vr((ix0, ix1)), on_bed,
               "pitch mount strip")      # (its concave corners small: the tab's ends 0.6 off the case's band)
-    bar = prism(K.fillet_2d(rect(bx0, bx1, zb, PITCH_BAR_Z[1] - 1.0), 0.8, skip_xy=[(bx0, zb), (bx1, zb)]), 1, y_i1 - 0.5, y_h0 + 0.5,
-                None, None, on_bed, "pitch mount bar")
+    # the bar: its (y, z) side outline extruded across x, full height (PITCH_BAR_Z) along the case, stepping down 1 mm over its front end
+    # so that end lies inside the strip's post (the post stays under the power supervisor's H4 nut): a bar 1 mm lower all along read the
+    # FEM worst p99 2.24 against 2.46
+    yb_ = y_i1 - 0.5
+    side = poly((yb_, zb), (y_h0 + 0.5, zb), (y_h0 + 0.5, PITCH_BAR_Z[1]), (y_i1 + PITCH_BAR_STEP + 1.0, PITCH_BAR_Z[1]),
+                (y_i1 + PITCH_BAR_STEP, PITCH_BAR_Z[1] - 1.0), (yb_, PITCH_BAR_Z[1] - 1.0))
+    side = K.fillet_2d(side, 0.8, r_inner=0.8, skip_xy=[(yb_, zb), (y_h0 + 0.5, zb), (y_h0 + 0.5, PITCH_BAR_Z[1]), (yb_, PITCH_BAR_Z[1] - 1.0)])
+    bar = prism(side, 0, bx0, bx1, R_CVX, R_CVX, lambda p: on_bed(p) or p[1] < y_i1 + 0.05 or p[1] > y_h0 - 0.05, "pitch mount bar")
     body = fuse_round(H, bar, "pitch mount bar into H", keep=on_bed)
     body = fuse_round(body, I, "pitch mount strip", keep=on_bed)
     env = [grown((hx0, y_h0, zb), (hx1, y_h1, PITCH_H_Z[1]), keep_y0=PAD_FACE_Y + 0.02),
