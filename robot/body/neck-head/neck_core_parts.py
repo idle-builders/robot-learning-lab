@@ -940,7 +940,8 @@ def head_u(geo):
                       f"lugs at x +-{SEAT_X}, z {SEAT_Z}, sleeves {so} x {si} x {sl} (y {y0} .. {y1})")
 
 
-def _case_pads(geo, servo, labels, plate_face, sgn_out, part, up, stack_of, group="case", od=None, into_x=None, round_bore=False):
+def _case_pads(geo, servo, labels, plate_face, sgn_out, part, up, stack_of, group="case", od=None, into_x=None, round_bore=False,
+               boss=True):
     """Bosses (MOUNT_PAD_R) on the mount plate down to CLAMP off the case face at each hole, the sleeve bores, sleeves and screws.
     plate_face: the plate's inner face coordinate along the hole axis."""
     pads, cuts, sleeves, screws = [], [], [], []
@@ -948,7 +949,7 @@ def _case_pads(geo, servo, labels, plate_face, sgn_out, part, up, stack_of, grou
         h = next(q for q in geo["holes"][servo] if q["hole_id"] == lab)
         o, a = np.asarray(h["opening"], float), np.asarray(h["axis_out"], float)
         seat = o + a * h["seat_mm"]
-        if _along(plate_face, seat, a) > CLAMP + 0.05:               # the plate stands off the face here: a boss down to it
+        if boss and _along(plate_face, seat, a) > CLAMP + 0.05:      # the plate stands off the face here: a boss down to it
             if into_x is not None and abs(float(seat[0]) - into_x) < MOUNT_PAD_R + 1.0 and abs(a[1]) > 0.9:
                 # a boss beside the bar: its outline runs on into the bar (x into_x), so it joins the bar's face, not a sliver gap
                 f = union2d(circle(float(seat[0]), float(seat[2]), MOUNT_PAD_R),
@@ -1011,7 +1012,8 @@ def pitch_mount(geo):
               vr((hx0, hx1)), vr((hx0, hx1)), on_bed, "pitch mount H")                                         # corners read round
     hole_i = next(q for q in geo["holes"]["pitch"] if q["hole_id"] == geo["pitch_idler_hole"])
     face_i = float(np.asarray(hole_i["opening"])[1] + np.asarray(hole_i["axis_out"])[1] * hole_i["seat_mm"])
-    y_i1 = face_i - CLAMP                                              # the strip clamps on the case's idler-side face itself
+    y_i1 = face_i - SEAT              # the strip SEAT off the case's idler-side face (its sleeve takes the clamp): the servo slides in along x
+                                      # past it (0.02 off, the face stood 28 mm3 in the case's path on the tessellations)
     ix0, ix1 = PITCH_I_X[0], PITCH_I_X[1] + 2.0
     bx0, bx1 = PITCH_BAR_X
     strip_f = union2d(rect(ix0, ix1, zb, PITCH_I_Z[1]), rect(bx0 - PITCH_POST_W, ix1, zb, PITCH_BAR_Z[1]),
@@ -1038,7 +1040,7 @@ def pitch_mount(geo):
                                             group="case_horn", into_x=bx0 + 0.5)
     pads_i, cuts_i, sl_i, sc_i = _case_pads(geo, "pitch", [geo["pitch_idler_hole"]], y_i1, -1, "neck_pitch_mount", up,
                                             lambda h: _along(PITCH_I_Y0, np.asarray(h["opening"]) + np.asarray(h["axis_out"]) * h["seat_mm"], np.asarray(h["axis_out"], float)),
-                                            group="case_idler", od=IDLER_SLEEVE_OD)
+                                            group="case_idler", od=IDLER_SLEEVE_OD, boss=False)   # (0.1 off: no 0.08 boss)
     for k, pd in enumerate(pads_h + pads_i):
         body = fuse_round(body, pd, f"pitch mount boss {k}", r=PRESS_SEAM_R, keep=on_bed)
     # the H plate's bed edge on the chassis pad's face (x over the pad): rounded PITCH_PAD_BED_R (elephant foot on a mating face)
