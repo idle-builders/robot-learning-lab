@@ -208,13 +208,15 @@ YAW_TOP_SLEEVE = 4.0       # top arm: a 4.0 sleeve from the rim face, its end fl
 YAW_TOP_X0 = 24.0
 YAW_BOT_X0 = 30.1          # bottom arm starts 0.15 past the case's idler-side band (servo x 4.45)
 YAW_BOT_Z0 = 347.6         # SEAT over the chassis deck (347.5)
-YAW_BOT_FRONT = 6.1        # the bottom arm runs this far in front of the front sleeve (its 10 mm press counter disc on the arm, two lines
+YAW_BOT_FRONT = 6.25       # the bottom arm runs this far in front of the front sleeve (its 10 mm press counter disc on the arm, two lines
                            # in front of its pocket's run-out; nothing stands in front of the case's foot there)
 YAW_SLOT_HALF = 4.85       # half width of the bottom pockets' run-out toward -x: PRESS_TIP_R + R_CCV (their roof rounds clear of the tip)
+YAW_BOSS_RISE = 1.0        # the top arm's bosses run 1 mm on toward -x (the print's up) as stadiums: two lines past their sleeves' teardrop
+                           # roofs (1.11 as circles)
 YAW_BAND_Y = (-4.0, 14.0)  # the yaw case's idler-side band (its underside 348.7, x < 29.6) between the bottom holes' rows (y -5.25 / 15.25)
 YAW_LOBE_X0 = 27.2         # the bottom arm's lobes beside the band reach x 27.2 (the sleeves' counter discs to x 27.6, round 0.4)
 YAW_LOBE_R_IN = 0.3        # their concave corners (2D), clear of the band by STATIC (0.5 left the front boss wall 1.16)
-YAW_TOP_FRONT = 7.35       # the top arm's (and the bar's) front this far in front of its front screw: the sleeve's press counter face (a
+YAW_TOP_FRONT = 7.5        # the top arm's (and the bar's) front this far in front of its front screw: the sleeve's press counter face (a
                            # 10 mm disc on the boss's foot and the arm's underside) stays on the arm, and the bottom arm's front (YAW_BOT_FRONT)
                            # ends 1.25 inside the bar's front face (0.05 past it, their seam would not round); the torso front shell stands
                            # 2.2 over it
@@ -959,8 +961,8 @@ def head_u(geo):
 def _case_pads(geo, servo, labels, plate_face, sgn_out, part, up, stack_of, group="case", od=None, into_x=None, round_bore=False,
                boss=True, rise=0.0):
     """Bosses (MOUNT_PAD_R) on the mount plate down to CLAMP off the case face at each hole, the sleeve bores, sleeves and screws.
-    plate_face: the plate's inner face coordinate along the hole axis. rise: a boss on a y-axis hole runs on this far up (+z) as a
-    stadium (its sleeve bore's teardrop roof points up; the case's raised band beside it leaves no room in x)."""
+    plate_face: the plate's inner face coordinate along the hole axis. rise: the boss runs on this far along the print's up as a stadium
+    (its sleeve bore's teardrop roof points that way; the case's raised band beside it leaves no room to grow the circle)."""
     pads, cuts, sleeves, screws = [], [], [], []
     for i, lab in enumerate(labels):
         h = next(q for q in geo["holes"][servo] if q["hole_id"] == lab)
@@ -976,6 +978,11 @@ def _case_pads(geo, servo, labels, plate_face, sgn_out, part, up, stack_of, grou
                     f = union2d(f, rect(sx, into_x, sz - MOUNT_PAD_R, sz + MOUNT_PAD_R + rise))
                 ya, yb = float(seat[1] + a[1] * CLAMP), float(seat[1] + a[1] * (_along(plate_face, seat, a) + 0.5))
                 pads.append(ext_y(f, min(ya, yb), max(ya, yb)))
+            elif abs(a[2]) > 0.9 and rise > 0:          # a z-axis boss: the stadium rises along the print's up (in x, y)
+                u = np.asarray(up, float); u = u - (u @ a) * a; u /= np.linalg.norm(u)
+                c2 = (float(seat[0] + rise * u[0]), float(seat[1] + rise * u[1]))
+                za, zb = float(seat[2] + a[2] * CLAMP), float(seat[2] + a[2] * (_along(plate_face, seat, a) + 0.5))
+                pads.append(ext_z(hull2((float(seat[0]), float(seat[1])), MOUNT_PAD_R, c2, MOUNT_PAD_R), min(za, zb), max(za, zb)))
             else:
                 pads.append(K.cyl(seat + a * CLAMP, seat + a * (_along(plate_face, seat, a) + 0.5), MOUNT_PAD_R))
         s, sl = sleeve_on(h, stack_of(h), part, od)
@@ -1129,7 +1136,7 @@ def yaw_mount(geo):
            grown((YAW_FLANGE_X0, y_f0, YAW_BOT_Z0), (xb1, y_f1, fl_z1), keep_y0=PAD_FACE_Y + 0.02)]
     pads_t, cuts_t, sl_t, sc_t = _case_pads(geo, "yaw", geo["yaw_top_holes"], top_z0, 1, "neck_yaw_mount", up,
                                             lambda h: _along(YAW_TOP_Z1, np.asarray(h["opening"]) + np.asarray(h["axis_out"]) * h["seat_mm"], np.asarray(h["axis_out"], float)),
-                                            group="case_top")
+                                            group="case_top", rise=YAW_BOSS_RISE)
     # bottom: the heads sit in counterbores inside the arm (the chassis deck is under it): the sleeve's shop length
     # 2.0 from the case face (M2x5: 2.5 of the 2.8 mm modelled hole); the chassis pocket takes the head under the arm
     pads_b, cuts_b, sl_b, sc_b = _case_pads(geo, "yaw", geo["yaw_bottom_holes"], bot_face - CLAMP, -1, "neck_yaw_mount", up,
@@ -1138,11 +1145,10 @@ def yaw_mount(geo):
     for k, pd in enumerate(pads_t):
         body = fuse_round(body, pd, f"yaw mount top boss {k}", r=PRESS_SEAM_R)
     ca, sa, sca = _anchor(geo, [x for x, _ in ANCHOR_SITES[2:]], "neck_yaw_mount", up)
-    # each bottom press-tip pocket runs out toward -x as a slot (its round end on the sleeve, the bar beside it): a round pocket broke out
-    # of the arm's -x face beside the case's band at a slant (free sharp edges, 0.08 mm3 of rounds in the tip's path); out of the arm's
-    # front the run-out box left a 0.2 mm wall at the bar's front
-    # (the run-out YAW_SLOT_HALF wide each side, its roof-to-wall rounds outside the 8 mm tip; the round end on the sleeve keeps its
-    # floor corner sharp, land below)
+    # each bottom press-tip pocket: round (r PRESS_TIP_R) on the bar's side, its floor corner sharp (land), and run out toward -x as a slot
+    # YAW_SLOT_HALF wide each side, whose roof rounds stay outside the 8 mm tip (a round pocket broke out of the arm's -x face beside the
+    # case's band at a slant: free sharp edges, rounds in the tip's path; a run-out box out of the arm's front left a 0.2 mm wall at the
+    # bar's front; a slot on through the bar's foot left micro-edges at its bed face)
     for _, b_, _, _ in sl_b:
         e = np.asarray(b_, float)
         cuts_b.append(ext_z(union2d(circle(e[0], e[1], PRESS_TIP_R), rect(YAW_LOBE_X0 - 2.0, e[0], e[1] - YAW_SLOT_HALF, e[1] + YAW_SLOT_HALF)),
@@ -1151,9 +1157,8 @@ def yaw_mount(geo):
     ends_b = [(np.asarray(b_, float), np.asarray(a_, float)) for a_, b_, _, _ in sl_b]     # the bottom sleeves' head ends (pocket floors)
 
     def land(p):            # a bottom pocket's floor-to-wall corner stays sharp: its round stood 0.4 mm into the press tip's path
-        return any(abs(float((np.asarray(p) - e) @ np.array([0, 0, 1.0]))) < 0.3 and abs(p[1] - e[1]) < PRESS_TIP_R + 0.2 and
-                   p[0] < e[0] + PRESS_TIP_R + 0.2 for e, _ in ends_b)     # (and the run-out's roof edges on the arm's -x faces: rounded,
-                                                                            # they thinned the band-side boss wall to 1.19)
+        return any(abs(float((np.asarray(p) - e) @ np.array([0, 0, 1.0]))) < 0.3 and
+                   math.hypot(p[0] - e[0], p[1] - e[1]) < PRESS_TIP_R + 0.2 for e, _ in ends_b)
     y_case = (geo["yaw_case_box"][0][1], geo["yaw_case_box"][1][1])
 
     def clamp_face(p):      # the bottom arm's clamp face under the case's step keeps its edges (a mating face; rounded, they thinned the
