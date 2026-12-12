@@ -187,9 +187,10 @@ PITCH_BAR_Z = (342.3, 361.5)  # under the power supervisor's H4 nut (362.0): the
 PITCH_BED_Z = 342.3        # the U's bed: H plate, bar and strip all start here (over the front carrier's tab 342.0, 0.7 over the
                            # chassis deck under the H plate 341.6): the part stands on all three members (its centre of mass inside)
 PITCH_BAR_STEP = 1.5       # the bar's top steps down 1 mm this far behind the strip (its end inside the post)
-PITCH_POST_W = 2.0         # the strip's post round the bar's front end: this far past the bar's -x face
-PITCH_I_TAB_X1 = -35.35    # the strip's tab up the idler-side screw's counter face, left of the case's band (x -34.75 .. -16.5)
-PITCH_I_TAB_Z1 = 350.7
+PITCH_POST_W = 3.3         # the strip's post round the bar's front end: this far past the bar's -x face (to 0.3 off the case's band: the
+                           # strip's stiffness, its lower part over the bed 5.6 tall)
+PITCH_I_TAB_X1 = -35.05    # the strip's tab up the idler-side screw's counter face, left of the case's band (x -34.75 .. -16.5), 0.3 off it
+PITCH_I_TAB_Z1 = 358.0     # and on up the case's face: the strip's left post (its stiffness)
 PITCH_PAD_BED_R = 0.3      # the pitch mount's bed edge along the chassis pad's face
 PRESS_SEAM_R = 0.3         # seam round of a boss whose foot is a sleeve's press counter face (the floor round it stays flat)
 POCKET_FLOOR_R = 0.5       # floor-to-wall round of the arms' head / press-tip pockets, built into the cutter
@@ -939,7 +940,7 @@ def head_u(geo):
                       f"lugs at x +-{SEAT_X}, z {SEAT_Z}, sleeves {so} x {si} x {sl} (y {y0} .. {y1})")
 
 
-def _case_pads(geo, servo, labels, plate_face, sgn_out, part, up, stack_of, group="case", od=None, into_x=None):
+def _case_pads(geo, servo, labels, plate_face, sgn_out, part, up, stack_of, group="case", od=None, into_x=None, round_bore=False):
     """Bosses (MOUNT_PAD_R) on the mount plate down to CLAMP off the case face at each hole, the sleeve bores, sleeves and screws.
     plate_face: the plate's inner face coordinate along the hole axis."""
     pads, cuts, sleeves, screws = [], [], [], []
@@ -960,7 +961,7 @@ def _case_pads(geo, servo, labels, plate_face, sgn_out, part, up, stack_of, grou
         sleeves += sl
         L = s["length"] * s["pieces"]
         end = seat + a * L                                             # the head seats on the sleeve's end
-        cuts.append(bore(seat - a * 0.5, end, s["od"] / 2, up, over=0.0))
+        cuts.append(K.cyl(seat - a * 0.5, end, s["od"] / 2) if round_bore else bore(seat - a * 0.5, end, s["od"] / 2, up, over=0.0))
         cuts.append(bore(end, end + a * 8.0, PRESS_TIP_R, up, over=0.0))   # head and press-tip pocket out of the plate
         screws.append(screw_plan(f"{part}_{group}", h, L + float(h["seat_mm"]), owning_link="torso", group=f"{part}_{group}", index=i))
     return pads, cuts, sleeves, screws
@@ -1098,7 +1099,8 @@ def yaw_mount(geo):
     # bottom: the heads sit in counterbores inside the arm (the chassis deck is under it): the sleeve's shop length
     # 2.0 from the case face (M2x5: 2.5 of the 2.8 mm modelled hole); the chassis pocket takes the head under the arm
     pads_b, cuts_b, sl_b, sc_b = _case_pads(geo, "yaw", geo["yaw_bottom_holes"], bot_face - CLAMP, -1, "neck_yaw_mount", up,
-                                            lambda h: 2.0, group="case_bottom", od=IDLER_SLEEVE_OD)
+                                            lambda h: 2.0, group="case_bottom", od=IDLER_SLEEVE_OD, round_bore=True)   # (2 mm round
+    # bores: a teardrop's flat roof met the head pocket's floor in a 0.08-0.12 mm edge, and pointed it thinned the wall to the arm's end)
     for k, pd in enumerate(pads_t):
         body = fuse_round(body, pd, f"yaw mount top boss {k}", r=PRESS_SEAM_R)
     ca, sa, sca = _anchor(geo, [x for x, _ in ANCHOR_SITES[2:]], "neck_yaw_mount", up)
