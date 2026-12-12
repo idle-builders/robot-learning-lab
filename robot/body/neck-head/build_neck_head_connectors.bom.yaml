@@ -181,6 +181,7 @@ assembly:
     - fan_bridge_standoff_0
     - fan_bridge_standoff_1
     - heatsink_nonpreloaded_guard
+    - heatsink_nonpreloaded_guard_steel_sleeves
     - fan_bridge_plate
     - fan_bridge_plate_steel_sleeves
     - SameSky_4010_fan
@@ -211,7 +212,7 @@ assembly:
     - neck_head:core-head-u
     status: designer
     derived: 'T-v7bxz9: the head unit built on the bench (neck_head_bench: carrier and every head internal but the two cameras) is lowered
-      onto the neck head U (-z) once the head U and its pins are in, the carrier''s two pads sliding down 0.1 mm in front of the U''s lugs
+      onto the neck head U (-z) once the head U and its pins are in, the carrier''s two pads sliding down 0.02 mm in front of the U''s lugs
       until their insert axes line up with the lugs'' sleeves; the seat screws follow (neck_head:seat-screws).'
   - id: neck_head_bench:s006
     subassembly: neck_head_bench
@@ -295,7 +296,7 @@ compose:                           # edits of the manifest composed by roll_flip
   call: robot/body/neck-head/neck_parts.py:apply
   takes: manifest
   after: [hip-screws]
-  notes: rebuilt XM335 neck connectors + their screws, when built (T-6dvwjq)
+  notes: Adds the head electronics screws and compute washers. The head-unit compose step supplies the carrier and the neck-core step supplies the neck mounts and linkage.
 # Joint ranges of the neck: the single source of these ranges (owner 2026-11-23); see robot/body/bom/bom_config.py.
 joints:
 - match: neck_yaw

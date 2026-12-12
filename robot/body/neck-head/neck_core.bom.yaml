@@ -941,12 +941,12 @@ assembly:
     part: [neck_yaw_ST3215_case, neck_yaw_ST3215_horn, neck_yaw_ST3215_idler, neck_yaw_mount, neck_yaw_mount_steel_sleeves]
     with: [neck_yaw_mount_case_top_M2x6_0, neck_yaw_mount_case_top_M2x6_1, neck_yaw_mount_case_bottom_M2x5_0, neck_yaw_mount_case_bottom_M2x5_1]
     direction: [0.0, 0.0, -1.0]
-    after: [torso:s033, neck_yaw_bench:case-screws]
+    after: [torso:s033, torso:p056, neck_yaw_bench:case-screws]
     status: designer
     derived: 'designer 2026-12-09 (T-v7bxz9): on the bench the sleeves are pressed into the yaw mount, the yaw ST3215 goes into it (its
       output on the neck axis, the case along +x) and the 4 case screws go in (the bottom arm''s 2 M2x5 from below, heads in the arm''s
       counterbores; the top arm''s 2 M2x6 from above). The unit then goes down into the chassis pocket, the flange sliding down the pad''s
-      rear face.'
+      rear face. Fit both upper-core battery fins first while their vertical insertion paths are clear.'
   - id: torso:neck-yaw-anchor
     subassembly: torso
     screw: [neck_yaw_mount_anchor_M3x8_0, neck_yaw_mount_anchor_M3x8_1]

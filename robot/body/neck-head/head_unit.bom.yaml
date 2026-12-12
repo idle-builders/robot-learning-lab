@@ -418,7 +418,7 @@ assembly:
     direction: screw axis
     after: [neck_head:p007]
     status: designer
-    derived: 'designer 2026-12-11 (T-v7bxz9): once the head unit sits on the neck head U (its pads 0.1 in front of the U''s lugs), the 2
+    derived: 'designer 2026-12-11 (T-v7bxz9): once the head unit sits on the neck head U (its pads 0.02 mm in front of the U''s lugs), the 2
       ISO 7380-1 M3x8 from behind the head (2.0 mm hex, along -y) through the lugs'' sleeves into the pads'' inserts; nothing of the skin is on yet.'
   - id: neck_head:skin-front
     subassembly: neck_head

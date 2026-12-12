@@ -1110,7 +1110,7 @@ assembly:
     - 0.0
     status: designer
     derived: 'T-5bqc3m / T-sns4zt: the mic board goes onto the carrier''s mic wing from the inside (+x), its second mounting hole over the printed
-      locating pin, first on the bench after the carrier is on the cradle, before ROCK4D (neck_head_bench:p005) closes that side and before the
+      locating pin, first on the bench with the carrier free, before ROCK4D (neck_head_bench:p005) closes that side and before the
       fan bridge standoffs (it passed standoff_1 at 28-30 mm when they were in first, 5 mm3); its cable to ROCK4D is plugged once ROCK4D is on.'
   - id: neck_head_bench:s004
     subassembly: neck_head_bench
@@ -1266,7 +1266,7 @@ assembly:
     - neck_head:p007
     status: designer
     derived: 'T-sns4zt: the camera onto its 4 printed columns on the carrier front (travels +y) once the head is on the neck, with nothing in
-      front of the face yet; its 4 M2x8 (s033) from the front. After the M2.5 x 12 of the board (neck_head_bench:s006), whose front heads it
+      front of the face yet; its 4 M2x10 (s033) from the front. After the M2.5 x 12 of the board (neck_head_bench:s006), whose front heads it
       covers.'
   - id: neck_head:p036
     subassembly: neck_head
@@ -1532,11 +1532,10 @@ defects:
   state: STEP and STL exist only in artifacts/cove50-sensor-integration/original-shell-layout-20261026 (pinned input, no producer recorded). No
     commit, private history included, holds the script that wrote them; only robot/electronics-integration/r1-20261026/render.py (commit ebc1c3118)
     reads them.
-  fix: 'Rewrite as one parametric script (robot/body/neck-head/head_electronics.py) from the measured STEPs: standoffs and guard are extrusions
+  fix: 'Rewrite as one parametric script (robot/body/neck-head/head_electronics.py) from the measured STEPs: standoffs are extrusions
     (small); fan lead guide small. The head skin left this list (T-v7bxz9): robot/body/neck-head/head_unit.py builds its two halves from the
     one-piece skin this file''s builder generates (build_cute_ape_head_shell, motor-refit''s range notch). The heatsink guard left it too
-    (T-v7bxz9): head_unit.py build_guard makes it a native B-rep on the legacy envelope. The neck collar is done
-    (robot/body/assembly/neck_collar.py, parametric B-rep).'
+    (T-v7bxz9): head_unit.py build_guard makes it a native B-rep on the legacy envelope.'
   effort: small for 4 parts
 - id: nut-role-body-shell
   kind: other
