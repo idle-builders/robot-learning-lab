@@ -55,7 +55,8 @@ parts:
     up_source: 'designer 2026-12-11: the open rim (z 2, the sole top) on the bed, the part''s one flat face; the inner crown and the
       mouth''s top edge print on support inside. Not compared over the six directions yet.'
   notes: 'Toe part of the boot (wall 2.1 mm along the normal, static gap 1.5 mm, running clearance 1.5 mm), split from the heel cap
-    by a plane at the opening''s back edge (y 23.43 / 23.73, 0.3 mm seam). Slides on from the toe along +y over the plate''s medial
+    0.5 mm toe-side of the opening''s back edge (y 22.93 / 23.23, 0.3 mm seam), with corner strips under 1.5 mm trimmed.
+    Slides on from the toe along +y over the plate''s medial
     rail. Held by R_foot_boot_toe_PA2x8 at the toe tip on its pressed sleeve (R_foot_boot_toe_steel_sleeve) in a pad that
     seats on the plate''s toe boss.'
   section: Ankle / foot
@@ -288,7 +289,7 @@ assembly:
     status: designer
     notes: 'The toe part goes on first of the foot''s cover, after the foot-roll horn screws (s038), the monocoque case screws (s040,
       s041) and the FSR stacks: it slides on from the toe along +y, its medial wall over the plate''s inboard rail (x 17.6, z 2-13.8),
-      until its back edge meets the split plane behind the roll servo.'
+    to its seat on the toe boss.'
   - id: right_leg:foot-boot-toe-screw
     subassembly: right_leg
     screw: R_foot_boot_toe_PA2x8
@@ -393,8 +394,8 @@ study:
     parts (a toe part that slides on along +y over the plate''s rail and a heel cap from behind) and a TPU sole with the three FSR
     pockets, in place of the voxel boot, the sole shell and the TPU pad. Candidate 2''s form with the medial heel tapered toward
     today''s outline.'
-  maturity: 'CAD in the body with the shared checks (candidate set over the library poses, fit, FEM coverage), each boot part held by
-    one PA2x8 on a pressed sleeve into the plate''s existing boot bosses; not printed; the physics model''s foot is not updated.'
+  maturity: 'CAD in the body with the candidate checks over the library poses and mesh-confirmed assembly checks. Each boot part
+    uses one PA2x8 on a pressed sleeve into the plate''s existing boot bosses. Print and assembly validation remain open.'
   observation: 'The boot holds the foot link''s parts at its static gap and the coupler and shin covers at its running clearance over the
     declared ankle ranges; the opening behind the roll servo lets the coupler through. The sole''s contact face is 80.6 x 117.9 mm
     against today''s plate of 78 x 112.'
@@ -415,7 +416,8 @@ study:
     boss face 34.4 / 34.7 mm2. Library motions: 57430 frames, none under 1.5 mm, closest 1.68 mm (heel cap to coupler,
     side-shuffle). Checks (run.py): standing overlaps 0 mm3; library-pose clearance worst 1.77 mm (heel cap to coupler, climb step);
     screws: engagement 5.0 of 4.0, hole offset 0, clamp gap 0, driver paths free (0 mm3); press: heel sleeve 100 % support, no tool
-    obstruction, toe sleeve 73.1 % support and 161 mm3 tool obstruction (the 8 mm press tip in the 4 mm well); roll sweep
+    obstruction from the inside; toe sleeve 73.1 % support, with 232 mm3 tool obstruction from the pad face (the declared
+    entry) and 161 mm3 from the outside through the 4 mm well, using the standard 8 mm tip; roll sweep
     contact-free -25..+22.5 deg (declared +-20; first contact toe part x coupler at +25 / -27.5), pitch sweep contact-free -40..+40;
     assembly: toe part path 0.07 mm3 against the plate (exact), seat 0; heel cap, sole and the four screws'' paths free; walls: boot
     parts no wall under two lines (edge readings apart: toe part 2.9 mm2 under one line, 0.5 of it at the wedge tips where the trim

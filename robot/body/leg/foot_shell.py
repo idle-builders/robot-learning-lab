@@ -1643,20 +1643,26 @@ def mouth_area(st=None, mo=None, n=400000, caps=None):
                 skin_above_sole_mm2=round(A * up.sum() / n, 0))
 
 
-def assembly(pt=None, step=1.0):
-    """Straight-path overlap (mm3) of each boot part along its insertion direction, from clear to seated, against the parts
-    placed before (foot link, ankle-pitch link at roll 0, shin covers, the sole): worst per path and per part."""
-    pt = pt or parts()
-    placed = [n for n in foot_parts() + coupler_parts() + list(SHIN_COVERS)]
-    pm = {n: _mf(mesh(n)) for n in placed}
-    pm["R_foot_sole_tpu"] = _mf(pt["R_foot_sole_tpu"])
+def assembly(pt=None, step=1.0, retention=True):
+    """Straight-path overlap (mm3) of each boot half against the preceding parts, including at the seat.
+
+    The toe half and its screw precede the heel half. The sole goes on after both halves.
+    """
+    if pt is None:
+        pt = parts(retention=retention)
+    pm = {n: _mf(mesh(n)) for n in foot_parts() + coupler_parts() + list(SHIN_COVERS)}
     out = {}
-    for k, d in (("R_foot_boot_toe", np.array([0.0, 1.0, 0.0])), ("R_foot_boot_heel", np.array([0.0, -1.0, 0.0]))):
+    for half, dy in (("toe", 1.0), ("heel", -1.0)):
+        k = f"R_foot_boot_{half}"
+        d = np.array([0.0, dy, 0.0])
         m = _mf(pt[k])
+        if retention:
+            screw, sleeve = retention_hardware(half)
+            m = m + _mf(sleeve)
         b = pt[k].bounds
         L = float((b[1] - b[0]) @ np.abs(d)) + 10.0
         worst = {}
-        for s in np.arange(L, -1e-9, -step):
+        for s in np.r_[L, np.arange(0.0, L, step)[::-1]]:
             mm = m.translate((-d * s).tolist())
             lo, hi = np.asarray(mm.bounding_box()[:3]), np.asarray(mm.bounding_box()[3:])
             for n, o in pm.items():
@@ -1665,9 +1671,13 @@ def assembly(pt=None, step=1.0):
                     continue
                 v = (mm ^ o).volume()
                 if v > worst.get(n, (0.0, 0.0))[0]:
-                    worst[n] = (round(v, 2), round(float(s), 1))
+                    worst[n] = (v, float(s))
         out[k] = dict(direction=d.tolist(), path_mm=round(L, 1), step_mm=step,
-                      overlaps={n: dict(max_mm3=v[0], at_mm_before_seat=v[1]) for n, (v) in sorted(worst.items(), key=lambda x: -x[1][0]) if v[0] > 0.0})
+                      overlaps={n: dict(max_mm3=round(v[0], 2), at_mm_before_seat=round(v[1], 1))
+                                for n, v in sorted(worst.items(), key=lambda x: -x[1][0]) if round(v[0], 2) > 0.0})
+        pm[k] = m
+        if retention:
+            pm[f"{k}_PA2x8"] = _mf(screw)
     return out
 
 
@@ -2173,7 +2183,7 @@ def split_screen(options):
             r[k] = dict(wall_under_1_line_mm2=wm["wall_under_1_line_mm2"], wall_under_2_lines_mm2=wm["wall_under_2_lines_mm2"],
                         thin_features_under_1_line=sum(f["width_mm"] < 0.42 for f in th), thin_features_under_2_lines=len(th),
                         thinnest=[dict(width_mm=f["width_mm"], z=f["z_mm"], xy=f["xy_mm"]) for f in sorted(th, key=lambda f: f["width_mm"])[:3]])
-        r["assembly"] = {k: v["overlaps"] for k, v in assembly(pt).items()}
+        r["assembly"] = {k: v["overlaps"] for k, v in assembly(pt, retention=False).items()}
         out[f"shift {d:+.2f}, trim {w_min:g}"] = r
         print(f"shift {d:+.2f} trim {w_min:g}:", json.dumps(r, default=float), flush=True)
     return out

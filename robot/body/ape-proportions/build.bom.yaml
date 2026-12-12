@@ -1707,12 +1707,20 @@ parts:
   notes: 'Source STEP: artifacts/cove50-sensor-integration/contact-sources/30-00016-FSR 402 Short Tail.STEP (pinned). supplier from robot/electronics/sensing/selection.json
     (foot_contacts: FSR402 Short, solder tabs; the 30-00016 STEP is the manufacturer CAD file name, not the part bought).'
   section: Ankle / foot
-- match: R_toe_lateral_backing
-  kind: printed
-  line: print:R_toe_lateral_backing
-  name: R_toe_lateral_backing
+- match:
+  - R_toe_lateral_backing
+  - R_heel_lateral_backing
+  - R_mid_medial_backing
+  - L_toe_lateral_backing
+  - L_heel_lateral_backing
+  - L_mid_medial_backing
+  kind: made
+  line: foot-fsr-backing
+  name: FSR backing disc (cut stock)
   make_buy: make
-  quantity: 1
+  quantity: 6
+  material: Stainless steel shim stock
+  notes: 'Cut six 19 mm discs from 0.2 mm stainless shim stock, as specified in robot/electronics/sensing/foot-contact-coupon.json.'
   section: Ankle / foot
 - match:
   - L_heel_lateral_bond
@@ -1729,41 +1737,6 @@ parts:
   supplier: unknown
   part_number: unknown
   notes: 'supplier / part number: no source in the repo (unknown).'
-  section: Ankle / foot
-- match: R_heel_lateral_backing
-  kind: printed
-  line: print:R_heel_lateral_backing
-  name: R_heel_lateral_backing
-  make_buy: make
-  quantity: 1
-  section: Ankle / foot
-- match: R_mid_medial_backing
-  kind: printed
-  line: print:R_mid_medial_backing
-  name: R_mid_medial_backing
-  make_buy: make
-  quantity: 1
-  section: Ankle / foot
-- match: L_toe_lateral_backing
-  kind: printed
-  line: print:L_toe_lateral_backing
-  name: L_toe_lateral_backing
-  make_buy: make
-  quantity: 1
-  section: Ankle / foot
-- match: L_heel_lateral_backing
-  kind: printed
-  line: print:L_heel_lateral_backing
-  name: L_heel_lateral_backing
-  make_buy: make
-  quantity: 1
-  section: Ankle / foot
-- match: L_mid_medial_backing
-  kind: printed
-  line: print:L_mid_medial_backing
-  name: L_mid_medial_backing
-  make_buy: make
-  quantity: 1
   section: Ankle / foot
 - match:
   - L_sole_pad_bond_v19
