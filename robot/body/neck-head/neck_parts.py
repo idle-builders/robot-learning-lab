@@ -53,6 +53,9 @@ LEGACY = {"neck_root_cradle": ("neck_root_M2x6_", "neck_root_M2_washer_"),
           "head_sensor_compute_carrier": ()}
 
 
+XM335_CONNECTORS = ("neck_root_cradle", "neck_yaw_to_pitch_link", "neck_pitch_to_head_cradle")
+
+
 def _sha(f: Path) -> str:
     return hashlib.sha256(f.read_bytes()).hexdigest()
 
@@ -122,6 +125,11 @@ def apply(man: dict) -> list[str]:
     import trimesh
     log, built = [], []
     for conn, stage in STAGE.items():
+        if conn in XM335_CONNECTORS:      # the XM335 neck left the body (T-v7bxz9): neck_core.py apply drops these connectors and
+            continue                      # their screws, and their defined holes are no longer in the body manifest
+        if conn == "head_sensor_compute_carrier":   # its files come from head_unit.py build (compose head-unit, T-v7bxz9); its screws here
+            built.append(conn)
+            continue
         bname = C.STAGE_PART_BASENAMES[stage]
         name = f"combined__{bname}"
         rho = printed_g_cm3(name)
@@ -236,19 +244,14 @@ def anchor_screws(man: dict) -> list[dict]:
 
 
 def head_screws(man: dict) -> list[dict]:
-    """The head carrier's 4 compute, 8 camera, 1 mic and 2 neck-root screws generated from the supplier spacers / nuts / shims, the catalogue
-    inserts and the connector specs (head_holes.py, measured on the shell-pass manifest), with the ISO 7092 washers of the compute posts (the
-    neck-root screws end in the cradle tongue's heat-set inserts, T-9wjdqc; the ISO 4032 nuts before them are dropped); the legacy screws they replace are dropped, and so are the camera standoffs and washers, the mic shims and the
+    """The head carrier's 4 compute, 8 camera and 1 mic screws generated from the supplier spacers / nuts / shims, the catalogue
+    inserts and the connector specs (head_holes.py, measured on the shell-pass manifest), with the ISO 7092 washers of the compute posts (any
+    earlier neck-root screw into the retired cradle tongue and its ISO 4032 nut are dropped); the legacy screws they replace are dropped, and so are the camera standoffs and washers, the mic shims and the
     compute spacers a printed column replaces (T-5bqc3m)."""
     import re
     import head_holes as HH
-    st4 = C.stage_interface_specs()["stage4_head_sensor_compute_carrier"]
-    s3 = C.stage_interface_specs()["stage3_neck_pitch_to_head_cradle"]["load"]
-    tongue_rear = float(s3["centres"][0][1])        # the cradle tongue's rear face: the heat-set inserts' screw end (T-9wjdqc)
-    rear = HH.plate_faces()[1]
     comp = HH.compute_posts()
-    root = HH.root_plans(st4["support"]["centres"], rear, tongue_rear)
-    plans = HH.screw_plans() + root
+    plans = HH.screw_plans()          # the neck-root screws went with the XM335 cradle; the carrier's seat screws: head_unit.py (T-v7bxz9)
     drop = {n for g in HH.POSTS.values() if g is not HH.POSTS["compute"] for n in g.get("spacers", []) + g.get("washers", []) + g.get("drop", [])}
     drop |= {r["spacer"] for r in comp if r["kind"] == "column"}
     extra = list(HH.POSTS["compute"]["washer"]["names"]) + list(HH.POSTS["neck_root"].get("legacy", []))

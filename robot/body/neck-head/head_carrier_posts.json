@@ -89,7 +89,9 @@
     "catalogue_od": 3.6,
     "thread": "M2",
     "length": 3.0,
-    "engagement_x_d": 1.0
+    "engagement_x_d": 1.5,
+    "tip_past_insert_mm": 2.0,
+    "engagement_note": "T-v7bxz9: the reference is the insert's whole thread length (3.0 = 1.5 d, the design checks' reference for a brass insert); the M2x10 tip then stands 1.76 / 1.83 mm behind the insert's rear end (the plate's rear face) in the press window, 1.75 mm short of ROCK4D's board face (rays along each axis)"
    },
    "head_side": "rear",
    "washers": [
@@ -203,10 +205,10 @@
     "ro": 3.3,
     "teardrop_down": [
      0.0,
-     1.0,
+     -1.0,
      0.0
     ],
-    "teardrop_note": "down in the carrier's print direction (process up -y in build_neck_head_connectors.bom.yaml, seeded)"
+    "teardrop_note": "down in the carrier's print direction (process up +y in build_neck_head_connectors.bom.yaml, T-v7bxz9: the camera columns' tips and the seat pads' fronts on the bed; the seeded -y stood the carrier on the mic wing's edge)"
    },
    "pin": {
     "dia": 2.1,

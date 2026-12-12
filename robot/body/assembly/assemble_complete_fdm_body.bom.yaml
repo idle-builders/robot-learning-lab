@@ -180,31 +180,6 @@ parts:
   make_buy: make
   quantity: 1
   section: Torso
-- match: upper__neck_yaw_case_XM335
-  kind: purchased
-  line: servo:Robotis-XM335
-  name: ROBOTIS XM335 (neck tier)
-  make_buy: buy
-  quantity: 1
-  supplier: ROBOTIS
-  part_number: XM335-T323-T
-  notes: 'Neck yaw and pitch. The manifest has no motor field on these cases; model from the part name. supplier from robot/model/README.md (selected
-    CAD: two ROBOTIS XM335-T323-T) and robot/actuators/parts.csv (robotis-xm335-t323-t).'
-  heat_source: &id003
-    kind: servo_case
-  section: Torso
-- match: upper__neck_pitch_case_XM335
-  kind: purchased
-  line: servo:Robotis-XM335
-  name: ROBOTIS XM335 (neck tier)
-  make_buy: buy
-  quantity: 1
-  supplier: ROBOTIS
-  part_number: XM335-T323-T
-  notes: 'Neck yaw and pitch. The manifest has no motor field on these cases; model from the part name. supplier from robot/model/README.md (selected
-    CAD: two ROBOTIS XM335-T323-T) and robot/actuators/parts.csv (robotis-xm335-t323-t).'
-  heat_source: *id003
-  section: Neck / head
 - match:
   - upper__L_pitch_STS3250_case
   - upper__R_pitch_STS3250_case
@@ -412,16 +387,6 @@ parts:
   heat_source:
     kind: power_board
   section: Torso
-- match:
-  - upper__neck_pitch_front_horn
-  - upper__neck_yaw_front_horn
-  kind: included
-  line: servo-horns-idlers
-  name: Servo horns and idlers (supplied with each servo)
-  make_buy: included
-  quantity: 2
-  notes: Come in the servo box; listed so every CAD part has a line.
-  section: Neck / head
 - match:
   - upper__L_yaw_STS3250_horn
   - upper__R_yaw_STS3250_horn
@@ -658,13 +623,6 @@ parts:
   supplier: unknown
   part_number: unknown
   notes: 'supplier / part number: no source in the repo (unknown).'
-  section: Neck / head
-- match: heatsink_nonpreloaded_guard
-  kind: printed
-  line: print:heatsink_nonpreloaded_guard
-  name: heatsink_nonpreloaded_guard
-  make_buy: make
-  quantity: 1
   section: Neck / head
 - match:
   - compute_FF4_spacer_2
@@ -914,8 +872,7 @@ assembly:
       links:
       - neck_yaw
       - head
-    doc: 'Neck and head, built in place on the torso: neck yaw-to-pitch link, the head carrier with camera, compute and sensors; the head skin
-      and neck collar go on last.'
+    doc: 'Neck and head, built in place on the torso: the core-neck linkage on the two ST3215 in the torso core (neck_core.bom.yaml), then the head unit built on the bench (carrier with camera, compute and sensors) onto the neck head U; the head skin goes on last.'
     after:
     - torso
   - name: right_leg
@@ -1046,18 +1003,6 @@ assembly:
     status: seeded
     derived: 'graph order, fastened distance 2 from what is present (via combined__stage4_rear_imu_adc_carrier); direction: mean screw direction
       of 4 screw(s) joining it to placed parts (ADC_M2x6), head to tip when the part carries the head, else reversed'
-  - id: torso:p034
-    subassembly: torso
-    part: upper__neck_yaw_case_XM335
-    direction:
-    - -0.0
-    - 1.0
-    - -0.0
-    after:
-    - torso:s033
-    status: seeded
-    derived: 'graph order, fastened distance 3 from what is present (via combined__neck_root_cradle); direction: mean screw direction of 4 screw(s)
-      joining it to placed parts (upper__neck_root_M2x6), head to tip when the part carries the head, else reversed'
   - id: torso:p041
     subassembly: torso
     part:
@@ -1152,33 +1097,6 @@ assembly:
     - torso:s051
     status: seeded
     derived: 1 screw(s) whose joined parts are all placed after Power_supervisor_source_board; driver path vs placed parts
-  - id: neck_head:p001
-    subassembly: neck_head
-    part: upper__neck_yaw_front_horn
-    direction:
-    - 0.0
-    - 0.0
-    - -1.0
-    status: seeded
-    derived: 'graph order, fastened distance 1 from what is present (via upper__neck_yaw_case_XM335); direction: toward the centroid of placed
-      neighbours (upper__neck_yaw_case_XM335), snapped to the nearest axis'
-  - id: neck_head:p006
-    subassembly: neck_head
-    part:
-    - upper__neck_pitch_case_XM335
-    - upper__neck_pitch_front_horn
-    direction:
-    - -1.0
-    - 0.0
-    - 0.0
-    after:
-    - neck_head:s003
-    status: designer
-    derived: 'T-sns4zt: the pitch servo goes on with its front horn already on its output (as the servo comes, or fitted on the bench), slid
-      on from the +x side until the horn face meets the yaw-to-pitch link''s arm (x -21); the link has no material on the +x side at the case''s
-      height. Before, the horn went onto the bare link first and its 4 M2x5 (s005) were driven before the servo they
-      fasten into was there (touches_not_yet_assembled: the pitch case); now s005 comes after the servo. The yaw horn screws (s003, driven
-      from above through the link floor) go in before this step: the pitch case closes their driver path 11 mm above the heads.'
   - id: neck_head_bench:p003
     subassembly: neck_head_bench
     part: microphone_6049_v23
@@ -1186,11 +1104,9 @@ assembly:
     - 1.0
     - 0.0
     - 0.0
-    after:
-    - neck_head_bench:s002
     status: designer
     derived: 'T-5bqc3m / T-sns4zt: the mic board goes onto the carrier''s mic wing from the inside (+x), its second mounting hole over the printed
-      locating pin, first on the bench after the carrier is on the cradle, before ROCK4D (neck_head_bench:p005) closes that side and before the
+      locating pin, first on the bench with the carrier free, before ROCK4D (neck_head_bench:p005) closes that side and before the
       fan bridge standoffs (it passed standoff_1 at 28-30 mm when they were in first, 5 mm3); its cable to ROCK4D is plugged once ROCK4D is on.'
   - id: neck_head_bench:s004
     subassembly: neck_head_bench
@@ -1283,7 +1199,7 @@ assembly:
       met it 14.8 mm out, 38 mm3).'
   - id: neck_head_bench:p012
     subassembly: neck_head_bench
-    part: heatsink_nonpreloaded_guard
+    part: [heatsink_nonpreloaded_guard, heatsink_nonpreloaded_guard_steel_sleeves]
     direction:
     - 0.0
     - -1.0
@@ -1343,10 +1259,10 @@ assembly:
     - 1.0
     - 0.0
     after:
-    - neck_head:s008
+    - neck_head:p007
     status: designer
     derived: 'T-sns4zt: the camera onto its 4 printed columns on the carrier front (travels +y) once the head is on the neck, with nothing in
-      front of the face yet; its 4 M2x8 (s033) from the front. After the M2.5 x 12 of the board (neck_head_bench:s006), whose front heads it
+      front of the face yet; its 4 M2x10 (s033) from the front. After the M2.5 x 12 of the board (neck_head_bench:s006), whose front heads it
       covers.'
   - id: neck_head:p036
     subassembly: neck_head
@@ -1606,18 +1522,17 @@ defects:
 - id: old-study-head-electronics
   kind: no_scripted_step
   parts:
-  - original_profile_head_skin_v23
   - fan_lead_guide_r16
   - fan_bridge_standoff_*
-  - heatsink_nonpreloaded_guard
   - '*_sensor_pocket_pad_v19'
   state: STEP and STL exist only in artifacts/cove50-sensor-integration/original-shell-layout-20261026 (pinned input, no producer recorded). No
     commit, private history included, holds the script that wrote them; only robot/electronics-integration/r1-20261026/render.py (commit ebc1c3118)
     reads them.
-  fix: 'Rewrite as one parametric script (robot/body/neck-head/head_electronics.py) from the measured STEPs: standoffs and guard are extrusions
-    (small); fan lead guide small; the head skin is an organic shell: rebuild as a loft / offset of the head profile against the ape look reference
-    (medium). The neck collar is done (robot/body/assembly/neck_collar.py, parametric B-rep).'
-  effort: small for 4 parts, medium for 1
+  fix: 'Rewrite as one parametric script (robot/body/neck-head/head_electronics.py) from the measured STEPs: standoffs are extrusions
+    (small); fan lead guide small. The head skin left this list (T-v7bxz9): robot/body/neck-head/head_unit.py builds its two halves from the
+    one-piece skin this file''s builder generates (build_cute_ape_head_shell, motor-refit''s range notch). The heatsink guard left it too
+    (T-v7bxz9): head_unit.py build_guard makes it a native B-rep on the legacy envelope.'
+  effort: small for 4 parts
 - id: nut-role-body-shell
   kind: other
   parts:
