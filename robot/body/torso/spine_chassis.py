@@ -208,7 +208,7 @@ def tube_solid(cav):
     nx = PITCH_NOTCH
     small = lambda m: ((nx["x"][0] - 2 < abs(m[0]) < nx["x"][1] and nx["y"][0] - 2 < m[1] < nx["y"][1] + 2 and m[2] > nx["z0"] - 0.5)
                        )
-    return _round_piece(tube, *EDGE_R, what="tube", where=lambda m: m[2] > Z_BOTTOM + 0.01, small=small)
+    return _round_piece(tube, *EDGE_R, what="tube", small=small)          # the bottom too: the chassis prints top down (up -z)
 
 
 TRIM_INTO_WALL = 0.5         # a piece ends this far inside the tube wall (1.4): no face of it coincides with the pocket wall
@@ -282,7 +282,7 @@ def neck_pad():
     for x, z in na["sites_xz_mm"]:
         yi = y1 - float(ins["length"])
         holes.append(_cyl((x, yi, z), (x, y1 + 0.5, z), float(ins["ro"])))
-        holes.append(_cyl((x, yi - float(na["tip_bore_depth_mm"]), z), (x, yi + 0.05, z), float(na["tip_bore_dia_mm"]) / 2))
+        holes.append(_cyl((x, yi - PAD_TIP_BORE, z), (x, yi + 0.05, z), float(na["tip_bore_dia_mm"]) / 2))
     return pad, holes, na
 
 
@@ -381,6 +381,8 @@ def back_joint_sites(stage4_sites):
 
 
 # ---------------------------------------------------------------------------------------------- pelvis core posts
+PAD_TIP_BORE = 1.3           # tip bore past each neck anchor insert (neck_anchor.json's 2.0 broke 0.1 through the pad's front;
+                             # the neck's M3 x 8 end inside the 4 mm insert)
 CORE_MOUNTS_FILE = ROOT / "artifacts/robot/body/hip-shell/hip-section/core/mounts.json"
 POST_KEEL = 1.15             # the post's keel is cut flat this many radii below its axis (r sqrt 2 = 1.41 is the full point)
 CORE_POST_EMBED = 1.5        # the post runs this far into the chassis past the first chassis surface on its axis, plus its slant
@@ -463,7 +465,7 @@ def build(stage4_sites, cfg=None, log=print):
     pad, pad_holes, na = neck_pad()
     body = K.unify(K.largest(K.boolean("fuse", tube, pieces + [pad])))
     log(f"chassis fused: faces {len(body.faces())}, valid {body.is_valid}")
-    above_bed = lambda m: m[2] > Z_BOTTOM + 0.01
+    above_bed = lambda m: True                    # no bed edge kept sharp: the chassis prints top down
     body = _round_piece(body, *EDGE_R, what="chassis junctions", where=above_bed)
     rows, post_sleeves, post_cuts, refused = [], [], [], []
     if cfg is not None:                                # each core post fused and its junction rounded on its own
@@ -498,7 +500,7 @@ def build(stage4_sites, cfg=None, log=print):
             cuts.append(_cyl(b_ - 0.05 * d, b_ + 2.0 * d, 1.2))
     body = K.largest(K.boolean("cut", body, cuts))
     keep = [(q["p_in"], q["p_out"], q["od"] / 2 + 0.3) for q in sites]
-    yi = float(na["face_y_mm"]) - float(na["insert"]["length"]) - float(na["tip_bore_depth_mm"])
+    yi = float(na["face_y_mm"]) - float(na["insert"]["length"]) - PAD_TIP_BORE
     keep += [((x, yi - 0.2, z), (x, float(na["face_y_mm"]) + 0.2, z), float(na["insert"]["ro"]) + 0.3) for x, z in na["sites_xz_mm"]]
     for q in rows:                                     # the core posts' sleeve bore, nut pocket and slot
         a_ = np.asarray(q["axis"], float); F = np.asarray(q["face_mm"], float)
