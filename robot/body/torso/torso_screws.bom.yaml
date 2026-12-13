@@ -54,6 +54,15 @@ parts:
   name: combined__stage1_center_torso_spine_chassis
   make_buy: make
   quantity: 1
+  edges:
+    sharp_ok_regions:
+    - centre_mm: [51.24, 41.72, 338.0]
+      radius_mm: 3.5
+      why: 'nut_slot_mouth: the back-up core post''s M3 nut slot where it breaks through the post wall (cut last with the pocket, the nut
+        slides in here; its 4 rims refused rounding at 0.4 and 0.25, T-j4yf5h 2026-12-13)'
+    - centre_mm: [-51.24, 41.72, 338.0]
+      radius_mm: 3.5
+      why: 'nut_slot_mouth: as the R one, mirrored'
   notes: 'By design (T-j4yf5h, report torso-r5): bed -z on the cheek tops, 119.5 mm2 in 2 islands, 8 corners under 100 deg, centre of mass
     3.6 mm inside the contact hull (the only direction with a bed; print with a brim). Support: 6503 mm2 beyond 70 deg; bridges over 40 mm
     of its own are the rail tops (the yaw cases'' seats, 49.1 mm, 10 % of the edge held), the others are the neck''s pockets and pad (z 342.4
@@ -73,7 +82,7 @@ parts:
     material_alternatives:
     - Bambu PETG-CF
     up_source: 'designer 2026-12-13 (T-j4yf5h): the cheek tops (z 388.9) on the bed, the bottom plane (the cradle''s seat) the print''s top,
-      the nut pockets open upward in the print. Four directions with run.py --process up=... (labels updir-chassis-*): -z bed 119.5 mm2 in 2
+      the core posts'' nut slots open sideways. Four directions with run.py --process up=... (labels updir-chassis-*): -z bed 119.5 mm2 in 2
       islands, centre of mass 3.3 mm inside the contact hull, 6367 mm2 beyond 70 deg (264 on mating faces), widest bridge 69 mm (the neck cap
       pocket); +z 0.8 mm2 on two core post tips, centre of mass 46 mm outside, 6422 mm2 (871 on mating faces), a 181 mm bridge; +y / -y no bed
       contact, 5991 / 10282 mm2 (501 / 4454 on mating faces). Every direction needs support: the part is a tube with saddles, cheeks and posts
@@ -872,7 +881,7 @@ config:
   CORE_NUT_CLEAR:
     value: 0.2
     unit: mm
-    doc: nut pocket over the ISO 4032 M3 nut, across flats and height (as the hip pieces' MOUNT_NUT_CLEAR); the pocket is open upward
+    doc: nut pocket over the ISO 4032 M3 nut, across flats and height (as the hip pieces' MOUNT_NUT_CLEAR); the pocket opens sideways (outboard; the back-up posts' inboard), its flats first
   CORE_SCREW_BORE:
     value: 3.3
     unit: mm dia

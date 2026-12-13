@@ -80,7 +80,8 @@ BACK_LOW_CORNER = dict(x=(57.0, 64.0), y=(29.0 + DORSAL_BACK, 40.0 + DORSAL_BACK
                                                                 # (and to 38.5 at x 62, z 284: 0.06 mm with the back at 39.5)   # the tube's top raised over the outer back corners: the back-up
                                                                 # core posts (top 342.5) stay round inside it (a post trimmed flat
                                                                 # under the cap made a junction corner OCC would not round)
-PITCH_NOTCH = dict(x=(48.0, 62.0), y=(9.0, 20.3), z0=339.8)   # the case's bottom (x >= 48.9, y <= 19.3 at z 342) reaches 0.5 into the cap
+PITCH_NOTCH = dict(x=(48.4, 62.0), y=(9.0, 20.3), z0=Z_CAP - 2.6)   # the case's bottom (x >= 48.92, y <= 19.3, flat at 341.89) reaches into the cap
+                             # (x 48.0 left a 0.33 mm2 junction face that no STEP reader could mesh)
 PITCH_CASE_CLEAR = dict(x=(44.5, 81.0), y=(-3.9, 21.9), z=(339.5, 388.0))      # case bounds grown 0.5 (inboard 0.3, the cheek's face 44.4);
                                                                               # through the cap (a 0.4 mm cap would be left over cell 05)
 YAW_RAIL_HOLES = ((30.0, -8.25), (30.0, 12.25))       # ST3215.case+y.3 / .4 in the body frame (fastening/interfaces.instances)
@@ -94,8 +95,8 @@ CHEEK_CORNER_R = 3.0
 CHEEK_CAP = dict(y=(-6.5, 22.2), drop=4.4)   # the cheek's top (the chassis' bed, up -z) ends in half cones (45 deg, about vertical axes):
                              # its bed face ends in half circles (square ends gave 4 corners of 89.5 deg a cheek), the ends follow the
                              # core halves' dome down (389.06 over y 22.2: 0.16 clear; 388.85 at y 25), the top-back sleeve's anvil stays on
-CHEEK_EDGE_R = (0.75, 1.0, 0.4)   # the cheek's rounds (convex, concave), and its top zone's (over the cap's drop): 0.75 there left the top
-                             # sleeves' anvil (r 5 to z 389.75) less face; 0.4 on the whole cheek refused its junction with the deck
+CHEEK_EDGE_R = (0.75, 1.0)   # the cheek's rounds (convex, concave); 0.4 over its top zone left a 0.33 mm2 junction face elsewhere on the
+                             # chassis that no STEP reader could mesh (the checks could not read the part, 2026-12-13)
 PITCH_HOLES = ((-1.25, 360.3), (19.25, 360.3), (-1.25, 384.75), (19.25, 384.75))   # (y, z) of the STS3250 case-y holes
 # ---------------------------------------------------------------------------------------------- sleeves (shop sizes, M-stwfam)
 M2_SLEEVE = (3.5, 2.1)       # outer, inner (robot/body/checks/data/shop_sleeves.json, eBay 356750362408)
@@ -303,8 +304,7 @@ def cheek_r(cav):
     pc = _box(PITCH_CASE_CLEAR["x"][0], PITCH_CASE_CLEAR["x"][1], PITCH_CASE_CLEAR["y"][0], PITCH_CASE_CLEAR["y"][1], *PITCH_CASE_CLEAR["z"])
     # the deck's pocket over the yaw case's raised top: the cheek stood on the deck's underside there, 1 mm into the case (7.9 mm3)
     pl = _box(PLATEAU["x"][0], PLATEAU["x"][1], PLATEAU["y"][0], PLATEAU["y"][1], DECK_Z[0] - 0.5, PLATEAU["z1"])
-    top_zone = lambda m: m[2] > CHEEK_Z_TOP - CHEEK_CAP["drop"] - 1.0
-    return _trim(_round_piece(s, CHEEK_EDGE_R[0], CHEEK_EDGE_R[1], "cheek", small=top_zone, r_small=CHEEK_EDGE_R[2]), cav, [pc, pl])
+    return _trim(_round_piece(s, *CHEEK_EDGE_R, "cheek"), cav, [pc, pl])
 
 
 
@@ -491,7 +491,8 @@ def core_posts(body, cfg, cav=None):
         side = 1.0 if float(R[:, 1] @ np.array([np.sign(F[0]) or 1.0, 0.0, 0.0])) >= 0 else -1.0
         if s["name"].endswith(POST_SLOT_INBOARD):        # here outboard broke out at the chassis' back corner (a 0.05 mm wall)
             side = -side
-        slot = bd.Pos(0, side * (r + 1.0), z0 + hgt / 2) * bd.Box(w, 2 * r + 2.0, hgt)
+        L_s = r + 1.5                                    # just through the post's wall (2 r + 2 ran on into the chassis beside the
+        slot = bd.Pos(0, side * L_s / 2, z0 + hgt / 2) * bd.Box(w, L_s, hgt)   # back-up post: sharp rims outside the post)
         tip = float(s["screw_length_mm"]) - (np.array(s["face_mm"]) - np.array(s["head_top_mm"])) @ a
         sl_bore = bd.Pos(0, 0, (z0 - 1.0) / 2) * bd.Cylinder(ro_, z0 + 1.0)
         L_b = tip + float(cfg["CORE_TIP_MARGIN"]) - z0
@@ -563,7 +564,6 @@ def build(stage4_sites, cfg=None, log=print):
     body, why = _round_bottom(body)
     if why:
         refused.append(f"bottom outline: {why}"); log(f"bottom outline refused: {why}")
-    body = _healed(body, log)
     keep = [(q["p_in"], q["p_out"], q["od"] / 2 + 0.3) for q in sites]
     yi = float(na["face_y_mm"]) - float(na["insert"]["length"]) - PAD_TIP_BORE
     keep += [((x, yi - 0.2, z), (x, float(na["face_y_mm"]) + 0.2, z), float(na["insert"]["ro"]) + 0.3) for x, z in na["sites_xz_mm"]]
@@ -608,19 +608,6 @@ def _round_bottom(body):
         except Exception as exc:  # noqa: BLE001
             why.append(f"{how}: {str(exc)[:60]}")
     return body, "; ".join(why)
-
-
-def _healed(body, log=print):
-    """The solid after ShapeFix when that stays valid: a 0.33 mm2 B-spline face of a junction round (by the shoulder pitch notch) had no
-    triangulation at 0.03-0.1 mm, so the checks could not mesh the chassis' STEP (2026-12-13); ShapeFix leaves it meshable."""
-    from build123d import Solid
-    from OCP.ShapeFix import ShapeFix_Shape
-    fx = ShapeFix_Shape(body.wrapped); fx.Perform()
-    out = Solid(fx.Shape())
-    if out.is_valid and abs(out.volume - body.volume) < 1e-3 * body.volume:
-        return out
-    log("ShapeFix of the finished chassis was not valid; kept as built")
-    return body
 
 
 def _fillet(body, items):
