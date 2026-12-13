@@ -576,14 +576,13 @@ parts:
       teardrops toward -x, and the short bottom sleeve bores are round. Nozzle 0.4 (PAHT-CF offers 0.4 / 0.6 / 0.8; owner M-4mac7v): the bottom arm''s sleeves sit
       2.75 mm off the yaw case''s idler-side band (supplier geometry), which leaves 1.19 mm of boss wall on their band side.'
   notes: 'Kit U: the top arm on the case''s horn-side face (2 x ISO 7380-1 M2x6 into ST3215.case+y.3/.4, sleeves 3.5 x 2.1 x 4, bosses
-    on the rim beside the case''s raised band), the bottom arm under its idler-side face (2 x M2x5 into case-y.3/.4, sleeves 3.0 x 2.1 x 2,
-    heads in counterbores inside the arm: put on with the servo on the bench; the arm runs 6.25 mm in front of the front sleeve and on
-    toward -x past the case''s idler-side band (y -4.3 .. 14.3) in a lobe beside each sleeve, and behind the rear sleeve as a tongue
-    (x 28.3 .. bar) 5.5 mm past its axis into a pocket the neck builder cuts in the chassis pad''s front face (3.25 deep, STATIC round it,
-    plan corners r 1; T-ehaxks round 3, owner M-rkg4sj / M-4gpfka: the pad face 2.25 mm behind the axis left 71.1 % press support and a
-    0.61 mm boss wall; the pad''s x 31.5 insert moved up to z 354.3 over the pocket, neck_anchor.json). The 10 mm press spacer has 91.9 %
-    support at both bottom sleeves. Each press-tip pocket is round on the bar''s side and runs out toward -x as a 9.7 mm slot (under the
-    tongue a stadium of the pocket''s radius)), the top arm''s bosses
+    on the rim beside the case''s raised band), the bottom arm under its idler-side face (1 x M2x5 into case-y.4, sleeve 3.0 x 2.1 x 2,
+    head in a counterbore inside the arm: put on with the servo on the bench; the arm runs 6.25 mm in front of the sleeve and on toward -x
+    past the case''s idler-side band (y -4.3 .. 14.3) in a lobe beside each of the case''s bottom holes; the 10 mm press spacer has 91.9 %
+    support. Its press-tip pocket is round on the bar''s side and runs out toward -x as a 9.7 mm slot). The rear bottom hole (case-y.3)
+    stays empty (T-ehaxks round 3, owner M-rkg4sj): the chassis pad 2.25 mm behind it left its sleeve 71.1 % press support and a 0.61 mm
+    boss wall, and a tongue of the arm into a pocket of the pad (the round-3 plan, M-4gpfka) cannot pass the pad as the unit goes down
+    into the torso (40.4 mm3 from 10.4 mm, torso:neck-yaw-servo); with 2 + 1 case screws the mount''s FEM reads 5.88 against 5.54 with 2 + 2, the top arm''s bosses
     stadiums running 1 mm on toward -x (two lines over their sleeves'' teardrop roofs), the bar at the case''s +x end (0.2 mm inside the right
     shoulder STS3250''s screw heads), the rear flange on the chassis pad (2 x ISO 7380-1 M3x8 from behind into the pad''s brass inserts,
     sleeves 4.5 x 3.1 x 3). The holes beside the output (case+-y.1/.2) stay free: the post''s hub and the idler turn there. Rounded by
@@ -592,7 +591,7 @@ parts:
     2D) extruded along z into the bar''s face, its front 1.25 inside the L''s; each union rounds only its seam, the bed (+x face) and the
     deck face keep their edges.'
   fem:
-    _doc: 'Support: the 2 anchor screws in the pad; load: the yaw case''s 4 screw holes (rigid case). The yaw servo at the 40 % limit and the
+    _doc: 'Support: the 2 anchor screws in the pad; load: the yaw case''s 3 screw holes (rigid case). The yaw servo at the 40 % limit and the
       head at 3 g through the yaw output.'
     mesh_h_mm: 1.0
     bonded:
@@ -637,7 +636,7 @@ parts:
     notes: 'top arm, one per case screw'
   - line: sleeve:3x2.1x2
     name: 304 steel compression sleeve 3 x 2.1 x 2 mm (outer x inner x length)
-    quantity: 2
+    quantity: 1
     make_buy: buy
     spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 3.0, inner_dia_mm: 2.1, length_mm: 2.0}
     supplier: eBay.de (listing 356750362408)
@@ -813,7 +812,7 @@ parts:
   line: hw:M2-x-5-ISO-7380-1
   name: M2 x 5 ISO 7380-1
   make_buy: buy
-  quantity: 2
+  quantity: 1
   spec: {kind: screw, thread: M2, family: M, length_mm: 5.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 5 ISO 7380-1}
   supplier: unknown
   part_number: M2 x 5 ISO 7380-1
@@ -857,7 +856,7 @@ parts:
 assembly:
   subassemblies:
   - name: neck_yaw_bench
-    doc: 'Yaw servo unit on the bench (T-v7bxz9): the yaw mount with its pressed sleeves, the yaw ST3215 slid in, its 4 case screws; the unit
+    doc: 'Yaw servo unit on the bench (T-v7bxz9): the yaw mount with its pressed sleeves, the yaw ST3215 slid in, its 3 case screws; the unit
       then goes into the torso (torso:neck-yaw-servo).'
     base: [neck_yaw_mount, neck_yaw_mount_steel_sleeves]
   - name: neck_pitch_bench
@@ -935,11 +934,11 @@ assembly:
       the case''s raised top band passing between the top arm''s bosses.'
   - id: neck_yaw_bench:case-screws
     subassembly: neck_yaw_bench
-    screw: [neck_yaw_mount_case_top_M2x6_0, neck_yaw_mount_case_top_M2x6_1, neck_yaw_mount_case_bottom_M2x5_0, neck_yaw_mount_case_bottom_M2x5_1]
+    screw: [neck_yaw_mount_case_top_M2x6_0, neck_yaw_mount_case_top_M2x6_1, neck_yaw_mount_case_bottom_M2x5_0]
     direction: screw axis
     after: [neck_yaw_bench:servo]
     status: designer
-    derived: 'designer 2026-12-10 (T-v7bxz9): the top arm''s 2 M2x6 from above and the bottom arm''s 2 M2x5 from below (1.3 mm hex).'
+    derived: 'designer 2026-12-10 (T-v7bxz9): the top arm''s 2 M2x6 from above and the bottom arm''s M2x5 from below (1.3 mm hex; the rear bottom hole stays empty, T-ehaxks round 3).'
   - id: neck_pitch_bench:servo
     subassembly: neck_pitch_bench
     part: [neck_pitch_ST3215_case, neck_pitch_ST3215_horn, neck_pitch_ST3215_idler]
@@ -958,12 +957,12 @@ assembly:
   - id: torso:neck-yaw-servo
     subassembly: torso
     part: [neck_yaw_ST3215_case, neck_yaw_ST3215_horn, neck_yaw_ST3215_idler, neck_yaw_mount, neck_yaw_mount_steel_sleeves]
-    with: [neck_yaw_mount_case_top_M2x6_0, neck_yaw_mount_case_top_M2x6_1, neck_yaw_mount_case_bottom_M2x5_0, neck_yaw_mount_case_bottom_M2x5_1]
+    with: [neck_yaw_mount_case_top_M2x6_0, neck_yaw_mount_case_top_M2x6_1, neck_yaw_mount_case_bottom_M2x5_0]
     direction: [0.0, 0.0, -1.0]
     after: [torso:s033, torso:p056, neck_yaw_bench:case-screws]
     status: designer
     derived: 'designer 2026-12-09 (T-v7bxz9): on the bench the sleeves are pressed into the yaw mount, the yaw ST3215 goes into it (its
-      output on the neck axis, the case along +x) and the 4 case screws go in (the bottom arm''s 2 M2x5 from below, heads in the arm''s
+      output on the neck axis, the case along +x) and the 3 case screws go in (the bottom arm''s M2x5 from below, heads in the arm''s
       counterbores; the top arm''s 2 M2x6 from above). The unit then goes down into the chassis pocket, the flange sliding down the pad''s
       rear face. Fit both upper-core battery fins first while their vertical insertion paths are clear.'
   - id: torso:neck-yaw-anchor

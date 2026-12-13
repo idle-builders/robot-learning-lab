@@ -243,7 +243,10 @@ def geometry(sm):
         yaw_case_box=case_y.bounds.tolist(), pitch_case_box=case_p.bounds.tolist(),
         yaw_top_band_z=float(case_y.bounds[1][2]), yaw_idler_z=(float(idler_y.bounds[0][2]), float(idler_y.bounds[1][2])),
         yaw_top_holes=["yaw:ST3215.case+y.3", "yaw:ST3215.case+y.4"],
-        yaw_bottom_holes=["yaw:ST3215.case-y.3", "yaw:ST3215.case-y.4"],
+        # the case's rear bottom hole (case-y.3, y 15.25) stays empty (T-ehaxks round 3): the chassis pad 2.25 mm behind it left its sleeve
+        # 71 % press support and a 0.61 mm boss wall, and an arm tongue into a pad pocket cannot pass the pad as the unit goes down into the
+        # torso; 2 top + 1 bottom screw read the mount's FEM 5.88 against 5.54 with 4
+        yaw_bottom_holes=["yaw:ST3215.case-y.4"],
         pitch_horn_holes=["pitch:ST3215.case+y.3", "pitch:ST3215.case+y.4"],
         pitch_idler_hole="pitch:ST3215.case-y.3",
     )

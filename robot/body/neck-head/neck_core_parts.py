@@ -220,12 +220,6 @@ YAW_BOSS_RISE = 1.0        # the top arm's bosses run 1 mm on toward -x (the pri
                            # roofs (1.11 as circles)
 YAW_BAND_Y = (-4.0, 14.0)  # the yaw case's idler-side band (its underside 348.7, x < 29.6) between the bottom holes' rows (y -5.25 / 15.25)
 YAW_LOBE_X0 = 27.2         # the bottom arm's lobes beside the band reach x 27.2 (the sleeves' counter discs to x 27.6, round 0.4)
-YAW_REAR_X0 = 28.3         # the bottom arm's rear tongue from here to the bar runs into a pocket in the chassis pad's front face (owner
-YAW_REAR_PAST = 5.5        # M-rkg4sj, M-4gpfka): its end this far behind the rear sleeve's axis, so the sleeve's 10 mm press counter disc
-                           # lies on the arm (the pad's front face 2.25 behind the axis left 71 % support and a 0.75 wall); the pocket
-                           # (STATIC round the tongue, plan corners YAW_POCKET_R) starts 1.5 clear of the x 24.5 insert, and the x 31.5
-                           # insert moved up over it (neck_anchor.json)
-YAW_POCKET_R = 1.0         # plan corner round of the pad pocket
 YAW_LOBE_R_IN = 0.3        # their concave corners (2D), clear of the band by STATIC (0.5 left the front boss wall 1.16)
 YAW_TOP_FRONT = 7.5        # the top arm's (and the bar's) front this far in front of its front screw: the sleeve's press counter face (a
                            # 10 mm disc on the boss's foot and the arm's underside) stays on the arm, and the bottom arm's front (YAW_BOT_FRONT)
@@ -590,10 +584,9 @@ def sleeve_on(hole, stack, part, od=None):
 
 # ---------------------------------------------------------------------------------------------- the parts
 class Part:
-    def __init__(self, name, solid, link, kind, sleeves=(), screws=(), envelope=(), notes="", nuts=(), pockets=()):
+    def __init__(self, name, solid, link, kind, sleeves=(), screws=(), envelope=(), notes="", nuts=()):
         self.name, self.solid, self.link, self.kind = name, solid, link, kind
         self.sleeves, self.screws, self.envelope, self.notes = list(sleeves), list(screws), list(envelope), notes
-        self.pockets = list(pockets)    # solids cut out of the spine chassis besides the envelope boxes (shaped pockets)
         self.nuts = list(nuts)          # (name, centre, axis, across flats, thickness, flat normal) of ISO 4032 nuts
 
 
@@ -1139,10 +1132,9 @@ def yaw_mount(geo):
     ys = sorted(float(np.asarray(q["opening"])[1]) for q in geo["holes"]["yaw"] if q["hole_id"] in geo["yaw_bottom_holes"])
     yb0 = ys[0] - YAW_BOT_FRONT
     by0, by1 = YAW_BAND_Y[0] - STATIC - YAW_LOBE_R_IN, YAW_BAND_Y[1] + STATIC + YAW_LOBE_R_IN
-    y_rear = ys[-1] + YAW_REAR_PAST                         # the rear tongue's end, in the pad's pocket
     plan = union2d(rect(YAW_BOT_X0, xb0 + 0.5, yb0, bot_y1), rect(YAW_LOBE_X0, YAW_BOT_X0 + 1.0, by1, bot_y1),
-                   rect(YAW_LOBE_X0, YAW_BOT_X0 + 1.0, yb0, by0), rect(YAW_REAR_X0, xb0 + 0.5, bot_y1 - 1.0, y_rear))
-    plan = K.fillet_2d(plan, 1.0, r_inner=YAW_LOBE_R_IN, skip_xy=[(xb0 + 0.5, yb0), (xb0 + 0.5, y_rear)])
+                   rect(YAW_LOBE_X0, YAW_BOT_X0 + 1.0, yb0, by0))
+    plan = K.fillet_2d(plan, 1.0, r_inner=YAW_LOBE_R_IN, skip_xy=[(xb0 + 0.5, yb0), (xb0 + 0.5, bot_y1)])
     bot = prism(plan, 2, YAW_BOT_Z0, bot_face - CLAMP, None, None, None, "yaw mount bottom arm")   # (its cap edges round with the rest
                                                                     # after the cuts: rounded first, their seam with the bar would not round)
     body = fuse_round(body, bot, "yaw mount bottom arm", keep=keep)
@@ -1152,9 +1144,6 @@ def yaw_mount(geo):
            grown((YAW_LOBE_X0, yb0, YAW_BOT_Z0), (YAW_BOT_X0, by0, bot_face - CLAMP)),
            grown((xb0, top_y0, YAW_BOT_Z0), (xb1, y_f0, YAW_TOP_Z1)),
            grown((YAW_FLANGE_X0, y_f0, YAW_BOT_Z0), (xb1, y_f1, fl_z1), keep_y0=PAD_FACE_Y + 0.02)]
-    # the chassis pad's pocket round the rear tongue: STATIC each way, plan corners rounded, out of the pad's +x end beside the bar
-    pocket = ext_z(K.fillet_2d(rect(YAW_REAR_X0 - STATIC, xb0 + 0.5, bot_y1 - 1.0, y_rear + STATIC), YAW_POCKET_R),
-                   YAW_BOT_Z0 - STATIC, bot_face - CLAMP + STATIC)
     pads_t, cuts_t, sl_t, sc_t = _case_pads(geo, "yaw", geo["yaw_top_holes"], top_z0, 1, "neck_yaw_mount", up,
                                             lambda h: _along(YAW_TOP_Z1, np.asarray(h["opening"]) + np.asarray(h["axis_out"]) * h["seat_mm"], np.asarray(h["axis_out"], float)),
                                             group="case_top", rise=YAW_BOSS_RISE)
@@ -1172,11 +1161,8 @@ def yaw_mount(geo):
     # bar's front; a slot on through the bar's foot left micro-edges at its bed face)
     for _, b_, _, _ in sl_b:
         e = np.asarray(b_, float)
-        if e[1] + YAW_SLOT_HALF > bot_y1:   # under the rear tongue: a stadium of the pocket's radius (the 4.85 slot's step to the
-            f = hull2((e[0], e[1]), PRESS_TIP_R, (YAW_LOBE_X0 - 2.0, e[1]), PRESS_TIP_R)   # circle left a 0.07 mm2 sliver in the tongue)
-        else:
-            f = union2d(circle(e[0], e[1], PRESS_TIP_R), rect(YAW_LOBE_X0 - 2.0, e[0], e[1] - YAW_SLOT_HALF, e[1] + YAW_SLOT_HALF))
-        cuts_b.append(ext_z(f, e[2] - 8.0, e[2]))
+        cuts_b.append(ext_z(union2d(circle(e[0], e[1], PRESS_TIP_R), rect(YAW_LOBE_X0 - 2.0, e[0], e[1] - YAW_SLOT_HALF, e[1] + YAW_SLOT_HALF)),
+                            e[2] - 8.0, e[2]))
     sol = cut(body, *cuts_t, *cuts_b, *ca)
     ends_b = [(np.asarray(b_, float), np.asarray(a_, float)) for a_, b_, _, _ in sl_b]     # the bottom sleeves' head ends (pocket floors)
 
@@ -1189,8 +1175,7 @@ def yaw_mount(geo):
         return abs(p[2] - (bot_face - CLAMP)) < 0.05 and y_case[0] < p[1] < y_case[1] and p[0] < xb0   # boss walls by the band to 1.16)
     sol = finish(sol, "neck_yaw_mount", sl_t + sl_b + sa, up, -xb1, keep=lambda p: on_bed(p) or land(p) or clamp_face(p))
     return Part("neck_yaw_mount", sol, "torso", "static", sl_t + sl_b + sa, sc_t + sc_b + sca, env,
-                notes="U: top arm on the case's horn-side face, bottom arm under its idler-side face (its rear tongue in a pocket of the "
-                      "chassis pad), bar at the +x end, flange on the pad", pockets=[pocket])
+                notes="U: top arm on the case's horn-side face, bottom arm under its idler-side face, bar at the +x end, flange on the pad")
 
 
 # ---------------------------------------------------------------------------------------------- the chassis pocket
@@ -1204,15 +1189,14 @@ def grown(lo, hi, g=STATIC, keep_y0=None):
 
 
 def chassis_cutters(geo, mounts):
-    """Solids cut out of the spine chassis: each servo case's box grown STATIC, each mount's construction boxes grown STATIC and its
-    shaped pockets (the yaw mount's rear tongue in the pad), a cylinder RUN round the yaw idler disc."""
+    """Solids cut out of the spine chassis: each servo case's box grown STATIC, each mount's construction boxes grown STATIC, a
+    cylinder RUN round the yaw idler disc."""
     cut = []
     for lo, hi in (geo["yaw_case_box"], geo["pitch_case_box"]):
         cut.append(box(lo[0] - STATIC, hi[0] + STATIC, lo[1] - STATIC, hi[1] + STATIC, lo[2] - STATIC, hi[2] + STATIC))
     for m in mounts:
         for lo, hi in m.envelope:
             cut.append(box(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]))
-        cut += m.pockets
         for sc in m.screws:                                   # head + driver path out of the screw's head side: 6 mm
             a = np.asarray(sc["axis_out"], float); o = np.asarray(sc["opening"], float) + a * sc["stack_mm"]
             cut.append(K.cyl(o, o + a * 6.0, sc["head_dia_mm"] / 2 + STATIC))
