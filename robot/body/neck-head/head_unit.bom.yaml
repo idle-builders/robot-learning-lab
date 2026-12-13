@@ -149,8 +149,8 @@ parts:
       label: M2 x 3 brass heat-set insert, OD 3.6
     supplier: unknown
     part_number: unknown
-    notes: '8 camera posts (pushed from the plate rear face up to the column ledge) + 1 mic post (pushed from the wing boss end up to the
-      floor) + 4 head skin lugs (pushed into each lug''s end face, flush; T-v7bxz9, owner M-z2kpw7), set on the bench before the carrier goes
+    notes: '8 camera posts (pushed from the plate rear face up to the column ledge) + 1 mic post (melted in from the wing face the board rests on,
+      flush with it, before the board goes on: the M2x6 fills its whole 3.0 thread, T-ehaxks round 3) + 4 head skin lugs (pushed into each lug''s end face, flush; T-v7bxz9, owner M-z2kpw7), set on the bench before the carrier goes
       on the neck (T-5bqc3m). Catalogue class CNC Kitchen / Ruthex M2 x 3: knurl OD 3.6 mm,
       recommended hole 3.2 mm, which the carrier has (head_carrier_posts.json); the STEP models each insert as a tube of the 3.2 mm hole with the
       M2 minor diameter as bore. Assumption: no supplier data in the repo (hole size from the manufacturers'' published tables); supplier /

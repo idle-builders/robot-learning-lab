@@ -889,10 +889,10 @@ def build_carrier():
     if w is None:
         raise RuntimeError("mic wing: cap rounds failed")
     sol = _fuse_round(sol, w, "mic wing")
-    # the boss on the wing's skin side: a horizontal teardrop (its underside 45 deg toward the bed, -y) from inside the wing to the insert's
-    # end, its end face (the insert's press face) rounded at its rim
+    # the boss on the wing's skin side: a horizontal teardrop (its underside 45 deg toward the bed, -y) from inside the wing past the insert's
+    # end and the screw's tip (head_holes.boss_ends), its end face rounded at its rim
     c_mic = np.asarray(gm["centres"][0], float)
-    boss_end = float(gm["sleeve_starts"][0]) + float(gm["sleeve_lens"][0])
+    boss_end = float(gm["boss_ends"][0])
     ro = float(gm["boss"]["ro"])
     td = K.teardrop(float(c_mic[1]), float(c_mic[2]), ro, up=(-1.0, 0.0), top=ro * 1.01, tip_r=1.0)
     boss = _round_caps(C.extrude_xy_to_x(td, xt - BURY, boss_end), 0, [boss_end], R_EDGE, "mic boss")
@@ -950,8 +950,13 @@ def build_carrier():
         cuts.append(NCP.bore(c, c + (L - 1.0) * n, float(sk["sleeve_ro"]), up, over=1.0))     # from 1.0 outside to the insert's end
         cuts.append(K.cyl(c + (L - 0.01) * n, c + (L + LUG_TIP) * n, B.SKIN_TIP_BORE / 2))
     c_ins = np.array([float(gm["sleeve_starts"][0]), c_mic[1], c_mic[2]])
-    cuts.append(NCP.bore(c_ins + (1.0, 0.0, 0.0), (boss_end, c_mic[1], c_mic[2]), float(gm["sleeve_ro"]), up, over=1.0))
-    cuts.append(K.cyl((xf - 1.0, c_mic[1], c_mic[2]), (c_ins[0] + 0.01, c_mic[1], c_mic[2]), float(gm["wing"]["bore_dia"]) / 2.0))
+    L_mic = float(gm["sleeve_lens"][0])
+    if gm.get("at_wing_face"):          # the insert flush in the wing face (melted in from there), the screw's tip bore on through the boss
+        cuts.append(NCP.bore(c_ins, c_ins + (L_mic - 1.0, 0.0, 0.0), float(gm["sleeve_ro"]), up, over=1.0))
+        cuts.append(K.cyl(c_ins + (L_mic - 0.01, 0.0, 0.0), (boss_end + 1.0, c_mic[1], c_mic[2]), float(gm["wing"]["bore_dia"]) / 2.0))
+    else:                               # pushed from the boss end up to a floor; the screw's clearance bore through the floor
+        cuts.append(NCP.bore(c_ins + (1.0, 0.0, 0.0), (boss_end, c_mic[1], c_mic[2]), float(gm["sleeve_ro"]), up, over=1.0))
+        cuts.append(K.cyl((xf - 1.0, c_mic[1], c_mic[2]), (c_ins[0] + 0.01, c_mic[1], c_mic[2]), float(gm["wing"]["bore_dia"]) / 2.0))
     port = gm["port"]
     pr = float(port["dia"]) / 2.0
     cuts.append(K.revolved((xt, float(port["y"]), float(port["z"])), (-1.0, 0.0, 0.0),

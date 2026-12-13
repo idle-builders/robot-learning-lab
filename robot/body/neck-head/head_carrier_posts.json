@@ -178,7 +178,9 @@
     "thread": "M2",
     "length": 3.0,
     "engagement_x_d": 1.0,
-    "engagement_target_mm": 2.5
+    "engagement_target_mm": 2.5,
+    "at_wing_face": true,
+    "_at_wing_face_doc": "T-ehaxks round 3: the insert's front end flush with the wing face the board rests on, melted in from that face before the board goes on, so the M2x6 fills its whole 3.0 thread (behind a 1.3 floor it filled 2.5; a full fill there thinned the floor to 0.87 mm, one 0.6 nozzle line). engagement_target_mm and wing.floor_min_mm apply only without it."
    },
    "clamped": [
     "microphone_6049_v23"

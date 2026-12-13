@@ -1,5 +1,5 @@
 {
- "_doc": "Neck anchor joint: the neck's servo mounts (neck_core_parts.py: neck_pitch_mount's horn-side arm, neck_yaw_mount's rear flange; Idle T-v7bxz9) screwed to a pad on the torso spine chassis (combined__stage1_center_torso_spine_chassis, fused on by robot/body/torso/torso_screws.py build). One source for the torso builder (pad, insert holes, inserts in the stage-1 sleeve part) and the neck builder (the mounts' sleeves and the screws neck_core.py generates). Frame: manifest mm. The pad stands behind the yaw servo's case (y_from_mm, 0.4 off its back face) between the two neck servos and the right shoulder wall; the mounts' rear plates (face_y_mm + 0.1 .. plate_rear_y_mm) lie on its rear face. 4 ISO 7380-1 M3 heads on the plates' rear face (+y, head_side) through a pressed 304 sleeve 4.5 x 3.1 x 3 (pad face to head) into 4 catalogue brass M3 x 4 heat-set inserts pressed into the pad from its rear face, flush; a tip bore of tip_bore_dia_mm runs tip_bore_depth_mm past each insert. Sites: 2 for the pitch mount (x -7, 0), 2 for the yaw mount (x 24.5, 31.5). Until T-v7bxz9 the pad (x -34 .. -13, y 17 .. 25, z 341 .. 351.5) held the XM335 neck root cradle (T-jxshhv); the pitch ST3215 stands there now. legacy_parts: the v21 parts the cradle anchor replaced; legacy_chassis_sleeves_xyz_mm: stage-1 sleeves torso_screws.py drops: the 2 old cradle anchor sleeves (in air, T-jxshhv) and the 4 M2 sleeves of the XM335 neck root's right-cheek mounts (torso/common.py load_bores, x 11.5; no part screws into them since the XM335 neck left, and the two at y 18 stood 1.05 mm inside the yaw ST3215's case).",
+ "_doc": "Neck anchor joint: the neck's servo mounts (neck_core_parts.py: neck_pitch_mount's horn-side arm, neck_yaw_mount's rear flange; Idle T-v7bxz9) screwed to a pad on the torso spine chassis (combined__stage1_center_torso_spine_chassis, fused on by robot/body/torso/torso_screws.py build). One source for the torso builder (pad, insert holes, inserts in the stage-1 sleeve part) and the neck builder (the mounts' sleeves and the screws neck_core.py generates). Frame: manifest mm. The pad stands behind the yaw servo's case (y_from_mm, 0.4 off its back face) between the two neck servos and the right shoulder wall; the mounts' rear plates (face_y_mm + 0.1 .. plate_rear_y_mm) lie on its rear face. 4 ISO 7380-1 M3 heads on the plates' rear face (+y, head_side) through a pressed 304 sleeve 4.5 x 3.1 x 3 (pad face to head) into 4 catalogue brass M3 x 4 heat-set inserts pressed into the pad from its rear face, flush; a tip bore of tip_bore_dia_mm runs tip_bore_depth_mm past each insert. Sites: 2 for the pitch mount (x -7, 0), 2 for the yaw mount (x 24.5, 31.5). The x 31.5 insert sits at z 354.3 (z 352 before, T-ehaxks round 3, owner M-rkg4sj / M-4gpfka): the neck builder cuts a pocket into the pad's front face for the yaw mount's bottom-arm tongue (x 28.0 .. 35, z 347.3 .. 350.9, 1.75 deep), and the insert's hole stays 1.4 above it; the pad's top went from 357 to 358 so 1.7 stay over that insert. Until T-v7bxz9 the pad (x -34 .. -13, y 17 .. 25, z 341 .. 351.5) held the XM335 neck root cradle (T-jxshhv); the pitch ST3215 stands there now. legacy_parts: the v21 parts the cradle anchor replaced; legacy_chassis_sleeves_xyz_mm: stage-1 sleeves torso_screws.py drops: the 2 old cradle anchor sleeves (in air, T-jxshhv) and the 4 M2 sleeves of the XM335 neck root's right-cheek mounts (torso/common.py load_bores, x 11.5; no part screws into them since the XM335 neck left, and the two at y 18 stood 1.05 mm inside the yaw ST3215's case).",
  "sites_xz_mm": [
   [
    -7.0,
@@ -15,7 +15,7 @@
   ],
   [
    31.5,
-   352.0
+   354.3
   ]
  ],
  "face_y_mm": 23.7,
@@ -61,7 +61,7 @@
   "y_from_mm": 17.8,
   "z_mm": [
    341.0,
-   357.0
+   358.0
   ],
   "edge_r_mm": 0.8,
   "root_chamfer_mm": 1.0,
