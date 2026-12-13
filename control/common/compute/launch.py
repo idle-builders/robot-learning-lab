@@ -40,8 +40,12 @@ def call(endpoint, path, payload=None):
     request = urllib.request.Request('https://api.runpod.ai/v2/' + endpoint + '/' + path,
         data=json.dumps(payload).encode() if payload is not None else None,
         headers={'Authorization': 'Bearer ' + get_api_key(), 'Content-Type': 'application/json'})
-    with urllib.request.urlopen(request, timeout=40) as response:
-        return json.load(response)
+    try:
+        with urllib.request.urlopen(request, timeout=40) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as exc:  # keep the provider's reason (e.g. 409 ENDPOINT_PAUSED) in the error
+        exc.msg = f'{exc.msg}: {exc.read().decode(errors="replace")[:500]}'
+        raise
 
 
 def main():

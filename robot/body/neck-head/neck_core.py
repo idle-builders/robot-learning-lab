@@ -209,6 +209,7 @@ def _hole_seat(case_mesh, h):
 
 def geometry(sm):
     """Everything neck_core_parts needs, in world mm at neutral."""
+    import neck_core_parts as NPC
     z_h, Ty, Tp = servo_transforms()
     ax, ay = P["yaw_axis"]
     kin = kinematics()
@@ -236,13 +237,16 @@ def geometry(sm):
         pitch_horn_y=P["pitch_horn_y"], pitch_idler_y=idler_face_y, prong_x=P["prong_x"], prong_x_idler=P["prong_x_idler"],
         pin_x_range=(P["prong_x"] + min(drift), P["prong_x"] + max(drift)),
         pin_x_range_idler=(P["prong_x_idler"] + min(drift_i), P["prong_x_idler"] + max(drift_i)),
-        idler_arm_y=(idler_face_y - 0.1 - 4.2, idler_face_y - 0.1),
+        idler_arm_y=(idler_face_y - 0.1 - NPC.ARM_T_IDLER, idler_face_y - 0.1),
         lifter_z0=P["lifter_z0"], bearing=P["bearing"], ear_y=ay - P["r_h"], crank_y0=ay - P["r_h"],
         pin_z0=lifter_pin_z(0.0), holes=holes,
         yaw_case_box=case_y.bounds.tolist(), pitch_case_box=case_p.bounds.tolist(),
         yaw_top_band_z=float(case_y.bounds[1][2]), yaw_idler_z=(float(idler_y.bounds[0][2]), float(idler_y.bounds[1][2])),
         yaw_top_holes=["yaw:ST3215.case+y.3", "yaw:ST3215.case+y.4"],
-        yaw_bottom_holes=["yaw:ST3215.case-y.3", "yaw:ST3215.case-y.4"],
+        # the case's rear bottom hole (case-y.3, y 15.25) stays empty (T-ehaxks round 3): the chassis pad 2.25 mm behind it left its sleeve
+        # 71 % press support and a 0.61 mm boss wall, and an arm tongue into a pad pocket cannot pass the pad as the unit goes down into the
+        # torso; 2 top + 1 bottom screw give a p99 FEM strength ratio of 5.58 against 5.54 with 4
+        yaw_bottom_holes=["yaw:ST3215.case-y.4"],
         pitch_horn_holes=["pitch:ST3215.case+y.3", "pitch:ST3215.case+y.4"],
         pitch_idler_hole="pitch:ST3215.case-y.3",
     )
@@ -327,8 +331,8 @@ def pins(geo):
              "pressed in the push link's fork cheeks, the lifter's tongue turns on it"),
             ("neck_arm_pin_horn", "neck_pitch_arms", (xp, hy + 0.1 + NPm.ARM_T - 0.5, zo), (xp, hy + 0.1 + NPm.ARM_T - 6.5, zo), 6.0,
              "pressed in the horn arm's tip 0.5 under its face, runs in the collar's horn-side slot"),
-            ("neck_arm_pin_idler", "neck_pitch_arm_idler", (xi, ia[0] + 0.5, zo), (xi, ia[0] + 6.5, zo), 6.0,
-             "pressed in the idler arm's tip 0.5 under its face, runs in the collar's idler-side slot")]
+            ("neck_arm_pin_idler", "neck_pitch_arm_idler", (xi, ia[0] + 1.0, zo), (xi, ia[0] + 7.0, zo), 6.0,
+             "pressed in the idler arm's tip 1.0 under its face, runs in the collar's idler-side slot")]
 
 
 def _cyl_mesh(a, b, r):

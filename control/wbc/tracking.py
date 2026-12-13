@@ -138,6 +138,20 @@ def _scaled_feet_spec(spec_fn, scale):
     return scale_feet(spec_fn(), scale)
 
 
+def _soled_spec(spec_fn, feet_json):
+    """Both feet's collision pieces replaced by a sole variant (feet.py: the long-arm baseline above the sole top, the
+    sole's cells below it)."""
+    import feet
+    return feet.apply(spec_fn(), feet_json)
+
+
+# Per-foot ground contact for the foot evaluations (stage.py --foot-contacts): the net force, the torque about the
+# force-weighted contact centroid and that centroid (mujoco_warp's netforce reduction; the centre of pressure follows
+# from them), with every physics substep's force kept.
+FOOT_SENSOR = 'foot_ground'
+FOOT_BODIES = ('R_foot', 'L_foot')
+
+
 def scale_arms(spec, scale):
     """Stretch both arms' upper-arm (shoulder yaw to elbow) and forearm (elbow to knuckle) segments by `scale` along
     the hanging arm (body z), about each segment's joint: the elbow moves down, meshes stretch. `scale` is one factor
@@ -965,7 +979,8 @@ def native_options(cfg, physics_dt=None):
 
 def env_cfg(motion_file, *, play=False, num_envs=1, reward_widths='g1', peak=False, actuator='c047', dynamics='r3',
             levels=None, stop_weight=None, joint_weight=None, joint_std=.5, knee_weight=None, knee_std=.1, reward_set='v1', command_delay=None, feedback_delay=None, feet_scale=None, arm_scale=None, fist=None, preview_steps=None, reference_lead=None, residual_action=False,
-            anchor_tolerance=None, error_sampling=None, physics_dt=None, terrain=None, slope_references=True):
+            anchor_tolerance=None, error_sampling=None, physics_dt=None, terrain=None, slope_references=True, sole=None,
+            foot_contacts=False, pin_foot_friction=False):
     """stop_weight: weight of the target_beyond_stop penalty; joint_weight: weight of joint_position_tracking
     (std joint_std rad); knee_weight: weight of knee_tracking (std knee_std rad). None leaves the upstream reward set.
     reward_set: 'v1' (fixed widths), 'v2' (REWARD_SET_V2: adaptive widths, joint-velocity and foot tracking) or 'v3'
@@ -977,7 +992,9 @@ def env_cfg(motion_file, *, play=False, num_envs=1, reward_widths='g1', peak=Fal
     terrain: 'parcour' puts each world on a random tile of the obstacle world (parcour.py) with ground-relative reference
     heights and contacts (ErrorAwareMotionCommand terrain mode); None keeps the plane. slope_references: on terrain,
     reference feet, ankles and forearms follow inclined ground (ErrorAwareMotionCommand._slope_adjust; False gives the
-    flat tape as before 2026-11-12).
+    flat tape as before 2026-11-12). sole: a feet.py variant JSON whose sole replaces both feet's ground layer (feet_scale
+    is then not applied: the variant carries the scaled baseline above its sole). foot_contacts: add the per-foot ground
+    contact sensor FOOT_SENSOR. pin_foot_friction: no per-world sole friction draw; the feet keep the R3 value.
     reference_lead:
     control frames the command and rewards lead the reference by (ErrorAwareMotionCommand). preview_steps: control frames ahead of the reference the actor and
     critic also see (reference_preview). error_sampling: share of adaptive starts drawn by per-bin
@@ -1016,7 +1033,9 @@ def env_cfg(motion_file, *, play=False, num_envs=1, reward_widths='g1', peak=Fal
         raise ValueError(f'{actuator} is defined for r4 dynamics only')
     else:
         robot = runtime().robot_cfg(peak=peak, c047=servo and servo['law'])
-    if feet_scale:
+    if sole:
+        robot.spec_fn = partial(_soled_spec, robot.spec_fn, str(sole))
+    elif feet_scale:
         robot.spec_fn = partial(_scaled_feet_spec, robot.spec_fn, tuple(feet_scale))
     if arm_scale:
         robot.spec_fn = partial(_scaled_arms_spec, robot.spec_fn, arm_scale if np.isscalar(arm_scale) else tuple(arm_scale))
@@ -1039,6 +1058,11 @@ def env_cfg(motion_file, *, play=False, num_envs=1, reward_widths='g1', peak=Fal
     if physics_dt and dynamics != 'r4':
         raise ValueError('a coarser physics step is defined for r4 dynamics only')
     native_options(cfg, physics_dt)
+    if foot_contacts:  # history: every physics substep of a control step (landing peaks)
+        cfg.scene.sensors += (ContactSensorCfg(name=FOOT_SENSOR,
+            primary=ContactMatch(mode='body', pattern=rf"^({'|'.join(FOOT_BODIES)})$", entity='robot'),
+            secondary=ContactMatch(mode='body', pattern='terrain'), fields=('found', 'force', 'torque', 'pos'),
+            reduce='netforce', num_slots=1, history_length=cfg.decimation),)
     if terrain == 'parcour':
         import parcour
         cfg.scene.terrain.terrain_type, cfg.scene.terrain.terrain_generator = 'generator', parcour.PARCOUR_TERRAIN
@@ -1103,6 +1127,8 @@ def env_cfg(motion_file, *, play=False, num_envs=1, reward_widths='g1', peak=Fal
     events['base_com'].params['ranges'] = {0: (lo, hi), 1: (lo, hi), 2: (lo, hi)}
     events['foot_friction'].params['asset_cfg'].geom_names = r'^collision_(R|L)_foot_\d+$'
     events['foot_friction'].params['ranges'] = RANGES['foot_friction']['value']
+    if pin_foot_friction:
+        events.pop('foot_friction')
 
     cfg.terminations['anchor_pos'].params['threshold'] = anchor_tolerance or TERMINATION_HEIGHT_M
     cfg.terminations['ee_body_pos'].params['threshold'] = TERMINATION_HEIGHT_M

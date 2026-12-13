@@ -234,17 +234,24 @@ def threaded_posts(manifest: Path | None = None) -> dict:
         stk = SP.stack_along_axis([body.mesh(n) for n in spec["clamped"]], c, -ax, radii=(1.5, 2.0))
         seat = back - float(stk["stack_mm"])                          # the PCB's front face under the head
         face = back + float(wing["face_gap_mm"])                      # the wing face the board rests on
-        # the insert's front end where the screw reaches engagement_target_mm: start = seat + L - point - target, for the smallest standard
-        # length that leaves the floor (wing face to insert) at least floor_min_mm thick
-        L_pick, start = next((L, float(seat + L - st["point_mm"] - sl["engagement_target_mm"])) for L in sorted(std["lengths"])
-                             if seat + L - st["point_mm"] - sl["engagement_target_mm"] - face >= float(wing["floor_min_mm"]) - 1e-6)
+        if sl.get("at_wing_face"):
+            # the insert's front end flush with the wing face the board rests on (melted in from that face before the board goes on):
+            # the smallest standard length whose thread, up to its point, fills the whole insert; its tip runs on in the boss's bore
+            # (T-ehaxks round 3: with a floor in front, the M2x6 filled 2.5 of the insert's 3.0 and a full fill thinned the floor to 0.87)
+            L_pick = next(L for L in sorted(std["lengths"]) if seat + L - st["point_mm"] - face >= float(sl["length"]) - 1e-6)
+            start = float(face)
+        else:
+            # the insert's front end where the screw reaches engagement_target_mm: start = seat + L - point - target, for the smallest
+            # standard length that leaves the floor (wing face to insert) at least floor_min_mm thick
+            L_pick, start = next((L, float(seat + L - st["point_mm"] - sl["engagement_target_mm"])) for L in sorted(std["lengths"])
+                                 if seat + L - st["point_mm"] - sl["engagement_target_mm"] - face >= float(wing["floor_min_mm"]) - 1e-6)
         stack = float(start - seat)
         c[b["axis"]] = start
         pick = SP.choose_length(stack, sl["length"], ref, [float(L_pick)], st["point_mm"])
         pick.update(ref_mm=ref, head_seat=round(float(seat), 3), insert_start=round(start, 3), board_back=round(back, 3), wing_face=round(face, 3),
                     floor_mm=round(start - face, 3))
         rows.append(dict(plan=_plan_dict(spec["screws"][i], "mic", spec, std, r, c, -ax, stack, sl["length"], pick, "brass", f"mic_insert_{i}"),
-                         sleeve_len=sl["length"], start=start, back=back, face=face, seat=seat))
+                         sleeve_len=sl["length"], start=start, back=back, face=face, seat=seat, tip=float(seat + L_pick)))
     out["mic"] = rows
     _CACHE[key] = out
     return out
@@ -265,6 +272,11 @@ def pin_site(manifest: Path | None = None) -> np.ndarray:
 def sleeve_starts(group: str, manifest: Path | None = None) -> list[float]:
     """Coordinate along the post axis of each insert's front end (where the screw enters)."""
     return [float(r["start"]) for r in threaded_posts(manifest)[group]]
+
+
+def boss_ends(group: str, manifest: Path | None = None) -> list[float]:
+    """Coordinate along the post axis where each post's boss ends: past the insert's rear end and the screw's tip (mic)."""
+    return [max(float(r["start"]) + float(r["sleeve_len"]), float(r.get("tip", -1e9))) for r in threaded_posts(manifest)[group]]
 
 
 def _board_points(body, name: str) -> np.ndarray:

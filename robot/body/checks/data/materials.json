@@ -240,6 +240,63 @@
    "0.8": "Bambu ABS @BBL X2D 0.8 nozzle"
   }
  },
+ "Bambu TPU 95A HF": {
+  "density_g_cm3": 1.22,
+  "nozzle_mm_default": 0.4,
+  "nozzle_note": "the data sheet recommends 0.4 / 0.6 / 0.8 mm; Bambu Studio 2.8.2 has X2D system profiles for those three; 0.4 chosen for the foot sole (as the body shells' nozzle)",
+  "source": "Bambu Lab TPU 95A HF Technical Data Sheet V1.0 (manufacturer document, read from the reseller copy https://www.additive-x.com/shop/mpattachments/file/viewonline/id/823/product_id/2584, 2026-12-11; the Bambu wiki refuses automated reads)",
+  "fem_source": "no fem block: the data sheet gives Young's modulus X-Y 9.8 +- 0.7 / Z 7.4 +- 0.6 MPa and tensile X-Y 27.3 +- 0.8 / Z 22.3 +- 0.6 MPa (ISO 527), but a 95A elastomer at large strain is outside the linear FDM model and the 0.35 Poisson ratio the other entries assume; no part of this material has a FEM setup",
+  "print": {
+   "nozzle_temp_C": [
+    220,
+    240
+   ],
+   "bed_temp_C": [
+    30,
+    35
+   ],
+   "chamber_temp_C": [
+    25,
+    45
+   ],
+   "nozzles_mm": [
+    0.4,
+    0.6,
+    0.8
+   ],
+   "max_overhang_deg": 55,
+   "max_bridge_mm": 20,
+   "drying": "blast drying oven 70 C, 8 h (X1 heatbed 80-90 C, 12 h); print and store below 20 % RH (sealed, with desiccant); glue on Cool / Engineering / High Temperature / Textured PEI plate; cooling fan on; printing speed below 200 mm/s",
+   "hdt_C_045_18MPa": [
+    null,
+    null
+   ],
+   "glass_transition_C": null,
+   "melting_C": 183,
+   "vicat_C": null,
+   "water_absorption_pct": 1.08,
+   "bending_XY_Z_MPa": [
+    null,
+    null
+   ]
+  },
+  "impact_charpy_kJ_m2": {
+   "xy": 123.2,
+   "z": 86.3,
+   "note": "ISO 179 as the data sheet states it (its specimen drawing shows a 45 deg notch)"
+  },
+  "elongation_break_pct": [
+   650,
+   480
+  ],
+  "elongation_note": "data sheet: > 650 % X-Y, > 480 % Z (lower bounds)",
+  "shore_hardness": "95A (product name)",
+  "bambu_studio_filament": {
+   "0.4": "Bambu TPU 95A HF @BBL X2D 0.4 nozzle",
+   "0.6": "Bambu TPU 95A HF @BBL X2D",
+   "0.8": "Bambu TPU 95A HF @BBL X2D 0.8 nozzle"
+  }
+ },
  "Aluminium 6061-T6": {
   "density_g_cm3": 2.7,
   "fem": {

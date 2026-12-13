@@ -1112,8 +1112,8 @@ assembly:
     after:
     - neck_head_bench:p003
     status: designer
-    derived: 'T-5bqc3m: one M2 from the board side through the PCB and the wing floor into the heat-set insert pressed into the wing boss on
-      the bench before neck_head_bench:p001; the driver along +x from inside the head, ROCK4D and the heatsink guard not yet on (the guard
+    derived: 'T-5bqc3m: one M2x6 from the board side through the PCB into the M2 x 3 heat-set insert, set flush in the wing face the board rests on
+      (melted in along +x from that face on the bench before neck_head_bench:p001), engaging its whole 3.0 mm; the driver along +x from inside the head, ROCK4D and the heatsink guard not yet on (the guard
       closes the path later).'
   - id: neck_head_bench:p005
     subassembly: neck_head_bench
