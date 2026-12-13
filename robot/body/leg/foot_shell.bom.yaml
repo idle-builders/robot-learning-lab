@@ -423,9 +423,9 @@ study:
     parts no wall under two lines (edge readings apart: toe part 2.9 mm2 under one line, 0.5 of it at the wedge tips where the trim
     meets the opening''s curve, down to 0.01 mm; heel cap 0.5 mm2), the heel cap''s crown one 0.08 mm top layer on wider material;
     sole 0.6 mm2 under one line at its medial edge.'
-  limitations: 'Physics (16 worlds, clockwise 30 deg/s turn in place): falls today / C1 / C2 / C3 = 0 / 13 / 13 / 16, the soles meeting at
-    the medial heel corners; the owner gave the turn to the controller (Idle T-ekfqjr). Sole-to-sole margin p5 today / C1 / C2 / C3 =
-    1.3 / 2.6 / 2.1 / 1.9 mm. The opening''s back corners are not one curve with it (the trimmed strips; the kit''s approved
+  limitations: 'Physics (16 worlds, clockwise 30 deg/s turn in place): falls today / C1 / C2 / C3 = 0 / 12 / 13 / 16 (C1 also once in
+    the turn with arm display), the feet meeting at the medial heel (C3: the lifted heel on the other boot''s medial bulge); the owner
+    gave the turn to the controller (Idle T-ekfqjr). Centre-of-pressure margin p5 today / C1 / C2 / C3 = 1.3 / 2.6 / 2.1 / 1.9 mm. The opening''s back corners are not one curve with it (the trimmed strips; the kit''s approved
     exception, owner 2026-12-12), and each trimmed strip meets the opening''s curve in a wedge tip. The heel screw''s head stands 0.02-0.09 mm proud of the skin. The sole is held by the bond film, whose adhesion on
     TPU is untested. Mesh only (no STEP).'
   statements:
