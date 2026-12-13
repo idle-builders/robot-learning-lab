@@ -957,7 +957,7 @@ config:
   GAP:
     value: 1.5
     unit: mm
-    doc: 'Design clearance of the skin''s inner wall from the parts it covers (COVERED), at every 1-mm station between the edges; the skin was fitted to hold covered parts + GAP + WALL (fit-surface).'
+    doc: 'Static fit allowance used by fit-surface for COVERED parts. The station fit adds GAP + WALL at each 1 mm station between the edges. The built skin follows the leg master and its local reliefs.'
   WALL:
     value: 2.1
     unit: mm
@@ -1048,7 +1048,7 @@ config:
   S4_RELIEF:
     value: {clear: 0.6, z: [150.0, 184.0]}
     unit: 'mm clearance, mm (z band)'
-    doc: 'Designer 2026-12-05: with the leg master''s skin the inner wall met the Stage 4 bracket''s inboard corners at z 176 (0.06 mm3, 0.41 mm offset): the clearance is radial in the fit, the wall normal is not, and the approved inboard top leaves no room to grow the skin there. The shell is relieved by the bracket grown by this clearance in this band, round the post bosses kept (BOSS_R + 1); the wall thins locally, the outer skin is unchanged. 2026-12-13 (knee slim): the band runs down from z 166 to 150, over the bracket''s inboard-back lug at x 30, y 27, z 151-157, which the leg master''s medial slim (leg_shell.MEDIAL_SLIM, 0.1-0.3 mm there) brought 0.13 mm into the wall; nothing else of the bracket comes within the clearance between z 150 and 166.'
+    doc: 'Designer 2026-12-05: with the leg master''s skin the inner wall met the Stage 4 bracket''s inboard corners at z 176 (0.06 mm3, 0.41 mm offset): the clearance is radial in the fit, the wall normal is not, and the approved inboard top leaves no room to grow the skin there. The shell is relieved by the bracket grown by this clearance in this band, round the post bosses kept (BOSS_R + 1); the wall thins locally, the outer skin is unchanged. 2026-12-13 (knee slim): the band runs down from z 166 to 150, over the bracket''s inboard-back lug at x 30, y 27, z 151-157. The medial half-width reduction tapers from 0.79 to 0.10 mm over those heights. Before relief, the lug extended 0.13 mm into the wall.'
   KNEE_SEAM:
     value: true
     unit: flag
