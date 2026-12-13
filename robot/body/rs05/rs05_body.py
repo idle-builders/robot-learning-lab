@@ -37,8 +37,9 @@ where a neighbour on another link turns through them over the declared ranges.
 
 APE0_ELBOW_BEVEL=1 builds the turned-elbow study (T-x4drek, owner 2026-12-11) into artifacts/robot/body/rs05-bevel: the
 elbow RS05 turned 90 deg with its axis down the upper arm (kit/rig.py elbow_turned), driving the elbow through a 1:1
-bevel pair with its hubs turned off (rig.BEVEL), J1 on the upper arm and K1 on the forearm in place of D4 and I1, and
-the elbow and everything below it 4 mm lower (rig.ELBOW_DROP).
+bevel pair with its hubs turned off (rig.BEVEL) in a closed gearbox under the motor (rig.GEARBOX: L1 box and L2 lid on
+the upper arm), J1 (the motor's top only) on the upper arm and K1 (a U round the box) on the forearm in place of D4
+and I1, and the elbow and everything below it 4 mm lower (rig.ELBOW_DROP).
 
 Measurements only; nothing accepts or rejects.
 """
@@ -233,23 +234,28 @@ BELOW_ELBOW = ("forearm", "right_finger", "left_finger")      # the links the tu
 BEVEL_PARTS = []                                              # the gear stage's part names (set by build)
 if ELBOW_BEVEL:
     CONNECTORS["upper_arm"] = ("J1", "R_upper_arm_elbow_bevel", "R_upper_arm",
-                               "J1: plate on the shoulder-yaw horn and the turned elbow drum's back face, medial wall to the "
-                               "elbow-shaft boss")
+                               "J1: plate on the shoulder-yaw horn and the turned elbow drum's back face (the motor's top only)")
     CONNECTORS["forearm"] = ("K1", "R_forearm_elbow_bevel", "R_forearm",
-                             "K1: bearing hub screwed to the elbow bevel gear, a lateral plate and rim into the kept wrist column")
+                             "K1: U round the elbow gearbox, lateral arm on the output hub's spigot, medial arm on the shaft, "
+                             "into the kept wrist column")
+    CONNECTORS["gearbox"] = ("L1", "R_elbow_gearbox", "R_upper_arm",
+                             "L1: closed elbow gearbox on the turned RS05's front ring, round the bevel pair, 688 in its medial wall")
+    CONNECTORS["gearbox_lid"] = ("L2", "R_elbow_gearbox_lid", "R_upper_arm",
+                                 "L2: the gearbox's lateral lid holding the 6704 on the output hub (M3 into heat-set inserts in L1)")
     DRUMS["elbow"] = (rig.elbow_turned, "R_elbow", "R_upper_arm", "R_upper_arm")   # the output turns the pinion, inside the arm
     FOREARM_KEEP_Z -= rig.ELBOW_DROP
-    _gear = ["R_elbow_bevel_pinion", "R_elbow_bevel_gear", "R_elbow_bevel_adapter", "R_elbow_bevel_shaft",
-             "R_elbow_bevel_bearing_0", "R_elbow_bevel_bearing_1"]
+    _gear = ["R_elbow_bevel_hub", "R_elbow_bevel_shaft"]       # the parts of the stage outside the box
     SHELLS["elbow"] = (SHELLS["elbow"][0], (rig.TURNED_X, -3.0),
-                       ["drum:elbow", "R_upper_arm_elbow_bevel", "R_forearm_elbow_bevel"] + _gear, SHOULDER_RAISE, 280.0, None)
+                       ["drum:elbow", "R_upper_arm_elbow_bevel", "R_forearm_elbow_bevel", "R_elbow_gearbox", "R_elbow_gearbox_lid"]
+                       + _gear, SHOULDER_RAISE, 280.0, None)
     del CUTS["R_forearm_elbow_rs05"]
-    CUTS["R_upper_arm_lower_cover"] = ["part:R_upper_arm_elbow_bevel", "sweep:R_forearm_elbow_bevel:R_elbow",
-                                       "sweep:R_elbow_bevel_gear:R_elbow"]
+    CUTS["R_upper_arm_lower_cover"] = ["part:R_upper_arm_elbow_bevel", "part:R_elbow_gearbox", "part:R_elbow_gearbox_lid",
+                                       "sweep:R_forearm_elbow_bevel:R_elbow", "sweep:R_elbow_bevel_hub:R_elbow"]
     for _n in ("R_fore_front_hard_cover", "R_fore_back_hard_cover"):
         CUTS[_n] = ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_bevel",
-                    "invsweep:R_upper_arm_elbow_bevel:R_elbow", "invsweep:R_elbow_bevel_pinion:R_elbow"]
-    CUTS["R_forearm_elbow_bevel"] = ["invsweep:R_upper_arm_elbow_bevel:R_elbow", "invsweep:R_elbow_bevel_pinion:R_elbow"]
+                    "invsweep:R_upper_arm_elbow_bevel:R_elbow", "invsweep:R_elbow_gearbox:R_elbow",
+                    "invsweep:R_elbow_gearbox_lid:R_elbow"]
+    CUTS["R_forearm_elbow_bevel"] = ["invsweep:R_elbow_gearbox:R_elbow", "invsweep:R_elbow_gearbox_lid:R_elbow"]
 
 # torso (F5): what the rebuild trims from the chassis on the right (mirrored on the left), as boxes (lo, hi)
 POST = ((13.6, -3.5, 347.7), (29.9, 21.5, 400.0))       # the old shoulder servo's post on the pad (rig.Torso)

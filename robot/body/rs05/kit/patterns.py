@@ -616,11 +616,11 @@ def pair_I(option):
 
 def pair_J(option):
     """J: shoulder-yaw STS3250 horn to the turned elbow RS05 (rig.elbow_turned: axis vertical, back face up under the
-    horn, output down onto the bevel pinion) and the fixed elbow shaft (T-x4drek). The motor hangs from its back face.
+    horn, output down into the gearbox, pair L). The motor hangs from its back face; nothing of the upper arm reaches down
+    its sides (owner 2026-12-13: "a top attachment only").
 
-      J1  clevis: a 5 mm plate on the yaw horn and the drum's back face (horn screws in counterbores on its underside,
-          the drum's back screws from above), a medial wall down the drum to a boss that holds the 8 mm elbow shaft, and a
-          skirt over the drum's medial half
+      J1  top plate: a 5 mm plate on the yaw horn and the drum's back face (horn screws in counterbores on its underside,
+          the drum's back screws from above)
     """
     Y, D = rig.shoulder_yaw(), rig.elbow_turned()
     B, ez = rig.BEVEL, rig.elbow_z()
@@ -629,58 +629,116 @@ def pair_J(option):
     c_h, o_h = servo_arm(P, Y, "horn", r=14.0, t=tseat)
     P.add(S.disc(c_h, o_h, 14.0, 0.0, B["plate"] + 1.0, e=1.2), k=4.0)
     back_disc(P, D, r=26.0, t=B["plate"])                             # the drum's back face, z 293.4-298.4
-    a0, a1 = sector_of(D, np.array([-1.0, 0, 0]), 100.0)
-    skirt(P, D, a0, a1, D.G["back"] + 1.0, D.G["face"] - 1.5, k=3.0)   # the medial half, back face to output ring
-    xw = rig.TURNED_X - D.G["r"] - GAP - PLATE                        # the medial wall, x 107.1-111.1
-    zb = float(D.ax(D.G["back"])[2])
-    P.add(S.plate([0.0, 0.0, 0.0], [0, 1.0, 0], [0, 0, 1.0], [(-3.0, zb + 0.5 * B["plate"], 22.0), (-3.0, ez, 8.0)],
-                  xw, xw + PLATE, e=1.2), k=4.0)
-    P.add(S.disc([xw, -3.0, ez], [1.0, 0, 0], 8.0, 0.0, 118.0 - xw, e=1.0), k=3.0)    # the shaft boss, x 107.1-118
     P.reliefs.append(S.half(c_h, o_h))                                # nothing above the horn face
     P.reliefs.append(S.disc(D.ax(0), D.a, D.G["r"] + GAP, D.G["back"], D.G["face"] + 0.6, e=0.0))
-    # the turning output, adapter and pinion (r 15.7) below the output face, + RUN
-    P.reliefs.append(S.disc(D.ax(0), D.a, 0.5 * B["da"] + RUN, D.G["face"], D.G["face"] + B["adapter"] + B["E"] - B["toe"] + RUN,
-                            e=0.0))
-    P.cuts.append(S.disc([xw - 1.0, -3.0, ez], [1.0, 0, 0], B["shaft_r"], 0.0, 30.0, e=0.0))   # the shaft's bore
-    fem = dict(support=("shoulder_yaw", None), load=("elbow", None), origin=np.array([rig.TURNED_X, -3.0, ez]), axis=D.a,
-               load_cyl=[dict(p=[xw, -3.0, ez], axis=[1.0, 0, 0], r=B["shaft_r"], t0=0.5, t1=118.0 - xw - 0.5)])
+    fem = dict(support=("shoulder_yaw", None), load=("elbow", None), origin=np.array([rig.TURNED_X, -3.0, ez]), axis=D.a)
     return P, [Y, D], dict(moving=[(Y, "case", ("yaw", Y.ax(0), Y.wd((0, 1, 0)), -70, 70))], static=[D]), \
-        (np.array([100, -34, 205]), np.array([170, 30, 312])), fem
+        (np.array([100, -34, 280]), np.array([170, 30, 312])), fem
 
 
 def pair_K(option):
-    """K: the bevel gear (on the elbow axis, back face lateral at x 152.1) to the forearm's wrist-side column (I's seam,
-    4 mm lower with the turned elbow). The forearm turns on two 688 bearings in its hub on the fixed shaft; the gear's
-    back face carries the torque on 3 x M3 at r 11.5 (T-x4drek).
+    """K: the elbow's output (the gearbox's hub spigot and shaft, rig.GEARBOX) to the forearm's wrist-side column (I's
+    seam, 4 mm lower with the turned elbow). A U round the closed gearbox (owner 2026-12-13): the lateral arm takes the
+    torque from the hub spigot's end (3 x M3 at r 7), the medial arm sits on the shaft's end (1 x M3 into the shaft).
 
-      K1  channel (I1's form, lateral): a hub with the bearing bore, a plate in the slab beside the gear from the hub to
-          under the column, its outline below the elbow axis turned medially as a 2.5 mm rim into the column
+      K1  U: two 4-5 mm side plates (outline: the elbow circle r 24.7 to the column, below the axis, and r 12 round the
+          axis), a 2.5 mm rim behind the box (below and behind the axis only: it turns forward with the elbow, clear of
+          the box's top) and a bar under the box into the column's top section
     """
-    B, ez = rig.BEVEL, rig.elbow_z()
-    xg = rig.TURNED_X + B["E"]                                        # the gear's back face, x 152.1
+    B, G, ez = rig.BEVEL, rig.GEARBOX, rig.elbow_z()
     zs = 196.0 - rig.ELBOW_DROP                                       # the seam to the kept column
+    X = np.array([1.0, 0, 0])
+    ax = np.array([0.0, -3.0, ez])
+    R_rim = G["cav_r"] + G["wall"] + 2.5 + 2.5                        # the rim's outside: the box r 19.7, RUN + 1, rim 2.5
+    outline = S.hull2d([0, 0, 0], [0, 1.0, 0], [0, 0, 1.0], [(-3.0, ez, R_rim), (-0.8, zs + 3.0, 10.5)])
+    below = S.half([0, 0, ez], [0, 0, 1])
     P = Part()
-    P.add(S.disc([xg, -3.0, ez], [1.0, 0, 0], 14.5, 0.0, 11.0, e=1.2), k=3.0)
-    side = S.slab([xg, 0, 0], [1, 0, 0], 0.0, PLATE)
-    outline = S.hull2d([0, 0, 0], [0, 1.0, 0], [0, 0, 1.0], [(-3.0, ez, 19.0), (-0.8, zs + 3.0, 10.5)])
-    P.add(S.inter(outline, side, k=2.0), k=3.0)
-    P.add(S.rbox([139.5, -0.8, zs + 5.0], np.eye(3), [16.5, 10.5, 5.0], e=1.5), k=4.0)      # the column's top section
-    rim = S.inter(S.shell_of(outline, 2.5), S.slab([xg - 22.0, 0, 0], [1, 0, 0], 0.0, 22.0 + PLATE), k=2.0)
-    P.add(S.inter(rim, S.half([0, 0, ez], [0, 0, 1]), k=6.0), k=3.0)  # below the elbow axis only
-    # the gear (static on this part, r 15.7) + GAP, and the bearings' bore with a shoulder; the shaft passes
-    P.reliefs.append(S.disc([rig.TURNED_X, -3.0, ez], [1.0, 0, 0], 0.5 * B["da"] + GAP, B["toe"] - 1.0, B["E"], e=0.0))
-    P.cuts.append(S.disc([xg, -3.0, ez], [1.0, 0, 0], 0.5 * B["bearing"][1], 1.0, 12.0, e=0.0))
-    P.cuts.append(S.disc([xg, -3.0, ez], [1.0, 0, 0], B["shaft_r"] + 1.0, -1.0, 2.0, e=0.0))
+    for x0, x1 in (G["med_arm"], G["lat_arm"]):
+        side = S.slab([x0, 0, 0], X, 0.0, x1 - x0)
+        P.add(S.inter(S.inter(outline, below, k=4.0), side, k=2.0), k=3.0)
+        P.add(S.disc(ax + [x0, 0, 0], X, 12.0, 0.0, x1 - x0, e=1.2), k=6.0)
+    xm0, xl1 = G["med_arm"][0], G["lat_arm"][1]
+    rim = S.inter(S.shell_of(outline, 2.5), S.slab([xm0, 0, 0], X, 0.0, xl1 - xm0), k=2.0)
+    rim = S.inter(S.inter(rim, below, k=4.0), S.half([0, -3.0, 0], [0, -1.0, 0]), k=4.0)   # behind and below the axis
+    P.add(rim, k=3.0)
+    P.add(S.rbox([0.5 * (xm0 + xl1), -0.8, zs + 5.0], np.eye(3), [0.5 * (xl1 - xm0), 10.5, 5.0], e=1.5), k=4.0)  # bar + column top
+    # the box (r 19.7 about the elbow axis) + RUN, where the arms meet it
+    P.reliefs.append(S.disc(ax + [G["med_arm"][1], 0, 0], X, G["cav_r"] + G["wall"] + RUN, 0.0, G["lat_arm"][0] - G["med_arm"][1], e=0.0))
     P.reliefs.append(S.half([0, 0, zs], [0, 0, 1]))                  # below the seam to the kept column
+    sx = G["shaft"][0]                                                # the shaft's end in the medial arm, its bore
+    P.cuts.append(S.disc(ax + [sx, 0, 0], X, B["shaft_r"] + 0.05, 0.0, G["med_arm"][1] - sx + 1.0, e=0.0))
+    P.screw(dict(id="bevel.shaft.end", thread="M3", p=ax + [sx, 0, 0], out=-X), sx - G["med_arm"][0], "bevel_shaft")
     for i, ang in enumerate((90.0, 210.0, 330.0)):
         t = np.radians(ang)
-        h = dict(id=f"bevel.gear.back{i}", thread="M3", p=np.array([xg, -3.0 + 11.5 * np.cos(t), ez + 11.5 * np.sin(t)]),
-                 out=np.array([1.0, 0, 0]))
-        P.screw(h, 11.0, "bevel_gear")
-    fem = dict(support=("bevel_gear", None), load=("forearm", None), origin=np.array([134.0, -0.8, zs]), axis=np.array([1.0, 0, 0]),
-               support_cyl=[dict(p=[xg, -3.0, ez], axis=[1.0, 0, 0], r=0.5 * B["bearing"][1], t0=1.5, t1=10.5)],
-               load_seat=[dict(axis=2, plane=zs, lo=(110.0, -30.0, zs), hi=(160.0, 30.0, zs))])
-    return P, [], dict(moving=[], static=[]), (np.array([112, -30, 186]), np.array([168, 24, 252])), fem
+        h = dict(id=f"bevel.hub.spigot{i}", thread="M3", p=ax + [G["spigot_x1"], G["tap_r"] * np.cos(t), G["tap_r"] * np.sin(t)], out=X)
+        P.screw(h, G["lat_arm"][1] - G["lat_arm"][0], "bevel_hub")
+    fem = dict(support=("bevel_hub", None), load=("forearm", None), origin=np.array([134.0, -0.8, zs]), axis=X,
+               support_cyl=[dict(p=ax + [sx, 0, 0], axis=X, r=B["shaft_r"] + 0.05, t0=0.3, t1=G["med_arm"][1] - sx - 0.3)],
+               load_seat=[dict(axis=2, plane=zs, lo=(100.0, -30.0, zs), hi=(170.0, 30.0, zs))])
+    return P, [], dict(moving=[], static=[]), (np.array([100, -32, 186]), np.array([171, 28, 256])), fem
+
+
+def pair_L(option):
+    """L: the closed gearbox under the turned elbow RS05 (owner 2026-12-13: "a closed box attached at the bottom";
+    rig.GEARBOX). On the upper arm's link: the motor's front ring carries it, the elbow's bearings sit in it.
+
+      L1  box: a top plate on the RS05 front ring (4 x M3, heads inside, the turning output and adapter through its middle),
+          the housing round the pinion and the gear (2.5 mm walls, cavity r 17.2), its medial wall holding the 688, its
+          lateral end open for the gears with 3 ears for the lid (M3 heat-set inserts)
+      L2  lid: the open end's cover holding the 6704 on the hub spigot, 3 x M3 into the box's ears, heads sunk
+    """
+    B, G, ez = rig.BEVEL, rig.GEARBOX, rig.elbow_z()
+    D = rig.elbow_turned()
+    X = np.array([1.0, 0, 0])
+    ax = np.array([0.0, -3.0, ez])
+    cav, house = G["cav_r"], G["cav_r"] + G["wall"]
+    z_face = float(D.ax(D.G["face"])[2])                              # 249.36
+    plate_t = 4.0
+    ears = [rig.gearbox_ear(b) for b in G["ears_deg"]]
+    xo = G["x_open"]
+    P = Part()
+    if option == "L1":
+        x_in = rig.TURNED_X - cav                                     # the cavity's medial face, x 117.3
+        P.add(S.disc(ax + [G["x_med"], 0, 0], X, house, 0.0, xo - G["x_med"], e=2.0))
+        z0 = ez + G["top_dz"]
+        hx, hy = G["top_half"]
+        P.add(S.rbox([rig.TURNED_X, -3.0, 0.5 * (z0 + z_face)], np.eye(3), [hx, hy, 0.5 * (z_face - z0)], e=3.0), k=6.0)
+        for y, z in ears:
+            P.add(S.disc([xo, y, z], -X, 4.25, 0.0, 6.5, e=1.0), k=3.0)
+        # the cavity: round the gear (open at the lateral end), round the pinion up to the plate, the screw heads' pockets
+        P.cuts.append(S.disc(ax + [x_in, 0, 0], X, cav, 0.0, xo - x_in + 1.0, e=0.0))
+        P.cuts.append(S.disc([rig.TURNED_X, -3.0, z_face], [0, 0, -1.0], cav, -1.0, z_face - ez - 7.0, e=0.0))
+        zp0, zp1 = ez + G["pocket_dz"], z_face - plate_t
+        P.cuts.append(S.rbox([rig.TURNED_X, -3.0, 0.5 * (zp0 + zp1)], np.eye(3), [*G["pocket_half"], 0.5 * (zp1 - zp0)], e=1.5))
+        # the 688's seat (opening into the cavity, a 1.5 mm shoulder) and the shaft's clearance
+        P.cuts.append(S.disc(ax + [G["x_seat"], 0, 0], X, 0.5 * B["bearing"][1], 0.0, x_in - G["x_seat"] + 0.5, e=0.0))
+        P.cuts.append(S.disc(ax + [G["x_med"], 0, 0], X, B["shaft_r"] + 0.75, -1.0, 3.0, e=0.0))
+        P.reliefs.append(S.half([0, 0, z_face], [0, 0, -1.0]))        # nothing above the ring face or past the open end
+        P.reliefs.append(S.half([xo, 0, 0], -X))
+        for i, (y, z) in enumerate(ears):                             # heat-set insert holes (M3, dia 4.2 x 5.5)
+            P.cuts.append(S.disc([xo, y, z], -X, 2.1, -1.0, 5.5, e=0.0))
+        for h in D.holes:                                             # 4 of the ring's 8 M3: the ones toward front and back
+            if h["member"] == "ring" and abs(np.cos(np.radians(h["ang"]))) < 0.5:
+                P.cuts.append(S.disc(h["p"], h["out"], SLEEVE["M3"][0], -1.0, plate_t + 0.5, e=0.0))
+                P.screws.append(dict(id=h["id"], act=D.name, thread="M3", p=np.asarray(h["p"], float), out=np.asarray(h["out"], float),
+                                     t=plate_t, seat_offset=0.0))
+        fem = dict(support=("elbow", None), load=("none", None), origin=ax + [rig.TURNED_X, 0, 0], axis=X,
+                   load_cyl=[dict(p=ax + [G["x_seat"], 0, 0], axis=X, r=0.5 * B["bearing"][1], t0=0.5, t1=x_in - G["x_seat"] - 0.5)]
+                   + [dict(p=[xo, y, z], axis=-X, r=2.1, t0=0.5, t1=5.0) for y, z in ears])
+        return P, [D], dict(moving=[], static=[D]), (np.array([108, -31, 205]), np.array([160, 25, 251])), fem
+    lat = G["bearing_lat"]
+    P.add(S.disc(ax + [xo, 0, 0], X, house, 0.0, G["lid_t"], e=1.5))
+    for y, z in ears:
+        P.add(S.disc([xo, y, z], X, 4.25, 0.0, G["lid_t"], e=1.0), k=3.0)
+    P.reliefs.append(S.half([xo, 0, 0], X))                          # flat on the box's end, flat outside
+    P.reliefs.append(S.half([xo + G["lid_t"], 0, 0], -X))
+    P.cuts.append(S.disc(ax + [xo, 0, 0], X, 0.5 * lat[1], -1.0, lat[2], e=0.0))         # the 6704's seat from inside
+    P.cuts.append(S.disc(ax + [xo, 0, 0], X, G["spigot_r"] + 1.0, -1.0, G["lid_t"] + 1.0, e=0.0))
+    for i, (y, z) in enumerate(ears):
+        P.screw(dict(id=f"gearbox.ear{i}", thread="M3", p=np.array([xo, y, z]), out=X), G["lid_t"] - HEAD["M3"][1] - 0.3, "gearbox")
+    fem = dict(support=("gearbox", None), load=("none", None), origin=ax + [rig.TURNED_X, 0, 0], axis=X,
+               load_cyl=[dict(p=ax + [xo, 0, 0], axis=X, r=0.5 * lat[1], t0=0.3, t1=lat[2] - 0.3)])
+    return P, [], dict(moving=[], static=[]), (np.array([154, -29, 203]), np.array([163, 24, 252])), fem
 
 
 PAIRS = {"A": (pair_A, ("A1", "A2", "A3"), "knee RS05 output -> ankle RS05 case (shin)"),
@@ -692,8 +750,9 @@ PAIRS = {"A": (pair_A, ("A1", "A2", "A3"), "knee RS05 output -> ankle RS05 case 
          "G": (pair_G, ("G1", "G2"), "shoulder-pitch RS05 output -> shoulder-roll STS3250 horn + idler"),
          "H": (pair_H, ("H1", "H2"), "hip-yaw STS3250 horn -> hip-pitch RS05 case (D at hip spacing)"),
          "I": (pair_I, ("I1", "I2"), "elbow RS05 output -> forearm column"),
-         "J": (pair_J, ("J1",), "shoulder-yaw STS3250 horn -> turned elbow RS05 case + elbow shaft (T-x4drek)"),
-         "K": (pair_K, ("K1",), "elbow bevel gear -> forearm column, on bearings (T-x4drek)")}
+         "J": (pair_J, ("J1",), "shoulder-yaw STS3250 horn -> turned elbow RS05 back face (T-x4drek)"),
+         "K": (pair_K, ("K1",), "elbow output hub and shaft -> forearm column, a U round the gearbox (T-x4drek)"),
+         "L": (pair_L, ("L1", "L2"), "turned elbow RS05 front ring -> closed gearbox with the elbow's bearings (T-x4drek)")}
 NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium channel: A1 + a rim, rounded shoulders",
          "A3": "crossing web to a medial ankle cup (ankle output lateral)", "B1": "cradle cup: medial back disc + top skirt + roll-case cheeks",
          "B2": "cradle socket: B1 + lateral horseshoe collar", "B3": "B1 with 6 mm roll-case cheeks", "C1": "lateral Y plate: tangent hull of hub and two ears",
@@ -713,8 +772,10 @@ NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium
          "H2": "H1 + a medial web across the blades (a channel)",
          "I1": "channel: hub plate in the medial slab, its lower outline turned laterally as a rim into the column",
          "I2": "L: hub plate + a flat floor under the drum into the column (reference)",
-         "J1": "clevis: plate on the yaw horn and the turned drum's back face, medial wall to the elbow-shaft boss",
-         "K1": "channel (I1's form, lateral): bearing hub on the gear's back face, plate and rim into the column"}
+         "J1": "top plate: on the yaw horn and the turned drum's back face, nothing down its sides",
+         "K1": "U round the gearbox: lateral arm on the hub spigot, medial arm on the shaft, rim behind and bar under the box",
+         "L1": "closed gearbox: plate on the RS05 front ring, housing round the bevel pair, 688 in the medial wall",
+         "L2": "gearbox lid: holds the 6704 on the output hub's spigot, 3 x M3 into the box"}
 
 
 # ---------------------------------------------------------------------------------------------- measurements
