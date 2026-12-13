@@ -73,3 +73,34 @@ Decisions (mine, inside the intent; the owner can revisit any):
 - Pelvis core front-low mount 2 mm inboard (pelvis_form.bom.yaml CORE_MOUNTS front_low x 47 -> 45, Hip's builder, section Torso):
   its post lands on the rail's front face, clear of the yaw hub's sweep and the supervisor's lower-right boss.
 - Mass: +23 cm3 on the chassis (about +28 g in PAHT-CF), +6 cm3 on the front carrier; to be traded down once the checks read.
+
+## Round 1 (2026-12-13, reports `torso-r1`, `waist-r1`)
+
+First check of the rebuilt parts against the baseline:
+
+| Count | Baseline | Round 1 |
+|---|---|---|
+| free sharp edges, Torso | 1256 | 41 (about 20 are the neck's pocket cuts in the chassis: OTHER) |
+| free sharp edges, Waist / pelvis | 925 | 0 |
+| micro-edges, sliver faces | 93 + 395, 8 | 0 |
+| thin features under 1 line, Waist / pelvis | 6 (145 in the 2026-11-27 baseline) | 2 |
+| walls under 1 line | 2 parts | 0 |
+| sleeves without a screw | 21 + 2 | 0 |
+| partial sleeve bores | 6 | 0 |
+
+New findings of round 1 and what was done:
+
+- chassis x core back half 16 mm3 and cradle x core back half 91 mm3: the core's wall curves in to y 37.4 at x +-60 low down. Fixed:
+  the chassis' low outer back corners cut, the cradle's back strip within +-40.
+- chassis x cradle 168 mm3: the floor kept 0.3 inside the rail legs instead of outside (sign). Fixed.
+- rail and deck 0.23 / 0.2 mm into the yaw case's horn and top faces (measured on the case mesh: 277.92, 309.95). Fixed.
+- fin corners in the window slots' semicircle ends (2.4-4.1 mm3). Fixed: rounded-rectangle windows.
+- rail screw heads inside the rail leg (2.95 mm3). Fixed: leg x 32.6 .. 44.5; front-low core mount x 46.3 (pelvis_form.bom.yaml).
+- press support on the cheek sleeves (74 %: the anvil ran off the cheek): cheeks 1 mm wider in front, 0.5 higher.
+- front carrier: joint bosses r 5 and press flanges r 5.3 at the board-side ends (30 % flat support before).
+
+Open (owner decision): the hip yaw cases' back face stands 0.25 mm off the dorsal cells' pockets, so the dorsal tubes' front wall
+overlaps each case, about 290 mm3 per side (static_audit). Openings in the wall (annulus sectors and a corner cylinder; 0.0 mm3
+left against the case mesh) build and round on the tube alone, but where the rail's seat and the deck's clamp face meet them OCC
+refuses or crashes; they are parked behind `CASE_OPENINGS` in spine_chassis.py. Moving the four outer dorsal cells about 1.5 mm
+back would let a wall fit, at the cost of moving the back face, the rear carrier and the IMU / ADC boards with them.
