@@ -151,32 +151,32 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.5x2.1x6
-    name: 304 steel compression sleeve 3.5 x 2.1 x 6 mm (outer x inner x length)
+  - line: sleeve:3.0x2.1x6
+    name: 304 steel compression sleeve 3.0 x 2.1 x 6 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.5
+      outer_dia_mm: 3.0
       inner_dia_mm: 2.1
       length_mm: 6
     supplier: 'eBay.de (shop_sleeves.json, confirmed)'
     part_number: unknown
-    notes: 'hip yaw case, horn face: 2 per side in the rail, M2 x 10 from below (T-j4yf5h)'
-  - line: sleeve:3.5x2.1x5.5
-    name: 304 steel compression sleeve 3.5 x 2.1 x 5.5 mm (outer x inner x length)
+    notes: 'hip yaw case, horn face: 2 per side in the rail, M2 x 10 from below (T-j4yf5h); OD 3.0 (spine_chassis.py YAW_SLEEVE): a 3.5 left 1.19 mm to the case ridge''s channel'
+  - line: sleeve:3.0x2.1x5.5
+    name: 304 steel compression sleeve 3.0 x 2.1 x 5.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.5
+      outer_dia_mm: 3.0
       inner_dia_mm: 2.1
       length_mm: 5.5
     supplier: 'eBay.de (shop_sleeves.json, confirmed)'
     part_number: unknown
-    notes: 'hip yaw case, top face: 2 per side in the deck, M2 x 8 from above (T-j4yf5h)'
+    notes: 'hip yaw case, top face: 2 per side in the deck, M2 x 8 from above (T-j4yf5h); OD 3.0 (YAW_SLEEVE): a 3.5 left 1.23 mm to the inner dorsal cell''s pocket'
   - line: sleeve:3.5x2.1x4
     name: 304 steel compression sleeve 3.5 x 2.1 x 4 mm (outer x inner x length)
     quantity: 8

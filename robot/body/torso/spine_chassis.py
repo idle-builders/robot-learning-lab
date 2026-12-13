@@ -82,12 +82,14 @@ YAW_DECK_HOLES = ((26.25, -8.25), (26.25, 12.25))     # ST3215.case-y.3 / .4
 # ---------------------------------------------------------------------------------------------- shoulder pitch cheeks (R; L mirrors)
 CHEEK_X = (40.4, 44.4)       # inboard face (washer seat) .. the 3 mm spacers' face
 CHEEK_Y = (-6.5, 23.4)       # 5.25 round the pitch holes: the press anvil (dia 10) finds a full counter face
-CHEEK_Z_TOP = 389.5
+CHEEK_Z_TOP = 388.9          # 0.2 under the core halves' ceiling over the cheeks (a dome, z 389.13 .. 389.44, measured 2026-12-13)
 CHEEK_CORNER_R = 3.0
 PITCH_HOLES = ((-1.25, 360.3), (19.25, 360.3), (-1.25, 384.75), (19.25, 384.75))   # (y, z) of the STS3250 case-y holes
 # ---------------------------------------------------------------------------------------------- sleeves (shop sizes, M-stwfam)
 M2_SLEEVE = (3.5, 2.1)       # outer, inner (robot/body/checks/data/shop_sleeves.json, eBay 356750362408)
 M3_SLEEVE = (4.5, 3.1)
+YAW_SLEEVE = (3.0, 2.1)      # the hip yaw case sleeves (shop size, as ape-proportions'): a 3.5 left 1.19 mm to the ridge channel
+                             # and 1.23 to the dorsal pocket (2 lines 1.24)
 THREADED_M2 = dict(od=3.5, minor=1.567, length=3.0)   # internally threaded steel sleeve (owner 2026-11-22, T-bv7bwe)
 STAGE3_JOINT_X = 20.0       # the front power carrier's 4 joints, x +-20: 2 into the yaw rails' front faces (z mid-rail) and 2 into
 STAGE3_TOP_BLOCK = dict(x=(16.5, 24.5), y=(-12.4, 0.0), z=(328.0, Z_CAP - 1.5))   # top under the cap's rounded edge   # blocks above the core fins (fins x <= 14.2, z <= 335.2)
@@ -349,10 +351,10 @@ def hardware_r():
     """Sleeve sites of the R side (yaw rail and deck, cheek); returns [site]."""
     sites = []
     for x, y in YAW_RAIL_HOLES:
-        sites.append(sleeve_site((x, y, RAIL_Z[0]), (x, y, RAIL_Z[1]), *M2_SLEEVE, "clearance", job="hip yaw case, horn face",
+        sites.append(sleeve_site((x, y, RAIL_Z[0]), (x, y, RAIL_Z[1]), *YAW_SLEEVE, "clearance", job="hip yaw case, horn face",
                                  screw_axis=(0, 0, 1)))
     for x, y in YAW_DECK_HOLES:
-        sites.append(sleeve_site((x, y, DECK_Z[1]), (x, y, DECK_Z[0]), *M2_SLEEVE, "clearance", job="hip yaw case, top face",
+        sites.append(sleeve_site((x, y, DECK_Z[1]), (x, y, DECK_Z[0]), *YAW_SLEEVE, "clearance", job="hip yaw case, top face",
                                  screw_axis=(0, 0, -1)))
     for y, z in PITCH_HOLES:
         sites.append(sleeve_site((CHEEK_X[0], y, z), (CHEEK_X[1], y, z), *M2_SLEEVE, "clearance", job="shoulder pitch case",
@@ -518,6 +520,14 @@ def build(stage4_sites, cfg=None, log=print):
         if q["kind"] == "threaded":                        # tip clearance past the threaded sleeve
             cuts.append(_cyl(b_ - 0.05 * d, b_ + 2.0 * d, 1.2))
     body = K.largest(K.boolean("cut", body, cuts))
+    # the bottom plane's outline (the print's top, up -z): rounded last, on the finished solid in one call; rounding it in the tube
+    # made the posts' and legs' junctions refuse or crash (measured 2026-12-13: 54 edges, valid)
+    bottom = [e for e in body.edges() if not e.is_closed
+              and abs(e.bounding_box().min.Z - Z_BOTTOM) < 1e-3 and abs(e.bounding_box().max.Z - Z_BOTTOM) < 1e-3]
+    try:
+        body = body.fillet(EDGE_R[0], bottom)
+    except Exception as exc:  # noqa: BLE001
+        refused.append(f"bottom outline: {exc}"); log(f"bottom outline refused: {exc}")
     keep = [(q["p_in"], q["p_out"], q["od"] / 2 + 0.3) for q in sites]
     yi = float(na["face_y_mm"]) - float(na["insert"]["length"]) - PAD_TIP_BORE
     keep += [((x, yi - 0.2, z), (x, float(na["face_y_mm"]) + 0.2, z), float(na["insert"]["ro"]) + 0.3) for x, z in na["sites_xz_mm"]]

@@ -38,7 +38,7 @@ FLANGE_R, FLANGE_T = 5.3, 1.0
 END_R = 0.4                  # a boss's free rim (1.7 proud: end 0.4 + junction 1.0 fit)
 # ---------------------------------------------------------------------------------------------- rear carrier (stage 4)
 REAR_Y = (SC.BACK_Y, 42.0)   # seat on the chassis back .. the boards' back face (common.STAGE4_FRONT_Y)
-REAR_OUTLINE = dict(x=(-37.5, 15.0), z=(299.0, 350.0), r=4.0)
+REAR_OUTLINE = dict(x=(-39.6, 17.2), z=(298.0, 350.0), r=4.0)   # 6 round the low joint sleeves: the press anvil (dia 10) on full plate
 PA2_PILOT = 1.6              # PA2 thread-forming pilot (common.PA2_PILOT_DIA)
 # ---------------------------------------------------------------------------------------------- front carrier (stage 3)
 PLATE_Y = (-16.2, -13.55)
@@ -46,13 +46,18 @@ PLATE_OUTLINE = dict(x=(-25.5, 62.0), z=(268.0, 368.0), r=4.0)   # top 0.5 under
 PLATE_WINDOWS = (dict(x=(-13.0, 13.0), z=(288.0, 357.0)), dict(x=(27.0, 42.0), z=(288.0, 357.0)))   # 2 off the joint bosses (r 5)
 POST_NOTCH = dict(x=(33.3, 46.3), z=(260.0, 274.0))      # the R front-low core post (x 34 .. 43.4, z <= 271.6 here; L lies outside the plate)
 SUPERVISOR_HOLES = ((48.5, 280.8), (-11.5, 280.8), (48.0, 364.0), (-11.0, 364.0))
-SUPERVISOR_STACK_Y = (-20.55, -13.55)                    # its sleeve span (7.0, a shop length): PCB rear .. rear washer
+SUPERVISOR_STACK_Y = (-20.52, -13.52)                    # its sleeve span (7.0, a shop length): PCB rear .. rear washer (the board's and
+                                                         # the washers' meshes; -20.55 overlapped the board 0.03)
 FRAME_Y = (-31.7, -28.7)
 FRAME_OUTLINE = dict(x=(-25.5, 62.0), z=(293.0, 340.0), r=4.0)
 FRAME_WINDOW = dict(x=(-14.0, 47.0), z=(309.0, 324.0))   # 2.7 off the precharge flanges (r 5.3)
 PRECHARGE_HOLES = ((-7.0, 332.0), (37.0, 301.0))
-PRECHARGE_STACK_Y = (-33.7, -28.7)                       # 5.0
-COLUMNS = ((-21.0, 300.0), (-21.0, 336.0), (56.0, 300.0), (56.0, 336.0))   # outside the supervisor board (x -15.5 .. 52.5)
+PRECHARGE_STACK_Y = (-33.68, -28.68)                     # 5.0 (PCB rear .. rear washer, as the meshes)
+COLUMNS = ((-21.0, 300.0), (-21.0, 322.0), (56.0, 300.0), (56.0, 336.0))   # outside the supervisor board (x -15.5 .. 52.5); the upper
+                                                         # left one 3.45 under the top-left joint boss (x -20, z 335.45; at z 336 it buried
+                                                         # the joint's bore and screw head)
+FRAME_DRIVER_R = 2.5                                     # driver holes in the frame on the top joints' axes (the frame stood across them)
+BED_CHAMFER = 0.5                                        # round at the sleeve bores' mouths on the bed face (elephant foot)
 COLUMN_R = 3.0
 JOINT_BOSS_Y = (-17.9, SC.STAGE3_FRONT_Y)                # 5.5 (a shop length): seat on the chassis' front faces, 1.7 proud of the plate
                                                          # (the button head then keeps 0.4 to the supervisor's rear at x 20, z 335.45)
@@ -64,6 +69,21 @@ def _face_xz(x0, x1, z0, z1, r):
 
 def _cyl_y(x, z, y0, y1, r):
     return SC._cyl((x, y0, z), (x, y1, z), r)
+
+
+def _round_mouths(solid, pts, y_face, r, what):
+    """The bores' mouths on a face at y_face rounded BED_CHAMFER (first-layer relief on the bed face: elephant foot; a 45 deg cone
+    left two sharp edges per bore): the circle edges of radius r about (x, y_face, z) for (x, z) in pts."""
+    es = []
+    for e in solid.edges():
+        if e.geom_type.name != "CIRCLE" or abs(e.radius - r) > 1e-3:
+            continue
+        c = e.arc_center
+        if abs(c.Y - y_face) < 1e-3 and any(abs(c.X - x) < 1e-3 and abs(c.Z - z) < 1e-3 for x, z in pts):
+            es.append(e)
+    if len(es) != len(pts):
+        raise RuntimeError(f"{what}: {len(es)} bore mouths found of {len(pts)}")
+    return solid.fillet(BED_CHAMFER, es)
 
 
 def _round_ends(solid, r, what, only_y_below=None):
@@ -85,6 +105,7 @@ def rear_carrier(stage4_sites):
     cuts = [SC._cyl((q["p_in"][0], REAR_Y[1] + 0.5, q["p_in"][2]), (q["p_in"][0], REAR_Y[0] - 0.5, q["p_in"][2]), q["od"] / 2) for q in sites]
     cuts += [_cyl_y(p["x"], p["z"], REAR_Y[0] - 0.5, REAR_Y[1] + 0.5, PA2_PILOT / 2) for p in pilots]
     solid = K.largest(K.boolean("cut", plate, cuts))
+    solid = _round_mouths(solid, [(q["p_in"][0], q["p_in"][2]) for q in sites], REAR_Y[1], M2[0] / 2, "rear carrier")   # bed face (up -y)
     return solid, sites, pilots
 
 
@@ -101,7 +122,11 @@ def front_carrier():
     plate = SC._round_piece(SC._ext_y(face, *PLATE_Y), 0.75, 1.0, "front carrier plate")
     f = FRAME_OUTLINE
     fw = FRAME_WINDOW
-    fface = (_face_xz(f["x"][0], f["x"][1], f["z"][0], f["z"][1], f["r"]) - _face_xz(fw["x"][0], fw["x"][1], fw["z"][0], fw["z"][1], 3.0)).faces()[0]
+    fface = _face_xz(f["x"][0], f["x"][1], f["z"][0], f["z"][1], f["r"]) - _face_xz(fw["x"][0], fw["x"][1], fw["z"][0], fw["z"][1], 3.0)
+    for q in SC.front_joint_sites():
+        if f["z"][0] < q["p_in"][2] < f["z"][1]:
+            fface = fface - bd.Pos(q["p_in"][0], q["p_in"][2]) * bd.Circle(FRAME_DRIVER_R)
+    fface = fface.faces()[0]
     frame = SC._round_piece(SC._ext_y(fface, *FRAME_Y), 0.75, 1.0, "front carrier frame")
     parts = [frame]
     # bosses: front end inside the press flange, rear end inside the plate / frame (neither shows: the junctions are rounded after)
@@ -132,7 +157,9 @@ def front_carrier():
     for q in sites:
         a, b = np.array(q["p_in"]), np.array(q["p_out"]); d = (b - a) / np.linalg.norm(b - a)
         cuts.append(SC._cyl(a - 0.5 * d, b + 0.5 * d, q["od"] / 2))
-    return K.largest(K.boolean("cut", body, cuts)), sites
+    body = K.largest(K.boolean("cut", body, cuts))
+    body = _round_mouths(body, [(q["p_in"][0], q["p_in"][2]) for q in joints], JOINT_BOSS_Y[1], M2[0] / 2, "front carrier")   # bed (up -y)
+    return body, sites
 
 # ---------------------------------------------------------------------------------------------- cradle (stage 2)
 # Free space measured 2026-12-13 (hips.sweeps hulls as pelvis_cradle.tools_for, and pelvis_cradle.core_tools, the core halves' seam
@@ -226,7 +253,15 @@ def cradle():
         raise
     sites = cradle_sites()
     cuts = [SC._cyl((q["p_in"][0], LUG_BACK_Y + 0.5, q["p_in"][2]), (q["p_in"][0], SC.BACK_Y - 0.5, q["p_in"][2]), q["od"] / 2) for q in sites]
-    return K.largest(K.boolean("cut", body, cuts)), sites
+    return step_safe(K.largest(K.boolean("cut", body, cuts))), sites
+
+
+def step_safe(solid):
+    """solid with its extrusions of offset curves (the plug's offset outline) as B-splines: the STEP writer drops those faces,
+    and the part reads back as an open shell (measured 2026-12-13: 447 of 449 faces, no solid)."""
+    from build123d import Solid
+    from OCP.ShapeCustom import ShapeCustom
+    return Solid(ShapeCustom.ConvertToBSpline_s(solid.wrapped, True, False, True, False))
 
 
 
