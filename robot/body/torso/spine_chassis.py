@@ -45,7 +45,7 @@ Z_BOTTOM = 266.8             # the cradle's top face
 Z_POCKET_TOP = 341.0         # cell top insulator 340.5 + 0.5
 Z_CAP = 342.4                # 0.5 under the neck pitch case (342.9)
 BACK_Y = 38.0                # flat back: flush with the dorsal bulges (25.6 + 10.95 + 1.4 = 37.95)
-BACK_X = 55.0                # the back fill's half width: past the outer cells, so the back-up core posts land on the flat face
+BACK_X = 62.5                # the back fill's half width: past the outer cells, so the back-up core posts land on the flat face
                              # (on the outer cells' tube they came within 1.6 mm of the fin windows)
 FIN_HALF_W = 3.4             # window half width (fins |x - cx| <= 3.0)
 FIN_Z = (272.7, 335.7)       # window ends (fins z 273.2 .. 335.2)
@@ -65,12 +65,13 @@ DECK_Z = (309.97, 315.47)    # underside 0.02 over the case's top face (309.95, 
 DECK_X = (16.5, 46.0)
 PLATEAU = dict(x=(29.0, 63.0), y=(-7.6, 11.6), z1=312.2)    # clearance over the case's raised top (x 29.3 .., y -7.23 .. 11.23, z <= 311.6)
 SADDLE_Y = (-12.4, 20.0)    # the back runs into the cell pockets: the pocket cut trims it on the pocket wall
-RAIL_LEG = dict(x0=32.6, z0=259.0)   # inner side 0.35 clear of the rail screw heads (x 30, r 1.75) and its 0.5 root round   # the rail's downward leg (x x0 .. RAIL_X[1], z z0 .. the rail): the front-low core post lands on
+RAIL_LEG = dict(x0=32.6, z0=259.0, y1=-3.0)   # inner side 0.35 clear of the rail screw heads (x 30, r 1.75) and its 0.5 root round   # the rail's downward leg (x x0 .. RAIL_X[1], z z0 .. the rail): the front-low core post lands on
                                      # the rail's front face (an L profile extruded along y; a lip in front of the rail left corners OCC
                                      # would not round)
 CHEEK_NOSE = dict(x=(40.4, 52.6), y=(-16.0, -6.5), z=(368.5, 384.0))           # landing of the front-up core post (in front of the
                                                                               # pitch case y >= -3.36, outboard of the neck yaw mount x <= 38.2)
-BACK_RAISE = dict(x=(46.0, 62.5), y=(28.0, BACK_Y), z0=325.0, z1=344.0)   # the tube's top raised over the outer back corners: the back-up
+BACK_RAISE = dict(x=(46.0, 62.5), y=(28.0, BACK_Y), z0=Z_CAP - 0.5, z1=344.0)
+BACK_LOW_CORNER = dict(x=(57.0, 64.0), y=(29.0, 40.0), z=(255.0, 276.0))   # the core back half's wall curves in to y 37.4 at x 60, z 265   # the tube's top raised over the outer back corners: the back-up
                                                                 # core posts (top 342.5) stay round inside it (a post trimmed flat
                                                                 # under the cap made a junction corner OCC would not round)
 PITCH_NOTCH = dict(x=(48.0, 62.0), y=(9.0, 20.3), z0=339.8)   # the case's bottom (x >= 48.9, y <= 19.3 at z 342) reaches 0.5 into the cap
@@ -80,7 +81,7 @@ YAW_RAIL_HOLES = ((30.0, -8.25), (30.0, 12.25))       # ST3215.case+y.3 / .4 in 
 YAW_DECK_HOLES = ((26.25, -8.25), (26.25, 12.25))     # ST3215.case-y.3 / .4
 # ---------------------------------------------------------------------------------------------- shoulder pitch cheeks (R; L mirrors)
 CHEEK_X = (40.4, 44.4)       # inboard face (washer seat) .. the 3 mm spacers' face
-CHEEK_Y = (-6.5, 24.5)       # 5.25 round the pitch holes: the press anvil (dia 10) finds a full counter face
+CHEEK_Y = (-6.5, 23.4)       # 5.25 round the pitch holes: the press anvil (dia 10) finds a full counter face
 CHEEK_Z_TOP = 389.5
 CHEEK_CORNER_R = 3.0
 PITCH_HOLES = ((-1.25, 360.3), (19.25, 360.3), (-1.25, 384.75), (19.25, 384.75))   # (y, z) of the STS3250 case-y holes
@@ -191,24 +192,27 @@ def tube_solid(cav):
     into (built in 2D: a box cut there left crowded small faces OCC would not round)."""
     K = _K()
     bd = _bd()
-    full = tube_face(cav)
+    base = tube_face(cav)
     nx0, nx1, ny0, ny1 = PITCH_NOTCH["x"][0], PITCH_NOTCH["x"][1], PITCH_NOTCH["y"][0], PITCH_NOTCH["y"][1]
     corner = bd.Pos(0.5 * (nx0 + nx1), 0.5 * (ny0 + ny1)) * bd.Rectangle(nx1 - nx0, ny1 - ny0)
-    top = (full - corner - bd.Pos(-(nx0 + nx1), 0) * corner).clean()
+    top = (base - corner - bd.Pos(-(nx0 + nx1), 0) * corner).clean()
     top = _round2d(top.faces()[0], 1.0, 1.5)
+    full = base
     rx0, rx1, ry0, ry1 = BACK_RAISE["x"][0], BACK_RAISE["x"][1], BACK_RAISE["y"][0], BACK_RAISE["y"][1]
     rr = bd.Pos(0.5 * (rx0 + rx1), 0.5 * (ry0 + ry1)) * bd.Rectangle(rx1 - rx0, ry1 - ry0)
     # the outer back corners from z0 up (the back-up core posts land there; lower down the core back half's wall curves in to y 37.4)
-    raise_f = [f for f in ((full + bd.Pos(0.5 * (rx0 + rx1), 0.5 * (ry0 + ry1)) * bd.Rectangle(rx1 - rx0, ry1 - ry0)
-                            + bd.Pos(-0.5 * (rx0 + rx1), 0.5 * (ry0 + ry1)) * bd.Rectangle(rx1 - rx0, ry1 - ry0)) & (rr + bd.Pos(-(rx0 + rx1), 0) * rr)).faces()]
+    raise_f = [f for f in (full & (rr + bd.Pos(-(rx0 + rx1), 0) * rr)).faces()]
     raised = [_ext_z(_round2d(f, 1.0, 1.5), BACK_RAISE["z0"], BACK_RAISE["z1"]) for f in raise_f]
     body = K.largest(K.boolean("fuse", _ext_z(full, Z_BOTTOM, PITCH_NOTCH["z0"]), [_ext_z(top, PITCH_NOTCH["z0"], Z_CAP)] + raised))
-    tube = K.largest(K.boolean("cut", K.unify(body), [_ext_z(cav, Z_BOTTOM - 1.0, Z_POCKET_TOP)]))
-    tube = K.unify(K.largest(K.boolean("cut", tube, fin_windows(skip=OUTER_WINDOWS) + case_cut(cav))))
+    tube = K.largest(K.boolean("cut", K.unify(body), [_ext_z(cav, Z_BOTTOM - 1.0, Z_POCKET_TOP)] + (case_openings() if CASE_OPENINGS else [])))
+    lc = BACK_LOW_CORNER
+    corners = [_K().mirror_x(c) if sx < 0 else c for sx in (1.0, -1.0)
+               for c in [_ext_z(_K().rounded_rect(lc["x"][0], lc["x"][1], lc["y"][0], lc["y"][1], 3.0), *lc["z"])]]
+    tube = K.unify(K.largest(K.boolean("cut", tube, fin_windows(skip=OUTER_WINDOWS) + corners)))
     nx = PITCH_NOTCH
     small = lambda m: ((nx["x"][0] - 2 < abs(m[0]) < nx["x"][1] and nx["y"][0] - 2 < m[1] < nx["y"][1] + 2 and m[2] > nx["z0"] - 0.5)
                        )
-    return _round_piece(tube, *EDGE_R, what="tube", small=small)          # the bottom too: the chassis prints top down (up -z)
+    return _round_piece(tube, *EDGE_R, what="tube", small=small, where=lambda m: m[2] > Z_BOTTOM + 0.01)
 
 
 TRIM_INTO_WALL = 0.5         # a piece ends this far inside the tube wall (1.4): no face of it coincides with the pocket wall
@@ -230,12 +234,16 @@ def rail_r(cav):
     K = _K()
     band = bd.Pos(0.5 * (RAIL_X[0] + RAIL_X[1]), 0.5 * (RAIL_Z[0] + RAIL_Z[1])) * bd.Rectangle(RAIL_X[1] - RAIL_X[0], RAIL_Z[1] - RAIL_Z[0])
     leg = bd.Pos(0.5 * (RAIL_LEG["x0"] + RAIL_X[1]), 0.5 * (RAIL_LEG["z0"] + RAIL_Z[1])) * bd.Rectangle(RAIL_X[1] - RAIL_LEG["x0"], RAIL_Z[1] - RAIL_LEG["z0"])
-    prof = _round2d((band + leg).clean().faces()[0], 1.0, 0.5)              # (x, z) sketch
-    s = _ext_y(prof, SADDLE_Y[0], SADDLE_Y[1])   # the leg runs the rail's length: ending it short left corners OCC would not round
+    f = (band + leg).clean().faces()[0]                                     # (x, z) sketch; convex corners rounded, the inner corner
+    prof = bd.offset(bd.offset(f, -1.0, kind=bd.Kind.ARC).faces()[0], 1.0, kind=bd.Kind.ARC).faces()[0]   # left to _round_piece
+    s = _ext_y(prof, SADDLE_Y[0], SADDLE_Y[1])
+    # the leg cut off behind y1 under the rail, short of the cell tubes (run back to the pocket, its inner side lay 0.15 off cell 05's
+    # tube, tangent); a leg prism ending there instead left the L's concave arc ending on its back face, which OCC would not round
+    back = _box(RAIL_LEG["x0"] - 1.0, RAIL_X[1] + 1.0, RAIL_LEG["y1"], SADDLE_Y[1] + 1.0, RAIL_LEG["z0"] - 1.0, RAIL_Z[0])
     ch = _ext_z(K.rounded_rect(RIDGE["x"][0], RIDGE["x"][1], RIDGE["y"][0], RIDGE["y"][1], 1.0), RIDGE["z0"], RAIL_Z[1] + 0.5)
     x, y = YAW_AXIS
     sweep = _cyl((x, y, 250.0), (x, y, RAIL_Z[0]), BRACKET_SWEEP["r"])   # up to the rail: also takes the leg's back off
-    s = K.unify(K.largest(K.boolean("cut", s, [ch, sweep])))
+    s = K.unify(K.largest(K.boolean("cut", s, [ch, sweep, back])))
     return _trim(_round_piece(s, 0.75, 1.0, "rail"), cav)   # channel walls 2.4 tall: 0.75 + 1.0 fit
 
 
@@ -289,16 +297,21 @@ def neck_pad():
 OUTER_WINDOWS = (DORSAL[0], DORSAL[-1])   # cut after the core posts (the back-up posts land 1.6 mm from them)
 
 
+CASE_OPENINGS = False        # OPEN (T-j4yf5h): the hip yaw cases stand 0.25 off the dorsal pockets, so the dorsal tubes' front wall
+                             # overlaps each case (~290 mm3); the openings below build and round in the tube alone, but the rail's
+                             # seat and the deck's clamp face meeting them make OCC refuse or crash. Owner decision pending (move the
+                             # outer dorsal cells back ~1.5 mm, or another way)
 CASE_SECTORS = {(44.8, 25.6): (145.0, 215.0), (22.4, 25.6): (150.0, 165.0)}   # R dorsal cells facing the yaw case: psi from +y toward
                                                                            # +x (180 = -y); the inner cell only on the case's side
 CASE_CORNER = dict(x=24.4, y=14.4, r=1.8)   # the case's inner back corner, at the inner dorsal cell's junction with the core cell's tube
 
 
-def case_cut(cav):
-    """Openings in the dorsal tubes' front wall where the hip yaw cases stand 0.25 off the pockets (no wall fits), between the rail and
-    the deck: per cell an annulus sector concentric with it (r 10.5 .. 13.0) whose radial sides cross the wall squarely, and a cylinder
-    at the case's inner back corner, where the inner cell's wall meets the core cell's (a plane, slot or 2D-cleaned cut through the
-    curved wall left knife edges or met that junction tangentially; measured against the case's mesh: 0.0 mm3 left)."""
+def case_openings():
+    """Openings in the dorsal tubes' front wall where the hip yaw cases stand 0.25 off the pockets (no wall fits): per cell an annulus
+    sector concentric with it (r 10.5 .. 13.0, radial sides square to the wall) and a cylinder at the case's inner back corner (where
+    the inner cell's wall meets the core cell's), over the pocket's height (cut with the pocket: their tops merge into its ceiling, the
+    cap stays whole, the faces are vertical). A z band, slots and planes left edges OCC would not round. Against the case's mesh:
+    0.0 mm3 left."""
     bd = _bd()
     K = _K()
     out = []
@@ -444,6 +457,8 @@ def core_posts(body, cfg, cav=None):
         L_b = tip + float(cfg["CORE_TIP_MARGIN"]) - z0
         sc_bore = bd.Pos(0, 0, z0 + L_b / 2) * bd.Cylinder(float(cfg["CORE_SCREW_BORE"]) / 2, L_b)
         placed = _trim(_place(post, R, F), cav) if cav is not None else _place(post, R, F)
+        sweeps = [_cyl((sx * YAW_AXIS[0], YAW_AXIS[1], 250.0), (sx * YAW_AXIS[0], YAW_AXIS[1], RAIL_Z[0]), BRACKET_SWEEP["r"]) for sx in (1.0, -1.0)]
+        placed = _K().largest(_K().boolean("cut", placed, sweeps))   # out of the yaw bracket's sweep, as the rail leg it lands on
         posts.append(placed)
         cuts += [_place(x, R, F) for x in (hexp, slot, sl_bore, sc_bore)]
         rows.append(dict(name=s["name"], face_mm=s["face_mm"], axis=s["axis"], post_length_mm=round(L, 2), chassis_hit_mm=round(hit, 2),
@@ -465,8 +480,12 @@ def build(stage4_sites, cfg=None, log=print):
     pad, pad_holes, na = neck_pad()
     body = K.unify(K.largest(K.boolean("fuse", tube, pieces + [pad])))
     log(f"chassis fused: faces {len(body.faces())}, valid {body.is_valid}")
-    above_bed = lambda m: True                    # no bed edge kept sharp: the chassis prints top down
-    body = _round_piece(body, *EDGE_R, what="chassis junctions", where=above_bed)
+    above_bed = lambda m: m[2] > Z_BOTTOM + 0.05    # the bottom plane's junctions: rounded apart (BOTTOM_JUNCTIONS)
+    # the edges in the yaw cases' seat (rail top) and clamp (deck underside) planes, within the cases' footprint, stay sharp: mating
+    # faces (owner M-444xnf); rounding them where the openings meet those planes made OCC refuse or crash
+    seat = lambda m: ((abs(m[2] - RAIL_Z[1]) < 0.05 or abs(m[2] - DECK_Z[0]) < 0.05)
+                      and CASE_CLEAR["x"][0] - 3.0 < abs(m[0]) < CASE_CLEAR["x"][1] and CASE_CLEAR["y"][0] < m[1] < CASE_CLEAR["y"][1] + 2.0)
+    body = _round_piece(body, *EDGE_R, what="chassis junctions", where=lambda m: above_bed(m) and not seat(m))
     rows, post_sleeves, post_cuts, refused = [], [], [], []
     if cfg is not None:                                # each core post fused and its junction rounded on its own
         posts, rows, post_cuts, post_sleeves = core_posts(body, cfg, cav)
