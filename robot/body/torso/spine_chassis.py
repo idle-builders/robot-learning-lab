@@ -225,7 +225,7 @@ def rail_r(cav):
     band = bd.Pos(0.5 * (RAIL_X[0] + RAIL_X[1]), 0.5 * (RAIL_Z[0] + RAIL_Z[1])) * bd.Rectangle(RAIL_X[1] - RAIL_X[0], RAIL_Z[1] - RAIL_Z[0])
     leg = bd.Pos(0.5 * (RAIL_LEG["x0"] + RAIL_X[1]), 0.5 * (RAIL_LEG["z0"] + RAIL_Z[1])) * bd.Rectangle(RAIL_X[1] - RAIL_LEG["x0"], RAIL_Z[1] - RAIL_LEG["z0"])
     prof = _round2d((band + leg).clean().faces()[0], 1.0, 1.5)              # (x, z) sketch
-    s = _ext_y(prof, SADDLE_Y[0], SADDLE_Y[1])
+    s = _ext_y(prof, SADDLE_Y[0], SADDLE_Y[1])   # the leg runs the rail's length: ending it short left corners OCC would not round
     ch = _ext_z(K.rounded_rect(RIDGE["x"][0], RIDGE["x"][1], RIDGE["y"][0], RIDGE["y"][1], 1.0), RIDGE["z0"], RAIL_Z[1] + 0.5)
     x, y = YAW_AXIS
     sweep = _cyl((x, y, 250.0), (x, y, RAIL_Z[0]), BRACKET_SWEEP["r"])   # up to the rail: also takes the leg's back off

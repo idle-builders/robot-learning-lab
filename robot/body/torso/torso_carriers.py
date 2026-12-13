@@ -16,6 +16,7 @@ body has them. Rounded by construction as the chassis: each piece rounded alone,
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -125,6 +126,83 @@ def front_carrier():
         cuts.append(SC._cyl(a - 0.5 * d, b + 0.5 * d, q["od"] / 2))
     return K.largest(K.boolean("cut", body, cuts)), sites
 
+# ---------------------------------------------------------------------------------------------- cradle (stage 2)
+# Free space measured 2026-12-13 (hips.sweeps hulls as pelvis_cradle.tools_for, and pelvis_cradle.core_tools, the core halves' seam
+# walls swept along y): below z 253 the hip parts come to |x| 13 (y -15..30), the seam walls to |x| 11 below z 250, 16.5 at 252, 27 at
+# 254, 37 at 256; above z 253.5 only the yaw brackets (|x| >= 43; the chassis' BRACKET_SWEEP cylinder below 266.7).
+FLOOR_Z = (264.0, SC.Z_BOTTOM)      # under the chassis' tube; the plug rises from it into the cell pocket
+PLUG_TOP = 268.9                     # 0.2 under the cans (bottom 269.1)
+PLUG_GAP = 0.5                       # radial, inside the pocket (leaves a 1.3 mm floor strip by the rail legs)
+FLOOR_BACK_Y = 43.5                  # the floor's strip behind the back face carries the lugs (2 behind them: flush, their sides ran
+LUG_BACK_Y = 41.5                    # into the floor's rounded back edge)
+LUG = dict(half_w=4.5, z1=275.5)     # rear lugs at the stage-2 joints (x, z 271.5), y BACK_Y .. FLOOR_BACK_Y
+LEG_CUT = dict(x=(29.7, 43.8), y=(-14.0, 22.0))   # the chassis' rail legs (x 30 .. 43.5, back to y ~20 where the sweep leaves them)
+CELL09 = dict(x=0.0, z=242.7, y=(-26.0, 36.0), r_can=10.75)
+LID = dict(r_in=11.6, t=1.8, deg=50.0)           # arc 0.85 off the barrel (the pads 0.18), +-50 deg: ends at |x| 10.3, z 251.3
+FIN_SLOT = dict(half_w=3.4, y=(-21.5, 26.5))     # fin 09 (x +-3, y -21 .. 26) on the cell's top
+WALLS = dict(x=(4.0, 6.0))                       # lid to floor, beside the fin; the bottom inside the arc band over its width
+
+
+def cradle():
+    """The battery cradle: (solid, sites)."""
+    bd = SC._bd()
+    K = SC._K()
+    cav = SC.cavity_face()
+    K2 = SC._K()
+    plan = K2.rounded_rect(-57.5, 57.5, -6.5, FLOOR_BACK_Y, 3.0)   # 2 mm outside the plug (edge 0.4 + plug root 0.75 need 1.15)
+    grown = bd.offset(cav, SC.TRIM_INTO_WALL + 0.3, kind=bd.Kind.ARC).faces()[0]     # the rail legs end 0.5 into the tube wall
+    for sx in (1.0, -1.0):
+        x0, x1 = sorted((sx * LEG_CUT["x"][0], sx * LEG_CUT["x"][1]))
+        plan = plan - (bd.Pos(0.5 * (x0 + x1), 0.5 * (LEG_CUT["y"][0] - 5.0 + LEG_CUT["y"][1])) * bd.Rectangle(x1 - x0, LEG_CUT["y"][1] - LEG_CUT["y"][0] + 5.0) - grown)
+    plan = SC._round2d(max(plan.faces(), key=lambda f: f.area), 1.0, 1.5)
+    floor = SC._ext_z(plan, *FLOOR_Z)
+    # the yaw brackets' sweep (r 18.6 below z 265.2, + 1.5) is cut through the floor only; the plug starts on the floor's top (z 266.8,
+    # above the sweep) and overhangs where the floor is cut (a cylinder through the plug grazed its arc and refused rounding)
+    sweeps = [SC._cyl((sx * SC.YAW_AXIS[0], SC.YAW_AXIS[1], 250.0), (sx * SC.YAW_AXIS[0], SC.YAW_AXIS[1], FLOOR_Z[1]), SC.BRACKET_SWEEP["r"])
+              for sx in (1.0, -1.0)]
+    floor = K.largest(K.boolean("cut", floor, sweeps))
+    pf = bd.offset(cav, -PLUG_GAP, kind=bd.Kind.ARC).faces()[0]
+    for sx in (1.0, -1.0):                                   # 1.5 inside the floor's sweep cut (a concentric ring of floor round it)
+        pf = pf - bd.Pos(sx * SC.YAW_AXIS[0], SC.YAW_AXIS[1]) * bd.Circle(SC.BRACKET_SWEEP["r"] + 1.5)
+    pf = SC._round2d(max(pf.faces(), key=lambda f: f.area), 1.0, 1.5)
+    plug = SC._ext_z(pf, FLOOR_Z[1], PLUG_TOP)
+    body = K.unify(K.largest(K.boolean("fuse", floor, [plug])))
+    body = SC._round_piece(body, *SC.EDGE_R, what="cradle floor")
+    lugs = []
+    for x, z in SC.STAGE2_JOINTS:
+        lug = SC._box(x - LUG["half_w"], x + LUG["half_w"], SC.BACK_Y, LUG_BACK_Y, FLOOR_Z[0] + 1.0, LUG["z1"])
+        lugs.append(SC._round_piece(lug, 0.75, 0.75, "lug", where=lambda m: m[2] > FLOOR_Z[0] + 1.5))
+    # lid: arc band about cell 09's axis (along y), slotted for the fin, walls up to the floor
+    c = CELL09
+    ro = LID["r_in"] + LID["t"]
+    ring = bd.Pos(c["x"], c["z"]) * bd.Circle(ro) - bd.Pos(c["x"], c["z"]) * bd.Circle(LID["r_in"])
+    face = SC._round2d((ring & SC._K().wedge(c["x"], c["z"], 2 * ro, -LID["deg"], LID["deg"])).faces()[0], 0.6, 0.6)   # (x, z) sketch
+    # (the kit's arc_band rounds through leg/common, which the name `common` hides here)
+    lid = SC._ext_y(face, *c["y"])
+    slot = SC._box(-FIN_SLOT["half_w"], FIN_SLOT["half_w"], FIN_SLOT["y"][0], FIN_SLOT["y"][1], c["z"], c["z"] + ro + 2.0)
+    lid = SC._round_piece(K.largest(K.boolean("cut", lid, [slot])), 0.4, 0.75, "lid")
+    walls = []
+    for sx in (1.0, -1.0):
+        x0, x1 = sorted((sx * WALLS["x"][0], sx * WALLS["x"][1]))
+        xi, xo = min(abs(x0), abs(x1)), max(abs(x0), abs(x1))
+        z_in, z_out = c["z"] + np.sqrt(LID["r_in"] ** 2 - xi ** 2), c["z"] + np.sqrt(ro ** 2 - xo ** 2)
+        z_lo = 0.5 * (z_in + z_out)                                             # between the arc's inner and outer faces at both sides
+        w = SC._box(x0, x1, c["y"][0] + 2.0, c["y"][1] - 2.0, z_lo, FLOOR_Z[0] + 1.0)
+        walls.append(SC._round_piece(w, 0.75, 0.75, "wall", where=lambda m, z_lo=z_lo: z_lo + 0.5 < m[2] < FLOOR_Z[0] + 0.5))
+    body = K.unify(K.largest(K.boolean("fuse", body, lugs + walls + [lid])))
+    try:
+        body = SC._round_piece(body, *SC.EDGE_R, what="cradle junctions", where=lambda m: m[2] < PLUG_TOP - 0.01)
+    except RuntimeError:
+        if os.environ.get("TORSO_DEBUG"):
+            _, ref = SC.round_groups(body, (), SC.EDGE_R, where=lambda m: m[2] < PLUG_TOP - 0.01)
+            print("cradle junctions refused:", ref)
+        raise
+    sites = [SC.sleeve_site((x, LUG_BACK_Y, z), (x, SC.BACK_Y, z), *M2, "clearance", job=f"stage2 joint {i}", joint=f"stage2_{i}",
+                            screw_axis=(0, -1, 0)) for i, (x, z) in enumerate(SC.STAGE2_JOINTS)]
+    cuts = [SC._cyl((q["p_in"][0], LUG_BACK_Y + 0.5, q["p_in"][2]), (q["p_in"][0], SC.BACK_Y - 0.5, q["p_in"][2]), q["od"] / 2) for q in sites]
+    return K.largest(K.boolean("cut", body, cuts)), sites
+
+
 
 if __name__ == "__main__":
     import time
@@ -132,7 +210,7 @@ if __name__ == "__main__":
     from build123d import export_step
     K = SC._K()
     out = ROOT / ".cache/work/torso/carriers"; out.mkdir(parents=True, exist_ok=True)
-    for name, fn in (("rear", lambda: rear_carrier(common.stage4_rail_sites())[:2]), ("front", front_carrier)):
+    for name, fn in (("rear", lambda: rear_carrier(common.stage4_rail_sites())[:2]), ("front", front_carrier), ("cradle", cradle)):
         t0 = time.time()
         s, sites = fn()
         keep = SC.keep_filter([(q["p_in"], q["p_out"], q["od"] / 2 + 0.3) for q in sites])
