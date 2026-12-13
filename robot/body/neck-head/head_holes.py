@@ -202,10 +202,13 @@ def threaded_posts(manifest: Path | None = None) -> dict:
         wb = _measure(body, spec["washers"][i])       # the 0.3 mm washer is gone (owner 2026-11-22): its board-side face is the board's front face
         seat = wb["extent"][1]                          # the board's mount pad: the ISO 4762 head bears on it directly
         # the insert's rear end is flush with the plate's rear face (an iron tip ends on a face: a recessed end left 0.17-0.24 mm of plate
-        # in the 8 mm tip's way), its front end on the column bore's ledge; the screw is the smallest standard length that reaches the
-        # 1 d reference with its point inside the insert
+        # in the 8 mm tip's way), its front end on the column bore's ledge; the screw is the smallest standard length whose thread fills
+        # the reference (the insert's length, T-v7bxz9) with its tip at most tip_past_insert_mm behind the insert (the air behind the plate
+        # in the press window; ROCK4D's board face is 3.5 mm behind the plate)
         start = float(rear - sl["length"])
-        L_pick = next(L for L in sorted(std["lengths"]) if L - st["point_mm"] - (start - seat) >= ref - 1e-6 and L - (start - seat) <= sl["length"] + 1e-6)
+        room = float(sl.get("tip_past_insert_mm", 0.0))
+        L_pick = next(L for L in sorted(std["lengths"]) if L - st["point_mm"] - (start - seat) >= ref - 1e-6
+                      and L - (start - seat) <= sl["length"] + room + 1e-6)
         stack = float(start - seat)
         ax = np.zeros(3); ax[b["axis"]] = 1.0
         c = np.array(b["centre"], float); c[b["axis"]] = start

@@ -200,7 +200,7 @@ assembly:
     - -1.0
     - 0.0
     after:
-    - torso:p010
+    - torso:p009
     status: seeded
     derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
       centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis; direction searched (six axes vs
@@ -284,7 +284,7 @@ assembly:
     - -1.0
     - 0.0
     after:
-    - torso:s035
+    - torso:neck-pitch-anchor
     status: seeded
     derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
       centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis; direction searched (six axes vs
@@ -383,11 +383,9 @@ assembly:
     - 0.0
     - -1.0
     after:
-    - torso:p054
-    status: seeded
-    derived: 'graph order, fastened distance 20 from what is present (via Honeycomb_Cell_06_Upper_Core_L); direction: toward the centroid of placed
-      neighbours (Honeycomb_Cell_06_Upper_Core_L), snapped to the nearest axis; direction searched (six axes vs the seeded [0.0, 1.0, 0.0]): path
-      contact 30.5 -> 0.0 mm out, seat released True -> True, max overlap 475.6 -> 0.0 mm3'
+    - torso:p002
+    status: designer
+    derived: 'Slide the fin down after the two upper-core cells and before the neck servos. The pitch servo occupied 213 mm3 of this insertion path.'
   - id: torso:p056
     subassembly: torso
     part: Honeycomb_Fin_07_Upper_Core_R
@@ -397,10 +395,8 @@ assembly:
     - -1.0
     after:
     - torso:p055
-    status: seeded
-    derived: 'graph order, fastened distance 20 from what is present (via Honeycomb_Cell_07_Upper_Core_R); direction: toward the centroid of placed
-      neighbours (Honeycomb_Cell_07_Upper_Core_R), snapped to the nearest axis; direction searched (six axes vs the seeded [0.0, 1.0, 0.0]): path
-      contact 35.5 -> 0.0 mm out, seat released True -> True, max overlap 491.9 -> 0.0 mm3'
+    status: designer
+    derived: 'Slide the fin down after the left fin and before the neck servos. The yaw servo occupied 327 mm3 of this insertion path.'
 # Configured values of this builder (robot/body/bom/bom_config.py); the single source.
 config:
   PRINTED_MATERIAL:

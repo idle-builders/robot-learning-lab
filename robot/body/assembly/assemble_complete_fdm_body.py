@@ -1497,8 +1497,6 @@ def build_compact_geared_hands(scale: float = 0.50) -> tuple[dict[str, Solid], d
 
     palm_low_raw = import_brep(ensure(ROOT / "artifacts/cove50-engineering-competition/hand-radical-20261026/A/twin-crawl-wrist-seats-r1/palm_lower.brep")).solids()[0]
     palm_up_raw = import_brep(ensure(ROOT / "artifacts/cove50-engineering-competition/hand-radical-20261026/A/twin-gear-r0/palm_upper.brep")).solids()[0]
-    r_fing_raw = import_brep(ensure(ROOT / "artifacts/cove50-engineering-competition/hand-radical-20261026/A/twin-crawl-r1/right_finger.brep")).solids()[0]
-    l_fing_raw = import_brep(ensure(ROOT / "artifacts/cove50-engineering-competition/hand-radical-20261026/A/twin-crawl-r1/left_finger.brep")).solids()[0]
 
     # Trim the legacy sheet-metal strap sleeve (`d < -42.0`) above the flat wrist seating plane `d = -42.0`
     keep_box = Pos(0.0, 0.0, 14.0) * Box(120.0, 120.0, 112.0)
@@ -1506,8 +1504,6 @@ def build_compact_geared_hands(scale: float = 0.50) -> tuple[dict[str, Solid], d
 
     r_palm_low = _tf_right_brep(palm_low_clipped)
     r_palm_up = _tf_right_brep(palm_up_raw)
-    r_rfing = _tf_right_brep(r_fing_raw)
-    r_lfing = _tf_right_brep(l_fing_raw)
 
     # Fuse an internal 4-bolt wrist mounting boss from the head seat up to the top face (Z in [PALM_SEAT_Z, PALM_TOP_Z]) and drill
     # the 4 unscaled M3 wrist sleeve bores + head counterbores. The boss reaches PALM_PAD_WALL past every sleeve bore (it was
@@ -1545,19 +1541,14 @@ def build_compact_geared_hands(scale: float = 0.50) -> tuple[dict[str, Solid], d
     printed_hand_solids = {
         "R_palm_lower": r_palm_low,
         "R_palm_upper": r_palm_up,
-        "R_right_finger": r_rfing,
-        "R_left_finger": r_lfing,
         "L_palm_lower": mirror_x(r_palm_low),
         "L_palm_upper": mirror_x(r_palm_up),
-        "L_right_finger": mirror_x(r_rfing),
-        "L_left_finger": mirror_x(r_lfing),
     }
 
     # Extract and transform internal hand hardware (motor case, horn, 4 bushings) + 4 wrist M3x8 screws per hand
     hand_glb = trimesh.load(ensure(ROOT / "artifacts/cove50-engineering-competition/hand-radical-20261026/lead-twin-crawl-r1/cad/assembly.glb"), force="scene")
     hw_nodes = [
         ("OEM_case", "forearm", "motor", [64, 72, 82, 255]),
-        ("OEM_horn", "right_finger", "horn", [182, 190, 198, 255]),
         ("driven_front_bush", "forearm", "bearing", [195, 202, 210, 255]),
         ("right_rear_bush", "forearm", "bearing", [195, 202, 210, 255]),
         ("left_rear_bush", "forearm", "bearing", [195, 202, 210, 255]),
@@ -2596,8 +2587,6 @@ def build_complete_assembly() -> dict:
     hand_meta = {
         "palm_lower": ("forearm", "hand_palm_lower", "Flat on Z = 170.95 mm Wrist Face (layer normal +Z)"),
         "palm_upper": ("forearm", "hand_palm_upper", "Flat on Z = 141.45 mm Seam Face (layer normal -Z)"),
-        "right_finger": ("right_finger", "hand_right_finger", "Flat on Y Gear/C-Web Face (layer normal Y)"),
-        "left_finger": ("left_finger", "hand_left_finger", "Flat on Y Gear/C-Web Face (layer normal Y)"),
     }
     for pname, sol in printed_hand_solids.items():
         side = pname[:2]  # "R_" or "L_"
@@ -2700,49 +2689,8 @@ def build_complete_assembly() -> dict:
         joints.append(jc)
         controls.append({"name": jc["name"], "range_deg": jc.get("range_deg")})  # set from the declarations below
 
-    # 4 Geared-Hand Finger Joints driven by 2 controls (`R_finger_opening`, `L_finger_opening`)
-    joints.extend([
-        {
-            "name": "R_right_finger_opening",
-            "parent": "R_forearm",
-            "child": "R_right_finger",
-            "origin_world_mm": BOM_CONFIG.joint_origin("R_right_finger_opening"),
-            "axis_world_neutral": BOM_CONFIG.joint_axis("R_right_finger_opening"),
-            "range_deg": BOM_CONFIG.joint_range("R_right_finger_opening"),
-            "driven_by": {"linear": {"R_finger_opening": 1.0}},
-        },
-        {
-            "name": "R_left_finger_opening",
-            "parent": "R_forearm",
-            "child": "R_left_finger",
-            "origin_world_mm": BOM_CONFIG.joint_origin("R_left_finger_opening"),
-            "axis_world_neutral": BOM_CONFIG.joint_axis("R_left_finger_opening"),
-            "range_deg": BOM_CONFIG.joint_range("R_left_finger_opening"),
-            "driven_by": {"linear": {"R_finger_opening": -1.0}},
-        },
-        {
-            "name": "L_right_finger_opening",
-            "parent": "L_forearm",
-            "child": "L_right_finger",
-            "origin_world_mm": BOM_CONFIG.joint_origin("L_right_finger_opening"),
-            "axis_world_neutral": BOM_CONFIG.joint_axis("L_right_finger_opening"),
-            "range_deg": BOM_CONFIG.joint_range("L_right_finger_opening"),
-            "driven_by": {"linear": {"L_finger_opening": 1.0}},
-        },
-        {
-            "name": "L_left_finger_opening",
-            "parent": "L_forearm",
-            "child": "L_left_finger",
-            "origin_world_mm": BOM_CONFIG.joint_origin("L_left_finger_opening"),
-            "axis_world_neutral": BOM_CONFIG.joint_axis("L_left_finger_opening"),
-            "range_deg": BOM_CONFIG.joint_range("L_left_finger_opening"),
-            "driven_by": {"linear": {"L_finger_opening": -1.0}},
-        },
-    ])
-    controls.extend([
-        {"name": "R_finger_opening", "range_deg": BOM_CONFIG.joint_range("R_finger_opening")},
-        {"name": "L_finger_opening", "range_deg": BOM_CONFIG.joint_range("L_finger_opening")},
-    ])
+    # The geared gripper's fingers and their opening joints are gone (2026-12-11): the hand is robot/body/hand (compose entry
+    # `hand`), which also removes the palms and hardware this builder still makes as reference geometry (OLD_HAND in hand.py).
 
     # 2 Neck/Head joints (`neck_yaw`, `neck_pitch`)
     for j in neck_man["joints"]:
@@ -2982,7 +2930,6 @@ def build_complete_assembly() -> dict:
             {
                 "R_shoulder_pitch": -45.0, "R_shoulder_roll": 15.0, "R_shoulder_yaw": -20.0, "R_elbow": 70.0,
                 "L_shoulder_pitch": -45.0, "L_shoulder_roll": 15.0, "L_shoulder_yaw": -20.0, "L_elbow": 70.0,
-                "R_finger_opening": 30.0, "L_finger_opening": 30.0,
                 "neck_pitch": 16.0,
             },
         ),
@@ -2991,7 +2938,6 @@ def build_complete_assembly() -> dict:
             {
                 "R_shoulder_pitch": -20.0, "R_shoulder_roll": 55.0, "R_shoulder_yaw": 30.0, "R_elbow": 50.0,
                 "L_shoulder_pitch": -20.0, "L_shoulder_roll": 55.0, "L_shoulder_yaw": 30.0, "L_elbow": 50.0,
-                "R_finger_opening": 20.0, "L_finger_opening": 20.0,
                 "neck_yaw": 20.0, "neck_pitch": -10.0,
             },
         ),
@@ -3011,7 +2957,6 @@ def build_complete_assembly() -> dict:
                 "L_hip_pitch": -28.0, "L_hip_roll": 8.0, "L_knee": 58.0, "L_ankle_pitch": -22.0,
                 "R_shoulder_pitch": -35.0, "R_shoulder_roll": 35.0, "R_shoulder_yaw": 25.0, "R_elbow": 55.0,
                 "L_shoulder_pitch": -35.0, "L_shoulder_roll": 35.0, "L_shoulder_yaw": 25.0, "L_elbow": 55.0,
-                "R_finger_opening": 25.0, "L_finger_opening": 25.0,
                 "neck_yaw": -20.0, "neck_pitch": -15.0,
             },
         ),

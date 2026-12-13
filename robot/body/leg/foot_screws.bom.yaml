@@ -17,6 +17,7 @@ generators:
   inputs:
   - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
   - robot/body/fastening/connector_screws.json
+  - artifacts/robot/body/leg/foot-roll-servo/records.json
   outputs:
   - artifacts/robot/body/leg/foot-screws/records.json
   - artifacts/robot/body/leg/foot-screws/parts
@@ -25,6 +26,7 @@ generators:
     warns (2026-11-20 run).
   after:
   - shell-pass
+  - foot-roll-servo
 parts:
 - match: R_foot_monocoque_combined
   kind: printed
@@ -73,7 +75,7 @@ parts:
         gap_mm: 2.0
     load:
       contact:
-      - R_sensor_pocket_pad_v19
+      - R_foot_sole_tpu
       gap_mm: 0.5
     load_cases:
       stance_4kg_1g:
@@ -181,6 +183,77 @@ parts:
     seeded_keys:
     - up
     - material
+  fem:
+    _doc: 'Mirror of the R setup (the body mirrors x -> -x; added 2026-12-09, the L part had none; same rule as the L shin): R_ names ->
+      L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x negated and y +5.5 mm (the L_ankle_roll origin
+      lies 5.5 mm further along the roll axis than R''s, y -19.0 vs -13.5, so the same offset put the L wrench origin 5.5 mm off the
+      mirror of R''s point; with +5.5 it is R''s point mirrored), mesh size, materials and variants as R (the R convergence study is not
+      repeated). The R setup''s own _doc follows. Leg stage 3 foot monocoque (leg fem_evaluate stage3_foot_monocoque; not in fem_refit).
+      Supports: the foot-roll servo case''s front / rear bolts; load: the sole pads at toe and heel. Link shifted: manifest frame = old
+      r1 frame + 4 mm in x.'
+    mesh_h_mm: 3.0
+    bonded:
+    - part: L_foot_monocoque_combined_steel_sleeves
+      material: Steel 304 sleeve
+    origin_mm:
+      joint: L_ankle_roll
+      offset_mm:
+      - 8.0
+      - 7.0
+      - -17.0
+    materials:
+    - Bambu PAHT-CF
+    supports:
+      case_front:
+        contact:
+        - L_B13_front_PA2x6_0
+        - L_B13_front_PA2x6_1
+        gap_mm: 2.0
+      case_rear:
+        contact:
+        - L_B13_rear_PA2x6_0
+        - L_B13_rear_PA2x6_1
+        gap_mm: 2.0
+    load:
+      contact:
+      - L_foot_sole_tpu
+      gap_mm: 0.5
+    load_cases:
+      stance_4kg_1g:
+        wrench_N_Nmm:
+        - 0.0
+        - -6.0
+        - 39.23
+        - 1370.0
+        - -540.0
+        - -110.0
+      recovery_4kg_1p5g:
+        wrench_N_Nmm:
+        - -16.0
+        - -22.0
+        - 58.84
+        - 2150.0
+        - -1080.0
+        - -380.0
+      light_3kg_1p5g:
+        wrench_N_Nmm:
+        - -12.0
+        - -16.5
+        - 44.13
+        - 1612.5
+        - -810.0
+        - -285.0
+      heavy_6kg_1p5g:
+        wrench_N_Nmm:
+        - -24.0
+        - -33.0
+        - 88.26
+        - 3225.0
+        - -1620.0
+        - -570.0
+    variants:
+      mesh_h3p0:
+        mesh_h_mm: 3.0
   section: Ankle / foot
 - match: L_foot_monocoque_combined_steel_sleeves
   kind: hardware
@@ -228,7 +301,7 @@ assembly:
     after:
     - right_leg:p042
     status: seeded
-    derived: 'graph order, fastened distance 55 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (R_B13_C047_foot_roll_case),
+    derived: 'graph order, fastened distance 55 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (R_foot_roll_ST3215_case),
       snapped to the nearest axis'
   - id: left_leg:p043
     subassembly: left_leg
@@ -243,7 +316,7 @@ assembly:
     - left_leg:p042
     status: seeded
     derived: 'mirror of right_leg p41 (R_ <-> L_, x negated): graph order, fastened distance 55 from the base; direction: no screw to placed parts:
-      toward the centroid of placed neighbours (R_B13_C047_foot_roll_case), snapped to the nearest axis'
+      toward the centroid of placed neighbours (R_foot_roll_ST3215_case), snapped to the nearest axis'
 compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
 - id: foot-screws
   into: roll-flip
@@ -260,8 +333,10 @@ config:
     value: foot_monocoque_combined
   SLEEVES:
     value: foot_monocoque_combined_steel_sleeves
-  CASE:
-    value: B13_C047_foot_roll_case
+  KEEP_OUT:
+    value: [foot_roll_ST3215_case, foot_roll_ST3215_shaft, foot_roll_ST3215_idler]
+    doc: 'the ankle-roll ST3215 members (foot_roll_servo.py) the printed ears stop at: case, output shaft and idler (the old C047 case carried
+      the shaft)'
   POCKET_R:
     value: 4.05
     doc: '= 8.0 / 2 + 0.05. pocket radius around each head: the heated press tip (checks/press_lib.py TIP_D / 2) + clearance, so the tip reaches the sleeve'

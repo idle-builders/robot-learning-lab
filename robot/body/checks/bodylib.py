@@ -75,8 +75,27 @@ class Body:
             chain.append(j)
             link = j["parent"]
         for j in reversed(chain):
-            T = T @ rot_about(j["origin_world_mm"], j["axis_world_neutral"], q.get(j["name"], 0.0))
+            v = joint_value(j, q)
+            if j.get("type") == "prismatic":
+                M = np.eye(4)
+                M[:3, 3] = np.asarray(j["axis_world_neutral"], float) / np.linalg.norm(j["axis_world_neutral"]) * v
+                T = T @ M
+            else:
+                T = T @ rot_about(j["origin_world_mm"], j["axis_world_neutral"], v)
         return T
+
+
+def joint_value(j: dict, q: dict) -> float:
+    """A joint's value at pose q: its own entry, or for a driven joint (driven_by / coupled_to, as the dashboard reads them:
+    infra/dashboard/ui/cad-motion.js) the value its drivers give: linear gains (+ offset_deg) or a table [driver, value]
+    interpolated linearly and held at its ends. deg for a revolute joint, mm along the axis for a prismatic one."""
+    spec = j.get("driven_by") or ({"linear": {j["coupled_to"]: j.get("multiplier", 1.0)}} if j.get("coupled_to") else None)
+    if not spec:
+        return float(q.get(j["name"], 0.0))
+    if "linear" in spec:
+        return sum(float(q.get(k, 0.0)) * float(g) for k, g in spec["linear"].items()) + float(spec.get("offset_deg", 0.0))
+    t = np.asarray(spec["table_deg"], float)
+    return float(np.interp(float(q.get(spec["dof"], 0.0)), t[:, 0], t[:, 1]))
 
 
 def to_mf(m: trimesh.Trimesh):
@@ -153,6 +172,7 @@ def pose_set(body, jname, step):
         own.append(rng[1])
     poses = [{jname: float(a)} for a in own]
     adj = [jj for jj in body.joints.values() if jj.get("active") is not False and jj["name"] != jname and
+           not (jj.get("driven_by") or jj.get("coupled_to")) and     # a driven joint follows its drivers (joint_value)
            (jj["child"] in (parent, child) or jj["parent"] in (parent, child))]
     unranged |= {jj["name"] for jj in adj if not jj.get("range_deg")}
     adj = [jj for jj in adj if jj.get("range_deg")]

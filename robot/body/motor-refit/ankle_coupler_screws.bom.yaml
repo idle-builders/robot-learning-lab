@@ -18,6 +18,7 @@ generators:
   - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
   - robot/actuators/interfaces/standard-parts.json
   - robot/body/fastening/connector_screws.json
+  - artifacts/robot/body/leg/foot-roll-servo/records.json
   outputs:
   - artifacts/robot/body/leg/ankle-coupler-screws/records.json
   - artifacts/robot/body/leg/ankle-coupler-screws/parts
@@ -192,7 +193,7 @@ parts:
     part_number: unknown
   - line: sleeve:4.5x3.2x2.5
     name: 304 steel compression sleeve 4.5 x 3.2 x 2.5 mm (outer x inner x length)
-    quantity: 4
+    quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
@@ -233,6 +234,103 @@ parts:
     seeded_keys:
     - up
     - material
+  fem:
+    _doc: 'Mirror of the R setup (the body mirrors x -> -x; added 2026-12-09, the L part had none; same rule as the L shin): R_ names ->
+      L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x negated and y +5.5 mm (the L_ankle_roll origin
+      lies 5.5 mm further along the roll axis than R''s, y -19.0 vs -13.5, so the same offset put the L wrench origin 5.5 mm off the
+      mirror of R''s point; with +5.5 it is R''s point mirrored), a stall about the L joint with the R magnitude, mesh size, materials
+      and variants as R (the R convergence study is not repeated). The R setup''s own _doc follows. Motor-refit ankle coupler (old
+      fem_refit PARTS[''ankle_coupler''], leg fem_evaluate stage 2). Supports: both ankle-pitch cheeks (axis band around the ankle pitch
+      axis, bolt circle 7 mm +- 3.8); load: the foot-roll horn''s 4 M3 screw holes. Manifest frame = old r1 frame + 4 mm in x.'
+    mesh_h_mm: 1.2
+    bonded:
+    - part: L_ankle_coupler_combined_steel_sleeves
+      material: Steel 304 sleeve
+    origin_mm:
+      joint: L_ankle_roll
+      offset_mm:
+      - 0.0
+      - 37.0
+      - 0.0
+    materials:
+    - Bambu PAHT-CF
+    supports:
+      ankle_cheek_low:
+        axis_band:
+          joint: L_ankle_pitch
+          r_mm:
+          - 3.2
+          - 10.8
+          mate: L_ankle_pitch_ST3025_output
+          side: low
+      ankle_cheek_high:
+        axis_band:
+          joint: L_ankle_pitch
+          r_mm:
+          - 3.2
+          - 10.8
+          mate: L_ankle_pitch_ST3025_output
+          side: high
+    load:
+      holes:
+        mate:
+        - L_B13_output_NBK_M3x4_H0p8_0
+        - L_B13_output_NBK_M3x4_H0p8_1
+        - L_B13_output_NBK_M3x4_H0p8_2
+        - L_B13_output_NBK_M3x4_H0p8_3
+        gap_mm: 2.0
+        r_max_mm: 3.0
+        rim_mm: 2.0
+      rigid: true
+    load_cases:
+      stance_4kg_1g:
+        wrench_N_Nmm:
+        - 0.0
+        - -6.0
+        - 39.23
+        - 1180.0
+        - -490.0
+        - -95.0
+      recovery_4kg_1p5g:
+        wrench_N_Nmm:
+        - -16.0
+        - -22.0
+        - 58.84
+        - 1960.0
+        - -980.0
+        - -340.0
+      light_3kg_1p5g:
+        wrench_N_Nmm:
+        - -12.0
+        - -16.5
+        - 44.13
+        - 1470.0
+        - -735.0
+        - -255.0
+      heavy_6kg_1p5g:
+        wrench_N_Nmm:
+        - -24.0
+        - -33.0
+        - 88.26
+        - 2940.0
+        - -1470.0
+        - -510.0
+      servo_stall:
+        stall:
+          joint: L_ankle_pitch
+          torque_Nmm: 3922.7
+    variants:
+      loose_load:
+        load:
+          holes:
+            mate:
+            - L_B13_output_NBK_M3x4_H0p8_0
+            - L_B13_output_NBK_M3x4_H0p8_1
+            - L_B13_output_NBK_M3x4_H0p8_2
+            - L_B13_output_NBK_M3x4_H0p8_3
+            gap_mm: 2.0
+            r_max_mm: 3.0
+            rim_mm: 2.0
   section: Ankle / foot
 - match: L_ankle_coupler_combined_steel_sleeves
   kind: hardware
@@ -255,7 +353,7 @@ parts:
     part_number: unknown
   - line: sleeve:4.5x3.2x2.5
     name: 304 steel compression sleeve 4.5 x 3.2 x 2.5 mm (outer x inner x length)
-    quantity: 4
+    quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
@@ -324,7 +422,8 @@ config:
   SLEEVES:
     value: ankle_coupler_combined_steel_sleeves
   HORN:
-    value: B13_C047_foot_roll_main_horn
+    value: foot_roll_ST3215_horn
+    doc: the ankle-roll ST3215 horn (foot_roll_servo.py) whose four tapped holes take the coupler's M3 screws
   R_SLEEVE:
     value: [2.25, 1.6]
     doc: = (4.5 / 2, 3.2 / 2). OD / ID of the 304 tube for M3 (standard-parts sleeve.bore_for)
@@ -366,6 +465,21 @@ config:
   BACK_PAD_TOP:
     value: 23.8
     doc: 'outer face of the motor-refit pad (motor_refit.py: pad 20.8 -> 23.8)'
+  HUB_SLIDE:
+    value: [0.0, 0.0, 1.0]
+    doc: the coupler slides onto the ankle-pitch wheel along +z (assembly step p036); the horn hub and both flanges sweep the coupler above the axis
+  HUB_CHANNEL_CLEAR:
+    value: 0.1
+    doc: 'hub channel radius = measured hub radius + this (owner 2026-12-09, candidate D: channel through the horn-side bosses, the horn hole in its path, ST3025.horn+z.3, left empty)'
+  RIM_TRIM_HALF_W:
+    value: 9.3
+    doc: 'the locating rim is trimmed within this of the slide line on the entry side: the flange radius (9.2, measured) + 0.1'
+  RIM_TRIM_PROBE_R:
+    value: 9.0
+    doc: radius on the slide side where the flange's back face is measured (an axial ray through the flange)
+  RIM_TRIM_PAST:
+    value: 0.1
+    doc: the rim trim runs this far past the flange's back face
   WHEEL:
     value: ankle_pitch_ST3025_output
   WHEEL_GROUPS:

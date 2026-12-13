@@ -45,7 +45,7 @@ def _check(r, name):
 @scenario("pairs-clearance-limbs", "truth", "clearance: pairs on two different limbs (WBC self-collision limits) left out and counted, as the sweeps do")
 def s_clear_limbs(sid):
     limb = _limbs()
-    r = run_tool(sid, ["--parts", "R_palm_lower,L_sensor_pocket_pad_v19,R_fore_back_hard_cover", "--checks", "clearance"])
+    r = run_tool(sid, ["--parts", "R_palm_lower,L_foot_sole_tpu,R_fore_back_hard_cover", "--checks", "clearance"])
     c = _check(r, "clearance")
     pairs = [(a, m, w) for a, ms in (c.get("per_part") or {}).items() for m, w in ms.items()]
     cross = [(a, m, w) for a, m, w in pairs if _two_limbs(limb, a, m)]

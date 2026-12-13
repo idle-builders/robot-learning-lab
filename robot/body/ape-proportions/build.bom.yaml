@@ -134,18 +134,6 @@ parts:
     screw (T-rvhrzk 2026-11-30, elbow swapped from the C047 meshes by robot/body/arm/shoulder_clevis.py); nothing to buy or fit.'
   section: Elbow
 - match:
-  - R_B13_C047_foot_roll_main_horn
-  - R_B13_C047_foot_roll_rear_idler
-  - L_B13_C047_foot_roll_main_horn
-  - L_B13_C047_foot_roll_rear_idler
-  kind: included
-  line: servo-horns-idlers
-  name: Servo horns and idlers (supplied with each servo)
-  make_buy: included
-  quantity: 4
-  notes: Come in the servo box; listed so every CAD part has a line.
-  section: Ankle / foot
-- match:
   - upper__L_elbow_STS3250_case
   - upper__R_elbow_STS3250_case
   kind: purchased
@@ -225,8 +213,8 @@ parts:
           force_N: 14.71
           hand_parts:
           - R_palm_*
-          - R_left_finger
-          - R_right_finger
+          - R_finger_*
+          - R_thumb_*
           stage_link: R_upper_arm
           step_deg: 15.0
           directions: 96
@@ -236,8 +224,8 @@ parts:
           force_N: 39.23
           hand_parts:
           - R_palm_*
-          - R_left_finger
-          - R_right_finger
+          - R_finger_*
+          - R_thumb_*
           stage_link: R_upper_arm
           step_deg: 15.0
           directions: 96
@@ -247,8 +235,8 @@ parts:
           force_N: 58.84
           hand_parts:
           - R_palm_*
-          - R_left_finger
-          - R_right_finger
+          - R_finger_*
+          - R_thumb_*
           stage_link: R_upper_arm
           step_deg: 15.0
           directions: 96
@@ -323,8 +311,8 @@ parts:
               force_N: 14.71
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_upper_arm
               step_deg: 15.0
               directions: 96
@@ -333,8 +321,8 @@ parts:
               force_N: 39.23
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_upper_arm
               step_deg: 15.0
               directions: 96
@@ -343,8 +331,8 @@ parts:
               force_N: 58.84
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_upper_arm
               step_deg: 15.0
               directions: 96
@@ -355,8 +343,8 @@ parts:
               force_N: 14.71
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_upper_arm
               step_deg: 15.0
               directions: 96
@@ -366,8 +354,8 @@ parts:
               force_N: 39.23
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_upper_arm
               step_deg: 15.0
               directions: 96
@@ -377,8 +365,8 @@ parts:
               force_N: 58.84
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_upper_arm
               step_deg: 15.0
               directions: 96
@@ -410,7 +398,7 @@ parts:
       length_mm: 3.0
     supplier: eBay.de
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Lateral elbow-case PA2x10 sleeves in the cheek (shoulder_clevis.py S3_M2, S3_M2_SLEEVE_L; was a 3.2 x 2.2 x 3 tube cut).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Lateral elbow-case M2x10 sleeves in the cheek (shoulder_clevis.py S3_M2, S3_M2_SLEEVE_L; was a 3.2 x 2.2 x 3 tube cut).'
   - line: sleeve:3.0x2.1x2.5
     name: A2 stainless sleeve 3.0 x 2.1 x 2.5 mm (outer x inner x length)
     quantity: 2
@@ -423,7 +411,7 @@ parts:
       length_mm: 2.5
     supplier: eBay.de
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Medial elbow-case M2x8 sleeves in the medial arm, head seat 0.275 under its face in a counterbore (S3_MED_CBORE_R; was 2.59 tube cuts).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Medial elbow-case M2x8 sleeves in the medial arm, sleeve end flush with its face (0 to 0.01 mm under) under a plain entry chamfer (was 0.275 down a counterbore the press tool could not enter; before that 2.59 tube cuts).'
   - line: sleeve:4.5x3.1x2.5
     name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
     quantity: 4
@@ -437,7 +425,7 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Yaw horn M3x6 sleeves under the DIN 433 washers (S3_M3_SLEEVE; was declared 4.5 x 3.2).'
-  section: Elbow
+  section: Shoulder
 - match: L_upper_arm_yaw_to_elbow_combined
   kind: printed
   line: print:L_upper_arm_yaw_to_elbow_combined
@@ -487,8 +475,8 @@ parts:
           force_N: 14.71
           hand_parts:
           - L_palm_*
-          - L_left_finger
-          - L_right_finger
+          - L_finger_*
+          - L_thumb_*
           stage_link: L_upper_arm
           step_deg: 15.0
           directions: 96
@@ -498,8 +486,8 @@ parts:
           force_N: 39.23
           hand_parts:
           - L_palm_*
-          - L_left_finger
-          - L_right_finger
+          - L_finger_*
+          - L_thumb_*
           stage_link: L_upper_arm
           step_deg: 15.0
           directions: 96
@@ -509,8 +497,8 @@ parts:
           force_N: 58.84
           hand_parts:
           - L_palm_*
-          - L_left_finger
-          - L_right_finger
+          - L_finger_*
+          - L_thumb_*
           stage_link: L_upper_arm
           step_deg: 15.0
           directions: 96
@@ -565,8 +553,8 @@ parts:
               force_N: 14.71
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_upper_arm
               step_deg: 15.0
               directions: 96
@@ -575,8 +563,8 @@ parts:
               force_N: 39.23
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_upper_arm
               step_deg: 15.0
               directions: 96
@@ -585,8 +573,8 @@ parts:
               force_N: 58.84
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_upper_arm
               step_deg: 15.0
               directions: 96
@@ -597,8 +585,8 @@ parts:
               force_N: 14.71
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_upper_arm
               step_deg: 15.0
               directions: 96
@@ -608,8 +596,8 @@ parts:
               force_N: 39.23
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_upper_arm
               step_deg: 15.0
               directions: 96
@@ -619,8 +607,8 @@ parts:
               force_N: 58.84
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_upper_arm
               step_deg: 15.0
               directions: 96
@@ -652,7 +640,7 @@ parts:
       length_mm: 3.0
     supplier: eBay.de
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Lateral elbow-case PA2x10 sleeves in the cheek (shoulder_clevis.py S3_M2, S3_M2_SLEEVE_L; was a 3.2 x 2.2 x 3 tube cut).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Lateral elbow-case M2x10 sleeves in the cheek (shoulder_clevis.py S3_M2, S3_M2_SLEEVE_L; was a 3.2 x 2.2 x 3 tube cut).'
   - line: sleeve:3.0x2.1x2.5
     name: A2 stainless sleeve 3.0 x 2.1 x 2.5 mm (outer x inner x length)
     quantity: 2
@@ -665,7 +653,7 @@ parts:
       length_mm: 2.5
     supplier: eBay.de
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Medial elbow-case M2x8 sleeves in the medial arm, head seat 0.275 under its face in a counterbore (S3_MED_CBORE_R; was 2.59 tube cuts).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Medial elbow-case M2x8 sleeves in the medial arm, sleeve end flush with its face (0 to 0.01 mm under) under a plain entry chamfer (was 0.275 down a counterbore the press tool could not enter; before that 2.59 tube cuts).'
   - line: sleeve:4.5x3.1x2.5
     name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
     quantity: 4
@@ -679,7 +667,7 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Yaw horn M3x6 sleeves under the DIN 433 washers (S3_M3_SLEEVE; was declared 4.5 x 3.2).'
-  section: Elbow
+  section: Shoulder
 - match: R_forearm_elbow_to_wrist_combined
   kind: printed
   line: print:R_forearm_elbow_to_wrist_combined
@@ -691,10 +679,12 @@ parts:
     printer: Bambu X2D
     material: Bambu PAHT-CF
     layer_normal_axes:
-    - z
-    up: +z
-    _doc: 'Stage 4 Y (robot/body/arm/stage4_y.py, built and applied by robot/body/arm/shoulder_clevis.py; owner-approved 2026-12-04/05):
-      palm face on the bed (z up), the horizontal holes teardrops (apex +z). PAHT-CF only (owner: arm connectors PAHT-CF only).'
+    - x
+    up: '+x'
+    _doc: 'Stage 4 Y (robot/body/arm/stage4_y.py, built and applied by robot/body/arm/shoulder_clevis.py; owner-approved 2026-12-04/05;
+      the hand servo inline under it 2026-12-09, M-95qqe6): printed on the horn cheek''s outer face (up +x: 397 mm2 of bed; with the column gone the old palm-face bed is 2.7 mm2
+      in 4 islands), the tines standing.
+      PAHT-CF only (owner: arm connectors PAHT-CF only).'
   loadpath_slices:
     axis: z
     range_mm:
@@ -703,7 +693,7 @@ parts:
     n_slices: 12
   fem:
     _doc: 'Arm stage 4 (R_forearm_elbow_to_wrist). Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped:
-      the horn drives this stage); load: the 4 sleeve sites of the wrist pad against the palm (R_palm_lower). Load cases: the arm load envelope
+      the horn drives this stage); load: the 4 M2 sleeve sites of its tines on the hand servo''s case (inline ST3215, M-95qqe6; it carries the hand and the wrist block). Load cases: the arm load envelope
       (load_cases_doc); the old ARM_LOAD_WRENCHES are the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores,
       so they follow the part. Regions: 304 steel collars 0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the
       parts carry no metal inserts except the sleeves; the polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes
@@ -732,7 +722,7 @@ parts:
       holes:
         of: R_forearm_elbow_to_wrist_combined_steel_sleeves
         mate:
-        - R_palm_lower
+        - R_hand_ST3215_case
         gap_mm: 2.0
         r_max_mm: 5.0
         rim_mm: 2.0
@@ -743,8 +733,8 @@ parts:
           force_N: 14.71
           hand_parts:
           - R_palm_*
-          - R_left_finger
-          - R_right_finger
+          - R_finger_*
+          - R_thumb_*
           stage_link: R_forearm
           step_deg: 15.0
           directions: 96
@@ -754,8 +744,8 @@ parts:
           force_N: 39.23
           hand_parts:
           - R_palm_*
-          - R_left_finger
-          - R_right_finger
+          - R_finger_*
+          - R_thumb_*
           stage_link: R_forearm
           step_deg: 15.0
           directions: 96
@@ -765,8 +755,8 @@ parts:
           force_N: 58.84
           hand_parts:
           - R_palm_*
-          - R_left_finger
-          - R_right_finger
+          - R_finger_*
+          - R_thumb_*
           stage_link: R_forearm
           step_deg: 15.0
           directions: 96
@@ -836,8 +826,8 @@ parts:
               force_N: 14.71
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_forearm
               step_deg: 15.0
               directions: 96
@@ -846,8 +836,8 @@ parts:
               force_N: 39.23
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_forearm
               step_deg: 15.0
               directions: 96
@@ -856,8 +846,8 @@ parts:
               force_N: 58.84
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_forearm
               step_deg: 15.0
               directions: 96
@@ -868,8 +858,8 @@ parts:
               force_N: 14.71
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_forearm
               step_deg: 15.0
               directions: 96
@@ -879,8 +869,8 @@ parts:
               force_N: 39.23
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_forearm
               step_deg: 15.0
               directions: 96
@@ -890,8 +880,8 @@ parts:
               force_N: 58.84
               hand_parts:
               - R_palm_*
-              - R_left_finger
-              - R_right_finger
+              - R_finger_*
+              - R_thumb_*
               stage_link: R_forearm
               step_deg: 15.0
               directions: 96
@@ -937,8 +927,127 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 elbow idler M3x6 sleeves in the idler cheek (IDLER_SLEEVE, modelled 0.01 short).'
-  - line: sleeve:4.5x3.1x1.0
-    name: 304 steel compression sleeve 4.5 x 3.1 x 1.0 mm (outer x inner x length)
+  - line: sleeve:3x2.1x3.5
+    name: 304 steel compression sleeve 3 x 2.1 x 3.5 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3
+      inner_dia_mm: 2.1
+      length_mm: 3.5
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. The hand servo''s upper +y holes: the lateral tines (DL.TINE_T lat 3.5), M2x8 into the case.'
+  - line: sleeve:3x2.1x3
+    name: 304 steel compression sleeve 3 x 2.1 x 3 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3
+      inner_dia_mm: 2.1
+      length_mm: 3
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. The hand servo''s upper -y holes: the medial tines (DL.TINE_T med 3.0), M2x8 into the case.'
+  section: Elbow
+- match: R_forearm_wrist_block
+  kind: printed
+  line: print:R_forearm_wrist_block
+  name: R_forearm_wrist_block
+  make_buy: make
+  quantity: 1
+  generator: shoulder-clevis-cad
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    layer_normal_axes:
+    - z
+    up: +z
+    _doc: 'Wrist block (robot/body/arm/stage4_y.py build_wrist_block, built and applied by robot/body/arm/shoulder_clevis.py; the hand
+      servo inline, owner 2026-12-09, M-95qqe6): the palm face on the bed (z up), the horizontal holes teardrops (apex +z). PAHT-CF only
+      (owner: arm connectors PAHT-CF only).'
+  fem:
+    _doc: 'Wrist block (the hand servo''s bottom end -> palm). Supports: the 4 M2 sleeve sites of its legs on the hand servo''s case (the
+      case carries it from stage 4); load: the 4 palm sleeve sites against the palm (R_palm_lower), rigid. Load cases: the arm load envelope
+      as stage 4 (load_cases_doc). Regions: 304 steel collars 0.7 mm round every sleeve bore.'
+    mesh_h_mm: 0.9
+    origin_mm: load_centroid
+    materials:
+    - Bambu PAHT-CF
+    regions:
+    - material: Steel 304 sleeve
+      where:
+        bore_collars:
+          of: R_forearm_wrist_block_steel_sleeves
+          r_extra_mm: 0.7
+          end_extra_mm: 0.25
+    supports:
+      servo_case:
+        holes:
+          of: R_forearm_wrist_block_steel_sleeves
+          mate:
+          - R_hand_ST3215_case
+          gap_mm: 2.0
+          r_max_mm: 5.0
+          rim_mm: 2.0
+    load:
+      holes:
+        of: R_forearm_wrist_block_steel_sleeves
+        mate:
+        - R_palm_lower
+        gap_mm: 2.0
+        r_max_mm: 5.0
+        rim_mm: 2.0
+      rigid: true
+    load_cases:
+      manip_1p5kg_reach:
+        hand_envelope:
+          force_N: 14.71
+          hand_parts:
+          - R_palm_*
+          - R_finger_*
+          - R_thumb_*
+          stage_link: R_forearm
+          step_deg: 15.0
+          directions: 96
+          cone_deg: 30.0
+      support_4kg_1g:
+        hand_envelope:
+          force_N: 39.23
+          hand_parts:
+          - R_palm_*
+          - R_finger_*
+          - R_thumb_*
+          stage_link: R_forearm
+          step_deg: 15.0
+          directions: 96
+          cone_deg: 30.0
+      recovery_4kg_1p5g:
+        hand_envelope:
+          force_N: 58.84
+          hand_parts:
+          - R_palm_*
+          - R_finger_*
+          - R_thumb_*
+          stage_link: R_forearm
+          step_deg: 15.0
+          directions: 96
+          cone_deg: 30.0
+  section: Elbow
+- match: R_forearm_wrist_block_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  generator: shoulder-clevis-cad
+  contains:
+  - line: sleeve:4.5x3.1x1
+    name: 304 steel compression sleeve 4.5 x 3.1 x 1 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
@@ -946,10 +1055,10 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 1.0
+      length_mm: 1
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 palm sleeves in the palm pad from the bed face up, the wrist nut on the top end (stage4_y.py PALM_HOLES, PALM_SLEEVE_L).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 palm sleeves in the floor from the bed face up, the wrist nut on the top end (stage4_y.py PALM_HOLES, PALM_SLEEVE_L).'
   - line: sleeve:4.5x3.1x1.5
     name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
     quantity: 2
@@ -963,19 +1072,58 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover 178 mounts (front and back M3x10): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
-  - line: sleeve:4.0x3.1x5.0
-    name: 304 steel compression sleeve 4.0 x 3.1 x 5.0 mm (outer x inner x length)
+  - line: sleeve:4x3.1x4
+    name: 304 steel compression sleeve 4 x 3.1 x 4 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4
+      inner_dia_mm: 3.1
+      length_mm: 4
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover front 187 mount (M3x10): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
+  - line: sleeve:4x3.1x1
+    name: 304 steel compression sleeve 4 x 3.1 x 1 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4
+      inner_dia_mm: 3.1
+      length_mm: 1
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover back 187 mount (M3x8): the nut 1.0 inside the seat, 1.5 off the servo case (stage4_y.py COVER).'
+  - line: sleeve:3x2.1x2
+    name: 304 steel compression sleeve 3 x 2.1 x 2 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.0
-      inner_dia_mm: 3.1
-      length_mm: 5.0
+      outer_dia_mm: 3
+      inner_dia_mm: 2.1
+      length_mm: 2
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover 187 mounts (front and back M3x12): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. The hand servo''s lower +y holes: the lateral legs (2.0), M2x6 into the case.'
+  - line: sleeve:3x2.1x3
+    name: 304 steel compression sleeve 3 x 2.1 x 3 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3
+      inner_dia_mm: 2.1
+      length_mm: 3
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. The hand servo''s lower -y holes: the medial legs (3.0), M2x8 into the case.'
   section: Elbow
 - match: L_forearm_elbow_to_wrist_combined
   kind: printed
@@ -988,10 +1136,12 @@ parts:
     printer: Bambu X2D
     material: Bambu PAHT-CF
     layer_normal_axes:
-    - z
-    up: +z
-    _doc: 'Stage 4 Y (robot/body/arm/stage4_y.py, built and applied by robot/body/arm/shoulder_clevis.py; owner-approved 2026-12-04/05):
-      palm face on the bed (z up), the horizontal holes teardrops (apex +z). PAHT-CF only (owner: arm connectors PAHT-CF only).'
+    - x
+    up: '-x'
+    _doc: 'Stage 4 Y (robot/body/arm/stage4_y.py, built and applied by robot/body/arm/shoulder_clevis.py; owner-approved 2026-12-04/05;
+      the hand servo inline under it 2026-12-09, M-95qqe6): printed on the horn cheek''s outer face (up -x: 397 mm2 of bed; with the column gone the old palm-face bed is 2.7 mm2
+      in 4 islands), the tines standing.
+      PAHT-CF only (owner: arm connectors PAHT-CF only).'
   fem:
     mesh_h_mm: 0.9
     origin_mm: load_centroid
@@ -1017,7 +1167,7 @@ parts:
       holes:
         of: L_forearm_elbow_to_wrist_combined_steel_sleeves
         mate:
-        - L_palm_lower
+        - L_hand_ST3215_case
         gap_mm: 2.0
         r_max_mm: 5.0
         rim_mm: 2.0
@@ -1028,8 +1178,8 @@ parts:
           force_N: 14.71
           hand_parts:
           - L_palm_*
-          - L_left_finger
-          - L_right_finger
+          - L_finger_*
+          - L_thumb_*
           stage_link: L_forearm
           step_deg: 15.0
           directions: 96
@@ -1039,8 +1189,8 @@ parts:
           force_N: 39.23
           hand_parts:
           - L_palm_*
-          - L_left_finger
-          - L_right_finger
+          - L_finger_*
+          - L_thumb_*
           stage_link: L_forearm
           step_deg: 15.0
           directions: 96
@@ -1050,16 +1200,16 @@ parts:
           force_N: 58.84
           hand_parts:
           - L_palm_*
-          - L_left_finger
-          - L_right_finger
+          - L_finger_*
+          - L_thumb_*
           stage_link: L_forearm
           step_deg: 15.0
           directions: 96
           cone_deg: 30.0
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), clamp
       axes mirrored, mesh size and materials as R. Checked by fem_setup on the left part; the R setup''s own _doc follows. Arm stage 4 (R_forearm_elbow_to_wrist).
-      Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped: the horn drives this stage); load: the 4 sleeve
-      sites of the wrist pad against the palm (R_palm_lower). Load cases: the arm load envelope (load_cases_doc); the old ARM_LOAD_WRENCHES are
+      Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped: the horn drives this stage); load: the 4 M2 sleeves
+      at the tines on the hand servo case (L_hand_ST3215_case). Load cases: the arm load envelope (load_cases_doc); the old ARM_LOAD_WRENCHES are
       the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Regions: 304 steel collars
       0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the parts carry no metal inserts except the sleeves; the
       polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes follow one rigid-body motion, the wrench acts on it
@@ -1106,8 +1256,8 @@ parts:
               force_N: 14.71
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_forearm
               step_deg: 15.0
               directions: 96
@@ -1116,8 +1266,8 @@ parts:
               force_N: 39.23
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_forearm
               step_deg: 15.0
               directions: 96
@@ -1126,8 +1276,8 @@ parts:
               force_N: 58.84
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_forearm
               step_deg: 15.0
               directions: 96
@@ -1138,8 +1288,8 @@ parts:
               force_N: 14.71
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_forearm
               step_deg: 15.0
               directions: 96
@@ -1149,8 +1299,8 @@ parts:
               force_N: 39.23
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_forearm
               step_deg: 15.0
               directions: 96
@@ -1160,8 +1310,8 @@ parts:
               force_N: 58.84
               hand_parts:
               - L_palm_*
-              - L_left_finger
-              - L_right_finger
+              - L_finger_*
+              - L_thumb_*
               stage_link: L_forearm
               step_deg: 15.0
               directions: 96
@@ -1207,8 +1357,135 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 elbow idler M3x6 sleeves in the idler cheek (IDLER_SLEEVE, modelled 0.01 short).'
-  - line: sleeve:4.5x3.1x1.0
-    name: 304 steel compression sleeve 4.5 x 3.1 x 1.0 mm (outer x inner x length)
+  - line: sleeve:3x2.1x3.5
+    name: 304 steel compression sleeve 3 x 2.1 x 3.5 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3
+      inner_dia_mm: 2.1
+      length_mm: 3.5
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. The hand servo''s upper +y holes: the lateral tines (DL.TINE_T lat 3.5), M2x8 into the case.'
+  - line: sleeve:3x2.1x3
+    name: 304 steel compression sleeve 3 x 2.1 x 3 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3
+      inner_dia_mm: 2.1
+      length_mm: 3
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. The hand servo''s upper -y holes: the medial tines (DL.TINE_T med 3.0), M2x8 into the case.'
+  section: Elbow
+- match: L_forearm_wrist_block
+  kind: printed
+  line: print:L_forearm_wrist_block
+  name: L_forearm_wrist_block
+  make_buy: make
+  quantity: 1
+  generator: shoulder-clevis-cad
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    layer_normal_axes:
+    - z
+    up: +z
+    _doc: 'Wrist block (robot/body/arm/stage4_y.py build_wrist_block, built and applied by robot/body/arm/shoulder_clevis.py; the hand
+      servo inline, owner 2026-12-09, M-95qqe6): the palm face on the bed (z up), the horizontal holes teardrops (apex +z). PAHT-CF only
+      (owner: arm connectors PAHT-CF only).'
+  fem:
+    _doc: 'Wrist block (the hand servo''s bottom end -> palm). Supports: the 4 M2 sleeve sites of its legs on the hand servo''s case (the
+      case carries it from stage 4); load: the 4 palm sleeve sites against the palm (R_palm_lower), rigid. Load cases: the arm load envelope
+      as stage 4 (load_cases_doc). Regions: 304 steel collars 0.7 mm round every sleeve bore.'
+    mesh_h_mm: 0.9
+    origin_mm: load_centroid
+    materials:
+    - Bambu PAHT-CF
+    regions:
+    - material: Steel 304 sleeve
+      where:
+        bore_collars:
+          of: L_forearm_wrist_block_steel_sleeves
+          r_extra_mm: 0.7
+          end_extra_mm: 0.25
+    supports:
+      servo_case:
+        holes:
+          of: L_forearm_wrist_block_steel_sleeves
+          mate:
+          - L_hand_ST3215_case
+          gap_mm: 2.0
+          r_max_mm: 5.0
+          rim_mm: 2.0
+    load:
+      holes:
+        of: L_forearm_wrist_block_steel_sleeves
+        mate:
+        - L_palm_lower
+        gap_mm: 2.0
+        r_max_mm: 5.0
+        rim_mm: 2.0
+      rigid: true
+    load_cases:
+      manip_1p5kg_reach:
+        hand_envelope:
+          force_N: 14.71
+          hand_parts:
+          - L_palm_*
+          - L_finger_*
+          - L_thumb_*
+          stage_link: L_forearm
+          step_deg: 15.0
+          directions: 96
+          cone_deg: 30.0
+      support_4kg_1g:
+        hand_envelope:
+          force_N: 39.23
+          hand_parts:
+          - L_palm_*
+          - L_finger_*
+          - L_thumb_*
+          stage_link: L_forearm
+          step_deg: 15.0
+          directions: 96
+          cone_deg: 30.0
+      recovery_4kg_1p5g:
+        hand_envelope:
+          force_N: 58.84
+          hand_parts:
+          - L_palm_*
+          - L_finger_*
+          - L_thumb_*
+          stage_link: L_forearm
+          step_deg: 15.0
+          directions: 96
+          cone_deg: 30.0
+    _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), clamp
+      axes mirrored, mesh size and materials as R. Checked by fem_setup on the left part; the R setup''s own _doc follows. Arm stage 4 (R_forearm_elbow_to_wrist).
+      Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped: the horn drives this stage); load: the 4 sleeve
+      sites of the wrist pad against the palm (R_palm_lower). Load cases: the arm load envelope (load_cases_doc); the old ARM_LOAD_WRENCHES are
+      the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Regions: 304 steel collars
+      0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the parts carry no metal inserts except the sleeves; the
+      polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes follow one rigid-body motion, the wrench acts on it
+      at the load centroid): the sleeve rings cannot bend independently.'
+  section: Elbow
+- match: L_forearm_wrist_block_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  generator: shoulder-clevis-cad
+  contains:
+  - line: sleeve:4.5x3.1x1
+    name: 304 steel compression sleeve 4.5 x 3.1 x 1 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
@@ -1216,10 +1493,10 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 1.0
+      length_mm: 1
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 palm sleeves in the palm pad from the bed face up, the wrist nut on the top end (stage4_y.py PALM_HOLES, PALM_SLEEVE_L).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 palm sleeves in the floor from the bed face up, the wrist nut on the top end (stage4_y.py PALM_HOLES, PALM_SLEEVE_L).'
   - line: sleeve:4.5x3.1x1.5
     name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
     quantity: 2
@@ -1233,19 +1510,58 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover 178 mounts (front and back M3x10): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
-  - line: sleeve:4.0x3.1x5.0
-    name: 304 steel compression sleeve 4.0 x 3.1 x 5.0 mm (outer x inner x length)
+  - line: sleeve:4x3.1x4
+    name: 304 steel compression sleeve 4 x 3.1 x 4 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4
+      inner_dia_mm: 3.1
+      length_mm: 4
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover front 187 mount (M3x10): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
+  - line: sleeve:4x3.1x1
+    name: 304 steel compression sleeve 4 x 3.1 x 1 mm (outer x inner x length)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4
+      inner_dia_mm: 3.1
+      length_mm: 1
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover back 187 mount (M3x8): the nut 1.0 inside the seat, 1.5 off the servo case (stage4_y.py COVER).'
+  - line: sleeve:3x2.1x2
+    name: 304 steel compression sleeve 3 x 2.1 x 2 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.0
-      inner_dia_mm: 3.1
-      length_mm: 5.0
+      outer_dia_mm: 3
+      inner_dia_mm: 2.1
+      length_mm: 2
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover 187 mounts (front and back M3x12): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. The hand servo''s lower +y holes: the lateral legs (2.0), M2x6 into the case.'
+  - line: sleeve:3x2.1x3
+    name: 304 steel compression sleeve 3 x 2.1 x 3 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3
+      inner_dia_mm: 2.1
+      length_mm: 3
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. The hand servo''s lower -y holes: the medial legs (3.0), M2x8 into the case.'
   section: Elbow
 - match:
   - L_fore_back_178_M3_nut
@@ -1287,11 +1603,13 @@ parts:
   - R_fore_back_M3x10_178
   - L_fore_front_M3x10_178
   - R_fore_front_M3x10_178
+  - L_fore_front_M3x10_187
+  - R_fore_front_M3x10_187
   kind: hardware
   line: hw:M3-x-10-ISO-7380-1
   name: M3 x 10 ISO 7380-1
   make_buy: buy
-  quantity: 4
+  quantity: 6
   spec:
     kind: screw
     thread: M3
@@ -1304,53 +1622,36 @@ parts:
   supplier: unknown
   part_number: M3 x 10 ISO 7380-1
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). Forearm cover screw through the cover''s sleeve and stage 4''s pad sleeve into its nut
+    from robot/body/standard-hardware/generate.py). Forearm cover screw through the cover''s sleeve and the wrist block''s pad sleeve into its nut
     (stage4_y.py COVER: the shortest catalogue length that passes the nut by at least 0.5 mm; placed by shoulder_clevis.py manifest,
     named by its length). Supplier: no repo source (unknown).'
   generator: shoulder-clevis-manifest
   section: Elbow
 - match:
-  - L_fore_back_M3x12_187
-  - L_fore_front_M3x12_187
-  - R_fore_back_M3x12_187
-  - R_fore_front_M3x12_187
+  - L_fore_back_M3x8_187
+  - R_fore_back_M3x8_187
   kind: hardware
-  line: hw:M3-x-12-ISO-7380-1
-  name: M3 x 12 ISO 7380-1
+  line: hw:M3-x-8-ISO-7380-1
+  name: M3 x 8 ISO 7380-1
   make_buy: buy
-  quantity: 4
+  quantity: 2
   spec:
     kind: screw
     thread: M3
     family: M
-    length_mm: 12.0
+    length_mm: 8.0
     standard: ISO 7380-1
     head_dia_mm: 5.7
     head_height_mm: 1.65
-    label: M3 x 12 ISO 7380-1
+    label: M3 x 8 ISO 7380-1
   supplier: unknown
-  part_number: M3 x 12 ISO 7380-1
+  part_number: M3 x 8 ISO 7380-1
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). Forearm cover screw through the cover''s sleeve and stage 4''s pad sleeve into its nut
+    from robot/body/standard-hardware/generate.py). Forearm cover screw through the cover''s sleeve and the wrist block''s pad sleeve into its nut
     (stage4_y.py COVER: the shortest catalogue length that passes the nut by at least 0.5 mm; placed by shoulder_clevis.py manifest,
     named by its length). Supplier: no repo source (unknown).'
   generator: shoulder-clevis-manifest
   section: Elbow
-- match:
-  - L_B13_C047_foot_roll_case
-  - R_B13_C047_foot_roll_case
-  kind: purchased
-  line: servo:Feetech-ST3215-C047-12-V-light-tier
-  name: Feetech ST3215-C047 12 V (light tier)
-  make_buy: buy
-  quantity: 2
-  supplier: Waveshare
-  part_number: 22414 (ST3215 12 V; Feetech ST-3215-C047)
-  notes: 'Grouped by the manifest motor field (same parts as the generated line). supplier from robot/model/motor-map/motor-map.json (tiers.light:
-    part "Waveshare ST3215 12 V (SKU 22414)", price_basis Waveshare store).'
-  heat_source:
-    kind: servo_case
-  section: Ankle / foot
 - match:
   - L_B13R14_raised_B11_inner_PA2x6_proposal_0
   - L_B13R14_raised_B11_inner_PA2x6_proposal_1
@@ -1389,20 +1690,6 @@ parts:
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
   section: Knee
-- match: R_foot_sole_shell
-  kind: printed
-  line: print:R_foot_sole_shell
-  name: R_foot_sole_shell
-  make_buy: make
-  quantity: 1
-  section: Ankle / foot
-- match: L_foot_sole_shell
-  kind: printed
-  line: print:L_foot_sole_shell
-  name: L_foot_sole_shell
-  make_buy: make
-  quantity: 1
-  section: Ankle / foot
 - match:
   - L_heel_lateral_sensor
   - L_mid_medial_sensor
@@ -1420,12 +1707,20 @@ parts:
   notes: 'Source STEP: artifacts/cove50-sensor-integration/contact-sources/30-00016-FSR 402 Short Tail.STEP (pinned). supplier from robot/electronics/sensing/selection.json
     (foot_contacts: FSR402 Short, solder tabs; the 30-00016 STEP is the manufacturer CAD file name, not the part bought).'
   section: Ankle / foot
-- match: R_toe_lateral_backing
-  kind: printed
-  line: print:R_toe_lateral_backing
-  name: R_toe_lateral_backing
+- match:
+  - R_toe_lateral_backing
+  - R_heel_lateral_backing
+  - R_mid_medial_backing
+  - L_toe_lateral_backing
+  - L_heel_lateral_backing
+  - L_mid_medial_backing
+  kind: made
+  line: foot-fsr-backing
+  name: FSR backing disc (cut stock)
   make_buy: make
-  quantity: 1
+  quantity: 6
+  material: Stainless steel shim stock
+  notes: 'Cut six 19 mm discs from 0.2 mm stainless shim stock, as specified in robot/electronics/sensing/foot-contact-coupon.json.'
   section: Ankle / foot
 - match:
   - L_heel_lateral_bond
@@ -1443,41 +1738,6 @@ parts:
   part_number: unknown
   notes: 'supplier / part number: no source in the repo (unknown).'
   section: Ankle / foot
-- match: R_heel_lateral_backing
-  kind: printed
-  line: print:R_heel_lateral_backing
-  name: R_heel_lateral_backing
-  make_buy: make
-  quantity: 1
-  section: Ankle / foot
-- match: R_mid_medial_backing
-  kind: printed
-  line: print:R_mid_medial_backing
-  name: R_mid_medial_backing
-  make_buy: make
-  quantity: 1
-  section: Ankle / foot
-- match: L_toe_lateral_backing
-  kind: printed
-  line: print:L_toe_lateral_backing
-  name: L_toe_lateral_backing
-  make_buy: make
-  quantity: 1
-  section: Ankle / foot
-- match: L_heel_lateral_backing
-  kind: printed
-  line: print:L_heel_lateral_backing
-  name: L_heel_lateral_backing
-  make_buy: make
-  quantity: 1
-  section: Ankle / foot
-- match: L_mid_medial_backing
-  kind: printed
-  line: print:L_mid_medial_backing
-  name: L_mid_medial_backing
-  make_buy: make
-  quantity: 1
-  section: Ankle / foot
 - match:
   - L_sole_pad_bond_v19
   - R_sole_pad_bond_v19
@@ -1490,20 +1750,6 @@ parts:
   part_number: unknown
   material: 3M467MP
   notes: 'supplier / part number: no source in the repo (unknown).'
-  section: Ankle / foot
-- match: R_sensor_pocket_pad_v19
-  kind: printed
-  line: print:R_sensor_pocket_pad_v19
-  name: R_sensor_pocket_pad_v19
-  make_buy: make
-  quantity: 1
-  section: Ankle / foot
-- match: L_sensor_pocket_pad_v19
-  kind: printed
-  line: print:L_sensor_pocket_pad_v19
-  name: L_sensor_pocket_pad_v19
-  make_buy: make
-  quantity: 1
   section: Ankle / foot
 assembly:
   steps:
@@ -1545,6 +1791,11 @@ assembly:
     - upper__R_elbow_STS3250_case
     - upper__R_elbow_STS3250_shaft
     - upper__R_elbow_STS3250_horn
+    with:
+    - upper__R_elbow_case_spacer_med_1
+    - upper__R_elbow_case_spacer_med_2
+    - upper__R_elbow_case_spacer2
+    - upper__R_elbow_case_spacer4
     direction:
     - 0.0
     - 0.0
@@ -1552,23 +1803,18 @@ assembly:
     after:
     - right_arm:s021
     status: designer
-    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Right arm measured 2026-12-03 outside the check (lowercover2 scripts).'
+    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Right arm measured 2026-12-03 outside the check (lowercover2 scripts). The 3.0 x 2.1 x 1.0 spacers, two medial and two lateral (lateral moved here after Codex round 5), ride up on the case''s holes, held by a dab of grease (2026-12-07, after Codex round 4: they cannot pass stage 3''s 2.1 mm sleeve bore); measured on the meshes, 0 mm3 overlap with stage 3, its sleeves and the lower cover over the 37 mm path for all four, each filling its 1.0 mm gap and sliding past stage 3''s face at 0 to 0.01 mm.'
   - id: right_arm:s022
     subassembly: right_arm
     screw:
     - upper__R_elbow_case_M2x8_med_1
     - upper__R_elbow_case_M2x8_med_2
-    with:
-    - upper__R_elbow_case_spacer_med_1
-    - upper__R_elbow_case_spacer_med_2
     direction: screw axis
     after:
     - right_arm:p022
     status: designer
-    derived: 'Turn stage 3 counter-clockwise 70 degrees on shoulder yaw, viewed from above. Lift the loose lower cover at least 6 mm straight up
-      along world Z before twisting (tested 2026-12-04). Continue to about 11 mm up, twisting the cover about 23 degrees clockwise and tilting it
-      about 8 degrees until both screws are accessible. Fit the screws and spacers from the medial side (-x). Right-arm path measured
-      separately from the assembly check on 2026-12-03 (lowercover2 scripts). The assembly check measures access with the arm at zero and the cover seated.'
+    derived: 'The two spacers came up on the case at p022 (a dab of grease on its medial holes). With the lower cover seated, drive the
+      two M2x8 through the cover''s two 4.3 mm access holes on their axes (owner 2026-12-06: no lifted pose of the cover cleared the heads, it stands 0.75 mm off them).'
   - id: right_arm:p023
     subassembly: right_arm
     part: upper__R_elbow_STS3250_idler
@@ -1587,15 +1833,6 @@ assembly:
     part:
     - R_forearm_elbow_to_wrist_combined
     - R_forearm_elbow_to_wrist_combined_steel_sleeves
-    with:
-    - R_fore_front_178_M3_nut
-    - R_fore_front_187_M3_nut
-    - R_fore_back_178_M3_nut
-    - R_fore_back_187_M3_nut
-    - R_wrist_M3_nut_1
-    - R_wrist_M3_nut_2
-    - R_wrist_M3_nut_3
-    - R_wrist_M3_nut_4
     direction:
     - 0.0
     - 0.0
@@ -1607,9 +1844,8 @@ assembly:
       max_deflection_mm: 0.8
       reason: the idler cheek springs about 0.8 mm over the elbow case's centre boss on the way up (estimate about 36 MPa layer bending in PAHT-CF vs 64 MPa layer tensile, once per assembly)
     status: designer
-    derived: 'Before sliding stage 4 up onto the elbow servo, use long tweezers through the open top to seat the four forearm-cover nuts
-      in their hex pockets and the four wrist nuts flat in the twin slots on their palm sleeves. The servo case closes the opening.
-      Keep the nuts seated until the wrist screws go in at right_arm:p030 and the cover screws at right_arm:s040 and right_arm:s042.'
+    derived: 'Stage 4 up onto the elbow servo. Its column is gone (owner 2026-12-09, M-95qqe6): the hand servo stands inline under it and
+      comes up between its tines with the wrist block on its bottom end (hand.bom.yaml right_arm:h030), which carries the cover and wrist nuts.'
   - id: right_arm:s045
     subassembly: right_arm
     screw:
@@ -1665,6 +1901,11 @@ assembly:
     - upper__L_elbow_STS3250_case
     - upper__L_elbow_STS3250_shaft
     - upper__L_elbow_STS3250_horn
+    with:
+    - upper__L_elbow_case_spacer_med_1
+    - upper__L_elbow_case_spacer_med_2
+    - upper__L_elbow_case_spacer2
+    - upper__L_elbow_case_spacer4
     direction:
     - 0.0
     - 0.0
@@ -1672,23 +1913,18 @@ assembly:
     after:
     - left_arm:s021
     status: designer
-    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left.'
+    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left. The 3.0 x 2.1 x 1.0 spacers, two medial and two lateral (lateral moved here after Codex round 5), ride up on the case''s holes, held by a dab of grease (2026-12-07, after Codex round 4: they cannot pass stage 3''s 2.1 mm sleeve bore); measured on the meshes, 0 mm3 overlap with stage 3, its sleeves and the lower cover over the 37 mm path for all four, each filling its 1.0 mm gap and sliding past stage 3''s face at 0 to 0.01 mm.'
   - id: left_arm:s022
     subassembly: left_arm
     screw:
     - upper__L_elbow_case_M2x8_med_1
     - upper__L_elbow_case_M2x8_med_2
-    with:
-    - upper__L_elbow_case_spacer_med_1
-    - upper__L_elbow_case_spacer_med_2
     direction: screw axis
     after:
     - left_arm:p022
     status: designer
-    derived: 'Turn stage 3 clockwise 70 degrees on shoulder yaw, viewed from above. Lift the loose lower cover at least 6 mm straight up
-      along world Z before twisting (tested 2026-12-04). Continue to about 11 mm up, twisting the cover about 23 degrees counter-clockwise
-      and mirroring the right arm''s roughly 8-degree tilt until both screws are accessible. Fit the screws and spacers from the medial side (+x).
-      The lift was tested on both arms; the full path mirrors the right-arm measurement. The assembly check measures access with the arm at zero and the cover seated.'
+    derived: 'The two spacers came up on the case at p022 (a dab of grease on its medial holes). With the lower cover seated, drive the
+      two M2x8 through the cover''s two 4.3 mm access holes on their axes (owner 2026-12-06: no lifted pose of the cover cleared the heads, it stands 0.75 mm off them).'
   - id: left_arm:p023
     subassembly: left_arm
     part: upper__L_elbow_STS3250_idler
@@ -1707,15 +1943,6 @@ assembly:
     part:
     - L_forearm_elbow_to_wrist_combined
     - L_forearm_elbow_to_wrist_combined_steel_sleeves
-    with:
-    - L_fore_front_178_M3_nut
-    - L_fore_front_187_M3_nut
-    - L_fore_back_178_M3_nut
-    - L_fore_back_187_M3_nut
-    - L_wrist_M3_nut_1
-    - L_wrist_M3_nut_2
-    - L_wrist_M3_nut_3
-    - L_wrist_M3_nut_4
     direction:
     - 0.0
     - 0.0
@@ -1727,9 +1954,8 @@ assembly:
       max_deflection_mm: 0.8
       reason: the idler cheek springs about 0.8 mm over the elbow case's centre boss on the way up (estimate about 36 MPa layer bending in PAHT-CF vs 64 MPa layer tensile, once per assembly)
     status: designer
-    derived: 'Before sliding stage 4 up onto the elbow servo, use long tweezers through the open top to seat the four forearm-cover nuts
-      in their hex pockets and the four wrist nuts flat in the twin slots on their palm sleeves. The servo case closes the opening.
-      Keep the nuts seated until the wrist screws go in at left_arm:p030 and the cover screws at left_arm:s040 and left_arm:s042.'
+    derived: 'Stage 4 up onto the elbow servo. Its column is gone (owner 2026-12-09, M-95qqe6): the hand servo stands inline under it and
+      comes up between its tines with the wrist block on its bottom end (hand.bom.yaml left_arm:h030), which carries the cover and wrist nuts.'
   - id: left_arm:s045
     subassembly: left_arm
     screw:
@@ -1796,44 +2022,6 @@ assembly:
     - right_leg:s028
     status: seeded
     derived: 4 screw(s) whose joined parts are all placed after R_ankle_pitch_ST3025_case; driver path vs placed parts
-  - id: right_leg:p037
-    subassembly: right_leg
-    part: R_B13_C047_foot_roll_main_horn
-    direction:
-    - -0.0
-    - -1.0
-    - -0.0
-    after:
-    - right_leg:p036
-    status: seeded
-    derived: 'graph order, fastened distance 52 from the base; direction: mean screw direction of 4 screw(s) joining it to placed parts (R_B13_output_NBK_M3x4_H0p8_0,
-      R_B13_output_NBK_M3x4_H0p8_1, R_B13_output_NBK_M3x4_H0p8_2, R_B13_output_NBK_M3x4_H0p8_3), head to tip when the part carries the head, else
-      reversed'
-  - id: right_leg:p039
-    subassembly: right_leg
-    part: R_B13_C047_foot_roll_case
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
-    after:
-    - right_leg:s038
-    status: seeded
-    derived: 'graph order, fastened distance 53 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (R_B13_C047_foot_roll_main_horn),
-      snapped to the nearest axis'
-  - id: right_leg:p042
-    subassembly: right_leg
-    part: R_B13_C047_foot_roll_rear_idler
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
-    after:
-    - right_leg:p039
-    status: seeded
-    derived: 'graph order, fastened distance 54 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (R_B13_C047_foot_roll_case),
-      snapped to the nearest axis'
-    notes: 'T-6c2e93: right after the foot-roll case, so the monocoque (p043) and then its case screws (s040, s041) follow'
   - id: right_leg:p044
     subassembly: right_leg
     part: R_heel_lateral_backing
@@ -2005,31 +2193,6 @@ assembly:
       (R_foot_sole_shell, R_sensor_pocket_pad_v19, R_toe_lateral_sensor), snapped to the nearest axis; direction searched (six axes vs the seeded
       [0.0, 1.0, 0.0]): path contact 21.5 -> 3.5 mm out, seat released True -> True, max overlap 44.3 -> 39.4 mm3; moved before R_sensor_pocket_pad_v19
       (it touched R_sensor_pocket_pad_v19 3.5 mm out, 39.371 mm3)'
-  - id: right_leg:p058
-    subassembly: right_leg
-    part: R_sensor_pocket_pad_v19
-    direction:
-    - 0.0
-    - 0.0
-    - 1.0
-    after:
-    - right_leg:p057
-    status: seeded
-    derived: 'graph order, fastened distance 45 from what is present (via R_foot_monocoque_combined); direction: toward the centroid of placed
-      neighbours (R_foot_monocoque_combined, R_heel_lateral_backing, R_heel_lateral_bond), snapped to the nearest axis; direction searched (six
-      axes vs the seeded [0.0, 1.0, 0.0]): path contact 57.5 -> 0.0 mm out, seat released True -> True, max overlap 354.7 -> 0.0 mm3'
-  - id: right_leg:p059
-    subassembly: right_leg
-    part: R_foot_sole_shell
-    direction:
-    - 0.0
-    - 0.0
-    - 1.0
-    after:
-    - right_leg:p058
-    status: seeded
-    derived: 'graph order, fastened distance 65 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (R_foot_monocoque_combined),
-      snapped to the nearest axis'
   - id: left_leg:s026
     subassembly: left_leg
     screw: L_B13R14_raised_B11_inner_PA2x6_proposal_1
@@ -2062,44 +2225,6 @@ assembly:
     - left_leg:s028
     status: seeded
     derived: 4 screw(s) whose joined parts are all placed after L_ankle_pitch_ST3025_case; driver path vs placed parts
-  - id: left_leg:p037
-    subassembly: left_leg
-    part: L_B13_C047_foot_roll_main_horn
-    direction:
-    - 0.0
-    - -1.0
-    - -0.0
-    after:
-    - left_leg:p036
-    status: seeded
-    derived: 'mirror of right_leg p35 (R_ <-> L_, x negated): graph order, fastened distance 52 from the base; direction: mean screw direction
-      of 4 screw(s) joining it to placed parts (R_B13_output_NBK_M3x4_H0p8_0, R_B13_output_NBK_M3x4_H0p8_1, R_B13_output_NBK_M3x4_H0p8_2, R_B13_output_NBK_M3x4_H0p8_3),
-      head to tip when the part carries the head, else reversed'
-  - id: left_leg:p039
-    subassembly: left_leg
-    part: L_B13_C047_foot_roll_case
-    direction:
-    - -0.0
-    - 1.0
-    - 0.0
-    after:
-    - left_leg:s038
-    status: seeded
-    derived: 'mirror of right_leg p37 (R_ <-> L_, x negated): graph order, fastened distance 53 from the base; direction: no screw to placed parts:
-      toward the centroid of placed neighbours (R_B13_C047_foot_roll_main_horn), snapped to the nearest axis'
-  - id: left_leg:p042
-    subassembly: left_leg
-    part: L_B13_C047_foot_roll_rear_idler
-    direction:
-    - -0.0
-    - 1.0
-    - 0.0
-    after:
-    - left_leg:p039
-    status: seeded
-    derived: 'mirror of right_leg p40 (R_ <-> L_, x negated): graph order, fastened distance 54 from the base; direction: no screw to placed parts:
-      toward the centroid of placed neighbours (R_B13_C047_foot_roll_case), snapped to the nearest axis'
-    notes: 'T-6c2e93: right after the foot-roll case, so the monocoque (p043) and then its case screws (s040, s041) follow'
   - id: left_leg:p044
     subassembly: left_leg
     part: L_heel_lateral_backing
@@ -2271,31 +2396,6 @@ assembly:
       (L_foot_sole_shell, L_sensor_pocket_pad_v19, L_toe_lateral_sensor), snapped to the nearest axis; direction searched (six axes vs the seeded
       [0.0, 1.0, 0.0]): path contact 21.5 -> 3.5 mm out, seat released True -> True, max overlap 44.3 -> 39.4 mm3; moved before L_sensor_pocket_pad_v19
       (it touched L_sensor_pocket_pad_v19 3.5 mm out, 39.371 mm3)'
-  - id: left_leg:p058
-    subassembly: left_leg
-    part: L_sensor_pocket_pad_v19
-    direction:
-    - 0.0
-    - 0.0
-    - 1.0
-    after:
-    - left_leg:p057
-    status: seeded
-    derived: 'graph order, fastened distance 45 from what is present (via L_foot_monocoque_combined); direction: toward the centroid of placed
-      neighbours (L_foot_monocoque_combined, L_heel_lateral_backing, L_heel_lateral_bond), snapped to the nearest axis; direction searched (six
-      axes vs the seeded [0.0, 1.0, 0.0]): path contact 57.5 -> 0.0 mm out, seat released True -> True, max overlap 354.8 -> 0.0 mm3'
-  - id: left_leg:p059
-    subassembly: left_leg
-    part: L_foot_sole_shell
-    direction:
-    - -0.0
-    - 0.0
-    - 1.0
-    after:
-    - left_leg:p058
-    status: seeded
-    derived: 'mirror of right_leg p43 (R_ <-> L_, x negated): graph order, fastened distance 65 from the base; direction: no screw to placed parts:
-      toward the centroid of placed neighbours (R_foot_monocoque_combined), snapped to the nearest axis'
 defects:
 - id: foot-fsr-backings
   kind: no_scripted_step

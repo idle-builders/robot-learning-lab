@@ -174,6 +174,160 @@ Lessons from the older XL330-jaw hand (2026-10-09/10, 20 mm, 6.25 g floor cube),
 
 Open: the geared hand has not been tested on a floor cube; servo duty at the gripper.
 
+### Hand redesign: one servo, three fingers (T-zv3tby, 2026-12-07)
+
+The owner rejected the geared gripper's look as bulky and not round, and noted that it has no defined servo. They asked
+for three fingers closed by one servo, with the servo allowed in the forearm. The concept study is
+`robot/body/hand/concepts.py`. Its renders and `report.json` go to `.cache/work/hand-concepts/`.
+
+Starting points (survey 2026-12-07, read from the sources):
+- [Yale OpenHand Model T](https://www.eng.yale.edu/grablab/openhand/model_t.html): one servo drives 4 fingers through a
+  pulley/whiffletree tree. It holds 10-13 N. Spectra line runs over steel guide pins, because the line cuts printed
+  plastic.
+- [NASA three-finger hand](https://www.techbriefs.com/component/content/article/29527-npo20907): one winch, about 5 cm
+  across. Each flexor ends in a series spring.
+- [BRL/Pisa/IIT SoftHand](https://arxiv.org/abs/2206.12655): one motor, rubber-band return. 5.5 N per finger.
+- No single-servo hand was found on InMoov, Poppy, Robotis OP3, Berkeley Humanoid Lite or Microduck. No published robot
+  fist is built for knuckle-walking loads.
+
+Rules carried into the concepts:
+- An equal-arm whiffletree gives the thumb T/2 and each finger T/4.
+- Every bend in the tendon path is a free pulley or a steel pin. The capstan loss is about 15-30 % per 90° over a fixed
+  pin, with μ 0.10-0.22 for UHMWPE on steel.
+- Fist load in the closing direction ends on hard stops. A tendon only pulls, so the servo stays unloaded. Only loads
+  that open the fist reach the drive.
+- Keep the thumb tucked above the knuckle pad.
+
+Concept numbers (statics and volume estimates, servo STS3032):
+
+| Concept | Wrist to fingertip | Wrist to fist bottom | Hand mass | Inertia about the elbow | Finger force, rated / stall |
+|---|---|---|---|---|---|
+| A: palm servo, linkage | 82.3 mm | 50.9 mm | 61.7 g with servo | 0.92 g·m² | 1.4 / 4.2 N |
+| B: forearm servo, tendon | 66.3 mm | 34.9 mm | 36.8 g | 0.54 g·m² | 1.0 / 3.0 N |
+| C: forearm servo, linkage | 66.3 mm | 34.9 mm | 38.4 g | 0.56 g·m² | 1.4 / 4.2 N |
+
+- Inertia about the elbow includes the servo.
+- Finger force is per finger, at 25 mm.
+- For reference, today's hand prints 35.4 g solid and has 0.41 g·m² about the elbow without its servo. It is 42 x 39 x 41
+  mm.
+
+The owner chose B (decision M-w37qdv). The detailed builder is `robot/body/hand/hand.py`, defined in `hand.bom.yaml`
+(2026-12-08, owner accepted the rendered candidate):
+- Printed: wrist piece (palm_lower) and paw, two fingers of 20 + 13 mm, a thumb of 10 + 7.5 mm, the whiffletree; 33.6 g
+  per hand.
+- Pins and springs: finger knuckles on 3 mm dowels and 3 mm torsion springs; finger middle joints and both thumb joints on
+  2 mm dowels and 2 mm springs.
+- Lines run in channels through the middle of each phalanx. Moment arms are 3.9 / 3.3 mm (finger) and 3.3 / 3.3 mm
+  (thumb).
+- Line taken up open to fist: 10.4 mm per finger, 7.9 mm for the thumb. The whiffletree's finger end rises to z 132.7
+  under the deck at 133.2.
+- FEM, hand envelope plus jam and stall cases: lowest p99 strength ratio 4.65, the whiffletree at 88 N servo stall.
+  Distal phalanges are 6.5-8.3; the palm parts are above 44.
+- The thumb tip and the finger knuckles pass through windows in the back of the paw while closing. Keeping them inside
+  would need a fuller paw back of about 2 mm.
+
+Rework, 2026-12-09: the owner found that this hand had no open pose (it rested closed and folded further in) and that the
+thumb was small next to the fingers. The changes:
+- The hand rests open and closes to a fist. The rest pose is finger -25°, thumb -40°, which gives 49.8 mm between the
+  finger tips and the thumb tip. The fist is finger 90° / 90°, thumb 95° / 95°.
+- The thumb is 16 + 11 mm and thicker (decision M-jwv8dw). Printed mass is 34.2 g per hand.
+- The line travel open to fist is 13.0 mm (finger) and 13.3 mm (thumb). That does not fit under the deck, so the
+  whiffletree became a floating triangle plate in stage 4's hollow column: the thumb line at one corner, the finger lines
+  at the other two, the main line at the weighted centre (thumb T/2, each finger T/4). The plate is 4 mm thick and lifts
+  13.1 mm, to 0.57 mm under the redirect pin.
+- Each digit line bends on a 3.0 x 2.1 steel sleeve in the wrist deck and rises through a 1.2 mm hole in stage 4's floor.
+  The main line turns over a 2 x 28 mm steel dowel across the column and runs out through its outer wall to a 3.95 mm
+  spool. That spool turns 190.5° open to fist.
+- The STS3032 is upside down beside the column under the forearm cover. Its ears rest on two shelves on stage 4, held by
+  M2x8 screws from below into nuts on the ears. Each ear's outer edge is cut back 3.35 mm.
+- The forearm cover is 3.2 mm fuller on its outer side and slightly squarer there (decision M-5cbnxa). The servo case
+  clears the cover by 0.57 mm at its closest corner.
+
+FEM, lowest p99 strength ratio per part:
+- Plate: 1.53 at servo stall (111 N on the main line; 3 mm gave 1.08 because the knot recesses left 1.8 mm). At rated
+  torque the line pulls about 37 N.
+- Spool: 4.81 at stall. Phalanges: 9.05 (thumb tip, 20 N jam) and up.
+- Stage 4 with the shelves and line holes: 1.59 at the 1.5 g recovery load, against 1.58 on main without them. Its
+  load cases do not include the servo's own reaction.
+
+Remaining readings (hand section and forearm, candidate checks):
+- Both PETG-CF covers sit 0.6-1.8 mm from the servo case (no contact). The heat check rates the case at 70 °C against
+  PETG-CF's 68 °C HDT: a margin of -2 °C on 4 pairs. Stage 4 (PAHT-CF) carries the servo with a 100 °C margin.
+- The two servo shelves add 41 mm of sharp edges on stage 4, because OCC crashes when rounding their joins. They also
+  leave a 0.1 mm crevice of 0.7 mm² that fuses when printed.
+- The servo envelope has no vendor STEP (2 geometry readings).
+- The front ear screw lies within the 4 mm selection ring of the front cover, which goes on later. The real gaps are
+  1.7 mm (head) and 1.5 mm (nut).
+
+Inline ST3215, 2026-12-10: the owner questioned the STS3032 (not in the catalog, needs a 6 V buck adapter) and its
+place beside the column, and chose a catalog Waveshare / Feetech ST3215 12 V standing inline in the forearm as structure
+(decision M-95qqe6), output end up (M-9bbkmy: turned over, its spool would cross the cover where it narrows at the wrist,
+by 1.5-4 mm). The shared layout is `robot/body/hand/drive_layout.py`:
+- Stage 4 keeps its elbow fork and holds the servo's top end: two frames, each with two tines on the case's upper M2
+  holes either side of the horn or idler, and a front beam that carries the two 3 mm turning pins. Its column is gone.
+  A new part, the wrist block, holds the case's bottom end on four legs. It carries the palm's four wrist holes and the
+  four forearm cover mounts that the column carried before.
+- The spool is on the aluminium horn: an M3 centre screw into the shaft and two 2.5 mm dowels in horn holes. The review
+  added a 4.5 × 3.1 × 3.5 mm compression sleeve under the screw head. The main
+  line winds on r 5 and turns 150.5° open to fist. It turns along -x round pin A and down round pin B to a two-bar
+  whiffletree in the gap in front of the case. Bar 2 carries the thumb and bar 1, which carries the two fingers. The
+  111 N FEM load corresponds to 0.555 N·m on the 5 mm spool. The ST3215 is rated at 0.98 N·m and stalls at
+  2.94 N·m (588 N ideal line tension at stall). The servo's percentage limit needs to be calibrated against
+  measured line tension before relying on the FEM load. [Waveshare ST memory table](https://docs.waveshare.com/Memory_Map_Explanation/ST_Servo_Memory_Map_Explanation)
+- Each digit line bends on its deck sleeve and rises through the palm's flat top ring. The thumb bore continues through
+  the ring. The finger bores end at the deck's top, and one box above them (1.6 mm clear of each line along x and to the
+  front, 1.8 mm behind) lets the 3 mm sleeves press through from above. The palm's FEM fill (gmsh) is fragile here: at
+  mesh size 0.9 mm every box wide enough for the sleeves failed every surface rung (overlapping facets, with no thin wall
+  or self-intersection to show), so the palm meshes at 1.0 mm. The thumb sleeve is at x 145, 1 mm in from its bar hole,
+  so its line clears the wrist block's front pad.
+- Stage 4 prints on its horn cheek's outer face. Upright, its bed contact was 2.7 mm² in four islands; on its side it is
+  397 mm² in one.
+
+Against the STS3032 layout (commit da8a9c46f), with the same hand and fuller cover. The ST3215 column is after the
+review edits; its stage 4 and wrist block loads now include the fingers and thumb (lowest point z 75.9 mm instead of the
+palm at z 104.15 mm). The STS3032 layout was not rerun with that load, so its stage 4 figure is on the old palm-only load
+(the ST3215 layout read 1.60 on that same load).
+
+| | STS3032 beside the column | ST3215 inline |
+|---|---|---|
+| Servo | 20.6 g + 6 V buck adapter, stall 0.44 N·m at 6 V | 55 g, 12 V bus, rated 0.98 / stall 2.94 N·m |
+| Printed forearm end | stage 4 18.45 g | stage 4 10.65 g + wrist block 7.5 g |
+| Stage 4, p99 strength ratio at 1.5 g recovery | 1.59 (palm-only load) | 1.42 (layer normal x, layer ratio 2.32) |
+| Whiffletree at 111 N on the main line | plate 1.53 | bar 2 1.42, bar 1 4.67 |
+| Spool | 4.81 | 8.26 (with its steel sleeve) |
+| Wrist block | (stage 4's column) | 10.4 |
+| Palm | above 44 | 63.8 |
+
+Remaining readings (hand section and forearm, candidate checks):
+- Case screw depth (2026-12-11). No source publishes the tap depth of the case's M2 holes: not Waveshare's FAQ, wiki or
+  2D drawing, and not Feetech. The vendor CAD draws them 1.4 mm (horn side) and 2.8 mm (idler side) deep, which real
+  screws contradict. The SO-101 arm ([SO101 Assembly.step](https://github.com/TheRobotStudio/SO-ARM100/tree/main/STEP/SO101),
+  the same SCS215 case CAD, holes drawn 1.4 / 2.8 mm) fastens its motors with M2x6 ([LeRobot SO-101 assembly](https://huggingface.co/docs/lerobot/so101)).
+  Measured along each covered hole in that assembly, the plate under the head is 2.0 mm (base motor, 0.46 mm off the case)
+  and 2.2 mm (gripper motor, 0.11-0.24 mm off). So its M2x6 tips reach 3.54-3.69 mm into the case, 0.7-2.1 mm past the
+  drawn bottoms, on an arm built many times. Our M2x6 screws have 1.0 mm head pockets in the lateral tines and 0.5 mm pockets
+  in the medial tines and legs. The tips reach 3.25 mm into the case at those six holes and 3.75 mm at the two 2.0 mm lateral
+  legs, where the heads sit on the surface. This measures penetration past the opening. Usable engagement remains unknown.
+  Before, M2x8 screws reached 4.25-4.75 mm on six of the eight holes.
+  Rebuilt and checked: every head sits flat on its sleeve; stage 4 (p99 strength ratio 1.42) and the wrist block (10.4)
+  are unchanged; the pockets leave a rim of 0.87-0.98 mm (1.4-1.6 lines) round them, 0.5-1.0 mm deep and off the load path.
+  [Waveshare ST3215 mounting FAQ](https://docs.waveshare.com/ST3215_Servo/FAQ)
+- Old gripper and the arm's hand load (2026-12-11). The assembler no longer makes the geared gripper's fingers or their opening
+  joints (6 BOM findings gone); its palms, case and bushes stay as reference geometry for arm_shell.py and shoulder_clevis.py and
+  are removed by the hand's compose entry. The upper-arm FEM setups put the hand tip at the box of the parts they name; with the old
+  fingers gone they had fallen back to the palm bottom (z 104.2) instead of this hand's fingertips (z 75.9), 28 mm short. Pointed at
+  R_finger_* / R_thumb_*, recovery 4 kg x 1.5 g p99 strength ratios (PAHT-CF, right side): shoulder stage 1 1.36 -> 1.26, stage 2
+  8.69 -> 8.47, stage 3 6.42 -> 5.98; stage 4 already used the fingertips and stays 1.42. The arm pose regions now include the
+  fingers and thumb and a fist pose; at the fist the thumb's two segments touch 0.7 mm3 at the end of its declared range.
+- The forearm geometry audit counts one dead-end branch in stage 4's z slabs (174-218 mm): the tine tips, where the case
+  screws bring the load in.
+- Stage 4 and the wrist block keep sharp edges where OCC rounding failed or left open fillet loops that gmsh could not
+  mesh: the legs' tangent hull, the pads' joins to the block's top, the well's long floor edges.
+- Bar 1 is 2.0 mm thick round 1.2 mm line holes, which leaves 0.4 mm walls. Printed with layer normal y, they are top
+  and bottom skins, not perimeters.
+- Both covers sit 2.8-2.9 mm from the ST3215 case (0.6-1.8 mm from the STS3032). The heat check still rates the case at
+  70 °C against PETG-CF's 68 °C HDT: a margin of -2 °C on 4 pairs, as before.
+
 ## 9. Neck and head
 
 Current: four-stage FDM neck and head (neck root cradle, yaw-to-pitch L-link, pitch-to-head cradle, head sensor /
