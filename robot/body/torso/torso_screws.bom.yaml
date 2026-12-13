@@ -15,10 +15,11 @@ generators:
   - robot/body/torso/torso_screws.py
   - build
   inputs:
+  - robot/body/torso/spine_chassis.py
+  - robot/body/torso/torso_carriers.py
+  - robot/body/torso/common.py
+  - robot/body/design_kit
   - artifacts/robot/body/torso/combined
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
-  - artifacts/cove50-strength/complete-fdm-body-20261106/parts/combined__stage1_center_torso_spine_chassis_steel_sleeves.step
-  - artifacts/cove50-strength/fdm-body-motor-refit/parts/combined__stage1_center_torso_spine_chassis.step
   - robot/body/neck-head/neck_anchor.json
   - artifacts/robot/body/hip-shell/hip-section/core/mounts.json
   outputs:

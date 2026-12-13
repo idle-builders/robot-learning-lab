@@ -143,6 +143,12 @@ FIN_SLOT = dict(half_w=3.4, y=(-21.5, 26.5))     # fin 09 (x +-3, y -21 .. 26) o
 WALLS = dict(x=(4.0, 6.0))                       # lid to floor, beside the fin; the bottom inside the arc band over its width
 
 
+def cradle_sites():
+    """The cradle's 4 clearance sleeves at the stage-2 joints (head side first)."""
+    return [SC.sleeve_site((x, LUG_BACK_Y, z), (x, SC.BACK_Y, z), *M2, "clearance", job=f"stage2 joint {i}", joint=f"stage2_{i}",
+                           screw_axis=(0, -1, 0)) for i, (x, z) in enumerate(SC.STAGE2_JOINTS)]
+
+
 def cradle():
     """The battery cradle: (solid, sites)."""
     bd = SC._bd()
@@ -178,6 +184,18 @@ def cradle():
     ring = bd.Pos(c["x"], c["z"]) * bd.Circle(ro) - bd.Pos(c["x"], c["z"]) * bd.Circle(LID["r_in"])
     face = SC._round2d((ring & SC._K().wedge(c["x"], c["z"], 2 * ro, -LID["deg"], LID["deg"])).faces()[0], 0.6, 0.6)   # (x, z) sketch
     # (the kit's arc_band rounds through leg/common, which the name `common` hides here)
+    # pads (pelvis_cradle.bom.yaml CORE_CELL_PAD): ring sectors 0.18 off the barrel at +-at_deg, deg wide, into the lid
+    pad = SC.BOM_CONFIG.section("pelvis-cradle")["CORE_CELL_PAD"] if hasattr(SC, "BOM_CONFIG") else None
+    if pad is None:
+        import bom_config
+        pad = bom_config.section("pelvis-cradle")["CORE_CELL_PAD"]
+    r0, r1 = c["r_can"] + pad["gap"], c["r_can"] + pad["gap"] + pad["depth"]
+    pring = bd.Pos(c["x"], c["z"]) * bd.Circle(r1) - bd.Pos(c["x"], c["z"]) * bd.Circle(r0)
+    for sg in (1.0, -1.0):
+        a0, a1 = sorted((sg * (pad["at_deg"] - pad["deg"] / 2), sg * (pad["at_deg"] + pad["deg"] / 2)))
+        pf = SC._round2d((pring & SC._K().wedge(c["x"], c["z"], 2 * r1, a0, a1)).faces()[0], 0.3, 0.3)
+        face = face + pf
+    face = SC._round2d(face.clean().faces()[0], 0.3, 0.5)
     lid = SC._ext_y(face, *c["y"])
     slot = SC._box(-FIN_SLOT["half_w"], FIN_SLOT["half_w"], FIN_SLOT["y"][0], FIN_SLOT["y"][1], c["z"], c["z"] + ro + 2.0)
     lid = SC._round_piece(K.largest(K.boolean("cut", lid, [slot])), 0.4, 0.75, "lid")
@@ -197,8 +215,7 @@ def cradle():
             _, ref = SC.round_groups(body, (), SC.EDGE_R, where=lambda m: m[2] < PLUG_TOP - 0.01)
             print("cradle junctions refused:", ref)
         raise
-    sites = [SC.sleeve_site((x, LUG_BACK_Y, z), (x, SC.BACK_Y, z), *M2, "clearance", job=f"stage2 joint {i}", joint=f"stage2_{i}",
-                            screw_axis=(0, -1, 0)) for i, (x, z) in enumerate(SC.STAGE2_JOINTS)]
+    sites = cradle_sites()
     cuts = [SC._cyl((q["p_in"][0], LUG_BACK_Y + 0.5, q["p_in"][2]), (q["p_in"][0], SC.BACK_Y - 0.5, q["p_in"][2]), q["od"] / 2) for q in sites]
     return K.largest(K.boolean("cut", body, cuts)), sites
 
