@@ -1216,6 +1216,10 @@ def chassis_cutters(geo, mounts):
             cut.append(K.cyl(o, o + a * 6.0, sc["head_dia_mm"] / 2 + STATIC))
     iz = geo["yaw_idler_z"]
     cut.append(K.cyl((geo["ax"], geo["ay"], iz[0] - RUN), (geo["ax"], geo["ay"], iz[1]), YAW_IDLER_CLEAR_R))
+    # between the bar's pocket and that clearance the deck (z 347.5) and its two ribs' ends (y -3.2 .. -3.1, 0.7 .. 1.5) were left as an
+    # island whose ceiling (print up -z) no edge held (5.2 mm2, T-ehaxks round 4): the clearance's floor runs on to the bar's pocket there
+    x0 = PITCH_BAR_X[1] + STATIC
+    cut.append(box(x0, geo["ax"] - 6.0, -3.3, 1.6, iz[0] - RUN, iz[1]))
     return cut
 
 
@@ -1224,6 +1228,9 @@ def cut_chassis(src_step, cutters):
     ch = max(import_step(str(src_step)).solids(), key=lambda s: s.volume)
     out = K.largest(K.boolean("cut", ch, cutters))
     print(f"chassis pocket: {ch.volume - out.volume:.1f} mm3 removed ({ch.volume:.0f} -> {out.volume:.0f} mm3)", flush=True)
+    # (Rounding the edges the cut makes, greedily with OCC, took the neck-owned free sharp edges from 146 to 61 but dropped the chassis'
+    # FEM from 4.14 to 4.01 at the pitch pocket's -x wall (-38.1, 0.4, 342.5), and leaving that zone sharp gave a solid gmsh could not
+    # mesh (T-ehaxks round 4): the cut stays sharp; that trade-off is the owner's.)
     return ch, out
 
 
