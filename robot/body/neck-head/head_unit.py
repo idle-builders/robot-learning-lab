@@ -689,6 +689,7 @@ WING_LOW = (456.8, 453.0, -8.0)         # the wing's bottom z in front (0.6 over
 WING_TOP = (464.6, 471.6, -7.8, -2.0)   # its top in front (its bed face 1.4 x 7.8: one island over 10 mm2) and behind, and the slant's ends (y)
 LOBE_Z = (457.9, 462.3)                 # the plate's lobe out to the wing (in the plate's slab, buried 0.7 into the wing)
 PORT_R = 0.4                            # entry round of the port relief on the wing's outer face
+PORT_RIM = 0.3                          # the relief cutter's rim past that round (1.0 notched the mic boss's top, 2.4 from the port's axis)
 
 
 def _cap_edges(sol, axis, vals):
@@ -960,7 +961,7 @@ def build_carrier():
     port = gm["port"]
     pr = float(port["dia"]) / 2.0
     cuts.append(K.revolved((xt, float(port["y"]), float(port["z"])), (-1.0, 0.0, 0.0),
-                           [(0.0, -1.0), (pr + PORT_R + 1.0, -1.0), (pr + PORT_R + 1.0, 0.0), (pr, 0.0), (pr, WING_T + 1.0),
+                           [(0.0, -1.0), (pr + PORT_R + PORT_RIM, -1.0), (pr + PORT_R + PORT_RIM, 0.0), (pr, 0.0), (pr, WING_T + 1.0),
                             (0.0, WING_T + 1.0)], {3: PORT_R}))
     sol = NCP.cut(sol, *cuts)
     print(f"carrier: holes in {time.time() - t0:.0f} s; volume {sol.volume:.0f} mm3, valid {sol.is_valid}", flush=True)

@@ -518,8 +518,8 @@ parts:
   notes: 'Kit U: two cheeks (|x| 7.0 .. 10.5, 1.5 mm outside the lifter''s keyed sleeve, 0.3 outside the push link) on the cross pin (3 x
     20 dowel pressed in both cheeks, turning in the post) and on the crank pin (3 x 20, pressed, the push link turning on it), joined by
     the top bar over the post (1.5 mm over its top). The cheeks'' front faces are one flat plane at y -10.0: the head carrier''s seat. A lug
-    on each cheek''s outer face (a boss r 4.0 at x +-13, z 417.8 joined to the cheek over its height, its outer side straight up to the
-    bar''s top, y -10.0 .. -7.0) holds a pressed 304 sleeve 4.5 x 3.1 x 3 (shop) for an ISO 7380-1 M3x8 from behind into the carrier pad''s brass insert
+    on each cheek''s outer face (a boss r 4.0 at x +-13.7, z 417.8 joined to the cheek over its height, its outer side straight up to the
+    bar''s top, y -10.0 .. -7.0) holds a pressed 304 sleeve 4.5 x 3.1 x 3 (shop) for an ISO 7380-1 M3x8 from behind into the carrier pad''s brass insert (its head 0.35 clear of the cheek; at x +-13 it stood 0.35 into it, T-ehaxks round 3)
     (head_unit.bom.yaml); the lug ends 0.5 in front of the crank pin''s bore, so both pins still press in along x.'
   fem:
     _doc: 'Support: the cross-pin bores; load: the crank-pin bores, the push link''s force at the 40 % pitch limit with the head at 3 g (75 N),
@@ -582,7 +582,7 @@ parts:
     support. Its press-tip pocket is round on the bar''s side and runs out toward -x as a 9.7 mm slot). The rear bottom hole (case-y.3)
     stays empty (T-ehaxks round 3, owner M-rkg4sj): the chassis pad 2.25 mm behind it left its sleeve 71.1 % press support and a 0.61 mm
     boss wall, and a tongue of the arm into a pocket of the pad (the round-3 plan, M-4gpfka) cannot pass the pad as the unit goes down
-    into the torso (40.4 mm3 from 10.4 mm, torso:neck-yaw-servo); with 2 + 1 case screws the mount''s FEM reads 5.88 against 5.54 with 2 + 2, the top arm''s bosses
+    into the torso (40.4 mm3 from 10.4 mm, torso:neck-yaw-servo); with 2 + 1 case screws the mount''s FEM reads 5.62 against 5.54 with 2 + 2, the top arm''s bosses
     stadiums running 1 mm on toward -x (two lines over their sleeves'' teardrop roofs), the bar at the case''s +x end (0.2 mm inside the right
     shoulder STS3250''s screw heads), the rear flange on the chassis pad (2 x ISO 7380-1 M3x8 from behind into the pad''s brass inserts,
     sleeves 4.5 x 3.1 x 3). The holes beside the output (case+-y.1/.2) stay free: the post''s hub and the idler turn there. Rounded by

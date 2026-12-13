@@ -171,7 +171,8 @@ HEAD_U_BACK_Y = 8.3        # the top bar's rear face (the fan bridge plate start
 # The head carrier's seat (head_unit.py): a lug on each cheek's outer face, flush with the front face, holding a pressed 304 sleeve
 # (shop 4.5 x 3.1 x 3.0) for an ISO 7380-1 M3 from behind into the carrier pad's brass M3 x 4 insert. The lug ends 3.0 behind the
 # front face (y -7.0), 0.5 in front of the crank pin's bore (y -6.5), so the pin still presses in along x; its top is the bar's top.
-SEAT_X = 13.0              # |x| of the seat screws: the head (dk 5.7) clears the cheek's outer face (10.5) by 0.35
+SEAT_X = 13.7              # |x| of the seat screws: the head (dk 5.7) clears the cheek's outer face (10.5) by 0.35 (13.0 put the head 0.35 into
+                           # the cheek behind the lug: 1.4 mm3, T-ehaxks round 3)
 SEAT_Z = 417.8             # the lug's top on the bar's top (421.8) with SEAT_LUG_R
 SEAT_LUG_R = 4.0           # sleeve 2.25 + 1.75 wall (the head carrier's seat discs, head_unit.py)
 HEAD_U_LUG_R = 5.6         # the lug's radius round the seat sleeve (its outer side runs straight up to the bed)
