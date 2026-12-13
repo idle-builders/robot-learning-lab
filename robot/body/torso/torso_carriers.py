@@ -32,7 +32,9 @@ import spine_chassis as SC  # noqa: E402
 
 M2 = SC.M2_SLEEVE
 BOSS_R = 3.5                 # sleeve 1.75 + 1.75 wall
-SUPERVISOR_BOSS_R = 3.0      # sleeve 1.75 + 1.25 (2 lines): the top two stay 1.0 under the plate's top edge
+SUPERVISOR_BOSS_R = 3.1      # sleeve 1.75 + 1.25 (2 lines): the top two stay 1.0 under the plate's top edge
+JOINT_BOSS_R = 5.0           # the press anvil (dia 10) finds a full counter face
+FLANGE_R, FLANGE_T = 5.3, 1.0
 END_R = 0.4                  # a boss's free rim (1.7 proud: end 0.4 + junction 1.0 fit)
 # ---------------------------------------------------------------------------------------------- rear carrier (stage 4)
 REAR_Y = (SC.BACK_Y, 42.0)   # seat on the chassis back .. the boards' back face (common.STAGE4_FRONT_Y)
@@ -40,14 +42,14 @@ REAR_OUTLINE = dict(x=(-37.5, 15.0), z=(299.0, 350.0), r=4.0)
 PA2_PILOT = 1.6              # PA2 thread-forming pilot (common.PA2_PILOT_DIA)
 # ---------------------------------------------------------------------------------------------- front carrier (stage 3)
 PLATE_Y = (-16.2, -13.55)
-PLATE_OUTLINE = dict(x=(-25.5, 62.0), z=(270.5, 368.0), r=4.0)   # top 0.5 under the cheek nose
-PLATE_WINDOWS = (dict(x=(-14.0, 14.0), z=(288.0, 357.0)), dict(x=(26.0, 42.0), z=(288.0, 357.0)))
-POST_NOTCH = dict(x=(30.0, 44.5), z=(260.0, 274.0))      # the R front-low core post (x 34 .. 43.4, z <= 271.6 here; L lies outside the plate)
+PLATE_OUTLINE = dict(x=(-25.5, 62.0), z=(268.0, 368.0), r=4.0)   # top 0.5 under the cheek nose
+PLATE_WINDOWS = (dict(x=(-13.0, 13.0), z=(288.0, 357.0)), dict(x=(27.0, 42.0), z=(288.0, 357.0)))   # 2 off the joint bosses (r 5)
+POST_NOTCH = dict(x=(33.3, 46.3), z=(260.0, 274.0))      # the R front-low core post (x 34 .. 43.4, z <= 271.6 here; L lies outside the plate)
 SUPERVISOR_HOLES = ((48.5, 280.8), (-11.5, 280.8), (48.0, 364.0), (-11.0, 364.0))
 SUPERVISOR_STACK_Y = (-20.55, -13.55)                    # its sleeve span (7.0, a shop length): PCB rear .. rear washer
 FRAME_Y = (-31.7, -28.7)
-FRAME_OUTLINE = dict(x=(-25.5, 62.0), z=(296.0, 340.0), r=4.0)
-FRAME_WINDOW = dict(x=(-14.0, 47.0), z=(306.0, 327.0))
+FRAME_OUTLINE = dict(x=(-25.5, 62.0), z=(293.0, 340.0), r=4.0)
+FRAME_WINDOW = dict(x=(-14.0, 47.0), z=(309.0, 324.0))   # 2.7 off the precharge flanges (r 5.3)
 PRECHARGE_HOLES = ((-7.0, 332.0), (37.0, 301.0))
 PRECHARGE_STACK_Y = (-33.7, -28.7)                       # 5.0
 COLUMNS = ((-21.0, 300.0), (-21.0, 336.0), (56.0, 300.0), (56.0, 336.0))   # outside the supervisor board (x -15.5 .. 52.5)
@@ -102,13 +104,19 @@ def front_carrier():
     fface = (_face_xz(f["x"][0], f["x"][1], f["z"][0], f["z"][1], f["r"]) - _face_xz(fw["x"][0], fw["x"][1], fw["z"][0], fw["z"][1], 3.0)).faces()[0]
     frame = SC._round_piece(SC._ext_y(fface, *FRAME_Y), 0.75, 1.0, "front carrier frame")
     parts = [frame]
-    parts += [_round_ends(_cyl_y(x, z, SUPERVISOR_STACK_Y[0], PLATE_Y[0] + 1.0, SUPERVISOR_BOSS_R), END_R, "supervisor boss", PLATE_Y[0])
-              for x, z in SUPERVISOR_HOLES]                                                     # rear end buried in the plate
-    parts += [_round_ends(_cyl_y(x, z, PRECHARGE_STACK_Y[0], FRAME_Y[0] + 1.0, BOSS_R), END_R, "precharge boss", FRAME_Y[0])
-              for x, z in PRECHARGE_HOLES]
+    # bosses: front end inside the press flange, rear end inside the plate / frame (neither shows: the junctions are rounded after)
+    parts += [_cyl_y(x, z, SUPERVISOR_STACK_Y[0] + 0.5, PLATE_Y[0] + 1.0, SUPERVISOR_BOSS_R) for x, z in SUPERVISOR_HOLES]
+
     parts += [_cyl_y(x, z, FRAME_Y[1] - 1.0, PLATE_Y[0] + 1.0, COLUMN_R) for x, z in COLUMNS]       # buried ends
     joints = [q for q in SC.front_joint_sites()]
-    parts += [_round_ends(_cyl_y(q["p_in"][0], q["p_in"][2], *JOINT_BOSS_Y, BOSS_R), END_R, "joint boss") for q in joints]
+    parts += [_round_ends(_cyl_y(q["p_in"][0], q["p_in"][2], *JOINT_BOSS_Y, JOINT_BOSS_R), END_R, "joint boss") for q in joints]
+    # press flanges at the board-side ends (the anvil is dia 10; the boards' faces are clear within r 5 of their holes)
+    for (x, z) in SUPERVISOR_HOLES:
+        y0 = SUPERVISOR_STACK_Y[0]
+        parts.append(_round_ends(_cyl_y(x, z, y0, y0 + FLANGE_T, FLANGE_R), END_R, "press flange"))
+    for (x, z) in PRECHARGE_HOLES:                    # the precharge flange reaches the frame (a 1 mm boss between them refused rounding)
+        y0 = PRECHARGE_STACK_Y[0]
+        parts.append(_round_ends(_cyl_y(x, z, y0, FRAME_Y[0] + 0.5, FLANGE_R), END_R, "press flange", y0 + 0.5))
     body = K.unify(K.largest(K.boolean("fuse", plate, parts)))
     body = SC._round_piece(body, 0.75, 1.0, "front carrier junctions")
     sites = []
@@ -132,11 +140,11 @@ def front_carrier():
 # 254, 37 at 256; above z 253.5 only the yaw brackets (|x| >= 43; the chassis' BRACKET_SWEEP cylinder below 266.7).
 FLOOR_Z = (264.0, SC.Z_BOTTOM)      # under the chassis' tube; the plug rises from it into the cell pocket
 PLUG_TOP = 268.9                     # 0.2 under the cans (bottom 269.1)
-PLUG_GAP = 0.5                       # radial, inside the pocket (leaves a 1.3 mm floor strip by the rail legs)
+PLUG_GAP = 1.0                       # radial, inside the pocket (leaves a 1.3 mm floor strip by the rail legs)
 FLOOR_BACK_Y = 43.5                  # the floor's strip behind the back face carries the lugs (2 behind them: flush, their sides ran
 LUG_BACK_Y = 41.5                    # into the floor's rounded back edge)
 LUG = dict(half_w=4.5, z1=275.5)     # rear lugs at the stage-2 joints (x, z 271.5), y BACK_Y .. FLOOR_BACK_Y
-LEG_CUT = dict(x=(29.7, 43.8), y=(-14.0, 22.0))   # the chassis' rail legs (x 30 .. 43.5, back to y ~20 where the sweep leaves them)
+LEG_CUT = dict(x=(32.3, 44.8), y=(-14.0, 22.0))   # the rail legs (x 32.6 .. 44.5) + 0.3   # the chassis' rail legs (x 30 .. 43.5, back to y ~20 where the sweep leaves them)
 CELL09 = dict(x=0.0, z=242.7, y=(-26.0, 36.0), r_can=10.75)
 LID = dict(r_in=11.6, t=1.8, deg=50.0)           # arc 0.85 off the barrel (the pads 0.18), +-50 deg: ends at |x| 10.3, z 251.3
 FIN_SLOT = dict(half_w=3.4, y=(-21.5, 26.5))     # fin 09 (x +-3, y -21 .. 26) on the cell's top
@@ -155,8 +163,9 @@ def cradle():
     K = SC._K()
     cav = SC.cavity_face()
     K2 = SC._K()
-    plan = K2.rounded_rect(-57.5, 57.5, -6.5, FLOOR_BACK_Y, 3.0)   # 2 mm outside the plug (edge 0.4 + plug root 0.75 need 1.15)
-    grown = bd.offset(cav, SC.TRIM_INTO_WALL + 0.3, kind=bd.Kind.ARC).faces()[0]     # the rail legs end 0.5 into the tube wall
+    plan = K2.rounded_rect(-56.5, 56.5, -6.5, SC.BACK_Y, 3.0) + K2.rounded_rect(-40.0, 40.0, SC.BACK_Y - 3.0, FLOOR_BACK_Y, 3.0)
+    plan = max(plan.faces(), key=lambda f: f.area)   # the back strip within +-40 (the core back half's wall curves in to y 42.4 at x 50)
+    grown = bd.offset(cav, SC.TRIM_INTO_WALL - 0.3, kind=bd.Kind.ARC).faces()[0]     # the legs end 0.5 out of the pocket: floor 0.3 off
     for sx in (1.0, -1.0):
         x0, x1 = sorted((sx * LEG_CUT["x"][0], sx * LEG_CUT["x"][1]))
         plan = plan - (bd.Pos(0.5 * (x0 + x1), 0.5 * (LEG_CUT["y"][0] - 5.0 + LEG_CUT["y"][1])) * bd.Rectangle(x1 - x0, LEG_CUT["y"][1] - LEG_CUT["y"][0] + 5.0) - grown)
