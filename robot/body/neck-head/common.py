@@ -781,7 +781,8 @@ def stage_interface_specs() -> dict:
                 "plate_rear": float(HH.plate_faces()[1]),
                 "patch_r": 2.3,
             },
-            "mic": {        # one insert in the wing's boss, pushed from the boss end (+x) up to the floor; the screw comes from the board side
+            "mic": {        # one insert in the wing's boss (head_carrier_posts.json mic sleeve at_wing_face: flush with the wing face the
+                            # board rests on, melted in from there; else pushed from the boss end up to a floor); the screw comes from the board side
                 "name": "microphone_post",
                 "normal": np.array([1.0, 0.0, 0.0]),
                 "normals": [np.array([1.0, 0.0, 0.0])] * len(mic_pts),
@@ -791,6 +792,8 @@ def stage_interface_specs() -> dict:
                 "sleeve_len": max(HH.sleeve_lens("mic")),
                 "sleeve_lens": HH.sleeve_lens("mic"),
                 "sleeve_starts": HH.sleeve_starts("mic"),
+                "boss_ends": HH.boss_ends("mic"),
+                "at_wing_face": bool(HH.sleeve("mic").get("at_wing_face")),
                 "threaded": True,
                 "wing_face": float(mic_rows[0]["face"]),
                 "wing": HH.POSTS["mic"]["wing"],

@@ -150,6 +150,10 @@ ARM_TIP_R = 4.8         # horn arm tip boss round the pressed pin (4.5 read p99 
 ARM_LOBES = {"horn": ("left", "bottom"), "idler": ("left", "bottom")}   # hub sleeves with a lobe (the torso shells' neck opening over the
                        # top ones leaves no room: r 9.75 .. 10 clear by 1 mm over the sweep; the pitch mount's H plate steps down under the horn
                        # arm's bottom lobe, PITCH_H_NOTCH)
+ARM_SKIP = ("top",)    # hub holes left empty (T-ehaxks round 3): the top sleeve's 10 mm press counter disc ran past the r 10.5 hub (85 %
+                       # support) and a lobe there needs the torso shells cut along both halves' slide paths (their top wall stood in
+                       # the lobe from y 14 to the arm (back) and from the arm to y -2.6 (front)); 3 x M3x6 left / right / bottom read the
+                       # FEM 1.88 (horn) / 3.04 (idler) against 1.85 / 3.01 with 4
 ARM_LOBE_R = 5.6       # lobe round such a sleeve: its press-tip pocket r 4.1 + 1.3 (2 lines) + 0.2; the 10 mm counter disc inside
 ARM_LOBE_R_IN = 2.0    # the lobe's concave corners on the hub (2D)
 IDLER_BEAM_R = 7.6     # the idler arm's beam leaves its r 10.5 hub as the hull of an r 7.6 circle and its tip boss (r 3.4, 1.9 mm
@@ -831,7 +835,7 @@ def arm(geo, side):
     up = PRINT_UP[f"neck_pitch_arm_{side}"]
     xp, zp = geo["pitch_x"], geo["pitch_z_out"]
     member = "horn" if side == "horn" else "idler"
-    holes = horn_holes(geo, "pitch", member)
+    holes = [h for h in horn_holes(geo, "pitch", member) if _hole_dir(h, geo["pitch_x"], geo["pitch_z_out"]) not in ARM_SKIP]
     face = geo["pitch_horn_y"] if side == "horn" else geo["pitch_idler_y"]
     sgn = 1.0 if side == "horn" else -1.0
     y_in = face + sgn * SEAT
@@ -1188,8 +1192,12 @@ def chassis_cutters(geo, mounts):
     """Solids cut out of the spine chassis: each servo case's box grown STATIC, each mount's construction boxes grown STATIC, a
     cylinder RUN round the yaw idler disc."""
     cut = []
-    for lo, hi in (geo["yaw_case_box"], geo["pitch_case_box"]):
-        cut.append(box(lo[0] - STATIC, hi[0] + STATIC, lo[1] - STATIC, hi[1] + STATIC, lo[2] - STATIC, hi[2] + STATIC))
+    pad_y0 = float(ANCHOR["pad"]["y_from_mm"])
+    for k, (lo, hi) in enumerate((geo["yaw_case_box"], geo["pitch_case_box"])):
+        # the yaw case's box runs on to the chassis pad's front face: STATIC behind the case left a 0.14 mm skin of chassis in front of
+        # the pad (walls 0.05 mm, T-ehaxks round 3)
+        y1 = max(hi[1] + STATIC, pad_y0) if k == 0 else hi[1] + STATIC
+        cut.append(box(lo[0] - STATIC, hi[0] + STATIC, lo[1] - STATIC, y1, lo[2] - STATIC, hi[2] + STATIC))
     for m in mounts:
         for lo, hi in m.envelope:
             cut.append(box(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]))
