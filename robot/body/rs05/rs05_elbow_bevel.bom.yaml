@@ -38,43 +38,54 @@ study:
   study_id: ape0-rs05-elbow-bevel
   title: RS05 body · elbow motor turned along the upper arm
   workspace: Body
-  summary: 'The RS05 body with its elbow RS05 turned 90 deg: the drum hangs upright from its back face under the shoulder-yaw horn
-    and drives the elbow through a 1:1 steel bevel pair (Maedler 38551100, spiral m1 20/20, 6.3 N m, hubs turned off). J1 replaces D4
-    on the upper arm (a plate on the yaw horn and the drum''s back face, a medial wall down to a fixed 8 mm elbow shaft) and K1
-    replaces I1 on the forearm (a hub on two 688 bearings, screwed to the gear''s back face, I1''s channel on the lateral side).'
-  maturity: 'First design (owner 2026-12-11: "start with a design of the turned actuator"). Same build as the RS05 body: actuators and
-    gear stage placed from the shop''s and maker''s data, J1 and K1 meshed from the kit''s distance fields, covers grown from today''s
-    and cut over the elbow range; kit FEM on J1 and K1. The gear teeth are modelled as their tip cones. Body checks not run yet on
-    the elbow parts. Nothing bought or printed.'
+  summary: 'The RS05 body with its elbow RS05 turned 90 deg: the drum hangs upright under the shoulder-yaw horn and drives the elbow
+    through a 1:1 steel bevel pair (Maedler 38551100, spiral m1 20/20, 6.3 N m, hubs turned off) in a closed gearbox. J1 replaces D4
+    on the upper arm and holds the RS05 by its top only (a plate on the yaw horn and the drum''s back face); L1, a closed box on the
+    RS05''s front ring, carries the bevel pair, the elbow shaft and a 688 in its medial wall, and L2, its lateral lid, holds a 6704 on
+    the output hub. K1 replaces I1 on the forearm: a U round the box, its lateral arm on the output hub''s spigot, its medial arm on
+    the shaft.'
+  maturity: 'Second design, after the owner''s dashboard notes of 2026-12-13 (top attachment only, a closed box at the bottom), rebuilt
+    on main of 2026-12-13 (foot-roll ST3215, toe / heel boot, paw hand) with the old neck held back. Same build as the RS05 body:
+    actuators and gear stage placed from the shop''s and maker''s data, J1, K1, L1 and L2 meshed from the kit''s distance fields,
+    covers grown from today''s and cut over the elbow range; kit FEM on J1, K1, L1 and L2. The gear teeth are modelled as their tip
+    cones. Body checks not run yet on the elbow parts. Nothing bought or printed.'
   manifest: artifacts/robot/body/rs05-bevel/assembly-parts-rs05.json
   measurements: 'Arm outline (convex outline of every right-arm part, horizontal sections at the elbow axis and 12 / 23 mm above and
-    below it; robot/body/rs05/kit/elbow-bevel.json), RS05 body -> turned elbow: at the elbow axis 66.5 x 59.2 -> 65.1 x 38.4 mm,
-    widest within 23 mm 66.5 x 59.2 -> 65.3 x 53.5, upper arm 45 mm above the elbow (through the turned drum) 53.0 x 52.8 -> 65.6 x 61.6.
-    Arm parts with a declared mass 334 -> 427 g (+93: gear pair 54, shaft 22, adapter 8, bearings 8); point-mass inertia about the
-    shoulder pitch x0.99, roll x1.00. Stack under the yaw horn: gear 17.6 + adapter 4 + RS05 44 + plate 5 = 70.6 mm against 66.6, so
-    the elbow is 4 mm lower (upper arm 144 -> 148 mm). Kit FEM, worst p99 strength ratio PAHT-CF (case, displacement): J1 6.19 (side
-    fall, 0.69 mm), K1 9.78 (side fall, 0.36 mm); D4 2.80 and I1 2.66 in the RS05 body. Elbow covers grew up to 23.6 mm (RS05 body
-    13.0), round the drum in the upper arm.'
-  observation: 'Turning the drum moves the bulk from the elbow into the upper arm: the elbow at its axis is as slim as today''s servo
-    elbow (55 x 40), while the upper arm round the drum grows 13 mm wide and 9 mm deep. With stock hubs the stack would be 11 mm too
-    long and the arm 152 g heavier with 21-27 % more inertia about the shoulder; turning the soft hubs off brings it to 4 mm and +93 g
-    with the inertia unchanged.'
+    below it; robot/body/rs05/kit/elbow-bevel.json), RS05 body -> turned elbow: at the elbow axis 66.4 x 59.2 -> 74.9 x 47.5 mm,
+    widest within 23 mm 66.5 x 59.2 -> 74.9 x 55.0, upper arm 45 mm above the elbow (through the turned drum) 53.0 x 52.8 -> 59.5 x
+    56.7. Arm parts with a declared mass (both hands'' links included) 385 -> 523 g (+138: gear pair 54, shaft 21, hub 11, adapter 8,
+    bearings 10, L1 26, L2 4, their screws and sleeves 7; J1 11 against D4 29, K1 34 against I1 12); point-mass inertia about the
+    shoulder pitch x1.11, roll x1.12. Stack under the yaw horn: gear 17.6 + adapter 4 + RS05 44 + plate 5 = 70.6 mm against 66.6, so
+    the elbow is 4 mm lower (upper arm 144 -> 148 mm). Kit FEM, worst p99 strength ratio PAHT-CF (case, displacement): J1 3.84 (side
+    fall, 0.28 mm), K1 20.95 (landing), L1 28.67 (landing), L2 3.75 (landing, 0.32 mm); D4 2.80 and I1 2.66 in the RS05 body. Elbow
+    covers grew up to 19.7 mm (RS05 body 13.2).'
+  observation: 'Turning the drum moves the bulk from the elbow into the upper arm, and the closed box puts some of it back: the elbow is
+    5-12 mm shallower front to back than in the RS05 body but 8.4 mm wider side to side, where the box and its lid sit beside the
+    gear; the upper arm round the drum grows 6.5 mm wide and 3.9 mm deep. The box carries the gear loads in a ring round the pair, so
+    J1 only hangs the motor (its ratio 3.84 against 6.19 for the first design''s clevis), and the arm is 45 g heavier than the first
+    design (+138 against +93) with 11-12 % more inertia about the shoulder.'
   limitations: 'The gear stage needs lathe work: both soft hubs turned off, the gear''s bore opened to 9 mm, 3 x M3 tapped into each
     gear''s back face (r 6.5 on the pinion, r 11.5 on the gear; the depth in the body behind the teeth is not on the drawing). The
-    backlash is not stated by Maedler (KHK''s comparable pair: 0.05-0.15 mm, 0.2-0.6 deg). The 8 mm shaft is held in J1''s medial boss
-    only (a 45 mm cantilever to the bearings). J1''s FEM ties the drum''s back screws and the shaft bore into one rigid load patch.
-    Elbow and fingers 4 mm lower than in the RS05 body. Masses of printed parts at PAHT-CF 1.06 g/cm3, gear masses from the shop less
-    the hub''s steel volume.'
+    backlash is not stated by Maedler (KHK''s comparable pair: 0.05-0.15 mm, 0.2-0.6 deg). The two tip cones overlap by 85 mm3 (the
+    envelope, not the teeth). The heat-set inserts in L1 and the hub / pinion screws are not modelled; L1''s screws are driven through
+    the lid opening and the driver path is not measured. L1''s stall case is a stand-in load. Elbow and fingers 4 mm lower than in the
+    RS05 body. The old neck (XM335 yaw and pitch) is held back in this branch: main''s new ST3215 neck clashes with the RS05 shoulder
+    drums. Masses of printed parts at PAHT-CF 1.06 g/cm3, gear masses from the shop less the hub''s steel volume.'
   statements:
   - text: 'owner 2026-12-11: "I had in idea for the motor at the arm. How about we turn it by 90 degrees and use a differential to
       turn the movement into the right axis again?"'
   - text: 'owner 2026-12-11: "Figure out a lighter differential. And start with a design of the turned actuator"'
+  - text: 'owner 2026-12-13, dashboard note on R_upper_arm_elbow_bevel: "I was thinking more a top attachment only"'
+  - text: 'owner 2026-12-13, dashboard note on R_elbow_bevel_pinion, R_forearm_elbow_bevel, R_elbow_bevel_shaft: "and then a closed box
+      attached at the bottom"'
+  - text: 'owner 2026-12-13: "Also pull in the latest designs from main, which has moved forward quite a bit"; on main''s new neck
+      clashing with the RS05 shoulder drums, chose "Port now, keep old neck"'
   evidence:
   - label: Turned-elbow build report (gear stage, shell growth, cuts)
     path: artifacts/robot/body/rs05-bevel/report.json
   - label: Screen and measurements against the RS05 body
     path: robot/body/rs05/kit/elbow-bevel.json
-  - label: Kit FEM (J1, K1)
+  - label: Kit FEM (J1, K1, L1, L2)
     path: robot/body/rs05/kit/patterns-fem.json
   renders:
   - label: RS05 body vs turned elbow, right arm

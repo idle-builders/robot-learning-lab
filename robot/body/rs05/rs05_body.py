@@ -595,8 +595,9 @@ def build(out_dir=OUT):
                 off = list(p.get("placement_offset_mm") or [0, 0, 0])
                 off[2] -= rig.ELBOW_DROP
                 p["placement_offset_mm"] = off
-                b = p["bounds_mm"]
-                p["bounds_mm"] = [[b[0][0], b[0][1], b[0][2] - rig.ELBOW_DROP], [b[1][0], b[1][1], b[1][2] - rig.ELBOW_DROP]]
+                if "bounds_mm" in p:     # the paw hand's line and springs carry no mesh and no bounds
+                    b = p["bounds_mm"]
+                    p["bounds_mm"] = [[b[0][0], b[0][1], b[0][2] - rig.ELBOW_DROP], [b[1][0], b[1][1], b[1][2] - rig.ELBOW_DROP]]
 
     def src(name):
         p = by[name]
@@ -903,8 +904,9 @@ def build(out_dir=OUT):
             off = list(p.get("placement_offset_mm") or [0, 0, 0])
             off[2] += SHOULDER_RAISE
             p["placement_offset_mm"] = off
-            b = p["bounds_mm"]
-            p["bounds_mm"] = [[b[0][0], b[0][1], b[0][2] + SHOULDER_RAISE], [b[1][0], b[1][1], b[1][2] + SHOULDER_RAISE]]
+            if "bounds_mm" in p:         # the paw hand's line and springs carry no mesh and no bounds
+                b = p["bounds_mm"]
+                p["bounds_mm"] = [[b[0][0], b[0][1], b[0][2] + SHOULDER_RAISE], [b[1][0], b[1][1], b[1][2] + SHOULDER_RAISE]]
         if p["name"] in roll_parts:
             off = list(p.get("placement_offset_mm") or [0, 0, 0])
             off[2] -= ROLL_DROP

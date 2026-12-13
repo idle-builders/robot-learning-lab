@@ -3,59 +3,59 @@
   "elbow_z": 231.76,
   "levels": {
    "-23": {
-    "width_mm": 64.0,
-    "depth_mm": 44.3,
+    "width_mm": 64.7,
+    "depth_mm": 44.7,
     "x": [
-     105.7,
-     169.7
+     105.9,
+     170.5
     ],
     "y": [
      -20.9,
-     23.4
+     23.8
     ]
    },
    "-12": {
     "width_mm": 66.5,
-    "depth_mm": 54.6,
+    "depth_mm": 54.7,
     "x": [
      105.1,
-     171.5
+     171.6
     ],
     "y": [
      -26.0,
-     28.5
+     28.7
     ]
    },
    "0": {
-    "width_mm": 66.5,
+    "width_mm": 66.4,
     "depth_mm": 59.2,
     "x": [
      105.0,
-     171.5
+     171.4
     ],
     "y": [
      -29.7,
-     29.5
+     29.6
     ]
    },
    "12": {
-    "width_mm": 65.3,
+    "width_mm": 65.4,
     "depth_mm": 55.9,
     "x": [
-     106.2,
+     106.1,
      171.5
     ],
     "y": [
      -26.8,
-     29.0
+     29.1
     ]
    },
    "23": {
-    "width_mm": 61.4,
-    "depth_mm": 56.4,
+    "width_mm": 61.5,
+    "depth_mm": 56.5,
     "x": [
      109.1,
-     170.5
+     170.6
     ],
     "y": [
      -30.6,
@@ -77,97 +77,97 @@
     22.6
    ]
   },
-  "arm_mass_declared_kg": 0.334,
-  "I_shoulder_pitch_kgm2": 0.007632,
-  "I_shoulder_roll_kgm2": 0.008725
+  "arm_mass_declared_kg": 0.385,
+  "I_shoulder_pitch_kgm2": 0.009129,
+  "I_shoulder_roll_kgm2": 0.010409
  },
  "turned elbow": {
   "elbow_z": 227.76,
   "levels": {
    "-23": {
-    "width_mm": 55.7,
-    "depth_mm": 39.7,
+    "width_mm": 73.2,
+    "depth_mm": 51.4,
     "x": [
-     109.1,
-     164.8
+     98.1,
+     171.3
     ],
     "y": [
-     -19.5,
-     20.2
+     -25.8,
+     25.5
     ]
    },
    "-12": {
-    "width_mm": 63.4,
-    "depth_mm": 40.7,
+    "width_mm": 74.7,
+    "depth_mm": 53.2,
     "x": [
-     103.7,
-     167.1
+     97.4,
+     172.0
     ],
     "y": [
-     -19.8,
-     20.9
+     -24.6,
+     28.6
     ]
    },
    "0": {
-    "width_mm": 65.1,
-    "depth_mm": 38.4,
+    "width_mm": 74.9,
+    "depth_mm": 47.5,
     "x": [
-     102.5,
-     167.6
+     97.2,
+     172.1
     ],
     "y": [
-     -22.2,
-     16.2
+     -26.4,
+     21.2
     ]
    },
    "12": {
-    "width_mm": 65.3,
-    "depth_mm": 40.9,
+    "width_mm": 69.8,
+    "depth_mm": 54.8,
     "x": [
-     102.0,
-     167.3
+     99.9,
+     169.6
     ],
     "y": [
-     -17.7,
-     23.2
+     -28.0,
+     26.8
     ]
    },
    "23": {
-    "width_mm": 65.3,
-    "depth_mm": 53.5,
+    "width_mm": 63.3,
+    "depth_mm": 55.0,
     "x": [
-     100.9,
-     166.2
+     104.1,
+     167.4
     ],
     "y": [
-     -27.4,
-     26.1
+     -28.1,
+     26.8
     ]
    }
   },
-  "elbow_width_max_mm": 65.3,
-  "elbow_depth_max_mm": 53.5,
+  "elbow_width_max_mm": 74.9,
+  "elbow_depth_max_mm": 55.0,
   "upper_arm_at_45": {
-   "width_mm": 65.6,
-   "depth_mm": 61.6,
+   "width_mm": 59.5,
+   "depth_mm": 56.7,
    "x": [
-    99.0,
-    164.6
+    105.2,
+    164.7
    ],
    "y": [
-    -33.5,
-    28.1
+    -31.1,
+    25.6
    ]
   },
-  "arm_mass_declared_kg": 0.427,
-  "I_shoulder_pitch_kgm2": 0.007548,
-  "I_shoulder_roll_kgm2": 0.008748
+  "arm_mass_declared_kg": 0.523,
+  "I_shoulder_pitch_kgm2": 0.010135,
+  "I_shoulder_roll_kgm2": 0.011688
  },
  "turned vs rs05 body": {
-  "width_mm": -1.2,
-  "depth_mm": -5.7,
-  "mass_g": 93.0,
-  "I_shoulder_pitch": 0.989,
-  "I_shoulder_roll": 1.003
+  "width_mm": 8.4,
+  "depth_mm": -4.2,
+  "mass_g": 138.0,
+  "I_shoulder_pitch": 1.11,
+  "I_shoulder_roll": 1.123
  }
 }

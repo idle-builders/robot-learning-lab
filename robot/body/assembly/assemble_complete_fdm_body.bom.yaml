@@ -180,6 +180,33 @@ parts:
   make_buy: make
   quantity: 1
   section: Torso
+- match: upper__neck_yaw_case_XM335
+  kind: purchased
+  line: servo:Robotis-XM335
+  name: ROBOTIS XM335 (neck tier)
+  make_buy: buy
+  quantity: 1
+  supplier: ROBOTIS
+  part_number: XM335-T323-T
+  notes: 'Neck yaw and pitch. The manifest has no motor field on these cases; model from the part name. supplier from robot/model/README.md (selected
+    CAD: two ROBOTIS XM335-T323-T) and robot/actuators/parts.csv (robotis-xm335-t323-t). Held back in the rs05-rebuild branch with the old neck
+    (owner 2026-12-13, "Port now, keep old neck").'
+  heat_source:
+    kind: servo_case
+  section: Torso
+- match: upper__neck_pitch_case_XM335
+  kind: purchased
+  line: servo:Robotis-XM335
+  name: ROBOTIS XM335 (neck tier)
+  make_buy: buy
+  quantity: 1
+  supplier: ROBOTIS
+  part_number: XM335-T323-T
+  notes: 'Neck yaw and pitch. The manifest has no motor field on these cases; model from the part name. supplier from robot/model/README.md (selected
+    CAD: two ROBOTIS XM335-T323-T) and robot/actuators/parts.csv (robotis-xm335-t323-t). Held back in the rs05-rebuild branch with the old neck.'
+  heat_source:
+    kind: servo_case
+  section: Neck / head
 - match:
   - upper__L_pitch_STS3250_case
   - upper__R_pitch_STS3250_case
@@ -387,6 +414,16 @@ parts:
   heat_source:
     kind: power_board
   section: Torso
+- match:
+  - upper__neck_pitch_front_horn
+  - upper__neck_yaw_front_horn
+  kind: included
+  line: servo-horns-idlers
+  name: Servo horns and idlers (supplied with each servo)
+  make_buy: included
+  quantity: 2
+  notes: Come in the servo box; listed so every CAD part has a line.
+  section: Neck / head
 - match:
   - upper__L_yaw_STS3250_horn
   - upper__R_yaw_STS3250_horn
