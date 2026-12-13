@@ -61,12 +61,14 @@ continuous design".
 
    | Kind | Need |
    |---|---|
-   | static parts of the shell's own link | GAP + WALL |
+   | static parts of the shell's own link | WALL + any optional fit allowance |
    | parts turning inside it, swept over the declared range | RUN_CLEAR (1.5-2 mm, owner) + WALL |
    | screw heads in their wells | 0.3 mm |
    | parts that must stay outside (EXCLUDE sets, e.g. the torso beside the arm) | RUN_CLEAR |
 
    Look targets may be requirements too, such as the forearm end held as wide as the hand.
+   A static part needs no 1.5 mm gap to the shell, only no contact outside intended mating faces (owner,
+   2026-12-13). The 1.5-2 mm is for parts that move against the shell.
 3. **Fit the half-widths and exponents.** Minimise section area + smoothness (integrated squared second derivative
    of each half-width) + a pull of n toward 2.4, with every requirement point inside with its need. Arm settings:
    `FIT` (n 2.2-3.4 off the hood). Centres, tilts and seam circles stay fixed by rule.
