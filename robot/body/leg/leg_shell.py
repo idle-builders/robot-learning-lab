@@ -80,8 +80,9 @@ FIT = dict(smooth=400.0, n_pref=2.6, n_weight=0.5, w_min=8.0, w_max=45.0, n_min=
 # outward over the calf (z 55-90) and 0.4 mm over the thigh (z 165-170). Outside z_fade the surface is the stations' own;
 # a_out (the lateral wall) is never touched. Below, the slim fades out by z 95, above the shin frame's tight medial room
 # (z 90-100) and far above the ankle coupler (z 55-85); above, it fades over 32 mm so the medial outline keeps rising (a
-# 14 mm fade, to z 150, gave a 1.2 mm outward wobble at z 145), and is 0.3 mm at z 155, where the thigh shell is 0.1 mm off
-# the roll-flip at rest.
+# 14 mm fade, to z 150, gave a 1.2 mm outward wobble at z 145; any fade ending by z 156, where the roll-flip's lug at z
+# 151-157 stands 0.07-0.24 mm off the unslimmed wall, leaves 0.3 mm or more), and is 0.3 mm at z 155: the thigh shell's
+# S4_RELIEF band (thigh_shell.bom.yaml) covers that lug.
 MEDIAL_SLIM = dict(depth=3.5, z_fade=(95.0, 162.0), z_full=(112.0, 130.0))
 
 
