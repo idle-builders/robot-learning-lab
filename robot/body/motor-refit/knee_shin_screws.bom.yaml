@@ -53,8 +53,8 @@ parts:
       length_mm: 8.0
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
-  - line: sleeve:3.5x2.1x6
-    name: 304 steel compression sleeve 3.5 x 2.1 x 6 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x6.5
+    name: 304 steel compression sleeve 3.5 x 2.1 x 6.5 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
@@ -62,7 +62,7 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 6.0
+      length_mm: 6.5
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
   - line: sleeve:4.5x3.1x2.5
@@ -91,7 +91,7 @@ parts:
     part_number: unknown
   notes: 'Knee: 3 x 2.5 under the horn-flange screws (none at the horn hole in the hub channel) and 4 x 2 on the idler flange (3 under the idler screws, 1 under the knee
     cap''s sleeve at ST3025.idler-z.2), pressed into the frame from the head side, each ending on the flange face (the cap''s ends
-    0.2 mm short of it, where it always stood). Ankle-pitch case: 2 x 8 in the lateral cheek and 2 x 6 in the medial cheek under the
+    0.2 mm short of it, where it always stood). Ankle-pitch case: 2 x 8 in the lateral cheek and 2 x 6.5 in the medial cheek under the
     case M2 screws, pressed from the head side, each ending flush on the cheek''s inner face (0.15 mm off the case face, the case''s
     slide-in clearance). The r1 cheek''s two 3.6 x 2.2 x 4.75 sleeves left with their stale B13R14 screws (2026-12-13).'
   generator: knee-shin-screws
@@ -191,7 +191,7 @@ parts:
     label: M2 x 10 ISO 7380-1
   supplier: unknown
   part_number: M2 x 10 ISO 7380-1
-  notes: 'The shin frame''s medial cheek on the ankle-pitch ST3025 case: 2 per leg through the cheek''s 6 mm shop sleeves into the case''s
+  notes: 'The shin frame''s medial cheek on the ankle-pitch ST3025 case: 2 per leg through the cheek''s 6.5 mm shop sleeves into the case''s
     tapped M2 holes (right ST3025.case-z.1, -z.3; left the mirrored sites; index = the hole''s place in ANKLE_GROUPS medial). Standard
     part: the designation is the part number; supplier: no repo source (unknown).'
   generator: knee-shin-screws
