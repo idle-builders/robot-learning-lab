@@ -68,7 +68,7 @@ RIDGE = dict(x=(23.6, 63.0), y=(-5.16, 9.16), z0=275.75)      # channel for the 
 DECK_Z = (309.97, 315.47)    # underside 0.02 over the case's top face (309.95, measured)    # deck: underside on the case's top strip (holes z 309.75), 5.5 thick (shop sleeve length)
 DECK_X = (16.5, 46.0)
 PLATEAU = dict(x=(29.0, 63.0), y=(-7.6, 11.6), z1=312.2)    # clearance over the case's raised top (x 29.3 .., y -7.23 .. 11.23, z <= 311.6)
-SADDLE_Y = (-12.4, 20.0 + DORSAL_BACK)   # the back runs into the cell pockets: the pocket cut trims it on the pocket wall (+DORSAL_BACK:
+SADDLE_Y = (-13.55, 20.0 + DORSAL_BACK)   # the back runs into the cell pockets: the pocket cut trims it on the pocket wall (+DORSAL_BACK:
                              # short of the tube in the valley between cells 01 and 02, its junction refused rounding)
 RAIL_LEG = dict(x0=32.6, z0=259.0, y1=-3.0)   # inner side 0.35 clear of the rail screw heads (x 30, r 1.75) and its 0.5 root round   # the rail's downward leg (x x0 .. RAIL_X[1], z z0 .. the rail): the front-low core post lands on
                                      # the rail's front face (an L profile extruded along y; a lip in front of the rail left corners OCC
@@ -98,8 +98,11 @@ YAW_SLEEVE = (3.0, 2.1)      # the hip yaw case sleeves (shop size, as ape-propo
                              # and 1.23 to the dorsal pocket (2 lines 1.24)
 THREADED_M2 = dict(od=3.5, minor=1.567, length=3.0)   # internally threaded steel sleeve (owner 2026-11-22, T-bv7bwe)
 STAGE3_JOINT_X = 20.0       # the front power carrier's 4 joints, x +-20: 2 into the yaw rails' front faces (z mid-rail) and 2 into
-STAGE3_TOP_BLOCK = dict(x=(16.5, 24.5), y=(-12.4, 0.0), z=(328.0, Z_CAP - 1.5))   # top under the cap's rounded edge   # blocks above the core fins (fins x <= 14.2, z <= 335.2)
-STAGE3_FRONT_Y = -12.4       # the rails' and blocks' front face (the carrier's seat)
+STAGE3_TOP_BLOCK = dict(x=(16.5, 24.5), y=(SADDLE_Y[0], 0.0), z=(328.0, Z_CAP - 1.5))   # top under the cap's rounded edge   # blocks above the core fins (fins x <= 14.2, z <= 335.2)
+STAGE3_FRONT_Y = SADDLE_Y[0]  # the rails', deck's and top blocks' front face, the front carrier's seat: its plate's back (torso_carriers.
+                             # PLATE_Y), so the carrier's back is one flat face (its bed, up -y; at -12.4 its bosses stood 1.15 proud and held
+                             # the plate 1.15 over the bed: a 90 mm bridge, 2026-12-13)
+STAGE3_SEAT_Y = STAGE3_FRONT_Y
 STAGE2_JOINTS = ((-33.6, 271.5), (-11.2, 271.5), (11.2, 271.5), (33.6, 271.5))   # (x, z) on the back face, screws from the cradle
 EDGE_R = (0.4, 0.75)         # convex / concave rounding of the finished solid (design kit bevel_3d)
 
@@ -385,7 +388,7 @@ def front_joint_sites():
     i = 0
     for z in zs:
         for x in (-STAGE3_JOINT_X, STAGE3_JOINT_X):
-            out.append(sleeve_site((x, STAGE3_FRONT_Y, z), (x, STAGE3_FRONT_Y + THREADED_M2["length"], z), THREADED_M2["od"],
+            out.append(sleeve_site((x, STAGE3_SEAT_Y, z), (x, STAGE3_SEAT_Y + THREADED_M2["length"], z), THREADED_M2["od"],
                                    THREADED_M2["minor"], "threaded", job=f"stage3 joint {i}", joint=f"stage3_{i}", thread="M2",
                                    screw_axis=(0, 1, 0)))
             i += 1

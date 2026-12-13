@@ -51,7 +51,7 @@ STAGE1_SLEEVES = f"combined__{STAGE1}_steel_sleeves"
 PART1 = f"combined__{STAGE1}"
 # ISO 7380-1 button head M2 (dk 3.5, k 1.04): low enough for the front carrier's joints under the power supervisor
 BUTTON_M2 = dict(thread="M2", major=2.0, head_d=3.5, head_h=1.04, standard="ISO 7380-1")
-JOINT_SCREW_L = {"stage2": 8, "stage3": 10, "stage4": 8}        # carrier clamp + 3.0 threaded sleeve, tip into the 2 mm tip bore
+JOINT_SCREW_L = {"stage2": 8, "stage3": 8, "stage4": 8}        # carrier clamp + 3.0 threaded sleeve, tip into the 2 mm tip bore
 YAW_CASE_SCREW_L = {"rail": 10, "deck": 8}
 # shoulder pitch clocked screws: the PA2x10 (assembly generator, pinned) engaged 1.8 of the STS3250 case's 3.0 reference; PA2x12 from the
 # same seat (head on the washer at |x| 39.9) ends 4.28 into the 4.8 hole. Their 3 mm spacers (cheek face 44.4 .. 47.4, the case 47.62)

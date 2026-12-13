@@ -48,14 +48,15 @@ parts:
     printer: Bambu X2D
     material: Bambu PAHT-CF
     layer_normal_axes:
-    - z
-    up: +z
+    - y
+    up: -y
+    up_source: 'designer 2026-12-13 (T-j4yf5h): the floor''s back strip (y 45) on the bed, the lid up. Four directions with run.py --process up=...
+      (bed, overhang, small_features, walls; labels updir-cradle-*): -y bed 148 mm2 in 1 island, centre of mass 0.2 mm inside the contact hull
+      (a brim), 445 mm2 beyond 70 deg, no bridge over 40 mm, no thin feature; +y 25 mm2, 530 mm2, a 50 mm bridge, centre of mass outside;
+      +z (seeded) 16 mm2 in 2 islands, 4203 mm2 (the floor''s underside over the lid), a 61 mm bridge, 2 one-layer features; -z 76 mm2,
+      4074 mm2, a 111 mm bridge, centre of mass outside.'
     material_alternatives:
     - Bambu PETG-CF
-    seeded: up from manifest print_orientation 'XY Lower 2-Cell Coaxial Honeycomb Pelvis Column Upright on Build Plate'; STEP since T-dgz6qv, sign not yet checked on the
-      sign
-    seeded_keys:
-    - up
   fit_classes:
     Honeycomb_Cell_09_Lower_Pelvis_R:
       class: slide

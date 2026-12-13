@@ -58,14 +58,16 @@ parts:
     printer: Bambu X2D
     material: Bambu PAHT-CF
     layer_normal_axes:
-    - y
+    - z
     up: -z
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''XY Vertical Honeycomb Magazine & Actuator Cheeks Upright on Build Plat''; chosen by bed contact,
-      then least overhang (bed mm2, overhang>45deg mm2) {''+z'': (99.1, 4589.0), ''-z'': (140.7, 4471.1)}; the text writes +z, the estimate differs'
-    seeded_keys:
-    - up
+    up_source: 'designer 2026-12-13 (T-j4yf5h): the cheek tops (z 388.9) on the bed, the bottom plane (the cradle''s seat) the print''s top,
+      the nut pockets open upward in the print. Four directions with run.py --process up=... (labels updir-chassis-*): -z bed 119.5 mm2 in 2
+      islands, centre of mass 3.3 mm inside the contact hull, 6367 mm2 beyond 70 deg (264 on mating faces), widest bridge 69 mm (the neck cap
+      pocket); +z 0.8 mm2 on two core post tips, centre of mass 46 mm outside, 6422 mm2 (871 on mating faces), a 181 mm bridge; +y / -y no bed
+      contact, 5991 / 10282 mm2 (501 / 4454 on mating faces). Every direction needs support: the part is a tube with saddles, cheeks and posts
+      on three sides.'
   loadpath_slices:
     axis: z
     range_mm:
@@ -244,12 +246,14 @@ parts:
     material: Bambu PAHT-CF
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''XZ Ventral Dual-Deck Power Frame Flat on Build Plate (layer normal -Y,''; chosen by bed contact,
-      then least overhang (bed mm2, overhang>45deg mm2) {''+y'': (31.0, 5684.1), ''-y'': (118.1, 5597.1)}; material from manifest text ''Bambu
-      PAHT-CF / PA12-CF (1.24 g/cm3) or PETG-CF (1.27 g/cm3)'''
-    seeded_keys:
-    - up
-    - material
+    layer_normal_axes:
+    - y
+    material_source: 'as the spine chassis it bolts to (PAHT-CF: stiff and heat-tolerant next to the power boards); PETG-CF the alternative'
+    up_source: 'designer 2026-12-13 (T-j4yf5h): the plate''s back on the bed, flat since its joint bosses end in it and the chassis'' front faces
+      came forward to the plate (spine_chassis.STAGE3_FRONT_Y -12.4 -> -13.55). Four directions with run.py --process up=... before that change
+      (labels updir-front-*): -y bed 203 mm2 on the bosses'' ends only, the plate 1.15 over the bed (7996 mm2 beyond 70 deg, a 91 mm bridge);
+      +y 131 mm2, 8046 mm2, 8 floating ceilings; +z 75 mm2 standing on its edge, centre of mass outside the contact; -z no bed contact. Flat
+      back: 5201 mm2 of bed (the STEP''s plane at y -13.55).'
   fem:
     _doc: 'Front power carrier (stage 3, rebuilt T-j4yf5h). Supports: its 4 joint sleeves on the chassis (M2 into the threaded sleeves of
       the yaw rails and the top blocks, x +-20); load: the sleeve stacks of the power supervisor (4) and the precharge board (2). Magnitudes
@@ -324,8 +328,8 @@ parts:
     supplier: 'eBay.de (shop_sleeves.json, confirmed)'
     part_number: unknown
     notes: 'main precharge: its stack y -33.7 .. -28.7'
-  - line: sleeve:3.5x2.1x5.5
-    name: 304 steel compression sleeve 3.5 x 2.1 x 5.5 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel compression sleeve 3.5 x 2.1 x 4 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
@@ -333,10 +337,10 @@ parts:
       standard: 304 stainless compression sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 5.5
+      length_mm: 4
     supplier: 'eBay.de (shop_sleeves.json, confirmed)'
     part_number: unknown
-    notes: 'the carrier joints to the chassis (M2 x 10 into threaded sleeves)'
+    notes: 'the carrier joints to the chassis (M2 x 8 into threaded sleeves), flush with the plate''s back (the bed)'
   notes: 'Rebuilt with the carrier (torso_carriers.py front_carrier, T-j4yf5h); shop sizes.'
   section: Torso
 - match: combined__stage4_rear_imu_adc_carrier
@@ -351,12 +355,12 @@ parts:
     material: Bambu PAHT-CF
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''XZ Dorsal IMU/ADC Sensor Plate Flat on Build Plate (layer normal +Y, 3''; chosen by bed contact,
-      then least overhang (bed mm2, overhang>45deg mm2) {''+y'': (682.1, 1929.4), ''-y'': (2611.5, 0.0)}; the text writes +y, the estimate differs;
-      material from manifest text ''Bambu PAHT-CF / PA12-CF (1.24 g/cm3) or PETG-CF (1.27 g/cm3)'''
-    seeded_keys:
-    - up
-    - material
+    layer_normal_axes:
+    - y
+    material_source: 'as the spine chassis it bolts to (PAHT-CF); PETG-CF the alternative'
+    up_source: 'designer 2026-12-13 (T-j4yf5h): the boards'' face on the bed (flat under the boards, the joint bores'' mouths rounded there).
+      Four directions with run.py --process up=... (labels updir-rear-*): -y bed 2676 mm2 in 1 island, 0 mm2 beyond 70 deg; +y 2714 mm2, 0
+      mm2; +z 119 mm2 in 3 islands, 12 corners; -z 122 mm2, 4 corners.'
   fem:
     _doc: 'Rear IMU / ADC carrier (stage 4, rebuilt T-j4yf5h). Supports: its 6 joint sleeves on the chassis'' back face (M2 into threaded
       sleeves); load: the IMU and ADC boards lying on its back face (contact), screwed with PA2 into its pilots. Magnitudes are assumptions
@@ -462,11 +466,15 @@ parts:
   - lower__R_yaw_case_deck_M2x8_1
   - lower__L_yaw_case_deck_M2x8_0
   - lower__L_yaw_case_deck_M2x8_1
+  - torso_iface_stage3_0_M2x8
+  - torso_iface_stage3_1_M2x8
+  - torso_iface_stage3_2_M2x8
+  - torso_iface_stage3_3_M2x8
   kind: hardware
   line: hw:M2-x-8-ISO-7380-1
   name: M2 x 8 ISO 7380-1
   make_buy: buy
-  quantity: 14
+  quantity: 18
   spec:
     kind: screw
     thread: M2
@@ -478,13 +486,9 @@ parts:
     label: M2 x 8 ISO 7380-1
   supplier: unknown
   part_number: M2 x 8 ISO 7380-1
-  notes: 'Standard part. The cradle and rear carrier joints (from the carrier side into threaded sleeves) and the hip yaw cases'' top-face screws (from above through the deck into the ST3215 case, T-j4yf5h). Button head: the front joints sit under the power supervisor. Supplier: no repo source (unknown).'
+  notes: 'Standard part. The cradle, front and rear carrier joints (from the carrier side into threaded sleeves) and the hip yaw cases'' top-face screws (from above through the deck into the ST3215 case, T-j4yf5h). Button head: the front joints sit under the power supervisor. Supplier: no repo source (unknown).'
   section: Torso
 - match:
-  - torso_iface_stage3_0_M2x10
-  - torso_iface_stage3_1_M2x10
-  - torso_iface_stage3_2_M2x10
-  - torso_iface_stage3_3_M2x10
   - lower__R_yaw_case_rail_M2x10_0
   - lower__R_yaw_case_rail_M2x10_1
   - lower__L_yaw_case_rail_M2x10_0
@@ -493,7 +497,7 @@ parts:
   line: hw:M2-x-10-ISO-7380-1
   name: M2 x 10 ISO 7380-1
   make_buy: buy
-  quantity: 8
+  quantity: 4
   spec:
     kind: screw
     thread: M2
@@ -505,7 +509,7 @@ parts:
     label: M2 x 10 ISO 7380-1
   supplier: unknown
   part_number: M2 x 10 ISO 7380-1
-  notes: 'Standard part. The front power carrier joints and the hip yaw cases'' horn-face screws (from below through the rail into the ST3215 case, T-j4yf5h). Supplier: no repo source (unknown).'
+  notes: 'Standard part. The hip yaw cases'' horn-face screws (from below through the rail into the ST3215 case, T-j4yf5h). Supplier: no repo source (unknown).'
   section: Torso
 - match:
   - ADC_M2x6_0
@@ -708,7 +712,7 @@ assembly:
     status: seeded
     derived: 1 screw(s) whose joined parts are all placed after combined__stage4_rear_imu_adc_carrier; driver path vs placed parts
   - id: torso:stage3-joint-0
-    screw: torso_iface_stage3_0_M2x10
+    screw: torso_iface_stage3_0_M2x8
     with:
     - stage1_iface_threaded_sleeve_stage3_0_M2
     direction: screw axis
@@ -718,7 +722,7 @@ assembly:
     status: seeded
     derived: 1 screw(s) whose joined parts are all placed after combined__stage3_front_power_electronics_carrier; driver path vs placed parts
   - id: torso:stage3-joint-1
-    screw: torso_iface_stage3_1_M2x10
+    screw: torso_iface_stage3_1_M2x8
     with:
     - stage1_iface_threaded_sleeve_stage3_1_M2
     direction: screw axis
@@ -728,7 +732,7 @@ assembly:
     status: seeded
     derived: 1 screw(s) whose joined parts are all placed after combined__stage3_front_power_electronics_carrier; driver path vs placed parts
   - id: torso:stage3-joint-2
-    screw: torso_iface_stage3_2_M2x10
+    screw: torso_iface_stage3_2_M2x8
     with:
     - stage1_iface_threaded_sleeve_stage3_2_M2
     direction: screw axis
@@ -738,7 +742,7 @@ assembly:
     status: seeded
     derived: 1 screw(s) whose joined parts are all placed after combined__stage3_front_power_electronics_carrier; driver path vs placed parts
   - id: torso:stage3-joint-3
-    screw: torso_iface_stage3_3_M2x10
+    screw: torso_iface_stage3_3_M2x8
     with:
     - stage1_iface_threaded_sleeve_stage3_3_M2
     direction: screw axis

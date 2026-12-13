@@ -7,8 +7,8 @@ body has them. Rounded by construction as the chassis: each piece rounded alone,
   clearance sleeves into the chassis' threaded sleeves (sites common.stage4_rail_sites, outside the boards); the 8 board screws
   (PA2) end in printed pilots through the plate, their tips in the fin windows of the chassis behind (air).
 - Front carrier: a framed back plate behind the power supervisor (y -16.2 .. -13.55: the supervisor's rear components reach
-  y -16.6, its sleeve stack ends at -13.55 where the rear washers sit), seated on the chassis' front faces through 4 joint bosses
-  (M2 into the chassis' threaded sleeves at x +-20); a front frame behind the precharge board (y -31.7 .. -28.7, its stack
+  y -16.6, its sleeve stack ends at -13.55 where the rear washers sit), its flat back seated on the chassis' front faces
+  (M2 into the chassis' threaded sleeves at x +-20; the back is its bed); a front frame behind the precharge board (y -31.7 .. -28.7, its stack
   -33.7 .. -28.7) on 4 columns that pass the supervisor board on both sides. Notched round the front-low core posts and their
   landing noses.
   .venv/bin/python -B robot/body/torso/torso_carriers.py      writes both STEPs to .cache/work/torso/carriers and prints measures
@@ -42,7 +42,7 @@ REAR_Y = (SC.BACK_Y, SC.BACK_Y + 4.0)   # seat on the chassis back .. the boards
 REAR_OUTLINE = dict(x=(-39.6, 17.2), z=(298.0, 350.0), r=4.0)   # 6 round the low joint sleeves: the press anvil (dia 10) on full plate
 PA2_PILOT = 1.6              # PA2 thread-forming pilot (common.PA2_PILOT_DIA)
 # ---------------------------------------------------------------------------------------------- front carrier (stage 3)
-PLATE_Y = (-16.2, -13.55)
+PLATE_Y = (-16.2, SC.STAGE3_SEAT_Y)
 PLATE_OUTLINE = dict(x=(-25.5, 62.0), z=(268.0, 368.0), r=4.0)   # top 0.5 under the cheek nose
 PLATE_WINDOWS = (dict(x=(-13.0, 13.0), z=(288.0, 357.0)), dict(x=(27.0, 42.0), z=(288.0, 357.0)))   # 2 off the joint bosses (r 5)
 POST_NOTCH = dict(x=(33.3, 46.3), z=(260.0, 274.0))      # the R front-low core post (x 34 .. 43.4, z <= 271.6 here; L lies outside the plate)
@@ -60,8 +60,8 @@ COLUMNS = ((-21.0, 300.0), (-21.0, 322.0), (56.0, 300.0), (56.0, 336.0))   # out
 FRAME_DRIVER_R = 2.5                                     # driver holes in the frame on the top joints' axes (the frame stood across them)
 BED_CHAMFER = 0.5                                        # round at the sleeve bores' mouths on the bed face (elephant foot)
 COLUMN_R = 3.0
-JOINT_BOSS_Y = (-17.9, SC.STAGE3_FRONT_Y)                # 5.5 (a shop length): seat on the chassis' front faces, 1.7 proud of the plate
-                                                         # (the button head then keeps 0.4 to the supervisor's rear at x 20, z 335.45)
+JOINT_BOSS_Y = (SC.STAGE3_SEAT_Y - 4.0, SC.STAGE3_SEAT_Y)  # 4.0 (a shop length): seat on the chassis' front faces, flush with the plate's back
+                                                         # (the bed); 1.35 proud of the plate's front (the button head 0.75 off the supervisor)
 
 
 def _face_xz(x0, x1, z0, z1, r):
@@ -135,7 +135,8 @@ def front_carrier():
 
     parts += [_cyl_y(x, z, FRAME_Y[1] - 1.0, PLATE_Y[0] + 1.0, COLUMN_R) for x, z in COLUMNS]       # buried ends
     joints = [q for q in SC.front_joint_sites()]
-    parts += [_round_ends(_cyl_y(q["p_in"][0], q["p_in"][2], *JOINT_BOSS_Y, JOINT_BOSS_R), END_R, "joint boss") for q in joints]
+    parts += [_round_ends(_cyl_y(q["p_in"][0], q["p_in"][2], JOINT_BOSS_Y[0], PLATE_Y[1] - 1.0, JOINT_BOSS_R), END_R, "joint boss",
+                          JOINT_BOSS_Y[0] + 0.5) for q in joints]                  # rear end buried in the plate
     # press flanges at the board-side ends (the anvil is dia 10; the boards' faces are clear within r 5 of their holes)
     for (x, z) in SUPERVISOR_HOLES:
         y0 = SUPERVISOR_STACK_Y[0] + BOARD_GAP
