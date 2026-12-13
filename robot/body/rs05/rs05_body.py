@@ -126,6 +126,7 @@ REMOVE = [
     "{s}_A14_yaw_M3x14_*", "{s}_A14_front_PA2x4_*", "{s}_A13_pitch_horn_M3x12_*", "{s}_A9_hip_M3x4_*",
     "{s}_A13_roll_face*_PA2x3_*", "{s}_knee_ST3025_PA2x8_*", "{s}_shin_back_cover_cap_M3x8_button",
     "{s}_ankle_pitch_horn_M3x6_*", "{s}_ankle_pitch_idler_M3x6_*", "{s}_B13_output_NBK_M3x4_H0p8_*",
+    "{s}_knee_horn_M3x6_*", "{s}_knee_idler_M3x6_*", "{s}_shin_combined_front_steel_sleeves",
     "{s}_B13R14_raised_B11_*_PA2x6_proposal_*",
     # shoulder pitch: the STS3250, its mount posts' hardware and the pitch-to-roll connector with its screws
     "upper__{s}_pitch_STS3250_*", "upper__A_{s}_clocked_pitch_*", "upper__{s}_pitch_horn_washer*",
@@ -142,7 +143,7 @@ REMOVE = [
     "{s}_Shin_carrier_shell_shin_front_*", "{s}_shin_back_cover_PA2x8_*", "{s}_hip_cheek_mount_*",
 ]
 REMOVE_TORSO = ["neck_anchor_M3x8_0", "neck_anchor_M3x8_1"]       # the cradle's old anchor on the left pad
-TURNED = ["{s}_B13_C047_foot_roll_case", "{s}_B13_C047_foot_roll_main_horn", "{s}_B13_C047_foot_roll_rear_idler",
+TURNED = ["{s}_foot_roll_ST3215_case", "{s}_foot_roll_ST3215_horn", "{s}_foot_roll_ST3215_shaft", "{s}_foot_roll_ST3215_idler",
           "{s}_B13_front_PA2x6_0", "{s}_B13_front_PA2x6_1", "{s}_B13_rear_PA2x6_0", "{s}_B13_rear_PA2x6_1"]
 ROLL_PARTS = CB.ROLL_PARTS
 ARM_LINKS, ARM_JOINTS = CB.ARM_LINKS, CB.ARM_JOINTS
@@ -218,8 +219,8 @@ CUTS = {
     "combined__stage1_center_torso_spine_chassis": ["sweep_kept:combined__neck_yaw_to_pitch_link:neck_yaw"],
     # D4's front blade over I1's rim at elbow 95 (the body check: 67 mm3): the rim's corner gives way
     "R_forearm_elbow_rs05": ["invsweep:R_upper_arm_elbow_rs05:R_elbow"],
-    "R_foot_boot_shell": ["invsweep:R_ankle_coupler_rs05:R_ankle_roll", "anklesweep:drum:ankle_pitch", "anklesweep:R_shin_rs05"],
-    "R_foot_boot_heel_shell": ["invsweep:R_ankle_coupler_rs05:R_ankle_roll", "anklesweep:drum:ankle_pitch", "anklesweep:R_shin_rs05"],
+    "R_foot_boot_toe": ["invsweep:R_ankle_coupler_rs05:R_ankle_roll", "anklesweep:drum:ankle_pitch", "anklesweep:R_shin_rs05"],
+    "R_foot_boot_heel": ["invsweep:R_ankle_coupler_rs05:R_ankle_roll", "anklesweep:drum:ankle_pitch", "anklesweep:R_shin_rs05"],
     "R_foot_monocoque_combined": ["invsweep:R_ankle_coupler_rs05:R_ankle_roll"],
     "combined__stage3_front_power_electronics_carrier": ["clear:shoulder_pitch", "clear:shoulder_pitch:L"],
     # G1 turns with shoulder pitch in the chest shell's shoulder opening and carries the upper-arm covers' roll joint
@@ -230,7 +231,7 @@ CUTS = {
     "R_upper_arm_back_hard_cover": ["invsweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_roll"],
 }
 
-BELOW_ELBOW = ("forearm", "right_finger", "left_finger")      # the links the turned elbow lowers by rig.ELBOW_DROP
+BELOW_ELBOW = ("forearm",) + CB.HAND_LINKS                    # the links the turned elbow lowers by rig.ELBOW_DROP
 BEVEL_PARTS = []                                              # the gear stage's part names (set by build)
 if ELBOW_BEVEL:
     CONNECTORS["upper_arm"] = ("J1", "R_upper_arm_elbow_bevel", "R_upper_arm",
@@ -517,7 +518,7 @@ def foot_monocoque(src, side="R"):
     lo, hi = GRIP_BOX if side == "R" else mbox(*GRIP_BOX)
     b = M(box(lo, hi))
     grip = M(turn_c047(T(M(m) ^ b), side))
-    for shell in ("foot_boot_shell", "foot_boot_heel_shell"):     # the turned grip's lateral end stays inside the boot
+    for shell in ("foot_boot_toe", "foot_boot_heel"):     # the turned grip's lateral end stays inside the boot
         grip = grip - M(src(f"{side}_{shell}"))
     out = M(m) - b + grip
     # a driver channel (r 2.6, 40 mm) outward along each turned case screw: after the turn the monocoque's un-turned
@@ -617,7 +618,7 @@ def build(out_dir=OUT):
         if jn[:2] in ("R_", "L_") and any(jn.endswith(a) for a in ARM_JOINTS):
             o = j["origin_world_mm"]
             j["origin_world_mm"] = [o[0], o[1], o[2] + SHOULDER_RAISE]
-        if ELBOW_BEVEL and jn[:2] in ("R_", "L_") and jn[2:] in ("elbow", "right_finger_opening", "left_finger_opening"):
+        if ELBOW_BEVEL and jn[:2] in ("R_", "L_") and jn[2:] in ("elbow",) + CB.HAND_JOINTS:
             o = j["origin_world_mm"]
             j["origin_world_mm"] = [o[0], o[1], o[2] - rig.ELBOW_DROP]
     CB.JOINTS.clear()

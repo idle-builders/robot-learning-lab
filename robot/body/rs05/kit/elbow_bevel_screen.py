@@ -110,7 +110,8 @@ def main():
 
 BEVEL_MANIFEST = ROOT / "artifacts/robot/body/rs05-bevel/assembly-parts-rs05.json"
 LEVELS = (-23, -12, 0, 12, 23)
-ARM = ("upper_arm", "forearm", "right_finger", "left_finger")
+ARM = ("upper_arm", "forearm", "right_finger", "left_finger", "finger_front_proximal", "finger_front_distal", "finger_back_proximal",
+       "finger_back_distal", "thumb_proximal", "thumb_distal")       # both hands: the twin-crawl and the paw (2026-12)
 
 
 def measure():

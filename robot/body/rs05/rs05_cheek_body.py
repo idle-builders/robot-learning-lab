@@ -192,8 +192,13 @@ REMOVE += ["{s}_knee_ST3025_PA2x8_0", "{s}_knee_ST3025_PA2x8_1", "{s}_knee_ST302
 if ELBOW_RS05:
     REMOVE += REMOVE_ELBOW
 ROLL_PARTS = ("{s}_roll_STS3250_case", "{s}_roll_STS3250_horn", "{s}_roll_STS3250_shaft", "{s}_roll_STS3250_idler")
-ARM_LINKS = ("shoulder_pitch_link", "shoulder_roll_link", "upper_arm", "forearm", "right_finger", "left_finger")
-ARM_JOINTS = ("shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow", "right_finger_opening", "left_finger_opening")
+HAND_LINKS = ("right_finger", "left_finger",            # the twin-crawl hand, then the paw hand (robot/body/hand, 2026-12)
+              "finger_front_proximal", "finger_front_distal", "finger_back_proximal", "finger_back_distal",
+              "thumb_proximal", "thumb_distal")
+HAND_JOINTS = ("right_finger_opening", "left_finger_opening",
+               "finger_front_mcp", "finger_front_pip", "finger_back_mcp", "finger_back_pip", "thumb_mcp", "thumb_ip")
+ARM_LINKS = ("shoulder_pitch_link", "shoulder_roll_link", "upper_arm", "forearm") + HAND_LINKS
+ARM_JOINTS = ("shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow") + HAND_JOINTS
 
 # Shells that grow (R names; L mirrors): group -> (parts, limb axis point (x, y) for the radial field, new-part keys)
 SHELLS = dict(
@@ -222,7 +227,7 @@ CUTS = {
                                                              "part:R_shoulder_pitch_bracket_rs05", "part:L_shoulder_pitch_bracket_rs05"],
         "pelvis_core_back": ["tight:shoulder_pitch", "tight:shoulder_pitch:L"],
         "R_hip_yaw_to_pitch_rs05": ["invsweep_kept:pelvis_core_back:R_hip_yaw", "invsweep_kept:pelvis_core_front:R_hip_yaw"],
-        "R_ankle_coupler_rs05": ["sweep_kept:R_foot_boot_shell:R_ankle_roll"],
+        "R_ankle_coupler_rs05": ["sweep_kept:R_foot_boot_toe:R_ankle_roll"],
         "combined__stage1_center_torso_spine_chassis": ["clear:shoulder_pitch", "clear:shoulder_pitch:L",
                                                         "part:R_shoulder_pitch_bracket_rs05", "part:L_shoulder_pitch_bracket_rs05"]}
 if not ELBOW_RS05:
