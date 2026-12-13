@@ -47,8 +47,29 @@ Assembly gaps (real, first logged in `design-checks.md` 2026-11-19, still open):
 Other counts (pelvis core, accent, neck mounts, front spacers without process) are listed by check below once the rebuild
 lands.
 
-## Plan
+## Rebuild (2026-12-13)
 
-Rebuild the four printed parts from clean, rounded-by-construction geometry (design kit), keeping every interface: cells and
-fins, hip yaw cases (now screwed on both faces), shoulder pitch cheeks, the neck anchor pad, the pelvis core posts, the stage
-interface joints, and the yaw bore. Then the front spacers' process, the shoulder pitch screw length and the BOM.
+The four printed parts were rebuilt from rounded profiles on the design kit, every interface kept:
+`robot/body/torso/spine_chassis.py` (chassis), `robot/body/torso/torso_carriers.py` (front and rear carriers, cradle), wired
+in by `torso_screws.py` and `pelvis_cradle.py`.
+
+| Part | Before | Now | What changed |
+|---|---|---|---|
+| spine chassis | 87.8 cm3 | 110.9 cm3 | one closed cell pocket (no 0.5 mm webs), 1.4 mm tube wall, flat back at y 38, yaw saddles (rail with a leg for the front-low core post, deck), cheeks with a nose for the front-up core post, stage-3 joint blocks |
+| front power carrier | 17.8 cm3 | 23.8 cm3 | framed back plate, the supervisor and precharge stacks unchanged, 4 joints at x +-20, columns past the supervisor |
+| rear IMU / ADC carrier | 10.5 cm3 | 10.3 cm3 | 4 mm plate on the flat back |
+| cradle | 21.4 cm3 | 22.8 cm3 | floor with a plug into the cell pocket (0.2 under the cans), 4 rear lugs, lid with pads over cell 09 |
+
+Decisions (mine, inside the intent; the owner can revisit any):
+
+- Hip yaw ST3215 cases: screwed for the first time, 2 M2 x 10 from below through the rail into the horn-face holes and 2 M2 x 8
+  from above through the deck into the top-face holes, the inboard holes (x +-30.0 / +-26.25). The outboard holes lie in the yaw
+  bracket's swept zone (below) and next to the idler (above). Kit departure: the case is gripped at its inboard end on both faces.
+- Stage joints: threaded M2 sleeves 3.5 x 3.0 in the chassis (14), ISO 7380-1 M2 screws from the carrier side. Stage 4 went from
+  M2.5 to M2: no M2.5 sleeve is a shop size.
+- Every sleeve and spacer is a shop size (M-stwfam): M2 3.5 x 2.1, M3 4.5 x 3.1, the pitch spacers 4.0 x 2.1 x 3.0, the precharge
+  front spacers 4.0 x 2.1 x 2.0 (now scripted; were printed parts without a process).
+- Shoulder pitch clocked screws PA2 x 10 -> PA2 x 12 (1.8 -> 4.28 of the case hole's 4.8, reference 3.0).
+- Pelvis core front-low mount 2 mm inboard (pelvis_form.bom.yaml CORE_MOUNTS front_low x 47 -> 45, Hip's builder, section Torso):
+  its post lands on the rail's front face, clear of the yaw hub's sweep and the supervisor's lower-right boss.
+- Mass: +23 cm3 on the chassis (about +28 g in PAHT-CF), +6 cm3 on the front carrier; to be traded down once the checks read.

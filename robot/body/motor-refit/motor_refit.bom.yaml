@@ -86,33 +86,20 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.3x2.1x2.8
-    name: 304 steel compression sleeve 3.3 x 2.1 x 2.8 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x3.5
+    name: 304 steel compression sleeve 3.5 x 2.1 x 3.5 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.3
+      outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 2.8
-    supplier: unknown
+      length_mm: 3.5
+    supplier: 'eBay.de (shop_sleeves.json, confirmed)'
     part_number: unknown
-  - line: sleeve:3.3x2.1x3.2
-    name: 304 steel compression sleeve 3.3 x 2.1 x 3.2 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.3
-      inner_dia_mm: 2.1
-      length_mm: 3.2
-    supplier: unknown
-    part_number: unknown
-  notes: 'Since the pelvis core replaced the centre shells (T-zqs8fr, 2026-11-29) the cradle''s STEP holds 6 sleeves: pelvis_cradle.py
-    (pelvis-cradle) drops the old front shell''s two post-tab sleeves 3.3 x 2.1 x 7.6 (inside the core tools) and the old back shell''s
-    low-screw sleeve 4.1 x 3.2 x 4.2 (RETIRED_SLEEVES); they left this list with them.'
+  notes: 'The cradle''s 4 rear lugs on the spine chassis'' back face, M2 x 8 into the chassis'' threaded sleeves (T-j4yf5h: the cradle was rebuilt
+    clean by robot/body/torso/torso_carriers.py; the old set''s 3.3 x 2.1 sleeves are no shop size, and its two front sleeves had no screw).'
   section: Waist / pelvis
 - match:
   - R_hip_pitch_ST3025_output

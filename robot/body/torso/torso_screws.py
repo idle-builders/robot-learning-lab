@@ -42,7 +42,8 @@ STAGE4 = "stage4_rear_imu_adc_carrier"
 PART4, SLEEVES4 = f"combined__{STAGE4}", f"combined__{STAGE4}_steel_sleeves"
 LEGACY_BOARD_SCREWS = ("IMU_M2x6_", "ADC_M2x6_")
 STALE = ("torso_mate_",)      # torso_mate_<n>_M3x16_socket_screw / _rear_M3_washer / _front_M3_washer / _M3_hex_nut
-GENERATED = ("stage1_iface_threaded_sleeve_", "torso_iface_", "lower__R_yaw_case_", "lower__L_yaw_case_")   # this builder's hardware
+GENERATED = ("stage1_iface_threaded_sleeve_", "torso_iface_", "lower__R_yaw_case_", "lower__L_yaw_case_", "upper__A_R_clocked_pitch_PA2x",
+             "upper__A_L_clocked_pitch_PA2x")   # this builder's hardware
 
 
 STAGE1 = "stage1_center_torso_spine_chassis"
@@ -51,7 +52,15 @@ PART1 = f"combined__{STAGE1}"
 # ISO 7380-1 button head M2 (dk 3.5, k 1.04): low enough for the front carrier's joints under the power supervisor
 BUTTON_M2 = dict(thread="M2", major=2.0, head_d=3.5, head_h=1.04, standard="ISO 7380-1")
 JOINT_SCREW_L = {"stage2": 8, "stage3": 10, "stage4": 8}        # carrier clamp + 3.0 threaded sleeve, tip into the 2 mm tip bore
-YAW_CASE_SCREW_L = {"rail": 10, "deck": 8}                    # rail 6.0 + 4.0 (ST3215 reference engagement); deck 5.5 + 2.5 (hole 2.8)
+YAW_CASE_SCREW_L = {"rail": 10, "deck": 8}
+# shoulder pitch clocked screws: the PA2x10 (assembly generator, pinned) engaged 1.8 of the STS3250 case's 3.0 reference; PA2x12 from the
+# same seat (head on the washer at |x| 39.9) ends 4.28 into the 4.8 hole. Their 3 mm spacers (cheek face 44.4 .. 47.4, the case 47.62)
+# become the shop size 4.0 x 2.1 x 3.0 (M-stwfam; were 4.2 / 2.4)
+PITCH_PAN = dict(thread="M2", major=2.0, head_d=3.7, head_h=1.5, standard="ISO 7045")
+PITCH_SEAT_X, PITCH_SPACER_X, PITCH_SCREW_L = 39.9, (44.4, 47.4), 12
+PITCH_SPACER = (4.0, 2.1)
+FRONT_SPACER_Y = (-37.123, -35.123)      # the old spacers' faces (board front .. front washer)
+LEGACY_PITCH_SCREWS = ("upper__A_R_clocked_pitch_PA2x10_", "upper__A_L_clocked_pitch_PA2x10_")                    # rail 6.0 + 4.0 (ST3215 reference engagement); deck 5.5 + 2.5 (hole 2.8)
 
 
 def _tube(p_in, p_out, ro, ri):
@@ -131,6 +140,22 @@ def build():
         added[sn] = _hw_record(MR, sn, _screw(s["p_in"], np.subtract(s["p_out"], s["p_in"]), L), "fastener",
                                dict(kind="screw", standard=BUTTON_M2["standard"], thread="M2", length_mm=L,
                                     into=f"lower__{side}_yaw_servo_case_reference"))
+    # shoulder pitch clocked screws (PA2x12) and their spacers (shop size), both sides, legacy index order (y, z)
+    for side, sx in (("R", 1.0), ("L", -1.0)):
+        for k, (y, z) in enumerate(((-1.25, 360.3), (-1.25, 384.75), (19.25, 360.3), (19.25, 384.75))):
+            sn = f"upper__A_{side}_clocked_pitch_PA2x{PITCH_SCREW_L}_{k}"
+            added[sn] = _hw_record(MR, sn, _screw((sx * PITCH_SEAT_X, y, z), (sx, 0.0, 0.0), PITCH_SCREW_L, PITCH_PAN), "fastener",
+                                   dict(kind="screw", standard="ISO 7045", thread="M2", family="PA", length_mm=PITCH_SCREW_L,
+                                        into=f"upper__{side}_pitch_STS3250_case"))
+            pn = f"upper__A_{side}_clocked_pitch_spacer_3mm_{k}"
+            recs[pn] = dict(_hw_record(MR, pn, _tube((sx * PITCH_SPACER_X[0], y, z), (sx * PITCH_SPACER_X[1], y, z), PITCH_SPACER[0] / 2,
+                                                         PITCH_SPACER[1] / 2), "case_mount_spacer",
+                                       dict(kind="spacer", outer_dia_mm=PITCH_SPACER[0], inner_dia_mm=PITCH_SPACER[1], length_mm=3.0)))
+    # the main precharge board's 2 mm front spacers (between the board and the screws' front washers): shop steel spacers 4.0 x 2.1 x 2.0 in
+    # the places of the unscripted printed ones (held_parts defect old-study-torso-power)
+    for nm, (x, z) in (("Main_H1_2mm_front_spacer", TC.PRECHARGE_HOLES[0]), ("Main_H2_2mm_front_spacer", TC.PRECHARGE_HOLES[1])):
+        recs[nm] = _hw_record(MR, nm, _tube((x, FRONT_SPACER_Y[0], z), (x, FRONT_SPACER_Y[1], z), 2.0, 1.05), "case_mount_spacer",
+                              dict(kind="spacer", outer_dia_mm=4.0, inner_dia_mm=2.1, length_mm=2.0))
     screws = stage4_board_screws(recs)
     (OUT / "records.json").write_text(json.dumps(dict(records=recs, added=added, screws=screws, interface_joints=joints,
                                                       core_posts=ch["posts"], chassis_refused=ch["refused"]), indent=1) + "\n")
@@ -236,6 +261,8 @@ def swap_parts(parts):
             res.append(new.pop(p["name"]))
             continue
         if drop_legacy and p["name"].startswith(LEGACY_BOARD_SCREWS):
+            continue
+        if p["name"].startswith(LEGACY_PITCH_SCREWS):            # replaced by the generated PA2x12 (added)
             continue
         if p["name"] in recs:
             q = dict(p); q.update(recs[p["name"]]); q.pop("native_step_offset_mm", None); q.pop("placement_offset_mm", None)
