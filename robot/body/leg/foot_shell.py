@@ -43,9 +43,9 @@ Kit pattern (docs/design/design-kit.md section 2):
             an elastica in plan between the parts' need, the toe part's slide line over the plate rail, candidate 2's
             outline and today's foot outline (see HEEL_*); the sole follows the footprint. measure also writes the physics
             contact mesh (the sole + the boot below 15 mm above the ground, filled): R_foot_contact_c<N>.stl.
-  sole      TPU 95A, bottom at GROUND (z -2, today's ground plane), top at Z_BASE (the monocoque bottom), outline = the
-            boot's footprint; top-open pockets for the three FSR 402 stacks at today's sites (foot-contact-coupon.json stack:
-            head 19.4, neck 14, tail 10 x 22, floors at the actuator and tail bottoms).
+  sole      TPU 95A, bottom at GROUND (z -2, today's ground plane) with the clipped, chamfered contact face, bevelled out to
+            the boot's footprint at Z_BASE (the monocoque bottom); top-open pockets for the three FSR 402 stacks at today's
+            sites (foot-contact-coupon.json stack: head 19.4, neck 14, tail 10 x 22, floors at the actuator and tail bottoms).
 
   .venv/bin/python -B robot/body/bom/make.py foot-shell                                                         # build (the chain step)
   python3 infra/tools/memguard.py --timeout-s 1800 -- .venv/bin/python -B robot/body/leg/foot_shell.py design   # stations + caps + opening, printed
@@ -155,7 +155,7 @@ SOLE_EDGE = 0.8                  # sole bottom edge chamfer (mm)
 # the sole's medial (inboard) edge at today's line (R_sensor_pocket_pad_v19 / plate x min): physics on candidate 1 (its
 # contact face 3.7 mm further inboard) had the swing foot land on the other sole in all four turns in place, 55-150 mm2,
 # 12 of 16 worlds fell in the clockwise 30 deg/s turn (coordinator 2026-12-09). The extra width stays outboard, toe, heel.
-# This clips the ground face only: above it the medial side bevels out to the boot's footprint at the top (_sole_bevel).
+# This clips the outline before the ground chamfer; the medial bevel opens out from the clip to the boot's footprint.
 SOLE_MEDIAL_X = PLATE["x"][0]
 SOLE_MEDIAL_R = 6.0              # rounding of the clipped outline's two corners (mm)
 # the boot's medial face is held by the plate's inboard rail (x 17.6, up to z 13.8 over y -26..16) + GAP + WALL: x 14.0 at
@@ -1137,8 +1137,8 @@ def site_geometry():
 
 
 def sole_outline(st=None, caps=None):
-    """The sole's contact outline: the boot's footprint, its medial (inboard, -x) side clipped at SOLE_MEDIAL_X with the two
-    corners rounded SOLE_MEDIAL_R (the sole's top is the whole footprint: sole)."""
+    """The sole outline before the ground chamfer: the boot's footprint clipped on its medial (inboard, -x) side at
+    SOLE_MEDIAL_X, with the two clipped corners rounded SOLE_MEDIAL_R."""
     from shapely.geometry import box
     from shapely.geometry.polygon import orient
     fp = footprint(st, caps).intersection(box(SOLE_MEDIAL_X, -500.0, 500.0, 500.0))
