@@ -1336,7 +1336,7 @@ assembly:
     - -0.866
     - 0.5
     after:
-    - right_leg:s029
+    - right_leg:ankle-case-medial-M2
     status: seeded
     notes: 'designer 2026-12-07 (T-zqs8fr): with the round knee cap the cover goes on from behind and below, up-and-forward at 30 deg (0, -0.866, 0.5); straight along -y its cap ran 1.06 mm into the thigh shell''s round knee cut (22 mm3), the 30 deg path clears it (direction search over 218 directions)'
     derived: 'shin back cover (thigh_shell.py shin-cover, 2026-11-20 hip fix): a wrap-around cover behind the shin goes on from behind along -y,
@@ -1403,7 +1403,7 @@ assembly:
     - -0.866
     - 0.5
     after:
-    - left_leg:s029
+    - left_leg:ankle-case-medial-M2
     status: seeded
     notes: 'designer 2026-12-07 (T-zqs8fr): with the round knee cap the cover goes on from behind and below, up-and-forward at 30 deg (0, -0.866, 0.5); straight along -y its cap ran 1.06 mm into the thigh shell''s round knee cut (22 mm3), the 30 deg path clears it (direction search over 218 directions)'
     derived: 'mirror of right_leg p27 (R_ <-> L_, x negated): shin back cover (thigh_shell.py shin-cover, 2026-11-20 hip fix): a wrap-around cover

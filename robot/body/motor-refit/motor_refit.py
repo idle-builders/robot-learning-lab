@@ -10,7 +10,7 @@ edited with small exact B-rep operations (cad_ops.py) instead of being regenerat
   knee        ST3025 centred on the r1 joint (like the r1 C047). Shin clevis plates move out 6.6 / 7.2 mm (stretch),
               thigh case plate moves 4.6 mm onto the new case face, thigh end block extended 5 mm down to the shorter
               case; M2 holes for the case front-face screws and corner through-bolts.
-  ankle pitch same centring; the shin (case side) gets pads to both case faces, M2 holes; the coupler stretches above
+  ankle pitch same centring; the shin (case side) gets pads to both case faces (knee_shin_screws.py drills the M2 bores); the coupler stretches above
               z = 40 only, so the ankle roll interface below stays put, and a block reconnects its lateral leg.
   shells      thigh and shin hard covers widen by the same stretch planes.
 Left parts are mirrors of the right ones (as in r1).
@@ -193,7 +193,6 @@ def build_legs(manifest):
     s, v2 = C.pad(s, "x", lat_in, af + CLR, region)
     sweep = C.cylinder((ac_lo[0] - 2.0, AY, AZ), (ac_hi[0] + 6.0, AY, AZ), 10.2)
     tools = pocket(ac_lo, ac_hi, af, ar, AZ) + [sweep] + wheel_holes(KY, KZ, 28.0, 36.0) + wheel_holes(KY, KZ, 84.5, 92.0)
-    tools += case_holes(AY, AZ, +1, af - 1.0, af + 10.0, ar - 6.0, af + 10.0)
     s = C.cut_many(s, tools)
     print(f"shin done ({time.time() - t0:.0f}s) pads {v1:.0f}/{v2:.0f} mm3 solids {C.n_solids(s)}", flush=True)
     out["R_shin_combined"] = s
