@@ -219,7 +219,9 @@ def cradle():
     lugs = []
     for x, z in SC.STAGE2_JOINTS:
         lug = SC._box(x - LUG["half_w"], x + LUG["half_w"], SC.BACK_Y, LUG_BACK_Y, FLOOR_Z[0] + 1.0, LUG["z1"])
-        lugs.append(SC._round_piece(lug, 0.75, 0.75, "lug", where=lambda m: m[2] > FLOOR_Z[0] + 1.5))
+        # the seat face's edges stay sharp: a rounded front corner made the floor junction one tangent chain with the seat edge, which
+        # OCC then rounded into the chassis (0.89 mm3 a lug, 2026-12-13)
+        lugs.append(SC._round_piece(lug, 0.75, 0.75, "lug", where=lambda m: m[2] > FLOOR_Z[0] + 1.5 and abs(m[1] - SC.BACK_Y) > 0.05))
     # lid: arc band about cell 09's axis (along y), slotted for the fin, walls up to the floor
     c = CELL09
     ro = LID["r_in"] + LID["t"]

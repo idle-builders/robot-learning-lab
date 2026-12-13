@@ -104,3 +104,29 @@ overlaps each case, about 290 mm3 per side (static_audit). Openings in the wall 
 left against the case mesh) build and round on the tube alone, but where the rail's seat and the deck's clamp face meet them OCC
 refuses or crashes; they are parked behind `CASE_OPENINGS` in spine_chassis.py. Moving the four outer dorsal cells about 1.5 mm
 back would let a wall fit, at the cost of moving the back face, the rear carrier and the IMU / ADC boards with them.
+
+## Rounds 2-3 (2026-12-13, reports `torso-r2/r3`, `waist-r2/r3`)
+
+Fixed:
+
+- cradle STEP read back as an open shell (2 of 449 faces lost: the STEP writer drops extrusions of offset curves); the checks could not
+  mesh it (geometry, press failed). `torso_carriers.step_safe` converts those surfaces to B-splines: 449 of 449 faces, a solid.
+- chassis bottom outline (24 free sharp edges, the print's top): rounded r 0.4 on the finished solid in one call
+  (`spine_chassis._round_bottom`; in the tube it broke the post and leg junctions).
+- cheek tops 0.26-0.42 mm into the core halves' ceiling (a dome, z 389.13-389.44): `CHEEK_Z_TOP` 389.5 -> 388.9.
+- hip yaw case sleeves: boss walls 1.19 / 1.23 mm (ridge channel, inner dorsal pocket) -> OD 3.0 x 2.1 shop sleeves (`YAW_SLEEVE`).
+- front carrier: the upper left column sat behind the top-left joint boss (bore 0.22 mm wall, screw head 5.1 mm3 in the plate): column
+  z 336 -> 322; driver holes r 2.5 in the frame on the top joints' axes; press flanges 0.02 off the boards (were 0.03 into them) and 1.3
+  thick (1.0 read as a wall under 2 lines).
+- elephant foot (10 runs): the sleeve bores' mouths on both carriers' bed faces rounded 0.5.
+- rear carrier press support 88.6 / 89.7 %: outline 6 mm round the low joint sleeves.
+- cradle: lugs' seat edges stay sharp (their rounds bulged 1 mm3 each into the chassis), lugs 11 wide (press 88.9 %), fin slot 0.5 a side
+  (0.319 read, loose band 0.35), floor plan to the back face 2.0 round the plug.
+- core posts' faces 0.01 behind their sleeves' ends (seated band read -0.003).
+- pelvis_form.bom.yaml: the core halves' fit class for the cradle slide -> clear (2.17 / 2.20 mm, no contact since the rebuild).
+- FEM setups for both carriers (loads are connector plug forces and a 6 g fall of the boards; assumptions, no board mass is recorded).
+
+Owner decision (2026-12-13): the hip yaw cases stood 0.25 mm off the outer dorsal cells' pockets (tube wall through each case, ~230 mm3 a
+side). Dorsal cells 01 / 02 / 04 / 05 with their fins and top insulators moved 1.5 mm back (`spine_chassis.DORSAL_BACK`); the back face,
+the rear carrier, the IMU / ADC boards and their screws, and the cradle's lugs moved with them; the chassis' low outer back corners are
+cut to z 290 (the core back half's wall). On the chassis STEP before the rebuild: 7.85 mm3 a side left (1 mm mesh).

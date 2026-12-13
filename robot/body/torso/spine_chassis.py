@@ -281,7 +281,9 @@ def cheek_r(cav):
     nose = _box(CHEEK_NOSE["x"][0], CHEEK_NOSE["x"][1], CHEEK_NOSE["y"][0], CHEEK_NOSE["y"][1], *CHEEK_NOSE["z"])
     s = K.unify(K.largest(K.boolean("fuse", plate, [nose])))
     pc = _box(PITCH_CASE_CLEAR["x"][0], PITCH_CASE_CLEAR["x"][1], PITCH_CASE_CLEAR["y"][0], PITCH_CASE_CLEAR["y"][1], *PITCH_CASE_CLEAR["z"])
-    return _trim(_round_piece(s, 0.75, 1.0, "cheek"), cav, [pc])
+    # the deck's pocket over the yaw case's raised top: the cheek stood on the deck's underside there, 1 mm into the case (7.9 mm3)
+    pl = _box(PLATEAU["x"][0], PLATEAU["x"][1], PLATEAU["y"][0], PLATEAU["y"][1], DECK_Z[0] - 0.5, PLATEAU["z1"])
+    return _trim(_round_piece(s, 0.75, 1.0, "cheek"), cav, [pc, pl])
 
 
 

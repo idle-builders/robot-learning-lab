@@ -555,9 +555,9 @@ assembly:
   steps:
   - id: torso:s005
     subassembly: torso
-    screw: torso_iface_stage2_2_M2x8
+    screw: torso_iface_stage2_0_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage2_2_M2
+    - stage1_iface_threaded_sleeve_stage2_0_M2
     direction: screw axis
     after:
     - torso:p004
@@ -565,9 +565,9 @@ assembly:
     derived: 1 screw(s) whose joined parts are all placed after combined__stage2_lower_pelvis_battery_cradle; driver path vs placed parts
   - id: torso:s006
     subassembly: torso
-    screw: torso_iface_stage2_3_M2x8
+    screw: torso_iface_stage2_1_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage2_3_M2
+    - stage1_iface_threaded_sleeve_stage2_1_M2
     direction: screw axis
     after:
     - torso:s005
@@ -575,9 +575,9 @@ assembly:
     derived: 1 screw(s) whose joined parts are all placed after combined__stage2_lower_pelvis_battery_cradle; driver path vs placed parts
   - id: torso:s007
     subassembly: torso
-    screw: torso_iface_stage2_4_M2x8
+    screw: torso_iface_stage2_2_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage2_4_M2
+    - stage1_iface_threaded_sleeve_stage2_2_M2
     direction: screw axis
     after:
     - torso:s006
@@ -585,9 +585,9 @@ assembly:
     derived: 1 screw(s) whose joined parts are all placed after combined__stage2_lower_pelvis_battery_cradle; driver path vs placed parts
   - id: torso:s008
     subassembly: torso
-    screw: torso_iface_stage2_5_M2x8
+    screw: torso_iface_stage2_3_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage2_5_M2
+    - stage1_iface_threaded_sleeve_stage2_3_M2
     direction: screw axis
     after:
     - torso:s007
@@ -606,14 +606,14 @@ assembly:
     - torso:p018
     status: seeded
     derived: 'graph order, fastened distance 1 from what is present (via combined__stage1_center_torso_spine_chassis); direction: mean screw direction
-      of 4 screw(s) joining it to placed parts (torso_iface_stage4_0_M2p5x10, torso_iface_stage4_1_M2p5x10, torso_iface_stage4_4_M2p5x10, torso_iface_stage4_5_M2p5x10),
+      of 4 screw(s) joining it to placed parts (torso_iface_stage4_0_M2x8, torso_iface_stage4_1_M2x8, torso_iface_stage4_4_M2x8, torso_iface_stage4_5_M2x8),
       head to tip when the part carries the head, else reversed; direction searched (six axes vs the seeded [0.0, 1.0, -0.0]): path contact 50.5
       -> 0.0 mm out, seat released True -> True, max overlap 4351.2 -> 0.0 mm3'
   - id: torso:s020
     subassembly: torso
-    screw: torso_iface_stage4_0_M2p5x10
+    screw: torso_iface_stage4_0_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage4_0_M2p5
+    - stage1_iface_threaded_sleeve_stage4_0_M2
     direction: screw axis
     after:
     - torso:p019
@@ -621,9 +621,9 @@ assembly:
     derived: 1 screw(s) whose joined parts are all placed after combined__stage4_rear_imu_adc_carrier; driver path vs placed parts
   - id: torso:s021
     subassembly: torso
-    screw: torso_iface_stage4_1_M2p5x10
+    screw: torso_iface_stage4_1_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage4_1_M2p5
+    - stage1_iface_threaded_sleeve_stage4_1_M2
     direction: screw axis
     after:
     - torso:s020
@@ -631,9 +631,9 @@ assembly:
     derived: 1 screw(s) whose joined parts are all placed after combined__stage4_rear_imu_adc_carrier; driver path vs placed parts
   - id: torso:s022
     subassembly: torso
-    screw: torso_iface_stage4_4_M2p5x10
+    screw: torso_iface_stage4_4_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage4_4_M2p5
+    - stage1_iface_threaded_sleeve_stage4_4_M2
     direction: screw axis
     after:
     - torso:s021
@@ -641,9 +641,9 @@ assembly:
     derived: 1 screw(s) whose joined parts are all placed after combined__stage4_rear_imu_adc_carrier; driver path vs placed parts
   - id: torso:s023
     subassembly: torso
-    screw: torso_iface_stage4_5_M2p5x10
+    screw: torso_iface_stage4_5_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage4_5_M2p5
+    - stage1_iface_threaded_sleeve_stage4_5_M2
     direction: screw axis
     after:
     - torso:s022
@@ -688,9 +688,9 @@ assembly:
     derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
       centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis'
   - id: torso:stage4-rail-x-11-z316
-    screw: torso_iface_stage4_2_M2p5x10
+    screw: torso_iface_stage4_2_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage4_2_M2p5
+    - stage1_iface_threaded_sleeve_stage4_2_M2
     direction: screw axis
     subassembly: torso
     after:
@@ -698,15 +698,95 @@ assembly:
     status: seeded
     derived: 1 screw(s) whose joined parts are all placed after combined__stage4_rear_imu_adc_carrier; driver path vs placed parts
   - id: torso:stage4-rail-x-11-z326
-    screw: torso_iface_stage4_3_M2p5x10
+    screw: torso_iface_stage4_3_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage4_3_M2p5
+    - stage1_iface_threaded_sleeve_stage4_3_M2
     direction: screw axis
     subassembly: torso
     after:
     - torso:stage4-rail-x-11-z316
     status: seeded
     derived: 1 screw(s) whose joined parts are all placed after combined__stage4_rear_imu_adc_carrier; driver path vs placed parts
+  - id: torso:stage3-joint-0
+    screw: torso_iface_stage3_0_M2x10
+    with:
+    - stage1_iface_threaded_sleeve_stage3_0_M2
+    direction: screw axis
+    subassembly: torso
+    after:
+    - torso:p040
+    status: seeded
+    derived: 1 screw(s) whose joined parts are all placed after combined__stage3_front_power_electronics_carrier; driver path vs placed parts
+  - id: torso:stage3-joint-1
+    screw: torso_iface_stage3_1_M2x10
+    with:
+    - stage1_iface_threaded_sleeve_stage3_1_M2
+    direction: screw axis
+    subassembly: torso
+    after:
+    - torso:stage3-joint-0
+    status: seeded
+    derived: 1 screw(s) whose joined parts are all placed after combined__stage3_front_power_electronics_carrier; driver path vs placed parts
+  - id: torso:stage3-joint-2
+    screw: torso_iface_stage3_2_M2x10
+    with:
+    - stage1_iface_threaded_sleeve_stage3_2_M2
+    direction: screw axis
+    subassembly: torso
+    after:
+    - torso:stage3-joint-1
+    status: seeded
+    derived: 1 screw(s) whose joined parts are all placed after combined__stage3_front_power_electronics_carrier; driver path vs placed parts
+  - id: torso:stage3-joint-3
+    screw: torso_iface_stage3_3_M2x10
+    with:
+    - stage1_iface_threaded_sleeve_stage3_3_M2
+    direction: screw axis
+    subassembly: torso
+    after:
+    - torso:stage3-joint-2
+    status: seeded
+    derived: 1 screw(s) whose joined parts are all placed after combined__stage3_front_power_electronics_carrier; driver path vs placed parts
+  - id: torso:yaw-case-deck-L
+    screw:
+    - lower__L_yaw_case_deck_M2x8_0
+    - lower__L_yaw_case_deck_M2x8_1
+    direction: screw axis
+    subassembly: torso
+    after:
+    - torso:p041
+    status: seeded
+    derived: 2 screw(s) whose joined parts are all placed after lower__L_yaw_servo_case_reference; driver path vs placed parts
+  - id: torso:yaw-case-rail-L
+    screw:
+    - lower__L_yaw_case_rail_M2x10_0
+    - lower__L_yaw_case_rail_M2x10_1
+    direction: screw axis
+    subassembly: torso
+    after:
+    - torso:yaw-case-deck-L
+    status: seeded
+    derived: 2 screw(s) whose joined parts are all placed after lower__L_yaw_servo_case_reference; driver path vs placed parts
+  - id: torso:yaw-case-deck-R
+    screw:
+    - lower__R_yaw_case_deck_M2x8_0
+    - lower__R_yaw_case_deck_M2x8_1
+    direction: screw axis
+    subassembly: torso
+    after:
+    - torso:p042
+    status: seeded
+    derived: 2 screw(s) whose joined parts are all placed after lower__R_yaw_servo_case_reference; driver path vs placed parts
+  - id: torso:yaw-case-rail-R
+    screw:
+    - lower__R_yaw_case_rail_M2x10_0
+    - lower__R_yaw_case_rail_M2x10_1
+    direction: screw axis
+    subassembly: torso
+    after:
+    - torso:yaw-case-deck-R
+    status: seeded
+    derived: 2 screw(s) whose joined parts are all placed after lower__R_yaw_servo_case_reference; driver path vs placed parts
 defects:
 - id: chassis-sleeves-stale-volume
   kind: other
