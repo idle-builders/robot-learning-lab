@@ -1192,8 +1192,12 @@ def chassis_cutters(geo, mounts):
     """Solids cut out of the spine chassis: each servo case's box grown STATIC, each mount's construction boxes grown STATIC, a
     cylinder RUN round the yaw idler disc."""
     cut = []
-    for lo, hi in (geo["yaw_case_box"], geo["pitch_case_box"]):
-        cut.append(box(lo[0] - STATIC, hi[0] + STATIC, lo[1] - STATIC, hi[1] + STATIC, lo[2] - STATIC, hi[2] + STATIC))
+    pad_y0 = float(ANCHOR["pad"]["y_from_mm"])
+    for k, (lo, hi) in enumerate((geo["yaw_case_box"], geo["pitch_case_box"])):
+        # the yaw case's box runs on to the chassis pad's front face: STATIC behind the case left a 0.14 mm skin of chassis in front of
+        # the pad (walls 0.05 mm, T-ehaxks round 3)
+        y1 = max(hi[1] + STATIC, pad_y0) if k == 0 else hi[1] + STATIC
+        cut.append(box(lo[0] - STATIC, hi[0] + STATIC, lo[1] - STATIC, y1, lo[2] - STATIC, hi[2] + STATIC))
     for m in mounts:
         for lo, hi in m.envelope:
             cut.append(box(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]))
