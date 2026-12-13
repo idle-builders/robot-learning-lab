@@ -74,8 +74,40 @@ KNEE_SEAM = dict(phi_sf=83.5, phi_tf=90.0, phi_sb=-39.0, R_d=20.0, R_s=21.5)
 FIT = dict(smooth=400.0, n_pref=2.6, n_weight=0.5, w_min=8.0, w_max=45.0, n_min=2.05, n_max=8.0)
 
 
+# Medial slim at the knee (owner 2026-12-13: "make the knee slimmer on the medial side"): the inboard half-width a_in is
+# MEDIAL_SLIM depth less over z_full, fading to nothing at z_fade with quintic smoothsteps (C2, as the spline). It is a
+# term on the a_in column, not a station change: the natural spline is global, and new knot values rippled 0.3-1.0 mm
+# outward over the calf (z 55-90) and 0.4 mm over the thigh (z 165-170). Outside z_fade the surface is the stations' own;
+# a_out (the lateral wall) is never touched. Below, the slim fades out by z 95, above the shin frame's tight medial room
+# (z 90-100) and far above the ankle coupler (z 55-85); above, it fades over 32 mm so the medial outline keeps rising (a
+# 14 mm fade, to z 150, gave a 1.2 mm outward wobble at z 145), and is 0.3 mm at z 155, where the thigh shell is 0.1 mm off
+# the roll-flip at rest.
+MEDIAL_SLIM = dict(depth=3.5, z_fade=(95.0, 162.0), z_full=(112.0, 130.0))
+
+
+def medial_slim(z):
+    """mm taken off a_in at heights z (MEDIAL_SLIM)."""
+    z = np.asarray(z, float)
+    (f0, f1), (u0, u1) = MEDIAL_SLIM["z_fade"], MEDIAL_SLIM["z_full"]
+    q = lambda s: (lambda c: c ** 3 * (10.0 - 15.0 * c + 6.0 * c * c))(np.clip(s, 0.0, 1.0))  # noqa: E731
+    return MEDIAL_SLIM["depth"] * np.minimum(q((z - f0) / (u0 - f0)), q((f1 - z) / (f1 - u1)))
+
+
+class LegSweep(K.Sweep):
+    """The leg master: design_kit.shell.Sweep with the medial slim on the a_in column."""
+
+    def with_stations(self, stations):
+        return LegSweep(stations, tilt_axis=self.tilt_axis, up=self.up, u_ref=self.u_ref, cap=self.cap, wall=self.wall)
+
+    def frames(self, t):
+        C, U, V, N, prm = super().frames(t)
+        prm = prm.copy()
+        prm[:, 1] -= medial_slim(C[:, 2])
+        return C, U, V, N, prm
+
+
 def sweep(st=None):
-    return K.Sweep(st or STATIONS, tilt_axis=(0.0, 0.0, 1.0), up=(0.0, 0.0, 1.0), u_ref=(1.0, 0.0, 0.0), cap=None, wall=WALL)
+    return LegSweep(st or STATIONS, tilt_axis=(0.0, 0.0, 1.0), up=(0.0, 0.0, 1.0), u_ref=(1.0, 0.0, 0.0), cap=None, wall=WALL)
 
 
 def rim_z(deg):
