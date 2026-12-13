@@ -126,8 +126,10 @@ parts:
   joined_to:
   - part: R_foot_monocoque_combined
     how: bonded (through the sole bond film R_sole_pad_bond_v19, 3M 467MP, under the plate's outline)
-  notes: 'TPU sole, ground face at z -2 (today''s ground plane), top at z 2 (the plate''s bottom), outline = the boot''s footprint with
-    its medial side at the plate''s edge (x 17.6) and two 6 mm roundings; 0.8 mm chamfer round the ground face; top-open pockets for
+  notes: 'TPU sole, ground face at z -2 (today''s ground plane), top at z 2 (the plate''s bottom). Top outline = the boot''s footprint,
+    so the boot rim sits on the sole all round (owner 2026-12-13); the ground face keeps its medial side at the plate''s edge
+    (x 17.6) with two 6 mm roundings, and the medial side bevels out from there to the boot''s face (52-53.5 deg from vertical,
+    TPU limit 55); 0.8 mm chamfer round the ground face; top-open pockets for
     the three FSR 402 stacks at today''s sites; the bond film recessed 0.05 mm into its top, as today''s pad.'
   section: Ankle / foot
 - match: L_foot_sole_tpu
