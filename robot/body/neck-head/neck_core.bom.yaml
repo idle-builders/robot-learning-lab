@@ -573,8 +573,8 @@ parts:
     layer_normal_axes: [x]
     nozzle_mm: 0.4
     _doc: 'on its bar (the +x face on the bed): the two arms and the flange stand as walls; the top and flange sleeve bores are flat-topped
-      teardrops toward -x, and the short bottom sleeve bores are round. Nozzle 0.4 (PAHT-CF offers 0.4 / 0.6 / 0.8; owner M-4mac7v): the bottom arm''s sleeves sit
-      2.75 mm off the yaw case''s idler-side band (supplier geometry), which leaves 1.19 mm of boss wall on their band side.'
+      teardrops toward -x, and the short bottom sleeve bore is round. Nozzle 0.4 (PAHT-CF offers 0.4 / 0.6 / 0.8; owner M-4mac7v): the bottom arm''s sleeve sits
+      2.75 mm off the yaw case''s idler-side band (supplier geometry), which leaves 1.19 mm of boss wall on its band side.'
   notes: 'Kit U: the top arm on the case''s horn-side face (2 x ISO 7380-1 M2x6 into ST3215.case+y.3/.4, sleeves 3.5 x 2.1 x 4, bosses
     on the rim beside the case''s raised band), the bottom arm under its idler-side face (1 x M2x5 into case-y.4, sleeve 3.0 x 2.1 x 2,
     head in a counterbore inside the arm: put on with the servo on the bench; the arm runs 6.25 mm in front of the sleeve and on toward -x
@@ -582,9 +582,10 @@ parts:
     support. Its press-tip pocket is round on the bar''s side and runs out toward -x as a 9.7 mm slot). The rear bottom hole (case-y.3)
     stays empty (T-ehaxks round 3, owner M-rkg4sj): the chassis pad 2.25 mm behind it left its sleeve 71.1 % press support and a 0.61 mm
     boss wall, and a tongue of the arm into a pocket of the pad (the round-3 plan, M-4gpfka) cannot pass the pad as the unit goes down
-    into the torso (40.4 mm3 from 10.4 mm, torso:neck-yaw-servo); with 2 + 1 case screws the mount''s FEM reads 5.62 against 5.54 with 2 + 2, the top arm''s bosses
-    stadiums running 1 mm on toward -x (two lines over their sleeves'' teardrop roofs), the bar at the case''s +x end (0.2 mm inside the right
-    shoulder STS3250''s screw heads), the rear flange on the chassis pad (2 x ISO 7380-1 M3x8 from behind into the pad''s brass inserts,
+    into the torso (40.4 mm3 from 10.4 mm, torso:neck-yaw-servo). With 2 + 1 case screws the mount''s p99 FEM strength ratio reads 5.58
+    against 5.54 with 2 + 2. The top arm''s stadium-shaped bosses extend 1 mm toward -x (two lines over their sleeves'' teardrop roofs).
+    The bar sits at the case''s +x end (0.2 mm inside the right shoulder STS3250''s screw heads). The rear flange sits on the chassis pad
+    (2 x ISO 7380-1 M3x8 from behind into the pad''s brass inserts,
     sleeves 4.5 x 3.1 x 3). The holes beside the output (case+-y.1/.2) stay free: the post''s hub and the idler turn there. Rounded by
     construction (design kit; owner M-rjegqg): the top arm and the bar are one L outline extruded along y into the flange, the flange
     stands 1.3 mm over the top arm''s face so the L ends inside its front face, the bottom arm is a plan (x, y) outline (lobes rounded in
