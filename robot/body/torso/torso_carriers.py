@@ -34,10 +34,11 @@ M2 = SC.M2_SLEEVE
 BOSS_R = 3.5                 # sleeve 1.75 + 1.75 wall
 SUPERVISOR_BOSS_R = 3.1      # sleeve 1.75 + 1.25 (2 lines): the top two stay 1.0 under the plate's top edge
 JOINT_BOSS_R = 5.0           # the press anvil (dia 10) finds a full counter face
-FLANGE_R, FLANGE_T = 5.3, 1.0
+FLANGE_R, FLANGE_T = 5.3, 1.3   # 1.3: >= 2 lines (1.0 read as a 1.0 mm wall)
+BOARD_GAP = 0.02             # the press flanges' faces off the boards' backs (on them, the meshes' chords overlapped 1.2 mm3)
 END_R = 0.4                  # a boss's free rim (1.7 proud: end 0.4 + junction 1.0 fit)
 # ---------------------------------------------------------------------------------------------- rear carrier (stage 4)
-REAR_Y = (SC.BACK_Y, 42.0)   # seat on the chassis back .. the boards' back face (common.STAGE4_FRONT_Y)
+REAR_Y = (SC.BACK_Y, SC.BACK_Y + 4.0)   # seat on the chassis back .. the boards' back face (common.STAGE4_FRONT_Y + SC.DORSAL_BACK)
 REAR_OUTLINE = dict(x=(-39.6, 17.2), z=(298.0, 350.0), r=4.0)   # 6 round the low joint sleeves: the press anvil (dia 10) on full plate
 PA2_PILOT = 1.6              # PA2 thread-forming pilot (common.PA2_PILOT_DIA)
 # ---------------------------------------------------------------------------------------------- front carrier (stage 3)
@@ -137,10 +138,10 @@ def front_carrier():
     parts += [_round_ends(_cyl_y(q["p_in"][0], q["p_in"][2], *JOINT_BOSS_Y, JOINT_BOSS_R), END_R, "joint boss") for q in joints]
     # press flanges at the board-side ends (the anvil is dia 10; the boards' faces are clear within r 5 of their holes)
     for (x, z) in SUPERVISOR_HOLES:
-        y0 = SUPERVISOR_STACK_Y[0]
+        y0 = SUPERVISOR_STACK_Y[0] + BOARD_GAP
         parts.append(_round_ends(_cyl_y(x, z, y0, y0 + FLANGE_T, FLANGE_R), END_R, "press flange"))
     for (x, z) in PRECHARGE_HOLES:                    # the precharge flange reaches the frame (a 1 mm boss between them refused rounding)
-        y0 = PRECHARGE_STACK_Y[0]
+        y0 = PRECHARGE_STACK_Y[0] + BOARD_GAP
         parts.append(_round_ends(_cyl_y(x, z, y0, FRAME_Y[0] + 0.5, FLANGE_R), END_R, "press flange", y0 + 0.5))
     body = K.unify(K.largest(K.boolean("fuse", plate, parts)))
     body = SC._round_piece(body, 0.75, 1.0, "front carrier junctions")
@@ -168,13 +169,17 @@ def front_carrier():
 FLOOR_Z = (264.0, SC.Z_BOTTOM)      # under the chassis' tube; the plug rises from it into the cell pocket
 PLUG_TOP = 268.9                     # 0.2 under the cans (bottom 269.1)
 PLUG_GAP = 1.0                       # radial, inside the pocket (leaves a 1.3 mm floor strip by the rail legs)
-FLOOR_BACK_Y = 43.5                  # the floor's strip behind the back face carries the lugs (2 behind them: flush, their sides ran
-LUG_BACK_Y = 41.5                    # into the floor's rounded back edge)
-LUG = dict(half_w=4.5, z1=275.5)     # rear lugs at the stage-2 joints (x, z 271.5), y BACK_Y .. FLOOR_BACK_Y
+FLOOR_MAIN = dict(x=56.75, back_y=SC.BACK_Y, r=6.0)   # the floor's main plan: 2.0 round the plug (x 54.75, back 37.05; a
+                                     # floor 0.95 behind it refused rounding); corner r 6 keeps 2.1 mm to the core back half's wall
+                                     # (it curves in to y 39.2 at x 56.5 low down)
+FLOOR_BACK_Y = SC.BACK_Y + 5.5       # the floor's strip behind the back face carries the lugs (2 behind them: flush, their sides ran
+LUG_BACK_Y = SC.BACK_Y + 3.5         # into the floor's rounded back edge); 3.5 = the cradle sleeves' length
+LUG = dict(half_w=5.5, z1=275.5)     # rear lugs at the stage-2 joints (x, z 271.5), y BACK_Y .. LUG_BACK_Y; 11 wide: the press anvil
+                                     # (dia 10) found 88.9 % on 9
 LEG_CUT = dict(x=(32.3, 44.8), y=(-14.0, 22.0))   # the rail legs (x 32.6 .. 44.5) + 0.3   # the chassis' rail legs (x 30 .. 43.5, back to y ~20 where the sweep leaves them)
 CELL09 = dict(x=0.0, z=242.7, y=(-26.0, 36.0), r_can=10.75)
 LID = dict(r_in=11.6, t=1.8, deg=50.0)           # arc 0.85 off the barrel (the pads 0.18), +-50 deg: ends at |x| 10.3, z 251.3
-FIN_SLOT = dict(half_w=3.4, y=(-21.5, 26.5))     # fin 09 (x +-3, y -21 .. 26) on the cell's top
+FIN_SLOT = dict(half_w=3.5, y=(-21.5, 26.5))     # fin 09 (x +-3, y -21 .. 26) on the cell's top; 0.5 a side (0.4 read 0.319, loose band 0.35)
 WALLS = dict(x=(4.0, 6.0))                       # lid to floor, beside the fin; the bottom inside the arc band over its width
 
 
@@ -190,7 +195,8 @@ def cradle():
     K = SC._K()
     cav = SC.cavity_face()
     K2 = SC._K()
-    plan = K2.rounded_rect(-56.5, 56.5, -6.5, SC.BACK_Y, 3.0) + K2.rounded_rect(-40.0, 40.0, SC.BACK_Y - 3.0, FLOOR_BACK_Y, 3.0)
+    fm = FLOOR_MAIN
+    plan = K2.rounded_rect(-fm["x"], fm["x"], -6.5, fm["back_y"], fm["r"]) + K2.rounded_rect(-40.0, 40.0, fm["back_y"] - 3.0, FLOOR_BACK_Y, 3.0)
     plan = max(plan.faces(), key=lambda f: f.area)   # the back strip within +-40 (the core back half's wall curves in to y 42.4 at x 50)
     grown = bd.offset(cav, SC.TRIM_INTO_WALL - 0.3, kind=bd.Kind.ARC).faces()[0]     # the legs end 0.5 out of the pocket: floor 0.3 off
     for sx in (1.0, -1.0):
@@ -244,11 +250,14 @@ def cradle():
         w = SC._box(x0, x1, c["y"][0] + 2.0, c["y"][1] - 2.0, z_lo, FLOOR_Z[0] + 1.0)
         walls.append(SC._round_piece(w, 0.75, 0.75, "wall", where=lambda m, z_lo=z_lo: z_lo + 0.5 < m[2] < FLOOR_Z[0] + 0.5))
     body = K.unify(K.largest(K.boolean("fuse", body, lugs + walls + [lid])))
+    # the lugs' seat on the chassis' back face stays sharp: its concave edge on the floor (y BACK_Y, z 266.8) rounded into the chassis
+    # (1 mm3 a lug, 2026-12-13)
+    seat = lambda m: abs(m[1] - SC.BACK_Y) < 0.05
     try:
-        body = SC._round_piece(body, *SC.EDGE_R, what="cradle junctions", where=lambda m: m[2] < PLUG_TOP - 0.01)
+        body = SC._round_piece(body, *SC.EDGE_R, what="cradle junctions", where=lambda m: m[2] < PLUG_TOP - 0.01 and not seat(m))
     except RuntimeError:
         if os.environ.get("TORSO_DEBUG"):
-            _, ref = SC.round_groups(body, (), SC.EDGE_R, where=lambda m: m[2] < PLUG_TOP - 0.01)
+            _, ref = SC.round_groups(body, (), SC.EDGE_R, where=lambda m: m[2] < PLUG_TOP - 0.01 and not seat(m))
             print("cradle junctions refused:", ref)
         raise
     sites = cradle_sites()

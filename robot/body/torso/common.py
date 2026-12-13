@@ -385,6 +385,8 @@ STAGE4_RAIL_Y0 = 35.40
 STAGE4_PLATE_REAR_Y = 39.10
 STAGE4_BOSS_REAR_Y = 37.45          # board-screw boss ends 0.23 mm in front of the low-profile fins of Cell_02 / Cell_03 (tip Y 37.22)
 STAGE4_FRONT_Y = 42.00              # = the boards' back face (min Y of both supplier STEPs, checked in stage4_board_sites)
+STAGE4_BOARD_SHIFT_Y = 0.0          # the boards moved along Y from their supplier STEPs (torso_screws.py sets it and STAGE4_FRONT_Y:
+                                     # spine_chassis.DORSAL_BACK, T-j4yf5h)
 STAGE4_RAIL_MID_OFFSET = 5.0
 PA2_PILOT_DIA = 1.6                     # PA2 thread-forming pilot: 80 % of the 2.0 major diameter (board screws into the carrier bosses)
 STAGE4_RAIL_X = (-33.6, -11.2, 11.2)    # rail columns; the one source for the sites, the rail boxes of the carrier and Stage 1's sleeves
@@ -423,8 +425,9 @@ def stage4_board_sites() -> list[dict]:
             hs = _board_hole_faces(part)
             assert len(hs) == 4, (part, [(h["x"], h["z"]) for h in hs])
             for h in sorted(hs, key=lambda h: (-h["z"], h["x"])):
-                _BOARD_SITES.append(dict(board=part, x=h["x"], z=h["z"], hole_dia_mm=round(2 * h["r_mm"], 3), y_seat=round(h["board_y"][0], 3),
-                                         y_top=round(h["y1"], 3), board_x=h["board_x"], board_z=h["board_z"]))
+                _BOARD_SITES.append(dict(board=part, x=h["x"], z=h["z"], hole_dia_mm=round(2 * h["r_mm"], 3),
+                                         y_seat=round(h["board_y"][0] + STAGE4_BOARD_SHIFT_Y, 3), y_top=round(h["y1"] + STAGE4_BOARD_SHIFT_Y, 3),
+                                         board_x=h["board_x"], board_z=h["board_z"]))
     return _BOARD_SITES
 
 

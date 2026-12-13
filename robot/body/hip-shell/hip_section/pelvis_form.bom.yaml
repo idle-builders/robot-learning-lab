@@ -467,8 +467,9 @@ parts:
       class: slide
       doc: 'CORE_CELL_CLEAR 0.3 in the field; the mesh reads 0.28'
     combined__stage2_lower_pelvis_battery_cradle:
-      class: slide
-      doc: 'the cradle keeps CORE_GAP 0.3 from the core''s seam walls (pelvis_cradle.py core_tools)'
+      class: clear
+      doc: 'the rebuilt cradle (torso_carriers.py cradle, T-j4yf5h) stays in the free space of the hip parts'' sweeps and the core''s seam
+        paths: 2.17 / 2.20 mm (back / front) at the nearest, no contact'
   fem:
     _doc: 'Body shell held only at its mount bosses (support: the bore and countersink faces of its pressed steel sleeves, which the M3 screws clamp to the frame); load: a skin push on a 20 mm patch (the cap of a sphere 30 mm outside the skin that reaches the outer skin only) at the front of the core (belly) [0.46, -50.5, 315.57], skin normal [0.0, -1.0, 0.0], along the inward normal: a fall or a hand push lands there. Magnitudes as the thigh shells: the robot''s weight 25.7 N (body manifest 2.62 kg) and 5 x that, 128 N, as the static stand-in of a fall onto a hard floor (assumption: no measured impact data; dynamics and contact stiffness not modelled). Closed mesh by method (M-kfjnn7): the fem check meshes the closed mesh.'
     mesh_h_mm: 1.4   # designer 2026-12-08 (T-zqs8fr): at h 1.0 gmsh could not fill the core surface within 300 s on any rung; h 1.4 fills and solves (p99 strength ratio 10.37 at fall 5x body weight; h 1.8 within 2 %)
@@ -586,8 +587,9 @@ parts:
       class: loose
       doc: 'CORE_CELL_CLEAR 0.3 in the field; the meshes read 0.28 (front) / 0.53 (back)'
     combined__stage2_lower_pelvis_battery_cradle:
-      class: slide
-      doc: 'the cradle keeps CORE_GAP 0.3 from the core''s seam walls (pelvis_cradle.py core_tools)'
+      class: clear
+      doc: 'the rebuilt cradle (torso_carriers.py cradle, T-j4yf5h) stays in the free space of the hip parts'' sweeps and the core''s seam
+        paths: 2.17 / 2.20 mm (back / front) at the nearest, no contact'
     upper__R_pitch_C047_case:
       class: loose
       doc: 'CORE_CASE_GAP 0.4 round the case''s envelope (box cut by its chamfer planes, CASE_CHAMFER_MM)'

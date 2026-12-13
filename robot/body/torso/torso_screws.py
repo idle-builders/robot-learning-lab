@@ -95,6 +95,8 @@ def build():
     (OUT / "parts").mkdir(parents=True, exist_ok=True)
     MR.PARTS = OUT / "parts"
     common.STAGE4_BOSS_REAR_Y = SC.BACK_Y                      # the rear carrier's pilots run its full 4.0 (board screw plans)
+    common.STAGE4_FRONT_Y += SC.DORSAL_BACK - common.STAGE4_BOARD_SHIFT_Y   # the boards moved back with the chassis' back face
+    common.STAGE4_BOARD_SHIFT_Y = SC.DORSAL_BACK
     rails = common.stage4_rail_sites()
     ch = SC.build(rails, CFG)
     rear, rear_sites, _ = TC.rear_carrier(rails)
@@ -157,9 +159,43 @@ def build():
         recs[nm] = _hw_record(MR, nm, _tube((x, FRONT_SPACER_Y[0], z), (x, FRONT_SPACER_Y[1], z), 2.0, 1.05), "case_mount_spacer",
                               dict(kind="spacer", outer_dia_mm=4.0, inner_dia_mm=2.1, length_mm=2.0))
     screws = stage4_board_screws(recs)
-    (OUT / "records.json").write_text(json.dumps(dict(records=recs, added=added, screws=screws, interface_joints=joints,
+    moved = moved_parts(SC.DORSAL_BACK)
+    (OUT / "records.json").write_text(json.dumps(dict(records=recs, added=added, screws=screws, interface_joints=joints, moved=moved,
                                                       core_posts=ch["posts"], chassis_refused=ch["refused"]), indent=1) + "\n")
     print("wrote", OUT / "records.json", {k: v["volume_mm3"] for k, v in recs.items()}, f"{len(added)} added", flush=True)
+
+
+# Bought / made parts this builder moves back with the outer dorsal cells (spine_chassis.DORSAL_BACK, owner 2026-12-13): name -> (mesh, STEP)
+# as the body has them (the archived study meshes, motor-refit's insulators, the boards' supplier STEPs). Moved mesh copies are written
+# next to the parts; a STEP keeps its file and gets native_step_offset_mm.
+_CACHE = "artifacts/cove50-strength/torso-fdm-carrier-20261105/neighbor_meshes_cache"
+_CELLS = ("01_Upper_Dorsal_L2", "02_Upper_Dorsal_L1", "04_Upper_Dorsal_R1", "05_Upper_Dorsal_R2")
+MOVED = {**{f"Honeycomb_Cell_{c}": (f"{_CACHE}/Honeycomb_Cell_{c}.npz", None) for c in _CELLS},
+         **{f"Honeycomb_Fin_{c}": (f"{_CACHE}/Honeycomb_Fin_{c}.npz", None) for c in _CELLS},
+         **{f"Honeycomb_Cell_{c}_top_insulator": (f"artifacts/robot/body/motor-refit/parts/Honeycomb_Cell_{c}_top_insulator.npz", None)
+            for c in _CELLS},
+         "body_IMU_4517": (f"{_CACHE}/body_IMU_4517.npz", "artifacts/cove50-sensor-integration/v17/parts/body_IMU_4517.step"),
+         "foot_ADC_6494": ("artifacts/cove50-sensor-integration/v17/parts/foot_ADC_6494.stl",
+                           "artifacts/cove50-sensor-integration/v17/parts/foot_ADC_6494.step")}
+
+
+def moved_parts(dy: float) -> dict:
+    """MOVED's parts translated by dy along +y: {name: manifest fields} (mesh copy in OUT/parts, bounds, STEP offset)."""
+    import numpy as np
+    from checks import bodylib as BL
+    out = {}
+    for name, (mesh, step) in MOVED.items():
+        m = BL.load_mesh(str(ROOT / mesh)).copy()
+        m.apply_translation((0.0, dy, 0.0))
+        f = OUT / "parts" / f"{name}.npz"
+        np.savez_compressed(f, vertices=np.asarray(m.vertices, float), faces=np.asarray(m.faces, np.int64))
+        rec = dict(mesh=str(f.relative_to(ROOT)), mesh_sha256=hashlib.sha256(f.read_bytes()).hexdigest(), mesh_units="mm",
+                   bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()],
+                   torso_screws=f"moved {dy:g} mm back (+y) with the outer dorsal cells by robot/body/torso/torso_screws.py (T-j4yf5h)")
+        if step:
+            rec.update(native_step=step, native_step_offset_mm=[0.0, round(dy, 4), 0.0])
+        out[name] = rec
+    return out
 
 
 NECK_ANCHOR = ROOT / "robot/body/neck-head/neck_anchor.json"
@@ -259,6 +295,10 @@ def swap_parts(parts):
             continue
         if p["name"] in new:
             res.append(new.pop(p["name"]))
+            continue
+        if p["name"] in doc.get("moved", {}):                     # moved back with the outer dorsal cells (absolute fields: idempotent)
+            q = dict(p); q.update(doc["moved"][p["name"]]); q.pop("placement_offset_mm", None)
+            res.append(q)
             continue
         if drop_legacy and p["name"].startswith(LEGACY_BOARD_SCREWS):
             continue

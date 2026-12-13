@@ -62,10 +62,10 @@ parts:
       doc: 'lid pads CORE_CELL_PAD gap 0.18 over cell 09 (torso_carriers.py cradle, T-j4yf5h)'
     Honeycomb_Fin_09_Lower_Pelvis_R:
       class: loose
-      doc: 'the fin strip''s slot in the lid, 0.4 a side (FIN_SLOT)'
+      doc: 'the fin strip''s slot in the lid, 0.5 a side (FIN_SLOT; 0.4 read 0.319)'
     combined__stage1_center_torso_spine_chassis:
       class: seated
-      doc: 'the floor''s top on the chassis'' bottom face and the lugs on its back face, clamped by the 4 M2 joints (0.0 by construction)'
+      doc: 'the floor''s top on the chassis'' bottom face and the lugs on its back face, clamped by the 4 M2 joints (0.0 by construction; the lugs'' seat edges stay sharp)'
     Honeycomb_Cell_01_Upper_Dorsal_L2:
       class: slide
       doc: 'the cradle''s plug under the upper cells'' ends, 0.2 mm (PLUG_TOP, T-j4yf5h)'

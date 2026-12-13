@@ -35,7 +35,11 @@ for _p in (HERE, ROOT / "robot/body", ROOT / "robot/body/bom"):
         sys.path.insert(0, str(_p))
 
 # ---------------------------------------------------------------------------------------------- the cells and the tube
-CELLS = ((-44.8, 25.6), (-22.4, 25.6), (0.0, 25.6), (22.4, 25.6), (44.8, 25.6), (-11.2, 6.2), (11.2, 6.2))  # common.HONEYCOMB_9CELL
+DORSAL_BACK = 1.5            # dorsal cells 01 / 02 / 04 / 05 (and their fins, insulators) moved back from common.HONEYCOMB_9CELL's y 25.6:
+                             # the hip yaw cases stood 0.25 off their pockets, the tube wall ran through the cases (~230 mm3 a side;
+                             # owner 2026-12-13, T-j4yf5h). The back face, the rear carrier and the IMU / ADC boards moved with them
+CELLS = ((-44.8, 25.6 + DORSAL_BACK), (-22.4, 25.6 + DORSAL_BACK), (0.0, 25.6), (22.4, 25.6 + DORSAL_BACK), (44.8, 25.6 + DORSAL_BACK),
+         (-11.2, 6.2), (11.2, 6.2))
 DORSAL = CELLS[:5]
 CORE = CELLS[5:]
 CELL_POCKET_R = 10.95        # can r 10.75 + 0.2
@@ -44,7 +48,7 @@ TUBE_WALL = 1.4              # >= 2 lines of the 0.6 nozzle (1.24)
 Z_BOTTOM = 266.8             # the cradle's top face
 Z_POCKET_TOP = 341.0         # cell top insulator 340.5 + 0.5
 Z_CAP = 342.4                # 0.5 under the neck pitch case (342.9)
-BACK_Y = 38.0                # flat back: flush with the dorsal bulges (25.6 + 10.95 + 1.4 = 37.95)
+BACK_Y = 38.0 + DORSAL_BACK  # flat back: flush with the dorsal bulges (27.1 + 10.95 + 1.4 = 39.45)
 BACK_X = 62.5                # the back fill's half width: past the outer cells, so the back-up core posts land on the flat face
                              # (on the outer cells' tube they came within 1.6 mm of the fin windows)
 FIN_HALF_W = 3.4             # window half width (fins |x - cx| <= 3.0)
@@ -64,14 +68,16 @@ RIDGE = dict(x=(23.6, 63.0), y=(-5.16, 9.16), z0=275.75)      # channel for the 
 DECK_Z = (309.97, 315.47)    # underside 0.02 over the case's top face (309.95, measured)    # deck: underside on the case's top strip (holes z 309.75), 5.5 thick (shop sleeve length)
 DECK_X = (16.5, 46.0)
 PLATEAU = dict(x=(29.0, 63.0), y=(-7.6, 11.6), z1=312.2)    # clearance over the case's raised top (x 29.3 .., y -7.23 .. 11.23, z <= 311.6)
-SADDLE_Y = (-12.4, 20.0)    # the back runs into the cell pockets: the pocket cut trims it on the pocket wall
+SADDLE_Y = (-12.4, 20.0 + DORSAL_BACK)   # the back runs into the cell pockets: the pocket cut trims it on the pocket wall (+DORSAL_BACK:
+                             # short of the tube in the valley between cells 01 and 02, its junction refused rounding)
 RAIL_LEG = dict(x0=32.6, z0=259.0, y1=-3.0)   # inner side 0.35 clear of the rail screw heads (x 30, r 1.75) and its 0.5 root round   # the rail's downward leg (x x0 .. RAIL_X[1], z z0 .. the rail): the front-low core post lands on
                                      # the rail's front face (an L profile extruded along y; a lip in front of the rail left corners OCC
                                      # would not round)
 CHEEK_NOSE = dict(x=(40.4, 52.6), y=(-16.0, -6.5), z=(368.5, 384.0))           # landing of the front-up core post (in front of the
                                                                               # pitch case y >= -3.36, outboard of the neck yaw mount x <= 38.2)
-BACK_RAISE = dict(x=(46.0, 62.5), y=(28.0, BACK_Y), z0=Z_CAP - 0.5, z1=344.0)
-BACK_LOW_CORNER = dict(x=(57.0, 64.0), y=(29.0, 40.0), z=(255.0, 276.0))   # the core back half's wall curves in to y 37.4 at x 60, z 265   # the tube's top raised over the outer back corners: the back-up
+BACK_RAISE = dict(x=(46.0, 62.5), y=(28.0 + DORSAL_BACK, BACK_Y), z0=Z_CAP - 0.5, z1=344.0)
+BACK_LOW_CORNER = dict(x=(57.0, 64.0), y=(29.0 + DORSAL_BACK, 40.0 + DORSAL_BACK), z=(255.0, 290.0))   # the core back half's wall curves in to y 37.4 at x 60, z 265
+                                                                # (and to 38.5 at x 62, z 284: 0.06 mm with the back at 39.5)   # the tube's top raised over the outer back corners: the back-up
                                                                 # core posts (top 342.5) stay round inside it (a post trimmed flat
                                                                 # under the cap made a junction corner OCC would not round)
 PITCH_NOTCH = dict(x=(48.0, 62.0), y=(9.0, 20.3), z0=339.8)   # the case's bottom (x >= 48.9, y <= 19.3 at z 342) reaches 0.5 into the cap
@@ -303,7 +309,7 @@ CASE_OPENINGS = False        # OPEN (T-j4yf5h): the hip yaw cases stand 0.25 off
                              # overlaps each case (~290 mm3); the openings below build and round in the tube alone, but the rail's
                              # seat and the deck's clamp face meeting them make OCC refuse or crash. Owner decision pending (move the
                              # outer dorsal cells back ~1.5 mm, or another way)
-CASE_SECTORS = {(44.8, 25.6): (145.0, 215.0), (22.4, 25.6): (150.0, 165.0)}   # R dorsal cells facing the yaw case: psi from +y toward
+CASE_SECTORS = {(44.8, 25.6 + DORSAL_BACK): (145.0, 215.0), (22.4, 25.6 + DORSAL_BACK): (150.0, 165.0)}   # R dorsal cells facing the yaw case: psi from +y toward
                                                                            # +x (180 = -y); the inner cell only on the case's side
 CASE_CORNER = dict(x=24.4, y=14.4, r=1.8)   # the case's inner back corner, at the inner dorsal cell's junction with the core cell's tube
 
@@ -399,6 +405,8 @@ def back_joint_sites(stage4_sites):
 PAD_TIP_BORE = 1.3           # tip bore past each neck anchor insert (neck_anchor.json's 2.0 broke 0.1 through the pad's front;
                              # the neck's M3 x 8 end inside the 4 mm insert)
 CORE_MOUNTS_FILE = ROOT / "artifacts/robot/body/hip-shell/hip-section/core/mounts.json"
+POST_FACE_RECESS = 0.01     # the post's end face behind its sleeve's end (the core half's sleeve clamps on steel; flush, the meshes read
+                             # -0.003 mm against the seated band 0 .. 0.02)
 POST_KEEL = 1.15             # the post's keel is cut flat this many radii below its axis (r sqrt 2 = 1.41 is the full point)
 CORE_POST_EMBED = 1.5        # the post runs this far into the chassis past the first chassis surface on its axis, plus its slant
 
@@ -446,8 +454,8 @@ def core_posts(body, cfg, cav=None):
         # rounded): its junction with the chassis is a smooth curve (a circle fused with a flat-bottomed prism left corners and a
         # seam in the junction that OCC would not round)
         sec = _K().teardrop(0.0, 0.0, r, up=(-1.0, 0.0), top=POST_KEEL * r, tip_r=0.8)
-        post = bd.extrude(sec, L, dir=(0, 0, 1))
-        post = _pre_round(post, 1.0, f"core post {s['name']}", where=lambda m: m[2] < 0.5)   # the free end (the face at z 0)
+        post = bd.Pos(0, 0, POST_FACE_RECESS) * bd.extrude(sec, L - POST_FACE_RECESS, dir=(0, 0, 1))
+        post = _pre_round(post, 1.0, f"core post {s['name']}", where=lambda m: m[2] < POST_FACE_RECESS + 0.5)   # the free end
         nut = s["nut"]; w, hgt = nut["s_mm"] + nclr, nut["m_mm"] + nclr
         z0 = float(s["nut_wall_mm"])
         ro_, ri_ = float(s["sleeve"]["od_mm"]) / 2, float(s["sleeve"]["id_mm"]) / 2
@@ -522,12 +530,9 @@ def build(stage4_sites, cfg=None, log=print):
     body = K.largest(K.boolean("cut", body, cuts))
     # the bottom plane's outline (the print's top, up -z): rounded last, on the finished solid in one call; rounding it in the tube
     # made the posts' and legs' junctions refuse or crash (measured 2026-12-13: 54 edges, valid)
-    bottom = [e for e in body.edges() if not e.is_closed
-              and abs(e.bounding_box().min.Z - Z_BOTTOM) < 1e-3 and abs(e.bounding_box().max.Z - Z_BOTTOM) < 1e-3]
-    try:
-        body = body.fillet(EDGE_R[0], bottom)
-    except Exception as exc:  # noqa: BLE001
-        refused.append(f"bottom outline: {exc}"); log(f"bottom outline refused: {exc}")
+    body, why = _round_bottom(body)
+    if why:
+        refused.append(f"bottom outline: {why}"); log(f"bottom outline refused: {why}")
     keep = [(q["p_in"], q["p_out"], q["od"] / 2 + 0.3) for q in sites]
     yi = float(na["face_y_mm"]) - float(na["insert"]["length"]) - PAD_TIP_BORE
     keep += [((x, yi - 0.2, z), (x, float(na["face_y_mm"]) + 0.2, z), float(na["insert"]["ro"]) + 0.3) for x, z in na["sites_xz_mm"]]
@@ -536,6 +541,42 @@ def build(stage4_sites, cfg=None, log=print):
         keep.append((F - 0.3 * a_, F + (q["nut_seat_from_face_mm"] + 3.2) * a_, 4.6))
     return dict(solid=body, sites=sites, posts=rows, post_sleeves=post_sleeves, keep=keep, refused=refused)
 
+
+
+def _round_bottom(body):
+    """The bottom plane's outline edges rounded EDGE_R[0] in one call: on the solid as built, else after ShapeFix, else on the solid
+    read back from a STEP (the round refused on the built solid and took on its STEP, 2026-12-13). -> (solid, None | why)."""
+    import tempfile
+    from build123d import Solid, export_step, import_step
+    from OCP.ShapeFix import ShapeFix_Shape
+
+    def edges(s):
+        return [e for e in s.edges() if not e.is_closed
+                and abs(e.bounding_box().min.Z - Z_BOTTOM) < 1e-3 and abs(e.bounding_box().max.Z - Z_BOTTOM) < 1e-3]
+
+    def fixed(s):
+        fx = ShapeFix_Shape(s.wrapped); fx.Perform()
+        return Solid(fx.Shape())
+
+    def step_read(s):
+        with tempfile.TemporaryDirectory() as d:
+            p = str(Path(d) / "chassis.step")
+            export_step(s, p)
+            return import_step(p).solids()[0]
+
+    why = []
+    for how, prep in (("as built", lambda s: s), ("ShapeFix", fixed), ("STEP", step_read)):
+        try:
+            s = prep(body)
+            out = s.fillet(EDGE_R[0], edges(s))
+            if out.is_valid:
+                if how != "as built":
+                    print(f"bottom outline rounded after {how}", flush=True)
+                return out, None
+            why.append(f"{how}: invalid")
+        except Exception as exc:  # noqa: BLE001
+            why.append(f"{how}: {str(exc)[:60]}")
+    return body, "; ".join(why)
 
 
 def _fillet(body, items):

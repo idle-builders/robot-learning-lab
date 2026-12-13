@@ -22,6 +22,13 @@ generators:
   - artifacts/robot/body/torso/combined
   - robot/body/neck-head/neck_anchor.json
   - artifacts/robot/body/hip-shell/hip-section/core/mounts.json
+  - artifacts/cove50-sensor-integration/v17/parts/foot_ADC_6494.stl
+  - artifacts/cove50-sensor-integration/v17/parts/body_IMU_4517.step
+  - artifacts/cove50-sensor-integration/v17/parts/foot_ADC_6494.step
+  - artifacts/robot/body/motor-refit/parts/Honeycomb_Cell_01_Upper_Dorsal_L2_top_insulator.npz
+  - artifacts/robot/body/motor-refit/parts/Honeycomb_Cell_02_Upper_Dorsal_L1_top_insulator.npz
+  - artifacts/robot/body/motor-refit/parts/Honeycomb_Cell_04_Upper_Dorsal_R1_top_insulator.npz
+  - artifacts/robot/body/motor-refit/parts/Honeycomb_Cell_05_Upper_Dorsal_R2_top_insulator.npz
   outputs:
   - artifacts/robot/body/torso/torso-screws/records.json
   - artifacts/robot/body/torso/torso-screws/parts
@@ -33,10 +40,13 @@ generators:
     Stage 1 also carries the neck anchor pad (2 brass M3 heat-set inserts in the stage-1 sleeve part, the 2 old anchor sleeves dropped;
     robot/body/neck-head/neck_anchor.json). Since 2026-11-29 (T-zqs8fr) Stage 1 also carries the 8 posts of the pelvis core's mount
     (sites from the pelvis-core generator's mounts.json; post, nut pocket, sleeve and screw bores) and the wider hip yaw bores
-    (CHASSIS_YAW_BORE).
+    (CHASSIS_YAW_BORE). Since 2026-12-13 (T-j4yf5h) it rebuilds the chassis, both carriers and their hardware on the design kit
+    (spine_chassis.py, torso_carriers.py) and moves the outer dorsal cells 01 / 02 / 04 / 05 with their fins and top insulators and the IMU
+    / ADC boards 1.5 mm back (spine_chassis.DORSAL_BACK, owner 2026-12-13, the hip yaw cases stood 0.25 off the cells pockets).
   after:
   - shell-pass
   - pelvis-core
+  - motor-refit
 parts:
 - match: combined__stage1_center_torso_spine_chassis
   kind: printed
@@ -240,6 +250,46 @@ parts:
     seeded_keys:
     - up
     - material
+  fem:
+    _doc: 'Front power carrier (stage 3, rebuilt T-j4yf5h). Supports: its 4 joint sleeves on the chassis (M2 into the threaded sleeves of
+      the yaw rails and the top blocks, x +-20); load: the sleeve stacks of the power supervisor (4) and the precharge board (2). Magnitudes
+      are assumptions (no board mass is recorded; both boards weigh tens of grams, so their inertia is small): plugging and unplugging the
+      battery and power connectors on the boards, 30 N along y both ways, 20 N sideways (x), and the boards plus wiring as 0.1 kg at 6 g
+      down (a fall). Force as a wrench at the load patch centroid.'
+    mesh_h_mm: 1.6
+    origin_mm: load_centroid
+    materials:
+    - Bambu PAHT-CF
+    bonded:
+    - part: combined__stage3_front_power_electronics_carrier_steel_sleeves
+      material: Steel 304 sleeve
+    supports:
+      chassis_joints:
+        holes:
+          of: combined__stage3_front_power_electronics_carrier_steel_sleeves
+          mate:
+          - combined__stage1_center_torso_spine_chassis
+          gap_mm: 1.0
+          r_max_mm: 5.0
+          rim_mm: 2.0
+    load:
+      holes:
+        of: combined__stage3_front_power_electronics_carrier_steel_sleeves
+        mate:
+        - Power_supervisor_source_board
+        - Main_precharge_source_board
+        gap_mm: 1.0
+        r_max_mm: 5.0
+        rim_mm: 2.0
+    load_cases:
+      connector_push_30N:
+        wrench_N_Nmm: [0.0, 30.0, 0.0, 0.0, 0.0, 0.0]
+      connector_pull_30N:
+        wrench_N_Nmm: [0.0, -30.0, 0.0, 0.0, 0.0, 0.0]
+      connector_side_20N:
+        wrench_N_Nmm: [20.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      fall_6g_boards:
+        wrench_N_Nmm: [0.0, 0.0, -5.9, 0.0, 0.0, 0.0]
   section: Torso
 - match: combined__stage3_front_power_electronics_carrier_steel_sleeves
   kind: hardware
@@ -307,6 +357,41 @@ parts:
     seeded_keys:
     - up
     - material
+  fem:
+    _doc: 'Rear IMU / ADC carrier (stage 4, rebuilt T-j4yf5h). Supports: its 6 joint sleeves on the chassis'' back face (M2 into threaded
+      sleeves); load: the IMU and ADC boards lying on its back face (contact), screwed with PA2 into its pilots. Magnitudes are assumptions
+      (the boards weigh a few grams): plugging and unplugging their JST connectors, 15 N along y both ways, 10 N sideways (x), and boards
+      plus wiring as 0.05 kg at 6 g down (a fall).'
+    mesh_h_mm: 1.2
+    origin_mm: load_centroid
+    materials:
+    - Bambu PAHT-CF
+    bonded:
+    - part: combined__stage4_rear_imu_adc_carrier_steel_sleeves
+      material: Steel 304 sleeve
+    supports:
+      chassis_joints:
+        holes:
+          of: combined__stage4_rear_imu_adc_carrier_steel_sleeves
+          mate:
+          - combined__stage1_center_torso_spine_chassis
+          gap_mm: 1.0
+          r_max_mm: 5.0
+          rim_mm: 2.0
+    load:
+      contact:
+      - body_IMU_4517
+      - foot_ADC_6494
+      gap_mm: 0.3
+    load_cases:
+      connector_push_15N:
+        wrench_N_Nmm: [0.0, -15.0, 0.0, 0.0, 0.0, 0.0]
+      connector_pull_15N:
+        wrench_N_Nmm: [0.0, 15.0, 0.0, 0.0, 0.0, 0.0]
+      connector_side_10N:
+        wrench_N_Nmm: [10.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      fall_6g_boards:
+        wrench_N_Nmm: [0.0, 0.0, -2.9, 0.0, 0.0, 0.0]
   section: Torso
 - match: combined__stage4_rear_imu_adc_carrier_steel_sleeves
   kind: hardware
