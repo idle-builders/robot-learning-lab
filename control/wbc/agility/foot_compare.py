@@ -5,7 +5,7 @@
 For each measure: the distribution over motions per arm (median, p10, p90), the per-motion paired change of the sole
 and of the repeat against the baseline (median and p10-p90), and on how many motions the sole's change is larger than
 the repeat's in size. The stress tape has no repeat; its rows are read against the main tape's noise. Counts (falls,
-edge events) are summed beside the measurements.
+edge events) are summed beside the measurements. Older FSR summaries that included unconverged fits are omitted.
 """
 import json
 import sys
@@ -34,6 +34,8 @@ MEASURES = {  # name: (extractor, unit, lower is better)
     'FSR toe-lateral unloaded share (model)': (lambda r: r['fsr_model_n'].get('toe_lateral', {}).get('unloaded_share'), '', None),
     'FSR heel-lateral unloaded share (model)': (lambda r: r['fsr_model_n'].get('heel_lateral', {}).get('unloaded_share'), '', None),
     'FSR mid-medial unloaded share (model)': (lambda r: r['fsr_model_n'].get('mid_medial', {}).get('unloaded_share'), '', None),
+    'FSR pressure fit share': (lambda r: 1 - r['fsr_model_unconverged_frames'] / r['fsr_model_support_frames']
+        if r['fsr_model_support_frames'] else None, '', None),
     'leg joint RMS error': (lambda r: r['leg_rms_err_rad'], 'rad', True),
     'arm joint RMS error': (lambda r: r['arm_rms_err_rad'], 'rad', True),
 }
@@ -46,12 +48,24 @@ def dist(v):
         p90=round(float(np.percentile(v, 90)), 4), motions=int(len(v)))
 
 
+def value(row, key, fn):
+    if key.startswith('FSR') and 'fsr_model_support_frames' not in row:
+        return None
+    return fn(row)
+
+
 def compare(res, base, sole, repeat=None):
     A = res['arms']
-    names = [n for n in A[base]['rows'] if n in A[sole]['rows']]
+    arms = (base, sole, repeat) if repeat else (base, sole)
+    names = list(A[base]['rows'])
+    for arm in arms[1:]:
+        missing = sorted(set(names) - A[arm]['rows'].keys())
+        extra = sorted(A[arm]['rows'].keys() - set(names))
+        if missing or extra:
+            raise ValueError(f'{arm}: missing motions {missing}; extra motions {extra}')
     out = dict(base=base, sole=sole, repeat=repeat, motions=len(names), measures={}, counts={}, worst={})
     for key, (fn, unit, lower) in MEASURES.items():
-        get = lambda arm: [fn(A[arm]['rows'][n]) if n in A[arm]['rows'] else None for n in names]
+        get = lambda arm: [value(A[arm]['rows'][n], key, fn) for n in names]
         b, s = get(base), get(sole)
         ds = [None if x is None or y is None else y - x for x, y in zip(b, s)]
         row = dict(unit=unit, lower_is_better=lower, baseline=dist(b), sole=dist(s), sole_minus_baseline=dist(ds))
@@ -64,7 +78,7 @@ def compare(res, base, sole, repeat=None):
                     if a is not None and c is not None and abs(a) > abs(c) and ((a < 0) == lower))))
         out['measures'][key] = row
     for c in COUNTS:
-        out['counts'][c] = {arm: int(sum(A[arm]['rows'][n][c] for n in names)) for arm in (base, sole, repeat) if arm}
+        out['counts'][c] = {arm: int(sum(A[arm]['rows'][n][c] for n in names)) for arm in arms}
     for arm in (base, sole):  # the motions where each arm holds worst, by slip and by margin
         rows = A[arm]['rows']
         out['worst'][arm] = dict(
@@ -73,15 +87,15 @@ def compare(res, base, sole, repeat=None):
                 key=lambda x: x[1])[:5],
             planted_lift_worst=sorted(((n, round(rows[n]['planted_lift_mm']['worst_world'], 1)) for n in names), key=lambda x: -x[1])[:5],
             falls=[(n, rows[n]['falls'], rows[n]['first_fall_s'][:3]) for n in names if rows[n]['falls']])
-    out['per_motion'] = {n: {arm: {k: fn(A[arm]['rows'][n]) for k, (fn, _, _) in MEASURES.items()} | {c: A[arm]['rows'][n][c] for c in COUNTS}
-        for arm in (base, sole, repeat) if arm and n in A[arm]['rows']} for n in names}
+    out['per_motion'] = {n: {arm: {k: value(A[arm]['rows'][n], k, fn) for k, (fn, _, _) in MEASURES.items()} | {c: A[arm]['rows'][n][c] for c in COUNTS}
+        for arm in arms} for n in names}
     return out
 
 
 if __name__ == '__main__':
     res = json.loads(Path(sys.argv[1]).read_text())
     out = dict(main=compare(res, 'baseline', 'sole', 'baseline-repeat'))
-    if 'baseline-stress' in res['arms'] and 'sole-stress' in res['arms']:
+    if 'baseline-stress' in res['arms'] or 'sole-stress' in res['arms']:
         out['stress'] = compare(res, 'baseline-stress', 'sole-stress')
     Path(sys.argv[2]).write_text(json.dumps(out, indent=1) + '\n')
     for name, c in out.items():

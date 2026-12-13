@@ -12,8 +12,8 @@ lowest height (the foot-contact band of reward set v3); 'loaded' frames carry mo
 - slip: horizontal speed of the foot's material point at the centre of pressure on planted, loaded frames (mm/s, p95
   over frames) and the distance it slides over one planted interval (mm, the largest interval per world; median and
   worst world);
-- planted-foot lift: the foot origin's peak height above its own 5th-percentile height on planted frames (mm; median
-  world, as the target's "planted contact" measure, reference 5 mm, lower is better);
+- planted-foot lift: on planted frames, the foot origin's peak height above its 5th-percentile height over the measured
+  window (mm; median world, as the target's "planted contact" measure, reference 5 mm, lower is better);
 - centre-of-pressure margin: signed distance from the centre of pressure (from the net ground wrench, in the foot
   frame) to the edge of that arm's footprint (mm, min and p5 over supporting frames, those carrying more than 20% of
   the weight: at touchdown and lift-off a lightly loaded foot stands on one or two contact points and its centre of
@@ -25,7 +25,8 @@ lowest height (the foot-contact band of reward set v3); 'loaded' frames carry mo
 - FSR site loads, a MODEL: the simulation treats the sole as rigid and does not resolve pressure inside it. The load
   at each FSR 402 site is the pressure of a rigid sole on an elastic floor that carries no tension (a plane through the
   measured normal force and centre of pressure, cut at zero, over the arm's footprint) times the 10 mm actuator disc,
-  on supporting frames; 'unloaded share' is the share of supporting frames on which a site reads zero;
+  on supporting frames with a converged fit; 'unloaded share' uses only those frames. The report counts both fitted
+  and unfitted supporting foot-frames;
 - falls: worlds reaching a native fall condition (anchor height or orientation, end effector height).
 Leg and arm joint RMS error ride along to show whether the foot changed the tracking.
 """
@@ -44,7 +45,6 @@ SUPPORT_SHARE = .2  # margin, edge events and FSR loads: frames where the foot c
 EDGE_MM, EDGE_FRAMES = 2.0, 2
 MU = .8
 ARMS = ('baseline', 'sole', 'baseline-repeat', 'baseline-stress', 'sole-stress')
-LEG_COLS = None  # filled from the MJCF joint order (qpos[7:])
 
 
 def joint_groups():
@@ -92,7 +92,7 @@ class Footprint:
         return np.where(s.contains_xy(self.poly, xy[:, 0], xy[:, 1]), d, -d)
 
     def site_force(self, F, cop, iters=50):
-        """Per sample (normal force F [N], centre of pressure cop [N, 2]): {site: force (N)} under p = max(c . [1, x, y], 0)."""
+        """Site forces (N) on fitted samples and a convergence mask for the input samples."""
         out = {k: np.zeros(len(F)) for k in self.sites}
         if not len(F):
             return out, np.zeros(0, bool)
@@ -101,7 +101,7 @@ class Footprint:
         target = F[:, None] * np.c_[np.ones(len(F)), cop]                     # [N, 3]: force and first moments
         c = np.linalg.solve(X.T @ X * self.cell_area, target.T).T              # no uplift: the linear solution
         todo = np.flatnonzero((X @ c.T < 0).any(0))                            # only where part of the sole lifts
-        for _ in range(iters):
+        for i in range(iters + 1):
             if not len(todo):
                 break
             active = (X @ c[todo].T > 0).astype(float)                         # [G, n]
@@ -109,14 +109,14 @@ class Footprint:
             r = (p.T @ X) * self.cell_area - target[todo]
             done = np.abs(r).max(1) < 1e-4 * np.maximum(F[todo], 1)
             todo = todo[~done]
-            if not len(todo):
+            if not len(todo) or i == iters:
                 break
             J = (active[:, ~done].T @ XX).reshape(-1, 3, 3) + 1e-12 * np.eye(3)
             c[todo] -= np.linalg.solve(J, r[~done][..., None])[..., 0]
         converged = np.ones(len(F), bool)
         converged[todo] = False
         for k, s in self.sites.items():
-            out[k] = np.maximum(c @ np.r_[1, s], 0) * self.disc
+            out[k] = np.maximum(c[converged] @ np.r_[1, s], 0) * self.disc
         return out, converged
 
 
@@ -128,6 +128,7 @@ def pct(v, q):
 
 def measure_trace(t, prints, weight_n, legs, arms):
     T = len(t['foot_force']) - 1                                               # the last row's reference has wrapped
+    flags = t['flag_anchor_pos'][:T] | t['flag_anchor_ori'][:T] | t['flag_end_pos'][:T]
     t = {k: t[k][SETTLE:T] for k in t.files if k != 'push_velocity_xy'}         # after the reset has settled
     T -= SETTLE
     F, tau, cpos = t['foot_force'][:T], t['foot_torque'][:T], t['foot_cpos'][:T]
@@ -154,7 +155,9 @@ def measure_trace(t, prints, weight_n, legs, arms):
     lift = z - np.percentile(z, 5, axis=0, keepdims=True)
     out = dict(frames=int(T), worlds=int(W))
     # slip
-    speeds, intervals, edge_events, margins, use, fsr, fsr_zero, nonconv = [], [], 0, [], [], {k: [] for k in prints[0].sites}, {k: [] for k in prints[0].sites}, 0
+    speeds, margins, use = [], [], []
+    edge_events, nonconv = 0, 0
+    fsr = {k: [] for k in prints[0].sites}
     world_slip, world_lift = [], []
     for w in range(W):
         worst_slide, worst_lift = 0., 0.
@@ -178,11 +181,11 @@ def measure_trace(t, prints, weight_n, legs, arms):
                 site, conv = prints[f].site_force(Fn[S, w, f], cop_foot[S, w, f])
                 nonconv += int((~conv).sum())
                 for k, vk in site.items():
-                    fsr[k].append(vk)
+                    if len(vk):
+                        fsr[k].append(vk)
         world_slip.append(worst_slide)
         world_lift.append(worst_lift)
     speeds, margins, use = (np.concatenate(x) if x else np.zeros(0) for x in (speeds, margins, use))
-    flags = t['flag_anchor_pos'][:T] | t['flag_anchor_ori'][:T] | t['flag_end_pos'][:T]
     q, ref = t['qpos'][:T, :, 7:], t['ref_joint_pos'][:T]
     rms = lambda idx: float(np.median(np.sqrt(((q[:, :, idx] - ref[:, :, idx]) ** 2).mean((0, 2)))))
     out.update(
@@ -198,8 +201,8 @@ def measure_trace(t, prints, weight_n, legs, arms):
             both_feet_max=float(sub.sum(2).max()), body_weight_n=weight_n),
         fsr_model_n={k: dict(p50=pct(np.concatenate(v), 50), p95=pct(np.concatenate(v), 95), max=pct(np.concatenate(v), 100),
             unloaded_share=float((np.concatenate(v) <= 1e-6).mean())) for k, v in fsr.items() if v},
-        fsr_model_unconverged_frames=nonconv,
-        falls=int(flags.any(0).sum()), first_fall_s=[float((np.argmax(flags[:, w]) + SETTLE) * DT) for w in range(W) if flags[:, w].any()],
+        fsr_model_support_frames=int(support.sum()), fsr_model_unconverged_frames=nonconv,
+        falls=int(flags.any(0).sum()), first_fall_s=[float(np.argmax(flags[:, w]) * DT) for w in range(W) if flags[:, w].any()],
         leg_rms_err_rad=rms(legs), arm_rms_err_rad=rms(arms),
         planted_loaded_share=float(held.sum() / max(planted.sum(), 1)))
     return out
@@ -215,6 +218,9 @@ def measure(run, feet_json, arms=ARMS):
             continue
         rep = json.loads((ev / 'report.json').read_text())
         kind = 'sole' if 'sole' in arm else 'baseline'
+        expected_hash = doc['sole_sha256'] if kind == 'sole' else None
+        if rep['feet']['sole_sha256'] != expected_hash:
+            raise ValueError(f'{arm}: report and footprint describe different sole variants')
         order = rep['feet']['sensor_order']
         if order != ['R_foot', 'L_foot']:
             raise ValueError(f'{arm}: sensor order {order}')
@@ -222,8 +228,10 @@ def measure(run, feet_json, arms=ARMS):
         prints = [Footprint(doc['arms'][kind][s]['footprint'], sites[s], doc['fsr_actuator_d_mm']) for s in 'RL']
         rows = {}
         for row in rep['rows']:
-            t = np.load(ev / row['trace'])
-            rows[row['segment']] = measure_trace(t, prints, weight_n=float(rep.get('weight_n', 4.5785 * 9.80665)), legs=legs, arms=armj)
+            if row['segment'] in rows:
+                raise ValueError(f"{arm}: multiple evaluation rows for {row['segment']}")
+            with np.load(ev / row['trace']) as t:
+                rows[row['segment']] = measure_trace(t, prints, weight_n=float(rep.get('weight_n', 4.5785 * 9.80665)), legs=legs, arms=armj)
             print(arm, row['segment'], round(rows[row['segment']]['slip_speed_p95_mm_s'] or 0, 1),
                 round(rows[row['segment']]['planted_lift_mm']['median_world'], 2), flush=True)
         result['arms'][arm] = dict(footprint=kind, rows=rows)

@@ -597,12 +597,12 @@ if _restored_teacher('world-matched-2-20261112'):
 # built from its mesh in FOOT_WORK; the smoke runs two short motions and one hop on 4 worlds per arm first.
 FOOT_WORK = '.cache/work/foot-physics'
 # sole: (feet.py JSON, pilot date, contact face against today's 112 x 78 mm). c2 (owner, 2026-12-10: "Yes, 1 then back to
-# 0") pulls the medial edge back from c1's x 13.75 to 18.4 mm (today's 17.6), after c1's swing foot landed on the other
+# 0") pulls the medial edge back from c1's x 13.75 to 18.4 mm (baseline 17.7), after c1's swing foot landed on the other
 # sole in the clockwise turn; same paired plan. c3 (owner, 2026-12-11: "Yes, 1 then back to 0") tapers the medial heel,
 # where c2's soles still overlapped, and its collision shape adds the printed boot up to 15 mm above the ground (feet.py
 # --sole-top), which bulges up to 4.3 mm past the sole; same paired plan.
 FOOT_SOLES = {'c1': (f'{FOOT_WORK}/feet-c1.json', '20261209', '117 x 85 mm'),
-    'c2': (f'{FOOT_WORK}/feet-c2.json', '20261210', '118 x 80.5 mm (medial edge 0.8 mm outboard of today\'s)'),
+    'c2': (f'{FOOT_WORK}/feet-c2.json', '20261210', '118 x 80.5 mm (medial edge 0.7 mm outboard of the baseline)'),
     'c3': (f'{FOOT_WORK}/feet-c3.json', '20261211', '118 x 80.6 mm (tapered medial heel; the collision shape '
         'adds the boot up to 15 mm above the ground)')}
 # The capsule's training tape (--work DIR/motions) is never stepped here: worker.py swaps in the evaluation tape for

@@ -22,7 +22,7 @@ world.
 Frames. The sole mesh is in the body manifest frame (mm): +x outboard of the R_ leg, -y toe, +z up, ground z = -2,
 ankle roll axis along y through ANKLE_ROLL_MM, ankle pitch axis along x through ANKLE_PITCH_MM. The R3 R_foot frame (m)
 has its origin on the roll axis, +x toe, +y outboard (R_ links are on +y, frames.json), +z up: (x, y, z)_manifest ->
-(-(y - 13.5), x - 67, z - 19) / 1000. The R3 pitch axis is 42 mm above and 17.5 mm behind the roll axis and 9 mm
+(-(y + 13.5), x - 67, z - 19) / 1000. The R3 pitch axis is 42 mm above and 17.5 mm behind the roll axis and 9 mm
 inboard, as in the manifest (61 - 19, 4 - -13.5, 67 - 58). The left foot is the mirror image. R3's L_foot frame sits
 5.5 mm further forward of its pitch axis than R_foot's (body pos x 0.023 against 0.0175; its foot meshes are shifted
 back by the same amount), so the left sole is placed by the pitch axis, like R3's own left foot: x_L = x_R - 0.0055,
@@ -204,7 +204,7 @@ def build(sole, out, cells=(4, 2), sole_top=None):
     sites = {k: to_foot(v).tolist() for k, v in FSR_SITES_MM.items()}
     doc = dict(schema='ape0.wbc.feet.v1', sole=str(sole), sole_sha256=hashlib.sha256(Path(sole).read_bytes()).hexdigest(),
         frames=dict(ankle_roll_mm=ANKLE_ROLL_MM, ankle_pitch_mm=ANKLE_PITCH_MM, ground_mm=GROUND_MM, left_shift_m=L_SHIFT_M,
-            map='R_foot (m) = (-(y - 13.5), x - 67, z - 19) / 1000 of the manifest (mm); L = mirror y, x - 0.0055'),
+            map='R_foot (m) = (-(y + 13.5), x - 67, z - 19) / 1000 of the manifest (mm); L = mirror y, x - 0.0055'),
         base_scale=BASE_SCALE, sole_top_m=z1, cells=list(cells), fsr_actuator_d_mm=FSR_ACTUATOR_D_MM, sides={}, arms={})
     clip, boot = z1, []
     if sole_top is not None:  # a contact solid: the boot above the sole top, the baseline clipped at the solid's top
