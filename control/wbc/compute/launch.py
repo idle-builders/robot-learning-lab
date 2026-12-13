@@ -565,7 +565,8 @@ if _restored_teacher('t1-tier3-longarm-20261108'):
         cheaper_check='Rerun of trial B (166 updates, flat references): legs as A, arms looser, hills still falling; the '
             'slope-reference smoke (slope-refs-smoke-20261112) on A\'s teacher; the 760-update match computed from A\'s report.',
         value='First half (400 of 760 updates, about 2.1 GPU-h) of the matched comparison the owner approved (about 4.9 GPU-h in all).')
-if _restored_teacher('world-matched-1-20261112'):
+# Its report may have been evicted from local storage after the run closed; then there is nothing to continue.
+if _restored_teacher('world-matched-1-20261112') and (ROOT / Path(_restored_teacher('world-matched-1-20261112')).parent / 'report.json').exists():
     _done = json.loads((ROOT / Path(_restored_teacher('world-matched-1-20261112')).parent / 'report.json').read_text())['native']['ppo_rounds']
     PILOTS['world-matched-2-20261112'] = dict(PILOTS['world-matched-1-20261112'], iterations=MATCHED_UPDATES - _done,
         init_from=_restored_teacher('world-matched-1-20261112'), init_widths=True,
@@ -583,6 +584,75 @@ if _restored_teacher('world-matched-2-20261112'):
         decision='Whether the obstacle world joins the default training worlds.',
         cheaper_check='Its two training halves and its world evaluation.',
         value='The plane half of the matched comparison, about 0.5 GPU-h.')
+# Foot redesign (owner, 2026-12-09: "run physics simulations. Feel free to use gpus"): does the new TPU sole hold the robot
+# through the motions at least as well as today's feet, under the same controller? Today's controller (the three-tier
+# teacher) on the long-arm body with today's feet (the R3 foot pieces x1.3) against the same body with the redesigned sole
+# (control/wbc/feet.py: the sole below its top face, today's foot above it); the foot's collision shape is the one change.
+# Every arm has the same seed, worlds, reset and startup draws and sole friction (pinned at R3's 0.8; the floor is 0.8),
+# and logs each foot's ground wrench, contact centroid, every substep's force and the foot's motion (stage.py
+# --foot-contacts). Tapes: the 94 plane motions of the validation tape (59 target, 35 never trained) and a stress tape:
+# the 11 motions of the ape library (.cache/work/wbc-ape-body-r3/ape-library) not on it, plus the 1, 2 and 4 cm hops
+# (agility/tape.py from .cache/work/wbc-ape-body-r3/all-motions, 0.5 s blends). The baseline runs the validation tape
+# twice: the repeat is the paired comparison's noise floor (mujoco_warp is not deterministic). A sole is a feet.py JSON
+# built from its mesh in FOOT_WORK; the smoke runs two short motions and one hop on 4 worlds per arm first.
+FOOT_WORK = '.cache/work/foot-physics'
+# sole: (feet.py JSON, pilot date, contact face against today's 112 x 78 mm). c2 (owner, 2026-12-10: "Yes, 1 then back to
+# 0") pulls the medial edge back from c1's x 13.75 to 18.4 mm (baseline 17.7), after c1's swing foot landed on the other
+# sole in the clockwise turn; same paired plan. c3 (owner, 2026-12-11: "Yes, 1 then back to 0") tapers the medial heel,
+# where c2's soles still overlapped, and its collision shape adds the printed boot up to 15 mm above the ground (feet.py
+# --sole-top), which bulges up to 4.3 mm past the sole; same paired plan.
+FOOT_SOLES = {'c1': (f'{FOOT_WORK}/feet-c1.json', '20261209', '117 x 85 mm'),
+    'c2': (f'{FOOT_WORK}/feet-c2.json', '20261210', '118 x 80.5 mm (medial edge 0.7 mm outboard of the baseline)'),
+    'c3': (f'{FOOT_WORK}/feet-c3.json', '20261211', '118 x 80.6 mm (tapered medial heel; the collision shape '
+        'adds the boot up to 15 mm above the ground)')}
+# The capsule's training tape (--work DIR/motions) is never stepped here: worker.py swaps in the evaluation tape for
+# eval_runs. Both soles bundle the stress tape there (DIR/motions -> stress/motions); with it, c1's capsule manifest rebuilds
+# exactly (bundle.json manifest_sha256).
+FOOT_STRESS = ['deep-rise-x3', 'bilateral-arms-x3', 'alternating-arms-x3', 'arm-display-1.5hz', 'knee-bounce-3hz',
+    'side-sway-2hz', 'hop-1.5cm', 'march-0.4s', 'side-rock-reach-0.75hz', 'side-rock-reach-1hz', 'side-shuffle-0.33s',
+    'hop-1cm', 'hop-2cm', 'hop-4cm']
+_FOOT_STRESS_TAPE = 'control/wbc/motions/stress/agility-tape.npz'
+
+
+def _foot_plan(sole, smoke):
+    feet = f'control/wbc/feet/sole-{sole}.json'
+    pinned = ['--foot-contacts', '--pin-foot-friction']
+    stress = ['--motion', _FOOT_STRESS_TAPE, '--segments', str(Path(_FOOT_STRESS_TAPE).parent / 'motions.json'),
+        '--segment-names', *(['hop-2cm'] if smoke else FOOT_STRESS)]
+    runs = [dict(name='baseline-stress', args=pinned + stress), dict(name='sole-stress', args=pinned + stress + ['--sole', feet]),
+        dict(name='baseline', args=pinned), dict(name='sole', args=pinned + ['--sole', feet])]
+    if not smoke:
+        runs.append(dict(name='baseline-repeat', args=pinned))
+    plan = dict(PILOTS['t1-tier3-validation-20261108'], idle_task=None, eval_runs=runs, eval_modes=['teacher'],
+        eval_motion='control/wbc/motions/eval/agility-tape.npz', eval_source='.cache/work/wbc-validation/motions',
+        eval_segments=['quick-crouch-0.27s', 'knuckle-drop-0.45s'] if smoke else [n for n in _VAL_SEGS if not n.startswith('window-')],
+        eval_worlds=4 if smoke else 16, extra_files={feet: FOOT_SOLES[sole][0], _FOOT_STRESS_TAPE: f'{FOOT_WORK}/stress/motions/agility-tape.npz',
+            str(Path(_FOOT_STRESS_TAPE).parent / 'motions.json'): f'{FOOT_WORK}/stress/motions/motions.json'},
+        # The worker starts a stage only with its timeout plus reserve_s left: the 1,200 s bootstrap needs 1,500 s.
+        timeouts_s=dict(bootstrap=1200, benchmark=900, evaluate=600 if smoke else 1800), hard_deadline_s=3300 if smoke else 7000,
+        provider_policy=dict(executionTimeout=3_600_000 if smoke else 7_200_000, ttl=14_400_000))
+    if smoke:
+        return dict(plan, question='Does the sole variant build and stand on the worker, and do the per-foot contact logs read '
+            'sensibly (both feet carrying the weight, centre of pressure under the sole), before the paired evaluation?',
+            decision='Whether the paired foot evaluation runs as planned or its model or logging needs fixing first.',
+            cheaper_check='Local: the variant compiles from the sole mesh with today\'s ankle frames, the sole bottom on the '
+                'ground plane (z -21 mm in the foot frame, as today), mass unchanged; its flat-ground contacts cover 96% of the '
+                'footprint (today 91-97%). No physics runs on the laptop.',
+            value='A bounded check (60 min cap, about 20 min expected) of new evaluation code on two short motions and one hop, so the 2 GPU-h paired job '
+                'does not fail on setup.')
+    return dict(plan, question='Does the redesigned TPU sole hold APE0 through the motions at least as well as today\'s foot, '
+        'under the same controller: slip, planted-foot lift, centre-of-pressure margin, falls, FSR site loads, landing peaks?',
+        decision='Whether the sole candidate goes ahead as drawn, or its outline needs to change before printing.',
+        cheaper_check=f'Static footprint check (local): the sole is {FOOT_SOLES[sole][2]} against today\'s 112 x 78 mm with the '
+            'same ankle height; ' + ('the smoke' if sole == 'c1' else 'the c1 smoke and job') + ' ran the variant and logs on the worker.',
+        value='The owner\'s requested physics measurement, one change (the sole) over all 108 motions, with a repeat of the '
+            'baseline as the noise floor.')
+
+
+if _VAL.exists() and 't1-tier3-validation-20261108' in PILOTS:
+    for _sole, (_, _day, _) in FOOT_SOLES.items():
+        PILOTS[f'foot-sole-{_sole}-smoke-{_day}'] = _foot_plan(_sole, smoke=True)
+        PILOTS[f'foot-sole-{_sole}-{_day}'] = _foot_plan(_sole, smoke=False)
 # t1-tier3-armbin-20261108 (a reward change aimed at the fast arm beats) was cancelled after 984 s on the worker: the
 # owner scores agility across all motions, and single motions are irrelevant (infra/config/targets.json). Its receipt is in
 # data/cove50-wbc-t1-tier3-armbin-20261108; the plan and its code are removed.
@@ -614,7 +684,7 @@ def provider():
 def members(motions):
     """Capsule path -> local source. Only what tracking.py, sonic.py, stage.py and the R3 boundary read."""
     rel = lambda p: p.relative_to(ROOT).as_posix()
-    files = [WBC / 'tracking.py', WBC / 'parcour.py', WBC / 'sonic.py', WBC / 'references.json', HERE / 'stage.py', HERE / 'bootstrap.sh',
+    files = [WBC / 'tracking.py', WBC / 'parcour.py', WBC / 'sonic.py', WBC / 'feet.py', WBC / 'references.json', HERE / 'stage.py', HERE / 'bootstrap.sh',
         HERE / 'requirements-worker.txt', ROOT / 'robot/model/current-model.json',
         *(ROOT / 'control/common/plant' / n for n in ('__init__.py', 'boundary.py', 'mjlab_adapter.py', 'dynamics.py')),
         ROOT / 'robot/model/dynamics/actuator-dynamics.json',
@@ -626,6 +696,8 @@ def members(motions):
     if PLAN.get('eval_motion'):  # a separate evaluation tape (held-out motions), from its own built folder
         for name in (Path(PLAN['eval_motion']).name, 'motions.json'):
             out[str(Path(PLAN['eval_motion']).parent / name)] = ROOT / PLAN['eval_source'] / name
+    for capsule, source in PLAN.get('extra_files', {}).items():  # further inputs (foot variants, a second tape)
+        out[capsule] = ROOT / source
     if PLAN.get('sonic'):
         for name in ('model_encoder.onnx', 'model_decoder.onnx'):
             out[f"{PLAN['sonic']}/{name}"] = SONIC_SOURCE / name

@@ -92,6 +92,12 @@ def plant(args):
         out['error_sampling'] = args.error_sampling
     if args.physics_dt:
         out['physics_dt'] = args.physics_dt
+    if getattr(args, 'sole', None):
+        out['sole'] = args.sole
+    if getattr(args, 'foot_contacts', False):
+        out['foot_contacts'] = True
+    if getattr(args, 'pin_foot_friction', False):
+        out['pin_foot_friction'] = True
     return out
 
 
@@ -324,6 +330,12 @@ def episode(env, mode, policy, push_step, kick, max_steps=None):
         'target', 'applied_target', 'torque', 'current', 'saturated', 'flag_anchor_pos', 'flag_anchor_ori', 'flag_end_pos')}
     if getattr(command.cfg, 'slope_references', False):
         log['ref_joint_pos_tape'] = []  # the flat tape's joint angles, next to the slope-aware reference
+    scene = env.unwrapped.scene
+    feet = scene[tracking.FOOT_SENSOR] if tracking.FOOT_SENSOR in getattr(scene, 'sensors', {}) else None
+    if feet is not None:  # per foot (R, L): ground wrench, contact centroid, every substep's force, and the foot's motion
+        foot_ids = robot.find_bodies(tracking.FOOT_BODIES, preserve_order=True)[0]
+        log.update({k: [] for k in ('foot_found', 'foot_force', 'foot_torque', 'foot_cpos', 'foot_force_substeps',
+            'foot_pos', 'foot_quat', 'foot_lin_vel', 'foot_ang_vel')})
     steps = min(command.motion.time_step_total - 1, max_steps or 10**9)
     for t in range(steps):
         if push_step is not None and t == push_step:
@@ -364,6 +376,17 @@ def episode(env, mode, policy, push_step, kick, max_steps=None):
         log['flag_anchor_pos'].append(mdp.bad_anchor_pos_z_only(u, 'motion', tracking.TERMINATION_HEIGHT_M))
         log['flag_anchor_ori'].append(mdp.bad_anchor_ori(u, SceneEntityCfg('robot'), 'motion', .8))
         log['flag_end_pos'].append(mdp.bad_motion_body_pos_z_only(u, 'motion', tracking.TERMINATION_HEIGHT_M, tracking.END_EFFECTORS))
+        if feet is not None:
+            c = feet.data
+            log['foot_found'].append(c.found)
+            log['foot_force'].append(c.force)
+            log['foot_torque'].append(c.torque)
+            log['foot_cpos'].append(c.pos)
+            log['foot_force_substeps'].append(c.force_history)
+            log['foot_pos'].append(d.body_link_pos_w[:, foot_ids])
+            log['foot_quat'].append(d.body_link_quat_w[:, foot_ids])
+            log['foot_lin_vel'].append(d.body_link_lin_vel_w[:, foot_ids])
+            log['foot_ang_vel'].append(d.body_link_ang_vel_w[:, foot_ids])
     return {k: torch.stack(v).cpu().numpy() for k, v in log.items()}
 
 
@@ -412,6 +435,8 @@ def evaluate(args):
     cfg = task(args).env_cfg(args.motion, play=True, num_envs=args.eval_worlds, **plant(args))
     for name in ('anchor_pos', 'anchor_ori', 'ee_body_pos'):
         cfg.terminations.pop(name)  # full episodes; native conditions become per-step flags
+    if args.foot_contacts:  # paired foot comparisons: the same startup draws (torso mass offsets) in every arm
+        cfg.seed = args.seed
     env = RslRlVecEnvWrapper(ManagerBasedRlEnv(cfg=cfg, device=DEVICE))
     runner = MotionTrackingOnPolicyRunner(env, agent(args, env, logger='tensorboard')[1], None, DEVICE)
     if args.checkpoint:  # without one, sonic-warm evaluates the released weights zero-shot
@@ -451,6 +476,11 @@ def evaluate(args):
     steps = sum(r['control_steps'] * r['worlds'] for r in rows)
     write(args.out / 'report.json', dict(schema='cove50.wbc.evaluate.v1', variant=args.variant, hardware=hardware(), motion=str(args.motion),
         checkpoint=str(args.checkpoint), peak_torque=args.peak_torque, actuator=args.actuator,
+        feet=dict(sole=str(args.sole) if args.sole else None, sole_sha256=hashlib.sha256(Path(args.sole).read_bytes()).hexdigest()
+            if args.sole else None, feet_scale=None if args.sole else args.feet_scale, foot_contacts=args.foot_contacts,
+            pin_foot_friction=args.pin_foot_friction, sensor_bodies=tracking.FOOT_BODIES if args.foot_contacts else None,
+            sensor_order=list(dict.fromkeys(slot.primary_name for slot in env.unwrapped.scene[tracking.FOOT_SENSOR]._slots))
+                if args.foot_contacts else None),
         dynamics=dict(name=args.dynamics, resolved=dynamics_record(args)), push_velocity_xy_m_s=kick.cpu().tolist(), worlds=worlds, rows=rows,
         native=dict(simulator_transitions=steps, optimizer_steps=0, world_slots_constructed=args.eval_worlds)))
 
@@ -506,6 +536,9 @@ def main():
     parser.add_argument('--terrain', choices=('parcour',), help='obstacle world (parcour.py) instead of the plane')
     parser.add_argument('--flat-references', action='store_true', help='terrain: keep the flat tape on inclined ground (no slope references)')
     parser.add_argument('--conditions', nargs='+', choices=('nominal', 'pushed'), default=['nominal', 'pushed'], help='evaluation conditions')
+    parser.add_argument('--sole', type=Path, help='feet.py variant JSON: this sole replaces both feet\'s ground layer (--feet-scale is then not applied)')
+    parser.add_argument('--foot-contacts', action='store_true', help='log each foot\'s ground wrench, contact centroid, substep forces and motion')
+    parser.add_argument('--pin-foot-friction', action='store_true', help='no per-world sole friction draw (paired foot comparisons)')
     args = parser.parse_args()
     DEVICE = args.device
     args.out.mkdir(parents=True, exist_ok=True)
