@@ -518,9 +518,10 @@ parts:
   notes: 'Kit U: two cheeks (|x| 7.0 .. 10.5, 1.5 mm outside the lifter''s keyed sleeve, 0.3 outside the push link) on the cross pin (3 x
     20 dowel pressed in both cheeks, turning in the post) and on the crank pin (3 x 20, pressed, the push link turning on it), joined by
     the top bar over the post (1.5 mm over its top). The cheeks'' front faces are one flat plane at y -10.0: the head carrier''s seat. A lug
-    on each cheek''s outer face (a boss r 4.0 at x +-13, z 417.8 joined to the cheek over its height, its outer side straight up to the
+    on each cheek''s outer face (a boss r 4.0 at x +-13.4, z 417.8 joined to the cheek over its height, its outer side straight up to the
     bar''s top, y -10.0 .. -7.0) holds a pressed 304 sleeve 4.5 x 3.1 x 3 (shop) for an ISO 7380-1 M3x8 from behind into the carrier pad''s brass insert
-    (head_unit.bom.yaml); the lug ends 0.5 in front of the crank pin''s bore, so both pins still press in along x.'
+    (head_unit.bom.yaml); the lug ends 0.5 in front of the crank pin''s bore, so both pins still press in along x, and the head clears the
+    cheek''s outer face by 0.05.'
   fem:
     _doc: 'Support: the cross-pin bores; load: the crank-pin bores, the push link''s force at the 40 % pitch limit with the head at 3 g (75 N),
       both ways. The head''s weight and the torque it takes reach the U through the carrier seat''s two lugs (the carrier''s fem block in

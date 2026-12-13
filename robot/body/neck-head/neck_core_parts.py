@@ -171,7 +171,9 @@ HEAD_U_BACK_Y = 8.3        # the top bar's rear face (the fan bridge plate start
 # The head carrier's seat (head_unit.py): a lug on each cheek's outer face, flush with the front face, holding a pressed 304 sleeve
 # (shop 4.5 x 3.1 x 3.0) for an ISO 7380-1 M3 from behind into the carrier pad's brass M3 x 4 insert. The lug ends 3.0 behind the
 # front face (y -7.0), 0.5 in front of the crank pin's bore (y -6.5), so the pin still presses in along x; its top is the bar's top.
-SEAT_X = 13.0              # |x| of the seat screws: the head (dk 5.7) clears the cheek's outer face (10.5) by 0.35
+SEAT_X = 13.4              # |x| of the seat screws: the head (dk 5.7) clears the cheek's outer face (10.5) by 0.05 (T-ehaxks round 4; at
+                           # 13.0 the heads stood 0.35 into the cheeks, 1.4 mm3 each; a relief in the cheek left 0.55 mm over the crank
+                           # pin's bore, and 13.7 put the carrier's seat discs into the compute columns' base rounds)
 SEAT_Z = 417.8             # the lug's top on the bar's top (421.8) with SEAT_LUG_R
 SEAT_LUG_R = 4.0           # sleeve 2.25 + 1.75 wall (the head carrier's seat discs, head_unit.py)
 HEAD_U_LUG_R = 5.6         # the lug's radius round the seat sleeve (its outer side runs straight up to the bed)
@@ -951,9 +953,17 @@ def head_u(geo):
         (abs(abs(p[0] - ax) - (SEAT_X + HEAD_U_LUG_R)) < 0.05 and p[2] > SEAT_Z and (abs(p[1] - y0) < 0.05 or abs(p[1] - y1) < 0.05))
     body, _ = round_all(body, BED_CORNER_R, R_CCV, where=vert, what="neck_head_u (verticals on the bed)")
     body, _ = round_all(body, 1.5, R_CCV, where=lambda p: abs(abs(p[0] - ax) - xo) < 0.05 and p[2] < zb1 - 0.05
-                        and not (p[1] < y1 + 0.5 and p[2] > SEAT_Z - SEAT_LUG_R - 0.5),
+                        and not (p[1] < y1 + 0.5 and p[2] > SEAT_Z - HEAD_U_LUG_R - 0.5),
                         what="neck_head_u (cheek outer faces r 1.5)")
-    body, _ = round_all(body, R_CVX, R_CCV, what="neck_head_u")
+    # Where the lug's rear face (the seat screws' head seat) meets the cheek's outer face the round is 0.05 (below print resolution): a
+    # 0.75 round there stood 0.28 mm into the head's rim (0.16 mm3 each; the head clears the cheek face by 0.05 only). It goes in one
+    # OCC call with the 0.75 under the lug, whose round otherwise ran on round the corner.
+    lug_jn = lambda p: abs(abs(p[0] - ax) - xo) < 0.05 and y0 - 0.05 < p[1] < y1 + 0.05 and p[2] > SEAT_Z - HEAD_U_LUG_R - 0.5
+    items = [(e, 0.05 if K.edge_mid(e)[1] > y1 - 0.5 else R_CCV) for e, cv in K.sharp_edges(body, where=lug_jn) if not cv]
+    out = K.fillet_edges(body, items) if items else None
+    print(f"neck_head_u: lug junction rounds on {len(items)} edges {'done' if out is not None else 'FAILED'}", flush=True)
+    body = out if out is not None else body
+    body, _ = round_all(body, R_CVX, R_CCV, where=lambda p: not lug_jn(p), what="neck_head_u")
     sleeves = []
     cuts = [bore((ax - xo, ay, pz), (ax + xo, ay, pz), PIN_PRESS_R, up),
             bore((ax - xo, cy, pz), (ax + xo, cy, pz), PIN_PRESS_R, up)]
@@ -962,7 +972,7 @@ def head_u(geo):
         cuts.append(bore((xc, y0, SEAT_Z), (xc, y1, SEAT_Z), so / 2, up))
         sleeves.append(((xc, y0, SEAT_Z), (xc, y1, SEAT_Z), so, si))
     sol = cut(body, *cuts)
-    sol = finish(sol, "neck_head_u", sleeves, up, -zb1)
+    sol = finish(sol, "neck_head_u", sleeves, up, -zb1, keep=lug_jn)
     return Part("neck_head_u", sol, "head", "head", sleeves,
                 notes=f"cheeks |x| {xi}..{xo}, cross pin ({ay}, {pz}), crank pin ({cy}, {pz}), front face y {HEAD_U_FRONT_Y}; carrier seat "
                       f"lugs at x +-{SEAT_X}, z {SEAT_Z}, sleeves {so} x {si} x {sl} (y {y0} .. {y1})")

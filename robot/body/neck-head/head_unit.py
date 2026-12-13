@@ -667,10 +667,11 @@ COL_FLARE = 0.6                         # root round of a camera column on the p
 BASE_FLARE = 0.4                        # root round of a compute column's base on the rear face (0.3 off the seat disc's root round)
 PAD_EAR = 1.4                           # the plate's ear round a seat insert reaches this far past the seat discs (their junction rounds on
                                         # flat plate)
-SEAT_BAR = ((-36.0, 12.5, 421.4, 427.5), (-11.0, 11.0, 421.4, 434.0), (22.5, 36.0, 421.4, 426.6))
+SEAT_BAR = ((-36.0, 12.5, 421.4, 427.5), (-11.0, 11.0, 421.4, 435.5), (22.5, 36.0, 421.4, 426.6))
 # the seat bar in front of the plate's lower band (nothing of the cameras is below z 436): from x -36 (the plain compute post's washer at
-# -40.3) to 12.5 (the lower compute column's counterbore at 17.7), 1.2 over the plate's bottom, under the lower windows; up to z 434
-# between the camera columns; a second piece right of the counterbore under the lower-right window
+# -40.3) to 12.5 (the lower compute column's counterbore at 17.7), 1.2 over the plate's bottom, under the lower windows; up to z 435.5
+# between the camera columns (0.66 under the B0410 board; T-ehaxks round 4: with the seat at x +-13.4 a bar to 434 read the FEM 4.77
+# against 4.80 at x 13.0, to 435.5 4.94); a second piece right of the counterbore under the lower-right window
 SEAT_BAR_FRONT = None                   # the bar's front face: on the bed with the camera columns' tips (3.1 in front of the plate its front
                                         # face was a 49 mm flat ceiling over the bed)
 COL_TIP_CHAMFER = 0.25                  # 45 deg chamfer on the bed edges (camera columns' tips, skin lugs' fronts): within the first layer
