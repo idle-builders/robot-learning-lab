@@ -1653,44 +1653,6 @@ parts:
   generator: shoulder-clevis-manifest
   section: Elbow
 - match:
-  - L_B13R14_raised_B11_inner_PA2x6_proposal_0
-  - L_B13R14_raised_B11_inner_PA2x6_proposal_1
-  - L_B13R14_raised_B11_inner_PA2x6_proposal_2
-  - L_B13R14_raised_B11_inner_PA2x6_proposal_3
-  - L_B13R14_raised_B11_outer_PA2x6_proposal_0
-  - L_B13R14_raised_B11_outer_PA2x6_proposal_1
-  - L_B13R14_raised_B11_outer_PA2x6_proposal_2
-  - L_B13R14_raised_B11_outer_PA2x6_proposal_3
-  - R_B13R14_raised_B11_inner_PA2x6_proposal_0
-  - R_B13R14_raised_B11_inner_PA2x6_proposal_1
-  - R_B13R14_raised_B11_inner_PA2x6_proposal_2
-  - R_B13R14_raised_B11_inner_PA2x6_proposal_3
-  - R_B13R14_raised_B11_outer_PA2x6_proposal_0
-  - R_B13R14_raised_B11_outer_PA2x6_proposal_1
-  - R_B13R14_raised_B11_outer_PA2x6_proposal_2
-  - R_B13R14_raised_B11_outer_PA2x6_proposal_3
-  kind: hardware
-  line: hw:PA2-x-6-ISO-7380-1
-  name: PA2 x 6 ISO 7380-1
-  make_buy: buy
-  quantity: 16
-  spec:
-    kind: screw
-    thread: M2
-    family: PA
-    length_mm: 6.0
-    standard: ISO 7380-1
-    head_dia_mm: 3.5
-    head_height_mm: 1.3
-    label: PA2 x 6 ISO 7380-1
-  supplier: unknown
-  part_number: PA2 x 6 ISO 7380-1
-  material: Unqualified nominal B-PA2x6 selftap envelope
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
-    form. Supplier: no repo source (unknown).'
-  section: Knee
-- match:
   - L_heel_lateral_sensor
   - L_mid_medial_sensor
   - L_toe_lateral_sensor
@@ -1990,38 +1952,6 @@ assembly:
     status: designer
     derived: 'Stage 4 Y (stage4_y.py, owner-approved 2026-12-04/05): the 4 M3x8 ISO 7380-1 through the 4.98 horn cheek''s 5.0 sleeves
       into the elbow horn, no washer (heads on the cheek, as the blue U''s roll horn arm; shoulder_clevis.py SPECS stage4_elbow).'
-  - id: right_leg:s026
-    subassembly: right_leg
-    screw: R_B13R14_raised_B11_inner_PA2x6_proposal_1
-    direction: screw axis
-    after:
-    - right_leg:p025
-    status: seeded
-    derived: '1 screw(s) that joins nothing in the graph (connection graph): placed after the nearest part R_shin_combined; driver path vs placed
-      parts'
-  - id: right_leg:s028
-    subassembly: right_leg
-    screw:
-    - R_B13R14_raised_B11_inner_PA2x6_proposal_0
-    - R_B13R14_raised_B11_inner_PA2x6_proposal_2
-    - R_B13R14_raised_B11_inner_PA2x6_proposal_3
-    direction: screw axis
-    after:
-    - right_leg:p027
-    status: seeded
-    derived: 3 screw(s) whose joined parts are all placed after R_ankle_pitch_ST3025_case; driver path vs placed parts
-  - id: right_leg:s029
-    subassembly: right_leg
-    screw:
-    - R_B13R14_raised_B11_outer_PA2x6_proposal_0
-    - R_B13R14_raised_B11_outer_PA2x6_proposal_1
-    - R_B13R14_raised_B11_outer_PA2x6_proposal_2
-    - R_B13R14_raised_B11_outer_PA2x6_proposal_3
-    direction: screw axis
-    after:
-    - right_leg:s028
-    status: seeded
-    derived: 4 screw(s) whose joined parts are all placed after R_ankle_pitch_ST3025_case; driver path vs placed parts
   - id: right_leg:p044
     subassembly: right_leg
     part: R_heel_lateral_backing
@@ -2193,38 +2123,6 @@ assembly:
       (R_foot_sole_shell, R_sensor_pocket_pad_v19, R_toe_lateral_sensor), snapped to the nearest axis; direction searched (six axes vs the seeded
       [0.0, 1.0, 0.0]): path contact 21.5 -> 3.5 mm out, seat released True -> True, max overlap 44.3 -> 39.4 mm3; moved before R_sensor_pocket_pad_v19
       (it touched R_sensor_pocket_pad_v19 3.5 mm out, 39.371 mm3)'
-  - id: left_leg:s026
-    subassembly: left_leg
-    screw: L_B13R14_raised_B11_inner_PA2x6_proposal_1
-    direction: screw axis
-    after:
-    - left_leg:p025
-    status: seeded
-    derived: '1 screw(s) that joins nothing in the graph (connection graph): placed after the nearest part L_shin_combined; driver path vs placed
-      parts'
-  - id: left_leg:s028
-    subassembly: left_leg
-    screw:
-    - L_B13R14_raised_B11_inner_PA2x6_proposal_0
-    - L_B13R14_raised_B11_inner_PA2x6_proposal_2
-    - L_B13R14_raised_B11_inner_PA2x6_proposal_3
-    direction: screw axis
-    after:
-    - left_leg:p027
-    status: seeded
-    derived: 3 screw(s) whose joined parts are all placed after L_ankle_pitch_ST3025_case; driver path vs placed parts
-  - id: left_leg:s029
-    subassembly: left_leg
-    screw:
-    - L_B13R14_raised_B11_outer_PA2x6_proposal_0
-    - L_B13R14_raised_B11_outer_PA2x6_proposal_1
-    - L_B13R14_raised_B11_outer_PA2x6_proposal_2
-    - L_B13R14_raised_B11_outer_PA2x6_proposal_3
-    direction: screw axis
-    after:
-    - left_leg:s028
-    status: seeded
-    derived: 4 screw(s) whose joined parts are all placed after L_ankle_pitch_ST3025_case; driver path vs placed parts
   - id: left_leg:p044
     subassembly: left_leg
     part: L_heel_lateral_backing

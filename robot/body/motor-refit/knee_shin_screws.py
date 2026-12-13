@@ -31,8 +31,25 @@ definition of the registered knee wheel (robot/actuators/interfaces/standard-par
             plate face, open along the slide; the one horn hole it crosses (R horn+z.2, L horn+z.4) gets no screw and no sleeve and
             the frame's old bore there is filled (owner 2026-12-09, candidate D).
 
+The ankle-pitch case (Idle T-ca72v4): the frame's two cheeks carry the ankle-pitch ST3025 case (pads on both case faces, motor
+refit), and no screw held it: the motor refit drilled six M2 holes into the lateral cheek on a guessed pattern (two of them on
+ST3025.case+z.1 / .2, four on no hole of the case) and the r1 C047 cheek screws (B13R14_raised_B11_*_PA2x6_proposal_*, 8 per leg,
+3 of them copies of the _0 site) stayed in the manifest on the old C047 case's sites, where the ST3025 has no hole. Same recipe as
+the knee, along x, on the defined holes of the registered case (screw_plan.hole_positions):
+  holes     ANKLE_GROUPS: two case holes per cheek, the ones the cheek covers with sound material and clear of the shin back cover's
+            PA2x8 pilots (y 12, z 74.5 / 81, both cheeks): lateral ST3025.case+z.3 / +z.4, medial case-z.1 / -z.3 (case+z.5,
+            -z.2 and -z.4 lie within 1.1 mm of a cover pilot; +z.1 / +z.2 break the cheek's chamfered top corners, 68-74 % of a
+            sleeve ring in material).
+  screws    ISO 7380-1 M2, the longest standard length whose reference-engagement window ends inside the cheek's outer face.
+  sleeves   304 shop sleeves ANKLE_SLEEVE_OD x 2.1 from the cheek's inner face (it stands the case's slide-in clearance off the
+            case face; the clamp closes it) to the head seat, the shop length that fills the window (shop_sleeves.py).
+  pockets   as the knee: the press tip's radius around each head from the seat outward; where it would end within SLOT_WITHIN of
+            an edge of the cheek it runs on as a slot ANKLE_SLOT_PAST past that edge.
+  stale     the r1 cheek screws leave the composed manifest (add_parts) and their two 3.6 mm sleeves (inner cheek, z 93.75) leave the
+            sleeve set; the motor refit's six lateral M2 holes and the r1 sleeve bores stay as they are (no screw, reported in the plan).
+
 The L parts are the mirror (x -> -x) of the R ones, as in the motor refit; the L screws are the mirrored R screws, each matched
-to the L wheel's own registered hole.
+to the L wheel's / L case's own registered hole.
 
   recreate:  .venv/bin/python -B robot/body/motor-refit/knee_shin_screws.py build   (parts + records.json in OUT)
   compose:   add_parts (knee_shin_screws.bom.yaml compose entry knee-shin-screws, stage roll-flip)
@@ -77,6 +94,12 @@ SLOT_WITHIN = CFG["SLOT_WITHIN"]
 WHEEL_CENTRE_R = CFG["WHEEL_CENTRE_R"]
 HUB_SLIDE = CFG["HUB_SLIDE"]
 HUB_CHANNEL_CLEAR = CFG["HUB_CHANNEL_CLEAR"]
+ANKLE_CASE = CFG["ANKLE_CASE"]
+ANKLE_GROUPS = CFG["ANKLE_GROUPS"]
+ANKLE_SLEEVE_OD = CFG["ANKLE_SLEEVE_OD"]
+ANKLE_SLOT_PAST = CFG["ANKLE_SLOT_PAST"]
+STALE_SCREWS = CFG["STALE_SCREWS"]
+STALE_SLEEVE_OD = CFG["STALE_SLEEVE_OD"]
 
 
 def bbox(s):
@@ -200,6 +223,79 @@ def plate_face_near_centre(shin, cy, cz, s, x_in, r=4.6):
     return float(np.median(loc[:, 0]))
 
 
+def ankle_case_holes(iface, side):
+    """The registered ankle-pitch case's holes ANKLE_GROUPS names (side 'R_'), or every mount hole of that case (side 'L_', for the
+    mirror match), body frame: screw_plan.hole_positions / interfaces.instances rows."""
+    import screw_plan as SP
+    part = side + ANKLE_CASE
+    if side == "L_":
+        return {h["label"]: h for h in iface["holes"] if h["part"] == part}
+    return {face: SP.hole_positions(iface, part, labels) for face, labels in ANKLE_GROUPS.items()}
+
+
+def nearest_outline(shin, x, y, z, start, n=24):
+    """(distance, unit direction in y-z) from a hole axis to the nearest edge of the cheek around it, in the plane x: in-plane rays
+    from inside the material beyond the bore (outline_distance)."""
+    best = (np.inf, None)
+    for t in np.linspace(0.0, 2 * np.pi, n, endpoint=False):
+        u = np.array([np.cos(t), np.sin(t)])
+        d = outline_distance(shin, x, y, z, u, start=start)
+        if d < best[0]:
+            best = (d, u)
+    return best
+
+
+def ankle_case(iface, shin, lens, pt, spec):
+    """The shin cheeks on the ankle-pitch case: bores, head pockets, sleeves and screw plans on the case holes of ANKLE_GROUPS
+    (module doc). Returns (pockets, bores, sleeves, screws, plan)."""
+    import screw_plan as SP
+    import shop_sleeves as SS
+    s_id = SS.inner("M2", ANKLE_SLEEVE_OD)
+    pockets, bores, sleeves, screws, plan = [], [], [], [], {}
+    for face, hs in ankle_case_holes(iface, "R_").items():
+        s = float(np.sign(hs[0]["axis_out"][0]))
+        ref, depth = hs[0]["reference_engagement_mm"], hs[0]["depth_mm"]
+        x_open = float(np.median([h["opening"][0] for h in hs]))
+        st = [SP.stack_along_axis([shin], h["opening"], h["axis_out"]) for h in hs]
+        gap = float(np.median([q["gap_mm"] for q in st]))              # cheek inner face off the case face (slide-in clearance)
+        thick = float(np.median([q["stack_mm"] for q in st]))          # cheek outer face from the case face
+        x_in, x_out = x_open + s * gap, x_open + s * thick
+        win = lambda L: L - pt - ref
+        L0 = max(L for L in lens if gap + 1.0 <= win(L) <= thick + 1e-6)
+        ss = SS.shop_sleeve("M2", round(win(L0) - gap, 2), od=ANKLE_SLEEVE_OD)
+        x_seat = x_in + s * ss["pieces"] * ss["length"]
+        stack = (x_seat - x_open) * s
+        pick = SP.choose_length(stack, depth, ref, lens, pt)
+        print(f"ankle case {face}: M2x{pick['length_mm']:g} (window M2x{L0:g}), sleeve {ss['length']:g} x {ss['pieces']} (shop, recess "
+              f"{ss['recess']}), stack {stack:.3f} from the case face x {x_open:.2f}; cheek {x_in:.2f}..{x_out:.2f} (gap {gap:.3f}), head "
+              f"seat {x_seat:.2f}, engagement {pick['engagement_mm']} (ref {ref}), tip margin {pick['tip_margin_mm']}", flush=True)
+        rows = []
+        for i, h in enumerate(hs):
+            y, z = float(h["opening"][1]), float(h["opening"][2])
+            edge, u = nearest_outline(shin, (x_seat + x_out) / 2, y, z, ANKLE_SLEEVE_OD / 2 + 0.3)
+            slot = edge < TIP_R + SLOT_WITHIN
+            pockets.append(pocket_along_x(x_seat, s, y, z, x_out + s * POCKET_TOP, TIP_R, FILLET_R,
+                                          out=(u, edge + ANKLE_SLOT_PAST) if slot else None))
+            bores.append(C.cylinder((x_in - s * 0.5, y, z), (x_seat + s * 0.5, y, z), ANKLE_SLEEVE_OD / 2))
+            sleeves.append(C.cut(C.cylinder((x_in, y, z), (x_seat, y, z), ANKLE_SLEEVE_OD / 2),
+                                 C.cylinder((x_in - s * 0.5, y, z), (x_seat + s * 0.5, y, z), s_id / 2)))
+            sp = dict(thread="M2", family="M", head_standard=HEAD, head_dia_mm=spec["dk"], head_height_mm=spec["k"],
+                      countersunk=spec["countersunk"], point_mm=pt, opening=np.asarray(h["opening"], float),
+                      axis_out=np.asarray(h["axis_out"], float), stack_mm=float((x_seat - h["opening"][0]) * s),
+                      hole_id=h["hole_id"], label=h["label"], member=face, index=i, terminal_material=h["terminal_material"],
+                      hole_depth_mm=depth, reference_engagement_mm=ref, part_base=ANKLE_CASE, name_base=f"ankle_case_{face}",
+                      into=f"the ankle-pitch case's {h['label']} ({h['terminal_material']}, M2 tapped {depth} mm deep)",
+                      **SP.choose_length(float((x_seat - h["opening"][0]) * s), depth, ref, lens, pt))
+            screws.append(sp)
+            rows.append(dict(hole=h["label"], screw=f"M2x{sp['length_mm']:g}", sleeve_from_x=round(x_in, 3), sleeve_to_x=round(x_seat, 3),
+                             engagement_mm=sp["engagement_mm"], tip_margin_mm=sp["tip_margin_mm"], outline_from_hole_mm=round(edge, 2),
+                             pocket_runs_on_as_slot=bool(slot), slot_direction_yz=[round(float(v), 3) for v in u] if slot else None))
+        plan[face] = dict(length_mm=pick["length_mm"], window_length_mm=L0, sleeve=ss, stack_mm=round(stack, 3), head_seat_x=round(x_seat, 3),
+                          case_face_x=round(x_open, 3), cheek_in_x=round(x_in, 3), cheek_out_x=round(x_out, 3), cheek_gap_mm=round(gap, 3),
+                          holes=rows)
+    return pockets, bores, sleeves, screws, plan
+
+
 def build_right():
     import interfaces as I
     import screw_plan as SP
@@ -230,6 +326,10 @@ def build_right():
         else:
             keep.append(sol)
     assert len(old) == 8, sorted(old)
+    od = lambda sol: (lambda b: sorted(b[3:] - b[:3])[1])(bbox(sol))   # the middle extent: a sleeve's outer diameter
+    stale = [sol for sol in keep if abs(od(sol) - STALE_SLEEVE_OD) < 0.05]
+    keep = [sol for sol in keep if abs(od(sol) - STALE_SLEEVE_OD) >= 0.05]
+    assert len(stale) == 2, f"expected the 2 r1 cheek sleeves of dia {STALE_SLEEVE_OD}, found {len(stale)}"
     plate_r = plate_radius(shin, cy, cz, [float(np.mean([old[k][1][0], old[k][1][3]])) for k in (GROUPS["horn"][0], GROUPS["idler"][0])])
     ring_r = plate_r - RING_INSET
     print(f"knee wheel registered as {holes[CAP_HOLE]['registered_member']} (rms {holes[CAP_HOLE]['registration_rms_mm']}); "
@@ -303,7 +403,8 @@ def build_right():
                       countersunk=spec["countersunk"], point_mm=pt, opening=np.asarray(h["opening"], float),
                       axis_out=np.asarray(h["axis_out"], float), stack_mm=float((x_seat - h["opening"][0]) * s),
                       hole_id=f"R_{WHEEL}:{k}", label=k, member=member, index=i, terminal_material=h["terminal_material"],
-                      hole_depth_mm=depth, reference_engagement_mm=ref,
+                      hole_depth_mm=depth, reference_engagement_mm=ref, part_base=WHEEL, name_base=f"knee_{member}",
+                      into=f"the knee wheel's {k} ({h['terminal_material']}, M3 tapped through {depth} mm)",
                       **SP.choose_length(float((x_seat - h["opening"][0]) * s), depth, ref, lens, pt))
             screws.append(sp)
             rows.append(dict(hole=k, screw=f"M3x{sp['length_mm']:g}", sleeve_from_x=round(face, 3), sleeve_to_x=round(x_seat, 3),
@@ -313,6 +414,11 @@ def build_right():
                             flange_face_x=round(face, 3), opening_x=round(x_open, 3), plate_in_x=round(float(x_in), 3),
                             plate_out_x=round(float(x_out), 3), hub_r_mm=hub_r, ring_r_mm=[round(r_in, 3), round(ring_r, 3)], holes=rows,
                             hub_channel_r_mm=round(channel_r, 3) if channel_r else None)
+    a_pockets, a_bores, a_sleeves, a_screws, a_plan = ankle_case(iface, shin, SP.screw_spec("M2", "M", HEAD)["lengths"], pt,
+                                                                 SP.screw_spec("M2", "M", HEAD))
+    pockets, bores, sleeves, screws = pockets + a_pockets, bores + a_bores, sleeves + a_sleeves, screws + a_screws
+    plan["ankle_case"] = a_plan
+    plan["ankle_case_stale_sleeves_removed"] = [[round(float(v), 2) for v in (bbox(x)[:3] + bbox(x)[3:]) / 2] for x in stale]
     v0 = C.volume(P)
     P = C.fuse(P, *add)
     P = C.cut_many(P, pockets + bores)
@@ -323,11 +429,12 @@ def build_right():
     print(f"printed volume {v0:.0f} -> {C.volume(P):.0f} mm3, solids {C.n_solids(P)}", flush=True)
     plan.update(empty_hole=empty[0], hub_slide=HUB_SLIDE, plate_disc_r_mm=round(plate_r, 3), volume_before_mm3=round(v0, 1), volume_after_mm3=round(C.volume(P), 1),
                 registered_member=holes[CAP_HOLE]["registered_member"])
-    return dict(part=P, sleeves=MR.compound(keep + sleeves), screws=screws, plan=plan, iface_L=wheel_holes(iface, "L_"))
+    return dict(part=P, sleeves=MR.compound(keep + sleeves), screws=screws, plan=plan,
+                iface_L={WHEEL: wheel_holes(iface, "L_"), ANKLE_CASE: ankle_case_holes(iface, "L_")})
 
 
 def screw_name(side, sp):
-    return f"{side}knee_{sp['member']}_M3x{sp['length_mm']:g}_{sp['index']}"
+    return f"{side}{sp['name_base']}_{sp['thread']}x{sp['length_mm']:g}_{sp['index']}"
 
 
 def save_screw(name, mesh):
@@ -351,24 +458,25 @@ def screw_rows(screws, iface_L):
                 if ms.volume < 0:
                     ms.invert()
                 o = np.asarray(sp["opening"], float) * [-1.0, 1.0, 1.0]
-                lb, d = min(((k, float(np.linalg.norm(h["opening"] - o))) for k, h in iface_L.items()), key=lambda q: q[1])
-                assert d < 0.3, f"no L knee wheel hole within 0.3 mm of the mirrored {sp['label']} ({d:.3f})"
-                hole_id = f"L_{WHEEL}:{lb}"
+                cand = iface_L[sp["part_base"]]
+                lb, d = min(((k, float(np.linalg.norm(np.asarray(h["opening"], float) - o))) for k, h in cand.items()), key=lambda q: q[1])
+                assert d < 0.3, f"no L_{sp['part_base']} hole within 0.3 mm of the mirrored {sp['label']} ({d:.3f})"
+                hole_id = f"L_{sp['part_base']}:{lb}"
             nm = screw_name(side, sp)
-            lbl = f"M3x{sp['length_mm']:g}"
+            lbl = f"{sp['thread']}x{sp['length_mm']:g}"
             rows[nm] = dict(name=nm, physical_part_id=nm, bom_group=nm, owning_link=f"{side}shin", role="fastener_proxy",
                             **save_screw(nm, ms), volume_mm3=round(float(ms.volume), 3), mass_kg=round(float(ms.volume) * rho * 1e-3, 7),
-                            material=f"{HEAD} {lbl} (hex socket button head on the shop sleeve) through the shin frame into the knee wheel's "
-                                     f"{hole_id.split(':')[1]} ({sp['terminal_material']}, M3 tapped through {sp['hole_depth_mm']} mm); head dk "
-                                     f"{sp['head_dia_mm']} x k {sp['head_height_mm']}, shank dia 3, {sp['point_mm']} mm point (envelope)",
+                            material=f"{HEAD} {lbl} (hex socket button head on the shop sleeve) through the shin frame into "
+                                     f"{sp['into'].replace(sp['label'], hole_id.split(':')[1])}; head dk {sp['head_dia_mm']} x k "
+                                     f"{sp['head_height_mm']}, shank dia {sp['thread'].lstrip('M')}, {sp['point_mm']} mm point (envelope)",
                             color=[195, 204, 214, 255], display_group="mechanism", display_groups=["mechanism"],
                             overlay_id="actuators_and_hardware", parent_assembly="complete_fdm_ape_body_assembly",
                             inspection_reference=False, mass_basis=f"mesh volume x {rho * 1e3:g} g/cm3",
-                            roll_flip="generated at the knee wheel's defined hole by robot/body/motor-refit/knee_shin_screws.py",
+                            roll_flip=f"generated at the {sp['part_base']}'s defined hole by robot/body/motor-refit/knee_shin_screws.py",
                             screw_plan={k: (round(float(sp[k]), 3) if isinstance(sp[k], (float, np.floating)) else sp[k])
                                         for k in ("thread", "head_standard", "length_mm", "stack_mm", "engagement_mm",
                                                   "reference_engagement_mm", "hole_depth_mm", "tip_margin_mm", "shortfall_mm",
-                                                  "overrun_mm", "stack_change_to_fit_mm")} | dict(hole_id=hole_id, thread_label="M3"))
+                                                  "overrun_mm", "stack_change_to_fit_mm")} | dict(hole_id=hole_id, thread_label=sp["thread"]))
     return rows
 
 
@@ -401,16 +509,21 @@ def add_parts(man):
         return [msg]
     built = json.loads((OUT / "records.json").read_text())
     recs, screws = built["records"], built["screws"]
-    parts = []
+    import re
+    stale = re.compile(STALE_SCREWS)
+    parts, log = [], []
     for p in man["parts"]:
         if p["name"] in screws:
+            continue
+        if stale.fullmatch(p["name"]):
+            log.append(f"{p['name']}: r1 C047 cheek screw, no hole of the ankle-pitch ST3025 under it: removed")
             continue
         if p["name"] in recs:
             p = dict(p); p.update(recs[p["name"]]); p.pop("native_step_offset_mm", None); p.pop("placement_offset_mm", None)
             p["knee_shin_screws"] = "edited by robot/body/motor-refit/knee_shin_screws.py"
         parts.append(p)
     man["parts"] = parts + list(screws.values())
-    return [f"{n}: replaced by knee_shin_screws.py" for n in recs] + [f"{n}: {s['screw_plan']['length_mm']:g} mm into {s['screw_plan']['hole_id']}"
+    return log + [f"{n}: replaced by knee_shin_screws.py" for n in recs] + [f"{n}: {s['screw_plan']['length_mm']:g} mm into {s['screw_plan']['hole_id']}"
                                                                      for n, s in screws.items()]
 
 

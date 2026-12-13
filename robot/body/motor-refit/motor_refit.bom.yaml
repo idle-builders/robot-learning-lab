@@ -425,7 +425,7 @@ assembly:
     - -1.0
     - 0.0
     after:
-    - right_leg:s026
+    - right_leg:p025
     status: seeded
     derived: 'graph order, fastened distance 40 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (R_shin_combined),
       snapped to the nearest axis; direction searched (six axes vs the seeded [0.0, 0.0, 1.0]): path contact 23.5 -> 0.0 mm out, seat released
@@ -525,7 +525,7 @@ assembly:
     - -1.0
     - 0.0
     after:
-    - left_leg:s026
+    - left_leg:p025
     status: seeded
     derived: 'mirror of right_leg p32 (R_ <-> L_, x negated): graph order, fastened distance 40 from the base; direction: no screw to placed parts:
       toward the centroid of placed neighbours (R_shin_combined), snapped to the nearest axis; direction searched (six axes vs the seeded [-0.0,
