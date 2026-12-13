@@ -54,6 +54,16 @@ parts:
   name: combined__stage1_center_torso_spine_chassis
   make_buy: make
   quantity: 1
+  notes: 'By design (T-j4yf5h, report torso-r5): bed -z on the cheek tops, 119.5 mm2 in 2 islands, 8 corners under 100 deg, centre of mass
+    3.6 mm inside the contact hull (the only direction with a bed; print with a brim). Support: 6503 mm2 beyond 70 deg; bridges over 40 mm
+    of its own are the rail tops (the yaw cases'' seats, 49.1 mm, 10 % of the edge held), the others are the neck''s pockets and pad (z 342.4
+    / 357); 275 mm2 of support stands on the yaw cases'' seats and is cleaned off. Small features: 6 under 1 line, 8 under 2 lines, each the
+    first layer (0.13-0.64 mm wide) of a rounded end printed on support: core post ends (z 288.85, 266.35), cheek noses (z 382.75). Press:
+    the core-post sleeves 16-23 have 74.4-82.2 % spacer support (the exit lies in their nut pocket, open on one side), the cheek sleeves 7
+    / 15 86.1 %: a spacer under the open side. The 8 mm press tool meets the chassis on both sides of the 6 yaw rail / deck sleeves (rail
+    75.7 mm3 from below, 1656 from above; deck 28-48 mm3 from above): they are drawn in with an M2 screw and washer. 57 of 60 horizontal
+    hardware holes cross the layers (up -z): every one takes a pressed sleeve. Load path z 274..365: one dead-end branch, the neck pad (x
+    -10.5 .. 35, ends at z 357.0), where the neck''s load comes in.'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -240,6 +250,10 @@ parts:
   name: combined__stage3_front_power_electronics_carrier
   make_buy: make
   quantity: 1
+  notes: 'By design (T-j4yf5h, report torso-r5): bed -y on the plate''s flat back, 5201 mm2 in 1 island, 2 corners under 100 deg, centre
+    of mass 41.6 mm inside. The frame (y -31.7 .. -28.7) is parallel to the plate and 15.15 mm over the bed: a 73.2 mm flat ceiling (2684
+    mm2, 17 % of its edge held) printed on support, 2914 mm2 beyond 70 deg, 1758 mm2 of support standing on the part (56 %). Every
+    direction has it (up_source); this one keeps the joint seat flat.'
   process:
     printer: Bambu X2D
     up: -y
@@ -349,6 +363,8 @@ parts:
   name: combined__stage4_rear_imu_adc_carrier
   make_buy: make
   quantity: 1
+  notes: 'By design (T-j4yf5h, report torso-r5): IMU PA2 screws 0 / 1 engage 3.93 mm of the 4.0 mm reference (2 x major diameter): the
+    4.0 mm plate is their whole grip.'
   process:
     printer: Bambu X2D
     up: -y
@@ -434,11 +450,15 @@ parts:
   - stage1_iface_threaded_sleeve_stage4_3_M2
   - stage1_iface_threaded_sleeve_stage4_4_M2
   - stage1_iface_threaded_sleeve_stage4_5_M2
+  - stage4_imu_threaded_sleeve_0_M2
+  - stage4_imu_threaded_sleeve_1_M2
+  - stage4_imu_threaded_sleeve_2_M2
+  - stage4_imu_threaded_sleeve_3_M2
   kind: hardware
   line: hw:threaded-sleeve-M2-3.5x3.0
   name: Threaded steel sleeve M2, 3.5 OD x 3.0 mm (press-fit)
   make_buy: buy
-  quantity: 14
+  quantity: 18
   spec:
     kind: threaded_sleeve
     thread: M2
@@ -447,7 +467,9 @@ parts:
   supplier: unknown
   part_number: unknown
   notes: 'Internally threaded 304 steel sleeve pressed into the chassis at each stage joint (owner 2026-11-22, T-bv7bwe): 4 for the cradle, 4 for the
-    front power carrier, 6 for the rear IMU / ADC carrier (T-j4yf5h). Supplier, part number and price not found yet: a stock press-fit threaded
+    front power carrier, 6 for the rear IMU / ADC carrier (T-j4yf5h); 4 in the rear carrier for the IMU board''s screws (T-j4yf5h
+    2026-12-13: a PA2 x 6 through the 1.57 mm board engaged 3.93 of the plastic''s 4.0, and a longer screw meets the cell''s fin 0.35 behind the
+    tip). Supplier, part number and price not found yet: a stock press-fit threaded
     bushing of this outer diameter may not exist (thin wall), so it may have to be made or sourced as a custom part. supplier / part number: no
     source in the repo (unknown).'
   section: Torso
@@ -486,7 +508,7 @@ parts:
     label: M2 x 8 ISO 7380-1
   supplier: unknown
   part_number: M2 x 8 ISO 7380-1
-  notes: 'Standard part. The cradle, front and rear carrier joints (from the carrier side into threaded sleeves) and the hip yaw cases'' top-face screws (from above through the deck into the ST3215 case, T-j4yf5h). Button head: the front joints sit under the power supervisor. Supplier: no repo source (unknown).'
+  notes: 'Standard part. The cradle, front and rear carrier joints (from the carrier side into threaded sleeves) and the hip yaw cases'' top-face screws (from above through the deck into the ST3215 case, T-j4yf5h). Button head: the front joints sit under the power supervisor. The deck screws'' tips reach 2.48 mm into the case; the check reads 1.78 mm engaged of the 4.0 reference because the vendor CAD draws the hole 1.78 deep (no source publishes the tap depth; the SO-101 arm''s M2 x 6 reach 3.54-3.69 mm into the same case, mechanical-design.md 2026-12-11). Supplier: no repo source (unknown).'
   section: Torso
 - match:
   - lower__R_yaw_case_rail_M2x10_0
@@ -509,22 +531,18 @@ parts:
     label: M2 x 10 ISO 7380-1
   supplier: unknown
   part_number: M2 x 10 ISO 7380-1
-  notes: 'Standard part. The hip yaw cases'' horn-face screws (from below through the rail into the ST3215 case, T-j4yf5h). Supplier: no repo source (unknown).'
+  notes: 'Standard part. The hip yaw cases'' horn-face screws (from below through the rail into the ST3215 case, T-j4yf5h). Their tips reach 3.98 mm into the case; the check reads 1.4 mm engaged of the 4.0 reference because the vendor CAD draws the horn-face holes 1.4 deep (no source publishes the tap depth; the SO-101 arm''s M2 x 6 reach 3.54-3.69 mm into the same case, mechanical-design.md 2026-12-11): probe the depth on the first servo, M2 x 8 (1.98 mm) if it is under 4.0. Supplier: no repo source (unknown).'
   section: Torso
 - match:
   - ADC_M2x6_0
   - ADC_M2x6_1
   - ADC_M2x6_2
   - ADC_M2x6_3
-  - IMU_M2x6_0
-  - IMU_M2x6_1
-  - IMU_M2x6_2
-  - IMU_M2x6_3
   kind: hardware
   line: hw:PA2-x-6-ISO-4762
   name: PA2 x 6 ISO 4762
   make_buy: buy
-  quantity: 8
+  quantity: 4
   spec:
     kind: screw
     thread: M2
@@ -536,10 +554,34 @@ parts:
     label: PA2 x 6 ISO 4762
   supplier: unknown
   part_number: PA2 x 6 ISO 4762
-  material: ISO 4762 PA2x6 into body_IMU_4517:pcb.0 (printed pilot, dia 1.6); head dia 3.8 x 2.0, shank dia 2, 0.5 mm point (envelope)
+  material: ISO 4762 PA2x6 into foot_ADC_6494:pcb.0 (printed pilot, dia 1.6); head dia 3.8 x 2.0, shank dia 2, 0.5 mm point (envelope)
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with
     the named head form. Supplier: no repo source (unknown).'
+  section: Torso
+- match:
+  - IMU_M2x6_0
+  - IMU_M2x6_1
+  - IMU_M2x6_2
+  - IMU_M2x6_3
+  kind: hardware
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
+  make_buy: buy
+  quantity: 4
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    length_mm: 6.0
+    standard: ISO 7380-1
+    head_dia_mm: 3.5
+    head_height_mm: 1.04
+    label: M2 x 6 ISO 7380-1
+  supplier: unknown
+  part_number: M2 x 6 ISO 7380-1
+  notes: 'Standard part. The IMU board (body_IMU_4517) to the rear carrier, into its 4 threaded sleeves (T-j4yf5h 2026-12-13): board 1.57 +
+    sleeve 3.0, the tip 0.35 short of the cell fin behind the plate. Supplier: no repo source (unknown).'
   section: Torso
 assembly:
   subassemblies:
@@ -660,6 +702,11 @@ assembly:
     - IMU_M2x6_1
     - IMU_M2x6_2
     - IMU_M2x6_3
+    with:
+    - stage4_imu_threaded_sleeve_0_M2
+    - stage4_imu_threaded_sleeve_1_M2
+    - stage4_imu_threaded_sleeve_2_M2
+    - stage4_imu_threaded_sleeve_3_M2
     direction: screw axis
     after:
     - torso:p028
@@ -791,14 +838,7 @@ assembly:
     - torso:yaw-case-deck-R
     status: seeded
     derived: 2 screw(s) whose joined parts are all placed after lower__R_yaw_servo_case_reference; driver path vs placed parts
-defects:
-- id: chassis-sleeves-stale-volume
-  kind: other
-  parts: combined__stage1_center_torso_spine_chassis_steel_sleeves
-  field: volume_mm3
-  why: 'recorded volume_mm3 643.45 is stale: the STEP (torso-screws/parts) holds 31 solids, 603.6 mm3, the mesh 598.6 mm3; no native_solid_count,
-    so the checks report -7 % (found by the whole-body check triage (T-zfejzf), 2026-11-22)'
-  fix: torso_screws.py writes volume_mm3 (and native_solid_count) from the STEP it writes
+defects: []
 compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
 - id: torso-screws
   into: roll-flip

@@ -46,8 +46,8 @@ CELL_POCKET_R = 10.95        # can r 10.75 + 0.2
 CAVITY_CLOSE = 3.0           # morphological closing of the pockets' union (fills the 0.5 mm webs and the pillars between cells)
 TUBE_WALL = 1.4              # >= 2 lines of the 0.6 nozzle (1.24)
 Z_BOTTOM = 266.8             # the cradle's top face
-Z_POCKET_TOP = 341.0         # cell top insulator 340.5 + 0.5
-Z_CAP = 342.4                # 0.5 under the neck pitch case (342.9)
+Z_POCKET_TOP = 340.75        # cell top insulator 340.5 + 0.25 (341.0 before Z_CAP came down: a 1.25 cap, 2 lines)
+Z_CAP = 342.0                # 0.3 under neck_pitch_mount's bed (342.3, Neck T-ehaxks round 4; at 342.4 the neck cut its pockets into the cap)
 BACK_Y = 38.0 + DORSAL_BACK  # flat back: flush with the dorsal bulges (27.1 + 10.95 + 1.4 = 39.45)
 BACK_X = 62.5                # the back fill's half width: past the outer cells, so the back-up core posts land on the flat face
                              # (on the outer cells' tube they came within 1.6 mm of the fin windows)
@@ -87,9 +87,15 @@ YAW_RAIL_HOLES = ((30.0, -8.25), (30.0, 12.25))       # ST3215.case+y.3 / .4 in 
 YAW_DECK_HOLES = ((26.25, -8.25), (26.25, 12.25))     # ST3215.case-y.3 / .4
 # ---------------------------------------------------------------------------------------------- shoulder pitch cheeks (R; L mirrors)
 CHEEK_X = (40.4, 44.4)       # inboard face (washer seat) .. the 3 mm spacers' face
-CHEEK_Y = (-6.5, 23.4)       # 5.25 round the pitch holes: the press anvil (dia 10) finds a full counter face
+CHEEK_Y = (-6.5, 25.5)       # round the pitch holes: the press anvil (dia 10) finds a full counter face (at 23.4 the top-back sleeve
+                             # read 86.1 %: 12.8 % open past the back end and over the top)
 CHEEK_Z_TOP = 388.9          # 0.2 under the core halves' ceiling over the cheeks (a dome, z 389.13 .. 389.44, measured 2026-12-13)
 CHEEK_CORNER_R = 3.0
+CHEEK_CAP = dict(y=(-6.5, 22.2), drop=4.4)   # the cheek's top (the chassis' bed, up -z) ends in half cones (45 deg, about vertical axes):
+                             # its bed face ends in half circles (square ends gave 4 corners of 89.5 deg a cheek), the ends follow the
+                             # core halves' dome down (389.06 over y 22.2: 0.16 clear; 388.85 at y 25), the top-back sleeve's anvil stays on
+CHEEK_EDGE_R = (0.75, 1.0, 0.4)   # the cheek's rounds (convex, concave), and its top zone's (over the cap's drop): 0.75 there left the top
+                             # sleeves' anvil (r 5 to z 389.75) less face; 0.4 on the whole cheek refused its junction with the deck
 PITCH_HOLES = ((-1.25, 360.3), (19.25, 360.3), (-1.25, 384.75), (19.25, 384.75))   # (y, z) of the STS3250 case-y holes
 # ---------------------------------------------------------------------------------------------- sleeves (shop sizes, M-stwfam)
 M2_SLEEVE = (3.5, 2.1)       # outer, inner (robot/body/checks/data/shop_sleeves.json, eBay 356750362408)
@@ -278,15 +284,27 @@ def cheek_r(cav):
     """The R shoulder pitch cheek with the front-up core post's nose, rounded, trimmed by the pocket and the pitch case clearance."""
     K = _K()
     bd = _bd()
-    face = K.rounded_rect(CHEEK_Y[0], CHEEK_Y[1], DECK_Z[0], CHEEK_Z_TOP, CHEEK_CORNER_R)        # (y, z) sketch
+    # (y, z) sketch: its top corners lie over the top, which the cap's half cones and the bed plane make
+    face = K.rounded_rect(CHEEK_Y[0], CHEEK_Y[1], DECK_Z[0], CHEEK_Z_TOP + CHEEK_CORNER_R, CHEEK_CORNER_R)
     pl = bd.Plane(origin=(CHEEK_X[0], 0, 0), x_dir=(0, 1, 0), z_dir=(1, 0, 0))
     plate = bd.extrude(pl * face, CHEEK_X[1] - CHEEK_X[0])
+    plate = K.largest(K.boolean("cut", plate, [_box(CHEEK_X[0] - 1.0, CHEEK_X[1] + 1.0, CHEEK_Y[0] - 1.0, CHEEK_Y[1] + 1.0,
+                                                    CHEEK_Z_TOP, CHEEK_Z_TOP + CHEEK_CORNER_R + 1.0)]))
+    c = CHEEK_CAP                                                  # the top's half-cone ends (see CHEEK_CAP)
+    top = bd.Plane.XY.offset(CHEEK_Z_TOP + 0.5) * K.rounded_rect(CHEEK_X[0] + 0.5, CHEEK_X[1] - 0.5, c["y"][0] + 0.5, c["y"][1] - 0.5,
+                                                                 0.5 * (CHEEK_X[1] - CHEEK_X[0]) - 0.51)   # a half circle (RectangleRounded wants r < half)
+    cap = bd.extrude(top, 0.5 + c["drop"], dir=(0, 0, -1), taper=-45.0)
+    below = _box(CHEEK_X[0] - 10.0, CHEEK_X[1] + 10.0, CHEEK_Y[0] - 10.0, CHEEK_Y[1] + 10.0, DECK_Z[0] - 1.0, CHEEK_Z_TOP - c["drop"] + 0.01)
+    plate = K.largest(K.boolean("cut", plate, [K.largest(K.boolean("cut", _box(CHEEK_X[0] - 5.0, CHEEK_X[1] + 5.0, CHEEK_Y[0] - 5.0,
+                                                                                CHEEK_Y[1] + 5.0, CHEEK_Z_TOP - c["drop"], CHEEK_Z_TOP + 1.0),
+                                                                           [cap, below]))]))
     nose = _box(CHEEK_NOSE["x"][0], CHEEK_NOSE["x"][1], CHEEK_NOSE["y"][0], CHEEK_NOSE["y"][1], *CHEEK_NOSE["z"])
     s = K.unify(K.largest(K.boolean("fuse", plate, [nose])))
     pc = _box(PITCH_CASE_CLEAR["x"][0], PITCH_CASE_CLEAR["x"][1], PITCH_CASE_CLEAR["y"][0], PITCH_CASE_CLEAR["y"][1], *PITCH_CASE_CLEAR["z"])
     # the deck's pocket over the yaw case's raised top: the cheek stood on the deck's underside there, 1 mm into the case (7.9 mm3)
     pl = _box(PLATEAU["x"][0], PLATEAU["x"][1], PLATEAU["y"][0], PLATEAU["y"][1], DECK_Z[0] - 0.5, PLATEAU["z1"])
-    return _trim(_round_piece(s, 0.75, 1.0, "cheek"), cav, [pc, pl])
+    top_zone = lambda m: m[2] > CHEEK_Z_TOP - CHEEK_CAP["drop"] - 1.0
+    return _trim(_round_piece(s, CHEEK_EDGE_R[0], CHEEK_EDGE_R[1], "cheek", small=top_zone, r_small=CHEEK_EDGE_R[2]), cav, [pc, pl])
 
 
 
@@ -413,6 +431,7 @@ CORE_MOUNTS_FILE = ROOT / "artifacts/robot/body/hip-shell/hip-section/core/mount
 POST_FACE_RECESS = 0.01     # the post's end face behind its sleeve's end (the core half's sleeve clamps on steel; flush, the meshes read
                              # -0.003 mm against the seated band 0 .. 0.02)
 POST_KEEL = 1.15             # the post's keel is cut flat this many radii below its axis (r sqrt 2 = 1.41 is the full point)
+POST_SLOT_INBOARD = ("back_up",)   # posts whose nut slot opens inboard (core_posts)
 CORE_POST_EMBED = 1.5        # the post runs this far into the chassis past the first chassis surface on its axis, plus its slant
 
 
@@ -433,7 +452,7 @@ def _place(shape, R, o):
 def core_posts(body, cfg, cav=None):
     """The pelvis core's posts (Hip's design, owner M-mndqec, as torso_screws.stage1_core_posts) on this body: per site of
     CORE_MOUNTS_FILE a post along the screw axis from the half's boss face to CORE_POST_EMBED past the first chassis surface,
-    a teardrop section pointing down (prints without support), its free end rounded; the M3 nut in a pocket open upward on the
+    a teardrop section pointing down (prints without support), its free end rounded; the M3 nut in a pocket open outboard on the
     post's wall, the post's own pressed sleeve (face -> nut). Returns (body, rows, cutters, sleeve solids)."""
     import trimesh
     bd = _bd()
@@ -466,7 +485,13 @@ def core_posts(body, cfg, cav=None):
         ro_, ri_ = float(s["sleeve"]["od_mm"]) / 2, float(s["sleeve"]["id_mm"]) / 2
         sleeves.append(_place(bd.Pos(0, 0, z0 / 2) * (bd.Cylinder(ro_, z0) - bd.Cylinder(ri_, z0 + 1.0)), R, F))
         hexp = bd.Pos(0, 0, z0) * bd.extrude(bd.RegularPolygon(w / np.sqrt(3.0), 6, rotation=30.0, major_radius=True), hgt)
-        slot = bd.Pos(r + 1.0, 0, z0 + hgt / 2) * bd.Box(2 * r + 2.0, w, hgt)
+        # the nut slides in sideways, outboard (local +-y, flats first: the pocket's flats face local +-x); open upward, its corners
+        # (across corners 1.15 w) met the w-wide slot's walls, and the slot cut the post's top (its print's first layers, up -z) into
+        # islands in the air (0.13 .. 0.64 mm wide, 2026-12-13)
+        side = 1.0 if float(R[:, 1] @ np.array([np.sign(F[0]) or 1.0, 0.0, 0.0])) >= 0 else -1.0
+        if s["name"].endswith(POST_SLOT_INBOARD):        # here outboard broke out at the chassis' back corner (a 0.05 mm wall)
+            side = -side
+        slot = bd.Pos(0, side * (r + 1.0), z0 + hgt / 2) * bd.Box(w, 2 * r + 2.0, hgt)
         tip = float(s["screw_length_mm"]) - (np.array(s["face_mm"]) - np.array(s["head_top_mm"])) @ a
         sl_bore = bd.Pos(0, 0, (z0 - 1.0) / 2) * bd.Cylinder(ro_, z0 + 1.0)
         L_b = tip + float(cfg["CORE_TIP_MARGIN"]) - z0
@@ -538,6 +563,7 @@ def build(stage4_sites, cfg=None, log=print):
     body, why = _round_bottom(body)
     if why:
         refused.append(f"bottom outline: {why}"); log(f"bottom outline refused: {why}")
+    body = _healed(body, log)
     keep = [(q["p_in"], q["p_out"], q["od"] / 2 + 0.3) for q in sites]
     yi = float(na["face_y_mm"]) - float(na["insert"]["length"]) - PAD_TIP_BORE
     keep += [((x, yi - 0.2, z), (x, float(na["face_y_mm"]) + 0.2, z), float(na["insert"]["ro"]) + 0.3) for x, z in na["sites_xz_mm"]]
@@ -582,6 +608,19 @@ def _round_bottom(body):
         except Exception as exc:  # noqa: BLE001
             why.append(f"{how}: {str(exc)[:60]}")
     return body, "; ".join(why)
+
+
+def _healed(body, log=print):
+    """The solid after ShapeFix when that stays valid: a 0.33 mm2 B-spline face of a junction round (by the shoulder pitch notch) had no
+    triangulation at 0.03-0.1 mm, so the checks could not mesh the chassis' STEP (2026-12-13); ShapeFix leaves it meshable."""
+    from build123d import Solid
+    from OCP.ShapeFix import ShapeFix_Shape
+    fx = ShapeFix_Shape(body.wrapped); fx.Perform()
+    out = Solid(fx.Shape())
+    if out.is_valid and abs(out.volume - body.volume) < 1e-3 * body.volume:
+        return out
+    log("ShapeFix of the finished chassis was not valid; kept as built")
+    return body
 
 
 def _fillet(body, items):

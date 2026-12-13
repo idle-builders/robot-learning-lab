@@ -1007,9 +1007,9 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - torso:p040
+    - torso:p002
     status: seeded
-    notes: 'designer 2026-12-07 (T-zqs8fr): the yaw servo goes in with its passive idler already on (both come with the bought servo, the idler is its bearing cap); placed on its own in the leg the idler ran 0.85 mm into its own case on the way in'
+    notes: 'designer 2026-12-07 (T-zqs8fr): the yaw servo goes in with its passive idler already on (both come with the bought servo, the idler is its bearing cap); placed on its own in the leg the idler ran 0.85 mm into its own case on the way in. designer 2026-12-13 (T-j4yf5h): right after the core cells, before the cradle and the neck: its deck screws are driven from above (the neck servo cases stood 26 mm over their heads, 95.7 mm3 in the first 40 mm of the driver path) and its rail screws from below (the cradle floor 4.06 mm under their heads)'
     derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
       centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis'
   - id: torso:p042
@@ -1036,7 +1036,10 @@ assembly:
     - -0.0
     after:
     - torso:p044
+    - torso:stage3-joint-3
     status: seeded
+    notes: 'designer 2026-12-13 (T-j4yf5h): after the front carrier is screwed to the chassis: the joint screws are driven from the front,
+      and the supervisor board (it follows this board) stood 0.78 mm in front of the lower-left joint''s head'
     derived: 'graph order, fastened distance 11 from what is present (via combined__stage3_front_power_electronics_carrier); direction: mean screw
       direction of 2 screw(s) joining it to placed parts (Main_precharge_H1_M2x12, Main_precharge_H2_M2x12), head to tip when the part carries
       the head, else reversed'

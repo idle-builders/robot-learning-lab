@@ -359,7 +359,7 @@ def stage_interface_specs() -> dict[str, dict[str, Any]]:
         },
         "stage4_rear_imu_adc_carrier": {
             "support_face_label": "6x M2.5 Dorsal Honeycomb Valley Standoff Rails to Stage 1 threaded sleeves (X=-33.6, -11.2, +11.2 mm; heads on the carrier's outer face outside the IMU / ADC footprints)",
-            "load_face_label": "4x M2 Body IMU 4517 Mounts + 4x M2 Foot ADC 6494 Mounts (printed pilots in the plate bosses, no sleeves)",
+            "load_face_label": "4x M2 Body IMU 4517 Mounts (threaded steel sleeves) + 4x M2 Foot ADC 6494 Mounts (printed pilots in the plate)",
             "print_layer_normal": (0.0, 1.0, 0.0),
             "slice_axis": 2,  # Z slices from IMU (Z=297.65) through spine anchors (Z=304..335) to ADC (Z=345.35)
             # Rail screws: the carrier rail carries the full-thickness flush clearance sleeve (Stage 1 face to the outer face, head

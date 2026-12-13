@@ -130,3 +130,22 @@ Owner decision (2026-12-13): the hip yaw cases stood 0.25 mm off the outer dorsa
 side). Dorsal cells 01 / 02 / 04 / 05 with their fins and top insulators moved 1.5 mm back (`spine_chassis.DORSAL_BACK`); the back face,
 the rear carrier, the IMU / ADC boards and their screws, and the cradle's lugs moved with them; the chassis' low outer back corners are
 cut to z 290 (the core back half's wall). On the chassis STEP before the rebuild: 7.85 mm3 a side left (1 mm mesh).
+
+## Round 4 (2026-12-13, reports `torso-r4`, `waist-r4`, `updir-*`)
+
+After the cell move: yaw case x chassis 7.85 mm3 a side and cradle x chassis 3.66 mm3, both confirmed by exact OCC commons of the STEPs.
+Neither was the dorsal tube:
+
+- the shoulder cheeks started at the deck's underside inside the deck's pocket over the yaw case's raised top, 1 mm into the case
+  (x 40.4 .. 41.7, y -5.3 .. 11.2). The cheeks are now cut by the same pocket: 0.0 mm3.
+- the cradle lugs' rounded front corners made their floor junction one tangent chain with the seat edge, which OCC rounded into the
+  chassis (0.89 mm3 a lug). The seat face's edges stay sharp: 0.0 mm3.
+- assembly: steps for the stage-3 joints and the 8 hip yaw case screws (drafted by `assembly_seed.py propose`); the stale stage-2 / M2.5
+  names in the steps renamed (screws in no step 20 -> 0 of the torso's own).
+
+Print directions, four each with `run.py --process up=...` (bed, overhang, small_features, walls; the numbers are in each part's
+`up_source`): chassis -z (the only direction with a bed: 119.5 mm2 on the cheek tops), front carrier -y, rear carrier -y, cradle -y (445
+mm2 beyond 70 deg against 4203 seeded +z). The front carrier's back was not flat: its joint bosses stood 1.15 mm proud of the plate and
+held it 1.15 over the bed (a 91 mm bridge, 7996 mm2 beyond 70 deg). The chassis' rail, deck and top-block front faces came forward to the
+plate (`STAGE3_FRONT_Y` -12.4 -> -13.55, +1.2 cm3), the bosses end in the plate (joint sleeves 5.5 -> 4.0, screws M2 x 10 -> M2 x 8): a
+5201 mm2 flat back.

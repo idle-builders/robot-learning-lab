@@ -11,7 +11,8 @@ on the design kit, with the hardware they carry, and patches the roll-flip varia
                        carrier side, no nut
   hip yaw case screws  ISO 7380-1 M2 into the ST3215 cases' inboard holes, 2 from below through the rail, 2 from above through the deck,
                        per side (the case sat unscrewed in its pocket before)
-  stage 4 board screws the 8 IMU / ADC PA2 screws into printed pilots of the rear carrier (screw_plan.py)
+  stage 4 board screws the 4 ADC PA2 screws into printed pilots of the rear carrier (screw_plan.py); the IMU's 4 M2 x 6 into
+                       threaded sleeves in it (build)
 
   recreate:  .venv/bin/python -B robot/body/torso/torso_screws.py build   (parts + records.json in OUT)
              .venv/bin/python -B robot/body/torso/torso_screws.py apply   (patch the roll-flip variant manifest)
@@ -42,7 +43,7 @@ STAGE4 = "stage4_rear_imu_adc_carrier"
 PART4, SLEEVES4 = f"combined__{STAGE4}", f"combined__{STAGE4}_steel_sleeves"
 LEGACY_BOARD_SCREWS = ("IMU_M2x6_", "ADC_M2x6_")
 STALE = ("torso_mate_",)      # torso_mate_<n>_M3x16_socket_screw / _rear_M3_washer / _front_M3_washer / _M3_hex_nut
-GENERATED = ("stage1_iface_threaded_sleeve_", "torso_iface_", "lower__R_yaw_case_", "lower__L_yaw_case_", "upper__A_R_clocked_pitch_PA2x",
+GENERATED = ("stage1_iface_threaded_sleeve_", "stage4_imu_threaded_sleeve_", "torso_iface_", "lower__R_yaw_case_", "lower__L_yaw_case_", "upper__A_R_clocked_pitch_PA2x",
              "upper__A_L_clocked_pitch_PA2x")   # this builder's hardware
 
 
@@ -53,6 +54,7 @@ PART1 = f"combined__{STAGE1}"
 BUTTON_M2 = dict(thread="M2", major=2.0, head_d=3.5, head_h=1.04, standard="ISO 7380-1")
 JOINT_SCREW_L = {"stage2": 8, "stage3": 8, "stage4": 8}        # carrier clamp + 3.0 threaded sleeve, tip into the 2 mm tip bore
 YAW_CASE_SCREW_L = {"rail": 10, "deck": 8}
+IMU_SCREW_L = 6                # board 1.57 + the 3.0 threaded sleeve + 0.93: the tip 0.35 short of the cell's fin behind the plate
 # shoulder pitch clocked screws: the PA2x10 (assembly generator, pinned) engaged 1.8 of the STS3250 case's 3.0 reference; PA2x12 from the
 # same seat (head on the washer at |x| 39.9) ends 4.28 into the 4.8 hole. Their 3 mm spacers (cheek face 44.4 .. 47.4, the case 47.62)
 # become the shop size 4.0 x 2.1 x 3.0 (M-stwfam; were 4.2 / 2.4)
@@ -99,7 +101,7 @@ def build():
     common.STAGE4_BOARD_SHIFT_Y = SC.DORSAL_BACK
     rails = common.stage4_rail_sites()
     ch = SC.build(rails, CFG)
-    rear, rear_sites, _ = TC.rear_carrier(rails)
+    rear, rear_sites, imu_sites = TC.rear_carrier(rails)
     front, front_sites = TC.front_carrier()
     recs = {PART1: MR.save(PART1, ch["solid"].wrapped, "printed"), PART: MR.save(PART, front.wrapped, "printed"),
             PART4: MR.save(PART4, rear.wrapped, "printed")}
@@ -132,6 +134,17 @@ def build():
         added[sn] = _hw_record(MR, sn, _screw(c["p_in"], np.subtract(c["p_out"], c["p_in"]), L), "fastener",
                                dict(kind="screw", standard=BUTTON_M2["standard"], thread="M2", length_mm=L, threaded_into=tn))
         joints.append(dict(joint=j, screw=sn, threaded_sleeve=tn, head_seat_mm=c["p_in"], length_mm=L))
+    # IMU board: threaded M2 sleeves in the rear carrier, M2 x 6 button screws from the board (torso_carriers.IMU_BOARD); the legacy names
+    for i, s in enumerate(imu_sites):
+        tn = f"stage4_imu_threaded_sleeve_{i}_M2"
+        added[tn] = _hw_record(MR, tn, _tube(s["p_in"], s["p_out"], s["od"] / 2, s["id"] / 2), "threaded_sleeve",
+                               dict(kind="threaded_sleeve", thread="M2", outer_dia_mm=s["od"], length_mm=round(float(np.linalg.norm(
+                                   np.subtract(s["p_out"], s["p_in"]))), 2), material="304 stainless steel"))
+        b = next(q for q in common.stage4_board_sites() if q["board"] == TC.IMU_BOARD and abs(q["x"] - s["p_in"][0]) < 1e-6
+                 and abs(q["z"] - s["p_in"][2]) < 1e-6)
+        sn = f"IMU_M2x{IMU_SCREW_L}_{i}"
+        added[sn] = _hw_record(MR, sn, _screw((b["x"], b["y_top"], b["z"]), (0.0, -1.0, 0.0), IMU_SCREW_L), "fastener",
+                               dict(kind="screw", standard=BUTTON_M2["standard"], thread="M2", length_mm=IMU_SCREW_L, threaded_into=tn))
     # hip yaw case screws (both sides)
     for s in (q for q in ch["sites"] if q["kind"] == "clearance" and q["job"].startswith("hip yaw case")):
         side = "R" if s["p_in"][0] > 0 else "L"
@@ -223,8 +236,8 @@ def neck_anchor_inserts(na: dict) -> list:
 
 
 def stage4_board_screws(recs: dict) -> list[dict]:
-    """The 8 IMU / ADC board screws as manifest entries (screw_plan.py plans, envelope meshes written next to the parts): M2 PA2
-    thread-forming screws from the boards' outer side into printed pilots of the carrier bosses."""
+    """The 4 ADC board screws as manifest entries (screw_plan.py plans, envelope meshes written next to the parts): M2 PA2
+    thread-forming screws from the board's outer side into printed pilots of the carrier (the IMU's: build, threaded sleeves)."""
     import numpy as np
     import trimesh
     import common
@@ -245,7 +258,7 @@ def stage4_board_screws(recs: dict) -> list[dict]:
                               terminal_material="plastic", depth_mm=y1 - common.STAGE4_BOSS_REAR_Y, reference_engagement_mm=2.0 * 2.0))
     iface = dict(holes=holes)
     out = []
-    for conn in ("torso_stage4_imu_board", "torso_stage4_adc_board"):
+    for conn in ("torso_stage4_adc_board",):                  # the IMU's are threaded (build: torso_carriers.IMU_BOARD)
         for pl in SP.plan_connector(None, iface, conn, "", mesh=lambda n: meshes[n]):
             pl.update(thread_label="PA2", family="PA")            # the standards table has no PA2 head series, the M2 series is used
             pl["bom_group"] = f"{pl['group']}_PA2x{pl['length_mm']:g}"
