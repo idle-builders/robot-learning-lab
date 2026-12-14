@@ -1203,7 +1203,7 @@ gate that was called agility. It then sets out the plan.
 - **The target:** the owner-approved `playful-ape-t1` in `infra/config/targets.json`. It has 59 motions: lively standing
   play and gait, plus 16 all-fours moves on the long-arm body. Hops and the fastest tempos are stress tests only.
 - **The guards:** `infra/storage/spend_guard.py` writes down, before every GPU job, why it is worth running, with notes on
-  anything off that target (a reflection, never a refusal); `infra/storage/score_guard.py` refuses yes/no results at publish time.
+  anything off that target (a reflection, never a refusal); `infra/storage/score_guard.py` grades measures 0-5.
 - **The first result on the target:** `agility/target_check.py` (run
   `cove50-target-check-playful-ape-t1-317acd9906a0`). The 12 V mixed set carries almost all of it; hip roll is its
   one weak joint. The 24 V set costs about the same, weighs 0.9 kg more and runs no cooler.

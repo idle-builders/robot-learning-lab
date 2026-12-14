@@ -108,7 +108,7 @@ def part_checks(reports, names):
     """Per part the newest measurement of each check: {part: [{check, label, at, worst: [...], measured, findings,
     check_findings_count, check_error}]} and the check list [{check, label, at, parts, bad_events, check_findings_count,
     check_error}]. A part counts as measured by a check when the report lists it in the check's per_part or in its scope.
-    The record carries counts, not verdicts (infra/storage/score_guard.py): findings = the part's finding counts above 0 in the
+    findings = the part's finding counts above 0 in the
     check's findings_by_part ({} none, null for a report written before findings_by_part existed); the dashboard shows FAIL for
     a count above 0 or a check_error and PASS otherwise (owner 2026-12-14: design verification is pass / fail)."""
     names = set(names)
