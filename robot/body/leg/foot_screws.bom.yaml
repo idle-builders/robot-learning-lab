@@ -22,8 +22,8 @@ generators:
   - artifacts/robot/body/leg/foot-screws/records.json
   - artifacts/robot/body/leg/foot-screws/parts
   notes: Edited foot monocoque + sleeves (T-rptay5) that roll_flip_checks manifest swaps in, with the two boot retention bosses (T-jh7fcm, sites
-    from the shell-pass manifest's shell_pass.boot.screws); without it the manifest keeps the unedited foot and
-    warns (2026-11-20 run).
+    from the shell-pass manifest's shell_pass.boot.screws), two-line ears, sleeve-bore rims and the source's knife fins trimmed
+    (T-2zsx4w); without it the manifest keeps the unedited foot and warns (2026-11-20 run).
   after:
   - shell-pass
   - foot-roll-servo
@@ -334,9 +334,9 @@ config:
   SLEEVES:
     value: foot_monocoque_combined_steel_sleeves
   KEEP_OUT:
-    value: [foot_roll_ST3215_case, foot_roll_ST3215_shaft, foot_roll_ST3215_idler]
-    doc: 'the ankle-roll ST3215 members (foot_roll_servo.py) the printed ears stop at: case, output shaft and idler (the old C047 case carried
-      the shaft)'
+    value: [foot_roll_ST3215_case, foot_roll_ST3215_shaft, foot_roll_ST3215_idler, foot_roll_ST3215_horn]
+    doc: 'the ankle-roll ST3215 members (foot_roll_servo.py) the printed ears and rims stop at: case (first: it stands still), output shaft,
+      idler and horn (the old C047 case carried the shaft; the horn was missing: the 1.3 mm ear met it, 3.6 mm3, T-2zsx4w)'
   POCKET_R:
     value: 4.05
     doc: '= 8.0 / 2 + 0.05. pocket radius around each head: the heated press tip (checks/press_lib.py TIP_D / 2) + clearance, so the tip reaches the sleeve'
@@ -344,8 +344,29 @@ config:
     value: 5.1
     doc: '= 10.0 / 2 + 0.1. printed ear from the case face to the part''s back: the flat counter face the anvil annulus rests on'
   EAR_H:
-    value: 0.5
-    doc: ear height above the case face (the case face stands 0.2 mm off the hole opening); ends inside the part
+    value: 1.3
+    doc: 'ear height above the case face (the case face stands 0.2 mm off the hole opening): two 0.62 mm lines (0.6 nozzle). At 0.5
+      the ear stood free above the plate''s arch and beside it as a 0.5 mm blade, 13 features under one line (T-2zsx4w)'
+  EAR_CLEAR:
+    value: 1.0
+    unit: mm
+    doc: 'margin of the ear clip off the servo members that turn with the roll output (shaft, idler, horn: KEEP_OUT after the case): no
+      ear runs along a turning member at zero clearance (T-2zsx4w)'
+  RIM_W:
+    value: 0.7
+    unit: mm
+    doc: 'printed tube round each sleeve bore from the case face to the head seat, over one 0.62 mm line: beside the foot-roll output the
+      source''s bore wall ran out to 0.09 mm (x 59.9, z 10.2, both case faces; T-2zsx4w). Leaves 0.99 mm to the idler''s dia 19.2 disc'
+  TRIM_BOXES:
+    value:
+    - {lo: [89.45, 23.95, 1.5], hi: [89.85, 29.0, 6.0], what: 'fin on the lateral heel edge, 0.09 x 4.7 x 3.2 mm (the 0.05 mm wall at x 89.6)'}
+    - {lo: [82.95, 37.3, 1.5], hi: [85.2, 37.5, 6.0], what: 'fin on the heel''s rear corner, 0.1 x 2 x 3.2 mm'}
+    - {lo: [17.0, 16.12, 1.5], hi: [19.1, 17.5, 13.5], what: 'spike on the medial edge behind the case, 0.85 mm, 15 deg wedge, z 2-13'}
+    - {lo: [17.0, -54.0, 1.5], hi: [19.1, -52.62, 6.0], what: 'spike on the medial edge at the toe plate, 0.8 mm, 15 deg wedge'}
+    - {lo: [18.7, -23.0, 13.0], hi: [19.1, -19.8, 14.0], what: 'T-head of the medial top rib in front of the case, 0.3 mm flanges'}
+    unit: mm
+    doc: 'boxes (right foot, manifest frame) cut from the part: knife-edge fins and spikes of the source part (the TopOpt chain), each
+      under one print line, so the slicer drops them and the walls check reads them as walls under one line (338 mm2 before; T-2zsx4w)'
   POCKET_H:
     value: 16.0
     doc: 'pocket cut height above the head seat: the heated tip length (press_lib TIP_L 15) + 1'

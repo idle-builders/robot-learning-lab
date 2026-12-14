@@ -14,7 +14,14 @@ takes every hole position from the standard-part definition of the registered ca
   sleeves   full thickness of that stack, from the case face (0.2 mm off the hole opening, 0.00 contact) to the head seat, head on the outer face.
   floor     the stack plane is the head seat: a pocket around each head removes the printed wall above the plane (driver path).
   ears      the part's back face under the sleeves was partly recessed from the case face: a printed ear (press_lib ANVIL_D annulus)
-            reaches the case face (0.00 contact), the flat counter face the anvil rests on.
+            reaches the case face (0.00 contact), the flat counter face the anvil rests on. EAR_H thick (two print lines), and
+            clipped where a servo member stands proud of the case face over the ear: from the case's top lip (z 12 on the +y
+            face; above it the ear would be a sliver between the lip and its own end) and, EAR_CLEAR off, from the members
+            that turn with the roll output (horn, shaft, idler) (T-2zsx4w).
+  rims      a printed tube RIM_W thick round each sleeve's bore from the case face to the head seat: next to the foot-roll
+            output (shaft and idler) the source's bore wall ran out to a 0.09 mm knife rim (T-2zsx4w).
+  trims     knife-edge fins and spikes of the source part (0.05-0.1 mm thick, left by the TopOpt chain at the plate's edges) are
+            cut off with the boxes in TRIM_BOXES (T-2zsx4w).
   bosses    two blocks for the boot halves' retention screws (T-jh7fcm; sites from manifest.shell_pass.boot.screws, shells.py):
             toe tip and heel, each with a dia 1.7 PA2 pilot from its face.
 The boot shell (a body shell) is not edited here.
@@ -54,7 +61,10 @@ OLD_SCREWS = ("B13_front_PA2x6_", "B13_rear_PA2x6_")
 POCKET_R = CFG["POCKET_R"]
 EAR_R = CFG["EAR_R"]
 EAR_H = CFG["EAR_H"]
+EAR_CLEAR = CFG["EAR_CLEAR"]
 POCKET_H = CFG["POCKET_H"]
+TRIM_BOXES = CFG["TRIM_BOXES"]
+RIM_W = CFG["RIM_W"]
 
 
 def bbox(s):
@@ -62,6 +72,35 @@ def bbox(s):
     from OCP.BRepBndLib import BRepBndLib
     b = Bnd_Box(); BRepBndLib.Add_s(s, b)
     return np.array(b.Get(), float)
+
+
+def ear_clips(members, x, z, y0, y1):
+    """Boxes that clip one ear (axis along y at x, z; slab y0..y1 beyond the case face) where a member [(solid, margin mm)] stands
+    proud of the case face inside the ear's slab: from that member's lowest point there upward when it lies above the axis (its
+    highest point downward when below), over its own x extent, grown by its margin. Without them the ear keeps a sliver between
+    the member and the ear's end, or runs at no clearance along a member that turns. Where a clip's side edge crosses the ear's
+    round top (bottom), the ear beside it narrows to nothing toward the crown: the crown is cut level across the whole ear from
+    the height where that strip is EAR_H wide."""
+    lo, hi = sorted((y0, y1))
+    slab = C.box((x - EAR_R - 0.5, lo + 1e-3, z - EAR_R - 0.5), (x + EAR_R + 0.5, hi, z + EAR_R + 0.5))
+    out = []
+    for k, m in members:
+        pr = C.common(k, slab)
+        if C.volume(pr) < 1e-6:
+            continue
+        b = bbox(pr)
+        if not (b[2] > z or b[5] < z):
+            continue
+        up = b[2] > z
+        x0, x1 = b[0] - m, b[3] + m
+        z0, z1 = (b[2] - m, z + EAR_R + 1.0) if up else (z - EAR_R - 1.0, b[5] + m)
+        out.append(C.box((x0, lo - 0.5, z0), (x1, hi + 0.5, z1)))
+        for w in ((x - x0) + EAR_H if x0 > x - EAR_R else None, (x1 - x) + EAR_H if x1 < x + EAR_R else None):
+            if w is not None and w < EAR_R:
+                zc = float(np.sqrt(EAR_R ** 2 - w ** 2))
+                out.append(C.box((x - EAR_R - 1.0, lo - 0.5, max(z0, z + zc)), (x + EAR_R + 1.0, hi + 0.5, z1)) if up else
+                           C.box((x - EAR_R - 1.0, lo - 0.5, z0), (x + EAR_R + 1.0, hi + 0.5, min(z1, z - zc))))
+    return out
 
 
 def boot_bosses(P, man):
@@ -108,7 +147,7 @@ def build_right():
     od = float(np.mean([b[3] - b[0] for b in ob]))                    # sleeve OD of the pressed-in tube
     idia = json.loads((ROOT / "robot/actuators/interfaces/standard-parts.json").read_text())["sleeve"]["bore_for"]["M2"][0]
     lens = st["head_types"]["ISO 7045"]["M2"]["lengths"]
-    sleeves, pockets, ears, plan = [], [], [], []
+    sleeves, pockets, ears, ear_at, rims, plan = [], [], [], [], [], []
     for gname, g in SP.connectors()[CONNECTOR]["groups"].items():
         for h in SP.hole_positions(iface, g["standard_part"].replace("{S}", "R_"), g["holes"]):
             x, y0, z = h["opening"]; a = float(np.sign(h["axis_out"][1])); depth = h["depth_mm"]
@@ -123,17 +162,24 @@ def build_right():
             pockets.append(C.cylinder((x, y1, z), (x, y1 + a * POCKET_H, z), POCKET_R))
             ears.append(C.cut(C.cylinder((x, y_face, z), (x, y_face + a * EAR_H, z), EAR_R),       # a tube: the bore is its own, no cut through the fused part
                               C.cylinder((x, y_face - a * 0.5, z), (x, y_face + a * (EAR_H + 0.5), z), round(od / 2, 2))))   # = the printed bore radius
+            ear_at.append((x, z, y_face, y_face + a * EAR_H))
+            rims.append(C.cut(C.cylinder((x, y_face, z), (x, y1, z), round(od / 2, 2) + RIM_W),
+                              C.cylinder((x, y_face - a * 0.5, z), (x, y1 + a * 0.5, z), round(od / 2, 2))))
             plan.append(dict(hole=h["hole_id"], length_mm=L, stack_mm=round(stack, 3), sleeve_len_mm=round(a * (y1 - y_face), 3), floor_before_mm=round(floor, 3), depth_mm=depth,
                              head_seat_y=round(y1, 3)))
             print(plan[-1], flush=True)
     v0 = C.volume(P)
-    keep_out = [load("R_" + n) for n in KEEP_OUT]   # the ears stop at the servo: case, shaft, idler (standing contact, no overlap)
-    ears = [C.cut(e, *keep_out) for e in ears]
-    P = C.largest_solid(C.cut_many(C.fuse(P, *ears), pockets))
+    keep_out = [load("R_" + n) for n in KEEP_OUT]   # the ears stop at the servo: case, shaft, idler, horn (standing contact, no overlap)
+    members = [(k, 0.0 if i == 0 else EAR_CLEAR) for i, k in enumerate(keep_out)]   # KEEP_OUT[0] the case; the rest turn with the output
+    ears = [C.cut(e, *keep_out, *ear_clips(members, *at)) for e, at in zip(ears, ear_at)]
+    rims = [C.cut(r, *keep_out) for r in rims]
+    P = C.largest_solid(C.cut_many(C.fuse(P, *ears, *rims), pockets))
+    P = C.largest_solid(C.cut(P, *[C.box(b["lo"], b["hi"]) for b in TRIM_BOXES]))   # the source's knife-edge fins (T-2zsx4w)
     P, boot = boot_bosses(P, man)
     assert C.valid(P), "edited foot is not a valid solid"
     print(f"printed volume {v0:.0f} -> {C.volume(P):.0f} mm3, solids {C.n_solids(P)}", flush=True)
-    return dict(part=P, sleeves=MR.compound(sleeves), plan=dict(holes=plan, boot_bosses=boot, pocket_r_mm=POCKET_R, ear_r_mm=EAR_R, sleeve_od_mm=od, sleeve_id_mm=idia,
+    return dict(part=P, sleeves=MR.compound(sleeves), plan=dict(holes=plan, boot_bosses=boot, pocket_r_mm=POCKET_R, ear_r_mm=EAR_R, ear_h_mm=EAR_H, ear_clear_mm=EAR_CLEAR,
+                                                              rim_w_mm=RIM_W, trim_boxes=TRIM_BOXES, sleeve_od_mm=od, sleeve_id_mm=idia,
                                                               volume_before_mm3=v0, volume_after_mm3=C.volume(P)))
 
 
