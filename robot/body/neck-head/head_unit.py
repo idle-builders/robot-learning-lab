@@ -520,9 +520,12 @@ def build_skin():
         d = np.asarray(d, float)
         start = HEAD_C + np.array([0.0, SEAM_Y - JOIN_OFF - HEAD_C[1], (zj - HEAD_C[2]) if zj else 0.0]) + 90.0 * d
         P, a = skin_screw_site(skin, start, -d)
+        # the axis square to y, the back half's slide (-y): along the skin's normal (0.2 deg toward y) the tab's face, 0.02 under the
+        # boss face, crossed it 4.5 mm into the slide (0.054 mm3 on the way in, T-ehaxks round 6)
+        a = np.array([a[0], 0.0, a[2]]) / math.hypot(a[0], a[2])
         fr = Frame(P, a)
         w_out, w_in = wall_depths(skin, fr, SL, TL)
-        w_in0 = float(wall_depths(skin, fr, np.zeros((1, 1)), np.zeros((1, 1)))[1][0, 0])
+        w_in0 =float(wall_depths(skin, fr, np.zeros((1, 1)), np.zeros((1, 1)))[1][0, 0])
         w_face = w_in0 + JOIN_BOSS_H
         w_top = np.where(np.isfinite(w_in), w_in - WALL_MERGE, w_face - 0.5)
         adds_f.append(heightfield(fr, SL, TL, np.minimum(w_top, w_face - 0.5), np.full_like(SL, w_face)) ^ cyl(fr, LUG_BOSS_R, -20, 40)
