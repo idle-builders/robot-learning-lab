@@ -205,8 +205,20 @@ SITES = ("toe_lateral", "heel_lateral", "mid_medial")
 # size), its head 2.3 mm under the skin. Pad: wall 2.25 round the sleeve, 2.0 round the well, straight up to the skin above it
 # (a round top met the toe's inner skin in a 0.05 mm slit); its bottom stays PAD_CLEAR over the plate under it (the toe's
 # front ledge, z 5.4).
+# Press access (T-2zsx4w; owner rule M-evmrv6, tool sizes robot/body/checks/data/press_tools.json): the heel's sleeve is pressed
+# from inside (its boss-face end; the short heel cap leaves the dia 8 tip and dia 20 body free), the toe's from outside: on the
+# inside the toe's crown meets the tool body (232 mm3), and the dia 4 well met the dia 8 tip (161 mm3). So the toe's well is a
+# dia 8.1 press bore from the head seat out through the skin, its pad 1.0 mm round it (r 5.05, square below the axis), and the
+# pad open below the bore down through its floor (the bore's bottom, z 5.65, lies under the pad floor, z 5.9; a round bore would leave a knife wedge).
 RET = dict(screw=dict(label="PA2 x 8 ISO 7380-1", length=8.0, head_d=3.5, head_h=1.3, shank_d=2.0, point=0.6, thread_point=0.5),
-           sleeve=dict(od=3.5, id=2.1, length=2.5), pad_r=4.0, well_d=4.0, pad_clear=0.5)
+           sleeve=dict(od=3.5, id=2.1, length=2.5), pad_r=4.0, well_d=4.0, pad_clear=0.5,
+           press=dict(d=8.1, wall=1.0, halves=("toe",)))
+
+
+def pad_r(half):
+    """Pad radius of a boot part's retention: RET pad_r, or round a press bore its wall."""
+    p = RET["press"]
+    return max(RET["pad_r"], p["d"] / 2 + p["wall"]) if half in p["halves"] else RET["pad_r"]
 HARDWARE_MATERIAL = "Steel 304 sleeve"   # materials.json entry of the screws and sleeves (as hardware.json's screw material)
 
 
@@ -1032,22 +1044,31 @@ def retention_stack(s):
 
 
 def pad_floor(s):
-    return max(_plate_top_under(s, RET["pad_r"]), Z_BASE) + RET["pad_clear"]
+    return max(_plate_top_under(s, pad_r(s["half"])), Z_BASE) + RET["pad_clear"]
 
 
 def retain(part, half, outer):
     """The boot part (manifold) with its retention: the pad on the inside (round below the axis, straight up to the skin above
-    it, so no slot between pad and skin; cut to the outer skin, its bottom PAD_CLEAR over the plate), the press bore for the sleeve from the boss face to the head seat and the head well out through the skin."""
+    it, so no slot between pad and skin; cut to the outer skin, its bottom PAD_CLEAR over the plate), the press bore for the sleeve from the boss face to the head seat and the head well out through the skin;
+    on a part pressed from outside (RET press halves) the well is the press bore and the pad is open below it."""
     import manifold3d as M
     s = retention_sites()[half]
     d, x, z, R = s["dir"], s["x"], s["z"], RET
     q = retention_stack(s)
+    r = pad_r(half)
     y0, y1 = sorted((q["face"], q["face"] - d * 30.0))
-    up = _box([x - R["pad_r"], y0, z], [x + R["pad_r"], y1, z + 60.0])     # up to the skin above it: no slot over the pad
-    pad = ((_ycyl(x, z, q["face"], q["face"] - d * 30.0, R["pad_r"], 96) + up) ^ K.to_manifold(outer)).trim_by_plane([0.0, 0.0, 1.0], pad_floor(s))
+    up = _box([x - r, y0, z], [x + r, y1, z + 60.0])     # up to the skin above it: no slot over the pad
+    fl = pad_floor(s)
+    pad = ((_ycyl(x, z, q["face"], q["face"] - d * 30.0, r, 96) + up) ^ K.to_manifold(outer)).trim_by_plane([0.0, 0.0, 1.0], fl)
+    press = half in R["press"]["halves"]
+    if press:                            # square below the axis too (a round pad would thin to a knife beside the slot), open below the
+        rb = R["press"]["d"] / 2.0       # press bore from the head seat outward
+        ys = sorted((q["seat"], q["face"] - d * 30.0))
+        pad = (pad + (_box([x - r, y0, fl - 1.0], [x + r, y1, z]) ^ K.to_manifold(outer)).trim_by_plane([0.0, 0.0, 1.0], fl)) \
+            - _box([x - rb, ys[0], fl - 1.0], [x + rb, ys[1], z])
     m = part + pad
     m = m - _ycyl(x, z, q["face"] + d * 1.0, q["seat"], R["sleeve"]["od"] / 2.0, 64)
-    m = m - _ycyl(x, z, q["seat"], q["face"] - d * 40.0, R["well_d"] / 2.0, 64)
+    m = m - _ycyl(x, z, q["seat"], q["face"] - d * 40.0, (R["press"]["d"] if press else R["well_d"]) / 2.0, 96 if press else 64)
     assert m.status() == M.Error.NoError
     return m
 
@@ -1091,7 +1112,9 @@ def retention_report(outer=None):
         below = lambda y: round(float(d * (q["head_top"] - y)), 3)   # noqa: E731  > 0: the head's top under the skin there
         into = R["screw"]["length"] - R["sleeve"]["length"]
         fl = pad_floor(s)
-        disc = Point(x, z).buffer(R["pad_r"], 128).intersection(box(-1e3, fl, 1e3, 1e3))
+        r, wd = pad_r(half), (R["press"]["d"] if half in R["press"]["halves"] else R["well_d"])
+        disc = Point(x, z).buffer(r, 128).union(box(x - r, fl, x + r, z) if half in R["press"]["halves"] else Point(x, z)).intersection(
+            box(-1e3, fl, 1e3, 1e3))
         seat = disc.intersection(box(s["boss_lo"][0], s["boss_lo"][2], s["boss_hi"][0], s["boss_hi"][2])).difference(
             Point(x, z).buffer(R["sleeve"]["od"] / 2, 128))
         out[half] = dict(site=dict(x=x, z=z, face_y=s["face_y"], screw_dir_y=d, pilot_dia_mm=s["pilot_dia_mm"], pilot_depth_mm=s["pilot_depth_mm"]),
@@ -1099,15 +1122,16 @@ def retention_report(outer=None):
                          head_top_y=round(q["head_top"], 3), skin_y_on_axis=round(sk0, 3),
                          head_top_under_skin_on_axis_mm=below(sk0),
                          head_top_under_skin_over_head_rim_min_mm=min(below(skin(R["screw"]["head_d"] / 2, a)) for a in ang),
-                         head_top_under_skin_over_well_rim_min_mm=min(below(skin(R["well_d"] / 2, a)) for a in ang),
+                         head_top_under_skin_over_well_rim_min_mm=min(below(skin(wd / 2, a)) for a in ang),
+                         well_dia_mm=wd, pressed_from="outside (the head seat end)" if half in R["press"]["halves"] else "inside (the boss face end)",
                          well_depth_on_axis_mm=round(float(d * (q["seat"] - sk0)), 3),
                          screw_in_boss_mm=round(into, 3), engagement_mm=round(into - R["screw"]["thread_point"], 3),
                          reference_engagement_mm=round(2 * R["screw"]["shank_d"], 2),
                          tip_to_pilot_bottom_mm=round(s["pilot_depth_mm"] - into, 3),
-                         pad_radius_mm=R["pad_r"], pad_floor_z=round(fl, 3), pad_floor_over_plate_mm=R["pad_clear"],
-                         wall_round_sleeve_mm=round(R["pad_r"] - R["sleeve"]["od"] / 2, 3),
-                         wall_round_well_mm=round(R["pad_r"] - R["well_d"] / 2, 3),
-                         wall_under_well_mm=round(z - R["well_d"] / 2 - fl, 3),
+                         pad_radius_mm=r, pad_floor_z=round(fl, 3), pad_floor_over_plate_mm=R["pad_clear"],
+                         wall_round_sleeve_mm=round(r - R["sleeve"]["od"] / 2, 3),
+                         wall_round_well_mm=round(r - wd / 2, 3),
+                         wall_under_well_mm=round(z - wd / 2 - fl, 3),
                          pad_seat_on_boss_face_mm2=round(seat.area, 1),
                          boss_face_x_z=[s["boss_lo"][0], s["boss_hi"][0], s["boss_lo"][2], s["boss_hi"][2]])
     return out
@@ -1359,7 +1383,7 @@ def measure(st=None, mo=None, out=None, caps=None):
     def off_seats(P):
         keep = np.ones(len(P), bool)
         for s, fy in seats:
-            pad = (np.hypot(P[:, 0] - s["x"], P[:, 2] - s["z"]) < RET["pad_r"] + 1.0) | ((np.abs(P[:, 0] - s["x"]) < RET["pad_r"] + 1.0) & (P[:, 2] > s["z"]))
+            pad = (np.hypot(P[:, 0] - s["x"], P[:, 2] - s["z"]) < pad_r(s["half"]) + 1.0) | ((np.abs(P[:, 0] - s["x"]) < pad_r(s["half"]) + 1.0) & (P[:, 2] > s["z"]))
             keep &= ~((np.abs(P[:, 1] - fy) < 1.0) & pad)
         return keep
     stat = []
@@ -2138,7 +2162,7 @@ def build():
                 part = f"{side}_foot_boot_{half}"
                 if kind == "PA2x8":
                     extra = dict(bom_group=nm, role="fastener_proxy", color=[195, 204, 214, 255],
-                                 material=(f"PA2x8 self-tapping, ISO 7380-1 button head in the dia {R['well_d']:g} well of {part}, on the end of its "
+                                 material=(f"PA2x8 self-tapping, ISO 7380-1 button head in the dia {R['press']['d'] if half in R['press']['halves'] else R['well_d']:g} well of {part}, on the end of its "
                                            f"pressed {R['sleeve']['od']:g} / {R['sleeve']['id']:g} x {R['sleeve']['length']:g} sleeve, into the dia "
                                            f"1.7 x 6 pilot of the foot plate's boot boss (PA2 family envelope: head dia {R['screw']['head_d']:g} x "
                                            f"{R['screw']['head_h']:g}, shank dia {R['screw']['shank_d']:g}, {R['screw']['point']:g} mm point)"))

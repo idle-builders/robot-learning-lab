@@ -58,7 +58,8 @@ parts:
     0.5 mm toe-side of the opening''s back edge (y 22.93 / 23.23, 0.3 mm seam), with corner strips under 1.5 mm trimmed.
     Slides on from the toe along +y over the plate''s medial
     rail. Held by R_foot_boot_toe_PA2x8 at the toe tip on its pressed sleeve (R_foot_boot_toe_steel_sleeve) in a pad that
-    seats on the plate''s toe boss.'
+    seats on the plate''s toe boss. The sleeve is pressed from outside: the head sits in a dia 8.1 press bore through the toe
+    tip, room for the dia 8 press tip (its inside path meets the toe''s crown; T-2zsx4w).'
   section: Ankle / foot
 - match: L_foot_boot_toe
   kind: printed
