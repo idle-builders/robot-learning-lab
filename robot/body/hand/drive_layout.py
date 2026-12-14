@@ -134,7 +134,7 @@ DECK_Y = -17.0                           # the deck sleeves under the bars: the 
 DECK_X = {"thumb": THUMB_X - 1.0}         # the thumb's deck sleeve 1 mm in from its bar hole (at x 146 it left 0.08 mm to the palm
                                          # skin, at 144 its line ran 0.04 mm from the wrist block's front pad)
 LINE_HOLES = {k: (DECK_X.get(k, x), DECK_Y) for k, (x, _) in BAR_HOLES.items()}   # wrist deck sleeves (x, y)
-DECK_SLEEVE = (1.5, 1.05)                # 3.0 x 2.1 shop sleeve (M2 family) in the deck: the line bends on its steel rim
+DECK_SLEEVE = (1.75, 1.05)               # 3.5 x 2.1 set tube (M2, hardware-set.json) in the deck: the line bends on its steel rim
 
 # ---- the turns: two ISO 2338 3 m6 pins pressed into stage 4's front beam (3 mm: each carries up to 157 N, the two line runs at 90 deg)
 PIN_R = 1.5

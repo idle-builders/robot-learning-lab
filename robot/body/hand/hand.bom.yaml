@@ -23,7 +23,7 @@ study:
     not updated.'
   measurements: 'FEM (PAHT-CF, lowest p99 strength ratio): stage 4 1.42 at the 1.5 g recovery load with the fingers and thumb
     in the load (layer normal x; 1.60 with the palm-only load, the STS3032 layout 1.59 on that), the wrist block 10.4, whiffletree bar 2 1.42 and bar 1 4.67 at 111 N on the main line (the ST3215 torque limit 0.56
-    N m; rated 0.98, stall 2.94), the spool 8.26 (with its steel sleeve), the palm 63.8; phalanges 9.05 and up (fingertip jam 20 N). Printed per hand 34.9 g;
+    N m; rated 0.98, stall 2.94), the spool 8.29 (with its steel sleeve), the wrist piece 64.8 and the paw 44.6; phalanges 9.05 and up (fingertip jam 20 N). Printed per hand 34.8 g;
     stage 4 10.65 g and the wrist block 7.5 g (the STS3032 layout''s stage 4 18.45 g). Line taken up open to fist: 13.0 mm per finger,
     13.3 mm for the thumb; the spool turns 150.5 deg; the bars lift 13.1 mm and their top at fist stays 2.3 mm under pin B.'
   limitations: 'The ST3215''s case tap depth is published nowhere (the vendor CAD draws 1.4 / 2.8 mm). The case screws are M2x6 with
@@ -52,6 +52,7 @@ generators:
   - artifacts/robot/actuators/interfaces/sources/st3215-3d/ST3215.step
   - robot/actuators/interfaces/standard-parts.json
   - robot/body/hand/drive_layout.py
+  - robot/body/standard-hardware/hardware-set.json
   - robot/body/checks/data/materials.json
   outputs:
   - artifacts/robot/body/hand/records.json
@@ -118,7 +119,7 @@ parts:
     material: Bambu PAHT-CF
     up: -z
     up_source: 'Designer: the flat top (z 140.6: skin ring and deck around the pocket stage 4''s floor sits in) on the bed; the pocket floor (the wrist face, z 138.71) bridges 1.9 mm above it. Support under the M2 nut pads (owner M-gvmyp5: support is fine).'
-  notes: 'Skin from the forearm covers (0.3 under them) down to the split, the 5.5 mm wrist deck with the 4 wrist sleeves and the main line''s eyelet sleeve, a 1.4 mm lip that reaches 4.5 mm down inside the paw (tied to the skin by a 45 deg collar), and two M2 nut pads (45 deg gussets up into the skin).'
+  notes: 'Skin from the forearm covers (0.3 under them) down to the split, the 5.5 mm wrist deck with the 4 wrist sleeves (the screw heads in counterbores below) and the 3 line sleeves, a 1.4 mm lip that reaches 4.5 mm down inside the paw (tied to the skin by a 45 deg collar), and two M2 nut pads (45 deg gussets up into the skin).'
   section: Hand / wrist
   fem:
     _doc: 'The wrist piece carries the whole hand load (M-s8gt2p arm envelope, hand_envelope cases as stage 4): supported where its deck
@@ -152,7 +153,7 @@ parts:
     material: Bambu PAHT-CF
     up: -z
     up_source: 'Designer: the flat top (z 140.6: skin ring and deck around the pocket stage 4''s floor sits in) on the bed; the pocket floor (the wrist face, z 138.71) bridges 1.9 mm above it. Support under the M2 nut pads (owner M-gvmyp5: support is fine).'
-  notes: 'Skin from the forearm covers (0.3 under them) down to the split, the 5.5 mm wrist deck with the 4 wrist sleeves and the main line''s eyelet sleeve, a 1.4 mm lip that reaches 4.5 mm down inside the paw (tied to the skin by a 45 deg collar), and two M2 nut pads (45 deg gussets up into the skin).'
+  notes: 'Skin from the forearm covers (0.3 under them) down to the split, the 5.5 mm wrist deck with the 4 wrist sleeves (the screw heads in counterbores below) and the 3 line sleeves, a 1.4 mm lip that reaches 4.5 mm down inside the paw (tied to the skin by a 45 deg collar), and two M2 nut pads (45 deg gussets up into the skin).'
   section: Hand / wrist
   fem:
     _doc: 'The wrist piece carries the whole hand load (M-s8gt2p arm envelope, hand_envelope cases as stage 4): supported where its deck
@@ -199,7 +200,7 @@ parts:
     - material: Steel 304 sleeve
       where: {bore_collars: {of: R_palm_paw_steel_sleeves, r_extra_mm: 0.7, end_extra_mm: 0.25}}
     supports:
-      lip_and_screws: {contact: [R_palm_lower, R_hand_paw_M2x6_front, R_hand_paw_M2x6_back], gap_mm: 0.45}
+      lip_and_screws: {contact: [R_palm_lower, R_hand_paw_M2x8_front, R_hand_paw_M2x8_back], gap_mm: 0.45}
     load: {contact: [R_hand_pin_finger_front_mcp, R_hand_pin_finger_back_mcp, R_hand_pin_thumb_mcp], gap_mm: 0.12, rigid: true}
     load_cases:
       manip_1p5kg_reach:
@@ -232,7 +233,7 @@ parts:
     - material: Steel 304 sleeve
       where: {bore_collars: {of: L_palm_paw_steel_sleeves, r_extra_mm: 0.7, end_extra_mm: 0.25}}
     supports:
-      lip_and_screws: {contact: [L_palm_lower, L_hand_paw_M2x6_front, L_hand_paw_M2x6_back], gap_mm: 0.45}
+      lip_and_screws: {contact: [L_palm_lower, L_hand_paw_M2x8_front, L_hand_paw_M2x8_back], gap_mm: 0.45}
     load: {contact: [L_hand_pin_finger_front_mcp, L_hand_pin_finger_back_mcp, L_hand_pin_thumb_mcp], gap_mm: 0.12, rigid: true}
     load_cases:
       manip_1p5kg_reach:
@@ -716,44 +717,28 @@ parts:
   make_buy: context
   quantity: 2
   contains:
-  - line: sleeve:4.5x3.1x5.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 5.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
     quantity: 4
     make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 5.5
+    spec: {kind: sleeve, outer_dia_mm: 4.5, inner_dia_mm: 3.1, length_mm: 4}
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Shop size (M-stwfam). 4 wrist sleeves through the deck (the M3x10 wrist screw heads seat on their lower ends, stage4_y.PALM_HOLES)
-      and 1 eyelet for the main line (steel: the line cuts printed plastic). Pressed from the deck''s top face before stage 4 goes on.'
-  - line: sleeve:2.1x3.0x5.5
-    name: 304 steel sleeve 3.0 x 2.1 x 5.5 mm (M2)
+    notes: '4 wrist sleeves through the deck, flush with its top; the M3x10 wrist screw heads seat on their lower ends in 1.5 mm counterbores (stage4_y.PALM_HOLES). Pressed from the deck''s top face before stage 4 goes on.'
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
     quantity: 3
     make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3.0
-      inner_dia_mm: 2.1
-      length_mm: 5.5
-    supplier: eBay.de (listing 356750362408)
+    spec: {kind: sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 4}
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: The three line sleeves through the wrist deck (thumb, front finger, back finger), pressed from the deck's top face; each line bends on its lower rim from the palm cavity up into stage 4.
-  - line: sleeve:2.1x3.0x2.0
-    name: 304 steel sleeve 3.0 x 2.1 x 2.0 mm (M2)
+    notes: The three line sleeves in the wrist deck (thumb, front finger, back finger), pressed from the underside up against the shoulder of the 2.6 line bore above (flush with the underside); each line bends on its lower rim from the palm cavity up into stage 4.
+  - line: sleeve:3.5x2.1x2
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 2
     make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3.0
-      inner_dia_mm: 2.1
-      length_mm: 2.0
-    supplier: eBay.de (listing 356750362408)
+    spec: {kind: sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 2}
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: The two M2 nut pads' sleeves, from the pad face to the nut, pressed from the pad face before the nut goes in.
   section: Hand / wrist
@@ -764,43 +749,20 @@ parts:
   make_buy: context
   quantity: 2
   contains:
-  - line: sleeve:4.5x3.1x2.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
-    quantity: 2
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+    quantity: 3
     make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 2.5
+    spec: {kind: sleeve, outer_dia_mm: 4.5, inner_dia_mm: 3.1, length_mm: 2}
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'The two finger line exits: through the slot roof, flush with the paw''s top (pressed from the cavity) and up to 0.3 below the roof; the line bends over the steel rim, not printed plastic (hand.py line exits, report.json line exits).'
-  - line: sleeve:4.5x3.1x1.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 1.5
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: 'The thumb line exit, as the finger exits.'
-  - line: sleeve:2.1x3.0x1.5
-    name: 304 steel sleeve 3.0 x 2.1 x 1.5 mm (M2)
+    notes: 'The three line exits, flush with the paw''s top (pressed from the cavity): the thumb''s through its slot roof, the fingers'' 0.32 short of theirs in the open 4.5 bore; each line bends over the steel rim, not printed plastic (hand.py line exits, report.json line exits).'
+  - line: sleeve:3.5x2.1x2
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 2
     make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3.0
-      inner_dia_mm: 2.1
-      length_mm: 1.5
-    supplier: eBay.de (listing 356750362408)
+    spec: {kind: sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 2}
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: The two paw M2 screws' sleeves, under their heads in the paw skin bosses.
   section: Hand / wrist
@@ -898,26 +860,21 @@ parts:
   name: M3 x 10 ISO 7380-1
   make_buy: buy
   quantity: 2
-  spec: {kind: screw, thread: M3, family: M, length_mm: 10.0, standard: ISO 7380-1, head_dia_mm: 5.7, head_height_mm: 1.65, label: M3 x 10 ISO 7380-1}
+  spec: {kind: screw, thread: M3, family: M, standard: ISO 7380-1, length_mm: 10}
   supplier: unknown
   part_number: M3 x 10 ISO 7380-1
   notes: 'Standard part. Through the spool''s compression sleeve and the horn''s centre bore into the ST3215''s output shaft (in place of the horn''s own centre screw); the thread in the shaft is not documented (as at the hip yaw).'
   section: Hand / wrist
 - match: [R_hand_spool_steel_sleeves, L_hand_spool_steel_sleeves]
   kind: hardware
-  line: sleeve:4.5x3.1x3.5
-  name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
+  line: sleeve:4.5x3.1x3
+  name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
   make_buy: buy
   quantity: 2
-  spec:
-    kind: sleeve
-    standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-    outer_dia_mm: 4.5
-    inner_dia_mm: 3.1
-    length_mm: 3.5
+  spec: {kind: sleeve, outer_dia_mm: 4.5, inner_dia_mm: 3.1, length_mm: 3}
   supplier: eBay.de (listing 358802411763)
   part_number: unknown
-  notes: Seats between the horn face and the M3 centre screw head.
+  notes: Seats between the horn face and the M3 centre screw head, whose head sits 0.35 under the spool's lip face in its counterbore.
   section: Hand / wrist
 - match: [R_hand_case_M2x6_upper_lat_front, R_hand_case_M2x6_upper_lat_back, R_hand_case_M2x6_upper_med_front, R_hand_case_M2x6_upper_med_back,
     R_hand_case_M2x6_lower_med_front, R_hand_case_M2x6_lower_med_back, R_hand_case_M2x6_lower_lat_front, R_hand_case_M2x6_lower_lat_back,
@@ -928,31 +885,31 @@ parts:
   name: M2 x 6 ISO 7380-1
   make_buy: buy
   quantity: 16
-  spec: {kind: screw, thread: M2, family: M, length_mm: 6.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 6 ISO 7380-1}
+  spec: {kind: screw, thread: M2, family: M, standard: ISO 7380-1, length_mm: 6}
   supplier: unknown
   part_number: M2 x 6 ISO 7380-1
-  notes: 'Standard part. Into the ST3215''s plastic case through a 3.0 x 2.1 sleeve in stage 4''s tine (upper holes) or the wrist block''s leg (lower holes). The tips reach 3.25 mm into the case with a recessed head and 3.75 mm at the lateral legs with a surface head. The tap depth is unpublished. The SO-101 arm drives its M2x6 motor screws 3.54-3.69 mm into the same case (drive_layout.CASE_SCREW_L).'
+  notes: 'Standard part. Into the ST3215''s plastic case through a steel sleeve in stage 4''s tine (upper holes) or the wrist block''s leg (lower holes). The tips reach 3.25 mm into the case with a recessed head and 3.75 mm at the lateral legs with a surface head. The tap depth is unpublished. The SO-101 arm drives its M2x6 motor screws 3.54-3.69 mm into the same case (drive_layout.CASE_SCREW_L).'
   section: Hand / wrist
-- match: [R_hand_paw_M2x6_front, R_hand_paw_M2x6_back, L_hand_paw_M2x6_front, L_hand_paw_M2x6_back]
+- match: [R_hand_paw_M2x8_front, R_hand_paw_M2x8_back, L_hand_paw_M2x8_front, L_hand_paw_M2x8_back]
   kind: hardware
-  line: hw:M2-x-6-ISO-7380-1
-  name: M2 x 6 ISO 7380-1
+  line: hw:M2-x-8-ISO-7380-1
+  name: M2 x 8 ISO 7380-1
   make_buy: buy
   quantity: 4
-  spec: {kind: screw, thread: M2, family: M, length_mm: 6.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 6 ISO 7380-1}
+  spec: {kind: screw, thread: M2, family: M, standard: ISO 7380-1, length_mm: 8}
   supplier: unknown
-  part_number: M2 x 6 ISO 7380-1
-  notes: 'Standard part. Paw to wrist piece: through the paw skin boss and its 2.1 x 3.0 x 1.5 sleeve into an M2 nut in the lip pad.'
+  part_number: M2 x 8 ISO 7380-1
+  notes: 'Standard part. Paw to wrist piece: through the paw skin boss and its 3.5 x 2.1 x 2 sleeve and the lip pad''s 3.5 x 2.1 x 2 sleeve into an M2 nut in the pad; the tip ends 0.9 past the pad.'
   section: Hand / wrist
 - match: [R_hand_paw_M2_nut_front, R_hand_paw_M2_nut_back, L_hand_paw_M2_nut_front, L_hand_paw_M2_nut_back]
   kind: hardware
-  line: hw:M2-nut-ISO-4032
-  name: M2 nut ISO 4032
+  line: hw:M2-hex-nut-ISO-4032
+  name: M2 hex nut ISO 4032
   make_buy: buy
   quantity: 4
-  spec: {kind: nut, thread: M2, standard: ISO 4032, across_flats_mm: 4.0, thickness_mm: 1.6, label: M2 nut ISO 4032}
+  spec: {kind: nut, thread: M2, standard: ISO 4032}
   supplier: unknown
-  part_number: M2 ISO 4032
+  part_number: M2 hex nut ISO 4032
   notes: Paw joint - slide into the lip pad's slot from the lateral (+x right / -x left) side before the paw goes on.
   section: Hand / wrist
 - match: [R_hand_ST3215_case, L_hand_ST3215_case]
@@ -1036,7 +993,7 @@ assembly:
     notes: 'On the bench (owner 2026-12-09, M-95qqe6: the servo inline as forearm structure): press the wrist block''s sleeves; seat its
       four cover nuts in their hex pockets and the four wrist nuts in the floor slots through the open top. Set the servo''s bottom end
       into the block and drive the four lower M2 screws through the legs into the case. Swap the horn''s centre screw for the spool:
-      press the 3.5 mm sleeve into the hub, seat the dowels in the horn holes and drive the M3x10 through the sleeve. Tie the main line
+      press the 3 mm sleeve into the hub, seat the dowels in the horn holes and drive the M3x10 through the sleeve. Tie the main line
       through the lip hole and wind it on with the servo at its open
       end; tie the bars (bar pin through both) and the three digit lines on. Then slide the servo and block up between stage 4''s tines.'
   - id: right_arm:s030
@@ -1069,10 +1026,9 @@ assembly:
     direction: [0.0, 0.0, 1.0]
     after: [right_arm:h030c]
     status: designer
-    notes: 'Press the two M2 pad sleeves from the pad faces. Press the 4 wrist sleeves and the 3 line sleeves into the deck from its top face;
+    notes: 'Press the two M2 pad sleeves from the pad faces. Press the 4 wrist sleeves into the deck from its top face and the 3 line sleeves from its underside up to their shoulders;
       feed the three digit lines (hanging from the bars in front of the servo) through their deck sleeves, seat the wrist piece under
-      the wrist block and drive the 4 M3x10 wrist screws from below (the paw is not on yet: open from below). Use a 2.95 mm drift
-      with a pilot that fits the 2.1 mm bore for the three recessed line sleeves.'
+      the wrist block and drive the 4 M3x10 wrist screws from below (the paw is not on yet: open from below).'
   - id: right_arm:p031
     subassembly: right_arm
     part: [R_palm_paw, R_palm_paw_steel_sleeves]
@@ -1085,7 +1041,7 @@ assembly:
       paw up onto the lip.'
   - id: right_arm:s032
     subassembly: right_arm
-    screw: [R_hand_paw_M2x6_front, R_hand_paw_M2x6_back]
+    screw: [R_hand_paw_M2x8_front, R_hand_paw_M2x8_back]
     direction: screw axis
     after: [right_arm:p031]
     status: designer
@@ -1130,7 +1086,7 @@ assembly:
     notes: 'On the bench (owner 2026-12-09, M-95qqe6: the servo inline as forearm structure): press the wrist block''s sleeves; seat its
       four cover nuts in their hex pockets and the four wrist nuts in the floor slots through the open top. Set the servo''s bottom end
       into the block and drive the four lower M2 screws through the legs into the case. Swap the horn''s centre screw for the spool:
-      press the 3.5 mm sleeve into the hub, seat the dowels in the horn holes and drive the M3x10 through the sleeve. Tie the main line
+      press the 3 mm sleeve into the hub, seat the dowels in the horn holes and drive the M3x10 through the sleeve. Tie the main line
       through the lip hole and wind it on with the servo at its open
       end; tie the bars (bar pin through both) and the three digit lines on. Then slide the servo and block up between stage 4''s tines.'
   - id: left_arm:s030
@@ -1174,7 +1130,7 @@ assembly:
     notes: As right_arm:p031.
   - id: left_arm:s032
     subassembly: left_arm
-    screw: [L_hand_paw_M2x6_front, L_hand_paw_M2x6_back]
+    screw: [L_hand_paw_M2x8_front, L_hand_paw_M2x8_back]
     direction: screw axis
     after: [left_arm:p031]
     status: designer
