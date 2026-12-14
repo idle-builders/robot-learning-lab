@@ -149,3 +149,63 @@ mm2 beyond 70 deg against 4203 seeded +z). The front carrier's back was not flat
 held it 1.15 over the bed (a 91 mm bridge, 7996 mm2 beyond 70 deg). The chassis' rail, deck and top-block front faces came forward to the
 plate (`STAGE3_FRONT_Y` -12.4 -> -13.55, +1.2 cm3), the bosses end in the plate (joint sleeves 5.5 -> 4.0, screws M2 x 10 -> M2 x 8): a
 5201 mm2 flat back.
+
+## Rounds 5-8 (2026-12-13 .. 14, reports `torso-r5..r8`, `waist-r5..r8`)
+
+Bad-event counts (all checks, the section's scope, Hip's and Neck's parts in it included): torso 211 (r4) -> 183 -> 171 -> 124 -> 114,
+waist 26 (r4) -> 14 -> 14 -> 13 -> 15.
+
+Fixed in the core:
+
+- front carrier: the power supervisor's sleeves 0.02 off its PCB; the post notch feet rounded (bed corners); a notch at x -27 .. -19 from
+  z 363.9 (r 2.0) for the neck idler arm's low point (12.9 mm3 in the carrier's top left corner after Neck's round): 1.72 mm at standing.
+  Its FEM load holes search 1.5 mm (`gap_mm`): the supervisor board's vendor mesh is not closed, and at 1.0 its 4 holes were not loaded.
+- rear carrier: the plate under the IMU's low holes (their screws stood in air); IMU screws M2 x 6 into threaded steel sleeves
+  (`THREADED_M2`); their bores run through the plate (a blind bore left a 1.0 mm floor ring, walls under 2 lines, 25.8 mm2) with both
+  mouths rounded 0.5 (4 free sharp edges on the seat face, torso-r8).
+- chassis: cheek tops as half cones (bed corners); core post nut slots sideways, their 8 slot mouths declared (`nut_slot_mouth`: 4 rims
+  refused rounding at 0.4 and 0.25); the cap at 342.0 under the neck pitch mount; uniform cheek rounding; meshing healed.
+- chassis against Neck's cut (`neck_core.chassis_cutters`, its pitch mount's H-plate box x -41.8 .. 5.8, y 23.72 .. 27.0, z 342.0 ..
+  366.3): the left cheek's back face steps in to y 23.4 below z 366.3 (`CHEEK_BACK_LOW`) and its foot is rounded 0.25 (`CHEEK_FOOT_R`;
+  0.75 reached y 24.15 and left a sliver against the box, 8 sharp edges; a step at 22.9 dropped the cheek sleeve's press support to
+  89.2 %); the pad's foot is rounded 1.25 (`PAD_FOOT_R`, per edge through `_round_piece(radius_at=...)`: OCC carries a round along a
+  tangent chain, so an excluded edge cannot stay sharp; 1.5 refused): the 0.12 mm micro edge it left is gone.
+- cradle: the back strip 0.5 shorter (`FLOOR_BACK_Y` + 5.0; + 5.5 left 0.61 mm to the core back half, under the 0.8 clear band: now 1.08);
+  its ends square with their y edges rounded 1.0 (rounded in the (x, z) sketch, the strip's top curving down left a pinched sliver of the
+  floor's back face whose round rose 0.027 mm over the seat plane into the chassis: fit_class -0.019 in r7 and r8; the 0.4 round alone
+  leaves the bed face's corners square, 90.5 deg); the floor beside the rail legs cut flush at y 15.95 (`WEDGE_Y`: the yaw sweep's arc met
+  the leg cut in a 44 deg wedge 0.65 tall, thin features 0.375 mm in 2 layers once the strip moved the print's origin 0.5 mm); the yaw
+  sweep is cut in the floor's plan (with the wedge, so the 2D round takes their corners; as a 3D cut the floor's rounding refused).
+- cradle lugs' seat faces declared sharp (`edges.sharp_ok_boxes`, M-444xnf): one side edge's lowest 0.4 mm stands beside the chassis'
+  rounded bottom edge, over 0.3 off it, and read free.
+
+FEM (r7, r8): chassis (h 2.2), both carriers and the cradle (h 2.2 and 1.5): no findings. Cradle mesh convergence 2.2 -> 1.5 (r8):
+p99 +0.8 .. +1.6 %, peak +5.5 .. +27.7 % (a node), displacement +1.9 .. +3.3 %.
+
+## Round 9 (2026-12-14, reports `torso-r9`, `waist-r9`, commit 324e96591)
+
+Bad-event counts: torso 114 -> 109, waist 15 -> 10 (waist: the IMU heads 4 and 6 vendor parts without a STEP). The three core findings of r8 read 0: the rear carrier's free sharp edges (4, the
+IMU bores' far mouths), the cradle's seated fit into the chassis (-0.019) and the cradle's thin wedge beside the rail legs (waist
+small_features 2). Every core part (chassis, front carrier, rear carrier, cradle) has 0 bad events in every check except the rows below.
+
+FEM (`core-fem-small-r9`, `cradle-fem-h15-r9`, `chassis-fem-r9`): no findings. Cradle mesh convergence 2.2 -> 1.5 mm (219144 -> 371865
+nodes): p99 von Mises +0.8 .. +2.0 %, displacement +0.9 .. +3.3 %, the one-node peak +6.0 .. +17.4 % (worst case p99 2.99 MPa, 0.211 mm).
+
+What is left, by owner (OTHER: another section's file; TOOLING: the check reads the design wrong):
+
+| check | events | part / where | class | why |
+| --- | --- | --- | --- | --- |
+| edges | 1 | chassis x 5.8, 1.7 mm | OTHER (Neck) | the edge of Neck's H-plate box cut (`neck_core.chassis_cutters`) |
+| walls | 1 | chassis pad, 0.6 mm | OTHER (Neck) | the same cut thins the neck pad |
+| walls | 1 | pelvis_core_front, 0.499 gap | OTHER (Hip) | pelvis_form.py |
+| small_features | 2 | chassis x +-49.7, z 383.95, 0.64 mm | OTHER (Hip) | one-layer tops where Hip's pelvis form cuts the front-up mount's tilt |
+| bed | 37 | pelvis_core_front / back (34 corners, 2 centres of mass outside, 1 speck) | OTHER (Hip) | pelvis_form.py |
+| fem_setup | 4 | pelvis_core_front | OTHER (Hip) | its surface mesh does not fill in 300 s; setup in pelvis_form.bom.yaml |
+| press | 8 | chassis core-post sleeves 16-23 (74.4-82.2 % spacer support) | OTHER (Hip) | nut pocket open on one side: a spacer under the open side; the posts carry Hip's pelvis core |
+| press | 6 | chassis yaw rail / deck sleeves, tool obstruction | TOOLING | drawn in with an M2 screw, washer and nut (owner M-vcxfb4) |
+| screws | 8 | yaw case M2 x 10 / x 8, 1.4-1.78 mm engaged of 4.0 | TOOLING | vendor CAD draws the ST3215 tap 1.78 deep; no source gives the real depth |
+| gaps | 2 | sleeves 0.0 mm into their parts | TOOLING | press fit, exact OCC common volume 0 |
+| geometry | 3 + 21 | chassis load-path branches; parts without STEP | TOOLING | the neck pad ends where its load comes in; vendor meshes |
+| holes | 4 | boss walls 1.35-1.44 mm round sleeves; 57 horizontal holes | TOOLING | every horizontal hole takes a pressed sleeve |
+| overhang | 5 + 6 | rail tops 49.1 mm, front carrier frame 73.2 mm; floating ceilings | TOOLING | printed on support (owner M-gvmyp5) |
+| fastener_motion (waist) | 4 | IMU M2 x 6 heads | TOOLING | the IMU vendor mesh is read as the screws' own plate |

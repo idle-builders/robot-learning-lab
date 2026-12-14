@@ -63,16 +63,16 @@ parts:
     - centre_mm: [-51.24, 41.72, 338.0]
       radius_mm: 3.5
       why: 'nut_slot_mouth: as the R one, mirrored'
-  notes: 'By design (T-j4yf5h, report torso-r5): bed -z on the cheek tops, 119.5 mm2 in 2 islands, 8 corners under 100 deg, centre of mass
-    3.6 mm inside the contact hull (the only direction with a bed; print with a brim). Support: 6503 mm2 beyond 70 deg; bridges over 40 mm
-    of its own are the rail tops (the yaw cases'' seats, 49.1 mm, 10 % of the edge held), the others are the neck''s pockets and pad (z 342.4
-    / 357); 275 mm2 of support stands on the yaw cases'' seats and is cleaned off. Small features: 6 under 1 line, 8 under 2 lines, each the
-    first layer (0.13-0.64 mm wide) of a rounded end printed on support: core post ends (z 288.85, 266.35), cheek noses (z 382.75). Press:
-    the core-post sleeves 16-23 have 74.4-82.2 % spacer support (the exit lies in their nut pocket, open on one side), the cheek sleeves 7
-    / 15 86.1 %: a spacer under the open side. The 8 mm press tool meets the chassis on both sides of the 6 yaw rail / deck sleeves (rail
-    75.7 mm3 from below, 1656 from above; deck 28-48 mm3 from above): they are drawn in with an M2 screw and washer. 57 of 60 horizontal
-    hardware holes cross the layers (up -z): every one takes a pressed sleeve. Load path z 274..365: one dead-end branch, the neck pad (x
-    -10.5 .. 35, ends at z 357.0), where the neck''s load comes in.'
+  notes: 'By design (T-j4yf5h, report torso-r9): bed -z on the cheek tops, 137.3 mm2 in 2 islands, 0 corners under 100 deg, centre of mass
+    5.1 mm inside the contact hull (the only direction with a bed; print with a brim). Support: 6552 mm2 beyond 70 deg; bridges over 40 mm
+    of its own are the rail tops (the yaw cases'' seats, 49.1 mm, 10 % of the edge held), the others are the neck''s pockets and pad (z 342
+    / 357); 275 mm2 of support stands on the yaw cases'' seats and is cleaned off. Small features: 2 under 2 lines (0.64 mm one-layer tops
+    at x +-49.7, z 383.95, where Hip''s pelvis form cuts the front-up mount''s tilt). Press: the core-post sleeves 16-23 have 74.4-82.2 %
+    spacer support (the exit lies in their nut pocket, open on one side): a spacer under the open side. The 8 mm press tool meets the
+    chassis on both sides of the 6 yaw rail / deck sleeves: they are drawn in with an M2 screw, washer and nut (owner M-vcxfb4). 57 of 60
+    horizontal hardware holes cross the layers (up -z): every one takes a pressed sleeve. Load path z 274..365: 3 severed branches, the
+    thinnest slab 218.8 mm2 (the neck pad, where the neck''s load comes in). The free sharp edge at x 5.8 (1.7 mm) and the 0.6 mm pad wall
+    lie on Neck''s cut (neck_core.chassis_cutters).'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -194,7 +194,7 @@ parts:
       length_mm: 6
     supplier: 'eBay.de (shop_sleeves.json, confirmed)'
     part_number: unknown
-    notes: 'hip yaw case, horn face: 2 per side in the rail, M2 x 10 from below (T-j4yf5h); OD 3.0 (spine_chassis.py YAW_SLEEVE): a 3.5 left 1.19 mm to the case ridge''s channel'
+    notes: 'hip yaw case, horn face: 2 per side in the rail, M2 x 10 from below (T-j4yf5h); OD 3.0 (spine_chassis.py YAW_SLEEVE): a 3.5 left 1.19 mm to the case ridge''s channel; the press tool meets the chassis on both sides, so it is drawn in with an M2 screw, washer and nut (owner M-vcxfb4)'
   - line: sleeve:3.0x2.1x5.5
     name: 304 steel compression sleeve 3.0 x 2.1 x 5.5 mm (outer x inner x length)
     quantity: 4
@@ -207,7 +207,7 @@ parts:
       length_mm: 5.5
     supplier: 'eBay.de (shop_sleeves.json, confirmed)'
     part_number: unknown
-    notes: 'hip yaw case, top face: 2 per side in the deck, M2 x 8 from above (T-j4yf5h); OD 3.0 (YAW_SLEEVE): a 3.5 left 1.23 mm to the inner dorsal cell''s pocket'
+    notes: 'hip yaw case, top face: 2 per side in the deck, M2 x 8 from above (T-j4yf5h); OD 3.0 (YAW_SLEEVE): a 3.5 left 1.23 mm to the inner dorsal cell''s pocket; drawn in with an M2 screw, washer and nut (owner M-vcxfb4)'
   - line: sleeve:3.5x2.1x4
     name: 304 steel compression sleeve 3.5 x 2.1 x 4 mm (outer x inner x length)
     quantity: 8
@@ -259,9 +259,9 @@ parts:
   name: combined__stage3_front_power_electronics_carrier
   make_buy: make
   quantity: 1
-  notes: 'By design (T-j4yf5h, report torso-r5): bed -y on the plate''s flat back, 5201 mm2 in 1 island, 2 corners under 100 deg, centre
-    of mass 41.6 mm inside. The frame (y -31.7 .. -28.7) is parallel to the plate and 15.15 mm over the bed: a 73.2 mm flat ceiling (2684
-    mm2, 17 % of its edge held) printed on support, 2914 mm2 beyond 70 deg, 1758 mm2 of support standing on the part (56 %). Every
+  notes: 'By design (T-j4yf5h, report torso-r9): bed -y on the plate''s flat back, 5152 mm2 in 1 island, 0 corners under 100 deg, centre
+    of mass 41.5 mm inside. The frame (y -31.7 .. -28.7) is parallel to the plate and 15.15 mm over the bed: a 73.2 mm flat ceiling (2684
+    mm2, 17 % of its edge held) printed on support, 2914 mm2 beyond 70 deg, 1760 mm2 of support standing on the part (56 %). Every
     direction has it (up_source); this one keeps the joint seat flat.'
   process:
     printer: Bambu X2D
@@ -374,8 +374,8 @@ parts:
   name: combined__stage4_rear_imu_adc_carrier
   make_buy: make
   quantity: 1
-  notes: 'By design (T-j4yf5h, report torso-r5): IMU PA2 screws 0 / 1 engage 3.93 mm of the 4.0 mm reference (2 x major diameter): the
-    4.0 mm plate is their whole grip.'
+  notes: 'T-j4yf5h, reports torso-r9 / waist-r9: the IMU''s 4 M2 x 6 screws go into threaded steel sleeves (THREADED_M2) in bores
+    through the 4.0 mm plate, both bore mouths rounded 0.5; 0 bad events on this part in every check.'
   process:
     printer: Bambu X2D
     up: -y

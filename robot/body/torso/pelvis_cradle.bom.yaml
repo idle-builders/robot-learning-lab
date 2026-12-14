@@ -51,16 +51,17 @@ parts:
       why: 'seat_face: the 4 stage-2 lugs'' seat faces on the chassis'' flat back (y 39.5, screwed; owner M-444xnf: faces against a mate
         keep their sharp edges). Their side edges'' lowest 0.4 mm stand beside the chassis'' rounded bottom edge, over 0.3 off it, so the
         edges check''s mating_face reads one of them free (x -5.48, waist-r7)'
-  notes: 'By design (T-j4yf5h, report waist-r5): bed -y on the floor''s back strip, 148 mm2 in 1 island, 4 corners under 100 deg, centre of
-    mass 0.21 mm inside the contact hull at 25.5 mm height: print with a brim (the other three directions have less bed or the centre of
-    mass outside, up_source).'
+  notes: 'By design (T-j4yf5h, report waist-r9): bed -y on the floor''s back strip (x +-41, square box with its end edges along y
+    rounded 1.0), 162 mm2 in 1 island, 0 corners under 100 deg, centre of mass 0.21 mm inside the contact hull at 25.1 mm height: print
+    with a brim (the other three directions have less bed or the centre of mass outside, up_source). waist-r9 reads 0 bad events on this
+    part in every check.'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
     layer_normal_axes:
     - y
     up: -y
-    up_source: 'designer 2026-12-13 (T-j4yf5h): the floor''s back strip (y 45) on the bed, the lid up. Four directions with run.py --process up=...
+    up_source: 'designer 2026-12-13 (T-j4yf5h): the floor''s back strip (y 44.5) on the bed, the lid up. Four directions with run.py --process up=...
       (bed, overhang, small_features, walls; labels updir-cradle-*): -y bed 148 mm2 in 1 island, centre of mass 0.2 mm inside the contact hull
       (a brim), 445 mm2 beyond 70 deg, no bridge over 40 mm, no thin feature; +y 25 mm2, 530 mm2, a 50 mm bridge, centre of mass outside;
       +z (seeded) 16 mm2 in 2 islands, 4203 mm2 (the floor''s underside over the lid), a 61 mm bridge, 2 one-layer features; -z 76 mm2,
@@ -159,11 +160,10 @@ parts:
         - 420.0
         - 360.0
     convergence:
-      result: 'CANNOT RUN on the roll-flip body: the part has no native STEP in that manifest (mesh only, artifacts/robot/body/ape-proportions/parts/...npz,
-        bounds z 208.95..275.5); the pelvis cradle there is the motor-refit cradle (STEP 77a8d767, bounds z 194.5..275.5) with the hip sweep volumes
-        subtracted by manifold booleans in robot/body/ape-proportions/hips.py, which writes a mesh only. No script regenerates a STEP, and the
-        motor-refit STEP is a different (14.5 mm longer) part, so its proof does not carry over. Setup left as is; not re-proven; fem_setup reports
-        setups_not_checked 1.'
+      result: 'Converged (T-j4yf5h, reports core-fem-small-r9 at h 2.2 mm and cradle-fem-h15-r9 at h 1.5 mm, CONVERGENCE.json beside
+        the fine report; 219144 -> 371865 nodes): p99 von Mises changes +0.8..+2.0 % and max displacement +0.9..+3.3 % over the four
+        cases (worst: combined stall p99 2.93 -> 2.99 MPa, 0.211 mm); the single-node peak changes +6..+17 % (24.4 MPa fine), as a one-node
+        maximum does on refinement; the margin reads p99. Runs on the native STEP of the core manifest.'
   section: Waist / pelvis
 # Configured values of this builder (robot/body/bom/bom_config.py); the single source.
 config:
