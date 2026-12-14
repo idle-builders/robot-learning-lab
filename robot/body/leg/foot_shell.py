@@ -43,9 +43,9 @@ Kit pattern (docs/design/design-kit.md section 2):
             an elastica in plan between the parts' need, the toe part's slide line over the plate rail, candidate 2's
             outline and today's foot outline (see HEEL_*); the sole follows the footprint. measure also writes the physics
             contact mesh (the sole + the boot below 15 mm above the ground, filled): R_foot_contact_c<N>.stl.
-  sole      TPU 95A, bottom at GROUND (z -2, today's ground plane), top at Z_BASE (the monocoque bottom), outline = the
-            boot's footprint; top-open pockets for the three FSR 402 stacks at today's sites (foot-contact-coupon.json stack:
-            head 19.4, neck 14, tail 10 x 22, floors at the actuator and tail bottoms).
+  sole      TPU 95A, bottom at GROUND (z -2, today's ground plane) with the clipped, chamfered contact face, bevelled out to
+            the boot's footprint at Z_BASE (the monocoque bottom); top-open pockets for the three FSR 402 stacks at today's
+            sites (foot-contact-coupon.json stack: head 19.4, neck 14, tail 10 x 22, floors at the actuator and tail bottoms).
 
   .venv/bin/python -B robot/body/bom/make.py foot-shell                                                         # build (the chain step)
   python3 infra/tools/memguard.py --timeout-s 1800 -- .venv/bin/python -B robot/body/leg/foot_shell.py design   # stations + caps + opening, printed
@@ -155,6 +155,7 @@ SOLE_EDGE = 0.8                  # sole bottom edge chamfer (mm)
 # the sole's medial (inboard) edge at today's line (R_sensor_pocket_pad_v19 / plate x min): physics on candidate 1 (its
 # contact face 3.7 mm further inboard) had the swing foot land on the other sole in all four turns in place, 55-150 mm2,
 # 12 of 16 worlds fell in the clockwise 30 deg/s turn (coordinator 2026-12-09). The extra width stays outboard, toe, heel.
+# This clips the outline before the ground chamfer; the medial bevel opens out from the clip to the boot's footprint.
 SOLE_MEDIAL_X = PLATE["x"][0]
 SOLE_MEDIAL_R = 6.0              # rounding of the clipped outline's two corners (mm)
 # the boot's medial face is held by the plate's inboard rail (x 17.6, up to z 13.8 over y -26..16) + GAP + WALL: x 14.0 at
@@ -1136,8 +1137,8 @@ def site_geometry():
 
 
 def sole_outline(st=None, caps=None):
-    """The sole's outline: the boot's footprint, its medial (inboard, -x) side clipped at SOLE_MEDIAL_X with the two
-    corners rounded SOLE_MEDIAL_R."""
+    """The sole outline before the ground chamfer: the boot's footprint clipped on its medial (inboard, -x) side at
+    SOLE_MEDIAL_X, with the two clipped corners rounded SOLE_MEDIAL_R."""
     from shapely.geometry import box
     from shapely.geometry.polygon import orient
     fp = footprint(st, caps).intersection(box(SOLE_MEDIAL_X, -500.0, 500.0, 500.0))
@@ -1146,8 +1147,8 @@ def sole_outline(st=None, caps=None):
 
 
 def sole(st=None, caps=None, pockets=True):
-    """TPU sole (manifold): the footprint from GROUND to Z_BASE, bottom edge chamfered SOLE_EDGE, less the three top-open
-    FSR pockets."""
+    """TPU sole (manifold): the contact outline (sole_outline) from GROUND to Z_BASE, bottom edge chamfered SOLE_EDGE, its
+    medial side bevelled out to the boot's footprint at Z_BASE (_sole_bevel), less the three top-open FSR pockets."""
     import manifold3d as M
     from shapely.geometry.polygon import orient
     fp = sole_outline(st, caps)
@@ -1159,9 +1160,41 @@ def sole(st=None, caps=None, pockets=True):
     b = M.Manifold.extrude(M.CrossSection([fp.exterior.coords[:-1]]), 0.01).translate([0, 0, GROUND + SOLE_EDGE])
     ch = M.Manifold.batch_hull([a, b]) if _convex(fp) else _chamfer_band(fp, inset)
     s = body_ + ch
+    bev = _sole_bevel(fp, footprint(st, caps))
+    if bev is not None:
+        s = s + bev
     for site in (site_geometry().values() if pockets else ()):
         s = s - pocket(site)
     return s
+
+
+def _sole_bevel(fp, top, dy=1.0):
+    """The sole's medial bevel (manifold): the boot rim lands on the sole all round (owner 2026-12-13: the boot's medial wall
+    stood up to 4.3 mm past the clipped sole, open into the boot from below). The boot's footprint `top` at Z_BASE is lofted
+    down to the contact outline fp at GROUND + SOLE_EDGE, so the ground face stays the clipped one; built strip by strip in
+    y (the hull of each 1 mm strip's two sections), which keeps the footprint's concave bends. None where they agree."""
+    import manifold3d as M
+    from shapely.geometry import box
+    from shapely.geometry.polygon import orient
+    xe = SOLE_MEDIAL_X + SOLE_MEDIAL_R + 4.0    # the strips' lateral cut: past the clip and its roundings
+    diff = top.difference(fp).intersection(box(-500.0, -500.0, xe, 500.0))
+    if diff.area < 1.0:
+        return None
+    x0, y0, x1, y1 = diff.bounds
+    z0 = GROUND + SOLE_EDGE
+
+    def slab(poly, z):
+        g = orient(max(getattr(poly, "geoms", [poly]), key=lambda q: q.area), 1.0)
+        return M.Manifold.extrude(M.CrossSection([np.asarray(g.exterior.coords)[:-1]]), 0.01).translate([0, 0, z])
+    out = []
+    ys = np.arange(y0 - dy, y1 + dy + 1e-9, dy)
+    for a, b in zip(ys[:-1], ys[1:]):
+        bx = box(-500.0, a, xe, b)
+        lo, hi = fp.intersection(bx), top.intersection(bx)
+        if lo.area < 1e-3 or hi.area < 1e-3:
+            continue
+        out.append(M.Manifold.batch_hull([slab(lo, z0), slab(hi, Z_BASE - 0.01)]))
+    return M.Manifold.batch_boolean(out, M.OpType.Add) if out else None
 
 
 def _convex(p):

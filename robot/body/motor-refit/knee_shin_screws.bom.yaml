@@ -5,6 +5,8 @@
 # 2026-12-08: the shin frame screwed to both flanges of the knee ST3025 output wheel, as the ankle coupler is to the ankle
 # wheel (ankle_coupler_screws.py): the motor refit had dropped the r1 knee horn screws.
 # 2026-12-09 (owner, candidate D): a channel for the horn hub through the horn-side ring, the horn hole in its path left empty.
+# 2026-12-13 (T-ca72v4): the shin cheeks screwed to the ankle-pitch ST3025 case (no screw held it since the motor refit); the stale
+# r1 B13R14 cheek screws and their two 3.6 sleeves removed.
 schema: cove50-body-definition/1
 definition: knee-shin-screws
 owner: (set by the owning session)
@@ -39,17 +41,29 @@ parts:
   - part: R_shin_combined
     how: pressed
   contains: &shin_sleeves
-  - line: sleeve:3.6x2.2x4.75
-    name: 304 steel compression sleeve 3.6 x 2.2 x 4.75 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x8
+    name: 304 steel compression sleeve 3.5 x 2.1 x 8 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.6
-      inner_dia_mm: 2.2
-      length_mm: 4.75
-    supplier: unknown
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 8.0
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+  - line: sleeve:3.5x2.1x6.5
+    name: 304 steel compression sleeve 3.5 x 2.1 x 6.5 mm (outer x inner x length)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 6.5
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
   - line: sleeve:4.5x3.1x2.5
     name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
@@ -77,7 +91,9 @@ parts:
     part_number: unknown
   notes: 'Knee: 3 x 2.5 under the horn-flange screws (none at the horn hole in the hub channel) and 4 x 2 on the idler flange (3 under the idler screws, 1 under the knee
     cap''s sleeve at ST3025.idler-z.2), pressed into the frame from the head side, each ending on the flange face (the cap''s ends
-    0.2 mm short of it, where it always stood). The 2 x 3.6 sleeves are the ankle case PA2 screws'' (motor refit, unchanged).'
+    0.2 mm short of it, where it always stood). Ankle-pitch case: 2 x 8 in the lateral cheek and 2 x 6.5 in the medial cheek under the
+    case M2 screws, pressed from the head side, each ending flush on the cheek''s inner face (0.15 mm off the case face, the case''s
+    slide-in clearance). The r1 cheek''s two 3.6 x 2.2 x 4.75 sleeves left with their stale B13R14 screws (2026-12-13).'
   generator: knee-shin-screws
   section: Knee
 - match: L_shin_combined_steel_sleeves
@@ -128,6 +144,58 @@ parts:
     part number; supplier: no repo source (unknown).'
   generator: knee-shin-screws
   section: Knee
+- match:
+  - R_ankle_case_lateral_M2x12_0
+  - R_ankle_case_lateral_M2x12_1
+  - L_ankle_case_lateral_M2x12_0
+  - L_ankle_case_lateral_M2x12_1
+  kind: hardware
+  line: hw:M2-x-12-ISO-7380-1
+  name: M2 x 12 ISO 7380-1
+  make_buy: buy
+  quantity: 4
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    length_mm: 12.0
+    standard: ISO 7380-1
+    head_dia_mm: 3.8
+    head_height_mm: 1.3
+    label: M2 x 12 ISO 7380-1
+  supplier: unknown
+  part_number: M2 x 12 ISO 7380-1
+  notes: 'The shin frame''s lateral cheek on the ankle-pitch ST3025 case: 2 per leg through the cheek''s 8 mm shop sleeves into the case''s
+    tapped M2 holes (right ST3025.case+z.3, +z.4; left the mirrored sites; index = the hole''s place in ANKLE_GROUPS lateral). Standard
+    part: the designation is the part number; supplier: no repo source (unknown).'
+  generator: knee-shin-screws
+  section: Knee
+- match:
+  - R_ankle_case_medial_M2x10_0
+  - R_ankle_case_medial_M2x10_1
+  - L_ankle_case_medial_M2x10_0
+  - L_ankle_case_medial_M2x10_1
+  kind: hardware
+  line: hw:M2-x-10-ISO-7380-1
+  name: M2 x 10 ISO 7380-1
+  make_buy: buy
+  quantity: 4
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    length_mm: 10.0
+    standard: ISO 7380-1
+    head_dia_mm: 3.8
+    head_height_mm: 1.3
+    label: M2 x 10 ISO 7380-1
+  supplier: unknown
+  part_number: M2 x 10 ISO 7380-1
+  notes: 'The shin frame''s medial cheek on the ankle-pitch ST3025 case: 2 per leg through the cheek''s 6.5 mm shop sleeves into the case''s
+    tapped M2 holes (right ST3025.case-z.1, -z.3; left the mirrored sites; index = the hole''s place in ANKLE_GROUPS medial). Standard
+    part: the designation is the part number; supplier: no repo source (unknown).'
+  generator: knee-shin-screws
+  section: Knee
 assembly:
   steps:
   - id: right_leg:knee-horn-M3x6
@@ -176,13 +244,56 @@ assembly:
     - left_leg:knee-horn-M3x6
     status: designer
     derived: mirror of right_leg:knee-idler-M3x6
+  - id: right_leg:ankle-case-lateral-M2
+    subassembly: right_leg
+    screw:
+    - R_ankle_case_lateral_M2x12_0
+    - R_ankle_case_lateral_M2x12_1
+    direction: screw axis
+    after:
+    - right_leg:p027
+    status: designer
+    derived: the 2 lateral screws through the shin frame's outer cheek into the ankle-pitch case's +z face, driven from outside (+x) once
+      the case has slid in between the cheeks (p027) and before the shin covers
+  - id: right_leg:ankle-case-medial-M2
+    subassembly: right_leg
+    screw:
+    - R_ankle_case_medial_M2x10_0
+    - R_ankle_case_medial_M2x10_1
+    direction: screw axis
+    after:
+    - right_leg:ankle-case-lateral-M2
+    status: designer
+    derived: the 2 medial screws through the inner cheek into the case's -z face, driven from the inside of the leg (-x) before the shin back
+      cover (p030)
+  - id: left_leg:ankle-case-lateral-M2
+    subassembly: left_leg
+    screw:
+    - L_ankle_case_lateral_M2x12_0
+    - L_ankle_case_lateral_M2x12_1
+    direction: screw axis
+    after:
+    - left_leg:p027
+    status: designer
+    derived: mirror of right_leg:ankle-case-lateral-M2 (driven from -x, the outside of the left leg)
+  - id: left_leg:ankle-case-medial-M2
+    subassembly: left_leg
+    screw:
+    - L_ankle_case_medial_M2x10_0
+    - L_ankle_case_medial_M2x10_1
+    direction: screw axis
+    after:
+    - left_leg:ankle-case-lateral-M2
+    status: designer
+    derived: mirror of right_leg:ankle-case-medial-M2
 compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
 - id: knee-shin-screws
   into: roll-flip
   call: robot/body/motor-refit/knee_shin_screws.py:add_parts
   takes: manifest
   needs: [knee-shin-screws]
-  notes: the edited shin frames + sleeves and the knee wheel screws (shin frame to both flanges of the knee ST3025 output)
+  notes: the edited shin frames + sleeves, the knee wheel screws (shin frame to both flanges of the knee ST3025 output) and the ankle-pitch
+    case screws; the stale r1 cheek screws (STALE_SCREWS) leave the manifest here
 config:
   # robot/body/motor-refit/knee_shin_screws.py module constants
   PART:
@@ -240,6 +351,31 @@ config:
   HUB_CHANNEL_CLEAR:
     value: 0.1
     doc: 'hub channel radius = measured hub radius + this (owner 2026-12-09, candidate D: channel through the horn-side ring, the horn hole in its path left empty)'
+  ANKLE_CASE:
+    value: ankle_pitch_ST3025_case
+    doc: the registered servo case the frame's two cheeks carry (motor refit pads on both case faces)
+  ANKLE_GROUPS:
+    value:
+      lateral: [ST3025.case+z.3, ST3025.case+z.4]
+      medial: [ST3025.case-z.1, ST3025.case-z.3]
+    doc: 'the case holes the cheeks screw into, per cheek, in screw-index order (right leg; the left takes the mirrored sites): the holes the
+      cheek covers with sound material (a 3.5 sleeve ring 100 % in the cheek) and clear of the shin back cover''s PA2x8 pilots (y 12,
+      z 74.5 / 81 on both cheeks; owner-approved cover). Left out: case+z.5, -z.2, -z.4 (within 1.1 mm of a cover pilot), +z.1 / +z.2 (on
+      the cheek''s chamfered top corners, 68-74 % of a sleeve ring in material), +z.6 / +z.7 (below the cheeks)'
+  ANKLE_SLEEVE_OD:
+    value: 3.5
+    doc: shop sleeve outer diameter for M2 (shop_sleeves.py DEFAULT_OD; 3.5 x 2.1)
+  ANKLE_SLOT_PAST:
+    value: 1.0
+    doc: 'a head pocket that would end within SLOT_WITHIN of an edge of the cheek runs on as a slot this far past that edge (the frame''s
+      front wall stands 2 mm beyond the lateral and medial cheeks'' front edges)'
+  STALE_SCREWS:
+    value: '[RL]_B13R14_raised_B11_(inner|outer)_PA2x6_proposal_\d+'
+    doc: 'the r1 C047 ankle-pitch cheek screws (8 per leg, proposal_2 / _3 copies of the _0 site), carried through the motor refit after
+      it removed their case: the ST3025 has no hole under any of them; add_parts drops them from the composed manifest'
+  STALE_SLEEVE_OD:
+    value: 3.6
+    doc: outer diameter of the r1 cheek sleeves under those screws (2 per leg, inner cheek at z 93.75); dropped from the sleeve set
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
     doc: Material (robot/body/checks/data/materials.json entry) of the sleeves this builder writes when the part's entry names none.

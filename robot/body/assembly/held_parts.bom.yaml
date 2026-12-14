@@ -166,17 +166,7 @@ assembly:
     derived: 'hip order (lead 2026-11-20, roll-flip designer): the STS3250 roll servo with its horn, shaft and idler as one unit rises into the
       Stage 5 U from below (+z): the arms'' inner faces are RF5_RUN_FIT 0.2 mm clear of the horn / idler faces per side (running fit), the
       screws close it; the case''s rear stub (r 3.0, proud of the rear arm face) runs up a 0.6 mm insertion slot in the rear arm (2026-11-22)'
-defects:
-- id: old-study-torso-power
-  kind: no_scripted_step
-  parts:
-  - Main_H1_2mm_front_spacer
-  - Main_H2_2mm_front_spacer
-  state: STEP in artifacts/cove50-power-integration/internal-r33-20261025/installed-torso-r8|r9 (not a pinned input). Code at commit b46960e7b
-    / ebc1c3118 (robot/power-integration/cad/internal-r33-20261025, private history), not in the tree.
-  fix: 'Spacers: one parametric extrusion each (small). (The chest indicator relief is scripted since 2026-11-29: pelvis_form.py
-    pelvis-core, CORE_ACCENT.)'
-  effort: small
+defects: []
 compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
 - id: held-parts
   into: roll-flip

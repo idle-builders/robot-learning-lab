@@ -812,7 +812,7 @@ assembly:
       max_deflection_mm: 2.0
       reason: 'owner 2026-12-07: the top strip of the outboard side wall (x 69.5-72, z 190-200) bends out past the outboard corner of Stage 5''s arm over the last 4-4.5 mm (1.9 mm measured), then springs back; seated 1.3 mm clear'
     after:
-    - right_leg:s026
+    - right_leg:p025
     status: designer
     derived: 'hip order (lead 2026-11-20, roll-flip designer): thigh shells last: the back half with its pressed boss sleeves along -y onto the
       rear posts'
@@ -879,7 +879,7 @@ assembly:
       max_deflection_mm: 2.0
       reason: 'owner 2026-12-07: the top strip of the outboard side wall (x 69.5-72, z 190-200) bends out past the outboard corner of Stage 5''s arm over the last 4-4.5 mm (1.9 mm measured), then springs back; seated 1.3 mm clear'
     after:
-    - left_leg:s026
+    - left_leg:p025
     status: seeded
     derived: 'mirror of right_leg p19 (R_ <-> L_, x negated): hip order (lead 2026-11-20, roll-flip designer): thigh shells last: the back half
       with its pressed boss sleeves along -y onto the rear posts'
@@ -957,7 +957,7 @@ config:
   GAP:
     value: 1.5
     unit: mm
-    doc: 'Design clearance of the skin''s inner wall from the parts it covers (COVERED), at every 1-mm station between the edges; the skin was fitted to hold covered parts + GAP + WALL (fit-surface).'
+    doc: 'Static fit allowance used by fit-surface for COVERED parts. The station fit adds GAP + WALL at each 1 mm station between the edges. The built skin follows the leg master and its local reliefs.'
   WALL:
     value: 2.1
     unit: mm
@@ -1046,9 +1046,9 @@ config:
     unit: flag
     doc: 'Owner 2026-12-04 ("we can still close at the knee, both sides of the knee"): the knee edge is one smooth periodic spline (TOP_EDGE_KNOTS, slope TOP_SLOPE_MAX, curvature TOP_EDGE_CURV) as low as the shin covers (COVER_GAP) and the other lower-leg parts (CLEAR) swept over KNEE_RANGE allow; the sides come down over the knee joint.'
   S4_RELIEF:
-    value: {clear: 0.6, z: [166.0, 184.0]}
+    value: {clear: 0.6, z: [150.0, 184.0]}
     unit: 'mm clearance, mm (z band)'
-    doc: 'Designer 2026-12-05: with the leg master''s skin the inner wall met the Stage 4 bracket''s inboard corners at z 176 (0.06 mm3, 0.41 mm offset): the clearance is radial in the fit, the wall normal is not, and the approved inboard top leaves no room to grow the skin there. The shell is relieved by the bracket grown by this clearance in this band, round the post bosses kept (BOSS_R + 1); the wall thins locally, the outer skin is unchanged.'
+    doc: 'Designer 2026-12-05: with the leg master''s skin the inner wall met the Stage 4 bracket''s inboard corners at z 176 (0.06 mm3, 0.41 mm offset): the clearance is radial in the fit, the wall normal is not, and the approved inboard top leaves no room to grow the skin there. The shell is relieved by the bracket grown by this clearance in this band, round the post bosses kept (BOSS_R + 1); the wall thins locally, the outer skin is unchanged. 2026-12-13 (knee slim): the band runs down from z 166 to 150, over the bracket''s inboard-back lug at x 30, y 27, z 151-157. The medial half-width reduction tapers from 0.79 to 0.10 mm over those heights. Before relief, the lug extended 0.13 mm into the wall.'
   KNEE_SEAM:
     value: true
     unit: flag

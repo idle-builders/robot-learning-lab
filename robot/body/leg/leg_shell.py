@@ -7,14 +7,14 @@ arm's elbow: sectors and a disc about the knee axis), the front / back split and
 
 The master is design_kit.shell.Sweep (docs/design/design-kit.md section 2): planar superellipse sections, horizontal (tilt
 0), centres on a vertical spine, every column one natural cubic spline over the chord length (C2). U = +x (a_out outboard,
-a_in inboard), V = -y (b_front front, b_back back).
+a_in inboard), V = -y (b_front front, b_back back). The built surface adds a C2 medial offset to the a_in spline.
 
   rim, S top     the approved hip top (owner 2026-12-04, round 3: "the top is fine like this now"): x 40 .. 72, y -22 .. 35.2,
                  exponent 8 (straight walls); fixed
   thigh .. ankle fitted (least section area + smoothness + rounder exponents, every requirement point inside with its need)
   bottom         open just above the ankle (as the arm above the hand)
 
-  .venv/bin/python -B robot/body/leg/leg_shell.py fit       # fit the free stations, print the STATIONS literal
+  .venv/bin/python -B robot/body/leg/leg_shell.py fit       # fit the base stations before the medial offset
   .venv/bin/python -B robot/body/leg/leg_shell.py form OUT.png   # render the master surface on the leg
 Measurements only; nothing accepts or rejects.
 """
@@ -35,7 +35,7 @@ from design_kit import shell as K  # noqa: E402
 
 MANIFEST = ROOT / "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json"   # the body it is fitted on (read)
 WALL = 2.1            # as the thigh shell (5 lines of 0.42)
-GAP = 1.5             # static: inner face to the parts of its own link
+GAP = 1.5             # optional static allowance used for the original station fit
 RUN_CLEAR = 1.5       # moving pairs
 KNEE = np.array([52.0, 4.0, 123.0])     # knee axis point (manifest R_knee origin; axis along x)
 ANKLE_Z = 61.0
@@ -74,8 +74,41 @@ KNEE_SEAM = dict(phi_sf=83.5, phi_tf=90.0, phi_sb=-39.0, R_d=20.0, R_s=21.5)
 FIT = dict(smooth=400.0, n_pref=2.6, n_weight=0.5, w_min=8.0, w_max=45.0, n_min=2.05, n_max=8.0)
 
 
-def sweep(st=None):
-    return K.Sweep(st or STATIONS, tilt_axis=(0.0, 0.0, 1.0), up=(0.0, 0.0, 1.0), u_ref=(1.0, 0.0, 0.0), cap=None, wall=WALL)
+# Medial slim at the knee (owner 2026-12-13: "make the knee slimmer on the medial side"): the inboard half-width a_in is
+# MEDIAL_SLIM depth less over z_full, fading to nothing at z_fade with quintic smoothsteps (C2, as the spline). It is a
+# term on the a_in column, not a station change: the natural spline is global, and new knot values rippled 0.3-1.0 mm
+# outward over the calf (z 55-90) and 0.4 mm over the thigh (z 165-170). Outside z_fade the surface is the stations' own;
+# a_out (the lateral wall) is never touched. The lower fade is zero at z 95 and takes 0.54 mm off a_in at z 100, within
+# the shin frame's tight medial band (z 90-100). The 32 mm upper fade keeps the medial outline rising (a 14 mm fade, to
+# z 150, gave a 1.2 mm outward wobble at z 145). At the roll-flip lug's z 151-157, the cut in a_in tapers from 0.79 to
+# 0.10 mm. The thigh shell's S4_RELIEF band (thigh_shell.bom.yaml) clears the lug.
+MEDIAL_SLIM = dict(depth=3.5, z_fade=(95.0, 162.0), z_full=(112.0, 130.0))
+
+
+def medial_slim(z):
+    """mm taken off a_in at heights z (MEDIAL_SLIM)."""
+    z = np.asarray(z, float)
+    (f0, f1), (u0, u1) = MEDIAL_SLIM["z_fade"], MEDIAL_SLIM["z_full"]
+    q = lambda s: (lambda c: c ** 3 * (10.0 - 15.0 * c + 6.0 * c * c))(np.clip(s, 0.0, 1.0))  # noqa: E731
+    return MEDIAL_SLIM["depth"] * np.minimum(q((z - f0) / (u0 - f0)), q((f1 - z) / (f1 - u1)))
+
+
+class LegSweep(K.Sweep):
+    """The leg master: design_kit.shell.Sweep with the medial slim on the a_in column."""
+
+    def with_stations(self, stations):
+        return LegSweep(stations, tilt_axis=self.tilt_axis, up=self.up, u_ref=self.u_ref, cap=self.cap, wall=self.wall)
+
+    def frames(self, t):
+        C, U, V, N, prm = super().frames(t)
+        prm = prm.copy()
+        prm[:, 1] -= medial_slim(C[:, 2])
+        return C, U, V, N, prm
+
+
+def sweep(st=None, *, slim=True):
+    sweep_type = LegSweep if slim else K.Sweep
+    return sweep_type(st or STATIONS, tilt_axis=(0.0, 0.0, 1.0), up=(0.0, 0.0, 1.0), u_ref=(1.0, 0.0, 0.0), cap=None, wall=WALL)
 
 
 def rim_z(deg):
@@ -264,13 +297,13 @@ def requirements(body):
 
 def fit(verbose=True):
     body = F.Body(json.loads(MANIFEST.read_text()))
-    S = sweep()
+    S = sweep(slim=False)  # The spline fitter optimizes the base station columns.
 
     def bounds(i, c):
         return (FIT["n_min"], FIT["n_max"]) if c == 4 else (FIT["w_min"], FIT["w_max"])
     V, r, m = S.fit(requirements(body), bounds, fixed=FIXED, smooth=FIT["smooth"], n_pref=FIT["n_pref"], n_weight=FIT["n_weight"])
     if verbose:
-        print(f"fit: {r.message}; worst margin {m.min():.3f} mm over {len(m)} points")
+        print(f"base station fit: {r.message}; worst margin {m.min():.3f} mm over {len(m)} points before the medial offset")
         print(S.stations_text(V))
     return V
 

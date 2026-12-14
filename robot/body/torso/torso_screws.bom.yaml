@@ -15,12 +15,20 @@ generators:
   - robot/body/torso/torso_screws.py
   - build
   inputs:
+  - robot/body/torso/spine_chassis.py
+  - robot/body/torso/torso_carriers.py
+  - robot/body/torso/common.py
+  - robot/body/design_kit
   - artifacts/robot/body/torso/combined
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
-  - artifacts/cove50-strength/complete-fdm-body-20261106/parts/combined__stage1_center_torso_spine_chassis_steel_sleeves.step
-  - artifacts/cove50-strength/fdm-body-motor-refit/parts/combined__stage1_center_torso_spine_chassis.step
   - robot/body/neck-head/neck_anchor.json
   - artifacts/robot/body/hip-shell/hip-section/core/mounts.json
+  - artifacts/cove50-sensor-integration/v17/parts/foot_ADC_6494.stl
+  - artifacts/cove50-sensor-integration/v17/parts/body_IMU_4517.step
+  - artifacts/cove50-sensor-integration/v17/parts/foot_ADC_6494.step
+  - artifacts/robot/body/motor-refit/parts/Honeycomb_Cell_01_Upper_Dorsal_L2_top_insulator.npz
+  - artifacts/robot/body/motor-refit/parts/Honeycomb_Cell_02_Upper_Dorsal_L1_top_insulator.npz
+  - artifacts/robot/body/motor-refit/parts/Honeycomb_Cell_04_Upper_Dorsal_R1_top_insulator.npz
+  - artifacts/robot/body/motor-refit/parts/Honeycomb_Cell_05_Upper_Dorsal_R2_top_insulator.npz
   outputs:
   - artifacts/robot/body/torso/torso-screws/records.json
   - artifacts/robot/body/torso/torso-screws/parts
@@ -32,10 +40,13 @@ generators:
     Stage 1 also carries the neck anchor pad (2 brass M3 heat-set inserts in the stage-1 sleeve part, the 2 old anchor sleeves dropped;
     robot/body/neck-head/neck_anchor.json). Since 2026-11-29 (T-zqs8fr) Stage 1 also carries the 8 posts of the pelvis core's mount
     (sites from the pelvis-core generator's mounts.json; post, nut pocket, sleeve and screw bores) and the wider hip yaw bores
-    (CHASSIS_YAW_BORE).
+    (CHASSIS_YAW_BORE). Since 2026-12-13 (T-j4yf5h) it rebuilds the chassis, both carriers and their hardware on the design kit
+    (spine_chassis.py, torso_carriers.py) and moves the outer dorsal cells 01 / 02 / 04 / 05 with their fins and top insulators and the IMU
+    / ADC boards 1.5 mm back (spine_chassis.DORSAL_BACK, owner 2026-12-13, the hip yaw cases stood 0.25 off the cells pockets).
   after:
   - shell-pass
   - pelvis-core
+  - motor-refit
 parts:
 - match: combined__stage1_center_torso_spine_chassis
   kind: printed
@@ -43,18 +54,39 @@ parts:
   name: combined__stage1_center_torso_spine_chassis
   make_buy: make
   quantity: 1
+  edges:
+    sharp_ok_regions:
+    - centre_mm: [51.24, 41.72, 338.0]
+      radius_mm: 3.5
+      why: 'nut_slot_mouth: the back-up core post''s M3 nut slot where it breaks through the post wall (cut last with the pocket, the nut
+        slides in here; its 4 rims refused rounding at 0.4 and 0.25, T-j4yf5h 2026-12-13)'
+    - centre_mm: [-51.24, 41.72, 338.0]
+      radius_mm: 3.5
+      why: 'nut_slot_mouth: as the R one, mirrored'
+  notes: 'By design (T-j4yf5h, report torso-r9): bed -z on the cheek tops, 137.3 mm2 in 2 islands, 0 corners under 100 deg, centre of mass
+    5.1 mm inside the contact hull (the only direction with a bed; print with a brim). Support: 6552 mm2 beyond 70 deg; bridges over 40 mm
+    of its own are the rail tops (the yaw cases'' seats, 49.1 mm, 10 % of the edge held), the others are the neck''s pockets and pad (z 342
+    / 357); 275 mm2 of support stands on the yaw cases'' seats and is cleaned off. Small features: 2 under 2 lines (0.64 mm one-layer tops
+    at x +-49.7, z 383.95, where Hip''s pelvis form cuts the front-up mount''s tilt). Press: the core-post sleeves 16-23 have 74.4-82.2 %
+    spacer support (the exit lies in their nut pocket, open on one side): a spacer under the open side. The 8 mm press tool meets the
+    chassis on both sides of the 6 yaw rail / deck sleeves: they are drawn in with an M2 screw, washer and nut (owner M-vcxfb4). 57 of 60
+    horizontal hardware holes cross the layers (up -z): every one takes a pressed sleeve. Load path z 274..365: 3 severed branches, the
+    thinnest slab 218.8 mm2 (the neck pad, where the neck''s load comes in). The free sharp edge at x 5.8 (1.7 mm) and the 0.6 mm pad wall
+    lie on Neck''s cut (neck_core.chassis_cutters).'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
     layer_normal_axes:
-    - y
+    - z
     up: -z
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''XY Vertical Honeycomb Magazine & Actuator Cheeks Upright on Build Plat''; chosen by bed contact,
-      then least overhang (bed mm2, overhang>45deg mm2) {''+z'': (99.1, 4589.0), ''-z'': (140.7, 4471.1)}; the text writes +z, the estimate differs'
-    seeded_keys:
-    - up
+    up_source: 'designer 2026-12-13 (T-j4yf5h): the cheek tops (z 388.9) on the bed, the bottom plane (the cradle''s seat) the print''s top,
+      the core posts'' nut slots open sideways. Four directions with run.py --process up=... (labels updir-chassis-*): -z bed 119.5 mm2 in 2
+      islands, centre of mass 3.3 mm inside the contact hull, 6367 mm2 beyond 70 deg (264 on mating faces), widest bridge 69 mm (the neck cap
+      pocket); +z 0.8 mm2 on two core post tips, centre of mass 46 mm outside, 6422 mm2 (871 on mating faces), a 181 mm bridge; +y / -y no bed
+      contact, 5991 / 10282 mm2 (501 / 4454 on mating faces). Every direction needs support: the part is a tube with saddles, cheeks and posts
+      on three sides.'
   loadpath_slices:
     axis: z
     range_mm:
@@ -150,68 +182,58 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.3x2.1x3.6
-    name: 304 steel compression sleeve 3.3 x 2.1 x 3.6 mm (outer x inner x length)
-    quantity: 16
+  - line: sleeve:3.0x2.1x6
+    name: 304 steel compression sleeve 3.0 x 2.1 x 6 mm (outer x inner x length)
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.3
+      outer_dia_mm: 3.0
       inner_dia_mm: 2.1
-      length_mm: 3.6
-    supplier: unknown
+      length_mm: 6
+    supplier: 'eBay.de (shop_sleeves.json, confirmed)'
     part_number: unknown
-  - line: sleeve:3.3x2.1x3.8
-    name: 304 steel compression sleeve 3.3 x 2.1 x 3.8 mm (outer x inner x length)
-    quantity: 6
+    notes: 'hip yaw case, horn face: 2 per side in the rail, M2 x 10 from below (T-j4yf5h); OD 3.0 (spine_chassis.py YAW_SLEEVE): a 3.5 left 1.19 mm to the case ridge''s channel; the press tool meets the chassis on both sides, so it is drawn in with an M2 screw, washer and nut (owner M-vcxfb4)'
+  - line: sleeve:3.0x2.1x5.5
+    name: 304 steel compression sleeve 3.0 x 2.1 x 5.5 mm (outer x inner x length)
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.3
+      outer_dia_mm: 3.0
       inner_dia_mm: 2.1
-      length_mm: 3.8
-    supplier: unknown
+      length_mm: 5.5
+    supplier: 'eBay.de (shop_sleeves.json, confirmed)'
     part_number: unknown
-  - line: sleeve:4.1x3.2x2
-    name: 304 steel compression sleeve 4.1 x 3.2 x 2 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.1
-      inner_dia_mm: 3.2
-      length_mm: 2.0
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:4.7x3.2x3.6
-    name: 304 steel compression sleeve 4.7 x 3.2 x 3.6 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.7
-      inner_dia_mm: 3.2
-      length_mm: 3.6
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:4.5x3.2x2
-    name: 304 steel compression sleeve 4.5 x 3.2 x 2 mm (outer x inner x length)
+    notes: 'hip yaw case, top face: 2 per side in the deck, M2 x 8 from above (T-j4yf5h); OD 3.0 (YAW_SLEEVE): a 3.5 left 1.23 mm to the inner dorsal cell''s pocket; drawn in with an M2 screw, washer and nut (owner M-vcxfb4)'
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel compression sleeve 3.5 x 2.1 x 4 mm (outer x inner x length)
     quantity: 8
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 2.0
-    supplier: unknown
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 4
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
-    notes: 'pressed into the wall of each pelvis core post between its face and the nut (T-zqs8fr): the clamp is head -> the half''s
-      sleeve -> this one -> nut, steel only'
+    notes: 'shoulder pitch cheeks: 4 per side for the clocked pitch PA2 screws (T-j4yf5h)'
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel compression sleeve 4.5 x 3.1 x 2 mm (outer x inner x length)
+    quantity: 8
+    make_buy: buy
+    spec:
+      kind: sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 2
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'pressed into the wall of each pelvis core post between its face and the nut (T-zqs8fr): the clamp is head -> the half''s sleeve -> this one -> nut, steel only'
   - line: insert:M3x4-brass-heat-set
     name: Brass knurled heat-set insert M3 x 4 mm (hole 4.0)
     quantity: 4
@@ -229,10 +251,7 @@ parts:
       T-jxshhv: 2 for the XM335 root cradle before; robot/body/neck-head/neck_anchor.json; the same part as the head root joint''s inserts). Pressed into the bare chassis from the pad''s rear face, flush with it; a 3.4 mm tip bore runs 2.0 mm on behind each.
       ASSUMPTION as for the head root inserts: no supplier data in the repo; 4.0 mm hole from the common makers'' tables, knurl OD 4.6 entered;
       the STEP models each insert as a tube of the 4.0 mm hole with the M3 minor diameter as bore.'
-  notes: 'The 2 M3 sleeves 4.7 x 3.2 x 3.6 at the old neck anchor sites (x -29 / -21, y 27.5, z 347.5) stood in air behind the chassis and are
-    dropped by torso_screws.py (T-jxshhv); so are the 4 M2 sleeves 3.3 x 2.1 x 3.6 of the XM335 neck root''s right-cheek mounts (x 11.5,
-    T-v7bxz9: no part screws into them since the XM335 neck left; two stood 1.05 mm inside the yaw ST3215, neck_anchor.json
-    legacy_chassis_sleeves_xyz_mm). The 4 neck anchor heat-set inserts are in this part.'
+  notes: 'Shop sizes (robot/body/checks/data/shop_sleeves.json, M-stwfam) since the chassis was rebuilt (spine_chassis.py, T-j4yf5h; the 3.3 x 2.1 M2 sleeves of the legacy chassis are no shop size). The 4 neck anchor heat-set inserts are in this part.'
   section: Torso
 - match: combined__stage3_front_power_electronics_carrier
   kind: printed
@@ -240,18 +259,66 @@ parts:
   name: combined__stage3_front_power_electronics_carrier
   make_buy: make
   quantity: 1
+  notes: 'By design (T-j4yf5h, report torso-r9): bed -y on the plate''s flat back, 5152 mm2 in 1 island, 0 corners under 100 deg, centre
+    of mass 41.5 mm inside. The frame (y -31.7 .. -28.7) is parallel to the plate and 15.15 mm over the bed: a 73.2 mm flat ceiling (2684
+    mm2, 17 % of its edge held) printed on support, 2914 mm2 beyond 70 deg, 1760 mm2 of support standing on the part (56 %). Every
+    direction has it (up_source); this one keeps the joint seat flat.'
   process:
     printer: Bambu X2D
     up: -y
     material: Bambu PAHT-CF
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''XZ Ventral Dual-Deck Power Frame Flat on Build Plate (layer normal -Y,''; chosen by bed contact,
-      then least overhang (bed mm2, overhang>45deg mm2) {''+y'': (31.0, 5684.1), ''-y'': (118.1, 5597.1)}; material from manifest text ''Bambu
-      PAHT-CF / PA12-CF (1.24 g/cm3) or PETG-CF (1.27 g/cm3)'''
-    seeded_keys:
-    - up
-    - material
+    layer_normal_axes:
+    - y
+    material_source: 'as the spine chassis it bolts to (PAHT-CF: stiff and heat-tolerant next to the power boards); PETG-CF the alternative'
+    up_source: 'designer 2026-12-13 (T-j4yf5h): the plate''s back on the bed, flat since its joint bosses end in it and the chassis'' front faces
+      came forward to the plate (spine_chassis.STAGE3_FRONT_Y -12.4 -> -13.55). Four directions with run.py --process up=... before that change
+      (labels updir-front-*): -y bed 203 mm2 on the bosses'' ends only, the plate 1.15 over the bed (7996 mm2 beyond 70 deg, a 91 mm bridge);
+      +y 131 mm2, 8046 mm2, 8 floating ceilings; +z 75 mm2 standing on its edge, centre of mass outside the contact; -z no bed contact. Flat
+      back: 5201 mm2 of bed (the STEP''s plane at y -13.55).'
+  fem:
+    _doc: 'Front power carrier (stage 3, rebuilt T-j4yf5h). Supports: its 4 joint sleeves on the chassis (M2 into the threaded sleeves of
+      the yaw rails and the top blocks, x +-20); load: the sleeve stacks of the power supervisor (4) and the precharge board (2). Magnitudes
+      are assumptions (no board mass is recorded; both boards weigh tens of grams, so their inertia is small): plugging and unplugging the
+      battery and power connectors on the boards, 30 N along y both ways, 20 N sideways (x), and the boards plus wiring as 0.1 kg at 6 g
+      down (a fall). Force as a wrench at the load patch centroid. Load holes gap_mm 1.5: the supervisor board''s vendor mesh is not
+      closed (45028 bodies), so no screw reads as joining it and the setup takes the sleeves'' bores within gap_mm of it, measured from their
+      axis ends, which stand in the PCB''s holes 1.1 to 1.6 mm from its surface (at 1.0 none of the 4, torso-r4 to r7).'
+    mesh_h_mm: 1.6
+    origin_mm: load_centroid
+    materials:
+    - Bambu PAHT-CF
+    bonded:
+    - part: combined__stage3_front_power_electronics_carrier_steel_sleeves
+      material: Steel 304 sleeve
+    supports:
+      chassis_joints:
+        holes:
+          of: combined__stage3_front_power_electronics_carrier_steel_sleeves
+          mate:
+          - combined__stage1_center_torso_spine_chassis
+          gap_mm: 1.0
+          r_max_mm: 5.0
+          rim_mm: 2.0
+    load:
+      holes:
+        of: combined__stage3_front_power_electronics_carrier_steel_sleeves
+        mate:
+        - Power_supervisor_source_board
+        - Main_precharge_source_board
+        gap_mm: 1.5
+        r_max_mm: 5.0
+        rim_mm: 2.0
+    load_cases:
+      connector_push_30N:
+        wrench_N_Nmm: [0.0, 30.0, 0.0, 0.0, 0.0, 0.0]
+      connector_pull_30N:
+        wrench_N_Nmm: [0.0, -30.0, 0.0, 0.0, 0.0, 0.0]
+      connector_side_20N:
+        wrench_N_Nmm: [20.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      fall_6g_boards:
+        wrench_N_Nmm: [0.0, 0.0, -5.9, 0.0, 0.0, 0.0]
   section: Torso
 - match: combined__stage3_front_power_electronics_carrier_steel_sleeves
   kind: hardware
@@ -260,42 +327,46 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.3x2.1x9.2
-    name: 304 steel compression sleeve 3.3 x 2.1 x 9.2 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x7
+    name: 304 steel compression sleeve 3.5 x 2.1 x 7 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.3
+      outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 9.2
-    supplier: unknown
+      length_mm: 7
+    supplier: 'eBay.de (shop_sleeves.json, confirmed)'
     part_number: unknown
-  - line: sleeve:3.4x2.2x4.95
-    name: 304 steel compression sleeve 3.4 x 2.2 x 4.95 mm (outer x inner x length)
+    notes: 'power supervisor: its sleeve stack PCB rear .. rear washer (y -20.55 .. -13.55)'
+  - line: sleeve:3.5x2.1x5
+    name: 304 steel compression sleeve 3.5 x 2.1 x 5 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.4
-      inner_dia_mm: 2.2
-      length_mm: 4.95
-    supplier: unknown
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 5
+    supplier: 'eBay.de (shop_sleeves.json, confirmed)'
     part_number: unknown
-  - line: sleeve:3.4x2.2x6.95
-    name: 304 steel compression sleeve 3.4 x 2.2 x 6.95 mm (outer x inner x length)
+    notes: 'main precharge: its stack y -33.7 .. -28.7'
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel compression sleeve 3.5 x 2.1 x 4 mm (outer x inner x length)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.4
-      inner_dia_mm: 2.2
-      length_mm: 6.95
-    supplier: unknown
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 4
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
+    notes: 'the carrier joints to the chassis (M2 x 8 into threaded sleeves), flush with the plate''s back (the bed)'
+  notes: 'Rebuilt with the carrier (torso_carriers.py front_carrier, T-j4yf5h); shop sizes.'
   section: Torso
 - match: combined__stage4_rear_imu_adc_carrier
   kind: printed
@@ -303,18 +374,55 @@ parts:
   name: combined__stage4_rear_imu_adc_carrier
   make_buy: make
   quantity: 1
+  notes: 'T-j4yf5h, reports torso-r9 / waist-r9: the IMU''s 4 M2 x 6 screws go into threaded steel sleeves (THREADED_M2) in bores
+    through the 4.0 mm plate, both bore mouths rounded 0.5; 0 bad events on this part in every check.'
   process:
     printer: Bambu X2D
     up: -y
     material: Bambu PAHT-CF
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''XZ Dorsal IMU/ADC Sensor Plate Flat on Build Plate (layer normal +Y, 3''; chosen by bed contact,
-      then least overhang (bed mm2, overhang>45deg mm2) {''+y'': (682.1, 1929.4), ''-y'': (2611.5, 0.0)}; the text writes +y, the estimate differs;
-      material from manifest text ''Bambu PAHT-CF / PA12-CF (1.24 g/cm3) or PETG-CF (1.27 g/cm3)'''
-    seeded_keys:
-    - up
-    - material
+    layer_normal_axes:
+    - y
+    material_source: 'as the spine chassis it bolts to (PAHT-CF); PETG-CF the alternative'
+    up_source: 'designer 2026-12-13 (T-j4yf5h): the boards'' face on the bed (flat under the boards, the joint bores'' mouths rounded there).
+      Four directions with run.py --process up=... (labels updir-rear-*): -y bed 2676 mm2 in 1 island, 0 mm2 beyond 70 deg; +y 2714 mm2, 0
+      mm2; +z 119 mm2 in 3 islands, 12 corners; -z 122 mm2, 4 corners.'
+  fem:
+    _doc: 'Rear IMU / ADC carrier (stage 4, rebuilt T-j4yf5h). Supports: its 6 joint sleeves on the chassis'' back face (M2 into threaded
+      sleeves); load: the IMU and ADC boards lying on its back face (contact), screwed with PA2 into its pilots. Magnitudes are assumptions
+      (the boards weigh a few grams): plugging and unplugging their JST connectors, 15 N along y both ways, 10 N sideways (x), and boards
+      plus wiring as 0.05 kg at 6 g down (a fall).'
+    mesh_h_mm: 1.2
+    origin_mm: load_centroid
+    materials:
+    - Bambu PAHT-CF
+    bonded:
+    - part: combined__stage4_rear_imu_adc_carrier_steel_sleeves
+      material: Steel 304 sleeve
+    supports:
+      chassis_joints:
+        holes:
+          of: combined__stage4_rear_imu_adc_carrier_steel_sleeves
+          mate:
+          - combined__stage1_center_torso_spine_chassis
+          gap_mm: 1.0
+          r_max_mm: 5.0
+          rim_mm: 2.0
+    load:
+      contact:
+      - body_IMU_4517
+      - foot_ADC_6494
+      gap_mm: 0.3
+    load_cases:
+      connector_push_15N:
+        wrench_N_Nmm: [0.0, -15.0, 0.0, 0.0, 0.0, 0.0]
+      connector_pull_15N:
+        wrench_N_Nmm: [0.0, 15.0, 0.0, 0.0, 0.0, 0.0]
+      connector_side_10N:
+        wrench_N_Nmm: [10.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      fall_6g_boards:
+        wrench_N_Nmm: [0.0, 0.0, -2.9, 0.0, 0.0, 0.0]
   section: Torso
 - match: combined__stage4_rear_imu_adc_carrier_steel_sleeves
   kind: hardware
@@ -323,131 +431,129 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.9x2.6x6.6
-    name: 304 steel compression sleeve 3.9 x 2.6 x 6.6 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel compression sleeve 3.5 x 2.1 x 4 mm (outer x inner x length)
     quantity: 6
     make_buy: buy
     spec:
       kind: sleeve
       standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.9
-      inner_dia_mm: 2.6
-      length_mm: 6.6
-    supplier: unknown
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 4
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
+    notes: 'the carrier joints to the chassis (M2 x 8 into threaded sleeves)'
+  notes: 'Rebuilt with the carrier (torso_carriers.py rear_carrier, T-j4yf5h); shop sizes.'
   section: Torso
 - match:
+  - stage1_iface_threaded_sleeve_stage2_0_M2
+  - stage1_iface_threaded_sleeve_stage2_1_M2
   - stage1_iface_threaded_sleeve_stage2_2_M2
   - stage1_iface_threaded_sleeve_stage2_3_M2
-  - stage1_iface_threaded_sleeve_stage2_4_M2
-  - stage1_iface_threaded_sleeve_stage2_5_M2
+  - stage1_iface_threaded_sleeve_stage3_0_M2
+  - stage1_iface_threaded_sleeve_stage3_1_M2
+  - stage1_iface_threaded_sleeve_stage3_2_M2
+  - stage1_iface_threaded_sleeve_stage3_3_M2
+  - stage1_iface_threaded_sleeve_stage4_0_M2
+  - stage1_iface_threaded_sleeve_stage4_1_M2
+  - stage1_iface_threaded_sleeve_stage4_2_M2
+  - stage1_iface_threaded_sleeve_stage4_3_M2
+  - stage1_iface_threaded_sleeve_stage4_4_M2
+  - stage1_iface_threaded_sleeve_stage4_5_M2
+  - stage4_imu_threaded_sleeve_0_M2
+  - stage4_imu_threaded_sleeve_1_M2
+  - stage4_imu_threaded_sleeve_2_M2
+  - stage4_imu_threaded_sleeve_3_M2
   kind: hardware
-  line: hw:threaded-sleeve-M2-3.3x2.8
-  name: Threaded steel sleeve M2, 3.3 OD x 2.8 mm (press-fit)
+  line: hw:threaded-sleeve-M2-3.5x3.0
+  name: Threaded steel sleeve M2, 3.5 OD x 3.0 mm (press-fit)
   make_buy: buy
-  quantity: 4
+  quantity: 18
   spec:
     kind: threaded_sleeve
     thread: M2
-    outer_dia_mm: 3.3
-    length_mm: 2.8
+    outer_dia_mm: 3.5
+    length_mm: 3.0
   supplier: unknown
   part_number: unknown
-  notes: 'Internally threaded 304 steel sleeve pressed into the stage-1 chassis in place of the clearance sleeve at a stage interface (owner 2026-11-22,
-    T-bv7bwe); same outer diameter and length as the sleeve it replaces. Generated by robot/body/torso/torso_screws.py. Supplier, part number
-    and price not found yet; a stock press-fit threaded bushing of this outer diameter may not exist (thin wall), so it may have to be made or
-    sourced as a custom part. supplier / part number: no source in the repo (unknown).'
+  notes: 'Internally threaded 304 steel sleeve pressed into the chassis at each stage joint (owner 2026-11-22, T-bv7bwe): 4 for the cradle, 4 for the
+    front power carrier, 6 for the rear IMU / ADC carrier (T-j4yf5h); 4 in the rear carrier for the IMU board''s screws (T-j4yf5h
+    2026-12-13: a PA2 x 6 through the 1.57 mm board engaged 3.93 of the plastic''s 4.0, and a longer screw meets the cell''s fin 0.35 behind the
+    tip). Supplier, part number and price not found yet: a stock press-fit threaded
+    bushing of this outer diameter may not exist (thin wall), so it may have to be made or sourced as a custom part. supplier / part number: no
+    source in the repo (unknown).'
   section: Torso
 - match:
+  - torso_iface_stage2_0_M2x8
+  - torso_iface_stage2_1_M2x8
   - torso_iface_stage2_2_M2x8
   - torso_iface_stage2_3_M2x8
-  - torso_iface_stage2_4_M2x8
-  - torso_iface_stage2_5_M2x8
+  - torso_iface_stage4_0_M2x8
+  - torso_iface_stage4_1_M2x8
+  - torso_iface_stage4_2_M2x8
+  - torso_iface_stage4_3_M2x8
+  - torso_iface_stage4_4_M2x8
+  - torso_iface_stage4_5_M2x8
+  - lower__R_yaw_case_deck_M2x8_0
+  - lower__R_yaw_case_deck_M2x8_1
+  - lower__L_yaw_case_deck_M2x8_0
+  - lower__L_yaw_case_deck_M2x8_1
+  - torso_iface_stage3_0_M2x8
+  - torso_iface_stage3_1_M2x8
+  - torso_iface_stage3_2_M2x8
+  - torso_iface_stage3_3_M2x8
   kind: hardware
-  line: hw:M2-x-8-ISO-4762
-  name: M2 x 8 ISO 4762
+  line: hw:M2-x-8-ISO-7380-1
+  name: M2 x 8 ISO 7380-1
   make_buy: buy
-  quantity: 4
+  quantity: 18
   spec:
     kind: screw
     thread: M2
     family: M
     length_mm: 8.0
-    standard: ISO 4762
-    head_dia_mm: 3.8
-    head_height_mm: 2.0
-    label: M2 x 8 ISO 4762
+    standard: ISO 7380-1
+    head_dia_mm: 3.5
+    head_height_mm: 1.04
+    label: M2 x 8 ISO 7380-1
   supplier: unknown
-  part_number: M2 x 8 ISO 4762
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with
-    the named head form. Supplier: no repo source (unknown).'
+  part_number: M2 x 8 ISO 7380-1
+  notes: 'Standard part. The cradle, front and rear carrier joints (from the carrier side into threaded sleeves) and the hip yaw cases'' top-face screws (from above through the deck into the ST3215 case, T-j4yf5h). Button head: the front joints sit under the power supervisor. The deck screws'' tips reach 2.48 mm into the case; the check reads 1.78 mm engaged of the 4.0 reference because the vendor CAD draws the hole 1.78 deep (no source publishes the tap depth; the SO-101 arm''s M2 x 6 reach 3.54-3.69 mm into the same case, mechanical-design.md 2026-12-11). Supplier: no repo source (unknown).'
   section: Torso
 - match:
-  - stage1_iface_threaded_sleeve_stage4_0_M2p5
-  - stage1_iface_threaded_sleeve_stage4_1_M2p5
-  - stage1_iface_threaded_sleeve_stage4_2_M2p5
-  - stage1_iface_threaded_sleeve_stage4_3_M2p5
-  - stage1_iface_threaded_sleeve_stage4_4_M2p5
-  - stage1_iface_threaded_sleeve_stage4_5_M2p5
+  - lower__R_yaw_case_rail_M2x10_0
+  - lower__R_yaw_case_rail_M2x10_1
+  - lower__L_yaw_case_rail_M2x10_0
+  - lower__L_yaw_case_rail_M2x10_1
   kind: hardware
-  line: hw:threaded-sleeve-M2.5-3.9x3.0
-  name: Threaded steel sleeve M2.5, 3.9 OD x 3.0 mm (press-fit)
+  line: hw:M2-x-10-ISO-7380-1
+  name: M2 x 10 ISO 7380-1
   make_buy: buy
-  quantity: 6
-  spec:
-    kind: threaded_sleeve
-    thread: M2.5
-    outer_dia_mm: 3.9
-    length_mm: 3.0
-  supplier: unknown
-  part_number: unknown
-  notes: 'Internally threaded 304 steel sleeve pressed into the stage-1 chassis in place of the clearance sleeve at a stage interface (owner 2026-11-22,
-    T-bv7bwe); same outer diameter and length as the sleeve it replaces. Generated by robot/body/torso/torso_screws.py. Supplier, part number
-    and price not found yet; a stock press-fit threaded bushing of this outer diameter may not exist (thin wall), so it may have to be made or
-    sourced as a custom part. supplier / part number: no source in the repo (unknown).'
-  section: Torso
-- match:
-  - torso_iface_stage4_0_M2p5x10
-  - torso_iface_stage4_1_M2p5x10
-  - torso_iface_stage4_2_M2p5x10
-  - torso_iface_stage4_3_M2p5x10
-  - torso_iface_stage4_4_M2p5x10
-  - torso_iface_stage4_5_M2p5x10
-  kind: hardware
-  line: hw:M2.5-x-10-ISO-4762
-  name: M2.5 x 10 ISO 4762
-  make_buy: buy
-  quantity: 6
+  quantity: 4
   spec:
     kind: screw
-    thread: M2.5
+    thread: M2
     family: M
     length_mm: 10.0
-    standard: ISO 4762
-    head_dia_mm: 4.5
-    head_height_mm: 2.5
-    label: M2.5 x 10 ISO 4762
+    standard: ISO 7380-1
+    head_dia_mm: 3.5
+    head_height_mm: 1.04
+    label: M2 x 10 ISO 7380-1
   supplier: unknown
-  part_number: M2.5 x 10 ISO 4762
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with
-    the named head form. Supplier: no repo source (unknown).'
+  part_number: M2 x 10 ISO 7380-1
+  notes: 'Standard part. The hip yaw cases'' horn-face screws (from below through the rail into the ST3215 case, T-j4yf5h). Their tips reach 3.98 mm into the case; the check reads 1.4 mm engaged of the 4.0 reference because the vendor CAD draws the horn-face holes 1.4 deep (no source publishes the tap depth; the SO-101 arm''s M2 x 6 reach 3.54-3.69 mm into the same case, mechanical-design.md 2026-12-11): probe the depth on the first servo, M2 x 8 (1.98 mm) if it is under 4.0. Supplier: no repo source (unknown).'
   section: Torso
 - match:
   - ADC_M2x6_0
   - ADC_M2x6_1
   - ADC_M2x6_2
   - ADC_M2x6_3
-  - IMU_M2x6_0
-  - IMU_M2x6_1
-  - IMU_M2x6_2
-  - IMU_M2x6_3
   kind: hardware
   line: hw:PA2-x-6-ISO-4762
   name: PA2 x 6 ISO 4762
   make_buy: buy
-  quantity: 8
+  quantity: 4
   spec:
     kind: screw
     thread: M2
@@ -459,10 +565,34 @@ parts:
     label: PA2 x 6 ISO 4762
   supplier: unknown
   part_number: PA2 x 6 ISO 4762
-  material: ISO 4762 PA2x6 into body_IMU_4517:pcb.0 (printed pilot, dia 1.6); head dia 3.8 x 2.0, shank dia 2, 0.5 mm point (envelope)
+  material: ISO 4762 PA2x6 into foot_ADC_6494:pcb.0 (printed pilot, dia 1.6); head dia 3.8 x 2.0, shank dia 2, 0.5 mm point (envelope)
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with
     the named head form. Supplier: no repo source (unknown).'
+  section: Torso
+- match:
+  - IMU_M2x6_0
+  - IMU_M2x6_1
+  - IMU_M2x6_2
+  - IMU_M2x6_3
+  kind: hardware
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
+  make_buy: buy
+  quantity: 4
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    length_mm: 6.0
+    standard: ISO 7380-1
+    head_dia_mm: 3.5
+    head_height_mm: 1.04
+    label: M2 x 6 ISO 7380-1
+  supplier: unknown
+  part_number: M2 x 6 ISO 7380-1
+  notes: 'Standard part. The IMU board (body_IMU_4517) to the rear carrier, into its 4 threaded sleeves (T-j4yf5h 2026-12-13): board 1.57 +
+    sleeve 3.0, the tip 0.35 short of the cell fin behind the plate. Supplier: no repo source (unknown).'
   section: Torso
 assembly:
   subassemblies:
@@ -482,19 +612,19 @@ assembly:
   steps:
   - id: torso:s005
     subassembly: torso
-    screw: torso_iface_stage2_2_M2x8
+    screw: torso_iface_stage2_0_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage2_2_M2
+    - stage1_iface_threaded_sleeve_stage2_0_M2
     direction: screw axis
     after:
-    - torso:p004
+    - torso:p003
     status: seeded
     derived: 1 screw(s) whose joined parts are all placed after combined__stage2_lower_pelvis_battery_cradle; driver path vs placed parts
   - id: torso:s006
     subassembly: torso
-    screw: torso_iface_stage2_3_M2x8
+    screw: torso_iface_stage2_1_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage2_3_M2
+    - stage1_iface_threaded_sleeve_stage2_1_M2
     direction: screw axis
     after:
     - torso:s005
@@ -502,9 +632,9 @@ assembly:
     derived: 1 screw(s) whose joined parts are all placed after combined__stage2_lower_pelvis_battery_cradle; driver path vs placed parts
   - id: torso:s007
     subassembly: torso
-    screw: torso_iface_stage2_4_M2x8
+    screw: torso_iface_stage2_2_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage2_4_M2
+    - stage1_iface_threaded_sleeve_stage2_2_M2
     direction: screw axis
     after:
     - torso:s006
@@ -512,9 +642,9 @@ assembly:
     derived: 1 screw(s) whose joined parts are all placed after combined__stage2_lower_pelvis_battery_cradle; driver path vs placed parts
   - id: torso:s008
     subassembly: torso
-    screw: torso_iface_stage2_5_M2x8
+    screw: torso_iface_stage2_3_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage2_5_M2
+    - stage1_iface_threaded_sleeve_stage2_3_M2
     direction: screw axis
     after:
     - torso:s007
@@ -530,17 +660,17 @@ assembly:
     - -1.0
     - 0.0
     after:
-    - torso:p018
+    - torso:p044
     status: seeded
     derived: 'graph order, fastened distance 1 from what is present (via combined__stage1_center_torso_spine_chassis); direction: mean screw direction
-      of 4 screw(s) joining it to placed parts (torso_iface_stage4_0_M2p5x10, torso_iface_stage4_1_M2p5x10, torso_iface_stage4_4_M2p5x10, torso_iface_stage4_5_M2p5x10),
+      of 4 screw(s) joining it to placed parts (torso_iface_stage4_0_M2x8, torso_iface_stage4_1_M2x8, torso_iface_stage4_4_M2x8, torso_iface_stage4_5_M2x8),
       head to tip when the part carries the head, else reversed; direction searched (six axes vs the seeded [0.0, 1.0, -0.0]): path contact 50.5
       -> 0.0 mm out, seat released True -> True, max overlap 4351.2 -> 0.0 mm3'
   - id: torso:s020
     subassembly: torso
-    screw: torso_iface_stage4_0_M2p5x10
+    screw: torso_iface_stage4_0_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage4_0_M2p5
+    - stage1_iface_threaded_sleeve_stage4_0_M2
     direction: screw axis
     after:
     - torso:p019
@@ -548,9 +678,9 @@ assembly:
     derived: 1 screw(s) whose joined parts are all placed after combined__stage4_rear_imu_adc_carrier; driver path vs placed parts
   - id: torso:s021
     subassembly: torso
-    screw: torso_iface_stage4_1_M2p5x10
+    screw: torso_iface_stage4_1_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage4_1_M2p5
+    - stage1_iface_threaded_sleeve_stage4_1_M2
     direction: screw axis
     after:
     - torso:s020
@@ -558,9 +688,9 @@ assembly:
     derived: 1 screw(s) whose joined parts are all placed after combined__stage4_rear_imu_adc_carrier; driver path vs placed parts
   - id: torso:s022
     subassembly: torso
-    screw: torso_iface_stage4_4_M2p5x10
+    screw: torso_iface_stage4_4_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage4_4_M2p5
+    - stage1_iface_threaded_sleeve_stage4_4_M2
     direction: screw axis
     after:
     - torso:s021
@@ -568,9 +698,9 @@ assembly:
     derived: 1 screw(s) whose joined parts are all placed after combined__stage4_rear_imu_adc_carrier; driver path vs placed parts
   - id: torso:s023
     subassembly: torso
-    screw: torso_iface_stage4_5_M2p5x10
+    screw: torso_iface_stage4_5_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage4_5_M2p5
+    - stage1_iface_threaded_sleeve_stage4_5_M2
     direction: screw axis
     after:
     - torso:s022
@@ -583,6 +713,11 @@ assembly:
     - IMU_M2x6_1
     - IMU_M2x6_2
     - IMU_M2x6_3
+    with:
+    - stage4_imu_threaded_sleeve_0_M2
+    - stage4_imu_threaded_sleeve_1_M2
+    - stage4_imu_threaded_sleeve_2_M2
+    - stage4_imu_threaded_sleeve_3_M2
     direction: screw axis
     after:
     - torso:p028
@@ -610,14 +745,14 @@ assembly:
     - 1.0
     - 0.0
     after:
-    - torso:p039
+    - torso:p056
     status: seeded
     derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
       centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis'
   - id: torso:stage4-rail-x-11-z316
-    screw: torso_iface_stage4_2_M2p5x10
+    screw: torso_iface_stage4_2_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage4_2_M2p5
+    - stage1_iface_threaded_sleeve_stage4_2_M2
     direction: screw axis
     subassembly: torso
     after:
@@ -625,23 +760,96 @@ assembly:
     status: seeded
     derived: 1 screw(s) whose joined parts are all placed after combined__stage4_rear_imu_adc_carrier; driver path vs placed parts
   - id: torso:stage4-rail-x-11-z326
-    screw: torso_iface_stage4_3_M2p5x10
+    screw: torso_iface_stage4_3_M2x8
     with:
-    - stage1_iface_threaded_sleeve_stage4_3_M2p5
+    - stage1_iface_threaded_sleeve_stage4_3_M2
     direction: screw axis
     subassembly: torso
     after:
     - torso:stage4-rail-x-11-z316
     status: seeded
     derived: 1 screw(s) whose joined parts are all placed after combined__stage4_rear_imu_adc_carrier; driver path vs placed parts
-defects:
-- id: chassis-sleeves-stale-volume
-  kind: other
-  parts: combined__stage1_center_torso_spine_chassis_steel_sleeves
-  field: volume_mm3
-  why: 'recorded volume_mm3 643.45 is stale: the STEP (torso-screws/parts) holds 31 solids, 603.6 mm3, the mesh 598.6 mm3; no native_solid_count,
-    so the checks report -7 % (found by the whole-body check triage (T-zfejzf), 2026-11-22)'
-  fix: torso_screws.py writes volume_mm3 (and native_solid_count) from the STEP it writes
+  - id: torso:stage3-joint-0
+    screw: torso_iface_stage3_0_M2x8
+    with:
+    - stage1_iface_threaded_sleeve_stage3_0_M2
+    direction: screw axis
+    subassembly: torso
+    after:
+    - torso:p040
+    status: seeded
+    derived: 1 screw(s) whose joined parts are all placed after combined__stage3_front_power_electronics_carrier; driver path vs placed parts
+  - id: torso:stage3-joint-1
+    screw: torso_iface_stage3_1_M2x8
+    with:
+    - stage1_iface_threaded_sleeve_stage3_1_M2
+    direction: screw axis
+    subassembly: torso
+    after:
+    - torso:stage3-joint-0
+    status: seeded
+    derived: 1 screw(s) whose joined parts are all placed after combined__stage3_front_power_electronics_carrier; driver path vs placed parts
+  - id: torso:stage3-joint-2
+    screw: torso_iface_stage3_2_M2x8
+    with:
+    - stage1_iface_threaded_sleeve_stage3_2_M2
+    direction: screw axis
+    subassembly: torso
+    after:
+    - torso:stage3-joint-1
+    status: seeded
+    derived: 1 screw(s) whose joined parts are all placed after combined__stage3_front_power_electronics_carrier; driver path vs placed parts
+  - id: torso:stage3-joint-3
+    screw: torso_iface_stage3_3_M2x8
+    with:
+    - stage1_iface_threaded_sleeve_stage3_3_M2
+    direction: screw axis
+    subassembly: torso
+    after:
+    - torso:stage3-joint-2
+    status: seeded
+    derived: 1 screw(s) whose joined parts are all placed after combined__stage3_front_power_electronics_carrier; driver path vs placed parts
+  - id: torso:yaw-case-deck-L
+    screw:
+    - lower__L_yaw_case_deck_M2x8_0
+    - lower__L_yaw_case_deck_M2x8_1
+    direction: screw axis
+    subassembly: torso
+    after:
+    - torso:p041
+    status: seeded
+    derived: 2 screw(s) whose joined parts are all placed after lower__L_yaw_servo_case_reference; driver path vs placed parts
+  - id: torso:yaw-case-rail-L
+    screw:
+    - lower__L_yaw_case_rail_M2x10_0
+    - lower__L_yaw_case_rail_M2x10_1
+    direction: screw axis
+    subassembly: torso
+    after:
+    - torso:yaw-case-deck-L
+    status: seeded
+    derived: 2 screw(s) whose joined parts are all placed after lower__L_yaw_servo_case_reference; driver path vs placed parts
+  - id: torso:yaw-case-deck-R
+    screw:
+    - lower__R_yaw_case_deck_M2x8_0
+    - lower__R_yaw_case_deck_M2x8_1
+    direction: screw axis
+    subassembly: torso
+    after:
+    - torso:p042
+    status: seeded
+    derived: 2 screw(s) whose joined parts are all placed after lower__R_yaw_servo_case_reference; driver path vs placed parts
+  - id: torso:yaw-case-rail-R
+    screw:
+    - lower__R_yaw_case_rail_M2x10_0
+    - lower__R_yaw_case_rail_M2x10_1
+    direction: screw axis
+    subassembly: torso
+    after:
+    - torso:yaw-case-deck-R
+    status: seeded
+    derived: 2 screw(s) whose joined parts are all placed after lower__R_yaw_servo_case_reference; driver path vs placed parts
+defects: []
 compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
 - id: torso-screws
   into: roll-flip
@@ -675,7 +883,7 @@ config:
   CORE_NUT_CLEAR:
     value: 0.2
     unit: mm
-    doc: nut pocket over the ISO 4032 M3 nut, across flats and height (as the hip pieces' MOUNT_NUT_CLEAR); the pocket is open upward
+    doc: nut pocket over the ISO 4032 M3 nut, across flats and height (as the hip pieces' MOUNT_NUT_CLEAR); the pocket opens sideways (outboard; the back-up posts' inboard), its flats first
   CORE_SCREW_BORE:
     value: 3.3
     unit: mm dia
