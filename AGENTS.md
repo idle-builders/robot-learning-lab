@@ -22,10 +22,6 @@ What the robot has to do is set by the owner-approved targets in `infra/config/t
 - Leave nothing running or billing when the work ends. Mention GPU hours or money only when some were spent.
 - Finish every Idle task with one Codex review round that fixes findings directly. The agent doing the work has the final say on the fixes. A task whose independent review gives the verdict done is closed, by Codex or by the owner. Carry findings that need the owner forward as questions or new tasks.
 
-## Scores, not verdicts
-
-No result in any domain is a yes/no. Every result is a measurement in native units or a grade on a range, and no gate, threshold, keep/exclude list or review accepts or rejects work by itself. Decide on the scores, in line with the intent. When one or two items drive a cost or a requirement, show each item's cost and judge whether the intent justifies it. Counts of bad events go beside the measurements, never as the headline. `docs/design/evaluation-principles.md` has the grading scale.
-
 ## Taste
 
 - Propose only options that had the same full evaluation as the ones they compete with. A quick screen ranks options internally; it is not a proposal.
