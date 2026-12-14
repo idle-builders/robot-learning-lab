@@ -77,7 +77,8 @@ def match_sleeves(sizes, declared):
 # totals and coverage counts are context; definition findings, declared-vs-counted quantities, missing files and print setups are findings
 @register("bom", lambda ctx: bool(ctx.body.parts),
           context=("lines", "parts", "parts_claimed", "parts_with_assembly_step", "buy_lines", "buy_lines_supplier_known", "buy_lines_part_number_known",
-                   "*_kinds", "sleeve_sizes", "definitions", "generators", "printed_without_native_step", "parts_mesh_only"))
+                   "*_kinds", "sleeve_sizes", "definitions", "generators", "printed_without_native_step", "parts_mesh_only"),
+          warnings=("findings", "findings_*", "lines_quantity_differs_from_declared", "buy_lines_supplier_empty", "printed_without_print_setup", "parts_file_in_bucket_not_indexed"))
 def run(ctx):
     """The BOM assembled from the body definitions against the CAD: every definition finding (part no definition claims,
     entries / globs matching nothing, parts claimed twice, quantity differences, declared files missing, hardware without a

@@ -161,7 +161,8 @@ def _finished(r, named):
 
 @register("driver_access", lambda ctx: bool(ctx.body.parts),
           context=("screws", "screws_measured_at_their_step", "screws_with_obstruction_within_tool_length", "screws_with_obstruction_anywhere_on_path",
-                   "screws_with_obstruction_within_10mm"))
+                   "screws_with_obstruction_within_10mm"),
+          warnings=("screws_touching_parts_not_present_at_their_step", "screws_in_no_assembly_step", "screws_not_measured"))
 def run(ctx):
     """Driver path of every scoped screw at the assembly step that drives it (the definitions' assembly order): obstruction volume (mm3) by the parts present at that step, first obstructing part and its distance; screws no step names listed apart."""
     from checks.modules import assembly as A

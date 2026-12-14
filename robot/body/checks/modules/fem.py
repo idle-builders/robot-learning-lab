@@ -18,7 +18,8 @@ def _has(ctx):
     return any(FC.merged_setup(ctx, n, getattr(ctx, "fem_variant", None)) for n in ctx.scope)
 
 
-@register("fem", _has)
+@register("fem", _has,
+          warnings=("parts_with_setup_not_run", "parts_meshed_at_retry_h", "collar_sleeves_material_assumed", "cg_solves_with_residual_above_10x_rtol"))
 def run(ctx):
     """Static FEM of scoped parts with a setup: p99 / peak von Mises, layer tension, strength ratio, displacement per load case."""
     variant = getattr(ctx, "fem_variant", None)

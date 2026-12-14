@@ -30,7 +30,8 @@ def check_render(manifest, out_dir, timeout):
     return res
 
 
-@register("render", lambda ctx: bool(ctx.scope))
+@register("render", lambda ctx: bool(ctx.scope),
+          warnings=("render_errors",))
 def run(ctx):
     """The owner six-side case drawing of the whole manifest (not scoped to parts)."""
     r = check_render(ctx.manifest, ctx.out_dir, ctx.render_timeout)

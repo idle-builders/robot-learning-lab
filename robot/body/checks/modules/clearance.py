@@ -17,7 +17,7 @@ import numpy as np
 
 from checks.core import ROOT, R, beyond_declared, kit, range_report, screen_solid, step_mesh, tick
 from checks.modules.range_sweep import controller_limit
-from checks.registry import Findings, owner, range_findings_by_part, register
+from checks.registry import RANGE_KEYS, Findings, owner, range_findings_by_part, register
 
 
 def check_clearance(body, changed, others, sol, mf, poses, SEARCH_MM=5.0):
@@ -109,7 +109,8 @@ def _applies(ctx):
     return bool(ctx.scope)
 
 
-@register("clearance", _applies, context=("other_limb_pairs_left_out", "controller_limit_contact_pairs", "beyond_declared_range_*"))
+@register("clearance", _applies, context=("other_limb_pairs_left_out", "controller_limit_contact_pairs", "beyond_declared_range_*"),
+          warnings=RANGE_KEYS)
 def run(ctx):
     """New overlap vs standing (mm3) and minimum distance (mm) of each scoped part against its neighbours on other links over the pose set."""
     changed = set(ctx.scope)

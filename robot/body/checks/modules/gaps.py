@@ -152,7 +152,8 @@ def exact_overlap(ctx, a, n, shapes):
         return f"exact common not found ({str(e)[:60]})"
 
 
-@register("gaps", lambda ctx: bool(ctx.scope))
+@register("gaps", lambda ctx: bool(ctx.scope),
+          warnings=("overlaps_not_confirmed_exactly",))
 def run(ctx):
     """Standing: every part within 6 mm of a scoped part: overlap (mm3) and distance (mm)."""
     for n in ctx.scope:

@@ -163,7 +163,8 @@ def trapped(m, lim, layer):
 
 
 @register("small_features", lambda ctx: bool(_targets(ctx)),
-          context=("parts", "thin_tops_on_wider_material", "near_level_facet_pairs", "parts_with_support_on_part"))
+          context=("parts", "thin_tops_on_wider_material", "near_level_facet_pairs", "parts_with_support_on_part"),
+          warnings=("thin_features_under_2_lines", "z_steps_under_layer", "internal_voids", "void_search_failures"))
 def run(ctx):
     """Per printed part in its print direction: thin pins / ribs per layer, Z steps under a layer height, internal voids, support standing on the part."""
     mats, _ = P.tables()

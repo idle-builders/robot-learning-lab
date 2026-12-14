@@ -379,7 +379,8 @@ def check_part(ctx, n, hw, prn):
 
 @register("holes", lambda ctx: bool(_printed(ctx)),
           context=("parts", "holes", "horizontal_holes", "horizontal_holes_with_hardware", "horizontal_teardrop_holes_with_hardware",
-                   "partial_sleeve_bores", "teardrop_sleeve_bores"))
+                   "partial_sleeve_bores", "teardrop_sleeve_bores"),
+          warnings=("boss_walls_under_2_lines", "pilots_outside_reference_band", "screws_without_known_thread", "hardware_of_unknown_kind_nearby"))
 def run(ctx):
     """Per printed part: holes from the B-rep (diameter, depth, axis vs print direction), sleeve press interference, screw hole vs thread (pilot / clearance), boss wall around hardware holes."""
     hw = json.loads((DATA / "hardware.json").read_text())

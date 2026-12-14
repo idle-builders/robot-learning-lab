@@ -105,17 +105,18 @@ def check_reports(manifest_sha, checks_dir=CHECKS):
 
 
 def part_checks(reports, names):
-    """Per part the newest measurement of each check: {part: [{check, label, at, worst: [...], measured, findings,
-    check_findings_count, check_error}]} and the check list [{check, label, at, parts, bad_events, check_findings_count,
-    check_error}]. A part counts as measured by a check when the report lists it in the check's per_part or in its scope.
-    findings = the part's finding counts above 0 in the
-    check's findings_by_part ({} none, null for a report written before findings_by_part existed); the dashboard shows FAIL for
-    a count above 0 or a check_error and PASS otherwise (owner 2026-12-14: design verification is pass / fail)."""
+    """Per part the newest measurement of each check: {part: [{check, label, at, worst: [...], measured, verdict, errors,
+    warnings, check_error}]} and the check list [{check, label, at, parts, bad_events, verdict, errors, warnings, check_error}].
+    A part counts as measured by a check when the report lists it in the check's per_part or in its scope. errors / warnings =
+    the part's (or the check's) counts above 0 by the warning patterns the report carries (a report without them: every finding
+    an error); verdict = FAIL on an error or a check_error, else PASS; null for a report written before findings_by_part existed
+    (owner 2026-12-14: design verification is pass / fail; "only 0 errors is fine. Some rules are maybe more warnings")."""
     names = set(names)
     seen, per, summary = set(), defaultdict(list), []
     for mt, label, r in reports:
         at = time.strftime("%Y-%m-%d %H:%M", time.localtime(mt))
         scoped = set((r.get("scope") or {}).get("parts") or [])
+        pats = r.get("warning_patterns") or {}
         for check, v in (r.get("checks") or {}).items():
             if not isinstance(v, dict):
                 continue
@@ -129,18 +130,21 @@ def part_checks(reports, names):
             new = [n for n in covered if (n, check) not in seen]
             if not new:
                 continue
-            n_find = sum(x for k, x in (v.get("bad_events") or {}).items() if isinstance(x, (int, float)) and x > 0 and k != "parts_failed")
+            c_err, c_warn = CR.levels({k: x for k, x in (v.get("bad_events") or {}).items() if k != "parts_failed"}, pats.get(check))
             err = (f"failed: {str(v['failed'])[:200]}" if v.get("failed") else
                    f"failed on {len(v['failed_parts'])} part(s): {', '.join(list(v['failed_parts'])[:4])}" if v.get("failed_parts") else None)
-            summary.append(dict(check=check, label=label, at=at, parts=len(new), bad_events=v.get("bad_events"), check_findings_count=n_find,
-                                check_error=err))
+            summary.append(dict(check=check, label=label, at=at, parts=len(new), bad_events=v.get("bad_events"), verdict="FAIL" if err or c_err else "PASS",
+                                errors=c_err, warnings=c_warn, check_error=err))
             for n in new:
                 seen.add((n, check))
                 ws = [dict(value=w.get("value"), unit=w.get("unit"), what=w.get("what"), mating_part=w.get("mating_part"),
                            pose=w.get("pose"), location_mm=w.get("location_mm")) for w in worst[n][:WORST_PER_CHECK]]
-                found = CR.part_findings(v, n) if "findings_by_part" in v or n in (v.get("failed_parts") or {}) else None
-                per[n].append(dict(check=check, label=label, at=at, worst=ws, worst_cases=len(worst[n]), findings=found,
-                                   check_findings_count=n_find, check_error=f"failed: {str(v['failed'])[:200]}" if v.get("failed") else None))
+                known = "findings_by_part" in v or n in (v.get("failed_parts") or {}) or v.get("failed")
+                p_err, p_warn = CR.part_findings(v, n, pats.get(check)) if known else (None, None)
+                p_fail = f"failed: {str(v['failed'])[:200]}" if v.get("failed") else None
+                per[n].append(dict(check=check, label=label, at=at, worst=ws, worst_cases=len(worst[n]),
+                                   verdict=("FAIL" if p_fail or p_err else "PASS") if known else None, errors=p_err, warnings=p_warn,
+                                   check_error=p_fail))
     return dict(per), summary
 
 

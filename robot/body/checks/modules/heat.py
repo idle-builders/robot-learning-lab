@@ -109,7 +109,8 @@ def check_part(ctx, n, tab=None, srcs=None):
 
 
 @register("heat", lambda ctx: bool(_targets(ctx)),
-          context=("parts", "parts_in_contact_with_a_source", "parts_within_near_of_a_source", "contact_pairs", "near_pairs"))
+          context=("parts", "parts_in_contact_with_a_source", "parts_within_near_of_a_source", "contact_pairs", "near_pairs"),
+          warnings=("pairs_without_material_hdt",))
 def run(ctx):
     """Per printed part at standing: contact area and closest distance to servo cases, battery cells and power boards, their temperature, the material's HDT / Tg and the margin in C."""
     tab = table()

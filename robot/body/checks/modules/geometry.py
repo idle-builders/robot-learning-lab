@@ -475,7 +475,8 @@ def _applies(ctx):
 @register("geometry", _applies,
           context=("parts_audited", "bought_parts_not_audited", "parts_without_native_step", "printed_parts_measured_from_own_mesh",
                    "coplanar_split_faces", "coplanar_split_micro_edges", "unrounded_edges_bounding_holes", "unrounded_chamfer_edges",
-                   "sliver_faces_below_print_resolution"))
+                   "sliver_faces_below_print_resolution"),
+          warnings=("parts_over_build_volume", "parts_without_print_direction", "sliver_faces", "micro_edges", "acute_wedge_edges", "non_tangent_hub_steps", "unrounded_profile_corners"))
 def run(ctx):
     """B-rep hygiene per scoped part (native STEP): invalid solids, sliver faces, micro-edges, acute wedges, G1 kinks, unrounded corners, L/R volume difference, sleeves vs expected."""
     t0 = time.time()

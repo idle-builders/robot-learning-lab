@@ -70,4 +70,4 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .cad-inspection.cad-full .cad-part-label{position:absolute;right:.6rem;bottom:.6rem;left:auto;z-index:2;max-width:min(55%,700px);margin:0;padding:.35rem .6rem;min-height:0;border-radius:.4rem;background:#ffffffd9;font-size:.75rem}
 body.cad-full-open{overflow:hidden}
 .verdict{display:inline-block;border-radius:.3rem;padding:.05rem .4rem;font-size:.72rem;font-weight:700;letter-spacing:.04em}
-.verdict-pass{background:#d7eadf;color:#1b4d35}.verdict-fail{background:#f4d6d1;color:#7a1f12}.verdict-none{background:#e8ebe7;color:#66787a}
+.verdict-pass{background:#d7eadf;color:#1b4d35}.verdict-fail{background:#f4d6d1;color:#7a1f12}.verdict-none{background:#e8ebe7;color:#66787a}.verdict-warn{background:#f6e7c4;color:#6b4a0c;font-weight:600}

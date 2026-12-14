@@ -135,7 +135,8 @@ def slice_part(ctx, n, out_dir):
     return r
 
 
-@register("slicer", lambda ctx: bool(_targets(ctx)), context=("parts", "sliced"))
+@register("slicer", lambda ctx: bool(_targets(ctx)), context=("parts", "sliced"),
+          warnings=("slicer_warnings",))
 def run(ctx):
     """Bambu Studio headless per printed part in its print direction: errors and warnings, print time, filament and support grams, layers."""
     out_dir = ctx.out_dir or (ROOT / ".cache/work/cad-speed/checks/slicer")

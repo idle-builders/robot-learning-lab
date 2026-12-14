@@ -78,7 +78,8 @@ def run_mount_check(MC, manifest, only, n, out):
     return rep
 
 
-@register("screws", lambda ctx: bool(ctx.body.parts), context=("screws", "mount_hole_faces_with_unused_holes"))
+@register("screws", lambda ctx: bool(ctx.body.parts), context=("screws", "mount_hole_faces_with_unused_holes"),
+          warnings=("screws_with_engagement_shortfall", "screws_with_hole_offset_over_0p1mm", "screws_with_gap_over_0p05mm", "sleeves_without_screw", "screws_not_analysed", "screws_without_spec", "hardware_kind_unknown"))
 def run(ctx):
     """Screw connections of the scoped parts via mount_check: engagement vs the standard part's reference, hole offset, clamp gaps, sleeve under the head, reverse view (unused sleeves / mount holes) in scope."""
     t0 = time.time()

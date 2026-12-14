@@ -144,7 +144,8 @@ def measure(m, layer, lw=None):
     return out
 
 
-@register("bed", lambda ctx: bool(_targets(ctx)), context=("parts",))
+@register("bed", lambda ctx: bool(_targets(ctx)), context=("parts",),
+          warnings=("sharp_contact_corners", "parts_with_small_islands", "specks_under_line_width_sq"))
 def run(ctx):
     """First layer per printed part in its print direction: contact area and islands, thin strips, sharp corners, aspect, tipping."""
     per, cases = {}, []

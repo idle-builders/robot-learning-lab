@@ -276,7 +276,8 @@ def picture(m, edges, path, title):
     fig.tight_layout(); fig.savefig(path, dpi=80); plt.close(fig)
 
 
-@register("edges", lambda ctx: bool(_targets(ctx)), context=("parts", "soft_kinks", "sharp_edges_intended*"))
+@register("edges", lambda ctx: bool(_targets(ctx)), context=("parts", "soft_kinks", "sharp_edges_intended*"),
+          warnings=("sharp_edges_free", "sharp_corners_free"))
 def run(ctx):
     """Per printed part: every sharp edge (dihedral, length, location, convex / concave) and the job that keeps it sharp (intended,
     by reason: context) or none (free: finding), sharp corners, smallest fillet and chamfer; a picture per part."""

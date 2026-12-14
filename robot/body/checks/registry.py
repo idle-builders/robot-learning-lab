@@ -8,11 +8,13 @@ Result shape (every check):
                     parentheses ("(scope)", "(joint NAME)", "(step ID)", "(definition FILE)"); reconcile() puts any count a check
                     did not attribute under "(scope)", so no finding is dropped
   context           {name: count}   counts that are no finding (totals, by-design cases, what was left out); kept in report and summary
+  A finding is an error or a warning, as the check declares at registration (warnings=; every other finding, parts_failed
+  always, is an error). The split per key is the owner's (2026-12-14: "only 0 errors is fine. Some rules are maybe more warnings").
   evidence          [repo-relative paths]
   notes             free text (method, resolution)
-Design verification is pass / fail (owner 2026-12-14: a part that fails a check cannot be produced): a check FAILs when any finding
-count is above 0 or the check did not run to the end; a part FAILs when one of its own findings is above 0 or a check failed on it
-(verdict(), part_verdicts(), verdicts())."""
+Design verification is pass / fail (owner 2026-12-14: a part that fails a check cannot be produced): a check FAILs when any error
+count is above 0 or the check did not run to the end; a part FAILs when one of its own errors is above 0 or a check failed on it.
+Warnings are counted and listed beside the verdict and never fail it (verdict(), part_verdicts(), verdicts())."""
 import fnmatch
 import importlib
 import pkgutil
@@ -21,14 +23,39 @@ CHECKS = {}
 SCOPE = "(scope)"         # findings no part is named for
 
 
-def register(name, applies=None, context=()):
+def register(name, applies=None, context=(), warnings=()):
     """applies(ctx) -> bool: does the check apply to the scoped parts (default: always). context: the bad_events keys (fnmatch
     patterns) that are counts without a finding; split() moves them to the result's `context`, so bad_events holds findings only
-    and a correct part can read zero (owner 2026-11-30: "the goal is zero")."""
+    and a correct part can read zero (owner 2026-11-30: "the goal is zero"). warnings: the finding keys (fnmatch patterns) that are
+    warnings, listed beside the verdict and never failing it; every other finding is an error, so a new key fails until declared
+    (owner 2026-12-14, the split per key in .bookkeeping/check-levels-proposal.md)."""
     def deco(fn):
-        CHECKS[name] = dict(run=fn, applies=applies or (lambda ctx: True), doc=(fn.__doc__ or "").strip(), context=tuple(context))
+        CHECKS[name] = dict(run=fn, applies=applies or (lambda ctx: True), doc=(fn.__doc__ or "").strip(), context=tuple(context),
+                            warnings=tuple(warnings))
         return fn
     return deco
+
+
+RANGE_KEYS = ("joints_range_differs_from_manifest", "joints_range_manifest_only", "joints_without_range", "joints_not_swept_without_range")
+
+
+def warning_patterns(checks=None):
+    """{check: [warning patterns]} of the registered checks (run.py's plan child writes them into the report: its parent and
+    publish_body.py judge without importing the check modules)."""
+    return {n: list(c.get("warnings") or ()) for n, c in (CHECKS if checks is None else checks).items()}
+
+
+def is_warning(key, pats):
+    return key != "parts_failed" and any(fnmatch.fnmatchcase(key, p) for p in pats or ())
+
+
+def levels(counts, pats):
+    """(errors, warnings) of {finding: count}: the counts above 0 by the check's warning patterns."""
+    err, warn = {}, {}
+    for k, v in (counts or {}).items():
+        if _num(v) and v > 0:
+            (warn if is_warning(k, pats) else err)[k] = v
+    return err, warn
 
 
 def split(name, res):
@@ -150,8 +177,9 @@ def reconcile(res):
 
 # ---------------------------------------------------------------- verdicts (pass / fail)
 
-def verdict(res):
-    """(PASS | FAIL, why) of one check result: FAIL when the check failed (on the scope or on any part) or any finding is above 0."""
+def verdict(res, pats=()):
+    """(PASS | FAIL, why) of one check result: FAIL when the check failed (on the scope or on any part) or any error is above 0;
+    pats: the check's warning patterns (warnings never fail it)."""
     if not isinstance(res, dict):
         return "FAIL", "no result"
     if res.get("failed"):
@@ -159,68 +187,77 @@ def verdict(res):
     why = []
     if res.get("failed_parts"):
         why.append(f"failed on {len(res['failed_parts'])} part(s)")
-    bad = {k: v for k, v in (res.get("bad_events") or {}).items() if _num(v) and v > 0 and k != "parts_failed"}
-    if bad:
-        why.append(", ".join(f"{k} {v:g}" for k, v in bad.items()))
+    err = {k: v for k, v in levels(res.get("bad_events"), pats)[0].items() if k != "parts_failed"}
+    if err:
+        why.append(", ".join(f"{k} {v:g}" for k, v in err.items()))
     return ("FAIL", "; ".join(why)) if why else ("PASS", "")
 
 
-def part_findings(res, part):
-    """{key: count > 0} of `part` in a check result, plus parts_failed when the check failed on it."""
-    d = {k: v for k, v in ((res.get("findings_by_part") or {}).get(part) or {}).items() if _num(v) and v > 0}
+def part_findings(res, part, pats=()):
+    """(errors, warnings) {key: count > 0} of `part` in a check result; parts_failed (an error) when the check failed on it."""
+    err, warn = levels((res.get("findings_by_part") or {}).get(part), pats)
     if part in (res.get("failed_parts") or {}):
-        d["parts_failed"] = 1
-    return d
+        err["parts_failed"] = 1
+    return err, warn
 
 
-def part_verdicts(checks, parts, complete=True):
-    """{part: dict(verdict, failing {check: {key: n} | "check failed: ..."})} over the scoped parts. A check that failed as a
-    whole fails every part (nothing was verified); a run that did not finish passes no part."""
+def part_verdicts(checks, parts, complete=True, pats=None):
+    """{part: dict(verdict, errors {check: {key: n} | "check failed: ..."}, warnings {check: {key: n}})} over the scoped parts.
+    A part FAILs on an error only. A check that failed as a whole fails every part (nothing was verified); a run that did not
+    finish passes no part. pats: {check: warning patterns}."""
     out = {}
     for n in parts:
-        failing = {}
+        errs, warns = {}, {}
         for c, r in checks.items():
             if not isinstance(r, dict):
                 continue
             if r.get("failed"):
-                failing[c] = f"check failed: {str(r['failed'])[:160]}"
+                errs[c] = f"check failed: {str(r['failed'])[:160]}"
                 continue
-            d = part_findings(r, n)
-            if d:
-                failing[c] = d
-        out[n] = dict(verdict="FAIL" if failing or not complete else "PASS", failing=failing,
+            e, w = part_findings(r, n, (pats or {}).get(c))
+            if e:
+                errs[c] = e
+            if w:
+                warns[c] = w
+        out[n] = dict(verdict="FAIL" if errs or not complete else "PASS", errors=errs, warnings=warns,
                       **({} if complete else dict(why="the run did not finish")))
     return out
 
 
-def outside_scope(checks, parts):
-    """{check: {key: {name: n}}}: findings attributed to no scoped part (other parts of a whole-body check, "(scope)", joints, steps)."""
-    sc, out = set(parts), {}
+def outside_scope(checks, parts, pats=None):
+    """dict(errors, warnings), each {check: {key: {name: n}}}: findings attributed to no scoped part (other parts of a whole-body
+    check, "(scope)", joints, steps)."""
+    sc, out = set(parts), dict(errors={}, warnings={})
     for c, r in checks.items():
         if not isinstance(r, dict):
             continue
         for p, d in (r.get("findings_by_part") or {}).items():
             if p in sc:
                 continue
-            for k, v in d.items():
-                if _num(v) and v > 0:
-                    out.setdefault(c, {}).setdefault(k, {})[p] = v
+            for lv, got in zip(("errors", "warnings"), levels(d, (pats or {}).get(c))):
+                for k, v in got.items():
+                    out[lv].setdefault(c, {}).setdefault(k, {})[p] = v
     return out
 
 
 def verdicts(rep):
-    """Verdicts of a run report (run.py): (check_verdicts {check: dict(verdict, why)}, part_verdicts, overall dict(verdict, why, ...)).
-    The overall verdict FAILs when the run did not finish, any check fails or no check ran."""
+    """Verdicts of a run report (run.py): (check_verdicts {check: dict(verdict, why, errors, warnings)}, part_verdicts, overall
+    dict(verdict, why, ...)), by the warning patterns the report carries (warning_patterns; none = every finding an error).
+    The overall verdict FAILs when the run did not finish, any check fails or no check ran; warnings are counted beside it."""
     checks = rep.get("checks") or {}
     parts = (rep.get("scope") or {}).get("parts") or []
+    pats = rep.get("warning_patterns") or {}
     complete = bool(rep.get("complete")) and not rep.get("incomplete_running") and not rep.get("stopped")
     cv = {}
     for c, r in checks.items():
-        v, why = verdict(r)
-        cv[c] = dict(verdict=v, why=why)
-    pv = part_verdicts(checks, parts, complete)
+        v, why = verdict(r, pats.get(c))
+        e, w = levels(r.get("bad_events") if isinstance(r, dict) else None, pats.get(c))
+        cv[c] = dict(verdict=v, why=why, errors=e, warnings=w)
+    pv = part_verdicts(checks, parts, complete, pats)
     failing_checks = [c for c, x in cv.items() if x["verdict"] == "FAIL"]
     failing_parts = [n for n, x in pv.items() if x["verdict"] == "FAIL"]
+    n_err = sum(v for x in cv.values() for k, v in x["errors"].items() if k != "parts_failed")
+    n_warn = sum(v for x in cv.values() for v in x["warnings"].values())
     why = []
     if not complete:
         why.append("RUN DID NOT FINISH" + (f" ({rep['stopped']})" if rep.get("stopped") else ""))
@@ -230,8 +267,9 @@ def verdicts(rep):
         why.append(f"{len(failing_parts)} of {len(parts)} parts fail")
     if not checks:
         why.append("no check ran")
-    overall = dict(verdict="FAIL" if why else "PASS", why="; ".join(why) or f"{len(checks)} checks, {len(parts)} parts, no finding",
-                   checks_failing=len(failing_checks), checks=len(checks), parts_failing=len(failing_parts), parts=len(parts))
+    overall = dict(verdict="FAIL" if why else "PASS", why="; ".join(why) or f"{len(checks)} checks, {len(parts)} parts, no error",
+                   checks_failing=len(failing_checks), checks=len(checks), parts_failing=len(failing_parts), parts=len(parts),
+                   errors=n_err, warnings=n_warn)
     return cv, pv, overall
 
 

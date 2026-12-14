@@ -60,7 +60,8 @@ def check_mass(body, changed, sol, density=None):
     return dict(parts=rows, links=links)
 
 
-@register("mass", lambda ctx: bool(ctx.scope))
+@register("mass", lambda ctx: bool(ctx.scope),
+          warnings=("printed_parts_without_material", "printed_parts_without_density"))
 def run(ctx):
     """Solid volume x density of the part's declared material vs manifest mass; owning link mass
     and COM. Printed parts only (process.is_printed: process.printed, else the definition's kind, else the role table); the density is the

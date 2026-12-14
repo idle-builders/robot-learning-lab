@@ -14,7 +14,7 @@ import time
 import numpy as np
 
 from checks.core import R, beyond_declared, range_report, tick
-from checks.registry import Findings, owner, range_findings_by_part, register
+from checks.registry import RANGE_KEYS, Findings, owner, range_findings_by_part, register
 
 NEAR_MM = 4.0   # distance is exact below this, the box gap above (as in roll_flip_checks)
 CONTACT_DEPTH_MM = 0.01   # an exact common thinner than this on average (2 V / A) is a face contact, not an overlap (T-rjxa5t)
@@ -226,7 +226,8 @@ def apart_why(body, q):
 
 
 @register("fit", lambda ctx: any(ctx.parts[n].get("native_step") for n in ctx.scope),
-          context=("other_limb_pairs_left_out", "mesh_pairs_measured_approximate", "beyond_declared_range_*", "controller_limit_*"))
+          context=("other_limb_pairs_left_out", "mesh_pairs_measured_approximate", "beyond_declared_range_*", "controller_limit_*"),
+          warnings=RANGE_KEYS + ("pairs_in_face_contact", "neighbours_without_native_step", "steps_unreadable", "pairs_timed_out", "mesh_pairs_not_measured"))
 def run(ctx):
     """Exact B-rep overlap (mm3) and minimum distance (mm) of each scoped part against its neighbours over the pose set; worst pose of each."""
     worst, no_step = exact_pairs(ctx)

@@ -150,7 +150,8 @@ def _applies(ctx):
                for n in ctx.scope if n in P for s in sets)
 
 
-@register("press", _applies, context=("inserts", "old_post_model_*", "parts_measured_from_own_mesh"))
+@register("press", _applies, context=("inserts", "old_post_model_*", "parts_measured_from_own_mesh"),
+          warnings=("sleeves_with_support_below_90pct", "inserts_entry_face_flat_below_90pct", "tubes_matching_no_definition_item"))
 def run(ctx):
     """Steel sleeves of a scoped part: counter-side spacer support (flat / wall / recess / open %, free depth mm) and entry-side press tool path obstruction (mm3); the old fixed-post anvil fields stay in the rows."""
     skipped = {}

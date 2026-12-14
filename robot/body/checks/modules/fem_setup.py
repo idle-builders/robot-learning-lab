@@ -15,7 +15,8 @@ def holes(ctx, name, r_max=5.0):
     return [(h["r"], h["centre"]) for h in FC.hole_faces(ctx, name, r_max)]
 
 
-@register("fem_setup", lambda ctx: bool(ctx.scope))
+@register("fem_setup", lambda ctx: bool(ctx.scope),
+          warnings=("printed_parts_without_fem_setup", "fem_parts_with_seeded_print_direction", "empty_patches", "support_patches_sharing_nodes_with_load", "hole_patch_mates_without_joining_screw", "round_or_partial_faces_left_out_of_hole_patches", "screw_bores_wider_than_r_max_taken", "parts_meshed_at_retry_h", "setups_not_checked", "fem_parts_without_print_direction", "fem_parts_print_direction_disagrees_with_layer_normal_axes"))
 def run(ctx):
     """FEM setup vs the current part: patch selection (area, nodes, per mating part, holes) and printed parts in scope without a setup."""
     variant = getattr(ctx, "fem_variant", None)

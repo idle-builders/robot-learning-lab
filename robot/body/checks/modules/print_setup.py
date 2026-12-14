@@ -20,7 +20,8 @@ def _closed(ctx, n):
     return bool(ctx.parts[n].get("mesh")) and core.full_closed_mesh(ctx.body, n) is not None
 
 
-@register("print_setup", lambda ctx: bool(_printed(ctx)), context=("printed_parts", "without_native_step", "run_overrides"))
+@register("print_setup", lambda ctx: bool(_printed(ctx)), context=("printed_parts", "without_native_step", "run_overrides"),
+          warnings=("direction_seeded", "material_seeded"))
 def run(ctx):
     """Print setup per printed part (printer, material, nozzle, layer height, line width, up direction; source of each value) and coverage counts."""
     per, cases = {}, []

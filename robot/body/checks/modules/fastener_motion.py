@@ -14,7 +14,7 @@ import numpy as np
 from checks import bodylib as BL
 from checks import screwlib as SL
 from checks.core import beyond_declared, kit, range_report, tick
-from checks.registry import Findings, range_findings_by_part, register, owner as part_owner
+from checks.registry import RANGE_KEYS, Findings, range_findings_by_part, register, owner as part_owner
 
 TIP_MM = 3.0            # the tip zone: last 3 mm of the screw
 HEAD_IN_PLATE_MM3 = 1.0  # head volume inside a same-link part at standing above this = a screw model placed inside its own plate
@@ -55,7 +55,8 @@ def _screw_names(ctx, touching):
     return sorted(names | set(touching))
 
 
-@register("fastener_motion", lambda ctx: bool(ctx.scope), context=("screws", "other_limb_pairs_left_out", "beyond_declared_range_*", "controller_limit_*"))
+@register("fastener_motion", lambda ctx: bool(ctx.scope), context=("screws", "other_limb_pairs_left_out", "beyond_declared_range_*", "controller_limit_*"),
+          warnings=RANGE_KEYS + ("screws_unmeasured",))
 def run(ctx):
     """Per screw of the scoped links or touching a scoped part: overlap (mm3, head / shank / tip) and minimum distance (mm) against non-fastener parts on other links over the poses, worst pose; screws whose head sits inside a part of their own link."""
     t0 = time.time()

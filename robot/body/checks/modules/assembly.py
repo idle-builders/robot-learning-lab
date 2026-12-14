@@ -891,7 +891,8 @@ def ball_end_reached(r):
           context=("assemblies", "steps", "seeded_steps", "confirmed_steps", "subassemblies_entered_as_unit", "screw_steps_covered_later_by_shell",
                    "part_steps_with_contact_on_path", "part_steps_with_seat_overlap", "part_steps_touching_a_part_not_in_the_seat",
                    "part_steps_inside_one_servo_only", "part_steps_snap_within_declared", "screw_steps_with_straight_obstruction", "screw_steps_reached_by_ball_end_key",
-                   "screw_steps_closed_in_by_later_part"))   # owner 2026-12-02: reachable at its own step is fine; later parts closing it in = context
+                   "screw_steps_closed_in_by_later_part"),
+          warnings=("parts_named_in_two_assemblies", "part_steps_path_capped", "steps_naming_nothing_measurable", "parts_not_named", "screws_not_named", "hardware_not_named", "specs_matching_nothing", "definition_findings", "scoped_parts_in_no_assembly"))   # owner 2026-12-02: reachable at its own step is fine; later parts closing it in = context
 def run(ctx):
     """Assembly order walk (the definitions' `assembly` sections): per step the insertion path of a part (first contact mm, overlap mm3 vs what is assembled) or the driver path of a screw at that step, plus whole-body coverage (parts, screws, hardware no step names)."""
     t0 = time.time()

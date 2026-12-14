@@ -19,7 +19,7 @@ import numpy as np
 from checks import bodylib as BL
 from checks.core import R, range_report, tick
 from checks.modules.range_sweep import Prep, controller_limit, in_class, scope_joints
-from checks.registry import Findings, joint_key, owner, range_findings_by_part, register
+from checks.registry import RANGE_KEYS, Findings, joint_key, owner, range_findings_by_part, register
 
 F = BL
 REFINE_MM = 1.0       # pairs whose sampled clearance is below this are refined (finer angles, exact closest-point distance)
@@ -202,7 +202,8 @@ def merge_pair_cases(cases):
 
 
 @register("collision_sweep", lambda ctx: bool(ctx.scope) and bool(getattr(ctx, "joints", None) or scope_joints(ctx)),
-          context=("joints_swept", "overlapping_pairs_across_links", "controller_limit_contact_pairs", "other_limb_pairs_left_out"))
+          context=("joints_swept", "overlapping_pairs_across_links", "controller_limit_contact_pairs", "other_limb_pairs_left_out"),
+          warnings=RANGE_KEYS)
 def run(ctx):
     """Per joint that moves a scoped part: pair overlap (mm3) and clearance (mm) over the joint range and neighbouring-joint combinations."""
     asked = getattr(ctx, "joints", None) or scope_joints(ctx)

@@ -239,7 +239,8 @@ def json_joints(ctx):
     return json_manifest(ctx).get("joints", [])
 
 
-@register("connectivity", lambda ctx: bool(ctx.body.parts), context=("parts", "edges_*"))
+@register("connectivity", lambda ctx: bool(ctx.body.parts), context=("parts", "edges_*"),
+          warnings=("parts_reaching_core_by_contact_only", "contact_only_break_points"))
 def run(ctx):
     """Connection graph of the manifest (screws, sleeves, joints, contact): unconnected parts, groups not reaching the core, contact-only parts, chain to the core per part."""
     import json

@@ -16,7 +16,7 @@ import numpy as np
 from checks import bodylib as BL
 from checks.core import DATA, R, beyond_declared, joint_mirrors, range_report, tick
 from checks.relations import ROLES
-from checks.registry import Findings, joint_key, owner, range_findings_by_part, register
+from checks.registry import RANGE_KEYS, Findings, joint_key, owner, range_findings_by_part, register
 
 F = BL
 _PS = json.loads((DATA / "pose_sets.json").read_text())
@@ -270,7 +270,8 @@ def sweep_joint(ctx, jn, step, held, margin=3.0):
 
 
 @register("range_sweep", lambda ctx: bool(ctx.scope) and bool(getattr(ctx, "joints", None) or scope_joints(ctx)),
-          context=("joints_swept", "beyond_declared_range_*"))
+          context=("joints_swept", "beyond_declared_range_*"),
+          warnings=RANGE_KEYS)
 def run(ctx):
     """Per joint that moves a scoped part: first-contact angle each side and overlap (mm3) against angle, for pairs involving a scoped part."""
     asked = getattr(ctx, "joints", None) or scope_joints(ctx)
