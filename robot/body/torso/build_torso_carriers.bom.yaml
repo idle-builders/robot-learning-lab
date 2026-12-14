@@ -182,102 +182,59 @@ assembly:
   steps:
   - id: torso:p001
     subassembly: torso
-    part: Honeycomb_Cell_06_Upper_Core_L
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
-    status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
-      centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis; direction searched (six axes vs
-      the seeded [0.0, 0.0, 1.0]): path contact 60.0 -> 25.5 mm out, seat released True -> True, max overlap 2569.8 -> 2837.0 mm3; moved before
-      combined__stage2_lower_pelvis_battery_cradle (it touched combined__stage2_lower_pelvis_battery_cradle 25.5 mm out, 2892.524 mm3)'
+    part:
+    - Honeycomb_Cell_06_Upper_Core_L
+    - Honeycomb_Cell_06_Upper_Core_L_top_insulator
+    direction: [0, 0, 1]
+    status: designer
+    notes: 'Fit the top insulator to each cell on the bench. Feed each cell axially through the open bottom of the chassis, positive Z in the body frame. Hold the cells in the pocket until the cradle is seated.'
   - id: torso:p002
     subassembly: torso
-    part: Honeycomb_Cell_07_Upper_Core_R
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
-    after:
-    - torso:p001
-    status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
-      centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis; direction searched (six axes vs
-      the seeded [0.0, 0.0, 1.0]): path contact 60.0 -> 25.5 mm out, seat released True -> True, max overlap 2567.8 -> 2837.1 mm3; moved before
-      combined__stage2_lower_pelvis_battery_cradle (it touched combined__stage2_lower_pelvis_battery_cradle 25.5 mm out, 2892.652 mm3)'
+    part:
+    - Honeycomb_Cell_07_Upper_Core_R
+    - Honeycomb_Cell_07_Upper_Core_R_top_insulator
+    direction: [0, 0, 1]
+    status: designer
+    notes: 'Fit the top insulator to each cell on the bench. Feed each cell axially through the open bottom of the chassis, positive Z in the body frame. Hold the cells in the pocket until the cradle is seated.'
   - id: torso:p011
     subassembly: torso
-    part: Honeycomb_Cell_01_Upper_Dorsal_L2
-    direction:
-    - 0.0
-    - -1.0
-    - 0.0
-    after:
-    - torso:p009
-    status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
-      centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis; direction searched (six axes vs
-      the seeded [1.0, 0.0, 0.0]): path contact 23.5 -> 22.5 mm out, seat released True -> True, max overlap 3081.3 -> 2174.2 mm3; moved before
-      combined__stage4_rear_imu_adc_carrier (it touched combined__stage4_rear_imu_adc_carrier 22.5 mm out, 2184.471 mm3)'
+    part:
+    - Honeycomb_Cell_01_Upper_Dorsal_L2
+    - Honeycomb_Cell_01_Upper_Dorsal_L2_top_insulator
+    direction: [0, 0, 1]
+    status: designer
+    notes: 'Fit the top insulator to each cell on the bench. Feed each cell axially through the open bottom of the chassis, positive Z in the body frame. Hold the cells in the pocket until the cradle is seated.'
   - id: torso:p013
     subassembly: torso
-    part: Honeycomb_Cell_04_Upper_Dorsal_R1
-    direction:
-    - 0.0
-    - -1.0
-    - 0.0
-    after:
-    - torso:p012
-    status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
-      centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis; direction searched (six axes vs
-      the seeded [-1.0, 0.0, 0.0]): path contact 45.5 -> 22.5 mm out, seat released True -> True, max overlap 4717.8 -> 2234.0 mm3; moved before
-      combined__stage4_rear_imu_adc_carrier (it touched combined__stage4_rear_imu_adc_carrier 22.5 mm out, 2234.037 mm3)'
+    part:
+    - Honeycomb_Cell_04_Upper_Dorsal_R1
+    - Honeycomb_Cell_04_Upper_Dorsal_R1_top_insulator
+    direction: [0, 0, 1]
+    status: designer
+    notes: 'Fit the top insulator to each cell on the bench. Feed each cell axially through the open bottom of the chassis, positive Z in the body frame. Hold the cells in the pocket until the cradle is seated.'
   - id: torso:p015
     subassembly: torso
-    part: Honeycomb_Cell_02_Upper_Dorsal_L1
-    direction:
-    - 0.0
-    - -1.0
-    - 0.0
-    after:
-    - torso:p014
-    status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
-      centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis; direction searched (six axes vs
-      the seeded [1.0, 0.0, 0.0]): path contact 45.5 -> 32.5 mm out, seat released True -> True, max overlap 24977.6 -> 5575.5 mm3; moved before
-      body_IMU_4517 (it touched body_IMU_4517 32.5 mm out, 5575.466 mm3); moved before combined__stage4_rear_imu_adc_carrier (it touched combined__stage4_rear_imu_adc_carrier
-      27.5 mm out, 4787.832 mm3)'
+    part:
+    - Honeycomb_Cell_02_Upper_Dorsal_L1
+    - Honeycomb_Cell_02_Upper_Dorsal_L1_top_insulator
+    direction: [0, 0, 1]
+    status: designer
+    notes: 'Fit the top insulator to each cell on the bench. Feed each cell axially through the open bottom of the chassis, positive Z in the body frame. Hold the cells in the pocket until the cradle is seated.'
   - id: torso:p016
     subassembly: torso
-    part: Honeycomb_Cell_03_Upper_Dorsal_C0
-    direction:
-    - 0.0
-    - -1.0
-    - 0.0
-    after:
-    - torso:p015
-    status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
-      centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis; direction searched (six axes vs
-      the seeded [0.0, 0.0, 1.0]): path contact 60.0 -> 32.5 mm out, seat released True -> True, max overlap 2349.8 -> 5465.9 mm3; moved before
-      body_IMU_4517 (it touched body_IMU_4517 32.5 mm out, 5465.884 mm3); moved before combined__stage4_rear_imu_adc_carrier (it touched combined__stage4_rear_imu_adc_carrier
-      27.5 mm out, 4787.852 mm3)'
+    part:
+    - Honeycomb_Cell_03_Upper_Dorsal_C0
+    - Honeycomb_Cell_03_Upper_Dorsal_C0_top_insulator
+    direction: [0, 0, 1]
+    status: designer
+    notes: 'Fit the top insulator to each cell on the bench. Feed each cell axially through the open bottom of the chassis, positive Z in the body frame. Hold the cells in the pocket until the cradle is seated.'
   - id: torso:p017
     subassembly: torso
     part: Honeycomb_Fin_03_Upper_Dorsal_C0
-    direction:
-    - 0.0
-    - -1.0
-    - 0.0
+    direction: [0, -1, 0]
     after:
-    - torso:p016
-    status: seeded
-    derived: 'graph order, fastened distance 20 from what is present (via Honeycomb_Cell_03_Upper_Dorsal_C0); direction: toward the centroid of
-      placed neighbours (Honeycomb_Cell_03_Upper_Dorsal_C0), snapped to the nearest axis; moved before body_IMU_4517 (it touched body_IMU_4517
-      10.5 mm out, 138.526 mm3); moved before combined__stage4_rear_imu_adc_carrier (it touched combined__stage4_rear_imu_adc_carrier 5.5 mm out,
-      138.526 mm3)'
+    - torso:p053
+    status: designer
   - id: torso:p028
     subassembly: torso
     part: body_IMU_4517
@@ -292,42 +249,27 @@ assembly:
       of 4 screw(s) joining it to placed parts (IMU_M2x6), head to tip when the part carries the head, else reversed'
   - id: torso:p036
     subassembly: torso
-    part: Honeycomb_Cell_05_Upper_Dorsal_R2
-    direction:
-    - 0.0
-    - -1.0
-    - 0.0
-    after:
-    - torso:neck-pitch-anchor
-    status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
-      centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis; direction searched (six axes vs
-      the seeded [-1.0, 0.0, 0.0]): path contact 23.5 -> 22.5 mm out, seat released True -> True, max overlap 3078.0 -> 1871.4 mm3'
+    part:
+    - Honeycomb_Cell_05_Upper_Dorsal_R2
+    - Honeycomb_Cell_05_Upper_Dorsal_R2_top_insulator
+    direction: [0, 0, 1]
+    status: designer
+    notes: 'Fit the top insulator to each cell on the bench. Feed each cell axially through the open bottom of the chassis, positive Z in the body frame. Hold the cells in the pocket until the cradle is seated.'
   - id: torso:p043
     subassembly: torso
     part: Honeycomb_Fin_01_Upper_Dorsal_L2
-    direction:
-    - 0.0
-    - -1.0
-    - 0.0
+    direction: [0, -1, 0]
     after:
-    - torso:p040
-    status: seeded
-    notes: 'designer 2026-12-13 (T-j4yf5h): after the front carrier, where it was; the hip yaw cases (its old predecessor) now go in first'
-    derived: 'graph order, fastened distance 11 from what is present (via combined__stage1_center_torso_spine_chassis_steel_sleeves); direction:
-      toward the centroid of placed neighbours (Honeycomb_Cell_01_Upper_Dorsal_L2), snapped to the nearest axis'
+    - torso:s008
+    status: designer
+    notes: 'Feed the dorsal fins through the rear windows before the rear carrier goes on.'
   - id: torso:p044
     subassembly: torso
     part: Honeycomb_Fin_05_Upper_Dorsal_R2
-    direction:
-    - 0.0
-    - -1.0
-    - 0.0
+    direction: [0, -1, 0]
     after:
-    - torso:p043
-    status: seeded
-    derived: 'graph order, fastened distance 11 from what is present (via combined__stage1_center_torso_spine_chassis_steel_sleeves); direction:
-      toward the centroid of placed neighbours (Honeycomb_Cell_05_Upper_Dorsal_R2), snapped to the nearest axis'
+    - torso:p054
+    status: designer
   - id: torso:s047
     subassembly: torso
     screw: Main_precharge_H2_M2x12
@@ -368,52 +310,32 @@ assembly:
   - id: torso:p053
     subassembly: torso
     part: Honeycomb_Fin_02_Upper_Dorsal_L1
-    direction:
-    - 0.0
-    - 0.0
-    - 1.0
+    direction: [0, -1, 0]
     after:
-    - torso:s052
-    status: seeded
-    derived: 'graph order, fastened distance 20 from what is present (via Honeycomb_Cell_02_Upper_Dorsal_L1); direction: toward the centroid of
-      placed neighbours (Honeycomb_Cell_02_Upper_Dorsal_L1), snapped to the nearest axis; direction searched (six axes vs the seeded [0.0, -1.0,
-      0.0]): path contact 10.5 -> 0.0 mm out, seat released True -> True, max overlap 139.1 -> 0.0 mm3'
+    - torso:p043
+    status: designer
   - id: torso:p054
     subassembly: torso
     part: Honeycomb_Fin_04_Upper_Dorsal_R1
-    direction:
-    - 0.0
-    - -1.0
-    - 0.0
+    direction: [0, -1, 0]
     after:
-    - torso:p053
-    status: seeded
-    derived: 'graph order, fastened distance 20 from what is present (via Honeycomb_Cell_04_Upper_Dorsal_R1); direction: toward the centroid of
-      placed neighbours (Honeycomb_Cell_04_Upper_Dorsal_R1), snapped to the nearest axis'
+    - torso:p017
+    status: designer
   - id: torso:p055
     subassembly: torso
     part: Honeycomb_Fin_06_Upper_Core_L
-    direction:
-    - 0.0
-    - 0.0
-    - -1.0
+    direction: [0, 1, 0]
     after:
-    - torso:p002
-    - torso:p003
+    - torso:s008
     status: designer
-    derived: 'Slide the fin down after the two upper-core cells and before the neck servos (and after the cradle, which closes the cell pocket
-      from below: the lower cells follow these fins). The pitch servo occupied 213 mm3 of this insertion path.'
+    notes: 'Feed the core fins through the front windows before the front carrier and neck servos go on.'
   - id: torso:p056
     subassembly: torso
     part: Honeycomb_Fin_07_Upper_Core_R
-    direction:
-    - 0.0
-    - 0.0
-    - -1.0
+    direction: [0, 1, 0]
     after:
     - torso:p055
     status: designer
-    derived: 'Slide the fin down after the left fin and before the neck servos. The yaw servo occupied 327 mm3 of this insertion path.'
 # Configured values of this builder (robot/body/bom/bom_config.py); the single source.
 config:
   PRINTED_MATERIAL:

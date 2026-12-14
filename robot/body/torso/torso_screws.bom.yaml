@@ -218,7 +218,7 @@ parts:
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
       length_mm: 4
-    supplier: 'eBay.de (shop_sleeves.json, confirmed)'
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'shoulder pitch cheeks: 4 per side for the clocked pitch PA2 screws (T-j4yf5h)'
   - line: sleeve:4.5x3.1x2
@@ -227,11 +227,11 @@ parts:
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 2
-    supplier: 'eBay.de (shop_sleeves.json, confirmed)'
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'pressed into the wall of each pelvis core post between its face and the nut (T-zqs8fr): the clamp is head -> the half''s sleeve -> this one -> nut, steel only'
   - line: insert:M3x4-brass-heat-set
@@ -363,7 +363,7 @@ parts:
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
       length_mm: 4
-    supplier: 'eBay.de (shop_sleeves.json, confirmed)'
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'the carrier joints to the chassis (M2 x 8 into threaded sleeves), flush with the plate''s back (the bed)'
   notes: 'Rebuilt with the carrier (torso_carriers.py front_carrier, T-j4yf5h); shop sizes.'
@@ -441,7 +441,7 @@ parts:
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
       length_mm: 4
-    supplier: 'eBay.de (shop_sleeves.json, confirmed)'
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'the carrier joints to the chassis (M2 x 8 into threaded sleeves)'
   notes: 'Rebuilt with the carrier (torso_carriers.py rear_carrier, T-j4yf5h); shop sizes.'
@@ -617,7 +617,7 @@ assembly:
     - stage1_iface_threaded_sleeve_stage2_0_M2
     direction: screw axis
     after:
-    - torso:p004
+    - torso:p003
     status: seeded
     derived: 1 screw(s) whose joined parts are all placed after combined__stage2_lower_pelvis_battery_cradle; driver path vs placed parts
   - id: torso:s006
@@ -660,7 +660,7 @@ assembly:
     - -1.0
     - 0.0
     after:
-    - torso:p018
+    - torso:p044
     status: seeded
     derived: 'graph order, fastened distance 1 from what is present (via combined__stage1_center_torso_spine_chassis); direction: mean screw direction
       of 4 screw(s) joining it to placed parts (torso_iface_stage4_0_M2x8, torso_iface_stage4_1_M2x8, torso_iface_stage4_4_M2x8, torso_iface_stage4_5_M2x8),
@@ -745,7 +745,7 @@ assembly:
     - 1.0
     - 0.0
     after:
-    - torso:p039
+    - torso:p056
     status: seeded
     derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
       centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis'

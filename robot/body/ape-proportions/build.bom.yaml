@@ -1763,7 +1763,7 @@ assembly:
     - 0.0
     - 1.0
     after:
-    - torso:p002
+    - torso:p036
     - torso:yaw-case-rail-L
     - torso:yaw-case-rail-R
     status: seeded

@@ -1007,9 +1007,9 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - torso:p002
+    - torso:p036
     status: seeded
-    notes: 'designer 2026-12-07 (T-zqs8fr): the yaw servo goes in with its passive idler already on (both come with the bought servo, the idler is its bearing cap); placed on its own in the leg the idler ran 0.85 mm into its own case on the way in. designer 2026-12-13 (T-j4yf5h): right after the core cells, before the cradle and the neck: its deck screws are driven from above (the neck servo cases stood 26 mm over their heads, 95.7 mm3 in the first 40 mm of the driver path) and its rail screws from below (the cradle floor 4.06 mm under their heads)'
+    notes: 'designer 2026-12-07 (T-zqs8fr): the yaw servo goes in with its passive idler already on (both come with the bought servo, the idler is its bearing cap); placed on its own in the leg the idler ran 0.85 mm into its own case on the way in. Fit the yaw servos after all seven upper cells, before the cradle and the neck: the deck screws are driven from above (the neck servo cases stood 26 mm over their heads, 95.7 mm3 in the first 40 mm of the driver path) and the rail screws from below (the cradle floor is 4.06 mm under their heads).'
     derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
       centroid of placed neighbours (combined__stage1_center_torso_spine_chassis), snapped to the nearest axis'
   - id: torso:p042

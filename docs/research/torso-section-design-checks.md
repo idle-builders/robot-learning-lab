@@ -67,8 +67,9 @@ Decisions (mine, inside the intent; the owner can revisit any):
   bracket's swept zone (below) and next to the idler (above). Kit departure: the case is gripped at its inboard end on both faces.
 - Stage joints: threaded M2 sleeves 3.5 x 3.0 in the chassis (14), ISO 7380-1 M2 screws from the carrier side. Stage 4 went from
   M2.5 to M2: no M2.5 sleeve is a shop size.
-- Every sleeve and spacer is a shop size (M-stwfam): M2 3.5 x 2.1, M3 4.5 x 3.1, the pitch spacers 4.0 x 2.1 x 3.0, the precharge
-  front spacers 4.0 x 2.1 x 2.0 (now scripted; were printed parts without a process).
+- The clearance sleeves and spacers use shop sizes (M-stwfam): M2 3.5 x 2.1, M3 4.5 x 3.1, the pitch spacers 4.0 x 2.1 x 3.0,
+  the precharge front spacers 4.0 x 2.1 x 2.0 (now scripted; were printed parts without a process). The 18 internally threaded
+  M2 sleeves (3.5 mm OD x 3.0 mm) still need a source.
 - Shoulder pitch clocked screws PA2 x 10 -> PA2 x 12 (1.8 -> 4.28 of the case hole's 4.8, reference 3.0).
 - Pelvis core front-low mount 2 mm inboard (pelvis_form.bom.yaml CORE_MOUNTS front_low x 47 -> 45, Hip's builder, section Torso):
   its post lands on the rail's front face, clear of the yaw hub's sweep and the supervisor's lower-right boss.
@@ -209,3 +210,11 @@ What is left, by owner (OTHER: another section's file; TOOLING: the check reads 
 | holes | 4 | boss walls 1.35-1.44 mm round sleeves; 57 horizontal holes | TOOLING | every horizontal hole takes a pressed sleeve |
 | overhang | 5 + 6 | rail tops 49.1 mm, front carrier frame 73.2 mm; floating ceilings | TOOLING | printed on support (owner M-gvmyp5) |
 | fastener_motion (waist) | 4 | IMU M2 x 6 heads | TOOLING | the IMU vendor mesh is read as the screws' own plate |
+
+Assembly order (Codex review, measured with `run.py --section Torso --checks assembly`, reports `asm-head` / `asm-codex`): cells
+01-07 go in with their top insulators through the chassis' open bottom (+z) before the cradle, the upper fins through their side
+windows before their carriers, fin 09 up into the cradle slot with cell 09's bay empty. Parts touching something on the way in: 20 ->
+2. Left: the neck pitch servo case (Neck, 29.5 mm3 against the chassis 44 mm out) and the power supervisor board (156 mm3 against
+the chassis 79 mm up, its step coming down -z; every other axis is worse: +-x 169-179 mm3 into the front carrier, +z 1571 mm3
+through the lower cells, +-y 4047-10252 mm3). The board needs a two-leg path or room over it in the chassis; not changed here. Screw
+steps with an obstruction: 2 in both (the shoulder pitch PA2 x 12, 78.8 mm from the head, closed in later by the neck), Shoulder's.
