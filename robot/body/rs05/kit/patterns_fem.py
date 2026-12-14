@@ -18,11 +18,11 @@ is held on its screw bores (the sleeve walls), the driven side is a rigid load p
   I forearm     held on the elbow output's 6 M4 bores; load on the bonded seam to the kept forearm column (z 196)
   J turned arm  held on the yaw horn's 4 M3 bores; load on the turned drum's back-face bores at the elbow axis (stall
                 about the drum's axis: the motor case's reaction)
-  K bevel fore  held on the 3 M3 bores through the plate into the hub and the gear; load on the bonded seam to the column
-                (z 192)
-  L gearbox     L3: held on the RS05 front ring's 4 M3 bores; load on the 688's and the 6704's seats as one rigid patch at
+  K bevel fore  K3: held on the 3 M3 insert bores (the screws through the spigot and the gear); load on the bonded seam to
+                the column (z 192)
+  L gearbox     L4: held on the RS05 front ring's 4 M3 bores; load on the 688's and the 6704's seats as one rigid patch at
                 the elbow axis. Its stall case (5.5 N m about the elbow axis through the bearing seats) stands in for the
-                bevel mesh's reaction, which in the real box closes between the pinion (the motor's ring) and the gear (the
+                bevel mesh's reaction, which in the real housing closes between the pinion (the motor's ring) and the gear (the
                 bearings)
 
 The C, E and G idlers can rotate about the roll axis, so the horn carries the roll torque.

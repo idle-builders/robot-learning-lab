@@ -471,27 +471,37 @@ gear stage. One motor needs a 1:1 bevel pair, not a differential. Paper screen o
   and the shaft bearings on one side, the pinion on the other), depth about 49 against 59; the upper arm round the drum
   about 58-60 mm.
 
-### Designed: the turned elbow, as slim as main's (2026-12-14, T-x4drek)
+### Designed: the turned elbow, a round housing with the forearm turning in its middle (2026-12-14, T-x4drek)
 
 Study `ape0-rs05-elbow-bevel` (`robot/body/rs05/rs05_body.py` with `APE0_ELBOW_BEVEL=1`, parameters in `kit/rig.py`
 `BEVEL` and `GEARBOX`). The turn is there to slim the elbow (owner 2026-12-14). The first closed gearbox (box, lid and a
-U round it, 2026-12-13) made it 74.9 mm wide; packed tight it matches main's:
+U round it, 2026-12-13) made it 74.9 mm wide. A compact box with the forearm as one lateral plate matched main's width but
+was rejected the same day ("Why is this rectangular", "Why so far outside", "a round housing that moves a rotating piece
+in the middle"):
 
-- Gear stage: Maedler 38551100 with both soft hubs turned off, each gear screwed by its back face (3 x M3 at r 6.5);
-  the gears take x 118.8-152.1 along the elbow axis. Stack 70.6 mm against 66.6: the elbow 4 mm lower.
-- L3 box on the RS05 front ring hugs it: the 688 partly under the pinion (its boss clears the tip cone by RUN up to
-  x 122), the 6704 in the closed lateral wall 0.5 mm behind the gear, no lid (the gear goes in through the top opening
-  before the motor). Box x 115-157.6, inside the drum's own 111.5-157.5.
-- K2: one lateral plate on the hub spigot, its outer face the arm's skin (x 164.1), a bar under the box to the column.
-  J1 holds the motor by its top only.
-- The elbow covers are fitted to the new parts (`fit_field`): in on the elbow's sides, out where a part needs room;
-  the plate counts as skin.
-- Kit FEM, worst p99 strength ratio PAHT-CF: J1 3.84, K2 2.72 (landing, 3.46 mm), L3 33.4; D4 2.80, I1 2.66 (2.28 mm).
-- Against main's servo elbow (`kit/elbow-bevel.json`): widest within 23 mm 54.9 x 48.7 -> 54.7 x 52.2 mm (RS05 body
-  66.5 x 59.2), at the axis 54.9 x 39.3 -> 52.8 x 40.4; upper arm through the drum 52.8 x 52.6 -> 54.7 x 54.8. Arm +102 g
-  against the RS05 body, inertia about the shoulder x1.02-1.03.
-- Open: lathe work on both gears, backlash, the assembly order through the top opening, body checks on the elbow parts;
-  the block round the pinion keeps the elbow 3.5 mm deeper than main's above the axis.
+- Gear stage: Maedler 38551100 with both soft hubs turned off; the gears take x 118.8-152.1 along the elbow axis. Stack
+  70.6 mm against 66.6: the elbow 4 mm lower.
+- L4 housing: a knuckle round the elbow axis (r 19.7, 2.5 mm wall, x 113-157.6) under a round hood on the RS05 front ring
+  (r 24: the ring screws' sleeves reach r 23). The 688 sits in its medial end, the 6704 in its lateral end; between them
+  the bottom front is open (the slot, cut from the rotor's sweep).
+- K3 rotor: the forearm's own hub turns in the housing's middle under the pinion (x 122-143.2). It is cleared of the
+  pinion's sweep over the elbow's range, which leaves it full only from 230 to 40 deg round the axis, so its three M3
+  inserts sit at 250, 310 and 10 deg. Screws come from the housing's lateral face through a 7075 spigot (in the 6704) and
+  the gear. A pilot on the spigot and a boss on K3 centre the gear; an 8 mm pin pressed into K3 runs in the 688. From the
+  side only the housing and the spigot's end show.
+- J1 holds the motor by its top only, inside the drum's outline.
+- Kit FEM, worst p99 strength ratio PAHT-CF: J1 3.49, K3 14.6 (side fall, 0.11 mm), L4 16.7; D4 2.80, I1 2.66 (2.28 mm).
+- Against main's servo elbow (`kit/elbow-bevel.json`):
+
+  | | Main | Turned elbow |
+  |---|---|---|
+  | At the elbow axis | 54.9 x 39.3 | 52.6 x 39.4 |
+  | Widest within 23 mm | 54.9 x 48.7 | 53.4 x 50.6 |
+  | Upper arm through the drum | 52.8 x 52.6 | 54.3 x 54.8 |
+
+  The arm is 86 g heavier than the RS05 body's; inertia about the shoulder is unchanged.
+- Open: lathe work on both gears and backlash, the assembly order, body checks on the elbow parts. The hood keeps the
+  elbow deeper than main's above the axis (44.9 against 36.4 mm at 12 mm).
 
 ## 5. Open questions
 

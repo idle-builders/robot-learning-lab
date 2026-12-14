@@ -4185,93 +4185,238 @@
   },
   "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
  },
- "K2": {
-  "option": "K2",
-  "pair": "elbow output hub -> forearm column, one lateral plate (T-x4drek)",
-  "name": "lateral plate: on the hub spigot's end, its outer face the arm's skin, a bar under the box into the column",
+ "J1": {
+  "option": "J1",
+  "pair": "shoulder-yaw STS3250 horn -> turned elbow RS05 back face (T-x4drek)",
+  "name": "top plate: on the yaw horn and the turned drum's back face, inside the drum's outline",
   "mass_g": {
-   "PAHT-CF": 14.1,
-   "PETG-CF": 16.6
+   "PAHT-CF": 8.7,
+   "PETG-CF": 10.2
   },
-  "volume_cm3": 13.3,
+  "volume_cm3": 8.16,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 0.0,
+   "lateral_mm": 0.0
+  },
+  "outside_hull": {
+   "p95_mm": 0.4,
+   "max_mm": 1.9,
+   "area_out_pct": 4.4
+  },
+  "clearance": {
+   "elbow": {
+    "kind": "static",
+    "min_mm": -0.0
+   },
+   "shoulder_yaw": {
+    "kind": "swept over its yaw range -70..70 deg",
+    "min_mm": 3.0
+   }
+  },
+  "screws": [
+   {
+    "id": "STS3250.horn+y.1",
+    "thread": "M3",
+    "part_mm": 3.1,
+    "free_driver_mm": 1.5
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "thread": "M3",
+    "part_mm": 3.1,
+    "free_driver_mm": 3.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "thread": "M3",
+    "part_mm": 3.1,
+    "free_driver_mm": 0.5
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "thread": "M3",
+    "part_mm": 3.1,
+    "free_driver_mm": 1.5
+   },
+   {
+    "id": "RS05.case-z.1",
+    "thread": "M3",
+    "part_mm": 5.0,
+    "free_driver_mm": 1.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "thread": "M3",
+    "part_mm": 5.0,
+    "free_driver_mm": 1.5
+   },
+   {
+    "id": "RS05.case-z.3",
+    "thread": "M3",
+    "part_mm": 5.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "thread": "M3",
+    "part_mm": 5.0,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "standing_step_intrusion_mm": {
+   "shoulder_yaw": {
+    "case": 0.0,
+    "horn": 0.0,
+    "idler": 0.0,
+    "shaft": 0.0
+   },
+   "elbow": {
+    "case": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "STS3250.horn+y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "+x",
+   "support_mm2": 128.0,
+   "by_up_mm2": {
+    "+x": 128.0,
+    "-x": 130.0,
+    "+y": 139.0,
+    "-y": 158.0,
+    "+z": 1255.0,
+    "-z": 1335.0
+   }
+  }
+ },
+ "K3": {
+  "option": "K3",
+  "pair": "elbow rotor (bolted to the bevel gear) -> forearm column, in the housing's middle (T-x4drek)",
+  "name": "rotor: the forearm's hub turning in the housing's middle under the pinion, bolted to the gear, straight down into the column",
+  "mass_g": {
+   "PAHT-CF": 20.8,
+   "PETG-CF": 24.6
+  },
+  "volume_cm3": 19.65,
   "bodies": 1,
   "widths": {
    "x_mm": [
-    123.0,
-    165.1
+    121.4,
+    146.0
    ]
   },
   "outside_hull": {},
   "clearance": {},
   "screws": [
    {
-    "id": "bevel.gear.back0",
+    "id": "bevel.rotor.screw0",
     "thread": "M3",
-    "part_mm": 10.0,
+    "part_mm": 0.0,
     "free_driver_mm": 80.0
    },
    {
-    "id": "bevel.gear.back1",
+    "id": "bevel.rotor.screw1",
     "thread": "M3",
-    "part_mm": 10.0,
+    "part_mm": 0.0,
     "free_driver_mm": 80.0
    },
    {
-    "id": "bevel.gear.back2",
+    "id": "bevel.rotor.screw2",
     "thread": "M3",
-    "part_mm": 10.0,
+    "part_mm": 0.0,
     "free_driver_mm": 80.0
    }
   ],
   "standing_step_intrusion_mm": {},
   "press": [
    {
-    "id": "bevel.gear.back0",
+    "id": "bevel.rotor.screw0",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 8.0
+    "anvil_r_mm": 0.0
    },
    {
-    "id": "bevel.gear.back1",
+    "id": "bevel.rotor.screw1",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 8.0
+    "anvil_r_mm": 0.0
    },
    {
-    "id": "bevel.gear.back2",
+    "id": "bevel.rotor.screw2",
     "press_path_mm": 40.0,
-    "anvil_r_mm": 8.0
+    "anvil_r_mm": 0.0
    }
   ],
   "print": {
-   "best_up": "-y",
-   "support_mm2": 420.0,
+   "best_up": "+z",
+   "support_mm2": 325.0,
    "by_up_mm2": {
-    "+x": 981.0,
-    "-x": 924.0,
-    "+y": 435.0,
-    "-y": 420.0,
-    "+z": 676.0,
-    "-z": 822.0
+    "+x": 748.0,
+    "-x": 834.0,
+    "+y": 844.0,
+    "-y": 728.0,
+    "+z": 325.0,
+    "-z": 548.0
    }
   }
  },
- "L3": {
-  "option": "L3",
-  "pair": "turned elbow RS05 front ring -> compact gearbox with the elbow's bearings (T-x4drek)",
-  "name": "compact gearbox: block round the pinion on the RS05 front ring, 688 under the pinion, 6704 in the closed lateral wall",
+ "L4": {
+  "option": "L4",
+  "pair": "turned elbow RS05 front ring -> round gearbox housing with the elbow's bearings (T-x4drek)",
+  "name": "round housing: a knuckle round the elbow axis under a round hood on the drum, bearings in both ends, slot for the rotor",
   "mass_g": {
-   "PAHT-CF": 25.9,
-   "PETG-CF": 30.6
+   "PAHT-CF": 19.2,
+   "PETG-CF": 22.6
   },
-  "volume_cm3": 24.48,
+  "volume_cm3": 18.09,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
    "lateral_mm": 0.1
   },
   "outside_hull": {
-   "p95_mm": 35.3,
-   "max_mm": 40.0,
-   "area_out_pct": 94.1
+   "p95_mm": 36.7,
+   "max_mm": 39.9,
+   "area_out_pct": 92.3
   },
   "clearance": {
    "elbow": {
@@ -4313,7 +4458,7 @@
   "press": [
    {
     "id": "RS05.case+z.3",
-    "press_path_mm": 40.0,
+    "press_path_mm": 5.0,
     "anvil_r_mm": 8.0
    },
    {
@@ -4323,25 +4468,25 @@
    },
    {
     "id": "RS05.case+z.5",
-    "press_path_mm": 40.0,
+    "press_path_mm": 5.0,
     "anvil_r_mm": 8.0
    },
    {
     "id": "RS05.case+z.6",
-    "press_path_mm": 40.0,
+    "press_path_mm": 13.0,
     "anvil_r_mm": 8.0
    }
   ],
   "print": {
    "best_up": "-z",
-   "support_mm2": 907.0,
+   "support_mm2": 425.0,
    "by_up_mm2": {
-    "+x": 1813.0,
-    "-x": 1975.0,
-    "+y": 1196.0,
-    "-y": 1196.0,
-    "+z": 1450.0,
-    "-z": 907.0
+    "+x": 1828.0,
+    "-x": 1864.0,
+    "+y": 935.0,
+    "-y": 1015.0,
+    "+z": 911.0,
+    "-z": 425.0
    }
   }
  }

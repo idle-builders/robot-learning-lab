@@ -37,9 +37,9 @@ where a neighbour on another link turns through them over the declared ranges.
 
 APE0_ELBOW_BEVEL=1 builds the turned-elbow study (T-x4drek, owner 2026-12-11) into artifacts/robot/body/rs05-bevel: the
 elbow RS05 turned 90 deg with its axis down the upper arm (kit/rig.py elbow_turned), driving the elbow through a 1:1
-bevel pair with its hubs turned off (rig.BEVEL) in a compact gearbox under the motor (rig.GEARBOX: L3 on the upper arm),
-J1 (the motor's top only) on the upper arm and K2 (one lateral plate, the arm's skin) on the forearm in place of D4 and
-I1, the elbow covers fitted to the new parts (fit_field: in on the elbow's sides, out where a part needs room; owner
+bevel pair with its hubs turned off (rig.BEVEL) in a round housing under the motor (rig.GEARBOX: L4 on the upper arm),
+J1 (the motor's top only) on the upper arm and K3 (the forearm's rotor, turning in the housing's middle) on the forearm in
+place of D4 and I1, the elbow covers fitted to the new parts (fit_field: in on the elbow's sides, out where a part needs room; owner
 2026-12-14, as slim as main's elbow), and the elbow and everything below it 4 mm lower (rig.ELBOW_DROP).
 
 Measurements only; nothing accepts or rejects.
@@ -200,7 +200,7 @@ def grow_field(shell_meshes, needs, c, zr, dz=1.0, dth=2.0):
 def fit_field(shell_meshes, needs, c, zr, band, dz=1.0, dth=2.0):
     """Signed radial move (mm) on a (z, angle) grid about the vertical axis through c for the turned elbow's covers (owner
     2026-12-14: the turn is there to slim the elbow, as slim as main's): today's outer skin moves to GAP_WALL outside the
-    new parts (on the flush plate's face: onto it), out where they need more room as grow_field, and in where today's
+    new parts (on the housing's lateral face: onto it), out where they need more room as grow_field, and in where today's
     stands further out, the latter on the medial and lateral sides only (full within 45 deg of the elbow axis, none beyond
     70 deg) and within the z band (lo, hi, fade). The three covers nest and take one move. Growth is smoothed as in
     grow_field over a narrower window, coming in plainly, and the sum never comes closer than the raw move. (The covers' innermost
@@ -280,12 +280,12 @@ BEVEL_PARTS = []                                              # the gear stage's
 if ELBOW_BEVEL:
     CONNECTORS["upper_arm"] = ("J1", "R_upper_arm_elbow_bevel", "R_upper_arm",
                                "J1: plate on the shoulder-yaw horn and the turned elbow drum's back face (the motor's top only)")
-    CONNECTORS["forearm"] = ("K2", "R_forearm_elbow_bevel", "R_forearm",
-                             "K2: one lateral plate on the output hub's spigot (its outer face the arm's skin), a bar under the "
-                             "gearbox into the kept wrist column")
-    CONNECTORS["gearbox"] = ("L3", "R_elbow_gearbox", "R_upper_arm",
-                             "L3: compact elbow gearbox on the turned RS05's front ring, 688 under the pinion, 6704 in its "
-                             "closed lateral wall")
+    CONNECTORS["forearm"] = ("K3", "R_forearm_elbow_bevel", "R_forearm",
+                             "K3: the forearm's rotor, turning in the housing's middle, bolted to the bevel gear, straight down "
+                             "through the housing's slot into the kept wrist column")
+    CONNECTORS["gearbox"] = ("L4", "R_elbow_gearbox", "R_upper_arm",
+                             "L4: round elbow gearbox housing on the turned RS05's front ring, 688 and 6704 in its ends, the "
+                             "forearm's rotor turning in its middle")
     DRUMS["elbow"] = (rig.elbow_turned, "R_elbow", "R_upper_arm", "R_upper_arm")   # the output turns the pinion, inside the arm
     FOREARM_KEEP_Z -= rig.ELBOW_DROP
     _gear = ["R_elbow_bevel_hub", "R_elbow_bevel_shaft"]       # the parts of the stage outside the box
@@ -829,9 +829,9 @@ def build(out_dir=OUT):
             needs = [CB.clip(CB.clip(m, zneed[0], "above"), zneed[1], "below") for m in needs]
             needs = [m for m in needs if len(m.faces)]
         if g == "elbow":
-            # turned elbow: the forearm plate (K2, x 159.1-164.1, nothing else of the elbow lies that far out) is the skin,
-            # its rounded edges too: the covers come onto it and are cut round it
-            needs = [(m, rig.GEARBOX["plate"][0] + 0.3 if ELBOW_BEVEL else ELBOW_FLUSH_X) for m in needs]
+            # turned elbow: the housing's lateral face with the spigot's end (L4, x 157.6, nothing else of the elbow lies
+            # that far out) is the skin: the covers come onto it and are cut round it
+            needs = [(m, rig.GEARBOX["x_lat"] - 0.3 if ELBOW_BEVEL else ELBOW_FLUSH_X) for m in needs]
         lo = min(m.bounds[0][2] for m in olds)
         hi = max(m.bounds[1][2] for m in olds)
         if g == "elbow" and ELBOW_BEVEL:   # the covers come in to the compact gearbox on the elbow's sides
