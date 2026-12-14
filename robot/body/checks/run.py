@@ -765,7 +765,6 @@ def main(argv=None):
     # light group first, then heavies in order; every finished check is written to the report at once
     from checks import registry
     for n, c in cached.items():                 # results whose inputs are unchanged: not run again
-        # a result stored before findings_by_part existed: its findings go to "(scope)" (the check still FAILs on them)
         rep["checks"][n] = registry.reconcile(dict(c["result"], cached=dict(from_run_at=c["at"], label=c["label"], inputs=c["inputs"])))
     todo_run = [n for n in run if n not in cached]
     groups = [[n for n in todo_run if n not in HEAVY]] + [[n] for n in todo_run if n in HEAVY]

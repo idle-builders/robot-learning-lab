@@ -873,13 +873,15 @@ def servo_only(ctx, r):
     return bool(vals) and not design_pairs(ctx, vals)
 
 
+def blocked_screws(r):
+    """Screws in this step still obstructed by the straight driver or, where available, the best ball-end key tilt."""
+    return {k: v for k, v in (r.get("screws") or {}).items()
+            if v.get("obstruction_mm3", 0) > 0
+            and ((v.get("tilt_sweep") or {}).get("best") or {}).get("obstruction_mm3", v["obstruction_mm3"]) > 0}
+
+
 def screw_blocked(r):
-    """Does screw step r stay obstructed with the driver it may use: the straight driver, else the ball-end key's tilt sweep (owner
-    M-444xnf: a ball-end hex key reach counts as driver access at the screw's own step). A step with several screws is blocked when one is."""
-    for v in (r.get("screws") or {}).values():
-        if v.get("obstruction_mm3", 0) > 0 and ((v.get("tilt_sweep") or {}).get("best") or {}).get("obstruction_mm3", v["obstruction_mm3"]) > 0:
-            return True
-    return False
+    return bool(blocked_screws(r))
 
 
 def ball_end_reached(r):
@@ -943,7 +945,10 @@ def run(ctx):
             fbp.add(k, "part_steps_touching_a_part_not_in_the_seat_after_exact", path_finding(ctx, r))
             fbp.add(k, "part_steps_snap_not_as_declared", bool(r.get("snap") and not r["snap"]["ok"]))
             fbp.add(k, "part_steps_path_capped", bool(r.get("path_capped")))
-            fbp.add(k, "screw_steps_with_obstruction", screw_blocked(r))
+            blocked = blocked_screws(r)
+            if blocked:
+                touched = [p for s in blocked.values() for p in s.get("touches", [])]
+                fbp.add(owner(ctx.scope, *blocked, *touched), "screw_steps_with_obstruction")
             fbp.add(k, "steps_naming_nothing_measurable", bool(r.get("error")))
     fbp.count("parts_named_in_two_assemblies", cov["named_in_two_assemblies"])
     fbp.count("parts_not_named", cov["not_named"]["part"])

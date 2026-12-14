@@ -185,9 +185,10 @@ def verdict(res, pats=()):
     if res.get("failed"):
         return "FAIL", f"check failed: {str(res['failed'])[:200]}"
     why = []
+    err, _ = levels(res.get("bad_events"), pats)
     if res.get("failed_parts"):
         why.append(f"failed on {len(res['failed_parts'])} part(s)")
-    err = {k: v for k, v in levels(res.get("bad_events"), pats)[0].items() if k != "parts_failed"}
+        err.pop("parts_failed", None)  # already named in the reason
     if err:
         why.append(", ".join(f"{k} {v:g}" for k, v in err.items()))
     return ("FAIL", "; ".join(why)) if why else ("PASS", "")
@@ -256,7 +257,7 @@ def verdicts(rep):
     pv = part_verdicts(checks, parts, complete, pats)
     failing_checks = [c for c, x in cv.items() if x["verdict"] == "FAIL"]
     failing_parts = [n for n, x in pv.items() if x["verdict"] == "FAIL"]
-    n_err = sum(v for x in cv.values() for k, v in x["errors"].items() if k != "parts_failed")
+    n_err = sum(v for x in cv.values() for v in x["errors"].values())
     n_warn = sum(v for x in cv.values() for v in x["warnings"].values())
     why = []
     if not complete:
