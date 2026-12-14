@@ -30,9 +30,11 @@ def check_render(manifest, out_dir, timeout):
     return res
 
 
-@register("render", lambda ctx: bool(ctx.scope))
+@register("render", lambda ctx: bool(ctx.scope),
+          warnings=("render_errors",))
 def run(ctx):
     """The owner six-side case drawing of the whole manifest (not scoped to parts)."""
     r = check_render(ctx.manifest, ctx.out_dir, ctx.render_timeout)
     return dict(per_part={}, worst_cases=[], bad_events=dict(render_errors=1 if r.get("error") else 0),
+                findings_by_part={"(render of the whole manifest)": dict(render_errors=1)} if r.get("error") else {},
                 evidence=[r["png"]] if r.get("png") and not r.get("returncode") else [], notes=r.get("error") or "owner_case_views.py")

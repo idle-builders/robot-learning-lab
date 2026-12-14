@@ -18,7 +18,7 @@ import numpy as np
 
 from checks import screwlib as SL
 from checks.core import WORK, ROOT, tick
-from checks.registry import register
+from checks.registry import Findings, register, owner as own
 
 REF = None
 
@@ -78,7 +78,8 @@ def run_mount_check(MC, manifest, only, n, out):
     return rep
 
 
-@register("screws", lambda ctx: bool(ctx.body.parts), context=("screws", "mount_hole_faces_with_unused_holes"))
+@register("screws", lambda ctx: bool(ctx.body.parts), context=("screws", "mount_hole_faces_with_unused_holes"),
+          warnings=("screws_with_engagement_shortfall", "screws_with_hole_offset_over_0p1mm", "screws_with_gap_over_0p05mm", "sleeves_without_screw", "screws_not_analysed", "screws_without_spec", "hardware_kind_unknown"))
 def run(ctx):
     """Screw connections of the scoped parts via mount_check: engagement vs the standard part's reference, hole offset, clamp gaps, sleeve under the head, reverse view (unused sleeves / mount holes) in scope."""
     t0 = time.time()
@@ -86,7 +87,8 @@ def run(ctx):
     found = SL.screws_of_scope(ctx)
     tick("screws touching scope", t0)
     if not found:
-        return dict(per_part={n: dict(screws={}) for n in ctx.scope}, worst_cases=[], bad_events=dict(screws=0), evidence=[], notes="no screw touches the scope")
+        return dict(per_part={n: dict(screws={}) for n in ctx.scope}, worst_cases=[], bad_events=dict(screws=0), findings_by_part={}, evidence=[],
+                    notes="no screw touches the scope")
     only = "^(?:" + "|".join(re.escape(k) for k in sorted(found)) + ")$"
     out = (ctx.out_dir or WORK / "screws") / "screws-mount-check.json"     # per label: two runs at once never share the file
     t1 = time.time()
@@ -165,8 +167,18 @@ def run(ctx):
     no_spec = sorted(r["name"] for r in mine_rows if not r.get("spec_source"))          # thread / length declared nowhere
     unknown = sorted({c for r in mine_rows for c, x in r["parts"].items() if x.get("hardware") == "unknown"})   # hardware of no known kind
     allf = [f for s in (x for p in per.values() for x in p["screws"].values()) for f in s["findings"]]
+    # each finding to the part it was measured on (the screw's first scoped part, the sleeve's scoped part), as the worst cases name it
+    fbp = Findings()
+    fbp.count("screws_with_engagement_shortfall", [c["part"] for c in cat["engagement"] if c["value"] > 1e-6])
+    fbp.count("screws_with_hole_offset_over_0p1mm", [c["part"] for c in cat["offset"] if c["value"] > 0.1])
+    fbp.count("screws_with_gap_over_0p05mm", [c["part"] for c in cat["gap"] if c["value"] > 0.05])
+    fbp.count("sleeves_without_screw", [owner[s["part"]] for s in rv["sleeves"] if s["nearest_screw"] is None])
+    mine_of = lambda k: [n for n in ctx.scope if k in per[n]["screws"]]  # noqa: E731
+    fbp.count("screws_not_analysed", [own(ctx.scope, *found[k]["touched"], k) for k in errs])
+    fbp.count("screws_without_spec", [own(ctx.scope, *mine_of(k), k) for k in no_spec])
+    fbp.count("hardware_kind_unknown", [own(ctx.scope, *[n for r in mine_rows if c in r["parts"] for n in mine_of(r["name"])], c) for c in unknown])
     tick("screws", t0)
-    return dict(per_part=per, worst_cases=cases[:30], evidence=[],
+    return dict(per_part=per, worst_cases=cases[:30], evidence=[], findings_by_part=fbp.done(),
                 bad_events=dict(screws=len({k for p in per.values() for k in p['screws']}), screws_with_engagement_shortfall=sum(1 for c in cat["engagement"] if c["value"] > 1e-6),
                                 screws_with_hole_offset_over_0p1mm=sum(1 for c in cat["offset"] if c["value"] > 0.1),
                                 screws_with_gap_over_0p05mm=sum(1 for c in cat["gap"] if c["value"] > 0.05),

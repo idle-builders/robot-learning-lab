@@ -47,7 +47,7 @@ import numpy as np
 from checks import bodylib as BL
 from checks import screwlib as SL
 from checks.core import DATA, ROOT, step_turn_T, tick
-from checks.registry import register
+from checks.registry import Findings, owner, register
 
 EPS_MM3 = 1e-3
 COVER_ROLE = "body_shell"
@@ -873,13 +873,15 @@ def servo_only(ctx, r):
     return bool(vals) and not design_pairs(ctx, vals)
 
 
+def blocked_screws(r):
+    """Screws in this step still obstructed by the straight driver or, where available, the best ball-end key tilt."""
+    return {k: v for k, v in (r.get("screws") or {}).items()
+            if v.get("obstruction_mm3", 0) > 0
+            and ((v.get("tilt_sweep") or {}).get("best") or {}).get("obstruction_mm3", v["obstruction_mm3"]) > 0}
+
+
 def screw_blocked(r):
-    """Does screw step r stay obstructed with the driver it may use: the straight driver, else the ball-end key's tilt sweep (owner
-    M-444xnf: a ball-end hex key reach counts as driver access at the screw's own step). A step with several screws is blocked when one is."""
-    for v in (r.get("screws") or {}).values():
-        if v.get("obstruction_mm3", 0) > 0 and ((v.get("tilt_sweep") or {}).get("best") or {}).get("obstruction_mm3", v["obstruction_mm3"]) > 0:
-            return True
-    return False
+    return bool(blocked_screws(r))
 
 
 def ball_end_reached(r):
@@ -891,7 +893,8 @@ def ball_end_reached(r):
           context=("assemblies", "steps", "seeded_steps", "confirmed_steps", "subassemblies_entered_as_unit", "screw_steps_covered_later_by_shell",
                    "part_steps_with_contact_on_path", "part_steps_with_seat_overlap", "part_steps_touching_a_part_not_in_the_seat",
                    "part_steps_inside_one_servo_only", "part_steps_snap_within_declared", "screw_steps_with_straight_obstruction", "screw_steps_reached_by_ball_end_key",
-                   "screw_steps_closed_in_by_later_part"))   # owner 2026-12-02: reachable at its own step is fine; later parts closing it in = context
+                   "screw_steps_closed_in_by_later_part"),
+          warnings=("parts_named_in_two_assemblies", "part_steps_path_capped", "steps_naming_nothing_measurable", "parts_not_named", "screws_not_named", "hardware_not_named", "specs_matching_nothing", "definition_findings", "scoped_parts_in_no_assembly"))   # owner 2026-12-02: reachable at its own step is fine; later parts closing it in = context
 def run(ctx):
     """Assembly order walk (the definitions' `assembly` sections): per step the insertion path of a part (first contact mm, overlap mm3 vs what is assembled) or the driver path of a screw at that step, plus whole-body coverage (parts, screws, hardware no step names)."""
     t0 = time.time()
@@ -930,8 +933,32 @@ def run(ctx):
                           screw_steps_with_obstruction=sum(1 for r in w["steps"] if screw_blocked(r)),
                           screw_steps_reached_by_ball_end_key=sum(1 for r in w["steps"] if ball_end_reached(r)))
                for name, w in evidence_rows.items()}
+    # each step's finding to its scoped part (a part it inserts, else a part its screws touch), else its first part, else the step;
+    # whole-body coverage to the part / screw / hardware it names, else the step or definition
+    fbp = Findings()
+    for name, w in evidence_rows.items():
+        for r in w["steps"]:
+            k = owner(ctx.scope, *(r.get("names") or []), *[p for s in (r.get("screws") or {}).values() for p in s.get("touches", [])],
+                      f"(step {r.get('id') or name})")
+            fbp.add(k, "part_steps_seat_not_released_within_path", (r.get("seat_parts_released_at_mm") or 0) >= (r.get("path_mm") or 60) - 1e-9)
+            fbp.add(k, "part_steps_with_seat_overlap_after_exact", seat_finding(ctx, r))
+            fbp.add(k, "part_steps_touching_a_part_not_in_the_seat_after_exact", path_finding(ctx, r))
+            fbp.add(k, "part_steps_snap_not_as_declared", bool(r.get("snap") and not r["snap"]["ok"]))
+            fbp.add(k, "part_steps_path_capped", bool(r.get("path_capped")))
+            blocked = blocked_screws(r)
+            if blocked:
+                touched = [p for s in blocked.values() for p in s.get("touches", [])]
+                fbp.add(owner(ctx.scope, *blocked, *touched), "screw_steps_with_obstruction")
+            fbp.add(k, "steps_naming_nothing_measurable", bool(r.get("error")))
+    fbp.count("parts_named_in_two_assemblies", cov["named_in_two_assemblies"])
+    fbp.count("parts_not_named", cov["not_named"]["part"])
+    fbp.count("screws_not_named", cov["not_named"]["screw"])
+    fbp.count("hardware_not_named", cov["not_named"]["hardware"])
+    fbp.count("specs_matching_nothing", [f"(step {x})" for x in cov["matching_nothing"]])
+    fbp.count("definition_findings", [f.get("part") or f"(definition {f.get('file')})" for f in order["definition_findings"]])
+    fbp.count("scoped_parts_in_no_assembly", [n for n in ctx.scope if not per[n]["named_in_assembly"]])
     tick("assembly", t0)
-    return dict(per_part=per, worst_cases=cases[:30],
+    return dict(per_part=per, worst_cases=cases[:30], findings_by_part=fbp.done(),
                 bad_events=dict(assemblies=len(sel), steps=len(steps), part_steps_with_contact_on_path=sum(1 for r in steps if r.get("first_contact_mm")),
                                 part_steps_touching_a_part_not_in_the_seat=sum(1 for r in steps if r.get("path_first_contact_mm")),
                                 part_steps_seat_not_released_within_path=sum(1 for r in steps if (r.get("seat_parts_released_at_mm") or 0) >= (r.get("path_mm") or 60) - 1e-9),

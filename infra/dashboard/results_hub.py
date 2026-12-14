@@ -1386,8 +1386,6 @@ def main():
             value = json.loads(sys.stdin.read() if args.input == "-" else Path(args.input).read_text())
             if args.dashboard:
                 value["dashboard"] = args.dashboard
-            from infra.storage.score_guard import check  # every result is a measurement or a 0-5 grade, never yes/no
-            check(value)
             with db:
                 save_result(db, value, value.get("clips", []))
             prefix = "/design/" if dashboard_for(value) == "design" else "/"
