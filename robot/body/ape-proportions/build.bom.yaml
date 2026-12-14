@@ -1725,8 +1725,12 @@ assembly:
     - 0.0
     - 1.0
     after:
-    - torso:p002
+    - torso:p036
+    - torso:yaw-case-rail-L
+    - torso:yaw-case-rail-R
     status: seeded
+    notes: 'designer 2026-12-13 (T-j4yf5h): after the hip yaw cases and their rail screws, which are driven from below through the space the
+      floor then closes (4.06 mm under their heads)'
     derived: 'graph order, fastened distance 1 from what is present (via combined__stage1_center_torso_spine_chassis); direction: mean screw direction
       of 4 screw(s) joining it to placed parts (torso_iface_stage2_2_M2x8, torso_iface_stage2_3_M2x8, torso_iface_stage2_4_M2x8, torso_iface_stage2_5_M2x8),
       head to tip when the part carries the head, else reversed; direction searched (six axes vs the seeded [0.0, 1.0, -0.0]): path contact 48.5

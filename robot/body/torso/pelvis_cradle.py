@@ -291,59 +291,27 @@ def lid_pads():
 
 
 def build(max_tools=None):
-    import cad_ops as C
-    import hips
+    """The cradle rebuilt clean (torso_carriers.cradle, T-j4yf5h) and its 4 joint sleeves; records.json in OUT."""
     import motor_refit as MR
-    BL = _bodylib()
-    man = json.loads(HIPS.read_text())
-    body = BL.Body(man)
-    src_part = next(p for p in man["parts"] if p["name"] == NAME)
-    st = {}
-    t0 = time.time()
-    shape = MR.load_step(src_part["native_step_unmodified"])
-    st["load_s"] = round(time.time() - t0, 2)
-    v_in = C.volume(shape)
-    cb = _step_bounds(shape)
-    t1 = time.time()
-    polys = list(tools_for(body, BL, hips, cb, st, max_tools))
-    st["tools_generated"] = len(polys); st["tools_s"] = round(time.time() - t1, 2)
-    mr = json.loads((ROOT / "artifacts/robot/body/motor-refit/assembly-parts.json").read_text())
-    cmesh = BL.load_mesh(next(p for p in mr["parts"] if p["name"] == NAME)["mesh"])      # the mesh hips.cut_cradle starts from
-    keep = effective(cmesh, polys, st)
-    t1 = time.time()
-    shape = cut_cradle(shape, [polys[i] for i in keep], st)
-    st["cut_total_s"] = round(time.time() - t1, 2)
-    t1 = time.time()
-    v_hips = C.volume(shape)
-    tools = core_tools()
-    for t in tools:
-        shape = C.cut(shape, t.wrapped)
-    v_core = C.volume(shape)
-    pads = lid_pads()
-    shape = C.fuse(shape, *[pd.wrapped for pd in pads])
-    st["core_cut"] = dict(removed_mm3=round(v_hips - v_core, 1), pads_added_mm3=round(C.volume(shape) - v_core, 2), s=round(time.time() - t1, 1))
-    sols = sorted(((C.volume(x), x) for x in C.solids(shape)), key=lambda t: -t[0])
-    keep = sols[0][1]
-    dropped = [round(v, 2) for v, _ in sols[1:]]
+    import torso_carriers as TC
+    from build123d import Compound
+    from design_kit import connector as K
+    solid, sites = TC.cradle()
     OUT.mkdir(parents=True, exist_ok=True)
     MR.PARTS = OUT / "parts"
-    t2 = time.time()
-    rec = MR.save(NAME, keep, "printed")
-    back = MR.load_step(rec["native_step"])
-    if C.n_solids(back) > 1:       # the writer adds a zero-volume solid shell next to the cradle: write the cradle solid again from the file
-        rec = MR.save(NAME, C.largest_solid(back), "printed")
-        st["step_rewritten"] = True
-    st["save_s"] = round(time.time() - t2, 2)
-    v = C.volume(keep)
-    rec.update(volume_mm3=round(v, 1), **BOM_CONFIG.mass_record(NAME, v),     # material: the part's process.material
-               pelvis_cradle=dict(input_step=src_part["native_step_unmodified"], input_volume_mm3=round(v_in, 1),
-                                  dropped_pieces_mm3=dropped, stats=st,
-                                  note="hip parts' convex hulls clipped to the cradle box, over the hips.sweeps pose grid (T-dgz6qv)"))
-    recs = {NAME: rec}
-    recs[SLEEVES] = core_sleeves(man, tools, st)
-    (OUT / "records.json").write_text(json.dumps(dict(records=recs), indent=1) + "\n")
-    print("wrote", OUT / "records.json", f"volume {v_in:.0f} -> {v:.0f} mm3, dropped pieces {dropped}, valid {rec['native_validity']}", flush=True)
-    print(json.dumps(st), flush=True)
+    rec = MR.save(NAME, solid.wrapped, "printed")
+    rec.update(**BOM_CONFIG.mass_record(NAME, rec["volume_mm3"]),
+               pelvis_cradle=dict(note="clean cradle on the design kit (torso_carriers.cradle, T-j4yf5h): floor + plug into the chassis' cell "
+                                       "pocket, rear lugs on the chassis' back face, lid with pads over cell 09; laid out in the free space of "
+                                       "the hip parts' swept hulls and the core halves' seam paths"))
+    tubes = []
+    for q in sites:
+        a_, b_ = np.asarray(q["p_in"], float), np.asarray(q["p_out"], float)
+        tubes.append(K.boolean("cut", K.cyl(tuple(a_), tuple(b_), q["od"] / 2), [K.cyl(tuple(a_ + (a_ - b_) * 0.05), tuple(b_ + (b_ - a_) * 0.05), q["id"] / 2)]))
+    srec = MR.save(SLEEVES, Compound(children=tubes).wrapped, "purchased")
+    srec.update(BOM_CONFIG.mass_record(SLEEVES, srec["volume_mm3"], "pelvis-cradle", fallback="HARDWARE_MATERIAL", basis="native STEP volume"))
+    (OUT / "records.json").write_text(json.dumps(dict(records={NAME: rec, SLEEVES: srec}, sites=sites), indent=1) + "\n")
+    print("wrote", OUT / "records.json", f"volume {rec['volume_mm3']:.0f} mm3, sleeves {len(sites)}, valid {rec['native_validity']}", flush=True)
 
 
 def core_sleeves(man, tools, st):
@@ -399,15 +367,13 @@ def swap_parts(parts):
         if p["name"] == SLEEVES and SLEEVES in recs:
             q = dict(p); q.update({k: v for k, v in recs[SLEEVES].items() if k != "pelvis_cradle"})
             q.pop("native_step_unmodified", None); q.pop("placement_offset_mm", None)
-            q["mesh_note"] = "the cradle's sleeves less the old centre shells' mount sleeves (robot/body/torso/pelvis_cradle.py, T-zqs8fr)"
+            q["mesh_note"] = "the cradle's 4 joint sleeves (robot/body/torso/pelvis_cradle.py, T-j4yf5h)"
             res.append(q)
             continue
         if p["name"] == NAME:
             q = dict(p); q.update({k: v for k, v in rec.items() if k != "pelvis_cradle"})
             q.pop("native_step_unmodified", None); q.pop("placement_offset_mm", None)
-            q["mesh_note"] = ("selected cradle (B-rep) minus the hip parts' convex hulls swept over the narrower hips' pose grid "
-                              "(robot/body/torso/pelvis_cradle.py, T-dgz6qv; the floor under the lower cell is gone) and the pelvis core's "
-                              "seam walls swept along the halves' paths, with pads on cell 09 (T-zqs8fr)")
+            q["mesh_note"] = "clean cradle on the design kit (robot/body/torso/torso_carriers.py cradle, T-j4yf5h)"
             res.append(q)
         else:
             res.append(p)
