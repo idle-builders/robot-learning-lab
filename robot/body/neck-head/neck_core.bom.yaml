@@ -666,8 +666,8 @@ parts:
     layer_normal_axes: [z]
     _doc: 'its bottom face on the bed, the plates and the bar standing; the sleeve bores along y lie across the layers as flat-topped
       teardrops toward +z.'
-  notes: 'Kit U: the horn-side arm on the case''s +y face (2 x ISO 7380-1 M2x6 into ST3215.case+y.3/.4, sleeves 3.5 x 2.1 x 4, bosses on
-    the rim beside the raised band) running on behind the yaw servo onto the chassis pad (2 x ISO 7380-1 M3x8 from behind into the pad''s
+  notes: 'Kit U: the horn-side arm on the case''s +y face (2 x ISO 7380-1 M2x6 into ST3215.case+y.3/.4, sleeves 3.5 x 2.1 x 4 flush with
+    its rear face, bosses on the rim beside the raised band) running on behind the yaw servo onto the chassis pad (2 x ISO 7380-1 M3x8 from behind into the pad''s
     brass M3 x 3 inserts, sleeves 4.5 x 3.1 x 3.5 to bosses 0.5 proud of the plate''s rear face), the idler-side strip on the -y face (no screw: the case''s -y stop and the bar''s post), the
     bar between the two servo cases (1.5 mm off the yaw idler). Departure: 2 + 0 case screws instead of 2 + 2: the front power carrier
     (combined__stage3_front_power_electronics_carrier, y -12.9) stands in front of case-y.4, the upper holes (z 369.7) lie under the
@@ -677,9 +677,13 @@ parts:
     the case''s idler-side band; its -x end at x -39.3 passes 0.5 inside the spine chassis'' rib (z 368 .. 380) as the unit goes down into the pocket; its post
     round the bar''s front end reaches 0.3 mm off the case''s band; the bar (full height along the case) steps 1 mm down over its front end
     inside the post (under the power supervisor''s H4 nut), its rear end lies inside the H plate, the boss beside the bar runs into it.
-    The H plate''s top steps down to z 363.9 (x -35.8 .. -15.2) under the horn arm''s bottom lobe. Its bed edge over the chassis pad
-    is rounded 0.9 and the bar''s +x bed edge with it (one tangent chain): both stand clear of the pad''s 1.25 foot round (0.095 / 0.28),
-    so the neck''s chassis cut leaves that round whole (T-ehaxks round 5: the cut through it left a 1.74 mm free sharp edge at x 5.8). The servo goes in from above (round 2,
+    The H plate''s top steps down to z 363.9 (x -35.8 .. -15.2) under the horn arm''s bottom lobe. T-ehaxks round 5: the bed outline is
+    rounded per edge in one tangent chain, 0.9 on the H plate''s front edge over the chassis pad and 0.5 on the bar''s +x edge beside
+    the pad''s -x end (0.3 elsewhere), so both stand clear of the pad''s 1.25 foot round (0.09 / 0.11 mm) and the neck''s chassis cut
+    leaves that round whole (the cut through it left a 1.74 mm free sharp edge at x 5.8); the H plate ends at x -40.1, 0.3 off the
+    spine chassis'' L cheek (at -41.5 it ran through the cheek above its back step on the way down, 29.8 mm3 from 43.9 mm up), and is
+    2.6 thick, ending at the horn-side sleeves'' end so their heads need no press-tip pocket (one stood 0.25 inside the shortened
+    plate''s end); its -x end''s front vertical edge is rounded 0.8 so the case+y.3 sleeve''s press anvil keeps 90.6 % support. The servo goes in from above (round 2,
     T-ehaxks: along +x its raised +y band ran through the far horn-side boss). Rounded by construction: (x, z) outlines extruded along y,
     each union rounding its seam.'
   fem:

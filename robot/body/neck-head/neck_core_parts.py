@@ -184,13 +184,20 @@ SEAT_SLEEVE = (4.5, 3.1, 3.0)   # shop M3 sleeve (od, id, length): the lug's dep
 ANCHOR = json.loads((HERE / "neck_anchor.json").read_text())   # the chassis pad the torso builder fuses on (one source)
 PAD_FACE_Y = float(ANCHOR["face_y_mm"])   # its rear face: the mounts' rear plates sit SEAT behind it
 REAR_PLATE_T = 3.0     # the rear plates (pitch arm H, yaw flange) on the pad
-ANCHOR_BOSS_RISE = 0.5 # a boss round each anchor screw stands this far proud of its plate's rear face: the sleeve (shop 3.5) runs pad
-ANCHOR_BOSS_R = 3.5    # face -> boss face, so the M3x8 reaches the M3 x 3 insert's full length (3.0) with its tip in the pad's 1.3 mm tip
-                       # bore (T-ehaxks round 5: the M3 x 4 insert put that bore's floor 0.6 mm from the pad's front face, a wall under
-                       # 2 lines; a 0.5 recess instead of the boss would stand in the 8 mm press tip's way). Sleeve 2.25 + 1.25 wall.
+ANCHOR_BOSS_RISE = 0.5 # a boss round each mount's two anchor screws stands this far proud of its plate's rear face (y 26.7): the sleeve
+                       # (shop 3.5) runs pad face -> boss face, so the M3x8 reaches the M3 x 3 insert's full length (3.0) with its tip in
+                       # the pad's 1.3 mm tip bore (T-ehaxks round 5: the M3 x 4 insert put that bore's floor 0.6 mm from the pad's front
+                       # face, a wall under 2 lines; a 0.5 recess instead of the boss would stand in the 8 mm press tip's way)
+ANCHOR_BOSS_R = 3.6    # its corner radius round each bore: sleeve 2.25 + 1.35 wall (at 3.5 the face's edge round read 1.175)
+ANCHOR_BOSS_UP = 1.0   # it runs on this far along the print's up: two lines over the bores' teardrop roofs (0.83 without)
 MOUNT_PAD_R = 3.25     # boss round an M2 case screw on a mount plate (sleeve 1.75 + 1.5 wall; the case's middle band ~3.5 off)
-PITCH_H_X = (-41.5, 5.5)   # horn-side arm of the pitch mount (x), over the case (and 1 mm past its bosses) on to the pad
+PITCH_H_X = (-40.1, 5.5)   # horn-side arm of the pitch mount (x), over the case (and 1.1 mm past its bosses) on to the pad; its -x end
+                           # STATIC off the spine chassis' L cheek's inboard face (x -40.4): at -41.5 it stood 1.1 over the cheek, under the
+                           # cheek's back step (y 23.4 below z 366.3) when seated but through the cheek above it on the way down (29.8 mm3,
+                           # first contact 43.9 mm up, torso:neck-pitch-servo; T-ehaxks round 5)
 PITCH_H_Z = (343.5, 366.0) # it stays RUN under the pitch arm's hub (367.5) and over the pad's root chamfer (343)
+PITCH_H_END_R = 0.8        # the H plate's -x end, front vertical edge (see pitch_mount)
+PITCH_HORN_SLEEVE_L = 4.0  # the horn-side case sleeves' shop length (3.5 x 2.1 x 4, from the case face's seat): the H plate's rear face
 PITCH_BOSS_RISE = 1.0      # the horn-side bosses run 1 mm up (stadium): two lines over their sleeves' teardrop roofs (1.10 as circles; the
                            # case's raised +y band 3.5 off the holes in x leaves no room for a wider circle)
 PITCH_H_NOTCH_R = 14.1     # under the horn arm's bottom lobe (r 12.6 about the output, swept -18 .. +11 deg) the H plate's top is cut
@@ -215,8 +222,9 @@ PITCH_POST_W = 3.3         # the strip's post round the bar's front end: this fa
 PAD_FOOT_R = 1.25          # the torso builder's PAD_FOOT_R (spine_chassis.py)
 PAD_FOOT_Z = 342.0         # the cap the pad stands on (its foot round's base)
 PITCH_PAD_BED_R = 0.9      # the H plate's bed edge along the pad's rear face (a 0.1, b 0.3): 0.095 off the round (0.95, its most at
-                           # 0.10, OCC refused at the plate's +x bed corner; 0.3 met the round); the bar's +x bed edge beside the pad's
-                           # -x end (a 0.3, b 0.3) takes it along the tangent chain: 0.28 off
+                           # 0.10, OCC refused at the plate's +x bed corner; 0.3 met the round)
+PITCH_BAR_BED_R = 0.5      # the bar's +x bed edge beside the pad's -x end (a 0.3, b 0.3): 0.11 off the round
+PITCH_BED_R = 0.3          # the U's other bed edges (as before round 5)
 PRESS_SEAM_R = 0.3         # seam round of a boss whose foot is a sleeve's press counter face (the floor round it stays flat)
 POCKET_FLOOR_R = 0.5       # floor-to-wall round of the arms' head / press-tip pockets, built into the cutter
 YAW_BAR_X = (35.4, 38.2)   # the yaw mount's bar: 0.2 inside the shoulder STS3250's screw heads (x 38.4)
@@ -1053,12 +1061,59 @@ def _anchor(geo, xs, part, up):
         cuts.append(bore(o - a * 0.5, o + a * (REAR_PLATE_T + ANCHOR_BOSS_RISE + SEAT + 1.0), s["od"] / 2, up, over=0.0))
         screws.append(screw_plan(f"{part}_anchor", h, s["length"] * s["pieces"], owning_link="torso", group=f"{part}_anchor", index=i))
         cs.append((float(o[0]), float(o[2])))
-    (x0, z0), (x1, z1) = cs[0], cs[-1]
-    boss = prism(hull2((x0, z0), ANCHOR_BOSS_R, (x1, z1), ANCHOR_BOSS_R), 1, y_rear - 0.5, y_rear + ANCHOR_BOSS_RISE, None, R_CVX,
+    # a rounded rectangle round both bores, run on ANCHOR_BOSS_UP along the print's up (the bores' teardrop roofs point that way)
+    u = np.asarray(up, float)
+    xa, xb = min(c[0] for c in cs) - ANCHOR_BOSS_R, max(c[0] for c in cs) + ANCHOR_BOSS_R
+    za, zb_ = min(c[1] for c in cs) - ANCHOR_BOSS_R, max(c[1] for c in cs) + ANCHOR_BOSS_R
+    xa, xb = xa + min(0.0, u[0]) * ANCHOR_BOSS_UP, xb + max(0.0, u[0]) * ANCHOR_BOSS_UP
+    za, zb_ = za + min(0.0, u[2]) * ANCHOR_BOSS_UP, zb_ + max(0.0, u[2]) * ANCHOR_BOSS_UP
+    boss = prism(K.rounded_rect(xa, xb, za, zb_, ANCHOR_BOSS_R - 0.01), 1, y_rear - 0.5, y_rear + ANCHOR_BOSS_RISE, None, R_CVX,
                  what=f"{part} anchor boss")
-    env = [grown((min(x0, x1) - ANCHOR_BOSS_R, y_rear, min(z0, z1) - ANCHOR_BOSS_R),
-                 (max(x0, x1) + ANCHOR_BOSS_R, y_rear + ANCHOR_BOSS_RISE, max(z0, z1) + ANCHOR_BOSS_R))]
+    env = [grown((xa, y_rear, za), (xb, y_rear + ANCHOR_BOSS_RISE, zb_))]
     return cuts, sleeves, screws, [boss], env
+
+
+def _chain_fillet(sol, seed, radius_at, what):
+    """One OCC fillet over the tangent chain through edge seed, its radius set per edge: radius_at(midpoint) for an edge, or None
+    for an edge whose radius runs linearly from its neighbours' at its two ends. Raises when OCC refuses."""
+    from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+    from OCP.BRep import BRep_Tool
+    from OCP.TopExp import TopExp
+    mk = BRepFilletAPI_MakeFillet(sol.wrapped)
+    mk.Add(0.3, seed.wrapped)
+    n = mk.NbEdges(1)
+    es = [mk.Edge(1, i) for i in range(1, n + 1)]
+    rs = [radius_at(K.edge_mid(e)) for e in es]
+
+    def ends(e):
+        p = [BRep_Tool.Pnt_s(TopExp.FirstVertex_s(e, True)), BRep_Tool.Pnt_s(TopExp.LastVertex_s(e, True))]
+        return [np.array([q.X(), q.Y(), q.Z()]) for q in p]
+    for i, (e, r) in enumerate(zip(es, rs)):
+        if r is not None:
+            mk.SetRadius(float(r), 1, i + 1)
+            continue
+        a, b = ends(e)
+        rr = []
+        for v in (a, b):           # the radius of the neighbour that shares this end
+            nb = [rs[k] for k in ((i - 1) % n, (i + 1) % n) if rs[k] is not None and min(np.linalg.norm(w - v) for w in ends(es[k])) < 1e-4]
+            rr.append(nb[0] if nb else None)
+        if rr == [None, None]:
+            raise RuntimeError(f"{what}: edge {i + 1} at {np.round(K.edge_mid(e), 2).tolist()} has no rounded neighbour")
+        rr = [q if q is not None else next(w for w in rr if w is not None) for q in rr]   # an open chain's end: its one neighbour's
+        mk.SetRadius(float(rr[0]), float(rr[1]), 1, i + 1)
+    try:
+        mk.Build()
+        ok = mk.IsDone()
+    except Exception:  # noqa: BLE001
+        ok = False
+    if not ok:
+        raise RuntimeError(f"{what}: variable round over {n} edges refused")
+    from build123d import Compound
+    out = K.largest(Compound(mk.Shape()))
+    if not out.is_valid:
+        raise RuntimeError(f"{what}: variable round over {n} edges gave an invalid solid")
+    print(f"{what}: {n} edges rounded {sorted({r for r in rs if r is not None})} (seam arcs in between)", flush=True)
+    return out
 
 
 def pitch_mount(geo):
@@ -1070,11 +1125,19 @@ def pitch_mount(geo):
     zb = PITCH_BED_Z
     on_bed = lambda p: p[2] < zb + 0.01
     y_h0 = PAD_FACE_Y + SEAT
-    y_h1 = y_h0 + REAR_PLATE_T - SEAT
+    # the plate ends at the horn-side case sleeves' end (2.6 thick, not the yaw flange's 2.9): their heads seat on its rear face with no
+    # 0.3 mm head / press-tip pocket (r PRESS_TIP_R), which at x -40.1 stood 0.25 inside the plate's rounded -x end and left 11 edges no
+    # round would take (T-ehaxks round 5; pressed from the boss's face instead, the strip stands in the press tool's 20 mm body's way)
+    h0 = next(q for q in geo["holes"]["pitch"] if q["hole_id"] == geo["pitch_horn_holes"][0])
+    y_h1 = min(y_h0 + REAR_PLATE_T - SEAT,
+               float(np.asarray(h0["opening"])[1] + np.asarray(h0["axis_out"])[1] * h0["seat_mm"]) + PITCH_HORN_SLEEVE_L)
     hx0, hx1 = PITCH_H_X
     vr = lambda xs: (lambda p: BED_CORNER_R if min(abs(p[0] - x) for x in xs) < 0.01 else R_CVX)   # the end verticals
+    # its -x end's front vertical PITCH_H_END_R: the case+y.3 sleeve's press anvil (dia 10) reaches 0.65 past that end (at
+    # BED_CORNER_R 1.2 its counter face read 89.7 %; at R_CVX 0.4 the bed contact's plan corner read under 100 deg)
+    vr0 = lambda p: PITCH_H_END_R if abs(p[0] - hx0) < 0.01 else vr((hx0, hx1))(p)
     H = prism(K.fillet_2d(rect(hx0, hx1, zb, PITCH_H_Z[1]), 2.0, skip_xy=[(hx0, zb), (hx1, zb)]), 1, y_h0, y_h1,   # on the bed: plan
-              vr((hx0, hx1)), vr((hx0, hx1)), on_bed, "pitch mount H")                                         # corners read round
+              vr0, vr((hx0, hx1)), on_bed, "pitch mount H")                                                    # corners read round
     # the arc under the horn arm's bottom lobe: cut after the prism (fillet_2d rebuilds an outline from its vertices and dropped the arc),
     # its edges rounded with the rest after the cuts
     H = cut(H, K.cyl((geo["pitch_x"], y_h0 - 1.0, geo["pitch_z_out"]), (geo["pitch_x"], y_h1 + 1.0, geo["pitch_z_out"]), PITCH_H_NOTCH_R))
@@ -1108,18 +1171,20 @@ def pitch_mount(geo):
     pads_i, cuts_i, sl_i, sc_i = [], [], [], []           # option C1: no idler-side case screw
     for k, pd in enumerate(pads_h + pads_i):
         body = fuse_round(body, pd, f"pitch mount boss {k}", r=PRESS_SEAM_R, keep=on_bed)
-    # the H plate's bed edge on the chassis pad's face (x over the pad): rounded PITCH_PAD_BED_R, clear of the pad's foot round (and an
-    # elephant foot on a mating face). OCC runs the round on along the tangent chain through the bar's seam into the bar's +x bed edge
-    # beside the pad's -x end (0.28 off the round there); a second call on that edge refused.
-    px0 = float(ANCHOR["pad"]["x_mm"][0])
-    es = [e for e in _cap_edges(body, 2, [zb]) if abs(e.center().Y - y_h0) < 0.05 and e.center().X > px0 - PAD_FOOT_R - 1.0]
-    out = K.fillet_edges(body, [(e.wrapped, PITCH_PAD_BED_R) for e in es]) if es else None
-    if out is None:
-        raise RuntimeError(f"pitch mount: pad-side bed edge round r {PITCH_PAD_BED_R} on {len(es)} edges failed")
-    body = out
-    left = [e for e in _cap_edges(body, 2, [zb]) if abs(e.center().X - bx1) < 0.05]
-    if left:
-        raise RuntimeError(f"pitch mount: the bar's +x bed edge stayed sharp ({len(left)} edges) beside the pad's foot round")
+    # the bed outline (one tangent chain through the rounded seams) rounded per edge: the H plate's front edge over the pad
+    # PITCH_PAD_BED_R, the bar's +x edge PITCH_BAR_BED_R, the other straight edges PITCH_BED_R; the arcs between (seams, the H plate's
+    # end corners) change linearly from one to the other. (One radius over the chain, 0.9, closed the 1.8 mm bar's bed face to a line;
+    # rounded on the H plate alone first, the bar's seam into it refused.)
+    def bed_r(m):
+        if abs(m[0] - bx1) < 0.05 and m[1] < y_h0:
+            return PITCH_BAR_BED_R
+        if abs(m[1] - y_h0) < 0.05:                       # the H plate's front edge: over the pad (+x of the bar) / beside the case
+            return PITCH_PAD_BED_R if m[0] > bx1 else PITCH_BED_R
+        if (abs(m[0] - bx0) < 0.05 or m[1] < y_i1 + 0.05 or m[1] > y_h1 - 0.35 or abs(m[0] - hx0) < 0.05
+                or abs(m[0] - hx1) < 0.05):
+            return PITCH_BED_R
+        return None                                       # an arc: from its neighbours'
+    body = _chain_fillet(body, [e for e in _cap_edges(body, 2, [zb]) if abs(e.center().X - bx1) < 0.05][0], bed_r, "pitch mount bed outline")
     ca, sa, sca, ba, ea = _anchor(geo, [x for x, _ in ANCHOR_SITES[:2]], "neck_pitch_mount", up)
     for k, bs in enumerate(ba):
         body = fuse_round(body, bs, f"pitch mount anchor boss {k}", keep=on_bed)
