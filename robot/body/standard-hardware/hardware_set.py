@@ -55,6 +55,28 @@ def items(hs=None):
     return out
 
 
+def tube(thread: str, span: float) -> dict:
+    """The set's sleeve tube for a span (mm) of a printed hole: the longest set length that is not longer than the span, one
+    piece or two equal ones. `recess` = how far the tube's free end lies under the part's face (the head seats that deep in
+    its counterbore); the builder shapes the part so the recess is what it wants (deeper counterbore, or the span moved
+    onto a set length)."""
+    tb = load()["tubes"]
+    d = tb["sizes"][thread]
+    c = [(round(span - n * L, 3), n, L) for n in (1, 2) for L in tb["lengths_mm"] if n * L <= span + 1e-6]
+    if not c:
+        raise ValueError(f"no set {thread} tube fits a {span:.3f} mm span (lengths {tb['lengths_mm']})")
+    recess, n, L = min(c)
+    return dict(thread=thread, od=d["outer_dia_mm"], id=d["inner_dia_mm"], length=L, pieces=n, recess=max(recess, 0.0), span=round(span, 3),
+                line=f"sleeve:{d['outer_dia_mm']:g}x{d['inner_dia_mm']:g}x{L:g}")
+
+
+def bom_line(item_id: str) -> dict:
+    """The canonical BOM line fields (line, name, spec) of a set item, for a definition's hardware entry."""
+    it = next(x for x in items() if x["id"] == item_id)
+    spec = dict(kind=it["kind"], **it["key"])
+    return dict(line=it["id"], name=it["name"], spec=spec)
+
+
 def _same(a, b):
     if isinstance(b, (int, float)) and not isinstance(b, bool):
         try:
