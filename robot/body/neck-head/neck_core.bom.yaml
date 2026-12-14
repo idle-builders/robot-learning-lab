@@ -668,13 +668,13 @@ parts:
       teardrops toward +z.'
   notes: 'Kit U: the horn-side arm on the case''s +y face (2 x ISO 7380-1 M2x6 into ST3215.case+y.3/.4, sleeves 3.5 x 2.1 x 4, bosses on
     the rim beside the raised band) running on behind the yaw servo onto the chassis pad (2 x ISO 7380-1 M3x8 from behind into the pad''s
-    brass inserts, sleeves 4.5 x 3.1 x 3), the idler-side strip on the -y face (1 x M2x6 into case-y.3, sleeve 3.5 x 2.1 x 3), the bar
-    between the two servo cases (1.5 mm off the yaw idler). Departure: 2 + 1 case screws instead of 2 + 2: the front power carrier
-    (combined__stage3_front_power_electronics_carrier, y -12.9) stands in front of case-y.4, and the upper holes (z 369.7) lie under
-    the pitch arms'' sweep. Every member stands on the bed (z 342.3, over the front carrier''s tab and 0.7 over the chassis deck under the
-    H plate), so the part''s centre of mass lies inside its first layer; the strip stands 0.1 off the case''s idler-side face (its sleeve
-    takes the clamp), 0.12 under the case''s idler-side band, and rises to z 350.4 left of the band (two lines over its sleeve''s teardrop
-    roof); its -x end at x -39.3 passes 0.5 inside the spine chassis'' rib (z 368 .. 380) as the unit goes down into the pocket; its post
+    brass inserts, sleeves 4.5 x 3.1 x 3), the idler-side strip on the -y face (no screw: the case''s -y stop and the bar''s post), the
+    bar between the two servo cases (1.5 mm off the yaw idler). Departure: 2 + 0 case screws instead of 2 + 2: the front power carrier
+    (combined__stage3_front_power_electronics_carrier, y -12.9) stands in front of case-y.4, the upper holes (z 369.7) lie under the
+    pitch arms'' sweep, and case-y.3''s screw and sleeve went (option C1, owner M-grbg3h, T-ehaxks round 5: its 3 mm sleeve''s
+    teardrop roof needed a tab over the case''s band). Every member stands on the bed (z 342.3, over the front carrier''s tab and 0.7 over the chassis deck under the
+    H plate), so the part''s centre of mass lies inside its first layer; the strip stands 0.1 off the case''s idler-side face, 0.12 under
+    the case''s idler-side band; its -x end at x -39.3 passes 0.5 inside the spine chassis'' rib (z 368 .. 380) as the unit goes down into the pocket; its post
     round the bar''s front end reaches 0.3 mm off the case''s band; the bar (full height along the case) steps 1 mm down over its front end
     inside the post (under the power supervisor''s H4 nut), its rear end lies inside the H plate, the boss beside the bar runs into it.
     The H plate''s top steps down to z 363.9 (x -35.8 .. -15.2) under the horn arm''s bottom lobe. The servo goes in from above (round 2,
@@ -724,14 +724,6 @@ parts:
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'horn-side arm, one per case screw'
-  - line: sleeve:3x2.1x3
-    name: 304 steel compression sleeve 3 x 2.1 x 3 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 3.0, inner_dia_mm: 2.1, length_mm: 3.0}
-    supplier: eBay.de (listing 356750362408)
-    part_number: unknown
-    notes: 'idler-side strip'
   - line: sleeve:4.5x3.1x3
     name: 304 steel compression sleeve 4.5 x 3.1 x 3 mm (outer x inner x length)
     quantity: 2
@@ -797,12 +789,11 @@ parts:
 - match:
   - neck_yaw_mount_case_top_M2x6_*
   - neck_pitch_mount_case_horn_M2x6_*
-  - neck_pitch_mount_case_idler_M2x6_*
   kind: hardware
   line: hw:M2-x-6-ISO-7380-1
   name: M2 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 5
+  quantity: 4
   spec: {kind: screw, thread: M2, family: M, length_mm: 6.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 6 ISO 7380-1}
   supplier: unknown
   part_number: M2 x 6 ISO 7380-1
@@ -862,7 +853,7 @@ assembly:
       then goes into the torso (torso:neck-yaw-servo).'
     base: [neck_yaw_mount, neck_yaw_mount_steel_sleeves]
   - name: neck_pitch_bench
-    doc: 'Pitch servo unit on the bench (T-v7bxz9): the pitch mount with its pressed sleeves, the pitch ST3215 slid in, its 3 case screws;
+    doc: 'Pitch servo unit on the bench (T-v7bxz9): the pitch mount with its pressed sleeves, the pitch ST3215 slid in, its 2 case screws;
       the unit then goes into the torso (torso:neck-pitch-servo).'
     base: [neck_pitch_mount, neck_pitch_mount_steel_sleeves]
   - name: neck_lift_bench
@@ -951,11 +942,12 @@ assembly:
       through the far boss: 28 mm3 at 20.4 mm; from above nothing stands in its path).'
   - id: neck_pitch_bench:case-screws
     subassembly: neck_pitch_bench
-    screw: [neck_pitch_mount_case_horn_M2x6_0, neck_pitch_mount_case_horn_M2x6_1, neck_pitch_mount_case_idler_M2x6_0]
+    screw: [neck_pitch_mount_case_horn_M2x6_0, neck_pitch_mount_case_horn_M2x6_1]
     direction: screw axis
     after: [neck_pitch_bench:servo]
     status: designer
-    derived: 'designer 2026-12-10 (T-v7bxz9): the horn-side arm''s 2 M2x6 from +y and the idler strip''s M2x6 from -y (1.3 mm hex).'
+    derived: 'designer 2026-12-10 (T-v7bxz9): the horn-side arm''s 2 M2x6 from +y (1.3 mm hex); the idler strip takes no screw (option C1,
+      owner M-grbg3h, T-ehaxks round 5).'
   - id: torso:neck-yaw-servo
     subassembly: torso
     part: [neck_yaw_ST3215_case, neck_yaw_ST3215_horn, neck_yaw_ST3215_idler, neck_yaw_mount, neck_yaw_mount_steel_sleeves]
@@ -977,12 +969,12 @@ assembly:
   - id: torso:neck-pitch-servo
     subassembly: torso
     part: [neck_pitch_ST3215_case, neck_pitch_ST3215_horn, neck_pitch_ST3215_idler, neck_pitch_mount, neck_pitch_mount_steel_sleeves]
-    with: [neck_pitch_mount_case_horn_M2x6_0, neck_pitch_mount_case_horn_M2x6_1, neck_pitch_mount_case_idler_M2x6_0]
+    with: [neck_pitch_mount_case_horn_M2x6_0, neck_pitch_mount_case_horn_M2x6_1]
     direction: [0.0, 0.0, -1.0]
     after: [torso:neck-yaw-anchor, neck_pitch_bench:case-screws]
     status: designer
     derived: 'designer 2026-12-09 (T-v7bxz9): on the bench the sleeves go into the pitch mount, the pitch ST3215 into it (output along y, horn
-      on +y) and its 3 case screws in; the unit goes down into the chassis pocket beside the yaw servo, the horn-side arm sliding down
+      on +y) and its 2 case screws in; the unit goes down into the chassis pocket beside the yaw servo, the horn-side arm sliding down
       the pad''s rear face behind the yaw servo.'
   - id: torso:neck-pitch-anchor
     subassembly: torso

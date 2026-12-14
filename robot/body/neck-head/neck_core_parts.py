@@ -34,7 +34,7 @@ neutral pose yaw 0, head pitch 0):
                         face (2 x M2), the bar at the case's +x end, a rear flange on the chassis pad (2 x M3 into brass
                         heat-set inserts the torso builder presses into the pad from neck_anchor.json).
   neck_pitch_mount      U on the pitch servo: horn-side arm on the case's +y face (2 x M2), idler-side strip on its -y face
-                        (1 x M2: the front power carrier covers the second hole), the bar between the two servos; the
+                        (no screw, option C1: the case's -y stop), the bar between the two servos; the
                         horn-side arm runs on over the chassis pad (2 x M3 into its inserts).
 
 Gaps: seated faces SEAT per side, bodies that move against each other RUN or more, pin-joint side faces THRUST. Every
@@ -204,9 +204,6 @@ PITCH_BED_Z = 342.3        # the U's bed: H plate, bar and strip all start here 
 PITCH_BAR_STEP = 1.5       # the bar's top steps down 1 mm this far behind the strip (its end inside the post)
 PITCH_POST_W = 3.3         # the strip's post round the bar's front end: this far past the bar's -x face (to 0.3 off the case's band: the
                            # strip's stiffness, its lower part over the bed 5.6 tall)
-PITCH_I_TAB_X1 = -35.4     # the strip rises to PITCH_I_TAB_Z1 left of the case's idler-side band (x -34.5 .. -16.3, z from 348.37, 1.9
-PITCH_I_TAB_Z1 = 350.4     # proud): two lines over its sleeve's teardrop roof (z 347.1; under the band's level 0.8 / 1.15); the servo now
-                           # comes down from above, past the tab, on the flat case face beside the band
 PITCH_PAD_BED_R = 0.3      # the pitch mount's bed edge along the chassis pad's face
 PRESS_SEAM_R = 0.3         # seam round of a boss whose foot is a sleeve's press counter face (the floor round it stays flat)
 POCKET_FLOOR_R = 0.5       # floor-to-wall round of the arms' head / press-tip pockets, built into the cutter
@@ -1062,14 +1059,14 @@ def pitch_mount(geo):
     H = cut(H, K.cyl((geo["pitch_x"], y_h0 - 1.0, geo["pitch_z_out"]), (geo["pitch_x"], y_h1 + 1.0, geo["pitch_z_out"]), PITCH_H_NOTCH_R))
     hole_i = next(q for q in geo["holes"]["pitch"] if q["hole_id"] == geo["pitch_idler_hole"])
     face_i = float(np.asarray(hole_i["opening"])[1] + np.asarray(hole_i["axis_out"])[1] * hole_i["seat_mm"])
-    y_i1 = face_i - SEAT              # the strip sits SEAT off the case's idler-side face (its sleeve takes the clamp).
+    y_i1 = face_i - SEAT              # the strip sits SEAT off the case's idler-side face (its -y stop).
                                       # The servo comes down from above, past this face and the horn-side bosses.
     ix0, ix1 = PITCH_I_X[0], PITCH_I_X[1] + 2.0
     bx0, bx1 = PITCH_BAR_X
-    strip_f = union2d(rect(ix0, ix1, zb, PITCH_I_Z[1]), rect(bx0 - PITCH_POST_W, ix1, zb, PITCH_BAR_Z[1]),
-                      rect(ix0, PITCH_I_TAB_X1, zb, PITCH_I_TAB_Z1))
+    # option C1 (owner M-grbg3h): no idler-side case screw; the strip stays as the case's -y stop and the bar's post
+    strip_f = union2d(rect(ix0, ix1, zb, PITCH_I_Z[1]), rect(bx0 - PITCH_POST_W, ix1, zb, PITCH_BAR_Z[1]))
     I = prism(K.fillet_2d(strip_f, 1.5, r_inner=0.5, skip_xy=[(ix0, zb), (ix1, zb)]), 1, PITCH_I_Y0, y_i1, vr((ix0, ix1)), vr((ix0, ix1)), on_bed,
-              "pitch mount strip")      # (its concave corners small: the tab's ends 0.6 off the case's band)
+              "pitch mount strip")
     # the bar: its (y, z) side outline extruded across x, full height (PITCH_BAR_Z) along the case, stepping down 1 mm over its front end
     # so that end lies inside the strip's post (the post stays under the power supervisor's H4 nut): a bar 1 mm lower all along read the
     # FEM worst p99 2.24 against 2.46
@@ -1083,14 +1080,11 @@ def pitch_mount(geo):
     env = [grown((hx0, y_h0, zb), (hx1, y_h1, PITCH_H_Z[1]), keep_y0=PAD_FACE_Y + 0.02),
            grown((ix0, PITCH_I_Y0, zb), (ix1, y_i1, PITCH_I_Z[1])),
            grown((bx0 - PITCH_POST_W, PITCH_I_Y0, zb), (ix1, y_i1, PITCH_BAR_Z[1])),
-           grown((ix0, PITCH_I_Y0, zb), (PITCH_I_TAB_X1, y_i1, PITCH_I_TAB_Z1)),
            grown((bx0, PITCH_I_Y0, zb), (bx1, y_h1, PITCH_BAR_Z[1]))]
     pads_h, cuts_h, sl_h, sc_h = _case_pads(geo, "pitch", geo["pitch_horn_holes"], y_h0, 1, "neck_pitch_mount", up,
                                             lambda h: _along(y_h1, np.asarray(h["opening"]) + np.asarray(h["axis_out"]) * h["seat_mm"], np.asarray(h["axis_out"], float)),
                                             group="case_horn", into_x=bx0 + 0.5, rise=PITCH_BOSS_RISE)
-    pads_i, cuts_i, sl_i, sc_i = _case_pads(geo, "pitch", [geo["pitch_idler_hole"]], y_i1, -1, "neck_pitch_mount", up,
-                                            lambda h: _along(PITCH_I_Y0, np.asarray(h["opening"]) + np.asarray(h["axis_out"]) * h["seat_mm"], np.asarray(h["axis_out"], float)),
-                                            group="case_idler", od=IDLER_SLEEVE_OD, boss=False)   # (0.1 off: no 0.08 boss)
+    pads_i, cuts_i, sl_i, sc_i = [], [], [], []           # option C1: no idler-side case screw
     for k, pd in enumerate(pads_h + pads_i):
         body = fuse_round(body, pd, f"pitch mount boss {k}", r=PRESS_SEAM_R, keep=on_bed)
     # the H plate's bed edge on the chassis pad's face (x over the pad): rounded PITCH_PAD_BED_R (elephant foot on a mating face)
