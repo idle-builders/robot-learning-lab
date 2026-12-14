@@ -35,7 +35,7 @@ from checks import cachefs
 ROOT = cachefs.ROOT
 STORE = cachefs.work() / "cad-speed/results"
 DEPSITE = Path(__file__).resolve().parent / "depsite"
-VERSION = 2     # 2 (2026-12-02): entries recorded while a module came from its .pyc lacked its source file
+VERSION = 3     # Entries must carry per-part findings and the current separation of findings and context.
 # the checks' own caches and reports (content-addressed: never an input); scratch files elsewhere under .cache/work (an
 # iteration's manifest or STEP) are inputs like any other (T-vftxyn: a scratch STEP rebuilt in place returned the old result)
 SKIP = (".cache/work/cad-speed/", ".cache/work/mount-check/", ".cache/work/bom/", ".venv/", ".git/", ".bookkeeping/", ".tools/")

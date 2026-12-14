@@ -25,7 +25,7 @@ import numpy as np
 
 from checks import process as P
 from checks.core import DATA, tick
-from checks.registry import register
+from checks.registry import Findings, register
 
 
 def table():
@@ -111,14 +111,17 @@ def foot(m, near, zone=0.5, mate=0.3, chamfer_min=0.2, step=0.5, layer=0.2):
     return out
 
 
-@register("elephant_foot", lambda ctx: bool(_targets(ctx)), context=("parts", "parts_with_mating_bed_edge"))
+@register("elephant_foot", lambda ctx: bool(_targets(ctx)), context=("parts", "parts_with_mating_bed_edge"),
+          warnings=("parts_with_unchamfered_mating_bed_edge", "unchamfered_runs"))
 def run_foot(ctx):
     """Per printed part in its print direction: bed outline on mating walls (within mate_mm of a neighbour at standing) with and without a chamfer, area, locations, mating part."""
     from checks.modules.overhang import _neighbour_distance
     cfg = table()["elephant_foot"]
     per, cases = {}, []
     ev = dict(parts=0, parts_with_mating_bed_edge=0, parts_with_unchamfered_mating_bed_edge=0, unchamfered_runs=0)
+    fbp = Findings(ev)
     for n in _targets(ctx):
+        fbp.part(n)
         t0 = time.time()
         e = P.effective(ctx, n)
         m, T = P.print_mesh(ctx, n, e, with_transform=True)
@@ -151,7 +154,7 @@ def run_foot(ctx):
                               what=f"{r['no_chamfer_area_mm2']} mm2 in the first {cfg['zone_mm']} mm, of {r['mating_outline_mm']} mm mating outline; longest run {top['length_mm']} mm, inset {top['inset_mm']} mm ({e['up']}, {e['source']['up']})"))
         tick("elephant_foot", t0)
     cases.sort(key=lambda c: -c["value"])
-    return dict(per_part=per, worst_cases=cases, bad_events=ev, evidence=[],
+    return dict(per_part=per, worst_cases=cases, bad_events=ev, findings_by_part=fbp.done(), evidence=[],
                 notes=f"mesh profile (not B-rep): part sliced at {cfg['zone_mm']} mm above the bed, signed inset of that wall from the first-layer outline at every "
                       f"{cfg['sample_mm']} mm; mating = wall within {cfg['mate_mm']} mm of another part at standing (neighbour surface sampled ~0.25 mm: reads up to ~0.12 high); "
                       f"chamfer = inset >= {cfg['chamfer_min_mm']} mm; area = length x zone; locations in the manifest frame")
@@ -188,7 +191,8 @@ def judge(c, cls, classes):
 
 @register("fit_class", lambda ctx: bool(ctx.scope),
           context=("pairs_measured", "pairs_with_class", "pairs_without_class", "running_clearance_pairs", "pairs_inside_one_servo", "pairs_with_seeded_class",
-                   "seeded_classes_ignored_on_running_pairs"))
+                   "seeded_classes_ignored_on_running_pairs"),
+          warnings=("pairs_outside_band", "unknown_class_names"))
 def run_fit_class(ctx):
     """Per scoped part and mating pair at standing: minimum distance (negative = interference depth) against the pair's fit class band as a signed margin in mm; pairs without a class counted."""
     from checks.modules.gaps import check_gaps
@@ -200,8 +204,10 @@ def run_fit_class(ctx):
     raw = check_gaps(ctx.body, ctx.scope, ctx.sol, ctx.mf)
     per, cases, seen = {}, [], set()
     ev = dict(pairs_measured=0, pairs_with_class=0, pairs_without_class=0, pairs_outside_band=0, unknown_class_names=0)
+    fbp = Findings(ev)
     for k, g in raw.items():
         a, n = k.split(" x ")
+        fbp.part(a)                             # check_gaps lists each pair from its scoped part a (both ways when both are scoped)
         spec = ctx.settings(a).get("fit_classes", {}).get(n) or ctx.settings(n).get("fit_classes", {}).get(a)
         # a class is "slide" or {"class": "slide", "seeded": "<why, not yet confirmed>"}
         cls = spec.get("class") if isinstance(spec, dict) else spec
@@ -241,7 +247,7 @@ def run_fit_class(ctx):
             rec["fit_class"] = None; ev["pairs_without_class"] += 1
         per.setdefault(a, {})[n] = rec
     cases.sort(key=lambda c: c["value"])
-    return dict(per_part=per, worst_cases=cases, bad_events=ev, evidence=[],
+    return dict(per_part=per, worst_cases=cases, bad_events=ev, findings_by_part=fbp.done(), evidence=[],
                 notes=f"clearance = minimum distance at standing (gaps logic, search 6 mm); on overlap = minus the deepest sample of either surface inside the other (sampled, reads low). "
                       f"Pairs within {rad} mm, or with a class, are listed; band from data/fit_classes.json (reference values, not measured on this printer); margin = distance to the nearer band edge, negative outside; "
                       f"pairs without a class are counted (pairs_without_class), not judged; pairs on two links are running clearances (running_clearance_pairs; "

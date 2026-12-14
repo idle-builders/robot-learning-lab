@@ -28,7 +28,7 @@ import numpy as np
 from checks import bodylib as BL
 from checks import screwlib as SL
 from checks.core import tick
-from checks.registry import register
+from checks.registry import Findings, owner, register
 
 def tool_variant(tdata, kind, size, variant=None):
     """(swept diameter mm, variant name, source) of the tool a run measures with: the drive's `use` variant (data/tools.json
@@ -161,7 +161,8 @@ def _finished(r, named):
 
 @register("driver_access", lambda ctx: bool(ctx.body.parts),
           context=("screws", "screws_measured_at_their_step", "screws_with_obstruction_within_tool_length", "screws_with_obstruction_anywhere_on_path",
-                   "screws_with_obstruction_within_10mm"))
+                   "screws_with_obstruction_within_10mm"),
+          warnings=("screws_touching_parts_not_present_at_their_step", "screws_in_no_assembly_step", "screws_not_measured"))
 def run(ctx):
     """Driver path of every scoped screw at the assembly step that drives it (the definitions' assembly order): obstruction volume (mm3) by the parts present at that step, first obstructing part and its distance; screws no step names listed apart."""
     from checks.modules import assembly as A
@@ -217,8 +218,16 @@ def run(ctx):
     ok = [r for r in rows.values() if "error" not in r]
     errs = [k for k, r in rows.items() if "error" in r]
     fb = [r["finished_body"] for r in ok]
+    fbp = Findings()                           # each screw's finding to the scoped part it touches (else the screw)
+    by = lambda k, r: owner(ctx.scope, *(r.get("touches") or []), k)  # noqa: E731
+    fbp.count("screws_in_no_assembly_step", [by(k, r) for k, r in no_step.items()])
+    fbp.count("screws_not_measured", [by(k, rows[k]) for k in errs])
+    fbp.count("screws_obstructed_within_tool_length_at_best_ball_end_tilt",
+              [by(k, r) for k, r in rows.items() if "error" not in r and r.get("obstruction_within_min_length_mm3", 0) > 0
+               and (r.get("tilt_sweep") or {}).get("best", {}).get("obstruction_mm3", 1.0) > 0])
+    fbp.count("screws_touching_parts_not_present_at_their_step", [by(k, r) for k, r in rows.items() if "error" not in r and r.get("touches_not_yet_assembled")])
     tick("driver_access", t0)
-    return dict(per_part=per, worst_cases=cases[:20],
+    return dict(per_part=per, worst_cases=cases[:20], findings_by_part=fbp.done(),
                 bad_events=dict(screws=len(found), screws_measured_at_their_step=len(ok), screws_in_no_assembly_step=len(no_step),
                                 screws_with_obstruction_within_tool_length=sum(1 for c in cases if c['value'] > 0), screws_with_obstruction_anywhere_on_path=len(cases),
                                 screws_with_obstruction_within_10mm=sum(1 for r in ok if r.get("first_distance_mm") is not None and r["first_distance_mm"] < 10.0),

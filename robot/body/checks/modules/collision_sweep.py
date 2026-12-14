@@ -19,7 +19,7 @@ import numpy as np
 from checks import bodylib as BL
 from checks.core import R, range_report, tick
 from checks.modules.range_sweep import Prep, controller_limit, in_class, scope_joints
-from checks.registry import register
+from checks.registry import RANGE_KEYS, Findings, joint_key, owner, range_findings_by_part, register
 
 F = BL
 REFINE_MM = 1.0       # pairs whose sampled clearance is below this are refined (finer angles, exact closest-point distance)
@@ -202,7 +202,8 @@ def merge_pair_cases(cases):
 
 
 @register("collision_sweep", lambda ctx: bool(ctx.scope) and bool(getattr(ctx, "joints", None) or scope_joints(ctx)),
-          context=("joints_swept", "overlapping_pairs_across_links", "controller_limit_contact_pairs", "other_limb_pairs_left_out"))
+          context=("joints_swept", "overlapping_pairs_across_links", "controller_limit_contact_pairs", "other_limb_pairs_left_out"),
+          warnings=RANGE_KEYS)
 def run(ctx):
     """Per joint that moves a scoped part: pair overlap (mm3) and clearance (mm) over the joint range and neighbouring-joint combinations."""
     asked = getattr(ctx, "joints", None) or scope_joints(ctx)
@@ -240,7 +241,11 @@ def run(ctx):
     over = {frozenset((c["a"], c["b"])): c["same_link"] for r in per_joint.values() for c in r["contacts"] if c["max_overlap_mm3"] > 0.05}
     n_over = len(over)
     ranges, rcount, rfind = range_report(ctx.body, list(asked) + [a for r in per_joint.values() for a in r["adjacent"]])
-    return dict(per_part=per_part, per_joint=per_joint, worst_cases=cases[:20], controller_limit_contacts=limit,
+    fbp = Findings()                           # a pair to its scoped part (the first by name when both are); joints to "(joint NAME)"
+    fbp.count("overlapping_pairs", [owner(ctx.scope, *sorted(pr)) for pr in over])
+    fbp.count("joints_not_swept_without_range", [joint_key(j) for j in asked if j not in joints])
+    range_findings_by_part(fbp, rfind)
+    return dict(per_part=per_part, per_joint=per_joint, worst_cases=cases[:20], controller_limit_contacts=limit, findings_by_part=fbp.done(),
                 joint_ranges=ranges, range_findings=rfind,
                 bad_events=dict(joints_swept=len(joints), joints_not_swept_without_range=len(asked) - len(joints), **rcount, overlapping_pairs=n_over,
                                 overlapping_pairs_across_links=sum(1 for same in over.values() if not same),

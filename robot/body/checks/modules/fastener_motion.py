@@ -14,7 +14,7 @@ import numpy as np
 from checks import bodylib as BL
 from checks import screwlib as SL
 from checks.core import beyond_declared, kit, range_report, tick
-from checks.registry import register
+from checks.registry import RANGE_KEYS, Findings, range_findings_by_part, register, owner as part_owner
 
 TIP_MM = 3.0            # the tip zone: last 3 mm of the screw
 HEAD_IN_PLATE_MM3 = 1.0  # head volume inside a same-link part at standing above this = a screw model placed inside its own plate
@@ -55,7 +55,8 @@ def _screw_names(ctx, touching):
     return sorted(names | set(touching))
 
 
-@register("fastener_motion", lambda ctx: bool(ctx.scope), context=("screws", "other_limb_pairs_left_out", "beyond_declared_range_*", "controller_limit_*"))
+@register("fastener_motion", lambda ctx: bool(ctx.scope), context=("screws", "other_limb_pairs_left_out", "beyond_declared_range_*", "controller_limit_*"),
+          warnings=RANGE_KEYS + ("screws_unmeasured",))
 def run(ctx):
     """Per screw of the scoped links or touching a scoped part: overlap (mm3, head / shank / tip) and minimum distance (mm) against non-fastener parts on other links over the poses, worst pose; screws whose head sits inside a part of their own link."""
     t0 = time.time()
@@ -196,7 +197,18 @@ def run(ctx):
     lim = {f"{sn} x {o['part']}": o for sn, r in per_screw.items() for o in r["controller_limit"]}
     lim = dict(sorted(lim.items(), key=lambda t: -t[1]["max_overlap_mm3"]))
     ranges, rcount, rfind = range_report(body, {j for _, q in poses for j in q})
-    return dict(per_part=per_part, worst_cases=cases[:30], beyond_declared_range=dict(poses=bposes, contacts=apart),
+
+    def screw_owner(sn):                      # the scoped part the screw touches, else a scoped part on its link, else the screw
+        lk = parts[sn]["owning_link"]
+        return part_owner(ctx.scope, *(touching[sn]["touched"] if sn in touching else []), *[n for n in ctx.scope if ctx.link(n) == lk], sn)
+    fbp = Findings()
+    for sn, r in per_screw.items():
+        fbp.add(screw_owner(sn), "screws_overlapping_other_link", any(o["max_overlap_mm3"] > OVERLAP_MM3 for o in r["others"]))
+        fbp.add(screw_owner(sn), "screws_head_inside_own_plate", bool(r["stale_head_in_plate"]))
+    for u in unmeasured:
+        fbp.add(screw_owner(u.split(": ", 1)[0]), "screws_unmeasured")
+    range_findings_by_part(fbp, rfind)
+    return dict(per_part=per_part, worst_cases=cases[:30], findings_by_part=fbp.done(), beyond_declared_range=dict(poses=bposes, contacts=apart),
                 controller_limit=dict(poses=[dict(pose=n, joints=j) for (n, _), j in zip(poses, limit_q) if j], contacts=lim),
                 joint_ranges=ranges, range_findings=rfind,
                 bad_events=dict(screws=len(per_screw), screws_overlapping_other_link=n_ov,

@@ -11,7 +11,7 @@ import numpy as np
 
 from checks import bodylib as BL
 from checks.core import R, sha, tick
-from checks.registry import register
+from checks.registry import Findings, register
 
 # thresholds of the old audit, kept as named measurement definitions (they define what a counted event is, not a verdict);
 # a part's own values come from its `geometry_thresholds` setting (part_settings.json, defaults there); these are the fallback
@@ -475,7 +475,8 @@ def _applies(ctx):
 @register("geometry", _applies,
           context=("parts_audited", "bought_parts_not_audited", "parts_without_native_step", "printed_parts_measured_from_own_mesh",
                    "coplanar_split_faces", "coplanar_split_micro_edges", "unrounded_edges_bounding_holes", "unrounded_chamfer_edges",
-                   "sliver_faces_below_print_resolution"))
+                   "sliver_faces_below_print_resolution"),
+          warnings=("parts_over_build_volume", "parts_without_print_direction", "sliver_faces", "micro_edges", "acute_wedge_edges", "non_tangent_hub_steps", "unrounded_profile_corners"))
 def run(ctx):
     """B-rep hygiene per scoped part (native STEP): invalid solids, sliver faces, micro-edges, acute wedges, G1 kinks, unrounded corners, L/R volume difference, sleeves vs expected."""
     t0 = time.time()
@@ -565,8 +566,23 @@ def run(ctx):
             cases.append(dict(part=n, mating_part=None, pose=None, location_mm=None, value=r["step_vs_mesh_volume_diff_pct"], unit="% STEP vs mesh volume", what="STEP/mesh identity",
                               context=True))   # the summary's header already names parts whose screening solid is over 5 % off
     tick("geometry", t0)
+    fbp = Findings()                           # the totals again, per part: tot over the STEP-audited parts, the rest over per_part
+    for n, r in per_part.items():
+        if n not in from_mesh:
+            for k in tot:
+                fbp.add(n, k, r[k] if k != "invalid_solids" else r["invalid_solids"] + r.get("mirror_invalid_solids", 0))
+        fbp.add(n, "parts_over_build_volume", (r.get("min_bed_margin_mm") or 0) < 0)
+        fbp.add(n, "parts_over_build_volume_both_nozzles", (r.get("min_bed_margin_both_nozzles_mm") or 0) < 0)
+        fbp.add(n, "parts_without_print_direction", r.get("up") is None)
+        fbp.add(n, "parts_with_sleeve_overlap_over_0p05_mm3", (r["sleeve_overlap_mm3"] or 0) > 0.05)
+        fbp.add(n, "loadpath_severed_branches", (r["loadpath"] or {}).get("severed_or_deadend_branches", 0))
+        fbp.add(n, "loadpath_slabs_outside_part", (r["loadpath"] or {}).get("slabs_outside_part", 0))
+        fbp.add(n, "steps_without_solid", r["solids"] == 0)
+    fbp.count("dangling_native_step", dangling)
+    fbp.count("parts_without_native_step_or_closed_mesh", skipped + list(not_measured))
+    fbp.count("printed_parts_not_measured", list(not_measured))
     cases.sort(key=lambda c: (bool(c.get("context")), c["unit"] != "faces, no solid", -c["value"] if c["unit"].startswith(("%", "sleeves", "mm3")) else c["value"]))
-    return dict(per_part=per_part, worst_cases=cases[:20], bought_not_audited=bought, dangling_native_step=dangling, measured_from_own_mesh=from_mesh,
+    return dict(per_part=per_part, worst_cases=cases[:20], findings_by_part=fbp.done(), bought_not_audited=bought, dangling_native_step=dangling, measured_from_own_mesh=from_mesh,
                 not_measured=not_measured,
                 bad_events=dict(parts_audited=len(per_part) - len(from_mesh), bought_parts_not_audited=len(bought), dangling_native_step=len(dangling), invalid_solids=tot["invalid_solids"], sliver_faces=tot["sliver_faces"], sliver_faces_below_print_resolution=tot["sliver_faces_below_print_resolution"], micro_edges=tot["micro_edges"],
                                 acute_wedge_edges=tot["acute_wedge_edges"], non_tangent_hub_steps=tot["non_tangent_hub_steps"],

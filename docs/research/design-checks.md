@@ -4,7 +4,8 @@ Research for the shared design-check tool, 2026-11-18. It lists the checks that
 commercial CAD and print-prep tools, engineering release processes and hobby/research robot builds use, says which of
 them we already run, and ranks the missing ones for this robot. Value order (owner): **P1** wasted prints, **P2** parts
 that do not assemble, **P3** owner time spent on obvious errors, **P4** failures in use. Every check here reports
-measurements in native units and counts of bad events; none accepts or rejects a part (AGENTS.md). Evidence tags:
+measurements in native units and counts of bad events; a part with a bad event fails the check (owner 2026-12-14: design
+verification is pass / fail, `robot/body/checks/run.py` verdicts). Evidence tags:
 **[src]** read in a source (numbered list at the end), **[repo]** seen in this repository, **[inferred]** reasoning.
 Laptop cost: **s** = seconds per part, **min** = minutes for a region, **heavy** = one heavy job under memguard.
 

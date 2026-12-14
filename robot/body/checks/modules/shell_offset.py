@@ -15,7 +15,7 @@ def _has(ctx, n):
     return bool(ctx.settings(n).get("covers"))
 
 
-@register("shell_offset", lambda ctx: any(_has(ctx, n) for n in ctx.scope))
+@register("shell_offset", lambda ctx: any(_has(ctx, n) for n in ctx.scope), context=("shells_measured",))
 def run(ctx):
     """Inner-wall distance (min / p10 / median mm, share within 3 mm) of a cover shell from the parts it covers."""
     import trimesh
@@ -41,5 +41,5 @@ def run(ctx):
                           unit="mm min inner-wall offset", what="closest inner wall to a covered part"))
     tick("shell offset", t0)
     cases.sort(key=lambda c: c["value"])
-    return dict(per_part=per_part, worst_cases=cases, bad_events=dict(shells_measured=len(per_part)), evidence=[],
+    return dict(per_part=per_part, worst_cases=cases, bad_events=dict(shells_measured=len(per_part)), findings_by_part={}, evidence=[],
                 notes="inner wall = samples whose inward normal faces the setting's axis, above its z_min; distance to dense surface samples of the covered parts")
