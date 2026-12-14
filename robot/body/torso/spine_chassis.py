@@ -90,6 +90,12 @@ YAW_DECK_HOLES = ((26.25, -8.25), (26.25, 12.25))     # ST3215.case-y.3 / .4
 CHEEK_X = (40.4, 44.4)       # inboard face (washer seat) .. the 3 mm spacers' face
 CHEEK_Y = (-6.5, 25.5)       # round the pitch holes: the press anvil (dia 10) finds a full counter face (at 23.4 the top-back sleeve
                              # read 86.1 %: 12.8 % open past the back end and over the top)
+CHEEK_BACK_LOW = dict(y=23.4, z=366.3)   # under z, the back face at y (its foot round on the cap, CHEEK_FOOT_R, ends at 23.65): the neck pitch mount's rear plate (x -41.5 .. 5.5, y 23.8 ..
+                             # 26.7, z 342.3 .. 366) stands 1.1 over the L cheek's inboard face; neck_core cuts its box grown 0.3 (x from
+                             # -41.8, y from 23.72, z 342.0 .. 366.3) out of the chassis and left 8 sharp edges in the cheek (2026-12-14);
+                             # a 45 deg step back out to CHEEK_Y[1] above it keeps the top-back sleeve's anvil
+CHEEK_FOOT_R = 0.25          # the cheeks' foot round on the cap (at EDGE_R's 0.75 the back face had to stand at 22.9: the
+                             # bottom-back sleeve's anvil read 89.2 %)
 CHEEK_Z_TOP = 388.9          # 0.2 under the core halves' ceiling over the cheeks (a dome, z 389.13 .. 389.44, measured 2026-12-13)
 CHEEK_CORNER_R = 3.0
 CHEEK_CAP = dict(y=(-6.5, 22.2), drop=4.4)   # the cheek's top (the chassis' bed, up -z) ends in half cones (45 deg, about vertical axes):
@@ -190,14 +196,17 @@ def _mirror(shapes):
 
 
 # ---------------------------------------------------------------------------------------------- pieces (R side; L mirrored)
-def _round_piece(solid, r_convex, r_concave=None, what="piece", where=None, small=None, r_small=0.25):
+def _round_piece(solid, r_convex, r_concave=None, what="piece", where=None, small=None, r_small=0.25, radius_at=None):
     """All sharp edges of one piece rounded in one fillet call (edges whose midpoint small(m) is true get r_small); raises when
     OCC refuses (no grouped fallback: splitting tangent chains across calls refused good edges and segfaulted inside OCC)."""
     K = _K()
     es = K.sharp_edges(solid, where=where)
     if not es:
         return solid
-    rad = lambda e, cv: r_small if small is not None and small(np.asarray(K.edge_mid(e))) else (r_convex if cv else (r_concave or r_convex))
+    def rad(e, cv):                                   # radius_at(m): a radius for the edge at m, or None for the defaults
+        m = np.asarray(K.edge_mid(e))
+        r = radius_at(m) if radius_at is not None else None
+        return r if r is not None else (r_small if small is not None and small(m) else (r_convex if cv else (r_concave or r_convex)))
     out = _fillet(solid, [(e, rad(e, cv)) for e, cv in es])
     if out is None:
         raise RuntimeError(f"{what}: rounding {len(es)} edges refused, e.g. at {np.round(K.edge_mid(es[0][0]), 1).tolist()}")
@@ -286,7 +295,9 @@ def cheek_r(cav):
     K = _K()
     bd = _bd()
     # (y, z) sketch: its top corners lie over the top, which the cap's half cones and the bed plane make
-    face = K.rounded_rect(CHEEK_Y[0], CHEEK_Y[1], DECK_Z[0], CHEEK_Z_TOP + CHEEK_CORNER_R, CHEEK_CORNER_R)
+    yl, zs, zt = CHEEK_BACK_LOW["y"], CHEEK_BACK_LOW["z"], CHEEK_Z_TOP + CHEEK_CORNER_R
+    face = _round2d(bd.Polygon((CHEEK_Y[0], DECK_Z[0]), (yl, DECK_Z[0]), (yl, zs), (CHEEK_Y[1], zs + CHEEK_Y[1] - yl), (CHEEK_Y[1], zt),
+                               (CHEEK_Y[0], zt), align=None).faces()[0], CHEEK_CORNER_R, 1.0)
     pl = bd.Plane(origin=(CHEEK_X[0], 0, 0), x_dir=(0, 1, 0), z_dir=(1, 0, 0))
     plate = bd.extrude(pl * face, CHEEK_X[1] - CHEEK_X[0])
     plate = K.largest(K.boolean("cut", plate, [_box(CHEEK_X[0] - 1.0, CHEEK_X[1] + 1.0, CHEEK_Y[0] - 1.0, CHEEK_Y[1] + 1.0,
@@ -425,6 +436,7 @@ def back_joint_sites(stage4_sites):
 
 
 # ---------------------------------------------------------------------------------------------- pelvis core posts
+PAD_FOOT_R = 1.25           # the neck pad's foot round (see build)
 PAD_TIP_BORE = 1.3           # tip bore past each neck anchor insert (neck_anchor.json's 2.0 broke 0.1 through the pad's front;
                              # the neck's M3 x 8 end inside the 4 mm insert)
 CORE_MOUNTS_FILE = ROOT / "artifacts/robot/body/hip-shell/hip-section/core/mounts.json"
@@ -526,7 +538,16 @@ def build(stage4_sites, cfg=None, log=print):
     # faces (owner M-444xnf); rounding them where the openings meet those planes made OCC refuse or crash
     seat = lambda m: ((abs(m[2] - RAIL_Z[1]) < 0.05 or abs(m[2] - DECK_Z[0]) < 0.05)
                       and CASE_CLEAR["x"][0] - 3.0 < abs(m[0]) < CASE_CLEAR["x"][1] and CASE_CLEAR["y"][0] < m[1] < CASE_CLEAR["y"][1] + 2.0)
-    body = _round_piece(body, *EDGE_R, what="chassis junctions", where=lambda m: above_bed(m) and not seat(m))
+    # the pad's foot on the cap rounded PAD_FOOT_R (one tangent chain round the pad): the neck pitch mount's rear plate and bar stand
+    # 0.1 / 0.3 off its rear face and -x end, and neck_core cuts their boxes grown 0.3 (from z Z_CAP, y 23.72, x -10.8) out of the
+    # chassis; with EDGE_R's 0.75 the cut left a 0.12 mm micro-edge at the pad's -x rear corner, at PAD_FOOT_R 0.39 (1.5 refused)
+    (px0, px1), py0, py1 = na["pad"]["x_mm"], float(na["pad"]["y_from_mm"]), float(na["face_y_mm"])
+    pad_foot = lambda m: abs(m[2] - Z_CAP) < 0.05 and px0 - 0.9 < m[0] < px1 + 0.9 and py0 - 0.9 < m[1] < py1 + 0.9
+    # the cheeks' foot on the cap CHEEK_FOOT_R: the L cheek's back face (CHEEK_BACK_LOW) stands 0.32 off the same box (y 23.72)
+    cheek_foot = lambda m: (abs(m[2] - Z_CAP) < 0.05 and CHEEK_X[0] - 0.9 < abs(m[0]) < CHEEK_X[1] + 0.9
+                            and CHEEK_Y[0] - 0.9 < m[1] < CHEEK_Y[1] + 0.9)
+    body = _round_piece(body, *EDGE_R, what="chassis junctions", where=lambda m: above_bed(m) and not seat(m),
+                        radius_at=lambda m: PAD_FOOT_R if pad_foot(m) else (CHEEK_FOOT_R if cheek_foot(m) else None))
     rows, post_sleeves, post_cuts, refused = [], [], [], []
     if cfg is not None:                                # each core post fused and its junction rounded on its own
         posts, rows, post_cuts, post_sleeves = core_posts(body, cfg, cav)

@@ -282,7 +282,9 @@ parts:
       the yaw rails and the top blocks, x +-20); load: the sleeve stacks of the power supervisor (4) and the precharge board (2). Magnitudes
       are assumptions (no board mass is recorded; both boards weigh tens of grams, so their inertia is small): plugging and unplugging the
       battery and power connectors on the boards, 30 N along y both ways, 20 N sideways (x), and the boards plus wiring as 0.1 kg at 6 g
-      down (a fall). Force as a wrench at the load patch centroid.'
+      down (a fall). Force as a wrench at the load patch centroid. Load holes gap_mm 1.5: the supervisor board''s vendor mesh is not
+      closed (45028 bodies), so no screw reads as joining it and the setup takes the sleeves'' bores within gap_mm of it, measured from their
+      axis ends, which stand in the PCB''s holes 1.1 to 1.6 mm from its surface (at 1.0 none of the 4, torso-r4 to r7).'
     mesh_h_mm: 1.6
     origin_mm: load_centroid
     materials:
@@ -305,7 +307,7 @@ parts:
         mate:
         - Power_supervisor_source_board
         - Main_precharge_source_board
-        gap_mm: 1.0
+        gap_mm: 1.5
         r_max_mm: 5.0
         rim_mm: 2.0
     load_cases:

@@ -45,12 +45,13 @@ PA2_PILOT = 1.6              # PA2 thread-forming pilot (common.PA2_PILOT_DIA)
 IMU_BOARD = "body_IMU_4517"   # its 4 screws: M2 x 6 into threaded steel sleeves (spine_chassis.THREADED_M2, 3.0 long) from the board face:
                              # a PA2 x 6 through its 1.57 mm board had 3.93 thread for the 4.0 of plastic (2 x d), and a longer screw
                              # meets the cell's fin 0.35 mm behind the tip (the ADC's thinner board leaves its PA2 x 6 a full 4.0)
-IMU_TIP_BORE = 2.4            # the M2 screw's tip bore past the threaded sleeve, through the plate
 # ---------------------------------------------------------------------------------------------- front carrier (stage 3)
 PLATE_Y = (-16.2, SC.STAGE3_SEAT_Y)
 PLATE_OUTLINE = dict(x=(-25.5, 62.0), z=(268.0, 368.0), r=4.0)   # top 0.5 under the cheek nose
 PLATE_WINDOWS = (dict(x=(-13.0, 13.0), z=(288.0, 357.0)), dict(x=(27.0, 42.0), z=(288.0, 357.0)))   # 2 off the joint bosses (r 5)
 POST_NOTCH = dict(x=(33.3, 46.3), z=(260.0, 274.0))      # the R front-low core post (x 34 .. 43.4, z <= 271.6 here; L lies outside the plate)
+ARM_NOTCH = dict(x=(-27.0, -19.0), z0=363.9, r=2.0)   # the plate's top-left corner under the neck pitch idler arm's low lobe (z 365.4 at
+                             # x -26 .. -24, 367.7 at -20, 369.8 at -18; Neck round 3): 1.5 under it (moving neighbour); 12.9 mm3 in it before
 NOTCH_FOOT_R = 2.0           # the notch's two feet on the plate's bottom edge rounded in plan (square, the bed outline had 2 corners of 90.5 deg)
 SUPERVISOR_HOLES = ((48.5, 280.8), (-11.5, 280.8), (48.0, 364.0), (-11.0, 364.0))
 SUPERVISOR_STACK_Y = (-20.515, -13.515)                  # its sleeve span (7.0, a shop length): PCB rear (-20.515 in the board's STEP;
@@ -115,9 +116,9 @@ def rear_carrier(stage4_sites):
                           job=f"imu board {i}", thread="M2", screw_axis=(0, -1, 0)) for i, b in enumerate(q for q in boards if q["board"] == IMU_BOARD)]
     cuts = [SC._cyl((q["p_in"][0], REAR_Y[1] + 0.5, q["p_in"][2]), (q["p_in"][0], REAR_Y[0] - 0.5, q["p_in"][2]), q["od"] / 2) for q in sites]
     cuts += [_cyl_y(p["x"], p["z"], REAR_Y[0] - 0.5, REAR_Y[1] + 0.5, PA2_PILOT / 2) for p in pilots]
-    for q in imu:                       # the threaded sleeve's blind bore from the board face, the screw's tip bore on through the plate
-        x, z = q["p_in"][0], q["p_in"][2]
-        cuts += [_cyl_y(x, z, q["p_out"][1], REAR_Y[1] + 0.5, t["od"] / 2), _cyl_y(x, z, REAR_Y[0] - 0.5, q["p_out"][1] + 0.05, IMU_TIP_BORE / 2)]
+    # the threaded sleeve's bore through the plate (flush with the board face; the screw's tip runs on in it): a blind bore left a 1.0 mm
+    # floor ring round the tip bore (walls under 2 lines, 25.8 mm2, torso-r7), which held nothing (the screw pulls the sleeve to the board)
+    cuts += [_cyl_y(q["p_in"][0], q["p_in"][2], REAR_Y[0] - 0.5, REAR_Y[1] + 0.5, t["od"] / 2) for q in imu]
     solid = K.largest(K.boolean("cut", plate, cuts))
     solid = _round_mouths(solid, [(q["p_in"][0], q["p_in"][2]) for q in sites + imu], REAR_Y[1], M2[0] / 2, "rear carrier")   # bed face (up -y)
     return solid, sites, imu
@@ -133,6 +134,9 @@ def front_carrier():
         face = face - _face_xz(w["x"][0], w["x"][1], w["z"][0], w["z"][1], 3.0)
     n = POST_NOTCH
     face = (face - _face_xz(n["x"][0], n["x"][1], n["z"][0], n["z"][1], 3.0)).faces()[0]
+    a = ARM_NOTCH                                     # its inner corner rounded a["r"] (closing), its outer ones by the opening below
+    face = (face - bd.Pos(0.5 * (a["x"][0] + a["x"][1]), 0.5 * (a["z0"] + o["z"][1] + 2.0)) * bd.Rectangle(a["x"][1] - a["x"][0], o["z"][1] + 2.0 - a["z0"])).faces()[0]
+    face = bd.offset(bd.offset(face, a["r"], kind=bd.Kind.ARC).faces()[0], -a["r"], kind=bd.Kind.ARC).faces()[0]
     face = bd.offset(bd.offset(face, -NOTCH_FOOT_R, kind=bd.Kind.ARC).faces()[0], NOTCH_FOOT_R, kind=bd.Kind.ARC).faces()[0]
     plate = SC._round_piece(SC._ext_y(face, *PLATE_Y), 0.75, 1.0, "front carrier plate")
     f = FRAME_OUTLINE
@@ -188,11 +192,13 @@ PLUG_GAP = 1.0                       # radial, inside the pocket (leaves a 1.3 m
 FLOOR_MAIN = dict(x=56.75, back_y=SC.BACK_Y, r=6.0)   # the floor's main plan: 2.0 round the plug (x 54.75, back 37.05; a
                                      # floor 0.95 behind it refused rounding); corner r 6 keeps 2.1 mm to the core back half's wall
                                      # (it curves in to y 39.2 at x 56.5 low down)
-FLOOR_BACK_Y = SC.BACK_Y + 5.5       # the floor's strip behind the back face carries the lugs (2 behind them: flush, their sides ran
+FLOOR_BACK_Y = SC.BACK_Y + 5.0       # the floor's strip behind the back face carries the lugs (1.5 behind them: flush, their sides ran
 LUG_BACK_Y = SC.BACK_Y + 3.5         # into the floor's rounded back edge); 3.5 = the cradle sleeves' length
 BACK_STRIP = dict(x=41.0, r=1.0)  # the back strip (the bed, up -y): ends rounded r 1.0 in (x, z), so its flat face's outline has rounded corners
                                   # (square in plan: 4 corners of 90.5 deg at x +-37); out to 41 so the lugs (outer side 39.1, junction round
-                                  # 0.75) end on its flat top (at 40 the junctions refused rounding); 0.55 clear of the core back half there
+                                  # 0.75) end on its flat top (at 40 the junctions refused rounding); 1.09 clear of the core back half there
+                                  # (FLOOR_BACK_Y + 5.5 left 0.61, under the 0.8 clear band, and its end's blend into the floor's back edge
+                                  # rose 0.027 over the seat plane into the chassis; r 0.75 ends refused)
 LUG = dict(half_w=5.5, z1=275.5)     # rear lugs at the stage-2 joints (x, z 271.5), y BACK_Y .. LUG_BACK_Y; 11 wide: the press anvil
                                      # (dia 10) found 88.9 % on 9
 LEG_CUT = dict(x=(32.3, 44.8), y=(-14.0, 22.0))   # the rail legs (x 32.6 .. 44.5) + 0.3   # the chassis' rail legs (x 30 .. 43.5, back to y ~20 where the sweep leaves them)

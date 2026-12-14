@@ -44,6 +44,13 @@ parts:
   name: combined__stage2_lower_pelvis_battery_cradle
   make_buy: make
   quantity: 1
+  edges:
+    sharp_ok_boxes:
+    - lo_mm: [-40.0, 39.4, 264.9]
+      hi_mm: [40.0, 39.6, 275.6]
+      why: 'seat_face: the 4 stage-2 lugs'' seat faces on the chassis'' flat back (y 39.5, screwed; owner M-444xnf: faces against a mate
+        keep their sharp edges). Their side edges'' lowest 0.4 mm stand beside the chassis'' rounded bottom edge, over 0.3 off it, so the
+        edges check''s mating_face reads one of them free (x -5.48, waist-r7)'
   notes: 'By design (T-j4yf5h, report waist-r5): bed -y on the floor''s back strip, 148 mm2 in 1 island, 4 corners under 100 deg, centre of
     mass 0.21 mm inside the contact hull at 25.5 mm height: print with a brim (the other three directions have less bed or the centre of
     mass outside, up_source).'
