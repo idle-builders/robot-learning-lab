@@ -121,6 +121,8 @@ def rear_carrier(stage4_sites):
     cuts += [_cyl_y(q["p_in"][0], q["p_in"][2], REAR_Y[0] - 0.5, REAR_Y[1] + 0.5, t["od"] / 2) for q in imu]
     solid = K.largest(K.boolean("cut", plate, cuts))
     solid = _round_mouths(solid, [(q["p_in"][0], q["p_in"][2]) for q in sites + imu], REAR_Y[1], M2[0] / 2, "rear carrier")   # bed face (up -y)
+    # the through bores' far mouths (on the seat face, over the chassis): 4 free sharp edges in torso-r8
+    solid = _round_mouths(solid, [(q["p_in"][0], q["p_in"][2]) for q in imu], REAR_Y[0], t["od"] / 2, "rear carrier IMU bores")
     return solid, sites, imu
 
 
@@ -194,14 +196,16 @@ FLOOR_MAIN = dict(x=56.75, back_y=SC.BACK_Y, r=6.0)   # the floor's main plan: 2
                                      # (it curves in to y 39.2 at x 56.5 low down)
 FLOOR_BACK_Y = SC.BACK_Y + 5.0       # the floor's strip behind the back face carries the lugs (1.5 behind them: flush, their sides ran
 LUG_BACK_Y = SC.BACK_Y + 3.5         # into the floor's rounded back edge); 3.5 = the cradle sleeves' length
-BACK_STRIP = dict(x=41.0, r=1.0)  # the back strip (the bed, up -y): ends rounded r 1.0 in (x, z), so its flat face's outline has rounded corners
-                                  # (square in plan: 4 corners of 90.5 deg at x +-37); out to 41 so the lugs (outer side 39.1, junction round
-                                  # 0.75) end on its flat top (at 40 the junctions refused rounding); 1.09 clear of the core back half there
-                                  # (FLOOR_BACK_Y + 5.5 left 0.61, under the 0.8 clear band, and its end's blend into the floor's back edge
-                                  # rose 0.027 over the seat plane into the chassis; r 0.75 ends refused)
+BACK_STRIP = dict(x=41.0, end_r=1.0)  # the back strip (the bed, up -y): a square box, its end edges along y rounded end_r (the bed face's
+                                  # outline corners; with the 0.4 round alone they stay square, 90.5 deg); out to 41 so the lugs (outer side
+                                  # 39.1, junction round 0.75) end on its flat top (at 40 the junctions refused rounding); 1.08 clear of the
+                                  # core back half (FLOOR_BACK_Y + 5.5 left 0.61, under the 0.8 clear band). Ends rounded r 1.0 in the (x, z)
+                                  # sketch left a pinched sliver of the floor's back face where the strip's top curved down; its rounding rose
+                                  # 0.027 over the seat plane into the chassis (fit_class -0.019, torso-r8)
 LUG = dict(half_w=5.5, z1=275.5)     # rear lugs at the stage-2 joints (x, z 271.5), y BACK_Y .. LUG_BACK_Y; 11 wide: the press anvil
                                      # (dia 10) found 88.9 % on 9
 LEG_CUT = dict(x=(32.3, 44.8), y=(-14.0, 22.0))   # the rail legs (x 32.6 .. 44.5) + 0.3   # the chassis' rail legs (x 30 .. 43.5, back to y ~20 where the sweep leaves them)
+WEDGE_Y = 15.95                      # the leg cut's pocket arc's low point (r 11.15 about (44.8, 27.1)): the floor beside the legs ends here
 CELL09 = dict(x=0.0, z=242.7, y=(-26.0, 36.0), r_can=10.75)
 LID = dict(r_in=11.6, t=1.8, deg=50.0)           # arc 0.85 off the barrel (the pads 0.18), +-50 deg: ends at |x| 10.3, z 251.3
 FIN_SLOT = dict(half_w=3.5, y=(-21.5, 26.5))     # fin 09 (x +-3, y -21 .. 26) on the cell's top; 0.5 a side (0.4 read 0.319, loose band 0.35)
@@ -227,23 +231,30 @@ def cradle():
     for sx in (1.0, -1.0):
         x0, x1 = sorted((sx * LEG_CUT["x"][0], sx * LEG_CUT["x"][1]))
         plan = plan - (bd.Pos(0.5 * (x0 + x1), 0.5 * (LEG_CUT["y"][0] - 5.0 + LEG_CUT["y"][1])) * bd.Rectangle(x1 - x0, LEG_CUT["y"][1] - LEG_CUT["y"][0] + 5.0) - grown)
+    # the yaw sweep's arc met the leg cut's outer side (x 44.8, y 15.3) in a 44 deg wedge of floor 0.65 tall up to the pocket arc's low
+    # point: thin features in 2 layers (0.375 mm, waist-r8). Cut flush at WEDGE_Y (on from the pocket arc's tangent; 135 deg at the sweep's
+    # arc), in the plan so the 2D round takes its corners (a 3D box cut refused the floor's rounding; one at x 44.6 left a 0.2 sliver)
+    x0, x1 = 40.0, SC.YAW_AXIS[0] - 9.0
+    for sx in (1.0, -1.0):
+        plan = plan - bd.Pos(sx * 0.5 * (x0 + x1), 0.5 * (LEG_CUT["y"][0] - 6.0 + WEDGE_Y)) * bd.Rectangle(x1 - x0, WEDGE_Y - LEG_CUT["y"][0] + 6.0)
+        plan = plan - bd.Pos(sx * SC.YAW_AXIS[0], SC.YAW_AXIS[1]) * bd.Circle(SC.BRACKET_SWEEP["r"])
     plan = SC._round2d(max(plan.faces(), key=lambda f: f.area), 1.0, 1.5)
     floor = SC._ext_z(plan, *FLOOR_Z)
     # the back strip (the core back half's wall curves in to y 42.4 at x 50)
-    back = SC._ext_y(_face_xz(-BACK_STRIP["x"], BACK_STRIP["x"], FLOOR_Z[0], FLOOR_Z[1], BACK_STRIP["r"]), fm["back_y"] - 3.0, FLOOR_BACK_Y)
+    back = SC._box(-BACK_STRIP["x"], BACK_STRIP["x"], fm["back_y"] - 3.0, FLOOR_BACK_Y, *FLOOR_Z)
     floor = K.unify(K.largest(K.boolean("fuse", floor, [back])))
-    # the yaw brackets' sweep (r 18.6 below z 265.2, + 1.5) is cut through the floor only; the plug starts on the floor's top (z 266.8,
-    # above the sweep) and overhangs where the floor is cut (a cylinder through the plug grazed its arc and refused rounding)
-    sweeps = [SC._cyl((sx * SC.YAW_AXIS[0], SC.YAW_AXIS[1], 250.0), (sx * SC.YAW_AXIS[0], SC.YAW_AXIS[1], FLOOR_Z[1]), SC.BRACKET_SWEEP["r"])
-              for sx in (1.0, -1.0)]
-    floor = K.largest(K.boolean("cut", floor, sweeps))
+    # the yaw brackets' sweep (r 18.6 below z 265.2, + 1.5) is cut through the floor only (in its plan, above); the plug starts on the
+    # floor's top (z 266.8, above the sweep) and overhangs where the floor is cut (a cylinder through the plug grazed its arc and refused rounding)
     pf = bd.offset(cav, -PLUG_GAP, kind=bd.Kind.ARC).faces()[0]
     for sx in (1.0, -1.0):                                   # 1.5 inside the floor's sweep cut (a concentric ring of floor round it)
         pf = pf - bd.Pos(sx * SC.YAW_AXIS[0], SC.YAW_AXIS[1]) * bd.Circle(SC.BRACKET_SWEEP["r"] + 1.5)
     pf = SC._round2d(max(pf.faces(), key=lambda f: f.area), 1.0, 1.5)
     plug = SC._ext_z(pf, FLOOR_Z[1], PLUG_TOP)
     body = K.unify(K.largest(K.boolean("fuse", floor, [plug])))
-    body = SC._round_piece(body, *SC.EDGE_R, what="cradle floor")
+    # the strip's end edges along y (the bed face's outline corners) r BACK_STRIP["end_r"]: the 0.4 round leaves the flat face's corner square
+    strip_end = lambda m: (abs(abs(m[0]) - BACK_STRIP["x"]) < 0.05 and fm["back_y"] < m[1] < FLOOR_BACK_Y
+                           and min(abs(m[2] - FLOOR_Z[0]), abs(m[2] - FLOOR_Z[1])) < 0.05)
+    body = SC._round_piece(body, *SC.EDGE_R, what="cradle floor", radius_at=lambda m: BACK_STRIP["end_r"] if strip_end(m) else None)
     lugs = []
     for x, z in SC.STAGE2_JOINTS:
         lug = SC._box(x - LUG["half_w"], x + LUG["half_w"], SC.BACK_Y, LUG_BACK_Y, FLOOR_Z[0] + 1.0, LUG["z1"])
