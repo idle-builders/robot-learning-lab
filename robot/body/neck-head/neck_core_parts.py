@@ -1270,8 +1270,10 @@ def yaw_mount(geo):
     ends_b = [(np.asarray(b_, float), np.asarray(a_, float)) for a_, b_, _, _ in sl_b]     # the bottom sleeves' head ends (pocket floors)
 
     def land(p):            # a bottom pocket's floor-to-wall corner stays sharp: its round stood 0.4 mm into the press tip's path
+        # (the run-out's corners too: with only the round wall's arc kept, OCC carried their rounds on along the arc, 0.375 mm,
+        # 0.033 mm3 in the tip's path; kept as well, the arc takes 0.19 and the tip clears, T-ehaxks round 6)
         return any(abs(float((np.asarray(p) - e) @ np.array([0, 0, 1.0]))) < 0.3 and
-                   math.hypot(p[0] - e[0], p[1] - e[1]) < PRESS_TIP_R + 0.2 for e, _ in ends_b)
+                   math.hypot(p[0] - e[0], p[1] - e[1]) < YAW_SLOT_HALF + 0.2 for e, _ in ends_b)
     y_case = (geo["yaw_case_box"][0][1], geo["yaw_case_box"][1][1])
 
     def clamp_face(p):      # the bottom arm's clamp face under the case's step keeps its edges (a mating face; rounded, they thinned the
