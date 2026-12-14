@@ -234,21 +234,22 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'pressed into the wall of each pelvis core post between its face and the nut (T-zqs8fr): the clamp is head -> the half''s sleeve -> this one -> nut, steel only'
-  - line: insert:M3x4-brass-heat-set
-    name: Brass knurled heat-set insert M3 x 4 mm (hole 4.0)
+  - line: insert:M3x3-brass-heat-set
+    name: Brass knurled heat-set insert M3 x 3 mm (hole 4.0)
     quantity: 4
     make_buy: buy
     spec:
       kind: insert
       standard: brass knurled heat-set insert for plastics
       thread: M3
-      length_mm: 4.0
+      length_mm: 3.0
       outer_dia_mm: 4.6
-      label: M3 x 4 brass heat-set insert, hole 4.0
+      label: M3 x 3 brass heat-set insert, hole 4.0
     supplier: unknown
     part_number: unknown
     notes: 'The 4 neck anchor inserts in the chassis pad behind the yaw ST3215 (T-v7bxz9: 2 for the neck pitch mount, 2 for the neck yaw mount;
-      T-jxshhv: 2 for the XM335 root cradle before; robot/body/neck-head/neck_anchor.json; the same part as the head root joint''s inserts). Pressed into the bare chassis from the pad''s rear face, flush with it; a 3.4 mm tip bore runs 2.0 mm on behind each.
+      T-jxshhv: 2 for the XM335 root cradle before; robot/body/neck-head/neck_anchor.json). Pressed into the bare chassis from the pad''s rear face, flush with it; a 3.4 mm tip bore runs 1.3 mm on behind each.
+      M3 x 3 since T-ehaxks round 5 (neck_anchor.json): with M3 x 4 that bore''s floor stood 0.6 mm from the pad''s front face.
       ASSUMPTION as for the head root inserts: no supplier data in the repo; 4.0 mm hole from the common makers'' tables, knurl OD 4.6 entered;
       the STEP models each insert as a tube of the 4.0 mm hole with the M3 minor diameter as bore.'
   notes: 'Shop sizes (robot/body/checks/data/shop_sleeves.json, M-stwfam) since the chassis was rebuilt (spine_chassis.py, T-j4yf5h; the 3.3 x 2.1 M2 sleeves of the legacy chassis are no shop size). The 4 neck anchor heat-set inserts are in this part.'
@@ -604,7 +605,7 @@ assembly:
       - body_shell
     doc: 'Torso core: the stage-1 chassis with the hip yaw, shoulder pitch and neck yaw servos, battery cells with insulators and fins, power
       and compute electronics and their carriers (everything on the torso link but the body shells). Before anything goes on, the 4 brass
-      M3 x 4 heat-set inserts of the neck anchor (robot/body/neck-head/neck_anchor.json) are pressed into the chassis pad from its rear face (+y, the cradle''s seat; nothing behind
+      M3 x 3 heat-set inserts of the neck anchor (robot/body/neck-head/neck_anchor.json) are pressed into the chassis pad from its rear face (+y, the cradle''s seat; nothing behind
       it on the bare chassis), flush; trim any melt ridge on that face (T-jxshhv).'
     base:
     - combined__stage1_center_torso_spine_chassis

@@ -183,7 +183,11 @@ SEAT_SLEEVE = (4.5, 3.1, 3.0)   # shop M3 sleeve (od, id, length): the lug's dep
 # ---------------------------------------------------------------------------------------------- mounts
 ANCHOR = json.loads((HERE / "neck_anchor.json").read_text())   # the chassis pad the torso builder fuses on (one source)
 PAD_FACE_Y = float(ANCHOR["face_y_mm"])   # its rear face: the mounts' rear plates sit SEAT behind it
-REAR_PLATE_T = 3.0     # the rear plates (pitch arm H, yaw flange) on the pad: the anchor sleeve (3.0) runs pad face -> head
+REAR_PLATE_T = 3.0     # the rear plates (pitch arm H, yaw flange) on the pad
+ANCHOR_BOSS_RISE = 0.5 # a boss round each anchor screw stands this far proud of its plate's rear face: the sleeve (shop 3.5) runs pad
+ANCHOR_BOSS_R = 3.5    # face -> boss face, so the M3x8 reaches the M3 x 3 insert's full length (3.0) with its tip in the pad's 1.3 mm tip
+                       # bore (T-ehaxks round 5: the M3 x 4 insert put that bore's floor 0.6 mm from the pad's front face, a wall under
+                       # 2 lines; a 0.5 recess instead of the boss would stand in the 8 mm press tip's way). Sleeve 2.25 + 1.25 wall.
 MOUNT_PAD_R = 3.25     # boss round an M2 case screw on a mount plate (sleeve 1.75 + 1.5 wall; the case's middle band ~3.5 off)
 PITCH_H_X = (-41.5, 5.5)   # horn-side arm of the pitch mount (x), over the case (and 1 mm past its bosses) on to the pad
 PITCH_H_Z = (343.5, 366.0) # it stays RUN under the pitch arm's hub (367.5) and over the pad's root chamfer (343)
@@ -1024,20 +1028,29 @@ def anchor_holes(geo, xs):
     for x, z in ANCHOR_SITES:
         if x in xs:
             out.append(dict(hole_id=f"neck_anchor_insert_{ANCHOR_SITES.index((x, z))}", thread="M3", opening=[x, PAD_FACE_Y, z],
-                            axis_out=[0.0, 1.0, 0.0], depth_mm=6.0, reference_engagement_mm=3.0, terminal_material="brass",
-                            seat_mm=0.0, member="pad"))
+                            axis_out=[0.0, 1.0, 0.0], depth_mm=float(ANCHOR["insert"]["length"]) + float(ANCHOR["tip_bore_depth_mm"]),
+                            reference_engagement_mm=3.0, terminal_material="brass", seat_mm=0.0, member="pad"))
     return out
 
 
 def _anchor(geo, xs, part, up):
-    cuts, sleeves, screws = [], [], []
+    """The anchor screws' bores, sleeves, screws, and one stadium boss ANCHOR_BOSS_RISE proud of the rear plate round the mount's
+    two screws (their circles 6.7 / 7.0 apart overlap or touch at ANCHOR_BOSS_R), with its construction box for the chassis cut."""
+    cuts, sleeves, screws, cs = [], [], [], []
+    y_rear = PAD_FACE_Y + REAR_PLATE_T
     for i, h in enumerate(anchor_holes(geo, xs)):
         o, a = np.asarray(h["opening"], float), np.asarray(h["axis_out"], float)
-        s, sl = sleeve_on(h, REAR_PLATE_T, part)
+        s, sl = sleeve_on(h, REAR_PLATE_T + ANCHOR_BOSS_RISE, part)
         sleeves += sl
-        cuts.append(bore(o - a * 0.5, o + a * (REAR_PLATE_T + SEAT + 1.0), s["od"] / 2, up, over=0.0))
+        cuts.append(bore(o - a * 0.5, o + a * (REAR_PLATE_T + ANCHOR_BOSS_RISE + SEAT + 1.0), s["od"] / 2, up, over=0.0))
         screws.append(screw_plan(f"{part}_anchor", h, s["length"] * s["pieces"], owning_link="torso", group=f"{part}_anchor", index=i))
-    return cuts, sleeves, screws
+        cs.append((float(o[0]), float(o[2])))
+    (x0, z0), (x1, z1) = cs[0], cs[-1]
+    boss = prism(hull2((x0, z0), ANCHOR_BOSS_R, (x1, z1), ANCHOR_BOSS_R), 1, y_rear - 0.5, y_rear + ANCHOR_BOSS_RISE, None, R_CVX,
+                 what=f"{part} anchor boss")
+    env = [grown((min(x0, x1) - ANCHOR_BOSS_R, y_rear, min(z0, z1) - ANCHOR_BOSS_R),
+                 (max(x0, x1) + ANCHOR_BOSS_R, y_rear + ANCHOR_BOSS_RISE, max(z0, z1) + ANCHOR_BOSS_R))]
+    return cuts, sleeves, screws, [boss], env
 
 
 def pitch_mount(geo):
@@ -1092,7 +1105,10 @@ def pitch_mount(geo):
     out = K.fillet_edges(body, [(e.wrapped, PITCH_PAD_BED_R) for e in es]) if es else None
     print(f"pitch mount: pad-side bed edge round on {len(es)} edges {'done' if out is not None else 'FAILED'}", flush=True)
     body = out if out is not None else body
-    ca, sa, sca = _anchor(geo, [x for x, _ in ANCHOR_SITES[:2]], "neck_pitch_mount", up)
+    ca, sa, sca, ba, ea = _anchor(geo, [x for x, _ in ANCHOR_SITES[:2]], "neck_pitch_mount", up)
+    for k, bs in enumerate(ba):
+        body = fuse_round(body, bs, f"pitch mount anchor boss {k}", keep=on_bed)
+    env += ea
     sol = cut(body, *cuts_h, *cuts_i, *ca)
     sol = finish(sol, "neck_pitch_mount", sl_h + sl_i + sa, up, zb, keep=on_bed)
     return Part("neck_pitch_mount", sol, "torso", "static", sl_h + sl_i + sa, sc_h + sc_i + sca, env,
@@ -1158,7 +1174,10 @@ def yaw_mount(geo):
     # bores: a teardrop's flat roof met the head pocket's floor in a 0.08-0.12 mm edge, and pointed it thinned the wall to the arm's end)
     for k, pd in enumerate(pads_t):
         body = fuse_round(body, pd, f"yaw mount top boss {k}", r=PRESS_SEAM_R)
-    ca, sa, sca = _anchor(geo, [x for x, _ in ANCHOR_SITES[2:]], "neck_yaw_mount", up)
+    ca, sa, sca, ba, ea = _anchor(geo, [x for x, _ in ANCHOR_SITES[2:]], "neck_yaw_mount", up)
+    for k, bs in enumerate(ba):
+        body = fuse_round(body, bs, f"yaw mount anchor boss {k}", keep=keep)
+    env += ea
     # each bottom press-tip pocket: round (r PRESS_TIP_R) on the bar's side, its floor corner sharp (land), and run out toward -x as a slot
     # YAW_SLOT_HALF wide each side, whose roof rounds stay outside the 8 mm tip (a round pocket broke out of the arm's -x face beside the
     # case's band at a slant: free sharp edges, rounds in the tip's path; a run-out box out of the arm's front left a 0.2 mm wall at the
