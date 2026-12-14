@@ -677,7 +677,9 @@ parts:
     the case''s idler-side band; its -x end at x -39.3 passes 0.5 inside the spine chassis'' rib (z 368 .. 380) as the unit goes down into the pocket; its post
     round the bar''s front end reaches 0.3 mm off the case''s band; the bar (full height along the case) steps 1 mm down over its front end
     inside the post (under the power supervisor''s H4 nut), its rear end lies inside the H plate, the boss beside the bar runs into it.
-    The H plate''s top steps down to z 363.9 (x -35.8 .. -15.2) under the horn arm''s bottom lobe. The servo goes in from above (round 2,
+    The H plate''s top steps down to z 363.9 (x -35.8 .. -15.2) under the horn arm''s bottom lobe. Its bed edge over the chassis pad
+    is rounded 0.9 and the bar''s +x bed edge with it (one tangent chain): both stand clear of the pad''s 1.25 foot round (0.095 / 0.28),
+    so the neck''s chassis cut leaves that round whole (T-ehaxks round 5: the cut through it left a 1.74 mm free sharp edge at x 5.8). The servo goes in from above (round 2,
     T-ehaxks: along +x its raised +y band ran through the far horn-side boss). Rounded by construction: (x, z) outlines extruded along y,
     each union rounding its seam.'
   fem:

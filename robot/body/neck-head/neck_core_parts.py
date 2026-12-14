@@ -208,7 +208,15 @@ PITCH_BED_Z = 342.3        # the U's bed: H plate, bar and strip all start here 
 PITCH_BAR_STEP = 1.5       # the bar's top steps down 1 mm this far behind the strip (its end inside the post)
 PITCH_POST_W = 3.3         # the strip's post round the bar's front end: this far past the bar's -x face (to 0.3 off the case's band: the
                            # strip's stiffness, its lower part over the bed 5.6 tall)
-PITCH_PAD_BED_R = 0.3      # the pitch mount's bed edge along the chassis pad's face
+# The chassis pad's foot on the cap (z 342.0) is rounded 1.25 all round by the torso builder (spine_chassis.py PAD_FOOT_R); the pitch
+# mount's members over it stand clear of that round instead of the chassis cut clipping it (a cut through it left free sharp edges,
+# 1.74 mm at x 5.8, that OCC would not all round: T-ehaxks round 5). In the round's section a bed corner of radius R standing a off
+# the pad's face and b over the cap keeps 1.25 - R - |(1.25 - a - R, 1.25 - b - R)| off it.
+PAD_FOOT_R = 1.25          # the torso builder's PAD_FOOT_R (spine_chassis.py)
+PAD_FOOT_Z = 342.0         # the cap the pad stands on (its foot round's base)
+PITCH_PAD_BED_R = 0.9      # the H plate's bed edge along the pad's rear face (a 0.1, b 0.3): 0.095 off the round (0.95, its most at
+                           # 0.10, OCC refused at the plate's +x bed corner; 0.3 met the round); the bar's +x bed edge beside the pad's
+                           # -x end (a 0.3, b 0.3) takes it along the tangent chain: 0.28 off
 PRESS_SEAM_R = 0.3         # seam round of a boss whose foot is a sleeve's press counter face (the floor round it stays flat)
 POCKET_FLOOR_R = 0.5       # floor-to-wall round of the arms' head / press-tip pockets, built into the cutter
 YAW_BAR_X = (35.4, 38.2)   # the yaw mount's bar: 0.2 inside the shoulder STS3250's screw heads (x 38.4)
@@ -1100,11 +1108,18 @@ def pitch_mount(geo):
     pads_i, cuts_i, sl_i, sc_i = [], [], [], []           # option C1: no idler-side case screw
     for k, pd in enumerate(pads_h + pads_i):
         body = fuse_round(body, pd, f"pitch mount boss {k}", r=PRESS_SEAM_R, keep=on_bed)
-    # the H plate's bed edge on the chassis pad's face (x over the pad): rounded PITCH_PAD_BED_R (elephant foot on a mating face)
-    es = [e for e in _cap_edges(body, 2, [zb]) if abs(e.center().Y - y_h0) < 0.05 and e.center().X > float(ANCHOR["pad"]["x_mm"][0]) - 1.0]
+    # the H plate's bed edge on the chassis pad's face (x over the pad): rounded PITCH_PAD_BED_R, clear of the pad's foot round (and an
+    # elephant foot on a mating face). OCC runs the round on along the tangent chain through the bar's seam into the bar's +x bed edge
+    # beside the pad's -x end (0.28 off the round there); a second call on that edge refused.
+    px0 = float(ANCHOR["pad"]["x_mm"][0])
+    es = [e for e in _cap_edges(body, 2, [zb]) if abs(e.center().Y - y_h0) < 0.05 and e.center().X > px0 - PAD_FOOT_R - 1.0]
     out = K.fillet_edges(body, [(e.wrapped, PITCH_PAD_BED_R) for e in es]) if es else None
-    print(f"pitch mount: pad-side bed edge round on {len(es)} edges {'done' if out is not None else 'FAILED'}", flush=True)
-    body = out if out is not None else body
+    if out is None:
+        raise RuntimeError(f"pitch mount: pad-side bed edge round r {PITCH_PAD_BED_R} on {len(es)} edges failed")
+    body = out
+    left = [e for e in _cap_edges(body, 2, [zb]) if abs(e.center().X - bx1) < 0.05]
+    if left:
+        raise RuntimeError(f"pitch mount: the bar's +x bed edge stayed sharp ({len(left)} edges) beside the pad's foot round")
     ca, sa, sca, ba, ea = _anchor(geo, [x for x, _ in ANCHOR_SITES[:2]], "neck_pitch_mount", up)
     for k, bs in enumerate(ba):
         body = fuse_round(body, bs, f"pitch mount anchor boss {k}", keep=on_bed)
@@ -1216,6 +1231,10 @@ def chassis_cutters(geo, mounts):
     cylinder RUN round the yaw idler disc."""
     cut = []
     pad_y0 = float(ANCHOR["pad"]["y_from_mm"])
+    (px0, px1), py1 = ANCHOR["pad"]["x_mm"], float(ANCHOR["face_y_mm"])
+    # the pad's foot round stays whole: the mounts' boxes keep out of it (their members clear it, PITCH_PAD_BED_R)
+    m_ = PAD_FOOT_R + 0.05
+    foot = box(px0 - m_, px1 + m_, pad_y0 - m_, py1 + m_, PAD_FOOT_Z - 0.5, PAD_FOOT_Z + m_)
     for k, (lo, hi) in enumerate((geo["yaw_case_box"], geo["pitch_case_box"])):
         # the yaw case's box runs on to the chassis pad's front face: STATIC behind the case left a 0.14 mm skin of chassis in front of
         # the pad (walls 0.05 mm, T-ehaxks round 3)
@@ -1223,7 +1242,10 @@ def chassis_cutters(geo, mounts):
         cut.append(box(lo[0] - STATIC, hi[0] + STATIC, lo[1] - STATIC, y1, lo[2] - STATIC, hi[2] + STATIC))
     for m in mounts:
         for lo, hi in m.envelope:
-            cut.append(box(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]))
+            b_ = box(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2])
+            if lo[2] < PAD_FOOT_Z + m_ and hi[2] > PAD_FOOT_Z - 0.5:
+                b_ = K.largest(K.boolean("cut", b_, [foot]))
+            cut.append(b_)
         for sc in m.screws:                                   # head + driver path out of the screw's head side: 6 mm
             a = np.asarray(sc["axis_out"], float); o = np.asarray(sc["opening"], float) + a * sc["stack_mm"]
             cut.append(K.cyl(o, o + a * 6.0, sc["head_dia_mm"] / 2 + STATIC))
@@ -1236,14 +1258,97 @@ def chassis_cutters(geo, mounts):
     return cut
 
 
-def cut_chassis(src_step, cutters):
+CUT_EDGE_R = (0.4, 0.75)   # convex / concave round of the sharp edges the pocket cut leaves in the chassis (the chassis' own EDGE_R)
+CUT_EDGE_R_SMALLER = (0.25, 0.4)   # tried on the edges the full radius refuses
+
+
+def _on_cutters(m, cutters, tol=2e-3):
+    """True when the point m lies on the surface of one of the cutters (an edge the cut made); cutters: [(solid, lo, hi)] with
+    their bounding boxes."""
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+    from OCP.TopAbs import TopAbs_ON
+    from OCP.gp import gp_Pnt
+    p = None
+    for c, lo, hi in cutters:
+        if np.any(m < lo - 0.01) or np.any(m > hi + 0.01):
+            continue
+        if p is None:
+            p = gp_Pnt(*map(float, m))
+        if BRepClass3d_SolidClassifier(c.wrapped, p, tol).State() == TopAbs_ON:
+            return True
+    return False
+
+
+def _try_fillet(sol, items):
+    try:
+        out = K.fillet_edges(sol, items)
+    except Exception:  # noqa: BLE001  (OCC raises Standard_Failure for some edge sets)
+        return None
+    return out if out is not None and len(out.solids()) == 1 else None
+
+
+def round_cut_edges(sol, cutters, radii=CUT_EDGE_R, log=print):
+    """The sharp edges the pocket cut made (midpoint on a cutter's face) rounded radii (convex, concave): all in one OCC call, else
+    in halves recursively (a refused group splits until single edges), then the refused single edges once more at
+    CUT_EDGE_R_SMALLER. Edges OCC refuses at both stay sharp and are returned."""
+    cb = []
+    for c in cutters:
+        bb = c.bounding_box()
+        cb.append((c, np.array([bb.min.X, bb.min.Y, bb.min.Z]), np.array([bb.max.X, bb.max.Y, bb.max.Z])))
+    lo = np.min([q[1] for q in cb], axis=0) - 0.1
+    hi = np.max([q[2] for q in cb], axis=0) + 0.1
+    inside = lambda m: bool(np.all(m > lo) and np.all(m < hi))
+
+    def cands(s):
+        return [(e, cv) for e, cv in K.sharp_edges(s, where=inside) if _on_cutters(K.edge_mid(e), cb)]
+
+    def mids(es):
+        return {tuple(np.round(K.edge_mid(e), 2)) for e, _ in es}
+
+    def rad(cv, rr):
+        return rr[0] if cv else rr[1]
+
+    refused = []
+
+    def run(s, group, rr):
+        out = _try_fillet(s, [(e, rad(cv, rr)) for e, cv in group])
+        if out is not None:
+            return out, []
+        if len(group) == 1:
+            return s, list(group)
+        h = len(group) // 2
+        s, bad1 = run(s, group[:h], rr)
+        # the solid changed: find the second half's edges again by their midpoints
+        want = mids(group[h:])
+        rest = [(e, cv) for e, cv in cands(s) if tuple(np.round(K.edge_mid(e), 2)) in want]
+        s, bad2 = run(s, rest, rr) if rest else (s, [])
+        return s, bad1 + bad2
+
+    es = cands(sol)
+    n0 = len(es)
+    sol, bad = run(sol, sorted(es, key=lambda t: tuple(K.edge_mid(t[0]))), radii)
+    if bad:
+        want = mids(bad)
+        again = [(e, cv) for e, cv in cands(sol) if tuple(np.round(K.edge_mid(e), 2)) in want]
+        sol, bad = run(sol, again, CUT_EDGE_R_SMALLER) if again else (sol, bad)
+    left = cands(sol)
+    log(f"chassis pocket: rounded the cut's sharp edges {n0} -> {len(left)} left sharp, valid {sol.is_valid}")
+    for e, cv in left:
+        refused.append((np.round(K.edge_mid(e), 2).tolist(), "convex" if cv else "concave"))
+    return sol, refused
+
+
+def cut_chassis(src_step, cutters, round_cut=True):
     from build123d import import_step
     ch = max(import_step(str(src_step)).solids(), key=lambda s: s.volume)
     out = K.largest(K.boolean("cut", ch, cutters))
     print(f"chassis pocket: {ch.volume - out.volume:.1f} mm3 removed ({ch.volume:.0f} -> {out.volume:.0f} mm3)", flush=True)
-    # (Rounding the edges the cut makes, greedily with OCC, took the neck-owned free sharp edges from 146 to 61 but dropped the chassis'
-    # FEM from 4.14 to 4.01 at the pitch pocket's -x wall (-38.1, 0.4, 342.5), and leaving that zone sharp gave a solid gmsh could not
-    # mesh (T-ehaxks round 4): the cut stays sharp; that trade-off is the owner's.)
+    # The cut's own edges rounded (T-ehaxks round 5; round 4 left them sharp after the chassis FEM went 4.14 -> 4.01 with them rounded,
+    # which the lead accepted: still about 4x margin)
+    if round_cut:
+        out, refused = round_cut_edges(out, cutters)
+        for m, kind in refused:
+            print(f"  left sharp: {kind} edge at {m}", flush=True)
     return ch, out
 
 
