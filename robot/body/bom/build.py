@@ -30,6 +30,8 @@ sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "robot/body")); sys
 import definitions as DEF  # noqa: E402
 import bom_config  # noqa: E402
 import files as FILES  # noqa: E402   (generic file resolution: disk, regenerable, blob index, path moves, bucket records)
+sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
+import hardware_set as HWSET  # noqa: E402   (the body's hardware set)
 
 DATA = ROOT / "robot/body/checks/data"
 
@@ -320,6 +322,11 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
         l["flags"] = sorted({x for p in l["parts"] for x in p["flags"]})
         l["origin"] = ", ".join(l["definitions"])
         out_lines.append(l)
+    for l, it, kind in HWSET.check(out_lines):     # the body's hardware set (robot/body/standard-hardware/hardware-set.json)
+        what = (f"{l['name']}: not in the hardware set (robot/body/standard-hardware/hardware-set.json); use a set item or ask the owner for an exception"
+                if it is None else f"{l['name']}: the set's item is line {it['id']} ({it['name']})")
+        for file in l["definitions"]:
+            D.find(kind, file, f"line {l['id']}", what, line=l["id"])
     rank = {"printed": 0, "purchased": 1, "included": 2, "hardware": 3, "made": 4, "other": 5}
     out_lines.sort(key=lambda l: (min(rank.get(k, 9) for k in l["kinds"]), l["sections"][0] if l["sections"] else "", l["id"]))
     for l in out_lines:
@@ -383,6 +390,8 @@ def counts(lines, rows, findings, claims, names, aidx):
                 parts_file_in_bucket_not_indexed=sum(1 for r in rows if "file_in_bucket_not_indexed" in r["flags"]),
                 parts_without_geometry=sum(1 for r in rows if "no_geometry" in r["flags"]),
                 hardware_kinds_to_buy=sum(1 for l in lines if "hardware" in l["kinds"] and l["make_buy"] == "buy"),
+                hardware_kinds_outside_set=len({l["id"] for l, it, k in HWSET.check(lines) if k == "hardware_outside_set"}),
+                hardware_kinds_in_set_misspelled=len({l["id"] for l, it, k in HWSET.check(lines) if k == "hardware_spelling"}),
                 findings=len(findings), findings_by_kind=dict(fk))
 
 
@@ -423,7 +432,7 @@ def markdown(bom):
          f"Parts with an assembly step: {c['parts_with_assembly_step']}. Buy lines {c['buy_lines']}: supplier known {c['buy_lines_supplier_known']}, "
          f"part number known {c['buy_lines_part_number_known']}, supplier empty {c['buy_lines_supplier_empty']}. Mesh only {c['parts_mesh_only']}; "
          f"file missing {c['parts_file_missing']}, in the bucket but not in the local blob index {c['parts_file_in_bucket_not_indexed']}; "
-         f"no geometry {c['parts_without_geometry']}. Hardware kinds to buy: {c['hardware_kinds_to_buy']}. Findings: {c['findings']}.", ""]
+         f"no geometry {c['parts_without_geometry']}. Hardware kinds to buy: {c['hardware_kinds_to_buy']} ({c['hardware_kinds_outside_set']} outside the hardware set, {c['hardware_kinds_in_set_misspelled']} under another id than the set's). Findings: {c['findings']}.", ""]
     L += [f"## Findings ({c['findings']}): what the definitions do not say yet", "",
           "Each names the definition file to fix; " + ", ".join(f"{k} {v}" for k, v in sorted(c["findings_by_kind"].items())) + ".", ""]
     L += findings_table(bom["findings"], 60) + [""]
