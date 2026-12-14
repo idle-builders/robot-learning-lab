@@ -7,7 +7,7 @@ import time
 
 from checks import arm_loads as AL
 from checks import fem_core as FC
-from checks.registry import register
+from checks.registry import Findings, register
 
 
 def ctx_variant(v):
@@ -78,7 +78,14 @@ def run(ctx):
                                       p99_layer_tension_MPa=r["p99_layer_tension_MPa"], layer_strength_ratio=r["p99_layer_ratio"], layer_normal_source=per[n]["layer_direction"]["source"]))
     cases.sort(key=lambda c: -c["value"])
     bad = sum(1 for c in cases if c["strength_ratio"] is not None and c["strength_ratio"] < 1.0)
-    return dict(per_part=per, worst_cases=cases, bad_events=dict(cases_with_p99_strength_ratio_below_1=bad, parts_with_setup_not_run=len(skipped),
+    fbp = Findings()
+    fbp.count("cases_with_p99_strength_ratio_below_1", [c["part"] for c in cases if c["strength_ratio"] is not None and c["strength_ratio"] < 1.0])
+    fbp.count("parts_with_setup_not_run", list(skipped))
+    for n, p in per.items():
+        fbp.add(n, "parts_meshed_at_retry_h", bool(p.get("mesh_retry")))
+        fbp.add(n, "collar_sleeves_material_assumed", sum(int(c.get("assumed_sleeves", 0)) for c in (p.get("bore_collars") or {}).values()))
+        fbp.add(n, "cg_solves_with_residual_above_10x_rtol", sum(1 for x in p["solver"] if x.get("residual_above_10x_rtol")))
+    return dict(per_part=per, worst_cases=cases, findings_by_part=fbp.done(), bad_events=dict(cases_with_p99_strength_ratio_below_1=bad, parts_with_setup_not_run=len(skipped),
                                                                  parts_meshed_at_retry_h=sum(1 for p in per.values() if p.get("mesh_retry")),
                                                                  collar_sleeves_material_assumed=sum(int(c.get("assumed_sleeves", 0)) for p in per.values() for c in (p.get("bore_collars") or {}).values()),
                                                                  cg_solves_with_residual_above_10x_rtol=sum(1 for p in per.values() for x in p["solver"] if x.get("residual_above_10x_rtol"))),

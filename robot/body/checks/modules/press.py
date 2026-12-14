@@ -16,7 +16,7 @@ import numpy as np
 
 from checks import bodylib as BL
 from checks.core import ROOT, R, kit, screen_solid, step_mesh, tick
-from checks.registry import register
+from checks.registry import Findings, register
 
 
 def _sleeve_axes(body, sn):
@@ -205,5 +205,17 @@ def run(ctx):
                parts_measured_from_own_mesh=sum(1 for r in raw.values() if "own closed mesh" in r["method"]), parts_not_measured=len(skipped))
     cases[:0] = [dict(part=n, mating_part=", ".join(ctx.rel.sleeve_sets_of(n)), pose=None, location_mm=None, unit="sleeves measured", value=0.0, what=f"not measured: {why}")
                  for n, why in skipped.items()]
-    return dict(per_part=per_part, worst_cases=cases[:20], bad_events=bad, not_measured=skipped, evidence=[],
+    fbp = Findings()                           # every count per part from its own summary (raw is keyed by the scoped part)
+    for n, r in raw.items():
+        s = r["summary"]
+        for k, sk in (("sleeves_with_support_below_90pct", "counter_face_support_below_90pct"), ("sleeves_with_tool_obstruction", "with_tool_obstruction"),
+                      ("inserts", "inserts"), ("inserts_with_face_obstruction", "inserts_with_face_obstruction"),
+                      ("inserts_entry_face_flat_below_90pct", "inserts_entry_face_flat_below_90pct"),
+                      ("old_post_model_sleeves_with_anvil_obstruction", "with_anvil_obstruction"),
+                      ("old_post_model_sleeves_with_coverage_below_90pct", "counter_face_coverage_below_90pct")):
+            fbp.add(n, k, s[sk])
+        fbp.add(n, "tubes_matching_no_definition_item", sum(1 for row in r["rows"] if str(row.get("kind_source", "")).startswith("no definition item within")))
+        fbp.add(n, "parts_measured_from_own_mesh", "own closed mesh" in r["method"])
+    fbp.count("parts_not_measured", list(skipped))
+    return dict(per_part=per_part, worst_cases=cases[:20], bad_events=bad, findings_by_part=fbp.done(), not_measured=skipped, evidence=[],
                 notes="; ".join(sorted({r["method"] for r in raw.values()})))

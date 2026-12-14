@@ -24,7 +24,7 @@ import numpy as np
 from checks import print_solid as PS
 from checks import process as P
 from checks.core import tick
-from checks.registry import register
+from checks.registry import Findings, register
 
 RES = 0.05
 
@@ -170,7 +170,9 @@ def run(ctx):
     per, cases = {}, []
     ev = dict(parts=0, thin_features_under_1_line=0, thin_features_under_2_lines=0, thin_tops_on_wider_material=0, void_search_failures=0,
               z_steps_under_layer=0, near_level_facet_pairs=0, internal_voids=0, parts_with_support_on_part=0)
+    fbp = Findings(ev)
     for n in _targets(ctx):
+        fbp.part(n)
         t0 = time.time()
         e = P.effective(ctx, n)
         lw, layer = e["line_width_mm"] or 0.42, e["layer_height_mm"] or 0.2
@@ -241,7 +243,7 @@ def run(ctx):
         if sup_on_part > 1.0:
             cases.append(dict(part=n, mating_part=None, pose=None, location_mm=r["support_on_part_location_mm"], value=r["support_on_part_mm2"],
                               unit="mm2 support standing on the part", what=f"{round(100 * share)} % of the beyond-limit area ({lim} deg)"))
-    return dict(per_part=per, worst_cases=cases, bad_events=ev, evidence=[],
+    return dict(per_part=per, worst_cases=cases, bad_events=ev, findings_by_part=fbp.done(), evidence=[],
                 notes=f"slices every layer height; island width = largest inscribed circle (shapely maximum_inscribed_circle, 0.005 mm); one-layer islands on wider material below "
                       f"counted apart as tops; Z steps = flat faces (within 1 deg) closer than one layer, one over the other (real plan overlap over "
                       f"0.05 mm2) or side by side with a near-vertical wall between them; near-level facet pairs without a wall counted apart; voids = inside-out shells of the solid; support on part = beyond-limit face centres whose "

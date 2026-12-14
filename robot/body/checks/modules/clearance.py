@@ -17,7 +17,7 @@ import numpy as np
 
 from checks.core import ROOT, R, beyond_declared, kit, range_report, screen_solid, step_mesh, tick
 from checks.modules.range_sweep import controller_limit
-from checks.registry import register
+from checks.registry import Findings, owner, range_findings_by_part, register
 
 
 def check_clearance(body, changed, others, sol, mf, poses, SEARCH_MM=5.0):
@@ -134,7 +134,13 @@ def run(ctx):
     for c in cases[:5]:
         c["location_mm"] = ctx.locate(c["part"], c["mating_part"], c["pose"])
     raw_pairs = raw["by_pair"]
-    return dict(per_part=per_part, worst_cases=cases[:20],
+    fbp = Findings()                          # a pair's finding to its scoped part (the first by name when both are scoped)
+    for k, w in raw_pairs.items():
+        o = owner(ctx.scope, *k.split(" x "))
+        fbp.add(o, "pairs_with_new_overlap", w["max_new_overlap_mm3"] > 0.1)
+        fbp.add(o, "pose_pair_new_overlaps_over_20mm3", w["poses_new_overlap_over_20mm3"])
+    range_findings_by_part(fbp, raw["range_findings"])
+    return dict(per_part=per_part, worst_cases=cases[:20], findings_by_part=fbp.done(),
                 bad_events=dict(pairs_with_new_overlap=sum(1 for w in raw_pairs.values() if w["max_new_overlap_mm3"] > 0.1),
                                 pose_pair_new_overlaps_over_20mm3=sum(w["poses_new_overlap_over_20mm3"] for w in raw_pairs.values()),
                                 other_limb_pairs_left_out=len(raw["other_limb_pairs"]),

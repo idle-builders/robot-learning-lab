@@ -47,7 +47,7 @@ import numpy as np
 from checks import bodylib as BL
 from checks import screwlib as SL
 from checks.core import DATA, ROOT, step_turn_T, tick
-from checks.registry import register
+from checks.registry import Findings, owner, register
 
 EPS_MM3 = 1e-3
 COVER_ROLE = "body_shell"
@@ -930,8 +930,29 @@ def run(ctx):
                           screw_steps_with_obstruction=sum(1 for r in w["steps"] if screw_blocked(r)),
                           screw_steps_reached_by_ball_end_key=sum(1 for r in w["steps"] if ball_end_reached(r)))
                for name, w in evidence_rows.items()}
+    # each step's finding to its scoped part (a part it inserts, else a part its screws touch), else its first part, else the step;
+    # whole-body coverage to the part / screw / hardware it names, else the step or definition
+    fbp = Findings()
+    for name, w in evidence_rows.items():
+        for r in w["steps"]:
+            k = owner(ctx.scope, *(r.get("names") or []), *[p for s in (r.get("screws") or {}).values() for p in s.get("touches", [])],
+                      f"(step {r.get('id') or name})")
+            fbp.add(k, "part_steps_seat_not_released_within_path", (r.get("seat_parts_released_at_mm") or 0) >= (r.get("path_mm") or 60) - 1e-9)
+            fbp.add(k, "part_steps_with_seat_overlap_after_exact", seat_finding(ctx, r))
+            fbp.add(k, "part_steps_touching_a_part_not_in_the_seat_after_exact", path_finding(ctx, r))
+            fbp.add(k, "part_steps_snap_not_as_declared", bool(r.get("snap") and not r["snap"]["ok"]))
+            fbp.add(k, "part_steps_path_capped", bool(r.get("path_capped")))
+            fbp.add(k, "screw_steps_with_obstruction", screw_blocked(r))
+            fbp.add(k, "steps_naming_nothing_measurable", bool(r.get("error")))
+    fbp.count("parts_named_in_two_assemblies", cov["named_in_two_assemblies"])
+    fbp.count("parts_not_named", cov["not_named"]["part"])
+    fbp.count("screws_not_named", cov["not_named"]["screw"])
+    fbp.count("hardware_not_named", cov["not_named"]["hardware"])
+    fbp.count("specs_matching_nothing", [f"(step {x})" for x in cov["matching_nothing"]])
+    fbp.count("definition_findings", [f.get("part") or f"(definition {f.get('file')})" for f in order["definition_findings"]])
+    fbp.count("scoped_parts_in_no_assembly", [n for n in ctx.scope if not per[n]["named_in_assembly"]])
     tick("assembly", t0)
-    return dict(per_part=per, worst_cases=cases[:30],
+    return dict(per_part=per, worst_cases=cases[:30], findings_by_part=fbp.done(),
                 bad_events=dict(assemblies=len(sel), steps=len(steps), part_steps_with_contact_on_path=sum(1 for r in steps if r.get("first_contact_mm")),
                                 part_steps_touching_a_part_not_in_the_seat=sum(1 for r in steps if r.get("path_first_contact_mm")),
                                 part_steps_seat_not_released_within_path=sum(1 for r in steps if (r.get("seat_parts_released_at_mm") or 0) >= (r.get("path_mm") or 60) - 1e-9),

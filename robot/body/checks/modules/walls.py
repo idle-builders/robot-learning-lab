@@ -27,7 +27,7 @@ import numpy as np
 from checks import print_solid as PS
 from checks import process as P
 from checks.core import tick
-from checks.registry import register
+from checks.registry import Findings, register
 
 SPACING_MM = 0.5
 CAP = 600_000             # samples per part (the spacing grows when a part would take more)
@@ -168,7 +168,9 @@ def run(ctx):
     per, cases, not_measured = {}, [], []
     ev = dict(parts=0, parts_without_line_width=0, parts_not_measured_no_line_width=0, parts_with_walls_under_1_line=0,
               parts_with_walls_under_2_lines=0, parts_with_gaps_under_1_line=0, parts_with_edge_readings_under_2_lines=0, parts_with_rounding_readings=0)
+    fbp = Findings(ev)
     for n in _targets(ctx):
+        fbp.part(n)
         r = check_part(ctx, n)
         per[n] = r
         ev["parts"] += 1
@@ -198,7 +200,7 @@ def run(ctx):
             cases.append(dict(part=n, mating_part=None, pose=None, location_mm=g["location_mm"], value=g["value_mm"], unit="mm gap",
                               what=f"{r['gap_under_1_line_mm2']} mm2 of gap under 1 line ({lw} mm) fuses; nozzle {r['nozzle_mm']} mm"))
     cases.sort(key=lambda c: (c["value"] is None, c["value"] if c["value"] is not None else 0.0))
-    return dict(per_part=per, worst_cases=cases, bad_events=ev, evidence=[], parts_not_measured_no_line_width=not_measured,
+    return dict(per_part=per, worst_cases=cases, bad_events=ev, findings_by_part=fbp.done(), evidence=[], parts_not_measured_no_line_width=not_measured,
                 notes=f"ray casting (embree) from deterministic area-weighted samples (k x k sub-triangle centres per face, k = ceil(sqrt(area) / "
                       f"{SPACING_MM} mm), cap {CAP}) along the inner / outer normal; a reading counts as a wall / gap when the hit face looks back "
                       f"within {FACING_DEG:g} deg, as an edge reading (fillet, chamfer, wedge tip; edge_* figures) at {FACING_DEG:g}-{GRAZE_DEG:g} deg, "

@@ -34,7 +34,7 @@ import numpy as np
 from checks import bodylib as BL
 from checks.core import ROOT, tick
 from checks import screwlib as SL
-from checks.registry import register
+from checks.registry import Findings, register
 
 RING_RADII_MM = (0.3, 0.8, 1.5, 2.5)   # beyond the shank radius: 0.8 alone falls into the gap of a pressed steel sleeve
 STATION_MM = 0.5                        # ring spacing along the shank
@@ -239,7 +239,7 @@ def json_joints(ctx):
     return json_manifest(ctx).get("joints", [])
 
 
-@register("connectivity", lambda ctx: bool(ctx.body.parts))
+@register("connectivity", lambda ctx: bool(ctx.body.parts), context=("parts", "edges_*"))
 def run(ctx):
     """Connection graph of the manifest (screws, sleeves, joints, contact): unconnected parts, groups not reaching the core, contact-only parts, chain to the core per part."""
     import json
@@ -320,7 +320,15 @@ def run(ctx):
     hows = {}
     for n, (_, h, _) in ctx.__dict__.get("_conn_solids", {}).items():
         hows.setdefault(h, []).append(n)
-    return dict(spacers_joining_screws=ctx.__dict__.get("_conn_spacer_joins", {}), screws_probed_from_bounds=ctx.__dict__.get("_conn_screws_from_bounds", []), screws_not_probed=ctx.__dict__.get("_conn_screws_unprobed", []),
+    fbp = Findings()                           # whole manifest: each finding to the part it names (a group to its first part, as the worst cases)
+    fbp.count("isolated_parts", isolated)
+    fbp.count("groups_not_reaching_core", [g[0] for g in groups])
+    fbp.count("parts_not_reaching_core", unreached)
+    fbp.count("parts_reaching_core_by_contact_only", contact_only)
+    fbp.count("contact_only_break_points", [b for _, b, _ in breaks])
+    fbp.count("screws_probed_from_bounds", ctx.__dict__.get("_conn_screws_from_bounds", []))
+    fbp.count("screws_not_probed", ctx.__dict__.get("_conn_screws_unprobed", []))
+    return dict(findings_by_part=fbp.done(), spacers_joining_screws=ctx.__dict__.get("_conn_spacer_joins", {}), screws_probed_from_bounds=ctx.__dict__.get("_conn_screws_from_bounds", []), screws_not_probed=ctx.__dict__.get("_conn_screws_unprobed", []),
                 solids_by_kind={h: len(v) for h, v in hows.items()}, solids_approximate={h: sorted(v) for h, v in hows.items() if "voxel" in h or "hull" in h or "approximate" in h},
                 per_part=per, core=core, worst_cases=cases, bad_events=dict(parts=len(nodes), isolated_parts=len(isolated), groups_not_reaching_core=len(groups),
                 parts_not_reaching_core=len(unreached), parts_reaching_core_by_contact_only=len(contact_only), contact_only_break_points=len(breaks), **{f"edges_{k}": v for k, v in kinds.items()},

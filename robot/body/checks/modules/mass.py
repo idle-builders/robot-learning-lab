@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from checks.core import ROOT, R, kit, screen_solid, step_mesh, tick
-from checks.registry import register
+from checks.registry import Findings, register
 
 
 
@@ -95,7 +95,10 @@ def run(ctx):
             cases.append(dict(part=n, mating_part=None, pose=None, location_mm=r["centroid_mm"], unit="g (volume - manifest)",
                               value=round(r["mass_from_volume_g"] - r["manifest_mass_g"], 2), what=f"mass from solid volume ({r['material']}) vs manifest"))
     cases.sort(key=lambda c: -abs(c["value"]))
-    return dict(per_part=raw["parts"], per_link=raw["links"], worst_cases=cases,
+    fbp = Findings()
+    fbp.count("printed_parts_without_material", [n for n, r in raw["parts"].items() if r["material"] is None])
+    fbp.count("printed_parts_without_density", [n for n, r in raw["parts"].items() if r["density_g_cm3"] is None])
+    return dict(per_part=raw["parts"], per_link=raw["links"], worst_cases=cases, findings_by_part=fbp.done(),
                 bad_events=dict(printed_parts_without_material=sum(1 for r in raw["parts"].values() if r["material"] is None),
                                 printed_parts_without_density=sum(1 for r in raw["parts"].values() if r["density_g_cm3"] is None)),
                 evidence=[], notes="density from data/materials.json by the part's resolved material (checks/process.py effective: --process override, else the "

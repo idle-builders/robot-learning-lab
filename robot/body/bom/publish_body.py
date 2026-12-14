@@ -53,6 +53,8 @@ sys.path.insert(0, str(HERE))
 import build as BUILD  # noqa: E402
 import definitions as DEF  # noqa: E402
 import bom_config  # noqa: E402
+sys.path.append(str(HERE.parent))
+from checks import registry as CR  # noqa: E402  (findings of a part in a check result; imports nothing heavy)
 
 CHECKS = ROOT / ".cache/work/cad-speed/checks"
 OUT = ROOT / ".cache/work/bom"                     # default record file: OUT/<study_id>-record.json
@@ -103,9 +105,12 @@ def check_reports(manifest_sha, checks_dir=CHECKS):
 
 
 def part_checks(reports, names):
-    """Per part the newest measurement of each check: {part: [{check, label, at, worst: [...], measured}]} and the check
-    list [{check, label, at, parts, bad_events}]. A part counts as measured by a check when the report lists it in the
-    check's per_part or in its scope."""
+    """Per part the newest measurement of each check: {part: [{check, label, at, worst: [...], measured, findings,
+    check_findings_count, check_error}]} and the check list [{check, label, at, parts, bad_events, check_findings_count,
+    check_error}]. A part counts as measured by a check when the report lists it in the check's per_part or in its scope.
+    The record carries counts, not verdicts (infra/storage/score_guard.py): findings = the part's finding counts above 0 in the
+    check's findings_by_part ({} none, null for a report written before findings_by_part existed); the dashboard shows FAIL for
+    a count above 0 or a check_error and PASS otherwise (owner 2026-12-14: design verification is pass / fail)."""
     names = set(names)
     seen, per, summary = set(), defaultdict(list), []
     for mt, label, r in reports:
@@ -124,12 +129,18 @@ def part_checks(reports, names):
             new = [n for n in covered if (n, check) not in seen]
             if not new:
                 continue
-            summary.append(dict(check=check, label=label, at=at, parts=len(new), bad_events=v.get("bad_events")))
+            n_find = sum(x for k, x in (v.get("bad_events") or {}).items() if isinstance(x, (int, float)) and x > 0 and k != "parts_failed")
+            err = (f"failed: {str(v['failed'])[:200]}" if v.get("failed") else
+                   f"failed on {len(v['failed_parts'])} part(s): {', '.join(list(v['failed_parts'])[:4])}" if v.get("failed_parts") else None)
+            summary.append(dict(check=check, label=label, at=at, parts=len(new), bad_events=v.get("bad_events"), check_findings_count=n_find,
+                                check_error=err))
             for n in new:
                 seen.add((n, check))
                 ws = [dict(value=w.get("value"), unit=w.get("unit"), what=w.get("what"), mating_part=w.get("mating_part"),
                            pose=w.get("pose"), location_mm=w.get("location_mm")) for w in worst[n][:WORST_PER_CHECK]]
-                per[n].append(dict(check=check, label=label, at=at, worst=ws, worst_cases=len(worst[n])))
+                found = CR.part_findings(v, n) if "findings_by_part" in v or n in (v.get("failed_parts") or {}) else None
+                per[n].append(dict(check=check, label=label, at=at, worst=ws, worst_cases=len(worst[n]), findings=found,
+                                   check_findings_count=n_find, check_error=f"failed: {str(v['failed'])[:200]}" if v.get("failed") else None))
     return dict(per), summary
 
 

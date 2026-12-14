@@ -26,7 +26,7 @@ import numpy as np
 from checks import bodylib as BL
 from checks import process as P
 from checks.core import DATA, tick
-from checks.registry import register
+from checks.registry import Findings, register
 
 HOLE_SPAN_DEG = 300.0
 PARTIAL_SPAN_DEG = 180.0      # bores wrapping 180-300 deg break out of the part: kept, flagged partial
@@ -391,7 +391,10 @@ def run(ctx):
     band = hw["pilot_pct_of_major"]
     skipped = not_measured(ctx)
     ev["parts_not_measured"] = len(skipped)
+    fbp = Findings(ev)
+    fbp.count("parts_not_measured", list(skipped))
     for n in _targets(ctx):
+        fbp.part(n)
         r = check_part(ctx, n, hw, prn)
         per[n] = r
         lw = P.effective(ctx, n)["line_width_mm"] or 0.42
@@ -448,7 +451,7 @@ def run(ctx):
                                                                                 + (f"; {r['horizontal_teardrop_holes_with_hardware']} teardropped hardware holes not counted" if r["horizontal_teardrop_holes_with_hardware"] else "")))
     cases[:0] = [dict(part=n, mating_part=None, pose=None, location_mm=None, value=0.0, unit="holes measured", what=f"not measured: {why}")
                  for n, why in skipped.items()]
-    return dict(per_part=per, worst_cases=cases, bad_events=ev, not_measured=skipped, evidence=[],
+    return dict(per_part=per, worst_cases=cases, bad_events=ev, findings_by_part=fbp.done(), not_measured=skipped, evidence=[],
                 notes=f"holes = concave B-rep cylinders wrapping >= {HOLE_SPAN_DEG:g} deg (180-300 deg kept as partial when hardware sits in them: teardrop, slot or breakout); "
                       f"a partial bore is a teardrop when >= {TEARDROP_TIP_SHARE:.0%} of its open boss-wall rays meet material within {TIP_MM_OVER_R} r of the circle and point within {TEARDROP_UP_DEG:g} deg of print up; "
                       "teardropped hardware holes are counted apart from the holes across the layers (horizontal_teardrop_holes_with_hardware); "

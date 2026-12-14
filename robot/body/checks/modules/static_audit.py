@@ -7,7 +7,7 @@ import time
 import numpy as np
 
 from checks.core import R, kit, tick
-from checks.registry import register
+from checks.registry import Findings, register
 
 
 @register("static_audit", lambda ctx: bool(ctx.scope))
@@ -49,7 +49,9 @@ def run(ctx):
              for (a, b), r in sorted(rows.items(), key=lambda kv: -kv[1]["overlap_mm3"]) if not r.get("inside_one_servo") and not r.get("co_printed")]
     for c in cases[:5]:
         c["location_mm"] = ctx.locate(c["part"], c["mating_part"], "standing") if "standing" in [p[0] for p in ctx.poses] else None
-    return dict(per_part=per_part, worst_cases=cases[:20], bad_events=dict(overlapping_pairs_standing=sum(1 for r in rows.values() if not r.get("inside_one_servo") and not r.get("co_printed"))),
+    fbp = Findings()
+    fbp.count("overlapping_pairs_standing", [a for (a, b), r in rows.items() if not r.get("inside_one_servo") and not r.get("co_printed")])
+    return dict(per_part=per_part, worst_cases=cases[:20], findings_by_part=fbp.done(), bad_events=dict(overlapping_pairs_standing=sum(1 for r in rows.values() if not r.get("inside_one_servo") and not r.get("co_printed"))),
                 context=dict(pairs_inside_one_servo=sum(1 for r in rows.values() if r.get("inside_one_servo")),
                              pairs_co_printed=sum(1 for r in rows.values() if r.get("co_printed"))), evidence=[],
                 notes="closed screening solids (native STEP for scoped parts), manifold3d boolean volume, pairs reported above 0.05 mm3; same-link and cross-link alike; pairs inside one bought servo (range_sweep.one_servo) and pairs a definition declares co_printed (one print job, fused) counted apart")

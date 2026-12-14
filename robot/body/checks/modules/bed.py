@@ -25,7 +25,7 @@ import numpy as np
 from checks import print_solid as PS
 from checks import process as P
 from checks.core import tick
-from checks.registry import register
+from checks.registry import Findings, register
 
 THIN_MM = 4.0
 CORNER_DEG = 100.0
@@ -149,7 +149,9 @@ def run(ctx):
     """First layer per printed part in its print direction: contact area and islands, thin strips, sharp corners, aspect, tipping."""
     per, cases = {}, []
     ev = dict(parts=0, parts_with_small_islands=0, sharp_contact_corners=0, parts_com_outside_contact=0, specks_under_line_width_sq=0)
+    fbp = Findings(ev)
     for n in _targets(ctx):
+        fbp.part(n)
         t0 = time.time()
         e = P.effective(ctx, n)
         m, T = PS.print_mesh(ctx, n, e, with_transform=True)
@@ -177,7 +179,7 @@ def run(ctx):
                                f"centre of mass {r['com_inside_contact_hull_mm']} mm inside the contact hull at {r['com_height_mm']} mm height ({r['up']}, {r['up_source']}); "
                                f"most contact with up {best}: {r['contact_by_axis_mm2'][best]} mm2"))
     cases.sort(key=lambda c: c["value"])
-    return dict(per_part=per, worst_cases=cases, bad_events=ev, evidence=[],
+    return dict(per_part=per, worst_cases=cases, bad_events=ev, findings_by_part=fbp.done(), evidence=[],
                 notes=f"contact = faces facing the bed (normal within 2.6 deg) entirely within one layer of z 0; islands and corners on the contact closed by half a line width, "
                       f"patches under one line width squared counted as specks; thin strips = contact not covered by a {THIN_MM:g} mm disc inside it "
                       f"(raster {RES} mm; a square corner adds about 0.86 mm2); sharp corners = outline vertices whose angle (360 deg x share of a {CORNER_R_MM:g} mm circle inside the contact) is under {CORNER_DEG:g} deg, one per {CORNER_SEP_MM:g} mm; small island = under 10 mm2; "

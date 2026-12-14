@@ -7,7 +7,7 @@ import numpy as np
 from checks import fem_core as FC
 from checks import process as P
 from checks.core import R
-from checks.registry import register
+from checks.registry import Findings, register
 
 
 def holes(ctx, name, r_max=5.0):
@@ -24,8 +24,10 @@ def run(ctx):
     hole_fallback = rounds_dropped = above_rmax = 0
     dirs = {}
     not_checked = {}
+    fbp = Findings()
     for n in ctx.scope:
         s = FC.merged_setup(ctx, n, variant)
+        n0 = (empty, overlap, hole_fallback, rounds_dropped, above_rmax)
         if not s:
             if P.is_printed(ctx, n):           # every printed part, shells too: one without a setup is a coverage gap
                 uncovered.append(n)
@@ -65,12 +67,22 @@ def run(ctx):
                 hole_fallback += d["mode"].startswith("bores")
                 rounds_dropped += d.get("dropped_faces", {}).get("round_or_partial_arc", 0)
                 above_rmax += len(d.get("bore_above_r_max", []))
+        for key, a, b in zip(("empty_patches", "support_patches_sharing_nodes_with_load", "hole_patch_mates_without_joining_screw",
+                              "round_or_partial_faces_left_out_of_hole_patches", "screw_bores_wider_than_r_max_taken"),
+                             n0, (empty, overlap, hole_fallback, rounds_dropped, above_rmax)):
+            fbp.add(n, key, b - a)
     cases.sort(key=lambda c: c["value"])
     # one layer direction for print setup and FEM: parts with a setup whose print direction is missing / seeded (unconfirmed) / not among the stored layer_normal_axes
     nodir = sorted(n for n, d in dirs.items() if d["up"] is None)
     seeded = sorted(n for n, d in dirs.items() if d["seeded"])
     disagree = {n: dict(print_direction=d["up"], stored_layer_normal_axes=d["stored"]) for n, d in sorted(dirs.items()) if d["disagrees"]}
-    return dict(per_part=per, worst_cases=cases, bad_events=dict(empty_patches=empty, support_patches_sharing_nodes_with_load=overlap,
+    fbp.count("parts_meshed_at_retry_h", [n for n, p in per.items() if p.get("mesh_retry")])
+    fbp.count("printed_parts_without_fem_setup", uncovered)
+    fbp.count("setups_not_checked", list(not_checked))
+    fbp.count("fem_parts_without_print_direction", nodir)
+    fbp.count("fem_parts_with_seeded_print_direction", seeded)
+    fbp.count("fem_parts_print_direction_disagrees_with_layer_normal_axes", list(disagree))
+    return dict(per_part=per, worst_cases=cases, findings_by_part=fbp.done(), bad_events=dict(empty_patches=empty, support_patches_sharing_nodes_with_load=overlap,
                                  hole_patch_mates_without_joining_screw=hole_fallback, round_or_partial_faces_left_out_of_hole_patches=rounds_dropped,
                                  screw_bores_wider_than_r_max_taken=above_rmax, parts_meshed_at_retry_h=sum(1 for p in per.values() if p.get("mesh_retry")), printed_parts_without_fem_setup=len(uncovered), setups_not_checked=len(not_checked),
                                  fem_parts_without_print_direction=len(nodir), fem_parts_with_seeded_print_direction=len(seeded), fem_parts_print_direction_disagrees_with_layer_normal_axes=len(disagree)),

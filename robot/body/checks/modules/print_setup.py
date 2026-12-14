@@ -7,7 +7,7 @@ part without a STEP to see whether it is closed."""
 from __future__ import annotations
 
 from checks import process as P
-from checks.registry import register
+from checks.registry import Findings, register
 
 
 def _printed(ctx):
@@ -26,7 +26,9 @@ def run(ctx):
     per, cases = {}, []
     ev = dict(printed_parts=0, without_print_direction=0, without_material=0, material_not_in_table=0, printer_not_in_table=0,
               nozzle_not_offered_by_printer=0, without_native_step=0, without_print_source=0, direction_seeded=0, material_seeded=0, run_overrides=0)
+    fbp = Findings(ev)
     for n in _printed(ctx):
+        fbp.part(n)
         p = ctx.parts[n]
         e = P.effective(ctx, n)
         ev["printed_parts"] += 1
@@ -62,7 +64,7 @@ def run(ctx):
             cases.append(dict(part=n, mating_part=None, pose=None, location_mm=None, value=float(len(miss)), unit="missing inputs",
                               what="printability checks cannot run: no " + ", ".join(miss)))
     cases.sort(key=lambda c: -c["value"])
-    return dict(per_part=per, worst_cases=cases, bad_events=ev, evidence=[],
+    return dict(per_part=per, worst_cases=cases, bad_events=ev, findings_by_part=fbp.done(), evidence=[],
                 notes="printed = process.printed, else the kind the part's body definition declares, else its role's kind in "
                       "data/roles.json (process.is_printed). Values resolve run override > "
                       "part setting > material default (nozzle) > printer default by nozzle (layer height, line width); "

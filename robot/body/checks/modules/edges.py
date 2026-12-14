@@ -25,7 +25,7 @@ import numpy as np
 from checks import bodylib as BL
 from checks import process as P
 from checks.core import tick
-from checks.registry import register
+from checks.registry import Findings, register
 
 SOFT_DEG, SHARP_DEG = 5.0, 20.0
 CHAMFER_MAX_MM = 2.0
@@ -284,7 +284,9 @@ def run(ctx):
     from checks.modules.overhang import _neighbour_distance
     per, cases, evidence = {}, [], []
     ev = dict(parts=0, sharp_edges_free=0, sharp_corners_free=0, soft_kinks=0, sharp_edges_intended=0)
+    fbp = Findings(ev)
     for n in _targets(ctx):
+        fbp.part(n)
         t0 = time.time()
         p = ctx.parts[n]
         edges, sizes = audit(BL.src(p["native_step"]), p.get("native_step_offset_mm"))
@@ -353,7 +355,7 @@ def run(ctx):
                               what=f"{r['sharp_free']} free sharp edges ({r['sharp_free_convex']} convex, {r['sharp_free_concave']} concave), {r['sharp_corners_free']} corners; "
                                    f"longest-worst {round(w['length'], 2)} mm at {round(w['dev'], 1)} deg; smallest fillet {r['min_fillet_radius_mm']} mm"))
     cases.sort(key=lambda c: -c["value"])
-    return dict(per_part=per, worst_cases=cases, bad_events=ev, evidence=evidence,
+    return dict(per_part=per, worst_cases=cases, bad_events=ev, findings_by_part=fbp.done(), evidence=evidence,
                 notes=f"B-rep edges; dihedral deviation between face normals at the edge midpoint: smooth < {SOFT_DEG:g}, soft kink < {SHARP_DEG:g}, sharp above; "
                       f"chamfer = planar strip <= {CHAMFER_MAX_MM:g} mm wide between two edges deviating >= {SOFT_DEG:g} deg, one of them > {SHARP_DEG:g} and < 80 deg; "
                       f"each sharp edge judged on the edge and its two faces ({SIDE_MM} mm off the edge) against every neighbour at standing, hardware included. "

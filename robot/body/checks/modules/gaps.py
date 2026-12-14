@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from checks.core import ROOT, R, kit, screen_solid, step_mesh, tick
-from checks.registry import register
+from checks.registry import Findings, register
 
 
 def check_gaps(body, changed, sol, mf):
@@ -201,7 +201,14 @@ def run(ctx):
     for c in cases:
         g = raw[f"{c['part']} x {c['mating_part']}"]
         c["limiting_location"] = g.get("limiting_location_exact") or g.get("limiting_location")
-    return dict(per_part=per_part, worst_cases=cases[:20],
+    fbp = Findings()                          # each pair "a x n" is listed from its scoped part a (both ways when both are scoped)
+    for k, g in raw.items():
+        if counted(g):
+            a = k.split(" x ")[0]
+            fbp.add(a, "parts_overlapping_at_standing")
+            if "overlap_exact_mm3" not in g:
+                fbp.add(a, "overlaps_not_confirmed_exactly")
+    return dict(per_part=per_part, worst_cases=cases[:20], findings_by_part=fbp.done(),
                 bad_events=dict(parts_overlapping_at_standing=sum(1 for g in raw.values() if counted(g)),
                                 overlaps_not_confirmed_exactly=sum(1 for g in raw.values() if counted(g) and "overlap_exact_mm3" not in g)),
                 context=dict(mesh_overlaps_read_zero_exactly=sum(1 for g in raw.values() if g["overlap_mm3"] > OVERLAP_COUNT_MM3

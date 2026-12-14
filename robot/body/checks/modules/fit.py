@@ -14,7 +14,7 @@ import time
 import numpy as np
 
 from checks.core import R, beyond_declared, range_report, tick
-from checks.registry import register
+from checks.registry import Findings, owner, range_findings_by_part, register
 
 NEAR_MM = 4.0   # distance is exact below this, the box gap above (as in roll_flip_checks)
 CONTACT_DEPTH_MM = 0.01   # an exact common thinner than this on average (2 V / A) is a face contact, not an overlap (T-rjxa5t)
@@ -250,7 +250,21 @@ def run(ctx):
     other_limb = getattr(ctx, "fit_other_limb", [])
     contacts = {f"{a} x {b}": dict(poses=w["contact_poses"], first_pose=w["pose_of_contact"], common_mm3_max=w["contact_common_mm3_max"])
                 for (a, b), w in worst.items() if w.get("contact_poses")}
-    return dict(per_part=per_part, worst_cases=cases[:20], beyond_declared_range=fb, joint_ranges=ranges, range_findings=rfind,
+    fbp = Findings()                          # a pair's finding to its scoped part; a neighbour's missing / unreadable STEP to that neighbour
+    for (a, b), w in worst.items():
+        o = owner(ctx.scope, a, b)
+        fbp.add(o, "pairs_overlapping", w["max_overlap_mm3"] > 1e-3)
+        fbp.add(o, "pairs_in_face_contact", bool(w.get("contact_poses")))
+        fbp.add(o, "pose_pair_overlaps", w["poses_overlapping"])
+        fbp.add(o, "pairs_timed_out", bool(w["timed_out"]))
+    for k, r in mesh_measured.items():
+        fbp.add(owner(ctx.scope, *k.split(" x ")), "mesh_pairs_overlapping", r.get("design_poses", {}).get("max_overlap_mm3", 0) > 1e-3)
+    for k in mesh_not:
+        fbp.add(owner(ctx.scope, *k.split(" x ")), "mesh_pairs_not_measured")
+    fbp.count("neighbours_without_native_step", no_step)
+    fbp.count("steps_unreadable", getattr(ctx, "fit_unreadable_steps", {}))
+    range_findings_by_part(fbp, rfind)
+    return dict(per_part=per_part, worst_cases=cases[:20], findings_by_part=fbp.done(), beyond_declared_range=fb, joint_ranges=ranges, range_findings=rfind,
                 face_contacts=contacts, other_limb_pairs=other_limb, mesh_pairs=mesh_measured, mesh_pairs_not_measured=mesh_not,
                 bad_events=dict(pairs_overlapping=sum(1 for w in worst.values() if w["max_overlap_mm3"] > 1e-3),
                                 pairs_in_face_contact=len(contacts), other_limb_pairs_left_out=len(other_limb),

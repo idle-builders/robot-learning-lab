@@ -42,6 +42,18 @@ function stepIndex(view) {
   return map;
 }
 const generatorOf = (view, id) => view.generators.find(g => g.id === id);
+// Design verification is pass / fail (owner 2026-12-14): a check FAILs a part with any finding above 0 or when it failed on it.
+// The record carries the counts (publish_body.py part_checks); the verdict is read from them here.
+const rowVerdict = c => c.check_error || (c.findings && Object.keys(c.findings).length) ? 'FAIL' : c.findings ? 'PASS' : null;
+const checkVerdict = x => x.check_error || x.check_findings_count > 0 ? 'FAIL' : x.check_findings_count === 0 ? 'PASS' : null;
+const partVerdict = p => {const vs = (p.checks || []).map(rowVerdict); return vs.includes('FAIL') ? 'FAIL' : vs.length && vs.every(v => v === 'PASS') ? 'PASS' : null;};
+const verdictTag = v => v ? `<span class="verdict verdict-${v === 'PASS' ? 'pass' : 'fail'}">${esc(v)}</span>` : '<span class="verdict verdict-none" title="report predates per-part verdicts">-</span>';
+const failingText = c => c.check_error ? `check ${esc(c.check_error)}` : c.findings ? Object.entries(c.findings).map(([k, n]) => `${esc(k.replace(/_/g, ' '))} ${esc(num(n))}`).join(', ') : '';
+const partVerdictLine = p => {
+  const rows = p.checks || [], fail = rows.filter(c => rowVerdict(c) === 'FAIL'), pv = partVerdict(p);
+  if (!rows.length) return '<p class="muted">Verdict: no check report on this manifest measured this part.</p>';
+  return `<p><strong>Verdict</strong> ${verdictTag(pv)} ${fail.length ? `fails ${fail.length} of ${rows.length} checks: ${fail.map(c => esc(c.check)).join(', ')}` : pv === 'PASS' ? `passes all ${rows.length} checks that measured it` : `${rows.filter(c => !rowVerdict(c)).length} of ${rows.length} reports give no part verdict`}</p>`;
+};
 const fileLine = (label, f) => f?.path ? `<li><strong>${label}</strong> <code>${esc(f.path)}</code> · ${esc(f.status)}${f.sha256 ? ` · sha256 ${esc(f.sha256)}…` : ''}${f.cold_record ? ` · bucket record ${esc(plain(f.cold_record))}` : ''}</li>` : `<li><strong>${label}</strong> none</li>`;
 
 export function partCard(view, name) {
@@ -54,7 +66,7 @@ export function partCard(view, name) {
   }).join('') || '<li>No assembly step names this part.</li>';
   const pr = p.print;
   const print = pr ? `<ul>${['printer', 'material', 'nozzle_mm', 'layer_height_mm', 'line_width_mm', 'up'].map(k => `<li>${esc(k.replace(/_/g, ' '))}: ${esc(vec(pr[k]))}${pr.source?.[k] ? ` <small>(${esc(pr.source[k])})</small>` : ''}</li>`).join('')}</ul>` : '';
-  const checks = (p.checks || []).map(c => `<tr><td>${esc(c.check)}</td><td>${c.worst.length ? c.worst.map(w => `${esc(num(w.value))} ${esc(w.unit)} · ${esc(w.what || '')}${w.mating_part ? ` · with ${esc(w.mating_part)}` : ''}${w.pose ? ` · ${esc(w.pose)}` : ''}`).join('<br>') : 'measured, no worst case listed'}${c.worst_cases > c.worst.length ? `<br><small>${c.worst_cases - c.worst.length} more in the report</small>` : ''}</td><td><small>${esc(c.label)} · ${esc(c.at)}</small></td></tr>`).join('');
+  const checks = (p.checks || []).map(c => `<tr><td>${esc(c.check)}</td><td>${verdictTag(rowVerdict(c))}${failingText(c) ? `<br><small>${failingText(c)}</small>` : ''}</td><td>${c.worst.length ? c.worst.map(w => `${esc(num(w.value))} ${esc(w.unit)} · ${esc(w.what || '')}${w.mating_part ? ` · with ${esc(w.mating_part)}` : ''}${w.pose ? ` · ${esc(w.pose)}` : ''}`).join('<br>') : 'measured, no worst case listed'}${c.worst_cases > c.worst.length ? `<br><small>${c.worst_cases - c.worst.length} more in the report</small>` : ''}</td><td><small>${esc(c.label)} · ${esc(c.at)}</small></td></tr>`).join('');
   const findings = (p.findings || []).map(f => `<li><strong>${esc(f.kind)}</strong> ${esc(f.what)} <small>fix in <code>${esc(f.file || '(no definition claims it)')}</code>${f.entry ? ` ${esc(f.entry)}` : ''}</small></li>`).join('');
   return `<div class="body-part"><strong>${esc(name)}</strong> <small>${esc([p.role, p.owning_link, p.section].filter(Boolean).join(' · '))}</small>
     <p><strong>Definition to fix:</strong> <code>${esc(p.definition)}</code>${p.entry ? ` · ${esc(p.entry)}` : ''}</p>
@@ -63,7 +75,7 @@ export function partCard(view, name) {
     <h4>Generator</h4>${g ? `<p>${esc(g.id)} · <code>${esc(g.file)}</code>${g.rebuild_position ? ` · rebuild step ${g.rebuild_position}` : ' · section builder (linked read-only by the rebuild)'}</p><p><small>Regenerate:</small> <code>${esc(g.regenerate)}</code></p>` : '<p>No generator declared for this part.</p>'}
     <h4>Assembly</h4><ul>${asm}</ul>
     ${pr ? `<h4>Print setup</h4>${print}` : ''}
-    <h4>Checks (newest report per check on this manifest)</h4>${checks ? `<div class="matrix"><table><thead><tr><th>Check</th><th>Worst cases</th><th>Report</th></tr></thead><tbody>${checks}</tbody></table></div>` : '<p class="muted">No complete check report on this manifest measured this part.</p>'}
+    <h4>Checks (newest report per check on this manifest)</h4>${partVerdictLine(p)}${checks ? `<div class="matrix"><table><thead><tr><th>Check</th><th>Verdict</th><th>Worst cases</th><th>Report</th></tr></thead><tbody>${checks}</tbody></table></div>` : '<p class="muted">No complete check report on this manifest measured this part.</p>'}
     <h4>BOM findings</h4>${findings ? `<ul>${findings}</ul>` : '<p class="muted">None for this part.</p>'}</div>`;
 }
 
@@ -76,14 +88,17 @@ export function bodyViewMarkup(view) {
     <div class="matrix bom-table"><table><thead><tr><th>Step</th><th>Parts / screws</th><th>With</th><th>Direction</th><th>Status</th><th>Assembly check</th><th>Definition</th></tr></thead><tbody>${s.steps.map(st => `<tr><td>#${st.number} ${esc(st.id)}<small>${esc(st.kind)}</small></td><td>${st.parts.map(partLink).join('<br>')}</td><td>${st.with_parts.map(partLink).join('<br>')}</td><td>${esc(vec(st.direction))}</td><td>${esc(st.status)}</td><td>${esc(st.check)}${st.measured ? `<small>${esc(st.measured)}</small>` : ''}</td><td><small>${esc(st.definition)}</small></td></tr>`).join('')}</tbody></table></div></div></details>`).join('');
   const general = view.findings_general.length ? `<details><summary>Findings not tied to one part · ${view.findings_general.length}</summary><ul>${view.findings_general.map(f => `<li><strong>${esc(f.kind)}</strong> ${esc(f.what)} <small><code>${esc(f.file || '')}</code> ${esc(f.entry || '')}</small></li>`).join('')}</ul></details>` : '';
   const gens = `<details><summary>Generators · ${view.generators.length} (rebuild order)</summary><ol>${view.generators.map(g => `<li>${esc(g.id)} · <code>${esc(g.file)}</code>${g.manifest_out ? ` → <code>${esc(g.manifest_out)}</code>` : ''}<br><small><code>${esc(g.regenerate)}</code></small></li>`).join('')}</ol></details>`;
-  const checks = `<details><summary>Check reports used · ${view.checks.length} check runs</summary><ul>${view.checks.map(x => `<li>${esc(x.check)} · ${esc(x.label)} · ${esc(x.at)} · ${x.parts} parts</li>`).join('')}</ul></details>`;
+  const checks = `<details><summary>Check reports used · ${view.checks.length} check runs</summary><ul>${view.checks.map(x => `<li>${verdictTag(checkVerdict(x))} ${esc(x.check)} · ${esc(x.label)} · ${esc(x.at)} · ${x.parts} parts</li>`).join('')}</ul></details>`;
+  const verdictOf = Object.entries(view.parts).map(([n, p]) => [n, partVerdict(p)]);
+  const failing = verdictOf.filter(([, v]) => v === 'FAIL').map(([n]) => n), passing = verdictOf.filter(([, v]) => v === 'PASS').length;
+  const verdicts = `<p><strong>Verdict per part</strong> (newest report per check; FAIL = a finding above 0 or a check that failed on it): ${verdictTag(failing.length ? 'FAIL' : passing ? 'PASS' : null)} ${failing.length} fail · ${passing} pass · ${verdictOf.length - failing.length - passing} without a verdict</p>${failing.length ? `<details><summary>Parts that fail a check · ${failing.length}</summary><p>${failing.map(n => `${partLink(n)} <small>(${esc((view.parts[n].checks || []).filter(c => rowVerdict(c) === 'FAIL').map(c => c.check).join(', '))})</small>`).join('<br>')}</p></details>` : ''}`;
   const defects = view.defects.length ? `<details><summary>Declared defects · ${view.defects.length}</summary><ul>${view.defects.map(d => `<li><strong>${esc(d.id)}</strong> (${d.parts.length} parts) ${esc(d.why || '')} · fix: ${esc(d.fix || '-')} ${d.task ? `· ${esc(d.task)}` : ''} <small><code>${esc(d.file)}</code></small></li>`).join('')}</ul></details>` : '';
   const counts = view.section
     ? `Section ${esc(view.section)}: ${Object.keys(view.parts).length} of ${view.scope.parts_in_manifest} manifest parts (their definitions declare this section) · ${Object.keys(view.lines).length} BOM lines · ${view.subassemblies.length} subassemblies · ${view.subassemblies.reduce((n, s) => n + s.steps.length, 0)} steps naming them`
     : `${Object.keys(view.parts).length} parts listed of ${view.scope.parts_in_manifest} in the manifest · ${c.lines} BOM lines · ${view.subassemblies.length} subassemblies · ${a.steps} steps (${a.check_supported} clear in the assembly check, ${a.not_supported} with contact or obstruction, ${a.not_measured} not measured; ${a.designer} designer, ${a.seeded} seeded) · ${c.findings} BOM findings`;
   return `<section class="body-view" id="body-view"><h3>${view.section ? `${esc(view.section)}: subassemblies and parts` : 'Body: subassemblies and parts'}</h3>
     <p>Generated by <code>robot/body/bom/publish_body.py</code> from the body definitions, <code>${esc(view.manifest)}</code> (sha256 ${esc(view.manifest_sha256.slice(0, 12))}) and the check reports on it. Do not edit here: each row names the definition file to fix.</p>
-    <p>${counts} · display GLB ${esc(view.glb.state)}</p>
+    <p>${counts} · display GLB ${esc(view.glb.state)}</p>${verdicts}
     <label>Find part<input type="search" class="body-part-search" placeholder="Part name…" list="body-part-names"></label><datalist id="body-part-names">${Object.keys(view.parts).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div class="body-part-host"></div>${subs}${view.parts_in_no_step.length ? `<p><strong>Parts in no step:</strong> ${view.parts_in_no_step.map(partLink).join(', ')}</p>` : ''}${general}${defects}${gens}${checks}</section>`;
 }

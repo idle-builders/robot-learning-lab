@@ -3,7 +3,7 @@ import {designEvidence} from './design-evidence.js?v=fem-pictures-20261024';
 import {esc, briefText, evidenceText, shortText} from './readable.js?v=studies-final-20261020';
 import {mountCatalog} from './catalog.js?v=motion-dock-20261204';
 import {createCadViewer} from './cad-viewer.js?v=bom-only-20261125';
-import {sectionView} from './cad-bom.js?v=bom-only-20261125';
+import {sectionView} from './cad-bom.js?v=verdicts-20261214';
 import {mountStudyBom} from './design-bom.js?v=bom-only-20261125';
 import {designStudyName} from './design-names.js?v=mechanism-names-20261021';
 // Where this version's sources are: a folder at a commit, or a history tag to check out.

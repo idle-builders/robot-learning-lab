@@ -27,7 +27,7 @@ import numpy as np
 from checks import print_solid as PS
 from checks import process as P
 from checks.core import tick
-from checks.registry import register
+from checks.registry import Findings, register
 
 BANDS = (0, 30, 45, 60, 70, 80, 90)      # deg from vertical
 FLAT_DEG = 80.0                           # ceiling faces for the bridge span
@@ -255,7 +255,9 @@ def run(ctx):
     """Per printed part in its print direction: downward area by overhang angle, area beyond the material limit, flat-ceiling bridge spans, beyond-limit area on mating faces."""
     per, cases = {}, []
     ev = dict(parts=0, parts_with_beyond_limit_area=0, bridges_over_limit=0, floating_ceilings=0, parts_with_support_on_mating_faces=0)
+    fbp = Findings(ev)
     for n in _targets(ctx):
+        fbp.part(n)
         r = check_part(ctx, n)
         per[n] = r
         ev["parts"] += 1
@@ -279,7 +281,7 @@ def run(ctx):
             cases.append(dict(part=n, mating_part=k, pose="standing", location_mm=None, value=r["beyond_limit_on_mating_faces_mm2"],
                               unit="mm2 support on mating faces", what=f"beyond-limit area within {MATE_MM} mm of a neighbour (largest: {a} mm2)"))
     cases.sort(key=lambda c: -c["value"])
-    return dict(per_part=per, worst_cases=cases, bad_events=ev, evidence=[],
+    return dict(per_part=per, worst_cases=cases, bad_events=ev, findings_by_part=fbp.done(), evidence=[],
                 notes=f"print frame from process.up; overhang angle from vertical (0 wall, 90 ceiling), limit = the material's print.max_overhang_deg "
                       f"(data sheets give no convention; beyond_45_mm2 shows the generic 45 deg rule); bed = downward faces wholly within the first layer (or flat and touching it), and the bed supports ceiling edges within it; "
                       f"bridge span = 2 x the largest distance inside each flat (> {FLAT_DEG:g} deg) ceiling region to its nearest supported edge (an edge whose neighbour face goes down towards the bed); mating = beyond-limit face centres "
