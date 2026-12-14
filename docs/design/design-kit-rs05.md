@@ -471,24 +471,27 @@ gear stage. One motor needs a 1:1 bevel pair, not a differential. Paper screen o
   and the shaft bearings on one side, the pinion on the other), depth about 49 against 59; the upper arm round the drum
   about 58-60 mm.
 
-### Designed: the turned elbow in a closed gearbox (2026-12-13, T-x4drek)
+### Designed: the turned elbow, as slim as main's (2026-12-14, T-x4drek)
 
 Study `ape0-rs05-elbow-bevel` (`robot/body/rs05/rs05_body.py` with `APE0_ELBOW_BEVEL=1`, parameters in `kit/rig.py`
-`BEVEL` and `GEARBOX`). After the owner's dashboard notes on the first design ("a top attachment only", "a closed box
-attached at the bottom"):
+`BEVEL` and `GEARBOX`). The turn is there to slim the elbow (owner 2026-12-14). The first closed gearbox (box, lid and a
+U round it, 2026-12-13) made it 74.9 mm wide; packed tight it matches main's:
 
-- Gear stage: Maedler 38551100 with both soft hubs turned off and each gear screwed by its back face (3 x M3), mounting
-  distance 26 -> 17.6. Stack 17.6 + adapter 4 + RS05 44 + plate 5 = 70.6 mm against 66.6: the elbow 4 mm lower.
-- J1 (top plate) holds the RS05 by the yaw horn and its back face only. L1, a closed box on the RS05's front ring,
-  carries the pair, the 8 mm elbow shaft and a 688 in its medial wall; L2, its lateral lid, holds a 6704 on the output
-  hub. K1 (U round the box) takes the forearm from the hub spigot and the shaft.
-- Kit FEM, worst p99 strength ratio PAHT-CF: J1 3.84 (side fall, 0.28 mm), K1 20.95, L1 28.67, L2 3.75 (landing,
-  0.32 mm); D4 2.80, I1 2.66 in the RS05 body.
-- Against the RS05 body (`kit/elbow-bevel.json`): elbow widest 66.5 x 59.2 -> 74.9 x 55.0 mm (wider beside the gear,
-  shallower front to back), upper arm through the drum 53.0 x 52.8 -> 59.5 x 56.7; arm +138 g (385 -> 523 g declared),
-  inertia about the shoulder pitch x1.11, roll x1.12.
-- Open: lathe work on both gears, backlash, heat-set inserts and the driver path to L1's screws, body checks on the
-  elbow parts.
+- Gear stage: Maedler 38551100 with both soft hubs turned off, each gear screwed by its back face (3 x M3 at r 6.5);
+  the gears take x 118.8-152.1 along the elbow axis. Stack 70.6 mm against 66.6: the elbow 4 mm lower.
+- L3 box on the RS05 front ring hugs it: the 688 partly under the pinion (its boss clears the tip cone by RUN up to
+  x 122), the 6704 in the closed lateral wall 0.5 mm behind the gear, no lid (the gear goes in through the top opening
+  before the motor). Box x 115-157.6, inside the drum's own 111.5-157.5.
+- K2: one lateral plate on the hub spigot, its outer face the arm's skin (x 164.1), a bar under the box to the column.
+  J1 holds the motor by its top only.
+- The elbow covers are fitted to the new parts (`fit_field`): in on the elbow's sides, out where a part needs room;
+  the plate counts as skin.
+- Kit FEM, worst p99 strength ratio PAHT-CF: J1 3.84, K2 2.72 (landing, 3.46 mm), L3 33.4; D4 2.80, I1 2.66 (2.28 mm).
+- Against main's servo elbow (`kit/elbow-bevel.json`): widest within 23 mm 54.9 x 48.7 -> 54.7 x 52.2 mm (RS05 body
+  66.5 x 59.2), at the axis 54.9 x 39.3 -> 52.8 x 40.4; upper arm through the drum 52.8 x 52.6 -> 54.7 x 54.8. Arm +102 g
+  against the RS05 body, inertia about the shoulder x1.02-1.03.
+- Open: lathe work on both gears, backlash, the assembly order through the top opening, body checks on the elbow parts;
+  the block round the pinion keeps the elbow 3.5 mm deeper than main's above the axis.
 
 ## 5. Open questions
 

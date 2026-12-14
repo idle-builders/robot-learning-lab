@@ -15,7 +15,7 @@ elbow shaft with two bearings, and lowers the elbow (and everything below it, th
     .venv/bin/python -B robot/body/rs05/kit/elbow_bevel_screen.py            # the paper screen
     .venv/bin/python -B robot/body/rs05/kit/elbow_bevel_screen.py measure    # the built study against the RS05 body
 
-`measure` reads the RS05 body's manifest and the turned-elbow study's (rs05_body.py with APE0_ELBOW_BEVEL=1) and writes
+`measure` reads main's body manifest, the RS05 body's and the turned-elbow study's (rs05_body.py with APE0_ELBOW_BEVEL=1) and writes
 robot/body/rs05/kit/elbow-bevel.json: per manifest, the convex outline of every right-arm part (covers, motor,
 connectors, gears) in horizontal sections at its own elbow axis and 12 / 23 mm above and below it (the elbow fit
 study's measure, robot/actuators/rs05-fit/elbow_fit.py), the upper arm's outline at 45 mm above the elbow (through the
@@ -109,6 +109,7 @@ def main():
 
 
 BEVEL_MANIFEST = ROOT / "artifacts/robot/body/rs05-bevel/assembly-parts-rs05.json"
+MAIN_MANIFEST = ROOT / "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json"   # main's body (servo elbow)
 LEVELS = (-23, -12, 0, 12, 23)
 ARM = ("upper_arm", "forearm", "right_finger", "left_finger", "finger_front_proximal", "finger_front_distal", "finger_back_proximal",
        "finger_back_distal", "thumb_proximal", "thumb_distal")       # both hands: the twin-crawl and the paw (2026-12)
@@ -118,7 +119,7 @@ def measure():
     import trimesh
     from shapely.geometry import MultiPoint
     out = {}
-    for tag, mf in (("rs05 body", MANIFEST), ("turned elbow", BEVEL_MANIFEST)):
+    for tag, mf in (("main body", MAIN_MANIFEST), ("rs05 body", MANIFEST), ("turned elbow", BEVEL_MANIFEST)):
         man = json.loads(mf.read_text())
         J = {j["name"]: j for j in man["joints"]}
         ez = J["R_elbow"]["origin_world_mm"][2]
@@ -158,6 +159,9 @@ def measure():
                                       mass_g=round(1e3 * (t["arm_mass_declared_kg"] - b["arm_mass_declared_kg"]), 1),
                                       I_shoulder_pitch=round(t["I_shoulder_pitch_kgm2"] / b["I_shoulder_pitch_kgm2"], 3),
                                       I_shoulder_roll=round(t["I_shoulder_roll_kgm2"] / b["I_shoulder_roll_kgm2"], 3))
+    mn = out["main body"]
+    out["turned vs main body"] = dict(width_mm=round(t["elbow_width_max_mm"] - mn["elbow_width_max_mm"], 1),
+                                      depth_mm=round(t["elbow_depth_max_mm"] - mn["elbow_depth_max_mm"], 1))
     f = Path(__file__).with_name("elbow-bevel.json")
     f.write_text(json.dumps(out, indent=1) + "\n")
     print(json.dumps(out["turned vs rs05 body"]), {k: (v["elbow_width_max_mm"], v["elbow_depth_max_mm"]) for k, v in out.items() if "elbow_z" in v})

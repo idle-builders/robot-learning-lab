@@ -230,24 +230,19 @@ BEVEL = dict(part="Maedler 38551100, hubs turned off", E=17.6, toe=8.7, d=30.0, 
 ELBOW_DROP = 4.0          # the stack (gear 17.6 + adapter 4 + RS05 44 + plate 5 under the yaw horn's lowest point, z 298.4)
                           # needs the elbow 4 mm lower than the RS05 body's (z 231.76 -> 227.76)
 TURNED_X = 134.5          # the drum axis (vertical) meets the elbow axis here, under the upper arm's middle
-# The closed gearbox (x along the elbow axis, mm, raised frame): a printed box screwed to the RS05 front ring (4 of the
-# drawing's 8 x M3 depth 7 on dia 41.5, the four toward front and back, heads inside the box) round the pinion and the gear,
-# its medial wall holding a 688 on the elbow shaft and a printed lid on its open lateral end holding a 6704 (20 x 27 x 4)
-# on the output hub's spigot. The gear screws to a 7075 output hub (disc r 14 on its back face, 3 x M3 countersunk; spigot
-# r 10 through the lid's bearing); the 8 mm shaft runs from the forearm's medial arm through the 688 and the gear's bore
-# into the hub. The forearm is a U round the box: its lateral arm screwed to the spigot's end (3 x M3 at r 7), its medial
-# arm on the shaft's end (1 x M3 into the shaft), joined by a rim behind and a bar under the box.
-GEARBOX = dict(wall=2.5, cav_r=0.5 * BEVEL["da"] + 1.5, x_med=110.8, x_seat=112.3, x_open=156.6, lid_t=5.0,
-               ear_r=20.5, ears_deg=(120.0, 215.0, 245.0), top_dz=3.0, pocket_dz=5.5, top_half=(19.7, 25.0), pocket_half=(13.0, 22.8),
-               hub=(TURNED_X + BEVEL["E"], TURNED_X + BEVEL["E"] + 3.0, 14.0), spigot_x1=163.1, spigot_r=10.0, tap_r=7.0,
-               lat_arm=(163.1, 167.1), med_arm=(104.3, 109.3), shaft=(106.3, 160.0), bearing_lat=(20.0, 27.0, 4.0))
-
-
-def gearbox_ear(beta_deg, r=None):
-    """(y, z) of a lid screw at angle beta about the elbow axis (0 straight down, 90 toward the face side, 180 up)."""
-    r = GEARBOX["ear_r"] if r is None else r
-    b = np.radians(beta_deg)
-    return -3.0 - r * np.sin(b), elbow_z() - r * np.cos(b)
+# The compact gearbox (owner 2026-12-14: the turn is there to slim the elbow; x along the elbow axis, mm, raised frame).
+# The gear stage takes x 118.8 (the pinion's heel) to 152.1 (the gear's back face); everything else hugs it:
+#   medial   the 688 (8 x 16 x 5) sits partly under the pinion (its boss r 9.5 clears the pinion's tip cone by RUN up to
+#            x 122), the box's medial wall 1.5 mm outside it: the box ends at x 115, inside the drum's own x 111.5
+#   lateral  the 6704 (20 x 27 x 4) in the box's closed lateral wall right behind the gear (0.5 mm), the wall ends at 157.6;
+#            the gear goes in through the box's top opening (dia 34.4) before the motor, so the box needs no lid
+#   output   a 7075 hub spigot (r 10) through the 6704 on the gear's back face; the forearm is one lateral plate (K2) on the
+#            spigot's end, 3 x M3 through plate and hub into the gear's back face (r 6.5), heads sunk: its outer face is
+#            the arm's skin there. The 8 mm shaft, pressed into the hub, runs through the gear's bore to the 688.
+GEARBOX = dict(wall=2.5, cav_r=0.5 * BEVEL["da"] + 1.5, x_med=115.0, seat=(116.5, 121.5), boss_r=9.5, boss_x1=122.0,
+               x_cyl=140.0, lat_seat=(152.6, 156.6), x_lat=157.6, top_dz=3.0, top_half_y=24.0, top_x1=154.2, plate_t=4.0,
+               hub=(TURNED_X + BEVEL["E"], 159.1), spigot_r=10.0, shaft=(117.0, 156.0), bearing_lat=(20.0, 27.0, 4.0),
+               plate=(159.1, 164.1), screw_r=6.5)
 
 
 def elbow_z():
@@ -296,22 +291,21 @@ def bevel_parts():
     ad = trimesh.creation.cylinder(radius=15.0, sections=96, segment=[apex + [0, 0, B["E"]], apex + [0, 0, B["E"] + B["adapter"]]])
     out["R_elbow_bevel_adapter"] = (ad, "R_upper_arm", "adapter", round(ad.volume * 2.81e-6, 4),
                                     "7075 adapter disc, RS05 output flange -> pinion back face (6 x M4 countersunk, 3 x M3)")
-    h0, h1, hr = G["hub"]
-    sr, x1, xb = G["spigot_r"], G["spigot_x1"], G["shaft"][1]           # the shaft's bore runs to xb
+    h0, x1 = G["hub"]
+    sr, xb = G["spigot_r"], G["shaft"][1]                             # the shaft's bore runs to xb
     hub = trimesh.util.concatenate([
-        trimesh.creation.annulus(r_min=B["shaft_r"], r_max=hr, height=h1 - h0, sections=96, segment=[on_axis(h0), on_axis(h1)]),
-        trimesh.creation.annulus(r_min=B["shaft_r"], r_max=sr, height=xb - h1, sections=96, segment=[on_axis(h1), on_axis(xb)]),
+        trimesh.creation.annulus(r_min=B["shaft_r"], r_max=sr, height=xb - h0, sections=96, segment=[on_axis(h0), on_axis(xb)]),
         trimesh.creation.cylinder(radius=sr, sections=96, segment=[on_axis(xb), on_axis(x1)])])
-    hub_mm3 = np.pi * (hr ** 2 * (h1 - h0) + G["spigot_r"] ** 2 * (G["spigot_x1"] - h1) - B["shaft_r"] ** 2 * (G["shaft"][1] - h0))
+    hub_mm3 = np.pi * (sr ** 2 * (x1 - h0) - B["shaft_r"] ** 2 * (xb - h0))
     out["R_elbow_bevel_hub"] = (hub, "R_forearm", "hub", round(hub_mm3 * 2.81e-6, 4),
-                                "7075 output hub: disc on the gear's back face (3 x M3 countersunk), spigot through the lid's 6704, "
-                                "the forearm's lateral arm on its end (3 x M3 at r 7), the shaft in its bore")
+                                "7075 output hub: a spigot (r 10) on the gear's back face through the box's 6704, the forearm's "
+                                "plate on its end (3 x M3 through plate and hub into the gear), the shaft pressed into its bore")
     sh = trimesh.creation.cylinder(radius=B["shaft_r"], sections=48, segment=[on_axis(G["shaft"][0]), on_axis(G["shaft"][1])])
     out["R_elbow_bevel_shaft"] = (sh, "R_forearm", "shaft", round(sh.volume * 7.85e-6, 4),
-                                  "8 mm steel elbow shaft: the forearm's medial arm on its end (M3 tapped), through the box's 688 "
-                                  "and the gear's bore into the hub; turns with the forearm")
-    for i, (x, (ri, ro, w), name) in enumerate(((G["x_seat"], B["bearing"], "688 (8 x 16 x 5) in the gearbox's medial wall"),
-                                                 (G["x_open"], G["bearing_lat"], "6704 (20 x 27 x 4) in the gearbox lid"))):
+                                  "8 mm steel elbow shaft: pressed into the hub, through the gear's bore to the box's 688; "
+                                  "turns with the forearm")
+    for i, (x, (ri, ro, w), name) in enumerate(((G["seat"][0], B["bearing"], "688 (8 x 16 x 5) in the gearbox's medial boss"),
+                                                 (G["lat_seat"][0], G["bearing_lat"], "6704 (20 x 27 x 4) in the gearbox's lateral wall"))):
         br = trimesh.creation.annulus(r_min=0.5 * ri, r_max=0.5 * ro, height=w, sections=48, segment=[on_axis(x), on_axis(x + w)])
         out[f"R_elbow_bevel_bearing_{i}"] = (br, "R_upper_arm", "bearing", round(0.7 * abs(br.volume) * 7.85e-6, 4), f"ball bearing {name}")
     return out

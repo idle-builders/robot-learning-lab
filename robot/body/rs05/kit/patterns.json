@@ -4184,5 +4184,165 @@
    }
   },
   "note": "no M4 sleeve in the shop list (shop_sleeves.json); drawn 5.5 x 4.1"
+ },
+ "K2": {
+  "option": "K2",
+  "pair": "elbow output hub -> forearm column, one lateral plate (T-x4drek)",
+  "name": "lateral plate: on the hub spigot's end, its outer face the arm's skin, a bar under the box into the column",
+  "mass_g": {
+   "PAHT-CF": 14.1,
+   "PETG-CF": 16.6
+  },
+  "volume_cm3": 13.3,
+  "bodies": 1,
+  "widths": {
+   "x_mm": [
+    123.0,
+    165.1
+   ]
+  },
+  "outside_hull": {},
+  "clearance": {},
+  "screws": [
+   {
+    "id": "bevel.gear.back0",
+    "thread": "M3",
+    "part_mm": 10.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "bevel.gear.back1",
+    "thread": "M3",
+    "part_mm": 10.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "bevel.gear.back2",
+    "thread": "M3",
+    "part_mm": 10.0,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "standing_step_intrusion_mm": {},
+  "press": [
+   {
+    "id": "bevel.gear.back0",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "bevel.gear.back1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "bevel.gear.back2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "-y",
+   "support_mm2": 420.0,
+   "by_up_mm2": {
+    "+x": 981.0,
+    "-x": 924.0,
+    "+y": 435.0,
+    "-y": 420.0,
+    "+z": 676.0,
+    "-z": 822.0
+   }
+  }
+ },
+ "L3": {
+  "option": "L3",
+  "pair": "turned elbow RS05 front ring -> compact gearbox with the elbow's bearings (T-x4drek)",
+  "name": "compact gearbox: block round the pinion on the RS05 front ring, 688 under the pinion, 6704 in the closed lateral wall",
+  "mass_g": {
+   "PAHT-CF": 25.9,
+   "PETG-CF": 30.6
+  },
+  "volume_cm3": 24.48,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 0.0,
+   "lateral_mm": 0.1
+  },
+  "outside_hull": {
+   "p95_mm": 35.3,
+   "max_mm": 40.0,
+   "area_out_pct": 94.1
+  },
+  "clearance": {
+   "elbow": {
+    "kind": "static",
+    "min_mm": -0.0
+   }
+  },
+  "screws": [
+   {
+    "id": "RS05.case+z.3",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case+z.4",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case+z.5",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case+z.6",
+    "thread": "M3",
+    "part_mm": 4.0,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "standing_step_intrusion_mm": {
+   "elbow": {
+    "case": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "RS05.case+z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case+z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case+z.5",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case+z.6",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "-z",
+   "support_mm2": 907.0,
+   "by_up_mm2": {
+    "+x": 1813.0,
+    "-x": 1975.0,
+    "+y": 1196.0,
+    "-y": 1196.0,
+    "+z": 1450.0,
+    "-z": 907.0
+   }
+  }
  }
 }

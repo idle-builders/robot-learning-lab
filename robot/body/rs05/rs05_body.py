@@ -37,9 +37,10 @@ where a neighbour on another link turns through them over the declared ranges.
 
 APE0_ELBOW_BEVEL=1 builds the turned-elbow study (T-x4drek, owner 2026-12-11) into artifacts/robot/body/rs05-bevel: the
 elbow RS05 turned 90 deg with its axis down the upper arm (kit/rig.py elbow_turned), driving the elbow through a 1:1
-bevel pair with its hubs turned off (rig.BEVEL) in a closed gearbox under the motor (rig.GEARBOX: L1 box and L2 lid on
-the upper arm), J1 (the motor's top only) on the upper arm and K1 (a U round the box) on the forearm in place of D4
-and I1, and the elbow and everything below it 4 mm lower (rig.ELBOW_DROP).
+bevel pair with its hubs turned off (rig.BEVEL) in a compact gearbox under the motor (rig.GEARBOX: L3 on the upper arm),
+J1 (the motor's top only) on the upper arm and K2 (one lateral plate, the arm's skin) on the forearm in place of D4 and
+I1, the elbow covers fitted to the new parts (fit_field: in on the elbow's sides, out where a part needs room; owner
+2026-12-14, as slim as main's elbow), and the elbow and everything below it 4 mm lower (rig.ELBOW_DROP).
 
 Measurements only; nothing accepts or rejects.
 """
@@ -195,6 +196,49 @@ def grow_field(shell_meshes, needs, c, zr, dz=1.0, dth=2.0):
     return z, th, field, float(grow.max())
 
 
+
+def fit_field(shell_meshes, needs, c, zr, band, dz=1.0, dth=2.0):
+    """Signed radial move (mm) on a (z, angle) grid about the vertical axis through c for the turned elbow's covers (owner
+    2026-12-14: the turn is there to slim the elbow, as slim as main's): today's outer skin moves to GAP_WALL outside the
+    new parts (on the flush plate's face: onto it), out where they need more room as grow_field, and in where today's
+    stands further out, the latter on the medial and lateral sides only (full within 45 deg of the elbow axis, none beyond
+    70 deg) and within the z band (lo, hi, fade). The three covers nest and take one move. Growth is smoothed as in
+    grow_field over a narrower window, coming in plainly, and the sum never comes closer than the raw move. (The covers' innermost
+    radius per slice is no inner skin: their end caps and rims reach far in.)"""
+    from scipy.ndimage import gaussian_filter, grey_dilation
+    from trimesh.sample import sample_surface
+    z = np.arange(zr[0], zr[1] + dz, dz)
+    th = np.arange(0.0, 360.0, dth)
+    sk_out = np.zeros((len(z), len(th)))
+    for m in shell_meshes:
+        r, a = CB.radial(m.vertices, c)
+        idx = (np.clip(((m.vertices[:, 2] - z[0]) / dz).round().astype(int), 0, len(z) - 1), (a / dth).round().astype(int) % len(th))
+        np.maximum.at(sk_out, idx, r)
+    n_out = np.zeros_like(sk_out)
+    for m in needs:
+        m, flush_x = m if isinstance(m, tuple) else (m, None)
+        P, _ = sample_surface(m, 80000, seed=0)
+        r, a = CB.radial(P, c)
+        ok = (P[:, 2] >= z[0]) & (P[:, 2] <= z[-1])
+        flush = np.zeros(ok.sum(), bool) if flush_x is None else P[ok, 0] > flush_x
+        idx = (((P[ok, 2] - z[0]) / dz).round().astype(int), (a[ok] / dth).round().astype(int) % len(th))
+        np.maximum.at(n_out, idx, r[ok] + np.where(flush, 0.0, GAP_WALL))
+    move = np.where((n_out > 0) & (sk_out > 0), n_out - sk_out, 0.0)
+    lo, hi, fade = band
+    wz = np.clip(np.minimum(z - lo, hi - z) / fade, 0.0, 1.0)[:, None]
+    wt = np.clip((np.abs(np.cos(np.radians(th))) - np.cos(np.radians(70.0))) /
+                 (np.cos(np.radians(45.0)) - np.cos(np.radians(70.0))), 0.0, 1.0)[None, :]
+    move = np.where(move < 0, move * wz * wt, move)
+    sg = (GROW_SIGMA[0] / dz, GROW_SIGMA[1] / dth)
+    grow = np.maximum(move, 0.0)            # growth smoothed as grow_field (its peaks kept), coming in plainly smoothed
+    # the peaks spread over 2 sigma (grow_field: 4), so a corner's need (the box's rounded back-lateral edge, the plate's
+    # edges) does not push the whole side out
+    peak = gaussian_filter(grey_dilation(grow, size=(int(2 * sg[0]) | 1, int(2 * sg[1]) | 1), mode="wrap"), sg, mode="wrap")
+    grow_s = np.maximum(gaussian_filter(grow, sg, mode="wrap"), np.minimum(peak, grow.max())) if grow.max() > 0 else grow
+    field = np.maximum(grow_s + gaussian_filter(np.minimum(move, 0.0), sg, mode="wrap"), move)
+    return z, th, field, float(field.max()), float(field.min())
+
+
 # cuts (R names; L mirrored): clear:KEY drum cylinder + RUN; tight:KEY + 0.3; sweep:PART:JOINT a part on the child link
 # swept over JOINT; invsweep:PART:JOINT a part on the parent link seen from the child; *_kept: the same for a kept part;
 # hipsweep:KEY a part above the hip pitch joint seen from the roll link over pitch x roll; anklesweep:KEY a part on the
@@ -236,27 +280,25 @@ BEVEL_PARTS = []                                              # the gear stage's
 if ELBOW_BEVEL:
     CONNECTORS["upper_arm"] = ("J1", "R_upper_arm_elbow_bevel", "R_upper_arm",
                                "J1: plate on the shoulder-yaw horn and the turned elbow drum's back face (the motor's top only)")
-    CONNECTORS["forearm"] = ("K1", "R_forearm_elbow_bevel", "R_forearm",
-                             "K1: U round the elbow gearbox, lateral arm on the output hub's spigot, medial arm on the shaft, "
-                             "into the kept wrist column")
-    CONNECTORS["gearbox"] = ("L1", "R_elbow_gearbox", "R_upper_arm",
-                             "L1: closed elbow gearbox on the turned RS05's front ring, round the bevel pair, 688 in its medial wall")
-    CONNECTORS["gearbox_lid"] = ("L2", "R_elbow_gearbox_lid", "R_upper_arm",
-                                 "L2: the gearbox's lateral lid holding the 6704 on the output hub (M3 into heat-set inserts in L1)")
+    CONNECTORS["forearm"] = ("K2", "R_forearm_elbow_bevel", "R_forearm",
+                             "K2: one lateral plate on the output hub's spigot (its outer face the arm's skin), a bar under the "
+                             "gearbox into the kept wrist column")
+    CONNECTORS["gearbox"] = ("L3", "R_elbow_gearbox", "R_upper_arm",
+                             "L3: compact elbow gearbox on the turned RS05's front ring, 688 under the pinion, 6704 in its "
+                             "closed lateral wall")
     DRUMS["elbow"] = (rig.elbow_turned, "R_elbow", "R_upper_arm", "R_upper_arm")   # the output turns the pinion, inside the arm
     FOREARM_KEEP_Z -= rig.ELBOW_DROP
     _gear = ["R_elbow_bevel_hub", "R_elbow_bevel_shaft"]       # the parts of the stage outside the box
     SHELLS["elbow"] = (SHELLS["elbow"][0], (rig.TURNED_X, -3.0),
-                       ["drum:elbow", "R_upper_arm_elbow_bevel", "R_forearm_elbow_bevel", "R_elbow_gearbox", "R_elbow_gearbox_lid"]
-                       + _gear, SHOULDER_RAISE, 280.0, None)
+                       ["drum:elbow", "R_upper_arm_elbow_bevel", "R_forearm_elbow_bevel", "R_elbow_gearbox"] + _gear, SHOULDER_RAISE, None,
+                       (150.0, 292.0))     # J1 above z 292 is the hard covers' (the lower cover's top edge is cut round it)
     del CUTS["R_forearm_elbow_rs05"]
-    CUTS["R_upper_arm_lower_cover"] = ["part:R_upper_arm_elbow_bevel", "part:R_elbow_gearbox", "part:R_elbow_gearbox_lid",
+    CUTS["R_upper_arm_lower_cover"] = ["part:R_upper_arm_elbow_bevel", "part:R_elbow_gearbox",
                                        "sweep:R_forearm_elbow_bevel:R_elbow", "sweep:R_elbow_bevel_hub:R_elbow"]
     for _n in ("R_fore_front_hard_cover", "R_fore_back_hard_cover"):
         CUTS[_n] = ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_bevel",
-                    "invsweep:R_upper_arm_elbow_bevel:R_elbow", "invsweep:R_elbow_gearbox:R_elbow",
-                    "invsweep:R_elbow_gearbox_lid:R_elbow"]
-    CUTS["R_forearm_elbow_bevel"] = ["invsweep:R_elbow_gearbox:R_elbow", "invsweep:R_elbow_gearbox_lid:R_elbow"]
+                    "invsweep:R_upper_arm_elbow_bevel:R_elbow", "invsweep:R_elbow_gearbox:R_elbow"]
+    CUTS["R_forearm_elbow_bevel"] = ["invsweep:R_elbow_gearbox:R_elbow"]
 
 # torso (F5): what the rebuild trims from the chassis on the right (mirrored on the left), as boxes (lo, hi)
 POST = ((13.6, -3.5, 347.7), (29.9, 21.5, 400.0))       # the old shoulder servo's post on the pad (rig.Torso)
@@ -787,10 +829,17 @@ def build(out_dir=OUT):
             needs = [CB.clip(CB.clip(m, zneed[0], "above"), zneed[1], "below") for m in needs]
             needs = [m for m in needs if len(m.faces)]
         if g == "elbow":
-            needs = [(m, ELBOW_FLUSH_X) for m in needs]
+            # turned elbow: the forearm plate (K2, x 159.1-164.1, nothing else of the elbow lies that far out) is the skin,
+            # its rounded edges too: the covers come onto it and are cut round it
+            needs = [(m, rig.GEARBOX["plate"][0] + 0.3 if ELBOW_BEVEL else ELBOW_FLUSH_X) for m in needs]
         lo = min(m.bounds[0][2] for m in olds)
         hi = max(m.bounds[1][2] for m in olds)
-        z, th, field, gmax = grow_field(olds, needs, c, (lo - 2, hi + 2))
+        if g == "elbow" and ELBOW_BEVEL:   # the covers come in to the compact gearbox on the elbow's sides
+            zs = 196.0 - rig.ELBOW_DROP
+            z, th, field, gmax, gmin = fit_field(olds, needs, c, (lo - 2, hi + 2), (zs + 2.0, 290.0, 6.0))
+            report.setdefault("shells_fit", {})[g] = dict(grow_max_mm=round(gmax, 2), come_in_max_mm=round(-gmin, 2))
+        else:
+            z, th, field, gmax = grow_field(olds, needs, c, (lo - 2, hi + 2))
         if zmax is not None:
             field = field * np.clip((zmax - z) / 8.0, 0.0, 1.0)[:, None]
         for n, om in zip(pnames, olds):
