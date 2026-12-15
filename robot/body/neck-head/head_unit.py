@@ -514,15 +514,20 @@ def build_skin():
     # the 3 joining screws: front boss JOIN_OFF in front of the seam, back tab under it
     adds_b, cuts_b = [], []
     gs = np.arange(-TAB_R - 0.4, JOIN_OFF + TAB_BACK + 0.4 + 1e-6, GRID)
-    gt = np.arange(-TAB_R - 0.4, TAB_R + 0.4 + 1e-6, GRID)
+    # (half a step off: a grid line on the stadium's sides (t = +-TAB_R) split those faces into zero-area slivers, which read as a
+    # 0 mm feature and 26 voids on the back half's tab once its axis was square to y, T-ehaxks round 6)
+    gt = np.arange(-TAB_R - 0.3, TAB_R + 0.3 + 1e-6, GRID)
     S2, T2 = np.meshgrid(gs, gt, indexing="ij")
     for j, (nm, d, zj) in enumerate(JOINS):
         d = np.asarray(d, float)
         start = HEAD_C + np.array([0.0, SEAM_Y - JOIN_OFF - HEAD_C[1], (zj - HEAD_C[2]) if zj else 0.0]) + 90.0 * d
         P, a = skin_screw_site(skin, start, -d)
+        # the axis square to y, the back half's slide (-y): along the skin's normal (0.2 deg toward y) the tab's face, 0.02 under the
+        # boss face, crossed it 4.5 mm into the slide (0.054 mm3 on the way in, T-ehaxks round 6)
+        a = np.array([a[0], 0.0, a[2]]) / math.hypot(a[0], a[2])
         fr = Frame(P, a)
         w_out, w_in = wall_depths(skin, fr, SL, TL)
-        w_in0 = float(wall_depths(skin, fr, np.zeros((1, 1)), np.zeros((1, 1)))[1][0, 0])
+        w_in0 =float(wall_depths(skin, fr, np.zeros((1, 1)), np.zeros((1, 1)))[1][0, 0])
         w_face = w_in0 + JOIN_BOSS_H
         w_top = np.where(np.isfinite(w_in), w_in - WALL_MERGE, w_face - 0.5)
         adds_f.append(heightfield(fr, SL, TL, np.minimum(w_top, w_face - 0.5), np.full_like(SL, w_face)) ^ cyl(fr, LUG_BOSS_R, -20, 40)
@@ -667,10 +672,11 @@ COL_FLARE = 0.6                         # root round of a camera column on the p
 BASE_FLARE = 0.4                        # root round of a compute column's base on the rear face (0.3 off the seat disc's root round)
 PAD_EAR = 1.4                           # the plate's ear round a seat insert reaches this far past the seat discs (their junction rounds on
                                         # flat plate)
-SEAT_BAR = ((-36.0, 12.5, 421.4, 427.5), (-11.0, 11.0, 421.4, 434.0), (22.5, 36.0, 421.4, 426.6))
+SEAT_BAR = ((-36.0, 12.5, 421.4, 427.5), (-11.0, 11.0, 421.4, 435.5), (22.5, 36.0, 421.4, 426.6))
 # the seat bar in front of the plate's lower band (nothing of the cameras is below z 436): from x -36 (the plain compute post's washer at
-# -40.3) to 12.5 (the lower compute column's counterbore at 17.7), 1.2 over the plate's bottom, under the lower windows; up to z 434
-# between the camera columns; a second piece right of the counterbore under the lower-right window
+# -40.3) to 12.5 (the lower compute column's counterbore at 17.7), 1.2 over the plate's bottom, under the lower windows; up to z 435.5
+# between the camera columns (0.66 under the B0410 board; T-ehaxks round 4: with the seat at x +-13.4 a bar to 434 read the FEM 4.77
+# against 4.80 at x 13.0, to 435.5 4.94); a second piece right of the counterbore under the lower-right window
 SEAT_BAR_FRONT = None                   # the bar's front face: on the bed with the camera columns' tips (3.1 in front of the plate its front
                                         # face was a 49 mm flat ceiling over the bed)
 COL_TIP_CHAMFER = 0.25                  # 45 deg chamfer on the bed edges (camera columns' tips, skin lugs' fronts): within the first layer

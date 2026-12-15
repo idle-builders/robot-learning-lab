@@ -37,8 +37,8 @@ generators:
     clearance sleeve part without those positions (from the shell-pass manifest's stage-1 sleeve STEP). Since T-htfaaz it also rebuilds the stage
     4 IMU/ADC carrier + its 6 rail sleeves (outer face on the boards, rail sites from common.stage4_rail_sites), the 8 PA2 board screws, and Stage
     1 with the bores of the two moved stage 4 rail sites (stage-1 body and its sleeve STEP read from the shell-pass manifest). Since T-jxshhv
-    Stage 1 also carries the neck anchor pad (2 brass M3 heat-set inserts in the stage-1 sleeve part, the 2 old anchor sleeves dropped;
-    robot/body/neck-head/neck_anchor.json). Since 2026-11-29 (T-zqs8fr) Stage 1 also carries the 8 posts of the pelvis core's mount
+    Stage 1 also carries the neck anchor pad (4 brass M3 x 4 heat-set inserts in the stage-1 sleeve part, replacing the 2 old anchor
+    sleeves; robot/body/neck-head/neck_anchor.json). Since 2026-11-29 (T-zqs8fr) Stage 1 also carries the 8 posts of the pelvis core's mount
     (sites from the pelvis-core generator's mounts.json; post, nut pocket, sleeve and screw bores) and the wider hip yaw bores
     (CHASSIS_YAW_BORE). Since 2026-12-13 (T-j4yf5h) it rebuilds the chassis, both carriers and their hardware on the design kit
     (spine_chassis.py, torso_carriers.py) and moves the outer dorsal cells 01 / 02 / 04 / 05 with their fins and top insulators and the IMU
@@ -251,7 +251,7 @@ parts:
       back face, 4 for the front carrier in the rail fronts and top blocks; a 3.3 x 1.0 tip bore behind each; were threaded M2 steel sleeves with no
       supplier) and the 4 neck anchor inserts in the chassis pad behind the yaw ST3215 (T-v7bxz9: 2 for the neck pitch mount, 2 for the neck yaw mount;
       T-jxshhv: 2 for the XM335 root cradle before; robot/body/neck-head/neck_anchor.json; the same part as the head root joint''s inserts).
-      The neck inserts enter from the pad''s rear face, with a 3.4 x 2.0 mm tip bore behind each. All 18 sit flush with their entry faces.
+      The neck inserts enter from the pad''s rear face, with a 3.4 x 0.6 mm tip bore behind each (the M3x8''s tip 0.5 past the insert; T-ehaxks round 6). All 18 sit flush with their entry faces.
       ASSUMPTION as for the head root inserts: no supplier data in the repo; 4.0 mm hole from the common makers'' tables, knurl OD 4.6 entered;
       the STEP models each insert as a tube of the 4.0 mm hole with the M3 minor diameter as bore.'
   notes: 'Shop sizes (robot/body/checks/data/shop_sleeves.json, M-stwfam) since the chassis was rebuilt (spine_chassis.py, T-j4yf5h; the 3.3 x 2.1 M2 sleeves of the legacy chassis are no shop size). The 14 stage joint and 4 neck anchor heat-set inserts are in this part.'

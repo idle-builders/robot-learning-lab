@@ -5,7 +5,7 @@
 # (robot/body/design_kit, OCC) with its pressed sleeves, screws, pins and nuts, and cuts the neck's pocket out of the spine chassis
 # (M-hnkamg). The linkage parts between the two neck joints (pitch arms, collar, lifter, push link) ride on links of their own whose
 # manifest joints are driven by neck_pitch through tables from the kinematics (driven_by.table_deg). The chassis pad the two servo
-# mounts bolt to is fused on by the torso builder from robot/body/neck-head/neck_anchor.json (4 brass M3 heat-set inserts).
+# mounts bolt to is fused on by the torso builder from robot/body/neck-head/neck_anchor.json (4 brass M3 x 4 heat-set inserts).
 #
 # Design load of every printed part (fem blocks): the ST3215 at the 40 % torque limit (owner M-kzxmg6): 0.40 x 2.72 Nm (C047 stall at
 # 11.1 V, M-qfdxba) = 1088 Nmm at either servo's output. Through the linkage that is at most 1088 / 16.5 mm = 66 N at the arm pin and
@@ -518,9 +518,10 @@ parts:
   notes: 'Kit U: two cheeks (|x| 7.0 .. 10.5, 1.5 mm outside the lifter''s keyed sleeve, 0.3 outside the push link) on the cross pin (3 x
     20 dowel pressed in both cheeks, turning in the post) and on the crank pin (3 x 20, pressed, the push link turning on it), joined by
     the top bar over the post (1.5 mm over its top). The cheeks'' front faces are one flat plane at y -10.0: the head carrier''s seat. A lug
-    on each cheek''s outer face (a boss r 4.0 at x +-13, z 417.8 joined to the cheek over its height, its outer side straight up to the
+    on each cheek''s outer face (a boss r 4.0 at x +-13.4, z 417.8 joined to the cheek over its height, its outer side straight up to the
     bar''s top, y -10.0 .. -7.0) holds a pressed 304 sleeve 4.5 x 3.1 x 3 (shop) for an ISO 7380-1 M3x8 from behind into the carrier pad''s brass insert
-    (head_unit.bom.yaml); the lug ends 0.5 in front of the crank pin''s bore, so both pins still press in along x.'
+    (head_unit.bom.yaml); the lug ends 0.5 in front of the crank pin''s bore, so both pins still press in along x, and the head clears the
+    cheek''s outer face by 0.05.'
   fem:
     _doc: 'Support: the cross-pin bores; load: the crank-pin bores, the push link''s force at the 40 % pitch limit with the head at 3 g (75 N),
       both ways. The head''s weight and the torque it takes reach the U through the carrier seat''s two lugs (the carrier''s fem block in
@@ -585,8 +586,8 @@ parts:
     into the torso (40.4 mm3 from 10.4 mm, torso:neck-yaw-servo). With 2 + 1 case screws the mount''s p99 FEM strength ratio reads 5.58
     against 5.54 with 2 + 2. The top arm''s stadium-shaped bosses extend 1 mm toward -x (two lines over their sleeves'' teardrop roofs).
     The bar sits at the case''s +x end (0.2 mm inside the right shoulder STS3250''s screw heads). The rear flange sits on the chassis pad
-    (2 x ISO 7380-1 M3x8 from behind into the pad''s brass inserts,
-    sleeves 4.5 x 3.1 x 3). The holes beside the output (case+-y.1/.2) stay free: the post''s hub and the idler turn there. Rounded by
+    (2 x ISO 7380-1 M3x8 from behind into the pad''s brass M3 x 4 inserts,
+    sleeves 4.5 x 3.1 x 3.5 to bosses 0.5 proud of the flange''s rear face). The holes beside the output (case+-y.1/.2) stay free: the post''s hub and the idler turn there. Rounded by
     construction (design kit; owner M-rjegqg): the top arm and the bar are one L outline extruded along y into the flange, the flange
     stands 1.3 mm over the top arm''s face so the L ends inside its front face, the bottom arm is a plan (x, y) outline (lobes rounded in
     2D) extruded along z into the bar''s face, its front 1.25 inside the L''s; each union rounds only its seam, the bed (+x face) and the
@@ -643,11 +644,11 @@ parts:
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'bottom arm, one per case screw'
-  - line: sleeve:4.5x3.1x3
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.5, inner_dia_mm: 3.1, length_mm: 3.0}
+    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.5, inner_dia_mm: 3.1, length_mm: 3.5}
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'rear flange, one per anchor screw (pad face to head)'
@@ -665,22 +666,28 @@ parts:
     layer_normal_axes: [z]
     _doc: 'its bottom face on the bed, the plates and the bar standing; the sleeve bores along y lie across the layers as flat-topped
       teardrops toward +z.'
-  notes: 'Kit U: the horn-side arm on the case''s +y face (2 x ISO 7380-1 M2x6 into ST3215.case+y.3/.4, sleeves 3.5 x 2.1 x 4, bosses on
-    the rim beside the raised band) running on behind the yaw servo onto the chassis pad (2 x ISO 7380-1 M3x8 from behind into the pad''s
-    brass inserts, sleeves 4.5 x 3.1 x 3), the idler-side strip on the -y face (1 x M2x6 into case-y.3, sleeve 3.5 x 2.1 x 3), the bar
-    between the two servo cases (1.5 mm off the yaw idler). Departure: 2 + 1 case screws instead of 2 + 2: the front power carrier
-    (combined__stage3_front_power_electronics_carrier, y -12.9) stands in front of case-y.4, and the upper holes (z 369.7) lie under
-    the pitch arms'' sweep. Every member stands on the bed (z 342.3, over the front carrier''s tab and 0.7 over the chassis deck under the
-    H plate), so the part''s centre of mass lies inside its first layer; the strip stands 0.1 off the case''s idler-side face (its sleeve
-    takes the clamp), 0.12 under the case''s idler-side band, and rises to z 350.4 left of the band (two lines over its sleeve''s teardrop
-    roof); its -x end at x -39.3 passes 0.5 inside the spine chassis'' rib (z 368 .. 380) as the unit goes down into the pocket; its post
+  notes: 'Kit U: the horn-side arm on the case''s +y face (2 x ISO 7380-1 M2x6 into ST3215.case+y.3/.4, sleeves 3.5 x 2.1 x 4 flush with
+    its rear face, bosses on the rim beside the raised band) running on behind the yaw servo onto the chassis pad (2 x ISO 7380-1 M3x8 from behind into the pad''s
+    brass M3 x 4 inserts, sleeves 4.5 x 3.1 x 3.5 to bosses 0.5 proud of the plate''s rear face), the idler-side strip on the -y face (no screw: the case''s -y stop and the bar''s post), the
+    bar between the two servo cases (1.5 mm off the yaw idler). Departure: 2 + 0 case screws instead of 2 + 2: the front power carrier
+    (combined__stage3_front_power_electronics_carrier, y -12.9) stands in front of case-y.4, the upper holes (z 369.7) lie under the
+    pitch arms'' sweep, and case-y.3''s screw and sleeve went (option C1, owner M-grbg3h, T-ehaxks round 5: its 3 mm sleeve''s
+    teardrop roof needed a tab over the case''s band). Every member stands on the bed (z 342.3, over the front carrier''s tab and 0.7 over the chassis deck under the
+    H plate), so the part''s centre of mass lies inside its first layer; the strip stands 0.1 off the case''s idler-side face, 0.12 under
+    the case''s idler-side band; its -x end at x -39.3 passes 0.5 inside the spine chassis'' rib (z 368 .. 380) as the unit goes down into the pocket; its post
     round the bar''s front end reaches 0.3 mm off the case''s band; the bar (full height along the case) steps 1 mm down over its front end
     inside the post (under the power supervisor''s H4 nut), its rear end lies inside the H plate, the boss beside the bar runs into it.
-    The H plate''s top steps down to z 363.9 (x -35.8 .. -15.2) under the horn arm''s bottom lobe. The servo goes in from above (round 2,
+    The H plate''s top steps down to z 363.9 (x -35.8 .. -15.2) under the horn arm''s bottom lobe. T-ehaxks round 5: the bed outline is
+    rounded per edge in one tangent chain, 0.9 on the H plate''s front edge over the chassis pad and 0.5 on the bar''s +x edge beside
+    the pad''s -x end (0.3 elsewhere), so both stand clear of the pad''s 1.25 foot round (0.09 / 0.11 mm) and the neck''s chassis cut
+    leaves that round whole (the cut through it left a 1.74 mm free sharp edge at x 5.8); the H plate ends at x -40.1, 0.3 off the
+    spine chassis'' L cheek (at -41.5 it ran through the cheek above its back step on the way down, 29.8 mm3 from 43.9 mm up), and is
+    2.6 thick, ending at the horn-side sleeves'' end so their heads need no press-tip pocket (one stood 0.25 inside the shortened
+    plate''s end); its -x end''s front vertical edge is rounded 0.8 so the case+y.3 sleeve''s press anvil keeps 90.6 % support. The servo goes in from above (round 2,
     T-ehaxks: along +x its raised +y band ran through the far horn-side boss). Rounded by construction: (x, z) outlines extruded along y,
     each union rounding its seam.'
   fem:
-    _doc: 'Support: the 2 anchor screws in the pad; load: the pitch case''s 3 screw holes (rigid case). The pitch servo at the 40 % limit
+    _doc: 'Support: the 2 anchor screws in the pad; load: the pitch case''s 2 horn-side screw holes (rigid case). The pitch servo at the 40 % limit
       about its output and the arm pin''s lift force (66 N) with the collar''s side push on the horn arm (60 N).'
     mesh_h_mm: 1.0
     bonded:
@@ -723,19 +730,11 @@ parts:
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'horn-side arm, one per case screw'
-  - line: sleeve:3x2.1x3
-    name: 304 steel compression sleeve 3 x 2.1 x 3 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 3.0, inner_dia_mm: 2.1, length_mm: 3.0}
-    supplier: eBay.de (listing 356750362408)
-    part_number: unknown
-    notes: 'idler-side strip'
-  - line: sleeve:4.5x3.1x3
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3.5
+    name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
     quantity: 2
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.5, inner_dia_mm: 3.1, length_mm: 3.0}
+    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.5, inner_dia_mm: 3.1, length_mm: 3.5}
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'on the pad, one per anchor screw'
@@ -790,18 +789,17 @@ parts:
   spec: {kind: screw, thread: M3, family: M, length_mm: 8.0, standard: ISO 7380-1, head_dia_mm: 5.7, head_height_mm: 1.65, label: M3 x 8 ISO 7380-1}
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
-  notes: 'Standard part. The servo mounts'' rear plates to the chassis pad''s brass M3 x 4 inserts (engagement 4.0 in the insert, the tip
-    in the 2 mm tip bore behind it), from behind.'
+  notes: 'Standard part. The servo mounts'' rear plates to the chassis pad''s brass M3 x 4 inserts, from behind: head on a boss 0.5 proud
+    of the plate, stack 3.5 (sleeve), the insert''s full 4.0 engaged, and 0.1 mm nominal clearance to the floor of the 0.6 mm tip bore.'
   section: Neck / head
 - match:
   - neck_yaw_mount_case_top_M2x6_*
   - neck_pitch_mount_case_horn_M2x6_*
-  - neck_pitch_mount_case_idler_M2x6_*
   kind: hardware
   line: hw:M2-x-6-ISO-7380-1
   name: M2 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 5
+  quantity: 4
   spec: {kind: screw, thread: M2, family: M, length_mm: 6.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 6 ISO 7380-1}
   supplier: unknown
   part_number: M2 x 6 ISO 7380-1
@@ -861,7 +859,7 @@ assembly:
       then goes into the torso (torso:neck-yaw-servo).'
     base: [neck_yaw_mount, neck_yaw_mount_steel_sleeves]
   - name: neck_pitch_bench
-    doc: 'Pitch servo unit on the bench (T-v7bxz9): the pitch mount with its pressed sleeves, the pitch ST3215 slid in, its 3 case screws;
+    doc: 'Pitch servo unit on the bench (T-v7bxz9): the pitch mount with its pressed sleeves, the pitch ST3215 slid in, its 2 case screws;
       the unit then goes into the torso (torso:neck-pitch-servo).'
     base: [neck_pitch_mount, neck_pitch_mount_steel_sleeves]
   - name: neck_lift_bench
@@ -950,11 +948,12 @@ assembly:
       through the far boss: 28 mm3 at 20.4 mm; from above nothing stands in its path).'
   - id: neck_pitch_bench:case-screws
     subassembly: neck_pitch_bench
-    screw: [neck_pitch_mount_case_horn_M2x6_0, neck_pitch_mount_case_horn_M2x6_1, neck_pitch_mount_case_idler_M2x6_0]
+    screw: [neck_pitch_mount_case_horn_M2x6_0, neck_pitch_mount_case_horn_M2x6_1]
     direction: screw axis
     after: [neck_pitch_bench:servo]
     status: designer
-    derived: 'designer 2026-12-10 (T-v7bxz9): the horn-side arm''s 2 M2x6 from +y and the idler strip''s M2x6 from -y (1.3 mm hex).'
+    derived: 'designer 2026-12-10 (T-v7bxz9): the horn-side arm''s 2 M2x6 from +y (1.3 mm hex); the idler strip takes no screw (option C1,
+      owner M-grbg3h, T-ehaxks round 5).'
   - id: torso:neck-yaw-servo
     subassembly: torso
     part: [neck_yaw_ST3215_case, neck_yaw_ST3215_horn, neck_yaw_ST3215_idler, neck_yaw_mount, neck_yaw_mount_steel_sleeves]
@@ -976,12 +975,12 @@ assembly:
   - id: torso:neck-pitch-servo
     subassembly: torso
     part: [neck_pitch_ST3215_case, neck_pitch_ST3215_horn, neck_pitch_ST3215_idler, neck_pitch_mount, neck_pitch_mount_steel_sleeves]
-    with: [neck_pitch_mount_case_horn_M2x6_0, neck_pitch_mount_case_horn_M2x6_1, neck_pitch_mount_case_idler_M2x6_0]
+    with: [neck_pitch_mount_case_horn_M2x6_0, neck_pitch_mount_case_horn_M2x6_1]
     direction: [0.0, 0.0, -1.0]
     after: [torso:neck-yaw-anchor, neck_pitch_bench:case-screws]
     status: designer
     derived: 'designer 2026-12-09 (T-v7bxz9): on the bench the sleeves go into the pitch mount, the pitch ST3215 into it (output along y, horn
-      on +y) and its 3 case screws in; the unit goes down into the chassis pocket beside the yaw servo, the horn-side arm sliding down
+      on +y) and its 2 case screws in; the unit goes down into the chassis pocket beside the yaw servo, the horn-side arm sliding down
       the pad''s rear face behind the yaw servo.'
   - id: torso:neck-pitch-anchor
     subassembly: torso
