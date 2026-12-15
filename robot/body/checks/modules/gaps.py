@@ -180,6 +180,8 @@ def run(ctx):
                 g["limiting_location_exact_note"] = ex["kind"]
     tick("gaps (locations)", t0)
     t0, n_conf = time.time(), 0
+    from checks.modules.assembly import mesh_common
+    q = ctx.body.standing
     for k, g in raw.items():                  # a mesh overlap is confirmed by the exact OCC common of the STEPs before it counts
         if g["overlap_mm3"] > OVERLAP_COUNT_MM3:
             a, n = k.split(" x ")
@@ -188,6 +190,14 @@ def run(ctx):
                 g["overlap_exact_mm3"] = round(ex, 5); n_conf += 1
             elif ex:
                 g["overlap_exact_note"] = ex
+                # a part without a STEP: its full closed print mesh is the part (M-kfjnn7); the screening solid is that mesh decimated
+                # to 40k faces, which cuts into a pressed sleeve's coincident bore (shin back cover x its sleeves: 2.91 mm3 decimated,
+                # 0.034 on the print mesh, 2026-12-14). Confirmed on the finest closed solids, as the assembly check does (mesh_common)
+                fm = mesh_common(ctx, a, n, ctx.body.link_T(ctx.link(a), q), ctx.body.link_T(ctx.link(n), q))
+                if isinstance(fm, float):
+                    g["overlap_full_mesh_mm3"] = round(fm, 5)
+                else:
+                    g["overlap_full_mesh_note"] = fm
     tick("gaps (exact overlaps)", t0)
     from checks.modules.range_sweep import one_servo
     for k, g in raw.items():                  # the vendor STEP's own members of one bought servo, and parts printed as one: apart
@@ -198,7 +208,7 @@ def run(ctx):
             cp = ctx.rel.co_printed(*k.split(" x "))
             if cp:
                 g["co_printed"] = cp
-    counted = lambda g: g.get("overlap_exact_mm3", g["overlap_mm3"]) > OVERLAP_COUNT_MM3 and not g.get("inside_one_servo") and not g.get("co_printed")  # noqa: E731
+    counted = lambda g: g.get("overlap_exact_mm3", g.get("overlap_full_mesh_mm3", g["overlap_mm3"])) > OVERLAP_COUNT_MM3 and not g.get("inside_one_servo") and not g.get("co_printed")  # noqa: E731
     for c in cases:
         g = raw[f"{c['part']} x {c['mating_part']}"]
         c["limiting_location"] = g.get("limiting_location_exact") or g.get("limiting_location")
@@ -214,11 +224,14 @@ def run(ctx):
                                 overlaps_not_confirmed_exactly=sum(1 for g in raw.values() if counted(g) and "overlap_exact_mm3" not in g)),
                 context=dict(mesh_overlaps_read_zero_exactly=sum(1 for g in raw.values() if g["overlap_mm3"] > OVERLAP_COUNT_MM3
                                                                   and g.get("overlap_exact_mm3", 1.0) <= OVERLAP_COUNT_MM3),
+                             mesh_overlaps_read_zero_on_full_meshes=sum(1 for g in raw.values() if g["overlap_mm3"] > OVERLAP_COUNT_MM3
+                                                                        and "overlap_exact_mm3" not in g and g.get("overlap_full_mesh_mm3", 1.0) <= OVERLAP_COUNT_MM3),
                              overlaps_inside_one_servo=sum(1 for g in raw.values() if g.get("inside_one_servo")),
                              overlaps_co_printed=sum(1 for g in raw.values() if g.get("co_printed"))),
                 evidence=[], notes=f"standing pose, search radius 6 mm; overlap = mesh boolean volume, and above {OVERLAP_COUNT_MM3} mm3 the exact OCC common volume of the native STEPs "
                       "(overlap_exact_mm3; coincident cylinders of a pressed sleeve and its bore tessellate into each other and read a few tenths of a mm3 on the meshes), which is the one counted; "
-                      "a pair without two STEPs keeps its mesh value and is counted in overlaps_not_confirmed_exactly too; an overlap between members of one bought servo "
+                      "a pair without two STEPs is confirmed on the finest closed solids instead (overlap_full_mesh_mm3: a mesh-only part's full print mesh, "
+                      "the other's STEP tessellated at 0.03 mm; assembly.mesh_common), else keeps its mesh value, and is counted in overlaps_not_confirmed_exactly too; an overlap between members of one bought servo "
                       "(range_sweep.one_servo: case and output of one joint's own servo, the vendor STEP's own parts) is marked inside_one_servo and counted apart "
                       "(overlaps_inside_one_servo), not as a design overlap; so is an overlap between parts a definition declares co_printed "
                       "(joined_to: one print job, fused; overlaps_co_printed); limiting_location per pair: overlap centroid, else the closest point on "

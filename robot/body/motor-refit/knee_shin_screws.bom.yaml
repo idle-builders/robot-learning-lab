@@ -65,8 +65,8 @@ parts:
       length_mm: 6.5
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
-  - line: sleeve:4.5x3.1x2.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel compression sleeve 4.5 x 3.1 x 3 mm (outer x inner x length)
     quantity: 3
     make_buy: buy
     spec:
@@ -74,7 +74,7 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2.5
+      length_mm: 3.0
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
   - line: sleeve:4.5x3.1x2
@@ -89,7 +89,7 @@ parts:
       length_mm: 2.0
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  notes: 'Knee: 3 x 2.5 under the horn-flange screws (none at the horn hole in the hub channel) and 4 x 2 on the idler flange (3 under the idler screws, 1 under the knee
+  notes: 'Knee: 3 x 3 under the horn-flange screws (none at the horn hole in the hub channel) and 4 x 2 on the idler flange (3 under the idler screws, 1 under the knee
     cap''s sleeve at ST3025.idler-z.2), pressed into the frame from the head side, each ending on the flange face (the cap''s ends
     0.2 mm short of it, where it always stood). Ankle-pitch case: 2 x 8 in the lateral cheek and 2 x 6.5 in the medial cheek under the
     case M2 screws, pressed from the head side, each ending flush on the cheek''s inner face (0.15 mm off the case face, the case''s
@@ -322,8 +322,9 @@ config:
     value: 4.05
     doc: '= 8.0 / 2 + 0.05. heated press tip (checks/press_lib.py TIP_D) + clearance: pocket radius around each head'
   FILLET_R:
-    value: 0.6
-    doc: pocket floor edge round (stress concentration, poor to print)
+    value: 0.15
+    doc: 'pocket floor edge round (stress concentration, poor to print). 0.15 (was 0.6, 2026-12-14): the press tip (dia 8, press_lib) sits 0.05 mm
+      off the sleeve end in a pocket of TIP_R 4.05, and a round over 0.17 mm reaches into its rim (0.6: 0.2-0.8 mm3 per sleeve, press check)'
   POCKET_TOP:
     value: 3.0
     doc: pocket cutter runs this far beyond the plate's outer face
@@ -366,9 +367,11 @@ config:
     value: 3.5
     doc: shop sleeve outer diameter for M2 (shop_sleeves.py DEFAULT_OD; 3.5 x 2.1)
   ANKLE_SLOT_PAST:
-    value: 1.0
-    doc: 'a head pocket that would end within SLOT_WITHIN of an edge of the cheek runs on as a slot this far past that edge (the frame''s
-      front wall stands 2 mm beyond the lateral and medial cheeks'' front edges)'
+    value: {lateral: 2.5, medial: 1.0}
+    doc: 'per cheek: a head pocket that would end within SLOT_WITHIN of an edge of the cheek runs on as a slot this far past that edge (the frame''s
+      front wall stands 2 mm beyond the lateral and medial cheeks'' front edges). Lateral 2.5 (was 1.0, 2026-12-14): the upper pocket''s slot
+      (case+z.3, down into the cheek window) ended 0.5 mm short of the lower pocket''s slot wall and left a 0.38 mm island of the cheek face
+      between them (small_features); 2.5 runs it past where that wall crosses the window edge'
   STALE_SCREWS:
     value: '[RL]_B13R14_raised_B11_(inner|outer)_PA2x6_proposal_\d+'
     doc: 'the r1 C047 ankle-pitch cheek screws (8 per leg, proposal_2 / _3 copies of the _0 site), carried through the motor refit after
@@ -376,6 +379,38 @@ config:
   STALE_SLEEVE_OD:
     value: 3.6
     doc: outer diameter of the r1 cheek sleeves under those screws (2 per leg, inner cheek at z 93.75); dropped from the sleeve set
+  WINDOW_R:
+    value: 2.2
+    doc: 'corner radius of the cheek windows (the rounded triangles through each cheek above the ankle case, from the r1 frame): their top is filled flat from the top corner''s centre, where it met the case pocket''s roof in a 0.1-0.4 mm fin (overhang check, floating ceilings 2.5 / 11.9 mm2, 2026-12-14)'
+  WINDOW_ROUND:
+    value: 0.4
+    doc: 'the cheek windows'' edge rounds on both cheek faces: the fill runs this far past the window corner''s cylinder to each face'
+  MIN_FLOOR:
+    value: 0.8
+    doc: 'least plate under a knee head seat (from the seat to the plate''s inner face; one line of the frame''s 0.62 mm line width + margin): a shop sleeve
+      that leaves less takes the shortest SLEEVE_SET_LENGTHS length that leaves this. Horn side (2026-12-15): the 2.5 sleeve left a 0.35 mm floor over the
+      hub''s room, its slide-on channel and outside the ring (walls check; cutting it through left 0.39 mm cusps); the 3 mm sleeve leaves 0.85 and the
+      M3x6 engages 2.45 mm of the 2.95 flange (head 0.5 mm proud of the plate, 2.6 mm inside the covers)'
+  SLEEVE_SET_LENGTHS:
+    value: [2, 3, 4, 6, 8]
+    doc: 'M3 4.5 x 3.1 sleeve lengths of the standard hardware set (owner-approved set, hw-set worktree, 2026-12-15; M-fqgnv4): a sleeve lengthened for MIN_FLOOR takes one of these'
+  KNEE_CASE:
+    value: knee_ST3025_case
+    doc: the knee servo case (thigh side) under the idler plate; its face toward the plate bounds the idler ring's saddle
+  SADDLE:
+    value: {member: idler, case_clear_mm: 0.5, wheel_clear_mm: 0.5, below_axis_mm: [3.0, 16.0]}
+    doc: 'the idler ring (0.2 mm, on the wheel''s idler face) printed as one floating layer under the plate (up +x; overhang check floating ceiling 226.5 mm2,
+      2026-12-14), and without it the knee disc is a 23 mm ledge (span 46.7 > 40). A saddle under the plate holds it: the plate''s own outline from
+      below_axis_mm[1] to below_axis_mm[0] under the knee axis, from case_clear_mm off the knee case''s face to the plate, outside the wheel''s radius +
+      wheel_clear_mm and of that radius'' sweep along HUB_SLIDE (the frame slides on along +y, p025: the slide-side lobe up to z cz - 3 ran through the
+      wheel''s rim, 18.8 mm3 from 19.4 mm out, assembly check 2026-12-15); it joins the frame''s front and back walls and the ring''s lower arc, so the
+      ring and the disc bridge from it (2026-12-15)'
+  STALE_RECESS_D:
+    value: 4.5
+    doc: 'diameter of the counterbore of the r1 cheek screws'' holes on the lateral cheek (the bores are STALE_SLEEVE_OD); filled with them'
+  STALE_HOLES:
+    value: 6
+    doc: 'r1 cheek-screw holes no screw uses, filled (right leg; lateral four corners y -6.25 / 14.25, z 69.3 / 90, medial the two at z 69.3): the two lower ones broke into the ankle sweep and left a 0.05 mm wall (walls check, 2026-12-14). Each is filled on to the cheek''s inner face through the case pad, clipped to the pad (the lateral pad''s open 3.6 bore left 0.39 mm under it, 2026-12-15)'
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
     doc: Material (robot/body/checks/data/materials.json entry) of the sleeves this builder writes when the part's entry names none.

@@ -21,7 +21,10 @@ definition of the registered knee wheel (robot/actuators/interfaces/standard-par
             hole's sleeve stays where it was (the cap's sleeve stands on its end), now a shop 4.5 x 3.1 x 2.
   rings     a printed ring about the knee axis from each plate to the measured flange face (the plates stood off the faces:
             horn side 2.15 mm, the horn hub's height; idler side 0.2 mm), so every sleeve ends on the flange face; the horn
-            ring stays HUB_CLEAR off the hub, both stay RING_INSET inside the plate disc's outline.
+            ring stays HUB_CLEAR off the hub, both stay RING_INSET inside the plate disc's outline. A sleeve whose head seat would
+            leave less than MIN_FLOOR of plate (the horn side's 2.5 left 0.35 mm over the hub's room) takes the shortest
+            SLEEVE_SET_LENGTHS length that leaves it. The idler ring prints (up +x) on a saddle (SADDLE): the plate's outline
+            moved inward to the knee case's face, below the axis and clear of the wheel, joining the frame's walls.
   pockets   a pocket of the press tip's radius (press_lib TIP_D / 2 + clearance) around each head from the head seat outward
             (hex-key access and press-tool path in one cut); where it reaches the knee disc's outline (r 10.5 against the head
             pocket's 11.05) it runs on radially as a slot of its own width through the rim (no feather edge).
@@ -48,6 +51,8 @@ the knee, along x, on the defined holes of the registered case (screw_plan.hole_
             an edge of the cheek it runs on as a slot ANKLE_SLOT_PAST past that edge.
   stale     the guessed M2 pattern is omitted in motor_refit.py. The r1 cheek screws leave the composed manifest (add_parts), and
             their two 3.6 mm sleeves (inner cheek, z 93.75) leave the sleeve set and locate the plugs that restore the printed cheek.
+            Their own holes (dia 3.6, lateral with a 4.5 counterbore; STALE_HOLES of them still open) are filled as well, and the
+            ankle sweep is cut again through the fill: the two lower ones broke into the sweep (a 0.05 mm wall, walls check).
 
 The L parts are the mirror (x -> -x) of the R ones, as in the motor refit; the L screws are the mirrored R screws, each matched
 to the L wheel's / L case's own registered hole.
@@ -101,6 +106,11 @@ ANKLE_SLEEVE_OD = CFG["ANKLE_SLEEVE_OD"]
 ANKLE_SLOT_PAST = CFG["ANKLE_SLOT_PAST"]
 STALE_SCREWS = CFG["STALE_SCREWS"]
 STALE_SLEEVE_OD = CFG["STALE_SLEEVE_OD"]
+STALE_RECESS_D = CFG["STALE_RECESS_D"]
+MIN_FLOOR, SLEEVE_SET_LENGTHS = CFG["MIN_FLOOR"], CFG["SLEEVE_SET_LENGTHS"]
+KNEE_CASE, SADDLE = CFG["KNEE_CASE"], CFG["SADDLE"]
+WINDOW_R, WINDOW_ROUND = CFG["WINDOW_R"], CFG["WINDOW_ROUND"]
+STALE_HOLES = CFG["STALE_HOLES"]
 
 
 def bbox(s):
@@ -285,7 +295,7 @@ def ankle_case(iface, shin, spec):
             edge, u = nearest_outline(shin, (x_seat + x_out) / 2, y, z, ANKLE_SLEEVE_OD / 2 + 0.3)
             slot = edge < TIP_R + SLOT_WITHIN
             pockets.append(pocket_along_x(x_seat, s, y, z, x_out + s * POCKET_TOP, TIP_R, FILLET_R,
-                                          out=(u, edge + ANKLE_SLOT_PAST) if slot else None))
+                                          out=(u, edge + ANKLE_SLOT_PAST[face]) if slot else None))
             bores.append(C.cylinder((x_in - s * 0.5, y, z), (x_seat + s * 0.5, y, z), ANKLE_SLEEVE_OD / 2))
             sleeves.append(C.cut(C.cylinder((x_in, y, z), (x_seat, y, z), ANKLE_SLEEVE_OD / 2),
                                  C.cylinder((x_in - s * 0.5, y, z), (x_seat + s * 0.5, y, z), s_id / 2)))
@@ -306,6 +316,47 @@ def ankle_case(iface, shin, spec):
                           clamped_tip_clearance_mm=round(depth - (pick["length_mm"] - clamped_stack), 3),
                           holes=rows)
     return pockets, bores, sleeves, screws, plan
+
+
+def x_cylinders(shape, z_range=None):
+    """[(radius, y, z, x0, x1)] of the shape's cylindrical faces whose axis runs along x (B-rep), z_range = (lo, hi) of the axis."""
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+    from OCP.BRepBndLib import BRepBndLib
+    from OCP.Bnd import Bnd_Box
+    from OCP.GeomAbs import GeomAbs_Cylinder
+    from OCP.TopAbs import TopAbs_FACE
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopoDS import TopoDS
+    out = []
+    ex = TopExp_Explorer(shape, TopAbs_FACE)
+    while ex.More():
+        f = TopoDS.Face_s(ex.Current()); ex.Next()
+        sf = BRepAdaptor_Surface(f)
+        if sf.GetType() != GeomAbs_Cylinder:
+            continue
+        cy = sf.Cylinder(); ax = cy.Axis(); d = ax.Direction(); o = ax.Location()
+        if abs(abs(d.X()) - 1.0) > 1e-6 or (z_range and not z_range[0] < o.Z() < z_range[1]):
+            continue
+        b = Bnd_Box(); BRepBndLib.Add_s(f, b); v = b.Get()
+        out.append((cy.Radius(), o.Y(), o.Z(), v[0], v[3]))
+    return out
+
+
+def stale_cheek_holes(P, ankle_yz, used_yz):
+    """The r1 C047 cheek screws' own holes (STALE_SCREWS, dropped from the manifest): bores of the stale sleeve's diameter, on
+    the lateral cheek with a STALE_RECESS_D counterbore, that no screw of this frame uses. Their lower two (z 69.3) broke into
+    the ankle's sweep cut (r ANKLE_SWEEP about the ankle axis) and left a 0.05 mm wall and a horn at the cheek's lower corners
+    (walls check, 2026-12-14). -> [(y, z, x0, x1, r)] grouped per hole: the x span of its bore and counterbore faces."""
+    holes = {}
+    for r, y, z, x0, x1 in x_cylinders(P, (ankle_yz[1], ankle_yz[1] + 40.0)):
+        if not any(abs(r - rr) < 0.01 for rr in (STALE_SLEEVE_OD / 2, STALE_RECESS_D / 2)):
+            continue
+        if any(np.hypot(y - u, z - w) < 0.5 for u, w in used_yz):
+            continue
+        k = (round(y, 1), round(z, 1), x0 > 50.0)
+        a = holes.setdefault(k, [y, z, x0, x1, r])
+        a[2], a[3], a[4] = min(a[2], x0), max(a[3], x1), max(a[4], r)
+    return [tuple(v) for v in holes.values()]
 
 
 def build_right():
@@ -346,11 +397,12 @@ def build_right():
     ring_r = plate_r - RING_INSET
     print(f"knee wheel registered as {holes[CAP_HOLE]['registered_member']} (rms {holes[CAP_HOLE]['registration_rms_mm']}); "
           f"plate disc r {plate_r:.2f} -> rings r {ring_r:.2f}", flush=True)
-    add = []
+    add, stale_yz = [], []
     for sol in stale:
         lo_x, lo_y, lo_z, hi_x, hi_y, hi_z = bbox(sol)
         y, z = (lo_y + hi_y) / 2, (lo_z + hi_z) / 2
         add.append(C.cylinder((lo_x, y, z), (hi_x, y, z), STALE_SLEEVE_OD / 2 + 0.1))
+        stale_yz.append((y, z))
     pockets, bores, sleeves, plan, screws, channels, empty = [], [], [], {}, [], [], []
     for member, labels in GROUPS.items():
         hs = [holes[k] for k in labels]
@@ -366,6 +418,12 @@ def build_right():
         # the span to 0.01 mm: the registration's noise (~0.003) must not drop a sleeve that fills the window exactly to the next shorter size
         ss = SS.shop_sleeve("M3", round((x_open + s * win(L0) - face) * s, 2), od=SLEEVE_OD)
         x_seat = face + s * ss["pieces"] * ss["length"]
+        if (x_seat - x_in) * s < MIN_FLOOR - 1e-6:
+            # the seat leaves less than MIN_FLOOR of plate where no ring backs it (the hub's room, its channel, outside the ring):
+            # the shortest set sleeve that leaves MIN_FLOOR (bom doc MIN_FLOOR); the screw length follows from the stack below
+            need = MIN_FLOOR + (x_in - face) * s
+            ss = SS.shop_sleeve("M3", float(min(L for L in SLEEVE_SET_LENGTHS if L >= need - 1e-6)), od=SLEEVE_OD)
+            x_seat = face + s * ss["pieces"] * ss["length"]
         stack = (x_seat - x_open) * s
         pick = SP.choose_length(stack, depth, ref, lens, pt)
         hub_r = None
@@ -378,6 +436,22 @@ def build_right():
         if hub_r:                         # the hub sweeps through the ring as the frame slides on: a channel up to the plate face
             channel_r = hub_r + HUB_CHANNEL_CLEAR
             channels.append(hub_channel(*sorted((face - s * 1.0, x_in)), cy, cz, channel_r))
+        if member == SADDLE["member"]:
+            # the saddle under the plate (bom doc SADDLE): the plate's own outline, moved inward to the knee case's face + clearance,
+            # from below_axis_mm[1] to [0] under the axis, cut clear of the wheel and of the wheel's sweep while the frame slides on
+            # along HUB_SLIDE (p025: the lobe on the slide side ran through the wheel's rim, 18.8 mm3 from 19.4 mm out, assembly check
+            # 2026-12-15); the ring's lower arc and the walls join it
+            case = body.mesh("R_" + KNEE_CASE)
+            x_case = float(case.vertices[:, 0].max() if s > 0 else case.vertices[:, 0].min()) + s * SADDLE["case_clear_mm"]
+            near = wheel.vertices[(wheel.vertices[:, 0] - face) * s > -abs(x_in - x_case) - 1.0]
+            wheel_r = float(np.hypot(near[:, 1] - cy, near[:, 2] - cz).max()) + SADDLE["wheel_clear_mm"]
+            t = abs(x_in - x_case)
+            z0, z1 = cz - SADDLE["below_axis_mm"][1], cz - SADDLE["below_axis_mm"][0]
+            slab = C.common(P, C.box((min(x_in, x_in + s * (t + RING_EMBED)), cy - 40.0, z0), (max(x_in, x_in + s * (t + RING_EMBED)), cy + 40.0, z1)))
+            saddle = C.cut(C.translate(slab, (-s * t, 0.0, 0.0)), hub_channel(*sorted((x_case - s * 1.0, face)), cy, cz, wheel_r, length=40.0))
+            add.append(saddle)
+            plan["idler_saddle"] = dict(x=[round(x_case, 3), round(float(x_in), 3)], z=[round(z0, 2), round(z1, 2)], wheel_clear_r_mm=round(wheel_r, 3),
+                                        volume_mm3=round(C.volume(saddle), 1))
         x_centre = plate_face_near_centre(shin, cy, cz, s, x_in)
         add.append(axis_ring(x_in, x_centre, cy, cz, WHEEL_CENTRE_R, CENTRE_OLD_R + 0.3))        # the plate's centre closed to WHEEL_CENTRE_R
         pockets.append(C.cylinder((x_in - s * 1.0, cy, cz), (x_centre + s * 1.0, cy, cz), WHEEL_CENTRE_R))
@@ -405,6 +479,12 @@ def build_right():
                 bores.append(C.cylinder((face - s * 0.5, y, z), (x_out + s * 0.5, y, z), SLEEVE_OD / 2))
                 sleeves.append(C.cut(C.cylinder((a0, y, z), (a1, y, z), SLEEVE_OD / 2),
                                      C.cylinder((a0 - s * 0.5, y, z), (a1 + s * 0.5, y, z), SS.inner("M3", SLEEVE_OD) / 2)))
+                # its sleeve is pressed from the plate's outer face like the others: the press tip's pocket from the sleeve's outer end
+                # (its own 4.5 counterbore left the dia 8 tip 9 mm3 of plate, press check 2026-12-14); the cap's boss bridges it
+                u = np.array([y - cy, z - cz]); u = u / float(np.linalg.norm(u))
+                edge = outline_distance(shin, (x_in + x_out) / 2, y, z, u)
+                pockets.append(pocket_along_x(a1, s, y, z, x_out + s * POCKET_TOP, TIP_R, FILLET_R,
+                                              out=(u, edge + 2.0) if edge < TIP_R + SLOT_WITHIN else None))
                 rows.append(dict(hole=k, screw=None, sleeve_from_x=round(float(a0), 3), sleeve_to_x=round(float(a1), 3),
                                  sleeve_gap_to_face_mm=round(float((a0 - face) * s), 3),
                                  note="the knee cap's M3x8 (thigh_shell.py cap_mount) is this hole's screw; its stack is unchanged"))
@@ -434,6 +514,42 @@ def build_right():
     a_pockets, a_bores, a_sleeves, a_screws, a_plan = ankle_case(iface, shin, SP.screw_spec("M2", "M", HEAD))
     pockets, bores, sleeves, screws = pockets + a_pockets, bores + a_bores, sleeves + a_sleeves, screws + a_screws
     plan["ankle_case"] = a_plan
+    # the r1 cheek screws' holes no screw uses: filled, and the ankle sweep cut again through the fill (module doc, stale)
+    ank = next(j for j in man["joints"] if j["name"] == "R_ankle_pitch")
+    ay, az = float(ank["origin_world_mm"][1]), float(ank["origin_world_mm"][2])
+    used = [(float(sp["opening"][1]), float(sp["opening"][2])) for sp in a_screws] + stale_yz    # the stale sleeves' bores have their plugs
+    sweep_r = [r for r, y, z, x0, x1 in x_cylinders(P) if abs(y - ay) < 0.05 and abs(z - az) < 0.05 and r > 8.0]
+    assert len(set(round(r, 3) for r in sweep_r)) == 1, f"ankle sweep faces about ({ay}, {az}): radii {sweep_r}"
+    stale_holes = stale_cheek_holes(P, (ay, az), used)
+    assert len(stale_holes) == STALE_HOLES, f"expected {STALE_HOLES} r1 cheek-screw holes, found {stale_holes}"
+    cheek_in = {k: float(v["cheek_in_x"]) for k, v in a_plan.items()}
+    for y, z, x0, x1, r in stale_holes:
+        add.append(C.cylinder((x0, y, z), (x1, y, z), r + 0.1))
+        # on to the cheek's inner face through the case pad, where the r1 bore stayed open (a 0.39 mm wall under it on the lateral
+        # pad, walls check 2026-12-15), clipped to the pad's material round the hole so nothing stands past its edges
+        xi = cheek_in["lateral" if x0 > 52.0 else "medial"]
+        a, b = (xi, x0) if xi < x0 else (x1, xi)
+        if b - a > 0.1:
+            bb = bbox(C.common(P, C.box((a, y - 3.0, z - 3.0), (b, y + 3.0, z + 3.0))))
+            add.append(C.common(C.cylinder((a, y, z), (b, y, z), STALE_SLEEVE_OD / 2 + 0.1), C.box((a, bb[1], bb[2]), (b, bb[4], bb[5]))))
+        # the sweep cut again over the plug's own x span, run out past the cheek's outer face only (inboard the case pad starts)
+        pockets.append(C.cylinder((x0 - (0.5 if x0 < 52.0 else 0.0), ay, az), (x1 + (0.5 if x1 > 52.0 else 0.0), ay, az), sweep_r[0]))
+    # the cheek windows (rounded triangles above the ankle case, corner r WINDOW_R): their top corner ran up to the case pocket's
+    # roof inside the cheek, and where the two met a fin of 0.1-0.4 mm stood on the window's top (two floating ceilings of 2.5 /
+    # 11.9 mm2 in the print direction +x, overhang check 2026-12-14). Each window's top is filled flat from its top corner's centre
+    # (a 5 mm bridge across the window, held by its sides); the pockets and slots are cut after
+    tops = {}
+    for r, y, z, x0, x1 in x_cylinders(P, (az + 10.0, az + 30.0)):
+        if abs(r - WINDOW_R) < 0.01:
+            k = x0 > 50.0
+            if k not in tops or z > tops[k][1]:
+                tops[k] = (y, z, x0, x1)
+    assert len(tops) == 2, f"expected one cheek window per cheek, found {tops}"
+    for y, z, x0, x1 in tops.values():
+        add.append(C.box((x0 - WINDOW_ROUND, y - 3.5, z), (x1 + WINDOW_ROUND, y + 3.5, z + WINDOW_R + 1.0)))
+    plan["cheek_window_tops_filled_from_z"] = {("lateral" if k else "medial"): round(v[1], 2) for k, v in tops.items()}
+    plan["ankle_case_stale_holes_filled"] = [dict(y=round(y, 2), z=round(z, 2), x=[round(x0, 2), round(x1, 2)], dia=round(2 * r, 2)) for y, z, x0, x1, r in stale_holes]
+    plan["ankle_sweep_r_mm"] = round(sweep_r[0], 3)
     plan["ankle_case_stale_sleeves_removed"] = [[round(float(v), 2) for v in (bbox(x)[:3] + bbox(x)[3:]) / 2] for x in stale]
     v0 = C.volume(P)
     P = C.fuse(P, *add)

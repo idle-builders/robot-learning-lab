@@ -2211,6 +2211,17 @@ def frame_front_lips(sh, sx, fronts):
     return sh, rep
 
 
+# The pressed sleeves are 64-gon tubes (design_kit.shell.sleeve_tube); a 48-gon bore of the sleeve's OD cut their corners into the
+# cover's mesh (0.069 mm3 per front sleeve, 0.034 at the cap: the checks' part / own-sleeve overlap). The bore is the 64-gon that
+# circumscribes the OD circle, so any 64-gon of that OD lies inside it whatever its phase (0.003 mm larger at the corners).
+BORE_SECTIONS = 64
+
+
+def press_bore_r(od):
+    """Corner radius of the BORE_SECTIONS-gon bore whose flats touch the sleeve's OD circle."""
+    return od / 2.0 / np.cos(np.pi / BORE_SECTIONS)
+
+
 def shin_front_cover(body):
     """The shin front cover from the leg master (leg_shell.shin_halves, owner 2026-12-05): the two M3x8 into the frame
     nuts stay where they are, each through a boss (FRONT_BOSS_R, from the frame face out to the skin) with a pressed shop
@@ -2234,7 +2245,7 @@ def shin_front_cover(body):
         ax, d = np.array([x, 0.0, z]), np.array([0.0, -1.0, 0.0])
         boss = kit.mf(trimesh.creation.cylinder(FRONT_BOSS_R, 60.0, sections=64, transform=_ty(x, FRONT_FACE_Y - 30.0, z))) ^ o
         cov = cov + boss
-        cov = cov - kit.mf(trimesh.creation.cylinder(ss["od"] / 2.0, abs(seat - FRONT_FACE_Y) + 0.02, sections=48, transform=_ty(x, (seat + FRONT_FACE_Y) / 2.0, z)))
+        cov = cov - kit.mf(trimesh.creation.cylinder(press_bore_r(ss["od"]), abs(seat - FRONT_FACE_Y) + 0.02, sections=BORE_SECTIONS, transform=_ty(x, (seat + FRONT_FACE_Y) / 2.0, z)))
         cov = cov - kit.mf(trimesh.creation.cylinder(hd["d"] / 2.0 + POST_CBORE_CLEAR, 60.0, sections=48, transform=_ty(x, seat - 30.0, z)))
         sleeves.append(K_tube(ax, d, -FRONT_FACE_Y, -seat, ss["od"], ss["id"]))
         moves[n] = seat - seat_old
@@ -2245,7 +2256,6 @@ def shin_front_cover(body):
 
 
 CAP_HOLE = "ST3025.idler-z.2"   # the cap's screw: the knee servo's idler screw at y 11, z 123 (the back half), outboard
-CAP_SLOT_W = 3.0                # the cap sleeve bore's opening to the split face (cap_mount)
 CAP_FACE_X = 79.95              # the shin frame's outboard sleeve end there (R_shin_combined_steel_sleeves): the new sleeve stands on it
 
 
@@ -2293,7 +2303,7 @@ def cap_mount(cov, body):
     boss = kit.mf(trimesh.creation.cylinder(FRONT_BOSS_R, 60.0, sections=64, transform=_tx(plate_x + 0.05 + 30.0, y, z))) ^ o
     boss = boss ^ kit.mf(trimesh.creation.box(bounds=[[0.0, SPLIT_Y[1], 0.0], [200.0, 100.0, 300.0]]))   # the back half only
     m = m + boss
-    m = m - kit.mf(trimesh.creation.cylinder(ss["od"] / 2.0, seat - CAP_FACE_X + 0.1, sections=48, transform=_tx((seat + CAP_FACE_X) / 2.0 - 0.05, y, z)))
+    m = m - kit.mf(trimesh.creation.cylinder(press_bore_r(ss["od"]), seat - CAP_FACE_X + 0.1, sections=BORE_SECTIONS, transform=_tx((seat + CAP_FACE_X) / 2.0 - 0.05, y, z)))
     m = m - kit.mf(trimesh.creation.cylinder(rr, 60.0, sections=48, transform=_tx(seat + 30.0, y, z)))
     # a 45 deg chamfer at the counterbore's mouth from 0.5 mm under the skin: the sloped skin left a feather edge at the rim
     cone = trimesh.creation.revolve(np.array([(0.0, 0.0), (rr, 0.0), (rr + 4.0, 4.0), (0.0, 4.0)]), sections=48)
@@ -2301,9 +2311,8 @@ def cap_mount(cov, body):
     if cone.volume < 0:
         cone.invert()
     m = m - kit.mf(cone)
-    # the idler hole sits 2.7 mm behind the split: the bore opens to the split face through a slot (CAP_SLOT_W wide) instead of a
-    # wall under one line; the sleeve stays held round about 280 deg and the walls beside the slot keep about 1 mm
-    m = m - kit.mf(trimesh.creation.box(bounds=[[plate_x, SPLIT_Y[1] - 1.0, z - CAP_SLOT_W / 2.0], [seat, y, z + CAP_SLOT_W / 2.0]]))
+    # The owner approved closing the 3.0 mm slot to the split face on 2026-12-15 (T-2hd9j3). Printed on the split rim (up +y,
+    # bed land y 8.34), the closed bore leaves a 0.41 mm floor, just over two 0.2 mm layers.
     # beside the counterbore the split edge would keep a sliver under two lines: the edge steps back 0.9 mm along the head
     m = m - kit.mf(trimesh.creation.box(bounds=[[seat - 0.01, SPLIT_Y[1] - 1.0, z - rr - 1.5], [skin_x + 5.0, SPLIT_Y[1] + 0.9, z + rr + 1.5]]))
     sleeve = K_tube(np.array([0.0, y, z]), np.array([1.0, 0.0, 0.0]), CAP_FACE_X, seat, ss["od"], ss["id"])

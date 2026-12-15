@@ -127,16 +127,23 @@ FIT_STEP_MM, FIT_RMS_MM, FIT_MIN_RAYS = 0.2, 0.05, 12     # mesh bores: station 
 def _fit_station(m, o, a, u, w, r_max):
     """Circle fitted to where 24 rays from o (on axis a) outward first enter material (within r_max): (centre, r, rms, rays kept)
     or None. Rays that start in material, miss, or sit more than 0.1 mm off the circle (a teardrop tip, a slot) are dropped and the
-    circle refitted, so a partial bore keeps the arc it has."""
+    circle refitted, so a partial bore keeps the arc it has. o lies on the hardware's axis, so the first fit takes the rays within
+    0.25 mm of their median length (the bore wall) and the rays that run into a slot start out dropped; the count of rays is
+    judged once, on the converged fit. (Was: the first fit on every ray, and a stop as soon as fewer than FIT_MIN_RAYS sat within
+    0.1 mm of it: the shin back cover's cap bore, 19 of 24 rays at r 2.2498 and 2 rays 0.75 mm out in its slot to the split face,
+    kept 10 rays on the first fit and read as no bore, 2026-12-14.)"""
     ang = np.radians(np.arange(0, 360, 15))
     dirs = np.array([math.cos(t) * u + math.sin(t) * w for t in ang])
     loc, ir, it = m.ray.intersects_location(np.repeat(o[None], 24, 0), dirs, multiple_hits=False)
     ok = (np.einsum("ij,ij->i", m.face_normals[it], dirs[ir]) < 0) & (np.linalg.norm(loc - o, axis=1) <= r_max)
     q = loc[ok] - o
     xy = np.c_[q @ u, q @ w]
-    keep = np.ones(len(xy), bool)
-    for _ in range(3):
-        if keep.sum() < FIT_MIN_RAYS:
+    if len(xy) < FIT_MIN_RAYS:
+        return None
+    dist = np.linalg.norm(xy, axis=1)
+    keep = np.abs(dist - np.median(dist)) < 0.25
+    for _ in range(4):
+        if keep.sum() < 3:
             return None
         A = np.c_[2 * xy[keep], np.ones(keep.sum())]
         sol = np.linalg.lstsq(A, (xy[keep] ** 2).sum(1), rcond=None)[0]
