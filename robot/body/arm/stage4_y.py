@@ -79,12 +79,14 @@ WRIST_NUT_TOP = 0.1                     # nut top below the floor face
 # sleeve length, sleeve od, y of the screw head's bearing face on the cover). The nut seats on the sleeve's inner end.
 COVER_X = 138.0
 COVER = [("front_178", 145.76, -18.15, 1.5, 4.5, -22.15), ("front_187", 154.76, -22.25, 4.0, 4.0, -25.25),
-         ("back_178", 145.76, 11.65, 1.5, 4.5, 16.15), ("back_187", 154.76, 15.65, 1.0, 4.0, 19.65)]
+         ("back_178", 145.76, 11.65, 1.5, 4.5, 15.65), ("back_187", 154.76, 15.65, 1.0, 4.0, 19.65)]
 # (the 187 sleeves were 5.0 / 5.0 in the column: with the hand servo's case in the block's well, the front one is 4.0 (M3x10, tip
 # 0.64 off the case) and the back one 1.0 (M3x8, nut 2.1 and tip 1.5 off the case))
 # head faces set so the forearm cover's own sleeve (pad seat face .. head face, arm_shell.py) is a shop M3 4.5 x 3.1 length:
 # front 4.0 / 3.0, back 4.5 / 4.0 (were 4.094 / 3.277 / 4.592 / 3.876 tube cuts at -22.244 / -25.527 / 16.242 / 19.526); the
-# front 187 head goes in (it stood 0.07 under the skin), the back 187 out 0.12 (1.1 under the skin)
+# front 187 head goes in (it stood 0.07 under the skin), the back 187 out 0.12 (1.1 under the skin). Hardware set (T-nbjes7): the
+# cover tubes are 4.5 x 3.1 x 2 / 3 / 4 / 6 / 8 only, so the back 178 head goes 0.5 further in (16.15 -> 15.65, its cover tube 4.5 -> 4,
+# the M3x10 tip 2.1 past the nut, 0.9 short of the nut pocket's end)
 # (178: the 1.5 sleeve, the flange between seat face and nut pocket 1.5 >= 2 lines; with the 1.0 sleeve it was 1.0)
 # the cover's own bosses (measured on R_fore_*_hard_cover): two 9 x 9 blocks per side, x 133.5..142.5, the 178 face
 # z 141.26..150.26, the 187 face z 150.26..159.26; between them the cover steps (an up face at z 150.26 from the 178 face out

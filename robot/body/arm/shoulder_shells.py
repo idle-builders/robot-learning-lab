@@ -24,9 +24,9 @@ volume, and the openings are simple shapes about the joint axes:
                                (with the wall under it) to the dish where it lay outboard of it; the dish ends at R_end,
                                the opening, just around the pitch horn's coupling. Fitted for RUN_CLEAR to the whole arm.
   cover mount                  two pads on the green U at the cover's screw wells (positions as today's cover): a boss with
-                               a pressed 304 sleeve (4.5 x 3.2, the M3 sleeve of the U) and a captive ISO 4032 M3 nut in a
+                               a pressed 304 set tube (4.5 x 3.1 x 2, the M3 tube of the U) and a captive ISO 4032 M3 nut in a
                                slot (front open to +z, rear to +x); ISO 7380-1 M3 button head from outside through the
-                               cover's well (front M3x8, rear M3x6). The wells are rebuilt analytically in the new cover.
+                               cover's well (M3x8 both). The wells are rebuilt analytically in the new cover.
 
 Runs after `shoulder_clevis.py manifest`: reads the selected body it wrote (assembly-parts-shoulder-u.json, never written
 here), takes the shell meshes from the roll-flip source manifest and the green U from the build output (cad-manifest.json),
@@ -924,9 +924,16 @@ def fit_all():
 #   back of the cover is held by the yaw case and the hood, not by the green U)
 NUT = dict(s=5.5, m=2.4, clear=0.15, depth_clear=0.2)    # ISO 4032 M3; pocket: flats along the slot walls
 NUT_HW = NUT["s"] / 2 + NUT["clear"]
+#   cover_sleeve: the cover pad's own pressed sleeve, boss face to the head seat (arm_shell builds the cover; the seat here follows
+#   it, so the green U's tip bore is cut for the screw where it sits)
+#   hardware set (T-nbjes7): every sleeve a set tube 4.5 x 3.1 x 2 / 3: front green U 2.5 -> 2 (the nut 0.5 nearer the pad, its
+#   pocket with it: 1.85 mm of wall to the -y arm's inner face), cover 2 as before; rear green U 1.5 -> 2 (the nut 0.5 deeper) and
+#   cover 1.5 -> 3 (the head 1.5 further out in its well), stack 7.45: the M3x6 -> M3x8 ends 0.6 past the nut and 0.1 short of the
+#   pocket's far face (0.5 deeper than before), as the M3x6 did; a 2 mm cover tube put that tip 1.6 past the nut and its bore 0.08 mm
+#   from the yaw clamp's driver channel
 MOUNTS = {
-    "front": dict(axis=(116.5, 336.5), head=-1, sleeve=2.5, screw=8, back=-16.9, inset=1.5),
-    "rear": dict(axis=(130.5, 329.8), head=+1, sleeve=1.5, screw=6, back=25.3, pocket_extra=0.7,
+    "front": dict(axis=(116.5, 336.5), head=-1, sleeve=2.0, cover_sleeve=2.0, screw=8, back=-16.9, inset=1.5),
+    "rear": dict(axis=(130.5, 329.8), head=+1, sleeve=2.0, cover_sleeve=3.0, screw=8, back=25.3, pocket_extra=0.7,
                  slot=(0.258819, 0.965926)),
 }
 BOSS_R = 4.5                  # boss radius = the well's flat pad (r 4.75) less 0.25
@@ -962,11 +969,13 @@ def mount_design(cover):
         pad, seat, spread = pad_faces(cover, x, z, h)
         pad, seat = pad - h * m.get("inset", 0.0), seat - h * m.get("inset", 0.0)
         face = pad - h * PAD_GAP
+        seat_src, seat = seat, (face + h * m["cover_sleeve"] if "cover_sleeve" in m else seat)
         s_end = face - h * m["sleeve"]                       # sleeve end = nut seat
         n_far = s_end - h * (NUT["m"] + m.get("pocket_extra", NUT["depth_clear"]))  # pocket far face
         nut_far = s_end - h * NUT["m"]
         tip = seat - h * m["screw"]
-        out[k] = dict(axis_xz=[x, z], head_side=h, pad_face_y=round(pad, 3), seat_y=round(seat, 3), cover_pad_mm=round(abs(seat - pad), 3),
+        out[k] = dict(axis_xz=[x, z], head_side=h, pad_face_y=round(pad, 3), seat_y=round(seat, 3), seat_y_source=round(seat_src, 3),
+                      cover_pad_mm=round(abs(seat - pad), 3),
                       boss_face_y=round(face, 3), boss_back_y=round(m["back"] - h * m.get("inset", 0.0), 3), boss_r=BOSS_R, sleeve_y=[round(face, 3), round(s_end, 3)],
                       sleeve_len=m["sleeve"], nut_y=[round(s_end, 3), round(nut_far, 3)], pocket_y=[round(s_end, 3), round(n_far, 3)],
                       screw=f"{HEAD} M3x{m['screw']}", screw_tip_y=round(tip, 3),

@@ -255,7 +255,10 @@ def _cyl_yaw(r, s0, s1, sections=240):
     return _mf(trimesh.creation.cylinder(radius=r, segment=[yaw_point(s0), yaw_point(s1)], sections=sections))
 
 
-LOWER_TAB = 1.5     # lower-cover tab under each elbow-case screw head (on the washer): the screw's stack grows by this
+LOWER_TAB = 1.99    # lower-cover tab under each elbow-case screw head (on the washer): the screw's stack grows by this; the set
+#                     tube 3.5 x 2.1 x 2 through it (hardware set, T-nbjes7; was 1.5 with the shop 1.5 tube), modelled 0.01 short
+#                     (as SC.HORN_ARM_T) so the M2x10 reads its 3.0 mm reference past the point, not 2.998 (was 3.5); its tip 1.3 mm
+#                     short of the hole bottom (an M2x12 would pass it by 0.7)
 LOWER_SCREW = dict(src="upper__{S}_elbow_case_PA2x7_{k}", name="upper__{S}_elbow_case_M2x10_{k}", thread="M2", length_mm=10.0,
                    head_dia_mm=3.8, head_height_mm=1.3, point_mm=0.0, standard="ISO 7380-1")   # data/hardware.json ISO 7380-1 M2
 # the elbow-case screw with the tab in its stack: today's PA2x7 engages 1.8 mm of the STS3250 case hole's reference 3.0
@@ -274,10 +277,12 @@ LOWER_PAD = dict(pad_r=5.4, tool_r=4.15)
 SLEEVE_M3 = (4.5, 3.1)    # 304 sleeve under the forearm cover M3 heads: shop 4.5 x 3.1 (shop_sleeves.json; lengths set by stage4_y.py COVER head faces)
 # the upper-arm hard covers' well sleeves: shop M3 sleeves 4.5 x 3.1 (shop_sleeves.json, lengths 1..10 step 0.5) at the shop length
 # nearest the source cover's pad (front 2.1 -> 2.0, rear 1.48 -> 1.5); only the seat inside the well moves (hard_design), the
-# screws follow it (same M3x8 / M3x6 into the same nuts)
+# screws follow it (into the same nuts)
+# hardware set (T-nbjes7): set tubes front 2 (as before), rear 3 (was 1.5): the rear seat 1.5 further out in its well, the rear
+# screw an M3x8 (shoulder_shells.MOUNTS cover_sleeve, where the green U's sleeves and nut pockets are set too)
 SLEEVE_M3_HARD = (4.5, 3.1)
 SLEEVE_M3_SHOP = "https://www.ebay.de/itm/358802411763"
-HARD_SLEEVE_L = {"front": 2.0, "rear": 1.5}
+HARD_SLEEVE_L = {k: m["cover_sleeve"] for k, m in SS.MOUNTS.items()}
 
 
 def hard_design():
@@ -288,7 +293,7 @@ def hard_design():
         d = design[k]; h = d["head_side"]
         seat = d["boss_face_y"] + h * L
         tip = seat - h * SS.MOUNTS[k]["screw"]
-        d.update(seat_y_source=d["seat_y"], seat_y=round(seat, 3), cover_pad_mm=round(L, 3), screw_tip_y=round(tip, 3),
+        d.update(seat_y=round(seat, 3), cover_pad_mm=round(L, 3), screw_tip_y=round(tip, 3),
                  thread_past_nut_mm=round((d["nut_y"][1] - tip) * h, 3),
                  nut_engaged_mm=round(min(SS.NUT["m"], (d["nut_y"][0] - tip) * h - 0.5), 3),
                  stack_head_to_nut_mm=round(abs(seat - d["nut_y"][1]), 3))
@@ -543,7 +548,7 @@ def apply():
                               f"(through washer, the {LOWER_TAB:g} mm cover tab and its sleeve)",
                      arm_shell=dict(me, replaces=old["name"], note=f"{LOWER_TAB} mm cover tab with a pressed sleeve under the head"))
             rows.append(r)
-    # the green U cover-mount screws (shoulder_shells rows): the same M3x8 / M3x6, head on the shop-sleeve seat (hard_design)
+    # the green U cover-mount screws (shoulder_shells rows): M3x8 both, head on the set tube's seat (hard_design)
     sys.path.insert(0, str(ROOT / "robot/body/fastening"))
     import screw_plan as SP
     for k, d in hard_design().items():
@@ -558,7 +563,7 @@ def apply():
                      screw_plan=dict(old["screw_plan"], stack_mm=round(pl["stack_mm"], 3), nut_engaged_mm=d["nut_engaged_mm"],
                                      thread_past_nut_mm=d["thread_past_nut_mm"]),
                      arm_shell=dict(me, note=f"head seat moved {d['seat_y'] - d['seat_y_source']:+.3f} mm along y (R) onto the "
-                                             f"{HARD_SLEEVE_L[k]:g} mm shop sleeve"))
+                                             f"{HARD_SLEEVE_L[k]:g} mm set tube"))
             rows.append(r)
     # sleeve sets
     for n, link in SLEEVE_LINK.items():

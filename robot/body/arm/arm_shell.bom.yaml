@@ -203,18 +203,17 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:3.5x2.1x1.5
-    name: 304 steel compression sleeve 3.5 x 2.1 x 1.5 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x2
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 1.5
+      length_mm: 2
     supplier: eBay.de (listing 356750362408)
-    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json)
     part_number: unknown
   notes: Under the two elbow-case M2x10 heads, pressed into the lower cover's tabs from the head seat to the washer; each tab is a flat r 5.4 pad on the washer (the press counter face) with an r 4.15 head recess for the press tool's 8 mm tip (arm_shell.py LOWER_PAD, build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Shoulder
@@ -226,18 +225,17 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:4.5x3.1x2.0
-    name: 304 steel compression sleeve 4.5 x 3.1 x 2.0 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2.0
+      length_mm: 2
     supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json)
     part_number: unknown
   notes: Under the M3x8 head of the upper-arm hard cover's front half, pressed through its well pad from the head seat to the pad face on the green U boss (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries one; T-rvhrzk 2026-11-28).
   section: Shoulder
@@ -249,20 +247,19 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:4.5x3.1x1.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 1.5
+      length_mm: 3
     supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json)
     part_number: unknown
-  notes: Under the M3x6 head of the upper-arm hard cover's back half, pressed through its well pad from the head seat to the pad face on the green U boss (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries one; T-rvhrzk 2026-11-28).
+  notes: Under the M3x8 head of the upper-arm hard cover's back half, pressed through its well pad from the head seat to the pad face on the green U boss (arm_shell.py build; the set tube 3, was 1.5, so the seat sits 1.5 further out in the well and the M3x8 ends 0.6 past its nut; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries one; T-rvhrzk 2026-11-28).
   section: Shoulder
 - match: L_upper_arm_front_hard_cover_steel_sleeves
   kind: hardware
@@ -272,18 +269,17 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:4.5x3.1x2.0
-    name: 304 steel compression sleeve 4.5 x 3.1 x 2.0 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2.0
+      length_mm: 2
     supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json)
     part_number: unknown
   notes: Under the M3x8 head of the upper-arm hard cover's front half, pressed through its well pad from the head seat to the pad face on the green U boss (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries one; T-rvhrzk 2026-11-28).
   section: Shoulder
@@ -295,20 +291,19 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:4.5x3.1x1.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 1.5
+      length_mm: 3
     supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json)
     part_number: unknown
-  notes: Under the M3x6 head of the upper-arm hard cover's back half, pressed through its well pad from the head seat to the pad face on the green U boss (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries one; T-rvhrzk 2026-11-28).
+  notes: Under the M3x8 head of the upper-arm hard cover's back half, pressed through its well pad from the head seat to the pad face on the green U boss (arm_shell.py build; the set tube 3, was 1.5, so the seat sits 1.5 further out in the well and the M3x8 ends 0.6 past its nut; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries one; T-rvhrzk 2026-11-28).
   section: Shoulder
 - match: R_fore_front_hard_cover_steel_sleeves
   kind: hardware
@@ -318,31 +313,29 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:4.5x3.1x3.0
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3.0 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 3.0
+      length_mm: 3
     supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json)
     part_number: unknown
-  - line: sleeve:4.5x3.1x4.0
-    name: 304 steel compression sleeve 4.5 x 3.1 x 4.0 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 4.0
+      length_mm: 4
     supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json)
     part_number: unknown
   notes: Under the M3x10 and M3x12 heads of the forearm front cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Elbow
@@ -354,31 +347,17 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:4.5x3.1x4.0
-    name: 304 steel compression sleeve 4.5 x 3.1 x 4.0 mm (outer x inner x length)
-    quantity: 1
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
+    quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 4.0
+      length_mm: 4
     supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
-    part_number: unknown
-  - line: sleeve:4.5x3.1x4.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 4.5 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 4.5
-    supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json)
     part_number: unknown
   notes: Under the M3x10 and M3x12 heads of the forearm back cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Elbow
@@ -390,18 +369,17 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:3.5x2.1x1.5
-    name: 304 steel compression sleeve 3.5 x 2.1 x 1.5 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x2
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 1.5
+      length_mm: 2
     supplier: eBay.de (listing 356750362408)
-    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json)
     part_number: unknown
   notes: Under the two elbow-case M2x10 heads, pressed into the lower cover's tabs from the head seat to the washer; each tab is a flat r 5.4 pad on the washer (the press counter face) with an r 4.15 head recess for the press tool's 8 mm tip (arm_shell.py LOWER_PAD, build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Shoulder
@@ -413,31 +391,29 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:4.5x3.1x3.0
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3.0 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 3.0
+      length_mm: 3
     supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json)
     part_number: unknown
-  - line: sleeve:4.5x3.1x4.0
-    name: 304 steel compression sleeve 4.5 x 3.1 x 4.0 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 4.0
+      length_mm: 4
     supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json)
     part_number: unknown
   notes: Under the M3x10 and M3x12 heads of the forearm front cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Elbow
@@ -449,31 +425,17 @@ parts:
   quantity: 1
   generator: arm-shell
   contains:
-  - line: sleeve:4.5x3.1x4.0
-    name: 304 steel compression sleeve 4.5 x 3.1 x 4.0 mm (outer x inner x length)
-    quantity: 1
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
+    quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 4.0
+      length_mm: 4
     supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
-    part_number: unknown
-  - line: sleeve:4.5x3.1x4.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 4.5 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 4.5
-    supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json)
     part_number: unknown
   notes: Under the M3x10 and M3x12 heads of the forearm back cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Elbow
@@ -483,8 +445,8 @@ parts:
   - upper__R_elbow_case_M2x10_2
   - upper__R_elbow_case_M2x10_4
   kind: hardware
-  line: hw:M2-x-10-button-head-3.8
-  name: M2 x 10 hex-socket button-head machine screw (3.8 mm head)
+  line: hw:M2-x-10-ISO-7380-1
+  name: M2 x 10 ISO 7380-1
   make_buy: buy
   quantity: 4
   generator: arm-shell
@@ -492,18 +454,17 @@ parts:
     kind: screw
     thread: M2
     family: M
-    length_mm: 10.0
     standard: ISO 7380-1
-    head_dia_mm: 3.8
-    head_height_mm: 1.3
-    label: M2 x 10 ISO 7380-1
-  supplier: Aspen Fasteners
-  part_number: ME125-204X10
+    length_mm: 10
+  supplier: unknown
+  part_number: M2 x 10 ISO 7380-1
   material: A2 stainless steel
-  notes: 'Elbow-case screws (were PA2x7, claimed in ape-proportions/build.bom.yaml): the lower cover''s 1.5 mm tab and its sleeve sit between
-    washer and head, so the stack grows by 1.5 mm. Machine screws (2026-12-06, were PA2x10 thread-forming): the STS3250 case holes are
-    tapped M2, as for the stage 3 medial and the roll / yaw case screws. The M2 head is vendor-dimensioned; ISO 7380-1 covers M3 to M16.
-    Drawing: https://www.aspenfasteners.com/content/2D_PDF/product64/ME125-204X10.PDF'
+  notes: 'Elbow-case screws (were PA2x7, claimed in ape-proportions/build.bom.yaml): the lower cover''s 2 mm tab and its set tube
+    (3.5 x 2.1 x 2, hardware set; was 1.5) sit between washer and head, so the stack grows by 2 mm and the M2x10 engages 2.8 mm of the
+    case hole, its tip 1.3 mm short of the hole bottom. Machine screws (2026-12-06, were PA2x10 thread-forming): the STS3250 case holes are
+    tapped M2, as for the stage 3 medial and the roll / yaw case screws. The M2 head is the hardware set M2 ISO 7380-1 button head
+    (ISO 7380-1 covers M3 to M16; dk 3.8 / k 1.3 from the vendor, Aspen Fasteners ME125 series, robot/body/checks/data/hardware.json);
+    bought, not supplied with the servo.'
   section: Shoulder
 config:
   SKIN_TILT_AXIS:
@@ -567,7 +528,7 @@ assembly:
       covers'' split plane).'
   - id: right_arm:s036
     subassembly: right_arm
-    screw: R_upper_arm_shell_rear_M3x6
+    screw: R_upper_arm_shell_rear_M3x8
     with:
     - R_upper_arm_shell_rear_M3_nut
     direction: screw axis
@@ -615,7 +576,7 @@ assembly:
       covers'' split plane).'
   - id: left_arm:s036
     subassembly: left_arm
-    screw: L_upper_arm_shell_rear_M3x6
+    screw: L_upper_arm_shell_rear_M3x8
     with:
     - L_upper_arm_shell_rear_M3_nut
     direction: screw axis
