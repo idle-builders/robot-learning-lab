@@ -72,7 +72,9 @@ PRECHARGE_STACK_Y = (-33.68, -28.68)                     # 5.0 (PCB rear .. rear
 COLUMNS = ((-21.0, 300.0), (-21.0, 322.0), (56.0, 300.0), (56.0, 336.0))   # outside the supervisor board (x -15.5 .. 52.5); the upper
                                                          # left one 3.45 under the top-left joint boss (x -20, z 335.45; at z 336 it buried
                                                          # the joint's bore and screw head)
-FRAME_DRIVER_R = 2.5                                     # driver holes in the frame on the top joints' axes (the frame stood across them)
+FRAME_DRIVER_R = 3.1                                     # holes in the frame on the top joints' axes (the frame stood across them): the
+                                                         # M3 button head (5.7) passes with the driver; 1.65 to the frame's top (2.5
+                                                         # passed the M2 heads only, Codex review of T-j4yf5h)
 BED_CHAMFER = 0.5                                        # round at the sleeve bores' mouths on the bed face (elephant foot)
 COLUMN_R = 3.0
 JOINT_BOSS_Y = (SC.STAGE3_SEAT_Y - JOINT_CLAMP, SC.STAGE3_SEAT_Y)  # seat on the chassis' front faces, flush with the plate's back

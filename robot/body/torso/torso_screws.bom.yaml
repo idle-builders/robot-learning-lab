@@ -250,7 +250,8 @@ parts:
     notes: 'The 14 stage joint inserts (owner 2026-12-14, T-j4yf5h: spine_chassis.JOINT_INSERT; 4 for the cradle and 6 for the rear carrier in the
       back face, 4 for the front carrier in the rail fronts and top blocks; a 3.3 x 1.0 tip bore behind each; were threaded M2 steel sleeves with no
       supplier) and the 4 neck anchor inserts in the chassis pad behind the yaw ST3215 (T-v7bxz9: 2 for the neck pitch mount, 2 for the neck yaw mount;
-      T-jxshhv: 2 for the XM335 root cradle before; robot/body/neck-head/neck_anchor.json; the same part as the head root joint''s inserts). Pressed into the bare chassis from the pad''s rear face, flush with it; a 3.4 mm tip bore runs 2.0 mm on behind each.
+      T-jxshhv: 2 for the XM335 root cradle before; robot/body/neck-head/neck_anchor.json; the same part as the head root joint''s inserts).
+      The neck inserts enter from the pad''s rear face, with a 3.4 x 2.0 mm tip bore behind each. All 18 sit flush with their entry faces.
       ASSUMPTION as for the head root inserts: no supplier data in the repo; 4.0 mm hole from the common makers'' tables, knurl OD 4.6 entered;
       the STEP models each insert as a tube of the 4.0 mm hole with the M3 minor diameter as bore.'
   notes: 'Shop sizes (robot/body/checks/data/shop_sleeves.json, M-stwfam) since the chassis was rebuilt (spine_chassis.py, T-j4yf5h; the 3.3 x 2.1 M2 sleeves of the legacy chassis are no shop size). The 14 stage joint and 4 neck anchor heat-set inserts are in this part.'
@@ -280,7 +281,7 @@ parts:
       +y 131 mm2, 8046 mm2, 8 floating ceilings; +z 75 mm2 standing on its edge, centre of mass outside the contact; -z no bed contact. Flat
       back: 5201 mm2 of bed (the STEP''s plane at y -13.55).'
   fem:
-    _doc: 'Front power carrier (stage 3, rebuilt T-j4yf5h). Supports: its 4 joint sleeves on the chassis (M2 into the threaded sleeves of
+    _doc: 'Front power carrier (stage 3, rebuilt T-j4yf5h). Supports: its 4 joint sleeves on the chassis (M3 into the heat-set inserts of
       the yaw rails and the top blocks, x +-20); load: the sleeve stacks of the power supervisor (4) and the precharge board (2). Magnitudes
       are assumptions (no board mass is recorded; both boards weigh tens of grams, so their inertia is small): plugging and unplugging the
       battery and power connectors on the boards, 30 N along y both ways, 20 N sideways (x), and the boards plus wiring as 0.1 kg at 6 g
@@ -392,8 +393,9 @@ parts:
       100 deg and 434 mm2 of 0.5 mm high ceilings (torso-r10b). Four directions before the spot faces (labels updir-rear-*): -y bed 2676
       mm2 in 1 island, 0 mm2 beyond 70 deg; +y 2714 mm2, 0 mm2; +z 119 mm2 in 3 islands, 12 corners; -z 122 mm2, 4 corners.'
   fem:
-    _doc: 'Rear IMU / ADC carrier (stage 4, rebuilt T-j4yf5h). Supports: its 6 joint sleeves on the chassis'' back face (M2 into threaded
-      sleeves); load: the IMU and ADC boards lying on its back face (contact), screwed with PA2 into its pilots. Magnitudes are assumptions
+    _doc: 'Rear IMU / ADC carrier (stage 4, rebuilt T-j4yf5h). Supports: its 6 joint sleeves on the chassis'' back face (M3 into heat-set
+      inserts); load: the IMU and ADC boards lying on its back face (contact). M2 screws hold the IMU in threaded sleeves; PA2 screws
+      hold the ADC in printed pilots. Magnitudes are assumptions
       (the boards weigh a few grams): plugging and unplugging their JST connectors, 15 N along y both ways, 10 N sideways (x), and boards
       plus wiring as 0.05 kg at 6 g down (a fall).'
     mesh_h_mm: 1.2
@@ -605,9 +607,11 @@ assembly:
       exclude_roles:
       - body_shell
     doc: 'Torso core: the stage-1 chassis with the hip yaw, shoulder pitch and neck yaw servos, battery cells with insulators and fins, power
-      and compute electronics and their carriers (everything on the torso link but the body shells). Before anything goes on, the 4 brass
-      M3 x 4 heat-set inserts of the neck anchor (robot/body/neck-head/neck_anchor.json) are pressed into the chassis pad from its rear face (+y, the cradle''s seat; nothing behind
-      it on the bare chassis), flush; trim any melt ridge on that face (T-jxshhv).'
+      and compute electronics and their carriers (everything on the torso link but the body shells). Heat-set all 18 brass M3 x 4 inserts
+      into the bare chassis before fitting parts to it. Fit 4 from the front (-y) at the rail fronts and top blocks, and 10 from the back (+y)
+      across the cradle and rear-carrier seats. Fit the 4 neck anchor inserts from the rear of the neck pad (+y; robot/body/neck-head/neck_anchor.json).
+      Set each insert flush with its entry face and trim any melt ridge on the seats before mounting. The front carrier''s two upper joint
+      screws go in through the 6.2 mm holes in its frame (5.7 mm head).'
     base:
     - combined__stage1_center_torso_spine_chassis
     - combined__stage1_center_torso_spine_chassis_steel_sleeves
@@ -774,6 +778,7 @@ assembly:
     after:
     - torso:stage3-joint-1
     status: seeded
+    notes: 'Upper front joint: the screw and the driver go in through the 6.2 mm hole in the frame (5.7 mm head).'
     derived: 1 screw(s) whose joined parts are all placed after combined__stage3_front_power_electronics_carrier; driver path vs placed parts
   - id: torso:stage3-joint-3
     screw: torso_iface_stage3_3_M3x8
@@ -782,6 +787,7 @@ assembly:
     after:
     - torso:stage3-joint-2
     status: seeded
+    notes: 'Upper front joint: through the frame''s 6.2 mm hole, as torso:stage3-joint-2.'
     derived: 1 screw(s) whose joined parts are all placed after combined__stage3_front_power_electronics_carrier; driver path vs placed parts
   - id: torso:yaw-case-deck-L
     screw:

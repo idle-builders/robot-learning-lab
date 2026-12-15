@@ -248,9 +248,9 @@ What the change needed, measured over four full rebuilds (reports `torso-r10`, `
   (`SPOT_RIM_R`; the slot's straight floor edges, 2 x 10 mm at 90 deg, lie outside the anvil's land and read free, r10c); the joint bores'
   mouths on the seat face, the new bed, rounded 0.5 (`BED_CHAMFER`: elephant foot, 6 runs x 14.1 mm, r10c). 12766 mm3 (was 12045).
 
-Bad-event counts, torso 127 (r10) -> 127 -> 117 -> 108 (r10d; r9 109), waist 10 throughout. Core parts (chassis, both carriers, cradle)
-in r10d: every row of the round 9 table and nothing else, except that the chassis now has 0 sharp bed corners (r10b's 4 at 95 deg at
-x +-41.2 .. 43.6, z 388.9 gone with the rebuild). By check, r10 -> r10d: screws 18 -> 8 (the yaw tooling's only), holes' boss walls
+Bad-event counts, torso 127 (r10) -> 127 -> 117 -> 108 (r10d; r9 109), waist 10 throughout. The chassis has 0 sharp bed corners in r10d
+(r10b's 4 at 95 deg at x +-41.2 .. 43.6, z 388.9 gone with the rebuild). By check, r10 -> r10d: screw engagement shortfalls
+18 -> 8 (all on the yaw case), holes' boss walls
 6 -> 0, press entry flats 2 -> 0, gaps 1 -> 0 real (below), z steps 0, free sharp edges 1 (Neck's), elephant foot 0.
 
 Read as checked and left:
@@ -266,5 +266,17 @@ Read as checked and left:
   overlap is 0 and the torso run reads 0.
 
 FEM: chassis (r10c) p99 von Mises 13.7 MPa at the combined stall, 6.9 at the 6 g landing, 0 findings (as r9); front carrier 4.41 MPa,
-cradle 2.94 MPa (r10c), rear carrier 0.068 MPa (r10d), 0 findings. Assembly (r10d): the same 2 + 1 + 2 as round 9 (the supervisor
-board's path, the neck pitch servo case, the shoulder PA2 drivers).
+cradle 2.94 MPa (r10c), rear carrier 0.068 MPa (r10d), 0 findings. Assembly (r10d): the supervisor board still hits the chassis on the
+straight path down (-z), first contact 105.09 mm out and peak overlap 147.655 mm3. The neck pitch case still touches the chassis
+(29.47 mm3), and both shoulder PA2 driver paths first touch at 78.8 mm.
+
+Fit, exact B-rep over the 30 key poses (`torso-fit-r10e`, 1405 s): 0 overlaps on the chassis, both carriers and the cradle. What it
+lists is elsewhere: each yaw servo case against its own upper horn, 4.445 mm3 in all 30 poses (bought reference parts); the pelvis
+cores against their sleeves and the chest relief, 0.03 .. 0.18 mm3 on meshes; the shoulder STS3250 case on its idler, face contact
+0.006 mm3; the supervisor board against the chassis ran out of its 120 s budget (the board's path, above).
+
+Front carrier, upper joints (Codex review): the frame's holes on their axes were 5.0 (`FRAME_DRIVER_R` 2.5, sized for the M2 heads)
+and would not pass the M3 button head (5.7); now 6.2, 1.65 to the frame's top (r10e: every count as r10d, front carrier FEM
+4.42 MPa, 0 findings). Their sleeves' counter faces are 90 % flat; the 10 mm
+anvil's 15 mm reach overlaps the frame by 170 mm3 each, the face has 11.65 mm free in front (the check's spacer reads it as supported,
+0 bad events): a short counter tool or spacer there, not yet tried by hand.

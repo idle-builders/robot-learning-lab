@@ -1732,7 +1732,7 @@ assembly:
     notes: 'designer 2026-12-13 (T-j4yf5h): after the hip yaw cases and their rail screws, which are driven from below through the space the
       floor then closes (4.06 mm under their heads)'
     derived: 'graph order, fastened distance 1 from what is present (via combined__stage1_center_torso_spine_chassis); direction: mean screw direction
-      of 4 screw(s) joining it to placed parts (torso_iface_stage2_2_M3x8, torso_iface_stage2_3_M3x8, torso_iface_stage2_4_M3x8, torso_iface_stage2_5_M3x8),
+      of 4 screw(s) joining it to placed parts (torso_iface_stage2_0_M3x8, torso_iface_stage2_1_M3x8, torso_iface_stage2_2_M3x8, torso_iface_stage2_3_M3x8),
       head to tip when the part carries the head, else reversed; direction searched (six axes vs the seeded [0.0, 1.0, -0.0]): path contact 48.5
       -> 0.0 mm out, seat released True -> True, max overlap 858.4 -> 0.0 mm3; moved before Honeycomb_Fin_09_Lower_Pelvis_R (it touched Honeycomb_Fin_09_Lower_Pelvis_R
       15.5 mm out, 89.368 mm3)'
