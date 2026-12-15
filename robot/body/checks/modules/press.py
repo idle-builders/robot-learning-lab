@@ -104,11 +104,11 @@ def check_press(body, changed, exact=False, skipped=None, rel=None):
             return M.Manifold.cylinder(L, r, r, 96).transform(np.c_[Rm, np.asarray(p0, float)])
 
         def orient(e_in, e_out, d, r_out):
-            tip = (pm ^ cyl(e_in - 0.05 * d, -d, PC.TIP_D / 2, PC.TIP_L)).volume()
             bod = (pm ^ cyl(e_in - (0.05 + PC.TIP_L) * d, -d, PC.BODY_D / 2, PC.TOOL_L - PC.TIP_L)).volume()
+            tip_d, tip = PC.pick_tip(2 * r_out, lambda t: (pm ^ cyl(e_in - 0.05 * d, -d, t / 2, PC.TIP_L)).volume(), bod)
             anv = (pm ^ cyl(e_out + 0.2 * d, d, PC.ANVIL_PATH_D / 2, PC.ANVIL_L)).volume()
             a10 = (pm ^ cyl(e_out + 0.2 * d, d, PC.ANVIL_D / 2, PC.TIP_L)).volume()
-            return dict(tool_tip_obstruction_mm3=round(tip, 3), tool_body_obstruction_mm3=round(bod, 3),
+            return dict(tool_tip_dia_mm=tip_d, tool_tip_obstruction_mm3=round(tip, 3), tool_body_obstruction_mm3=round(bod, 3),
                         anvil_path_obstruction_mm3=round(anv, 3), anvil_dia10_first15mm_obstruction_mm3=round(a10, 3),
                         counter_face=PC.counter_face(mesh, rays, e_out, d, r_out))
         def vol(p0, d, r, L):
@@ -126,8 +126,8 @@ def check_press(body, changed, exact=False, skipped=None, rel=None):
             ksrc = (f"definition item {it.get('line')} ({sc} mm)" if it is not None else
                     "no definition item" + (f" within {PC.ITEM_MATCH_MM} mm (nearest {sc} mm): the set's STEP and its definition's contains disagree" if sc is not None else " (no contains)"))
             a, b = orient(e0, e1, d, r_out), orient(e1, e0, -d, r_out)
-            ka = (a["tool_tip_obstruction_mm3"] + a["tool_body_obstruction_mm3"], a["anvil_path_obstruction_mm3"])
-            kb = (b["tool_tip_obstruction_mm3"] + b["tool_body_obstruction_mm3"], b["anvil_path_obstruction_mm3"])
+            ka = (a["tool_tip_obstruction_mm3"] + a["tool_body_obstruction_mm3"], -a["tool_tip_dia_mm"], a["anvil_path_obstruction_mm3"])
+            kb = (b["tool_tip_obstruction_mm3"] + b["tool_body_obstruction_mm3"], -b["tool_tip_dia_mm"], b["anvil_path_obstruction_mm3"])
             best, entry, other = (a, e0, b) if ka <= kb else (b, e1, a)
             rows.append(dict(index=i, kind="sleeve", kind_source=ksrc, centre_mm=np.round((e0 + e1) / 2, 2).tolist(), axis=np.round(d if best is a else -d, 3).tolist(),
                              entry_end_mm=np.round(entry, 2).tolist(), length_mm=round(float(np.linalg.norm(e1 - e0)), 2),
@@ -192,10 +192,10 @@ def run(ctx):
             # has, the entry-side tool path; the old fixed-post anvil obstruction and coverage stay in the rows only
             cases.append(dict(part=n, mating_part=None, pose=None, location_mm=row["centre_mm"], unit="% spacer support (flat + wall; low is bad)",
                               value=cf["support_pct"], what=f"sleeve {row['index']}: flat {cf['flat_pct']} %, wall {cf['wall_pct']} %, recess {cf['recess_pct']} % (stepped spacer {cf.get('step_pct')} % at {cf.get('step_depth_mm')} mm), "
-                                                            f"open {cf['open_pct']} %; spacer free depth {cf['free_depth_mm']} mm (axis {cf['axis_free_depth_mm']} mm)"))
+                                                            f"open {cf['open_pct']} %; spacer free depth {cf['free_depth_mm']} mm (axis {cf['axis_free_depth_mm']} mm); press tip dia {row.get('tool_tip_dia_mm')} mm"))
             if tool > 0:
                 cases.append(dict(part=n, mating_part=None, pose=None, location_mm=row["centre_mm"], unit="mm3 press tool path obstruction",
-                                  value=round(tool, 3), what=f"sleeve {row['index']}: entry side"))
+                                  value=round(tool, 3), what=f"sleeve {row['index']}: entry side, press tip dia {row.get('tool_tip_dia_mm')} mm"))
     cases.sort(key=lambda c: (c["unit"].startswith("mm3"), -c["value"] if c["unit"].startswith("mm3") else c["value"]))
     bad = dict(sleeves_with_support_below_90pct=bad["sleeves_with_support_below_90pct"], sleeves_with_tool_obstruction=bad["sleeves_with_tool_obstruction"],
                inserts=bad["inserts"], inserts_with_face_obstruction=bad["inserts_with_face_obstruction"],

@@ -386,14 +386,29 @@ config:
     value: 0.4
     doc: 'the cheek windows'' edge rounds on both cheek faces: the fill runs this far past the window corner''s cylinder to each face'
   MIN_FLOOR:
-    value: 1.25
-    doc: 'a knee head pocket whose seat lies closer than this to the plate''s inner face (2 lines of the frame''s 0.62 mm line width) runs on through the plate wherever no ring backs it (the hub''s room, its slide-on channel, outside ring_r): the horn-side seat at x 26.3 left a 0.35 mm skin over 72 mm2 there (walls check, 2026-12-14)'
+    value: 0.8
+    doc: 'least plate under a knee head seat (from the seat to the plate''s inner face; one line of the frame''s 0.62 mm line width + margin): a shop sleeve
+      that leaves less takes the shortest SLEEVE_SET_LENGTHS length that leaves this. Horn side (2026-12-15): the 2.5 sleeve left a 0.35 mm floor over the
+      hub''s room, its slide-on channel and outside the ring (walls check; cutting it through left 0.39 mm cusps); the 3 mm sleeve leaves 0.85 and the
+      M3x6 engages 2.45 mm of the 2.95 flange (head 0.5 mm proud of the plate, 2.6 mm inside the covers)'
+  SLEEVE_SET_LENGTHS:
+    value: [2, 3, 4, 6, 8]
+    doc: 'M3 4.5 x 3.1 sleeve lengths of the standard hardware set (owner-approved set, hw-set worktree, 2026-12-15; M-fqgnv4): a sleeve lengthened for MIN_FLOOR takes one of these'
+  KNEE_CASE:
+    value: knee_ST3025_case
+    doc: the knee servo case (thigh side) under the idler plate; its face toward the plate bounds the idler ring's saddle
+  SADDLE:
+    value: {member: idler, case_clear_mm: 0.5, wheel_clear_mm: 0.5, below_axis_mm: [3.0, 16.0]}
+    doc: 'the idler ring (0.2 mm, on the wheel''s idler face) printed as one floating layer under the plate (up +x; overhang check floating ceiling 226.5 mm2,
+      2026-12-14), and without it the knee disc is a 23 mm ledge (span 46.7 > 40). A saddle under the plate holds it: the plate''s own outline from
+      below_axis_mm[1] to below_axis_mm[0] under the knee axis, from case_clear_mm off the knee case''s face to the plate, outside the wheel''s radius +
+      wheel_clear_mm; it joins the frame''s front and back walls and the ring''s lower arc, so the ring and the disc bridge from it (2026-12-15)'
   STALE_RECESS_D:
     value: 4.5
     doc: 'diameter of the counterbore of the r1 cheek screws'' holes on the lateral cheek (the bores are STALE_SLEEVE_OD); filled with them'
   STALE_HOLES:
     value: 6
-    doc: 'r1 cheek-screw holes no screw uses, filled (right leg; lateral four corners y -6.25 / 14.25, z 69.3 / 90, medial the two at z 69.3): the two lower ones broke into the ankle sweep and left a 0.05 mm wall (walls check, 2026-12-14)'
+    doc: 'r1 cheek-screw holes no screw uses, filled (right leg; lateral four corners y -6.25 / 14.25, z 69.3 / 90, medial the two at z 69.3): the two lower ones broke into the ankle sweep and left a 0.05 mm wall (walls check, 2026-12-14). Each is filled on to the cheek''s inner face through the case pad, clipped to the pad (the lateral pad''s open 3.6 bore left 0.39 mm under it, 2026-12-15)'
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
     doc: Material (robot/body/checks/data/materials.json entry) of the sleeves this builder writes when the part's entry names none.

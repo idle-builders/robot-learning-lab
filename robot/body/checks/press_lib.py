@@ -5,7 +5,10 @@ straight, unobstructed access path along its axis for the heated press element o
 part (that is how it is pressed), continuous values only (tool sizes from data/press_tools.json; the numbers below are its values):
 
   tool path     heated tip  dia 8 mm over the first 15 mm beyond the sleeve's entry end, tool body dia 20 mm beyond
-                that, 60 mm long in total: part volume inside each (mm3)
+                that, 60 mm long in total: part volume inside each (mm3). The owner has smaller tips of the same length
+                (tool_tips_dia_mm, owner 2026-12-15: 6.0 and 3.8 mm): when the 8 mm tip is blocked and the tool body is clear,
+                the largest tip at least the sleeve's outer diameter (it still pushes the sleeve flush) whose path is clear is
+                used instead; none clear keeps the 8 mm result. tool_tip_dia_mm in each row says which tip was used.
   anvil path    dia 20 mm x 40 mm, from 0.2 mm beyond the exit plane outward: part volume inside (mm3); the first
                 15 mm inside dia 10 is reported too
   counter face  dia 10 disc in the exit plane (the sleeve end's plane), outside the sleeve: rays along the axis find the
@@ -31,7 +34,7 @@ part (that is how it is pressed), continuous values only (tool sizes from data/p
                 insert to the shank diameter (the face the insert ends flush in); exit side: bore_beyond_exit_mm = free
                 distance on the axis past the far end (blind: the bore's melt room; null = through to air within 40 mm)
   entry side    a plain sleeve is symmetric: both ends are tried and the one with less tool-path obstruction is the entry
-                (ties: less anvil-path obstruction)
+                (ties: the larger tip, then less anvil-path obstruction)
 
   from checks.press_lib import score_part
   rows = score_part(part_shape, sleeves_shape)       # build123d shapes in the same frame
@@ -48,12 +51,13 @@ import numpy as np
 # the tool sizes are data: data/press_tools.json (LAB_CHECKS_DATA: another set of check tables)
 TOOLS = json.loads((Path(os.environ.get("LAB_CHECKS_DATA") or Path(__file__).resolve().parent / "data") / "press_tools.json").read_text())
 TIP_D, TIP_L, BODY_D, TOOL_L = TOOLS["tool_tip_dia_mm"], TOOLS["tool_tip_length_mm"], TOOLS["tool_body_dia_mm"], TOOLS["tool_total_length_mm"]
+TIPS = sorted({float(TIP_D), *(float(t) for t in TOOLS.get("tool_tips_dia_mm") or ())}, reverse=True)   # every heated tip, largest first
 SPACER_CAP, RECESS_MAX = TOOLS["spacer_free_depth_cap_mm"], TOOLS["spacer_recess_search_mm"]
 STEP_MAX, STEP_SPREAD = TOOLS.get("spacer_step_max_mm", 0.0), TOOLS.get("spacer_step_floor_spread_mm", 0.0)
 ANVIL_D, ANVIL_PATH_D, ANVIL_L, FACE_TOL = TOOLS["anvil_face_dia_mm"], TOOLS["anvil_path_dia_mm"], TOOLS["anvil_path_length_mm"], TOOLS["counter_face_tolerance_mm"]
 EDGE_SKIP = TOOLS["counter_face_edge_skip_mm"]
 INSERT_TIPS = {k: v for k, v in (TOOLS.get("heat_set_insert_tips") or {}).items() if not k.startswith("_")}
-ASSUMPTIONS = dict(tool_tip_dia_mm=TIP_D, tool_tip_length_mm=TIP_L, tool_body_dia_mm=BODY_D, tool_total_length_mm=TOOL_L,
+ASSUMPTIONS = dict(tool_tip_dia_mm=TIP_D, tool_tips_dia_mm=TIPS, tool_tip_length_mm=TIP_L, tool_body_dia_mm=BODY_D, tool_total_length_mm=TOOL_L,
                    anvil_face_dia_mm=ANVIL_D, anvil_path_dia_mm=ANVIL_PATH_D, anvil_path_length_mm=ANVIL_L,
                    counter_face_tolerance_mm=FACE_TOL, counter_face_annulus_mm=f'sleeve OD/2 + {EDGE_SKIP} .. {ANVIL_D / 2}', anvil_path_start_mm_beyond_exit_plane=0.2,
                    tool_path_start_mm_beyond_entry_end=0.05,
@@ -183,14 +187,29 @@ def counter_face(mesh, rays, e, n_out, r_out, n_ring=10, n_ang=36, outer_d=None)
                 no_surface_pct=round(100.0 * (~found).mean(), 1), tilt_deg=tilt)
 
 
+def pick_tip(od, tip_vol, body, eps=0.01):
+    """(tip dia, tip obstruction mm3) for a sleeve of outer diameter od: the 8 mm tip (TIP_D) when its path is clear or the tool body is
+    blocked (a smaller tip cannot help then), else the largest smaller tip in TIPS that is at least od (it still pushes the sleeve flush)
+    whose path is clear; none clear keeps the TIP_D result. tip_vol(dia) = part volume inside that tip's path (mm3)."""
+    v = tip_vol(TIP_D)
+    if v <= eps or body > eps:
+        return TIP_D, v
+    for t in TIPS:
+        if t < TIP_D and t >= od - 0.01:
+            vt = tip_vol(t)
+            if vt <= eps:
+                return t, vt
+    return TIP_D, v
+
+
 def score_orientation(part, mesh, rays, e_in, e_out, d, r_out):
     """d points from the entry end to the exit end."""
-    tip = _common_volume(part, _cyl(e_in - 0.05 * d, -d, TIP_D / 2, TIP_L))
     body = _common_volume(part, _cyl(e_in - (0.05 + TIP_L) * d, -d, BODY_D / 2, TOOL_L - TIP_L))
+    tip_d, tip = pick_tip(2 * r_out, lambda t: _common_volume(part, _cyl(e_in - 0.05 * d, -d, t / 2, TIP_L)), body)
     anv = _common_volume(part, _cyl(e_out + 0.2 * d, d, ANVIL_PATH_D / 2, ANVIL_L))
     anv10 = _common_volume(part, _cyl(e_out + 0.2 * d, d, ANVIL_D / 2, TIP_L))
     face = counter_face(mesh, rays, e_out, d, r_out)
-    return dict(tool_tip_obstruction_mm3=round(tip, 3), tool_body_obstruction_mm3=round(body, 3),
+    return dict(tool_tip_dia_mm=tip_d, tool_tip_obstruction_mm3=round(tip, 3), tool_body_obstruction_mm3=round(body, 3),
                 anvil_path_obstruction_mm3=round(anv, 3), anvil_dia10_first15mm_obstruction_mm3=round(anv10, 3), counter_face=face)
 
 
@@ -289,8 +308,8 @@ def score_part(part, sleeves, items=()):
             continue
         a = score_orientation(part, mesh, rays, e0, e1, d, r_out)
         b = score_orientation(part, mesh, rays, e1, e0, -d, r_out)
-        ka = (a["tool_tip_obstruction_mm3"] + a["tool_body_obstruction_mm3"], a["anvil_path_obstruction_mm3"])
-        kb = (b["tool_tip_obstruction_mm3"] + b["tool_body_obstruction_mm3"], b["anvil_path_obstruction_mm3"])
+        ka = (a["tool_tip_obstruction_mm3"] + a["tool_body_obstruction_mm3"], -a["tool_tip_dia_mm"], a["anvil_path_obstruction_mm3"])
+        kb = (b["tool_tip_obstruction_mm3"] + b["tool_body_obstruction_mm3"], -b["tool_tip_dia_mm"], b["anvil_path_obstruction_mm3"])
         best, entry, other = (a, e0, b) if ka <= kb else (b, e1, a)
         d_in = d if best is a else -d
         rows.append(dict(index=i, kind="sleeve", kind_source=f"definition item {it.get('line')} ({sc} mm)" if it is not None else f"no definition item within {ITEM_MATCH_MM} mm (nearest {sc} mm)", centre_mm=np.round((e0 + e1) / 2, 2).tolist(), axis=np.round(d_in, 3).tolist(),

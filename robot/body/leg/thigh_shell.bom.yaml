@@ -281,7 +281,7 @@ parts:
     material_source: 'designer 2026-12-05: as the shin back cover and the thigh shells (one skin, one material; the back cover''s
       material_source in build_upper_hip_connectors.bom.yaml); was PETG-CF seeded from the assembly''s manifest text.'
     up: +z
-    up_source: 'designer 2026-12-14 (T-2hd9j3; a print setting, the cover''s shape is unchanged): standing on its lower edge (z 52.5). On
+    up_source: 'owner 2026-12-15: print standing, up +z. designer 2026-12-14 (T-2hd9j3; a print setting, the cover''s shape is unchanged): standing on its lower edge (z 52.5). On
       the split face (up -y, designer 2026-12-05) the two screw bosses hung 21.7 mm above the bed, their ends floating ceilings of
       50.5 mm2 each (overhang check); up +z (run.py --process up=+z) reads 0 floating ceilings, 0 bridges over the limit, 144 mm2
       beyond 70 deg (2805 on the split face), bed contact 137 mm2 with the centre of mass inside it, and no wall, small-feature,
@@ -300,7 +300,7 @@ parts:
     material_source: 'designer 2026-12-05: as the shin back cover and the thigh shells (one skin, one material; the back cover''s
       material_source in build_upper_hip_connectors.bom.yaml); was PETG-CF seeded from the assembly''s manifest text.'
     up: +z
-    up_source: 'designer 2026-12-14 (T-2hd9j3; a print setting, the cover''s shape is unchanged): standing on its lower edge (z 52.5). On
+    up_source: 'owner 2026-12-15: print standing, up +z. designer 2026-12-14 (T-2hd9j3; a print setting, the cover''s shape is unchanged): standing on its lower edge (z 52.5). On
       the split face (up -y, designer 2026-12-05) the two screw bosses hung 21.7 mm above the bed, their ends floating ceilings of
       50.5 mm2 each (overhang check); up +z (run.py --process up=+z) reads 0 floating ceilings, 0 bridges over the limit, 144 mm2
       beyond 70 deg (2805 on the split face), bed contact 137 mm2 with the centre of mass inside it, and no wall, small-feature,
