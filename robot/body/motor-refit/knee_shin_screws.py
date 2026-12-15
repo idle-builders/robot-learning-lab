@@ -438,7 +438,9 @@ def build_right():
             channels.append(hub_channel(*sorted((face - s * 1.0, x_in)), cy, cz, channel_r))
         if member == SADDLE["member"]:
             # the saddle under the plate (bom doc SADDLE): the plate's own outline, moved inward to the knee case's face + clearance,
-            # from below_axis_mm[1] to [0] under the axis, cut clear of the wheel; the ring's lower arc and the walls join it
+            # from below_axis_mm[1] to [0] under the axis, cut clear of the wheel and of the wheel's sweep while the frame slides on
+            # along HUB_SLIDE (p025: the lobe on the slide side ran through the wheel's rim, 18.8 mm3 from 19.4 mm out, assembly check
+            # 2026-12-15); the ring's lower arc and the walls join it
             case = body.mesh("R_" + KNEE_CASE)
             x_case = float(case.vertices[:, 0].max() if s > 0 else case.vertices[:, 0].min()) + s * SADDLE["case_clear_mm"]
             near = wheel.vertices[(wheel.vertices[:, 0] - face) * s > -abs(x_in - x_case) - 1.0]
@@ -446,7 +448,7 @@ def build_right():
             t = abs(x_in - x_case)
             z0, z1 = cz - SADDLE["below_axis_mm"][1], cz - SADDLE["below_axis_mm"][0]
             slab = C.common(P, C.box((min(x_in, x_in + s * (t + RING_EMBED)), cy - 40.0, z0), (max(x_in, x_in + s * (t + RING_EMBED)), cy + 40.0, z1)))
-            saddle = C.cut(C.translate(slab, (-s * t, 0.0, 0.0)), C.cylinder((x_case - s * 1.0, cy, cz), (face, cy, cz), wheel_r))
+            saddle = C.cut(C.translate(slab, (-s * t, 0.0, 0.0)), hub_channel(*sorted((x_case - s * 1.0, face)), cy, cz, wheel_r, length=40.0))
             add.append(saddle)
             plan["idler_saddle"] = dict(x=[round(x_case, 3), round(float(x_in), 3)], z=[round(z0, 2), round(z1, 2)], wheel_clear_r_mm=round(wheel_r, 3),
                                         volume_mm3=round(C.volume(saddle), 1))

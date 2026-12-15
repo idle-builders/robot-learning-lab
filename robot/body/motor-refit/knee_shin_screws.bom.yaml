@@ -402,7 +402,9 @@ config:
     doc: 'the idler ring (0.2 mm, on the wheel''s idler face) printed as one floating layer under the plate (up +x; overhang check floating ceiling 226.5 mm2,
       2026-12-14), and without it the knee disc is a 23 mm ledge (span 46.7 > 40). A saddle under the plate holds it: the plate''s own outline from
       below_axis_mm[1] to below_axis_mm[0] under the knee axis, from case_clear_mm off the knee case''s face to the plate, outside the wheel''s radius +
-      wheel_clear_mm; it joins the frame''s front and back walls and the ring''s lower arc, so the ring and the disc bridge from it (2026-12-15)'
+      wheel_clear_mm and of that radius'' sweep along HUB_SLIDE (the frame slides on along +y, p025: the slide-side lobe up to z cz - 3 ran through the
+      wheel''s rim, 18.8 mm3 from 19.4 mm out, assembly check 2026-12-15); it joins the frame''s front and back walls and the ring''s lower arc, so the
+      ring and the disc bridge from it (2026-12-15)'
   STALE_RECESS_D:
     value: 4.5
     doc: 'diameter of the counterbore of the r1 cheek screws'' holes on the lateral cheek (the bores are STALE_SLEEVE_OD); filled with them'
