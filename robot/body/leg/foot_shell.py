@@ -92,6 +92,7 @@ RUN_CLEAR = 1.5       # moving pairs (owner 1.5-2 mm)
 Z_BASE = 2.0          # monocoque bottom = sole top = boot rim
 GROUND = -2.0         # sole bottom (today's ground plane: the TPU pad bottom)
 PLATE = dict(x=(17.6, 95.6), y=(-67.45, 44.4))   # R_foot_monocoque_combined bounds (mm): today's footprint 78 x 112
+PLATE_PART = "R_foot_monocoque_combined"
 CX = round((PLATE["x"][0] + PLATE["x"][1]) / 2.0, 2)   # spine x: the plate's centre line
 ROLL_O = np.array([67.0, -13.5, 19.0])           # R_ankle_roll origin (manifest); axis +y
 PITCH_O = np.array([58.0, 4.0, 61.0])            # R_ankle_pitch origin; axis +x
@@ -1012,6 +1013,31 @@ def split(w, sp, mo=None):
     return toe, heel
 
 
+# the toe part slides on along +y past the plate's lateral face (x 95.6, z 2-5.4); its rear rim narrows with the boot to
+# x 95.5 behind that face, so it scraped the face over the last 69 mm of the slide (0.07 mm3, assembly check). The plate's
+# lateral strip, swept along y and widened by SLIDE_CLEAR, is cut from the toe part's inner face (<= 0.15 mm off a 2.1 mm wall).
+SLIDE_CLEAR = 0.1
+SLIDE_BAND = 1.0     # the plate's lateral strip: x within this of the plate's widest x
+
+
+def slide_channel(y1, clear=SLIDE_CLEAR, band=SLIDE_BAND, dy=0.5):
+    """Where the plate's lateral strip passes through the toe part as it slides on along +y (manifold): at each y, the strip's
+    outline (x, z) at all y' <= y (it travels to larger y in the toe's frame), widened by clear; y in bins of dy from the
+    strip's front end to y1, each bin using the outline up to its back edge."""
+    import manifold3d as M
+    hi = mesh(PLATE_PART).bounds[1]
+    strip = _mf(mesh(PLATE_PART)) ^ _box([hi[0] - band, -300, -50], [300, 300, 200])
+    b = strip.bounding_box()
+    out = []
+    for y in np.arange(b[1], y1, dy):
+        part = strip ^ _box([-200, -300, -50], [300, min(y + dy, b[4]), 200])
+        if part.is_empty():
+            continue
+        sec = part.rotate([90.0, 0.0, 0.0]).project().offset(clear, M.JoinType.Round)   # (x, -z) seen along y
+        out.append(sec.extrude(dy).translate([0.0, 0.0, y]).rotate([-90.0, 0.0, 0.0]))
+    return M.Manifold.batch_boolean(out, M.OpType.Add)
+
+
 def retention_sites():
     """{toe, heel: site} of the plate's two boot bosses (right foot), from the manifest's shell_pass.boot.screws."""
     sites = ((manifest().get("shell_pass") or {}).get("boot") or {}).get("screws") or []
@@ -1264,6 +1290,7 @@ def parts(st=None, mo=None, caps=None, retention=True):
     if retention:
         outer = sweep(st, caps).master()[0]
         toe, heel = retain(toe, "toe", outer), retain(heel, "heel", outer)
+    toe = toe - slide_channel(float(np.asarray(toe.bounding_box()[4])) + 1.0)
     so = sole(st, caps)
     if f"R_{BOND}" in body().parts:
         so = so - K.to_manifold(mesh(f"R_{BOND}"))
