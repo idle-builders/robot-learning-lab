@@ -2311,9 +2311,8 @@ def cap_mount(cov, body):
     if cone.volume < 0:
         cone.invert()
     m = m - kit.mf(cone)
-    # the idler hole sits 2.7 mm behind the split: the bore stays closed toward the split face (candidate 2026-12-15, T-2hd9j3,
-    # owner to approve: a 3.0 mm slot to the split face read as a partial sleeve bore). The cover prints on its split rim (up +y, bed
-    # land y 8.34): 0.41 mm stays between the bore and the bed (walls: under one 0.42 line); a lip past the split would become the bed
+    # The owner approved closing the 3.0 mm slot to the split face on 2026-12-15 (T-2hd9j3). Printed on the split rim (up +y,
+    # bed land y 8.34), the closed bore leaves a 0.41 mm floor, just over two 0.2 mm layers.
     # beside the counterbore the split edge would keep a sliver under two lines: the edge steps back 0.9 mm along the head
     m = m - kit.mf(trimesh.creation.box(bounds=[[seat - 0.01, SPLIT_Y[1] - 1.0, z - rr - 1.5], [skin_x + 5.0, SPLIT_Y[1] + 0.9, z + rr + 1.5]]))
     sleeve = K_tube(np.array([0.0, y, z]), np.array([1.0, 0.0, 0.0]), CAP_FACE_X, seat, ss["od"], ss["id"])

@@ -33,8 +33,8 @@ part (that is how it is pressed), continuous values only (tool sizes from data/p
                 needs; no length is assumed); entry face = the counter-face classification on the entry plane from the
                 insert to the shank diameter (the face the insert ends flush in); exit side: bore_beyond_exit_mm = free
                 distance on the axis past the far end (blind: the bore's melt room; null = through to air within 40 mm)
-  entry side    a plain sleeve is symmetric: both ends are tried and the one with less tool-path obstruction is the entry
-                (ties: the larger tip, then less anvil-path obstruction)
+  entry side    a plain sleeve is symmetric: both ends are tried. Prefer a clear path, then less obstruction if both
+                are blocked. For equal paths prefer more spacer support, then the larger tip and less anvil obstruction.
 
   from checks.press_lib import score_part
   rows = score_part(part_shape, sleeves_shape)       # build123d shapes in the same frame
@@ -52,6 +52,7 @@ import numpy as np
 TOOLS = json.loads((Path(os.environ.get("LAB_CHECKS_DATA") or Path(__file__).resolve().parent / "data") / "press_tools.json").read_text())
 TIP_D, TIP_L, BODY_D, TOOL_L = TOOLS["tool_tip_dia_mm"], TOOLS["tool_tip_length_mm"], TOOLS["tool_body_dia_mm"], TOOLS["tool_total_length_mm"]
 TIPS = sorted({float(TIP_D), *(float(t) for t in TOOLS.get("tool_tips_dia_mm") or ())}, reverse=True)   # every heated tip, largest first
+TOOL_OBSTRUCTION_EPS = 0.01   # mm3
 SPACER_CAP, RECESS_MAX = TOOLS["spacer_free_depth_cap_mm"], TOOLS["spacer_recess_search_mm"]
 STEP_MAX, STEP_SPREAD = TOOLS.get("spacer_step_max_mm", 0.0), TOOLS.get("spacer_step_floor_spread_mm", 0.0)
 ANVIL_D, ANVIL_PATH_D, ANVIL_L, FACE_TOL = TOOLS["anvil_face_dia_mm"], TOOLS["anvil_path_dia_mm"], TOOLS["anvil_path_length_mm"], TOOLS["counter_face_tolerance_mm"]
@@ -187,19 +188,30 @@ def counter_face(mesh, rays, e, n_out, r_out, n_ring=10, n_ang=36, outer_d=None)
                 no_surface_pct=round(100.0 * (~found).mean(), 1), tilt_deg=tilt)
 
 
-def pick_tip(od, tip_vol, body, eps=0.01):
+def tool_obstruction(tip, body):
+    """Combined obstruction in mm3 at the precision stored for each volume in the report."""
+    return round(round(tip, 3) + round(body, 3), 3)
+
+
+def pick_tip(od, tip_vol, body, eps=TOOL_OBSTRUCTION_EPS):
     """(tip dia, tip obstruction mm3) for a sleeve of outer diameter od: the 8 mm tip (TIP_D) when its path is clear or the tool body is
     blocked (a smaller tip cannot help then), else the largest smaller tip in TIPS that is at least od (it still pushes the sleeve flush)
     whose path is clear; none clear keeps the TIP_D result. tip_vol(dia) = part volume inside that tip's path (mm3)."""
     v = tip_vol(TIP_D)
-    if v <= eps or body > eps:
+    if tool_obstruction(v, body) <= eps or round(body, 3) > eps:
         return TIP_D, v
     for t in TIPS:
         if t < TIP_D and t >= od - 0.01:
             vt = tip_vol(t)
-            if vt <= eps:
+            if tool_obstruction(vt, body) <= eps:
                 return t, vt
     return TIP_D, v
+
+
+def orientation_key(row):
+    tool = tool_obstruction(row["tool_tip_obstruction_mm3"], row["tool_body_obstruction_mm3"])
+    return (tool if tool > TOOL_OBSTRUCTION_EPS else 0.0, -row["counter_face"]["support_pct"],
+            -row["tool_tip_dia_mm"], row["anvil_path_obstruction_mm3"])
 
 
 def score_orientation(part, mesh, rays, e_in, e_out, d, r_out):
@@ -308,9 +320,7 @@ def score_part(part, sleeves, items=()):
             continue
         a = score_orientation(part, mesh, rays, e0, e1, d, r_out)
         b = score_orientation(part, mesh, rays, e1, e0, -d, r_out)
-        ka = (a["tool_tip_obstruction_mm3"] + a["tool_body_obstruction_mm3"], -a["tool_tip_dia_mm"], a["anvil_path_obstruction_mm3"])
-        kb = (b["tool_tip_obstruction_mm3"] + b["tool_body_obstruction_mm3"], -b["tool_tip_dia_mm"], b["anvil_path_obstruction_mm3"])
-        best, entry, other = (a, e0, b) if ka <= kb else (b, e1, a)
+        best, entry, other = (a, e0, b) if orientation_key(a) <= orientation_key(b) else (b, e1, a)
         d_in = d if best is a else -d
         rows.append(dict(index=i, kind="sleeve", kind_source=f"definition item {it.get('line')} ({sc} mm)" if it is not None else f"no definition item within {ITEM_MATCH_MM} mm (nearest {sc} mm)", centre_mm=np.round((e0 + e1) / 2, 2).tolist(), axis=np.round(d_in, 3).tolist(),
                          entry_end_mm=np.round(entry, 2).tolist(), length_mm=round(float(np.linalg.norm(e1 - e0)), 2),
@@ -323,11 +333,11 @@ def score_part(part, sleeves, items=()):
     return rows
 
 
-def summary(rows, cover_min=90.0, eps=0.01):
+def summary(rows, cover_min=90.0, eps=TOOL_OBSTRUCTION_EPS):
     """Counts over the sleeves (exit-plane support, anvil) and, apart, the heat-set inserts (face obstruction, entry face, shank)."""
     ok = [r for r in rows if "error" not in r and r.get("kind") != "insert"]
     ins = [r for r in rows if "error" not in r and r.get("kind") == "insert"]
-    tool = sum(1 for r in ok if r["tool_tip_obstruction_mm3"] + r["tool_body_obstruction_mm3"] > eps)
+    tool = sum(1 for r in ok if tool_obstruction(r["tool_tip_obstruction_mm3"], r["tool_body_obstruction_mm3"]) > eps)
     anvil = sum(1 for r in ok if r["anvil_path_obstruction_mm3"] > eps)
     face = sum(1 for r in ok if r["counter_face"]["coverage_pct"] < cover_min)
     unsupported = sum(1 for r in ok if r["counter_face"]["support_pct"] < cover_min)

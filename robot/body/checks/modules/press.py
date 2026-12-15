@@ -133,9 +133,7 @@ def check_press(body, changed, exact=False, skipped=None, rel=None, slip=None):
             ksrc = (f"definition item {it.get('line')} ({sc} mm)" if it is not None else
                     "no definition item" + (f" within {PC.ITEM_MATCH_MM} mm (nearest {sc} mm): the set's STEP and its definition's contains disagree" if sc is not None else " (no contains)"))
             a, b = orient(e0, e1, d, r_out), orient(e1, e0, -d, r_out)
-            ka = (a["tool_tip_obstruction_mm3"] + a["tool_body_obstruction_mm3"], -a["tool_tip_dia_mm"], a["anvil_path_obstruction_mm3"])
-            kb = (b["tool_tip_obstruction_mm3"] + b["tool_body_obstruction_mm3"], -b["tool_tip_dia_mm"], b["anvil_path_obstruction_mm3"])
-            best, entry, other = (a, e0, b) if ka <= kb else (b, e1, a)
+            best, entry, other = (a, e0, b) if PC.orientation_key(a) <= PC.orientation_key(b) else (b, e1, a)
             rows.append(dict(index=i, kind="sleeve", kind_source=ksrc, centre_mm=np.round((e0 + e1) / 2, 2).tolist(), axis=np.round(d if best is a else -d, 3).tolist(),
                              entry_end_mm=np.round(entry, 2).tolist(), length_mm=round(float(np.linalg.norm(e1 - e0)), 2),
                              od_mm=round(2 * r_out, 2), id_mm=round(2 * r_in, 2), **best,

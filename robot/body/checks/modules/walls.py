@@ -48,6 +48,7 @@ FLOOR_DEG = 10.0          # a wall ray within 10 deg of the print direction read
                           # 2-layer (0.4 mm) slab is 0.4 / sin 10 = 2.3 mm (5 lines of 0.42) wide in every layer, so the slicer
                           # makes it of layers, not perimeters, and its thickness along the axis is within 1 / cos 10 = 1.5 %
 FLOOR_LAYERS = 2          # a floor thinner than 2 layers is a finding (owner 2026-12-15, T-2hd9j3)
+FLOOR_NUMERIC_TOL_MM = 1e-6  # the exact layer boundary must read the same at any coordinate
 
 
 def _targets(ctx):
@@ -150,8 +151,9 @@ def measure(m, lw, up=None, layer=None):
     out.update(floor_deg=FLOOR_DEG, floor_layers_min=FLOOR_LAYERS, floor_readings_mm2=area(np.isfinite(fl)),
                floor_min_mm=_wq(fl, w, 0))
     if judge_floors:
+        floor_limit = FLOOR_LAYERS * layer - FLOOR_NUMERIC_TOL_MM
         out.update(floor_min_layers=round(out["floor_min_mm"] / layer, 2) if out["floor_min_mm"] is not None else None,
-                   floor_under_2_layers_mm2=area(fl < FLOOR_LAYERS * layer),
+                   floor_under_2_layers_mm2=area(fl < floor_limit),
                    floor_under_2_lines_mm2=area(fl < 2 * lw) if lw else None,
                    thinnest_floors=[dict(s, layers=round(s["value_mm"] / layer, 2))
                                     for s in _spots(pts, fl, fl < max(2 * (lw or 0), FLOOR_LAYERS * layer), k=3)])
