@@ -2211,6 +2211,17 @@ def frame_front_lips(sh, sx, fronts):
     return sh, rep
 
 
+# The pressed sleeves are 64-gon tubes (design_kit.shell.sleeve_tube); a 48-gon bore of the sleeve's OD cut their corners into the
+# cover's mesh (0.069 mm3 per front sleeve, 0.034 at the cap: the checks' part / own-sleeve overlap). The bore is the 64-gon that
+# circumscribes the OD circle, so any 64-gon of that OD lies inside it whatever its phase (0.003 mm larger at the corners).
+BORE_SECTIONS = 64
+
+
+def press_bore_r(od):
+    """Corner radius of the BORE_SECTIONS-gon bore whose flats touch the sleeve's OD circle."""
+    return od / 2.0 / np.cos(np.pi / BORE_SECTIONS)
+
+
 def shin_front_cover(body):
     """The shin front cover from the leg master (leg_shell.shin_halves, owner 2026-12-05): the two M3x8 into the frame
     nuts stay where they are, each through a boss (FRONT_BOSS_R, from the frame face out to the skin) with a pressed shop
@@ -2234,7 +2245,7 @@ def shin_front_cover(body):
         ax, d = np.array([x, 0.0, z]), np.array([0.0, -1.0, 0.0])
         boss = kit.mf(trimesh.creation.cylinder(FRONT_BOSS_R, 60.0, sections=64, transform=_ty(x, FRONT_FACE_Y - 30.0, z))) ^ o
         cov = cov + boss
-        cov = cov - kit.mf(trimesh.creation.cylinder(ss["od"] / 2.0, abs(seat - FRONT_FACE_Y) + 0.02, sections=48, transform=_ty(x, (seat + FRONT_FACE_Y) / 2.0, z)))
+        cov = cov - kit.mf(trimesh.creation.cylinder(press_bore_r(ss["od"]), abs(seat - FRONT_FACE_Y) + 0.02, sections=BORE_SECTIONS, transform=_ty(x, (seat + FRONT_FACE_Y) / 2.0, z)))
         cov = cov - kit.mf(trimesh.creation.cylinder(hd["d"] / 2.0 + POST_CBORE_CLEAR, 60.0, sections=48, transform=_ty(x, seat - 30.0, z)))
         sleeves.append(K_tube(ax, d, -FRONT_FACE_Y, -seat, ss["od"], ss["id"]))
         moves[n] = seat - seat_old
@@ -2293,7 +2304,7 @@ def cap_mount(cov, body):
     boss = kit.mf(trimesh.creation.cylinder(FRONT_BOSS_R, 60.0, sections=64, transform=_tx(plate_x + 0.05 + 30.0, y, z))) ^ o
     boss = boss ^ kit.mf(trimesh.creation.box(bounds=[[0.0, SPLIT_Y[1], 0.0], [200.0, 100.0, 300.0]]))   # the back half only
     m = m + boss
-    m = m - kit.mf(trimesh.creation.cylinder(ss["od"] / 2.0, seat - CAP_FACE_X + 0.1, sections=48, transform=_tx((seat + CAP_FACE_X) / 2.0 - 0.05, y, z)))
+    m = m - kit.mf(trimesh.creation.cylinder(press_bore_r(ss["od"]), seat - CAP_FACE_X + 0.1, sections=BORE_SECTIONS, transform=_tx((seat + CAP_FACE_X) / 2.0 - 0.05, y, z)))
     m = m - kit.mf(trimesh.creation.cylinder(rr, 60.0, sections=48, transform=_tx(seat + 30.0, y, z)))
     # a 45 deg chamfer at the counterbore's mouth from 0.5 mm under the skin: the sloped skin left a feather edge at the rim
     cone = trimesh.creation.revolve(np.array([(0.0, 0.0), (rr, 0.0), (rr + 4.0, 4.0), (0.0, 4.0)]), sections=48)

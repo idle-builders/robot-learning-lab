@@ -100,6 +100,7 @@ assembly:
     - 0.0
     after:
     - right_leg:p036
+    - right_leg:s034
     status: designer
     notes: 'the horn goes into the coupler''s horn pocket from the case side (+y), before the case: the seeded -y path ran through the
       coupler (506 mm3 exact path contact, 2026-12-10); its screws (s038) are driven from the coupler''s outer face'
@@ -143,6 +144,7 @@ assembly:
     - 0.0
     after:
     - left_leg:p036
+    - left_leg:s034
     status: designer
     notes: 'as right_leg:p037: the horn goes into the coupler''s horn pocket from the case side (+y), before the case'
     derived: 'mirror of right_leg p35 (R_ <-> L_, x negated): graph order, fastened distance 52 from the base; direction: mean screw direction

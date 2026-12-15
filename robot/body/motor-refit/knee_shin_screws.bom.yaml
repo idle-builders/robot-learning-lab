@@ -322,8 +322,9 @@ config:
     value: 4.05
     doc: '= 8.0 / 2 + 0.05. heated press tip (checks/press_lib.py TIP_D) + clearance: pocket radius around each head'
   FILLET_R:
-    value: 0.6
-    doc: pocket floor edge round (stress concentration, poor to print)
+    value: 0.15
+    doc: 'pocket floor edge round (stress concentration, poor to print). 0.15 (was 0.6, 2026-12-14): the press tip (dia 8, press_lib) sits 0.05 mm
+      off the sleeve end in a pocket of TIP_R 4.05, and a round over 0.17 mm reaches into its rim (0.6: 0.2-0.8 mm3 per sleeve, press check)'
   POCKET_TOP:
     value: 3.0
     doc: pocket cutter runs this far beyond the plate's outer face
@@ -366,9 +367,11 @@ config:
     value: 3.5
     doc: shop sleeve outer diameter for M2 (shop_sleeves.py DEFAULT_OD; 3.5 x 2.1)
   ANKLE_SLOT_PAST:
-    value: 1.0
-    doc: 'a head pocket that would end within SLOT_WITHIN of an edge of the cheek runs on as a slot this far past that edge (the frame''s
-      front wall stands 2 mm beyond the lateral and medial cheeks'' front edges)'
+    value: {lateral: 2.5, medial: 1.0}
+    doc: 'per cheek: a head pocket that would end within SLOT_WITHIN of an edge of the cheek runs on as a slot this far past that edge (the frame''s
+      front wall stands 2 mm beyond the lateral and medial cheeks'' front edges). Lateral 2.5 (was 1.0, 2026-12-14): the upper pocket''s slot
+      (case+z.3, down into the cheek window) ended 0.5 mm short of the lower pocket''s slot wall and left a 0.38 mm island of the cheek face
+      between them (small_features); 2.5 runs it past where that wall crosses the window edge'
   STALE_SCREWS:
     value: '[RL]_B13R14_raised_B11_(inner|outer)_PA2x6_proposal_\d+'
     doc: 'the r1 C047 ankle-pitch cheek screws (8 per leg, proposal_2 / _3 copies of the _0 site), carried through the motor refit after
@@ -376,6 +379,21 @@ config:
   STALE_SLEEVE_OD:
     value: 3.6
     doc: outer diameter of the r1 cheek sleeves under those screws (2 per leg, inner cheek at z 93.75); dropped from the sleeve set
+  WINDOW_R:
+    value: 2.2
+    doc: 'corner radius of the cheek windows (the rounded triangles through each cheek above the ankle case, from the r1 frame): their top is filled flat from the top corner''s centre, where it met the case pocket''s roof in a 0.1-0.4 mm fin (overhang check, floating ceilings 2.5 / 11.9 mm2, 2026-12-14)'
+  WINDOW_ROUND:
+    value: 0.4
+    doc: 'the cheek windows'' edge rounds on both cheek faces: the fill runs this far past the window corner''s cylinder to each face'
+  MIN_FLOOR:
+    value: 1.25
+    doc: 'a knee head pocket whose seat lies closer than this to the plate''s inner face (2 lines of the frame''s 0.62 mm line width) runs on through the plate wherever no ring backs it (the hub''s room, its slide-on channel, outside ring_r): the horn-side seat at x 26.3 left a 0.35 mm skin over 72 mm2 there (walls check, 2026-12-14)'
+  STALE_RECESS_D:
+    value: 4.5
+    doc: 'diameter of the counterbore of the r1 cheek screws'' holes on the lateral cheek (the bores are STALE_SLEEVE_OD); filled with them'
+  STALE_HOLES:
+    value: 6
+    doc: 'r1 cheek-screw holes no screw uses, filled (right leg; lateral four corners y -6.25 / 14.25, z 69.3 / 90, medial the two at z 69.3): the two lower ones broke into the ankle sweep and left a 0.05 mm wall (walls check, 2026-12-14)'
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
     doc: Material (robot/body/checks/data/materials.json entry) of the sleeves this builder writes when the part's entry names none.
