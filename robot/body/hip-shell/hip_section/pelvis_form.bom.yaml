@@ -346,11 +346,8 @@ parts:
     kind: screw
     thread: M3
     family: M
-    length_mm: 8.0
     standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 8 ISO 7380-1
+    length_mm: 8
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
   notes: 'Standard part: the designation is the part number (ISO 7380-1 button head on a shop sleeve, owner 2026-12-04). Supplier: no repo source (unknown).'
@@ -370,8 +367,6 @@ parts:
     kind: nut
     thread: M3
     standard: ISO 4032
-    across_flats_mm: 5.5
-    label: M3 hex nut ISO 4032
   supplier: unknown
   part_number: M3 hex nut ISO 4032
   notes: 'in the pocket of the yaw-to-pitch bracket''s arm (hip_yaw_screws.py mount_arms), pulled onto its 2.0 mm floor. Standard part:
@@ -385,19 +380,19 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.1x4.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 4.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 4.5
+      length_mm: 4
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: one sleeve per cheek mount
+    notes: 'hardware set (T-nbjes7): was the shop 4.5; the clamped end stays on the nut, the head seats 0.5 mm deeper in its pocket (mount_seat_z), the M3x8 runs 0.5 mm further through the nut'
   notes: 'Pressed into the hip piece and proud by 2.0 mm into the yaw bracket arm. The button head bears on the lower end.'
   generator: hip-pieces
   section: Hip
@@ -408,19 +403,19 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.1x4.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 4.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 4.5
+      length_mm: 4
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: one sleeve per cheek mount
+    notes: 'hardware set (T-nbjes7): was the shop 4.5; the clamped end stays on the nut, the head seats 0.5 mm deeper in its pocket (mount_seat_z), the M3x8 runs 0.5 mm further through the nut'
   notes: mirror of R_hip_cheek_shell_steel_sleeves
   generator: hip-pieces
   section: Hip
@@ -656,11 +651,8 @@ parts:
     kind: screw
     thread: M3
     family: M
-    length_mm: 8.0
     standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 8 ISO 7380-1
+    length_mm: 8
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
   notes: 'Standard part: the designation is the part number (ISO 7380-1 button head on a shop sleeve, owner 2026-12-04). Supplier: no repo source (unknown).'
@@ -676,8 +668,6 @@ parts:
     kind: nut
     thread: M3
     standard: ISO 4032
-    across_flats_mm: 5.5
-    label: M3 hex nut ISO 4032
   supplier: unknown
   part_number: M3 hex nut ISO 4032
   notes: 'captive in the pocket of the spine chassis''s post (torso_screws.py stage1_core_posts, open upward), pulled onto the post''s 2.0 mm
@@ -692,15 +682,15 @@ parts:
   quantity: 1
   contains:
   - line: sleeve:4.5x3.1x3
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3 mm (outer x inner x length)
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 3.0
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: one sleeve per core mount
@@ -715,15 +705,15 @@ parts:
   quantity: 1
   contains:
   - line: sleeve:4.5x3.1x3
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3 mm (outer x inner x length)
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 3.0
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: one sleeve per core mount

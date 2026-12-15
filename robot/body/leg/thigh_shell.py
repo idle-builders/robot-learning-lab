@@ -24,8 +24,8 @@ Stage 4 posts), re-fitted:
     standard length gives a full nut with a tip margin; post_fit) at the Stage 4 posts, bosses from the post tips to the
     wall, a steel sleeve in each.
 shin-cover cuts the lower leg's back hard cover along a plane through the knee axis (COVER_CUT_DEG, under its old top
-M3 holes; clear of the thigh hardware over KNEE_RANGE) and re-mounts it: four PA2x8 per leg through bosses on its side
-wings into pilot holes drilled in the shin frame's STEP.
+M3 holes; clear of the thigh hardware over KNEE_RANGE) and re-mounts it: four M2x8 per leg through bosses on its side
+wings into brass M2 x 3 heat-set inserts in holes drilled in the shin frame's STEP (hardware set; PA2x8 into pilots before).
 Nothing in the build or the check uses the core torso shell (cut at z 271 and redesigned next, D-12).
 Mesh solid (manifold3d), mm, R_roll_link neutral frame; the left shell mirrors x.
 
@@ -1467,6 +1467,9 @@ def build():
 # under the skin over its whole disc; the sleeve is the longest shop length that leaves the head there (post_fit), and the
 # screw the shortest standard length whose thread runs through the whole nut with its tip POST_TIP_MIN short of the post
 # bore's bottom. stack = head seat (the sleeve's outer end) to the nut's near face, reference = nut height.
+# Hardware set (T-nbjes7): the sleeves are set tubes (the longest set length under the head's place), the screws set lengths;
+# the back posts hold a brass M3 x 4 heat-set insert flush with the tip instead of a tip wall and nut
+# (build_upper_hip_connectors.bom.yaml RF_POST_INSERT_REAR): head -> sleeve -> insert, the M3x6 3.5 mm into the insert.
 SLEEVE_R, SLEEVE_BORE_R = CFG["SLEEVE_R"], CFG["SLEEVE_BORE_R"]
 BOSS_R = CFG["BOSS_R"]
 BOSS_FILLET_R, BOSS_FILLET_SINK = CFG["BOSS_FILLET_R"], 0.8   # mm: round at the front boss roots; depth its foot is sunk into the wall
@@ -1485,8 +1488,16 @@ HEAD_DISC_R = [0.0, 1.2, 2.3, 3.1]  # radii (mm) the skin is sampled at over the
 CS_HEAD, NUT_STD, THREAD = CFG["CS_HEAD"], CFG["NUT_STD"], CFG["THREAD"]
 
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fastening"))
-import shop_sleeves as SS  # noqa: E402  shop sizes (M-stwfam)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "standard-hardware"))
+import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): set tubes, screw lengths, the M2 / M3 inserts
+SET_LENGTHS = HS.load()["screws"]["lengths_mm"]
+
+
+def set_tube(thread, span, od=None):
+    """The set tube for a span (HS.tube) as the dict the shop sleeves gave (screw, od, id, length, pieces, recess, span); od is
+    the set's (an M2 3.0 / 4.0 bore becomes 3.5)."""
+    t = HS.tube(thread, span)
+    return dict(screw=thread, od=t["od"], id=t["id"], length=t["length"], pieces=t["pieces"], recess=t["recess"], span=t["span"])
 
 def _hw():
     sys.path.insert(0, str(R.ROOT / "robot/body/fastening"))
@@ -1502,8 +1513,9 @@ def shell_posts(th, zs, ro):
     for half, sg, posts in (("front", -1.0, B.RF_POSTS), ("back", 1.0, B.RF_POSTS_R)):
         for i, ((x, z), tip, _nut) in enumerate(posts):
             stem = f"Thigh_carrier_shell_thigh_front_{i + 1}" if half == "front" else f"Thigh_rear_carrier_shell_thigh_back_{i + 1}"
+            insert = half == "back" and B.RF_POST_INSERT_REAR
             out.append(dict(half=half, i=i + 1, stem=stem, x=x, z=z, tip_y=tip, sg=sg, skin_y=_outer_y(th, zs, ro, x, z, sg),
-                            nut_face_y=B.rf_post_nut_face(tip, _nut),
+                            nut_face_y=None if insert else B.rf_post_nut_face(tip, _nut), insert=insert,
                             skin_y_over_head=[_outer_y(th, zs, ro, x + r * np.cos(a), z + r * np.sin(a), sg)
                                               for r in HEAD_DISC_R for a in np.linspace(0, 2 * np.pi, 24, endpoint=False)],
                             skin_normal=_skin_normal_at(th, zs, ro, x, z, sg)))
@@ -1543,24 +1555,34 @@ def post_fit(q, s4):
     bottom = _bore_bottom(s4, q["x"], q["z"], tip, sg)
     u_skin = float(min(sg * np.asarray(q["skin_y_over_head"])))           # the skin's lowest point over the head pocket
     span = (u_skin - HEAD_BELOW_SKIN - k) - sg * tip                     # tip -> the highest head seat that keeps the head under
-    ss = SS.shop_sleeve(THREAD, span)
+    ss = set_tube(THREAD, span)
     y_seat = tip + sg * ss["length"] * ss["pieces"]
+    if q.get("insert"):     # the brass insert flush with the tip: the longest set length whose point stays POST_TIP_MIN off the
+        #                     insert hole's bottom (the hole, not the insert, ends the bore)
+        ins_len = HS.load()["inserts"]["sizes"][THREAD]["length_mm"]
+        stack, free = abs(y_seat - tip), abs(bottom - tip)
+        fits = [L for L in SET_LENGTHS[THREAD] if stack + free - L >= POST_TIP_MIN - 1e-6]
+        L = max(fits)
+        return dict(length_mm=float(L), y_seat=round(y_seat, 3), y_head_top=round(y_seat + sg * k, 3), sleeve=ss,
+                    head_below_skin_min_mm=round(u_skin - sg * (y_seat + sg * k), 3), stack_mm=round(stack, 3),
+                    free_mm=round(free, 3), bore_bottom_y=round(bottom, 3), nut_face_y=None, insert_len_mm=ins_len,
+                    tip_wall_mm=0.0, fits=bool(L - pt - stack >= ins_len - 1e-6))
     stack, free = abs(y_seat - nf), abs(bottom - nf)
-    fits = [L for L in head["lengths"] if L - pt >= stack + m - 1e-6 and stack + free - L >= POST_TIP_MIN - 1e-6]
+    fits = [L for L in SET_LENGTHS[THREAD] if L - pt >= stack + m - 1e-6 and stack + free - L >= POST_TIP_MIN - 1e-6]
     if not fits:
-        # A shorter shop sleeve can move the head in far enough to use the next standard screw length.
-        for length in reversed(SS.lengths(THREAD, ss["od"])):
+        # A shorter set tube can move the head in far enough to use the next set screw length.
+        for length in sorted(HS.load()["tubes"]["lengths_mm"], reverse=True):
             if length >= ss["length"] * ss["pieces"] or u_skin - (sg * tip + length + k) > POST_RECESS_MAX:
                 continue
             candidate_stack = abs(tip - nf) + length
-            fits = [L for L in head["lengths"] if L - pt >= candidate_stack + m - 1e-6
+            fits = [L for L in SET_LENGTHS[THREAD] if L - pt >= candidate_stack + m - 1e-6
                     and candidate_stack + free - L >= POST_TIP_MIN - 1e-6]
             if fits:
-                ss = SS.shop_sleeve(THREAD, length, od=ss["od"])
+                ss = set_tube(THREAD, length)
                 ss.update(span=round(span, 3), recess=round(span - length, 3))
                 y_seat, stack = tip + sg * length, candidate_stack
                 break
-    L = min(fits) if fits else SP.choose_length(stack, free - pt, nut["reference_engagement_mm"], head["lengths"], pt)["length_mm"]
+    L = min(fits) if fits else SP.choose_length(stack, free - pt, nut["reference_engagement_mm"], SET_LENGTHS[THREAD], pt)["length_mm"]
     return dict(length_mm=float(L), y_seat=round(y_seat, 3), y_head_top=round(y_seat + sg * k, 3), sleeve=ss,
                 head_below_skin_min_mm=round(u_skin - sg * (y_seat + sg * k), 3), stack_mm=round(stack, 3),
                 free_mm=round(free, 3), bore_bottom_y=round(bottom, 3), nut_face_y=round(nf, 3),
@@ -1593,8 +1615,12 @@ def post_screws(posts, body):
         fit = q.get("fit") or post_fit(q, s4)
         nf, free, L, y_seat = fit["nut_face_y"], fit["free_mm"], fit["length_mm"], fit["y_seat"]
         y_head = fit["y_head_top"]
-        dist = abs(y_seat - nf)                                      # head seat (sleeve end) -> nut near face
-        pick = SP.choose_length(dist, free - pt, nut["reference_engagement_mm"], [L], pt)
+        ins = q.get("insert")
+        if ins:              # into the brass insert flush with the post tip: its face is the opening, its length the reference
+            nf = tip
+        dist = abs(y_seat - nf)                                      # head seat (sleeve end) -> nut near face / insert face
+        ref = fit["insert_len_mm"] if ins else nut["reference_engagement_mm"]
+        pick = SP.choose_length(dist, free if ins else free - pt, ref, [L], pt)
         eng = pick["engagement_mm"]
         plan = dict(thread=THREAD, head_dia_mm=head["dk"], head_height_mm=head["k"], length_mm=L, point_mm=pt, countersunk=False,
                     axis_out=np.array([0.0, sg, 0.0]), opening=np.array([x, nf, z]), stack_mm=dist)
@@ -1608,15 +1634,25 @@ def post_screws(posts, body):
         sl = kit.mf(tube) - kit.mf(bore)
         sleeves[q["half"]].append(sl)
         over = np.array(q["skin_y_over_head"]) - y_head
-        r = dict(site=q["stem"], post_xz_mm=[x, z], half=q["half"], head_standard=CS_HEAD, length_mm=L,
-                 head_below_skin_min_mm=fit["head_below_skin_min_mm"], sleeve=fit["sleeve"], fits_full_nut_and_tip_margin=fit["fits"],
-                 post_tip_wall_mm=fit["tip_wall_mm"], nut_face_y_mm=nf,
-                 head_seat_to_nut_mm=round(dist, 3), nut_to_bore_bottom_mm=round(free, 3),
-                 thread_in_nut_mm=round(min(max(eng, 0.0), nut["m"]), 3), nut_height_mm=nut["m"],
-                 thread_past_nut_mm=round(eng - nut["m"], 3), tip_to_bore_bottom_mm=round(dist + free - L, 3),
-                 shortfall_mm=pick["shortfall_mm"], overrun_mm=pick["overrun_mm"],
-                 skin_vs_head_top_over_head_disc_mm=[round(float((-sg * over).min()), 2), round(float((-sg * over).max()), 2)],
-                 sleeve_len_mm=round(sl_len, 3))
+        if ins:
+            r = dict(site=q["stem"], post_xz_mm=[x, z], half=q["half"], head_standard=CS_HEAD, length_mm=L,
+                     head_below_skin_min_mm=fit["head_below_skin_min_mm"], sleeve=fit["sleeve"], fills_insert=fit["fits"],
+                     insert=f"brass M3 x {fit['insert_len_mm']:g} heat-set insert flush with the post tip (y {tip})",
+                     head_seat_to_insert_mm=round(dist, 3), insert_face_to_hole_bottom_mm=round(free, 3),
+                     thread_in_insert_mm=round(min(max(eng, 0.0), fit["insert_len_mm"]), 3), insert_len_mm=fit["insert_len_mm"],
+                     tip_to_hole_bottom_mm=round(dist + free - L, 3), shortfall_mm=pick["shortfall_mm"], overrun_mm=pick["overrun_mm"],
+                     skin_vs_head_top_over_head_disc_mm=[round(float((-sg * over).min()), 2), round(float((-sg * over).max()), 2)],
+                     sleeve_len_mm=round(sl_len, 3))
+        else:
+            r = dict(site=q["stem"], post_xz_mm=[x, z], half=q["half"], head_standard=CS_HEAD, length_mm=L,
+                     head_below_skin_min_mm=fit["head_below_skin_min_mm"], sleeve=fit["sleeve"], fits_full_nut_and_tip_margin=fit["fits"],
+                     post_tip_wall_mm=fit["tip_wall_mm"], nut_face_y_mm=nf,
+                     head_seat_to_nut_mm=round(dist, 3), nut_to_bore_bottom_mm=round(free, 3),
+                     thread_in_nut_mm=round(min(max(eng, 0.0), nut["m"]), 3), nut_height_mm=nut["m"],
+                     thread_past_nut_mm=round(eng - nut["m"], 3), tip_to_bore_bottom_mm=round(dist + free - L, 3),
+                     shortfall_mm=pick["shortfall_mm"], overrun_mm=pick["overrun_mm"],
+                     skin_vs_head_top_over_head_disc_mm=[round(float((-sg * over).min()), 2), round(float((-sg * over).max()), 2)],
+                     sleeve_len_mm=round(sl_len, 3))
         rep.append(r)
         lbl = f"M3x{L:g}"
         for side in ("R", "L"):
@@ -1626,17 +1662,20 @@ def post_screws(posts, body):
             rows.append(dict(name=sn, physical_part_id=sn, bom_group=f"{side}_thigh_shell_{lbl}_button", owning_link=f"{side}_roll_link",
                              role="fastener_proxy", **R.save_npz(sn, ms), volume_mm3=round(float(ms.volume), 3),
                              mass_kg=round(float(ms.volume) * STEEL / 1000.0, 7),
-                             material=f"{CS_HEAD} {lbl} (hex socket button head, in a pocket under the shell skin, on the shop sleeve's end) into the {NUT_STD} M3 nut in the "
+                             material=f"{CS_HEAD} {lbl} (hex socket button head, in a pocket under the shell skin, on the set tube's end) into the "
+                                      + ("brass M3 heat-set insert" if ins else f"{NUT_STD} M3 nut") + " in the "
                                       f"Stage 4 post; head dk {head['dk']} (theoretical) x k {head['k']}, shank dia 3, {pt} mm point (envelope)",
                              color=list(CFG["SCREW_COLOR"]), display_group="mechanism", display_groups=["mechanism"],
                              overlay_id="actuators_and_hardware", parent_assembly="complete_fdm_ape_body_assembly",
                              inspection_reference=False, mass_basis=STEEL_BASIS,
-                             roll_flip="generated from the shell's head pocket and the post's nut by thigh_shell.py post_screws",
-                             screw_plan=dict(hole_id=f"{q['stem']}: nut in the Stage 4 post", thread_label="M3", head_standard=CS_HEAD,
-                                             length_mm=L, stack_mm=round(dist, 3), engagement_mm=round(eng, 3),
-                                             reference_engagement_mm=nut["reference_engagement_mm"], hole_depth_mm=round(free, 3),
+                             roll_flip="generated from the shell's head pocket and the post's " + ("insert" if ins else "nut") + " by thigh_shell.py post_screws",
+                             screw_plan=dict(hole_id=f"{q['stem']}: " + ("insert" if ins else "nut") + " in the Stage 4 post", thread_label="M3",
+                                             head_standard=CS_HEAD, length_mm=L, stack_mm=round(dist, 3), engagement_mm=round(eng, 3),
+                                             reference_engagement_mm=ref, hole_depth_mm=round(free, 3),
                                              tip_margin_mm=round(dist + free - L, 3), shortfall_mm=pick["shortfall_mm"],
                                              overrun_mm=pick["overrun_mm"], stack_change_to_fit_mm=pick["stack_change_to_fit_mm"])))
+            if ins:
+                continue
             nn = f"{side}_{q['stem']}_nut"
             mn = mir(nm)
             rows.append(dict(name=nn, physical_part_id=nn, bom_group=f"{side}_thigh_shell_nut_M3", owning_link=f"{side}_roll_link",
@@ -1714,15 +1753,20 @@ THIGH_SIDE = ('R_knee_ST3025_case', 'R_thigh_roll_flip', 'R_knee_ST3025_PA2x8_0'
 
 # Owner 2026-11-18 ("move the mounting points elsewhere"): the cut takes the cover's two M3 screws (z 102, into nuts in the
 # frame's back plate). New mounts: the cover's side wings sit ~6 mm outboard of the shin frame's side walls, which are
-# solid 7 mm (medial) / 9 mm (lateral) at y 9.8..14.3, z 73..91, right behind the ankle motor. Per side two PA2x8
-# self-tapping screws along x, head recessed in a counterbore on the cover's outer skin, through a boss that bridges the
-# gap (0.2 mm short of the frame), biting into a pilot hole drilled in the frame wall. Clear of the ankle-motor screw hole
+# solid 7 mm (medial) / 9 mm (lateral) at y 9.8..14.3, z 73..91, right behind the ankle motor. Per side two M2 button-head
+# screws along x (PA2x8 self-tapping before the hardware set), head recessed in a counterbore on the cover's outer skin,
+# through a boss that bridges the gap, into a brass M2 x 3 heat-set insert in the frame wall. Clear of the ankle-motor screw hole
 # at (y 10.9, z 84.7, lateral) and (y 10, z 89), and of the ankle coupler (x 24.8 .. 79.8, below z 71.5). (y, z) right leg, shin frame.
 MOUNT_YZ = CFG["MOUNT_YZ"]
 BOSS_D, HOLE_D, CB_D, CB_DEPTH = CFG["BOSS_D"], CFG["HOLE_D"], CFG["CB_D"], CFG["CB_DEPTH"]
-PILOT_D, PILOT_DEPTH, BOSS_GAP = CFG["PILOT_D"], CFG["PILOT_DEPTH"], CFG["BOSS_GAP"]
+INSERT_HOLE_D, TIP_BORE_D, BOSS_GAP = CFG["INSERT_HOLE_D"], CFG["TIP_BORE_D"], CFG["BOSS_GAP"]
                                                        # on the frame wall (was 0.2 short: an open clamp gap under the head)
-PA2_ENG = CFG["PA2_ENG"]
+# hardware set (T-nbjes7, owner: thread-forming PA2 screws become M2 screws into the M2 x 3 heat-set insert): a brass insert
+# flush with the frame's side wall face (hole INSERT_HOLE_D, the insert's length + INSERT_HOLE_EXTRA deep), the screw's tip in
+# a TIP_BORE_D bore beyond it, POST_TIP_MIN short of its bottom; the screw the shortest set M2 length whose thread fills the insert
+INSERT_LEN = HS.load()["inserts"]["sizes"]["M2"]["length_mm"]      # 3.0
+INSERT_HOLE_EXTRA = 0.3       # construction: the insert hole past the insert (melt)
+M2_MINOR_D = 1.567            # ISO 724 M2 minor diameter: the insert's modelled bore (robot/body/neck-head/head_carrier_posts.json)
 BOSS_BACK = CFG["BOSS_BACK"]
 BOSS_END_Y = 18.0  # construction: above this y the boss end is bevelled back to the wing (the frame wall face ends at y 17.5)
 BOSS_END_BEVEL_DEG = 67.5  # construction: that bevel's turn (its face runs 90 - this from the end face's +y direction)
@@ -1741,7 +1785,6 @@ COUPLER, ANKLE_PITCH = 'R_ankle_coupler_combined', 'R_ankle_pitch'  # constructi
 CB_CHAMFER_SINK = 0.9  # construction: the counterbore's entry chamfer starts this far under the deepest rim point (+y side)
 CB_CHAMFER_LEN = 4.0  # construction: length along the axis of the oblique chamfer cone (outward, past the skin)
 SLV_D, SLV_BORE_D = CFG["SLV_D"], CFG["SLV_BORE_D"]
-PA2_L, PA2_HD, PA2_HH, PA2_D, PA2_PT = CFG["PA2_L"], CFG["PA2_HD"], CFG["PA2_HH"], CFG["PA2_D"], CFG["PA2_PT"]
 FRAME = 'R_shin_combined'  # construction (names): the shin frame the cover mounts to
 
 
@@ -1864,18 +1907,26 @@ def cover_mounts(cov, c, q, body):
         m = m + boss
         for s_ in ss:
             y, z, ff, fin, end, xs = s_["y"], s_["z"], s_["ff"], s_["fin"], s_["end"], s_["xs"]
-            wall = [d * (h[1] - h[0]) for h in (_hits_x(cov, y + r * np.cos(a), z + r * np.sin(a), x0)
-                                                for r in (0.0, BOSS_D / 2) for a in np.linspace(0, 2 * np.pi, 12, endpoint=False))]
+            wall = [d * (h[1] - h[0]) for h in (_hits_x(cov, y + r * np.cos(a), z + r * np.sin(a), x0)       # rays past the
+                                                for r in (0.0, BOSS_D / 2) for a in np.linspace(0, 2 * np.pi, 12, endpoint=False))
+                    if len(h) >= 2]                                                                       # wing's front edge miss it
             o_head = [_hits_x(cov, y + r * np.cos(a), z + r * np.sin(a), x0)[0]
                       for r in (0.0, CB_D / 2) for a in np.linspace(0, 2 * np.pi, 16, endpoint=False)]
             xo = _hits_x(cov, y, z, x0)[0]
-            # head seat: wholly under the skin, and deep enough for the reference engagement in the frame (PA2_ENG)
-            head_top = max(max(o_head, key=lambda v: d * v) + d * 0.2, ff - d * (PA2_L + PA2_HH - PA2_ENG), key=lambda v: d * v)
-            seat = head_top + d * PA2_HH                       # head bearing face = the sleeve's outer end
-            sv = SS.shop_sleeve("M2", abs(end - seat), od=SLV_D)   # the shop length that fits (M-stwfam): the head sits that much deeper
-            seat = end + (seat - end) * sv["length"] / abs(end - seat); head_top = seat - d * PA2_HH
+            # head seat: wholly under the skin; the set tube that fits from the boss end (its clamped end, on the frame wall), the
+            # head that much deeper in its counterbore; the screw the shortest set M2 length whose thread fills the insert
+            SP_, st_ = _hw()[:2]
+            hk, pt_ = st_["head_types"][CS_HEAD]["M2"]["k"], st_["point_mm"]
+            head_top = max(o_head, key=lambda v: d * v) + d * 0.2
+            seat = head_top + d * hk                           # head bearing face = the sleeve's outer end
+            sv = set_tube("M2", abs(end - seat))
+            seat = end + (seat - end) * sv["length"] * sv["pieces"] / abs(end - seat); head_top = seat - d * hk
+            stack = abs(end - seat)
+            L_ = float(min(l for l in SET_LENGTHS["M2"] if l - pt_ - stack >= INSERT_LEN - 1e-6))
+            tip_depth = L_ - stack                             # the point's end past the frame face
+            bore_depth = tip_depth + POST_TIP_MIN
             m = m - _cyl_x(xs - d * 4.0, end + d * 1.0, y, z, HOLE_D)
-            m = m - _cyl_x(seat - d * 0.01, end + d * 1.0, y, z, SLV_D)
+            m = m - _cyl_x(seat - d * 0.01, end + d * 1.0, y, z, sv["od"])
             m = m - _cyl_x(xs - d * 4.0, seat, y, z, CB_D)
             # entry chamfer from under the deepest rim point (+y, where the wing curves back at up to 45-55 deg): the
             # counterbore's rim on the slanted skin was a 45-60 deg knife edge. An oblique cone (hull of the counterbore
@@ -1888,26 +1939,31 @@ def cover_mounts(cov, c, q, body):
             m = m - M.Manifold.batch_hull([_cyl_x(xc, xc + d * 0.01, y, z, CB_D),
                                            _cyl_x(xc - d * CB_CHAMFER_LEN, xc - d * (CB_CHAMFER_LEN - 0.01), y + e, z, CB_D + 2 * e)])
             sleeves.append(_cyl_x(seat, end, y, z, sv["od"]) - _cyl_x(seat - d, end + d, y, z, sv["id"]))
-            tip = head_top + d * (PA2_HH + PA2_L)
-            ring_wall = []                                     # solid frame wall around the pilot (no other hole there)
+            tip = head_top + d * (hk + L_)
+            ring_wall = []                                     # solid frame wall around the insert (no other hole there)
             for a in np.linspace(0, 2 * np.pi, 16, endpoint=False):
-                h = np.array(_hits_x(fr, y + (PILOT_D / 2 + 1.0) * np.cos(a), z + (PILOT_D / 2 + 1.0) * np.sin(a), x0))
+                h = np.array(_hits_x(fr, y + (INSERT_HOLE_D / 2 + 1.0) * np.cos(a), z + (INSERT_HOLE_D / 2 + 1.0) * np.sin(a), x0))
                 k = [(d * (h[i] - ff), d * (h[i + 1] - ff)) for i in range(0, len(h) - 1, 2)]
-                ring_wall.append(sum(max(0.0, min(b2, PILOT_DEPTH + 0.5) - max(a2, -0.1)) for a2, b2 in k))
+                ring_wall.append(sum(max(0.0, min(b2, bore_depth + 0.5) - max(a2, -0.1)) for a2, b2 in k))
             sites.append(dict(y=y, z=z, side=side, dir=d, cover_outer_x=round(float(xo), 2), land_dia_mm=LAND_D,
                               land_bed_y=round(y_bed, 3), land_coupler_keep_radius_mm=None if coupler_keep is None else round(coupler_keep, 3),
                               skin_slant_across_boss_mm=round(float(np.ptp([_hits_x(cov, y + BOSS_D / 2 * np.cos(a), z + BOSS_D / 2 * np.sin(a), x0)[0]
                                                                         for a in np.linspace(0, 2 * np.pi, 16)])), 2),
                               wall_thickness_along_x_min_mm=round(float(min(wall)), 2),
                               boss_to_x=round(float(end), 2), boss_sunk_under_skin_mm=SINK,
-                              counterbore_depth_at_centre_mm=round(float(d * (head_top - xo)) + PA2_HH, 2),
+                              counterbore_depth_at_centre_mm=round(float(d * (head_top - xo)) + hk, 2),
                               head_top_x=round(float(head_top), 2), frame_face_x=round(float(ff), 2),
                               sleeve_x=[round(float(seat), 2), round(float(end), 2)], sleeve_len_mm=round(float(abs(end - seat)), 2), sleeve_shop=sv,
                               frame_wall_inner_x=round(float(fin), 2), screw_tip_x=round(float(tip), 2),
-                              thread_engagement_mm=round(float(d * (tip - ff)), 2),
-                              pilot_bottom_to_wall_inner_mm=round(float(d * (fin - ff) - PILOT_DEPTH), 2),
-                              solid_around_pilot_min_mm=round(float(min(ring_wall)), 2),
-                              screw_tip_to_pilot_bottom_mm=round(float(PILOT_DEPTH - d * (tip - ff)), 2)))
+                              screw=dict(thread="M2", head_standard=CS_HEAD, length_mm=L_, stack_mm=round(stack, 3), point_mm=pt_,
+                                         head_dia_mm=st_["head_types"][CS_HEAD]["M2"]["dk"], head_height_mm=hk),
+                              insert=dict(length_mm=INSERT_LEN, hole_d_mm=INSERT_HOLE_D, hole_depth_mm=round(INSERT_LEN + INSERT_HOLE_EXTRA, 2),
+                                          tip_bore_d_mm=TIP_BORE_D, tip_bore_depth_mm=round(bore_depth, 2)),
+                              thread_engagement_mm=round(float(L_ - pt_ - stack), 2),
+                              thread_in_insert_mm=round(float(min(L_ - pt_ - stack, INSERT_LEN)), 2),
+                              bore_bottom_to_wall_inner_mm=round(float(d * (fin - ff) - bore_depth), 2),
+                              solid_around_insert_min_mm=round(float(min(ring_wall)), 2),
+                              screw_tip_to_bore_bottom_mm=round(float(bore_depth - d * (tip - ff)), 2)))
     out = kit.tm(m)
     return trimesh_clean(out), sites, sleeves
 
@@ -1931,11 +1987,12 @@ def frame_pilots(man, sites, fronts=()):
         off = p.get("pilot_source_offset_mm") or p.get("native_step_offset_mm") or [0.0, 0.0, 0.0]
         sh = import_step(str(R.F.src(src))).moved(Location(tuple(float(v) for v in off)))
         v0 = sh.volume
-        for st in sites:
+        for st in sites:             # the insert's hole from the wall face, the screw tip's bore beyond it
             d = st["dir"] * sx
             x0 = sx * st["frame_face_x"] - d * 0.5
-            cyl = Solid.make_cylinder(PILOT_D / 2, PILOT_DEPTH + 0.5, Plane(origin=(x0, st["y"], st["z"]), z_dir=(d, 0, 0)))
-            sh = sh - cyl
+            ins = st["insert"]
+            sh = sh - Solid.make_cylinder(ins["hole_d_mm"] / 2, ins["hole_depth_mm"] + 0.5, Plane(origin=(x0, st["y"], st["z"]), z_dir=(d, 0, 0)))
+            sh = sh - Solid.make_cylinder(ins["tip_bore_d_mm"] / 2, ins["tip_bore_depth_mm"] + 0.5, Plane(origin=(x0, st["y"], st["z"]), z_dir=(d, 0, 0)))
         lips = []
         if fronts:
             sh, lips = frame_front_lips(sh, sx, fronts)
@@ -1950,7 +2007,8 @@ def frame_pilots(man, sites, fronts=()):
                        bounds_mm=[[round(bb.min.X, 3), round(bb.min.Y, 3), round(bb.min.Z, 3)], [round(bb.max.X, 3), round(bb.max.Y, 3), round(bb.max.Z, 3)]],
                        mass_kg=round(sh.volume * shell_material(n)[1] / 1000.0, 6),
                        mass_basis=f"native STEP volume x {shell_material(n)[1] * 1e3:g} g/cm3 ({shell_material(n)[0]}, the part's print setting)",
-                       roll_flip=f"{len(sites)} pilot holes dia {PILOT_D} x {PILOT_DEPTH} for the shin back cover's PA2x8 side screws"
+                       roll_flip=f"{len(sites)} M2 x {INSERT_LEN:g} heat-set insert holes dia {INSERT_HOLE_D} x {INSERT_LEN + INSERT_HOLE_EXTRA:g} "
+                                 f"(tip bores dia {TIP_BORE_D}) for the shin back cover's M2 side screws"
                                  + (f"; front lips {FRONT_LIP} mm with a pressed shop sleeve under the front cover's {len(lips)} M3x8, "
                                     "nut pockets behind them" if lips else ""))
         rep[n] = dict(volume_before_mm3=round(v0, 1), volume_after_mm3=round(sh.volume, 1), mesh_watertight=bool(tm.is_watertight),
@@ -1959,7 +2017,7 @@ def frame_pilots(man, sites, fronts=()):
 
 
 def cover_sleeve_rows(solids):
-    """One steel-sleeve row per leg (the four sleeves under the PA2 heads of the shin back cover)."""
+    """One steel-sleeve row per leg (the four sleeves under the side-screw heads of the shin back cover)."""
     import manifold3d as M
     sm = kit.tm(M.Manifold.batch_boolean(solids, M.OpType.Add))
     rows = []
@@ -1970,7 +2028,7 @@ def cover_sleeve_rows(solids):
                          volume_mm3=round(float(ms.volume), 3), mass_kg=round(float(ms.volume) * STEEL / 1000.0, 6),
                          color=[215, 222, 230, 255], mass_basis="304 SS sleeves, " + STEEL_BASIS,
                          material=f"304 stainless tube dia {SLV_D:g} / {SLV_BORE_D:g}, pressed into the cover's side bosses from the "
-                                  "counterbore floor to the boss end; the PA2 head bears on it, its far end on the shin frame's wall",
+                                  "counterbore floor to the boss end; the M2 head bears on it, its far end on the shin frame's wall",
                          roll_flip="generated at the shin back cover's side mounts by thigh_shell.py shin-cover"))
     return rows
 
@@ -2118,25 +2176,33 @@ def print_trims(m):
 
 
 def mount_screws(sites):
-    """PA2x8 proxies (PA2 family envelope as the knee screws), axis along x, right leg and its mirror."""
-    import trimesh
-    prof = [(0.0, 0.0), (PA2_HD / 2, 0.0), (PA2_HD / 2, PA2_HH), (PA2_D / 2, PA2_HH), (PA2_D / 2, PA2_HH + PA2_L - PA2_PT), (0.0, PA2_HH + PA2_L)]
-    proto = trimesh.creation.revolve(np.array(prof), sections=48)
+    """The side mounts' M2 button-head screws (hardware set; the legacy PA2x8 names kept: part settings and the assembly order
+    name them), into the frame's M2 x 3 heat-set inserts, axis along x, right leg and its mirror."""
+    SP, st_ = _hw()[:2]
     rows = []
     for s, sx in (("R", 1.0), ("L", -1.0)):
         for i, st in enumerate(sites):
             d = st["dir"] * sx
-            T = np.eye(4); T[:3, :3] = [[0, 0, d], [0, 1, 0], [-d, 0, 0]]     # axis z -> d x
-            T[:3, 3] = [sx * st["head_top_x"], st["y"], st["z"]]
-            m = proto.copy(); m.apply_transform(T)
-            if m.volume < 0:
-                m.invert()
+            sc = st["screw"]
+            plan = dict(thread="M2", head_dia_mm=sc["head_dia_mm"], head_height_mm=sc["head_height_mm"], length_mm=sc["length_mm"],
+                        point_mm=sc["point_mm"], countersunk=False, axis_out=np.array([-d, 0.0, 0.0]),
+                        opening=np.array([sx * st["frame_face_x"], st["y"], st["z"]]), stack_mm=sc["stack_mm"])
+            m = SP.screw_mesh(plan)
+            pick = SP.choose_length(sc["stack_mm"], st["insert"]["tip_bore_depth_mm"], INSERT_LEN, [sc["length_mm"]], sc["point_mm"])
+            lbl = f"M2x{sc['length_mm']:g}"
             nm = f"{s}_shin_back_cover_PA2x8_{i}"
-            rows.append(dict(name=nm, physical_part_id=nm, bom_group=f"{s}_shin_back_cover_PA2x8", owning_link=f"{s}_shin",
+            rows.append(dict(name=nm, physical_part_id=nm, bom_group=f"{s}_shin_back_cover_{lbl}_button", owning_link=f"{s}_shin",
                              role="fastener_proxy", **R.save_npz(nm, m), volume_mm3=round(float(m.volume), 3),
                              mass_kg=round(float(m.volume) * STEEL / 1000.0, 7),
-                             material="PA2x8 self-tapping, through the shin back cover's side boss into a dia 1.7 pilot hole in "
-                                      "the shin frame's side wall (PA2 family envelope: head dia 3.5 x 1.3, shank dia 2, 0.6 mm point)",
+                             material=f"{CS_HEAD} {lbl} (hex socket button head, in a counterbore under the cover's skin, on the set tube) "
+                                      f"through the shin back cover's side boss into a brass M2 x {INSERT_LEN:g} heat-set insert in the shin "
+                                      f"frame's side wall; head dk {sc['head_dia_mm']} x k {sc['head_height_mm']}, shank dia 2, "
+                                      f"{sc['point_mm']} mm point (envelope)",
+                             screw_plan=dict(hole_id=f"{s}_shin_combined: M2 x {INSERT_LEN:g} insert ({st['side']} wall, y {st['y']}, z {st['z']})",
+                                             thread_label="M2", head_standard=CS_HEAD, length_mm=sc["length_mm"], stack_mm=sc["stack_mm"],
+                                             engagement_mm=pick["engagement_mm"], reference_engagement_mm=INSERT_LEN,
+                                             hole_depth_mm=st["insert"]["tip_bore_depth_mm"], tip_margin_mm=pick["tip_margin_mm"],
+                                             shortfall_mm=pick["shortfall_mm"], overrun_mm=pick["overrun_mm"]),
                              color=[195, 204, 214, 255], display_group="mechanism", display_groups=["mechanism"],
                              overlay_id="actuators_and_hardware", parent_assembly="complete_fdm_ape_body_assembly",
                              inspection_reference=False, mass_basis=STEEL_BASIS,
@@ -2165,7 +2231,7 @@ FRONT_NUT_POCKET_H = 2.55   # construction: the new nut pocket's depth: nut 2.4 
 def front_sites(body):
     """The front screws' axes (right leg, x z) and the shop sleeve that fills the frame lip under each (from the frame face
     FRONT_FACE_Y back to the nut's near face)."""
-    ss = SS.shop_sleeve("M3", FRONT_LIP)
+    ss = set_tube("M3", FRONT_LIP)
     out = []
     for k in (1, 2):
         b = np.array(body.parts[FRONT_SCREWS.format(k=k)]["bounds_mm"])
@@ -2240,7 +2306,7 @@ def shin_front_cover(body):
         b = np.array(body.parts[n]["bounds_mm"])
         x, z = float(b[:, 0].mean()), float(b[:, 2].mean())
         seat_old = float(b[0, 1]) + hd["h"]                      # head underside (head toward -y)
-        ss = SS.shop_sleeve("M3", FRONT_FACE_Y - seat_old)
+        ss = set_tube("M3", FRONT_FACE_Y - seat_old)
         seat = FRONT_FACE_Y - ss["length"]
         ax, d = np.array([x, 0.0, z]), np.array([0.0, -1.0, 0.0])
         boss = kit.mf(trimesh.creation.cylinder(FRONT_BOSS_R, 60.0, sections=64, transform=_ty(x, FRONT_FACE_Y - 30.0, z))) ^ o
@@ -2292,9 +2358,9 @@ def cap_mount(cov, body):
     loc, idx, _ = ot.ray.intersects_location(org, np.tile([1.0, 0, 0], (len(org), 1)))
     skin_x = min(float(loc[idx == i][:, 0].min()) for i in range(len(org)))
     seat_want = skin_x - hh - HEAD_BELOW_SKIN
-    ss = SS.shop_sleeve("M3", seat_want - CAP_FACE_X)
+    ss = set_tube("M3", seat_want - CAP_FACE_X)       # the set tube under the head's place (hardware set: 2, was the shop 2.5)
     seat = CAP_FACE_X + ss["pieces"] * ss["length"]
-    pick = SP.choose_length(seat - opening[0], idl["modelled_depth_mm"], idl["reference_engagement_mm"], spec["lengths"], pt)
+    pick = SP.choose_length(seat - opening[0], idl["modelled_depth_mm"], idl["reference_engagement_mm"], SET_LENGTHS["M3"], pt)
     L = pick["length_mm"]
     o = kit.mf(ot)
     m = kit.mf(cov)
@@ -2455,17 +2521,27 @@ def shin_cover():
                 p["roll_flip"] = f"moved {dy:+.2f} mm along y onto the front cover's shop sleeve (thigh_shell.py shin-cover)"
         lip_sleeves = [K_tube(np.array([st["x"], 0.0, st["z"]]), np.array([0.0, -1.0, 0.0]), -st["sleeve_end_y"], -FRONT_FACE_Y,
                               st["sleeve"]["od"], st["sleeve"]["id"]) for st in fronts]
+        # the brass M2 x 3 heat-set inserts of the back cover's side screws (hardware set): flush with the frame's side wall faces,
+        # modelled as tubes of their hole with the M2 minor diameter as bore (as the head unit's)
+        inserts = [K_tube(np.array([0.0, st["y"], st["z"]]), np.array([st["dir"], 0.0, 0.0]), st["dir"] * st["frame_face_x"],
+                          st["dir"] * st["frame_face_x"] + INSERT_LEN, INSERT_HOLE_D, M2_MINOR_D) for st in sites]
         ls = kit.tm(M.Manifold.batch_boolean(lip_sleeves, M.OpType.Add))
+        li = kit.tm(M.Manifold.batch_boolean(inserts, M.OpType.Add))
+        brass = BOM_CONFIG.material_row("Brass CuZn39Pb3 (CW614N)")["density_g_cm3"] * 1e-3
         for sd in ("R", "L"):
             nm = f"{sd}_shin_combined_front_steel_sleeves"
             ms = kit.mirror_x(ls) if sd == "L" else ls
+            mi = kit.mirror_x(li) if sd == "L" else li
             s0 = fronts[0]["sleeve"]
-            screw_rows.append(dict(name=nm, owning_link=f"{sd}_shin", role="compression_limit_sleeves", **R.save_npz(nm, ms),
-                                   volume_mm3=round(float(ms.volume), 3), mass_kg=round(float(ms.volume) * STEEL / 1000.0, 6),
-                                   color=[215, 222, 230, 255], mass_basis="304 SS sleeves, " + STEEL_BASIS,
-                                   material=f"304 stainless shop sleeve dia {s0['od']:g} / {s0['id']:g} x {s0['length']:g} (M-stwfam), pressed "
+            both = trimesh.util.concatenate([ms, mi])
+            screw_rows.append(dict(name=nm, owning_link=f"{sd}_shin", role="compression_limit_sleeves", **R.save_npz(nm, both),
+                                   volume_mm3=round(float(both.volume), 3),
+                                   mass_kg=round((float(ms.volume) * STEEL + float(mi.volume) * brass) / 1000.0, 6),
+                                   color=[215, 222, 230, 255], mass_basis="mesh volume per solid: sleeves x 304 SS, inserts x brass (" + STEEL_BASIS + ")",
+                                   material=f"304 stainless set tube dia {s0['od']:g} / {s0['id']:g} x {s0['length']:g} (hardware set), pressed "
                                             "into the shin frame's front lip under each front-cover screw, from the frame face to the nut: "
-                                            "the cover sleeve's end bears on it, the nut on its far end",
+                                            "the cover sleeve's end bears on it, the nut on its far end; and the four brass M2 x "
+                                            f"{INSERT_LEN:g} heat-set inserts in the frame's side walls under the back cover's side screws",
                                    roll_flip="generated at the shin frame's front lips by thigh_shell.py shin-cover (frame_front_lips)"))
         for st in fronts:              # the nuts on the frame sleeves' ends (R; L mirrored)
             for sd in ("R", "L"):
@@ -2504,7 +2580,8 @@ def shin_cover():
                 p["roll_flip"] = ("the front half of the leg master's shin part (leg_shell.py, the knee seam as the arm's elbow); two M3x8 "
                                   "into the frame nuts through bosses with pressed shop sleeves (thigh_shell.py shin-cover)")
             else:
-                p["roll_flip"] += "; mounted by 4 PA2x8 through side bosses into the shin frame's side walls (shin_cover_mounts)"
+                p["roll_flip"] += ("; mounted by 4 M2 button-head screws through side bosses into brass M2 x 3 heat-set inserts in the "
+                                   "shin frame's side walls (cover_mounts)")
         if p["name"] in frame_rows:
             p.update(frame_rows[p["name"]])
     gone = [p["name"] for p in man["parts"] if p["name"][2:].startswith("Shin_carrier_shell_shin_back")]

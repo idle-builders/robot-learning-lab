@@ -14,7 +14,7 @@ case, its holes and the hip piece's mount stay where they are, T-zqs8fr).
 
   yaw horn   4 x ST3215.horn+y.n (aluminium, tapped through the 2.5 mm flange, reference engagement 2.5 mm): the head seat
              sits at opening - (L - point - reference engagement) of the standard length L (screw_plan.choose_length); the
-             deck's underside is that seat plane, the 4.5 x 3.2 sleeve runs from it to the horn face. The drum (DRUM_R
+             deck's underside is that seat plane, the set tubes 6 + 6 (4.5 x 3.1) run from 1.0 mm above it (the heads in counterbores) to the horn face. The drum (DRUM_R
              above the deck, under the spine chassis's hole) and the deck's hub disc (hub_radius: bolt circle + sleeve + 2.75)
              carry the sleeves; a centre pocket (HUB_POCKET_R) takes the horn's centre screw head.
   windows    the two screws on the plate's plane (yaw axes (59, -5) / (59, 9)) sit in windows through the plate under the
@@ -56,7 +56,9 @@ CFG = BOM_CONFIG.section("hip-yaw-screws")   # configured values: robot/body/mot
 OUT = ROOT / "artifacts/robot/body/leg/hip-yaw-screws"
 SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"
 VARIANT = SHELL_PASS.with_name("assembly-parts-roll-flip.json")
-import shop_sleeves as SS  # noqa: E402  shop sleeve sizes (M-stwfam)
+sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
+import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): set tubes, button-head screws and their lengths
+SET_HEAD, SET_LENGTHS = HS.load()["screws"]["head"], HS.load()["screws"]["lengths_mm"]
 PART, SLEEVES = "hip_yaw_to_pitch_combined", "hip_yaw_to_pitch_combined_steel_sleeves"   # the manifest part names (after R_ / L_)
 
 # configured values (hip_yaw_screws.bom.yaml config: the design decisions; unit and doc there)
@@ -73,6 +75,25 @@ ARM_EDGE_R, ARM_END_R, ARM_SCREW_CHAMFER = CFG["ARM_EDGE_R"], CFG["ARM_END_R"], 
 ARM_SLEEVE_CLEAR, NUT_LIP = CFG["ARM_SLEEVE_CLEAR"], CFG["NUT_LIP"]
 SLEEVE_TEAR_TOP, SLEEVE_GABLE_DEG = CFG["SLEEVE_TEAR_TOP"], CFG["SLEEVE_GABLE_DEG"]
 STAGES = {}                 # construction: intermediate solids of the last build_right (inspection)
+
+
+YAW_CBORE_CLEAR = 0.25      # radial clearance of the yaw heads' counterbores over the button head (as the front M2 heads')
+
+
+def set_tubes(thread: str, span: float, most: int = 3) -> dict:
+    """Set tubes end to end that fill a span exactly (within 0.01 mm): the fewest pieces, then the fewest kinds, then the
+    longest first; else the hardware set's tube (HS.tube: one or two equal pieces, the rest a recess under the head).
+    -> dict(od, id, lengths [mm, from the clamp face], recess)."""
+    import itertools
+    hs = HS.load()["tubes"]
+    d, Ls = hs["sizes"][thread], sorted(hs["lengths_mm"], reverse=True)
+    for n in range(1, most + 1):
+        fits = [c for c in itertools.combinations_with_replacement(Ls, n) if abs(sum(c) - span) <= 0.01]
+        if fits:
+            c = min(fits, key=lambda c: (len(set(c)), [-x for x in c]))
+            return dict(od=d["outer_dia_mm"], id=d["inner_dia_mm"], lengths=list(c), recess=0.0)
+    t = HS.tube(thread, span)
+    return dict(od=t["od"], id=t["id"], lengths=[t["length"]] * t["pieces"], recess=t["recess"])
 
 
 def window_stack(length, point, ref):
@@ -362,27 +383,30 @@ def build_right():
     bolt_r = float(np.mean([np.hypot(x - hub[0], y - hub[1]) for x, y in axes]))
     yaw_top = round(float(yaw[0]["opening"][2]), 3)                      # the horn face
 
-    # ---- yaw horn: M3 ISO 4762, the shortest standard length whose clamped stack (horn face to the deck's underside, the
-    # head seat) is at least HUB_STACK
+    # ---- yaw horn: the set's M3 button head (ISO 7380-1; ISO 4762 before the hardware set, T-nbjes7), the shortest set length
+    # whose clamped stack (horn face to the deck's underside, the head seat) is at least HUB_STACK
     h0 = yaw[0]
     ref, depth = h0["reference_engagement_mm"], h0["depth_mm"]
-    lens = st["head_types"]["ISO 4762"]["M3"]["lengths"]
+    lens = SET_LENGTHS["M3"]
     L = min(l for l in lens if window_stack(l, pt, ref) >= HUB_STACK)
     stack = window_stack(L, pt, ref)
     seat = round(yaw_top - stack, 2)                                     # the deck's underside
-    head_r = st["head_types"]["ISO 4762"]["M3"]["dk"] / 2              # 2.75
+    head_r = st["head_types"][SET_HEAD]["M3"]["dk"] / 2                 # 2.85 (the ISO 4762 head: 2.75)
     print(f"yaw: M3x{L:g}, ref engagement {ref}, hole depth {depth}, stack {stack:.2f}, head seat z {seat:.2f}, hub {hub}, "
           f"bolt circle r {bolt_r:.2f}", flush=True)
 
     # ---- front: M2 ISO 7380-1 into the defined case holes
     f0 = front[0]
     ref_f, depth_f = f0["reference_engagement_mm"], f0["depth_mm"]
-    lens_f = st["head_types"]["ISO 7380-1"]["M2"]["lengths"]
+    lens_f = SET_LENGTHS["M2"]
     x_face = f0["opening"][0] + 0.02                       # the case face reads 56.64-56.65: the plate 0.02 off it
-    ss_f = SS.shop_sleeve("M2", PLATE_X[1] - x_face)           # the front sleeve: a shop length from the case face (M-stwfam);
-    seat_f = x_face + ss_f["length"] * ss_f["pieces"]           # the head sits on its end, in a counterbore under the plate's face
+    ss_f = set_tubes("M2", PLATE_X[1] - x_face, most=1)        # the front sleeve: a set tube from the case face (T-nbjes7);
+    seat_f = x_face + sum(ss_f["lengths"])                      # the head sits on its end, in a counterbore under the plate's face
     stack_f = seat_f - x_face
-    ss_y = SS.shop_sleeve("M3", stack)                           # the yaw stack: shop sleeves end to end
+    ss_y = set_tubes("M3", stack, most=2)                        # the yaw stack 13.0: the set tubes 6 + 6 end to end from the horn
+    #   face (was the shop 6.5 x 2; HS.tube), the heads 1.0 mm deeper in counterbores of the deck's underside: the M3x16 engages
+    #   3.5 mm, 1.0 past the horn's 2.5 mm flange, its point 0.7 mm from the yaw servo case (1.7 before). Three tubes (8 + 3 + 2)
+    #   would keep the seat, but the checks read every joint of a stack as extra loose tubes (T-nbjes7)
     Lf = min(l for l in lens_f if l - pt - stack_f >= ref_f)
     print(f"front: M2x{Lf:g}, ref engagement {ref_f}, depth {depth_f}, stack {stack_f:.2f}, seat x {seat_f:.2f}", flush=True)
 
@@ -481,9 +505,10 @@ def build_right():
         faces_pocket = abs(x - hub[0]) < 1.0 and y < hub[1]
         cut.append(sleeve_teardrop((x, y, seat - 1.0), (x, y, z0 + 1.0), R_SLEEVE_YAW[0], SLEEVE_TEAR_TOP,
                                    gable_deg=SLEEVE_GABLE_DEG if faces_pocket else None))
-        n_y, L_y = ss_y["pieces"], ss_y["length"]
-        z_ends = [z0 - i * L_y for i in range(n_y + 1)]             # from the horn face down, the last end = the head seat
-        assert abs(z_ends[-1] - seat) < 0.5 + 1e-6, "yaw sleeves: the shop lengths do not reach the head seat"
+        z_ends = [z0 - float(sum(ss_y["lengths"][:i])) for i in range(len(ss_y["lengths"]) + 1)]   # from the horn face down
+        assert abs(z_ends[-1] - (seat + ss_y["recess"])) < 0.01 + 1e-6, "yaw sleeves: the set tubes do not reach the head seat"
+        if ss_y["recess"] > 1e-3:   # the head's counterbore from the deck's underside up to the tubes' end
+            cut.append(K.cyl((x, y, z_ends[-1] + 0.001), (x, y, seat - 1.0), head_r + YAW_CBORE_CLEAR))
         for za, zb in zip(z_ends[:-1], z_ends[1:]):
             new_sleeves.append(K.sleeve((x, y, zb), (x, y, za), *R_SLEEVE_YAW).wrapped)
         bores.append(((x, y, seat), (x, y, z0), R_SLEEVE_YAW[0]))
@@ -491,7 +516,7 @@ def build_right():
         _, y, z = h["opening"]
         cut.append(sleeve_teardrop((x_face - 1.0, y, z), (seat_f + 1.0, y, z), R_SLEEVE_FRONT[0], SLEEVE_TEAR_TOP))
         if PLATE_X[1] - seat_f > 1e-3:   # the head's counterbore from the plate's face down to the sleeve's end
-            cut.append(K.cyl((seat_f - 0.001, y, z), (PLATE_X[1] + 1.0, y, z), st["head_types"]["ISO 7380-1"]["M2"]["dk"] / 2 + 0.25))
+            cut.append(K.cyl((seat_f - 0.001, y, z), (PLATE_X[1] + 1.0, y, z), st["head_types"][SET_HEAD]["M2"]["dk"] / 2 + 0.25))
         new_sleeves.append(K.sleeve((x_face, y, z), (seat_f, y, z), *R_SLEEVE_FRONT).wrapped)
         bores.append(((x_face, y, z), (seat_f, y, z), R_SLEEVE_FRONT[0]))
     P = K.largest(K.boolean("cut", P, cut + [_b(t) for t in arm_post]))
@@ -514,7 +539,7 @@ def build_right():
     print(f"teardrop mouth edges left sharp: {len(left)}", flush=True)
     P = C.largest_solid(C.unify(P.wrapped))
     out = dict(part=P, sleeves=MR.compound(new_sleeves))
-    out["plan"] = dict(yaw_length=L, yaw_stack=stack, yaw_seat_z=seat, front_length=Lf, front_stack=stack_f, front_seat_x=seat_f)
+    out["plan"] = dict(yaw_length=L, yaw_stack=stack - ss_y["recess"], yaw_seat_z=seat + ss_y["recess"], deck_underside_z=seat, front_length=Lf, front_stack=stack_f, front_seat_x=seat_f)
     return out
 
 

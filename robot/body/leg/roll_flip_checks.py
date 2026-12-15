@@ -100,6 +100,9 @@ def save_npz(name, mesh):
 
 
 OLD_KNEE_SCREWS = "A9_BPA2x3_proposal_"     # the old C047 knee's 4 PA2x3 per leg (shell-pass manifest)
+sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
+import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7)
+SET_SCREWS = HS.load()["screws"]          # every generated screw: the set's head (ISO 7380-1 button) and one of its lengths
 def _screw_steel_g_mm3():
     """g/mm3 of the generated screws: the materials.json entry data/hardware.json screw_standards names (screw_plan.standards())."""
     sys.path.insert(0, str(ROOT / "robot/body/fastening"))
@@ -194,10 +197,17 @@ def hip_screws(parts, man, only=None):
                     stack = (mirror * site["head"] - pl["opening"]) @ pl["axis_out"]
                 else:
                     stack = pl["stack_mm"]
-                if stack != pl["stack_mm"]:
-                    hw = SP.screw_spec(pl["thread"], pl["family"], pl["head_standard"])
-                    pl.update(SP.choose_length(stack, pl["hole_depth_mm"], pl["reference_engagement_mm"], hw["lengths"], pl["point_mm"]))
-                    pl["stack_mm"] = stack
+                # hardware set (T-nbjes7): the set's button head whatever head connector_screws.json names (the hip yaw horn's
+                # ISO 4762 M3, k 3.0, under the deck in windows hip_yaw_screws.py sizes for the button head; the foot case's
+                # ISO 7045 M2 pan heads, dk 4.0 / k 1.6, on flat seats that take the dk 3.8 / k 1.3 button head as they are),
+                # and the shortest set length for the stack (screw_plan's series has M2x5 / M3x5)
+                if pl["head_standard"] != SET_SCREWS["head"]:
+                    hs = SP.screw_spec(pl["thread"], pl["family"], SET_SCREWS["head"])
+                    pl.update(head_standard=SET_SCREWS["head"], head_dia_mm=hs["dk"], head_height_mm=hs["k"])
+                pl.update(SP.choose_length(stack, pl["hole_depth_mm"], pl["reference_engagement_mm"],
+                                           SET_SCREWS["lengths_mm"][pl["thread"]], pl["point_mm"]))
+                pl["stack_mm"] = stack
+                pl["bom_group"] = f"{side}{pl['group']}_{pl['thread_label']}x{pl['length_mm']:g}"
                 m = SP.screw_mesh(pl)
                 nm = pl["name"]
                 lbl = f"{pl['thread_label']}x{pl['length_mm']:g}"
