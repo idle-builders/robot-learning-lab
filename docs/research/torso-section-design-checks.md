@@ -284,8 +284,8 @@ anvil's 15 mm reach overlaps the frame by 170 mm3 each, the face has 11.65 mm fr
 ## Round 11: the core onto the hardware set (2026-12-15, owner)
 
 Owner: screws and sleeves come from one set, and every addition needs a discussion (T-nbjes7,
-`robot/body/standard-hardware/hardware-set.json`). Every screw, sleeve and insert of the chassis, both carriers and the cradle is now
-a set item, spelled as `hardware_set.bom_line` gives it, except what waits on the electronics (below):
+`robot/body/standard-hardware/hardware-set.json`). This round brings the stage joints, yaw case mounts and rear board fasteners onto
+the set. The open electronics and shoulder-interface items are below.
 
 - stage joints: clamp 3.5 -> 3.0 (`torso_carriers.JOINT_CLAMP`, the set's 3 mm tube `sleeve:4.5x3.1x3`; the 3.5 is no set length). M3
   x 8 then fills the 4.0 insert and its tip runs 1.0 past it, so the chassis' tip bore went 1.0 -> 1.3 deep (`JOINT_INSERT`). A 4 mm tube
@@ -293,15 +293,17 @@ a set item, spelled as `hardware_set.bom_line` gives it, except what waits on th
   `motor_refit.bom.yaml` is the same item.
 - hip yaw case sleeves: 3.0 x 2.1 (no set item) -> the set's M2 tube 3.5 x 2.1 x 6 (`YAW_SLEEVE`). For the wider bore the ridge channel
   came in to 0.15 a side (`RIDGE`; at 0.25 the rail's wall was 1.19, torso-r3). The deck went 5.5 -> 6.0 thick (5.5 is no set length): the
-  deck M2 x 8 engages 1.28 of the 1.78 the vendor CAD taps (was 1.78), 2.0 of the case's 2.8 mm hole by its drawing.
+  mount check measures 1.28 mm of deck M2 x 8 engagement in the vendor CAD, down from 1.78. The tip reaches 1.98 mm past the outer
+  case face. The drawing gives a 2.8 mm hole. Usable thread depth still needs a hardware measurement.
 - rear boards (IMU 4, ADC 4): threaded M2 steel sleeves (no supplier) and PA2 x 6 into printed pilots -> ISO 7380-1 M2 x 6 into brass
   M2 x 3 heat-set inserts set flush from the boards' face (`spine_chassis.BOARD_INSERT`, hole 3.2). The hole runs straight through the 4.0
   plate: a 2.4 bore behind the insert (r11) left a 0.4 wide, 1.0 thick ledge under each insert, read as 0.94 walls. The tips end
   0.43-0.67 behind the plate in the chassis' fin windows (exact common of an M2 cylinder to each tip with the chassis: 0.000 mm3).
-- shoulder pitch spacer 4.0 -> 3.5 x 2.1 (`torso_screws.PITCH_SPACER`), at the hardware set's request.
-- BOM check (`checks/modules/bom.py match_sleeves`): a part models an insert as a tube of its hole (4.0, 3.2), not its knurl (4.6, 3.6);
-  an insert line now matches a tube up to 0.7 under its knurl diameter (`INSERT_HOLE_UNDER_KNURL_MM`). The 18 M3 inserts went from
-  unmatched to matched; an exact 4.5 x 3.1 x 4 sleeve still takes its own line, a wrong-length tube stays unmatched.
+- shoulder pitch spacer CAD OD 4.0 -> 3.5 mm (`torso_screws.PITCH_SPACER`). The assembly definition still buys eight 4.0 mm OD spacers
+  and eight PA2 x 12 ISO 7045 screws for the shoulder interface. Those purchasing lines are outside this task's file scope.
+- BOM check (`checks/modules/bom.py match_sleeves`): the 18 M3 inserts use 4.0 mm OD hole proxies for 4.6 mm knurls. The check accepts
+  the two known heat-set proxy sizes only when their hole OD, thread minor diameter and length agree within the usual measurement
+  tolerance. A nominal sleeve match takes precedence over a proxy match when both lines still need a solid.
 
 Left for the electronics (the power boards are custom PCBs in an open design round): the front carrier's power-board stacks
 (3.5 x 2.1 x 7 / x 5 sleeves, M2 x 12 ISO 4762, spacers, washers; outside the set) and the supervisor board's path into the chassis.
@@ -319,5 +321,5 @@ Measured (reports `torso-r11` / `-r12`, with `waist-`, `asm-`, `torso-fit-` twin
 - FEM: chassis 13.6 MPa p99 at the combined stall (13.7), front carrier 4.46 (4.41), cradle 2.95 (2.94), rear carrier 0.386 (r12, through holes; r11 0.384); 0
   findings.
 - fit: as r10e; the ADC board against the chassis ran past its 120 s exact budget (123 s; 119.8 in r10e), 4.0 mm apart.
-- BOM: the core's lines are the set's spelling; 19 `line_disagrees` against other sections' older spelling of the same items, which the
-  hardware set's task brings over.
+- BOM: the updated hardware lines use the set's spelling. The review rebuild of the BOM against the r12 manifest recorded
+  20 `line_disagrees` across the body where definitions of the same items differ.

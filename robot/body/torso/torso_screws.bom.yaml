@@ -364,7 +364,7 @@ parts:
   make_buy: make
   quantity: 1
   notes: 'T-j4yf5h: the IMU''s and the ADC''s 4 + 4 M2 x 6 screws go into brass M2 x 3 heat-set inserts (spine_chassis.BOARD_INSERT)
-    from the boards'' face, a 2.4 through bore behind each, both mouths rounded 0.5; the 6 joints clamp 3.0 in 1.0 spot faces.'
+    from the boards'' face in 3.2 mm through holes, both mouths rounded 0.5; the 6 joints clamp 3.0 in 1.0 spot faces.'
   process:
     printer: Bambu X2D
     up: +y
@@ -459,8 +459,8 @@ parts:
     standard: brass knurled heat-set insert for plastics
   supplier: unknown
   part_number: unknown
-  notes: 'The IMU''s and the ADC''s board screws in the rear carrier (spine_chassis.BOARD_INSERT, T-j4yf5h): from the boards'' face, flush, a
-    2.4 through bore behind each for the screw''s tip; were threaded steel sleeves (IMU) with no supplier and PA2 into printed pilots (ADC),
+  notes: 'The IMU''s and the ADC''s board screws in the rear carrier (spine_chassis.BOARD_INSERT, T-j4yf5h): set flush from the boards'' face
+    in a 3.2 mm through hole that also clears the screw tip; were threaded steel sleeves (IMU) with no supplier and PA2 into printed pilots (ADC),
     neither in the hardware set. ASSUMPTION: 3.2 mm hole from the common makers'' tables (knurl 3.6); the STEP models each insert as a tube of
     the 3.2 hole with the M2 minor diameter as bore.'
   section: Torso
@@ -482,7 +482,9 @@ parts:
     length_mm: 8
   supplier: unknown
   part_number: M2 x 8 ISO 7380-1
-  notes: 'Standard part. The hip yaw cases'' top-face screws (from above through the deck into the ST3215 case, T-j4yf5h; the case''s M2 holes set the thread). The deck screws'' tips reach 1.98 mm into the case (the deck 6.0 thick for the set''s 6 mm tube; 2.48 at 5.5); the check reads 1.78 mm engaged of the 4.0 reference because the vendor CAD draws the hole 1.78 deep (no source publishes the tap depth; the SO-101 arm''s M2 x 6 reach 3.54-3.69 mm into the same case, mechanical-design.md 2026-12-11). Supplier: no repo source (unknown).'
+  notes: 'Standard part. The hip yaw cases'' top-face screws go from above through the 6.0 mm deck into the ST3215 case. The tip reaches
+    1.98 mm past the outer case face. The mount check measures 1.28 mm of engagement in the vendor CAD, down from 1.78 with the 5.5 mm deck
+    (torso-r10e and torso-r12). The drawing gives a 2.8 mm hole; verify the usable thread depth on the servo. Supplier: no repo source (unknown).'
   section: Torso
 - match:
   - torso_iface_stage2_0_M3x8
@@ -576,7 +578,8 @@ assembly:
       into the bare chassis before fitting parts to it. Fit 4 from the front (-y) at the rail fronts and top blocks, and 10 from the back (+y)
       across the cradle and rear-carrier seats. Fit the 4 neck anchor inserts from the rear of the neck pad (+y; robot/body/neck-head/neck_anchor.json).
       Set each insert flush with its entry face and trim any melt ridge on the seats before mounting. Heat-set the rear carrier''s 8 brass
-      M2 x 3 inserts from its boards'' face (4 IMU, 4 ADC) before it goes on. The front carrier''s two upper joint
+      M2 x 3 inserts from its boards'' face (4 IMU, 4 ADC) before it goes on. The holes run through, so stop each insert flush with the
+      board seat and clear any melt ridge before fitting the boards. The front carrier''s two upper joint
       screws go in through the 6.2 mm holes in its frame (5.7 mm head).'
     base:
     - combined__stage1_center_torso_spine_chassis
