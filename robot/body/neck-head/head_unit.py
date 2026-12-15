@@ -514,7 +514,9 @@ def build_skin():
     # the 3 joining screws: front boss JOIN_OFF in front of the seam, back tab under it
     adds_b, cuts_b = [], []
     gs = np.arange(-TAB_R - 0.4, JOIN_OFF + TAB_BACK + 0.4 + 1e-6, GRID)
-    gt = np.arange(-TAB_R - 0.4, TAB_R + 0.4 + 1e-6, GRID)
+    # (half a step off: a grid line on the stadium's sides (t = +-TAB_R) split those faces into zero-area slivers, which read as a
+    # 0 mm feature and 26 voids on the back half's tab once its axis was square to y, T-ehaxks round 6)
+    gt = np.arange(-TAB_R - 0.3, TAB_R + 0.3 + 1e-6, GRID)
     S2, T2 = np.meshgrid(gs, gt, indexing="ij")
     for j, (nm, d, zj) in enumerate(JOINS):
         d = np.asarray(d, float)
