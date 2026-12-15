@@ -21,15 +21,15 @@ study:
   maturity: 'CAD with the shared checks (print rules, press, screws, assembly, library-pose clearance, FEM). The ST3215 case carries the
     forearm between stage 4 and the wrist block on its 8 M2 holes (plastic case; screw reach from the SO-101 arm). Not printed, not loaded, robot model
     not updated.'
-  measurements: 'FEM (PAHT-CF, lowest p99 strength ratio): stage 4 1.42 at the 1.5 g recovery load with the fingers and thumb
-    in the load (layer normal x; 1.60 with the palm-only load, the STS3032 layout 1.59 on that), the wrist block 10.4, whiffletree bar 2 1.42 and bar 1 4.67 at 111 N on the main line (the ST3215 torque limit 0.56
+  measurements: 'FEM (PAHT-CF, lowest p99 strength ratio): stage 4 1.39 at the 1.5 g recovery load with the fingers and thumb
+    in the load (layer normal x; 1.60 with the palm-only load, the STS3032 layout 1.59 on that), the wrist block 10.6, whiffletree bar 2 1.42 and bar 1 4.67 at 111 N on the main line (the ST3215 torque limit 0.56
     N m; rated 0.98, stall 2.94), the spool 8.29 (with its steel sleeve), the wrist piece 64.8 and the paw 44.6; phalanges 9.05 and up (fingertip jam 20 N). Printed per hand 34.8 g;
-    stage 4 10.65 g and the wrist block 7.5 g (the STS3032 layout''s stage 4 18.45 g). Line taken up open to fist: 13.0 mm per finger,
+    stage 4 10.33 g and the wrist block 7.56 g (hardware set, T-nbjes7: were 1.42 / 10.4 and 10.65 / 7.5 g; the STS3032 layout''s stage 4 18.45 g). Line taken up open to fist: 13.0 mm per finger,
     13.3 mm for the thumb; the spool turns 150.5 deg; the bars lift 13.1 mm and their top at fist stays 2.3 mm under pin B.'
   limitations: 'The ST3215''s case tap depth is published nowhere (the vendor CAD draws 1.4 / 2.8 mm). The case screws are M2x6 with
-    head pockets on six holes per hand. The tips reach 3.25 mm into the case there and 3.75 mm at the two lateral legs, against
-    3.54-3.69 mm for the SO-101 arm''s M2x6 in the same case.
-    The head pockets leave a 0.87-0.98 mm rim round them, 0.5-1.0 mm deep.
+    head pockets on six holes per hand. The tips reach 3.75 mm into the case at every hole (the set''s 2 mm tubes; 3.25 mm at the six
+    pocketed holes with the shop 2.5 sleeves), against 3.54-3.69 mm for the SO-101 arm''s M2x6 in the same case.
+    The head pockets leave a 0.87-0.98 mm rim round them, 1.0-1.5 mm deep.
     The 111 N line load assumes an effective torque limit of 0.555 N m, still to be measured on hardware. Stage 4 and the wrist block keep sharp edges where
     OCC rounding failed or left fillets gmsh could not mesh. The largest clearance overlap is 422 mm3, palm against head at the overhead arm corner
     (shoulder pitch +150, roll -12.5, yaw -70, elbow 95) that the owner gave to the controller. At the fist endpoint the two thumb segments overlap 0.7 mm3.
@@ -888,7 +888,7 @@ parts:
   spec: {kind: screw, thread: M2, family: M, standard: ISO 7380-1, length_mm: 6}
   supplier: unknown
   part_number: M2 x 6 ISO 7380-1
-  notes: 'Standard part. Into the ST3215''s plastic case through a steel sleeve in stage 4''s tine (upper holes) or the wrist block''s leg (lower holes). The tips reach 3.25 mm into the case with a recessed head and 3.75 mm at the lateral legs with a surface head. The tap depth is unpublished. The SO-101 arm drives its M2x6 motor screws 3.54-3.69 mm into the same case (drive_layout.CASE_SCREW_L).'
+  notes: 'Standard part. Into the ST3215''s plastic case through a steel sleeve in stage 4''s tine (upper holes) or the wrist block''s leg (lower holes). The tips reach 3.75 mm into the case at every hole (the hardware set''s 2 mm tubes under the heads; with the shop 2.5 sleeves 3.25 mm at the recessed heads). The tap depth is unpublished. The SO-101 arm drives its M2x6 motor screws 3.54-3.69 mm into the same case (drive_layout.CASE_SCREW_L).'
   section: Hand / wrist
 - match: [R_hand_paw_M2x8_front, R_hand_paw_M2x8_back, L_hand_paw_M2x8_front, L_hand_paw_M2x8_back]
   kind: hardware

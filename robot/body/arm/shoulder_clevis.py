@@ -713,7 +713,10 @@ HORN_FACE_OFF = 0.005                  # printed faces and sleeve ends stand thi
 # Stage 3 (T-rvhrzk, owner M-n2y24r / M-hxqn3w; spec .cache/work/stage3-spec): an I (the column) between a hub on the yaw
 # horn and an inverted U clamping the elbow case. Body frame, R side, mm; t = depth below the yaw horn face.
 S3_HUB_R, S3_IN_R = 13.0, 10.5         # hub / column top: outer radius, hollow radius (washers reach r 10.0)
-S3_PLATE_T = HORN_FACE_OFF + HORN_SLEEVE_L   # hub plate t 0.005 .. 2.495: the yaw horn sleeves' length, washers on its underside
+S3_YAW_TUBE = HS.tube("M3", HORN_SLEEVE_L)   # set tube 4.5 x 3.1 x 2 on the yaw horn (hardware set, T-nbjes7; was the shop 2.5)
+S3_PLATE_T = HORN_FACE_OFF + S3_YAW_TUBE["length"]   # hub plate t 0.005 .. 2.005: the yaw horn tubes' length, washers on its
+                                       # underside (2.495 with the shop 2.5 sleeves: the hollow's roof 0.49 nearer the horn; per-hole
+                                       # washer counterbores r 3.05 left a 0.05 mm strip to the roof's r 10.1 round, unmeshable)
 S3_BAND_T = 5.0                        # the column meets the hub at this depth
 S3_HUB_TOP = 0.4                       # hub top beyond the horn disc (r > HORN_R): 0.4 below the horn face, as today (the yaw
                                        # case's face is 1.7 above the horn face plane beyond r 11: 2.1 mm clear); a pad r HORN_R
@@ -738,7 +741,11 @@ S3_RIM_END = 130.0                     # the plate's +y rim (y to S3_PLATE y1) e
                                        # The rim end's underside edges stay sharp until the fuse: rounded on the plate alone, their
                                        # round met the column's bottom outline tangentially at z 255 and neither could be rounded;
                                        # rounded after the fuse with the column outline they make one convex chain round a step
-S3_CHEEK_X = (153.43, 156.43)          # lateral cheek: inner face (spacer end) .. outer face (washer seat, the bed)
+S3_CHEEK_X = (152.52, 156.43)          # lateral cheek: inner face .. outer face (washer seat, the bed). Hardware set (T-nbjes7):
+                                       # the inner face 0.91 nearer the case (was 153.43, the 1.0 loose spacer's end), 0.09 off its
+                                       # hole strips (x 152.43; nothing of the case lies beyond x 152.46 outside the panel pocket),
+                                       # the pocket as much deeper; a boss there sat 0.2 past the cheek's -y face and crossed the
+                                       # plate underside. (At 152.495 the bores' cut on the fused body failed in OCC; 152.52 cuts)
 S3_CHEEK_R = 28.0                      # cheek bottom: arc about the elbow axis (CRADLE_RELIEF_R), its corners rounded S3_ARM_R
 S3_ARM_R = 3.0
 S3_PANEL = dict(x=154.33, y=(-12.24, 6.24), z=249.47, gap=0.1, r=1.0)   # the elbow case's raised -y panel (measured on the
@@ -765,26 +772,41 @@ S3_PAD_ARC_R = 25.3                    # medial pads are kept down to this radiu
                                        # vertical over the elbow range 0 .. 95 deg (either sense); the pads span +-10 .. 30 deg
 S3_ROCKER_R = 3.25                     # yaw rocker M3x6 head (dk 5.7) passes clear through the hub plate (never clamped)
 S3_ELBOW = ("STS3250.case-y.4", "STS3250.case-y.3")   # the case -y upper pair (y -13.25 / 7.25, z 252.51; M2x10_2 / _4)
-S3_M2_SLEEVE_L = 2.99                  # shop 3.0 x 2.1 x 3.0 less 0.01: x 153.44 .. 156.43 (flush with the washer seat)
-S3_SPACER = (152.43, 153.43)           # the 1.0 spacer between the case face and the cheek: shop 3.0 x 2.1 x 1.0 (S3_SPACER_SHOP)
+S3_SPACER = (152.43, 153.43)           # the old 1.0 gap between the case face and the cheek's inner face (a loose spacer filled it
+                                       # until the hardware set; now the cheek, S3_CHEEK_X); the case faces are measured from x 153.43
 # Shop sizes (owner 2026-12-04 M-stwfam: every sleeve, spacer and washer a size a shop sells; robot/body/fastening/shop_sleeves.py,
 # robot/body/checks/data/shop_sleeves.json). Stage 3's M2 sleeves the narrow shop 3.0 x 2.1 (were 3.2 x 2.2 tube cuts: bores
 # r 1.60 -> 1.50, no face moved), its M2 spacers shop 3.0 x 2.1 x 1.0 (lateral was a measured 3.8/2.4 x 1.0, medial a 1.175 tube
 # cut), the lateral washers DIN 433 M2 2.2/4.5 x 0.3 (were a measured 2.2/3.8 x 0.5), the yaw horn sleeves 4.5 x 3.1 x 2.5 (the
 # bore was declared 3.3; cut unchanged)
-S3_M2 = (1.50, 1.05)                   # shop M2 sleeve 3.0 x 2.1 (r outer = bore cut, r bore)
-S3_M2_OD = 3.0
-S3_M3_SLEEVE = (2.25, 1.55)            # shop M3 sleeve 4.5 x 3.1 on the yaw horn
-S3_SPACER_SHOP = (1.50, 1.05, 1.0)     # shop M2 spacer 3.0 x 2.1 x 1.0 (r outer, r bore, length), lateral and medial: the medial
-                                       # one stands 0.175 into the arm's r 1.50 sleeve bore (case face less the gap less 1.0)
-S3_WASHER = (2.25, 1.1, 0.3)           # DIN 433 M2 washer 2.2 / 4.5 x 0.3 (r outer, r inner, t) on the cheek's bed face
+# Hardware set (T-nbjes7, owner 2026-12-14): the elbow case M2 tubes are the set's 3.5 x 2.1 (bores r 1.50 -> 1.75) and the
+# set's shortest tube is 2 mm, too long for the 1.0 mm case gap a loose spacer filled (it rides up on the case's holes and
+# cannot pass the bore): the gap is now printed, the cheek's inner face (S3_CHEEK_X) and a boss r S3_BOSS_R round each case hole
+# on the medial arm's inner face to S3_BOSS_GAP off the case face, and one 4 mm tube runs from the case face (SLEEVE_CASE_GAP
+# off it) to the head
+# (lateral: through the cheek to its bed face, stack 4.3 with the washer as before; medial: to the arm's outer face, which moves
+# 0.5 out, S3_MED_X). The yaw horn sleeves are the set's 2 mm tube (S3_YAW_TUBE): the hub plate is 2.0 thick (S3_PLATE_T),
+# the washer and head 0.49 nearer the horn, as the blue U's pitch hub (stack 3.0 -> 2.5, M3x6 kept)
+S3_M2 = M2_SLEEVE                      # set tube 3.5 x 2.1 (r outer = bore cut, r bore)
+S3_M2_OD = 2 * M2_SLEEVE[0]
+S3_ELBOW_TUBE = 4.0                    # the case M2 tube length (lateral and medial): hardware set 3.5 x 2.1 x 4
+S3_BOSS_R, S3_BOSS_GAP = 4.9, 0.05     # the medial bosses filling the case gap: radius (inside the arm's r 5.3 / 5.6 press pads; the
+                                       # press counter face is the boss face, flat: at r 2.9 the arm face 1.17 behind it read 80 %
+                                       # support), face off the case; cut S3_MED_PANEL["gap"] clear of the case's raised panel
+S3_MED_PANEL = dict(y=(-10.0, 4.0), gap=0.15)   # the elbow case's raised +y panel (x 119.33, y -9.5 .. 3.5, z 230 .. 254.9; its
+                                       # base round reaches y -9.99 / 4.01 on the case mesh: clipped at -9.6 / 3.6 the bosses read
+                                       # 4.7 mm3 into it)
+S3_M3_SLEEVE = (2.25, 1.55)            # set tube 4.5 x 3.1 on the yaw horn
+S3_WASHER = (2.25, 1.1, 0.3)           # ISO 7092 M2 washer 2.2 / 4.5 x 0.3 (r outer, r inner, t) on the cheek's bed face
 SHOP_M2_SLEEVE = "https://www.ebay.de/itm/356750362408"
-SHOP_M2_WASHER = "https://westfieldfasteners.co.uk/Metric-Washers/For-Cheesehead-Washer-M2-A2-Stainless.html"
+SHOP_M2_WASHER = "hardware set hw:M2-washer-ISO-7092"
 # Stage 3 medial fork arm (owner M-heceae: a Y, the U grips the elbow case from both sides; design kit 2 + 2): the clamp's
 # inverted U carries it as its medial leg, mirroring the lateral cheek. The case face there is x 120.43 at the holes, its raised
 # panel x 119.33 (y -9.5 .. 3.5, z 230 .. 254.9): the arm's inner face stands 0.1 off the panel.
 S3_MED = ("STS3250.case+y.4", "STS3250.case+y.3")    # the case +y pair (y -13.25 / 7.25, z 248.76): M2 into aluminium
-S3_MED_X = (116.90, 119.23)            # arm outer face (screw head seat; the top in print, up -x) .. inner face (panel + 0.1);
+S3_MED_X = (116.40, 119.23)            # arm outer face (screw head seat; the top in print, up -x) .. inner face (panel + 0.1);
+                                       # hardware set (T-nbjes7): 0.5 out from 116.90 so the 4 mm tube from the case ends flush
+                                       # with it (0.005 under), the heads 0.5 further out;
                                        # 2026-12-06: 0.27 in from 116.63 so the 2.5 shop sleeve ends 0 to 0.01 under the face (at
                                        # 116.905 one span read under 2.5 and took a 2.0 sleeve 0.5 down; was 0.275
                                        # down a r 2.1 counterbore the press tool's 8 mm tip could not enter, 7.8 mm3); the bore then
@@ -803,10 +825,10 @@ S3_MED_TOP = [(-1.0, 259.76), (9.0932, 252.135), (9.95, 249.77)]
 S3_MED_ROOT = (1.5, 0.45)              # the arm's stub over the plate underside (x past its inner face) and its root (2D): kept
                                        # under 0.5 so the root stays clear of the column's r 7 corner past the slope (x 119.73)
 S3_MED_TOP_R = 0.5                     # concave 2D corners (the press pad's join to the -y edge)
-# medial sleeves: shop 3.0 x 2.1 at the shop length that fills spacer end .. arm face (span 2.5 since 2026-12-06, flush; was 2.775 -> 2.5, recess 0.275);
-# the head seats on the sleeve end in a counterbore that deep (was seat 0.1 / 0 on 2.59 tube cuts): the M2x8 head keeps more
-# than the 0.3 mm it kept to the lower cover. The arm's faces are unmoved: the sleeve's inner end stands 0.175 proud of the arm's
-# inner face (x 119.23) on the spacer (x 119.405 .. 120.405, 0.02 off the case), so the stack is steel head to case
+# medial tubes: the set tube (hardware_set.tube) that fills case face (less SLEEVE_CASE_GAP) .. arm face: 4 mm, flush (recess 0.005);
+# the head seats on the tube end, in a counterbore that deep only if the recess passes the entry chamfer. The tube runs through
+# the boss (S3_BOSS_R, arm inner face x 119.23 .. S3_BOSS_GAP off the case), so the stack is steel head to case (until the
+# hardware set: a 2.5 shop sleeve on a loose 1.0 spacer, x 116.905 .. 120.405)
 S3_MED_CBORE_R = 2.1                   # head counterbore, used only while the sleeve sits deeper than the chamfer (dia 3.8 head 0.2 clear), floor flush with the sleeve end, 45 deg entry
 S3_MED_CBORE_CH = 0.15                 # chamfer on the press face
 STAGE3_REPORT = {}
@@ -821,18 +843,19 @@ def build_stage3(Ts):
                a medial tongue cut to the arm's slope bridging the arm and the bowed column face) extruded z S3_PLATE, the
                lateral corner facet S3_SLOPE cut, rounded S3_EDGE_R as a prism
       cheek    the (y, z) side profile (plate top .. the r S3_CHEEK_R arc about the elbow axis, corners S3_ARM_R in 2D)
-               extruded over S3_CHEEK_X, the facet and the panel pocket (rounded floor) cut, rounded as a prism
+               extruded over S3_CHEEK_X (inner face S3_BOSS_GAP off the case's hole strips), the facet and the panel pocket
+               (rounded floor) cut, rounded as a prism
       arm      the (y, z) side profile (top flush with the plate to S3_MED_TOP, sloped down to under the plate, the +y edge
                along the lower cover, the r S3_MED_R arc) extruded over S3_MED_X plus a stub over the plate underside, kept to
-               its (x, z) section (root S3_MED_ROOT in 2D), rounded as one piece
+               its (x, z) section (root S3_MED_ROOT in 2D), the case-hole bosses as the cheek's, rounded as one piece
       hollow   the column section offset -S3_WALL, from below the plate through r S3_IN_R at S3_BAND_T to the hub plate's
                underside (its rim rounded): the screw heads go in from below
     fused flush (members sharing an outer face overlap S3_LAP with identical rounds), hollowed; then only the joins rounded:
     the column-plate crease S3_CREASE, the column's other creases, the cheek root, what the joins left (S3_EDGE_R); then the
-    cutters: the 4 yaw horn sleeve bores
+    cutters: the 4 yaw horn tube bores
     and the rocker bore (teardrops, apex toward print up -x), the 2 elbow case sleeve bores along x (vertical in print,
     45 deg entry chamfer on the bed face x S3_CHEEK_X[1]) and the 2 medial ones (chamfer on x S3_MED_X[0]); the rocker bore's underside mouth filleted G_MOUTH_R, sleeve
-    seats sharp. Returns (part, sleeves, sites, spacers)."""
+    seats sharp. Returns (part, sleeves, sites, spacers); spacers is empty since the bosses (hardware set)."""
     import build123d as bd
     sys.path.insert(0, str(ROOT / "robot/body/fastening"))
     import interfaces as I
@@ -915,7 +938,30 @@ def build_stage3(Ts):
     pk = KC.transformed(KC.round_edges(pk, G_POCKET_R, where=lambda m: m[2] > p["x"] + g - 0.01, what="stage 3 panel pocket"), YZ)
     cheek = KC.transformed(KC.extrude_z(arc_profile([(y0, 230.0), (y1, 230.0), (y1, z1), (y0, z1)], S3_CHEEK_R,
                                                     [(y0, z1), (y1, z1)], lat_pads), cx0, x1), YZ)
-    cheek = KC.round_edges(largest(_bool("cut", cheek, [facet, pk])), S3_EDGE_R, what="stage 3 lateral cheek")
+    # the case faces at the elbow holes (the tubes end SLEEVE_CASE_GAP off them, the bosses S3_BOSS_GAP): lateral x 152.445,
+    # medial 120.425 (R)
+    case = sts_case_mesh(Tc)
+    case_x = {lab: S3_SPACER[1] - (_gap_to(case, np.array([S3_SPACER[1], *elbow[lab][1:]]), (-1.0, 0.0, 0.0)) + SLEEVE_CASE_GAP)
+              for lab in S3_ELBOW}
+    case_x.update({lab: mx1 + _gap_to(case, np.array([mx1, *elbow[lab][1:]]), (1.0, 0.0, 0.0)) + SLEEVE_CASE_GAP for lab in S3_MED})
+    cheek, left_c = _round_each(largest(_bool("cut", cheek, [facet, pk])), S3_EDGE_R, S3_EDGE_R, what="stage 3 lateral cheek")
+    STAGE3_REPORT["cheek_edges_not_rounded_mm"] = left_c    # (the 3.935 cheek rounds edge by edge; at 3.0 OCC took them together)
+    # the medial arm's case-gap bosses go on the rounded member (rounded together with it OCC failed): each a cylinder fused, its
+    # join to the face rounded (concave). The free end's edge stays sharp: the face mates the case (0.05 off), and the tube's press
+    # counter face is the boss face (flat) and the arm face 1.17 behind it (a stepped spacer); a 0.4 round there read neither
+    # (support 80 %, was 91 % before the hardware set)
+    def add_bosses(member, labs, face_x, free_x, cutters, what):
+        bs = []
+        for lab in labs:
+            y, z = elbow[lab][1:]; fx = free_x(lab)
+            c = KC.cyl((fx, y, z), (face_x + 0.5 * np.sign(face_x - fx), y, z), S3_BOSS_R)
+            bs.append(largest(_bool("cut", c, cutters)) if cutters else c)
+        member = KC.unify(largest(_bool("fuse", member, bs)))
+        near = lambda m: (abs(m[0] - face_x) < 0.05 and any(abs(np.hypot(m[1] - elbow[lab][1], m[2] - elbow[lab][2]) - S3_BOSS_R) < 0.1  # noqa: E731
+                                                            for lab in labs))
+        member, left = _round_each(member, None, S3_EDGE_R, where=near, what=what + " boss joins")
+        STAGE3_REPORT.setdefault("boss_edges_not_rounded_mm", []).extend(left)
+        return member
     # medial arm: (y, z) side profile (top flush with the plate to yS, sloped down to under the plate, the +y edge along
     # the lower cover, the r S3_MED_R arc), extruded across the arm and a stub over the plate underside, kept to its (x, z)
     # section (the inner face and its root to the stub rounded in 2D, as the blue U's roots), rounded as one piece
@@ -925,6 +971,9 @@ def build_stage3(Ts):
     sec = [(mx0 - 1.0, 200.0), (mx1, 200.0), (mx1, z0), (mx1 + stub + 1.0, z0), (mx1 + stub + 1.0, z1 + 1.0), (mx0 - 1.0, z1 + 1.0)]
     arm = largest(_bool("common", arm, [KC.extrude_y(KC._sketch(sec, {2: root}), y0 - 1.0, y1 + 1.0)]))
     arm = KC.round_edges(arm, S3_EDGE_R, what="stage 3 medial arm")
+    mp = S3_MED_PANEL
+    arm = add_bosses(arm, S3_MED, mx1, lambda lab: case_x[lab] - S3_BOSS_GAP,
+                     [KC.box(mx1 - 1.0, mx1 + 3.0, mp["y"][0] - mp["gap"], mp["y"][1] + mp["gap"], 225.0, z0)], "stage 3 medial arm")
     # 4. fuse, hollow, round the join creases (cheek-plate, arm-plate, column-plate / arm) and whatever the joins left sharp
     body = KC.unify(largest(_bool("fuse", col, [plate, cheek, arm])))
     body = KC.unify(largest(_bool("cut", body, [hollow])))
@@ -949,42 +998,50 @@ def build_stage3(Ts):
         top = S3_ROCKER_TOP if lab == "rocker" else None
         cut.append(KC.transformed(KC.extrude_z(KC.teardrop(q[0], q[1], r, up=up_vw, top=top, tip_r=TEAR_TIP_R), nb1, nb0), Yf))
         if lab != "rocker":
-            pa, pb = o + a * HORN_FACE_OFF, o + a * S3_PLATE_T
+            pa, pb = o + a * HORN_FACE_OFF, o + a * S3_PLATE_T   # set tube from the horn face to the plate underside (washer, head)
             sleeves.append(sleeve(tuple(pa), tuple(pb), *S3_M3_SLEEVE)); sites.append(dict(hole=lab + " (yaw)", clamp=pa, head_face=pb))
-    case = sts_case_mesh(Tc)
-    sys.path.insert(0, str(ROOT / "robot/body/fastening"))
-    import shop_sleeves as SHOP
-    MED_SHOP = {}
-    for lab in S3_ELBOW:
+    MED_SET = {}
+    for lab in S3_ELBOW:                                    # lateral pair: bed face (washer seat) .. through the boss to the case
         o = elbow[lab]; ch = S3_M2[0] + BED_CHAMFER + 1.0; L = cx1 + 1.0 - (S3_SPACER[0])
         cut.append(KC.revolved((cx1 + 1.0, o[1], o[2]), (-1, 0, 0), [(0, 0), (ch, 0), (S3_M2[0], ch - S3_M2[0]),
                                                                     (S3_M2[0], L), (0, L)]))
-        pa, pb = np.array([cx1 - S3_M2_SLEEVE_L, o[1], o[2]]), np.array([cx1, o[1], o[2]])
-        e = np.array([S3_SPACER[0], o[1], o[2]])
-        g = _gap_to(case, np.array([S3_SPACER[1], o[1], o[2]]), (-1.0, 0.0, 0.0)) - (S3_SPACER[1] - S3_SPACER[0])
-        sleeves.append(sleeve(tuple(pa), tuple(pb), *S3_M2)); spacers.append((lab, np.array([S3_SPACER[1], o[1], o[2]]), e, round(g, 3)))
-        sites.append(dict(hole=lab + " (elbow)", clamp=e, head_face=pb, spacer_mm=S3_SPACER[1] - S3_SPACER[0], spacer_to_case_mm=round(g + SLEEVE_CASE_GAP, 3)))
+        e = np.array([cx1 - S3_ELBOW_TUBE, o[1], o[2]])     # the 4 mm tube from the washer seat (flush) to its case end, x 152.43:
+        pb = np.array([cx1, o[1], o[2]])                    # 0.005 off the case's hole strip, 0.09 proud of the cheek's inner face
+        assert 0.0 <= e[0] - case_x[lab] < 0.05, (e[0], case_x[lab])
+        sleeves.append(sleeve(tuple(e), tuple(pb), *S3_M2))
+        sites.append(dict(hole=lab + " (elbow)", clamp=e, head_face=pb, tube_mm=S3_ELBOW_TUBE, tube_to_case_mm=round(float(e[0] - case_x[lab]), 3),
+                          face_to_case_mm=round(float(cx0 - case_x[lab]), 3)))
     for lab in S3_MED:                                      # medial pair: the same bore mirrored (entry chamfer on the press face)
         o = elbow[lab]
-        g = _gap_to(case, np.array([mx1, o[1], o[2]]), (1.0, 0.0, 0.0))
-        e = np.array([mx1 + g, o[1], o[2]])                 # the shop spacer: case face (less the gap) back its 1.0 length
-        s0 = e - np.array([S3_SPACER_SHOP[2], 0.0, 0.0])
-        shop = SHOP.shop_sleeve("M2", float(s0[0] - mx0), od=S3_M2_OD)
-        assert shop["pieces"] == 1, shop
-        seat = shop["recess"]; MED_SHOP[lab] = dict(shop, sleeve_proud_of_arm_mm=round(float(s0[0] - mx1), 3))
-        L = mx1 + 1.0 - (mx0 - 1.0); c, rc, rb = S3_MED_CBORE_CH, S3_MED_CBORE_R, S3_M2[0]
-        prof = ([(0, 0), (rc + 1.0 + c, 0), (rc, 1.0 + c), (rc, 1.0 + seat), (rb, 1.0 + seat), (rb, L), (0, L)] if seat > c
-                else [(0, 0), (rb + 1.0 + c, 0), (rb, 1.0 + c), (rb, L), (0, L)])   # sleeve flush: plain bore, entry chamfer
+        e = np.array([case_x[lab] - SLEEVE_CASE_GAP, o[1], o[2]])   # the tube's case end
+        tb = HS.tube("M2", float(e[0] - mx0))
+        assert tb["pieces"] == 1 and tb["length"] == S3_ELBOW_TUBE, tb
+        seat = tb["recess"]; MED_SET[lab] = tb
+        L = e[0] + 1.0 - (mx0 - 1.0); c, rb = S3_MED_CBORE_CH, S3_M2[0]
+        prof = [(0, 0), (rb + 1.0 + c, 0), (rb, 1.0 + c), (rb, L), (0, L)]   # tube flush: plain bore, entry chamfer
+        assert seat <= c, seat
         cut.append(KC.revolved((mx0 - 1.0, o[1], o[2]), (1, 0, 0), prof))
-        pa, pb = s0 - np.array([0.01, 0.0, 0.0]), np.array([mx0 + seat, o[1], o[2]])   # modelled 0.01 short of the spacer
-        sleeves.append(sleeve(tuple(pa), tuple(pb), *S3_M2)); spacers.append((lab, s0, e, 0.0))
-        sites.append(dict(hole=lab + " (elbow medial)", clamp=e, head_face=pb, spacer_mm=S3_SPACER_SHOP[2], spacer_to_case_mm=SLEEVE_CASE_GAP))
-    STAGE3_REPORT["medial_shop_sleeves"] = MED_SHOP
-    part = largest(_bool("cut", body, cut))
+        pb = np.array([mx0 + seat, o[1], o[2]])
+        sleeves.append(sleeve(tuple(e), tuple(pb), *S3_M2))
+        sites.append(dict(hole=lab + " (elbow medial)", clamp=e, head_face=pb, tube_mm=S3_ELBOW_TUBE, tube_to_case_mm=SLEEVE_CASE_GAP,
+                          boss_to_case_mm=S3_BOSS_GAP))
+    STAGE3_REPORT["medial_set_tubes"] = MED_SET
+    STAGE3_REPORT["case_face_x"] = {k: round(float(v), 3) for k, v in case_x.items()}
+    try:
+        part = largest(_bool("cut", body, cut))
+    except ValueError:                                      # OCC returned a null shape (hardware set: the yaw counterbores)
+        part = body
     if not 0.9 * body.volume < part.volume < body.volume:   # OCC can return the body with its hollow filled: cut one by one
         part = body
-        for c in cut:
-            part = largest(_bool("cut", part, [c]))
+        print(f"stage 3: body valid {body.is_valid}, {len(cut)} cutters", flush=True)
+        for i, c in enumerate(cut):
+            v0 = part.volume
+            try:
+                part = largest(_bool("cut", part, [c]))
+            except ValueError:
+                raise RuntimeError(f"stage 3: cutter {i} of {len(cut)} (bounds {c.bounding_box().min} .. {c.bounding_box().max}) returned a null shape")
+            if v0 - part.volume > 100.0:
+                print(f"stage 3: cutter {i} took {v0 - part.volume:.0f} mm3", flush=True)
         if not 0.9 * body.volume < part.volume < body.volume:
             raise RuntimeError(f"stage 3: the bores' cut changed the volume {body.volume:.0f} -> {part.volume:.0f}")
         print("stage 3: bores cut one by one", flush=True)
@@ -1529,10 +1586,11 @@ SPECS = {   # screw_plan.plan_connector specs (connector_screws.json format; not
                         "groups": {"yaw_horn": {"standard_part": "upper__{S}yaw_STS3250_horn", "head": "ISO 7380-1",
                                                 "holes": [f"STS3250.horn+y.{k}" for k in range(1, 5)],
                                                 "name": "{S}upper_arm_yaw_horn_screw_{i}", "owning_link": "{S}upper_arm"}}},
-    # the elbow horn and idler screws through stage 4's cheeks (stage4_y.py: horn cheek 4.98 on 4.5 x 3.1 x 5.0 sleeves, no washer
-    # -> M3x8 as the blue U's roll horn arm; idler cheek on 4.5 x 3.1 x 3.5 sleeves -> M3x6); were today's M3x6 + washers on the
-    # horn only (the old stage 4 had no idler screws)
-    "stage4_elbow": {"clamped": ["{S}forearm_elbow_to_wrist_combined", "{S}forearm_elbow_to_wrist_combined_steel_sleeves"],
+    # the elbow horn and idler screws through stage 4's cheeks (stage4_y.py, hardware set: horn cheek 4.98 on 4.5 x 3.1 x 4 tubes +
+    # ISO 7092 washers -> M3x8 as the blue U's roll horn arm; idler cheek on 4.5 x 3.1 x 3 tubes + washers -> M3x6); were today's
+    # M3x6 + washers on the horn only (the old stage 4 had no idler screws)
+    "stage4_elbow": {"clamped": ["{S}forearm_elbow_to_wrist_combined", "{S}forearm_elbow_to_wrist_combined_steel_sleeves"]
+                                + [f"{{S}}forearm_elbow_{g}_washer_{i}" for g in ("horn", "idler") for i in range(4)],
                      "groups": {"elbow_horn": {"standard_part": "upper__{S}elbow_STS3250_horn", "head": "ISO 7380-1",
                                                "holes": [f"STS3250.horn+y.{k}" for k in range(1, 5)],
                                                "name": "{S}forearm_elbow_horn_screw_{i}", "owning_link": "{S}forearm"},
@@ -1572,6 +1630,7 @@ REMOVED = ([f"upper__{{S}}roll_case_{k}{i}" for k in ("PA2x7_", "washer", "space
            + [f"upper__{{S}}{j}_horn_M3x6_{i}" for j in ("pitch", "yaw", "elbow") for i in range(1, 5)]
            + [f"upper__{{S}}elbow_horn_washer{i}" for i in range(1, 5)]     # stage 4's M3x8 heads bear on the horn cheek
            + [f"upper__{{S}}yaw_case_washer{i}" for i in range(1, 5)]
+           + [f"upper__{{S}}elbow_case_spacer{i}" for i in (2, 4)]   # stage 3's lateral case spacers: the cheek's bosses (hardware set)
            # the cover posts on stage 2 are dropped (cover redesigned with the shell): their M3 screws / nuts go too
            + [f"{{S}}upper_arm_shell_{k}_{h}" for k in ("front", "rear") for h in ("M3x8", "M3_nut")])
 
@@ -1761,7 +1820,7 @@ def manifest():
                 w = trimesh.creation.annulus(r_min=ri, r_max=ro, height=tw, sections=64)
                 w.apply_translation([0, 0, tw / 2])
                 z = np.array([0.0, 0.0, 1.0]); R = trimesh.geometry.align_vectors(z, a)
-                sl = PITCH_TUBE["length"] if j == "pitch" else HORN_SLEEVE_L    # the pitch hub's set tube (stage 3's yaw horn sleeves as they are)
+                sl = PITCH_TUBE["length"] if j == "pitch" else S3_YAW_TUBE["length"]    # the pitch hub's / stage 3's set tube, in its counterbore
                 w.apply_transform(R); w.apply_translation(o + a * (sl + HORN_FACE_OFF))
                 f = PARTS_DIR / f"{q['name']}.npz"
                 np.savez_compressed(f, vertices=np.asarray(w.vertices, float), faces=np.asarray(w.faces, np.int64))
@@ -1796,28 +1855,44 @@ def manifest():
                      volume_mm3=round(float(w.volume), 3), mass_kg=round(float(w.volume) * 7.93e-6, 7),
                      shoulder_u=f"ISO 7092 M3 washer on the roll {g} arm's set tube, in its counterbore under the head (robot/body/arm/shoulder_clevis.py manifest)")
             parts.append(q); log.append(f"{nm}: ISO 7092 M3 at {site['hole']}")
-    # stage 3's lateral elbow-case washers and spacers at shop sizes (M-stwfam): DIN 433 M2 2.2/4.5 x 0.3 on the cheek's bed
-    # face (was a measured 2.2/3.8 x 0.5), the spacer 3.0 x 2.1 x 1.0 between the case face and the cheek (was 3.8/2.4 x 1.0);
-    # each on its source part's axis, the face toward the cheek kept (arm_shell's lower cover tab follows the washer)
-    for q in parts:
-        for kind in ("washer", "spacer"):
-            if not any(q["name"] == f"upper__{s}elbow_case_{kind}{k}" for s in ("R_", "L_") for k in ("2", "4")):
+    # stage 4's elbow horn and idler washers (hardware set: ISO 7092 M3 on each set tube's head end, in the cheek's recess;
+    # cad-manifest stage4 sleeves 'washer', R; L = mirror x), rows as the blue U's
+    for s, sx in (("R_", 1.0), ("L_", -1.0)):
+        for sl in json.loads((OUT / "cad-manifest.json").read_text())["stage4"]["sleeves"]:
+            if "washer" not in sl:
                 continue
-            b = np.asarray(q["bounds_mm"], float); sx = 1.0 if b[:, 0].mean() > 0 else -1.0
-            yz = b[:, 1:].mean(0)
-            if kind == "washer":
-                x0 = b[0, 0] if sx > 0 else b[1, 0]; ro, ri, t = S3_WASHER
-                x1 = x0 + sx * t; what = f"DIN 433 M2 washer 2.2 / 4.5 x 0.3 ({SHOP_M2_WASHER}) on stage 3's cheek bed face"
-            else:
-                x0, x1 = (b[0, 0], b[1, 0]) if sx > 0 else (b[1, 0], b[0, 0]); ro, ri = S3_SPACER_SHOP[:2]
-                what = f"shop M2 spacer 3.0 x 2.1 x {abs(x1 - x0):.1f} ({SHOP_M2_SLEEVE}) between the elbow case and stage 3's cheek"
-            w, L = ring(ri, ro, np.array([x0, *yz]), np.array([x1, *yz]))
-            f = PARTS_DIR / f"{q['name']}.npz"
+            g = "horn" if "horn+y" in sl["hole"] else "idler"; i = int(sl["hole"].split(".")[-1]) - 1
+            a_, b_ = (np.array(p) * [sx, 1, 1] for p in sl["washer"])
+            nm = f"{s}forearm_elbow_{g}_washer_{i}"
+            w, L = ring(wt["inner_dia_mm"] / 2, wt["outer_dia_mm"] / 2, a_, b_)
+            f = PARTS_DIR / f"{nm}.npz"
             np.savez_compressed(f, vertices=np.asarray(w.vertices, float), faces=np.asarray(w.faces, np.int64))
-            q.update(mesh=_rel(f), mesh_sha256=_sha(f), bounds_mm=[np.round(w.bounds[0], 3).tolist(), np.round(w.bounds[1], 3).tolist()],
-                     volume_mm3=round(float(w.volume), 3), mass_kg=round(float(w.volume) * 7.93e-6, 7), shoulder_u=what)
-            q.pop("native_step", None); q.pop("native_step_sha256", None)
-            log.append(f"{q['name']}: {what}")
+            q = copy.deepcopy(by["upper__R_pitch_horn_washer1"])
+            for k in ("native_step", "native_step_sha256", "native_step_offset_mm"):
+                q.pop(k, None)
+            q.update(name=nm, physical_part_id=nm, owning_link=f"{s}forearm", mesh=_rel(f), mesh_sha256=_sha(f), mesh_units="mm",
+                     bounds_mm=[np.round(w.bounds[0], 3).tolist(), np.round(w.bounds[1], 3).tolist()],
+                     volume_mm3=round(float(w.volume), 3), mass_kg=round(float(w.volume) * 7.93e-6, 7),
+                     shoulder_u=f"ISO 7092 M3 washer on stage 4's elbow {g} cheek set tube, in its recess under the head (robot/body/arm/stage4_y.py)")
+            parts.append(q); log.append(f"{nm}: ISO 7092 M3 at {sl['hole']}")
+    # stage 3's lateral elbow-case washers: ISO 7092 M2 2.2 / 4.5 x 0.3 on the cheek's bed face (hardware set; was the shop
+    # DIN 433 of the same size, before that a measured 2.2/3.8 x 0.5), on its source part's axis, the face toward the cheek kept
+    # (arm_shell's lower cover tab follows the washer). The spacers under the cheek are gone (REMOVED: the cheek's bosses fill the
+    # case gap, the 4 mm tube runs to the case)
+    for q in parts:
+        if not any(q["name"] == f"upper__{s}elbow_case_washer{k}" for s in ("R_", "L_") for k in ("2", "4")):
+            continue
+        b = np.asarray(q["bounds_mm"], float); sx = 1.0 if b[:, 0].mean() > 0 else -1.0
+        yz = b[:, 1:].mean(0)
+        x0 = b[0, 0] if sx > 0 else b[1, 0]; ro, ri, t = S3_WASHER
+        x1 = x0 + sx * t; what = f"ISO 7092 M2 washer 2.2 / 4.5 x 0.3 ({SHOP_M2_WASHER}) on stage 3's cheek bed face"
+        w, L = ring(ri, ro, np.array([x0, *yz]), np.array([x1, *yz]))
+        f = PARTS_DIR / f"{q['name']}.npz"
+        np.savez_compressed(f, vertices=np.asarray(w.vertices, float), faces=np.asarray(w.faces, np.int64))
+        q.update(mesh=_rel(f), mesh_sha256=_sha(f), bounds_mm=[np.round(w.bounds[0], 3).tolist(), np.round(w.bounds[1], 3).tolist()],
+                 volume_mm3=round(float(w.volume), 3), mass_kg=round(float(w.volume) * 7.93e-6, 7), shoulder_u=what)
+        q.pop("native_step", None); q.pop("native_step_sha256", None)
+        log.append(f"{q['name']}: {what}")
     # the roll case spacers (T-rvhrzk 2026-11-29): 304 tube 3.2 x 2.2 (the sleeve stock) cut to ROLL_SPACER, between each roll
     # case sleeve's inner end and the case strip (cad-manifest roll_case_spacers_R; L = mirror x); rows as the yaw case spacers
     templ = by["upper__R_yaw_case_spacer1"]
@@ -1840,27 +1915,6 @@ def manifest():
                                 f"(robot/body/arm/shoulder_clevis.py manifest)")
             q.pop("native_step", None); q.pop("native_step_sha256", None)
             parts.append(q); log.append(f"{nm}: spacer {L:.2f} mm at {sp['label']}")
-    # stage 3's medial fork arm (owner M-heceae): per case +y hole a shop spacer 3.0 x 2.1 x 1.0 (M-stwfam; medial sleeve end ..
-    # case face less the gap, cad-manifest elbow_case_spacers_R, labels case+y). No washer: the head bears on the steel sleeve; on a washer it stood
-    # 0.18 mm into the lower cover's wall
-    med_clamped = {}
-    for s, sx in (("R_", 1.0), ("L_", -1.0)):
-        med = [sp for sp in json.loads((OUT / "cad-manifest.json").read_text())["elbow_case_spacers_R"] if "+y" in sp["label"]]
-        for i, sp in enumerate(sorted(med, key=lambda q: q["p0"][1]), 1):
-            a, b = np.array(sp["p0"]) * [sx, 1, 1], np.array(sp["p1"]) * [sx, 1, 1]
-            w, L = ring(S3_SPACER_SHOP[1], S3_SPACER_SHOP[0], a, b)
-            nm = f"upper__{s}elbow_case_spacer_med_{i}"
-            f = PARTS_DIR / f"{nm}.npz"
-            np.savez_compressed(f, vertices=np.asarray(w.vertices, float), faces=np.asarray(w.faces, np.int64))
-            q = copy.deepcopy(by["upper__R_yaw_case_spacer1"])
-            q.update(name=nm, physical_part_id=nm, owning_link=f"{s}upper_arm", mesh=_rel(f), mesh_sha256=_sha(f),
-                     bounds_mm=[np.round(w.bounds[0], 3).tolist(), np.round(w.bounds[1], 3).tolist()],
-                     volume_mm3=round(float(w.volume), 3), mass_kg=round(float(w.volume) * 7.93e-6, 7),
-                     shoulder_u=f"shop M2 spacer 3.0 x 2.1 x {L:.1f} ({SHOP_M2_SLEEVE}) between stage 3's medial sleeve and the elbow case's {sp['label']} face "
-                                "(robot/body/arm/shoulder_clevis.py manifest)")
-            q.pop("native_step", None); q.pop("native_step_sha256", None)
-            parts.append(q); log.append(f"{nm}: spacer {L:.2f} mm at {sp['label']}")
-            med_clamped.setdefault(s, []).append(nm)
     for q in parts:
         if q["name"] in moves:
             d = moves[q["name"]]
@@ -1962,7 +2016,7 @@ def manifest():
     hs = SP.screw_spec("M2", "M", "ISO 7380-1")
     fams = SP.standards()["families_by_terminal_material"]
     for s in ("R_", "L_"):
-        cm = [body.mesh(n) for n in [f"{s}upper_arm_yaw_to_elbow_combined", f"{s}upper_arm_yaw_to_elbow_combined_steel_sleeves"] + med_clamped[s]]
+        cm = [body.mesh(n) for n in [f"{s}upper_arm_yaw_to_elbow_combined", f"{s}upper_arm_yaw_to_elbow_combined_steel_sleeves"]]
         for i, h in enumerate(SP.hole_positions(iface, servo_name(s, "elbow", "case"), list(S3_MED)), 1):
             fam = fams[h["terminal_material"]]["family"]; thr = "M2" if fam == "M" else "PA2"
             stk = SP.stack_along_axis(cm, h["opening"], h["axis_out"], radii=(1.3, 1.5))

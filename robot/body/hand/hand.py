@@ -31,8 +31,8 @@ Kit pattern (docs/design/design-kit.md):
             Model T split). The main line holds bar 2's centre, turns round two steel pins in stage 4's front beam and winds
             on the spool
   servo     Waveshare / Feetech ST3215 12 V (catalog feetech-st3215-c018, STEP members) inline along the forearm, output end up,
-            horn lateral: stage 4's tines on its upper M2 holes, the wrist block's legs on its lower ones (M2 through 3.0 x 2.1
-            sleeves into the plastic case); the spool on its horn (centre screw + two dowels); on the arm's 12 V bus
+            horn lateral: stage 4's tines on its upper M2 holes, the wrist block's legs on its lower ones (M2 through 3.5 x 2.1
+            set tubes into the plastic case); the spool on its horn (centre screw + two dowels); on the arm's 12 V bus
 
 Commands: build (parts + records.json + report.json in OUT), views (renders), report (print the report)."""
 from __future__ import annotations

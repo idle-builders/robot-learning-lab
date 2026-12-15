@@ -356,7 +356,7 @@ parts:
   contains:
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
-    quantity: 2
+    quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
@@ -365,9 +365,23 @@ parts:
       length_mm: 4
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json). The 178 mount.
     part_number: unknown
-  notes: Under the M3x10 and M3x12 heads of the forearm back cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json). The 187 mount (was 4 until
+      its head went 1.0 further in with the wrist block's 2 mm pad tube, stage4_y.py COVER, T-nbjes7).
+    part_number: unknown
+  notes: Under the M3x10 and M3x8 heads of the forearm back cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Elbow
 - match: L_upper_arm_lower_cover_steel_sleeves
   kind: hardware
@@ -438,7 +452,7 @@ parts:
   contains:
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
-    quantity: 2
+    quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
@@ -447,9 +461,23 @@ parts:
       length_mm: 4
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json). The 178 mount.
     part_number: unknown
-  notes: Under the M3x10 and M3x12 heads of the forearm back cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 358802411763)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json). The 187 mount (was 4 until
+      its head went 1.0 further in with the wrist block's 2 mm pad tube, stage4_y.py COVER, T-nbjes7).
+    part_number: unknown
+  notes: Under the M3x10 and M3x8 heads of the forearm back cover, pressed into its bosses from the head seat to the forearm connector's face (arm_shell.py build; owner 2026-11-18 / M-d7rbjy, every clamped printed hole carries a sleeve).
   section: Elbow
 - match:
   - upper__L_elbow_case_M2x10_2
