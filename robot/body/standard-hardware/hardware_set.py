@@ -3,7 +3,9 @@
   .venv/bin/python -B robot/body/standard-hardware/hardware_set.py     # print the set, one line per item
 
 robot/body/bom/build.py calls check(lines) and reports each hardware line outside the set (hardware_outside_set) or
-declared under another line id than the set's (hardware_spelling)."""
+declared under another line id than the set's (hardware_spelling), and calls differs(line_id, entry) on each definition's
+entry under a set id: an entry whose name, spec or supplier is not the set's is also hardware_spelling. A definition
+takes these fields from bom_line(id), so every section spells a set item the same way."""
 from __future__ import annotations
 
 import json
@@ -32,7 +34,8 @@ def items(hs=None):
         for L in tb["lengths_mm"]:
             od, id_ = d["outer_dia_mm"], d["inner_dia_mm"]
             out.append(dict(id=f"sleeve:{od:g}x{id_:g}x{L:g}", name=f"304 steel sleeve {od:g} x {id_:g} x {L:g} mm ({t})", kind="sleeve",
-                            kinds=tb["kinds"], key=dict(outer_dia_mm=od, inner_dia_mm=id_, length_mm=L)))
+                            kinds=tb["kinds"], key=dict(outer_dia_mm=od, inner_dia_mm=id_, length_mm=L),
+                            **{k: d[k] for k in ("supplier",) if d.get(k)}))
     n = hs["nuts"]
     for t, d in n["sizes"].items():
         out.append(dict(id=f"hw:{t}-hex-nut-{n['standard'].replace(' ', '-')}", name=f"{t} hex nut {n['standard']}", kind="nut",
@@ -70,11 +73,32 @@ def tube(thread: str, span: float) -> dict:
                 line=f"sleeve:{d['outer_dia_mm']:g}x{d['inner_dia_mm']:g}x{L:g}")
 
 
-def bom_line(item_id: str) -> dict:
-    """The canonical BOM line fields (line, name, spec) of a set item, for a definition's hardware entry."""
-    it = next(x for x in items() if x["id"] == item_id)
-    spec = dict(kind=it["kind"], **it["key"])
-    return dict(line=it["id"], name=it["name"], spec=spec)
+def bom_line(item_id: str, its=None) -> dict:
+    """The canonical BOM line fields (line, name, spec, and supplier where the set names a shop) of a set item, for a
+    definition's hardware entry."""
+    it = next(x for x in (its or items()) if x["id"] == item_id)
+    out = dict(line=it["id"], name=it["name"], spec=dict(kind=it["kind"], **it["key"]))
+    out.update({k: it[k] for k in ("supplier",) if it.get(k)})
+    return out
+
+
+def differs(line_id, entry, its) -> list:
+    """The fields (name, spec, supplier) in which a definition's entry under a set item's id is not that item's
+    canonical line; [] for an entry that is not under a set id. A spacer may declare kind spacer for a tube."""
+    it = next((x for x in its if x["id"] == line_id), None)
+    if it is None:
+        return []
+    want, bad = bom_line(line_id, its), []
+    if entry.get("name") != want["name"]:
+        bad.append("name")
+    spec = dict(entry.get("spec") or {})
+    if spec.get("kind") in it.get("kinds", [it["kind"]]):
+        spec["kind"] = it["kind"]
+    if set(spec) != set(want["spec"]) or not all(_same(spec[k], v) for k, v in want["spec"].items()):
+        bad.append("spec")
+    if want.get("supplier") and entry.get("supplier") != want["supplier"]:
+        bad.append("supplier")
+    return bad
 
 
 def _same(a, b):

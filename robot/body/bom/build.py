@@ -214,7 +214,14 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
     lines, contains_per_part = {}, defaultdict(dict)
     AGREE = ("name", "make_buy", "kind", "spec", "supplier", "part_number", "unit_cost", "currency")
 
+    hw_items, hw_flagged = HWSET.items(), set()
+
     def add_line(lid, e, file, qty_declared, kinds):
+        bad = HWSET.differs(lid, e, hw_items)    # a set item declared with other fields than the set's canonical line
+        if bad and (file, lid) not in hw_flagged:
+            hw_flagged.add((file, lid))
+            D.find("hardware_spelling", file, f"line {lid}", f"{e.get('name', lid)}: {', '.join(bad)} not the hardware set's; take the line's "
+                   f"fields from hardware_set.bom_line({lid!r})", line=lid)
         l = lines.get(lid)
         if l is None:
             l = lines[lid] = dict(id=lid, name=e.get("name", lid), kinds=set(), make_buy=e.get("make_buy", "unknown"), quantity=0, quantity_declared=0,
@@ -227,6 +234,8 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
                 if k != "kind" and l.get(k) is None and e.get(k) is not None:
                     l[k] = e.get(k)
         l["kinds"] |= set(kinds)
+        if bad:
+            l["hardware_noncanonical"] = True
         if e.get("notes") and e["notes"] not in l["notes"]:
             l["notes"].append(e["notes"])
         if file not in l["definitions"]:
@@ -391,7 +400,8 @@ def counts(lines, rows, findings, claims, names, aidx):
                 parts_without_geometry=sum(1 for r in rows if "no_geometry" in r["flags"]),
                 hardware_kinds_to_buy=sum(1 for l in lines if "hardware" in l["kinds"] and l["make_buy"] == "buy"),
                 hardware_kinds_outside_set=len({l["id"] for l, it, k in HWSET.check(lines) if k == "hardware_outside_set"}),
-                hardware_kinds_in_set_misspelled=len({l["id"] for l, it, k in HWSET.check(lines) if k == "hardware_spelling"}),
+                hardware_kinds_in_set_misspelled=len({l["id"] for l, it, k in HWSET.check(lines) if k == "hardware_spelling"}
+                                                     | {l["id"] for l in lines if l.get("hardware_noncanonical")}),
                 findings=len(findings), findings_by_kind=dict(fk))
 
 

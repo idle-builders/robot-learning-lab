@@ -730,7 +730,7 @@ parts:
     quantity: 3
     make_buy: buy
     spec: {kind: sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 4}
-    supplier: eBay.de (listing 358802411763)
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: The three line sleeves in the wrist deck (thumb, front finger, back finger), pressed from the underside up against the shoulder of the 2.6 line bore above (flush with the underside); each line bends on its lower rim from the palm cavity up into stage 4.
   - line: sleeve:3.5x2.1x2
@@ -738,7 +738,7 @@ parts:
     quantity: 2
     make_buy: buy
     spec: {kind: sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 2}
-    supplier: eBay.de (listing 358802411763)
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: The two M2 nut pads' sleeves, from the pad face to the nut, pressed from the pad face before the nut goes in.
   section: Hand / wrist
@@ -762,7 +762,7 @@ parts:
     quantity: 2
     make_buy: buy
     spec: {kind: sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 2}
-    supplier: eBay.de (listing 358802411763)
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: The two paw M2 screws' sleeves, under their heads in the paw skin bosses.
   section: Hand / wrist

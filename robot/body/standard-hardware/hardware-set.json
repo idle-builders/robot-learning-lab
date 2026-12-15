@@ -1,5 +1,5 @@
 {
- "_doc": "The body's hardware set (T-nbjes7, owner 2026-12-14): every screw, sleeve, spacer, nut, washer, shim and insert a body definition declares is one of these items, under its canonical line id and name. robot/body/bom/build.py reads this file through hardware_set.py and reports a line outside the set (hardware_outside_set) or under another id (hardware_spelling), naming the definition file to fix. An owner-approved exception goes in `exceptions` with the owner's words and date. Bearings, dowel pins, springs, servos and boards are not covered.",
+ "_doc": "The body's hardware set (T-nbjes7, owner 2026-12-14): every screw, sleeve, spacer, nut, washer, shim and insert a body definition declares is one of these items, under its canonical line id and name. robot/body/bom/build.py reads this file through hardware_set.py and reports a line outside the set (hardware_outside_set), under another id, or declared with another name, spec or supplier than the set gives it (hardware_spelling; take a line's fields from hardware_set.bom_line(id)), naming the definition file to fix. An owner-approved exception goes in `exceptions` with the owner's words and date. Bearings, dowel pins, springs, servos and boards are not covered.",
  "decisions": [
   "owner 2026-12-14: M3 for the body's own joints; M2 is an allowed size; what matters is few distinct screws (thread x length x head), chosen from the usage of all screws in the body",
   "owner 2026-12-14: one sleeve tube per thread, 2 / 3 / 4 / 6 / 8 mm long; the tube is also the spacer",
@@ -14,7 +14,8 @@
  "tubes": {
   "standard": "304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)",
   "kinds": ["sleeve", "spacer"],
-  "sizes": {"M2": {"outer_dia_mm": 3.5, "inner_dia_mm": 2.1}, "M3": {"outer_dia_mm": 4.5, "inner_dia_mm": 3.1}},
+  "sizes": {"M2": {"outer_dia_mm": 3.5, "inner_dia_mm": 2.1, "supplier": "eBay.de (listing 356750362408)", "url": "https://www.ebay.de/itm/356750362408"},
+           "M3": {"outer_dia_mm": 4.5, "inner_dia_mm": 3.1, "supplier": "eBay.de (listing 358802411763)", "url": "https://www.ebay.de/itm/358802411763"}},
   "lengths_mm": [2, 3, 4, 6, 8],
   "why": "Shop sizes (eBay 358802411763, A2): 3.5/2.1 and 4.5/3.1 come in 0.5 mm steps up to 10. Moving the 430 sleeves of the body onto this set changes 257 lengths by 0.6 mm on average (max 1.0) and 140 outer diameters (M2 3.0 -> 3.5, M3 4.0 -> 4.5). An M2.5 screw passes through the M3 tube."
  },
