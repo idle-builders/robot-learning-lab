@@ -218,3 +218,65 @@ windows before their carriers, fin 09 up into the cradle slot with cell 09's bay
 the chassis 79 mm up, its step coming down -z; every other axis is worse: +-x 169-179 mm3 into the front carrier, +z 1571 mm3
 through the lower cells, +-y 4047-10252 mm3). The board needs a two-leg path or room over it in the chassis; not changed here. Screw
 steps with an obstruction: 2 in both (the shoulder pitch PA2 x 12, 78.8 mm from the head, closed in later by the neck), Shoulder's.
+
+## Round 10: stage joints to M3 heat-set inserts (2026-12-14, owner)
+
+Owner: M2 is a difficult screw; fewer screw and sleeve kinds help assembly, and every new kind needs a discussion (M-5crte2,
+M-fqgnv4). The 14 stage joints (cradle 4, front carrier 4, rear carrier 6) went from ISO 7380-1 M2 x 8 into pressed threaded M2
+steel sleeves 3.5 x 3.0 (no supplier found) to ISO 7380-1 M3 x 8 into brass M3 x 4 heat-set inserts in the chassis (hole 4.0, a 3.3 x
+1.0 tip bore behind; `spine_chassis.JOINT_INSERT`), through 4.5 x 3.1 x 3.5 clearance sleeves: one sleeve size, every joint clamps 3.5
+(`torso_carriers.JOINT_CLAMP`: the front carrier's bosses, the rear carrier's spot faces, the cradle's lugs). All four parts were already in the body BOM (M3 x 8 button 58, the insert in the neck pad and head, both sleeves).
+Left on M2 by the bought parts: the hip yaw ST3215 cases (8 screws), the IMU board (4 screws into threaded M2 sleeves), the power
+boards (6 M2 x 12), the shoulder pitch case (PA2).
+
+What the change needed, measured over four full rebuilds (reports `torso-r10`, `-r10b`, `-r10c`, `-r10d`, with `waist-`, `asm-`,
+`core-fem-small-` and `chassis-fem-` twins):
+
+- front carrier: the two low joints sit on a pad under the yaw rails (`STAGE3_LOW_Z` 274.2, 1.7 under the rail's top, the case seat;
+  `STAGE3_PAD` dx 3.75 from z 269.9): the M3 boss would not fit mid-rail beside the case.
+- chassis yaw rails: the pad's outer junction with the rail's underside and the yaw sweep wall's junction with it rounded 0.75
+  (`rail_r`, `radius_at`). At 1.0 the sweep wall's round runs out on the rail's outer face at a shallow angle and left vertices 0.36 mm
+  off their surfaces (tolerance 0.357 / 0.667 at x +-44.3, z 271.25): gmsh could not mesh the chassis (r10b). 0.5, 0.75 and 0.9 build
+  clean (0.016 mm), 1.0 .. 1.25 do not.
+- chassis insert tip bore 3.3 x 1.0 (`JOINT_INSERT`): 1.5 deep left the cradle joints' walls 1.13 where the back valley narrows (r10);
+  dia 3.4 put its crown 0.30 under the insert hole's, exactly one layer, and the tessellated crowns read as 4 Z steps (r10b).
+- rear carrier: prints up +y now (seat face on the bed, the spot faces open upward). Up -y put the spot faces on the bed: 2388 mm2 of
+  contact with 10 corners at 25 deg, 434 mm2 of 0.5 mm ceilings (r10b). Spot faces r 5.3 (`SPOT_R`, the press anvil's 10 + 0.3 a side)
+  0.5 deep; the middle pair (10 apart) is one slot (two circles left a 78 deg cusp, 2 free edges); the plate is 1.6 wider a side
+  (`REAR_OUTLINE` x -41.2 .. 18.8; the outer spot faces left a 0.83 wall under the side's rounding); floor corners rounded 0.2
+  (`SPOT_FLOOR_R`, from r 5.1 out, the anvil bears flat on r 5.0: 36 of 36 ring points on the floor at every joint) and rims 0.25
+  (`SPOT_RIM_R`; the slot's straight floor edges, 2 x 10 mm at 90 deg, lie outside the anvil's land and read free, r10c); the joint bores'
+  mouths on the seat face, the new bed, rounded 0.5 (`BED_CHAMFER`: elephant foot, 6 runs x 14.1 mm, r10c). 12766 mm3 (was 12045).
+
+Bad-event counts, torso 127 (r10) -> 127 -> 117 -> 108 (r10d; r9 109), waist 10 throughout. The chassis has 0 sharp bed corners in r10d
+(r10b's 4 at 95 deg at x +-41.2 .. 43.6, z 388.9 gone with the rebuild). By check, r10 -> r10d: screw engagement shortfalls
+18 -> 8 (all on the yaw case), holes' boss walls
+6 -> 0, press entry flats 2 -> 0, gaps 1 -> 0 real (below), z steps 0, free sharp edges 1 (Neck's), elephant foot 0.
+
+Read as checked and left:
+
+- gaps: the chassis against its own sleeve part, 5.58 mm3 on the decimated mesh (0.08 in r10b; centroid x -0.6, y 14.9, z 320, an
+  average over the inserts). Exact OCC common of each of the 42 sleeve solids with the chassis STEP: 0.000 mm3. The check marks it
+  not confirmed exactly (STEP 8.6 MB, over its 5 MB limit).
+- overhang floating ceilings 5 -> 6: the chassis ceiling at x +-11, y 23, z 357 (205 mm2, 31.9 mm up) reads 0.0 supported in every
+  round; `floats` is `supported_edge_fraction == 0.0` unrounded and its last few points of support came and went with the
+  tessellation. Not touched by this round.
+- fastener_motion (waist) 4, the IMU M2 x 6 heads 1.97 mm3 in the IMU board: out of the waist scope the board's screening solid is a
+  voxel fill of its open vendor mesh, which closes the screw holes (914 of 4610 head points inside). With its STEP (the torso run) the
+  overlap is 0 and the torso run reads 0.
+
+FEM: chassis (r10c) p99 von Mises 13.7 MPa at the combined stall, 6.9 at the 6 g landing, 0 findings (as r9); front carrier 4.41 MPa,
+cradle 2.94 MPa (r10c), rear carrier 0.068 MPa (r10d), 0 findings. Assembly (r10d): the supervisor board still hits the chassis on the
+straight path down (-z), first contact 105.09 mm out and peak overlap 147.655 mm3. The neck pitch case still touches the chassis
+(29.47 mm3), and both shoulder PA2 driver paths first touch at 78.8 mm.
+
+Fit, exact B-rep over the 30 key poses (`torso-fit-r10e`, 1405 s): 0 overlaps on the chassis, both carriers and the cradle. What it
+lists is elsewhere: each yaw servo case against its own upper horn, 4.445 mm3 in all 30 poses (bought reference parts); the pelvis
+cores against their sleeves and the chest relief, 0.03 .. 0.18 mm3 on meshes; the shoulder STS3250 case on its idler, face contact
+0.006 mm3; the supervisor board against the chassis ran out of its 120 s budget (the board's path, above).
+
+Front carrier, upper joints (Codex review): the frame's holes on their axes were 5.0 (`FRAME_DRIVER_R` 2.5, sized for the M2 heads)
+and would not pass the M3 button head (5.7); now 6.2, 1.65 to the frame's top (r10e: every count as r10d, front carrier FEM
+4.42 MPa, 0 findings). Their sleeves' counter faces are 90 % flat; the 10 mm
+anvil's 15 mm reach overlaps the frame by 170 mm3 each, the face has 11.65 mm free in front (the check's spacer reads it as supported,
+0 bad events): a short counter tool or spacer there, not yet tried by hand.
