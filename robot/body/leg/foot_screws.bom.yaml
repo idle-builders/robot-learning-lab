@@ -51,9 +51,6 @@ parts:
     _doc: 'Leg stage 3 foot monocoque (leg fem_evaluate stage3_foot_monocoque; not in fem_refit). Supports: the foot-roll servo case''s front
       / rear bolts; load: the sole pads at toe and heel. Link shifted: manifest frame = old r1 frame + 4 mm in x.'
     mesh_h_mm: 3.0
-    bonded:
-    - part: R_foot_monocoque_combined_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: R_ankle_roll
       offset_mm:
@@ -134,6 +131,8 @@ parts:
   section: Ankle / foot
 - match: R_foot_monocoque_combined_steel_sleeves
   kind: hardware
+  notes: 'Pushed in by hand into a 3.9 mm slip bore (SLIP_CLEAR), not heat-pressed: the press''s dia 20 body meets the foot plate
+    (owner 2026-12-15, T-2zsx4w). The screw holds them; manifest role spacer, so the press check does not score them.'
   line: steel-sleeve-sets
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
@@ -192,9 +191,6 @@ parts:
       Supports: the foot-roll servo case''s front / rear bolts; load: the sole pads at toe and heel. Link shifted: manifest frame = old
       r1 frame + 4 mm in x.'
     mesh_h_mm: 3.0
-    bonded:
-    - part: L_foot_monocoque_combined_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: L_ankle_roll
       offset_mm:
@@ -257,6 +253,8 @@ parts:
   section: Ankle / foot
 - match: L_foot_monocoque_combined_steel_sleeves
   kind: hardware
+  notes: 'Pushed in by hand into a 3.9 mm slip bore (SLIP_CLEAR), not heat-pressed: the press''s dia 20 body meets the foot plate
+    (owner 2026-12-15, T-2zsx4w). The screw holds them; manifest role spacer, so the press check does not score them.'
   line: steel-sleeve-sets
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
@@ -356,7 +354,13 @@ config:
     value: 0.7
     unit: mm
     doc: 'printed tube round each sleeve bore from the case face to the head seat, over one 0.62 mm line: beside the foot-roll output the
-      source''s bore wall ran out to 0.09 mm (x 59.9, z 10.2, both case faces; T-2zsx4w). Leaves 0.99 mm to the idler''s dia 19.2 disc'
+      source''s bore wall ran out to 0.09 mm (x 59.9, z 10.2, both case faces; T-2zsx4w). Leaves 0.94 mm to the idler''s dia 19.2 disc'
+  SLIP_CLEAR:
+    value: 0.05
+    unit: mm
+    doc: 'radial clearance of the printed bore over the 3.8 mm sleeve (bore 3.9 in CAD): the four sleeves are pushed in by hand, not
+      heat-pressed. The press''s dia 20 body met the foot plate 3.35 mm under the axes, 390-2084 mm3 (owner 2026-12-15, T-2zsx4w: "the
+      easy fix"). Located, not loose; the printer''s hole offset is not measured (printers.json), so a coupon sets the final value'
   TRIM_BOXES:
     value:
     - {lo: [89.45, 23.95, 1.5], hi: [89.85, 29.0, 6.0], what: 'fin on the lateral heel edge, 0.09 x 4.7 x 3.2 mm (the 0.05 mm wall at x 89.6)'}

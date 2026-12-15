@@ -1,4 +1,4 @@
-"""Foot monocoque (R/L_foot_monocoque_combined): the four ST3215 foot-roll case screws mountable, the sleeves pressable (Idle T-rptay5).
+"""Foot monocoque (R/L_foot_monocoque_combined): the four ST3215 foot-roll case screws mountable (Idle T-rptay5).
 
 The part comes from the TopOpt chain (build_topopt.py, not touched here). Its four PA2x6 screws (two on the +y case face,
 two on the -y face) were modelled with 0.55 mm engagement in the case's blind tapped holes, the sleeves 0.2 mm off the
@@ -12,6 +12,10 @@ takes every hole position from the standard-part definition of the registered ca
             the screw is the longest standard length whose clamped stack does not exceed the plate's present floor
             (L - point - depth <= floor): the tip stops at the modelled hole bottom, engagement = modelled depth.
   sleeves   full thickness of that stack, from the case face (0.2 mm off the hole opening, 0.00 contact) to the head seat, head on the outer face.
+            Not pressed: pushed in by hand into a bore SLIP_CLEAR per side over the sleeve, then held by the screw (owner
+            2026-12-15, T-2zsx4w: the heated press's dia 20 body meets the foot plate 3.35 mm under the axes). The foot is held
+            in y by its ears on the case's two opposite faces, in x / z by the sleeves; the sleeves still carry the clamp
+            (head to case face, no printed creep). Manifest role `spacer`: steel in the screw stack, not a pressed sleeve set.
   floor     the stack plane is the head seat: a pocket around each head removes the printed wall above the plane (driver path).
   ears      the part's back face under the sleeves was partly recessed from the case face: a printed ear (press_lib ANVIL_D annulus)
             reaches the case face (0.00 contact), the flat counter face the anvil rests on. EAR_H thick (two print lines), and
@@ -65,6 +69,7 @@ EAR_CLEAR = CFG["EAR_CLEAR"]
 POCKET_H = CFG["POCKET_H"]
 TRIM_BOXES = CFG["TRIM_BOXES"]
 RIM_W = CFG["RIM_W"]
+SLIP_CLEAR = CFG["SLIP_CLEAR"]
 
 
 def bbox(s):
@@ -147,7 +152,8 @@ def build_right():
     od = float(np.mean([b[3] - b[0] for b in ob]))                    # sleeve OD of the pressed-in tube
     idia = json.loads((ROOT / "robot/actuators/interfaces/standard-parts.json").read_text())["sleeve"]["bore_for"]["M2"][0]
     lens = st["head_types"]["ISO 7045"]["M2"]["lengths"]
-    sleeves, pockets, ears, ear_at, rims, plan = [], [], [], [], [], []
+    sleeves, pockets, ears, ear_at, rims, bores, plan = [], [], [], [], [], [], []
+    rb = round(od / 2, 2) + SLIP_CLEAR                                 # printed bore radius: the sleeve's, plus the slip clearance
     for gname, g in SP.connectors()[CONNECTOR]["groups"].items():
         for h in SP.hole_positions(iface, g["standard_part"].replace("{S}", "R_"), g["holes"]):
             x, y0, z = h["opening"]; a = float(np.sign(h["axis_out"][1])); depth = h["depth_mm"]
@@ -160,11 +166,12 @@ def build_right():
             y1 = y0 + a * stack
             sleeves.append(C.cut(C.cylinder((x, y_face, z), (x, y1, z), od / 2), C.cylinder((x, y_face - a * 0.5, z), (x, y1 + a * 0.5, z), idia / 2)))
             pockets.append(C.cylinder((x, y1, z), (x, y1 + a * POCKET_H, z), POCKET_R))
-            ears.append(C.cut(C.cylinder((x, y_face, z), (x, y_face + a * EAR_H, z), EAR_R),       # a tube: the bore is its own, no cut through the fused part
-                              C.cylinder((x, y_face - a * 0.5, z), (x, y_face + a * (EAR_H + 0.5), z), round(od / 2, 2))))   # = the printed bore radius
+            ears.append(C.cut(C.cylinder((x, y_face, z), (x, y_face + a * EAR_H, z), EAR_R),       # a tube: the bore is its own
+                              C.cylinder((x, y_face - a * 0.5, z), (x, y_face + a * (EAR_H + 0.5), z), rb)))
             ear_at.append((x, z, y_face, y_face + a * EAR_H))
-            rims.append(C.cut(C.cylinder((x, y_face, z), (x, y1, z), round(od / 2, 2) + RIM_W),
-                              C.cylinder((x, y_face - a * 0.5, z), (x, y1 + a * 0.5, z), round(od / 2, 2))))
+            rims.append(C.cut(C.cylinder((x, y_face, z), (x, y1, z), rb + RIM_W),
+                              C.cylinder((x, y_face - a * 0.5, z), (x, y1 + a * 0.5, z), rb)))
+            bores.append(C.cylinder((x, y_face - a * 0.5, z), (x, y1 + a * 0.5, z), rb))   # the source's bore (= sleeve OD) opened to the slip fit
             plan.append(dict(hole=h["hole_id"], length_mm=L, stack_mm=round(stack, 3), sleeve_len_mm=round(a * (y1 - y_face), 3), floor_before_mm=round(floor, 3), depth_mm=depth,
                              head_seat_y=round(y1, 3)))
             print(plan[-1], flush=True)
@@ -173,13 +180,13 @@ def build_right():
     members = [(k, 0.0 if i == 0 else EAR_CLEAR) for i, k in enumerate(keep_out)]   # KEEP_OUT[0] the case; the rest turn with the output
     ears = [C.cut(e, *keep_out, *ear_clips(members, *at)) for e, at in zip(ears, ear_at)]
     rims = [C.cut(r, *keep_out) for r in rims]
-    P = C.largest_solid(C.cut_many(C.fuse(P, *ears, *rims), pockets))
+    P = C.largest_solid(C.cut_many(C.fuse(P, *ears, *rims), pockets + bores))
     P = C.largest_solid(C.cut(P, *[C.box(b["lo"], b["hi"]) for b in TRIM_BOXES]))   # the source's knife-edge fins (T-2zsx4w)
     P, boot = boot_bosses(P, man)
     assert C.valid(P), "edited foot is not a valid solid"
     print(f"printed volume {v0:.0f} -> {C.volume(P):.0f} mm3, solids {C.n_solids(P)}", flush=True)
     return dict(part=P, sleeves=MR.compound(sleeves), plan=dict(holes=plan, boot_bosses=boot, pocket_r_mm=POCKET_R, ear_r_mm=EAR_R, ear_h_mm=EAR_H, ear_clear_mm=EAR_CLEAR,
-                                                              rim_w_mm=RIM_W, trim_boxes=TRIM_BOXES, sleeve_od_mm=od, sleeve_id_mm=idia,
+                                                              rim_w_mm=RIM_W, slip_clear_mm=SLIP_CLEAR, trim_boxes=TRIM_BOXES, sleeve_od_mm=od, sleeve_id_mm=idia,
                                                               volume_before_mm3=v0, volume_after_mm3=C.volume(P)))
 
 
@@ -195,6 +202,7 @@ def build():
             rec = MR.save(nm, sh, kind)
             if kind == "purchased":
                 rec.update(BOM_CONFIG.mass_record(nm, C.volume(sh), "foot-screws", fallback="HARDWARE_MATERIAL", basis="native STEP volume"))
+                rec["role"] = "spacer"      # pushed in by hand, not pressed: no press tool path to score (T-2zsx4w)
             recs[nm] = rec
     (OUT / "records.json").write_text(json.dumps(dict(plan=r["plan"], records=recs), indent=1) + "\n")
     print("wrote", OUT / "records.json", flush=True)
