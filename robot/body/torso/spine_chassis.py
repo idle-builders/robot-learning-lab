@@ -109,8 +109,19 @@ M2_SLEEVE = (3.5, 2.1)       # outer, inner (robot/body/checks/data/shop_sleeves
 M3_SLEEVE = (4.5, 3.1)
 YAW_SLEEVE = (3.0, 2.1)      # the hip yaw case sleeves (shop size, as ape-proportions'): a 3.5 left 1.19 mm to the ridge channel
                              # and 1.23 to the dorsal pocket (2 lines 1.24)
-THREADED_M2 = dict(od=3.5, minor=1.567, length=3.0)   # internally threaded steel sleeve (owner 2026-11-22, T-bv7bwe)
-STAGE3_JOINT_X = 20.0       # the front power carrier's 4 joints, x +-20: 2 into the yaw rails' front faces (z mid-rail) and 2 into
+THREADED_M2 = dict(od=3.5, minor=1.567, length=3.0)   # internally threaded steel sleeve (owner 2026-11-22, T-bv7bwe); now only the
+                             # IMU board's 4 in the rear carrier (torso_carriers.IMU_BOARD)
+JOINT_INSERT = dict(od=4.0, minor=2.459, length=4.0, tip_d=3.3, tip_len=1.0)   # the stage joints (cradle, front and rear carrier): brass
+                             # M3 x 4 heat-set insert, hole 4.0 (the neck anchor pad's part, neck_anchor.json), ISO 7380-1 M3 x 8 from the
+                             # carrier side through a 3.5 clamp, so its tip runs 0.5 past the insert (a 4.0 clamp engaged 3.5 of 4.0,
+                             # torso-r10); tip bore 3.3 x 1.0 behind it (1.5 left the cradle joints' walls 1.13 where the valley narrows,
+                             # torso-r10; dia 3.4 put its crown 0.30 under the insert hole's, one layer, read as 4 Z steps, torso-r10b) (owner 2026-12-14: M3 into heat-set inserts, fewer screw and sleeve kinds; the M2 threaded
+                             # sleeves had no supplier)
+STAGE3_JOINT_X = 20.0       # the front power carrier's 4 joints, x +-20: 2 into the yaw rails' front faces (STAGE3_LOW_Z) and 2 into
+STAGE3_LOW_Z = 274.2        # the 2 low joints' axis: 1.7 under the rail's top (the case seat, which cannot rise); mid-rail (274.9) left
+                             # 1.0 walls round the 4.0 insert hole, 0.75 where the front face's edge is rounded (torso-r10)
+STAGE3_PAD = dict(dx=3.75, z0=269.9)   # a pad under the rail along its length (the rail's inner side .. STAGE3_JOINT_X + dx, down
+                             # to z0) round the low joints: 2.3 under their insert holes
 STAGE3_TOP_BLOCK = dict(x=(16.5, 24.5), y=(SADDLE_Y[0], 0.0), z=(328.0, Z_CAP - 1.5))   # top under the cap's rounded edge   # blocks above the core fins (fins x <= 14.2, z <= 335.2)
 STAGE3_FRONT_Y = SADDLE_Y[0]  # the rails', deck's and top blocks' front face, the front carrier's seat: its plate's back (torso_carriers.
                              # PLATE_Y), so the carrier's back is one flat face (its bed, up -y; at -12.4 its bosses stood 1.15 proud and held
@@ -261,7 +272,11 @@ def rail_r(cav):
     K = _K()
     band = bd.Pos(0.5 * (RAIL_X[0] + RAIL_X[1]), 0.5 * (RAIL_Z[0] + RAIL_Z[1])) * bd.Rectangle(RAIL_X[1] - RAIL_X[0], RAIL_Z[1] - RAIL_Z[0])
     leg = bd.Pos(0.5 * (RAIL_LEG["x0"] + RAIL_X[1]), 0.5 * (RAIL_LEG["z0"] + RAIL_Z[1])) * bd.Rectangle(RAIL_X[1] - RAIL_LEG["x0"], RAIL_Z[1] - RAIL_LEG["z0"])
-    f = (band + leg).clean().faces()[0]                                     # (x, z) sketch; convex corners rounded, the inner corner
+    # the low front joint's pad under the rail (x RAIL_X[0] .. STAGE3_JOINT_X + dx, down to z0), in the sketch along the whole rail: a
+    # box fused on refused the rail's rounding (53 / 58 edges), a front piece ending at y -7.05 the chassis junctions' (131 edges)
+    pd = STAGE3_PAD
+    pad = bd.Pos(0.5 * (RAIL_X[0] + STAGE3_JOINT_X + pd["dx"]), 0.5 * (pd["z0"] + RAIL_Z[1])) * bd.Rectangle(STAGE3_JOINT_X + pd["dx"] - RAIL_X[0], RAIL_Z[1] - pd["z0"])
+    f = (band + leg + pad).clean().faces()[0]                               # (x, z) sketch; convex corners rounded, the inner corners
     prof = bd.offset(bd.offset(f, -1.0, kind=bd.Kind.ARC).faces()[0], 1.0, kind=bd.Kind.ARC).faces()[0]   # left to _round_piece
     s = _ext_y(prof, SADDLE_Y[0], SADDLE_Y[1])
     # the leg cut off behind y1 under the rail, short of the cell tubes (run back to the pocket, its inner side lay 0.15 off cell 05's
@@ -271,7 +286,14 @@ def rail_r(cav):
     x, y = YAW_AXIS
     sweep = _cyl((x, y, 250.0), (x, y, RAIL_Z[0]), BRACKET_SWEEP["r"])   # up to the rail: also takes the leg's back off
     s = K.unify(K.largest(K.boolean("cut", s, [ch, sweep, back])))
-    return _trim(_round_piece(s, 0.75, 1.0, "rail"), cav)   # channel walls 2.4 tall: 0.75 + 1.0 fit
+    # 0.75 at the pad's outer junction with the rail's underside (1.0 refused there alone, 0.9 rounded) and at the sweep wall's junction
+    # with it, which runs out on the rail's outer face at a shallow angle: 1.0 there left vertices 0.36 mm off (gmsh could not mesh the
+    # chassis, torso-r10b), 0.75 and 0.9 clean
+    def rad(m):
+        pad_side = abs(m[0] - STAGE3_JOINT_X - pd["dx"]) < 0.5
+        sweep_wall = abs(np.hypot(m[0] - x, m[1] - y) - BRACKET_SWEEP["r"]) < 0.3
+        return 0.75 if abs(m[2] - RAIL_Z[0]) < 0.5 and (pad_side or sweep_wall) else None
+    return _trim(_round_piece(s, 0.75, 1.0, "rail", radius_at=rad), cav)   # channel walls 2.4 tall: 0.75 + 1.0 fit
 
 
 def deck_r(cav):
@@ -412,27 +434,28 @@ def mirror_site(s):
 
 
 def front_joint_sites():
-    """Threaded M2 sleeves in the front faces (y STAGE3_FRONT_Y) of the yaw rails and the top blocks, screws from -y (the carrier)."""
+    """M3 heat-set inserts (JOINT_INSERT) in the front faces (y STAGE3_FRONT_Y) of the yaw rails and the top blocks, screws from -y
+    (the carrier)."""
     out = []
-    zs = (0.5 * (RAIL_Z[0] + RAIL_Z[1]), 0.5 * (STAGE3_TOP_BLOCK["z"][0] + STAGE3_TOP_BLOCK["z"][1]) + 1.0)
+    zs = (STAGE3_LOW_Z, 0.5 * (STAGE3_TOP_BLOCK["z"][0] + STAGE3_TOP_BLOCK["z"][1]) + 1.0)
     i = 0
     for z in zs:
         for x in (-STAGE3_JOINT_X, STAGE3_JOINT_X):
-            out.append(sleeve_site((x, STAGE3_SEAT_Y, z), (x, STAGE3_SEAT_Y + THREADED_M2["length"], z), THREADED_M2["od"],
-                                   THREADED_M2["minor"], "threaded", job=f"stage3 joint {i}", joint=f"stage3_{i}", thread="M2",
+            out.append(sleeve_site((x, STAGE3_SEAT_Y, z), (x, STAGE3_SEAT_Y + JOINT_INSERT["length"], z), JOINT_INSERT["od"],
+                                   JOINT_INSERT["minor"], "insert", job=f"stage3 joint {i}", joint=f"stage3_{i}", thread="M3",
                                    screw_axis=(0, 1, 0)))
             i += 1
     return out
 
 
 def back_joint_sites(stage4_sites):
-    """Threaded M2 sleeves in the back valleys: the cradle's (STAGE2_JOINTS) and the rear carrier's (stage4_sites), flush with
-    BACK_Y, THREADED_M2 long, screws from +y."""
+    """M3 heat-set inserts (JOINT_INSERT) in the back valleys: the cradle's (STAGE2_JOINTS) and the rear carrier's (stage4_sites),
+    flush with BACK_Y, screws from +y."""
     out = []
     for tag, sites in (("stage2", STAGE2_JOINTS), ("stage4", stage4_sites)):
         for i, (x, z) in enumerate(sites):
-            out.append(sleeve_site((x, BACK_Y, z), (x, BACK_Y - THREADED_M2["length"], z), THREADED_M2["od"], THREADED_M2["minor"],
-                                   "threaded", job=f"{tag} joint {i}", joint=f"{tag}_{i}", thread="M2", screw_axis=(0, -1, 0)))
+            out.append(sleeve_site((x, BACK_Y, z), (x, BACK_Y - JOINT_INSERT["length"], z), JOINT_INSERT["od"], JOINT_INSERT["minor"],
+                                   "insert", job=f"{tag} joint {i}", joint=f"{tag}_{i}", thread="M3", screw_axis=(0, -1, 0)))
     return out
 
 
@@ -576,8 +599,8 @@ def build(stage4_sites, cfg=None, log=print):
         a_, b_ = np.array(q["p_in"]), np.array(q["p_out"])
         d = (b_ - a_) / np.linalg.norm(b_ - a_)
         cuts.append(_cyl(a_ - 0.5 * d, b_ + (0.5 * d if q["kind"] == "clearance" else 0.0), q["od"] / 2))
-        if q["kind"] == "threaded":                        # tip clearance past the threaded sleeve
-            cuts.append(_cyl(b_ - 0.05 * d, b_ + 2.0 * d, 1.2))
+        if q["kind"] == "insert":                          # tip bore past the stage joint's insert
+            cuts.append(_cyl(b_ - 0.05 * d, b_ + JOINT_INSERT["tip_len"] * d, JOINT_INSERT["tip_d"] / 2))
     body = K.largest(K.boolean("cut", body, cuts))
     # the bottom plane's outline (the print's top, up -z): rounded last, on the finished solid in one call; rounding it in the tube
     # made the posts' and legs' junctions refuse or crash (measured 2026-12-13: 54 edges, valid)

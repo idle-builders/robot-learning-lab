@@ -185,8 +185,8 @@ ANCHOR = json.loads((HERE / "neck_anchor.json").read_text())   # the chassis pad
 PAD_FACE_Y = float(ANCHOR["face_y_mm"])   # its rear face: the mounts' rear plates sit SEAT behind it
 REAR_PLATE_T = 3.0     # the rear plates (pitch arm H, yaw flange) on the pad
 ANCHOR_BOSS_RISE = 0.5 # a boss round each mount's two anchor screws stands this far proud of its plate's rear face (y 26.7): the sleeve
-                       # (shop 3.5) runs pad face -> boss face, so the M3x8 reaches the M3 x 3 insert's full length (3.0) with its tip in
-                       # the pad's 1.6 mm tip bore (0.1 mm nominal tip clearance). A 0.5 recess instead of the boss would stand in the
+                       # (shop 3.5) runs pad face -> boss face, so the M3x8 engages the M3 x 4 insert's full length (4.0) with its tip in
+                       # the pad's 0.6 mm tip bore (0.1 mm nominal tip clearance). A 0.5 recess instead of the boss would stand in the
                        # 8 mm press tip's way.
 ANCHOR_BOSS_R = 3.6    # its corner radius round each bore: sleeve 2.25 + 1.35 wall (at 3.5 the face's edge round read 1.175)
 ANCHOR_BOSS_UP = 1.0   # it runs on this far along the print's up: two lines over the bores' teardrop roofs (0.83 without)
@@ -1045,7 +1045,7 @@ def anchor_holes(geo, xs):
         if x in xs:
             out.append(dict(hole_id=f"neck_anchor_insert_{ANCHOR_SITES.index((x, z))}", thread="M3", opening=[x, PAD_FACE_Y, z],
                             axis_out=[0.0, 1.0, 0.0], depth_mm=float(ANCHOR["insert"]["length"]) + float(ANCHOR["tip_bore_depth_mm"]),
-                            reference_engagement_mm=3.0, terminal_material="brass", seat_mm=0.0, member="pad"))
+                            reference_engagement_mm=float(ANCHOR["insert"]["length"]), terminal_material="brass", seat_mm=0.0, member="pad"))
     return out
 
 
