@@ -280,9 +280,12 @@ parts:
     material: Bambu ABS
     material_source: 'designer 2026-12-05: as the shin back cover and the thigh shells (one skin, one material; the back cover''s
       material_source in build_upper_hip_connectors.bom.yaml); was PETG-CF seeded from the assembly''s manifest text.'
-    up: -y
-    up_source: 'designer 2026-12-05: the split face (y 7.7) on the bed, as the back cover''s front edges (up +y) and the thigh front
-      shell (up -y). Moved here from motor_refit.bom.yaml: thigh_shell.py shin-cover now cuts it from the leg master.'
+    up: +z
+    up_source: 'designer 2026-12-14 (T-2hd9j3; a print setting, the cover''s shape is unchanged): standing on its lower edge (z 52.5). On
+      the split face (up -y, designer 2026-12-05) the two screw bosses hung 21.7 mm above the bed, their ends floating ceilings of
+      50.5 mm2 each (overhang check); up +z (run.py --process up=+z) reads 0 floating ceilings, 0 bridges over the limit, 144 mm2
+      beyond 70 deg (2805 on the split face), bed contact 137 mm2 with the centre of mass inside it, and no wall, small-feature,
+      elephant-foot or hole finding. Moved here from motor_refit.bom.yaml: thigh_shell.py shin-cover now cuts it from the leg master.'
   section: Knee
 - match: L_shin_front_hard_cover
   kind: printed
@@ -296,9 +299,12 @@ parts:
     material: Bambu ABS
     material_source: 'designer 2026-12-05: as the shin back cover and the thigh shells (one skin, one material; the back cover''s
       material_source in build_upper_hip_connectors.bom.yaml); was PETG-CF seeded from the assembly''s manifest text.'
-    up: -y
-    up_source: 'designer 2026-12-05: the split face (y 7.7) on the bed, as the back cover''s front edges (up +y) and the thigh front
-      shell (up -y). Moved here from motor_refit.bom.yaml: thigh_shell.py shin-cover now cuts it from the leg master.'
+    up: +z
+    up_source: 'designer 2026-12-14 (T-2hd9j3; a print setting, the cover''s shape is unchanged): standing on its lower edge (z 52.5). On
+      the split face (up -y, designer 2026-12-05) the two screw bosses hung 21.7 mm above the bed, their ends floating ceilings of
+      50.5 mm2 each (overhang check); up +z (run.py --process up=+z) reads 0 floating ceilings, 0 bridges over the limit, 144 mm2
+      beyond 70 deg (2805 on the split face), bed contact 137 mm2 with the centre of mass inside it, and no wall, small-feature,
+      elephant-foot or hole finding. Moved here from motor_refit.bom.yaml: thigh_shell.py shin-cover now cuts it from the leg master.'
   section: Knee
 # The thigh shells, their pressed boss sleeves and the button-head M3 screws and nuts at the four Stage 4 posts per leg:
 # all written by thigh_shell.py build (moved here 2026-11-28 from build_upper_hip_connectors.bom.yaml / roll_flip_checks.bom.yaml,
