@@ -40,6 +40,11 @@ horn hub plane, not on the flange); the walls between sleeve and central hole we
   rim trim  the 0.6 mm locating rim passed through both flanges on that slide: it is trimmed on the entry side of the axis,
             within RIM_TRIM_HALF_W of the slide line, over each flange's thickness (measured on the wheel mesh).
 
+Hardware set (T-nbjes7): every sleeve is the set's M3 tube 4.5 / 3.1 (set_stack, hardware_set.tube), flush on the clamped
+face: horn roll side 3 mm (= the 3.0 stack), wheel idler 2 mm (= the 2.0 span), wheel horn 2 mm + an ISO 7092 M3 washer 0.5 on the
+tube's end (= the 2.5 span; the head pocket's floor drops to the tube's end, the head seat stays, each washer is a part
+{side}_WASHER_PART_<i>, and the coupler records that seat as screw_seat_planes for the generated screws).
+
   recreate:  .venv/bin/python -B robot/body/motor-refit/ankle_coupler_screws.py build   (parts + records.json in OUT)
              .venv/bin/python -B robot/body/motor-refit/ankle_coupler_screws.py apply   (patch the roll-flip variant manifest)
 """
@@ -60,6 +65,8 @@ sys.path.insert(0, str(ROOT / "robot/body/fastening"))
 sys.path.insert(0, str(ROOT / "robot/body"))
 import cad_ops as C  # noqa: E402
 import motor_refit as MR  # noqa: E402
+sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
+import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): the M3 sleeve tube and its lengths, the ISO 7092 M3 washer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "robot/body/bom"))
 import bom_config as BOM_CONFIG  # noqa: E402
@@ -69,10 +76,13 @@ OUT = ROOT / "artifacts/robot/body/leg/ankle-coupler-screws"
 SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"
 VARIANT = SHELL_PASS.with_name("assembly-parts-roll-flip.json")
 CONNECTOR = CFG["CONNECTOR"]
-PART, SLEEVES = CFG["PART"], CFG["SLEEVES"]
+PART, SLEEVES, WASHER_PART = CFG["PART"], CFG["SLEEVES"], CFG["WASHER_PART"]
 HORN = CFG["HORN"]
 
-R_SLEEVE = CFG["R_SLEEVE"]
+TUBE = HS.load()["tubes"]["sizes"]["M3"]                  # the set's M3 sleeve tube, 4.5 / 3.1 (an M3 screw passes 3.1)
+R_SLEEVE = (TUBE["outer_dia_mm"] / 2.0, TUBE["inner_dia_mm"] / 2.0)
+WASHER = HS.load()["washers"]["sizes"]["M3"]              # ISO 7092 M3: 3.2 / 6.0 x 0.5
+SEAT_TOL = CFG["SEAT_TOL"]
 EAR_LIP = CFG["EAR_LIP"]
 FILLET_R = CFG["FILLET_R"]
 TIP_R = CFG["TIP_R"]
@@ -104,6 +114,22 @@ def bbox(s):
 def window_stack(length, point, ref):
     """Clamped stack that gives exactly the reference engagement for a standard length (screw_plan.choose_length)."""
     return length - point - ref
+
+
+def set_stack(span):
+    """The hardware-set clamp stack (T-nbjes7) for a head seat `span` mm from the clamped face: one set tube (hardware_set.tube)
+    flush on that face and, where the tube ends one ISO 7092 M3 washer thickness (within SEAT_TOL) under the seat, that washer on
+    the tube's end; the head seats on top, within SEAT_TOL of where it sat. -> dict(tube, washer, seat, line) in mm."""
+    t = HS.tube("M3", span)
+    assert t["pieces"] == 1, t
+    w = WASHER["thickness_mm"] if abs(t["recess"] - WASHER["thickness_mm"]) <= SEAT_TOL else 0.0
+    assert abs(span - t["length"] - w) <= SEAT_TOL, f"no set stack for a {span:.3f} mm span: tube {t['length']} + washer {w}"
+    return dict(tube=float(t["length"]), washer=w, seat=float(t["length"]) + w, line=t["line"])
+
+
+def washer_ring(a, b):
+    """An ISO 7092 M3 washer from a to b (points on its axis)."""
+    return C.cut(C.cylinder(a, b, WASHER["outer_dia_mm"] / 2.0), C.cylinder(a, b, WASHER["inner_dia_mm"] / 2.0))
 
 
 def rounded_pocket(x, y0, z, y1, r, fr):
@@ -255,7 +281,7 @@ def wheel_side(P, old_sleeves, iface, st, mesh, old_part_mesh, shin_mesh):
     hh = grp["ST3025_idler"]               # the wheel axis: the centre of the four idler holes (the horn has three screws)
     assert len(hh) == 4, len(hh)
     cy = float(np.mean([h["opening"][1] for h in hh])); cz = float(np.mean([h["opening"][2] for h in hh]))
-    add, pockets, bores, new_sleeves, plan, notch, channels, rims, matched = [], [], [], [], {}, [], [], [], []
+    add, pockets, bores, new_sleeves, washers, plan, notch, channels, rims, matched = [], [], [], [], [], {}, [], [], [], []
     bore_r = shin_bore_r(shin_mesh, cy, cz)
     print(f"shin bore r {bore_r:.3f} about the ankle-pitch axis -> bosses clipped to r {bore_r - SHIN_CLEAR:.3f}", flush=True)
     for name, member in WHEEL_GROUPS:
@@ -274,9 +300,14 @@ def wheel_side(P, old_sleeves, iface, st, mesh, old_part_mesh, shin_mesh):
         # the plate is not thickened: the longest standard length whose clamped stack fits between the wheel face and the plate's outer face
         L = max(l for l in lens if 1.0 <= window_stack(l, pt, ref) <= abs(x_out - base) + 1e-6)
         stack = window_stack(L, pt, ref)
-        x_seat = x_open + s * stack
+        # hardware set (T-nbjes7): the set tube flush on the wheel face, an ISO 7092 washer on it where the tube is one washer short
+        # of the head seat (horn: span 2.50 = tube 2 + washer 0.5, was a 2.5 shop sleeve; idler: tube 2 = span); the head seat stays
+        sst = set_stack(abs(x_open + s * stack - base))
+        x_tube = base + s * sst["tube"]                    # the tube's end: the pocket floor, the washer on it
+        x_seat = base + s * sst["seat"]
         print(f"{name}: M3x{L:g} stack {stack:.2f} (ref {ref}, depth {depth}); opening x {x_open:.2f}, wheel face {base:.2f}, "
-              f"plate {x_in:.2f}..{x_out:.2f}, head seat {x_seat:.2f}", flush=True)
+              f"plate {x_in:.2f}..{x_out:.2f}, set tube {sst['tube']:g} + washer {sst['washer']:g}, head seat {x_seat:.3f} "
+              f"(was {x_open + s * stack:.3f})", flush=True)
         hub_r = None
         if member == "horn":                     # the wheel's hub stands proud of the flange face under the plate: clip the boss to it
             sec = mesh.section(plane_origin=[base + s * 1.0, 0, 0], plane_normal=[1, 0, 0])
@@ -295,14 +326,17 @@ def wheel_side(P, old_sleeves, iface, st, mesh, old_part_mesh, shin_mesh):
             add.append(boss)
             # the plate's thin locating rim ends beyond the wheel face: notch it where the anvil annulus stands (press_lib ANVIL_D)
             notch.append(C.cylinder((base, y, z), (base - s * RIM_NOTCH_L, y, z), ANVIL_R))
-            pockets.append(pocket_along_x(x_seat, s, y, z, x_out + s * POCKET_TOP, TIP_R, FILLET_R))
-            bores.append(C.cylinder((base - s * 0.5, y, z), (x_seat + s * 0.5, y, z), R_SLEEVE[0]))
-            new_sleeves.append(C.cut(C.cylinder((base, y, z), (x_seat, y, z), R_SLEEVE[0]),
-                                     C.cylinder((base - s * 0.5, y, z), (x_seat + s * 0.5, y, z), R_SLEEVE[1])))
+            pockets.append(pocket_along_x(x_tube, s, y, z, x_out + s * POCKET_TOP, TIP_R, FILLET_R))
+            bores.append(C.cylinder((base - s * 0.5, y, z), (x_tube + s * 0.5, y, z), R_SLEEVE[0]))
+            new_sleeves.append(C.cut(C.cylinder((base, y, z), (x_tube, y, z), R_SLEEVE[0]),
+                                     C.cylinder((base - s * 0.5, y, z), (x_tube + s * 0.5, y, z), R_SLEEVE[1])))
+            if sst["washer"]:
+                washers.append(washer_ring((x_tube, y, z), (x_seat, y, z)))
         add.append(C.cut(C.cylinder((x_in, cy, cz), (x_out, cy, cz), CENTRE_OLD_R + 0.3),
                          C.cylinder((x_in - 1, cy, cz), (x_out + s * 1, cy, cz), WHEEL_CENTRE_R)))
         pockets.append(C.cylinder((x_in - s * 1, cy, cz), (x_out + s * 1, cy, cz), WHEEL_CENTRE_R))
         plan[name] = dict(length_mm=L, stack_mm=stack, head_seat_x=x_seat, wheel_face_x=base, plate_in_x=x_in, plate_out_x=x_out,
+                          tube_mm=sst["tube"], washer_mm=sst["washer"], sleeve_line=sst["line"],
                           hub_r_mm=hub_r, holes=[h.get("label") or h["hole_id"] for h in holes])
         if hub_r:                 # the hub sweeps the gap between face and plate as the coupler slides on: a channel up to the plate face
             hr = hub_r + HUB_CHANNEL_CLEAR
@@ -333,7 +367,7 @@ def wheel_side(P, old_sleeves, iface, st, mesh, old_part_mesh, shin_mesh):
     P = C.largest_solid(P)
     assert C.valid(P), "edited coupler is not a valid solid"
     print(f"wheel side: printed volume {v0:.0f} -> {C.volume(P):.0f} mm3, solids {C.n_solids(P)}", flush=True)
-    return P, new_sleeves, plan
+    return P, new_sleeves, washers, plan
 
 
 def build_right():
@@ -373,7 +407,9 @@ def build_right():
     L = min(l for l in lens if window_stack(l, pt, ref) >= floor_now - 1e-6)
     stack = window_stack(L, pt, ref)                                       # tip margin = depth - ref
     assert stack + depth - (L - pt) >= -1e-6, "tip passes the hole bottom"
-    y_seat = y_face + stack
+    sst = set_stack(stack)                                                 # stack 3.0 = the set's 3 mm tube (was a 3.0 shop sleeve)
+    assert not sst["washer"], sst                                          # the floor below is made by the pocket cut: no washer recess here
+    y_seat = y_face + sst["seat"]
     print(f"M3x{L:g}: ref engagement {ref}, hole depth {depth}, floor now {floor_now:.2f} -> stack {stack:.2f}, "
           f"head seat y {y_seat:.2f}", flush=True)
 
@@ -397,9 +433,10 @@ def build_right():
     P = fillet_ear_junctions(P, holes, y_face, y_seat, (cx, cz))
     assert C.valid(P), "edited coupler is not a valid solid"
     print(f"printed volume {v0:.0f} -> {C.volume(P):.0f} mm3, solids {C.n_solids(P)}", flush=True)
-    P, wheel_sleeves, wheel_plan = wheel_side(P, keep, iface, st, body.mesh("R_" + WHEEL), body.mesh("R_" + PART), body.mesh("R_shin_combined"))
-    return dict(part=P, sleeves=MR.compound(new_sleeves + wheel_sleeves),
+    P, wheel_sleeves, wheel_washers, wheel_plan = wheel_side(P, keep, iface, st, body.mesh("R_" + WHEEL), body.mesh("R_" + PART), body.mesh("R_shin_combined"))
+    return dict(part=P, sleeves=MR.compound(new_sleeves + wheel_sleeves), washers=wheel_washers,
                 plan=dict(wheel=wheel_plan, length_mm=L, stack_mm=stack, head_seat_y=y_seat, plate_floor_before_mm=floor_now,
+                          tube_mm=sst["tube"], sleeve_line=sst["line"],
                           centre_pocket_r_mm=CENTRE_R, pocket_r_mm=TIP_R, volume_before_mm3=v0, volume_after_mm3=C.volume(P)))
 
 
@@ -410,8 +447,10 @@ def build():
     r = build_right()
     recs = {}
     for side in ("R", "L"):
-        for base, key, kind in ((PART, "part", "printed"), (SLEEVES, "sleeves", "purchased")):
-            sh = r[key] if side == "R" else C.mirror_x(r[key])
+        parts = [(PART, r["part"], "printed"), (SLEEVES, r["sleeves"], "purchased")]
+        parts += [(f"{WASHER_PART}_{i}", w, "purchased") for i, w in enumerate(r["washers"])]   # one part per washer: a set item each
+        for base, shape, kind in parts:
+            sh = shape if side == "R" else C.mirror_x(shape)
             nm = f"{side}_{base}"
             rec = MR.save(nm, sh, kind)
             if kind == "purchased":
@@ -423,18 +462,34 @@ def build():
 
 
 def swap_parts(parts):
-    """The manifest part list with the ankle coupler + sleeves of both sides replaced by the edited ones (offset 0)."""
+    """The manifest part list with the ankle coupler + sleeves of both sides replaced by the edited ones (offset 0), the washers
+    under the wheel-horn screw heads added after the sleeves, and the coupler's wheel-horn head seat recorded (screw_seat_planes:
+    the generated screws seat on the washers, which are not among the clamped parts connector_screws.json names)."""
     if not (OUT / "records.json").exists():   # derived output not built here: keep the manifest buildable, say so loudly
         print(f"WARNING ankle coupler: {(OUT / 'records.json').relative_to(ROOT)} missing, the UNEDITED coupler stays in the "
               "manifest; run `.venv/bin/python -B robot/body/motor-refit/ankle_coupler_screws.py build` (T-9wpegg) first")
         return parts
-    recs = json.loads((OUT / "records.json").read_text())["records"]
+    built = json.loads((OUT / "records.json").read_text())
+    recs, wplan = built["records"], built["plan"]["wheel"]
     res = []
     for p in parts:
+        if p["name"][2:].startswith(WASHER_PART + "_"):   # a manifest that already carries them: added again below
+            continue
         if p["name"] in recs:
             q = dict(p); q.update(recs[p["name"]]); q.pop("native_step_offset_mm", None); q.pop("placement_offset_mm", None)
             q["ankle_coupler_screws"] = "edited by robot/body/motor-refit/ankle_coupler_screws.py (T-9wpegg, T-kmcn4j)"
+            if p["name"][2:] == PART:
+                m = -1.0 if p["name"].startswith("L_") else 1.0
+                q["screw_seat_planes"] = {g: [0, m * pl["head_seat_x"]] for g, pl in wplan.items()
+                                          if isinstance(pl, dict) and pl.get("washer_mm")}
             res.append(q)
+            if p["name"][2:] == SLEEVES:            # the washers after their sleeves (none in an older build the bootstrap pass reads)
+                for nm in sorted(k for k in recs if k.startswith(p["name"][:2] + WASHER_PART + "_")):
+                    w = dict(q); w.update(recs[nm])
+                    w.update(name=nm, physical_part_id=nm, bom_group=p["name"][:2] + WASHER_PART, role="standard_nominal", hardware_kind="washer",
+                             material=f"ISO 7092 M3 washer 3.2 / 6.0 x 0.5 ({BOM_CONFIG.material(nm, 'ankle-coupler-screws', fallback='HARDWARE_MATERIAL')})",
+                             manufacturing="ISO 7092 M3 washer (bought) under an ankle-pitch horn screw head, on its sleeve tube's end")
+                    res.append(w)
         else:
             res.append(p)
     return res

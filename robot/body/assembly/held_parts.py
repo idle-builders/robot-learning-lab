@@ -7,7 +7,7 @@ Per part, what was missing and what this script does (measurements: docs/researc
   lead guide, leads, cap)          nut behind it), and the two compute M2.5x30 screws through fan_bridge_standoff_0/1 ended in
                                    nuts that floated 2.0 mm off the standoff ends (standoff face y 8.6, nut face y 10.6): the
                                    2 mm fan bridge plate between them was never modelled. Added: fan_bridge_plate (printed,
-                                   y 8.6..10.6, flush steel sleeves), clamped by the two compute screws between standoffs and
+                                   y 8.6..10.6, flush set M3 tubes 4.5 x 3.1 x 2), clamped by the two compute screws between standoffs and
                                    bridge nuts; the fan's two upper holes are screwed to it with M3x16 (heads on the plate's
                                    front face, the old M3 screws, washers and nuts of those holes kept, only the screws
                                    re-seated). The lower right hole (x 10.55, z 434.5) cannot take a head on the plate: the
@@ -55,6 +55,8 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "robot/body/motor-refit"))
 sys.path.insert(0, str(ROOT / "robot/body"))
 sys.path.insert(0, str(ROOT / "robot/body/fastening"))
+sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
+import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7)
 
 OUT = ROOT / "artifacts/robot/body/assembly/held-parts"
 SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"   # unedited sources: build repeats after apply
@@ -70,8 +72,11 @@ FAN_DROP = CFG["FAN_DROP"]
 LEAD_GUIDE_KEEPOUT = CFG["LEAD_GUIDE_KEEPOUT"]
 GUIDE_SCREW = CFG["GUIDE_SCREW"]
 BOSS_R = CFG["BOSS_R"]
-SLEEVE_M3 = CFG["SLEEVE_M3"]
-SLEEVE_M2P5 = CFG["SLEEVE_M2P5"]
+# hardware set (T-nbjes7): the set's M3 tube through the 2 mm plate, flush on both faces, for the fan's M3 screws and the compute
+# M2.5 screws alike (an M2.5 screw passes the M3 tube; was a 3.9 x 2.7 shop sleeve for those, 4.5 x 3.2 for the M3)
+_TUBE = HS.tube("M3", PLATE_Y[1] - PLATE_Y[0])
+assert _TUBE["recess"] == 0 and _TUBE["pieces"] == 1, _TUBE
+SLEEVE_M3 = SLEEVE_M2P5 = (_TUBE["od"], _TUBE["id"])
 COMPUTE = CFG["COMPUTE"]
 PLATE, PLATE_SLEEVES = CFG["PLATE"], CFG["PLATE_SLEEVES"]
 

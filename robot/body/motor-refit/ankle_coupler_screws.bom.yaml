@@ -179,42 +179,47 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.2x2
-    name: 304 steel compression sleeve 4.5 x 3.2 x 2 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+    quantity: 7
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); ankle-pitch wheel, flush on the wheel face: 4 on the idler flange (span 2.0, was a 4.5 x 3.2 x 2 shop sleeve) and 3 on the horn flange (span 2.5, was a 4.5 x 3.2 x 2.5 shop sleeve; an ISO 7092 M3 washer on each, R_ankle_coupler_combined_washer_*)'
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 2.0
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  - line: sleeve:4.5x3.2x2.5
-    name: 304 steel compression sleeve 4.5 x 3.2 x 2.5 mm (outer x inner x length)
-    quantity: 3
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 2.5
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:4.5x3.2x3
-    name: 304 steel compression sleeve 4.5 x 3.2 x 3 mm (outer x inner x length)
-    quantity: 4
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 3.0
-    supplier: unknown
-    part_number: unknown
+    notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, horn face to the head seat (stack 3.0, was a 4.5 x 3.2 x 3 shop sleeve)'
+  section: Ankle / foot
+- match: R_ankle_coupler_combined_washer_*
+  kind: hardware
+  line: hw:M3-washer-ISO-7092
+  name: M3 washer ISO 7092 (3.2 / 6 x 0.5)
+  make_buy: buy
+  quantity: 3
+  spec:
+    kind: washer
+    inner_dia_mm: 3.2
+    outer_dia_mm: 6.0
+    thickness_mm: 0.5
+  supplier: unknown
+  part_number: M3 washer ISO 7092
+  notes: 'under the 3 ankle-pitch horn screw heads (hardware set, T-nbjes7): set tube 2 + washer 0.5 make the 2.5 mm horn-side stack, the head seat where the 2.5 shop sleeve put it; the washer lies on the tube''s end in the head pocket (r 4.05)'
   section: Ankle / foot
 - match: L_ankle_coupler_combined
   kind: printed
@@ -339,42 +344,47 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.2x2
-    name: 304 steel compression sleeve 4.5 x 3.2 x 2 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+    quantity: 7
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); ankle-pitch wheel, flush on the wheel face: 4 on the idler flange (span 2.0, was a 4.5 x 3.2 x 2 shop sleeve) and 3 on the horn flange (span 2.5, was a 4.5 x 3.2 x 2.5 shop sleeve; an ISO 7092 M3 washer on each, L_ankle_coupler_combined_washer_*)'
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 2.0
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  - line: sleeve:4.5x3.2x2.5
-    name: 304 steel compression sleeve 4.5 x 3.2 x 2.5 mm (outer x inner x length)
-    quantity: 3
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 2.5
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:4.5x3.2x3
-    name: 304 steel compression sleeve 4.5 x 3.2 x 3 mm (outer x inner x length)
-    quantity: 4
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 3.0
-    supplier: unknown
-    part_number: unknown
+    notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, horn face to the head seat (stack 3.0, was a 4.5 x 3.2 x 3 shop sleeve)'
+  section: Ankle / foot
+- match: L_ankle_coupler_combined_washer_*
+  kind: hardware
+  line: hw:M3-washer-ISO-7092
+  name: M3 washer ISO 7092 (3.2 / 6 x 0.5)
+  make_buy: buy
+  quantity: 3
+  spec:
+    kind: washer
+    inner_dia_mm: 3.2
+    outer_dia_mm: 6.0
+    thickness_mm: 0.5
+  supplier: unknown
+  part_number: M3 washer ISO 7092
+  notes: 'under the 3 ankle-pitch horn screw heads (hardware set, T-nbjes7): set tube 2 + washer 0.5 make the 2.5 mm horn-side stack, the head seat where the 2.5 shop sleeve put it; the washer lies on the tube''s end in the head pocket (r 4.05)'
   section: Ankle / foot
 assembly:
   steps:
@@ -383,6 +393,9 @@ assembly:
     part:
     - R_ankle_coupler_combined
     - R_ankle_coupler_combined_steel_sleeves
+    - R_ankle_coupler_combined_washer_0
+    - R_ankle_coupler_combined_washer_1
+    - R_ankle_coupler_combined_washer_2
     direction:
     - 0.0
     - 0.0
@@ -397,6 +410,9 @@ assembly:
     part:
     - L_ankle_coupler_combined
     - L_ankle_coupler_combined_steel_sleeves
+    - L_ankle_coupler_combined_washer_0
+    - L_ankle_coupler_combined_washer_1
+    - L_ankle_coupler_combined_washer_2
     direction:
     - -0.0
     - 0.0
@@ -424,9 +440,12 @@ config:
   HORN:
     value: foot_roll_ST3215_horn
     doc: the ankle-roll ST3215 horn (foot_roll_servo.py) whose four tapped holes take the coupler's M3 screws
-  R_SLEEVE:
-    value: [2.25, 1.6]
-    doc: = (4.5 / 2, 3.2 / 2). OD / ID of the 304 tube for M3 (standard-parts sleeve.bore_for)
+  WASHER_PART:
+    value: ankle_coupler_combined_washer
+    doc: 'the ISO 7092 M3 washers under the ankle-pitch horn screw heads, one part each ({S}_<value>_<i>; hardware set, T-nbjes7); the sleeve tube and washer sizes come from robot/body/standard-hardware/hardware-set.json'
+  SEAT_TOL:
+    value: 0.06
+    doc: 'a set stack (tube + at most one ISO 7092 washer) puts the head seat within this of where the shop sleeve put it (ankle_coupler_screws.set_stack)'
   EAR_LIP:
     value: 0.5
     doc: 'ear top above the floor plane (no coplanar fuse: the floor is made by the pocket cut alone)'
