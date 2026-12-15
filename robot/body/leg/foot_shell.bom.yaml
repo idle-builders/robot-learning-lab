@@ -292,7 +292,8 @@ assembly:
     status: designer
     notes: 'The toe part goes on first of the foot''s cover, after the foot-roll horn screws (s038), the monocoque case screws (s040,
       s041) and the FSR stacks: it slides on from the toe along +y, its medial wall over the plate''s inboard rail (x 17.6, z 2-13.8),
-    to its seat on the toe boss.'
+    to its seat on the toe boss. Its rear rim, which narrows to x 95.5, is cut 0.1 mm clear of the plate''s lateral face (x 95.6)
+    along the slide (foot_shell.slide_channel).'
   - id: right_leg:foot-boot-toe-screw
     subassembly: right_leg
     screw: R_foot_boot_toe_PA2x8
