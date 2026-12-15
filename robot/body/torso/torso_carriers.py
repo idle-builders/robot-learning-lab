@@ -3,12 +3,12 @@
 Both bolt to the rebuilt spine chassis (spine_chassis.py) and keep the boards, their screw stacks and their hardware where the
 body has them. Rounded by construction as the chassis: each piece rounded alone, junctions after the fuse, bores last.
 
-- Rear carrier: a 4 mm plate seated on the chassis' flat back (y BACK_Y .. STAGE4_FRONT_Y, the boards' back face). 6 M2 through
-  clearance sleeves into the chassis' threaded sleeves (sites common.stage4_rail_sites, outside the boards); the 8 board screws
+- Rear carrier: a 4 mm plate seated on the chassis' flat back (y BACK_Y .. STAGE4_FRONT_Y, the boards' back face). 6 M3 through
+  clearance sleeves (in spot faces: a 3.5 clamp as every stage joint) into the chassis' heat-set inserts (sites common.stage4_rail_sites, outside the boards); the 8 board screws
   (PA2) end in printed pilots through the plate, their tips in the fin windows of the chassis behind (air).
 - Front carrier: a framed back plate behind the power supervisor (y -16.2 .. -13.55: the supervisor's rear components reach
   y -16.6, its sleeve stack ends at -13.55 where the rear washers sit), its flat back seated on the chassis' front faces
-  (M2 into the chassis' threaded sleeves at x +-20; the back is its bed); a front frame behind the precharge board (y -31.7 .. -28.7, its stack
+  (M3 into the chassis' heat-set inserts at x +-20; the back is its bed); a front frame behind the precharge board (y -31.7 .. -28.7, its stack
   -33.7 .. -28.7) on 4 columns that pass the supervisor board on both sides. Notched round the front-low core posts and their
   landing noses.
   .venv/bin/python -B robot/body/torso/torso_carriers.py      writes both STEPs to .cache/work/torso/carriers and prints measures
@@ -31,6 +31,7 @@ for _p in (HERE, ROOT / "robot/body", ROOT / "robot/body/bom"):
 import spine_chassis as SC  # noqa: E402
 
 M2 = SC.M2_SLEEVE
+M3 = SC.M3_SLEEVE            # the stage joints' clearance sleeves (M3 x 8 into the chassis' heat-set inserts, owner 2026-12-14)
 BOSS_R = 3.5                 # sleeve 1.75 + 1.75 wall
 SUPERVISOR_BOSS_R = 3.1      # sleeve 1.75 + 1.25 (2 lines): the top two stay 1.0 under the plate's top edge
 JOINT_BOSS_R = 5.0           # the press anvil (dia 10) finds a full counter face
@@ -38,9 +39,16 @@ FLANGE_R, FLANGE_T = 5.3, 1.3   # 1.3: >= 2 lines (1.0 read as a 1.0 mm wall)
 BOARD_GAP = 0.02             # the press flanges' faces off the boards' backs (on them, the meshes' chords overlapped 1.2 mm3)
 END_R = 0.4                  # a boss's free rim (1.7 proud: end 0.4 + junction 1.0 fit)
 # ---------------------------------------------------------------------------------------------- rear carrier (stage 4)
+JOINT_CLAMP = 3.5            # the stage joints' clamped length (cradle lugs, front bosses, rear spot faces): the shop sleeve 4.5 x 3.1 x 3.5,
+                             # and M3 x 8 then fills the chassis' 4.0 insert (a 4.0 clamp engaged 3.5, torso-r10)
 REAR_Y = (SC.BACK_Y, SC.BACK_Y + 4.0)   # seat on the chassis back .. the boards' back face (common.STAGE4_FRONT_Y + SC.DORSAL_BACK)
-REAR_OUTLINE = dict(x=(-39.6, 17.2), z=(293.0, 350.0), r=4.0)   # 6 round the low joint sleeves: the press anvil (dia 10) on full plate;
+REAR_OUTLINE = dict(x=(-41.2, 18.8), z=(293.0, 350.0), r=4.0)   # 7.6 round the outer joint sleeves: their spot faces (r 5.3) 2.3 off the
+                                                                 # sides (6.0 left a 0.83 wall under the side's rounding, torso-r10b);
                                                                  # z 293: the IMU's low holes (z 297.65, r 0.8) stood 0.35 below 298, their screws in air
+SPOT_R = 5.3                 # the rear joints' spot faces: the anvil's 10 + 0.3 a side; their floor corner lies in the sleeve's press land
+SPOT_RIM_R = 0.25            # their rim rounded, and their floor corner SPOT_FLOOR_R, in the 0.5 wall (the slot's straight floor edges lie
+                             # outside the anvil's land and read free sharp: 2 x 10 mm at 90 deg, torso-r10c)
+SPOT_FLOOR_R = 0.2           # from r 5.1 out: the anvil (r 5.0) bears on the flat floor
 PA2_PILOT = 1.6              # PA2 thread-forming pilot (common.PA2_PILOT_DIA)
 IMU_BOARD = "body_IMU_4517"   # its 4 screws: M2 x 6 into threaded steel sleeves (spine_chassis.THREADED_M2, 3.0 long) from the board face:
                              # a PA2 x 6 through its 1.57 mm board had 3.93 thread for the 4.0 of plastic (2 x d), and a longer screw
@@ -67,8 +75,8 @@ COLUMNS = ((-21.0, 300.0), (-21.0, 322.0), (56.0, 300.0), (56.0, 336.0))   # out
 FRAME_DRIVER_R = 2.5                                     # driver holes in the frame on the top joints' axes (the frame stood across them)
 BED_CHAMFER = 0.5                                        # round at the sleeve bores' mouths on the bed face (elephant foot)
 COLUMN_R = 3.0
-JOINT_BOSS_Y = (SC.STAGE3_SEAT_Y - 4.0, SC.STAGE3_SEAT_Y)  # 4.0 (a shop length): seat on the chassis' front faces, flush with the plate's back
-                                                         # (the bed); 1.35 proud of the plate's front (the button head 0.75 off the supervisor)
+JOINT_BOSS_Y = (SC.STAGE3_SEAT_Y - JOINT_CLAMP, SC.STAGE3_SEAT_Y)  # seat on the chassis' front faces, flush with the plate's back
+                                                         # (the bed); 0.85 proud of the plate's front
 
 
 def _face_xz(x0, x1, z0, z1, r):
@@ -79,7 +87,7 @@ def _cyl_y(x, z, y0, y1, r):
     return SC._cyl((x, y0, z), (x, y1, z), r)
 
 
-def _round_mouths(solid, pts, y_face, r, what):
+def _round_mouths(solid, pts, y_face, r, what, radius=None):
     """The bores' mouths on a face at y_face rounded BED_CHAMFER (first-layer relief on the bed face: elephant foot; a 45 deg cone
     left two sharp edges per bore): the circle edges of radius r about (x, y_face, z) for (x, z) in pts."""
     es = []
@@ -89,9 +97,28 @@ def _round_mouths(solid, pts, y_face, r, what):
         c = e.arc_center
         if abs(c.Y - y_face) < 1e-3 and any(abs(c.X - x) < 1e-3 and abs(c.Z - z) < 1e-3 for x, z in pts):
             es.append(e)
-    if len(es) != len(pts):
-        raise RuntimeError(f"{what}: {len(es)} bore mouths found of {len(pts)}")
-    return solid.fillet(BED_CHAMFER, es)
+    hit = {(round(e.arc_center.X, 3), round(e.arc_center.Z, 3)) for e in es}   # a rim may come as several arcs (the spot faces')
+    if len(hit) != len(pts):
+        raise RuntimeError(f"{what}: {len(hit)} bore mouths found of {len(pts)}")
+    return solid.fillet(BED_CHAMFER if radius is None else radius, es)
+
+
+def _round_spot_rims(solid, spots, slots, y_face, y_floor, what):
+    """The spot faces' floor corners (at y_floor) rounded SPOT_FLOOR_R, then their rims on the face at y_face SPOT_RIM_R: the edges in
+    that plane within SPOT_R of a spot's centre or along a slot (x, z0, z1) between two (on the floor, only the outline: not the bores)."""
+    import numpy as np
+    def inside(p):
+        near = any(np.hypot(p.X - x, p.Z - z) < SPOT_R + 1e-3 for x, z in spots)
+        return near or any(abs(p.X - x) < SPOT_R + 1e-3 and z0 - 1e-3 < p.Z < z1 + 1e-3 for x, z0, z1 in slots)
+    def outline(p):
+        return min(np.hypot(p.X - x, p.Z - z) for x, z in spots) > SPOT_R - 0.1
+    for y, r, keep in ((y_floor, SPOT_FLOOR_R, outline), (y_face, SPOT_RIM_R, lambda p: True)):
+        es = [e for e in solid.edges() if all(abs((e @ t).Y - y) < 1e-3 and inside(e @ t) and keep(e @ t) for t in (0.0, 0.5, 1.0))]
+        hit = {i for i, (x, z) in enumerate(spots) for e in es if np.hypot((e @ 0.5).X - x, (e @ 0.5).Z - z) < SPOT_R + 1e-3}
+        if len(hit) != len(spots):
+            raise RuntimeError(f"{what}: spot outlines found at {len(hit)} of {len(spots)} joints (y {y})")
+        solid = solid.fillet(r, es)
+    return solid
 
 
 def _round_ends(solid, r, what, only_y_below=None):
@@ -107,7 +134,7 @@ def rear_carrier(stage4_sites):
     o = REAR_OUTLINE
     plate = SC._ext_y(_face_xz(o["x"][0], o["x"][1], o["z"][0], o["z"][1], o["r"]), *REAR_Y)
     plate = SC._round_piece(plate, 0.75, 1.0, "rear carrier")
-    sites = [SC.sleeve_site((x, REAR_Y[1], z), (x, REAR_Y[0], z), *M2, "clearance", job=f"stage4 joint {i}", joint=f"stage4_{i}",
+    sites = [SC.sleeve_site((x, REAR_Y[0] + JOINT_CLAMP, z), (x, REAR_Y[0], z), *M3, "clearance", job=f"stage4 joint {i}", joint=f"stage4_{i}",
                             screw_axis=(0, -1, 0)) for i, (x, z) in enumerate(stage4_sites)]
     boards = common.stage4_board_sites()
     pilots = [b for b in boards if b["board"] != IMU_BOARD]
@@ -115,12 +142,23 @@ def rear_carrier(stage4_sites):
     imu = [SC.sleeve_site((b["x"], REAR_Y[1], b["z"]), (b["x"], REAR_Y[1] - t["length"], b["z"]), t["od"], t["minor"], "threaded",
                           job=f"imu board {i}", thread="M2", screw_axis=(0, -1, 0)) for i, b in enumerate(q for q in boards if q["board"] == IMU_BOARD)]
     cuts = [SC._cyl((q["p_in"][0], REAR_Y[1] + 0.5, q["p_in"][2]), (q["p_in"][0], REAR_Y[0] - 0.5, q["p_in"][2]), q["od"] / 2) for q in sites]
+    # spot faces under the joint heads, 4.0 - JOINT_CLAMP deep on the board face (up): the press anvil (dia 10) reaches the sleeve; the
+    # middle pair (10 apart, the circles 0.6 over each other) as one slot: two circles left a 78 deg cusp on the rim (torso-r10b)
+    spots = [(q["p_in"][0], q["p_in"][2]) for q in sites]
+    slots = [(a[0], min(a[1], b[1]), max(a[1], b[1])) for i, a in enumerate(spots) for b in spots[i + 1:]
+             if abs(a[0] - b[0]) < 1e-6 and abs(a[1] - b[1]) < 2 * SPOT_R]
+    y_spot = REAR_Y[0] + JOINT_CLAMP
+    cuts += [_cyl_y(x, z, y_spot, REAR_Y[1] + 0.5, SPOT_R) for x, z in spots]
+    cuts += [SC._box(x - SPOT_R, x + SPOT_R, y_spot, REAR_Y[1] + 0.5, z0, z1) for x, z0, z1 in slots]
     cuts += [_cyl_y(p["x"], p["z"], REAR_Y[0] - 0.5, REAR_Y[1] + 0.5, PA2_PILOT / 2) for p in pilots]
     # the threaded sleeve's bore through the plate (flush with the board face; the screw's tip runs on in it): a blind bore left a 1.0 mm
     # floor ring round the tip bore (walls under 2 lines, 25.8 mm2, torso-r7), which held nothing (the screw pulls the sleeve to the board)
     cuts += [_cyl_y(q["p_in"][0], q["p_in"][2], REAR_Y[0] - 0.5, REAR_Y[1] + 0.5, t["od"] / 2) for q in imu]
-    solid = K.largest(K.boolean("cut", plate, cuts))
-    solid = _round_mouths(solid, [(q["p_in"][0], q["p_in"][2]) for q in sites + imu], REAR_Y[1], M2[0] / 2, "rear carrier")   # bed face (up -y)
+    solid = K.unify(K.largest(K.boolean("cut", plate, cuts)))
+    solid = _round_spot_rims(solid, spots, slots, REAR_Y[1], y_spot, "rear carrier")
+    # the joint bores' mouths on the seat face, the bed since it prints up +y (elephant foot on the sleeves' bores: 6 x 14.1 mm, torso-r10c)
+    solid = _round_mouths(solid, spots, REAR_Y[0], M3[0] / 2, "rear carrier joints")
+    solid = _round_mouths(solid, [(q["p_in"][0], q["p_in"][2]) for q in imu], REAR_Y[1], t["od"] / 2, "rear carrier IMU")
     # the through bores' far mouths (on the seat face, over the chassis): 4 free sharp edges in torso-r8
     solid = _round_mouths(solid, [(q["p_in"][0], q["p_in"][2]) for q in imu], REAR_Y[0], t["od"] / 2, "rear carrier IMU bores")
     return solid, sites, imu
@@ -173,15 +211,15 @@ def front_carrier():
         sites.append(SC.sleeve_site((x, PRECHARGE_STACK_Y[0], z), (x, PRECHARGE_STACK_Y[1], z), *M2, "clearance", job=f"precharge {i}"))
     for q in joints:
         x, z = q["p_in"][0], q["p_in"][2]
-        sites.append(SC.sleeve_site((x, JOINT_BOSS_Y[0], z), (x, JOINT_BOSS_Y[1], z), *M2, "clearance", job=q["job"], joint=q["joint"],
+        sites.append(SC.sleeve_site((x, JOINT_BOSS_Y[0], z), (x, JOINT_BOSS_Y[1], z), *M3, "clearance", job=q["job"], joint=q["joint"],
                                     screw_axis=(0, 1, 0)))
     cuts = []
     for q in sites:
         a, b = np.array(q["p_in"]), np.array(q["p_out"]); d = (b - a) / np.linalg.norm(b - a)
         cuts.append(SC._cyl(a - 0.5 * d, b + 0.5 * d, q["od"] / 2))
     body = K.largest(K.boolean("cut", body, cuts))
-    body = _round_mouths(body, [(q["p_in"][0], q["p_in"][2]) for q in joints] + list(SUPERVISOR_HOLES), PLATE_Y[1], M2[0] / 2,
-                         "front carrier")   # bed (up -y): the joints' and the supervisor's bores
+    body = _round_mouths(body, [(q["p_in"][0], q["p_in"][2]) for q in joints], PLATE_Y[1], M3[0] / 2, "front carrier joints")   # bed (up -y)
+    body = _round_mouths(body, list(SUPERVISOR_HOLES), PLATE_Y[1], M2[0] / 2, "front carrier")   # bed (up -y): the supervisor's bores
     return body, sites
 
 # ---------------------------------------------------------------------------------------------- cradle (stage 2)
@@ -195,7 +233,7 @@ FLOOR_MAIN = dict(x=56.75, back_y=SC.BACK_Y, r=6.0)   # the floor's main plan: 2
                                      # floor 0.95 behind it refused rounding); corner r 6 keeps 2.1 mm to the core back half's wall
                                      # (it curves in to y 39.2 at x 56.5 low down)
 FLOOR_BACK_Y = SC.BACK_Y + 5.0       # the floor's strip behind the back face carries the lugs (1.5 behind them: flush, their sides ran
-LUG_BACK_Y = SC.BACK_Y + 3.5         # into the floor's rounded back edge); 3.5 = the cradle sleeves' length
+LUG_BACK_Y = SC.BACK_Y + JOINT_CLAMP # into the floor's rounded back edge); the cradle sleeves' length
 BACK_STRIP = dict(x=41.0, end_r=1.0)  # the back strip (the bed, up -y): a square box, its end edges along y rounded end_r (the bed face's
                                   # outline corners; with the 0.4 round alone they stay square, 90.5 deg); out to 41 so the lugs (outer side
                                   # 39.1, junction round 0.75) end on its flat top (at 40 the junctions refused rounding); 1.08 clear of the
@@ -214,7 +252,7 @@ WALLS = dict(x=(4.0, 6.0))                       # lid to floor, beside the fin;
 
 def cradle_sites():
     """The cradle's 4 clearance sleeves at the stage-2 joints (head side first)."""
-    return [SC.sleeve_site((x, LUG_BACK_Y, z), (x, SC.BACK_Y, z), *M2, "clearance", job=f"stage2 joint {i}", joint=f"stage2_{i}",
+    return [SC.sleeve_site((x, LUG_BACK_Y, z), (x, SC.BACK_Y, z), *M3, "clearance", job=f"stage2 joint {i}", joint=f"stage2_{i}",
                            screw_axis=(0, -1, 0)) for i, (x, z) in enumerate(SC.STAGE2_JOINTS)]
 
 

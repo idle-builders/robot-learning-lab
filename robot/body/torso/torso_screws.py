@@ -6,9 +6,9 @@ on the design kit, with the hardware they carry, and patches the roll-flip varia
   chassis sleeves      pressed 304 clearance sleeves (shop sizes): the hip yaw cases' rail and deck holes, the shoulder pitch cheeks,
                        the pelvis core posts; the 4 brass M3 x 4 heat-set inserts of the neck anchor pad (robot/body/neck-head/
                        neck_anchor.json) join the same sleeve part (the checks find a part's pressed-in hardware by its _steel_sleeves name)
-  stage joints         internally threaded steel sleeves in the chassis (owner 2026-11-22, T-bv7bwe): 4 for the cradle (back face),
-                       4 for the front carrier (rail fronts, top blocks), 6 for the rear carrier (back face); ISO 7380-1 M2 from the
-                       carrier side, no nut
+  stage joints         brass M3 x 4 heat-set inserts in the chassis (owner 2026-12-14; were threaded M2 steel sleeves, T-bv7bwe),
+                       in its sleeve part with the neck anchor's: 4 for the cradle (back face), 4 for the front carrier (rail fronts,
+                       top blocks), 6 for the rear carrier (back face); ISO 7380-1 M3 x 8 from the carrier side, no nut
   hip yaw case screws  ISO 7380-1 M2 into the ST3215 cases' inboard holes, 2 from below through the rail, 2 from above through the deck,
                        per side (the case sat unscrewed in its pocket before)
   stage 4 board screws the 4 ADC PA2 screws into printed pilots of the rear carrier (screw_plan.py); the IMU's 4 M2 x 6 into
@@ -43,7 +43,7 @@ STAGE4 = "stage4_rear_imu_adc_carrier"
 PART4, SLEEVES4 = f"combined__{STAGE4}", f"combined__{STAGE4}_steel_sleeves"
 LEGACY_BOARD_SCREWS = ("IMU_M2x6_", "ADC_M2x6_")
 STALE = ("torso_mate_",)      # torso_mate_<n>_M3x16_socket_screw / _rear_M3_washer / _front_M3_washer / _M3_hex_nut
-GENERATED = ("stage1_iface_threaded_sleeve_", "stage4_imu_threaded_sleeve_", "torso_iface_", "lower__R_yaw_case_", "lower__L_yaw_case_", "upper__A_R_clocked_pitch_PA2x",
+GENERATED = ("stage1_iface_threaded_sleeve_", "stage1_iface_insert_", "stage4_imu_threaded_sleeve_", "torso_iface_", "lower__R_yaw_case_", "lower__L_yaw_case_", "upper__A_R_clocked_pitch_PA2x",
              "upper__A_L_clocked_pitch_PA2x")   # this builder's hardware
 
 
@@ -52,7 +52,9 @@ STAGE1_SLEEVES = f"combined__{STAGE1}_steel_sleeves"
 PART1 = f"combined__{STAGE1}"
 # ISO 7380-1 button head M2 (dk 3.5, k 1.04): low enough for the front carrier's joints under the power supervisor
 BUTTON_M2 = dict(thread="M2", major=2.0, head_d=3.5, head_h=1.04, standard="ISO 7380-1")
-JOINT_SCREW_L = {"stage2": 8, "stage3": 8, "stage4": 8}        # carrier clamp + 3.0 threaded sleeve, tip into the 2 mm tip bore
+# ISO 7380-1 M3 (dk 5.7, k 1.65, checks/data/hardware.json): the stage joints into the chassis' brass M3 x 4 heat-set inserts (owner 2026-12-14)
+BUTTON_M3 = dict(thread="M3", major=3.0, head_d=5.7, head_h=1.65, standard="ISO 7380-1")
+JOINT_SCREW_L = {"stage2": 8, "stage3": 8, "stage4": 8}        # the 3.5 clamp (torso_carriers.JOINT_CLAMP) + the 4.0 insert + 0.5 into its tip bore
 YAW_CASE_SCREW_L = {"rail": 10, "deck": 8}
 IMU_SCREW_L = 6                # board 1.57 + the 3.0 threaded sleeve + 0.93: the tip 0.35 short of the cell's fin behind the plate
 # shoulder pitch clocked screws: the PA2x10 (assembly generator, pinned) engaged 1.8 of the STS3250 case's 3.0 reference; PA2x12 from the
@@ -107,33 +109,32 @@ def build():
             PART4: MR.save(PART4, rear.wrapped, "printed")}
     # pressed sleeves: chassis (clearance sites + core post sleeves + neck anchor inserts), front, rear
     clear = [s for s in ch["sites"] if s["kind"] == "clearance"]
-    inserts = neck_anchor_inserts(neck_anchor())
+    joint_sites = [s for s in ch["sites"] if s["kind"] == "insert"]       # the stage joints' M3 heat-set inserts (spine_chassis.JOINT_INSERT)
+    inserts = neck_anchor_inserts(neck_anchor()) + [_tube(s["p_in"], s["p_out"], s["od"] / 2, s["id"] / 2) for s in joint_sites]
     sl1 = [_tube(s["p_in"], s["p_out"], s["od"] / 2, s["id"] / 2) for s in clear] + list(ch["post_sleeves"])
     recs[STAGE1_SLEEVES] = MR.save(STAGE1_SLEEVES, Compound(children=sl1 + inserts).wrapped, "purchased")
     steel, brass = BOM_CONFIG.material_row(CFG["HARDWARE_MATERIAL"]), BOM_CONFIG.material_row(CFG["INSERT_MATERIAL"])
     recs[STAGE1_SLEEVES]["mass_kg"] = round((sum(s.volume for s in sl1) * steel["density_g_cm3"] +
                                              sum(s.volume for s in inserts) * brass["density_g_cm3"]) * 1e-6, 6)
-    recs[STAGE1_SLEEVES]["mass_basis"] = "native STEP volume per solid: sleeves x steel, neck anchor inserts x brass (torso_screws.bom.yaml config)"
+    recs[STAGE1_SLEEVES]["mass_basis"] = ("native STEP volume per solid: sleeves x steel, the neck anchor's and the stage joints' inserts x brass"
+                                          " (torso_screws.bom.yaml config)")
     for name, sites in ((SLEEVES, front_sites), (SLEEVES4, rear_sites)):
         recs[name] = MR.save(name, Compound(children=[_tube(s["p_in"], s["p_out"], s["od"] / 2, s["id"] / 2) for s in sites]).wrapped, "purchased")
         recs[name].update(BOM_CONFIG.mass_record(name, recs[name]["volume_mm3"], "torso-screws", fallback="HARDWARE_MATERIAL",
                                                  basis="native STEP volume"))
-    # stage joints: threaded sleeve in the chassis + button M2 from the carrier side
+    # stage joints: brass M3 x 4 heat-set insert in the chassis (in its sleeve part, above) + button M3 x 8 from the carrier side
     added, joints = {}, []
     carrier_sites = {s["joint"]: s for s in front_sites + rear_sites if s.get("joint")}
     carrier_sites.update({s["joint"]: s for s in TC.cradle_sites()})
-    for s in (q for q in ch["sites"] if q["kind"] == "threaded"):
+    for s in joint_sites:
         j = s["joint"]; tag = j.split("_")[0]
-        tn = f"stage1_iface_threaded_sleeve_{j}_M2"
-        added[tn] = _hw_record(MR, tn, _tube(s["p_in"], s["p_out"], s["od"] / 2, s["id"] / 2), "threaded_sleeve",
-                               dict(kind="threaded_sleeve", thread="M2", outer_dia_mm=s["od"], length_mm=round(float(np.linalg.norm(
-                                   np.subtract(s["p_out"], s["p_in"]))), 2), material="304 stainless steel"))
         c = carrier_sites[j]
         L = JOINT_SCREW_L[tag]
-        sn = f"torso_iface_{j}_M2x{L}"
-        added[sn] = _hw_record(MR, sn, _screw(c["p_in"], np.subtract(c["p_out"], c["p_in"]), L), "fastener",
-                               dict(kind="screw", standard=BUTTON_M2["standard"], thread="M2", length_mm=L, threaded_into=tn))
-        joints.append(dict(joint=j, screw=sn, threaded_sleeve=tn, head_seat_mm=c["p_in"], length_mm=L))
+        sn = f"torso_iface_{j}_M3x{L}"
+        added[sn] = _hw_record(MR, sn, _screw(c["p_in"], np.subtract(c["p_out"], c["p_in"]), L, BUTTON_M3), "fastener",
+                               dict(kind="screw", standard=BUTTON_M3["standard"], thread="M3", length_mm=L,
+                                    threaded_into=f"{STAGE1_SLEEVES} (heat-set insert at {j})"))
+        joints.append(dict(joint=j, screw=sn, insert_mm=[s["p_in"], s["p_out"]], head_seat_mm=c["p_in"], length_mm=L))
     # IMU board: threaded M2 sleeves in the rear carrier, M2 x 6 button screws from the board (torso_carriers.IMU_BOARD); the legacy names
     for i, s in enumerate(imu_sites):
         tn = f"stage4_imu_threaded_sleeve_{i}_M2"
