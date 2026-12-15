@@ -22,8 +22,8 @@ generators:
   - artifacts/robot/body/leg/foot-screws/records.json
   - artifacts/robot/body/leg/foot-screws/parts
   notes: Edited foot monocoque + sleeves (T-rptay5) that roll_flip_checks manifest swaps in, with the two boot retention bosses (T-jh7fcm, sites
-    from the shell-pass manifest's shell_pass.boot.screws); without it the manifest keeps the unedited foot and
-    warns (2026-11-20 run).
+    from the shell-pass manifest's shell_pass.boot.screws), two-line ears, sleeve-bore rims and the source's knife fins trimmed
+    (T-2zsx4w); without it the manifest keeps the unedited foot and warns (2026-11-20 run).
   after:
   - shell-pass
   - foot-roll-servo
@@ -51,9 +51,6 @@ parts:
     _doc: 'Leg stage 3 foot monocoque (leg fem_evaluate stage3_foot_monocoque; not in fem_refit). Supports: the foot-roll servo case''s front
       / rear bolts; load: the sole pads at toe and heel. Link shifted: manifest frame = old r1 frame + 4 mm in x.'
     mesh_h_mm: 3.0
-    bonded:
-    - part: R_foot_monocoque_combined_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: R_ankle_roll
       offset_mm:
@@ -134,10 +131,16 @@ parts:
   section: Ankle / foot
 - match: R_foot_monocoque_combined_steel_sleeves
   kind: hardware
-  line: steel-sleeve-sets
-  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  notes: 'Pushed in by hand into a 3.9 mm slip bore (SLIP_CLEAR), not heat-pressed: the press''s dia 20 body meets the foot plate
+    (owner 2026-12-15, M-atjed7, T-2zsx4w). The screw holds them. A sleeve set to every check; how: slip, so the press check lists
+    them as slip_fit_sleeves instead of scoring a press path, and holes reports their bore clearance.'
+  line: foot-case-slip-sleeve-sets
+  name: Foot-roll case slip-fit compression sleeve sets
   make_buy: context
   quantity: 1
+  joined_to:
+  - part: R_foot_monocoque_combined
+    how: slip (pushed in by hand, not pressed; owner 2026-12-15, M-atjed7)
   contains:
   - line: sleeve:3.8x2.2x3.9
     name: 304 steel compression sleeve 3.8 x 2.2 x 3.9 mm (outer x inner x length)
@@ -192,9 +195,6 @@ parts:
       Supports: the foot-roll servo case''s front / rear bolts; load: the sole pads at toe and heel. Link shifted: manifest frame = old
       r1 frame + 4 mm in x.'
     mesh_h_mm: 3.0
-    bonded:
-    - part: L_foot_monocoque_combined_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: L_ankle_roll
       offset_mm:
@@ -257,10 +257,16 @@ parts:
   section: Ankle / foot
 - match: L_foot_monocoque_combined_steel_sleeves
   kind: hardware
-  line: steel-sleeve-sets
-  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  notes: 'Pushed in by hand into a 3.9 mm slip bore (SLIP_CLEAR), not heat-pressed: the press''s dia 20 body meets the foot plate
+    (owner 2026-12-15, M-atjed7, T-2zsx4w). The screw holds them. A sleeve set to every check; how: slip, so the press check lists
+    them as slip_fit_sleeves instead of scoring a press path, and holes reports their bore clearance.'
+  line: foot-case-slip-sleeve-sets
+  name: Foot-roll case slip-fit compression sleeve sets
   make_buy: context
   quantity: 1
+  joined_to:
+  - part: L_foot_monocoque_combined
+    how: slip (pushed in by hand, not pressed; owner 2026-12-15, M-atjed7)
   contains:
   - line: sleeve:3.8x2.2x3.9
     name: 304 steel compression sleeve 3.8 x 2.2 x 3.9 mm (outer x inner x length)
@@ -291,8 +297,8 @@ assembly:
   steps:
   - id: right_leg:p043
     subassembly: right_leg
-    part:
-    - R_foot_monocoque_combined
+    part: R_foot_monocoque_combined
+    with:
     - R_foot_monocoque_combined_steel_sleeves
     direction:
     - 0.0
@@ -301,12 +307,12 @@ assembly:
     after:
     - right_leg:p042
     status: seeded
-    derived: 'graph order, fastened distance 55 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (R_foot_roll_ST3215_case),
-      snapped to the nearest axis'
+    derived: 'Place the plate from below. With it seated, hand-fit the two 3.9 mm long sleeves from +y and the two 4.5 mm long
+      sleeves from -y. Hold them in place until the case screws are started in s040 and s041.'
   - id: left_leg:p043
     subassembly: left_leg
-    part:
-    - L_foot_monocoque_combined
+    part: L_foot_monocoque_combined
+    with:
     - L_foot_monocoque_combined_steel_sleeves
     direction:
     - -0.0
@@ -315,8 +321,8 @@ assembly:
     after:
     - left_leg:p042
     status: seeded
-    derived: 'mirror of right_leg p41 (R_ <-> L_, x negated): graph order, fastened distance 55 from the base; direction: no screw to placed parts:
-      toward the centroid of placed neighbours (R_foot_roll_ST3215_case), snapped to the nearest axis'
+    derived: 'Place the plate from below. With it seated, hand-fit the two 3.9 mm long sleeves from +y and the two 4.5 mm long
+      sleeves from -y. Hold them in place until the case screws are started in s040 and s041.'
 compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
 - id: foot-screws
   into: roll-flip
@@ -334,9 +340,9 @@ config:
   SLEEVES:
     value: foot_monocoque_combined_steel_sleeves
   KEEP_OUT:
-    value: [foot_roll_ST3215_case, foot_roll_ST3215_shaft, foot_roll_ST3215_idler]
-    doc: 'the ankle-roll ST3215 members (foot_roll_servo.py) the printed ears stop at: case, output shaft and idler (the old C047 case carried
-      the shaft)'
+    value: [foot_roll_ST3215_case, foot_roll_ST3215_shaft, foot_roll_ST3215_idler, foot_roll_ST3215_horn]
+    doc: 'the ankle-roll ST3215 members (foot_roll_servo.py) the printed ears and rims stop at: case (first: it stands still), output shaft,
+      idler and horn (the old C047 case carried the shaft; the horn was missing: the 1.3 mm ear met it, 3.6 mm3, T-2zsx4w)'
   POCKET_R:
     value: 4.05
     doc: '= 8.0 / 2 + 0.05. pocket radius around each head: the heated press tip (checks/press_lib.py TIP_D / 2) + clearance, so the tip reaches the sleeve'
@@ -344,8 +350,35 @@ config:
     value: 5.1
     doc: '= 10.0 / 2 + 0.1. printed ear from the case face to the part''s back: the flat counter face the anvil annulus rests on'
   EAR_H:
-    value: 0.5
-    doc: ear height above the case face (the case face stands 0.2 mm off the hole opening); ends inside the part
+    value: 1.3
+    doc: 'ear height above the case face (the case face stands 0.2 mm off the hole opening): two 0.62 mm lines (0.6 nozzle). At 0.5
+      the ear stood free above the plate''s arch and beside it as a 0.5 mm blade, 13 features under one line (T-2zsx4w)'
+  EAR_CLEAR:
+    value: 1.0
+    unit: mm
+    doc: 'margin of the ear clip off the servo members that turn with the roll output (shaft, idler, horn: KEEP_OUT after the case): no
+      ear runs along a turning member at zero clearance (T-2zsx4w)'
+  RIM_W:
+    value: 0.7
+    unit: mm
+    doc: 'printed tube round each sleeve bore from the case face to the head seat, over one 0.62 mm line: beside the foot-roll output the
+      source''s bore wall ran out to 0.09 mm (x 59.9, z 10.2, both case faces; T-2zsx4w). Leaves 0.94 mm to the idler''s dia 19.2 disc'
+  SLIP_CLEAR:
+    value: 0.05
+    unit: mm
+    doc: 'radial clearance of the printed bore over the 3.8 mm sleeve (bore 3.9 in CAD): the four sleeves are pushed in by hand, not
+      heat-pressed. The press''s dia 20 body met the foot plate 3.35 mm under the axes, 390-2084 mm3 (owner 2026-12-15, T-2zsx4w: "the
+      easy fix"). Located, not loose; the printer''s hole offset is not measured (printers.json), so a coupon sets the final value'
+  TRIM_BOXES:
+    value:
+    - {lo: [89.45, 23.95, 1.5], hi: [89.85, 29.0, 6.0], what: 'fin on the lateral heel edge, 0.09 x 4.7 x 3.2 mm (the 0.05 mm wall at x 89.6)'}
+    - {lo: [82.95, 37.3, 1.5], hi: [85.2, 37.5, 6.0], what: 'fin on the heel''s rear corner, 0.1 x 2 x 3.2 mm'}
+    - {lo: [17.0, 16.12, 1.5], hi: [19.1, 17.5, 13.5], what: 'spike on the medial edge behind the case, 0.85 mm, 15 deg wedge, z 2-13'}
+    - {lo: [17.0, -54.0, 1.5], hi: [19.1, -52.62, 6.0], what: 'spike on the medial edge at the toe plate, 0.8 mm, 15 deg wedge'}
+    - {lo: [18.7, -23.0, 13.0], hi: [19.1, -19.8, 14.0], what: 'T-head of the medial top rib in front of the case, 0.3 mm flanges'}
+    unit: mm
+    doc: 'boxes (right foot, manifest frame) cut from the part: knife-edge fins and spikes of the source part (the TopOpt chain), each
+      under one print line, so the slicer drops them and the walls check reads them as walls under one line (338 mm2 before; T-2zsx4w)'
   POCKET_H:
     value: 16.0
     doc: 'pocket cut height above the head seat: the heated tip length (press_lib TIP_L 15) + 1'

@@ -3,7 +3,9 @@ sleeves touch the part; never a name): press tool / anvil path obstruction (mm3)
 A part without a native STEP (mesh-only shells and carriers) is screened on its own mesh when that mesh is closed, its sleeves from their
 STEP or, without one, from their mesh's revolution axes; a part it cannot measure is listed in not_measured with the reason and counted.
 A tube that is a heat-set insert by its sleeve set's definition (contains[].spec.kind insert, matched by length and diameters) gets the
-insert model (press_lib.insert_row: catalogue tip per thread, entry face, no exit-plane support); a tube matching no item is counted."""
+insert model (press_lib.insert_row: catalogue tip per thread, entry face, no exit-plane support); a tube matching no item is counted.
+A sleeve set its definition declares slip-fitted (joined_to {how: slip}: pushed in by hand) has no press path: not scored, counted as
+context (slip_fit_sleeves) and listed per part; holes and the other checks measure it as any sleeve set."""
 from __future__ import annotations
 
 import os
@@ -60,17 +62,22 @@ def set_items(rel, sn):
     return [it for it in (e or {}).get("contains") or [] if not it.get("part") or it["part"] == sn]
 
 
-def check_press(body, changed, exact=False, skipped=None, rel=None):
+def check_press(body, changed, exact=False, skipped=None, rel=None, slip=None):
     """{part: result} for the scoped parts with steel sleeves; skipped (dict, optional) collects {part: why} of those not measured.
     A part with several sleeve sets gets the rows of all of them, numbered on. rel (ctx.rel): the sleeve sets' definitions, which
-    tell heat-set inserts (spec.kind insert) from sleeves."""
+    tell heat-set inserts (spec.kind insert) from sleeves. slip (dict, optional) collects {part: {sleeve set: tubes}} of the sets declared
+    slip-fitted (rel.sleeve_fit), which are not scored."""
     from checks import press_lib as PC
     import trimesh
     t0 = time.time()
     out = {}
     skipped = {} if skipped is None else skipped
+    slip = {} if slip is None else slip
     for n in changed:
         sets = sleeve_sets(body, n)
+        if rel is not None and any(rel.sleeve_fit(sn) == "slip" for sn in sets):
+            slip[n] = {sn: len(_sleeve_axes(body, sn)[0]) for sn in sets if rel.sleeve_fit(sn) == "slip"}
+            sets = [sn for sn in sets if sn not in slip[n]]
         if not sets:
             continue
         p = body.parts[n]
@@ -150,12 +157,12 @@ def _applies(ctx):
                for n in ctx.scope if n in P for s in sets)
 
 
-@register("press", _applies, context=("inserts", "old_post_model_*", "parts_measured_from_own_mesh"),
+@register("press", _applies, context=("inserts", "old_post_model_*", "parts_measured_from_own_mesh", "slip_fit_sleeves"),
           warnings=("sleeves_with_support_below_90pct", "inserts_entry_face_flat_below_90pct", "tubes_matching_no_definition_item"))
 def run(ctx):
     """Steel sleeves of a scoped part: counter-side spacer support (flat / wall / recess / open %, free depth mm) and entry-side press tool path obstruction (mm3); the old fixed-post anvil fields stay in the rows."""
-    skipped = {}
-    raw = check_press(ctx.body, ctx.scope, ctx.exact_press, skipped, ctx.rel)
+    skipped, slip = {}, {}
+    raw = check_press(ctx.body, ctx.scope, ctx.exact_press, skipped, ctx.rel, slip)
     per_part, cases = {}, []
     bad = dict(sleeves_with_tool_obstruction=0, sleeves_with_anvil_obstruction=0, sleeves_with_counter_face_below_90pct=0, sleeves_with_support_below_90pct=0,
                inserts=0, inserts_with_face_obstruction=0, inserts_entry_face_flat_below_90pct=0)
@@ -203,7 +210,13 @@ def run(ctx):
                tubes_matching_no_definition_item=sum(1 for r in raw.values() for row in r["rows"] if str(row.get("kind_source", "")).startswith("no definition item within")),
                old_post_model_sleeves_with_anvil_obstruction=bad["sleeves_with_anvil_obstruction"],
                old_post_model_sleeves_with_coverage_below_90pct=bad["sleeves_with_counter_face_below_90pct"],
-               parts_measured_from_own_mesh=sum(1 for r in raw.values() if "own closed mesh" in r["method"]), parts_not_measured=len(skipped))
+               parts_measured_from_own_mesh=sum(1 for r in raw.values() if "own closed mesh" in r["method"]), parts_not_measured=len(skipped),
+               slip_fit_sleeves=sum(sum(d.values()) for d in slip.values()))
+    for n, d in slip.items():                  # declared slip fit (joined_to {how: slip}): no press path, listed so it reads as not press-scored
+        per_part.setdefault(n, {})["slip_fit_sleeve_sets"] = {sn: dict(sleeves=k, how=ctx.rel.sleeve_fit(sn), not_press_scored="declared slip fit: pushed in by hand")
+                                                             for sn, k in d.items()}
+        cases.insert(0, dict(part=n, mating_part=", ".join(d), pose=None, location_mm=None, value=float(sum(d.values())), unit="slip-fit sleeves (not press-scored)",
+                          context=True, what="the definition declares these sleeves pushed in by hand (joined_to how: slip): no press tool path to score"))
     cases[:0] = [dict(part=n, mating_part=", ".join(ctx.rel.sleeve_sets_of(n)), pose=None, location_mm=None, unit="sleeves measured", value=0.0, what=f"not measured: {why}")
                  for n, why in skipped.items()]
     fbp = Findings()                           # every count per part from its own summary (raw is keyed by the scoped part)
@@ -217,6 +230,8 @@ def run(ctx):
             fbp.add(n, k, s[sk])
         fbp.add(n, "tubes_matching_no_definition_item", sum(1 for row in r["rows"] if str(row.get("kind_source", "")).startswith("no definition item within")))
         fbp.add(n, "parts_measured_from_own_mesh", "own closed mesh" in r["method"])
+    for n, d in slip.items():
+        fbp.add(n, "slip_fit_sleeves", sum(d.values()))
     fbp.count("parts_not_measured", list(skipped))
     return dict(per_part=per_part, worst_cases=cases[:20], bad_events=bad, findings_by_part=fbp.done(), not_measured=skipped, evidence=[],
                 notes="; ".join(sorted({r["method"] for r in raw.values()})))

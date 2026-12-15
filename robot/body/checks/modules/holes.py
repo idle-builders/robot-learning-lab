@@ -6,7 +6,8 @@ partial bore (a teardrop, a slot or a breakout). Per hole: diameter, axis, depth
 the axis angle to the print direction (0 = vertical hole, printed as stacked rings; 90 = across the layers: the top sags,
 the hole prints oval unless teardropped or reamed). Hardware matched by coaxiality (axis within 3 deg, lines within
 0.3 mm): steel sleeves (press interference = sleeve outer diameter - hole diameter, also after the printer's hole offset
-when a coupon has set it) and screws (hole diameter as % of the thread's major diameter: a pilot for self-tapping screws,
+when a coupon has set it; for a sleeve set its definition declares slip-fitted, joined_to how: slip, the slip clearance = hole
+diameter - sleeve outer diameter instead, outside SLIP_CLEARANCE_MM an error) and screws (hole diameter as % of the thread's major diameter: a pilot for self-tapping screws,
 a clearance hole otherwise). Boss wall: around every sleeve and screw hole, the thinnest material from the hole surface
 outward (24 radial rays x 5 depths into the part's solid; rays that start in air, in a teardrop tip, slot or breakout, are
 the open share), on holes the hardware sits in; a coaxial hole at least 1.5 x the thread
@@ -36,6 +37,7 @@ RECESS_OVER_MAJOR = 1.5       # a screw's coaxial hole this much wider than its 
 TIP_MM_OVER_R = 0.6           # an open boss-wall ray that meets material within 0.6 r of the hole surface is in a teardrop's tip (roof <= 0.41 r away)
 TEARDROP_TIP_SHARE = 0.8      # ... and a partial bore is a teardrop when 80 % of its open rays are tip rays
 TEARDROP_UP_DEG = 30.0        # ... pointing within 30 deg of the print direction (when the part has one)
+SLIP_CLEARANCE_MM = (0.0, 0.15)  # bore - sleeve OD in CAD of a sleeve set declared slip-fitted (joined_to how: slip, pushed in by hand; T-2zsx4w)
 
 
 def _printed(ctx):
@@ -267,7 +269,10 @@ def check_part(ctx, n, hw, prn):
     from checks.core import ROOT
     sys.path.insert(0, str(ROOT / "robot/body/fastening"))
     from mount_check import screw_geometry, screw_spec, tubes as _tubes
-    tubes = [t for sn in sets for t in _tubes(BL.load_mesh(ctx.parts[sn]["mesh"]))]
+    tubes, fits = [], []                          # fits[i]: the declared fit of tube i's sleeve set ("slip" = pushed in by hand, not pressed)
+    for sn in sets:
+        ts = _tubes(BL.load_mesh(ctx.parts[sn]["mesh"]))
+        tubes += ts; fits += [ctx.rel.sleeve_fit(sn)] * len(ts)
     # screws near the part: hardware its definition calls a screw (spec.kind) or a builder placed as one (screw_plan); the thread from
     # the screw's spec (mount_check.screw_spec: screw_plan, else the definition), never from its name; a screw without one is listed
     b = np.array(p["bounds_mm"], float)
@@ -301,16 +306,21 @@ def check_part(ctx, n, hw, prn):
         r["axis_to_print_up_deg"] = None if up is None else round(math.degrees(math.acos(min(1.0, abs(float(a @ up))))), 1)
         hc = np.asarray(h["centre_mm"], float)
         best = None                                   # the coaxial sleeve that overlaps this hole most along the axis
-        for c, ta, L, od, idd in tubes:
+        for (c, ta, L, od, idd), fit in zip(tubes, fits):
             if _coaxial(hc, a, c, ta):
                 ov = h["depth_mm"] / 2 + L / 2 - abs(float((np.asarray(c) - hc) @ a))
                 if best is None or ov > best[0]:
-                    best = (ov, od, idd, c, L)
+                    best = (ov, od, idd, c, L, fit)
         if best is not None:
-            ov, od, idd, sc, sL = best
+            ov, od, idd, sc, sL, fit = best
             if ov > 0.2 and abs(od - h["d_mm"]) < 1.0:
-                r.update(role="sleeve bore" + (" (partial: teardrop, slot or breakout)" if h["partial"] else ""), sleeve_window=(sc, sL), sleeve_od_mm=round(od, 3), sleeve_id_mm=round(idd, 3), press_interference_mm=round(od - h["d_mm"], 3),
-                         press_interference_printed_mm=None if off is None else round(od - (h["d_mm"] + off), 3))
+                r.update(role="sleeve bore" + (" (partial: teardrop, slot or breakout)" if h["partial"] else ""), sleeve_window=(sc, sL), sleeve_od_mm=round(od, 3), sleeve_id_mm=round(idd, 3))
+                if fit == "slip":       # pushed in by hand: the bore's clearance over the sleeve, not a press interference
+                    r.update(sleeve_fit="slip", slip_clearance_mm=round(h["d_mm"] - od, 3),
+                             slip_clearance_printed_mm=None if off is None else round(h["d_mm"] + off - od, 3))
+                else:
+                    r.update(press_interference_mm=round(od - h["d_mm"], 3),
+                             press_interference_printed_mm=None if off is None else round(od - (h["d_mm"] + off), 3))
             elif ov > 0.2:
                 r["role"] = "around a sleeve (counterbore / access)"
         sbest = None                                  # the coaxial screw whose shank passes through this hole
@@ -378,6 +388,8 @@ def check_part(ctx, n, hw, prn):
                                                  and r.get("role") not in ("sleeve bore (partial: teardrop)", "sleeve bore (partial: closed by other faces)")),
                sleeves_without_bore=[np.round(c, 2).tolist() for c, ta, L, od, idd in tubes
                                      if not any(str(r.get("role", "")).startswith("sleeve bore") and _coaxial(r["centre_mm"], np.asarray(r["axis"]), c, ta) for r in rows)],
+               slip_bores_outside_band=[np.round(r["centre_mm"], 2).tolist() for r in rows if "slip_clearance_mm" in r
+                                        and not SLIP_CLEARANCE_MM[0] <= r["slip_clearance_mm"] <= SLIP_CLEARANCE_MM[1]],
                screw_holes=sum(1 for r in rows if "screw" in r), screws_without_known_thread=no_thread,
                hardware_of_unknown_kind_nearby=sorted(unknown), hole_list=rows)
     out["seconds"] = round(time.time() - t0, 1); tick("holes", t0)
@@ -394,7 +406,7 @@ def run(ctx):
     _, prn = P.tables()
     per, cases = {}, []
     ev = dict(parts=0, holes=0, horizontal_holes=0, horizontal_holes_with_hardware=0, horizontal_teardrop_holes_with_hardware=0, sleeves_without_matching_hole=0,
-              partial_sleeve_bores=0, teardrop_sleeve_bores=0, partial_sleeve_bores_slot_or_breakout=0,
+              partial_sleeve_bores=0, teardrop_sleeve_bores=0, partial_sleeve_bores_slot_or_breakout=0, slip_fit_bores_outside_band=0,
               pilots_outside_reference_band=0, boss_walls_under_2_lines=0, screws_without_known_thread=0, hardware_of_unknown_kind_nearby=0)
     band = hw["pilot_pct_of_major"]
     skipped = not_measured(ctx)
@@ -411,6 +423,7 @@ def run(ctx):
         ev["sleeves_without_matching_hole"] += len(r["sleeves_without_bore"])
         ev["partial_sleeve_bores"] += r["partial_sleeve_bores"]; ev["teardrop_sleeve_bores"] += r["teardrop_sleeve_bores"]
         ev["partial_sleeve_bores_slot_or_breakout"] += r["sleeve_bores_slot_or_breakout"]
+        ev["slip_fit_bores_outside_band"] += len(r["slip_bores_outside_band"])
         ev["horizontal_teardrop_holes_with_hardware"] += r["horizontal_teardrop_holes_with_hardware"]
         ev["screws_without_known_thread"] += len(r["screws_without_known_thread"])
         ev["hardware_of_unknown_kind_nearby"] += len(r["hardware_of_unknown_kind_nearby"])
@@ -447,6 +460,13 @@ def run(ctx):
             v = [h["press_interference_mm"] for h in sl]
             cases.append(dict(part=n, mating_part=", ".join(ctx.rel.sleeve_sets_of(n)) or None, pose=None, location_mm=None, value=round(min(v), 3), unit="mm sleeve press interference (min)",
                               what=f"{len(sl)} sleeve holes, interference {min(v)} to {max(v)} mm in CAD"
+                                   + ("" if r["hole_offset_mm"] is not None else "; printer hole offset not measured (coupon)")))
+        sl = [h for h in r["hole_list"] if "slip_clearance_mm" in h]
+        if sl:
+            v = [h["slip_clearance_mm"] for h in sl]
+            bnd = SLIP_CLEARANCE_MM
+            cases.append(dict(part=n, mating_part=", ".join(ctx.rel.sleeve_sets_of(n)) or None, pose=None, location_mm=None, value=round(max(v), 3), unit="mm sleeve slip clearance (max)",
+                              what=f"{len(sl)} slip-fit sleeve holes (pushed in by hand), clearance {min(v)} to {max(v)} mm in CAD (band {bnd[0]} to {bnd[1]} mm)"
                                    + ("" if r["hole_offset_mm"] is not None else "; printer hole offset not measured (coupon)")))
         pil = [h for h in r["hole_list"] if h.get("role") == "pilot"]
         if pil:

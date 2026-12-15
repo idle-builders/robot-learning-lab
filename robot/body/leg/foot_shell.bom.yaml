@@ -58,7 +58,8 @@ parts:
     0.5 mm toe-side of the opening''s back edge (y 22.93 / 23.23, 0.3 mm seam), with corner strips under 1.5 mm trimmed.
     Slides on from the toe along +y over the plate''s medial
     rail. Held by R_foot_boot_toe_PA2x8 at the toe tip on its pressed sleeve (R_foot_boot_toe_steel_sleeve) in a pad that
-    seats on the plate''s toe boss.'
+    seats on the plate''s toe boss. The sleeve is pressed from outside: the head sits in a dia 8.1 press bore through the toe
+    tip, room for the dia 8 press tip (its inside path meets the toe''s crown; T-2zsx4w).'
   section: Ankle / foot
 - match: L_foot_boot_toe
   kind: printed
@@ -171,7 +172,7 @@ parts:
     label: PA2 x 8 ISO 7380-1
   supplier: unknown
   part_number: PA2 x 8 ISO 7380-1
-  material: 'PA2x8 self-tapping, ISO 7380-1 button head in the dia 4.0 well of a boot part, on the end of its pressed 3.5 / 2.1 x 2.5 sleeve,
+  material: 'PA2x8 self-tapping, ISO 7380-1 button head in the dia 8.1 toe bore or dia 4.0 heel well, on the end of its pressed 3.5 / 2.1 x 2.5 sleeve,
     into the dia 1.7 x 6 pilot of the foot plate''s boot boss (PA2 family envelope: head dia 3.5 x 1.3, shank dia 2, 0.6 mm point)'
   notes: 'Boot retention (owner 2026-12-11, "Fix both, then merge"): one per boot part along its slide direction into the plate''s two
     existing boot bosses (foot_screws.py; plate unchanged): the toe part''s at the toe tip (x 52, z 9.7, screw +y, driven from the
@@ -201,7 +202,7 @@ parts:
       length_mm: 2.5
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
-  notes: 'Pressed into the pad inside the toe part from its end face (the face that seats on the plate''s toe boss); the PA2x8 head bears on its outer end, its inner end on the boss face, so the clamp runs head - sleeve - boss and the printed pad only locates the part. 2.5 mm: the heel''s boss face lies 3.78 mm under the skin on the axis, so head 1.3 + sleeve 2.5 leaves the head''s top 0.02 mm over the skin there; the toe takes the same size.'
+  notes: 'Press through the dia 8.1 bore from outside the toe tip, before sliding the boot onto the plate. Support the pad from the face that seats against the toe boss. The PA2x8 head bears on the sleeve''s outer end and the sleeve''s inner end bears on the boss face. The toe uses the same 2.5 mm sleeve length as the heel.'
   section: Ankle / foot
 - match: R_foot_boot_heel_steel_sleeve
   kind: hardware
@@ -300,7 +301,7 @@ assembly:
     - right_leg:foot-boot-toe
     status: designer
     notes: 'The toe part''s retention screw, driven from the front along +y (hex key 1.3) through its well and sleeve into the plate''s
-      toe boss; the sleeve was pressed into the toe part''s pad before it went on.'
+      toe boss. Press the sleeve from outside through the 8.1 mm bore before sliding the toe part on.'
   - id: right_leg:foot-boot-heel
     subassembly: right_leg
     part:
