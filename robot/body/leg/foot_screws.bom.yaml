@@ -132,11 +132,15 @@ parts:
 - match: R_foot_monocoque_combined_steel_sleeves
   kind: hardware
   notes: 'Pushed in by hand into a 3.9 mm slip bore (SLIP_CLEAR), not heat-pressed: the press''s dia 20 body meets the foot plate
-    (owner 2026-12-15, T-2zsx4w). The screw holds them; manifest role spacer, so the press check does not score them.'
-  line: steel-sleeve-sets
-  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+    (owner 2026-12-15, M-atjed7, T-2zsx4w). The screw holds them. A sleeve set to every check; how: slip, so the press check lists
+    them as slip_fit_sleeves instead of scoring a press path, and holes reports their bore clearance.'
+  line: foot-case-slip-sleeve-sets
+  name: Foot-roll case slip-fit compression sleeve sets
   make_buy: context
   quantity: 1
+  joined_to:
+  - part: R_foot_monocoque_combined
+    how: slip (pushed in by hand, not pressed; owner 2026-12-15, M-atjed7)
   contains:
   - line: sleeve:3.8x2.2x3.9
     name: 304 steel compression sleeve 3.8 x 2.2 x 3.9 mm (outer x inner x length)
@@ -254,11 +258,15 @@ parts:
 - match: L_foot_monocoque_combined_steel_sleeves
   kind: hardware
   notes: 'Pushed in by hand into a 3.9 mm slip bore (SLIP_CLEAR), not heat-pressed: the press''s dia 20 body meets the foot plate
-    (owner 2026-12-15, T-2zsx4w). The screw holds them; manifest role spacer, so the press check does not score them.'
-  line: steel-sleeve-sets
-  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+    (owner 2026-12-15, M-atjed7, T-2zsx4w). The screw holds them. A sleeve set to every check; how: slip, so the press check lists
+    them as slip_fit_sleeves instead of scoring a press path, and holes reports their bore clearance.'
+  line: foot-case-slip-sleeve-sets
+  name: Foot-roll case slip-fit compression sleeve sets
   make_buy: context
   quantity: 1
+  joined_to:
+  - part: L_foot_monocoque_combined
+    how: slip (pushed in by hand, not pressed; owner 2026-12-15, M-atjed7)
   contains:
   - line: sleeve:3.8x2.2x3.9
     name: 304 steel compression sleeve 3.8 x 2.2 x 3.9 mm (outer x inner x length)
@@ -289,8 +297,8 @@ assembly:
   steps:
   - id: right_leg:p043
     subassembly: right_leg
-    part:
-    - R_foot_monocoque_combined
+    part: R_foot_monocoque_combined
+    with:
     - R_foot_monocoque_combined_steel_sleeves
     direction:
     - 0.0
@@ -299,12 +307,12 @@ assembly:
     after:
     - right_leg:p042
     status: seeded
-    derived: 'graph order, fastened distance 55 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (R_foot_roll_ST3215_case),
-      snapped to the nearest axis'
+    derived: 'Place the plate from below. With it seated, hand-fit the two 3.9 mm long sleeves from +y and the two 4.5 mm long
+      sleeves from -y. Hold them in place until the case screws are started in s040 and s041.'
   - id: left_leg:p043
     subassembly: left_leg
-    part:
-    - L_foot_monocoque_combined
+    part: L_foot_monocoque_combined
+    with:
     - L_foot_monocoque_combined_steel_sleeves
     direction:
     - -0.0
@@ -313,8 +321,8 @@ assembly:
     after:
     - left_leg:p042
     status: seeded
-    derived: 'mirror of right_leg p41 (R_ <-> L_, x negated): graph order, fastened distance 55 from the base; direction: no screw to placed parts:
-      toward the centroid of placed neighbours (R_foot_roll_ST3215_case), snapped to the nearest axis'
+    derived: 'Place the plate from below. With it seated, hand-fit the two 3.9 mm long sleeves from +y and the two 4.5 mm long
+      sleeves from -y. Hold them in place until the case screws are started in s040 and s041.'
 compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
 - id: foot-screws
   into: roll-flip

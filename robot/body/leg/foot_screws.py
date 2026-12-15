@@ -15,7 +15,8 @@ takes every hole position from the standard-part definition of the registered ca
             Not pressed: pushed in by hand into a bore SLIP_CLEAR per side over the sleeve, then held by the screw (owner
             2026-12-15, T-2zsx4w: the heated press's dia 20 body meets the foot plate 3.35 mm under the axes). The foot is held
             in y by its ears on the case's two opposite faces, in x / z by the sleeves; the sleeves still carry the clamp
-            (head to case face, no printed creep). Manifest role `spacer`: steel in the screw stack, not a pressed sleeve set.
+            (head to case face, no printed creep). Still a sleeve set to every check (manifest role unchanged); the definition's
+            joined_to {how: slip} tells the press check not to score a press path for them.
   floor     the stack plane is the head seat: a pocket around each head removes the printed wall above the plane (driver path).
   ears      the part's back face under the sleeves was partly recessed from the case face: a printed ear (press_lib ANVIL_D annulus)
             reaches the case face (0.00 contact), the flat counter face the anvil rests on. EAR_H thick (two print lines), and
@@ -202,7 +203,6 @@ def build():
             rec = MR.save(nm, sh, kind)
             if kind == "purchased":
                 rec.update(BOM_CONFIG.mass_record(nm, C.volume(sh), "foot-screws", fallback="HARDWARE_MATERIAL", basis="native STEP volume"))
-                rec["role"] = "spacer"      # pushed in by hand, not pressed: no press tool path to score (T-2zsx4w)
             recs[nm] = rec
     (OUT / "records.json").write_text(json.dumps(dict(plan=r["plan"], records=recs), indent=1) + "\n")
     print("wrote", OUT / "records.json", flush=True)

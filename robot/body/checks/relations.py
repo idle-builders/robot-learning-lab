@@ -4,7 +4,7 @@ declare any of them).
 
 Every answer comes, in this order, from:
   1. the part's body definition (robot/**/<builder>.bom.yaml, robot/body/bom/definitions.py): kind, spec.kind, joined_to
-     (how: pressed = this sleeve set is pressed into that part), mirror_of;
+     (how: pressed = this sleeve set is pressed into that part; how: slip = pushed in by hand, not pressed), mirror_of;
   2. the role table data/roles.json (the manifest's role vocabulary: kind, classes);
   3. geometry and the joint tree of the manifest: the part a sleeve set's sleeves touch, the part whose x-mirrored box
      matches, the joint whose origin and axis mirror a joint, limbs as the subtrees under the first mirrored joint.
@@ -122,13 +122,22 @@ class Relations:
         return None
 
     # ------------------------------------------------------------------------------------------ sleeves
+    def sleeve_fit(self, s):
+        """How a sleeve set sits in its part, as its definition declares it: "slip" (joined_to {how: slip}: pushed in by hand, not
+        pressed), "pressed" (joined_to {how: pressed}), else None (undeclared: taken as pressed by the press check)."""
+        for j in (self.claims.get(s) or {}).get("joined_to") or []:
+            for f in ("slip", "pressed"):
+                if str(j.get("how", "")).startswith(f):
+                    return f
+        return None
+
     def sleeve_owner(self, s):
-        """The part a sleeve set is pressed into: the definition's joined_to {how: pressed}, else the part on the same link whose
-        surface the sleeves' surface touches most (share of sleeve surface points within touch_mm)."""
+        """The part a sleeve set is pressed (or slip-fitted) into: the definition's joined_to {how: pressed | slip}, else the part on
+        the same link whose surface the sleeves' surface touches most (share of sleeve surface points within touch_mm)."""
         if s in self._owner:
             return self._owner[s]
         e = self.claims.get(s) or {}
-        decl = [j["part"] for j in e.get("joined_to") or [] if str(j.get("how", "")).startswith("pressed")]
+        decl = [j["part"] for j in e.get("joined_to") or [] if str(j.get("how", "")).startswith(("pressed", "slip"))]
         if decl:
             self._src[(s, "sleeve_owner")] = "definition"
             self._owner[s] = decl[0]
