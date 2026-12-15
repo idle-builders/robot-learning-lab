@@ -4,7 +4,7 @@ Builds the spine chassis (spine_chassis.py), the front power carrier and the rea
 on the design kit, with the hardware they carry, and patches the roll-flip variant manifest:
 
   chassis sleeves      pressed 304 clearance sleeves (shop sizes): the hip yaw cases' rail and deck holes, the shoulder pitch cheeks,
-                       the pelvis core posts; the 4 brass M3 x 4 heat-set inserts of the neck anchor pad (robot/body/neck-head/
+                       the pelvis core posts; the 4 brass M3 x 3 heat-set inserts of the neck anchor pad (robot/body/neck-head/
                        neck_anchor.json) join the same sleeve part (the checks find a part's pressed-in hardware by its _steel_sleeves name)
   stage joints         internally threaded steel sleeves in the chassis (owner 2026-11-22, T-bv7bwe): 4 for the cradle (back face),
                        4 for the front carrier (rail fronts, top blocks), 6 for the rear carrier (back face); ISO 7380-1 M2 from the

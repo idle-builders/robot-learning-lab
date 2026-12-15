@@ -37,8 +37,8 @@ generators:
     clearance sleeve part without those positions (from the shell-pass manifest's stage-1 sleeve STEP). Since T-htfaaz it also rebuilds the stage
     4 IMU/ADC carrier + its 6 rail sleeves (outer face on the boards, rail sites from common.stage4_rail_sites), the 8 PA2 board screws, and Stage
     1 with the bores of the two moved stage 4 rail sites (stage-1 body and its sleeve STEP read from the shell-pass manifest). Since T-jxshhv
-    Stage 1 also carries the neck anchor pad (2 brass M3 heat-set inserts in the stage-1 sleeve part, the 2 old anchor sleeves dropped;
-    robot/body/neck-head/neck_anchor.json). Since 2026-11-29 (T-zqs8fr) Stage 1 also carries the 8 posts of the pelvis core's mount
+    Stage 1 also carries the neck anchor pad (4 brass M3 x 3 heat-set inserts in the stage-1 sleeve part, replacing the 2 old anchor
+    sleeves; robot/body/neck-head/neck_anchor.json). Since 2026-11-29 (T-zqs8fr) Stage 1 also carries the 8 posts of the pelvis core's mount
     (sites from the pelvis-core generator's mounts.json; post, nut pocket, sleeve and screw bores) and the wider hip yaw bores
     (CHASSIS_YAW_BORE). Since 2026-12-13 (T-j4yf5h) it rebuilds the chassis, both carriers and their hardware on the design kit
     (spine_chassis.py, torso_carriers.py) and moves the outer dorsal cells 01 / 02 / 04 / 05 with their fins and top insulators and the IMU
@@ -248,7 +248,7 @@ parts:
     supplier: unknown
     part_number: unknown
     notes: 'The 4 neck anchor inserts in the chassis pad behind the yaw ST3215 (T-v7bxz9: 2 for the neck pitch mount, 2 for the neck yaw mount;
-      T-jxshhv: 2 for the XM335 root cradle before; robot/body/neck-head/neck_anchor.json). Pressed into the bare chassis from the pad''s rear face, flush with it; a 3.4 mm tip bore runs 1.3 mm on behind each.
+      T-jxshhv: 2 for the XM335 root cradle before; robot/body/neck-head/neck_anchor.json). Pressed into the bare chassis from the pad''s rear face, flush with it; a 3.4 mm tip bore runs 1.6 mm on behind each.
       M3 x 3 since T-ehaxks round 5 (neck_anchor.json): with M3 x 4 that bore''s floor stood 0.6 mm from the pad''s front face.
       ASSUMPTION as for the head root inserts: no supplier data in the repo; 4.0 mm hole from the common makers'' tables, knurl OD 4.6 entered;
       the STEP models each insert as a tube of the 4.0 mm hole with the M3 minor diameter as bore.'

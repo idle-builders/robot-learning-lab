@@ -186,8 +186,8 @@ PAD_FACE_Y = float(ANCHOR["face_y_mm"])   # its rear face: the mounts' rear plat
 REAR_PLATE_T = 3.0     # the rear plates (pitch arm H, yaw flange) on the pad
 ANCHOR_BOSS_RISE = 0.5 # a boss round each mount's two anchor screws stands this far proud of its plate's rear face (y 26.7): the sleeve
                        # (shop 3.5) runs pad face -> boss face, so the M3x8 reaches the M3 x 3 insert's full length (3.0) with its tip in
-                       # the pad's 1.3 mm tip bore (T-ehaxks round 5: the M3 x 4 insert put that bore's floor 0.6 mm from the pad's front
-                       # face, a wall under 2 lines; a 0.5 recess instead of the boss would stand in the 8 mm press tip's way)
+                       # the pad's 1.6 mm tip bore (0.1 mm nominal tip clearance). A 0.5 recess instead of the boss would stand in the
+                       # 8 mm press tip's way.
 ANCHOR_BOSS_R = 3.6    # its corner radius round each bore: sleeve 2.25 + 1.35 wall (at 3.5 the face's edge round read 1.175)
 ANCHOR_BOSS_UP = 1.0   # it runs on this far along the print's up: two lines over the bores' teardrop roofs (0.83 without)
 MOUNT_PAD_R = 3.25     # boss round an M2 case screw on a mount plate (sleeve 1.75 + 1.5 wall; the case's middle band ~3.5 off)

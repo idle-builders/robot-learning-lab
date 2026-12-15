@@ -328,11 +328,12 @@ def neck_pad():
     pad = bd.Pos((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2) * bd.Box(x1 - x0, y1 - y0, z1 - z0)
     pad = bd.fillet([e for e in pad.edges() if e.center().Z > z0 + 1e-3], float(na["pad"]["edge_r_mm"]))
     ins = na["insert"]
+    tip_depth = float(na["tip_bore_depth_mm"])
     holes = []
     for x, z in na["sites_xz_mm"]:
         yi = y1 - float(ins["length"])
         holes.append(_cyl((x, yi, z), (x, y1 + 0.5, z), float(ins["ro"])))
-        holes.append(_cyl((x, yi - PAD_TIP_BORE, z), (x, yi + 0.05, z), float(na["tip_bore_dia_mm"]) / 2))
+        holes.append(_cyl((x, yi - tip_depth, z), (x, yi + 0.05, z), float(na["tip_bore_dia_mm"]) / 2))
     return pad, holes, na
 
 
@@ -437,8 +438,6 @@ def back_joint_sites(stage4_sites):
 
 # ---------------------------------------------------------------------------------------------- pelvis core posts
 PAD_FOOT_R = 1.25           # the neck pad's foot round (see build)
-PAD_TIP_BORE = 1.3           # tip bore past each neck anchor insert (neck_anchor.json's 2.0 broke 0.1 through the pad's front;
-                             # the neck's M3 x 8 end inside the 4 mm insert)
 CORE_MOUNTS_FILE = ROOT / "artifacts/robot/body/hip-shell/hip-section/core/mounts.json"
 POST_FACE_RECESS = 0.01     # the post's end face behind its sleeve's end (the core half's sleeve clamps on steel; flush, the meshes read
                              # -0.003 mm against the seated band 0 .. 0.02)
@@ -586,7 +585,7 @@ def build(stage4_sites, cfg=None, log=print):
     if why:
         refused.append(f"bottom outline: {why}"); log(f"bottom outline refused: {why}")
     keep = [(q["p_in"], q["p_out"], q["od"] / 2 + 0.3) for q in sites]
-    yi = float(na["face_y_mm"]) - float(na["insert"]["length"]) - PAD_TIP_BORE
+    yi = float(na["face_y_mm"]) - float(na["insert"]["length"]) - float(na["tip_bore_depth_mm"])
     keep += [((x, yi - 0.2, z), (x, float(na["face_y_mm"]) + 0.2, z), float(na["insert"]["ro"]) + 0.3) for x, z in na["sites_xz_mm"]]
     for q in rows:                                     # the core posts' sleeve bore, nut pocket and slot
         a_ = np.asarray(q["axis"], float); F = np.asarray(q["face_mm"], float)

@@ -687,7 +687,7 @@ parts:
     T-ehaxks: along +x its raised +y band ran through the far horn-side boss). Rounded by construction: (x, z) outlines extruded along y,
     each union rounding its seam.'
   fem:
-    _doc: 'Support: the 2 anchor screws in the pad; load: the pitch case''s 3 screw holes (rigid case). The pitch servo at the 40 % limit
+    _doc: 'Support: the 2 anchor screws in the pad; load: the pitch case''s 2 horn-side screw holes (rigid case). The pitch servo at the 40 % limit
       about its output and the arm pin''s lift force (66 N) with the collar''s side push on the horn arm (60 N).'
     mesh_h_mm: 1.0
     bonded:
@@ -790,8 +790,7 @@ parts:
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
   notes: 'Standard part. The servo mounts'' rear plates to the chassis pad''s brass M3 x 3 inserts, from behind: head on a boss 0.5 proud
-    of the plate, stack 3.5 (sleeve), the insert''s full 3.0 engaged, the tip in the pad''s 1.3 mm tip bore behind it (T-ehaxks round 5:
-    with M3 x 4 inserts that bore''s floor stood 0.6 mm from the pad''s front face).'
+    of the plate, stack 3.5 (sleeve), the insert''s full 3.0 engaged, and 0.1 mm nominal clearance to the floor of the 1.6 mm tip bore.'
   section: Neck / head
 - match:
   - neck_yaw_mount_case_top_M2x6_*
