@@ -35,7 +35,7 @@ generators:
   notes: Rebuilt stage 3 torso carrier + sleeves (T-nh6ytf) that roll_flip_checks manifest swaps in; until 2026-11-20 the copy read the main checkout's
     records through the torso link. Since 2026-11-22 (T-bv7bwe) it also writes the threaded stage-1 interface sleeves, their screws and the stage-1
     clearance sleeve part without those positions (from the shell-pass manifest's stage-1 sleeve STEP). Since T-htfaaz it also rebuilds the stage
-    4 IMU/ADC carrier + its 6 rail sleeves (outer face on the boards, rail sites from common.stage4_rail_sites), the 8 PA2 board screws, and Stage
+    4 IMU/ADC carrier + its 6 rail sleeves (outer face on the boards, rail sites from common.stage4_rail_sites), the 8 board screws (since T-j4yf5h M2 x 6 into brass M2 x 3 heat-set inserts), and Stage
     1 with the bores of the two moved stage 4 rail sites (stage-1 body and its sleeve STEP read from the shell-pass manifest). Since T-jxshhv
     Stage 1 also carries the neck anchor pad (4 brass M3 x 4 heat-set inserts in the stage-1 sleeve part, replacing the 2 old anchor
     sleeves; robot/body/neck-head/neck_anchor.json). Since 2026-11-29 (T-zqs8fr) Stage 1 also carries the 8 posts of the pelvis core's mount
@@ -182,73 +182,59 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.0x2.1x6
-    name: 304 steel compression sleeve 3.0 x 2.1 x 6 mm (outer x inner x length)
-    quantity: 4
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.0
-      inner_dia_mm: 2.1
-      length_mm: 6
-    supplier: 'eBay.de (shop_sleeves.json, confirmed)'
-    part_number: unknown
-    notes: 'hip yaw case, horn face: 2 per side in the rail, M2 x 10 from below (T-j4yf5h); OD 3.0 (spine_chassis.py YAW_SLEEVE): a 3.5 left 1.19 mm to the case ridge''s channel; the press tool meets the chassis on both sides, so it is drawn in with an M2 screw, washer and nut (owner M-vcxfb4)'
-  - line: sleeve:3.0x2.1x5.5
-    name: 304 steel compression sleeve 3.0 x 2.1 x 5.5 mm (outer x inner x length)
-    quantity: 4
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.0
-      inner_dia_mm: 2.1
-      length_mm: 5.5
-    supplier: 'eBay.de (shop_sleeves.json, confirmed)'
-    part_number: unknown
-    notes: 'hip yaw case, top face: 2 per side in the deck, M2 x 8 from above (T-j4yf5h); OD 3.0 (YAW_SLEEVE): a 3.5 left 1.23 mm to the inner dorsal cell''s pocket; drawn in with an M2 screw, washer and nut (owner M-vcxfb4)'
-  - line: sleeve:3.5x2.1x4
-    name: 304 steel compression sleeve 3.5 x 2.1 x 4 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x6
+    name: 304 steel sleeve 3.5 x 2.1 x 6 mm (M2)
     quantity: 8
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 6
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+    notes: 'hip yaw case, 2 per side in the rail (horn face, M2 x 10 from below) and 2 in the deck (top face, M2 x 8 from above), T-j4yf5h; the set''s M2 tube (hardware-set.json): the 3.0 x 2.1 x 6 / x 5.5 of torso-r3 are none (the ridge channel came in to 0.15 a side for the rail''s wall, the deck went 5.5 -> 6.0 thick); the press tool meets the chassis on both sides, so it is drawn in with an M2 screw, washer and nut (owner M-vcxfb4)'
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
+    quantity: 8
+    make_buy: buy
+    spec:
+      kind: sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
       length_mm: 4
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'shoulder pitch cheeks: 4 per side for the clocked pitch PA2 screws (T-j4yf5h)'
   - line: sleeve:4.5x3.1x2
-    name: 304 steel compression sleeve 4.5 x 3.1 x 2 mm (outer x inner x length)
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
     quantity: 8
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'pressed into the wall of each pelvis core post between its face and the nut (T-zqs8fr): the clamp is head -> the half''s sleeve -> this one -> nut, steel only'
   - line: insert:M3x4-brass-heat-set
-    name: Brass knurled heat-set insert M3 x 4 mm (hole 4.0)
+    name: Brass knurled heat-set insert M3 x 4 mm
     quantity: 18
     make_buy: buy
     spec:
       kind: insert
-      standard: brass knurled heat-set insert for plastics
       thread: M3
       length_mm: 4.0
       outer_dia_mm: 4.6
-      label: M3 x 4 brass heat-set insert, hole 4.0
+      standard: brass knurled heat-set insert for plastics
     supplier: unknown
     part_number: unknown
     notes: 'The 14 stage joint inserts (owner 2026-12-14, T-j4yf5h: spine_chassis.JOINT_INSERT; 4 for the cradle and 6 for the rear carrier in the
-      back face, 4 for the front carrier in the rail fronts and top blocks; a 3.3 x 1.0 tip bore behind each; were threaded M2 steel sleeves with no
+      back face, 4 for the front carrier in the rail fronts and top blocks; a 3.3 x 1.3 tip bore behind each, the M3 x 8''s tip 1.0 into it; were threaded M2 steel sleeves with no
       supplier) and the 4 neck anchor inserts in the chassis pad behind the yaw ST3215 (T-v7bxz9: 2 for the neck pitch mount, 2 for the neck yaw mount;
       T-jxshhv: 2 for the XM335 root cradle before; robot/body/neck-head/neck_anchor.json; the same part as the head root joint''s inserts).
       The neck inserts enter from the pad''s rear face, with a 3.4 x 0.6 mm tip bore behind each (the M3x8''s tip 0.5 past the insert; T-ehaxks round 6). All 18 sit flush with their entry faces.
@@ -356,19 +342,19 @@ parts:
     supplier: 'eBay.de (shop_sleeves.json, confirmed)'
     part_number: unknown
     notes: 'main precharge: its stack y -33.7 .. -28.7'
-  - line: sleeve:4.5x3.1x3.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 3.5
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'the carrier joints to the chassis (M3 x 8 into the chassis'' heat-set inserts, owner 2026-12-14), flush with the plate''s back (the bed); 3.5 as the cradle''s (a 4.0 clamp engaged 3.5 of the insert''s 4.0, torso-r10)'
+    notes: 'the carrier joints to the chassis (M3 x 8 into the chassis'' heat-set inserts, owner 2026-12-14), flush with the plate''s back (the bed); 3 mm, the set''s tube (hardware-set.json), as the cradle''s and the rear carrier''s: M3 x 8 fills the 4.0 insert (a 4.0 clamp engaged 3.5, torso-r10). Pressing: the low pair (z 274.2) from the boss front, the plate''s back on the press bed; the upper pair (z 335.25) has the frame 12.15 mm in front of its boss (torso-r11 press free depth): lay the frame on the bed with a printed 12 mm spacer block between the frame''s back and the boss front, and press from the plate''s back'
   notes: 'Rebuilt with the carrier (torso_carriers.py front_carrier, T-j4yf5h); shop sizes.'
   section: Torso
 - match: combined__stage4_rear_imu_adc_carrier
@@ -377,8 +363,8 @@ parts:
   name: combined__stage4_rear_imu_adc_carrier
   make_buy: make
   quantity: 1
-  notes: 'T-j4yf5h, reports torso-r9 / waist-r9: the IMU''s 4 M2 x 6 screws go into threaded steel sleeves (THREADED_M2) in bores
-    through the 4.0 mm plate, both bore mouths rounded 0.5; 0 bad events on this part in every check.'
+  notes: 'T-j4yf5h: the IMU''s and the ADC''s 4 + 4 M2 x 6 screws go into brass M2 x 3 heat-set inserts (spine_chassis.BOARD_INSERT)
+    from the boards'' face, a 2.4 through bore behind each, both mouths rounded 0.5; the 6 joints clamp 3.0 in 1.0 spot faces.'
   process:
     printer: Bambu X2D
     up: +y
@@ -388,14 +374,14 @@ parts:
     layer_normal_axes:
     - y
     material_source: 'as the spine chassis it bolts to (PAHT-CF); PETG-CF the alternative'
-    up_source: 'designer 2026-12-15 (T-j4yf5h): the seat face on the bed, the boards'' face up with the joints'' 0.5 spot faces open
-      upward. The boards'' face on the bed (-y, 2026-12-13) put the spot faces in the first layers: 2388 mm2 bed with 10 corners under
+    up_source: 'designer 2026-12-15 (T-j4yf5h): the seat face on the bed, the boards'' face up with the joints'' spot faces (1.0 deep since the
+      3 mm clamp) open upward. The boards'' face on the bed (-y, 2026-12-13) put the spot faces in the first layers: 2388 mm2 bed with 10 corners under
       100 deg and 434 mm2 of 0.5 mm high ceilings (torso-r10b). Four directions before the spot faces (labels updir-rear-*): -y bed 2676
       mm2 in 1 island, 0 mm2 beyond 70 deg; +y 2714 mm2, 0 mm2; +z 119 mm2 in 3 islands, 12 corners; -z 122 mm2, 4 corners.'
   fem:
     _doc: 'Rear IMU / ADC carrier (stage 4, rebuilt T-j4yf5h). Supports: its 6 joint sleeves on the chassis'' back face (M3 into heat-set
-      inserts); load: the IMU and ADC boards lying on its back face (contact). M2 screws hold the IMU in threaded sleeves; PA2 screws
-      hold the ADC in printed pilots. Magnitudes are assumptions
+      inserts); load: the IMU and ADC boards lying on its back face (contact). M2 screws hold both boards in brass M2 x 3
+      heat-set inserts. Magnitudes are assumptions
       (the boards weigh a few grams): plugging and unplugging their JST connectors, 15 N along y both ways, 10 N sideways (x), and boards
       plus wiring as 0.05 kg at 6 g down (a fall).'
     mesh_h_mm: 1.2
@@ -436,43 +422,47 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.1x3.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 6
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 3.5
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'the carrier joints to the chassis (M3 x 8 into the chassis'' heat-set inserts, owner 2026-12-14), in 0.5 spot faces under the heads on the board face; 3.5 as the cradle''s (a 4.0 clamp engaged 3.5 of the insert''s 4.0, torso-r10)'
+    notes: 'the carrier joints to the chassis (M3 x 8 into the chassis'' heat-set inserts, owner 2026-12-14), in 1.0 spot faces under the heads on the board face; 3 mm, the set''s tube, as every stage joint'
   notes: 'Rebuilt with the carrier (torso_carriers.py rear_carrier, T-j4yf5h); shop sizes.'
   section: Torso
 - match:
-  - stage4_imu_threaded_sleeve_0_M2
-  - stage4_imu_threaded_sleeve_1_M2
-  - stage4_imu_threaded_sleeve_2_M2
-  - stage4_imu_threaded_sleeve_3_M2
+  - stage4_imu_insert_0_M2
+  - stage4_imu_insert_1_M2
+  - stage4_imu_insert_2_M2
+  - stage4_imu_insert_3_M2
+  - stage4_adc_insert_0_M2
+  - stage4_adc_insert_1_M2
+  - stage4_adc_insert_2_M2
+  - stage4_adc_insert_3_M2
   kind: hardware
-  line: hw:threaded-sleeve-M2-3.5x3.0
-  name: Threaded steel sleeve M2, 3.5 OD x 3.0 mm (press-fit)
+  line: insert:M2x3-brass-heat-set
+  name: Brass knurled heat-set insert M2 x 3 mm
   make_buy: buy
-  quantity: 4
+  quantity: 8
   spec:
-    kind: threaded_sleeve
+    kind: insert
     thread: M2
-    outer_dia_mm: 3.5
-    length_mm: 3.0
+    length_mm: 3
+    outer_dia_mm: 3.6
+    standard: brass knurled heat-set insert for plastics
   supplier: unknown
   part_number: unknown
-  notes: 'Internally threaded 304 steel sleeve, 4 in the rear carrier for the IMU board''s M2 x 6 screws (T-j4yf5h 2026-12-13: a PA2 x 6
-    through the 1.57 mm board engaged 3.93 of the plastic''s 4.0, and a longer screw meets the cell''s fin 0.35 behind the tip); the board''s
-    M2 holes set the thread. The 14 stage joints were these too until the owner moved them to M3 heat-set inserts (2026-12-14). Supplier,
-    part number and price not found: a stock press-fit threaded bushing of this outer diameter may not exist (thin wall). supplier / part
-    number: no source in the repo (unknown).'
+  notes: 'The IMU''s and the ADC''s board screws in the rear carrier (spine_chassis.BOARD_INSERT, T-j4yf5h): from the boards'' face, flush, a
+    2.4 through bore behind each for the screw''s tip; were threaded steel sleeves (IMU) with no supplier and PA2 into printed pilots (ADC),
+    neither in the hardware set. ASSUMPTION: 3.2 mm hole from the common makers'' tables (knurl 3.6); the STEP models each insert as a tube of
+    the 3.2 hole with the M2 minor diameter as bore.'
   section: Torso
 - match:
   - lower__R_yaw_case_deck_M2x8_0
@@ -488,14 +478,11 @@ parts:
     kind: screw
     thread: M2
     family: M
-    length_mm: 8.0
     standard: ISO 7380-1
-    head_dia_mm: 3.5
-    head_height_mm: 1.04
-    label: M2 x 8 ISO 7380-1
+    length_mm: 8
   supplier: unknown
   part_number: M2 x 8 ISO 7380-1
-  notes: 'Standard part. The hip yaw cases'' top-face screws (from above through the deck into the ST3215 case, T-j4yf5h; the case''s M2 holes set the thread). The deck screws'' tips reach 2.48 mm into the case; the check reads 1.78 mm engaged of the 4.0 reference because the vendor CAD draws the hole 1.78 deep (no source publishes the tap depth; the SO-101 arm''s M2 x 6 reach 3.54-3.69 mm into the same case, mechanical-design.md 2026-12-11). Supplier: no repo source (unknown).'
+  notes: 'Standard part. The hip yaw cases'' top-face screws (from above through the deck into the ST3215 case, T-j4yf5h; the case''s M2 holes set the thread). The deck screws'' tips reach 1.98 mm into the case (the deck 6.0 thick for the set''s 6 mm tube; 2.48 at 5.5); the check reads 1.78 mm engaged of the 4.0 reference because the vendor CAD draws the hole 1.78 deep (no source publishes the tap depth; the SO-101 arm''s M2 x 6 reach 3.54-3.69 mm into the same case, mechanical-design.md 2026-12-11). Supplier: no repo source (unknown).'
   section: Torso
 - match:
   - torso_iface_stage2_0_M3x8
@@ -517,12 +504,17 @@ parts:
   name: M3 x 8 ISO 7380-1
   make_buy: buy
   quantity: 14
-  spec: {kind: screw, thread: M3, family: M, length_mm: 8.0, standard: ISO 7380-1, head_dia_mm: 5.7, head_height_mm: 1.65, label: M3 x 8 ISO 7380-1}
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    standard: ISO 7380-1
+    length_mm: 8
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
   notes: 'Standard part. The stage joints: the cradle (4), front carrier (4) and rear carrier (6) to the chassis, from the carrier side through
-    a 4.5 x 3.1 x 3.5 clearance sleeve (one clamp length for all 14) into the chassis'' brass M3 x 4 heat-set inserts, the tip 0.5 into
-    the tip bore behind (owner 2026-12-14, T-j4yf5h; were M2 x 8 into threaded steel sleeves). The same screw as the neck anchor''s. Supplier: no repo
+    a 4.5 x 3.1 x 3 clearance sleeve (one clamp length for all 14, the set''s tube) into the chassis'' brass M3 x 4 heat-set inserts, the
+    tip 1.0 into the 1.3 tip bore behind (owner 2026-12-14, T-j4yf5h; were M2 x 8 into threaded steel sleeves). The same screw as the neck anchor''s. Supplier: no repo
     source (unknown).'
   section: Torso
 - match:
@@ -539,64 +531,37 @@ parts:
     kind: screw
     thread: M2
     family: M
-    length_mm: 10.0
     standard: ISO 7380-1
-    head_dia_mm: 3.5
-    head_height_mm: 1.04
-    label: M2 x 10 ISO 7380-1
+    length_mm: 10
   supplier: unknown
   part_number: M2 x 10 ISO 7380-1
   notes: 'Standard part. The hip yaw cases'' horn-face screws (from below through the rail into the ST3215 case, T-j4yf5h). Their tips reach 3.98 mm into the case; the check reads 1.4 mm engaged of the 4.0 reference because the vendor CAD draws the horn-face holes 1.4 deep (no source publishes the tap depth; the SO-101 arm''s M2 x 6 reach 3.54-3.69 mm into the same case, mechanical-design.md 2026-12-11): probe the depth on the first servo, M2 x 8 (1.98 mm) if it is under 4.0. Supplier: no repo source (unknown).'
-  section: Torso
-- match:
-  - ADC_M2x6_0
-  - ADC_M2x6_1
-  - ADC_M2x6_2
-  - ADC_M2x6_3
-  kind: hardware
-  line: hw:PA2-x-6-ISO-4762
-  name: PA2 x 6 ISO 4762
-  make_buy: buy
-  quantity: 4
-  spec:
-    kind: screw
-    thread: M2
-    family: PA
-    length_mm: 6.0
-    standard: ISO 4762
-    head_dia_mm: 3.8
-    head_height_mm: 2.0
-    label: PA2 x 6 ISO 4762
-  supplier: unknown
-  part_number: PA2 x 6 ISO 4762
-  material: ISO 4762 PA2x6 into foot_ADC_6494:pcb.0 (printed pilot, dia 1.6); head dia 3.8 x 2.0, shank dia 2, 0.5 mm point (envelope)
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with
-    the named head form. Supplier: no repo source (unknown).'
   section: Torso
 - match:
   - IMU_M2x6_0
   - IMU_M2x6_1
   - IMU_M2x6_2
   - IMU_M2x6_3
+  - ADC_M2x6_0
+  - ADC_M2x6_1
+  - ADC_M2x6_2
+  - ADC_M2x6_3
   kind: hardware
   line: hw:M2-x-6-ISO-7380-1
   name: M2 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 4
+  quantity: 8
   spec:
     kind: screw
     thread: M2
     family: M
-    length_mm: 6.0
     standard: ISO 7380-1
-    head_dia_mm: 3.5
-    head_height_mm: 1.04
-    label: M2 x 6 ISO 7380-1
+    length_mm: 6
   supplier: unknown
   part_number: M2 x 6 ISO 7380-1
-  notes: 'Standard part. The IMU board (body_IMU_4517) to the rear carrier, into its 4 threaded sleeves (T-j4yf5h 2026-12-13): board 1.57 +
-    sleeve 3.0, the tip 0.35 short of the cell fin behind the plate. Supplier: no repo source (unknown).'
+  notes: 'Standard part. The IMU board (body_IMU_4517) and the ADC board (foot_ADC_6494) to the rear carrier, into its 8 brass M2 x 3
+    heat-set inserts (T-j4yf5h): IMU board 1.57 + insert 3.0, the tip 0.35 short of the cell fin behind the plate; ADC board 1.33 + 3.0
+    (the ADC''s were PA2 x 6 ISO 4762 into printed pilots). Supplier: no repo source (unknown).'
   section: Torso
 assembly:
   subassemblies:
@@ -610,7 +575,8 @@ assembly:
       and compute electronics and their carriers (everything on the torso link but the body shells). Heat-set all 18 brass M3 x 4 inserts
       into the bare chassis before fitting parts to it. Fit 4 from the front (-y) at the rail fronts and top blocks, and 10 from the back (+y)
       across the cradle and rear-carrier seats. Fit the 4 neck anchor inserts from the rear of the neck pad (+y; robot/body/neck-head/neck_anchor.json).
-      Set each insert flush with its entry face and trim any melt ridge on the seats before mounting. The front carrier''s two upper joint
+      Set each insert flush with its entry face and trim any melt ridge on the seats before mounting. Heat-set the rear carrier''s 8 brass
+      M2 x 3 inserts from its boards'' face (4 IMU, 4 ADC) before it goes on. The front carrier''s two upper joint
       screws go in through the 6.2 mm holes in its frame (5.7 mm head).'
     base:
     - combined__stage1_center_torso_spine_chassis
@@ -653,6 +619,14 @@ assembly:
     part:
     - combined__stage4_rear_imu_adc_carrier
     - combined__stage4_rear_imu_adc_carrier_steel_sleeves
+    - stage4_imu_insert_0_M2
+    - stage4_imu_insert_1_M2
+    - stage4_imu_insert_2_M2
+    - stage4_imu_insert_3_M2
+    - stage4_adc_insert_0_M2
+    - stage4_adc_insert_1_M2
+    - stage4_adc_insert_2_M2
+    - stage4_adc_insert_3_M2
     direction:
     - 0.0
     - -1.0
@@ -703,11 +677,6 @@ assembly:
     - IMU_M2x6_1
     - IMU_M2x6_2
     - IMU_M2x6_3
-    with:
-    - stage4_imu_threaded_sleeve_0_M2
-    - stage4_imu_threaded_sleeve_1_M2
-    - stage4_imu_threaded_sleeve_2_M2
-    - stage4_imu_threaded_sleeve_3_M2
     direction: screw axis
     after:
     - torso:p028

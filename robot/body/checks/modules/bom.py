@@ -50,19 +50,26 @@ def sleeve_sizes(p, q=0.05):
 # declarations (contains: spec outer_dia_mm / inner_dia_mm / length_mm), never from a fixed diameter (the old 5 mm outer limit
 # left the head carrier's 6.1-6.7 mm steel rings and the thigh's 1.25-1.6 mm sleeves uncounted, 2026-11-24).
 MATCH_TOL_MM = 0.1
+# A heat-set insert (spec kind insert) is drawn as a tube of the hole it is melted into, and its spec gives the knurl's outer diameter
+# (hardware-set.json: M2 x 3 knurl 3.6 in a 3.2 hole, M3 x 4 knurl 4.6 in a 4.0 hole, the makers' tables): its measured outer may lie
+# up to this far under the declared one (the 18 chassis inserts read 4.0 against 4.6 and matched no line, Codex review of T-j4yf5h).
+INSERT_HOLE_UNDER_KNURL_MM = 0.7
 
 
 def match_sleeves(sizes, declared):
     """Solids of a sleeve STEP against its declared contents. sizes: [(outer, inner, length)] per solid; declared:
     [(line, quantity, spec)]. Each solid goes to the declared line whose spec it measures within MATCH_TOL_MM on every declared
-    dimension (an insert without inner_dia_mm matches on outer and length), the closest line with quantity left first.
+    dimension (an insert without inner_dia_mm matches on outer and length, its outer as the hole under its knurl:
+    INSERT_HOLE_UNDER_KNURL_MM, ranked behind an exact sleeve), the closest line with quantity left first.
     Returns ({line: solids matched}, [(outer, inner, length) of solids matching no declaration])."""
     left = {ln: q for ln, q, _ in declared}
     got, other = {ln: 0 for ln, _, _ in declared}, []
     for x in sizes:
         cands = []
         for ln, _, sp in declared:
-            dif = [abs(a - float(sp[k])) for a, k in zip(x, ("outer_dia_mm", "inner_dia_mm", "length_mm"))
+            ins = (sp or {}).get("kind") == "insert"
+            dif = [MATCH_TOL_MM / 2 if ins and k == "outer_dia_mm" and -MATCH_TOL_MM <= float(sp[k]) - a <= INSERT_HOLE_UNDER_KNURL_MM + MATCH_TOL_MM
+                   else abs(a - float(sp[k])) for a, k in zip(x, ("outer_dia_mm", "inner_dia_mm", "length_mm"))
                    if a is not None and (sp or {}).get(k) is not None]
             if dif and max(dif) <= MATCH_TOL_MM + 1e-9:
                 cands.append((left[ln] <= 0, max(dif), ln))

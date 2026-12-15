@@ -280,3 +280,44 @@ and would not pass the M3 button head (5.7); now 6.2, 1.65 to the frame's top (r
 4.42 MPa, 0 findings). Their sleeves' counter faces are 90 % flat; the 10 mm
 anvil's 15 mm reach overlaps the frame by 170 mm3 each, the face has 11.65 mm free in front (the check's spacer reads it as supported,
 0 bad events): a short counter tool or spacer there, not yet tried by hand.
+
+## Round 11: the core onto the hardware set (2026-12-15, owner)
+
+Owner: screws and sleeves come from one set, and every addition needs a discussion (T-nbjes7,
+`robot/body/standard-hardware/hardware-set.json`). Every screw, sleeve and insert of the chassis, both carriers and the cradle is now
+a set item, spelled as `hardware_set.bom_line` gives it, except what waits on the electronics (below):
+
+- stage joints: clamp 3.5 -> 3.0 (`torso_carriers.JOINT_CLAMP`, the set's 3 mm tube `sleeve:4.5x3.1x3`; the 3.5 is no set length). M3
+  x 8 then fills the 4.0 insert and its tip runs 1.0 past it, so the chassis' tip bore went 1.0 -> 1.3 deep (`JOINT_INSERT`). A 4 mm tube
+  would leave the screw 0.5 short of the insert. The front carrier's bosses stand 0.35 proud of its 2.65 plate; the cradle's line in
+  `motor_refit.bom.yaml` is the same item.
+- hip yaw case sleeves: 3.0 x 2.1 (no set item) -> the set's M2 tube 3.5 x 2.1 x 6 (`YAW_SLEEVE`). For the wider bore the ridge channel
+  came in to 0.15 a side (`RIDGE`; at 0.25 the rail's wall was 1.19, torso-r3). The deck went 5.5 -> 6.0 thick (5.5 is no set length): the
+  deck M2 x 8 engages 1.28 of the 1.78 the vendor CAD taps (was 1.78), 2.0 of the case's 2.8 mm hole by its drawing.
+- rear boards (IMU 4, ADC 4): threaded M2 steel sleeves (no supplier) and PA2 x 6 into printed pilots -> ISO 7380-1 M2 x 6 into brass
+  M2 x 3 heat-set inserts set flush from the boards' face (`spine_chassis.BOARD_INSERT`, hole 3.2). The hole runs straight through the 4.0
+  plate: a 2.4 bore behind the insert (r11) left a 0.4 wide, 1.0 thick ledge under each insert, read as 0.94 walls. The tips end
+  0.43-0.67 behind the plate in the chassis' fin windows (exact common of an M2 cylinder to each tip with the chassis: 0.000 mm3).
+- shoulder pitch spacer 4.0 -> 3.5 x 2.1 (`torso_screws.PITCH_SPACER`), at the hardware set's request.
+- BOM check (`checks/modules/bom.py match_sleeves`): a part models an insert as a tube of its hole (4.0, 3.2), not its knurl (4.6, 3.6);
+  an insert line now matches a tube up to 0.7 under its knurl diameter (`INSERT_HOLE_UNDER_KNURL_MM`). The 18 M3 inserts went from
+  unmatched to matched; an exact 4.5 x 3.1 x 4 sleeve still takes its own line, a wrong-length tube stays unmatched.
+
+Left for the electronics (the power boards are custom PCBs in an open design round): the front carrier's power-board stacks
+(3.5 x 2.1 x 7 / x 5 sleeves, M2 x 12 ISO 4762, spacers, washers; outside the set) and the supervisor board's path into the chassis.
+
+Measured (reports `torso-r11` / `-r12`, with `waist-`, `asm-`, `torso-fit-` twins, `core-fem-small-r11`, `chassis-fem-r11`,
+`rear-fem-r12`):
+
+- torso bad events 108 (r10e) -> 107 (r11) -> 106 (r12: the rear carrier's 0.94 insert-floor wall gone with the through holes; nothing new). Edges 1 -> 0 and the chassis' 0.6 neck pad wall gone (Neck's cut, from main).
+  Holes: no boss wall under 2 lines (yaw sleeves 3.5 included; the thinnest, 1.254 round the front low joint). Screws: the 8 yaw case
+  shortfalls as before (vendor tap depth), every board and joint screw fully engaged.
+- walls: the chassis reads 0.92 where each pelvis core post's nut slot leaves the round post (r 4.5): the slot's flat roof runs out on the
+  cylinder as a taper. 24.4 mm2 under 2 lines, the same in r10e (hidden there behind the 0.6 pad). Hip's post (M-mndqec), left.
+- press: the front carrier's upper joints have 12.15 mm free in front of their bosses: pressed with the frame on the bed and a printed
+  12 mm spacer block between frame and boss (the sleeve line's notes); the low pair from the boss front, the plate's back on the bed.
+- FEM: chassis 13.6 MPa p99 at the combined stall (13.7), front carrier 4.46 (4.41), cradle 2.95 (2.94), rear carrier 0.386 (r12, through holes; r11 0.384); 0
+  findings.
+- fit: as r10e; the ADC board against the chassis ran past its 120 s exact budget (123 s; 119.8 in r10e), 4.0 mm apart.
+- BOM: the core's lines are the set's spelling; 19 `line_disagrees` against other sections' older spelling of the same items, which the
+  hardware set's task brings over.

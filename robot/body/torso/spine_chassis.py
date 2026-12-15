@@ -64,8 +64,10 @@ CASE_CLEAR = dict(x=(23.6, 69.4), y=(-10.7, 15.2), z=(275.95, 312.85))   # the c
 RAIL_Z = (271.9, 277.9)      # seat 0.02 under the case's horn face (277.92, measured)    # floor rail: top = the case's horn-face holes (z 278.15), 6.0 thick (a shop sleeve length)
 RAIL_X = (16.5, 44.5)       # inner edge 1.9 clear of the core fin windows (x <= 14.6); outer end 15.5 off the yaw axis (hub r 11.3)
                             # and 1.5 off where the bracket sweep's cylinder (r 20.1) crosses the front face's plane
-RIDGE = dict(x=(23.6, 63.0), y=(-5.16, 9.16), z0=275.75)      # channel for the case's lower ridge (y -4.91 .. 8.91, z 276.25 .. 278)
-DECK_Z = (309.97, 315.47)    # underside 0.02 over the case's top face (309.95, measured)    # deck: underside on the case's top strip (holes z 309.75), 5.5 thick (shop sleeve length)
+RIDGE = dict(x=(23.6, 63.0), y=(-5.06, 9.06), z0=275.75)      # channel for the case's lower ridge (y -4.91 .. 8.91, z 276.25 .. 278), 0.15 a side
+                             # (0.25 left the 3.5 yaw rail sleeves 1.19 to it, under 2 lines)
+DECK_Z = (309.97, 315.97)    # underside 0.02 over the case's top face (309.95, measured)    # deck: underside on the case's top strip (holes z 309.75), 6.0 thick (the set's sleeve
+                             # length; 5.5 is none, hardware-set.json)
 DECK_X = (16.5, 46.0)
 PLATEAU = dict(x=(29.0, 63.0), y=(-7.6, 11.6), z1=312.2)    # clearance over the case's raised top (x 29.3 .., y -7.23 .. 11.23, z <= 311.6)
 SADDLE_Y = (-13.55, 20.0 + DORSAL_BACK)   # the back runs into the cell pockets: the pocket cut trims it on the pocket wall (+DORSAL_BACK:
@@ -107,16 +109,19 @@ PITCH_HOLES = ((-1.25, 360.3), (19.25, 360.3), (-1.25, 384.75), (19.25, 384.75))
 # ---------------------------------------------------------------------------------------------- sleeves (shop sizes, M-stwfam)
 M2_SLEEVE = (3.5, 2.1)       # outer, inner (robot/body/checks/data/shop_sleeves.json, eBay 356750362408)
 M3_SLEEVE = (4.5, 3.1)
-YAW_SLEEVE = (3.0, 2.1)      # the hip yaw case sleeves (shop size, as ape-proportions'): a 3.5 left 1.19 mm to the ridge channel
-                             # and 1.23 to the dorsal pocket (2 lines 1.24)
-THREADED_M2 = dict(od=3.5, minor=1.567, length=3.0)   # internally threaded steel sleeve (owner 2026-11-22, T-bv7bwe); now only the
-                             # IMU board's 4 in the rear carrier (torso_carriers.IMU_BOARD)
-JOINT_INSERT = dict(od=4.0, minor=2.459, length=4.0, tip_d=3.3, tip_len=1.0)   # the stage joints (cradle, front and rear carrier): brass
+YAW_SLEEVE = M2_SLEEVE       # the hip yaw case sleeves: the set's M2 tube (hardware-set.json; the 3.0 x 2.1 is none). A 3.5 left 1.19 mm
+                             # to the ridge channel (RIDGE now 0.15 a side) and 1.23 to the dorsal pocket (2 lines 1.24), torso-r3
+BOARD_INSERT = dict(od=3.2, minor=1.567, length=3.0)   # the rear boards' screws (IMU and ADC, torso_carriers): brass M2 x 3
+                             # heat-set insert (hardware-set.json; knurl 3.6, hole 3.2 from the common makers' tables) from the boards'
+                             # face, set flush; the hole runs on through the plate for the screw's tip (a 2.4 bore behind left a 0.4 wide,
+                             # 1.0 thick ledge under each insert: 0.94 walls, torso-r11). Were threaded steel sleeves with no supplier, and
+                             # PA2 into printed pilots: the set has neither
+JOINT_INSERT = dict(od=4.0, minor=2.459, length=4.0, tip_d=3.3, tip_len=1.3)   # the stage joints (cradle, front and rear carrier): brass
                              # M3 x 4 heat-set insert, hole 4.0 (the neck anchor pad's part, neck_anchor.json), ISO 7380-1 M3 x 8 from the
-                             # carrier side through a 3.5 clamp, so its tip runs 0.5 past the insert (a 4.0 clamp engaged 3.5 of 4.0,
-                             # torso-r10); tip bore 3.3 x 1.0 behind it (1.5 left the cradle joints' walls 1.13 where the valley narrows,
-                             # torso-r10; dia 3.4 put its crown 0.30 under the insert hole's, one layer, read as 4 Z steps, torso-r10b) (owner 2026-12-14: M3 into heat-set inserts, fewer screw and sleeve kinds; the M2 threaded
-                             # sleeves had no supplier)
+                             # carrier side through a 3.0 clamp (the set's 3 mm tube), so it fills the insert and its tip runs 1.0 past
+                             # (a 4.0 clamp engaged 3.5 of 4.0, torso-r10); tip bore 3.3 x 1.3 behind it (1.5 left the cradle joints'
+                             # walls 1.13 where the valley narrows, torso-r10; dia 3.4 put its crown 0.30 under the insert hole's, one
+                             # layer, read as 4 Z steps, torso-r10b) (owner 2026-12-14: M3 into heat-set inserts, fewer screw and sleeve kinds)
 STAGE3_JOINT_X = 20.0       # the front power carrier's 4 joints, x +-20: 2 into the yaw rails' front faces (STAGE3_LOW_Z) and 2 into
 STAGE3_LOW_Z = 274.2        # the 2 low joints' axis: 1.7 under the rail's top (the case seat, which cannot rise); mid-rail (274.9) left
                              # 1.0 walls round the 4.0 insert hole, 0.75 where the front face's edge is rounded (torso-r10)
