@@ -4,8 +4,8 @@ Both bolt to the rebuilt spine chassis (spine_chassis.py) and keep the boards, t
 body has them. Rounded by construction as the chassis: each piece rounded alone, junctions after the fuse, bores last.
 
 - Rear carrier: a 4 mm plate seated on the chassis' flat back (y BACK_Y .. STAGE4_FRONT_Y, the boards' back face). 6 M3 through
-  clearance sleeves (in spot faces: a 3.5 clamp as every stage joint) into the chassis' heat-set inserts (sites common.stage4_rail_sites, outside the boards); the 8 board screws
-  (PA2) end in printed pilots through the plate, their tips in the fin windows of the chassis behind (air).
+  clearance sleeves (in spot faces: a 3.0 clamp as every stage joint) into the chassis' heat-set inserts (sites common.stage4_rail_sites, outside the boards); the 8 board screws
+  (M2 x 6) go into brass M2 x 3 heat-set inserts from the boards' face, their tips through the plate into the fin windows of the chassis behind (air).
 - Front carrier: a framed back plate behind the power supervisor (y -16.2 .. -13.55: the supervisor's rear components reach
   y -16.6, its sleeve stack ends at -13.55 where the rear washers sit), its flat back seated on the chassis' front faces
   (M3 into the chassis' heat-set inserts at x +-20; the back is its bed); a front frame behind the precharge board (y -31.7 .. -28.7, its stack
@@ -39,8 +39,9 @@ FLANGE_R, FLANGE_T = 5.3, 1.3   # 1.3: >= 2 lines (1.0 read as a 1.0 mm wall)
 BOARD_GAP = 0.02             # the press flanges' faces off the boards' backs (on them, the meshes' chords overlapped 1.2 mm3)
 END_R = 0.4                  # a boss's free rim (1.7 proud: end 0.4 + junction 1.0 fit)
 # ---------------------------------------------------------------------------------------------- rear carrier (stage 4)
-JOINT_CLAMP = 3.5            # the stage joints' clamped length (cradle lugs, front bosses, rear spot faces): the shop sleeve 4.5 x 3.1 x 3.5,
-                             # and M3 x 8 then fills the chassis' 4.0 insert (a 4.0 clamp engaged 3.5, torso-r10)
+JOINT_CLAMP = 3.0            # the stage joints' clamped length (cradle lugs, front bosses, rear spot faces): the set's tube 4.5 x 3.1 x 3
+                             # (hardware-set.json; 3.5 is none), and M3 x 8 then fills the chassis' 4.0 insert, its tip 1.0 into the tip bore
+                             # (a 4.0 clamp engaged 3.5, torso-r10)
 REAR_Y = (SC.BACK_Y, SC.BACK_Y + 4.0)   # seat on the chassis back .. the boards' back face (common.STAGE4_FRONT_Y + SC.DORSAL_BACK)
 REAR_OUTLINE = dict(x=(-41.2, 18.8), z=(293.0, 350.0), r=4.0)   # 7.6 round the outer joint sleeves: their spot faces (r 5.3) 2.3 off the
                                                                  # sides (6.0 left a 0.83 wall under the side's rounding, torso-r10b);
@@ -49,10 +50,9 @@ SPOT_R = 5.3                 # the rear joints' spot faces: the anvil's 10 + 0.3
 SPOT_RIM_R = 0.25            # their rim rounded, and their floor corner SPOT_FLOOR_R, in the 0.5 wall (the slot's straight floor edges lie
                              # outside the anvil's land and read free sharp: 2 x 10 mm at 90 deg, torso-r10c)
 SPOT_FLOOR_R = 0.2           # from r 5.1 out: the anvil (r 5.0) bears on the flat floor
-PA2_PILOT = 1.6              # PA2 thread-forming pilot (common.PA2_PILOT_DIA)
-IMU_BOARD = "body_IMU_4517"   # its 4 screws: M2 x 6 into threaded steel sleeves (spine_chassis.THREADED_M2, 3.0 long) from the board face:
-                             # a PA2 x 6 through its 1.57 mm board had 3.93 thread for the 4.0 of plastic (2 x d), and a longer screw
-                             # meets the cell's fin 0.35 mm behind the tip (the ADC's thinner board leaves its PA2 x 6 a full 4.0)
+IMU_BOARD = "body_IMU_4517"   # the boards' 8 screws: M2 x 6 into brass M2 x 3 heat-set inserts (spine_chassis.BOARD_INSERT) from the
+                             # board face: the IMU's 1.57 mm board + 3.0 leaves the tip 0.43 past the plate, the ADC's 1.33 0.67; a longer
+                             # screw meets the cell's fin 0.35 mm behind the IMU's tip
 # ---------------------------------------------------------------------------------------------- front carrier (stage 3)
 PLATE_Y = (-16.2, SC.STAGE3_SEAT_Y)
 PLATE_OUTLINE = dict(x=(-25.5, 62.0), z=(268.0, 368.0), r=4.0)   # top 0.5 under the cheek nose
@@ -130,7 +130,7 @@ def _round_ends(solid, r, what, only_y_below=None):
 
 
 def rear_carrier(stage4_sites):
-    """The rear IMU / ADC carrier: (solid, sites, IMU threaded sleeve sites)."""
+    """The rear IMU / ADC carrier: (solid, sites, board insert sites)."""
     import common
     K = SC._K()
     o = REAR_OUTLINE
@@ -139,10 +139,10 @@ def rear_carrier(stage4_sites):
     sites = [SC.sleeve_site((x, REAR_Y[0] + JOINT_CLAMP, z), (x, REAR_Y[0], z), *M3, "clearance", job=f"stage4 joint {i}", joint=f"stage4_{i}",
                             screw_axis=(0, -1, 0)) for i, (x, z) in enumerate(stage4_sites)]
     boards = common.stage4_board_sites()
-    pilots = [b for b in boards if b["board"] != IMU_BOARD]
-    t = SC.THREADED_M2
-    imu = [SC.sleeve_site((b["x"], REAR_Y[1], b["z"]), (b["x"], REAR_Y[1] - t["length"], b["z"]), t["od"], t["minor"], "threaded",
-                          job=f"imu board {i}", thread="M2", screw_axis=(0, -1, 0)) for i, b in enumerate(q for q in boards if q["board"] == IMU_BOARD)]
+    t = SC.BOARD_INSERT
+    imu = [SC.sleeve_site((b["x"], REAR_Y[1], b["z"]), (b["x"], REAR_Y[1] - t["length"], b["z"]), t["od"], t["minor"], "insert",
+                          job=f"{'imu' if b['board'] == IMU_BOARD else 'adc'} board {i}", board=b["board"], thread="M2", screw_axis=(0, -1, 0))
+           for i, b in enumerate(boards)]
     cuts = [SC._cyl((q["p_in"][0], REAR_Y[1] + 0.5, q["p_in"][2]), (q["p_in"][0], REAR_Y[0] - 0.5, q["p_in"][2]), q["od"] / 2) for q in sites]
     # spot faces under the joint heads, 4.0 - JOINT_CLAMP deep on the board face (up): the press anvil (dia 10) reaches the sleeve; the
     # middle pair (10 apart, the circles 0.6 over each other) as one slot: two circles left a 78 deg cusp on the rim (torso-r10b)
@@ -152,17 +152,15 @@ def rear_carrier(stage4_sites):
     y_spot = REAR_Y[0] + JOINT_CLAMP
     cuts += [_cyl_y(x, z, y_spot, REAR_Y[1] + 0.5, SPOT_R) for x, z in spots]
     cuts += [SC._box(x - SPOT_R, x + SPOT_R, y_spot, REAR_Y[1] + 0.5, z0, z1) for x, z0, z1 in slots]
-    cuts += [_cyl_y(p["x"], p["z"], REAR_Y[0] - 0.5, REAR_Y[1] + 0.5, PA2_PILOT / 2) for p in pilots]
-    # the threaded sleeve's bore through the plate (flush with the board face; the screw's tip runs on in it): a blind bore left a 1.0 mm
-    # floor ring round the tip bore (walls under 2 lines, 25.8 mm2, torso-r7), which held nothing (the screw pulls the sleeve to the board)
+    # the inserts' holes from the board face (flush), straight through the plate for the screw's tip
     cuts += [_cyl_y(q["p_in"][0], q["p_in"][2], REAR_Y[0] - 0.5, REAR_Y[1] + 0.5, t["od"] / 2) for q in imu]
     solid = K.unify(K.largest(K.boolean("cut", plate, cuts)))
     solid = _round_spot_rims(solid, spots, slots, REAR_Y[1], y_spot, "rear carrier")
     # the joint bores' mouths on the seat face, the bed since it prints up +y (elephant foot on the sleeves' bores: 6 x 14.1 mm, torso-r10c)
     solid = _round_mouths(solid, spots, REAR_Y[0], M3[0] / 2, "rear carrier joints")
-    solid = _round_mouths(solid, [(q["p_in"][0], q["p_in"][2]) for q in imu], REAR_Y[1], t["od"] / 2, "rear carrier IMU")
-    # the through bores' far mouths (on the seat face, over the chassis): 4 free sharp edges in torso-r8
-    solid = _round_mouths(solid, [(q["p_in"][0], q["p_in"][2]) for q in imu], REAR_Y[0], t["od"] / 2, "rear carrier IMU bores")
+    solid = _round_mouths(solid, [(q["p_in"][0], q["p_in"][2]) for q in imu], REAR_Y[1], t["od"] / 2, "rear carrier board inserts")
+    # the holes' far mouths (on the seat face, the bed): 4 free sharp edges in torso-r8
+    solid = _round_mouths(solid, [(q["p_in"][0], q["p_in"][2]) for q in imu], REAR_Y[0], t["od"] / 2, "rear carrier board holes")
     return solid, sites, imu
 
 

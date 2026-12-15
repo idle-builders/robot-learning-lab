@@ -86,16 +86,16 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.1x3.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 3.5
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
   notes: 'The cradle''s 4 rear lugs on the spine chassis'' back face, M3 x 8 into the chassis'' brass heat-set inserts (owner 2026-12-14; T-j4yf5h: the cradle was rebuilt

@@ -50,24 +50,34 @@ def sleeve_sizes(p, q=0.05):
 # declarations (contains: spec outer_dia_mm / inner_dia_mm / length_mm), never from a fixed diameter (the old 5 mm outer limit
 # left the head carrier's 6.1-6.7 mm steel rings and the thigh's 1.25-1.6 mm sleeves uncounted, 2026-11-24).
 MATCH_TOL_MM = 0.1
+# The torso's heat-set insert proxies use the printed hole OD and the thread minor diameter.
+# The hardware set specifies the knurl OD. Match each modeled size explicitly.
+INSERT_PROXY_DIAMETERS_MM = {("M2", 3.6): (3.2, 1.567), ("M3", 4.6): (4.0, 2.459)}
 
 
 def match_sleeves(sizes, declared):
     """Solids of a sleeve STEP against its declared contents. sizes: [(outer, inner, length)] per solid; declared:
     [(line, quantity, spec)]. Each solid goes to the declared line whose spec it measures within MATCH_TOL_MM on every declared
-    dimension (an insert without inner_dia_mm matches on outer and length), the closest line with quantity left first.
+    dimension, the closest line with quantity left first. The known insert proxy dimensions also count, after nominal matches.
     Returns ({line: solids matched}, [(outer, inner, length) of solids matching no declaration])."""
     left = {ln: q for ln, q, _ in declared}
     got, other = {ln: 0 for ln, _, _ in declared}, []
     for x in sizes:
         cands = []
         for ln, _, sp in declared:
+            sp = sp or {}
             dif = [abs(a - float(sp[k])) for a, k in zip(x, ("outer_dia_mm", "inner_dia_mm", "length_mm"))
-                   if a is not None and (sp or {}).get(k) is not None]
+                   if a is not None and sp.get(k) is not None]
             if dif and max(dif) <= MATCH_TOL_MM + 1e-9:
-                cands.append((left[ln] <= 0, max(dif), ln))
+                cands.append((left[ln] <= 0, False, max(dif), ln))
+            elif sp.get("kind") == "insert" and all(a is not None for a in x):
+                proxy = INSERT_PROXY_DIAMETERS_MM.get((sp.get("thread"), float(sp.get("outer_dia_mm") or 0)))
+                if proxy and sp.get("length_mm") is not None:
+                    err = max(abs(a - b) for a, b in zip(x, (*proxy, float(sp["length_mm"]))))
+                    if err <= MATCH_TOL_MM + 1e-9:
+                        cands.append((left[ln] <= 0, True, err, ln))
         if cands:
-            ln = min(cands)[2]
+            ln = min(cands)[-1]
             got[ln] += 1; left[ln] -= 1
         else:
             other.append(x)
