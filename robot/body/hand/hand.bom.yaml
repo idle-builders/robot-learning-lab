@@ -721,7 +721,7 @@ parts:
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
     quantity: 4
     make_buy: buy
-    spec: {kind: sleeve, outer_dia_mm: 4.5, inner_dia_mm: 3.1, length_mm: 4}
+    spec: {kind: sleeve, outer_dia_mm: 4.5, inner_dia_mm: 3.1, length_mm: 4, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'}
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: '4 wrist sleeves through the deck, flush with its top; the M3x10 wrist screw heads seat on their lower ends in 1.5 mm counterbores (stage4_y.PALM_HOLES). Pressed from the deck''s top face before stage 4 goes on.'
@@ -729,7 +729,7 @@ parts:
     name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
     quantity: 3
     make_buy: buy
-    spec: {kind: sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 4}
+    spec: {kind: sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 4, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'}
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: The three line sleeves in the wrist deck (thumb, front finger, back finger), pressed from the underside up against the shoulder of the 2.6 line bore above (flush with the underside); each line bends on its lower rim from the palm cavity up into stage 4.
@@ -737,7 +737,7 @@ parts:
     name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 2
     make_buy: buy
-    spec: {kind: sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 2}
+    spec: {kind: sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 2, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'}
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: The two M2 nut pads' sleeves, from the pad face to the nut, pressed from the pad face before the nut goes in.
@@ -753,7 +753,7 @@ parts:
     name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
     quantity: 3
     make_buy: buy
-    spec: {kind: sleeve, outer_dia_mm: 4.5, inner_dia_mm: 3.1, length_mm: 2}
+    spec: {kind: sleeve, outer_dia_mm: 4.5, inner_dia_mm: 3.1, length_mm: 2, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'}
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'The three line exits, flush with the paw''s top (pressed from the cavity): the thumb''s through its slot roof, the fingers'' 0.32 short of theirs in the open 4.5 bore; each line bends over the steel rim, not printed plastic (hand.py line exits, report.json line exits).'
@@ -761,7 +761,7 @@ parts:
     name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 2
     make_buy: buy
-    spec: {kind: sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 2}
+    spec: {kind: sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 2, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'}
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: The two paw M2 screws' sleeves, under their heads in the paw skin bosses.
@@ -871,7 +871,7 @@ parts:
   name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
   make_buy: buy
   quantity: 2
-  spec: {kind: sleeve, outer_dia_mm: 4.5, inner_dia_mm: 3.1, length_mm: 3}
+  spec: {kind: sleeve, outer_dia_mm: 4.5, inner_dia_mm: 3.1, length_mm: 3, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'}
   supplier: eBay.de (listing 358802411763)
   part_number: unknown
   notes: Seats between the horn face and the M3 centre screw head, whose head sits 0.35 under the spool's lip face in its counterbore.

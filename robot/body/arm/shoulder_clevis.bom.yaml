@@ -403,6 +403,7 @@ parts:
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); the roll idler arm, under an ISO 7092 washer
     part_number: unknown
@@ -415,6 +416,7 @@ parts:
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 4
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); the roll horn arm, under an ISO 7092 washer
     part_number: unknown
@@ -427,6 +429,7 @@ parts:
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); the pitch hub, under the DIN 433 washer
     part_number: unknown
@@ -750,6 +753,7 @@ parts:
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); the roll idler arm, under an ISO 7092 washer
     part_number: unknown
@@ -762,6 +766,7 @@ parts:
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 4
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); the roll horn arm, under an ISO 7092 washer
     part_number: unknown
@@ -774,6 +779,7 @@ parts:
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); the pitch hub, under the DIN 433 washer
     part_number: unknown
@@ -957,6 +963,7 @@ parts:
     outer_dia_mm: 3.5
     inner_dia_mm: 2.1
     length_mm: 2
+    standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
   supplier: eBay.de (listing 356750362408)
   part_number: unknown
   notes: 'The hardware set''s M2 tube as the spacer (robot/body/standard-hardware/hardware-set.json; was the shop 3.0 x 2.1 x 1.5,
@@ -979,6 +986,7 @@ parts:
     outer_dia_mm: 3.5
     inner_dia_mm: 2.1
     length_mm: 2
+    standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
   supplier: eBay.de (listing 356750362408)
   part_number: unknown
   notes: 'The hardware set''s M2 tube as the spacer (robot/body/standard-hardware/hardware-set.json; was the shop 3.0 x 2.1 x 2.0,

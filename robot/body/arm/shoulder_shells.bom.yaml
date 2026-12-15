@@ -327,6 +327,7 @@ parts:
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
       length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); yaw clamp, on the 1.0 yaw case spacer
     part_number: unknown
@@ -339,6 +340,7 @@ parts:
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
       length_mm: 6
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); +y roll case, 0.8 inside the arm's inner face
     part_number: unknown
@@ -351,6 +353,7 @@ parts:
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
       length_mm: 4
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); -y roll case
     part_number: unknown
@@ -363,6 +366,7 @@ parts:
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); upper-arm cover mounts (front and rear), pad face to the nut seat
     part_number: unknown
@@ -639,6 +643,7 @@ parts:
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
       length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); yaw clamp, on the 1.0 yaw case spacer
     part_number: unknown
@@ -651,6 +656,7 @@ parts:
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
       length_mm: 6
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); +y roll case, 0.8 inside the arm's inner face
     part_number: unknown
@@ -663,6 +669,7 @@ parts:
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
       length_mm: 4
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
     notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); -y roll case
     part_number: unknown
@@ -675,6 +682,7 @@ parts:
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
       length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); upper-arm cover mounts (front and rear), pad face to the nut seat
     part_number: unknown

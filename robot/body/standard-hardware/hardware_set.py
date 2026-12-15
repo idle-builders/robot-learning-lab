@@ -21,7 +21,8 @@ def load(path=SET_FILE):
 
 
 def items(hs=None):
-    """Every item of the set: dict(id, name, kind, key) where key is what a line's spec must carry."""
+    """Every item of the set: dict(id, name, kind, key, extra) where key is what a line's spec must carry to be the item and
+    extra the further spec fields of its canonical line (the standard that names a sleeve's or insert's material for the FEM)."""
     hs = hs or load()
     out = []
     s = hs["screws"]
@@ -34,7 +35,7 @@ def items(hs=None):
         for L in tb["lengths_mm"]:
             od, id_ = d["outer_dia_mm"], d["inner_dia_mm"]
             out.append(dict(id=f"sleeve:{od:g}x{id_:g}x{L:g}", name=f"304 steel sleeve {od:g} x {id_:g} x {L:g} mm ({t})", kind="sleeve",
-                            kinds=tb["kinds"], key=dict(outer_dia_mm=od, inner_dia_mm=id_, length_mm=L),
+                            kinds=tb["kinds"], key=dict(outer_dia_mm=od, inner_dia_mm=id_, length_mm=L), extra=dict(standard=tb["standard"]),
                             **{k: d[k] for k in ("supplier",) if d.get(k)}))
     n = hs["nuts"]
     for t, d in n["sizes"].items():
@@ -54,7 +55,7 @@ def items(hs=None):
     ins = hs["inserts"]
     for t, d in ins["sizes"].items():
         out.append(dict(id=f"insert:{t}x{d['length_mm']:g}-brass-heat-set", name=f"Brass knurled heat-set insert {t} x {d['length_mm']:g} mm",
-                        kind="insert", key=dict(thread=t, length_mm=d["length_mm"], outer_dia_mm=d["outer_dia_mm"])))
+                        kind="insert", key=dict(thread=t, length_mm=d["length_mm"], outer_dia_mm=d["outer_dia_mm"]), extra=dict(standard=ins["standard"])))
     return out
 
 
@@ -77,7 +78,7 @@ def bom_line(item_id: str, its=None) -> dict:
     """The canonical BOM line fields (line, name, spec, and supplier where the set names a shop) of a set item, for a
     definition's hardware entry."""
     it = next(x for x in (its or items()) if x["id"] == item_id)
-    out = dict(line=it["id"], name=it["name"], spec=dict(kind=it["kind"], **it["key"]))
+    out = dict(line=it["id"], name=it["name"], spec=dict(kind=it["kind"], **it["key"], **it.get("extra", {})))
     out.update({k: it[k] for k in ("supplier",) if it.get(k)})
     return out
 
