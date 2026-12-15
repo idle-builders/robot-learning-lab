@@ -106,12 +106,13 @@ COVER = [("front_178", 145.76, -18.15, 2.0, 4.5, -22.15), ("front_187", 154.76, 
 # (178: the 1.5 sleeve, the flange between seat face and nut pocket 1.5 >= 2 lines; with the 1.0 sleeve it was 1.0)
 # the cover's own bosses (measured on R_fore_*_hard_cover): two 9 x 9 blocks per side, x 133.5..142.5, the 178 face
 # z 141.26..150.26, the 187 face z 150.26..159.26; between them the cover steps (an up face at z 150.26 from the 178 face out
-# to the 187 face). The pad copies the step 1.15 mm higher (PAD_STEP_Z) so only its seat faces come near the cover (at + 1.5
-# the 187 sleeve bore left 0.9 mm under the step); its seats reach 1.5 past the cover blocks in x and above (PAD_X,
-# PAD_TOP_Z), the 178 seat runs down to the bed.
+# to the 187 face). The pad copies the step 0.5 mm higher (PAD_STEP_Z); its seats reach 1.5 past the cover blocks in x and
+# above (PAD_X, PAD_TOP_Z), the 178 seat runs down to the bed. Hardware set (T-nbjes7): at + 1.15 the back 187 nut pocket's
+# lower hex corner (z 151.41, the nut 1.0 nearer the case on its 2 mm tube) lay on the step over y 11.65 .. 13.65, a 0.06 mm
+# skin (6 mm2 under one line); at + 0.5 it stands 0.65 over the step, the 187 sleeve bores 1.75
 COVER_STEP_Z = 150.26
 PAD_GAP = 1.5
-PAD_STEP_Z = COVER_STEP_Z + 1.15
+PAD_STEP_Z = COVER_STEP_Z + 0.5
 PAD_TOP_Z = 159.26 + PAD_GAP
 PAD_X = (133.5 - PAD_GAP, 142.5 + PAD_GAP)
 PAD_TOP_R, PAD_LEDGE_R = 1.0, 0.4      # 2D: seat top corner, ledge outer corner
@@ -132,7 +133,10 @@ BACK_CHAMFER_D = 2.9                    # face): a plane through the (y, z) trac
                                         # cover's medial wall rounds outward there (x 111.5 at y 7 / z 204, 112.4 at y 10): the
                                         # flat 4.98 face left 0.95 mm, the rim bevel alone 1.2. The hub and the horn screw heads
                                         # (back head to y 6.85 at z 219.8, 7 mm off the trace) stay flat.
-STEP_R = 0.4                            # the pad step's concave corner (y 178 seat, z PAD_STEP_Z)
+STEP_R = 0.3                            # the pad step's concave corner (y 178 seat, z PAD_STEP_Z): with the step 0.5 over the cover's
+                                        # its fillet must stay above z 150.36, the forearm cover's 178 boss reach (arm_shell.py
+                                        # fore_mounts: r 4.6 round the 178 axis), or the cover tubes come out short of the pad's
+                                        # (0.4 grazes it; the 1.2 the pads' pass used to run into it left 0.31 at the front)
 SLOT_CORNER_R = 0.5                     # wrist nut slots: plan corners (2D)
 SLOT_FLOOR_R = 0.14                     # wrist nut slots: concave floor rim (nut side gap NUT_GAP 0.15)
 # ---- the hand servo's ends (DL: the ST3215 placement): stage 4's frames on its top end, the wrist block's legs on its bottom end
@@ -152,10 +156,10 @@ WB_NARROW = ((122.0, 144.5), (-16.0, 9.4), 3.0)    # the block's foot (in the pa
 WB_WIDE = None                          # set below from the legs: (x, y, corner r)
 WB_FLARE_Z = (140.6, 149.5)             # foot -> wide outline (45 deg at the lateral side)
 CASE_GAP = 0.5
-BULGE_GAP = 0.15                        # the medial legs' cut round the case's -y bulge in y and z (y half 9.3 + 0.1 in DL.BULGE_MED; x
-                                        # keeps CASE_GAP: at 0.15 its face fell on the head pockets' floor, x 116.95): 0.5 before
-                                        # the hardware set; with the 3.5 mm tubes of the legs' lower holes the 0.5 left a 0.05 mm wall
-                                        # over the tube (0.31 with the 3.0 shop sleeves), 0.15 leaves 0.28
+# The medial legs need no cut round the case's -y bulge: on the case CAD (R_hand_ST3215_case) the bulge starts at z 157.2 at
+# the hole strips (157.5 at its face; |y - y0| 9.0 .. 9.2), a mm above DL.BULGE_MED's box (servo x 5.2, z 156.19), and the legs'
+# arcs (PAD_R round the lower holes, top z 157.14) keep 0.35 mm from it. The box cut (0.5, then 0.15 round DL.BULGE_MED) left a
+# 0.25-0.3 mm wall over the 3.5 mm tubes and, with the 1.0 head pockets, 4 micro-edges per block (hardware set, T-nbjes7)
 WB_TOP = DL.CASE_BOTTOM_Z - 0.55        # the block's top under the case's bottom end
 LEG_Y = (7.6, 13.0)                     # legs either side of the axis (|y - y0|), clear of the +y bulge (6.6); each leg is the hull of
                                         # this and its pad round the hole (PAD_R): the union left a 0.35 mm sliver gmsh could not mesh
@@ -418,6 +422,11 @@ def build_wrist_block(report=None):
     for yl, yu in pad_y:
         lo, hi = sorted((yu + np.sign(yu) * 2.0, DL.CASE_Y[0] - CASE_GAP if yu < 0 else DL.CASE_Y[1] + CASE_GAP))
         body = KC.unify(largest(_bool("cut", body, [KC.box(PAD_X[0] - 2.0, PAD_X[1] + 2.0, lo, hi, PAD_TOP_Z, PAD_TOP_Z + 30.0)])))
+    # the step's concave corner rounded STEP_R now: left to the end, the pads' ROOT_R pass ran its fillet on along the pad ends
+    # into it (1.2 at the front, 0.6 at the back)
+    at_step0 = lambda m: (PAD_X[0] - 0.5 < m[0] < PAD_X[1] + 0.5 and PAD_STEP_Z - 0.7 < m[2] < PAD_STEP_Z + 0.05  # noqa: E731
+                          and any(-0.05 < np.sign(yl) * (m[1] - yl) < 0.7 for yl in steps))
+    body, left1 = _round_each(body, None, STEP_R, where=at_step0, what="wrist block pad step corner")
     # the case's bottom end: everything over the block's top inside the case's outline (+ CASE_GAP) goes, then the legs
     y0 = DL.SERVO_Y0
     void = KC.box(DL.BULGE_MED[0] - CASE_GAP, DL.BULGE_LAT[0] + CASE_GAP, DL.CASE_Y[0] - CASE_GAP, DL.CASE_Y[1] + CASE_GAP, WB_TOP, 240.0)
@@ -429,11 +438,14 @@ def build_wrist_block(report=None):
             a, b = sorted((y0 + s * LEG_Y[0], y0 + s * LEG_Y[1]))
             legs.append(_xhull(x0, x1, a, b, WB_TOP - 2.0, y0 + s * DL.HOLE_DY, hz, PAD_R))
     body = KC.unify(largest(_bool("fuse", body, legs)))
-    bulge = KC.box(DL.BULGE_MED[0] - CASE_GAP, DL.FACE_MED + 0.3, y0 - DL.BULGE_MED[1] - BULGE_GAP, y0 + DL.BULGE_MED[1] + BULGE_GAP,
-                   float(DL.to_body((5.2, 0, 0))[2]) - BULGE_GAP, 240.0)
-    body = KC.unify(largest(_bool("cut", body, [bulge])))
     print("[stage4_y] wrist legs fused", flush=True)
     near_new = lambda m: m[2] > WB_FLARE_Z[0] - 0.5 and not (PAD_X[0] - 3.0 < m[0] < PAD_X[1] + 3.0 and abs(m[1] - y0) > 11.0)  # noqa: E731
+    # the roots first, then the top's lateral edge (the lateral legs' outer faces are flush with the block's side), then the rest:
+    # in one pass OCC left that edge sharp once the legs' edges were round, and gmsh could not mesh the 0.08 mm2 patch where a leg's
+    # edge fillet ran into it (it rounded by chance while the medial legs had the bulge cut)
+    body, left2 = _round_each(body, None, ROOT_R, where=near_new, what="wrist block roots")
+    top_lat = lambda m: abs(m[2] - WB_TOP) < 0.05 and abs(m[0] - fx["lat"][1][1]) < 0.05  # noqa: E731
+    body, left2b = _round_each(body, EDGE_R, None, where=top_lat, what="wrist block top, lateral edge")
     body, left3 = _round_each(body, EDGE_R, ROOT_R, where=near_new, what="wrist block legs and top")
     near_pad = lambda m: (PAD_X[0] - 3.0 < m[0] < PAD_X[1] + 3.0 and PALM_Z + 0.05 < m[2] < PAD_TOP_Z + 12.0  # noqa: E731
                           and abs(m[1]) > 8.0 and not any(abs(m[1] - yl) < 0.1 and abs(m[2] - PAD_STEP_Z) < 0.1 for yl in steps)
@@ -516,7 +528,8 @@ def build_wrist_block(report=None):
     part, left10 = _round_each(part, None, SLOT_FLOOR_R, what="wrist block slot floors",
                                where=lambda m: in_slot(m) and abs(m[2] - wn[0]["z0"]) < 0.05)
     still = {tuple(np.round(KC.edge_mid(e), 2)) for e, _ in SC._sharp(part)}
-    left = sorted({tuple(q) for q in left3 + left4 + left5 + left8 + left9 + left10 if tuple(np.round(q, 2)) in still})
+    left = sorted({tuple(q) for q in left1 + left2 + left2b + left3 + left4 + left5 + left8 + left9 + left10
+                   if tuple(np.round(q, 2)) in still})
     rep.update(wrist_block=dict(edges_left_sharp=[list(q) for q in left], volume_mm3=round(part.volume, 1), top_z=round(WB_TOP, 3)),
                nuts=nuts, wrist_nuts=wn)
     rep["sleeves"] = rep.get("sleeves", []) + slist

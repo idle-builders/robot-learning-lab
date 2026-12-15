@@ -22,9 +22,9 @@ study:
     forearm between stage 4 and the wrist block on its 8 M2 holes (plastic case; screw reach from the SO-101 arm). Not printed, not loaded, robot model
     not updated.'
   measurements: 'FEM (PAHT-CF, lowest p99 strength ratio): stage 4 1.39 at the 1.5 g recovery load with the fingers and thumb
-    in the load (layer normal x; 1.60 with the palm-only load, the STS3032 layout 1.59 on that), the wrist block 10.6, whiffletree bar 2 1.42 and bar 1 4.67 at 111 N on the main line (the ST3215 torque limit 0.56
+    in the load (layer normal x; 1.60 with the palm-only load, the STS3032 layout 1.59 on that), the wrist block 10.65, whiffletree bar 2 1.42 and bar 1 4.67 at 111 N on the main line (the ST3215 torque limit 0.56
     N m; rated 0.98, stall 2.94), the spool 8.29 (with its steel sleeve), the wrist piece 64.8 and the paw 44.6; phalanges 9.05 and up (fingertip jam 20 N). Printed per hand 34.8 g;
-    stage 4 10.33 g and the wrist block 7.56 g (hardware set, T-nbjes7: were 1.42 / 10.4 and 10.65 / 7.5 g; the STS3032 layout''s stage 4 18.45 g). Line taken up open to fist: 13.0 mm per finger,
+    stage 4 10.33 g and the wrist block 7.62 g (hardware set, T-nbjes7: were 1.42 / 10.4 and 10.65 / 7.5 g; the STS3032 layout''s stage 4 18.45 g). Line taken up open to fist: 13.0 mm per finger,
     13.3 mm for the thumb; the spool turns 150.5 deg; the bars lift 13.1 mm and their top at fist stays 2.3 mm under pin B.'
   limitations: 'The ST3215''s case tap depth is published nowhere (the vendor CAD draws 1.4 / 2.8 mm). The case screws are M2x6 with
     head pockets on six holes per hand. The tips reach 3.75 mm into the case at every hole (the set''s 2 mm tubes; 3.25 mm at the six
