@@ -248,6 +248,9 @@ parts:
   name: Finger, proximal phalanx
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: R_palm_paw
+    how: "other: pinned hinge, turns on the knuckle pin R_hand_pin_finger_front_mcp (ISO 2338 3 x 16) pressed into the paw's fins"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -277,6 +280,9 @@ parts:
   name: Finger, proximal phalanx
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: R_palm_paw
+    how: "other: pinned hinge, turns on the knuckle pin R_hand_pin_finger_back_mcp (ISO 2338 3 x 16) pressed into the paw's fins"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -306,6 +312,9 @@ parts:
   name: Finger, proximal phalanx
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: L_palm_paw
+    how: "other: pinned hinge, turns on the knuckle pin L_hand_pin_finger_front_mcp (ISO 2338 3 x 16) pressed into the paw's fins"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -335,6 +344,9 @@ parts:
   name: Finger, proximal phalanx
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: L_palm_paw
+    how: "other: pinned hinge, turns on the knuckle pin L_hand_pin_finger_back_mcp (ISO 2338 3 x 16) pressed into the paw's fins"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -364,6 +376,9 @@ parts:
   name: Finger, distal phalanx
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: R_finger_front_proximal
+    how: "other: pinned hinge, turns on the middle pin R_hand_pin_finger_front_pip (ISO 2338 2 x 10) pressed into the proximal's fork cheeks"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -389,6 +404,9 @@ parts:
   name: Finger, distal phalanx
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: R_finger_back_proximal
+    how: "other: pinned hinge, turns on the middle pin R_hand_pin_finger_back_pip (ISO 2338 2 x 10) pressed into the proximal's fork cheeks"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -414,6 +432,9 @@ parts:
   name: Thumb, proximal phalanx
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: R_palm_paw
+    how: "other: pinned hinge, turns on the knuckle pin R_hand_pin_thumb_mcp (ISO 2338 2 x 14) pressed into the paw's inner fins"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -438,6 +459,9 @@ parts:
   name: Thumb, distal phalanx
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: R_thumb_proximal
+    how: "other: pinned hinge, turns on the tip pin R_hand_pin_thumb_pip (ISO 2338 2 x 8) pressed into the proximal"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -462,6 +486,9 @@ parts:
   name: Hand whiffletree bar 2 (thumb + bar 1, main line at its centre)
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: R_hand_spool
+    how: "other: hangs on the main line (R_hand_line, Dyneema) knotted under its centre, round pins A and B in stage 4's beam and wound on the spool"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -489,6 +516,9 @@ parts:
   name: Hand whiffletree bar 1 (the two finger lines)
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: R_hand_bar2
+    how: "other: hangs on the bar pin R_hand_bar_pin (ISO 2338 1.5 x 5) through both bars"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -540,6 +570,9 @@ parts:
   name: Finger, distal phalanx
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: L_finger_front_proximal
+    how: "other: pinned hinge, turns on the middle pin L_hand_pin_finger_front_pip (ISO 2338 2 x 10) pressed into the proximal's fork cheeks"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -565,6 +598,9 @@ parts:
   name: Finger, distal phalanx
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: L_finger_back_proximal
+    how: "other: pinned hinge, turns on the middle pin L_hand_pin_finger_back_pip (ISO 2338 2 x 10) pressed into the proximal's fork cheeks"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -590,6 +626,9 @@ parts:
   name: Thumb, proximal phalanx
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: L_palm_paw
+    how: "other: pinned hinge, turns on the knuckle pin L_hand_pin_thumb_mcp (ISO 2338 2 x 14) pressed into the paw's inner fins"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -614,6 +653,9 @@ parts:
   name: Thumb, distal phalanx
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: L_thumb_proximal
+    how: "other: pinned hinge, turns on the tip pin L_hand_pin_thumb_pip (ISO 2338 2 x 8) pressed into the proximal"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -638,6 +680,9 @@ parts:
   name: Hand whiffletree bar 2 (thumb + bar 1, main line at its centre)
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: L_hand_spool
+    how: "other: hangs on the main line (L_hand_line, Dyneema) knotted under its centre, round pins A and B in stage 4's beam and wound on the spool"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -665,6 +710,9 @@ parts:
   name: Hand whiffletree bar 1 (the two finger lines)
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: L_hand_bar2
+    how: "other: hangs on the bar pin L_hand_bar_pin (ISO 2338 1.5 x 5) through both bars"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
