@@ -1383,10 +1383,8 @@ assembly:
     - right_leg:ankle-idler-M3x6
     status: seeded
     notes: 'designer 2026-12-15 (T-2hd9j3): 23 deg up from -y (0, -0.921, 0.391), was 30 deg: at 30 deg the cap-screw steel sleeve (its 0.5 mm tip sits in the shin frame''s round cap recess at x 80) ran into the recess''s lower lip 6.38 mm before the seat (0.114 mm3 exact, R_shin_combined). Search in the y-z plane (-20..60 deg, 2.5 deg, then 19..26 deg x +/-3 deg in x, 0.25 / 0.5 deg): only x = 0 clears (the 4 side-screw sleeves lie flush on the frame sides, any x tilt overlaps them), and only 21.75..24.5 deg clears both the frame recess (sleeve touches from 25 deg) and the thigh shell back (cover touches below 21.75 deg, 22.9 mm3 at -y). designer 2026-12-14 (T-2hd9j3): on after the ankle-pitch output, coupler and its horn / idler screws (ankle-idler-M3x6), whose driver paths it blocked (14.9 mm3 each, R_ankle_pitch_horn_M3x6_0 / _idler_M3x6_0, assembly check). designer 2026-12-07 (T-zqs8fr): with the round knee cap the cover goes on from behind and below, up-and-forward at 30 deg (0, -0.866, 0.5); straight along -y its cap ran 1.06 mm into the thigh shell''s round knee cut (22 mm3), the 30 deg path clears it (direction search over 218 directions)'
-    derived: 'shin back cover (thigh_shell.py shin-cover, 2026-11-20 hip fix): a wrap-around cover behind the shin goes on from behind along -y,
-      its side wings sliding along the shin frame''s sides; then the 4 PA2x8 through the wings along x (the seeded +x, the mean screw direction,
-      pushed the whole cover sideways through the shin); moved after s031 (its part R_shin_back_hard_cover blocked that screw''s driver path,
-      9.508 mm3)'
+    derived: 'With the ankle horn and idler screws installed, slide the back cover and its sleeves in from behind and below, 23 degrees up
+      from -y, with the wings along the sides of the shin frame. Fasten the seated cover at s031.'
   - id: left_leg:p008
     subassembly: left_leg
     part:
@@ -1448,10 +1446,8 @@ assembly:
     - left_leg:ankle-idler-M3x6
     status: seeded
     notes: 'designer 2026-12-15 (T-2hd9j3): mirror of right_leg p030, 23 deg up from -y (0, -0.921, 0.391), was 30 deg: the cap-screw steel sleeve touched the shin frame''s cap recess lip 6.38 mm before the seat (0.114 mm3); the same search on this side clears only x = 0 and 21.75..24.5 deg. designer 2026-12-14 (T-2hd9j3): on after the ankle-pitch output, coupler and its horn / idler screws (ankle-idler-M3x6), whose driver paths it blocked (14.9 mm3 each, R_ankle_pitch_horn_M3x6_0 / _idler_M3x6_0, assembly check). designer 2026-12-07 (T-zqs8fr): with the round knee cap the cover goes on from behind and below, up-and-forward at 30 deg (0, -0.866, 0.5); straight along -y its cap ran 1.06 mm into the thigh shell''s round knee cut (22 mm3), the 30 deg path clears it (direction search over 218 directions)'
-    derived: 'mirror of right_leg p27 (R_ <-> L_, x negated): shin back cover (thigh_shell.py shin-cover, 2026-11-20 hip fix): a wrap-around cover
-      behind the shin goes on from behind along -y, its side wings sliding along the shin frame''s sides; then the 4 PA2x8 through the wings along
-      x (the seeded +x, the mean screw direction, pushed the whole cover sideways through the shin); moved after s031 (its part L_shin_back_hard_cover
-      blocked that screw''s driver path, 9.508 mm3)'
+    derived: 'Mirror of right_leg:p030. With the ankle horn and idler screws installed, slide the back cover and its sleeves in from behind
+      and below, 23 degrees up from -y, with the wings along the sides of the shin frame. Fasten the seated cover at s031.'
 config:
   # robot/body/leg/build_upper_hip_connectors.py --roll-flip: the robot configuration of the roll-flip Stage 4 (H-cage thigh)
   # and Stage 5 (hip pitch to roll) connectors (owner D-12 / D-13, M-hh3cae, M-fkyw37, M-zm6qeg): joint frame, mating faces
