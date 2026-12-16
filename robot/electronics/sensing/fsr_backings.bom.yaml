@@ -1,0 +1,67 @@
+# APE0 body definition for robot/electronics/sensing/fsr_backings.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
+# The foot FSR backing discs and their bond layers: one 19 mm shim disc and one 0.05 mm adhesive layer per FSR site, written as native STEPs
+# from the coupon's sites and stack. Moved here from robot/body/ape-proportions/build.bom.yaml (Idle T-bz6vky), where their STEPs were missing.
+schema: cove50-body-definition/1
+definition: fsr-backings
+owner: foot sensing (Idle T-bz6vky)
+generators:
+- id: fsr-backings
+  command:
+  - .venv/bin/python
+  - -B
+  - robot/electronics/sensing/fsr_backings.py
+  inputs:
+  - robot/electronics/sensing/foot-contact-coupon.json
+  outputs:
+  - artifacts/cove50-sensor-integration/v4/parts/R_toe_lateral_backing.step
+  - artifacts/cove50-sensor-integration/v4/parts/R_heel_lateral_backing.step
+  - artifacts/cove50-sensor-integration/v4/parts/R_mid_medial_backing.step
+  - artifacts/cove50-sensor-integration/v4/parts/L_toe_lateral_backing.step
+  - artifacts/cove50-sensor-integration/v4/parts/L_heel_lateral_backing.step
+  - artifacts/cove50-sensor-integration/v4/parts/L_mid_medial_backing.step
+  - artifacts/cove50-sensor-integration/v4/parts/R_toe_lateral_bond.step
+  - artifacts/cove50-sensor-integration/v4/parts/R_heel_lateral_bond.step
+  - artifacts/cove50-sensor-integration/v4/parts/R_mid_medial_bond.step
+  - artifacts/cove50-sensor-integration/v4/parts/L_toe_lateral_bond.step
+  - artifacts/cove50-sensor-integration/v4/parts/L_heel_lateral_bond.step
+  - artifacts/cove50-sensor-integration/v4/parts/L_mid_medial_bond.step
+  resources:
+    limit_gb: 2
+    timeout_s: 120
+  notes: 'Seconds. Writes the STEPs byte-identical to the v4 foot-contact export (studies/cove50-sensor-integration/foot-contact/build.py,
+    Git history commit 4b79b740d; its source pack is gone from the bucket), so they hash to the native_step_sha256 every body manifest
+    recorded; the .stl beside them are not written here (the body uses the moved meshes of robot/body/ape-proportions).'
+parts:
+- match:
+  - R_toe_lateral_backing
+  - R_heel_lateral_backing
+  - R_mid_medial_backing
+  - L_toe_lateral_backing
+  - L_heel_lateral_backing
+  - L_mid_medial_backing
+  kind: made
+  line: foot-fsr-backing
+  name: FSR backing disc (cut stock)
+  make_buy: make
+  quantity: 6
+  material: Stainless steel shim stock
+  notes: 'Cut six 19 mm discs from 0.2 mm stainless shim stock, as specified in robot/electronics/sensing/foot-contact-coupon.json. STEPs
+    written by robot/electronics/sensing/fsr_backings.py.'
+  section: Ankle / foot
+- match:
+  - L_heel_lateral_bond
+  - L_mid_medial_bond
+  - L_toe_lateral_bond
+  - R_heel_lateral_bond
+  - R_mid_medial_bond
+  - R_toe_lateral_bond
+  kind: other
+  line: foot-fsr-bond
+  name: FSR bond (adhesive allocation)
+  make_buy: buy
+  quantity: 6
+  supplier: unknown
+  part_number: unknown
+  notes: 'supplier / part number: no source in the repo (unknown). A 0.05 mm adhesive layer the size of the backing disc, between disc and
+    sole (foot-contact-coupon.json stack.bond_layer_Z_mm); STEPs written by robot/electronics/sensing/fsr_backings.py.'
+  section: Ankle / foot

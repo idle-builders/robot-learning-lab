@@ -34,6 +34,9 @@ generators:
     selected step-3 manifest except the cradle mesh triangulation (same surface within 2e-5 mm) and the two reviewer fixes.'
   after:
   - motor-refit
+  # The manifest carries the placed FSR stack's native STEP paths forward.
+  - fsr-backings
+  - fsr-sensors
 parts:
 - match:
   - upper__L_elbow_case_washer2
@@ -1502,54 +1505,6 @@ parts:
   generator: shoulder-clevis-manifest
   section: Elbow
 - match:
-  - L_heel_lateral_sensor
-  - L_mid_medial_sensor
-  - L_toe_lateral_sensor
-  - R_heel_lateral_sensor
-  - R_mid_medial_sensor
-  - R_toe_lateral_sensor
-  kind: purchased
-  line: foot-fsr-sensor
-  name: Foot force sensor (FSR 402 short tail)
-  make_buy: buy
-  quantity: 6
-  supplier: Interlink Electronics
-  part_number: 34-00015
-  notes: 'Source STEP: artifacts/cove50-sensor-integration/contact-sources/30-00016-FSR 402 Short Tail.STEP (pinned). supplier from robot/electronics/sensing/selection.json
-    (foot_contacts: FSR402 Short, solder tabs; the 30-00016 STEP is the manufacturer CAD file name, not the part bought).'
-  section: Ankle / foot
-- match:
-  - R_toe_lateral_backing
-  - R_heel_lateral_backing
-  - R_mid_medial_backing
-  - L_toe_lateral_backing
-  - L_heel_lateral_backing
-  - L_mid_medial_backing
-  kind: made
-  line: foot-fsr-backing
-  name: FSR backing disc (cut stock)
-  make_buy: make
-  quantity: 6
-  material: Stainless steel shim stock
-  notes: 'Cut six 19 mm discs from 0.2 mm stainless shim stock, as specified in robot/electronics/sensing/foot-contact-coupon.json.'
-  section: Ankle / foot
-- match:
-  - L_heel_lateral_bond
-  - L_mid_medial_bond
-  - L_toe_lateral_bond
-  - R_heel_lateral_bond
-  - R_mid_medial_bond
-  - R_toe_lateral_bond
-  kind: other
-  line: foot-fsr-bond
-  name: FSR bond (adhesive allocation)
-  make_buy: buy
-  quantity: 6
-  supplier: unknown
-  part_number: unknown
-  notes: 'supplier / part number: no source in the repo (unknown).'
-  section: Ankle / foot
-- match:
   - L_sole_pad_bond_v19
   - R_sole_pad_bond_v19
   kind: other
@@ -2158,58 +2113,6 @@ assembly:
       [0.0, 1.0, 0.0]): path contact 21.5 -> 3.5 mm out, seat released True -> True, max overlap 44.3 -> 39.4 mm3; moved before L_sensor_pocket_pad_v19
       (it touched L_sensor_pocket_pad_v19 3.5 mm out, 39.371 mm3)'
 defects:
-- id: foot-fsr-backings
-  kind: no_scripted_step
-  parts:
-  - '*_toe_lateral_backing'
-  - '*_heel_lateral_backing'
-  - '*_mid_medial_backing'
-  state: Native STEP not on disk (artifacts/cove50-sensor-integration/v4/parts, only the .stl there) and not in the local blob index; the exact
-    bytes (manifest sha256) are recorded as packed into the private bucket (data/storage-cleanup-20261029/lean/small-indexed-selection.json.gz,
-    pack ...7d62c43f9c9a), see `dangling`. No producer in the tree (studies/cove50-sensor-integration/foot-contact/build.py, history commit 4b79b740d);
-    the selected body uses the mesh morphed by robot/body/ape-proportions/build.py.
-  fix: Parametric backing plate per FSR site from the FSR 402 footprint and the foot sole, in the foot builder (small).
-  effort: small
-  task: T-54avce
-- id: foot-fsr-backings-step
-  kind: dangling
-  parts:
-  - '*_toe_lateral_backing'
-  - '*_heel_lateral_backing'
-  - '*_mid_medial_backing'
-  field: native_step
-  why: 'Not on disk (the .stl beside it is), not in the (empty) blob index. Exact bytes recorded in the bucket: data/storage-cleanup-20261029/lean/small-indexed-selection.json.gz
-    (pack ...7d62c43f9c9a, sha256 = manifest native_step_sha256); also sealed in artifacts/cove50-sensor-integration/v4/asset-seal.json.'
-  fix: Restore the blob index (catalog_backup.py restore) for the old STEP; the source-of-truth fix is a foot FSR-stack script.
-  producer: studies/cove50-sensor-integration/foot-contact/build.py + finalize.py (history only, commit 4b79b740d); not in the tree
-  reference: artifacts/cove50-sensor-integration/v4/parts/<part>.step
-  task: T-54avce
-- id: foot-fsr-bonds-step
-  kind: dangling
-  parts:
-  - '*_toe_lateral_bond'
-  - '*_heel_lateral_bond'
-  - '*_mid_medial_bond'
-  field: native_step
-  why: 'As the backings: not on disk, not indexed; bytes recorded in small-indexed-selection.json.gz (pack ...7d62c43f9c9a), sha256 match.'
-  fix: As the backings.
-  producer: studies/cove50-sensor-integration/foot-contact/build.py (history only, commit 4b79b740d)
-  reference: artifacts/cove50-sensor-integration/v4/parts/<part>.step
-  task: T-54avce
-- id: foot-fsr-sensors-step
-  kind: dangling
-  parts:
-  - '*_toe_lateral_sensor'
-  - '*_heel_lateral_sensor'
-  - '*_mid_medial_sensor'
-  field: native_step
-  why: Not on disk, not indexed; bytes recorded (evicted 2026-10-25) in data/storage-cleanup-20261029/lean/indexed-selection.json.gz (pack ...7d62c43f9c9a),
-    sha256 match. The supplier source named in the manifest (artifacts/cove50-sensor-integration/contact-sources/30-00016-FSR 402 Short Tail.STEP)
-    is not on disk either.
-  fix: Restore the blob index; or place the supplier STEP by a script in the tree (FSR-stack script).
-  producer: studies/cove50-sensor-integration/foot-contact/build.py (history only, commit 4b79b740d) placing the supplier STEP
-  reference: artifacts/cove50-sensor-integration/v4/parts/<part>.step (placed copy of the purchased FSR 402 Short Tail STEP)
-  task: needs task (T-54avce covers backings / bonds / pucks, not the purchased sensor copies)
 - id: arm-shell-m3-nuts-step
   kind: dangling
   parts:
