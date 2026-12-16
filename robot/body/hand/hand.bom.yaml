@@ -732,7 +732,7 @@ parts:
     spec: {kind: sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 4, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'}
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
-    notes: The three line sleeves in the wrist deck (thumb, front finger, back finger), pressed from the underside up against the shoulder of the 2.6 line bore above (flush with the underside); each line bends on its lower rim from the palm cavity up into stage 4.
+    notes: 'The three line sleeves in the wrist deck (thumb, front finger, back finger), flush with the underside: the finger ones pressed from the underside up against the shoulder of the 2.6 line bore above (the back finger''s 3.8 mm tip through a relief in the front nut pad), the thumb''s from the top through a 4.0 counterbore (from below the tip''s path would leave the skin, which narrows under the deck; stage 4''s floor caps it 1.5 mm above). Each line bends on its lower rim from the palm cavity up into stage 4.'
   - line: sleeve:3.5x2.1x2
     name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 2
@@ -1026,7 +1026,7 @@ assembly:
     direction: [0.0, 0.0, 1.0]
     after: [right_arm:h030c]
     status: designer
-    notes: 'Press the two M2 pad sleeves from the pad faces. Press the 4 wrist sleeves into the deck from its top face and the 3 line sleeves from its underside up to their shoulders;
+    notes: 'Press the two M2 pad sleeves from the pad faces. Press the 4 wrist sleeves and the thumb''s line sleeve (3.8 mm tip, flush with the underside) into the deck from its top face and the 2 finger line sleeves from its underside up to their shoulders;
       feed the three digit lines (hanging from the bars in front of the servo) through their deck sleeves, seat the wrist piece under
       the wrist block and drive the 4 M3x10 wrist screws from below (the paw is not on yet: open from below).'
   - id: right_arm:p031
