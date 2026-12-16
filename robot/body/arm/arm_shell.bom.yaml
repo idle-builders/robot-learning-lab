@@ -657,15 +657,21 @@ assembly:
     - R_fore_back_hard_cover_steel_sleeves
     direction:
     - 0.0
-    - -0.9396926
-    - 0.3420201
+    - -1.0
+    - 0.0
     after:
     - right_arm:s036
     status: designer
-    derived: 'T-akz38x 2026-12-16: along -Y and 20 deg up (from below toward the elbow). Straight along -Y the half''s elbow
-      disc side walls passed through the lower cover''s side walls in the front-up / back-up corner of its elbow sector (exact
-      1.35 mm3, first contact about 10.64 mm from the seat: the skin narrows away from the elbow axis); tilted 20 deg the disc stays
-      inside R_s or below the phi_u plane all the way (swept 0.5 mm steps to 40 mm against the arm and hand at the bench: 0 mm3).'
+    snap:
+      part: R_upper_arm_lower_cover
+      max_deflection_mm: 0.5
+      reason: the half's elbow disc side walls (0.9 mm, about 15 mm free) spring out about 0.45 mm past the lower cover's side walls at its
+        elbow seam corner on the way in, once per assembly (about 12 MPa bending in PETG-CF)
+    derived: 'T-akz38x 2026-12-16: straight along -Y. The skin narrows away from the elbow axis, so the disc side walls pass
+      the lower cover''s side walls in the front-up / back-up corner of its elbow sector 3-10.6 mm before the seat (exact
+      1.35 mm3, deepest 0.45 mm, measured on the full meshes at 0.5 mm steps): declared as a snap. No straight path
+      clears: tilted up 10-18 deg the wrist end runs into the palm (3.6-47 mm3), relief in the lower cover would cut through
+      its outer skin at the seam corner.'
   - id: right_arm:s040
     subassembly: right_arm
     screw:
@@ -684,15 +690,21 @@ assembly:
     - R_fore_front_hard_cover_steel_sleeves
     direction:
     - 0.0
-    - 0.9396926
-    - 0.3420201
+    - 1.0
+    - 0.0
     after:
     - right_arm:s040
     status: designer
-    derived: 'T-akz38x 2026-12-16: along +Y and 20 deg up (from below toward the elbow). Straight along +Y the half''s elbow
-      disc side walls passed through the lower cover''s side walls in the front-up / back-up corner of its elbow sector (exact
-      1.17 mm3, first contact about 10.76 mm from the seat: the skin narrows away from the elbow axis); tilted 20 deg the disc stays
-      inside R_s or below the phi_u plane all the way (swept 0.5 mm steps to 40 mm against the arm and hand at the bench: 0 mm3).'
+    snap:
+      part: R_upper_arm_lower_cover
+      max_deflection_mm: 0.5
+      reason: the half's elbow disc side walls (0.9 mm, about 15 mm free) spring out about 0.45 mm past the lower cover's side walls at its
+        elbow seam corner on the way in, once per assembly (about 12 MPa bending in PETG-CF)
+    derived: 'T-akz38x 2026-12-16: straight along +Y. The skin narrows away from the elbow axis, so the disc side walls pass
+      the lower cover''s side walls in the front-up / back-up corner of its elbow sector 3-10.6 mm before the seat (exact
+      1.17 mm3, deepest 0.45 mm, measured on the full meshes at 0.5 mm steps): declared as a snap. No straight path
+      clears: tilted up 10-18 deg the wrist end runs into the palm (3.6-47 mm3), relief in the lower cover would cut through
+      its outer skin at the seam corner.'
   - id: right_arm:s042
     subassembly: right_arm
     screw:
@@ -736,15 +748,21 @@ assembly:
     - L_fore_back_hard_cover_steel_sleeves
     direction:
     - 0.0
-    - -0.9396926
-    - 0.3420201
+    - -1.0
+    - 0.0
     after:
     - left_arm:s036
     status: designer
-    derived: 'T-akz38x 2026-12-16: along -Y and 20 deg up (from below toward the elbow). Straight along -Y the half''s elbow
-      disc side walls passed through the lower cover''s side walls in the front-up / back-up corner of its elbow sector (exact
-      1.35 mm3, first contact about 10.64 mm from the seat: the skin narrows away from the elbow axis); tilted 20 deg the disc stays
-      inside R_s or below the phi_u plane all the way (swept 0.5 mm steps to 40 mm against the arm and hand at the bench: 0 mm3).'
+    snap:
+      part: L_upper_arm_lower_cover
+      max_deflection_mm: 0.5
+      reason: the half's elbow disc side walls (0.9 mm, about 15 mm free) spring out about 0.45 mm past the lower cover's side walls at its
+        elbow seam corner on the way in, once per assembly (about 12 MPa bending in PETG-CF)
+    derived: 'T-akz38x 2026-12-16: straight along -Y. The skin narrows away from the elbow axis, so the disc side walls pass
+      the lower cover''s side walls in the front-up / back-up corner of its elbow sector 3-10.6 mm before the seat (exact
+      1.35 mm3, deepest 0.45 mm, measured on the full meshes at 0.5 mm steps): declared as a snap. No straight path
+      clears: tilted up 10-18 deg the wrist end runs into the palm (3.6-47 mm3), relief in the lower cover would cut through
+      its outer skin at the seam corner.'
   - id: left_arm:s040
     subassembly: left_arm
     screw:
@@ -763,15 +781,21 @@ assembly:
     - L_fore_front_hard_cover_steel_sleeves
     direction:
     - 0.0
-    - 0.9396926
-    - 0.3420201
+    - 1.0
+    - 0.0
     after:
     - left_arm:s040
     status: designer
-    derived: 'T-akz38x 2026-12-16: along +Y and 20 deg up (from below toward the elbow). Straight along +Y the half''s elbow
-      disc side walls passed through the lower cover''s side walls in the front-up / back-up corner of its elbow sector (exact
-      1.17 mm3, first contact about 10.76 mm from the seat: the skin narrows away from the elbow axis); tilted 20 deg the disc stays
-      inside R_s or below the phi_u plane all the way (swept 0.5 mm steps to 40 mm against the arm and hand at the bench: 0 mm3).'
+    snap:
+      part: L_upper_arm_lower_cover
+      max_deflection_mm: 0.5
+      reason: the half's elbow disc side walls (0.9 mm, about 15 mm free) spring out about 0.45 mm past the lower cover's side walls at its
+        elbow seam corner on the way in, once per assembly (about 12 MPa bending in PETG-CF)
+    derived: 'T-akz38x 2026-12-16: straight along +Y. The skin narrows away from the elbow axis, so the disc side walls pass
+      the lower cover''s side walls in the front-up / back-up corner of its elbow sector 3-10.6 mm before the seat (exact
+      1.17 mm3, deepest 0.45 mm, measured on the full meshes at 0.5 mm steps): declared as a snap. No straight path
+      clears: tilted up 10-18 deg the wrist end runs into the palm (3.6-47 mm3), relief in the lower cover would cut through
+      its outer skin at the seam corner.'
   - id: left_arm:s042
     subassembly: left_arm
     screw:
