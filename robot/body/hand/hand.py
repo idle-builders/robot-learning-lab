@@ -504,7 +504,11 @@ def bars(close=0.0):
     b2 = bar(DL.BAR2_Y, DL.BAR_T2, DL.BAR1_X - DL.BAR_END + h / 2, DL.THUMB_X + DL.BAR_END - h / 2)
     b2 = up_hole(b2, DL.THUMB_X, DL.BAR2_Y)
     b2 = b2 - cyl((DL.MAIN_X, DL.BAR2_Y, z0 - 1.0), (DL.MAIN_X, DL.BAR2_Y, z0 + h + 1.0), r, 16)   # main line knot under it (no groove: max bending there)
-    b1 = bar(DL.BAR1_Y, DL.BAR_T1, DL.BAR1_X - DL.FINGER_HALF - DL.BAR_END + h / 2, DL.BAR1_X + DL.FINGER_HALF + DL.BAR_END - h / 2)
+    xa1, xb1 = DL.BAR1_X - DL.FINGER_HALF - DL.BAR_END + h / 2, DL.BAR1_X + DL.FINGER_HALF + DL.BAR_END - h / 2
+    b1 = bar(DL.BAR1_Y, DL.BAR_T1, xa1, xb1)
+    for dx in (-DL.FINGER_HALF, DL.FINGER_HALF):                                     # a boss round each finger line's hole: bar 1's 2.0
+        x = DL.BAR1_X + dx                                                             # left 0.4 beside the 1.2 hole (under one line); 0.5
+        b1 = b1 + (cyl((x, DL.BAR1_Y, z0), (x, DL.BAR1_Y, z0 + h), r + 0.5, 48) ^ bar(DL.BAR1_Y, 2 * r + 1.0, xa1, xb1))   # (0.3 to bar 2)
     for dx in (-DL.FINGER_HALF, DL.FINGER_HALF):
         b1 = up_hole(b1, DL.BAR1_X + dx, DL.BAR1_Y)
     pin = ycyl(DL.BAR1_X, zm, DL.BAR1_Y - t, DL.BAR2_Y + t, DL.BAR_PIN_R + PIN_CLEAR, 24)
