@@ -306,7 +306,9 @@ def loadpath_slices(mesh_mf, spec, n_default=12):
     """Slab areas along spec {axis, range_mm, n_slices}: area of each slab (mm2), parallel branches, branches that do not reach both neighbouring slabs
     (moved from arm/check_cad_rules.check_loadpath_slice_continuity). A slab that lies wholly outside the part's extent along the axis is
     counted apart (slabs_outside_part, area null): the setting's range no longer cuts the part there (a range set for an earlier geometry),
-    which is not a severed load path; severed branches and the thinnest slab are over the slabs inside the part."""
+    which is not a severed load path; severed branches and the thinnest slab are over the slabs inside the part. Each severed branch is
+    listed (slab, box); one whose box lies inside a declared spec ignored_branches [{lo_mm, hi_mm, why}] (a lug that carries no load)
+    is reported as declared under its why and not counted."""
     import manifold3d as md
     ax = {"x": 0, "y": 1, "z": 2}[spec["axis"]]
     n = int(spec.get("n_slices", n_default))
@@ -329,7 +331,8 @@ def loadpath_slices(mesh_mf, spec, n_default=12):
         areas.append(round(float(slab.volume()) / max(1e-6, a1 - a0), 2))
         comps_by_slab.append([c for c in slab.decompose() if float(c.volume()) / max(1e-6, a1 - a0) >= 1.5])
     idx = [i for i in range(n) if inside[i]]
-    severed = 0
+    ignored = spec.get("ignored_branches") or []
+    severed, branches = 0, []
     for i in idx[1:-1]:                      # the first and last slab inside the part are its ends, not dead ends
         pu = md.Manifold.batch_boolean(comps_by_slab[i - 1], md.OpType.Add) if comps_by_slab[i - 1] else md.Manifold()
         nu = md.Manifold.batch_boolean(comps_by_slab[i + 1], md.OpType.Add) if comps_by_slab[i + 1] else md.Manifold()
@@ -337,14 +340,18 @@ def loadpath_slices(mesh_mf, spec, n_default=12):
             vp = float((c ^ pu).volume()) if comps_by_slab[i - 1] else 0.0
             vn = float((c ^ nu).volume()) if comps_by_slab[i + 1] else 0.0
             if vp < 1e-3 or vn < 1e-3:
-                severed += 1
+                b = np.round(np.array(c.bounding_box(), float), 2)
+                why = next((d.get("why") or "declared" for d in ignored if np.all(b[:3] >= d["lo_mm"]) and np.all(b[3:] <= d["hi_mm"])), None)
+                branches.append(dict(slab=i, lo_mm=b[:3].tolist(), hi_mm=b[3:].tolist(), declared=why))
+                severed += why is None
     a_in = [areas[i] for i in idx]
     cut = max(0.0, min(s_max, p_hi) - max(s_min, p_lo))
     return dict(axis=spec["axis"], range_mm=[s_min, s_max], part_extent_mm=[round(p_lo, 2), round(p_hi, 2)],
                 range_inside_part_pct=round(100.0 * cut / max(1e-9, s_max - s_min), 1), slabs=n, slabs_outside_part=n - len(idx),
                 slab_areas_mm2=areas, min_slab_area_mm2=round(min(a_in), 2) if a_in else None,
                 mean_slab_area_mm2=round(float(np.mean(a_in)), 2) if a_in else None,
-                max_parallel_branches=int(max([len(comps_by_slab[i]) for i in idx] or [0])), severed_or_deadend_branches=severed)
+                max_parallel_branches=int(max([len(comps_by_slab[i]) for i in idx] or [0])), severed_or_deadend_branches=severed,
+                declared_branches=len(branches) - severed, branches=branches)
 
 
 def _step(ctx, name):
@@ -475,7 +482,7 @@ def _applies(ctx):
 @register("geometry", _applies,
           context=("parts_audited", "bought_parts_not_audited", "parts_without_native_step", "printed_parts_measured_from_own_mesh",
                    "coplanar_split_faces", "coplanar_split_micro_edges", "unrounded_edges_bounding_holes", "unrounded_chamfer_edges",
-                   "sliver_faces_below_print_resolution"),
+                   "sliver_faces_below_print_resolution", "loadpath_declared_branches"),
           warnings=("parts_over_build_volume", "parts_without_print_direction", "sliver_faces", "micro_edges", "acute_wedge_edges", "non_tangent_hub_steps", "unrounded_profile_corners"))
 def run(ctx):
     """B-rep hygiene per scoped part (native STEP): invalid solids, sliver faces, micro-edges, acute wedges, G1 kinks, unrounded corners, L/R volume difference, sleeves vs expected."""
@@ -560,8 +567,9 @@ def run(ctx):
         elif lp:
             stale = (f"; {lp['slabs_outside_part']} of {lp['slabs']} slabs outside the part (setting {lp['axis']} {lp['range_mm'][0]:g}..{lp['range_mm'][1]:g} mm, "
                      f"part {lp['part_extent_mm'][0]:g}..{lp['part_extent_mm'][1]:g} mm: {lp['range_inside_part_pct']} % of the range cuts it)" if lp["slabs_outside_part"] else "")
+            decl = "".join(f"; declared branch (slab {b['slab']}, {b['lo_mm']}..{b['hi_mm']} mm): {b['declared']}" for b in lp["branches"] if b["declared"])
             cases.append(dict(part=n, mating_part=None, pose=None, location_mm=None, value=lp["min_slab_area_mm2"], unit="mm2 thinnest load-path slab",
-                              what=f"{lp['severed_or_deadend_branches']} severed branches over the slabs inside the part" + stale))
+                              what=f"{lp['severed_or_deadend_branches']} severed branches over the slabs inside the part" + stale + decl))
         if r["step_vs_mesh_volume_diff_pct"]:
             cases.append(dict(part=n, mating_part=None, pose=None, location_mm=None, value=r["step_vs_mesh_volume_diff_pct"], unit="% STEP vs mesh volume", what="STEP/mesh identity",
                               context=True))   # the summary's header already names parts whose screening solid is over 5 % off
@@ -577,6 +585,7 @@ def run(ctx):
         fbp.add(n, "parts_with_sleeve_overlap_over_0p05_mm3", (r["sleeve_overlap_mm3"] or 0) > 0.05)
         fbp.add(n, "loadpath_severed_branches", (r["loadpath"] or {}).get("severed_or_deadend_branches", 0))
         fbp.add(n, "loadpath_slabs_outside_part", (r["loadpath"] or {}).get("slabs_outside_part", 0))
+        fbp.add(n, "loadpath_declared_branches", (r["loadpath"] or {}).get("declared_branches", 0))
         fbp.add(n, "steps_without_solid", r["solids"] == 0)
     fbp.count("dangling_native_step", dangling)
     fbp.count("parts_without_native_step_or_closed_mesh", skipped + list(not_measured))
@@ -595,6 +604,7 @@ def run(ctx):
                                 parts_with_sleeve_overlap_over_0p05_mm3=sum(1 for r in per_part.values() if (r["sleeve_overlap_mm3"] or 0) > 0.05),
                                 loadpath_severed_branches=sum((r["loadpath"] or {}).get("severed_or_deadend_branches", 0) for r in per_part.values()),
                                 loadpath_slabs_outside_part=sum((r["loadpath"] or {}).get("slabs_outside_part", 0) for r in per_part.values()),
+                                loadpath_declared_branches=sum((r["loadpath"] or {}).get("declared_branches", 0) for r in per_part.values()),
                                 parts_without_native_step=len(skipped) + len(from_mesh) + len(not_measured),
                                 parts_without_native_step_or_closed_mesh=len(skipped) + len(not_measured),   # a closed mesh is what the printer slices
                                 printed_parts_measured_from_own_mesh=len(from_mesh), printed_parts_not_measured=len(not_measured),
@@ -602,6 +612,6 @@ def run(ctx):
                 evidence=[], notes="OpenCascade B-rep audit of the native STEP; event thresholds per part (setting geometry_thresholds, per_part[...].thresholds; defaults sliver < 0.25 mm2 planar face, micro-edge < 0.30 mm straight edge between two planes at > 10 deg, acute wedge = normal angle > 125 deg on edges > 0.5 mm, "
                                    "each sliver and micro-edge listed with area / length and location in per_part[...].listing, a planar face in the plane of a planar neighbour (normal 1 deg, 0.01 mm) and its edges counted apart as coplanar splits, the plain OCC listing of every face / edge under the thresholds of any type (and zero-length degenerated edges) counted beside them; "
                                    f"unrounded profile corners without the edges inside a bore's envelope (1.45 r: teardrop roof, apex, cap edges) and those of planar 45 deg strips <= {CHAMFER_MAX_MM} mm wide, both counted apart; "
-                                   "G1 = cylinder/plane transition kink <= 8 deg); fillets = small cylinders (r <= 5.5 mm) split concave/convex; bed = extents in the print frame (process.up, plate_yaw_deg) vs the printer's build volume, main nozzle and both nozzles, plus the best plate yaw; without a print direction sorted STEP extents (orientation free); load-path slabs from the part's `loadpath_slices` setting (null = not set); sleeve overlap = manifest-mesh boolean, confirmed by the exact OCC common volume of the STEPs where the mesh reads above 0 (coincident press-fit cylinders tessellate into each other); "
+                                   "G1 = cylinder/plane transition kink <= 8 deg); fillets = small cylinders (r <= 5.5 mm) split concave/convex; bed = extents in the print frame (process.up, plate_yaw_deg) vs the printer's build volume, main nozzle and both nozzles, plus the best plate yaw; without a print direction sorted STEP extents (orientation free); load-path slabs from the part's `loadpath_slices` setting (null = not set; a severed branch inside one of its ignored_branches boxes is listed as declared, context, not counted); sleeve overlap = manifest-mesh boolean, confirmed by the exact OCC common volume of the STEPs where the mesh reads above 0 (coincident press-fit cylinders tessellate into each other); "
                                    "mesh-only printed parts: what the closed mesh allows (volume, mirror, sleeves, sleeve overlap, build volume, load-path slabs), B-rep audit null; sleeves = solids of the STEPs of the sleeve sets pressed into the part (sleeve_sets: the definition's joined_to {how: pressed}, else the set whose sleeves touch the part) "
                                    "vs the part's expected_hardware.steel_sleeves setting (null = not set); mirror part = the definition's mirror_of, else the part whose x-mirrored box matches (mirror_source)")

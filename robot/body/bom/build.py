@@ -282,7 +282,7 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
                 contains_per_part[n][c["line"]] += c["quantity"]
         if e["kind"] == "hardware" and e.get("make_buy") == "buy" and not e.get("spec"):
             D.find("hardware_without_spec", e["file"], f"parts[{e['index']}] line {e['line']}", f"{len(hit)} hardware part(s) with no declared spec")
-    blocks = ("process", "expected_hardware", "fit_classes", "covers", "exact_fit", "loadpath_slices", "geometry_thresholds", "fem", "edges")
+    blocks = ("process", "expected_hardware", "fit_classes", "covers", "exact_fit", "loadpath_slices", "geometry_thresholds", "overhang", "fem", "edges")
     for n, e in claims.items():
         tag = f"parts[{e['index']}] line {e['line']}"
         for k in blocks:

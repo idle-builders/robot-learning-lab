@@ -943,10 +943,66 @@
      "type": [
       "array",
       "object"
-     ]
+     ],
+     "description": "Load-path slabs {axis, range_mm, n_slices} (geometry check). ignored_branches [{lo_mm, hi_mm, why}] (manifest frame): a dead-end or severed branch whose box lies inside one is reported as declared under its why and not counted (a lug that carries no load)."
     },
     "geometry_thresholds": {
      "type": "object"
+    },
+    "overhang": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "Overhang check declarations. accepted_bridges [{lo_mm, hi_mm} or {centre_mm, radius_mm}, max_span_mm, why] (manifest frame): a flat ceiling whose centre lies in the box or sphere and whose span is at most max_span_mm is reported as accepted under its why, not as a bridge over the limit (a ledge printed on support); a longer one, or one elsewhere, still counts.",
+     "properties": {
+      "accepted_bridges": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "max_span_mm",
+         "why"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "lo_mm": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "hi_mm": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "centre_mm": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "radius_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+         },
+         "max_span_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+         },
+         "why": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
     },
     "fem": {
      "type": [
