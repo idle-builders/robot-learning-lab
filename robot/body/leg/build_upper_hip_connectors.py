@@ -619,7 +619,8 @@ RF_PITCH_HUB_R, RF_ROLL_HUB_R = CFG["RF_PITCH_HUB_R"], CFG["RF_ROLL_HUB_R"]
 RF_FRONT_HUB_TOP = CFG["RF_FRONT_HUB_TOP"]
 RF_ROLL_CENTRE_R, RF_ROLL_CENTRE_R_REAR = CFG["RF_ROLL_CENTRE_R"], CFG["RF_ROLL_CENTRE_R_REAR"]
 RF_WING_TOP, RF_CLEAR_R = CFG["RF_WING_TOP"], CFG["RF_CLEAR_R"]
-RF5_SCREW_L = CFG["RF5_SCREW_L"]
+RF5_SCREW_L, RF5_ARM_FACE_L, RF5_IDLER_CBORE_R = CFG["RF5_SCREW_L"], CFG["RF5_ARM_FACE_L"], CFG["RF5_IDLER_CBORE_R"]
+RF5_SHELL_SWEEP_R, RF5_REAR_CENTRE_FLOOR = CFG["RF5_SHELL_SWEEP_R"], CFG["RF5_REAR_CENTRE_FLOOR"]
 RF5_LAND_R, RF5_HUB_CLEAR, RF5_HUB_RECESS_R = CFG["RF5_LAND_R"], CFG["RF5_HUB_CLEAR"], CFG["RF5_HUB_RECESS_R"]
 RF5_CENTRE_ACCESS_R, RF5_CBORE_R = CFG["RF5_CENTRE_ACCESS_R"], CFG["RF5_CBORE_R"]
 RF5_SLEEVE_R, RF5_SLEEVE_BORE_R = CFG["RF5_SLEEVE_R"], CFG["RF5_SLEEVE_BORE_R"]
@@ -1540,18 +1541,28 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
         return y_o, y_in, st
     efo, efi, st_f = set_arm(yfo, yfi)
     ero, eri, st_r = set_arm(yro, yri)
+    # the rear arm's outer face stays where an RF5_ARM_FACE_L idler screw seats; the shorter RF5_SCREW_L screw seats in a
+    # counterbore of that face on one set tube (T-7d5w9w: idler 3 + 2 end to end -> one 3 mm tube + shim under an M3x6, its
+    # head 2.0 mm deeper, the engagement as before; the inner tube of a stack had no path for the press tip)
+    d_face_r = RF5_ARM_FACE_L["A9_roll_idler"] - RF5_SCREW_L["A9_roll_idler"]
+    ero_face = ero + math.copysign(d_face_r, ero - eri)
     shim_f, shim_r = st_f["shim"], st_r["shim"]
     st_p = rf5_set_stack(abs(x_seat - x_face))                     # pitch: tube 8 + washer 0.5 (was the shop 8.5 sleeve)
     x_cb = x_face + sum(st_p["tubes"])                              # the counterbore floor: the tube's end, the washer on it
 
     # 1. lateral plate (YZ outline) on the ST3025 output wheel, spreading fore-aft to the two arms' outer faces
-    lp = Polygon((efo, z_low), (ero, z_low), (ero, RF_WING_TOP), (hy + 7.5, hz + 6.0), (hy - 7.5, hz + 6.0), (efo, RF_WING_TOP), align=None)
+    lp = Polygon((efo, z_low), (ero_face, z_low), (ero_face, RF_WING_TOP), (hy + 7.5, hz + 6.0), (hy - 7.5, hz + 6.0), (efo, RF_WING_TOP), align=None)
     lp_face = fillet_2d_face((lp + Pos(hy, hz) * Circle(RF_PITCH_HUB_R)).clean().faces()[0], 2.5, r_inner=4.0)
     plate = extrude_xy_to_x(lp_face, x0, x1)
     # land: the plate's inner face reaches the wheel face about the pitch axis (clamps on the tapped face, not the hub)
     land = occ_cyl((x_face, hy, hz), (x0 + 0.5, hy, hz), RF5_LAND_R)
     assert hz - RF5_LAND_R >= RF_AZ + math.sqrt(RF_CLEAR_R**2 - (x_face - RF_AX) ** 2) + 0.4, "land inside the case sweep"
-    plate = largest_solid(cut_all(fuse_all([plate, land]), [occ_box(x_face - 1.0, x1 + 1.0, efo - 1.0, ero + 1.0, z_low - 20.0, z_low)]))
+    plate = largest_solid(cut_all(fuse_all([plate, land]), [occ_box(x_face - 1.0, x1 + 1.0, efo - 1.0, ero_face + 1.0, z_low - 20.0, z_low)]))
+    # the plate's and the land's lower inboard edge stays outside RF5_SHELL_SWEEP_R about the roll axis, before the arms join
+    # (they keep their outline): the thigh shells' top rim (roll link) swings there over the roll range (T-7d5w9w: 0.7 mm3 into
+    # the front shell at roll -36, 1.9 mm3 at -33)
+    plate = largest_solid(cut_all(plate, [occ_common(occ_cyl((RF_AX, efo - 1.0, RF_AZ), (RF_AX, ero_face + 1.0, RF_AZ), RF5_SHELL_SWEEP_R),
+                                                     occ_box(x_face - 1.0, x1 + 1.0, efo - 1.0, ero_face + 1.0, RF_AZ, RF_AZ + RF5_SHELL_SWEEP_R + 1.0))]))
 
     # 2. arms (XZ outline) round the roll horn / idler, rising outboard into the plate; the neck's inboard edge at x 60.5
     #    clears the yaw link's columns and pitch-case plate (x <= 60.05); the gusset (RF5_ARM_GUSSET) is the outline's top, a
@@ -1572,7 +1583,7 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
         keep = [(v.X, v.Y) for v in arm_face.vertices() if min((v.X - a) ** 2 + (v.Y - b) ** 2 for a, b in ends) > 0.05]
         arm_face = fillet_2d_face(arm_face, RF5_GUSSET_ENDS_R[0], r_inner=RF5_GUSSET_ENDS_R[1], skip_xy=keep)
     arm_f = largest_solid(cut_all(extrude_xy_to_y(arm_face, efo, efi), [rf5_hub_flat(efo - 1.0, efi + 1.0)]))
-    arm_r = extrude_xy_to_y(arm_face, eri, ero)
+    arm_r = extrude_xy_to_y(arm_face, eri, ero_face)
 
     # 3. the non-bore features: centre holes of the arms, the wheel's centre screw head pocket and the driver access to it,
     #    the hub recess, the pitch screws' counterbores, the rear top corner out of the swept centre_back_shell (with its
@@ -1584,7 +1595,10 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
     hub_pocket = hub_pocket.fillet(RF5_HUB_FLOOR_ROUND, [e for e in hub_pocket.edges() if abs(e.center().X - x_floor) < 1e-6])
     cutters = [
         occ_cyl((RF_AX, efo - 2.0, RF_AZ), (RF_AX, efi + 2.0, RF_AZ), RF_ROLL_CENTRE_R),
-        occ_cyl((RF_AX, eri - 2.0, RF_AZ), (RF_AX, ero + 2.0, RF_AZ), RF_ROLL_CENTRE_R_REAR),
+        # the rear centre hole (the case stub's running clearance) ends RF5_REAR_CENTRE_FLOOR short of the idler counterbores'
+        # floor when the heads sit in counterbores: through, it left 0.43 mm webs to them (T-7d5w9w)
+        occ_cyl((RF_AX, eri - 2.0, RF_AZ), (RF_AX, (ero - RF5_REAR_CENTRE_FLOOR) if abs(d_face_r) > 1e-6 else ero_face + 2.0, RF_AZ),
+                RF_ROLL_CENTRE_R_REAR),
         occ_cyl((x_face - 1.0, hy, hz), (RF5_CENTRE_HEAD_X, hy, hz), 3.25),
         occ_cyl((x_face - 1.0, hy, hz), (x1 + 1.0, hy, hz), RF5_CENTRE_ACCESS_R),
         hub_pocket,
@@ -1646,7 +1660,9 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
         bores.append(largest_solid(fuse_all(recess + [occ_cyl((hcx, efo - 2.0, hcz), (hcx, y_floor, hcz), RF5_HORN_RECESS[0])])))
     for hr in idler:
         bx_c, _, bz_c = hr["opening"]
-        bores.append(rf5_arm_bore((bx_c, eri - 1.0, bz_c), (bx_c, ero + 2.0, bz_c)))
+        bores.append(rf5_arm_bore((bx_c, eri - 1.0, bz_c), (bx_c, ero_face + 2.0, bz_c)))
+        if abs(d_face_r) > 1e-6:      # the head and its shim in a counterbore from the tube's end out through the outer face
+            bores.append(occ_cyl((bx_c, ero, bz_c), (bx_c, ero_face + math.copysign(2.0, ero - eri), bz_c), RF5_IDLER_CBORE_R))
         ts, p_end = tubes_from((bx_c, eri, bz_c), (0.0, 1.0, 0.0), st_r["tubes"])
         sleeves += ts
         if st_r["washer"]:
