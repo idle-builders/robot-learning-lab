@@ -579,6 +579,31 @@ def servo_members():
     return out
 
 
+def servo_step_solids():
+    """The same members as B-rep solids placed by DL.servo_T(), for their native STEPs (as the elbow's STS3250,
+    shoulder_clevis.build_servos): {case, horn, idler, shaft} -> [build123d solids]. The shaft less the horn and the case solids
+    less the shaft, as servo_members; the case's exterior solids stay separate (the vendor's solid 2 is not BRep-valid as shipped)."""
+    import build123d as bd
+    sys.path.insert(0, str(ROOT / "robot/body"))
+    from design_kit import connector as KC
+    d = json.loads((ROOT / "robot/actuators/interfaces/standard-parts.json").read_text())["motors"][DL.SERVO]
+    sols = bd.import_step(str(ROOT / d["step"])).solids()
+    mem = dict(d["members"]); mem["case"] = list(d["case_exterior"])
+    T = DL.servo_T()
+    out = {k: [KC.transformed(sols[i], T) for i in idx] for k, idx in mem.items()}
+    out["shaft"] = [KC.largest(KC.boolean("cut", s, out["horn"])) for s in out["shaft"]]
+    out["case"] = [c for s in out["case"] for c in KC.boolean("cut", s, out["shaft"]).solids()]
+    return out
+
+
+def _save_step(name, shapes):
+    from build123d import Compound, export_step
+    PARTS.mkdir(parents=True, exist_ok=True)
+    f = PARTS / f"{name}.step"
+    export_step(Compound(children=list(shapes)), str(f))
+    return f
+
+
 def line_pins():
     """Pin A (vertical) and pin B (along y), ISO 2338 3 m6, pressed into stage 4's front beam (DL.PIN_A / PIN_B)."""
     (ax, ay), (bx, bz) = DL.PIN_A, DL.PIN_B
@@ -692,6 +717,8 @@ def build():
     bp, bp_spec = bar_pin(0.0)
     sp, sph = spool(), spool_hardware()
     sv = servo_members()
+    sv_steps = servo_step_solids()
+    from build123d import Plane
     lp = line_pins()
     cs = case_screws()
     lower_sl, paw_sl = sleeves(palm)
@@ -748,6 +775,10 @@ def build():
             rec["spec"] = spec
         if n.endswith("ST3215_case"):
             rec.update(motor=DL.SERVO_CATALOG, mass_kg=0.055, mass_basis="catalog mass of the whole servo (robot/actuators/catalog.yaml)")
+        if "_hand_ST3215_" in n:                                                    # the bought servo's native STEP members (left: x mirror)
+            shapes = sv_steps[n.rsplit("_", 1)[1]]
+            st = _save_step(n, shapes if n.startswith("R_") else [m.mirror(Plane.YZ) for m in shapes])
+            rec.update(native_step=os.path.relpath(st, ROOT), native_step_sha256=_sha(st), native_solid_count=len(shapes))
         records[n] = rec
     # parts without geometry: the six torsion springs, the line
     for side in ("R", "L"):
