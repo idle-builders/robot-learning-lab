@@ -2,10 +2,8 @@
 
   .venv/bin/python -B robot/body/standard-hardware/hardware_set.py     # print the set, one line per item
 
-robot/body/bom/build.py calls check(lines) and reports each hardware line outside the set (hardware_outside_set) or
-declared under another line id than the set's (hardware_spelling), and calls differs(line_id, entry) on each definition's
-entry under a set id: an entry whose name, spec or supplier is not the set's is also hardware_spelling. A definition
-takes these fields from bom_line(id), so every section spells a set item the same way."""
+The BOM checks each declaration before merging lines. A definition takes its canonical fields from bom_line(id),
+so every section spells a set item the same way."""
 from __future__ import annotations
 
 import json
@@ -13,7 +11,6 @@ from pathlib import Path
 
 SET_FILE = Path(__file__).resolve().parent / "hardware-set.json"
 KINDS = ("screw", "sleeve", "spacer", "nut", "washer", "insert", "threaded_sleeve")
-TOL = 0.01
 
 
 def load(path=SET_FILE):
@@ -105,7 +102,7 @@ def differs(line_id, entry, its) -> list:
 def _same(a, b):
     if isinstance(b, (int, float)) and not isinstance(b, bool):
         try:
-            return abs(float(a) - b) <= TOL
+            return float(a) == b
         except (TypeError, ValueError):
             return False
     return a == b
@@ -122,21 +119,24 @@ def match(spec, its):
     return None
 
 
-def check(lines, hs=None):
-    """(line, item or None, problem) for each hardware line of the BOM that is outside the set or not under its id."""
-    hs = hs or load()
-    its, exc = items(hs), {e["line"] for e in hs.get("exceptions", [])}
-    out = []
-    for l in lines:
-        spec = l.get("spec") or {}
-        if spec.get("kind") not in KINDS or l["id"] in exc:
-            continue
+def check(line_id, entry, its, exceptions):
+    """Return a finding kind and message for a single declaration, or None."""
+    if line_id in exceptions:
+        return None
+    name = entry.get("name", line_id)
+    spec = entry.get("spec") or {}
+    if spec.get("kind") in KINDS:
         it = match(spec, its)
         if it is None:
-            out.append((l, None, "hardware_outside_set"))
-        elif it["id"] != l["id"]:
-            out.append((l, it, "hardware_spelling"))
-    return out
+            return ("hardware_outside_set",
+                    f"{name}: outside the hardware set (robot/body/standard-hardware/hardware-set.json). Use a set item or ask the owner for an exception.")
+        if it["id"] != line_id:
+            return "hardware_spelling", f"{name}: the set's item is line {it['id']} ({it['name']})"
+    bad = differs(line_id, entry, its)
+    if bad:
+        return ("hardware_spelling",
+                f"{name}: {', '.join(bad)} differ from the hardware set. Take the fields from hardware_set.bom_line({line_id!r}).")
+    return None
 
 
 if __name__ == "__main__":
