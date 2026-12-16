@@ -38,13 +38,10 @@ parts:
     material: Bambu PAHT-CF
     layer_normal_axes:
     - x
-    up: +x
+    up: -x
+    up_source: 'builder 2026-12-16 (T-xg6j6c): printed on the wheel-horn cheek''s outer face (the part''s largest x face): of the six axis directions screened on the cleaned part (run.py --process up=..., bed, overhang, small_features, walls) only this one has no error: 460 mm2 of bed contact in 3 islands (the ear foot one of them) with the centre of mass 7.0 mm inside it at 20.5 mm height, longest flat-ceiling span 37.1 mm; the opposite face (+x) holds 462 mm2 but its centre of mass sits 0.6 mm inside the contact at 34.5 mm and two ceilings float; the y and z directions stand on 1-77 mm2 with the centre of mass outside the contact. Was seeded +x from the manifest''s print_orientation (sign ambiguous).'
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''YZ Oblique Arch Bed (layer normal X)''; chosen by bed contact, then least overhang (bed mm2,
-      overhang>45deg mm2) {''+x'': (427.0, 773.8), ''-x'': (452.5, 777.0)}; SIGN AMBIGUOUS'
-    seeded_keys:
-    - up
   fem:
     _doc: 'Motor-refit ankle coupler (old fem_refit PARTS[''ankle_coupler''], leg fem_evaluate stage 2). Supports: both ankle-pitch cheeks (axis
       band around the ankle pitch axis, bolt circle 7 mm +- 3.8); load: the foot-roll horn''s 4 M3 screw holes. Manifest frame = old r1 frame
@@ -171,6 +168,7 @@ parts:
         max_displacement_mm: 0.9482
         p99_strength_ratio: 4.13
       reaction_plus_wrench_pct_max: 0.0006
+  notes: 'Print cleanup (T-xg6j6c), printed up -x (up_source), local and the look kept; on the source refit coupler the walls, small_features and overhang checks failed and the wheel''s disc grazed it on the way in (0.019 mm3, p036). Idler: the head seat lay 0.075 under the plate''s outer face, so that face is faced down to the seat (121 mm3; the boss lips that stood 0.43 proud round the heads as knife-edged crowns are gone). Rim trim: half width = the flange disc''s measured r 9.4 + 0.1 (was 9.3; the 0.07 mm slivers at 4 +- 9.37 were the graze and two thin features under one line). Idler rim''s face-side end trimmed back to -125 deg about the wheel axis (a knife where the anvil notch crossed it; the -x print''s widest ledge goes 43.7 -> 37.0 mm, limit 40). Horn side: a skirt r 9.8 to the bosses'' clip 10.59 between the wheel face and the plate, and below the axis over the rim''s 0.4 overhang of the flange (the source rim was 0.43-0.58 mm), the bosses end at the plate; plain head pockets (their floor, the tube''s end, lies 0.025 under the plate; a fillet ran out in 0.05 mm wedges); the two side pockets opened outward as slots of their own 8.1 width (they crossed the cheek''s outline in 0.05 mm knives). Roll-horn side: the rim round the horn disc thickened inward r 9.9 -> 9.75 (0.58 -> 0.73 mm; 0.15 off the horn, the foot''s cup keeps its 0.06 outside); three back-pad pockets opened outward as slots (0.06 mm knives), the upper one from y 21.75 where its knife starts; the +x ear that hung 0.72 mm over the bed (floating ceiling, 5.2 mm2) has a 4 mm wide foot down to it. FEM (stored h 1.2): servo stall p99 strength ratio 2.03 -> 1.74, but the source''s h 1.2 mesh reads stiff: at h 0.9 the source 1.68 and this part 1.70 (heavy 6 kg 2.67 -> 2.70).'
   section: Ankle / foot
 - match: R_ankle_coupler_combined_steel_sleeves
   kind: hardware
@@ -229,15 +227,13 @@ parts:
   quantity: 1
   process:
     printer: Bambu X2D
-    up: -x
+    up: +x
+    up_source: 'builder 2026-12-16 (T-xg6j6c): the mirror of R_ankle_coupler_combined''s -x (x negated), the wheel-horn cheek''s outer face on the bed; why, with numbers, in its up_source. Was seeded -x from the manifest''s print_orientation (sign ambiguous).'
     material: Bambu PAHT-CF
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''YZ Oblique Arch Bed (layer normal X)''; chosen by bed contact, then least overhang (bed mm2,
-      overhang>45deg mm2) {''+x'': (452.5, 777.0), ''-x'': (427.0, 773.8)}; SIGN AMBIGUOUS; material from manifest text ''Bambu PAHT-CF / PA12-CF
-      (1.22 g/cm3) or PETG-CF (1.25 g/cm3)'''
+    seeded: 'material from manifest text ''Bambu PAHT-CF / PA12-CF (1.22 g/cm3) or PETG-CF (1.25 g/cm3)'''
     seeded_keys:
-    - up
     - material
   fem:
     _doc: 'Mirror of the R setup (the body mirrors x -> -x; added 2026-12-09, the L part had none; same rule as the L shin): R_ names ->
@@ -336,6 +332,7 @@ parts:
             gap_mm: 2.0
             r_max_mm: 3.0
             rim_mm: 2.0
+  notes: Mirror of R_ankle_coupler_combined (x negated); its notes give the print cleanup (T-xg6j6c).
   section: Ankle / foot
 - match: L_ankle_coupler_combined_steel_sleeves
   kind: hardware
@@ -490,9 +487,35 @@ config:
   HUB_CHANNEL_CLEAR:
     value: 0.1
     doc: 'hub channel radius = measured hub radius + this (owner 2026-12-09, candidate D: channel through the horn-side bosses, the horn hole in its path, ST3025.horn+z.3, left empty)'
-  RIM_TRIM_HALF_W:
-    value: 9.3
-    doc: 'the locating rim is trimmed within this of the slide line on the entry side: the flange radius (9.2, measured) + 0.1'
+  RIM_TRIM_CLEAR:
+    value: 0.1
+    doc: 'the locating rim is trimmed within the flange disc''s measured radius (9.4 on both flanges) + this of the slide line on the entry side (was a set 9.3 = the flange face''s 9.2 + 0.1, which left 0.07 mm slivers in the disc''s path, T-xg6j6c)'
+  SKIRT_R_IN:
+    value: 9.8
+    doc: 'inner radius of the horn side''s skirt between the wheel face and the plate (the source rim there was 0.43-0.58 mm, r 10.1-10.5, under one 0.62 line): 0.4 mm off the flange disc (r 9.4) where it overhangs it below the axis (T-xg6j6c)'
+  RIM_TIP_TRIM:
+    value:
+    - group: ST3025_idler
+      deg: [-180, -125]
+    doc: 'rim ends trimmed back radially over the flange''s width, angles about the wheel axis (0 = +y, 90 = +z, right coupler): the idler rim''s face-side end, a knife where the anvil notch crossed it and the far end of the -x print''s widest ledge (T-xg6j6c)'
+  EAR_FOOT_GAP:
+    value: 1.5
+    doc: 'printed up -x: a horn-side ear whose lowest point hangs less than this over the bed gets a foot down to it (the +x ear, 0.72 mm, a floating ceiling; T-xg6j6c)'
+  EAR_FOOT_HALF_W:
+    value: 2.0
+    doc: 'half width of that foot across the ear''s axis: the ear''s cylinder beyond it slopes at 67 deg from vertical (limit 70)'
+  HORN_RIM_R:
+    value: [9.75, 10.2]
+    doc: 'the rim round the foot-roll horn disc (r 9.9..10.48 below the horn face, 0.58 mm: under one 0.62 line) is thickened inward to the first radius, 0.15 off the horn (r 9.6) screwed to the coupler; the foot''s cup turning outside it (r 10.54) keeps its 0.06; the added ring ends at the second radius inside the old one (T-xg6j6c)'
+  SLOT_WALL:
+    value: 1.24
+    doc: 'two 0.62 mm lines: a head pocket with less than this of wall to the outline over more than KNIFE_ARC_DEG of its rim (measured on the source part at mid depth) is opened outward, away from the wheel axis or the horn centre, as a slot of its own width reaching this far past its rim + 1 mm (T-xg6j6c)'
+  KNIFE_ARC_DEG:
+    value: 25
+    doc: 'a shallow crossing of pocket and outline (a knife edge) reads tens of degrees under SLOT_WALL, a steep one (the roll horn''s lower pocket through the pad''s flat bottom, 60 deg) a few'
+  FACE_TO_SEAT:
+    value: 0.3
+    doc: 'a head seat less than this (one 0.3 layer) under the plate''s outer face is no pocket: the face is faced down to the seat (idler, 0.075; T-xg6j6c)'
   RIM_TRIM_PROBE_R:
     value: 9.0
     doc: radius on the slide side where the flange's back face is measured (an axial ray through the flange)

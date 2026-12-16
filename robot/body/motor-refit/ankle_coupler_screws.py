@@ -38,12 +38,26 @@ horn hub plane, not on the flange); the walls between sleeve and central hole we
             along the slide. The horn hole it crosses (R ST3025.horn+z.3, the top one) has no screw (connector_screws.json lists
             the other three), no sleeve, and the plate's old bore there is filled (owner 2026-12-09, candidate D).
   rim trim  the 0.6 mm locating rim passed through both flanges on that slide: it is trimmed on the entry side of the axis,
-            within RIM_TRIM_HALF_W of the slide line, over each flange's thickness (measured on the wheel mesh).
+            within the flange disc's radius + RIM_TRIM_CLEAR of the slide line, over each flange's thickness (both measured
+            on the wheel mesh; a set 9.3 left slivers in the r 9.4 disc's path, T-xg6j6c).
 
 Hardware set (T-nbjes7): every sleeve is the set's M3 tube 4.5 / 3.1 (set_stack, hardware_set.tube), flush on the clamped
 face: horn roll side 3 mm (= the 3.0 stack), wheel idler 2 mm (= the 2.0 span), wheel horn 2 mm + an ISO 7092 M3 washer 0.5 on the
 tube's end (= the 2.5 span; the head pocket's floor drops to the tube's end, the head seat stays, each washer is a part
 {side}_WASHER_PART_<i>, and the coupler records that seat as screw_seat_planes for the generated screws).
+
+Print cleanup (T-xg6j6c; printed up -x on R, +x on L: the wheel-horn cheek's outer face on the bed). Local, the look kept:
+  idler     the head seat lay 0.075 under the plate's outer face: no pocket, the face is faced down to the seat (the boss
+            lips stood 0.43 proud round the heads as knife-edged crowns).
+  rim tip   the idler rim's face-side end (RIM_TIP_TRIM) is trimmed back radially: a knife where the anvil notch crossed it,
+            and the far end of the -x print's widest ledge (43.7 mm one-sided span, bridge limit 40).
+  skirt     horn side: between the wheel face and the plate the source rim was 0.43-0.58 mm; a skirt from SKIRT_R_IN to the
+            bosses' clip closes it (and, below the axis, the rim's 0.4 mm overhang of the flange); the bosses end at the plate.
+  pockets   the horn side's floor lies 0.025 under the plate: plain pockets (a fillet ran out in 0.05 mm wedges). A pocket whose
+            rim crosses the outline at a shallow angle (over KNIFE_ARC_DEG of it under SLOT_WALL) is opened outward as a slot,
+            on the wheel cheek and on the roll horn's back pad (the upper one from the depth where its knife starts).
+  roll side the rim round the horn disc is thickened inward (HORN_RIM_R, was 0.58 mm); the +x ear that hung 0.7 mm over the
+            bed gets a foot down to it (EAR_FOOT_GAP, EAR_FOOT_HALF_W).
 
   recreate:  .venv/bin/python -B robot/body/motor-refit/ankle_coupler_screws.py build   (parts + records.json in OUT)
              .venv/bin/python -B robot/body/motor-refit/ankle_coupler_screws.py apply   (patch the roll-flip variant manifest)
@@ -99,7 +113,15 @@ POCKET_TOP = CFG["POCKET_TOP"]
 BACK_PAD_TOP = CFG["BACK_PAD_TOP"]
 HUB_SLIDE = CFG["HUB_SLIDE"]
 HUB_CHANNEL_CLEAR = CFG["HUB_CHANNEL_CLEAR"]
-RIM_TRIM_HALF_W = CFG["RIM_TRIM_HALF_W"]
+RIM_TRIM_CLEAR = CFG["RIM_TRIM_CLEAR"]
+FACE_TO_SEAT = CFG["FACE_TO_SEAT"]
+SLOT_WALL = CFG["SLOT_WALL"]
+KNIFE_ARC_DEG = CFG["KNIFE_ARC_DEG"]
+RIM_TIP_TRIM = CFG["RIM_TIP_TRIM"]
+SKIRT_R_IN = CFG["SKIRT_R_IN"]
+EAR_FOOT_GAP = CFG["EAR_FOOT_GAP"]
+EAR_FOOT_HALF_W = CFG["EAR_FOOT_HALF_W"]
+HORN_RIM_R = CFG["HORN_RIM_R"]
 RIM_TRIM_PROBE_R = CFG["RIM_TRIM_PROBE_R"]
 RIM_TRIM_PAST = CFG["RIM_TRIM_PAST"]
 
@@ -253,6 +275,60 @@ def slide_side(cy, cz, p, half_w):
     return float(u @ d) > 0 and abs(float(u @ [-d[1], d[0]])) < half_w
 
 
+def inside(S, p):
+    """True when the point p lies inside the solid S."""
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+    from OCP.gp import gp_Pnt
+    from OCP.TopAbs import TopAbs_IN
+    return BRepClass3d_SolidClassifier(S, gp_Pnt(*map(float, p)), 1e-6).State() == TopAbs_IN
+
+
+def radial_slot(p0, axis, u, half_w, length, height):
+    """Box from the point p0 out along the unit direction u (normal to axis) by length, half_w either side across it, and
+    height along axis: a head pocket opened outward as a slot of its own width."""
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+    n, u = np.asarray(axis, float), np.asarray(u, float)
+    o = np.asarray(p0, float) - np.cross(n, u) * half_w        # the box's local y is axis x u
+    ax = gp_Ax2(gp_Pnt(*map(float, o)), gp_Dir(*map(float, n)), gp_Dir(*map(float, u)))
+    return BRepPrimAPI_MakeBox(ax, float(length), 2.0 * float(half_w), float(height)).Shape()
+
+
+def thin_arc_deg(S, c, e1, e2, r, wall, step=4.0):
+    """Degrees of a pocket's rim (centre c, radius r, in the plane spanned by the unit vectors e1, e2) where the solid S stands
+    beside it but less than `wall` thick: material just outside r, none at r + wall. A pocket whose rim crosses the outline at a
+    shallow angle reads tens of degrees (a knife edge); a steep crossing reads a few."""
+    out = 0.0
+    for t in np.radians(np.arange(0.0, 360.0, step)):
+        d = np.cos(t) * np.asarray(e1, float) + np.sin(t) * np.asarray(e2, float)
+        if inside(S, np.asarray(c, float) + d * (r + 0.05)) and not inside(S, np.asarray(c, float) + d * (r + wall)):
+            out += step
+    return out
+
+
+def sector(xa, xb, cy, cz, a0, a1, r):
+    """Prism along x from xa to xb over the angles a0..a1 (deg, about the axis (cy, cz), 0 = +y, 90 = +z), out to radius r."""
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism
+    from OCP.gp import gp_Pnt, gp_Vec
+    t = np.radians(np.linspace(a0, a1, max(3, int(abs(a1 - a0) / 5) + 2)))
+    rr = r / np.cos(np.radians(abs(a1 - a0) / (len(t) - 1) / 2))   # the chords stay outside r
+    pts = [(cy, cz)] + [(cy + rr * np.cos(a), cz + rr * np.sin(a)) for a in t]
+    poly = BRepBuilderAPI_MakePolygon()
+    for y, z in pts:
+        poly.Add(gp_Pnt(float(xa), float(y), float(z)))
+    poly.Close()
+    return BRepPrimAPI_MakePrism(BRepBuilderAPI_MakeFace(poly.Wire()).Face(), gp_Vec(float(xb - xa), 0.0, 0.0)).Shape()
+
+
+def disc_radius(mesh, xa, xb, cy, cz):
+    """Largest radius about the wheel axis (cy, cz) of the wheel mesh's vertices between xa and xb: the flange disc the
+    coupler passes on the slide-on (the tessellation's vertices lie on the circle)."""
+    v = np.asarray(mesh.vertices)
+    sel = (v[:, 0] >= xa - 1e-6) & (v[:, 0] <= xb + 1e-6)
+    return float(np.hypot(v[sel, 1] - cy, v[sel, 2] - cz).max())
+
+
 def flange_back(mesh, base, s, cy, cz):
     """x of the flange's back face at RIM_TRIM_PROBE_R on the slide side: the second hit of an axial ray from outside the face."""
     d = np.array([0.0, *np.asarray(HUB_SLIDE, float)[1:]]); d /= np.linalg.norm(d)
@@ -281,7 +357,7 @@ def wheel_side(P, old_sleeves, iface, st, mesh, old_part_mesh, shin_mesh):
     hh = grp["ST3025_idler"]               # the wheel axis: the centre of the four idler holes (the horn has three screws)
     assert len(hh) == 4, len(hh)
     cy = float(np.mean([h["opening"][1] for h in hh])); cz = float(np.mean([h["opening"][2] for h in hh]))
-    add, pockets, bores, new_sleeves, washers, plan, notch, channels, rims, matched = [], [], [], [], [], {}, [], [], [], []
+    add, pockets, bores, new_sleeves, washers, plan, notch, channels, rims, matched, facings = [], [], [], [], [], {}, [], [], [], [], []
     bore_r = shin_bore_r(shin_mesh, cy, cz)
     print(f"shin bore r {bore_r:.3f} about the ankle-pitch axis -> bosses clipped to r {bore_r - SHIN_CLEAR:.3f}", flush=True)
     for name, member in WHEEL_GROUPS:
@@ -308,6 +384,16 @@ def wheel_side(P, old_sleeves, iface, st, mesh, old_part_mesh, shin_mesh):
         print(f"{name}: M3x{L:g} stack {stack:.2f} (ref {ref}, depth {depth}); opening x {x_open:.2f}, wheel face {base:.2f}, "
               f"plate {x_in:.2f}..{x_out:.2f}, set tube {sst['tube']:g} + washer {sst['washer']:g}, head seat {x_seat:.3f} "
               f"(was {x_open + s * stack:.3f})", flush=True)
+        # a head seat less than FACE_TO_SEAT under the plate's outer face (idler: 0.075) makes no pocket, only a recess thinner
+        # than a layer, with the boss lips standing 0.43 proud round it as knife-edged crowns: the outer face is faced down to
+        # the seat instead, one flat face that the tube ends and the heads sit on (T-xg6j6c)
+        faced = 0.0 < s * (x_out - x_seat) < FACE_TO_SEAT
+        skirt = s * (x_in - base) > FACE_TO_SEAT          # the plate stands off the wheel face (horn: 2.025)
+        # the flange disc the coupler passes on the slide-on, between the wheel face and the flange's back face
+        back = flange_back(mesh, base, s, cy, cz)
+        xr = sorted((base, back - s * RIM_TRIM_PAST))
+        disc_r = disc_radius(mesh, *xr, cy, cz)
+        clip_r = bore_r - SHIN_CLEAR
         hub_r = None
         if member == "horn":                     # the wheel's hub stands proud of the flange face under the plate: clip the boss to it
             sec = mesh.section(plane_origin=[base + s * 1.0, 0, 0], plane_normal=[1, 0, 0])
@@ -316,7 +402,9 @@ def wheel_side(P, old_sleeves, iface, st, mesh, old_part_mesh, shin_mesh):
             hub_r = float(d[d < 6.0].max())
         for h in holes:
             y, z = float(h["opening"][1]), float(h["opening"][2])
-            boss = C.cylinder((base, y, z), (x_seat + s * EAR_LIP, y, z), EAR_R)
+            # with a skirt the boss ends at the plate's inner face: its part inside the plate, up to the lip over the seat, stood
+            # 0.09 proud of the plate's outline and beside the pocket's slot left a 0.42 mm cap
+            boss = C.cylinder((base, y, z), (x_in if skirt else x_seat + s * EAR_LIP, y, z), EAR_R)
             # inside the own shin's bore about the ankle-pitch axis, minus clearance: the flat box at outline_r + 0.3 left the boss
             # corners at r ~ 11.3 into the bore (r 10.98), 23 of 23 poses; a cylinder about the axis keeps every point of the boss under it
             xa, xb = sorted((base - s * 1.0, x_seat + s * (EAR_LIP + 1.0)))
@@ -326,7 +414,20 @@ def wheel_side(P, old_sleeves, iface, st, mesh, old_part_mesh, shin_mesh):
             add.append(boss)
             # the plate's thin locating rim ends beyond the wheel face: notch it where the anvil annulus stands (press_lib ANVIL_D)
             notch.append(C.cylinder((base, y, z), (base - s * RIM_NOTCH_L, y, z), ANVIL_R))
-            pockets.append(pocket_along_x(x_tube, s, y, z, x_out + s * POCKET_TOP, TIP_R, FILLET_R))
+            # the horn side's floor (the tube's end, 2.0 off the wheel face) lies 0.025 under the plate's inner face, in the boss:
+            # a fillet there ran out against the hub channel and the centre bore in 0.05 mm wedges, so that pocket is plain (T-xg6j6c)
+            under = s * (x_tube - x_in) < 0
+            if not faced:
+                pockets.append(C.cylinder((x_tube, y, z), (x_out + s * POCKET_TOP, y, z), TIP_R) if under
+                               else pocket_along_x(x_tube, s, y, z, x_out + s * POCKET_TOP, TIP_R, FILLET_R))
+            # where the pocket comes within two lines of the cheek's outline it broke through in knife edges (0.05 mm): it is
+            # opened outward, away from the axis, as a straight-sided slot of its own width (T-xg6j6c)
+            u = np.array([y - cy, z - cz]); dist = float(np.linalg.norm(u)); u /= dist
+            thin = 0.0 if faced else thin_arc_deg(P, (0.5 * (x_in + x_out), y, z), (0, 1, 0), (0, 0, 1), TIP_R, SLOT_WALL)
+            if thin > KNIFE_ARC_DEG:
+                xs = sorted((x_tube, x_out + s * POCKET_TOP))
+                pockets.append(radial_slot((xs[0], y, z), (1, 0, 0), (0, *u), TIP_R, TIP_R + SLOT_WALL + 1.0, xs[1] - xs[0]))
+                plan.setdefault("slots", []).append(dict(group=name, hole_yz=[y, z], thin_arc_deg=thin))
             bores.append(C.cylinder((base - s * 0.5, y, z), (x_tube + s * 0.5, y, z), R_SLEEVE[0]))
             new_sleeves.append(C.cut(C.cylinder((base, y, z), (x_tube, y, z), R_SLEEVE[0]),
                                      C.cylinder((base - s * 0.5, y, z), (x_tube + s * 0.5, y, z), R_SLEEVE[1])))
@@ -351,10 +452,36 @@ def wheel_side(P, old_sleeves, iface, st, mesh, old_part_mesh, shin_mesh):
             assert slide_side(cy, cz, (fy, fz), hr + R_SLEEVE[0]), f"the empty horn site ({fy:.2f}, {fz:.2f}) is not in the hub channel"
             add.append(C.cylinder((x_in - s * 0.1, fy, fz), (x_out, fy, fz), R_SLEEVE[0] + 0.3))
             plan[name].update(hub_channel_r_mm=hr, hub_channel_x=[xa, xb], empty_site_yz=[fy, fz])
-        # the 0.6 mm locating rim passes through the flange on the slide-on: trimmed on the entry side within the flange's width
-        back = flange_back(mesh, base, s, cy, cz)
-        rims.append(slide_strip(*sorted((base, back - s * RIM_TRIM_PAST)), cy, cz, RIM_TRIM_HALF_W))
-        plan[name].update(rim_trim_x=sorted((base, back - s * RIM_TRIM_PAST)))
+        # the 0.6 mm locating rim passes through the flange on the slide-on: trimmed on the entry side within the flange's width,
+        # its half width the flange disc's measured radius + RIM_TRIM_CLEAR (T-xg6j6c: a set 9.3 left 0.07 mm slivers at
+        # 4 +- 9.37 that the r 9.4 disc grazed on the way in, 0.019 mm3, and that printed as thin features under one line)
+        rims.append(slide_strip(*xr, cy, cz, disc_r + RIM_TRIM_CLEAR))
+        plan[name].update(rim_trim_x=xr, flange_disc_r_mm=disc_r, rim_trim_half_w_mm=disc_r + RIM_TRIM_CLEAR)
+        # the horn side's 2.0 mm between the wheel face and the plate held the bosses and, between them, the source's locating rim
+        # 0.43-0.58 mm thick (r 10.1-10.5), which also overhung the flange by 0.4 below the axis: a skirt from SKIRT_R_IN out to the
+        # bosses' clip closes it to 0.79 mm, the outside as it was, over the gap and (below the axis, where the rim stood) over the
+        # rim's overhang (the hub channel, the notches, the pockets and their slots are cut through it after) (T-xg6j6c)
+        if skirt:
+            b = bbox(C.common(P, C.cut(axis_cylinder(base - s * 3.0 if s > 0 else base, base if s > 0 else base - s * 3.0, cy, cz, 10.45),
+                                       axis_cylinder(base - 4.0, base + 4.0, cy, cz, 9.95))))
+            rim_end = b[0] if s > 0 else b[3]
+            ring = lambda xa, xb: C.cut(axis_cylinder(*sorted((xa, xb)), cy, cz, clip_r),
+                                        axis_cylinder(min(xa, xb) - 1.0, max(xa, xb) + 1.0, cy, cz, SKIRT_R_IN))
+            add.append(ring(base, x_in))
+            lo, hi = sorted((rim_end, base))
+            add.append(C.common(ring(rim_end, base), C.box((lo - 1.0, cy - 20.0, cz - 20.0), (hi + 1.0, cy + 20.0, cz))))
+            plan[name].update(skirt_r_mm=[SKIRT_R_IN, clip_r], skirt_x=sorted((rim_end, x_in)))
+        # the rim's end on the face side (-y) of the idler: the anvil notch ran out across it in a knife (0.58 mm and less) and it
+        # was the far end of a 43.7 mm one-sided ledge when printed up -x (bridge limit 40): trimmed back radially (T-xg6j6c)
+        for t in RIM_TIP_TRIM:
+            if t["group"] == name:
+                rims.append(C.cut(sector(*xr, cy, cz, *t["deg"], clip_r + 3.0), axis_cylinder(xr[0] - 1, xr[1] + 1, cy, cz, disc_r + RIM_TRIM_CLEAR)))
+                plan[name].update(rim_tip_trim_deg=t["deg"])
+        if faced:                 # the outer face down to the head seat (above)
+            b = bbox(P)
+            lo, hi = sorted((x_seat, x_seat + s * 5.0))
+            facings.append(C.box((lo, b[1] - 1, b[2] - 1), (hi, b[4] + 1, b[5] + 1)))
+            plan[name].update(faced_to_seat_mm=s * (x_out - x_seat))
     v0 = C.volume(P)
     P = C.fuse(P, *add)
     P = C.cut_many(P, pockets + bores + notch)
@@ -362,8 +489,11 @@ def wheel_side(P, old_sleeves, iface, st, mesh, old_part_mesh, shin_mesh):
     P = C.cut(P, *channels)
     v2 = C.volume(P)
     P = C.cut(P, *rims)
-    plan.update(hub_channel_removed_mm3=v1 - v2, rim_trim_removed_mm3=v2 - C.volume(P))
-    print(f"hub channel removed {v1 - v2:.2f} mm3, rim trim {v2 - C.volume(P):.2f} mm3", flush=True)
+    v3 = C.volume(P)
+    if facings:
+        P = C.cut(P, *facings)
+    plan.update(hub_channel_removed_mm3=v1 - v2, rim_trim_removed_mm3=v2 - v3, faced_removed_mm3=v3 - C.volume(P))
+    print(f"hub channel removed {v1 - v2:.2f} mm3, rim trim {v2 - v3:.2f} mm3, facing {v3 - C.volume(P):.2f} mm3", flush=True)
     P = C.largest_solid(P)
     assert C.valid(P), "edited coupler is not a valid solid"
     print(f"wheel side: printed volume {v0:.0f} -> {C.volume(P):.0f} mm3, solids {C.n_solids(P)}", flush=True)
@@ -425,6 +555,37 @@ def build_right():
         bores.append(C.cylinder((x, y_face - 0.5, z), (x, y_seat + 0.5, z), R_SLEEVE[0]))
         new_sleeves.append(C.cut(C.cylinder((x, y_face, z), (x, y_seat, z), R_SLEEVE[0]),
                                  C.cylinder((x, y_face - 0.5, z), (x, y_seat + 0.5, z), R_SLEEVE[1])))
+    # T-xg6j6c, printed up -x (the wheel-horn cheek's outer face, the part's largest x, on the bed):
+    bed = bbox(P)[3]
+    roll = dict(slots=[], feet=[])
+    for h in holes:
+        x, _, z = h["opening"]
+        # a pocket within two lines of the back pad's outline broke through it in knife edges (0.06 mm): opened outward from
+        # the horn's centre as a slot of its own width, as on the wheel side
+        u = np.array([x - cx, z - cz]); u /= np.linalg.norm(u)
+        # from the depth where the knife starts: the upper pocket is closed round by the plate up to y 21.9 and broke out
+        # only through the pad above it (a slot from the seat left a 0.2 mm film of that plate)
+        y0, thin = y_seat, 0.0
+        for yy in np.arange(y_seat + 0.25, BACK_PAD_TOP, 0.25):
+            thin = thin_arc_deg(P, (x, yy, z), (1, 0, 0), (0, 0, 1), TIP_R, SLOT_WALL)
+            if thin > KNIFE_ARC_DEG:
+                break
+            y0 = yy
+        if thin > KNIFE_ARC_DEG:
+            pockets.append(radial_slot((x, y0, z), (0, 1, 0), (u[0], 0, u[1]), TIP_R, TIP_R + SLOT_WALL + 1.0, BACK_PAD_TOP + POCKET_TOP - y0))
+            roll["slots"].append(dict(hole_xz=[x, z], from_y=float(y0), thin_arc_deg=thin))
+        # an ear whose lowest point (largest x) hangs less than EAR_FOOT_GAP over the bed printed as a floating ceiling (5.2 mm2,
+        # 0.72 mm up): a foot EAR_FOOT_HALF_W either side of the ear's axis takes it down to the bed
+        if 0.0 < bed - (x + EAR_R) < EAR_FOOT_GAP:
+            add.append(C.box((x + TIP_R, y_face, z - EAR_FOOT_HALF_W), (bed, y_seat, z + EAR_FOOT_HALF_W)))
+            roll["feet"].append([x, z, bed - (x + EAR_R)])
+    # the rim round the horn disc (r 9.9..10.48, below the horn face) was 0.58 mm, under one 0.62 line, and the foot's cup stands
+    # 0.06 outside it (r 10.54, turning about the same axis): thickened inward to HORN_RIM_R[0], 0.15 off the horn (r 9.6) that
+    # is screwed to the coupler, over the rim's own height (measured on the +x side)
+    yr = bbox(C.common(P, C.box((cx + HORN_RIM_R[1] - 0.15, y_face - 3.0, cz - 0.2), (cx + HORN_RIM_R[1], y_face - 0.01, cz + 0.2))))[1]
+    add.append(C.cut(C.cylinder((cx, yr, cz), (cx, y_face, cz), HORN_RIM_R[1]), C.cylinder((cx, yr - 1, cz), (cx, y_face + 1, cz), HORN_RIM_R[0])))
+    roll.update(horn_rim_y=[yr, y_face], horn_rim_r_mm=HORN_RIM_R)
+    print(f"roll side: slots {roll['slots']}, ear feet {roll['feet']}, horn rim y {yr:.2f}..{y_face:.2f} from r {HORN_RIM_R[0]}", flush=True)
     v0 = C.volume(P)
     # old bores out of the way first: the boss and ring fuse into solid, then the pockets and the new bores are cut
     P = C.fuse(P, *add)
@@ -435,7 +596,7 @@ def build_right():
     print(f"printed volume {v0:.0f} -> {C.volume(P):.0f} mm3, solids {C.n_solids(P)}", flush=True)
     P, wheel_sleeves, wheel_washers, wheel_plan = wheel_side(P, keep, iface, st, body.mesh("R_" + WHEEL), body.mesh("R_" + PART), body.mesh("R_shin_combined"))
     return dict(part=P, sleeves=MR.compound(new_sleeves + wheel_sleeves), washers=wheel_washers,
-                plan=dict(wheel=wheel_plan, length_mm=L, stack_mm=stack, head_seat_y=y_seat, plate_floor_before_mm=floor_now,
+                plan=dict(wheel=wheel_plan, roll=roll, length_mm=L, stack_mm=stack, head_seat_y=y_seat, plate_floor_before_mm=floor_now,
                           tube_mm=sst["tube"], sleeve_line=sst["line"],
                           centre_pocket_r_mm=CENTRE_R, pocket_r_mm=TIP_R, volume_before_mm3=v0, volume_after_mm3=C.volume(P)))
 
