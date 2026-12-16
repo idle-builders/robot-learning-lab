@@ -5,7 +5,10 @@ circle (pole of inaccessibility, 0.005 mm) is its printable width. Islands narro
 (under one line width they do not print); reported with height range and location. A feature one layer tall whose layer
 below holds wider material under it (two line widths or more) is the top of that material, a curved crown or the last
 layer of a dome, not a pin: counted apart (thin_tops_on_wider_material), with what is below every feature (`below`:
-wider material / thin material / nothing / bed).
+wider material / thin material / nothing / bed). `layers` counts distinct slice heights, not islands (two islands side by
+side on one slice are one layer). An island narrower than the slicer's minimum feature size (MIN_FEATURE_OF_NOZZLE) with
+wider material under it is a slice artefact (the crest of a sub-layer ripple on a shallow skin), not printed and not a
+feature, whatever the islands above or beside it: dropped before grouping and counted apart (sub_resolution_islands).
 Z steps: pairs of flat faces (normal within 1 deg of vertical) less than one layer height apart in z that the slicer
 cannot resolve (a chamfer, emboss or seat thinner than a layer vanishes or doubles): one over the other with a real plan
 overlap (`overlap_mm2` over 0.05 mm2, no buffer), or side by side (within 0.05 mm in plan) with a step wall between them
@@ -27,6 +30,15 @@ from checks.core import tick
 from checks.registry import Findings, register
 
 RES = 0.05
+# Minimum feature size as a share of the nozzle diameter: the slicers do not print model features thinner than it.
+# PrusaSlicer `min_feature_size` (default 25 % of the nozzle, src/slic3r-shared/.../Config/Legacy/PrintConfig.cpp: "Model
+# features that are thinner than this value will not be printed"), OrcaSlicer and Bambu Studio `min_feature_size` (default
+# 25 %, src/libslic3r/PrintConfig.cpp, same tooltip); read 2026-12-16 on each project's GitHub master. The same scale for gaps:
+# `slice_closing_radius` 0.049 mm (all three) fills cracks under 0.098 mm while slicing. 0.4 nozzle: 0.1 mm. That is the
+# Arachne wall generator; the installed Bambu Studio 2.8.2 process profiles use the classic one (`wall_generator: classic`,
+# fdm_process_common.json, `detect_thin_wall` off), which drops more, so the 25 % share is the conservative bound
+# (owner, Idle M-jwpaxt: features far below print resolution are rounding errors, not defects).
+MIN_FEATURE_OF_NOZZLE = 0.25
 
 
 def _targets(ctx):
@@ -69,14 +81,20 @@ def thin_features(m, layer, lw):
     return out
 
 
-def below(m, poly, z, layer, lw):
+def below(m, poly, z, layer, lw, secs=None):
     """What the layer under an island holds under it: ('bed' | 'nothing' | 'wider material' | 'thin material', width mm of
-    the widest section polygon under it). Wider = an inscribed width of two line widths or more."""
+    the widest section polygon under it). Wider = an inscribed width of two line widths or more. `secs`: a dict caching the
+    sections by height across calls."""
     from shapely.geometry import MultiPolygon
     zb = z - layer
     if zb <= 0:
         return "bed", None
-    s = m.section_multiplane(plane_origin=[0, 0, 0], plane_normal=[0, 0, 1], heights=[zb])[0]   # same frame as thin_features
+    key = round(float(zb), 6)
+    if secs is None or key not in secs:
+        s = m.section_multiplane(plane_origin=[0, 0, 0], plane_normal=[0, 0, 1], heights=[zb])[0]   # same frame as thin_features
+        if secs is not None:
+            secs[key] = s
+    s = s if secs is None else secs[key]
     if s is None:
         return "nothing", None
     best = None
@@ -163,13 +181,13 @@ def trapped(m, lim, layer):
 
 
 @register("small_features", lambda ctx: bool(_targets(ctx)),
-          context=("parts", "thin_tops_on_wider_material", "near_level_facet_pairs", "parts_with_support_on_part"),
+          context=("parts", "thin_tops_on_wider_material", "sub_resolution_islands", "near_level_facet_pairs", "parts_with_support_on_part"),
           warnings=("thin_features_under_2_lines", "z_steps_under_layer", "internal_voids", "void_search_failures"))
 def run(ctx):
     """Per printed part in its print direction: thin pins / ribs per layer, Z steps under a layer height, internal voids, support standing on the part."""
     mats, _ = P.tables()
     per, cases = {}, []
-    ev = dict(parts=0, thin_features_under_1_line=0, thin_features_under_2_lines=0, thin_tops_on_wider_material=0, void_search_failures=0,
+    ev = dict(parts=0, thin_features_under_1_line=0, thin_features_under_2_lines=0, thin_tops_on_wider_material=0, sub_resolution_islands=0, void_search_failures=0,
               z_steps_under_layer=0, near_level_facet_pairs=0, internal_voids=0, parts_with_support_on_part=0)
     fbp = Findings(ev)
     for n in _targets(ctx):
@@ -182,29 +200,37 @@ def run(ctx):
         Ti = np.linalg.inv(T)
         back = lambda xy, z: np.round((Ti @ np.r_[xy, z, 1.0])[:3], 2).tolist()  # noqa: E731
         thin = thin_features(m, layer, lw)
+        min_feat = MIN_FEATURE_OF_NOZZLE * (e["nozzle_mm"] or lw)
+        secs, sub = {}, []                   # islands under the slicer's minimum feature size on wider material: not printed
+        for t in thin:
+            if t["width_mm"] < min_feat and below(m, t["poly"], t["z_mm"], layer, lw, secs)[0] == "wider material":
+                sub.append(t)
+        thin = [t for t in thin if not any(t is u for u in sub)]
         steps, level_pairs = z_steps(m, layer)
         voids, sup_on_part, share, worst = trapped(m, lim, layer)
         void_error = voids if isinstance(voids, str) else None
         voids = [] if void_error else voids
-        # one feature per pin / rib: islands within 0.5 mm in plan on consecutive layers merge into a z range
+        # one feature per pin / rib: islands within 0.5 mm in plan on the same or consecutive layers merge into a z range;
+        # layers = distinct slice heights (counting islands made two crest islands side by side on one slice a 2-layer pin)
         feats = []
         for t in sorted(thin, key=lambda t: t["z_mm"]):
             for f in feats:
                 if abs(t["z_mm"] - f["z_to_mm"]) <= 1.5 * layer and np.hypot(t["xy_mm"][0] - f["xy_mm"][0], t["xy_mm"][1] - f["xy_mm"][1]) < 0.5:
-                    f["z_to_mm"] = t["z_mm"]; f["layers"] += 1
+                    f["layers"] += t["z_mm"] != f["z_to_mm"]; f["z_to_mm"] = t["z_mm"]
                     if t["width_mm"] < f["width_mm"]:
                         f.update(width_mm=t["width_mm"], z_mm=t["z_mm"], xy_mm=t["xy_mm"])
                     break
             else:
                 feats.append(dict(t, z_from_mm=t["z_mm"], z_to_mm=t["z_mm"], layers=1))
         for f in feats:                      # what the layer under the feature's lowest island (its first, f["poly"]) holds
-            f["below"], f["below_width_mm"] = below(m, f["poly"], f["z_from_mm"], layer, lw)
+            f["below"], f["below_width_mm"] = below(m, f["poly"], f["z_from_mm"], layer, lw, secs)
         for f in feats:
             f.pop("poly", None)
         tops = [f for f in feats if f["layers"] == 1 and f["below"] == "wider material"]
         thin = sorted([f for f in feats if f not in tops], key=lambda t: t["width_mm"])
         r = dict(material=e["material"], up=e["up"], line_width_mm=lw, line_width_source=e["source"]["line_width_mm"] if e["line_width_mm"] else "no line width resolved: 0.42 mm assumed",
-                 layer_height_mm=layer, solid=PS.solid(ctx, n)[1],
+                 layer_height_mm=layer, solid=PS.solid(ctx, n)[1], min_feature_mm=round(min_feat, 3),
+                 sub_resolution_islands=len(sub), sub_resolution_widest_mm=max((t["width_mm"] for t in sub), default=None),
                  thin_tops_on_wider_material=len(tops), thin_tops=[dict(t, location_mm=back(t["xy_mm"], t["z_mm"]) if t["xy_mm"] else None)
                                                                    for t in sorted(tops, key=lambda t: t["width_mm"])[:4]],
                  thin_features_under_1_line=sum(1 for t in thin if t["width_mm"] < lw), thin_features_under_2_lines=len(thin),
@@ -224,6 +250,7 @@ def run(ctx):
         ev["z_steps_under_layer"] += r["z_steps_count"]
         ev["near_level_facet_pairs"] += r["near_level_facet_pairs"]
         ev["thin_tops_on_wider_material"] += r["thin_tops_on_wider_material"]
+        ev["sub_resolution_islands"] += r["sub_resolution_islands"]
         ev["internal_voids"] += len(voids)
         ev["parts_with_support_on_part"] += sup_on_part > 1.0
         if thin:
@@ -231,7 +258,8 @@ def run(ctx):
             cases.append(dict(part=n, mating_part=None, pose=None, location_mm=t["location_mm"], value=t["width_mm"], unit="mm thinnest feature",
                               what=f"{r['thin_features_under_2_lines']} features under 2 lines ({lw} mm), {r['thin_features_under_1_line']} under 1 line; "
                                    f"this one z {t['z_from_mm']}-{t['z_to_mm']} mm in the print frame ({t['layers']} layers, below: {t['below']}); "
-                                   f"{r['thin_tops_on_wider_material']} one-layer tops on wider material apart"))
+                                   f"{r['thin_tops_on_wider_material']} one-layer tops on wider material and {r['sub_resolution_islands']} islands under "
+                                   f"the {r['min_feature_mm']} mm minimum feature size on wider material apart"))
         if steps:
             s = r["z_steps"][0]
             cases.append(dict(part=n, mating_part=None, pose=None, location_mm=s["location_mm"], value=s["dz_mm"], unit="mm Z step",
@@ -245,7 +273,8 @@ def run(ctx):
             cases.append(dict(part=n, mating_part=None, pose=None, location_mm=r["support_on_part_location_mm"], value=r["support_on_part_mm2"],
                               unit="mm2 support standing on the part", what=f"{round(100 * share)} % of the beyond-limit area ({lim} deg)"))
     return dict(per_part=per, worst_cases=cases, bad_events=ev, findings_by_part=fbp.done(), evidence=[],
-                notes=f"slices every layer height; island width = largest inscribed circle (shapely maximum_inscribed_circle, 0.005 mm); one-layer islands on wider material below "
-                      f"counted apart as tops; Z steps = flat faces (within 1 deg) closer than one layer, one over the other (real plan overlap over "
+                notes=f"slices every layer height; island width = largest inscribed circle (shapely maximum_inscribed_circle, 0.005 mm); islands under the slicer's minimum feature "
+                      f"size ({MIN_FEATURE_OF_NOZZLE:.0%} of the nozzle, PrusaSlicer / OrcaSlicer / Bambu Studio min_feature_size default) with wider material below are not printed: "
+                      f"counted apart (sub_resolution_islands); one-layer features (distinct slice heights) on wider material below counted apart as tops; Z steps = flat faces (within 1 deg) closer than one layer, one over the other (real plan overlap over "
                       f"0.05 mm2) or side by side with a near-vertical wall between them; near-level facet pairs without a wall counted apart; voids = inside-out shells of the solid; support on part = beyond-limit face centres whose "
                       f"downward ray hits the part; locations in the manifest frame")
