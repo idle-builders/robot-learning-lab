@@ -119,8 +119,6 @@ parts:
     kind: nut
     thread: M2
     standard: ISO 4032
-    across_flats_mm: 4.0
-    label: M2 hex nut ISO 4032
   supplier: unknown
   part_number: M2 hex nut ISO 4032
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,

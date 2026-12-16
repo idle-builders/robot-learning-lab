@@ -422,17 +422,27 @@ YAW_SITES = [(u, w) for u in (-10.25, 10.25) for w in (8.30, 32.75)]
 # yaw clamp (T-rvhrzk 2026-11-29): sleeve 1.5 (was 3.0: the two heads at v -10.25 stood 0.9 mm into the roll case's far end
 # face, 3.6 / 0.7 mm3): spacer 1.0 + sleeve 1.5 = stack 2.5 -> M2x6; head top n 20.375, 0.57 mm under the case end face
 # (hardware set, T-nbjes7: the set's shortest tube is 2, so the stack is 3.0 and the head top n 20.875, YAW_SLEEVE_L)
-YAW_CASE_N = 16.575                    # the yaw case strip face (n), under the 1.0 mm spacers
+YAW_CASE_N = 16.575                    # the yaw case strip face (n), where the yaw tubes end (were the 1.0 mm spacers)
 YAW_SLEEVE = M2_SLEEVE                 # set tube 3.5 x 2.1 (r outer, r bore; was the shop 3.0 x 2.1, M-stwfam 2026-12-04)
 YAW_SLEEVE_L = HS.tube("M2", 2.0)["length"]   # set tube 3.5 x 2.1 x 2 (hardware set; the shop 1.5 before, 1.0 before that on a bed
                                        # 0.35 lower, which left the sleeve's bed end 0.35 deep in its bore: the press tool's 8 mm tip
                                        # met the bed ring): head on the tube, tube on the 1.0 spacer, spacer on the yaw case strip
                                        # (stack 3.0: the heads 0.5 higher than with the 1.5, the two under the roll case 0.07 / 0.22
                                        # mm below its far end face; screw_plan then picks M2x8, 4.3 engaged, tip 0.5 off the 4.8
-                                       # bottom); ring under the heads (bed .. head pocket floor) 1.98 thick
-PLATE_N = (17.575, 30.0)               # plate: bottom = the sleeve / spacer interface (the bed); top = the end-face plane
-PLATE_BED = PLATE_N[0]                 # the bed flush with the sleeves' clamped ends (pressed from the bed, the spacers bear on the
-                                       # sleeve ends outside the plate); 0.975 clear of the yaw case tabs (n 16.6)
+                                       # bottom); ring under the heads (bed .. head pocket floor) 1.98 thick. YAW_SLEEVE_L is the
+                                       # tube's depth in the plate (the bore and head pocket follow it); the tube itself is YAW_TUBE
+PLATE_N = (17.575, 30.0)               # plate: bottom = the bed; top = the end-face plane
+PLATE_BED = PLATE_N[0]                 # the bed, 0.975 clear of the yaw case tabs (n 16.6); the tubes stand 1.0 out of it
+                                       # onto the case strip
+# hardware set (T-nbjes7): the 1.0 mm measured spacer (3.8 x 2.4, no set item) under each tube is gone; the tube is the set's 3 mm
+# M2 tube from YAW_TUBE_GAP off the case strip (as the other case sleeves, SLEEVE_CASE_GAP; flush on it the tube end read 0.035 mm3
+# into the case tabs) to the head seat, about 2.0 of it pressed into the plate from the bed and 1.0 standing out of it toward the case
+# (pressed to a 1.0 mm stop). The head seats 0.02 higher than on the old tube + spacer (n 19.595), the M2x8 as before; the plate is
+# unchanged
+YAW_TUBE_GAP = 0.02
+YAW_TUBE = HS.tube("M2", PLATE_N[0] + YAW_SLEEVE_L - YAW_CASE_N)
+assert YAW_TUBE["recess"] < 1e-6 and YAW_TUBE["pieces"] == 1, YAW_TUBE
+YAW_TUBE_N = (YAW_CASE_N + YAW_TUBE_GAP, YAW_CASE_N + YAW_TUBE_GAP + YAW_TUBE["length"])   # tube ends along n (case end, head seat)
 PLATE_V_HI = 14.0                      # +v end: 1.5 mm wall around the head pockets at v 10.25 (-v end: G_Z_LO)
 POCKET = dict(v=(-9.55, 9.55), w=(17.8, 29.9), n_top=19.0, r=1.5)   # clears the yaw case's raised pad by 0.3..0.5 mm
 AXIS_HOLE_R = 3.45                     # centre clearance over the yaw case axis boss (r 3.0)
@@ -1341,7 +1351,7 @@ def build_stage2(T, holes, mounts=None, mount_spec=None):
                                    rounds={1: HEAD_FLOOR_R, 2: 0.5, 3: 0.5}))
         else:                                                           # under the case: one counterbore out through the plate top
             cut.append(KC.revolved(yc(u, w, n0), nax, [(0, 0), (HEAD_POCKET_R, 0), (HEAD_POCKET_R, Lh), (0, Lh)], rounds={1: HEAD_FLOOR_R}))
-        a, b = yc(u, w, PLATE_N[0]), yc(u, w, PLATE_N[0] + YAW_SLEEVE_L)
+        a, b = yc(u, w, YAW_TUBE_N[0]), yc(u, w, YAW_TUBE_N[1])                     # case strip + gap .. head seat (YAW_TUBE)
         sleeves.append(sleeve(a, b, *YAW_SLEEVE)); keep.append((a, b, YAW_SLEEVE[0]))
     pk = KC.extrude_z(KC.rounded_rect(*POCKET["v"], *POCKET["w"], POCKET["r"]), PLATE_N[0] - 1.0, POCKET["n_top"])
     pk = KC.round_edges(pk, POCKET_ROOF_R, where=lambda m: m[2] > PLATE_N[0], what="yaw pad pocket cutter")
@@ -1493,7 +1503,8 @@ def sections():
                     roots_r=dict(py=G_ROOT_R[0], ny=G_ROOT_R[1]), roll_case_spacers_mm=dict(py=ROLL_SPACER[0], ny=ROLL_SPACER[1]),
                     plate=dict(n=list(PLATE_N), bed_n=PLATE_BED, v_hi=PLATE_V_HI, top=f"plane {G_END_GAP} mm below the roll case end face (case x {G_END_PLANE:.2f})",
                                pocket=POCKET, axis_hole_r=AXIS_HOLE_R),
-                    yaw_sites=dict(v_w=YAW_SITES, sleeve_bore_r=SLEEVE_BORE_R, sleeve_len=YAW_SLEEVE_L, bed_chamfer=BED_CHAMFER,
+                    yaw_sites=dict(v_w=YAW_SITES, sleeve_bore_r=SLEEVE_BORE_R, sleeve_len=YAW_TUBE["length"], sleeve_in_plate=YAW_SLEEVE_L,
+                                   sleeve_n=list(YAW_TUBE_N), bed_chamfer=BED_CHAMFER,
                                    head_and_driver_bore_r=HEAD_POCKET_R, head_floor_r=HEAD_FLOOR_R),
                     front_pad=dict(r=G_PAD_R, ramp_r=G_PAD_RAMP_R),
                     rounding=dict(edges=G_EDGE_R, bed=G_BED_R, mouths=G_MOUTH_R, pockets=G_POCKET_R,
@@ -1607,12 +1618,12 @@ SPECS = {   # screw_plan.plan_connector specs (connector_screws.json format; not
                                                       "holes": ["STS3250.case-y.3", "STS3250.case-y.4"],
                                                       "name": "{S}shoulder_u_roll_case_ny_screw_{i}", "owning_link": "{S}shoulder_roll_link"}}},
     # the yaw case clamp on the green U's plate (4 sites): screws from the yaw case's defined -y holes (STS3250 aluminium,
-    # M2 tapped 4.8 deep) through the 1.0 spacer and the plate's 2 mm set tube; replaces the 4 PA2x7 / PA2x9.2
+    # M2 tapped 4.8 deep) through the plate's 3 mm set tube (2.0 in the plate, 1.0 out of it to the case strip, where a 1.0 spacer
+    # and a 2 mm tube were until T-nbjes7); replaces the 4 PA2x7 / PA2x9.2
     # inherited from the old assembler (1.8 of 3.0 mm engaged, two heads 2.7 mm off their seat)
     # the heads sit on the washers inside the plate's r 2.25 head pockets: screw_plan's seat rays (r 1.9 / 2.3 / 2.7) read the
     # plate top (up to 7.9 mm thick) there, so this group's seat is found with rays inside the pocket (seat_radii_mm)
-    "shoulder_u_stage2_yaw": {"clamped": ["{S}shoulder_roll_to_yaw_combined", "{S}shoulder_roll_to_yaw_combined_steel_sleeves"]
-                                         + [f"upper__{{S}}yaw_case_spacer{i}" for i in range(1, 5)],
+    "shoulder_u_stage2_yaw": {"clamped": ["{S}shoulder_roll_to_yaw_combined", "{S}shoulder_roll_to_yaw_combined_steel_sleeves"],
                               "seat_radii_mm": [1.2, 1.4],     # on the 3.5 x 2.1 tube top (r 1.05 .. 1.75; with the 3.0 tube 1.6 read its mouth fillet)
                               # the 4.8 mm tap depth is the community STEP's (Feetech gives none): choose the length 1 mm off
                               # the bottom (M2x10 reaches 4.8 = the bottom, tip margin 0.0; M2x8 engages 2.8 of 3.0, 2.0 clear).
@@ -1630,6 +1641,7 @@ REMOVED = ([f"upper__{{S}}roll_case_{k}{i}" for k in ("PA2x7_", "washer", "space
            + [f"upper__{{S}}{j}_horn_M3x6_{i}" for j in ("pitch", "yaw", "elbow") for i in range(1, 5)]
            + [f"upper__{{S}}elbow_horn_washer{i}" for i in range(1, 5)]     # stage 4's M3x8 heads bear on the horn cheek
            + [f"upper__{{S}}yaw_case_washer{i}" for i in range(1, 5)]
+           + [f"upper__{{S}}yaw_case_spacer{i}" for i in range(1, 5)]   # the plate's yaw tubes run to the case strip (hardware set)
            + [f"upper__{{S}}elbow_case_spacer{i}" for i in (2, 4)]   # stage 3's lateral case spacers: the cheek's bosses (hardware set)
            # the cover posts on stage 2 are dropped (cover redesigned with the shell): their M3 screws / nuts go too
            + [f"{{S}}upper_arm_shell_{k}_{h}" for k in ("front", "rear") for h in ("M3x8", "M3_nut")])

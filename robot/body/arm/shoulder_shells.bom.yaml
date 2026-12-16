@@ -318,18 +318,18 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.5x2.1x2
-    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 2
+      length_mm: 3
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
-    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); yaw clamp, on the 1.0 yaw case spacer
+    notes: 'shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); yaw clamp: pressed 1.98 into the plate from the bed, 1.02 standing out toward the yaw case strip, 0.02 off it (press to a 1.02 mm stop; was a 2 mm tube on a loose 3.8 x 2.4 x 1.0 spacer, shoulder_clevis.py YAW_TUBE)'
     part_number: unknown
   - line: sleeve:3.5x2.1x6
     name: 304 steel sleeve 3.5 x 2.1 x 6 mm (M2)
@@ -634,18 +634,18 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.5x2.1x2
-    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 2
+      length_mm: 3
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
-    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); yaw clamp, on the 1.0 yaw case spacer
+    notes: 'shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); yaw clamp: pressed 1.98 into the plate from the bed, 1.02 standing out toward the yaw case strip, 0.02 off it (press to a 1.02 mm stop; was a 2 mm tube on a loose 3.8 x 2.4 x 1.0 spacer, shoulder_clevis.py YAW_TUBE)'
     part_number: unknown
   - line: sleeve:3.5x2.1x6
     name: 304 steel sleeve 3.5 x 2.1 x 6 mm (M2)
@@ -742,7 +742,6 @@ assembly:
     with:
     - R_shoulder_u_yaw_case_screw_*
     - upper__R_yaw_central_rocker_M3x6
-    - upper__R_yaw_case_spacer*
     direction:
     - -0.164
     - 0.0
@@ -751,7 +750,7 @@ assembly:
     - right_arm:s011
     status: designer
     derived: 'T-rvhrzk 2026-11-28: the green U with the yaw servo already clamped to its plate (R_yaw_bench) goes up along the yaw axis onto
-      the roll case''s far end: the 4 yaw clamp heads sit in the plate under the roll case''s end face (the two under it 0.07 / 0.22 mm off it on the set''s 2 mm tubes, T-nbjes7), so they are driven on the bench.'
+      the roll case''s far end: the 4 yaw clamp heads sit in the plate under the roll case''s end face (the two under it 0.07 / 0.22 mm off it on the set''s tubes, T-nbjes7), so they are driven on the bench.'
   - id: left_arm:p007
     subassembly: left_arm
     part:
@@ -763,7 +762,6 @@ assembly:
     with:
     - L_shoulder_u_yaw_case_screw_*
     - upper__L_yaw_central_rocker_M3x6
-    - upper__L_yaw_case_spacer*
     direction:
     - 0.164
     - 0.0
@@ -772,7 +770,7 @@ assembly:
     - left_arm:s011
     status: designer
     derived: 'T-rvhrzk 2026-11-28: the green U with the yaw servo already clamped to its plate (L_yaw_bench) goes up along the yaw axis onto
-      the roll case''s far end: the 4 yaw clamp heads sit in the plate under the roll case''s end face (the two under it 0.07 / 0.22 mm off it on the set''s 2 mm tubes, T-nbjes7), so they are driven on the bench.'
+      the roll case''s far end: the 4 yaw clamp heads sit in the plate under the roll case''s end face (the two under it 0.07 / 0.22 mm off it on the set''s tubes, T-nbjes7), so they are driven on the bench.'
 defects:
 - id: step-dropped-by-morph
   kind: no_scripted_step

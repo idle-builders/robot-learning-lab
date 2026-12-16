@@ -945,7 +945,8 @@ parts:
     The yaw servo clamp on the green U (shoulder_clevis.py SPECS shoulder_u_stage2_yaw,
     length from the defined hole by robot/body/fastening/screw_plan.py; replaces the PA2 x 7 / PA2 x 9.2 of the old assembler, T-rvhrzk; M2x8 -> M2x6 with the 1.5 mm plate sleeves, 2026-11-29: the two heads under the roll case end stood 0.9 mm into it;
     M2x6 -> M2x8 with the set''s 2 mm plate tubes, T-nbjes7: stack 3.2, 4.3 mm engaged, the thread ending 0.5 mm and the point at the
-    4.8 mm modelled tap bottom; an M2x6 would engage 2.3 of 3.0).'
+    4.8 mm modelled tap bottom; an M2x6 would engage 2.3 of 3.0. The tube and the 1.0 spacer under it are one 3 mm set tube since, 1.02 of
+    it out of the plate, 0.02 off the case strip: the head seat 0.02 higher, the same M2x8).'
   generator: shoulder-clevis-cad
   section: Shoulder
 - match:
@@ -1139,14 +1140,13 @@ assembly:
     - upper__R_yaw_STS3250_case
     - upper__R_yaw_STS3250_shaft
     - upper__R_yaw_STS3250_horn
-    with:
-    - upper__R_yaw_case_spacer*
     direction:
     - -0.164
     - 0.0
     - 0.986
     status: designer
-    derived: 'T-rvhrzk 2026-11-28: the yaw servo up along its axis against the green U plate, the 4 spacers on its tabs.'
+    derived: 'T-rvhrzk 2026-11-28: the yaw servo up along its axis against the green U plate, its tabs on the ends of the plate''s 4
+      yaw tubes (1.02 mm out of the plate, 0.02 off the tabs; until T-nbjes7 a 1.0 spacer on each tab).'
   - id: R_yaw_bench:s002
     subassembly: R_yaw_bench
     screw: R_shoulder_u_yaw_case_screw_*
@@ -1161,14 +1161,13 @@ assembly:
     - upper__L_yaw_STS3250_case
     - upper__L_yaw_STS3250_shaft
     - upper__L_yaw_STS3250_horn
-    with:
-    - upper__L_yaw_case_spacer*
     direction:
     - 0.164
     - 0.0
     - 0.986
     status: designer
-    derived: 'T-rvhrzk 2026-11-28: the yaw servo up along its axis against the green U plate, the 4 spacers on its tabs.'
+    derived: 'T-rvhrzk 2026-11-28: the yaw servo up along its axis against the green U plate, its tabs on the ends of the plate''s 4
+      yaw tubes (1.02 mm out of the plate, 0.02 off the tabs; until T-nbjes7 a 1.0 spacer on each tab).'
   - id: L_yaw_bench:s002
     subassembly: L_yaw_bench
     screw: L_shoulder_u_yaw_case_screw_*

@@ -18,6 +18,14 @@ Per part, what was missing and what this script does (measurements: docs/researc
                                    around it (mount_check reads +3.7 mm sleeve-to-fan; the old screws stood 3.7 mm proud of
                                    the same floor). Fan-to-plate is a bench subassembly: at standing the ROCK4D blocks 10 %
                                    of the driver path 7.6-11.8 mm from the heads.
+  compute plain posts 2 / 3        (hardware set, T-nbjes7) the M2.5 x 10 through the head carrier, a supplier round spacer
+  (spacers, rear washers, nuts)    6.0 / 2.7 x 4.0 (no set item), ROCK4D and an M2.5 washer 2.7 / 6 x 0.3 (no set item) into
+                                   ROCK4D's rear nut: the spacer becomes the set's M3 tube 4.5 x 3.1 x 4 (an M2.5 passes it) on the
+                                   same axis and faces (carrier rear face .. board), the washer the set's ISO 7092 M2.5 (2.7 / 5 x
+                                   0.5) from the board's back face, and the nut moves 0.2 mm along the axis onto it (the screw's
+                                   thread then ends 0.3 past the nut's far face, the 2.0 mm nut fully engaged). The posts are
+                                   measured on the supplier parts in the shell pass (neck-head head_holes.py): spacer length
+                                   and board faces stay, so the carrier and the screw are unchanged.
   chest indicator relief           rebuilt here for the retired centre front shell until 2026-11-29; built since by
                                    robot/body/hip-shell/hip_section/pelvis_form.py pelvis-core (CORE_ACCENT) in a pocket of
                                    the pelvis core's front half (T-zqs8fr).
@@ -78,6 +86,8 @@ _TUBE = HS.tube("M3", PLATE_Y[1] - PLATE_Y[0])
 assert _TUBE["recess"] == 0 and _TUBE["pieces"] == 1, _TUBE
 SLEEVE_M3 = SLEEVE_M2P5 = (_TUBE["od"], _TUBE["id"])
 COMPUTE = CFG["COMPUTE"]
+COMPUTE_PLAIN = CFG["COMPUTE_PLAIN"]        # {spacers, washers, nuts}: the compute plain posts' supplier hardware (hardware set)
+_W25 = HS.load()["washers"]["sizes"]["M2.5"]   # ISO 7092 M2.5: inner 2.7, outer 5.0, 0.5 thick
 PLATE, PLATE_SLEEVES = CFG["PLATE"], CFG["PLATE_SLEEVES"]
 
 REMOVE = ("center_front_low_L_M2x10", "center_front_low_R_M2x10") + FAN_DROP
@@ -182,6 +192,42 @@ def seat_nuts(by):
     return recs
 
 
+def compute_plain(MR, by):
+    """The compute plain posts' spacers, rear washers and nuts as set items (see the module doc). Records keyed by part name."""
+    import cad_ops as C
+    from checks import bodylib as BL
+    recs = {}
+    for sp, wa, nut in zip(COMPUTE_PLAIN["spacers"], COMPUTE_PLAIN["washers"], COMPUTE_PLAIN["nuts"]):
+        sm, wm, nm = (BL.load_mesh(by[n]["mesh"]) for n in (sp, wa, nut))
+        ext = sm.bounds[1] - sm.bounds[0]
+        assert abs(ext[0] - ext[2]) < 0.05 and ext[1] < ext[0], f"{sp}: axis not along y ({ext})"
+        cx, cz = (float(v) for v in sm.bounds.mean(0)[[0, 2]])
+        y0, y1 = float(sm.bounds[0][1]), float(sm.bounds[1][1])
+        s = 1.0 if wm.bounds.mean(0)[1] > sm.bounds.mean(0)[1] else -1.0     # spacer -> board -> washer -> nut along s * y
+        t = HS.tube("M3", y1 - y0)
+        assert t["recess"] < 0.01 and t["pieces"] == 1, (sp, t)
+        tube = C.cut(C.cylinder((cx, y0, cz), (cx, y1, cz), t["od"] / 2), C.cylinder((cx, y0 - 0.5, cz), (cx, y1 + 0.5, cz), t["id"] / 2))
+        recs[sp] = MR.save(sp, tube, "purchased")
+        recs[sp].update(BOM_CONFIG.mass_record(sp, recs[sp]["volume_mm3"], "held-parts", fallback="HARDWARE_MATERIAL", basis="native STEP volume"),
+                        held_parts=f"hardware set (T-nbjes7): {t['line']} on the supplier round spacer's axis and faces")
+        wf = float(wm.bounds[0][1] if s > 0 else wm.bounds[1][1])           # the washer's board-side face, kept
+        wb = wf + s * _W25["thickness_mm"]
+        ring = C.cut(C.cylinder((cx, wf, cz), (cx, wb, cz), _W25["outer_dia_mm"] / 2),
+                     C.cylinder((cx, wf - s * 0.5, cz), (cx, wb + s * 0.5, cz), _W25["inner_dia_mm"] / 2))
+        recs[wa] = MR.save(wa, ring, "purchased")
+        recs[wa].update(BOM_CONFIG.mass_record(wa, recs[wa]["volume_mm3"], "held-parts", fallback="HARDWARE_MATERIAL", basis="native STEP volume"),
+                        held_parts="hardware set (T-nbjes7): ISO 7092 M2.5 washer from the board's back face (was 2.7 / 6 x 0.3)")
+        dy = wb - float(nm.bounds[0][1] if s > 0 else nm.bounds[1][1])
+        m = nm.copy(); m.apply_translation([0.0, dy, 0.0])
+        npz = OUT / "parts" / f"{nut}.npz"
+        np.savez_compressed(npz, vertices=np.asarray(m.vertices), faces=np.asarray(m.faces))
+        recs[nut] = dict(mesh=str(npz.relative_to(ROOT)), mesh_sha256=_sha(npz), native_step=None, native_step_sha256=None,
+                         bounds_mm=[m.bounds[0].round(3).tolist(), m.bounds[1].round(3).tolist()],
+                         held_parts=f"hardware set (T-nbjes7): seated on {wa} (moved {dy:+.3f} mm along y)")
+        print(sp, t["line"], f"y {y0:.3f} .. {y1:.3f};", wa, f"y {min(wf, wb):.3f} .. {max(wf, wb):.3f};", nut, f"moved {dy:+.3f} mm", flush=True)
+    return recs
+
+
 def build():
     import motor_refit as MR
     (OUT / "parts").mkdir(parents=True, exist_ok=True)
@@ -189,6 +235,7 @@ def build():
     by = _src()
     plate, psleeves, plan = build_plate(MR, by)
     recs = seat_nuts(by)
+    recs.update(compute_plain(MR, by))
     new_rows = plate_rows(by, plate, psleeves)
     (OUT / "records.json").write_text(json.dumps(dict(records=recs, new_rows=new_rows, remove=list(REMOVE),
                                                       replace=list(FAN_HOLES), plate_plan=plan), indent=1) + "\n")

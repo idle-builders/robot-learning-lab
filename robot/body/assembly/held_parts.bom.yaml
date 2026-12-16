@@ -22,7 +22,9 @@ generators:
   notes: 'Parts nothing held (T-3npyjq): the fan bridge plate + sleeves and the fan''s two upper screws re-seated on it, the stale r1
     front-shell screws and the fan''s lower right screw stack dropped; roll_flip_checks manifest swaps them in. Reads the fan sources
     named by the shell-pass manifest. The chest indicator it rebuilt for the retired centre front shell is built by pelvis_form.py
-    pelvis-core since 2026-11-29 (T-zqs8fr, CORE_ACCENT in robot/body/hip-shell/hip_section/pelvis_form.bom.yaml).'
+    pelvis-core since 2026-11-29 (T-zqs8fr, CORE_ACCENT in robot/body/hip-shell/hip_section/pelvis_form.bom.yaml). Hardware set
+    (T-nbjes7): the compute plain posts'' round spacers and rear washers rebuilt as set items, their rear nuts seated on the washers
+    (COMPUTE_PLAIN).'
   after:
   - shell-pass
 parts:
@@ -160,7 +162,7 @@ compose:                           # edits of the manifest composed by roll_flip
   takes: parts
   after: [hip-yaw-screws]
   needs: [held-parts]
-  notes: fan bridge plate, stale screws (T-3npyjq)
+  notes: fan bridge plate, stale screws (T-3npyjq); compute plain posts' set spacers / washers (T-nbjes7)
 config:
   # robot/body/assembly/held_parts.py module constants (moved 2026-11-24)
   PLATE_Y:
@@ -192,6 +194,12 @@ config:
     doc: M2.5 nut 5.8 across corners; wall and press support around the sleeve (the set's M3 tube, 4.5 OD, hardware_set.tube)
   COMPUTE:
     value: {compute_M2p5_CS30_0: fan_bridge_standoff_0, compute_M2p5_CS30_1: fan_bridge_standoff_1}
+  COMPUTE_PLAIN:
+    value: {spacers: [compute_FF4_spacer_2, compute_FF4_spacer_3], washers: [compute_rear_washer_2, compute_rear_washer_3],
+            nuts: [compute_rear_nut_2, compute_rear_nut_3]}
+    doc: 'hardware set (T-nbjes7): the compute plain posts'' supplier spacer, rear washer and rear nut per post; held_parts.py compute_plain
+      makes the spacer the set''s M3 tube (same axis and faces), the washer an ISO 7092 M2.5 from the board''s back face and moves the nut
+      onto it'
   PLATE:
     value: fan_bridge_plate
   PLATE_SLEEVES:
