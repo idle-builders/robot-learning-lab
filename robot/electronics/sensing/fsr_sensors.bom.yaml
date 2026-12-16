@@ -1,0 +1,54 @@
+# APE0 body definition for robot/electronics/sensing/fsr_sensors.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
+# The foot force sensors: the manufacturer's FSR 402 short-tail STEP placed at each FSR site, written as native STEPs from the coupon's
+# sites and placement. Moved here from robot/body/ape-proportions/build.bom.yaml (Idle T-bz6vky), where their STEPs were missing.
+schema: cove50-body-definition/1
+definition: fsr-sensors
+owner: foot sensing (Idle T-bz6vky)
+generators:
+- id: fsr-sensors
+  command:
+  - .venv/bin/python
+  - -B
+  - robot/electronics/sensing/fsr_sensors.py
+  inputs:
+  - robot/electronics/sensing/foot-contact-coupon.json
+  - artifacts/cove50-sensor-integration/contact-sources/30-00016-FSR 402 Short Tail.STEP
+  outputs:
+  - artifacts/cove50-sensor-integration/v4/parts/R_toe_lateral_sensor.step
+  - artifacts/cove50-sensor-integration/v4/parts/R_heel_lateral_sensor.step
+  - artifacts/cove50-sensor-integration/v4/parts/R_mid_medial_sensor.step
+  - artifacts/cove50-sensor-integration/v4/parts/L_toe_lateral_sensor.step
+  - artifacts/cove50-sensor-integration/v4/parts/L_heel_lateral_sensor.step
+  - artifacts/cove50-sensor-integration/v4/parts/L_mid_medial_sensor.step
+  resources:
+    limit_gb: 3
+    timeout_s: 300
+  notes: 'Seconds. Writes the STEPs byte-identical to the v4 foot-contact export (studies/cove50-sensor-integration/foot-contact/build.py,
+    Git history commit 4b79b740d), so they hash to the native_step_sha256 every body manifest recorded; the .stl beside them are not written
+    here (the body uses the moved meshes of robot/body/ape-proportions).'
+pinned:
+- path: artifacts/cove50-sensor-integration/contact-sources/30-00016-FSR 402 Short Tail.STEP
+  producer: 'Interlink Electronics (manufacturer CAD): member 30-00016-FSR 402 Short Tail.STEP of https://www.interlinkelectronics.com/downloads/cad-models/fsr-402-short-cad.zip
+    (zip sha256 66bdb3b1d3585d26589dd44b67d74455336b8bee04c1f4d4c28c9fb2834235c3, STEP sha256 fb2754b357fba4e86322d94df5818ead44f9bd1b6327336a43ee771e0afa6365)'
+  doc: 'External input of fsr-sensors, kept in the private store (blob index, pack 5b0e6355fc4441c1, 2026-12-16; fsr_sensors.py restores it with
+    blob_store.require and checks its sha256). Downloaded again with the owner''s approval on 2026-12-16 (T-bz6vky) after the 2026-10-23 copy
+    and its pack were gone; the zip matched the 2026-10-23 receipt (contact-sources/receipt.json).'
+parts:
+- match:
+  - L_heel_lateral_sensor
+  - L_mid_medial_sensor
+  - L_toe_lateral_sensor
+  - R_heel_lateral_sensor
+  - R_mid_medial_sensor
+  - R_toe_lateral_sensor
+  kind: purchased
+  line: foot-fsr-sensor
+  name: Foot force sensor (FSR 402 short tail)
+  make_buy: buy
+  quantity: 6
+  supplier: Interlink Electronics
+  part_number: 34-00015
+  notes: 'Source STEP: artifacts/cove50-sensor-integration/contact-sources/30-00016-FSR 402 Short Tail.STEP (pinned, private store), placed per
+    site by robot/electronics/sensing/fsr_sensors.py. supplier from robot/electronics/sensing/selection.json (foot_contacts: FSR402 Short,
+    solder tabs; the 30-00016 STEP is the manufacturer CAD file name, not the part bought).'
+  section: Ankle / foot

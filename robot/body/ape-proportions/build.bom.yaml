@@ -1502,23 +1502,6 @@ parts:
   generator: shoulder-clevis-manifest
   section: Elbow
 - match:
-  - L_heel_lateral_sensor
-  - L_mid_medial_sensor
-  - L_toe_lateral_sensor
-  - R_heel_lateral_sensor
-  - R_mid_medial_sensor
-  - R_toe_lateral_sensor
-  kind: purchased
-  line: foot-fsr-sensor
-  name: Foot force sensor (FSR 402 short tail)
-  make_buy: buy
-  quantity: 6
-  supplier: Interlink Electronics
-  part_number: 34-00015
-  notes: 'Source STEP: artifacts/cove50-sensor-integration/contact-sources/30-00016-FSR 402 Short Tail.STEP (pinned). supplier from robot/electronics/sensing/selection.json
-    (foot_contacts: FSR402 Short, solder tabs; the 30-00016 STEP is the manufacturer CAD file name, not the part bought).'
-  section: Ankle / foot
-- match:
   - L_sole_pad_bond_v19
   - R_sole_pad_bond_v19
   kind: other
@@ -2127,25 +2110,6 @@ assembly:
       [0.0, 1.0, 0.0]): path contact 21.5 -> 3.5 mm out, seat released True -> True, max overlap 44.3 -> 39.4 mm3; moved before L_sensor_pocket_pad_v19
       (it touched L_sensor_pocket_pad_v19 3.5 mm out, 39.371 mm3)'
 defects:
-- id: foot-fsr-sensors-step
-  kind: dangling
-  parts:
-  - '*_toe_lateral_sensor'
-  - '*_heel_lateral_sensor'
-  - '*_mid_medial_sensor'
-  field: native_step
-  why: 'Not on disk, not indexed. The bytes were recorded in data/storage-cleanup-20261029/lean/indexed-selection.json.gz (pack ...7d62c43f9c9a),
-    but that pack is gone from the bucket (NoSuchKey, checked 2026-12-16 for T-bz6vky; the 30 cold-pack manifests and the 98 bucket objects
-    hold neither the placed copies nor the supplier source). The supplier source named in the manifest (artifacts/cove50-sensor-integration/contact-sources/30-00016-FSR 402 Short Tail.STEP,
-    sha256 fb2754b3...) is in no store either; its only remaining source is the manufacturer download recorded in contact-sources/receipt.json
-    (zip sha256 66bdb3b1...).'
-  fix: 'Fetch the manufacturer zip (owner approval: a download), keep the STEP as an external input in the bucket (like source/vendor-motors),
-    and place it per site by a script beside robot/electronics/sensing/fsr_backings.py (the v4 build.py transform: source disc centre to the
-    site, Rx 90, Rz site rotation, mirrored site and negated rotation on L, never a mirrored sensor). Or drop native_step from the sensors in
-    the chain (bought part: geometry never audits its STEP; the moved mesh serves every check).'
-  producer: studies/cove50-sensor-integration/foot-contact/build.py (history only, commit 4b79b740d) placing the supplier STEP
-  reference: artifacts/cove50-sensor-integration/v4/parts/<part>.step (placed copy of the purchased FSR 402 Short Tail STEP)
-  task: T-bz6vky (the backings and bonds are scripted by robot/electronics/sensing/fsr_backings.py; the sensors need the owner)
 - id: arm-shell-m3-nuts-step
   kind: dangling
   parts:
