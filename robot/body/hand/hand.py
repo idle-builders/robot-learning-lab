@@ -132,6 +132,10 @@ LIP_T, LIP_DEPTH = 1.4, 4.5            # its lower edge clear of the nut slots' 
 TIE_STEP = 0.3                          # the 45 deg collar / gussets that tie the lip and pads into the skin: one layer per step
 EXIT_PROUD = 0.45                       # a line-exit sleeve may stand this far below its slot roof (the thumb's 1.0: 0.42, inside its 0.6 slot gap)
 PRESS_POCKET_R = 4.5                    # recess over each line-exit sleeve: the 8 mm heated press tip (press_tools.json) + 0.5
+SMALL_TIP_R = 2.0                       # the path of the 3.8 mm press tip (press_tools.json tool_tips_dia_mm) + 0.1 for a 3.5 deck sleeve:
+                                        # the thumb's is pressed from the top through a 4.0 counterbore (from below its tip path leaves
+                                        # the skin, which narrows under the deck); the back finger's from below through a relief in the
+                                        # front nut pad and its gusset (they stood in that path)
 M2 = dict(head_k=1.3, head_r=1.75, well_r=4.3, well_depth=1.4, sleeve=(1.75, 1.05, 2.0), boss_r=5.6, gap=0.0, pad_t=5.1,
           pad_half_x=6.0, nut_af=4.0, nut_t=1.6, nut_at=2.0, len=8.0)   # ISO 7380 M2 head, 3.5 x 2.1 x 2 set tubes under the head and
                                                                          # the nut, ISO 4032 M2. The 2 mm head tube (was 1.5) moves pad and
@@ -396,6 +400,9 @@ def build_palm():
         body = body - cyl((x, y, DECK_Z0), (x, y, zs), DL.DECK_SLEEVE[0], 32) - cyl((x, y, zs - 0.01), (x, y, z1), LINE_BORE_R, 24)
         body = body - (cyl((x, y, DECK_Z0 - 1.0), (x, y, DECK_Z0 + 0.01), DL.DECK_SLEEVE[0], 32) ^ i)   # out through the underside, not
                                                                                        # into the skin below it (the thumb's 3.5 bore left 0.43)
+        if k == "thumb":                                                               # pressed from the top: the 3.8 tip's path from the
+            body = body - cyl((x, y, zs - 0.1), (x, y, TOP_CUT_Z + 1.0), SMALL_TIP_R, 48)   # sleeve's top (0.1 into its bore) up through the
+                                                                                       # top ring; stage 4's floor caps it 1.5 above
     (fx0, fy), (fx1, _) = DL.LINE_HOLES["finger_front"], DL.LINE_HOLES["finger_back"]
     body = body - box((fx0 - LINE_BOX[0], fy - LINE_BOX[1], WRIST_Z), (fx1 + LINE_BOX[0], fy + LINE_BOX[2], TOP_CUT_Z + 1.0))
     # ---- split: palm_lower above SPLIT_Z (+ a lip inside the paw), paw below SPLIT_Z - PLANE_GAP
@@ -462,6 +469,9 @@ def build_palm():
     lower = lower + lip
     for slot in nut_slots:
         lower = lower - slot
+    bx, by = DL.LINE_HOLES["finger_back"]                                              # the back finger's deck sleeve is pressed from below:
+    lower = lower - cyl((bx, by, DECK_Z0), (bx, by, DECK_Z0 - 16.0), SMALL_TIP_R, 48)   # the small tip's path through the front pad's corner
+                                                                                       # and its gusset (0.88 left to the nut slot)
     return dict(palm_lower=lower, paw=paw, outer=o, inner=i, swept=sw, exits=exits, pins=pins, screws=screws,
                 skin_cut_mm3=cut_skin)
 
@@ -504,7 +514,11 @@ def bars(close=0.0):
     b2 = bar(DL.BAR2_Y, DL.BAR_T2, DL.BAR1_X - DL.BAR_END + h / 2, DL.THUMB_X + DL.BAR_END - h / 2)
     b2 = up_hole(b2, DL.THUMB_X, DL.BAR2_Y)
     b2 = b2 - cyl((DL.MAIN_X, DL.BAR2_Y, z0 - 1.0), (DL.MAIN_X, DL.BAR2_Y, z0 + h + 1.0), r, 16)   # main line knot under it (no groove: max bending there)
-    b1 = bar(DL.BAR1_Y, DL.BAR_T1, DL.BAR1_X - DL.FINGER_HALF - DL.BAR_END + h / 2, DL.BAR1_X + DL.FINGER_HALF + DL.BAR_END - h / 2)
+    xa1, xb1 = DL.BAR1_X - DL.FINGER_HALF - DL.BAR_END + h / 2, DL.BAR1_X + DL.FINGER_HALF + DL.BAR_END - h / 2
+    b1 = bar(DL.BAR1_Y, DL.BAR_T1, xa1, xb1)
+    for dx in (-DL.FINGER_HALF, DL.FINGER_HALF):                                     # a boss round each finger line's hole: bar 1's 2.0
+        x = DL.BAR1_X + dx                                                             # left 0.4 beside the 1.2 hole (under one line); 0.5
+        b1 = b1 + (cyl((x, DL.BAR1_Y, z0), (x, DL.BAR1_Y, z0 + h), r + 0.5, 48) ^ bar(DL.BAR1_Y, 2 * r + 1.0, xa1, xb1))   # (0.3 to bar 2)
     for dx in (-DL.FINGER_HALF, DL.FINGER_HALF):
         b1 = up_hole(b1, DL.BAR1_X + dx, DL.BAR1_Y)
     pin = ycyl(DL.BAR1_X, zm, DL.BAR1_Y - t, DL.BAR2_Y + t, DL.BAR_PIN_R + PIN_CLEAR, 24)
@@ -577,6 +591,31 @@ def servo_members():
     out["shaft"] = out["shaft"] - out["horn"]
     out["case"] = out["case"] - out["shaft"]
     return out
+
+
+def servo_step_solids():
+    """The same members as B-rep solids placed by DL.servo_T(), for their native STEPs (as the elbow's STS3250,
+    shoulder_clevis.build_servos): {case, horn, idler, shaft} -> [build123d solids]. The shaft less the horn and the case solids
+    less the shaft, as servo_members; the case's exterior solids stay separate (the vendor's solid 2 is not BRep-valid as shipped)."""
+    import build123d as bd
+    sys.path.insert(0, str(ROOT / "robot/body"))
+    from design_kit import connector as KC
+    d = json.loads((ROOT / "robot/actuators/interfaces/standard-parts.json").read_text())["motors"][DL.SERVO]
+    sols = bd.import_step(str(ROOT / d["step"])).solids()
+    mem = dict(d["members"]); mem["case"] = list(d["case_exterior"])
+    T = DL.servo_T()
+    out = {k: [KC.transformed(sols[i], T) for i in idx] for k, idx in mem.items()}
+    out["shaft"] = [KC.largest(KC.boolean("cut", s, out["horn"])) for s in out["shaft"]]
+    out["case"] = [c for s in out["case"] for c in KC.boolean("cut", s, out["shaft"]).solids()]
+    return out
+
+
+def _save_step(name, shapes):
+    from build123d import Compound, export_step
+    PARTS.mkdir(parents=True, exist_ok=True)
+    f = PARTS / f"{name}.step"
+    export_step(Compound(children=list(shapes)), str(f))
+    return f
 
 
 def line_pins():
@@ -692,6 +731,8 @@ def build():
     bp, bp_spec = bar_pin(0.0)
     sp, sph = spool(), spool_hardware()
     sv = servo_members()
+    sv_steps = servo_step_solids()
+    from build123d import Plane
     lp = line_pins()
     cs = case_screws()
     lower_sl, paw_sl = sleeves(palm)
@@ -748,6 +789,10 @@ def build():
             rec["spec"] = spec
         if n.endswith("ST3215_case"):
             rec.update(motor=DL.SERVO_CATALOG, mass_kg=0.055, mass_basis="catalog mass of the whole servo (robot/actuators/catalog.yaml)")
+        if "_hand_ST3215_" in n:                                                    # the bought servo's native STEP members (left: x mirror)
+            shapes = sv_steps[n.rsplit("_", 1)[1]]
+            st = _save_step(n, shapes if n.startswith("R_") else [m.mirror(Plane.YZ) for m in shapes])
+            rec.update(native_step=os.path.relpath(st, ROOT), native_step_sha256=_sha(st), native_solid_count=len(shapes))
         records[n] = rec
     # parts without geometry: the six torsion springs, the line
     for side in ("R", "L"):
