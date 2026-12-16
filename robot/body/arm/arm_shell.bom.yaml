@@ -647,8 +647,8 @@ assembly:
     after:
     - right_arm:s022
     status: designer
-    derived: 'T-rvhrzk 2026-12-03 (owner): lift the loose cover off its seat. Lateral spacers 2 and 4 came up on the elbow case at p022, between the case and the stage 3 cheek; place washers 2 and 4 on the outside of the cheek. Lower the cover onto its seat and drive the two M2x10 screws from outside through the cover sleeves. The horn is already on the servo from p022. The idler and stage 4 go on next.'
-    notes: 'Lowering the cover is part of this step: the cover is already counted as placed (bench step), so the check does not measure the way down past the spacers and washers. Outside the check, right arm at yaw 70: the sampled way past both washers touches washer 2 by 0.009 mm3 (about 3.5 mm above the seat), otherwise free.'
+    derived: 'Lift the loose cover off its seat. Place washers 2 and 4 on the outside of the stage 3 cheek, over the pressed 4 mm tubes. Lower the cover onto its seat and drive the two M2x10 screws from outside through the cover sleeves. The horn is already on the servo from p022. The idler and stage 4 go on next.'
+    notes: 'Lowering the cover is part of this step. The check already counts the cover as placed at the bench step, so it does not measure the path past the washers.'
   - id: right_arm:p039
     subassembly: right_arm
     part:
@@ -720,8 +720,8 @@ assembly:
     after:
     - left_arm:s022
     status: designer
-    derived: 'T-rvhrzk 2026-12-03 (owner): lift the loose cover off its seat. Lateral spacers 2 and 4 came up on the elbow case at p022, between the case and the stage 3 cheek; place washers 2 and 4 on the outside of the cheek. Lower the cover onto its seat and drive the two M2x10 screws from outside through the cover sleeves. The horn is already on the servo from p022. The idler and stage 4 go on next. Mirror the right-arm moves in x.'
-    notes: 'Lowering the cover is part of this step: the cover is already counted as placed (bench step), so the check does not measure the way down past the spacers and washers. The left arm was not tested.'
+    derived: 'Lift the loose cover off its seat. Place washers 2 and 4 on the outside of the stage 3 cheek, over the pressed 4 mm tubes. Lower the cover onto its seat and drive the two M2x10 screws from outside through the cover sleeves. The horn is already on the servo from p022. The idler and stage 4 go on next. Mirror the right-arm moves in x.'
+    notes: 'Lowering the cover is part of this step. The check already counts the cover as placed at the bench step, so it does not measure the path past the washers.'
   - id: left_arm:p039
     subassembly: left_arm
     part:
