@@ -1029,27 +1029,47 @@ assembly:
   steps:
   - id: right_arm:h030
     subassembly: right_arm
-    part: [R_hand_ST3215_case, R_hand_ST3215_horn, R_hand_ST3215_idler, R_hand_ST3215_shaft, R_forearm_wrist_block,
-      R_forearm_wrist_block_steel_sleeves, R_hand_spool, R_hand_spool_steel_sleeves]
+    part: [R_hand_ST3215_case, R_hand_ST3215_shaft, R_forearm_wrist_block, R_forearm_wrist_block_steel_sleeves]
     with: [R_hand_case_M2x6_lower_lat_front, R_hand_case_M2x6_lower_lat_back, R_hand_case_M2x6_lower_med_front,
-      R_hand_case_M2x6_lower_med_back, R_hand_spool_M3x10, R_hand_spool_dowel_front, R_hand_spool_dowel_back,
-      R_fore_front_178_M3_nut, R_fore_front_187_M3_nut, R_fore_back_178_M3_nut, R_fore_back_187_M3_nut,
-      R_wrist_M3_nut_1, R_wrist_M3_nut_2, R_wrist_M3_nut_3, R_wrist_M3_nut_4, R_hand_bar2, R_hand_bar1, R_hand_bar_pin]
+      R_hand_case_M2x6_lower_med_back, R_fore_front_178_M3_nut, R_fore_front_187_M3_nut, R_fore_back_178_M3_nut,
+      R_fore_back_187_M3_nut, R_wrist_M3_nut_1, R_wrist_M3_nut_2, R_wrist_M3_nut_3, R_wrist_M3_nut_4]
     direction: [0.0, 0.0, 1.0]
     after: [right_arm:s029]
     status: designer
     notes: 'On the bench (owner 2026-12-09, M-95qqe6: the servo inline as forearm structure): press the wrist block''s sleeves; seat its
       four cover nuts in their hex pockets and the four wrist nuts in the floor slots through the open top. Set the servo''s bottom end
-      into the block and drive the four lower M2 screws through the legs into the case. Swap the horn''s centre screw for the spool:
-      press the 3 mm sleeve into the hub, seat the dowels in the horn holes and drive the M3x10 through the sleeve. Tie the main line
-      through the lip hole and wind it on with the servo at its open
-      end; tie the bars (bar pin through both) and the three digit lines on. Then slide the servo and block up between stage 4''s tines.'
+      into the block and drive the four lower M2 screws through the legs into the case. Then slide the servo (horn and idler off, the
+      output shaft stays in the case) and block up between stage 4''s tines: the horn (9.6 mm radius) would not pass the tines''
+      pressed M2 sleeves (8.5 mm from the output axis) on the way up.'
+  - id: right_arm:h030x
+    subassembly: right_arm
+    part: [R_hand_ST3215_horn, R_hand_spool, R_hand_spool_steel_sleeves]
+    with: [R_hand_spool_M3x10, R_hand_spool_dowel_front, R_hand_spool_dowel_back, R_hand_bar2, R_hand_bar1, R_hand_bar_pin]
+    direction: [-1.0, 0.0, 0.0]
+    after: [right_arm:h030]
+    snap:
+      part: R_hand_ST3215_shaft
+      max_deflection_mm: 0.11
+      reason: 'the horn''s splined bore pushes onto the output spline over its last 2.4 mm: the vendor STEP''s teeth meet by 0.10 mm
+        (measured, 0.5 mm from home), the spline''s own push fit, once per assembly'
+    status: designer
+    notes: 'On the bench: press the 3 mm sleeve into the spool''s hub and seat the dowels in the horn holes, the spool on them; tie the
+      main line through the lip hole. Push horn and spool together along the output axis (from +x) through stage 4''s window
+      round it onto the output spline and drive the M3x10 through the sleeve into the shaft. Wind the main line on with the servo at
+      its open end; tie the bars (bar pin through both) and the three digit lines on.'
+  - id: right_arm:h030y
+    subassembly: right_arm
+    part: [R_hand_ST3215_idler]
+    direction: [1.0, 0.0, 0.0]
+    after: [right_arm:h030x]
+    status: designer
+    notes: The idler back onto the case's far end along the output axis (from -x), between stage 4's tines.
   - id: right_arm:s030
     subassembly: right_arm
     screw: [R_hand_case_M2x6_upper_lat_front, R_hand_case_M2x6_upper_lat_back, R_hand_case_M2x6_upper_med_front,
       R_hand_case_M2x6_upper_med_back]
     direction: screw axis
-    after: [right_arm:h030]
+    after: [right_arm:h030y]
     status: designer
     notes: The four upper M2 through stage 4's tines into the case (covers off, from either side).
   - id: right_arm:h030b
@@ -1122,27 +1142,47 @@ assembly:
       tension the main line on the spool with the hand open.'
   - id: left_arm:h030
     subassembly: left_arm
-    part: [L_hand_ST3215_case, L_hand_ST3215_horn, L_hand_ST3215_idler, L_hand_ST3215_shaft, L_forearm_wrist_block,
-      L_forearm_wrist_block_steel_sleeves, L_hand_spool, L_hand_spool_steel_sleeves]
+    part: [L_hand_ST3215_case, L_hand_ST3215_shaft, L_forearm_wrist_block, L_forearm_wrist_block_steel_sleeves]
     with: [L_hand_case_M2x6_lower_lat_front, L_hand_case_M2x6_lower_lat_back, L_hand_case_M2x6_lower_med_front,
-      L_hand_case_M2x6_lower_med_back, L_hand_spool_M3x10, L_hand_spool_dowel_front, L_hand_spool_dowel_back,
-      L_fore_front_178_M3_nut, L_fore_front_187_M3_nut, L_fore_back_178_M3_nut, L_fore_back_187_M3_nut,
-      L_wrist_M3_nut_1, L_wrist_M3_nut_2, L_wrist_M3_nut_3, L_wrist_M3_nut_4, L_hand_bar2, L_hand_bar1, L_hand_bar_pin]
+      L_hand_case_M2x6_lower_med_back, L_fore_front_178_M3_nut, L_fore_front_187_M3_nut, L_fore_back_178_M3_nut,
+      L_fore_back_187_M3_nut, L_wrist_M3_nut_1, L_wrist_M3_nut_2, L_wrist_M3_nut_3, L_wrist_M3_nut_4]
     direction: [0.0, 0.0, 1.0]
     after: [left_arm:s029]
     status: designer
     notes: 'On the bench (owner 2026-12-09, M-95qqe6: the servo inline as forearm structure): press the wrist block''s sleeves; seat its
       four cover nuts in their hex pockets and the four wrist nuts in the floor slots through the open top. Set the servo''s bottom end
-      into the block and drive the four lower M2 screws through the legs into the case. Swap the horn''s centre screw for the spool:
-      press the 3 mm sleeve into the hub, seat the dowels in the horn holes and drive the M3x10 through the sleeve. Tie the main line
-      through the lip hole and wind it on with the servo at its open
-      end; tie the bars (bar pin through both) and the three digit lines on. Then slide the servo and block up between stage 4''s tines.'
+      into the block and drive the four lower M2 screws through the legs into the case. Then slide the servo (horn and idler off, the
+      output shaft stays in the case) and block up between stage 4''s tines: the horn (9.6 mm radius) would not pass the tines''
+      pressed M2 sleeves (8.5 mm from the output axis) on the way up.'
+  - id: left_arm:h030x
+    subassembly: left_arm
+    part: [L_hand_ST3215_horn, L_hand_spool, L_hand_spool_steel_sleeves]
+    with: [L_hand_spool_M3x10, L_hand_spool_dowel_front, L_hand_spool_dowel_back, L_hand_bar2, L_hand_bar1, L_hand_bar_pin]
+    direction: [1.0, 0.0, 0.0]
+    after: [left_arm:h030]
+    snap:
+      part: L_hand_ST3215_shaft
+      max_deflection_mm: 0.11
+      reason: 'the horn''s splined bore pushes onto the output spline over its last 2.4 mm: the vendor STEP''s teeth meet by 0.10 mm
+        (measured, 0.5 mm from home), the spline''s own push fit, once per assembly'
+    status: designer
+    notes: 'On the bench: press the 3 mm sleeve into the spool''s hub and seat the dowels in the horn holes, the spool on them; tie the
+      main line through the lip hole. Push horn and spool together along the output axis (from -x) through stage 4''s window
+      round it onto the output spline and drive the M3x10 through the sleeve into the shaft. Wind the main line on with the servo at
+      its open end; tie the bars (bar pin through both) and the three digit lines on.'
+  - id: left_arm:h030y
+    subassembly: left_arm
+    part: [L_hand_ST3215_idler]
+    direction: [-1.0, 0.0, 0.0]
+    after: [left_arm:h030x]
+    status: designer
+    notes: The idler back onto the case's far end along the output axis (from +x), between stage 4's tines.
   - id: left_arm:s030
     subassembly: left_arm
     screw: [L_hand_case_M2x6_upper_lat_front, L_hand_case_M2x6_upper_lat_back, L_hand_case_M2x6_upper_med_front,
       L_hand_case_M2x6_upper_med_back]
     direction: screw axis
-    after: [left_arm:h030]
+    after: [left_arm:h030y]
     status: designer
     notes: The four upper M2 through stage 4's tines into the case (covers off, from either side).
   - id: left_arm:h030b
