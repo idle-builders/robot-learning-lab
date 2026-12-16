@@ -609,7 +609,9 @@ def swap_parts(parts):
             q["hip_yaw_screws"] = "built by robot/body/motor-refit/hip_yaw_screws.py"
             if p["name"][2:] == PART:
                 x = plan["front_seat_x"] if p["name"].startswith("R_") else -plan["front_seat_x"]
-                q["screw_seat_planes"] = {"A14_front": [0, x]}
+                q["screw_seat_planes"] = {"A14_front": [0, x], "A14_yaw": [2, plan["yaw_seat_z"]]}
+                # The M3 button screw can extend through the yaw horn's tapped flange.
+                q["screw_lengths_mm"] = {"A14_yaw": plan["yaw_length"]}
             res.append(q)
         else:
             res.append(p)

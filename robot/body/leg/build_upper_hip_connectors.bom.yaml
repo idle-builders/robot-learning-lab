@@ -932,7 +932,7 @@ parts:
     supplier: unknown
     part_number: M3 washer ISO 7092
     notes: under the 4 pitch-wheel screw heads (in the plate's counterbores, on the 8 mm tubes) and the 4 roll-horn screw heads (in a 0.5 mm recess of the front arm's outer face, a disc r 6 about the horn and a lobe r 4.15 round each tube for the 8 mm press tip, on the 4 mm tubes, the 0.3 shim over each)
-  notes: 'under the heads of the Stage 5 screws, with the set tubes making up each clamp stack exactly (hardware set, T-nbjes7; rf5_set_stack): pitch wheel 8.5 = tube 8 + ISO 7092 M3 washer 0.5, roll horn 4.8 = tube 4 + washer 0.5 + DIN 988 shim 0.3, roll idler 5.2 = tubes 3 + 2 + shim 0.2; the screws, head seats and arm faces stay'
+  notes: 'under the heads of the Stage 5 screws, with the set tubes making up each clamp stack exactly (hardware set, T-nbjes7; rf5_set_stack): pitch wheel 8.5 = tube 8 + ISO 7092 M3 washer 0.5, roll horn 4.8 = tube 4 + washer 0.5 + DIN 988 shim 0.3, roll idler 3.2 = tube 3 + shim 0.2, seated 2.0 mm into the rear arm under an M3x6 (T-7d5w9w)'
   section: Hip
 - match: R_hip_pitch_to_roll_roll_flip_steel_sleeves
   kind: hardware
@@ -1143,7 +1143,7 @@ parts:
     supplier: unknown
     part_number: M3 washer ISO 7092
     notes: under the 4 pitch-wheel screw heads (in the plate's counterbores, on the 8 mm tubes) and the 4 roll-horn screw heads (in a 0.5 mm recess of the front arm's outer face, a disc r 6 about the horn and a lobe r 4.15 round each tube for the 8 mm press tip, on the 4 mm tubes, the 0.3 shim over each)
-  notes: 'under the heads of the Stage 5 screws, with the set tubes making up each clamp stack exactly (hardware set, T-nbjes7; rf5_set_stack): pitch wheel 8.5 = tube 8 + ISO 7092 M3 washer 0.5, roll horn 4.8 = tube 4 + washer 0.5 + DIN 988 shim 0.3, roll idler 5.2 = tubes 3 + 2 + shim 0.2; the screws, head seats and arm faces stay'
+  notes: 'under the heads of the Stage 5 screws, with the set tubes making up each clamp stack exactly (hardware set, T-nbjes7; rf5_set_stack): pitch wheel 8.5 = tube 8 + ISO 7092 M3 washer 0.5, roll horn 4.8 = tube 4 + washer 0.5 + DIN 988 shim 0.3, roll idler 3.2 = tube 3 + shim 0.2, seated 2.0 mm into the rear arm under an M3x6 (T-7d5w9w)'
   section: Hip
 - match: L_hip_pitch_to_roll_roll_flip_steel_sleeves
   kind: hardware
