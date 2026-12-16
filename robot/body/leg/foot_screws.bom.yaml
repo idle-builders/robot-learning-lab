@@ -18,6 +18,7 @@ generators:
   - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
   - robot/body/fastening/connector_screws.json
   - artifacts/robot/body/leg/foot-roll-servo/records.json
+  - robot/body/standard-hardware/hardware-set.json
   outputs:
   - artifacts/robot/body/leg/foot-screws/records.json
   - artifacts/robot/body/leg/foot-screws/parts
@@ -30,7 +31,7 @@ generators:
 parts:
 - match: R_foot_monocoque_combined
   kind: printed
-  notes: 'Two small bosses on the plate carry the boot halves'' retention screws (T-jh7fcm): toe tip (face y -63.25, axis z 9.7) and heel (face y 44.35, the plate''s rear edge, axis z 8), block 8.0 x 7.5 mm, dia 1.7 x 6 PA2 pilot from the face (sites from shells.py BOOT_*); foot_screws.py boot_bosses.'
+  notes: 'Two small bosses on the plate carry the boot halves'' retention screws (T-jh7fcm): toe tip (face y -63.25, axis z 9.7) and heel (face y 44.35, the plate''s rear edge, axis z 8), block 8.0 x 7.5 mm (sites from shells.py BOOT_*); foot_screws.py boot_bosses. Hardware set (T-g66znp): each boss takes a brass M2 x 3 heat-set insert flush with its face in a dia 3.2 x 3.3 hole, a dia 2.4 tip bore beyond it to 6.0 from the face (was a dia 1.7 x 6 PA2 pilot); 2.4 / 2.15 mm of boss round the hole. The four foot-roll case sleeves sit in dia 3.6 slip bores (were 3.9); the -y head pockets'' floors lie 0.6 mm deeper, on the tubes'' ends under the washers.'
   line: print:R_foot_monocoque_combined
   name: R_foot_monocoque_combined
   make_buy: make
@@ -131,9 +132,12 @@ parts:
   section: Ankle / foot
 - match: R_foot_monocoque_combined_steel_sleeves
   kind: hardware
-  notes: 'Pushed in by hand into a 3.9 mm slip bore (SLIP_CLEAR), not heat-pressed: the press''s dia 20 body meets the foot plate
-    (owner 2026-12-15, M-atjed7, T-2zsx4w). The screw holds them. A sleeve set to every check; how: slip, so the press check lists
-    them as slip_fit_sleeves instead of scoring a press path, and holes reports their bore clearance.'
+  notes: 'Pushed in by hand into a 3.6 mm slip bore (SLIP_CLEAR over the 3.5 set tube), not heat-pressed: the press''s dia 20 body meets
+    the foot plate (owner 2026-12-15, M-atjed7, T-2zsx4w). The screw holds them. A sleeve set to every check; how: slip, so the press check
+    lists them as slip_fit_sleeves instead of scoring a press path, and holes reports their bore clearance. Hardware set (T-g66znp): four
+    4 mm M2 tubes (were 3.8 x 2.2 shop sleeves 3.9 (+y) and 4.5 (-y) long): +y the tube alone (head seat 0.1 mm higher, M2x6 engages 1.3
+    of the 1.4 modelled hole), -y the tube + two ISO 7092 M2 washers (R_foot_monocoque_combined_washer_*; stack 4.6, M2x8 engages 2.7
+    of 2.8), the thread end 0.1 mm short of each modelled hole bottom.'
   line: foot-case-slip-sleeve-sets
   name: Foot-roll case slip-fit compression sleeve sets
   make_buy: context
@@ -142,34 +146,87 @@ parts:
   - part: R_foot_monocoque_combined
     how: slip (pushed in by hand, not pressed; owner 2026-12-15, M-atjed7)
   contains:
-  - line: sleeve:3.8x2.2x3.9
-    name: 304 steel compression sleeve 3.8 x 2.2 x 3.9 mm (outer x inner x length)
-    quantity: 2
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.8
-      inner_dia_mm: 2.2
-      length_mm: 3.9
-    supplier: unknown
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 4
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
-  - line: sleeve:3.8x2.2x4.5
-    name: 304 steel compression sleeve 3.8 x 2.2 x 4.5 mm (outer x inner x length)
-    quantity: 2
+    notes: 'shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); foot-roll case, from the case face:
+      2 on +y to the M2x6 head seat (span 4.0, was a 3.8 x 2.2 x 3.9 shop sleeve), 2 on -y under two M2 washers (span 4.6, was 3.8 x 2.2 x 4.5)'
+  section: Ankle / foot
+- match: R_foot_monocoque_combined_washer_*
+  kind: hardware
+  line: hw:M2-washer-ISO-7092
+  name: M2 washer ISO 7092 (2.2 / 4.5 x 0.3)
+  make_buy: buy
+  quantity: 4
+  spec:
+    kind: washer
+    inner_dia_mm: 2.2
+    outer_dia_mm: 4.5
+    thickness_mm: 0.3
+  supplier: unknown
+  part_number: M2 washer ISO 7092
+  notes: 'two on each -y foot-roll case tube under the M2x8 head (hardware set, T-g66znp): set tube 4 + 2 x 0.3 make the 4.6 mm stack over the old 4.5 shop sleeve, so the thread ends 0.1 mm short of the 2.8 mm modelled hole bottom (one washer: 0.2 past it); they lie on the tube''s end in the head pocket (r 4.05), whose floor drops 0.6 mm to the tube''s end; the plate records the head seat (screw_seat_planes)'
+  section: Ankle / foot
+- match: R_foot_monocoque_combined_insert_toe
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_foot_monocoque_combined
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
     make_buy: buy
     spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.8
-      inner_dia_mm: 2.2
-      length_mm: 4.5
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
     supplier: unknown
     part_number: unknown
+  notes: 'Melted into the plate''s toe boot boss flush with its face (boot_bosses: hole dia 3.2 x 3.3, tip bore dia 2.4 beyond it to 6.0 from the face), with the heated tip along the screw axis before the boot goes on (hardware set, T-g66znp: the boot''s PA2 thread-forming screw became an M2 screw into the M2 x 3 insert). The toe boot part''s M2x6 (foot_shell.bom.yaml) fills its 3.0 mm thread. Modelled as a tube of the 3.2 hole with the M2 minor diameter (1.567) as bore, as the shin frame''s inserts; a sleeve set to the checks, pressed into the plate. The boss leaves 2.4 mm of wall to its sides and 1.0 mm above the hole (0.8 over the 3.6 knurl): the boss block is the shell pass''s (z to 12.3 toe / 10.6 heel), not grown here.'
+  section: Ankle / foot
+- match: R_foot_monocoque_combined_insert_heel
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_foot_monocoque_combined
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: 'Melted into the plate''s heel boot boss flush with its face (boot_bosses: hole dia 3.2 x 3.3, tip bore dia 2.4 beyond it to 6.0 from the face), with the heated tip along the screw axis before the boot goes on (hardware set, T-g66znp: the boot''s PA2 thread-forming screw became an M2 screw into the M2 x 3 insert). The heel boot part''s M2x6 (foot_shell.bom.yaml) fills its 3.0 mm thread. Modelled as a tube of the 3.2 hole with the M2 minor diameter (1.567) as bore, as the shin frame''s inserts; a sleeve set to the checks, pressed into the plate. The boss leaves 2.4 mm of wall to its sides and 1.0 mm above the hole (0.8 over the 3.6 knurl): the boss block is the shell pass''s (z to 12.3 toe / 10.6 heel), not grown here.'
   section: Ankle / foot
 - match: L_foot_monocoque_combined
   kind: printed
-  notes: 'Two small bosses on the plate carry the boot halves'' retention screws (T-jh7fcm): toe tip (face y -63.25, axis z 9.7) and heel (face y 44.35, the plate''s rear edge, axis z 8), x mirrored, block 8.0 x 7.5 mm, dia 1.7 x 6 PA2 pilot from the face (sites from shells.py BOOT_*); foot_screws.py boot_bosses.'
+  notes: 'Two small bosses on the plate carry the boot halves'' retention screws (T-jh7fcm): toe tip (face y -63.25, axis z 9.7) and heel (face y 44.35, the plate''s rear edge, axis z 8), x mirrored, block 8.0 x 7.5 mm (sites from shells.py BOOT_*); foot_screws.py boot_bosses. Hardware set (T-g66znp): each boss takes a brass M2 x 3 heat-set insert flush with its face in a dia 3.2 x 3.3 hole, a dia 2.4 tip bore beyond it to 6.0 from the face (was a dia 1.7 x 6 PA2 pilot); 2.4 / 2.15 mm of boss round the hole. The four foot-roll case sleeves sit in dia 3.6 slip bores (were 3.9); the -y head pockets'' floors lie 0.6 mm deeper, on the tubes'' ends under the washers.'
   line: print:L_foot_monocoque_combined
   name: L_foot_monocoque_combined
   make_buy: make
@@ -257,9 +314,12 @@ parts:
   section: Ankle / foot
 - match: L_foot_monocoque_combined_steel_sleeves
   kind: hardware
-  notes: 'Pushed in by hand into a 3.9 mm slip bore (SLIP_CLEAR), not heat-pressed: the press''s dia 20 body meets the foot plate
-    (owner 2026-12-15, M-atjed7, T-2zsx4w). The screw holds them. A sleeve set to every check; how: slip, so the press check lists
-    them as slip_fit_sleeves instead of scoring a press path, and holes reports their bore clearance.'
+  notes: 'Pushed in by hand into a 3.6 mm slip bore (SLIP_CLEAR over the 3.5 set tube), not heat-pressed: the press''s dia 20 body meets
+    the foot plate (owner 2026-12-15, M-atjed7, T-2zsx4w). The screw holds them. A sleeve set to every check; how: slip, so the press check
+    lists them as slip_fit_sleeves instead of scoring a press path, and holes reports their bore clearance. Hardware set (T-g66znp): four
+    4 mm M2 tubes (were 3.8 x 2.2 shop sleeves 3.9 (+y) and 4.5 (-y) long): +y the tube alone (head seat 0.1 mm higher, M2x6 engages 1.3
+    of the 1.4 modelled hole), -y the tube + two ISO 7092 M2 washers (L_foot_monocoque_combined_washer_*; stack 4.6, M2x8 engages 2.7
+    of 2.8), the thread end 0.1 mm short of each modelled hole bottom.'
   line: foot-case-slip-sleeve-sets
   name: Foot-roll case slip-fit compression sleeve sets
   make_buy: context
@@ -268,30 +328,83 @@ parts:
   - part: L_foot_monocoque_combined
     how: slip (pushed in by hand, not pressed; owner 2026-12-15, M-atjed7)
   contains:
-  - line: sleeve:3.8x2.2x3.9
-    name: 304 steel compression sleeve 3.8 x 2.2 x 3.9 mm (outer x inner x length)
-    quantity: 2
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.8
-      inner_dia_mm: 2.2
-      length_mm: 3.9
-    supplier: unknown
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 4
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
-  - line: sleeve:3.8x2.2x4.5
-    name: 304 steel compression sleeve 3.8 x 2.2 x 4.5 mm (outer x inner x length)
-    quantity: 2
+    notes: 'shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); foot-roll case, from the case face:
+      2 on +y to the M2x6 head seat (span 4.0, was a 3.8 x 2.2 x 3.9 shop sleeve), 2 on -y under two M2 washers (span 4.6, was 3.8 x 2.2 x 4.5)'
+  section: Ankle / foot
+- match: L_foot_monocoque_combined_washer_*
+  kind: hardware
+  line: hw:M2-washer-ISO-7092
+  name: M2 washer ISO 7092 (2.2 / 4.5 x 0.3)
+  make_buy: buy
+  quantity: 4
+  spec:
+    kind: washer
+    inner_dia_mm: 2.2
+    outer_dia_mm: 4.5
+    thickness_mm: 0.3
+  supplier: unknown
+  part_number: M2 washer ISO 7092
+  notes: 'x-mirror of R_foot_monocoque_combined_washer_*.'
+  section: Ankle / foot
+- match: L_foot_monocoque_combined_insert_toe
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_foot_monocoque_combined
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
     make_buy: buy
     spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.8
-      inner_dia_mm: 2.2
-      length_mm: 4.5
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
     supplier: unknown
     part_number: unknown
+  notes: x-mirror of R_foot_monocoque_combined_insert_toe.
+  section: Ankle / foot
+- match: L_foot_monocoque_combined_insert_heel
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_foot_monocoque_combined
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: x-mirror of R_foot_monocoque_combined_insert_heel.
   section: Ankle / foot
 assembly:
   steps:
@@ -300,6 +413,7 @@ assembly:
     part: R_foot_monocoque_combined
     with:
     - R_foot_monocoque_combined_steel_sleeves
+    - R_foot_monocoque_combined_washer_*
     direction:
     - 0.0
     - 0.0
@@ -307,13 +421,14 @@ assembly:
     after:
     - right_leg:p042
     status: seeded
-    derived: 'Place the plate from below. With it seated, hand-fit the two 3.9 mm long sleeves from +y and the two 4.5 mm long
-      sleeves from -y. Hold them in place until the case screws are started in s040 and s041.'
+    derived: 'Place the plate from below. With it seated, hand-fit the four 4 mm sleeve tubes, two from +y and two from -y, and lay two
+      M2 washers on each -y tube''s end in its head pocket. Hold them in place until the case screws are started in s040 and s041.'
   - id: left_leg:p043
     subassembly: left_leg
     part: L_foot_monocoque_combined
     with:
     - L_foot_monocoque_combined_steel_sleeves
+    - L_foot_monocoque_combined_washer_*
     direction:
     - -0.0
     - 0.0
@@ -321,8 +436,40 @@ assembly:
     after:
     - left_leg:p042
     status: seeded
-    derived: 'Place the plate from below. With it seated, hand-fit the two 3.9 mm long sleeves from +y and the two 4.5 mm long
-      sleeves from -y. Hold them in place until the case screws are started in s040 and s041.'
+    derived: 'Place the plate from below. With it seated, hand-fit the four 4 mm sleeve tubes, two from +y and two from -y, and lay two
+      M2 washers on each -y tube''s end in its head pocket. Hold them in place until the case screws are started in s040 and s041.'
+  - id: right_leg:foot-insert-toe
+    subassembly: right_leg
+    part: R_foot_monocoque_combined_insert_toe
+    direction: [0.0, 1.0, 0.0]
+    after:
+    - right_leg:p043
+    status: designer
+    notes: 'The brass M2 x 3 insert melted into the plate''s toe boot boss along +y (heated tip from the toe side), flush with the boss face, before the boot (foot_shell.bom.yaml right_leg:foot-boot-toe).'
+  - id: right_leg:foot-insert-heel
+    subassembly: right_leg
+    part: R_foot_monocoque_combined_insert_heel
+    direction: [0.0, -1.0, 0.0]
+    after:
+    - right_leg:p043
+    status: designer
+    notes: 'The brass M2 x 3 insert melted into the plate''s heel boot boss along -y (heated tip from behind), flush with the boss face, before the boot (foot_shell.bom.yaml right_leg:foot-boot-toe).'
+  - id: left_leg:foot-insert-toe
+    subassembly: left_leg
+    part: L_foot_monocoque_combined_insert_toe
+    direction: [0.0, 1.0, 0.0]
+    after:
+    - left_leg:p043
+    status: designer
+    notes: 'mirror of right_leg:foot-insert-toe (R_ <-> L_, x negated).'
+  - id: left_leg:foot-insert-heel
+    subassembly: left_leg
+    part: L_foot_monocoque_combined_insert_heel
+    direction: [0.0, -1.0, 0.0]
+    after:
+    - left_leg:p043
+    status: designer
+    notes: 'mirror of right_leg:foot-insert-heel (R_ <-> L_, x negated).'
 compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
 - id: foot-screws
   into: roll-flip
@@ -366,9 +513,32 @@ config:
   SLIP_CLEAR:
     value: 0.05
     unit: mm
-    doc: 'radial clearance of the printed bore over the 3.8 mm sleeve (bore 3.9 in CAD): the four sleeves are pushed in by hand, not
-      heat-pressed. The press''s dia 20 body met the foot plate 3.35 mm under the axes, 390-2084 mm3 (owner 2026-12-15, T-2zsx4w: "the
-      easy fix"). Located, not loose; the printer''s hole offset is not measured (printers.json), so a coupon sets the final value'
+    doc: 'radial clearance of the printed bore over the set''s 3.5 mm M2 tube (bore 3.6 in CAD; was 3.9 over a 3.8 shop sleeve until the
+      hardware set, T-g66znp): the four sleeves are pushed in by hand, not heat-pressed. The press''s dia 20 body met the foot plate 3.35 mm
+      under the axes, 390-2084 mm3 (owner 2026-12-15, T-2zsx4w: "the easy fix"). Located, not loose; the printer''s hole offset is not
+      measured (printers.json), so a coupon sets the final value'
+  INSERT_PART:
+    value: foot_monocoque_combined_insert
+    doc: 'name base of the boot bosses'' brass M2 x 3 heat-set inserts (<side>_<base>_<toe|heel>; hardware set, T-g66znp)'
+  WASHER_PART:
+    value: foot_monocoque_combined_washer
+    doc: 'name base of the ISO 7092 M2 washers on the -y case tubes (<side>_<base>_<i>, one part per washer, two per screw: the set''s 4 mm
+      tube + 2 x 0.3 = 4.6 over the 4.5 shop sleeve; hardware set, T-g66znp)'
+  INSERT_HOLE_D:
+    value: 3.2
+    unit: mm
+    doc: 'hole of the brass M2 x 3 heat-set insert in each boot boss (hardware set, T-g66znp: the boot''s PA2 thread-forming screws become M2
+      screws into the M2 x 3 insert; catalogue class CNC Kitchen / Ruthex M2 x 3: knurl 3.6, hole 3.2, as the shin frame''s, thigh_shell.bom.yaml).
+      It replaces the dia 1.7 PA2 pilot'
+  INSERT_HOLE_EXTRA:
+    value: 0.3
+    unit: mm
+    doc: 'the insert''s hole runs this far past the insert (melt), as the shin frame''s'
+  TIP_BORE_D:
+    value: 2.4
+    unit: mm
+    doc: 'M2 clearance bore beyond the insert''s hole for the screw''s tip, to the old pilot''s depth (6.0 from the boss face, the shell pass''s
+      pilot_depth_mm)'
   TRIM_BOXES:
     value:
     - {lo: [89.45, 23.95, 1.5], hi: [89.85, 29.0, 6.0], what: 'fin on the lateral heel edge, 0.09 x 4.7 x 3.2 mm (the 0.05 mm wall at x 89.6)'}
@@ -376,6 +546,7 @@ config:
     - {lo: [17.0, 16.12, 1.5], hi: [19.1, 17.5, 13.5], what: 'spike on the medial edge behind the case, 0.85 mm, 15 deg wedge, z 2-13'}
     - {lo: [17.0, -54.0, 1.5], hi: [19.1, -52.62, 6.0], what: 'spike on the medial edge at the toe plate, 0.8 mm, 15 deg wedge'}
     - {lo: [18.7, -23.0, 13.0], hi: [19.1, -19.8, 14.0], what: 'T-head of the medial top rib in front of the case, 0.3 mm flanges'}
+    - {lo: [31.45, -20.1, 6.8], hi: [32.1, -18.45, 7.4], what: 'knife tip of the wedge between the inner -y case tube''s outer wall and the plate''s wall at x 31.6, 0.13 mm wide at z 6.95 (T-g66znp: there the 3.6 slip bore''s bottom, z 6.95, lies on a layer, and the left foot''s small_features read the tip as an island under one line)'}
     unit: mm
     doc: 'boxes (right foot, manifest frame) cut from the part: knife-edge fins and spikes of the source part (the TopOpt chain), each
       under one print line, so the slicer drops them and the walls check reads them as walls under one line (338 mm2 before; T-2zsx4w)'

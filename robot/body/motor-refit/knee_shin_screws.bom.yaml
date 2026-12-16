@@ -20,7 +20,7 @@ generators:
   inputs:
   - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
   - robot/actuators/interfaces/standard-parts.json
-  - robot/body/checks/data/shop_sleeves.json
+  - robot/body/standard-hardware/hardware-set.json
   - robot/body/checks/data/hardware.json
   outputs:
   - artifacts/robot/body/leg/knee-shin-screws/records.json
@@ -42,58 +42,64 @@ parts:
     how: pressed
   contains: &shin_sleeves
   - line: sleeve:3.5x2.1x8
-    name: 304 steel compression sleeve 3.5 x 2.1 x 8 mm (outer x inner x length)
+    name: 304 steel sleeve 3.5 x 2.1 x 8 mm (M2)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 8.0
+      length_mm: 8
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
-  - line: sleeve:3.5x2.1x6.5
-    name: 304 steel compression sleeve 3.5 x 2.1 x 6.5 mm (outer x inner x length)
+    notes: 'ankle-pitch case, lateral cheek: from the cheek''s inner face to the M2x12 head seat (span 8.34, 0.34 recess under the seat; hardware-set tube, as before)'
+  - line: sleeve:3.5x2.1x6
+    name: 304 steel sleeve 3.5 x 2.1 x 6 mm (M2)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 6.5
+      length_mm: 6
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
+    notes: 'ankle-pitch case, medial cheek: from the cheek''s inner face, two ISO 7092 M2 washers on its end (R_shin_combined_washer_*) make the 6.6 stack under the M2x10 head (was a 6.5 shop sleeve; hardware set, T-g66znp)'
   - line: sleeve:4.5x3.1x3
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3 mm (outer x inner x length)
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 3.0
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
+    notes: 'knee wheel horn flange, flange face to the M3x6 head seat (MIN_FLOOR set the 3 over the 2.5 shop length)'
   - line: sleeve:4.5x3.1x2
-    name: 304 steel compression sleeve 4.5 x 3.1 x 2 mm (outer x inner x length)
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2.0
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
+    notes: 'knee wheel idler flange: 3 flange face to the M3x6 head seat, 1 under the knee cap''s sleeve at ST3025.idler-z.2 (unchanged)'
   notes: 'Knee: 3 x 3 under the horn-flange screws (none at the horn hole in the hub channel) and 4 x 2 on the idler flange (3 under the idler screws, 1 under the knee
     cap''s sleeve at ST3025.idler-z.2), pressed into the frame from the head side, each ending on the flange face (the cap''s ends
-    0.2 mm short of it, where it always stood). Ankle-pitch case: 2 x 8 in the lateral cheek and 2 x 6.5 in the medial cheek under the
+    0.2 mm short of it, where it always stood). Ankle-pitch case: 2 x 8 in the lateral cheek and 2 x 6 in the medial cheek under the
     case M2 screws, pressed from the head side, each ending flush on the cheek''s inner face (0.15 mm off the case face, the case''s
-    slide-in clearance). The r1 cheek''s two 3.6 x 2.2 x 4.75 sleeves left with their stale B13R14 screws (2026-12-13).'
+    slide-in clearance); the medial tubes carry two M2 washers each (R_shin_combined_washer_*) in a dia 4.6 recess, pressed with the 3.8 mm tip.
+    All hardware-set tubes (hardware-set.json; knee_shin_screws.py takes sizes and lengths from hardware_set.py, T-g66znp). The r1
+    cheek''s two 3.6 x 2.2 x 4.75 sleeves left with their stale B13R14 screws (2026-12-13).'
   generator: knee-shin-screws
   section: Knee
 - match: L_shin_combined_steel_sleeves
@@ -131,11 +137,8 @@ parts:
     kind: screw
     thread: M3
     family: M
-    length_mm: 6.0
     standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 6 ISO 7380-1
+    length_mm: 6
   supplier: unknown
   part_number: M3 x 6 ISO 7380-1
   notes: 'The shin frame on the knee wheel: 3 into the horn flange (index = the hole''s place in horn+z.1-4; R horn+z.2 / L horn+z.4
@@ -158,15 +161,13 @@ parts:
     kind: screw
     thread: M2
     family: M
-    length_mm: 12.0
     standard: ISO 7380-1
-    head_dia_mm: 3.8
-    head_height_mm: 1.3
-    label: M2 x 12 ISO 7380-1
+    length_mm: 12
   supplier: unknown
   part_number: M2 x 12 ISO 7380-1
-  notes: 'The shin frame''s lateral cheek on the ankle-pitch ST3025 case: 2 per leg through the cheek''s 8 mm shop sleeves into the case''s
-    tapped M2 holes (right ST3025.case+z.3, +z.4; left the mirrored sites; index = the hole''s place in ANKLE_GROUPS lateral). Standard
+  notes: 'The shin frame''s lateral cheek on the ankle-pitch ST3025 case: 2 per leg through the cheek''s 8 mm set tubes into the case''s
+    tapped M2 holes (right ST3025.case+z.3, +z.4; left the mirrored sites; index = the hole''s place in ANKLE_GROUPS lateral). With the
+    cheek''s 0.16 mm slide-in gap closed: 3.5 engaged (reference 3.0), the end 0.5 mm off the 4.5 mm hole''s bottom. Standard
     part: the designation is the part number; supplier: no repo source (unknown).'
   generator: knee-shin-screws
   section: Knee
@@ -184,16 +185,50 @@ parts:
     kind: screw
     thread: M2
     family: M
-    length_mm: 10.0
     standard: ISO 7380-1
-    head_dia_mm: 3.8
-    head_height_mm: 1.3
-    label: M2 x 10 ISO 7380-1
+    length_mm: 10
   supplier: unknown
   part_number: M2 x 10 ISO 7380-1
-  notes: 'The shin frame''s medial cheek on the ankle-pitch ST3025 case: 2 per leg through the cheek''s 6.5 mm shop sleeves into the case''s
-    tapped M2 holes (right ST3025.case-z.1, -z.3; left the mirrored sites; index = the hole''s place in ANKLE_GROUPS medial). Standard
-    part: the designation is the part number; supplier: no repo source (unknown).'
+  notes: 'The shin frame''s medial cheek on the ankle-pitch ST3025 case: 2 per leg through the cheek''s 6 mm set tubes and two ISO 7092 M2
+    washers on each (stack 6.6; hardware set, T-g66znp: was a 6.5 shop sleeve) into the case''s tapped M2 holes (right ST3025.case-z.1, -z.3;
+    left the mirrored sites; index = the hole''s place in ANKLE_GROUPS medial). With the cheek''s 0.14 mm slide-in gap closed: 2.9 engaged
+    (reference 3.0, was 3.0), the end 0.6 mm off the 4.0 mm hole''s bottom (was 0.5; ANKLE_TIP_CLEAR); the head seat 0.1 mm further out
+    (x 24.675 on the right, the cheek''s face at 24.65). M2x8 on the 6 tube would engage 1.5, M2x10 on the bare 6 tube would reach the
+    hole''s bottom. Standard part: the designation is the part number; supplier: no repo source (unknown).'
+  generator: knee-shin-screws
+  section: Knee
+- match: R_shin_combined_washer_*
+  kind: hardware
+  line: hw:M2-washer-ISO-7092
+  name: M2 washer ISO 7092 (2.2 / 4.5 x 0.3)
+  make_buy: buy
+  quantity: 4
+  spec:
+    kind: washer
+    inner_dia_mm: 2.2
+    outer_dia_mm: 4.5
+    thickness_mm: 0.3
+  supplier: unknown
+  part_number: M2 washer ISO 7092
+  notes: 'two under each of the 2 medial ankle-case M2x10 heads (hardware set, T-g66znp): set tube 6 + 2 x 0.3 make the 6.6 mm stack
+    that leaves the screw''s end 0.6 mm off the 4.0 mm hole''s bottom; they lie on the tube''s end in a dia 4.6 recess 0.6 deep, their top
+    0.025 mm inside the cheek''s face (the head pocket of the 6.5 shop sleeve, r 4.05 and 0.125 deep, is gone)'
+  generator: knee-shin-screws
+  section: Knee
+- match: L_shin_combined_washer_*
+  kind: hardware
+  line: hw:M2-washer-ISO-7092
+  name: M2 washer ISO 7092 (2.2 / 4.5 x 0.3)
+  make_buy: buy
+  quantity: 4
+  spec:
+    kind: washer
+    inner_dia_mm: 2.2
+    outer_dia_mm: 4.5
+    thickness_mm: 0.3
+  supplier: unknown
+  part_number: M2 washer ISO 7092
+  notes: x-mirror of R_shin_combined_washer_*.
   generator: knee-shin-screws
   section: Knee
 assembly:
@@ -255,6 +290,18 @@ assembly:
     status: designer
     derived: the 2 lateral screws through the shin frame's outer cheek into the ankle-pitch case's +z face, driven from outside (+x) once
       the case has slid in between the cheeks (p027) and before the shin covers
+  - id: right_leg:ankle-case-medial-washers
+    subassembly: right_leg
+    part:
+    - R_shin_combined_washer_0
+    - R_shin_combined_washer_1
+    - R_shin_combined_washer_2
+    - R_shin_combined_washer_3
+    direction: [1.0, 0.0, 0.0]
+    after:
+    - right_leg:ankle-case-lateral-M2
+    status: designer
+    derived: two M2 washers into each medial washer recess (dia 4.6), onto the 6 mm tube's end, from the inside of the leg (+x into the cheek)
   - id: right_leg:ankle-case-medial-M2
     subassembly: right_leg
     screw:
@@ -262,10 +309,10 @@ assembly:
     - R_ankle_case_medial_M2x10_1
     direction: screw axis
     after:
-    - right_leg:ankle-case-lateral-M2
+    - right_leg:ankle-case-medial-washers
     status: designer
-    derived: the 2 medial screws through the inner cheek into the case's -z face, driven from the inside of the leg (-x) before the shin back
-      cover (p030)
+    derived: the 2 medial screws through the washers and the inner cheek into the case's -z face, driven from the inside of the leg (-x)
+      before the shin back cover (p030)
   - id: left_leg:ankle-case-lateral-M2
     subassembly: left_leg
     screw:
@@ -276,6 +323,18 @@ assembly:
     - left_leg:p027
     status: designer
     derived: mirror of right_leg:ankle-case-lateral-M2 (driven from -x, the outside of the left leg)
+  - id: left_leg:ankle-case-medial-washers
+    subassembly: left_leg
+    part:
+    - L_shin_combined_washer_0
+    - L_shin_combined_washer_1
+    - L_shin_combined_washer_2
+    - L_shin_combined_washer_3
+    direction: [-1.0, 0.0, 0.0]
+    after:
+    - left_leg:ankle-case-lateral-M2
+    status: designer
+    derived: mirror of right_leg:ankle-case-medial-washers
   - id: left_leg:ankle-case-medial-M2
     subassembly: left_leg
     screw:
@@ -283,7 +342,7 @@ assembly:
     - L_ankle_case_medial_M2x10_1
     direction: screw axis
     after:
-    - left_leg:ankle-case-lateral-M2
+    - left_leg:ankle-case-medial-washers
     status: designer
     derived: mirror of right_leg:ankle-case-medial-M2
 compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
@@ -315,9 +374,6 @@ config:
     doc: the knee cap's screw hole (thigh_shell.py CAP_HOLE); its stack stays as the cap set it (owner-approved cap)
   HEAD:
     value: ISO 7380-1
-  SLEEVE_OD:
-    value: 4.5
-    doc: shop sleeve outer diameter for M3 (shop_sleeves.py DEFAULT_OD; 4.5 x 3.1)
   TIP_R:
     value: 4.05
     doc: '= 8.0 / 2 + 0.05. heated press tip (checks/press_lib.py TIP_D) + clearance: pocket radius around each head'
@@ -363,9 +419,28 @@ config:
       cheek covers with sound material (a 3.5 sleeve ring 100 % in the cheek) and clear of the shin back cover''s PA2x8 pilots (y 12,
       z 74.5 / 81 on both cheeks; owner-approved cover). Left out: case+z.5, -z.2, -z.4 (within 1.1 mm of a cover pilot), +z.1 / +z.2 (on
       the cheek''s chamfered top corners, 68-74 % of a sleeve ring in material), +z.6 / +z.7 (below the cheeks)'
-  ANKLE_SLEEVE_OD:
-    value: 3.5
-    doc: shop sleeve outer diameter for M2 (shop_sleeves.py DEFAULT_OD; 3.5 x 2.1)
+  ANKLE_TIP_CLEAR:
+    value: 0.5
+    unit: mm
+    doc: 'least clearance from an ankle-case screw''s end (point included) to its blind hole''s bottom once the cheek''s slide-in gap is
+      closed; the set stack under it is the shortest that leaves this (ankle_stack; hardware set, T-g66znp). 0.5: what the 6.5 shop sleeve
+      gave the medial M2x10 in the 4.0 hole (2026-12-13)'
+  MAX_WASHERS:
+    value: 2
+    doc: 'ISO 7092 M2 washers (0.3) an ankle-case stack may carry on its tube''s end (hardware set: tubes come in 2 / 3 / 4 / 6 / 8 only)'
+  WASHER_RECESS_CLEAR:
+    value: 0.05
+    unit: mm
+    doc: 'radial clearance of the recess the ankle-case M2 washers (dia 4.5) lie in, from the tube''s end to the head seat (recess dia 4.6;
+      the 3.8 mm press tip passes it to push the 3.5 tube flush, press_tools.json)'
+  POCKET_MIN_DEPTH:
+    value: 0.3
+    unit: mm
+    doc: 'over a washer stack, the press tip''s head pocket is cut only where the head seat lies at least this far inside the cheek''s face
+      (medial: 0.025, so none; a shallower pocket is a step of a few hundredths)'
+  WASHER_PART:
+    value: shin_combined_washer
+    doc: 'name base of the ankle-case M2 washers (<side>_<base>_<i>, one part per washer; medial cheek: two per screw on the 6 mm tube)'
   ANKLE_SLOT_PAST:
     value: {lateral: 2.5, medial: 1.0}
     doc: 'per cheek: a head pocket that would end within SLOT_WITHIN of an edge of the cheek runs on as a slot this far past that edge (the frame''s
@@ -390,10 +465,8 @@ config:
     doc: 'least plate under a knee head seat (from the seat to the plate''s inner face; one line of the frame''s 0.62 mm line width + margin): a shop sleeve
       that leaves less takes the shortest SLEEVE_SET_LENGTHS length that leaves this. Horn side (2026-12-15): the 2.5 sleeve left a 0.35 mm floor over the
       hub''s room, its slide-on channel and outside the ring (walls check; cutting it through left 0.39 mm cusps); the 3 mm sleeve leaves 0.85 and the
-      M3x6 engages 2.45 mm of the 2.95 flange (head 0.5 mm proud of the plate, 2.6 mm inside the covers)'
-  SLEEVE_SET_LENGTHS:
-    value: [2, 3, 4, 6, 8]
-    doc: 'M3 4.5 x 3.1 sleeve lengths of the standard hardware set (owner-approved set, hw-set worktree, 2026-12-15; M-fqgnv4): a sleeve lengthened for MIN_FLOOR takes one of these'
+      M3x6 engages 2.45 mm of the 2.95 flange (head 0.5 mm proud of the plate, 2.6 mm inside the covers). The lengths are the hardware set''s
+      tube lengths (hardware-set.json, read by knee_shin_screws.py)'
   KNEE_CASE:
     value: knee_ST3025_case
     doc: the knee servo case (thigh side) under the idler plate; its face toward the plate bounds the idler ring's saddle
