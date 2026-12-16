@@ -777,8 +777,13 @@ def cap_open_sd(q, X, boss_strip=False):
 # and back ceilings (MOUNT_XY), each through a 304 sleeve pressed into a boss of the piece, into an ISO 4032 nut in an arm of
 # the bracket (hip_yaw_screws.py builds the arms from the same values). Right yaw-link frame; the left piece mirrors it.
 def print_up(name):
-    """Print up direction (unit vector, manifest frame) of part `name` from its definition entry (process.up, e.g. "-z")."""
-    u = str(BOM_CONFIG.part_entry(name)["process"]["up"]).strip()
+    """Print up direction (unit vector, manifest frame) of part `name` from its definition entry (process.up, e.g. "-z", or a
+    vector [x, y, z]: a tilted print, T-7d5w9w)."""
+    u = BOM_CONFIG.part_entry(name)["process"]["up"]
+    if isinstance(u, (list, tuple)):
+        v = np.asarray(u, float)
+        return v / np.linalg.norm(v)
+    u = str(u).strip()
     v = np.zeros(3)
     v["xyz".index(u[-1])] = -1.0 if u.startswith("-") else 1.0
     return v

@@ -224,8 +224,13 @@ parts:
     material: Bambu ABS
     material_source: 'as the thigh shells (build_upper_hip_connectors.bom.yaml R_thigh_shell_front, designer 2026-11-22): a body shell that
       takes falls next to the 70 C pitch servo case; ABS HDT 0.45 / 1.8 MPa 87 / 84 C'
-    up: +x
-    up_source: 'designer 2026-11-28 (T-zqs8fr): seam (inboard) side on the bed, the outboard skin up; re-measured after the case jacket
+    up: [0.929, -0.37, 0.01]
+    up_source: 'builder 2026-12-16 (T-7d5w9w): tilted 22 deg from +x toward -y (seam side down, resting on the case jacket and the seam''s
+      front end): no axis direction keeps the centre of mass over the bed (run.py --process up=..., bed: +x 0.5 mm2 / 29.3 mm outside, -x
+      20.5 / 10.4, +z 87.8 / 2.2, -z 0.1 / 33.6 outside), so the resting directions of the convex hull were screened: this one stands on
+      22.4 mm2 in 2 islands with the centre of mass 1.42 mm inside at 31.5 mm height, 831 mm2 beyond 70 deg, longest bridge 16.1 mm, no
+      floating ceiling and no feature under one line (its neighbours [0.926, -0.378, 0.01] / [0.94, -0.34, 0] / [0.933, -0.361, 0] each
+      sliced one to four 0.004-0.12 mm features under one line). Before: +x, designer 2026-11-28 (T-zqs8fr): seam (inboard) side on the bed, the outboard skin up; re-measured after the case jacket
       (pelvis-pieces-1): bed 0.5 mm2, 986 mm2 beyond 70 deg, 20.8 g, 106 min with support (no direction has a flat bed, see notes). Before: Six directions with run.py --process up=... (bed, overhang, slicer,
       Bambu ABS 0.4, labels hip-piece-up*, hip-pieces): +x bed 145 mm2 in 1 island, centre of mass 1.6 mm inside the contact hull, 699 mm2
       beyond 70 deg, widest bridge 8.4 mm, support 3.7 g, 20.4 g total, 96 min; -x 20.5 mm2 / 947 mm2 / 42.5 mm bridge / 6.1 g; +z 74 mm2 /
@@ -294,8 +299,8 @@ parts:
     printer: Bambu X2D
     material: Bambu ABS
     material_source: as R_hip_cheek_shell
-    up: -x
-    up_source: "mirror of R_hip_cheek_shell (+x -> -x; the seam (inboard) side on the bed, the outboard skin up)"
+    up: [-0.929, -0.37, 0.01]
+    up_source: "mirror of R_hip_cheek_shell (x negated; T-7d5w9w, was -x)"
   fit_classes:
     L_hip_cheek_shell_steel_sleeves:
       class: press
@@ -379,6 +384,9 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  joined_to:
+  - part: R_hip_cheek_shell
+    how: pressed
   contains:
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
@@ -402,6 +410,9 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  joined_to:
+  - part: L_hip_cheek_shell
+    how: pressed
   contains:
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)

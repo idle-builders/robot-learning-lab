@@ -742,7 +742,7 @@ parts:
   name: R_hip_pitch_to_roll_roll_flip
   make_buy: make
   quantity: 1
-  notes: 'Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r on the design-kit rebuild). screws / fit_class: the arms'' inner faces stand RF5_RUN_FIT 0.2 mm off the horn / idler faces (running fit, inside the slide band 0.15-0.35 mm) and their outer faces are the head-seat planes (one flat face each, no sub-mm discs or pads), so the 7 A9 M3x8 engage their full reference in the free state and read a +0.2 mm clamp-stack gap at the horn / idler, the running fit the screws close. edges: 0 exposed sharp edges (20 + 20 before); kept by job (cad-manifest sharp_edges_kept): the bed face x 71 and its first 1.05 mm 14, press lands 79, mating faces 26, a counterbore floor 1. fem (roll stall, PAHT-CF): min p99 strength ratio 3.52 (3.50 before), layer ratio 23.29, 1.12 mm. overhang (up -x): 6 floating ceilings = the horn / idler teardrop roofs (flats whose sides run out in the roof-corner rounds, physically 1 mm bridges). walls: an edge reading of 0.54 mm on the rounded lip of the rear stub slot''s entry (0.75 mm deep slot, read off the round; reported apart from the 1.45 mm wall minimum). clearance (library): the case''s rear stub 0.296 mm is the coaxial running fit of the centre hole, Stage 4 1.381 mm; fit: 0 overlaps. geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile / chamfer edges. mass 11.92 g (11.90 before the hub flat, 11.83 before the kit rebuild). fastener_motion: the pitch-horn M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press (rf-press, 2026-11-30): the horn / idler sleeves read 90.8-94.2 % spacer support (the upper horn sleeve 89.2 -> 91.9 % with the front hub flat RF_FRONT_HUB_TOP 201.45 -> 201.9; the yaw link then clears 1.254 mm at hip pitch -85, was 1.7), the pitch-wheel sleeves 100 %; the rest of each annulus is the arm''s centre hole and the teardrop roof. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole). Hardware set (T-nbjes7, 2026-12-15, set tubes with ISO 7092 washers and the DIN 988 shims, a 0.5 mm washer recess on the horn arm): mass 11.60 -> 11.47 g, fem min p99 strength ratio 3.42 -> 3.41.'
+  notes: 'Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r on the design-kit rebuild). screws / fit_class: the arms'' inner faces stand RF5_RUN_FIT 0.2 mm off the horn / idler faces (running fit, inside the slide band 0.15-0.35 mm) and their outer faces are the head-seat planes (one flat face each, no sub-mm discs or pads), so the 7 A9 M3x8 engage their full reference in the free state and read a +0.2 mm clamp-stack gap at the horn / idler, the running fit the screws close. edges: 0 exposed sharp edges (20 + 20 before); kept by job (cad-manifest sharp_edges_kept): the bed face x 71 and its first 1.05 mm 14, press lands 79, mating faces 26, a counterbore floor 1. fem (roll stall, PAHT-CF): min p99 strength ratio 3.52 (3.50 before), layer ratio 23.29, 1.12 mm. overhang (up -x): 6 floating ceilings = the horn / idler teardrop roofs (flats whose sides run out in the roof-corner rounds, physically 1 mm bridges). walls: an edge reading of 0.54 mm on the rounded lip of the rear stub slot''s entry (0.75 mm deep slot, read off the round; reported apart from the 1.45 mm wall minimum). clearance (library): the case''s rear stub 0.296 mm is the coaxial running fit of the centre hole, Stage 4 1.381 mm; fit: 0 overlaps. geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile / chamfer edges. mass 11.92 g (11.90 before the hub flat, 11.83 before the kit rebuild). fastener_motion: the pitch-horn M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press (rf-press, 2026-11-30): the horn / idler sleeves read 90.8-94.2 % spacer support (the upper horn sleeve 89.2 -> 91.9 % with the front hub flat RF_FRONT_HUB_TOP 201.45 -> 201.9; the yaw link then clears 1.254 mm at hip pitch -85, was 1.7), the pitch-wheel sleeves 100 %; the rest of each annulus is the arm''s centre hole and the teardrop roof. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole). Hardware set (T-nbjes7, 2026-12-15, set tubes with ISO 7092 washers and the DIN 988 shims, a 0.5 mm washer recess on the horn arm): mass 11.60 -> 11.47 g, fem min p99 strength ratio 3.42 -> 3.41. Upper-leg cleanup (T-7d5w9w, 2026-12-16): the idler stack is one 3 mm set tube + the 0.2 shim under an M3x6 whose head sits in a 2.0 mm counterbore of the rear arm''s outer face (RF5_SCREW_L, RF5_ARM_FACE_L, RF5_IDLER_CBORE_R; the 3 + 2 stack''s inner tube had no path for the press tip, 3 sleeves); between the arms the plate and land stay outside r 19.5 about the roll axis (RF5_SHELL_SWEEP_R): the thigh shells'' rim swept into them at roll -33 / -36 (1.9 / 0.7 mm3), 0 over -45..25 after (library: front shell 0.32 mm at the climb step); the rear centre hole blind 1.3 mm short of the idler counterbores (RF5_REAR_CENTRE_FLOOR). Mass 11.47 -> 11.42 g; fem (h 2.2, x layers) min p99 strength ratio 3.41 -> 3.37 (roll stall / heavy), layer ratio 22.14, 1.12 mm.'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -966,7 +966,7 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'roll idler arm, with the 2 mm tube end to end (hardware set: was the shop 5.0)'
+    notes: 'roll idler arm, one tube under the M3x6 head and its 0.2 shim in a 2.0 mm counterbore (T-7d5w9w; was 3 + 2 end to end, hardware set: was the shop 5.0)'
   - line: sleeve:4.5x3.1x8
     name: 304 steel sleeve 4.5 x 3.1 x 8 mm (M3)
     quantity: 4
@@ -980,19 +980,6 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'pitch wheel (hardware set: was the shop 8.5, a washer 0.5 on it in the counterbore)'
-  - line: sleeve:4.5x3.1x2
-    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
-    quantity: 3
-    make_buy: buy
-    spec:
-      kind: sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 2
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: roll idler arm, under the 3 mm tube (the 5.0 stack of the shop sleeve)
   fit_classes:
     R_roll_STS3250_horn:
       class: slide
@@ -1009,7 +996,7 @@ parts:
   name: L_hip_pitch_to_roll_roll_flip
   make_buy: make
   quantity: 1
-  notes: 'Mirror of R_hip_pitch_to_roll_roll_flip. Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r on the design-kit rebuild). screws / fit_class: the arms'' inner faces stand RF5_RUN_FIT 0.2 mm off the horn / idler faces (running fit, inside the slide band 0.15-0.35 mm) and their outer faces are the head-seat planes (one flat face each, no sub-mm discs or pads), so the 7 A9 M3x8 engage their full reference in the free state and read a +0.2 mm clamp-stack gap at the horn / idler, the running fit the screws close. edges: 0 exposed sharp edges (20 + 20 before); kept by job (cad-manifest sharp_edges_kept): the bed face x 71 and its first 1.05 mm 14, press lands 79, mating faces 26, a counterbore floor 1. fem (roll stall, PAHT-CF): min p99 strength ratio 3.52 (3.50 before), layer ratio 23.29, 1.12 mm. overhang (up -x): 6 floating ceilings = the horn / idler teardrop roofs (flats whose sides run out in the roof-corner rounds, physically 1 mm bridges). walls: an edge reading of 0.54 mm on the rounded lip of the rear stub slot''s entry (0.75 mm deep slot, read off the round; reported apart from the 1.45 mm wall minimum). clearance (library): the case''s rear stub 0.296 mm is the coaxial running fit of the centre hole, Stage 4 1.381 mm; fit: 0 overlaps. geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile / chamfer edges. mass 11.92 g (11.90 before the hub flat, 11.83 before the kit rebuild). fastener_motion: the pitch-horn M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press (rf-press, 2026-11-30): the horn / idler sleeves read 90.8-94.2 % spacer support (the upper horn sleeve 89.2 -> 91.9 % with the front hub flat RF_FRONT_HUB_TOP 201.45 -> 201.9; the yaw link then clears 1.254 mm at hip pitch -85, was 1.7), the pitch-wheel sleeves 100 %; the rest of each annulus is the arm''s centre hole and the teardrop roof. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole). Hardware set (T-nbjes7, 2026-12-15, set tubes with ISO 7092 washers and the DIN 988 shims, a 0.5 mm washer recess on the horn arm): mass 11.60 -> 11.47 g, fem min p99 strength ratio 3.42 -> 3.41.'
+  notes: 'Mirror of R_hip_pitch_to_roll_roll_flip. Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r on the design-kit rebuild). screws / fit_class: the arms'' inner faces stand RF5_RUN_FIT 0.2 mm off the horn / idler faces (running fit, inside the slide band 0.15-0.35 mm) and their outer faces are the head-seat planes (one flat face each, no sub-mm discs or pads), so the 7 A9 M3x8 engage their full reference in the free state and read a +0.2 mm clamp-stack gap at the horn / idler, the running fit the screws close. edges: 0 exposed sharp edges (20 + 20 before); kept by job (cad-manifest sharp_edges_kept): the bed face x 71 and its first 1.05 mm 14, press lands 79, mating faces 26, a counterbore floor 1. fem (roll stall, PAHT-CF): min p99 strength ratio 3.52 (3.50 before), layer ratio 23.29, 1.12 mm. overhang (up -x): 6 floating ceilings = the horn / idler teardrop roofs (flats whose sides run out in the roof-corner rounds, physically 1 mm bridges). walls: an edge reading of 0.54 mm on the rounded lip of the rear stub slot''s entry (0.75 mm deep slot, read off the round; reported apart from the 1.45 mm wall minimum). clearance (library): the case''s rear stub 0.296 mm is the coaxial running fit of the centre hole, Stage 4 1.381 mm; fit: 0 overlaps. geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile / chamfer edges. mass 11.92 g (11.90 before the hub flat, 11.83 before the kit rebuild). fastener_motion: the pitch-horn M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press (rf-press, 2026-11-30): the horn / idler sleeves read 90.8-94.2 % spacer support (the upper horn sleeve 89.2 -> 91.9 % with the front hub flat RF_FRONT_HUB_TOP 201.45 -> 201.9; the yaw link then clears 1.254 mm at hip pitch -85, was 1.7), the pitch-wheel sleeves 100 %; the rest of each annulus is the arm''s centre hole and the teardrop roof. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole). Hardware set (T-nbjes7, 2026-12-15, set tubes with ISO 7092 washers and the DIN 988 shims, a 0.5 mm washer recess on the horn arm): mass 11.60 -> 11.47 g, fem min p99 strength ratio 3.42 -> 3.41. Upper-leg cleanup (T-7d5w9w, 2026-12-16): the idler stack is one 3 mm set tube + the 0.2 shim under an M3x6 whose head sits in a 2.0 mm counterbore of the rear arm''s outer face (RF5_SCREW_L, RF5_ARM_FACE_L, RF5_IDLER_CBORE_R; the 3 + 2 stack''s inner tube had no path for the press tip, 3 sleeves); between the arms the plate and land stay outside r 19.5 about the roll axis (RF5_SHELL_SWEEP_R): the thigh shells'' rim swept into them at roll -33 / -36 (1.9 / 0.7 mm3), 0 over -45..25 after (library: front shell 0.32 mm at the climb step); the rear centre hole blind 1.3 mm short of the idler counterbores (RF5_REAR_CENTRE_FLOOR). Mass 11.47 -> 11.42 g; fem (h 2.2, x layers) min p99 strength ratio 3.41 -> 3.37 (roll stall / heavy), layer ratio 22.14, 1.12 mm.'
   process:
     printer: Bambu X2D
     up: +x
@@ -1190,7 +1177,7 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'roll idler arm, with the 2 mm tube end to end (hardware set: was the shop 5.0)'
+    notes: 'roll idler arm, one tube under the M3x6 head and its 0.2 shim in a 2.0 mm counterbore (T-7d5w9w; was 3 + 2 end to end, hardware set: was the shop 5.0)'
   - line: sleeve:4.5x3.1x8
     name: 304 steel sleeve 4.5 x 3.1 x 8 mm (M3)
     quantity: 4
@@ -1204,19 +1191,6 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'pitch wheel (hardware set: was the shop 8.5, a washer 0.5 on it in the counterbore)'
-  - line: sleeve:4.5x3.1x2
-    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
-    quantity: 3
-    make_buy: buy
-    spec:
-      kind: sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 2
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: roll idler arm, under the 3 mm tube (the 5.0 stack of the shop sleeve)
   fit_classes:
     L_roll_STS3250_horn:
       class: slide
@@ -1750,9 +1724,25 @@ config:
     unit: mm
     doc: 'Counterbore of the pitch screws'' M3 button heads (dk 5.7) and their ISO 7092 M3 washers (dia 6.0, 0.15 mm radial clearance; hardware set T-nbjes7, was 3.05 without washers) in the plate''s outer face, from the 8 mm set tube''s end; 2.1 mm web to the centre driver hole.'
   RF5_SCREW_L:
-    value: {A13_pitch_horn: 12.0, A9_roll_horn: 8.0, A9_roll_idler: 8.0}
+    value: {A13_pitch_horn: 12.0, A9_roll_horn: 8.0, A9_roll_idler: 6.0}
     unit: mm (ISO 7380-1 M3 length per screw group)
-    doc: 'Stage 5 screw lengths (Idle T-sgms6h). Each screw sits at its defined hole (connector_screws.json hip_pitch_to_roll_roll_flip) and the clamped stack is L - point - reference engagement: pitch wheel stack 8.55 (2.95 engaged), roll horn 5.0 and idler 5.4 (2.5 / 2.1 engaged = the flange thickness, M-fkyw37; tip at the flange back).'
+    doc: 'Stage 5 screw lengths (Idle T-sgms6h). Each screw sits at its defined hole (connector_screws.json hip_pitch_to_roll_roll_flip) and the clamped stack is L - point - reference engagement: pitch wheel stack 8.55 (2.95 engaged), roll horn 5.0 and idler 3.4 (2.5 / 2.1 engaged = the flange thickness, M-fkyw37; tip at the flange back). Idler 8 -> 6 (T-7d5w9w): its stack is one 3 mm set tube + the 0.2 shim, the head in a counterbore of the arm''s outer face (RF5_ARM_FACE_L, RF5_IDLER_CBORE_R); with 8 the stack was the tubes 3 + 2 end to end, and the inner tube''s end lay inside the outer one''s bore, where no press tip reaches it (press check, 3 sleeves per side).'
+  RF5_ARM_FACE_L:
+    value: {A9_roll_horn: 8.0, A9_roll_idler: 8.0}
+    unit: mm (ISO 7380-1 M3 length)
+    doc: 'The screw length whose head seat (minus the shim) is each arm''s outer face: the faces stay where they were; a group whose RF5_SCREW_L is shorter seats its heads in counterbores of that face (T-7d5w9w: idler 2.0 mm deep).'
+  RF5_SHELL_SWEEP_R:
+    value: 19.5
+    unit: mm
+    doc: 'Between the arms, Stage 5''s plate and land (cut before the arms join, which keep their outline; x >= the wheel face) stay outside this radius about the roll axis (T-7d5w9w): the thigh shells'' top rim (roll link) reaches r 19.17 (front, y -6..3) / 18.53 (back) about it and swings under the plate over the roll range; at RF_CLEAR_R 18.0 + 0.4 the plate''s inner lower corner (x 63, z 206.98) took 0.7 mm3 of the front shell at roll -36 (library side step) and 1.9 mm3 at -33.'
+  RF5_REAR_CENTRE_FLOOR:
+    value: 1.3
+    unit: mm
+    doc: 'With the idler heads in counterbores (RF5_ARM_FACE_L), the rear arm''s centre hole (the case stub''s running clearance, RF_ROLL_CENTRE_R_REAR) ends this far short of the counterbores'' floor (the tube''s end), 2 lines of the 0.6 nozzle; through, it left 0.43 mm webs between it and the r 3.25 counterbores (walls check, T-7d5w9w). The stub''s tip (RF5_STUB_Y 25.8) stays 1.1 mm inside the hole''s end.'
+  RF5_IDLER_CBORE_R:
+    value: 3.25
+    unit: mm
+    doc: 'Counterbore of the idler screws'' M3 button heads (dk 5.7) and their DIN 988 shims (dia 6.0, 0.25 mm radial clearance) from the 3 mm set tube''s end out through the rear arm''s outer face (T-7d5w9w); the 6.0 mm press tip passes it to the tube''s end.'
   RF5_RUN_FIT:
     value: 0.2
     unit: mm

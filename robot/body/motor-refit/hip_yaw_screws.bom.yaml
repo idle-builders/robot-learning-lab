@@ -66,13 +66,18 @@ parts:
     sweep, run yaw-rollcase; FOOT_ROUND front 7.0, was 1.08 mm3 there). Driver at assembly step s004: the window screws (59, -5) /
     (59, 9) read 132.8 / 133.6 mm3 straight (blocked 7.25 mm under the head: the plate and the front M2 sleeves below, fixed case
     holes), 0.0 mm3 with the ball-end 2.5 mm key tilted 10 deg (azimuth 270); the other two 0.0 straight. FEM heavy 6 kg 1.5 g p99
-    strength ratio 1.56 (round bores 1.60), displacement 2.87 mm (2.72).'
+    strength ratio 1.56 (round bores 1.60), displacement 2.87 mm (2.72). Upper-leg cleanup (T-7d5w9w, 2026-12-16): the yaw sleeves are one 8 mm set tube each (YAW_TUBE; the 6 + 6 stack''s lower tube had no path for the press tip, and its joint read as 14 loose tubes on R / 1 on L), the M3x12 heads on its end in 5.0 mm counterbores, the hub pocket''s floor over them; printed up -z (process up_source: +y stood with the centre of mass 7.1 mm off its 61.8 mm2 bed); the bores along z round, the front M2 teardrops toward -z. Volume 9934.8 -> 9881.4 mm3. FEM heavy 6 kg 1.5 g (h 0.9): p99 strength ratio 1.53, layer ratio 2.17, displacement 4.73 mm with z layers; the same part with y layers reads 1.54 / 8.19 / 3.25 mm (the cost of the -z print).'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
-    up: +y
+    up: -z
+    up_source: 'builder 2026-12-16 (T-7d5w9w): printed up -z, the horn face and the drum''s top on the bed: the only axis direction whose
+      centre of mass lies over the bed contact (R, run.py --process up=..., candidate checks: bed -z 220 mm2 with the centre of mass
+      8.9 mm inside; +y 61.8 mm2 with it 7.1 mm outside, a bed error). The bores along z (yaw sleeves, the arms'' clearance and floor
+      bores) are round, the front M2 bores teardrops toward -z (PRINT_UP). Was +y (process _doc); its cost: the plate''s bending pulls
+      across the z layers (FEM in the notes).'
     layer_normal_axes:
-    - y
+    - z
     material_alternatives:
     - Bambu PETG-CF
     _doc: 'up +y chosen 2026-11-29 (T-zqs8fr) from the six axis directions on the kit rebuild (R side, run yawk-up*; L mirrors x,
@@ -233,19 +238,19 @@ parts:
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: one sleeve per front case screw
-  - line: sleeve:4.5x3.1x6
-    name: 304 steel sleeve 4.5 x 3.1 x 6 mm (M3)
-    quantity: 8
+  - line: sleeve:4.5x3.1x8
+    name: 304 steel sleeve 4.5 x 3.1 x 8 mm (M3)
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 6
+      length_mm: 8
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'two per yaw screw, end to end from the horn face (hardware set, T-nbjes7: the set tubes 6 + 6 for the 13.0 stack, was the shop 6.5 x 2); the M3x16 button heads sit 1.0 mm deeper in counterbores of the deck''s underside, engaged 3.5 mm (1.0 past the horn''s 2.5 mm flange), the point 0.7 mm from the yaw servo case'
+    notes: 'one per yaw screw from the horn face (YAW_TUBE, T-7d5w9w; was the set tubes 6 + 6 end to end, T-nbjes7, and the shop 6.5 x 2 before); the M3x12 button heads sit on its end in counterbores 5.0 mm up from the deck''s underside, engaged 3.5 mm (1.0 past the horn''s 2.5 mm flange), the point 0.7 mm from the yaw servo case'
   section: Hip
 - match: L_hip_yaw_to_pitch_combined
   kind: printed
@@ -288,13 +293,18 @@ parts:
     sweep, run yaw-rollcase; FOOT_ROUND front 7.0, was 1.08 mm3 there). Driver at assembly step s004: the window screws (59, -5) /
     (59, 9) read 132.8 / 133.6 mm3 straight (blocked 7.25 mm under the head: the plate and the front M2 sleeves below, fixed case
     holes), 0.0 mm3 with the ball-end 2.5 mm key tilted 10 deg (azimuth 270); the other two 0.0 straight. FEM heavy 6 kg 1.5 g p99
-    strength ratio 1.56 (round bores 1.60), displacement 2.87 mm (2.72).'
+    strength ratio 1.56 (round bores 1.60), displacement 2.87 mm (2.72). Upper-leg cleanup (T-7d5w9w, 2026-12-16): the yaw sleeves are one 8 mm set tube each (YAW_TUBE; the 6 + 6 stack''s lower tube had no path for the press tip, and its joint read as 14 loose tubes on R / 1 on L), the M3x12 heads on its end in 5.0 mm counterbores, the hub pocket''s floor over them; printed up -z (process up_source: +y stood with the centre of mass 7.1 mm off its 61.8 mm2 bed); the bores along z round, the front M2 teardrops toward -z. Volume 9934.8 -> 9881.4 mm3. FEM heavy 6 kg 1.5 g (h 0.9): p99 strength ratio 1.53, layer ratio 2.17, displacement 4.73 mm with z layers; the same part with y layers reads 1.54 / 8.19 / 3.25 mm (the cost of the -z print).'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
-    up: +y
+    up: -z
+    up_source: 'builder 2026-12-16 (T-7d5w9w): printed up -z, the horn face and the drum''s top on the bed: the only axis direction whose
+      centre of mass lies over the bed contact (R, run.py --process up=..., candidate checks: bed -z 220 mm2 with the centre of mass
+      8.9 mm inside; +y 61.8 mm2 with it 7.1 mm outside, a bed error). The bores along z (yaw sleeves, the arms'' clearance and floor
+      bores) are round, the front M2 bores teardrops toward -z (PRINT_UP). Was +y (process _doc); its cost: the plate''s bending pulls
+      across the z layers (FEM in the notes).'
     layer_normal_axes:
-    - y
+    - z
     material_alternatives:
     - Bambu PETG-CF
     _doc: 'mirror of the R setting: up +y chosen 2026-11-29 (T-zqs8fr) from the six axis directions on the kit rebuild (R side, run yawk-up*; L mirrors x,
@@ -410,19 +420,19 @@ parts:
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: one sleeve per front case screw
-  - line: sleeve:4.5x3.1x6
-    name: 304 steel sleeve 4.5 x 3.1 x 6 mm (M3)
-    quantity: 8
+  - line: sleeve:4.5x3.1x8
+    name: 304 steel sleeve 4.5 x 3.1 x 8 mm (M3)
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 6
+      length_mm: 8
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'two per yaw screw, end to end from the horn face (hardware set, T-nbjes7: the set tubes 6 + 6 for the 13.0 stack, was the shop 6.5 x 2); the M3x16 button heads sit 1.0 mm deeper in counterbores of the deck''s underside, engaged 3.5 mm (1.0 past the horn''s 2.5 mm flange), the point 0.7 mm from the yaw servo case'
+    notes: 'one per yaw screw from the horn face (YAW_TUBE, T-7d5w9w; was the set tubes 6 + 6 end to end, T-nbjes7, and the shop 6.5 x 2 before); the M3x12 button heads sit on its end in counterbores 5.0 mm up from the deck''s underside, engaged 3.5 mm (1.0 past the horn''s 2.5 mm flange), the point 0.7 mm from the yaw servo case'
   section: Hip
 assembly:
   steps:
@@ -484,7 +494,15 @@ config:
   HUB_STACK:
     value: 12.0
     unit: mm
-    doc: 'least clamped stack under the yaw horn (horn face to the deck''s underside, the M3 head seat): the shortest standard M3 that gives it with the horn''s 2.5 mm reference engagement is M3x16, stack 13.0, seat z 261.75.'
+    doc: 'least height from the horn face to the deck''s underside: the shortest standard M3 that gives it with the horn''s 2.5 mm reference engagement is M3x16, stack 13.0, deck underside z 261.75 (the head seat until T-7d5w9w; now the heads sit 5.0 mm up in counterbores on the YAW_TUBE).'
+  PRINT_UP:
+    value: [0.0, 0.0, -1.0]
+    unit: unit vector
+    doc: 'the print direction (the definition entries'' process.up -z, both sides: the mirror is in x); the teardrop roofs of the bores across the layers point along it, the bores along it are round (T-7d5w9w; +y before).'
+  YAW_TUBE:
+    value: 8
+    unit: mm (set tube length)
+    doc: 'the yaw horn screws'' sleeve: one set tube 4.5 x 3.1 x 8 down from the horn face; the set M3x12 button head sits on its lower end in a counterbore (head r + 0.25) from the deck''s underside, 5.0 mm deep, and engages 3.5 mm (the point where the M3x16 on the tubes 6 + 6 had it). T-7d5w9w: the 6 + 6 stack''s lower tube ended inside the upper one''s bore, where no press tip reaches it (press check, 4 sleeves per side), and its joint read as loose tubes (holes check).'
   HUB_POCKET_R:
     value: 3.25
     unit: mm
@@ -492,7 +510,7 @@ config:
   POCKET_FLOOR_T:
     value: 1.3
     unit: mm
-    doc: deck left under the hub-centre pocket (over two 0.62 mm print lines; 1.0 read as a wall under 2 lines).
+    doc: material left under the hub-centre pocket, over the yaw heads' counterbores (their top, the tube's lower end; over two 0.62 mm print lines; 1.0 read as a wall under 2 lines). Was over the deck's underside before the counterbores reached 5.0 mm up (T-7d5w9w).
   DRUM_R:
     value: 10.95
     unit: mm
@@ -592,11 +610,11 @@ config:
   SLEEVE_TEAR_TOP:
     value: 0.35
     unit: mm
-    doc: 'flat teardrop roof of the pressed-sleeve bores (3 yaw 4.5, 3 front 3.6; across the layers, print up +y; the fourth yaw bore takes SLEEVE_GABLE_DEG), r + this from the axis toward +y, its two corners rounded 0.5: the sleeve keeps its 270 deg press contact below the 45 deg tangent points and no support stands on it (owner M-92z2jd; the overhang check counts beyond-limit faces within 0.3 mm of a pressed sleeve, a roof 0.02 over the round read 102.9 mm2 there).'
+    doc: 'flat teardrop roof of the pressed-sleeve bores across the layers (the 3 front 3.6 since the -z print, T-7d5w9w; the 4 yaw 4.5 too while the print was up +y, the fourth then took SLEEVE_GABLE_DEG), r + this from the axis toward the print''s up (PRINT_UP), its two corners rounded 0.5: the sleeve keeps its 270 deg press contact below the 45 deg tangent points and no support stands on it (owner M-92z2jd; the overhang check counts beyond-limit faces within 0.3 mm of a pressed sleeve, a roof 0.02 over the round read 102.9 mm2 there).'
   SLEEVE_GABLE_DEG:
     value: 68.0
     unit: deg (overhang from vertical)
-    doc: 'roof of the yaw sleeve bore whose roof (+y) points at the hub-centre pocket (axis (59, -5)): two faces at 68 deg (under the PAHT-CF 70 deg limit, so they need no support wherever they lie) tangent to the round, ridge 0.18 mm over the sleeve, leaving 1.32 mm to the pocket; a flat roof SLEEVE_TEAR_TOP over the sleeve left 1.15 mm there.'
+    doc: 'unused while the print is up -z (the yaw bores are round, T-7d5w9w). Roof of the yaw sleeve bore whose roof (+y) points at the hub-centre pocket (axis (59, -5)): two faces at 68 deg (under the PAHT-CF 70 deg limit, so they need no support wherever they lie) tangent to the round, ridge 0.18 mm over the sleeve, leaving 1.32 mm to the pocket; a flat roof SLEEVE_TEAR_TOP over the sleeve left 1.15 mm there.'
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
     unit: materials.json entry
