@@ -74,11 +74,8 @@ parts:
     kind: screw
     thread: M3
     family: M
-    length_mm: 12.0
     standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 12 ISO 7380-1
+    length_mm: 12
   supplier: unknown
   part_number: M3 x 12 ISO 7380-1
   material: ISO 7380-1 M3x12 into ST3025.horn+z.1 (aluminium); head dia 5.7 x 1.65, shank dia 3, 0.5 mm point (envelope)
@@ -111,11 +108,8 @@ parts:
     kind: screw
     thread: M3
     family: M
-    length_mm: 8.0
     standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 8 ISO 7380-1
+    length_mm: 8
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
@@ -141,11 +135,8 @@ parts:
     kind: screw
     thread: M2
     family: M
-    length_mm: 8.0
     standard: ISO 7380-1
-    head_dia_mm: 3.5
-    head_height_mm: 1.3
-    label: M2 x 8 ISO 7380-1
+    length_mm: 8
   supplier: unknown
   part_number: M2 x 8 ISO 7380-1
   material: ISO 7380-1 M2x8 into STS3250.case+y.3 (aluminium); head dia 3.5 x 1.3, shank dia 2, 0.5 mm point (envelope)
@@ -164,22 +155,19 @@ parts:
   - R_knee_ST3025_PA2x8_lat0
   - R_knee_ST3025_PA2x8_lat1
   kind: hardware
-  line: hw:M2-x-5-ISO-7380-1
-  name: M2 x 5 ISO 7380-1
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
   make_buy: buy
   quantity: 8
   spec:
     kind: screw
     thread: M2
     family: M
-    length_mm: 5.0
     standard: ISO 7380-1
-    head_dia_mm: 3.5
-    head_height_mm: 1.3
-    label: M2 x 5 ISO 7380-1
+    length_mm: 6
   supplier: unknown
-  part_number: M2 x 5 ISO 7380-1
-  material: ISO 7380-1 M2x5 into ST3025.case+z.4 (aluminium); head dia 3.5 x 1.3, shank dia 2, 0.5 mm point (envelope)
+  part_number: M2 x 6 ISO 7380-1
+  material: 'ISO 7380-1 M2x6 into ST3025.case+z.4 (aluminium) on the 3.5 x 2.1 x 2 set tube (hardware set, T-nbjes7: was M2x5 on a 4.0 x 2.1 x 1.0 shop sleeve; the knee wings'' head seats 0.69 mm further out, engaged 3.5, tip 1.0 / 0.5 mm off the medial / lateral hole bottom); head dia 3.8 x 1.3, shank dia 2, 0.5 mm point (envelope)'
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
@@ -217,11 +205,8 @@ parts:
     kind: screw
     thread: M3
     family: M
-    length_mm: 6.0
     standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 6 ISO 7380-1
+    length_mm: 6
   supplier: unknown
   part_number: M3 x 6 ISO 7380-1
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
@@ -235,22 +220,19 @@ parts:
   - R_B13_front_PA2x6_0
   - R_B13_front_PA2x6_1
   kind: hardware
-  line: hw:M2-x-6-ISO-7045
-  name: M2 x 6 ISO 7045
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
   make_buy: buy
   quantity: 4
   spec:
     kind: screw
     thread: M2
     family: M
-    length_mm: 6.0
-    standard: ISO 7045
-    head_dia_mm: 4.0
-    head_height_mm: 1.6
-    label: M2 x 6 ISO 7045
+    standard: ISO 7380-1
+    length_mm: 6
   supplier: unknown
-  part_number: M2 x 6 ISO 7045
-  material: ISO 7045 M2x6 into ST3215.case+y.4 (plastic); head dia 4.0 x 1.6, shank dia 2, 0.5 mm point (envelope)
+  part_number: M2 x 6 ISO 7380-1
+  material: 'ISO 7380-1 M2x6 into ST3215.case+y.4 (plastic) (hardware set, T-nbjes7: the set''s button head on the foot monocoque''s pan-head seat, was ISO 7045 dk 4.0 x 1.6; the same seat and length); head dia 3.8 x 1.3, shank dia 2, 0.5 mm point (envelope)'
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
@@ -262,22 +244,19 @@ parts:
   - R_B13_rear_PA2x6_0
   - R_B13_rear_PA2x6_1
   kind: hardware
-  line: hw:M2-x-8-ISO-7045
-  name: M2 x 8 ISO 7045
+  line: hw:M2-x-8-ISO-7380-1
+  name: M2 x 8 ISO 7380-1
   make_buy: buy
   quantity: 4
   spec:
     kind: screw
     thread: M2
     family: M
-    length_mm: 8.0
-    standard: ISO 7045
-    head_dia_mm: 4.0
-    head_height_mm: 1.6
-    label: M2 x 8 ISO 7045
+    standard: ISO 7380-1
+    length_mm: 8
   supplier: unknown
-  part_number: M2 x 8 ISO 7045
-  material: ISO 7045 M2x8 into ST3215.case-y.4 (plastic); head dia 4.0 x 1.6, shank dia 2, 0.5 mm point (envelope)
+  part_number: M2 x 8 ISO 7380-1
+  material: 'ISO 7380-1 M2x8 into ST3215.case-y.4 (plastic) (hardware set, T-nbjes7: the set''s button head on the foot monocoque''s pan-head seat, was ISO 7045 dk 4.0 x 1.6; the same seat and length); head dia 3.8 x 1.3, shank dia 2, 0.5 mm point (envelope)'
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
@@ -293,22 +272,19 @@ parts:
   - R_A14_yaw_M3x14_2
   - R_A14_yaw_M3x14_3
   kind: hardware
-  line: hw:M3-x-16-ISO-4762
-  name: M3 x 16 ISO 4762
+  line: hw:M3-x-16-ISO-7380-1
+  name: M3 x 16 ISO 7380-1
   make_buy: buy
   quantity: 8
   spec:
     kind: screw
     thread: M3
     family: M
-    length_mm: 16.0
-    standard: ISO 4762
-    head_dia_mm: 5.5
-    head_height_mm: 3.0
-    label: M3 x 16 ISO 4762
+    standard: ISO 7380-1
+    length_mm: 16
   supplier: unknown
-  part_number: M3 x 16 ISO 4762
-  material: ISO 4762 M3x16 into ST3215.horn+y.1 (aluminium); head dia 5.5 x 3.0, shank dia 3, 0.5 mm point (envelope)
+  part_number: M3 x 16 ISO 7380-1
+  material: 'ISO 7380-1 M3x16 into ST3215.horn+y.1 (aluminium) (hardware set, T-nbjes7: the set''s button head, was ISO 4762 dk 5.5 x 3.0; on the set tubes 6 + 6, 1.0 mm deeper in a counterbore of the deck''s underside than the old seat: 3.5 mm engaged, 1.0 past the 2.5 mm flange, the point 0.7 mm from the yaw servo case); head dia 5.7 x 1.65, shank dia 3, 0.5 mm point (envelope)'
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
@@ -330,11 +306,8 @@ parts:
     kind: screw
     thread: M2
     family: M
-    length_mm: 6.0
     standard: ISO 7380-1
-    head_dia_mm: 3.5
-    head_height_mm: 1.3
-    label: M2 x 6 ISO 7380-1
+    length_mm: 6
   supplier: unknown
   part_number: M2 x 6 ISO 7380-1
   material: ISO 7380-1 M2x6 into ST3025.case+z.1 (aluminium); head dia 3.5 x 1.3, shank dia 2, 0.5 mm point (envelope)
@@ -353,23 +326,19 @@ parts:
   - R_shin_back_cover_PA2x8_2
   - R_shin_back_cover_PA2x8_3
   kind: hardware
-  line: hw:PA2-x-8-ISO-7380-1
-  name: PA2 x 8 ISO 7380-1
+  line: hw:M2-x-8-ISO-7380-1
+  name: M2 x 8 ISO 7380-1
   make_buy: buy
   quantity: 8
   spec:
     kind: screw
     thread: M2
-    family: PA
-    length_mm: 8.0
+    family: M
     standard: ISO 7380-1
-    head_dia_mm: 3.5
-    head_height_mm: 1.3
-    label: PA2 x 8 ISO 7380-1
+    length_mm: 8
   supplier: unknown
-  part_number: PA2 x 8 ISO 7380-1
-  material: 'PA2x8 self-tapping, through the shin back cover''s side boss into a dia 1.7 pilot hole in the shin frame''s side wall (PA2 family
-    envelope: head dia 3.5 x 1.3, shank dia 2, 0.6 mm point)'
+  part_number: M2 x 8 ISO 7380-1
+  material: 'ISO 7380-1 M2x8 through the shin back cover''s side boss and its 3.5 x 2.1 x 3 set tube into a brass M2 x 3 heat-set insert flush with the shin frame''s side wall (owner, T-nbjes7: the PA2 thread-forming screws become M2 screws into the M2 x 3 insert; was PA2x8 into a dia 1.7 pilot); the thread fills the insert, 4.5 engaged, the tip 0.3 mm short of its bore''s bottom; head dia 3.8 x 1.3, shank dia 2, 0.5 mm point (envelope)'
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
@@ -389,7 +358,7 @@ assembly:
     - right_leg:p003
     status: seeded
     derived: 4 screw(s) whose touched chain parts are all placed after R_hip_yaw_to_pitch_combined; driver path vs placed parts
-    notes: Before the hip pitch ST3025 case and the roll flip go on (they block the straight driver path of the inner screws at 9.75 / 27.2 mm). The two screws beside the yaw-head key windows, (59, -5) / (59, 9) in the bracket frame, are driven with a 2.5 mm ball-end hex key tilted 12-25 deg through the bracket's key windows (0.000 mm3 obstruction at 12 / 18 / 25 deg, r 1.45; rv-24r9hj, T-24r9hj); a straight key is blocked by the bracket.
+    notes: Before the hip pitch ST3025 case and the roll flip go on (they block the straight driver path of the inner screws at 9.75 / 27.2 mm). The two screws beside the yaw-head key windows, (59, -5) / (59, 9) in the bracket frame, are driven with a ball-end hex key tilted 12-25 deg through the bracket's key windows (0.000 mm3 obstruction at 12 / 18 / 25 deg for the 2.5 mm key of the earlier ISO 4762 heads, r 1.45; rv-24r9hj, T-24r9hj; the set's M3 button heads take the 2.0 mm key, T-nbjes7); a straight key is blocked by the bracket.
   - id: right_leg:s006
     subassembly: right_leg
     screw:
@@ -533,7 +502,7 @@ assembly:
     status: seeded
     derived: 'mirror of right_leg s04 (R_ <-> L_, x negated): 4 screw(s) whose touched chain parts are all placed after R_hip_yaw_to_pitch_combined;
       driver path vs placed parts'
-    notes: Before the hip pitch ST3025 case and the roll flip go on (they block the straight driver path of the inner screws at 9.75 / 27.2 mm). The two screws beside the yaw-head key windows, (59, -5) / (59, 9) in the bracket frame, are driven with a 2.5 mm ball-end hex key tilted 12-25 deg through the bracket's key windows (0.000 mm3 obstruction at 12 / 18 / 25 deg, r 1.45; rv-24r9hj, T-24r9hj); a straight key is blocked by the bracket.
+    notes: Before the hip pitch ST3025 case and the roll flip go on (they block the straight driver path of the inner screws at 9.75 / 27.2 mm). The two screws beside the yaw-head key windows, (59, -5) / (59, 9) in the bracket frame, are driven with a ball-end hex key tilted 12-25 deg through the bracket's key windows (0.000 mm3 obstruction at 12 / 18 / 25 deg for the 2.5 mm key of the earlier ISO 4762 heads, r 1.45; rv-24r9hj, T-24r9hj; the set's M3 button heads take the 2.0 mm key, T-nbjes7); a straight key is blocked by the bracket.
   - id: left_leg:s006
     subassembly: left_leg
     screw:

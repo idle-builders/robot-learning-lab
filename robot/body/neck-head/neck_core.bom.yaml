@@ -29,7 +29,7 @@ generators:
   - artifacts/robot/actuators/interfaces/sources/st3215-3d/ST3215.step
   - artifacts/robot/body/torso/torso-screws/parts/combined__stage1_center_torso_spine_chassis.step
   - robot/body/neck-head/neck_anchor.json
-  - robot/body/checks/data/shop_sleeves.json
+  - robot/body/standard-hardware/hardware-set.json
   outputs:
   - artifacts/robot/body/neck-head/core/records.json
   - artifacts/robot/body/neck-head/core/parts
@@ -93,7 +93,7 @@ parts:
     _doc: 'hub face on the bed (its underside is the seat on the horn), the column straight up; the cross-pin bore across the layers is a
       flat-topped teardrop toward +z.'
   notes: 'Kit I on a hub: hub r 11.5, 3.0 thick, on the yaw ST3215 horn (4 x ISO 7380-1 M3x6 into the horn''s tapped holes, sleeves
-    4.0 x 3.1 x 3 from the horn face to the heads; the heads stay 2.0 under the lifter''s land at its lowest lift; pocket r 3.25 for the
+    4.5 x 3.1 x 3 (hardware set, T-nbjes7; were shop 4.0 x 3.1 x 3) from the horn face to the heads; the heads stay 2.0 under the lifter''s land at its lowest lift; pocket r 3.25 for the
     horn''s centre screw head, under the column), square column 7.6 x 7.6 (the lifter''s key) to the head cross pin at z 414, its top a
     half cylinder r 3.8 about the pin. Bed-face sleeve bores chamfered 0.5. Departure: the column''s root round 0.3 (the screw heads
     stand 0.35 mm off its faces).'
@@ -132,14 +132,20 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4x3.1x3
-    name: 304 steel compression sleeve 4 x 3.1 x 3 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3
+    name: '304 steel sleeve 4.5 x 3.1 x 3 mm (M3)'
     quantity: 4
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.0, inner_dia_mm: 3.1, length_mm: 3.0}
-    supplier: eBay.de (listing 358802411763)
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: 'eBay.de (listing 358802411763)'
     part_number: unknown
-    notes: 'one per horn screw, from the horn face to the head (shop size, robot/body/checks/data/shop_sleeves.json: M3 4.0 / 3.1 row)'
+    notes: 'Hardware set (T-nbjes7). One per horn screw, from the horn face to the head, flush with the hub''s top (neck_core_parts.py
+      POST_STACK; was the shop 4.0 x 3.1 x 3).'
   section: Neck / head
 - match: neck_lifter
   kind: printed
@@ -248,7 +254,7 @@ parts:
     forks into two prongs that hang beside the pitch arm tips; each arm''s pressed pin slides in its prong''s x slot (horn side x -12.9 ..
     -5.0 for the pin at x -9.0, drift 0.97 mm; idler side x -11.27 .. -4.65 for the pin at x -7.5, drift 0.87 mm: 1.8 mm off the pitch
     case''s end, owner M-cntx7v). Two ears behind (r 5.4 round the screws at r 17.3, +-60 deg about +y: the sleeves'' press counter face, a
-    10 mm disc, flat on the ear) hold the cap''s captive ISO 4032 M2 nuts in open radial slots under pressed sleeves 3.0 x 2.1 x 2.5.
+    10 mm disc, flat on the ear) hold the cap''s captive ISO 4032 M2 nuts in open radial slots under pressed set tubes 3.5 x 2.1 x 2 (hardware set, T-nbjes7; were shop 3.0 x 2.1 x 2.5, the nut 0.5 lower).
     Built from a plan outline (ring, ears, a web to each prong 1 mm wider than it) extruded over the ring''s height, the prongs hanging
     from the webs. Lifts, never turns. Only the horn-side arm lifts it: the idler-side arm turns free on the
     ST3215''s undriven idler, so the collar''s tilt (66 N x 19 mm = 1.25 Nm at the torque limit) is taken by the horn-side prong''s face on
@@ -282,14 +288,20 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3x2.1x2.5
-    name: 304 steel compression sleeve 3 x 2.1 x 2.5 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x2
+    name: '304 steel sleeve 3.5 x 2.1 x 2 mm (M2)'
     quantity: 2
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 3.0, inner_dia_mm: 2.1, length_mm: 2.5}
-    supplier: eBay.de (listing 356750362408)
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: 'eBay.de (listing 356750362408)'
     part_number: unknown
-    notes: 'one per collar ear, from its top face (under the cap) to the captive nut'
+    notes: 'Hardware set (T-nbjes7). One per collar ear, from its top face (under the cap) to the captive nut (COLLAR_EAR_SLEEVE; was the
+      shop 3.0 x 2.1 x 2.5: the nut now sits 0.5 higher).'
   section: Neck / head
 - match: neck_collar_cap
   kind: printed
@@ -305,7 +317,7 @@ parts:
     _doc: 'flat, its lower face (on the outer race and the collar''s ears) on the bed; the two sleeve bores vertical, chamfered 0.5 at the
       bed.'
   notes: 'Outer-race cap (owner M-62tf9m): a flat C r 12.3 .. 15.5, 2.0 thick, over the 61803''s outer race and the collar''s top, +-66 deg
-    about +y, its ends inside an ear r 5.4 round each screw (r 17.3, +-60 deg; the sleeve''s press counter face): 2 x ISO 7380-1 M2x8 through pressed sleeves 3.0 x 2.1 x 2 into the collar''s captive nuts. It
+    about +y, its ends inside an ear r 5.4 round each screw (r 17.3, +-60 deg; the sleeve''s press counter face): 2 x ISO 7380-1 M2x8 through pressed set tubes 3.5 x 2.1 x 2 (were shop 3.0 x 2.1 x 2) into the collar''s captive nuts. It
     holds the outer race against the chin-down pull. Departure: a C, not a full ring: in front, the push link (on the lifter, |x| 6.7, its
     lower eye 1.4 mm over the race) sweeps +-94 deg about -y over yaw +-60, and nothing can stand over the race there.'
   fem:
@@ -335,14 +347,19 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3x2.1x2
-    name: 304 steel compression sleeve 3 x 2.1 x 2 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x2
+    name: '304 steel sleeve 3.5 x 2.1 x 2 mm (M2)'
     quantity: 2
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 3.0, inner_dia_mm: 2.1, length_mm: 2.0}
-    supplier: eBay.de (listing 356750362408)
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: 'eBay.de (listing 356750362408)'
     part_number: unknown
-    notes: 'one per cap screw, through the cap'
+    notes: 'Hardware set (T-nbjes7). One per cap screw, through the cap (CAP_T; was the shop 3.0 x 2.1 x 2).'
   section: Neck / head
 - match: neck_pitch_arm_horn
   kind: printed
@@ -357,21 +374,21 @@ parts:
     layer_normal_axes: [y]
     _doc: 'flat plate, the inner face (on the horn) on the bed; all bores along y are vertical in the print.'
   notes: 'Flat arms (kit I): a hub r 10.5 on the pitch ST3215''s horn (4.7 thick; 3 x ISO 7380-1 M3x6 in the horn''s -x, +x and bottom
-    holes, sleeves 4.0 x 3.1 x 3, heads in press-tip pockets; each hub has a lobe r 5.6 round its -x and its bottom sleeve, where the
+    holes, set tubes 4.5 x 3.1 x 3 (hardware set, T-nbjes7; were shop 4.0 x 3.1 x 3), heads in press-tip pockets; each hub has a lobe r 5.6 round its -x and its bottom sleeve, where the
     pocket closes and the sleeve''s 10 mm press counter disc lies on the arm; the +x one lies in the beam; the pitch mount''s H plate steps
     down under the horn arm''s bottom lobe). The horn''s top hole stays empty (T-ehaxks round 3): its sleeve''s counter disc ran past the
     r 10.5 hub under the torso shells'' neck opening (85.3 / 85.6 % support), and a top lobe would need both pelvis core halves cut along
     their slide paths (the back half''s top wall stood in the lobe from y 14 to the arm, the front half''s from the arm to y -2.6); with
-    3 screws the FEM reads 1.88 (horn) and 3.04 (idler) against 1.85 / 3.01 with 4. The idler arm sits on its idler (4.7 thick; 3 x M3x6,
-    sleeves 4.0 x 3.1 x 3: the idler''s whole 2.2 mm thread, the full-diameter shank 0.3 past it and the point 0.55 mm from the case at
-    the closest checked pose), a concentric pocket r 3.7 round
+    3 screws the FEM reads 1.88 (horn) and 3.04 (idler) against 1.85 / 3.01 with 4 (1.87 / 3.04 on the hardware set''s 4.5 tubes). The idler arm sits on its idler (4.7 thick; 3 x M3x6,
+    set tubes 4.5 x 3.1 x 3: the idler''s whole 2.2 mm thread, the full-diameter shank 0.3 past it and the point 0.55 mm from the case at
+    the closest checked pose), a concentric pocket r 3.45 round
     the case''s static centre nub, its floor 1.5 mm over the
     nub), each out to a tip boss (horn r 4.8, idler r 3.4) with a 3 mm dowel pressed through it into the collar''s prong: the horn arm''s at x -9.0 (R 16.5), the
     idler arm''s at x -7.5 (R 18.0, owner M-cntx7v: its prong 1.8 mm off the pitch case''s end). The horn arm drives the collar; the idler
     arm turns free on the idler (the ST3215 idler is not driven), follows the collar on its own driven joint (neck_pitch_arm_idler) and
     only holds its prong''s pin. Bed-face bores chamfered 0.5. Departures: hub wall 1.5 instead of 2.75 (the torso shells'' neck opening
-    passes 0.13 mm over the concept''s r 10.5 hub); the nub pocket leaves 0.7 mm radially round the static nub (a 1.5 mm gap would leave
-    0.5 mm between the pocket and the sleeve bores on the idler''s r 7 bolt circle).'
+    passes 0.13 mm over the concept''s r 10.5 hub; 1.25 round the 4.5 set tubes); the nub pocket leaves 0.45 mm radially round the static
+    nub (0.7 with the 4.0 shop sleeves; it keeps 1.3 mm, two lines, to the tube bores on the idler''s r 7 bolt circle).'
   fem:
     _doc: 'Support: the 3 hub screws; load: the tip pin bore. Pitch servo stall at the 40 % limit about the arm axis (1088 Nmm), plus the
       horn prong''s side push when the collar tilts (60 N, see neck_collar_lift).'
@@ -441,14 +458,19 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4x3.1x3
-    name: 304 steel compression sleeve 4 x 3.1 x 3 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3
+    name: '304 steel sleeve 4.5 x 3.1 x 3 mm (M3)'
     quantity: 3
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.0, inner_dia_mm: 3.1, length_mm: 3.0}
-    supplier: eBay.de (listing 358802411763)
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: 'eBay.de (listing 358802411763)'
     part_number: unknown
-    notes: 'one per horn screw'
+    notes: 'Hardware set (T-nbjes7). One per horn screw (was the shop 4.0 x 3.1 x 3).'
   section: Neck / head
 - match:
   - neck_pitch_arm_idler_steel_sleeves
@@ -458,14 +480,19 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4x3.1x3
-    name: 304 steel compression sleeve 4 x 3.1 x 3 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3
+    name: '304 steel sleeve 4.5 x 3.1 x 3 mm (M3)'
     quantity: 3
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.0, inner_dia_mm: 3.1, length_mm: 3.0}
-    supplier: eBay.de (listing 358802411763)
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: 'eBay.de (listing 358802411763)'
     part_number: unknown
-    notes: 'one per idler screw'
+    notes: 'Hardware set (T-nbjes7). One per idler screw (was the shop 4.0 x 3.1 x 3).'
   section: Neck / head
 - match: neck_push_link
   kind: printed
@@ -519,7 +546,7 @@ parts:
     20 dowel pressed in both cheeks, turning in the post) and on the crank pin (3 x 20, pressed, the push link turning on it), joined by
     the top bar over the post (1.5 mm over its top). The cheeks'' front faces are one flat plane at y -10.0: the head carrier''s seat. A lug
     on each cheek''s outer face (a boss r 4.0 at x +-13.4, z 417.8 joined to the cheek over its height, its outer side straight up to the
-    bar''s top, y -10.0 .. -7.0) holds a pressed 304 sleeve 4.5 x 3.1 x 3 (shop) for an ISO 7380-1 M3x8 from behind into the carrier pad''s brass insert
+    bar''s top, y -10.0 .. -7.0) holds a pressed 304 set tube 4.5 x 3.1 x 3 for an ISO 7380-1 M3x8 from behind into the carrier pad''s brass insert
     (head_unit.bom.yaml); the lug ends 0.5 in front of the crank pin''s bore, so both pins still press in along x, and the head clears the
     cheek''s outer face by 0.05.'
   fem:
@@ -552,18 +579,29 @@ parts:
   quantity: 1
   contains:
   - line: sleeve:4.5x3.1x3
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3 mm (outer x inner x length)
+    name: '304 steel sleeve 4.5 x 3.1 x 3 mm (M3)'
     quantity: 2
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.5, inner_dia_mm: 3.1, length_mm: 3.0}
-    supplier: eBay.de (listing 358802411763)
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: 'eBay.de (listing 358802411763)'
     part_number: unknown
-    notes: 'one in each carrier seat lug, flush with both faces (pressed from the lug''s rear face, the U alone on the bench; the front face
-      is the counter face)'
+    notes: 'Hardware set (T-nbjes7). One in each carrier seat lug, flush with both faces (pressed from the lug''s rear face, the U alone on
+      the bench; the front face is the counter face).'
   section: Neck / head
 - match: neck_yaw_mount
   kind: printed
   line: print:neck_yaw_mount
+  edges:      # the anchor boss's washer pocket floor (y 26.7, the tubes' ends) is the 6.0 mm press tip's land; a 0.3 round in its
+              # floor-to-wall edge stood 5.1-5.5 mm3 in the tip's way (hardware set, T-nbjes7)
+    sharp_ok_boxes:
+    - lo_mm: [21.3, 26.6, 348.8]
+      hi_mm: [34.4, 26.8, 355.2]
+      why: washer_pocket_press_land
   name: Neck yaw servo mount (U on the yaw ST3215, flange on the chassis pad)
   make_buy: make
   quantity: 1
@@ -577,17 +615,21 @@ parts:
       teardrops toward -x, and the short bottom sleeve bore is round. Nozzle 0.4 (PAHT-CF offers 0.4 / 0.6 / 0.8; owner M-4mac7v): the bottom arm''s sleeve sits
       2.75 mm off the yaw case''s idler-side band (supplier geometry), which leaves 1.19 mm of boss wall on its band side.'
   notes: 'Kit U: the top arm on the case''s horn-side face (2 x ISO 7380-1 M2x6 into ST3215.case+y.3/.4, sleeves 3.5 x 2.1 x 4, bosses
-    on the rim beside the case''s raised band), the bottom arm under its idler-side face (1 x M2x5 into case-y.4, sleeve 3.0 x 2.1 x 2,
-    head in a counterbore inside the arm: put on with the servo on the bench; the arm runs 6.25 mm in front of the sleeve and on toward -x
-    past the case''s idler-side band (y -4.3 .. 14.3) in a lobe beside each of the case''s bottom holes; the 10 mm press spacer has 91.9 %
-    support. Its press-tip pocket is round on the bar''s side and runs out toward -x as a 9.7 mm slot). The rear bottom hole (case-y.3)
+    on the rim beside the case''s raised band), the bottom arm under its idler-side face (1 x M2x6 into case-y.4 on a set tube 3.5 x 2.1 x 3
+    from the case face to the arm''s underside, flush, the head under the arm in the chassis pocket: put on with the servo on the bench;
+    the arm runs 6.25 mm in front of the tube and on toward -x past the case''s idler-side band (y -4.3 .. 14.3) in a lobe beside each of
+    the case''s bottom holes. Hardware set (T-nbjes7): was an M2x5 on a shop 3.0 x 2.1 x 2 sleeve, its head in a press-tip pocket 1.0 inside
+    the arm (round on the bar''s side, run out toward -x as a 9.7 mm slot); the underside 347.6 -> 347.61, the tube bore''s wall to the
+    arm''s -x face 1.15 -> 0.9). The rear bottom hole (case-y.3)
     stays empty (T-ehaxks round 3, owner M-rkg4sj): the chassis pad 2.25 mm behind it left its sleeve 71.1 % press support and a 0.61 mm
     boss wall, and a tongue of the arm into a pocket of the pad (the round-3 plan, M-4gpfka) cannot pass the pad as the unit goes down
     into the torso (40.4 mm3 from 10.4 mm, torso:neck-yaw-servo). With 2 + 1 case screws the mount''s p99 FEM strength ratio reads 5.58
     against 5.54 with 2 + 2. The top arm''s stadium-shaped bosses extend 1 mm toward -x (two lines over their sleeves'' teardrop roofs).
     The bar sits at the case''s +x end (0.2 mm inside the right shoulder STS3250''s screw heads). The rear flange sits on the chassis pad
     (2 x ISO 7380-1 M3x8 from behind into the pad''s brass M3 x 4 inserts,
-    sleeves 4.5 x 3.1 x 3.5 to bosses 0.5 proud of the flange''s rear face). The holes beside the output (case+-y.1/.2) stay free: the post''s hub and the idler turn there. Rounded by
+    a 3 mm set tube each from the pad face to y 26.7 and an ISO 7092 M3 washer on it in a 0.5 mm stadium pocket of the boss 0.5 proud of the
+    flange''s rear face, the boss''s corners r 4.0 (hardware set, T-nbjes7: were shop 4.5 x 3.1 x 3.5 sleeves to the boss face, corners
+    r 3.6)). The holes beside the output (case+-y.1/.2) stay free: the post''s hub and the idler turn there. Rounded by
     construction (design kit; owner M-rjegqg): the top arm and the bar are one L outline extruded along y into the flange, the flange
     stands 1.3 mm over the top arm''s face so the L ends inside its front face, the bottom arm is a plan (x, y) outline (lobes rounded in
     2D) extruded along z into the bar''s face, its front 1.25 inside the L''s; each union rounds only its seam, the bed (+x face) and the
@@ -629,33 +671,56 @@ parts:
   quantity: 1
   contains:
   - line: sleeve:3.5x2.1x4
-    name: 304 steel compression sleeve 3.5 x 2.1 x 4 mm (outer x inner x length)
+    name: '304 steel sleeve 3.5 x 2.1 x 4 mm (M2)'
     quantity: 2
     make_buy: buy
-    spec: {kind: sleeve, standard: 304 stainless compression sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 4.0}
-    supplier: eBay.de (listing 356750362408)
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 4
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: 'eBay.de (listing 356750362408)'
     part_number: unknown
-    notes: 'top arm, one per case screw'
-  - line: sleeve:3x2.1x2
-    name: 304 steel compression sleeve 3 x 2.1 x 2 mm (outer x inner x length)
+    notes: 'Hardware set (T-nbjes7). Top arm, one per case screw.'
+  - line: sleeve:3.5x2.1x3
+    name: '304 steel sleeve 3.5 x 2.1 x 3 mm (M2)'
     quantity: 1
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 3.0, inner_dia_mm: 2.1, length_mm: 2.0}
-    supplier: eBay.de (listing 356750362408)
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: 'eBay.de (listing 356750362408)'
     part_number: unknown
-    notes: 'bottom arm, one per case screw'
-  - line: sleeve:4.5x3.1x3.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
+    notes: 'Hardware set (T-nbjes7). Bottom arm, one per case screw: from the case face to the arm''s underside, flush, the head under the
+      arm (YAW_BOT_TUBE; was the shop 3.0 x 2.1 x 2 with the head in a counterbore 1.0 inside the arm).'
+  - line: sleeve:4.5x3.1x3
+    name: '304 steel sleeve 4.5 x 3.1 x 3 mm (M3)'
     quantity: 2
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.5, inner_dia_mm: 3.1, length_mm: 3.5}
-    supplier: eBay.de (listing 358802411763)
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: 'eBay.de (listing 358802411763)'
     part_number: unknown
-    notes: 'rear flange, one per anchor screw (pad face to head)'
+    notes: 'Hardware set (T-nbjes7). Rear flange, one per anchor screw: from the pad face to the floor of the boss''s washer pocket, flush
+      (was the shop 4.5 x 3.1 x 3.5 to the boss face).'
   section: Neck / head
 - match: neck_pitch_mount
   kind: printed
   line: print:neck_pitch_mount
+  edges:      # the anchor boss's washer pocket floor (y 26.7, the tubes' ends) is the 6.0 mm press tip's land; a 0.3 round in its
+              # floor-to-wall edge stood 5.1-5.5 mm3 in the tip's way (hardware set, T-nbjes7)
+    sharp_ok_boxes:
+    - lo_mm: [-10.2, 26.6, 348.8]
+      hi_mm: [3.2, 26.8, 355.2]
+      why: washer_pocket_press_land
   name: Neck pitch servo mount (U round the pitch ST3215's lower case, on the chassis pad)
   make_buy: make
   quantity: 1
@@ -668,7 +733,9 @@ parts:
       teardrops toward +z.'
   notes: 'Kit U: the horn-side arm on the case''s +y face (2 x ISO 7380-1 M2x6 into ST3215.case+y.3/.4, sleeves 3.5 x 2.1 x 4 flush with
     its rear face, bosses on the rim beside the raised band) running on behind the yaw servo onto the chassis pad (2 x ISO 7380-1 M3x8 from behind into the pad''s
-    brass M3 x 4 inserts, sleeves 4.5 x 3.1 x 3.5 to bosses 0.5 proud of the plate''s rear face), the idler-side strip on the -y face (no screw: the case''s -y stop and the bar''s post), the
+    brass M3 x 4 inserts, a 3 mm set tube each from the pad face to y 26.7 and an ISO 7092 M3 washer on it in a 0.5 mm stadium pocket
+    of the boss 0.5 proud of the plate''s rear face, the boss''s corners r 4.4 (hardware set, T-nbjes7: were shop 4.5 x 3.1 x 3.5 sleeves to
+    the boss face, corners r 3.6)), the idler-side strip on the -y face (no screw: the case''s -y stop and the bar''s post), the
     bar between the two servo cases (1.5 mm off the yaw idler). Departure: 2 + 0 case screws instead of 2 + 2: the front power carrier
     (combined__stage3_front_power_electronics_carrier, y -12.9) stands in front of case-y.4, the upper holes (z 369.7) lie under the
     pitch arms'' sweep, and case-y.3''s screw and sleeve went (option C1, owner M-grbg3h, T-ehaxks round 5: its 3 mm sleeve''s
@@ -723,21 +790,32 @@ parts:
   quantity: 1
   contains:
   - line: sleeve:3.5x2.1x4
-    name: 304 steel compression sleeve 3.5 x 2.1 x 4 mm (outer x inner x length)
+    name: '304 steel sleeve 3.5 x 2.1 x 4 mm (M2)'
     quantity: 2
     make_buy: buy
-    spec: {kind: sleeve, standard: 304 stainless compression sleeve, outer_dia_mm: 3.5, inner_dia_mm: 2.1, length_mm: 4.0}
-    supplier: eBay.de (listing 356750362408)
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 4
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: 'eBay.de (listing 356750362408)'
     part_number: unknown
-    notes: 'horn-side arm, one per case screw'
-  - line: sleeve:4.5x3.1x3.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
+    notes: 'Hardware set (T-nbjes7). Horn-side arm, one per case screw.'
+  - line: sleeve:4.5x3.1x3
+    name: '304 steel sleeve 4.5 x 3.1 x 3 mm (M3)'
     quantity: 2
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.5, inner_dia_mm: 3.1, length_mm: 3.5}
-    supplier: eBay.de (listing 358802411763)
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: 'eBay.de (listing 358802411763)'
     part_number: unknown
-    notes: 'on the pad, one per anchor screw'
+    notes: 'Hardware set (T-nbjes7). On the pad, one per anchor screw: from the pad face to the floor of the boss''s washer pocket, flush
+      (was the shop 4.5 x 3.1 x 3.5 to the boss face).'
   section: Neck / head
 - match:
   - neck_pitch_arm_horn_M3x6_*
@@ -748,12 +826,17 @@ parts:
   name: M3 x 6 ISO 7380-1
   make_buy: buy
   quantity: 10
-  spec: {kind: screw, thread: M3, family: M, length_mm: 6.0, standard: ISO 7380-1, head_dia_mm: 5.7, head_height_mm: 1.65, label: M3 x 6 ISO 7380-1}
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    standard: ISO 7380-1
+    length_mm: 6
   supplier: unknown
   part_number: M3 x 6 ISO 7380-1
   notes: 'Standard part. The horn-side pitch arm to the pitch horn (tapped through 2.5 mm, engagement 2.5); the idler-side arm to the
-    idler (its whole 2.2 mm thread, the full-diameter shank 0.3 mm past), heads in counterbores; the post hub to the yaw horn (3.0 sleeves,
-    engagement 2.5 of the horn''s 2.5).'
+    idler (its whole 2.2 mm thread, the full-diameter shank 0.3 mm past), heads in counterbores; the post hub to the yaw horn (3 mm set
+    tubes, engagement 2.5 of the horn''s 2.5). Hardware set (T-nbjes7): on 4.5 x 3.1 x 3 set tubes (were shop 4.0 x 3.1 x 3), lengths kept.'
   section: Neck / head
 - match: neck_collar_cap_M2x8_*
   kind: hardware
@@ -761,11 +844,17 @@ parts:
   name: M2 x 8 ISO 7380-1
   make_buy: buy
   quantity: 2
-  spec: {kind: screw, thread: M2, family: M, length_mm: 8.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 8 ISO 7380-1}
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    standard: ISO 7380-1
+    length_mm: 8
   supplier: unknown
   part_number: M2 x 8 ISO 7380-1
-  notes: 'Standard part. The collar cap through its sleeves and the collar ears'' sleeves (stack 4.5) into the captive nuts (engagement 3.0
-    in and through the 1.6 mm nut).'
+  notes: 'Standard part. The collar cap through its 2 mm set tubes and the collar ears'' 2 mm set tubes (stack 4.0; hardware set, T-nbjes7:
+    was 4.5 on the shop 2.0 + 2.5 sleeves) into the captive nuts, in and through the 1.6 mm nut (its thread 3.5 past the nut''s face; tip
+    0.8 mm inside the collar''s through bore).'
   section: Neck / head
 - match: [neck_collar_cap_nut_M2_0, neck_collar_cap_nut_M2_1]
   kind: hardware
@@ -773,7 +862,10 @@ parts:
   name: M2 hex nut ISO 4032
   make_buy: buy
   quantity: 2
-  spec: {kind: nut, thread: M2, standard: ISO 4032, across_flats_mm: 4.0, label: M2 hex nut ISO 4032}
+  spec:
+    kind: nut
+    thread: M2
+    standard: ISO 4032
   supplier: unknown
   part_number: M2 hex nut ISO 4032
   notes: 'Standard part. Captive in the collar ears'' open radial slots, under the ears'' sleeves; the cap screws turn into them.'
@@ -786,36 +878,59 @@ parts:
   name: M3 x 8 ISO 7380-1
   make_buy: buy
   quantity: 4
-  spec: {kind: screw, thread: M3, family: M, length_mm: 8.0, standard: ISO 7380-1, head_dia_mm: 5.7, head_height_mm: 1.65, label: M3 x 8 ISO 7380-1}
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    standard: ISO 7380-1
+    length_mm: 8
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
   notes: 'Standard part. The servo mounts'' rear plates to the chassis pad''s brass M3 x 4 inserts, from behind: head on a boss 0.5 proud
-    of the plate, stack 3.5 (sleeve), the insert''s full 4.0 engaged, and 0.1 mm nominal clearance to the floor of the 0.6 mm tip bore.'
+    of the plate, stack 3.5 (a 3 mm set tube from the pad face + an ISO 7092 M3 washer in the boss''s pocket; hardware set, T-nbjes7:
+    was a shop 3.5 sleeve), the insert''s full 4.0 engaged, and 0.1 mm nominal clearance to the floor of the 0.6 mm tip bore.'
   section: Neck / head
 - match:
   - neck_yaw_mount_case_top_M2x6_*
   - neck_pitch_mount_case_horn_M2x6_*
+  - neck_yaw_mount_case_bottom_M2x6_*
   kind: hardware
   line: hw:M2-x-6-ISO-7380-1
   name: M2 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 4
-  spec: {kind: screw, thread: M2, family: M, length_mm: 6.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 6 ISO 7380-1}
+  quantity: 5
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    standard: ISO 7380-1
+    length_mm: 6
   supplier: unknown
   part_number: M2 x 6 ISO 7380-1
   notes: 'Standard part. Servo mounts to the ST3215 cases'' M2 holes (plastic; the modelled tap depth 1.4 (+y) / 2.8 (-y) mm, the drawing
-    gives none, as the foot roll''s PA2 screws read them).'
+    gives none, as the foot roll''s PA2 screws read them). The yaw mount''s bottom arm screw (case-y.4, on the bench) was an M2x5 on a
+    shop 2.0 sleeve; hardware set (T-nbjes7): M2x6 on a 3 mm set tube, head under the arm, the same 2.3 of the 2.8 mm hole engaged.'
   section: Neck / head
-- match: neck_yaw_mount_case_bottom_M2x5_*
+- match:
+  - neck_yaw_mount_anchor_washer_*
+  - neck_pitch_mount_anchor_washer_*
   kind: hardware
-  line: hw:M2-x-5-ISO-7380-1
-  name: M2 x 5 ISO 7380-1
+  line: hw:M3-washer-ISO-7092
+  name: M3 washer ISO 7092 (3.2 / 6 x 0.5)
   make_buy: buy
-  quantity: 1
-  spec: {kind: screw, thread: M2, family: M, length_mm: 5.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 5 ISO 7380-1}
+  quantity: 4
+  spec:
+    kind: washer
+    inner_dia_mm: 3.2
+    outer_dia_mm: 6
+    thickness_mm: 0.5
   supplier: unknown
-  part_number: M2 x 5 ISO 7380-1
-  notes: 'Standard part. Yaw mount''s bottom arm to the yaw case''s idler-side face, on the bench.'
+  part_number: M3 washer ISO 7092
+  notes: 'Standard part (hardware set, T-nbjes7). One under each anchor screw''s head, on its 3 mm set tube in a 0.5 mm pocket of the
+    mount''s anchor boss (one stadium r 3.1 round both bores; the boss''s corners r 3.6 -> 4.4 pitch (0.6 nozzle: a 1.3 rim) / 4.0 yaw (0.4 nozzle: 0.9)): tube + washer fill the
+    3.5 mm pad-face -> head span of the old shop 3.5 sleeve, so the head and the M3x8''s full 4.0 mm in the insert stay as they were.
+    The pitch mount''s FEM (lift_and_side_push_40pct) reads 2.02 with it (pitch boss corners r 4.4; 1.97 before; with the boss lowered to the tube ends, the
+    washer on its face: 1.89).'
   section: Neck / head
 - match: [neck_cross_pin, neck_crank_pin]
   kind: hardware
@@ -933,11 +1048,11 @@ assembly:
       the case''s raised top band passing between the top arm''s bosses.'
   - id: neck_yaw_bench:case-screws
     subassembly: neck_yaw_bench
-    screw: [neck_yaw_mount_case_top_M2x6_0, neck_yaw_mount_case_top_M2x6_1, neck_yaw_mount_case_bottom_M2x5_0]
+    screw: [neck_yaw_mount_case_top_M2x6_0, neck_yaw_mount_case_top_M2x6_1, neck_yaw_mount_case_bottom_M2x6_0]
     direction: screw axis
     after: [neck_yaw_bench:servo]
     status: designer
-    derived: 'designer 2026-12-10 (T-v7bxz9): the top arm''s 2 M2x6 from above and the bottom arm''s M2x5 from below (1.3 mm hex; the rear bottom hole stays empty, T-ehaxks round 3).'
+    derived: 'designer 2026-12-10 (T-v7bxz9): the top arm''s 2 M2x6 from above and the bottom arm''s M2x6 from below (1.3 mm hex; the rear bottom hole stays empty, T-ehaxks round 3).'
   - id: neck_pitch_bench:servo
     subassembly: neck_pitch_bench
     part: [neck_pitch_ST3215_case, neck_pitch_ST3215_horn, neck_pitch_ST3215_idler]
@@ -957,21 +1072,22 @@ assembly:
   - id: torso:neck-yaw-servo
     subassembly: torso
     part: [neck_yaw_ST3215_case, neck_yaw_ST3215_horn, neck_yaw_ST3215_idler, neck_yaw_mount, neck_yaw_mount_steel_sleeves]
-    with: [neck_yaw_mount_case_top_M2x6_0, neck_yaw_mount_case_top_M2x6_1, neck_yaw_mount_case_bottom_M2x5_0]
+    with: [neck_yaw_mount_case_top_M2x6_0, neck_yaw_mount_case_top_M2x6_1, neck_yaw_mount_case_bottom_M2x6_0]
     direction: [0.0, 0.0, -1.0]
     after: [torso:s033, torso:p056, neck_yaw_bench:case-screws]
     status: designer
     derived: 'designer 2026-12-09 (T-v7bxz9): on the bench the sleeves are pressed into the yaw mount, the yaw ST3215 goes into it (its
-      output on the neck axis, the case along +x) and the 3 case screws go in (the bottom arm''s M2x5 from below, heads in the arm''s
-      counterbores; the top arm''s 2 M2x6 from above). The unit then goes down into the chassis pocket, the flange sliding down the pad''s
+      output on the neck axis, the case along +x) and the 3 case screws go in (the bottom arm''s M2x6 from below, its head under
+      the arm; the top arm''s 2 M2x6 from above). The unit then goes down into the chassis pocket, the flange sliding down the pad''s
       rear face. Fit both upper-core battery fins first while their vertical insertion paths are clear.'
   - id: torso:neck-yaw-anchor
     subassembly: torso
     screw: [neck_yaw_mount_anchor_M3x8_0, neck_yaw_mount_anchor_M3x8_1]
+    with: [neck_yaw_mount_anchor_washer_0, neck_yaw_mount_anchor_washer_1]
     direction: screw axis
     after: [torso:neck-yaw-servo]
     status: designer
-    derived: 'designer 2026-12-09 (T-v7bxz9): the flange''s 2 ISO 7380-1 M3x8 from behind (2.0 mm hex) into the pad''s brass inserts.'
+    derived: 'designer 2026-12-09 (T-v7bxz9): the flange''s 2 ISO 7380-1 M3x8 from behind (2.0 mm hex), each on an ISO 7092 washer, into the pad''s brass inserts.'
   - id: torso:neck-pitch-servo
     subassembly: torso
     part: [neck_pitch_ST3215_case, neck_pitch_ST3215_horn, neck_pitch_ST3215_idler, neck_pitch_mount, neck_pitch_mount_steel_sleeves]
@@ -985,6 +1101,7 @@ assembly:
   - id: torso:neck-pitch-anchor
     subassembly: torso
     screw: [neck_pitch_mount_anchor_M3x8_0, neck_pitch_mount_anchor_M3x8_1]
+    with: [neck_pitch_mount_anchor_washer_0, neck_pitch_mount_anchor_washer_1]
     direction: screw axis
     after: [torso:neck-pitch-servo]
     status: designer

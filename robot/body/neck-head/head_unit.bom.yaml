@@ -4,7 +4,7 @@
 # from motor-refit's one-piece skin, their sleeves and inserts, and the seat and skin screws; the
 # compose step puts them into the roll-flip manifest in place of the one-piece skin. Owner decisions: M-z2kpw7 (skin split front / back
 # on y 5, face one piece, 4 M2x8 into carrier lugs + 3 M2x6 joining the halves, PAHT-CF), M-pxbsxq / M-d7rbjy (pressed 304 sleeves in
-# clamped printed holes), M-evmrv6 (pressable), M-stwfam (shop sizes), M-kzxmg6 (40 % torque limit design load).
+# clamped printed holes), M-evmrv6 (pressable), M-stwfam (shop sizes; since T-nbjes7 the body's hardware set), M-kzxmg6 (40 % torque limit design load).
 schema: cove50-body-definition/1
 definition: head-unit
 owner: claude-code/opus-5.5 (T-v7bxz9)
@@ -19,7 +19,7 @@ generators:
   - artifacts/robot/body/motor-refit/parts/original_profile_head_skin_v23.npz
   - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
   - robot/body/neck-head/head_carrier_posts.json
-  - robot/body/checks/data/shop_sleeves.json
+  - robot/body/standard-hardware/hardware-set.json
   outputs:
   - artifacts/robot/body/neck-head/head/records.json
   - artifacts/robot/body/neck-head/head/parts
@@ -123,7 +123,7 @@ parts:
         gap_mm: 0.3
     load:
       holes:
-        screws: [compute_M2p5x25_0, compute_M2p5x25_1, compute_M2p5x12_2, compute_M2p5x12_3, B0410_camera_M2x10_0, B0410_camera_M2x10_1,
+        screws: [compute_M2p5x25_0, compute_M2p5x25_1, compute_M2p5x10_2, compute_M2p5x10_3, B0410_camera_M2x10_0, B0410_camera_M2x10_1,
           B0410_camera_M2x10_2, B0410_camera_M2x10_3, B0196_camera_M2x10_0, B0196_camera_M2x10_1, B0196_camera_M2x10_2, B0196_camera_M2x10_3]
         gap_mm: 2.0
         r_max_mm: 2.0
@@ -137,36 +137,35 @@ parts:
   quantity: 1
   contains:
   - line: insert:M2x3-brass-heat-set
-    name: Brass knurled heat-set insert M2 x 3 mm (knurl OD 3.6, hole 3.2)
+    name: Brass knurled heat-set insert M2 x 3 mm
     quantity: 13
     make_buy: buy
     spec:
       kind: insert
-      standard: brass knurled heat-set insert for plastics
       thread: M2
-      length_mm: 3.0
+      length_mm: 3
       outer_dia_mm: 3.6
-      label: M2 x 3 brass heat-set insert, OD 3.6
+      standard: brass knurled heat-set insert for plastics
     supplier: unknown
     part_number: unknown
-    notes: '8 camera posts (pushed from the plate rear face up to the column ledge) + 1 mic post (melted in from the wing face the board rests on,
-      flush with it, before the board goes on: the M2x6 fills its whole 3.0 thread, T-ehaxks round 3) + 4 head skin lugs (pushed into each lug''s end face, flush; T-v7bxz9, owner M-z2kpw7), set on the bench before the carrier goes
-      on the neck (T-5bqc3m). Catalogue class CNC Kitchen / Ruthex M2 x 3: knurl OD 3.6 mm,
-      recommended hole 3.2 mm, which the carrier has (head_carrier_posts.json); the STEP models each insert as a tube of the 3.2 mm hole with the
-      M2 minor diameter as bore. Assumption: no supplier data in the repo (hole size from the manufacturers'' published tables); supplier /
-      part number unknown. The compute posts have plain clearance holes (T-5bqc3m K2: the 6 steel rings of the earlier STEP are gone; the
-      name keeps its _steel_sleeves suffix, by which the checks find a part''s sleeves).'
+    notes: '8 camera posts (pushed from the plate rear face up to the column ledge) + 1 mic post (melted in from the wing face the board
+      rests on, flush with it, before the board goes on: the M2x6 fills its whole 3.0 thread, T-ehaxks round 3) + 4 head skin lugs (pushed
+      into each lug''s end face, flush; T-v7bxz9, owner M-z2kpw7), set on the bench before the carrier goes on the neck (T-5bqc3m).
+      Catalogue class CNC Kitchen / Ruthex M2 x 3: knurl OD 3.6 mm, recommended hole 3.2 mm, which the carrier has
+      (head_carrier_posts.json); the STEP models each insert as a tube of the 3.2 mm hole with the M2 minor diameter as bore. Assumption:
+      no supplier data in the repo (hole size from the manufacturers'' published tables); supplier / part number unknown. The compute posts
+      have plain clearance holes (T-5bqc3m K2: the 6 steel rings of the earlier STEP are gone; the name keeps its _steel_sleeves suffix, by
+      which the checks find a part''s sleeves).'
   - line: insert:M3x4-brass-heat-set
-    name: Brass knurled heat-set insert M3 x 4 mm (hole 4.0)
+    name: Brass knurled heat-set insert M3 x 4 mm
     quantity: 2
     make_buy: buy
     spec:
       kind: insert
-      standard: brass knurled heat-set insert for plastics
       thread: M3
-      length_mm: 4.0
+      length_mm: 4
       outer_dia_mm: 4.6
-      label: M3 x 4 brass heat-set insert, hole 4.0
+      standard: brass knurled heat-set insert for plastics
     supplier: unknown
     part_number: unknown
     notes: 'The seat (T-v7bxz9): one in each pad, pressed from the seat face (flush with it) up to the 1 mm floor, the carrier alone on the
@@ -189,9 +188,9 @@ parts:
   notes: 'The one-piece skin (original_profile_head_skin_v23, motor-refit) with the neck opening cut through its underside (head_unit.py
     THROAT: superellipse half 28 x 30 at y 6, n 2.4, along z), cut at y 4.85 (SEAM_Y 5 - SEAM_GAP / 2; owner M-z2kpw7). Four bosses at the
     carrier''s side lugs (LUG_BOSS_R 5.2, so the well floor, the press''s counter face, has boss all round; inner face SEAT outside the
-    lug''s end face), each with a pressed 304 sleeve 3.0 x 2.1 x 4 from the boss face to the floor of a well (ISO 7380-1 M2 head 0.6-0.7
+    lug''s end face), each with a pressed 304 set tube 3.5 x 2.1 x 4 from the boss face to the floor of a well (ISO 7380-1 M2 head 0.6-0.7
     under the surface; 4 lets the M2x8''s thread fill the lug''s whole insert); three joining bosses 5 mm in front of the seam (JOIN_BOSS_H
-    2.5 inside the wall, r 5.2, stopped 0.6 short of the seam face) with 3.0 x 2.1 x 2 sleeves for the M2x6 into the back half''s tabs.
+    2.5 inside the wall, r 5.2, stopped 0.6 short of the seam face) with 3.5 x 2.1 x 2 set tubes for the M2x6 into the back half''s tabs.
     The two corners where the neck opening meets the seam face (the bed outline''s, 70 deg) are chamfered 0.75 x 0.9, tapering out 2 mm
     in front of the seam (throat_corner_cuts). The muzzle''s walls (0.52 at the thinnest round its outline and sides, behind the mouth
     line) grow from inside to 1.32, two lines and a margin, and the outer surface stays (face_walls: a level-set band 0.3 .. 1.32 under
@@ -275,10 +274,11 @@ parts:
   notes: 'head_unit.py build_guard (T-v7bxz9): a native B-rep in place of the legacy STEP (artifacts/cove50-sensor-integration/
     original-shell-layout-20261026, no script), on its envelope: legs 0.5 off the heatsink''s sides (1.3 thick, was 1.0: two lines; the
     0.3 goes outward), the bar 0.5 over its top and 1.3 thick (z 455.6 .. 456.9, under the mic screw''s driver path; now from y 1.9 to
-    the plate, under the whole tab), the tab clamped between standoff_1 and the fan bridge plate on the upper fan-bridge screw round a
-    pressed 304 sleeve 4.0 x 3.1 x 2.5 (shop M3 size on the M2.5 screw; there is no M2.5 shop sleeve): a disc r 5.4 cut at x + 3.9
+    the plate, under the whole tab), the tab (2.0 thick, y 6.6 .. 8.6) clamped between an ISO 7092 M2.5 washer on standoff_1''s end and
+    the fan bridge plate on the upper fan-bridge screw round a pressed 304 set tube 4.5 x 3.1 x 2 (the set''s M3 tube on the M2.5 screw;
+    hardware set, T-nbjes7: was a 2.5 tab round a shop 4.0 x 3.1 x 2.5 sleeve): a disc r 5.4 cut at x + 3.9
     (ROCK4D''s components 0.6 off there), so the bed face round the sleeve, the press''s counter face, is 92 % flat. Every edge off the bed
-    rounded (0.5 convex, 0.75 concave), plan corners 0.6, the legs'' bottom ends 0.45. 1.34 cm3 (legacy 0.82).'
+    rounded (0.5 convex, 0.75 concave), plan corners 0.6, the legs'' bottom ends 0.45. 1.25 cm3 (1.34 with the 2.5 tab; legacy 0.82).'
   fem:
     _doc: 'Fall: the heatsink (Radian INL25001, about 10 g with its TIM; ASSUMPTION, no supplier mass in the repo) at 50 g into the guard''s
       bar (up) or a leg (sideways), contact within 0.7, held on the tab''s sleeve bore round the upper fan-bridge screw; a non-preloaded
@@ -310,14 +310,21 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4x3.1x2.5
-    name: 304 steel compression sleeve 4 x 3.1 x 2.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x2
+    name: '304 steel sleeve 4.5 x 3.1 x 2 mm (M3)'
     quantity: 1
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 4.0, inner_dia_mm: 3.1, length_mm: 2.5}
-    supplier: unknown
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: 'eBay.de (listing 358802411763)'
     part_number: unknown
-    notes: 'the guard''s tab on the upper fan-bridge screw (M2.5)'
+    notes: 'Hardware set (T-nbjes7). The guard''s tab on the upper fan-bridge screw (M2.5; the set has no M2.5 tube, the M3 tube as on the
+      fan bridge plate), flush with both faces of the 2.0 mm tab (head_unit.py GUARD_Y; was the shop 4.0 x 3.1 x 2.5 in a 2.5 tab), the ISO
+      7092 M2.5 washer between it and standoff_1.'
   notes: 'Pressed into the tab from its front face with the guard alone on the bench; the back face (the bed) is the counter face.'
   section: Neck / head
 - match: head_skin_front_steel_sleeves
@@ -327,24 +334,36 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3x2.1x2
-    name: 304 steel compression sleeve 3 x 2.1 x 2 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x2
+    name: '304 steel sleeve 3.5 x 2.1 x 2 mm (M2)'
     quantity: 3
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 3.0, inner_dia_mm: 2.1, length_mm: 2.0}
-    supplier: eBay.de (listing 356750362408)
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: 'eBay.de (listing 356750362408)'
     part_number: unknown
-    notes: 'the three joining bosses (M2x6: 2.0 lets its thread fill the back half''s whole M2 x 3 insert)'
-  - line: sleeve:3x2.1x4
-    name: 304 steel compression sleeve 3 x 2.1 x 4.0 mm (outer x inner x length); -y roll case
+    notes: 'Hardware set (T-nbjes7). The three joining bosses (M2x6: 2 lets its thread fill the back half''s whole M2 x 3 insert; was the
+      shop 3.0 x 2.1 x 2).'
+  - line: sleeve:3.5x2.1x4
+    name: '304 steel sleeve 3.5 x 2.1 x 4 mm (M2)'
     quantity: 4
     make_buy: buy
-    spec: {kind: sleeve, standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)', outer_dia_mm: 3.0, inner_dia_mm: 2.1, length_mm: 4.0}
-    supplier: eBay.de (listing 356750362408)
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 4
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: 'eBay.de (listing 356750362408)'
     part_number: unknown
-    notes: 'the four carrier lug bosses (z 432 and 451, M2x8: 4.0 lets its thread fill the lug''s whole M2 x 3 insert)'
+    notes: 'Hardware set (T-nbjes7). The four carrier lug bosses (z 432 and 451, M2x8: 4 lets its thread fill the lug''s whole M2 x 3
+      insert; was the shop 3.0 x 2.1 x 4).'
   notes: 'Pressed from the boss face with the front half alone on the bench; the well floor is the counter face (the lug bosses are r 5.2
-    so skin carries all of it). Lengths are the longest shop length that leaves the head 0.1 mm or more under the skin on the axis and lets
+    so skin carries all of it). Lengths are the longest set length (hardware set, T-nbjes7) that leaves the head 0.1 mm or more under the skin on the axis and lets
     the screw''s thread fill the whole insert (head_unit.sleeve_len, LUG_SCREW_L / JOIN_SCREW_L).'
   section: Neck / head
 - match: head_skin_back_steel_sleeves
@@ -355,16 +374,15 @@ parts:
   quantity: 1
   contains:
   - line: insert:M2x3-brass-heat-set
-    name: Brass knurled heat-set insert M2 x 3 mm (knurl OD 3.6, hole 3.2)
+    name: Brass knurled heat-set insert M2 x 3 mm
     quantity: 3
     make_buy: buy
     spec:
       kind: insert
-      standard: brass knurled heat-set insert for plastics
       thread: M2
-      length_mm: 3.0
+      length_mm: 3
       outer_dia_mm: 3.6
-      label: M2 x 3 brass heat-set insert, OD 3.6
+      standard: brass knurled heat-set insert for plastics
     supplier: unknown
     part_number: unknown
     notes: 'one in each joining tab, pressed into the tab''s face, flush (the catalogue insert of the carrier''s camera posts,
@@ -378,7 +396,12 @@ parts:
   name: M3 x 8 ISO 7380-1
   make_buy: buy
   quantity: 2
-  spec: {kind: screw, thread: M3, family: M, length_mm: 8.0, standard: ISO 7380-1, head_dia_mm: 5.7, head_height_mm: 1.65, label: M3 x 8 ISO 7380-1}
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    standard: ISO 7380-1
+    length_mm: 8
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
   notes: 'Standard part. The head carrier''s seat: from behind the neck head U''s lugs through their 4.5 x 3.1 x 3 sleeves and the 0.02 mm seat
@@ -391,10 +414,15 @@ parts:
   name: M2 x 8 ISO 7380-1
   make_buy: buy
   quantity: 4
-  spec: {kind: screw, thread: M2, family: M, length_mm: 8.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 8 ISO 7380-1}
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    standard: ISO 7380-1
+    length_mm: 8
   supplier: unknown
   part_number: M2 x 8 ISO 7380-1
-  notes: 'Standard part (owner M-z2kpw7: 4 M2x8 into carrier lugs). From outside the front half''s wells through its sleeves into the carrier
+  notes: 'Standard part (owner M-z2kpw7: 4 M2x8 into carrier lugs; hardware set, T-nbjes7: on 3.5 x 2.1 x 4 set tubes). From outside the front half''s wells through its sleeves into the carrier
     side lugs'' brass M2 x 3 inserts.'
   section: Neck / head
 - match:
@@ -404,11 +432,33 @@ parts:
   name: M2 x 6 ISO 7380-1
   make_buy: buy
   quantity: 3
-  spec: {kind: screw, thread: M2, family: M, length_mm: 6.0, standard: ISO 7380-1, head_dia_mm: 3.5, head_height_mm: 1.3, label: M2 x 6 ISO 7380-1}
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    standard: ISO 7380-1
+    length_mm: 6
   supplier: unknown
   part_number: M2 x 6 ISO 7380-1
   notes: 'Standard part (owner M-z2kpw7: 3 M2x6 joining the halves). From outside the front half''s joining wells (top, left, right; 5 mm in
     front of the seam) through its sleeves into the back half''s tab inserts.'
+  section: Neck / head
+- match: heatsink_guard_M2p5_washer_0
+  kind: hardware
+  line: hw:M2.5-washer-ISO-7092
+  name: M2.5 washer ISO 7092 (2.7 / 5 x 0.5)
+  make_buy: buy
+  quantity: 1
+  spec:
+    kind: washer
+    inner_dia_mm: 2.7
+    outer_dia_mm: 5
+    thickness_mm: 0.5
+  supplier: unknown
+  part_number: M2.5 ISO 7092 small washer
+  notes: 'Standard part (hardware set, T-nbjes7). On compute_M2p5x25_1 between standoff_1''s end (y 6.1) and the heatsink guard''s tab
+    (y 6.6): with the tab''s 2 mm set tube it fills the 2.5 mm the shop 4.0 x 3.1 x 2.5 sleeve filled (head_unit.py GUARD_Y, GUARD_WASHER).
+    Supplier: no repo source (unknown).'
   section: Neck / head
 assembly:
   steps:

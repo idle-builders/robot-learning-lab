@@ -22,7 +22,9 @@ generators:
   notes: 'Parts nothing held (T-3npyjq): the fan bridge plate + sleeves and the fan''s two upper screws re-seated on it, the stale r1
     front-shell screws and the fan''s lower right screw stack dropped; roll_flip_checks manifest swaps them in. Reads the fan sources
     named by the shell-pass manifest. The chest indicator it rebuilt for the retired centre front shell is built by pelvis_form.py
-    pelvis-core since 2026-11-29 (T-zqs8fr, CORE_ACCENT in robot/body/hip-shell/hip_section/pelvis_form.bom.yaml).'
+    pelvis-core since 2026-11-29 (T-zqs8fr, CORE_ACCENT in robot/body/hip-shell/hip_section/pelvis_form.bom.yaml). Hardware set
+    (T-nbjes7): the compute plain posts'' round spacers and rear washers rebuilt as set items, their rear nuts seated on the washers
+    (COMPUTE_PLAIN).'
   after:
   - shell-pass
 parts:
@@ -49,30 +51,19 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.9x2.7x2
-    name: 304 steel compression sleeve 3.9 x 2.7 x 2 mm (outer x inner x length)
-    quantity: 2
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.9
-      inner_dia_mm: 2.7
-      length_mm: 2.0
-    supplier: unknown
-    part_number: unknown
-  - line: sleeve:4.5x3.2x2
-    name: 304 steel compression sleeve 4.5 x 3.2 x 2 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
-      inner_dia_mm: 3.2
-      length_mm: 2.0
-    supplier: unknown
+      inner_dia_mm: 3.1
+      length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
+    notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); through the 2 mm plate, flush on both faces: 2 for the fan''s M3x16 (was 4.5 x 3.2 x 2) and 2 for the compute M2.5 x 25 between the bridge standoffs and nuts (an M2.5 passes the M3 tube; was a 3.9 x 2.7 x 2 shop sleeve; boss r 4.0 leaves 1.75 mm round the 4.5 bore)'
   section: Neck / head
 - match:
   - fan_plate_M3x16_-21_462
@@ -86,11 +77,8 @@ parts:
     kind: screw
     thread: M3
     family: M
-    length_mm: 16.0
     standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 16 ISO 7380-1
+    length_mm: 16
   supplier: unknown
   part_number: M3 x 16 ISO 7380-1
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
@@ -174,7 +162,7 @@ compose:                           # edits of the manifest composed by roll_flip
   takes: parts
   after: [hip-yaw-screws]
   needs: [held-parts]
-  notes: fan bridge plate, stale screws (T-3npyjq)
+  notes: fan bridge plate, stale screws (T-3npyjq); compute plain posts' set spacers / washers (T-nbjes7)
 config:
   # robot/body/assembly/held_parts.py module constants (moved 2026-11-24)
   PLATE_Y:
@@ -203,15 +191,15 @@ config:
     doc: 'M3x16 already seated on y 8.6 (head 6.95..8.6): its mesh is the model'
   BOSS_R:
     value: 4.0
-    doc: M2.5 nut 5.8 across corners; wall and press support around the 3.9 sleeve
-  SLEEVE_M3:
-    value: [4.5, 3.2]
-    doc: 'OD / ID: the body''s most used kind (112), bore_for M3 3.2..3.4'
-  SLEEVE_M2P5:
-    value: [3.9, 2.7]
-    doc: OD of the M2.5 sleeves in use (3.9), ID = standard-parts bore_for M2.5 min
+    doc: M2.5 nut 5.8 across corners; wall and press support around the sleeve (the set's M3 tube, 4.5 OD, hardware_set.tube)
   COMPUTE:
     value: {compute_M2p5_CS30_0: fan_bridge_standoff_0, compute_M2p5_CS30_1: fan_bridge_standoff_1}
+  COMPUTE_PLAIN:
+    value: {spacers: [compute_FF4_spacer_2, compute_FF4_spacer_3], washers: [compute_rear_washer_2, compute_rear_washer_3],
+            nuts: [compute_rear_nut_2, compute_rear_nut_3]}
+    doc: 'hardware set (T-nbjes7): the compute plain posts'' supplier spacer, rear washer and rear nut per post; held_parts.py compute_plain
+      makes the spacer the set''s M3 tube (same axis and faces), the washer an ISO 7092 M2.5 from the board''s back face and moves the nut
+      onto it'
   PLATE:
     value: fan_bridge_plate
   PLATE_SLEEVES:

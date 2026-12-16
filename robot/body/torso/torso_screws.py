@@ -13,6 +13,8 @@ on the design kit, with the hardware they carry, and patches the roll-flip varia
                        per side (the case sat unscrewed in its pocket before)
   stage 4 board screws the IMU's and the ADC's 4 + 4 ISO 7380-1 M2 x 6 into brass M2 x 3 heat-set inserts in the rear carrier
                        (spine_chassis.BOARD_INSERT; were threaded steel sleeves and PA2 into printed pilots, neither in the hardware set)
+  shoulder pitch case  ISO 7380-1 M2 x 12 through the cheek's ISO 7092 washer, the cheek sleeve and a 3 mm set tube into the STS3250
+  screws               case's tapped -y holes, per side 4 (were PA2 x 12 ISO 7045 on a measured 0.5 mm washer)
 
   recreate:  .venv/bin/python -B robot/body/torso/torso_screws.py build   (parts + records.json in OUT)
              .venv/bin/python -B robot/body/torso/torso_screws.py apply   (patch the roll-flip variant manifest)
@@ -32,7 +34,9 @@ sys.path.insert(0, str(ROOT / "robot/body/motor-refit"))
 sys.path.insert(0, str(ROOT / "robot/body"))
 sys.path.insert(0, str(ROOT / "robot/body/fastening"))
 sys.path.insert(0, str(ROOT / "robot/body/bom"))
+sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
 import bom_config as BOM_CONFIG  # noqa: E402
+import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7)
 CFG = BOM_CONFIG.section("torso-screws")   # configured values: robot/body/torso/torso_screws.bom.yaml config:
 
 OUT = ROOT / "artifacts/robot/body/torso/torso-screws"
@@ -45,7 +49,7 @@ LEGACY_BOARD_SCREWS = ("IMU_M2x6_", "ADC_M2x6_")
 STALE = ("torso_mate_",)      # torso_mate_<n>_M3x16_socket_screw / _rear_M3_washer / _front_M3_washer / _M3_hex_nut
 GENERATED = ("stage1_iface_threaded_sleeve_", "stage1_iface_insert_", "stage4_imu_threaded_sleeve_", "stage4_imu_insert_", "stage4_adc_insert_",
              "torso_iface_", "lower__R_yaw_case_", "lower__L_yaw_case_", "upper__A_R_clocked_pitch_PA2x",
-             "upper__A_L_clocked_pitch_PA2x")   # this builder's hardware
+             "upper__A_L_clocked_pitch_PA2x", "upper__A_R_clocked_pitch_M2x", "upper__A_L_clocked_pitch_M2x")   # this builder's hardware
 
 
 STAGE1 = "stage1_center_torso_spine_chassis"
@@ -59,12 +63,24 @@ JOINT_SCREW_L = {"stage2": 8, "stage3": 8, "stage4": 8}        # the 3.0 clamp (
 YAW_CASE_SCREW_L = {"rail": 10, "deck": 8}   # rail 6.0 + 4.0 (ST3215 reference engagement); deck 6.0 + 2.0 of the 2.8 hole (the set has no 5.5 tube)
 BOARD_SCREW_L = 6              # the rear boards' M2 into their M2 x 3 inserts: IMU board 1.57 + 3.0 + 1.43 (the tip 0.35 short of the cell's fin
                                # behind the plate), ADC board 1.33 + 3.0 + 1.67
-# shoulder pitch clocked screws: the PA2x10 (assembly generator, pinned) engaged 1.8 of the STS3250 case's 3.0 reference; PA2x12 from the
-# same seat (head on the washer at |x| 39.9) ends 4.28 into the 4.8 hole. Their 3 mm spacers (cheek face 44.4 .. 47.4, the case 47.62)
-# become the set's M2 tube 3.5 x 2.1 x 3 (hardware-set.json; were 4.2 / 2.4, then the shop size 4.0 x 2.1); length and seat unchanged
-PITCH_PAN = dict(thread="M2", major=2.0, head_d=3.7, head_h=1.5, standard="ISO 7045")
-PITCH_SEAT_X, PITCH_SPACER_X, PITCH_SCREW_L = 39.9, (44.4, 47.4), 12
-PITCH_SPACER = (3.5, 2.1)
+# shoulder pitch clocked screws: the PA2x10 (assembly generator, pinned) engaged 1.8 of the STS3250 case's 3.0 reference. The case's
+# mount holes are tapped M2 in aluminium (robot/actuators/interfaces/standard-parts.json, STS3250.case-y: reference engagement 3.0,
+# modelled depth 4.8), so the screw is the hardware set's ISO 7380-1 M2 x 12 button head (was PA2x12 ISO 7045, a thread-former for
+# plastics; T-nbjes7), dk / k from robot/body/checks/data/hardware.json. Its washer is the set's ISO 7092 M2 (2.2 / 4.5 x 0.3; was a
+# measured 2.2 / 4.2 x 0.5 at x 39.925 .. 40.425, from the pinned assembly), flush on the cheek's inboard face (spine_chassis CHEEK_X,
+# 40.4), so the head seats at 40.1 (was 39.9) and the M2x12 ends at 52.1: 4.48 into the 4.8 hole from the case face (47.62), the tip
+# 0.32 off its bottom (was 4.28 / 0.52). Their 3 mm spacers (cheek face 44.4 .. 47.4, the case 47.62) are the set's M2 tube
+# 3.5 x 2.1 x 3 (hardware-set.json; were 4.2 / 2.4, then the shop size 4.0 x 2.1); length and seat unchanged
+_B = json.loads((ROOT / "robot/body/checks/data/hardware.json").read_text())["screw_standards"]["head_types"]["ISO 7380-1"]["M2"]
+PITCH_BUTTON = dict(thread="M2", major=2.0, head_d=_B["dk"], head_h=_B["k"], standard="ISO 7380-1")
+_PW = HS.load()["washers"]["sizes"]["M2"]
+PITCH_WASHER = (_PW["outer_dia_mm"], _PW["inner_dia_mm"], _PW["thickness_mm"])   # ISO 7092 M2 (outer, inner, thickness)
+PITCH_FACE_X = 40.4                      # the cheek's inboard face (spine_chassis.CHEEK_X[0]): the washer's clamped face
+PITCH_SEAT_X = round(PITCH_FACE_X - PITCH_WASHER[2], 4)   # the head's seat on the washer (40.1)
+PITCH_SPACER_X, PITCH_SCREW_L = (44.4, 47.4), 12
+_PT = HS.tube("M2", PITCH_SPACER_X[1] - PITCH_SPACER_X[0])
+assert _PT["recess"] == 0 and _PT["pieces"] == 1, _PT
+PITCH_SPACER = (_PT["od"], _PT["id"])
 FRONT_SPACER_Y = (-37.123, -35.123)      # the old spacers' faces (board front .. front washer)
 LEGACY_PITCH_SCREWS = ("upper__A_R_clocked_pitch_PA2x10_", "upper__A_L_clocked_pitch_PA2x10_")
 
@@ -163,17 +179,23 @@ def build():
         added[sn] = _hw_record(MR, sn, _screw(s["p_in"], np.subtract(s["p_out"], s["p_in"]), L), "fastener",
                                dict(kind="screw", standard=BUTTON_M2["standard"], thread="M2", length_mm=L,
                                     into=f"lower__{side}_yaw_servo_case_reference"))
-    # shoulder pitch clocked screws (PA2x12) and their spacers (shop size), both sides, legacy index order (y, z)
+    # shoulder pitch clocked screws (ISO 7380-1 M2x12), their ISO 7092 washers and their set tube spacers, both sides, legacy index
+    # order (y, z)
+    assert abs(SC.CHEEK_X[0] - PITCH_FACE_X) < 1e-9, (SC.CHEEK_X, PITCH_FACE_X)
     for side, sx in (("R", 1.0), ("L", -1.0)):
         for k, (y, z) in enumerate(((-1.25, 360.3), (-1.25, 384.75), (19.25, 360.3), (19.25, 384.75))):
-            sn = f"upper__A_{side}_clocked_pitch_PA2x{PITCH_SCREW_L}_{k}"
-            added[sn] = _hw_record(MR, sn, _screw((sx * PITCH_SEAT_X, y, z), (sx, 0.0, 0.0), PITCH_SCREW_L, PITCH_PAN), "fastener",
-                                   dict(kind="screw", standard="ISO 7045", thread="M2", family="PA", length_mm=PITCH_SCREW_L,
+            sn = f"upper__A_{side}_clocked_pitch_M2x{PITCH_SCREW_L}_{k}"
+            added[sn] = _hw_record(MR, sn, _screw((sx * PITCH_SEAT_X, y, z), (sx, 0.0, 0.0), PITCH_SCREW_L, PITCH_BUTTON), "fastener",
+                                   dict(kind="screw", standard=PITCH_BUTTON["standard"], thread="M2", length_mm=PITCH_SCREW_L,
                                         into=f"upper__{side}_pitch_STS3250_case"))
+            wn = f"upper__A_{side}_clocked_pitch_washer_{k}"
+            recs[wn] = _hw_record(MR, wn, _tube((sx * PITCH_SEAT_X, y, z), (sx * PITCH_FACE_X, y, z), PITCH_WASHER[0] / 2, PITCH_WASHER[1] / 2),
+                                  "fastener", dict(kind="washer", standard="ISO 7092", thread="M2", outer_dia_mm=PITCH_WASHER[0],
+                                                   inner_dia_mm=PITCH_WASHER[1], thickness_mm=PITCH_WASHER[2]))
             pn = f"upper__A_{side}_clocked_pitch_spacer_3mm_{k}"
             recs[pn] = dict(_hw_record(MR, pn, _tube((sx * PITCH_SPACER_X[0], y, z), (sx * PITCH_SPACER_X[1], y, z), PITCH_SPACER[0] / 2,
                                                          PITCH_SPACER[1] / 2), "case_mount_spacer",
-                                       dict(kind="spacer", outer_dia_mm=PITCH_SPACER[0], inner_dia_mm=PITCH_SPACER[1], length_mm=3.0)))
+                                       dict(kind="sleeve", outer_dia_mm=PITCH_SPACER[0], inner_dia_mm=PITCH_SPACER[1], length_mm=_PT["length"])))
     # the main precharge board's 2 mm front spacers (between the board and the screws' front washers): shop steel spacers 4.0 x 2.1 x 2.0 in
     # the places of the unscripted printed ones (held_parts defect old-study-torso-power)
     for nm, (x, z) in (("Main_H1_2mm_front_spacer", TC.PRECHARGE_HOLES[0]), ("Main_H2_2mm_front_spacer", TC.PRECHARGE_HOLES[1])):
@@ -273,7 +295,7 @@ def swap_parts(parts):
             continue
         if drop_legacy and p["name"].startswith(LEGACY_BOARD_SCREWS):
             continue
-        if p["name"].startswith(LEGACY_PITCH_SCREWS):            # replaced by the generated PA2x12 (added)
+        if p["name"].startswith(LEGACY_PITCH_SCREWS):            # replaced by the generated M2x12 (added)
             continue
         if p["name"] in recs:
             q = dict(p); q.update(recs[p["name"]]); q.pop("native_step_offset_mm", None); q.pop("placement_offset_mm", None)

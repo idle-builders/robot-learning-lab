@@ -1,0 +1,42 @@
+{
+ "_doc": "The body's hardware set (T-nbjes7, owner 2026-12-14): every screw, sleeve, spacer, nut, washer, shim and insert a body definition declares is one of these items, under its canonical line id and name. robot/body/bom/build.py reads this file through hardware_set.py and reports a line outside the set (hardware_outside_set), under another id, or declared with another name, spec or supplier than the set gives it (hardware_spelling; take a line's fields from hardware_set.bom_line(id)), naming the definition file to fix. An owner-approved exception goes in `exceptions` with the owner's words and date. Bearings, dowel pins, springs, servos and boards are not covered.",
+ "decisions": [
+  "owner 2026-12-14: M3 for the body's own joints; M2 is an allowed size; what matters is few distinct screws (thread x length x head), chosen from the usage of all screws in the body",
+  "owner 2026-12-14: one sleeve tube per thread, 2 / 3 / 4 / 6 / 8 mm long; the tube is also the spacer",
+  "owner 2026-12-14: 11 screws, all hex-socket button head: M3 6/8/10/12/16, M2 6/8/10/12, M2.5 10/25 (M2.5 only into the bought compute board and fan); PA2 thread-forming screws are replaced by M2 screws into the M2 x 3 heat-set insert"
+ ],
+ "screws": {
+  "head": "ISO 7380-1",
+  "family": "M",
+  "lengths_mm": {"M2": [6, 8, 10, 12], "M2.5": [10, 25], "M3": [6, 8, 10, 12, 16]},
+  "why": "From the mount check of all 341 body screws (2026-12-14): M3 needs all five lengths (dropping one moves 8+ screws by 2-4 mm); M2 x 5 is dropped (4 of its 9 accept M2 x 6, 5 need the head seat 0.5 mm higher). Head dimensions: robot/body/checks/data/hardware.json head_types."
+ },
+ "tubes": {
+  "standard": "304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)",
+  "kinds": ["sleeve", "spacer"],
+  "sizes": {"M2": {"outer_dia_mm": 3.5, "inner_dia_mm": 2.1, "supplier": "eBay.de (listing 356750362408)", "url": "https://www.ebay.de/itm/356750362408"},
+           "M3": {"outer_dia_mm": 4.5, "inner_dia_mm": 3.1, "supplier": "eBay.de (listing 358802411763)", "url": "https://www.ebay.de/itm/358802411763"}},
+  "lengths_mm": [2, 3, 4, 6, 8],
+  "why": "Shop sizes (eBay 358802411763, A2): 3.5/2.1 and 4.5/3.1 come in 0.5 mm steps up to 10. Moving the 430 sleeves of the body onto this set changes 257 lengths by 0.6 mm on average (max 1.0) and 140 outer diameters (M2 3.0 -> 3.5, M3 4.0 -> 4.5). An M2.5 screw passes through the M3 tube."
+ },
+ "nuts": {
+  "standard": "ISO 4032",
+  "sizes": {"M2": {"across_flats_mm": 4.0, "thickness_mm": 1.6}, "M2.5": {"across_flats_mm": 5.0, "thickness_mm": 2.0}, "M3": {"across_flats_mm": 5.5, "thickness_mm": 2.4}}
+ },
+ "washers": {
+  "standard": "ISO 7092",
+  "sizes": {"M2": {"inner_dia_mm": 2.2, "outer_dia_mm": 4.5, "thickness_mm": 0.3}, "M2.5": {"inner_dia_mm": 2.7, "outer_dia_mm": 5.0, "thickness_mm": 0.5},
+           "M3": {"inner_dia_mm": 3.2, "outer_dia_mm": 6.0, "thickness_mm": 0.5}},
+  "why": "Small series (ISO 7092 = DIN 433) fits under the button heads; one washer per thread."
+ },
+ "shims": {
+  "standard": "DIN 988",
+  "sizes": [{"inner_dia_mm": 3.0, "outer_dia_mm": 6.0, "thickness_mm": 0.2}, {"inner_dia_mm": 3.0, "outer_dia_mm": 6.0, "thickness_mm": 0.3}],
+  "why": "Joint shims that set a hinge's axial play (hip connectors), not fasteners."
+ },
+ "inserts": {
+  "standard": "brass knurled heat-set insert for plastics",
+  "sizes": {"M2": {"length_mm": 3.0, "outer_dia_mm": 3.6}, "M3": {"length_mm": 4.0, "outer_dia_mm": 4.6}}
+ },
+ "exceptions": []
+}

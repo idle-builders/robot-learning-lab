@@ -221,31 +221,31 @@ parts:
   quantity: 1
   contains:
   - line: sleeve:3.5x2.1x2
-    name: 304 steel compression sleeve 3.5 x 2.1 x 2 mm (outer x inner x length)
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 2.0
-    supplier: unknown
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: one sleeve per front case screw
-  - line: sleeve:4.5x3.1x6.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 6.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x6
+    name: 304 steel sleeve 4.5 x 3.1 x 6 mm (M3)
     quantity: 8
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 6.5
-    supplier: unknown
+      length_mm: 6
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: two sleeves end to end per yaw screw
+    notes: 'two per yaw screw, end to end from the horn face (hardware set, T-nbjes7: the set tubes 6 + 6 for the 13.0 stack, was the shop 6.5 x 2); the M3x16 button heads sit 1.0 mm deeper in counterbores of the deck''s underside, engaged 3.5 mm (1.0 past the horn''s 2.5 mm flange), the point 0.7 mm from the yaw servo case'
   section: Hip
 - match: L_hip_yaw_to_pitch_combined
   kind: printed
@@ -398,31 +398,31 @@ parts:
   quantity: 1
   contains:
   - line: sleeve:3.5x2.1x2
-    name: 304 steel compression sleeve 3.5 x 2.1 x 2 mm (outer x inner x length)
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 2.0
-    supplier: unknown
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: one sleeve per front case screw
-  - line: sleeve:4.5x3.1x6.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 6.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x6
+    name: 304 steel sleeve 4.5 x 3.1 x 6 mm (M3)
     quantity: 8
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 6.5
-    supplier: unknown
+      length_mm: 6
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: two sleeves end to end per yaw screw
+    notes: 'two per yaw screw, end to end from the horn face (hardware set, T-nbjes7: the set tubes 6 + 6 for the 13.0 stack, was the shop 6.5 x 2); the M3x16 button heads sit 1.0 mm deeper in counterbores of the deck''s underside, engaged 3.5 mm (1.0 past the horn''s 2.5 mm flange), the point 0.7 mm from the yaw servo case'
   section: Hip
 assembly:
   steps:

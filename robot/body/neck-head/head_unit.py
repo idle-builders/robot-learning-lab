@@ -2,7 +2,7 @@
 
 Owner decisions: the head skin splits front / back on the neck-axes plane y 5, the face one piece, 4 M2x8 into carrier lugs and 3 M2x6
 joining the halves, PAHT-CF (M-z2kpw7, option A); connectors fully printed with pressed 304 sleeves in clamped printed holes (M-pxbsxq,
-M-d7rbjy), every sleeve pressable (M-evmrv6) and a shop size (M-stwfam); design load of the neck at the ST3215's 40 % torque limit
+M-d7rbjy), every sleeve pressable (M-evmrv6) and a tube of the body's hardware set (T-nbjes7; was a shop size, M-stwfam); design load of the neck at the ST3215's 40 % torque limit
 (M-kzxmg6).
 
 Kit patterns (docs/design/design-kit.md; world frame of the body manifest: +x right, -y face side, +z up, mm; neutral pose):
@@ -14,11 +14,11 @@ Kit patterns (docs/design/design-kit.md; world frame of the body manifest: +x ri
         link's and lifter's sweep); ribs behind; camera and compute columns; 4 side lugs with brass M2 x 3 inserts for the skin's front
         half; the mic wing.
   heatsink_nonpreloaded_guard            a U over the compute heatsink (two legs 0.5 off its sides, a bar 0.6 over its top) hung from a tab
-        clamped on the upper fan-bridge screw (pressed 304 sleeve), a native B-rep on the legacy STEP's envelope (build_guard).
+        clamped on the upper fan-bridge screw (pressed 304 set tube, an ISO 7092 M2.5 washer between it and standoff_1), a native B-rep on the legacy STEP's envelope (build_guard).
   head_skin_front / head_skin_back       the one-piece skin (original_profile_head_skin_v23, motor-refit) with its lower edge shaped
         for the throat (throat_cut), split on y SEAM_Y with SEAM_GAP (kit 2.4: a static split is a plane with a 0.3 mm gap).
         Front half: the face, its muzzle walls grown from inside to two lines and its chin's fold mended (face_walls,
-        chin_repair), the eye collars cut back to the inner face (eye_collar_cuts); a boss at each carrier lug (pressed 304 sleeve 3.0 x 2.1, an ISO 7380-1 M2x8 from outside in a well
+        chin_repair), the eye collars cut back to the inner face (eye_collar_cuts); a boss at each carrier lug (pressed 304 set tube 3.5 x 2.1, an ISO 7380-1 M2x8 from outside in a well
         flush with the skin into the lug's insert); 3 bosses JOIN_OFF in front of the seam (sleeve, M2x6 from outside). Back half:
         3 tabs reaching forward under the front bosses, each with a brass M2 x 3 insert pressed into its face. Features are height
         fields over the skin measured by rays along each screw axis, so they follow the skin as it is.
@@ -39,10 +39,11 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-for _p in (ROOT / "robot/body", ROOT / "robot/body/bom", ROOT / "robot/body/fastening", HERE):
+for _p in (ROOT / "robot/body", ROOT / "robot/body/bom", ROOT / "robot/body/fastening", ROOT / "robot/body/standard-hardware", HERE):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 import bom_config as BOM_CONFIG  # noqa: E402
+import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): set tubes and their lengths, the ISO 7092 M2.5 washer
 
 ART = ROOT / "artifacts/robot/body/neck-head/head"
 PARTS = ART / "parts"
@@ -57,7 +58,8 @@ SEAM_Y = 5.0            # the neck-axes plane (owner M-z2kpw7)
 SEAM_GAP = 0.3          # kit: static split
 SEAT = 0.02             # screw-clamped faces (boss on lug, tab under boss): fit class seated [0, 0.02]; 0.1 read as clamp-stack gaps
 WALL_MERGE = 0.6        # a boss or tab starts this far inside the skin wall, so it joins it
-SLEEVE_OD, SLEEVE_ID = 3.0, 2.1     # shop M2 sleeve (robot/body/checks/data/shop_sleeves.json)
+SLEEVE_OD, SLEEVE_ID = (HS.load()["tubes"]["sizes"]["M2"][k] for k in ("outer_dia_mm", "inner_dia_mm"))   # the set's M2 tube 3.5 x 2.1
+                                                                                                         # (was the shop 3.0 x 2.1)
 LUG_BOSS_R = 5.2        # boss round a skin screw (lug and joining): its well floor, the press's counter face (a 10 mm disc), has skin or boss
                         # all round (3.5 left 15-60 % of it open); the joining bosses are cut at the seam
 WELL_CLEAR = 0.3        # radial clearance of the head in its well
@@ -72,7 +74,7 @@ TAB_BACK = 6.0          # the tab runs this far behind the seam into the back wa
 BACK_BED_FLAT = 0.3     # the back half's occiput (its bed) cut flat this deep: a 236 mm2 round contact with the centre of mass 4.1 inside it
                         # (the skin's own 101 mm2 facet had 12 corners under 100 deg and the centre of mass 1.9 outside); wall 1.65 -> 1.35
 TIP_BORE = 2.4          # M2 clearance for the screw tip past an insert
-LUG_SCREW_L, JOIN_SCREW_L = 8.0, 6.0    # owner M-z2kpw7: M2x8 into the carrier lugs, M2x6 joining the halves; each sleeve is the longest shop
+LUG_SCREW_L, JOIN_SCREW_L = 8.0, 6.0    # owner M-z2kpw7: M2x8 into the carrier lugs, M2x6 joining the halves; each sleeve is the longest set
                                         # length that lets the screw's thread fill the whole M2 x 3 insert (the checks' reference)
 JOINS = (("top", (0.0, 0.0, 1.0), 0.0), ("left", (-1.0, 0.0, 0.0), 444.0), ("right", (1.0, 0.0, 0.0), 444.0))
 #        name, outward direction the site is found along (from the head centre HEAD_C), and its height (z) on the sides
@@ -436,11 +438,10 @@ def eye_collar_cuts(skin):
 
 
 def sleeve_len(span):
-    """Longest shop M2 3.0 x 2.1 sleeve not longer than span (0.5 mm steps)."""
-    import shop_sleeves as SS
-    Ls = [L for L in SS.lengths("M2", SLEEVE_OD) if L <= span + 1e-6]
+    """Longest M2 tube of the hardware set (3.5 x 2.1; lengths 2 / 3 / 4 / 6 / 8) not longer than span."""
+    Ls = [float(L) for L in HS.load()["tubes"]["lengths_mm"] if L <= span + 1e-6]
     if not Ls:
-        raise ValueError(f"no shop M2 sleeve fits {span:.2f} mm")
+        raise ValueError(f"no set M2 tube fits {span:.2f} mm")
     return max(Ls)
 
 
@@ -592,11 +593,16 @@ GUARD_T = 1.3           # leg thickness (x): 2 lines of 0.62 + 0.06; the legacy 
                         # to the heatsink's sides stays)
 GUARD_LEG_L = (-10.04 - GUARD_T, -10.04, 429.29)   # left leg: x0, x1, bottom z (y -4.9 .. back)
 GUARD_LEG_R = (15.46, 15.46 + GUARD_T, 435.8)      # right leg: x0, x1, bottom z (y 1.9 .. back)
-GUARD_Y = (-4.9, 1.9, 6.1, 8.6)           # left leg front, right leg front, bar / tab front (standoff_1's end), back (fan bridge plate)
+GUARD_Y = (-4.9, 1.9, 6.6, 8.6)           # left leg front, right leg front, tab front (standoff_1's end 6.1 + the washer), back (fan bridge
+                                          # plate): hardware set (T-nbjes7), the tab 2.5 -> 2.0 thick, the set's 2 mm tube flush with both
+                                          # faces, an ISO 7092 M2.5 washer (0.5) between it and standoff_1 (was a shop 4.0 x 3.1 x 2.5)
+GUARD_WASHER = HS.load()["washers"]["sizes"]["M2.5"]   # ISO 7092 M2.5: 2.7 / 5.0 x 0.5, on the screw between standoff_1 and the tab
+GUARD_WASHER_NAME = "heatsink_guard_M2p5_washer_0"
 GUARD_BAR_Z = (455.6, 456.9)              # bar over the heatsink (its top 455.09: 0.51 gap), 1.3 thick; its top stays under the mic
                                           # screw's driver path (mic_side_M2x6_0 along -x at z 458.28, blade 2.5: from z 457.03)
 GUARD_HOLE = (17.665, 474.864)            # the fan-bridge screw (compute_M2p5_CS30_1) axis (x, z), along y
-GUARD_SLEEVE = (4.0, 3.1)                 # shop M3 sleeve on the M2.5 screw (no M2.5 shop size), from the tab's front face to its back
+GUARD_SLEEVE = tuple(HS.tube("M3", GUARD_Y[3] - GUARD_Y[2])[k] for k in ("od", "id"))   # the set's M3 tube 4.5 x 3.1 on the M2.5 screw
+                                          # (the set has no M2.5 tube; as the fan bridge plate), from the tab's front face to its back
 GUARD_TAB_R = 3.5                         # tab's sides under the sleeve: 2.0 + 1.5 wall (1.3 read 1.1 past the edge rounds)
 GUARD_TAB_DISC = (5.4, 3.9)               # the tab round the sleeve: a disc r 5.4 cut at x + 3.9 (ROCK4D's components 0.6 off there), so
                                           # the bed face round the sleeve (the press's counter face, a 10 mm disc) is flat over 92 % of it
@@ -1081,8 +1087,20 @@ def build(out=ART):
     f = _npz(f"{GUARD}_steel_sleeves", gsm)
     recs.append(dict(name=f"{GUARD}_steel_sleeves", owning_link="head", role="compression_limit_sleeves", color=COLORS["steel"], **_facts(f, gsm),
                      mass_kg=round(abs(float(gsm.volume)) * steel / 1000.0, 6), mass_basis=f"mesh volume x {steel * 1e3:g} g/cm3",
-                     material="1 304 sleeve 4.0 x 3.1 x 2.5 (shop)",
+                     material=f"1 304 set tube {GUARD_SLEEVE[0]:g} x {GUARD_SLEEVE[1]:g} x {GUARD_Y[3] - GUARD_Y[2]:g} (hardware set)",
                      sleeves=[dict(od=od, id=idd, length=round(float(np.linalg.norm(np.subtract(b, a))), 3)) for a, b, od, idd in grows], **BASE))
+    w = GUARD_WASHER                              # the ISO 7092 M2.5 washer between standoff_1's end and the tab
+    (hx, hz), y0w = GUARD_HOLE, GUARD_Y[2] - float(w["thickness_mm"])
+    wm = trimesh.creation.annulus(r_min=w["inner_dia_mm"] / 2, r_max=w["outer_dia_mm"] / 2, height=float(w["thickness_mm"]), sections=64)
+    T = trimesh.geometry.align_vectors([0, 0, 1], [0, 1.0, 0]); T[:3, 3] = (hx, (y0w + GUARD_Y[2]) / 2, hz); wm.apply_transform(T)
+    if wm.volume < 0:
+        wm.invert()
+    f = _npz(GUARD_WASHER_NAME, wm)
+    recs.append(dict(name=GUARD_WASHER_NAME, owning_link="head", role="standard_nominal", color=COLORS["screw"], **_facts(f, wm),
+                     volume_mm3=round(float(wm.volume), 3), mass_kg=round(float(wm.volume) * steel / 1000.0, 7), hardware_kind="washer",
+                     material=f"ISO 7092 M2.5 washer ({w['inner_dia_mm']:g} / {w['outer_dia_mm']:g} x {w['thickness_mm']:g}) on compute_M2p5x25_1 "
+                              f"between standoff_1 and the heatsink guard's tab (hardware set, T-nbjes7)",
+                     mass_basis=f"mesh volume x {steel * 1e3:g} g/cm3 (Steel 304 sleeve)", **BASE))
     plans = seat_plans()
     # the skin halves
     front, back, sleeves, inserts, skin_plans, notes = build_skin()
@@ -1094,7 +1112,7 @@ def build(out=ART):
                          display_group="ape_body_shell", display_groups=["ape_body_shell"], parent_assembly="complete_fdm_ape_body_assembly",
                          inspection_reference=True, display_opacity=1.0,
                          head_unit=f"{SKIN_SRC_NAME} split on y {SEAM_Y:g} by robot/body/neck-head/head_unit.py (owner M-z2kpw7, T-v7bxz9)"))
-    for name, rows, rho, what in ((f"{FRONT}_steel_sleeves", sleeves, steel, "304 sleeves 3.0 x 2.1 (shop)"),
+    for name, rows, rho, what in ((f"{FRONT}_steel_sleeves", sleeves, steel, f"304 set tubes {SLEEVE_OD:g} x {SLEEVE_ID:g} (hardware set)"),
                                   (f"{BACK}_steel_sleeves", inserts, brass, "brass M2 x 3 heat-set inserts")):
         m = _tubes(rows)
         f = _npz(name, m)
@@ -1123,7 +1141,7 @@ def build(out=ART):
 
 
 # ---------------------------------------------------------------------------------------------- compose
-STALE = ("head_seat_", "head_skin_", "head_root_M3")
+STALE = ("head_seat_", "head_skin_", "head_root_M3", "heatsink_guard_M2p5_washer_")
 
 
 def apply(man: dict) -> list[str]:

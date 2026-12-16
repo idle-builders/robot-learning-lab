@@ -41,51 +41,19 @@ parts:
   - upper__R_elbow_case_washer2
   - upper__R_elbow_case_washer4
   kind: hardware
-  line: hw:M2-washer-DIN433-2.2-4.5-x-0.3
-  name: M2 washer DIN 433 2.2/4.5 x 0.3 (A2)
+  line: hw:M2-washer-ISO-7092
+  name: M2 washer ISO 7092 (2.2 / 4.5 x 0.3)
   make_buy: buy
   quantity: 4
   spec:
     kind: washer
-    thread: M2
-    standard: DIN 433 / ISO 7092
     inner_dia_mm: 2.2
     outer_dia_mm: 4.5
     thickness_mm: 0.3
-    label: M2 washer DIN 433 2.2/4.5 x 0.3
-  supplier: Westfield Fasteners
-  part_number: DIN 433 M2 A2
-  notes: 'Shop size (owner 2026-12-04 M-stwfam), shop page https://westfieldfasteners.co.uk/Metric-Washers/For-Cheesehead-Washer-M2-A2-Stainless.html.
-    On stage 3''s lateral cheek bed face under the lower cover tab and its sleeve (shoulder_clevis.py S3_WASHER; was a measured
-    2.2/3.8 x 0.5).'
-  section: Elbow
-- match:
-  - upper__L_elbow_case_spacer2
-  - upper__L_elbow_case_spacer4
-  - upper__R_elbow_case_spacer2
-  - upper__R_elbow_case_spacer4
-  - upper__L_elbow_case_spacer_med_1
-  - upper__L_elbow_case_spacer_med_2
-  - upper__R_elbow_case_spacer_med_1
-  - upper__R_elbow_case_spacer_med_2
-  kind: hardware
-  line: hw:M2-spacer-3.0-2.1-x-1.0
-  name: M2 spacer 3.0/2.1 x 1.0 (A2 sleeve)
-  make_buy: buy
-  quantity: 8
-  spec:
-    kind: spacer
-    thread: M2
-    outer_dia_mm: 3.0
-    inner_dia_mm: 2.1
-    length_mm: 1.0
-    standard: stainless A2 sleeve
-    label: M2 spacer 3.0/2.1 x 1.0
-  supplier: eBay.de
-  part_number: listing 356750362408 (3.0 x 2.1 x 1.0)
-  notes: 'Shop size (owner 2026-12-04 M-stwfam; robot/body/checks/data/shop_sleeves.json), shop page https://www.ebay.de/itm/356750362408.
-    Between the elbow case and stage 3: lateral (case -y face .. cheek sleeve, was a measured 3.8/2.4 x 1.0) and medial (case +y
-    face less 0.02 .. medial sleeve end, was a 1.175 cut of 3.2 x 2.2 tube; shoulder_clevis.py S3_SPACER_SHOP).'
+  supplier: unknown
+  part_number: M2 washer ISO 7092
+  notes: 'Standard part (hardware set, T-nbjes7; ISO 7092 = DIN 433, was spelled as the Westfield DIN 433 M2 A2 listing). On stage 3''s
+    lateral cheek bed face under the lower cover tab, on the elbow case tube (shoulder_clevis.py S3_WASHER). Supplier: no repo source (unknown).'
   section: Elbow
 - match:
   - upper__L_elbow_central_rocker_M3x6
@@ -99,11 +67,8 @@ parts:
     kind: screw
     thread: M3
     family: M
-    length_mm: 6.0
     standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 6 ISO 7380-1
+    length_mm: 6
   supplier: unknown
   part_number: M3 x 6 ISO 7380-1
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
@@ -386,45 +351,32 @@ parts:
   quantity: 1
   generator: shoulder-clevis-cad
   contains:
-  - line: sleeve:3.0x2.1x3.0
-    name: A2 stainless sleeve 3.0 x 2.1 x 3.0 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: stainless A2 sleeve
-      outer_dia_mm: 3.0
-      inner_dia_mm: 2.1
-      length_mm: 3.0
-    supplier: eBay.de
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Lateral elbow-case M2x10 sleeves in the cheek (shoulder_clevis.py S3_M2, S3_M2_SLEEVE_L; was a 3.2 x 2.2 x 3 tube cut).'
-  - line: sleeve:3.0x2.1x2.5
-    name: A2 stainless sleeve 3.0 x 2.1 x 2.5 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: stainless A2 sleeve
-      outer_dia_mm: 3.0
-      inner_dia_mm: 2.1
-      length_mm: 2.5
-    supplier: eBay.de
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Medial elbow-case M2x8 sleeves in the medial arm, sleeve end flush with its face (0 to 0.01 mm under) under a plain entry chamfer (was 0.275 down a counterbore the press tool could not enter; before that 2.59 tube cuts).'
-  - line: sleeve:4.5x3.1x2.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 4
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+    notes: 'Hardware set (T-nbjes7). The elbow case M2 holes, from the case face to the head: lateral (M2x10) from the cheek''s bed face under the washer through the cheek, whose inner face now lies 0.09 off the case (0.005 at the tube end); medial (M2x8) from 0.02 off the case through the arm''s boss (0.05 off the case) to its outer face, 0.005 under it (shoulder_clevis.py S3_ELBOW_TUBE, S3_CHEEK_X, S3_BOSS_R; were a 3.0 x 2.1 x 3.0 / 2.5 shop sleeve on a loose 3.0 x 2.1 x 1.0 spacer).'
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+    quantity: 4
+    make_buy: buy
+    spec:
+      kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2.5
+      length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Yaw horn M3x6 sleeves under the DIN 433 washers (S3_M3_SLEEVE; was declared 4.5 x 3.2).'
+    notes: 'Hardware set (T-nbjes7). Yaw horn M3x6 tubes from the horn face through the hub plate, now 2.0 thick (was 2.49), the ISO 7092 washer and the head on the tube end (shoulder_clevis.py S3_YAW_TUBE, S3_PLATE_T; was the shop 4.5 x 3.1 x 2.5 under the washer).'
   section: Shoulder
 - match: L_upper_arm_yaw_to_elbow_combined
   kind: printed
@@ -628,45 +580,32 @@ parts:
   quantity: 1
   generator: shoulder-clevis-cad
   contains:
-  - line: sleeve:3.0x2.1x3.0
-    name: A2 stainless sleeve 3.0 x 2.1 x 3.0 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: stainless A2 sleeve
-      outer_dia_mm: 3.0
-      inner_dia_mm: 2.1
-      length_mm: 3.0
-    supplier: eBay.de
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Lateral elbow-case M2x10 sleeves in the cheek (shoulder_clevis.py S3_M2, S3_M2_SLEEVE_L; was a 3.2 x 2.2 x 3 tube cut).'
-  - line: sleeve:3.0x2.1x2.5
-    name: A2 stainless sleeve 3.0 x 2.1 x 2.5 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: stainless A2 sleeve
-      outer_dia_mm: 3.0
-      inner_dia_mm: 2.1
-      length_mm: 2.5
-    supplier: eBay.de
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/356750362408. Medial elbow-case M2x8 sleeves in the medial arm, sleeve end flush with its face (0 to 0.01 mm under) under a plain entry chamfer (was 0.275 down a counterbore the press tool could not enter; before that 2.59 tube cuts).'
-  - line: sleeve:4.5x3.1x2.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 4
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+    notes: 'Hardware set (T-nbjes7). The elbow case M2 holes, from the case face to the head: lateral (M2x10) from the cheek''s bed face under the washer through the cheek, whose inner face now lies 0.09 off the case (0.005 at the tube end); medial (M2x8) from 0.02 off the case through the arm''s boss (0.05 off the case) to its outer face, 0.005 under it (shoulder_clevis.py S3_ELBOW_TUBE, S3_CHEEK_X, S3_BOSS_R; were a 3.0 x 2.1 x 3.0 / 2.5 shop sleeve on a loose 3.0 x 2.1 x 1.0 spacer).'
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+    quantity: 4
+    make_buy: buy
+    spec:
+      kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2.5
+      length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Yaw horn M3x6 sleeves under the DIN 433 washers (S3_M3_SLEEVE; was declared 4.5 x 3.2).'
+    notes: 'Hardware set (T-nbjes7). Yaw horn M3x6 tubes from the horn face through the hub plate, now 2.0 thick (was 2.49), the ISO 7092 washer and the head on the tube end (shoulder_clevis.py S3_YAW_TUBE, S3_PLATE_T; was the shop 4.5 x 3.1 x 2.5 under the washer).'
   section: Shoulder
 - match: R_forearm_elbow_to_wrist_combined
   kind: printed
@@ -901,58 +840,45 @@ parts:
   quantity: 1
   generator: shoulder-clevis-cad
   contains:
-  - line: sleeve:4.5x3.1x5.0
-    name: 304 steel compression sleeve 4.5 x 3.1 x 5.0 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 5.0
+      length_mm: 4
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Elbow horn M3x8 sleeves in the 4.98 horn cheek (stage4_y.py HORN_SLEEVE, modelled 0.02 short), no washer: the heads bear on the cheek.'
-  - line: sleeve:4.5x3.1x3.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
+    notes: 'Hardware set (T-nbjes7). Elbow horn M3x8 tubes from the horn face to the floor of the horn cheek''s 0.98 recess, an ISO 7092 washer on each (stage4_y.py HORN_TUBE; was the shop 4.5 x 3.1 x 5.0, no washer).'
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 3.5
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 elbow idler M3x6 sleeves in the idler cheek (IDLER_SLEEVE, modelled 0.01 short).'
-  - line: sleeve:3x2.1x3.5
-    name: 304 steel compression sleeve 3 x 2.1 x 3.5 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3
-      inner_dia_mm: 2.1
-      length_mm: 3.5
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. The hand servo''s upper +y holes: the lateral tines (DL.TINE_T lat 3.5), M2x8 into the case.'
-  - line: sleeve:3x2.1x3
-    name: 304 steel compression sleeve 3 x 2.1 x 3 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3
-      inner_dia_mm: 2.1
       length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. The hand servo''s upper -y holes: the medial tines (DL.TINE_T med 3.0), M2x8 into the case.'
+    notes: 'Hardware set (T-nbjes7). Elbow idler M3x6 tubes from the idler face to the floor of the idler cheek''s 0.49 recess, an ISO 7092 washer on each (stage4_y.py IDLER_TUBE; was the shop 4.5 x 3.1 x 3.5).'
+  - line: sleeve:3.5x2.1x2
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
+    quantity: 4
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+    notes: 'Hardware set (T-nbjes7). The hand servo''s upper M2 holes: the tines'' seat face to the head pocket floor (drive_layout.HEAD_POCKET 1.5 lateral / 1.0 medial), M2x6 into the case (were the shop 3.0 x 2.1 x 2.5).'
   section: Elbow
 - match: R_forearm_wrist_block
   kind: printed
@@ -1046,84 +972,45 @@ parts:
   quantity: 1
   generator: shoulder-clevis-cad
   contains:
-  - line: sleeve:4.5x3.1x1
-    name: 304 steel compression sleeve 4.5 x 3.1 x 1 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+    quantity: 7
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Hardware set (T-nbjes7). 4 palm tubes in the floor from the bed face up, the wrist nut on the top end (stage4_y.py PALM_HOLES, PALM_SLEEVE_L; were the shop 4.5 x 3.1 x 1.0), and 3 forearm cover mounts (front 178, back 178, back 187) from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER; were the shop 4.5 x 3.1 x 1.5 / 1.5 and 4.0 x 3.1 x 1.0).'
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 4
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Hardware set (T-nbjes7). Forearm cover front 187 mount (M3x10): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER; was the shop 4.0 x 3.1 x 4).'
+  - line: sleeve:3.5x2.1x2
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 1
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 palm sleeves in the floor from the bed face up, the wrist nut on the top end (stage4_y.py PALM_HOLES, PALM_SLEEVE_L).'
-  - line: sleeve:4.5x3.1x1.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 1.5
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover 178 mounts (front and back M3x10): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
-  - line: sleeve:4x3.1x4
-    name: 304 steel compression sleeve 4 x 3.1 x 4 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4
-      inner_dia_mm: 3.1
-      length_mm: 4
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover front 187 mount (M3x10): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
-  - line: sleeve:4x3.1x1
-    name: 304 steel compression sleeve 4 x 3.1 x 1 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4
-      inner_dia_mm: 3.1
-      length_mm: 1
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover back 187 mount (M3x8): the nut 1.0 inside the seat, 1.5 off the servo case (stage4_y.py COVER).'
-  - line: sleeve:3x2.1x2
-    name: 304 steel compression sleeve 3 x 2.1 x 2 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3
+      outer_dia_mm: 3.5
       inner_dia_mm: 2.1
       length_mm: 2
-    supplier: eBay.de (listing 358802411763)
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. The hand servo''s lower +y holes: the lateral legs (2.0), M2x6 into the case.'
-  - line: sleeve:3x2.1x3
-    name: 304 steel compression sleeve 3 x 2.1 x 3 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3
-      inner_dia_mm: 2.1
-      length_mm: 3
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. The hand servo''s lower -y holes: the medial legs (3.0), M2x8 into the case.'
+    notes: 'Hardware set (T-nbjes7). The hand servo''s lower M2 holes: the legs'' seat face to the head pocket floor (drive_layout.HEAD_POCKET 0 lateral / 1.0 medial), M2x6 into the case (were the shop 3.0 x 2.1 x 2.0 / 2.5).'
   section: Elbow
 - match: L_forearm_elbow_to_wrist_combined
   kind: printed
@@ -1331,58 +1218,45 @@ parts:
   quantity: 1
   generator: shoulder-clevis-cad
   contains:
-  - line: sleeve:4.5x3.1x5.0
-    name: 304 steel compression sleeve 4.5 x 3.1 x 5.0 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 5.0
+      length_mm: 4
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Elbow horn M3x8 sleeves in the 4.98 horn cheek (stage4_y.py HORN_SLEEVE, modelled 0.02 short), no washer: the heads bear on the cheek.'
-  - line: sleeve:4.5x3.1x3.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3.5 mm (outer x inner x length)
+    notes: 'Hardware set (T-nbjes7). Elbow horn M3x8 tubes from the horn face to the floor of the horn cheek''s 0.98 recess, an ISO 7092 washer on each (stage4_y.py HORN_TUBE; was the shop 4.5 x 3.1 x 5.0, no washer).'
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 3.5
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 elbow idler M3x6 sleeves in the idler cheek (IDLER_SLEEVE, modelled 0.01 short).'
-  - line: sleeve:3x2.1x3.5
-    name: 304 steel compression sleeve 3 x 2.1 x 3.5 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3
-      inner_dia_mm: 2.1
-      length_mm: 3.5
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. The hand servo''s upper +y holes: the lateral tines (DL.TINE_T lat 3.5), M2x8 into the case.'
-  - line: sleeve:3x2.1x3
-    name: 304 steel compression sleeve 3 x 2.1 x 3 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3
-      inner_dia_mm: 2.1
       length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. The hand servo''s upper -y holes: the medial tines (DL.TINE_T med 3.0), M2x8 into the case.'
+    notes: 'Hardware set (T-nbjes7). Elbow idler M3x6 tubes from the idler face to the floor of the idler cheek''s 0.49 recess, an ISO 7092 washer on each (stage4_y.py IDLER_TUBE; was the shop 4.5 x 3.1 x 3.5).'
+  - line: sleeve:3.5x2.1x2
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
+    quantity: 4
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+    notes: 'Hardware set (T-nbjes7). The hand servo''s upper M2 holes: the tines'' seat face to the head pocket floor (drive_layout.HEAD_POCKET 1.5 lateral / 1.0 medial), M2x6 into the case (were the shop 3.0 x 2.1 x 2.5).'
   section: Elbow
 - match: L_forearm_wrist_block
   kind: printed
@@ -1484,84 +1358,45 @@ parts:
   quantity: 1
   generator: shoulder-clevis-cad
   contains:
-  - line: sleeve:4.5x3.1x1
-    name: 304 steel compression sleeve 4.5 x 3.1 x 1 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+    quantity: 7
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Hardware set (T-nbjes7). 4 palm tubes in the floor from the bed face up, the wrist nut on the top end (stage4_y.py PALM_HOLES, PALM_SLEEVE_L; were the shop 4.5 x 3.1 x 1.0), and 3 forearm cover mounts (front 178, back 178, back 187) from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER; were the shop 4.5 x 3.1 x 1.5 / 1.5 and 4.0 x 3.1 x 1.0).'
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 4
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'Hardware set (T-nbjes7). Forearm cover front 187 mount (M3x10): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER; was the shop 4.0 x 3.1 x 4).'
+  - line: sleeve:3.5x2.1x2
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 1
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. 4 palm sleeves in the floor from the bed face up, the wrist nut on the top end (stage4_y.py PALM_HOLES, PALM_SLEEVE_L).'
-  - line: sleeve:4.5x3.1x1.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 1.5
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover 178 mounts (front and back M3x10): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
-  - line: sleeve:4x3.1x4
-    name: 304 steel compression sleeve 4 x 3.1 x 4 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4
-      inner_dia_mm: 3.1
-      length_mm: 4
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover front 187 mount (M3x10): from the pad''s seat face in, the nut on the inner end (stage4_y.py COVER).'
-  - line: sleeve:4x3.1x1
-    name: 304 steel compression sleeve 4 x 3.1 x 1 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4
-      inner_dia_mm: 3.1
-      length_mm: 1
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. Forearm cover back 187 mount (M3x8): the nut 1.0 inside the seat, 1.5 off the servo case (stage4_y.py COVER).'
-  - line: sleeve:3x2.1x2
-    name: 304 steel compression sleeve 3 x 2.1 x 2 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3
+      outer_dia_mm: 3.5
       inner_dia_mm: 2.1
       length_mm: 2
-    supplier: eBay.de (listing 358802411763)
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. The hand servo''s lower +y holes: the lateral legs (2.0), M2x6 into the case.'
-  - line: sleeve:3x2.1x3
-    name: 304 steel compression sleeve 3 x 2.1 x 3 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3
-      inner_dia_mm: 2.1
-      length_mm: 3
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: 'Shop size (M-stwfam), shop page https://www.ebay.de/itm/358802411763. The hand servo''s lower -y holes: the medial legs (3.0), M2x8 into the case.'
+    notes: 'Hardware set (T-nbjes7). The hand servo''s lower M2 holes: the legs'' seat face to the head pocket floor (drive_layout.HEAD_POCKET 0 lateral / 1.0 medial), M2x6 into the case (were the shop 3.0 x 2.1 x 2.0 / 2.5).'
   section: Elbow
 - match:
   - L_fore_back_178_M3_nut
@@ -1589,14 +1424,34 @@ parts:
     kind: nut
     thread: M3
     standard: ISO 4032
-    across_flats_mm: 5.5
-    label: M3 hex nut ISO 4032
   supplier: unknown
   part_number: M3 hex nut ISO 4032
   generator: shoulder-clevis-manifest
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
+  section: Elbow
+- match:
+  - L_forearm_elbow_horn_washer_*
+  - L_forearm_elbow_idler_washer_*
+  - R_forearm_elbow_horn_washer_*
+  - R_forearm_elbow_idler_washer_*
+  kind: hardware
+  line: hw:M3-washer-ISO-7092
+  name: M3 washer ISO 7092 (3.2 / 6 x 0.5)
+  make_buy: buy
+  quantity: 16
+  spec:
+    kind: washer
+    inner_dia_mm: 3.2
+    outer_dia_mm: 6.0
+    thickness_mm: 0.5
+  supplier: unknown
+  part_number: M3 washer ISO 7092
+  notes: 'Standard part (hardware set, T-nbjes7). One under each stage 4 elbow horn and idler screw head, on the set tube (horn 4, idler 3)
+    in the cheek''s recess (stage4_y.py HORN_TUBE / IDLER_TUBE, as the blue U''s roll arms): horn stack 4.5 (was 5.0 without washer), M3x8
+    kept; idler stack 3.5 as with the old 3.5 sleeve, M3x6 kept. Supplier: no repo source (unknown).'
+  generator: shoulder-clevis-manifest
   section: Elbow
 - match:
   - L_fore_back_M3x10_178
@@ -1614,11 +1469,8 @@ parts:
     kind: screw
     thread: M3
     family: M
-    length_mm: 10.0
     standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 10 ISO 7380-1
+    length_mm: 10
   supplier: unknown
   part_number: M3 x 10 ISO 7380-1
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
@@ -1639,11 +1491,8 @@ parts:
     kind: screw
     thread: M3
     family: M
-    length_mm: 8.0
     standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 8 ISO 7380-1
+    length_mm: 8
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
@@ -1757,11 +1606,6 @@ assembly:
     - upper__R_elbow_STS3250_case
     - upper__R_elbow_STS3250_shaft
     - upper__R_elbow_STS3250_horn
-    with:
-    - upper__R_elbow_case_spacer_med_1
-    - upper__R_elbow_case_spacer_med_2
-    - upper__R_elbow_case_spacer2
-    - upper__R_elbow_case_spacer4
     direction:
     - 0.0
     - 0.0
@@ -1769,7 +1613,7 @@ assembly:
     after:
     - right_arm:s021
     status: designer
-    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Right arm measured 2026-12-03 outside the check (lowercover2 scripts). The 3.0 x 2.1 x 1.0 spacers, two medial and two lateral (lateral moved here after Codex round 5), ride up on the case''s holes, held by a dab of grease (2026-12-07, after Codex round 4: they cannot pass stage 3''s 2.1 mm sleeve bore); measured on the meshes, 0 mm3 overlap with stage 3, its sleeves and the lower cover over the 37 mm path for all four, each filling its 1.0 mm gap and sliding past stage 3''s face at 0 to 0.01 mm.'
+    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Right arm measured 2026-12-03 outside the check (lowercover2 scripts). Hardware set (T-nbjes7): no loose spacers any more (the set''s shortest M2 tube is 2 mm, the case gap 1.0): stage 3''s lateral cheek is 0.91 mm thicker (inner face 0.09 mm off the case''s hole strips) and its medial arm carries a boss round each hole (0.05 mm off the case); the 4 mm tubes reach to 0.005 / 0.02 mm off the case, which slides up past these faces.'
   - id: right_arm:s022
     subassembly: right_arm
     screw:
@@ -1779,8 +1623,7 @@ assembly:
     after:
     - right_arm:p022
     status: designer
-    derived: 'The two spacers came up on the case at p022 (a dab of grease on its medial holes). With the lower cover seated, drive the
-      two M2x8 through the cover''s two 4.3 mm access holes on their axes (owner 2026-12-06: no lifted pose of the cover cleared the heads, it stands 0.75 mm off them).'
+    derived: 'With the lower cover seated, drive the two M2x8 through the cover''s two 4.3 mm access holes on their axes (owner 2026-12-06: no lifted pose of the cover cleared the heads, it stands 0.75 mm off them).'
   - id: right_arm:p023
     subassembly: right_arm
     part: upper__R_elbow_STS3250_idler
@@ -1819,12 +1662,17 @@ assembly:
     - R_forearm_elbow_idler_screw_1
     - R_forearm_elbow_idler_screw_2
     - R_forearm_elbow_idler_screw_3
+    with:
+    - R_forearm_elbow_idler_washer_0
+    - R_forearm_elbow_idler_washer_1
+    - R_forearm_elbow_idler_washer_2
+    - R_forearm_elbow_idler_washer_3
     direction: screw axis
     after:
     - right_arm:p024
     status: designer
-    derived: 'Stage 4 Y (stage4_y.py, owner-approved 2026-12-04/05): the 4 M3x6 ISO 7380-1 through the idler cheek''s 3.5 sleeves into the
-      elbow idler (shoulder_clevis.py SPECS stage4_elbow), once stage 4 is on.'
+    derived: 'Stage 4 Y (stage4_y.py, owner-approved 2026-12-04/05): the 4 M3x6 ISO 7380-1 on ISO 7092 washers through the idler cheek''s
+      3 mm set tubes (hardware set; were 3.5 shop sleeves) into the elbow idler (shoulder_clevis.py SPECS stage4_elbow), once stage 4 is on.'
   - id: right_arm:s028
     subassembly: right_arm
     screw: upper__R_elbow_central_rocker_M3x6
@@ -1840,12 +1688,18 @@ assembly:
     - R_forearm_elbow_horn_screw_1
     - R_forearm_elbow_horn_screw_2
     - R_forearm_elbow_horn_screw_3
+    with:
+    - R_forearm_elbow_horn_washer_0
+    - R_forearm_elbow_horn_washer_1
+    - R_forearm_elbow_horn_washer_2
+    - R_forearm_elbow_horn_washer_3
     direction: screw axis
     after:
     - right_arm:s028
     status: designer
-    derived: 'Stage 4 Y (stage4_y.py, owner-approved 2026-12-04/05): the 4 M3x8 ISO 7380-1 through the 4.98 horn cheek''s 5.0 sleeves
-      into the elbow horn, no washer (heads on the cheek, as the blue U''s roll horn arm; shoulder_clevis.py SPECS stage4_elbow).'
+    derived: 'Stage 4 Y (stage4_y.py, owner-approved 2026-12-04/05): the 4 M3x8 ISO 7380-1 on ISO 7092 washers through the 4.98 horn cheek''s
+      4 mm set tubes in its 0.98 recess (hardware set; were 5.0 shop sleeves, no washer) into the elbow horn, as the blue U''s roll horn arm
+      (shoulder_clevis.py SPECS stage4_elbow).'
   - id: left_arm:p018
     subassembly: left_arm
     part:
@@ -1867,11 +1721,6 @@ assembly:
     - upper__L_elbow_STS3250_case
     - upper__L_elbow_STS3250_shaft
     - upper__L_elbow_STS3250_horn
-    with:
-    - upper__L_elbow_case_spacer_med_1
-    - upper__L_elbow_case_spacer_med_2
-    - upper__L_elbow_case_spacer2
-    - upper__L_elbow_case_spacer4
     direction:
     - 0.0
     - 0.0
@@ -1879,7 +1728,7 @@ assembly:
     after:
     - left_arm:s021
     status: designer
-    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left. The 3.0 x 2.1 x 1.0 spacers, two medial and two lateral (lateral moved here after Codex round 5), ride up on the case''s holes, held by a dab of grease (2026-12-07, after Codex round 4: they cannot pass stage 3''s 2.1 mm sleeve bore); measured on the meshes, 0 mm3 overlap with stage 3, its sleeves and the lower cover over the 37 mm path for all four, each filling its 1.0 mm gap and sliding past stage 3''s face at 0 to 0.01 mm.'
+    derived: 'The horn is pressed on the spline first and comes up with the servo (stage 4 Y, 2026-12-05: stage 4 slides up past it; along x the horn would cross the torso). T-rvhrzk B2 (owner M-heceae), order 2026-12-03: stage 3 grips the case from both sides (medial fork arm), so the case goes in from below (+z) between the arms, its -y panel up into the lateral cheek''s pocket, after the yaw horn screws and with the lower cover in its place. Left arm: the mirror of the right arm (x negated); the moves outside the check were not tested on the left. Hardware set (T-nbjes7): no loose spacers any more (the set''s shortest M2 tube is 2 mm, the case gap 1.0): stage 3''s lateral cheek is 0.91 mm thicker (inner face 0.09 mm off the case''s hole strips) and its medial arm carries a boss round each hole (0.05 mm off the case); the 4 mm tubes reach to 0.005 / 0.02 mm off the case, which slides up past these faces.'
   - id: left_arm:s022
     subassembly: left_arm
     screw:
@@ -1889,8 +1738,7 @@ assembly:
     after:
     - left_arm:p022
     status: designer
-    derived: 'The two spacers came up on the case at p022 (a dab of grease on its medial holes). With the lower cover seated, drive the
-      two M2x8 through the cover''s two 4.3 mm access holes on their axes (owner 2026-12-06: no lifted pose of the cover cleared the heads, it stands 0.75 mm off them).'
+    derived: 'With the lower cover seated, drive the two M2x8 through the cover''s two 4.3 mm access holes on their axes (owner 2026-12-06: no lifted pose of the cover cleared the heads, it stands 0.75 mm off them).'
   - id: left_arm:p023
     subassembly: left_arm
     part: upper__L_elbow_STS3250_idler
@@ -1929,12 +1777,17 @@ assembly:
     - L_forearm_elbow_idler_screw_1
     - L_forearm_elbow_idler_screw_2
     - L_forearm_elbow_idler_screw_3
+    with:
+    - L_forearm_elbow_idler_washer_0
+    - L_forearm_elbow_idler_washer_1
+    - L_forearm_elbow_idler_washer_2
+    - L_forearm_elbow_idler_washer_3
     direction: screw axis
     after:
     - left_arm:p024
     status: designer
-    derived: 'Stage 4 Y (stage4_y.py, owner-approved 2026-12-04/05): the 4 M3x6 ISO 7380-1 through the idler cheek''s 3.5 sleeves into the
-      elbow idler (shoulder_clevis.py SPECS stage4_elbow), once stage 4 is on.'
+    derived: 'Stage 4 Y (stage4_y.py, owner-approved 2026-12-04/05): the 4 M3x6 ISO 7380-1 on ISO 7092 washers through the idler cheek''s
+      3 mm set tubes (hardware set; were 3.5 shop sleeves) into the elbow idler (shoulder_clevis.py SPECS stage4_elbow), once stage 4 is on.'
   - id: left_arm:s028
     subassembly: left_arm
     screw: upper__L_elbow_central_rocker_M3x6
@@ -1950,12 +1803,18 @@ assembly:
     - L_forearm_elbow_horn_screw_1
     - L_forearm_elbow_horn_screw_2
     - L_forearm_elbow_horn_screw_3
+    with:
+    - L_forearm_elbow_horn_washer_0
+    - L_forearm_elbow_horn_washer_1
+    - L_forearm_elbow_horn_washer_2
+    - L_forearm_elbow_horn_washer_3
     direction: screw axis
     after:
     - left_arm:s028
     status: designer
-    derived: 'Stage 4 Y (stage4_y.py, owner-approved 2026-12-04/05): the 4 M3x8 ISO 7380-1 through the 4.98 horn cheek''s 5.0 sleeves
-      into the elbow horn, no washer (heads on the cheek, as the blue U''s roll horn arm; shoulder_clevis.py SPECS stage4_elbow).'
+    derived: 'Stage 4 Y (stage4_y.py, owner-approved 2026-12-04/05): the 4 M3x8 ISO 7380-1 on ISO 7092 washers through the 4.98 horn cheek''s
+      4 mm set tubes in its 0.98 recess (hardware set; were 5.0 shop sleeves, no washer) into the elbow horn, as the blue U''s roll horn arm
+      (shoulder_clevis.py SPECS stage4_elbow).'
   - id: right_leg:p044
     subassembly: right_leg
     part: R_heel_lateral_backing

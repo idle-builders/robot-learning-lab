@@ -9,6 +9,18 @@ tool only finds those files, resolves them against the body manifest (`body.mani
 [robot/body/complete_body.bom.yaml](../complete_body.bom.yaml), read through `bom_config.body_manifest()`), adds what it can read from files, writes the BOM, and reports what is missing,
 naming the definition file to fix. Nothing is filled in for you.
 
+## Standard fastening hardware
+
+The [31-item hardware set](../standard-hardware/hardware-set.json) defines the screws, sleeves, spacers, inserts, nuts,
+washers and shims. T-nbjes7 took the body from 98 kinds of these to 41: the 31 set items and 10 lines still flagged
+outside the set (five foot and knee/shin lines, moved by the legs work, and five power-board lines on hold with
+electronics). Other bought hardware (pins, springs, bearings) is outside the set's scope.
+
+ISO 7380-1 covers M3 to M16. For M2 and M2.5 the same label identifies the BOM and CAD head style. For purchasing,
+use fully threaded hex-socket button heads with the vendor dimensions in [hardware.json](../checks/data/hardware.json).
+The M2.5 × 25 length is catalogued as Aspen ME274-25045X25. [ISO 7380-1 scope](https://www.iso.org/standard/78699.html),
+[Aspen M2.5 × 25 catalogue entry](https://www.aspenfasteners.com/m2-5-0-45-x-25mm-iso-7380-1-metric-button-head-hex-socket-cap-screws-class-10-9-steel-plain/).
+
 ## Regenerate
 
 ```bash

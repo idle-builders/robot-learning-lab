@@ -344,6 +344,18 @@ def _cyl_mesh(a, b, r):
     return m
 
 
+def _ring_mesh(a, b, ro, ri):
+    """A washer from face a to face b on its axis (outer / inner radius)."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    T = trimesh.geometry.align_vectors([0, 0, 1], (b - a) / np.linalg.norm(b - a))
+    m = trimesh.creation.annulus(r_min=ri, r_max=ro, height=float(np.linalg.norm(b - a)), sections=64)
+    T[:3, 3] = (a + b) / 2
+    m.apply_transform(T)
+    if m.volume < 0:
+        m.invert()
+    return m
+
+
 def _jsonable(o):
     if isinstance(o, (np.floating, np.integer)):
         return o.item()
@@ -424,6 +436,16 @@ def build_parts(out=ART, chassis=True):
                              bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()],
                              volume_mm3=round(float(m.volume), 3), mass_kg=round(float(m.volume) * steel / 1000.0, 7), color=COLORS["screw"],
                              material=f"ISO 4032 M2 nut ({af:g} across flats x {t:g}) captive in {name}'s open slot", hardware_kind="nut",
+                             mass_basis=f"mesh volume x {steel * 1e3:g} g/cm3 (Steel 304 sleeve)", **base))
+        for nm, a_, b_ in p.washers:                         # ISO 7092 M3 washers (hardware set, T-nbjes7)
+            w = NP.WASHER_M3
+            m = _ring_mesh(a_, b_, w["outer_dia_mm"] / 2, w["inner_dia_mm"] / 2)
+            f = npz(nm, m)
+            recs.append(dict(name=nm, owning_link=p.link, role="standard_nominal", mesh=rel(f), mesh_units="mm",
+                             bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()],
+                             volume_mm3=round(float(m.volume), 3), mass_kg=round(float(m.volume) * steel / 1000.0, 7), color=COLORS["screw"],
+                             material=f"ISO 7092 M3 washer ({w['inner_dia_mm']:g} / {w['outer_dia_mm']:g} x {w['thickness_mm']:g}) under "
+                                      f"the head of {name}'s anchor screw, on its set tube in the boss's pocket", hardware_kind="washer",
                              mass_basis=f"mesh volume x {steel * 1e3:g} g/cm3 (Steel 304 sleeve)", **base))
         for pl in p.screws:
             m = SPL.screw_mesh(pl)

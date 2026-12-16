@@ -67,16 +67,18 @@ LOWER_Z_MED = float(to_body((7.25, 0.0, 0.0))[2])   # lower M2 holes, -y (idler)
 CASE_BOTTOM_Z = float(to_body((9.61, 0.0, 0.0))[2])
 CASE_Y = (SERVO_Y0 - 12.36, SERVO_Y0 + 12.36)
 HOLE_DY = 10.25                          # the M2 holes' offset either side of the axis (servo z +-10.25)
-CASE_SCREW = "ISO 7380-1 M2"             # through the tine / leg and its 3.0 x 2.1 sleeve into the plastic case
+CASE_SCREW = "ISO 7380-1 M2"             # through the tine / leg and its 3.5 x 2.1 set tube into the plastic case
 CASE_SCREW_L = 6.0                       # every case screw M2x6. The case's tap depth is published nowhere (the vendor CAD draws
                                          # 1.4 / 2.8 mm); the SO-101 arm (TheRobotStudio/SO-ARM100, SO101 Assembly.step, same SCS215
                                          # case CAD) drives its M2x6 motor screws through 2.0-2.2 mm plates 3.54-3.69 mm into it.
-                                         # The head pockets below keep ours at 3.25 (6 holes) and 3.75 (the two thin lateral legs)
-HEAD_POCKET = {("upper", "lat"): 1.0, ("upper", "med"): 0.5, ("lower", "med"): 0.5, ("lower", "lat"): 0.0}
-                                         # head seat sunk into the tine / leg's outer face (mm); what is left under it stays a shop
-                                         # sleeve length (0.5 mm steps)
+                                         # The head pockets below keep ours at 3.75 at every hole (until the hardware set 3.25 at 6
+                                         # holes, 3.75 at the two thin lateral legs)
+HEAD_POCKET = {("upper", "lat"): 1.5, ("upper", "med"): 1.0, ("lower", "med"): 1.0, ("lower", "lat"): 0.0}
+                                         # head seat sunk into the tine / leg's outer face (mm); what is left under it is a set tube
+                                         # length (hardware set, T-nbjes7: 2 mm everywhere, the pockets 0.5 deeper than with the
+                                         # shop 2.5 sleeves)
 HEAD_POCKET_R = 2.0                      # ISO 7380-1 M2 head r 1.75
-CASE_SLEEVE = (1.5, 1.05)                # 3.0 x 2.1 shop sleeve (M2 family)
+CASE_SLEEVE = (1.75, 1.05)               # 3.5 x 2.1 set tube (M2, hardware-set.json; was the shop 3.0 x 2.1)
 SEAT_GAP = 0.05                          # printed seat faces off the case's hole strips
 TINE_T = {"lat": 3.5, "med": 3.0}        # stage 4's frames on the horn (lateral) / idler (medial) face (x)
 LEG_T = {"lat": 2.0, "med": 3.0}         # the wrist block's legs: the lateral ones thinner, the cover narrows toward the wrist
@@ -134,7 +136,7 @@ DECK_Y = -17.0                           # the deck sleeves under the bars: the 
 DECK_X = {"thumb": THUMB_X - 1.0}         # the thumb's deck sleeve 1 mm in from its bar hole (at x 146 it left 0.08 mm to the palm
                                          # skin, at 144 its line ran 0.04 mm from the wrist block's front pad)
 LINE_HOLES = {k: (DECK_X.get(k, x), DECK_Y) for k, (x, _) in BAR_HOLES.items()}   # wrist deck sleeves (x, y)
-DECK_SLEEVE = (1.5, 1.05)                # 3.0 x 2.1 shop sleeve (M2 family) in the deck: the line bends on its steel rim
+DECK_SLEEVE = (1.75, 1.05)               # 3.5 x 2.1 set tube (M2, hardware-set.json) in the deck: the line bends on its steel rim
 
 # ---- the turns: two ISO 2338 3 m6 pins pressed into stage 4's front beam (3 mm: each carries up to 157 N, the two line runs at 90 deg)
 PIN_R = 1.5

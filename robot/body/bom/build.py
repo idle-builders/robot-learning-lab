@@ -30,6 +30,8 @@ sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "robot/body")); sys
 import definitions as DEF  # noqa: E402
 import bom_config  # noqa: E402
 import files as FILES  # noqa: E402   (generic file resolution: disk, regenerable, blob index, path moves, bucket records)
+sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
+import hardware_set as HWSET  # noqa: E402   (the body's hardware set)
 
 DATA = ROOT / "robot/body/checks/data"
 
@@ -212,7 +214,19 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
     lines, contains_per_part = {}, defaultdict(dict)
     AGREE = ("name", "make_buy", "kind", "spec", "supplier", "part_number", "unit_cost", "currency")
 
+    hw_set = HWSET.load()
+    hw_items = HWSET.items(hw_set)
+    hw_exceptions = {e["line"] for e in hw_set.get("exceptions", [])}
+    hw_flagged = set()
+
     def add_line(lid, e, file, qty_declared, kinds):
+        hardware_finding = HWSET.check(lid, e, hw_items, hw_exceptions)
+        if hardware_finding:
+            kind, what = hardware_finding
+            key = (file, lid, kind)
+            if key not in hw_flagged:
+                hw_flagged.add(key)
+                D.find(kind, file, f"line {lid}", what, line=lid)
         l = lines.get(lid)
         if l is None:
             l = lines[lid] = dict(id=lid, name=e.get("name", lid), kinds=set(), make_buy=e.get("make_buy", "unknown"), quantity=0, quantity_declared=0,
@@ -240,7 +254,8 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
         l["quantity"] += len(hit)
         for n in hit:
             r = rowmap[n]
-            f = dict(part=n, definition=e["file"], owning_link=r["owning_link"], section=e.get("section") or r["section"], role=r["role"],
+            r["section"] = e.get("section") or r["section"]
+            f = dict(part=n, definition=e["file"], owning_link=r["owning_link"], section=r["section"], role=r["role"],
                      step=r["step_resolved"] or r["native_step"], step_status=r["step_status"], step_sha256=parts[n].get("native_step_sha256"),
                      mesh=r["mesh_resolved"] or r["mesh"], mesh_status=r["mesh_status"], mesh_sha256=parts[n].get("mesh_sha256"),
                      step_cold_record=r.get("step_cold_record"), mesh_cold_record=r.get("mesh_cold_record"),
@@ -310,7 +325,8 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
     for l in lines.values():
         l["kinds"] = sorted(l["kinds"])
         l["notes"] = " | ".join(l["notes"]) or None
-        l["sections"] = sorted({p["section"] or "unassigned" for p in l["parts"]}) or sorted({p["section"] or "unassigned" for n in l.get("in_parts", []) for p in [rowmap[n]]})
+        l["sections"] = sorted({p["section"] or "unassigned" for p in l["parts"]}
+                               | {rowmap[n]["section"] or "unassigned" for n in l.get("in_parts", [])})
         masses = [parts[p["part"]].get("mass_kg") for p in l["parts"]]
         l["unit_mass_g"] = round(1000 * masses[0], 3) if masses and None not in masses and len(set(masses)) == 1 else None
         l["total_mass_g"] = round(1000 * sum(masses), 2) if masses and None not in masses else None
@@ -365,11 +381,13 @@ def assembly_text(l, limit=6):
 
 
 def counts(lines, rows, findings, claims, names, aidx):
-    by, fk = defaultdict(int), defaultdict(int)
+    by, fk, hardware_findings = defaultdict(int), defaultdict(int), defaultdict(set)
     for l in lines:
         by[l["make_buy"]] += 1
     for f in findings:
         fk[f["kind"]] += 1
+        if f["kind"] in ("hardware_outside_set", "hardware_spelling"):
+            hardware_findings[f["kind"]].add(f["line"])
     buy = [l for l in lines if l["make_buy"] == "buy"]
     pr = [p for l in lines if "printed" in l["kinds"] for p in l["parts"]]
     return dict(lines=len(lines), lines_by_make_buy=dict(by), parts=len(names), parts_claimed=len(claims), parts_with_assembly_step=sum(1 for n in names if aidx.get(n)),
@@ -383,6 +401,8 @@ def counts(lines, rows, findings, claims, names, aidx):
                 parts_file_in_bucket_not_indexed=sum(1 for r in rows if "file_in_bucket_not_indexed" in r["flags"]),
                 parts_without_geometry=sum(1 for r in rows if "no_geometry" in r["flags"]),
                 hardware_kinds_to_buy=sum(1 for l in lines if "hardware" in l["kinds"] and l["make_buy"] == "buy"),
+                hardware_kinds_outside_set=len(hardware_findings["hardware_outside_set"]),
+                hardware_kinds_in_set_misspelled=len(hardware_findings["hardware_spelling"]),
                 findings=len(findings), findings_by_kind=dict(fk))
 
 
@@ -423,7 +443,7 @@ def markdown(bom):
          f"Parts with an assembly step: {c['parts_with_assembly_step']}. Buy lines {c['buy_lines']}: supplier known {c['buy_lines_supplier_known']}, "
          f"part number known {c['buy_lines_part_number_known']}, supplier empty {c['buy_lines_supplier_empty']}. Mesh only {c['parts_mesh_only']}; "
          f"file missing {c['parts_file_missing']}, in the bucket but not in the local blob index {c['parts_file_in_bucket_not_indexed']}; "
-         f"no geometry {c['parts_without_geometry']}. Hardware kinds to buy: {c['hardware_kinds_to_buy']}. Findings: {c['findings']}.", ""]
+         f"no geometry {c['parts_without_geometry']}. Hardware kinds to buy: {c['hardware_kinds_to_buy']} ({c['hardware_kinds_outside_set']} outside the hardware set, {c['hardware_kinds_in_set_misspelled']} with noncanonical declarations). Findings: {c['findings']}.", ""]
     L += [f"## Findings ({c['findings']}): what the definitions do not say yet", "",
           "Each names the definition file to fix; " + ", ".join(f"{k} {v}" for k, v in sorted(c["findings_by_kind"].items())) + ".", ""]
     L += findings_table(bom["findings"], 60) + [""]

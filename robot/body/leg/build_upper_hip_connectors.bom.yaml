@@ -340,7 +340,7 @@ parts:
   name: R_thigh_roll_flip
   make_buy: make
   quantity: 1
-  notes: 'Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r / rfkit-fit-r on the design-kit rebuild). edges: 0 exposed sharp edges (rounding_failed + runouts 115 + 69 before); every edge still sharp has a job, by reason in the cad-manifest''s sharp_edges_kept (rf_edge_classifier): the bed and its first 1.05 mm 100 (474 mm; a round there leaves the ceilings beside it unsupported), the sleeves'' press lands 194 (521 mm: within 0.3 mm of a sleeve end''s plane and the dia 10 counter-face annulus + 0.4), mating faces 44 and concave corners within 0.8 mm of a mate 9, press-tip landings 2, bore floors / head seats 6; the edges check counts these as free / mating until it reads the jobs (tooling T-qcem3q): 181 free, 156 on mating faces. press (rf-press, 2026-11-30): rear case-ear sleeves 84.4 -> 92.5 / 92.8 % spacer support (the rear plate''s lower edge RF_REAR_PLATE_Z0 151.7: 9.2 % of the annulus hung below the old 153.4 edge); front case-ear sleeves 83.9 % (flat 58.6, wall 25.3, recess 15.0, open 1.1): the case''s ear boss, whose flat side keys the roll torque, stands 3.25 mm from each sleeve axis (boss x 49.0-63.0 vs sleeves x 45.75 / 66.25, 1.2 mm proud of the ear face), inside the dia 10 annulus, so no land can reach r 5 there and the tool cannot enter from the case side (outboard / inboard wall 2.35 mm off the axis); the plate ring the anvil bears on is the 1.3 mm from the bore to the pocket wall plus the flat beyond (a question to the press tool model, tooling); shell-post sleeves 90 % and up, knee sleeves 98-99 %. fem (heavy 6 kg x 1.5 g, PAHT-CF): min p99 strength ratio 10.69 (10.03 before), layer ratio 13.68, 0.108 mm; the medial end block (rf_med_block_xz) carries the medial wing (the wing alone from the 3 mm inboard wall read 7.06). overhang (up -z): 20 floating ceilings of which the teardrop roofs of the case-ear, knee and post bores are the new ones (1.1-1.2 mm wide flats whose sides run out in the roof-corner rounds, RF_TEAR_ROOF_R, so the check finds no supported edge: physically a 1.2 mm bridge), bridges up to 32 mm under the 40 mm limit, 212 mm2 support on the part, none of it on a mating face since the key pockets were reshaped (stage4-roof 2026-11-30: 58.6 -> 0.0 mm2; the front pocket runs out through the plates'' lower edge, the rear pocket''s lower wall is a 30 deg roof, RF_KEY_FLOOR_ROOF_DEG; beyond-limit area 638 -> 578 mm2). walls (stage4-roof): thinnest 1.214 mm, 1.7 mm2 under two lines, where the rounds of the lateral knee cheek''s outer face (1.25 mm, 2 lines + 0.01) run in at its lower corners; put to the owner (thicken or count as edge readings), docs/research/hip-section-design-checks.md. gaps: 0.04 / 0.39 mm3 (R / L) against the own sleeves on the meshes, exact OCC common of the STEPs 0.0. elephant_foot: 0 mm unchamfered mating bed edge (the key pockets'' mouths chamfered). geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile edges, 2 chamfer edges = the 0.7 mm bed chamfers. clearance (library): Stage 5 swept 1.381 mm (1.346 before; RF_YELLOW_MARGIN 1.4), roll idler 4.25, horn 3.79; fit: 0 overlaps. collision_sweep: the yaw -40 / pitch -85 and yaw +40 / pitch +45 corners (controller limits, M-386yga) reach the pelvis core (front 1049 mm3, back 231 mm3; the STS3250 case itself 127 mm3 there). assembly: rising onto the hanging case (+z) is clear by exact OCC over 0..22 mm; the check''s path value 58.8 mm3 matches the part moved past its seat (+z), a tooling question. mass 16.71 g (16.39 before the rear plate edge, 15.35 before the kit rebuild). holes: the shell-post sleeve bores (2.58 / 1.58 mm long) stay round, the pressed sleeve sizes them; every other horizontal hardware bore is a teardrop. heat: the case and knee case touch the cage, 100 C margin to the PAHT-CF HDT.'
+  notes: 'Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r / rfkit-fit-r on the design-kit rebuild). edges: 0 exposed sharp edges (rounding_failed + runouts 115 + 69 before); every edge still sharp has a job, by reason in the cad-manifest''s sharp_edges_kept (rf_edge_classifier): the bed and its first 1.05 mm 100 (474 mm; a round there leaves the ceilings beside it unsupported), the sleeves'' press lands 194 (521 mm: within 0.3 mm of a sleeve end''s plane and the dia 10 counter-face annulus + 0.4), mating faces 44 and concave corners within 0.8 mm of a mate 9, press-tip landings 2, bore floors / head seats 6; the edges check counts these as free / mating until it reads the jobs (tooling T-qcem3q): 181 free, 156 on mating faces. press (rf-press, 2026-11-30): rear case-ear sleeves 84.4 -> 92.5 / 92.8 % spacer support (the rear plate''s lower edge RF_REAR_PLATE_Z0 151.7: 9.2 % of the annulus hung below the old 153.4 edge); front case-ear sleeves 83.9 % (flat 58.6, wall 25.3, recess 15.0, open 1.1): the case''s ear boss, whose flat side keys the roll torque, stands 3.25 mm from each sleeve axis (boss x 49.0-63.0 vs sleeves x 45.75 / 66.25, 1.2 mm proud of the ear face), inside the dia 10 annulus, so no land can reach r 5 there and the tool cannot enter from the case side (outboard / inboard wall 2.35 mm off the axis); the plate ring the anvil bears on is the 1.3 mm from the bore to the pocket wall plus the flat beyond (a question to the press tool model, tooling); shell-post sleeves 90 % and up, knee sleeves 98-99 %. fem (heavy 6 kg x 1.5 g, PAHT-CF): min p99 strength ratio 10.69 (10.03 before), layer ratio 13.68, 0.108 mm; the medial end block (rf_med_block_xz) carries the medial wing (the wing alone from the 3 mm inboard wall read 7.06). overhang (up -z): 20 floating ceilings of which the teardrop roofs of the case-ear, knee and post bores are the new ones (1.1-1.2 mm wide flats whose sides run out in the roof-corner rounds, RF_TEAR_ROOF_R, so the check finds no supported edge: physically a 1.2 mm bridge), bridges up to 32 mm under the 40 mm limit, 212 mm2 support on the part, none of it on a mating face since the key pockets were reshaped (stage4-roof 2026-11-30: 58.6 -> 0.0 mm2; the front pocket runs out through the plates'' lower edge, the rear pocket''s lower wall is a 30 deg roof, RF_KEY_FLOOR_ROOF_DEG; beyond-limit area 638 -> 578 mm2). walls (stage4-roof): thinnest 1.214 mm, 1.7 mm2 under two lines, where the rounds of the lateral knee cheek''s outer face (1.25 mm, 2 lines + 0.01) run in at its lower corners; put to the owner (thicken or count as edge readings), docs/research/hip-section-design-checks.md. gaps: 0.04 / 0.39 mm3 (R / L) against the own sleeves on the meshes, exact OCC common of the STEPs 0.0. elephant_foot: 0 mm unchamfered mating bed edge (the key pockets'' mouths chamfered). geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile edges, 2 chamfer edges = the 0.7 mm bed chamfers. clearance (library): Stage 5 swept 1.381 mm (1.346 before; RF_YELLOW_MARGIN 1.4), roll idler 4.25, horn 3.79; fit: 0 overlaps. collision_sweep: the yaw -40 / pitch -85 and yaw +40 / pitch +45 corners (controller limits, M-386yga) reach the pelvis core (front 1049 mm3, back 231 mm3; the STS3250 case itself 127 mm3 there). assembly: rising onto the hanging case (+z) is clear by exact OCC over 0..22 mm; the check''s path value 58.8 mm3 matches the part moved past its seat (+z), a tooling question. mass 16.71 g (16.39 before the rear plate edge, 15.35 before the kit rebuild). holes: the shell-post sleeve bores (2.58 / 1.58 mm long) stay round, the pressed sleeve sizes them; every other horizontal hardware bore is a teardrop. heat: the case and knee case touch the cage, 100 C margin to the PAHT-CF HDT. Hardware set (T-nbjes7, 2026-12-15, every sleeve a set tube, the rear posts brass M3 x 4 inserts, the knee wings 0.69 mm thicker): mass 13.99 -> 14.83 g (PAHT-CF), fem min p99 strength ratio 9.59 -> 10.74.'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -506,57 +506,57 @@ parts:
   quantity: 1
   contains:
   - line: sleeve:3.5x2.1x4
-    name: 304 steel compression sleeve 3.5 x 2.1 x 4 mm (outer x inner x length)
+    name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 4.0
-    supplier: unknown
+      length_mm: 4
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: front and rear case ear screws
-  - line: sleeve:4x2.1x1
-    name: 304 steel compression sleeve 4 x 2.1 x 1 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x2
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.0
+      outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 1.0
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+    notes: 'medial and lateral knee screws (hardware set, T-nbjes7: was the shop 4.0 x 2.1 x 1.0; the wings 0.69 mm thicker, seat planes x 75.15 / 31.15)'
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'front shell-post tip walls (hardware set, T-nbjes7: was the shop 2.5; the nut pocket 0.5 mm longer toward the tip)'
+  - line: insert:M3x4-brass-heat-set
+    name: Brass knurled heat-set insert M3 x 4 mm
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M3
+      length_mm: 4
+      outer_dia_mm: 4.6
+      standard: brass knurled heat-set insert for plastics
     supplier: unknown
     part_number: unknown
-    notes: medial and lateral knee screws
-  - line: sleeve:4.5x3.1x2.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 2.5
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: front shell-post tip walls
-  - line: sleeve:4.5x3.1x1.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 1.5
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: rear shell-post tip walls
+    notes: 'rear shell posts (hardware set, T-nbjes7: brass M3 x 4 heat-set inserts flush with the post tips, melted in on the bench before the back shell goes on; they replace the 1.5 mm tip-wall sleeves and the captive nuts, RF_POST_INSERT_REAR; the STEP models each as a tube of its 4.0 hole with the M3 minor diameter as bore)'
   section: Hip
 - match: L_thigh_roll_flip
   edges:
@@ -566,7 +566,7 @@ parts:
   name: L_thigh_roll_flip
   make_buy: make
   quantity: 1
-  notes: 'Mirror of R_thigh_roll_flip. Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r / rfkit-fit-r on the design-kit rebuild). edges: 0 exposed sharp edges (rounding_failed + runouts 115 + 69 before); every edge still sharp has a job, by reason in the cad-manifest''s sharp_edges_kept (rf_edge_classifier): the bed and its first 1.05 mm 100 (474 mm; a round there leaves the ceilings beside it unsupported), the sleeves'' press lands 194 (521 mm: within 0.3 mm of a sleeve end''s plane and the dia 10 counter-face annulus + 0.4), mating faces 44 and concave corners within 0.8 mm of a mate 9, press-tip landings 2, bore floors / head seats 6; the edges check counts these as free / mating until it reads the jobs (tooling T-qcem3q): 181 free, 156 on mating faces. press (rf-press, 2026-11-30): rear case-ear sleeves 84.4 -> 92.5 / 92.8 % spacer support (the rear plate''s lower edge RF_REAR_PLATE_Z0 151.7: 9.2 % of the annulus hung below the old 153.4 edge); front case-ear sleeves 83.9 % (flat 58.6, wall 25.3, recess 15.0, open 1.1): the case''s ear boss, whose flat side keys the roll torque, stands 3.25 mm from each sleeve axis (boss x 49.0-63.0 vs sleeves x 45.75 / 66.25, 1.2 mm proud of the ear face), inside the dia 10 annulus, so no land can reach r 5 there and the tool cannot enter from the case side (outboard / inboard wall 2.35 mm off the axis); the plate ring the anvil bears on is the 1.3 mm from the bore to the pocket wall plus the flat beyond (a question to the press tool model, tooling); shell-post sleeves 90 % and up, knee sleeves 98-99 %. fem (heavy 6 kg x 1.5 g, PAHT-CF): min p99 strength ratio 10.69 (10.03 before), layer ratio 13.68, 0.108 mm; the medial end block (rf_med_block_xz) carries the medial wing (the wing alone from the 3 mm inboard wall read 7.06). overhang (up -z): 20 floating ceilings of which the teardrop roofs of the case-ear, knee and post bores are the new ones (1.1-1.2 mm wide flats whose sides run out in the roof-corner rounds, RF_TEAR_ROOF_R, so the check finds no supported edge: physically a 1.2 mm bridge), bridges up to 32 mm under the 40 mm limit, 212 mm2 support on the part, none of it on a mating face since the key pockets were reshaped (stage4-roof 2026-11-30: 58.6 -> 0.0 mm2; the front pocket runs out through the plates'' lower edge, the rear pocket''s lower wall is a 30 deg roof, RF_KEY_FLOOR_ROOF_DEG; beyond-limit area 638 -> 578 mm2). walls (stage4-roof): thinnest 1.214 mm, 1.7 mm2 under two lines, where the rounds of the lateral knee cheek''s outer face (1.25 mm, 2 lines + 0.01) run in at its lower corners; put to the owner (thicken or count as edge readings), docs/research/hip-section-design-checks.md. gaps: 0.04 / 0.39 mm3 (R / L) against the own sleeves on the meshes, exact OCC common of the STEPs 0.0. elephant_foot: 0 mm unchamfered mating bed edge (the key pockets'' mouths chamfered). geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile edges, 2 chamfer edges = the 0.7 mm bed chamfers. clearance (library): Stage 5 swept 1.381 mm (1.346 before; RF_YELLOW_MARGIN 1.4), roll idler 4.25, horn 3.79; fit: 0 overlaps. collision_sweep: the yaw -40 / pitch -85 and yaw +40 / pitch +45 corners (controller limits, M-386yga) reach the pelvis core (front 1049 mm3, back 231 mm3; the STS3250 case itself 127 mm3 there). assembly: rising onto the hanging case (+z) is clear by exact OCC over 0..22 mm; the check''s path value 58.8 mm3 matches the part moved past its seat (+z), a tooling question. mass 16.71 g (16.39 before the rear plate edge, 15.35 before the kit rebuild). holes: the shell-post sleeve bores (2.58 / 1.58 mm long) stay round, the pressed sleeve sizes them; every other horizontal hardware bore is a teardrop. heat: the case and knee case touch the cage, 100 C margin to the PAHT-CF HDT.'
+  notes: 'Mirror of R_thigh_roll_flip. Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r / rfkit-fit-r on the design-kit rebuild). edges: 0 exposed sharp edges (rounding_failed + runouts 115 + 69 before); every edge still sharp has a job, by reason in the cad-manifest''s sharp_edges_kept (rf_edge_classifier): the bed and its first 1.05 mm 100 (474 mm; a round there leaves the ceilings beside it unsupported), the sleeves'' press lands 194 (521 mm: within 0.3 mm of a sleeve end''s plane and the dia 10 counter-face annulus + 0.4), mating faces 44 and concave corners within 0.8 mm of a mate 9, press-tip landings 2, bore floors / head seats 6; the edges check counts these as free / mating until it reads the jobs (tooling T-qcem3q): 181 free, 156 on mating faces. press (rf-press, 2026-11-30): rear case-ear sleeves 84.4 -> 92.5 / 92.8 % spacer support (the rear plate''s lower edge RF_REAR_PLATE_Z0 151.7: 9.2 % of the annulus hung below the old 153.4 edge); front case-ear sleeves 83.9 % (flat 58.6, wall 25.3, recess 15.0, open 1.1): the case''s ear boss, whose flat side keys the roll torque, stands 3.25 mm from each sleeve axis (boss x 49.0-63.0 vs sleeves x 45.75 / 66.25, 1.2 mm proud of the ear face), inside the dia 10 annulus, so no land can reach r 5 there and the tool cannot enter from the case side (outboard / inboard wall 2.35 mm off the axis); the plate ring the anvil bears on is the 1.3 mm from the bore to the pocket wall plus the flat beyond (a question to the press tool model, tooling); shell-post sleeves 90 % and up, knee sleeves 98-99 %. fem (heavy 6 kg x 1.5 g, PAHT-CF): min p99 strength ratio 10.69 (10.03 before), layer ratio 13.68, 0.108 mm; the medial end block (rf_med_block_xz) carries the medial wing (the wing alone from the 3 mm inboard wall read 7.06). overhang (up -z): 20 floating ceilings of which the teardrop roofs of the case-ear, knee and post bores are the new ones (1.1-1.2 mm wide flats whose sides run out in the roof-corner rounds, RF_TEAR_ROOF_R, so the check finds no supported edge: physically a 1.2 mm bridge), bridges up to 32 mm under the 40 mm limit, 212 mm2 support on the part, none of it on a mating face since the key pockets were reshaped (stage4-roof 2026-11-30: 58.6 -> 0.0 mm2; the front pocket runs out through the plates'' lower edge, the rear pocket''s lower wall is a 30 deg roof, RF_KEY_FLOOR_ROOF_DEG; beyond-limit area 638 -> 578 mm2). walls (stage4-roof): thinnest 1.214 mm, 1.7 mm2 under two lines, where the rounds of the lateral knee cheek''s outer face (1.25 mm, 2 lines + 0.01) run in at its lower corners; put to the owner (thicken or count as edge readings), docs/research/hip-section-design-checks.md. gaps: 0.04 / 0.39 mm3 (R / L) against the own sleeves on the meshes, exact OCC common of the STEPs 0.0. elephant_foot: 0 mm unchamfered mating bed edge (the key pockets'' mouths chamfered). geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile edges, 2 chamfer edges = the 0.7 mm bed chamfers. clearance (library): Stage 5 swept 1.381 mm (1.346 before; RF_YELLOW_MARGIN 1.4), roll idler 4.25, horn 3.79; fit: 0 overlaps. collision_sweep: the yaw -40 / pitch -85 and yaw +40 / pitch +45 corners (controller limits, M-386yga) reach the pelvis core (front 1049 mm3, back 231 mm3; the STS3250 case itself 127 mm3 there). assembly: rising onto the hanging case (+z) is clear by exact OCC over 0..22 mm; the check''s path value 58.8 mm3 matches the part moved past its seat (+z), a tooling question. mass 16.71 g (16.39 before the rear plate edge, 15.35 before the kit rebuild). holes: the shell-post sleeve bores (2.58 / 1.58 mm long) stay round, the pressed sleeve sizes them; every other horizontal hardware bore is a teardrop. heat: the case and knee case touch the cage, 100 C margin to the PAHT-CF HDT. Hardware set (T-nbjes7, 2026-12-15, every sleeve a set tube, the rear posts brass M3 x 4 inserts, the knee wings 0.69 mm thicker): mass 13.99 -> 14.83 g (PAHT-CF), fem min p99 strength ratio 9.59 -> 10.74.'
   process:
     printer: Bambu X2D
     up: -z
@@ -682,57 +682,57 @@ parts:
   quantity: 1
   contains:
   - line: sleeve:3.5x2.1x4
-    name: 304 steel compression sleeve 3.5 x 2.1 x 4 mm (outer x inner x length)
+    name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 4.0
-    supplier: unknown
+      length_mm: 4
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: front and rear case ear screws
-  - line: sleeve:4x2.1x1
-    name: 304 steel compression sleeve 4 x 2.1 x 1 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x2
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 4.0
+      outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 1.0
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+    notes: 'medial and lateral knee screws (hardware set, T-nbjes7: was the shop 4.0 x 2.1 x 1.0; the wings 0.69 mm thicker, seat planes x 75.15 / 31.15)'
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'front shell-post tip walls (hardware set, T-nbjes7: was the shop 2.5; the nut pocket 0.5 mm longer toward the tip)'
+  - line: insert:M3x4-brass-heat-set
+    name: Brass knurled heat-set insert M3 x 4 mm
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M3
+      length_mm: 4
+      outer_dia_mm: 4.6
+      standard: brass knurled heat-set insert for plastics
     supplier: unknown
     part_number: unknown
-    notes: medial and lateral knee screws
-  - line: sleeve:4.5x3.1x2.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 2.5
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: front shell-post tip walls
-  - line: sleeve:4.5x3.1x1.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 1.5
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: rear shell-post tip walls
+    notes: 'rear shell posts (hardware set, T-nbjes7: brass M3 x 4 heat-set inserts flush with the post tips, melted in on the bench before the back shell goes on; they replace the 1.5 mm tip-wall sleeves and the captive nuts, RF_POST_INSERT_REAR; the STEP models each as a tube of its 4.0 hole with the M3 minor diameter as bore)'
   section: Hip
 - match: R_hip_pitch_to_roll_roll_flip
   edges:
@@ -742,7 +742,7 @@ parts:
   name: R_hip_pitch_to_roll_roll_flip
   make_buy: make
   quantity: 1
-  notes: 'Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r on the design-kit rebuild). screws / fit_class: the arms'' inner faces stand RF5_RUN_FIT 0.2 mm off the horn / idler faces (running fit, inside the slide band 0.15-0.35 mm) and their outer faces are the head-seat planes (one flat face each, no sub-mm discs or pads), so the 7 A9 M3x8 engage their full reference in the free state and read a +0.2 mm clamp-stack gap at the horn / idler, the running fit the screws close. edges: 0 exposed sharp edges (20 + 20 before); kept by job (cad-manifest sharp_edges_kept): the bed face x 71 and its first 1.05 mm 14, press lands 79, mating faces 26, a counterbore floor 1. fem (roll stall, PAHT-CF): min p99 strength ratio 3.52 (3.50 before), layer ratio 23.29, 1.12 mm. overhang (up -x): 6 floating ceilings = the horn / idler teardrop roofs (flats whose sides run out in the roof-corner rounds, physically 1 mm bridges). walls: an edge reading of 0.54 mm on the rounded lip of the rear stub slot''s entry (0.75 mm deep slot, read off the round; reported apart from the 1.45 mm wall minimum). clearance (library): the case''s rear stub 0.296 mm is the coaxial running fit of the centre hole, Stage 4 1.381 mm; fit: 0 overlaps. geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile / chamfer edges. mass 11.92 g (11.90 before the hub flat, 11.83 before the kit rebuild). fastener_motion: the pitch-horn M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press (rf-press, 2026-11-30): the horn / idler sleeves read 90.8-94.2 % spacer support (the upper horn sleeve 89.2 -> 91.9 % with the front hub flat RF_FRONT_HUB_TOP 201.45 -> 201.9; the yaw link then clears 1.254 mm at hip pitch -85, was 1.7), the pitch-wheel sleeves 100 %; the rest of each annulus is the arm''s centre hole and the teardrop roof. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole).'
+  notes: 'Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r on the design-kit rebuild). screws / fit_class: the arms'' inner faces stand RF5_RUN_FIT 0.2 mm off the horn / idler faces (running fit, inside the slide band 0.15-0.35 mm) and their outer faces are the head-seat planes (one flat face each, no sub-mm discs or pads), so the 7 A9 M3x8 engage their full reference in the free state and read a +0.2 mm clamp-stack gap at the horn / idler, the running fit the screws close. edges: 0 exposed sharp edges (20 + 20 before); kept by job (cad-manifest sharp_edges_kept): the bed face x 71 and its first 1.05 mm 14, press lands 79, mating faces 26, a counterbore floor 1. fem (roll stall, PAHT-CF): min p99 strength ratio 3.52 (3.50 before), layer ratio 23.29, 1.12 mm. overhang (up -x): 6 floating ceilings = the horn / idler teardrop roofs (flats whose sides run out in the roof-corner rounds, physically 1 mm bridges). walls: an edge reading of 0.54 mm on the rounded lip of the rear stub slot''s entry (0.75 mm deep slot, read off the round; reported apart from the 1.45 mm wall minimum). clearance (library): the case''s rear stub 0.296 mm is the coaxial running fit of the centre hole, Stage 4 1.381 mm; fit: 0 overlaps. geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile / chamfer edges. mass 11.92 g (11.90 before the hub flat, 11.83 before the kit rebuild). fastener_motion: the pitch-horn M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press (rf-press, 2026-11-30): the horn / idler sleeves read 90.8-94.2 % spacer support (the upper horn sleeve 89.2 -> 91.9 % with the front hub flat RF_FRONT_HUB_TOP 201.45 -> 201.9; the yaw link then clears 1.254 mm at hip pitch -85, was 1.7), the pitch-wheel sleeves 100 %; the rest of each annulus is the arm''s centre hole and the teardrop roof. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole). Hardware set (T-nbjes7, 2026-12-15, set tubes with ISO 7092 washers and the DIN 988 shims, a 0.5 mm washer recess on the horn arm): mass 11.60 -> 11.47 g, fem min p99 strength ratio 3.42 -> 3.41.'
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -903,10 +903,9 @@ parts:
     spec:
       kind: washer
       standard: DIN 988
-      inner_dia_mm: 3.0
-      outer_dia_mm: 6.0
+      inner_dia_mm: 3
+      outer_dia_mm: 6
       thickness_mm: 0.3
-      length_mm: 0.3
     supplier: eBay.de (listing 356402461247)
     part_number: DIN 988 3x6x0.3 V2A
   - line: shim:DIN988-3x6x0.2
@@ -916,13 +915,24 @@ parts:
     spec:
       kind: washer
       standard: DIN 988
-      inner_dia_mm: 3.0
-      outer_dia_mm: 6.0
+      inner_dia_mm: 3
+      outer_dia_mm: 6
       thickness_mm: 0.2
-      length_mm: 0.2
     supplier: eBay.de (listing 356402461247)
     part_number: DIN 988 3x6x0.2 V2A
-  notes: 'under the heads of the Stage 5 roll horn (0.3, 4) and idler (0.2, 3) screws: the shop sleeves (M-stwfam) are shorter than the arm span; the shims make up the rest so the screws and the head seats stay'
+  - line: hw:M3-washer-ISO-7092
+    name: M3 washer ISO 7092 (3.2 / 6 x 0.5)
+    quantity: 8
+    make_buy: buy
+    spec:
+      kind: washer
+      inner_dia_mm: 3.2
+      outer_dia_mm: 6
+      thickness_mm: 0.5
+    supplier: unknown
+    part_number: M3 washer ISO 7092
+    notes: under the 4 pitch-wheel screw heads (in the plate's counterbores, on the 8 mm tubes) and the 4 roll-horn screw heads (in a 0.5 mm recess of the front arm's outer face, a disc r 6 about the horn and a lobe r 4.15 round each tube for the 8 mm press tip, on the 4 mm tubes, the 0.3 shim over each)
+  notes: 'under the heads of the Stage 5 screws, with the set tubes making up each clamp stack exactly (hardware set, T-nbjes7; rf5_set_stack): pitch wheel 8.5 = tube 8 + ISO 7092 M3 washer 0.5, roll horn 4.8 = tube 4 + washer 0.5 + DIN 988 shim 0.3, roll idler 5.2 = tubes 3 + 2 + shim 0.2; the screws, head seats and arm faces stay'
   section: Hip
 - match: R_hip_pitch_to_roll_roll_flip_steel_sleeves
   kind: hardware
@@ -931,45 +941,58 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.1x4.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 4.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 4.5
+      length_mm: 4
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: roll horn arm
-  - line: sleeve:4.5x3.1x5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 5.0 mm (outer x inner x length)
+    notes: 'roll horn arm (hardware set: was the shop 4.5, a washer 0.5 on it in a 0.5 mm recess of the arm''s outer face, RF5_HORN_RECESS)'
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 5.0
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: roll idler arm
-  - line: sleeve:4.5x3.1x8.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 8.5 mm (outer x inner x length)
+    notes: 'roll idler arm, with the 2 mm tube end to end (hardware set: was the shop 5.0)'
+  - line: sleeve:4.5x3.1x8
+    name: 304 steel sleeve 4.5 x 3.1 x 8 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 8.5
+      length_mm: 8
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: pitch wheel
+    notes: 'pitch wheel (hardware set: was the shop 8.5, a washer 0.5 on it in the counterbore)'
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+    quantity: 3
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: roll idler arm, under the 3 mm tube (the 5.0 stack of the shop sleeve)
   fit_classes:
     R_roll_STS3250_horn:
       class: slide
@@ -986,7 +1009,7 @@ parts:
   name: L_hip_pitch_to_roll_roll_flip
   make_buy: make
   quantity: 1
-  notes: 'Mirror of R_hip_pitch_to_roll_roll_flip. Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r on the design-kit rebuild). screws / fit_class: the arms'' inner faces stand RF5_RUN_FIT 0.2 mm off the horn / idler faces (running fit, inside the slide band 0.15-0.35 mm) and their outer faces are the head-seat planes (one flat face each, no sub-mm discs or pads), so the 7 A9 M3x8 engage their full reference in the free state and read a +0.2 mm clamp-stack gap at the horn / idler, the running fit the screws close. edges: 0 exposed sharp edges (20 + 20 before); kept by job (cad-manifest sharp_edges_kept): the bed face x 71 and its first 1.05 mm 14, press lands 79, mating faces 26, a counterbore floor 1. fem (roll stall, PAHT-CF): min p99 strength ratio 3.52 (3.50 before), layer ratio 23.29, 1.12 mm. overhang (up -x): 6 floating ceilings = the horn / idler teardrop roofs (flats whose sides run out in the roof-corner rounds, physically 1 mm bridges). walls: an edge reading of 0.54 mm on the rounded lip of the rear stub slot''s entry (0.75 mm deep slot, read off the round; reported apart from the 1.45 mm wall minimum). clearance (library): the case''s rear stub 0.296 mm is the coaxial running fit of the centre hole, Stage 4 1.381 mm; fit: 0 overlaps. geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile / chamfer edges. mass 11.92 g (11.90 before the hub flat, 11.83 before the kit rebuild). fastener_motion: the pitch-horn M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press (rf-press, 2026-11-30): the horn / idler sleeves read 90.8-94.2 % spacer support (the upper horn sleeve 89.2 -> 91.9 % with the front hub flat RF_FRONT_HUB_TOP 201.45 -> 201.9; the yaw link then clears 1.254 mm at hip pitch -85, was 1.7), the pitch-wheel sleeves 100 %; the rest of each annulus is the arm''s centre hole and the teardrop roof. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole).'
+  notes: 'Mirror of R_hip_pitch_to_roll_roll_flip. Design-intent readings of the checks (2026-11-30, Idle T-zqs8fr, rfkit-final / rfkit-heavy-r on the design-kit rebuild). screws / fit_class: the arms'' inner faces stand RF5_RUN_FIT 0.2 mm off the horn / idler faces (running fit, inside the slide band 0.15-0.35 mm) and their outer faces are the head-seat planes (one flat face each, no sub-mm discs or pads), so the 7 A9 M3x8 engage their full reference in the free state and read a +0.2 mm clamp-stack gap at the horn / idler, the running fit the screws close. edges: 0 exposed sharp edges (20 + 20 before); kept by job (cad-manifest sharp_edges_kept): the bed face x 71 and its first 1.05 mm 14, press lands 79, mating faces 26, a counterbore floor 1. fem (roll stall, PAHT-CF): min p99 strength ratio 3.52 (3.50 before), layer ratio 23.29, 1.12 mm. overhang (up -x): 6 floating ceilings = the horn / idler teardrop roofs (flats whose sides run out in the roof-corner rounds, physically 1 mm bridges). walls: an edge reading of 0.54 mm on the rounded lip of the rear stub slot''s entry (0.75 mm deep slot, read off the round; reported apart from the 1.45 mm wall minimum). clearance (library): the case''s rear stub 0.296 mm is the coaxial running fit of the centre hole, Stage 4 1.381 mm; fit: 0 overlaps. geometry: 0 slivers, 0 micro-edges, 0 unrounded hole / profile / chamfer edges. mass 11.92 g (11.90 before the hub flat, 11.83 before the kit rebuild). fastener_motion: the pitch-horn M3x12 tips end at the output wheel''s back face, 0.57 mm from the pitch case (coaxial, constant over the pitch range). press (rf-press, 2026-11-30): the horn / idler sleeves read 90.8-94.2 % spacer support (the upper horn sleeve 89.2 -> 91.9 % with the front hub flat RF_FRONT_HUB_TOP 201.45 -> 201.9; the yaw link then clears 1.254 mm at hip pitch -85, was 1.7), the pitch-wheel sleeves 100 %; the rest of each annulus is the arm''s centre hole and the teardrop roof. holes: the horn bore at x RF_AX + 7 stays round (its roof would point into the centre hole). Hardware set (T-nbjes7, 2026-12-15, set tubes with ISO 7092 washers and the DIN 988 shims, a 0.5 mm washer recess on the horn arm): mass 11.60 -> 11.47 g, fem min p99 strength ratio 3.42 -> 3.41.'
   process:
     printer: Bambu X2D
     up: +x
@@ -1104,10 +1127,9 @@ parts:
     spec:
       kind: washer
       standard: DIN 988
-      inner_dia_mm: 3.0
-      outer_dia_mm: 6.0
+      inner_dia_mm: 3
+      outer_dia_mm: 6
       thickness_mm: 0.3
-      length_mm: 0.3
     supplier: eBay.de (listing 356402461247)
     part_number: DIN 988 3x6x0.3 V2A
   - line: shim:DIN988-3x6x0.2
@@ -1117,13 +1139,24 @@ parts:
     spec:
       kind: washer
       standard: DIN 988
-      inner_dia_mm: 3.0
-      outer_dia_mm: 6.0
+      inner_dia_mm: 3
+      outer_dia_mm: 6
       thickness_mm: 0.2
-      length_mm: 0.2
     supplier: eBay.de (listing 356402461247)
     part_number: DIN 988 3x6x0.2 V2A
-  notes: 'under the heads of the Stage 5 roll horn (0.3, 4) and idler (0.2, 3) screws: the shop sleeves (M-stwfam) are shorter than the arm span; the shims make up the rest so the screws and the head seats stay'
+  - line: hw:M3-washer-ISO-7092
+    name: M3 washer ISO 7092 (3.2 / 6 x 0.5)
+    quantity: 8
+    make_buy: buy
+    spec:
+      kind: washer
+      inner_dia_mm: 3.2
+      outer_dia_mm: 6
+      thickness_mm: 0.5
+    supplier: unknown
+    part_number: M3 washer ISO 7092
+    notes: under the 4 pitch-wheel screw heads (in the plate's counterbores, on the 8 mm tubes) and the 4 roll-horn screw heads (in a 0.5 mm recess of the front arm's outer face, a disc r 6 about the horn and a lobe r 4.15 round each tube for the 8 mm press tip, on the 4 mm tubes, the 0.3 shim over each)
+  notes: 'under the heads of the Stage 5 screws, with the set tubes making up each clamp stack exactly (hardware set, T-nbjes7; rf5_set_stack): pitch wheel 8.5 = tube 8 + ISO 7092 M3 washer 0.5, roll horn 4.8 = tube 4 + washer 0.5 + DIN 988 shim 0.3, roll idler 5.2 = tubes 3 + 2 + shim 0.2; the screws, head seats and arm faces stay'
   section: Hip
 - match: L_hip_pitch_to_roll_roll_flip_steel_sleeves
   kind: hardware
@@ -1132,45 +1165,58 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.1x4.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 4.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 4.5
+      length_mm: 4
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: roll horn arm
-  - line: sleeve:4.5x3.1x5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 5.0 mm (outer x inner x length)
+    notes: 'roll horn arm (hardware set: was the shop 4.5, a washer 0.5 on it in a 0.5 mm recess of the arm''s outer face, RF5_HORN_RECESS)'
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 5.0
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: roll idler arm
-  - line: sleeve:4.5x3.1x8.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 8.5 mm (outer x inner x length)
+    notes: 'roll idler arm, with the 2 mm tube end to end (hardware set: was the shop 5.0)'
+  - line: sleeve:4.5x3.1x8
+    name: 304 steel sleeve 4.5 x 3.1 x 8 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 8.5
+      length_mm: 8
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: pitch wheel
+    notes: 'pitch wheel (hardware set: was the shop 8.5, a washer 0.5 on it in the counterbore)'
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+    quantity: 3
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: roll idler arm, under the 3 mm tube (the 5.0 stack of the shop sleeve)
   fit_classes:
     L_roll_STS3250_horn:
       class: slide
@@ -1299,8 +1345,6 @@ assembly:
     with:
     - R_Thigh_carrier_shell_thigh_front_1_nut
     - R_Thigh_carrier_shell_thigh_front_2_nut
-    - R_Thigh_rear_carrier_shell_thigh_back_1_nut
-    - R_Thigh_rear_carrier_shell_thigh_back_2_nut
     direction:
     - 0.0
     - 0.0
@@ -1366,8 +1410,6 @@ assembly:
     with:
     - L_Thigh_carrier_shell_thigh_front_1_nut
     - L_Thigh_carrier_shell_thigh_front_2_nut
-    - L_Thigh_rear_carrier_shell_thigh_back_1_nut
-    - L_Thigh_rear_carrier_shell_thigh_back_2_nut
     direction:
     - -0.0
     - 0.0
@@ -1513,9 +1555,9 @@ config:
     unit: mm
     doc: Top (z) of the plates (the print bed, up -z); above the lower ear screws only the shell posts (top 176.3) and the key pocket walls need material; the end walls stop 1 mm under it.
   RF_LAT_SEAT_X:
-    value: 74.471
+    value: 75.15
     unit: mm (x)
-    doc: 'Head seat plane of the lateral knee screws (fixed 2026-12-04 at the approved place; before, it followed the thigh shell inner wall, rf_lat_seat_x). The medial seat mirrors it about the knee mid-plane.'
+    doc: 'Head seat plane of the lateral knee screws: the case face RF_KNEE_LAT_FACE_X + the 2 mm set tube 3.5 x 2.1 x 2 (hardware set, T-nbjes7; was 74.471 with the shop 4.0 x 2.1 x 1.0 sleeve, fixed 2026-12-04; the heads stay 5.7 mm and more inside the thigh and shin shells). The medial seat mirrors it about the knee mid-plane (the case faces).'
   RF_OUT_WALL_X:
     value: [68.6, 71.6]
     unit: mm
@@ -1585,9 +1627,21 @@ config:
     unit: mm
     doc: Thigh shell post radius.
   RF_POST_TIP_Y:
-    value: [-18.35, 31.6]
+    value: [-18.35, 31.2]
     unit: mm
-    doc: Post tips (y, front / rear), the faces the shell bosses sit on.
+    doc: 'Post tips (y, front / rear), the faces the shell bosses sit on. Rear 31.6 -> 31.2 (hardware set, T-nbjes7): the back shell''s sleeve is the 2 mm set tube (was the shop 1.5), and with the head under the skin it needs the tip 0.4 mm further in (the shell boss follows the tip).'
+  RF_POST_INSERT_REAR:
+    value: true
+    unit: flag
+    doc: 'Rear posts hold a brass M3 x 4 heat-set insert (hardware set) flush with the tip instead of a tip-wall sleeve and a captive nut (T-nbjes7): with set tubes the stack head -> nut is at least 2 + 2 mm, which an M3x6 engages 1.5 mm into the nut and an M3x8 only reaches past y 25.4, through the rear key pocket''s floor (25.5); into the insert the M3x6 engages 3.5 of its 4 mm and its point ends 1.0 mm above the hole bottom.'
+  RF_POST_INSERT_HOLE_D:
+    value: 4.0
+    unit: mm
+    doc: 'Hole of the rear posts'' M3 x 4 heat-set insert (catalogue class CNC Kitchen / Ruthex M3 x 4: hole 4.0, as the neck anchor''s and head unit''s inserts); the STEP models the insert as a tube of this diameter with the M3 minor diameter as bore.'
+  RF_POST_INSERT_DEPTH:
+    value: 4.5
+    unit: mm
+    doc: 'Depth of the rear posts'' insert hole from the tip: the 4.0 mm insert and 0.5 for the displaced melt; it ends at y 26.7 where the old screw bore did (0.38 mm into the plate, 1.2 mm over the rear key pocket floor).'
   RF_POST_NUT_Y:
     value: [-15.67, 28.92]
     unit: mm
@@ -1603,7 +1657,7 @@ config:
   RF_POST_BORE_FREE:
     value: 3.4
     unit: mm
-    doc: 'Rear posts: bore beyond the nut seat. With a 1.5 mm post sleeve, 3.5 mm shell sleeve and M3x8, the 3.4 mm bore leaves 0.4 mm at the tip and 1.2 mm to the rear key-pocket floor.'
+    doc: 'Rear posts with a nut (RF_POST_INSERT_REAR false): bore beyond the nut seat. With a 1.5 mm post sleeve, 3.5 mm shell sleeve and M3x8, the 3.4 mm bore leaves 0.4 mm at the tip and 1.2 mm to the rear key-pocket floor.'
   RF_POST_BORE_INTO_PLATE:
     value: 1.0
     unit: mm
@@ -1629,7 +1683,7 @@ config:
   RF_SLEEVE_R:
     value: 1.75
     unit: mm
-    doc: Stage 4 sleeve outer radius (shop 304 sleeve dia 3.5 / 2.1 for M2, M-stwfam; spans under 1.5 mm take the 4.0 / 2.1 sleeve, rf_screws).
+    doc: Stage 4 sleeve outer radius (the hardware set's M2 tube 3.5 / 2.1, T-nbjes7; every Stage 4 M2 sleeve, the knee ones included, rf_screws).
   RF_SLEEVE_BORE_R:
     value: 1.05
     unit: mm
@@ -1696,9 +1750,9 @@ config:
     unit: mm
     doc: Driver hole to the output wheel's centre screw through the plate (r 3.25 all through left 0.70 mm webs to the counterbores).
   RF5_CBORE_R:
-    value: 3.05
+    value: 3.15
     unit: mm
-    doc: Counterbore of the pitch screws' M3 button heads (dk 5.7, 0.2 mm radial clearance) in the plate's outer face; 2.2 mm web to the centre driver hole.
+    doc: 'Counterbore of the pitch screws'' M3 button heads (dk 5.7) and their ISO 7092 M3 washers (dia 6.0, 0.15 mm radial clearance; hardware set T-nbjes7, was 3.05 without washers) in the plate''s outer face, from the 8 mm set tube''s end; 2.1 mm web to the centre driver hole.'
   RF5_SCREW_L:
     value: {A13_pitch_horn: 12.0, A9_roll_horn: 8.0, A9_roll_idler: 8.0}
     unit: mm (ISO 7380-1 M3 length per screw group)

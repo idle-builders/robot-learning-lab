@@ -53,7 +53,9 @@ sys.path.insert(0, str(ROOT / "robot/body"))
 # ------------------------------------------------------------------------------------------------------------ parameters
 sys.path.insert(0, str(ROOT / "robot/body/bom"))
 sys.path.insert(0, str(ROOT / "robot/body/fastening"))
-import shop_sleeves as SS  # noqa: E402  shop sleeve sizes (M-stwfam)
+import shop_sleeves as SS  # noqa: E402  shop sleeve sizes (M-stwfam; the pelvis core's, Torso section)
+sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
+import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): the hip pieces' mount tubes and screw lengths
 import bom_config as BOM_CONFIG  # noqa: E402
 CFG = BOM_CONFIG.section("pelvis-form")   # configured values: robot/body/hip-shell/hip_section/pelvis_form.bom.yaml config:
 # Construction internals, tool settings and publishing data (configured-values rule, owner 2026-11-24: not robot
@@ -871,13 +873,13 @@ def mount_head_z(q, s, n=48):
 
 
 def mount_seat_z(q, s, zh):
-    """Head seat z of a hip-piece site: the lower end of the longest shop sleeve (M-stwfam) from the nut seat that keeps the
-    button head (k) inside the skin (its outer face at or above zh, the skin's highest point over the pocket)."""
+    """Head seat z of a hip-piece site: the lower end of the longest set tube (hardware set, T-nbjes7) from the nut seat that
+    keeps the button head (k) inside the skin (its outer face at or above zh, the skin's highest point over the pocket); the
+    head sinks the rest deeper into its pocket (4.5 -> 4: 0.5 mm)."""
     import screw_plan as SP
-    import shop_sleeves as SS
     hs, th, _ = q["MOUNT_HEAD"]
     k = SP.standards()["head_types"][hs][th]["k"]
-    ss = SS.shop_sleeve(th, s["z_nut"] - (zh + k))
+    ss = HS.tube(th, s["z_nut"] - (zh + k))
     return s["z_nut"] - ss["length"] * ss["pieces"]
 
 
@@ -1317,11 +1319,11 @@ def mount_hardware(q, heads):
     ro, ri = q["MOUNT_SLEEVE"][0] / 2, q["MOUNT_SLEEVE"][1] / 2
     out = []
     for s, zh in zip(mount_sites(q), heads):
-        ss = SS.shop_sleeve(th, s["z_nut"] - (zh + head["k"]))          # the longest shop sleeve that keeps the head inside the skin
+        ss = HS.tube(th, s["z_nut"] - (zh + head["k"]))                # the longest set tube that keeps the head inside the skin
         z_seat = s["z_nut"] - ss["length"] * ss["pieces"]               # head seat = the sleeve's lower end; head top k below it
         stack = s["z_nut"] - z_seat                                     # head seat -> nut seat (its near face)
         room = s["z_top"] - z_seat                                      # head seat -> top of the arm
-        fits = [L for L in head["lengths"] if L - pt - stack >= nut["m"] - 1e-9]
+        fits = [L for L in HS.load()["screws"]["lengths_mm"][th] if L - pt - stack >= nut["m"] - 1e-9]   # set lengths
         L = min(fits)
         eng = L - pt - stack
         plan = dict(thread=th, head_dia_mm=head["dk"], head_height_mm=head["k"], length_mm=float(L), point_mm=pt, countersunk=False,

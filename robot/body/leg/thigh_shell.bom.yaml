@@ -54,8 +54,8 @@ generators:
   manifest_out: artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
   notes: With KNEE_SEAM, cuts the lower leg's front and back covers from the leg master's shin part (leg_shell.py, the knee
     as the arm's elbow); trims the back cover along a plane through the knee axis (COVER_CUT_DEG, clear of the thigh
-    hardware over KNEE_RANGE). The back cover mounts with four PA2x8 and an M3x8 on a shop sleeve at the knee cap.
-    The front cover mounts with two M3x8 on shop sleeves. Peaks at about 6.6 GB.
+    hardware over KNEE_RANGE). The back cover mounts with four M2x8 into brass M2 x 3 heat-set inserts in the frame and an M3x8 on a set tube at the knee cap.
+    The front cover mounts with two M3x8 on set tubes. Peaks at about 6.6 GB.
   resources:
     limit_gb: 8
     timeout_s: 2400
@@ -72,31 +72,45 @@ parts:
   - part: R_shin_back_hard_cover
     how: pressed
   contains:
-  - line: sleeve:3.5x2.1x3.5
-    name: 304 steel compression sleeve 3.5 x 2.1 x 3.5 mm (outer x inner x length)
-    quantity: 4
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
+    quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 3.5
-    supplier: unknown
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
-  - line: sleeve:4.5x3.1x2.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
+    notes: 'lateral side mounts (hardware set, T-nbjes7: was the shop 3.5; the head 0.5 mm deeper, the M2x8''s thread 4.5 into the frame, 3.0 of it in the M2 x 3 insert)'
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2.5
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  notes: Four sleeves seat on the shin frame under the PA2x8 side mounts. The cap sleeve seats on the shin frame's
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 4
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+    notes: 'medial side mounts (hardware set, T-nbjes7: was the shop 3.5; the head seats 0.5 mm higher, still under the skin, its seat no longer set by the PA2''s engagement; the M2x8''s thread 3.5 into the frame, 3.0 of it in the insert)'
+  notes: Four sleeves seat on the shin frame under the M2x8 side mounts (into the frame's M2 x 3 inserts). The cap sleeve seats on the shin frame's
     outboard knee sleeve under the M3x8 head.
   generator: shin-cover
   section: Knee
@@ -110,31 +124,45 @@ parts:
   - part: L_shin_back_hard_cover
     how: pressed
   contains:
-  - line: sleeve:3.5x2.1x3.5
-    name: 304 steel compression sleeve 3.5 x 2.1 x 3.5 mm (outer x inner x length)
-    quantity: 4
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
+    quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 3.5
-    supplier: unknown
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
     part_number: unknown
-  - line: sleeve:4.5x3.1x2.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
+    notes: 'lateral side mounts (hardware set, T-nbjes7: was the shop 3.5; the head 0.5 mm deeper, the M2x8''s thread 4.5 into the frame, 3.0 of it in the M2 x 3 insert)'
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2.5
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  notes: Four sleeves seat on the shin frame under the PA2x8 side mounts. The cap sleeve seats on the shin frame's
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 4
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+    notes: 'medial side mounts (hardware set, T-nbjes7: was the shop 3.5; the head seats 0.5 mm higher, still under the skin, its seat no longer set by the PA2''s engagement; the M2x8''s thread 3.5 into the frame, 3.0 of it in the insert)'
+  notes: Four sleeves seat on the shin frame under the M2x8 side mounts (into the frame's M2 x 3 inserts). The cap sleeve seats on the shin frame's
     outboard knee sleeve under the M3x8 head.
   generator: shin-cover
   section: Knee
@@ -150,11 +178,8 @@ parts:
     kind: screw
     thread: M3
     family: M
-    length_mm: 8.0
     standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 8 ISO 7380-1
+    length_mm: 8
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
   notes: One per cap, through the cap and shin frame sleeves into ST3025.idler-z.2.
@@ -171,15 +196,15 @@ parts:
     how: pressed
   contains:
   - line: sleeve:4.5x3.1x3
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3 mm (outer x inner x length)
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 3.0
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
   notes: Under the two M3x8 heads of the shin front cover (thigh_shell.py shin-cover, shin_front_cover), pressed into the bosses
@@ -197,15 +222,15 @@ parts:
     how: pressed
   contains:
   - line: sleeve:4.5x3.1x3
-    name: 304 steel compression sleeve 4.5 x 3.1 x 3 mm (outer x inner x length)
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 3.0
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
   notes: Under the two M3x8 heads of the shin front cover (thigh_shell.py shin-cover, shin_front_cover), pressed into the bosses
@@ -223,17 +248,30 @@ parts:
     how: pressed
   contains:
   - line: sleeve:4.5x3.1x2
-    name: 304 steel compression sleeve 4.5 x 3.1 x 2 mm (outer x inner x length)
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2.0
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 4
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+    notes: 'under the back cover''s four side screws (thigh_shell.py cover_mounts; owner, T-nbjes7: the PA2 thread-forming screws become M2 screws into the M2 x 3 heat-set insert): melted into the frame''s side walls flush with the wall face (hole 3.2 x 3.3, tip bore 2.4 beyond), on the bench before the frame goes on; modelled as tubes of the 3.2 hole with the M2 minor diameter as bore'
   notes: 'Under the two M3x8 of the shin front cover (thigh_shell.py shin-cover, frame_front_lips; 2026-12-09): pressed into the shin
     frame''s front lip (FRONT_LIP 2.0) from the frame face, the cover sleeve''s end on one end, the captive M3 nut on the other (0.05 proud
     of the lip), so the clamp is steel from head to nut; a shop size (M-stwfam). Pressed in on the bench and fitted with the frame
@@ -251,17 +289,30 @@ parts:
     how: pressed
   contains:
   - line: sleeve:4.5x3.1x2
-    name: 304 steel compression sleeve 4.5 x 3.1 x 2 mm (outer x inner x length)
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2.0
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 4
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+    notes: 'under the back cover''s four side screws (thigh_shell.py cover_mounts; owner, T-nbjes7: the PA2 thread-forming screws become M2 screws into the M2 x 3 heat-set insert): melted into the frame''s side walls flush with the wall face (hole 3.2 x 3.3, tip bore 2.4 beyond), on the bench before the frame goes on; modelled as tubes of the 3.2 hole with the M2 minor diameter as bore'
   notes: 'Under the two M3x8 of the shin front cover (thigh_shell.py shin-cover, frame_front_lips; 2026-12-09): pressed into the shin
     frame''s front lip (FRONT_LIP 2.0) from the frame face, the cover sleeve''s end on one end, the captive M3 nut on the other (0.05 proud
     of the lip), so the clamp is steel from head to nut; a shop size (M-stwfam). Pressed in on the bench and fitted with the frame
@@ -651,11 +702,8 @@ parts:
     kind: screw
     thread: M3
     family: M
-    length_mm: 6.0
     standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 6 ISO 7380-1
+    length_mm: 6
   supplier: unknown
   part_number: M3 x 6 ISO 7380-1
   notes: 'Standard part: the designation is the part number (ISO 7380-1 button head on a shop sleeve, owner 2026-12-04). Supplier: no repo source (unknown).'
@@ -675,11 +723,8 @@ parts:
     kind: screw
     thread: M3
     family: M
-    length_mm: 10.0
     standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 10 ISO 7380-1
+    length_mm: 10
   supplier: unknown
   part_number: M3 x 10 ISO 7380-1
   notes: 'Standard part: the designation is the part number (ISO 7380-1 button head on a shop sleeve, owner 2026-12-04). Supplier: no repo source (unknown).'
@@ -688,23 +733,17 @@ parts:
 - match:
   - L_Thigh_carrier_shell_thigh_front_1_nut
   - L_Thigh_carrier_shell_thigh_front_2_nut
-  - L_Thigh_rear_carrier_shell_thigh_back_1_nut
-  - L_Thigh_rear_carrier_shell_thigh_back_2_nut
   - R_Thigh_carrier_shell_thigh_front_1_nut
   - R_Thigh_carrier_shell_thigh_front_2_nut
-  - R_Thigh_rear_carrier_shell_thigh_back_1_nut
-  - R_Thigh_rear_carrier_shell_thigh_back_2_nut
   kind: hardware
   line: hw:M3-hex-nut-ISO-4032
   name: M3 hex nut ISO 4032
   make_buy: buy
-  quantity: 8
+  quantity: 4
   spec:
     kind: nut
     thread: M3
     standard: ISO 4032
-    across_flats_mm: 5.5
-    label: M3 hex nut ISO 4032
   supplier: unknown
   part_number: M3 hex nut ISO 4032
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
@@ -720,15 +759,15 @@ parts:
   quantity: 1
   contains:
   - line: sleeve:4.5x3.1x4
-    name: 304 steel compression sleeve 4.5 x 3.1 x 4 mm (outer x inner x length)
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 4.0
+      length_mm: 4
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'front shell bosses; press the inboard sleeve from outside through the head pocket with a 4.5-5 mm flat heated tip (owner 2026-12-08): the 8 mm tip meets the 6.2 mm head pocket from outside and the shell wall from inside (50-66 mm3); a 4.5 or 6 mm tip reads 0 mm3 on all 8 thigh-shell sleeves, 93.1 % counter-face support (press-tip4.5 / press-tip6.0 runs)'
@@ -742,15 +781,15 @@ parts:
   quantity: 1
   contains:
   - line: sleeve:4.5x3.1x4
-    name: 304 steel compression sleeve 4.5 x 3.1 x 4 mm (outer x inner x length)
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 4.0
+      length_mm: 4
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'front shell bosses; press the inboard sleeve from outside through the head pocket with a 4.5-5 mm flat heated tip (owner 2026-12-08): the 8 mm tip meets the 6.2 mm head pocket from outside and the shell wall from inside (50-66 mm3); a 4.5 or 6 mm tip reads 0 mm3 on all 8 thigh-shell sleeves, 93.1 % counter-face support (press-tip4.5 / press-tip6.0 runs)'
@@ -763,19 +802,19 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.1x1.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 1.5
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'rear shell bosses; press the inboard sleeve from outside through the head pocket with a 4.5-5 mm flat heated tip (owner 2026-12-08): the 8 mm tip meets the 6.2 mm head pocket from outside and the shell wall from inside (50-66 mm3); a 4.5 or 6 mm tip reads 0 mm3 on all 8 thigh-shell sleeves, 93.1 % counter-face support (press-tip4.5 / press-tip6.0 runs)'
+    notes: 'hardware set (T-nbjes7): was the shop 1.5; the rear post tips 0.4 mm further in (RF_POST_TIP_Y), so the 2 mm tube fits under the head'
   generator: thigh-shell
   section: Hip
 - match: L_thigh_shell_back_steel_sleeves
@@ -785,19 +824,19 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.1x1.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 1.5
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'rear shell bosses; press the inboard sleeve from outside through the head pocket with a 4.5-5 mm flat heated tip (owner 2026-12-08): the 8 mm tip meets the 6.2 mm head pocket from outside and the shell wall from inside (50-66 mm3); a 4.5 or 6 mm tip reads 0 mm3 on all 8 thigh-shell sleeves, 93.1 % counter-face support (press-tip4.5 / press-tip6.0 runs)'
+    notes: 'hardware set (T-nbjes7): was the shop 1.5; the rear post tips 0.4 mm further in (RF_POST_TIP_Y), so the 2 mm tube fits under the head'
   generator: thigh-shell
   section: Hip
 assembly:
@@ -1180,9 +1219,9 @@ config:
     unit: deg
     doc: 'shin back cover Owner 2026-11-18 (knee to 110 deg with the back of the thigh covered): the lower leg''s back hard cover gives way instead; its top-back edge became one plane along the knee axis, z = c + q y (shin frame), set by everything fixed to the thigh that reaches behind the knee (this shell included) swept over 0..110 (c 147.0, q -2.9: z 61.8 at the cover''s back). Owner 2026-11-23 (knee range 0..95, shells nearly touching at 95, the leg one continuous shell): the plane now runs through the knee axis at COVER_CUT_DEG, just under the cover''s two old M3 holes (counterbores down to z 98.8 at its back face; at -49 deg 0.2-0.6 mm slivers of them stayed): z 94.8 at the back face, the side ears'' tips (117.8) shaved 1.0. Its top-back edge is radial, so the thigh shell''s knee edge, fitted to it turned to 95 deg, closes on it as one even seam. The thigh hardware (knee motor, Stage 4 bracket, its knee screws; THIGH_SIDE) swept over KNEE_RANGE stays clear of the source cover by more than CLEAR (none of it reaches the cover over 0..95); were it closer, the plane would be lowered to keep CLEAR along its normal. The shell is no longer part of the cut: it is fitted to the cover (knee_edge), not the cover to it.'
   MOUNT_YZ:
-    value: [[12.0, 74.5], [12.0, 81.0]]
+    value: [[11.5, 74.5], [11.5, 81.0]]
     unit: mm
-    doc: 'Owner 2026-11-18 ("move the mounting points elsewhere"): the cut takes the cover''s two M3 screws (z 102, into nuts in the frame''s back plate). New mounts: the cover''s side wings sit ~6 mm outboard of the shin frame''s side walls, which are solid 7 mm (medial) / 9 mm (lateral) at y 9.8..14.3, z 73..91, right behind the ankle motor. Per side two PA2x8 self-tapping screws along x, head recessed in a counterbore on the cover''s outer skin, through a boss that bridges the gap (0.2 mm short of the frame), biting into a pilot hole drilled in the frame wall. Clear of the ankle-motor screw hole at (y 10.9, z 84.7, lateral) and (y 10, z 89), and of the ankle coupler (x 24.8 .. 79.8, below z 71.5). (y, z) right leg, shin frame.'
+    doc: 'y 12.0 -> 11.5 (hardware set, T-nbjes7): the M2 x 3 insert''s 3.2 hole at y 12 left 0.89 mm of frame wall toward the frame''s inner face at y 14.5, at 11.5 it keeps 1.39 (two lines 1.24). Owner 2026-11-18 ("move the mounting points elsewhere"): the cut takes the cover''s two M3 screws (z 102, into nuts in the frame''s back plate). New mounts: the cover''s side wings sit ~6 mm outboard of the shin frame''s side walls, which are solid 7 mm (medial) / 9 mm (lateral) at y 9.8..14.3, z 73..91, right behind the ankle motor. Per side two PA2x8 self-tapping screws along x, head recessed in a counterbore on the cover''s outer skin, through a boss that bridges the gap (0.2 mm short of the frame), into a brass M2 x 3 heat-set insert in the frame wall (hardware set, T-nbjes7; were PA2x8 self-tapping screws biting into a pilot hole). Clear of the ankle-motor screw hole at (y 10.9, z 84.7, lateral) and (y 10, z 89), and of the ankle coupler (x 24.8 .. 79.8, below z 71.5). (y, z) right leg, shin frame.'
   BOSS_D:
     value: 6.5
     unit: mm
@@ -1190,31 +1229,27 @@ config:
   HOLE_D:
     value: 2.3
     unit: mm
-    doc: 'Clearance hole for the PA2 screw through each cover boss.'
+    doc: 'Clearance hole for the M2 side screw through each cover boss (was the PA2''s).'
   CB_D:
     value: 4.0
     unit: mm
-    doc: 'Counterbore for the PA2 head (dia 3.5) on the cover''s outer skin.'
+    doc: 'Counterbore for the M2 button head (dk 3.8; was the PA2''s 3.5) on the cover''s outer skin.'
   CB_DEPTH:
     value: 1.5
     unit: mm
-    doc: 'Depth of that counterbore (the PA2 head is 1.3 mm tall).'
-  PILOT_D:
-    value: 1.7
+    doc: 'Depth of that counterbore (the M2 button head is 1.3 mm tall).'
+  INSERT_HOLE_D:
+    value: 3.2
     unit: mm
-    doc: 'Pilot hole for the PA2 self-tapper in the shin frame wall.'
-  PILOT_DEPTH:
-    value: 5.0
+    doc: 'Hole of the brass M2 x 3 heat-set insert (hardware set) in the shin frame wall under each back-cover side screw (catalogue class CNC Kitchen / Ruthex M2 x 3: knurl 3.6, hole 3.2, as the head unit''s); owner (T-nbjes7): the PA2 thread-forming screws become M2 screws into the M2 x 3 insert. It replaces the 1.7 x 5.0 PA2 pilot.'
+  TIP_BORE_D:
+    value: 2.4
     unit: mm
-    doc: 'Depth of the pilot hole in the frame wall.'
+    doc: 'M2 clearance bore beyond the insert for the screw''s tip (as the head unit''s TIP_BORE), POST_TIP_MIN past the point.'
   BOSS_GAP:
     value: 0.0
     unit: mm
     doc: 'Gap from the boss end to the frame wall: 0, the boss seats on the wall (0.2 short left an open clamp gap under the head).'
-  PA2_ENG:
-    value: 4.25
-    unit: mm
-    doc: 'Thread engagement of the PA2 in the frame wall the head seat is set for (the screws check''s reference is 4.0; it reads about 0.18 less).'
   BOSS_BACK:
     value: 6.0
     unit: mm
@@ -1234,31 +1269,11 @@ config:
   SLV_D:
     value: 3.5
     unit: mm
-    doc: 'Outer diameter of the 304 sleeve under each PA2 head (owner 2026-11-18: every clamped printed hole carries one); a shop size (M-stwfam, robot/body/fastening/shop_sleeves.py; was 3.6, no shop sells it), its length the shop length that fits the span.'
+    doc: 'Outer diameter of the 304 sleeve under each side-screw head (owner 2026-11-18: every clamped printed hole carries one); the hardware set''s M2 tube (T-nbjes7), its length the set length that fits the span (3, the head 0.5 mm deeper than on the shop 3.5).'
   SLV_BORE_D:
     value: 2.1
     unit: mm
     doc: 'Bore of that sleeve (the shop 3.5 x 2.1 tube; was 2.2).'
-  PA2_L:
-    value: 8.0
-    unit: mm
-    doc: 'Length of the PA2x8 self-tapping screws of the cover mounts.'
-  PA2_HD:
-    value: 3.5
-    unit: mm
-    doc: 'PA2 head diameter.'
-  PA2_HH:
-    value: 1.3
-    unit: mm
-    doc: 'PA2 head height.'
-  PA2_D:
-    value: 2.0
-    unit: mm
-    doc: 'PA2 thread major diameter.'
-  PA2_PT:
-    value: 0.6
-    unit: mm
-    doc: 'PA2 point (tapered tip) length.'
   COVER_Z_LOW:
     value: 52.5
     unit: mm

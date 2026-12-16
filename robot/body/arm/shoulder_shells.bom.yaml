@@ -318,70 +318,57 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3x2.1x1.5
-    name: 304 steel compression sleeve 3 x 2.1 x 1.5 mm (outer x inner x length); yaw clamp
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3
+      outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 1.5
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
-    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
+    notes: 'shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); yaw clamp: pressed 1.98 into the plate from the bed, 1.02 standing out toward the yaw case strip, 0.02 off it (press to a 1.02 mm stop; was a 2 mm tube on a loose 3.8 x 2.4 x 1.0 spacer, shoulder_clevis.py YAW_TUBE)'
     part_number: unknown
-  - line: sleeve:3x2.1x6.5
-    name: 304 steel compression sleeve 3 x 2.1 x 6.5 mm (outer x inner x length); +y roll case
+  - line: sleeve:3.5x2.1x6
+    name: 304 steel sleeve 3.5 x 2.1 x 6 mm (M2)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3
+      outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 6.5
+      length_mm: 6
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
-    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); +y roll case, 0.8 inside the arm's inner face
     part_number: unknown
-  - line: sleeve:3x2.1x4
-    name: 304 steel compression sleeve 3 x 2.1 x 4.0 mm (outer x inner x length); -y roll case
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3
+      outer_dia_mm: 3.5
       inner_dia_mm: 2.1
       length_mm: 4
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
-    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); -y roll case
     part_number: unknown
-  - line: sleeve:4.5x3.1x2.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
-    quantity: 1
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+    quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2.5
+      length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
-    part_number: unknown
-  - line: sleeve:4.5x3.1x1.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 1.5
-    supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); upper-arm cover mounts (front and rear), pad face to the nut seat
     part_number: unknown
   section: Shoulder
 - match: L_shoulder_roll_to_yaw_combined
@@ -647,89 +634,75 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3x2.1x1.5
-    name: 304 steel compression sleeve 3 x 2.1 x 1.5 mm (outer x inner x length); yaw clamp
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3
+      outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 1.5
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
-    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
+    notes: 'shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); yaw clamp: pressed 1.98 into the plate from the bed, 1.02 standing out toward the yaw case strip, 0.02 off it (press to a 1.02 mm stop; was a 2 mm tube on a loose 3.8 x 2.4 x 1.0 spacer, shoulder_clevis.py YAW_TUBE)'
     part_number: unknown
-  - line: sleeve:3x2.1x6.5
-    name: 304 steel compression sleeve 3 x 2.1 x 6.5 mm (outer x inner x length); +y roll case
+  - line: sleeve:3.5x2.1x6
+    name: 304 steel sleeve 3.5 x 2.1 x 6 mm (M2)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3
+      outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 6.5
+      length_mm: 6
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
-    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); +y roll case, 0.8 inside the arm's inner face
     part_number: unknown
-  - line: sleeve:3x2.1x4
-    name: 304 steel compression sleeve 3 x 2.1 x 4.0 mm (outer x inner x length); -y roll case
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 3
+      outer_dia_mm: 3.5
       inner_dia_mm: 2.1
       length_mm: 4
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
-    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); -y roll case
     part_number: unknown
-  - line: sleeve:4.5x3.1x2.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 2.5 mm (outer x inner x length)
-    quantity: 1
+  - line: sleeve:4.5x3.1x2
+    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+    quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2.5
+      length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
-    part_number: unknown
-  - line: sleeve:4.5x3.1x1.5
-    name: 304 steel compression sleeve 4.5 x 3.1 x 1.5 mm (outer x inner x length)
-    quantity: 1
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 1.5
-    supplier: eBay.de (listing 358802411763)
-    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/checks/data/shop_sleeves.json)
+    notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); upper-arm cover mounts (front and rear), pad face to the nut seat
     part_number: unknown
   section: Shoulder
 - match:
   - L_upper_arm_shell_front_M3x8
   - R_upper_arm_shell_front_M3x8
+  - L_upper_arm_shell_rear_M3x8
+  - R_upper_arm_shell_rear_M3x8
   kind: hardware
   line: hw:M3-x-8-ISO-7380-1
   name: M3 x 8 ISO 7380-1
   make_buy: buy
-  quantity: 2
+  quantity: 4
   spec:
     kind: screw
     thread: M3
     family: M
-    length_mm: 8.0
     standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 8 ISO 7380-1
+    length_mm: 8
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
@@ -750,33 +723,8 @@ parts:
     kind: nut
     thread: M3
     standard: ISO 4032
-    across_flats_mm: 5.5
-    label: M3 hex nut ISO 4032
   supplier: unknown
   part_number: M3 hex nut ISO 4032
-  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
-    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
-    form. Supplier: no repo source (unknown).'
-  section: Shoulder
-- match:
-  - L_upper_arm_shell_rear_M3x6
-  - R_upper_arm_shell_rear_M3x6
-  kind: hardware
-  line: hw:M3-x-6-ISO-7380-1
-  name: M3 x 6 ISO 7380-1
-  make_buy: buy
-  quantity: 2
-  spec:
-    kind: screw
-    thread: M3
-    family: M
-    length_mm: 6.0
-    standard: ISO 7380-1
-    head_dia_mm: 5.7
-    head_height_mm: 1.65
-    label: M3 x 6 ISO 7380-1
-  supplier: unknown
-  part_number: M3 x 6 ISO 7380-1
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
@@ -794,7 +742,6 @@ assembly:
     with:
     - R_shoulder_u_yaw_case_screw_*
     - upper__R_yaw_central_rocker_M3x6
-    - upper__R_yaw_case_spacer*
     direction:
     - -0.164
     - 0.0
@@ -803,7 +750,7 @@ assembly:
     - right_arm:s011
     status: designer
     derived: 'T-rvhrzk 2026-11-28: the green U with the yaw servo already clamped to its plate (R_yaw_bench) goes up along the yaw axis onto
-      the roll case''s far end: the 4 yaw clamp heads sit in the plate under the roll case''s end face (0.3 mm), so they are driven on the bench.'
+      the roll case''s far end: the 4 yaw clamp heads sit in the plate under the roll case''s end face (the two under it 0.07 / 0.22 mm off it on the set''s tubes, T-nbjes7), so they are driven on the bench.'
   - id: left_arm:p007
     subassembly: left_arm
     part:
@@ -815,7 +762,6 @@ assembly:
     with:
     - L_shoulder_u_yaw_case_screw_*
     - upper__L_yaw_central_rocker_M3x6
-    - upper__L_yaw_case_spacer*
     direction:
     - 0.164
     - 0.0
@@ -824,7 +770,7 @@ assembly:
     - left_arm:s011
     status: designer
     derived: 'T-rvhrzk 2026-11-28: the green U with the yaw servo already clamped to its plate (L_yaw_bench) goes up along the yaw axis onto
-      the roll case''s far end: the 4 yaw clamp heads sit in the plate under the roll case''s end face (0.3 mm), so they are driven on the bench.'
+      the roll case''s far end: the 4 yaw clamp heads sit in the plate under the roll case''s end face (the two under it 0.07 / 0.22 mm off it on the set''s tubes, T-nbjes7), so they are driven on the bench.'
 defects:
 - id: step-dropped-by-morph
   kind: no_scripted_step

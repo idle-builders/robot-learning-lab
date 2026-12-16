@@ -9,7 +9,7 @@ Everything is a measurement in mm; nothing here accepts or rejects.
   plate_faces(manifest)   (front, rear) coordinate of the carrier plate along Y
   threaded_posts(manifest) camera / mic inserts (start, length) and their screw plans
   column_profile(manifest) camera columns: radius bands from the board's components round each post (T-5bqc3m K1)
-  compute_posts(manifest) compute posts: plain washer seat or printed column + counterbore, screw length (T-5bqc3m K2)
+  compute_posts(manifest) compute posts: plain hole (head on the plate) or printed column + washer counterbore, screw length (T-5bqc3m K2)
   root_plans(sites, ...)  neck-root M3 screws into the cradle tongue's heat-set inserts (T-9wjdqc)
   screw_plans(manifest)   per screw of the carrier: the plan dict screw_plan.screw_mesh draws
 """
@@ -36,6 +36,14 @@ if "neck_head_defined_holes" not in sys.modules:
 # concentric with the spacer to 0.03 mm (T-5bqc3m).
 POSTS = json.loads((HERE / "head_carrier_posts.json").read_text())["groups"]
 _CACHE: dict = {}
+sys.path.insert(0, str(HERE.parents[0] / "standard-hardware"))
+import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): every carrier screw is one of its ISO 7380-1 lengths
+
+
+def set_lengths(thread: str) -> list[float]:
+    """The hardware set's screw lengths of a thread (its one head, ISO 7380-1 button; hardware-set.json)."""
+    hs = HS.load()["screws"]
+    return sorted(float(L) for L in hs["lengths_mm"].get(thread, []))
 
 
 def bore(mesh) -> dict:
@@ -207,7 +215,7 @@ def threaded_posts(manifest: Path | None = None) -> dict:
         # in the press window; ROCK4D's board face is 3.5 mm behind the plate)
         start = float(rear - sl["length"])
         room = float(sl.get("tip_past_insert_mm", 0.0))
-        L_pick = next(L for L in sorted(std["lengths"]) if L - st["point_mm"] - (start - seat) >= ref - 1e-6
+        L_pick = next(L for L in set_lengths(spec["head"]["thread"]) if L - st["point_mm"] - (start - seat) >= ref - 1e-6
                       and L - (start - seat) <= sl["length"] + room + 1e-6)
         stack = float(start - seat)
         ax = np.zeros(3); ax[b["axis"]] = 1.0
@@ -238,12 +246,12 @@ def threaded_posts(manifest: Path | None = None) -> dict:
             # the insert's front end flush with the wing face the board rests on (melted in from that face before the board goes on):
             # the smallest standard length whose thread, up to its point, fills the whole insert; its tip runs on in the boss's bore
             # (T-ehaxks round 3: with a floor in front, the M2x6 filled 2.5 of the insert's 3.0 and a full fill thinned the floor to 0.87)
-            L_pick = next(L for L in sorted(std["lengths"]) if seat + L - st["point_mm"] - face >= float(sl["length"]) - 1e-6)
+            L_pick = next(L for L in set_lengths(spec["head"]["thread"]) if seat + L - st["point_mm"] - face >= float(sl["length"]) - 1e-6)
             start = float(face)
         else:
             # the insert's front end where the screw reaches engagement_target_mm: start = seat + L - point - target, for the smallest
             # standard length that leaves the floor (wing face to insert) at least floor_min_mm thick
-            L_pick, start = next((L, float(seat + L - st["point_mm"] - sl["engagement_target_mm"])) for L in sorted(std["lengths"])
+            L_pick, start = next((L, float(seat + L - st["point_mm"] - sl["engagement_target_mm"])) for L in set_lengths(spec["head"]["thread"])
                                  if seat + L - st["point_mm"] - sl["engagement_target_mm"] - face >= float(wing["floor_min_mm"]) - 1e-6)
         stack = float(start - seat)
         c[b["axis"]] = start
@@ -369,10 +377,12 @@ def column_profile(manifest: Path | None = None) -> list[dict]:
 
 
 def compute_posts(manifest: Path | None = None) -> list[dict]:
-    """The 4 compute posts (T-5bqc3m K2): ISO 4762 M2.5 + ISO 7092 washer on the front, plain clearance hole, into the supplier nut. Per post the
-    smallest standard length whose thread ends engagement_margin_mm past the nut's far face with the washer on the plate front ("plain"); where
-    none reaches, the supplier spacer becomes a printed column and the washer sits in a counterbore whose floor lets the longest standard length
-    reach ("column"). Rows: kind, washer floor (y of the washer's plate-side face), column top, the screw plan."""
+    """The 4 compute posts (T-5bqc3m K2): ISO 7380-1 M2.5 (hardware set, T-nbjes7: was ISO 4762) from the front, plain clearance hole, into
+    the supplier nut. Per post the smallest set length whose thread ends between engagement_margin_plain_mm and plain_max_past_mm past the
+    nut's far face with the head on the plate front, no washer ("plain"); where none does, the supplier spacer becomes a printed column and
+    an ISO 7092 washer sits in a counterbore whose floor lets the longest set length reach engagement_margin_mm past ("column"). Rows:
+    kind, washer floor (y of the washer's plate-side face; the head's seat on a plain post), column top, washer name (None: no washer),
+    the screw plan."""
     import screw_plan as SP
     key = ("compute", str(manifest))
     if key in _CACHE:
@@ -383,22 +393,24 @@ def compute_posts(manifest: Path | None = None) -> list[dict]:
     spec = POSTS["compute"]
     h = spec["head"]
     std = head_std(h)
+    lens = set_lengths(h["thread"])
     w, col = spec["washer"], spec["column"]
     pt, mgn = float(st["point_mm"]), float(spec["engagement_margin_mm"])
+    mgn_p, past_max = float(spec["engagement_margin_plain_mm"]), float(spec["plain_max_past_mm"])
     out = []
     for r in P["compute"]:
         b, t = r["spacer_bore"], r["terminal_bore"]
         ax = np.zeros(3); ax[b["axis"]] = 1.0
         near, far = float(t["extent"][0]), float(t["extent"][1])
-        floor = float(front)                                  # the washer's plate-side face
-        fits = [L for L in sorted(std["lengths"]) if floor - float(w["h"]) + L - pt >= far + mgn - 1e-6]
+        floor = float(front)                                  # plain: the head on the plate front
+        fits = [L for L in lens if far + mgn_p - 1e-3 <= floor + L - pt <= far + past_max + 1e-3]   # (1e-3: float32 mesh coordinates)
         if fits:
-            L, kind = float(fits[0]), "plain"
+            L, kind, wh = float(fits[0]), "plain", 0.0
         else:
-            L, kind = float(max(std["lengths"])), "column"
-            floor = far + mgn + pt + float(w["h"]) - L
+            L, kind, wh = float(max(lens)), "column", float(w["h"])
+            floor = far + mgn + pt + wh - L                   # the washer's plate-side face in the counterbore
         top = float(b["extent"][1]) - float(col["gap_mm"])    # the spacer's board end, less the gap (column posts)
-        seat = floor - float(w["h"])                          # head underside
+        seat = floor - wh                                     # head underside
         stack, depth = near - seat, far - near
         opening = np.array(t["centre"], float); opening[t["axis"]] = near
         pick = SP.choose_length(stack, depth, depth, [L], pt)
@@ -408,7 +420,8 @@ def compute_posts(manifest: Path | None = None) -> list[dict]:
                     stack_mm=stack, hole_depth_mm=depth, reference_engagement_mm=depth, point_mm=pt, hole_id=f"{r['terminal']}:thread",
                     owning_link="head", spacer=r["spacer"], head_gap_mm=0.0, **pick)
         out.append(dict(index=r["index"], kind=kind, centre=np.array(b["centre"], float), floor=floor, column_top=top, spacer=r["spacer"],
-                        washer=spec["washer"]["names"][r["index"]], plan=plan, floor_material_mm=round(top - floor, 3) if kind == "column" else None))
+                        washer=spec["washer"]["names"][r["index"]] if wh else None, plan=plan,
+                        floor_material_mm=round(top - floor, 3) if kind == "column" else None))
     _CACHE[key] = out
     return out
 
