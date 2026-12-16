@@ -13,11 +13,56 @@ import numpy as np
 
 from checks import bodylib as BL
 from checks import screwlib as SL
-from checks.core import beyond_declared, kit, range_report, tick
+from checks.core import FINE_STEP_MAX_MB, _mb, beyond_declared, kit, range_report, tick
 from checks.registry import RANGE_KEYS, Findings, range_findings_by_part, register, owner as part_owner
 
 TIP_MM = 3.0            # the tip zone: last 3 mm of the screw
 HEAD_IN_PLATE_MM3 = 1.0  # head volume inside a same-link part at standing above this = a screw model placed inside its own plate
+HEAD_SAMPLES = 6000      # points sampled in a screw head to confirm it against a big bought STEP's own solids (T-s26f99)
+HEAD_EXACT_S = 300.0
+
+
+def head_inside_step_mm3(ctx, head, n):
+    """Volume (mm3) of the screw head manifold inside part n's native STEP solids, by classifying a grid of points inside the
+    head (about HEAD_SAMPLES) against the STEP solids whose boxes meet it (BRepClass3d). For a part whose screening solid is the
+    coarse mesh of a bought STEP over FINE_STEP_MAX_MB: that mesh closes a board's screw holes (B0196 camera screws 1.54 mm3
+    each, 0 of 5618 samples inside its solids). Read and classified in one forked, bounded call; a string why not."""
+    from checks import brep as L
+    from checks.modules.fit import _shape
+    tm = kit.tm(head)
+    vol = float(abs(tm.volume))
+    if vol <= 0:
+        return "empty head"
+    lo, hi = tm.bounds
+    s = (vol / HEAD_SAMPLES) ** (1 / 3)
+    ax = [np.arange(lo[i] + s / 2, hi[i], s) for i in range(3)]
+    pts = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
+    pts = pts[tm.contains(pts)]
+    if not len(pts):
+        return "no sample inside the head"
+
+    def one():
+        from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+        from OCP.TopAbs import TopAbs_IN
+        from OCP.gp import gp_Pnt
+        sh = _shape(ctx, n, {})
+        if sh is None:
+            return "STEP unreadable"
+        sols = [x for x in sh.solids() if L.aabb_gap(L.aabb(x), np.array([lo, hi])) <= 0.0]
+        inside = 0
+        for p in pts:
+            for x in sols:
+                b = L.aabb(x)
+                if np.all(p >= b[0]) and np.all(p <= b[1]):
+                    c = BRepClass3d_SolidClassifier(x.wrapped, gp_Pnt(*map(float, p)), 1e-6)
+                    if c.State() == TopAbs_IN:
+                        inside += 1
+                        break
+        return dict(mm3=inside * s ** 3, samples=int(len(pts)), inside=inside, solids=len(sols))
+    try:
+        return L.bounded(one, HEAD_EXACT_S)
+    except (L.CallTimeout, RuntimeError) as e:
+        return f"not classified ({str(e)[:60]})"
 OVERLAP_MM3 = 1e-3
 
 
@@ -159,7 +204,16 @@ def run(ctx):
             ctx.solid(n)
             v = float((zones["head"] ^ ctx.mf[n]).volume())
             if v > 1e-3:
-                own.append(dict(part=n, head_overlap_mm3=round(v, 3), role=pn_.get("role")))
+                o = dict(part=n, head_overlap_mm3=round(v, 3), role=pn_.get("role"))
+                stp = pn_.get("native_step") or pn_.get("native_step_unmodified")
+                if v > HEAD_IN_PLATE_MM3 and stp and _mb(stp) > FINE_STEP_MAX_MB:     # coarse screening mesh of a bought STEP: confirm
+                    ex = head_inside_step_mm3(ctx, zones["head"], n)                   # on its own solids, which is the one counted
+                    if isinstance(ex, dict):
+                        o.update(head_overlap_screening_mm3=o["head_overlap_mm3"], head_overlap_mm3=round(ex["mm3"], 3),
+                                 confirmed_on_step=f"{ex['inside']} of {ex['samples']} head samples inside {ex['solids']} STEP solids")
+                    else:
+                        o["confirm_note"] = ex
+                own.append(o)
         hv = float(zones["head"].volume())
         own.sort(key=lambda r: -r["head_overlap_mm3"])
         per_screw[sn] = dict(link=lk, touches=touching[sn]["touched"] if sn in touching else [], head_height_mm=g["head_height_mm"],
@@ -223,7 +277,8 @@ def run(ctx):
                       "(measured, in beyond_declared_range, not in others / worst_cases); screw = scoped-link screws + screws touching "
                       f"a scoped part; others = non-fastener parts on other links within {search:g} mm, pairs on two different limbs left out (other_limb_pairs: WBC self-collision limits, as clearance and the sweeps); overlap = manifold boolean of the screw mesh with the "
                       f"screening solid, split head / shank / tip (last {TIP_MM:g} mm); distance capped at {search:g} mm; head inside own plate = head volume "
-                      f"overlap with a same-link part at standing above {HEAD_IN_PLATE_MM3:g} mm3")
+                      f"overlap with a same-link part at standing above {HEAD_IN_PLATE_MM3:g} mm3; against a bought STEP over {FINE_STEP_MAX_MB:g} MB (coarse screening mesh) "
+                      f"the head is confirmed on the STEP's own solids ({HEAD_SAMPLES} head samples, BRepClass3d; head_overlap_screening_mm3 keeps the mesh value)")
 
 
 def _zones_t(zones, Trel):
