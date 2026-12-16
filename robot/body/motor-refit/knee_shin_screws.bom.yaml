@@ -290,29 +290,19 @@ assembly:
     status: designer
     derived: the 2 lateral screws through the shin frame's outer cheek into the ankle-pitch case's +z face, driven from outside (+x) once
       the case has slid in between the cheeks (p027) and before the shin covers
-  - id: right_leg:ankle-case-medial-washers
-    subassembly: right_leg
-    part:
-    - R_shin_combined_washer_0
-    - R_shin_combined_washer_1
-    - R_shin_combined_washer_2
-    - R_shin_combined_washer_3
-    direction: [1.0, 0.0, 0.0]
-    after:
-    - right_leg:ankle-case-lateral-M2
-    status: designer
-    derived: two M2 washers into each medial washer recess (dia 4.6), onto the 6 mm tube's end, from the inside of the leg (+x into the cheek)
   - id: right_leg:ankle-case-medial-M2
     subassembly: right_leg
     screw:
     - R_ankle_case_medial_M2x10_0
     - R_ankle_case_medial_M2x10_1
+    with:
+    - R_shin_combined_washer_*
     direction: screw axis
     after:
-    - right_leg:ankle-case-medial-washers
+    - right_leg:ankle-case-lateral-M2
     status: designer
-    derived: the 2 medial screws through the washers and the inner cheek into the case's -z face, driven from the inside of the leg (-x)
-      before the shin back cover (p030)
+    derived: put two washers on each medial screw, then drive the screws from inside the leg (-x side) into the case's -z face before
+      the shin back cover (p030). Each pair of washers seats in its 4.6 mm recess on the 6 mm tube's end.
   - id: left_leg:ankle-case-lateral-M2
     subassembly: left_leg
     screw:
@@ -323,26 +313,16 @@ assembly:
     - left_leg:p027
     status: designer
     derived: mirror of right_leg:ankle-case-lateral-M2 (driven from -x, the outside of the left leg)
-  - id: left_leg:ankle-case-medial-washers
-    subassembly: left_leg
-    part:
-    - L_shin_combined_washer_0
-    - L_shin_combined_washer_1
-    - L_shin_combined_washer_2
-    - L_shin_combined_washer_3
-    direction: [-1.0, 0.0, 0.0]
-    after:
-    - left_leg:ankle-case-lateral-M2
-    status: designer
-    derived: mirror of right_leg:ankle-case-medial-washers
   - id: left_leg:ankle-case-medial-M2
     subassembly: left_leg
     screw:
     - L_ankle_case_medial_M2x10_0
     - L_ankle_case_medial_M2x10_1
+    with:
+    - L_shin_combined_washer_*
     direction: screw axis
     after:
-    - left_leg:ankle-case-medial-washers
+    - left_leg:ankle-case-lateral-M2
     status: designer
     derived: mirror of right_leg:ankle-case-medial-M2
 compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
@@ -372,8 +352,6 @@ config:
   CAP_HOLE:
     value: ST3025.idler-z.2
     doc: the knee cap's screw hole (thigh_shell.py CAP_HOLE); its stack stays as the cap set it (owner-approved cap)
-  HEAD:
-    value: ISO 7380-1
   TIP_R:
     value: 4.05
     doc: '= 8.0 / 2 + 0.05. heated press tip (checks/press_lib.py TIP_D) + clearance: pocket radius around each head'

@@ -199,8 +199,8 @@ SITES = ("toe_lateral", "heel_lateral", "mid_medial")
 # Hardware set (T-g66znp; owner T-nbjes7: PA2 thread-forming screws become M2 screws into the M2 x 3 heat-set insert): the screw
 # is the set's M2 button head into a brass M2 x 3 insert flush with the boss face (foot_screws.py: hole INSERT_HOLE_D, tip bore
 # beyond it to the old pilot's 6.0 mm), the sleeve the set's M2 tube 3.5 / 2.1 at the longest set length not over the 2.5 span
-# below (hardware_set.tube: 2), so the head seat drops 0.5 mm toward the boss and its well deepens by that much (heel: head top
-# 0.48 mm under the skin on the axis, was 0.02 over it; toe 2.8 under, was 2.3); the screw the shortest set M2 length whose
+# below (hardware_set.tube: 2), so the head seat drops 0.5 mm toward the boss and its well deepens by that much. The head top
+# is below the skin by at least 0.41 mm at the heel and 2.94 mm at the toe, measured over the head rim. The screw is the shortest set M2 length whose
 # thread fills the insert (M2x6: 3.0 of 3.0 in the insert, the end 2.0 mm off the tip bore's bottom). The PA2 text below is the
 # design before the set.
 # Boot retention (owner 2026-12-11, "Fix both, then merge"): one PA2x8 per boot part into the foot plate's two boot bosses,
@@ -231,15 +231,19 @@ def _set_retention(span=2.5):
     hs = HS.load()
     t = HS.tube("M2", span)
     assert t["pieces"] == 1, t
-    ins = hs["inserts"]["sizes"]["M2"]
+    sleeve_bom = HS.bom_line(t["line"])
+    sleeve_spec = sleeve_bom["spec"]
+    insert_bom = HS.bom_line("insert:M2x3-brass-heat-set")
+    ins = insert_bom["spec"]
     st = SP.standards()
     h, pt = st["head_types"][hs["screws"]["head"]]["M2"], st["point_mm"]
     L = float(min(l for l in hs["screws"]["lengths_mm"]["M2"] if l - pt - t["length"] >= ins["length_mm"] - 1e-6))
-    screw = dict(label=f"M2 x {L:g} {hs['screws']['head']}", name=f"M2x{L:g}", line=f"hw:M2-x-{L:g}-{hs['screws']['head'].replace(' ', '-')}",
+    screw_bom = HS.bom_line(f"hw:M2-x-{L:g}-{hs['screws']['head'].replace(' ', '-')}")
+    screw = dict(label=screw_bom["name"], name=f"M2x{L:g}", bom=screw_bom,
                  length=L, head_d=h["dk"], head_h=h["k"], shank_d=2.0, point=pt, thread_point=pt)
-    sleeve = dict(od=t["od"], id=t["id"], length=float(t["length"]), line=t["line"])
+    sleeve = dict(od=sleeve_spec["outer_dia_mm"], id=sleeve_spec["inner_dia_mm"], length=float(sleeve_spec["length_mm"]), bom=sleeve_bom)
     insert = dict(length=ins["length_mm"], knurl_d=ins["outer_dia_mm"], hole_d=bom_config.section("foot-screws")["INSERT_HOLE_D"],
-                  bore_d=1.567, line=f"insert:M2x{ins['length_mm']:g}-brass-heat-set")   # bore: ISO 724 M2 minor dia (the modelled thread)
+                  bore_d=1.567, bom=insert_bom)   # bore: ISO 724 M2 minor dia (the modelled thread)
     return screw, sleeve, insert
 
 
@@ -1183,9 +1187,10 @@ def retention_report(outer=None):
                          head_top_under_skin_over_well_rim_min_mm=min(below(skin(wd / 2, a)) for a in ang),
                          well_dia_mm=wd, pressed_from="outside (the head seat end)" if half in R["press"]["halves"] else "inside (the boss face end)",
                          well_depth_on_axis_mm=round(float(d * (q["seat"] - sk0)), 3),
-                         screw=R["screw"]["label"], screw_in_boss_mm=round(into, 3), engagement_mm=round(into - R["screw"]["thread_point"], 3),
+                         screw=R["screw"]["label"], screw_in_boss_mm=round(into, 3),
+                         hardware_bom=[R[key]["bom"] for key in ("screw", "sleeve", "insert")],
                          insert=dict(length_mm=R["insert"]["length"], hole_dia_mm=R["insert"]["hole_d"], from_boss_face=True),
-                         thread_in_insert_mm=round(min(into - R["screw"]["thread_point"], R["insert"]["length"]), 3),
+                         engagement_mm=round(max(0.0, min(into - R["screw"]["thread_point"], R["insert"]["length"])), 3),
                          reference_engagement_mm=R["insert"]["length"],
                          tip_to_tip_bore_bottom_mm=round(s["pilot_depth_mm"] - into, 3),
                          pad_radius_mm=r, pad_floor_z=round(fl, 3), pad_floor_over_plate_mm=R["pad_clear"],
@@ -2234,7 +2239,7 @@ def build():
                                            f"{R['screw']['head_h']:g}, shank dia {R['screw']['shank_d']:g}, {R['screw']['point']:g} mm point)"))
                 else:
                     extra = dict(bom_group=nm, role="compression_limit_sleeves", color=[215, 222, 230, 255],
-                                 material=(f"304 stainless set tube dia {R['sleeve']['od']:g} / {R['sleeve']['id']:g} x {R['sleeve']['length']:g}, "
+                                 material=(f"{R['sleeve']['bom']['name']}, "
                                            f"pressed into the pad of {part} from its end face; its far end seats on the foot plate's boot boss, "
                                            "the M2 head bears on its near end"))
                 rows.append(dict(name=nm, physical_part_id=nm, owning_link=f"{side}_foot", mesh=str(f.relative_to(ROOT)),

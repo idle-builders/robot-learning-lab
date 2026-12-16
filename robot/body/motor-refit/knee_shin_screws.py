@@ -96,11 +96,13 @@ PART, SLEEVES, WHEEL = CFG["PART"], CFG["SLEEVES"], CFG["WHEEL"]
 STANDARD = CFG["STANDARD"]
 GROUPS = CFG["GROUPS"]
 CAP_HOLE = CFG["CAP_HOLE"]
-HEAD = CFG["HEAD"]
-TUBES = HS.load()["tubes"]                       # the set's sleeve tubes: M2 3.5 / 2.1 and M3 4.5 / 3.1 at 2 / 3 / 4 / 6 / 8 mm
+HARDWARE = HS.load()
+HEAD = HARDWARE["screws"]["head"]
+TUBES = HARDWARE["tubes"]
 SLEEVE_OD, SLEEVE_ID = TUBES["sizes"]["M3"]["outer_dia_mm"], TUBES["sizes"]["M3"]["inner_dia_mm"]
-SET_SCREWS = HS.load()["screws"]["lengths_mm"]  # the set's button-head lengths per thread
-WASHER = HS.load()["washers"]["sizes"]["M2"]    # ISO 7092 M2: 2.2 / 4.5 x 0.3
+SET_SCREWS = HARDWARE["screws"]["lengths_mm"]
+WASHER_LINE = HS.bom_line("hw:M2-washer-ISO-7092")
+WASHER = WASHER_LINE["spec"]
 TIP_R = CFG["TIP_R"]
 FILLET_R = CFG["FILLET_R"]
 POCKET_TOP = CFG["POCKET_TOP"]
@@ -131,8 +133,10 @@ STALE_HOLES = CFG["STALE_HOLES"]
 def set_tube(thread, span):
     """The set tube for a span (hardware_set.tube) as the dict the shop sleeves gave (screw, od, id, length, pieces, recess, span)."""
     t = HS.tube(thread, span)
-    return dict(screw=thread, od=t["od"], id=t["id"], length=float(t["length"]), pieces=t["pieces"], recess=t["recess"], span=t["span"],
-                line=t["line"])
+    bom = HS.bom_line(t["line"])
+    spec = bom["spec"]
+    return dict(screw=thread, od=spec["outer_dia_mm"], id=spec["inner_dia_mm"], length=float(spec["length_mm"]),
+                pieces=t["pieces"], recess=t["recess"], span=t["span"], line=t["line"], bom=bom)
 
 
 def ankle_stack(L, depth, most):
@@ -322,7 +326,8 @@ def ankle_case(iface, shin, spec):
         clamped_stack = ss["span"]
         x_tube = x_in + s * ss["length"]                 # the tube's end: the pocket floor, the washers on it
         x_seat = x_in + s * clamped_stack
-        assert (x_out - x_seat) * s >= 0 and L0 - clamped_stack < depth, (face, L0, ss, depth)
+        seat_depth = (x_out - x_seat) * s
+        assert seat_depth >= 0 and L0 - clamped_stack < depth, (face, L0, ss, depth)
         stack = (x_seat - x_open) * s
         pick = SP.choose_length(clamped_stack, depth, ref, [L0], pt)
         print(f"ankle case {face}: M2x{pick['length_mm']:g} (window M2x{L0:g}), set tube {ss['length']:g} + {ss['washers']} M2 washer(s) "
@@ -343,7 +348,7 @@ def ankle_case(iface, shin, spec):
                 # (walls check). The tube is pressed with the 3.8 mm tip (press_tools.json) through the recess.
                 slot = False
                 pockets.append(C.cylinder((x_tube, y, z), (x_seat + s * 1.0, y, z), WASHER["outer_dia_mm"] / 2 + WASHER_RECESS_CLEAR))
-                if (x_out - x_seat) * s <= -POCKET_MIN_DEPTH:
+                if seat_depth >= POCKET_MIN_DEPTH:
                     pockets.append(pocket_along_x(x_seat, s, y, z, x_out + s * POCKET_TOP, TIP_R, FILLET_R))
             else:
                 pockets.append(pocket_along_x(x_tube, s, y, z, x_out + s * POCKET_TOP, TIP_R, FILLET_R,
@@ -365,7 +370,7 @@ def ankle_case(iface, shin, spec):
                              engagement_mm=sp["engagement_mm"], tip_margin_mm=sp["tip_margin_mm"], outline_from_hole_mm=round(edge, 2),
                              pocket_runs_on_as_slot=bool(slot), slot_direction_yz=[round(float(v), 3) for v in u] if slot else None,
                              washer_recess_dia_mm=round(WASHER["outer_dia_mm"] + 2 * WASHER_RECESS_CLEAR, 3) if ss["washers"] else None,
-                             seat_inside_face_mm=round(float((x_seat - x_out) * -s), 3)))
+                             seat_inside_face_mm=round(float(seat_depth), 3)))
         plan[face] = dict(length_mm=pick["length_mm"], window_length_mm=L0, sleeve=ss, tube_end_x=round(x_tube, 3), stack_mm=round(stack, 3),
                           head_seat_x=round(x_seat, 3),
                           case_face_x=round(x_open, 3), cheek_in_x=round(x_in, 3), cheek_out_x=round(x_out, 3), cheek_gap_mm=round(gap, 3),
@@ -651,10 +656,10 @@ def screw_rows(screws, iface_L):
                 assert d < 0.3, f"no L_{sp['part_base']} hole within 0.3 mm of the mirrored {sp['label']} ({d:.3f})"
                 hole_id = f"L_{sp['part_base']}:{lb}"
             nm = screw_name(side, sp)
-            lbl = f"{sp['thread']}x{sp['length_mm']:g}"
+            screw = HS.bom_line(f"hw:{sp['thread']}-x-{sp['length_mm']:g}-{HEAD.replace(' ', '-')}")
             rows[nm] = dict(name=nm, physical_part_id=nm, bom_group=nm, owning_link=f"{side}shin", role="fastener_proxy",
                             **save_screw(nm, ms), volume_mm3=round(float(ms.volume), 3), mass_kg=round(float(ms.volume) * rho * 1e-3, 7),
-                            material=f"{HEAD} {lbl} (hex socket button head on the shop sleeve) through the shin frame into "
+                            material=f"{screw['name']} (hex socket button head) through the shin frame into "
                                      f"{sp['into'].replace(sp['label'], hole_id.split(':')[1])}; head dk {sp['head_dia_mm']} x k "
                                      f"{sp['head_height_mm']}, shank dia {sp['thread'].lstrip('M')}, {sp['point_mm']} mm point (envelope)",
                             color=[195, 204, 214, 255], display_group="mechanism", display_groups=["mechanism"],
@@ -716,7 +721,7 @@ def add_parts(man):
             for nm in sorted(k for k in recs if k.startswith(p["name"][:2] + WASHER_PART + "_")):
                 w = dict(p); w.update(recs[nm])
                 w.update(name=nm, physical_part_id=nm, bom_group=p["name"][:2] + WASHER_PART, role="standard_nominal", hardware_kind="washer",
-                         material=f"ISO 7092 M2 washer 2.2 / 4.5 x 0.3 ({BOM_CONFIG.material(nm, 'knee-shin-screws', fallback='HARDWARE_MATERIAL')})",
+                         material=f"{WASHER_LINE['name']} ({BOM_CONFIG.material(nm, 'knee-shin-screws', fallback='HARDWARE_MATERIAL')})",
                          manufacturing="ISO 7092 M2 washer (bought), two on each medial ankle-case sleeve tube's end under the screw head")
                 parts.append(w)
     man["parts"] = parts + list(screws.values())

@@ -11,7 +11,8 @@ takes every hole position from the standard-part definition of the registered ca
             stack; it was an ISO 7045 pan head). Modelled tap depth: 1.4 mm (+y) / 2.8 mm (-y); the
             true depth is unknown (T-2yg465). The 4.0 mm reference (2 x 2.0) cannot be reached by a blind hole this deep, so
             the screw is the longest standard length whose clamped stack does not exceed the plate's present floor
-            (L - point - depth <= floor): the tip stops at the modelled hole bottom, engagement = modelled depth.
+            (L - point - depth <= floor). This limits full-diameter thread engagement. With the set stacks, the point projects
+            about 0.4 mm beyond the modelled bore depth. Confirm depth to the physical stop before tightening the case screws.
   sleeves   the set's M2 tube 3.5 / 2.1 from the case face (0.2 mm off the hole opening, 0.00 contact) toward the head seat,
             with up to two ISO 7092 M2 washers on its end where the stack needs them (hardware set, below).
             Not pressed: pushed in by hand into a bore SLIP_CLEAR per side over the sleeve, then held by the screw (owner
@@ -90,23 +91,26 @@ SLIP_CLEAR = CFG["SLIP_CLEAR"]
 WASHER_PART, INSERT_PART = CFG["WASHER_PART"], CFG["INSERT_PART"]
 M2_MINOR_D = 1.567            # ISO 724 M2 minor diameter: the insert's modelled bore (as thigh_shell.py's)
 INSERT_HOLE_D, INSERT_HOLE_EXTRA, TIP_BORE_D = CFG["INSERT_HOLE_D"], CFG["INSERT_HOLE_EXTRA"], CFG["TIP_BORE_D"]
-TUBE = HS.load()["tubes"]                                  # the set's sleeve tubes: M2 3.5 / 2.1 at 2 / 3 / 4 / 6 / 8 mm
-WASHER = HS.load()["washers"]["sizes"]["M2"]               # ISO 7092 M2: 2.2 / 4.5 x 0.3
-INSERT_LEN = HS.load()["inserts"]["sizes"]["M2"]["length_mm"]   # brass M2 x 3 heat-set insert
+HARDWARE = HS.load()
+TUBE = HARDWARE["tubes"]
+WASHER_LINE = HS.bom_line("hw:M2-washer-ISO-7092")
+WASHER = WASHER_LINE["spec"]
+INSERT_LINE = HS.bom_line("insert:M2x3-brass-heat-set")
+INSERT_LEN = INSERT_LINE["spec"]["length_mm"]
 MAX_WASHERS = 2
 
 
 def set_stack(span, most):
     """The hardware-set clamp stack for a sleeve span (mm, case face to head seat) of the old shop sleeve: one set M2 tube and
     0..MAX_WASHERS ISO 7092 M2 washers on its end, the shortest such stack not shorter than `span` (the screw's thread then ends
-    no deeper than before) and not longer than `most` (the plate's floor); fewer washers first. -> dict(tube, washers, span, line)."""
+    no deeper than before) and not longer than `most` (the plate's floor); fewer washers first."""
     t = WASHER["thickness_mm"]
     c = sorted((round(L + k * t - span, 6), k, float(L)) for L in TUBE["lengths_mm"] for k in range(MAX_WASHERS + 1)
                if span - 1e-6 <= L + k * t <= most + 1e-6)
     assert c, f"no set M2 stack between {span:.3f} and {most:.3f} mm"
     _, k, L = c[0]
-    d = TUBE["sizes"]["M2"]
-    return dict(tube=L, washers=k, span=round(L + k * t, 3), line=f"sleeve:{d['outer_dia_mm']:g}x{d['inner_dia_mm']:g}x{L:g}")
+    tube = HS.tube("M2", L)
+    return dict(tube=L, washers=k, span=round(L + k * t, 3), bom=HS.bom_line(tube["line"]))
 
 
 def washer_ring(y0, y1, x, z):
@@ -201,7 +205,8 @@ def build_right():
     assert len(old) == 4, len(old)
     ob = [bbox(s) for s in old]                                      # the source's sleeves locate the holes
     od, idia = TUBE["sizes"]["M2"]["outer_dia_mm"], TUBE["sizes"]["M2"]["inner_dia_mm"]   # the set's M2 tube 3.5 / 2.1
-    lens = HS.load()["screws"]["lengths_mm"]["M2"]                    # the set's M2 button heads 6 / 8 / 10 / 12
+    screw_set = HARDWARE["screws"]
+    lens = screw_set["lengths_mm"]["M2"]
     sleeves, washers, pockets, ears, ear_at, rims, bores, plan, seats = [], [], [], [], [], [], [], [], {}
     rb = od / 2 + SLIP_CLEAR                                           # printed bore radius: the tube's, plus the slip clearance
     # the rim's outside stays where it was over the source's 3.8 shop sleeve (r 1.9 + SLIP_CLEAR + RIM_W = 2.65), so the plate's
@@ -217,6 +222,7 @@ def build_right():
             L = max(l for l in lens if l - pt - depth <= floor + 1e-6)   # thread end at the modelled hole bottom, stack not thicker than now
             off = a * (y_face - y0)                                     # the case face off the hole opening (0.2)
             ss = set_stack(L - pt - depth - off, floor - off)             # the set stack over the old shop sleeve's span (module doc)
+            screw = HS.bom_line(f"hw:M2-x-{L:g}-{screw_set['head'].replace(' ', '-')}")
             stack = off + ss["span"]
             y_tube, y1 = y_face + a * ss["tube"], y0 + a * stack         # the tube's end, the head seat (on the washers if any)
             sleeves.append(C.cut(C.cylinder((x, y_face, z), (x, y_tube, z), od / 2), C.cylinder((x, y_face - a * 0.5, z), (x, y_tube + a * 0.5, z), idia / 2)))
@@ -232,7 +238,9 @@ def build_right():
             rims.append(C.cylinder((x, y_face, z), (x, y_tube, z), r_rim))
             bores.append(C.cylinder((x, y_face - a * 0.5, z), (x, y_tube + a * 0.5, z), rb))   # the source's bore opened to the slip fit
             plan.append(dict(hole=h["hole_id"], group=gname, length_mm=L, stack_mm=round(stack, 3), tube_mm=ss["tube"], washers=ss["washers"],
-                             sleeve_line=ss["line"], sleeve_span_mm=ss["span"], sleeve_span_before_mm=round(L - pt - depth - off, 3),
+                             sleeve_line=ss["bom"]["line"], sleeve_span_mm=ss["span"], sleeve_span_before_mm=round(L - pt - depth - off, 3),
+                             screw_bom=screw, sleeve_bom=ss["bom"],
+                             tip_to_modelled_bottom_mm=round(depth - (L - stack), 3),
                              floor_before_mm=round(floor, 3), depth_mm=depth, engagement_mm=round(L - pt - stack, 3),
                              thread_end_to_hole_bottom_mm=round(depth - (L - pt - stack), 3), head_seat_y=round(y1, 3), tube_end_y=round(y_tube, 3)))
             print(plan[-1], flush=True)
@@ -296,13 +304,13 @@ def swap_parts(parts):
                 for nm in sorted(k for k in recs if k.startswith(p["name"][:2] + WASHER_PART + "_")):
                     w = dict(q); w.update(recs[nm])
                     w.update(name=nm, physical_part_id=nm, bom_group=p["name"][:2] + WASHER_PART, role="standard_nominal", hardware_kind="washer",
-                             material=f"ISO 7092 M2 washer 2.2 / 4.5 x 0.3 ({BOM_CONFIG.material(nm, 'foot-screws', fallback='HARDWARE_MATERIAL')})",
+                             material=f"{WASHER_LINE['name']} ({BOM_CONFIG.material(nm, 'foot-screws', fallback='HARDWARE_MATERIAL')})",
                              manufacturing="ISO 7092 M2 washer (bought), two on each -y case sleeve tube's end under the case screw head")
                     res.append(w)
                 for nm in sorted(k for k in recs if k.startswith(p["name"][:2] + INSERT_PART + "_")):
                     w = dict(q); w.update(recs[nm])
                     w.update(name=nm, physical_part_id=nm, bom_group=nm, role="compression_limit_sleeves", color=[200, 160, 64, 255],
-                             material=f"brass M2 x {INSERT_LEN:g} heat-set insert ({BOM_CONFIG.material(nm, 'foot-screws', fallback='HARDWARE_MATERIAL')})",
+                             material=f"{INSERT_LINE['name']} ({BOM_CONFIG.material(nm, 'foot-screws', fallback='HARDWARE_MATERIAL')})",
                              manufacturing=f"brass M2 x {INSERT_LEN:g} heat-set insert (bought), melted into the boot boss's dia {INSERT_HOLE_D:g} hole flush "
                                            "with its face; modelled as a tube of the hole with the M2 minor diameter as bore")
                     res.append(w)
