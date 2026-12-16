@@ -471,10 +471,11 @@ gear stage. One motor needs a 1:1 bevel pair, not a differential. Paper screen o
   and the shaft bearings on one side, the pinion on the other), depth about 49 against 59; the upper arm round the drum
   about 58-60 mm.
 
-### Designed: the turned elbow, a round housing with the forearm turning in its middle (2026-12-14, T-x4drek)
+### Selected: the turned elbow, a round housing with the forearm turning in its middle (2026-12-14, T-x4drek)
 
-Study `ape0-rs05-elbow-bevel` (`robot/body/rs05/rs05_body.py` with `APE0_ELBOW_BEVEL=1`, parameters in `kit/rig.py`
-`BEVEL` and `GEARBOX`). The turn is there to slim the elbow (owner 2026-12-14). The first closed gearbox (box, lid and a
+The RS05 body's elbow (`robot/body/rs05/rs05_body.py`, study `ape0-rs05-body`; parameters in `kit/rig.py` `BEVEL` and
+`GEARBOX`), locked in for the RS05 branch by the owner on 2026-12-16; the earlier elbow (the drum on the elbow axis, D4
+and I1) is in Git history. The turn is there to slim the elbow (owner 2026-12-14). The first closed gearbox (box, lid and a
 U round it, 2026-12-13) made it 74.9 mm wide. A compact box with the forearm as one lateral plate matched main's width but
 was rejected the same day ("Why is this rectangular", "Why so far outside", "a round housing that moves a rotating piece
 in the middle"):
@@ -499,7 +500,7 @@ in the middle"):
   | Widest within 23 mm | 54.9 x 48.7 | 53.4 x 50.6 |
   | Upper arm through the drum | 52.8 x 52.6 | 54.3 x 54.8 |
 
-  The arm is 86 g heavier than the RS05 body's; inertia about the shoulder is unchanged.
+  The arm is 86 g heavier than with the earlier RS05 elbow; inertia about the shoulder is unchanged.
 - Open: lathe work on both gears and backlash, the assembly order, body checks on the elbow parts. The hood keeps the
   elbow deeper than main's above the axis (44.9 against 36.4 mm at 12 mm).
 

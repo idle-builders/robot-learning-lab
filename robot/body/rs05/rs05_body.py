@@ -14,8 +14,9 @@ with its sleeves and screws:
   ankle    (R_ankle_pitch) E1 medial Y plate                        ankle output (medial) -> foot-roll C047 horn + idler
   shoulder (torso)        F5 grip printed as part of the chassis    shoulder-pitch drum back face (medial, clocked 8 deg)
   shoulder (R_shoulder_pitch_link) G1 Y plate                       shoulder-pitch output -> shoulder-roll STS3250
-  upper arm (R_upper_arm) D4 twin blades                            shoulder-yaw STS3250 horn -> elbow drum back face (lateral)
-  forearm  (R_forearm)    I1 channel into the kept wrist column     elbow output (medial) -> forearm column
+  upper arm (R_upper_arm) J1 top plate                              shoulder-yaw STS3250 horn -> turned elbow drum's back face
+  elbow    (R_upper_arm) L4 round gearbox housing                   turned drum's front ring; 688 and 6704 in its ends
+  forearm  (R_forearm)    K3 rotor in the housing's middle          bevel gear (3 x M3 through the spigot) -> forearm column
 
 Layout changes against the selected body: hip pitch axis +7 mm (z 226), hip roll axis -5 mm (z 185), shoulder pitch and
 the whole arm +12 mm (z 364), the ankle drum turned round (output medial, back face on the shin's lateral channel), the
@@ -35,12 +36,13 @@ where a neighbour on another link turns through them over the declared ranges.
     MUJOCO_GL=cgl .venv/bin/python -B robot/body/rs05/rs05_body.py build [--out DIR]
     MUJOCO_GL=cgl .venv/bin/python -B robot/body/rs05/rs05_body.py views [--out DIR]
 
-APE0_ELBOW_BEVEL=1 builds the turned-elbow study (T-x4drek, owner 2026-12-11) into artifacts/robot/body/rs05-bevel: the
-elbow RS05 turned 90 deg with its axis down the upper arm (kit/rig.py elbow_turned), driving the elbow through a 1:1
-bevel pair with its hubs turned off (rig.BEVEL) in a round housing under the motor (rig.GEARBOX: L4 on the upper arm),
-J1 (the motor's top only) on the upper arm and K3 (the forearm's rotor, turning in the housing's middle) on the forearm in
-place of D4 and I1, the elbow covers fitted to the new parts (fit_field: in on the elbow's sides, out where a part needs room; owner
-2026-12-14, as slim as main's elbow), and the elbow and everything below it 4 mm lower (rig.ELBOW_DROP).
+The elbow is the turned elbow (T-x4drek, owner 2026-12-11; locked in for this branch 2026-12-16): the elbow RS05 turned
+90 deg with its axis down the upper arm (kit/rig.py elbow_turned), driving the elbow through a 1:1 bevel pair with its
+hubs turned off (rig.BEVEL) in a round housing under the motor (rig.GEARBOX: L4 on the upper arm), J1 (the motor's top
+only) on the upper arm and K3 (the forearm's rotor, turning in the housing's middle) on the forearm, the elbow covers
+fitted to the new parts (fit_field: in on the elbow's sides, out where a part needs room; owner 2026-12-14, as slim as
+main's elbow), and the elbow and everything below it 4 mm lower (rig.ELBOW_DROP). The earlier elbow (the drum on the
+elbow axis, D4 and I1) is in Git history (commit 2a4c4c7 and before).
 
 Measurements only; nothing accepts or rejects.
 """
@@ -74,10 +76,8 @@ import sdf as S  # noqa: E402
 from design_kit import shell as KS  # noqa: E402
 
 SOURCE = CB.SOURCE                    # the selected body (read only)
-ELBOW_BEVEL = os.environ.get("APE0_ELBOW_BEVEL", "0") == "1"
-OUT = ROOT / ("artifacts/robot/body/rs05-bevel" if ELBOW_BEVEL else "artifacts/robot/body/rs05")
-STUDY_ID = "ape0-rs05-elbow-bevel" if ELBOW_BEVEL else "ape0-rs05-body"
-RS05_BODY = ROOT / "artifacts/robot/body/rs05/assembly-parts-rs05.json"     # the bevel study's comparison
+OUT = ROOT / "artifacts/robot/body/rs05"
+STUDY_ID = "ape0-rs05-body"
 MESH_H = 0.4                          # marching-cubes pitch of the kit parts (mm), as the kit's renders and measurements
 RUN = PT.RUN
 SHOULDER_RAISE, ROLL_DROP, HIP_PITCH_RAISE = CB.SHOULDER_RAISE, CB.ROLL_DROP, CB.HIP_PITCH_RAISE
@@ -98,12 +98,16 @@ CONNECTORS = {
                 "E1: hub on the ankle output (medial), a Y plate to the turned foot-roll C047's horn and idler"),
     "shoulder_y": ("G1", "R_shoulder_pitch_to_roll_rs05", "R_shoulder_pitch_link",
                    "G1: hub on the shoulder drum output, a Y plate to the shoulder-roll horn and idler"),
-    "upper_arm": ("D4", "R_upper_arm_elbow_rs05", "R_upper_arm",
-                  "D4: shoulder-yaw horn collar, twin blades onto the elbow drum's skirt and lateral back disc"),
-    "forearm": ("I1", "R_forearm_elbow_rs05", "R_forearm",
-                "I1: hub on the elbow output (medial), a channel under the drum into the kept wrist-side column"),
+    "upper_arm": ("J1", "R_upper_arm_elbow_bevel", "R_upper_arm",
+                  "J1: plate on the shoulder-yaw horn and the turned elbow drum's back face (the motor's top only)"),
+    "forearm": ("K3", "R_forearm_elbow_bevel", "R_forearm",
+                "K3: the forearm's rotor, turning in the housing's middle, bolted to the bevel gear, straight down "
+                "through the housing's slot into the kept wrist column"),
+    "gearbox": ("L4", "R_elbow_gearbox", "R_upper_arm",
+                "L4: round elbow gearbox housing on the turned RS05's front ring, 688 and 6704 in its ends, the "
+                "forearm's rotor turning in its middle"),
 }
-FOREARM_KEEP_Z = 204.0                # the kept wrist-side column below this (raised frame); I1 ends at its seam z 196
+FOREARM_KEEP_Z = 204.0 - rig.ELBOW_DROP   # the kept wrist-side column below this (raised frame, the elbow lowered)
 
 # the RS05 drums: key -> (rig factory, joint, case link, output link)
 DRUMS = {
@@ -111,7 +115,7 @@ DRUMS = {
     "knee": (rig.knee, "R_knee", "R_roll_link", "R_shin"),
     "ankle_pitch": (lambda: rig.ankle("medial"), "R_ankle_pitch", "R_shin", "R_ankle_pitch"),
     "shoulder_pitch": (lambda: rig.shoulder_pitch(8.0), "R_shoulder_pitch", "torso", "R_shoulder_pitch_link"),
-    "elbow": (rig.elbow, "R_elbow", "R_upper_arm", "R_forearm"),
+    "elbow": (rig.elbow_turned, "R_elbow", "R_upper_arm", "R_upper_arm"),   # the output turns the pinion, inside the arm
 }
 
 # parts of the selected body the RS05 body drops ({s} = R / L): the old servos of the five joints and their hardware, and
@@ -157,14 +161,14 @@ SHELLS = dict(
           ["drum:knee", "drum:ankle_pitch", "R_shin_rs05", "R_ankle_coupler_rs05"], 0.0, None, None),
     # the upper-arm cover and the forearm covers nest round the elbow (today the forearm covers' tops sit inside the
     # upper cover): one field for all three keeps that nesting (two fields pushed the forearm covers through it)
-    elbow=(["R_upper_arm_lower_cover", "R_fore_front_hard_cover", "R_fore_back_hard_cover"], (139.0, -3.0),
-           ["drum:elbow", "R_upper_arm_elbow_rs05", "R_forearm_elbow_rs05"], SHOULDER_RAISE, 280.0, None),
+    # J1 above z 292 is the hard covers' (the lower cover's top edge is cut round it)
+    elbow=(["R_upper_arm_lower_cover", "R_fore_front_hard_cover", "R_fore_back_hard_cover"], (rig.TURNED_X, -3.0),
+           ["drum:elbow", "R_upper_arm_elbow_bevel", "R_forearm_elbow_bevel", "R_elbow_gearbox", "R_elbow_bevel_hub",
+            "R_elbow_bevel_shaft"], SHOULDER_RAISE, None, (150.0, 292.0)),
 )
 GROW_SIGMA = (5.0, 6.0)    # smoothing of the growth field, mm along z and deg around: the earlier builder's (6, 14) with its
                            # extra dilation spread a corner's need round the limb (knee 83 mm wide against today's 69)
 GAP_WALL = CB.GAP + CB.WALL
-ELBOW_FLUSH_X = 164.9      # D4's lateral back disc (x 161-165) is the arm's skin there (pattern P1, as the slim elbow): the
-                           # covers grow no room over its outer face and are cut round it (today's skin x 163.9)
 
 
 def grow_field(shell_meshes, needs, c, zr, dz=1.0, dth=2.0):
@@ -252,17 +256,16 @@ CUTS = {
                                "invsweep:R_thigh_rs05:R_knee", "sweep:R_ankle_coupler_rs05:R_ankle_pitch"],
     "R_shin_front_hard_cover": ["invsweep:R_thigh_shell_back:R_knee", "invsweep:R_thigh_shell_front:R_knee",
                                 "invsweep:R_thigh_rs05:R_knee", "sweep:R_ankle_coupler_rs05:R_ankle_pitch"],
-    "R_upper_arm_lower_cover": ["part:R_upper_arm_elbow_rs05", "sweep:R_forearm_elbow_rs05:R_elbow"],
-    "R_fore_front_hard_cover": ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_rs05",
-                                "invsweep:R_upper_arm_elbow_rs05:R_elbow"],
-    "R_fore_back_hard_cover": ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_rs05",
-                               "invsweep:R_upper_arm_elbow_rs05:R_elbow"],
+    "R_upper_arm_lower_cover": ["part:R_upper_arm_elbow_bevel", "part:R_elbow_gearbox",
+                                "sweep:R_forearm_elbow_bevel:R_elbow", "sweep:R_elbow_bevel_hub:R_elbow"],
+    "R_fore_front_hard_cover": ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_bevel",
+                                "invsweep:R_upper_arm_elbow_bevel:R_elbow", "invsweep:R_elbow_gearbox:R_elbow"],
+    "R_fore_back_hard_cover": ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_bevel",
+                               "invsweep:R_upper_arm_elbow_bevel:R_elbow", "invsweep:R_elbow_gearbox:R_elbow"],
     "R_hip_yaw_to_pitch_rs05": ["invsweep_kept:pelvis_core_back:R_hip_yaw", "invsweep_kept:pelvis_core_front:R_hip_yaw",
                                 "kept:R_hip_cheek_shell_steel_sleeves"],
     # the mirrored left tower's top meets the neck yaw link at neck yaw -60 (4 mm3, the body check)
     "combined__stage1_center_torso_spine_chassis": ["sweep_kept:combined__neck_yaw_to_pitch_link:neck_yaw"],
-    # D4's front blade over I1's rim at elbow 95 (the body check: 67 mm3): the rim's corner gives way
-    "R_forearm_elbow_rs05": ["invsweep:R_upper_arm_elbow_rs05:R_elbow"],
     "R_foot_boot_toe": ["invsweep:R_ankle_coupler_rs05:R_ankle_roll", "anklesweep:drum:ankle_pitch", "anklesweep:R_shin_rs05"],
     "R_foot_boot_heel": ["invsweep:R_ankle_coupler_rs05:R_ankle_roll", "anklesweep:drum:ankle_pitch", "anklesweep:R_shin_rs05"],
     "R_foot_monocoque_combined": ["invsweep:R_ankle_coupler_rs05:R_ankle_roll"],
@@ -277,28 +280,7 @@ CUTS = {
 
 BELOW_ELBOW = ("forearm",) + CB.HAND_LINKS                    # the links the turned elbow lowers by rig.ELBOW_DROP
 BEVEL_PARTS = []                                              # the gear stage's part names (set by build)
-if ELBOW_BEVEL:
-    CONNECTORS["upper_arm"] = ("J1", "R_upper_arm_elbow_bevel", "R_upper_arm",
-                               "J1: plate on the shoulder-yaw horn and the turned elbow drum's back face (the motor's top only)")
-    CONNECTORS["forearm"] = ("K3", "R_forearm_elbow_bevel", "R_forearm",
-                             "K3: the forearm's rotor, turning in the housing's middle, bolted to the bevel gear, straight down "
-                             "through the housing's slot into the kept wrist column")
-    CONNECTORS["gearbox"] = ("L4", "R_elbow_gearbox", "R_upper_arm",
-                             "L4: round elbow gearbox housing on the turned RS05's front ring, 688 and 6704 in its ends, the "
-                             "forearm's rotor turning in its middle")
-    DRUMS["elbow"] = (rig.elbow_turned, "R_elbow", "R_upper_arm", "R_upper_arm")   # the output turns the pinion, inside the arm
-    FOREARM_KEEP_Z -= rig.ELBOW_DROP
-    _gear = ["R_elbow_bevel_hub", "R_elbow_bevel_shaft"]       # the parts of the stage outside the box
-    SHELLS["elbow"] = (SHELLS["elbow"][0], (rig.TURNED_X, -3.0),
-                       ["drum:elbow", "R_upper_arm_elbow_bevel", "R_forearm_elbow_bevel", "R_elbow_gearbox"] + _gear, SHOULDER_RAISE, None,
-                       (150.0, 292.0))     # J1 above z 292 is the hard covers' (the lower cover's top edge is cut round it)
-    del CUTS["R_forearm_elbow_rs05"]
-    CUTS["R_upper_arm_lower_cover"] = ["part:R_upper_arm_elbow_bevel", "part:R_elbow_gearbox",
-                                       "sweep:R_forearm_elbow_bevel:R_elbow", "sweep:R_elbow_bevel_hub:R_elbow"]
-    for _n in ("R_fore_front_hard_cover", "R_fore_back_hard_cover"):
-        CUTS[_n] = ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_bevel",
-                    "invsweep:R_upper_arm_elbow_bevel:R_elbow", "invsweep:R_elbow_gearbox:R_elbow"]
-    CUTS["R_forearm_elbow_bevel"] = ["invsweep:R_elbow_gearbox:R_elbow"]
+CUTS["R_forearm_elbow_bevel"] = ["invsweep:R_elbow_gearbox:R_elbow"]   # the rotor clears the housing over the range
 
 # torso (F5): what the rebuild trims from the chassis on the right (mirrored on the left), as boxes (lo, hi)
 POST = ((13.6, -3.5, 347.7), (29.9, 21.5, 400.0))       # the old shoulder servo's post on the pad (rig.Torso)
@@ -630,16 +612,16 @@ def build(out_dir=OUT):
     man = json.loads(SOURCE.read_text())
     by = {p["name"]: p for p in man["parts"]}
     SRC_NAMES[:] = list(by)
-    if ELBOW_BEVEL:          # the elbow and everything below it 4 mm lower (rig.ELBOW_DROP)
-        below = {f"{s}_{l}" for s in ("R", "L") for l in BELOW_ELBOW}
-        for p in man["parts"]:
-            if p["owning_link"] in below:
-                off = list(p.get("placement_offset_mm") or [0, 0, 0])
-                off[2] -= rig.ELBOW_DROP
-                p["placement_offset_mm"] = off
-                if "bounds_mm" in p:     # the paw hand's line and springs carry no mesh and no bounds
-                    b = p["bounds_mm"]
-                    p["bounds_mm"] = [[b[0][0], b[0][1], b[0][2] - rig.ELBOW_DROP], [b[1][0], b[1][1], b[1][2] - rig.ELBOW_DROP]]
+    # the elbow and everything below it 4 mm lower (rig.ELBOW_DROP)
+    below = {f"{s}_{l}" for s in ("R", "L") for l in BELOW_ELBOW}
+    for p in man["parts"]:
+        if p["owning_link"] in below:
+            off = list(p.get("placement_offset_mm") or [0, 0, 0])
+            off[2] -= rig.ELBOW_DROP
+            p["placement_offset_mm"] = off
+            if "bounds_mm" in p:     # the paw hand's line and springs carry no mesh and no bounds
+                b = p["bounds_mm"]
+                p["bounds_mm"] = [[b[0][0], b[0][1], b[0][2] - rig.ELBOW_DROP], [b[1][0], b[1][1], b[1][2] - rig.ELBOW_DROP]]
 
     def src(name):
         p = by[name]
@@ -661,7 +643,7 @@ def build(out_dir=OUT):
         if jn[:2] in ("R_", "L_") and any(jn.endswith(a) for a in ARM_JOINTS):
             o = j["origin_world_mm"]
             j["origin_world_mm"] = [o[0], o[1], o[2] + SHOULDER_RAISE]
-        if ELBOW_BEVEL and jn[:2] in ("R_", "L_") and jn[2:] in ("elbow",) + CB.HAND_JOINTS:
+        if jn[:2] in ("R_", "L_") and jn[2:] in ("elbow",) + CB.HAND_JOINTS:
             o = j["origin_world_mm"]
             j["origin_world_mm"] = [o[0], o[1], o[2] - rig.ELBOW_DROP]
     CB.JOINTS.clear()
@@ -773,16 +755,15 @@ def build(out_dir=OUT):
 
     # ---- the turned elbow's gear stage (rig.bevel_parts): pinion, adapter and shaft on the upper arm, gear and bearings
     # on the forearm
-    if ELBOW_BEVEL:
-        for n, (m, link, role, kg, doc) in rig.bevel_parts().items():
-            BEVEL_PARTS.append(n)
-            for s in ("R", "L"):
-                mm = m if s == "R" else mirror(m)
-                add(n if s == "R" else "L" + n[1:], link.replace("R_", f"{s}_"), "mechanism", mm, "hardware", doc, mass_kg=kg,
-                    color=(150, 152, 160, 255), extra=dict(rs05_kind="elbow_bevel", mass_basis="shop data / steel volume"))
-                new_meshes[f"{n}:{s}"] = mm
-        report["elbow_bevel"] = dict(gear=rig.BEVEL, elbow_drop_mm=rig.ELBOW_DROP, drum_axis_x=rig.TURNED_X,
-                                     parts={n: round(v[3] * 1e3, 1) for n, v in rig.bevel_parts().items()})
+    for n, (m, link, role, kg, doc) in rig.bevel_parts().items():
+        BEVEL_PARTS.append(n)
+        for s in ("R", "L"):
+            mm = m if s == "R" else mirror(m)
+            add(n if s == "R" else "L" + n[1:], link.replace("R_", f"{s}_"), "mechanism", mm, "hardware", doc, mass_kg=kg,
+                color=(150, 152, 160, 255), extra=dict(rs05_kind="elbow_bevel", mass_basis="shop data / steel volume"))
+            new_meshes[f"{n}:{s}"] = mm
+    report["elbow_bevel"] = dict(gear=rig.BEVEL, elbow_drop_mm=rig.ELBOW_DROP, drum_axis_x=rig.TURNED_X,
+                                 parts={n: round(v[3] * 1e3, 1) for n, v in rig.bevel_parts().items()})
 
     # ---- torso: F5 grips in the chassis, towers, cradle
     P_f5, grip = f5_grip()
@@ -831,10 +812,10 @@ def build(out_dir=OUT):
         if g == "elbow":
             # turned elbow: the housing's lateral face with the spigot's end (L4, x 157.6, nothing else of the elbow lies
             # that far out) is the skin: the covers come onto it and are cut round it
-            needs = [(m, rig.GEARBOX["x_lat"] - 0.3 if ELBOW_BEVEL else ELBOW_FLUSH_X) for m in needs]
+            needs = [(m, rig.GEARBOX["x_lat"] - 0.3) for m in needs]
         lo = min(m.bounds[0][2] for m in olds)
         hi = max(m.bounds[1][2] for m in olds)
-        if g == "elbow" and ELBOW_BEVEL:   # the covers come in to the compact gearbox on the elbow's sides
+        if g == "elbow":   # the covers come in to the compact gearbox on the elbow's sides
             zs = 196.0 - rig.ELBOW_DROP
             z, th, field, gmax, gmin = fit_field(olds, needs, c, (lo - 2, hi + 2), (zs + 2.0, 290.0, 6.0))
             report.setdefault("shells_fit", {})[g] = dict(grow_max_mm=round(gmax, 2), come_in_max_mm=round(-gmin, 2))
@@ -975,7 +956,7 @@ def build(out_dir=OUT):
                 j.pop(field, None)
             j["motor_command_sign"] = None
             j["electrical_calibration"] = "RS05 command polarity and zero are unmeasured."
-            if ELBOW_BEVEL and j["name"][2:] == "elbow":
+            if j["name"][2:] == "elbow":
                 j["transmission"] = f"1:1 bevel pair ({rig.BEVEL['part']}) from the turned RS05 (axis down the upper arm)"
     report["removed_count"] = len(remove)
     out["rs05_body"] = dict(builder="robot/body/rs05/rs05_body.py", source=str(SOURCE.relative_to(ROOT)),
@@ -1000,7 +981,7 @@ def views(out_dir=OUT):
     rd = out_dir / "renders"
     rd.mkdir(parents=True, exist_ok=True)
     V.PLAIN = True
-    today = json.loads((RS05_BODY if ELBOW_BEVEL else SOURCE).read_text())
+    today = json.loads(SOURCE.read_text())
     rs = json.loads((out_dir / "assembly-parts-rs05.json").read_text())
     right = r"^L_|^upper__L|lower__L"
     jobs = dict(body=(None, "[[0,0,0.25],1.25]", 560), leg=(right, "[[0.04,0,0.17],0.62]", 600),
@@ -1017,16 +998,54 @@ def views(out_dir=OUT):
     poses = [dict(R_hip_pitch=-85.0), dict(R_knee=95.0), dict(R_ankle_pitch=25.0, R_ankle_roll=20.0),
              dict(R_ankle_pitch=-25.0, R_ankle_roll=-20.0)]
     focus = "[[0.04,0,0.17],0.62]"
-    if ELBOW_BEVEL:          # the arm: elbow straight and at 95, with shoulder yaw at its ends
-        poses = [dict(R_elbow=0.0), dict(R_elbow=95.0), dict(R_elbow=95.0, R_shoulder_yaw=70.0), dict(R_elbow=95.0, R_shoulder_yaw=-70.0)]
-        focus = "[[0.13,0,0.25],0.42]"
     imgs = [Image.open(V.render(rs, rd / f"pose-{i}.png", None, "clear", focus, pz, 420, right))
             for i, pz in enumerate(poses)]
     C = Image.new("RGB", (imgs[0].width, imgs[0].height * len(imgs)), "white")
     for i, im in enumerate(imgs):
         C.paste(im, (0, i * im.height))
     C.save(rd / "range-ends.png")
+    elbow_views(rs, rd)
     print("renders in", rd.relative_to(ROOT))
+
+
+def elbow_views(man, rd):
+    """The turned elbow close up without covers, at elbow 0 and 95 deg (owner views; derived)."""
+    import kit_views as KV
+    from bodylib import load_mesh
+    J = {j["name"]: j for j in man["joints"]}
+    o = np.array(J["R_elbow"]["origin_world_mm"], float)
+    a = np.array(J["R_elbow"]["axis_world_neutral"], float)
+    below = {f"R_{l}" for l in BELOW_ELBOW}
+
+    def items(deg):
+        out, R = [], trimesh.transformations.rotation_matrix(np.radians(deg), a, o)
+        for p in man["parts"]:
+            n = p["name"]
+            if p["owning_link"] not in {"R_upper_arm"} | below or not p.get("mesh") or "cover" in n or "shell" in n \
+                    or p.get("rs05_kind") == "shell":
+                continue
+            m = load_mesh(p["mesh"]).copy()
+            if p.get("placement_offset_mm"):
+                m.apply_translation(p["placement_offset_mm"])
+            if m.bounds[1][2] < 175 or m.bounds[0][2] > 330:
+                continue
+            if p["owning_link"] in below:
+                m.apply_transform(R)
+            col = (KV.COL["rs05"] if "RS05" in n and "screw" not in n else KV.COL["servo"] if "STS" in n or "XM" in n
+                   else KV.COL["print"] if n in ("R_elbow_gearbox", "R_upper_arm_elbow_bevel")
+                   else KV.COL["print2"] if n == "R_forearm_elbow_bevel" else KV.COL["sleeve"] if "bevel" in n
+                   else KV.COL["screw"] if ("screw" in n or "M3" in n) else KV.COL["old"])
+            out.append((m, col, 1.0))
+        return out
+    views = (("owner: front-lateral, above", 135, -26), ("front, from below", 90, 40), ("lateral", 180, 0), ("front", 90, 0))
+    outs = []
+    for deg in (0, 95):
+        f = rd / f"elbow-{deg}.png"
+        KV.render(items(deg), str(f), views=views, size=420, look=[rig.TURNED_X, -3.0, 235.0], dist=230.0,
+                  labels=f"turned elbow, elbow {deg} deg: L4 housing and J1 (blue), K3 rotor into the forearm (green), "
+                         "RS05 (orange), gears, spigot, pin (grey)")
+        outs.append(str(f))
+    KV.stack(outs, str(rd / "elbow-close.png"))
 
 
 def main():

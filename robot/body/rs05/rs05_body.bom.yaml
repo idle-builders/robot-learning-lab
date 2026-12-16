@@ -40,20 +40,34 @@ study:
   title: RS05 body · built from the RS05 design kit
   workspace: Body
   summary: 'RobStride RS05 drums at hip pitch, knee, ankle pitch, shoulder pitch and elbow, every connector a pattern of the RS05
-    design kit (docs/design/design-kit-rs05.md section 4): A2 shin channel, B1 thigh cradle cup, C1 hip Y plate, D4 upper-arm twin
-    blades, E1 ankle Y plate on the C047 turned 180 deg, F5 shoulder grips printed as part of the spine chassis, G1 shoulder Y plate,
-    and the two links the kit added in this rebuild, H2 (hip yaw to hip pitch) and I1 (forearm on the elbow output).'
+    design kit (docs/design/design-kit-rs05.md section 4): A2 shin channel, B1 thigh cradle cup, C1 hip Y plate, E1 ankle Y plate on
+    the C047 turned 180 deg, F5 shoulder grips printed as part of the spine chassis, G1 shoulder Y plate, H2 (hip yaw to hip pitch),
+    and the turned elbow (owner idea 2026-12-11, locked in 2026-12-16, T-x4drek): the elbow RS05 hangs upright under the
+    shoulder-yaw horn and drives the elbow through a 1:1 steel bevel pair (Maedler 38551100, spiral m1 20/20, 6.3 N m, hubs turned
+    off) in a round housing. J1 holds the RS05 by its top only, inside the drum''s outline. L4, a knuckle round the elbow axis under
+    a round hood on the RS05''s front ring, carries the 688 in its medial end and the 6704 in its lateral end. K3, the forearm''s
+    rotor, turns in the housing''s middle under the pinion, bolted to the gear (3 x M3 through a 7075 spigot in the 6704 and the
+    gear), and runs straight down through the housing''s front slot into the forearm column.'
   maturity: 'Design study CAD on the selected body: actuators from the makers'' STEPs placed as the kit''s rigs, connectors meshed from the
     kit''s distance fields with their sleeves and screw proxies, shells grown from today''s; kit FEM per pattern on its two actuators;
     the body checks run on the RS05 parts (candidate preset, 151-pose library). The parts are not declared in a definition (see the
-    header), so print, BOM and assembly-order checks read them without a print setup or assembly steps. Nothing bought or printed.'
+    header), so print, BOM and assembly-order checks read them without a print setup or assembly steps. The body checks ran on the
+    earlier elbow (the drum on the elbow axis, D4 and I1, in Git history); they have not run on J1, K3, L4 and the gear stage, which
+    have the kit FEM and the covers'' fit over the elbow range (K3 cleared of the pinion''s sweep, L4''s slot cut from K3''s sweep).
+    The gear teeth are modelled as their tip cones. Nothing bought or printed.'
   manifest: artifacts/robot/body/rs05/assembly-parts-rs05.json
-  measurements: 'Connectors, PAHT-CF, per side: H2 27.5 g, C1 10.9, B1 19.7, A2 41.8, E1 10.0, G1 9.1, D4 28.6, I1 22.4 (with the kept
-    wrist column), F5 9.7 in the chassis. Kit FEM, worst p99 strength ratio PAHT-CF (case): A2 3.21 (side fall, 5.1 mm), B1 7.44
-    (landing), C1 1.70 (roll stall), D4 2.80 (side fall), E1 2.55 (landing), F5 5.95 (landing), G1 2.20 (roll stall), H2 5.15 (landing),
-    I1 2.66 (landing). Actuators: 10 RS05 (1.91 kg) for 6 ST3025 and 4 STS3250 (1.02 kg), +0.89 kg. Outline (width x depth mm, every
+  measurements: 'Connectors, PAHT-CF, per side: H2 27.5 g, C1 10.9, B1 19.7, A2 41.8, E1 10.0, G1 9.1, J1 8.7 g, L4 19.2, K3 20.8 (with the kept
+    wrist column), F5 9.7 in the chassis; the elbow gear stage 83 g (gear pair 54 with the hubs turned off, adapter, spigot, pin,
+    688 and 6704). Kit FEM, worst p99 strength ratio PAHT-CF (case): A2 3.21 (side fall, 5.1 mm), B1 7.44
+    (landing), C1 1.70 (roll stall), E1 2.55 (landing), F5 5.95 (landing), G1 2.20 (roll stall), H2 5.15 (landing),
+    J1 3.49 (side fall, 0.25 mm), K3 14.6 (side fall, 0.11 mm), L4 16.7 (side fall, 0.12 mm). Actuators: 10 RS05 (1.91 kg) for 6 ST3025 and 4 STS3250 (1.02 kg), +0.89 kg. Outline (width x depth mm, every
     part within 15 mm of the joint height), today -> RS05 body: hip 60.9 x 58.9 -> 56.3 x 53.1, knee 69.0 x 50.6 -> 72.4 x 61.8,
-    ankle 68.7 x 46.6 -> 73.9 x 65.0, elbow 55.1 x 39.7 -> 66.8 x 59.2. Shoulder drum back screws: 57 mm of straight 4 mm driver path,
+    ankle 68.7 x 46.6 -> 73.9 x 65.0. Elbow (convex outline of every right-arm part, sections at the elbow axis and 12 / 23 mm
+    above and below it; robot/body/rs05/kit/elbow-bevel.json), main -> RS05 body: at the axis 54.9 x 39.3 -> 52.6 x 39.4, widest within 23 mm 54.9 x 48.7 -> 53.4 x 50.6,
+    12 mm above the axis 54.7 x 36.4 -> 52.3 x 44.9, upper arm 45 mm above the elbow (through the turned drum) 52.8 x 52.6 -> 54.3 x 54.8; right-arm parts with a declared mass 239 -> 471 g, point-mass inertia about the shoulder pitch x1.43, roll x1.46 (the RS05 and the gear stage against main''s STS3250). Against the earlier RS05
+    elbow (drum on the elbow axis, commit 2a4c4c7): elbow 66.5 x 59.2 -> 53.4 x 50.6, arm +86 g, point-mass inertia about the
+    shoulder pitch and roll x1.00. Stack under the yaw horn: gear 17.6 + adapter 4 + RS05 44 + plate 5 = 70.6 mm against 66.6, so
+    the elbow is 4 mm lower (upper arm 144 -> 148 mm). Shoulder drum back screws: 57 mm of straight 4 mm driver path,
     both sides, the low rear one through the 5 mm tower bore; neck-root cradle screws 80 mm. Body checks (label rs05-rebuild-candidate,
     35 parts, 151 leg poses and the arm and torso corners; then rs05-rebuild-motion on the parts the first round changed): new
     overlaps left, thigh front shell x chest-pelvis shell 67 mm3 at climb step (hip pitch -85, the hip axis 7 mm higher), A2 x thigh
@@ -62,9 +76,12 @@ study:
     chest shell 158 mm3 (standing), I1 x D4 67 mm3 (elbow 95), chassis x neck link 4 mm3.'
   observation: 'The kit''s patterns fit the body with four fit changes the body checks asked for: B1''s skirt ends at x 60.5 and A2''s rim
     gives way to B1 swept over the knee (A2 side fall 3.61 -> 3.21), H is a narrow hub under the chassis''s yaw-servo mount flaring
-    into the blades (as today''s yaw connector), I1 gives way to D4 at elbow 95. Width stays within 3-5 mm of today at knee and ankle
-    and shrinks at the hip; the depth grows 11-18 mm at the knee and ankle and 19 mm at the elbow, set by the 46 mm RS05 drum against
-    today''s 20 mm ST3025 and STS3250.'
+    into the blades (as today''s yaw connector), and (on the earlier elbow) I1 gave way to D4 at elbow 95. Width stays within 3-5 mm of
+    today at knee and ankle and shrinks at the hip; the depth grows 11-18 mm at the knee and ankle, set by the 46 mm RS05 drum against
+    today''s 20 mm ST3025 and STS3250. Turning the elbow RS05 along the upper arm takes the drum off the elbow axis: with the forearm
+    turning inside a round housing the bare elbow is a 39.4 mm knuckle 44.6 mm across, and with its covers it is narrower than
+    main''s servo elbow and as deep at the axis; it is deeper than main''s above the axis, where the hood carries the motor''s ring
+    screws, and the upper arm round the drum is 1.5 mm wider and 2.2 mm deeper.'
   limitations: 'Joints against today: hip pitch axis +7 mm, hip roll axis -5 mm, shoulder pitch and the arm +12 mm, ankle roll axis
     25 mm medial (x 67 -> 42, the C047 turned 180 deg; owner 2026-12-09). The neck-root cradle is cut to the room between the towers
     and screwed along y into a boss on each tower''s back edge, not along x as the kit noted: after the drums (their low rear screws
@@ -72,12 +89,33 @@ study:
     (the shell is not fastened to H2 yet). The foot monocoque''s C047 grip is turned with the case; two of its four case screws have
     an obstructed driver path in the assembly walk. The chassis''s FEM setup cannot mesh the rebuilt chassis (gmsh: overlapping
     facets), so F5 is measured by the kit FEM only. Masses of printed parts at PAHT-CF 1.06 g/cm3. BOM lines (not declared, see the
-    header): 10 RobStride RS05 (buy, RobStride), 60 M4 sleeves 304 A2 4.1 x 6 x 4.5 (eBay.de 358802415154), the kit connectors.'
+    header): 10 RobStride RS05 (buy, RobStride), 60 M4 sleeves 304 A2 4.1 x 6 x 4.5 (eBay.de 358802415154), the kit connectors. Turned elbow: the gear stage needs lathe work (both soft hubs turned off, 3 x M3 drilled
+    through each gear''s body at r 6.5; the pinion tapped from its back face, the gear''s clearance holes and the spigot''s pilot into
+    its bore). Its backlash is not stated by Maedler (KHK''s comparable pair: 0.05-0.15 mm, 0.2-0.6 deg). The two tip cones overlap
+    (the envelope, not the teeth). K3''s three inserts sit within 120 deg (the pinion leaves K3 full only there), so the gear is
+    clamped off-centre and torque rides on three M3 in heat-set inserts (inserts not modelled as parts). Assembly order (not checked
+    step by step): 688 into the housing, K3 in through the slot, the gear in through the hood''s top opening before the motor, 6704 and
+    spigot from the side, the three screws from outside, then the housing onto the motor (its ring screws driven from below, the back
+    pair through holes in the housing''s back wall). J1''s horn screws and two of the drum''s back screws have only 0.5-3 mm of free
+    driver path in place: their order is open. The hood is 1 mm past the drum (r 24) to keep a 1 mm wall round the ring screws''
+    sleeves. L4''s stall case is a stand-in load. The 6704 and 688 are held by press fit and shoulders only. The elbow''s screw lengths are not yet matched to the body hardware set. The old neck (XM335 yaw and pitch)
+    is held back in this branch: main''s new ST3215 neck clashes with the RS05 shoulder drums. BOM lines for the elbow (not
+    declared): Maedler 38551100 bevel pair, 688 and 6704 bearings, 7075 spigot and 8 mm pin (turned).'
   statements:
   - text: 'owner 2026-12-09: "Alright please start a new session to work on the rebuild the body with the rs05 based design kit"'
   - text: 'owner 2026-12-08: "keep in mind that the rs05 is bulky so we need very space efficient solutions to be able to fit in nearly
       the same shell still"'
   - text: 'owner 2026-12-09: "Rotate the c047 by 180 degrees"'
+  - text: 'owner 2026-12-11: "I had in idea for the motor at the arm. How about we turn it by 90 degrees and use a differential to
+      turn the movement into the right axis again?"'
+  - text: 'owner 2026-12-13: "Also pull in the latest designs from main, which has moved forward quite a bit"; on main''s new neck
+      clashing with the RS05 shoulder drums, chose "Port now, keep old neck"'
+  - text: 'owner 2026-12-14: "The entire idea of the rotation of the actuator was to get the elbow to slim down"; "It should be as
+      slim as the design on main if possible almost"'
+  - text: 'owner 2026-12-14, dashboard notes on the compact gearbox: "Larger than necessary", "Why is this rectangular", "Why so far
+      outside, we need to build a differential that moves the connection inside"; "The differential design is poor. It should be a
+      round housing that moves a rotating piece in the middle"'
+  - text: 'owner 2026-12-16: "well done looks good"; "Alright lets lock the current elbow design in for the rs05 branch."'
   evidence:
   - label: RS05 body build report (connectors, shell growth, cuts, dropped fragments)
     path: artifacts/robot/body/rs05/report.json
@@ -85,7 +123,11 @@ study:
     path: robot/body/rs05/rs05_body.py
   - label: Kit measurements and FEM
     path: robot/body/rs05/kit/patterns-fem.json
+  - label: Elbow outline, mass and inertia against main
+    path: robot/body/rs05/kit/elbow-bevel.json
   renders:
+  - label: Turned elbow close up at elbow 0 and 95 deg (housing, rotor, gears; no covers)
+    path: artifacts/robot/body/rs05/renders/elbow-close.png
   - label: today vs RS05, whole body
     path: artifacts/robot/body/rs05/renders/compare-body.png
   - label: today vs RS05, right leg
