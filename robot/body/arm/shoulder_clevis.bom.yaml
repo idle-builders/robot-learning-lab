@@ -1368,13 +1368,10 @@ study:
     The lower palms, from the hand study, lack a print direction and their mesh-derived STEP
     could not be measured by the geometry and press checks. Blue U and stage 4 idler screws engage about
     2.0 mm of the 2.1 mm thread, kept: full thread puts the screw tip 0.3 mm from the servo case (1.2 now). The green U yaw
-    clamp sits on the set''s 2 mm tubes (hardware set, T-nbjes7): M2x8, 4.3 mm engaged, the thread ending 0.5 mm and the point at the
-    community STEP''s 4.8 mm tap bottom (an M2x6 would engage 2.3 of 3.0); the two heads under the roll case stand 0.07 / 0.22 mm
-    under its far end face. The stage 3 medial screws go in through two 4.3 mm access holes in the
-    lower cover''s torso side (owner 2026-12-06). The 3.0 mm OD elbow spacers (two medial, two lateral per arm) cannot pass stage 3''s
-    2.1 mm sleeve bores, so they ride up on the elbow case''s holes with a dab of grease (step p022). A separate mesh sweep measured 0 mm3
-    overlap over the 37 mm path for all four on both arms and 0 to 0.01 mm clearance past stage 3''s faces. The shared assembly check measures the servo path and records the spacers
-    as accompanying hardware. The printed clearance is unmeasured.
+    clamp uses 3 mm set tubes pressed 1.98 mm into the plate. The M2x8 thread has 4.28 mm nominal engagement and ends
+    0.52 mm from the bottom of the 4.8 mm tap modeled in the community STEP. The stage 3 medial screws go in through two
+    4.3 mm access holes in the lower cover''s torso side (owner 2026-12-06). The four stage 3 elbow case holes per arm
+    each have a pressed 4 mm set tube reaching the case. The printed clearance is unmeasured.
     The latest cover slices use support. Their overhang readings include spans of 69.6 to 110.8 mm requiring support, and the lower
     covers have local features down to 0.296 mm over two layers. Stage 4''s cover
     nuts go down its column with long tweezers; the wrist nuts sit loose in their floor slots when the
