@@ -390,7 +390,9 @@ def fore_mounts(body):
 #   (its first slice 0.15 mm up: 0.71 mm wide); at a boundary + 0.05 the first slice would be 0.24 mm wide.
 # - RIM_BEVEL: the hood cut-in's front and back faces (planes y = y_c -+ y_h of the rim cutter) are 0.9 mm strips of wall
 #   looking at the bed across the whole opening (front 70 mm, back 111 mm: bridges over the 40 mm limit); they are bevelled
-#   at 45 deg from the outer skin edge inward (k mm along y per mm of depth), the outer edge where it was.
+#   from the outer skin edge inward, k mm along y per mm of depth (k = tan 30 deg: the face 30 deg from the bed plane, 60 deg
+#   overhang, inside the 70 deg limit), the outer edge where it was. At 45 deg the back face's bevel met the skin (leaning
+#   up to 14 deg toward +y there) at a 31 deg wedge whose tip read as a 0.05 mm wall (walls check).
 # - FORE_FLARE: each forearm boss meets the skin's inside through a flare, deg from the boss axis (its foot FORE_FLARE["depth"]
 #   below the inside's lowest point round the boss): where the near-level inside of the skin met the boss column, slices left
 #   0.04-0.07 mm islands beside it (small_features, R front half 187 boss). At 45 deg the flare ran tangent to the back half's
@@ -405,7 +407,7 @@ def fore_mounts(body):
 #   this far below the tip, so the top layer is about 1 mm wide. The skin is not moved; the seam corner loses a 0.5 mm tip.
 DISH_DEG = 12.0
 FORE_END_LAYER = dict(layer=0.2, above=0.15, gap_min=0.1)
-RIM_BEVEL = dict(k=1.0, u_max=0.95, n=200, out=0.6)
+RIM_BEVEL = dict(k=0.577, u_max=0.95, n=200, out=0.6)
 FORE_FLARE = dict(depth=1.2, length=4.0, deg=35.0)
 FORE_HEAT_CLEAR, FORE_HEAT_SKIN = 3.25, 0.45
 HAND_CASE = ROOT / "artifacts/robot/body/hand/parts/R_hand_ST3215_case.npz"   # the hand generator's case (body frame, standing)
