@@ -34,6 +34,9 @@ generators:
     selected step-3 manifest except the cradle mesh triangulation (same surface within 2e-5 mm) and the two reviewer fixes.'
   after:
   - motor-refit
+  # The manifest carries the placed FSR stack's native STEP paths forward.
+  - fsr-backings
+  - fsr-sensors
 parts:
 - match:
   - upper__L_elbow_case_washer2
