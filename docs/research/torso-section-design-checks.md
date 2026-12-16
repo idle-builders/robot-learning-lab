@@ -323,3 +323,7 @@ Measured (reports `torso-r11` / `-r12`, with `waist-`, `asm-`, `torso-fit-` twin
 - fit: as r10e; the ADC board against the chassis ran past its 120 s exact budget (123 s; 119.8 in r10e), 4.0 mm apart.
 - BOM: the updated hardware lines use the set's spelling. The review rebuild of the BOM against the r12 manifest recorded
   20 `line_disagrees` across the body where definitions of the same items differ.
+- r13, on main after the hardware set landed (73114d9b3; shoulder pitch screws M2 x 12 ISO 7380-1): torso 104 bad events
+  (r12 106: press tool obstructions 6 -> 4), assembly as r12, fit as r12 plus the supervisor board x chassis exact pair out of
+  time (electronics). BOM: the torso's only hardware outside the set is the power-board stacks (sleeves 3.5 x 2.1 x 7 / x 5, M2 x 12
+  ISO 4762, M2 washer 2.2/5 x 0.3, M2 spacer 4.0/2.1 x 2.0), held for the electronics (T-jj3wtm).
