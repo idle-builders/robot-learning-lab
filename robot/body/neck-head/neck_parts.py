@@ -266,7 +266,9 @@ def head_screws(man: dict) -> list[dict]:
         pl["bom_group"] = f"{pl['group']}_{pl['thread_label']}x{pl['length_mm']:g}"
         _add_screw(man, pl)
     w = HH.POSTS["compute"]["washer"]
-    for r in comp:              # the washer: plate-side face on the washer floor (plate front or counterbore floor), toward the head
+    for r in comp:              # the washer: plate-side face on the counterbore floor, toward the head (a plain post has none)
+        if not r["washer"]:
+            continue
         ax = -np.asarray(r["plan"]["axis_out"], float)          # +y, into the plate
         base = np.array(r["centre"], float); base[1] = r["floor"]
         _add_hardware(man, r["washer"], _ring(base, -ax, float(w["d1"]) / 2, float(w["d2"]) / 2, float(w["h"])), "washer",

@@ -6,7 +6,7 @@ Kit patterns (docs/design/design-kit.md section 3; world frame of the body manif
 neutral pose yaw 0, head pitch 0):
 
   neck_post             I on a hub: a hub disc on the yaw ST3215 horn (4 x ISO 7380-1 M3x6 into the horn's tapped holes,
-                        pressed 304 sleeves 4.0 x 3.1 x 3), one square column (POST_HALF) up to the head cross pin. Turns
+                        pressed 304 set tubes 4.5 x 3.1 x 3), one square column (POST_HALF) up to the head cross pin. Turns
                         with neck_yaw. The column is the lifter's key; its top is a half cylinder about the cross pin.
   neck_lifter           keyed slider on the column (square bore, SLIDE per side); bearing seat (61803-2RS inner race,
                         press) under a shoulder; one tongue in front carrying the lifter pin (running). Turns with yaw,
@@ -19,7 +19,7 @@ neutral pose yaw 0, head pitch 0):
   neck_collar_lift      Y: a ring round the bearing's outer race (pressed in against its bottom lip) forking into two prongs that
                         hang down beside the pitch arm tips; each arm's pressed pin slides in its prong's x slot (the pin's
                         arc drifts 0.95 mm along x). Lifts, never turns.
-  neck_pitch_arm_horn   flat arm (I): a hub on the pitch ST3215 horn (4 x M3x6, sleeves 4.0 x 3.1 x 3, heads in
+  neck_pitch_arm_horn   flat arm (I): a hub on the pitch ST3215 horn (3 x M3x6, set tubes 4.5 x 3.1 x 3, heads in
                         counterbores), a tip boss with a 3 mm steel dowel pressed through it into the prong's bore.
   neck_pitch_arm_idler  the same on the idler (4 x M3x6, the case's static centre nub in a concentric pocket), its pin 1.5 mm further
                         out (owner M-cntx7v). The ST3215 idler turns free on the case, so this arm carries no lift: only the horn
@@ -38,8 +38,10 @@ neutral pose yaw 0, head pitch 0):
                         horn-side arm runs on over the chassis pad (2 x M3 into its inserts).
 
 Gaps: seated faces SEAT per side, bodies that move against each other RUN or more, pin-joint side faces THRUST. Every
-clamped printed hole holds a pressed 304 sleeve of a shop length (robot/body/fastening/shop_sleeves.py); horizontal
-holes in the print are teardrops toward the part's print-up. Measurements only; nothing here accepts or rejects."""
+clamped printed hole holds a pressed 304 tube of the body's hardware set (robot/body/standard-hardware/hardware_set.py tube:
+M2 3.5 / 2.1, M3 4.5 / 3.1, lengths 2 / 3 / 4 / 6 / 8; T-nbjes7), its clamped end flush on the mating face; a span one ISO 7092
+M3 washer longer than the tube carries that washer on the tube's end. Horizontal holes in the print are teardrops toward the
+part's print-up. Measurements only; nothing here accepts or rejects."""
 from __future__ import annotations
 
 import hashlib
@@ -53,12 +55,13 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-for _p in (ROOT / "robot/body", ROOT / "robot/body/bom", ROOT / "robot/body/fastening", ROOT / "robot/body/motor-refit"):
+for _p in (ROOT / "robot/body", ROOT / "robot/body/bom", ROOT / "robot/body/fastening", ROOT / "robot/body/motor-refit",
+           ROOT / "robot/body/standard-hardware"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 from design_kit import connector as K  # noqa: E402
 import bom_config as BOM_CONFIG  # noqa: E402
-import shop_sleeves as SS  # noqa: E402
+import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): set tubes, the ISO 7092 M3 washer
 
 ART = ROOT / "artifacts/robot/body/neck-head/core"
 PARTS = ART / "parts"
@@ -88,11 +91,13 @@ TEAR_TOP = 0.35        # flat teardrop roof this far over a horizontal bore's ci
 HUB_R = 11.5           # post hub on the yaw horn: bolt circle 7 + sleeve 2.25 + 2.25 wall (kit 2.75: the collar lip above)
 HORN_POCKET_R = 3.25   # pocket round the horn's centre screw head (ISO 7380-1 M3 dk 5.7 + 0.4, hip_yaw_screws HUB_POCKET_R)
 HORN_POCKET_H = 1.9    # its depth from the horn face (head 1.65 + 0.25: 1.27 mm of floor under the press-tip pockets)
-NUB_POCKET_R = 3.7     # idler-side pocket round the case's static centre nub (r 3.0, 0.55 proud of the idler face): 0.7 radial gap, the
-                       # widest that leaves 1.3 mm (2 lines) to the 4.0 sleeve bores on the idler's r 7 bolt circle
+NUB_POCKET_R = 3.45    # idler-side pocket round the case's static centre nub (r 3.0, 0.55 proud of the idler face): 0.45 radial gap, the
+                       # widest that leaves 1.3 mm (2 lines) to the 4.5 set tube bores on the idler's r 7 bolt circle (3.7 with the
+                       # 4.0 shop sleeves; hardware set, T-nbjes7)
 NUB_CLEAR = 1.5        # the pocket's floor this far beyond the nub's top (owner M-cntx7v: 1.5 mm to the pitch case)
-HUB_SLEEVE_OD = 4.0    # M3 sleeves of the post's and the arms' hubs (shop 4.0 x 3.1): 1.5 mm walls to the r 10.5 arm hub edge
-POST_STACK = 3.0       # post hub: ISO 7380-1 M3x6 on 3.0 sleeves (6 - 0.5 - 2.5); the hub's top 1.1 over the centre pocket's ceiling (on 2.0
+HUB_SLEEVE_OD = 4.5    # M3 set tubes of the post's and the arms' hubs (4.5 x 3.1 x 3; were shop 4.0 x 3.1): 1.25 mm walls to the r 10.5
+                       # arm hub edge
+POST_STACK = 3.0       # post hub: ISO 7380-1 M3x6 on 3 mm set tubes (6 - 0.5 - 2.5); the hub's top 1.1 over the centre pocket's ceiling (on 2.0
                        # the pocket's rim stood 0.75 from the column's root; the heads now stand 2.0 under the lifter at its lowest lift)
 BED_CHAMFER = 0.5      # 45 deg chamfer on bore entries in the bed face (elephant foot on mating walls)
 POST_HALF = 3.8        # square column half width: the horn screw heads (r 7, dk 5.7) clear its faces by 0.35
@@ -123,15 +128,15 @@ COLLAR_R_OUT = 15.5
 COLLAR_LIP_R = 12.3    # the collar's bottom lip (and the cap) over the outer race's faces (outer ring 11.85 .. 13)
 COLLAR_LIP_H = 1.3
 # outer-race cap (owner M-62tf9m): a C sector over the outer race behind the push link's swept sector, 2 x M2 into captive nuts
-CAP_T = 2.0            # cap thickness (shop sleeve 3.0 x 2.1 x 2)
+CAP_T = 2.0            # cap thickness (set tube 3.5 x 2.1 x 2)
 CAP_R_IN = 12.3        # over the outer race's top face (outer ring 11.85 .. 13)
 CAP_PHI = 66.0         # the cap spans +-66 deg about +y, its ends inside the ears (the push link, on the lifter, |x| 6.7 at y -5, sweeps +-94 deg about -y at
                        # yaw +-60 and comes within 1.5 of z 404 only there
 CAP_SCREW_R = 17.3     # cap screws (and the collar's captive nuts) on r 17.3 (nut slot 1.8 off the bearing bore) at +-60 deg about +y
 CAP_SCREW_PHI = 60.0
 EAR_R = 5.4            # ear round each cap screw: the sleeve's press counter face (a 10 mm disc) flat on the ear, cap and collar
-CAP_SLEEVE_OD = 3.0
-COLLAR_EAR_SLEEVE = 2.5    # sleeve in the collar ear from its top face to the nut (shop 3.0 x 2.1 x 2.5)
+CAP_SLEEVE_OD = 3.5        # the set's M2 tube (were shop 3.0 x 2.1)
+COLLAR_EAR_SLEEVE = 2.0    # set tube in the collar ear from its top face to the nut (3.5 x 2.1 x 2; the shop 2.5 put the nut 0.5 lower)
 NUT_AF, NUT_T = 4.0, 1.6   # ISO 4032 M2
 NUT_CLEAR = 0.15           # nut slot clearance per side
 PRONG_X = (-12.9, -5.0)  # collar prongs (x); the slot runs over the arm pin's x drift + PIN_RUN_R
@@ -140,9 +145,9 @@ PRONG_IDLER_T = 2.5    # idler-side prong thickness, THRUST from the idler arm
 PRONG_WALL = 2.0       # prong material under the slot
 PRONG_SIDE_WALL = 1.3  # idler prong: wall each side of its slot (x)
 WEB_OUT = 1.0          # a prong's web from the ring runs this far past the prong's sides and outer face (the prong hangs from its underside)
-ARM_T = 4.7            # horn arm: sleeve 3.0 (M3x6) over the 1.95 deep pocket of the horn's centre screw head, head 1.65 in its pocket
+ARM_T = 4.7            # horn arm: tube 3 (M3x6) over the 1.95 deep pocket of the horn's centre screw head, head 1.65 in its pocket
 ARM_T_IDLER = 4.7      # the idler arm's heads (stack 3.0 + head 1.65) stay 0.15 under its face
-IDLER_STACK = 3.0      # idler arm: M3x6 on a 3.0 sleeve engages the idler's whole 2.2 mm tapped-through holes, its full-diameter shank 0.3 past
+IDLER_STACK = 3.0      # idler arm: M3x6 on a 3 mm tube engages the idler's whole 2.2 mm tapped-through holes, its full-diameter shank 0.3 past
                        # the back face (the point comes within 0.55 of the case); the head pockets' floor-to-wall round stays 1.39 from the nub pocket's (2.5: M3x5 engaged
                        # 2.0 of 2.2 and left 0.99 there, where the pockets overlap in plan: r 7 bolt circle, pockets r 3.1 and r 3.7)
 ARM_HUB_R = 10.5       # 7 + 2.25 + 1.25 (2 lines): the torso shells' neck opening sits 0.13 over the concept arm's hub
@@ -168,8 +173,8 @@ HEAD_U_PIN_R = 4.5         # cheek boss round the cross pin and the crank pin
 HEAD_U_BAR_Z = (419.3, 421.8)  # top bar: RUN over the column's top (r 3.8 about the cross pin), 1.5 under the ROCK4D
 HEAD_U_FRONT_Y = -10.0     # the cheeks' flat front face: the head carrier's seat (its pads SEAT in front of it)
 HEAD_U_BACK_Y = 8.3        # the top bar's rear face (the fan bridge plate starts at y 8.6)
-# The head carrier's seat (head_unit.py): a lug on each cheek's outer face, flush with the front face, holding a pressed 304 sleeve
-# (shop 4.5 x 3.1 x 3.0) for an ISO 7380-1 M3 from behind into the carrier pad's brass M3 x 4 insert. The lug ends 3.0 behind the
+# The head carrier's seat (head_unit.py): a lug on each cheek's outer face, flush with the front face, holding a pressed 304 tube
+# (set 4.5 x 3.1 x 3) for an ISO 7380-1 M3 from behind into the carrier pad's brass M3 x 4 insert. The lug ends 3.0 behind the
 # front face (y -7.0), 0.5 in front of the crank pin's bore (y -6.5), so the pin still presses in along x; its top is the bar's top.
 SEAT_X = 13.4              # |x| of the seat screws: the head (dk 5.7) clears the cheek's outer face (10.5) by 0.05 (T-ehaxks round 4; at
                            # 13.0 the heads stood 0.35 into the cheeks, 1.4 mm3 each; a relief in the cheek left 0.55 mm over the crank
@@ -178,26 +183,32 @@ SEAT_Z = 417.8             # the lug's top on the bar's top (421.8) with SEAT_LU
 SEAT_LUG_R = 4.0           # sleeve 2.25 + 1.75 wall (the head carrier's seat discs, head_unit.py)
 HEAD_U_LUG_R = 5.6         # the lug's radius round the seat sleeve (its outer side runs straight up to the bed)
 BED_CORNER_R = 1.2         # verticals standing on a bed face: over its edges' R_CVX, so its plan corners read round (bed check)
-SEAT_SLEEVE = (4.5, 3.1, 3.0)   # shop M3 sleeve (od, id, length): the lug's depth along y
+SEAT_SLEEVE = tuple(HS.tube("M3", 3.0)[k] for k in ("od", "id", "length"))   # set M3 tube 4.5 x 3.1 x 3 (od, id, length): the lug's
+                                                                              # depth along y
 
 # ---------------------------------------------------------------------------------------------- mounts
 ANCHOR = json.loads((HERE / "neck_anchor.json").read_text())   # the chassis pad the torso builder fuses on (one source)
 PAD_FACE_Y = float(ANCHOR["face_y_mm"])   # its rear face: the mounts' rear plates sit SEAT behind it
 REAR_PLATE_T = 3.0     # the rear plates (pitch arm H, yaw flange) on the pad
-ANCHOR_BOSS_RISE = 0.5 # a boss round each mount's two anchor screws stands this far proud of its plate's rear face (y 26.7): the sleeve
-                       # (shop 3.5) runs pad face -> boss face, so the M3x8 engages the M3 x 4 insert's full length (4.0) with its tip in
-                       # the pad's 0.6 mm tip bore (0.1 mm nominal tip clearance). A 0.5 recess instead of the boss would stand in the
-                       # 8 mm press tip's way.
-ANCHOR_BOSS_R = 3.6    # its corner radius round each bore: sleeve 2.25 + 1.35 wall (at 3.5 the face's edge round read 1.175)
+ANCHOR_BOSS_RISE = 0.5 # a boss round each mount's two anchor screws stands this far proud of its plate's rear face (y 26.7), where the
+                       # heads seat: pad face -> head 3.5, so the M3x8 engages the M3 x 4 insert's full length (4.0) with its tip in the
+                       # pad's 0.6 mm tip bore (0.1 mm nominal tip clearance). Hardware set (T-nbjes7): a 3 mm set tube from the pad face
+                       # to y 26.7 and an ISO 7092 M3 washer (0.5) on it in a pocket of the boss (was a shop 3.5 sleeve flush with the
+                       # boss face); the 6.0 mm press tip fits the pocket.
+ANCHOR_BOSS_R_POCKET = {"neck_pitch_mount": 4.4, "neck_yaw_mount": 4.0}
+                       # its corner radius round each bore: the washers' pocket (WASHER_POCKET_R 3.1) + a rim of two lines of the part's
+                       # nozzle (pitch mount 0.6 mm nozzle: 1.3, at 0.9 the walls check read 0.92 under 2 lines; yaw mount 0.4 mm
+                       # nozzle: 0.9, and 4.4 would bring the boss to 0.1 mm of the flange's -x end). 3.6 for both before the hardware
+                       # set's washer (tube 2.25 + 1.35 wall; at 3.5 the face's edge round read 1.175)
 ANCHOR_BOSS_UP = 1.0   # it runs on this far along the print's up: two lines over the bores' teardrop roofs (0.83 without)
-MOUNT_PAD_R = 3.25     # boss round an M2 case screw on a mount plate (sleeve 1.75 + 1.5 wall; the case's middle band ~3.5 off)
+MOUNT_PAD_R = 3.25     # boss round an M2 case screw on a mount plate (tube 1.75 + 1.5 wall; the case's middle band ~3.5 off)
 PITCH_H_X = (-40.1, 5.5)   # horn-side arm of the pitch mount (x), over the case (and 1.1 mm past its bosses) on to the pad; its -x end
                            # STATIC off the spine chassis' L cheek's inboard face (x -40.4): at -41.5 it stood 1.1 over the cheek, under the
                            # cheek's back step (y 23.4 below z 366.3) when seated but through the cheek above it on the way down (29.8 mm3,
                            # first contact 43.9 mm up, torso:neck-pitch-servo; T-ehaxks round 5)
 PITCH_H_Z = (343.5, 366.0) # it stays RUN under the pitch arm's hub (367.5) and over the pad's root chamfer (343)
 PITCH_H_END_R = 0.8        # the H plate's -x end, front vertical edge (see pitch_mount)
-PITCH_HORN_SLEEVE_L = 4.0  # the horn-side case sleeves' shop length (3.5 x 2.1 x 4, from the case face's seat): the H plate's rear face
+PITCH_HORN_SLEEVE_L = 4.0  # the horn-side case tubes' set length (3.5 x 2.1 x 4, from the case face's seat): the H plate's rear face
 PITCH_BOSS_RISE = 1.0      # the horn-side bosses run 1 mm up (stadium): two lines over their sleeves' teardrop roofs (1.10 as circles; the
                            # case's raised +y band 3.5 off the holes in x leaves no room for a wider circle)
 PITCH_H_NOTCH_R = 14.1     # under the horn arm's bottom lobe (r 12.6 about the output, swept -18 .. +11 deg) the H plate's top is cut
@@ -206,7 +217,8 @@ PITCH_H_NOTCH_R = 14.1     # under the horn arm's bottom lobe (r 12.6 about the 
 PITCH_I_X = (-39.3, -11.1)  # idler strip: its -x end 0.5 inside the spine chassis' rib at x -39.8 (y -12.6 .. -9.7, z 368 .. 380), which
                             # the unit passes on its way down into the pocket (at -41.5 it ran 12.8 mm3 into it 29 mm up)
 PITCH_I_Z = (342.3, 348.25) # idler strip: over the front carrier's tab (342.0), 0.12 under the case's idler-side band (z 348.37)
-IDLER_SLEEVE_OD = 3.0      # the case's idler-side holes sit 2.95 off its band: a 3.0 sleeve leaves 1.15 of wall
+IDLER_SLEEVE_OD = 3.5      # the case's idler-side holes sit 2.95 off its band: the set's 3.5 M2 tube leaves 0.9 of wall to the bottom arm's -x
+                           # face (1.15 with the shop 3.0 sleeve)
 PITCH_I_Y0 = -12.6         # its front face: STATIC behind the front power carrier (y -12.9)
 PITCH_BAR_X = (-12.9, -11.1)  # the bar between the cases: STATIC to the pitch case, RUN to the yaw idler (x -9.6)
 PITCH_BAR_Z = (342.3, 361.5)  # under the power supervisor's H4 nut (362.0): the strip's post; the bar 1 mm lower, its end inside the post
@@ -228,13 +240,15 @@ PITCH_BED_R = 0.3          # the U's other bed edges (as before round 5)
 PRESS_SEAM_R = 0.3         # seam round of a boss whose foot is a sleeve's press counter face (the floor round it stays flat)
 POCKET_FLOOR_R = 0.5       # floor-to-wall round of the arms' head / press-tip pockets, built into the cutter
 YAW_BAR_X = (35.4, 38.2)   # the yaw mount's bar: 0.2 inside the shoulder STS3250's screw heads (x 38.4)
-YAW_TOP_SLEEVE = 4.0       # top arm: a 4.0 sleeve from the rim face, its end flush with the arm's upper face (shells at z 389.3)
+YAW_TOP_SLEEVE = 4.0       # top arm: a 4 mm set tube from the rim face, its end flush with the arm's upper face (shells at z 389.3)
 YAW_TOP_X0 = 24.0
 YAW_BOT_X0 = 30.1          # bottom arm starts 0.15 past the case's idler-side band (servo x 4.45)
-YAW_BOT_Z0 = 347.6         # SEAT over the chassis deck (347.5)
+YAW_BOT_Z0 = 347.61        # the bottom arm's underside, 0.11 over the chassis deck (347.5): flush with the end of its 3 mm set tube (case
+                           # face 350.61 - 3.0; hardware set, T-nbjes7: the shop 2.0 sleeve and its M2x5 had the head in a pocket 1.0
+                           # inside the arm; M2 x 5 is not in the set, the M2x6 on the 3 mm tube engages the same 2.3 of the case's 2.8 hole)
+YAW_BOT_TUBE = 3.0         # the bottom case screw's set tube: case face -> the arm's underside, the head under the arm
 YAW_BOT_FRONT = 6.25       # the bottom arm runs this far in front of the front sleeve (its 10 mm press counter disc on the arm, two lines
                            # in front of its pocket's run-out; nothing stands in front of the case's foot there)
-YAW_SLOT_HALF = 4.85       # half width of the bottom pockets' run-out toward -x: PRESS_TIP_R + R_CCV (their roof rounds clear of the tip)
 YAW_BOSS_RISE = 1.0        # the top arm's bosses run 1 mm on toward -x (the print's up) as stadiums: two lines past their sleeves' teardrop
                            # roofs (1.11 as circles)
 YAW_BAND_Y = (-4.0, 14.0)  # the yaw case's idler-side band (its underside 348.7, x < 29.6) between the bottom holes' rows (y -5.25 / 15.25)
@@ -589,10 +603,25 @@ def screw_plan(name, hole, stack, head="ISO 7380-1", owning_link="torso", depth=
                 hole_id=f"{hole['hole_id']}:thread", owning_link=owning_link, head_gap_mm=0.0, **pick)
 
 
-def sleeve_on(hole, stack, part, od=None):
-    """Shop sleeve(s) on a screw's axis from the hole's seat (opening + seat offset) out to the head seat: (p_in, p_out, od, id)
-    per piece; the head seat is the end of the last piece (recess under the part's face)."""
-    s = SS.shop_sleeve(hole["thread"], stack, od)
+def set_tube(thread, span, od=None, recess=0.0):
+    """The hardware set's tube (hardware_set.tube) for a span, which must leave exactly `recess` (the builder shapes the part so the
+    span is a set length, or a set length plus one ISO 7092 M3 washer); od, when given, must be the set's for the thread."""
+    s = HS.tube(thread, span)
+    if od is not None and abs(float(od) - s["od"]) > 1e-6:
+        raise ValueError(f"{thread} tube od {od} is not the hardware set's ({s['od']})")
+    if abs(s["recess"] - recess) > 0.011:
+        raise ValueError(f"{thread} span {span:.3f}: the set tube {s['length']:g} x {s['pieces']} leaves {s['recess']:.3f}, not {recess:g}")
+    return s
+
+
+WASHER_M3 = HS.load()["washers"]["sizes"]["M3"]          # ISO 7092 M3: 3.2 / 6.0 x 0.5
+WASHER_POCKET_R = WASHER_M3["outer_dia_mm"] / 2 + 0.1   # its pocket in a printed face (the 6.0 press tip fits it too)
+
+
+def sleeve_on(hole, stack, part, od=None, recess=0.0):
+    """Set tube(s) on a screw's axis from the hole's seat (opening + seat offset) out to the head seat: (p_in, p_out, od, id)
+    per piece; the head seat is the end of the last piece (+ `recess`, a washer's thickness, when one sits there)."""
+    s = set_tube(hole["thread"], stack, od, recess)
     o, a = np.asarray(hole["opening"], float), np.asarray(hole["axis_out"], float)
     base = o + a * float(hole.get("seat_mm", 0.0))
     out = []
@@ -603,10 +632,11 @@ def sleeve_on(hole, stack, part, od=None):
 
 # ---------------------------------------------------------------------------------------------- the parts
 class Part:
-    def __init__(self, name, solid, link, kind, sleeves=(), screws=(), envelope=(), notes="", nuts=()):
+    def __init__(self, name, solid, link, kind, sleeves=(), screws=(), envelope=(), notes="", nuts=(), washers=()):
         self.name, self.solid, self.link, self.kind = name, solid, link, kind
         self.sleeves, self.screws, self.envelope, self.notes = list(sleeves), list(screws), list(envelope), notes
         self.nuts = list(nuts)          # (name, centre, axis, across flats, thickness, flat normal) of ISO 4032 nuts
+        self.washers = list(washers)    # (name, a, b) of ISO 7092 M3 washers: from face a to face b on the screw's axis
 
 
 def horn_holes(geo, servo, member):
@@ -788,7 +818,7 @@ def collar(geo):
     for k, (c, u) in enumerate(cap_sites(geo)):
         top = np.array([c[0], c[1], z1])
         a = np.array([0.0, 0.0, 1.0])
-        s_ = SS.shop_sleeve("M2", COLLAR_EAR_SLEEVE, CAP_SLEEVE_OD)
+        s_ = set_tube("M2", COLLAR_EAR_SLEEVE, CAP_SLEEVE_OD)
         p_in = top - a * s_["length"]
         sleeves.append((p_in, top, s_["od"], s_["id"]))
         cuts.append(K.cyl(p_in - a * 0.01, top + a, s_["od"] / 2))
@@ -832,7 +862,7 @@ def collar_cap(geo):
     for k, (c, u) in enumerate(cap_sites(geo)):
         a = np.array([0.0, 0.0, 1.0])
         bot = np.array([c[0], c[1], z1])
-        s_ = SS.shop_sleeve("M2", CAP_T, CAP_SLEEVE_OD)
+        s_ = set_tube("M2", CAP_T, CAP_SLEEVE_OD)
         sleeves.append((bot, bot + a * s_["length"], s_["od"], s_["id"]))
         cuts.append(K.cyl(bot - a, bot + a * (CAP_T + 1), s_["od"] / 2))
         cuts.append(bed_chamfer(bot, (0, 0, 1), s_["od"] / 2))
@@ -996,10 +1026,12 @@ def head_u(geo):
 
 
 def _case_pads(geo, servo, labels, plate_face, sgn_out, part, up, stack_of, group="case", od=None, into_x=None, round_bore=False,
-               boss=True, rise=0.0):
+               boss=True, rise=0.0, pocket=True):
     """Bosses (MOUNT_PAD_R) on the mount plate down to CLAMP off the case face at each hole, the sleeve bores, sleeves and screws.
     plate_face: the plate's inner face coordinate along the hole axis. rise: the boss runs on this far along the print's up as a stadium
-    (its sleeve bore's teardrop roof points that way; the case's raised band beside it leaves no room to grow the circle)."""
+    (its sleeve bore's teardrop roof points that way; the case's raised band beside it leaves no room to grow the circle). pocket: a
+    head and press-tip pocket out of the plate from the tube's end (False: the tube ends flush with the plate's outer face, the head
+    seats on that face)."""
     pads, cuts, sleeves, screws = [], [], [], []
     for i, lab in enumerate(labels):
         h = next(q for q in geo["holes"][servo] if q["hole_id"] == lab)
@@ -1027,7 +1059,8 @@ def _case_pads(geo, servo, labels, plate_face, sgn_out, part, up, stack_of, grou
         L = s["length"] * s["pieces"]
         end = seat + a * L                                             # the head seats on the sleeve's end
         cuts.append(K.cyl(seat - a * 0.5, end, s["od"] / 2) if round_bore else bore(seat - a * 0.5, end, s["od"] / 2, up, over=0.0))
-        cuts.append(bore(end, end + a * 8.0, PRESS_TIP_R, up, over=0.0))   # head and press-tip pocket out of the plate
+        if pocket:
+            cuts.append(bore(end, end + a * 8.0, PRESS_TIP_R, up, over=0.0))   # head and press-tip pocket out of the plate
         screws.append(screw_plan(f"{part}_{group}", h, L + float(h["seat_mm"]), owning_link="torso", group=f"{part}_{group}", index=i))
     return pads, cuts, sleeves, screws
 
@@ -1050,27 +1083,50 @@ def anchor_holes(geo, xs):
 
 
 def _anchor(geo, xs, part, up):
-    """The anchor screws' bores, sleeves, screws, and one stadium boss ANCHOR_BOSS_RISE proud of the rear plate round the mount's
-    two screws (their circles 6.7 / 7.0 apart overlap or touch at ANCHOR_BOSS_R), with its construction box for the chassis cut."""
-    cuts, sleeves, screws, cs = [], [], [], []
+    """The anchor screws' bores, set tubes, washers, screws, and one stadium boss ANCHOR_BOSS_RISE proud of the rear plate round the
+    mount's two screws (their circles 6.7 / 7.0 apart overlap at ANCHOR_BOSS_R_POCKET), with its construction box for the
+    chassis cut. Hardware set (T-nbjes7): the pad face -> head span (REAR_PLATE_T + ANCHOR_BOSS_RISE, 3.5) is a 3 mm set tube from the
+    pad face to y 26.7 and an ISO 7092 M3 washer on its end under the head, which seats where it did (the boss face); the washers lie in
+    one stadium pocket (WASHER_POCKET_R round both bores) in the boss down to the tubes' ends. Compared for the pitch mount's FEM
+    (lift_and_side_push_40pct, p99 strength ratio 1.97 with the shop 3.5 sleeves, peak at the boss's root): this 2.02; the boss lowered
+    to the tubes' ends with the washers on its face 1.89."""
+    cuts, sleeves, screws, washers, cs = [], [], [], [], []
     y_rear = PAD_FACE_Y + REAR_PLATE_T
+    wt = float(WASHER_M3["thickness_mm"])
+    span = REAR_PLATE_T + ANCHOR_BOSS_RISE
     for i, h in enumerate(anchor_holes(geo, xs)):
         o, a = np.asarray(h["opening"], float), np.asarray(h["axis_out"], float)
-        s, sl = sleeve_on(h, REAR_PLATE_T + ANCHOR_BOSS_RISE, part)
-        sleeves += sl
-        cuts.append(bore(o - a * 0.5, o + a * (REAR_PLATE_T + ANCHOR_BOSS_RISE + SEAT + 1.0), s["od"] / 2, up, over=0.0))
-        screws.append(screw_plan(f"{part}_anchor", h, s["length"] * s["pieces"], owning_link="torso", group=f"{part}_anchor", index=i))
+        s = set_tube(h["thread"], span, recess=wt)                       # 3 mm + the washer's 0.5
+        L = s["length"] * s["pieces"]
+        sleeves += [(o + a * k * s["length"], o + a * (k + 1) * s["length"], s["od"], s["id"]) for k in range(s["pieces"])]
+        washers.append((f"{part}_anchor_washer_{i}", o + a * L, o + a * (L + wt)))
+        cuts.append(bore(o - a * 0.5, o + a * (span + SEAT + 1.0), s["od"] / 2, up, over=0.0))
+        screws.append(screw_plan(f"{part}_anchor", h, L + wt, owning_link="torso", group=f"{part}_anchor", index=i))
         cs.append((float(o[0]), float(o[2])))
+    # the washers' pocket: one stadium round both bores (two circles 6.7 / 7.0 apart would leave a 0.5 / 0.8 mm rib between them) from
+    # the tubes' ends (y_rear) out through the boss face; it takes the 6.0 mm press tip, so its floor-to-wall edge stays sharp (the press
+    # land: a 0.3 round there stood 5.1-5.5 mm3 in the 6.0 tip's way on the yaw mount; land(p) keeps it out of finish's rounds)
+    (xa_, za_), (xb_, zb2) = cs[0], cs[-1]
+    pk = hull2((xa_, za_), WASHER_POCKET_R, (xb_, zb2), WASHER_POCKET_R)
+    cuts.append(ext_y(pk, y_rear, y_rear + ANCHOR_BOSS_RISE + 1.0))
+
+    def land(p):
+        if abs(float(p[1]) - y_rear) > 0.05:
+            return False
+        q, c0, c1 = np.array([p[0], p[2]], float), np.array([xa_, za_]), np.array([xb_, zb2])
+        t = float(np.clip((q - c0) @ (c1 - c0) / max(float((c1 - c0) @ (c1 - c0)), 1e-9), 0.0, 1.0))
+        return float(np.linalg.norm(q - (c0 + t * (c1 - c0)))) < WASHER_POCKET_R + 0.05
     # a rounded rectangle round both bores, run on ANCHOR_BOSS_UP along the print's up (the bores' teardrop roofs point that way)
     u = np.asarray(up, float)
-    xa, xb = min(c[0] for c in cs) - ANCHOR_BOSS_R, max(c[0] for c in cs) + ANCHOR_BOSS_R
-    za, zb_ = min(c[1] for c in cs) - ANCHOR_BOSS_R, max(c[1] for c in cs) + ANCHOR_BOSS_R
+    br = ANCHOR_BOSS_R_POCKET[part]
+    xa, xb = min(c[0] for c in cs) - br, max(c[0] for c in cs) + br
+    za, zb_ = min(c[1] for c in cs) - br, max(c[1] for c in cs) + br
     xa, xb = xa + min(0.0, u[0]) * ANCHOR_BOSS_UP, xb + max(0.0, u[0]) * ANCHOR_BOSS_UP
     za, zb_ = za + min(0.0, u[2]) * ANCHOR_BOSS_UP, zb_ + max(0.0, u[2]) * ANCHOR_BOSS_UP
-    boss = prism(K.rounded_rect(xa, xb, za, zb_, ANCHOR_BOSS_R - 0.01), 1, y_rear - 0.5, y_rear + ANCHOR_BOSS_RISE, None, R_CVX,
+    boss = prism(K.rounded_rect(xa, xb, za, zb_, br - 0.01), 1, y_rear - 0.5, y_rear + ANCHOR_BOSS_RISE, None, R_CVX,
                  what=f"{part} anchor boss")
     env = [grown((xa, y_rear, za), (xb, y_rear + ANCHOR_BOSS_RISE, zb_))]
-    return cuts, sleeves, screws, [boss], env
+    return cuts, sleeves, screws, [boss], env, washers, land
 
 
 def _chain_fillet(sol, seed, radius_at, what):
@@ -1167,7 +1223,10 @@ def pitch_mount(geo):
            grown((bx0, PITCH_I_Y0, zb), (bx1, y_h1, PITCH_BAR_Z[1]))]
     pads_h, cuts_h, sl_h, sc_h = _case_pads(geo, "pitch", geo["pitch_horn_holes"], y_h0, 1, "neck_pitch_mount", up,
                                             lambda h: _along(y_h1, np.asarray(h["opening"]) + np.asarray(h["axis_out"]) * h["seat_mm"], np.asarray(h["axis_out"], float)),
-                                            group="case_horn", into_x=bx0 + 0.5, rise=PITCH_BOSS_RISE)
+                                            group="case_horn", into_x=bx0 + 0.5, rise=PITCH_BOSS_RISE, pocket=False)
+    # (no head / press-tip pocket: the tubes end on the H plate's rear face, behind which there is nothing to cut but the anchor boss,
+    # r 4.4 since the hardware set's washer pocket, whose -x end the r 4.1 pocket of the case+y.4 tube clipped into a 0.005 mm wedge; the
+    # 8 mm press tip there meets the boss, the 6.0 mm tip lands clear of it)
     pads_i, cuts_i, sl_i, sc_i = [], [], [], []           # option C1: no idler-side case screw
     for k, pd in enumerate(pads_h + pads_i):
         body = fuse_round(body, pd, f"pitch mount boss {k}", r=PRESS_SEAM_R, keep=on_bed)
@@ -1185,15 +1244,15 @@ def pitch_mount(geo):
             return PITCH_BED_R
         return None                                       # an arc: from its neighbours'
     body = _chain_fillet(body, [e for e in _cap_edges(body, 2, [zb]) if abs(e.center().X - bx1) < 0.05][0], bed_r, "pitch mount bed outline")
-    ca, sa, sca, ba, ea = _anchor(geo, [x for x, _ in ANCHOR_SITES[:2]], "neck_pitch_mount", up)
+    ca, sa, sca, ba, ea, wa, land = _anchor(geo, [x for x, _ in ANCHOR_SITES[:2]], "neck_pitch_mount", up)
     for k, bs in enumerate(ba):
         body = fuse_round(body, bs, f"pitch mount anchor boss {k}", keep=on_bed)
     env += ea
     sol = cut(body, *cuts_h, *cuts_i, *ca)
-    sol = finish(sol, "neck_pitch_mount", sl_h + sl_i + sa, up, zb, keep=on_bed)
+    sol = finish(sol, "neck_pitch_mount", sl_h + sl_i + sa, up, zb, keep=lambda p: on_bed(p) or land(p))
     return Part("neck_pitch_mount", sol, "torso", "static", sl_h + sl_i + sa, sc_h + sc_i + sca, env,
                 notes="U: horn-side arm on the case's +y face and over the chassis pad, idler strip on the -y face, bar between the servos; "
-                      f"every member on the bed at z {zb}")
+                      f"every member on the bed at z {zb}", washers=wa)
 
 
 def yaw_mount(geo):
@@ -1247,40 +1306,31 @@ def yaw_mount(geo):
     pads_t, cuts_t, sl_t, sc_t = _case_pads(geo, "yaw", geo["yaw_top_holes"], top_z0, 1, "neck_yaw_mount", up,
                                             lambda h: _along(YAW_TOP_Z1, np.asarray(h["opening"]) + np.asarray(h["axis_out"]) * h["seat_mm"], np.asarray(h["axis_out"], float)),
                                             group="case_top", rise=YAW_BOSS_RISE)
-    # bottom: the heads sit in counterbores inside the arm (the chassis deck is under it): the sleeve's shop length
-    # 2.0 from the case face (M2x5: 2.5 of the 2.8 mm modelled hole); the chassis pocket takes the head under the arm
+    # bottom: the set tube (YAW_BOT_TUBE, 3 mm) from the case face to the arm's underside (YAW_BOT_Z0, flush), the head under the arm in
+    # the chassis pocket (the deck is under it): the M2x6 engages 2.3 of the 2.8 mm modelled hole, as the shop 2.0 sleeve's M2x5 did with
+    # its head in a counterbore 1.0 inside the arm (hardware set, T-nbjes7: no M2 x 5, no 2.0 x 3.0 sleeve)
+    assert abs(bot_face - YAW_BOT_TUBE - YAW_BOT_Z0) < 0.006, (bot_face, YAW_BOT_Z0)
     pads_b, cuts_b, sl_b, sc_b = _case_pads(geo, "yaw", geo["yaw_bottom_holes"], bot_face - CLAMP, -1, "neck_yaw_mount", up,
-                                            lambda h: 2.0, group="case_bottom", od=IDLER_SLEEVE_OD, round_bore=True)   # (2 mm round
-    # bores: a teardrop's flat roof met the head pocket's floor in a 0.08-0.12 mm edge, and pointed it thinned the wall to the arm's end)
+                                            lambda h: YAW_BOT_TUBE, group="case_bottom", od=IDLER_SLEEVE_OD, round_bore=True,
+                                            pocket=False)   # (round bores: a teardrop's flat roof met the old head pocket's floor in a
+    # 0.08-0.12 mm edge, and pointed it thinned the wall to the arm's end)
     for k, pd in enumerate(pads_t):
         body = fuse_round(body, pd, f"yaw mount top boss {k}", r=PRESS_SEAM_R)
-    ca, sa, sca, ba, ea = _anchor(geo, [x for x, _ in ANCHOR_SITES[2:]], "neck_yaw_mount", up)
+    ca, sa, sca, ba, ea, wa, land = _anchor(geo, [x for x, _ in ANCHOR_SITES[2:]], "neck_yaw_mount", up)
     for k, bs in enumerate(ba):
         body = fuse_round(body, bs, f"yaw mount anchor boss {k}", keep=keep)
     env += ea
-    # each bottom press-tip pocket: round (r PRESS_TIP_R) on the bar's side, its floor corner sharp (land), and run out toward -x as a slot
-    # YAW_SLOT_HALF wide each side, whose roof rounds stay outside the 8 mm tip (a round pocket broke out of the arm's -x face beside the
-    # case's band at a slant: free sharp edges, rounds in the tip's path; a run-out box out of the arm's front left a 0.2 mm wall at the
-    # bar's front; a slot on through the bar's foot left micro-edges at its bed face)
-    for _, b_, _, _ in sl_b:
-        e = np.asarray(b_, float)
-        cuts_b.append(ext_z(union2d(circle(e[0], e[1], PRESS_TIP_R), rect(YAW_LOBE_X0 - 2.0, e[0], e[1] - YAW_SLOT_HALF, e[1] + YAW_SLOT_HALF)),
-                            e[2] - 8.0, e[2]))
+    # (the bottom tube ends flush with the arm's underside: no press-tip pocket or run-out slot there any more; the 8 mm tip lands on the
+    # flat underside)
     sol = cut(body, *cuts_t, *cuts_b, *ca)
-    ends_b = [(np.asarray(b_, float), np.asarray(a_, float)) for a_, b_, _, _ in sl_b]     # the bottom sleeves' head ends (pocket floors)
-
-    def land(p):            # a bottom pocket's floor-to-wall corner stays sharp: its round stood 0.4 mm into the press tip's path
-        # (the run-out's corners too: with only the round wall's arc kept, OCC carried their rounds on along the arc, 0.375 mm,
-        # 0.033 mm3 in the tip's path; kept as well, the arc takes 0.19 and the tip clears, T-ehaxks round 6)
-        return any(abs(float((np.asarray(p) - e) @ np.array([0, 0, 1.0]))) < 0.3 and
-                   math.hypot(p[0] - e[0], p[1] - e[1]) < YAW_SLOT_HALF + 0.2 for e, _ in ends_b)
     y_case = (geo["yaw_case_box"][0][1], geo["yaw_case_box"][1][1])
 
     def clamp_face(p):      # the bottom arm's clamp face under the case's step keeps its edges (a mating face; rounded, they thinned the
         return abs(p[2] - (bot_face - CLAMP)) < 0.05 and y_case[0] < p[1] < y_case[1] and p[0] < xb0   # boss walls by the band to 1.16)
-    sol = finish(sol, "neck_yaw_mount", sl_t + sl_b + sa, up, -xb1, keep=lambda p: on_bed(p) or land(p) or clamp_face(p))
+    sol = finish(sol, "neck_yaw_mount", sl_t + sl_b + sa, up, -xb1, keep=lambda p: on_bed(p) or clamp_face(p) or land(p))
     return Part("neck_yaw_mount", sol, "torso", "static", sl_t + sl_b + sa, sc_t + sc_b + sca, env,
-                notes="U: top arm on the case's horn-side face, bottom arm under its idler-side face, bar at the +x end, flange on the pad")
+                notes="U: top arm on the case's horn-side face, bottom arm under its idler-side face, bar at the +x end, flange on the pad",
+                washers=wa)
 
 
 # ---------------------------------------------------------------------------------------------- the chassis pocket
