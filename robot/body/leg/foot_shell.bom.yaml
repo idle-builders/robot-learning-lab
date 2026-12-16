@@ -20,6 +20,7 @@ generators:
   - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
   - robot/body/checks/data/materials.json
   - robot/body/leg/foot_shell.bom.yaml
+  - robot/body/standard-hardware/hardware-set.json
   outputs:
   - artifacts/robot/body/leg/foot-shell/parts
   - artifacts/robot/body/leg/foot-shell/report.json
@@ -30,8 +31,9 @@ generators:
     from the foot link's parts and the roll horn / shaft / idler swept over the roll range), mirrors them in x for the left foot,
     and replaces R/L_foot_boot_shell, R/L_foot_boot_heel_shell, their R/L_foot_boot_{toe,heel}_{PA2x8,M2_washer}, R/L_foot_sole_shell
     and R/L_sensor_pocket_pad_v19 in the manifest (shells.py still writes the old boot upstream, because foot_screws.py takes the
-    plate's boot-boss sites from it); then adds per boot part its retention screw R/L_foot_boot_{toe,heel}_PA2x8 (same names as
-    the old ones, new stack) and pressed sleeve R/L_foot_boot_{toe,heel}_steel_sleeve at those boss sites. Surface, opening, taper
+    plate's boot-boss sites from it); then adds per boot part its retention screw R/L_foot_boot_{toe,heel}_M2x6, pressed sleeve
+    R/L_foot_boot_{toe,heel}_steel_sleeve at those boss sites (hardware set, T-g66znp; an M2 screw into the M2 x 3 heat-set insert
+    that foot_screws.py puts in the boss, was a PA2x8 into a pilot). Surface, opening, taper
     and retention parameters are code constants (STATIONS, CAPS, MOUTH, HEEL_*, RET); `design`, `measure` and `views` are not part
     of the rebuild.
   resources:
@@ -57,8 +59,8 @@ parts:
   notes: 'Toe part of the boot (wall 2.1 mm along the normal, static gap 1.5 mm, running clearance 1.5 mm), split from the heel cap
     0.5 mm toe-side of the opening''s back edge (y 22.93 / 23.23, 0.3 mm seam), with corner strips under 1.5 mm trimmed.
     Slides on from the toe along +y over the plate''s medial
-    rail. Held by R_foot_boot_toe_PA2x8 at the toe tip on its pressed sleeve (R_foot_boot_toe_steel_sleeve) in a pad that
-    seats on the plate''s toe boss. The sleeve is pressed from outside: the head sits in a dia 8.1 press bore through the toe
+    rail. Held by R_foot_boot_toe_M2x6 at the toe tip on its pressed sleeve (R_foot_boot_toe_steel_sleeve) in a pad that
+    seats on the plate''s toe boss, into the boss''s heat-set insert (R_foot_monocoque_combined_insert_toe, foot_screws.bom.yaml). The sleeve is pressed from outside: the head sits in a dia 8.1 press bore through the toe
     tip, room for the dia 8 press tip (its inside path meets the toe''s crown; T-2zsx4w).'
   section: Ankle / foot
 - match: L_foot_boot_toe
@@ -91,8 +93,8 @@ parts:
     up_source: 'designer 2026-12-11: the open rim (z 2) on the bed, as the toe part. Not compared over the six directions yet.'
   notes: 'Heel cap of the boot; its medial side tapers from y 12 to the heel tip (candidate 3: inside candidate 2''s outline, outside
     the foot link''s parts, from y 26 within 0.3 mm of today''s heel or 1 mm of the parts'' need). Slides on from behind along -y. Held
-    by R_foot_boot_heel_PA2x8 at the heel on its pressed sleeve (R_foot_boot_heel_steel_sleeve) in a pad that seats on the plate''s
-    heel boss.'
+    by R_foot_boot_heel_M2x6 at the heel on its pressed sleeve (R_foot_boot_heel_steel_sleeve) in a pad that seats on the plate''s
+    heel boss, into the boss''s heat-set insert (R_foot_monocoque_combined_insert_heel, foot_screws.bom.yaml).'
   section: Ankle / foot
 - match: L_foot_boot_heel
   kind: printed
@@ -152,33 +154,32 @@ parts:
   notes: x-mirror of R_foot_sole_tpu.
   section: Ankle / foot
 - match:
-  - R_foot_boot_toe_PA2x8
-  - R_foot_boot_heel_PA2x8
-  - L_foot_boot_toe_PA2x8
-  - L_foot_boot_heel_PA2x8
+  - R_foot_boot_toe_M2x6
+  - R_foot_boot_heel_M2x6
+  - L_foot_boot_toe_M2x6
+  - L_foot_boot_heel_M2x6
   kind: hardware
-  line: hw:PA2-x-8-ISO-7380-1
-  name: PA2 x 8 ISO 7380-1
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
   make_buy: buy
   quantity: 4
   spec:
     kind: screw
     thread: M2
-    family: PA
-    length_mm: 8.0
+    family: M
     standard: ISO 7380-1
-    head_dia_mm: 3.5
-    head_height_mm: 1.3
-    label: PA2 x 8 ISO 7380-1
+    length_mm: 6
   supplier: unknown
-  part_number: PA2 x 8 ISO 7380-1
-  material: 'PA2x8 self-tapping, ISO 7380-1 button head in the dia 8.1 toe bore or dia 4.0 heel well, on the end of its pressed 3.5 / 2.1 x 2.5 sleeve,
-    into the dia 1.7 x 6 pilot of the foot plate''s boot boss (PA2 family envelope: head dia 3.5 x 1.3, shank dia 2, 0.6 mm point)'
+  part_number: M2 x 6 ISO 7380-1
+  material: 'M2 x 6 ISO 7380-1 button head in the dia 8.1 toe bore or dia 4.0 heel well, on the end of its pressed 3.5 / 2.1 x 2 set tube,
+    into the brass M2 x 3 heat-set insert in the foot plate''s boot boss (envelope: head dia 3.8 x 1.3, shank dia 2, 0.5 mm point)'
   notes: 'Boot retention (owner 2026-12-11, "Fix both, then merge"): one per boot part along its slide direction into the plate''s two
-    existing boot bosses (foot_screws.py; plate unchanged): the toe part''s at the toe tip (x 52, z 9.7, screw +y, driven from the
-    front), the heel cap''s at the heel (x 50.5, z 8, screw -y, driven from behind). Stack (foot_shell.py RET): sleeve 2.5 from the
-    boss face, head 1.3 on it, 5.5 of the screw in the boss, engagement 5.0 (reference 2 d = 4.0), tip 0.5 short of the 6.0 pilot''s
-    bottom. Same screw as the shin back cover (one BOM line). Supplier: no repo source (unknown).'
+    boot bosses (foot_screws.py): the toe part''s at the toe tip (x 52, z 9.7, screw +y, driven from the front), the heel cap''s at the
+    heel (x 50.5, z 8, screw -y, driven from behind). Hardware set (T-g66znp; owner: PA2 thread-forming screws become M2 screws into
+    the M2 x 3 heat-set insert; was a PA2x8 on a 2.5 shop sleeve into a dia 1.7 x 6 pilot): stack (foot_shell.py RET) the set tube 2
+    from the boss face, head 1.3 on it, 4.0 of the screw past the boss face, its thread filling the 3.0 insert, the end 2.0 short of
+    the 6.0 tip bore''s bottom. The shortest set length that fills the insert; M2x8 would reach the tip bore''s bottom. Supplier: no
+    repo source (unknown).'
   section: Ankle / foot
 - match: R_foot_boot_toe_steel_sleeve
   kind: hardware
@@ -190,19 +191,19 @@ parts:
   - part: R_foot_boot_toe
     how: pressed
   contains:
-  - line: sleeve:3.5x2.1x2.5
-    name: 304 steel compression sleeve 3.5 x 2.1 x 2.5 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x2
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 2.5
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
-  notes: 'Press through the dia 8.1 bore from outside the toe tip, before sliding the boot onto the plate. Support the pad from the face that seats against the toe boss. The PA2x8 head bears on the sleeve''s outer end and the sleeve''s inner end bears on the boss face. The toe uses the same 2.5 mm sleeve length as the heel.'
+  notes: 'Press through the dia 8.1 bore from outside the toe tip, before sliding the boot onto the plate. Support the pad from the face that seats against the toe boss. The M2x6 head bears on the tube''s outer end and the tube''s inner end bears on the boss face. The toe uses the same 2 mm set tube as the heel (hardware set, T-g66znp: was a 2.5 shop sleeve; the head seat 0.5 mm nearer the boss, 2.8 mm under the skin).'
   section: Ankle / foot
 - match: R_foot_boot_heel_steel_sleeve
   kind: hardware
@@ -214,19 +215,19 @@ parts:
   - part: R_foot_boot_heel
     how: pressed
   contains:
-  - line: sleeve:3.5x2.1x2.5
-    name: 304 steel compression sleeve 3.5 x 2.1 x 2.5 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x2
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 2.5
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
-  notes: 'Pressed into the pad inside the heel cap from its end face (the face that seats on the plate''s heel boss); the PA2x8 head bears on its outer end, its inner end on the boss face, so the clamp runs head - sleeve - boss and the printed pad only locates the part. 2.5 mm: the heel''s boss face lies 3.78 mm under the skin on the axis, so head 1.3 + sleeve 2.5 leaves the head''s top 0.02 mm over the skin there; the toe takes the same size.'
+  notes: 'Pressed into the pad inside the heel cap from its end face (the face that seats on the plate''s heel boss); the M2x6 head bears on its outer end, its inner end on the boss face, so the clamp runs head - tube - boss (insert) and the printed pad only locates the part. 2 mm, the set tube (hardware set, T-g66znp; was a 2.5 shop sleeve): the heel''s boss face lies 3.78 mm under the skin on the axis, so head 1.3 + tube 2 leaves the head''s top 0.48 mm under the skin there (the 2.5 sleeve left it 0.02 over, the 3 mm tube would leave it 0.52 over); the toe takes the same size.'
   section: Ankle / foot
 - match: L_foot_boot_toe_steel_sleeve
   kind: hardware
@@ -238,16 +239,16 @@ parts:
   - part: L_foot_boot_toe
     how: pressed
   contains:
-  - line: sleeve:3.5x2.1x2.5
-    name: 304 steel compression sleeve 3.5 x 2.1 x 2.5 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x2
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 2.5
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
   notes: x-mirror of R_foot_boot_toe_steel_sleeve.
@@ -262,16 +263,16 @@ parts:
   - part: L_foot_boot_heel
     how: pressed
   contains:
-  - line: sleeve:3.5x2.1x2.5
-    name: 304 steel compression sleeve 3.5 x 2.1 x 2.5 mm (outer x inner x length)
+  - line: sleeve:3.5x2.1x2
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 2.5
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
   notes: x-mirror of R_foot_boot_heel_steel_sleeve.
@@ -285,6 +286,8 @@ assembly:
     - R_foot_boot_toe_steel_sleeve
     direction: [0.0, 1.0, 0.0]
     after:
+    - right_leg:foot-insert-toe
+    - right_leg:foot-insert-heel
     - right_leg:p057
     - right_leg:s038
     - right_leg:s040
@@ -296,13 +299,13 @@ assembly:
     along the slide (foot_shell.slide_channel).'
   - id: right_leg:foot-boot-toe-screw
     subassembly: right_leg
-    screw: R_foot_boot_toe_PA2x8
+    screw: R_foot_boot_toe_M2x6
     direction: screw axis
     after:
     - right_leg:foot-boot-toe
     status: designer
-    notes: 'The toe part''s retention screw, driven from the front along +y (hex key 1.3) through its well and sleeve into the plate''s
-      toe boss. Press the sleeve from outside through the 8.1 mm bore before sliding the toe part on.'
+    notes: 'The toe part''s retention screw, driven from the front along +y (hex key 1.3) through its well and sleeve into the insert in
+      the plate''s toe boss. Press the sleeve from outside through the 8.1 mm bore before sliding the toe part on.'
   - id: right_leg:foot-boot-heel
     subassembly: right_leg
     part:
@@ -315,12 +318,12 @@ assembly:
     notes: The heel cap slides on from behind along -y and meets the toe part at the 0.3 mm seam behind the opening.
   - id: right_leg:foot-boot-heel-screw
     subassembly: right_leg
-    screw: R_foot_boot_heel_PA2x8
+    screw: R_foot_boot_heel_M2x6
     direction: screw axis
     after:
     - right_leg:foot-boot-heel
     status: designer
-    notes: 'The heel cap''s retention screw, driven from behind along -y through its well and sleeve into the plate''s heel boss.'
+    notes: 'The heel cap''s retention screw, driven from behind along -y through its well and sleeve into the insert in the plate''s heel boss.'
   - id: right_leg:foot-sole
     subassembly: right_leg
     part: R_foot_sole_tpu
@@ -337,6 +340,8 @@ assembly:
     - L_foot_boot_toe_steel_sleeve
     direction: [0.0, 1.0, 0.0]
     after:
+    - left_leg:foot-insert-toe
+    - left_leg:foot-insert-heel
     - left_leg:p057
     - left_leg:s038
     - left_leg:s040
@@ -345,7 +350,7 @@ assembly:
     notes: mirror of right_leg:foot-boot-toe (R_ <-> L_, x negated).
   - id: left_leg:foot-boot-toe-screw
     subassembly: left_leg
-    screw: L_foot_boot_toe_PA2x8
+    screw: L_foot_boot_toe_M2x6
     direction: screw axis
     after:
     - left_leg:foot-boot-toe
@@ -363,7 +368,7 @@ assembly:
     notes: mirror of right_leg:foot-boot-heel (R_ <-> L_, x negated).
   - id: left_leg:foot-boot-heel-screw
     subassembly: left_leg
-    screw: L_foot_boot_heel_PA2x8
+    screw: L_foot_boot_heel_M2x6
     direction: screw axis
     after:
     - left_leg:foot-boot-heel
@@ -399,7 +404,8 @@ study:
     pockets, in place of the voxel boot, the sole shell and the TPU pad. Candidate 2''s form with the medial heel tapered toward
     today''s outline.'
   maturity: 'CAD in the body with the candidate checks over the library poses and mesh-confirmed assembly checks. Each boot part
-    uses one PA2x8 on a pressed sleeve into the plate''s existing boot bosses. Print and assembly validation remain open.'
+    uses one M2x6 on a pressed set tube into a heat-set insert in the plate''s boot bosses (hardware set, T-g66znp; was a PA2x8 into a
+    pilot). Print and assembly validation remain open.'
   observation: 'The boot holds the foot link''s parts at its static gap and the coupler and shin covers at its running clearance over the
     declared ankle ranges; the opening behind the roll servo lets the coupler through. The sole''s contact face is 80.6 x 117.9 mm
     against today''s plate of 78 x 112.'

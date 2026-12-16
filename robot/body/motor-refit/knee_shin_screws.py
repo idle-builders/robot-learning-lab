@@ -14,16 +14,16 @@ definition of the registered knee wheel (robot/actuators/interfaces/standard-par
             idler holes ST3025.idler-z.1, .3, .4 (tapped through 3.5); ST3025.idler-z.2 keeps the knee cap's M3x8 and its stack (owner-
             approved cap: its sleeve on the frame's sleeve end at CAP_FACE_X is not moved). The length is the longest standard
             length whose reference-engagement window (screw_plan: stack = L - point - reference engagement) fits between the
-            wheel face and the frame plate's outer face (the plate is not thickened); the sleeve is the shop length that fills
-            that stack from the measured wheel face (shop_sleeves.py: never longer, at most 0.5 shorter), the head seat sits
-            on the sleeve end and screw_plan.choose_length takes the final length and engagement from that stack.
-  sleeves   304 shop sleeves 4.5 x 3.1 (robot/body/checks/data/shop_sleeves.json) from the wheel face to the head seat; the cap
-            hole's sleeve stays where it was (the cap's sleeve stands on its end), now a shop 4.5 x 3.1 x 2.
+            wheel face and the frame plate's outer face (the plate is not thickened); the sleeve is the set tube that fills
+            that stack from the measured wheel face (hardware_set.tube: never longer), the head seat sits on the sleeve end and
+            screw_plan.choose_length takes the final length (a set length) and engagement from that stack.
+  sleeves   the hardware set's M3 tubes 4.5 x 3.1 (robot/body/standard-hardware/hardware-set.json) from the wheel face to the head
+            seat; the cap hole's sleeve stays where it was (the cap's sleeve stands on its end), a set 4.5 x 3.1 x 2.
   rings     a printed ring about the knee axis from each plate to the measured flange face (the plates stood off the faces:
             horn side 2.15 mm, the horn hub's height; idler side 0.2 mm), so every sleeve ends on the flange face; the horn
             ring stays HUB_CLEAR off the hub, both stay RING_INSET inside the plate disc's outline. A sleeve whose head seat would
             leave less than MIN_FLOOR of plate (the horn side's 2.5 left 0.35 mm over the hub's room) takes the shortest
-            SLEEVE_SET_LENGTHS length that leaves it. The idler ring prints (up +x) on a saddle (SADDLE): the plate's outline
+            set tube length that leaves it. The idler ring prints (up +x) on a saddle (SADDLE): the plate's outline
             moved inward to the knee case's face, below the axis and clear of the wheel, joining the frame's walls.
   pockets   a pocket of the press tip's radius (press_lib TIP_D / 2 + clearance) around each head from the head seat outward
             (hex-key access and press-tool path in one cut); where it reaches the knee disc's outline (r 10.5 against the head
@@ -43,10 +43,17 @@ the knee, along x, on the defined holes of the registered case (screw_plan.hole_
             PA2x8 pilots (y 12, z 74.5 / 81, both cheeks): lateral ST3025.case+z.3 / +z.4, medial case-z.1 / -z.3 (case+z.5,
             -z.2 and -z.4 lie within 1.1 mm of a cover pilot; +z.1 / +z.2 break the cheek's chamfered top corners, 68-74 % of a
             sleeve ring in material).
-  screws    ISO 7380-1 M2, the longest standard length whose reference-engagement window ends inside the cheek's outer face.
-  sleeves   304 shop sleeves ANKLE_SLEEVE_OD x 2.1 from the cheek's inner face (it stands the case's slide-in clearance off the
-            case face; the clamp closes it) to the head seat, the shop length that fills the window (shop_sleeves.py). The medial
-            sleeve is 6.5 mm so the M2x10 has 0.5 mm of nominal tip clearance in the 4 mm blind hole after closing the gap.
+  screws    ISO 7380-1 M2, the longest set length whose reference-engagement window ends inside the cheek's outer face.
+  sleeves   the hardware set's M2 tube 3.5 x 2.1 from the cheek's inner face (it stands the case's slide-in clearance off the
+            case face; the clamp closes it) toward the head seat, with up to two ISO 7092 M2 washers 0.3 on its end: the
+            shortest set stack (`ankle_stack`) that leaves ANKLE_TIP_CLEAR of tip clearance in the blind hole once the gap is
+            closed and keeps the seat inside the cheek (hardware set, T-g66znp). Lateral: tube 8, M2x12, 3.5 engaged, tip 0.5
+            in the 4.5 hole (as before). Medial: tube 6 + 2 washers = 6.6 (was a 6.5 shop sleeve), M2x10, 2.9 engaged (3.0
+            before), tip 0.6 in the 4.0 hole (0.5 before), the head seat 0.1 mm further out; a tube 6 alone would run the M2x10's
+            tip to the hole bottom (0.0), tube 6 + one washer leaves 0.3, the M2x8 on tube 6 engages 1.5. The 0.5 M3 washer would
+            give 6.5 exactly, but its 3.2 hole under the M2 head (dk 3.5-3.8) leaves a 0.15-0.3 mm rim and floats 0.6 on the
+            shank. Where washers lie on the tube they sit in a recess of their own diameter (+ clearance) down to the tube's
+            end; the medial head seat lies 0.025 mm inside the cheek's face, so there is no head pocket (POCKET_MIN_DEPTH).
   pockets   as the knee: the press tip's radius around each head from the seat outward; where it would end within SLOT_WITHIN of
             an edge of the cheek it runs on as a slot ANKLE_SLOT_PAST past that edge.
   stale     the guessed M2 pattern is omitted in motor_refit.py. The r1 cheek screws leave the composed manifest (add_parts), and
@@ -79,6 +86,8 @@ sys.path.insert(0, str(ROOT / "robot/body/bom"))
 import cad_ops as C  # noqa: E402
 import motor_refit as MR  # noqa: E402
 import bom_config as BOM_CONFIG  # noqa: E402
+sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
+import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): sleeve tubes, screw lengths, the ISO 7092 M2 washer
 CFG = BOM_CONFIG.section("knee-shin-screws")   # configured values: robot/body/motor-refit/knee_shin_screws.bom.yaml config:
 
 OUT = ROOT / "artifacts/robot/body/leg/knee-shin-screws"
@@ -87,8 +96,13 @@ PART, SLEEVES, WHEEL = CFG["PART"], CFG["SLEEVES"], CFG["WHEEL"]
 STANDARD = CFG["STANDARD"]
 GROUPS = CFG["GROUPS"]
 CAP_HOLE = CFG["CAP_HOLE"]
-HEAD = CFG["HEAD"]
-SLEEVE_OD = CFG["SLEEVE_OD"]
+HARDWARE = HS.load()
+HEAD = HARDWARE["screws"]["head"]
+TUBES = HARDWARE["tubes"]
+SLEEVE_OD, SLEEVE_ID = TUBES["sizes"]["M3"]["outer_dia_mm"], TUBES["sizes"]["M3"]["inner_dia_mm"]
+SET_SCREWS = HARDWARE["screws"]["lengths_mm"]
+WASHER_LINE = HS.bom_line("hw:M2-washer-ISO-7092")
+WASHER = WASHER_LINE["spec"]
 TIP_R = CFG["TIP_R"]
 FILLET_R = CFG["FILLET_R"]
 POCKET_TOP = CFG["POCKET_TOP"]
@@ -102,15 +116,49 @@ HUB_SLIDE = CFG["HUB_SLIDE"]
 HUB_CHANNEL_CLEAR = CFG["HUB_CHANNEL_CLEAR"]
 ANKLE_CASE = CFG["ANKLE_CASE"]
 ANKLE_GROUPS = CFG["ANKLE_GROUPS"]
-ANKLE_SLEEVE_OD = CFG["ANKLE_SLEEVE_OD"]
+ANKLE_SLEEVE_OD, ANKLE_SLEEVE_ID = TUBES["sizes"]["M2"]["outer_dia_mm"], TUBES["sizes"]["M2"]["inner_dia_mm"]
+ANKLE_TIP_CLEAR, MAX_WASHERS, WASHER_PART = CFG["ANKLE_TIP_CLEAR"], CFG["MAX_WASHERS"], CFG["WASHER_PART"]
+WASHER_RECESS_CLEAR, POCKET_MIN_DEPTH = CFG["WASHER_RECESS_CLEAR"], CFG["POCKET_MIN_DEPTH"]
 ANKLE_SLOT_PAST = CFG["ANKLE_SLOT_PAST"]
 STALE_SCREWS = CFG["STALE_SCREWS"]
 STALE_SLEEVE_OD = CFG["STALE_SLEEVE_OD"]
 STALE_RECESS_D = CFG["STALE_RECESS_D"]
-MIN_FLOOR, SLEEVE_SET_LENGTHS = CFG["MIN_FLOOR"], CFG["SLEEVE_SET_LENGTHS"]
+MIN_FLOOR = CFG["MIN_FLOOR"]
+SLEEVE_SET_LENGTHS = TUBES["lengths_mm"]
 KNEE_CASE, SADDLE = CFG["KNEE_CASE"], CFG["SADDLE"]
 WINDOW_R, WINDOW_ROUND = CFG["WINDOW_R"], CFG["WINDOW_ROUND"]
 STALE_HOLES = CFG["STALE_HOLES"]
+
+
+def set_tube(thread, span):
+    """The set tube for a span (hardware_set.tube) as the dict the shop sleeves gave (screw, od, id, length, pieces, recess, span)."""
+    t = HS.tube(thread, span)
+    bom = HS.bom_line(t["line"])
+    spec = bom["spec"]
+    return dict(screw=thread, od=spec["outer_dia_mm"], id=spec["inner_dia_mm"], length=float(spec["length_mm"]),
+                pieces=t["pieces"], recess=t["recess"], span=t["span"], line=t["line"], bom=bom)
+
+
+def ankle_stack(L, depth, most):
+    """The set M2 clamp stack under an ankle-case screw of length L into a blind hole `depth` deep: one set tube and 0..MAX_WASHERS
+    ISO 7092 M2 washers on its end, the shortest that leaves ANKLE_TIP_CLEAR between the screw's end and the hole bottom with the
+    slide-in gap closed (the most engagement) and is not longer than `most` (the cheek's inner face to its outer face); fewer
+    washers first. -> the set_tube dict with washers, washer_mm and span (tube + washers)."""
+    t = WASHER["thickness_mm"]
+    c = sorted((round(Lt + k * t, 6), k, float(Lt)) for Lt in SLEEVE_SET_LENGTHS for k in range(MAX_WASHERS + 1)
+               if depth - (L - (Lt + k * t)) >= ANKLE_TIP_CLEAR - 1e-6 and Lt + k * t <= most + 1e-6)
+    assert c, f"no set M2 stack under an M2x{L:g} in a {depth} mm hole within {most:.3f} mm"
+    span, k, Lt = c[0]
+    ss = set_tube("M2", Lt)
+    ss.update(washers=k, washer_mm=round(k * t, 3), span=round(span, 3))
+    return ss
+
+
+def washer_ring_x(a, b, y, z):
+    """An ISO 7092 M2 washer on the axis along x at (y, z), from x a to b."""
+    a, b = sorted((a, b))
+    return C.cut(C.cylinder((a, y, z), (b, y, z), WASHER["outer_dia_mm"] / 2.0),
+                 C.cylinder((a - 0.5, y, z), (b + 0.5, y, z), WASHER["inner_dia_mm"] / 2.0))
 
 
 def bbox(s):
@@ -258,12 +306,11 @@ def nearest_outline(shin, x, y, z, start, n=24):
 
 def ankle_case(iface, shin, spec):
     """The shin cheeks on the ankle-pitch case: bores, head pockets, sleeves and screw plans on the case holes of ANKLE_GROUPS
-    (module doc). Returns (pockets, bores, sleeves, screws, plan)."""
+    (module doc). Returns (pockets, bores, sleeves, washers, screws, plan)."""
     import screw_plan as SP
-    import shop_sleeves as SS
-    lens, pt = spec["lengths"], spec["point_mm"]
-    s_id = SS.inner("M2", ANKLE_SLEEVE_OD)
-    pockets, bores, sleeves, screws, plan = [], [], [], [], {}
+    lens, pt = SET_SCREWS["M2"], spec["point_mm"]
+    s_id = ANKLE_SLEEVE_ID
+    pockets, bores, sleeves, washers, screws, plan = [], [], [], [], [], {}
     for face, hs in ankle_case_holes(iface, "R_").items():
         s = float(np.sign(hs[0]["axis_out"][0]))
         ref, depth = hs[0]["reference_engagement_mm"], hs[0]["depth_mm"]
@@ -274,31 +321,43 @@ def ankle_case(iface, shin, spec):
         x_in, x_out = x_open + s * gap, x_open + s * thick
         win = lambda L: L - pt - ref
         L0 = max(L for L in lens if gap + 1.0 <= win(L) <= thick + 1e-6)
-        ss = SS.shop_sleeve("M2", round(win(L0) - gap, 2), od=ANKLE_SLEEVE_OD)
-        clamped_stack = ss["pieces"] * ss["length"]
-        if depth <= L0 - clamped_stack:
-            # The nominal screw length includes the point. Size the sleeve against the fully seated joint when the tip
-            # would touch the floor after taking up the slide clearance.
-            ss = SS.shop_sleeve("M2", round(win(L0), 2), od=ANKLE_SLEEVE_OD)
-            clamped_stack = ss["pieces"] * ss["length"]
+        # hardware set (T-g66znp): tube + M2 washers, the shortest stack that keeps ANKLE_TIP_CLEAR with the gap closed (module doc)
+        ss = ankle_stack(L0, depth, thick - gap)
+        clamped_stack = ss["span"]
+        x_tube = x_in + s * ss["length"]                 # the tube's end: the pocket floor, the washers on it
         x_seat = x_in + s * clamped_stack
-        assert (x_out - x_seat) * s >= 0 and L0 - clamped_stack < depth, (face, L0, ss, depth)
+        seat_depth = (x_out - x_seat) * s
+        assert seat_depth >= 0 and L0 - clamped_stack < depth, (face, L0, ss, depth)
         stack = (x_seat - x_open) * s
-        pick = SP.choose_length(clamped_stack, depth, ref, lens, pt)
-        print(f"ankle case {face}: M2x{pick['length_mm']:g} (window M2x{L0:g}), sleeve {ss['length']:g} x {ss['pieces']} (shop, recess "
-              f"{ss['recess']}), stack {stack:.3f} from the case face x {x_open:.2f}; cheek {x_in:.2f}..{x_out:.2f} (gap {gap:.3f}), head "
-              f"seat {x_seat:.2f}, clamped engagement {pick['engagement_mm']} (ref {ref}), "
+        pick = SP.choose_length(clamped_stack, depth, ref, [L0], pt)
+        print(f"ankle case {face}: M2x{pick['length_mm']:g} (window M2x{L0:g}), set tube {ss['length']:g} + {ss['washers']} M2 washer(s) "
+              f"= {clamped_stack:g}, stack {stack:.3f} from the case face x {x_open:.2f}; cheek {x_in:.2f}..{x_out:.2f} (gap {gap:.3f}), head "
+              f"seat {x_seat:.3f}, clamped engagement {pick['engagement_mm']} (ref {ref}), "
               f"clamped tip clearance {depth - (pick['length_mm'] - clamped_stack):.3f}", flush=True)
         rows = []
         for i, h in enumerate(hs):
             y, z = float(h["opening"][1]), float(h["opening"][2])
             edge, u = nearest_outline(shin, (x_seat + x_out) / 2, y, z, ANKLE_SLEEVE_OD / 2 + 0.3)
             slot = edge < TIP_R + SLOT_WITHIN
-            pockets.append(pocket_along_x(x_seat, s, y, z, x_out + s * POCKET_TOP, TIP_R, FILLET_R,
-                                          out=(u, edge + ANKLE_SLOT_PAST[face]) if slot else None))
-            bores.append(C.cylinder((x_in - s * 0.5, y, z), (x_seat + s * 0.5, y, z), ANKLE_SLEEVE_OD / 2))
-            sleeves.append(C.cut(C.cylinder((x_in, y, z), (x_seat, y, z), ANKLE_SLEEVE_OD / 2),
-                                 C.cylinder((x_in - s * 0.5, y, z), (x_seat + s * 0.5, y, z), s_id / 2)))
+            if ss["washers"]:
+                # washers on the tube (hardware set, T-g66znp): a recess of the washer's outer diameter + WASHER_RECESS_CLEAR from the
+                # tube's end to the head seat, and the press tip's pocket only where the seat lies POCKET_MIN_DEPTH or more inside the
+                # cheek's face. Medial: the seat 0.025 inside, so no pocket (a 0.025 mm step); the head stands on the washers just
+                # outside the face. A pocket of the press tip's radius down to the tube's end left 0.06-0.15 mm walls between it and
+                # the cheek window's corner and the ankle sweep, where the medial cheek's chamfered edge lies 2.9-3.2 mm off the holes
+                # (walls check). The tube is pressed with the 3.8 mm tip (press_tools.json) through the recess.
+                slot = False
+                pockets.append(C.cylinder((x_tube, y, z), (x_seat + s * 1.0, y, z), WASHER["outer_dia_mm"] / 2 + WASHER_RECESS_CLEAR))
+                if seat_depth >= POCKET_MIN_DEPTH:
+                    pockets.append(pocket_along_x(x_seat, s, y, z, x_out + s * POCKET_TOP, TIP_R, FILLET_R))
+            else:
+                pockets.append(pocket_along_x(x_tube, s, y, z, x_out + s * POCKET_TOP, TIP_R, FILLET_R,
+                                              out=(u, edge + ANKLE_SLOT_PAST[face]) if slot else None))
+            bores.append(C.cylinder((x_in - s * 0.5, y, z), (x_tube + s * 0.5, y, z), ANKLE_SLEEVE_OD / 2))
+            sleeves.append(C.cut(C.cylinder((x_in, y, z), (x_tube, y, z), ANKLE_SLEEVE_OD / 2),
+                                 C.cylinder((x_in - s * 0.5, y, z), (x_tube + s * 0.5, y, z), s_id / 2)))
+            t = WASHER["thickness_mm"]
+            washers += [washer_ring_x(x_tube + s * k * t, x_tube + s * (k + 1) * t, y, z) for k in range(ss["washers"])]
             sp = dict(thread="M2", family="M", head_standard=HEAD, head_dia_mm=spec["dk"], head_height_mm=spec["k"],
                       countersunk=spec["countersunk"], point_mm=pt, opening=np.asarray(h["opening"], float),
                       axis_out=np.asarray(h["axis_out"], float), stack_mm=float((x_seat - h["opening"][0]) * s),
@@ -309,13 +368,16 @@ def ankle_case(iface, shin, spec):
             screws.append(sp)
             rows.append(dict(hole=h["label"], screw=f"M2x{sp['length_mm']:g}", sleeve_from_x=round(x_in, 3), sleeve_to_x=round(x_seat, 3),
                              engagement_mm=sp["engagement_mm"], tip_margin_mm=sp["tip_margin_mm"], outline_from_hole_mm=round(edge, 2),
-                             pocket_runs_on_as_slot=bool(slot), slot_direction_yz=[round(float(v), 3) for v in u] if slot else None))
-        plan[face] = dict(length_mm=pick["length_mm"], window_length_mm=L0, sleeve=ss, stack_mm=round(stack, 3), head_seat_x=round(x_seat, 3),
+                             pocket_runs_on_as_slot=bool(slot), slot_direction_yz=[round(float(v), 3) for v in u] if slot else None,
+                             washer_recess_dia_mm=round(WASHER["outer_dia_mm"] + 2 * WASHER_RECESS_CLEAR, 3) if ss["washers"] else None,
+                             seat_inside_face_mm=round(float(seat_depth), 3)))
+        plan[face] = dict(length_mm=pick["length_mm"], window_length_mm=L0, sleeve=ss, tube_end_x=round(x_tube, 3), stack_mm=round(stack, 3),
+                          head_seat_x=round(x_seat, 3),
                           case_face_x=round(x_open, 3), cheek_in_x=round(x_in, 3), cheek_out_x=round(x_out, 3), cheek_gap_mm=round(gap, 3),
                           clamped_engagement_mm=pick["engagement_mm"],
                           clamped_tip_clearance_mm=round(depth - (pick["length_mm"] - clamped_stack), 3),
                           holes=rows)
-    return pockets, bores, sleeves, screws, plan
+    return pockets, bores, sleeves, washers, screws, plan
 
 
 def x_cylinders(shape, z_range=None):
@@ -362,14 +424,13 @@ def stale_cheek_holes(P, ankle_yz, used_yz):
 def build_right():
     import interfaces as I
     import screw_plan as SP
-    import shop_sleeves as SS
     from checks import bodylib as F
     man = json.loads(SHELL_PASS.read_text())
     body = F.Body(man)
     iface = I.instances(body, man)
     holes = wheel_holes(iface, "R_")
     spec = SP.screw_spec("M3", "M", HEAD)
-    pt, lens = spec["point_mm"], spec["lengths"]
+    pt, lens = spec["point_mm"], SET_SCREWS["M3"]
     by = {p["name"]: p for p in man["parts"]}
 
     def load(name):                       # body frame: the manifest's native offset applied once, saved with offset 0
@@ -416,13 +477,13 @@ def build_right():
         win = lambda L: L - pt - ref
         L0 = max(L for L in lens if 1.0 <= win(L) and (x_open + s * win(L) - face) * s <= (x_out - face) * s + 1e-6)
         # the span to 0.01 mm: the registration's noise (~0.003) must not drop a sleeve that fills the window exactly to the next shorter size
-        ss = SS.shop_sleeve("M3", round((x_open + s * win(L0) - face) * s, 2), od=SLEEVE_OD)
+        ss = set_tube("M3", round((x_open + s * win(L0) - face) * s, 2))
         x_seat = face + s * ss["pieces"] * ss["length"]
         if (x_seat - x_in) * s < MIN_FLOOR - 1e-6:
             # the seat leaves less than MIN_FLOOR of plate where no ring backs it (the hub's room, its channel, outside the ring):
             # the shortest set sleeve that leaves MIN_FLOOR (bom doc MIN_FLOOR); the screw length follows from the stack below
             need = MIN_FLOOR + (x_in - face) * s
-            ss = SS.shop_sleeve("M3", float(min(L for L in SLEEVE_SET_LENGTHS if L >= need - 1e-6)), od=SLEEVE_OD)
+            ss = set_tube("M3", float(min(L for L in SLEEVE_SET_LENGTHS if L >= need - 1e-6)))
             x_seat = face + s * ss["pieces"] * ss["length"]
         stack = (x_seat - x_open) * s
         pick = SP.choose_length(stack, depth, ref, lens, pt)
@@ -455,7 +516,7 @@ def build_right():
         x_centre = plate_face_near_centre(shin, cy, cz, s, x_in)
         add.append(axis_ring(x_in, x_centre, cy, cz, WHEEL_CENTRE_R, CENTRE_OLD_R + 0.3))        # the plate's centre closed to WHEEL_CENTRE_R
         pockets.append(C.cylinder((x_in - s * 1.0, cy, cz), (x_centre + s * 1.0, cy, cz), WHEEL_CENTRE_R))
-        print(f"{member}: M3x{pick['length_mm']:g} (window M3x{L0:g}), sleeve {ss['length']:g} x {ss['pieces']} (shop, recess {ss['recess']}), "
+        print(f"{member}: M3x{pick['length_mm']:g} (window M3x{L0:g}), sleeve {ss['length']:g} x {ss['pieces']} (set tube, recess {ss['recess']}), "
               f"stack {stack:.3f} from the opening x {x_open:.2f}; flange face {face:.2f}, plate {x_in:.2f}..{x_out:.2f}, head seat {x_seat:.2f}, "
               f"engagement {pick['engagement_mm']} (ref {ref}), tip margin {pick['tip_margin_mm']}, hub r {hub_r}", flush=True)
         rows = []
@@ -478,7 +539,7 @@ def build_right():
                 a0, a1 = (ob[0], ob[3]) if s > 0 else (ob[3], ob[0])
                 bores.append(C.cylinder((face - s * 0.5, y, z), (x_out + s * 0.5, y, z), SLEEVE_OD / 2))
                 sleeves.append(C.cut(C.cylinder((a0, y, z), (a1, y, z), SLEEVE_OD / 2),
-                                     C.cylinder((a0 - s * 0.5, y, z), (a1 + s * 0.5, y, z), SS.inner("M3", SLEEVE_OD) / 2)))
+                                     C.cylinder((a0 - s * 0.5, y, z), (a1 + s * 0.5, y, z), SLEEVE_ID / 2)))
                 # its sleeve is pressed from the plate's outer face like the others: the press tip's pocket from the sleeve's outer end
                 # (its own 4.5 counterbore left the dia 8 tip 9 mm3 of plate, press check 2026-12-14); the cap's boss bridges it
                 u = np.array([y - cy, z - cz]); u = u / float(np.linalg.norm(u))
@@ -495,7 +556,7 @@ def build_right():
                                           out=(u, edge + 2.0) if edge < TIP_R + SLOT_WITHIN else None))
             bores.append(C.cylinder((face - s * 0.5, y, z), (x_seat + s * 0.5, y, z), SLEEVE_OD / 2))
             sleeves.append(C.cut(C.cylinder((face, y, z), (x_seat, y, z), SLEEVE_OD / 2),
-                                 C.cylinder((face - s * 0.5, y, z), (x_seat + s * 0.5, y, z), SS.inner("M3", SLEEVE_OD) / 2)))
+                                 C.cylinder((face - s * 0.5, y, z), (x_seat + s * 0.5, y, z), SLEEVE_ID / 2)))
             sp = dict(thread="M3", family="M", head_standard=HEAD, head_dia_mm=spec["dk"], head_height_mm=spec["k"],
                       countersunk=spec["countersunk"], point_mm=pt, opening=np.asarray(h["opening"], float),
                       axis_out=np.asarray(h["axis_out"], float), stack_mm=float((x_seat - h["opening"][0]) * s),
@@ -511,7 +572,7 @@ def build_right():
                             flange_face_x=round(face, 3), opening_x=round(x_open, 3), plate_in_x=round(float(x_in), 3),
                             plate_out_x=round(float(x_out), 3), hub_r_mm=hub_r, ring_r_mm=[round(r_in, 3), round(ring_r, 3)], holes=rows,
                             hub_channel_r_mm=round(channel_r, 3) if channel_r else None)
-    a_pockets, a_bores, a_sleeves, a_screws, a_plan = ankle_case(iface, shin, SP.screw_spec("M2", "M", HEAD))
+    a_pockets, a_bores, a_sleeves, a_washers, a_screws, a_plan = ankle_case(iface, shin, SP.screw_spec("M2", "M", HEAD))
     pockets, bores, sleeves, screws = pockets + a_pockets, bores + a_bores, sleeves + a_sleeves, screws + a_screws
     plan["ankle_case"] = a_plan
     # the r1 cheek screws' holes no screw uses: filled, and the ankle sweep cut again through the fill (module doc, stale)
@@ -561,7 +622,7 @@ def build_right():
     print(f"printed volume {v0:.0f} -> {C.volume(P):.0f} mm3, solids {C.n_solids(P)}", flush=True)
     plan.update(empty_hole=empty[0], hub_slide=HUB_SLIDE, plate_disc_r_mm=round(plate_r, 3), volume_before_mm3=round(v0, 1), volume_after_mm3=round(C.volume(P), 1),
                 registered_member=holes[CAP_HOLE]["registered_member"])
-    return dict(part=P, sleeves=MR.compound(keep + sleeves), screws=screws, plan=plan,
+    return dict(part=P, sleeves=MR.compound(keep + sleeves), washers=a_washers, screws=screws, plan=plan,
                 iface_L={WHEEL: wheel_holes(iface, "L_"), ANKLE_CASE: ankle_case_holes(iface, "L_")})
 
 
@@ -595,10 +656,10 @@ def screw_rows(screws, iface_L):
                 assert d < 0.3, f"no L_{sp['part_base']} hole within 0.3 mm of the mirrored {sp['label']} ({d:.3f})"
                 hole_id = f"L_{sp['part_base']}:{lb}"
             nm = screw_name(side, sp)
-            lbl = f"{sp['thread']}x{sp['length_mm']:g}"
+            screw = HS.bom_line(f"hw:{sp['thread']}-x-{sp['length_mm']:g}-{HEAD.replace(' ', '-')}")
             rows[nm] = dict(name=nm, physical_part_id=nm, bom_group=nm, owning_link=f"{side}shin", role="fastener_proxy",
                             **save_screw(nm, ms), volume_mm3=round(float(ms.volume), 3), mass_kg=round(float(ms.volume) * rho * 1e-3, 7),
-                            material=f"{HEAD} {lbl} (hex socket button head on the shop sleeve) through the shin frame into "
+                            material=f"{screw['name']} (hex socket button head) through the shin frame into "
                                      f"{sp['into'].replace(sp['label'], hole_id.split(':')[1])}; head dk {sp['head_dia_mm']} x k "
                                      f"{sp['head_height_mm']}, shank dia {sp['thread'].lstrip('M')}, {sp['point_mm']} mm point (envelope)",
                             color=[195, 204, 214, 255], display_group="mechanism", display_groups=["mechanism"],
@@ -618,8 +679,10 @@ def build():
     r = build_right()
     recs = {}
     for side in ("R", "L"):
-        for base, key, kind in ((PART, "part", "printed"), (SLEEVES, "sleeves", "purchased")):
-            sh = r[key] if side == "R" else C.mirror_x(r[key])
+        parts = [(PART, r["part"], "printed"), (SLEEVES, r["sleeves"], "purchased")]
+        parts += [(f"{WASHER_PART}_{i}", w, "purchased") for i, w in enumerate(r["washers"])]   # one part per washer: a set item each
+        for base, shape, kind in parts:
+            sh = shape if side == "R" else C.mirror_x(shape)
             nm = f"{side}_{base}"
             rec = MR.save(nm, sh, kind)
             if kind == "purchased":
@@ -645,7 +708,7 @@ def add_parts(man):
     stale = re.compile(STALE_SCREWS)
     parts, log = [], []
     for p in man["parts"]:
-        if p["name"] in screws:
+        if p["name"] in screws or p["name"][2:].startswith(WASHER_PART + "_"):   # added again below
             continue
         if stale.fullmatch(p["name"]):
             log.append(f"{p['name']}: r1 C047 cheek screw, no hole of the ankle-pitch ST3025 under it: removed")
@@ -654,6 +717,13 @@ def add_parts(man):
             p = dict(p); p.update(recs[p["name"]]); p.pop("native_step_offset_mm", None); p.pop("placement_offset_mm", None)
             p["knee_shin_screws"] = "edited by robot/body/motor-refit/knee_shin_screws.py"
         parts.append(p)
+        if p["name"][2:] == SLEEVES and p["name"] in recs:   # the medial ankle-case washers after their sleeves
+            for nm in sorted(k for k in recs if k.startswith(p["name"][:2] + WASHER_PART + "_")):
+                w = dict(p); w.update(recs[nm])
+                w.update(name=nm, physical_part_id=nm, bom_group=p["name"][:2] + WASHER_PART, role="standard_nominal", hardware_kind="washer",
+                         material=f"{WASHER_LINE['name']} ({BOM_CONFIG.material(nm, 'knee-shin-screws', fallback='HARDWARE_MATERIAL')})",
+                         manufacturing="ISO 7092 M2 washer (bought), two on each medial ankle-case sleeve tube's end under the screw head")
+                parts.append(w)
     man["parts"] = parts + list(screws.values())
     return log + [f"{n}: replaced by knee_shin_screws.py" for n in recs] + [f"{n}: {s['screw_plan']['length_mm']:g} mm into {s['screw_plan']['hole_id']}"
                                                                      for n, s in screws.items()]

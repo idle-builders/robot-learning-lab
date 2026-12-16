@@ -36,9 +36,11 @@ Kit pattern (docs/design/design-kit.md section 2):
             screws and the coupler. Measured with straight-path overlap (`assembly`). The toe part's two corner strips between
             the opening and the plane are cut away where narrower than 1.5 mm, so the opening's back corners are not one
             curve with it (the kit's approved exception, owner 2026-12-12; SPLIT).
-  retention one PA2x8 per part along its slide direction into the plate's two boot bosses (toe x 52 z 9.7, heel x 50.5 z 8;
-            the manifest's shell_pass.boot.screws): a pad inside the part seats on the boss face, a pressed shop sleeve
-            3.5 / 2.1 x 2.5 carries the clamp, the button head sits in a dia 4.0 well under the skin (RET, `retain`).
+  retention one M2x6 per part along its slide direction into a brass M2 x 3 heat-set insert in each of the plate's two boot
+            bosses (toe x 52 z 9.7, heel x 50.5 z 8; the manifest's shell_pass.boot.screws; foot_screws.py cuts the insert's
+            hole): a pad inside the part seats on the boss face, a pressed set tube 3.5 / 2.1 x 2 carries the clamp, the
+            button head sits in a dia 4.0 well under the skin (RET, `retain`; hardware set, T-g66znp; the insert is
+            foot_screws.py's part).
   heel      candidate 3: the medial half-section's width scales with w(y) from y 12 to the heel tip, the boot's base outline
             an elastica in plan between the parts' need, the toe part's slide line over the plate rail, candidate 2's
             outline and today's foot outline (see HEEL_*); the sole follows the footprint. measure also writes the physics
@@ -194,6 +196,13 @@ HEEL_DPHI = 0.25         # deg: the plan curve's node spacing about (CX, HEEL_ST
 # sensor's own extent (toe: +y, heel: -y, mid: +x)
 POCKET = dict(head_d=19.4, head_floor=0.77, neck_w=14.0, neck=(6.0, 12.0), tail_w=10.0, tail_len=22.0, tail_floor=0.95)
 SITES = ("toe_lateral", "heel_lateral", "mid_medial")
+# Hardware set (T-g66znp; owner T-nbjes7: PA2 thread-forming screws become M2 screws into the M2 x 3 heat-set insert): the screw
+# is the set's M2 button head into a brass M2 x 3 insert flush with the boss face (foot_screws.py: hole INSERT_HOLE_D, tip bore
+# beyond it to the old pilot's 6.0 mm), the sleeve the set's M2 tube 3.5 / 2.1 at the longest set length not over the 2.5 span
+# below (hardware_set.tube: 2), so the head seat drops 0.5 mm toward the boss and its well deepens by that much. The head top
+# is below the skin by at least 0.41 mm at the heel and 2.94 mm at the toe, measured over the head rim. The screw is the shortest set M2 length whose
+# thread fills the insert (M2x6: 3.0 of 3.0 in the insert, the end 2.0 mm off the tip bore's bottom). The PA2 text below is the
+# design before the set.
 # Boot retention (owner 2026-12-11, "Fix both, then merge"): one PA2x8 per boot part into the foot plate's two boot bosses,
 # which stay as they are (foot_screws.py boot_bosses; sites, pilot dia 1.7 x 6 from the face, from the manifest's
 # shell_pass.boot.screws, which ape-proportions/shells.py writes: toe x 52 z 9.7 face y -63.25 screw +y, heel x 50.5 z 8 face
@@ -211,8 +220,35 @@ SITES = ("toe_lateral", "heel_lateral", "mid_medial")
 # inside the toe's crown meets the tool body (232 mm3), and the dia 4 well met the dia 8 tip (161 mm3). So the toe's well is a
 # dia 8.1 press bore from the head seat out through the skin, its pad 1.0 mm round it (r 5.05, square below the axis), and the
 # pad open below the bore down through its floor (the bore's bottom, z 5.65, lies under the pad floor, z 5.9; a round bore would leave a knife wedge).
-RET = dict(screw=dict(label="PA2 x 8 ISO 7380-1", length=8.0, head_d=3.5, head_h=1.3, shank_d=2.0, point=0.6, thread_point=0.5),
-           sleeve=dict(od=3.5, id=2.1, length=2.5), pad_r=4.0, well_d=4.0, pad_clear=0.5,
+def _set_retention(span=2.5):
+    """(screw, sleeve, insert) of the boot retention from the hardware set (T-g66znp): the set M2 tube for the old 2.5 sleeve's span
+    (hardware_set.tube), the M2 x 3 insert, and the shortest set M2 button head whose thread fills the insert from the tube's end."""
+    sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
+    sys.path.insert(0, str(ROOT / "robot/body/fastening"))
+    import hardware_set as HS
+    import screw_plan as SP
+    import bom_config
+    hs = HS.load()
+    t = HS.tube("M2", span)
+    assert t["pieces"] == 1, t
+    sleeve_bom = HS.bom_line(t["line"])
+    sleeve_spec = sleeve_bom["spec"]
+    insert_bom = HS.bom_line("insert:M2x3-brass-heat-set")
+    ins = insert_bom["spec"]
+    st = SP.standards()
+    h, pt = st["head_types"][hs["screws"]["head"]]["M2"], st["point_mm"]
+    L = float(min(l for l in hs["screws"]["lengths_mm"]["M2"] if l - pt - t["length"] >= ins["length_mm"] - 1e-6))
+    screw_bom = HS.bom_line(f"hw:M2-x-{L:g}-{hs['screws']['head'].replace(' ', '-')}")
+    screw = dict(label=screw_bom["name"], name=f"M2x{L:g}", bom=screw_bom,
+                 length=L, head_d=h["dk"], head_h=h["k"], shank_d=2.0, point=pt, thread_point=pt)
+    sleeve = dict(od=sleeve_spec["outer_dia_mm"], id=sleeve_spec["inner_dia_mm"], length=float(sleeve_spec["length_mm"]), bom=sleeve_bom)
+    insert = dict(length=ins["length_mm"], knurl_d=ins["outer_dia_mm"], hole_d=bom_config.section("foot-screws")["INSERT_HOLE_D"],
+                  bore_d=1.567, bom=insert_bom)   # bore: ISO 724 M2 minor dia (the modelled thread)
+    return screw, sleeve, insert
+
+
+_SCREW, _SLEEVE, _INSERT = _set_retention()
+RET = dict(screw=_SCREW, sleeve=_SLEEVE, insert=_INSERT, pad_r=4.0, well_d=4.0, pad_clear=0.5,
            press=dict(d=8.1, wall=1.0, halves=("toe",)))
 
 
@@ -1100,8 +1136,8 @@ def retain(part, half, outer):
 
 
 def retention_hardware(half):
-    """(screw proxy, sleeve) trimeshes of one site (right foot): the PA2 envelope (head 3.5 x 1.3, shank 2, 0.6 mm point, as
-    the shin back cover's proxies) and the shop sleeve from the boss face to the head seat."""
+    """(screw proxy, sleeve) trimeshes of one site (right foot): the set M2 button head's envelope (head dk x k, shank 2, 0.5 mm
+    point) and the set tube from the boss face to the head seat (the insert in the boss is foot_screws.py's part)."""
     s = retention_sites()[half]
     d, R = s["dir"], RET
     q = retention_stack(s)
@@ -1136,7 +1172,7 @@ def retention_report(outer=None):
         ang = np.linspace(0, 2 * np.pi, 24, endpoint=False)
         sk0 = skin(0.0, 0.0)
         below = lambda y: round(float(d * (q["head_top"] - y)), 3)   # noqa: E731  > 0: the head's top under the skin there
-        into = R["screw"]["length"] - R["sleeve"]["length"]
+        into = R["screw"]["length"] - R["sleeve"]["length"]          # the screw past the boss face
         fl = pad_floor(s)
         r, wd = pad_r(half), (R["press"]["d"] if half in R["press"]["halves"] else R["well_d"])
         disc = Point(x, z).buffer(r, 128).union(box(x - r, fl, x + r, z) if half in R["press"]["halves"] else Point(x, z)).intersection(
@@ -1151,9 +1187,12 @@ def retention_report(outer=None):
                          head_top_under_skin_over_well_rim_min_mm=min(below(skin(wd / 2, a)) for a in ang),
                          well_dia_mm=wd, pressed_from="outside (the head seat end)" if half in R["press"]["halves"] else "inside (the boss face end)",
                          well_depth_on_axis_mm=round(float(d * (q["seat"] - sk0)), 3),
-                         screw_in_boss_mm=round(into, 3), engagement_mm=round(into - R["screw"]["thread_point"], 3),
-                         reference_engagement_mm=round(2 * R["screw"]["shank_d"], 2),
-                         tip_to_pilot_bottom_mm=round(s["pilot_depth_mm"] - into, 3),
+                         screw=R["screw"]["label"], screw_in_boss_mm=round(into, 3),
+                         hardware_bom=[R[key]["bom"] for key in ("screw", "sleeve", "insert")],
+                         insert=dict(length_mm=R["insert"]["length"], hole_dia_mm=R["insert"]["hole_d"], from_boss_face=True),
+                         engagement_mm=round(max(0.0, min(into - R["screw"]["thread_point"], R["insert"]["length"])), 3),
+                         reference_engagement_mm=R["insert"]["length"],
+                         tip_to_tip_bore_bottom_mm=round(s["pilot_depth_mm"] - into, 3),
                          pad_radius_mm=r, pad_floor_z=round(fl, 3), pad_floor_over_plate_mm=R["pad_clear"],
                          wall_round_sleeve_mm=round(r - R["sleeve"]["od"] / 2, 3),
                          wall_round_well_mm=round(r - wd / 2, 3),
@@ -1761,7 +1800,7 @@ def assembly(pt=None, step=1.0, retention=True):
                                 for n, v in sorted(worst.items(), key=lambda x: -x[1][0]) if round(v[0], 2) > 0.0})
         pm[k] = m
         if retention:
-            pm[f"{k}_PA2x8"] = _mf(screw)
+            pm[f"{k}_{RET['screw']['name']}"] = _mf(screw)
     return out
 
 
@@ -1912,7 +1951,8 @@ def views(out=None, st=None, mo=None, caps=None, which=None):
     if which is not None and "body" in which:     # as built in the body manifest (only on request: reads the body's meshes)
         b = body()
         built = {k: mesh(k) for k in ("R_foot_boot_toe", "R_foot_boot_heel", "R_foot_sole_tpu")}
-        hw = [n for n in (f"R_foot_boot_{h}_{k}" for h in ("toe", "heel") for k in ("PA2x8", "steel_sleeve")) if n in b.parts]
+        hw = [n for n in (f"R_foot_boot_{h}_{k}" for h in ("toe", "heel") for k in (RET["screw"]["name"], "steel_sleeve")) if n in b.parts]
+        hw += [n for n in (f"R_foot_monocoque_combined_insert_{h}" for h in ("toe", "heel")) if n in b.parts]
         Tf = b.link_T("R_foot", {})
         ms = scene({}, built) + [(mesh(n).copy().apply_transform(Tf), np.array(b.parts[n]["color"][:3]) / 255.0, n) for n in hw]
         S = retention_sites(); sp = split_of(MOUTH)
@@ -1927,7 +1967,8 @@ def views(out=None, st=None, mo=None, caps=None, which=None):
                drop=lambda n: b_shin(n))
         for ax, (nm, s) in zip(a[2, :2], (("toe", t), ("heel", h))):
             for lbl, m, col in [("boot", built[f"R_foot_boot_{nm}"], "#c9b98f"), ("plate", mesh("R_foot_monocoque_combined"), "#d4863a"),
-                                ("sole", built["R_foot_sole_tpu"], "0.25")] + [(n, mesh(n), "#9aa4b0" if "PA2" in n else "#d7dde6") for n in hw if f"_{nm}_" in n]:
+                                ("sole", built["R_foot_sole_tpu"], "0.25")] + [(n, mesh(n), "#9aa4b0" if n.endswith(RET["screw"]["name"]) else "#c8a040" if n.endswith("insert") else "#d7dde6")
+                                                                       for n in hw if f"_{nm}_" in n or n.endswith(f"_{nm}")]:
                 sec = m.section([1, 0, 0], [s["x"], 0, 0])
                 if sec is None:
                     continue
@@ -1935,7 +1976,7 @@ def views(out=None, st=None, mo=None, caps=None, which=None):
                     ax.fill(pl[:, 1], pl[:, 2], color=col, alpha=0.9, lw=0.4, ec="k")
             q = retention_stack(s)
             ax.set_xlim(min(q["head_top"], q["tip"]) - 4, max(q["head_top"], q["tip"]) + 4); ax.set_ylim(0, 18); ax.set_aspect("equal"); ax.grid(alpha=0.3)
-            ax.set_title(f"{nm} screw: section x = {s['x']:g} (y-z, mm): boot + pad (cream), sleeve, PA2x8, plate boss (orange)", fontsize=12)
+            ax.set_title(f"{nm} screw: section x = {s['x']:g} (y-z, mm): boot + pad (cream), sleeve, {RET['screw']['name']}, insert (brass), plate boss (orange)", fontsize=12)
         ax = a[2, 2]
         for n_, m_ in (("toe part", built["R_foot_boot_toe"]), ("heel cap", built["R_foot_boot_heel"])):
             s_ = m_.section([0, 0, 1], [0, 0, 30.0])
@@ -1964,7 +2005,8 @@ def views(out=None, st=None, mo=None, caps=None, which=None):
         ax.set_xlabel("phi about the roll axis (deg, 0 = outboard +x, 90 = up)"); ax.set_ylabel("y (mm)"); ax.legend(fontsize=10, loc="lower center")
         ax.set_title("the opening's back, unrolled about the roll axis", fontsize=12)
         f.suptitle("APE0 right foot as built in the body (foot shell candidate 3): boot toe part + heel cap (cream), TPU sole (dark), "
-                   "one PA2x8 per boot part on a pressed 3.5 / 2.1 x 2.5 sleeve into the plate's boot bosses", fontsize=15)
+                   f"one {RET['screw']['name']} per boot part on a pressed {RET['sleeve']['od']:g} / {RET['sleeve']['id']:g} x {RET['sleeve']['length']:g} "
+                   "tube into an M2 x 3 heat-set insert in the plate's boot bosses", fontsize=15)
         f.tight_layout(rect=(0, 0, 1, 0.96)); f.savefig(out / f"{PREFIX}-body.png"); plt.close(f); print(out / f"{PREFIX}-body.png", flush=True)
 
 
@@ -2130,7 +2172,8 @@ def build():
     the left foot's as their x-mirror (the manifest's left foot is the x-mirror of the right), as closed STLs in
     BUILD_OUT/parts; then the roll-flip manifest edited in place: today's boot (with its retention screws and washers),
     sole shell and pad out, the six new rows in, each with its mass from its definition's declared material, and per boot part
-    its retention screw (R/L_foot_boot_{toe,heel}_PA2x8) and pressed sleeve (R/L_foot_boot_{toe,heel}_steel_sleeve)."""
+    its retention screw (R/L_foot_boot_{toe,heel}_M2x6) into the boss's heat-set insert (foot_screws.py) and pressed sleeve
+    (R/L_foot_boot_{toe,heel}_steel_sleeve)."""
     import hashlib
     import time
     import bom_config
@@ -2172,14 +2215,15 @@ def build():
             rec[nm] = dict(volume_mm3=row["volume_mm3"], mass_g=round(mr["mass_kg"] * 1000.0, 2), bounds_mm=row["bounds_mm"],
                            watertight=bool(saved.is_watertight), crossing_faces=n_cross, mesh_sha256=row["mesh_sha256"])
             print(nm, rec[nm], flush=True)
-    # retention hardware: per boot part one PA2x8 proxy and its pressed shop sleeve (a one-sleeve set, as the shin back cover's)
+    # retention hardware: per boot part one set M2 screw proxy and its pressed set tube (a one-sleeve set, as the shin back cover's);
+    # the brass insert in the plate's boss is foot_screws.py's part (hardware set, T-g66znp)
     rho = bom_config.density_g_mm3(HARDWARE_MATERIAL) * 1e-3                 # kg / mm3
     hw_basis = f"mesh volume x {rho * 1e6:g} g/cm3 ({HARDWARE_MATERIAL}, foot_shell.py HARDWARE_MATERIAL)"
     R = RET
     for half in ("toe", "heel"):
         sc, sl = retention_hardware(half)
         for side in ("R", "L"):
-            for kind, m in (("PA2x8", sc), ("steel_sleeve", sl)):
+            for kind, m in ((R["screw"]["name"], sc), ("steel_sleeve", sl)):
                 nm = f"{side}_foot_boot_{half}_{kind}"
                 f = BUILD_OUT / "parts" / f"{nm}.stl"
                 (m if side == "R" else mirror_x(m)).export(f)
@@ -2187,17 +2231,17 @@ def build():
                 assert saved.is_watertight, f"{nm}: not closed"
                 vol = float(saved.volume)
                 part = f"{side}_foot_boot_{half}"
-                if kind == "PA2x8":
+                if kind == R["screw"]["name"]:
                     extra = dict(bom_group=nm, role="fastener_proxy", color=[195, 204, 214, 255],
-                                 material=(f"PA2x8 self-tapping, ISO 7380-1 button head in the dia {R['press']['d'] if half in R['press']['halves'] else R['well_d']:g} well of {part}, on the end of its "
-                                           f"pressed {R['sleeve']['od']:g} / {R['sleeve']['id']:g} x {R['sleeve']['length']:g} sleeve, into the dia "
-                                           f"1.7 x 6 pilot of the foot plate's boot boss (PA2 family envelope: head dia {R['screw']['head_d']:g} x "
+                                 material=(f"{R['screw']['label']} button head in the dia {R['press']['d'] if half in R['press']['halves'] else R['well_d']:g} well of {part}, on the end of its "
+                                           f"pressed {R['sleeve']['od']:g} / {R['sleeve']['id']:g} x {R['sleeve']['length']:g} set tube, into the brass M2 x "
+                                           f"{R['insert']['length']:g} heat-set insert in the foot plate's boot boss (envelope: head dia {R['screw']['head_d']:g} x "
                                            f"{R['screw']['head_h']:g}, shank dia {R['screw']['shank_d']:g}, {R['screw']['point']:g} mm point)"))
                 else:
                     extra = dict(bom_group=nm, role="compression_limit_sleeves", color=[215, 222, 230, 255],
-                                 material=(f"304 stainless shop sleeve dia {R['sleeve']['od']:g} / {R['sleeve']['id']:g} x {R['sleeve']['length']:g}, "
+                                 material=(f"{R['sleeve']['bom']['name']}, "
                                            f"pressed into the pad of {part} from its end face; its far end seats on the foot plate's boot boss, "
-                                           "the PA2 head bears on its near end"))
+                                           "the M2 head bears on its near end"))
                 rows.append(dict(name=nm, physical_part_id=nm, owning_link=f"{side}_foot", mesh=str(f.relative_to(ROOT)),
                                  mesh_sha256=hashlib.sha256(f.read_bytes()).hexdigest(), mesh_units="mm",
                                  bounds_mm=[np.round(saved.bounds[0], 3).tolist(), np.round(saved.bounds[1], 3).tolist()],
