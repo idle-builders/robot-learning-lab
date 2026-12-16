@@ -484,7 +484,7 @@ parts:
   part_number: M2 x 8 ISO 7380-1
   notes: 'Standard part. The hip yaw cases'' top-face screws go from above through the 6.0 mm deck into the ST3215 case. The tip reaches
     1.98 mm past the outer case face. The mount check measures 1.28 mm of engagement in the vendor CAD, down from 1.78 with the 5.5 mm deck
-    (torso-r10e and torso-r12). The drawing gives a 2.8 mm hole; verify the usable thread depth on the servo. Supplier: no repo source (unknown).'
+    (torso-r10e and torso-r12). The vendor CAD models a 2.8 mm hole. Verify the usable thread depth on the servo. Supplier: no repo source (unknown).'
   section: Torso
 - match:
   - torso_iface_stage2_0_M3x8

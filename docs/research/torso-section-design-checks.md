@@ -294,7 +294,7 @@ the set. The open electronics and shoulder-interface items are below.
 - hip yaw case sleeves: 3.0 x 2.1 (no set item) -> the set's M2 tube 3.5 x 2.1 x 6 (`YAW_SLEEVE`). For the wider bore the ridge channel
   came in to 0.15 a side (`RIDGE`; at 0.25 the rail's wall was 1.19, torso-r3). The deck went 5.5 -> 6.0 thick (5.5 is no set length): the
   mount check measures 1.28 mm of deck M2 x 8 engagement in the vendor CAD, down from 1.78. The tip reaches 1.98 mm past the outer
-  case face. The drawing gives a 2.8 mm hole. Usable thread depth still needs a hardware measurement.
+  case face. The vendor CAD models a 2.8 mm hole. Usable thread depth still needs a hardware measurement.
 - rear boards (IMU 4, ADC 4): threaded M2 steel sleeves (no supplier) and PA2 x 6 into printed pilots -> ISO 7380-1 M2 x 6 into brass
   M2 x 3 heat-set inserts set flush from the boards' face (`spine_chassis.BOARD_INSERT`, hole 3.2). The hole runs straight through the 4.0
   plate: a 2.4 bore behind the insert (r11) left a 0.4 wide, 1.0 thick ledge under each insert, read as 0.94 walls. The tips end
@@ -313,7 +313,7 @@ Measured (reports `torso-r11` / `-r12`, with `waist-`, `asm-`, `torso-fit-` twin
 
 - torso bad events 108 (r10e) -> 107 (r11) -> 106 (r12: the rear carrier's 0.94 insert-floor wall gone with the through holes; nothing new). Edges 1 -> 0 and the chassis' 0.6 neck pad wall gone (Neck's cut, from main).
   Holes: no boss wall under 2 lines (yaw sleeves 3.5 included; the thinnest, 1.254 round the front low joint). Screws: the 8 yaw case
-  shortfalls as before (vendor tap depth), every board and joint screw fully engaged.
+  shortfalls as before, with 0.50 mm less engagement at each deck screw. Every board and stage-joint screw fully engaged.
 - walls: the chassis reads 0.92 where each pelvis core post's nut slot leaves the round post (r 4.5): the slot's flat roof runs out on the
   cylinder as a taper. 24.4 mm2 under 2 lines, the same in r10e (hidden there behind the 0.6 pad). Hip's post (M-mndqec), left.
 - press: the front carrier's upper joints have 12.15 mm free in front of their bosses: pressed with the frame on the bed and a printed
