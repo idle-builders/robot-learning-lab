@@ -20,6 +20,7 @@ generators:
   - artifacts/robot/body/arm/shoulder-clevis/shells/assembly-parts-shoulder-u-shells.json
   - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
   - robot/body/checks/data/materials.json
+  - artifacts/robot/body/hand/parts/R_hand_ST3215_case.npz
   outputs:
   - artifacts/robot/body/arm/arm-shell/assembly-parts-arm-shell.json
   - artifacts/robot/body/arm/arm-shell/parts
@@ -656,12 +657,15 @@ assembly:
     - R_fore_back_hard_cover_steel_sleeves
     direction:
     - 0.0
-    - -1.0
-    - 0.0
+    - -0.9396926
+    - 0.3420201
     after:
     - right_arm:s036
-    status: seeded
-    derived: 'Straight approach along -Y in arm-all-6: 1.35 mm3 overlap with the lower upper-arm cover, first contact 10.64 mm from the seat.'
+    status: designer
+    derived: 'T-akz38x 2026-12-16: along -Y and 20 deg up (from below toward the elbow). Straight along -Y the half''s elbow
+      disc side walls passed through the lower cover''s side walls in the front-up / back-up corner of its elbow sector (exact
+      1.35 mm3, first contact about 10.64 mm from the seat: the skin narrows away from the elbow axis); tilted 20 deg the disc stays
+      inside R_s or below the phi_u plane all the way (swept 0.5 mm steps to 40 mm against the arm and hand at the bench: 0 mm3).'
   - id: right_arm:s040
     subassembly: right_arm
     screw:
@@ -680,12 +684,15 @@ assembly:
     - R_fore_front_hard_cover_steel_sleeves
     direction:
     - 0.0
-    - 1.0
-    - 0.0
+    - 0.9396926
+    - 0.3420201
     after:
     - right_arm:s040
-    status: seeded
-    derived: 'Straight approach along +Y in arm-all-6: 1.17 mm3 overlap with the lower upper-arm cover, first contact 10.76 mm from the seat.'
+    status: designer
+    derived: 'T-akz38x 2026-12-16: along +Y and 20 deg up (from below toward the elbow). Straight along +Y the half''s elbow
+      disc side walls passed through the lower cover''s side walls in the front-up / back-up corner of its elbow sector (exact
+      1.17 mm3, first contact about 10.76 mm from the seat: the skin narrows away from the elbow axis); tilted 20 deg the disc stays
+      inside R_s or below the phi_u plane all the way (swept 0.5 mm steps to 40 mm against the arm and hand at the bench: 0 mm3).'
   - id: right_arm:s042
     subassembly: right_arm
     screw:
@@ -728,13 +735,16 @@ assembly:
     - L_fore_back_hard_cover
     - L_fore_back_hard_cover_steel_sleeves
     direction:
-    - -0.0
-    - -1.0
     - 0.0
+    - -0.9396926
+    - 0.3420201
     after:
     - left_arm:s036
-    status: seeded
-    derived: 'Straight approach along -Y in arm-all-6: 1.35 mm3 overlap with the lower upper-arm cover, first contact 10.64 mm from the seat.'
+    status: designer
+    derived: 'T-akz38x 2026-12-16: along -Y and 20 deg up (from below toward the elbow). Straight along -Y the half''s elbow
+      disc side walls passed through the lower cover''s side walls in the front-up / back-up corner of its elbow sector (exact
+      1.35 mm3, first contact about 10.64 mm from the seat: the skin narrows away from the elbow axis); tilted 20 deg the disc stays
+      inside R_s or below the phi_u plane all the way (swept 0.5 mm steps to 40 mm against the arm and hand at the bench: 0 mm3).'
   - id: left_arm:s040
     subassembly: left_arm
     screw:
@@ -753,12 +763,15 @@ assembly:
     - L_fore_front_hard_cover_steel_sleeves
     direction:
     - 0.0
-    - 1.0
-    - 0.0
+    - 0.9396926
+    - 0.3420201
     after:
     - left_arm:s040
-    status: seeded
-    derived: 'Straight approach along +Y in arm-all-6: 1.17 mm3 overlap with the lower upper-arm cover, first contact 10.76 mm from the seat.'
+    status: designer
+    derived: 'T-akz38x 2026-12-16: along +Y and 20 deg up (from below toward the elbow). Straight along +Y the half''s elbow
+      disc side walls passed through the lower cover''s side walls in the front-up / back-up corner of its elbow sector (exact
+      1.17 mm3, first contact about 10.76 mm from the seat: the skin narrows away from the elbow axis); tilted 20 deg the disc stays
+      inside R_s or below the phi_u plane all the way (swept 0.5 mm steps to 40 mm against the arm and hand at the bench: 0 mm3).'
   - id: left_arm:s042
     subassembly: left_arm
     screw:
