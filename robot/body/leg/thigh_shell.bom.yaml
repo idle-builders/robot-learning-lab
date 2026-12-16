@@ -275,7 +275,8 @@ parts:
   notes: 'Under the two M3x8 of the shin front cover (thigh_shell.py shin-cover, frame_front_lips; 2026-12-09): pressed into the shin
     frame''s front lip (FRONT_LIP 2.0) from the frame face, the cover sleeve''s end on one end, the captive M3 nut on the other (0.05 proud
     of the lip), so the clamp is steel from head to nut; a shop size (M-stwfam). Pressed in on the bench and fitted with the frame
-    (step p025, build_upper_hip_connectors.bom.yaml). Mesh only (no STEP), so the frame FEM meshes their bores empty.'
+    (step p025, build_upper_hip_connectors.bom.yaml). Mesh and a native STEP of exact tubes (frame_set_step, T-tvcwqb: the geometry check reads the
+    frame / own-sleeve overlap on the B-rep, not on crossing tessellations); no frame FEM collar names them, so it meshes their bores empty.'
   generator: shin-cover
   section: Knee
 - match: L_shin_combined_front_steel_sleeves
@@ -316,7 +317,8 @@ parts:
   notes: 'Under the two M3x8 of the shin front cover (thigh_shell.py shin-cover, frame_front_lips; 2026-12-09): pressed into the shin
     frame''s front lip (FRONT_LIP 2.0) from the frame face, the cover sleeve''s end on one end, the captive M3 nut on the other (0.05 proud
     of the lip), so the clamp is steel from head to nut; a shop size (M-stwfam). Pressed in on the bench and fitted with the frame
-    (step p025, build_upper_hip_connectors.bom.yaml). Mesh only (no STEP), so the frame FEM meshes their bores empty.'
+    (step p025, build_upper_hip_connectors.bom.yaml). Mesh and a native STEP of exact tubes (frame_set_step, T-tvcwqb: the geometry check reads the
+    frame / own-sleeve overlap on the B-rep, not on crossing tessellations); no frame FEM collar names them, so it meshes their bores empty.'
   generator: shin-cover
   section: Knee
 - match: R_shin_front_hard_cover

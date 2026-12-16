@@ -2016,6 +2016,26 @@ def frame_pilots(man, sites, fronts=()):
     return rows, rep
 
 
+def frame_set_step(nm, sx, fronts, sites):
+    """Native STEP of the shin frame's front sleeve set (sx 1 right, -1 left): the lip sleeves and the side-wall heat-set inserts as
+    exact tubes on the axes their meshes use (K_tube), so the frame / own-sleeve overlap is read on the B-rep: its mesh boolean
+    crossed the frame STL's chords of the same cylinders (0.069 mm3 for 2 sleeves + 4 inserts, 0.0135 / 0.0105 each, all of it
+    tessellation). Manifest row fields."""
+    from build123d import Compound, Plane, Solid, export_step
+
+    def tube(o, d, length, od, bore):
+        p = Plane(origin=o, z_dir=d)
+        return Solid.make_cylinder(od / 2.0, length, p) - Solid.make_cylinder(bore / 2.0, length, p)
+    sol = [tube((sx * st["x"], FRONT_FACE_Y, st["z"]), (0.0, 1.0, 0.0), st["sleeve_end_y"] - FRONT_FACE_Y, st["sleeve"]["od"], st["sleeve"]["id"])
+           for st in fronts]
+    sol += [tube((sx * st["frame_face_x"], st["y"], st["z"]), (sx * st["dir"], 0.0, 0.0), INSERT_LEN, INSERT_HOLE_D, M2_MINOR_D)
+            for st in sites]
+    sh = Compound(children=[s for t in sol for s in t.solids()])
+    f = OUT / f"{nm}.step"; export_step(sh, str(f))
+    return dict(native_step=str(f.relative_to(R.ROOT)), native_step_sha256=hashlib.sha256(f.read_bytes()).hexdigest(),
+                native_step_offset_mm=[0.0, 0.0, 0.0])
+
+
 def cover_sleeve_rows(solids):
     """One steel-sleeve row per leg (the four sleeves under the side-screw heads of the shin back cover)."""
     import manifold3d as M
@@ -2535,6 +2555,7 @@ def shin_cover():
             s0 = fronts[0]["sleeve"]
             both = trimesh.util.concatenate([ms, mi])
             screw_rows.append(dict(name=nm, owning_link=f"{sd}_shin", role="compression_limit_sleeves", **R.save_npz(nm, both),
+                                   **frame_set_step(nm, 1.0 if sd == "R" else -1.0, fronts, sites),
                                    volume_mm3=round(float(both.volume), 3),
                                    mass_kg=round((float(ms.volume) * STEEL + float(mi.volume) * brass) / 1000.0, 6),
                                    color=[215, 222, 230, 255], mass_basis="mesh volume per solid: sleeves x 304 SS, inserts x brass (" + STEEL_BASIS + ")",
