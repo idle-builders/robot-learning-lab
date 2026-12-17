@@ -83,9 +83,16 @@ class Relations:
         return k
 
     def hardware_kind(self, n):
-        """screw | nut | washer | spacer | threaded_sleeve | ... from the definition's spec.kind; None when it does not say."""
-        k = ((self.claims.get(n) or {}).get("spec") or {}).get("kind")
-        self._src[(n, "hardware_kind")] = "definition" if k else "unknown"
+        """screw | nut | washer | spacer | threaded_sleeve | ... from the definition's spec.kind, else the spec.kind its `contains`
+        items all share (a shim set of DIN 988 shims and ISO 7092 washers is washers); None when neither says."""
+        e = self.claims.get(n) or {}
+        k = (e.get("spec") or {}).get("kind")
+        src = "definition"
+        if not k:
+            ks = {(x.get("spec") or {}).get("kind") for x in e.get("contains") or []}
+            k = ks.pop() if len(ks) == 1 else None
+            src = "definition contains"
+        self._src[(n, "hardware_kind")] = src if k else "unknown"
         return k
 
     def in_class(self, n, cls):

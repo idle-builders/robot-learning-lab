@@ -515,6 +515,17 @@ def printed(n) -> bool:
     return relations().is_printed(n)
 
 
+def shank_stations(mesh, rays, head, d, hh, L, rs):
+    """(holes, pockets, solid): the radial-probe stations of one part along a screw's shank (head underside + 0.1 to the tip
+    less 0.3 mm) where the part has a bore, a pocket or solid material within the screw's reach (r_nominal + 3 mm). A part
+    with any of them is in the screw's stack (analyse_screw; driver_access asks the same of the parts a screw clamps)."""
+    rad = radial_probe(mesh, rays, head, d, -1.0, L + 2.0)
+    on_shank = [x for x in rad if hh + 0.1 <= x["t"] <= L - 0.3]
+    return ([x for x in on_shank if x["state"] == "hole" and x["hole_r"] < rs + 3.0],
+            [x for x in on_shank if x["state"] == "pocket" and x["r_min"] < rs + 3.0],
+            [x for x in on_shank if x["state"] == "solid"])
+
+
 def analyse_screw(name, body, cands, meshes, rayss, kinds, iface_holes, fam, scenes):
     p = body.parts[name]
     nom = screw_spec(p)
@@ -528,11 +539,7 @@ def analyse_screw(name, body, cands, meshes, rayss, kinds, iface_holes, fam, sce
     shank = (hh, L)
     parts = {}
     for c in cands:
-        rad = radial_probe(meshes[c], rayss[c], head, d, t_lo, t_hi)
-        on_shank = [x for x in rad if shank[0] + 0.1 <= x["t"] <= shank[1] - 0.3]
-        holes = [x for x in on_shank if x["state"] == "hole" and x["hole_r"] < rs + 3.0]
-        pockets = [x for x in on_shank if x["state"] == "pocket" and x["r_min"] < rs + 3.0]
-        solid = [x for x in on_shank if x["state"] == "solid"]
+        holes, pockets, solid = shank_stations(meshes[c], rayss[c], head, d, hh, L, rs)
         if not holes and not solid and not pockets:
             continue
         thread = [x for x in holes if x["hole_r"] < rs - 0.05]
@@ -650,7 +657,11 @@ def analyse_screw(name, body, cands, meshes, rayss, kinds, iface_holes, fam, sce
     for c in sorted((c for c in clamped if not relations().is_sleeve_set(c)), key=lambda c: bear[c]):
         levels.append([c])
     for c in sorted((c for c in clamped if relations().is_sleeve_set(c)), key=lambda c: bear[c]):
-        host = next((lv for lv in levels if any(
+        # the level of the part it is pressed into (checks.relations: definition, else touching surface), else of a printed
+        # part whose span holds it: a sleeve running on through the next part's bore (head -> shell + sleeve -> arm floor ->
+        # nut) is still its shell's level
+        own = relations().sleeve_owner(c)
+        host = next((lv for lv in levels if own in lv), None) or next((lv for lv in levels if any(
             printed(h) and parts[h]["t_range_mm"][0] - 0.3 <= parts[c]["t_range_mm"][0]
             and parts[c]["t_range_mm"][1] <= parts[h]["t_range_mm"][1] + 0.3 for h in lv)), None)
         if host is None:
@@ -663,13 +674,28 @@ def analyse_screw(name, body, cands, meshes, rayss, kinds, iface_holes, fam, sce
     level_of[name] = 0
     if tpart:
         level_of[tpart] = len(levels) + 1
+    # a clamped hardware part counts only with segments that start or end inside its own window on this screw's axis: one CAD
+    # part may hold the rings of several screws on one line (a shim set across both arms of a fork), and a ray through this
+    # screw's ring runs on into the others, where stacked rings with coincident faces leave an exit without its entry (an open
+    # segment from -inf to the far ring, 44.8 mm away, read as the ring's end)
+    ring_parts = {c for c in clamped if relations().is_hardware(c)}
+
+    def counts(c, s0, s1):
+        if c in ring_parts:
+            return win[c][0] <= s0 <= win[c][1] or win[c][0] <= s1 <= win[c][1]
+        return s1 > win[c][0] and s0 < win[c][1]
+    # a sleeve that runs on through the next level's bore (its end past where that level starts) bears on the next part it
+    # actually meets along the ray (the nut in the arm's pocket), not on the next level's far face across the open pocket
+    nxt_start = {i: min(parts[c]["t_range_mm"][0] for c in lv) for i, lv in enumerate(levels, start=1)}
+    through = {c for c in clamped if relations().is_sleeve_set(c) and level_of[c] + 1 in nxt_start
+               and parts[c]["t_range_mm"][1] > nxt_start[level_of[c] + 1] + 0.3}
     contacts, overlaps = {}, {}
     for r in radii:
         for k in range(N_ANG):
-            evs = sorted((s0, s1, c) for c in seg for (s0, s1) in seg[c][r][k]
-                         if s1 > win[c][0] and s0 < win[c][1])
+            evs = sorted((s0, s1, c) for c in seg for (s0, s1) in seg[c][r][k] if counts(c, s0, s1))
             for i, (a0, a1, ca) in enumerate(evs):
                 seen = set()
+                met = None if ca in through else level_of[ca] + 1
                 for (b0, b1, cb) in evs[i + 1:]:
                     if ca == cb or cb in seen:
                         continue
@@ -677,9 +703,11 @@ def analyse_screw(name, body, cands, meshes, rayss, kinds, iface_holes, fam, sce
                     if (np.isfinite(a0) and np.isfinite(a1) and np.isfinite(b0) and np.isfinite(b1)   # closed segments only
                             and b0 < a1 - 1e-3 and (ca, cb) != (name, tpart)):
                         overlaps.setdefault((ca, cb), []).append(-(min(a1, b1) - max(a0, b0)))   # -overlap length
+                    if met is None and level_of[cb] > level_of[ca] and np.isfinite(b0):
+                        met = level_of[cb]                       # a through sleeve: the first later level along the ray
                     # a layer pair is the upper part's segment that ends last among those starting before the lower part: an
                     # earlier segment of the same part (a component on a board, the far face of a flange) is not the face that bears
-                    if (level_of[cb] == level_of[ca] + 1 and np.isfinite(a1) and np.isfinite(b0)
+                    if (level_of[cb] == met and np.isfinite(a1) and np.isfinite(b0)
                             and a1 >= max((e1 for e0, e1, ce in evs if ce == ca and e0 < b0 and np.isfinite(e1)), default=a1) - 1e-6):
                         contacts.setdefault((ca, cb), []).append(b0 - a1)
     pairs = []
@@ -728,7 +756,9 @@ def analyse_screw(name, body, cands, meshes, rayss, kinds, iface_holes, fam, sce
             row.update(sleeve_bore_mm=s.get("hole_dia_mm"), sleeve_axis_offset_mm=s.get("axis_offset_mm"),
                        sleeve_len_mm=round(s["t_range_mm"][1] - s["t_range_mm"][0], 2),
                        sleeve_od_mm=parts[c].get("hole_dia_mm"))
-            if s.get("hole_dia_mm") and parts[c].get("hole_dia_mm") and seat and seat["lower"] in (sl[0], c):
+            # the head bears on the sleeve's own part (its level), not on a part the sleeve only runs on through (the arm floor)
+            if (s.get("hole_dia_mm") and parts[c].get("hole_dia_mm") and seat and seat["lower"] in (sl[0], c)
+                    and (relations().sleeve_owner(sl[0]) == c or level_of.get(sl[0]) == level_of.get(c))):
                 row["head_bearing_ring_mm"] = round(min(rh, parts[c]["hole_dia_mm"] / 2) - s["hole_dia_mm"] / 2, 3)
         sleeves.append(row)
 
@@ -751,7 +781,7 @@ def analyse_screw(name, body, cands, meshes, rayss, kinds, iface_holes, fam, sce
 
 
 # ------------------------------------------------------------------------------------------------ findings
-REF = dict(offset_mm=0.10, gap_mm=0.05, tilt_deg=1.0)
+REF = dict(offset_mm=0.10, gap_mm=0.05, tilt_deg=1.0, engagement_mm=0.01)   # engagement: tessellation reads 2.948 of 2.95, 2.498 of 2.5
 
 
 def findings(r) -> list[dict]:
@@ -769,7 +799,7 @@ def findings(r) -> list[dict]:
             add("terminal_off_axis_mm", t["axis_offset_mm"], REF["offset_mm"], t["part"])
         if t.get("angle_deg") is not None and t["angle_deg"] > REF["tilt_deg"]:
             add("terminal_tilt_deg", t["angle_deg"], REF["tilt_deg"], t["part"])
-        if t.get("reference_engagement_mm") and t["engagement_mm"] < t["reference_engagement_mm"] - 1e-6:
+        if t.get("reference_engagement_mm") and t["engagement_mm"] < t["reference_engagement_mm"] - REF["engagement_mm"]:
             add("engagement_mm", t["engagement_mm"], t["reference_engagement_mm"], t["part"])
         h = t.get("hole")
         if h and h["tip_short_of_hole_bottom_mm"] < -0.05:
