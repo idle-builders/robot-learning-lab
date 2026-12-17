@@ -6,7 +6,7 @@ import time
 
 import numpy as np
 
-from checks.core import R, kit, tick
+from checks.core import tick
 from checks.registry import Findings, register
 
 
@@ -18,8 +18,15 @@ def run(ctx):
     t0 = time.time()
     body = ctx.body
     others = [n for n in body.parts if not ctx.rel.is_fastener(n) and not ctx.rel.in_class(n, "audit_skip")]
-    bb = {n: np.array(body.parts[n]["bounds_mm"], float) for n in others}
-    rows, per_part, unmeasurable = {}, {}, 0
+    poses = {link: body.link_T(link, body.standing)[:3, :4] for link in {ctx.link(n) for n in others}}
+    bb, posed = {}, {}
+    for n in others:
+        b = body.parts[n]["bounds_mm"]
+        corners = np.array([[b[i][0], b[j][1], b[k][2]] for i in (0, 1) for j in (0, 1) for k in (0, 1)])
+        T = poses[ctx.link(n)]
+        corners = corners @ T[:, :3].T + T[:, 3]
+        bb[n] = (corners.min(axis=0), corners.max(axis=0))
+    rows, per_part = {}, {}
     for a in ctx.scope:
         if a not in bb:
             continue
@@ -30,10 +37,12 @@ def run(ctx):
             if np.any(A[0] > B[1] + 0.2) or np.any(B[0] > A[1] + 0.2):
                 continue
             for n in (a, b):
-                ctx.solid(n)
-            v = (ctx.mf[a] ^ ctx.mf[b]).volume()
+                if n not in posed:
+                    ctx.solid(n)
+                    posed[n] = ctx.mf[n].transform(poses[ctx.link(n)])
+            v = (posed[a] ^ posed[b]).volume()
             if v > 0.05:
-                r = dict(overlap_mm3=round(float(v), 2), link_a=ctx.link(a), link_b=ctx.link(b))
+                r = dict(overlap_mm3=float(v), link_a=ctx.link(a), link_b=ctx.link(b))
                 j = one_servo(body, a, b)
                 if j:
                     r["inside_one_servo"] = j

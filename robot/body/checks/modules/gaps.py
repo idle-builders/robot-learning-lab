@@ -131,15 +131,21 @@ EXACT_OVERLAP_S = 180.0
 EXACT_BIG_STEP_S = 300.0     # a bought STEP over FINE_STEP_MAX_MB: read and intersected in one bounded call (T-s26f99)
 
 
-def exact_overlap(ctx, a, n, shapes):
+def large_overlap_step(part):
+    from checks.core import FINE_STEP_MAX_MB, _mb
+    step = part.get("native_step") or part.get("native_step_unmodified")
+    return bool(step and _mb(step) > FINE_STEP_MAX_MB)
+
+
+def exact_overlap(ctx, a, n, shapes, big):
     """Exact common volume (mm3) of a and n at standing from their native STEP solids (brep.common_volume_mm3), else a note why not."""
     from checks import brep as L
     from checks.modules.fit import _shape
-    from checks.core import FINE_STEP_MAX_MB, _mb
     stp = {x: ctx.parts[x].get("native_step") or ctx.parts[x].get("native_step_unmodified") for x in (a, n)}
     if not all(stp.values()):
         return "no native STEP on " + ", ".join(x for x, s in stp.items() if not s)
-    big = [x for x in (a, n) if _mb(stp[x]) > FINE_STEP_MAX_MB]
+    if any(ctx.parts[x].get("placement_offset_mm") for x in (a, n)):
+        return "STEP placement not reproduced"
     q = ctx.body.standing
     Tr = np.linalg.inv(ctx.body.link_T(ctx.link(a), q)) @ ctx.body.link_T(ctx.link(n), q)    # n in a's frame (identity on one link)
     if big:
@@ -150,16 +156,16 @@ def exact_overlap(ctx, a, n, shapes):
             sa, sn = _shape(ctx, a, {}), _shape(ctx, n, {})
             if sa is None or sn is None:
                 return "STEP unreadable"
-            return float(L.common_volume_mm3(sa, L.transform_shape(sn, Tr)))
+            return L.common_volume_mm3(sa, L.transform_shape(sn, Tr), strict=True)
         try:
             return L.bounded(one, EXACT_BIG_STEP_S)
         except (L.CallTimeout, RuntimeError) as e:
-            return f"exact common not found, STEP over {FINE_STEP_MAX_MB:g} MB ({', '.join(big)}; {str(e)[:60]})"
+            return f"exact common on large STEP not found ({str(e)[:60]})"
     sa, sn = _shape(ctx, a, shapes), _shape(ctx, n, shapes)
     if sa is None or sn is None:
         return "STEP unreadable"
     try:
-        return float(L.bounded(lambda: L.common_volume_mm3(sa, L.transform_shape(sn, Tr)), EXACT_OVERLAP_S))
+        return L.bounded(lambda: L.common_volume_mm3(sa, L.transform_shape(sn, Tr), strict=True), EXACT_OVERLAP_S)
     except (L.CallTimeout, RuntimeError) as e:
         return f"exact common not found ({str(e)[:60]})"
 
@@ -169,22 +175,23 @@ def confirm_overlap(ctx, a, n, shapes):
     overlap_exact_note and the common on the finest closed solids (overlap_full_mesh_mm3 / _note: assembly.mesh_common; a
     mesh-only part's print mesh is the part, M-kfjnn7). Used by gaps and static_audit."""
     from checks.modules.assembly import mesh_common
-    ex = exact_overlap(ctx, a, n, shapes)
+    big = any(large_overlap_step(ctx.parts[x]) for x in (a, n))
+    ex = exact_overlap(ctx, a, n, shapes, big)
     if isinstance(ex, float):
-        return dict(overlap_exact_mm3=round(ex, 5))
+        return dict(overlap_exact_mm3=ex)
     out = dict(overlap_exact_note=ex)
     q = ctx.body.standing
     Ta, Tn = ctx.body.link_T(ctx.link(a), q), ctx.body.link_T(ctx.link(n), q)
-    if "STEP over" in str(ex):                # the finest closed solid of a big STEP is its whole tessellation: bounded, as
-        from checks import brep as L          # the exact call (an unbounded import of a supplier board's STEP held a Neck /
-        try:                                  # head gaps run past 89 min, T-s26f99)
+    if big:                                  # the fallback can import a large STEP even when its mate has no STEP
+        from checks import brep as L
+        try:
             fm = L.bounded(lambda: mesh_common(ctx, a, n, Ta, Tn), EXACT_BIG_STEP_S)
         except (L.CallTimeout, RuntimeError) as e:
             fm = f"not found ({str(e)[:60]})"
     else:
         fm = mesh_common(ctx, a, n, Ta, Tn)
     if isinstance(fm, float):
-        out["overlap_full_mesh_mm3"] = round(fm, 5)
+        out["overlap_full_mesh_mm3"] = fm
     else:
         out["overlap_full_mesh_note"] = fm
     return out
@@ -223,12 +230,17 @@ def run(ctx):
                 g["limiting_location_exact_note"] = ex["kind"]
     tick("gaps (locations)", t0)
     t0 = time.time()
+    confirmations = {}
     for k, g in raw.items():                  # a mesh overlap is confirmed by the exact OCC common of the STEPs before it counts
         if g["overlap_mm3"] > OVERLAP_COUNT_MM3:
             # a part without a STEP: its full closed print mesh is the part (M-kfjnn7); the screening solid is that mesh decimated
             # to 40k faces, which cuts into a pressed sleeve's coincident bore (shin back cover x its sleeves: 2.91 mm3 decimated,
             # 0.034 on the print mesh, 2026-12-14). Confirmed on the finest closed solids, as the assembly check does (confirm_overlap)
-            g.update(confirm_overlap(ctx, *k.split(" x "), shapes))
+            a, n = k.split(" x ")
+            pair = tuple(sorted((a, n)))
+            if pair not in confirmations:
+                confirmations[pair] = confirm_overlap(ctx, a, n, shapes)
+            g.update(confirmations[pair])
     tick("gaps (exact overlaps)", t0)
     from checks.modules.range_sweep import one_servo
     for k, g in raw.items():                  # the vendor STEP's own members of one bought servo, and parts printed as one: apart
