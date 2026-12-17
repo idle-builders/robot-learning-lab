@@ -18,12 +18,13 @@ from checks.registry import Findings, register
 SLIVER_LINES = 0.5      # a sliver face narrower than this many line widths is below what the printer can make: counted apart
 DEFAULT_THRESHOLDS = dict(sliver_mm2=0.25, micro_edge_mm=0.30, acute_normal_deg=125.0, g1_kink_deg=8.0)
 CHAMFER_MAX_MM = 2.0          # a planar strip at most this wide (area / longest edge) is a chamfer (as in edges.py)
-# Parts we make (printed, or kind made / other: cut, machined, harness, insulator) have our own STEP and are audited. Every other part
-# is bought (kind purchased / included / hardware, or unknown): its STEP is the supplier's (power supervisor board 80 MB, ROCK4D 45,
-# ST3025 cases 15 each, thousands of component solids), the audit of its B-rep says nothing about our design and an unscoped run never
-# finished on them (T-zfejzf, 2026-11-22: no part audited in 1800 s). Those are listed in `bought_not_audited` with their STEP size.
-# The kind is the part's body definition `kind`, else its role's kind in data/roles.json (ctx.rel.kind).
-MADE_KINDS = ("made", "other")
+# Printed parts have our own STEP and are audited. Every other part is not printed and is listed in `bought_not_audited` with its
+# kind and STEP size: a bought part's STEP is the supplier's (power supervisor board 80 MB, ROCK4D 45, ST3025 cases 15 each,
+# thousands of component solids; an unscoped run never finished on them, T-zfejzf, 2026-11-22: no part audited in 1800 s), and a
+# part made another way (cut tape and silicone, bonded FSR backings, formed harness leads: kind made / other) has no print direction
+# and no printed line, so the print audit (print direction, slivers and micro-edges against the line width, build volume) says
+# nothing about it (0.05 mm transfer tape read as sliver faces, 2026-12-17). The kind is the part's body definition `kind`, else
+# its role's kind in data/roles.json (ctx.rel.kind); printed as process.is_printed says.
 
 
 def _face_normal_at(face, pt):
@@ -489,7 +490,7 @@ def run(ctx):
         if ctx.parts[n].get("native_step") and not BL.src(ctx.parts[n]["native_step"]).exists():
             dangling.append(n)
             continue
-        if ctx.parts[n].get("native_step") and not (P.is_printed(ctx, n) or ctx.rel.kind(n) in MADE_KINDS):
+        if ctx.parts[n].get("native_step") and not P.is_printed(ctx, n):
             bought[n] = dict(role=ctx.parts[n].get("role"), kind=ctx.rel.kind(n), kind_source=ctx.rel.source(n, "kind"), step_mb=round(BL.src(ctx.parts[n]["native_step"]).stat().st_size / 1e6, 2)
                              if BL.src(ctx.parts[n]["native_step"]).exists() else None)
             continue
