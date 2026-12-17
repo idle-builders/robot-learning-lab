@@ -171,6 +171,7 @@
   "I_shoulder_roll": 1.446
  },
  "assembly_paths": {
+  "scope": "Right side, sampled gear drop and slide and K3 rise and slide.",
   "gear_drop_mm": 14.0,
   "gear_drop_by_height_mm3": {
    "0": 0.0,
@@ -226,6 +227,15 @@
    "30": 0.0,
    "33": 0.0,
    "36": 0.0
+  },
+  "k3_slide_by_x_mm3": {
+   "-1.5": 0.0,
+   "-1.25": 0.0,
+   "-1": 0.0,
+   "-0.75": 0.0,
+   "-0.5": 0.0,
+   "-0.25": 0.0,
+   "0": 0.0
   },
   "worst_mm3": 0.0
  }

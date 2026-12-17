@@ -65,11 +65,13 @@ study:
     part within 15 mm of the joint height), today -> RS05 body: hip 60.9 x 58.9 -> 56.3 x 53.1, knee 69.0 x 50.6 -> 72.4 x 61.8,
     ankle 68.7 x 46.6 -> 73.9 x 65.0. Elbow (convex outline of every right-arm part, sections at the elbow axis and 12 / 23 mm
     above and below it; robot/body/rs05/kit/elbow-bevel.json), branch source body (STS3250 elbow) -> RS05 body: at the axis
-    54.9 x 39.3 -> 52.7 x 39.4, maxima of the five sections 54.9 x 48.7 -> 53.4 x 50.6, 12 mm above the axis 54.7 x 36.4 -> 52.4 x 44.9,
+    54.9 x 39.3 -> 52.8 x 39.4, maxima of the five sections 54.9 x 48.7 -> 53.4 x 50.6, 12 mm above the axis 54.7 x 36.4 -> 52.5 x 44.9,
     upper arm 45 mm above the elbow (through the turned drum) 52.8 x 52.6 -> 54.3 x 54.8. In the measured CAD build, right-arm parts
     with a declared mass 239 -> 465 g, point-mass inertia about the shoulder pitch x1.41, roll x1.45. Against the earlier RS05
-    elbow (drum on the elbow axis, comparison in kit/elbow-bevel.json at commit 2a4c4c7a8): elbow 66.5 x 59.2 -> 53.4 x 50.6,
-    arm +80 g (point-mass inertia x0.996 about shoulder pitch and x1.005 about roll at that commit). Stack under the yaw horn: gear 17.6 + adapter 4 + RS05 44 + plate 5 = 70.6 mm against 66.6, so
+    elbow (drum on the elbow axis, reference CAD in kit/elbow-bevel.json at commit 2a4c4c7a8): maxima of the five sections
+    66.5 x 59.2 -> 53.4 x 50.6 (the d2be154d6 body summary reports 66.8 x 59.2 for its elbow outline),
+    arm 385 -> 465 g, point-mass pitch inertia 0.009129 -> 0.008997 kg m2 (x0.986) and roll 0.010409 -> 0.010347 kg m2 (x0.994).
+    Stack under the yaw horn: gear 17.6 + adapter 4 + RS05 44 + plate 5 = 70.6 mm against 66.6, so
     the elbow is 4 mm lower (upper arm 144 -> 148 mm). Scoped body checks (rs05-turned-elbow): fixed on the way, K3 in the hand servo''s case and shaft (6070 and 511 mm3: K3
     now ends 0.5 mm above the case and a block over the servo bridges it to the kept mount''s two cheeks, which it had not touched),
     the lower cover in the RS05 case (1317 mm3) and in the back hard cover (33), J1 in both hard covers (9-13; the hard covers are
@@ -79,8 +81,9 @@ study:
     between the elbow''s parts or with a neighbour over the poses but the bearing fits (pin in the 688 0.2 mm3, spigot in the
     6704 0.1, the seats 2-3 at standing), J1 clamped on the horn (1.2), the tip cones'' envelope, and K3 against L4 0.8 mm3 at the arm''s extreme corner (the 5 deg step of the sweeps); the audit''s 206 and 4 mm3 for the
     pin and the gear in K3 sample at 6.3 (the pin''s press fit) and 0.1. Assembly paths (elbow_bevel_screen.py paths, in
-    elbow-bevel.json): the gear dropped 14 mm medial of its seat and slid out to it, and K3 raised through the slot 1.5 mm medial
-    of its place, share 0 mm3 with L4, the bearings or the gear at every step. Closest approaches gear x housing 0.8 mm,
+    elbow-bevel.json): the saved right-side screen sampled 0 mm3 shared with L4, the bearings or the seated gear during the
+    gear drop and slide, the K3 rise 1.5 mm medial of its seat and its slide onto the gear''s bore.
+    Closest approaches gear x housing 0.8 mm,
     housing x hand servo 1.0, forearm front cover x head carrier 0.31 at the arm''s extreme corner; L4''s thinnest wall round a
     ring-screw sleeve 0.61 mm; K3''s three screws read as clamping a printed hole (their heat-set inserts are not modelled). Two
     findings come from the RS05 body''s forearm covers, as in its own checks of 2026-12-10 (2.1-6.2 mm3 then): the wrist-end M3x10
@@ -107,10 +110,13 @@ study:
     an obstructed driver path in the assembly walk. The chassis''s FEM setup cannot mesh the rebuilt chassis (gmsh: overlapping
     facets), so F5 is measured by the kit FEM only. Masses of printed parts at PAHT-CF 1.06 g/cm3. BOM lines (not declared, see the
     header): 10 RobStride RS05 (buy, RobStride), 60 M4 sleeves 304 A2 4.1 x 6 x 4.5 (eBay.de 358802415154), the kit connectors. Turned elbow: the gear stage needs lathe work (both soft hubs turned off; the gear drilled 3 x M3 clearance at r 6.5 for the spigot''s screws, the pinion 4 x M2 clearance at r 6). The stock pair''s 6.3 N m catalog rating is 0.8 N m above the RS05''s 5.5 N m peak. Capacity after machining is
-    unverified. Maedler gives no backlash figure. KHK''s comparable pair gives 0.05-0.15 mm, about 0.0033-0.010 rad at its 15 mm
+    unverified. Maedler''s reference assumes double-sided support, oil lubrication and an application factor of 1.25 for
+    uniform load with light shocks (https://smarthost.maedler.de/datenblaetter/kegelraeder_EN.pdf#page=3).
+    Maedler gives no backlash figure. KHK''s comparable pair gives 0.05-0.15 mm, about 0.0033-0.010 rad at its 15 mm
     pitch radius, or 7-20% of the 0.05 rad arm-tracking reference. The two tip cones overlap
     (the envelope, not the teeth). K3''s three inserts sit within 120 deg (the pinion leaves K3 full only there), so the gear is
-    clamped off-centre and torque rides on three M3 in heat-set inserts (inserts not modelled as parts). Assembly (fixed after the Codex review of 2026-12-17; not walked by a check): on the motor, the 7075 adapter first (6 x M4
+    clamped off-centre and torque rides on three M3 in heat-set inserts (inserts not modelled as parts). Proposed assembly sequence:
+    on the motor, the 7075 adapter first (6 x M4
     countersunk into the output flange), then the pinion on the adapter''s pilot, 4 x M2x12 button heads (candidate Bossard BN 19,
     item 1805614, pending hardware-set discussion) from its toe face into the
     adapter (the heads turn within r 7.75, 0.95 mm inside the gear''s toe face; K3 is cleared of them; 229 N of shear per M2 at
@@ -121,9 +127,12 @@ study:
     the rest), the spigot from the side and its 3 x M3 through the
     gear into K3; then the 8 mm pin pressed from outside through the 8.5 mm hole in the
     housing''s medial end and the 688 into K3 (with the pin in, K3 would need 5.5 mm of travel along the axis where the slot gives
-    1.5). Last the housing onto the motor, the pinion meshing as it goes in, the ring screws driven from below. The gear''s and K3''s moves are walked on the CAD (paths above); the rest of the order is not. J1''s horn
-    screws have 0.5-3 mm of straight driver room in place and two of the drum''s back screws have 1 and 3.5 mm. Their assembly
-    order is open. The hood is 1 mm past the drum (r 24) to keep room round the ring screws''
+    1.5). Last the housing onto the motor, the pinion meshing as it goes in, the ring screws driven from below. The saved CAD samples cover the gear''s and K3''s moves only. J1 has no fastening order yet (measured 2026-12-17 on the RS05 body''s meshes): its 4 horn screws
+    are driven up from under J1, which the drum covers (0.7-3 mm of room), so they go in before the drum; the drum''s 4 back
+    screws are driven down through J1, where the yaw servo''s case and horn stand over two of them (0.9 and 1.2 mm; clocking
+    the drum about its axis frees at most two fully, the other two then 4 mm); and the horn''s centre screw on the servo''s
+    spline lies over the drum. A one-plate J1 between horn and drum cannot be screwed together in any order: it needs a
+    design change (owner decision). The hood is 1 mm past the drum (r 24) to keep room round the ring screws''
     sleeves. L4''s stall case is a stand-in load. The 6704 and 688 are held by press fit and shoulders only. The elbow''s screw lengths are not yet matched to the body hardware set. The old neck (XM335 yaw and pitch)
     is held back in this branch: main''s new ST3215 neck clashes with the RS05 shoulder drums. BOM lines for the elbow (not
     declared): Maedler 38551100 bevel pair, 688 and 6704 bearings, 7075 spigot and 8 mm pin (turned).'
