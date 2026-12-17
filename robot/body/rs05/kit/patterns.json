@@ -4335,15 +4335,15 @@
   "pair": "elbow rotor (bolted to the bevel gear) -> forearm column, in the housing's middle (T-x4drek)",
   "name": "rotor: the forearm's hub turning in the housing's middle under the pinion, bolted to the gear, straight down into the column",
   "mass_g": {
-   "PAHT-CF": 20.0,
-   "PETG-CF": 23.6
+   "PAHT-CF": 12.4,
+   "PETG-CF": 14.6
   },
-  "volume_cm3": 18.85,
+  "volume_cm3": 11.66,
   "bodies": 1,
   "widths": {
    "x_mm": [
-    121.4,
-    146.0
+    122.0,
+    144.2
    ]
   },
   "outside_hull": {},
@@ -4388,14 +4388,14 @@
   ],
   "print": {
    "best_up": "+z",
-   "support_mm2": 299.0,
+   "support_mm2": 293.0,
    "by_up_mm2": {
-    "+x": 711.0,
-    "-x": 797.0,
-    "+y": 844.0,
-    "-y": 697.0,
-    "+z": 299.0,
-    "-z": 548.0
+    "+x": 505.0,
+    "-x": 526.0,
+    "+y": 570.0,
+    "-y": 425.0,
+    "+z": 293.0,
+    "-z": 532.0
    }
   }
  },
@@ -4404,19 +4404,19 @@
   "pair": "turned elbow RS05 front ring -> round gearbox housing with the elbow's bearings (T-x4drek)",
   "name": "round housing: a knuckle round the elbow axis under a round hood on the drum, bearings in both ends, slot for the rotor",
   "mass_g": {
-   "PAHT-CF": 19.2,
-   "PETG-CF": 22.6
+   "PAHT-CF": 19.1,
+   "PETG-CF": 22.5
   },
-  "volume_cm3": 18.07,
+  "volume_cm3": 18.02,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
    "lateral_mm": 0.1
   },
   "outside_hull": {
-   "p95_mm": 36.8,
+   "p95_mm": 36.7,
    "max_mm": 39.9,
-   "area_out_pct": 92.3
+   "area_out_pct": 92.1
   },
   "clearance": {
    "elbow": {
@@ -4479,14 +4479,14 @@
   ],
   "print": {
    "best_up": "-z",
-   "support_mm2": 425.0,
+   "support_mm2": 415.0,
    "by_up_mm2": {
-    "+x": 1763.0,
-    "-x": 1800.0,
+    "+x": 1768.0,
+    "-x": 1804.0,
     "+y": 935.0,
-    "-y": 1015.0,
-    "+z": 911.0,
-    "-z": 425.0
+    "-y": 1037.0,
+    "+z": 892.0,
+    "-z": 415.0
    }
   }
  }

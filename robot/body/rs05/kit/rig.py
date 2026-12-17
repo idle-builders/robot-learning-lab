@@ -225,8 +225,9 @@ def elbow():
 # while nothing covers them), then the pinion on the adapter's pilot (r 4 in its bore), held by 4 x M2x12 button heads
 # from its toe face through clearance holes (r 1.1 at r 6) into the adapter, tapped M2 (3.1 mm of thread). Codex review
 # 2026-12-17: screws into the pinion's back face from the motor side leave the M4 heads under the pinion (back face r 13
-# over the M4 circle at r 12). The heads (r 1.75 x 1.3, ISO 7380) turn with the pinion within r 7.75 and 1.3 mm under the
-# toe face, 0.95 mm inside the gear's toe face; 5.5 N m at r 6 is 229 N of shear on each M2. Owner 2026-12-13 (dashboard notes on the first design): the upper arm holds the motor by its top only, and a
+# over the M4 circle at r 12). The heads (Bossard BN 19, r 1.75 x 1.3) turn with the pinion within r 7.75 and 1.3 mm under the
+# toe face, 0.95 mm inside the gear's toe face; 5.5 N m at r 6 is 229 N per M2 with equal load sharing in shear. Owner
+# 2026-12-13 (dashboard notes on the first design): the upper arm holds the motor by its top only, and a
 # closed box under the motor carries the gears; 2026-12-14: a round housing with the forearm turning in its middle (GEARBOX).
 BEVEL = dict(part="Maedler 38551100, hubs turned off", E=17.6, toe=8.7, d=30.0, da=31.4, b=8.0, bore=8.0,
              rated_Nm=6.3, gear_kg=round(0.056 - 0.0291, 4), adapter=4.0, plate=5.0, bearing=(8.0, 16.0, 5.0),
@@ -246,15 +247,17 @@ TURNED_X = 134.5          # the drum axis (vertical) meets the elbow axis here, 
 #            gear's front face: 3 x M3 from the housing's lateral face through a 7075 spigot (r 10, in the 6704) and the
 #            gear into inserts in K3, 60 deg apart in the sector the pinion leaves K3 full (250-10 deg from the back toward
 #            up, elbow straight). The spigot's end, flush with the housing's lateral face, is the only turning part seen
-#            from the side. The gear is centred by a pilot on the spigot and a boss on K3 in its bore; an 8 mm steel pin
+#            from the side. The gear is centred by a pilot on the spigot and a 1 mm boss on K3 in its bore (K3, 1.5 mm from
+#            the housing's medial wall, slides that far to let the gear down between it and the 6704); an 8 mm steel pin
 #            pressed into K3's medial end runs in the 688 (no through shaft: the inserts need K3's middle). K3 goes in
 #            through the slot without its pin; the pin is pressed in last from outside, through a hole in the housing's
 #            medial end and the 688 (Codex review 2026-12-17: with the pin in, K3 needs 5.5 mm of travel along the axis
 #            where the slot gives 1.5).
 GEARBOX = dict(wall=2.5, cav_r=0.5 * BEVEL["da"] + 1.5, x_med=113.0, seat=(114.5, 119.5), x_ring=120.5, rotor=(122.0, TURNED_X + BEVEL["toe"]),
                slot=(120.5, 144.7), lat_seat=(152.6, 156.6), x_lat=157.6, hood_r=24.0, hood_dz=13.0, plate_t=4.0,
-               hub=(TURNED_X + BEVEL["E"], 157.6), spigot_r=10.0, pilot=146.0, shaft=(115.0, 130.0), bearing_lat=(20.0, 27.0, 4.0),
-               screw_r=6.5, screw_ang=(250.0, 310.0, 10.0), insert=6.0)
+               hub=(TURNED_X + BEVEL["E"], 157.6), spigot_r=10.0, pilot=144.2, shaft=(115.0, 130.0), bearing_lat=(20.0, 27.0, 4.0),
+               screw_r=6.5, screw_ang=(250.0, 310.0, 10.0), insert=6.0, gear_drop=14.0)
+K3_SEAM_Z = 205.5  # 0.5 mm above the paw's ST3215 case, in the raised frame
 
 
 def elbow_z():
@@ -332,11 +335,24 @@ def bevel_parts():
     out["R_elbow_bevel_gear"] = (_bored(bevel_gear_mesh(apex, X, 0.5 * B["bore"]), gear_holes), "R_forearm", "gear", B["gear_kg"],
                                  f"bevel gear on the elbow shaft, clamped between the spigot and the forearm's hub ({B['part']}; "
                                  "3 x M3 clearance at r 6.5)")
-    ad = trimesh.util.concatenate([
-        trimesh.creation.cylinder(radius=15.0, sections=96, segment=[apex + [0, 0, B["E"]], apex + [0, 0, B["E"] + B["adapter"]]]),
-        trimesh.creation.cylinder(radius=0.5 * B["bore"] - 0.01, sections=48, segment=[apex + [0, 0, B["E"] - PS["pilot"]], apex + [0, 0, B["E"]]])])
-    ad_mm3 = np.pi * (15.0 ** 2 * B["adapter"] + (0.5 * B["bore"]) ** 2 * PS["pilot"])
-    out["R_elbow_bevel_adapter"] = (ad, "R_upper_arm", "adapter", round(ad_mm3 * 2.81e-6, 4),
+    back, face = B["E"], B["E"] + B["adapter"]
+    ad = trimesh.creation.revolve([(0, back - PS["pilot"]), (0.5 * B["bore"] - 0.01, back - PS["pilot"]),
+                                  (0.5 * B["bore"] - 0.01, back), (15.0, back), (15.0, face), (0, face)], sections=96)
+    ad.apply_translation(apex)
+    D = elbow_turned()
+    # The maker output has three 3 mm proud dowels. Their pockets enter from the motor side.
+    ad = _bored(ad, [(p - D.a, p + (D.G["dowel_top"] - D.G["face"] + 0.2) * D.a, D.G["dowel_r"] + 0.1)
+                     for p in D.dowels])
+    tap_holes = [(p0 + [0, 0, back - B["toe"]], p1 + [0, 0, B["adapter"]], 0.8) for p0, p1, _ in pin_holes]
+    ad = _bored(ad, tap_holes)
+    # 90 degree head seats opened from the pinion side, with Ø4.3 clearance through the plate.
+    seat_profile = [(0, back - 1.0), (5.0, back - 1.0), (5.0, back - 1e-3), (4.0, back),
+                    (2.15, back + 1.85), (2.15, face + 1.0), (0, face + 1.0)]
+    seat_tool = trimesh.creation.revolve(seat_profile, sections=48)
+    seats = [seat_tool.copy().apply_translation([h["p"][0], h["p"][1], ez])
+             for h in D.holes if h["member"] == "output"]
+    ad = trimesh.boolean.difference([ad, *seats], engine="manifold")
+    out["R_elbow_bevel_adapter"] = (ad, "R_upper_arm", "adapter", round(ad.volume * 2.81e-6, 4),
                                     "7075 adapter disc on the RS05 output flange (6 x M4 countersunk, driven before the pinion goes "
                                     "on), a pilot (r 4) in the pinion's bore, 4 x M2 tapped for the pinion's screws")
     heads = [trimesh.creation.cylinder(radius=PS["head"][0], sections=24,
@@ -345,8 +361,8 @@ def bevel_parts():
              for a in np.radians(PS["ang0"] + np.arange(PS["n"]) * 360.0 / PS["n"])]
     hm = trimesh.util.concatenate(heads)
     out["R_elbow_bevel_pinion_screws"] = (hm, "R_upper_arm", "screw", round(PS["n"] * 0.0005, 4),
-                                          "4 x M2x12 ISO 7380 button head from the pinion's toe face through the pinion into the "
-                                          "adapter (heads modelled; they turn with the pinion)")
+                                          "4 x M2x12 button head (Bossard BN 19, 1805614 candidate) from the pinion's toe face "
+                                          "into the adapter (heads modelled; they turn with the pinion)")
     h0, x1 = G["hub"]
     sr, xp = G["spigot_r"], G["pilot"]                                # the pilot runs in the gear's bore from xp
     seat = x1 - 1.65 - 0.35                                           # the M3 heads' seat (K3's screws: head 1.65 + 0.35)

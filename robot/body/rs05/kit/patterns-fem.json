@@ -1973,83 +1973,83 @@
   "option": "K3",
   "name": "rotor: the forearm's hub turning in the housing's middle under the pinion, bolted to the gear, straight down into the column",
   "pitch_mm": 0.5,
-  "voxel_volume_mm3": 18624.0,
+  "voxel_volume_mm3": 11434.0,
   "separate_bodies_left_out_mm3": [],
-  "nodes": 160409,
-  "tets": 893970,
-  "support": "bevel_gear bores (3 screws, 1569 nodes)",
-  "load": "forearm bores (0 screws, 2189 nodes) on the bonded seam",
+  "nodes": 99858,
+  "tets": 548844,
+  "support": "bevel_gear bores (3 screws, 1493 nodes)",
+  "load": "forearm bores (0 screws, 2057 nodes) on the bonded seam",
   "origin_mm": [
    134.0,
    -0.8,
-   192.0
+   205.5
   ],
   "cases": {
    "stall": {
-    "p99_strength_ratio": 16.51,
-    "p99_layer_ratio": 86.34,
-    "p99_vm_MPa": 5.329,
-    "peak_vm_MPa": 21.1,
-    "max_displacement_mm": 0.0885,
+    "p99_strength_ratio": 14.39,
+    "p99_layer_ratio": 75.01,
+    "p99_vm_MPa": 6.114,
+    "peak_vm_MPa": 21.02,
+    "max_displacement_mm": 0.0505,
     "peak_vm_location_mm": [
      136.9,
      -6.9,
      219.8
     ],
-    "PETG-CF_p99_strength_ratio_est": 11.07
+    "PETG-CF_p99_strength_ratio_est": 9.65
    },
    "landing": {
-    "p99_strength_ratio": 16.12,
-    "p99_layer_ratio": 87.5,
-    "p99_vm_MPa": 5.46,
-    "peak_vm_MPa": 23.53,
-    "max_displacement_mm": 0.0889,
+    "p99_strength_ratio": 14.29,
+    "p99_layer_ratio": 72.02,
+    "p99_vm_MPa": 6.16,
+    "peak_vm_MPa": 23.61,
+    "max_displacement_mm": 0.047,
     "peak_vm_location_mm": [
      136.9,
      3.2,
      221.1
     ],
-    "PETG-CF_p99_strength_ratio_est": 10.81
+    "PETG-CF_p99_strength_ratio_est": 9.58
    },
    "fall_side": {
-    "p99_strength_ratio": 13.61,
-    "p99_layer_ratio": 32.05,
-    "p99_vm_MPa": 6.468,
-    "peak_vm_MPa": 28.51,
-    "max_displacement_mm": 0.122,
+    "p99_strength_ratio": 19.22,
+    "p99_layer_ratio": 52.57,
+    "p99_vm_MPa": 4.577,
+    "peak_vm_MPa": 16.99,
+    "max_displacement_mm": 0.044,
     "peak_vm_location_mm": [
      142.9,
      3.1,
      220.8
     ],
-    "PETG-CF_p99_strength_ratio_est": 9.12
+    "PETG-CF_p99_strength_ratio_est": 12.89
    },
    "knock_fore": {
-    "p99_strength_ratio": 47.13,
-    "p99_layer_ratio": 279.93,
-    "p99_vm_MPa": 1.867,
-    "peak_vm_MPa": 8.03,
-    "max_displacement_mm": 0.0291,
+    "p99_strength_ratio": 66.09,
+    "p99_layer_ratio": 271.04,
+    "p99_vm_MPa": 1.332,
+    "peak_vm_MPa": 5.14,
+    "max_displacement_mm": 0.0113,
     "peak_vm_location_mm": [
-     136.9,
-     -7.4,
-     220.2
+     136.6,
+     -6.2,
+     219.4
     ],
-    "PETG-CF_p99_strength_ratio_est": 31.6
+    "PETG-CF_p99_strength_ratio_est": 44.31
    }
   },
-  "worst_case": "fall_side",
-  "worst_p99_strength_ratio": 13.61,
-  "seconds": 35
+  "worst_case": "landing",
+  "worst_p99_strength_ratio": 14.29,
+  "seconds": 20
  },
  "L4": {
   "option": "L4",
   "name": "round housing: a knuckle round the elbow axis under a round hood on the drum, bearings in both ends, slot for the rotor",
   "pitch_mm": 0.5,
-  "voxel_volume_mm3": 18221.0,
+  "voxel_volume_mm3": 18189.0,
   "separate_bodies_left_out_mm3": [],
-  "nodes": 173128,
-  "tets": 874614,
+  "nodes": 172843,
+  "tets": 873084,
   "support": "elbow bores (4 screws, 1472 nodes)",
   "load": "none bores (0 screws, 2848 nodes)",
   "origin_mm": [
@@ -2059,37 +2059,37 @@
   ],
   "cases": {
    "stall": {
-    "p99_strength_ratio": 19.66,
-    "p99_layer_ratio": 62.08,
-    "p99_vm_MPa": 4.475,
+    "p99_strength_ratio": 19.6,
+    "p99_layer_ratio": 62.26,
+    "p99_vm_MPa": 4.49,
     "peak_vm_MPa": 14.94,
-    "max_displacement_mm": 0.0464,
+    "max_displacement_mm": 0.0465,
     "peak_vm_location_mm": [
      144.8,
      -20.6,
      245.6
     ],
-    "PETG-CF_p99_strength_ratio_est": 13.18
+    "PETG-CF_p99_strength_ratio_est": 13.14
    },
    "landing": {
-    "p99_strength_ratio": 18.9,
-    "p99_layer_ratio": 67.64,
-    "p99_vm_MPa": 4.656,
-    "peak_vm_MPa": 20.26,
-    "max_displacement_mm": 0.0468,
+    "p99_strength_ratio": 18.74,
+    "p99_layer_ratio": 69.16,
+    "p99_vm_MPa": 4.697,
+    "peak_vm_MPa": 20.39,
+    "max_displacement_mm": 0.0472,
     "peak_vm_location_mm": [
      144.6,
      14.9,
      245.8
     ],
-    "PETG-CF_p99_strength_ratio_est": 12.67
+    "PETG-CF_p99_strength_ratio_est": 12.56
    },
    "fall_side": {
-    "p99_strength_ratio": 16.65,
-    "p99_layer_ratio": 33.83,
-    "p99_vm_MPa": 5.287,
-    "peak_vm_MPa": 23.36,
-    "max_displacement_mm": 0.1193,
+    "p99_strength_ratio": 16.64,
+    "p99_layer_ratio": 33.57,
+    "p99_vm_MPa": 5.288,
+    "peak_vm_MPa": 23.46,
+    "max_displacement_mm": 0.1199,
     "peak_vm_location_mm": [
      144.8,
      14.9,
@@ -2098,21 +2098,21 @@
     "PETG-CF_p99_strength_ratio_est": 11.16
    },
    "knock_fore": {
-    "p99_strength_ratio": 79.32,
-    "p99_layer_ratio": 231.57,
-    "p99_vm_MPa": 1.109,
-    "peak_vm_MPa": 4.37,
+    "p99_strength_ratio": 78.83,
+    "p99_layer_ratio": 233.91,
+    "p99_vm_MPa": 1.116,
+    "peak_vm_MPa": 4.39,
     "max_displacement_mm": 0.0107,
     "peak_vm_location_mm": [
      122.9,
      -22.9,
      245.2
     ],
-    "PETG-CF_p99_strength_ratio_est": 53.18
+    "PETG-CF_p99_strength_ratio_est": 52.85
    }
   },
   "worst_case": "fall_side",
-  "worst_p99_strength_ratio": 16.65,
-  "seconds": 53
+  "worst_p99_strength_ratio": 16.64,
+  "seconds": 45
  }
 }

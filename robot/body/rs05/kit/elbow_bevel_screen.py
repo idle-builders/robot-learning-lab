@@ -2,6 +2,12 @@
 turned 90 deg so its axis runs down the upper arm, driving the elbow through a stock 1:1 steel bevel pair.
 
     .venv/bin/python -B robot/body/rs05/kit/elbow_bevel_screen.py measure
+    .venv/bin/python -B robot/body/rs05/kit/elbow_bevel_screen.py paths
+
+`paths` walks the gearbox's two blind moves on the RS05 body's meshes (rig.GEARBOX: assembly order) and writes
+"assembly_paths" into elbow-bevel.json: the gear dropped through the hood gear_drop mm medial of its seat (688 and 6704
+in) and slid out along the axis to it, then K3 raised through the slot 1.5 mm medial of its place (the gear in), each
+the volume (mm3, 0.5 / 0.6 mm grid) it would share with L4, the bearings or the gear at each step.
 
 `measure` reads the branch's source body manifest (STS3250 elbow, labelled "main body" in the output)
 and the RS05 body's (rs05_body.py, the turned elbow) and writes
@@ -82,5 +88,41 @@ def measure():
     print(json.dumps(out["rs05 vs main body"]), {k: (v["elbow_width_max_mm"], v["elbow_depth_max_mm"]) for k, v in out.items() if "elbow_z" in v})
 
 
+def paths():
+    sys.path.insert(0, str(ROOT / "robot/body/rs05/kit"))
+    import rig
+    man = json.loads(MANIFEST.read_text())
+    by = {p["name"]: p for p in man["parts"]}
+
+    def mesh(n):
+        m = load_mesh(by[n]["mesh"]).copy()
+        if by[n].get("placement_offset_mm"):
+            m.apply_translation(by[n]["placement_offset_mm"])
+        return m
+
+    def fill(m, pitch):
+        lo, hi = m.bounds
+        g = np.stack(np.meshgrid(*[np.arange(lo[i], hi[i], pitch) for i in range(3)], indexing="ij"), -1).reshape(-1, 3)
+        return g[m.contains(g)]
+    gear, L4, k3 = mesh("R_elbow_bevel_gear"), mesh("R_elbow_gearbox"), mesh("R_forearm_elbow_bevel")
+    walls = [L4, mesh("R_elbow_bevel_bearing_0"), mesh("R_elbow_bevel_bearing_1")]
+    G, ez = rig.GEARBOX, rig.elbow_z()
+
+    def shared(Q, ms, v):
+        return round(sum(int(m.contains(Q).sum()) for m in ms) * v, 1)
+    V = fill(gear, 0.5)
+    drop = {f"{dz:g}": shared(V + [-G["gear_drop"], 0, dz], walls, 0.125) for dz in np.arange(0.0, 40.01, 2.0)}
+    slide = {f"{x:g}": shared(V + [x, 0, 0], walls, 0.125) for x in np.arange(-G["gear_drop"], 0.01, 1.0)}
+    K = fill(k3, 0.6)
+    K = K[K[:, 2] > rig.K3_SEAM_Z]                                      # the rotor; the bridge and the mount stay below
+    rise = {f"{dz:g}": shared(K + [-1.5, 0, -dz], walls + [gear], 0.216) for dz in np.arange(0.0, 36.01, 3.0)}
+    f = Path(__file__).with_name("elbow-bevel.json")
+    out = json.loads(f.read_text()) if f.exists() else {}
+    out["assembly_paths"] = dict(gear_drop_mm=G["gear_drop"], gear_drop_by_height_mm3=drop, gear_slide_by_x_mm3=slide,
+                                 k3_rise_by_depth_mm3=rise, worst_mm3=max(max(drop.values()), max(slide.values()), max(rise.values())))
+    f.write_text(json.dumps(out, indent=1) + "\n")
+    print(json.dumps(out["assembly_paths"]["worst_mm3"]), "gear drop", max(drop.values()), "slide", max(slide.values()), "K3 rise", max(rise.values()))
+
+
 if __name__ == "__main__":
-    measure()
+    paths() if sys.argv[1:] == ["paths"] else measure()

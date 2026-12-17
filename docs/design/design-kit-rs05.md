@@ -495,12 +495,17 @@ in the middle"):
 - K3 rotor: the forearm's own hub turns in the housing's middle under the pinion (x 122-143.2). It is cleared of the
   pinion's sweep over the elbow's range, which leaves it full only from 230 to 40 deg round the axis, so its three M3
   inserts sit at 250, 310 and 10 deg. Screws come from the housing's lateral face through a 7075 spigot (in the 6704) and
-  the gear. A pilot on the spigot and a boss on K3 centre the gear; an 8 mm pin pressed into K3 runs in the 688. K3 goes
+  the gear. A pilot on the spigot and a 1 mm boss on K3 centre the gear; an 8 mm pin pressed into K3 runs in the 688. K3 goes
   in through the slot without the pin, which is pressed in last through an 8.5 mm hole in the housing's medial end (with
   the pin in, K3 would need 5.5 mm of travel along the axis where the slot gives 1.5). From the side only the housing
-  and the spigot's end show.
+  and the spigot's end show. K3 ends 0.5 mm above the hand servo; a block over the servo bridges it to the kept wrist
+  mount's two cheeks (body check 2026-12-17: K3 had run into the servo's case and had not touched the cheeks).
+- Assembly inside the housing: the 688 and the 6704 through the hood's top, the gear down 14 mm medial of its seat and
+  out along the axis, K3 up through the slot 1.5 mm medial and onto the gear's 1 mm boss, the spigot and its screws from
+  the side, the pin last through the medial end. `kit/elbow_bevel_screen.py paths` walks the gear's and K3's moves (0 mm3
+  shared at every step).
 - J1 holds the motor by its top only, inside the drum's outline.
-- Kit FEM, worst p99 strength ratio PAHT-CF: J1 3.47, K3 13.6 (side fall, 0.12 mm; 14.6 before the pinion's screw heads were cleared), L4 16.7; D4 2.80, I1 2.66 (2.28 mm).
+- Kit FEM, worst p99 strength ratio PAHT-CF: J1 3.47, K3 14.3 (landing, 0.05 mm; the rotor above its seam), L4 16.7; D4 2.80, I1 2.66 (2.28 mm).
 - Against the branch's source body with the STS3250 elbow (`kit/elbow-bevel.json`, labelled `main body` there):
 
   | | STS3250 elbow | Turned elbow |
@@ -510,7 +515,7 @@ in the middle"):
   | Upper arm through the drum | 52.8 x 52.6 | 54.3 x 54.8 |
 
   With the same five sections, the earlier RS05 elbow measured 66.5 x 59.2 mm. Declared right-arm mass was 385 g
-  versus 472 g in the turned-elbow build. Point-mass inertia ratios were 0.996 about shoulder pitch and 1.004 about roll
+  versus 465 g in the turned-elbow build. Point-mass inertia ratios were 0.996 about shoulder pitch and 1.004 about roll
   (the earlier comparison is in `kit/elbow-bevel.json` at commit `2a4c4c7a8`).
 - Open: lathe work on both gears and backlash. The hood keeps the
   elbow deeper than main's above the axis (44.9 against 36.4 mm at 12 mm).

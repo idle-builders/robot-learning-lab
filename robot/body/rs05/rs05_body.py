@@ -107,7 +107,12 @@ CONNECTORS = {
                 "L4: round elbow gearbox housing on the turned RS05's front ring, 688 and 6704 in its ends, the "
                 "forearm's rotor turning in its middle"),
 }
-FOREARM_KEEP_Z = 204.0 - rig.ELBOW_DROP   # the kept wrist-side column below this (raised frame, the elbow lowered)
+FOREARM_KEEP_Z = rig.K3_SEAM_Z + 6.5     # retain the hand mount's arc bar through the overlap with K3
+# the housing's slot edges are finer than a 40000-face sweep tool keeps (body check 2026-12-17: K3's bridge 12 mm3 into
+# L4 at elbow 95 with it)
+DEC_FACES = {"R_elbow_gearbox": 120000}
+BRIDGE = ((115.5, -21.0, rig.K3_SEAM_Z),       # over the hand servo (case top z 205), cheek to cheek, its top 0.5 mm
+          (155.5, 11.5, rig.elbow_z() - 0.5 * rig.BEVEL["da"] - 0.5))   # under the gear's outside radius (it turns with it)
 
 # the RS05 drums: key -> (rig factory, joint, case link, output link)
 DRUMS = {
@@ -161,9 +166,7 @@ SHELLS = dict(
           ["drum:knee", "drum:ankle_pitch", "R_shin_rs05", "R_ankle_coupler_rs05"], 0.0, None, None),
     # the upper-arm cover and the forearm covers nest round the elbow (today the forearm covers' tops sit inside the
     # upper cover): one field for all three keeps that nesting (two fields pushed the forearm covers through it)
-    # J1 above z 292 is the hard covers'; below K3's seam (z 192) the forearm is main's wrist column, which main's covers
-    # already fit (needing room for it pushed the forearm covers out over their wrist-end screws' heads, the body check
-    # 2026-12-17)
+    # Keep the lower edge of the elbow shell fit above the wrist-end mounts. Near the elbow the field includes the K3 join.
     elbow=(["R_upper_arm_lower_cover", "R_fore_front_hard_cover", "R_fore_back_hard_cover"], (rig.TURNED_X, -3.0),
            ["drum:elbow", "R_upper_arm_elbow_bevel", "R_forearm_elbow_bevel", "R_elbow_gearbox", "R_elbow_bevel_hub",
             "R_elbow_bevel_shaft"], SHOULDER_RAISE, None, (196.0 - rig.ELBOW_DROP, 292.0)),
@@ -258,11 +261,11 @@ CUTS = {
                                "invsweep:R_thigh_rs05:R_knee", "sweep:R_ankle_coupler_rs05:R_ankle_pitch"],
     "R_shin_front_hard_cover": ["invsweep:R_thigh_shell_back:R_knee", "invsweep:R_thigh_shell_front:R_knee",
                                 "invsweep:R_thigh_rs05:R_knee", "sweep:R_ankle_coupler_rs05:R_ankle_pitch"],
-    "R_upper_arm_lower_cover": ["part:R_upper_arm_elbow_bevel", "part:R_elbow_gearbox",
+    "R_upper_arm_lower_cover": ["part:drum:elbow", "part:R_upper_arm_elbow_bevel", "part:R_elbow_gearbox",
                                 "sweep:R_forearm_elbow_bevel:R_elbow", "sweep:R_elbow_bevel_hub:R_elbow"],
-    "R_fore_front_hard_cover": ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_bevel",
+    "R_fore_front_hard_cover": ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_bevel", "part:R_elbow_bevel_hub",
                                 "invsweep:R_upper_arm_elbow_bevel:R_elbow", "invsweep:R_elbow_gearbox:R_elbow"],
-    "R_fore_back_hard_cover": ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_bevel",
+    "R_fore_back_hard_cover": ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_bevel", "part:R_elbow_bevel_hub",
                                "invsweep:R_upper_arm_elbow_bevel:R_elbow", "invsweep:R_elbow_gearbox:R_elbow"],
     "R_hip_yaw_to_pitch_rs05": ["invsweep_kept:pelvis_core_back:R_hip_yaw", "invsweep_kept:pelvis_core_front:R_hip_yaw",
                                 "kept:R_hip_cheek_shell_steel_sleeves"],
@@ -276,13 +279,22 @@ CUTS = {
     "pelvis_core_front": ["sweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_pitch", "sweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_pitch:L"],
     "pelvis_core_back": ["tight:shoulder_pitch", "tight:shoulder_pitch:L", "sweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_pitch",
                          "sweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_pitch:L"],
-    "R_upper_arm_front_hard_cover": ["invsweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_roll"],
-    "R_upper_arm_back_hard_cover": ["invsweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_roll"],
+    # the upper arm turns under these (shoulder yaw): J1's plate edge and the lower cover, grown round the drum, sweep
+    # through their lower lips (the body check 2026-12-17: 9-13 and 33 mm3 at standing)
+    "R_upper_arm_front_hard_cover": ["invsweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_roll",
+                                     "sweep:R_upper_arm_elbow_bevel:R_shoulder_yaw", "sweep:R_upper_arm_lower_cover:R_shoulder_yaw",
+                                     "sweep:drum:elbow:R_shoulder_yaw"],
+    "R_upper_arm_back_hard_cover": ["invsweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_roll",
+                                    "sweep:R_upper_arm_elbow_bevel:R_shoulder_yaw", "sweep:R_upper_arm_lower_cover:R_shoulder_yaw",
+                                    "sweep:drum:elbow:R_shoulder_yaw"],
 }
 
 BELOW_ELBOW = ("forearm",) + CB.HAND_LINKS                    # the links the turned elbow lowers by rig.ELBOW_DROP
 BEVEL_PARTS = []                                              # the gear stage's part names (set by build)
-CUTS["R_forearm_elbow_bevel"] = ["invsweep:R_elbow_gearbox:R_elbow"]   # the rotor clears the housing over the range
+CUTS["R_forearm_elbow_bevel"] = ["invsweep:R_elbow_gearbox:R_elbow", "invsweep:R_elbow_gearbox_screws:R_elbow",
+                                  "invsweep:R_elbow_gearbox_sleeves:R_elbow", "invsweep:R_elbow_bevel_pinion:R_elbow",
+                                  "invsweep:R_elbow_bevel_pinion_screws:R_elbow", "invsweep:R_elbow_bevel_adapter:R_elbow"]
+# the rotor and its bridge over the hand servo clear the housing, its screws and the pinion stage over the elbow's range
 
 # torso (F5): what the rebuild trims from the chassis on the right (mirrored on the left), as boxes (lo, hi)
 POST = ((13.6, -3.5, 347.7), (29.9, 21.5, 400.0))       # the old shoulder servo's post on the pad (rig.Torso)
@@ -728,7 +740,11 @@ def build(out_dir=OUT):
         kit_P[key] = P
         if key == "forearm":     # one printed part with the kept wrist-side column below its seam
             col = src("R_forearm_elbow_to_wrist_combined").apply_translation([0, 0, SHOULDER_RAISE])
-            mesh = T(M(mesh) + M(CB.clip(col, FOREARM_KEEP_Z, "below")))
+            # below K3's seam the kept mount is two cheeks down the hand servo's sides, clear of K3 (the body check
+            # 2026-12-17: no common volume): a block over the servo bridges K3 to both cheeks; the cut against the housing's
+            # sweep (CUTS) trims it to what clears L4 over the elbow's range
+            bridge = box(BRIDGE[0], BRIDGE[1])
+            mesh = T(M(mesh) + M(CB.clip(col, FOREARM_KEEP_Z, "below")) + M(bridge))
         screws, sleeves = screw_parts(P, name)
         if key == "forearm":     # the kept column's own sleeves below the seam
             cs = src("R_forearm_elbow_to_wrist_combined_steel_sleeves").apply_translation([0, 0, SHOULDER_RAISE])
@@ -741,7 +757,11 @@ def build(out_dir=OUT):
             add(n, lk, "printed_structural_connector", mm, "connector", doc, mass_kg=abs(mm.volume) * PT.DENSITY["PAHT-CF"] * 1e-6,
                 extra=dict(rs05_pattern=opt, material="Bambu PAHT-CF"))
             new_meshes[f"{name}:{s}"] = mm
+            if screws:           # the screws and sleeves as one cutter each (the rotor clears the housing's ring screws)
+                new_meshes[f"{name}_screws:{s}"] = mirror(T(sum((M(x[1]) for x in screws[1:]), M(screws[0][1])))) if s == "L" \
+                    else T(sum((M(x[1]) for x in screws[1:]), M(screws[0][1])))
             if sleeves is not None:
+                new_meshes[f"{name}_sleeves:{s}"] = sleeves if s == "R" else mirror(sleeves)
                 sm = sleeves if s == "R" else mirror(sleeves)
                 add(f"{n}_steel_sleeves", lk, "compression_limit_sleeves", sm, "sleeves",
                     f"304 steel sleeves pressed into {n} ({PT.NOTE_M4 if any(x['thread'] == 'M4' for x in P.screws) else 'shop sizes'})",
@@ -857,7 +877,7 @@ def build(out_dir=OUT):
         if kind == "tight":
             return CB.drum_clear(rest[0], rest[1] if len(rest) > 1 else (s or "R"), pad=0.3)
         if kind == "part":
-            m = new_meshes[f"{rest[0]}:{s or 'R'}"].copy()
+            m = new_meshes[f"{':'.join(rest)}:{s or 'R'}"].copy()
             m.vertices += m.vertex_normals * RUN
             return m
         if kind == "kept":           # a kept part on the same link, grown by RUN
@@ -865,9 +885,10 @@ def build(out_dir=OUT):
             m = src(nm).copy()
             m.vertices += m.vertex_normals * RUN
             return m
-        if kind in ("sweep", "invsweep"):
-            m0 = new_meshes.get(f"shell:{rest[0]}") or new_meshes[f"{rest[0]}:R"]
-            return CB.swept(dec(m0), rest[1], sign=1.0 if kind == "sweep" else -1.0)
+        if kind in ("sweep", "invsweep"):        # PART may itself hold a colon (drum:KEY); the joint is last
+            pn, jn = ":".join(rest[:-1]), rest[-1]
+            m0 = new_meshes.get(f"shell:{pn}") or new_meshes[f"{pn}:R"]
+            return CB.swept(dec(m0, DEC_FACES.get(pn, 40000)), jn, sign=1.0 if kind == "sweep" else -1.0)
         if kind in ("sweep_kept", "invsweep_kept"):
             return CB.swept(dec(src(rest[0])), rest[1], step_deg=10.0, sign=1.0 if kind == "sweep_kept" else -1.0)
         if kind == "hipsweep":

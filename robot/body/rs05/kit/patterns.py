@@ -679,7 +679,8 @@ def pair_K(option):
     zf = ez - G["cav_r"] - G["wall"] - 8.0                            # below the housing (+RUN, swept): widen to the column
     P.add(S.rbox([134.0, -0.8, 0.5 * (zs + zf)], np.eye(3), [11.0, 10.5, 0.5 * (zf - zs)], e=1.5), k=4.0)
     P.reliefs.append(swept_relief(_pinion(), ax + [rig.TURNED_X, 0, 0], X, *ELBOW_RANGE, (x0 - 1.0, x1 + 1.0)))
-    P.reliefs.append(S.half([0, 0, zs], [0, 0, 1]))                  # below the seam to the kept column
+    seam = rig.K3_SEAM_Z
+    P.reliefs.append(S.half([0, 0, seam], [0, 0, 1]))                # keep the hand-servo room below the join
     P.add(S.disc(ax + [x1, 0, 0], X, 0.5 * B["bore"] - 0.05, -1.0, G["pilot"] - x1, e=0.3), k=0.5)   # the boss in the gear's bore
     P.cuts.append(S.disc(ax + [x0, 0, 0], X, B["shaft_r"] - 0.05, -1.0, G["shaft"][1] - x0, e=0.0))  # the 688's pin, pressed
     t = G["x_lat"] - (HEAD["M3"][1] + 0.35) - (x1 - G["insert"])      # insert bottom -> the head's seat in the spigot
@@ -687,8 +688,8 @@ def pair_K(option):
         a = np.radians(ang)
         h = dict(id=f"bevel.rotor.screw{i}", thread="M3", p=ax + [x1 - G["insert"], G["screw_r"] * np.cos(a), G["screw_r"] * np.sin(a)], out=X)
         P.screw(h, t, "bevel_gear", seat_offset=t)                    # an insert in K3, no sleeve: spigot and gear are metal
-    fem = dict(support=("bevel_gear", None), load=("forearm", None), origin=np.array([134.0, -0.8, zs]), axis=X,
-               load_seat=[dict(axis=2, plane=zs, lo=(100.0, -30.0, zs), hi=(170.0, 30.0, zs))])
+    fem = dict(support=("bevel_gear", None), load=("forearm", None), origin=np.array([134.0, -0.8, seam]), axis=X,
+               load_seat=[dict(axis=2, plane=seam, lo=(100.0, -30.0, seam), hi=(170.0, 30.0, seam))])
     return P, [], dict(moving=[], static=[]), (np.array([115, -26, 186]), np.array([152, 20, 246])), fem
 
 
@@ -735,6 +736,11 @@ def pair_L(option):
     P.cuts.append(S.disc(ax + [xm, 0, 0], X, B["shaft_r"] + 0.25, -1.0, G["seat"][0] - xm, e=0.0))    # the pin goes in here, last
     P.cuts.append(S.disc(ax + [G["lat_seat"][0], 0, 0], X, 0.5 * G["bearing_lat"][1], -0.6, G["lat_seat"][1] - G["lat_seat"][0], e=0.0))
     P.cuts.append(S.disc(ax + [G["lat_seat"][1], 0, 0], X, G["spigot_r"] + RUN, -0.5, xl - G["lat_seat"][1] + 1.0, e=0.0))
+    # the gear's way in (before K3): down through the hood 14 mm medial of its seat, then out along the axis to it; its
+    # drop grazes the knuckle's back wall 8-11 mm above the axis by up to 1.2 mm (measured 2026-12-17), so that path is cut
+    xg0, xg1 = rig.TURNED_X + B["toe"] - G["gear_drop"] - 0.3, rig.TURNED_X + B["E"] - G["gear_drop"] + 0.3
+    for dz in np.arange(3.0, 15.01, 1.0):
+        P.cuts.append(S.disc(ax + [xg0, 0, dz], X, 0.5 * B["da"] + 0.3, 0.0, xg1 - xg0, e=0.0))
     # the slot: what the rotor sweeps over the elbow's range, between the housing's ends
     K = rotor_mesh()
     P.cuts.append(swept_relief(K, ax, X, -ELBOW_RANGE[1], -ELBOW_RANGE[0], G["slot"]))
