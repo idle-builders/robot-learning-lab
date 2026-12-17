@@ -621,7 +621,7 @@ def pair_J(option):
     necessary").
 
       J1  top plate: a 5 mm plate on the yaw horn and the drum's back face, inside the drum's r 23 (horn screws in
-          counterbores on its underside, the drum's back screws from above)
+          counterbores on its underside, the drum's back screws from above, the one under the horn with its head sunk)
     """
     Y, D = rig.shoulder_yaw(), rig.elbow_turned()
     B, ez = rig.BEVEL, rig.elbow_z()
@@ -629,7 +629,17 @@ def pair_J(option):
     tseat = B["plate"] - HEAD["M3"][1] - 0.3                          # the horn screws' heads sit in the plate's underside
     c_h, o_h = servo_arm(P, Y, "horn", r=14.0, t=tseat)
     P.add(S.disc(c_h, o_h, 14.0, 0.0, B["plate"] + 1.0, e=1.2), k=4.0)
-    back_disc(P, D, r=D.G["r"], t=B["plate"])                         # the drum's back face, z 293.4-298.4
+    # the drum's back face, z 293.4-298.4; a back screw under the horn (r 10, the STS3250 STEP) sinks its head into the
+    # plate as the horn screws do (body check 2026-12-17: case-z.2 at 11.6 from the yaw axis put 6.3 mm3 of its head into
+    # the horn)
+    P.add(S.disc(D.ax(0), D.a, D.G["r"], D.G["back"] - B["plate"], D.G["back"], e=1.2), k=4.0)
+    ya = np.asarray(Y.ax(1), float) - np.asarray(Y.ax(0), float)
+    ya /= np.linalg.norm(ya)
+    for h in D.holes:
+        if h["member"] == "back":
+            d = np.asarray(h["p"], float) - np.asarray(Y.ax(0), float)
+            under = np.linalg.norm(d - (d @ ya) * ya) < 10.0 + HEAD["M3"][0] + 0.5
+            P.screw(h, tseat if under else B["plate"], D.name)
     P.reliefs.append(S.half(c_h, o_h))                                # nothing above the horn face
     P.reliefs.append(S.disc(D.ax(0), D.a, D.G["r"] + GAP, D.G["back"], D.G["face"] + 0.6, e=0.0))
     drum = S.disc(D.ax(0), D.a, D.G["r"], D.G["back"] - 20.0, D.G["face"], e=0.0)
@@ -643,7 +653,8 @@ ELBOW_RANGE = (0.0, 95.0)    # R_elbow: about -x, so the forearm turns about +x 
 
 
 def _pinion():
-    return rig.bevel_parts()["R_elbow_bevel_pinion"][0]
+    """The pinion with its screw heads' turning ring (rig.pinion_envelope)."""
+    return rig.pinion_envelope()
 
 
 def pair_K(option):
@@ -652,9 +663,10 @@ def pair_K(option):
     own hub turns in the housing's middle under the pinion, bolted to the gear's front face, and runs straight down
     through the housing's slot into the column.
 
-      K3  rotor: a hub r 14 round the elbow axis (x 122-143.2) cleared of the pinion over the elbow's range, a boss in the
-          gear's bore, the 688's pin pressed into its medial end, 3 x M3 inserts (r 6.5) for the screws through the
-          spigot and the gear, tapering to the column's top section
+      K3  rotor: a hub r 14 round the elbow axis (x 122-143.2) cleared of the pinion and its screw heads over the elbow's
+          range, a boss in the gear's bore, a bore for the 688's pin (pressed in last, from outside through the housing's
+          medial end), 3 x M3 inserts (r 6.5) for the screws through the spigot and the gear, tapering to the column's top
+          section
     """
     B, G, ez = rig.BEVEL, rig.GEARBOX, rig.elbow_z()
     zs = 196.0 - rig.ELBOW_DROP                                       # the seam to the kept column
@@ -698,7 +710,8 @@ def pair_L(option):
 
       L4  housing: a knuckle round the elbow axis (r 19.7, 2.5 mm wall) under a round hood (r 24, 1 mm past the drum) on the
           RS05 front ring (4 x M3, heads in the hood's underside); the 688 in the medial end, the 6704 in the lateral end; the
-          bottom front between the ends open where the forearm swings through
+          bottom front between the ends open where the forearm swings through; an 8.5 mm hole through the medial end for
+          pressing the pin into K3 after K3, the gear and the spigot are in
     """
     B, G, ez = rig.BEVEL, rig.GEARBOX, rig.elbow_z()
     D = rig.elbow_turned()
@@ -719,6 +732,7 @@ def pair_L(option):
     P.cuts.append(S.disc(ax + [G["x_ring"], 0, 0], X, cav, 0.0, G["lat_seat"][0] - G["x_ring"], e=0.0))
     P.cuts.append(S.disc(ax + [G["seat"][0], 0, 0], X, 0.5 * B["bearing"][1], 0.0, G["x_ring"] - G["seat"][0] + 0.5, e=0.0))
     P.cuts.append(S.disc(ax + [G["seat"][0] - 1.0, 0, 0], X, B["shaft_r"] + 1.0, 0.0, 1.5, e=0.0))     # the shaft's end
+    P.cuts.append(S.disc(ax + [xm, 0, 0], X, B["shaft_r"] + 0.25, -1.0, G["seat"][0] - xm, e=0.0))    # the pin goes in here, last
     P.cuts.append(S.disc(ax + [G["lat_seat"][0], 0, 0], X, 0.5 * G["bearing_lat"][1], -0.6, G["lat_seat"][1] - G["lat_seat"][0], e=0.0))
     P.cuts.append(S.disc(ax + [G["lat_seat"][1], 0, 0], X, G["spigot_r"] + RUN, -0.5, xl - G["lat_seat"][1] + 1.0, e=0.0))
     # the slot: what the rotor sweeps over the elbow's range, between the housing's ends

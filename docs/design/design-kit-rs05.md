@@ -485,17 +485,22 @@ in the middle"):
 
 - Gear stage: Maedler 38551100 with both soft hubs turned off; the gears take x 118.8-152.1 along the elbow axis. Stack
   70.6 mm against 66.6, putting the elbow 4 mm lower. The stock pair's 6.3 N m catalog rating is 0.8 N m above the RS05's
-  5.5 N m peak under the catalog assumptions. Torque capacity after hub removal and drilling is unverified.
+  5.5 N m peak under the catalog assumptions. Torque capacity after hub removal and drilling is unverified. The pinion
+  sits on a 4 mm 7075 adapter: the adapter's 6 M4 go into the RS05 output first, then the pinion goes on the adapter's
+  pilot with 4 x M2x12 from its toe face (heads turning within r 7.75, 0.95 mm inside the gear's toe face). Screws into
+  the pinion's back face from the motor side would leave the M4 heads under it (Codex review 2026-12-17).
 - L4 housing: a knuckle round the elbow axis (r 19.7, 2.5 mm wall, x 113-157.6) under a round hood on the RS05 front ring
   (r 24: the ring screws' sleeves reach r 23). The 688 sits in its medial end, the 6704 in its lateral end; between them
   the bottom front is open (the slot, cut from the rotor's sweep).
 - K3 rotor: the forearm's own hub turns in the housing's middle under the pinion (x 122-143.2). It is cleared of the
   pinion's sweep over the elbow's range, which leaves it full only from 230 to 40 deg round the axis, so its three M3
   inserts sit at 250, 310 and 10 deg. Screws come from the housing's lateral face through a 7075 spigot (in the 6704) and
-  the gear. A pilot on the spigot and a boss on K3 centre the gear; an 8 mm pin pressed into K3 runs in the 688. From the
-  side only the housing and the spigot's end show.
+  the gear. A pilot on the spigot and a boss on K3 centre the gear; an 8 mm pin pressed into K3 runs in the 688. K3 goes
+  in through the slot without the pin, which is pressed in last through an 8.5 mm hole in the housing's medial end (with
+  the pin in, K3 would need 5.5 mm of travel along the axis where the slot gives 1.5). From the side only the housing
+  and the spigot's end show.
 - J1 holds the motor by its top only, inside the drum's outline.
-- Kit FEM, worst p99 strength ratio PAHT-CF: J1 3.49, K3 14.6 (side fall, 0.11 mm), L4 16.7; D4 2.80, I1 2.66 (2.28 mm).
+- Kit FEM, worst p99 strength ratio PAHT-CF: J1 3.47, K3 13.6 (side fall, 0.12 mm; 14.6 before the pinion's screw heads were cleared), L4 16.7; D4 2.80, I1 2.66 (2.28 mm).
 - Against the branch's source body with the STS3250 elbow (`kit/elbow-bevel.json`, labelled `main body` there):
 
   | | STS3250 elbow | Turned elbow |
@@ -505,9 +510,9 @@ in the middle"):
   | Upper arm through the drum | 52.8 x 52.6 | 54.3 x 54.8 |
 
   With the same five sections, the earlier RS05 elbow measured 66.5 x 59.2 mm. Declared right-arm mass was 385 g
-  versus 471 g in the turned-elbow build. Point-mass inertia ratios were 0.996 about shoulder pitch and 1.004 about roll
+  versus 472 g in the turned-elbow build. Point-mass inertia ratios were 0.996 about shoulder pitch and 1.004 about roll
   (the earlier comparison is in `kit/elbow-bevel.json` at commit `2a4c4c7a8`).
-- Open: lathe work on both gears and backlash, the assembly order, body checks on the elbow parts. The hood keeps the
+- Open: lathe work on both gears and backlash. The hood keeps the
   elbow deeper than main's above the axis (44.9 against 36.4 mm at 12 mm).
 
 ## 5. Open questions

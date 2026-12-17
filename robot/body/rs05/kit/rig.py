@@ -221,12 +221,16 @@ def elbow():
 # (maedler.de/Article/38551100, read 2026-12-11: spiral, m1, 20/20, pitch dia 30, outside dia 31.4, bore 8 H7, mounting
 # distance 26 to the hub's back face, hub dia 25 x 8.4, length 17.3, 6.3 N m admissible, 112 g per pair) with both soft
 # hubs turned off: each gear then mounts by its back face, 17.6 mm from the apex (toe at 8.7), about 27 g. The pinion
-# screws to a 4 mm 7075 adapter on the RS05 output (6 x M4 countersunk into the flange, 3 x M3 into the pinion's back
-# face). Owner 2026-12-13 (dashboard notes on the first design): the upper arm holds the motor by its top only, and a
+# sits on a 4 mm 7075 adapter on the RS05 output: the adapter goes on first (6 x M4 countersunk into the flange, reached
+# while nothing covers them), then the pinion on the adapter's pilot (r 4 in its bore), held by 4 x M2x12 button heads
+# from its toe face through clearance holes (r 1.1 at r 6) into the adapter, tapped M2 (3.1 mm of thread). Codex review
+# 2026-12-17: screws into the pinion's back face from the motor side leave the M4 heads under the pinion (back face r 13
+# over the M4 circle at r 12). The heads (r 1.75 x 1.3, ISO 7380) turn with the pinion within r 7.75 and 1.3 mm under the
+# toe face, 0.95 mm inside the gear's toe face; 5.5 N m at r 6 is 229 N of shear on each M2. Owner 2026-12-13 (dashboard notes on the first design): the upper arm holds the motor by its top only, and a
 # closed box under the motor carries the gears; 2026-12-14: a round housing with the forearm turning in its middle (GEARBOX).
 BEVEL = dict(part="Maedler 38551100, hubs turned off", E=17.6, toe=8.7, d=30.0, da=31.4, b=8.0, bore=8.0,
              rated_Nm=6.3, gear_kg=round(0.056 - 0.0291, 4), adapter=4.0, plate=5.0, bearing=(8.0, 16.0, 5.0),
-             bearing_kg=0.004, shaft_r=4.0)
+             bearing_kg=0.004, shaft_r=4.0, pin_screw=dict(r=6.0, n=4, ang0=45.0, head=(1.75, 1.3), hole_r=1.1, pilot=4.0))
 ELBOW_DROP = 4.0          # the stack (gear 17.6 + adapter 4 + RS05 44 + plate 5 under the yaw horn's lowest point, z 298.4)
                           # needs the elbow 4 mm lower than the RS05 body's (z 231.76 -> 227.76)
 TURNED_X = 134.5          # the drum axis (vertical) meets the elbow axis here, under the upper arm's middle
@@ -243,7 +247,10 @@ TURNED_X = 134.5          # the drum axis (vertical) meets the elbow axis here, 
 #            gear into inserts in K3, 60 deg apart in the sector the pinion leaves K3 full (250-10 deg from the back toward
 #            up, elbow straight). The spigot's end, flush with the housing's lateral face, is the only turning part seen
 #            from the side. The gear is centred by a pilot on the spigot and a boss on K3 in its bore; an 8 mm steel pin
-#            pressed into K3's medial end runs in the 688 (no through shaft: the inserts need K3's middle).
+#            pressed into K3's medial end runs in the 688 (no through shaft: the inserts need K3's middle). K3 goes in
+#            through the slot without its pin; the pin is pressed in last from outside, through a hole in the housing's
+#            medial end and the 688 (Codex review 2026-12-17: with the pin in, K3 needs 5.5 mm of travel along the axis
+#            where the slot gives 1.5).
 GEARBOX = dict(wall=2.5, cav_r=0.5 * BEVEL["da"] + 1.5, x_med=113.0, seat=(114.5, 119.5), x_ring=120.5, rotor=(122.0, TURNED_X + BEVEL["toe"]),
                slot=(120.5, 144.7), lat_seat=(152.6, 156.6), x_lat=157.6, hood_r=24.0, hood_dz=13.0, plate_t=4.0,
                hub=(TURNED_X + BEVEL["E"], 157.6), spigot_r=10.0, pilot=146.0, shaft=(115.0, 130.0), bearing_lat=(20.0, 27.0, 4.0),
@@ -278,6 +285,31 @@ def bevel_gear_mesh(apex, axis, bore_r):
     return m
 
 
+def _bored(m, holes):
+    """m less the cylinders [(p0, p1, r)] (the gear stage's screw holes and counterbores; manifold)."""
+    import trimesh
+    cut = trimesh.util.concatenate([trimesh.creation.cylinder(radius=r, sections=32, segment=[p0, p1]) for p0, p1, r in holes])
+    return trimesh.boolean.difference([m, cut], engine="manifold")
+
+
+def rotor_screws():
+    """The 3 M3 through the spigot and the gear into K3 (elbow straight): [(x along the axis is free, y, z)]."""
+    G, ez = GEARBOX, elbow_z()
+    return [np.array([0.0, -3.0 + G["screw_r"] * np.cos(np.radians(a)), ez + G["screw_r"] * np.sin(np.radians(a))])
+            for a in G["screw_ang"]]
+
+
+def pinion_envelope():
+    """The pinion with its screw heads' turning ring (r 4.25-7.75 for heads of r 1.75 at r 6, 1.3 under the toe face):
+    what the forearm's rotor clears over the elbow's range."""
+    import trimesh
+    B, PS, ez = BEVEL, BEVEL["pin_screw"], elbow_z()
+    apex = np.array([TURNED_X, -3.0, ez])
+    ring = trimesh.creation.annulus(r_min=PS["r"] - PS["head"][0], r_max=PS["r"] + PS["head"][0], sections=96,
+                                    segment=[apex + [0, 0, B["toe"] - PS["head"][1]], apex + [0, 0, B["toe"] + 0.5]])
+    return trimesh.util.concatenate([bevel_gear_mesh(apex, (0, 0, 1.0), 0.5 * B["bore"]), ring])
+
+
 def bevel_parts():
     """The gear stage in the raised frame (right arm): {name: (mesh, link, role, kg, doc)}. Bearing masses are the steel
     annulus at 70 % (an estimate, no maker data in the repository)."""
@@ -289,26 +321,47 @@ def bevel_parts():
     def on_axis(x):
         return np.array([x, -3.0, ez])
     out = {}
-    out["R_elbow_bevel_pinion"] = (bevel_gear_mesh(apex, (0, 0, 1.0), 0.5 * B["bore"]), "R_upper_arm", "gear", B["gear_kg"],
-                                   f"bevel pinion on the turned elbow RS05's output ({B['part']})")
-    out["R_elbow_bevel_gear"] = (bevel_gear_mesh(apex, X, 0.5 * B["bore"]), "R_forearm", "gear", B["gear_kg"],
-                                 f"bevel gear on the elbow shaft, clamped between the spigot and the forearm's hub ({B['part']})")
-    ad = trimesh.creation.cylinder(radius=15.0, sections=96, segment=[apex + [0, 0, B["E"]], apex + [0, 0, B["E"] + B["adapter"]]])
-    out["R_elbow_bevel_adapter"] = (ad, "R_upper_arm", "adapter", round(ad.volume * 2.81e-6, 4),
-                                    "7075 adapter disc, RS05 output flange -> pinion back face (6 x M4 countersunk, 3 x M3)")
+    PS = B["pin_screw"]
+    pin_holes = [(apex + [PS["r"] * np.cos(a), PS["r"] * np.sin(a), B["toe"] - 1.0],
+                  apex + [PS["r"] * np.cos(a), PS["r"] * np.sin(a), B["E"] + 1.0], PS["hole_r"])
+                 for a in np.radians(PS["ang0"] + np.arange(PS["n"]) * 360.0 / PS["n"])]
+    out["R_elbow_bevel_pinion"] = (_bored(bevel_gear_mesh(apex, (0, 0, 1.0), 0.5 * B["bore"]), pin_holes), "R_upper_arm", "gear",
+                                   B["gear_kg"], f"bevel pinion on the turned elbow RS05's output ({B['part']}; 4 x M2 clearance at r 6)")
+    rs = rotor_screws()
+    gear_holes = [(q + [TURNED_X + B["toe"] - 1.0, 0, 0], q + [TURNED_X + B["E"] + 1.0, 0, 0], 1.7) for q in rs]
+    out["R_elbow_bevel_gear"] = (_bored(bevel_gear_mesh(apex, X, 0.5 * B["bore"]), gear_holes), "R_forearm", "gear", B["gear_kg"],
+                                 f"bevel gear on the elbow shaft, clamped between the spigot and the forearm's hub ({B['part']}; "
+                                 "3 x M3 clearance at r 6.5)")
+    ad = trimesh.util.concatenate([
+        trimesh.creation.cylinder(radius=15.0, sections=96, segment=[apex + [0, 0, B["E"]], apex + [0, 0, B["E"] + B["adapter"]]]),
+        trimesh.creation.cylinder(radius=0.5 * B["bore"] - 0.01, sections=48, segment=[apex + [0, 0, B["E"] - PS["pilot"]], apex + [0, 0, B["E"]]])])
+    ad_mm3 = np.pi * (15.0 ** 2 * B["adapter"] + (0.5 * B["bore"]) ** 2 * PS["pilot"])
+    out["R_elbow_bevel_adapter"] = (ad, "R_upper_arm", "adapter", round(ad_mm3 * 2.81e-6, 4),
+                                    "7075 adapter disc on the RS05 output flange (6 x M4 countersunk, driven before the pinion goes "
+                                    "on), a pilot (r 4) in the pinion's bore, 4 x M2 tapped for the pinion's screws")
+    heads = [trimesh.creation.cylinder(radius=PS["head"][0], sections=24,
+                                       segment=[apex + [PS["r"] * np.cos(a), PS["r"] * np.sin(a), B["toe"] - PS["head"][1]],
+                                                apex + [PS["r"] * np.cos(a), PS["r"] * np.sin(a), B["toe"]]])
+             for a in np.radians(PS["ang0"] + np.arange(PS["n"]) * 360.0 / PS["n"])]
+    hm = trimesh.util.concatenate(heads)
+    out["R_elbow_bevel_pinion_screws"] = (hm, "R_upper_arm", "screw", round(PS["n"] * 0.0005, 4),
+                                          "4 x M2x12 ISO 7380 button head from the pinion's toe face through the pinion into the "
+                                          "adapter (heads modelled; they turn with the pinion)")
     h0, x1 = G["hub"]
     sr, xp = G["spigot_r"], G["pilot"]                                # the pilot runs in the gear's bore from xp
-    hub = trimesh.util.concatenate([
+    seat = x1 - 1.65 - 0.35                                           # the M3 heads' seat (K3's screws: head 1.65 + 0.35)
+    hub = _bored(trimesh.util.concatenate([
         trimesh.creation.cylinder(radius=B["shaft_r"] - 0.01, sections=48, segment=[on_axis(xp), on_axis(h0)]),
-        trimesh.creation.cylinder(radius=sr, sections=96, segment=[on_axis(h0), on_axis(x1)])])
+        trimesh.creation.cylinder(radius=sr, sections=96, segment=[on_axis(h0), on_axis(x1)])]),
+        [(q + [h0 - 1.0, 0, 0], q + [x1 + 1.0, 0, 0], 1.7) for q in rs] + [(q + [seat, 0, 0], q + [x1 + 1.0, 0, 0], 3.05) for q in rs])
     hub_mm3 = np.pi * (sr ** 2 * (x1 - h0) + B["shaft_r"] ** 2 * (h0 - xp))
     out["R_elbow_bevel_hub"] = (hub, "R_forearm", "hub", round(hub_mm3 * 2.81e-6, 4),
                                 "7075 spigot (r 10) on the gear's back face through the housing's 6704, its end flush with the "
                                 "housing's lateral face (3 x M3 through spigot and gear into the forearm's hub), a pilot in the gear's bore")
     sh = trimesh.creation.cylinder(radius=B["shaft_r"], sections=48, segment=[on_axis(G["shaft"][0]), on_axis(G["shaft"][1])])
     out["R_elbow_bevel_shaft"] = (sh, "R_forearm", "shaft", round(sh.volume * 7.85e-6, 4),
-                                  "8 mm steel pin pressed into the forearm's hub (K3), running in the housing's 688; turns "
-                                  "with the forearm")
+                                  "8 mm steel pin pressed into the forearm's hub (K3) last, from outside through the housing's "
+                                  "medial end and its 688; turns with the forearm")
     for i, (x, (ri, ro, w), name) in enumerate(((G["seat"][0], B["bearing"], "688 (8 x 16 x 5) in the housing's medial end"),
                                                  (G["lat_seat"][0], G["bearing_lat"], "6704 (20 x 27 x 4) in the housing's lateral end"))):
         br = trimesh.creation.annulus(r_min=0.5 * ri, r_max=0.5 * ro, height=w, sections=48, segment=[on_axis(x), on_axis(x + w)])

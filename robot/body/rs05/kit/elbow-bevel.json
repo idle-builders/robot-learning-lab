@@ -109,11 +109,11 @@
     ]
    },
    "0": {
-    "width_mm": 52.6,
+    "width_mm": 52.7,
     "depth_mm": 39.4,
     "x": [
      108.1,
-     160.6
+     160.8
     ],
     "y": [
      -22.7,
@@ -121,11 +121,11 @@
     ]
    },
    "12": {
-    "width_mm": 52.3,
+    "width_mm": 52.4,
     "depth_mm": 44.9,
     "x": [
      108.4,
-     160.7
+     160.8
     ],
     "y": [
      -21.2,
@@ -159,14 +159,14 @@
     24.3
    ]
   },
-  "arm_mass_declared_kg": 0.471,
-  "I_shoulder_pitch_kgm2": 0.009088,
-  "I_shoulder_roll_kgm2": 0.010452
+  "arm_mass_declared_kg": 0.472,
+  "I_shoulder_pitch_kgm2": 0.00909,
+  "I_shoulder_roll_kgm2": 0.010456
  },
  "rs05 vs main body": {
   "width_mm": -1.5,
   "depth_mm": 1.9,
-  "mass_g": 232.0,
+  "mass_g": 233.0,
   "I_shoulder_pitch": 1.427,
   "I_shoulder_roll": 1.461
  }

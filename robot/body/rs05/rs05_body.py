@@ -161,10 +161,12 @@ SHELLS = dict(
           ["drum:knee", "drum:ankle_pitch", "R_shin_rs05", "R_ankle_coupler_rs05"], 0.0, None, None),
     # the upper-arm cover and the forearm covers nest round the elbow (today the forearm covers' tops sit inside the
     # upper cover): one field for all three keeps that nesting (two fields pushed the forearm covers through it)
-    # J1 above z 292 is the hard covers' (the lower cover's top edge is cut round it)
+    # J1 above z 292 is the hard covers'; below K3's seam (z 192) the forearm is main's wrist column, which main's covers
+    # already fit (needing room for it pushed the forearm covers out over their wrist-end screws' heads, the body check
+    # 2026-12-17)
     elbow=(["R_upper_arm_lower_cover", "R_fore_front_hard_cover", "R_fore_back_hard_cover"], (rig.TURNED_X, -3.0),
            ["drum:elbow", "R_upper_arm_elbow_bevel", "R_forearm_elbow_bevel", "R_elbow_gearbox", "R_elbow_bevel_hub",
-            "R_elbow_bevel_shaft"], SHOULDER_RAISE, None, (150.0, 292.0)),
+            "R_elbow_bevel_shaft"], SHOULDER_RAISE, None, (196.0 - rig.ELBOW_DROP, 292.0)),
 )
 GROW_SIGMA = (5.0, 6.0)    # smoothing of the growth field, mm along z and deg around: the earlier builder's (6, 14) with its
                            # extra dilation spread a corner's need round the limb (knee 83 mm wide against today's 69)
