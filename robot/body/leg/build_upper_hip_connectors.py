@@ -486,15 +486,15 @@ def rf_round(sol: Solid, classify, chunk: int = 8, scales=(1.0, 0.5, 0.25), log:
     def attempt(cur, items, scale):
         return _rf_fillet_forked(cur, [e for e, _, _ in items], [r * scale for _, _, r in items])
 
-    cur, n_left = sol.wrapped, None
-    for scale in [sc for _ in range(cycles) for sc in scales]:
+    cur, cycle_start = sol.wrapped, None
+    for i, scale in enumerate(scales * cycles):
+        if i % len(scales) == 0:
+            if cur is cycle_start:
+                break                                     # the last cycle accepted no fillet
+            cycle_start = cur
         E = classify(cur)
         if not E:
             break
-        if scale == scales[0]:
-            if n_left is not None and len(E) >= n_left:
-                break                                     # the last cycle rounded nothing
-            n_left = len(E)
         t0 = time.time()
         sh = attempt(cur, E, scale)
         n_ok = len(E) if sh is not None else 0
