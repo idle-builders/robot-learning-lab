@@ -235,6 +235,9 @@ BEVEL = dict(part="Maedler 38551100, hubs turned off", E=17.6, toe=8.7, d=30.0, 
 ELBOW_DROP = 4.0          # the stack (gear 17.6 + adapter 4 + RS05 44 + plate 5 under the yaw horn's lowest point, z 298.4)
                           # needs the elbow 4 mm lower than the RS05 body's (z 231.76 -> 227.76)
 TURNED_X = 134.5          # the drum axis (vertical) meets the elbow axis here, under the upper arm's middle
+ELBOW_CLOCK = -8.0        # the turned drum clocked about its axis so its back holes sit at +-45 and +-135 deg: three clear
+                          # the horn adapter J3, and the one at -45 is beside the yaw servo, where a driver reaches it from
+                          # above (T-t7vj2v)
 # The round gearbox (owner 2026-12-14, dashboard notes on the compact box: "Why is this rectangular", "Why so far outside,
 # we need to build a differential that moves the connection inside", "a round housing that moves a rotating piece in the
 # middle"; x along the elbow axis, mm, raised frame):
@@ -268,7 +271,8 @@ def elbow_z():
 def elbow_turned():
     """Turned elbow RS05: axis vertical through (x TURNED_X, y -3), output face down at the pinion adapter's top."""
     face_z = elbow_z() + BEVEL["E"] + BEVEL["adapter"]
-    return Drum("elbow", (TURNED_X, -3.0, face_z + 0.5 * (RS05["face"] - RS05["back"])), (0, 0, -1), ref=(1, 0, 0))
+    c = np.radians(ELBOW_CLOCK)
+    return Drum("elbow", (TURNED_X, -3.0, face_z + 0.5 * (RS05["face"] - RS05["back"])), (0, 0, -1), ref=(np.cos(c), np.sin(c), 0))
 
 
 def bevel_gear_mesh(apex, axis, bore_r):

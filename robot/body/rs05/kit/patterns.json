@@ -4489,5 +4489,186 @@
     "-z": 415.0
    }
   }
+ },
+ "J2": {
+  "option": "J2",
+  "pair": "shoulder-yaw STS3250 horn -> turned elbow RS05 back face (T-x4drek; J2 + J3 T-t7vj2v)",
+  "name": "drum plate: on the turned drum's back face (3 screws), a slot open medially that takes J3's flanges",
+  "mass_g": {
+   "PAHT-CF": 6.4,
+   "PETG-CF": 7.5
+  },
+  "volume_cm3": 6.02,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 0.0,
+   "lateral_mm": 0.0
+  },
+  "outside_hull": {
+   "p95_mm": 7.0,
+   "max_mm": 7.0,
+   "area_out_pct": 78.1
+  },
+  "clearance": {
+   "elbow": {
+    "kind": "static",
+    "min_mm": -0.0
+   }
+  },
+  "screws": [
+   {
+    "id": "RS05.case-z.1",
+    "thread": "M3",
+    "part_mm": 4.2,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "thread": "M3",
+    "part_mm": 5.0,
+    "free_driver_mm": 80.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "thread": "M3",
+    "part_mm": 5.0,
+    "free_driver_mm": 80.0
+   }
+  ],
+  "standing_step_intrusion_mm": {
+   "elbow": {
+    "case": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "RS05.case-z.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "RS05.case-z.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "+x",
+   "support_mm2": 113.0,
+   "by_up_mm2": {
+    "+x": 113.0,
+    "-x": 114.0,
+    "+y": 209.0,
+    "-y": 281.0,
+    "+z": 961.0,
+    "-z": 902.0
+   }
+  }
+ },
+ "J3": {
+  "option": "J3",
+  "pair": "shoulder-yaw STS3250 horn -> turned elbow RS05 back face (T-x4drek; J2 + J3 T-t7vj2v)",
+  "name": "horn adapter: on the yaw horn (4 screws and the centre screw from below), flanges and a lock tab that J2 slides over",
+  "mass_g": {
+   "PAHT-CF": 2.6,
+   "PETG-CF": 3.1
+  },
+  "volume_cm3": 2.47,
+  "bodies": 1,
+  "widths": {
+   "medial_mm": 0.0,
+   "lateral_mm": 0.0
+  },
+  "outside_hull": {
+   "p95_mm": 0.0,
+   "max_mm": 1.0,
+   "area_out_pct": 0.6
+  },
+  "clearance": {
+   "elbow": {
+    "kind": "static",
+    "min_mm": -0.0
+   },
+   "shoulder_yaw": {
+    "kind": "swept over its yaw range -70..70 deg",
+    "min_mm": 3.0
+   }
+  },
+  "screws": [
+   {
+    "id": "STS3250.horn+y.1",
+    "thread": "M3",
+    "part_mm": 3.0,
+    "free_driver_mm": 1.5
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "thread": "M3",
+    "part_mm": 3.0,
+    "free_driver_mm": 3.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "thread": "M3",
+    "part_mm": 3.0,
+    "free_driver_mm": 0.5
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "thread": "M3",
+    "part_mm": 3.0,
+    "free_driver_mm": 1.5
+   }
+  ],
+  "standing_step_intrusion_mm": {
+   "shoulder_yaw": {
+    "case": 0.0,
+    "horn": 0.0,
+    "idler": 0.0,
+    "shaft": 0.0
+   },
+   "elbow": {
+    "case": 0.0
+   }
+  },
+  "press": [
+   {
+    "id": "STS3250.horn+y.1",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.2",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.3",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   },
+   {
+    "id": "STS3250.horn+y.4",
+    "press_path_mm": 40.0,
+    "anvil_r_mm": 8.0
+   }
+  ],
+  "print": {
+   "best_up": "-x",
+   "support_mm2": 99.0,
+   "by_up_mm2": {
+    "+x": 125.0,
+    "-x": 99.0,
+    "+y": 177.0,
+    "-y": 169.0,
+    "+z": 509.0,
+    "-z": 474.0
+   }
+  }
  }
 }

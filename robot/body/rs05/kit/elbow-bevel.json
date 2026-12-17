@@ -85,7 +85,7 @@
   "elbow_z": 227.76,
   "levels": {
    "-23": {
-    "width_mm": 52.6,
+    "width_mm": 52.5,
     "depth_mm": 40.9,
     "x": [
      110.1,
@@ -125,7 +125,7 @@
     "depth_mm": 44.9,
     "x": [
      108.4,
-     160.8
+     160.9
     ],
     "y": [
      -21.2,
@@ -133,10 +133,10 @@
     ]
    },
    "23": {
-    "width_mm": 53.4,
+    "width_mm": 53.5,
     "depth_mm": 50.6,
     "x": [
-     107.4,
+     107.3,
      160.8
     ],
     "y": [
@@ -145,30 +145,61 @@
     ]
    }
   },
-  "elbow_width_max_mm": 53.4,
+  "elbow_width_max_mm": 53.5,
   "elbow_depth_max_mm": 50.6,
   "upper_arm_at_45": {
    "width_mm": 54.3,
    "depth_mm": 54.8,
    "x": [
     107.3,
-    161.6
+    161.7
    ],
    "y": [
     -30.4,
     24.3
    ]
   },
-  "arm_mass_declared_kg": 0.465,
-  "I_shoulder_pitch_kgm2": 0.008997,
-  "I_shoulder_roll_kgm2": 0.010347
+  "arm_mass_declared_kg": 0.468,
+  "I_shoulder_pitch_kgm2": 0.009009,
+  "I_shoulder_roll_kgm2": 0.010366
  },
  "rs05 vs main body": {
-  "width_mm": -1.5,
+  "width_mm": -1.4,
   "depth_mm": 1.9,
-  "mass_g": 226.0,
-  "I_shoulder_pitch": 1.413,
-  "I_shoulder_roll": 1.446
+  "mass_g": 229.0,
+  "I_shoulder_pitch": 1.415,
+  "I_shoulder_roll": 1.449
+ },
+ "j_assembly": {
+  "scope": "J3 on the horn (its 4 screws and the centre screw from below, nothing under it yet); J2 on the drum (its back screws from above, nothing over it yet); then J2 with the drum slid in from +x onto J3 under the yaw servo, and the lock screw driven from above with the servo in place",
+  "j2_slide_by_x_mm3": {
+   "0": 0.0,
+   "2": 0.0,
+   "4": 0.0,
+   "6": 0.0,
+   "8": 0.0,
+   "10": 0.0,
+   "12": 0.0,
+   "14": 0.0,
+   "16": 0.0,
+   "18": 0.0,
+   "20": 0.0,
+   "22": 0.0,
+   "24": 0.0,
+   "26": 0.0,
+   "28": 0.0,
+   "30": 0.0,
+   "32": 0.0,
+   "34": 0.0,
+   "36": 0.0,
+   "38": 0.0,
+   "40": 0.0
+  },
+  "driver_free_above_head_mm_with_servo": {
+   "R_upper_arm_elbow_bevel_screw_0_M3x9": 1.9,
+   "R_upper_arm_elbow_bevel_screw_1_M3x10": 60.0,
+   "R_upper_arm_elbow_bevel_screw_2_M3x10": 60.0
+  }
  },
  "assembly_paths": {
   "scope": "Right side, sampled gear drop and slide and K3 rise and slide.",

@@ -623,6 +623,8 @@ def pair_J(option):
       J1  top plate: a 5 mm plate on the yaw horn and the drum's back face, inside the drum's r 23 (horn screws in
           counterbores on its underside, the drum's back screws from above, the one under the horn with its head sunk)
     """
+    if option in ("J2", "J3"):
+        return _j_split(option)
     Y, D = rig.shoulder_yaw(), rig.elbow_turned()
     B, ez = rig.BEVEL, rig.elbow_z()
     P = Part()
@@ -647,6 +649,80 @@ def pair_J(option):
     fem = dict(support=("shoulder_yaw", None), load=("elbow", None), origin=np.array([rig.TURNED_X, -3.0, ez]), axis=D.a)
     return P, [Y, D], dict(moving=[(Y, "case", ("yaw", Y.ax(0), Y.wd((0, 1, 0)), -70, 70))], static=[D]), \
         (np.array([100, -34, 280]), np.array([170, 30, 312])), fem
+
+
+# J split (T-t7vj2v): a one-plate J1 between the horn and the drum cannot be screwed together in any order (its horn screws
+# go in from below, where the drum is; two of the drum's back screws go in from above, where the yaw servo is; the horn's
+# centre screw lies over the drum). J3 goes on the horn first (horn screws and centre screw from below, no drum yet), J2 on
+# the drum first (back screws from above, no servo yet); then J2 with the drum comes in from the lateral side and slides
+# medially onto J3 (J2's slot opens medially): J3's flanges run under J2's ledges with the drum's back face under them, and
+# the back screw at -45 deg (beside the servo, reached from above) goes through J2 and J3's tab into the drum and locks the
+# slide. J3 is milled (6061-T6): printed, its 2.2 mm flanges break in a side fall (kit FEM 0.75). The drum is clocked (rig.ELBOW_CLOCK) so three back
+# holes clear J3; the fourth (under J3) is left empty.
+J_SPLIT = dict(stem_r=11.35, flange=3.5, flange_t=2.2, gap=0.2, top_over_horn=1.0, top_cap=7.0, tab_half=5.0, tab_x=152.5, tab_t=3.6)
+
+
+def _j_split(option):
+    Y, D = rig.shoulder_yaw(), rig.elbow_turned()
+    B, ez, J = rig.BEVEL, rig.elbow_z(), J_SPLIT
+    c_h = np.asarray(Y.ax(Y.face("horn")), float)
+    o_h = np.asarray(Y.a, float) / np.linalg.norm(Y.a)              # out of the horn face, down toward the drum
+    zb = float(D.ax(D.G["back"])[2])                                 # the drum's back face, 293.36
+    zf = zb + J["flange_t"]
+    xc, yc, rs, fl, g = c_h[0], c_h[1], J["stem_r"], J["flange"], J["gap"]
+    Z = np.array([0, 0, 1.0])
+    backs = [h for h in D.holes if h["member"] == "back"]
+    ang = {h["id"]: float(np.degrees(np.arctan2(h["p"][1] + 3.0, h["p"][0] - rig.TURNED_X))) for h in backs}
+    lock = next(h for h in backs if abs(ang[h["id"]] + 45.0) < 5.0)           # beside the servo, reached from above
+    under = next(h for h in backs if abs(ang[h["id"]] + 135.0) < 5.0)         # under J3: left empty
+    hy = float(lock["p"][1])
+
+    def box(x0, x1, y0, y1, z0, z1, e=0.0):
+        return S.rbox([0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)], np.eye(3), [0.5 * (x1 - x0), 0.5 * (y1 - y0), 0.5 * (z1 - z0)], e=e)
+    inside_drum = S.disc(D.ax(0), D.a, D.G["r"], D.G["back"] - 20.0, D.G["face"], e=0.0)
+    P = Part()
+    if option == "J3":
+        stem = S.disc([xc, yc, zb], Z, rs, 0.0, 20.0, e=0.6)
+        flanges = S.union(box(xc - rs, xc + rs, yc - rs - fl, yc - rs + 0.5, zb, zf), box(xc - rs, xc + rs, yc + rs - 0.5, yc + rs + fl, zb, zf))
+        tab = box(xc, J["tab_x"], hy - J["tab_half"], hy + J["tab_half"], zb, zb + J["tab_t"], e=0.5)   # thicker than the flanges
+        P.add(S.union(stem, flanges, tab), k=1.0)                     # (a blended root bulged into J2: 30 mm3, the body check)
+        P.reliefs.append(S.half(c_h, o_h))                           # nothing above the horn face (the horn sits on it)
+        P.reliefs.append(S.half([0, 0, zb], Z))                       # nothing below the drum's back face
+        P.reliefs.append(lambda Q, f=inside_drum: -f(Q))              # nothing past the drum's outline
+        tseat = 3.05                                                  # the horn screws' heads 3.05 under the horn face, from below
+        for h in Y.holes:
+            if h["member"] == "horn" and not h.get("centre"):
+                P.screw(h, tseat, Y.name)
+        rocker_hole(P, c_h, o_h, tseat)                               # the horn's centre screw, driven from below
+        P.cuts.append(S.disc(lock["p"], Z, SLEEVE["M3"][0], -1.0, J["tab_t"] + 1.0, e=0.0))   # the lock screw's way through
+        regions = [dict(axis=2, plane=zf, lo=(xc - rs, yc - rs - fl, zf), hi=(xc + rs, yc - rs, zf)),
+                   dict(axis=2, plane=zf, lo=(xc - rs, yc + rs, zf), hi=(xc + rs, yc + rs + fl, zf)),
+                   dict(axis=2, plane=zb + J["tab_t"], lo=(xc + rs, hy - J["tab_half"], zb + J["tab_t"]),
+                        hi=(J["tab_x"], hy + J["tab_half"], zb + J["tab_t"]))]
+        fem = dict(support=("shoulder_yaw", None), load=("elbow", None), origin=np.array([rig.TURNED_X, -3.0, ez]), axis=D.a,
+                   load_seat=regions)
+        return P, [Y, D], dict(moving=[(Y, "case", ("yaw", Y.ax(0), Y.wd((0, 1, 0)), -70, 70))], static=[D]), \
+            (np.array([105, -34, 288]), np.array([160, 20, 310])), fem
+    # J2: the drum plate
+    P.add(S.disc(D.ax(0), D.a, D.G["r"], D.G["back"] - 10.0, D.G["back"], e=1.2), k=4.0)
+    P.reliefs.append(S.half(c_h - (J["top_over_horn"]) * o_h, o_h))   # up to 1 mm over the horn face plane (the case: 1.68)
+    P.reliefs.append(S.half([0, 0, zb + J["top_cap"]], -Z))
+    P.reliefs.append(lambda Q, f=inside_drum: -f(Q))
+    # J3's way in, from the medial side: its stem at every height, its flanges and tab up to the ledges
+    P.cuts.append(S.union(S.disc([xc, yc, zb], Z, rs + g, -1.0, 20.0, e=0.0), box(90.0, xc, yc - rs - g, yc + rs + g, zb - 1.0, zb + 20.0)))
+    P.cuts.append(box(90.0, xc + rs + g, yc - rs - fl - g, yc + rs + fl + g, zb - 1.0, zf + g))
+    P.cuts.append(box(90.0, J["tab_x"] + g, hy - J["tab_half"] - g, hy + J["tab_half"] + g, zb - 1.0, zb + J["tab_t"] + g))
+    for h in backs:
+        if h is under:
+            continue
+        top = min(c_h[2] - (o_h[0] * (h["p"][0] - c_h[0]) + o_h[1] * (h["p"][1] - c_h[1])) / o_h[2] + J["top_over_horn"], zb + J["top_cap"])
+        P.screw(h, top - zb - HEAD["M3"][1] - 0.3, D.name)            # heads sunk: the yaw case passes 0.68 mm over J2's top
+    regions = [dict(axis=2, plane=zf + g, lo=(xc - rs, yc - rs - fl, zf + g), hi=(xc + rs, yc - rs, zf + g)),
+               dict(axis=2, plane=zf + g, lo=(xc - rs, yc + rs, zf + g), hi=(xc + rs, yc + rs + fl, zf + g)),
+               dict(axis=2, plane=zb + J["tab_t"] + g, lo=(xc + rs, hy - J["tab_half"], zb + J["tab_t"] + g),
+                    hi=(J["tab_x"], hy + J["tab_half"], zb + J["tab_t"] + g))]
+    fem = dict(support=("none", None), load=("elbow", None), origin=np.array([rig.TURNED_X, -3.0, ez]), axis=D.a, seat=regions)
+    return P, [D], dict(moving=[], static=[D]), (np.array([105, -34, 288]), np.array([164, 26, 306])), fem
 
 
 ELBOW_RANGE = (0.0, 95.0)    # R_elbow: about -x, so the forearm turns about +x by -95..0 (the hand comes forward)
@@ -772,7 +848,7 @@ PAIRS = {"A": (pair_A, ("A1", "A2", "A3"), "knee RS05 output -> ankle RS05 case 
          "G": (pair_G, ("G1", "G2"), "shoulder-pitch RS05 output -> shoulder-roll STS3250 horn + idler"),
          "H": (pair_H, ("H1", "H2"), "hip-yaw STS3250 horn -> hip-pitch RS05 case (D at hip spacing)"),
          "I": (pair_I, ("I1", "I2"), "elbow RS05 output -> forearm column"),
-         "J": (pair_J, ("J1",), "shoulder-yaw STS3250 horn -> turned elbow RS05 back face (T-x4drek)"),
+         "J": (pair_J, ("J1", "J2", "J3"), "shoulder-yaw STS3250 horn -> turned elbow RS05 back face (T-x4drek; J2 + J3 T-t7vj2v)"),
          "K": (pair_K, ("K3",), "elbow rotor (bolted to the bevel gear) -> forearm column, in the housing's middle (T-x4drek)"),
          "L": (pair_L, ("L4",), "turned elbow RS05 front ring -> round gearbox housing with the elbow's bearings (T-x4drek)")}
 NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium channel: A1 + a rim, rounded shoulders",
@@ -794,7 +870,9 @@ NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium
          "H2": "H1 + a medial web across the blades (a channel)",
          "I1": "channel: hub plate in the medial slab, its lower outline turned laterally as a rim into the column",
          "I2": "L: hub plate + a flat floor under the drum into the column (reference)",
-         "J1": "top plate: on the yaw horn and the turned drum's back face, inside the drum's outline",
+         "J1": "top plate: on the yaw horn and the turned drum's back face, inside the drum's outline (cannot be screwed together)",
+         "J2": "drum plate: on the turned drum's back face (3 screws), a slot open medially that takes J3's flanges",
+         "J3": "horn adapter: on the yaw horn (4 screws and the centre screw from below), flanges and a lock tab that J2 slides over",
          "K3": "rotor: the forearm's hub turning in the housing's middle under the pinion, bolted to the gear, straight down into the column",
          "L4": "round housing: a knuckle round the elbow axis under a round hood on the drum, bearings in both ends, slot for the rotor"}
 

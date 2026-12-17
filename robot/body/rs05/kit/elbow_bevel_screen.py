@@ -119,13 +119,37 @@ def paths():
     K = K[K[:, 2] >= min(m.bounds[0, 2] for m in obstacles)]
     rise = {f"{dz:g}": shared(K + [-1.5, 0, -dz], obstacles, 0.216) for dz in np.arange(0.0, 36.01, 3.0)}
     engage = {f"{x:g}": shared(K + [x, 0, 0], obstacles, 0.216) for x in np.linspace(-1.5, 0.0, 7)}
+    # J2 with the drum slides onto J3 from the medial side (it comes in from +x): J2 and the drum's top against J3, the yaw
+    # servo's case and horn, every 2 mm of the last 40; then the lock screw (the back screw at -45 deg) is driven from above
+    fixed = [mesh("R_upper_arm_yaw_adapter"), mesh("upper__R_yaw_STS3250_case"), mesh("upper__R_yaw_STS3250_horn")]
+    drum = mesh("R_elbow_RS05")
+    Jm = np.vstack([fill(mesh("R_upper_arm_elbow_bevel"), 0.5), (lambda d: d[d[:, 2] > d[:, 2].max() - 6.0])(fill(drum, 0.6))])
+    j_slide = {f"{x:g}": shared(Jm + [x, 0, 0], fixed, 0.125) for x in np.arange(0.0, 40.01, 2.0)}
+    heads = []
+    for n in sorted(n for n in by if n.startswith("R_upper_arm_elbow_bevel_screw_")):
+        m = mesh(n)
+        heads.append((n, m.bounds[1][2], m.bounds.mean(0)))
+    j_driver = {}
+    for n, ztop, c in heads:
+        orig = np.array([[c[0] + 1.2 * np.cos(q), c[1] + 1.2 * np.sin(q), ztop + 0.05] for q in np.linspace(0, 2 * np.pi, 13)[:-1]] + [[c[0], c[1], ztop + 0.05]])
+        free = 60.0
+        for m in fixed:
+            loc, _, _ = m.ray.intersects_location(orig, np.tile([0, 0, 1.0], (len(orig), 1)))
+            if len(loc):
+                free = min(free, float((loc[:, 2] - ztop).min()))
+        j_driver[n] = round(free, 1)
     f = Path(__file__).with_name("elbow-bevel.json")
     out = json.loads(f.read_text()) if f.exists() else {}
+    out["j_assembly"] = dict(scope="J3 on the horn (its 4 screws and the centre screw from below, nothing under it yet); J2 on "
+                             "the drum (its back screws from above, nothing over it yet); then J2 with the drum slid in from +x "
+                             "onto J3 under the yaw servo, and the lock screw driven from above with the servo in place",
+                             j2_slide_by_x_mm3=j_slide, driver_free_above_head_mm_with_servo=j_driver)
     out["assembly_paths"] = dict(scope="Right side, sampled gear drop and slide and K3 rise and slide.",
                                  gear_drop_mm=G["gear_drop"], gear_drop_by_height_mm3=drop, gear_slide_by_x_mm3=slide,
                                  k3_rise_by_depth_mm3=rise, k3_slide_by_x_mm3=engage,
                                  worst_mm3=max(max(leg.values()) for leg in (drop, slide, rise, engage)))
     f.write_text(json.dumps(out, indent=1) + "\n")
+    print("J2 slide", max(j_slide.values()), "drivers from above", j_driver)
     print(out["assembly_paths"]["worst_mm3"], "gear drop", max(drop.values()), "gear slide", max(slide.values()),
           "K3 rise", max(rise.values()), "K3 slide", max(engage.values()))
 

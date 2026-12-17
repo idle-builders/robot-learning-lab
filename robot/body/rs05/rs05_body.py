@@ -98,8 +98,11 @@ CONNECTORS = {
                 "E1: hub on the ankle output (medial), a Y plate to the turned foot-roll C047's horn and idler"),
     "shoulder_y": ("G1", "R_shoulder_pitch_to_roll_rs05", "R_shoulder_pitch_link",
                    "G1: hub on the shoulder drum output, a Y plate to the shoulder-roll horn and idler"),
-    "upper_arm": ("J1", "R_upper_arm_elbow_bevel", "R_upper_arm",
-                  "J1: plate on the shoulder-yaw horn and the turned elbow drum's back face (the motor's top only)"),
+    "upper_arm": ("J2", "R_upper_arm_elbow_bevel", "R_upper_arm",
+                  "J2: drum plate on the turned elbow drum's back face (3 screws, the motor's top only), slid onto J3"),
+    "yaw_adapter": ("J3", "R_upper_arm_yaw_adapter", "R_upper_arm",
+                    "J3: horn adapter on the shoulder-yaw horn (4 screws and the horn's centre screw from below), its flanges "
+                    "under J2's ledges, locked by the back screw at -45 deg through its tab"),
     "forearm": ("K3", "R_forearm_elbow_bevel", "R_forearm",
                 "K3: the forearm's rotor, turning in the housing's middle, bolted to the bevel gear, straight down "
                 "through the housing's slot into the kept wrist column"),
@@ -107,6 +110,7 @@ CONNECTORS = {
                 "L4: round elbow gearbox housing on the turned RS05's front ring, 688 and 6704 in its ends, the "
                 "forearm's rotor turning in its middle"),
 }
+MILLED = {"J3": ("Aluminium 6061-T6", 2.7)}   # the horn adapter is milled (kit FEM: printed, its flanges break in a side fall)
 FOREARM_KEEP_Z = rig.K3_SEAM_Z + 6.5     # retain the hand mount's arc bar through the overlap with K3
 # the housing's slot edges are finer than a 40000-face sweep tool keeps (body check 2026-12-17: K3's bridge 12 mm3 into
 # L4 at elbow 95 with it)
@@ -174,12 +178,15 @@ SHELLS = dict(
 GROW_SIGMA = (5.0, 6.0)    # smoothing of the growth field, mm along z and deg around: the earlier builder's (6, 14) with its
                            # extra dilation spread a corner's need round the limb (knee 83 mm wide against today's 69)
 GAP_WALL = CB.GAP + CB.WALL
+ZWRAP = ("nearest", "wrap")   # the (z, angle) fields wrap round the angle only: wrapping in z too bled the elbow covers' top
+                              # growth (up to 17 mm by the drum) into the forearm covers' wrist end and buried their screw heads
+                              # (2-5 mm, T-t7vj2v)
 
 
 def grow_field(shell_meshes, needs, c, zr, dz=1.0, dth=2.0):
     """Outward growth (mm) on a (z, angle) grid about the vertical axis through c: how far the room each new part needs
     (its surface + GAP_WALL) lies outside today's outer skin, smoothed by GROW_SIGMA with its peaks kept (never negative)."""
-    from scipy.ndimage import gaussian_filter, grey_dilation
+    from scipy.ndimage import gaussian_filter, maximum_filter
     from trimesh.sample import sample_surface
     z = np.arange(zr[0], zr[1] + dz, dz)
     th = np.arange(0.0, 360.0, dth)
@@ -188,7 +195,7 @@ def grow_field(shell_meshes, needs, c, zr, dz=1.0, dth=2.0):
         r, a = CB.radial(m.vertices, c)
         iz = np.clip(((m.vertices[:, 2] - z[0]) / dz).round().astype(int), 0, len(z) - 1)
         np.maximum.at(skin, (iz, (a / dth).round().astype(int) % len(th)), r)
-    skin = grey_dilation(skin, size=(3, 3), mode="wrap")
+    skin = maximum_filter(skin, size=(3, 3), mode=ZWRAP)
     need = np.zeros_like(skin)
     for m in needs:
         m, flush_x = m if isinstance(m, tuple) else (m, None)
@@ -200,8 +207,8 @@ def grow_field(shell_meshes, needs, c, zr, dz=1.0, dth=2.0):
                       r[ok] + margin)
     grow = np.where((need > 0) & (skin > 0), np.maximum(need - skin, 0.0), 0.0)
     sg = (GROW_SIGMA[0] / dz, GROW_SIGMA[1] / dth)
-    peak = gaussian_filter(grey_dilation(grow, size=(int(4 * sg[0]) | 1, int(4 * sg[1]) | 1), mode="wrap"), sg, mode="wrap")
-    field = np.maximum(gaussian_filter(grow, sg, mode="wrap"), np.minimum(peak, grow.max())) if grow.max() > 0 else grow
+    peak = gaussian_filter(maximum_filter(grow, size=(int(4 * sg[0]) | 1, int(4 * sg[1]) | 1), mode=ZWRAP), sg, mode=ZWRAP)
+    field = np.maximum(gaussian_filter(grow, sg, mode=ZWRAP), np.minimum(peak, grow.max())) if grow.max() > 0 else grow
     return z, th, field, float(grow.max())
 
 
@@ -214,7 +221,7 @@ def fit_field(shell_meshes, needs, c, zr, band, dz=1.0, dth=2.0):
     70 deg) and within the z band (lo, hi, fade). The three covers nest and take one move. Growth is smoothed as in
     grow_field over a narrower window, coming in plainly, and the sum never comes closer than the raw move. (The covers' innermost
     radius per slice is no inner skin: their end caps and rims reach far in.)"""
-    from scipy.ndimage import gaussian_filter, grey_dilation
+    from scipy.ndimage import gaussian_filter, maximum_filter
     from trimesh.sample import sample_surface
     z = np.arange(zr[0], zr[1] + dz, dz)
     th = np.arange(0.0, 360.0, dth)
@@ -242,9 +249,9 @@ def fit_field(shell_meshes, needs, c, zr, band, dz=1.0, dth=2.0):
     grow = np.maximum(move, 0.0)            # growth smoothed as grow_field (its peaks kept), coming in plainly smoothed
     # the peaks spread over 2 sigma (grow_field: 4), so a corner's need (the box's rounded back-lateral edge, the plate's
     # edges) does not push the whole side out
-    peak = gaussian_filter(grey_dilation(grow, size=(int(2 * sg[0]) | 1, int(2 * sg[1]) | 1), mode="wrap"), sg, mode="wrap")
-    grow_s = np.maximum(gaussian_filter(grow, sg, mode="wrap"), np.minimum(peak, grow.max())) if grow.max() > 0 else grow
-    field = np.maximum(grow_s + gaussian_filter(np.minimum(move, 0.0), sg, mode="wrap"), move)
+    peak = gaussian_filter(maximum_filter(grow, size=(int(2 * sg[0]) | 1, int(2 * sg[1]) | 1), mode=ZWRAP), sg, mode=ZWRAP)
+    grow_s = np.maximum(gaussian_filter(grow, sg, mode=ZWRAP), np.minimum(peak, grow.max())) if grow.max() > 0 else grow
+    field = np.maximum(grow_s + gaussian_filter(np.minimum(move, 0.0), sg, mode=ZWRAP), move)
     return z, th, field, float(field.max()), float(field.min())
 
 
@@ -261,7 +268,7 @@ CUTS = {
                                "invsweep:R_thigh_rs05:R_knee", "sweep:R_ankle_coupler_rs05:R_ankle_pitch"],
     "R_shin_front_hard_cover": ["invsweep:R_thigh_shell_back:R_knee", "invsweep:R_thigh_shell_front:R_knee",
                                 "invsweep:R_thigh_rs05:R_knee", "sweep:R_ankle_coupler_rs05:R_ankle_pitch"],
-    "R_upper_arm_lower_cover": ["part:drum:elbow", "part:R_upper_arm_elbow_bevel", "part:R_elbow_gearbox",
+    "R_upper_arm_lower_cover": ["part:drum:elbow", "part:R_upper_arm_elbow_bevel", "part:R_upper_arm_yaw_adapter", "part:R_elbow_gearbox",
                                 "sweep:R_forearm_elbow_bevel:R_elbow", "sweep:R_elbow_bevel_hub:R_elbow"],
     "R_fore_front_hard_cover": ["invsweep:R_upper_arm_lower_cover:R_elbow", "part:R_forearm_elbow_bevel", "part:R_elbow_bevel_hub",
                                 "invsweep:R_upper_arm_elbow_bevel:R_elbow", "invsweep:R_elbow_gearbox:R_elbow"],
@@ -283,10 +290,10 @@ CUTS = {
     # through their lower lips (the body check 2026-12-17: 9-13 and 33 mm3 at standing)
     "R_upper_arm_front_hard_cover": ["invsweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_roll",
                                      "sweep:R_upper_arm_elbow_bevel:R_shoulder_yaw", "sweep:R_upper_arm_lower_cover:R_shoulder_yaw",
-                                     "sweep:drum:elbow:R_shoulder_yaw"],
+                                     "sweep:drum:elbow:R_shoulder_yaw", "sweep:R_upper_arm_yaw_adapter:R_shoulder_yaw"],
     "R_upper_arm_back_hard_cover": ["invsweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_roll",
                                     "sweep:R_upper_arm_elbow_bevel:R_shoulder_yaw", "sweep:R_upper_arm_lower_cover:R_shoulder_yaw",
-                                    "sweep:drum:elbow:R_shoulder_yaw"],
+                                    "sweep:drum:elbow:R_shoulder_yaw", "sweep:R_upper_arm_yaw_adapter:R_shoulder_yaw"],
 }
 
 BELOW_ELBOW = ("forearm",) + CB.HAND_LINKS                    # the links the turned elbow lowers by rig.ELBOW_DROP
@@ -754,8 +761,10 @@ def build(out_dir=OUT):
             mm = mesh if s == "R" else mirror(mesh)
             n = name if s == "R" else "L" + name[1:]
             lk = link.replace("R_", f"{s}_")
-            add(n, lk, "printed_structural_connector", mm, "connector", doc, mass_kg=abs(mm.volume) * PT.DENSITY["PAHT-CF"] * 1e-6,
-                extra=dict(rs05_pattern=opt, material="Bambu PAHT-CF"))
+            mat, rho = MILLED.get(opt, ("Bambu PAHT-CF", PT.DENSITY["PAHT-CF"]))
+            add(n, lk, "printed_structural_connector" if opt not in MILLED else "machined_structural_connector", mm, "connector", doc,
+                mass_kg=abs(mm.volume) * rho * 1e-6,
+                extra=dict(rs05_pattern=opt, material=mat, mass_basis=f"closed mesh volume × {rho:g} g/cm³"))
             new_meshes[f"{name}:{s}"] = mm
             if screws:           # the screws and sleeves as one cutter each (the rotor clears the housing's ring screws)
                 new_meshes[f"{name}_screws:{s}"] = mirror(T(sum((M(x[1]) for x in screws[1:]), M(screws[0][1])))) if s == "L" \
@@ -1041,7 +1050,7 @@ def elbow_views(man, rd):
     a = np.array(J["R_elbow"]["axis_world_neutral"], float)
     below = {f"R_{l}" for l in BELOW_ELBOW}
 
-    def items(deg):
+    def items(deg, slide=0.0):
         out, R = [], trimesh.transformations.rotation_matrix(np.radians(deg), a, o)
         for p in man["parts"]:
             n = p["name"]
@@ -1055,7 +1064,10 @@ def elbow_views(man, rd):
                 continue
             if p["owning_link"] in below:
                 m.apply_transform(R)
+            if slide and not (n.startswith("upper__R_yaw") or n.startswith("R_upper_arm_yaw_adapter")):
+                m.apply_translation([slide, 0, 0])     # J2 with the drum and all below it, before it slides onto J3
             col = (KV.COL["rs05"] if "RS05" in n and "screw" not in n else KV.COL["servo"] if "STS" in n or "XM" in n
+                   else KV.COL["sleeve"] if n == "R_upper_arm_yaw_adapter"
                    else KV.COL["print"] if n in ("R_elbow_gearbox", "R_upper_arm_elbow_bevel")
                    else KV.COL["print2"] if n == "R_forearm_elbow_bevel" else KV.COL["sleeve"] if "bevel" in n
                    else KV.COL["screw"] if ("screw" in n or "M3" in n) else KV.COL["old"])
@@ -1063,13 +1075,17 @@ def elbow_views(man, rd):
         return out
     views = (("owner: front-lateral, above", 135, -26), ("front, from below", 90, 40), ("lateral", 180, 0), ("front", 90, 0))
     outs = []
-    for deg in (0, 95):
-        f = rd / f"elbow-{deg}.png"
-        KV.render(items(deg), str(f), views=views, size=420, look=[rig.TURNED_X, -3.0, 235.0], dist=230.0,
-                  labels=f"turned elbow, elbow {deg} deg: L4 housing and J1 (blue), K3 rotor into the forearm (green), "
-                         "RS05 (orange), gears, spigot, pin (grey)")
+    for deg, slide in ((0, 0.0), (95, 0.0), (0, 30.0)):
+        f = rd / f"elbow-{deg}-{slide:g}.png"
+        what = (f"elbow {deg} deg" if not slide else f"assembly: J2 with the drum {slide:g} mm out, sliding onto J3 from the side")
+        KV.render(items(deg, slide), str(f), views=views, size=420,
+                  look=[rig.TURNED_X + 0.5 * slide, -3.0, 292.0] if slide else [rig.TURNED_X, -3.0, 235.0], dist=200.0 if slide else 230.0,
+                  labels=f"turned elbow, {what}: L4 housing and J2 (blue), K3 rotor into the forearm (green), RS05 (orange), "
+                         "J3 milled, gears, spigot, pin (grey)")
         outs.append(str(f))
     KV.stack(outs, str(rd / "elbow-close.png"))
+    for f in outs:                  # the rows live only in the stacked render
+        Path(f).unlink(missing_ok=True)
 
 
 def main():

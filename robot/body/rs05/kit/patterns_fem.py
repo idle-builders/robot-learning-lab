@@ -20,6 +20,9 @@ is held on its screw bores (the sleeve walls), the driven side is a rigid load p
                 about the drum's axis: the motor case's reaction)
   K bevel fore  K3: held on the 3 M3 insert bores (the screws through the spigot and the gear); load on the bonded seam to
                 the column (z 192)
+  K3H           the built forearm part (rs05_body.py: K3 with its bridge over the hand servo and the kept mount's cheeks,
+                voxelized from artifacts/robot/body/rs05/parts/R_forearm_elbow_bevel.stl): held as K3; load on the 4 M2
+                case screws' sleeve bores in the cheeks that carry the hand servo, at their centre (the hand load path)
   L gearbox     L4: held on the RS05 front ring's 4 M3 bores; load on the 688's and the 6704's seats as one rigid patch at
                 the elbow axis. Its stall case (5.5 N m about the elbow axis through the bearing seats) stands in for the
                 bevel mesh's reaction, which in the real housing closes between the pinion (the motor's ring) and the gear (the
@@ -62,6 +65,7 @@ import sdf as S  # noqa: E402
 
 OUT = HERE / "patterns-fem.json"
 MAT = "Bambu PAHT-CF"
+MAT_FOR = {"J3": "Aluminium 6061-T6"}   # J3, the horn adapter, is milled: printed, its 2.2 mm flanges break in a side fall (0.75)
 PETG_SCALE = 59.0 / 88.0          # PETG-CF / PAHT-CF in-plane strength (materials.json)
 KUHN = [(0, 1, 3, 7), (0, 1, 5, 7), (0, 2, 3, 7), (0, 2, 6, 7), (0, 4, 5, 7), (0, 4, 6, 7)]
 
@@ -174,13 +178,38 @@ def wrenches(fem):
     return {k: np.asarray(v, float) for k, v in w.items()}
 
 
+HAND_CASE_SCREWS = [  # the hand ST3215's 4 upper case screws in the kept mount's cheeks (manifest: R_hand_case_M2x6_upper_*)
+    dict(id=f"hand.case.{k}", act="hand", thread="M2", p=np.array([x, y, 186.55]), out=np.array([o, 0.0, 0.0]), t=3.5)
+    for k, x, o in (("lat", 152.1, 1.0), ("med", 116.4, -1.0)) for y in (-12.5, 8.0)]
+
+
+def built_k3h(pitch):
+    """K3H: the built forearm part as an occupancy field, K3's insert screws as support, the hand case screws as load."""
+    import trimesh
+    sys.path.insert(0, str(ROOT / "robot/body/bom"))
+    from bodylib import load_mesh
+    m = load_mesh(str(ROOT / "artifacts/robot/body/rs05/parts/R_forearm_elbow_bevel.stl"))
+    if len(m.faces) > 80000:             # the built mesh has ~400k faces; voxelizing it whole runs past 24 GB
+        m = m.simplify_quadric_decimation(face_count=80000)
+    vg = m.voxelized(pitch).fill()
+    P, _, _, _, fem = PT.pair_K("K3")
+    P.screws = [s for s in P.screws if s["act"] == "bevel_gear"] + HAND_CASE_SCREWS
+    c = np.mean([s["p"] for s in HAND_CASE_SCREWS], axis=0)
+    fem = dict(support=("bevel_gear", None), load=("hand", None), origin=c, axis=np.array([1.0, 0, 0]))
+    return P, (lambda Q: np.where(vg.is_filled(np.asarray(Q, float).reshape(-1, 3)), -1.0, 1.0).reshape(np.shape(Q)[:-1])), \
+        (m.bounds[0] - 1.0, m.bounds[1] + 1.0), fem
+
+
 def run(option, pitch):
     from checks import fem_core as FC
     from checks import fem_lib as FL
     t0 = time.time()
-    fn = PT.PAIRS[option[0]][0]
-    P, acts, motion, (lo, hi), fem = fn(option)
-    f = P.sdf()
+    if option == "K3H":
+        P, f, (lo, hi), fem = built_k3h(pitch)
+    else:
+        fn = PT.PAIRS[option[0]][0]
+        P, acts, motion, (lo, hi), fem = fn(option)
+        f = P.sdf()
     mesh = voxel_mesh(f, lo, hi, pitch)
     tol = 0.35 + 0.5 * pitch
     sup, lod = pick(P.screws, fem["support"]), pick(P.screws, fem["load"])
@@ -208,17 +237,19 @@ def run(option, pitch):
     if (w_load > 0).sum() < 10 or (w_sup > 0).sum() < 10:
         raise RuntimeError(f"{option}: patch too small (load {(w_load > 0).sum()}, support {(w_sup > 0).sum()})")
     wr = wrenches(fem)
-    rows = FC.solve(mesh, [w_sup], w_load, np.asarray(fem["origin"], float), wr, MAT, 0, rigid_load=True, release=release)
+    mat = MAT_FOR.get(option, MAT)
+    rows = FC.solve(mesh, [w_sup], w_load, np.asarray(fem["origin"], float), wr, mat, 0, rigid_load=True, release=release)
     keys = ("p99_strength_ratio", "p99_layer_ratio", "p99_vm_MPa", "peak_vm_MPa", "max_displacement_mm", "peak_vm_location_mm")
     cases = {}
     for c, r in rows.items():
         row = {k: r[k] for k in keys if k in r}
-        row["PETG-CF_p99_strength_ratio_est"] = round(r["p99_strength_ratio"] * PETG_SCALE, 2)
+        if mat == MAT:
+            row["PETG-CF_p99_strength_ratio_est"] = round(r["p99_strength_ratio"] * PETG_SCALE, 2)
         cases[c] = row
     worst = min(cases, key=lambda c: cases[c]["p99_strength_ratio"])
     if mesh["dropped_mm3"]:
         print(f"  {option}: separate bodies left out of the solve: {mesh['dropped_mm3']} mm3", flush=True)
-    return dict(option=option, name=PT.NAMES[option], pitch_mm=pitch, voxel_volume_mm3=mesh["volume_mm3"],
+    return dict(option=option, name=PT.NAMES.get(option, "K3 as built: with its bridge and the kept hand mount's cheeks"), material=mat, pitch_mm=pitch, voxel_volume_mm3=mesh["volume_mm3"],
                 separate_bodies_left_out_mm3=mesh["dropped_mm3"],
                 nodes=int(len(mesh["points"])), tets=int(len(mesh["tet"])),
                 support=(f"bonded faces ({(w_sup > 0).sum()} nodes)" if "seat" in fem else
