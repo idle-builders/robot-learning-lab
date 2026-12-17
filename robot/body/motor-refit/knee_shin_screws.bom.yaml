@@ -513,6 +513,13 @@ config:
       by build_upper_hip_connectors.rf_round (half and a quarter of the radius where OCC refuses: the 0.95 mm walls take 0.25 on both edges).
       The jobs that keep an edge sharp (rf_edge_classifier): the bed and its first 1.05 mm (ROUND_UP), the sleeves'' press lands, bore floors and
       head seats, faces within 0.3 mm of a neighbour (a concave edge within 0.8). 2026-12-17: 460 free sharp edges (1973 mm) per frame before'
+  LUG_SKIN:
+    value: {shift_mm: 0.3, plates: [[41.62, -1], [48.38, 1], [55.62, -1], [62.38, 1]], y: [16.45, 21.1], z: [99.0, 106.0]}
+    doc: 'the four back lugs (two clevises x 41.1-48.9 / 55.1-62.9 at y 18.4-20.9, z 99.7-105.3, right frame) have plates whose outer faces slope in
+      to 0.48 mm at the top: 1.6 layers of 0.3 across the print direction (+x), read as floors under 2 layers (walls: 0.5 mm2 on main, at the
+      error threshold, 1.1-1.4 mm2 after the edge rounds). Each plate (its inner face x, the side it grows to) gets its outer face moved out
+      shift_mm over the lug''s height (y from the deck''s top face, z): the frame shifted that way, clipped to the zone outside the inner face, fused on; the top then reads
+      0.78 mm at z 105.0 and 0.64 at 105.2 under the top round (0.48 / 0.34 before). The clevis gaps (6.76 mm) stay; nothing else lies within 2 mm (2026-12-17)'
   ROUND_KEEP:
     value:
     - lo_mm: [40.0, 17.5, 99.0]

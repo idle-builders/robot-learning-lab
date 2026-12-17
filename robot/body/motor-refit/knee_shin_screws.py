@@ -134,6 +134,7 @@ STALE_HOLES = CFG["STALE_HOLES"]
 EDGE_ROUND, ROUND_UP, ROUND_SKIP = CFG["EDGE_ROUND"], CFG["ROUND_UP"], CFG["ROUND_SKIP"]
 ROUND_CHUNK, ROUND_CPU_S, ROUND_CPU_ALONE_S, ROUND_SCALES = CFG["ROUND_CHUNK"], CFG["ROUND_CPU_S"], CFG["ROUND_CPU_ALONE_S"], CFG["ROUND_SCALES"]
 ROUND_MIN_LEN, ROUND_KEEP, ROUND_STEP_MAX_MB = CFG["ROUND_MIN_LEN"], CFG["ROUND_KEEP"], CFG["ROUND_STEP_MAX_MB"]
+LUG_SKIN = CFG["LUG_SKIN"]
 
 
 def set_tube(thread, span):
@@ -650,6 +651,14 @@ def build_right():
     P = C.cut(P, *channels)
     P = C.largest_solid(P)
     assert C.valid(P), "edited shin frame is not a valid solid"
+    # the four back lugs' plates taper to 0.48 mm at their tops, 1.6 layers across the print direction (walls: floors under 2 layers): each
+    # plate's outer face is moved out LUG_SKIN["shift_mm"] (the frame shifted along x, clipped to the plate's top zone, fused on)
+    for x_in, sgn in LUG_SKIN["plates"]:
+        (y0, y1), (z0, z1), d = LUG_SKIN["y"], LUG_SKIN["z"], LUG_SKIN["shift_mm"]
+        xa, xb = sorted((x_in, x_in + sgn * 3.0))
+        P = C.fuse(P, C.common(C.translate(P, (sgn * d, 0.0, 0.0)), C.box((xa, y0, z0), (xb, y1, z1))))
+    P = C.largest_solid(C.unify(P))
+    assert C.valid(P), "frame with the lug skins is not a valid solid"
     import screw_plan as SP
     hw = [SP.screw_mesh(sp) for sp in screws] + [C_mesh(w) for w in a_washers + knee_washers]
     v_sharp = C.volume(P)
