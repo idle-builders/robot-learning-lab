@@ -21,7 +21,42 @@ HEAD_IN_PLATE_MM3 = 1.0  # head volume inside a same-link part at standing above
 OVERLAP_MM3 = 1e-3
 
 
-def overlaps_on_step(ctx, n, probes, threshold):
+HEAD_SAMPLES = 6000      # points sampled in a screw zone when its mesh does not sew into an OCC solid
+
+
+def volume_samples(tm, n=HEAD_SAMPLES):
+    """(points, cell volume mm3): a grid of about n points inside closed mesh tm. Made before a fork: trimesh's inside test
+    does not survive macOS fork (the forked confirmation died on 2 IMU_M2x6 heads, T-6gptaj)."""
+    vol = float(abs(tm.volume))
+    if vol <= 0:
+        return np.zeros((0, 3)), 0.0
+    lo, hi = tm.bounds
+    s = (vol / n) ** (1 / 3)
+    pts = np.stack(np.meshgrid(*[np.arange(lo[i] + s / 2, hi[i], s) for i in range(3)], indexing="ij"), -1).reshape(-1, 3)
+    return pts[tm.contains(pts)], s ** 3
+
+
+def sampled_inside_mm3(samples, solids):
+    """Volume (mm3) of a mesh inside OCC solids from its volume_samples, each point classified (BRepClass3d) against the solids whose
+    boxes hold it. The fallback of overlaps_on_step (a positive control, a head pushed 0.5 mm into B0196, read 2.84 mm3 by samples
+    against 2.58 exact, T-s26f99)."""
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+    from OCP.TopAbs import TopAbs_IN
+    from OCP.gp import gp_Pnt
+    from checks import brep as L
+    pts, cell = samples
+    boxes = [L.aabb(x) for x in solids]
+    inside = 0
+    for p in pts:
+        for x, b in zip(solids, boxes):
+            if np.all(p >= b[0]) and np.all(p <= b[1]):
+                if BRepClass3d_SolidClassifier(x.wrapped, gp_Pnt(*map(float, p)), 1e-6).State() == TopAbs_IN:
+                    inside += 1
+                    break
+    return inside * cell
+
+
+def overlaps_on_step(ctx, n, probes, threshold, *, sample_head=False):
     """Exact common with nearby supplier solids, using the screw mesh's original faces in the part's manifest frame."""
     from checks import brep as L
     from checks.modules.fit import _shape
@@ -29,6 +64,13 @@ def overlaps_on_step(ctx, n, probes, threshold):
 
     if ctx.parts[n].get("placement_offset_mm"):
         return "STEP placement not reproduced"
+    if sample_head:
+        head_mesh = kit.tm(probes["head"])
+        try:
+            head_samples = volume_samples(head_mesh)    # trimesh's inside test must run before the fork
+            sample_error = None if len(head_samples[0]) else "no interior head samples"
+        except Exception as exc:  # noqa: BLE001
+            sample_error = f"head sampling failed: {exc}"
 
     def one():
         from build123d import Compound
@@ -42,7 +84,17 @@ def overlaps_on_step(ctx, n, probes, threshold):
         if not solids:
             return {key: 0.0}
         nearby = Compound(children=solids)
-        v = L.common_volume_mm3(L.polyhedral_solid(kit.tm(probe)), nearby, strict=True)
+
+        mesh = head_mesh if sample_head else kit.tm(probe)
+        try:
+            solid = L.polyhedral_solid(mesh)
+        except RuntimeError:
+            if not sample_head:
+                raise
+            if sample_error:
+                return sample_error
+            return {key: sampled_inside_mm3(head_samples, solids), "sampled": True}
+        v = L.common_volume_mm3(solid, nearby, strict=True)
         values = {key: v}
         if v > threshold:
             for zone, piece in probes_iter:
@@ -57,7 +109,7 @@ def overlaps_on_step(ctx, n, probes, threshold):
 
 
 def head_inside_step_mm3(ctx, head, n):
-    return overlaps_on_step(ctx, n, {"head": head}, HEAD_IN_PLATE_MM3)
+    return overlaps_on_step(ctx, n, {"head": head}, HEAD_IN_PLATE_MM3, sample_head=True)
 
 
 def _zones(mf, g):
@@ -220,11 +272,14 @@ def run(ctx):
             v = float((zones["head"] ^ ctx.mf[n]).volume())
             if v > 1e-3:
                 o = dict(part=n, head_overlap_mm3=v, role=pn_.get("role"))
-                if v > HEAD_IN_PLATE_MM3 and has_large_step(n):
+                # confirmed on the part's own STEP solids whenever it has one: a neighbour outside the scope is screened by its
+                # coarse mesh, which closes a board's screw holes (IMU_M2x6 heads 1.97 mm3 in body_IMU_4517 from Neck / head, 0 in
+                # the torso's own run, T-6gptaj); big STEPs as before (T-s26f99)
+                if v > HEAD_IN_PLATE_MM3 and (pn_.get("native_step") or pn_.get("native_step_unmodified")):
                     ex = head_inside_step_mm3(ctx, zones["head"], n)
                     if isinstance(ex, dict):
                         o.update(head_overlap_screening_mm3=round(v, 5), head_overlap_mm3=ex["head"],
-                                 confirmed_on_step="exact solid common")
+                                 confirmed_on_step="sampled on STEP solids" if ex.get("sampled") else "exact solid common")
                     else:
                         o["confirm_note"] = ex
                 own.append(o)
