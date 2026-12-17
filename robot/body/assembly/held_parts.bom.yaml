@@ -24,7 +24,8 @@ generators:
     named by the shell-pass manifest. The chest indicator it rebuilt for the retired centre front shell is built by pelvis_form.py
     pelvis-core since 2026-11-29 (T-zqs8fr, CORE_ACCENT in robot/body/hip-shell/hip_section/pelvis_form.bom.yaml). Hardware set
     (T-nbjes7): the compute plain posts'' round spacers and rear washers rebuilt as set items, their rear nuts seated on the washers
-    (COMPUTE_PLAIN).'
+    (COMPUTE_PLAIN). T-ehaxks: the fan bridge posts as set tubes (BRIDGE_TUBES), the plate''s compute bosses lifted and the bridge nuts
+    moved onto them (BOSS_LIFT).'
   after:
   - shell-pass
 parts:
@@ -34,6 +35,7 @@ parts:
   name: fan_bridge_plate
   make_buy: make
   quantity: 1
+  generator: held-parts
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -43,6 +45,56 @@ parts:
     set_by: 'claude/opus-5.5 2026-11-22 (T-3npyjq): 2 mm flat plate, printed flat on its y-min face'
   expected_hardware:
     sleeves: 4
+  section: Neck / head
+- match: fan_lead_guide_r16
+  kind: printed
+  line: print:fan_lead_guide_r16
+  name: Fan lead guide (clip channel on the fan's leads, on the guide screw)
+  make_buy: make
+  quantity: 1
+  generator: held-parts
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    up: +x
+    layer_normal_axes: [x]
+    nozzle_mm: 0.4
+    material_alternatives:
+    - Bambu PETG-CF
+    set_by: 'claude/opus-5.5 2026-12-16 (T-ehaxks round 7)'
+    _doc: 'On the post''s outer face (x min): the post, the channel and the web lie on or rise from the bed. Support the top of the round
+      sleeve bore and remove the support before pressing. Nozzle 0.4: the tooth under the channel is 1.0 mm,
+      set by the Wuerth socket 0.25 under the post and the red lead 0.1 over the tooth, two 0.42 mm lines.'
+  notes: 'held_parts.py build_lead_guide (T-ehaxks round 7; was a pinned STEP): a post 1.4 thick where the
+    leads turn, one channel open toward the board (y 2.6 .. 5.1, z 430.0 .. 435.0: the three leads 0.1 inside it), and a web in the fan
+    bridge plate''s cutout. The M3 x 16 clamps a set tube that runs through the guide and bears on the fan counterbore floor.'
+  expected_hardware:
+    sleeves: 1
+  section: Neck / head
+- match: fan_lead_guide_r16_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  generator: held-parts
+  joined_to:
+  - part: fan_lead_guide_r16
+    how: pressed
+  contains:
+  - line: sleeve:4.5x3.1x6
+    name: '304 steel sleeve 4.5 x 3.1 x 6 mm (M3)'
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 6
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: 'eBay.de (listing 358802411763)'
+    part_number: unknown
+    notes: 'Pressed into the guide from the fan side, flush with the screw-head face. The exposed 3.7 mm seats on the fan counterbore floor.'
   section: Neck / head
 - match: fan_bridge_plate_steel_sleeves
   kind: hardware
@@ -63,7 +115,7 @@ parts:
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); through the 2 mm plate, flush on both faces: 2 for the fan''s M3x16 (was 4.5 x 3.2 x 2) and 2 for the compute M2.5 x 25 between the bridge standoffs and nuts (an M2.5 passes the M3 tube; was a 3.9 x 2.7 x 2 shop sleeve; boss r 4.0 leaves 1.75 mm round the 4.5 bore)'
+    notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); through the 2 mm plate, flush on both faces: 2 for the fan''s M3x16 (was 4.5 x 3.2 x 2) and 2 for the compute M2.5 x 25 between the bridge posts and nuts (an M2.5 passes the M3 tube; was a 3.9 x 2.7 x 2 shop sleeve; boss r 4.0 leaves 1.75 mm round the 4.5 bore), flush with the bosses'' fronts lifted 0.2 (y 8.8 .. 10.8, T-ehaxks: the bridge tubes or the guard tab''s tube enter the bore 0.2 to meet them)'
   section: Neck / head
 - match:
   - fan_plate_M3x16_-21_462
@@ -98,12 +150,12 @@ assembly:
     - fan_yellow_formed_lead
     - fan_tach_insulating_cap
     - fan_lead_guide_r16
+    - fan_lead_guide_r16_steel_sleeves
     with:
     - fan_plate_M3x16_*
     - fan_M3x16_guide
     - fan_nut_*
     - fan_washer_*
-    - fan_guide_front_washer
     direction:
     - 0.0
     - -1.0
@@ -111,9 +163,9 @@ assembly:
     after:
     - neck_head_bench:p012
     status: designer
-    derived: 'T-sns4zt: the fan unit (bridge plate with the fan, its leads and the lead guide screwed on, neck_head_fan_bench) onto the two
-      standoffs and the guard tab from behind (travels -y); the fan leads are then plugged into the socket header (neck_head_bench:p009). The
-      two M2.5 x 25 (s014, s015) go in next from the carrier front.'
+    derived: 'T-sns4zt: the fan unit (bridge plate with the fan, its leads and the lead guide screwed on, neck_head_fan_bench) onto the lower
+      post and the guard tab from behind (travels -y). Hold the stack in place, withdraw the temporary pins from the carrier front and
+      replace them one at a time with the two M2.5 x 25 (s014, s015). Plug the fan leads into the socket header (neck_head_bench:p009).'
   - id: neck_head_fan_bench:s002
     subassembly: neck_head_fan_bench
     screw: fan_plate_M3x16_-21_462
@@ -188,7 +240,7 @@ config:
     doc: lead guide, its washer and the fan's lead-exit nub (x -17.0..-14.3); corner inside the air opening
   GUIDE_SCREW:
     value: fan_M3x16_guide
-    doc: 'M3x16 already seated on y 8.6 (head 6.95..8.6): its mesh is the model'
+    doc: 'Source M3 x 16, head underside at y 8.6. This is the placement template for the two other fan screws.'
   BOSS_R:
     value: 4.0
     doc: M2.5 nut 5.8 across corners; wall and press support around the sleeve (the set's M3 tube, 4.5 OD, hardware_set.tube)
@@ -200,6 +252,27 @@ config:
     doc: 'hardware set (T-nbjes7): the compute plain posts'' supplier spacer, rear washer and rear nut per post; held_parts.py compute_plain
       makes the spacer the set''s M3 tube (same axis and faces), the washer an ISO 7092 M2.5 from the board''s back face and moves the nut
       onto it'
+  BRIDGE_TUBES:
+    value: {fan_bridge_standoff_0: [6, 6, 3], fan_bridge_standoff_1: [6, 6]}
+    doc: 'T-ehaxks round 7: the fan bridge posts as set M3 tubes stacked from the board''s back face (y -6.2) along the compute screws: lower
+      to y 8.8 (the plate''s compute tube), upper to y 5.8 (the heatsink guard''s tab, head_unit.py GUARD_Y). Were printed standoffs (14.8 /
+      12.3 mm in the clamp, no sleeve) on a pinned STEP; the set''s lengths cannot fill 14.8 or 12.3, so the plate''s compute bosses rise
+      BOSS_LIFT and the guard''s tab starts at 5.8.'
+  BOSS_LIFT:
+    value: 0.2
+    doc: 'the compute bosses'' front face this far in front of the plate (y 10.8): their 2 mm tubes y 8.8 .. 10.8 meet the bridge posts'' (lower)
+      and the guard tab''s 3 mm tube (upper) end at 8.8, and the bridge nuts move 0.2 along the screw onto them'
+  BRIDGE_NUTS:
+    value: {compute_M2p5_CS30_0: fan_bridge_nut_0, compute_M2p5_CS30_1: fan_bridge_nut_1}
+  GUIDE:
+    value: {name: fan_lead_guide_r16, post: [[-30.2, -28.8], [2.6, 6.6], [429.0, 438.5]], channel: [[2.6, 5.1], [430.0, 435.0]],
+            top_bridge_z: 437.0, web: [10.6, [429.1, 438.9], -17.15], hole: [-21.45, 434.5],
+            fan_counterbore_floor: 14.3, sleeve_length: 6}
+    doc: 'T-ehaxks round 7, the fan lead guide (build_lead_guide): post x, y, z (the old part''s comb plate; its bottom 0.25 over the Wuerth
+      socket); channel y (open at the post''s front face) and z (the leads at y 4.2 .. 5.0, z 430.1 .. 434.9, 0.1 inside); the post''s top runs
+      back from z top_bridge_z to the web; web rear y, z and x end. The web clears the bridge plate cutout by 0.1 mm in z and backs
+      92% of the 10 mm press-anvil annulus by planar sampling. The guide
+      screw''s hole x, z on the lower fan corner. The tab front is the fan counterbore floor minus the set sleeve length.'
   PLATE:
     value: fan_bridge_plate
   PLATE_SLEEVES:
