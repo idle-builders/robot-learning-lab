@@ -1135,3 +1135,31 @@ camera boards 0.03 from the columns; screws: engagement 2.5 (camera) / 2.75 (mic
 -0.009); driver access: camera 0 mm3, mic 29.7 % of the standing path behind ROCK4D (0.38 mm), 0 mm3 at its assembly step (before
 ROCK4D); FEM (stored setup) p99 strength ratio Bambu PAHT-CF 4.40 adverse neck stall, 3.97 fall 6 g. FEM gives the brass inserts the
 "Steel 304 sleeve" collar material (no brass entry in data/materials.json; one material per sleeve part).
+
+## Overlaps on STEPs over 5 MB confirmed exactly (2026-12-17, T-s26f99)
+
+Neck / head asked for this and the owner handed it to tooling. Bought boards and the torso chassis have STEPs over `FINE_STEP_MAX_MB`
+(5 MB), and their screening solid is a coarse tessellation that closes screw holes and grows faces. Before this change their mesh
+overlaps stayed unconfirmed and counted as errors. Changes:
+
+- gaps `exact_overlap`: a pair with a STEP over 5 MB now gets the exact OCC common too. The STEP is read and intersected in one
+  forked call bounded to 300 s (`EXACT_BIG_STEP_S`), and `brep.common_volume_mm3` intersects only the solids whose boxes meet the
+  other part. The full-closed-solid fallback for such a pair is bounded the same way: without the bound, importing a supplier
+  board's STEP held a Neck / head gaps run past 89 min, and the run never finished.
+- static_audit confirms each screening overlap as gaps does (`gaps.confirm_overlap`) and counts it only above 0.05 mm3 confirmed.
+- fastener_motion: against a STEP over 5 MB, a screw's overlap (other links, and "head inside own plate") is confirmed by the
+  exact common of the screw mesh, sewn into an OCC solid (`brep.polyhedral_solid`), with the STEP's solids near it. The mesh
+  value stays as `head_overlap_screening_mm3` / `overlap_screening_mm3`.
+- Codex review: exact commons are strict (an unfinished OCC boolean is a fallback, not a zero), static_audit measures at the
+  standing pose that confirmation uses, and assembly `_closed` falls back to the full mesh when a STEP does not tessellate.
+
+Measured on main (body 73114d9b3):
+- Neck / head before: the gaps run did not finish within 5400 s.
+- Neck / head after: 961 s (1761 s before the review's changes, same results).
+  - Carrier x B0196 (21.6 mm3 screening) and x ROCK4D (6.0), fan bridge plate x fan (13.7), lead guide x fan (0.61) and
+    standoff_0 x ROCK4D (2.2): all exact 0.000.
+  - standoff_1 x ROCK4D: still 0.451 mm3 exact, a real overlap the Neck session already knows.
+  - The 4 B0196 camera screws: 1.54 mm3 screening, 0.000 exact.
+- Positive control: the same camera head pushed 0.5 mm along its axis into the board reads 2.58 mm3 exact, which counts.
+- Torso: chassis x its steel sleeves read 15.49 mm3 on the full meshes and exactly 0.000 now (the torso's one gaps error).
+- Torso assembly check unchanged (`bigstep-asm2`): 1 seat touch, 1 part in two assemblies, 2 screw steps obstructed, as r13.

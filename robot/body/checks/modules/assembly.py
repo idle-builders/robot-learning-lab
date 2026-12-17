@@ -429,12 +429,16 @@ def _exact_child():
 
 
 def _closed(ctx, n):
-    """The finest closed solid of part n as a manifold in its manifest placement: its full closed print mesh (core.full_closed_mesh) when
-    it has no STEP, else its STEP tessellated at 0.03 mm (core.step_mesh, native_step_offset_mm). None when it has neither."""
-    from checks.core import full_closed_mesh, kit, step_mesh
+    """The finest usable closed solid in manifest placement, from the STEP or the full manifest mesh."""
+    from checks.core import StepMeshError, full_closed_mesh, kit, step_mesh
     p = ctx.body.parts[n]
     if p.get("native_step") and BL.src(p["native_step"]).exists() and not p.get("placement_offset_mm") and step_turn_T(p) is None:
-        return kit.mf(step_mesh(BL.src(p["native_step"]), offset=p.get("native_step_offset_mm"), tol=0.03))
+        try:
+            m = kit.mf(step_mesh(BL.src(p["native_step"]), offset=p.get("native_step_offset_mm"), tol=0.03))
+        except StepMeshError:
+            m = None
+        if m is not None and m.status().name == "NoError" and not m.is_empty():
+            return m
     m = full_closed_mesh(ctx.body, n)
     return None if m is None else kit.mf(m)
 
@@ -443,11 +447,14 @@ def mesh_common(ctx, n, o, Tn, To):
     """Overlap volume (mm3) of n placed by Tn and o placed by To on their finest closed solids (_closed); a string why not."""
     try:
         a, b = _closed(ctx, n), _closed(ctx, o)
+        if a is None or b is None:
+            return "no closed print mesh"
+        common = a.transform(np.asarray(Tn, float)[:3, :4]) ^ b.transform(np.asarray(To, float)[:3, :4])
+        if common.status().name != "NoError":
+            return f"closed mesh common failed ({common.status().name})"
+        return float(common.volume())
     except Exception as e:  # noqa: BLE001
         return f"no closed solid ({type(e).__name__})"
-    if a is None or b is None:
-        return "no closed print mesh"
-    return float((a.transform(np.asarray(Tn, float)[:3, :4]) ^ b.transform(np.asarray(To, float)[:3, :4])).volume())
 
 
 def confirm_exact(ctx, T, rows):

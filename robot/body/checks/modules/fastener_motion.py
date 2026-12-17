@@ -13,12 +13,51 @@ import numpy as np
 
 from checks import bodylib as BL
 from checks import screwlib as SL
-from checks.core import beyond_declared, kit, range_report, tick
+from checks.core import FINE_STEP_MAX_MB, beyond_declared, kit, range_report, tick
 from checks.registry import RANGE_KEYS, Findings, range_findings_by_part, register, owner as part_owner
 
 TIP_MM = 3.0            # the tip zone: last 3 mm of the screw
 HEAD_IN_PLATE_MM3 = 1.0  # head volume inside a same-link part at standing above this = a screw model placed inside its own plate
 OVERLAP_MM3 = 1e-3
+
+
+def overlaps_on_step(ctx, n, probes, threshold):
+    """Exact common with nearby supplier solids, using the screw mesh's original faces in the part's manifest frame."""
+    from checks import brep as L
+    from checks.modules.fit import _shape
+    from checks.modules.gaps import EXACT_BIG_STEP_S
+
+    if ctx.parts[n].get("placement_offset_mm"):
+        return "STEP placement not reproduced"
+
+    def one():
+        from build123d import Compound
+        sh = _shape(ctx, n, {})
+        if sh is None:
+            return "STEP unreadable"
+        probes_iter = iter(probes.items())
+        key, probe = next(probes_iter)
+        bounds = _bbox(probe)
+        solids = [s for s in sh.solids() if L.aabb_gap(L.aabb(s), bounds) <= 0.05]
+        if not solids:
+            return {key: 0.0}
+        nearby = Compound(children=solids)
+        v = L.common_volume_mm3(L.polyhedral_solid(kit.tm(probe)), nearby, strict=True)
+        values = {key: v}
+        if v > threshold:
+            for zone, piece in probes_iter:
+                values[zone] = 0.0 if piece.is_empty() else L.common_volume_mm3(
+                    L.polyhedral_solid(kit.tm(piece)), nearby, strict=True)
+        return values
+
+    try:
+        return L.bounded(one, EXACT_BIG_STEP_S)
+    except (L.CallTimeout, RuntimeError) as e:
+        return f"exact common not found ({str(e)[:60]})"
+
+
+def head_inside_step_mm3(ctx, head, n):
+    return overlaps_on_step(ctx, n, {"head": head}, HEAD_IN_PLATE_MM3)
 
 
 def _zones(mf, g):
@@ -58,6 +97,7 @@ def _screw_names(ctx, touching):
 @register("fastener_motion", lambda ctx: bool(ctx.scope), context=("screws", "other_limb_pairs_left_out", "beyond_declared_range_*", "controller_limit_*"),
           warnings=RANGE_KEYS + ("screws_unmeasured",))
 def run(ctx):
+    from checks.modules.gaps import large_overlap_step
     """Per screw of the scoped links or touching a scoped part: overlap (mm3, head / shank / tip) and minimum distance (mm) against non-fastener parts on other links over the poses, worst pose; screws whose head sits inside a part of their own link."""
     t0 = time.time()
     body, parts, MC = ctx.body, ctx.parts, SL.mount_check()
@@ -71,7 +111,12 @@ def run(ctx):
     # tubes in a hole of the part it sits in; its boolean against a screw costs minutes); body shells only on request
     cand = [n for n in parts if not rel.is_fastener(n) and not rel.in_class(n, "no_collision") and (ctx.include_shells or not rel.is_shell(n))]
     corners = {n: np.array([[b[i][0], b[j][1], b[k][2]] for i in (0, 1) for j in (0, 1) for k in (0, 1)]) for n in cand for b in [parts[n]["bounds_mm"]]}
-    Tc = {}
+    Tc, large_steps = {}, {}
+
+    def has_large_step(n):
+        if n not in large_steps:
+            large_steps[n] = large_overlap_step(parts[n])
+        return large_steps[n]
 
     def link_T(lk, qi):
         return Tc.setdefault((lk, qi), body.link_T(lk, poses[qi][1]))
@@ -123,26 +168,41 @@ def run(ctx):
                     ctx.solid(n)
                     sm = mf.transform(Trel[:3, :4])
                     v = float((sm ^ ctx.mf[n]).volume())
-                    z, cen = None, None
+                    z, cen, confirmation = None, None, {}
                     if v > OVERLAP_MM3:
                         zt = _zones_t(zones, Trel)
-                        z = {k: float((zt[k] ^ ctx.mf[n]).volume()) for k in zt}
-                        cen = np.round(kit.tm(sm ^ ctx.mf[n]).center_mass @ link_T(ln, qi)[:3, :3].T + link_T(ln, qi)[:3, 3], 2).tolist()
+                        screening = v
+                        if has_large_step(n):
+                            ex = overlaps_on_step(ctx, n, {"screw": sm, **zt}, OVERLAP_MM3)
+                            if isinstance(ex, dict):
+                                v = ex.pop("screw")
+                                z = ex
+                                confirmation = dict(overlap_screening_mm3=round(screening, 5), overlap_exact_mm3=v)
+                            else:
+                                confirmation = dict(overlap_exact_note=ex)
+                        if v > OVERLAP_MM3:
+                            if z is None:
+                                z = {k: float((piece ^ ctx.mf[n]).volume()) for k, piece in zt.items()}
+                            cen = np.round(kit.tm(sm ^ ctx.mf[n]).center_mass @ link_T(ln, qi)[:3, :3].T + link_T(ln, qi)[:3, 3], 2).tolist()
                     d = 0.0 if v > OVERLAP_MM3 else float(sm.min_gap(ctx.mf[n], search))
-                    cache[key] = (v, min(d, search), z, cen)
-                v, d, z, cen = cache[key]
+                    cache[key] = (v, min(d, search), z, cen, confirmation)
+                v, d, z, cen, confirmation = cache[key]
                 r = rows.setdefault(n, dict(part=n, link=ln, max_overlap_mm3=0.0, pose_of_max=None, zones_at_max=None, location_mm=None,
                                             min_distance_mm=search, pose_of_min=None, poses_overlapping=0, poses_measured=0))
                 r["poses_measured"] += 1
                 if v > OVERLAP_MM3:
                     r["poses_overlapping"] += 1
                 if v > OVERLAP_MM3 and v > r["max_overlap_mm3"]:
-                    r.update(max_overlap_mm3=round(v, 3), pose_of_max=pn, _qi=qi, _Trel=Trel, zones_at_max={k: round(x, 3) for k, x in z.items()}, location_mm=cen)
+                    r.update(max_overlap_mm3=v, pose_of_max=pn, _qi=qi, _Trel=Trel, zones_at_max={k: round(x, 3) for k, x in z.items()},
+                             location_mm=cen, _confirmation=confirmation)
+                elif "overlap_exact_mm3" in confirmation and v <= OVERLAP_MM3:
+                    r["poses_cleared_on_step"] = r.get("poses_cleared_on_step", 0) + 1
                 if d < r["min_distance_mm"]:
                     r.update(min_distance_mm=round(d, 3), pose_of_min=pn)
         for r in list(rows_d.values()) + list(rows_b.values()) + list(rows_l.values()):       # worst pose again with the part's full manifest mesh (the screening solid is decimated / coarser)
             Trel = r.pop("_Trel", None); r.pop("_qi", None)
-            if Trel is not None:
+            r.update(r.pop("_confirmation", {}))
+            if Trel is not None and "overlap_exact_mm3" not in r:
                 try:
                     r["exact_overlap_at_max_mm3"] = round(float((mf.transform(Trel[:3, :4]) ^ kit.mf(body.mesh(r["part"]))).volume()), 3)
                 except Exception:  # noqa: BLE001
@@ -159,7 +219,15 @@ def run(ctx):
             ctx.solid(n)
             v = float((zones["head"] ^ ctx.mf[n]).volume())
             if v > 1e-3:
-                own.append(dict(part=n, head_overlap_mm3=round(v, 3), role=pn_.get("role")))
+                o = dict(part=n, head_overlap_mm3=v, role=pn_.get("role"))
+                if v > HEAD_IN_PLATE_MM3 and has_large_step(n):
+                    ex = head_inside_step_mm3(ctx, zones["head"], n)
+                    if isinstance(ex, dict):
+                        o.update(head_overlap_screening_mm3=round(v, 5), head_overlap_mm3=ex["head"],
+                                 confirmed_on_step="exact solid common")
+                    else:
+                        o["confirm_note"] = ex
+                own.append(o)
         hv = float(zones["head"].volume())
         own.sort(key=lambda r: -r["head_overlap_mm3"])
         per_screw[sn] = dict(link=lk, touches=touching[sn]["touched"] if sn in touching else [], head_height_mm=g["head_height_mm"],
@@ -180,10 +248,14 @@ def run(ctx):
             per_part.setdefault(owner, {})[sn] = r
         for o in r["others"]:
             hit = o["max_overlap_mm3"] > OVERLAP_MM3
+            what = "closest approach"
+            if hit:
+                measurement = (f"exact STEP common {o['overlap_exact_mm3']:.5g} mm3" if "overlap_exact_mm3" in o
+                               else f"full-mesh {o.get('exact_overlap_at_max_mm3')} mm3")
+                what = f"zones {o['zones_at_max']}, {measurement}, {o['poses_overlapping']}/{o['poses_measured']} poses"
             cases.append(dict(part=sn, mating_part=o["part"], pose=o["pose_of_max"] if hit else o["pose_of_min"],
                               location_mm=o["location_mm"] if hit else None, value=o["max_overlap_mm3"] if hit else o["min_distance_mm"],
-                              unit="mm3 overlap" if hit else "mm min distance",
-                              what=("zones " + str(o["zones_at_max"]) + f", full-mesh {o.get('exact_overlap_at_max_mm3')} mm3" + f", {o['poses_overlapping']}/{o['poses_measured']} poses") if hit else "closest approach"))
+                              unit="mm3 overlap" if hit else "mm min distance", what=what))
         if r["stale_head_in_plate"]:
             o = r["head_inside_own_link_parts"][0]
             cases.append(dict(part=sn, mating_part=o["part"], pose="standing", location_mm=None, value=o["head_overlap_mm3"],
@@ -223,7 +295,9 @@ def run(ctx):
                       "(measured, in beyond_declared_range, not in others / worst_cases); screw = scoped-link screws + screws touching "
                       f"a scoped part; others = non-fastener parts on other links within {search:g} mm, pairs on two different limbs left out (other_limb_pairs: WBC self-collision limits, as clearance and the sweeps); overlap = manifold boolean of the screw mesh with the "
                       f"screening solid, split head / shank / tip (last {TIP_MM:g} mm); distance capped at {search:g} mm; head inside own plate = head volume "
-                      f"overlap with a same-link part at standing above {HEAD_IN_PLATE_MM3:g} mm3")
+                      f"overlap with a same-link part at standing above {HEAD_IN_PLATE_MM3:g} mm3; against a bought STEP over {FINE_STEP_MAX_MB:g} MB (coarse screening mesh) "
+                      "screening overlaps are confirmed with an exact common of the screw or head mesh faces and the nearby STEP solids; "
+                      "the screening value is kept for comparison")
 
 
 def _zones_t(zones, Trel):
