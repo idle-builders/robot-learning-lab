@@ -78,6 +78,7 @@ FOOT_ROUND, EAR_R = CFG["FOOT_ROUND"], CFG["EAR_R"]
 ARM_EDGE_R, ARM_END_R, ARM_SCREW_CHAMFER = CFG["ARM_EDGE_R"], CFG["ARM_END_R"], CFG["ARM_SCREW_CHAMFER"]
 ARM_SLEEVE_CLEAR, NUT_LIP = CFG["ARM_SLEEVE_CLEAR"], CFG["NUT_LIP"]
 SLEEVE_TEAR_TOP, SLEEVE_GABLE_DEG = CFG["SLEEVE_TEAR_TOP"], CFG["SLEEVE_GABLE_DEG"]
+BED_CHAMFER = CFG["BED_CHAMFER"]
 STAGES = {}                 # construction: intermediate solids of the last build_right (inspection)
 
 
@@ -168,6 +169,16 @@ def fillet_loop(P, axis, at, r):
     if not mk.IsDone():
         raise RuntimeError(f"fillet_loop: r {r} at {'xyz'[axis]} {at} failed")
     return mk.Shape()
+
+
+def cone(p0, p1, r0, r1):
+    """build123d solid of a truncated cone from p0 (radius r0) to p1 (radius r1)."""
+    from build123d import Solid
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeCone
+    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+    a, b = np.asarray(p0, float), np.asarray(p1, float)
+    d = b - a
+    return Solid(BRepPrimAPI_MakeCone(gp_Ax2(gp_Pnt(*a), gp_Dir(*d)), float(r0), float(r1), float(np.linalg.norm(d))).Shape())
 
 
 def mount_arms():
@@ -531,6 +542,10 @@ def build_right():
         for za, zb in zip(z_ends[:-1], z_ends[1:]):
             new_sleeves.append(K.sleeve((x, y, zb), (x, y, za), *R_SLEEVE_YAW).wrapped)
         bores.append(((x, y, seat), (x, y, z0), R_SLEEVE_YAW[0]))
+        # the bore's mouth on the horn face (the bed, up -z) chamfered BED_CHAMFER x 45 deg against the first layer's squish (elephant
+        # foot), so the pressed tube starts true and its end sits flush; the face round it stays flat (the press land)
+        c = BED_CHAMFER
+        cut.append(cone((x, y, z0 + 0.5), (x, y, z0 - c), R_SLEEVE_YAW[0] + c + 0.5, R_SLEEVE_YAW[0]))
     for h in front:
         _, y, z = h["opening"]
         cut.append(sleeve_teardrop((x_face - 1.0, y, z), (seat_f + 1.0, y, z), R_SLEEVE_FRONT[0], SLEEVE_TEAR_TOP))
@@ -558,8 +573,15 @@ def build_right():
             if -1.05 <= t <= L + 1.05 and float(q @ u) > 0.0 and r + 0.05 < float(np.linalg.norm(q)) < r * math.sqrt(2.0) + 0.3:
                 return True
         return False
-    P, left = round_edges(P, *EDGE_R, keep_out=nut_in, select=on_roof)
-    print(f"teardrop mouth edges left sharp: {len(left)}", flush=True)
+    # the yaw heads' counterbore mouths on the deck's underside (the print's top) rounded EDGE_R as well (owner M-444xnf: an edge
+    # without a job is rounded; the head sits inside the counterbore, so its mouth has none)
+    cb_r = head_r + YAW_CBORE_CLEAR
+
+    def on_cbore_mouth(Pt):
+        return abs(float(Pt[2]) - seat) < 0.05 and any(cb_r - 0.05 < float(np.hypot(Pt[0] - h["opening"][0], Pt[1] - h["opening"][1])) < cb_r + 0.05
+                                                         for h in yaw)
+    P, left = round_edges(P, *EDGE_R, keep_out=nut_in, select=lambda Pt: on_roof(Pt) or on_cbore_mouth(Pt))
+    print(f"teardrop and counterbore mouth edges left sharp: {len(left)}", flush=True)
     P = C.largest_solid(C.unify(P.wrapped))
     out = dict(part=P, sleeves=MR.compound(new_sleeves))
     out["plan"] = dict(yaw_length=L_yaw, yaw_stack=stack - ss_y["recess"], yaw_seat_z=seat + ss_y["recess"], deck_underside_z=seat, front_length=Lf, front_stack=stack_f, front_seat_x=seat_f)

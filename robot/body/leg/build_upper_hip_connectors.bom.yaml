@@ -37,6 +37,8 @@ compose:                           # edits of the manifest composed by roll_flip
   notes: the hip-roll ST3215 rows replaced by the STS3250 STEP members (case turned with the thigh, horn, shaft, idler) that roll-flip-cad placed
 parts:
 - match: R_shin_combined
+  edges:
+    first_layers_mm: 1.05   # knee_shin_screws.py keeps the bed (the medial faces x 24.65) and its first 1.05 mm sharp (rf_edge_classifier: a round there leaves the ceilings beside it unsupported)
   kind: printed
   line: print:R_shin_combined
   name: R_shin_combined
@@ -46,14 +48,15 @@ parts:
     printer: Bambu X2D
     material: Bambu PAHT-CF
     layer_normal_axes:
-    - z
+    - x
     up: +x
+    up_source: 'designer 2026-12-17: the medial cheek''s and the knee horn plate''s outer faces (x 24.65) on the bed. Measured on the frame''s
+      mesh (bed = downward faces within 0.05 mm of the lowest plane, overhang = downward faces past 45 deg): +x bed 1161 mm2, overhang 1705 mm2;
+      -x (the lateral faces x 79.95 / 80.45 on the bed) 1029 / 1832; +-z 31 / 5 mm2 of bed, +-y 92 / 30. +x has the larger bed and the smaller
+      overhang, and the knee builder is laid out for it (the idler ring''s saddle, the cheek windows'' flat tops, knee_shin_screws.py). The
+      cheeks and knee plates lie in the layers; the front and back walls between them run across the layers, so the FEM studies x layers.'
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''YZ Cheek / Oblique Bed (layer normal Z/X)''; chosen by bed contact, then least overhang (bed
-      mm2, overhang>45deg mm2) {''+z'': (31.2, 1328.4), ''-z'': (8.4, 1439.0), ''+x'': (1215.8, 1472.9), ''-x'': (1129.6, 1557.3)}; SIGN AMBIGUOUS'
-    seeded_keys:
-    - up
   fem:
     _doc: 'Motor-refit shin (stage 1). Supports: both knee cheeks, i.e. the part''s surface within 2.8-11.2 mm of the knee joint axis (the old
       bolt circle) on each side of the knee servo output; load: the shin holes next to the ankle servo case it carries. Migrated from motor-refit/fem_refit.py
@@ -171,6 +174,8 @@ parts:
       reaction_plus_wrench_pct_max: 0.0003
   section: Knee
 - match: L_shin_combined
+  edges:
+    first_layers_mm: 1.05   # as R_shin_combined (the mirror): the bed and its first 1.05 mm stay sharp
   kind: printed
   line: print:L_shin_combined
   name: L_shin_combined
@@ -179,15 +184,14 @@ parts:
   process:
     printer: Bambu X2D
     up: -x
+    up_source: 'mirror of R_shin_combined (+x -> -x; designer 2026-12-17): the medial faces (x -24.65) on the bed, bed 1161 mm2 against 1029 for
+      +x, overhang 1705 against 1832 mm2'
     material: Bambu PAHT-CF
+    material_source: 'as R_shin_combined, the mirror part (designer 2026-12-17)'
+    layer_normal_axes:
+    - x
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''YZ Cheek / Oblique Bed (layer normal Z/X)''; chosen by bed contact, then least overhang (bed
-      mm2, overhang>45deg mm2) {''+z'': (31.2, 1327.8), ''-z'': (8.4, 1439.8), ''+x'': (1129.6, 1557.2), ''-x'': (1215.8, 1472.8)}; SIGN AMBIGUOUS;
-      material from manifest text ''Bambu PAHT-CF / PA12-CF (1.22 g/cm3) or PETG-CF (1.25 g/cm3)'''
-    seeded_keys:
-    - up
-    - material
   fem:
     _doc: 'Mirror of the R setup (the body mirrors x -> -x; added 2026-11-29, the L shin had none): R_ names -> L_, wrench components
       mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x negated, the stall about the L joint with the R magnitude, mesh size,
@@ -302,10 +306,6 @@ parts:
       walls, slicer; Bambu PETG-CF, .cache/work/cad-speed/checks/shin-cover-up*): +y: bed 169 mm2 in 2 islands, centre of mass 18.5 mm inside
       the contact hull, support 3.2 g, 35.7 min, 808 mm2 beyond 70 deg (under the crown); +z: bed 43 mm2 in 3 islands (smallest 4.8 mm2), centre
       of mass 5.1 mm inside at 18.5 mm height, support 1.0 g, 41.5 min; -y, -z, +-x: no bed contact (support 2.2-5.9 g, 41-59 min)'
-    seeded: 'direction: no designer setting existed (print_setup: no direction). +z (1.0 g support, 43 mm2 bed) is the alternative if a brim holds
-      it.'
-    seeded_keys:
-    - up
   section: Knee
 - match: L_shin_back_hard_cover
   kind: printed
@@ -327,10 +327,6 @@ parts:
       +y: bed 169 mm2 in 2 islands, centre of mass 18.5 mm inside the contact hull, support 3.2 g, 35.7 min, 808 mm2 beyond 70 deg (under the
       crown); +z: bed 43 mm2 in 3 islands (smallest 4.8 mm2), centre of mass 5.1 mm inside at 18.5 mm height, support 1.0 g, 41.5 min; -y, -z,
       +-x: no bed contact (support 2.2-5.9 g, 41-59 min)'
-    seeded: 'direction: no designer setting existed (print_setup: no direction). +z (1.0 g support, 43 mm2 bed) is the alternative if a brim holds
-      it.'
-    seeded_keys:
-    - up
   section: Knee
 - match: R_thigh_roll_flip
   edges:

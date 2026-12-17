@@ -44,10 +44,7 @@ parts:
     up: +z
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''XY Flat Sole Bed (layer normal Z)''; chosen by bed contact, then least overhang (bed mm2, overhang>45deg
-      mm2) {''+z'': (7308.3, 209.2), ''-z'': (124.0, 7358.6)}'
-    seeded_keys:
-    - up
+    up_source: 'designer 2026-12-17: the flat sole on the bed; bed 7308 mm2 against 124 mm2 for -z, overhang past 45 deg 209 against 7359 mm2 (was the seeded value from the manifest''s print_orientation ''XY Flat Sole Bed'')'
   fem:
     _doc: 'Leg stage 3 foot monocoque (leg fem_evaluate stage3_foot_monocoque; not in fem_refit). Supports: the foot-roll servo case''s front
       / rear bolts; load: the sole pads at toe and heel. Link shifted: manifest frame = old r1 frame + 4 mm in x.'
@@ -238,11 +235,9 @@ parts:
     material: Bambu PAHT-CF
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''XY Flat Sole Bed (layer normal Z)''; chosen by bed contact, then least overhang (bed mm2, overhang>45deg
-      mm2) {''+z'': (7308.3, 209.3), ''-z'': (124.0, 7357.6)}; material from manifest text ''Bambu PAHT-CF / PA12-CF (1.22 g/cm3) or PETG-CF (1.25
-      g/cm3)'''
+    up_source: 'mirror of R_foot_monocoque_combined (+z stays +z; designer 2026-12-17): the flat sole on the bed'
+    seeded: 'material from manifest text ''Bambu PAHT-CF / PA12-CF (1.22 g/cm3) or PETG-CF (1.25 g/cm3)'''
     seeded_keys:
-    - up
     - material
   fem:
     _doc: 'Mirror of the R setup (the body mirrors x -> -x; added 2026-12-09, the L part had none; same rule as the L shin): R_ names ->
