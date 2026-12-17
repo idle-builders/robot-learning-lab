@@ -263,7 +263,11 @@ def build_right():
     P, boot, inserts = boot_bosses(P, man)
     assert C.valid(P), "edited foot is not a valid solid"
     v1 = C.volume(P)
-    P, rounds = round_free_edges(P, F.Body(man), sleeves, washers + list(inserts.values()))
+    # the ears are EAR_H thick (two lines): rounds on both faces' edges left a 0.34 mm top on the -y ear (small_features under one
+    # line), so each ear's slab keeps its edges (declared in the definition's edges block, thin_ear)
+    ear_boxes = tuple(((x - EAR_R - 0.3, min(y0, y1) - 0.05, z - EAR_R - 0.3), (x + EAR_R + 0.3, max(y0, y1) + 0.05, z + EAR_R + 0.3), "thin_ear")
+                      for x, z, y0, y1 in ear_at)
+    P, rounds = round_free_edges(P, F.Body(man), sleeves, washers + list(inserts.values()), ear_boxes)
     rounds["volume_before_mm3"] = round(v1, 1)
     print(f"printed volume {v0:.0f} -> {C.volume(P):.0f} mm3, solids {C.n_solids(P)}", flush=True)
     return dict(part=P, sleeves=MR.compound(sleeves), washers=washers, inserts=inserts,
@@ -272,7 +276,7 @@ def build_right():
                           sleeve_id_mm=idia, screw_seat_planes=seats, volume_before_mm3=v0, volume_after_mm3=C.volume(P)))
 
 
-def round_free_edges(P, body, sleeves, others):
+def round_free_edges(P, body, sleeves, others, keep_boxes=()):
     """Round every sharp edge of the edited foot plate that has no job (module doc, rounds). Neighbours: the shell pass's parts
     whose box comes within NEAR_MM of the plate's (not the plate's own source rows, nor the parts foot_shell.py replaces), plus the
     new sleeves, washers and inserts. Returns (part, record)."""
@@ -289,9 +293,10 @@ def round_free_edges(P, body, sleeves, others):
     sl = [Compound(s) for s in sleeves]
     neighbours = [body.mesh(n) for n in near] + sl + [Compound(w) for w in others]
     # the sleeves are neighbours only, not press sleeves: they slip in by hand (no press tip lands, no anvil bears on the ears)
-    P, rep = RF.rf_round_part(P, neighbours, up, [], r_outer=ROUND_R[0], r_inner=ROUND_R[1], what="foot plate rounds")
+    P, rep = RF.rf_round_part(P, neighbours, up, [], keep_boxes=keep_boxes, r_outer=ROUND_R[0], r_inner=ROUND_R[1], what="foot plate rounds")
     print(f"rounds: neighbours {near}", flush=True)
-    return P, dict(radii_mm=ROUND_R, up=up_s, neighbours=near, sharp_edges_kept=rep, volume_after_mm3=round(C.volume(P), 1))
+    return P, dict(radii_mm=ROUND_R, up=up_s, neighbours=near, keep_boxes=[[list(map(float, lo)), list(map(float, hi)), w] for lo, hi, w in keep_boxes],
+                   sharp_edges_kept=rep, volume_after_mm3=round(C.volume(P), 1))
 
 
 def build():
