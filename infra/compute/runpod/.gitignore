@@ -1,8 +1,0 @@
-.terraform/
-*.tfstate*
-*.tfplan
-crash.log
-*.tfvars
-!*.tfvars.example
-.operation.lock
-account.json

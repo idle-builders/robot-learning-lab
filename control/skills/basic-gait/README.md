@@ -36,6 +36,6 @@ Collection imports the original MJLab task, R3 motor/sensor boundary, checkpoint
 
 Control0 still samples raw24 while the native boundary holds mapped home awaiting the first delayed packet. The standing recorder's different bootstrap is not used. Falls and resting tails continue through the requested horizon with original termination annotations. Offline preparation exercises the installed cache and wrapper methods on a populated fake cache, including the0.9s switch.
 
-The retained turning campaign measured a full local CPU probe and a complete CUDA grid. Device/seed labels do not imply exact trajectory determinism; compare saved initial states and actual common prefixes. If the lead selects remote GPU collection, use the existing Runpod IaC with bounded expiry, preflight and sparse foreground checks.
+The retained turning campaign measured a full local CPU probe and a complete CUDA grid. Device/seed labels do not imply exact trajectory determinism; compare saved initial states and actual common prefixes. If the lead selects remote GPU collection, use the [Colab launcher](../../../docs/operations/colab-infrastructure.md) with bounded expiry, preflight and sparse foreground checks.
 
 The plan lists native-unit measurements and the recorder's limits. Its 50Hz motor snapshots do not establish integrated4kHz torque duty. No fitting, changed reward, model edit or rendering is included.

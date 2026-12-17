@@ -2,7 +2,7 @@
 
 Operating procedures for agents in this repository. They follow the current tools and layout and change with them. The owner's intent and decision rules are in `AGENTS.md`; the procedures for one kind of work are in its skill (below).
 
-Use Idle tasks for work planning and the active goal for the objective. The 50 cm ape-shaped robot, APE0 (formerly Cove-50), is the target; new study IDs, run IDs, schema tags and model files use `ape0`, while existing `cove50` IDs, paths and sealed model files keep their names as provenance; earlier 35 cm work is historical evidence. Microduck, Microban and Berkeley are references. Work locally in this folder; Runpod is compute only.
+Use Idle tasks for work planning and the active goal for the objective. The 50 cm ape-shaped robot, APE0 (formerly Cove-50), is the target; new study IDs, run IDs, schema tags and model files use `ape0`, while existing `cove50` IDs, paths and sealed model files keep their names as provenance; earlier 35 cm work is historical evidence. Microduck, Microban and Berkeley are references. Work locally in this folder; Google Colab is compute only.
 
 ## Skills
 
@@ -34,7 +34,7 @@ Idle's `review: true` refuses a close from whoever did the work, so the agent th
 
 ## Storage
 
-The blob store, the private archive and the dashboards hold source of truth only: code and CAD sources in Git, external inputs that cannot be fetched again, and the current state the dashboards show (the body, the newest version of each skill with its clip) (owner, 2026-11-17). Everything else is recreated by running its script or its training when someone needs it, and is deleted at the end of the task from local disk and remote storage. Never upload derived outputs as backups. When a piece of work depends on something that cannot be recreated from a script, that is a defect: refactor it into a script plus its inputs while working on it.
+The private Google Drive archive (`robot-learning-lab-archive` via `infra/storage/drive_store.py`), the local blob store, and the dashboards hold source of truth only: code and CAD sources in Git, external inputs that cannot be fetched again, and the current state the dashboards show (the body, the newest version of each skill with its clip) (owner, 2026-11-17). Everything else is recreated by running its script or its training when someone needs it, and is deleted at the end of the task from local disk and remote storage. Never upload derived outputs as backups. When a piece of work depends on something that cannot be recreated from a script, that is a defect: refactor it into a script plus its inputs while working on it.
 
 Keep a lean local checkout: code, compact records and actual in-progress inputs. About 10 GB is a rough expectation, not an exact cap; preserve necessary working inputs and runtimes. Put temporary working materializations in `.cache/` or a temporary directory and evict them when the work ends. Remove unused reproducible tool installations and environments while keeping their pinned setup instructions. Do not retain historical run or design folders, locally or in object storage.
 
@@ -42,9 +42,9 @@ New producers must separate cheap derived output in `LAB_WORK_DIR` (`.cache/work
 
 ## Where things run
 
-No simulation, training, evaluation rollouts or smoke tests run on the local CPU. Smoke tests are short GPU jobs on the existing bounded serverless path, with their own spend reflection. Local work is code, reading, and analysis or renders of traces that already exist. Historical notes that describe "local CPU" checks are provenance, not a procedure to repeat. CAD verification (static FEM and kinematic collision sweeps) is the exception: it runs locally under `infra/tools/memguard.py` (see `ape-cad`).
+No simulation, training, evaluation rollouts or smoke tests run on the local CPU. Because Google Colab GPUs (`T4`, `L4`, `G4`, `A100`, `H100`) are included usage under the Google AI Ultra Compute Unit allowance (2,000 CUs/month), agents do not need paid-pod ceremony before running GPU smoke checks, replays, pilots, or evaluations: launch them via `.venv-colab/bin/python` (`infra/compute/colab_infra.py` / `control/**/compute/launch*.py`) whenever useful, keep `infra/storage/spend_guard.py` as a lightweight reflection on the question and target, and rely on `hard_deadline_s` plus automatic `/unassign` so no runtime stays assigned. Local work is code, reading, and analysis or renders of traces that already exist. Historical notes that describe "local CPU" checks are provenance, not a procedure to repeat. CAD verification (static FEM and kinematic collision sweeps) is the exception: it runs locally under `infra/tools/memguard.py` (see `ape-cad`).
 
-Never create, install or relaunch background Runpod watchdogs or provider-polling services (launchd, cron, systemd, detached polling loops, persistent retry timers). Use provider-side expiry for bounded compute and bounded foreground checks for status. On HTTP 429 / `rate_limited`, stop and honor `Retry-After` or the stated reset window; never change networks, credentials, accounts or routes to evade a limit. Stop querying a job once it is terminal, run one monitor per resource, and check `launchctl list` and live processes during cleanup.
+Never create, install or relaunch background Colab watchdogs or provider-polling services (launchd, cron, systemd, detached polling loops, persistent retry timers). Use provider-side/runner deadline expiry (`hard_deadline_s`) with VM self-unassignment and bounded foreground checks for status. On HTTP 429 / `rate_limited`, stop and honor `Retry-After` or the stated reset window; never change networks, credentials, accounts or routes to evade a limit. Stop querying a job once it is terminal, run one monitor per resource, and check `launchctl list` and live processes during cleanup.
 
 ## Dashboards
 

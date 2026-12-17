@@ -18,7 +18,7 @@ avoids what its reference asks for.
 | Training on bigger hops reduced the hops (2 cm: 16 → 10.5 frames with both feet up) | Skipping flight is the safer return | Torso height and vertical-speed terms (v4/v5) restored full flight on the ape body (step 22, `cove50-wbc-loop3-ape-v5-20261106`), at the cost of more forward-walk drift |
 | The knuckle walk stepped in place (1.4 of 7.5 cm) | Its 8 mm foot lift sat at the swing term's 8 mm threshold; travel was paid only by a fixed 11 cm global root term | Foot lift 12 mm, swing threshold 5 mm, adaptive global root term (v5, v6); result in step 23 |
 
-## Checks before any paid run
+## Checks before a training run
 
 1. **Saturation.** Read the logged `Episode_Reward/<term>` of the starting teacher, as a fraction of each term's
    weight. A term above about 0.9 carries almost no gradient. The policy is then free to give up whatever that
@@ -29,7 +29,7 @@ avoids what its reference asks for.
    - joints at half speed;
    - the hop's flight removed.
    Report the fraction each term keeps. A term that keeps more than about 0.95 under a degradation the user
-   cares about does not protect that quality. Compute it from the kernel and the error, before spending.
+   cares about does not protect that quality. Compute it from the kernel and the error, before launching a full training run.
 3. **Width against the error.** Keep σ² near the current mean squared error, so the kernel sits where its slope
    is steep (PBHC, arXiv 2506.12851, Eq. 7–8). A fixed width far above the remaining error makes that error
    free. A width far below it gives no gradient to a worse policy. Prefer an adaptive, shrink-only width, as in
@@ -86,7 +86,7 @@ distributions over all motions, including motions not trained on.
 2. Run checks 1–8 on the current reward. Write down which term should have paid for the missing behaviour, and
    why it did not.
 3. Change one thing per run: a width, a term, a regulariser or a termination. Keep the starting teacher, tape,
-   segments, worlds and training wall the same as the comparison run. Use several seeds when the budget allows;
+   segments, worlds and training wall the same as the comparison run. Use several seeds when helpful (Colab GPU usage is included);
    otherwise say that a run is one seed.
 4. Log, per run and per 1 s motion bin where possible:
    - each term's value;

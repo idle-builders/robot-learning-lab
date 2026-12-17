@@ -1,6 +1,6 @@
 # Control
 
-The robot's control system. Training and heavy evaluation run on the GPU (Runpod), never on the laptop CPU.
+The robot's control system. Training and heavy evaluation run on the GPU (Google Colab), never on the laptop CPU.
 
 | Folder | Contents |
 |---|---|

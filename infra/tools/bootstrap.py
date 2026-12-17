@@ -19,6 +19,7 @@ args = p.parse_args()
 root = Path(__file__).resolve().parents[2]
 for executable, folder, lock, expected in [
     (args.python_core, ".venv", "infra/requirements/core-macos-arm64.lock", "3.12"),
+    (args.python_core, ".venv-colab", "infra/requirements/colab-macos-arm64.lock", "3.12"),
     (args.python_atopile, ".venv-ato", "infra/requirements/atopile-macos-arm64.lock", "3.14"),
 ]:
     if not executable or not Path(executable).exists():

@@ -104,7 +104,7 @@ REPO = WORK / "repo"
 RUNS = WORK / "runs.json"
 SNAPSHOT = WORK / "selected" / Path(CHAIN["target_manifest"]).name
 
-RSYNC_EXCLUDE = ["/artifacts/", "/.cache/", "/.venv/", "/.venv-control/", "/.venv-runpod/", "/data/", "/.git/", "/.tools/",
+RSYNC_EXCLUDE = ["/artifacts/", "/.cache/", "/.venv/", "/.venv-colab/", "/.venv-control/", "/.venv-runpod/", "/data/", "/.git/", "/.tools/",
                  "node_modules/", "/.artifact-store/", "/.artifact-incoming/", "/.public-upstream/", "/.bookkeeping/",
                  "/.tmp/", ".DS_Store", "__pycache__/"]
 LINK_TOP = [".venv", ".tools", "data", ".artifact-store"]

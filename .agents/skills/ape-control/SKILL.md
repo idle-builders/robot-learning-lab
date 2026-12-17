@@ -15,17 +15,17 @@ The physics model (`robot/model/current-model.json`, the R3 body) and the polici
 
 ## Where things are
 
-- **WBC**: `control/wbc/` ([README](../../../control/wbc/README.md), `PLAN.md`, Idle root `T-xjjwrs`). MJLab BeyondMimic tracking (`tracking.py`), the motion library and tapes (`agility/`), the obstacle world (`parcour.py`), GPU launch and reports (`compute/`), `registry.json`.
+- **WBC**: `control/wbc/` ([README](../../../control/wbc/README.md), `PLAN.md`, Idle root `T-xjjwrs`). MJLab BeyondMimic tracking (`tracking.py`), the motion library and tapes (`agility/`), the obstacle world (`parcour.py`), Google Colab GPU launch (`compute/`, via `.venv-colab/bin/python` and `infra/compute/colab_infra.py`) with Google Drive archive/transport (`infra/storage/drive_store.py`), `registry.json`.
 - **Older per-skill policies**: `control/skills/registry.json`, `profiles.json` (R3, 2026-10-26 to 10-30).
 - **Native evaluators and audits**: `control/common/mjlab_ape/` (`evaluate*.py`, `audit_self_contacts.py`).
-- **Targets and limits**: `infra/config/targets.json` (approved targets, scoring, held-out motions), `infra/config/spend-limits.json`; `infra/storage/spend_guard.py` records a reflection before each GPU job.
+- **Targets and limits**: `infra/config/targets.json` (approved targets, scoring, held-out motions), `infra/config/spend-limits.json`; `infra/storage/spend_guard.py` records a lightweight reflection before each Colab GPU job.
 - **Findings so far**: [low-level control research](../../../docs/research/low-level-control.md).
 
 ## Reward design is a design loop
 
-Most APE0 WBC setbacks so far were reward failures: wide widths that make the remaining error free, joint means that hide one straight knee, no joint-velocity or foot term, and terminations that make flight risky. When a policy survives but avoids what its reference asks for, suspect the reward before the body, actuators, simulator or budget. Do not recommend hardware changes until a reward that asks for the behaviour shows the hardware is the limit.
+Most APE0 WBC setbacks so far were reward failures: wide widths that make the remaining error free, joint means that hide one straight knee, no joint-velocity or foot term, and terminations that make flight risky. When a policy survives but avoids what its reference asks for, suspect the reward before the body, actuators, simulator or GPU budget. Do not recommend hardware changes until a reward that asks for the behaviour shows the hardware is the limit.
 
-Before every paid fit:
+Before launching a full training fit:
 - read each term's logged fraction of its weight (above about 0.9 means no gradient);
 - push degraded copies of the reference through the reward (straighter knees, lower feet, half speed, no flight);
 - check each width against the current error;
@@ -41,7 +41,7 @@ Then iterate one change per run, logging per-term values, adaptive widths and na
 3. In a fresh process, reload the checkpoint and run the native closed-loop evaluator on reserved starts and held-out motions. A training reward, finite loss, exported ONNX or pose-only replay is not improved control.
 4. Keep compact native reports, traces and decisive failure clips; keep the strongest replayable checkpoint per body and interface with its baseline; drop inferior checkpoints' bulk after review. Publish through `ape-inspector`.
 
-Before a GPU job, pin the installed package closure (Torch, Triton, Warp, MJLab) and construct, reset and step the exact CUDA task once; for video, attest EGL (`MUJOCO_GL=egl`) and decode a real MP4 from the task. Once that workload runs, spend the next cycle on learned closed-loop outcomes, not another setup probe. After two uninformative cycles on one hypothesis, get an independent diagnosis and read primary papers or upstream code before another paid variant. Prefer upstream mechanisms that fit: MJLab with RSL-RL PPO for velocity and posture, MJLab BeyondMimic tracking for references, Robomimic BC for narrow acquire / place lessons. Authored trajectories are labelled teachers or baselines, never learned policies.
+Before a GPU job, pin the installed package closure (Torch, Triton, Warp, MJLab) and construct, reset and step the exact CUDA task once; for video, attest EGL (`MUJOCO_GL=egl`) and decode a real MP4 from the task. Because Google Colab GPUs are included usage under the Google AI Ultra allowance, feel free to run quick GPU smoke checks, closed-loop replays, and short pilots early whenever they help answer a question faster. Keep changes one variable per run, and after two uninformative cycles on one hypothesis, get an independent diagnosis and read primary papers or upstream code instead of repeating the same variant. Prefer upstream mechanisms that fit: MJLab with RSL-RL PPO for velocity and posture, MJLab BeyondMimic tracking for references, Robomimic BC for narrow acquire / place lessons. Authored trajectories are labelled teachers or baselines, never learned policies.
 
 More: [native workflows](references/native-workflows.md), [learning methods and failure diagnosis](references/learning-methods-and-failure-diagnosis.md), [training environment and loop](references/low-level-training-environment.md), [interfaces and skill composition](references/interfaces-and-gates.md).
 

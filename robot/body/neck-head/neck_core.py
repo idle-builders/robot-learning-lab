@@ -127,6 +127,26 @@ def servo_meshes():
     return out
 
 
+def servo_steps(T, prefix, parts_dir):
+    """Write the supplier STEP solids of each member (the same solids servo_meshes() tessellates), placed by T, as
+    parts_dir/<prefix>_<member>.step; {member: (path, solid count, volume mm3)}. The bought servo then carries a native
+    STEP like the leg's ST3215 (foot_roll_servo.py), and the checks measure it exactly (T-ehaxks round 7)."""
+    from build123d import Compound, Solid, export_step, import_step
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+    from OCP.gp import gp_Trsf
+    sols = list(import_step(str(STEP)).solids())
+    tr = gp_Trsf()
+    tr.SetValues(*[float(T[i, j]) for i in range(3) for j in range(4)])
+    out = {}
+    for name, idx in (("case", ST3215["case_exterior"]), ("horn", ST3215["members"]["horn"]),
+                      ("idler", ST3215["members"]["idler"])):
+        placed = [Solid(BRepBuilderAPI_Transform(sols[i].wrapped, tr, True).Shape()) for i in idx]
+        f = parts_dir / f"{prefix}_{name}.step"
+        export_step(Compound(children=placed), str(f))
+        out[name] = (f, len(placed), round(float(sum(s.volume for s in placed)), 2))
+    return out
+
+
 def servo_transforms():
     ax, ay = P["yaw_axis"]
     z_h = P["yaw_floor_z"] + 37.81                    # case bottom (servo y -28.21) on the floor -> horn face (y 9.6)
@@ -393,11 +413,14 @@ def build_parts(out=ART, chassis=True):
     Ty, Tp = geo["Ty"], geo["Tp"]
     for nm, T, links in (("neck_yaw_ST3215", Ty, dict(case="torso", horn="neck_yaw", idler="neck_yaw")),
                          ("neck_pitch_ST3215", Tp, dict(case="torso", horn="neck_pitch_arms", idler="neck_pitch_arm_idler"))):
+        steps = servo_steps(T, nm, NP.PARTS)
         for mem in ("case", "horn", "idler"):
             m = sm[mem].copy().apply_transform(T)
             f = npz(f"{nm}_{mem}", m)
+            sp, n_sol, vol = steps[mem]
             role, col, mass = ("actuator", COLORS["case"], 0.055) if mem == "case" else ("output_horn", COLORS["horn"], 0.0)
             recs.append(dict(name=f"{nm}_{mem}", owning_link=links[mem], role=role, mesh=rel(f), mesh_units="mm",
+                             native_step=rel(sp), native_step_sha256=NP._sha(sp), native_solid_count=n_sol, volume_mm3=vol,
                              bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()], color=col,
                              mass_kg=mass, neck_core="supplier STEP member placed by neck_core.py (T-v7bxz9)", **base))
     # printed parts (and the bearing envelope), their sleeve sets and screws

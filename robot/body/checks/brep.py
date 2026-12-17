@@ -129,7 +129,8 @@ def bounded(fn, timeout_s):
     return v
 
 
-def common_volume_mm3(s1, s2) -> float:
+def common_volume_mm3(s1, s2, *, strict=False) -> float:
+    """Sum the commons of nearby solid pairs. Strict confirmation requires completed booleans and closed result shells."""
     if aabb_gap(aabb_bound(s1), aabb_bound(s2)) > 0.05:   # bound boxes contain the exact ones: same answer, no OCC box
         return 0.0
     b1, b2 = aabb(s1), aabb(s2)
@@ -147,11 +148,38 @@ def common_volume_mm3(s1, s2) -> float:
             op = BRepAlgoAPI_Common(a.wrapped, b.wrapped)
             op.Build()
             if not op.IsDone():
+                if strict:
+                    raise RuntimeError("OCC did not finish a solid common")
                 continue
             g = GProp_GProps()
-            BRepGProp.VolumeProperties_s(op.Shape(), g)
+            BRepGProp.VolumeProperties_s(op.Shape(), g, strict)
             total += abs(float(g.Mass()))
     return total
+
+
+def polyhedral_solid(mesh):
+    """Sew the original faces of a closed hardware mesh into an OCC solid."""
+    from build123d import Solid
+    from OCP.BRepBuilderAPI import (
+        BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeSolid, BRepBuilderAPI_Sewing,
+    )
+    from OCP.TopAbs import TopAbs_SHELL
+    from OCP.TopoDS import TopoDS
+    from OCP.gp import gp_Pnt
+
+    sew = BRepBuilderAPI_Sewing(1e-6)
+    points = [gp_Pnt(*map(float, v)) for v in mesh.vertices]
+    for tri in mesh.faces:
+        wire = BRepBuilderAPI_MakePolygon(*(points[i] for i in tri), True).Wire()
+        sew.Add(BRepBuilderAPI_MakeFace(wire, True).Face())
+    sew.Perform()
+    shell = sew.SewedShape()
+    if shell.IsNull() or shell.ShapeType() != TopAbs_SHELL or not shell.Closed():
+        raise RuntimeError("hardware mesh did not sew into one closed shell")
+    solid = Solid(BRepBuilderAPI_MakeSolid(TopoDS.Shell_s(shell)).Solid())
+    if not np.isclose(solid.volume, mesh.volume, rtol=1e-5, atol=1e-6):
+        raise RuntimeError("sewn hardware solid changed volume")
+    return solid
 
 
 def common_volume_area(s1, s2) -> tuple[float, float]:
