@@ -59,6 +59,12 @@ Print cleanup (T-xg6j6c; printed up -x on R, +x on L: the wheel-horn cheek's out
   roll side the rim round the horn disc is thickened inward (HORN_RIM_R, was 0.58 mm); the +x ear that hung 0.7 mm over the
             bed gets a foot down to it (EAR_FOOT_GAP, EAR_FOOT_HALF_W).
 
+Rounds (owner rule M-444xnf, only edges with a job stay sharp; legs warnings pass 2026-12-17): after every cut, each sharp edge
+is rounded ROUND_R (convex, concave) unless it has a job, by the roll-flip connectors' rules and greedy fillet
+(build_upper_hip_connectors.rf_round_part): the bed face and its first 1.05 mm along the print direction, the sleeves' press
+lands, bore floors and head seats, faces against a neighbour at standing (the manifest's parts within NEAR_MM, the new
+sleeves and washers). What OCC will not round is listed in records.json (plan.rounds.sharp_edges_kept, _exposed_at_mm).
+
   recreate:  .venv/bin/python -B robot/body/motor-refit/ankle_coupler_screws.py build   (parts + records.json in OUT)
              .venv/bin/python -B robot/body/motor-refit/ankle_coupler_screws.py apply   (patch the roll-flip variant manifest)
 """
@@ -124,6 +130,8 @@ EAR_FOOT_HALF_W = CFG["EAR_FOOT_HALF_W"]
 HORN_RIM_R = CFG["HORN_RIM_R"]
 RIM_TRIM_PROBE_R = CFG["RIM_TRIM_PROBE_R"]
 RIM_TRIM_PAST = CFG["RIM_TRIM_PAST"]
+ROUND_R = CFG["ROUND_R"]
+NEAR_MM = 3.0         # neighbours for the edge jobs: parts whose box comes this close (the jobs reach 2.7 mm at most)
 
 
 def bbox(s):
@@ -595,10 +603,33 @@ def build_right():
     assert C.valid(P), "edited coupler is not a valid solid"
     print(f"printed volume {v0:.0f} -> {C.volume(P):.0f} mm3, solids {C.n_solids(P)}", flush=True)
     P, wheel_sleeves, wheel_washers, wheel_plan = wheel_side(P, keep, iface, st, body.mesh("R_" + WHEEL), body.mesh("R_" + PART), body.mesh("R_shin_combined"))
+    v1 = C.volume(P)
+    P, rounds = round_free_edges(P, body, new_sleeves + wheel_sleeves, wheel_washers)
+    rounds["volume_before_mm3"] = round(v1, 1)
     return dict(part=P, sleeves=MR.compound(new_sleeves + wheel_sleeves), washers=wheel_washers,
-                plan=dict(wheel=wheel_plan, roll=roll, length_mm=L, stack_mm=stack, head_seat_y=y_seat, plate_floor_before_mm=floor_now,
+                plan=dict(wheel=wheel_plan, roll=roll, rounds=rounds, length_mm=L, stack_mm=stack, head_seat_y=y_seat, plate_floor_before_mm=floor_now,
                           tube_mm=sst["tube"], sleeve_line=sst["line"],
                           centre_pocket_r_mm=CENTRE_R, pocket_r_mm=TIP_R, volume_before_mm3=v0, volume_after_mm3=C.volume(P)))
+
+
+def round_free_edges(P, body, sleeves, washers):
+    """Round every sharp edge of the edited coupler that has no job (module doc, Rounds). Neighbours: the manifest's parts whose
+    box comes within NEAR_MM of the coupler's (not the coupler's own earlier build, its sleeves and washers), plus the new
+    sleeves and washers. Returns (part, record)."""
+    sys.path.insert(0, str(ROOT / "robot/body/leg"))
+    import build_upper_hip_connectors as RF
+    from build123d import Compound
+    up_s = BOM_CONFIG.part_entry("R_" + PART)["process"]["up"]                  # "-x": the axis the part's up points along
+    up = np.zeros(3)
+    up["xyz".index(up_s[1])] = 1.0 if up_s[0] == "+" else -1.0
+    b = bbox(P)
+    near = sorted(n for n, p in body.parts.items() if not n.startswith("R_" + PART) and p.get("bounds_mm")
+                  and np.all(np.asarray(p["bounds_mm"][0]) < b[3:] + NEAR_MM) and np.all(np.asarray(p["bounds_mm"][1]) > b[:3] - NEAR_MM))
+    sl = [Compound(s) for s in sleeves]
+    neighbours = [body.mesh(n) for n in near] + sl + [Compound(w) for w in washers]
+    P, rep = RF.rf_round_part(P, neighbours, up, sl, r_outer=ROUND_R[0], r_inner=ROUND_R[1], what="ankle coupler rounds")
+    print(f"rounds: neighbours {near}", flush=True)
+    return P, dict(radii_mm=ROUND_R, up=up_s, neighbours=near, sharp_edges_kept=rep, volume_after_mm3=round(C.volume(P), 1))
 
 
 def build():

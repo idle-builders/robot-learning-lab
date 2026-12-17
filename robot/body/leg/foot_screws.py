@@ -36,6 +36,12 @@ takes every hole position from the standard-part definition of the registered ca
             PA2 thread-forming screw into a dia 1.7 pilot became an M2 screw into the insert). The inserts are parts of this
             builder (INSERT_PART_<half>: a tube of the hole with the M2 minor diameter as bore, as the shin frame's), with a STEP,
             so the geometry check measures them against the plate's exact hole.
+  rounds    after every cut, each sharp edge without a job is rounded ROUND_R (convex, concave) (owner rule M-444xnf; legs warnings
+            pass 2026-12-17), by the roll-flip connectors' rules and greedy fillet (build_upper_hip_connectors.rf_round_part): the
+            bed (the sole face, print +z) and its first 1.05 mm, bore floors and head seats, faces against a
+            neighbour at standing (the shell pass's parts within NEAR_MM but the boot / sole / pad foot_shell.py replaces, the new
+            sleeves, washers and inserts; the slip sleeves have no press land or press tip landing to keep). What OCC will not
+            round is listed in records.json (plan.rounds).
 The boot shell (a body shell) is not edited here.
 
 Hardware set (T-nbjes7, T-g66znp): the case sleeves are the set's M2 tube 3.5 / 2.1 (hardware_set.py) in a bore 2 x SLIP_CLEAR over
@@ -98,6 +104,9 @@ WASHER = WASHER_LINE["spec"]
 INSERT_LINE = HS.bom_line("insert:M2x3-brass-heat-set")
 INSERT_LEN = INSERT_LINE["spec"]["length_mm"]
 MAX_WASHERS = 2
+ROUND_R = CFG["ROUND_R"]
+NEAR_MM = 3.0         # neighbours for the edge jobs: parts whose box comes this close (the jobs reach 2.7 mm at most)
+STALE_NEIGHBOURS = ("boot", "sole_shell", "sensor_pocket_pad")   # shell-pass parts foot_shell.py replaces later (its OLD): not neighbours
 
 
 def set_stack(span, most):
@@ -253,11 +262,41 @@ def build_right():
     P = C.largest_solid(C.cut(P, *[C.box(b["lo"], b["hi"]) for b in TRIM_BOXES]))   # the source's knife-edge fins (T-2zsx4w)
     P, boot, inserts = boot_bosses(P, man)
     assert C.valid(P), "edited foot is not a valid solid"
+    v1 = C.volume(P)
+    # the ears are EAR_H thick (two lines): rounds on both faces' edges left a 0.34 mm top on the -y ear (small_features under one
+    # line), so each ear's slab keeps its edges (declared in the definition's edges block, thin_ear)
+    ear_boxes = tuple(((x - EAR_R - 0.3, min(y0, y1) - 0.05, z - EAR_R - 0.3), (x + EAR_R + 0.3, max(y0, y1) + 0.05, z + EAR_R + 0.3), "thin_ear")
+                      for x, z, y0, y1 in ear_at)
+    P, rounds = round_free_edges(P, F.Body(man), sleeves, washers + list(inserts.values()), ear_boxes)
+    rounds["volume_before_mm3"] = round(v1, 1)
     print(f"printed volume {v0:.0f} -> {C.volume(P):.0f} mm3, solids {C.n_solids(P)}", flush=True)
     return dict(part=P, sleeves=MR.compound(sleeves), washers=washers, inserts=inserts,
-                plan=dict(holes=plan, boot_bosses=boot, pocket_r_mm=POCKET_R, ear_r_mm=EAR_R, ear_h_mm=EAR_H, ear_clear_mm=EAR_CLEAR,
+                plan=dict(holes=plan, boot_bosses=boot, rounds=rounds, pocket_r_mm=POCKET_R, ear_r_mm=EAR_R, ear_h_mm=EAR_H, ear_clear_mm=EAR_CLEAR,
                           rim_w_mm=RIM_W, rim_r_mm=r_rim, slip_clear_mm=SLIP_CLEAR, bore_dia_mm=round(2 * rb, 3), trim_boxes=TRIM_BOXES, sleeve_od_mm=od,
                           sleeve_id_mm=idia, screw_seat_planes=seats, volume_before_mm3=v0, volume_after_mm3=C.volume(P)))
+
+
+def round_free_edges(P, body, sleeves, others, keep_boxes=()):
+    """Round every sharp edge of the edited foot plate that has no job (module doc, rounds). Neighbours: the shell pass's parts
+    whose box comes within NEAR_MM of the plate's (not the plate's own source rows, nor the parts foot_shell.py replaces), plus the
+    new sleeves, washers and inserts. Returns (part, record)."""
+    sys.path.insert(0, str(ROOT / "robot/body/leg"))
+    import build_upper_hip_connectors as RF
+    from build123d import Compound
+    up_s = BOM_CONFIG.part_entry("R_" + PART)["process"]["up"]                  # "+z": the axis the part's up points along
+    up = np.zeros(3)
+    up["xyz".index(up_s[1])] = 1.0 if up_s[0] == "+" else -1.0
+    b = bbox(P)
+    near = sorted(n for n, p in body.parts.items() if not n.startswith("R_" + PART) and not any(k in n for k in STALE_NEIGHBOURS)
+                  and p.get("bounds_mm") and np.all(np.asarray(p["bounds_mm"][0]) < b[3:] + NEAR_MM)
+                  and np.all(np.asarray(p["bounds_mm"][1]) > b[:3] - NEAR_MM))
+    sl = [Compound(s) for s in sleeves]
+    neighbours = [body.mesh(n) for n in near] + sl + [Compound(w) for w in others]
+    # the sleeves are neighbours only, not press sleeves: they slip in by hand (no press tip lands, no anvil bears on the ears)
+    P, rep = RF.rf_round_part(P, neighbours, up, [], keep_boxes=keep_boxes, r_outer=ROUND_R[0], r_inner=ROUND_R[1], what="foot plate rounds")
+    print(f"rounds: neighbours {near}", flush=True)
+    return P, dict(radii_mm=ROUND_R, up=up_s, neighbours=near, keep_boxes=[[list(map(float, lo)), list(map(float, hi)), w] for lo, hi, w in keep_boxes],
+                   sharp_edges_kept=rep, volume_after_mm3=round(C.volume(P), 1))
 
 
 def build():

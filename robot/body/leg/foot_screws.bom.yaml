@@ -31,6 +31,23 @@ generators:
 parts:
 - match: R_foot_monocoque_combined
   kind: printed
+  edges:     # rf_round_part (legs warnings pass 2026-12-17): the builder keeps the bed and its first 1.05 mm sharp (a round there leaves
+             # the ceilings beside it unsupported). Each case-sleeve ear (EAR_H 1.3 mm, two lines) keeps its edges: rounds on both its
+             # faces left a 0.34 mm top on the -y ear (small_features under one line)
+    first_layers_mm: 1.05
+    sharp_ok_boxes:
+    - lo_mm: [32.6, 14.75, 3.35]
+      hi_mm: [43.4, 16.15, 14.15]
+      why: thin_ear
+    - lo_mm: [53.3, 14.75, 3.35]
+      hi_mm: [64.1, 16.15, 14.15]
+      why: thin_ear
+    - lo_mm: [28.85, -18.55, 3.35]
+      hi_mm: [39.65, -17.15, 14.15]
+      why: thin_ear
+    - lo_mm: [53.3, -18.55, 3.35]
+      hi_mm: [64.1, -17.15, 14.15]
+      why: thin_ear
   notes: 'Two small bosses on the plate carry the boot halves'' retention screws (T-jh7fcm): toe tip (face y -63.25, axis z 9.7) and heel (face y 44.35, the plate''s rear edge, axis z 8), block 8.0 x 7.5 mm (sites from shells.py BOOT_*); foot_screws.py boot_bosses. Hardware set (T-g66znp): each boss takes a brass M2 x 3 heat-set insert flush with its face in a dia 3.2 x 3.3 hole, a dia 2.4 tip bore beyond it to 6.0 from the face (was a dia 1.7 x 6 PA2 pilot); 2.4 / 2.15 mm of boss round the hole. The four foot-roll case sleeves sit in dia 3.6 slip bores (were 3.9); the -y head pockets'' floors lie 0.6 mm deeper, on the tubes'' ends under the washers.'
   line: print:R_foot_monocoque_combined
   name: R_foot_monocoque_combined
@@ -44,10 +61,8 @@ parts:
     up: +z
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''XY Flat Sole Bed (layer normal Z)''; chosen by bed contact, then least overhang (bed mm2, overhang>45deg
-      mm2) {''+z'': (7308.3, 209.2), ''-z'': (124.0, 7358.6)}'
-    seeded_keys:
-    - up
+    up_source: 'confirmed 2026-12-17 (legs warnings pass): the flat sole on the bed, unambiguous: bed contact +z 7308.3 mm2 vs -z 124.0 mm2,
+      overhang beyond 45 deg 209.2 vs 7358.6 mm2 (was seeded from the manifest print_orientation ''XY Flat Sole Bed (layer normal Z)'')'
   fem:
     _doc: 'Leg stage 3 foot monocoque (leg fem_evaluate stage3_foot_monocoque; not in fem_refit). Supports: the foot-roll servo case''s front
       / rear bolts; load: the sole pads at toe and heel. Link shifted: manifest frame = old r1 frame + 4 mm in x.'
@@ -227,6 +242,23 @@ parts:
   section: Ankle / foot
 - match: L_foot_monocoque_combined
   kind: printed
+  edges:     # rf_round_part (legs warnings pass 2026-12-17): the builder keeps the bed and its first 1.05 mm sharp (a round there leaves
+             # the ceilings beside it unsupported). Each case-sleeve ear (EAR_H 1.3 mm, two lines) keeps its edges: rounds on both its
+             # faces left a 0.34 mm top on the -y ear (small_features under one line)
+    first_layers_mm: 1.05
+    sharp_ok_boxes:
+    - lo_mm: [-43.4, 14.75, 3.35]
+      hi_mm: [-32.6, 16.15, 14.15]
+      why: thin_ear
+    - lo_mm: [-64.1, 14.75, 3.35]
+      hi_mm: [-53.3, 16.15, 14.15]
+      why: thin_ear
+    - lo_mm: [-39.65, -18.55, 3.35]
+      hi_mm: [-28.85, -17.15, 14.15]
+      why: thin_ear
+    - lo_mm: [-64.1, -18.55, 3.35]
+      hi_mm: [-53.3, -17.15, 14.15]
+      why: thin_ear
   notes: 'Two small bosses on the plate carry the boot halves'' retention screws (T-jh7fcm): toe tip (face y -63.25, axis z 9.7) and heel (face y 44.35, the plate''s rear edge, axis z 8), x mirrored, block 8.0 x 7.5 mm (sites from shells.py BOOT_*); foot_screws.py boot_bosses. Hardware set (T-g66znp): each boss takes a brass M2 x 3 heat-set insert flush with its face in a dia 3.2 x 3.3 hole, a dia 2.4 tip bore beyond it to 6.0 from the face (was a dia 1.7 x 6 PA2 pilot); 2.4 / 2.15 mm of boss round the hole. The four foot-roll case sleeves sit in dia 3.6 slip bores (were 3.9); the -y head pockets'' floors lie 0.6 mm deeper, on the tubes'' ends under the washers.'
   line: print:L_foot_monocoque_combined
   name: L_foot_monocoque_combined
@@ -238,12 +270,9 @@ parts:
     material: Bambu PAHT-CF
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'up from manifest print_orientation ''XY Flat Sole Bed (layer normal Z)''; chosen by bed contact, then least overhang (bed mm2, overhang>45deg
-      mm2) {''+z'': (7308.3, 209.3), ''-z'': (124.0, 7357.6)}; material from manifest text ''Bambu PAHT-CF / PA12-CF (1.22 g/cm3) or PETG-CF (1.25
-      g/cm3)'''
-    seeded_keys:
-    - up
-    - material
+    up_source: 'confirmed 2026-12-17 (legs warnings pass): the mirror of R_foot_monocoque_combined''s +z, the flat sole on the bed: bed contact
+      +z 7308.3 mm2 vs -z 124.0 mm2 (was seeded from the manifest print_orientation); material PAHT-CF as R''s confirmed (was seeded from
+      the manifest text)'
   fem:
     _doc: 'Mirror of the R setup (the body mirrors x -> -x; added 2026-12-09, the L part had none; same rule as the L shin): R_ names ->
       L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x negated and y +5.5 mm (the L_ankle_roll origin
@@ -548,6 +577,8 @@ config:
     - {lo: [17.0, 16.12, 1.5], hi: [19.1, 17.5, 13.5], what: 'spike on the medial edge behind the case, 0.85 mm, 15 deg wedge, z 2-13'}
     - {lo: [17.0, -54.0, 1.5], hi: [19.1, -52.62, 6.0], what: 'spike on the medial edge at the toe plate, 0.8 mm, 15 deg wedge'}
     - {lo: [18.7, -23.0, 13.0], hi: [19.1, -19.8, 14.0], what: 'T-head of the medial top rib in front of the case, 0.3 mm flanges'}
+    - {lo: [54.3, 37.3, 9.36], hi: [55.9, 37.72, 9.8], what: 'tip of a 43.6 deg wedge between the heel web''s slope and its y 37.35 face (geometry acute_wedge_edges): a 0.3 mm flat (legs warnings pass 2026-12-17)'}
+    - {lo: [45.4, 37.3, 9.36], hi: [46.6, 37.72, 9.8], what: 'its twin at x 46.2, 0.3 mm flat'}
     - {lo: [31.45, -20.1, 6.8], hi: [32.1, -18.45, 7.4], what: 'knife tip of the wedge between the inner -y case tube''s outer wall and the plate''s wall at x 31.6, 0.13 mm wide at z 6.95 (T-g66znp: there the 3.6 slip bore''s bottom, z 6.95, lies on a layer, and the left foot''s small_features read the tip as an island under one line)'}
     unit: mm
     doc: 'boxes (right foot, manifest frame) cut from the part: knife-edge fins and spikes of the source part (the TopOpt chain), each
@@ -558,3 +589,7 @@ config:
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
     doc: Material (robot/body/checks/data/materials.json entry) of steel hardware this builder writes (sleeves, screws, washers) when the part's entry names none.
+  ROUND_R:
+    value: [0.5, 0.75]
+    unit: mm (convex, concave)
+    doc: 'edge rounds of the edited foot plate (owner rule M-444xnf: only edges with a job stay sharp; legs warnings pass 2026-12-17): every sharp edge without a job, after all cuts, by build_upper_hip_connectors.rf_round_part (then at half and a quarter of the radius where OCC refuses)'

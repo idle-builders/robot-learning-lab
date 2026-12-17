@@ -288,11 +288,15 @@ def rf_edge_classifier(neighbours: list, up, sleeves: list | None = None, keep_b
                               outward normal points at its axis): a bore floor, a head seat
       mating_face             within 0.3 mm of a neighbour (a concave edge within 0.8 mm: its round would grow into the
                               neighbour's corner)
-      concave_within_2.7_mm_of_a_sleeve_press_tip_landing   (the dia 8 press tip lands there)
+      concave_within_2.7_mm_of_a_sleeve_press_tip_landing   (the dia 8 press tip lands there: the edge lies within 2.7 mm of
+                              a sleeve, at or beyond one of its end planes (outward, 0.3 mm tolerance) and within the sleeve's
+                              radius + 2.7 of its axis; a corner behind both end planes, beside the sleeve's length, is no landing
+                              and is rounded: the Stage 5 land's root on the plate, 1.75 mm off the pitch sleeves)
       <keep box reason>       inside one of keep_boxes ((lo, hi, reason)): e.g. a captive nut's pocket, whose flats and
                               seat the nut bears on
     Concave edges on a small cylinder that is not a bore (where a round or a 2D profile fillet runs out against a face)
-    are rounded like every other edge ('round_or_profile_fillet_runout' when that fails)."""
+    are rounded like every other edge ('round_or_profile_fillet_runout' when that fails). Neighbours and sleeves are build123d
+    shapes; neighbours may also be trimesh meshes (a body manifest's parts, as the ankle coupler and foot builders pass)."""
     import math as _m
     import json as _json
     from scipy.spatial import cKDTree
@@ -315,6 +319,8 @@ def rf_edge_classifier(neighbours: list, up, sleeves: list | None = None, keep_b
     up = np.asarray(up, float) / np.linalg.norm(up)
 
     def mesh(sh, tol=0.05):
+        if isinstance(sh, trimesh.Trimesh):
+            return sh
         v, f = sh.tessellate(tol, 0.3)
         return trimesh.Trimesh([(p.X, p.Y, p.Z) for p in v], f, process=True)
 
@@ -333,12 +339,20 @@ def rf_edge_classifier(neighbours: list, up, sleeves: list | None = None, keep_b
         o = np.array([ax.Location().X(), ax.Location().Y(), ax.Location().Z()])
         d = np.array([ax.Direction().X(), ax.Direction().Y(), ax.Direction().Z()])
         t = (np.array([[v.X, v.Y, v.Z] for v in s.vertices()]) - o) @ d
-        sl_ends += [(o + d * t.min(), d), (o + d * t.max(), d)]
+        sl_ends += [(o + d * t.min(), -d, cyl.Cylinder().Radius()), (o + d * t.max(), d, cyl.Cylinder().Radius())]   # outward
 
     def in_press_land(P):
-        for e, d in sl_ends:
+        for e, d, _ in sl_ends:
             a = (P - e) @ d
             if np.all(np.abs(a) < 0.3) and float(np.linalg.norm((P - e) - np.outer(a, d), axis=1).max()) < land_r:
+                return True
+        return False
+
+    def at_tip_landing(P):
+        """Within 2.7 mm of a sleeve's end, on its outward side: where the press tip comes in."""
+        for e, d, r in sl_ends:
+            a = (P - e) @ d
+            if np.all(a > -0.3) and float(np.linalg.norm((P - e) - np.outer(a, d), axis=1).max()) < r + 2.7:
                 return True
         return False
 
@@ -420,7 +434,7 @@ def rf_edge_classifier(neighbours: list, up, sleeves: list | None = None, keep_b
             if d_nb < (0.3 if convex else 0.8):
                 keep("mating_face" if d_nb < 0.3 else "concave_within_0.8_mm_of_a_mating_part", convex, e, P)
                 continue
-            if not convex and sl_tree is not None and float(sl_tree.query(P)[0].min()) < 2.7:
+            if not convex and sl_tree is not None and float(sl_tree.query(P)[0].min()) < 2.7 and at_tip_landing(P):
                 keep("concave_within_2.7_mm_of_a_sleeve_press_tip_landing", convex, e, P)
                 continue
             on_cyl = any(BRepAdaptor_Surface(f, True).GetType() == GeomAbs_Cylinder and BRepAdaptor_Surface(f, True).Cylinder().Radius() <= bore_r
@@ -431,13 +445,15 @@ def rf_edge_classifier(neighbours: list, up, sleeves: list | None = None, keep_b
     return classify
 
 
-def rf_round(sol: Solid, classify, chunk: int = 8, scales=(1.0, 0.5, 0.25), log: bool = True) -> Solid:
+def rf_round(sol: Solid, classify, chunk: int = 8, scales=(1.0, 0.5, 0.25), log: bool = True, cycles: int = 2) -> Solid:
     """Round every edge `classify` names (design kit; after the hip yaw bracket's round_edges, robot/body/motor-refit/
     hip_yaw_screws.py): all of them in one OCC fillet when that builds, else the largest set found greedily from the same
     starting solid, so the fillets meeting at a corner are built together and no round runs out against an edge rounded
     later. The greedy search goes by corners: the edges that share a vertex form one group (a corner is filleted whole or
     not at all), groups in chunks in a fixed order, a failing chunk group by group, a failing group edge by edge. The
-    edges left are retried at half and a quarter of the radius on the result. Every attempt runs in a forked child under a
+    edges left are retried at half and a quarter of the radius on the result, and the whole cycle again (up to `cycles`) while
+    the last one rounded something: an edge OCC refused next to a sharp neighbour often rounds once that neighbour is round
+    (legs warnings pass 2026-12-17). Every attempt runs in a forked child under a
     CPU-time limit (_rf_fillet_forked) and is kept only when valid, closed, no richer in micro-edges / sliver faces and
     carried by STEP."""
     import time
@@ -470,8 +486,12 @@ def rf_round(sol: Solid, classify, chunk: int = 8, scales=(1.0, 0.5, 0.25), log:
     def attempt(cur, items, scale):
         return _rf_fillet_forked(cur, [e for e, _, _ in items], [r * scale for _, _, r in items])
 
-    cur = sol.wrapped
-    for scale in scales:
+    cur, cycle_start = sol.wrapped, None
+    for i, scale in enumerate(scales * cycles):
+        if i % len(scales) == 0:
+            if cur is cycle_start:
+                break                                     # the last cycle accepted no fillet
+            cycle_start = cur
         E = classify(cur)
         if not E:
             break
@@ -520,6 +540,17 @@ def rf_sharp_report(sol: Solid, classify) -> dict:
     print(f"sharp edges: {dict(Counter(w for w, _, _, _ in rs))}; {RF_FILLET_STATS['calls']} fillet calls, the slowest that "
           f"finished {RF_FILLET_STATS['cpu_s_max_done']} CPU s (limit {RF_FILLET_CPU_S})", flush=True)
     return out
+
+
+def rf_round_part(shape, neighbours: list, up, sleeves: list, keep_boxes: tuple = (), bed_h: float | None = None,
+                  r_outer: float | None = None, r_inner: float | None = None, what: str = "part"):
+    """Round every free sharp edge of an edited part (an OCC shape; the ankle coupler and foot plate builders): the job rules
+    and the greedy fillet of the roll-flip connectors (rf_edge_classifier, rf_round), after every bore is cut, so the rims
+    outside the press lands are rounded too. Coplanar faces split by the edits are merged first (rf_unify). Returns (OCC
+    shape, rf_sharp_report)."""
+    classify = rf_edge_classifier(neighbours, up, sleeves=sleeves, keep_boxes=keep_boxes, bed_h=bed_h, r_outer=r_outer, r_inner=r_inner)
+    res = rf_valid(rf_round(rf_valid(rf_unify(largest_solid(Compound(shape))), f"{what} before rounds"), classify), what)
+    return res.wrapped, rf_sharp_report(res, classify)
 
 
 def export_part_and_mesh(shape: Shape, step_path: Path, stl_path: Path):

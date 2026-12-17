@@ -29,6 +29,10 @@ generators:
 parts:
 - match: R_ankle_coupler_combined
   kind: printed
+  edges:     # rf_round_part (legs warnings pass 2026-12-17): the builder keeps the bed and its first 1.05 mm sharp (a round there leaves
+             # the ceilings beside it unsupported) and the press lands out to the anvil face radius + its convex round (0.5)
+    first_layers_mm: 1.05
+    press_land_margin_mm: 0.5
   line: print:R_ankle_coupler_combined
   name: R_ankle_coupler_combined
   make_buy: make
@@ -221,6 +225,10 @@ parts:
   section: Ankle / foot
 - match: L_ankle_coupler_combined
   kind: printed
+  edges:     # rf_round_part (legs warnings pass 2026-12-17): the builder keeps the bed and its first 1.05 mm sharp (a round there leaves
+             # the ceilings beside it unsupported) and the press lands out to the anvil face radius + its convex round (0.5)
+    first_layers_mm: 1.05
+    press_land_margin_mm: 0.5
   line: print:L_ankle_coupler_combined
   name: L_ankle_coupler_combined
   make_buy: make
@@ -232,9 +240,7 @@ parts:
     material: Bambu PAHT-CF
     material_alternatives:
     - Bambu PETG-CF
-    seeded: 'material from manifest text ''Bambu PAHT-CF / PA12-CF (1.22 g/cm3) or PETG-CF (1.25 g/cm3)'''
-    seeded_keys:
-    - material
+    material_source: 'confirmed 2026-12-17 (legs warnings pass): PAHT-CF as R_ankle_coupler_combined''s (was seeded from the manifest text)'
   fem:
     _doc: 'Mirror of the R setup (the body mirrors x -> -x; added 2026-12-09, the L part had none; same rule as the L shin): R_ names ->
       L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x negated and y +5.5 mm (the L_ankle_roll origin
@@ -529,3 +535,7 @@ config:
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
     doc: Material (robot/body/checks/data/materials.json entry) of steel hardware this builder writes (sleeves, screws, washers) when the part's entry names none.
+  ROUND_R:
+    value: [0.5, 0.75]
+    unit: mm (convex, concave)
+    doc: 'edge rounds of the edited coupler (owner rule M-444xnf: only edges with a job stay sharp; legs warnings pass 2026-12-17): every sharp edge without a job, after all cuts, by build_upper_hip_connectors.rf_round_part (then at half and a quarter of the radius where OCC refuses)'
