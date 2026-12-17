@@ -2,7 +2,6 @@
 from common import FORWARD,ROOT
 source=(ROOT/FORWARD/'launch.py').read_text()
 changes=[
-    ("def submit(evidence, work, release):\n    plan=", "def submit(evidence, work, release):\n    from runpod_flash.runtime.serialization import serialize_kwargs\n    plan=",1),
     ("function_name='run_forward_stop'","function_name='run_coordinated_arm_feedback'",1),
     ('robot-learning-lab/v1/forward-stop-learning/','robot-learning-lab/v1/coordinated-arm-feedback/',1),
     ('cove50.forward-stop.closed-native-index.v1','cove50.coordinated-arm-feedback.closed-native-index.v1',1),

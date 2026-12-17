@@ -13,7 +13,7 @@ fresh paired replay seeds and bounded training allocation. `bundle.py` builds
 the exact closure; `launch_fit.py submit` sends one request, `status` makes one
 explicit provider read, and `fetch` restores worker-pushed stage packs by hash.
 Status/progress inspections share a five-minute minimum interval. See
-`docs/operations/runpod-infrastructure.md` for provisioning and teardown.
+`docs/operations/colab-infrastructure.md` for provisioning and teardown.
 
 Retain full native episode traces and selected checkpoints. `assess_fit.py`
 aggregates native-unit distributions and can render complete replay states.

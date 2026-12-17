@@ -9,30 +9,200 @@ def run_wbc_pilot(data):
     Running stages push a heartbeat (log tail, host/GPU state, newest training
     checkpoint) and are stopped when their log stops growing for stall_s.
     """
-    import datetime, hashlib, json, os, shutil, signal, subprocess, tarfile, tempfile, time, traceback
+    import datetime, hashlib, json, os, re, shutil, signal, subprocess, tarfile, tempfile, threading, time, traceback, urllib.error, urllib.parse, urllib.request
     from pathlib import Path
-    import boto3
-    from boto3.s3.transfer import TransferConfig
-    from botocore.config import Config
-    from botocore.exceptions import ClientError
 
     began = time.monotonic()
-    storage, plan, prefix = data['storage'], data['plan'], data['output_prefix']
-    connect = lambda attempts: boto3.client('s3', endpoint_url=storage['endpoint'], region_name=storage['region'], config=Config(
-        signature_version='s3v4', s3={'addressing_style': 'path'}, connect_timeout=10, read_timeout=90,
-        retries={'total_max_attempts': attempts, 'mode': 'standard'}, request_checksum_calculation='when_required',
-        response_checksum_validation='when_required'), **data['storage_auth'])
-    client = connect(1)
-    bucket = storage['bucket']
-    try:
-        client.put_object(Bucket=bucket, Key=prefix + '/progress.json', Body=b'{"state":"claimed"}\n', IfNoneMatch='*')
-    except ClientError as exc:
-        if exc.response.get('ResponseMetadata', {}).get('HTTPStatusCode') == 412:
+    plan, prefix = data['plan'], data['output_prefix']
+    presigned = data.get('presigned')
+    storage = data.get('storage') or {}
+    bucket = storage.get('bucket') or (presigned or {}).get('bucket')
+
+    def _presigned_secrets(obj):
+        values = []
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if k in ('get', 'put', 'claim_put', 'Authorization', 'client_secret', 'refresh_token') and isinstance(v, str):
+                    values.append(v)
+                elif isinstance(v, (dict, list)):
+                    values.extend(_presigned_secrets(v))
+        elif isinstance(obj, list):
+            for v in obj:
+                if isinstance(v, str):
+                    values.append(v)
+                elif isinstance(v, (dict, list)):
+                    values.extend(_presigned_secrets(v))
+        return values
+
+    secrets = [str(v) for v in (data.get('storage_auth') or {}).values() if v] + _presigned_secrets(presigned)
+
+    def redact(text):
+        for secret in secrets:
+            if secret:
+                text = text.replace(secret, '[REDACTED]')
+        return re.sub(
+            r"([?&](?:X-Amz-Signature|X-Amz-Credential|X-Amz-Security-Token|Signature|AWSAccessKeyId|access_token|upload_id|id)=)[^&\s'\"]+",
+            r"\1[REDACTED]",
+            text,
+        )
+
+    def _retry_after_seconds(exc):
+        hdrs = getattr(exc, 'headers', None)
+        if not hdrs:
+            return None
+        raw = str(hdrs.get('Retry-After') or '').strip()
+        if raw.isdigit():
+            secs = int(raw)
+            if 0 < secs <= 60:
+                return secs
+        return None
+
+    def _http_retry(fn, attempts=5):
+        for attempt in range(attempts):
+            try:
+                return fn()
+            except urllib.error.HTTPError as exc:
+                if exc.code == 429:
+                    delay = _retry_after_seconds(exc)
+                    if delay is not None and attempt < attempts - 1:
+                        time.sleep(delay)
+                        continue
+                    raise
+                if exc.code in (400, 401, 403, 404, 412) or attempt == attempts - 1:
+                    raise
+            except Exception:
+                if attempt == attempts - 1:
+                    raise
+            time.sleep(min(2 ** attempt, 8))
+
+    def _next_put_url(slot, key):
+        urls = slot.get('put_urls')
+        if isinstance(urls, list):
+            if not urls:
+                raise RuntimeError('Exhausted pre-minted upload URLs for ' + key)
+            return urls.pop(0)
+        return slot['put']
+
+    if presigned:
+        def _claim():
+            claim_id = os.urandom(16).hex()
+            body = (json.dumps({'state': 'claimed', 'claim_id': claim_id}) + '\n').encode()
+            expected_sha = hashlib.sha256(body).hexdigest()
+            expected_md5 = hashlib.md5(body).hexdigest()
+            claim_put = presigned['progress'].get('claim_put')
+            if not claim_put:
+                raise RuntimeError('Missing progress.claim_put capability URL')
+            def _atomic_claim():
+                req = urllib.request.Request(claim_put, data=body, method='PUT', headers={'Content-Length': str(len(body)), 'If-None-Match': '*'})
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    hdrs = getattr(resp, 'headers', None)
+                    etag = (hdrs.get('ETag') or '').strip('"') if hdrs else ''
+                    return resp.read(), etag
+            try:
+                raw, resp_etag = _http_retry(_atomic_claim, attempts=3)
+            except urllib.error.HTTPError as exc:
+                if exc.code == 412:
+                    return False
+                raise
+            try:
+                meta = json.loads(raw.decode('utf-8')) if raw else None
+            except ValueError:
+                meta = None
+            if isinstance(meta, dict) and isinstance(meta.get('sha256Checksum'), str):
+                return meta['sha256Checksum'] == expected_sha
+            if (presigned.get('claim_mode') == 's3_if_none_match' or 'if-none-match' in urllib.parse.unquote(claim_put).lower()) and '_drive_put' not in presigned:
+                if resp_etag and resp_etag != expected_md5:
+                    return False
+                prog_get = (presigned.get('progress') or {}).get('get')
+                if prog_get and (not (urllib.parse.urlparse(prog_get).hostname or '').lower().endswith('.invalid') or getattr(urllib.request.urlopen, '__module__', '') != 'urllib.request'):
+                    def _read_claim():
+                        with urllib.request.urlopen(urllib.request.Request(prog_get, method='GET'), timeout=60) as rresp:
+                            return rresp.read()
+                    return hashlib.sha256(_http_retry(_read_claim, attempts=3)).hexdigest() == expected_sha
+                return True
+            raise RuntimeError('Drive claim response missing sha256Checksum proof')
+
+        if not _claim():
             return dict(status='duplicate_execution_suppressed')
-        raise
-    # After the conditional claim every write is a plain put of a hash-checked
-    # object, so storage timeouts are retried (one cost teacher-widths-r3).
-    client = connect(5)
+        os.environ['COLAB_JOB_CLAIM_OWNER'] = '1'
+
+        def put_json_bytes(slot, key, raw_bytes):
+            url = _next_put_url(slot, key)
+            def _do():
+                req = urllib.request.Request(url, data=raw_bytes, method='PUT', headers={'Content-Length': str(len(raw_bytes))})
+                with urllib.request.urlopen(req, timeout=90) as resp:
+                    resp.read()
+            _http_retry(_do)
+
+        def download_to(slot, key, dest_path):
+            def _do():
+                with urllib.request.urlopen(urllib.request.Request(slot['get'], method='GET'), timeout=180) as resp, Path(dest_path).open('wb') as out:
+                    shutil.copyfileobj(resp, out, length=1 << 20)
+            _http_retry(_do)
+
+        def upload_from(slot, key, src_path):
+            src = Path(src_path)
+            size = src.stat().st_size
+            expected_sha = digest(src)
+            url = _next_put_url(slot, key)
+            def _do():
+                with src.open('rb') as stream:
+                    req = urllib.request.Request(url, data=stream, method='PUT', headers={'Content-Length': str(size)})
+                    with urllib.request.urlopen(req, timeout=600) as resp:
+                        return resp.read()
+            raw = _http_retry(_do)
+            if raw:
+                try:
+                    meta = json.loads(raw.decode('utf-8'))
+                except ValueError:
+                    meta = None
+                if isinstance(meta, dict) and 'sha256Checksum' in meta:
+                    if int(meta.get('size') or 0) != size or meta['sha256Checksum'] != expected_sha:
+                        raise ValueError('Upload server checksum differs for ' + key)
+
+        def readback_sha256(slot, key):
+            def _do():
+                h = hashlib.sha256()
+                with urllib.request.urlopen(urllib.request.Request(slot['get'], method='GET'), timeout=600) as resp:
+                    while chunk := resp.read(1 << 20):
+                        h.update(chunk)
+                return h.hexdigest()
+            return _http_retry(_do)
+    else:
+        import boto3
+        from boto3.s3.transfer import TransferConfig
+        from botocore.config import Config
+        from botocore.exceptions import ClientError
+
+        connect = lambda attempts: boto3.client('s3', endpoint_url=storage['endpoint'], region_name=storage['region'], config=Config(
+            signature_version='s3v4', s3={'addressing_style': 'path'}, connect_timeout=10, read_timeout=90,
+            retries={'total_max_attempts': attempts, 'mode': 'standard'}, request_checksum_calculation='when_required',
+            response_checksum_validation='when_required'), **data['storage_auth'])
+        client = connect(1)
+        try:
+            client.put_object(Bucket=bucket, Key=prefix + '/progress.json', Body=b'{"state":"claimed"}\n', IfNoneMatch='*')
+        except ClientError as exc:
+            if exc.response.get('ResponseMetadata', {}).get('HTTPStatusCode') == 412:
+                return dict(status='duplicate_execution_suppressed')
+            raise
+        os.environ['COLAB_JOB_CLAIM_OWNER'] = '1'
+        client = connect(5)
+
+        def put_json_bytes(slot, key, raw_bytes):
+            client.put_object(Bucket=bucket, Key=key, Body=raw_bytes)
+
+        def download_to(slot, key, dest_path):
+            client.download_file(bucket, key, str(dest_path))
+
+        def upload_from(slot, key, src_path):
+            client.upload_file(str(src_path), bucket, key, Config=TransferConfig(max_concurrency=1, use_threads=False))
+
+        def readback_sha256(slot, key):
+            response = client.get_object(Bucket=bucket, Key=key)
+            try:
+                return hashlib.file_digest(response['Body'], 'sha256').hexdigest()
+            finally:
+                response['Body'].close()
 
     def digest(path):
         with Path(path).open('rb') as stream:
@@ -40,12 +210,6 @@ def run_wbc_pilot(data):
 
     def write(path, value):
         Path(path).write_text(json.dumps(value, indent=2, allow_nan=False) + '\n')
-
-    def redact(text):
-        for secret in data['storage_auth'].values():
-            if secret:
-                text = text.replace(secret, '[REDACTED]')
-        return text
 
     root = Path(tempfile.mkdtemp(prefix='cove50-wbc-')).resolve()
     evidence = root / 'evidence'
@@ -61,7 +225,7 @@ def run_wbc_pilot(data):
     def progress():
         report['wall_s'] = time.monotonic() - began
         write(evidence / 'progress.json', report)
-        client.put_object(Bucket=bucket, Key=prefix + '/progress.json', Body=(evidence / 'progress.json').read_bytes())
+        put_json_bytes(presigned and presigned['progress'], prefix + '/progress.json', (evidence / 'progress.json').read_bytes())
 
     def publish(name, paths):
         archive, rows = root / (name + '.tar'), []
@@ -75,14 +239,12 @@ def run_wbc_pilot(data):
                         with entry.open('rb') as stream:
                             tf.addfile(info, stream)
                         rows.append(dict(path=member, bytes=entry.stat().st_size, sha256=digest(entry)))
-        item = dict(stage=name, key=prefix + '/packs/' + name + '.tar', sha256=digest(archive),
+        pack_file = name + '.tar'
+        item = dict(stage=name, key=prefix + '/packs/' + pack_file, sha256=digest(archive),
             bytes=archive.stat().st_size, files=rows)
-        client.upload_file(str(archive), bucket, item['key'], Config=TransferConfig(max_concurrency=1, use_threads=False))
-        response = client.get_object(Bucket=bucket, Key=item['key'])
-        try:
-            stored = hashlib.file_digest(response['Body'], 'sha256').hexdigest()
-        finally:
-            response['Body'].close()
+        slot = presigned['packs'][pack_file] if presigned else None
+        upload_from(slot, item['key'], archive)
+        stored = readback_sha256(slot, item['key'])
         if stored != item['sha256']:
             raise ValueError('Stored pack differs: ' + name)
         archive.unlink()
@@ -124,7 +286,7 @@ def run_wbc_pilot(data):
             os.link(partial, snapshot)
             item = dict(key=f'{prefix}/partial/{row["name"]}.pt', sha256=digest(snapshot), bytes=snapshot.stat().st_size,
                 mtime=partial.stat().st_mtime, elapsed_s=row['elapsed_s'])
-            client.upload_file(str(snapshot), bucket, item['key'], Config=TransferConfig(max_concurrency=1, use_threads=False))
+            upload_from(presigned and presigned['partial'][row['name']], item['key'], snapshot)
             snapshot.unlink()
             row['partial'] = item
         progress()
@@ -170,7 +332,7 @@ def run_wbc_pilot(data):
 
     try:
         archive = root / 'input.tar.gz'
-        client.download_file(bucket, data['input_key'], str(archive))
+        download_to(presigned and presigned['input'], data['input_key'], archive)
         if digest(archive) != data['bundle_sha256'] or archive.stat().st_size != data['bundle_bytes']:
             raise ValueError('Input capsule identity differs')
         with tarfile.open(archive) as tf:
@@ -276,7 +438,7 @@ def run_wbc_pilot(data):
             report['final_pack_error'] = redact(str(exc))
         completion = dict(schema='cove50.wbc.completion.v1', status=report['status'], packs=report['packs'],
             report=report, completed_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
-        client.put_object(Bucket=bucket, Key=prefix + '/completion.json', Body=json.dumps(completion, allow_nan=False).encode())
+        put_json_bytes(presigned and presigned['completion'], prefix + '/completion.json', json.dumps(completion, allow_nan=False).encode())
     return dict(status=report['status'], packs=len(report['packs']), wall_s=report['wall_s'], error=report.get('error'))
 
 

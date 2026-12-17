@@ -11,11 +11,21 @@ from pathlib import Path, PurePosixPath
 import re
 import uuid
 
-# A Python module lets Flash include the generated destination in its native bundle.
-if __package__:
-    from .storage_config import CONFIG
-else:
-    from storage_config import CONFIG
+try:
+    if __package__:
+        from .storage_config import CONFIG
+    else:
+        from storage_config import CONFIG
+except ImportError:
+    from infra.storage.archive_config import settings as _archive_settings
+
+    _s = _archive_settings()
+    CONFIG = {
+        "bucket": _s["bucket"],
+        "region": _s["region"],
+        "endpoint": _s["endpoint"],
+        "prefix": "robot-learning-lab/v1",
+    }
 INPUT_FILES = 600
 INPUT_BYTES = 150_000_000
 OUTPUT_FILES = 5000
@@ -51,14 +61,15 @@ def public_config(config):
 
 
 def redact(value, credentials=None):
-    """Remove known credential values and credential fields before retaining errors."""
+    """Remove known credential values, presigned signatures and credential fields before retaining errors."""
     sensitive = {str(v) for v in (credentials or {}).values() if isinstance(v, str) and v}
     if isinstance(value, str):
         for secret in sensitive:
             value = value.replace(secret, "[REDACTED]")
+        value = re.sub(r"([?&](?:X-Amz-Signature|X-Amz-Credential|X-Amz-Security-Token|Signature|AWSAccessKeyId|access_token|colab-runtime-proxy-token|token|upload_id|id)=)[^&\s'\"]+", r"\1[REDACTED]", value)
         return value
     if isinstance(value, dict):
-        return {k: ("[REDACTED]" if k in {"storage_auth", "aws_access_key_id", "aws_secret_access_key", "aws_session_token"}
+        return {k: ("[REDACTED]" if k in {"storage_auth", "presigned", "aws_access_key_id", "aws_secret_access_key", "aws_session_token"}
                     else redact(v, credentials)) for k, v in value.items()}
     if isinstance(value, list):
         return [redact(v, credentials) for v in value]
@@ -78,9 +89,16 @@ def client_from_auth(config, auth):
                                       request_checksum_calculation="when_required", response_checksum_validation="when_required"), **auth)
 
 
-def profile_auth(profile="runpod-robot-lab-new"):
-    import boto3
-    credentials = boto3.Session(profile_name=profile).get_credentials()
+def profile_auth(profile=None):
+    if profile is not None:
+        import boto3
+        credentials = boto3.Session(profile_name=profile).get_credentials()
+    else:
+        from infra.storage.archive_config import client as archive_client
+        client = archive_client()
+        if getattr(client, "is_drive_client", False):
+            raise RuntimeError("Google Drive archive uses presign_job_urls(), not S3 profile_auth() credentials")
+        credentials = client._request_signer._credentials
     if credentials is None:
         raise ValueError("S3 profile credentials are unavailable")
     frozen = credentials.get_frozen_credentials()

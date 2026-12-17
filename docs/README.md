@@ -6,11 +6,11 @@
 - [Working rules](operations/working-rules.md): procedures every agent follows, including the CAD design check.
 - [Git and bookkeeping](operations/git-and-bookkeeping.md): versions in Git, process records in `.bookkeeping/`, research by topic, history tags.
 - [Public repository and private evidence](operations/public-upstream.md): what may be tracked, the guards, the archive configuration.
-- [Storage lifecycle](operations/storage-lifecycle.md): scratch, evidence, offload, catalog backup, fresh clone.
+- [Storage lifecycle](operations/storage-lifecycle.md): scratch, evidence, offload to Google Drive (`drive_store.py`), catalog backup, fresh clone.
 - [Results hub](operations/results-hub.md): the learning dashboard, publishing results, Archive, the remote read-only view.
 - [Design dashboard](operations/design-dashboard.md): registering design studies, CAD and motion, evidence, BOM and costs.
 - [Design studio process](operations/design-studio-process.md): rounds, roles and round cards for a joint design studio.
-- [Runpod infrastructure](operations/runpod-infrastructure.md): the Terraform-owned account, bounded GPU jobs, teardown.
+- [Colab infrastructure](operations/colab-infrastructure.md): Google Colab GPU runtimes (included AI Ultra usage), bounded GPU jobs, Google Drive & S3 transport, teardown.
 
 ## Research, by topic
 

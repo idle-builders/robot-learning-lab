@@ -1,18 +1,19 @@
-"""GPU spend reflection: before a GPU job starts, write down why it is worth the owner's money, and look at it.
+"""GPU run reflection: before a GPU job starts, write down the question and decision it serves.
 
-Not a gate. The owner (2026-11-09): the spend guard "should not be a strict guard but rather just an incentive to
-reflect if this training is useful and valuable". reflect() never refuses a job. It prints a reflection before spending (the question, the approved target it serves, the decision it could
-change, its expected cost, the cheaper check that came first, and why the owner would care), with notes on anything that deserves a
-second thought, and appends it to data/spend-ledger.jsonl. Acting on a note is the agent's judgment in line with
-AGENTS.md: spending beyond the owner's limits, or toward a new target, still means asking the owner first.
+Google Colab GPUs are included usage under the owner's Google AI Ultra subscription (2,000 CUs/month),
+not out-of-pocket per-hour pod billing. This module is a lightweight reflection on usefulness rather
+than a cost gate or blocker. reflect() never refuses a job; it prints a short note (the question, the
+approved target it serves, the decision it could inform, bounded runtime hours, prior check, and value)
+and appends it to data/spend-ledger.jsonl. Asking the owner first still applies when exceeding a single
+job's bounded runtime limit or targeting an unapproved goal.
 
 Inputs it reflects against:
-  infra/config/spend-limits.json  per-job GPU-hour limit, and a weekly limit when the owner sets one (null means none)
+  infra/config/spend-limits.json  single-job bounded runtime limit (2.5 h), and optional weekly cap (null = none)
   infra/config/targets.json       approved targets, their motions, training variants and held-out validation motions
 
-Each reflection reserves the job's provider execution timeout, the most it can bill, so the ledger's weekly sum is an
-upper bound. The provider helper calls consume() before every 'run' request; a run with no reflection in this
-process is recorded as such and goes ahead.
+Each reflection reserves the job's bounded execution timeout so the ledger records maximum reserved runtime.
+The provider helper calls consume() before every 'run' request; a run with no reflection in this process
+is recorded as such and goes ahead.
 """
 import datetime
 import json

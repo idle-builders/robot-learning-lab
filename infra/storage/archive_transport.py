@@ -8,6 +8,8 @@ from concurrent.futures import ThreadPoolExecutor,wait,FIRST_COMPLETED
 import hashlib,json,time
 
 def compatible(s3):
+    if getattr(s3, 'is_drive_client', False):
+        return s3
     if getattr(s3,'_robotlab_byte_transport',False):return s3
     # Reuse the already-authorized service identity; never serialize credentials.
     import boto3

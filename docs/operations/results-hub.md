@@ -67,7 +67,7 @@ Example input:
 
 There is no pass/fail field. The viewer shows the grades as bars under the evidence cards.
 
-The publisher hashes each local clip before inserting its row. `upload` writes videos under content-hash keys in the existing private `<archive-bucket>` bucket, downloads each object, checks its full SHA-256, and only then marks its row verified. It resumes safely. On this Mac, the app reads the existing Infomaniak `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` entries from Keychain when needed; environment variables also work. The server issues one-hour private playback URLs. Neither credentials nor signed URLs are stored in the table. The browser requests a URL only when a person presses **Watch**.
+The publisher hashes each local clip before inserting its row. `upload` writes videos under content-hash keys in the configured private `<archive-bucket>` archive (Google Drive or S3), downloads each object, checks its full SHA-256, and only then marks its row verified. It resumes safely. With `provider: "gdrive"`, the local hub streams clips (with byte-range seeking) from Google Drive using the `google-colab-cli` Keychain OAuth credentials via `/video`; with S3 backends, the server issues one-hour signed URLs. Neither credentials nor signed URLs are stored in the table. The browser requests `/api/video` only when a person presses **Watch**.
 
 Clip IDs are immutable: a changed source video needs a new ID. Text and case sections can be revised on the same result row, while the original clip hash and bucket object stay tied to its episode.
 

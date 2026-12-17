@@ -11,7 +11,7 @@ Historical 35 cm policies and G1 / Berkeley / Microduck / Microban results are r
 
 ## Turn a question into a discriminating experiment
 
-State the capability being improved, the current failure evidence and one hypothesis. Choose the cheapest comparison that can change a decision, for example the unchanged policy on the old and new body, or synchronous against delayed actions with the same policy. Avoid a new framework when existing upstream trainers and repository probes cover the question. When a learned policy survives but avoids what its task asks for, the first hypothesis is the reward (see `ape-control`).
+State the capability being improved, the current failure evidence and one hypothesis. Choose the clearest comparison that can change a decision, for example the unchanged policy on the old and new body, or synchronous against delayed actions with the same policy. Because Google Colab GPU hours are included usage under the Google AI Ultra allowance (2,000 CUs/month), running short GPU smoke tests, closed-loop replays, pilots, or multi-seed checks is low-friction and encouraged whenever it answers a question faster than offline analysis. Still avoid building a new framework when existing upstream trainers and repository probes cover the question, keep comparisons one-variable-at-a-time, and inspect the reward first when a learned policy survives but avoids what its task asks for (see `ape-control`).
 
 Before running, write into the Idle task's plan:
 
@@ -19,9 +19,9 @@ Before running, write into the Idle task's plan:
 - what the actor observes and emits: frames, units, timing, normalization, history, privileged training inputs against deployable inputs;
 - training cases against held-out motions and starts; the physical outcome measured, failure measures and a negative control where it discriminates;
 - a bounded run and the evidence that would lead you to continue, change direction or keep the baseline (a judgement, not an automatic cutoff); the reference values and where each comes from; the regression size you would consider meaningful, declared before the comparison;
-- teacher provenance, reward terms with physical meaning and shortcut checks, randomization intervals with their source, and the expected GPU hours.
+- teacher provenance, reward terms with physical meaning and shortcut checks, randomization intervals with their source, and the bounded runtime hours.
 
-Organize each skill into short smoke, pilot and fresh replay cycles; smoke tests are short GPU jobs. After two uninformative cycles, get a fresh adversarial diagnosis and check primary papers or upstream code before spending on another variant, and record the changed hypothesis in Idle. On a single GPU, sequence training jobs.
+Organize each skill into short smoke, pilot and fresh replay cycles; smoke tests are short GPU jobs on Colab. After two uninformative cycles on the same setup, get a fresh adversarial diagnosis and check primary papers or upstream code instead of repeating the same variant, and record the changed hypothesis in Idle. Keep individual jobs bounded so no runtime stays assigned when done.
 
 For simulation-world decisions, compare the world with a working upstream humanoid recipe and trace motor and contact credibility, perturbation recovery and useful sustained experience per GPU hour. Photorealism, raw transitions per second or thousands of parallel worlds are not improved control by themselves.
 

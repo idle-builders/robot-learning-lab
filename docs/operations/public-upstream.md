@@ -18,7 +18,7 @@ Gitleaks over the whole private history (850 commits, 1.47 GB of diffs, 2026-11-
 | Material | Destination |
 | --- | --- |
 | Authored code, training definitions, robot configuration and CAD sources, electronics, dashboard UI, agent skills, operations and research docs | Git (public) |
-| `data/` (results and blob catalogs, the catalog pointer, spend ledger, run and build records), Runpod/Infomaniak transfer journals and manifests, personal study notes (`docs/learning materials/`), the Runpod account id (`infra/compute/runpod/account.json`) | Git-ignored local files; `data/` is backed up to the private bucket by `infra/storage/catalog_backup.py` |
+| `data/` (results and blob catalogs, the catalog pointer, spend ledger, run and build records), historical Runpod/Infomaniak transfer journals and manifests, personal study notes (`docs/learning materials/`) | Git-ignored local files; `data/` is backed up to the private bucket by `infra/storage/catalog_backup.py` |
 | Archive bucket, endpoint and Keychain prefix | Git-ignored `data/private-archive.json` (or `ROBOTLAB_ARCHIVE_*` environment); docs write `<archive-bucket>` / `<archive-endpoint>` |
 | Remote dashboard host and its login | Git-ignored `.credentials/remote-dashboard.md` |
 | Selected episodes, checkpoints, CAD exports, native reports and traces | The private evidence archive, by path and hash |
@@ -37,6 +37,6 @@ Before adding a new kind of file, ask whether it would be fine on the public int
 
 ## Archive configuration
 
-`infra/storage/archive_config.py` is shared by the results hub and cold blob storage. The public clone has no bucket configured. The lab's destination and Keychain service prefix live in ignored, owner-readable `data/private-archive.json` (configuration names, not credential values). `ROBOTLAB_ARCHIVE_BUCKET`, `ROBOTLAB_ARCHIVE_ENDPOINT` and `ROBOTLAB_ARCHIVE_REGION` override them. Both AWS access and secret environment values must be supplied together; temporary sessions also support `AWS_SESSION_TOKEN`. The local dashboard can mint signed URLs and restore private bytes when configured, so keep it bound to `127.0.0.1`.
+`infra/storage/archive_config.py` is shared by the results hub and cold blob storage. The public clone has no archive configured. The lab's destination (`provider`, `bucket`, `endpoint`, optional `quota_project` and Keychain service prefix) lives in ignored, owner-readable `data/private-archive.json` (configuration names, not credential values). `ROBOTLAB_ARCHIVE_PROVIDER`, `ROBOTLAB_ARCHIVE_BUCKET`, `ROBOTLAB_ARCHIVE_ENDPOINT`, `ROBOTLAB_ARCHIVE_REGION`, and `ROBOTLAB_ARCHIVE_QUOTA_PROJECT` override them. For Google Drive (`provider="gdrive"`), `infra/storage/drive_store.py` uses `google-colab-cli` Keychain OAuth2 tokens (`drive.file` scope). For S3 backends, both AWS access and secret environment values must be supplied together; temporary sessions also support `AWS_SESSION_TOKEN`. The local dashboard can stream or mint signed URLs and restore private bytes when configured, so keep it bound to `127.0.0.1`.
 
-The legacy `infra/compute/serverless/s3_artifacts.py` transport uses a Runpod volume and short-lived job transport. Its `storage_auth` must not enter manifests, reports or retained job logs.
+`infra/compute/serverless/s3_artifacts.py` supports presigned/scoped job transport (`presigned` URLs in Colab jobs, never `storage_auth` credentials) as well as legacy local-credential transport. Neither presigned URLs nor `storage_auth` may enter manifests, reports or retained job logs.
