@@ -454,14 +454,17 @@ the pelvis, shoulder pitch inside the chest).
 ### Screened: the elbow RS05 turned along the upper arm with a bevel pair (2026-12-11, T-x4drek)
 
 Owner idea: turn the elbow drum 90 deg (axis down the upper arm) and bring the motion back onto the elbow axis with a
-gear stage. One motor needs a 1:1 bevel pair, not a differential. Paper screen on the RS05 body's manifest
-(`robot/body/rs05/kit/elbow_bevel_screen.py`), before any CAD:
+gear stage. A 1:1 bevel pair turns the axis. Paper screen on the RS05 body's manifest before any CAD
+(`robot/body/rs05/kit/elbow_bevel_screen.py` at commit `2e32c087e`):
 
 - Gear: the smallest stock steel pair rated over the RS05's 5.5 N m peak is Maedler 38551100 (spiral 1:1, m1, 20/20,
   outside dia 31.4, hub dia 25, bore 8 H7 plain, mounting distance 26 mm, 6.3 N m admissible to DIN 3991 at 10,000 h,
-  112 g per pair, 55 EUR). Lighter or smaller pairs are rated 2.2-2.5 N m; KHK MMSB1.5-20 (7.3 N m, backlash 0.05-0.15 mm,
-  about 0.2-0.6 deg) is the same size. The pinion hub covers the RS05's M4 circle, so an adapter with a stub shaft sits
-  between them.
+  112 g per pair, 55 EUR in the original screen). Lighter or smaller shortlisted pairs are rated 2.2-2.5 N m. KHK MMSB1.5-20
+  has a similar outside diameter (31.9 mm) and 0.05-0.15 mm catalog backlash. At its 15 mm pitch radius that is about
+  0.0033-0.010 rad, or 7-20% of the 0.05 rad arm-tracking reference. The Mädler pair's backlash is unmeasured.
+  [Mädler shop listing](https://maedler.ch/product/1643/1619/273/2511/kegelradsaetze-aus-stahl-spiralverzahnt-uebersetzung-11),
+  [Mädler rating assumptions](https://smarthost.maedler.de/datenblaetter/kegelraeder_EN.pdf#page=3),
+  [KHK catalog](https://catalog.khkgears.us/item/miter-gears/spiral-miter-gears-mmsa-mmsb/mmsb1-5-20l).
 - Stack: gear 26 + adapter 4 + RS05 44 + plate 4 = 78 mm from the elbow axis to the shoulder-yaw horn, against 66.6 mm
   of room. The elbow drops 11-14 mm (upper arm 144 -> about 157 mm) or the gear needs custom machining.
 - Arm mass +152 g (gears 112, adapter and shaft with bearings about 40), 0.321 -> 0.473 kg of the parts with a declared
@@ -481,7 +484,8 @@ was rejected the same day ("Why is this rectangular", "Why so far outside", "a r
 in the middle"):
 
 - Gear stage: Maedler 38551100 with both soft hubs turned off; the gears take x 118.8-152.1 along the elbow axis. Stack
-  70.6 mm against 66.6: the elbow 4 mm lower.
+  70.6 mm against 66.6, putting the elbow 4 mm lower. The stock pair's 6.3 N m catalog rating is 0.8 N m above the RS05's
+  5.5 N m peak under the catalog assumptions. Torque capacity after hub removal and drilling is unverified.
 - L4 housing: a knuckle round the elbow axis (r 19.7, 2.5 mm wall, x 113-157.6) under a round hood on the RS05 front ring
   (r 24: the ring screws' sleeves reach r 23). The 688 sits in its medial end, the 6704 in its lateral end; between them
   the bottom front is open (the slot, cut from the rotor's sweep).
@@ -492,15 +496,17 @@ in the middle"):
   side only the housing and the spigot's end show.
 - J1 holds the motor by its top only, inside the drum's outline.
 - Kit FEM, worst p99 strength ratio PAHT-CF: J1 3.49, K3 14.6 (side fall, 0.11 mm), L4 16.7; D4 2.80, I1 2.66 (2.28 mm).
-- Against main's servo elbow (`kit/elbow-bevel.json`):
+- Against the branch's source body with the STS3250 elbow (`kit/elbow-bevel.json`, labelled `main body` there):
 
-  | | Main | Turned elbow |
+  | | STS3250 elbow | Turned elbow |
   |---|---|---|
   | At the elbow axis | 54.9 x 39.3 | 52.6 x 39.4 |
-  | Widest within 23 mm | 54.9 x 48.7 | 53.4 x 50.6 |
+  | Maxima of five sections within 23 mm | 54.9 x 48.7 | 53.4 x 50.6 |
   | Upper arm through the drum | 52.8 x 52.6 | 54.3 x 54.8 |
 
-  The arm is 86 g heavier than with the earlier RS05 elbow; inertia about the shoulder is unchanged.
+  With the same five sections, the earlier RS05 elbow measured 66.5 x 59.2 mm. Declared right-arm mass was 385 g
+  versus 471 g in the turned-elbow build. Point-mass inertia ratios were 0.996 about shoulder pitch and 1.004 about roll
+  (the earlier comparison is in `kit/elbow-bevel.json` at commit `2a4c4c7a8`).
 - Open: lathe work on both gears and backlash, the assembly order, body checks on the elbow parts. The hood keeps the
   elbow deeper than main's above the axis (44.9 against 36.4 mm at 12 mm).
 

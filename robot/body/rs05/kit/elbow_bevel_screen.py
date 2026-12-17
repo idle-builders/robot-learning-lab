@@ -3,7 +3,8 @@ turned 90 deg so its axis runs down the upper arm, driving the elbow through a s
 
     .venv/bin/python -B robot/body/rs05/kit/elbow_bevel_screen.py measure
 
-`measure` reads main's body manifest and the RS05 body's (rs05_body.py, the turned elbow) and writes
+`measure` reads the branch's source body manifest (STS3250 elbow, labelled "main body" in the output)
+and the RS05 body's (rs05_body.py, the turned elbow) and writes
 robot/body/rs05/kit/elbow-bevel.json: per manifest, the convex outline of every right-arm part (covers, motor,
 connectors, gears) in horizontal sections at its own elbow axis and 12 / 23 mm above and below it (the elbow fit
 study's measure, robot/actuators/rs05-fit/elbow_fit.py), the upper arm's outline at 45 mm above the elbow (through the
@@ -26,7 +27,7 @@ for d in ("robot/body", "robot/body/bom", "robot/body/checks"):
 from bodylib import load_mesh  # noqa: E402
 
 MANIFEST = ROOT / "artifacts/robot/body/rs05/assembly-parts-rs05.json"                       # the RS05 body, turned elbow
-MAIN_MANIFEST = ROOT / "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json"   # main's body (servo elbow)
+MAIN_MANIFEST = ROOT / "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json"   # branch source (servo elbow)
 LEVELS = (-23, -12, 0, 12, 23)
 ARM = ("upper_arm", "forearm", "right_finger", "left_finger", "finger_front_proximal", "finger_front_distal", "finger_back_proximal",
        "finger_back_distal", "thumb_proximal", "thumb_distal")       # both hands: the twin-crawl and the paw (2026-12)

@@ -674,7 +674,7 @@ def pair_K(option):
     for i, ang in enumerate(G["screw_ang"]):                          # deg from +y (back) toward +z (up), elbow straight
         a = np.radians(ang)
         h = dict(id=f"bevel.rotor.screw{i}", thread="M3", p=ax + [x1 - G["insert"], G["screw_r"] * np.cos(a), G["screw_r"] * np.sin(a)], out=X)
-        P.screw(h, t, "bevel_gear", seat_offset=t)                    # an insert in K3, no sleeve: spigot and gear are steel
+        P.screw(h, t, "bevel_gear", seat_offset=t)                    # an insert in K3, no sleeve: spigot and gear are metal
     fem = dict(support=("bevel_gear", None), load=("forearm", None), origin=np.array([134.0, -0.8, zs]), axis=X,
                load_seat=[dict(axis=2, plane=zs, lo=(100.0, -30.0, zs), hi=(170.0, 30.0, zs))])
     return P, [], dict(moving=[], static=[]), (np.array([115, -26, 186]), np.array([152, 20, 246])), fem

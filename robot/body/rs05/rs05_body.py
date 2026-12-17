@@ -373,6 +373,8 @@ def engagement(s):
     horn (4.5 thick) 4.0, its idler (2.1–2.2 at the tapped holes) 2.0, the RS05 output's M4 holes (3.5 deep)
     3.5, the RS05 case holes (7-10) 5.0, the servo case M2 holes 4.0."""
     sid = s["id"]
+    if sid.startswith("bevel.rotor."):
+        return 0.0  # the terminal is already at the bottom of the K3 insert
     if ".horn+y" in sid:
         return 4.0
     if ".idler-y" in sid:
@@ -753,8 +755,7 @@ def build(out_dir=OUT):
                                      seconds=round(time.time() - tb, 1))
         print(f"  {name} ({opt}): {report['parts'][name]['mass_g_PAHT_CF']} g, {len(P.screws)} screws, {time.time() - tb:.0f} s", flush=True)
 
-    # ---- the turned elbow's gear stage (rig.bevel_parts): pinion, adapter and shaft on the upper arm, gear and bearings
-    # on the forearm
+    # ---- the turned elbow's gear stage: pinion, adapter and bearings on the upper arm, gear, spigot and shaft on the forearm
     for n, (m, link, role, kg, doc) in rig.bevel_parts().items():
         BEVEL_PARTS.append(n)
         for s in ("R", "L"):
