@@ -674,14 +674,13 @@ def analyse_screw(name, body, cands, meshes, rayss, kinds, iface_holes, fam, sce
     level_of[name] = 0
     if tpart:
         level_of[tpart] = len(levels) + 1
-    # a clamped hardware part counts only with segments that start or end inside its own window on this screw's axis: one CAD
-    # part may hold the rings of several screws on one line (a shim set across both arms of a fork), and a ray through this
-    # screw's ring runs on into the others, where stacked rings with coincident faces leave an exit without its entry (an open
-    # segment from -inf to the far ring, 44.8 mm away, read as the ring's end)
+    # For open hardware segments, require the measured end to be local to this screw. In a multi-ring set, coincident ring
+    # faces can otherwise read as a segment from -inf to an exit on a different screw's ring, 44.8 mm away. Closed segments
+    # have two measured faces and can contain the whole window (for example, in a counterbore).
     ring_parts = {c for c in clamped if relations().is_hardware(c)}
 
     def counts(c, s0, s1):
-        if c in ring_parts:
+        if c in ring_parts and not (np.isfinite(s0) and np.isfinite(s1)):
             return win[c][0] <= s0 <= win[c][1] or win[c][0] <= s1 <= win[c][1]
         return s1 > win[c][0] and s0 < win[c][1]
     # a sleeve that runs on through the next level's bore (its end past where that level starts) bears on the next part it

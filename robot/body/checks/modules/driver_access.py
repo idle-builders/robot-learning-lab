@@ -149,31 +149,29 @@ def measure_screw(ctx, name, info, T, nodes, WB, box, tdata, tilt=True, shells_a
     return row
 
 
-def clamped_parts(ctx, name, info):
-    """The touched parts (screwlib's selection ring, info["touched"]) that the screw really holds: the part, or a sleeve set
+def clamped_parts(ctx, name, info, candidates):
+    """The candidate parts that the screw really holds: the part, or a sleeve set
     pressed into it, is in mount_check's stack along the shank (mount_check.shank_stations: a bore, pocket or solid within the
     screw's reach), or holds the defined tapped hole the screw ends in (its terminal, interfaces.match_screw). Neutral manifest
     frame, as mount_check. A part the 3 mm ring grazes (a servo shaft beside a horn screw) is not one."""
     import json
+    if not candidates:
+        return []
     MC = SL.mount_check()
     c = ctx.__dict__.setdefault("_clamp_cache", {})
     if "iface" not in c:
         man = json.loads(open(ctx.manifest).read())
         c["iface"] = MC.I.instances(ctx.body, man)["holes"]
         c["fam"] = json.loads(MC.I.DEFS.read_text())["screw_families"]
-        c["rays"] = {}
     g = info["geometry"]
     head, d, L, hh = np.asarray(g["_head"]), np.asarray(g["_d"]), g["length_mm"], g["head_height_mm"]
     rs = c["fam"].get(MC.screw_spec(ctx.body.parts[name]).get("thread"), {}).get("major_dia_mm", 2 * g["r_shank_mm"]) / 2.0
     term = MC.I.match_screw(c["iface"], head, d, (hh, L)) if c["iface"] else None
 
     def in_stack(m):
-        if m not in c["rays"]:
-            mesh = ctx.body.mesh(m)
-            c["rays"][m] = (mesh, MC.rays_for(mesh))
-        mesh, rays = c["rays"][m]
-        return any(MC.shank_stations(mesh, rays, head, d, hh, L, rs))
-    return [n for n in info["touched"] if (term and term["part"] == n) or in_stack(n) or any(in_stack(s) for s in ctx.rel.sleeve_sets_of(n))]
+        mesh = ctx.body.mesh(m)
+        return any(MC.shank_stations(mesh, MC.rays_for(mesh), head, d, hh, L, rs))
+    return [n for n in candidates if (term and term["part"] == n) or in_stack(n) or any(in_stack(s) for s in ctx.rel.sleeve_sets_of(n))]
 
 
 def _finished(r, named):
@@ -216,9 +214,9 @@ def run(ctx):
             fin = measure_screw(ctx, k, info, T, W.nodes, W.WB, W.box, tdata, tilt=False)     # the finished body: context, not counted
             # a part not yet placed counts only when the screw clamps it or ends in it (mount_check's stack and terminal), not
             # when the selection ring merely grazes it
-            held = clamped_parts(ctx, k, info)
-            r.update(clamps=held, touches_not_yet_assembled=[n for n in held if n not in st["assembled"]],
-                     grazes_not_yet_assembled=[n for n in r.get("touches_not_yet_assembled", []) if n not in held])
+            missing = r["touches_not_yet_assembled"]
+            held = clamped_parts(ctx, k, info, missing)
+            r.update(touches_not_yet_assembled=held, grazes_not_yet_assembled=[n for n in missing if n not in held])
         except Exception as e:  # noqa: BLE001
             rows[k] = dict(error=repr(e), touches=info["touched"]); continue
         r.update(touches=info["touched"], assembly=st["assembly"], step=st["step"], step_id=st["id"], definition=st["file"], step_seeded=st["seeded"],
