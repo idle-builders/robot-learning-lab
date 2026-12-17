@@ -1163,3 +1163,27 @@ Measured on main (body 73114d9b3):
 - Positive control: the same camera head pushed 0.5 mm along its axis into the board reads 2.58 mm3 exact, which counts.
 - Torso: chassis x its steel sleeves read 15.49 mm3 on the full meshes and exactly 0.000 now (the torso's one gaps error).
 - Torso assembly check unchanged (`bigstep-asm2`): 1 seat touch, 1 part in two assemblies, 2 screw steps obstructed, as r13.
+
+## Assembly paths skip wire leads; big-STEP seats and neighbour board heads confirmed (2026-12-17, T-6gptaj)
+
+Neck / head asked for this, and the owner approved it.
+- Assembly part steps no longer sweep against parts of role class `no_collision` (harness leads, glue, cut material). The motion
+  sweeps already leave them out. On the bench the leads are held aside, then pressed into the guide's channel.
+  `neck_head_fan_bench:p004` (fan lead guide) no longer reads 7.9 mm3 against `fan_red_formed_lead`.
+- Exact seat and path confirmation gives a query that involves a STEP over 5 MB the 300 s budget gaps uses
+  (`gaps.EXACT_BIG_STEP_S`; per query `budget_s`). Before, the 30 s budget was mostly spent importing ROCK4D's 44 MB STEP.
+  ROCK4D x carrier at `neck_head_bench:p005`: "timed out after 30 s" -> 0.000 exact.
+- fastener_motion "head inside own plate" confirms a head over the limit on the part's own STEP solids whenever the part has a
+  STEP, whatever its size. A neighbour outside the scope is screened by its coarse mesh, which closes a board's screw holes: the
+  4 IMU_M2x6 heads read 1.97-2.03 mm3 in body_IMU_4517 from the Neck / head scope and 0 from the torso's.
+- Two of those heads do not sew into one closed OCC shell. For them, about 6000 points inside the head are classified against
+  the STEP solids (`volume_samples` / `sampled_inside_mm3`). The points are made before the fork, because trimesh's inside test
+  dies in a forked process on macOS.
+
+Measured on main's body (the build in the worktree stopped on the shoulder clevis builder's 1800 s limit; the checks ran on
+main's current artifacts):
+- Neck / head: assembly has no in-scope finding left from these. The one left is the supervisor board path, the torso's, on
+  hold for electronics. fastener_motion: 0 (was 4: the IMU heads).
+- Torso: assembly as r13 (1 / 1 / 2) and fastener_motion 0.
+- Positive control (IMU_M2x6_1, the sampled fallback): the head as placed reads 0.000. Pushed 0.5 mm into the board it reads
+  2.20 mm3, which counts; pushed 1.0 mm, 4.39.

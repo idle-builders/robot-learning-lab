@@ -362,14 +362,15 @@ def exact_commons_uncached(queries, per_query_s=EXACT_QUERY_S):
         cp.stdin.write(json.dumps(queries[i:]).encode()); cp.stdin.close()
         fd, buf, alive = cp.stdout.fileno(), b"", True
         while alive and i < len(queries):
-            deadline = time.time() + per_query_s
+            budget = float(queries[i].get("budget_s") or per_query_s)     # a query may carry its own budget (big STEPs)
+            deadline = time.time() + budget
             while b"\n" not in buf:
                 left = deadline - time.time()
                 ready = select.select([fd], [], [], max(0.0, left))[0] if left > 0 else []
                 chunk = os.read(fd, 65536) if ready else b""
                 if not chunk:
                     cp.kill(); cp.wait()
-                    out.append(f"timed out after {per_query_s:g} s" if not ready else "exact child ended without a result"); secs.append(None)
+                    out.append(f"timed out after {budget:g} s" if not ready else "exact child ended without a result"); secs.append(None)
                     i += 1; alive = False
                     break
                 buf += chunk
@@ -463,6 +464,8 @@ def confirm_exact(ctx, T, rows):
     the full closed meshes instead (mesh_common: a mesh-only part's print mesh is the part, M-kfjnn7), named in confirmed_on_meshes. Adds per step
     seat_overlap_exact_by_part / seat_overlap_exact_mm3 (None when a part has no STEP: the coarse value stands) and
     path_first_exact_mm3; the coarse values stay as they are."""
+    from checks.core import FINE_STEP_MAX_MB, _mb
+    from checks.modules.gaps import EXACT_BIG_STEP_S
     qs, where = [], []
     frames, via = {}, {}
 
@@ -490,7 +493,10 @@ def confirm_exact(ctx, T, rows):
                         via[(id(row), n, what, o)] = "full closed meshes (a mesh-only part's print mesh; a STEP tessellated at 0.03 mm)"
                     where.append((row, n, what, o, v if isinstance(v, float) else f"not confirmed: {Ma if sa is None else Mb} ({n if sa is None else o}); {v}"))
                     continue
-                qs.append(dict(a=[sa, (sh @ Ta @ Ma).tolist()], b=[sb, (Tb @ Mb).tolist()]))
+                q = dict(a=[sa, (sh @ Ta @ Ma).tolist()], b=[sb, (Tb @ Mb).tolist()])
+                if any(_mb(x) > FINE_STEP_MAX_MB for x in (sa, sb)):     # a supplier board's import alone takes most of 30 s (ROCK4D x
+                    q["budget_s"] = EXACT_BIG_STEP_S                     # carrier timed out, T-6gptaj): the budget gaps gives big STEPs
+                qs.append(q)
                 where.append((row, n, what, o, len(qs) - 1))
     t0 = time.time()
     res = exact_commons(qs)
@@ -700,7 +706,9 @@ class Walker:
                 out.append(row); continue
             if kind == "part":
                 d = np.asarray(st["direction"], float)
-                obst = {n: self.world(n) for n in assembled}
+                # parts that do not collide as rigid bodies (role class no_collision: harness leads, glue, cut material; the motion
+                # sweeps leave them out too) are no obstacle: leads are held aside and pressed in after (T-6gptaj, fan lead guide p004)
+                obst = {n: self.world(n) for n in assembled if not self.ctx.rel.in_class(n, "no_collision")}
                 per = {n: sweep_insertion(self.world(n), d, obst, max_mm, step_mm) for n in ns}
                 # a group moves as one: report the worst member (largest first-contact distance, then overlap)
                 worst = max(per.values(), key=lambda r: (r["first_contact_mm"] or 0.0, r["max_overlap_mm3"]))
