@@ -56,7 +56,7 @@ def sampled_inside_mm3(samples, solids):
     return inside * cell
 
 
-def overlaps_on_step(ctx, n, probes, threshold):
+def overlaps_on_step(ctx, n, probes, threshold, *, sample_head=False):
     """Exact common with nearby supplier solids, using the screw mesh's original faces in the part's manifest frame."""
     from checks import brep as L
     from checks.modules.fit import _shape
@@ -64,8 +64,13 @@ def overlaps_on_step(ctx, n, probes, threshold):
 
     if ctx.parts[n].get("placement_offset_mm"):
         return "STEP placement not reproduced"
-    meshes = {k: kit.tm(v) for k, v in probes.items() if not v.is_empty()}
-    samples = {k: volume_samples(t) for k, t in meshes.items()}          # in this process, before the fork
+    if sample_head:
+        head_mesh = kit.tm(probes["head"])
+        try:
+            head_samples = volume_samples(head_mesh)    # trimesh's inside test must run before the fork
+            sample_error = None if len(head_samples[0]) else "no interior head samples"
+        except Exception as exc:  # noqa: BLE001
+            sample_error = f"head sampling failed: {exc}"
 
     def one():
         from build123d import Compound
@@ -80,16 +85,21 @@ def overlaps_on_step(ctx, n, probes, threshold):
             return {key: 0.0}
         nearby = Compound(children=solids)
 
-        def common(k):
-            try:
-                return L.common_volume_mm3(L.polyhedral_solid(meshes[k]), nearby, strict=True)
-            except RuntimeError:              # a trimmed zone that does not sew into one closed shell (2 of the 4 IMU_M2x6 heads,
-                return sampled_inside_mm3(samples[k], solids)    # T-6gptaj): its volume inside the solids by point samples
-        v = common(key)
+        mesh = head_mesh if sample_head else kit.tm(probe)
+        try:
+            solid = L.polyhedral_solid(mesh)
+        except RuntimeError:
+            if not sample_head:
+                raise
+            if sample_error:
+                return sample_error
+            return {key: sampled_inside_mm3(head_samples, solids), "sampled": True}
+        v = L.common_volume_mm3(solid, nearby, strict=True)
         values = {key: v}
         if v > threshold:
             for zone, piece in probes_iter:
-                values[zone] = 0.0 if piece.is_empty() else common(zone)
+                values[zone] = 0.0 if piece.is_empty() else L.common_volume_mm3(
+                    L.polyhedral_solid(kit.tm(piece)), nearby, strict=True)
         return values
 
     try:
@@ -99,7 +109,7 @@ def overlaps_on_step(ctx, n, probes, threshold):
 
 
 def head_inside_step_mm3(ctx, head, n):
-    return overlaps_on_step(ctx, n, {"head": head}, HEAD_IN_PLATE_MM3)
+    return overlaps_on_step(ctx, n, {"head": head}, HEAD_IN_PLATE_MM3, sample_head=True)
 
 
 def _zones(mf, g):
@@ -269,7 +279,7 @@ def run(ctx):
                     ex = head_inside_step_mm3(ctx, zones["head"], n)
                     if isinstance(ex, dict):
                         o.update(head_overlap_screening_mm3=round(v, 5), head_overlap_mm3=ex["head"],
-                                 confirmed_on_step="the STEP's own solids (exact sewn common, else point samples)")
+                                 confirmed_on_step="sampled on STEP solids" if ex.get("sampled") else "exact solid common")
                     else:
                         o["confirm_note"] = ex
                 own.append(o)

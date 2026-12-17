@@ -1167,7 +1167,7 @@ Measured on main (body 73114d9b3):
 ## Assembly paths skip wire leads; big-STEP seats and neighbour board heads confirmed (2026-12-17, T-6gptaj)
 
 Neck / head asked for this, and the owner approved it.
-- Assembly part steps no longer sweep against parts of role class `no_collision` (harness leads, glue, cut material). The motion
+- Assembly part steps leave out moving members and obstacles of role class `no_collision` (harness leads, glue, cut material). The motion
   sweeps already leave them out. On the bench the leads are held aside, then pressed into the guide's channel.
   `neck_head_fan_bench:p004` (fan lead guide) no longer reads 7.9 mm3 against `fan_red_formed_lead`.
 - Exact seat and path confirmation gives a query that involves a STEP over 5 MB the 300 s budget gaps uses

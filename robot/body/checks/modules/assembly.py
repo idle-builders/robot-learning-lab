@@ -350,8 +350,8 @@ def exact_commons(queries, per_query_s=EXACT_QUERY_S):
 def exact_commons_uncached(queries, per_query_s=EXACT_QUERY_S):
     """Exact OCC common volumes (mm3, checks/brep.common_volume_mm3 of the STEP solids) for [{a: [step, 4x4], b: [step, 4x4]}],
     in a child process so the STEP imports (supplier boards up to 44 MB, about 1 GB) leave the walk's memory. Each query has
-    per_query_s (its STEP imports included): one over it is killed with its child, reported as timed out, and a new child takes
-    the rest. A failed query is returned as its error text."""
+    its own budget_s or the default per_query_s (including STEP imports). A query that exceeds its budget is reported as
+    timed out and killed with its child. A new child takes the remaining queries. A failed query returns its error text."""
     import os
     import select
     import subprocess
@@ -706,10 +706,16 @@ class Walker:
                 out.append(row); continue
             if kind == "part":
                 d = np.asarray(st["direction"], float)
-                # parts that do not collide as rigid bodies (role class no_collision: harness leads, glue, cut material; the motion
-                # sweeps leave them out too) are no obstacle: leads are held aside and pressed in after (T-6gptaj, fan lead guide p004)
+                # As in motion sweeps, omit non-rigid collision geometry on both sides of the query.
+                omitted = [n for n in ns if self.ctx.rel.in_class(n, "no_collision")]
+                if omitted:
+                    row["no_collision_members"] = omitted
+                if len(omitted) == len(ns):
+                    row.update(members={}, seconds=round(time.time() - t0, 2))
+                    out.append(row)
+                    continue
                 obst = {n: self.world(n) for n in assembled if not self.ctx.rel.in_class(n, "no_collision")}
-                per = {n: sweep_insertion(self.world(n), d, obst, max_mm, step_mm) for n in ns}
+                per = {n: sweep_insertion(self.world(n), d, obst, max_mm, step_mm) for n in ns if n not in omitted}
                 # a group moves as one: report the worst member (largest first-contact distance, then overlap)
                 worst = max(per.values(), key=lambda r: (r["first_contact_mm"] or 0.0, r["max_overlap_mm3"]))
                 row.update(members=per, first_contact_mm=worst["first_contact_mm"], first_part=worst["first_part"],
