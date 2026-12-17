@@ -513,6 +513,28 @@ config:
       by build_upper_hip_connectors.rf_round (half and a quarter of the radius where OCC refuses: the 0.95 mm walls take 0.25 on both edges).
       The jobs that keep an edge sharp (rf_edge_classifier): the bed and its first 1.05 mm (ROUND_UP), the sleeves'' press lands, bore floors and
       head seats, faces within 0.3 mm of a neighbour (a concave edge within 0.8). 2026-12-17: 460 free sharp edges (1973 mm) per frame before'
+  ROUND_KEEP:
+    value:
+    - lo_mm: [40.0, 17.5, 99.0]
+      hi_mm: [65.0, 21.5, 109.0]
+      why: back_lug_walls_across_the_layers
+    - lo_mm: [70.8, -10.0, 64.0]
+      hi_mm: [72.4, 18.0, 95.0]
+      why: lateral_cheek_pad_ceiling_edges
+    doc: 'boxes (right frame) whose edges stay sharp (rf_edge_classifier keep_boxes; declared to the edges check in the shin''s definition, edges
+      sharp_ok_boxes): the four back lugs'' plates across the print direction (x 41.14-41.62 / 48.38-48.86 / 55.14-55.62 / 62.38-62.86, y 18.4-20.9,
+      z 99.7-105.3, about 0.5 mm: 1.6-1.9 layers; rounded, their floors read 1.1 mm2 under 2 layers, a walls error, against 0.5 before); the lateral cheek''s inner face on the ankle case (x 71.58), a 324 mm2
+      ceiling in the print whose edges, rounded, read as unsupported (a 58 mm bridge, overhang error on the left frame) (2026-12-17)'
+  ROUND_MIN_LEN:
+    value: 3.0
+    unit: mm
+    doc: 'only free edges this long or longer are rounded (shorter ones are mostly the ends that neighbouring rounds leave; they cost STEP size, ROUND_STEP_MAX_MB)'
+  ROUND_STEP_MAX_MB:
+    value: 4.7
+    unit: MB
+    doc: 'STEP size budget of the rounded frame: every round adds B-spline blends, and over 5 MB the checks no longer confirm overlaps exactly or
+      tessellate the part finely (checks/core.py FINE_STEP_MAX_MB): rounding every free edge took the frame from 3.3 to 8.3 MB and the mesh readings
+      of its pressed sleeves turned into gaps errors (2026-12-17). A round batch that would pass the budget is refused, so the longest edges go first'
   ROUND_SCALES:
     value: [1.0, 0.5]
     doc: 'radii tried, as fractions of EDGE_ROUND: an edge OCC refuses at 0.5 is tried at 0.25; none smaller (a round under a quarter mm is under

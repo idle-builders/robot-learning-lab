@@ -39,6 +39,13 @@ parts:
 - match: R_shin_combined
   edges:
     first_layers_mm: 1.05   # knee_shin_screws.py keeps the bed (the medial faces x 24.65) and its first 1.05 mm sharp (rf_edge_classifier: a round there leaves the ceilings beside it unsupported)
+    sharp_ok_boxes:         # knee_shin_screws.bom.yaml ROUND_KEEP (the builder keeps these sharp)
+    - lo_mm: [40.0, 17.5, 99.0]
+      hi_mm: [65.0, 21.5, 109.0]
+      why: back_lug_walls_across_the_layers
+    - lo_mm: [70.8, -10.0, 64.0]
+      hi_mm: [72.4, 18.0, 95.0]
+      why: lateral_cheek_pad_ceiling_edges
   kind: printed
   line: print:R_shin_combined
   name: R_shin_combined
@@ -176,6 +183,13 @@ parts:
 - match: L_shin_combined
   edges:
     first_layers_mm: 1.05   # as R_shin_combined (the mirror): the bed and its first 1.05 mm stay sharp
+    sharp_ok_boxes:         # R_shin_combined's, mirrored in x
+    - lo_mm: [-65.0, 17.5, 99.0]
+      hi_mm: [-40.0, 21.5, 109.0]
+      why: back_lug_walls_across_the_layers
+    - lo_mm: [-72.4, -10.0, 64.0]
+      hi_mm: [-70.8, 18.0, 95.0]
+      why: lateral_cheek_pad_ceiling_edges
   kind: printed
   line: print:L_shin_combined
   name: L_shin_combined
@@ -289,6 +303,12 @@ parts:
   section: Knee
 - match: R_shin_back_hard_cover
   kind: printed
+  notes: 'Print setting (owner 2026-12-17, Idle M-9a969t): elephant-foot compensation 0.15 mm in the slicer (Bambu Studio process key
+    elefant_foot_compensation) for the cover''s bed edge against the shin frame, instead of a chamfer; the cover''s shape stays. The checks
+    have no per-part slicer setting (process keys printer / material / up / nozzle / layer height / line width; printers.json bambu_studio.overrides
+    is printer-wide), so it is recorded here. The X2D system processes the slicer check loads already set 0.15 (0.20mm Standard @BBL X2D and the
+    0.6 nozzle''s, through fdm_process_dual_0.20_nozzle_0.4 / 0.30_nozzle_0.6, Bambu Studio 2.8.2); keep it at 0.15 when slicing this part.
+    elephant_foot still reads the unchamfered run (geometry only).'
   line: print:R_shin_back_hard_cover
   name: R_shin_back_hard_cover
   make_buy: make
@@ -309,6 +329,12 @@ parts:
   section: Knee
 - match: L_shin_back_hard_cover
   kind: printed
+  notes: 'Print setting (owner 2026-12-17, Idle M-9a969t): elephant-foot compensation 0.15 mm in the slicer (Bambu Studio process key
+    elefant_foot_compensation) for the cover''s bed edge against the shin frame, instead of a chamfer; the cover''s shape stays. The checks
+    have no per-part slicer setting (process keys printer / material / up / nozzle / layer height / line width; printers.json bambu_studio.overrides
+    is printer-wide), so it is recorded here. The X2D system processes the slicer check loads already set 0.15 (0.20mm Standard @BBL X2D and the
+    0.6 nozzle''s, through fdm_process_dual_0.20_nozzle_0.4 / 0.30_nozzle_0.6, Bambu Studio 2.8.2); keep it at 0.15 when slicing this part.
+    elephant_foot still reads the unchamfered run (geometry only).'
   line: print:L_shin_back_hard_cover
   name: L_shin_back_hard_cover
   make_buy: make

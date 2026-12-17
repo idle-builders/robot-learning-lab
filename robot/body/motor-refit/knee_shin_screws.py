@@ -133,6 +133,7 @@ WINDOW_R, WINDOW_ROUND = CFG["WINDOW_R"], CFG["WINDOW_ROUND"]
 STALE_HOLES = CFG["STALE_HOLES"]
 EDGE_ROUND, ROUND_UP, ROUND_SKIP = CFG["EDGE_ROUND"], CFG["ROUND_UP"], CFG["ROUND_SKIP"]
 ROUND_CHUNK, ROUND_CPU_S, ROUND_CPU_ALONE_S, ROUND_SCALES = CFG["ROUND_CHUNK"], CFG["ROUND_CPU_S"], CFG["ROUND_CPU_ALONE_S"], CFG["ROUND_SCALES"]
+ROUND_MIN_LEN, ROUND_KEEP, ROUND_STEP_MAX_MB = CFG["ROUND_MIN_LEN"], CFG["ROUND_KEEP"], CFG["ROUND_STEP_MAX_MB"]
 
 
 def set_tube(thread, span):
@@ -700,12 +701,16 @@ def round_free_edges(P, man, body, sleeves, hardware):
         if keep.any():
             nb.append((n, m.submesh([np.nonzero(keep)[0]], append=True)))
     sl = [Solid(x) for x in sleeves]
-    classify = B.rf_edge_classifier([_MeshNeighbour(m) for _, m in nb] + sl + [_MeshNeighbour(m) for m in hardware],
-                                    up=ROUND_UP, sleeves=sl, r_outer=EDGE_ROUND[0], r_inner=EDGE_ROUND[1])
+    classify_all = B.rf_edge_classifier([_MeshNeighbour(m) for _, m in nb] + sl + [_MeshNeighbour(m) for m in hardware],
+                                        up=ROUND_UP, sleeves=sl, r_outer=EDGE_ROUND[0], r_inner=EDGE_ROUND[1],
+                                        keep_boxes=tuple((b["lo_mm"], b["hi_mm"], b["why"]) for b in ROUND_KEEP))
+
+    def classify(shape, reasons=None):     # the edges of ROUND_MIN_LEN or longer (module doc ROUND_MIN_LEN: the STEP size)
+        return [it for it in classify_all(shape, reasons) if _length(it[0]) >= ROUND_MIN_LEN]
     print(f"rounding the frame's free edges: {len(nb)} neighbours ({', '.join(n for n, _ in nb)}), {len(sl)} sleeves, "
           f"{len(hardware)} screws / washers", flush=True)
     out = round_incremental(P, classify, B)
-    rep = B.rf_sharp_report(Solid(out), classify)
+    rep = B.rf_sharp_report(Solid(out), classify_all)
     for ok, what in ((B._rf_meshes_closed(out), "tessellates closed"), (B._rf_step_roundtrip_ok(out), "comes back from STEP"),
                      (B._rf_sound(out), "classifies and mirrors")):
         assert ok, f"the rounded frame no longer {what}"
@@ -754,6 +759,27 @@ def _fillet_forked(shape, edges, radii, cpu_s, check=None):
     return out
 
 
+def _step_mb(shape):
+    """Size in MB (1e6 bytes, as checks/core.py _mb) of the shape written as STEP the way motor_refit.save writes it."""
+    import os
+    import tempfile
+    from build123d import Compound, Solid, export_step
+    fd, path = tempfile.mkstemp(suffix=".step")
+    os.close(fd)
+    try:
+        export_step(Compound(children=[Solid(shape)]), path)
+        return os.path.getsize(path) / 1e6
+    finally:
+        os.unlink(path)
+
+
+def _length(e):
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    g = GProp_GProps(); BRepGProp.LinearProperties_s(e, g)
+    return g.Mass()
+
+
 def _edge_index(shape):
     """{rounded midpoint: edge} of every edge of the shape (the midpoint of its parameter range, as the classifier reads it)."""
     from OCP.BRepAdaptor import BRepAdaptor_Curve
@@ -775,7 +801,8 @@ def round_incremental(P, classify, B, chunk=None, cpu_s=None, log=lambda m: prin
     """Round the edges `classify` names, a batch at a time on the growing result (build_upper_hip_connectors.rf_round retries every
     batch together with all edges kept so far from the unrounded solid, which on the frame's hundreds of edges takes hours). Edges
     that share a corner lie next to each other in the order, longest groups first; batches of ROUND_CHUNK edges; a refused batch is
-    halved down to single edges, and a refused single edge waits for the next pass. A pass re-reads the edges (those a neighbour's round trimmed come back with
+    halved down to single edges, and a refused single edge waits for the next pass. A batch is kept only when the result is sound and
+    its STEP stays within ROUND_STEP_MAX_MB, so the longest edges take the budget first. A pass re-reads the edges (those a neighbour's round trimmed come back with
     new ends); up to three passes per radius (ROUND_SCALES of EDGE_ROUND) until one makes no progress. -> the rounded shape."""
     from scipy.spatial import cKDTree
     from OCP.BRepAdaptor import BRepAdaptor_Curve
@@ -813,8 +840,9 @@ def round_incremental(P, classify, B, chunk=None, cpu_s=None, log=lambda m: prin
             g = GProp_GProps(); BRepGProp.LinearProperties_s(e, g); return g.Mass()
         return sorted(G.values(), key=lambda g: -sum(length(e) for e, _, _ in g))
 
-    def sound(sh):     # tessellates closed, comes back from STEP as the same valid solid (some fillets come back inside out) and
-        return B._rf_sound(sh) and B._rf_meshes_closed(sh) and B._rf_step_roundtrip_ok(sh)   # classifies / mirrors (build_upper_hip_connectors)
+    def sound(sh):     # tessellates closed, comes back from STEP as the same valid solid (some fillets come back inside out),
+        return (B._rf_sound(sh) and B._rf_meshes_closed(sh) and B._rf_step_roundtrip_ok(sh)   # classifies / mirrors (build_upper_hip_connectors)
+                and _step_mb(sh) <= ROUND_STEP_MAX_MB)                                         # and stays within the STEP budget
     cur = P
     for scale in ROUND_SCALES:
         for rep in range(3):

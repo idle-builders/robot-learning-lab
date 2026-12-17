@@ -1988,15 +1988,17 @@ def frame_pilots(man, sites, fronts=()):
         off = p.get("pilot_source_offset_mm") or p.get("native_step_offset_mm") or [0.0, 0.0, 0.0]
         sh = import_step(str(R.F.src(src))).moved(Location(tuple(float(v) for v in off)))
         v0 = sh.volume
-        bb0 = sh.bounding_box()
-        bed_x = bb0.min.X if sx > 0 else bb0.max.X      # the frame prints up +x on the right, -x on the left: its outermost medial face on the bed
+        # the frame prints up +x on the right, -x on the left: its medial outer face (the outermost insert face, x 24.65 on the right) on the
+        # bed (the B-rep's bounding box is no reference: on the left frame it reads 0.4 mm past the face, from B-spline poles)
+        faces = [sx * st["frame_face_x"] for st in sites]
+        bed_x = min(faces) if sx > 0 else max(faces)
         for st in sites:             # the insert's hole from the wall face, the screw tip's bore beyond it
             d = st["dir"] * sx
             x0 = sx * st["frame_face_x"] - d * 0.5
             ins = st["insert"]
             sh = sh - Solid.make_cylinder(ins["hole_d_mm"] / 2, ins["hole_depth_mm"] + 0.5, Plane(origin=(x0, st["y"], st["z"]), z_dir=(d, 0, 0)))
             sh = sh - Solid.make_cylinder(ins["tip_bore_d_mm"] / 2, ins["tip_bore_depth_mm"] + 0.5, Plane(origin=(x0, st["y"], st["z"]), z_dir=(d, 0, 0)))
-            if abs(sx * st["frame_face_x"] - bed_x) < 0.01:     # a mouth in the bed face: chamfered against the first layer's squish
+            if abs(sx * st["frame_face_x"] - bed_x) < 0.05:     # a mouth in the bed face: chamfered against the first layer's squish
                 c, r = INSERT_BED_CHAMFER, ins["hole_d_mm"] / 2
                 sh = sh - Solid.make_cone(r + c + 0.5, r, c + 0.5, Plane(origin=(x0, st["y"], st["z"]), z_dir=(d, 0, 0)))
                 st.setdefault("bed_chamfer_mm", {})["R" if sx > 0 else "L"] = c
