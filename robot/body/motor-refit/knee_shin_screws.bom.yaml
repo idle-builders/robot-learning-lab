@@ -7,6 +7,8 @@
 # 2026-12-09 (owner, candidate D): a channel for the horn hub through the horn-side ring, the horn hole in its path left empty.
 # 2026-12-13 (T-ca72v4): the shin cheeks screwed to the ankle-pitch ST3025 case (no screw held it since the motor refit); the stale
 # r1 B13R14 cheek screws and their two 3.6 sleeves removed.
+# 2026-12-17: the knee horn screws on the ankle-pitch horn's stack (set tube 2 + ISO 7092 M3 washer 0.5): the M3x6 engages the
+# horn flange's full 2.95 mm (2.45 on the 3 mm tube before).
 schema: cove50-body-definition/1
 definition: knee-shin-screws
 owner: (set by the owning session)
@@ -22,6 +24,9 @@ generators:
   - robot/actuators/interfaces/standard-parts.json
   - robot/body/standard-hardware/hardware-set.json
   - robot/body/checks/data/hardware.json
+  resources:
+    limit_gb: 6
+    timeout_s: 7200   # incremental edge rounding takes tens of minutes
   outputs:
   - artifacts/robot/body/leg/knee-shin-screws/records.json
   - artifacts/robot/body/leg/knee-shin-screws/parts
@@ -67,22 +72,9 @@ parts:
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'ankle-pitch case, medial cheek: from the cheek''s inner face, two ISO 7092 M2 washers on its end (R_shin_combined_washer_*) make the 6.6 stack under the M2x10 head (was a 6.5 shop sleeve; hardware set, T-g66znp)'
-  - line: sleeve:4.5x3.1x3
-    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
-    quantity: 3
-    make_buy: buy
-    spec:
-      kind: sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 3
-      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: 'knee wheel horn flange, flange face to the M3x6 head seat (MIN_FLOOR set the 3 over the 2.5 shop length)'
   - line: sleeve:4.5x3.1x2
     name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
-    quantity: 4
+    quantity: 7
     make_buy: buy
     spec:
       kind: sleeve
@@ -92,10 +84,12 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'knee wheel idler flange: 3 flange face to the M3x6 head seat, 1 under the knee cap''s sleeve at ST3025.idler-z.2 (unchanged)'
-  notes: 'Knee: 3 x 3 under the horn-flange screws (none at the horn hole in the hub channel) and 4 x 2 on the idler flange (3 under the idler screws, 1 under the knee
-    cap''s sleeve at ST3025.idler-z.2), pressed into the frame from the head side, each ending on the flange face (the cap''s ends
-    0.2 mm short of it, where it always stood). Ankle-pitch case: 2 x 8 in the lateral cheek and 2 x 6 in the medial cheek under the
+    notes: 'knee wheel: 3 on the horn flange, flange face to an ISO 7092 M3 washer under the M3x6 head (R_shin_combined_knee_horn_washer_*;
+      tube 2 + washer 0.5 = the 2.5 window stack, as the ankle-pitch horn; a 3 mm tube before, MIN_FLOOR); 3 on the idler flange, flange face
+      to the M3x6 head seat; 1 under the knee cap''s sleeve at ST3025.idler-z.2 (unchanged)'
+  notes: 'Knee: 3 x 2 under the horn-flange screws (none at the horn hole in the hub channel), each with an ISO 7092 M3 washer on its end, and
+    4 x 2 on the idler flange (3 under the idler screws, 1 under the knee cap''s sleeve at ST3025.idler-z.2), pressed into the frame from the
+    head side, each ending on the flange face (the cap''s ends 0.2 mm short of it, where it always stood). Ankle-pitch case: 2 x 8 in the lateral cheek and 2 x 6 in the medial cheek under the
     case M2 screws, pressed from the head side, each ending flush on the cheek''s inner face (0.15 mm off the case face, the case''s
     slide-in clearance); the medial tubes carry two M2 washers each (R_shin_combined_washer_*) in a dia 4.6 recess, pressed with the 3.8 mm tip.
     All hardware-set tubes (hardware-set.json; knee_shin_screws.py takes sizes and lengths from hardware_set.py, T-g66znp). The r1
@@ -231,6 +225,41 @@ parts:
   notes: x-mirror of R_shin_combined_washer_*.
   generator: knee-shin-screws
   section: Knee
+- match: R_shin_combined_knee_horn_washer_*
+  kind: hardware
+  line: hw:M3-washer-ISO-7092
+  name: M3 washer ISO 7092 (3.2 / 6 x 0.5)
+  make_buy: buy
+  quantity: 3
+  spec:
+    kind: washer
+    inner_dia_mm: 3.2
+    outer_dia_mm: 6.0
+    thickness_mm: 0.5
+  supplier: unknown
+  part_number: M3 washer ISO 7092
+  notes: 'one under each of the 3 knee horn M3x6 heads (2026-12-17, the ankle-pitch horn''s pattern on the same servo): set tube 2 + washer 0.5
+    make the 2.5 mm stack whose M3x6 engages the horn flange''s full 2.95 mm (2.45 on the 3 mm tube before); the washer lies on the tube''s end
+    in the press tip''s head pocket (r 4.05), whose floor (the tube''s end, 2.0 off the flange face) lies 0.15 mm inside the knee ring, under
+    the plate''s inner face'
+  generator: knee-shin-screws
+  section: Knee
+- match: L_shin_combined_knee_horn_washer_*
+  kind: hardware
+  line: hw:M3-washer-ISO-7092
+  name: M3 washer ISO 7092 (3.2 / 6 x 0.5)
+  make_buy: buy
+  quantity: 3
+  spec:
+    kind: washer
+    inner_dia_mm: 3.2
+    outer_dia_mm: 6.0
+    thickness_mm: 0.5
+  supplier: unknown
+  part_number: M3 washer ISO 7092
+  notes: x-mirror of R_shin_combined_knee_horn_washer_*.
+  generator: knee-shin-screws
+  section: Knee
 assembly:
   steps:
   - id: right_leg:knee-horn-M3x6
@@ -239,12 +268,15 @@ assembly:
     - R_knee_horn_M3x6_0
     - R_knee_horn_M3x6_2
     - R_knee_horn_M3x6_3
+    with:
+    - R_shin_combined_knee_horn_washer_*
     direction: screw axis
     after:
     - right_leg:p025
     status: designer
-    derived: the 3 medial screws through the shin frame's horn-side plate into the knee horn flange, driven from the inside of the leg
-      (-x) once the frame is on the wheel and before the shin covers
+    derived: put an M3 washer on each screw, then drive the 3 medial screws through the shin frame's horn-side plate into the knee horn
+      flange, from the inside of the leg (-x) once the frame is on the wheel and before the shin covers. Each washer seats on its 2 mm tube's
+      end in the head pocket.
   - id: right_leg:knee-idler-M3x6
     subassembly: right_leg
     screw:
@@ -263,6 +295,8 @@ assembly:
     - L_knee_horn_M3x6_0
     - L_knee_horn_M3x6_2
     - L_knee_horn_M3x6_3
+    with:
+    - L_shin_combined_knee_horn_washer_*
     direction: screw axis
     after:
     - left_leg:p025
@@ -416,6 +450,14 @@ config:
     unit: mm
     doc: 'over a washer stack, the press tip''s head pocket is cut only where the head seat lies at least this far inside the cheek''s face
       (medial: 0.025, so none; a shallower pocket is a step of a few hundredths)'
+  KNEE_WASHER_PART:
+    value: shin_combined_knee_horn_washer
+    doc: 'name base of the knee horn screws'' ISO 7092 M3 washers (<side>_<base>_<i>, one part per washer, one per horn screw on its 2 mm tube)'
+  WASHER_TOL:
+    value: 0.02
+    unit: mm
+    doc: 'a knee screw''s set tube that ends one ISO 7092 M3 washer thickness (0.5) within this under the window''s head seat carries that washer
+      on its end (horn: span 2.5 = tube 2 + washer 0.5, the ankle-pitch horn''s stack on the same servo, ankle_coupler_screws.set_stack)'
   WASHER_PART:
     value: shin_combined_washer
     doc: 'name base of the ankle-case M2 washers (<side>_<base>_<i>, one part per washer; medial cheek: two per screw on the 6 mm tube)'
@@ -440,8 +482,9 @@ config:
     doc: 'the cheek windows'' edge rounds on both cheek faces: the fill runs this far past the window corner''s cylinder to each face'
   MIN_FLOOR:
     value: 0.8
-    doc: 'least plate under a knee head seat (from the seat to the plate''s inner face; one line of the frame''s 0.62 mm line width + margin): a shop sleeve
-      that leaves less takes the shortest SLEEVE_SET_LENGTHS length that leaves this. Horn side (2026-12-15): the 2.5 sleeve left a 0.35 mm floor over the
+    doc: 'least plate under a knee head seat without a washer (from the seat to the plate''s inner face; one line of the frame''s 0.62 mm line width + margin): a shop sleeve
+      that leaves less takes the shortest SLEEVE_SET_LENGTHS length that leaves this. Not used where a washer stack puts the head pocket''s floor (the tube''s end)
+      inside the knee ring (horn side since 2026-12-17: tube 2 + washer 0.5, the floor 0.15 mm under the plate''s inner face, so no plate floor is left). Horn side (2026-12-15): the 2.5 sleeve left a 0.35 mm floor over the
       hub''s room, its slide-on channel and outside the ring (walls check; cutting it through left 0.39 mm cusps); the 3 mm sleeve leaves 0.85 and the
       M3x6 engages 2.45 mm of the 2.95 flange (head 0.5 mm proud of the plate, 2.6 mm inside the covers). The lengths are the hardware set''s
       tube lengths (hardware-set.json, read by knee_shin_screws.py)'
@@ -462,6 +505,67 @@ config:
   STALE_HOLES:
     value: 6
     doc: 'r1 cheek-screw holes no screw uses, filled (right leg; lateral four corners y -6.25 / 14.25, z 69.3 / 90, medial the two at z 69.3): the two lower ones broke into the ankle sweep and left a 0.05 mm wall (walls check, 2026-12-14). Each is filled on to the cheek''s inner face through the case pad, clipped to the pad (the lateral pad''s open 3.6 bore left 0.39 mm under it, 2026-12-15)'
+  EDGE_ROUND:
+    value: [0.5, 0.5]
+    unit: mm (convex, concave)
+    doc: 'target radii for rounding free sharp edges of the edited frame (owner rule M-444xnf, 2026-11-30). The incremental rounder tries
+      batches at the full and half radius (ROUND_SCALES), subject to ROUND_MIN_LEN and ROUND_STEP_MAX_MB.
+      The jobs that keep an edge sharp (rf_edge_classifier): the bed and its first 1.05 mm (ROUND_UP), the sleeves'' press lands, bore floors and
+      head seats, faces within 0.3 mm of a neighbour (a concave edge within 0.8). 2026-12-17: 460 free sharp edges (1973 mm) per frame before'
+  LUG_SKIN:
+    value: {shift_mm: 0.3, plates: [[41.62, -1], [48.38, 1], [55.62, -1], [62.38, 1]], y: [16.45, 21.1], z: [99.0, 106.0]}
+    doc: 'the four back lugs (two clevises x 41.1-48.9 / 55.1-62.9 at y 18.4-20.9, z 99.7-105.3, right frame) have plates whose outer faces slope in
+      to 0.48 mm at the top: 1.6 layers of 0.3 across the print direction (+x), read as floors under 2 layers (walls: 0.5 mm2 on main, at the
+      error threshold, 1.1-1.4 mm2 after the edge rounds). Each plate (its inner face x, the side it grows to) gets its outer face moved out
+      shift_mm over the lug''s height (y from the deck''s top face, z): the frame shifted that way, clipped to the zone outside the inner face, fused on; the top then reads
+      0.78 mm at z 105.0 and 0.64 at 105.2 under the top round (0.48 / 0.34 before). The clevis gaps (6.76 mm) stay; nothing else lies within 2 mm (2026-12-17)'
+  ROUND_KEEP:
+    value:
+    - lo_mm: [40.0, 17.5, 99.0]
+      hi_mm: [65.0, 21.5, 109.0]
+      why: back_lug_walls_across_the_layers
+    - lo_mm: [70.8, -10.0, 64.0]
+      hi_mm: [72.4, 18.0, 95.0]
+      why: lateral_cheek_pad_ceiling_edges
+    doc: 'boxes (right frame) whose edges stay sharp (rf_edge_classifier keep_boxes; declared to the edges check in the shin''s definition, edges
+      sharp_ok_boxes): the four back lugs'' plates across the print direction (x 41.14-41.62 / 48.38-48.86 / 55.14-55.62 / 62.38-62.86, y 18.4-20.9,
+      z 99.7-105.3, about 0.5 mm: 1.6-1.9 layers; rounded, their floors read 1.1 mm2 under 2 layers, a walls error, against 0.5 before); the lateral cheek''s inner face on the ankle case (x 71.58), a 324 mm2
+      ceiling in the print whose edges, rounded, read as unsupported (a 58 mm bridge, overhang error on the left frame) (2026-12-17)'
+  ROUND_MIN_LEN:
+    value: 3.0
+    unit: mm
+    doc: 'only free edges this long or longer are rounded (shorter ones are mostly the ends that neighbouring rounds leave; they cost STEP size, ROUND_STEP_MAX_MB)'
+  ROUND_STEP_MAX_MB:
+    value: 4.7
+    unit: MB
+    doc: 'STEP size budget applied to the right-hand frame during rounding, before mirroring and drilling the cover insert bores:
+      every round adds B-spline blends, and over 5 MB the checks no longer confirm overlaps exactly or
+      tessellate the part finely (checks/core.py FINE_STEP_MAX_MB): rounding every free edge took the frame from 3.3 to 8.3 MB and the mesh readings
+      of its pressed sleeves turned into gaps errors (2026-12-17). A round batch that would pass the budget is refused, so the longest edges go first'
+  ROUND_SCALES:
+    value: [1.0, 0.5]
+    doc: 'radii tried, as fractions of EDGE_ROUND: an edge OCC refuses at 0.5 is tried at 0.25; none smaller (a round under a quarter mm is under
+      the 0.6 nozzle''s resolution and would only hide the edge from the check)'
+  ROUND_CHUNK:
+    value: 24
+    doc: 'edges per fillet batch of round_incremental (whole corner groups, longest first; a refused batch is halved)'
+  ROUND_CPU_ALONE_S:
+    value: 20
+    unit: CPU s
+    doc: 'CPU time the single-edge test fillet may use (a single round that OCC can make takes well under a second on the frame; some hang)'
+  ROUND_CPU_S:
+    value: 120
+    unit: CPU s
+    doc: 'CPU time one forked OCC fillet attempt may use before it counts as hung (a CPU-time limit, as build_upper_hip_connectors RF_FILLET_CPU_S)'
+  ROUND_UP:
+    value: [1.0, 0.0, 0.0]
+    unit: unit vector
+    doc: the right frame's print direction (definition process.up +x, the medial faces x 24.65 on the bed; the left frame is the mirror, -x)
+  ROUND_SKIP:
+    value: '[RL]_(thigh_combined|thigh_front_hard_cover|A9_.*|Shin_carrier_shell_.*|shin_front_hard_cover|shin_back_hard_cover)'
+    doc: 'shell-pass parts round the frame that are not its neighbours in the body (the r1 thigh and its hard cover and screws, which the roll-flip
+      thigh and thigh shells replace; the shin covers and their r1 screws, which thigh_shell.py shin-cover replaces): no edge of the frame keeps
+      its sharpness for them'
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
     doc: Material (robot/body/checks/data/materials.json entry) of the sleeves this builder writes when the part's entry names none.

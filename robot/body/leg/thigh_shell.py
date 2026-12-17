@@ -1760,6 +1760,7 @@ THIGH_SIDE = ('R_knee_ST3025_case', 'R_thigh_roll_flip', 'R_knee_ST3025_PA2x8_0'
 MOUNT_YZ = CFG["MOUNT_YZ"]
 BOSS_D, HOLE_D, CB_D, CB_DEPTH = CFG["BOSS_D"], CFG["HOLE_D"], CFG["CB_D"], CFG["CB_DEPTH"]
 INSERT_HOLE_D, TIP_BORE_D, BOSS_GAP = CFG["INSERT_HOLE_D"], CFG["TIP_BORE_D"], CFG["BOSS_GAP"]
+INSERT_BED_CHAMFER = CFG["INSERT_BED_CHAMFER"]
                                                        # on the frame wall (was 0.2 short: an open clamp gap under the head)
 # hardware set (T-nbjes7, owner: thread-forming PA2 screws become M2 screws into the M2 x 3 heat-set insert): a brass insert
 # flush with the frame's side wall face (hole INSERT_HOLE_D, the insert's length + INSERT_HOLE_EXTRA deep), the screw's tip in
@@ -1987,12 +1988,20 @@ def frame_pilots(man, sites, fronts=()):
         off = p.get("pilot_source_offset_mm") or p.get("native_step_offset_mm") or [0.0, 0.0, 0.0]
         sh = import_step(str(R.F.src(src))).moved(Location(tuple(float(v) for v in off)))
         v0 = sh.volume
+        # the frame prints up +x on the right, -x on the left: its medial outer face (the outermost insert face, x 24.65 on the right) on the
+        # bed (the B-rep's bounding box is no reference: on the left frame it reads 0.4 mm past the face, from B-spline poles)
+        faces = [sx * st["frame_face_x"] for st in sites]
+        bed_x = min(faces) if sx > 0 else max(faces)
         for st in sites:             # the insert's hole from the wall face, the screw tip's bore beyond it
             d = st["dir"] * sx
             x0 = sx * st["frame_face_x"] - d * 0.5
             ins = st["insert"]
             sh = sh - Solid.make_cylinder(ins["hole_d_mm"] / 2, ins["hole_depth_mm"] + 0.5, Plane(origin=(x0, st["y"], st["z"]), z_dir=(d, 0, 0)))
             sh = sh - Solid.make_cylinder(ins["tip_bore_d_mm"] / 2, ins["tip_bore_depth_mm"] + 0.5, Plane(origin=(x0, st["y"], st["z"]), z_dir=(d, 0, 0)))
+            if abs(sx * st["frame_face_x"] - bed_x) < 0.05:     # a mouth in the bed face: chamfered against the first layer's squish
+                c, r = INSERT_BED_CHAMFER, ins["hole_d_mm"] / 2
+                sh = sh - Solid.make_cone(r + c + 0.5, r, c + 0.5, Plane(origin=(x0, st["y"], st["z"]), z_dir=(d, 0, 0)))
+                st.setdefault("bed_chamfer_mm", {})["R" if sx > 0 else "L"] = c
         lips = []
         if fronts:
             sh, lips = frame_front_lips(sh, sx, fronts)

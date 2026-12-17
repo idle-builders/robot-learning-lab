@@ -103,6 +103,9 @@ SLEEVE_OD, SLEEVE_ID = TUBES["sizes"]["M3"]["outer_dia_mm"], TUBES["sizes"]["M3"
 SET_SCREWS = HARDWARE["screws"]["lengths_mm"]
 WASHER_LINE = HS.bom_line("hw:M2-washer-ISO-7092")
 WASHER = WASHER_LINE["spec"]
+KNEE_WASHER_LINE = HS.bom_line("hw:M3-washer-ISO-7092")   # ISO 7092 M3 (3.2 / 6.0 x 0.5): on the knee horn screws' tubes
+KNEE_WASHER = KNEE_WASHER_LINE["spec"]
+KNEE_WASHER_PART, WASHER_TOL = CFG["KNEE_WASHER_PART"], CFG["WASHER_TOL"]
 TIP_R = CFG["TIP_R"]
 FILLET_R = CFG["FILLET_R"]
 POCKET_TOP = CFG["POCKET_TOP"]
@@ -128,6 +131,10 @@ SLEEVE_SET_LENGTHS = TUBES["lengths_mm"]
 KNEE_CASE, SADDLE = CFG["KNEE_CASE"], CFG["SADDLE"]
 WINDOW_R, WINDOW_ROUND = CFG["WINDOW_R"], CFG["WINDOW_ROUND"]
 STALE_HOLES = CFG["STALE_HOLES"]
+EDGE_ROUND, ROUND_UP, ROUND_SKIP = CFG["EDGE_ROUND"], CFG["ROUND_UP"], CFG["ROUND_SKIP"]
+ROUND_CHUNK, ROUND_CPU_S, ROUND_CPU_ALONE_S, ROUND_SCALES = CFG["ROUND_CHUNK"], CFG["ROUND_CPU_S"], CFG["ROUND_CPU_ALONE_S"], CFG["ROUND_SCALES"]
+ROUND_MIN_LEN, ROUND_KEEP, ROUND_STEP_MAX_MB = CFG["ROUND_MIN_LEN"], CFG["ROUND_KEEP"], CFG["ROUND_STEP_MAX_MB"]
+LUG_SKIN = CFG["LUG_SKIN"]
 
 
 def set_tube(thread, span):
@@ -154,11 +161,19 @@ def ankle_stack(L, depth, most):
     return ss
 
 
-def washer_ring_x(a, b, y, z):
-    """An ISO 7092 M2 washer on the axis along x at (y, z), from x a to b."""
+def washer_ring_x(a, b, y, z, spec=WASHER):
+    """An ISO 7092 washer (spec: the hardware set's line spec, M2 by default) on the axis along x at (y, z), from x a to b."""
     a, b = sorted((a, b))
-    return C.cut(C.cylinder((a, y, z), (b, y, z), WASHER["outer_dia_mm"] / 2.0),
-                 C.cylinder((a - 0.5, y, z), (b + 0.5, y, z), WASHER["inner_dia_mm"] / 2.0))
+    return C.cut(C.cylinder((a, y, z), (b, y, z), spec["outer_dia_mm"] / 2.0),
+                 C.cylinder((a - 0.5, y, z), (b + 0.5, y, z), spec["inner_dia_mm"] / 2.0))
+
+
+def C_mesh(shape, tol=0.02):
+    """trimesh of an OCC shape (a washer, for the edge classifier's neighbours)."""
+    import trimesh
+    from build123d import Solid
+    v, f = Solid(shape).tessellate(tol, 0.2)
+    return trimesh.Trimesh(np.array([(q.X, q.Y, q.Z) for q in v]), np.array(f), process=True)
 
 
 def bbox(s):
@@ -195,7 +210,8 @@ def hub_channel(xa, xb, cy, cz, r, length=30.0):
 
 
 def pocket_along_x(x_seat, s, y, z, x_end, r, fr, out=None):
-    """Pocket cutter along x: cylinder r from the head seat x_seat outward to x_end, its edge at the seat rounded by fr. With
+    """Pocket cutter along x: cylinder r from the head seat x_seat outward to x_end, its edge at the seat rounded by fr (none at
+    fr 0: a plain floor, where the floor lies inside the knee ring and a round there would run out against the ring). With
     out = (unit radial direction in y-z, length): the pocket runs on radially as a slot of the same width past the plate's outline,
     so where it breaks through the knee disc's rim its walls meet the outline steeply (a round pocket nearly tangent to the outline
     left 0.05 mm feather edges there)."""
@@ -213,6 +229,8 @@ def pocket_along_x(x_seat, s, y, z, x_end, r, fr, out=None):
         o = np.array([x_seat, y, z]) - v * r
         box = BRepPrimAPI_MakeBox(gp_Ax2(gp_Pnt(*o), gp_Dir(*n), gp_Dir(*u)), float(L), float(2 * r), float(abs(x_end - x_seat))).Shape()
         cyl = C.fuse(cyl, box)
+    if fr <= 0:
+        return cyl
     mk = BRepFilletAPI_MakeFillet(cyl)
     ex = TopExp_Explorer(cyl, TopAbs_EDGE)
     while ex.More():
@@ -464,7 +482,7 @@ def build_right():
         y, z = (lo_y + hi_y) / 2, (lo_z + hi_z) / 2
         add.append(C.cylinder((lo_x, y, z), (hi_x, y, z), STALE_SLEEVE_OD / 2 + 0.1))
         stale_yz.append((y, z))
-    pockets, bores, sleeves, plan, screws, channels, empty = [], [], [], {}, [], [], []
+    pockets, bores, sleeves, plan, screws, channels, empty, knee_washers = [], [], [], {}, [], [], [], []
     for member, labels in GROUPS.items():
         hs = [holes[k] for k in labels]
         s = float(np.sign(hs[0]["axis_out"][0]))
@@ -478,13 +496,22 @@ def build_right():
         L0 = max(L for L in lens if 1.0 <= win(L) and (x_open + s * win(L) - face) * s <= (x_out - face) * s + 1e-6)
         # the span to 0.01 mm: the registration's noise (~0.003) must not drop a sleeve that fills the window exactly to the next shorter size
         ss = set_tube("M3", round((x_open + s * win(L0) - face) * s, 2))
-        x_seat = face + s * ss["pieces"] * ss["length"]
-        if (x_seat - x_in) * s < MIN_FLOOR - 1e-6:
+        # an ISO 7092 M3 washer on the tube's end where the set tube is one washer thickness short of the window's head seat (horn:
+        # span 2.5 = tube 2 + washer 0.5, as on the ankle-pitch horn of the same servo, ankle_coupler_screws.set_stack); the tube's end,
+        # the head pocket's floor, then lies under the plate's inner face, inside the knee ring, so the plate keeps no floor there
+        w_t = KNEE_WASHER["thickness_mm"]
+        washer = ss["pieces"] == 1 and abs(ss["recess"] - w_t) <= WASHER_TOL
+        x_tube = face + s * ss["pieces"] * ss["length"]
+        x_seat = x_tube + s * (w_t if washer else 0.0)
+        if washer:
+            assert (x_tube - x_in) * s < 0, f"{member}: the washer stack's tube end {x_tube:.3f} is not under the plate's inner face {x_in:.3f}"
+        elif (x_seat - x_in) * s < MIN_FLOOR - 1e-6:
             # the seat leaves less than MIN_FLOOR of plate where no ring backs it (the hub's room, its channel, outside the ring):
             # the shortest set sleeve that leaves MIN_FLOOR (bom doc MIN_FLOOR); the screw length follows from the stack below
             need = MIN_FLOOR + (x_in - face) * s
             ss = set_tube("M3", float(min(L for L in SLEEVE_SET_LENGTHS if L >= need - 1e-6)))
-            x_seat = face + s * ss["pieces"] * ss["length"]
+            x_seat = x_tube = face + s * ss["pieces"] * ss["length"]
+        ss.update(washers=int(washer), washer_mm=w_t if washer else 0.0)
         stack = (x_seat - x_open) * s
         pick = SP.choose_length(stack, depth, ref, lens, pt)
         hub_r = None
@@ -516,7 +543,8 @@ def build_right():
         x_centre = plate_face_near_centre(shin, cy, cz, s, x_in)
         add.append(axis_ring(x_in, x_centre, cy, cz, WHEEL_CENTRE_R, CENTRE_OLD_R + 0.3))        # the plate's centre closed to WHEEL_CENTRE_R
         pockets.append(C.cylinder((x_in - s * 1.0, cy, cz), (x_centre + s * 1.0, cy, cz), WHEEL_CENTRE_R))
-        print(f"{member}: M3x{pick['length_mm']:g} (window M3x{L0:g}), sleeve {ss['length']:g} x {ss['pieces']} (set tube, recess {ss['recess']}), "
+        print(f"{member}: M3x{pick['length_mm']:g} (window M3x{L0:g}), sleeve {ss['length']:g} x {ss['pieces']} (set tube, recess {ss['recess']}) "
+              f"+ {ss['washers']} M3 washer, "
               f"stack {stack:.3f} from the opening x {x_open:.2f}; flange face {face:.2f}, plate {x_in:.2f}..{x_out:.2f}, head seat {x_seat:.2f}, "
               f"engagement {pick['engagement_mm']} (ref {ref}), tip margin {pick['tip_margin_mm']}, hub r {hub_r}", flush=True)
         rows = []
@@ -552,11 +580,14 @@ def build_right():
                 continue
             u = np.array([y - cy, z - cz]); d = float(np.linalg.norm(u)); u = u / d
             edge = outline_distance(shin, (x_in + x_out) / 2, y, z, u)          # the plate's outline outward of the hole
-            pockets.append(pocket_along_x(x_seat, s, y, z, x_out + s * POCKET_TOP, TIP_R, FILLET_R,
+            # the press tip's pocket from the tube's end (the washer lies on it, the head on the washer); plain where it lies in the ring
+            pockets.append(pocket_along_x(x_tube, s, y, z, x_out + s * POCKET_TOP, TIP_R, 0.0 if washer else FILLET_R,
                                           out=(u, edge + 2.0) if edge < TIP_R + SLOT_WITHIN else None))
-            bores.append(C.cylinder((face - s * 0.5, y, z), (x_seat + s * 0.5, y, z), SLEEVE_OD / 2))
-            sleeves.append(C.cut(C.cylinder((face, y, z), (x_seat, y, z), SLEEVE_OD / 2),
-                                 C.cylinder((face - s * 0.5, y, z), (x_seat + s * 0.5, y, z), SLEEVE_ID / 2)))
+            bores.append(C.cylinder((face - s * 0.5, y, z), (x_tube + s * 0.5, y, z), SLEEVE_OD / 2))
+            sleeves.append(C.cut(C.cylinder((face, y, z), (x_tube, y, z), SLEEVE_OD / 2),
+                                 C.cylinder((face - s * 0.5, y, z), (x_tube + s * 0.5, y, z), SLEEVE_ID / 2)))
+            if washer:
+                knee_washers.append(washer_ring_x(x_tube, x_seat, y, z, KNEE_WASHER))
             sp = dict(thread="M3", family="M", head_standard=HEAD, head_dia_mm=spec["dk"], head_height_mm=spec["k"],
                       countersunk=spec["countersunk"], point_mm=pt, opening=np.asarray(h["opening"], float),
                       axis_out=np.asarray(h["axis_out"], float), stack_mm=float((x_seat - h["opening"][0]) * s),
@@ -565,7 +596,8 @@ def build_right():
                       into=f"the knee wheel's {k} ({h['terminal_material']}, M3 tapped through {depth} mm)",
                       **SP.choose_length(float((x_seat - h["opening"][0]) * s), depth, ref, lens, pt))
             screws.append(sp)
-            rows.append(dict(hole=k, screw=f"M3x{sp['length_mm']:g}", sleeve_from_x=round(face, 3), sleeve_to_x=round(x_seat, 3),
+            rows.append(dict(hole=k, screw=f"M3x{sp['length_mm']:g}", sleeve_from_x=round(face, 3), sleeve_to_x=round(x_tube, 3),
+                             washer_x=[round(x_tube, 3), round(x_seat, 3)] if washer else None,
                              engagement_mm=sp["engagement_mm"], tip_margin_mm=sp["tip_margin_mm"],
                              outline_from_hole_mm=round(edge, 2), pocket_runs_through_rim=bool(edge < TIP_R + SLOT_WITHIN)))
         plan[member] = dict(length_mm=pick["length_mm"], window_length_mm=L0, sleeve=ss, stack_mm=round(stack, 3), head_seat_x=round(x_seat, 3),
@@ -619,11 +651,244 @@ def build_right():
     P = C.cut(P, *channels)
     P = C.largest_solid(P)
     assert C.valid(P), "edited shin frame is not a valid solid"
+    # the four back lugs' plates taper to 0.48 mm at their tops, 1.6 layers across the print direction (walls: floors under 2 layers): each
+    # plate's outer face is moved out LUG_SKIN["shift_mm"] (the frame shifted along x, clipped to the plate's top zone, fused on)
+    for x_in, sgn in LUG_SKIN["plates"]:
+        (y0, y1), (z0, z1), d = LUG_SKIN["y"], LUG_SKIN["z"], LUG_SKIN["shift_mm"]
+        xa, xb = sorted((x_in, x_in + sgn * 3.0))
+        P = C.fuse(P, C.common(C.translate(P, (sgn * d, 0.0, 0.0)), C.box((xa, y0, z0), (xb, y1, z1))))
+    P = C.largest_solid(C.unify(P))
+    assert C.valid(P), "frame with the lug skins is not a valid solid"
+    import screw_plan as SP
+    hw = [SP.screw_mesh(sp) for sp in screws] + [C_mesh(w) for w in a_washers + knee_washers]
+    v_sharp = C.volume(P)
+    P, plan["edges"] = round_free_edges(P, man, body, keep + sleeves, hw)
+    assert C.valid(P), "rounded shin frame is not a valid solid"
+    plan["edges"]["volume_change_mm3"] = round(C.volume(P) - v_sharp, 1)
     print(f"printed volume {v0:.0f} -> {C.volume(P):.0f} mm3, solids {C.n_solids(P)}", flush=True)
     plan.update(empty_hole=empty[0], hub_slide=HUB_SLIDE, plate_disc_r_mm=round(plate_r, 3), volume_before_mm3=round(v0, 1), volume_after_mm3=round(C.volume(P), 1),
                 registered_member=holes[CAP_HOLE]["registered_member"])
-    return dict(part=P, sleeves=MR.compound(keep + sleeves), washers=a_washers, screws=screws, plan=plan,
+    return dict(part=P, sleeves=MR.compound(keep + sleeves), washers=a_washers, knee_washers=knee_washers, screws=screws, plan=plan,
                 iface_L={WHEEL: wheel_holes(iface, "L_"), ANKLE_CASE: ankle_case_holes(iface, "L_")})
+
+
+class _MeshNeighbour:
+    """A neighbour given as a trimesh, for build_upper_hip_connectors.rf_edge_classifier (which tessellates build123d shapes)."""
+    def __init__(self, tm):
+        self.tm = tm
+
+    def tessellate(self, tol, ang):
+        from types import SimpleNamespace as V
+        return [V(X=float(a), Y=float(b), Z=float(c)) for a, b, c in self.tm.vertices], np.asarray(self.tm.faces).tolist()
+
+
+def round_free_edges(P, man, body, sleeves, hardware):
+    """Round free edges using the roll-flip connectors' classifier and the incremental rounder below. The length cutoff, radius
+    retries, and STEP budget are set by ROUND_MIN_LEN, ROUND_SCALES, and ROUND_STEP_MAX_MB.
+    Edges with a job (owner rule M-444xnf, 2026-11-30): the bed (the medial faces x 24.65, up ROUND_UP) and its first 1.05 mm, the sleeves'
+    press lands, bore floors and head seats, and faces within 0.3 mm of a neighbour at standing (a concave edge within 0.8): the parts
+    of the shell-pass body round the frame except those later steps replace (ROUND_SKIP), plus this build's sleeves, washers and screws.
+    -> (solid, report: the edges kept by job and the ones left sharp)."""
+    import re
+    from build123d import Solid
+    sys.path.insert(0, str(ROOT / "robot/body/leg"))
+    import build_upper_hip_connectors as B
+    b = bbox(P)
+    lo, hi = b[:3] - 2.0, b[3:] + 2.0
+    skip = re.compile(ROUND_SKIP)
+    nb = []
+    for p in man["parts"]:
+        n = p["name"]
+        if n in ("R_" + PART, "R_" + SLEEVES) or skip.fullmatch(n) or re.fullmatch(STALE_SCREWS, n):
+            continue
+        bd = p.get("bounds_mm")
+        if not bd or np.any(np.asarray(bd[0]) > hi) or np.any(np.asarray(bd[1]) < lo):
+            continue
+        m = body.mesh(n)
+        keep = np.all((m.triangles_center > lo) & (m.triangles_center < hi), axis=1)
+        if keep.any():
+            nb.append((n, m.submesh([np.nonzero(keep)[0]], append=True)))
+    sl = [Solid(x) for x in sleeves]
+    classify_all = B.rf_edge_classifier([_MeshNeighbour(m) for _, m in nb] + sl + [_MeshNeighbour(m) for m in hardware],
+                                        up=ROUND_UP, sleeves=sl, r_outer=EDGE_ROUND[0], r_inner=EDGE_ROUND[1],
+                                        keep_boxes=tuple((b["lo_mm"], b["hi_mm"], b["why"]) for b in ROUND_KEEP))
+
+    def classify(shape, reasons=None):     # the edges of ROUND_MIN_LEN or longer (module doc ROUND_MIN_LEN: the STEP size)
+        return [it for it in classify_all(shape, reasons) if _length(it[0]) >= ROUND_MIN_LEN]
+    print(f"rounding the frame's free edges: {len(nb)} neighbours ({', '.join(n for n, _ in nb)}), {len(sl)} sleeves, "
+          f"{len(hardware)} screws / washers", flush=True)
+    out = round_incremental(P, classify, B)
+    rep = B.rf_sharp_report(Solid(out), classify_all)
+    for ok, what in ((B._rf_meshes_closed(out), "tessellates closed"), (B._rf_step_roundtrip_ok(out), "comes back from STEP"),
+                     (B._rf_sound(out), "classifies and mirrors")):
+        assert ok, f"the rounded frame no longer {what}"
+    return C.largest_solid(out), rep
+
+
+def _fillet_forked(shape, edges, radii, cpu_s, check=None):
+    """BRepFilletAPI_MakeFillet of `edges` in a forked child under a CPU-time limit (an OCC fillet can crash or hang); the result
+    when it is a valid B-rep that `check` accepts (the parent's test: round_incremental asks that it tessellates closed and comes back
+    from STEP as the same solid, and still classifies and mirrors; a fillet can leave a face OCC cannot triangulate, a solid STEP reads
+    back inside out, or a pcurve that makes OCC's classifier call all space inside), else None."""
+    import os
+    import resource
+    import tempfile
+    from OCP.BinTools import BinTools
+    from OCP.BRepCheck import BRepCheck_Analyzer
+    from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+    from OCP.TopoDS import TopoDS_Shape
+    fd, path = tempfile.mkstemp(suffix=".bbrep")
+    os.close(fd)
+    sys.stdout.flush(); sys.stderr.flush()
+    pid = os.fork()
+    if pid == 0:
+        code = 3
+        try:
+            used = sum(resource.getrusage(resource.RUSAGE_SELF)[:2])
+            resource.setrlimit(resource.RLIMIT_CPU, (int(used + cpu_s) + 1, resource.RLIM_INFINITY))
+            mk = BRepFilletAPI_MakeFillet(shape)
+            for e, r in zip(edges, radii):
+                mk.Add(float(r), e)
+            mk.Build()
+            if mk.IsDone() and BRepCheck_Analyzer(mk.Shape()).IsValid() and C.n_solids(mk.Shape()) == 1:
+                BinTools.Write_s(mk.Shape(), path)
+                code = 0
+        except BaseException:
+            code = 4
+        os._exit(code)
+    _, st = os.waitpid(pid, 0)
+    out = None
+    if os.WIFEXITED(st) and os.WEXITSTATUS(st) == 0:
+        out = TopoDS_Shape()
+        BinTools.Read_s(out, path)
+        if check and not check(out):
+            out = None
+    os.unlink(path)
+    return out
+
+
+def _step_mb(shape):
+    """Size in MB (1e6 bytes, as checks/core.py _mb) of the shape written as STEP the way motor_refit.save writes it."""
+    import os
+    import tempfile
+    from build123d import Compound, Solid, export_step
+    fd, path = tempfile.mkstemp(suffix=".step")
+    os.close(fd)
+    try:
+        export_step(Compound(children=[Solid(shape)]), path)
+        return os.path.getsize(path) / 1e6
+    finally:
+        os.unlink(path)
+
+
+def _length(e):
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    g = GProp_GProps(); BRepGProp.LinearProperties_s(e, g)
+    return g.Mass()
+
+
+def _edge_index(shape):
+    """{rounded midpoint: edge} of every edge of the shape (the midpoint of its parameter range, as the classifier reads it)."""
+    from OCP.BRepAdaptor import BRepAdaptor_Curve
+    from OCP.TopAbs import TopAbs_EDGE
+    from OCP.TopExp import TopExp
+    from OCP.TopTools import TopTools_IndexedMapOfShape
+    from OCP.TopoDS import TopoDS
+    m = TopTools_IndexedMapOfShape(); TopExp.MapShapes_s(shape, TopAbs_EDGE, m)
+    out = {}
+    for i in range(1, m.Extent() + 1):
+        e = TopoDS.Edge_s(m.FindKey(i))
+        c = BRepAdaptor_Curve(e)
+        q = c.Value(0.5 * (c.FirstParameter() + c.LastParameter()))
+        out[(round(q.X(), 3), round(q.Y(), 3), round(q.Z(), 3))] = e
+    return out
+
+
+def round_incremental(P, classify, B, chunk=None, cpu_s=None, log=lambda m: print(m, flush=True)):
+    """Round the edges `classify` names, a batch at a time on the growing result (build_upper_hip_connectors.rf_round retries every
+    batch together with all edges kept so far from the unrounded solid, which on the frame's hundreds of edges takes hours). Edges
+    that share a corner lie next to each other in the order, longest groups first; batches of ROUND_CHUNK edges; a refused batch is
+    halved down to single edges, and a refused single edge waits for the next pass. A batch is kept only when the result is sound and
+    its STEP stays within ROUND_STEP_MAX_MB, so the longest edges take the budget first. A pass re-reads the edges (those a neighbour's round trimmed come back with
+    new ends); up to three passes per radius (ROUND_SCALES of EDGE_ROUND) until one makes no progress. -> the rounded shape."""
+    from scipy.spatial import cKDTree
+    from OCP.BRepAdaptor import BRepAdaptor_Curve
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    import os
+    import time
+    chunk = chunk or ROUND_CHUNK
+    cpu_s = cpu_s or ROUND_CPU_S
+
+    def key(P_):
+        return tuple(round(float(v), 3) for v in P_)
+
+    def groups_of(E):
+        ends = []
+        for e, _, _ in E:
+            c = BRepAdaptor_Curve(e)
+            for t in (c.FirstParameter(), c.LastParameter()):
+                q = c.Value(t); ends.append((q.X(), q.Y(), q.Z()))
+        parent = list(range(len(E)))
+
+        def find(i):
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]; i = parent[i]
+            return i
+        for i, j in sorted(cKDTree(np.array(ends)).query_pairs(1e-3)):
+            a, b = find(i // 2), find(j // 2)
+            if a != b:
+                parent[max(a, b)] = min(a, b)
+        G = {}
+        for i in range(len(E)):
+            G.setdefault(find(i), []).append(E[i])
+
+        def length(e):
+            g = GProp_GProps(); BRepGProp.LinearProperties_s(e, g); return g.Mass()
+        return sorted(G.values(), key=lambda g: -sum(length(e) for e, _, _ in g))
+
+    def sound(sh):     # tessellates closed, comes back from STEP as the same valid solid (some fillets come back inside out),
+        return (B._rf_sound(sh) and B._rf_meshes_closed(sh) and B._rf_step_roundtrip_ok(sh)   # classifies / mirrors (build_upper_hip_connectors)
+                and _step_mb(sh) <= ROUND_STEP_MAX_MB)                                         # and stays within the STEP budget
+    cur = P
+    for scale in ROUND_SCALES:
+        for rep in range(3):
+            t0 = time.time()
+            E = classify(cur)
+            if not E:
+                break
+            flat = [it for g in groups_of(E) for it in g]          # the edges of one corner group next to each other
+            # each edge alone first (a refused one fails in milliseconds): only the edges OCC rounds alone go into batches, so one
+            # bad edge does not sink a batch of good ones (a refused batch of 20 took a minute); the others wait for a smaller radius
+            alone = [it for it in flat if _fillet_forked(cur, [it[0]], [it[2] * scale], ROUND_CPU_ALONE_S) is not None]
+            refused0 = len(flat) - len(alone)
+            units = [alone[k:k + chunk] for k in range(0, len(alone), chunk)]
+            done = refused = gone = calls = 0
+            while units:
+                unit = units.pop(0)
+                idx = _edge_index(cur)
+                items = [(idx[key(m)], m, r) for e, m, r in unit if key(m) in idx]
+                gone += len(unit) - len(items)
+                if not items:
+                    continue
+                calls += 1
+                t1 = time.time()
+                sh = _fillet_forked(cur, [e for e, _, _ in items], [r * scale for _, _, r in items], cpu_s, sound)
+                if os.environ.get("KNEE_ROUND_TRACE"):
+                    log(f"  {len(items)} edges from {np.round(items[0][1], 2).tolist()}: {'ok' if sh is not None else 'refused'} {time.time() - t1:.1f} s")
+                if sh is not None:
+                    cur, done = sh, done + len(items)
+                elif len(items) > 1:
+                    units[:0] = [items[:len(items) // 2], items[len(items) // 2:]]
+                else:
+                    refused += 1
+            refused += refused0
+            log(f"round x{scale} pass {rep + 1}: {len(E)} edges to round, {done} rounded, {refused} refused ({refused0} alone), {gone} trimmed by a "
+                f"neighbour's round (next pass), {calls} fillet calls, {time.time() - t0:.0f} s")
+            if done == 0:
+                break
+    return cur
 
 
 def screw_name(side, sp):
@@ -681,6 +946,7 @@ def build():
     for side in ("R", "L"):
         parts = [(PART, r["part"], "printed"), (SLEEVES, r["sleeves"], "purchased")]
         parts += [(f"{WASHER_PART}_{i}", w, "purchased") for i, w in enumerate(r["washers"])]   # one part per washer: a set item each
+        parts += [(f"{KNEE_WASHER_PART}_{i}", w, "purchased") for i, w in enumerate(r["knee_washers"])]
         for base, shape, kind in parts:
             sh = shape if side == "R" else C.mirror_x(shape)
             nm = f"{side}_{base}"
@@ -708,7 +974,7 @@ def add_parts(man):
     stale = re.compile(STALE_SCREWS)
     parts, log = [], []
     for p in man["parts"]:
-        if p["name"] in screws or p["name"][2:].startswith(WASHER_PART + "_"):   # added again below
+        if p["name"] in screws or p["name"][2:].startswith((WASHER_PART + "_", KNEE_WASHER_PART + "_")):   # added again below
             continue
         if stale.fullmatch(p["name"]):
             log.append(f"{p['name']}: r1 C047 cheek screw, no hole of the ankle-pitch ST3025 under it: removed")
@@ -717,13 +983,15 @@ def add_parts(man):
             p = dict(p); p.update(recs[p["name"]]); p.pop("native_step_offset_mm", None); p.pop("placement_offset_mm", None)
             p["knee_shin_screws"] = "edited by robot/body/motor-refit/knee_shin_screws.py"
         parts.append(p)
-        if p["name"][2:] == SLEEVES and p["name"] in recs:   # the medial ankle-case washers after their sleeves
-            for nm in sorted(k for k in recs if k.startswith(p["name"][:2] + WASHER_PART + "_")):
-                w = dict(p); w.update(recs[nm])
-                w.update(name=nm, physical_part_id=nm, bom_group=p["name"][:2] + WASHER_PART, role="standard_nominal", hardware_kind="washer",
-                         material=f"{WASHER_LINE['name']} ({BOM_CONFIG.material(nm, 'knee-shin-screws', fallback='HARDWARE_MATERIAL')})",
-                         manufacturing="ISO 7092 M2 washer (bought), two on each medial ankle-case sleeve tube's end under the screw head")
-                parts.append(w)
+        if p["name"][2:] == SLEEVES and p["name"] in recs:   # the washers after their sleeves: medial ankle case (M2), knee horn (M3)
+            for base, line, how in ((WASHER_PART, WASHER_LINE, "two on each medial ankle-case sleeve tube's end under the screw head"),
+                                    (KNEE_WASHER_PART, KNEE_WASHER_LINE, "one on each knee horn screw's sleeve tube's end under the head")):
+                for nm in sorted(k for k in recs if k.startswith(p["name"][:2] + base + "_")):
+                    w = dict(p); w.update(recs[nm])
+                    w.update(name=nm, physical_part_id=nm, bom_group=p["name"][:2] + base, role="standard_nominal", hardware_kind="washer",
+                             material=f"{line['name']} ({BOM_CONFIG.material(nm, 'knee-shin-screws', fallback='HARDWARE_MATERIAL')})",
+                             manufacturing=f"{line['name']} (bought), {how}")
+                    parts.append(w)
     man["parts"] = parts + list(screws.values())
     return log + [f"{n}: replaced by knee_shin_screws.py" for n in recs] + [f"{n}: {s['screw_plan']['length_mm']:g} mm into {s['screw_plan']['hole_id']}"
                                                                      for n, s in screws.items()]
