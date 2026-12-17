@@ -683,10 +683,9 @@ class _MeshNeighbour:
 
 
 def round_free_edges(P, man, body, sleeves, hardware):
-    """Owner rule M-444xnf (2026-11-30): only edges with a job stay sharp. Every sharp edge of the edited frame without one is rounded
-    (EDGE_ROUND convex / concave; where OCC refuses, half and a quarter of that) by the roll-flip connectors' classifier and rounder
-    (build_upper_hip_connectors.rf_edge_classifier / rf_round: the edges that share a corner together, each attempt in a forked child,
-    kept only when valid and closed). The jobs: the bed (the medial faces x 24.65, up ROUND_UP) and its first 1.05 mm, the sleeves'
+    """Round free edges using the roll-flip connectors' classifier and the incremental rounder below. The length cutoff, radius
+    retries, and STEP budget are set by ROUND_MIN_LEN, ROUND_SCALES, and ROUND_STEP_MAX_MB.
+    Edges with a job (owner rule M-444xnf, 2026-11-30): the bed (the medial faces x 24.65, up ROUND_UP) and its first 1.05 mm, the sleeves'
     press lands, bore floors and head seats, and faces within 0.3 mm of a neighbour at standing (a concave edge within 0.8): the parts
     of the shell-pass body round the frame except those later steps replace (ROUND_SKIP), plus this build's sleeves, washers and screws.
     -> (solid, report: the edges kept by job and the ones left sharp)."""
