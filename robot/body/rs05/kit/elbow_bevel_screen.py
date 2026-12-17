@@ -4,7 +4,8 @@ turned 90 deg so its axis runs down the upper arm, driving the elbow through a s
     .venv/bin/python -B robot/body/rs05/kit/elbow_bevel_screen.py measure
     .venv/bin/python -B robot/body/rs05/kit/elbow_bevel_screen.py paths
 
-`paths` samples the gear and assembled K3 meshes during insertion and writes "assembly_paths" into elbow-bevel.json.
+`paths` writes "j_assembly" and "assembly_paths" into elbow-bevel.json. It measures the J2 slide onto J3
+and the straight drivers at each fastening step, and samples the gear and assembled K3 meshes during insertion.
 With the bearings seated, the gear drops through the hood gear_drop mm medial of its seat and slides out to it.
 K3 rises through the slot 1.5 mm medial of its seat and slides its boss into the gear's bore. Each step estimates
 overlap with L4, the bearings and, for K3, the seated gear, on a 0.5 / 0.6 mm grid.
@@ -30,7 +31,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[4]
 for d in ("robot/body", "robot/body/bom", "robot/body/checks"):
     sys.path.insert(0, str(ROOT / d))
-from bodylib import load_mesh  # noqa: E402
+from bodylib import load_mesh, to_mf  # noqa: E402
 
 MANIFEST = ROOT / "artifacts/robot/body/rs05/assembly-parts-rs05.json"                       # the RS05 body, turned elbow
 MAIN_MANIFEST = ROOT / "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json"   # branch source (servo elbow)
@@ -88,6 +89,64 @@ def measure():
     print(json.dumps(out["rs05 vs main body"]), {k: (v["elbow_width_max_mm"], v["elbow_depth_max_mm"]) for k, v in out.items() if "elbow_z" in v})
 
 
+def j_paths(mesh, by):
+    """Measure the J2/J3 slide and straight drivers against the parts present at each step."""
+    import patterns as PT
+    import rig
+    import trimesh
+
+    j2, j3 = "R_upper_arm_elbow_bevel", "R_upper_arm_yaw_adapter"
+    drum = "R_elbow_RS05"
+    yaw = ["upper__R_yaw_STS3250_case", "upper__R_yaw_STS3250_horn", "upper__R_yaw_STS3250_shaft"]
+    rocker = "upper__R_yaw_central_rocker_M3x6"
+    j2_screws = sorted(n for n in by if n.startswith(f"{j2}_screw_"))
+    j3_screws = sorted(n for n in by if n.startswith(f"{j3}_screw_"))
+    j2_defs = PT.pair_J("J2")[0].screws
+    lock_index = min(range(len(j2_defs)), key=lambda i: j2_defs[i]["p"][1])
+    lock = j2_screws[lock_index]
+    lock_def = j2_defs[lock_index]
+    bench = [n for n in j2_screws if n != lock]
+    moving = [j2, drum, *bench]
+    fixed = [j3, *yaw, rocker, *j3_screws]
+    meshes = {n: mesh(n) for n in moving + fixed + [lock]}
+    solids = {n: to_mf(m) for n, m in meshes.items()}
+    invalid = [n for n, solid in solids.items() if solid is None]
+    if invalid:
+        raise RuntimeError(f"J assembly requires closed meshes: {invalid}")
+    lock_sleeve = min(mesh(f"{j2}_steel_sleeves").split(), key=lambda m: m.bounds.mean(0)[1])
+    sleeve_solid = to_mf(lock_sleeve)
+    offsets = np.arange(0., 44.01, 2.)
+    slide = {
+        f"{x:g}": round(sum((solids[m].translate((x, 0, 0)) ^ solids[n]).volume()
+                             for m in moving for n in fixed), 3)
+        for x in offsets
+    }
+    preinstalled_overlap = max((sleeve_solid.translate((x, 0, 0)) ^ solids[j3]).volume() for x in offsets)
+
+    def driver(name, point, axis, obstacles):
+        axis = np.asarray(axis) / np.linalg.norm(axis)
+        head = point + ((meshes[name].vertices - point) @ axis).max() * axis
+        # A 3 mm blade starts 0.05 mm beyond the head and reaches 60 mm.
+        tube = trimesh.creation.cylinder(radius=1.5, sections=32,
+                                        segment=[head + 0.05 * axis, head + 60 * axis])
+        tool = to_mf(tube)
+        return round(sum((tool ^ solids[n]).volume() for n in obstacles if n != name), 3)
+
+    horn_tool = {n: driver(n, s["p"], s["out"], fixed)
+                 for n, s in zip(j3_screws, PT.pair_J("J3")[0].screws, strict=True)}
+    y = rig.shoulder_yaw()
+    horn_tool[rocker] = driver(rocker, y.ax(y.face("horn")), y.a, fixed)
+    drum_tool = {n: driver(n, s["p"], s["out"], moving)
+                 for n, s in zip(j2_screws, j2_defs, strict=True) if n != lock}
+    return dict(scope="Right side with covers off. Fasten J3 to the horn and J2 to the drum, slide J2 in from +x, "
+                      "then insert the lock sleeve and screw from above.",
+                j2_slide_by_x_mm3=slide,
+                preinstalled_lock_sleeve_peak_overlap_mm3=round(preinstalled_overlap, 3),
+                driver_blade_diameter_mm=3.0, driver_length_mm=60.0,
+                horn_driver_overlap_mm3=horn_tool, drum_driver_overlap_mm3=drum_tool,
+                lock_driver_overlap_mm3={lock: driver(lock, lock_def["p"], lock_def["out"], moving + fixed)})
+
+
 def paths():
     sys.path.insert(0, str(ROOT / "robot/body/rs05/kit"))
     import rig
@@ -119,37 +178,15 @@ def paths():
     K = K[K[:, 2] >= min(m.bounds[0, 2] for m in obstacles)]
     rise = {f"{dz:g}": shared(K + [-1.5, 0, -dz], obstacles, 0.216) for dz in np.arange(0.0, 36.01, 3.0)}
     engage = {f"{x:g}": shared(K + [x, 0, 0], obstacles, 0.216) for x in np.linspace(-1.5, 0.0, 7)}
-    # J2 with the drum slides onto J3 from the medial side (it comes in from +x): J2 and the drum's top against J3, the yaw
-    # servo's case and horn, every 2 mm of the last 40; then the lock screw (the back screw at -45 deg) is driven from above
-    fixed = [mesh("R_upper_arm_yaw_adapter"), mesh("upper__R_yaw_STS3250_case"), mesh("upper__R_yaw_STS3250_horn")]
-    drum = mesh("R_elbow_RS05")
-    Jm = np.vstack([fill(mesh("R_upper_arm_elbow_bevel"), 0.5), (lambda d: d[d[:, 2] > d[:, 2].max() - 6.0])(fill(drum, 0.6))])
-    j_slide = {f"{x:g}": shared(Jm + [x, 0, 0], fixed, 0.125) for x in np.arange(0.0, 40.01, 2.0)}
-    heads = []
-    for n in sorted(n for n in by if n.startswith("R_upper_arm_elbow_bevel_screw_")):
-        m = mesh(n)
-        heads.append((n, m.bounds[1][2], m.bounds.mean(0)))
-    j_driver = {}
-    for n, ztop, c in heads:
-        orig = np.array([[c[0] + 1.2 * np.cos(q), c[1] + 1.2 * np.sin(q), ztop + 0.05] for q in np.linspace(0, 2 * np.pi, 13)[:-1]] + [[c[0], c[1], ztop + 0.05]])
-        free = 60.0
-        for m in fixed:
-            loc, _, _ = m.ray.intersects_location(orig, np.tile([0, 0, 1.0], (len(orig), 1)))
-            if len(loc):
-                free = min(free, float((loc[:, 2] - ztop).min()))
-        j_driver[n] = round(free, 1)
     f = Path(__file__).with_name("elbow-bevel.json")
     out = json.loads(f.read_text()) if f.exists() else {}
-    out["j_assembly"] = dict(scope="J3 on the horn (its 4 screws and the centre screw from below, nothing under it yet); J2 on "
-                             "the drum (its back screws from above, nothing over it yet); then J2 with the drum slid in from +x "
-                             "onto J3 under the yaw servo, and the lock screw driven from above with the servo in place",
-                             j2_slide_by_x_mm3=j_slide, driver_free_above_head_mm_with_servo=j_driver)
+    out["j_assembly"] = j_paths(mesh, by)
     out["assembly_paths"] = dict(scope="Right side, sampled gear drop and slide and K3 rise and slide.",
                                  gear_drop_mm=G["gear_drop"], gear_drop_by_height_mm3=drop, gear_slide_by_x_mm3=slide,
                                  k3_rise_by_depth_mm3=rise, k3_slide_by_x_mm3=engage,
                                  worst_mm3=max(max(leg.values()) for leg in (drop, slide, rise, engage)))
     f.write_text(json.dumps(out, indent=1) + "\n")
-    print("J2 slide", max(j_slide.values()), "drivers from above", j_driver)
+    print("J2/J3 assembly", out["j_assembly"])
     print(out["assembly_paths"]["worst_mm3"], "gear drop", max(drop.values()), "gear slide", max(slide.values()),
           "K3 rise", max(rise.values()), "K3 slide", max(engage.values()))
 

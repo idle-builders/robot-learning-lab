@@ -178,23 +178,34 @@ def wrenches(fem):
     return {k: np.asarray(v, float) for k, v in w.items()}
 
 
-HAND_CASE_SCREWS = [  # the hand ST3215's 4 upper case screws in the kept mount's cheeks (manifest: R_hand_case_M2x6_upper_*)
-    dict(id=f"hand.case.{k}", act="hand", thread="M2", p=np.array([x, y, 186.55]), out=np.array([o, 0.0, 0.0]), t=3.5)
-    for k, x, o in (("lat", 152.1, 1.0), ("med", 116.4, -1.0)) for y in (-12.5, 8.0)]
-
-
 def built_k3h(pitch):
     """K3H: the built forearm part as an occupancy field, K3's insert screws as support, the hand case screws as load."""
-    import trimesh
     sys.path.insert(0, str(ROOT / "robot/body/bom"))
-    from bodylib import load_mesh
-    m = load_mesh(str(ROOT / "artifacts/robot/body/rs05/parts/R_forearm_elbow_bevel.stl"))
+    from bodylib import Body
+
+    manifest = ROOT / "artifacts/robot/body/rs05/assembly-parts-rs05.json"
+    body = Body(json.loads(manifest.read_text()))
+    name = "R_forearm_elbow_bevel"
+    m = body.mesh(name)
+    # Use the actual ends of the four x-axis sleeves to select the bore walls.
+    tubes = body.mesh(f"{name}_steel_sleeves").split()
+    if len(tubes) != 4:
+        raise RuntimeError(f"K3H: expected four hand case sleeves, found {len(tubes)}")
+    bounds_by_bore = sorted((tube.bounds for tube in tubes), key=lambda b: (b[:, 0].mean(), b[:, 1].mean()))
+    split_x = np.mean([b[:, 0].mean() for b in bounds_by_bore])
+    hand_screws = []
+    for i, bounds in enumerate(bounds_by_bore):
+        p = bounds.mean(axis=0)
+        medial = p[0] < split_x
+        p[0] = bounds[int(medial), 0]
+        hand_screws.append(dict(id=f"hand.case.{i + 1}", act="hand", thread="M2", p=p,
+                                out=np.array([-1.0 if medial else 1.0, 0, 0]), t=float(np.ptp(bounds[:, 0]))))
     if len(m.faces) > 80000:             # the built mesh has ~400k faces; voxelizing it whole runs past 24 GB
         m = m.simplify_quadric_decimation(face_count=80000)
     vg = m.voxelized(pitch).fill()
-    P, _, _, _, fem = PT.pair_K("K3")
-    P.screws = [s for s in P.screws if s["act"] == "bevel_gear"] + HAND_CASE_SCREWS
-    c = np.mean([s["p"] for s in HAND_CASE_SCREWS], axis=0)
+    P, _, _, _, _ = PT.pair_K("K3")
+    P.screws = [s for s in P.screws if s["act"] == "bevel_gear"] + hand_screws
+    c = np.mean([bounds.mean(axis=0) for bounds in bounds_by_bore], axis=0)
     fem = dict(support=("bevel_gear", None), load=("hand", None), origin=c, axis=np.array([1.0, 0, 0]))
     return P, (lambda Q: np.where(vg.is_filled(np.asarray(Q, float).reshape(-1, 3)), -1.0, 1.0).reshape(np.shape(Q)[:-1])), \
         (m.bounds[0] - 1.0, m.bounds[1] + 1.0), fem
@@ -230,6 +241,12 @@ def run(option, pitch):
         w_load = idler + horn
     elif "load_seat" in fem:   # loaded through a face bonded to the part it joins (I: the kept forearm column)
         w_load = FL.select_patch_weights(points, tri, on_faces(fem["load_seat"], 0.5 * pitch + 0.1))
+    elif option == "K3H":
+        bore_patches = [FL.select_patch_weights(points, tri, on_bores([s], tol)) for s in lod]
+        hand_bore_nodes = [int(np.count_nonzero(patch)) for patch in bore_patches]
+        if min(hand_bore_nodes) < 10:
+            raise RuntimeError(f"K3H: hand bore patch too small (nodes per bore: {hand_bore_nodes})")
+        w_load = sum(bore_patches)
     else:
         w_load = FL.select_patch_weights(points, tri, on_bores(lod, tol))
     if "load_cyl" in fem:      # L: bearing seats and insert holes as (part of) the rigid load patch
@@ -255,6 +272,7 @@ def run(option, pitch):
                 support=(f"bonded faces ({(w_sup > 0).sum()} nodes)" if "seat" in fem else
                          f"{fem['support'][0]} bores ({len(sup)} screws, {(w_sup > 0).sum()} nodes)"), load=f"{fem['load'][0]} bores ({len(lod)} screws, "
                 f"{(w_load > 0).sum()} nodes)" + (" on the bonded seam" if "load_seat" in fem else ""), origin_mm=np.round(fem["origin"], 1).tolist(), cases=cases,
+                **({"hand_bore_nodes": hand_bore_nodes} if option == "K3H" else {}),
                 worst_case=worst, worst_p99_strength_ratio=cases[worst]["p99_strength_ratio"], seconds=round(time.time() - t0))
 
 

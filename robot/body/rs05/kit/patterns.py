@@ -657,8 +657,9 @@ def pair_J(option):
 # the drum first (back screws from above, no servo yet); then J2 with the drum comes in from the lateral side and slides
 # medially onto J3 (J2's slot opens medially): J3's flanges run under J2's ledges with the drum's back face under them, and
 # the back screw at -45 deg (beside the servo, reached from above) goes through J2 and J3's tab into the drum and locks the
-# slide. J3 is milled (6061-T6): printed, its 2.2 mm flanges break in a side fall (kit FEM 0.75). The drum is clocked (rig.ELBOW_CLOCK) so three back
-# holes clear J3; the fourth (under J3) is left empty.
+# slide. Fit that screw's sleeve from above after the slide, since it crosses the tab's path. The milled 6061-T6 J3 is a
+# study candidate: the printed J3's 2.2 mm flanges gave a p99 strength ratio of 0.75 in the side-fall FEM.
+# The drum is clocked (rig.ELBOW_CLOCK) so three back holes clear J3; the fourth (under J3) is left empty.
 J_SPLIT = dict(stem_r=11.35, flange=3.5, flange_t=2.2, gap=0.2, top_over_horn=1.0, top_cap=7.0, tab_half=5.0, tab_x=152.5, tab_t=3.6)
 
 

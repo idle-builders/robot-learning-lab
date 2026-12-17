@@ -171,34 +171,48 @@
   "I_shoulder_roll": 1.449
  },
  "j_assembly": {
-  "scope": "J3 on the horn (its 4 screws and the centre screw from below, nothing under it yet); J2 on the drum (its back screws from above, nothing over it yet); then J2 with the drum slid in from +x onto J3 under the yaw servo, and the lock screw driven from above with the servo in place",
+  "scope": "Right side with covers off. Fasten J3 to the horn and J2 to the drum, slide J2 in from +x, then insert the lock sleeve and screw from above.",
   "j2_slide_by_x_mm3": {
-   "0": 0.0,
-   "2": 0.0,
-   "4": 0.0,
-   "6": 0.0,
-   "8": 0.0,
-   "10": 0.0,
-   "12": 0.0,
-   "14": 0.0,
-   "16": 0.0,
-   "18": 0.0,
-   "20": 0.0,
-   "22": 0.0,
-   "24": 0.0,
-   "26": 0.0,
-   "28": 0.0,
-   "30": 0.0,
+   "0": 0.031,
+   "2": 0.03,
+   "4": 0.029,
+   "6": 0.029,
+   "8": 0.027,
+   "10": 0.024,
+   "12": 0.022,
+   "14": 0.019,
+   "16": 0.016,
+   "18": 0.014,
+   "20": 0.012,
+   "22": 0.01,
+   "24": 0.007,
+   "26": 0.004,
+   "28": 0.002,
+   "30": 0.001,
    "32": 0.0,
    "34": 0.0,
    "36": 0.0,
    "38": 0.0,
-   "40": 0.0
+   "40": 0.0,
+   "42": 0.0,
+   "44": 0.0
   },
-  "driver_free_above_head_mm_with_servo": {
-   "R_upper_arm_elbow_bevel_screw_0_M3x9": 1.9,
-   "R_upper_arm_elbow_bevel_screw_1_M3x10": 60.0,
-   "R_upper_arm_elbow_bevel_screw_2_M3x10": 60.0
+  "preinstalled_lock_sleeve_peak_overlap_mm3": 17.983,
+  "driver_blade_diameter_mm": 3.0,
+  "driver_length_mm": 60.0,
+  "horn_driver_overlap_mm3": {
+   "R_upper_arm_yaw_adapter_screw_0_M3x7": 0.0,
+   "R_upper_arm_yaw_adapter_screw_1_M3x7": 0.0,
+   "R_upper_arm_yaw_adapter_screw_2_M3x7": 0.0,
+   "R_upper_arm_yaw_adapter_screw_3_M3x7": 0.0,
+   "upper__R_yaw_central_rocker_M3x6": 0.0
+  },
+  "drum_driver_overlap_mm3": {
+   "R_upper_arm_elbow_bevel_screw_0_M3x9": 0.0,
+   "R_upper_arm_elbow_bevel_screw_1_M3x10": 0.0
+  },
+  "lock_driver_overlap_mm3": {
+   "R_upper_arm_elbow_bevel_screw_2_M3x10": 0.0
   }
  },
  "assembly_paths": {

@@ -14,7 +14,7 @@ with its sleeves and screws:
   ankle    (R_ankle_pitch) E1 medial Y plate                        ankle output (medial) -> foot-roll C047 horn + idler
   shoulder (torso)        F5 grip printed as part of the chassis    shoulder-pitch drum back face (medial, clocked 8 deg)
   shoulder (R_shoulder_pitch_link) G1 Y plate                       shoulder-pitch output -> shoulder-roll STS3250
-  upper arm (R_upper_arm) J1 top plate                              shoulder-yaw STS3250 horn -> turned elbow drum's back face
+  upper arm (R_upper_arm) J2 drum plate and J3 horn adapter         shoulder-yaw STS3250 horn -> turned elbow drum's back face
   elbow    (R_upper_arm) L4 round gearbox housing                   turned drum's front ring; 688 and 6704 in its ends
   forearm  (R_forearm)    K3 rotor in the housing's middle          bevel gear (3 x M3 through the spigot) -> forearm column
 
@@ -38,8 +38,8 @@ where a neighbour on another link turns through them over the declared ranges.
 
 The elbow is the turned elbow (T-x4drek, owner 2026-12-11; locked in for this branch 2026-12-16): the elbow RS05 turned
 90 deg with its axis down the upper arm (kit/rig.py elbow_turned), driving the elbow through a 1:1 bevel pair with its
-hubs turned off (rig.BEVEL) in a round housing under the motor (rig.GEARBOX: L4 on the upper arm), J1 (the motor's top
-only) on the upper arm and K3 (the forearm's rotor, turning in the housing's middle) on the forearm, the elbow covers
+hubs turned off (rig.BEVEL) in a round housing under the motor (rig.GEARBOX: L4 on the upper arm), J2 and J3 at the
+motor's top, and K3 (the forearm's rotor, turning in the housing's middle) on the forearm, the elbow covers
 fitted to the new parts (fit_field: in on the elbow's sides, out where a part needs room; owner 2026-12-14, as slim as
 main's elbow), and the elbow and everything below it 4 mm lower (rig.ELBOW_DROP). The earlier elbow (the drum on the
 elbow axis, D4 and I1) is in Git history (commit 2a4c4c7 and before).
@@ -286,7 +286,7 @@ CUTS = {
     "pelvis_core_front": ["sweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_pitch", "sweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_pitch:L"],
     "pelvis_core_back": ["tight:shoulder_pitch", "tight:shoulder_pitch:L", "sweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_pitch",
                          "sweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_pitch:L"],
-    # the upper arm turns under these (shoulder yaw): J1's plate edge and the lower cover, grown round the drum, sweep
+    # the upper arm turns under these (shoulder yaw): J2's plate edge and the lower cover, grown round the drum, sweep
     # through their lower lips (the body check 2026-12-17: 9-13 and 33 mm3 at standing)
     "R_upper_arm_front_hard_cover": ["invsweep:R_shoulder_pitch_to_roll_rs05:R_shoulder_roll",
                                      "sweep:R_upper_arm_elbow_bevel:R_shoulder_yaw", "sweep:R_upper_arm_lower_cover:R_shoulder_yaw",
@@ -1049,13 +1049,20 @@ def elbow_views(man, rd):
     o = np.array(J["R_elbow"]["origin_world_mm"], float)
     a = np.array(J["R_elbow"]["axis_world_neutral"], float)
     below = {f"R_{l}" for l in BELOW_ELBOW}
+    drum_plate = "R_upper_arm_elbow_bevel"
+    drum_screws = PT.pair_J("J2")[0].screws
+    lock_index = min(range(len(drum_screws)), key=lambda i: drum_screws[i]["p"][1])
+    lock_y = drum_screws[lock_index]["p"][1]
 
     def items(deg, slide=0.0):
         out, R = [], trimesh.transformations.rotation_matrix(np.radians(deg), a, o)
         for p in man["parts"]:
             n = p["name"]
-            if p["owning_link"] not in {"R_upper_arm"} | below or not p.get("mesh") or "cover" in n or "shell" in n \
-                    or p.get("rs05_kind") == "shell":
+            on_arm = p["owning_link"] in {"R_upper_arm"} | below
+            if not (on_arm or (slide and n == "upper__R_yaw_STS3250_case")) or not p.get("mesh") or "cover" in n \
+                    or "shell" in n or p.get("rs05_kind") == "shell":
+                continue
+            if slide and n.startswith(f"{drum_plate}_screw_{lock_index}_"):
                 continue
             m = load_mesh(p["mesh"]).copy()
             if p.get("placement_offset_mm"):
@@ -1064,6 +1071,9 @@ def elbow_views(man, rd):
                 continue
             if p["owning_link"] in below:
                 m.apply_transform(R)
+            if slide and n == f"{drum_plate}_steel_sleeves":
+                # The lock sleeve bridges the slide joint and goes in after seating.
+                m = trimesh.util.concatenate([tube for tube in m.split() if abs(tube.bounds.mean(0)[1] - lock_y) > 1.0])
             if slide and not (n.startswith("upper__R_yaw") or n.startswith("R_upper_arm_yaw_adapter")):
                 m.apply_translation([slide, 0, 0])     # J2 with the drum and all below it, before it slides onto J3
             col = (KV.COL["rs05"] if "RS05" in n and "screw" not in n else KV.COL["servo"] if "STS" in n or "XM" in n

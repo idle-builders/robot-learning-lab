@@ -2125,69 +2125,75 @@
   "nodes": 152709,
   "tets": 811236,
   "support": "bevel_gear bores (3 screws, 271 nodes)",
-  "load": "hand bores (4 screws, 390 nodes)",
+  "load": "hand bores (4 screws, 452 nodes)",
   "origin_mm": [
-   134.2,
+   135.0,
    -2.2,
    186.6
   ],
   "cases": {
    "stall": {
-    "p99_strength_ratio": 5.44,
-    "p99_layer_ratio": 15.49,
-    "p99_vm_MPa": 16.169,
-    "peak_vm_MPa": 68.01,
-    "max_displacement_mm": 0.4979,
+    "p99_strength_ratio": 5.4,
+    "p99_layer_ratio": 15.26,
+    "p99_vm_MPa": 16.297,
+    "peak_vm_MPa": 67.97,
+    "max_displacement_mm": 0.4896,
     "peak_vm_location_mm": [
      142.4,
      -5.4,
      218.4
     ],
-    "PETG-CF_p99_strength_ratio_est": 3.65
+    "PETG-CF_p99_strength_ratio_est": 3.62
    },
    "landing": {
     "p99_strength_ratio": 5.11,
-    "p99_layer_ratio": 13.86,
-    "p99_vm_MPa": 17.215,
-    "peak_vm_MPa": 77.36,
-    "max_displacement_mm": 0.4796,
+    "p99_layer_ratio": 13.42,
+    "p99_vm_MPa": 17.236,
+    "peak_vm_MPa": 66.92,
+    "max_displacement_mm": 0.4718,
     "peak_vm_location_mm": [
-     116.6,
-     9.4,
-     187.4
+     141.9,
+     1.8,
+     220.7
     ],
     "PETG-CF_p99_strength_ratio_est": 3.43
    },
    "fall_side": {
-    "p99_strength_ratio": 4.38,
-    "p99_layer_ratio": 6.23,
-    "p99_vm_MPa": 20.093,
-    "peak_vm_MPa": 199.41,
-    "max_displacement_mm": 1.4459,
+    "p99_strength_ratio": 4.45,
+    "p99_layer_ratio": 6.53,
+    "p99_vm_MPa": 19.794,
+    "peak_vm_MPa": 199.21,
+    "max_displacement_mm": 1.357,
     "peak_vm_location_mm": [
      142.2,
      1.6,
      220.5
     ],
-    "PETG-CF_p99_strength_ratio_est": 2.94
+    "PETG-CF_p99_strength_ratio_est": 2.98
    },
    "knock_fore": {
-    "p99_strength_ratio": 16.42,
-    "p99_layer_ratio": 58.12,
-    "p99_vm_MPa": 5.361,
-    "peak_vm_MPa": 31.21,
-    "max_displacement_mm": 0.2286,
+    "p99_strength_ratio": 16.49,
+    "p99_layer_ratio": 57.82,
+    "p99_vm_MPa": 5.338,
+    "peak_vm_MPa": 30.44,
+    "max_displacement_mm": 0.222,
     "peak_vm_location_mm": [
-     142.9,
-     5.6,
-     226.9
+     142.4,
+     -5.4,
+     218.4
     ],
-    "PETG-CF_p99_strength_ratio_est": 11.01
+    "PETG-CF_p99_strength_ratio_est": 11.06
    }
   },
+  "hand_bore_nodes": [
+   96,
+   130,
+   96,
+   130
+  ],
   "worst_case": "fall_side",
-  "worst_p99_strength_ratio": 4.38,
-  "seconds": 74
+  "worst_p99_strength_ratio": 4.45,
+  "seconds": 73
  },
  "J2": {
   "option": "J2",
