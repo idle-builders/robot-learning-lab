@@ -3,16 +3,18 @@ ankle wheel (ankle_coupler_screws.py, Idle T-kmcn4j).
 
 When motor_refit.py put the Waveshare ST3025 at the knee it dropped the r1 horn screws: the shin frame kept 8 steel sleeves
 on the wheel's bolt circles (2.0 long, ending 2.15 mm short of the horn flange on the horn hub's plane and 0.2 mm short of
-the idler face) and only the knee cap's M3x8 (thigh_shell.py cap_mount, ST3025.idler-z.2) went into the wheel. This script
+the idler face) and only the knee cap's M3x8 (thigh_shell.py cap_mount, the back idler hole) went into the wheel. This script
 edits the refit STEP with the exact B-rep operations of the ankle (cad_ops), every hole position from the standard-part
 definition of the registered knee wheel (robot/actuators/interfaces/standard-parts.json):
 
-  holes     the knee wheel registers as its horn member (interfaces.instances: the horn alone fits it tighter than the whole
-            output, rms 0.021 against 0.032, both with every hole located), so the idler holes are the horn's registration
-            applied to the idler rows of the same definition, as cap_mount places the cap's hole.
-  screws    ISO 7380-1 M3 on three horn holes (ST3025.horn+z.1, .3, .4 on the right, tapped through the 2.95 flange) and on the
-            idler holes ST3025.idler-z.1, .3, .4 (tapped through 3.5); ST3025.idler-z.2 keeps the knee cap's M3x8 and its stack (owner-
-            approved cap: its sleeve on the frame's sleeve end at CAP_FACE_X is not moved). The length is the longest standard
+  holes     the knee wheel registers as the whole output (interfaces.instances, two-way RMS since T-4r6499; it was the horn
+            alone), and the idler holes are the registration applied to the idler rows of the same definition. The four holes of
+            a flange are a 4-fold pattern, so the registration's turn sets which label lies where: holes are chosen by place
+            (the cap's: cap_hole, CAP_TOWARD; the empty horn hole: the hub channel) and the labels only name them.
+  screws    ISO 7380-1 M3 on three horn holes (right: ST3025.horn+z.1, .2, .4, tapped through the 2.95 flange) and on three
+            idler holes (right: ST3025.idler-z.1, .2, .4, tapped through 3.5); the back idler hole (y 11, z 123; right
+            ST3025.idler-z.3) keeps the knee cap's M3x8 and its stack (owner-approved cap: its sleeve on the frame's sleeve end at
+            CAP_FACE_X is not moved). The length is the longest standard
             length whose reference-engagement window (screw_plan: stack = L - point - reference engagement) fits between the
             wheel face and the frame plate's outer face (the plate is not thickened); the sleeve is the set tube that fills
             that stack from the measured wheel face (hardware_set.tube: never longer), the head seat sits on the sleeve end and
@@ -31,7 +33,7 @@ definition of the registered knee wheel (robot/actuators/interfaces/standard-par
   centre    each plate's central hole is closed to WHEEL_CENTRE_R (the horn and idler centre screws stay reachable).
   channel   the frame slides onto the wheel along HUB_SLIDE (+y, step p025) and the horn hub (r 4.0, 2.0 tall) sweeps through the
             horn-side ring on the way: a channel of hub radius + HUB_CHANNEL_CLEAR through the ring, from the flange face to the
-            plate face, open along the slide; the one horn hole it crosses (R horn+z.2, L horn+z.4) gets no screw and no sleeve and
+            plate face, open along the slide; the one horn hole it crosses (the back one, R and L horn+z.3) gets no screw and no sleeve and
             the frame's old bore there is filled (owner 2026-12-09, candidate D).
 
 The ankle-pitch case (Idle T-ca72v4): the frame's two cheeks carry the ankle-pitch ST3025 case (pads on both case faces, motor
@@ -95,7 +97,7 @@ SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-pa
 PART, SLEEVES, WHEEL = CFG["PART"], CFG["SLEEVES"], CFG["WHEEL"]
 STANDARD = CFG["STANDARD"]
 GROUPS = CFG["GROUPS"]
-CAP_HOLE = CFG["CAP_HOLE"]
+CAP_TOWARD = np.asarray(CFG["CAP_TOWARD"], float)
 HARDWARE = HS.load()
 HEAD = HARDWARE["screws"]["head"]
 TUBES = HARDWARE["tubes"]
@@ -268,6 +270,16 @@ def wheel_holes(iface, side):
                                      terminal_material=h["terminal_material"], registered_member=inst["member"],
                                      registration_rms_mm=inst["fit_rms_mm"])
     return out
+
+
+def cap_hole(holes):
+    """The knee cap's idler hole (thigh_shell.py cap_mount): by its place, the idler hole furthest along CAP_TOWARD, not by its label.
+    The wheel's four holes per flange are a 4-fold pattern, so the registration's turn decides which label lies where (the two-way
+    output fit of T-4r6499 turned the right labels 180 deg and the left 90 deg from the horn fit's, every hole within 0.01 mm)."""
+    k = sorted(GROUPS["idler"], key=lambda k: -float(np.dot(holes[k]["opening"], CAP_TOWARD)))
+    gap = float(np.dot(holes[k[0]]["opening"] - holes[k[1]]["opening"], CAP_TOWARD))
+    assert gap > 3.0, f"the cap's idler hole is ambiguous along {CAP_TOWARD}: {k[0]} leads {k[1]} by {gap:.2f} mm"
+    return k[0]
 
 
 def plate_radius(shin, cy, cz, xs):
@@ -447,6 +459,7 @@ def build_right():
     body = F.Body(man)
     iface = I.instances(body, man)
     holes = wheel_holes(iface, "R_")
+    cap = cap_hole(holes)
     spec = SP.screw_spec("M3", "M", HEAD)
     pt, lens = spec["point_mm"], SET_SCREWS["M3"]
     by = {p["name"]: p for p in man["parts"]}
@@ -474,7 +487,7 @@ def build_right():
     assert len(stale) == 2, f"expected the 2 r1 cheek sleeves of dia {STALE_SLEEVE_OD}, found {len(stale)}"
     plate_r = plate_radius(shin, cy, cz, [float(np.mean([old[k][1][0], old[k][1][3]])) for k in (GROUPS["horn"][0], GROUPS["idler"][0])])
     ring_r = plate_r - RING_INSET
-    print(f"knee wheel registered as {holes[CAP_HOLE]['registered_member']} (rms {holes[CAP_HOLE]['registration_rms_mm']}); "
+    print(f"knee wheel registered as {holes[cap]['registered_member']} (rms {holes[cap]['registration_rms_mm']}); the cap's hole {cap}; "
           f"plate disc r {plate_r:.2f} -> rings r {ring_r:.2f}", flush=True)
     add, stale_yz = [], []
     for sol in stale:
@@ -563,7 +576,7 @@ def build_right():
                 rows.append(dict(hole=k, screw=None, note=f"in the horn hub's slide-on channel (r {channel_r:.2f} along {HUB_SLIDE}): "
                                                            "left empty, the frame's old bore filled"))
                 continue
-            if k == CAP_HOLE:             # the cap's stack stays: its frame sleeve where it was, the bore through the ring
+            if k == cap:                  # the cap's stack stays: its frame sleeve where it was, the bore through the ring
                 a0, a1 = (ob[0], ob[3]) if s > 0 else (ob[3], ob[0])
                 bores.append(C.cylinder((face - s * 0.5, y, z), (x_out + s * 0.5, y, z), SLEEVE_OD / 2))
                 sleeves.append(C.cut(C.cylinder((a0, y, z), (a1, y, z), SLEEVE_OD / 2),
@@ -667,7 +680,7 @@ def build_right():
     plan["edges"]["volume_change_mm3"] = round(C.volume(P) - v_sharp, 1)
     print(f"printed volume {v0:.0f} -> {C.volume(P):.0f} mm3, solids {C.n_solids(P)}", flush=True)
     plan.update(empty_hole=empty[0], hub_slide=HUB_SLIDE, plate_disc_r_mm=round(plate_r, 3), volume_before_mm3=round(v0, 1), volume_after_mm3=round(C.volume(P), 1),
-                registered_member=holes[CAP_HOLE]["registered_member"])
+                registered_member=holes[cap]["registered_member"], cap_hole=cap)
     return dict(part=P, sleeves=MR.compound(keep + sleeves), washers=a_washers, knee_washers=knee_washers, screws=screws, plan=plan,
                 iface_L={WHEEL: wheel_holes(iface, "L_"), ANKLE_CASE: ankle_case_holes(iface, "L_")})
 

@@ -182,7 +182,8 @@ parts:
     length_mm: 8
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
-  notes: One per cap, through the cap and shin frame sleeves into ST3025.idler-z.2.
+  notes: One per cap, through the cap and shin frame sleeves into the knee servo's back idler hole (y 11, z 123; ST3025.idler-z.3 in
+    the two-way output registration, T-4r6499).
   generator: shin-cover
   section: Knee
 - match: R_shin_front_hard_cover_steel_sleeves

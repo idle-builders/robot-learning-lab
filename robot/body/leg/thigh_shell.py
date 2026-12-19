@@ -2350,30 +2350,46 @@ def shin_front_cover(body):
     return print_clean(mm), sleeves, moves, rep
 
 
-CAP_HOLE = "ST3025.idler-z.2"   # the cap's screw: the knee servo's idler screw at y 11, z 123 (the back half), outboard
+CAP_TOWARD = (0.0, 1.0, 0.0)    # the cap's screw: the knee servo's idler hole furthest this way, y 11, z 123 (the back half), outboard
 CAP_FACE_X = 79.95              # the shin frame's outboard sleeve end there (R_shin_combined_steel_sleeves): the new sleeve stands on it
 
 
 def cap_mount(cov, body):
-    """The round cap's screw (owner 2026-12-06: "there is even a screw point right there"): the knee servo's idler screw
-    CAP_HOLE becomes an ISO 7380-1 M3 through a boss (FRONT_BOSS_R) from the shin frame's sleeve end out to the skin, with a
+    """The round cap's screw (owner 2026-12-06: "there is even a screw point right there"): the knee servo's back idler
+    hole (CAP_TOWARD) becomes an ISO 7380-1 M3 through a boss (FRONT_BOSS_R) from the shin frame's sleeve end out to the skin, with a
     pressed shop sleeve (M-stwfam) from that sleeve end to the head seat; the head sits in a counterbore under the skin.
     The idler hole's opening is the horn hole of the same (x, y) mapped through the servo frame (standard-parts.json:
-    horn +z at 22.85, idler -z at -26.05). -> (cover trimesh, sleeve manifold, screw rows R and L, report)."""
+    horn +z at 22.85, idler -z at -26.05). The hole is chosen by place, not by label: the four idler holes are a 4-fold pattern
+    and the registration's turn decides which label lies at the back (the two-way output fit of T-4r6499 turned the right
+    labels 180 deg, the left 90 deg). -> (cover trimesh, sleeve manifold, screw rows R and L, report)."""
     import trimesh
     import leg_shell as LS
     sys.path.insert(0, str(R.ROOT / "robot/actuators/interfaces"))
     import interfaces as I
     import screw_plan as SP
     std = json.loads((R.ROOT / "robot/actuators/interfaces/standard-parts.json").read_text())["motors"]["ST3025"]
-    hs = {h["hole_id"]: h for h in std["mount_holes"]}
-    idl = hs[CAP_HOLE]
-    horn = next(h for h in std["mount_holes"] if h["member"] == "horn" and h["opening_mm"][:2] == idl["opening_mm"][:2])
     man = json.loads(R.VARIANT.read_text())
     iface = I.instances(body, man)
-    hb = {h["hole_id"]: h for h in iface["holes"]}["R_knee_ST3025_output:" + horn["hole_id"]]
-    a_h = np.asarray(hb["axis_out"], float)                     # body direction of the servo's +z
-    opening = np.asarray(hb["opening"], float) + a_h * (idl["opening_mm"][2] - horn["opening_mm"][2])
+    hb = {h["hole_id"]: h for h in iface["holes"]}
+
+    def idler_openings(side):                                   # {idler label: (body opening, body axis of the servo's +z)}
+        out = {}
+        for idl in std["mount_holes"]:
+            if idl["member"] == "idler" and not idl.get("centre"):
+                horn = next(h for h in std["mount_holes"] if h["member"] == "horn" and h["opening_mm"][:2] == idl["opening_mm"][:2])
+                h = hb[f"{side}_knee_ST3025_output:" + horn["hole_id"]]
+                a_h = np.asarray(h["axis_out"], float)
+                out[idl["hole_id"]] = (np.asarray(h["opening"], float) + a_h * (idl["opening_mm"][2] - horn["opening_mm"][2]), a_h)
+        return out
+    rows_r = idler_openings("R")
+    order = sorted(rows_r, key=lambda k: -float(np.dot(rows_r[k][0], CAP_TOWARD)))
+    assert float(np.dot(rows_r[order[0]][0] - rows_r[order[1]][0], CAP_TOWARD)) > 3.0, f"cap hole ambiguous: {order}"
+    cap = order[0]
+    idl = {h["hole_id"]: h for h in std["mount_holes"]}[cap]
+    opening, a_h = rows_r[cap]                                  # a_h: body direction of the servo's +z
+    rows_l = idler_openings("L")                                # the left cap's hole: the one at the mirrored place
+    cap_l = min(rows_l, key=lambda k: float(np.linalg.norm(rows_l[k][0] - opening * [-1.0, 1.0, 1.0])))
+    assert np.linalg.norm(rows_l[cap_l][0] - opening * [-1.0, 1.0, 1.0]) < 0.3, f"no L idler hole at the mirrored cap hole {cap}"
     d = -a_h                                                    # the idler hole's axis_out (servo -z)
     assert abs(d[0] - 1.0) < 1e-6, "cap screw axis not along +x"
     y, z = float(opening[1]), float(opening[2])
@@ -2416,25 +2432,25 @@ def cap_mount(cov, body):
     sm = SP.screw_mesh(plan)
     lbl = f"M3x{L:g}"
     rows = []
-    for side in ("R", "L"):
+    for side, hole in (("R", cap), ("L", cap_l)):
         sn = f"{side}_shin_back_cover_cap_{lbl}_button"
         ms = kit.mirror_x(sm) if side == "L" else sm
         rows.append(dict(name=sn, physical_part_id=sn, bom_group=f"{side}_shin_back_cover_cap_{lbl}_button", owning_link=f"{side}_shin",
                          role="fastener_proxy", **R.save_npz(sn, ms), volume_mm3=round(float(ms.volume), 3),
                          mass_kg=round(float(ms.volume) * STEEL / 1000.0, 7),
                          material=f"{CS_HEAD} {lbl} (hex socket button head, in a counterbore under the cap's skin, on the shop sleeve) "
-                                  f"through the shin frame into the knee servo's idler hole {CAP_HOLE} (M3, {idl['modelled_depth_mm']} mm); "
+                                  f"through the shin frame into the knee servo's back idler hole {hole} (M3, {idl['modelled_depth_mm']} mm); "
                                   f"head dk {hd} x k {hh}, shank dia 3, {pt} mm point (envelope)",
                          color=list(CFG["SCREW_COLOR"]), display_group="mechanism", display_groups=["mechanism"],
                          overlay_id="actuators_and_hardware", parent_assembly="complete_fdm_ape_body_assembly",
                          inspection_reference=False, mass_basis=STEEL_BASIS,
                          roll_flip="the shin back cover's round cap screw, generated by thigh_shell.py cap_mount",
-                         screw_plan=dict(hole_id=f"{side}_knee_ST3025_output:{CAP_HOLE}", thread_label="M3", head_standard=CS_HEAD,
+                         screw_plan=dict(hole_id=f"{side}_knee_ST3025_output:{hole}", thread_label="M3", head_standard=CS_HEAD,
                                          length_mm=L, stack_mm=round(seat - opening[0], 3), engagement_mm=pick["engagement_mm"],
                                          reference_engagement_mm=idl["reference_engagement_mm"], hole_depth_mm=idl["modelled_depth_mm"],
                                          tip_margin_mm=pick["tip_margin_mm"], shortfall_mm=pick["shortfall_mm"],
                                          overrun_mm=pick["overrun_mm"], stack_change_to_fit_mm=pick["stack_change_to_fit_mm"])))
-    rep = dict(hole=CAP_HOLE, opening_mm=np.round(opening, 2).tolist(), boss_from_x_mm=round(plate_x + 0.05, 2), skin_x_over_head_mm=round(skin_x, 2), sleeve=ss,
+    rep = dict(hole=cap, hole_left=cap_l, opening_mm=np.round(opening, 2).tolist(), boss_from_x_mm=round(plate_x + 0.05, 2), skin_x_over_head_mm=round(skin_x, 2), sleeve=ss,
                seat_x_mm=round(seat, 2), head_top_below_skin_mm=round(skin_x - seat - hh, 2), screw=lbl,
                engagement_mm=pick["engagement_mm"], tip_margin_mm=pick["tip_margin_mm"])
     out = kit.tm(m)
