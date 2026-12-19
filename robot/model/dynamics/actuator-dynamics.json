@@ -598,6 +598,198 @@
     "source": "not published (assumption)"
    },
    "catalog_source": "damiao.enactic.ai DM-J4310-2EC V1.1 (catalogue): 7 N m peak, 3 N m rated, 200 rpm no-load, 300 g, phi56 x 46 mm, $116. Peak torque is used as the stall intercept of a line to no-load speed (conservative for a current-limited QDD at mid speed). Values at 24 V; the runtime rail/12 factor equals 22.2/24 (6S). Catalogue: robot/actuators/category-round/catalogue.json."
+  },
+  "rs05": {
+   "model": "RobStride RS05 (QDD 7.75:1, integrated driver, CAN 2.0; values at a 36 V (10S) rail)",
+   "joints": "candidate joint motor (RS05 fit study, robot/actuators/rs05-fit)",
+   "mass_kg": 0.191,
+   "stall_torque_Nm": 5.5,
+   "no_load_speed_rad_s": 37.4,
+   "rated_torque_Nm": 1.6,
+   "idle_current_A": 0.1,
+   "stall_current_A": 11.0,
+   "rated_current_A": 1.7,
+   "supply_V": 36.0,
+   "law": "feetech_duty",
+   "duty_gain_per_rad": {
+    "nominal": 6.43,
+    "low": 5.3,
+    "high": 7.0,
+    "source": "driver position loop is user-set (MIT kp/kd); the ST3025's BAM-fitted gain per output radian is assumed, as for the other QDD entries"
+   },
+   "max_duty": {
+    "nominal": 1.0,
+    "source": "full bus voltage (assumption)"
+   },
+   "target_rate_limit_rad_s": {
+    "nominal": 1000.0,
+    "low": 15.0,
+    "high": 1000.0,
+    "source": "no firmware target-rate limit assumed"
+   },
+   "backlash_rad": {
+    "nominal": 0.0035,
+    "low": 0.0,
+    "high": 0.0087,
+    "source": "not published; typical small planetary QDD (assumption)"
+   },
+   "armature_kg_m2": {
+    "nominal": 0.0012,
+    "low": 0.0006,
+    "high": 0.0024,
+    "source": "not published; rotor about 200 g cm2 (control/wbc/agility/categories.py QDD_ROTOR_GCM2) x 7.75^2 (estimate)"
+   },
+   "frictionloss_Nm": {
+    "nominal": 0.05,
+    "low": 0.025,
+    "high": 0.1,
+    "source": "not published (assumption)"
+   },
+   "catalog_source": "RobStride RS05 user manual 260713 and spec sheet (docs/research/actuators-power-and-electronics.md, RS05 detail): 5.5 N m peak, 1.6 N m rated (48 V, 70 x 70 mm aluminium heat sink), 480 rpm no-load at 48 V, 191 g. The 36 V no-load speed is the steady-state back-EMF + I.R model there (44 rad/s) derated 15 % as at 48 V (59 model -> 50 spec). Peak torque is used as the stall intercept of a line to no-load speed, conservative for a current-limited QDD at mid speed (the model keeps 5.5 N m to about 16 rad/s). The runtime rail/12 factor (0.925) then stands for a sagging 10S pack (33.3 V). Rated 1.6 N m was measured on a heat sink; inside a closed printed shell it is likely lower (unmeasured). Maker check 2026-12-19: RobStride's own product table (github.com/RobStride/Product_Information README, 2026-07-13 spec) gives 48 V rated, 15-60 V, 5.5 N m peak, 1.8 N m rated at 100 rpm, 480 rpm +-10 % no-load, 7.75:1, 191 g, two magnetic encoders; the RS05 user manual PDF it links returned HTTP 404 that day. The 1.6 N m rated torque kept here (the manual as read 2026-11-25) is the lower of the two maker figures and only scales the heat measure. Rotor inertia, backlash and friction are not published by RobStride."
+  },
+  "ake40-6": {
+   "model": "CubeMars AKE40-6 KV90 (24 V; 6:1 planetary QDD, no driver or encoder: external AK48-2405-2D-A2 board, 48 x 48 x 9.5 mm, 15-28 V)",
+   "joints": "candidate elbow motor (RS05 fit study, narrower elbow; robot/actuators/rs05-fit)",
+   "mass_kg": 0.14,
+   "stall_torque_Nm": 5.5,
+   "no_load_speed_rad_s": 34.56,
+   "rated_torque_Nm": 1.8,
+   "idle_current_A": 0.1,
+   "stall_current_A": 8.0,
+   "rated_current_A": 2.5,
+   "supply_V": 24.0,
+   "law": "feetech_duty",
+   "duty_gain_per_rad": {
+    "nominal": 6.43,
+    "low": 5.3,
+    "high": 7.0,
+    "source": "driver position loop is user-set; the ST3025's BAM-fitted gain per output radian is assumed (kp = peak torque x gain)"
+   },
+   "max_duty": {
+    "nominal": 1.0,
+    "source": "full bus voltage (assumption)"
+   },
+   "target_rate_limit_rad_s": {
+    "nominal": 1000.0,
+    "low": 15.0,
+    "high": 1000.0,
+    "source": "no firmware target-rate limit assumed"
+   },
+   "backlash_rad": {
+    "nominal": 0.0026,
+    "low": 0.0,
+    "high": 0.0052,
+    "source": "9 arcmin (maker page)"
+   },
+   "armature_kg_m2": {
+    "nominal": 0.00068,
+    "low": 0.00034,
+    "high": 0.0014,
+    "source": "188.78 g cm2 motor-side rotor x 6^2 (read as motor side; not stated)"
+   },
+   "frictionloss_Nm": {
+    "nominal": 0.05,
+    "low": 0.025,
+    "high": 0.1,
+    "source": "not published (assumption)"
+   },
+   "catalog_source": "CubeMars AKE40-6 KV90 product page and 2D drawing (2026-12-05, cubemars.com/product/ake40-6-kv90-quasi-direct-drive-actuator.html): 5.5 N m peak, 1.8 N m rated, 330 rpm no-load at 24 V, 140 g without driver, phi51 x 24.5 mm (+ ~9 mm rear magnet hub), 9 arcmin backlash, rotor 188.78 g cm2 (side not stated; read as motor side). Peak torque is the stall intercept of a line to no-load speed. Values at 24 V; the runtime rail/12 factor equals 22.2/24 (6S). The driver board (mass not stated) is not counted at the joint."
+  },
+  "gim4305-10": {
+   "model": "SteadyWin GIM4305-10 GDZ34 (24 V nominal, 12-40 V; 10:1 planetary, integrated driver, CAN / RS-485; values at a 36 V (10S) rail)",
+   "joints": "candidate elbow motor (RS05 fit study, short elbow; robot/actuators/rs05-fit)",
+   "mass_kg": 0.15,
+   "stall_torque_Nm": 3.82,
+   "no_load_speed_rad_s": 63.1,
+   "rated_torque_Nm": 1.05,
+   "idle_current_A": 0.1,
+   "stall_current_A": 14.99,
+   "rated_current_A": 2.18,
+   "supply_V": 36.0,
+   "law": "feetech_duty",
+   "duty_gain_per_rad": {
+    "nominal": 6.43,
+    "low": 5.3,
+    "high": 7.0,
+    "source": "driver position loop is user-set; the ST3025's BAM-fitted gain per output radian is assumed (kp = peak torque x gain)"
+   },
+   "max_duty": {
+    "nominal": 1.0,
+    "source": "full bus voltage (assumption)"
+   },
+   "target_rate_limit_rad_s": {
+    "nominal": 1000.0,
+    "low": 15.0,
+    "high": 1000.0,
+    "source": "no firmware target-rate limit assumed"
+   },
+   "backlash_rad": {
+    "nominal": 0.0044,
+    "low": 0.0,
+    "high": 0.0087,
+    "source": "15 arcmin (maker page)"
+   },
+   "armature_kg_m2": {
+    "nominal": 0.0004,
+    "low": 0.0002,
+    "high": 0.0008,
+    "source": "not published; 4005 rotor about 40 g cm2 (estimate) x 10^2"
+   },
+   "frictionloss_Nm": {
+    "nominal": 0.05,
+    "low": 0.025,
+    "high": 0.1,
+    "source": "not published (assumption)"
+   },
+   "catalog_source": "SteadyWin GIM4305-10 product page, GDZ34 driver column (2026-12-06, steadywin.cn/en/h-pd-9.html): 1.05 N m nominal, 3.82 N m stall, 402 rpm max after reduction at 24 V nominal, 16.75 rpm/V, 12-40 V, 150 g with driver, phi53 x 32 mm with driver (26 without), 15 arcmin. No-load speed at 36 V is the speed constant x 36 V (extrapolated; the stall torque is the 24 V figure kept at 36 V). A full 10S pack (42 V) is above the 40 V limit."
+  },
+  "rs05-bevel-elbow": {
+   "model": "RobStride RS05 driving the elbow through a 1:1 spiral bevel pair (Maedler 38551100, hubs turned off); RS05 values at a 36 V (10S) rail",
+   "joints": "elbow of the RS05 body (rs05-rebuild, robot/body/rs05/rs05_body.bom.yaml: the turned elbow, T-x4drek)",
+   "mass_kg": 0.191,
+   "stall_torque_Nm": 5.5,
+   "no_load_speed_rad_s": 37.4,
+   "rated_torque_Nm": 1.6,
+   "idle_current_A": 0.1,
+   "stall_current_A": 11.0,
+   "rated_current_A": 1.7,
+   "supply_V": 36.0,
+   "law": "feetech_duty",
+   "duty_gain_per_rad": {
+    "nominal": 6.43,
+    "low": 5.3,
+    "high": 7.0,
+    "source": "driver position loop is user-set (MIT kp/kd); the ST3025's BAM-fitted gain per output radian is assumed, as for the other QDD entries"
+   },
+   "max_duty": {
+    "nominal": 1.0,
+    "source": "full bus voltage (assumption)"
+   },
+   "target_rate_limit_rad_s": {
+    "nominal": 1000.0,
+    "low": 15.0,
+    "high": 1000.0,
+    "source": "no firmware target-rate limit assumed"
+   },
+   "backlash_rad": {
+    "nominal": 0.0102,
+    "low": 0.0033,
+    "high": 0.0187,
+    "source": "RS05 gearbox (rs05 entry: 0 / 0.0035 / 0.0087 rad, not published) plus the bevel pair: Maedler gives no figure; KHK's comparable spiral miter pair MMSB1.5-20 gives 0.05-0.15 mm, about 0.0033-0.010 rad at its 15 mm pitch radius (robot/body/rs05/rs05_body.bom.yaml on rs05-rebuild). low = bevel low end alone, nominal = RS05 nominal + bevel mid (0.0067), high = both high ends"
+   },
+   "armature_kg_m2": {
+    "nominal": 0.0012,
+    "low": 0.0006,
+    "high": 0.0024,
+    "source": "not published; rotor about 200 g cm2 (control/wbc/agility/categories.py QDD_ROTOR_GCM2) x 7.75^2 (estimate)"
+   },
+   "frictionloss_Nm": {
+    "nominal": 0.05,
+    "low": 0.025,
+    "high": 0.1,
+    "source": "not published (assumption)"
+   },
+   "catalog_source": "As rs05 (RobStride figures, 36 V rail); the 1:1 bevel changes neither torque nor speed. Not modelled: the bevel mesh loss (a spiral bevel pair loses a few per cent of torque; frictionloss kept at the rs05 value) and its rotating inertia (gear 26.9 g at 15 mm radius, about 3e-6 kg m2, under 1 % of the RS05 reflected rotor estimate)."
   }
  },
  "unchanged_from_r3": [
@@ -664,7 +856,7 @@
    }
   }
  },
- "revision": 4,
+ "revision": 6,
  "revisions": [
   {
    "revision": 1,
@@ -697,6 +889,14 @@
   {
    "revision": 4,
    "note": "Adds four 24 V brushless joint motors (edulite-05, gim3505-8, dm-j3507, dm-j4310) from the category-round catalogue for whole-body 24 V plant variants."
+  },
+  {
+   "revision": 5,
+   "note": "Adds the RobStride RS05 (36 V values) for the RS05 fit study's per-joint allocations (control/wbc/agility/allocation.py tier3-rs05-*) and the RS05 WBC plant."
+  },
+  {
+   "revision": 6,
+   "note": "Adds rs05-bevel-elbow (the RS05 body's elbow: RS05 through a 1:1 bevel, backlash as a range) for the ape0-rs05 allocation; the rs05 entry records RobStride's own product table (rated 1.8 N m there, 1.6 kept)."
   }
  ]
 }

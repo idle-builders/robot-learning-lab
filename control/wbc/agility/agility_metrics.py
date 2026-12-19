@@ -16,13 +16,16 @@ Per segment (nominal condition), median over worlds:
 """
 import argparse
 import json
+import os
 from pathlib import Path
 
 import mujoco
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
-XML = ROOT / 'artifacts/robot/model/timestep/cove50-rigid.xml'
+# The model folder APE0_MODEL_DIR names (a generated body, robot/model/ape0/build.py), else the selected R3.
+XML = (ROOT / os.environ['APE0_MODEL_DIR'] / 'ape0-rigid.xml') if os.environ.get('APE0_MODEL_DIR') else \
+    ROOT / 'artifacts/robot/model/timestep/cove50-rigid.xml'
 M = mujoco.MjModel.from_xml_path(str(XML))
 D = mujoco.MjData(M)
 J = [M.joint(i).name for i in range(M.njnt) if M.jnt_type[i] != 0]

@@ -680,6 +680,50 @@ PILOTS['colab-smoke'] = dict(
     cheaper_check='Local bundle creation, Google Drive PUT/GET and range-read probe, and Colab auth status check.',
     value='End-to-end verification of the Colab GPU transition with automatic VM release and zero worker credentials.',
 )
+# RS05 body (T-bp96kx, 2026-12-19): does the WBC train on the RS05 body's generated model (robot/model/ape0/build.py from
+# rs05-rebuild's manifest: its frames, ranges and masses, 5.57 kg; RS05 at hip pitch, knee, ankle pitch, shoulder pitch and
+# through the 1:1 bevel at the elbow, plant allocation ape0-rs05), against today's model (R3 on the long-arm body, the
+# three-tier set) with the same setup? Both continue the three-tier t1 teacher for the same PPO updates on their own
+# body's tape of the same motions and are scored on the same evaluation segments: the motions the RS05 body reaches
+# (agility/target_tapes.py: the moves authored on R3, fitted to each body's stops; R3's tape is built --like it, so its
+# references are R3's own; build.json says what each body lacks).
+_RS05_WORK = ROOT / '.cache/work/rs05-check'
+RS05_UPDATES = 300
+
+
+def _rs05_segments():
+    """Evaluation segments both bodies' tapes hold; the chained windows only when both tapes chain the same motions."""
+    tapes = {b: _RS05_WORK / f'tapes-{d}/eval/motions.json' for b, d in (('r3', 'r3-matched'), ('rs05', 'rs05'))}
+    if not all(p.exists() for p in tapes.values()):
+        return [], False
+    segs = {b: json.loads(p.read_text())['motions'][0]['segments'] for b, p in tapes.items()}
+    same = [s['motions'] for s in segs['r3'] if s['name'].startswith('window-')] == \
+        [s['motions'] for s in segs['rs05'] if s['name'].startswith('window-')]
+    names = [s['name'] for s in segs['r3'] if (same or not s['name'].startswith('window-'))]
+    return [n for n in names if n in {s['name'] for s in segs['rs05']}], same
+
+
+if _restored_teacher('t1-tier3-longarm-20261108'):
+    _segs, _windows = _rs05_segments()
+    _RS05 = dict(PILOTS['t1-tier3-longarm-20261108'], init_from=_restored_teacher('t1-tier3-longarm-20261108'),
+        idle_task='T-bp96kx', iterations=RS05_UPDATES, plateau=None, train_s=3000, eval_segments=_segs,
+        eval_motion='control/wbc/motions/eval/agility-tape.npz', eval_worlds=16, eval_conditions=['nominal'],
+        eval_modes=['teacher'], gpu='A100', timeouts_s=dict(bootstrap=1200, benchmark=900, evaluate=2400),
+        hard_deadline_s=7000, provider_policy=dict(executionTimeout=7_200_000, ttl=14_400_000),
+        decision='Whether the RS05 body goes ahead as the training body (the model and controller follow it), or which joint '
+            'or range the body must change first; the matched R3 run is its baseline.',
+        cheaper_check='Local, no physics: the generated model compiles through the plant with R3\'s names and order and '
+            'passes its contract check, no hull overlaps at the standing pose, frames and ranges match the manifest, masses '
+            'per link as declared plus listed estimates; both tapes built by the same script (R3\'s unchanged).',
+        value=f'About 1.5 GPU-h per body: {RS05_UPDATES} PPO updates from the same teacher and one evaluation over '
+            f'{len(_segs)} shared segments, so the RS05 body and today\'s model are compared on equal footing.')
+    PILOTS['rs05-check-r3-20261219'] = dict(_RS05, eval_source=str((_RS05_WORK / 'tapes-r3-matched/eval').relative_to(ROOT)),
+        question='Matched baseline: how does the three-tier t1 teacher track the target and held-out motions on today\'s model '
+            f'after {RS05_UPDATES} more PPO updates on its own tape?')
+    PILOTS['rs05-check-ape0-20261219'] = dict(_RS05, eval_source=str((_RS05_WORK / 'tapes-rs05/eval').relative_to(ROOT)),
+        model_dir='artifacts/robot/model/ape0-rs05', actuator='ape0-rs05', feet_scale=None, arm_scale=None, fist=None,
+        question='Does the WBC train on the RS05 body (its generated model and RS05 actuators), and how do its tracking, '
+            f'contacts and joint current compare with today\'s model after the same {RS05_UPDATES} PPO updates from the same teacher?')
 # t1-tier3-armbin-20261108 (a reward change aimed at the fast arm beats) was cancelled after 984 s on the worker: the
 # owner scores agility across all motions, and single motions are irrelevant (infra/config/targets.json). Its receipt is in
 # data/cove50-wbc-t1-tier3-armbin-20261108; the plan and its code are removed.
@@ -717,6 +761,10 @@ def members(motions):
         ROOT / 'robot/model/dynamics/actuator-dynamics.json',
         *(MODEL / n for n in ('cove50-rigid.xml', 'actuators.json', 'sensors.json', 'timing.json')),
         *sorted((MODEL / 'meshes').iterdir())]
+    if PLAN.get('model_dir'):  # a generated model folder (robot/model/ape0/build.py), selected on the worker by APE0_MODEL_DIR
+        gen = ROOT / PLAN['model_dir']
+        files += [gen / n for n in ('ape0-rigid.xml', 'actuators.json', 'sensors.json', 'timing.json', 'model.json')]
+        files += sorted((gen / 'meshes').iterdir())
     out = {rel(p): p for p in files}
     for name in (Path(PLAN['motion']).name, 'motions.json'):
         out[f'control/wbc/motions/{name}'] = Path(motions) / name

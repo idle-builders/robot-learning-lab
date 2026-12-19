@@ -110,7 +110,7 @@ def dadr(m, names):
 
 def neutral(m):
     d = mujoco.MjData(m)
-    d.qpos[:3] = 0, 0, .30201
+    d.qpos[:3] = 0, 0, tracking.runtime().boundary.NEUTRAL_ROOT_Z
     d.qpos[3] = 1
     mujoco.mj_kinematics(m, d)
     return d

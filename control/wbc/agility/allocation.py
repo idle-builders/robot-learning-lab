@@ -54,6 +54,19 @@ ALLOCATIONS = {
     'qdd-edulite-gim': alloc('gim3505-8', **{g: 'edulite-05' for g in PITCH + ('hip_roll', 'ankle_roll')}),
     'qdd-damiao-gim': alloc('gim3505-8', **{**{g: 'dm-j3507' for g in PITCH + ('ankle_roll',)}, 'hip_roll': 'dm-j4310'}),
 }
+# RS05 fit study (robot/actuators/rs05-fit): the locked three-tier set with the RobStride RS05 (sidecar revision 5) on one
+# joint group at a time, then on the groups that gain most together.
+_TIER3 = ALLOCATIONS['tier3-st3025-sts3250-c047']
+for _g in GROUPS:
+    ALLOCATIONS[f'tier3-rs05-{_g}'] = dict(_TIER3, **{_g: 'rs05'})
+ALLOCATIONS['tier3-rs05-legs'] = dict(_TIER3, **{g: 'rs05' for g in PITCH})
+ALLOCATIONS['tier3-rs05-hip-knee'] = dict(_TIER3, hip_pitch='rs05', knee='rs05')
+ALLOCATIONS['tier3-rs05-legs-shoulder'] = dict(_TIER3, shoulder_pitch='rs05', **{g: 'rs05' for g in PITCH})
+ALLOCATIONS['tier3-rs05-legs-shoulder-elbow'] = dict(_TIER3, shoulder_pitch='rs05', elbow='rs05', **{g: 'rs05' for g in PITCH})
+# Narrower elbow motors (owner 2026-12-05: the RS05 elbow grew the arm mostly in width): alone and with the four RS05.
+for _m in ('dm-j3507', 'ake40-6', 'gim4305-10'):
+    ALLOCATIONS[f'tier3-{_m}-elbow'] = dict(_TIER3, elbow=_m)
+    ALLOCATIONS[f'tier3-rs05-legs-shoulder-elbow-{_m}'] = dict(ALLOCATIONS['tier3-rs05-legs-shoulder'], elbow=_m)
 SIDE = body.SIDECAR['models']
 
 
