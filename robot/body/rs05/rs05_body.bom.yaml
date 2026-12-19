@@ -66,10 +66,10 @@ study:
     ankle 68.7 x 46.6 -> 73.9 x 65.0. Elbow (convex outline of every right-arm part, sections at the elbow axis and 12 / 23 mm
     above and below it; robot/body/rs05/kit/elbow-bevel.json), branch source body (STS3250 elbow) -> RS05 body: at the axis
     54.9 x 39.3 -> 52.7 x 39.4, maxima of the five sections 54.9 x 48.7 -> 54.0 x 50.5, 12 mm above the axis 54.7 x 36.4 -> 52.9 x 45.0,
-    upper arm 45 mm above the elbow (through the turned drum) 52.8 x 52.6 -> 54.7 x 54.4. In the measured CAD build, right-arm parts with a declared mass 239 -> 471 g, point-mass inertia about the shoulder pitch x1.473, roll x1.505. Against the earlier RS05
+    upper arm 45 mm above the elbow (through the turned drum) 52.8 x 52.6 -> 54.7 x 54.4. In the measured CAD build, right-arm parts with a declared mass 239 -> 471 g, point-mass inertia about the shoulder pitch x1.474, roll x1.505. Against the earlier RS05
     elbow (drum on the elbow axis, reference CAD in kit/elbow-bevel.json at commit 2a4c4c7a8): maxima of the five sections
     66.5 x 59.2 -> 54.0 x 50.5 (the d2be154d6 body summary reports 66.8 x 59.2 for its elbow outline),
-    arm 385 -> 471 g, point-mass pitch inertia 0.009129 -> 0.009382 kg m2 (x1.028) and roll 0.010409 -> 0.010767 kg m2 (x1.034).
+    arm 385 -> 471 g, point-mass pitch inertia 0.009129 -> 0.009384 kg m2 (x1.028) and roll 0.010409 -> 0.010770 kg m2 (x1.035).
     Stack under the yaw horn: gear 17.6 + adapter 4 + RS05 44 + J 8 = 73.6 mm against 66.6, so
     the elbow is 7 mm lower (upper arm 144 -> 151 mm; 3 of them for J''s printed flanges, owner 2026-12-19).
     Compared with the milled-J3 build, the five-section maxima went from 53.5 x 50.6 to 54.0 x 50.5 mm and the upper arm
@@ -146,10 +146,11 @@ study:
     the slide faces. In the 160 N side-fall case, printed J3 scores 3.00 with its set sleeves (3.28 with sleeves cut to the seat), the milled J3
     scored 3.41 and the one-piece J1 3.47. The hood is 1 mm past the drum (r 24) to keep room round the ring screws'' sleeves. L4''s stall
     case is a stand-in load. The 6704 and 688 are held by press fit and shoulders only. J''s screws and sleeves are from the body hardware set (patterns._set_seat: the
-    deepest set sleeve under the seat, with nominal screw insertion of 3.5-4.5 mm into the 4.5 mm horn or 6.4-9.1 mm into the RS05''s back holes, which are
+    deepest set sleeve under the seat, with nominal screw insertion of 3.5-4.5 mm from the horn face or 6.4-9.1 mm into the RS05''s back holes, which are
     9.6 deep with a 1.9 mm lead-in): J3 4 x ISO 7380 M3x10 / M3x12 on 6 / 8 mm sleeves, J2 M3x12 on a 4 mm sleeve and 2 x M3x16 on
-    8 mm sleeves (8 mm insertion). The scoped body check measures 2.5 mm of thread at each horn screw (its reference 2.5) and
-    5.6 mm at each of J2''s three, the lock among them (reference 4.5 in aluminium; 1.6 with M3x12, Codex review 2026-12-19). The
+    8 mm sleeves (8 mm insertion). Each J3 screw engages the full 2.5 mm tapped through the horn and projects about 1 mm past it in the
+    body check, with at least 0.265 mm clearance to the servo case across the sampled poses. The body check measures 5.6 mm of
+    thread at each of J2''s three screws, the lock among them (reference 4.5 in aluminium; 1.6 with M3x12, Codex review 2026-12-19). The
     kit FEM does not check thread pull-out.
     The old neck (XM335 yaw and pitch)
     is held back in this branch: main''s new ST3215 neck clashes with the RS05 shoulder drums. BOM lines for the elbow (not declared): Maedler 38551100 bevel pair, 688 and 6704 bearings, 7075 spigot and 8 mm pin (turned). The kit FEM of K3 as built voxelizes its mesh at 0.5 mm

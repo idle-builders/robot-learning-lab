@@ -774,8 +774,12 @@ def build(out_dir=OUT):
             if sleeves is not None:
                 new_meshes[f"{name}_sleeves:{s}"] = sleeves if s == "R" else mirror(sleeves)
                 sm = sleeves if s == "R" else mirror(sleeves)
-                add(f"{n}_steel_sleeves", lk, "compression_limit_sleeves", sm, "sleeves",
-                    f"304 steel sleeves pressed into {n} ({PT.NOTE_M4 if any(x['thread'] == 'M4' for x in P.screws) else 'shop sizes'})",
+                sleeve_doc = (f"304 steel sleeves pressed into {n} "
+                              f"({PT.NOTE_M4 if any(x['thread'] == 'M4' for x in P.screws) else 'shop sizes'})")
+                if opt == "J2":
+                    sleeve_doc = ("304 steel sleeves: fit the two sleeves for the drum mounting screws before bolting J2 to the drum. "
+                                  "Insert the 8 mm lock sleeve from above after sliding J2 onto J3.")
+                add(f"{n}_steel_sleeves", lk, "compression_limit_sleeves", sm, "sleeves", sleeve_doc,
                     mass_kg=abs(sm.volume) * STEEL_KG_MM3, color=(190, 190, 195, 255))
             for sn, sm0, sc in screws:
                 sm = sm0 if s == "R" else mirror(sm0)

@@ -715,7 +715,7 @@ def _j_split(option):
         for h in Y.holes:
             if h["member"] == "horn" and not h.get("centre"):
                 t_bottom = (float(h["p"][2]) - zb) / -o_h[2]          # horn face to J3's bottom along the screw
-                if J.get("deep_seats"):                               # set sleeve and screw, 3.5-4.5 mm into the 4.5 mm horn
+                if J.get("deep_seats"):                               # 3.5-4.5 mm insertion from the horn face, through 2.5 mm of thread
                     t, e = _set_seat(t_bottom - HEAD["M3"][1] - 0.3, 3.5, 4.5)
                     P.screw(h, t, Y.name)
                     P.screws[-1]["engage"] = e
