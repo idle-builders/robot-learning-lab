@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -30,6 +31,7 @@ for p in ("robot/body/arm", "robot/body", "robot/body/bom", "robot/body/fastenin
         sys.path.insert(0, str(ROOT / p))
 
 SKELETON = ROOT / "robot/body/skeleton/arm.json"
+SHELL_SKELETON = SKELETON.with_name("arm-shell.json")
 COMPONENTS = {
     "arm.blue-u": "stage1",
     "arm.green-u": "stage2",
@@ -81,12 +83,11 @@ def extract_shell() -> dict:
     import arm_shell as AS
     import shoulder_shells as SS
     body = AS.F.Body(json.loads(AS.SOURCE.read_text()))
-    sk = json.loads(SKELETON.read_text())
-    sk["shell"] = dict(source_manifest=str(AS.SOURCE.relative_to(ROOT)), roll_axis_xz=_arr(SS._roll_axis_xz(body)),
-                       lower_mounts=_arr(AS.lower_mounts(body)), medial_access=_arr(AS.medial_access(body)),
-                       fore_mounts=_arr(AS.fore_mounts(body)), hard_design=_arr(AS.hard_design()))
-    SKELETON.write_text(json.dumps(sk, indent=1) + "\n")
-    return sk["shell"]
+    sh = dict(source_manifest=str(AS.SOURCE.relative_to(ROOT)), roll_axis_xz=_arr(SS._roll_axis_xz(body)),
+              lower_mounts=_arr(AS.lower_mounts(body)), medial_access=_arr(AS.medial_access(body)),
+              fore_mounts=_arr(AS.fore_mounts(body)), hard_design=_arr(AS.hard_design()))
+    SHELL_SKELETON.write_text(json.dumps(sh, indent=1) + "\n")
+    return sh
 
 
 def _holes(raw):
@@ -110,21 +111,29 @@ def _design(raw):
     return {k: conv(v) for k, v in raw.items()}
 
 
-def install(level: str, shell: bool = False, stage4: bool = False):
+def install(level: str, shell: bool = False, stage4: bool = False, stage2: bool = False):
     """Point the builder at the skeleton (and at draft rounding when level is draft); returns the builder modules."""
-    import shoulder_clevis as SC
-    import shoulder_shells as SS
+    import bom_config as config
+
+    arm_dir = ROOT / "robot/body/arm"
+    with patch.object(config.DEF, "discover", return_value=[arm_dir / "shoulder_clevis.bom.yaml"]):
+        import shoulder_clevis as SC
+    SS = None
+    if shell or stage2:
+        import shoulder_shells as SS
     stage4_y = None
     if stage4:                                        # only the forearm and wrist load stage4_y.py (an input otherwise)
         import stage4_y
-    sk = json.loads(SKELETON.read_text())
-    T = np.array(sk["roll_case_transform"], float)
-    holes = _holes(sk["roll_holes"])
-    Ts = {tuple(k.split("|")): np.array(v, float) for k, v in sk["servo_transforms"].items()}
-    design = _design(sk["cover_mount_design"])
-    SC.registered = lambda man=None: (T, holes, sk["registered_instances"])
-    SC.servo_transforms = lambda: Ts
-    SC.cover_mounts = lambda: (design, SS)
+    sk = json.loads((SHELL_SKELETON if shell else SKELETON).read_text())
+    Ts = T = holes = design = None
+    if not shell:
+        T = np.array(sk["roll_case_transform"], float)
+        holes = _holes(sk["roll_holes"])
+        Ts = {tuple(k.split("|")): np.array(v, float) for k, v in sk["servo_transforms"].items()}
+        design = _design(sk["cover_mount_design"])
+        SC.registered = lambda man=None: (T, holes, sk["registered_instances"])
+        SC.servo_transforms = lambda: Ts
+        SC.cover_mounts = lambda: (design, SS)
     import shape_helpers                              # the kit's 2D helpers without the leg's configuration (see that module)
     SC.KC._common = lambda: shape_helpers
 
@@ -132,10 +141,14 @@ def install(level: str, shell: bool = False, stage4: bool = False):
         def open(self, *a, **k):
             raise RuntimeError("arm component read the whole-body manifest: add what it needs to the arm skeleton")
     SC.MANIFEST = _NoManifest(str(SC.MANIFEST))
-    if shell and "shell" in sk:                        # the arm shell's interfaces (extract_shell); only for arm.shell, so
-                                                       # the clevis components never load arm_shell.py (an input otherwise)
-        import arm_shell as AS
-        sh = sk["shell"]
+    if shell:
+        # arm_shell initializes render poses at import. Resolve their ranges from the arm alone.
+        arm_defs = config.DEF.load([arm_dir / "build_arm_connectors.bom.yaml"])
+        joint_range = config.joint_range
+        with patch.object(config.DEF, "discover", return_value=[arm_dir / "arm_shell.bom.yaml"]):
+            with patch.object(config, "joint_range", lambda name: joint_range(name, defs=arm_defs)):
+                import arm_shell as AS
+        sh = sk
         SS._roll_axis_xz = lambda body, s="R_": np.array(sh["roll_axis_xz"], float)
         AS.lower_mounts = lambda body: [dict(m) for m in sh["lower_mounts"]]
         AS.medial_access = lambda body: [dict(m) for m in sh["medial_access"]]
@@ -159,7 +172,9 @@ def install(level: str, shell: bool = False, stage4: bool = False):
 def build(component: str, level: str) -> dict:
     """{part name: [solids]} for the component, R and L."""
     stage = COMPONENTS[component]
-    SC, S4, Ts, T, holes, design, SS = install(level, shell=stage == "shell", stage4=stage in ("stage4", "wrist"))
+    SC, S4, Ts, T, holes, design, SS = install(
+        level, shell=stage == "shell", stage4=stage in ("stage4", "wrist"), stage2=stage == "stage2"
+    )
     if stage == "stage1":
         base, (sol, slv, _sites) = SC.S1, SC.build_stage1(holes, SC.pitch_horn_holes(Ts))
     elif stage == "stage2":
@@ -172,9 +187,12 @@ def build(component: str, level: str) -> dict:
         import arm_shell as AS
         meshes, _outer, _facts = AS.build(None)
         out = {}
-        for name, m in meshes.items():                # trimesh meshes (mm), R; L = the builder's own mirror
+        for name, m in meshes.items():
+            vertices = m.vertices.copy()
+            vertices[:, 0] *= -1
             out[name] = m
-            out[name.replace("R_", "L_", 1)] = AS._mirror(m)
+            # Preserve Manifold connectivity and reverse winding on reflection.
+            out[name.replace("R_", "L_", 1)] = type(m)(vertices, m.faces[:, ::-1], process=False)
         return out
     else:
         base, (sol, slv) = SC.S4W, S4.build_wrist_block(SC.STAGE4_REPORT)
@@ -188,6 +206,9 @@ def build(component: str, level: str) -> dict:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] != ["extract"]:
-        sys.exit("usage: arm.py extract")
-    extract()
+    if sys.argv[1:] == ["extract"]:
+        extract()
+    elif sys.argv[1:] == ["extract-shell"]:
+        extract_shell()
+    else:
+        sys.exit("usage: arm.py extract|extract-shell")
