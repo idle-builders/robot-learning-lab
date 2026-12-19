@@ -250,17 +250,19 @@ Six components in `robot/body/components/leg.py`, one module and one skeleton fi
 `leg.shin-cover` (mesh). Geometry time, draft / final: thigh 61 / 1162 s, pitch-roll 14 / 296 s, hip-yaw 5 / 67 s,
 shin-frame 79 / 2034 s, thigh-shell 27 / 59 s, shin-cover 84 / 139 s (the generators: roll-flip-cad about 1050 s,
 knee-shin-screws 620-1340 s, thigh-shell 195 s, shin-cover 114 s). Memguard waits on the shared laptop added up to
-45 min of wall time to a draft. All 32 parts match today's body: final B-rep volumes equal the manifest STEPs within
+45 min of wall time to a draft. The 26 component parts match today's body: final B-rep volumes equal the manifest STEPs within
 0.02 %, the mesh parts equal in volume and bounds, bounds within 0.006 mm; drafts within 0.14 % and 0.007 mm (most
 edges here are rounded in 2D). Skeleton values: the STS3250 transforms and defined holes, the knee case and hip-pitch
 output as the vendor ST3025 STEP placed by a recovered rigid transform (1e-11 mm), the hip piece's mount values (hip
 section), the arm slot floors, the shin cover's cut plane, mount sites and the ankle coupler's vertices near the side
-walls, and the neighbour triangles within 2.5 mm of the shin frame for its edge jobs (`leg-shin-neighbours.npz`, 0.6 MB,
-not committed: `/robot/**/*.npz` is ignored; recreate with `leg.py extract _leg_shin`). No component reads another
-section's output or `robot/body/hip-shell/` (thigh_shell.py's hip-shell kit and leg-motion imports get stand-ins).
-Left: `leg.shin-frame` still edits the motor refit's frame STEP and reads three motor-refit meshes (frame, knee case,
-knee wheel, via ape-proportions); the shells read the leg's own roll-flip outputs from `artifacts/robot/body/leg/`, the
-shin cover the frame its own previous run drilled. Isolation: an edit to hip_yaw_screws.py or knee_shin_screws.py marks
+walls, and the tracked neighbour triangles within 2.5 mm of the shin frame for its final edge jobs
+(`leg-shin-neighbours.npz`, 0.6 MB). No component reads another section's geometry or `robot/body/hip-shell/`
+(thigh_shell.py's hip-shell kit and leg-motion imports get stand-ins). The shin frame edits the leg's two motor-refit
+STEPs and uses three motor-refit meshes (frame, knee case and knee wheel) with the skeleton's placement offset.
+The thigh shell uses the leg's roll-flip thigh bracket. The shin cover uses the knee-shin-screws frame before the
+cover pilots and the skeleton's front-screw bounds. The reviewed drafts took 50 s for shin-frame geometry and 66 s for
+shin-cover geometry. All four cover meshes match the manifest bounds, with volume differences below 0.000001 %.
+Isolation: an edit to hip_yaw_screws.py or knee_shin_screws.py marks
 only its component; thigh_shell.py or leg_shell.py marks the shells and the shin frame (its holes come from there);
 build_upper_hip_connectors.py marks all but hip-yaw (thigh_shell.py imports it). Left out as checks or bought hardware:
 the placed STS3250 members, screws, nuts, washers, and the shell's hip, rim and containment measurements.

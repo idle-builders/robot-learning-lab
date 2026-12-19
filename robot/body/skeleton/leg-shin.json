@@ -1246,7 +1246,7 @@
  "own_rows": {
   "R_shin_combined": {
    "name": "R_shin_combined",
-   "mesh": "artifacts/robot/body/ape-proportions/parts/moved/R_shin_combined.npz",
+   "mesh": "artifacts/robot/body/motor-refit/parts/R_shin_combined.npz",
    "native_step": "artifacts/robot/body/motor-refit/parts/R_shin_combined.step",
    "native_step_offset_mm": [
     -12.0,
@@ -1264,11 +1264,16 @@
      21.0,
      133.5
     ]
+   ],
+   "placement_offset_mm": [
+    -12.0,
+    0.0,
+    0.0
    ]
   },
   "R_shin_combined_steel_sleeves": {
    "name": "R_shin_combined_steel_sleeves",
-   "mesh": "artifacts/robot/body/ape-proportions/parts/moved/R_shin_combined_steel_sleeves.npz",
+   "mesh": "artifacts/robot/body/motor-refit/parts/R_shin_combined_steel_sleeves.npz",
    "native_step": "artifacts/robot/body/motor-refit/parts/R_shin_combined_steel_sleeves.step",
    "native_step_offset_mm": [
     -12.0,
@@ -1286,11 +1291,16 @@
      16.05,
      132.25
     ]
+   ],
+   "placement_offset_mm": [
+    -12.0,
+    0.0,
+    0.0
    ]
   },
   "R_knee_ST3025_output": {
    "name": "R_knee_ST3025_output",
-   "mesh": "artifacts/robot/body/ape-proportions/parts/moved/R_knee_ST3025_output.npz",
+   "mesh": "artifacts/robot/body/motor-refit/parts/R_knee_ST3025_output.npz",
    "native_step": "artifacts/robot/body/motor-refit/parts/R_knee_ST3025_output.step",
    "native_step_offset_mm": [
     -12.0,
@@ -1308,11 +1318,16 @@
      13.4,
      132.4
     ]
+   ],
+   "placement_offset_mm": [
+    -12.0,
+    0.0,
+    0.0
    ]
   },
   "R_knee_ST3025_case": {
    "name": "R_knee_ST3025_case",
-   "mesh": "artifacts/robot/body/ape-proportions/parts/moved/R_knee_ST3025_case.npz",
+   "mesh": "artifacts/robot/body/motor-refit/parts/R_knee_ST3025_case.npz",
    "native_step": "artifacts/robot/body/motor-refit/parts/R_knee_ST3025_case.step",
    "native_step_offset_mm": [
     -12.0,
@@ -1330,6 +1345,11 @@
      14.001,
      153.0
     ]
+   ],
+   "placement_offset_mm": [
+    -12.0,
+    0.0,
+    0.0
    ]
   }
  },

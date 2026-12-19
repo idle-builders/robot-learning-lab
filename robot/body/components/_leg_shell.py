@@ -12,7 +12,7 @@ through roll_flip_checks. Today's settings (TOP_RIM_Z, KNEE_SEAM, LEG_MASTER) ma
                read from its generator's output.
 shin-cover (KNEE_SEAM: both covers from the leg master) reads the body for the cut plane lowered clear of the thigh
 hardware over the knee range, the knee wheel's holes (the cap screw), the ankle coupler near the side walls (foot section:
-the boss lands stay clear of it) and the leg's own frame and front-screw rows: the skeleton holds them.
+the boss lands stay clear of it), the leg's frame before the cover pilots, and the front-screw bounds.
 Measurements against neighbours inside build() (the hip piece and core clearance, the green / yellow free space above the
 rim, the skin's containment of the covered parts) and the post screws' hardware rows are checks or bought hardware: left out.
 The hip-shell kit and leg motion modules are replaced by stand-ins with the four mesh helpers thigh_shell.py uses, so no
@@ -101,12 +101,19 @@ def _extract_shin_cover(TS, body) -> dict:
     ang = np.degrees(np.arctan2(V[:, 1] - a_o[1], V[:, 2] - a_o[2]))
     near = (((V[:, 0] > 5.0) & (V[:, 0] < 40.0)) | ((V[:, 0] > 65.0) & (V[:, 0] < 100.0))) \
         & (ang > min(sa) - 31.0 - hi) & (ang < max(sa) + 31.0 - lo)
-    own = [TS.FRAME] + [f.format(k=k).replace("R_", s, 1) for f in (TS.FRONT_SCREWS, TS.FRONT_NUTS) for k in (1, 2) for s in ("R_", "L_")]
     by = {p["name"]: p for p in man["parts"]}
+    frame = by[TS.FRAME]
+    frame_mesh = frame["mesh"]
+    frame_offset = frame.get("placement_offset_mm")
+    if frame.get("pilot_source_step"):
+        frame_mesh = str(Path(frame["pilot_source_step"]).with_suffix(".npz"))
+        frame_offset = frame.get("pilot_source_offset_mm")
+    fronts = [TS.FRONT_SCREWS.format(k=k) for k in (1, 2)]
     return dict(plane=got["plane"], joints=man["joints"], standing=man.get("standing_pose_deg", {}),
                 iface=LC.iface_subset(I.instances(body, man), {"R_knee_ST3025_output", "L_knee_ST3025_output"}),
                 coupler=dict(bounds=np.asarray(cp.bounds).tolist(), vertices=np.round(V[near], 6).tolist()),
-                rows={n: by[n] for n in own}, thigh_side=list(TS.THIGH_SIDE))
+                frame_mesh=dict(mesh=frame_mesh, placement_offset_mm=frame_offset),
+                rows={n: dict(name=n, bounds_mm=by[n]["bounds_mm"]) for n in fronts}, thigh_side=list(TS.THIGH_SIDE))
 
 
 def _stand_ins(sk):
@@ -157,6 +164,7 @@ def install(out: Path, skeleton: bool = True):
     TS.OUT = out
     TS.R.OUT, TS.R.REPORT, TS.R.MOVED = out, out / "report.json", out / "moved"
     TS.R.merge = lambda section, data: None
+    TS.R.SHELL_PASS = LC.no_manifest(TS.R.SHELL_PASS)
     TS.R.VARIANT = LC.no_manifest(TS.R.VARIANT, payload=json.dumps(dict(parts=[], roll_flip={})))
     TS.R.VARIANT.write_text = lambda *a, **k: None
     if not skeleton:
@@ -188,10 +196,9 @@ def install(out: Path, skeleton: bool = True):
 
 
 def _shin_cover_install(TS, e):
-    """shin_cover on the skeleton: the stand-in body (joints, rows, the frame and hardware meshes of the leg, the coupler's
+    """shin_cover on the skeleton: the stand-in body (joints, front-screw bounds, the frame mesh, the coupler's
     stand-in), the knee wheel's holes, the cut plane; the thigh hardware's sweep (it only lowers the plane, which the
-    skeleton holds already lowered) is a box far off. The shin frame's pilot holes are leg.shin-frame's (frame_pilots
-    skipped here); the screw, nut and sleeve rows are bought hardware (written to the temporary folder and dropped)."""
+    skeleton holds already lowered) is a box far off."""
     import types
     import trimesh
     import interfaces as I
@@ -200,14 +207,14 @@ def _shin_cover_install(TS, e):
     I.instances = lambda body, man: ifc
     cp = e["coupler"]
 
-    def own(row):
-        def load():
-            m = F.load_mesh(row["mesh"])
-            if row.get("placement_offset_mm"):
-                m.apply_translation(row["placement_offset_mm"])
-            return m
-        return load
-    meshes = {n: own(r) for n, r in e["rows"].items()}
+    def frame():
+        row = e["frame_mesh"]
+        m = F.load_mesh(row["mesh"])
+        if row.get("placement_offset_mm"):
+            m.apply_translation(row["placement_offset_mm"])
+        return m
+
+    meshes = {TS.FRAME: frame}
     meshes[TS.COUPLER] = lambda: types.SimpleNamespace(vertices=np.array(cp["vertices"], float), bounds=np.array(cp["bounds"], float))
     rows = dict(e["rows"], **{n: dict(name=n) for n in e["thigh_side"]})
     body = LC.SkeletonBody(dict(joints=e["joints"], standing=e["standing"], rows=rows), meshes)
@@ -218,7 +225,6 @@ def _shin_cover_install(TS, e):
     TS.R.closed = lambda body, n: far
     c, _, q = e["plane"]
     TS.cover_radial_plane = lambda body: (c, q)
-    TS.frame_pilots = lambda man, sites, fronts=(): ({}, {})
 
 
 def _front_cover_stub(TS):
@@ -248,6 +254,9 @@ def build(stage: str, level: str) -> dict:
             names = [s + n[1:] for n in TS.NAMES for s in ("R", "L")]
         else:
             _shin_cover_install(TS, LC.load(SKELETON)["shin_cover"])
-            TS.shin_cover()
-            names = [s + n for n in ("_shin_back_hard_cover", "_shin_front_hard_cover") for s in ("R", "L")]
+            covers = TS.shin_cover(geometry_only=True)
+            for name, mesh in covers.items():
+                mesh.export(out / f"{name}.stl")
+                TS.kit.mirror_x(mesh).export(out / f"L{name[1:]}.stl")
+            names = [s + n[1:] for n in covers for s in ("R", "L")]
         return {n: trimesh.load(out / f"{n}.stl", force="mesh", process=True) for n in names}

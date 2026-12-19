@@ -64,7 +64,10 @@ def extract() -> dict:
     own = {}
     for n in ("R_" + KS.PART, "R_" + KS.SLEEVES, "R_" + KS.WHEEL, "R_" + KS.KNEE_CASE):
         p = by[n]
-        own[n] = {k: p[k] for k in ("name", "mesh", "native_step", "native_step_offset_mm", "placement_offset_mm", "bounds_mm") if k in p}
+        step = p["native_step"]
+        offset = p.get("native_step_offset_mm")
+        own[n] = dict(name=n, mesh=str(Path(step).with_suffix(".npz")), placement_offset_mm=offset,
+                      native_step=step, native_step_offset_mm=offset, bounds_mm=p["bounds_mm"])
     rep = json.loads(SHIN_COVER_REPORT.read_text())["shin_back_cover_trim"]
     sites = [{k: v for k, v in s.items() if k != "bed_chamfer_mm"} for s in rep["mounts"]["sites"]]
     fronts = [{k: v for k, v in s.items() if k != "nut_moved_y_mm"} for s in rep["front_cover"]["frame_lips"]]
@@ -82,10 +85,6 @@ def install(level: str):
     e = LC.load(SKELETON)
     ifc = LC.iface(e["iface"])
     I.instances = lambda body, man: ifc
-    nb = np.load(LC.ROOT / e["neighbours"]["file"])
-
-    def crop(n):
-        return lambda: trimesh.Trimesh(np.asarray(nb[f"{n}|v"], float), np.asarray(nb[f"{n}|f"], np.int64), process=True)
 
     def own(row):
         def load():
@@ -94,8 +93,16 @@ def install(level: str):
                 m.apply_translation(row["placement_offset_mm"])
             return m
         return load
-    meshes = {r["name"]: crop(r["name"]) for r in e["neighbours"]["rows"]}
-    meshes.update({n: own(r) for n, r in e["own_rows"].items()})
+
+    meshes = {n: own(r) for n, r in e["own_rows"].items()}
+    if level != "draft":
+        with np.load(LC.ROOT / e["neighbours"]["file"]) as nb:
+            for row in e["neighbours"]["rows"]:
+                n = row["name"]
+                if n not in meshes:
+                    vertices, faces = nb[f"{n}|v"], nb[f"{n}|f"]
+                    meshes[n] = lambda v=vertices, f=faces: trimesh.Trimesh(
+                        np.asarray(v, float), np.asarray(f, np.int64), process=True)
     F.Body = lambda man: LC.SkeletonBody(dict(joints=e["joints"]), meshes)
     stand_in = dict(parts=list(e["own_rows"].values()) + e["neighbours"]["rows"], joints=e["joints"])
     KS.SHELL_PASS = LC.no_manifest(KS.SHELL_PASS, payload=json.dumps(stand_in))
