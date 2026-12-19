@@ -36,12 +36,35 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "robot/body/bom"))
 sys.path.insert(0, str(HERE))
 import gencache as GC  # noqa: E402
-import arm  # noqa: E402
 
 PINS = ROOT / "robot/body/pins.yaml"
 GENSITE = ROOT / "robot/body/bom/gensite"
-COMPONENTS = dict(arm.COMPONENTS)
-SECTIONS = {"arm": list(arm.COMPONENTS)}
+FRAMEWORK = {"parts", "run", "__init__"}
+
+
+def section_modules() -> dict:
+    """{section: module} for every robot/body/components/<section>.py. The contract a section module keeps:
+    COMPONENTS {"<section>.<name>": stage}, skeleton_of(component) -> Path (the skeleton file the component reads, and
+    whose `source_manifest` it must never read), build(component, level) -> {part name: [build123d solids] | trimesh},
+    SOURCES (repository folders of its builders, for the uncommitted-edits flag)."""
+    import importlib
+    out = {}
+    for f in sorted(HERE.glob("*.py")):
+        if f.stem in FRAMEWORK or f.stem.startswith("_"):
+            continue
+        m = importlib.import_module(f.stem)
+        if hasattr(m, "COMPONENTS") and hasattr(m, "build") and hasattr(m, "skeleton_of"):
+            out[f.stem] = m
+    return out
+
+
+MODULES = section_modules()
+COMPONENTS = {c: s for m in MODULES.values() for c, s in m.COMPONENTS.items()}
+SECTIONS = {sec: list(m.COMPONENTS) for sec, m in MODULES.items()}
+
+
+def module_of(comp: str):
+    return MODULES[comp.split(".", 1)[0]]
 
 
 def store() -> Path:
@@ -141,7 +164,7 @@ def _finish(comp: str, level: str, note: str, rc: int, tmp: Path, started_ns: in
         reads |= set(d.get("reads", [])) | set(d.get("modules", []))
         dirs.update(r for r in d.get("dirs", []) if r.startswith("values:"))
     shutil.rmtree(rec)
-    skeleton = (arm.SHELL_SKELETON if comp == "arm.shell" else arm.SKELETON).relative_to(ROOT).as_posix()
+    skeleton = module_of(comp).skeleton_of(comp).relative_to(ROOT).as_posix()
     if not {skeleton, "robot/body/components/run.py"} <= reads:
         raise SystemExit(f"{comp}: incomplete input recording")
     manifest = json.loads((ROOT / skeleton).read_text())["source_manifest"]
@@ -165,8 +188,9 @@ def _finish(comp: str, level: str, note: str, rc: int, tmp: Path, started_ns: in
     digest = hashlib.sha256(json.dumps([comp, level, reads, dirs], sort_keys=True).encode()).hexdigest()[:20]
     b = json.loads((tmp / "build.json").read_text())
     head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", "robot/body/arm", "robot/body/components",
-                                 "robot/body/skeleton", "robot/body/design_kit"], cwd=ROOT, capture_output=True, text=True).stdout.strip())
+    dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", *getattr(module_of(comp), "SOURCES", []),
+                                 "robot/body/components", "robot/body/skeleton", "robot/body/design_kit"],
+                                cwd=ROOT, capture_output=True, text=True).stdout.strip())
     v = dict(component=comp, version=digest, level=level, at=datetime.now(timezone.utc).isoformat(), seconds=round(secs, 1),
              geometry_s=b["geometry_s"], parts=b["parts"], valid=all(p["valid"] for p in b["parts"].values()),
              source=dict(commit=head, uncommitted_edits=dirty, checkout=ROOT.name), note=note, reads=reads,
@@ -232,7 +256,7 @@ def spawn_final(comps) -> None:
 
 def sweep_tmp(max_age_s=3 * 3600):
     """Remove build folders left by interrupted builds (.<component>-* in the store, old enough and with no live owner)."""
-    for d in store().glob(".arm.*-*"):
+    for d in store().glob(".*.*-*"):
         try:
             if not d.is_dir() or time.time() - d.stat().st_mtime <= max_age_s:
                 continue

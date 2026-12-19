@@ -28,9 +28,10 @@ def mesh_of(shapes, level):
 
 def main():
     component, level, out = sys.argv[1], sys.argv[2], Path(sys.argv[3])
-    import arm
+    import importlib
+    section = importlib.import_module(component.split(".", 1)[0])     # robot/body/components/<section>.py
     t0 = time.time()
-    parts = arm.build(component, level)
+    parts = section.build(component, level)
     t_geo = time.time() - t0
     import numpy as np
     import trimesh
