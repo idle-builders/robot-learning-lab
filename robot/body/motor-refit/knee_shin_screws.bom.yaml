@@ -86,9 +86,9 @@ parts:
     part_number: unknown
     notes: 'knee wheel: 3 on the horn flange, flange face to an ISO 7092 M3 washer under the M3x6 head (R_shin_combined_knee_horn_washer_*;
       tube 2 + washer 0.5 = the 2.5 window stack, as the ankle-pitch horn; a 3 mm tube before, MIN_FLOOR); 3 on the idler flange, flange face
-      to the M3x6 head seat; 1 under the knee cap''s sleeve at ST3025.idler-z.2 (unchanged)'
+      to the M3x6 head seat; 1 under the knee cap''s sleeve at the back idler hole (unchanged)'
   notes: 'Knee: 3 x 2 under the horn-flange screws (none at the horn hole in the hub channel), each with an ISO 7092 M3 washer on its end, and
-    4 x 2 on the idler flange (3 under the idler screws, 1 under the knee cap''s sleeve at ST3025.idler-z.2), pressed into the frame from the
+    4 x 2 on the idler flange (3 under the idler screws, 1 under the knee cap''s sleeve at the back idler hole), pressed into the frame from the
     head side, each ending on the flange face (the cap''s ends 0.2 mm short of it, where it always stood). Ankle-pitch case: 2 x 8 in the lateral cheek and 2 x 6 in the medial cheek under the
     case M2 screws, pressed from the head side, each ending flush on the cheek''s inner face (0.15 mm off the case face, the case''s
     slide-in clearance); the medial tubes carry two M2 washers each (R_shin_combined_washer_*) in a dia 4.6 recess, pressed with the 3.8 mm tip.
@@ -111,16 +111,16 @@ parts:
   section: Knee
 - match:
   - R_knee_horn_M3x6_0
-  - R_knee_horn_M3x6_2
+  - R_knee_horn_M3x6_1
   - R_knee_horn_M3x6_3
   - R_knee_idler_M3x6_0
-  - R_knee_idler_M3x6_2
+  - R_knee_idler_M3x6_1
   - R_knee_idler_M3x6_3
   - L_knee_horn_M3x6_0
-  - L_knee_horn_M3x6_2
+  - L_knee_horn_M3x6_1
   - L_knee_horn_M3x6_3
   - L_knee_idler_M3x6_0
-  - L_knee_idler_M3x6_2
+  - L_knee_idler_M3x6_1
   - L_knee_idler_M3x6_3
   kind: hardware
   line: hw:M3-x-6-ISO-7380-1
@@ -135,9 +135,11 @@ parts:
     length_mm: 6
   supplier: unknown
   part_number: M3 x 6 ISO 7380-1
-  notes: 'The shin frame on the knee wheel: 3 into the horn flange (index = the hole''s place in horn+z.1-4; R horn+z.2 / L horn+z.4
-    lies in the horn hub''s slide-on channel and stays empty), 3 into the idler flange (ST3025.idler-z.1, .3,
-    .4; index = the hole''s place in idler-z.1-4, the knee cap''s M3x8 takes idler-z.2). Standard part: the designation is the
+  notes: 'The shin frame on the knee wheel: 3 into the horn flange and 3 into the idler flange. On both flanges, screw indices
+    _0, _1, _3 map to registered holes .1, .2, .4 on the right and to their mirrored positions .4, .2, .1 on the left.
+    On both sides the back horn hole (.3) stays empty for the slide-on channel, and the back idler hole (.3) takes the knee
+    cap''s M3x8. The holes are chosen by place because the labels follow the registration of the four-hole pattern.
+    Standard part: the designation is the
     part number; supplier: no repo source (unknown).'
   generator: knee-shin-screws
   section: Knee
@@ -266,7 +268,7 @@ assembly:
     subassembly: right_leg
     screw:
     - R_knee_horn_M3x6_0
-    - R_knee_horn_M3x6_2
+    - R_knee_horn_M3x6_1
     - R_knee_horn_M3x6_3
     with:
     - R_shin_combined_knee_horn_washer_*
@@ -281,7 +283,7 @@ assembly:
     subassembly: right_leg
     screw:
     - R_knee_idler_M3x6_0
-    - R_knee_idler_M3x6_2
+    - R_knee_idler_M3x6_1
     - R_knee_idler_M3x6_3
     direction: screw axis
     after:
@@ -293,7 +295,7 @@ assembly:
     subassembly: left_leg
     screw:
     - L_knee_horn_M3x6_0
-    - L_knee_horn_M3x6_2
+    - L_knee_horn_M3x6_1
     - L_knee_horn_M3x6_3
     with:
     - L_shin_combined_knee_horn_washer_*
@@ -306,7 +308,7 @@ assembly:
     subassembly: left_leg
     screw:
     - L_knee_idler_M3x6_0
-    - L_knee_idler_M3x6_2
+    - L_knee_idler_M3x6_1
     - L_knee_idler_M3x6_3
     direction: screw axis
     after:
@@ -383,9 +385,10 @@ config:
       horn: [ST3025.horn+z.1, ST3025.horn+z.2, ST3025.horn+z.3, ST3025.horn+z.4]
       idler: [ST3025.idler-z.1, ST3025.idler-z.2, ST3025.idler-z.3, ST3025.idler-z.4]
     doc: the wheel's holes per flange, in screw-index order
-  CAP_HOLE:
-    value: ST3025.idler-z.2
-    doc: the knee cap's screw hole (thigh_shell.py CAP_HOLE); its stack stays as the cap set it (owner-approved cap)
+  CAP_TOWARD:
+    value: [0.0, 1.0, 0.0]
+    doc: the knee cap's screw hole (thigh_shell.py CAP_TOWARD) is the idler hole furthest along this body direction, the back one (y 11,
+      z 123), chosen by place since its label follows the registration's turn; its stack stays as the cap set it (owner-approved cap)
   TIP_R:
     value: 4.05
     doc: '= 8.0 / 2 + 0.05. heated press tip (checks/press_lib.py TIP_D) + clearance: pocket radius around each head'
