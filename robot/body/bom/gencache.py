@@ -18,6 +18,7 @@ GRACE_DAYS after it was last made or used; blobs no kept entry names are deleted
 (owner 2026-11-22): the store is local only."""
 from __future__ import annotations
 
+import collections
 import ctypes
 import hashlib
 import json
@@ -27,6 +28,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -43,7 +45,61 @@ def store() -> Path:
     return Path(os.environ.get("GENCACHE_STORE") or cachefs.work() / "gen-cache")
 
 
+# ------------------------------------------------------------------------------------------------ what counts as an input
+IMPORT_DIR = "robot/body"   # import search path, the only plain listing in the replay
+STRICT_KEYS = {"head-unit"}  # the replay found different meshes for identical recorded inputs
+
+
+def import_listing(root: Path) -> tuple[str, str] | None:
+    """Full listing for older make, plus module/package candidates for new make.
+
+    Loaded modules are tracked in reads. Keep the candidates too so a new module or package can shadow an old import.
+    Definitions found in section folders are tracked separately by the glob: key.
+    """
+    from importlib.machinery import all_suffixes
+    p = root / IMPORT_DIR
+    try:
+        names = sorted(os.listdir(p))
+    except OSError:
+        return None
+    suffixes = tuple(all_suffixes())
+    candidates = [n for n in names if (p / n).is_file() or
+                  any((p / n / ("__init__" + suffix)).is_file() for suffix in suffixes)]
+    return tuple(hashlib.sha256("\n".join(items).encode()).hexdigest()[:16] for items in (names, candidates))
+
+
+def import_dirs(root: Path, dirs: dict) -> dict:
+    listing = import_listing(root) if IMPORT_DIR in dirs else None
+    if listing and listing[0] == dirs[IMPORT_DIR]:
+        return {IMPORT_DIR: listing[1]}
+    return {}
+
+
 # ------------------------------------------------------------------------------------------------ hashing
+def py_sha(b: bytes) -> str | None:
+    """sha256 of a Python module's code without comments and docstrings ("p" prefix), None if it does not parse. Comment
+    and docstring edits in shared modules reran builders whose outputs came out identical."""
+    import ast
+    try:
+        tree = ast.parse(b)
+    except (SyntaxError, ValueError):
+        return None
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.body:
+            b0 = node.body[0]
+            if isinstance(b0, ast.Expr) and isinstance(getattr(b0, "value", None), ast.Constant) and isinstance(b0.value.value, str):
+                node.body = node.body[1:] or [ast.Pass()]
+    return "p" + hashlib.sha256(ast.dump(tree, include_attributes=False).encode()).hexdigest()[1:]
+
+
+def raw_sha(p: Path) -> str:
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
 def content_sha(p: Path) -> str:
     """sha256 of what a file says, not of the bytes a writer stamps on it: a STEP without its HEADER (OpenCascade writes the
     time into it), an npz by its arrays (zip members carry their write time), a binary STL without its 80-byte header.
@@ -67,11 +123,7 @@ def content_sha(p: Path) -> str:
         b = p.read_bytes()
         if not b[:5].lower() == b"solid":
             return "c" + hashlib.sha256(b[80:]).hexdigest()[1:]
-    h = hashlib.sha256()
-    with open(p, "rb") as f:
-        for b in iter(lambda: f.read(1 << 20), b""):
-            h.update(b)
-    return h.hexdigest()
+    return raw_sha(p)
 
 
 class ShaIndex:
@@ -81,7 +133,25 @@ class ShaIndex:
         self.db = sqlite3.connect(str(p), timeout=60, isolation_level=None)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("CREATE TABLE IF NOT EXISTS sha (path TEXT PRIMARY KEY, size INT, mtime INT, ino INT, sha TEXT)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS code (path TEXT PRIMARY KEY, size INT, mtime INT, ino INT, sha TEXT)")
         self.new = []
+
+    def code(self, p: Path, expected: str) -> str | None:
+        """py_sha of a .py file, indexed like sha() in its own table (the sha table keeps byte hashes: checkouts on
+        older make code share it)."""
+        st = p.stat()
+        k = str(p)
+        row = self.db.execute("SELECT size, mtime, ino, sha FROM code WHERE path=?", (k,)).fetchone()
+        if row and row[0] == st.st_size and row[1] == st.st_mtime_ns and row[2] == st.st_ino:
+            if self.sha(p) == expected and p.stat() == st:
+                return row[3] or None
+            return None
+        source = p.read_bytes()
+        if hashlib.sha256(source).hexdigest() != expected:
+            return None
+        d = py_sha(source)
+        self.db.execute("INSERT OR REPLACE INTO code VALUES (?,?,?,?,?)", (k, st.st_size, st.st_mtime_ns, st.st_ino, d or ""))
+        return d
 
     def sha(self, p: Path) -> str:
         st = p.stat()
@@ -122,6 +192,15 @@ def file_state(root: Path, rel: str) -> str:
         return idx().sha(p) if p.is_file() else ("dir" if p.is_dir() else "missing")
     except OSError:
         return "missing"
+
+
+def code_state(root: Path, rel: str, *, expected: str) -> str | None:
+    """Code hash for the byte version recorded in reads, if that version is still on disk."""
+    p = root / rel
+    try:
+        return idx().code(p, expected) if p.is_file() else None
+    except OSError:
+        return None
 
 
 GLOB_SKIP = {"__pycache__", ".git", "node_modules"}     # as definitions.SKIP_DIRS
@@ -243,16 +322,28 @@ def why_invalid(e, root: Path, overlay=None, earlier=frozenset(), later=frozense
     overlay {rel: sha}: files as earlier restores in the same walk would leave them (make.py status); earlier / later:
     files the generators before / after this one write (feedback reads are skipped)."""
     fb = feedback(e, earlier, later)
+    strict = e.get("generator") in STRICT_KEYS
     if any(v == "unknown" for r, v in e["reads"].items() if r not in fb):
         return "a file it read was also written by it, outside its declared outputs (pre-run content unknown)"
     ov = overlay or {}
     for r, h in e["reads"].items():
         if r in fb:
             continue
-        if (ov[r] if r in ov else file_state(root, r)) != h:
+        now = ov[r] if r in ov else file_state(root, r)
+        if now != h:
+            code = (e.get("reads_code") or {}).get(r)
+            if not strict and code and r not in ov and r.endswith(".py") and code_state(root, r, expected=now) == code:
+                continue                                  # only comments or docstrings changed
             return f"changed: {r}"
     for r, h in e.get("dirs", {}).items():
-        if dir_state(root, r) != h:
+        imports = (e.get("dirs_import") or {}).get(r)
+        if not strict and r == IMPORT_DIR and imports:
+            listing = import_listing(root)
+            current = listing[1] if listing else "missing"
+            h = imports
+        else:
+            current = dir_state(root, r)
+        if current != h:
             return f"listing changed: {r}/"
     for r, h in e["outputs"].items():
         if not blob(h).exists():
@@ -322,6 +413,88 @@ def mark(root: Path, gid: str, e):
 def live_checkouts() -> list[Path]:
     out = subprocess.run(["git", "worktree", "list", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout
     return [Path(l[9:]) for l in out.splitlines() if l.startswith("worktree ") and Path(l[9:]).is_dir()]
+
+
+# ------------------------------------------------------------------------------------------------ key upgrade
+def import_listing_versions(checkouts) -> dict:
+    listings = collections.defaultdict(set)
+    for checkout in checkouts:
+        listing = import_listing(checkout)
+        if listing:
+            listings[listing[0]].add(listing[1])
+    return {raw: next(iter(candidates)) for raw, candidates in listings.items() if len(candidates) == 1}
+
+
+def upgrade_py_hashes(dry_run=False) -> dict:
+    """Add the code hash (py_sha) of each .py read to existing entries (reads_code), so entries made before the code hash
+    also survive comment and docstring edits. reads keeps the byte hashes, so checkouts on older make code read the
+    entries as before. A version is translated only when found in Git (any ref) or on disk in a live checkout.
+    Also translate full import listings still represented in a live checkout."""
+    raw = collections.defaultdict(set)
+    files = sorted((store() / "entries").glob("*/*.json"))
+    checkouts = live_checkouts()
+    for f in files:
+        e = cachefs.read_json(f, {}) or {}
+        for r, h in (e.get("reads") or {}).items():
+            if r.endswith(".py") and isinstance(h, str) and len(h) == 64 and r not in (e.get("reads_code") or {}):
+                raw[r].add(h)
+    known = {}
+    def add(b: bytes):
+        k = hashlib.sha256(b).hexdigest()
+        if k not in known:
+            known[k] = py_sha(b)
+    for r in sorted(raw):
+        revs = subprocess.run(["git", "log", "--all", "--format=%H", "--", r], cwd=ROOT, capture_output=True, text=True).stdout.split()
+        need = set(raw[r])
+        for co in checkouts:
+            if (co / r).is_file():
+                add((co / r).read_bytes())
+        for rev in revs:
+            if need <= known.keys():
+                break
+            b = subprocess.run(["git", "show", f"{rev}:{r}"], cwd=ROOT, capture_output=True).stdout
+            if b:
+                add(b)
+    listings = import_listing_versions(checkouts)
+    n_files = n_reads = n_left = n_dirs = 0
+    for f in files:
+        try:
+            st = f.stat()
+        except FileNotFoundError:
+            continue
+        e = cachefs.read_json(f, {}) or {}
+        changed = False
+        rc = e.setdefault("reads_code", {})
+        for r, h in list((e.get("reads") or {}).items()):
+            if r.endswith(".py") and isinstance(h, str) and len(h) == 64 and r not in rc:
+                if known.get(h):
+                    rc[r] = known[h]; changed = True; n_reads += 1
+                else:
+                    n_left += 1
+        old_listing = (e.get("dirs") or {}).get(IMPORT_DIR)
+        if old_listing in listings and IMPORT_DIR not in (e.get("dirs_import") or {}):
+            e["dirs_import"] = {IMPORT_DIR: listings[old_listing]}
+            changed = True
+            n_dirs += 1
+        if changed:
+            n_files += 1
+            if not dry_run:
+                # Migration neither makes an entry newer for lookup nor refreshes its GC age.
+                with tempfile.NamedTemporaryFile(mode="w", dir=f.parent, delete=False) as fh:
+                    tmp = Path(fh.name)
+                    try:
+                        json.dump(e, fh, indent=0)
+                        fh.close()
+                        os.utime(tmp, ns=(st.st_atime_ns, st.st_mtime_ns))
+                        current = f.stat()
+                        if (current.st_ino, current.st_mtime_ns) == (st.st_ino, st.st_mtime_ns):
+                            os.replace(tmp, f)
+                    except FileNotFoundError:
+                        pass                        # a concurrent GC removed the entry
+                    finally:
+                        tmp.unlink(missing_ok=True)
+    return dict(entries=len(files), entries_upgraded=n_files, reads_upgraded=n_reads, reads_left=n_left,
+                listings_upgraded=n_dirs)
 
 
 # ------------------------------------------------------------------------------------------------ gc

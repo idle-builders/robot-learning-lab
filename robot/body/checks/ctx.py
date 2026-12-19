@@ -14,7 +14,7 @@ from checks.core import DATA, ROOT, R, kit, load_body, pose_set, screen_solid, s
 # (fast_check assumption A-01 left them out too). --include-shells brings them in; a shell in the scope is still checked.
 
 
-SETTING_BLOCKS = ("process", "expected_hardware", "fit_classes", "covers", "exact_fit", "loadpath_slices", "geometry_thresholds", "fem", "edges", "heat_source")
+SETTING_BLOCKS = ("process", "expected_hardware", "fit_classes", "covers", "exact_fit", "loadpath_slices", "geometry_thresholds", "overhang", "fem", "edges", "heat_source")
 
 
 def part_settings_file():
@@ -26,7 +26,7 @@ def part_settings_file():
 
 def overlay_definitions(part_settings, manifest):
     """Per-part settings for the checks: the part's body definition (robot/**/<builder>.bom.yaml, its parts entry blocks
-    process / expected_hardware / fit_classes / covers / exact_fit / loadpath_slices / geometry_thresholds / fem / edges)
+    process / expected_hardware / fit_classes / covers / exact_fit / loadpath_slices / geometry_thresholds / overhang / fem / edges)
     first, data/part_settings.json for what the definition does not say yet (migration, phase 2 of T-ghvncz). Returns
     (settings, source {part: {block: 'definition <file> parts[i]' | 'part_settings.json'}}, definition_of {part: (file, entry)})."""
     import sys as _sys

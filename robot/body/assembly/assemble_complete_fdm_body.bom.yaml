@@ -1408,17 +1408,6 @@ assembly:
     - left_arm:p018
     status: designer
     derived: 'T-rvhrzk 2026-12-03 (owner): the 4 yaw horn screws through stage 3 and its sleeves into the STS3250 horn, lower cover seated but loose, before the elbow servo (it closes their driver path at 28 mm). For screw 1, use a 2 mm ball-end hex key at about 15 degrees to the screw axis (43.81 mm3 straight-path obstruction, 0 mm3 tilted in arm-all-6). The other three go straight in.'
-  - id: right_leg:p001
-    subassembly: right_leg
-    part: R_yaw_passive_idler_reference
-    direction:
-    - -1.0
-    - 0.0
-    - 0.0
-    status: seeded
-    derived: 'graph order, fastened distance 1 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (lower__R_yaw_servo_case_reference),
-      snapped to the nearest axis; direction searched (six axes vs the seeded [0.0, 0.0, -1.0]): path contact 60.0 -> 12.5 mm out, seat released
-      True -> True, max overlap 716.9 -> 49.9 mm3'
   - id: right_leg:p002
     subassembly: right_leg
     part: R_yaw_upper_horn_reference

@@ -430,7 +430,7 @@ async function showResult(target, options = {}) {
   renderList();
 
   if (isDesign) {
-    const {mountDesignDetail} = await import('./design-detail.js?v=levels-20261214');
+    const {mountDesignDetail} = await import('./design-detail.js?v=collapsed-sources-20261219');
     if (generation !== viewGeneration) return;
     const mounted = await mountDesignDetail($('detail'), row, workspace, {evidenceText, briefText, renderMatrix, renderGrades, imageWidget, fileWidget, modelWidget, modelHost, bindCommon, videoHost, playVideo, showResult}, () => generation === viewGeneration);
     if(generation !== viewGeneration) {mounted.dispose();return;}

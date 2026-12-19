@@ -178,6 +178,8 @@ def data_dir(r):
     p = ROOT / r
     if "__path_hook__" in r or not p.is_dir():
         return False
+    if r == GC.IMPORT_DIR:
+        return True
     try:
         return not any(n.endswith(".py") for n in os.listdir(p))
     except OSError:
@@ -271,7 +273,10 @@ def make(status_only=False, run_sections=(), only=None, upto=None, quiet=False, 
             summary.append(dict(id=gid, action="failed", rc=rc, seconds=round(secs, 1)))
             return rc, summary
         notes += late_reads({r: h for r, h in reads.items() if r not in outputs}, pos, plan)
-        e = GC.save(gid, g["command"], reads, dirs, outputs, deleted, ROOT, file=g["file"], seconds=round(secs, 1), peak_gb=peak, notes=notes)
+        reads_code = {r: c for r, h in reads.items() if r.endswith(".py")
+                      if (c := GC.code_state(ROOT, r, expected=h))}
+        e = GC.save(gid, g["command"], reads, dirs, outputs, deleted, ROOT, file=g["file"], seconds=round(secs, 1), peak_gb=peak,
+                    notes=notes, reads_code=reads_code, dirs_import=GC.import_dirs(ROOT, dirs))
         outs[gid] = set(outputs)
         GC.mark(ROOT, gid, e)
         print(f"  ran    {gid:34s} {secs:.0f} s, peak {peak} GB, {len(reads)} inputs read, {len(outputs)} outputs stored")
@@ -436,7 +441,7 @@ def report():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("words", nargs="*", metavar="[make|status|gc] [TARGET ...]",
+    ap.add_argument("words", nargs="*", metavar="[make|status|gc|upgrade-keys] [TARGET ...]",
                     help="targets: generator ids, `body` (the declared body manifest), artifact paths or manifest part names; "
                          "each brings in the generators it needs; none = every generator")
     ap.add_argument("--run", default="", help="section builders (rebuild false) to run here too, comma-separated ids")
@@ -450,9 +455,12 @@ def main():
     ap.add_argument("--grace-days", type=float, default=GC.GRACE_DAYS)
     a = ap.parse_args()
     words = list(a.words)
-    action = words.pop(0) if words and words[0] in ("make", "status", "gc") else "make"
+    action = words.pop(0) if words and words[0] in ("make", "status", "gc", "upgrade-keys") else "make"
     if action == "gc":
         GC.gc(dry_run=a.dry_run, grace_days=a.grace_days)
+        return 0
+    if action == "upgrade-keys":                      # once, after the code hash came in (2026-12-19)
+        print(json.dumps(GC.upgrade_py_hashes(dry_run=a.dry_run)))
         return 0
     runs = tuple(x for x in a.run.split(",") if x)
     only = set(x for x in a.only.split(",") if x) or None

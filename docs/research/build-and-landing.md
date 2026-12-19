@@ -1,0 +1,430 @@
+# Body builds and landing work in main
+
+Why rebuilding the body takes so long, and what to change in the builders, the build tooling and the Git workflow so
+agents can iterate on their part and get it into main quickly. Measured 2026-12-19 from the generator cache
+(`.cache/work/gen-cache/entries`, every run since 2026-12-13 that gc had kept; replay script below).
+
+## What a "rebuild" is today
+
+- `robot/body/bom/make.py [TARGET]`: restores or runs the generators TARGET needs (none = all 34 managed generators, in
+  input/output order). Each generator is one builder script that writes one section's parts (both sides) plus its manifest.
+  Cached by content of every file the run read (`gencache.py`); reused from any checkout.
+- `robot/body/bom/rebuild_chain.py setup && run && compare`: the same chain in an isolated copy under
+  `.cache/work/body-rebuild/`, to prove the body is reproducible from scripts. This is the "rebuild all".
+- `robot/body/checks/run.py`: the design checks, already separate, scoped (`--parts/--section/--changed-since`) and cached
+  per part.
+- `worktree.py land`: a local `git merge` into main. It builds nothing since 2026-11-24.
+
+## Replay of the history (2026-12-19)
+
+`robot/body/bom/replay_history.py` replays the 578 generator runs kept in the cache since 2026-12-13 (59 h) under other
+build rules. Under a rule a run is avoided when an earlier run (finished, or still running) of the same generator has the
+same key; the avoided run's real outputs must then equal that earlier run's outputs (JSON compared without timing and
+provenance-hash fields), otherwise it counts as a wrong reuse. Python file versions come from Git and the checkouts
+(12,713 of 12,790 reads resolved). It builds nothing.
+
+### Cache-key rules (validated against outputs)
+
+| Rule | Saved | Wrong reuses |
+|---|---|---|
+| Today's key | 0.1 h | 0 |
+| 1. One build service that merges identical requests across checkouts | 0.2 h | 1 (head-unit, below) |
+| 2c. Plain folder listings not counted (`robot/body` is on the import path; any new folder under it invalidated builders) | 5.7 h | 4 |
+| + 2a. comments and docstrings not counted | 6.3 h | 4 |
+| + 2b. tooling imports not counted (`infra/`, `bom/definitions.py`, `bom_config.py`, `schema.json`, `ezdxf.ini`) | 7.9 h | 6 |
+| + 2d. timing fields in JSON inputs not counted | 8.3 h (14 %) | 6 |
+| + function-level code dependencies | 9.3 h | 6 |
+| + per-part view of whole-body manifests, inferred from the files a run opened | 9.1 h | **34** |
+
+The combined exploratory rules produced six mismatches. Three are `head-unit` producing a different mesh from
+identical recorded inputs (a non-deterministic builder or an unrecorded input, already visible with concurrent runs), one is stray
+files `shoulder-shells` leaves in `leg/roll-flip/parts/moved/`, 2 are `torso-screws` provenance text citing a
+`*.bom.yaml` list index whose content the recorder did not see. The per-part manifest view is unsafe as inferred: builders
+use more of the 761-part manifest than the parts they open (neighbour bounds), so interfaces would have to be declared in
+code before their benefit can be measured.
+
+### Keys implemented after review
+
+The updated replay on 602 retained runs (63.1 h) estimated **50 avoided runs and 4.5 h saved (7.1%)** using finished
+runs, the `robot/body` import-candidate listing and Python hashes that ignore comments and docstrings. The baseline
+and reviewed keys each show the same `neck-core` mismatch: one run deleted
+`neck_yaw_mount_case_bottom_M2x5_0.npz` and the other recorded no deletion. The replay now compares deletions as well as
+written outputs. `head-unit` keeps the original keys because the narrower keys exposed two additional mesh mismatches
+with finished runs.
+
+The 7.9 h figure above includes hypothetical in-flight reuse and dropping entire tooling dependencies. The production
+key still checks executable changes to tooling and changes to configuration files. For example, the storage path map can
+redirect a geometry read, and a schema edit can change which definitions are accepted. Comments and docstrings in imported
+Python tooling use the same normalized hash as builder code.
+
+Existing entries can gain the optional metadata with `.venv/bin/python -B robot/body/bom/make.py upgrade-keys`.
+The dry run matched all 590 recorded `robot/body` listings against live checkouts. Source versions and listings with
+no match keep their original checks. Older make versions continue to read the original file hashes and folder listings.
+
+Contention: a run beside 0, 1, 2-3 and 4-5 others took 1.10, 1.16, about 1.27 and about 1.35 times its fastest time. A
+global cap on concurrent builds would gain little.
+
+### Every hour attributed once
+
+| Class | Hours | What would avoid it |
+|---|---|---|
+| keys | 8.3 | combined exploratory cache rules (above) |
+| catch-up | 9.2 | worktree runs that read nothing their branch changed: rebuilding other agents' landed work. Focus mode: take those outputs from main's build |
+| downstream, not the last | 5.1 | worktree reruns downstream of the agent's own change; only the last per generator kept. Full chain built once after landing |
+| downstream, last (kept) | 5.1 | |
+| shared | 11.3 | the branch changed a shared module or data file the generator reads (`build_upper_hip_connectors.py`, `bodylib.py`, `thigh_shell.py`, `schema.json`); outputs changed in 6.1 h of it |
+| own | 13.6 | the generator's own script changed: only a faster or smaller builder helps |
+| main checkout | 5.9 | |
+| **avoidable** | **22.6 (38 %)** | keys + catch-up + downstream |
+
+Per worktree (hours of generator runs, today -> with the three): leg-coupler 3.8 -> 1.1, leg-hw-set 3.7 -> 1.1,
+leg-shin 2.7 -> 1.1, leg-warn 5.5 -> 2.9, ah-frame 2.8 -> 1.3, checks-asm 1.1 -> 0; but leg-edges 7.8 -> 6.8,
+rs05-rebuild 6.7 -> 6.0, neck-head 4.0 -> 3.9. Small changes stop paying for the whole chain; long design iterations on a
+heavy builder are dominated by that builder's own run time (rs05-body 16 runs of 13 min, foot-screws 55 min per run on the
+leg-edges branch against 70 s elsewhere, shoulder-clevis-cad 27 min with stage 4 at 13 min).
+
+### Live example
+
+`make.py status body` in main on 2026-12-19: a knee/torso screw change rewrote
+`ape-proportions/shell-pass/assembly-parts-roll-flip.json`, so 9 generators would rerun, including the arm
+(`shoulder-clevis-cad` 27 min, `shoulder-shells` 14 min, `arm-shell`). `shoulder_clevis.py` also writes
+`source_manifest_sha256` of that whole manifest into its output, so its output changes whenever any body part changes and
+early cutoff never stops the ripple below it.
+
+## What to do, by measured effect
+
+1. **Narrower cache keys** (4.5 h in the updated replay): keep the import candidates under `robot/body` and hash `.py`
+   without comments and docstrings. Before extending the rules, resolve head-unit determinism and the unrecorded
+   `*.bom.yaml` read, and measure which tooling dependencies and JSON fields can be narrowed safely.
+2. **Focus mode plus building main after landing** (14.3 h, 24 %): a worktree builds only what reads its own change and
+   takes everything else from main's newest build; the full chain runs once in main after each landing (or batch of
+   landings) instead of in every worktree. This is the post-submit pattern (Google TAP); landing itself can stay a
+   local fast-forward/merge, with no pre-merge build.
+3. **Builder speed and decoupling** (the remaining 36 h): stage-level caching inside the heavy builders, no builder
+   importing another builder's script, provenance hashes out of geometry outputs, and declared section interfaces
+   instead of the whole-body manifest. Not replayable from history; measure per builder when it is touched.
+
+Not worth doing on this evidence: a central service whose job is merging identical requests (0.2 h), a global
+concurrency cap (runs beside others were 10-35 % slower), function-level code dependencies (+1.0 h in the original replay),
+or replacing Git branches with jj/GitButler for build time (the cost is in builds, not in merges).
+
+## A different paradigm: components on a skeleton, the body assembled when viewed (2026-12-19)
+
+Owner's question: should worktrees and branches exist at all? Goal: a change to one component rebuilds that component in
+seconds to a minute, agents work on their parts, and the body is assembled on the fly one layer up; the dashboard shows
+one body and lets you swap a part's version.
+
+### Why branches and worktrees exist here today
+
+Not for code review or releases. Two reasons only: builders write generated files to fixed paths under `artifacts/`
+(two agents building in one folder would overwrite each other), and builders read each other's outputs through
+whole-body manifests (`assembly-parts*.json`, 761 parts), so a builder in main would read half-finished work. Remove
+both and a branch per task has no job left.
+
+### How others do it (sources in the subagent surveys, checked 2026-12-19)
+
+- **Game studios** keep content on one trunk: path-pattern exclusive locks (Perforce `+l` typemaps), one file per
+  actor so people do not collide in a level, and a per-asset derived-data cache (Unreal DDC/Zen, Unity Accelerator):
+  one asset change regenerates only that asset's data, shared by everyone.
+- **Top-down CAD** couples parts through a **skeleton** (Creo skeleton model: interface locations and space claims in
+  one place, regenerated first, every part references it) and **mate connectors** (Onshape: named frames on a part).
+  Parts never read each other.
+- **Pinned immutable versions, pins kept apart from the assembly**: Onshape links point at an immutable version with an
+  "update available" badge; USD studio pipelines reference stable asset IDs and keep a small pin file that a resolver
+  reads to pick the version (`latest`, `approved` or explicit).
+- **Compose at view time**: USD references/variant sets and MuJoCo `MjSpec.attach` assemble a scene or robot from
+  per-part assets in about a second; nothing upstream is rebuilt.
+- **Form-fit-function rule** (PLM): a change that keeps a part interchangeable is a new version; a change of its
+  interface is a breaking version and flags the parts that use it.
+- **Fast part builds**: one multi-tool boolean instead of a loop of cuts, OCCT parallel/fuzzy/glue options, stage results
+  cached by content, fillets once at the end, a mesh draft path (Manifold, which trimesh already uses when installed) for
+  previews and point-cloud measurements, whole parts in parallel processes rather than threads.
+- **Agents in one tree**: no established tool runs ~10 agents committing to trunk from one checkout; the closest tooled
+  pieces are advisory path leases with a pre-commit guard (MCP Agent Mail) and Claude Code agent teams (task claims, no
+  file locks, "give each teammate its own files").
+
+### Measured here
+
+- Per part, most builders are 1-30 s (rs05-body 2 s/part, motor-refit 3, torso-screws 3, neck-core 5, thigh-shell 10);
+  the heavy ones 30-85 s/part (shell-pass 28, shoulder-clevis-cad 32, roll-flip-cad 51, shoulder-shells 69, pelvis-core
+  85). L parts mirror R.
+- The heavy builders are dominated by cosmetic rounding and measurements: roll-flip-cad spends about 800 s of its ~15 min
+  in 377 edge-rounding calls with fallback radii; shoulder-shells measures a 181k-point enclosure; shoulder-clevis-cad
+  stage 4 (13 min) and the wrist block (5 min) are built and rounded in one process with everything else.
+- Coupling is through whole-body manifests, not through interfaces (live example above: a knee screw change reruns the
+  arm).
+
+### The proposal
+
+1. **Skeleton.** One small source file (`robot/body/skeleton.yaml` or similar), owned by the body lead: link frames,
+   joint axes and ranges, motor poses, mate frames (named, like Onshape mate connectors) and space claims (envelopes)
+   per component. Today's equivalent is spread over `ape-proportions`, `shell-pass` and the manifests' `joints`.
+2. **Component.** A folder with one build script that reads only the skeleton entries it names and its own parameters,
+   and writes one part (R; L mirrored) into a content-addressed store `.cache/parts/<component>/<hash>/`
+   (STEP, display mesh, mass record, mate frames), never to a shared fixed path. Two levels: **draft** (no fillets,
+   mesh booleans where possible, target under a minute) on every change, **final** (exact B-rep, fillets, STEP for print
+   and FEM) in the background or on request.
+3. **Version.** Every successful build is an immutable version: hash, short id, source commit or working-copy hash,
+   note, checks. No branches: an experiment is just another version.
+4. **Body = pin file.** `robot/body/body.pins.yaml`: component -> version (or `latest`). The assembly is composed when
+   viewed: place each pinned version's mesh on its skeleton frames (milliseconds); MuJoCo/MJCF composed the same way
+   with `attach`. The dashboard shows one body and offers a version picker per part with "newer available" badges;
+   promoting a version is a one-line pin change committed to main.
+5. **Checks by layer.** Part checks (print, mass, FEM) on the version; pair checks (clearance, fit, collision sweeps)
+   on (version A, version B) pairs of skeleton neighbours, cached by the pair; body checks on the pin file. A version
+   swap reruns only the pairs it touches.
+6. **Interfaces break explicitly.** A part that changes a mate frame or leaves its space claim produces a breaking
+   version; the skeleton (or the neighbour's pin) must change with it, and the dashboard flags the neighbours, like
+   Onshape's "update available". Everything else never ripples.
+7. **Agents in one checkout.** Each agent leases its component folders (an Idle task claim plus a lease file; a
+   pre-commit hook refuses staged paths leased to someone else), builds from its working copy into the store, and
+   commits small changes straight to main under a commit lock. Shared libraries and the skeleton have one owner each.
+   Worktrees stay possible for rare cross-cutting refactors.
+
+### What it would cost and what is unproven
+
+- The skeleton is the real work: today's builders read neighbours' geometry and the whole manifest (the per-part
+  manifest replay above gave 34 wrong reuses because builders use more than they appear to). Each component has to be
+  rewritten to read only skeleton entries.
+- Seconds-to-a-minute holds for most parts (1-30 s/part measured) but not for the heavy shells and carriers until their
+  rounding moves to the final level and their measurements move to checks. Unmeasured: draft-level times.
+- Pair checks need neighbour lists in the skeleton; today's checks find neighbours geometrically over the pose set.
+
+Suggested pilot (one section, measured before and after): the arm (shoulder clevis, shoulder shells, arm shell, hand),
+coupled today to the leg through the roll-flip manifest. Done when an edit to one arm part shows in the dashboard body in
+under a minute at draft level, a version can be swapped in the dashboard, and a leg change no longer rebuilds the arm.
+
+### Pilot on the arm (2026-12-19, measured)
+
+Built in the components-pilot worktree: `robot/body/skeleton/arm.json` (30 servo frames, 17 registered roll-case and
+horn holes, 2 cover mounts, extracted once from today's body by `robot/body/components/arm.py extract`), five components
+(one per stage of today's shoulder-clevis builder, R built, L mirrored), the part store
+`robot/body/components/parts.py` (versions under `<main>/.cache/work/parts/`, keyed by every file the build read), the pin
+file `robot/body/pins.yaml`, and the dashboard page `/body-parts.html` (body GLB with the pinned versions swapped in by
+node name, a version picker per component, polling every 2 s). The builder itself is unchanged. `arm.install` supplies
+the skeleton in place of the three manifest readers. The build also checks the recorded inputs for a manifest read.
+
+| Measure | Today | Pilot (draft level) |
+|---|---|---|
+| Whole arm (5 stages) | 26.5 min (shoulder-clevis-cad median 1592 s) | 27 s wall, 3 parallel processes |
+| One stage | stage 4: 809 s, wrist: 284 s | 6-27 s per component (forearm 6 s) |
+| Nothing changed | make status + restore | 0.1 s, reused |
+| Edit `HUB_R` in stage4_y.py -> visible in the dashboard | rebuild of the builder and the chain after it | 6.4 s build + 1.4 s to appear = about 8 s |
+| Swap a version in the dashboard | not possible | prototype measured 13 ms for the swap after pinning; the reviewed picker applies pins on its next poll |
+| Placement vs today's parts | | bounds within 0.6 mm (0.0 for stage 4 and wrist; the difference is the missing fillets) |
+| Inputs from other sections | whole-body manifest, leg and torso parts | Zero leg or torso geometry files in the reviewed traces. The connector kit imports `robot/body/leg/common.py`, which reads the leg/hip configuration at import time. A change to that config can still invalidate the arm cache. |
+
+`latest` follows builds whose recorded inputs match the current checkout. Pre-review builds lack configuration
+fingerprints and remain selectable by explicit version ID. Rebuild to make a version eligible for `latest`.
+
+Draft geometry skips 3D fillets and edge rounding; stage 4 is then not a valid solid (the page flags it).
+
+### Finishing the arm (2026-12-19)
+
+- **Leg settings no longer reach the arm.** The design kit's connector module imported `robot/body/leg/common.py` for
+  five pure 2D/extrusion helpers, and that module reads the leg/hip configuration when imported. The arm components now
+  take those helpers from `robot/body/design_kit/shape_helpers.py` (a copy; the chain builders that read connector.py or
+  leg/common.py were not rebuilt for it). No arm version reads anything under `robot/body/leg/`; geometry unchanged.
+- **Arm shell as a component** (`arm.shell`): `arm_shell.py` builds the five covers with Manifold mesh booleans; its body
+  inputs (shoulder roll axis, elbow-case screw mounts, medial access holes, forearm nut mounts, hard cover mount design)
+  are now in `robot/body/skeleton/arm-shell.json` (`arm.py extract-shell`). The original draft took 7.3 s, with all 20
+  parts matching today's recorded volume and bounds. Whole arm (6 components): 28 s at draft.
+- **Shoulder shells are not a component**: of everything `shoulder-shells` builds (median 14 min, 26 runs, 6.5 h in the
+  replay window) only the four cover-mount M3 nut placements reach today's body; its upper-arm cover is replaced by
+  arm-shell's halves and its torso shells are not in the body. A finding for its owner, not changed here.
+- **Final level in the background**: a draft build starts `parts.py build ... --level final` as one detached process (two
+  components at a time, one per component by a lock, log in `<store>/.final-logs/`); successful drafts still queue finals if another draft in the batch fails.
+  `latest` pins prefer the current final
+  version when it lands, so the page shows the draft within seconds and the rounded part minutes later.
+- **Not watertight today**: the L arm covers (mirrors of R) and several stored R cover meshes are not watertight in today's
+  body. The component mirrors the closed R meshes while preserving their topology and reversing face winding.
+
+Still not done: pair checks against neighbours (today's measurements inside the builders), leases for agents in one
+checkout, and the skeleton as the source today's body is built from (it is extracted from it).
+
+### Foot components (2026-12-19, measured)
+
+`robot/body/components/foot.py` wraps four generators unchanged: `foot.roll-servo` (foot_roll_servo.py: the ST3215
+vendor-STEP members on the skeleton's transforms), `foot.plate` (foot_screws.py), `foot.coupler` (ankle_coupler_screws.py)
+and `foot.shell` (foot_shell.py, Manifold meshes). Their skeletons are `robot/body/skeleton/foot-<component>.json`
+(`foot.py extract <component>`). Those files hold the defined holes after snap_iface, the source rows, boot sites, and the
+wheel faces, flange backs, disc radii and hub section. They also hold the shin bore radius, heel taper nodes, pad floors,
+FSR sites, bond film mesh and plate slide strip. The neighbours of the rf_round_part edge jobs are kept as the classifier's
+own sample cloud, cut to points within 0.85 mm of the part's non-bed edges. That cloud is 1.7 MB for the coupler and
+0.6 MB for the plate. An edge that a builder edit moves farther than that finds no neighbour and is rounded.
+Times: draft 15 / 15 / 37 / 16 s (servo / plate / coupler / shell), 53 s for all four in two processes; final 19 s / 5555 s /
+4288 s / 18 s on a busy laptop. The foot-screws chain run took 2616 s, so parts.py now takes a section's
+`FINAL_TIMEOUT_S` (foot 7200 s; it was 3600). Against the selected body (pelvis-core), all 48 final parts (8 servo, 16
+plate, 10 coupler, 14 shell) are within 0.04 % of volume. The worst is the coupler washers at -0.04 %; the coupler is
+-0.014 / -0.027 % (R / L, exact STEP volume against the manifest row) and the plate is 0.000 %. Bounds are within 0.007 mm.
+Drafts: plate +0.033 %, coupler -0.6 % (pocket-floor and ear fillets skipped), bounds 0.006 mm. The servo case and shaft
+are not valid solids in the vendor STEP either. No version reads another section's outputs or a manifest. Remaining reads
+under `artifacts/` are the vendor ST3215 STEP and the base STEPs the builders edit: the TopOpt foot of ape-proportions,
+its sleeves of section-build-combined and the refit coupler of motor-refit. The final rounds import
+`robot/body/leg/build_upper_hip_connectors.py`, which brings in `leg/common.py`, `occ_solids.py` and the
+build-upper-hip-connectors and package-complete-leg-hip configuration. A change there marks plate and coupler finals out of
+date, but drafts are unaffected. Isolation: an edit to foot_screws.py, ankle_coupler_screws.py or foot_shell.py marks only
+its own component out of date. An edit to foot_roll_servo.py marks the servo, plate and coupler out of date (the plate
+clips its ears on the servo solids, and the coupler imports the module).
+
+### Leg components (2026-12-19)
+
+Six components in `robot/body/components/leg.py`, one module and one skeleton file per builder (`_leg_<builder>.py`,
+`robot/body/skeleton/leg*.json`): `leg.thigh` and `leg.pitch-roll` (roll-flip Stage 4 / 5), `leg.hip-yaw`,
+`leg.shin-frame` (knee-shin-screws plus the shin cover's insert holes and front lips), `leg.thigh-shell` and
+`leg.shin-cover` (mesh). Geometry time, draft / final: thigh 61 / 1162 s, pitch-roll 14 / 296 s, hip-yaw 5 / 67 s,
+shin-frame 79 / 2034 s, thigh-shell 27 / 59 s, shin-cover 84 / 139 s (the generators: roll-flip-cad about 1050 s,
+knee-shin-screws 620-1340 s, thigh-shell 195 s, shin-cover 114 s). Memguard waits on the shared laptop added up to
+45 min of wall time to a draft. The 26 component parts match today's body: final B-rep volumes equal the manifest STEPs within
+0.02 %, the mesh parts equal in volume and bounds, bounds within 0.006 mm; drafts within 0.14 % and 0.007 mm (most
+edges here are rounded in 2D). Skeleton values: the STS3250 transforms and defined holes, the knee case and hip-pitch
+output as the vendor ST3025 STEP placed by a recovered rigid transform (1e-11 mm), the hip piece's mount values (hip
+section), the arm slot floors, the shin cover's cut plane, mount sites and the ankle coupler's vertices near the side
+walls, and the tracked neighbour triangles within 2.5 mm of the shin frame for its final edge jobs
+(`leg-shin-neighbours.npz`, 0.6 MB). No component reads another section's geometry or `robot/body/hip-shell/`
+(thigh_shell.py's hip-shell kit and leg-motion imports get stand-ins). The shin frame edits the leg's two motor-refit
+STEPs and uses three motor-refit meshes (frame, knee case and knee wheel) with the skeleton's placement offset.
+The thigh shell uses the leg's roll-flip thigh bracket. The shin cover uses the knee-shin-screws frame before the
+cover pilots and the skeleton's front-screw bounds. The reviewed drafts took 50 s for shin-frame geometry and 66 s for
+shin-cover geometry. All four cover meshes match the manifest bounds, with volume differences below 0.000001 %.
+Isolation: an edit to hip_yaw_screws.py or knee_shin_screws.py marks
+only its component; thigh_shell.py or leg_shell.py marks the shells and the shin frame (its holes come from there);
+build_upper_hip_connectors.py marks all but hip-yaw (thigh_shell.py imports it). Left out as checks or bought hardware:
+the placed STS3250 members, screws, nuts, washers, and the shell's hip, rim and containment measurements.
+
+### Torso components (2026-12-19, measured)
+
+`robot/body/components/torso.py`, skeleton `robot/body/skeleton/torso.json`: the pelvis core's post sites (was a read of
+the hip section's `core/mounts.json`), the neck anchor pad and its insert thread (were reads of `neck-head/*.json`) and the
+neck's 25 pocket cutters (boxes and cylinders recorded from `neck_core_parts.chassis_cutters`). The skeleton also records
+the eight rear board holes measured on the two supplier STEPs. The component build can therefore skip the archived
+electronics assembly manifest used to locate those STEPs. Five components wrap
+`torso_screws.build` / `pelvis_cradle.build` with their file saves kept in memory: `torso.chassis` (with the neck pocket
+cut, which today happens in neck-core), `torso.front-carrier`, `torso.rear-carrier`, `torso.cradle`, `torso.hardware`
+(64 screws, washers, spacers and inserts, from the hardware sites alone). Draft / final per component: chassis 46 / 193 s,
+front carrier 20 / 25 s, rear carrier 21 / 22 s, cradle 6 / 12 s, hardware 20 / 21 s; all 5 in 67 s at draft and 193 s at
+final, 2 at a time (today: torso-screws 316 s plus neck-core's chassis cut, pelvis-cradle 53 s). All 72 final parts equal today's: volume within 0.01 % of the native STEP,
+bounds within 0.005 mm of the manifest mesh (the chassis 0.33 mm off the manifest's coarse gmsh mesh; against today's
+STEP its bounds are identical). The 14 bought parts torso-screws moves 1.5 mm back (dorsal cells, fins, insulators, IMU,
+ADC) are not made parts and stay in the manifest. The chassis and legacy neck generator share the pocket cut and its
+edge rounding in `design_kit/chassis_pocket.py`. Isolation: an edit to `pelvis_cradle.py` marks only `torso.cradle`, to
+`torso_screws.py` the
+other four; `spine_chassis.py` and `torso_carriers.py` mark all five, torso `common.py` all but the cradle.
+
+### Neck and head components (2026-12-19, measured)
+
+`robot/body/components/neck.py`. The neck core reads nothing of the rest of the body (skeleton `neck.json` says so); its
+seven components each build part functions of `neck_core_parts.py` on the core's own geometry (`neck.servos`, `.post`,
+`.lifter`, `.collar`, `.arms`, `.head-link`, `.mounts`). The head carrier's 16 measurements of supplier boards, spacers
+and nuts on the shell-pass manifest (`head_holes` / `defined_holes`, call by call) are replayed from `neck-head.json`;
+the 20 shell-pass rows `held_parts.py` reads are in `neck-held.json`. Draft / final: servos 23 / 27 s, post 18 / 18 s,
+lifter 20 / 23 s, collar 21 / 24 s, arms 19 / 21 s, head-link 18 / 36 s, mounts 24 / 45 s, head-carrier 65 / 58 s,
+heatsink-guard 5 / 9 s, head-skin 31 / 28 s, held-parts 6 / 9 s; all 11 at final in 154 s wall, 2 at a time (today:
+neck-core 260 s, head-unit 104 s, held-parts 6 s). All 95 final parts equal today's within 0.075 % (the version's
+0.1 mm3 rounding) and 0.012 mm. The ST3215 members are the supplier STEP's solids and are not valid solids. Left:
+`neck.head-skin` reads motor-refit's head skin mesh (an npz output of another generator; npz files are not kept in Git, so
+it has no skeleton place yet). The held-parts builder takes its OCC helpers from `design_kit/occ_ops.py`. The neck-collar
+generator is gone (neck-core dropped `head_neck_collar`). The design kit's 2D helpers come from `shape_helpers.py` plus
+a copy of `extrude_xy_to_x` for the core, and from neck-head's `common.py` for the head (as today); a stand-in
+`checks.core` keeps the leg's and hip's modules out. Isolation: `held_parts.py` marks only held-parts; `head_unit.py`,
+neck-head `common.py` and `head_holes.py` the three head components; `neck_core.py` the seven core components;
+`neck_core_parts.py` those, the carrier and the guard.
+
+Head-unit's differing meshes: across 18 recorded head-unit runs the carrier's STEP is byte-identical while its npz mesh
+takes 4 values, with identical recorded inputs. The mesh is a function of the in-memory B-rep, not of the meshing: the
+same carrier meshed in memory, from its STEP and from a BRep round trip gives 179907, 180090 and 179937 vertices, each
+repeatable (parallel or serial OCC meshing, repeated processes). The head_holes measurements are identical with and
+without the shared fit cache, and two fresh carrier builds here gave the same mesh. So the runs differed in the
+in-memory B-rep below the STEP's printed precision, from no recorded input; not reproduced here. Meshing the STEP read
+back (as the components do for their versions) would make the stored mesh reproducible.
+
+### Hip components (2026-12-19)
+
+`robot/body/components/hip.py`: `hip.pieces` (generator hip-pieces: R/L hip cheek shells, their screws, nuts and sleeve
+sets, 12 parts) and `hip.core` (generator pelvis-core: front and back core halves, chest accent, screws, nuts, sleeve sets,
+21 parts). The builder `pelvis_form.py` runs unchanged with its output folder in the build's scratch. It reads no manifest
+and no other generator's output; its one input from another section, the battery cells' place from the motor-refit config
+(`_cells`), is now in `robot/body/skeleton/hip.json` (also patched in the spawned process that meshes each core half);
+`hip-pieces.json` holds nothing but the manifest it must not read. pelvis-core-body is not a component: it only composes
+the body manifest, which the dashboard composition replaces. The core's `mounts.json` (input of the torso's chassis posts)
+is not a part and is not in the store.
+
+| Component | Draft | Final | Today (gen-cache) |
+|---|---|---|---|
+| hip.pieces | 55 s | 207 s | 93 s |
+| hip.core | 446 s | 1745 s | 1241 s |
+
+Geometry seconds, on a shared laptop at load 5-15 (other agents' checks); memguard waits not counted (one draft waited
+64 min for memory). The shells are signed distance fields meshed by marching cubes, so there is no fillet pass to skip:
+draft doubles the grid spacing (0.6 / 0.7 mm) and pools the field evaluation from 20 000 points (the builder pools from
+300 000, so on the coarse grid the vertex projection ran in one process: 300 of a core half's 390 s; with the pool the
+draft went from 782 to 446 s). That was still 7.4 min against the one-minute goal (grid sampling alone 172 s), so the
+draft grid went to 4x the spacing (1.2 / 1.4 mm): core draft 85 s, pieces 32 s at load 10; walls come out thinner (volume
+-4.0 % cheeks, -4.4 to -4.8 % core halves, -6.9 % chest accent), bounds within 0.09 mm, all watertight. At final, field evaluation took 440–570 s on the grid and about 350 s for projection per
+half (peak 8.1 GB). All 33 final vertex and face arrays match the selected body's meshes exactly. At the 2x grid the draft meshes differed by up to 0.185 % (cheeks), 0.111 % (core halves) and 1.411 % (chest
+accent) in volume and 0.051 mm in bounds.
+Reads: pelvis_form.py, its config values, the shared fastening / hardware kit and data, the skeleton; nothing under
+`artifacts/`, no motor-refit values. Isolation: an edit to pelvis_form.py marks both hip components out of date (one
+builder file makes both) and nothing else.
+
+### Sensing components (2026-12-19)
+
+`robot/body/components/sensing.py`: `sensing.sensors` (fsr_sensors.py, 6 FSR 402 placed), `sensing.backings`
+(fsr_backings.py, 6 backing discs and 6 bond layers), `sensing.pucks` (fsr_pucks.py, 6 silicone pucks). The builders
+read only the contact coupon (and the manufacturer STEP, a pinned external input) and write in their study's STEP frame;
+the body places each STEP by its `native_step_offset_mm` (+-8 mm in x, -12.45 mm in y at the toes), which is now in
+`robot/body/skeleton/sensing.json`. Each component loads only its own builder; no fillets, so draft = final (final adds
+the STEPs). Build: sensors 3.4 / 3.7 s, backings 2.2 / 2.4 s, pucks 3.3 / 3.4 s geometry (draft / final), about 10 s for
+all three. Final parts equal today's: exact volume 0.000 % against `native_volume_mm3`, bounds within 0.006 mm of the
+body's tessellated meshes (`ape-proportions/parts/moved`), all valid solids. Isolation: an edit to fsr_backings.py marks
+only `sensing.backings` out of date.
+
+### Round by design: the foot plate (2026-12-19, measured, T-fd4zkt)
+
+The four slowest finals were legacy STEPs edited with boolean cuts and then rounded by `rf_round`'s greedy search (about
+1,000 single fillet calls; the time goes into checking each accepted step with a 0.03 mm mesh and a STEP round trip). The
+foot plate is now a new part, `robot/body/leg/foot_plate.py`: the sole slab on the old plan outline, a U round the
+ankle-roll case (two flat 4 mm walls from the case faces to the tubes' ends, a block across its -x end with the cable
+bore), the two boot bosses. Every profile is rounded in 2D; the fused body gets one fillet call for its concave edges and
+one for its convex edges; every cutter is a solid of revolution whose mouth flares in its own profile. No search.
+What made the two calls succeed: no profile corner may meet another feature within about a fillet radius (the +y wall's
+step under the case panel ended 0.4 mm from the outer sleeve's rim and the clearance circle; the end block's corner landed
+on the outline's corner arc; a pocket's flare reached a wall's root round). Each was removed by moving the construction,
+not by smaller radii.
+
+| R plate | today (edited TopOpt) | round by design |
+|---|---|---|
+| final component build | 5555 s | 19 s (geometry 12 s); draft 8.5 s |
+| volume | 30 798 mm3 | 29 905 mm3 |
+| edges: free sharp edges / corners (R + L) | 594 / 40 | 0 / 0 |
+| check warnings, candidate set (R + L) | 722 | 23 |
+| geometry: micro-edges, hub steps | 40, 8 | 0, 0 |
+| walls: thinnest wall; gaps under one line | 0.087 mm; 29.7 mm2 | 0.848 mm (rim by the idler, as before); 0 |
+| holes: thinnest boss wall | 0.747 mm | 0.746 mm (same rim) |
+| small features under 2 lines | 5 (0.92 mm) | 4 (0.93 mm) |
+| screws: engagement shortfall | 4 (case tap depth) | 4 (same stacks) |
+| clearance: coupler / horn / idler | 0.084 / 0.94 / 0.94 mm | 0.092 / 0.94 / 0.94 mm |
+| fit (library poses) | pass | pass |
+| FEM heavy 6 kg 1.5 g, PAHT-CF: peak / p99 / p99 strength ratio / max displacement | 31.6 / 3.43 MPa / 25.7 / 0.59 mm | 19.6 / 3.07 MPa / 28.7 / 0.36 mm |
+
+Interfaces kept: the four case sleeves, washers and screws (stacks from the same plan code), the boot bosses, inserts and
+their sites, the plan outline (the TopOpt spline steps and fins made lines; the heel's rear edge runs straight to x 45.5 so
+the heel boss's face stays flat over its insert, up to 0.7 mm more plate there), the slab top and bed. Changed: the walls
+bear on the case faces over their whole length below the case's raised panels (+y wall top z 11.7, -y wall dips round its
+panel); the -y heads sit on their washers outside the wall instead of in pockets; the medial cable bore is dia 5.4 at z 9.9
+(was dia 6.0 at z 8.3) so its flared mouths clear the block's root and top rounds; the TopOpt webs and gussets are gone.
+The plate skeleton is now 5 kB (holes, the old sleeve row that sets the stacks, boss sites): the rounding neighbours' cloud
+is no longer needed, and the plate no longer imports `build_upper_hip_connectors.py`.
+
+## Background figures
+
+- 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.
+- A first look counted 20 h of reruns with byte-identical outputs and read 8.7 h of it as duplicate concurrent runs. The
+  replay shows that was wrong: those runs differed in the `robot/body` folder listing (rule 2c), and only 0.2 h were
+  true duplicates. Timing fields in report JSONs made more runs look different than were.
+- About 25 shared files are read by 25-32 of the 34 generators (`definitions.py`, `bom_config.py`, `schema.json`,
+  `materials.json`, `hardware.json`, `bodylib.py`, `relations.py`, `infra/storage/*`, `leg/common.py`, `arm/common.py`,
+  `motor-refit/*`); editing one makes 2.5-3 h of serial generator time out of date. `assembly` has 27 generators
+  downstream, `motor-refit` 26, `ape-proportions` 23.
+- Some builders measure inside the build (the `shoulder-shells` 181k-point enclosure measurement); that belongs in
+  `checks/run.py`.

@@ -127,7 +127,7 @@ def _screw_axis(by, name):
 
 
 def build_plate(MR, by):
-    import cad_ops as C
+    from design_kit import occ_ops as C
     y0, y1 = PLATE_Y
     cx, cz = FAN_C
     s = C.box((cx - FAN_HALF, y0, cz - FAN_HALF), (cx + FAN_HALF, y1, cz + FAN_HALF))
@@ -249,7 +249,7 @@ def compute_columns(MR, by):
 
 def compute_plain(MR, by):
     """The compute plain posts' spacers, rear washers and nuts as set items (see the module doc). Records keyed by part name."""
-    import cad_ops as C
+    from design_kit import occ_ops as C
     from checks import bodylib as BL
     recs = {}
     for sp, wa, nut in zip(COMPUTE_PLAIN["spacers"], COMPUTE_PLAIN["washers"], COMPUTE_PLAIN["nuts"]):
@@ -287,7 +287,7 @@ def bridge_posts(MR, by):
     clamp from the board to the bridge nut is steel throughout. Lower: 6 + 6 + 3 to the plate's compute tube (y 8.8, BOSS_LIFT inside the
     plate's back face); upper: 6 + 6 to the heatsink guard's tab (y 5.8; the tab's 3 mm tube runs on to the plate's). The bridge nuts move
     BOSS_LIFT along the screw onto the lifted boss faces. Records keyed by part name."""
-    import cad_ops as C
+    from design_kit import occ_ops as C
     from checks import bodylib as BL
     recs = {}
     for scr, post in COMPUTE.items():
@@ -321,7 +321,7 @@ def build_lead_guide(MR, by):
     leads cannot be threaded through, no print settings): a post at the leads' turn with one clip channel open toward the board (-y), the
     three leads side by side in it, and a web joining the post to the screw tab in the plate cutout. The 6 mm compression tube
     runs from the screw head through the tab to the fan counterbore floor. Print on the post's outer face (x min)."""
-    import cad_ops as C
+    from design_kit import occ_ops as C
     from checks import bodylib as BL
     g = GUIDE
     (x0, x1), (py0, py1), (pz0, pz1) = g["post"]

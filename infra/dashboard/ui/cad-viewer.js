@@ -80,8 +80,10 @@ export function createCadViewer(host, label, parts = [], {bodyPanelOpacity, hidd
   function visibility() {
     model?.traverse(obj => {if (obj.isMesh) {
       const part=partInfo(obj);
+      // Isolation narrows the parts; the shell toggle still applies inside it.
+      const shellHidden=!showShells && displayGroups(part).includes('ape_body_shell');
       obj.visible=!(isReference(part) && hiddenReferences.has(THREE.PropertyBinding.sanitizeNodeName(part.name))) &&
-        (isolatedParts ? isolatedParts.has(THREE.PropertyBinding.sanitizeNodeName(part?.name || obj.name)) :
+        (isolatedParts ? !shellHidden && isolatedParts.has(THREE.PropertyBinding.sanitizeNodeName(part?.name || obj.name)) :
         visibleDisplayGroups(part, {shells:showShells, references:showReferences, overlays:shownOverlays}));
     }});
   }
@@ -94,7 +96,7 @@ export function createCadViewer(host, label, parts = [], {bodyPanelOpacity, hidd
   function isolate(names) {
     isolatedParts=names?.length ? new Set(names.map(THREE.PropertyBinding.sanitizeNodeName)) : null;
     visibility();
-    label.textContent=isolatedParts ? `Isolated: ${names.join(', ')} · use Show assembly to restore parts` : navigationHint();
+    label.textContent=isolatedParts ? `Isolated: ${names.length > 3 ? `${names.length} parts` : names.join(', ')} · use Show assembly to restore parts` : navigationHint();
   }
   function undoExplosion() {
     displayNodes.forEach(item => {item.node.position.sub(item.offset); item.offset.set(0,0,0);});

@@ -1,0 +1,6 @@
+{
+ "schema": "ape0-skeleton/0",
+ "section": "neck",
+ "source_manifest": "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json",
+ "note": "The neck core (neck_core.py, neck_core_parts.py), the heatsink guard and the head skin read nothing of the rest of the body: the servos are the supplier ST3215 STEP placed by the core's constants, the skin is motor-refit's head skin mesh. Their pocket in the spine chassis is the torso chassis component's (robot/body/skeleton/torso.json)."
+}
