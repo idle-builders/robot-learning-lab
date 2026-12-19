@@ -256,7 +256,7 @@ def wheel_face(mesh, opening, axis_out, ring=3.0, n=8):
 
 def wheel_holes(iface, side):
     """Every mount hole (horn and idler, not the centres) of the registered knee wheel, body frame: the instance transform
-    applied to the standard part's rows (the instance registers as its horn member; see the module doc)."""
+    applied to the standard part's rows (the instance registers as the whole output; see the module doc)."""
     defs = json.loads((ROOT / "robot/actuators/interfaces/standard-parts.json").read_text())["motors"][STANDARD]
     inst = next(i for i in iface["instances"] if i["part"] == side + WHEEL)
     T = np.asarray(inst["transform"], float)
