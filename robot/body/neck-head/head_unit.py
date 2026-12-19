@@ -805,9 +805,13 @@ def _cutter_y(c, segs, entry=None):
     parts = [K.cyl((c[0], min(y0, y1), c[2]), (c[0], max(y0, y1), c[2]), r) for y0, y1, r in segs]
     if entry is not None:
         yf, rr, s = entry
-        r0 = [r for y0, y1, r in segs if min(y0, y1) - 1e-6 <= yf <= max(y0, y1) + 1e-6][0]
-        # (radius, y): the bore wall from inside the part to the face, out along the face, back through the air side
-        prof = [(0.0, yf - s * 2.0), (r0, yf - s * 2.0), (r0, yf), (r0 + rr + 1.0, yf), (r0 + rr + 1.0, yf + s * 1.0), (0.0, yf + s * 1.0)]
+        y0, y1, r0 = [g for g in segs if min(g[0], g[1]) - 1e-6 <= yf <= max(g[0], g[1]) + 1e-6][0]
+        # inward no deeper than that segment, so a shallow counterbore keeps its floor (the plain compute posts: 0.5 mm)
+        d = min(2.0, max((y0 - yf) * -s, (y1 - yf) * -s))
+        # (radius, y): the bore wall from inside the part to the face, out along the face only as far as the round needs (wider, the air
+        # ring shaved a 0.09 mm sliver off a front feature 4.2 mm from a plain compute post), back through the air side
+        ro = r0 + rr + 0.3
+        prof = [(0.0, yf - s * d), (r0, yf - s * d), (r0, yf), (ro, yf), (ro, yf + s * 1.0), (0.0, yf + s * 1.0)]
         parts.append(_rev_y(c, prof, {2: rr}))
     return NCP.fuse(*parts) if len(parts) > 1 else parts[0]
 
@@ -938,14 +942,14 @@ def build_carrier():
     # inserts and their tip bores (the exit on the pad's front rounded), camera inserts from the rear face and their bores through the
     # columns, skin lug inserts (teardrops toward +y) with round tip bores, the mic insert (teardrop) and its bore, the port relief
     cuts = []
-    rh = float(gl["sleeve_ro"])
+    # every compute post: the washer's counterbore from the front face to its floor, then a bore the set M3 tube slides in (its 4.5 OD +
+    # tube_slip_mm), through the column to its end or through the plate to its rear face (T-v7bxz9 review: the clamp runs on the tubes)
+    rt = HS.tube("M3", 3.0)["od"] / 2.0 + float(HH.POSTS["compute"]["tube_slip_mm"])
     for post, cpt in zip(gl["posts"], gl["centres"]):
         c = np.asarray(cpt, float)
-        if post["kind"] == "column":
-            cb, fl = float(gl["counterbore_r"]), float(post["floor"])
-            cuts.append(_cutter_y(c, [(yf - 1.0, fl, cb), (fl - 0.01, float(post["column_top"]) + 1.0, rh)], entry=(yf, R_EDGE, -1)))
-        else:
-            cuts.append(K.cyl((c[0], yf - 1.0, c[2]), (c[0], yr + 1.0, c[2]), rh))
+        cb, fl = float(gl["counterbore_r"]), float(post["floor"])
+        end = float(post["column_top"]) if post["kind"] == "column" else yr
+        cuts.append(_cutter_y(c, [(yf - 1.0, fl, cb), (fl - 0.01, end + 1.0, rt)], entry=(yf, R_EDGE, -1)))
     for c in seat["centres"]:
         c = np.asarray(c, float)
         cuts.append(_cutter_y(c, [(y_seat - ins_len, y_seat + 1.0, float(seat["sleeve_ro"])),

@@ -377,7 +377,7 @@ def column_profile(manifest: Path | None = None) -> list[dict]:
 
 
 def compute_posts(manifest: Path | None = None) -> list[dict]:
-    """The 4 compute posts (T-5bqc3m K2): ISO 7380-1 M2.5 (hardware set, T-nbjes7: was ISO 4762) from the front, plain clearance hole, into
+    """The 4 compute posts (T-5bqc3m K2; tubes: T-v7bxz9 review, head_carrier_posts.json compute._tubes_doc): ISO 7380-1 M2.5 (hardware set, T-nbjes7: was ISO 4762) from the front, plain clearance hole, into
     the supplier nut. Per post the smallest set length whose thread ends between engagement_margin_plain_mm and plain_max_past_mm past the
     nut's far face with the head on the plate front, no washer ("plain"); where none does, the supplier spacer becomes a printed column and
     an ISO 7092 washer sits in a counterbore whose floor lets the longest set length reach engagement_margin_mm past ("column"). Rows:
@@ -404,12 +404,18 @@ def compute_posts(manifest: Path | None = None) -> list[dict]:
         near, far = float(t["extent"][0]), float(t["extent"][1])
         floor = float(front)                                  # plain: the head on the plate front
         fits = [L for L in lens if far + mgn_p - 1e-3 <= floor + L - pt <= far + past_max + 1e-3]   # (1e-3: float32 mesh coordinates)
+        board = float(b["extent"][1])                         # the spacer's board end: the board's front face
+        tubes = spec["tubes_mm"]
         if fits:
-            L, kind, wh = float(fits[0]), "plain", 0.0
+            # the head stays on the plate front, on a washer in a counterbore whose floor is where the tube stack ends (T-v7bxz9 review)
+            L, kind, wh = float(fits[0]), "plain", float(w["h"])
+            floor = board - float(sum(tubes["plain"]))
+            assert abs(floor - wh - float(front)) < 0.02, f"plain post {r['index']}: tubes {tubes['plain']} end at {floor:.3f}, washer floor wants {float(front) + wh:.3f}"
         else:
             L, kind, wh = float(max(lens)), "column", float(w["h"])
-            floor = far + mgn + pt + wh - L                   # the washer's plate-side face in the counterbore
-        top = float(b["extent"][1]) - float(col["gap_mm"])    # the spacer's board end, less the gap (column posts)
+            floor = board - float(sum(tubes["column"]))       # the washer's plate-side face in the counterbore, on the column's tube
+            assert floor - wh + L - pt >= far + mgn - 1e-3, f"column post {r['index']}: the {L:g} reaches {floor - wh + L - pt - far:.3f} past its nut"
+        top = board - float(col["gap_mm"])                    # the column's end, the gap short of the board (column posts)
         seat = floor - wh                                     # head underside
         stack, depth = near - seat, far - near
         opening = np.array(t["centre"], float); opening[t["axis"]] = near

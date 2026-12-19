@@ -2471,7 +2471,7 @@ def K_tube(a, d, t0, t1, od, bore):
     return DK.sleeve_tube(a, d, t0, t1, od, bore)
 
 
-def shin_cover():
+def shin_cover(*, geometry_only=False):
     import manifold3d as M
     import trimesh
     t0 = time.time()
@@ -2536,6 +2536,11 @@ def shin_cover():
     mm = trimesh_clean(mm)
     vol_deburred = float(mm.volume)
     mm, trims = print_trims(mm)
+    if geometry_only:
+        covers = {SHIN_COVER: mm}
+        if KNEE_SEAM:
+            covers["R_shin_front_hard_cover"] = shin_front_cover(body)[0]
+        return covers
     fronts = front_sites(body) if KNEE_SEAM else []    # the front cover's screws: the frame lip, sleeve and nut under each
     frame_rows, frame_rep = frame_pilots(man, sites, fronts)
     screw_rows = mount_screws(sites) + cover_sleeve_rows(sleeve_solids) + cap_rows
