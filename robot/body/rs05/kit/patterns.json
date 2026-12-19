@@ -4495,10 +4495,10 @@
   "pair": "shoulder-yaw STS3250 horn -> turned elbow RS05 back face (T-x4drek; J2 + J3 T-t7vj2v)",
   "name": "drum plate: on the turned drum's back face (3 screws), a slot open medially that takes J3's flanges",
   "mass_g": {
-   "PAHT-CF": 7.6,
+   "PAHT-CF": 7.5,
    "PETG-CF": 8.9
   },
-  "volume_cm3": 7.15,
+  "volume_cm3": 7.11,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
@@ -4507,7 +4507,7 @@
   "outside_hull": {
    "p95_mm": 10.0,
    "max_mm": 10.0,
-   "area_out_pct": 85.9
+   "area_out_pct": 86.4
   },
   "clearance": {
    "elbow": {
@@ -4519,7 +4519,7 @@
    {
     "id": "RS05.case-z.1",
     "thread": "M3",
-    "part_mm": 6.0,
+    "part_mm": 4.0,
     "free_driver_mm": 80.0
    },
    {
@@ -4559,12 +4559,12 @@
   ],
   "print": {
    "best_up": "+x",
-   "support_mm2": 162.0,
+   "support_mm2": 164.0,
    "by_up_mm2": {
-    "+x": 162.0,
-    "-x": 183.0,
-    "+y": 278.0,
-    "-y": 432.0,
+    "+x": 164.0,
+    "-x": 184.0,
+    "+y": 280.0,
+    "-y": 433.0,
     "+z": 915.0,
     "-z": 924.0
    }

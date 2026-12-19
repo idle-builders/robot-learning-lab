@@ -2204,12 +2204,12 @@
   "name": "drum plate: on the turned drum's back face (3 screws), a slot open medially that takes J3's flanges",
   "material": "Bambu PAHT-CF",
   "pitch_mm": 0.5,
-  "voxel_volume_mm3": 7273.0,
+  "voxel_volume_mm3": 7235.0,
   "separate_bodies_left_out_mm3": [],
-  "nodes": 67517,
-  "tets": 349086,
+  "nodes": 67245,
+  "tets": 347262,
   "support": "bonded faces (1274 nodes)",
-  "load": "elbow bores (3 screws, 1296 nodes)",
+  "load": "elbow bores (3 screws, 1152 nodes)",
   "origin_mm": [
    134.5,
    -3.0,
@@ -2217,61 +2217,61 @@
   ],
   "cases": {
    "stall": {
-    "p99_strength_ratio": 16.69,
-    "p99_layer_ratio": 61.29,
-    "p99_vm_MPa": 5.271,
-    "peak_vm_MPa": 28.37,
-    "max_displacement_mm": 0.0273,
+    "p99_strength_ratio": 16.61,
+    "p99_layer_ratio": 59.81,
+    "p99_vm_MPa": 5.299,
+    "peak_vm_MPa": 28.34,
+    "max_displacement_mm": 0.027,
     "peak_vm_location_mm": [
      141.6,
      5.2,
      295.9
     ],
-    "PETG-CF_p99_strength_ratio_est": 11.19
+    "PETG-CF_p99_strength_ratio_est": 11.14
    },
    "landing": {
-    "p99_strength_ratio": 10.94,
-    "p99_layer_ratio": 44.17,
-    "p99_vm_MPa": 8.042,
-    "peak_vm_MPa": 61.31,
-    "max_displacement_mm": 0.1117,
+    "p99_strength_ratio": 10.91,
+    "p99_layer_ratio": 43.95,
+    "p99_vm_MPa": 8.068,
+    "peak_vm_MPa": 61.5,
+    "max_displacement_mm": 0.1113,
     "peak_vm_location_mm": [
      146.1,
      -18.1,
      296.2
     ],
-    "PETG-CF_p99_strength_ratio_est": 7.33
+    "PETG-CF_p99_strength_ratio_est": 7.31
    },
    "fall_side": {
-    "p99_strength_ratio": 3.22,
-    "p99_layer_ratio": 7.07,
-    "p99_vm_MPa": 27.302,
-    "peak_vm_MPa": 267.09,
-    "max_displacement_mm": 0.4965,
+    "p99_strength_ratio": 3.21,
+    "p99_layer_ratio": 7.01,
+    "p99_vm_MPa": 27.385,
+    "peak_vm_MPa": 268.16,
+    "max_displacement_mm": 0.4973,
     "peak_vm_location_mm": [
      150.4,
      -15.9,
      296.2
     ],
-    "PETG-CF_p99_strength_ratio_est": 2.16
+    "PETG-CF_p99_strength_ratio_est": 2.15
    },
    "knock_fore": {
-    "p99_strength_ratio": 18.26,
-    "p99_layer_ratio": 119.07,
-    "p99_vm_MPa": 4.82,
-    "peak_vm_MPa": 21.12,
-    "max_displacement_mm": 0.0196,
+    "p99_strength_ratio": 18.19,
+    "p99_layer_ratio": 118.78,
+    "p99_vm_MPa": 4.837,
+    "peak_vm_MPa": 21.15,
+    "max_displacement_mm": 0.0199,
     "peak_vm_location_mm": [
      147.4,
      -18.9,
      296.2
     ],
-    "PETG-CF_p99_strength_ratio_est": 12.24
+    "PETG-CF_p99_strength_ratio_est": 12.2
    }
   },
   "worst_case": "fall_side",
-  "worst_p99_strength_ratio": 3.22,
-  "seconds": 14
+  "worst_p99_strength_ratio": 3.21,
+  "seconds": 37
  },
  "J3": {
   "option": "J3",

@@ -673,7 +673,7 @@ SET_M3_SCREWS = (6.0, 8.0, 10.0, 12.0, 16.0)      # and ISO 7380-1 M3 lengths
 
 def _set_seat(t_max, e_lo, e_hi):
     """The deepest seat a set sleeve gives (sleeve = seat, the screw's head on it) under t_max, with a set screw length whose
-    thread engagement lies in e_lo..e_hi (the most engagement): (seat, engagement)."""
+    nominal insertion lies in e_lo..e_hi (the most insertion): (seat, insertion). The insertion includes any lead-in."""
     for t in sorted(SET_M3_SLEEVES, reverse=True):
         if t <= t_max:
             es = [L - t for L in SET_M3_SCREWS if e_lo <= L - t <= e_hi]
@@ -748,8 +748,10 @@ def _j_split(option):
         if h is under:
             continue
         top = min(c_h[2] - (o_h[0] * (h["p"][0] - c_h[0]) + o_h[1] * (h["p"][1] - c_h[1])) / o_h[2] + J["top_over_horn"], zb + J["top_cap"])
-        t, e = _set_seat(top - zb - HEAD["M3"][1] - 0.3, 4.0, 6.5)    # heads sunk (the yaw case passes 0.68 mm over J2's top);
-        P.screw(h, t, D.name)                                         # set sleeve and screw, 4-6.5 mm into the case holes (7-10)
+        # the RS05's back holes are 9.6 deep with a 1.9 mm lead-in: 6.4-9.1 mm in gives the 4.5 mm of thread (1.5 d in
+        # aluminium) the hole data asks for (Codex review 2026-12-19: 4 mm in left 1.6-2.1 of thread on the lock)
+        t, e = _set_seat(top - zb - HEAD["M3"][1] - 0.3, 6.4, 9.1)    # heads sunk: the yaw case passes 0.68 mm over J2's top
+        P.screw(h, t, D.name)
         P.screws[-1]["engage"] = e
     regions = [dict(axis=2, plane=zf + g, lo=(xc - rs, yc - rs - fl, zf + g), hi=(xc + rs, yc - rs, zf + g)),
                dict(axis=2, plane=zf + g, lo=(xc - rs, yc + rs, zf + g), hi=(xc + rs, yc + rs + fl, zf + g)),

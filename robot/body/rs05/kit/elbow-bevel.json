@@ -160,14 +160,14 @@
    ]
   },
   "arm_mass_declared_kg": 0.471,
-  "I_shoulder_pitch_kgm2": 0.009382,
-  "I_shoulder_roll_kgm2": 0.010767
+  "I_shoulder_pitch_kgm2": 0.009384,
+  "I_shoulder_roll_kgm2": 0.01077
  },
  "rs05 vs main body": {
   "width_mm": -0.9,
   "depth_mm": 1.8,
   "mass_g": 232.0,
-  "I_shoulder_pitch": 1.473,
+  "I_shoulder_pitch": 1.474,
   "I_shoulder_roll": 1.505
  },
  "j_assembly": {
@@ -209,10 +209,10 @@
   },
   "drum_driver_overlap_mm3": {
    "R_upper_arm_elbow_bevel_screw_0_M3x12": 0.0,
-   "R_upper_arm_elbow_bevel_screw_1_M3x12": 0.0
+   "R_upper_arm_elbow_bevel_screw_1_M3x16": 0.0
   },
   "lock_driver_overlap_mm3": {
-   "R_upper_arm_elbow_bevel_screw_2_M3x12": 0.0
+   "R_upper_arm_elbow_bevel_screw_2_M3x16": 0.0
   }
  },
  "assembly_paths": {
