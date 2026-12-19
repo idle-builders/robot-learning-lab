@@ -62,7 +62,8 @@ parts:
   quantity: 2
   supplier: Waveshare
   part_number: 22414 (ST3215 12 V; Feetech ST-3215-C047)
-  notes: 'Neck yaw and pitch (owner M-s2tdwt, M-qfdxba). Torque limit register at 40 % (M-kzxmg6). supplier from
+  notes: 'Neck yaw and pitch (owner M-s2tdwt, M-qfdxba). Before driving the assembled neck, set and verify the torque limit on both
+    servos at 40 % (M-kzxmg6). Supplier from
     robot/model/motor-map/motor-map.json (tiers.light: part "Waveshare ST3215 12 V (SKU 22414)").'
   heat_source:
     kind: servo_case
@@ -1105,7 +1106,8 @@ assembly:
     direction: screw axis
     after: [torso:neck-pitch-servo]
     status: designer
-    derived: 'designer 2026-12-09 (T-v7bxz9): the horn-side arm''s 2 ISO 7380-1 M3x8 from behind into the pad''s brass inserts.'
+    derived: 'designer 2026-12-09 (T-v7bxz9): the horn-side arm''s 2 ISO 7380-1 M3x8 from behind (2.0 mm hex), each on an ISO 7092 washer
+      in the boss pocket, into the pad''s brass inserts.'
   - id: neck_head:core-post
     subassembly: neck_head
     part: [neck_post, neck_post_steel_sleeves]
