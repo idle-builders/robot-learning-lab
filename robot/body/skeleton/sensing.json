@@ -1,0 +1,128 @@
+{
+ "schema": "ape0-skeleton/0",
+ "section": "sensing",
+ "note": "Per part the translation (mm, body frame) from its builder's STEP frame to the body: the body manifest's native_step_offset_mm. Extracted from today's body by robot/body/components/sensing.py extract; the sensing components read only this.",
+ "source_manifest": "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json",
+ "step_offset_mm": {
+  "L_heel_lateral_actuator_v17": [
+   8.0,
+   0.0,
+   0.0
+  ],
+  "L_heel_lateral_backing": [
+   8.0,
+   0.0,
+   0.0
+  ],
+  "L_heel_lateral_bond": [
+   8.0,
+   0.0,
+   0.0
+  ],
+  "L_heel_lateral_sensor": [
+   8.0,
+   0.0,
+   0.0
+  ],
+  "L_mid_medial_actuator_v17": [
+   8.0,
+   0.0,
+   0.0
+  ],
+  "L_mid_medial_backing": [
+   8.0,
+   0.0,
+   0.0
+  ],
+  "L_mid_medial_bond": [
+   8.0,
+   0.0,
+   0.0
+  ],
+  "L_mid_medial_sensor": [
+   8.0,
+   0.0,
+   0.0
+  ],
+  "L_toe_lateral_actuator_v17": [
+   8.0,
+   -12.45,
+   0.0
+  ],
+  "L_toe_lateral_backing": [
+   8.0,
+   -12.45,
+   0.0
+  ],
+  "L_toe_lateral_bond": [
+   8.0,
+   -12.45,
+   0.0
+  ],
+  "L_toe_lateral_sensor": [
+   8.0,
+   -12.45,
+   0.0
+  ],
+  "R_heel_lateral_actuator_v17": [
+   -8.0,
+   0.0,
+   0.0
+  ],
+  "R_heel_lateral_backing": [
+   -8.0,
+   0.0,
+   0.0
+  ],
+  "R_heel_lateral_bond": [
+   -8.0,
+   0.0,
+   0.0
+  ],
+  "R_heel_lateral_sensor": [
+   -8.0,
+   0.0,
+   0.0
+  ],
+  "R_mid_medial_actuator_v17": [
+   -8.0,
+   0.0,
+   0.0
+  ],
+  "R_mid_medial_backing": [
+   -8.0,
+   0.0,
+   0.0
+  ],
+  "R_mid_medial_bond": [
+   -8.0,
+   0.0,
+   0.0
+  ],
+  "R_mid_medial_sensor": [
+   -8.0,
+   0.0,
+   0.0
+  ],
+  "R_toe_lateral_actuator_v17": [
+   -8.0,
+   -12.45,
+   0.0
+  ],
+  "R_toe_lateral_backing": [
+   -8.0,
+   -12.45,
+   0.0
+  ],
+  "R_toe_lateral_bond": [
+   -8.0,
+   -12.45,
+   0.0
+  ],
+  "R_toe_lateral_sensor": [
+   -8.0,
+   -12.45,
+   0.0
+  ]
+ }
+}
