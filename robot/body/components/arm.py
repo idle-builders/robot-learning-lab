@@ -106,10 +106,9 @@ def install(level: str):
     SC.servo_transforms = lambda: Ts
     SC.cover_mounts = lambda: (design, SS)
 
-    class _NoManifest(type(SC.MANIFEST)):          # any other read of the whole-body manifest is a skeleton gap: fail loudly
-        def read_text(self, *a, **k):
+    class _NoManifest(type(SC.MANIFEST)):
+        def open(self, *a, **k):
             raise RuntimeError("arm component read the whole-body manifest: add what it needs to the arm skeleton")
-        read_bytes = read_text
     SC.MANIFEST = _NoManifest(str(SC.MANIFEST))
     if level == "draft":
         same = lambda sh, *a, **k: sh                 # noqa: E731
@@ -144,3 +143,9 @@ def build(component: str, level: str) -> dict:
         if slv:
             out[nm + "_steel_sleeves"] = [f(s) for s in slv]
     return out
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] != ["extract"]:
+        sys.exit("usage: arm.py extract")
+    extract()

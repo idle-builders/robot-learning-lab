@@ -3,7 +3,7 @@
 # body manifest. Change with robot/body/components/parts.py pin or the design dashboard's version picker.
 pins:
   arm.blue-u: latest
-  arm.forearm: 9bfd5d113f
+  arm.forearm: latest
   arm.green-u: latest
   arm.upper-arm: latest
   arm.wrist: latest

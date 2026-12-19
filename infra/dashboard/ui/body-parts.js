@@ -27,6 +27,8 @@ let body = null;
 const baseNodes = new Map();          // part name -> node of the body GLB
 const shown = new Map();              // component -> {version, objects: [Object3D]}
 const hiddenBySwap = new Set();       // body nodes replaced by a component part
+const shells = document.getElementById('shells');
+const isShell = name => /shell|cover|skin/i.test(name);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
 function colorOf(node) {
@@ -44,21 +46,41 @@ async function loadBody() {
 }
 
 async function showComponent(comp, info) {
-  const v = info.version;
-  if (!v) return;
+  const v = info?.version;
   const prev = shown.get(comp);
-  if (prev && prev.version === v.version) return;
+  if (prev?.version === v?.version) return;
   const t0 = performance.now();
   const objects = [];
-  for (const [part, file] of Object.entries(info.files)) {
-    const g = await loader.loadAsync('/parts/' + file);
-    const base = baseNodes.get(san(part));
-    const color = colorOf(base) || new THREE.Color(v.level === 'draft' ? '#d9a441' : '#9aa6b5');
-    g.scene.traverse(o => {if (o.isMesh) o.material = new THREE.MeshStandardMaterial({color, roughness: .7, side: THREE.DoubleSide});});
-    if (base) {base.visible = false; hiddenBySwap.add(base.name);}
-    g.scene.userData.part = part; scene.add(g.scene); objects.push(g.scene);
+  const dispose = o => o.traverse(m => {if (m.isMesh) {m.geometry.dispose(); m.material.dispose();}});
+  try {
+    for (const [part, file] of Object.entries(info?.files ?? {})) {
+      const g = await loader.loadAsync('/parts/' + file);
+      const base = baseNodes.get(san(part));
+      const color = colorOf(base) || new THREE.Color(v.level === 'draft' ? '#d9a441' : '#9aa6b5');
+      g.scene.traverse(o => {if (o.isMesh) o.material = new THREE.MeshStandardMaterial({color, roughness: .7, side: THREE.DoubleSide});});
+      g.scene.userData.part = part;
+      objects.push(g.scene);
+    }
+  } catch (e) {
+    objects.forEach(dispose);
+    throw e;
   }
-  if (prev) prev.objects.forEach(o => {scene.remove(o); o.traverse(m => {if (m.isMesh) {m.geometry.dispose(); m.material.dispose();}});});
+  for (const o of prev?.objects ?? []) {
+    const name = san(o.userData.part), base = baseNodes.get(name);
+    hiddenBySwap.delete(name);
+    if (base) base.visible = !(shells.checked && isShell(name));
+    scene.remove(o);
+    dispose(o);
+  }
+  if (!v) {
+    shown.delete(comp);
+    return;
+  }
+  for (const o of objects) {
+    const name = san(o.userData.part), base = baseNodes.get(name);
+    if (base) {base.visible = false; hiddenBySwap.add(name);}
+    scene.add(o);
+  }
   shown.set(comp, {version: v.version, objects});
   const lag = (Date.now() - Date.parse(v.at.replace(/([+-]\d\d)(\d\d)$/, '$1:$2'))) / 1000;
   status.textContent = `${comp} ${v.version} shown (${Math.round(performance.now() - t0)} ms to load; ${lag.toFixed(1)} s after its build finished)`;
@@ -67,31 +89,46 @@ async function showComponent(comp, info) {
 function render(resolved) {
   list.innerHTML = Object.entries(resolved).map(([comp, info]) => {
     const v = info.version || {};
-    const opts = [`<option value="latest" ${info.pinned === 'latest' ? 'selected' : ''}>latest (follows new builds)</option>`]
+    const opts = [`<option value="latest" ${info.pinned === 'latest' ? 'selected' : ''}>latest (follows current builds)</option>`]
       .concat(info.versions.map(x => `<option value="${esc(x.version)}" ${info.pinned === x.version ? 'selected' : ''}>${esc(x.version)} · ${esc(x.level)} · ${esc(x.at.slice(5, 16).replace('T', ' '))} · ${Math.round(x.seconds)} s${x.valid ? '' : ' · invalid'}${x.note ? ' · ' + esc(x.note) : ''}</option>`));
+    if (info.pinned !== 'latest' && !info.versions.some(x => x.version === info.pinned)) {
+      opts.push(`<option selected disabled>${esc(info.pinned)} (unavailable)</option>`);
+    }
+    const details = v.version
+      ? `Showing ${esc(v.version)}: ${Object.keys(info.files).length} parts, built in ${esc(v.seconds)} s from ${esc(v.source?.commit || '')}${v.source?.uncommitted_edits ? ' + edits' : ''} in ${esc(v.source?.checkout || '')}`
+      : 'No matching build. Showing the base body.';
     return `<div class="comp"><h2><span>${esc(comp)}</span><span>${v.level ? `<span class="badge ${v.level === 'draft' ? 'draft' : ''}">${esc(v.level)}</span>` : ''}${v.valid === false ? ' <span class="badge invalid">not a valid solid</span>' : ''}${info.newer_available ? ' <span class="badge new">newer available</span>' : ''}</span></h2>
       <select data-comp="${esc(comp)}">${opts.join('')}</select>
-      <div class="meta">Showing ${esc(v.version || '–')}: ${Object.keys(info.files).length} parts, built in ${v.seconds ?? '–'} s from ${esc(v.source?.commit || '')}${v.source?.uncommitted_edits ? ' + edits' : ''} in ${esc(v.source?.checkout || '')}</div></div>`;
+      <div class="meta">${details}</div></div>`;
   }).join('') || '<p>No pinned components (robot/body/pins.yaml).</p>';
   list.querySelectorAll('select').forEach(s => s.addEventListener('change', async () => {
-    const r = await fetch('/api/parts/pin', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({component: s.dataset.comp, version: s.value})});
-    if (r.ok) await apply(await r.json()); else status.textContent = 'Pin failed: ' + (await r.json()).error;
+    s.disabled = true;
+    try {
+      const r = await fetch('/api/parts/pin', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({component: s.dataset.comp, version: s.value})});
+      if (!r.ok) throw new Error((await r.json()).error);
+    } catch (e) {
+      status.textContent = 'Pin failed: ' + e.message;
+      lastKey = '';
+    } finally {
+      s.disabled = false;
+    }
   }));
 }
 
 let lastKey = '';
 async function apply(resolved) {
   const key = JSON.stringify(Object.entries(resolved).map(([c, i]) => [c, i.pinned, i.version?.version, i.versions.length]));
-  if (key !== lastKey) {render(resolved); lastKey = key;}
+  for (const comp of shown.keys()) if (!resolved[comp]) await showComponent(comp);
   for (const [comp, info] of Object.entries(resolved)) await showComponent(comp, info);
+  if (key !== lastKey) {render(resolved); lastKey = key;}
 }
 
 async function poll() {
   try {await apply(await (await fetch('/api/parts')).json());} catch (e) {status.textContent = 'Parts unavailable: ' + e;}
   setTimeout(poll, 2000);
 }
-document.getElementById('shells').addEventListener('change', e => {
-  for (const [name, node] of baseNodes) if (/shell|cover|skin/i.test(name)) node.visible = !e.target.checked && !hiddenBySwap.has(name);
+shells.addEventListener('change', e => {
+  for (const [name, node] of baseNodes) if (isShell(name)) node.visible = !e.target.checked && !hiddenBySwap.has(name);
 });
 document.getElementById('zoom').addEventListener('click', () => {
   const box = new THREE.Box3(); for (const {objects} of shown.values()) objects.filter(o => o.userData.part?.startsWith('R_')).forEach(o => box.expandByObject(o));
@@ -99,5 +136,9 @@ document.getElementById('zoom').addEventListener('click', () => {
   const c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2;
   controls.target.copy(c); camera.position.copy(c).add(new THREE.Vector3(1, -1.4, .5).normalize().multiplyScalar(r * 2.2));
 });
-await loadBody();
-poll();
+try {
+  await loadBody();
+  poll();
+} catch (e) {
+  status.textContent = 'Body unavailable: ' + e;
+}

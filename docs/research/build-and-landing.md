@@ -201,18 +201,21 @@ horn holes, 2 cover mounts, extracted once from today's body by `robot/body/comp
 (one per stage of today's shoulder-clevis builder, R built, L mirrored), the part store
 `robot/body/components/parts.py` (versions under `<main>/.cache/work/parts/`, keyed by every file the build read), the pin
 file `robot/body/pins.yaml`, and the dashboard page `/body-parts.html` (body GLB with the pinned versions swapped in by
-node name, a version picker per component, polling every 2 s). The builder itself is unchanged: `arm.install` feeds it
-the skeleton and makes any read of the whole-body manifest fail.
+node name, a version picker per component, polling every 2 s). The builder itself is unchanged. `arm.install` supplies
+the skeleton in place of the three manifest readers. The build also checks the recorded inputs for a manifest read.
 
 | Measure | Today | Pilot (draft level) |
 |---|---|---|
-| Whole arm (5 stages) | ~23 min (shoulder-clevis-cad median 1592 s) | 27 s wall, 3 parallel processes |
+| Whole arm (5 stages) | 26.5 min (shoulder-clevis-cad median 1592 s) | 27 s wall, 3 parallel processes |
 | One stage | stage 4: 809 s, wrist: 284 s | 6-27 s per component (forearm 6 s) |
 | Nothing changed | make status + restore | 0.1 s, reused |
 | Edit `HUB_R` in stage4_y.py -> visible in the dashboard | rebuild of the builder and the chain after it | 6.4 s build + 1.4 s to appear = about 8 s |
-| Swap a version in the dashboard | not possible | pin written, parts swapped in 13 ms |
+| Swap a version in the dashboard | not possible | prototype measured 13 ms for the swap after pinning; the reviewed picker applies pins on its next poll |
 | Placement vs today's parts | | bounds within 0.6 mm (0.0 for stage 4 and wrist; the difference is the missing fillets) |
-| Inputs from other sections | whole-body manifest, leg and torso parts | none; one code import, `robot/body/leg/common.py` |
+| Inputs from other sections | whole-body manifest, leg and torso parts | Zero leg or torso geometry files in the reviewed traces. The connector kit imports `robot/body/leg/common.py`, which reads the leg/hip configuration at import time. A change to that config can still invalidate the arm cache. |
+
+`latest` follows builds whose recorded inputs match the current checkout. Pre-review builds lack configuration
+fingerprints and remain selectable by explicit version ID. Rebuild to make a version eligible for `latest`.
 
 Draft geometry skips 3D fillets and edge rounding; stage 4 is then not a valid solid (the page flags it). Not done in
 the pilot: the final level as a background build, pair checks against neighbours, shoulder shells and arm shell

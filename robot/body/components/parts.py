@@ -17,6 +17,9 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures as cf
+from datetime import datetime, timezone
+import fcntl
+from functools import lru_cache
 import hashlib
 import json
 import os
@@ -54,16 +57,28 @@ def index(comp: str) -> list[dict]:
             out.append(json.loads(f.read_text()))
         except (OSError, ValueError):
             continue
-    return sorted(out, key=lambda v: v["at"], reverse=True)
+    return sorted(out, key=lambda v: datetime.fromisoformat(v["at"]), reverse=True)
+
+
+@lru_cache(maxsize=512)
+def _content(path: Path, identity: tuple[int, ...]) -> str:
+    if path.suffix == ".py":
+        code = GC.py_sha(path.read_bytes())
+        if code:
+            return code
+    return GC.content_sha(path)
 
 
 def state(rel: str) -> str:
-    """What counts of a file read: a .py by its code (comments and docstrings not counted), anything else by content."""
-    if rel.endswith(".py") and hasattr(GC, "code_state"):
-        c = GC.code_state(ROOT, rel)
-        if c:
-            return c
-    return GC.file_state(ROOT, rel)
+    """Use the repository's content hashes without sharing a SQLite connection across HTTP threads."""
+    p = ROOT / rel
+    try:
+        if p.is_file():
+            st = p.stat()
+            return _content(p, (st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns))
+        return "missing"
+    except OSError:
+        return "missing"
 
 
 PROCESS_READS = ("infra/tools/memguard.py", "data/private-archive.json", "data/regenerable-artifacts.json", "data/blob-store")
@@ -76,9 +91,20 @@ def counts(rel: str) -> bool:
 
 def why_stale(v: dict) -> str | None:
     """None when every file the version read still has the same state here, else the first that changed."""
+    if "dirs" not in v:
+        return "build predates configuration tracking"
     for r, h in v["reads"].items():
         if state(r) != h:
             return f"changed: {r}"
+    for r, h in v["dirs"].items():
+        if GC.dir_state(ROOT, r) != h:
+            return f"changed: {r}"
+    suffixes = (".glb", ".step") if v["level"] == "final" else (".glb",)
+    folder = store() / v["component"] / v["version"]
+    for part in v["parts"]:
+        for suffix in suffixes:
+            if not (folder / (part + suffix)).is_file():
+                return f"missing output: {part}{suffix}"
     return None
 
 
@@ -91,7 +117,7 @@ def current(comp: str, level: str):
 
 def _run(comp: str, level: str):
     """Build in a child process (memguard, read recorder) into a fresh folder; thread-safe (no index access)."""
-    t0 = time.time()
+    started_ns = time.time_ns()
     store().mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix=f".{comp}-", dir=store()))
     rec = tmp / "_reads"; rec.mkdir()
@@ -101,38 +127,73 @@ def _run(comp: str, level: str):
            str(ROOT / ".venv/bin/python"), "-B", str(HERE / "run.py"), comp, level, str(tmp)]
     with open(tmp / "build.log", "w") as fh:
         rc = subprocess.run(cmd, cwd=ROOT, env=env, stdout=fh, stderr=subprocess.STDOUT).returncode
-    return rc, tmp, time.time() - t0
+    return rc, tmp, started_ns, (time.time_ns() - started_ns) / 1e9
 
 
-def _finish(comp: str, level: str, note: str, rc: int, tmp: Path, secs: float) -> dict:
+def _finish(comp: str, level: str, note: str, rc: int, tmp: Path, started_ns: int, secs: float) -> dict:
     if rc != 0:
         tail = "\n".join((tmp / "build.log").read_text(errors="replace").splitlines()[-15:])
         shutil.rmtree(tmp, ignore_errors=True)
         raise SystemExit(f"  FAILED {comp} {level} after {secs:.0f} s:\n{tail}")
     rec = tmp / "_reads"
-    reads = set()
+    reads, dirs = set(), set()
     for f in rec.glob("*.json"):
         d = json.loads(f.read_text())
         reads |= set(d.get("reads", [])) | set(d.get("modules", []))
+        dirs.update(r for r in d.get("dirs", []) if r.startswith("values:"))
     shutil.rmtree(rec)
-    reads = {r: state(r) for r in sorted(reads) if counts(r) and (ROOT / r).is_file()}
-    digest = hashlib.sha256(json.dumps([comp, level, sorted(reads.items())]).encode()).hexdigest()[:10]
+    skeleton = "robot/body/skeleton/arm.json"
+    if not {skeleton, "robot/body/components/run.py"} <= reads:
+        shutil.rmtree(tmp)
+        raise SystemExit(f"{comp}: incomplete input recording")
+    manifest = json.loads((ROOT / skeleton).read_text())["source_manifest"]
+    if manifest in reads:
+        shutil.rmtree(tmp)
+        raise SystemExit(f"{comp}: build read the whole-body manifest")
+    reads = {r: state(r) for r in sorted(reads) if counts(r)}
+    dirs = {r: GC.dir_state(ROOT, r) for r in sorted(dirs)}
+    sources = [ROOT / r for r in reads]
+    if dirs:
+        sources.extend(ROOT.glob("robot/**/*.bom.yaml"))
+    # A post-build hash could otherwise describe an edit made while the child was reading inputs.
+    for p in sources:
+        try:
+            st = p.stat()
+        except FileNotFoundError:
+            if reads.get(p.relative_to(ROOT).as_posix()) == "missing":
+                continue
+            shutil.rmtree(tmp)
+            raise SystemExit(f"{comp}: {p.relative_to(ROOT)} disappeared during build")
+        if max(st.st_mtime_ns, st.st_ctime_ns) >= started_ns:
+            shutil.rmtree(tmp)
+            raise SystemExit(f"{comp}: {p.relative_to(ROOT)} changed during build; retry")
+    digest = hashlib.sha256(json.dumps([comp, level, reads, dirs], sort_keys=True).encode()).hexdigest()[:20]
     b = json.loads((tmp / "build.json").read_text())
     head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", "robot/body/arm", "robot/body/components",
                                  "robot/body/skeleton", "robot/body/design_kit"], cwd=ROOT, capture_output=True, text=True).stdout.strip())
-    v = dict(component=comp, version=digest, level=level, at=time.strftime("%Y-%m-%dT%H:%M:%S%z"), seconds=round(secs, 1),
+    v = dict(component=comp, version=digest, level=level, at=datetime.now(timezone.utc).isoformat(), seconds=round(secs, 1),
              geometry_s=b["geometry_s"], parts=b["parts"], valid=all(p["valid"] for p in b["parts"].values()),
              source=dict(commit=head, uncommitted_edits=dirty, checkout=ROOT.name), note=note, reads=reads,
-             skeleton=state("robot/body/skeleton/arm.json"))
+             skeleton=reads[skeleton], dirs=dirs)
     (tmp / "version.json").write_text(json.dumps(v, indent=1))
     dst = store() / comp / digest
-    if dst.exists():
-        shutil.rmtree(tmp)                    # the same inputs built before (forced rebuild): keep the first
-        v = json.loads((dst / "version.json").read_text())
-    else:
-        dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    try:
         os.replace(tmp, dst)
+    except OSError:
+        try:
+            if not (dst / "version.json").is_file():
+                raise
+            previous = json.loads((dst / "version.json").read_text())
+            if any(previous.get(k) != v[k] for k in ("component", "level", "reads", "dirs", "parts")):
+                raise SystemExit(f"{comp}: conflicting build at version {digest}")
+            for p in tmp.iterdir():
+                if not (dst / p.name).exists():
+                    os.replace(p, dst / p.name)
+            v = previous
+        finally:
+            shutil.rmtree(tmp)
     flag = "" if v["valid"] else "  (not a valid solid at this level)"
     print(f"  built  {comp:16s} {level:5s} {v['version']}  {secs:.1f} s (geometry {b['geometry_s']} s){flag}")
     return v
@@ -148,10 +209,16 @@ def build_many(comps, level="draft", note="", force=False, jobs=3) -> list:
             out.append(v)
         else:
             todo.append(c)
+    failures = []
     with cf.ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:
         futs = {ex.submit(_run, c, level): c for c in todo}
         for f in cf.as_completed(futs):
-            out.append(_finish(futs[f], level, note, *f.result()))
+            try:
+                out.append(_finish(futs[f], level, note, *f.result()))
+            except SystemExit as exc:
+                failures.append(str(exc))
+    if failures:
+        raise SystemExit("\n".join(failures))
     return out
 
 
@@ -172,7 +239,19 @@ def save_pins(pins: dict):
     head = ("# The body as built from components (pilot, docs/research/build-and-landing.md): component -> version id in the\n"
             "# part store, or latest (the newest version whose inputs are unchanged here). Parts not listed come from the\n"
             "# body manifest. Change with robot/body/components/parts.py pin or the design dashboard's version picker.\n")
-    PINS.write_text(head + yaml.safe_dump({"pins": dict(sorted(pins.items()))}, sort_keys=False))
+    GC.cachefs.write_text(PINS, head + yaml.safe_dump({"pins": dict(sorted(pins.items()))}, sort_keys=False))
+
+
+def pin(comp: str, ver: str):
+    if comp not in COMPONENTS or (ver != "latest" and not any(v["version"] == ver for v in index(comp))):
+        raise ValueError("Unknown component or version")
+    lock = ROOT / ".cache/work/component-pins.lock"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with lock.open("a") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        pins = load_pins()
+        pins[comp] = ver
+        save_pins(pins)
 
 
 def resolve(pins: dict | None = None) -> dict:
@@ -185,13 +264,13 @@ def resolve(pins: dict | None = None) -> dict:
         if not want:
             continue
         if want == "latest":
-            v = next((x for x in vs if why_stale(x) is None), vs[0] if vs else None)
+            v = next((x for x in vs if why_stale(x) is None), None)
         else:
             v = next((x for x in vs if x["version"] == want), None)
         newest = vs[0] if vs else None
         files = {p: str((store() / comp / v["version"] / f"{p}.glb").relative_to(store())) for p in v["parts"]} if v else {}
-        out[comp] = dict(pinned=want, version={k: x for k, x in (v or {}).items() if k != "reads"} or None,
-                         newest=newest and newest["version"], newer_available=bool(v and newest and newest["at"] > v["at"]),
+        out[comp] = dict(pinned=want, version={k: x for k, x in (v or {}).items() if k not in {"reads", "dirs"}} or None,
+                         newest=newest and newest["version"], newer_available=bool(v and v is not newest),
                          versions=[{k: x[k] for k in ("version", "level", "at", "seconds", "valid", "note", "source")} for x in vs],
                          files=files)
     return out
@@ -219,7 +298,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=3)
     a = ap.parse_args()
     if a.action == "build":
-        comps = [c for w in a.args for c in (SECTIONS.get(w) or [w])]
+        comps = list(dict.fromkeys(c for w in a.args for c in (SECTIONS.get(w) or [w])))
         bad = [c for c in comps if c not in COMPONENTS]
         if bad or not comps:
             sys.exit(f"parts.py: unknown component(s) {bad or '(none given)'}; known: {', '.join(COMPONENTS)}")
@@ -230,11 +309,10 @@ def main():
         status()
     elif a.action == "pin":
         comp, ver = a.args
-        if comp not in COMPONENTS:
-            sys.exit(f"parts.py: unknown component {comp}")
-        if ver != "latest" and not any(v["version"] == ver for v in index(comp)):
-            sys.exit(f"parts.py: {comp} has no version {ver}")
-        pins = load_pins(); pins[comp] = ver; save_pins(pins)
+        try:
+            pin(comp, ver)
+        except ValueError as exc:
+            sys.exit(f"parts.py: {exc}")
         print(f"pinned {comp} -> {ver}")
     else:
         print(json.dumps(resolve(), indent=1))
