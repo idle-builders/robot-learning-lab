@@ -236,6 +236,17 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
 - **Not wired into the body:** the body generators and the mount check read only `standard-parts.json`, so the RS05
   is not in the selected body or the motor map.
 
+**Re-read 2026-12-19 for the power layout** (CAN 2.0 manual v1.0 2025-11-25; spec document 2025-06-26; README):
+- Rated phase current 2.4 Apk at 1.6 N·m, no-load 0.14 Arms, 17 W rated output, inductance 0.813 mH, driver standby
+  ≤ 18 mA. RobStride gives phase currents only, never a DC supply current.
+- Faults: undervoltage below 12 V, overvoltage above 60 V, board over 135 °C. `canTimeout` stops a motor whose host goes
+  quiet (20000 = 1 s; off by default). `limit_cur` 0-11 A is writable.
+- Connector: AMASS XT30PB(2+2)-M on the board, XT30(2+2)-F on the lead. The 120 Ω DIP terminator the manual names sits
+  on RobStride's USB-CAN tool, not on the motor.
+- Back-driven in damping mode the motor generates power and "requires power supply to prevent overvoltage".
+- The README (figures from the 2026-07-13 spec) now lists 1.8 N·m rated; the manual keeps 1.6 N·m.
+- Layout and current budget built on these: `robot/electronics/power/rs05_layout.py` (T-56bwsw).
+
 ### Narrower than the RS05, complete and on an existing rail (read 2026-12-05 / 06)
 
 The RS05 elbow grew the arm mostly in width (its 44 mm length across a 55 mm arm), so the elbow search asked for a

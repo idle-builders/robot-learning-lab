@@ -8,3 +8,7 @@ from the frozen composition `artifacts/cove50-electronics-integration/r1-2026102
 Kept here as sources the definitions cite: `sensing/selection.json` (sensor suppliers), `power/battery.json` (cells),
 `power/design.json`, `head.json`, `selection.json` (read by `robot/model/build`), and the one native electronics builder,
 `sensing/fsr_pucks.py` with its definition. `power/cad/zbuffer_renderer.cpp` is the renderer the assembly's figures compile.
+
+RS05 body draft (T-56bwsw, not selected): `power/rs05_layout.py` writes `power/rs05-layout.json` (maker figures with sources,
+buses, 12 V rails, current budget, protection, compute links, parts list) and the block diagram `power/rs05-layout.svg`.
+A 10S1P pack feeds the 10 RS05 on four fused limb branches and three 12 V regulators for the 14 bus servos and the head.

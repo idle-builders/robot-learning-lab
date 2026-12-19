@@ -1,0 +1,455 @@
+"""Power and bus layout for the RS05 body (T-56bwsw): 10 RobStride RS05 on a 10S pack, 14 Feetech bus servos on 12 V.
+
+The figures below are the makers' own, each with its source; a figure no maker document gives is None and listed under
+`unknown`. The current budget reads the joint loads of the RS05 body from the inverse-dynamics allocation study
+(robot/actuators/rs05-fit: target-tape RMS and worst-motion RMS torque per joint group) until the RS05 simulation model
+has torque traces; joints the study does not model (hand, neck) use the maker's rated value. Peaks are the makers'
+peak and stall values. Writes the layout record and the block diagram:
+
+    python3 robot/electronics/power/rs05_layout.py
+
+Design draft: nothing here is bought, built or measured. Board placement waits on the power-board round (T-jj3wtm).
+"""
+import json
+import math
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+HERE = Path(__file__).resolve().parent
+OUT_JSON, OUT_SVG = HERE / 'rs05-layout.json', HERE / 'rs05-layout.svg'
+
+# ---------------------------------------------------------------------------------------------------------------- sources
+SRC = {
+    'rs05_manual': 'RobStride RS05 User Manual (CAN 2.0, file 260713, v1.0 2025-11-25), github.com/RobStride/Product_Information,'
+                   ' "Product Literature/CAN2.0/RS05/RS05User Manual260713.pdf", read 2026-12-19',
+    'rs05_spec': 'RobStride Product Specification Document 2025-06-26, Robstride 05 page (files.seeedstudio.com/products/RobStride/),'
+                 ' read 2026-12-19',
+    'rs05_readme': 'github.com/RobStride/Product_Information README.md (figures from the 2026-07-13 spec), read 2026-12-19',
+    'sts3250': 'Feetech STS3250 product specification A/0 2024-01-16 (artifacts/robot/actuators/interfaces/sources/feetech-sts3250-spec.pdf)',
+    'st3215': 'Waveshare ST3215 Servo wiki (www.waveshare.com/wiki/ST3215_Servo) and product page SKU 22414, read 2026-12-19',
+    'pololu_f12': 'Pololu D42V110F12, www.pololu.com/product/5677, read 2026-12-19',
+    'pololu_f5': 'Pololu D42V110F5, www.pololu.com/product/5671, read 2026-12-19',
+    'pololu_d24': 'Pololu D24V22Fx family, www.pololu.com/product/2857, read 2026-12-19',
+    'rock4d': 'Radxa ROCK 4D docs: docs.radxa.com/en/rock4/rock4d (spec), .../hardware-use/pin-gpio, .../hardware-use/canbus, read 2026-12-19',
+    'canable': 'canable.io (CANable 2.0), read 2026-12-19',
+    'bus_adapter': 'Waveshare Bus Servo Adapter (A) wiki, www.waveshare.com/wiki/Bus_Servo_Adapter_(A), read 2026-12-19',
+    'bq76952': 'TI BQ76952 product page, www.ti.com/product/BQ76952, read 2026-12-19',
+    'battery': 'robot/electronics/power/battery.json (P50B: 15 Ah and 162 Wh for 3S3P = 5 Ah and 3.6 V per cell)',
+    'motor_map': 'robot/model/motor-map/motor-map.json (r5-tier3, owner-locked 2026-11-08)',
+    'body': 'artifacts/robot/body/rs05/assembly-parts-rs05.json (RS05 body manifest, branch rs05-rebuild)',
+    'loads_legs': 'robot/actuators/rs05-fit/per-joint.json combo tier3-rs05-legs-shoulder (inverse dynamics, 59 target motions, 402 s tape)',
+    'loads_elbow': 'robot/actuators/rs05-fit/elbow-motors.json row four+rs05 (tier3-rs05-legs-shoulder-elbow)',
+    'deals': 'docs/research/actuators-power-and-electronics.md, deal survey 2026-12-06 and motor map prices',
+    'r33': 'data/power-design-closeout-20261026/selection.json (selected power design r33, functions list)',
+}
+
+# ---------------------------------------------------------------------------------------------------------- maker figures
+RS05 = {
+    'rated_voltage_V': (48, 'rs05_manual 1.2 / 2.1'),
+    'operating_voltage_V': ([15, 60], 'rs05_manual 1.2'),
+    'max_allowed_voltage_V': (60, 'rs05_manual 2.1'),
+    'overvoltage_fault_V': (60, 'rs05_manual 3.3.7 (fault bit3)'),
+    'undervoltage_fault_V': (12, 'rs05_manual 3.3.7 (fault bit2)'),
+    'rated_torque_Nm': (1.6, 'rs05_manual 1.2 (on a 70 x 70 mm aluminium heat sink, 100 rpm); README now lists 1.8 (rs05_readme)'),
+    'peak_torque_Nm': (5.5, 'rs05_manual 1.3'),
+    'no_load_speed_rpm': (480, 'rs05_manual 1.3, at 48 V'),
+    'rated_output_power_W': (17, 'rs05_spec'),
+    'no_load_phase_current_Arms': (0.14, 'rs05_manual 1.3'),
+    'rated_phase_current_Apk': (2.4, 'rs05_manual 1.3 / 2.1'),
+    'peak_phase_current_Apk': (11.0, 'rs05_manual 1.3 / 2.1'),
+    'torque_constant_Nm_per_Arms': (0.94, 'rs05_manual 1.3 (output side; 1.6 N m at 2.4 Apk)'),
+    'line_resistance_ohm': (2.72, 'rs05_spec'),
+    'inductance_mH': (0.813, 'rs05_spec'),
+    'back_emf_Vrms_per_krpm': (7.4, 'rs05_manual 1.3'),
+    'standby_current_A': (0.018, 'rs05_manual 2.1 ("Standby power <= 18 mA")'),
+    'winding_protection_C': (145, 'rs05_manual 1.3'),
+    'board_overtemperature_C': (135, 'rs05_manual 3.3.7'),
+    'connector': ('AMASS XT30PB(2+2)-M (board), XT30(2+2)-F (lead): power and CAN in one plug', 'rs05_manual 2.3'),
+    'can': ('CAN 2.0, extended 29-bit frames, 1 Mbps default (500k/250k/125k by command type 23); also MIT standard-frame'
+            ' and CANopen, switched by command and a power cycle', 'rs05_manual 4.1 / 6'),
+    'control_frame': ('type 1: one 8-byte frame per joint (angle, velocity, Kp, Kd, torque feed-forward); reply type 2'
+                      ' (angle, velocity, torque, temperature, faults)', 'rs05_manual 4.1.2 / 4.1.3'),
+    'active_report_ms': (10, 'rs05_manual 3.3.2 / 4.2.1 (type 2 report every 10 ms when on, off by default, min 10 ms)'),
+    'can_timeout': ('canTimeout 0x7028: motor resets after no command for N/20000 s; 0 = off (default)', 'rs05_manual 3.3.6 / 4.1.14'),
+    'termination': ('120 ohm per bus end; the maker names a DIP terminator on its USB-CAN tool, not on the motor', 'rs05_manual 3.1'),
+    'regeneration': ('damping mode generates power: "requires power supply to prevent overvoltage"', 'rs05_manual 4.3.1'),
+    'current_limit_param': ('limit_cur 0x7018, 0-11 A, writable', 'rs05_manual 4.1.14'),
+    'mass_g': (191, 'rs05_manual 1.4'),
+}
+SERVOS = {
+    'sts3250': {'part': 'Feetech STS3250 (12 V, 50 kg cm, 1:345)', 'voltage_V': ([6, 12], 'sts3250 5-7'),
+                'stall_torque_Nm': (4.9, 'sts3250 5-4 (50 kg cm)'), 'rated_torque_Nm': (1.57, 'sts3250 5-8 (16 kg cm)'),
+                'idle_A': (0.024, 'sts3250 5-6'), 'no_load_A': (0.28, 'sts3250 5-3'), 'rated_A': (1.4, 'sts3250 5-9'),
+                'stall_A': (4.2, 'sts3250 5-5'), 'bus': ('TTL half duplex, 38400 bps - 1 Mbps (1 Mbps default)', 'sts3250 7-2 / 7-4'),
+                'connector': ('5264-3P (GND, Vcc, signal)', 'sts3250 6-7')},
+    'c047': {'part': 'Waveshare ST3215 12 V (Feetech ST-3215-C047, SKU 22414, 30 kg cm)', 'voltage_V': ([6, 12.6], 'st3215'),
+             'stall_torque_Nm': (2.94, 'st3215 (30 kg cm at 12 V)'), 'rated_torque_Nm': (None, 'not stated by the maker'),
+             'idle_A': (None, 'not stated by the maker'), 'no_load_A': (0.2, 'st3215'), 'rated_A': (None, 'not stated by the maker'),
+             'stall_A': (2.7, 'st3215 (locked-rotor current)'), 'bus': ('TTL half duplex, 1 Mbps', 'st3215'),
+             'connector': ('5264 / 2.54 mm 3-pin', 'st3215')},
+}
+
+# ------------------------------------------------------------------------------------------------- the body's actuators
+# Joint group -> actuator on the RS05 body (body manifest; neck and hand from the motor map and hand.bom.yaml).
+JOINTS = {
+    'hip_pitch': 'rs05', 'knee': 'rs05', 'ankle_pitch': 'rs05', 'shoulder_pitch': 'rs05', 'elbow': 'rs05',
+    'hip_roll': 'sts3250', 'shoulder_roll': 'sts3250', 'shoulder_yaw': 'sts3250',
+    'hip_yaw': 'c047', 'ankle_roll': 'c047', 'hand': 'c047',
+}
+NECK = {'neck_yaw': 'c047', 'neck_pitch': 'c047'}
+
+# Buses: per side one CAN line (the host taps it in the torso; ends terminated at the elbow and the ankle) and one
+# servo line; the neck rides the right servo line.
+CAN_BUSES = {
+    'CAN-R': ['R_shoulder_pitch', 'R_elbow', 'R_hip_pitch', 'R_knee', 'R_ankle_pitch'],
+    'CAN-L': ['L_shoulder_pitch', 'L_elbow', 'L_hip_pitch', 'L_knee', 'L_ankle_pitch'],
+}
+SERVO_BUSES = {
+    'TTL-R': ['R_hip_roll', 'R_hip_yaw', 'R_ankle_roll', 'R_shoulder_roll', 'R_shoulder_yaw', 'R_hand', 'neck_yaw', 'neck_pitch'],
+    'TTL-L': ['L_hip_roll', 'L_hip_yaw', 'L_ankle_roll', 'L_shoulder_roll', 'L_shoulder_yaw', 'L_hand'],
+}
+# 12 V rails, one regulator each (Pololu regulators are not paralleled).
+RAILS_12V = {
+    '12V-R': ['R_hip_roll', 'R_hip_yaw', 'R_ankle_roll', 'R_shoulder_roll', 'R_shoulder_yaw', 'R_hand'],
+    '12V-L': ['L_hip_roll', 'L_hip_yaw', 'L_ankle_roll', 'L_shoulder_roll', 'L_shoulder_yaw', 'L_hand'],
+    '12V-H': ['neck_yaw', 'neck_pitch', 'head'],
+}
+# RS05 power branches from the motor distribution (fused per limb, as the r33 four-limb-branch direction).
+RS05_BRANCHES = {
+    'R-leg': ['R_hip_pitch', 'R_knee', 'R_ankle_pitch'], 'L-leg': ['L_hip_pitch', 'L_knee', 'L_ankle_pitch'],
+    'R-arm': ['R_shoulder_pitch', 'R_elbow'], 'L-arm': ['L_shoulder_pitch', 'L_elbow'],
+}
+
+# ---------------------------------------------------------------------------------------------------------------- pack
+CELLS_S, CELL_NOM_V, CELL_AH = 10, 3.6, 5.0
+PACK = {
+    'cells': '10S1P Molicel INR-21700-P50B (one more cell than today\'s 3S3P)',
+    'nominal_V': CELLS_S * CELL_NOM_V, 'full_V': CELLS_S * 4.2, 'low_V_assumed': CELLS_S * 3.0,
+    'capacity_Ah': CELL_AH, 'energy_Wh': CELLS_S * CELL_NOM_V * CELL_AH,
+    'cell_basis': SRC['battery'] + '; 4.2 V full and 3.0 V low per cell are Li-ion conventions, not read from the P50B datasheet'
+                  ' (molicel.com product page returned 404 on 2026-12-19)',
+}
+V_NOM, V_LOW, EFF_BUCK = PACK['nominal_V'], PACK['low_V_assumed'], 0.9  # buck efficiency assumed, not from Pololu's curve
+HEAD_12V_W = {'sustained': 28, 'peak': 45}  # electronics output reserve of the selected power design (battery.json)
+
+
+def side_free(joint):
+    return joint[2:] if joint[:2] in ('R_', 'L_') else joint
+
+
+def loads():
+    """Per joint group: RMS torque over the actuator's rated torque on the whole target tape and on its worst motion."""
+    combo = json.loads((ROOT / 'robot/actuators/rs05-fit/per-joint.json').read_text())['combos']['tier3-rs05-legs-shoulder']
+    elbow = json.loads((ROOT / 'robot/actuators/rs05-fit/elbow-motors.json').read_text())['rows']['four+rs05']['elbow']
+    out = {g: {k: v[k] for k in ('tape_rms_over_rated', 'worst_motion', 'worst_motion_rms_over_rated', 'peak_speed_rad_s')}
+           for g, v in combo.items() if g != 'elbow'}
+    out['elbow'] = {k: elbow[k] for k in ('tape_rms_over_rated', 'worst_motion', 'worst_motion_rms_over_rated', 'peak_speed_rad_s')}
+    for g in out:
+        out[g]['basis'] = 'loads_elbow' if g == 'elbow' else 'loads_legs'
+    return out
+
+
+def rs05_power_W(rms_over_rated, peak_speed):
+    """DC input power of one RS05 at an RMS torque: copper loss (3 I^2 R_phase, R_phase = line R / 2) plus standby, and
+    an upper bound on the mechanical share (RMS torque x the joint's peak speed)."""
+    i = rms_over_rated * RS05['rated_phase_current_Apk'][0] / math.sqrt(2)
+    copper = 1.5 * i * i * RS05['line_resistance_ohm'][0]
+    standby = RS05['standby_current_A'][0] * V_NOM
+    mech_max = rms_over_rated * RS05['rated_torque_Nm'][0] * peak_speed
+    return copper + standby, copper + standby + mech_max
+
+
+def rs05_peak_W():
+    """One RS05 at its peak phase current (11 Apk) and at peak torque up to 16 rad/s (the 36 V speed to which the
+    sidecar model keeps 5.5 N m, robot/model/dynamics/actuator-dynamics.json)."""
+    i = RS05['peak_phase_current_Apk'][0] / math.sqrt(2)
+    return 1.5 * i * i * RS05['line_resistance_ohm'][0] + RS05['peak_torque_Nm'][0] * 16.0
+
+
+def servo_A(model, rms_over_rated):
+    """Feetech supply current taken proportional to torque along the stall line (stall current at stall torque);
+    rated torque of the load study is stall / 3 for both models (actuator-dynamics.json)."""
+    s = SERVOS[model]
+    return rms_over_rated / 3.0 * s['stall_A'][0]
+
+
+def budget():
+    ld = loads()
+    rows = {}
+    for joint_list in list(RAILS_12V.values()) + list(RS05_BRANCHES.values()):
+        for j in joint_list:
+            if j == 'head' or j in rows:
+                continue
+            g = side_free(j)
+            act = JOINTS.get(g) or NECK.get(g)
+            l = ld.get(g)
+            if act == 'rs05':
+                lo_c, hi_c = rs05_power_W(l['tape_rms_over_rated'], l['peak_speed_rad_s'])
+                lo_w, hi_w = rs05_power_W(l['worst_motion_rms_over_rated'], l['peak_speed_rad_s'])
+                rows[j] = {'actuator': 'rs05', 'rail': 'pack', 'basis': l['basis'],
+                           'continuous_A': [round(lo_c / V_NOM, 3), round(hi_c / V_NOM, 3)],
+                           'worst_motion': l['worst_motion'],
+                           'worst_motion_A': [round(lo_w / V_NOM, 3), round(hi_w / V_NOM, 3)],
+                           'peak_A': round(rs05_peak_W() / V_LOW, 2)}
+            else:
+                s = SERVOS[act]
+                if l:
+                    c, w, basis, wm = servo_A(act, l['tape_rms_over_rated']), servo_A(act, l['worst_motion_rms_over_rated']), l['basis'], l['worst_motion']
+                else:  # hand and neck: not in the load study; maker rated value (stall / 3 where none is published)
+                    c = w = s['rated_A'][0] if s['rated_A'][0] else s['stall_A'][0] / 3.0
+                    basis, wm = 'maker rated value (stall / 3 where no rating is published; not in the load study)', None
+                rows[j] = {'actuator': act, 'rail': '12V', 'basis': basis, 'continuous_A': round(c, 3),
+                           'worst_motion': wm, 'worst_motion_A': round(w, 3), 'peak_A': s['stall_A'][0]}
+
+    def rail_sum(names, key, idx=None):
+        t = 0.0
+        for n in names:
+            if n == 'head':
+                continue
+            v = rows[n][key]
+            t += v[idx] if isinstance(v, list) else v
+        return t
+
+    rails = {}
+    for r, names in RAILS_12V.items():
+        head = r == '12V-H'
+        c = rail_sum(names, 'continuous_A') + (HEAD_12V_W['sustained'] / 12 if head else 0)
+        w = rail_sum(names, 'worst_motion_A') + (HEAD_12V_W['sustained'] / 12 if head else 0)
+        p = rail_sum(names, 'peak_A') + (HEAD_12V_W['peak'] / 12 if head else 0)
+        rails[r] = {'joints': names, 'continuous_A_12V': round(c, 2), 'worst_motions_together_A_12V': round(w, 2),
+                    'all_at_stall_A_12V': round(p, 2), 'regulator': 'Pololu D42V110F12, 9 A typical max at 42 V in',
+                    'pack_continuous_A': round(c * 12 / EFF_BUCK / V_NOM, 2), 'pack_all_at_stall_A': round(min(p, 9.0) * 12 / EFF_BUCK / V_LOW, 2)}
+        if head:
+            rails[r]['head_W'] = HEAD_12V_W
+    branches = {}
+    for b, names in RS05_BRANCHES.items():
+        branches[b] = {'joints': names,
+                       'continuous_A': [round(rail_sum(names, 'continuous_A', 0), 2), round(rail_sum(names, 'continuous_A', 1), 2)],
+                       'worst_motions_together_A': [round(rail_sum(names, 'worst_motion_A', 0), 2), round(rail_sum(names, 'worst_motion_A', 1), 2)],
+                       'all_at_peak_A': round(rail_sum(names, 'peak_A'), 1)}
+    logic_W = 0.5  # supervisor and bus adapters, assumed
+    pack_cont = [sum(b['continuous_A'][i] for b in branches.values()) + sum(r['pack_continuous_A'] for r in rails.values()) + logic_W / V_NOM
+                 for i in (0, 1)]
+    pack_worst = [sum(b['worst_motions_together_A'][i] for b in branches.values())
+                  + sum(r['worst_motions_together_A_12V'] for r in rails.values()) * 12 / EFF_BUCK / V_NOM for i in (0, 1)]
+    pack_peak = sum(b['all_at_peak_A'] for b in branches.values()) + sum(r['pack_all_at_stall_A'] for r in rails.values())
+    usable_Wh = PACK['energy_Wh'] * 0.8
+    whole = {
+        'continuous_A': [round(x, 2) for x in pack_cont],
+        'continuous_W': [round(x * V_NOM, 1) for x in pack_cont],
+        'runtime_h_at_continuous': [round(usable_Wh / (x * V_NOM), 2) for x in reversed(pack_cont)],
+        'every_joint_on_its_worst_motion_A': [round(x, 1) for x in pack_worst],
+        'all_rs05_at_peak_and_12V_regulators_at_limit_A': round(pack_peak, 1),
+        'per_cell_A': 'same as pack current (1P)',
+        'notes': [
+            'continuous: RMS torque over the whole 402 s target tape, every joint at once; the range is copper loss + standby'
+            ' (low) to that plus RMS torque x peak joint speed as an upper bound on mechanical power (high).',
+            'worst motion: each joint group\'s hardest target motion RMS, all at the same time: a stress sum, not one motion.',
+            'peak: all 10 RS05 at 11 Apk and 5.5 N m x 16 rad/s at the 30 V low pack, plus the three 12 V regulators at their'
+            ' 9 A limit: a ceiling for fuses and wiring, never reached by a motion.',
+            'hand and neck servos are not in the load study and count at the rated value (stall / 3 = 0.9 A each, 43 W for the four);'
+            ' they idle most of the time, so the continuous figure is high by up to about 30 W.',
+            'runtime uses 80 % of nominal energy; one energy hour is not one play hour (heat limits play first).',
+            'instantaneous motion peaks (landing, quick crouch) are not in the RMS figures: the RS05 simulation model\'s torque'
+            ' traces replace these numbers when that task has them.',
+        ],
+    }
+    return rows, rails, branches, whole
+
+
+def bus_timing():
+    """Bus load per control cycle at 1 Mbps. CAN: 5 command + 5 reply extended frames per bus, 160 bit each (128 bit
+    frame plus worst-case stuffing). Feetech: one sync write (8 + 7 n bytes) and one sync read (8 + n request, 14 per
+    reply), 10 bit per byte, return delay excluded."""
+    can_frame_us = 160
+    out = {}
+    for b, j in CAN_BUSES.items():
+        cyc = 2 * len(j) * can_frame_us
+        out[b] = {'joints': j, 'cycle_us': cyc, 'load_at_50Hz': round(cyc * 50 / 1e6, 3),
+                  'load_at_200Hz': round(cyc * 200 / 1e6, 3), 'max_rate_at_50pct_load_Hz': int(0.5e6 / cyc)}
+    for b, j in SERVO_BUSES.items():
+        n = len(j)
+        cyc = ((8 + 7 * n) + (8 + n) + 14 * n) * 10
+        out[b] = {'joints': j, 'cycle_us': cyc, 'load_at_50Hz': round(cyc * 50 / 1e6, 3),
+                  'load_at_200Hz': round(cyc * 200 / 1e6, 3), 'max_rate_at_50pct_load_Hz': int(0.5e6 / cyc),
+                  'note': 'servo return delay (Feetech register) adds per reply; set it to its minimum'}
+    return out
+
+
+PARTS = [  # item, qty, supplier/source, price, status
+    ('RobStride RS05 joint module', 10, 'AIFitLab (RobStride reseller) / Seeed', '$103 at 5+, $110 at 1', 'deals'),
+    ('Feetech STS3250 12 V', 6, 'AliExpress listing / OpenELAB', '$64.18 / $73.99', 'motor_map'),
+    ('Waveshare ST3215 12 V (C047), SKU 22414', 8, 'Waveshare', '$16.99-21.99', 'st3215'),
+    ('Molicel INR-21700-P50B cell', 10, 'unknown (no supplier recorded)', 'unknown', 'battery'),
+    ('10S battery monitor, TI BQ76952 (3-16S)', 1, 'TI / distributors (on the custom BMS board, T-jj3wtm)', 'unknown', 'bq76952'),
+    ('Pololu D42V110F12 12 V step-down (12-60 V in, 9 A at 42 V)', 3, 'Pololu 5677', '$69.95', 'pololu_f12'),
+    ('Pololu D42V110F5 5 V step-down (5-60 V in, 11 A at 42 V) - kept from r33', 1, 'Pololu 5671', '$69.95', 'pololu_f5'),
+    ('Supervisor 5 V regulator rated past 42 V in (replaces D24V22F5, max 36 V)', 1, 'unknown', 'unknown', 'pololu_d24'),
+    ('CANable 2.0 USB-CAN (candleLight / gs_usb, CAN 2.0 1 Mbps)', 2, 'Openlight Labs store (canable.io)', 'not stated on the page', 'canable'),
+    ('Waveshare Bus Servo Adapter (A), USB mode', 2, 'Waveshare', 'unknown', 'bus_adapter'),
+    ('AMASS XT30(2+2)-F leads for the RS05 chains', 14, 'AMASS via resellers', 'unknown (ratings not read: amass.cn TLS error)', 'rs05_manual'),
+    ('120 ohm CAN terminators at the elbow and ankle ends', 4, 'any', 'unknown', 'rs05_manual'),
+    ('Branch fuses: 4 RS05 limb branches, 3 x 12 V rails (ATO/ATOF holders, as r33)', 7, 'unknown', 'unknown', 'r33'),
+    ('Main fuse MIDI 40 A, XT90 service disconnect, precharge, XT30 charge port - kept from r33, rerated for 42 V', 1, 'unknown', 'unknown', 'r33'),
+    ('Main regen clamp, threshold between 42 V (full pack) and 60 V (RS05 limit), into the r33 RH050 resistors', 1, 'custom board (T-jj3wtm)', 'unknown', 'r33'),
+]
+
+CHANGES = [
+    'Pack 3S3P (11.1 V, 9 cells, 162 Wh) -> 10S1P (36 V, 10 cells, 180 Wh): the RS05 needs 10S-12S for its torque at speed;'
+    ' one pack and 12 V regulators instead of a second pack.',
+    'BMS: the native 3S board is replaced by a 10S monitor (BQ76952 class) on the custom power board round (T-jj3wtm).',
+    'Servos no longer ride the raw pack: three regulated 12 V rails (right, left, head+neck); 12.0 V sits inside the STS3250'
+    ' (6-12 V) and ST3215 (6-12.6 V) ranges, which a full 3S pack (12.6 V) did not for the STS3250.',
+    'Neck: the XM335 functions (S18V20ALV x2, neck OV/current isolation, 0.1 ohm limiters, XM335 180 uF, neck clamps) go; the'
+    ' neck is two ST3215 on 12V-H, as the motor map already says.',
+    'Motor distribution keeps its four limb branches, now for the RS05 chains (R/L leg 3, R/L arm 2) at pack voltage; the limb'
+    ' clamps and per-limb bulk capacitors stay as directions, rerated for 42 V.',
+    'Supervisor 5 V: D24V22F5 (max 36 V in) cannot run on 42 V; it needs a regulator rated past 42 V.',
+    'Electronics 5 V D42V110F5 stays (60 V in).',
+    'New: two CAN buses and two Feetech buses to the ROCK 4D over four USB ports (2 x CANable 2.0, 2 x Bus Servo Adapter).',
+    'Regeneration: the RS05 manual warns that back-driven motors need a supply that absorbs the energy; with reverse blockers'
+    ' on the motor branches the clamp, not the pack, takes it, so the clamp stays mandatory.',
+]
+
+PROTECTION = [
+    'Pack: 10S BMS (cell over/under voltage, over current, cell temperature) with the r33 charge-temperature interlock.',
+    'Main: MIDI 40 A fuse, XT90 service disconnect, precharge into the bulk capacitors before the main switch closes.',
+    'Per RS05 limb branch: fuse sized to its lead (provisional 10 A slow for legs, 7.5 A for arms: continuous is under 1 A per'
+    ' branch, all-at-peak 23-35 A lasts seconds); reverse blocker as r33.',
+    'Regen clamp on the pack-voltage bus: starts above 42.0 V, holds below the RS05 overvoltage fault at 60 V.',
+    'Per 12 V rail: its own regulator (current-limited by design) plus a fuse; servos keep their own over-temperature and'
+    ' over-current cut-outs.',
+    'RS05 firmware: limit_cur (0-11 A) as a supervisor-set current budget, canTimeout so a motor stops when the host goes quiet,'
+    ' undervoltage fault at 12 V and overvoltage at 60 V.',
+    'Supervisor (r33 Power_supervisor): reads pack voltage/current/temperatures, enables the 12 V rails and the motor main,'
+    ' and tells the host to stop the controller on a fault; e-stop drops the motor main (the RS05 manual warns of voltage'
+    ' surge on emergency stop: the clamp must stay on the motor side of the switch).',
+]
+
+COMPUTE = [
+    'ROCK 4D (RK3576) host: its CAN controller (CAN1 on header pins 27/28 or 29/37) has CAN FD but no on-board transceiver;'
+    ' it is the fallback for one bus. Two USB CAN adapters (gs_usb, SocketCAN) give two identical buses.',
+    'Two Feetech TTL buses through Waveshare Bus Servo Adapter (A) in USB mode; servo power is fed at the rail branch, not'
+    ' through the adapter (its current rating is not stated).',
+    'USB: the ROCK 4D has 2 x USB 3.0 and 2 x USB 2.0 Type-A; these four buses take all four. Whether the head needs a USB port'
+    ' for anything else is open.',
+    'Cycle: the RS05 closes its own impedance loop (Kp, Kd, torque feed-forward per frame), so the host sends one frame per'
+    ' joint per policy step: 50 Hz needs 8 % of each CAN bus; 200 Hz needs 32 %.',
+]
+
+
+def svg(rows, rails, branches, whole, timing):
+    W, H = 1180, 760
+    e = []
+    a = e.append
+    a(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" font-family="Helvetica, Arial, sans-serif" font-size="12">')
+    a('<rect width="100%" height="100%" fill="#fbfaf7"/>')
+    a('<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#555"/></marker></defs>')
+
+    def box(x, y, w, h, title, lines=(), fill='#fff', stroke='#444'):
+        a(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="{fill}" stroke="{stroke}"/>')
+        a(f'<text x="{x + 8}" y="{y + 17}" font-weight="bold">{title}</text>')
+        for i, t in enumerate(lines):
+            a(f'<text x="{x + 8}" y="{y + 33 + 14 * i}" fill="#333">{t}</text>')
+
+    def line(x1, y1, x2, y2, col='#555', dash=None, wdt=1.6):
+        d = f' stroke-dasharray="{dash}"' if dash else ''
+        a(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{col}" stroke-width="{wdt}"{d} marker-end="url(#ar)"/>')
+
+    a('<text x="20" y="28" font-size="17" font-weight="bold">APE0 RS05 body: power and bus layout (draft, T-56bwsw)</text>')
+    a('<text x="20" y="46" fill="#555">Red: pack voltage (30-42 V). Orange: 12 V. Blue: CAN 2.0 1 Mbps. Green: Feetech TTL 1 Mbps. '
+      'Currents: continuous (target tape) / all-at-peak ceiling.</text>')
+    pc = whole['continuous_A']
+    box(20, 70, 230, 110, 'Pack 10S1P P50B', [f'{PACK["nominal_V"]:.0f} V nominal, 30-42 V', f'{PACK["capacity_Ah"]:.0f} Ah, {PACK["energy_Wh"]:.0f} Wh, 10 cells',
+                                               f'continuous {pc[0]:.1f}-{pc[1]:.1f} A', f'ceiling {whole["all_rs05_at_peak_and_12V_regulators_at_limit_A"]:.0f} A'], '#fde8e4')
+    box(20, 200, 230, 120, 'BMS + supervisor', ['10S monitor (BQ76952 class)', 'charge-temp interlock, XT30 charge', 'supervisor 5 V (needs >42 V part)',
+                                                 'enables 12 V rails + motor main'], '#f2f2f2')
+    box(280, 70, 220, 110, 'Main', ['MIDI 40 A fuse, XT90 disconnect', 'precharge, bulk capacitors', 'regen clamp 42-60 V (RH050)', 'e-stop drops motor main'], '#fde8e4')
+    line(250, 125, 280, 125, '#c0392b')
+    line(135, 180, 135, 200, '#777', '4 3')
+    # motor distribution
+    box(540, 70, 230, 150, 'Motor distribution (pack V)', [f'{b}: {len(v["joints"])} RS05, {v["continuous_A"][0]:.2f}-{v["continuous_A"][1]:.2f} A'
+                                                           for b, v in branches.items()] + ['fuse + reverse blocker per branch', 'limb clamp + bulk per branch'], '#fde8e4')
+    line(500, 125, 540, 125, '#c0392b')
+    # regulators: fed from the main by a trunk on their left
+    y0 = 250
+    a('<polyline points="300,180 300,{0}" fill="none" stroke="#c0392b" stroke-width="1.6"/>'.format(y0 + 70 + 2 * 80 + 33))
+    box(315, y0, 200, 50, 'D42V110F5 5 V (kept)', ['sensors, electronics 5 V'], '#fff3e0')
+    line(300, y0 + 25, 315, y0 + 25, '#c0392b')
+    for i, (r, v) in enumerate(rails.items()):
+        y = y0 + 70 + i * 80
+        box(315, y, 200, 66, f'{r}: D42V110F12', [f'{v["continuous_A_12V"]:.2f} A cont, limit 9 A', f'stall sum {v["all_at_stall_A_12V"]:.1f} A @12 V'], '#fff3e0')
+        line(300, y + 33, 315, y + 33, '#c0392b')
+    # RS05 chains
+    cx = 820
+    for i, (b, v) in enumerate(branches.items()):
+        y = 70 + i * 62
+        box(cx, y, 340, 52, f'RS05 {b}', [' - '.join(j.split('_', 1)[1].replace('_', ' ') for j in v['joints'])
+                                          + f'   peak {v["all_at_peak_A"]:.0f} A'], '#fde8e4')
+        line(770, 145, cx, y + 26, '#c0392b', wdt=1.2)
+    # servo rails
+    sy = 340
+    for i, (r, v) in enumerate(rails.items()):
+        y = sy + i * 80
+        names = [n for n in v['joints']]
+        parts = [n.split('_', 1)[1].replace('_', ' ') if n[:2] in ('R_', 'L_') else ('head 12 V endpoint' if n == 'head' else n.replace('_', ' '))
+                 for n in names]
+        box(cx, y, 340, 66, f'{r} ({len([n for n in names if n != "head"])} servos)', [', '.join(parts[:3]), ', '.join(parts[3:])], '#fff3e0')
+        line(515, y0 + 103 + i * 80, cx, y + 33, '#e67e22', wdt=1.2)
+    # compute
+    box(540, 600, 230, 140, 'Compute: ROCK 4D (head)', ['2 x CANable 2.0 (USB, gs_usb)', '2 x Bus Servo Adapter (USB)', 'all 4 USB-A ports used',
+                                                         f'CAN-R/L: {timing["CAN-R"]["cycle_us"]} us per cycle', f'  {timing["CAN-R"]["load_at_50Hz"]*100:.0f} % at 50 Hz, {timing["CAN-R"]["load_at_200Hz"]*100:.0f} % at 200 Hz',
+                                                         f'TTL-R: {timing["TTL-R"]["cycle_us"]} us, TTL-L {timing["TTL-L"]["cycle_us"]} us'], '#e8f0fb')
+    line(515, y0 + 70 + 2 * 80 + 50, 600, 600, '#e67e22')
+    for i in range(4):
+        line(770, 640 + i * 6, cx, 95 + i * 62, '#2e6fd8', '5 3', 1.0)
+    for i in range(3):
+        line(770, 690 + i * 6, cx, sy + 45 + i * 80, '#27ae60', '5 3', 1.0)
+    for k, t in enumerate(['CAN-R: R shoulder pitch, elbow | host tap in torso |', '  R hip pitch, knee, ankle pitch; both ends 120 ohm.',
+                           'CAN-L: the same on the left.', 'TTL-R: right side 6 servos + neck 2. TTL-L: left 6.']):
+        a(f'<text x="20" y="{600 + 16 * k}" fill="#333">{t}</text>')
+    a('<text x="20" y="680" fill="#a33">Not measured: nothing here is bought, built or bench-tested.</text>')
+    a('</svg>')
+    return '\n'.join(e)
+
+
+def main():
+    rows, rails, branches, whole = budget()
+    timing = bus_timing()
+    record = {
+        'schema': 'ape0.rs05-power-bus-layout.v1',
+        'task': 'T-56bwsw',
+        'status': 'draft for the owner; nothing bought, built or measured; board placement waits on T-jj3wtm',
+        'sources': SRC,
+        'rs05': {k: {'value': v[0], 'source': v[1]} for k, v in RS05.items()},
+        'servos': {m: {k: ({'value': v[0], 'source': v[1]} if isinstance(v, tuple) else v) for k, v in s.items()} for m, s in SERVOS.items()},
+        'actuators': {'rs05': 10, 'sts3250': 6, 'c047': 8, 'by_joint_group': JOINTS, 'neck': NECK},
+        'pack': PACK,
+        'buses': {'can': CAN_BUSES, 'servo': SERVO_BUSES, 'timing': timing},
+        'rails_12V': rails,
+        'rs05_branches': branches,
+        'per_joint': rows,
+        'whole_robot': whole,
+        'protection': PROTECTION,
+        'compute': COMPUTE,
+        'changes_from_r33': CHANGES,
+        'parts': [{'item': p, 'qty': q, 'supplier': s, 'price': pr, 'source': SRC[k]} for p, q, s, pr, k in PARTS],
+        'unknown': [
+            'P50B max continuous and pulse discharge current (datasheet not read; the pack current is the cell current in 1P)',
+            'XT30(2+2) power and signal pin ratings (AMASS site not readable)',
+            'ST3215 C047 rated and idle current (Waveshare gives stall 2.7 A and no-load 0.2 A only)',
+            'RS05 DC supply current: RobStride gives phase currents only; DC figures here come from copper loss and power',
+            'RS05 rated torque 1.6 N m (manual, 70 x 70 mm heat sink) against 1.8 N m (README, 2026-07-13 spec); inside a printed shell likely lower',
+            'Feetech return delay setting and its effect on the TTL cycle',
+            'Supervisor 5 V regulator rated past 42 V; CANable 2.0 and bus adapter prices',
+            'Whether the RS05 lead carries two XT30(2+2) (in and out) for daisy chaining: the manual\'s interface figure is an image',
+        ],
+    }
+    OUT_JSON.write_text(json.dumps(record, indent=1) + '\n')
+    OUT_SVG.write_text(svg(rows, rails, branches, whole, timing) + '\n')
+    print(json.dumps({'whole_robot': whole, 'rails_12V': {k: {kk: v[kk] for kk in ('continuous_A_12V', 'worst_motions_together_A_12V', 'all_at_stall_A_12V')} for k, v in rails.items()},
+                      'rs05_branches': branches, 'timing': {k: (v['cycle_us'], v['load_at_50Hz'], v['load_at_200Hz']) for k, v in timing.items()}}, indent=1))
+
+
+if __name__ == '__main__':
+    main()
