@@ -1479,6 +1479,11 @@ KEEL_WALL_FILL_Z = 225.0   # the cells' clearance cuts it back; higher up it wou
 
 KEEL_MERGE_Z1 = 229.0   # mm (z): the merge radius falls from KEEL_MERGE at KEEL_WALL_FILL_Z to 0 here (one smootherstep): higher up,
                         # by the seam caps, its fillets stood 0.15 mm into the seam gap G and 0.2-0.33 mm toward the cradle
+KEEL_WALL_RUNOUT = 6.0   # mm (z): under the cells' bottom (z 209.25) keel_wall_sd fades into the field's own wall over this height (one
+                         # smootherstep blend of the two fields, core_half_field): it ended there in a 0.7-1.1 mm step on the keel's
+                         # outer faces, a crease the owner saw with the hip pieces hidden (2026-12-19)
+KEEL_WALL_X_FADE = 1.0   # mm (|x|): and toward its side limit CORE_KEEL_WALL_X over this width: its flat face there met the seam face in a
+                         # crease line where the seam passes |x| 13.5 (2026-12-19)
 KEEL_MERGE = 0.6       # mm: keel_wall_sd joins the field by a rounded union of this radius: as a plain union its faces ran 0.004-0.15
                        # mm from the field's own (rounded, shifted) wall, slits and closed voids beside the cells (z 211-219, at the
                        # fill's top z 225; 2026-11-29); the fillet closes gaps up to 0.35 mm
@@ -1497,7 +1502,7 @@ def keel_wall_sd(q, X):
         fill = np.where(X[:, 2] < KEEL_WALL_FILL_Z, KEEL_WALL_FILL, 0.0)
         w = np.minimum(w, np.maximum(off["c_i"] - sR, sR - (off["c_o"] + fill)))
     box = np.maximum.reduce([np.abs(X[:, 0]) - q["CORE_KEEL_WALL_X"], np.abs(X[:, 1] - (y0 + y1) / 2) - (y1 - y0) / 2,
-                             (min(zs) - r) - X[:, 2], X[:, 2] - (max(zs) + r)])
+                             (min(zs) - r - KEEL_WALL_RUNOUT) - X[:, 2], X[:, 2] - (max(zs) + r)])   # down through its run-out
     return np.maximum.reduce([w, box, sd_skin(q, X)])
 
 
@@ -1791,9 +1796,15 @@ def core_half_field(q, X, half):
     F = np.maximum(runion(F, np.maximum(core_boss_sd(q, X, half), P), q["RIM"]), P)   # bosses, never outside the outer solid
     rm = KEEL_MERGE * smootherstep((KEEL_MERGE_Z1 - X[:, 2]) / (KEEL_MERGE_Z1 - KEEL_WALL_FILL_Z))
     ci = seam_offsets(q)["c_i"]
-    F = np.minimum(F, np.maximum(runion(F, keel_wall_sd(q, X), rm),    # the seam walls beside the cells where S_R puts them,
-                                 np.maximum(ci - seam_sd(q, yaw_rho(q, X, 1), X[:, 2]), ci - seam_sd(q, yaw_rho(q, X, -1), X[:, 2]))))
-    # merged (rounded union) below KEEL_MERGE_Z1 and never outside Rev(c_i) toward the hip pieces
+    Fk = np.minimum(F, np.maximum(runion(F, keel_wall_sd(q, X), rm),   # the seam walls beside the cells where S_R puts them,
+                                  np.maximum(ci - seam_sd(q, yaw_rho(q, X, 1), X[:, 2]), ci - seam_sd(q, yaw_rho(q, X, -1), X[:, 2]))))
+    # merged (rounded union) below KEEL_MERGE_Z1 and never outside Rev(c_i) toward the hip pieces; under the cells they fade
+    # into the field's own wall over KEEL_WALL_RUNOUT, and over KEEL_WALL_X_FADE toward |x| CORE_KEEL_WALL_X (the surface lies
+    # between the two there, no step)
+    zc = min(_cells(q)[0]) - _cells(q)[1]
+    w = smootherstep((X[:, 2] - (zc - KEEL_WALL_RUNOUT)) / KEEL_WALL_RUNOUT)
+    w = w * smootherstep((q["CORE_KEEL_WALL_X"] - np.abs(X[:, 0])) / KEEL_WALL_X_FADE)
+    F = F + w * (Fk - F)
     F = np.maximum(F, -cell_clear_sd(q, X))                         # the cells keep CORE_CELL_CLEAR
     F = np.minimum(F, np.maximum(cell_rib_sd(q, X), P))             # the saddle ribs under cell 08 (sharp: no fillet into the gaps)
     F = np.maximum(F, -case_pocket_core_sd(q, X))                   # the shoulder pitch cases keep CORE_CASE_GAP
