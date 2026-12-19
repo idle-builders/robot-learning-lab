@@ -1,0 +1,9 @@
+# The body as built from components (pilot, docs/research/build-and-landing.md): component -> version id in the
+# part store, or latest (the newest version whose inputs are unchanged here). Parts not listed come from the
+# body manifest. Change with robot/body/components/parts.py pin or the design dashboard's version picker.
+pins:
+  arm.blue-u: latest
+  arm.forearm: 9bfd5d113f
+  arm.green-u: latest
+  arm.upper-arm: latest
+  arm.wrist: latest

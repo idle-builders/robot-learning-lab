@@ -891,8 +891,28 @@ class Handler(SimpleHTTPRequestHandler):
         except ValueError:
             return False
 
+    def parts_module(self):
+        """robot/body/components/parts.py (component pilot): versions, pins and the part store."""
+        if str(ROOT / "robot/body/components") not in sys.path:
+            sys.path.insert(0, str(ROOT / "robot/body/components"))
+        import parts
+        return parts
+
     def do_POST(self):
         endpoint = urlsplit(self.path).path
+        if endpoint == "/api/parts/pin":                  # component pilot: pin a component version (robot/body/pins.yaml)
+            if not self.local_review_write():
+                return self.json_response({"error": "Pin writes require the local dashboard origin"}, 403)
+            try:
+                body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4096)) or b"{}")
+                P = self.parts_module()
+                comp, ver = str(body.get("component")), str(body.get("version"))
+                if comp not in P.COMPONENTS or (ver != "latest" and not any(v["version"] == ver for v in P.index(comp))):
+                    return self.json_response({"error": "Unknown component or version"}, 400)
+                pins = P.load_pins(); pins[comp] = ver; P.save_pins(pins)
+                return self.json_response(P.resolve())
+            except (ValueError, UnicodeError):
+                return self.json_response({"error": "Invalid JSON"}, 400)
         if endpoint not in {"/api/design-reviews", "/api/design-bom", "/api/design-feedback"}:
             return self.json_response({"error": "Unknown endpoint"}, 404)
         if not self.local_review_write():
@@ -944,6 +964,21 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urlsplit(self.path)
+        if parsed.path == "/api/parts":                   # component pilot: the pinned components and their versions
+            return self.json_response(self.parts_module().resolve())
+        if parsed.path.startswith("/parts/"):             # component pilot: a part version's file from the part store
+            from urllib.parse import unquote
+            store = self.parts_module().store().resolve()
+            path = (store / unquote(parsed.path[len("/parts/"):])).resolve()
+            if not path.is_file() or not path.is_relative_to(store) or path.suffix not in {".glb", ".json"}:
+                return self.send_error(404, "Part file unavailable")
+            raw = path.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "model/gltf-binary" if path.suffix == ".glb" else "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
         if parsed.path in {"/api/design-bom", "/api/robot-bom"}:
             query = parse_qs(parsed.query)
             try:
