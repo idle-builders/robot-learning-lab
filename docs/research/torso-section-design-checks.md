@@ -299,8 +299,8 @@ the set. The open electronics and shoulder-interface items are below.
   M2 x 3 heat-set inserts set flush from the boards' face (`spine_chassis.BOARD_INSERT`, hole 3.2). The hole runs straight through the 4.0
   plate: a 2.4 bore behind the insert (r11) left a 0.4 wide, 1.0 thick ledge under each insert, read as 0.94 walls. The tips end
   0.43-0.67 behind the plate in the chassis' fin windows (exact common of an M2 cylinder to each tip with the chassis: 0.000 mm3).
-- shoulder pitch spacer CAD OD 4.0 -> 3.5 mm (`torso_screws.PITCH_SPACER`). The assembly definition still buys eight 4.0 mm OD spacers
-  and eight PA2 x 12 ISO 7045 screws for the shoulder interface. Those purchasing lines are outside this task's file scope.
+- shoulder pitch spacer CAD OD 4.0 -> 3.5 mm (`torso_screws.PITCH_SPACER`). The r13 assembly definition buys eight 3 mm set tubes
+  (3.5 mm OD), eight M2 x 12 ISO 7380-1 button-head screws and eight ISO 7092 M2 washers for the interface.
 - BOM check (`checks/modules/bom.py match_sleeves`): the 18 M3 inserts use 4.0 mm OD hole proxies for 4.6 mm knurls. The check accepts
   the two known heat-set proxy sizes only when their hole OD, thread minor diameter and length agree within the usual measurement
   tolerance. A nominal sleeve match takes precedence over a proxy match when both lines still need a solid.
@@ -316,8 +316,9 @@ Measured (reports `torso-r11` / `-r12`, with `waist-`, `asm-`, `torso-fit-` twin
   shortfalls as before, with 0.50 mm less engagement at each deck screw. Every board and stage-joint screw fully engaged.
 - walls: the chassis reads 0.92 where each pelvis core post's nut slot leaves the round post (r 4.5): the slot's flat roof runs out on the
   cylinder as a taper. 24.4 mm2 under 2 lines, the same in r10e (hidden there behind the 0.6 pad). Hip's post (M-mndqec), left.
-- press: the front carrier's upper joints have 12.15 mm free in front of their bosses: pressed with the frame on the bed and a printed
-  12 mm spacer block between frame and boss (the sleeve line's notes); the low pair from the boss front, the plate's back on the bed.
+- press: the front carrier's upper joints have 12.15 mm free in front of their bosses. The spacer block is 12 mm nominal, shimmed to
+  contact both faces. The fixture supports the frame under the joint and clears the precharge flanges, which protrude 1.96 mm past
+  the frame. Press the low pair from the boss front with the plate's back on the bed (see the sleeve line's notes).
 - FEM: chassis 13.6 MPa p99 at the combined stall (13.7), front carrier 4.46 (4.41), cradle 2.95 (2.94), rear carrier 0.386 (r12, through holes; r11 0.384); 0
   findings.
 - fit: as r10e; the ADC board against the chassis ran past its 120 s exact budget (123 s; 119.8 in r10e), 4.0 mm apart.
