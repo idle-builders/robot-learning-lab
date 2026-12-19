@@ -10,6 +10,12 @@ pins:
   arm.wrist: latest
   hip.core: latest
   hip.pieces: latest
+  leg.hip-yaw: latest
+  leg.pitch-roll: latest
+  leg.shin-cover: latest
+  leg.shin-frame: latest
+  leg.thigh-shell: latest
+  leg.thigh: latest
   neck.arms: latest
   neck.collar: latest
   neck.head-carrier: latest
