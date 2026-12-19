@@ -9,8 +9,8 @@ layer (all of it below one layer height), or a flat one touching it, is printed 
 at the bed edge is not a ceiling, and the bed supports an edge that lies within the first layer. A flat ceiling (angle > 80 deg) region's bridge span is twice the largest distance from a point of it to
 its nearest supported edge (see _span): the width of a true bridge, twice the depth of a one-sided ledge, and large for a
 plate that floats on a few posts. A ceiling declared in the part's `overhang` setting, accepted_bridges [{lo_mm, hi_mm} or
-{centre_mm, radius_mm}, max_span_mm, why] (manifest frame, its area-weighted centre inside, its span at most max_span_mm: a ledge
-printed on support on purpose), is reported as accepted under its why (bridges_accepted, context), not as a bridge over the limit.
+{centre_mm, radius_mm}, max_span_mm, why] (manifest frame, its area-weighted centre inside and its span at most max_span_mm)
+can be accepted under its why (bridges_accepted, context) for a ledge printed on support. Floating ceilings still count.
 
 Mating faces: a beyond-limit face counts as on a mating face where another part's surface lies within MATE_MM of it AND
 faces it (the neighbour's surface normal within MATE_FACING_DEG of opposite to the face's own): two faces seated on each
@@ -221,14 +221,14 @@ def check_part(ctx, n):
         cen = (Tinv @ np.r_[np.average(m.triangles_center[f], 0, area[f]), 1.0])[:3]
         regs.append(dict(area_mm2=round(a, 1), span_mm=round(span, 2), height_mm=round(z, 2), supported_edge_fraction=round(sup, 2), floats=sup == 0.0,
                          location_mm=None if loc is None else np.round(loc, 2).tolist(), centre_mm=np.round(cen, 2).tolist(),
-                         accepted=_accepted(decl, cen, round(span, 2))))
+                         accepted=_accepted(decl, cen, span) if sup > 0.0 else None))
     regs.sort(key=lambda r: -r["span_mm"])
     out["flat_ceilings"] = regs[:12]
     out["flat_ceiling_regions"] = len(regs)
     out["longest_bridge_span_mm"] = regs[0]["span_mm"] if regs else 0.0
     out["bridges_over_limit"] = sum(1 for r in regs if bridge_lim and r["span_mm"] > bridge_lim and not r["accepted"])
     out["bridges_accepted"] = sum(1 for r in regs if bridge_lim and r["span_mm"] > bridge_lim and r["accepted"])
-    out["floating_ceilings"] = sum(1 for r in regs if r["floats"] and not r["accepted"])
+    out["floating_ceilings"] = sum(1 for r in regs if r["floats"])
     # beyond-limit surface on a mating face at standing
     mate_area, mates, unf_area, unf, pr_area, prs = 0.0, {}, 0.0, {}, 0.0, {}
     bf = np.flatnonzero(beyond)

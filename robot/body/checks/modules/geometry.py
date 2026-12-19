@@ -340,8 +340,9 @@ def loadpath_slices(mesh_mf, spec, n_default=12):
             vp = float((c ^ pu).volume()) if comps_by_slab[i - 1] else 0.0
             vn = float((c ^ nu).volume()) if comps_by_slab[i + 1] else 0.0
             if vp < 1e-3 or vn < 1e-3:
-                b = np.round(np.array(c.bounding_box(), float), 2)
+                b = np.array(c.bounding_box(), float)
                 why = next((d.get("why") or "declared" for d in ignored if np.all(b[:3] >= d["lo_mm"]) and np.all(b[3:] <= d["hi_mm"])), None)
+                b = np.round(b, 2)
                 branches.append(dict(slab=i, lo_mm=b[:3].tolist(), hi_mm=b[3:].tolist(), declared=why))
                 severed += why is None
     a_in = [areas[i] for i in idx]

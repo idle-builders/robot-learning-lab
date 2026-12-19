@@ -952,7 +952,7 @@
     "overhang": {
      "type": "object",
      "additionalProperties": false,
-     "description": "Overhang check declarations. accepted_bridges [{lo_mm, hi_mm} or {centre_mm, radius_mm}, max_span_mm, why] (manifest frame): a flat ceiling whose centre lies in the box or sphere and whose span is at most max_span_mm is reported as accepted under its why, not as a bridge over the limit (a ledge printed on support); a longer one, or one elsewhere, still counts.",
+     "description": "Overhang check declarations. accepted_bridges [{lo_mm, hi_mm} or {centre_mm, radius_mm}, max_span_mm, why] (manifest frame): a flat ceiling with a supported edge, centre inside the box or sphere and span at most max_span_mm is reported as accepted under its why (a ledge printed on support). Floating ceilings still count.",
      "properties": {
       "accepted_bridges": {
        "type": "array",
