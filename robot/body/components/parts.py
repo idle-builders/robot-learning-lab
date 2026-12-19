@@ -9,6 +9,7 @@ the dashboard composes the pinned versions onto the body when it is viewed.
 
   .venv/bin/python -B robot/body/components/parts.py build arm.forearm [--level draft|final] [--note TEXT]
   .venv/bin/python -B robot/body/components/parts.py build arm            # every arm component, in parallel processes
+  (a draft build then starts the final level in the background, --no-final to skip; latest pins switch to it when done)
   .venv/bin/python -B robot/body/components/parts.py status               # per component: pinned, newest, out of date and why
   .venv/bin/python -B robot/body/components/parts.py pin arm.forearm VERSION|latest
   .venv/bin/python -B robot/body/components/parts.py resolve              # the pinned body's component parts (JSON, for the dashboard)
@@ -101,10 +102,10 @@ def why_stale(v: dict) -> str | None:
             return f"changed: {r}"
     suffixes = (".glb", ".step") if v["level"] == "final" else (".glb",)
     folder = store() / v["component"] / v["version"]
-    for part in v["parts"]:
-        for suffix in suffixes:
-            if not (folder / (part + suffix)).is_file():
-                return f"missing output: {part}{suffix}"
+    for part, row in v["parts"].items():
+        for f in row.get("files") or [part + s for s in suffixes]:     # versions record their files; older ones by level
+            if not (folder / f).is_file():
+                return f"missing output: {f}"
     return None
 
 
@@ -123,7 +124,8 @@ def _run(comp: str, level: str):
     rec = tmp / "_reads"; rec.mkdir()
     env = {**os.environ, "PYTHONUNBUFFERED": "1", "GENCACHE_LOG": str(rec), "GENCACHE_ROOT": str(ROOT),
            "PYTHONPATH": str(GENSITE) + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else "")}
-    cmd = ["python3", str(ROOT / "infra/tools/memguard.py"), "--limit-gb", "4", "--timeout-s", "1800", "--",
+    timeout = "3600" if level == "final" else "1800"  # final: today's builder with every fillet (stage 4 alone 809 s alone)
+    cmd = ["python3", str(ROOT / "infra/tools/memguard.py"), "--limit-gb", "4", "--timeout-s", timeout, "--",
            str(ROOT / ".venv/bin/python"), "-B", str(HERE / "run.py"), comp, level, str(tmp)]
     with open(tmp / "build.log", "w") as fh:
         rc = subprocess.run(cmd, cwd=ROOT, env=env, stdout=fh, stderr=subprocess.STDOUT).returncode
@@ -199,14 +201,61 @@ def _finish(comp: str, level: str, note: str, rc: int, tmp: Path, started_ns: in
     return v
 
 
+def _final_lock(comp: str):
+    """The component's final-build lock (one final build per component at a time), or None when another holds it."""
+    p = store() / comp / ".final.lock"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    fh = p.open("a+")
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fh.close()
+        return None
+    fh.seek(0); fh.truncate(); fh.write(f"pid {os.getpid()} since {time.strftime('%H:%M:%S')}\n"); fh.flush()
+    return fh
+
+
+def spawn_final(comps) -> None:
+    """Start the final level of these components in the background: one detached process that builds them (two at a
+    time) and ends; its log goes to <store>/.final-logs/. Components whose final is current are left out."""
+    todo = [c for c in comps if current(c, "final") is None]
+    if not todo:
+        return
+    logs = store() / ".final-logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    log = logs / f"{time.strftime('%Y%m%d-%H%M%S')}-{'+'.join(todo)}.log"
+    cmd = [str(ROOT / ".venv/bin/python"), "-B", str(Path(__file__).resolve()), "build", *todo, "--level", "final", "--jobs", "2"]
+    with open(log, "w") as fh:
+        proc = subprocess.Popen(cmd, cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+    print(f"  final  {', '.join(todo)}: building in the background (pid {proc.pid}, log {log.relative_to(store().parent)});"
+          f" latest pins switch to it when it is done")
+
+
+def sweep_tmp(max_age_s=3 * 3600):
+    """Remove build folders left by interrupted builds (.<component>-* in the store, older than any build runs)."""
+    for d in store().glob(".arm.*-*"):
+        try:
+            if d.is_dir() and time.time() - d.stat().st_mtime > max_age_s:
+                shutil.rmtree(d, ignore_errors=True)
+        except OSError:
+            pass
+
+
 def build_many(comps, level="draft", note="", force=False, jobs=3) -> list:
     """Reuse what is current, build the rest in parallel child processes."""
-    out, todo = [], []
+    sweep_tmp()
+    out, todo, locks = [], [], []
     for c in comps:
         v = None if force else current(c, level)
         if v:
             print(f"  reused {c:16s} {level:5s} {v['version']}  (built {v['at'][:16]} in {v['seconds']:.0f} s)")
             out.append(v)
+        elif level == "final":
+            lk = _final_lock(c)
+            if lk is None:
+                print(f"  skip   {c:16s} final: another final build of it is running")
+                continue
+            locks.append(lk); todo.append(c)
         else:
             todo.append(c)
     failures = []
@@ -217,6 +266,8 @@ def build_many(comps, level="draft", note="", force=False, jobs=3) -> list:
                 out.append(_finish(futs[f], level, note, *f.result()))
             except SystemExit as exc:
                 failures.append(str(exc))
+    for lk in locks:
+        lk.close()
     if failures:
         raise SystemExit("\n".join(failures))
     return out
@@ -296,6 +347,7 @@ def main():
     ap.add_argument("--note", default="")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--no-final", action="store_true", help="draft: do not start the final level in the background")
     a = ap.parse_args()
     if a.action == "build":
         comps = list(dict.fromkeys(c for w in a.args for c in (SECTIONS.get(w) or [w])))
@@ -305,6 +357,8 @@ def main():
         t0 = time.time()
         build_many(comps, a.level, a.note, a.force, a.jobs)
         print(f"parts: {len(comps)} component(s) at {a.level} in {time.time() - t0:.1f} s")
+        if a.level == "draft" and not a.no_final:
+            spawn_final(comps)
     elif a.action == "status":
         status()
     elif a.action == "pin":
