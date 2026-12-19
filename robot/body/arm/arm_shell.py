@@ -378,6 +378,146 @@ def fore_mounts(body):
     return out
 
 
+# ---------------------------------------------------------------------------------------------- inside print features (T-akz38x)
+# Each half prints on its split face and the lower cover on its lip end, in 0.2 mm layers (the definition's process). The
+# outer skin stays; these change only faces inside the covers or the cut faces' inner side:
+# - DISH_DEG: a pad or boss end that hangs from the skin toward the bed (the hard halves' well pads on the green U boss, the
+#   forearm bosses' ends on the forearm) is a shallow cone, DISH_DEG from the bed plane, from the sleeve bore out, not a flat
+#   ring: a flat ring there has nothing under it (a floating ceiling, overhang check). Over 10 deg it is no flat ceiling; at
+#   12 deg the first layer slice above the bore edge (0.1-0.2 mm up) is 0.47-0.94 mm wide, at least one line. The pressed
+#   steel sleeve still runs to the face and bears on the part below; the printed pad touches it only at the bore edge.
+# - FORE_END_LAYER: each forearm boss end sits 0.1-0.3 mm off the forearm face so that it lies 0.15 mm above a layer boundary
+#   (its first slice 0.15 mm up: 0.71 mm wide); at a boundary + 0.05 the first slice would be 0.24 mm wide.
+# - RIM_BEVEL: the hood cut-in's front and back faces (planes y = y_c -+ y_h of the rim cutter) are 0.9 mm strips of wall
+#   looking at the bed across the whole opening (front 70 mm, back 111 mm: bridges over the 40 mm limit); they are bevelled
+#   from the outer skin edge inward, k mm along y per mm of depth (k = tan 30 deg: the face 30 deg from the bed plane, 60 deg
+#   overhang, inside the 70 deg limit), the outer edge where it was. At 45 deg the back face's bevel met the skin (leaning
+#   up to 14 deg toward +y there) at a 31 deg wedge whose tip read as a 0.05 mm wall (walls check).
+# - FORE_FLARE: each forearm boss meets the skin's inside through a flare, deg from the boss axis (its foot FORE_FLARE["depth"]
+#   below the inside's lowest point round the boss): where the near-level inside of the skin met the boss column, slices left
+#   0.04-0.07 mm islands beside it (small_features, R front half 187 boss). At 45 deg the flare ran tangent to the back half's
+#   inside at one spot and left a zero-width sliver there; at 35 deg none.
+# - FORE_HEAT_CLEAR: the forearm halves keep this much room from the hand servo case on their inside (a pocket, the outer
+#   FORE_HEAT_SKIN mm of the wall kept): at 2.83 mm the PETG-CF covers were within the heat check's 3.0 mm of the 70 C case.
+# - LOWER_RING: the lower cover's flange ring ends flush with the skin rim at the slit (was 1.2 mm above it): the rim was a
+#   0.9 mm ceiling 6.4 mm over the bed with nothing under it all round (span 103 mm); flush, the ring and rim are one flat
+#   ring held by the lip below it (support as before).
+# - LOWER_CORNER_CUT: the lower cover's elbow seam corner (the phi_u plane meets the R_s cylinder in each side wall) points
+#   up in the print as a 90 deg wedge whose top two layers were 0.30 mm wide; its tip is cut flat (normal to the print up)
+#   this far below the tip, so the top layer is about 1 mm wide. The skin is not moved; the seam corner loses a 0.5 mm tip.
+DISH_DEG = 12.0
+FORE_END_LAYER = dict(layer=0.2, above=0.15, gap_min=0.1)
+RIM_BEVEL = dict(k=0.577, u_max=0.95, n=200, out=0.6)
+FORE_FLARE = dict(depth=1.2, length=4.0, deg=35.0)
+FORE_HEAT_CLEAR, FORE_HEAT_SKIN = 3.25, 0.45
+HAND_CASE = ROOT / "artifacts/robot/body/hand/parts/R_hand_ST3215_case.npz"   # the hand generator's case (body frame, standing)
+LOWER_RING = dict(t=1.8, lip_start=1.0)
+LOWER_CORNER_CUT = 0.5
+
+
+def _dish(x, z, y_pad, h, r_bore, r_out, deg=DISH_DEG):
+    """Cutter that turns the flat face y = y_pad (the part on the +h side) into a cone: removes r_bore < r < r_out below
+    t = (r - r_bore) tan(deg), t measured from y_pad along h."""
+    k = np.tan(np.radians(deg))
+    T = (r_out - r_bore) * k
+    cyl = SS._cyl_y(x, z, y_pad - h * 1.0, y_pad + h * T, r_out)
+    cone = SS._cone_y(x, z, y_pad, y_pad + h * (T + 0.5), r_bore, r_out + 0.5 / k)
+    return cyl - cone
+
+
+def _rim_bevel(body, outer, inner, rim=None):
+    """Cutters bevelling the rim cut-in's two y faces on their inner side (RIM_BEVEL): per angle psi along the rim curve
+    (|u| <= u_max of its half-size, where the face is near flat) the section in (rho, y) on the cut side of the line from
+    the outer skin's edge (rho_out, y_face) inward at k mm of y per mm of rho. Manifolds, front face then back face."""
+    r = rim or SS.RIM
+    bv = RIM_BEVEL
+    ax = SS._roll_axis_xz(body)
+    ro = trimesh.ray.ray_pyembree.RayMeshIntersector(outer)
+    ri = trimesh.ray.ray_pyembree.RayMeshIntersector(inner)
+    u = np.linspace(-bv["u_max"], bv["u_max"], bv["n"])
+    psi = np.radians(r["psi_c"] + u * r["psi_h"])
+    d = np.c_[np.sin(psi), np.zeros_like(psi), np.cos(psi)]
+    out = []
+    for side in (-1.0, 1.0):                         # -1: front face (material at y below it), +1: back face
+        yf = r["y_c"] + side * r["y_h"] * (1.0 - np.abs(u) ** r["m"]) ** (1.0 / r["m"])
+        o = np.c_[np.full(len(u), ax[0]), yf, np.full(len(u), ax[1])]
+        R = []
+        for rx in (ro, ri):
+            loc, ir, _ = rx.intersects_location(o, d, multiple_hits=False)
+            v = np.full(len(u), np.nan); v[ir] = np.linalg.norm(loc - o[ir], axis=1)
+            R.append(v)
+        Ro, Ri = R
+        if not (np.isfinite(Ro).all() and np.isfinite(Ri).all() and (Ro > Ri).all()):
+            raise RuntimeError(f"rim bevel: the skin was not found on every ray from the roll axis (side {side:+g})")
+        k, e = bv["k"], bv["out"]
+        sec = np.stack([np.c_[Ro + e, yf - side * e * k], np.c_[Ri - e, yf + side * (Ro - Ri + e) * k],
+                        np.c_[Ri - e, yf - side * 2.0], np.c_[Ro + e, yf - side * 2.0]], 1)     # (n, 4, [rho, y])
+        V = np.stack([ax[0] + sec[..., 0] * np.sin(psi)[:, None], sec[..., 1], ax[1] + sec[..., 0] * np.cos(psi)[:, None]], -1).reshape(-1, 3)
+        F = []
+        for i in range(len(u) - 1):
+            for j in range(4):
+                a, b, c, dd = i * 4 + j, i * 4 + (j + 1) % 4, (i + 1) * 4 + (j + 1) % 4, (i + 1) * 4 + j
+                F += [[a, b, c], [a, c, dd]]
+        n4 = (len(u) - 1) * 4
+        F += [[0, 2, 1], [0, 3, 2], [n4, n4 + 1, n4 + 2], [n4, n4 + 2, n4 + 3]]
+        m = trimesh.Trimesh(V, np.array(F), process=False)
+        m.fix_normals()
+        if m.volume < 0:
+            m.invert()
+        out.append(_mf(m))
+    return out
+
+
+def _hand_case_pocket():
+    """The hand servo case grown by FORE_HEAT_CLEAR (hull of balls on its convex hull's corners), body frame (R)."""
+    case = F.load_mesh(SC._rel(HAND_CASE))
+    hv = case.convex_hull.vertices
+    ball = trimesh.creation.icosphere(subdivisions=2, radius=FORE_HEAT_CLEAR).vertices
+    return _mf(trimesh.convex.convex_hull((hv[:, None, :] + ball[None, :, :]).reshape(-1, 3)))
+
+
+def _skin_depth(inner, ax, d, t_from, radii=(4.6, 5.5, 6.5), n=24):
+    """Smallest t (along the unit axis d from ax) where rays parallel to d, started at t_from on rings round the axis, meet
+    the skin's inside."""
+    a = np.radians(np.arange(n) * 360.0 / n)
+    e1 = np.array([1.0, 0.0, 0.0]); e2 = np.cross(d, e1)
+    O = np.vstack([ax + t_from * d + r * (np.cos(a)[:, None] * e1 + np.sin(a)[:, None] * e2) for r in radii])
+    loc, ir, _ = trimesh.ray.ray_pyembree.RayMeshIntersector(inner).intersects_location(O, np.tile(d, (len(O), 1)), multiple_hits=False)
+    return float(t_from + np.min(np.linalg.norm(loc - O[ir], axis=1)))
+
+
+def _cut_corner_tips(lo):
+    """Cut the lower cover's two elbow seam corner tips (phi_u plane x R_s cylinder, one per side wall) flat, normal to the
+    print up (-YAW, the definition's process.up), LOWER_CORNER_CUT below each tip's highest point in the print."""
+    U = -YAW
+    ph = np.radians(ELB["phi_u"])
+    c = np.array([ELBOW[1] - ELB["R_s"] * np.sin(ph), ELBOW[2] - ELB["R_s"] * np.cos(ph)])      # (y, z) of the corner
+    V = np.asarray(lo.to_mesh().vert_properties)[:, :3]
+    near = (np.abs(V[:, 1] - c[0]) < 2.5) & (np.abs(V[:, 2] - c[1]) < 2.5)
+    facts = []
+    for side in (-1.0, 1.0):
+        sel = near & (np.sign(V[:, 0] - ELBOW[0]) == side)
+        if not sel.any():
+            continue
+        P = V[sel]
+        i = int(np.argmax(P @ U))
+        tip = P[i]
+        if np.hypot(tip[1] - c[0], tip[2] - c[1]) > 1.5:
+            raise RuntimeError(f"lower cover corner cut: highest point {np.round(tip, 2)} is not at the seam corner {np.round(c, 2)}")
+        # a slab from the cut plane 5 mm up along U, inside a box round the corner on this side wall
+        slab = trimesh.creation.box(extents=[40.0, 40.0, 5.0])
+        e3 = U; e1 = np.cross([0.0, 1.0, 0.0], e3); e1 /= np.linalg.norm(e1); e2 = np.cross(e3, e1)
+        T = np.eye(4); T[:3, 0], T[:3, 1], T[:3, 2] = e1, e2, e3
+        T[:3, 3] = tip + (2.5 - LOWER_CORNER_CUT) * e3
+        slab.apply_transform(T)
+        xs = (ELBOW[0], 220.0) if side > 0 else (40.0, ELBOW[0])
+        box = trimesh.creation.box(bounds=[[xs[0], c[0] - 2.5, c[1] - 2.5], [xs[1], c[0] + 2.5, c[1] + 2.5]])
+        cut = _mf(slab) ^ _mf(box)
+        lo = lo - cut
+        facts.append(dict(side=side, tip_mm=np.round(tip, 3).tolist(), cut_below_tip_mm=LOWER_CORNER_CUT))
+    return lo, facts
+
+
 def build(body, st=None):
     """The four R covers as trimesh meshes, and facts about the cut."""
     t0 = time.time()
@@ -390,6 +530,11 @@ def build(body, st=None):
     hard = sh.trim_by_plane(YAW.tolist(), float(SEAM["s"]))
     hard = SS.add_wells(hard, outer, design, **HARD_WELL)
     hard = hard - _mf(SS.rim_cutter(SS._roll_axis_xz(body), RIM))
+    for bevel in _rim_bevel(body, outer, inner, RIM):
+        hard = hard - bevel
+    for k, d in design.items():                       # each well pad a shallow cone from the sleeve bore (DISH_DEG)
+        (x, z) = d["axis_xz"]
+        hard = hard - _dish(x, z, float(d["boss_face_y"]), float(d["head_side"]), SLEEVE_M3_HARD[0] / 2.0, HARD_WELL["tube_r"] + 0.2)
     hard_halves = {}
     for half, sgn in (("front", -1.0), ("back", 1.0)):
         hard_halves[half] = hard.trim_by_plane([0.0, sgn, 0.0], sgn * (FORE_SPLIT["y"] + sgn * FORE_SPLIT["gap"] / 2.0))
@@ -401,10 +546,13 @@ def build(body, st=None):
     s_seam, lip_o = SEAM["s"] - SEAM["gap"], SEAM["lip_r"]
     # one solid with one bore; no two faces lie on each other (coincident faces left closed voids): the lip starts inside the
     # ring's thickness, the ring ends in the middle of the skin's wall
+    # The ring ends flush with the skin rim (LOWER_RING): it runs past the slit plane and the union is cut there once, so the
+    # rim and the ring's face are one plane made by one cut
     mid = _mf(K.Sweep(st or STATIONS, tilt_axis=SKIN_TILT, up=(0.0, 0.0, 1.0), u_ref=(1.0, 0.0, 0.0), cap=CAP, wall=WALL / 2.0).master()[1])
-    ring = _cyl_yaw(60.0, s_seam - 3.0, s_seam - 1.2) ^ mid
-    ring = ring + _cyl_yaw(lip_o, s_seam - 2.1, SEAM["s"] + SEAM["lip"])
-    lo = lo + (ring - _cyl_yaw(lip_o - WALL, s_seam - 4.0, SEAM["s"] + SEAM["lip"] + 1.0))
+    ring = _cyl_yaw(60.0, s_seam - LOWER_RING["t"], s_seam + 1.0) ^ mid
+    lo = (lo + ring).trim_by_plane((-YAW).tolist(), -float(s_seam))
+    lip = _cyl_yaw(lip_o, s_seam - LOWER_RING["lip_start"], SEAM["s"] + SEAM["lip"])
+    lo = (lo + lip) - _cyl_yaw(lip_o - WALL, s_seam - 4.0, SEAM["s"] + SEAM["lip"] + 1.0)
     sleeves = {"R_upper_arm_lower_cover": [], "R_fore_front_hard_cover": [], "R_fore_back_hard_cover": []}
     # each hard-cover half's well pad is clamped under its M3 head: a pressed 304 sleeve through the pad, head seat to pad
     # face (owner 2026-11-18 / M-d7rbjy: every clamped printed hole carries one; the one-piece cover had none, T-rvhrzk)
@@ -425,10 +573,15 @@ def build(body, st=None):
         lo = lo - _boss(np.array([0.0, m["y"], m["z"]]), [1, 0, 0], m["r"], 60.0, m["x_head"])
     facts["lower_mounts"] = lower_mounts(body)
     facts["medial_access"] = medial_access(body)
+    lo, facts["lower_corner_cut"] = _cut_corner_tips(lo)
     # 3. forearm: the lower sector and the disc, split front / back, M3x8 bosses
     fore_sector = _mf(_wedge_x(-90.0 + ELB["d_back"], ELB["phi_f"])) + _mf(_cyl_x(ELB["R_d"]))
     fo = sh ^ fore_sector
     fo = fo.trim_by_plane((-YAW).tolist(), -float(SEAM["s"] - 20.0))   # nothing of the upper arm
+    # room from the hand servo case on the inside (FORE_HEAT_CLEAR), the outer FORE_HEAT_SKIN of the wall kept
+    skin_keep = _mf(K.Sweep(st or STATIONS, tilt_axis=SKIN_TILT, up=(0.0, 0.0, 1.0), u_ref=(1.0, 0.0, 0.0), cap=CAP, wall=FORE_HEAT_SKIN).master()[1])
+    fo = fo - (_hand_case_pocket() ^ skin_keep)
+    fo_zmin = float(np.asarray(fo.to_mesh().vert_properties)[:, 2].min())      # the open wrist end
     fm = fore_mounts(body)
     facts["fore_mounts"] = fm
     halves = {}
@@ -443,10 +596,26 @@ def build(body, st=None):
             # pad floated (47.6 mm2 ceiling). FORE_CHAMFER narrows the end at 40 deg from the print axis to a 1.25 mm ring
             # round the sleeve bore (two lines: a tip inside the bore left sub-line slivers); the pressed sleeve still runs to
             # the pad face and carries the clamp
-            t0, (tip_r, ch) = m["h"] * m["face"] + 0.1, FORE_CHAMFER
+            # the end's gap to the forearm face (FORE_END_LAYER): its height over the bed (the split face) a layer boundary + 0.15
+            L = FORE_END_LAYER
+            h0 = m["h"] * m["face"] - m["h"] * y0 + L["gap_min"]
+            gap = L["gap_min"] + (L["above"] - h0) % L["layer"]
+            t0, (tip_r, ch) = m["h"] * m["face"] + gap, FORE_CHAMFER
+            m["end_gap_mm"] = round(gap, 3)
             cone = SS._cone_y(m["x"], m["z"], m["h"] * t0, m["h"] * (t0 + ch), tip_r, tip_r + ch * np.tan(np.radians(40.0)))
             boss = (_boss(ax, d, 4.5, t0, 80.0) ^ (cone + _boss(ax, d, 5.0, t0 + ch - 0.01, 80.0))) ^ o_mf
+            # the flare into the skin's inside (FORE_FLARE)
+            ts = _skin_depth(inner, ax, d, t0)
+            fl = FORE_FLARE
+            m["flare_from_mm"] = round(ts - fl["depth"] - t0, 2)
+            # (the cone starts 0.3 mm inside the r 4.5 column: two polygons of one radius left 0.02 mm slivers between them; it
+            # ends at the wall's mid surface, not on the outer skin: faces on the skin's own faces left zero-width fins)
+            tg = np.tan(np.radians(fl["deg"]))
+            # (and it stops 0.25 mm above the open wrist end: the 178 bosses sit 4.5 mm above it and the flare would show below)
+            flare = (SS._cone_y(m["x"], m["z"], m["h"] * (ts - fl["depth"] - 0.3 / tg), m["h"] * (ts - fl["depth"] + fl["length"]), 4.2, 4.5 + fl["length"] * tg) ^ mid)
+            boss = boss + flare.trim_by_plane([0.0, 0.0, 1.0], fo_zmin + 0.25)
             part = part + boss
+            part = part - _dish(m["x"], m["z"], m["h"] * t0, m["h"], SLEEVE_M3[0] / 2.0, tip_r + 0.5)
             part = part - _boss(ax, d, 3.25, m["h"] * m["seat"], 80.0) - _boss(ax, d, SLEEVE_M3[0] / 2.0, m["h"] * m["face"] - 1.0, m["h"] * m["seat"] + 0.01)
             sleeves[f"R_fore_{half}_hard_cover"].append(_tube(ax, d, m["h"] * m["face"], m["h"] * m["seat"], *SLEEVE_M3))
             m["sleeve_len_mm"] = round(abs(m["seat"] - m["face"]), 2)

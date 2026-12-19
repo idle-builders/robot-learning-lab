@@ -630,6 +630,16 @@ parts:
     - 174.0
     - 218.0
     n_slices: 12
+    ignored_branches:
+    - lo_mm: [133.5, -21.5, 186.5]
+      hi_mm: [141.0, -17.0, 192.0]
+      why: 'pin-B lug under the hand-drive beam: holds a hand-line pin only, carries no structural load (owner 2026-12-16, T-akz38x)'
+  overhang:
+    accepted_bridges:
+    - centre_mm: [154.23, -2.71, 218.37]
+      radius_mm: 3.0
+      max_span_mm: 47.0
+      why: 'idler cheek inner ledge (~46 mm, the elbow idler seats on it; cannot be tilted or propped): printed on support, supported ledge is OK (owner 2026-12-16, T-akz38x)'
   fem:
     _doc: 'Arm stage 4 (R_forearm_elbow_to_wrist). Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped:
       the horn drives this stage); load: the 4 M2 sleeve sites of its tines on the hand servo''s case (inline ST3215, M-95qqe6; it carries the hand and the wrist block). Load cases: the arm load envelope
@@ -1029,6 +1039,22 @@ parts:
       the hand servo inline under it 2026-12-09, M-95qqe6): printed on the horn cheek''s outer face (up -x: 397 mm2 of bed; with the column gone the old palm-face bed is 2.7 mm2
       in 4 islands), the tines standing.
       PAHT-CF only (owner: arm connectors PAHT-CF only).'
+  loadpath_slices:
+    axis: z
+    range_mm:
+    - 174.0
+    - 218.0
+    n_slices: 12
+    ignored_branches:
+    - lo_mm: [-141.0, -21.5, 186.5]
+      hi_mm: [-133.5, -17.0, 192.0]
+      why: 'pin-B lug under the hand-drive beam: holds a hand-line pin only, carries no structural load (owner 2026-12-16, T-akz38x)'
+  overhang:
+    accepted_bridges:
+    - centre_mm: [-154.23, -2.71, 218.37]
+      radius_mm: 3.0
+      max_span_mm: 47.0
+      why: 'idler cheek inner ledge (~46 mm, the elbow idler seats on it; cannot be tilted or propped): printed on support, supported ledge is OK (owner 2026-12-16, T-akz38x)'
   fem:
     mesh_h_mm: 0.9
     origin_mm: load_centroid
