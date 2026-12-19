@@ -249,7 +249,7 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
 - Fit in the RS05 torso, 2026-12-20 (`robot/electronics/power/rs05_fit.py`, T-6857fs; 1 mm voxels, 1 mm to fixed parts,
   2 mm to the swept limbs and neck, a straight insertion path from the front or back for every part, exact mesh check):
   with today's chassis and carriers the free room is a skin around them: a tenth cell fits (in front of the left hip yaw
-  case, 1.5 mm from the chassis) but 12 of the 22 power parts do not. With the carriers rebuilt around today's nine
+  case, 1.5 mm from the chassis) but 13 of the 22 boards and ports do not. With the carriers rebuilt around today's nine
   cells, the tenth cell and every bought board fit (three D42V110F12, D42V110F5, D36V28F5, two Waveshare adapters, two
   CANable 2.0 at a planning size, IMU, ADC); the largest boards still going in after them are 80 x 50 x 10, 40 x 15 x
   30, 30 x 20 x 30 and 20 x 10 x 80 mm. The r33-sized custom parts do not: the 94 x 68 mm supervisor, a one-board RS05
