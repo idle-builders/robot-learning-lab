@@ -70,7 +70,8 @@ Left, with numbers, after this round:
   Assembly, Hip files: A14 driver path 133.6 mm3 (ball-end accepted), p001 yaw idler (check fault, withdrawn by T-qcem3q), core seat 0.006 mm3.
 - pelvis core keel, inside faces (T-csnwc7, 2026-12-19, owner: "looks weird"): `keel_wall_sd` ended under the cells (z 209.25) in a
   0.7-1.2 mm step and at its side limit (|x| 13.5) in a crease against the seam face. It now fades into the core's own wall over
-  6 mm of height (`KEEL_WALL_RUNOUT`) and 1 mm of width (`KEEL_WALL_X_FADE`); unchanged above and inside. Face at y 20 over
+  6 mm below the cell bottoms (`KEEL_WALL_RUNOUT`) and across the last 1 mm toward |x| 13.5 (`KEEL_WALL_X_FADE`).
+  The height fade reaches full weight at z 209.25. The side fade still applies above that height. Face at y 20 over
   z 205-209: 11.14 / 11.71 / 12.50 / 13.36 / 13.49 mm, no jump (was 12.30 -> 13.50 between z 209 and 209.5). Edges over 15 deg on
   the keel sides at z 205-212: front 431 -> 158, back 563 -> 180 (the z 212-226 background is about 130); volume 77.72 / 80.06
   cm3 (was 77.72 / 80.10). Bed and overhang findings the same as before, to the decimal.
