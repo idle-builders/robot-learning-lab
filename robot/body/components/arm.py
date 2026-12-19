@@ -30,6 +30,7 @@ for p in ("robot/body/arm", "robot/body", "robot/body/bom", "robot/body/fastenin
     if str(ROOT / p) not in sys.path:
         sys.path.insert(0, str(ROOT / p))
 
+SOURCES = ["robot/body/arm"]
 SKELETON = ROOT / "robot/body/skeleton/arm.json"
 SHELL_SKELETON = SKELETON.with_name("arm-shell.json")
 COMPONENTS = {
@@ -40,6 +41,10 @@ COMPONENTS = {
     "arm.wrist": "wrist",
     "arm.shell": "shell",
 }
+
+
+def skeleton_of(component: str) -> Path:
+    return SHELL_SKELETON if component == "arm.shell" else SKELETON
 
 
 def _key(k):
