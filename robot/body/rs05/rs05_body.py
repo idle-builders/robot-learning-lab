@@ -41,7 +41,7 @@ The elbow is the turned elbow (T-x4drek, owner 2026-12-11; locked in for this br
 hubs turned off (rig.BEVEL) in a round housing under the motor (rig.GEARBOX: L4 on the upper arm), J2 and J3 at the
 motor's top, and K3 (the forearm's rotor, turning in the housing's middle) on the forearm, the elbow covers
 fitted to the new parts (fit_field: in on the elbow's sides, out where a part needs room; owner 2026-12-14, as slim as
-main's elbow), and the elbow and everything below it 4 mm lower (rig.ELBOW_DROP). The earlier elbow (the drum on the
+main's elbow), and the elbow and everything below it 7 mm lower (rig.ELBOW_DROP). The earlier elbow (the drum on the
 elbow axis, D4 and I1) is in Git history (commit 2a4c4c7 and before).
 
 Measurements only; nothing accepts or rejects.
@@ -110,12 +110,12 @@ CONNECTORS = {
                 "L4: round elbow gearbox housing on the turned RS05's front ring, 688 and 6704 in its ends, the "
                 "forearm's rotor turning in its middle"),
 }
-MILLED = {"J3": ("Aluminium 6061-T6", 2.7)}   # the horn adapter is milled (kit FEM: printed, its flanges break in a side fall)
+MILLED = {}   # connectors not printed in PAHT-CF: option -> (material, g/cm3) (none: J3 is printed, owner 2026-12-19)
 FOREARM_KEEP_Z = rig.K3_SEAM_Z + 6.5     # retain the hand mount's arc bar through the overlap with K3
 # the housing's slot edges are finer than a 40000-face sweep tool keeps (body check 2026-12-17: K3's bridge 12 mm3 into
 # L4 at elbow 95 with it)
 DEC_FACES = {"R_elbow_gearbox": 120000}
-BRIDGE = ((115.5, -21.0, rig.K3_SEAM_Z),       # over the hand servo (case top z 205), cheek to cheek, its top 0.5 mm
+BRIDGE = ((115.5, -21.0, rig.K3_SEAM_Z),       # over the hand servo (0.5 mm over its case), cheek to cheek, its top 0.5 mm
           (155.5, 11.5, rig.elbow_z() - 0.5 * rig.BEVEL["da"] - 0.5))   # under the gear's outside radius (it turns with it)
 
 # the RS05 drums: key -> (rig factory, joint, case link, output link)
@@ -1091,7 +1091,7 @@ def elbow_views(man, rd):
         KV.render(items(deg, slide), str(f), views=views, size=420,
                   look=[rig.TURNED_X + 0.5 * slide, -3.0, 292.0] if slide else [rig.TURNED_X, -3.0, 235.0], dist=200.0 if slide else 230.0,
                   labels=f"turned elbow, {what}: L4 housing and J2 (blue), K3 rotor into the forearm (green), RS05 (orange), "
-                         "J3 milled, gears, spigot, pin (grey)")
+                         "J3 printed (drawn light grey to tell it from J2), gears, spigot, pin (grey)")
         outs.append(str(f))
     KV.stack(outs, str(rd / "elbow-close.png"))
     for f in outs:                  # the rows live only in the stacked render

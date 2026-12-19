@@ -484,7 +484,7 @@ was rejected the same day ("Why is this rectangular", "Why so far outside", "a r
 in the middle"):
 
 - Gear stage: Maedler 38551100 with both soft hubs turned off; the gears take x 118.8-152.1 along the elbow axis. Stack
-  70.6 mm against 66.6, putting the elbow 4 mm lower. The stock pair's 6.3 N m catalog rating is 0.8 N m above the RS05's
+  73.6 mm against 66.6 (J 8 mm), putting the elbow 7 mm lower. The stock pair's 6.3 N m catalog rating is 0.8 N m above the RS05's
   5.5 N m peak under the catalog assumptions. Torque capacity after hub removal and drilling is unverified. The pinion
   sits on a 4 mm 7075 adapter: the adapter's 6 M4 go into the RS05 output first, then the pinion goes on the adapter's
   pilot with 4 x M2x12 from its toe face (heads turning within r 7.75, 0.95 mm inside the gear's toe face). Screws into
@@ -504,22 +504,23 @@ in the middle"):
   out along the axis, K3 up through the slot 1.5 mm medial and onto the gear's 1 mm boss, the spigot and its screws from
   the side, the pin last through the medial end. `kit/elbow_bevel_screen.py paths` walks the gear's and K3's moves (0 mm3
   shared at every step).
-- The motor hangs by its top only, inside the drum's outline, from two parts (T-t7vj2v): J3, a milled 6061-T6 adapter on
-  the yaw horn (its 4 screws and the horn's centre screw from below), and J2, a printed plate on the drum's back face (2 back
-  screws from above). J2 with the drum comes in from the side and slides onto J3's flanges (0 mm3 with J3 or the yaw servo on
-  the way); the third back screw, beside the servo (60 mm of free driver path), goes through J2 and J3's tab and locks it. A
-  one-plate J1 could not be screwed together in any order. Printed, J3's 2.2 mm flanges broke in a side fall (0.75).
-- Kit FEM, worst p99 strength ratio PAHT-CF: J2 3.78, J3 3.41 (6061-T6), K3 14.3 (4.45 as built with its bridge, loaded at the hand servo) (landing, 0.05 mm; the rotor above its seam), L4 16.7; D4 2.80, I1 2.66 (2.28 mm).
+- The motor hangs by its top only, inside the drum's outline, from two printed parts (T-t7vj2v): J3 on the yaw horn (its
+  4 screws seated at its bottom, from below, after the horn's centre screw) and J2 on the drum's back face (2 back screws
+  from above). J2 with the drum comes in from the side and slides onto J3's horseshoe flange (4 mm, round its lateral end);
+  the third back screw, beside the servo (60 mm of free driver path), goes through J2 and the flange and locks it. A
+  one-plate J1 could not be screwed together in any order. Printed J3 went from 0.75 (2.2 mm flanges, a tab, pockets through
+  its stem) to 3.28 with the horseshoe, deep screw seats and the elbow 3 mm lower for the flanges (owner 2026-12-19: printed).
+- Kit FEM, worst p99 strength ratio PAHT-CF: J2 3.23, J3 3.28, K3 14.3 (4.73 as built with its bridge, loaded at the hand servo) (landing, 0.05 mm; the rotor above its seam), L4 16.7; D4 2.80, I1 2.66 (2.28 mm).
 - Against the branch's source body with the STS3250 elbow (`kit/elbow-bevel.json`, labelled `main body` there):
 
   | | STS3250 elbow | Turned elbow |
   |---|---|---|
-  | At the elbow axis | 54.9 x 39.3 | 52.6 x 39.4 |
-  | Maxima of five sections within 23 mm | 54.9 x 48.7 | 53.4 x 50.6 |
-  | Upper arm through the drum | 52.8 x 52.6 | 54.3 x 54.8 |
+  | At the elbow axis | 54.9 x 39.3 | 52.7 x 39.4 |
+  | Maxima of five sections within 23 mm | 54.9 x 48.7 | 54.0 x 50.5 |
+  | Upper arm through the drum | 52.8 x 52.6 | 54.7 x 54.4 |
 
   With the same five sections, the earlier RS05 elbow measured 66.5 x 59.2 mm. Declared right-arm mass was 385 g
-  versus 465 g in the turned-elbow build. Point-mass inertia ratios were 0.996 about shoulder pitch and 1.004 about roll
+  versus 472 g in the turned-elbow build. Point-mass inertia ratios were 1.028 about shoulder pitch and 1.035 about roll
   (the earlier comparison is in `kit/elbow-bevel.json` at commit `2a4c4c7a8`).
 - Open: lathe work on both gears and backlash. The hood keeps the
   elbow deeper than main's above the axis (44.9 against 36.4 mm at 12 mm).

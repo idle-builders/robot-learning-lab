@@ -657,10 +657,14 @@ def pair_J(option):
 # the drum first (back screws from above, no servo yet); then J2 with the drum comes in from the lateral side and slides
 # medially onto J3 (J2's slot opens medially): J3's flanges run under J2's ledges with the drum's back face under them, and
 # the back screw at -45 deg (beside the servo, reached from above) goes through J2 and J3's tab into the drum and locks the
-# slide. Fit that screw's sleeve from above after the slide, since it crosses the tab's path. The milled 6061-T6 J3 is a
-# study candidate: the printed J3's 2.2 mm flanges gave a p99 strength ratio of 0.75 in the side-fall FEM.
+# slide. Fit that screw's sleeve from above after the slide, since it crosses the tab's path.
 # The drum is clocked (rig.ELBOW_CLOCK) so three back holes clear J3; the fourth (under J3) is left empty.
-J_SPLIT = dict(stem_r=11.35, flange=3.5, flange_t=2.2, gap=0.2, top_over_horn=1.0, top_cap=7.0, tab_half=5.0, tab_x=152.5, tab_t=3.6)
+# printed (owner 2026-12-19: "Find a printable J"): kit FEM side fall, J3 / J2, from 0.75 / 3.78 (2.2 mm flanges, a 10 mm tab,
+# horn-screw pockets through the stem) to 2.10 / 2.50 with a horseshoe flange round J3's lateral end and the horn screws
+# seated at its bottom, 2.80 / 3.00 with the elbow 2 mm lower and 3.28 / 3.23 with it 3 mm lower (thicker flanges): taken,
+# about J1's 3.47
+J_SPLIT = dict(stem_r=11.35, flange=3.5, flange_t=4.0, gap=0.2, top_over_horn=1.0, top_cap=10.0, tab_half=5.0, tab_x=152.5, tab_t=5.4,
+               horseshoe=True, deep_seats=True, centre_pocket=2.5)
 
 
 def _j_split(option):
@@ -685,21 +689,27 @@ def _j_split(option):
     if option == "J3":
         stem = S.disc([xc, yc, zb], Z, rs, 0.0, 20.0, e=0.6)
         flanges = S.union(box(xc - rs, xc + rs, yc - rs - fl, yc - rs + 0.5, zb, zf), box(xc - rs, xc + rs, yc + rs - 0.5, yc + rs + fl, zb, zf))
-        tab = box(xc, J["tab_x"], hy - J["tab_half"], hy + J["tab_half"], zb, zb + J["tab_t"], e=0.5)   # thicker than the flanges
+        ty0, ty1 = (yc - rs - fl, yc + rs + fl) if J.get("horseshoe") else (hy - J["tab_half"], hy + J["tab_half"])
+        tab = box(xc, J["tab_x"], ty0, ty1, zb, zb + J["tab_t"], e=0.5)   # thicker than the flanges
         P.add(S.union(stem, flanges, tab), k=1.0)                     # (a blended root bulged into J2: 30 mm3, the body check)
         P.reliefs.append(S.half(c_h, o_h))                           # nothing above the horn face (the horn sits on it)
         P.reliefs.append(S.half([0, 0, zb], Z))                       # nothing below the drum's back face
         P.reliefs.append(lambda Q, f=inside_drum: -f(Q))              # nothing past the drum's outline
-        tseat = 3.05                                                  # the horn screws' heads 3.05 under the horn face, from below
+        # the horn screws' heads seat near J3's bottom (longer screws, short pockets): seated 3 mm under the horn face, their
+        # 6.7 mm pockets ran through the stem where it meets the flanges (the kit FEM's peak)
         for h in Y.holes:
             if h["member"] == "horn" and not h.get("centre"):
-                P.screw(h, tseat, Y.name)
-        rocker_hole(P, c_h, o_h, tseat)                               # the horn's centre screw, driven from below
+                t_bottom = (float(h["p"][2]) - zb) / -o_h[2]          # horn face to J3's bottom along the screw
+                P.screw(h, (t_bottom - HEAD["M3"][1] - 0.3) if J.get("deep_seats") else 3.05, Y.name)
+        if J.get("deep_seats"):     # the horn's centre screw is in before J3 goes on: a pocket for its head, no way through
+            P.cuts.append(S.disc(c_h, o_h, HEAD["M3"][0] + 0.5, -1.0, J["centre_pocket"], e=0.0))
+        else:
+            rocker_hole(P, c_h, o_h, 3.05)                            # the horn's centre screw, driven from below
         P.cuts.append(S.disc(lock["p"], Z, SLEEVE["M3"][0], -1.0, J["tab_t"] + 1.0, e=0.0))   # the lock screw's way through
         regions = [dict(axis=2, plane=zf, lo=(xc - rs, yc - rs - fl, zf), hi=(xc + rs, yc - rs, zf)),
                    dict(axis=2, plane=zf, lo=(xc - rs, yc + rs, zf), hi=(xc + rs, yc + rs + fl, zf)),
-                   dict(axis=2, plane=zb + J["tab_t"], lo=(xc + rs, hy - J["tab_half"], zb + J["tab_t"]),
-                        hi=(J["tab_x"], hy + J["tab_half"], zb + J["tab_t"]))]
+                   dict(axis=2, plane=zb + J["tab_t"], lo=(xc + rs, ty0, zb + J["tab_t"]),
+                        hi=(J["tab_x"], ty1, zb + J["tab_t"]))]
         fem = dict(support=("shoulder_yaw", None), load=("elbow", None), origin=np.array([rig.TURNED_X, -3.0, ez]), axis=D.a,
                    load_seat=regions)
         return P, [Y, D], dict(moving=[(Y, "case", ("yaw", Y.ax(0), Y.wd((0, 1, 0)), -70, 70))], static=[D]), \
@@ -712,7 +722,8 @@ def _j_split(option):
     # J3's way in, from the medial side: its stem at every height, its flanges and tab up to the ledges
     P.cuts.append(S.union(S.disc([xc, yc, zb], Z, rs + g, -1.0, 20.0, e=0.0), box(90.0, xc, yc - rs - g, yc + rs + g, zb - 1.0, zb + 20.0)))
     P.cuts.append(box(90.0, xc + rs + g, yc - rs - fl - g, yc + rs + fl + g, zb - 1.0, zf + g))
-    P.cuts.append(box(90.0, J["tab_x"] + g, hy - J["tab_half"] - g, hy + J["tab_half"] + g, zb - 1.0, zb + J["tab_t"] + g))
+    ty0, ty1 = (yc - rs - fl, yc + rs + fl) if J.get("horseshoe") else (hy - J["tab_half"], hy + J["tab_half"])
+    P.cuts.append(box(90.0, J["tab_x"] + g, ty0 - g, ty1 + g, zb - 1.0, zb + J["tab_t"] + g))
     for h in backs:
         if h is under:
             continue
@@ -720,8 +731,8 @@ def _j_split(option):
         P.screw(h, top - zb - HEAD["M3"][1] - 0.3, D.name)            # heads sunk: the yaw case passes 0.68 mm over J2's top
     regions = [dict(axis=2, plane=zf + g, lo=(xc - rs, yc - rs - fl, zf + g), hi=(xc + rs, yc - rs, zf + g)),
                dict(axis=2, plane=zf + g, lo=(xc - rs, yc + rs, zf + g), hi=(xc + rs, yc + rs + fl, zf + g)),
-               dict(axis=2, plane=zb + J["tab_t"] + g, lo=(xc + rs, hy - J["tab_half"], zb + J["tab_t"] + g),
-                    hi=(J["tab_x"], hy + J["tab_half"], zb + J["tab_t"] + g))]
+               dict(axis=2, plane=zb + J["tab_t"] + g, lo=(xc + rs, ty0, zb + J["tab_t"] + g),
+                    hi=(J["tab_x"], ty1, zb + J["tab_t"] + g))]
     fem = dict(support=("none", None), load=("elbow", None), origin=np.array([rig.TURNED_X, -3.0, ez]), axis=D.a, seat=regions)
     return P, [D], dict(moving=[], static=[D]), (np.array([105, -34, 288]), np.array([164, 26, 306])), fem
 

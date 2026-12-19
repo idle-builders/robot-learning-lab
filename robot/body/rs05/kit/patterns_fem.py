@@ -65,7 +65,7 @@ import sdf as S  # noqa: E402
 
 OUT = HERE / "patterns-fem.json"
 MAT = "Bambu PAHT-CF"
-MAT_FOR = {"J3": "Aluminium 6061-T6"}   # J3, the horn adapter, is milled: printed, its 2.2 mm flanges break in a side fall (0.75)
+MAT_FOR = {}   # a part not printed in PAHT-CF: its material (J3 milled in 6061-T6 was tried 2026-12-17; it is printed)
 PETG_SCALE = 59.0 / 88.0          # PETG-CF / PAHT-CF in-plane strength (materials.json)
 KUHN = [(0, 1, 3, 7), (0, 1, 5, 7), (0, 2, 3, 7), (0, 2, 6, 7), (0, 4, 5, 7), (0, 4, 6, 7)]
 

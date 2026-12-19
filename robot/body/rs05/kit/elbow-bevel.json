@@ -82,7 +82,7 @@
   "I_shoulder_roll_kgm2": 0.007156
  },
  "rs05 body": {
-  "elbow_z": 227.76,
+  "elbow_z": 224.76,
   "levels": {
    "-23": {
     "width_mm": 52.5,
@@ -109,7 +109,7 @@
     ]
    },
    "0": {
-    "width_mm": 52.8,
+    "width_mm": 52.7,
     "depth_mm": 39.4,
     "x": [
      108.1,
@@ -121,11 +121,11 @@
     ]
    },
    "12": {
-    "width_mm": 52.5,
-    "depth_mm": 44.9,
+    "width_mm": 52.9,
+    "depth_mm": 45.0,
     "x": [
-     108.4,
-     160.9
+     108.5,
+     161.3
     ],
     "y": [
      -21.2,
@@ -133,86 +133,86 @@
     ]
    },
    "23": {
-    "width_mm": 53.5,
-    "depth_mm": 50.6,
+    "width_mm": 54.0,
+    "depth_mm": 50.5,
     "x": [
-     107.3,
-     160.8
+     107.6,
+     161.6
     ],
     "y": [
      -26.0,
-     24.6
+     24.5
     ]
    }
   },
-  "elbow_width_max_mm": 53.5,
-  "elbow_depth_max_mm": 50.6,
+  "elbow_width_max_mm": 54.0,
+  "elbow_depth_max_mm": 50.5,
   "upper_arm_at_45": {
-   "width_mm": 54.3,
-   "depth_mm": 54.8,
+   "width_mm": 54.7,
+   "depth_mm": 54.4,
    "x": [
-    107.3,
-    161.7
+    107.8,
+    162.5
    ],
    "y": [
-    -30.4,
-    24.3
+    -30.3,
+    24.1
    ]
   },
-  "arm_mass_declared_kg": 0.468,
-  "I_shoulder_pitch_kgm2": 0.009009,
-  "I_shoulder_roll_kgm2": 0.010366
+  "arm_mass_declared_kg": 0.472,
+  "I_shoulder_pitch_kgm2": 0.009386,
+  "I_shoulder_roll_kgm2": 0.010772
  },
  "rs05 vs main body": {
-  "width_mm": -1.4,
-  "depth_mm": 1.9,
-  "mass_g": 229.0,
-  "I_shoulder_pitch": 1.415,
-  "I_shoulder_roll": 1.449
+  "width_mm": -0.9,
+  "depth_mm": 1.8,
+  "mass_g": 233.0,
+  "I_shoulder_pitch": 1.474,
+  "I_shoulder_roll": 1.505
  },
  "j_assembly": {
-  "scope": "Right side with covers off. Fasten J3 to the horn and J2 to the drum, slide J2 in from +x, then insert the lock sleeve and screw from above.",
+  "scope": "Right side with covers off. The horn's centre screw, then J3 onto the horn and J2 onto the drum, slide J2 in from +x, then insert the lock sleeve and screw from above. The slide's small readings are J3's flanges riding on the drum's back face.",
   "j2_slide_by_x_mm3": {
-   "0": 0.031,
-   "2": 0.03,
-   "4": 0.029,
-   "6": 0.029,
-   "8": 0.027,
-   "10": 0.024,
-   "12": 0.022,
-   "14": 0.019,
-   "16": 0.016,
-   "18": 0.014,
-   "20": 0.012,
-   "22": 0.01,
-   "24": 0.007,
-   "26": 0.004,
-   "28": 0.002,
-   "30": 0.001,
-   "32": 0.0,
-   "34": 0.0,
-   "36": 0.0,
-   "38": 0.0,
+   "0": 0.804,
+   "2": 0.803,
+   "4": 0.733,
+   "6": 0.728,
+   "8": 0.629,
+   "10": 0.603,
+   "12": 0.548,
+   "14": 0.418,
+   "16": 0.413,
+   "18": 0.159,
+   "20": 0.142,
+   "22": 0.211,
+   "24": 0.029,
+   "26": 0.022,
+   "28": 0.018,
+   "30": 0.014,
+   "32": 0.011,
+   "34": 0.008,
+   "36": 0.005,
+   "38": 0.002,
    "40": 0.0,
    "42": 0.0,
    "44": 0.0
   },
-  "preinstalled_lock_sleeve_peak_overlap_mm3": 17.983,
+  "preinstalled_lock_sleeve_peak_overlap_mm3": 27.111,
   "driver_blade_diameter_mm": 3.0,
   "driver_length_mm": 60.0,
   "horn_driver_overlap_mm3": {
-   "R_upper_arm_yaw_adapter_screw_0_M3x7": 0.0,
-   "R_upper_arm_yaw_adapter_screw_1_M3x7": 0.0,
-   "R_upper_arm_yaw_adapter_screw_2_M3x7": 0.0,
-   "R_upper_arm_yaw_adapter_screw_3_M3x7": 0.0,
+   "R_upper_arm_yaw_adapter_screw_0_M3x12": 0.0,
+   "R_upper_arm_yaw_adapter_screw_1_M3x13": 0.0,
+   "R_upper_arm_yaw_adapter_screw_2_M3x11": 0.0,
+   "R_upper_arm_yaw_adapter_screw_3_M3x12": 0.0,
    "upper__R_yaw_central_rocker_M3x6": 0.0
   },
   "drum_driver_overlap_mm3": {
-   "R_upper_arm_elbow_bevel_screw_0_M3x9": 0.0,
-   "R_upper_arm_elbow_bevel_screw_1_M3x10": 0.0
+   "R_upper_arm_elbow_bevel_screw_0_M3x12": 0.0,
+   "R_upper_arm_elbow_bevel_screw_1_M3x13": 0.0
   },
   "lock_driver_overlap_mm3": {
-   "R_upper_arm_elbow_bevel_screw_2_M3x10": 0.0
+   "R_upper_arm_elbow_bevel_screw_2_M3x13": 0.0
   }
  },
  "assembly_paths": {
@@ -280,8 +280,8 @@
    "-0.75": 0.0,
    "-0.5": 0.0,
    "-0.25": 0.0,
-   "0": 0.0
+   "0": 2.2
   },
-  "worst_mm3": 0.0
+  "worst_mm3": 2.2
  }
 }
