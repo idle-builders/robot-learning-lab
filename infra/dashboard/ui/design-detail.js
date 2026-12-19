@@ -2,7 +2,7 @@ import {inspectionMarkup, bindInspectionTools, navigationMarkup} from './cad-cat
 import {designEvidence} from './design-evidence.js?v=fem-pictures-20261024';
 import {esc, briefText, evidenceText, shortText} from './readable.js?v=studies-final-20261020';
 import {mountCatalog} from './catalog.js?v=levels-20261214';
-import {createCadViewer} from './cad-viewer.js?v=isolated-shells-20261219';
+import {createCadViewer} from './cad-viewer.js?v=short-isolated-20261219';
 import {sectionView} from './cad-bom.js?v=levels-20261214';
 import {mountStudyBom} from './design-bom.js?v=levels-20261214';
 import {designStudyName} from './design-names.js?v=mechanism-names-20261021';
@@ -10,6 +10,8 @@ import {designStudyName} from './design-names.js?v=mechanism-names-20261021';
 const sourceLine = row => {
   const commit = String(row.source_commit || '').replace('+dirty', '').slice(0, 9);
   if (row.history_tag) return `<span title="Sources of this version, as built">git checkout ${esc(row.history_tag)}${row.source_path ? ` · ${esc(row.source_path)}` : ''}</span>`;
+  const paths = String(row.source_path || '').split(',').map(path => path.trim()).filter(Boolean);
+  if (paths.length > 1) return `<details class="text-more" title="Sources of this version"><summary>${paths.length} source files${commit ? ` @ ${esc(commit)}` : ''}</summary>${paths.map(esc).join('<br>')}</details>`;
   if (row.source_path) return `<span title="Sources of this version">${esc(row.source_path)}${commit ? ` @ ${esc(commit)}` : ''}</span>`;
   return row.archived_at ? '<span>Outputs only: no build code was kept for this version</span>' : '';
 };

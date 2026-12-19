@@ -96,7 +96,7 @@ export function createCadViewer(host, label, parts = [], {bodyPanelOpacity, hidd
   function isolate(names) {
     isolatedParts=names?.length ? new Set(names.map(THREE.PropertyBinding.sanitizeNodeName)) : null;
     visibility();
-    label.textContent=isolatedParts ? `Isolated: ${names.join(', ')} · use Show assembly to restore parts` : navigationHint();
+    label.textContent=isolatedParts ? `Isolated: ${names.length > 3 ? `${names.length} parts` : names.join(', ')} · use Show assembly to restore parts` : navigationHint();
   }
   function undoExplosion() {
     displayNodes.forEach(item => {item.node.position.sub(item.offset); item.offset.set(0,0,0);});
