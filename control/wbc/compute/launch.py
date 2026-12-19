@@ -706,16 +706,16 @@ def _rs05_segments():
 if _restored_teacher('t1-tier3-longarm-20261108'):
     _segs, _windows = _rs05_segments()
     _RS05 = dict(PILOTS['t1-tier3-longarm-20261108'], init_from=_restored_teacher('t1-tier3-longarm-20261108'),
-        idle_task='T-bp96kx', iterations=RS05_UPDATES, plateau=None, train_s=3000, eval_segments=_segs,
+        idle_task='T-bp96kx', iterations=RS05_UPDATES, plateau=None, train_s=4500, eval_segments=_segs,
         eval_motion='control/wbc/motions/eval/agility-tape.npz', eval_worlds=16, eval_conditions=['nominal'],
-        eval_modes=['teacher'], gpu='A100', timeouts_s=dict(bootstrap=1200, benchmark=900, evaluate=2400),
-        hard_deadline_s=7000, provider_policy=dict(executionTimeout=7_200_000, ttl=14_400_000),
+        eval_modes=['teacher'], gpu='L4', timeouts_s=dict(bootstrap=1200, benchmark=900, evaluate=2400),
+        hard_deadline_s=8400, provider_policy=dict(executionTimeout=8_600_000, ttl=14_400_000),
         decision='Whether the RS05 body goes ahead as the training body (the model and controller follow it), or which joint '
             'or range the body must change first; the matched R3 run is its baseline.',
         cheaper_check='Local, no physics: the generated model compiles through the plant with R3\'s names and order and '
             'passes its contract check, no hull overlaps at the standing pose, frames and ranges match the manifest, masses '
             'per link as declared plus listed estimates; both tapes built by the same script (R3\'s unchanged).',
-        value=f'About 1.5 GPU-h per body: {RS05_UPDATES} PPO updates from the same teacher and one evaluation over '
+        value=f'At most 2.4 GPU-h per body (L4; the A100 was not assigned to this account on 2026-12-19): {RS05_UPDATES} PPO updates from the same teacher and one evaluation over '
             f'{len(_segs)} shared segments, so the RS05 body and today\'s model are compared on equal footing.')
     PILOTS['rs05-check-r3-20261219'] = dict(_RS05, eval_source=str((_RS05_WORK / 'tapes-r3-matched/eval').relative_to(ROOT)),
         question='Matched baseline: how does the three-tier t1 teacher track the target and held-out motions on today\'s model '
@@ -763,7 +763,7 @@ def members(motions):
         *sorted((MODEL / 'meshes').iterdir())]
     if PLAN.get('model_dir'):  # a generated model folder (robot/model/ape0/build.py), selected on the worker by APE0_MODEL_DIR
         gen = ROOT / PLAN['model_dir']
-        files += [gen / n for n in ('ape0-rigid.xml', 'actuators.json', 'sensors.json', 'timing.json', 'model.json')]
+        files += [gen / 'model.json', *(gen / n for n in json.loads((gen / 'model.json').read_text())['files'])]  # its contract
         files += sorted((gen / 'meshes').iterdir())
     out = {rel(p): p for p in files}
     for name in (Path(PLAN['motion']).name, 'motions.json'):
