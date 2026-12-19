@@ -21,18 +21,23 @@ OUT_JSON, OUT_SVG = HERE / 'rs05-layout.json', HERE / 'rs05-layout.svg'
 # ---------------------------------------------------------------------------------------------------------------- sources
 SRC = {
     'rs05_manual': 'RobStride RS05 User Manual (CAN 2.0, file 260713, v1.0 2025-11-25), github.com/RobStride/Product_Information,'
-                   ' "Product Literature/CAN2.0/RS05/RS05User Manual260713.pdf", read 2026-12-19',
+                   ' "Product Literature/RS05/RS05User Manual260713.pdf". Driver details cross-checked against the 260713'
+                   ' Chinese manual (https://www.scribd.com/document/1100115634) and earlier 251112 English issue.',
+    'rs05_protocol': 'RobStride EDULITE_A3, el_a3_sdk/docs/电机通信协议汇总.md (RS05 range for 0x7018 and 0x7026 timing)',
     'rs05_spec': 'RobStride Product Specification Document 2025-06-26, Robstride 05 page (files.seeedstudio.com/products/RobStride/),'
                  ' read 2026-12-19',
     'rs05_readme': 'github.com/RobStride/Product_Information README.md (figures from the 2026-07-13 spec), read 2026-12-19',
     'sts3250': 'Feetech STS3250 product specification A/0 2024-01-16 (artifacts/robot/actuators/interfaces/sources/feetech-sts3250-spec.pdf)',
-    'st3215': 'Waveshare ST3215 Servo wiki (www.waveshare.com/wiki/ST3215_Servo) and product page SKU 22414, read 2026-12-19',
+    'st3215': 'Waveshare ST3215 Servo wiki (www.waveshare.com/wiki/ST3215_Servo) and SKU 22414 specifications at https://docs.waveshare.com/ST3215_Servo',
     'pololu_f12': 'Pololu D42V110F12, www.pololu.com/product/5677, read 2026-12-19',
     'pololu_f5': 'Pololu D42V110F5, www.pololu.com/product/5671, read 2026-12-19',
-    'pololu_d24': 'Pololu D24V22Fx family, www.pololu.com/product/2857, read 2026-12-19',
+    'pololu_d24': 'Pololu D24V22F5, https://www.pololu.com/product/2858, read 2026-12-19',
+    'p50b': 'Molicel INR-21700-P50B product page and data sheet, https://www.molicel.com/product/inr-21700-p50b/'
+            ' and https://files.batteryjunction.com/frontend/files/molicel/DataSheets/MOLICEL-P50B-Updated-DataSheet.pdf',
     'rock4d': 'Radxa ROCK 4D docs: docs.radxa.com/en/rock4/rock4d (spec), .../hardware-use/pin-gpio, .../hardware-use/canbus, read 2026-12-19',
     'canable': 'canable.io (CANable 2.0), read 2026-12-19',
-    'bus_adapter': 'Waveshare Bus Servo Adapter (A) wiki, www.waveshare.com/wiki/Bus_Servo_Adapter_(A), read 2026-12-19',
+    'bus_adapter': 'Waveshare Bus Servo Adapter (A) schematic and ST3215 Serial Tool Usage,'
+                   ' https://docs.waveshare.com/ST3215_Servo/Serial-Debugging-Tool-Use',
     'bq76952': 'TI BQ76952 product page, www.ti.com/product/BQ76952, read 2026-12-19',
     'battery': 'robot/electronics/power/battery.json (P50B: 15 Ah and 162 Wh for 3S3P = 5 Ah and 3.6 V per cell)',
     'motor_map': 'robot/model/motor-map/motor-map.json (r5-tier3, owner-locked 2026-11-08)',
@@ -62,8 +67,9 @@ RS05 = {
     'inductance_mH': (0.813, 'rs05_spec'),
     'back_emf_Vrms_per_krpm': (7.4, 'rs05_manual 1.3'),
     'standby_current_A': (0.018, 'rs05_manual 2.1 ("Standby power <= 18 mA")'),
-    'winding_protection_C': (145, 'rs05_manual 1.3'),
-    'board_overtemperature_C': (135, 'rs05_manual 3.3.7'),
+    'winding_protection_C': (145, 'rs05_manual 1.3 (overload test constraint)'),
+    'board_max_temperature_C': (135, 'rs05_manual 2.1'),
+    'motor_thermistor_fault_C': (135, 'rs05_manual 260713 Chinese 3.3.7 bit 0'),
     'connector': ('AMASS XT30PB(2+2)-M (board), XT30(2+2)-F (lead): power and CAN in one plug', 'rs05_manual 2.3'),
     'can': ('CAN 2.0, extended 29-bit frames, 1 Mbps default (500k/250k/125k by command type 23); also MIT standard-frame'
             ' and CANopen, switched by command and a power cycle', 'rs05_manual 4.1 / 6'),
@@ -73,7 +79,9 @@ RS05 = {
     'can_timeout': ('canTimeout 0x7028: motor resets after no command for N/20000 s; 0 = off (default)', 'rs05_manual 3.3.6 / 4.1.14'),
     'termination': ('120 ohm per bus end; the maker names a DIP terminator on its USB-CAN tool, not on the motor', 'rs05_manual 3.1'),
     'regeneration': ('damping mode generates power: "requires power supply to prevent overvoltage"', 'rs05_manual 4.3.1'),
-    'current_limit_param': ('limit_cur 0x7018, 0-11 A, writable', 'rs05_manual 4.1.14'),
+    'current_limit_param': ('limit_cur 0x7018: writable speed/position-mode phase-current setting. RS05 protocol table lists 0–11 A; the 260713'
+                            ' Chinese manual register table lists 0–16 A. Driver maximum is 11 Apk.',
+                            'rs05_protocol; rs05_manual 4.1.14 / 2.1'),
     'mass_g': (191, 'rs05_manual 1.4'),
 }
 SERVOS = {
@@ -83,8 +91,8 @@ SERVOS = {
                 'stall_A': (4.2, 'sts3250 5-5'), 'bus': ('TTL half duplex, 38400 bps - 1 Mbps (1 Mbps default)', 'sts3250 7-2 / 7-4'),
                 'connector': ('5264-3P (GND, Vcc, signal)', 'sts3250 6-7')},
     'c047': {'part': 'Waveshare ST3215 12 V (Feetech ST-3215-C047, SKU 22414, 30 kg cm)', 'voltage_V': ([6, 12.6], 'st3215'),
-             'stall_torque_Nm': (2.94, 'st3215 (30 kg cm at 12 V)'), 'rated_torque_Nm': (None, 'not stated by the maker'),
-             'idle_A': (None, 'not stated by the maker'), 'no_load_A': (0.2, 'st3215'), 'rated_A': (None, 'not stated by the maker'),
+             'stall_torque_Nm': (2.94, 'st3215 (30 kg cm at 12 V)'), 'rated_torque_Nm': (0.980665, 'st3215 (10 kg cm at 12 V)'),
+             'idle_A': (None, 'not stated by the maker'), 'no_load_A': (0.2, 'st3215'), 'rated_A': (0.9, 'st3215 (at 12 V)'),
              'stall_A': (2.7, 'st3215 (locked-rotor current)'), 'bus': ('TTL half duplex, 1 Mbps', 'st3215'),
              'connector': ('5264 / 2.54 mm 3-pin', 'st3215')},
 }
@@ -94,7 +102,7 @@ SERVOS = {
 JOINTS = {
     'hip_pitch': 'rs05', 'knee': 'rs05', 'ankle_pitch': 'rs05', 'shoulder_pitch': 'rs05', 'elbow': 'rs05',
     'hip_roll': 'sts3250', 'shoulder_roll': 'sts3250', 'shoulder_yaw': 'sts3250',
-    'hip_yaw': 'c047', 'ankle_roll': 'c047', 'hand': 'c047',
+    'hip_yaw': 'c047', 'ankle_roll': 'c047', 'hand_close': 'c047',
 }
 NECK = {'neck_yaw': 'c047', 'neck_pitch': 'c047'}
 
@@ -105,13 +113,13 @@ CAN_BUSES = {
     'CAN-L': ['L_shoulder_pitch', 'L_elbow', 'L_hip_pitch', 'L_knee', 'L_ankle_pitch'],
 }
 SERVO_BUSES = {
-    'TTL-R': ['R_hip_roll', 'R_hip_yaw', 'R_ankle_roll', 'R_shoulder_roll', 'R_shoulder_yaw', 'R_hand', 'neck_yaw', 'neck_pitch'],
-    'TTL-L': ['L_hip_roll', 'L_hip_yaw', 'L_ankle_roll', 'L_shoulder_roll', 'L_shoulder_yaw', 'L_hand'],
+    'TTL-R': ['R_hip_roll', 'R_hip_yaw', 'R_ankle_roll', 'R_shoulder_roll', 'R_shoulder_yaw', 'R_hand_close', 'neck_yaw', 'neck_pitch'],
+    'TTL-L': ['L_hip_roll', 'L_hip_yaw', 'L_ankle_roll', 'L_shoulder_roll', 'L_shoulder_yaw', 'L_hand_close'],
 }
 # 12 V rails, one regulator each (Pololu regulators are not paralleled).
 RAILS_12V = {
-    '12V-R': ['R_hip_roll', 'R_hip_yaw', 'R_ankle_roll', 'R_shoulder_roll', 'R_shoulder_yaw', 'R_hand'],
-    '12V-L': ['L_hip_roll', 'L_hip_yaw', 'L_ankle_roll', 'L_shoulder_roll', 'L_shoulder_yaw', 'L_hand'],
+    '12V-R': ['R_hip_roll', 'R_hip_yaw', 'R_ankle_roll', 'R_shoulder_roll', 'R_shoulder_yaw', 'R_hand_close'],
+    '12V-L': ['L_hip_roll', 'L_hip_yaw', 'L_ankle_roll', 'L_shoulder_roll', 'L_shoulder_yaw', 'L_hand_close'],
     '12V-H': ['neck_yaw', 'neck_pitch', 'head'],
 }
 # RS05 power branches from the motor distribution (fused per limb, as the r33 four-limb-branch direction).
@@ -126,11 +134,13 @@ PACK = {
     'cells': '10S1P Molicel INR-21700-P50B (one more cell than today\'s 3S3P)',
     'nominal_V': CELLS_S * CELL_NOM_V, 'full_V': CELLS_S * 4.2, 'low_V_assumed': CELLS_S * 3.0,
     'capacity_Ah': CELL_AH, 'energy_Wh': CELLS_S * CELL_NOM_V * CELL_AH,
-    'cell_basis': SRC['battery'] + '; 4.2 V full and 3.0 V low per cell are Li-ion conventions, not read from the P50B datasheet'
-                  ' (molicel.com product page returned 404 on 2026-12-19)',
+    'cell_basis': SRC['p50b'] + '; 4.2 V charge voltage; 3.0 V per cell is the assumed loaded pack floor.',
+    'cell_continuous_discharge_A': 60,
+    'cell_continuous_discharge_cutoff_C': 80,
 }
 V_NOM, V_LOW, EFF_BUCK = PACK['nominal_V'], PACK['low_V_assumed'], 0.9  # buck efficiency assumed, not from Pololu's curve
-HEAD_12V_W = {'sustained': 28, 'peak': 45}  # electronics output reserve of the selected power design (battery.json)
+HEAD_12V_W = {'sustained': 28, 'peak': 45}  # allocated at the head's 12 V input, from the r33 electronics reserve
+SERVO_INPUT_V = {'12V-R': 12.0, '12V-L': 12.0, '12V-H': 12.0}
 
 
 def side_free(joint):
@@ -167,10 +177,17 @@ def rs05_peak_W():
 
 
 def servo_A(model, rms_over_rated):
-    """Feetech supply current taken proportional to torque along the stall line (stall current at stall torque);
-    rated torque of the load study is stall / 3 for both models (actuator-dynamics.json)."""
+    """Estimate moving current from the maker's no-load, rated and stall points at 12 V."""
     s = SERVOS[model]
-    return rms_over_rated / 3.0 * s['stall_A'][0]
+    # The study normalized both servo curves at a third of stall torque.
+    torque = rms_over_rated * s['stall_torque_Nm'][0] / 3.0
+    rated_torque = s['rated_torque_Nm'][0]
+    rated_current = s['rated_A'][0]
+    if torque <= rated_torque:
+        no_load = s['no_load_A'][0]
+        return no_load + (rated_current - no_load) * torque / rated_torque
+    stall_fraction = (torque - rated_torque) / (s['stall_torque_Nm'][0] - rated_torque)
+    return rated_current + (s['stall_A'][0] - rated_current) * min(stall_fraction, 1.0)
 
 
 def budget():
@@ -195,9 +212,9 @@ def budget():
                 s = SERVOS[act]
                 if l:
                     c, w, basis, wm = servo_A(act, l['tape_rms_over_rated']), servo_A(act, l['worst_motion_rms_over_rated']), l['basis'], l['worst_motion']
-                else:  # hand and neck: not in the load study; maker rated value (stall / 3 where none is published)
-                    c = w = s['rated_A'][0] if s['rated_A'][0] else s['stall_A'][0] / 3.0
-                    basis, wm = 'maker rated value (stall / 3 where no rating is published; not in the load study)', None
+                else:  # hand and neck use published rated current
+                    c = w = s['rated_A'][0]
+                    basis, wm = 'st3215 rated current; joint absent from load study', None
                 rows[j] = {'actuator': act, 'rail': '12V', 'basis': basis, 'continuous_A': round(c, 3),
                            'worst_motion': wm, 'worst_motion_A': round(w, 3), 'peak_A': s['stall_A'][0]}
 
@@ -213,12 +230,16 @@ def budget():
     rails = {}
     for r, names in RAILS_12V.items():
         head = r == '12V-H'
-        c = rail_sum(names, 'continuous_A') + (HEAD_12V_W['sustained'] / 12 if head else 0)
-        w = rail_sum(names, 'worst_motion_A') + (HEAD_12V_W['sustained'] / 12 if head else 0)
-        p = rail_sum(names, 'peak_A') + (HEAD_12V_W['peak'] / 12 if head else 0)
-        rails[r] = {'joints': names, 'continuous_A_12V': round(c, 2), 'worst_motions_together_A_12V': round(w, 2),
-                    'all_at_stall_A_12V': round(p, 2), 'regulator': 'Pololu D42V110F12, 9 A typical max at 42 V in',
-                    'pack_continuous_A': round(c * 12 / EFF_BUCK / V_NOM, 2), 'pack_all_at_stall_A': round(min(p, 9.0) * 12 / EFF_BUCK / V_LOW, 2)}
+        voltage = SERVO_INPUT_V[r]
+        c = rail_sum(names, 'continuous_A') + (HEAD_12V_W['sustained'] / voltage if head else 0)
+        w = rail_sum(names, 'worst_motion_A') + (HEAD_12V_W['sustained'] / voltage if head else 0)
+        p = rail_sum(names, 'peak_A') + (HEAD_12V_W['peak'] / voltage if head else 0)
+        regulator = 'Pololu D42V110F12, 9 A typical continuous at 42 V in'
+        rails[r] = {'joints': names, 'nominal_V': voltage, 'continuous_A': round(c, 2),
+                    'worst_motions_together_A': round(w, 2), 'all_at_stall_A': round(p, 2),
+                    'regulator': regulator, 'pack_continuous_A': c * voltage / EFF_BUCK / V_NOM,
+                    'pack_worst_motions_A': w * voltage / EFF_BUCK / V_NOM,
+                    'pack_all_at_stall_demand_A': p * voltage / EFF_BUCK / V_LOW}
         if head:
             rails[r]['head_W'] = HEAD_12V_W
     branches = {}
@@ -227,40 +248,44 @@ def budget():
                        'continuous_A': [round(rail_sum(names, 'continuous_A', 0), 2), round(rail_sum(names, 'continuous_A', 1), 2)],
                        'worst_motions_together_A': [round(rail_sum(names, 'worst_motion_A', 0), 2), round(rail_sum(names, 'worst_motion_A', 1), 2)],
                        'all_at_peak_A': round(rail_sum(names, 'peak_A'), 1)}
-    logic_W = 0.5  # supervisor and bus adapters, assumed
+    logic_W = 0.5  # assumed extra pack-side supervisor reserve; USB adapters draw from the head reserve
     pack_cont = [sum(b['continuous_A'][i] for b in branches.values()) + sum(r['pack_continuous_A'] for r in rails.values()) + logic_W / V_NOM
                  for i in (0, 1)]
     pack_worst = [sum(b['worst_motions_together_A'][i] for b in branches.values())
-                  + sum(r['worst_motions_together_A_12V'] for r in rails.values()) * 12 / EFF_BUCK / V_NOM for i in (0, 1)]
-    pack_peak = sum(b['all_at_peak_A'] for b in branches.values()) + sum(r['pack_all_at_stall_A'] for r in rails.values())
+                  + sum(r['pack_worst_motions_A'] for r in rails.values()) + logic_W / V_NOM for i in (0, 1)]
+    pack_peak = sum(b['all_at_peak_A'] for b in branches.values()) + sum(r['pack_all_at_stall_demand_A'] for r in rails.values()) + logic_W / V_LOW
     usable_Wh = PACK['energy_Wh'] * 0.8
     whole = {
         'continuous_A': [round(x, 2) for x in pack_cont],
         'continuous_W': [round(x * V_NOM, 1) for x in pack_cont],
         'runtime_h_at_continuous': [round(usable_Wh / (x * V_NOM), 2) for x in reversed(pack_cont)],
         'every_joint_on_its_worst_motion_A': [round(x, 1) for x in pack_worst],
-        'all_rs05_at_peak_and_12V_regulators_at_limit_A': round(pack_peak, 1),
+        'all_rs05_at_peak_and_servos_at_stall_demand_A': round(pack_peak, 1),
         'per_cell_A': 'same as pack current (1P)',
         'notes': [
-            'continuous: RMS torque over the whole 402 s target tape, every joint at once; the range is copper loss + standby'
-            ' (low) to that plus RMS torque x peak joint speed as an upper bound on mechanical power (high).',
+            'continuous: RMS torque over the whole 402 s target tape, every joint at once; the estimate spans copper loss + standby'
+            ' (low) to that plus RMS torque x peak joint speed as an upper bound on mechanical power (high). Drive and transmission losses beyond this model are unmeasured.',
             'worst motion: each joint group\'s hardest target motion RMS, all at the same time: a stress sum, not one motion.',
-            'peak: all 10 RS05 at 11 Apk and 5.5 N m x 16 rad/s at the 30 V low pack, plus the three 12 V regulators at their'
-            ' 9 A limit: a ceiling for fuses and wiring, never reached by a motion.',
-            'hand and neck servos are not in the load study and count at the rated value (stall / 3 = 0.9 A each, 43 W for the four);'
-            ' they idle most of the time, so the continuous figure is high by up to about 30 W.',
-            'runtime uses 80 % of nominal energy; one energy hour is not one play hour (heat limits play first).',
+            'Peak demand: all 10 RS05 at 11 Apk and 5.5 N m x 16 rad/s, all servos at catalog stall current and head at 45 W,'
+            ' referred to a loaded 30 V pack. This is a simultaneous demand scenario. Delivered peak and duration depend on'
+            ' converter, BMS, cell sag and fuse behavior.',
+            'Servo estimates use the 12 V maker currents and omit current changes from speed and transients. Hand and neck'
+            ' use 0.9 A rated each (43.2 W total at 12 V); they idle most of the time, so this is high.',
+            'Runtime estimate uses 80% of nominal energy. Pack sag and thermal duty are unmeasured.',
             'instantaneous motion peaks (landing, quick crouch) are not in the RMS figures: the RS05 simulation model\'s torque'
             ' traces replace these numbers when that task has them.',
         ],
     }
+    for rail in rails.values():
+        for key in ('pack_continuous_A', 'pack_worst_motions_A', 'pack_all_at_stall_demand_A'):
+            rail[key] = round(rail[key], 2)
     return rows, rails, branches, whole
 
 
 def bus_timing():
-    """Bus load per control cycle at 1 Mbps. CAN: 5 command + 5 reply extended frames per bus, 160 bit each (128 bit
-    frame plus worst-case stuffing). Feetech: one sync write (8 + 7 n bytes) and one sync read (8 + n request, 14 per
-    reply), 10 bit per byte, return delay excluded."""
+    """Bus load per control cycle at 1 Mbps. CAN: 5 command + 5 reply extended frames per bus, 160 bits budgeted per frame,
+    including stuffing and interframe spacing. Feetech: one sync write (8 + 8 n bytes), then a per-servo
+    8-byte read and 22-byte reply for a 16-byte feedback window (robot/model/build/contracts.py). Wire time only."""
     can_frame_us = 160
     out = {}
     for b, j in CAN_BUSES.items():
@@ -269,10 +294,10 @@ def bus_timing():
                   'load_at_200Hz': round(cyc * 200 / 1e6, 3), 'max_rate_at_50pct_load_Hz': int(0.5e6 / cyc)}
     for b, j in SERVO_BUSES.items():
         n = len(j)
-        cyc = ((8 + 7 * n) + (8 + n) + 14 * n) * 10
+        cyc = (8 + (8 + 8 + 22) * n) * 10
         out[b] = {'joints': j, 'cycle_us': cyc, 'load_at_50Hz': round(cyc * 50 / 1e6, 3),
                   'load_at_200Hz': round(cyc * 200 / 1e6, 3), 'max_rate_at_50pct_load_Hz': int(0.5e6 / cyc),
-                  'note': 'servo return delay (Feetech register) adds per reply; set it to its minimum'}
+                  'note': 'Return delay, line turnaround and USB/host scheduling add to this wire time.'}
     return out
 
 
@@ -282,59 +307,65 @@ PARTS = [  # item, qty, supplier/source, price, status
     ('Waveshare ST3215 12 V (C047), SKU 22414', 8, 'Waveshare', '$16.99-21.99', 'st3215'),
     ('Molicel INR-21700-P50B cell', 10, 'unknown (no supplier recorded)', 'unknown', 'battery'),
     ('10S battery monitor, TI BQ76952 (3-16S)', 1, 'TI / distributors (on the custom BMS board, T-jj3wtm)', 'unknown', 'bq76952'),
-    ('Pololu D42V110F12 12 V step-down (12-60 V in, 9 A at 42 V)', 3, 'Pololu 5677', '$69.95', 'pololu_f12'),
+    ('Pololu D42V110F12 12 V step-down (12-60 V in, 9 A typical continuous at 42 V), one per rail', 3, 'Pololu 5677', '$69.95', 'pololu_f12'),
     ('Pololu D42V110F5 5 V step-down (5-60 V in, 11 A at 42 V) - kept from r33', 1, 'Pololu 5671', '$69.95', 'pololu_f5'),
     ('Supervisor 5 V regulator rated past 42 V in (replaces D24V22F5, max 36 V)', 1, 'unknown', 'unknown', 'pololu_d24'),
     ('CANable 2.0 USB-CAN (candleLight / gs_usb, CAN 2.0 1 Mbps)', 2, 'Openlight Labs store (canable.io)', 'not stated on the page', 'canable'),
     ('Waveshare Bus Servo Adapter (A), USB mode', 2, 'Waveshare', 'unknown', 'bus_adapter'),
-    ('AMASS XT30(2+2)-F leads for the RS05 chains', 14, 'AMASS via resellers', 'unknown (ratings not read: amass.cn TLS error)', 'rs05_manual'),
-    ('120 ohm CAN terminators at the elbow and ankle ends', 4, 'any', 'unknown', 'rs05_manual'),
-    ('Branch fuses: 4 RS05 limb branches, 3 x 12 V rails (ATO/ATOF holders, as r33)', 7, 'unknown', 'unknown', 'r33'),
-    ('Main fuse MIDI 40 A, XT90 service disconnect, precharge, XT30 charge port - kept from r33, rerated for 42 V', 1, 'unknown', 'unknown', 'r33'),
-    ('Main regen clamp, threshold between 42 V (full pack) and 60 V (RS05 limit), into the r33 RH050 resistors', 1, 'custom board (T-jj3wtm)', 'unknown', 'r33'),
+    ('AMASS XT30(2+2)-F motor drops for the RS05 harness', 10, 'unknown', 'unknown', 'rs05_manual'),
+    ('120 ohm CAN terminators at the elbow and ankle ends', 4, 'unknown', 'unknown', 'rs05_manual'),
+    ('Branch fuses and holders: 4 RS05 limbs, 3 low-voltage rails; voltage and interrupt ratings to size', 7, 'unknown', 'unknown', 'r33'),
+    ('Main fuse, XT90 service disconnect, precharge, XT30 charge port; DC ratings to size for 10S', 1, 'unknown', 'unknown', 'r33'),
+    ('Switched neck feed and head input protection', 1, 'unknown', 'unknown', 'r33'),
+    ('RS05 branch regeneration clamp and dump load, >42 V turn-on and <60 V transient at the motor', 4, 'unknown (T-jj3wtm)', 'unknown', 'r33'),
 ]
 
 CHANGES = [
-    'Pack 3S3P (11.1 V, 9 cells, 162 Wh) -> 10S1P (36 V, 10 cells, 180 Wh): the RS05 needs 10S-12S for its torque at speed;'
+    'Pack 3S3P (10.8 V, 9 cells, 162 Wh) -> 10S1P (36 V, 10 cells, 180 Wh): the joint study modeled a 36 V RS05 rail;'
     ' one pack and 12 V regulators instead of a second pack.',
     'BMS: the native 3S board is replaced by a 10S monitor (BQ76952 class) on the custom power board round (T-jj3wtm).',
-    'Servos no longer ride the raw pack: three regulated 12 V rails (right, left, head+neck); 12.0 V sits inside the STS3250'
-    ' (6-12 V) and ST3215 (6-12.6 V) ranges, which a full 3S pack (12.6 V) did not for the STS3250.',
+    'Three regulated 12 V rails (right, left, head+neck) replace raw pack power for the bus servos. A D42V110F12 can reach'
+    ' 12.36 V at +3 %, 0.36 V over the STS3250\'s 12 V rated input but under the 12.6 V a full 3S pack gave in the selected'
+    ' design; measure the delivered voltage at the servo before first power-up (Codex review proposed an 11.5 V limb buck,'
+    ' not kept: no named part).',
     'Neck: the XM335 functions (S18V20ALV x2, neck OV/current isolation, 0.1 ohm limiters, XM335 180 uF, neck clamps) go; the'
     ' neck is two ST3215 on 12V-H, as the motor map already says.',
     'Motor distribution keeps its four limb branches, now for the RS05 chains (R/L leg 3, R/L arm 2) at pack voltage; the limb'
-    ' clamps and per-limb bulk capacitors stay as directions, rerated for 42 V.',
+    ' clamps and per-limb bulk capacitors stay as directions, rated for the clamped transient.',
     'Supervisor 5 V: D24V22F5 (max 36 V in) cannot run on 42 V; it needs a regulator rated past 42 V.',
-    'Electronics 5 V D42V110F5 stays (60 V in).',
+    'Electronics 5 V D42V110F5 stays (60 V in) at its r33 central position; the head gets the protected 12 V endpoint.',
     'New: two CAN buses and two Feetech buses to the ROCK 4D over four USB ports (2 x CANable 2.0, 2 x Bus Servo Adapter).',
     'Regeneration: the RS05 manual warns that back-driven motors need a supply that absorbs the energy; with reverse blockers'
-    ' on the motor branches the clamp, not the pack, takes it, so the clamp stays mandatory.',
+    ' on the motor branches each isolated limb needs its own clamp to absorb regeneration.',
 ]
 
 PROTECTION = [
     'Pack: 10S BMS (cell over/under voltage, over current, cell temperature) with the r33 charge-temperature interlock.',
-    'Main: MIDI 40 A fuse, XT90 service disconnect, precharge into the bulk capacitors before the main switch closes.',
-    'Per RS05 limb branch: fuse sized to its lead (provisional 10 A slow for legs, 7.5 A for arms: continuous is under 1 A per'
-    ' branch, all-at-peak 23-35 A lasts seconds); reverse blocker as r33.',
-    'Regen clamp on the pack-voltage bus: starts above 42.0 V, holds below the RS05 overvoltage fault at 60 V.',
-    'Per 12 V rail: its own regulator (current-limited by design) plus a fuse; servos keep their own over-temperature and'
-    ' over-current cut-outs.',
-    'RS05 firmware: limit_cur (0-11 A) as a supervisor-set current budget, canTimeout so a motor stops when the host goes quiet,'
-    ' undervoltage fault at 12 V and overvoltage at 60 V.',
-    'Supervisor (r33 Power_supervisor): reads pack voltage/current/temperatures, enables the 12 V rails and the motor main,'
-    ' and tells the host to stop the controller on a fault; e-stop drops the motor main (the RS05 manual warns of voltage'
-    ' surge on emergency stop: the clamp must stay on the motor side of the switch).',
+    'Main: service disconnect and DC-rated load switch, with precharge. Start fuse selection from the r33 40 A direction.'
+    ' Size DC voltage, interrupt capacity and time-current behavior for the 10S pack and coordinated branch protection.',
+    'Each RS05 limb: fuse and reverse blocker, then local bulk capacitance and a brake clamp across motor-side power.'
+    ' Keep the clamp connected when the main motor switch opens or the fuse clears. Its turn-on is above 42 V, with margin'
+    ' below 60 V at every motor under the worst transient. Dump energy and component ratings wait for T-jj3wtm.',
+    'Each low-voltage rail has branch protection. Specify overload duration and voltage droop separately from the'
+    ' continuous regulator rating. Protect the head input and give the neck a separate switched feed from the same rail.',
+    'Supervisor (r33 Power_supervisor): monitors pack voltage/current/temperatures, sequences rails and motor main, and'
+    ' signals the host on a fault. A hardware e-stop drops the RS05 main, disables both limb servo rails and cuts the'
+    ' switched neck feed while retaining head and supervisor power.',
+    'Enable RS05 canTimeout for loss of commands. The phase-current setting is not a pack current limit. Impedance-mode'
+    ' limit_cur behavior and coordinated peak durations require verification before setting a host or supervisor budget.',
 ]
 
 COMPUTE = [
     'ROCK 4D (RK3576) host: its CAN controller (CAN1 on header pins 27/28 or 29/37) has CAN FD but no on-board transceiver;'
     ' it is the fallback for one bus. Two USB CAN adapters (gs_usb, SocketCAN) give two identical buses.',
-    'Two Feetech TTL buses through Waveshare Bus Servo Adapter (A) in USB mode; servo power is fed at the rail branch, not'
-    ' through the adapter (its current rating is not stated).',
+    'Two Feetech TTL buses use Waveshare Bus Servo Adapter (A) in USB mode (jumper B). Run signal and ground from each adapter.'
+    ' Feed servo V+ separately from its assigned rail, keeping the right limb and neck supplies isolated on TTL-R.'
+    ' CAN uses a continuous twisted pair with short motor drops and common signal reference; disable host-tap termination.',
     'USB: the ROCK 4D has 2 x USB 3.0 and 2 x USB 2.0 Type-A; these four buses take all four. Whether the head needs a USB port'
     ' for anything else is open.',
-    'Cycle: the RS05 closes its own impedance loop (Kp, Kd, torque feed-forward per frame), so the host sends one frame per'
-    ' joint per policy step: 50 Hz needs 8 % of each CAN bus; 200 Hz needs 32 %.',
+    'Design cadence is 50 Hz (robot/model/timestep/README.md); evaluate 200 Hz as a stretch case. The host sends one'
+    ' impedance command per RS05 per step and uses its reply with periodic active reports disabled. Keep mixed-servo'
+    ' feedback at individual addressed reads until common sync-read support is confirmed.',
 ]
 
 
@@ -358,27 +389,28 @@ def svg(rows, rails, branches, whole, timing):
 
     a('<text x="20" y="28" font-size="17" font-weight="bold">APE0 RS05 body: power and bus layout (draft, T-56bwsw)</text>')
     a('<text x="20" y="46" fill="#555">Red: pack voltage (30-42 V). Orange: 12 V. Blue: CAN 2.0 1 Mbps. Green: Feetech TTL 1 Mbps. '
-      'Currents: continuous (target tape) / all-at-peak ceiling.</text>')
+      'Currents: continuous (target tape) / simultaneous peak demand.</text>')
     pc = whole['continuous_A']
     box(20, 70, 230, 110, 'Pack 10S1P P50B', [f'{PACK["nominal_V"]:.0f} V nominal, 30-42 V', f'{PACK["capacity_Ah"]:.0f} Ah, {PACK["energy_Wh"]:.0f} Wh, 10 cells',
-                                               f'continuous {pc[0]:.1f}-{pc[1]:.1f} A', f'ceiling {whole["all_rs05_at_peak_and_12V_regulators_at_limit_A"]:.0f} A'], '#fde8e4')
+                                               f'continuous {pc[0]:.1f}-{pc[1]:.1f} A', f'peak demand {whole["all_rs05_at_peak_and_servos_at_stall_demand_A"]:.0f} A'], '#fde8e4')
     box(20, 200, 230, 120, 'BMS + supervisor', ['10S monitor (BQ76952 class)', 'charge-temp interlock, XT30 charge', 'supervisor 5 V (needs >42 V part)',
-                                                 'enables 12 V rails + motor main'], '#f2f2f2')
-    box(280, 70, 220, 110, 'Main', ['MIDI 40 A fuse, XT90 disconnect', 'precharge, bulk capacitors', 'regen clamp 42-60 V (RH050)', 'e-stop drops motor main'], '#fde8e4')
+                                                 'enables rails + motor switch'], '#f2f2f2')
+    box(280, 70, 220, 110, 'Main', ['DC fuse, XT90 disconnect', 'split head/actuator feeds', 'motor switch + precharge', 'e-stop cuts actuator feeds'], '#fde8e4')
     line(250, 125, 280, 125, '#c0392b')
     line(135, 180, 135, 200, '#777', '4 3')
     # motor distribution
     box(540, 70, 230, 150, 'Motor distribution (pack V)', [f'{b}: {len(v["joints"])} RS05, {v["continuous_A"][0]:.2f}-{v["continuous_A"][1]:.2f} A'
-                                                           for b, v in branches.items()] + ['fuse + reverse blocker per branch', 'limb clamp + bulk per branch'], '#fde8e4')
+                                                           for b, v in branches.items()] + ['fuse + reverse blocker per branch', 'clamp + bulk after each blocker'], '#fde8e4')
     line(500, 125, 540, 125, '#c0392b')
     # regulators: fed from the main by a trunk on their left
     y0 = 250
     a('<polyline points="300,180 300,{0}" fill="none" stroke="#c0392b" stroke-width="1.6"/>'.format(y0 + 70 + 2 * 80 + 33))
-    box(315, y0, 200, 50, 'D42V110F5 5 V (kept)', ['sensors, electronics 5 V'], '#fff3e0')
-    line(300, y0 + 25, 315, y0 + 25, '#c0392b')
+    box(315, y0, 220, 50, 'Actuator rail controls', ['disable limb bucks / switch neck'], '#f2f2f2')
+    line(250, 270, 315, 275, '#777', '4 3')
     for i, (r, v) in enumerate(rails.items()):
         y = y0 + 70 + i * 80
-        box(315, y, 200, 66, f'{r}: D42V110F12', [f'{v["continuous_A_12V"]:.2f} A cont, limit 9 A', f'stall sum {v["all_at_stall_A_12V"]:.1f} A @12 V'], '#fff3e0')
+        label = 'D42V110F12'
+        box(315, y, 200, 66, f'{r}: {label}', [f'{v["continuous_A"]:.2f} A continuous', f'{v["all_at_stall_A"]:.2f} A stall demand'], '#fff3e0')
         line(300, y + 33, 315, y + 33, '#c0392b')
     # RS05 chains
     cx = 820
@@ -397,15 +429,16 @@ def svg(rows, rails, branches, whole, timing):
         box(cx, y, 340, 66, f'{r} ({len([n for n in names if n != "head"])} servos)', [', '.join(parts[:3]), ', '.join(parts[3:])], '#fff3e0')
         line(515, y0 + 103 + i * 80, cx, y + 33, '#e67e22', wdt=1.2)
     # compute
-    box(540, 600, 230, 140, 'Compute: ROCK 4D (head)', ['2 x CANable 2.0 (USB, gs_usb)', '2 x Bus Servo Adapter (USB)', 'all 4 USB-A ports used',
+    box(540, 600, 230, 140, 'Compute: ROCK 4D (head)', ['head 12 V endpoint (local regulator)', '2 x CANable 2.0 (USB, gs_usb)', '2 x Bus Servo Adapter (USB)',
                                                          f'CAN-R/L: {timing["CAN-R"]["cycle_us"]} us per cycle', f'  {timing["CAN-R"]["load_at_50Hz"]*100:.0f} % at 50 Hz, {timing["CAN-R"]["load_at_200Hz"]*100:.0f} % at 200 Hz',
                                                          f'TTL-R: {timing["TTL-R"]["cycle_us"]} us, TTL-L {timing["TTL-L"]["cycle_us"]} us'], '#e8f0fb')
-    line(515, y0 + 70 + 2 * 80 + 50, 600, 600, '#e67e22')
+    a('<polyline points="515,537 532,537 532,575 600,575" fill="none" stroke="#e67e22" stroke-width="1.6"/>')
+    line(600, 575, 600, 600, '#e67e22')
     for i in range(4):
         line(770, 640 + i * 6, cx, 95 + i * 62, '#2e6fd8', '5 3', 1.0)
     for i in range(3):
         line(770, 690 + i * 6, cx, sy + 45 + i * 80, '#27ae60', '5 3', 1.0)
-    for k, t in enumerate(['CAN-R: R shoulder pitch, elbow | host tap in torso |', '  R hip pitch, knee, ankle pitch; both ends 120 ohm.',
+    for k, t in enumerate(['CAN-R: R elbow, shoulder pitch | host tap in torso |', '  R hip pitch, knee, ankle pitch; both ends 120 ohm.',
                            'CAN-L: the same on the left.', 'TTL-R: right side 6 servos + neck 2. TTL-L: left 6.']):
         a(f'<text x="20" y="{600 + 16 * k}" fill="#333">{t}</text>')
     a('<text x="20" y="680" fill="#a33">Not measured: nothing here is bought, built or bench-tested.</text>')
@@ -435,19 +468,21 @@ def main():
         'changes_from_r33': CHANGES,
         'parts': [{'item': p, 'qty': q, 'supplier': s, 'price': pr, 'source': SRC[k]} for p, q, s, pr, k in PARTS],
         'unknown': [
-            'P50B max continuous and pulse discharge current (datasheet not read; the pack current is the cell current in 1P)',
+            'P50B pulse current and duration in this pack (60 A continuous at 80 °C cutoff; simultaneous modeled demand exceeds it)',
             'XT30(2+2) power and signal pin ratings (AMASS site not readable)',
-            'ST3215 C047 rated and idle current (Waveshare gives stall 2.7 A and no-load 0.2 A only)',
+            'ST3215 C047 stopped idle current; Waveshare specifies moving no-load, rated and stall current',
             'RS05 DC supply current: RobStride gives phase currents only; DC figures here come from copper loss and power',
             'RS05 rated torque 1.6 N m (manual, 70 x 70 mm heat sink) against 1.8 N m (README, 2026-07-13 spec); inside a printed shell likely lower',
             'Feetech return delay setting and its effect on the TTL cycle',
             'Supervisor 5 V regulator rated past 42 V; CANable 2.0 and bus adapter prices',
-            'Whether the RS05 lead carries two XT30(2+2) (in and out) for daisy chaining: the manual\'s interface figure is an image',
+            'RS05 harness trunk and short drop implementation; each motor has one combined power/CAN port',
+            'Limb buck supplier, transient output and overload behavior; head rail margin at neck stall plus head peak',
+            'Motion peak overlap, usable pack pulse envelope and coordinated fuse/BMS settings',
         ],
     }
     OUT_JSON.write_text(json.dumps(record, indent=1) + '\n')
     OUT_SVG.write_text(svg(rows, rails, branches, whole, timing) + '\n')
-    print(json.dumps({'whole_robot': whole, 'rails_12V': {k: {kk: v[kk] for kk in ('continuous_A_12V', 'worst_motions_together_A_12V', 'all_at_stall_A_12V')} for k, v in rails.items()},
+    print(json.dumps({'whole_robot': whole, 'rails_12V': {k: {kk: v[kk] for kk in ('continuous_A', 'worst_motions_together_A', 'all_at_stall_A')} for k, v in rails.items()},
                       'rs05_branches': branches, 'timing': {k: (v['cycle_us'], v['load_at_50Hz'], v['load_at_200Hz']) for k, v in timing.items()}}, indent=1))
 
 
