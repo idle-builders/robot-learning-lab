@@ -196,8 +196,8 @@ assembly:
     derived: 'T-sns4zt: with power off and the fan unit still loose, take the GPIO socket off the board and terminate the pigtail on its
       solder tails. Red goes to protected 5 V, black to the power return (P_MINUS), and yellow stays individually insulated. Verify the
       socket orientation and contacts against the board pinout before refitting it. Bring the whole fan unit
-      (neck_head_fan_bench) onto the lower post and guard tab from behind (travels -y). Hold the stack in place, withdraw the temporary
-      pins from the carrier front and replace them one at a time with the two M2.5 x 25 (s014, s015).'
+      (neck_head_fan_bench) onto the lower post and guard tab from behind (travels -y). Hold the stack in place. Remove the tape and withdraw
+      each temporary pin from below, keeping its ISO 7092 washer in the counterbore as the M2.5 x 25 replaces the pin (s014, s015).'
   - id: neck_head_fan_bench:s002
     subassembly: neck_head_fan_bench
     screw: fan_plate_M3x16_-21_462

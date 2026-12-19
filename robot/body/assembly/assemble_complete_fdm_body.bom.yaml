@@ -1086,11 +1086,11 @@ assembly:
     after:
     - neck_head_bench:s004
     status: designer
-    derived: 'T-sns4zt: first the compute posts'' set tubes (T-v7bxz9 review): carrier face-down, push the 2 M2.5 x 10, each on its ISO
-      7092 washer in the plate front''s counterbore, in from the carrier front and thread the 2 + 3 tubes onto each shank (the shanks are the
-      guide pins); put a temporary 2.5 mm pin, on its washer, through each fan-bridge column''s counterbore and drop the 3 mm tube into the
-      column''s bore over it. Then the board is laid onto the carrier''s columns and the 2 spacers from behind (travels -y, component side toward +y), on the
-      bench with nothing behind it yet: path free (the old +y insertion came through the carrier plate, 5283 mm3), then ROCK4D''s camera
+    derived: 'T-sns4zt: support the carrier face-down on blocks with access to all four holes from below. Fit each M2.5 x 10 with its ISO
+      7092 washer from below and slide the 2 mm then 3 mm tube over the shank from above. Fit one temporary 2.5 mm pin from below with its
+      ISO 7092 washer at each fan-bridge column and slide a 3 mm tube into each column from above. Use removable tape to retain the screw
+      heads and pins against their washers while lowering ROCK4D onto all four tube stacks from behind (travels -y, component side toward +y).
+      Keep the two pins in place through p013. Plug ROCK4D''s camera
       flat cables plugged while its connectors are open (before the heatsink, guard and fan unit cover them). The M2.5 x 10 are tightened next (s006);
       the heatsink, header, standoffs, guard and the fan bridge stack on it from behind.'
   - id: neck_head_bench:p007
@@ -1140,8 +1140,8 @@ assembly:
     - neck_head_bench:p009
     status: designer
     derived: 'T-sns4zt: lower fan-bridge post onto the board over its mounting hole from behind (the M2.5 x 25 of s014 runs through it
-      later); T-ehaxks: three loose set tubes (6 + 6 + 3) stacked on the board. Support the carrier front down on blocks with room to
-      withdraw the temporary 2.5 mm pins and drive the screws from below. Insert a pin from the carrier front to hold the stack upright.'
+      later); T-ehaxks: slide three loose set tubes (6 + 6 + 3) over the temporary 2.5 mm pin already fitted at p005. Use pins long enough
+      to guide the tubes and short enough to clear the bridge nuts when the fan unit seats.'
   - id: neck_head_bench:p011
     subassembly: neck_head_bench
     part: fan_bridge_standoff_1

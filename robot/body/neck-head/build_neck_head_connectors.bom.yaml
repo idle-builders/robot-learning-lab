@@ -223,9 +223,9 @@ assembly:
     after:
     - neck_head_bench:p005
     status: designer
-    derived: 'T-sns4zt: the 2 M2.5 x 10 (pushed in with their tubes at neck_head_bench:p005; button heads on the plate front on an ISO 7092
-      washer in a 0.5 mm counterbore, T-v7bxz9 review) tightened from the carrier front (hex key 1.5) through the carrier, the spacers and the board into ROCK4D''s rear nuts and washers, on the bench right
-      after the board; the B0410 camera (on the neck, later) covers their heads.'
+    derived: 'T-sns4zt: remove the retaining tape from the M2.5 x 10 heads one at a time while supporting each screw from below. Fit the rear
+      washer and nut above the board and tighten from the carrier front with a 1.5 mm hex key. Each front washer sits in a 0.5 mm counterbore
+      and bears on the tube stack. The B0410 camera covers the heads later.'
   - id: neck_head:s033
     subassembly: neck_head
     screw:
