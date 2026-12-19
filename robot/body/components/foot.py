@@ -51,7 +51,7 @@ for p in ("robot/body/leg", "robot/body/motor-refit", "robot/body/fastening", "r
     if str(ROOT / p) not in sys.path:
         sys.path.insert(0, str(ROOT / p))
 
-SOURCES = ["robot/body/leg/foot_roll_servo.py", "robot/body/leg/foot_roll_servo.bom.yaml", "robot/body/leg/foot_screws.py",
+SOURCES = ["robot/body/leg/foot_roll_servo.py", "robot/body/leg/foot_roll_servo.bom.yaml", "robot/body/leg/foot_screws.py", "robot/body/leg/foot_plate.py",
            "robot/body/leg/foot_screws.bom.yaml", "robot/body/leg/foot_shell.py", "robot/body/leg/foot_shell.bom.yaml",
            "robot/body/motor-refit/ankle_coupler_screws.py", "robot/body/motor-refit/ankle_coupler_screws.bom.yaml"]
 SKELETON_DIR = ROOT / "robot/body/skeleton"
@@ -292,13 +292,11 @@ def _install_servo():
 
 # ------------------------------------------------------------------------------------------------ plate
 def extract_plate() -> dict:
-    """The foot plate's reads: the servo case's defined holes (after foot_roll_servo.snap_iface), the source rows it edits,
-    the boot boss sites, and the neighbours of its rounds as the classifier's cloud near the plate's edges."""
-    import interfaces as I
+    """The foot plate's reads: the servo case's defined holes (after foot_roll_servo.snap_iface), the source sleeve rows that
+    set the stacks, and the boot boss sites. The plate is round by design (foot_plate.py): no rounding neighbours."""
     import foot_roll_servo as FRS
     import foot_screws as FSC
     import screw_plan as SP
-    got = _capture_rounds()
     holes = {}
     full = SP.hole_positions
 
@@ -310,26 +308,13 @@ def extract_plate() -> dict:
     SP.hole_positions = rec_holes
     man = json.loads(FSC.SHELL_PASS.read_text())
     man["parts"] = FRS.swap_parts(man["parts"])
-    rec = json.loads((FSC.OUT / "records.json").read_text())["plan"]["rounds"]["neighbours"]   # the set today's plate was rounded against
-    round_orig = FSC.round_free_edges
-    used = {}
-
-    def rounds(P, body, sleeves, others, keep_boxes=()):
-        b = _restricted_body(man, rec)
-        out = round_orig(P, b, sleeves, others, keep_boxes)
-        used.update(names=out[1]["neighbours"], body=b)
-        return out
-    FSC.round_free_edges = rounds
     FSC.build_right()
-    assert used["names"] == rec, (used["names"], rec)
     by = {p["name"]: p for p in man["parts"]}
     rows = [dict(name=n, native_step=by[n]["native_step"], native_step_offset_mm=by[n].get("native_step_offset_mm"))
-            for n in ("R_" + FSC.PART, "R_" + FSC.SLEEVES)]
-    rows += [dict(name="R_" + n, native_step=f"skeleton:servo:{n.rsplit('_', 1)[1]}") for n in FSC.KEEP_OUT]
+            for n in ("R_" + FSC.SLEEVES,)]
     sk = dict(source_manifest=_rel(FSC.SHELL_PASS), servo_skeleton=_rel(skeleton_of("foot.roll-servo")),
               holes=list(holes.values()), parts=rows,
-              boot_screws=man.get("shell_pass", {}).get("boot", {}).get("screws"),
-              neighbour_reach_mm=NEIGHBOUR_REACH, neighbours=_clouds(got["shape"], got["up"], used["body"], rec))
+              boot_screws=man.get("shell_pass", {}).get("boot", {}).get("screws"))
     _write("foot.plate", sk)
     return sk
 
@@ -361,12 +346,8 @@ def _install_plate(level):
     FRS.swap_parts = lambda parts: parts
     FSC.SHELL_PASS = _Given(json.dumps(dict(parts=sk["parts"], shell_pass=dict(boot=dict(screws=sk["boot_screws"])))))
     FSC.VARIANT = _NoManifest(str(FSC.VARIANT))
-    F.Body = lambda man: _SkeletonBody(sk["neighbours"])
-    _servo_step(FRS)
-    if level == "draft":
-        FSC.round_free_edges = lambda P, body, sleeves, others, keep_boxes=(): (P, {})
-    else:
-        _serve_clouds()
+    F.Body = lambda man: None                     # build_right asks for the body only through the stubbed interfaces
+    FSC.LEVEL = level                             # draft: foot_plate.build skips the 3D rounds
     return FSC
 
 

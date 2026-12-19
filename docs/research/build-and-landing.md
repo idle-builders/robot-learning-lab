@@ -379,6 +379,43 @@ date, but drafts are unaffected. Isolation: an edit to foot_screws.py, ankle_cou
 its own component out of date. An edit to foot_roll_servo.py marks the servo, plate and coupler out of date (the plate
 clips its ears on the servo solids, and the coupler imports the module).
 
+### Round by design: the foot plate (2026-12-19, measured, T-fd4zkt)
+
+The four slowest finals were legacy STEPs edited with boolean cuts and then rounded by `rf_round`'s greedy search (about
+1,000 single fillet calls; the time goes into checking each accepted step with a 0.03 mm mesh and a STEP round trip). The
+foot plate is now a new part, `robot/body/leg/foot_plate.py`: the sole slab on the old plan outline, a U round the
+ankle-roll case (two flat 4 mm walls from the case faces to the tubes' ends, a block across its -x end with the cable
+bore), the two boot bosses. Every profile is rounded in 2D; the fused body gets one fillet call for its concave edges and
+one for its convex edges; every cutter is a solid of revolution whose mouth flares in its own profile. No search.
+What made the two calls succeed: no profile corner may meet another feature within about a fillet radius (the +y wall's
+step under the case panel ended 0.4 mm from the outer sleeve's rim and the clearance circle; the end block's corner landed
+on the outline's corner arc; a pocket's flare reached a wall's root round). Each was removed by moving the construction,
+not by smaller radii.
+
+| R plate | today (edited TopOpt) | round by design |
+|---|---|---|
+| final component build | 5555 s | 19 s (geometry 12 s); draft 8.5 s |
+| volume | 30 798 mm3 | 29 905 mm3 |
+| edges: free sharp edges / corners (R + L) | 594 / 40 | 0 / 0 |
+| check warnings, candidate set (R + L) | 722 | 23 |
+| geometry: micro-edges, hub steps | 40, 8 | 0, 0 |
+| walls: thinnest wall; gaps under one line | 0.087 mm; 29.7 mm2 | 0.848 mm (rim by the idler, as before); 0 |
+| holes: thinnest boss wall | 0.747 mm | 0.746 mm (same rim) |
+| small features under 2 lines | 5 (0.92 mm) | 4 (0.93 mm) |
+| screws: engagement shortfall | 4 (case tap depth) | 4 (same stacks) |
+| clearance: coupler / horn / idler | 0.084 / 0.94 / 0.94 mm | 0.092 / 0.94 / 0.94 mm |
+| fit (library poses) | pass | pass |
+| FEM heavy 6 kg 1.5 g, PAHT-CF: peak / p99 / p99 strength ratio / max displacement | 31.6 / 3.43 MPa / 25.7 / 0.59 mm | 19.6 / 3.07 MPa / 28.7 / 0.36 mm |
+
+Interfaces kept: the four case sleeves, washers and screws (stacks from the same plan code), the boot bosses, inserts and
+their sites, the plan outline (the TopOpt spline steps and fins made lines; the heel's rear edge runs straight to x 45.5 so
+the heel boss's face stays flat over its insert, up to 0.7 mm more plate there), the slab top and bed. Changed: the walls
+bear on the case faces over their whole length below the case's raised panels (+y wall top z 11.7, -y wall dips round its
+panel); the -y heads sit on their washers outside the wall instead of in pockets; the medial cable bore is dia 5.4 at z 9.9
+(was dia 6.0 at z 8.3) so its flared mouths clear the block's root and top rounds; the TopOpt webs and gussets are gone.
+The plate skeleton is now 5 kB (holes, the old sleeve row that sets the stacks, boss sites): the rounding neighbours' cloud
+is no longer needed, and the plate no longer imports `build_upper_hip_connectors.py`.
+
 ## Background figures
 
 - 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.
