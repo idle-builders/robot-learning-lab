@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
-for p in ("robot/body/arm", "robot/body", "robot/body/bom", "robot/body/fastening"):
+for p in ("robot/body/arm", "robot/body", "robot/body/bom", "robot/body/fastening", "robot/body/design_kit"):
     if str(ROOT / p) not in sys.path:
         sys.path.insert(0, str(ROOT / p))
 
@@ -105,6 +105,8 @@ def install(level: str):
     SC.registered = lambda man=None: (T, holes, sk["registered_instances"])
     SC.servo_transforms = lambda: Ts
     SC.cover_mounts = lambda: (design, SS)
+    import shape_helpers                              # the kit's 2D helpers without the leg's configuration (see that module)
+    SC.KC._common = lambda: shape_helpers
 
     class _NoManifest(type(SC.MANIFEST)):
         def open(self, *a, **k):
