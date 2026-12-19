@@ -246,7 +246,9 @@ checkout, and the skeleton as the source today's body is built from (it is extra
 
 `robot/body/components/torso.py`, skeleton `robot/body/skeleton/torso.json`: the pelvis core's post sites (was a read of
 the hip section's `core/mounts.json`), the neck anchor pad and its insert thread (were reads of `neck-head/*.json`) and the
-neck's 25 pocket cutters (boxes and cylinders recorded from `neck_core_parts.chassis_cutters`). Five components wrap
+neck's 25 pocket cutters (boxes and cylinders recorded from `neck_core_parts.chassis_cutters`). The skeleton also records
+the eight rear board holes measured on the two supplier STEPs. The component build can therefore skip the archived
+electronics assembly manifest used to locate those STEPs. Five components wrap
 `torso_screws.build` / `pelvis_cradle.build` with their file saves kept in memory: `torso.chassis` (with the neck pocket
 cut, which today happens in neck-core), `torso.front-carrier`, `torso.rear-carrier`, `torso.cradle`, `torso.hardware`
 (64 screws, washers, spacers and inserts, from the hardware sites alone). Draft / final per component: chassis 46 / 193 s,
@@ -254,9 +256,9 @@ front carrier 20 / 25 s, rear carrier 21 / 22 s, cradle 6 / 12 s, hardware 20 / 
 final, 2 at a time (today: torso-screws 316 s plus neck-core's chassis cut, pelvis-cradle 53 s). All 72 final parts equal today's: volume within 0.01 % of the native STEP,
 bounds within 0.005 mm of the manifest mesh (the chassis 0.33 mm off the manifest's coarse gmsh mesh; against today's
 STEP its bounds are identical). The 14 bought parts torso-screws moves 1.5 mm back (dorsal cells, fins, insulators, IMU,
-ADC) are not made parts and stay in the manifest. Left: `torso.chassis` still reads `neck-head/neck_core_parts.py` (the
-pocket cut and its edge rounding, `cut_chassis`) and through it `neck_anchor.json`; removing that needs the routine moved
-out of the neck builder. Isolation: an edit to `pelvis_cradle.py` marks only `torso.cradle`, to `torso_screws.py` the
+ADC) are not made parts and stay in the manifest. The chassis and legacy neck generator share the pocket cut and its
+edge rounding in `design_kit/chassis_pocket.py`. Isolation: an edit to `pelvis_cradle.py` marks only `torso.cradle`, to
+`torso_screws.py` the
 other four; `spine_chassis.py` and `torso_carriers.py` mark all five, torso `common.py` all but the cradle.
 
 ### Neck and head components (2026-12-19, measured)
@@ -271,12 +273,12 @@ heatsink-guard 5 / 9 s, head-skin 31 / 28 s, held-parts 6 / 9 s; all 11 at final
 neck-core 260 s, head-unit 104 s, held-parts 6 s). All 95 final parts equal today's within 0.075 % (the version's
 0.1 mm3 rounding) and 0.012 mm. The ST3215 members are the supplier STEP's solids and are not valid solids. Left:
 `neck.head-skin` reads motor-refit's head skin mesh (an npz output of another generator; npz files are not kept in Git, so
-it has no skeleton place yet), `neck.held-parts` reads `motor-refit/cad_ops.py` (its OCC helpers). The neck-collar
+it has no skeleton place yet). The held-parts builder takes its OCC helpers from `design_kit/occ_ops.py`. The neck-collar
 generator is gone (neck-core dropped `head_neck_collar`). The design kit's 2D helpers come from `shape_helpers.py` plus
 a copy of `extrude_xy_to_x` for the core, and from neck-head's `common.py` for the head (as today); a stand-in
 `checks.core` keeps the leg's and hip's modules out. Isolation: `held_parts.py` marks only held-parts; `head_unit.py`,
 neck-head `common.py` and `head_holes.py` the three head components; `neck_core.py` the seven core components;
-`neck_core_parts.py` those, the carrier, the guard and `torso.chassis`.
+`neck_core_parts.py` those, the carrier and the guard.
 
 Head-unit's differing meshes: across 18 recorded head-unit runs the carrier's STEP is byte-identical while its npz mesh
 takes 4 values, with identical recorded inputs. The mesh is a function of the in-memory B-rep, not of the meshing: the

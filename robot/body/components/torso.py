@@ -10,7 +10,7 @@ builders the skeleton's values in place of those files.
 
 Components, each a part of today's builders run with their file saves kept in memory (motor_refit.save captured):
   torso.chassis        spine chassis (spine_chassis.build via torso_screws.build) with the neck pocket cut
-                       (neck_core_parts.cut_chassis on the skeleton's cutters), and its sleeve / insert set
+                       (design_kit.chassis_pocket on the skeleton's cutters), and its sleeve / insert set
   torso.front-carrier  stage 3 front power carrier and its sleeves (torso_carriers.front_carrier)
   torso.rear-carrier   stage 4 rear IMU / ADC carrier and its sleeves (torso_carriers.rear_carrier)
   torso.cradle         stage 2 pelvis battery cradle and its sleeves (pelvis_cradle.build)
@@ -95,6 +95,7 @@ def _pocket_cutters():
 def extract() -> dict:
     """The torso's skeleton, from today's files (the core's mount sites, the neck anchor) and the neck's pocket cutters."""
     import bom_config
+    import common as C
     anchor = json.loads((ROOT / NECK_ANCHOR).read_text())
     threads = json.loads((ROOT / HEAD_POSTS).read_text())["threads"]
     sk = dict(schema="ape0-skeleton/0", section="torso",
@@ -102,11 +103,13 @@ def extract() -> dict:
                    "extract; the torso components read only this of the rest of the body.",
               source_manifest=bom_config.body_manifest(),
               sources={"core_mounts": CORE_MOUNTS, "neck_anchor": NECK_ANCHOR, "head_carrier_threads": HEAD_POSTS,
+                       "rear_board_holes": C.SOURCE_MANIFEST.relative_to(ROOT).as_posix(),
                        "neck_pocket": "robot/body/neck-head/neck_core_parts.py chassis_cutters on neck_core.py geometry"},
               core_mounts=json.loads((ROOT / CORE_MOUNTS).read_text()),
               neck_anchor=anchor,
               head_carrier_threads={anchor["insert"]["thread"]: threads[anchor["insert"]["thread"]]},
-              neck_pocket=_pocket_cutters())
+              neck_pocket=_pocket_cutters(),
+              rear_board_holes={name: C._board_hole_faces(name) for name in C.STAGE4_BOARDS})
     SKELETON.parent.mkdir(parents=True, exist_ok=True)
     SKELETON.write_text(json.dumps(sk, indent=1) + "\n")
     return sk
@@ -133,7 +136,10 @@ def install(level: str, cradle: bool = False):
         PC.OUT = out
         mods["PC"] = PC
     else:
+        import common as C
         import torso_screws as TS
+        C.SOURCE_MANIFEST = S.NoManifest(str(C.SOURCE_MANIFEST))
+        C._board_hole_faces = lambda part: sk["rear_board_holes"][part]
         TS.ROOT = S.Root(str(TS.ROOT), mapped={HEAD_POSTS: {"threads": sk["head_carrier_threads"]}})
         TS.NECK_ANCHOR = S.Virtual(str(ROOT / NECK_ANCHOR), value=sk["neck_anchor"])
         TS.OUT = out
@@ -176,8 +182,7 @@ def _chassis_sites_only(m):
 
 def _pocket(m, chassis_solids, level):
     """The neck's pocket cut out of the chassis (neck_core.build_parts' step, on the skeleton's cutters)."""
-    sys.path.insert(0, str(ROOT / "robot/body/neck-head"))
-    import neck_core_parts as NP
+    from design_kit.chassis_pocket import cut_chassis
     from build123d import export_step
     K = m["K"]
     cutters = []
@@ -194,7 +199,7 @@ def _pocket(m, chassis_solids, level):
     with tempfile.TemporaryDirectory() as d:          # as today: the pocket is cut on the chassis read back from its STEP
         p = Path(d) / "chassis.step"
         export_step(chassis_solids[0], str(p))
-        _ch0, ch = NP.cut_chassis(p, cutters, round_cut=level == "final")
+        _ch0, ch = cut_chassis(p, cutters, round_cut=level == "final")
     return [ch]
 
 

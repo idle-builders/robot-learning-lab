@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import math
 import sys
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -107,13 +108,13 @@ def build_cell_aluminum_fin_shape(cell_entry: dict[str, Any]) -> Shape:
     fin = fin.cut(Pos(cx, cy, cz) * Cylinder(10.79, h_fin + 4.0))
     return max(fin.solids(), key=lambda s: s.volume)
 
-_MANIFEST_BY_NAME: dict[str, dict[str, Any]] = {
-    (p.get("name") or p.get("id")): p for p in json.loads(SOURCE_MANIFEST.read_text())["parts"]
-}
+@lru_cache(maxsize=1)
+def _manifest_by_name() -> dict[str, dict[str, Any]]:
+    return {(p.get("name") or p.get("id")): p for p in json.loads(SOURCE_MANIFEST.read_text())["parts"]}
 
 
 def _manifest_step(name: str) -> Path:
-    return ROOT / _MANIFEST_BY_NAME[name]["native_step"]
+    return ROOT / _manifest_by_name()[name]["native_step"]
 
 
 BASELINE_STAGE_PART_NAMES: dict[str, list[str]] = {
@@ -137,10 +138,6 @@ BASELINE_STAGE_PART_NAMES: dict[str, list[str]] = {
     "stage4_rear_imu_adc_carrier": [
         "IMU_ADC_carrier_v17",
     ],
-}
-
-BASELINE_STAGE_SOURCES: dict[str, list[Path]] = {
-    st: [_manifest_step(nm) for nm in names] for st, names in BASELINE_STAGE_PART_NAMES.items()
 }
 
 REPLACED_TORSO_PARTS = (
@@ -196,7 +193,7 @@ NECK_XM335_STALL_NM = 1.80
 
 
 def load_baseline_stage(stage: str) -> Shape:
-    paths = BASELINE_STAGE_SOURCES[stage]
+    paths = [_manifest_step(name) for name in BASELINE_STAGE_PART_NAMES[stage]]
     solids = []
     for p in paths:
         s = import_step(str(p))
@@ -394,6 +391,7 @@ STAGE4_RAIL_Z = (304.0, 335.0)          # the old screw rows (legacy_stage4_rail
 STAGE4_BOARDS = ("body_IMU_4517", "foot_ADC_6494")
 
 
+@lru_cache(maxsize=None)
 def _board_hole_faces(part: str) -> list[dict]:
     """Mount holes of a supplier board's own STEP: the cylindrical faces of radius 1.1-1.4 mm with their axis along Y (the vias are
     0.5 mm, the board's other cylinders are parts of connectors), grouped by axis position (X, Z): Y span of the faces of one hole
@@ -437,11 +435,7 @@ _RAIL_SITES: list[tuple[float, float]] = []
 def stage4_rail_sites() -> list[tuple[float, float]]:
     """(x, z) of the 6 rail screws: the old sites, the two on X = -11.2 moved into the strip between the boards."""
     if not _RAIL_SITES:
-        spans = []
-        for b in STAGE4_BOARDS:
-            bb = import_step(str(_manifest_step(b))).bounding_box()
-            spans.append((bb.min.Z, bb.max.Z))
-        zs = sorted(spans)
+        zs = sorted(_board_hole_faces(board)[0]["board_z"] for board in STAGE4_BOARDS)
         mid = (zs[0][1] + zs[1][0]) / 2.0
         moved = {-11.2: (round(mid - STAGE4_RAIL_MID_OFFSET, 3), round(mid + STAGE4_RAIL_MID_OFFSET, 3))}
         _RAIL_SITES.extend((x, z) for x in STAGE4_RAIL_X for z in moved.get(x, STAGE4_RAIL_Z))

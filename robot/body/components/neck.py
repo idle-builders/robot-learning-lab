@@ -156,7 +156,7 @@ def _call_key(name, a, k):
     return name + json.dumps(S.encoded([list(a), dict(sorted(k.items()))]), sort_keys=True)
 
 
-def install_head(level: str, mode: str = "replay"):
+def install_head(level: str, mode: str = "replay", *, skin: bool = False):
     """The head builders (head_unit, common, head_holes, neck_core_parts): neck-head's common first (head_unit's `common` and the
     design kit's 2D helpers, as today). mode replay: head_holes / defined_holes measurements from the head skeleton (the head
     carrier); forbid: a measurement raises (the guard and the skin take none; they read the neck skeleton); record: the real
@@ -187,8 +187,11 @@ def install_head(level: str, mode: str = "replay"):
     import head_unit as H
     from design_kit import connector as K
     if level == "draft":
-        import neck_core_parts as NP
-        _draft(K, NP)
+        if skin:
+            _draft(K)
+        else:
+            import neck_core_parts as NP
+            _draft(K, NP)
     return H, C, HH, (DH1, DH2)
 
 
@@ -242,7 +245,6 @@ def extract_head() -> dict:
 
 def _held(level):
     sys.path.insert(0, str(ROOT / "robot/body/assembly"))
-    sys.path.insert(0, str(ROOT / "robot/body/motor-refit"))      # cad_ops (held_parts' OCC helpers)
     saved: dict = {}
     S.install_module("motor_refit", S.capture_saves(saved))
     import held_parts as HP
@@ -329,7 +331,7 @@ def _core(stage, level):
 
 
 def _head(stage, level):
-    H, C, HH, _ = install_head(level, "replay" if stage == "carrier" else "forbid")
+    H, C, HH, _ = install_head(level, "replay" if stage == "carrier" else "forbid", skin=stage == "skin")
     import screw_plan as SPL
     out = {}
     if stage == "carrier":

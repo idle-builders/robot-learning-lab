@@ -7,7 +7,8 @@
   "core_mounts": "artifacts/robot/body/hip-shell/hip-section/core/mounts.json",
   "neck_anchor": "robot/body/neck-head/neck_anchor.json",
   "head_carrier_threads": "robot/body/neck-head/head_carrier_posts.json",
-  "neck_pocket": "robot/body/neck-head/neck_core_parts.py chassis_cutters on neck_core.py geometry"
+  "neck_pocket": "robot/body/neck-head/neck_core_parts.py chassis_cutters on neck_core.py geometry",
+  "rear_board_holes": "artifacts/cove50-electronics-integration/r1-20261026/assembly-parts.json"
  },
  "core_mounts": {
   "doc": "Core mount sites (robot/body/hip-shell/hip_section/pelvis_form.py pelvis-core): the spine chassis posts are built from these (robot/body/torso/torso_screws.py)",
@@ -875,5 +876,171 @@
     ]
    ]
   }
- ]
+ ],
+ "rear_board_holes": {
+  "body_IMU_4517": [
+   {
+    "board": "body_IMU_4517",
+    "board_y": [
+     42.0,
+     46.530000000000015
+    ],
+    "board_x": [
+     -24.7,
+     0.7000000000000037
+    ],
+    "board_z": [
+     295.10999999999996,
+     312.89
+    ],
+    "x": -1.84,
+    "z": 310.35,
+    "r_mm": 1.25,
+    "y0": 42.0,
+    "y1": 43.57
+   },
+   {
+    "board": "body_IMU_4517",
+    "board_y": [
+     42.0,
+     46.530000000000015
+    ],
+    "board_x": [
+     -24.7,
+     0.7000000000000037
+    ],
+    "board_z": [
+     295.10999999999996,
+     312.89
+    ],
+    "x": -1.84,
+    "z": 297.65,
+    "r_mm": 1.25,
+    "y0": 42.0,
+    "y1": 43.57
+   },
+   {
+    "board": "body_IMU_4517",
+    "board_y": [
+     42.0,
+     46.530000000000015
+    ],
+    "board_x": [
+     -24.7,
+     0.7000000000000037
+    ],
+    "board_z": [
+     295.10999999999996,
+     312.89
+    ],
+    "x": -22.16,
+    "z": 297.65,
+    "r_mm": 1.25,
+    "y0": 42.0,
+    "y1": 43.57
+   },
+   {
+    "board": "body_IMU_4517",
+    "board_y": [
+     42.0,
+     46.530000000000015
+    ],
+    "board_x": [
+     -24.7,
+     0.7000000000000037
+    ],
+    "board_z": [
+     295.10999999999996,
+     312.89
+    ],
+    "x": -22.16,
+    "z": 310.35,
+    "r_mm": 1.25,
+    "y0": 42.0,
+    "y1": 43.57
+   }
+  ],
+  "foot_ADC_6494": [
+   {
+    "board": "foot_ADC_6494",
+    "board_y": [
+     41.99999999999997,
+     46.17780000000001
+    ],
+    "board_x": [
+     -27.24,
+     3.240000000000003
+    ],
+    "board_z": [
+     330.10999999999996,
+     347.89
+    ],
+    "x": -24.7,
+    "z": 345.35,
+    "r_mm": 1.25,
+    "y0": 41.99999999999997,
+    "y1": 43.327800000000025
+   },
+   {
+    "board": "foot_ADC_6494",
+    "board_y": [
+     41.99999999999997,
+     46.17780000000001
+    ],
+    "board_x": [
+     -27.24,
+     3.240000000000003
+    ],
+    "board_z": [
+     330.10999999999996,
+     347.89
+    ],
+    "x": 0.7,
+    "z": 345.35,
+    "r_mm": 1.25,
+    "y0": 41.99999999999997,
+    "y1": 43.327800000000025
+   },
+   {
+    "board": "foot_ADC_6494",
+    "board_y": [
+     41.99999999999997,
+     46.17780000000001
+    ],
+    "board_x": [
+     -27.24,
+     3.240000000000003
+    ],
+    "board_z": [
+     330.10999999999996,
+     347.89
+    ],
+    "x": 0.7,
+    "z": 332.65,
+    "r_mm": 1.25,
+    "y0": 41.99999999999997,
+    "y1": 43.327800000000025
+   },
+   {
+    "board": "foot_ADC_6494",
+    "board_y": [
+     41.99999999999997,
+     46.17780000000001
+    ],
+    "board_x": [
+     -27.24,
+     3.240000000000003
+    ],
+    "board_z": [
+     330.10999999999996,
+     347.89
+    ],
+    "x": -24.7,
+    "z": 332.65,
+    "r_mm": 1.25,
+    "y0": 41.99999999999997,
+    "y1": 43.327800000000025
+   }
+  ]
+ }
 }
