@@ -194,6 +194,31 @@ Suggested pilot (one section, measured before and after): the arm (shoulder clev
 coupled today to the leg through the roll-flip manifest. Done when an edit to one arm part shows in the dashboard body in
 under a minute at draft level, a version can be swapped in the dashboard, and a leg change no longer rebuilds the arm.
 
+### Pilot on the arm (2026-12-19, measured)
+
+Built in the components-pilot worktree: `robot/body/skeleton/arm.json` (30 servo frames, 17 registered roll-case and
+horn holes, 2 cover mounts, extracted once from today's body by `robot/body/components/arm.py extract`), five components
+(one per stage of today's shoulder-clevis builder, R built, L mirrored), the part store
+`robot/body/components/parts.py` (versions under `<main>/.cache/work/parts/`, keyed by every file the build read), the pin
+file `robot/body/pins.yaml`, and the dashboard page `/body-parts.html` (body GLB with the pinned versions swapped in by
+node name, a version picker per component, polling every 2 s). The builder itself is unchanged: `arm.install` feeds it
+the skeleton and makes any read of the whole-body manifest fail.
+
+| Measure | Today | Pilot (draft level) |
+|---|---|---|
+| Whole arm (5 stages) | ~23 min (shoulder-clevis-cad median 1592 s) | 27 s wall, 3 parallel processes |
+| One stage | stage 4: 809 s, wrist: 284 s | 6-27 s per component (forearm 6 s) |
+| Nothing changed | make status + restore | 0.1 s, reused |
+| Edit `HUB_R` in stage4_y.py -> visible in the dashboard | rebuild of the builder and the chain after it | 6.4 s build + 1.4 s to appear = about 8 s |
+| Swap a version in the dashboard | not possible | pin written, parts swapped in 13 ms |
+| Placement vs today's parts | | bounds within 0.6 mm (0.0 for stage 4 and wrist; the difference is the missing fillets) |
+| Inputs from other sections | whole-body manifest, leg and torso parts | none; one code import, `robot/body/leg/common.py` |
+
+Draft geometry skips 3D fillets and edge rounding; stage 4 is then not a valid solid (the page flags it). Not done in
+the pilot: the final level as a background build, pair checks against neighbours, shoulder shells and arm shell
+(their neighbour measurements must move to checks first), the hand (already independent), leases for agents in one
+checkout, and the skeleton as the source of truth that today's body is built from (it is extracted from it).
+
 ## Background figures
 
 - 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.
