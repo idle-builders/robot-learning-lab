@@ -79,6 +79,7 @@ async function showComponent(comp, info) {
   for (const o of objects) {
     const name = san(o.userData.part), base = baseNodes.get(name);
     if (base) {base.visible = false; hiddenBySwap.add(name);}
+    o.visible = !(shells.checked && isShell(name));   // component covers follow the shells toggle too
     scene.add(o);
   }
   shown.set(comp, {version: v.version, objects});
@@ -129,6 +130,7 @@ async function poll() {
 }
 shells.addEventListener('change', e => {
   for (const [name, node] of baseNodes) if (isShell(name)) node.visible = !e.target.checked && !hiddenBySwap.has(name);
+  for (const {objects} of shown.values()) objects.forEach(o => {if (isShell(san(o.userData.part || ''))) o.visible = !e.target.checked;});
 });
 document.getElementById('zoom').addEventListener('click', () => {
   const box = new THREE.Box3(); for (const {objects} of shown.values()) objects.filter(o => o.userData.part?.startsWith('R_')).forEach(o => box.expandByObject(o));

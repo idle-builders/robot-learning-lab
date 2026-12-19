@@ -217,10 +217,30 @@ the skeleton in place of the three manifest readers. The build also checks the r
 `latest` follows builds whose recorded inputs match the current checkout. Pre-review builds lack configuration
 fingerprints and remain selectable by explicit version ID. Rebuild to make a version eligible for `latest`.
 
-Draft geometry skips 3D fillets and edge rounding; stage 4 is then not a valid solid (the page flags it). Not done in
-the pilot: the final level as a background build, pair checks against neighbours, shoulder shells and arm shell
-(their neighbour measurements must move to checks first), the hand (already independent), leases for agents in one
-checkout, and the skeleton as the source of truth that today's body is built from (it is extracted from it).
+Draft geometry skips 3D fillets and edge rounding; stage 4 is then not a valid solid (the page flags it).
+
+### Finishing the arm (2026-12-19)
+
+- **Leg settings no longer reach the arm.** The design kit's connector module imported `robot/body/leg/common.py` for
+  five pure 2D/extrusion helpers, and that module reads the leg/hip configuration when imported. The arm components now
+  take those helpers from `robot/body/design_kit/shape_helpers.py` (a copy; the chain builders that read connector.py or
+  leg/common.py were not rebuilt for it). No arm version reads anything under `robot/body/leg/`; geometry unchanged.
+- **Arm shell as a component** (`arm.shell`): `arm_shell.py` builds the five covers with Manifold mesh booleans; its body
+  inputs (shoulder roll axis, elbow-case screw mounts, medial access holes, forearm nut mounts, hard cover mount design)
+  are now in `robot/body/skeleton/arm-shell.json` (`arm.py extract-shell`). The original draft took 7.3 s, with all 20
+  parts matching today's recorded volume and bounds. Whole arm (6 components): 28 s at draft.
+- **Shoulder shells are not a component**: of everything `shoulder-shells` builds (median 14 min, 26 runs, 6.5 h in the
+  replay window) only the four cover-mount M3 nut placements reach today's body; its upper-arm cover is replaced by
+  arm-shell's halves and its torso shells are not in the body. A finding for its owner, not changed here.
+- **Final level in the background**: a draft build starts `parts.py build ... --level final` as one detached process (two
+  components at a time, one per component by a lock, log in `<store>/.final-logs/`); successful drafts still queue finals if another draft in the batch fails.
+  `latest` pins prefer the current final
+  version when it lands, so the page shows the draft within seconds and the rounded part minutes later.
+- **Not watertight today**: the L arm covers (mirrors of R) and several stored R cover meshes are not watertight in today's
+  body. The component mirrors the closed R meshes while preserving their topology and reversing face winding.
+
+Still not done: pair checks against neighbours (today's measurements inside the builders), leases for agents in one
+checkout, and the skeleton as the source today's body is built from (it is extracted from it).
 
 ## Background figures
 

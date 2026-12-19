@@ -36,19 +36,27 @@ def main():
     import trimesh
     rows = {}
     for name, shapes in parts.items():
-        m, comp = mesh_of(shapes, level)
+        files = [f"{name}.glb"]
+        if isinstance(shapes, trimesh.Trimesh):           # a mesh-built part (Manifold booleans): the mesh is the part
+            m = shapes.copy()
+            np.savez_compressed(out / f"{name}.npz", vertices=m.vertices, faces=m.faces)
+            files.append(f"{name}.npz")
+            vol, solids, valid, lo, hi = float(m.volume), len(m.split(only_watertight=False)), bool(m.is_watertight), *m.bounds
+        else:
+            m, comp = mesh_of(shapes, level)
+            if level == "final":
+                from build123d import export_step
+                export_step(comp, str(out / f"{name}.step"))
+                files.append(f"{name}.step")
+            bb = comp.bounding_box()
+            vol, solids, valid = float(sum(s.volume for s in shapes)), len(shapes), bool(all(s.is_valid for s in shapes))
+            lo, hi = (bb.min.X, bb.min.Y, bb.min.Z), (bb.max.X, bb.max.Y, bb.max.Z)
         m.apply_scale(0.001)                              # display GLB convention (robot/body/bom/display_glb.py): metres
         sc = trimesh.Scene()
         sc.add_geometry(m, node_name=name, geom_name=name)
         sc.export(str(out / f"{name}.glb"))
-        if level == "final":
-            from build123d import export_step
-            export_step(comp, str(out / f"{name}.step"))
-        bb = comp.bounding_box()
-        rows[name] = dict(volume_mm3=round(float(sum(s.volume for s in shapes)), 1), solids=len(shapes),
-                          valid=bool(all(s.is_valid for s in shapes)), faces=int(len(m.faces)),
-                          bounds_mm=[[round(bb.min.X, 2), round(bb.min.Y, 2), round(bb.min.Z, 2)],
-                                     [round(bb.max.X, 2), round(bb.max.Y, 2), round(bb.max.Z, 2)]])
+        rows[name] = dict(volume_mm3=round(vol, 1), solids=solids, valid=valid, faces=int(len(m.faces)), files=files,
+                          bounds_mm=[[round(float(x), 2) for x in lo], [round(float(x), 2) for x in hi]])
     (out / "build.json").write_text(json.dumps(dict(component=component, level=level, parts=rows,
                                                     geometry_s=round(t_geo, 1), total_s=round(time.time() - t0, 1)), indent=1))
 

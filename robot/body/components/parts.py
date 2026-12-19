@@ -9,6 +9,7 @@ the dashboard composes the pinned versions onto the body when it is viewed.
 
   .venv/bin/python -B robot/body/components/parts.py build arm.forearm [--level draft|final] [--note TEXT]
   .venv/bin/python -B robot/body/components/parts.py build arm            # every arm component, in parallel processes
+  (a draft build then starts the final level in the background, --no-final to skip; latest pins switch to it when done)
   .venv/bin/python -B robot/body/components/parts.py status               # per component: pinned, newest, out of date and why
   .venv/bin/python -B robot/body/components/parts.py pin arm.forearm VERSION|latest
   .venv/bin/python -B robot/body/components/parts.py resolve              # the pinned body's component parts (JSON, for the dashboard)
@@ -101,10 +102,10 @@ def why_stale(v: dict) -> str | None:
             return f"changed: {r}"
     suffixes = (".glb", ".step") if v["level"] == "final" else (".glb",)
     folder = store() / v["component"] / v["version"]
-    for part in v["parts"]:
-        for suffix in suffixes:
-            if not (folder / (part + suffix)).is_file():
-                return f"missing output: {part}{suffix}"
+    for part, row in v["parts"].items():
+        for f in row.get("files") or [part + s for s in suffixes]:     # versions record their files; older ones by level
+            if not (folder / f).is_file():
+                return f"missing output: {f}"
     return None
 
 
@@ -115,15 +116,14 @@ def current(comp: str, level: str):
     return None
 
 
-def _run(comp: str, level: str):
+def _run(comp: str, level: str, tmp: Path):
     """Build in a child process (memguard, read recorder) into a fresh folder; thread-safe (no index access)."""
     started_ns = time.time_ns()
-    store().mkdir(parents=True, exist_ok=True)
-    tmp = Path(tempfile.mkdtemp(prefix=f".{comp}-", dir=store()))
     rec = tmp / "_reads"; rec.mkdir()
     env = {**os.environ, "PYTHONUNBUFFERED": "1", "GENCACHE_LOG": str(rec), "GENCACHE_ROOT": str(ROOT),
            "PYTHONPATH": str(GENSITE) + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else "")}
-    cmd = ["python3", str(ROOT / "infra/tools/memguard.py"), "--limit-gb", "4", "--timeout-s", "1800", "--",
+    timeout = "3600" if level == "final" else "1800"  # final: today's builder with every fillet (stage 4 alone 809 s alone)
+    cmd = ["python3", str(ROOT / "infra/tools/memguard.py"), "--limit-gb", "4", "--timeout-s", timeout, "--",
            str(ROOT / ".venv/bin/python"), "-B", str(HERE / "run.py"), comp, level, str(tmp)]
     with open(tmp / "build.log", "w") as fh:
         rc = subprocess.run(cmd, cwd=ROOT, env=env, stdout=fh, stderr=subprocess.STDOUT).returncode
@@ -133,7 +133,6 @@ def _run(comp: str, level: str):
 def _finish(comp: str, level: str, note: str, rc: int, tmp: Path, started_ns: int, secs: float) -> dict:
     if rc != 0:
         tail = "\n".join((tmp / "build.log").read_text(errors="replace").splitlines()[-15:])
-        shutil.rmtree(tmp, ignore_errors=True)
         raise SystemExit(f"  FAILED {comp} {level} after {secs:.0f} s:\n{tail}")
     rec = tmp / "_reads"
     reads, dirs = set(), set()
@@ -142,13 +141,11 @@ def _finish(comp: str, level: str, note: str, rc: int, tmp: Path, started_ns: in
         reads |= set(d.get("reads", [])) | set(d.get("modules", []))
         dirs.update(r for r in d.get("dirs", []) if r.startswith("values:"))
     shutil.rmtree(rec)
-    skeleton = "robot/body/skeleton/arm.json"
+    skeleton = (arm.SHELL_SKELETON if comp == "arm.shell" else arm.SKELETON).relative_to(ROOT).as_posix()
     if not {skeleton, "robot/body/components/run.py"} <= reads:
-        shutil.rmtree(tmp)
         raise SystemExit(f"{comp}: incomplete input recording")
     manifest = json.loads((ROOT / skeleton).read_text())["source_manifest"]
     if manifest in reads:
-        shutil.rmtree(tmp)
         raise SystemExit(f"{comp}: build read the whole-body manifest")
     reads = {r: state(r) for r in sorted(reads) if counts(r)}
     dirs = {r: GC.dir_state(ROOT, r) for r in sorted(dirs)}
@@ -162,10 +159,8 @@ def _finish(comp: str, level: str, note: str, rc: int, tmp: Path, started_ns: in
         except FileNotFoundError:
             if reads.get(p.relative_to(ROOT).as_posix()) == "missing":
                 continue
-            shutil.rmtree(tmp)
             raise SystemExit(f"{comp}: {p.relative_to(ROOT)} disappeared during build")
         if max(st.st_mtime_ns, st.st_ctime_ns) >= started_ns:
-            shutil.rmtree(tmp)
             raise SystemExit(f"{comp}: {p.relative_to(ROOT)} changed during build; retry")
     digest = hashlib.sha256(json.dumps([comp, level, reads, dirs], sort_keys=True).encode()).hexdigest()[:20]
     b = json.loads((tmp / "build.json").read_text())
@@ -182,25 +177,81 @@ def _finish(comp: str, level: str, note: str, rc: int, tmp: Path, started_ns: in
     try:
         os.replace(tmp, dst)
     except OSError:
-        try:
-            if not (dst / "version.json").is_file():
-                raise
-            previous = json.loads((dst / "version.json").read_text())
-            if any(previous.get(k) != v[k] for k in ("component", "level", "reads", "dirs", "parts")):
-                raise SystemExit(f"{comp}: conflicting build at version {digest}")
-            for p in tmp.iterdir():
-                if not (dst / p.name).exists():
-                    os.replace(p, dst / p.name)
-            v = previous
-        finally:
-            shutil.rmtree(tmp)
+        if not (dst / "version.json").is_file():
+            raise
+        previous = json.loads((dst / "version.json").read_text())
+        if any(previous.get(k) != v[k] for k in ("component", "level", "reads", "dirs", "parts")):
+            raise SystemExit(f"{comp}: conflicting build at version {digest}")
+        for p in tmp.iterdir():
+            if not (dst / p.name).exists():
+                os.replace(p, dst / p.name)
+        v = previous
     flag = "" if v["valid"] else "  (not a valid solid at this level)"
     print(f"  built  {comp:16s} {level:5s} {v['version']}  {secs:.1f} s (geometry {b['geometry_s']} s){flag}")
     return v
 
 
-def build_many(comps, level="draft", note="", force=False, jobs=3) -> list:
+def _build_one(comp: str, level: str, note: str, force: bool) -> dict:
+    if level == "final":
+        lock = store() / comp / ".final.lock"
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        with lock.open("a") as fh:
+            fcntl.flock(fh, fcntl.LOCK_EX)
+            # A different checkout can share the lock but need a different final.
+            if not force and (v := current(comp, level)):
+                return v
+            return _build_in_tmp(comp, level, note)
+    return _build_in_tmp(comp, level, note)
+
+
+def _build_in_tmp(comp: str, level: str, note: str) -> dict:
+    store().mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix=f".{comp}-{os.getpid()}-", dir=store()))
+    try:
+        return _finish(comp, level, note, *_run(comp, level, tmp))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def spawn_final(comps) -> None:
+    """Start the final level of these components in the background: one detached process that builds them (two at a
+    time) and ends; its log goes to <store>/.final-logs/. Components whose final is current are left out."""
+    todo = [c for c in comps if current(c, "final") is None]
+    if not todo:
+        return
+    logs = store() / ".final-logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    cmd = [str(ROOT / ".venv/bin/python"), "-B", str(Path(__file__).resolve()), "build", *todo, "--level", "final", "--jobs", "2"]
+    with tempfile.NamedTemporaryFile(mode="w", prefix=f"{'+'.join(todo)}-", suffix=".log",
+                                     dir=logs, delete=False) as fh:
+        log = Path(fh.name)
+        proc = subprocess.Popen(cmd, cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+    print(f"  final  {', '.join(todo)}: building in the background (pid {proc.pid}, log {log.relative_to(store().parent)});"
+          f" latest pins switch to it when it is done")
+
+
+def sweep_tmp(max_age_s=3 * 3600):
+    """Remove build folders left by interrupted builds (.<component>-* in the store, old enough and with no live owner)."""
+    for d in store().glob(".arm.*-*"):
+        try:
+            if not d.is_dir() or time.time() - d.stat().st_mtime <= max_age_s:
+                continue
+            fields = d.name.rsplit("-", 2)
+            if len(fields) == 3 and fields[-2].isdigit():
+                try:
+                    os.kill(int(fields[-2]), 0)
+                except ProcessLookupError:
+                    pass
+                else:
+                    continue
+            shutil.rmtree(d, ignore_errors=True)
+        except OSError:
+            pass
+
+
+def build_many(comps, level="draft", note="", force=False, jobs=3, auto_final=False) -> list:
     """Reuse what is current, build the rest in parallel child processes."""
+    sweep_tmp()
     out, todo = [], []
     for c in comps:
         v = None if force else current(c, level)
@@ -211,12 +262,14 @@ def build_many(comps, level="draft", note="", force=False, jobs=3) -> list:
             todo.append(c)
     failures = []
     with cf.ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:
-        futs = {ex.submit(_run, c, level): c for c in todo}
+        futs = [ex.submit(_build_one, c, level, note, force) for c in todo]
         for f in cf.as_completed(futs):
             try:
-                out.append(_finish(futs[f], level, note, *f.result()))
+                out.append(f.result())
             except SystemExit as exc:
                 failures.append(str(exc))
+    if auto_final and level == "draft":
+        spawn_final([v["component"] for v in out])
     if failures:
         raise SystemExit("\n".join(failures))
     return out
@@ -237,7 +290,7 @@ def load_pins() -> dict:
 def save_pins(pins: dict):
     import yaml
     head = ("# The body as built from components (pilot, docs/research/build-and-landing.md): component -> version id in the\n"
-            "# part store, or latest (the newest version whose inputs are unchanged here). Parts not listed come from the\n"
+            "# part store, or latest (current final if available, otherwise current draft). Parts not listed come from the\n"
             "# body manifest. Change with robot/body/components/parts.py pin or the design dashboard's version picker.\n")
     GC.cachefs.write_text(PINS, head + yaml.safe_dump({"pins": dict(sorted(pins.items()))}, sort_keys=False))
 
@@ -264,7 +317,7 @@ def resolve(pins: dict | None = None) -> dict:
         if not want:
             continue
         if want == "latest":
-            v = next((x for x in vs if why_stale(x) is None), None)
+            v = current(comp, "final") or current(comp, "draft")
         else:
             v = next((x for x in vs if x["version"] == want), None)
         newest = vs[0] if vs else None
@@ -296,6 +349,7 @@ def main():
     ap.add_argument("--note", default="")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--no-final", action="store_true", help="draft: do not start the final level in the background")
     a = ap.parse_args()
     if a.action == "build":
         comps = list(dict.fromkeys(c for w in a.args for c in (SECTIONS.get(w) or [w])))
@@ -303,7 +357,7 @@ def main():
         if bad or not comps:
             sys.exit(f"parts.py: unknown component(s) {bad or '(none given)'}; known: {', '.join(COMPONENTS)}")
         t0 = time.time()
-        build_many(comps, a.level, a.note, a.force, a.jobs)
+        build_many(comps, a.level, a.note, a.force, a.jobs, auto_final=not a.no_final)
         print(f"parts: {len(comps)} component(s) at {a.level} in {time.time() - t0:.1f} s")
     elif a.action == "status":
         status()
