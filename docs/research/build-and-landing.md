@@ -249,9 +249,9 @@ the hip section's `core/mounts.json`), the neck anchor pad and its insert thread
 neck's 25 pocket cutters (boxes and cylinders recorded from `neck_core_parts.chassis_cutters`). Five components wrap
 `torso_screws.build` / `pelvis_cradle.build` with their file saves kept in memory: `torso.chassis` (with the neck pocket
 cut, which today happens in neck-core), `torso.front-carrier`, `torso.rear-carrier`, `torso.cradle`, `torso.hardware`
-(64 screws, washers, spacers and inserts, from the hardware sites alone). Draft / final per component: chassis 65 / 407 s,
-front carrier 27 / 70 s, rear carrier 27 / 61 s, cradle 8.5 / 28 s, hardware 27 / 47 s (today: torso-screws 316 s plus
-neck-core's chassis cut, pelvis-cradle 53 s). All 72 final parts equal today's: volume within 0.01 % of the native STEP,
+(64 screws, washers, spacers and inserts, from the hardware sites alone). Draft / final per component: chassis 46 / 193 s,
+front carrier 20 / 25 s, rear carrier 21 / 22 s, cradle 6 / 12 s, hardware 20 / 21 s; all 5 in 67 s at draft and 193 s at
+final, 2 at a time (today: torso-screws 316 s plus neck-core's chassis cut, pelvis-cradle 53 s). All 72 final parts equal today's: volume within 0.01 % of the native STEP,
 bounds within 0.005 mm of the manifest mesh (the chassis 0.33 mm off the manifest's coarse gmsh mesh; against today's
 STEP its bounds are identical). The 14 bought parts torso-screws moves 1.5 mm back (dorsal cells, fins, insulators, IMU,
 ADC) are not made parts and stay in the manifest. Left: `torso.chassis` still reads `neck-head/neck_core_parts.py` (the
