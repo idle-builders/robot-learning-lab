@@ -392,8 +392,11 @@ ROLL_SLEEVE_L = (6.0, 4.0)             # +y, -y: set tube 3.5 x 2.1 lengths (har
 ROLL_SPACER = (2.0, 2.0)               # +y, -y: set tube 3.5 x 2.1 x 2 as the spacer (was the shop 3.0 x 2.1 x 1.5 / 2.0), between the
                                        # tube's inner end and the case strip, 0.02 off it: the -y tube's exit plane is the arm's flat
                                        # inner face (press support), the stack stays steel to the case
-G_ROOT_R = (1.2, 1.5)                  # arm-to-plate roots inside the U (+y, -y; 2D, in the U section): +y clears the case's
-                                       # end rounding, -y the case face (y -25.6 there) by 0.5
+G_ROOT_R = (1.0, 1.5)                  # arm-to-plate roots inside the U (+y, -y; 2D, in the U section): +y clears the case's
+                                       # end rounding, -y the case face (y -25.6 there) by 0.5. +y 1.2 -> 1.0 (2026-12-16): the
+                                       # arm face 0.12 and the plate 0.3 off the raised panel's corner (x 9.31, y 7.5, a near
+                                       # square end round) left the 1.2 root in it (0.029 mm3 exact, assembly check); 1.0 clears
+                                       # it by 0.035 mm (exact distance; 0.8: 0.092, its p99 stress 0.7 % up in the FEM)
 G_TIP_X = -1.5                         # arm tips (case x); the far holes at x 3.5 / 7.25, z +-10.25 keep a dia 10 flat face round them
 G_Z_LO = -15.4                         # both arms' and the plate's -z / -v end: 5.15 mm past the far holes (dia 10 press face)
 G_NY_Z_HI = 15.6                       # -y arm's +z edge (the cover is >= 3.7 mm off it)
@@ -841,6 +844,17 @@ S3_MED_TOP_R = 0.5                     # concave 2D corners (the press pad's joi
 # hardware set: a 2.5 shop sleeve on a loose 1.0 spacer, x 116.905 .. 120.405)
 S3_MED_CBORE_R = 2.1                   # head counterbore, used only while the sleeve sits deeper than the chamfer (dia 3.8 head 0.2 clear), floor flush with the sleeve end, 45 deg entry
 S3_MED_CBORE_CH = 0.15                 # chamfer on the press face
+S3_FOOT = dict(y=(-8.75, -3.75), z_top=270.5, x_tab=153.5, x_col=147.0, z_bridge=267.0, r=1.5, r_in=1.0)
+                                       # bed foot: an L 5 mm wide (y): a tab standing on the plate top at the bed face (x_tab ..
+                                       # the bed face, x S3_PLATE x1) up to z_top, and a bridge from it into the column wall (x_col,
+                                       # the column's face is x 148.6 .. 147.6 at z 267 .. 270.5) over z_bridge .. z_top; its outer
+                                       # top corner r, its inner corner r_in (2D). Printed up -x the bed was the cheek's outer face
+                                       # alone (273 mm2, z .. 259.76) and the centre of mass (y -6.2, z 266.7) stood 7.2 mm outside
+                                       # its hull above it: the tab's end takes the contact up to z 270. The bridge ties the tab to
+                                       # the column (a free tab is a dead-end load-path branch); the tab stays 2 mm off the column
+                                       # down to the plate, where a rib joined along the column's crease left its joins unroundable
+                                       # in OCC. Under the lower cover (its wall x >= 159.4 over y -9 .. -3, its lid z >= 272.7
+                                       # there), so it is not seen; the cover goes on along -z from above it
 STAGE3_REPORT = {}
 
 
@@ -999,6 +1013,16 @@ def build_stage3(Ts):
     body, left4 = _round_each(body, S3_EDGE_R, None, what="stage 3 join edges")
     still = [list(map(float, np.round(KC.edge_mid(e), 2))) for e, _ in _sharp(body)]   # earlier misses a later pass rounded
     STAGE3_REPORT["edges_not_rounded_mm"] = [q for q in left0 + left + left2 + left3 if q in still] + left4
+    # bed foot (S3_FOOT): its (x, z) section rounded in 2D, extruded along y, less the hollow, fused on the rounded body and
+    # only its own edges rounded (its root concave S3_CREASE[1], the rest S3_EDGE_R): fused before the join passes it changed
+    # how OCC rounded the whole body (40 more edges left sharp, an invalid solid)
+    fp = S3_FOOT; (fy0, fy1), fz1, xt, xc, zb = fp["y"], fp["z_top"], fp["x_tab"], fp["x_col"], fp["z_bridge"]
+    foot = KC.extrude_y(KC._sketch([(xt, z1 - S3_LAP), (x1, z1 - S3_LAP), (x1, fz1), (xc, fz1), (xc, zb), (xt, zb)],
+                                   {2: fp["r"], 5: fp["r_in"]}), fy0, fy1)
+    body = KC.unify(largest(_bool("fuse", body, [largest(_bool("cut", foot, [hollow]))])))
+    near_foot = lambda m: fy0 - 2.5 < m[1] < fy1 + 2.5 and z1 - 1.0 < m[2] < fz1 + 1.0 and m[0] > xc - 3.0  # noqa: E731
+    body, left5 = _round_each(body, S3_EDGE_R, S3_CREASE[1], where=near_foot, what="stage 3 bed foot")
+    STAGE3_REPORT["edges_not_rounded_mm"] += left5
     # 5. cutters
     cut, sleeves, sites, spacers = [], [], [], []
     nb0, nb1 = 1.0, -(S3_PLATE_T + 1.0)                     # yaw-local n: 1 mm above the horn face .. 1 mm under the plate

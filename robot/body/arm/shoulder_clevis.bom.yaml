@@ -28,7 +28,7 @@ generators:
   - artifacts/robot/body/arm/shoulder-clevis/cad-manifest.json
   - artifacts/robot/body/arm/shoulder-clevis/parts
   resources:
-    timeout_s: 1800
+    timeout_s: 3600
   notes: 'Shoulder U connectors and the STS3250 roll idler (B-rep), placed against the roll-flip body. Selected for Shoulder at f5dc4f036
     (study shoulder-roll-u-connectors). Also arm stages 3 and 4 and the wrist block, both sides (L = mirror x). Stage 4 and the wrist
     block use the inline ST3215 layout from drive_layout.py.'
