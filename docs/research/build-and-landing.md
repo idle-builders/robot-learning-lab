@@ -1,0 +1,208 @@
+# Body builds and landing work in main
+
+Why rebuilding the body takes so long, and what to change in the builders, the build tooling and the Git workflow so
+agents can iterate on their part and get it into main quickly. Measured 2026-12-19 from the generator cache
+(`.cache/work/gen-cache/entries`, every run since 2026-12-13 that gc had kept; replay script below).
+
+## What a "rebuild" is today
+
+- `robot/body/bom/make.py [TARGET]`: restores or runs the generators TARGET needs (none = all 34 managed generators, in
+  input/output order). Each generator is one builder script that writes one section's parts (both sides) plus its manifest.
+  Cached by content of every file the run read (`gencache.py`); reused from any checkout.
+- `robot/body/bom/rebuild_chain.py setup && run && compare`: the same chain in an isolated copy under
+  `.cache/work/body-rebuild/`, to prove the body is reproducible from scripts. This is the "rebuild all".
+- `robot/body/checks/run.py`: the design checks, already separate, scoped (`--parts/--section/--changed-since`) and cached
+  per part.
+- `worktree.py land`: a local `git merge` into main. It builds nothing since 2026-11-24.
+
+## Replay of the history (2026-12-19)
+
+`robot/body/bom/replay_history.py` replays the 578 generator runs kept in the cache since 2026-12-13 (59 h) under other
+build rules. Under a rule a run is avoided when an earlier run (finished, or still running) of the same generator has the
+same key; the avoided run's real outputs must then equal that earlier run's outputs (JSON compared without timing and
+provenance-hash fields), otherwise it counts as a wrong reuse. Python file versions come from Git and the checkouts
+(12,713 of 12,790 reads resolved). It builds nothing.
+
+### Cache-key rules (validated against outputs)
+
+| Rule | Saved | Wrong reuses |
+|---|---|---|
+| Today's key | 0.1 h | 0 |
+| 1. One build service that merges identical requests across checkouts | 0.2 h | 1 (head-unit, below) |
+| 2c. Plain folder listings not counted (`robot/body` is on the import path; any new folder under it invalidated builders) | 5.7 h | 4 |
+| + 2a. comments and docstrings not counted | 6.3 h | 4 |
+| + 2b. tooling imports not counted (`infra/`, `bom/definitions.py`, `bom_config.py`, `schema.json`, `ezdxf.ini`) | 7.9 h | 6 |
+| + 2d. timing fields in JSON inputs not counted | 8.3 h (14 %) | 6 |
+| + function-level code dependencies | 9.3 h | 6 |
+| + per-part view of whole-body manifests, inferred from the files a run opened | 9.1 h | **34** |
+
+The combined exploratory rules produced six mismatches. Three are `head-unit` producing a different mesh from
+identical recorded inputs (a non-deterministic builder or an unrecorded input, already visible with concurrent runs), one is stray
+files `shoulder-shells` leaves in `leg/roll-flip/parts/moved/`, 2 are `torso-screws` provenance text citing a
+`*.bom.yaml` list index whose content the recorder did not see. The per-part manifest view is unsafe as inferred: builders
+use more of the 761-part manifest than the parts they open (neighbour bounds), so interfaces would have to be declared in
+code before their benefit can be measured.
+
+### Keys implemented after review
+
+The updated replay on 602 retained runs (63.1 h) estimated **50 avoided runs and 4.5 h saved (7.1%)** using finished
+runs, the `robot/body` import-candidate listing and Python hashes that ignore comments and docstrings. The baseline
+and reviewed keys each show the same `neck-core` mismatch: one run deleted
+`neck_yaw_mount_case_bottom_M2x5_0.npz` and the other recorded no deletion. The replay now compares deletions as well as
+written outputs. `head-unit` keeps the original keys because the narrower keys exposed two additional mesh mismatches
+with finished runs.
+
+The 7.9 h figure above includes hypothetical in-flight reuse and dropping entire tooling dependencies. The production
+key still checks executable changes to tooling and changes to configuration files. For example, the storage path map can
+redirect a geometry read, and a schema edit can change which definitions are accepted. Comments and docstrings in imported
+Python tooling use the same normalized hash as builder code.
+
+Existing entries can gain the optional metadata with `.venv/bin/python -B robot/body/bom/make.py upgrade-keys`.
+The dry run matched all 590 recorded `robot/body` listings against live checkouts. Source versions and listings with
+no match keep their original checks. Older make versions continue to read the original file hashes and folder listings.
+
+Contention: a run beside 0, 1, 2-3 and 4-5 others took 1.10, 1.16, about 1.27 and about 1.35 times its fastest time. A
+global cap on concurrent builds would gain little.
+
+### Every hour attributed once
+
+| Class | Hours | What would avoid it |
+|---|---|---|
+| keys | 8.3 | combined exploratory cache rules (above) |
+| catch-up | 9.2 | worktree runs that read nothing their branch changed: rebuilding other agents' landed work. Focus mode: take those outputs from main's build |
+| downstream, not the last | 5.1 | worktree reruns downstream of the agent's own change; only the last per generator kept. Full chain built once after landing |
+| downstream, last (kept) | 5.1 | |
+| shared | 11.3 | the branch changed a shared module or data file the generator reads (`build_upper_hip_connectors.py`, `bodylib.py`, `thigh_shell.py`, `schema.json`); outputs changed in 6.1 h of it |
+| own | 13.6 | the generator's own script changed: only a faster or smaller builder helps |
+| main checkout | 5.9 | |
+| **avoidable** | **22.6 (38 %)** | keys + catch-up + downstream |
+
+Per worktree (hours of generator runs, today -> with the three): leg-coupler 3.8 -> 1.1, leg-hw-set 3.7 -> 1.1,
+leg-shin 2.7 -> 1.1, leg-warn 5.5 -> 2.9, ah-frame 2.8 -> 1.3, checks-asm 1.1 -> 0; but leg-edges 7.8 -> 6.8,
+rs05-rebuild 6.7 -> 6.0, neck-head 4.0 -> 3.9. Small changes stop paying for the whole chain; long design iterations on a
+heavy builder are dominated by that builder's own run time (rs05-body 16 runs of 13 min, foot-screws 55 min per run on the
+leg-edges branch against 70 s elsewhere, shoulder-clevis-cad 27 min with stage 4 at 13 min).
+
+### Live example
+
+`make.py status body` in main on 2026-12-19: a knee/torso screw change rewrote
+`ape-proportions/shell-pass/assembly-parts-roll-flip.json`, so 9 generators would rerun, including the arm
+(`shoulder-clevis-cad` 27 min, `shoulder-shells` 14 min, `arm-shell`). `shoulder_clevis.py` also writes
+`source_manifest_sha256` of that whole manifest into its output, so its output changes whenever any body part changes and
+early cutoff never stops the ripple below it.
+
+## What to do, by measured effect
+
+1. **Narrower cache keys** (4.5 h in the updated replay): keep the import candidates under `robot/body` and hash `.py`
+   without comments and docstrings. Before extending the rules, resolve head-unit determinism and the unrecorded
+   `*.bom.yaml` read, and measure which tooling dependencies and JSON fields can be narrowed safely.
+2. **Focus mode plus building main after landing** (14.3 h, 24 %): a worktree builds only what reads its own change and
+   takes everything else from main's newest build; the full chain runs once in main after each landing (or batch of
+   landings) instead of in every worktree. This is the post-submit pattern (Google TAP); landing itself can stay a
+   local fast-forward/merge, with no pre-merge build.
+3. **Builder speed and decoupling** (the remaining 36 h): stage-level caching inside the heavy builders, no builder
+   importing another builder's script, provenance hashes out of geometry outputs, and declared section interfaces
+   instead of the whole-body manifest. Not replayable from history; measure per builder when it is touched.
+
+Not worth doing on this evidence: a central service whose job is merging identical requests (0.2 h), a global
+concurrency cap (runs beside others were 10-35 % slower), function-level code dependencies (+1.0 h in the original replay),
+or replacing Git branches with jj/GitButler for build time (the cost is in builds, not in merges).
+
+## A different paradigm: components on a skeleton, the body assembled when viewed (2026-12-19)
+
+Owner's question: should worktrees and branches exist at all? Goal: a change to one component rebuilds that component in
+seconds to a minute, agents work on their parts, and the body is assembled on the fly one layer up; the dashboard shows
+one body and lets you swap a part's version.
+
+### Why branches and worktrees exist here today
+
+Not for code review or releases. Two reasons only: builders write generated files to fixed paths under `artifacts/`
+(two agents building in one folder would overwrite each other), and builders read each other's outputs through
+whole-body manifests (`assembly-parts*.json`, 761 parts), so a builder in main would read half-finished work. Remove
+both and a branch per task has no job left.
+
+### How others do it (sources in the subagent surveys, checked 2026-12-19)
+
+- **Game studios** keep content on one trunk: path-pattern exclusive locks (Perforce `+l` typemaps), one file per
+  actor so people do not collide in a level, and a per-asset derived-data cache (Unreal DDC/Zen, Unity Accelerator):
+  one asset change regenerates only that asset's data, shared by everyone.
+- **Top-down CAD** couples parts through a **skeleton** (Creo skeleton model: interface locations and space claims in
+  one place, regenerated first, every part references it) and **mate connectors** (Onshape: named frames on a part).
+  Parts never read each other.
+- **Pinned immutable versions, pins kept apart from the assembly**: Onshape links point at an immutable version with an
+  "update available" badge; USD studio pipelines reference stable asset IDs and keep a small pin file that a resolver
+  reads to pick the version (`latest`, `approved` or explicit).
+- **Compose at view time**: USD references/variant sets and MuJoCo `MjSpec.attach` assemble a scene or robot from
+  per-part assets in about a second; nothing upstream is rebuilt.
+- **Form-fit-function rule** (PLM): a change that keeps a part interchangeable is a new version; a change of its
+  interface is a breaking version and flags the parts that use it.
+- **Fast part builds**: one multi-tool boolean instead of a loop of cuts, OCCT parallel/fuzzy/glue options, stage results
+  cached by content, fillets once at the end, a mesh draft path (Manifold, which trimesh already uses when installed) for
+  previews and point-cloud measurements, whole parts in parallel processes rather than threads.
+- **Agents in one tree**: no established tool runs ~10 agents committing to trunk from one checkout; the closest tooled
+  pieces are advisory path leases with a pre-commit guard (MCP Agent Mail) and Claude Code agent teams (task claims, no
+  file locks, "give each teammate its own files").
+
+### Measured here
+
+- Per part, most builders are 1-30 s (rs05-body 2 s/part, motor-refit 3, torso-screws 3, neck-core 5, thigh-shell 10);
+  the heavy ones 30-85 s/part (shell-pass 28, shoulder-clevis-cad 32, roll-flip-cad 51, shoulder-shells 69, pelvis-core
+  85). L parts mirror R.
+- The heavy builders are dominated by cosmetic rounding and measurements: roll-flip-cad spends about 800 s of its ~15 min
+  in 377 edge-rounding calls with fallback radii; shoulder-shells measures a 181k-point enclosure; shoulder-clevis-cad
+  stage 4 (13 min) and the wrist block (5 min) are built and rounded in one process with everything else.
+- Coupling is through whole-body manifests, not through interfaces (live example above: a knee screw change reruns the
+  arm).
+
+### The proposal
+
+1. **Skeleton.** One small source file (`robot/body/skeleton.yaml` or similar), owned by the body lead: link frames,
+   joint axes and ranges, motor poses, mate frames (named, like Onshape mate connectors) and space claims (envelopes)
+   per component. Today's equivalent is spread over `ape-proportions`, `shell-pass` and the manifests' `joints`.
+2. **Component.** A folder with one build script that reads only the skeleton entries it names and its own parameters,
+   and writes one part (R; L mirrored) into a content-addressed store `.cache/parts/<component>/<hash>/`
+   (STEP, display mesh, mass record, mate frames), never to a shared fixed path. Two levels: **draft** (no fillets,
+   mesh booleans where possible, target under a minute) on every change, **final** (exact B-rep, fillets, STEP for print
+   and FEM) in the background or on request.
+3. **Version.** Every successful build is an immutable version: hash, short id, source commit or working-copy hash,
+   note, checks. No branches: an experiment is just another version.
+4. **Body = pin file.** `robot/body/body.pins.yaml`: component -> version (or `latest`). The assembly is composed when
+   viewed: place each pinned version's mesh on its skeleton frames (milliseconds); MuJoCo/MJCF composed the same way
+   with `attach`. The dashboard shows one body and offers a version picker per part with "newer available" badges;
+   promoting a version is a one-line pin change committed to main.
+5. **Checks by layer.** Part checks (print, mass, FEM) on the version; pair checks (clearance, fit, collision sweeps)
+   on (version A, version B) pairs of skeleton neighbours, cached by the pair; body checks on the pin file. A version
+   swap reruns only the pairs it touches.
+6. **Interfaces break explicitly.** A part that changes a mate frame or leaves its space claim produces a breaking
+   version; the skeleton (or the neighbour's pin) must change with it, and the dashboard flags the neighbours, like
+   Onshape's "update available". Everything else never ripples.
+7. **Agents in one checkout.** Each agent leases its component folders (an Idle task claim plus a lease file; a
+   pre-commit hook refuses staged paths leased to someone else), builds from its working copy into the store, and
+   commits small changes straight to main under a commit lock. Shared libraries and the skeleton have one owner each.
+   Worktrees stay possible for rare cross-cutting refactors.
+
+### What it would cost and what is unproven
+
+- The skeleton is the real work: today's builders read neighbours' geometry and the whole manifest (the per-part
+  manifest replay above gave 34 wrong reuses because builders use more than they appear to). Each component has to be
+  rewritten to read only skeleton entries.
+- Seconds-to-a-minute holds for most parts (1-30 s/part measured) but not for the heavy shells and carriers until their
+  rounding moves to the final level and their measurements move to checks. Unmeasured: draft-level times.
+- Pair checks need neighbour lists in the skeleton; today's checks find neighbours geometrically over the pose set.
+
+Suggested pilot (one section, measured before and after): the arm (shoulder clevis, shoulder shells, arm shell, hand),
+coupled today to the leg through the roll-flip manifest. Done when an edit to one arm part shows in the dashboard body in
+under a minute at draft level, a version can be swapped in the dashboard, and a leg change no longer rebuilds the arm.
+
+## Background figures
+
+- 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.
+- A first look counted 20 h of reruns with byte-identical outputs and read 8.7 h of it as duplicate concurrent runs. The
+  replay shows that was wrong: those runs differed in the `robot/body` folder listing (rule 2c), and only 0.2 h were
+  true duplicates. Timing fields in report JSONs made more runs look different than were.
+- About 25 shared files are read by 25-32 of the 34 generators (`definitions.py`, `bom_config.py`, `schema.json`,
+  `materials.json`, `hardware.json`, `bodylib.py`, `relations.py`, `infra/storage/*`, `leg/common.py`, `arm/common.py`,
+  `motor-refit/*`); editing one makes 2.5-3 h of serial generator time out of date. `assembly` has 27 generators
+  downstream, `motor-refit` 26, `ape-proportions` 23.
+- Some builders measure inside the build (the `shoulder-shells` 181k-point enclosure measurement); that belongs in
+  `checks/run.py`.
