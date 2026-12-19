@@ -242,6 +242,50 @@ Draft geometry skips 3D fillets and edge rounding; stage 4 is then not a valid s
 Still not done: pair checks against neighbours (today's measurements inside the builders), leases for agents in one
 checkout, and the skeleton as the source today's body is built from (it is extracted from it).
 
+### Torso components (2026-12-19, measured)
+
+`robot/body/components/torso.py`, skeleton `robot/body/skeleton/torso.json`: the pelvis core's post sites (was a read of
+the hip section's `core/mounts.json`), the neck anchor pad and its insert thread (were reads of `neck-head/*.json`) and the
+neck's 25 pocket cutters (boxes and cylinders recorded from `neck_core_parts.chassis_cutters`). Five components wrap
+`torso_screws.build` / `pelvis_cradle.build` with their file saves kept in memory: `torso.chassis` (with the neck pocket
+cut, which today happens in neck-core), `torso.front-carrier`, `torso.rear-carrier`, `torso.cradle`, `torso.hardware`
+(64 screws, washers, spacers and inserts, from the hardware sites alone). Draft / final per component: chassis 65 / 407 s,
+front carrier 27 / 70 s, rear carrier 27 / 61 s, cradle 8.5 / 28 s, hardware 27 / 47 s (today: torso-screws 316 s plus
+neck-core's chassis cut, pelvis-cradle 53 s). All 72 final parts equal today's: volume within 0.01 % of the native STEP,
+bounds within 0.005 mm of the manifest mesh (the chassis 0.33 mm off the manifest's coarse gmsh mesh; against today's
+STEP its bounds are identical). The 14 bought parts torso-screws moves 1.5 mm back (dorsal cells, fins, insulators, IMU,
+ADC) are not made parts and stay in the manifest. Left: `torso.chassis` still reads `neck-head/neck_core_parts.py` (the
+pocket cut and its edge rounding, `cut_chassis`) and through it `neck_anchor.json`; removing that needs the routine moved
+out of the neck builder. Isolation: an edit to `pelvis_cradle.py` marks only `torso.cradle`, to `torso_screws.py` the
+other four; `spine_chassis.py` and `torso_carriers.py` mark all five, torso `common.py` all but the cradle.
+
+### Neck and head components (2026-12-19, measured)
+
+`robot/body/components/neck.py`. The neck core reads nothing of the rest of the body (skeleton `neck.json` says so); its
+seven components each build part functions of `neck_core_parts.py` on the core's own geometry (`neck.servos`, `.post`,
+`.lifter`, `.collar`, `.arms`, `.head-link`, `.mounts`). The head carrier's 16 measurements of supplier boards, spacers
+and nuts on the shell-pass manifest (`head_holes` / `defined_holes`, call by call) are replayed from `neck-head.json`;
+the 20 shell-pass rows `held_parts.py` reads are in `neck-held.json`. Draft / final: servos 23 / 27 s, post 18 / 18 s,
+lifter 20 / 23 s, collar 21 / 24 s, arms 19 / 21 s, head-link 18 / 36 s, mounts 24 / 45 s, head-carrier 65 / 58 s,
+heatsink-guard 5 / 9 s, head-skin 31 / 28 s, held-parts 6 / 9 s; all 11 at final in 154 s wall, 2 at a time (today:
+neck-core 260 s, head-unit 104 s, held-parts 6 s). All 95 final parts equal today's within 0.075 % (the version's
+0.1 mm3 rounding) and 0.012 mm. The ST3215 members are the supplier STEP's solids and are not valid solids. Left:
+`neck.head-skin` reads motor-refit's head skin mesh (an npz output of another generator; npz files are not kept in Git, so
+it has no skeleton place yet), `neck.held-parts` reads `motor-refit/cad_ops.py` (its OCC helpers). The neck-collar
+generator is gone (neck-core dropped `head_neck_collar`). The design kit's 2D helpers come from `shape_helpers.py` plus
+a copy of `extrude_xy_to_x` for the core, and from neck-head's `common.py` for the head (as today); a stand-in
+`checks.core` keeps the leg's and hip's modules out. Isolation: `held_parts.py` marks only held-parts; `head_unit.py`,
+neck-head `common.py` and `head_holes.py` the three head components; `neck_core.py` the seven core components;
+`neck_core_parts.py` those, the carrier, the guard and `torso.chassis`.
+
+Head-unit's differing meshes: across 18 recorded head-unit runs the carrier's STEP is byte-identical while its npz mesh
+takes 4 values, with identical recorded inputs. The mesh is a function of the in-memory B-rep, not of the meshing: the
+same carrier meshed in memory, from its STEP and from a BRep round trip gives 179907, 180090 and 179937 vertices, each
+repeatable (parallel or serial OCC meshing, repeated processes). The head_holes measurements are identical with and
+without the shared fit cache, and two fresh carrier builds here gave the same mesh. So the runs differed in the
+in-memory B-rep below the STEP's printed precision, from no recorded input; not reproduced here. Meshing the STEP read
+back (as the components do for their versions) would make the stored mesh reproducible.
+
 ## Background figures
 
 - 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.

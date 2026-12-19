@@ -1,0 +1,879 @@
+{
+ "schema": "ape0-skeleton/0",
+ "section": "torso",
+ "note": "Frame: body frame (+x R side, -y face, +z up), mm. Extracted from today's body by robot/body/components/torso.py extract; the torso components read only this of the rest of the body.",
+ "source_manifest": "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json",
+ "sources": {
+  "core_mounts": "artifacts/robot/body/hip-shell/hip-section/core/mounts.json",
+  "neck_anchor": "robot/body/neck-head/neck_anchor.json",
+  "head_carrier_threads": "robot/body/neck-head/head_carrier_posts.json",
+  "neck_pocket": "robot/body/neck-head/neck_core_parts.py chassis_cutters on neck_core.py geometry"
+ },
+ "core_mounts": {
+  "doc": "Core mount sites (robot/body/hip-shell/hip_section/pelvis_form.py pelvis-core): the spine chassis posts are built from these (robot/body/torso/torso_screws.py)",
+  "sites": [
+   {
+    "name": "R_front_low",
+    "half": "front",
+    "axis": [
+     -0.293862,
+     0.904574,
+     0.308855
+    ],
+    "head_top_mm": [
+     45.6438,
+     -33.7945,
+     260.6897
+    ],
+    "face_mm": [
+     44.7622,
+     -31.0807,
+     261.6163
+    ],
+    "nut_seat_mm": [
+     44.1745,
+     -29.2716,
+     262.234
+    ],
+    "tip_mm": [
+     43.2929,
+     -26.5579,
+     263.1605
+    ],
+    "sleeve": {
+     "od_mm": 4.5,
+     "id_mm": 3.1
+    },
+    "nut_wall_mm": 2.0,
+    "thread": "M3",
+    "nut": {
+     "standard": "ISO 4032",
+     "s_mm": 5.5,
+     "m_mm": 2.4
+    },
+    "screw_length_mm": 8.0
+   },
+   {
+    "name": "L_front_low",
+    "half": "front",
+    "axis": [
+     0.293862,
+     0.904574,
+     0.308855
+    ],
+    "head_top_mm": [
+     -45.6438,
+     -33.7945,
+     260.6897
+    ],
+    "face_mm": [
+     -44.7622,
+     -31.0807,
+     261.6163
+    ],
+    "nut_seat_mm": [
+     -44.1745,
+     -29.2716,
+     262.234
+    ],
+    "tip_mm": [
+     -43.2929,
+     -26.5579,
+     263.1605
+    ],
+    "sleeve": {
+     "od_mm": 4.5,
+     "id_mm": 3.1
+    },
+    "nut_wall_mm": 2.0,
+    "thread": "M3",
+    "nut": {
+     "standard": "ISO 4032",
+     "s_mm": 5.5,
+     "m_mm": 2.4
+    },
+    "screw_length_mm": 8.0
+   },
+   {
+    "name": "R_front_up",
+    "half": "front",
+    "axis": [
+     -0.293862,
+     0.904574,
+     -0.308855
+    ],
+    "head_top_mm": [
+     50.9975,
+     -29.5346,
+     380.9463
+    ],
+    "face_mm": [
+     50.1159,
+     -26.8209,
+     380.0198
+    ],
+    "nut_seat_mm": [
+     49.5282,
+     -25.0118,
+     379.4021
+    ],
+    "tip_mm": [
+     48.6466,
+     -22.298,
+     378.4755
+    ],
+    "sleeve": {
+     "od_mm": 4.5,
+     "id_mm": 3.1
+    },
+    "nut_wall_mm": 2.0,
+    "thread": "M3",
+    "nut": {
+     "standard": "ISO 4032",
+     "s_mm": 5.5,
+     "m_mm": 2.4
+    },
+    "screw_length_mm": 8.0
+   },
+   {
+    "name": "L_front_up",
+    "half": "front",
+    "axis": [
+     0.293862,
+     0.904574,
+     -0.308855
+    ],
+    "head_top_mm": [
+     -50.9975,
+     -29.5346,
+     380.9463
+    ],
+    "face_mm": [
+     -50.1159,
+     -26.8209,
+     380.0198
+    ],
+    "nut_seat_mm": [
+     -49.5282,
+     -25.0118,
+     379.4021
+    ],
+    "tip_mm": [
+     -48.6466,
+     -22.298,
+     378.4755
+    ],
+    "sleeve": {
+     "od_mm": 4.5,
+     "id_mm": 3.1
+    },
+    "nut_wall_mm": 2.0,
+    "thread": "M3",
+    "nut": {
+     "standard": "ISO 4032",
+     "s_mm": 5.5,
+     "m_mm": 2.4
+    },
+    "screw_length_mm": 8.0
+   },
+   {
+    "name": "R_back_low",
+    "half": "back",
+    "axis": [
+     -0.202967,
+     -0.956846,
+     0.207967
+    ],
+    "head_top_mm": [
+     33.5706,
+     50.4256,
+     283.44
+    ],
+    "face_mm": [
+     32.9617,
+     47.555,
+     284.0639
+    ],
+    "nut_seat_mm": [
+     32.5558,
+     45.6413,
+     284.4798
+    ],
+    "tip_mm": [
+     31.9469,
+     42.7708,
+     285.1037
+    ],
+    "sleeve": {
+     "od_mm": 4.5,
+     "id_mm": 3.1
+    },
+    "nut_wall_mm": 2.0,
+    "thread": "M3",
+    "nut": {
+     "standard": "ISO 4032",
+     "s_mm": 5.5,
+     "m_mm": 2.4
+    },
+    "screw_length_mm": 8.0
+   },
+   {
+    "name": "L_back_low",
+    "half": "back",
+    "axis": [
+     0.202967,
+     -0.956846,
+     0.207967
+    ],
+    "head_top_mm": [
+     -33.5706,
+     50.4256,
+     283.44
+    ],
+    "face_mm": [
+     -32.9617,
+     47.555,
+     284.0639
+    ],
+    "nut_seat_mm": [
+     -32.5558,
+     45.6413,
+     284.4798
+    ],
+    "tip_mm": [
+     -31.9469,
+     42.7708,
+     285.1037
+    ],
+    "sleeve": {
+     "od_mm": 4.5,
+     "id_mm": 3.1
+    },
+    "nut_wall_mm": 2.0,
+    "thread": "M3",
+    "nut": {
+     "standard": "ISO 4032",
+     "s_mm": 5.5,
+     "m_mm": 2.4
+    },
+    "screw_length_mm": 8.0
+   },
+   {
+    "name": "R_back_up",
+    "half": "back",
+    "axis": [
+     -0.500011,
+     -0.866019,
+     0.0
+    ],
+    "head_top_mm": [
+     58.9409,
+     46.0527,
+     338.0
+    ],
+    "face_mm": [
+     57.4409,
+     43.4547,
+     338.0
+    ],
+    "nut_seat_mm": [
+     56.4409,
+     41.7226,
+     338.0
+    ],
+    "tip_mm": [
+     54.9408,
+     39.1246,
+     338.0
+    ],
+    "sleeve": {
+     "od_mm": 4.5,
+     "id_mm": 3.1
+    },
+    "nut_wall_mm": 2.0,
+    "thread": "M3",
+    "nut": {
+     "standard": "ISO 4032",
+     "s_mm": 5.5,
+     "m_mm": 2.4
+    },
+    "screw_length_mm": 8.0
+   },
+   {
+    "name": "L_back_up",
+    "half": "back",
+    "axis": [
+     0.500011,
+     -0.866019,
+     0.0
+    ],
+    "head_top_mm": [
+     -58.9409,
+     46.0527,
+     338.0
+    ],
+    "face_mm": [
+     -57.4409,
+     43.4547,
+     338.0
+    ],
+    "nut_seat_mm": [
+     -56.4409,
+     41.7226,
+     338.0
+    ],
+    "tip_mm": [
+     -54.9408,
+     39.1246,
+     338.0
+    ],
+    "sleeve": {
+     "od_mm": 4.5,
+     "id_mm": 3.1
+    },
+    "nut_wall_mm": 2.0,
+    "thread": "M3",
+    "nut": {
+     "standard": "ISO 4032",
+     "s_mm": 5.5,
+     "m_mm": 2.4
+    },
+    "screw_length_mm": 8.0
+   }
+  ]
+ },
+ "neck_anchor": {
+  "_doc": "Neck anchor joint: the neck's servo mounts (neck_core_parts.py: neck_pitch_mount's horn-side arm, neck_yaw_mount's rear flange; Idle T-v7bxz9) screwed to a pad on the torso spine chassis (combined__stage1_center_torso_spine_chassis, fused on by robot/body/torso/torso_screws.py build). One source for the torso builder (pad, insert holes, inserts in the stage-1 sleeve part) and the neck builder (the mounts' sleeves and the screws neck_core.py generates). Frame: manifest mm. The pad stands behind the yaw servo's case (y_from_mm, 0.4 off its back face) between the two neck servos and the right shoulder wall; the mounts' rear plates (face_y_mm + 0.1 .. plate_rear_y_mm) lie on its rear face. 4 ISO 7380-1 M3 x 8 heads on bosses 0.5 proud of the plates' rear face (+y, head_side) through a pressed 304 sleeve 4.5 x 3.1 x 3.5 (pad face to boss face) into 4 brass M3 x 4 heat-set inserts (the chassis's stage joint part, spine_chassis.JOINT_INSERT) pressed into the pad from its rear face, flush; a tip bore of tip_bore_dia_mm runs tip_bore_depth_mm past each insert. The M3x8's tip stands 4.5 into the pad (8 - the 3.5 sleeve), 0.5 past the insert: the 0.6 mm tip bore leaves 0.1 mm nominal tip clearance and a 1.3 mm nominal wall to the pad's front face (the yaw case pocket in front of it), with the insert's full 4.0 engaged (T-ehaxks round 6; round 5's 1.3 bore behind the M3 x 4 left a 0.6 wall). Sites: 2 for the pitch mount (x -7, 0), 2 for the yaw mount (x 24.5, 31.2). T-ehaxks round 3: 1.5 mm from the pad's ends the edge round left 1.228 mm of boss wall round the outer inserts (two 0.6-nozzle lines need 1.24), so the pad's -x end runs on to x -10.8 (0.3 off the pitch mount's bar) and the x 31.5 insert moved to 31.2 (the yaw mount's bar stands 0.4 past the pad's +x end); moving the x -7 insert in instead read the pitch mount's FEM 2.30 against 2.32. Until T-v7bxz9 the pad (x -34 .. -13, y 17 .. 25, z 341 .. 351.5) held the XM335 neck root cradle (T-jxshhv); the pitch ST3215 stands there now. legacy_parts: the v21 parts the cradle anchor replaced; legacy_chassis_sleeves_xyz_mm: stage-1 sleeves torso_screws.py drops: the 2 old cradle anchor sleeves (in air, T-jxshhv) and the 4 M2 sleeves of the XM335 neck root's right-cheek mounts (torso/common.py load_bores, x 11.5; no part screws into them since the XM335 neck left, and the two at y 18 stood 1.05 mm inside the yaw ST3215's case).",
+  "sites_xz_mm": [
+   [
+    -7.0,
+    352.0
+   ],
+   [
+    0.0,
+    352.0
+   ],
+   [
+    24.5,
+    352.0
+   ],
+   [
+    31.2,
+    352.0
+   ]
+  ],
+  "face_y_mm": 23.7,
+  "plate_rear_y_mm": 26.7,
+  "screws": [
+   "neck_anchor_M3_0",
+   "neck_anchor_M3_1",
+   "neck_anchor_M3_2",
+   "neck_anchor_M3_3"
+  ],
+  "head": {
+   "standard": "ISO 7380-1",
+   "thread": "M3"
+  },
+  "hole_dia": 3.4,
+  "head_clear_mm": 0.3,
+  "insert": {
+   "kind": "heat-set insert",
+   "ro": 2.0,
+   "catalogue_od": 4.6,
+   "thread": "M3",
+   "length": 4.0,
+   "engagement_x_d": 1.0,
+   "pressed_from": "the pad's rear face (+y), on the bare chassis before anything is fitted"
+  },
+  "tip_bore_dia_mm": 3.4,
+  "tip_bore_depth_mm": 0.6,
+  "cradle_plate": {
+   "x_mm": [
+    -33.6,
+    -13.4
+   ],
+   "z_mm": [
+    343.6,
+    351.0
+   ]
+  },
+  "pad": {
+   "x_mm": [
+    -10.8,
+    35.0
+   ],
+   "y_from_mm": 17.8,
+   "z_mm": [
+    341.0,
+    357.0
+   ],
+   "edge_r_mm": 0.8,
+   "root_chamfer_mm": 1.0,
+   "side_cap_z_mm": 341.6
+  },
+  "legacy_parts": [
+   "neck_anchor_M3x16_CSK_1_v21",
+   "neck_anchor_front_washer_1_v21",
+   "neck_anchor_M3nut_1_v21",
+   "neck_anchor_M3x16_CSK_3_v21",
+   "neck_anchor_front_washer_3_v21",
+   "neck_anchor_M3nut_3_v21"
+  ],
+  "legacy_chassis_sleeves_xyz_mm": [
+   [
+    -29.0,
+    27.5,
+    347.5
+   ],
+   [
+    -21.0,
+    27.5,
+    347.5
+   ],
+   [
+    11.5,
+    18.0,
+    356.75
+   ],
+   [
+    11.5,
+    27.5,
+    356.75
+   ],
+   [
+    11.5,
+    18.0,
+    362.25
+   ],
+   [
+    11.5,
+    27.5,
+    362.25
+   ]
+  ]
+ },
+ "head_carrier_threads": {
+  "M3": {
+   "major": 3.0,
+   "minor_dia": 2.459
+  }
+ },
+ "neck_pocket": [
+  {
+   "box": [
+    [
+     -10.411705780029298,
+     -7.661703872680664,
+     347.7099992370605
+    ],
+    [
+     35.41170387268066,
+     17.8,
+     384.01
+    ]
+   ]
+  },
+  {
+   "box": [
+    [
+     -38.16170387268066,
+     -12.500000762939454,
+     342.5882961273193
+    ],
+    [
+     -12.838296127319335,
+     23.8,
+     388.4117057800293
+    ]
+   ]
+  },
+  {
+   "box": [
+    [
+     23.7,
+     -13.05,
+     383.71
+    ],
+    [
+     38.5,
+     24.1,
+     386.91
+    ]
+   ]
+  },
+  {
+   "box": [
+    [
+     29.8,
+     -11.8,
+     347.31
+    ],
+    [
+     38.5,
+     17.8,
+     350.89000000000004
+    ]
+   ]
+  },
+  {
+   "box": [
+    [
+     26.9,
+     14.3,
+     347.31
+    ],
+    [
+     30.400000000000002,
+     17.8,
+     350.89000000000004
+    ]
+   ]
+  },
+  {
+   "box": [
+    [
+     26.9,
+     -11.8,
+     347.31
+    ],
+    [
+     30.400000000000002,
+     -4.3,
+     350.89000000000004
+    ]
+   ]
+  },
+  {
+   "box": [
+    [
+     35.1,
+     -13.05,
+     347.31
+    ],
+    [
+     38.5,
+     24.1,
+     386.91
+    ]
+   ]
+  },
+  {
+   "box": [
+    [
+     18.7,
+     23.72,
+     347.31
+    ],
+    [
+     38.5,
+     27.0,
+     388.21000000000004
+    ]
+   ]
+  },
+  {
+   "box": [
+    [
+     19.2,
+     26.4,
+     347.7
+    ],
+    [
+     35.5,
+     27.5,
+     356.3
+    ]
+   ]
+  },
+  {
+   "cyl": [
+    [
+     29.0,
+     15.25,
+     386.61
+    ],
+    [
+     29.0,
+     15.25,
+     392.61
+    ],
+    2.1999999999999997
+   ]
+  },
+  {
+   "cyl": [
+    [
+     29.0,
+     -5.25,
+     386.61
+    ],
+    [
+     29.0,
+     -5.25,
+     392.61
+    ],
+    2.1999999999999997
+   ]
+  },
+  {
+   "cyl": [
+    [
+     32.75,
+     -5.25,
+     347.61
+    ],
+    [
+     32.75,
+     -5.25,
+     341.61
+    ],
+    2.1999999999999997
+   ]
+  },
+  {
+   "cyl": [
+    [
+     24.5,
+     27.2,
+     352.0
+    ],
+    [
+     24.5,
+     33.2,
+     352.0
+    ],
+    3.15
+   ]
+  },
+  {
+   "cyl": [
+    [
+     31.2,
+     27.2,
+     352.0
+    ],
+    [
+     31.2,
+     33.2,
+     352.0
+    ],
+    3.15
+   ]
+  },
+  {
+   "box": [
+    [
+     -40.4,
+     23.72,
+     342.0
+    ],
+    [
+     5.8,
+     26.7,
+     366.3
+    ]
+   ],
+   "minus": [
+    [
+     [
+      -12.100000000000001,
+      16.5,
+      341.5
+     ],
+     [
+      36.3,
+      25.0,
+      343.3
+     ]
+    ]
+   ]
+  },
+  {
+   "box": [
+    [
+     -39.599999999999994,
+     -12.9,
+     342.0
+    ],
+    [
+     -8.799999999999999,
+     -9.399999999999999,
+     348.55
+    ]
+   ],
+   "minus": [
+    [
+     [
+      -12.100000000000001,
+      16.5,
+      341.5
+     ],
+     [
+      36.3,
+      25.0,
+      343.3
+     ]
+    ]
+   ]
+  },
+  {
+   "box": [
+    [
+     -16.5,
+     -12.9,
+     342.0
+    ],
+    [
+     -8.799999999999999,
+     -9.399999999999999,
+     361.8
+    ]
+   ],
+   "minus": [
+    [
+     [
+      -12.100000000000001,
+      16.5,
+      341.5
+     ],
+     [
+      36.3,
+      25.0,
+      343.3
+     ]
+    ]
+   ]
+  },
+  {
+   "box": [
+    [
+     -13.200000000000001,
+     -12.9,
+     342.0
+    ],
+    [
+     -10.799999999999999,
+     26.7,
+     361.8
+    ]
+   ],
+   "minus": [
+    [
+     [
+      -12.100000000000001,
+      16.5,
+      341.5
+     ],
+     [
+      36.3,
+      25.0,
+      343.3
+     ]
+    ]
+   ]
+  },
+  {
+   "box": [
+    [
+     -11.700000000000001,
+     26.4,
+     347.3
+    ],
+    [
+     4.7,
+     27.5,
+     357.7
+    ]
+   ]
+  },
+  {
+   "cyl": [
+    [
+     -35.75,
+     26.4,
+     349.0
+    ],
+    [
+     -35.75,
+     32.4,
+     349.0
+    ],
+    2.1999999999999997
+   ]
+  },
+  {
+   "cyl": [
+    [
+     -15.25,
+     26.4,
+     349.0
+    ],
+    [
+     -15.25,
+     32.4,
+     349.0
+    ],
+    2.1999999999999997
+   ]
+  },
+  {
+   "cyl": [
+    [
+     -7.0,
+     27.2,
+     352.0
+    ],
+    [
+     -7.0,
+     33.2,
+     352.0
+    ],
+    3.15
+   ]
+  },
+  {
+   "cyl": [
+    [
+     0.0,
+     27.2,
+     352.0
+    ],
+    [
+     0.0,
+     33.2,
+     352.0
+    ],
+    3.15
+   ]
+  },
+  {
+   "cyl": [
+    [
+     0.0,
+     5.0,
+     347.0600003814697
+    ],
+    [
+     0.0,
+     5.0,
+     351.91000076293943
+    ],
+    11.1
+   ]
+  },
+  {
+   "box": [
+    [
+     -10.799999999999999,
+     -3.3,
+     347.0600003814697
+    ],
+    [
+     -6.0,
+     1.6,
+     351.91000076293943
+    ]
+   ]
+  }
+ ]
+}
