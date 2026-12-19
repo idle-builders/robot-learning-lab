@@ -145,7 +145,8 @@ def _run(comp: str, level: str, tmp: Path):
     rec = tmp / "_reads"; rec.mkdir()
     env = {**os.environ, "PYTHONUNBUFFERED": "1", "GENCACHE_LOG": str(rec), "GENCACHE_ROOT": str(ROOT),
            "PYTHONPATH": str(GENSITE) + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else "")}
-    timeout = "3600" if level == "final" else "1800"  # final: today's builder with every fillet (stage 4 alone 809 s alone)
+    # Final keeps every fillet. Sections with longer builds can set FINAL_TIMEOUT_S.
+    timeout = str(getattr(module_of(comp), "FINAL_TIMEOUT_S", 3600)) if level == "final" else "1800"
     cmd = ["python3", str(ROOT / "infra/tools/memguard.py"), "--limit-gb", "4", "--timeout-s", timeout, "--",
            str(ROOT / ".venv/bin/python"), "-B", str(HERE / "run.py"), comp, level, str(tmp)]
     with open(tmp / "build.log", "w") as fh:
@@ -168,8 +169,11 @@ def _finish(comp: str, level: str, note: str, rc: int, tmp: Path, started_ns: in
     if not {skeleton, "robot/body/components/run.py"} <= reads:
         raise SystemExit(f"{comp}: incomplete input recording")
     manifest = json.loads((ROOT / skeleton).read_text())["source_manifest"]
-    if manifest in reads:
-        raise SystemExit(f"{comp}: build read the whole-body manifest")
+    manifests = {manifest} & reads
+    # Components must also avoid other assembly snapshots, including the coupler's separate source-row manifest.
+    manifests.update(r for r in reads if r.startswith("artifacts/") and Path(r).match("assembly-parts*.json"))
+    if manifests:
+        raise SystemExit(f"{comp}: build read a body manifest: {', '.join(sorted(manifests))}")
     reads = {r: state(r) for r in sorted(reads) if counts(r)}
     dirs = {r: GC.dir_state(ROOT, r) for r in sorted(dirs)}
     sources = [ROOT / r for r in reads]

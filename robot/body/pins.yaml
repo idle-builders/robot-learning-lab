@@ -8,6 +8,10 @@ pins:
   arm.shell: latest
   arm.upper-arm: latest
   arm.wrist: latest
+  foot.coupler: latest
+  foot.plate: latest
+  foot.roll-servo: latest
+  foot.shell: latest
   hip.core: latest
   hip.pieces: latest
   leg.hip-yaw: latest
