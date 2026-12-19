@@ -242,6 +242,29 @@ Draft geometry skips 3D fillets and edge rounding; stage 4 is then not a valid s
 Still not done: pair checks against neighbours (today's measurements inside the builders), leases for agents in one
 checkout, and the skeleton as the source today's body is built from (it is extracted from it).
 
+### Leg components (2026-12-19)
+
+Six components in `robot/body/components/leg.py`, one module and one skeleton file per builder (`_leg_<builder>.py`,
+`robot/body/skeleton/leg*.json`): `leg.thigh` and `leg.pitch-roll` (roll-flip Stage 4 / 5), `leg.hip-yaw`,
+`leg.shin-frame` (knee-shin-screws plus the shin cover's insert holes and front lips), `leg.thigh-shell` and
+`leg.shin-cover` (mesh). Geometry time, draft / final: thigh 61 / 1162 s, pitch-roll 14 / 296 s, hip-yaw 5 / 67 s,
+shin-frame 79 / 2034 s, thigh-shell 27 / 59 s, shin-cover 84 / 139 s (the generators: roll-flip-cad about 1050 s,
+knee-shin-screws 620-1340 s, thigh-shell 195 s, shin-cover 114 s). Memguard waits on the shared laptop added up to
+45 min of wall time to a draft. All 32 parts match today's body: final B-rep volumes equal the manifest STEPs within
+0.02 %, the mesh parts equal in volume and bounds, bounds within 0.006 mm; drafts within 0.14 % and 0.007 mm (most
+edges here are rounded in 2D). Skeleton values: the STS3250 transforms and defined holes, the knee case and hip-pitch
+output as the vendor ST3025 STEP placed by a recovered rigid transform (1e-11 mm), the hip piece's mount values (hip
+section), the arm slot floors, the shin cover's cut plane, mount sites and the ankle coupler's vertices near the side
+walls, and the neighbour triangles within 2.5 mm of the shin frame for its edge jobs (`leg-shin-neighbours.npz`, 0.6 MB,
+not committed: `/robot/**/*.npz` is ignored; recreate with `leg.py extract _leg_shin`). No component reads another
+section's output or `robot/body/hip-shell/` (thigh_shell.py's hip-shell kit and leg-motion imports get stand-ins).
+Left: `leg.shin-frame` still edits the motor refit's frame STEP and reads three motor-refit meshes (frame, knee case,
+knee wheel, via ape-proportions); the shells read the leg's own roll-flip outputs from `artifacts/robot/body/leg/`, the
+shin cover the frame its own previous run drilled. Isolation: an edit to hip_yaw_screws.py or knee_shin_screws.py marks
+only its component; thigh_shell.py or leg_shell.py marks the shells and the shin frame (its holes come from there);
+build_upper_hip_connectors.py marks all but hip-yaw (thigh_shell.py imports it). Left out as checks or bought hardware:
+the placed STS3250 members, screws, nuts, washers, and the shell's hip, rim and containment measurements.
+
 ## Background figures
 
 - 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.

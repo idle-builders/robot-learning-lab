@@ -1,0 +1,1682 @@
+{
+ "schema": "ape0-skeleton/0",
+ "section": "leg",
+ "note": "Frame: body frame of the selected manifest (+x R side, -y face, +z up), mm; L = mirror x. Extracted from today's body by robot/body/components/leg.py extract; the leg components read only this.",
+ "source_manifest": "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json",
+ "iface": {
+  "instances": [
+   {
+    "part": "R_knee_ST3025_output",
+    "standard": "ST3025",
+    "member": "output",
+    "owning_link": "R_shin",
+    "mount_holes": 11,
+    "fit_rms_mm": 0.032,
+    "fit_p95_mm": 0.077,
+    "fit_max_mm": 0.242,
+    "modelled_with": "ST3025",
+    "mirrored": false,
+    "hole_snap": {
+     "turn_deg": -0.014,
+     "fit_rms_mm": 0.003,
+     "holes_located": 8,
+     "holes_defined": 8
+    },
+    "fit_rms_proper_mm": 0.032,
+    "fit_rms_mirrored_mm": 0.187,
+    "transform": [
+     [
+      8e-05,
+      -0.00011,
+      -1.0,
+      51.69954
+     ],
+     [
+      8e-05,
+      1.0,
+      -0.00011,
+      3.99668
+     ],
+     [
+      1.0,
+      -8e-05,
+      8e-05,
+      113.00046
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "part": "L_knee_ST3025_output",
+    "standard": "ST3025",
+    "member": "output",
+    "owning_link": "L_shin",
+    "mount_holes": 11,
+    "fit_rms_mm": 0.086,
+    "fit_p95_mm": 0.12,
+    "fit_max_mm": 1.353,
+    "modelled_with": "ST3025",
+    "mirrored": false,
+    "hole_snap": {
+     "turn_deg": 2.344,
+     "fit_rms_mm": 0.004,
+     "holes_located": 8,
+     "holes_defined": 8
+    },
+    "fit_rms_proper_mm": 0.086,
+    "fit_rms_mirrored_mm": 0.097,
+    "transform": [
+     [
+      -1e-05,
+      -0.00022,
+      1.0,
+      -51.70168
+     ],
+     [
+      1e-05,
+      1.0,
+      0.00022,
+      4.0014
+     ],
+     [
+      -1.0,
+      1e-05,
+      -1e-05,
+      132.99717
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "part": "R_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "member": "case",
+    "owning_link": "R_shin",
+    "mount_holes": 11,
+    "fit_rms_mm": 0.035,
+    "fit_p95_mm": 0.079,
+    "fit_max_mm": 0.315,
+    "modelled_with": "ST3025",
+    "mirrored": false,
+    "hole_snap": null,
+    "fit_rms_proper_mm": 0.035,
+    "fit_rms_mirrored_mm": 0.034,
+    "transform": [
+     [
+      0.00015,
+      -2e-05,
+      1.0,
+      52.87027
+     ],
+     [
+      -6e-05,
+      1.0,
+      2e-05,
+      3.99975
+     ],
+     [
+      -1.0,
+      -6e-05,
+      0.00015,
+      71.00204
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "part": "L_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "member": "case",
+    "owning_link": "L_shin",
+    "mount_holes": 11,
+    "fit_rms_mm": 0.035,
+    "fit_p95_mm": 0.074,
+    "fit_max_mm": 0.355,
+    "modelled_with": "ST3025",
+    "mirrored": false,
+    "hole_snap": null,
+    "fit_rms_proper_mm": 0.035,
+    "fit_rms_mirrored_mm": 0.031,
+    "transform": [
+     [
+      4e-05,
+      -9e-05,
+      -1.0,
+      -52.87494
+     ],
+     [
+      -0.00013,
+      -1.0,
+      9e-05,
+      4.00032
+     ],
+     [
+      -1.0,
+      0.00013,
+      -4e-05,
+      70.9991
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  ],
+  "holes": [
+   {
+    "hole_id": "R_knee_ST3025_output:ST3025.horn+z.1",
+    "part": "R_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.horn+z.1",
+    "member": "horn",
+    "thread": "M3",
+    "opening": [
+     28.849773673102398,
+     3.994379643623034,
+     116.002226410986
+    ],
+    "axis_out": [
+     -0.9999999909141667,
+     -0.0001105807557257516,
+     7.709450623475364e-05
+    ],
+    "depth_mm": 2.95,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 2.95,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_knee_ST3025_output:ST3025.horn+z.2",
+    "part": "R_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.horn+z.2",
+    "member": "horn",
+    "thread": "M3",
+    "opening": [
+     28.851087382138243,
+     -3.0050888786157235,
+     123.00275772513332
+    ],
+    "axis_out": [
+     -0.9999999909141667,
+     -0.0001105807557257516,
+     7.709450623475364e-05
+    ],
+    "depth_mm": 2.95,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 2.95,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_knee_ST3025_output:ST3025.horn+z.centre.1",
+    "part": "R_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.horn+z.centre.1",
+    "member": "horn",
+    "thread": "M3",
+    "opening": [
+     28.40031327997216,
+     3.9948612970742894,
+     123.0022610625443
+    ],
+    "axis_out": [
+     -0.9999999909141667,
+     -0.0001105807557257516,
+     7.709450623475364e-05
+    ],
+    "depth_mm": 9.8,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 4.5,
+    "terminal_material": "aluminium",
+    "centre": true
+   },
+   {
+    "hole_id": "R_knee_ST3025_output:ST3025.horn+z.3",
+    "part": "R_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.horn+z.3",
+    "member": "horn",
+    "thread": "M3",
+    "opening": [
+     28.84953916962882,
+     10.994910995444457,
+     123.00169501489968
+    ],
+    "axis_out": [
+     -0.9999999909141667,
+     -0.0001105807557257516,
+     7.709450623475364e-05
+    ],
+    "depth_mm": 2.95,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 2.95,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_knee_ST3025_output:ST3025.horn+z.4",
+    "part": "R_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.horn+z.4",
+    "member": "horn",
+    "thread": "M3",
+    "opening": [
+     28.850852878664668,
+     3.9954424732056983,
+     130.00222632904703
+    ],
+    "axis_out": [
+     -0.9999999909141667,
+     -0.0001105807557257516,
+     7.709450623475364e-05
+    ],
+    "depth_mm": 2.95,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 2.95,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_knee_ST3025_output:ST3025.idler-z.centre.1",
+    "part": "R_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.idler-z.centre.1",
+    "member": "idler",
+    "thread": "M2.5",
+    "opening": [
+     76.15031284612364,
+     4.000141528160194,
+     122.9985797998716
+    ],
+    "axis_out": [
+     0.9999999909141667,
+     0.0001105807557257516,
+     -7.709450623475364e-05
+    ],
+    "depth_mm": 4.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.75,
+    "terminal_material": "aluminium",
+    "centre": true
+   },
+   {
+    "hole_id": "R_knee_ST3025_output:ST3025.idler-z.1",
+    "part": "R_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.idler-z.1",
+    "member": "idler",
+    "thread": "M3",
+    "opening": [
+     77.74977322880517,
+     3.999787042578023,
+     115.99845648963111
+    ],
+    "axis_out": [
+     0.9999999909141667,
+     0.0001105807557257516,
+     -7.709450623475364e-05
+    ],
+    "depth_mm": 3.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.5,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_knee_ST3025_output:ST3025.idler-z.2",
+    "part": "R_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.idler-z.2",
+    "member": "idler",
+    "thread": "M3",
+    "opening": [
+     77.75108693784102,
+     -2.9996814796607345,
+     122.99898780377845
+    ],
+    "axis_out": [
+     0.9999999909141667,
+     0.0001105807557257516,
+     -7.709450623475364e-05
+    ],
+    "depth_mm": 3.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.5,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_knee_ST3025_output:ST3025.idler-z.centre.2",
+    "part": "R_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.idler-z.centre.2",
+    "member": "idler",
+    "thread": "M3",
+    "opening": [
+     77.55031283340348,
+     4.00029634121821,
+     122.99847186756287
+    ],
+    "axis_out": [
+     0.9999999909141667,
+     0.0001105807557257516,
+     -7.709450623475364e-05
+    ],
+    "depth_mm": 1.4,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 1.4,
+    "terminal_material": "aluminium",
+    "centre": true
+   },
+   {
+    "hole_id": "R_knee_ST3025_output:ST3025.idler-z.3",
+    "part": "R_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.idler-z.3",
+    "member": "idler",
+    "thread": "M3",
+    "opening": [
+     77.7495387253316,
+     11.000318394399445,
+     122.99792509354481
+    ],
+    "axis_out": [
+     0.9999999909141667,
+     0.0001105807557257516,
+     -7.709450623475364e-05
+    ],
+    "depth_mm": 3.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.5,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_knee_ST3025_output:ST3025.idler-z.4",
+    "part": "R_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.idler-z.4",
+    "member": "idler",
+    "thread": "M3",
+    "opening": [
+     77.75085243436745,
+     4.000849872160687,
+     129.99845640769215
+    ],
+    "axis_out": [
+     0.9999999909141667,
+     0.0001105807557257516,
+     -7.709450623475364e-05
+    ],
+    "depth_mm": 3.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.5,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_knee_ST3025_output:ST3025.horn+z.1",
+    "part": "L_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.horn+z.1",
+    "member": "horn",
+    "thread": "M3",
+    "opening": [
+     -28.851707751675928,
+     4.006508487462872,
+     129.9969560118167
+    ],
+    "axis_out": [
+     0.9999999753421018,
+     0.00022187869400533777,
+     -9.254251865670865e-06
+    ],
+    "depth_mm": 2.95,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 2.95,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_knee_ST3025_output:ST3025.horn+z.2",
+    "part": "L_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.horn+z.2",
+    "member": "horn",
+    "thread": "M3",
+    "opening": [
+     -28.85021940306037,
+     -2.9933940898441485,
+     122.99685874870467
+    ],
+    "axis_out": [
+     0.9999999753421018,
+     0.00022187869400533777,
+     -9.254251865670865e-06
+    ],
+    "depth_mm": 2.95,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 2.95,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_knee_ST3025_output:ST3025.horn+z.centre.1",
+    "part": "L_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.horn+z.centre.1",
+    "member": "horn",
+    "thread": "M3",
+    "opening": [
+     -28.401772564114275,
+     4.006705582587072,
+     122.99695184837887
+    ],
+    "axis_out": [
+     0.9999999753421018,
+     0.00022187869400533777,
+     -9.254251865670865e-06
+    ],
+    "depth_mm": 9.8,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 4.5,
+    "terminal_material": "aluminium",
+    "centre": true
+   },
+   {
+    "hole_id": "L_knee_ST3025_output:ST3025.horn+z.3",
+    "part": "L_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.horn+z.3",
+    "member": "horn",
+    "thread": "M3",
+    "opening": [
+     -28.853325702976065,
+     11.006605564193688,
+     122.99705327687974
+    ],
+    "axis_out": [
+     0.9999999753421018,
+     0.00022187869400533777,
+     -9.254251865670865e-06
+    ],
+    "depth_mm": 2.95,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 2.95,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_knee_ST3025_output:ST3025.horn+z.4",
+    "part": "L_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.horn+z.4",
+    "member": "horn",
+    "thread": "M3",
+    "opening": [
+     -28.85183735436051,
+     4.006702986886666,
+     115.99695601376769
+    ],
+    "axis_out": [
+     0.9999999753421018,
+     0.00022187869400533777,
+     -9.254251865670865e-06
+    ],
+    "depth_mm": 2.95,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 2.95,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_knee_ST3025_output:ST3025.idler-z.centre.1",
+    "part": "L_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.idler-z.centre.1",
+    "member": "idler",
+    "thread": "M2.5",
+    "opening": [
+     -76.15177138669964,
+     3.9961108749483167,
+     122.99739373890544
+    ],
+    "axis_out": [
+     -0.9999999753421018,
+     -0.00022187869400533777,
+     9.254251865670865e-06
+    ],
+    "depth_mm": 4.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.75,
+    "terminal_material": "aluminium",
+    "centre": true
+   },
+   {
+    "hole_id": "L_knee_ST3025_output:ST3025.idler-z.1",
+    "part": "L_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.idler-z.1",
+    "member": "idler",
+    "thread": "M3",
+    "opening": [
+     -77.75170654590471,
+     3.9956586193260115,
+     129.99740854473296
+    ],
+    "axis_out": [
+     -0.9999999753421018,
+     -0.00022187869400533777,
+     9.254251865670865e-06
+    ],
+    "depth_mm": 3.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.5,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_knee_ST3025_output:ST3025.idler-z.2",
+    "part": "L_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.idler-z.2",
+    "member": "idler",
+    "thread": "M3",
+    "opening": [
+     -77.75021819728914,
+     -3.00424395798101,
+     122.9973112816209
+    ],
+    "axis_out": [
+     -0.9999999753421018,
+     -0.00022187869400533777,
+     9.254251865670865e-06
+    ],
+    "depth_mm": 3.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.5,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_knee_ST3025_output:ST3025.idler-z.centre.2",
+    "part": "L_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.idler-z.centre.2",
+    "member": "idler",
+    "thread": "M3",
+    "opening": [
+     -77.55177135217858,
+     3.995800244776709,
+     122.99740669485806
+    ],
+    "axis_out": [
+     -0.9999999753421018,
+     -0.00022187869400533777,
+     9.254251865670865e-06
+    ],
+    "depth_mm": 1.4,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 1.4,
+    "terminal_material": "aluminium",
+    "centre": true
+   },
+   {
+    "hole_id": "L_knee_ST3025_output:ST3025.idler-z.3",
+    "part": "L_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.idler-z.3",
+    "member": "idler",
+    "thread": "M3",
+    "opening": [
+     -77.75332449720484,
+     10.995755696056825,
+     122.99750580979597
+    ],
+    "axis_out": [
+     -0.9999999753421018,
+     -0.00022187869400533777,
+     9.254251865670865e-06
+    ],
+    "depth_mm": 3.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.5,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_knee_ST3025_output:ST3025.idler-z.4",
+    "part": "L_knee_ST3025_output",
+    "standard": "ST3025",
+    "label": "ST3025.idler-z.4",
+    "member": "idler",
+    "thread": "M3",
+    "opening": [
+     -77.75183614858929,
+     3.995853118749805,
+     115.99740854668391
+    ],
+    "axis_out": [
+     -0.9999999753421018,
+     -0.00022187869400533777,
+     9.254251865670865e-06
+    ],
+    "depth_mm": 3.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.5,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_ankle_pitch_ST3025_case:ST3025.case+z.1",
+    "part": "R_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case+z.1",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     71.41775076888125,
+     -3.997979775812986,
+     89.00520313989259
+    ],
+    "axis_out": [
+     0.9999999891121223,
+     1.530301705592276e-05,
+     0.00014677047752787462
+    ],
+    "depth_mm": 4.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_ankle_pitch_ST3025_case:ST3025.case+z.2",
+    "part": "R_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case+z.2",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     71.41750604989628,
+     12.002020198065976,
+     89.00432223941165
+    ],
+    "axis_out": [
+     0.9999999891121223,
+     1.530301705592276e-05,
+     0.00014677047752787462
+    ],
+    "depth_mm": 4.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_ankle_pitch_ST3025_case:ST3025.case+z.3",
+    "part": "R_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case+z.3",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     71.41777518070859,
+     4.001965157091881,
+     88.0047627019385
+    ],
+    "axis_out": [
+     0.9999999891121223,
+     1.530301705592276e-05,
+     0.00014677047752787462
+    ],
+    "depth_mm": 4.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_ankle_pitch_ST3025_case:ST3025.case+z.4",
+    "part": "R_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case+z.4",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     71.41890964450322,
+     -2.998420209722464,
+     81.00514818190359
+    ],
+    "axis_out": [
+     0.9999999891121223,
+     1.530301705592276e-05,
+     0.00014677047752787462
+    ],
+    "depth_mm": 4.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_ankle_pitch_ST3025_case:ST3025.case+z.5",
+    "part": "R_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case+z.5",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     71.41869551539136,
+     11.00157976742163,
+     81.00437739398278
+    ],
+    "axis_out": [
+     0.9999999891121223,
+     1.530301705592276e-05,
+     0.00014677047752787462
+    ],
+    "depth_mm": 4.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_ankle_pitch_ST3025_case:ST3025.case+z.6",
+    "part": "R_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case+z.6",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     71.42303453639462,
+     -3.9999617210590936,
+     53.00520358220241
+    ],
+    "axis_out": [
+     0.9999999891121223,
+     1.530301705592276e-05,
+     0.00014677047752787462
+    ],
+    "depth_mm": 4.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_ankle_pitch_ST3025_case:ST3025.case+z.7",
+    "part": "R_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case+z.7",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     71.42278981740965,
+     12.000038252819868,
+     53.004322681721476
+    ],
+    "axis_out": [
+     0.9999999891121223,
+     1.530301705592276e-05,
+     0.00014677047752787462
+    ],
+    "depth_mm": 4.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_ankle_pitch_ST3025_case:ST3025.case-z.1",
+    "part": "R_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case-z.1",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     31.41891009531327,
+     -3.000032330403068,
+     80.99927741785876
+    ],
+    "axis_out": [
+     -0.9999999891121223,
+     -1.530301705592276e-05,
+     -0.00014677047752787462
+    ],
+    "depth_mm": 4.0,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_ankle_pitch_ST3025_case:ST3025.case-z.2",
+    "part": "R_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case-z.2",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     31.41869596620142,
+     10.999967646741025,
+     80.99850662993795
+    ],
+    "axis_out": [
+     -0.9999999891121223,
+     -1.530301705592276e-05,
+     -0.00014677047752787462
+    ],
+    "depth_mm": 4.0,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_ankle_pitch_ST3025_case:ST3025.case-z.3",
+    "part": "R_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case-z.3",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     31.420018527680167,
+     -3.5004452348463917,
+     73.49930503814667
+    ],
+    "axis_out": [
+     -0.9999999891121223,
+     -1.530301705592276e-05,
+     -0.00014677047752787462
+    ],
+    "depth_mm": 4.0,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "R_ankle_pitch_ST3025_case:ST3025.case-z.4",
+    "part": "R_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case-z.4",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     31.419789103631757,
+     11.499554740665136,
+     73.4984791939458
+    ],
+    "axis_out": [
+     -0.9999999891121223,
+     -1.530301705592276e-05,
+     -0.00014677047752787462
+    ],
+    "depth_mm": 4.0,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_ankle_pitch_ST3025_case:ST3025.case+z.1",
+    "part": "L_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case+z.1",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     -71.42491652505535,
+     12.003350185871607,
+     88.99733710097175
+    ],
+    "axis_out": [
+     -0.9999999952657941,
+     8.94749500882963e-05,
+     -3.824454482724556e-05
+    ],
+    "depth_mm": 4.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_ankle_pitch_ST3025_case:ST3025.case+z.2",
+    "part": "L_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case+z.2",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     -71.42634820484135,
+     -3.9966496112916126,
+     88.99944448554315
+    ],
+    "axis_out": [
+     -0.9999999952657941,
+     8.94749500882963e-05,
+     -3.824454482724556e-05
+    ],
+    "depth_mm": 4.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_ankle_pitch_ST3025_case:ST3025.case+z.3",
+    "part": "L_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case+z.3",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     -71.42559413218889,
+     4.003218572332788,
+     87.99839080266273
+    ],
+    "axis_out": [
+     -0.9999999952657941,
+     8.94749500882963e-05,
+     -3.824454482724556e-05
+    ],
+    "depth_mm": 4.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_ankle_pitch_ST3025_case:ST3025.case+z.4",
+    "part": "L_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case+z.4",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     -71.42470014296629,
+     11.002296478891225,
+     80.99746888774976
+    ],
+    "axis_out": [
+     -0.9999999952657941,
+     8.94749500882963e-05,
+     -3.824454482724556e-05
+    ],
+    "depth_mm": 4.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_ankle_pitch_ST3025_case:ST3025.case+z.5",
+    "part": "L_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case+z.5",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     -71.42595286277904,
+     -2.9977033436265943,
+     80.99931284924973
+    ],
+    "axis_out": [
+     -0.9999999952657941,
+     8.94749500882963e-05,
+     -3.824454482724556e-05
+    ],
+    "depth_mm": 4.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_ankle_pitch_ST3025_case:ST3025.case+z.6",
+    "part": "L_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case+z.6",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     -71.42354014571481,
+     11.998608447412039,
+     52.99733743956211
+    ],
+    "axis_out": [
+     -0.9999999952657941,
+     8.94749500882963e-05,
+     -3.824454482724556e-05
+    ],
+    "depth_mm": 4.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_ankle_pitch_ST3025_case:ST3025.case+z.7",
+    "part": "L_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case+z.7",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     -71.4249718255008,
+     -4.0013913497511835,
+     52.999444824133505
+    ],
+    "axis_out": [
+     -0.9999999952657941,
+     8.94749500882963e-05,
+     -3.824454482724556e-05
+    ],
+    "depth_mm": 4.5,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_ankle_pitch_ST3025_case:ST3025.case-z.1",
+    "part": "L_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case-z.1",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     -31.424700242854584,
+     10.999717480875015,
+     80.99899853783131
+    ],
+    "axis_out": [
+     0.9999999952657941,
+     -8.94749500882963e-05,
+     3.824454482724556e-05
+    ],
+    "depth_mm": 4.0,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_ankle_pitch_ST3025_case:ST3025.case-z.2",
+    "part": "L_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case-z.2",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     -31.425952962667342,
+     -3.0002823416428033,
+     81.0008424993313
+    ],
+    "axis_out": [
+     0.9999999952657941,
+     -8.94749500882963e-05,
+     3.824454482724556e-05
+    ],
+    "depth_mm": 4.0,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_ankle_pitch_ST3025_case:ST3025.case-z.3",
+    "part": "L_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case-z.3",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     -31.424368757165325,
+     11.49872961235729,
+     73.49893275260312
+    ],
+    "axis_out": [
+     0.9999999952657941,
+     -8.94749500882963e-05,
+     3.824454482724556e-05
+    ],
+    "depth_mm": 4.0,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   },
+   {
+    "hole_id": "L_ankle_pitch_ST3025_case:ST3025.case-z.4",
+    "part": "L_ankle_pitch_ST3025_case",
+    "standard": "ST3025",
+    "label": "ST3025.case-z.4",
+    "member": "case",
+    "thread": "M2",
+    "opening": [
+     -31.425710956964707,
+     -3.5012701974832314,
+     73.50090842563881
+    ],
+    "axis_out": [
+     0.9999999952657941,
+     -8.94749500882963e-05,
+     3.824454482724556e-05
+    ],
+    "depth_mm": 4.0,
+    "drawing_max_tap_depth_mm": null,
+    "reference_engagement_mm": 3.0,
+    "terminal_material": "aluminium",
+    "centre": false
+   }
+  ]
+ },
+ "joints": [
+  {
+   "name": "R_knee",
+   "parent": "R_roll_link",
+   "child": "R_shin",
+   "origin_world_mm": [
+    52.0,
+    4.0,
+    123.0
+   ],
+   "axis_world_neutral": [
+    1,
+    0,
+    0
+   ],
+   "range_deg": [
+    0.0,
+    95.0
+   ],
+   "motor_command_sign": 1,
+   "axis_basis": "Functional flexion convention; actual motor polarity follows proper stock registration."
+  },
+  {
+   "name": "R_ankle_pitch",
+   "parent": "R_shin",
+   "child": "R_ankle_pitch",
+   "origin_world_mm": [
+    58.0,
+    4.0,
+    61.0
+   ],
+   "axis_world_neutral": [
+    1,
+    0,
+    0
+   ],
+   "range_deg": [
+    -25.0,
+    25.0
+   ],
+   "reason": "Raise upper pitch14 mm, Z47\u219261, to clear transverse C047 footrollcase while retaining footrollline/grounddatum, sourceaxes/ranges and simple flatshin/sheetoutputlink.",
+   "previous_origin_world_mm": [
+    66,
+    4,
+    47.0
+   ]
+  }
+ ],
+ "own_rows": {
+  "R_shin_combined": {
+   "name": "R_shin_combined",
+   "mesh": "artifacts/robot/body/ape-proportions/parts/moved/R_shin_combined.npz",
+   "native_step": "artifacts/robot/body/motor-refit/parts/R_shin_combined.step",
+   "native_step_offset_mm": [
+    -12.0,
+    0.0,
+    0.0
+   ],
+   "bounds_mm": [
+    [
+     24.65,
+     -14.0,
+     66.0
+    ],
+    [
+     80.45,
+     21.0,
+     133.5
+    ]
+   ]
+  },
+  "R_shin_combined_steel_sleeves": {
+   "name": "R_shin_combined_steel_sleeves",
+   "mesh": "artifacts/robot/body/ape-proportions/parts/moved/R_shin_combined_steel_sleeves.npz",
+   "native_step": "artifacts/robot/body/motor-refit/parts/R_shin_combined_steel_sleeves.step",
+   "native_step_offset_mm": [
+    -12.0,
+    0.0,
+    0.0
+   ],
+   "bounds_mm": [
+    [
+     24.65,
+     -8.05,
+     91.95
+    ],
+    [
+     79.95,
+     16.05,
+     132.25
+    ]
+   ]
+  },
+  "R_knee_ST3025_output": {
+   "name": "R_knee_ST3025_output",
+   "mesh": "artifacts/robot/body/ape-proportions/parts/moved/R_knee_ST3025_output.npz",
+   "native_step": "artifacts/robot/body/motor-refit/parts/R_knee_ST3025_output.step",
+   "native_step_offset_mm": [
+    -12.0,
+    0.0,
+    0.0
+   ],
+   "bounds_mm": [
+    [
+     26.8,
+     -5.4,
+     113.6
+    ],
+    [
+     77.75,
+     13.4,
+     132.4
+    ]
+   ]
+  },
+  "R_knee_ST3025_case": {
+   "name": "R_knee_ST3025_case",
+   "mesh": "artifacts/robot/body/ape-proportions/parts/moved/R_knee_ST3025_case.npz",
+   "native_step": "artifacts/robot/body/motor-refit/parts/R_knee_ST3025_case.step",
+   "native_step_offset_mm": [
+    -12.0,
+    0.0,
+    0.0
+   ],
+   "bounds_mm": [
+    [
+     32.4,
+     -6.001,
+     113.0
+    ],
+    [
+     76.15,
+     14.001,
+     153.0
+    ]
+   ]
+  }
+ },
+ "neighbours": {
+  "file": "robot/body/skeleton/leg-shin-neighbours.npz",
+  "crop_mm": 2.5,
+  "rows": [
+   {
+    "name": "R_ankle_coupler_combined",
+    "bounds_mm": [
+     [
+      24.75,
+      -6.5,
+      8.5
+     ],
+     [
+      79.8,
+      23.8,
+      71.5
+     ]
+    ]
+   },
+   {
+    "name": "R_ankle_coupler_combined_steel_sleeves",
+    "bounds_mm": [
+     [
+      24.75,
+      -5.25,
+      9.75
+     ],
+     [
+      79.8,
+      20.8,
+      70.25
+     ]
+    ]
+   },
+   {
+    "name": "R_knee_ST3025_case",
+    "bounds_mm": [
+     [
+      32.4,
+      -6.001,
+      113.0
+     ],
+     [
+      76.15,
+      14.001,
+      153.0
+     ]
+    ]
+   },
+   {
+    "name": "R_knee_ST3025_output",
+    "bounds_mm": [
+     [
+      26.8,
+      -5.4,
+      113.6
+     ],
+     [
+      77.75,
+      13.4,
+      132.4
+     ]
+    ]
+   },
+   {
+    "name": "R_ankle_pitch_ST3025_case",
+    "bounds_mm": [
+     [
+      28.425,
+      -6.001,
+      51.0
+     ],
+     [
+      72.175,
+      14.001,
+      91.0
+     ]
+    ]
+   },
+   {
+    "name": "R_ankle_pitch_ST3025_output",
+    "bounds_mm": [
+     [
+      26.825,
+      -5.4,
+      51.6
+     ],
+     [
+      77.775,
+      13.4,
+      70.4
+     ]
+    ]
+   }
+  ]
+ },
+ "cover_sites": [
+  {
+   "y": 11.5,
+   "z": 74.5,
+   "side": "medial",
+   "dir": 1.0,
+   "cover_outer_x": 18.62,
+   "land_dia_mm": 10.4,
+   "land_bed_y": 8.343,
+   "land_coupler_keep_radius_mm": 11.605,
+   "skin_slant_across_boss_mm": 0.99,
+   "wall_thickness_along_x_min_mm": 2.09,
+   "boss_to_x": 24.65,
+   "boss_sunk_under_skin_mm": 0.4,
+   "counterbore_depth_at_centre_mm": 2.03,
+   "head_top_x": 19.35,
+   "frame_face_x": 24.65,
+   "sleeve_x": [
+    20.65,
+    24.65
+   ],
+   "sleeve_len_mm": 4.0,
+   "sleeve_shop": {
+    "screw": "M2",
+    "od": 3.5,
+    "id": 2.1,
+    "length": 4,
+    "pieces": 1,
+    "recess": 0.228,
+    "span": 4.228
+   },
+   "frame_wall_inner_x": 31.27,
+   "screw_tip_x": 28.65,
+   "screw": {
+    "thread": "M2",
+    "head_standard": "ISO 7380-1",
+    "length_mm": 8.0,
+    "stack_mm": 4.0,
+    "point_mm": 0.5,
+    "head_dia_mm": 3.8,
+    "head_height_mm": 1.3
+   },
+   "insert": {
+    "length_mm": 3.0,
+    "hole_d_mm": 3.2,
+    "hole_depth_mm": 3.3,
+    "tip_bore_d_mm": 2.4,
+    "tip_bore_depth_mm": 4.3
+   },
+   "thread_engagement_mm": 3.5,
+   "thread_in_insert_mm": 3.0,
+   "bore_bottom_to_wall_inner_mm": 2.33,
+   "solid_around_insert_min_mm": 4.8,
+   "screw_tip_to_bore_bottom_mm": 0.3
+  },
+  {
+   "y": 11.5,
+   "z": 81.0,
+   "side": "medial",
+   "dir": 1.0,
+   "cover_outer_x": 18.32,
+   "land_dia_mm": 10.4,
+   "land_bed_y": 8.343,
+   "land_coupler_keep_radius_mm": 11.605,
+   "skin_slant_across_boss_mm": 0.91,
+   "wall_thickness_along_x_min_mm": 2.1,
+   "boss_to_x": 24.65,
+   "boss_sunk_under_skin_mm": 0.4,
+   "counterbore_depth_at_centre_mm": 2.33,
+   "head_top_x": 19.35,
+   "frame_face_x": 24.65,
+   "sleeve_x": [
+    20.65,
+    24.65
+   ],
+   "sleeve_len_mm": 4.0,
+   "sleeve_shop": {
+    "screw": "M2",
+    "od": 3.5,
+    "id": 2.1,
+    "length": 4,
+    "pieces": 1,
+    "recess": 0.526,
+    "span": 4.526
+   },
+   "frame_wall_inner_x": 31.27,
+   "screw_tip_x": 28.65,
+   "screw": {
+    "thread": "M2",
+    "head_standard": "ISO 7380-1",
+    "length_mm": 8.0,
+    "stack_mm": 4.0,
+    "point_mm": 0.5,
+    "head_dia_mm": 3.8,
+    "head_height_mm": 1.3
+   },
+   "insert": {
+    "length_mm": 3.0,
+    "hole_d_mm": 3.2,
+    "hole_depth_mm": 3.3,
+    "tip_bore_d_mm": 2.4,
+    "tip_bore_depth_mm": 4.3
+   },
+   "thread_engagement_mm": 3.5,
+   "thread_in_insert_mm": 3.0,
+   "bore_bottom_to_wall_inner_mm": 2.33,
+   "solid_around_insert_min_mm": 4.8,
+   "screw_tip_to_bore_bottom_mm": 0.3
+  },
+  {
+   "y": 11.5,
+   "z": 74.5,
+   "side": "lateral",
+   "dir": -1.0,
+   "cover_outer_x": 86.27,
+   "land_dia_mm": 10.4,
+   "land_bed_y": 8.343,
+   "land_coupler_keep_radius_mm": 11.483,
+   "skin_slant_across_boss_mm": 1.01,
+   "wall_thickness_along_x_min_mm": 2.07,
+   "boss_to_x": 80.45,
+   "boss_sunk_under_skin_mm": 0.4,
+   "counterbore_depth_at_centre_mm": 2.82,
+   "head_top_x": 84.75,
+   "frame_face_x": 80.45,
+   "sleeve_x": [
+    83.45,
+    80.45
+   ],
+   "sleeve_len_mm": 3.0,
+   "sleeve_shop": {
+    "screw": "M2",
+    "od": 3.5,
+    "id": 2.1,
+    "length": 3,
+    "pieces": 1,
+    "recess": 0.878,
+    "span": 3.878
+   },
+   "frame_wall_inner_x": 71.58,
+   "screw_tip_x": 75.45,
+   "screw": {
+    "thread": "M2",
+    "head_standard": "ISO 7380-1",
+    "length_mm": 8.0,
+    "stack_mm": 3.0,
+    "point_mm": 0.5,
+    "head_dia_mm": 3.8,
+    "head_height_mm": 1.3
+   },
+   "insert": {
+    "length_mm": 3.0,
+    "hole_d_mm": 3.2,
+    "hole_depth_mm": 3.3,
+    "tip_bore_d_mm": 2.4,
+    "tip_bore_depth_mm": 5.3
+   },
+   "thread_engagement_mm": 4.5,
+   "thread_in_insert_mm": 3.0,
+   "bore_bottom_to_wall_inner_mm": 3.58,
+   "solid_around_insert_min_mm": 5.8,
+   "screw_tip_to_bore_bottom_mm": 0.3
+  },
+  {
+   "y": 11.5,
+   "z": 81.0,
+   "side": "lateral",
+   "dir": -1.0,
+   "cover_outer_x": 86.12,
+   "land_dia_mm": 10.4,
+   "land_bed_y": 8.343,
+   "land_coupler_keep_radius_mm": 11.483,
+   "skin_slant_across_boss_mm": 0.95,
+   "wall_thickness_along_x_min_mm": 2.06,
+   "boss_to_x": 80.45,
+   "boss_sunk_under_skin_mm": 0.4,
+   "counterbore_depth_at_centre_mm": 2.67,
+   "head_top_x": 84.75,
+   "frame_face_x": 80.45,
+   "sleeve_x": [
+    83.45,
+    80.45
+   ],
+   "sleeve_len_mm": 3.0,
+   "sleeve_shop": {
+    "screw": "M2",
+    "od": 3.5,
+    "id": 2.1,
+    "length": 3,
+    "pieces": 1,
+    "recess": 0.843,
+    "span": 3.843
+   },
+   "frame_wall_inner_x": 71.58,
+   "screw_tip_x": 75.45,
+   "screw": {
+    "thread": "M2",
+    "head_standard": "ISO 7380-1",
+    "length_mm": 8.0,
+    "stack_mm": 3.0,
+    "point_mm": 0.5,
+    "head_dia_mm": 3.8,
+    "head_height_mm": 1.3
+   },
+   "insert": {
+    "length_mm": 3.0,
+    "hole_d_mm": 3.2,
+    "hole_depth_mm": 3.3,
+    "tip_bore_d_mm": 2.4,
+    "tip_bore_depth_mm": 5.3
+   },
+   "thread_engagement_mm": 4.5,
+   "thread_in_insert_mm": 3.0,
+   "bore_bottom_to_wall_inner_mm": 3.58,
+   "solid_around_insert_min_mm": 5.8,
+   "screw_tip_to_bore_bottom_mm": 0.3
+  }
+ ],
+ "front_lips": [
+  {
+   "k": 1,
+   "x": 45.0,
+   "z": 102.49950000000001,
+   "sleeve": {
+    "screw": "M3",
+    "od": 4.5,
+    "id": 3.1,
+    "length": 2,
+    "pieces": 1,
+    "recess": 0.0,
+    "span": 2.0
+   },
+   "sleeve_end_y": -12.0
+  },
+  {
+   "k": 2,
+   "x": 59.0,
+   "z": 102.49950000000001,
+   "sleeve": {
+    "screw": "M3",
+    "od": 4.5,
+    "id": 3.1,
+    "length": 2,
+    "pieces": 1,
+    "recess": 0.0,
+    "span": 2.0
+   },
+   "sleeve_end_y": -12.0
+  }
+ ]
+}
