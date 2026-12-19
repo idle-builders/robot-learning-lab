@@ -628,7 +628,7 @@ parts:
   contains:
   - line: sleeve:4.5x3.1x3
     name: '304 steel sleeve 4.5 x 3.1 x 3 mm (M3)'
-    quantity: 4
+    quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
@@ -638,10 +638,11 @@ parts:
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: 'eBay.de (listing 358802411763)'
     part_number: unknown
-    notes: 'One per compute post, against the board''s front face.'
+    notes: 'One per compute post (quantity per spacer part), against the board''s front face.'
   - line: sleeve:4.5x3.1x2
     name: '304 steel sleeve 4.5 x 3.1 x 2 mm (M3)'
-    quantity: 2
+    quantity: 1
+    part: compute_FF4_spacer_2
     make_buy: buy
     spec:
       kind: sleeve
@@ -651,7 +652,21 @@ parts:
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: 'eBay.de (listing 358802411763)'
     part_number: unknown
-    notes: 'The plain posts'' second tube, from the 3 mm tube to the washer in the plate front.'
+    notes: 'Plain post 2''s second tube, from the 3 mm tube to the washer in the plate front.'
+  - line: sleeve:4.5x3.1x2
+    name: '304 steel sleeve 4.5 x 3.1 x 2 mm (M3)'
+    quantity: 1
+    part: compute_FF4_spacer_3
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 2
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: 'eBay.de (listing 358802411763)'
+    part_number: unknown
+    notes: 'Plain post 3''s second tube, from the 3 mm tube to the washer in the plate front.'
   notes: 'The compute posts'' clamp on the hardware set''s M3 tubes (an M2.5 passes them), T-v7bxz9 review 2026-12-19: no printed plastic
     between a compute screw''s washer and ROCK4D. Column posts 0 / 1 (the fan-bridge M2.5 x 25): a 3 mm tube from the board''s front face to
     the washer''s counterbore floor, loose in the printed column''s bore (the column only locates; was 3.07 mm of column under the washer).
