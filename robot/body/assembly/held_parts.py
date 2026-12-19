@@ -18,6 +18,10 @@ Per part, what was missing and what this script does (measurements: docs/researc
                                    around it (mount_check reads +3.7 mm sleeve-to-fan; the old screws stood 3.7 mm proud of
                                    the same floor). Fan-to-plate is a bench subassembly: at standing the ROCK4D blocks 10 %
                                    of the driver path 7.6-11.8 mm from the heads.
+  compute posts 0 .. 3             (T-v7bxz9 review) no printed plastic in the clamps: the column posts' spacers become a 3 mm set tube
+  (compute_FF4_spacer_0 .. 3)      from the board to the washer floor in the column, the plain posts' a 3 + 2 stack from the board to a
+                                   washer counterbored in the plate front (COMPUTE_TUBES, head_carrier_posts.json; compute_columns /
+                                   compute_plain). Before:
   compute plain posts 2 / 3        (hardware set, T-nbjes7) the M2.5 x 10 through the head carrier, a supplier round spacer
   (spacers, rear washers, nuts)    6.0 / 2.7 x 4.0 (no set item), ROCK4D and an M2.5 washer 2.7 / 6 x 0.3 (no set item) into
                                    ROCK4D's rear nut: the spacer becomes the set's M3 tube 4.5 x 3.1 x 4 (an M2.5 passes it) on the
@@ -96,6 +100,9 @@ COMPUTE = CFG["COMPUTE"]
 COMPUTE_PLAIN = CFG["COMPUTE_PLAIN"]        # {spacers, washers, nuts}: the compute plain posts' supplier hardware (hardware set)
 _W25 = HS.load()["washers"]["sizes"]["M2.5"]   # ISO 7092 M2.5: inner 2.7, outer 5.0, 0.5 thick
 PLATE, PLATE_SLEEVES = CFG["PLATE"], CFG["PLATE_SLEEVES"]
+_POSTS = json.loads((ROOT / "robot/body/neck-head/head_carrier_posts.json").read_text())["groups"]["compute"]
+COMPUTE_TUBES = _POSTS["tubes_mm"]          # the compute posts' set tubes, board side first (head_carrier_posts.json, one source with the carrier)
+COMPUTE_COLUMN_SPACERS = [n for n in _POSTS["spacers"] if n not in COMPUTE_PLAIN["spacers"]]   # the column posts' spacer names
 BRIDGE_TUBES = CFG["BRIDGE_TUBES"]          # {standoff: [set tube lengths from the board's back face]}: the bridge posts as set tubes
 BOSS_LIFT = CFG["BOSS_LIFT"]                # the compute bosses' front face this far in front of the plate (the nuts' seat on the tubes)
 BRIDGE_NUTS = CFG["BRIDGE_NUTS"]            # {screw: its bridge nut}
@@ -209,6 +216,37 @@ def seat_nuts(by):
     return recs
 
 
+def _tube_stack(MR, name, cx, cz, board, s, lengths):
+    """Set M3 tubes stacked loose along y from the board face `board` toward the carrier (-s), board side first: (record, span mm)."""
+    import cad_ops as C
+    pieces, y = [], board
+    for L in lengths:
+        t = HS.tube("M3", L)
+        assert t["recess"] == 0 and t["pieces"] == 1, (name, t)
+        a, b = sorted((y, y - s * L))
+        pieces.append(C.cut(C.cylinder((cx, a, cz), (cx, b, cz), t["od"] / 2), C.cylinder((cx, a - 0.5, cz), (cx, b + 0.5, cz), t["id"] / 2)))
+        y -= s * L
+    rec = MR.save(name, MR.compound(pieces) if len(pieces) > 1 else pieces[0], "purchased")
+    rec.update(BOM_CONFIG.mass_record(name, rec["volume_mm3"], "held-parts", fallback="HARDWARE_MATERIAL", basis="native STEP volume"), role="spacer")
+    return rec, float(sum(lengths))
+
+
+def compute_columns(MR, by):
+    """The compute column posts' clamp (T-v7bxz9 review): the supplier spacer they replaced becomes the set's 3 mm M3 tube from the board's
+    front face to the washer's counterbore floor, loose in the column's bore (head_carrier_posts.json compute.tubes_mm.column). Records
+    keyed by part name."""
+    from checks import bodylib as BL
+    recs = {}
+    for sp in COMPUTE_COLUMN_SPACERS:
+        sm = BL.load_mesh(by[sp]["mesh"])
+        cx, cz = (float(v) for v in sm.bounds.mean(0)[[0, 2]])
+        board = float(sm.bounds[1][1])                                       # the board is at the spacer's +y end (carrier front -y)
+        recs[sp], span = _tube_stack(MR, sp, cx, cz, board, 1.0, COMPUTE_TUBES["column"])
+        recs[sp].update(held_parts=f"T-v7bxz9 review: set M3 tube {span:g} from the board's front face to the column's washer floor (y {board - span:.3f})")
+        print(sp, "tube", COMPUTE_TUBES["column"], f"y {board - span:.3f} .. {board:.3f}", flush=True)
+    return recs
+
+
 def compute_plain(MR, by):
     """The compute plain posts' spacers, rear washers and nuts as set items (see the module doc). Records keyed by part name."""
     import cad_ops as C
@@ -221,12 +259,10 @@ def compute_plain(MR, by):
         cx, cz = (float(v) for v in sm.bounds.mean(0)[[0, 2]])
         y0, y1 = float(sm.bounds[0][1]), float(sm.bounds[1][1])
         s = 1.0 if wm.bounds.mean(0)[1] > sm.bounds.mean(0)[1] else -1.0     # spacer -> board -> washer -> nut along s * y
-        t = HS.tube("M3", y1 - y0)
-        assert t["recess"] < 0.01 and t["pieces"] == 1, (sp, t)
-        tube = C.cut(C.cylinder((cx, y0, cz), (cx, y1, cz), t["od"] / 2), C.cylinder((cx, y0 - 0.5, cz), (cx, y1 + 0.5, cz), t["id"] / 2))
-        recs[sp] = MR.save(sp, tube, "purchased")
-        recs[sp].update(BOM_CONFIG.mass_record(sp, recs[sp]["volume_mm3"], "held-parts", fallback="HARDWARE_MATERIAL", basis="native STEP volume"),
-                        held_parts=f"hardware set (T-nbjes7): {t['line']} on the supplier round spacer's axis and faces")
+        board = y1 if s > 0 else y0                                          # the board's front face
+        recs[sp], span = _tube_stack(MR, sp, cx, cz, board, s, COMPUTE_TUBES["plain"])
+        recs[sp].update(held_parts=f"T-v7bxz9 review: set M3 tubes {' + '.join(f'{L:g}' for L in COMPUTE_TUBES['plain'])} from the board's front face "
+                                   f"to the carrier front's washer (y {board - s * span:.3f}), in place of the 4 mm spacer and the plate under the head")
         wf = float(wm.bounds[0][1] if s > 0 else wm.bounds[1][1])           # the washer's board-side face, kept
         wb = wf + s * _W25["thickness_mm"]
         ring = C.cut(C.cylinder((cx, wf, cz), (cx, wb, cz), _W25["outer_dia_mm"] / 2),
@@ -241,7 +277,7 @@ def compute_plain(MR, by):
         recs[nut] = dict(mesh=str(npz.relative_to(ROOT)), mesh_sha256=_sha(npz), native_step=None, native_step_sha256=None,
                          bounds_mm=[m.bounds[0].round(3).tolist(), m.bounds[1].round(3).tolist()],
                          held_parts=f"hardware set (T-nbjes7): seated on {wa} (moved {dy:+.3f} mm along y)")
-        print(sp, t["line"], f"y {y0:.3f} .. {y1:.3f};", wa, f"y {min(wf, wb):.3f} .. {max(wf, wb):.3f};", nut, f"moved {dy:+.3f} mm", flush=True)
+        print(sp, "tubes", COMPUTE_TUBES["plain"], f"from y {board:.3f};", wa, f"y {min(wf, wb):.3f} .. {max(wf, wb):.3f};", nut, f"moved {dy:+.3f} mm", flush=True)
     return recs
 
 
@@ -332,6 +368,7 @@ def build():
     plate, psleeves, plan = build_plate(MR, by)
     recs = seat_nuts(by)
     recs.update(compute_plain(MR, by))
+    recs.update(compute_columns(MR, by))
     recs.update(bridge_posts(MR, by))
     guide_recs, guide_sleeve = build_lead_guide(MR, by)
     recs.update(guide_recs)

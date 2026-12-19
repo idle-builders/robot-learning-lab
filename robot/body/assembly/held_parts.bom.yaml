@@ -43,6 +43,36 @@ parts:
     material_alternatives:
     - Bambu PETG-CF
     set_by: 'claude/opus-5.5 2026-11-22 (T-3npyjq): 2 mm flat plate, printed flat on its y-min face'
+  fem:
+    _doc: 'T-v7bxz9 review 2026-12-19: the plate carries the fan. Held on the two compute screws'' bosses (the M2.5 x 25 through the set
+      tubes), loaded at the fan''s two M3 x 16 holes (the guide''s screw goes through the guide, not the plate): the fan with its leads,
+      20 g (ASSUMPTION: no supplier mass in the repo; a 40 x 40 x 10 mm fan, the high side), at 50 g off the plate, into it, down and
+      sideways. The sleeves are not bonded: the plate is all PAHT-CF, the weaker case.'
+    mesh_h_mm: 0.6
+    origin_mm: load_centroid
+    materials: [Bambu PAHT-CF]
+    supports:
+      compute_screws:
+        holes:
+          screws: [compute_M2p5x25_0, compute_M2p5x25_1]
+          gap_mm: 1.0
+          r_max_mm: 2.5
+          rim_mm: 0.5
+    load:
+      holes:
+        screws: [fan_plate_M3x16_11_462, fan_plate_M3x16_-21_462]
+        gap_mm: 1.0
+        r_max_mm: 2.5
+        rim_mm: 0.5
+    load_cases:
+      fan_50g_off_plate:
+        wrench_N_Nmm: [0.0, 9.8, 0.0, 0.0, 0.0, 0.0]
+      fan_50g_into_plate:
+        wrench_N_Nmm: [0.0, -9.8, 0.0, 0.0, 0.0, 0.0]
+      fan_50g_down:
+        wrench_N_Nmm: [0.0, 0.0, -9.8, 0.0, 0.0, 0.0]
+      fan_50g_side:
+        wrench_N_Nmm: [9.8, 0.0, 0.0, 0.0, 0.0, 0.0]
   expected_hardware:
     sleeves: 4
   section: Neck / head
@@ -163,9 +193,11 @@ assembly:
     after:
     - neck_head_bench:p012
     status: designer
-    derived: 'T-sns4zt: the fan unit (bridge plate with the fan, its leads and the lead guide screwed on, neck_head_fan_bench) onto the lower
-      post and the guard tab from behind (travels -y). Hold the stack in place, withdraw the temporary pins from the carrier front and
-      replace them one at a time with the two M2.5 x 25 (s014, s015). Plug the fan leads into the socket header (neck_head_bench:p009).'
+    derived: 'T-sns4zt: with power off and the fan unit still loose, take the GPIO socket off the board and terminate the pigtail on its
+      solder tails. Red goes to protected 5 V, black to the power return (P_MINUS), and yellow stays individually insulated. Verify the
+      socket orientation and contacts against the board pinout before refitting it. Bring the whole fan unit
+      (neck_head_fan_bench) onto the lower post and guard tab from behind (travels -y). Hold the stack in place, withdraw the temporary
+      pins from the carrier front and replace them one at a time with the two M2.5 x 25 (s014, s015).'
   - id: neck_head_fan_bench:s002
     subassembly: neck_head_fan_bench
     screw: fan_plate_M3x16_-21_462
