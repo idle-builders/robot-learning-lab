@@ -17,7 +17,7 @@ dashboard's composition of pinned components replaces. The core's mounts.json (t
 
 Levels: the shells are signed distance fields meshed by marching cubes (rounds and fillets are in the field, there is no
 fillet pass to skip). draft meshes the same fields on a DRAFT_GRID times coarser grid and evaluates the field in the forked
-pool from fewer points on (shape and interfaces: volume within 0.2 % for the shells, bounds within 0.05 mm); final is the
+pool from fewer points on (shape and interfaces: bounds within 0.1 mm, walls thinner, volume up to 7 % low); final is the
 builder unchanged. Field evaluation dominates both levels (the grid, then the vertex projection)."""
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ COMPONENTS = {
     "hip.pieces": "pieces",
     "hip.core": "core",
 }
-DRAFT_GRID = 2.0          # draft: grid spacing x this (GRID_H 0.3 -> 0.6 mm, GRID_H_CORE 0.35 -> 0.7 mm)
+DRAFT_GRID = 4.0          # draft: grid spacing x this (GRID_H 0.3 -> 1.2 mm, GRID_H_CORE 0.35 -> 1.4 mm)
 DRAFT_POOL_MIN = 20000    # draft: points from which a field evaluation goes to the forked pool (the builder: 300000)
 CELL_KEYS =("CELL_Z", "CELL_R", "CELL_Y", "CELL_L")
 _ORIG = {}

@@ -262,9 +262,11 @@ Geometry seconds, on a shared laptop at load 5-15 (other agents' checks); memgua
 64 min for memory). The shells are signed distance fields meshed by marching cubes, so there is no fillet pass to skip:
 draft doubles the grid spacing (0.6 / 0.7 mm) and pools the field evaluation from 20 000 points (the builder pools from
 300 000, so on the coarse grid the vertex projection ran in one process: 300 of a core half's 390 s; with the pool the
-draft went from 782 to 446 s). Field evaluation dominates both levels: per core half at final 440-570 s on the grid and
-350 s for the projection (peak 8.1 GB). Final parts equal today's meshes (volume 0.000 %, bounds 0.000 mm, all
-watertight); draft shells within 0.18 % volume (core 0.11 %, chest accent 1.4 %) and 0.05 mm bounds, all watertight.
+draft went from 782 to 446 s). That was still 7.4 min against the one-minute goal (grid sampling alone 172 s), so the
+draft grid went to 4x the spacing (1.2 / 1.4 mm): core draft 85 s, pieces 32 s at load 10; walls come out thinner (volume
+-4.0 % cheeks, -4.4 to -4.8 % core halves, -6.9 % chest accent), bounds within 0.09 mm, all watertight. At final, field evaluation took 440–570 s on the grid and about 350 s for projection per
+half (peak 8.1 GB). All 33 final vertex and face arrays match the selected body's meshes exactly. At the 2x grid the draft meshes differed by up to 0.185 % (cheeks), 0.111 % (core halves) and 1.411 % (chest
+accent) in volume and 0.051 mm in bounds.
 Reads: pelvis_form.py, its config values, the shared fastening / hardware kit and data, the skeleton; nothing under
 `artifacts/`, no motor-refit values. Isolation: an edit to pelvis_form.py marks both hip components out of date (one
 builder file makes both) and nothing else.
