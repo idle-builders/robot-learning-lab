@@ -354,6 +354,31 @@ all three. Final parts equal today's: exact volume 0.000 % against `native_volum
 body's tessellated meshes (`ape-proportions/parts/moved`), all valid solids. Isolation: an edit to fsr_backings.py marks
 only `sensing.backings` out of date.
 
+### Foot components (2026-12-19, measured)
+
+`robot/body/components/foot.py` wraps four generators unchanged: `foot.roll-servo` (foot_roll_servo.py: the ST3215
+vendor-STEP members on the skeleton's transforms), `foot.plate` (foot_screws.py), `foot.coupler` (ankle_coupler_screws.py)
+and `foot.shell` (foot_shell.py, Manifold meshes). Their skeletons are `robot/body/skeleton/foot-<component>.json`
+(`foot.py extract <component>`). Those files hold the defined holes after snap_iface, the source rows, boot sites, and the
+wheel faces, flange backs, disc radii and hub section. They also hold the shin bore radius, heel taper nodes, pad floors,
+FSR sites, bond film mesh and plate slide strip. The neighbours of the rf_round_part edge jobs are kept as the classifier's
+own sample cloud, cut to points within 0.85 mm of the part's non-bed edges. That cloud is 1.7 MB for the coupler and
+0.6 MB for the plate. An edge that a builder edit moves farther than that finds no neighbour and is rounded.
+Times: draft 15 / 15 / 37 / 16 s (servo / plate / coupler / shell), 53 s for all four in two processes; final 19 s / 5555 s /
+4288 s / 18 s on a busy laptop. The foot-screws chain run took 2616 s, so parts.py now takes a section's
+`FINAL_TIMEOUT_S` (foot 7200 s; it was 3600). Against the selected body (pelvis-core), all 48 final parts (8 servo, 16
+plate, 10 coupler, 14 shell) are within 0.04 % of volume. The worst is the coupler washers at -0.04 %; the coupler is
+-0.014 / -0.027 % (R / L, exact STEP volume against the manifest row) and the plate is 0.000 %. Bounds are within 0.007 mm.
+Drafts: plate +0.033 %, coupler -0.6 % (pocket-floor and ear fillets skipped), bounds 0.006 mm. The servo case and shaft
+are not valid solids in the vendor STEP either. No version reads another section's outputs or a manifest. Remaining reads
+under `artifacts/` are the vendor ST3215 STEP and the base STEPs the builders edit: the TopOpt foot of ape-proportions,
+its sleeves of section-build-combined and the refit coupler of motor-refit. The final rounds import
+`robot/body/leg/build_upper_hip_connectors.py`, which brings in `leg/common.py`, `occ_solids.py` and the
+build-upper-hip-connectors and package-complete-leg-hip configuration. A change there marks plate and coupler finals out of
+date, but drafts are unaffected. Isolation: an edit to foot_screws.py, ankle_coupler_screws.py or foot_shell.py marks only
+its own component out of date. An edit to foot_roll_servo.py marks the servo, plate and coupler out of date (the plate
+clips its ears on the servo solids, and the coupler imports the module).
+
 ## Background figures
 
 - 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.

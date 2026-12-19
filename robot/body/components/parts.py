@@ -145,7 +145,8 @@ def _run(comp: str, level: str, tmp: Path):
     rec = tmp / "_reads"; rec.mkdir()
     env = {**os.environ, "PYTHONUNBUFFERED": "1", "GENCACHE_LOG": str(rec), "GENCACHE_ROOT": str(ROOT),
            "PYTHONPATH": str(GENSITE) + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else "")}
-    timeout = "3600" if level == "final" else "1800"  # final: today's builder with every fillet (stage 4 alone 809 s alone)
+    # final: today's builder with every fillet (stage 4 alone 809 s alone); a section module may ask for more (FINAL_TIMEOUT_S)
+    timeout = str(getattr(module_of(comp), "FINAL_TIMEOUT_S", 3600)) if level == "final" else "1800"
     cmd = ["python3", str(ROOT / "infra/tools/memguard.py"), "--limit-gb", "4", "--timeout-s", timeout, "--",
            str(ROOT / ".venv/bin/python"), "-B", str(HERE / "run.py"), comp, level, str(tmp)]
     with open(tmp / "build.log", "w") as fh:
