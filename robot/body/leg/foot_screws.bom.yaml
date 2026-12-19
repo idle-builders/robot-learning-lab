@@ -176,7 +176,7 @@ parts:
     thickness_mm: 0.3
   supplier: unknown
   part_number: M2 washer ISO 7092
-  notes: 'two on each -y foot-roll case tube under the M2x8 head (hardware set, T-g66znp): set tube 4 + 2 x 0.3 make the 4.6 mm stack over the old 4.5 shop sleeve, so the thread ends 0.1 mm short of the 2.8 mm modelled hole bottom (one washer: 0.2 past it); they lie on the tube''s end in the head pocket (r 4.05), whose floor drops 0.6 mm to the tube''s end; the plate records the head seat (screw_seat_planes)'
+  notes: 'two on each -y foot-roll case tube under the M2x8 head (hardware set, T-g66znp): set tube 4 + 2 x 0.3 make the 4.6 mm stack over the old 4.5 shop sleeve, so the thread ends 0.1 mm short of the 2.8 mm modelled hole bottom (one washer: 0.2 past it); they lie on the tube''s end at the -y wall face; the plate records the head seat (screw_seat_planes)'
   section: Ankle / foot
 - match: R_foot_monocoque_combined_insert_toe
   kind: hardware
@@ -425,7 +425,7 @@ assembly:
     - right_leg:p042
     status: seeded
     derived: 'Place the plate from below. With it seated, hand-fit the four 4 mm sleeve tubes, two from +y and two from -y, and lay two
-      M2 washers on each -y tube''s end in its head pocket. Hold them in place until the case screws are started in s040 and s041.'
+      M2 washers on each -y tube''s exposed end. Hold them in place until the case screws are started in s040 and s041.'
   - id: left_leg:p043
     subassembly: left_leg
     part: L_foot_monocoque_combined
@@ -440,7 +440,7 @@ assembly:
     - left_leg:p042
     status: seeded
     derived: 'Place the plate from below. With it seated, hand-fit the four 4 mm sleeve tubes, two from +y and two from -y, and lay two
-      M2 washers on each -y tube''s end in its head pocket. Hold them in place until the case screws are started in s040 and s041.'
+      M2 washers on each -y tube''s exposed end. Hold them in place until the case screws are started in s040 and s041.'
   - id: right_leg:foot-insert-toe
     subassembly: right_leg
     part: R_foot_monocoque_combined_insert_toe
@@ -480,7 +480,7 @@ compose:                           # edits of the manifest composed by roll_flip
   takes: parts
   after: [torso-screws]
   needs: [foot-screws]
-  notes: the edited foot monocoque + sleeves (T-rptay5)
+  notes: the parametric foot monocoque + sleeves (T-rptay5)
 config:
   # robot/body/leg/foot_screws.py module constants (moved 2026-11-24)
   CONNECTOR:

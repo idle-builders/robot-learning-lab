@@ -13,7 +13,7 @@ R side, body frame (+x R side, -y face, +z up), mm; the left plate is the x mirr
             layers to the head seats; both stay out of the roll output's circle (OUT_R about ROLL_AXIS, the old cut) but
             for a rim round each sleeve next to the horn / idler (RIM_R)
   sleeves   the hardware set's M2 tubes slip into SLIP_D bores from the case face; heads seat on the +y wall's face, the -y
-            heads on two washers in a counterbore (CBORE_R) whose floor is the tube's end
+            heads on two washers at the tube's exposed end
   bosses    the boot halves' retention bosses at the shell pass's sites, a brass M2 x 3 heat-set insert flush with each face
 The jobs that keep an edge sharp: the bed and its first layers, the case contact faces, the sleeve and insert bores'
 ends (press lands, head seats, bore floors)."""

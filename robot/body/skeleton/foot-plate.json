@@ -4,7 +4,6 @@
  "component": "foot.plate",
  "note": "Frame: body frame of the selected manifest (+x R side, -y face, +z up), mm; L = mirror x unless stated. Extracted from today's body by robot/body/components/foot.py extract; the foot components read only this.",
  "source_manifest": "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json",
- "servo_skeleton": "robot/body/skeleton/foot-roll-servo.json",
  "holes": [
   {
    "hole_id": "R_foot_roll_ST3215_case:ST3215.case+y.4",
@@ -99,16 +98,11 @@
    "centre": false
   }
  ],
- "parts": [
-  {
-   "name": "R_foot_monocoque_combined_steel_sleeves",
-   "native_step": "artifacts/cove50-strength/lower-leg-fdm-connectors-20261030/combined/parts/R_foot_monocoque_combined_steel_sleeves.step",
-   "native_step_offset_mm": [
-    -8.0,
-    0.0,
-    0.0
-   ]
-  }
+ "sleeve_bounds_mm": [
+  [36.1, 14.8, 6.85, 39.9, 19.55, 10.65],
+  [56.8, 14.8, 6.85, 60.6, 19.55, 10.65],
+  [32.35, -21.95, 6.85, 36.15, -17.2, 10.65],
+  [56.8, -21.95, 6.85, 60.6, -17.2, 10.65]
  ],
  "boot_screws": [
   {

@@ -83,7 +83,6 @@ WASHER = WASHER_LINE["spec"]
 INSERT_LINE = HS.bom_line("insert:M2x3-brass-heat-set")
 INSERT_LEN = INSERT_LINE["spec"]["length_mm"]
 MAX_WASHERS = 2
-LEVEL = "final"       # foot_plate.build level: "draft" skips the 3D rounds (robot/body/components/foot.py sets it)
 
 
 def set_stack(span, most):
@@ -129,70 +128,83 @@ def boot_inserts(sites):
     return rec, inserts
 
 
-def build_right():
+def plate_inputs():
+    """Read the registered case holes, legacy sleeve bounds and boot sites from the shell pass."""
     import interfaces as I
-    import screw_plan as SP
     from checks import bodylib as F
     sys.path.insert(0, str(HERE))
     import foot_roll_servo as FRS
-    man = json.loads(SHELL_PASS.read_text())      # the declared input: the unedited sources (build is repeatable after apply)
-    man["parts"] = FRS.swap_parts(man["parts"])   # the ankle-roll ST3215 STEP members in place of the old C047 rows, as in the variant
-    iface = FRS.snap_iface(I.instances(F.Body(man), man))   # holes where foot_roll_servo placed them; identical in the roll-flip variant
-    st = SP.standards()
-    pt = st["point_mm"]
-    by = {p["name"]: p for p in man["parts"]}
 
-    def load(name):
-        s = MR.load_step(by[name]["native_step"])
-        return C.translate(s, by[name].get("native_step_offset_mm") or (0, 0, 0))
-    S = load("R_" + SLEEVES)                                         # the old sleeves locate the case holes and set the stacks
-    old = C.solids(S)
-    assert len(old) == 4, len(old)
-    ob = [bbox(s) for s in old]                                      # the source's sleeves locate the holes
+    man = json.loads(SHELL_PASS.read_text())
+    man["parts"] = FRS.swap_parts(man["parts"])
+    iface = FRS.snap_iface(I.instances(F.Body(man), man))
+    row = next(p for p in man["parts"] if p["name"] == "R_" + SLEEVES)
+    sleeves = C.translate(MR.load_step(row["native_step"]), row.get("native_step_offset_mm") or (0, 0, 0))
+    bounds = [bbox(s) for s in C.solids(sleeves)]
+    assert len(bounds) == 4, len(bounds)
+    sites = (man.get("shell_pass", {}).get("boot", {}) or {}).get("screws") or []
+    return iface, bounds, sites
+
+
+def case_holes(iface):
+    import screw_plan as SP
+
+    for group, spec in SP.connectors()[CONNECTOR]["groups"].items():
+        for hole in SP.hole_positions(iface, spec["standard_part"].replace("{S}", "R_"), spec["holes"]):
+            yield group, hole
+
+
+def build_right():
+    return build_plate(*plate_inputs())
+
+
+def build_plate(iface, sleeve_bounds, sites, level="final"):
+    """Build the right plate and hardware from the chain or component skeleton inputs."""
+    import foot_plate as FP
+    import screw_plan as SP
+
+    pt = SP.standards()["point_mm"]
     od, idia = TUBE["sizes"]["M2"]["outer_dia_mm"], TUBE["sizes"]["M2"]["inner_dia_mm"]   # the set's M2 tube 3.5 / 2.1
     screw_set = HARDWARE["screws"]
     lens = screw_set["lengths_mm"]["M2"]
     sleeves, washers, hole_axes, plan, seats = [], [], [], [], {}
     rb = od / 2 + SLIP_CLEAR                                           # printed bore radius: the tube's, plus the slip clearance
-    import foot_plate as FP
     assert abs(2 * rb - FP.SLIP_D) < 1e-9, (2 * rb, FP.SLIP_D)
-    for gname, g in SP.connectors()[CONNECTOR]["groups"].items():
-        for h in SP.hole_positions(iface, g["standard_part"].replace("{S}", "R_"), g["holes"]):
-            x, y0, z = h["opening"]; a = float(np.sign(h["axis_out"][1])); depth = h["depth_mm"]
-            b = next(b for b in ob if abs((b[0] + b[3]) / 2 - x) < 0.5 and abs((b[2] + b[5]) / 2 - z) < 0.5 and (b[1] + b[4]) / 2 * a > 0)
-            x, z = (b[0] + b[3]) / 2, (b[2] + b[5]) / 2              # the printed bore's own centre (the registered hole is within 0.003 mm of it)
-            floor = a * (b[4] if a > 0 else b[1]) - a * y0          # present stack, from the hole opening
-            y_face = b[1] if a > 0 else b[4]                          # where the old sleeve met the case: its face stands 0.2 mm off the opening
-            L = max(l for l in lens if l - pt - depth <= floor + 1e-6)   # thread end at the modelled hole bottom, stack not thicker than now
-            off = a * (y_face - y0)                                     # the case face off the hole opening (0.2)
-            ss = set_stack(L - pt - depth - off, floor - off)             # the set stack over the old shop sleeve's span (module doc)
-            screw = HS.bom_line(f"hw:M2-x-{L:g}-{screw_set['head'].replace(' ', '-')}")
-            stack = off + ss["span"]
-            y_tube, y1 = y_face + a * ss["tube"], y0 + a * stack         # the tube's end, the head seat (on the washers if any)
-            sleeves.append(C.cut(C.cylinder((x, y_face, z), (x, y_tube, z), od / 2), C.cylinder((x, y_face - a * 0.5, z), (x, y_tube + a * 0.5, z), idia / 2)))
-            t = WASHER["thickness_mm"]
-            washers += [washer_ring(*sorted((y_tube + a * k * t, y_tube + a * (k + 1) * t)), x, z) for k in range(ss["washers"])]
-            if ss["washers"]:
-                seats[gname] = [1, round(y1, 4)]                       # the head seat for the generated screws (roll_flip_checks.hip_screws)
-            hole_axes.append((x, z, a))
-            plan.append(dict(hole=h["hole_id"], group=gname, length_mm=L, stack_mm=round(stack, 3), tube_mm=ss["tube"], washers=ss["washers"],
-                             sleeve_line=ss["bom"]["line"], sleeve_span_mm=ss["span"], sleeve_span_before_mm=round(L - pt - depth - off, 3),
-                             screw_bom=screw, sleeve_bom=ss["bom"],
-                             tip_to_modelled_bottom_mm=round(depth - (L - stack), 3),
-                             floor_before_mm=round(floor, 3), depth_mm=depth, engagement_mm=round(L - pt - stack, 3),
-                             thread_end_to_hole_bottom_mm=round(depth - (L - pt - stack), 3), head_seat_y=round(y1, 3), tube_end_y=round(y_tube, 3)))
-            print(plan[-1], flush=True)
-    sites = (man.get("shell_pass", {}).get("boot", {}) or {}).get("screws") or []
+    for gname, h in case_holes(iface):
+        x, y0, z = h["opening"]; a = float(np.sign(h["axis_out"][1])); depth = h["depth_mm"]
+        b = next(b for b in sleeve_bounds if abs((b[0] + b[3]) / 2 - x) < 0.5 and abs((b[2] + b[5]) / 2 - z) < 0.5 and (b[1] + b[4]) / 2 * a > 0)
+        x, z = (b[0] + b[3]) / 2, (b[2] + b[5]) / 2              # the printed bore's own centre (the registered hole is within 0.003 mm of it)
+        floor = a * (b[4] if a > 0 else b[1]) - a * y0          # present stack, from the hole opening
+        y_face = b[1] if a > 0 else b[4]                          # where the old sleeve met the case: its face stands 0.2 mm off the opening
+        L = max(l for l in lens if l - pt - depth <= floor + 1e-6)   # thread end at the modelled hole bottom, stack not thicker than now
+        off = a * (y_face - y0)                                     # the case face off the hole opening (0.2)
+        ss = set_stack(L - pt - depth - off, floor - off)             # the set stack over the old shop sleeve's span (module doc)
+        screw = HS.bom_line(f"hw:M2-x-{L:g}-{screw_set['head'].replace(' ', '-')}")
+        stack = off + ss["span"]
+        y_tube, y1 = y_face + a * ss["tube"], y0 + a * stack         # the tube's end, the head seat (on the washers if any)
+        sleeves.append(C.cut(C.cylinder((x, y_face, z), (x, y_tube, z), od / 2), C.cylinder((x, y_face - a * 0.5, z), (x, y_tube + a * 0.5, z), idia / 2)))
+        t = WASHER["thickness_mm"]
+        washers += [washer_ring(*sorted((y_tube + a * k * t, y_tube + a * (k + 1) * t)), x, z) for k in range(ss["washers"])]
+        if ss["washers"]:
+            seats[gname] = [1, round(y1, 4)]                       # the head seat for the generated screws (roll_flip_checks.hip_screws)
+        hole_axes.append((x, z, a))
+        plan.append(dict(hole=h["hole_id"], group=gname, length_mm=L, stack_mm=round(stack, 3), tube_mm=ss["tube"], washers=ss["washers"],
+                         sleeve_line=ss["bom"]["line"], sleeve_span_mm=ss["span"], sleeve_span_before_mm=round(L - pt - depth - off, 3),
+                         screw_bom=screw, sleeve_bom=ss["bom"],
+                         tip_to_modelled_bottom_mm=round(depth - (L - stack), 3),
+                         floor_before_mm=round(floor, 3), depth_mm=depth, engagement_mm=round(L - pt - stack, 3),
+                         thread_end_to_hole_bottom_mm=round(depth - (L - pt - stack), 3), head_seat_y=round(y1, 3), tube_end_y=round(y_tube, 3)))
+        print(plan[-1], flush=True)
     for st in sites:
         assert st["pilot_depth_mm"] > INSERT_LEN + INSERT_HOLE_EXTRA, st            # the tip bore runs on past the insert's hole
-    P = FP.build([(h[0], h[1], h[2]) for h in hole_axes],
+    P = FP.build(hole_axes,
                  [dict(st, insert_hole_d=INSERT_HOLE_D, insert_hole_depth=INSERT_LEN + INSERT_HOLE_EXTRA, tip_bore_d=TIP_BORE_D)
-                  for st in sites], level=LEVEL)
+                  for st in sites], level=level)
     assert C.valid(P.wrapped), "foot plate is not a valid solid"
     boot, inserts = boot_inserts(sites)
-    print(f"printed volume {C.volume(P.wrapped):.0f} mm3 ({LEVEL})", flush=True)
+    print(f"printed volume {C.volume(P.wrapped):.0f} mm3 ({level})", flush=True)
     return dict(part=P.wrapped, sleeves=MR.compound(sleeves), washers=washers, inserts=inserts,
-                plan=dict(holes=plan, boot_bosses=boot, rounds=dict(by="design (robot/body/leg/foot_plate.py)", level=LEVEL),
+                plan=dict(holes=plan, boot_bosses=boot, rounds=dict(by="design (robot/body/leg/foot_plate.py)", level=level),
                           slip_clear_mm=SLIP_CLEAR, bore_dia_mm=round(2 * rb, 3), sleeve_od_mm=od, sleeve_id_mm=idia,
                           screw_seat_planes=seats, volume_after_mm3=C.volume(P.wrapped)))
 

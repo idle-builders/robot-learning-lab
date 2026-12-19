@@ -3,9 +3,8 @@
 Four generators make the foot today, each reading the whole-body manifests and other builders' outputs:
   foot-roll-servo       robot/body/leg/foot_roll_servo.py: the ankle-roll ST3215 members of the vendor STEP, placed with
                         transforms registered on the shell-pass manifest's old C047 rows (registration)
-  foot-screws           robot/body/leg/foot_screws.py: the foot plate edited at the servo case's defined holes (the
-                        registered instances' holes), its ears clipped by the servo members (their STEPs), the boot bosses
-                        at the shell pass's boot sites, every free edge rounded except against the neighbours at standing
+  foot-screws           robot/body/leg/foot_screws.py: the parametric plate at the registered servo holes and boot boss
+                        sites, rounded as it is built by foot_plate.py
   ankle-coupler-screws  robot/body/motor-refit/ankle_coupler_screws.py: the coupler edited at the roll horn's and the
                         ankle-pitch wheel's holes, its bosses on faces measured on the wheel mesh, clipped to the shin's bore,
                         rounded as above
@@ -16,7 +15,7 @@ Four generators make the foot today, each reading the whole-body manifests and o
 foot skeleton (robot/body/skeleton/foot-<component>.json); `install` points the builder at it, so a foot component reads
 its skeleton and its own code, never the manifests (reading them fails loudly) or another generator's outputs.
 
-The neighbours at standing decide which edges of the plate and the coupler stay sharp (rf_round_part's mating-face job, a
+The neighbours at standing decide which edges of the coupler stay sharp (rf_round_part's mating-face job, a
 neighbour within 0.3 mm of a convex edge, 0.8 mm of a concave one). The skeleton keeps them as the classifier's own
 neighbour point cloud (the meshes sampled as it samples them), cut to the points within NEIGHBOUR_REACH of the part's
 edges before rounding; the component hands that cloud back to the classifier. An edge a later builder edit moves further
@@ -24,7 +23,7 @@ than that from where it was finds no neighbour there and is rounded: re-extract 
 
 Components (R built, L mirrored; the servo's L is its own placement, as the builder does):
   foot.roll-servo   R/L_foot_roll_ST3215_{case,horn,shaft,idler}: vendor STEP members on the skeleton's transforms (bought;
-                    a component because the plate's ears are clipped against these solids); the same at both levels
+                    the same at both levels)
   foot.plate        R/L_foot_monocoque_combined, its steel sleeves, M2 washers and heat-set inserts
   foot.coupler      R/L_ankle_coupler_combined, its steel sleeves and M3 washers
   foot.shell        R/L_foot_boot_toe, _boot_heel, _sole_tpu and the boot retention screws and sleeves; mesh booleans
@@ -32,9 +31,7 @@ Components (R built, L mirrored; the servo's L is its own placement, as the buil
 Levels: draft (the rounds, the coupler's ear-junction fillets and its pockets' floor fillets skipped) and final (the builders
 unchanged).
 
-Left in the builders: the base STEPs the plate and the coupler edit (the TopOpt foot of ape-proportions, its sleeves of
-section-build-combined, the refit coupler of motor-refit) are read where the builders read them, and the final rounds
-import robot/body/leg/build_upper_hip_connectors.py (rf_round_part)."""
+The coupler still reads the refit coupler STEP and imports robot/body/leg/build_upper_hip_connectors.py for its final rounds."""
 from __future__ import annotations
 
 import base64
@@ -61,7 +58,7 @@ COMPONENTS = {
     "foot.coupler": "coupler",
     "foot.shell": "shell",
 }
-FINAL_TIMEOUT_S = 7200   # the plate's final rounds alone took 2616 s in the chain (foot-screws, 2026-12-18), more on a busy laptop
+FINAL_TIMEOUT_S = 7200   # the coupler still runs the legacy rounding search
 NEIGHBOUR_REACH = 0.85    # mm: neighbour cloud points kept within this of the part's edges (the classifier asks 0.3 / 0.8)
 BED_BAND = 1.05           # mm: an edge wholly this close to the bed is kept sharp before any neighbour is asked (rf_edge_classifier)
 SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"
@@ -292,63 +289,15 @@ def _install_servo():
 
 # ------------------------------------------------------------------------------------------------ plate
 def extract_plate() -> dict:
-    """The foot plate's reads: the servo case's defined holes (after foot_roll_servo.snap_iface), the source sleeve rows that
-    set the stacks, and the boot boss sites. The plate is round by design (foot_plate.py): no rounding neighbours."""
-    import foot_roll_servo as FRS
+    """Capture the registered case holes, sleeve bounds and boot boss sites."""
     import foot_screws as FSC
-    import screw_plan as SP
-    holes = {}
-    full = SP.hole_positions
 
-    def rec_holes(iface, sp, labels):
-        out = full(iface, sp, labels)
-        for h in out:
-            holes[h["hole_id"]] = {k: _arr(v) for k, v in h.items()}
-        return out
-    SP.hole_positions = rec_holes
-    man = json.loads(FSC.SHELL_PASS.read_text())
-    man["parts"] = FRS.swap_parts(man["parts"])
-    FSC.build_right()
-    by = {p["name"]: p for p in man["parts"]}
-    rows = [dict(name=n, native_step=by[n]["native_step"], native_step_offset_mm=by[n].get("native_step_offset_mm"))
-            for n in ("R_" + FSC.SLEEVES,)]
-    sk = dict(source_manifest=_rel(FSC.SHELL_PASS), servo_skeleton=_rel(skeleton_of("foot.roll-servo")),
-              holes=list(holes.values()), parts=rows,
-              boot_screws=man.get("shell_pass", {}).get("boot", {}).get("screws"))
+    iface, sleeve_bounds, sites = FSC.plate_inputs()
+    sk = dict(source_manifest=_rel(FSC.SHELL_PASS),
+              holes=[_arr(h) for _, h in FSC.case_holes(iface)],
+              sleeve_bounds_mm=[_arr(b) for b in sleeve_bounds], boot_screws=sites)
     _write("foot.plate", sk)
     return sk
-
-
-def _servo_step(FRS):
-    """motor_refit.load_step for the skeleton's servo rows: the members built here from the vendor STEP (foot.roll-servo)."""
-    import motor_refit as MR
-    orig, cache = MR.load_step, {}
-
-    def load(path):
-        if str(path).startswith("skeleton:servo:"):
-            mem = str(path).rsplit(":", 1)[1]
-            if "R" not in cache:
-                cache["R"] = FRS.solids("R")
-            return MR.compound([s.wrapped for s in cache["R"][mem]])
-        return orig(path)
-    MR.load_step = load
-
-
-def _install_plate(level):
-    import interfaces as I
-    import foot_screws as FSC
-    from checks import bodylib as F
-    FRS = _install_servo()
-    sk = _sk("foot.plate")
-    iface = dict(holes=_holes(sk["holes"]))
-    I.instances = lambda body, man: iface
-    FRS.snap_iface = lambda i: i
-    FRS.swap_parts = lambda parts: parts
-    FSC.SHELL_PASS = _Given(json.dumps(dict(parts=sk["parts"], shell_pass=dict(boot=dict(screws=sk["boot_screws"])))))
-    FSC.VARIANT = _NoManifest(str(FSC.VARIANT))
-    F.Body = lambda man: None                     # build_right asks for the body only through the stubbed interfaces
-    FSC.LEVEL = level                             # draft: foot_plate.build skips the 3D rounds
-    return FSC
 
 
 def _occ_parts(parts):
@@ -364,8 +313,11 @@ def _occ_parts(parts):
 
 
 def _build_plate(level):
-    FSC = _install_plate(level)
-    r = FSC.build_right()
+    import foot_screws as FSC
+
+    sk = _sk("foot.plate")
+    iface = dict(holes=_holes(sk["holes"]))
+    r = FSC.build_plate(iface, sk["sleeve_bounds_mm"], sk["boot_screws"], level=level)
     parts = [(FSC.PART, r["part"]), (FSC.SLEEVES, r["sleeves"])]
     parts += [(f"{FSC.WASHER_PART}_{i}", w) for i, w in enumerate(r["washers"])]
     parts += [(f"{FSC.INSERT_PART}_{h}", w) for h, w in sorted(r["inserts"].items())]
