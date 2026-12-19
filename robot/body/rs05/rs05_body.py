@@ -101,8 +101,8 @@ CONNECTORS = {
     "upper_arm": ("J2", "R_upper_arm_elbow_bevel", "R_upper_arm",
                   "J2: drum plate on the turned elbow drum's back face (3 screws, the motor's top only), slid onto J3"),
     "yaw_adapter": ("J3", "R_upper_arm_yaw_adapter", "R_upper_arm",
-                    "J3: horn adapter on the shoulder-yaw horn (4 screws and the horn's centre screw from below), its flanges "
-                    "under J2's ledges, locked by the back screw at -45 deg through its tab"),
+                    "J3: printed horn adapter on four screws from below, after the horn's centre screw. Its horseshoe flange "
+                    "slides under J2's ledges and is locked by the back screw at -45 deg"),
     "forearm": ("K3", "R_forearm_elbow_bevel", "R_forearm",
                 "K3: the forearm's rotor, turning in the housing's middle, bolted to the bevel gear, straight down "
                 "through the housing's slot into the kept wrist column"),
@@ -394,6 +394,8 @@ def engagement(s):
     horn (4.5 thick) 4.0, its idler (2.1–2.2 at the tapped holes) 2.0, the RS05 output's M4 holes (3.5 deep)
     3.5, the RS05 case holes (7-10) 5.0, the servo case M2 holes 4.0."""
     sid = s["id"]
+    if "engage" in s:          # a pattern that picked its screw and sleeve from the hardware set
+        return s["engage"]
     if sid.startswith("bevel.rotor."):
         return 0.0  # the terminal is already at the bottom of the K3 insert
     if ".horn+y" in sid:
@@ -635,7 +637,7 @@ def build(out_dir=OUT):
     man = json.loads(SOURCE.read_text())
     by = {p["name"]: p for p in man["parts"]}
     SRC_NAMES[:] = list(by)
-    # the elbow and everything below it 4 mm lower (rig.ELBOW_DROP)
+    # lower the elbow and everything below it by rig.ELBOW_DROP
     below = {f"{s}_{l}" for s in ("R", "L") for l in BELOW_ELBOW}
     for p in man["parts"]:
         if p["owning_link"] in below:

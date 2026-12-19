@@ -2204,12 +2204,12 @@
   "name": "drum plate: on the turned drum's back face (3 screws), a slot open medially that takes J3's flanges",
   "material": "Bambu PAHT-CF",
   "pitch_mm": 0.5,
-  "voxel_volume_mm3": 7292.0,
+  "voxel_volume_mm3": 7273.0,
   "separate_bodies_left_out_mm3": [],
-  "nodes": 67653,
-  "tets": 349998,
+  "nodes": 67517,
+  "tets": 349086,
   "support": "bonded faces (1274 nodes)",
-  "load": "elbow bores (3 screws, 1368 nodes)",
+  "load": "elbow bores (3 screws, 1296 nodes)",
   "origin_mm": [
    134.5,
    -3.0,
@@ -2217,72 +2217,72 @@
   ],
   "cases": {
    "stall": {
-    "p99_strength_ratio": 16.72,
-    "p99_layer_ratio": 61.85,
-    "p99_vm_MPa": 5.263,
+    "p99_strength_ratio": 16.69,
+    "p99_layer_ratio": 61.29,
+    "p99_vm_MPa": 5.271,
     "peak_vm_MPa": 28.37,
-    "max_displacement_mm": 0.0274,
+    "max_displacement_mm": 0.0273,
     "peak_vm_location_mm": [
      141.6,
      5.2,
      295.9
     ],
-    "PETG-CF_p99_strength_ratio_est": 11.21
+    "PETG-CF_p99_strength_ratio_est": 11.19
    },
    "landing": {
-    "p99_strength_ratio": 10.96,
-    "p99_layer_ratio": 44.06,
-    "p99_vm_MPa": 8.03,
-    "peak_vm_MPa": 61.21,
+    "p99_strength_ratio": 10.94,
+    "p99_layer_ratio": 44.17,
+    "p99_vm_MPa": 8.042,
+    "peak_vm_MPa": 61.31,
     "max_displacement_mm": 0.1117,
     "peak_vm_location_mm": [
      146.1,
      -18.1,
      296.2
     ],
-    "PETG-CF_p99_strength_ratio_est": 7.35
+    "PETG-CF_p99_strength_ratio_est": 7.33
    },
    "fall_side": {
-    "p99_strength_ratio": 3.23,
-    "p99_layer_ratio": 7.12,
-    "p99_vm_MPa": 27.232,
-    "peak_vm_MPa": 266.52,
-    "max_displacement_mm": 0.4953,
+    "p99_strength_ratio": 3.22,
+    "p99_layer_ratio": 7.07,
+    "p99_vm_MPa": 27.302,
+    "peak_vm_MPa": 267.09,
+    "max_displacement_mm": 0.4965,
     "peak_vm_location_mm": [
      150.4,
      -15.9,
      296.2
     ],
-    "PETG-CF_p99_strength_ratio_est": 2.17
+    "PETG-CF_p99_strength_ratio_est": 2.16
    },
    "knock_fore": {
-    "p99_strength_ratio": 18.29,
-    "p99_layer_ratio": 119.01,
-    "p99_vm_MPa": 4.811,
-    "peak_vm_MPa": 21.11,
-    "max_displacement_mm": 0.0195,
+    "p99_strength_ratio": 18.26,
+    "p99_layer_ratio": 119.07,
+    "p99_vm_MPa": 4.82,
+    "peak_vm_MPa": 21.12,
+    "max_displacement_mm": 0.0196,
     "peak_vm_location_mm": [
      147.4,
      -18.9,
      296.2
     ],
-    "PETG-CF_p99_strength_ratio_est": 12.26
+    "PETG-CF_p99_strength_ratio_est": 12.24
    }
   },
   "worst_case": "fall_side",
-  "worst_p99_strength_ratio": 3.23,
+  "worst_p99_strength_ratio": 3.22,
   "seconds": 14
  },
  "J3": {
   "option": "J3",
-  "name": "horn adapter: on the yaw horn (4 screws and the centre screw from below), flanges and a lock tab that J2 slides over",
+  "name": "horn adapter: four screws from below onto the yaw horn after its centre screw, with a horseshoe flange that J2 slides over",
   "material": "Bambu PAHT-CF",
   "pitch_mm": 0.5,
-  "voxel_volume_mm3": 5631.0,
+  "voxel_volume_mm3": 5526.0,
   "separate_bodies_left_out_mm3": [],
-  "nodes": 52944,
-  "tets": 270294,
-  "support": "shoulder_yaw bores (4 screws, 2460 nodes)",
+  "nodes": 52212,
+  "tets": 265230,
+  "support": "shoulder_yaw bores (4 screws, 2059 nodes)",
   "load": "elbow bores (0 screws, 1654 nodes) on the bonded seam",
   "origin_mm": [
    134.5,
@@ -2291,60 +2291,60 @@
   ],
   "cases": {
    "stall": {
-    "p99_strength_ratio": 13.17,
-    "p99_layer_ratio": 31.62,
-    "p99_vm_MPa": 6.683,
-    "peak_vm_MPa": 35.33,
-    "max_displacement_mm": 0.0229,
+    "p99_strength_ratio": 11.35,
+    "p99_layer_ratio": 29.75,
+    "p99_vm_MPa": 7.755,
+    "peak_vm_MPa": 38.25,
+    "max_displacement_mm": 0.0273,
     "peak_vm_location_mm": [
      129.6,
      1.4,
      294.8
     ],
-    "PETG-CF_p99_strength_ratio_est": 8.83
+    "PETG-CF_p99_strength_ratio_est": 7.61
    },
    "landing": {
-    "p99_strength_ratio": 11.85,
-    "p99_layer_ratio": 29.73,
-    "p99_vm_MPa": 7.424,
-    "peak_vm_MPa": 38.94,
-    "max_displacement_mm": 0.025,
+    "p99_strength_ratio": 10.16,
+    "p99_layer_ratio": 29.13,
+    "p99_vm_MPa": 8.665,
+    "peak_vm_MPa": 44.3,
+    "max_displacement_mm": 0.0306,
     "peak_vm_location_mm": [
      128.6,
      1.4,
      294.8
     ],
-    "PETG-CF_p99_strength_ratio_est": 7.94
+    "PETG-CF_p99_strength_ratio_est": 6.81
    },
    "fall_side": {
-    "p99_strength_ratio": 3.28,
-    "p99_layer_ratio": 12.17,
-    "p99_vm_MPa": 26.868,
-    "peak_vm_MPa": 137.64,
-    "max_displacement_mm": 0.1035,
+    "p99_strength_ratio": 3.0,
+    "p99_layer_ratio": 10.32,
+    "p99_vm_MPa": 29.314,
+    "peak_vm_MPa": 153.01,
+    "max_displacement_mm": 0.1278,
     "peak_vm_location_mm": [
      128.6,
      1.4,
      294.8
     ],
-    "PETG-CF_p99_strength_ratio_est": 2.2
+    "PETG-CF_p99_strength_ratio_est": 2.01
    },
    "knock_fore": {
-    "p99_strength_ratio": 12.62,
-    "p99_layer_ratio": 42.92,
-    "p99_vm_MPa": 6.975,
-    "peak_vm_MPa": 37.99,
-    "max_displacement_mm": 0.0192,
+    "p99_strength_ratio": 11.35,
+    "p99_layer_ratio": 39.28,
+    "p99_vm_MPa": 7.754,
+    "peak_vm_MPa": 42.31,
+    "max_displacement_mm": 0.0255,
     "peak_vm_location_mm": [
      128.6,
      1.4,
      294.8
     ],
-    "PETG-CF_p99_strength_ratio_est": 8.46
+    "PETG-CF_p99_strength_ratio_est": 7.61
    }
   },
   "worst_case": "fall_side",
-  "worst_p99_strength_ratio": 3.28,
+  "worst_p99_strength_ratio": 3.0,
   "seconds": 9
  }
 }

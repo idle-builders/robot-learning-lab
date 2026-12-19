@@ -653,8 +653,8 @@ def pair_J(option):
 
 # J split (T-t7vj2v): a one-plate J1 between the horn and the drum cannot be screwed together in any order (its horn screws
 # go in from below, where the drum is; two of the drum's back screws go in from above, where the yaw servo is; the horn's
-# centre screw lies over the drum). J3 goes on the horn first (horn screws and centre screw from below, no drum yet), J2 on
-# the drum first (back screws from above, no servo yet); then J2 with the drum comes in from the lateral side and slides
+# centre screw lies over the drum). Drive the horn's centre screw before fitting J3 with its four screws from below.
+# Fit J2 separately to the drum (two back screws from above, no servo yet); then J2 with the drum comes in from the lateral side and slides
 # medially onto J3 (J2's slot opens medially): J3's flanges run under J2's ledges with the drum's back face under them, and
 # the back screw at -45 deg (beside the servo, reached from above) goes through J2 and J3's tab into the drum and locks the
 # slide. Fit that screw's sleeve from above after the slide, since it crosses the tab's path.
@@ -667,12 +667,27 @@ J_SPLIT = dict(stem_r=11.35, flange=3.5, flange_t=4.0, gap=0.2, top_over_horn=1.
                horseshoe=True, deep_seats=True, centre_pocket=2.5)
 
 
+SET_M3_SLEEVES = (2.0, 3.0, 4.0, 6.0, 8.0)        # the body hardware set (hw-set, owner-approved): M3 4.5 / 3.1 sleeves
+SET_M3_SCREWS = (6.0, 8.0, 10.0, 12.0, 16.0)      # and ISO 7380-1 M3 lengths
+
+
+def _set_seat(t_max, e_lo, e_hi):
+    """The deepest seat a set sleeve gives (sleeve = seat, the screw's head on it) under t_max, with a set screw length whose
+    thread engagement lies in e_lo..e_hi (the most engagement): (seat, engagement)."""
+    for t in sorted(SET_M3_SLEEVES, reverse=True):
+        if t <= t_max:
+            es = [L - t for L in SET_M3_SCREWS if e_lo <= L - t <= e_hi]
+            if es:
+                return t, max(es)
+    raise ValueError(f"no set sleeve and screw under a {t_max:.2f} mm seat")
+
+
 def _j_split(option):
     Y, D = rig.shoulder_yaw(), rig.elbow_turned()
     B, ez, J = rig.BEVEL, rig.elbow_z(), J_SPLIT
     c_h = np.asarray(Y.ax(Y.face("horn")), float)
     o_h = np.asarray(Y.a, float) / np.linalg.norm(Y.a)              # out of the horn face, down toward the drum
-    zb = float(D.ax(D.G["back"])[2])                                 # the drum's back face, 293.36
+    zb = float(D.ax(D.G["back"])[2])                                 # the drum's back face
     zf = zb + J["flange_t"]
     xc, yc, rs, fl, g = c_h[0], c_h[1], J["stem_r"], J["flange"], J["gap"]
     Z = np.array([0, 0, 1.0])
@@ -700,7 +715,12 @@ def _j_split(option):
         for h in Y.holes:
             if h["member"] == "horn" and not h.get("centre"):
                 t_bottom = (float(h["p"][2]) - zb) / -o_h[2]          # horn face to J3's bottom along the screw
-                P.screw(h, (t_bottom - HEAD["M3"][1] - 0.3) if J.get("deep_seats") else 3.05, Y.name)
+                if J.get("deep_seats"):                               # set sleeve and screw, 3.5-4.5 mm into the 4.5 mm horn
+                    t, e = _set_seat(t_bottom - HEAD["M3"][1] - 0.3, 3.5, 4.5)
+                    P.screw(h, t, Y.name)
+                    P.screws[-1]["engage"] = e
+                else:
+                    P.screw(h, 3.05, Y.name)
         if J.get("deep_seats"):     # the horn's centre screw is in before J3 goes on: a pocket for its head, no way through
             P.cuts.append(S.disc(c_h, o_h, HEAD["M3"][0] + 0.5, -1.0, J["centre_pocket"], e=0.0))
         else:
@@ -728,7 +748,9 @@ def _j_split(option):
         if h is under:
             continue
         top = min(c_h[2] - (o_h[0] * (h["p"][0] - c_h[0]) + o_h[1] * (h["p"][1] - c_h[1])) / o_h[2] + J["top_over_horn"], zb + J["top_cap"])
-        P.screw(h, top - zb - HEAD["M3"][1] - 0.3, D.name)            # heads sunk: the yaw case passes 0.68 mm over J2's top
+        t, e = _set_seat(top - zb - HEAD["M3"][1] - 0.3, 4.0, 6.5)    # heads sunk (the yaw case passes 0.68 mm over J2's top);
+        P.screw(h, t, D.name)                                         # set sleeve and screw, 4-6.5 mm into the case holes (7-10)
+        P.screws[-1]["engage"] = e
     regions = [dict(axis=2, plane=zf + g, lo=(xc - rs, yc - rs - fl, zf + g), hi=(xc + rs, yc - rs, zf + g)),
                dict(axis=2, plane=zf + g, lo=(xc - rs, yc + rs, zf + g), hi=(xc + rs, yc + rs + fl, zf + g)),
                dict(axis=2, plane=zb + J["tab_t"] + g, lo=(xc + rs, ty0, zb + J["tab_t"] + g),
@@ -746,7 +768,7 @@ def _pinion():
 
 
 def pair_K(option):
-    """K: the elbow's rotor (rig.GEARBOX) to the forearm's wrist-side column (I's seam, 4 mm lower with the turned
+    """K: the elbow's rotor (rig.GEARBOX) to the forearm's wrist-side column (I's seam, 7 mm lower with the turned
     elbow). Owner 2026-12-14: the connection moves inside, a rotating piece in the middle of a round housing: the forearm's
     own hub turns in the housing's middle under the pinion, bolted to the gear's front face, and runs straight down
     through the housing's slot into the column.
@@ -884,7 +906,7 @@ NAMES = {"A1": "stadium plate + ankle cup (ankle output medial)", "A2": "stadium
          "I2": "L: hub plate + a flat floor under the drum into the column (reference)",
          "J1": "top plate: on the yaw horn and the turned drum's back face, inside the drum's outline (cannot be screwed together)",
          "J2": "drum plate: on the turned drum's back face (3 screws), a slot open medially that takes J3's flanges",
-         "J3": "horn adapter: on the yaw horn (4 screws and the centre screw from below), flanges and a lock tab that J2 slides over",
+         "J3": "horn adapter: four screws from below onto the yaw horn after its centre screw, with a horseshoe flange that J2 slides over",
          "K3": "rotor: the forearm's hub turning in the housing's middle under the pinion, bolted to the gear, straight down into the column",
          "L4": "round housing: a knuckle round the elbow axis under a round hood on the drum, bearings in both ends, slot for the rotor"}
 

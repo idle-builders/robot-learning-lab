@@ -4496,9 +4496,9 @@
   "name": "drum plate: on the turned drum's back face (3 screws), a slot open medially that takes J3's flanges",
   "mass_g": {
    "PAHT-CF": 7.6,
-   "PETG-CF": 9.0
+   "PETG-CF": 8.9
   },
-  "volume_cm3": 7.18,
+  "volume_cm3": 7.15,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
@@ -4507,7 +4507,7 @@
   "outside_hull": {
    "p95_mm": 10.0,
    "max_mm": 10.0,
-   "area_out_pct": 86.1
+   "area_out_pct": 85.9
   },
   "clearance": {
    "elbow": {
@@ -4519,7 +4519,7 @@
    {
     "id": "RS05.case-z.1",
     "thread": "M3",
-    "part_mm": 7.2,
+    "part_mm": 6.0,
     "free_driver_mm": 80.0
    },
    {
@@ -4562,10 +4562,10 @@
    "support_mm2": 162.0,
    "by_up_mm2": {
     "+x": 162.0,
-    "-x": 181.0,
-    "+y": 277.0,
-    "-y": 431.0,
-    "+z": 913.0,
+    "-x": 183.0,
+    "+y": 278.0,
+    "-y": 432.0,
+    "+z": 915.0,
     "-z": 924.0
    }
   }
@@ -4573,12 +4573,12 @@
  "J3": {
   "option": "J3",
   "pair": "shoulder-yaw STS3250 horn -> turned elbow RS05 back face (T-x4drek; J2 + J3 T-t7vj2v)",
-  "name": "horn adapter: on the yaw horn (4 screws and the centre screw from below), flanges and a lock tab that J2 slides over",
+  "name": "horn adapter: four screws from below onto the yaw horn after its centre screw, with a horseshoe flange that J2 slides over",
   "mass_g": {
-   "PAHT-CF": 5.9,
-   "PETG-CF": 7.0
+   "PAHT-CF": 5.8,
+   "PETG-CF": 6.8
   },
-  "volume_cm3": 5.58,
+  "volume_cm3": 5.47,
   "bodies": 1,
   "widths": {
    "medial_mm": 0.0,
@@ -4586,7 +4586,7 @@
   },
   "outside_hull": {
    "p95_mm": 0.0,
-   "max_mm": 1.4,
+   "max_mm": 1.5,
    "area_out_pct": 1.8
   },
   "clearance": {
@@ -4603,26 +4603,26 @@
    {
     "id": "STS3250.horn+y.1",
     "thread": "M3",
-    "part_mm": 7.8,
-    "free_driver_mm": 0.0
+    "part_mm": 6.0,
+    "free_driver_mm": 1.5
    },
    {
     "id": "STS3250.horn+y.2",
     "thread": "M3",
-    "part_mm": 8.9,
-    "free_driver_mm": 0.0
+    "part_mm": 8.0,
+    "free_driver_mm": 1.0
    },
    {
     "id": "STS3250.horn+y.3",
     "thread": "M3",
-    "part_mm": 6.7,
-    "free_driver_mm": 0.0
+    "part_mm": 6.0,
+    "free_driver_mm": 0.5
    },
    {
     "id": "STS3250.horn+y.4",
     "thread": "M3",
-    "part_mm": 7.8,
-    "free_driver_mm": 0.0
+    "part_mm": 6.0,
+    "free_driver_mm": 1.5
    }
   ],
   "standing_step_intrusion_mm": {
@@ -4660,14 +4660,14 @@
   ],
   "print": {
    "best_up": "-x",
-   "support_mm2": 148.0,
+   "support_mm2": 153.0,
    "by_up_mm2": {
-    "+x": 205.0,
-    "-x": 148.0,
-    "+y": 278.0,
-    "-y": 207.0,
+    "+x": 208.0,
+    "-x": 153.0,
+    "+y": 282.0,
+    "-y": 211.0,
     "+z": 750.0,
-    "-z": 756.0
+    "-z": 755.0
    }
   }
  }

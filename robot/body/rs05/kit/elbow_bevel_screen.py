@@ -136,12 +136,12 @@ def j_paths(mesh, by):
                  for n, s in zip(j3_screws, PT.pair_J("J3")[0].screws, strict=True)}
     y = rig.shoulder_yaw()
     # the horn's centre screw goes in before J3 (J3 keeps only a pocket for its head)
-    horn_tool[rocker] = driver(rocker, y.ax(y.face("horn")), y.a, [n for n in fixed if n != j3])
+    horn_tool[rocker] = driver(rocker, y.ax(y.face("horn")), y.a, yaw)
     drum_tool = {n: driver(n, s["p"], s["out"], moving)
                  for n, s in zip(j2_screws, j2_defs, strict=True) if n != lock}
     return dict(scope="Right side with covers off. The horn's centre screw, then J3 onto the horn and J2 onto the drum, "
-                      "slide J2 in from +x, then insert the lock sleeve and screw from above. The slide's small "
-                      "readings are J3's flanges riding on the drum's back face.",
+                      "slide J2 in from +x, then insert the lock sleeve and screw from above. The slide samples "
+                      "the printed parts, actuators and fitted screws. Sleeve overlap is screened separately for the lock sleeve.",
                 j2_slide_by_x_mm3=slide,
                 preinstalled_lock_sleeve_peak_overlap_mm3=round(preinstalled_overlap, 3),
                 driver_blade_diameter_mm=3.0, driver_length_mm=60.0,

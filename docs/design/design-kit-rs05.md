@@ -509,8 +509,9 @@ in the middle"):
   from above). J2 with the drum comes in from the side and slides onto J3's horseshoe flange (4 mm, round its lateral end);
   the third back screw, beside the servo (60 mm of free driver path), goes through J2 and the flange and locks it. A
   one-plate J1 could not be screwed together in any order. Printed J3 went from 0.75 (2.2 mm flanges, a tab, pockets through
-  its stem) to 3.28 with the horseshoe, deep screw seats and the elbow 3 mm lower for the flanges (owner 2026-12-19: printed).
-- Kit FEM, worst p99 strength ratio PAHT-CF: J2 3.23, J3 3.28, K3 14.3 (4.73 as built with its bridge, loaded at the hand servo) (landing, 0.05 mm; the rotor above its seam), L4 16.7; D4 2.80, I1 2.66 (2.28 mm).
+  its stem) to 3.00 with the horseshoe, deep screw seats on set sleeves and the elbow 3 mm lower for the flanges (owner
+  2026-12-19: printed). Its screws and sleeves are from the hardware set (M3x10 / M3x12 on 6 / 8 mm sleeves).
+- Kit FEM, worst p99 strength ratio PAHT-CF: J2 3.22, J3 3.00, K3 14.3 (4.73 as built with its bridge, loaded at the hand servo) (landing, 0.05 mm; the rotor above its seam), L4 16.7; D4 2.80, I1 2.66 (2.28 mm).
 - Against the branch's source body with the STS3250 elbow (`kit/elbow-bevel.json`, labelled `main body` there):
 
   | | STS3250 elbow | Turned elbow |

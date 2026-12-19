@@ -159,33 +159,33 @@
     24.1
    ]
   },
-  "arm_mass_declared_kg": 0.472,
-  "I_shoulder_pitch_kgm2": 0.009386,
-  "I_shoulder_roll_kgm2": 0.010772
+  "arm_mass_declared_kg": 0.471,
+  "I_shoulder_pitch_kgm2": 0.009382,
+  "I_shoulder_roll_kgm2": 0.010767
  },
  "rs05 vs main body": {
   "width_mm": -0.9,
   "depth_mm": 1.8,
-  "mass_g": 233.0,
-  "I_shoulder_pitch": 1.474,
+  "mass_g": 232.0,
+  "I_shoulder_pitch": 1.473,
   "I_shoulder_roll": 1.505
  },
  "j_assembly": {
-  "scope": "Right side with covers off. The horn's centre screw, then J3 onto the horn and J2 onto the drum, slide J2 in from +x, then insert the lock sleeve and screw from above. The slide's small readings are J3's flanges riding on the drum's back face.",
+  "scope": "Right side with covers off. The horn's centre screw, then J3 onto the horn and J2 onto the drum, slide J2 in from +x, then insert the lock sleeve and screw from above. The slide samples the printed parts, actuators and fitted screws. Sleeve overlap is screened separately for the lock sleeve.",
   "j2_slide_by_x_mm3": {
-   "0": 0.804,
-   "2": 0.803,
-   "4": 0.733,
-   "6": 0.728,
-   "8": 0.629,
-   "10": 0.603,
-   "12": 0.548,
-   "14": 0.418,
-   "16": 0.413,
-   "18": 0.159,
-   "20": 0.142,
-   "22": 0.211,
-   "24": 0.029,
+   "0": 0.058,
+   "2": 0.057,
+   "4": 0.056,
+   "6": 0.056,
+   "8": 0.054,
+   "10": 0.051,
+   "12": 0.047,
+   "14": 0.044,
+   "16": 0.04,
+   "18": 0.037,
+   "20": 0.033,
+   "22": 0.03,
+   "24": 0.026,
    "26": 0.022,
    "28": 0.018,
    "30": 0.014,
@@ -201,18 +201,18 @@
   "driver_blade_diameter_mm": 3.0,
   "driver_length_mm": 60.0,
   "horn_driver_overlap_mm3": {
-   "R_upper_arm_yaw_adapter_screw_0_M3x12": 0.0,
-   "R_upper_arm_yaw_adapter_screw_1_M3x13": 0.0,
-   "R_upper_arm_yaw_adapter_screw_2_M3x11": 0.0,
-   "R_upper_arm_yaw_adapter_screw_3_M3x12": 0.0,
+   "R_upper_arm_yaw_adapter_screw_0_M3x10": 0.0,
+   "R_upper_arm_yaw_adapter_screw_1_M3x12": 0.0,
+   "R_upper_arm_yaw_adapter_screw_2_M3x10": 0.0,
+   "R_upper_arm_yaw_adapter_screw_3_M3x10": 0.0,
    "upper__R_yaw_central_rocker_M3x6": 0.0
   },
   "drum_driver_overlap_mm3": {
    "R_upper_arm_elbow_bevel_screw_0_M3x12": 0.0,
-   "R_upper_arm_elbow_bevel_screw_1_M3x13": 0.0
+   "R_upper_arm_elbow_bevel_screw_1_M3x12": 0.0
   },
   "lock_driver_overlap_mm3": {
-   "R_upper_arm_elbow_bevel_screw_2_M3x13": 0.0
+   "R_upper_arm_elbow_bevel_screw_2_M3x12": 0.0
   }
  },
  "assembly_paths": {

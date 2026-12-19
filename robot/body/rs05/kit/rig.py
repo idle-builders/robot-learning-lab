@@ -233,8 +233,7 @@ BEVEL = dict(part="Maedler 38551100, hubs turned off", E=17.6, toe=8.7, d=30.0, 
              rated_Nm=6.3, gear_kg=round(0.056 - 0.0291, 4), adapter=4.0, plate=5.0, bearing=(8.0, 16.0, 5.0),
              bearing_kg=0.004, shaft_r=4.0, pin_screw=dict(r=6.0, n=4, ang0=45.0, head=(1.75, 1.3), hole_r=1.1, pilot=4.0))
 ELBOW_DROP = 7.0          # the stack (gear 17.6 + adapter 4 + RS05 44 + J 8 under the yaw horn's lowest point, z 298.4): J's
-                          # 8 mm (J2 over J3's 4 mm flanges, T-t7vj2v; 5 for the one-plate J1) put the elbow 7 mm lower
-                          # needs the elbow 4 mm lower than the RS05 body's (z 231.76 -> 227.76)
+                          # J2 over J3's 4 mm flanges puts the elbow 7 mm down (z 231.76 -> 224.76)
 TURNED_X = 134.5          # the drum axis (vertical) meets the elbow axis here, under the upper arm's middle
 ELBOW_CLOCK = -8.0        # the turned drum clocked about its axis so its back holes sit at +-45 and +-135 deg: three clear
                           # the horn adapter J3, and the one at -45 is beside the yaw servo, where a driver reaches it from

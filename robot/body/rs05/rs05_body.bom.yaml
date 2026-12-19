@@ -44,7 +44,7 @@ study:
     the C047 turned 180 deg, F5 shoulder grips printed as part of the spine chassis, G1 shoulder Y plate, H2 (hip yaw to hip pitch),
     and the turned elbow (owner idea 2026-12-11, locked in 2026-12-16, T-x4drek): the elbow RS05 hangs upright under the
     shoulder-yaw horn and drives the elbow through a 1:1 steel bevel pair (Maedler 38551100, spiral m1 20/20, 6.3 N m, hubs turned
-    off) in a round housing. The RS05 hangs by its top only, inside the drum''s outline: J2, a printed plate on its back face, slides onto J3, a milled adapter on the shoulder-yaw horn. L4, a knuckle round the elbow axis under
+    off) in a round housing. The RS05 hangs by its top only, inside the drum''s outline: J2, a printed plate on its back face, slides onto J3, a PAHT-CF adapter on the shoulder-yaw horn. L4, a knuckle round the elbow axis under
     a round hood on the RS05''s front ring, carries the 688 in its medial end and the 6704 in its lateral end. K3, the forearm''s
     rotor, turns in the housing''s middle under the pinion, bolted to the gear (3 x M3 through a 7075 spigot in the 6704 and the
     gear), and runs straight down through the housing''s front slot into the forearm column.'
@@ -54,24 +54,26 @@ study:
     header), so print, BOM and assembly-order checks read them without a print setup or assembly steps. The body checks on the
     legs, torso and shoulders ran with the earlier elbow (the drum on the elbow axis, D4 and I1, in Git history); the turned elbow''s
     parts, its three covers and the two upper-arm hard covers have their own run (label rs05-turned-elbow, candidate preset, 30
-    library poses, 2026-12-17, on the build of the last commit).
+    library poses on the 2026-12-19 printed-J build).
     The gear teeth are modelled as their tip cones. Nothing bought or printed.'
   manifest: artifacts/robot/body/rs05/assembly-parts-rs05.json
   measurements: 'Connectors, PAHT-CF, per side: H2 27.5 g, C1 10.9, B1 19.7, A2 41.8, E1 10.0, G1 9.1, J2 7.6 g, J3 5.9, L4 19.1, K3 16.0 (with the kept hand-mount cheeks and the bridge over the hand servo),
     F5 9.7 in the chassis; the elbow gear stage 84 g (gear pair 54 with the hubs turned off, adapter, pinion screws, spigot,
     pin, 688 and 6704). Kit FEM, worst p99 strength ratio PAHT-CF (case): A2 3.21 (side fall, 5.1 mm), B1 7.44
     (landing), C1 1.70 (roll stall), E1 2.55 (landing), F5 5.95 (landing), G1 2.20 (roll stall), H2 5.15 (landing),
-    J2 3.23 (side fall, 0.50 mm; held on its ledges), J3 3.28 (side fall, 0.10 mm; 0.75 with 2.2 mm flanges, a 10 mm tab and its horn screws seated 3 mm under the horn), K3 14.3 (landing, 0.05 mm; the rotor above its seam) and 4.73 as built with its bridge and the kept mount''s cheeks, loaded at the hand servo''s four sleeve bores (K3H: side fall, 1.06 mm), L4 17.0 (side fall, 0.12 mm). Actuators: 10 RS05 (1.91 kg) for 6 ST3025 and 4 STS3250 (1.02 kg), +0.89 kg. Outline (width x depth mm, every
+    J2 3.22 (side fall, 0.50 mm; held on its ledges), J3 3.00 (side fall, 0.13 mm; 0.75 with 2.2 mm flanges, a 10 mm tab and its horn screws seated 3 mm under the horn), K3 14.3 (landing, 0.05 mm; the rotor above its seam) and 4.73 as built with its bridge and the kept mount''s cheeks, loaded at the hand servo''s four sleeve bores (K3H: side fall, 1.06 mm), L4 17.0 (side fall, 0.12 mm). Actuators: 10 RS05 (1.91 kg) for 6 ST3025 and 4 STS3250 (1.02 kg), +0.89 kg. Outline (width x depth mm, every
     part within 15 mm of the joint height), today -> RS05 body: hip 60.9 x 58.9 -> 56.3 x 53.1, knee 69.0 x 50.6 -> 72.4 x 61.8,
     ankle 68.7 x 46.6 -> 73.9 x 65.0. Elbow (convex outline of every right-arm part, sections at the elbow axis and 12 / 23 mm
     above and below it; robot/body/rs05/kit/elbow-bevel.json), branch source body (STS3250 elbow) -> RS05 body: at the axis
     54.9 x 39.3 -> 52.7 x 39.4, maxima of the five sections 54.9 x 48.7 -> 54.0 x 50.5, 12 mm above the axis 54.7 x 36.4 -> 52.9 x 45.0,
-    upper arm 45 mm above the elbow (through the turned drum) 52.8 x 52.6 -> 54.7 x 54.4. In the measured CAD build, right-arm parts with a declared mass 239 -> 468 g, point-mass inertia about the shoulder pitch x1.42, roll x1.45. Against the earlier RS05
+    upper arm 45 mm above the elbow (through the turned drum) 52.8 x 52.6 -> 54.7 x 54.4. In the measured CAD build, right-arm parts with a declared mass 239 -> 472 g, point-mass inertia about the shoulder pitch x1.474, roll x1.505. Against the earlier RS05
     elbow (drum on the elbow axis, reference CAD in kit/elbow-bevel.json at commit 2a4c4c7a8): maxima of the five sections
     66.5 x 59.2 -> 54.0 x 50.5 (the d2be154d6 body summary reports 66.8 x 59.2 for its elbow outline),
     arm 385 -> 472 g, point-mass pitch inertia 0.009129 -> 0.009386 kg m2 (x1.028) and roll 0.010409 -> 0.010772 kg m2 (x1.035).
     Stack under the yaw horn: gear 17.6 + adapter 4 + RS05 44 + J 8 = 73.6 mm against 66.6, so
-    the elbow is 7 mm lower (upper arm 144 -> 151 mm; 3 of them for J''s printed flanges, owner 2026-12-19). Scoped body checks (rs05-turned-elbow): fixed on the way, K3 in the hand servo''s case and shaft (6070 and 511 mm3: K3
+    the elbow is 7 mm lower (upper arm 144 -> 151 mm; 3 of them for J''s printed flanges, owner 2026-12-19).
+    Compared with the milled-J3 build, the five-section maxima went from 53.5 x 50.6 to 54.0 x 50.5 mm and the upper arm
+    through the drum from 54.3 x 54.8 to 54.7 x 54.4 mm. Scoped body checks (rs05-turned-elbow): fixed on the way, K3 in the hand servo''s case and shaft (6070 and 511 mm3: K3
     now ends 0.5 mm above the case and a block over the servo bridges it to the kept mount''s two cheeks, which it had not touched),
     the lower cover in the RS05 case (1317 mm3) and in the back hard cover (33), J1 in both hard covers (9-13; the hard covers are
     now cut by J1, the lower cover and the drum swept over shoulder yaw), the adapter on the output''s dowels (112), the bridge in
@@ -81,7 +83,7 @@ study:
     6704 0.1, the seats 2-3 at standing), J3 at the horn seat (1.4), the tip cone envelopes, and K3 against L4 0.8 mm3 at the arm''s extreme corner (the 5 deg step of the sweeps); the audit''s 206 and 4 mm3 for the
     pin and the gear in K3 sample at 6.3 (the pin''s press fit) and 0.1. Assembly paths (elbow_bevel_screen.py paths, in
     elbow-bevel.json): the saved right-side screen sampled 0 mm3 shared with L4, the bearings or the seated gear during the
-    gear drop and slide, the K3 rise 1.5 mm medial of its seat and its slide onto the gear''s bore.
+    gear drop and slide and the K3 rise 1.5 mm medial of its seat. The K3 slide onto the gear''s bore read 2.2 mm3 at the seated endpoint.
     Closest approaches gear x housing 0.8 mm,
     housing x hand servo 1.0, forearm front cover x head carrier 0.31 at the arm''s extreme corner; L4''s thinnest wall round a
     ring-screw sleeve 0.61 mm; K3''s three screws read as clamping a printed hole (their heat-set inserts are not modelled). The forearm covers'' wrist-end M3x10 heads no longer stand inside the covers
@@ -104,7 +106,7 @@ study:
     today''s 20 mm ST3025 and STS3250. Turning the elbow RS05 along the upper arm takes the drum off the elbow axis: with the forearm
     turning inside a round housing the bare elbow is a 39.4 mm knuckle 44.6 mm across, and with its covers it is narrower than
     main''s servo elbow and as deep at the axis; it is deeper than main''s above the axis, where the hood carries the motor''s ring
-    screws, and the upper arm round the drum is 1.5 mm wider and 2.2 mm deeper.'
+    screws, and the upper arm round the drum is 1.9 mm wider and 1.8 mm deeper.'
   limitations: 'Joints against today: hip pitch axis +7 mm, hip roll axis -5 mm, shoulder pitch and the arm +12 mm, ankle roll axis
     25 mm medial (x 67 -> 42, the C047 turned 180 deg; owner 2026-12-09). The neck-root cradle is cut to the room between the towers
     and screwed along y into a boss on each tower''s back edge, not along x as the kit noted: after the drums (their low rear screws
@@ -132,16 +134,20 @@ study:
     housing''s medial end and the 688 into K3 (with the pin in, K3 would need 5.5 mm of travel along the axis where the slot gives
     1.5). Last the housing onto the motor, the pinion meshing as it goes in, the ring screws driven from below. The saved CAD samples cover the gear''s and K3''s moves only. J (T-t7vj2v): a one-plate J1 between the horn and the drum could not be screwed together in
     any order (its horn screws from below, where the drum is; two of the drum''s back screws from above, where the yaw servo is;
-    the horn''s centre screw over the drum). J3 goes on the horn first (4 screws and the centre screw from below), J2 on the drum
-    first (2 back screws from above). With the covers off, J2 and the drum slide in from the lateral side. Over the last
-    44 mm the sampled mesh overlap peaks at 0.031 mm3 at the drum-to-J3 seat. Insert the lock sleeve from above after
-    seating (installed earlier, it overlaps the tab by up to 18 mm3), then drive the third back screw through the
-    sleeve into the drum. At their assembly steps all eight screws have 60 mm of clear path for a straight 3 mm blade
-    (elbow_bevel_screen.py paths). The split keeps the top-only attachment; J2 and J3 together weigh 13.5 g against J1''s 8.6 per arm. The drum is clocked 8 deg (rig.ELBOW_CLOCK) so three back holes clear J3; the fourth stays
-    empty. J3 is printed (owner 2026-12-19: "Find a printable J"; a milled 6061-T6 J3 at today''s height
-    held 3.41): a horseshoe flange 4 mm thick round its lateral end, its horn screws seated at its bottom (M3x12 from the set) and a
-    pocket only for the centre screw''s head, with the elbow 3 mm lower for the flanges. The kit FEM bonds the slide faces. The hood is 1 mm past the drum (r 24) to keep room round the ring screws''
-    sleeves. L4''s stall case is a stand-in load. The 6704 and 688 are held by press fit and shoulders only. The elbow''s screw lengths are not yet matched to the body hardware set. The old neck (XM335 yaw and pitch)
+    the horn''s centre screw over the drum). Install the horn''s centre screw from below, then attach J3 with its four horn screws.
+    Attach J2 to the drum separately with two back screws from above. With the covers off, J2 and the drum slide in from the
+    lateral side. The saved right-side screen measured up to 0.804 mm3 overlap over the last 44 mm, peaking at seating.
+    Insert the lock sleeve from above after seating (installed earlier, it overlaps J3 by up to 27.111 mm3), then drive the
+    third back screw through the sleeve into the drum. The right-side screen measured 0 mm3 of overlap for each screw with
+    a straight 3 mm blade reaching 60 mm at its assembly step (elbow_bevel_screen.py paths). The split keeps the top-only
+    attachment and weighs 13.5 g against J1''s 8.6 per arm. The drum is clocked 8 deg (rig.ELBOW_CLOCK) so three back holes
+    clear J3. The fourth stays empty. Printed J3 (owner 2026-12-19, "Find a printable J") has a 4 mm horseshoe flange
+    round its lateral end, horn screws seated at its bottom and a pocket for the centre screw''s head. The kit FEM bonds
+    the slide faces. In the 160 N side-fall case, printed J3 scores 3.00 with its set sleeves (3.28 with sleeves cut to the seat), the milled J3
+    scored 3.41 and the one-piece J1 3.47. The hood is 1 mm past the drum (r 24) to keep room round the ring screws'' sleeves. L4''s stall
+    case is a stand-in load. The 6704 and 688 are held by press fit and shoulders only. J''s screws and sleeves are from the body hardware set (patterns._set_seat: the
+    deepest set sleeve under the seat, a set screw with 3.5-4.5 mm into the horn or 4-6.5 mm into the RS05 case): J3 4 x ISO 7380
+    M3x10 / M3x12 on 6 / 8 mm sleeves (4 mm into the horn), J2 3 x M3x12 on 6 / 8 mm sleeves (4-6 mm into the case). The old neck (XM335 yaw and pitch)
     is held back in this branch: main''s new ST3215 neck clashes with the RS05 shoulder drums. BOM lines for the elbow (not declared): Maedler 38551100 bevel pair, 688 and 6704 bearings, 7075 spigot and 8 mm pin (turned). The kit FEM of K3 as built voxelizes its mesh at 0.5 mm
     (14 % more volume than the mesh).'
   statements:
@@ -171,7 +177,7 @@ study:
   - label: Elbow outline, mass and inertia against main
     path: robot/body/rs05/kit/elbow-bevel.json
   renders:
-  - label: Turned elbow close up at elbow 0 and 95 deg, and J2 with the drum sliding onto J3 (housing, rotor, gears; no covers)
+  - label: Turned elbow with printed J3 (+3 mm upper-arm length), shown at 0 and 95 deg and during the J2 slide
     path: artifacts/robot/body/rs05/renders/elbow-close.png
   - label: today vs RS05, whole body
     path: artifacts/robot/body/rs05/renders/compare-body.png
