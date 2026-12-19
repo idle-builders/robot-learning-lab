@@ -5,6 +5,72 @@
  "note": "The shell-pass manifest rows (supplier screws, nuts, washers, spacers and standoffs of the head's fan stack and compute posts; their meshes are archived inputs) that robot/body/assembly/held_parts.py reads. Written by robot/body/components/neck.py extract-held.",
  "read_from": "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json",
  "rows": {
+  "compute_FF4_spacer_0": {
+   "name": "compute_FF4_spacer_0",
+   "owning_link": "head",
+   "role": "spacer",
+   "mesh": "artifacts/cove50-sensor-integration/original-shell-layout-20261026/parts/compute_FF4_spacer_0.stl",
+   "mesh_units": "mm",
+   "bounds_mm": [
+    [
+     14.668,
+     -11.4,
+     422.853
+    ],
+    [
+     20.668,
+     -7.4,
+     428.847
+    ]
+   ],
+   "color": [
+    128,
+    136,
+    146,
+    255
+   ],
+   "display_group": "mechanism",
+   "display_groups": [
+    "mechanism"
+   ],
+   "parent_assembly": "complete_fdm_ape_body_assembly",
+   "inspection_reference": false,
+   "native_step": "artifacts/cove50-sensor-integration/original-shell-layout-20261026/parts/compute_FF4_spacer_0.step",
+   "overlay_id": "electronics_and_battery"
+  },
+  "compute_FF4_spacer_1": {
+   "name": "compute_FF4_spacer_1",
+   "owning_link": "head",
+   "role": "spacer",
+   "mesh": "artifacts/cove50-sensor-integration/original-shell-layout-20261026/parts/compute_FF4_spacer_1.stl",
+   "mesh_units": "mm",
+   "bounds_mm": [
+    [
+     14.665,
+     -11.4,
+     471.867
+    ],
+    [
+     20.665,
+     -7.4,
+     477.861
+    ]
+   ],
+   "color": [
+    128,
+    136,
+    146,
+    255
+   ],
+   "display_group": "mechanism",
+   "display_groups": [
+    "mechanism"
+   ],
+   "parent_assembly": "complete_fdm_ape_body_assembly",
+   "inspection_reference": false,
+   "native_step": "artifacts/cove50-sensor-integration/original-shell-layout-20261026/parts/compute_FF4_spacer_1.step",
+   "overlay_id": "electronics_and_battery"
+  },
   "compute_FF4_spacer_2": {
    "name": "compute_FF4_spacer_2",
    "owning_link": "head",
