@@ -80,8 +80,10 @@ export function createCadViewer(host, label, parts = [], {bodyPanelOpacity, hidd
   function visibility() {
     model?.traverse(obj => {if (obj.isMesh) {
       const part=partInfo(obj);
+      // Isolation narrows the parts; the shell toggle still applies inside it.
+      const shellHidden=!showShells && displayGroups(part).includes('ape_body_shell');
       obj.visible=!(isReference(part) && hiddenReferences.has(THREE.PropertyBinding.sanitizeNodeName(part.name))) &&
-        (isolatedParts ? isolatedParts.has(THREE.PropertyBinding.sanitizeNodeName(part?.name || obj.name)) :
+        (isolatedParts ? !shellHidden && isolatedParts.has(THREE.PropertyBinding.sanitizeNodeName(part?.name || obj.name)) :
         visibleDisplayGroups(part, {shells:showShells, references:showReferences, overlays:shownOverlays}));
     }});
   }

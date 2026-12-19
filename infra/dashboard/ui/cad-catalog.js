@@ -100,7 +100,7 @@ export function mountCadCards(host,options,{resultId=null}={}){
   async function initialize(state){
     if(state.viewer||state.loading||!active)return;state.loading=true;const request=++state.generation;
     try{
-      const {createCadViewer}=await import('./cad-viewer.js?v=bom-only-20261125');
+      const {createCadViewer}=await import('./cad-viewer.js?v=isolated-shells-20261219');
       if(!state.metadata&&state.option.cad.parts_path){const response=await fetch(asset(state.option.cad.parts_path));if(!response.ok)throw new Error('Native part manifest unavailable');state.metadata=await response.json();}
       if(state.metadata && state.option.cad.motion_contract_path && !state.option.cad.motion_limits) {
         const responses=await Promise.all([fetch(asset(state.option.cad.motion_contract_path)),fetch(asset(state.option.cad.report_path))]);

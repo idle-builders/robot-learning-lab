@@ -1,8 +1,8 @@
-import {inspectionMarkup, bindInspectionTools, navigationMarkup} from './cad-catalog.js?v=levels-20261214';
+import {inspectionMarkup, bindInspectionTools, navigationMarkup} from './cad-catalog.js?v=isolated-shells-20261219';
 import {designEvidence} from './design-evidence.js?v=fem-pictures-20261024';
 import {esc, briefText, evidenceText, shortText} from './readable.js?v=studies-final-20261020';
 import {mountCatalog} from './catalog.js?v=levels-20261214';
-import {createCadViewer} from './cad-viewer.js?v=bom-only-20261125';
+import {createCadViewer} from './cad-viewer.js?v=isolated-shells-20261219';
 import {sectionView} from './cad-bom.js?v=levels-20261214';
 import {mountStudyBom} from './design-bom.js?v=levels-20261214';
 import {designStudyName} from './design-names.js?v=mechanism-names-20261021';
