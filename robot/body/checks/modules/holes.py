@@ -37,6 +37,8 @@ RECESS_OVER_MAJOR = 1.5       # a screw's coaxial hole this much wider than its 
 TIP_MM_OVER_R = 0.6           # an open boss-wall ray that meets material within 0.6 r of the hole surface is in a teardrop's tip (roof <= 0.41 r away)
 TEARDROP_TIP_SHARE = 0.8      # ... and a partial bore is a teardrop when 80 % of its open rays are tip rays
 TEARDROP_UP_DEG = 30.0        # ... pointing within 30 deg of the print direction (when the part has one)
+FLOOR_DEG = 10.0              # a boss-wall ray within 10 deg of the print direction crosses layers, not lines: judged in layers (as walls.FLOOR_DEG)
+FLOOR_LAYERS = 2              # ... under 2 layers is a finding (owner 2026-12-15, T-2hd9j3)
 SLIP_CLEARANCE_MM = (0.0, 0.15)  # bore - sleeve OD in CAD of a sleeve set declared slip-fitted (joined_to how: slip, pushed in by hand; T-2zsx4w)
 
 
@@ -229,7 +231,8 @@ def boss_wall(m, hole, window=None, up=None):
     open_ = ~leaves
     tip = open_ & (hitd <= TIP_MM_OVER_R * r)
     open_pct = round(100.0 * float(open_.mean()), 1)
-    detail = dict(open_tip_pct=round(100.0 * float(tip.mean()), 1), open_out_pct=round(100.0 * float((open_ & ~tip).mean()), 1), open_to_up_deg=None)
+    detail = dict(open_tip_pct=round(100.0 * float(tip.mean()), 1), open_out_pct=round(100.0 * float((open_ & ~tip).mean()), 1), open_to_up_deg=None,
+                  wall_lines_mm=None, wall_floor_mm=None)
     if open_.any() and up is not None:
         upp = np.asarray(up, float) - float(np.asarray(up, float) @ a) * a
         mv = dd[open_].mean(0)
@@ -239,6 +242,19 @@ def boss_wall(m, hole, window=None, up=None):
         return None, None, open_pct, detail
     dist = np.where(leaves, hitd, np.inf)
     i = int(np.argmin(dist))
+    # with a print direction, as the walls check: a ray within FLOOR_DEG of up crosses layers (a floor or roof) and is judged in
+    # layers; any other ray at angle t to up crosses a layer over dist / sin t, the width the slicer fills with lines (walls:
+    # a 0.4 mm slab at 10 deg is 2.3 mm wide in every layer). The shin back cover's cap-bore floor reads 0.423 mm straight
+    # down (2.1 layers) and 0.517 mm on the ray 15 deg beside it, 2.0 mm wide in its layers
+    detail["wall_lines_mm"] = round(float(dist[i]), 3)
+    if up is not None:
+        c = np.abs(dd @ np.asarray(up, float))
+        floor = c >= math.cos(math.radians(FLOOR_DEG))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            width = np.where(leaves & ~floor, dist / np.sqrt(np.maximum(1.0 - c ** 2, 1e-12)), np.inf)
+        fl = np.where(leaves & floor, dist, np.inf)
+        detail["wall_lines_mm"] = round(float(width.min()), 3) if np.isfinite(width).any() else None
+        detail["wall_floor_mm"] = round(float(fl.min()), 3) if np.isfinite(fl).any() else None
     return round(float(dist[i]), 3), np.round(org[i], 2).tolist(), open_pct, detail
 
 
@@ -399,7 +415,7 @@ def check_part(ctx, n, hw, prn):
 @register("holes", lambda ctx: bool(_printed(ctx)),
           context=("parts", "holes", "horizontal_holes", "horizontal_holes_with_hardware", "horizontal_teardrop_holes_with_hardware",
                    "partial_sleeve_bores", "teardrop_sleeve_bores"),
-          warnings=("boss_walls_under_2_lines", "pilots_outside_reference_band", "screws_without_known_thread", "hardware_of_unknown_kind_nearby"))
+          warnings=("boss_walls_under_2_lines", "boss_floors_under_2_layers", "pilots_outside_reference_band", "screws_without_known_thread", "hardware_of_unknown_kind_nearby"))
 def run(ctx):
     """Per printed part: holes from the B-rep (diameter, depth, axis vs print direction), sleeve press interference, screw hole vs thread (pilot / clearance), boss wall around hardware holes."""
     hw = json.loads((DATA / "hardware.json").read_text())
@@ -407,7 +423,7 @@ def run(ctx):
     per, cases = {}, []
     ev = dict(parts=0, holes=0, horizontal_holes=0, horizontal_holes_with_hardware=0, horizontal_teardrop_holes_with_hardware=0, sleeves_without_matching_hole=0,
               partial_sleeve_bores=0, teardrop_sleeve_bores=0, partial_sleeve_bores_slot_or_breakout=0, slip_fit_bores_outside_band=0,
-              pilots_outside_reference_band=0, boss_walls_under_2_lines=0, screws_without_known_thread=0, hardware_of_unknown_kind_nearby=0)
+              pilots_outside_reference_band=0, boss_walls_under_2_lines=0, boss_floors_under_2_layers=0, screws_without_known_thread=0, hardware_of_unknown_kind_nearby=0)
     band = hw["pilot_pct_of_major"]
     skipped = not_measured(ctx)
     ev["parts_not_measured"] = len(skipped)
@@ -417,7 +433,9 @@ def run(ctx):
         fbp.part(n)
         r = check_part(ctx, n, hw, prn)
         per[n] = r
-        lw = P.effective(ctx, n)["line_width_mm"] or 0.42
+        e = P.effective(ctx, n)
+        lw = e["line_width_mm"] or 0.42
+        lh = e["layer_height_mm"] if e["up"] else None       # without a print direction or layer height every ray is judged in lines
         ev["parts"] += 1; ev["holes"] += r["holes"]
         ev["horizontal_holes"] += r["horizontal_holes"]; ev["horizontal_holes_with_hardware"] += r["horizontal_holes_with_hardware"]
         ev["sleeves_without_matching_hole"] += len(r["sleeves_without_bore"])
@@ -440,8 +458,14 @@ def run(ctx):
         for h in r["hole_list"]:
             if h.get("role") == "pilot" and not band[0] <= h["hole_pct_of_major"] <= band[1]:
                 ev["pilots_outside_reference_band"] += 1
-            if h.get("boss_wall_mm") is not None and h["boss_wall_mm"] < 2 * lw:
-                ev["boss_walls_under_2_lines"] += 1
+            if h.get("boss_wall_mm") is not None:
+                det = h.get("boss_wall_open_detail") or {}
+                lines = det.get("wall_lines_mm") if lh else h["boss_wall_mm"]
+                floor = det.get("wall_floor_mm") if lh else None
+                if lines is not None and lines < 2 * lw:
+                    ev["boss_walls_under_2_lines"] += 1
+                if floor is not None and floor < FLOOR_LAYERS * lh - 1e-6:
+                    ev["boss_floors_under_2_layers"] += 1
         for h in [h for h in r["hole_list"] if str(h.get("role", "")).startswith("sleeve bore (partial")
                   and h.get("role") not in ("sleeve bore (partial: teardrop)", "sleeve bore (partial: closed by other faces)")]:
             cases.append(dict(part=n, mating_part=h.get("screw"), pose=None, location_mm=np.round(h["centre_mm"], 2).tolist(), value=h["span_deg"], unit="deg sleeve bore wrap (slot or breakout)",
@@ -486,4 +510,4 @@ def run(ctx):
                       f"parts without a STEP: circle fits on the closed mesh along the hardware axes (rms <= {FIT_RMS_MM} mm, >= {FIT_MIN_RAYS} of 24 rays, every {FIT_STEP_MM} mm; holes without hardware not found); "
                       f"sleeve boss walls are measured over the sleeve's length only; head recesses (screw-coaxial holes >= {RECESS_OVER_MAJOR:g} x thread major or 90 % of the head) and counterbores around sleeves get no boss wall; coaxial = axis within {AX_TOL_DEG:g} deg and lines within {LINE_TOL_MM} mm; "
                       "horizontal = axis more than 60 deg from the print direction; boss wall = shortest of 120 radial rays from the hole surface to the part's "
-                      f"outer surface over the rays that start in material (boss_wall_open_pct = the rays that start in air: the open sector of a teardrop, slot or breakout), holes at least {BOSS_MIN_DEPTH_MM:g} mm deep; screws = hardware whose definition spec.kind is screw or that carries a builder's screw_plan, thread from that spec (never the name); thread data and pilot reference band from data/hardware.json; printer hole offset from printers.json (null = not measured)")
+                      f"outer surface over the rays that start in material (boss_wall_open_pct = the rays that start in air: the open sector of a teardrop, slot or breakout), holes at least {BOSS_MIN_DEPTH_MM:g} mm deep;with a print direction, as the walls check: rays within {FLOOR_DEG:g} deg of it cross a floor or roof and are judged in layers (boss_floors_under_2_layers: under {FLOOR_LAYERS} layers), any other ray by the width it spans in a layer, wall / sin(angle to the print direction), in lines (boss_walls_under_2_lines), every ray in lines without a print direction or layer height; screws = hardware whose definition spec.kind is screw or that carries a builder's screw_plan, thread from that spec (never the name); thread data and pilot reference band from data/hardware.json; printer hole offset from printers.json (null = not measured)")

@@ -1,7 +1,8 @@
 def run_coordinated_arm_reference(data):
     """One finite intact whole22 feasibility screen; zero updates and no provider polling."""
-    import datetime, hashlib, importlib.util, json, os, shutil, signal, subprocess, sys, tarfile, tempfile, time, traceback
+    import datetime, hashlib, importlib.util, io, json, os, re, shutil, signal, subprocess, sys, tarfile, tempfile, time, traceback, urllib.error, urllib.parse, urllib.request
     from pathlib import Path
+    from types import SimpleNamespace
     def digest(path):
         with Path(path).open('rb') as stream: return hashlib.file_digest(stream,'sha256').hexdigest()
     def module(path, name):
@@ -30,21 +31,150 @@ def run_coordinated_arm_reference(data):
             helpers={k:list(v.keys())[-3:]for k,v in loaded.items()},commands=commands,stages=len(commands),
             imports_containing_science=[n for n in ('torch','numpy','mujoco','mjlab','warp')if n in sys.modules],
             NN_queries=0,checkpoint_loads=0,models=0,physics=0,optimizer_calls=0,provider_calls=0)
-    import boto3
-    from boto3.s3.transfer import TransferConfig
-    from botocore.config import Config
-    from botocore.exceptions import ClientError
+    presigned = data.get('presigned')
     began=time.monotonic();plan=data['plan'];storage=data['storage'];prefix=data['output_prefix']
     loaded=helpers(plan,data['helper_sources']);transport=loaded['transport'];sidecar=loaded['sidecar']
     sidecar['validate_completion_binding'](data,plan['completion_sidecar'])
-    client=boto3.client('s3',endpoint_url=storage['endpoint'],region_name=storage['region'],config=Config(
-        signature_version='s3v4',s3={'addressing_style':'path'},connect_timeout=10,read_timeout=90,
-        retries={'total_max_attempts':1},request_checksum_calculation='when_required',response_checksum_validation='when_required'),**data['storage_auth'])
+    def _collect_secrets():
+        vals = [str(v) for v in (data.get('storage_auth') or {}).values() if v]
+        stack = [presigned] if isinstance(presigned, dict) else []
+        while stack:
+            obj = stack.pop()
+            if isinstance(obj, dict):
+                for k, v in obj.items():
+                    if k in ('get', 'put', 'claim_put') and isinstance(v, str): vals.append(v)
+                    elif isinstance(v, (dict, list)): stack.append(v)
+            elif isinstance(obj, list):
+                for v in obj:
+                    if isinstance(v, str): vals.append(v)
+                    elif isinstance(v, (dict, list)): stack.append(v)
+        return vals
+    secrets = _collect_secrets()
+    def _redact(text):
+        for s in secrets:
+            if s: text = text.replace(s, '[REDACTED]')
+        return re.sub(r"([?&](?:X-Amz-Signature|X-Amz-Credential|X-Amz-Security-Token|Signature|AWSAccessKeyId|access_token|upload_id|id)=)[^&\s'\"]+", r"\1[REDACTED]", text)
+    if presigned:
+        class ClientError(Exception):
+            def __init__(self, error_response, operation_name):
+                self.response = error_response
+                super().__init__(f"{operation_name}: {error_response}")
+        class _Events:
+            def __init__(self): self._hooks = {}
+            def register(self, event_name, fn, unique_id=None):
+                self._hooks.setdefault(event_name, {})[unique_id or id(fn)] = fn
+            def unregister(self, event_name, unique_id=None):
+                self._hooks.get(event_name, {}).pop(unique_id or '', None)
+            def emit(self, event_name):
+                for fn in list(self._hooks.get(event_name, {}).values()):
+                    fn()
+        class _SendHook(urllib.request.BaseHandler):
+            handler_order = 900
+            def __init__(self, events): self._events = events
+            def http_request(self, req):
+                self._events.emit('before-send.s3')
+                return req
+            https_request = http_request
+        class _PresignedClient:
+            def __init__(self):
+                events = _Events()
+                self.meta = SimpleNamespace(
+                    config=SimpleNamespace(retries={'total_max_attempts': 1}, connect_timeout=10, read_timeout=90),
+                    endpoint_url=storage['endpoint'],
+                    events=events,
+                )
+                self._opener = urllib.request.build_opener(_SendHook(events))
+                self.exceptions = SimpleNamespace(ClientError=ClientError)
+                self._slots = {
+                    presigned['input']['key']: presigned['input'],
+                    presigned['progress']['key']: presigned['progress'],
+                    presigned['completion']['key']: presigned['completion'],
+                    presigned['evidence']['key']: presigned['evidence'],
+                }
+                for row in (presigned.get('packs') or {}).values():
+                    self._slots[row['key']] = row
+            def _make_api_call(self, operation, params):
+                key = params['Key']
+                slot = self._slots[key]
+                if operation == 'GetObject':
+                    req = urllib.request.Request(slot['get'], method='GET')
+                    try:
+                        resp = self._opener.open(req, timeout=90)
+                    except urllib.error.HTTPError as exc:
+                        if exc.code == 404:
+                            raise ClientError({'Error': {'Code': 'NoSuchKey'}, 'ResponseMetadata': {'HTTPStatusCode': 404}}, operation) from exc
+                        raise
+                    cl = resp.headers.get('Content-Length')
+                    if cl is not None:
+                        return {'Body': resp, 'ContentLength': int(cl), 'ResponseMetadata': {'HTTPStatusCode': resp.status}}
+                    with resp:
+                        raw = resp.read()
+                    return {'Body': io.BytesIO(raw), 'ContentLength': len(raw), 'ResponseMetadata': {'HTTPStatusCode': resp.status}}
+                if operation == 'PutObject':
+                    body = params.get('Body', b'')
+                    if not isinstance(body, (bytes, bytearray)):
+                        body = body.read()
+                    if params.get('IfNoneMatch') == '*':
+                        put_url = slot.pop('claim_put', None)
+                        if not put_url:
+                            raise RuntimeError('Missing or already consumed claim_put capability URL for ' + key)
+                        req = urllib.request.Request(put_url, data=body, method='PUT', headers={'Content-Length': str(len(body)), 'If-None-Match': '*'})
+                        try:
+                            with self._opener.open(req, timeout=90) as resp:
+                                hdrs = getattr(resp, 'headers', None)
+                                resp_etag = (hdrs.get('ETag') or '').strip('"') if hdrs else ''
+                                raw = resp.read()
+                        except urllib.error.HTTPError as exc:
+                            if exc.code == 412:
+                                raise ClientError({'Error': {'Code': 'PreconditionFailed'}, 'ResponseMetadata': {'HTTPStatusCode': 412}}, operation) from exc
+                            raise
+                        try: rmeta = json.loads(raw.decode('utf-8')) if raw else None
+                        except ValueError: rmeta = None
+                        if isinstance(rmeta, dict) and isinstance(rmeta.get('sha256Checksum'), str):
+                            if rmeta['sha256Checksum'] != hashlib.sha256(body).hexdigest():
+                                raise ClientError({'Error': {'Code': 'PreconditionFailed'}, 'ResponseMetadata': {'HTTPStatusCode': 412}}, operation)
+                            return {'ResponseMetadata': {'HTTPStatusCode': 200}}
+                        if (presigned.get('claim_mode') == 's3_if_none_match' or 'if-none-match' in urllib.parse.unquote(put_url).lower()) and '_drive_put' not in presigned:
+                            if resp_etag and resp_etag != hashlib.md5(body).hexdigest():
+                                raise ClientError({'Error': {'Code': 'PreconditionFailed'}, 'ResponseMetadata': {'HTTPStatusCode': 412}}, operation)
+                            return {'ResponseMetadata': {'HTTPStatusCode': 200}}
+                        raise RuntimeError('Conditional PUT response missing sha256Checksum proof for ' + key)
+                    urls = slot.get('put_urls')
+                    if isinstance(urls, list):
+                        if not urls: raise RuntimeError('Exhausted pre-minted upload URLs for ' + key)
+                        put_url = urls.pop(0)
+                    else:
+                        put_url = slot['put']
+                    req = urllib.request.Request(put_url, data=body, method='PUT', headers={'Content-Length': str(len(body))})
+                    with self._opener.open(req, timeout=90) as resp: resp.read()
+                    return {'ResponseMetadata': {'HTTPStatusCode': 200}}
+                raise ValueError('Unsupported operation: ' + operation)
+            def get_object(self, **params): return self._make_api_call('GetObject', params)
+            def put_object(self, **params): return self._make_api_call('PutObject', params)
+            def upload_file(self, filename, bucket, key, Config=None):
+                del bucket, Config
+                slot = self._slots[key]
+                path = Path(filename)
+                size = path.stat().st_size
+                with path.open('rb') as stream:
+                    req = urllib.request.Request(slot['put'], data=stream, method='PUT', headers={'Content-Length': str(size)})
+                    with self._opener.open(req, timeout=600) as resp: resp.read()
+        client = _PresignedClient()
+    else:
+        import boto3
+        from boto3.s3.transfer import TransferConfig
+        from botocore.config import Config
+        from botocore.exceptions import ClientError
+        client=boto3.client('s3',endpoint_url=storage['endpoint'],region_name=storage['region'],config=Config(
+            signature_version='s3v4',s3={'addressing_style':'path'},connect_timeout=10,read_timeout=90,
+            retries={'total_max_attempts':1},request_checksum_calculation='when_required',response_checksum_validation='when_required'),**data['storage_auth'])
     progress_key=prefix+'/progress.json'
     # One conditional create suppresses duplicate sequential/concurrent execution
     # before downloading or constructing native objects; no retry on any error.
     try:
-        client.put_object(Bucket=storage['bucket'],Key=progress_key,Body=b'{"state":"claimed"}\n',ContentType='application/json',IfNoneMatch='*')
+        claim_body=(json.dumps({'state':'claimed','claim_id':os.urandom(16).hex()})+'\n').encode()
+        client.put_object(Bucket=storage['bucket'],Key=progress_key,Body=claim_body,ContentType='application/json',IfNoneMatch='*')
+        os.environ['COLAB_JOB_CLAIM_OWNER']='1'
     except ClientError as exc:
         if exc.response.get('ResponseMetadata',{}).get('HTTPStatusCode')==412:
             return dict(status='duplicate_execution_suppressed',native_stage_attempts=0,NN_queries=0,physics=0)
@@ -55,16 +185,13 @@ def run_coordinated_arm_reference(data):
     budget=plan['hard_deadline_s'];children=plan['children'];closed=set();common=None
     def write(path,value):Path(path).write_text(json.dumps(value,indent=2,allow_nan=False)+'\n')
     def safe_error(exc):
-        detail=str(exc)
-        for secret in data['storage_auth'].values():
-            if secret:detail=detail.replace(secret,'[REDACTED]')
-        return dict(error_type=type(exc).__name__,error=detail)
+        return dict(error_type=type(exc).__name__,error=_redact(str(exc)))
     def progress():
         report['wall_s']=time.monotonic()-began;write(evidence/'progress.json',report)
         client.put_object(Bucket=storage['bucket'],Key=progress_key,Body=(evidence/'progress.json').read_bytes(),ContentType='application/json')
     def publish(name, paths):
         archive=root/(name+'.tar');item=transport['pack'](root,paths,archive);item.update(key=prefix+'/packs/'+name+'.tar',stage=name)
-        client.upload_file(str(archive),storage['bucket'],item['key'],Config=TransferConfig(max_concurrency=1,use_threads=False,preferred_transfer_client='classic'))
+        client.upload_file(str(archive),storage['bucket'],item['key'],Config=None if presigned else TransferConfig(max_concurrency=1,use_threads=False,preferred_transfer_client='classic'))
         response=client.get_object(Bucket=storage['bucket'],Key=item['key'])
         try:stored=hashlib.file_digest(response['Body'],'sha256').hexdigest()
         finally:response['Body'].close()
@@ -134,9 +261,7 @@ def run_coordinated_arm_reference(data):
         report['status']='completed'
     except BaseException as exc:
         report.update(status='incomplete',**safe_error(exc))
-        detail=traceback.format_exc()[-12000:]
-        for secret in data['storage_auth'].values():
-            if secret:detail=detail.replace(secret,'[REDACTED]')
+        detail=_redact(traceback.format_exc()[-12000:])
         report['traceback']=detail
     finally:
         native_rows=[r for r in report['stages']if r['name']not in ('hardware','bootstrap')]
@@ -162,7 +287,7 @@ def run_coordinated_arm_reference(data):
         paths=list(dict.fromkeys(rescue+[evidence/'worker-report.json',evidence/'progress.json']))
         paths=[p for p in paths if p.exists()]
         final=root/'evidence.tar';item=transport['pack'](root,paths,final)
-        client.upload_file(str(final),storage['bucket'],data['output_key'],Config=TransferConfig(max_concurrency=1,use_threads=False,preferred_transfer_client='classic'))
+        client.upload_file(str(final),storage['bucket'],data['output_key'],Config=None if presigned else TransferConfig(max_concurrency=1,use_threads=False,preferred_transfer_client='classic'))
         completion=sidecar['verify_final_and_publish_completion'](client,data,report,item,evidence,plan['completion_sidecar'],lambda:budget-(time.monotonic()-began))
     return dict(status=report['status'],totals=report['totals'],packs=report['packs'],completion=completion,
         output_sha256=item['sha256'],output_bytes=item['bytes'],output_files=item['files'])

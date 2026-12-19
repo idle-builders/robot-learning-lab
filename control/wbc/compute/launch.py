@@ -1,17 +1,17 @@
 """WBC GPU pilots: bundle, one submit, sparse status, verified restore.
 
-Run with .venv-runpod from the repository root. There is no monitor: status
+Run with .venv-colab from the repository root. There is no monitor: status
 is one explicit request at least five minutes after the previous one, and a
-submitted job is never resubmitted. The endpoint is the existing
-Terraform-owned scale-to-zero trial endpoint (see docs/operations/runpod-infrastructure.md).
+submitted job is never resubmitted. Compute runs on Google Colab GPU runtimes
+(see docs/operations/colab-infrastructure.md) with presigned Google Drive transport.
 --pilot selects the plan: the native teacher pilot (T-e7vm69, 2026-11-01),
 the GEAR-SONIC warm-start pilots, the native teacher's continuation
 (2026-11-02) or its continuation with R3 reward widths (2026-11-03).
 
-    .venv-runpod/bin/python control/wbc/compute/launch.py --pilot P bundle --work DIR
-    .venv-runpod/bin/python .../launch.py --pilot P submit --work DIR
-    .venv-runpod/bin/python .../launch.py --pilot P status
-    infra/lab storage run cove50-wbc-P -- .venv-runpod/bin/python .../launch.py --pilot P restore --evidence '{evidence}' --work '{work}'
+    .venv-colab/bin/python control/wbc/compute/launch.py --pilot P bundle --work DIR
+    .venv-colab/bin/python .../launch.py --pilot P submit --work DIR [--gpu L4]
+    .venv-colab/bin/python .../launch.py --pilot P status
+    infra/lab storage run cove50-wbc-P -- .venv-colab/bin/python .../launch.py --pilot P restore --evidence '{evidence}' --work '{work}'
 """
 import argparse
 import datetime
@@ -20,6 +20,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tarfile
@@ -653,6 +654,32 @@ if _VAL.exists() and 't1-tier3-validation-20261108' in PILOTS:
     for _sole, (_, _day, _) in FOOT_SOLES.items():
         PILOTS[f'foot-sole-{_sole}-smoke-{_day}'] = _foot_plan(_sole, smoke=True)
         PILOTS[f'foot-sole-{_sole}-{_day}'] = _foot_plan(_sole, smoke=False)
+PILOTS['colab-smoke'] = dict(
+    _COMMON,
+    schema='cove50.wbc.teacher-pilot-plan.v2',
+    idle_task=None,
+    motion='control/wbc/motions/walk-stop.npz',
+    reward_widths='r3',
+    benchmark_worlds=[2],
+    push_step=50,
+    arms=['native'],
+    zero_shot=False,
+    evaluate_only=True,
+    eval_worlds=2,
+    eval_conditions=['nominal'],
+    eval_modes=['reference'],
+    eval_runs=[dict(name='smoke', args=['--max-steps', '25'])],
+    heartbeat_s=300,
+    stall_s=900,
+    hard_deadline_s=1650,
+    timeouts_s=dict(bootstrap=900, benchmark=300, evaluate=300),
+    provider_policy=dict(executionTimeout=1_800_000, ttl=3_600_000),
+    target='playful-ape-t1',
+    question='Does the Google Colab compute stack run a bounded GPU job end-to-end (bootstrap, CUDA MJLab reset/step, Google Drive transport pack upload, self-unassign, and verified restore)?',
+    decision='Confirms the Colab compute stack and Google Drive transport replace Runpod + Infomaniak S3 for GPU training and evaluation.',
+    cheaper_check='Local bundle creation, Google Drive PUT/GET and range-read probe, and Colab auth status check.',
+    value='End-to-end verification of the Colab GPU transition with automatic VM release and zero worker credentials.',
+)
 # t1-tier3-armbin-20261108 (a reward change aimed at the fast arm beats) was cancelled after 984 s on the worker: the
 # owner scores agility across all motions, and single motions are irrelevant (infra/config/targets.json). Its receipt is in
 # data/cove50-wbc-t1-tier3-armbin-20261108; the plan and its code are removed.
@@ -735,7 +762,30 @@ def bundle(work):
     return {k: receipt[k] for k in ('sha256', 'bytes', 'members')}
 
 
-def submit(work):
+def _plan_stages(plan):
+    stages = ['hardware', 'bootstrap', 'final']
+    partials = []
+    if not plan.get('evaluate_only'):
+        stages.append('benchmark')
+    if plan.get('eval_runs'):
+        stages.extend(f"evaluate-{r['name']}" for r in plan['eval_runs'])
+    elif plan.get('zero_shot') or plan.get('evaluate_only'):
+        name = 'evaluate-start' if plan.get('init_from') else 'evaluate-zero-shot'
+        stages.append(name)
+        if plan.get('eval_flat_references') and plan.get('terrain'):
+            stages.append(f'{name}-flat')
+    if not plan.get('evaluate_only'):
+        for arm in plan.get('arms', []):
+            stages.append(f'train-{arm}')
+            partials.append(f'train-{arm}')
+            if not plan.get('train_only'):
+                stages.append(f'evaluate-{arm}')
+                if plan.get('eval_terrain'):
+                    stages.append(f'evaluate-{arm}-terrain')
+    return stages, partials
+
+
+def submit(work, gpu=None):
     receipt = RECORD / 'submission.json'
     if receipt.exists():
         raise FileExistsError('A submission exists; never resubmit automatically')
@@ -754,10 +804,10 @@ def submit(work):
     base = provider()
     client, bucket, endpoint = base.s3()
     if not endpoint:
-        raise SystemExit('The Terraform trial endpoint is not provisioned')
+        raise SystemExit('Colab S3 transport is not configured')
     sys.path.insert(0, str(ROOT))
-    from infra.compute.serverless.s3_artifacts import CONFIG, profile_auth
-    from runpod_flash.runtime.serialization import serialize_kwargs
+    from infra.compute.colab_infra import presign_job_urls
+    from infra.compute.serverless.s3_artifacts import CONFIG
     prefix = f"robot-learning-lab/v1/cove50-wbc-{PILOT}/{uuid.uuid4().hex}"
     now = time.time()
     record = dict(endpoint=endpoint, bucket=bucket, input_key=prefix + '/input.tar.gz', output_prefix=prefix,
@@ -776,20 +826,25 @@ def submit(work):
     if stored != expected['sha256']:
         raise ValueError('Uploaded capsule readback differs')
     if (CONFIG['endpoint'].rstrip('/'), CONFIG['bucket']) != (client.meta.endpoint_url.rstrip('/'), bucket):
-        raise ValueError('Transport configuration differs from Terraform output')
+        raise ValueError('Transport configuration differs from archive configuration')
+    stages, partials = _plan_stages(PLAN)
+    presigned = presign_job_urls(client, bucket, prefix, PLAN['provider_policy']['ttl'] / 1000,
+        stage_names=stages, partial_names=partials, input_key=record['input_key'], pack_exts=('.tar',))
     code = (HERE / 'worker.py').read_text().split("\n\nif __name__ == '__main__':")[0]
-    data = dict(storage=dict(CONFIG), storage_auth=profile_auth(), plan=PLAN, input_key=record['input_key'],
+    data = dict(storage=dict(CONFIG), presigned=presigned, plan=PLAN, input_key=record['input_key'],
         output_prefix=prefix, bundle_sha256=expected['sha256'], bundle_bytes=expected['bytes'],
         absolute_expiry_utc=record['absolute_expiry_utc'])
     record.update(state='request_pending', worker_sha256=hashlib.sha256(code.encode()).hexdigest())
     write(receipt, record)
-    payload = dict(function_name='run_wbc_pilot', function_code=code, kwargs=serialize_kwargs({'data': data}),
-        serialization_format='cloudpickle', dependencies=['boto3==1.43.98'], system_dependencies=[],
-        accelerate_downloads=False)
-    accepted = base.call(endpoint, 'run', {'input': payload, 'policy': PLAN['provider_policy']})
-    record.update(state='accepted', job_id=accepted['id'], last_query_epoch=time.time(), queries=0)
+    payload = dict(function_name='run_wbc_pilot', function_code=code, kwargs={'data': data},
+        serialization_format='json', dependencies=[], system_dependencies=[], accelerate_downloads=False)
+    accepted = base.call(endpoint, 'run', {'input': payload, 'policy': PLAN['provider_policy'],
+        'gpu': gpu or PLAN.get('gpu'), 'output_prefix': prefix})
+    record.update(state='accepted', job_id=accepted['id'], session=accepted.get('session'),
+        accelerator=accepted.get('accelerator'), ccu_balance_before=accepted.get('ccu_balance_before'),
+        ccu_rate_hourly=accepted.get('ccu_rate_hourly'), last_query_epoch=time.time(), queries=0)
     write(receipt, record)
-    return {k: record[k] for k in ('endpoint', 'job_id', 'submitted_utc', 'absolute_expiry_utc')}
+    return {k: record[k] for k in ('endpoint', 'job_id', 'session', 'accelerator', 'submitted_utc', 'absolute_expiry_utc') if k in record}
 
 
 def status():
@@ -803,7 +858,7 @@ def status():
     base = provider()
     record.update(last_query_epoch=time.time(), queries=record['queries'] + 1)
     write(RECORD / 'submission.json', record)
-    result = base.call(record['endpoint'], 'status/' + record['job_id'])
+    result = base.call(record['endpoint'], 'status/' + record['job_id'], {'output_prefix': record['output_prefix']})
     client, bucket, _ = base.s3()
     try:
         response = client.get_object(Bucket=bucket, Key=record['output_prefix'] + '/progress.json')
@@ -811,19 +866,36 @@ def status():
             progress = json.loads(body.read())
     except Exception as exc:
         progress = dict(unavailable=type(exc).__name__)
-    record['provider_status'] = result.get('status')
+    record['still_assigned'] = bool(result.get('still_assigned', False))
+    record['provider_status'] = 'IN_PROGRESS' if record['still_assigned'] else result.get('status')
     write(RECORD / 'submission.json', record)
     stages = [dict(name=s['name'], status=s['status'], wall_s=round(s.get('wall_s', 0)),
         **({k: s[k] for k in ('elapsed_s', 'ram_available_gb', 'disk_free_gb', 'gpu', 'heartbeat_error') if k in s} if s['status'] == 'running' else {}),
         **({'last_log_line': s['log_tail'].strip().splitlines()[-1][-200:]} if s['status'] == 'running' and s.get('log_tail', '').strip() else {}),
         **({'partial_bytes': s['partial']['bytes']} if 'partial' in s else {})) for s in progress.get('stages', [])]
-    return dict(provider=result.get('status'), worker=progress.get('status', progress.get('state')),
-        stages=stages, output=result.get('output'), error=result.get('error'))
+    return dict(provider=record['provider_status'], worker=progress.get('status', progress.get('state')),
+        stages=stages, output=result.get('output'), error=result.get('error'), usage=result.get('usage'),
+        still_assigned=record['still_assigned'],
+        **({'cancel_error': result['cancel_error']} if result.get('cancel_error') else {}))
+
+
+def cancel():
+    record = read(RECORD / 'submission.json')
+    base = provider()
+    result = base.call(record['endpoint'], 'cancel/' + record['job_id'])
+    client, bucket, _ = base.s3()
+    if getattr(client, 'is_drive_client', False) and record.get('output_prefix'):
+        client.revoke_prefix_permissions(bucket, record['output_prefix'])
+    record.update(state='cancelled_by_operator', provider_status='CANCELLED', still_assigned=False)
+    write(RECORD / 'submission.json', record)
+    return result
 
 
 def restore(evidence, work):
     record = read(RECORD / 'submission.json')
-    evidence, work = Path(evidence), Path(work)
+    evidence, work = Path(evidence).resolve(), Path(work).resolve()
+    allowed_stages, allowed_partials = _plan_stages(record['plan'])
+    allowed_stage_set, allowed_partial_set = set(allowed_stages), set(allowed_partials)
     base = provider()
     client, bucket, _ = base.s3()
     # A cancelled job never writes completion.json; its closed packs are listed in progress.json.
@@ -831,12 +903,49 @@ def restore(evidence, work):
     response = client.get_object(Bucket=bucket, Key=record['output_prefix'] + '/' + name)
     with response['Body'] as body:
         raw = body.read()
-    (evidence / name).write_bytes(raw)
     completion = json.loads(raw)
+    if not isinstance(completion, dict) or not isinstance(completion.get('packs'), list):
+        raise ValueError('Invalid completion manifest structure')
     completion.setdefault('status', 'cancelled')
+    for pack in completion['packs']:
+        stage_name = pack.get('stage')
+        if not isinstance(stage_name, str) or stage_name not in allowed_stage_set:
+            raise ValueError('Unexpected pack stage: ' + repr(stage_name))
+        if pack.get('key') != f"{record['output_prefix']}/packs/{stage_name}.tar":
+            raise ValueError('Unexpected pack key: ' + repr(pack.get('key')))
+        archive = (work / (stage_name + '.tar')).resolve()
+        if archive.parent != work:
+            raise ValueError('Unsafe pack path: ' + repr(stage_name))
+        files_list = pack.get('files')
+        if not isinstance(files_list, list):
+            raise ValueError('Missing files list in pack: ' + stage_name)
+        for r in files_list:
+            rel_path = r.get('path') if isinstance(r, dict) else None
+            if not isinstance(rel_path, str) or not (evidence / rel_path).resolve().is_relative_to(evidence):
+                raise ValueError('Unsafe restored file path: ' + repr(rel_path))
+    stages = completion.get('report', completion).get('stages', [])
+    if not isinstance(stages, list):
+        raise ValueError('Invalid stages list in completion manifest')
+    for row in stages:
+        if not isinstance(row, dict):
+            raise ValueError('Invalid stage entry in completion manifest')
+        if 'partial' in row:
+            stage_name = row.get('name')
+            if not isinstance(stage_name, str) or stage_name not in allowed_partial_set:
+                raise ValueError('Unexpected partial stage: ' + repr(stage_name))
+            if (row['partial'] or {}).get('key') != f"{record['output_prefix']}/partial/{stage_name}.pt":
+                raise ValueError('Unexpected partial key: ' + repr((row['partial'] or {}).get('key')))
+            target = (evidence / 'evidence' / stage_name / 'partial.pt').resolve()
+            if not target.is_relative_to((evidence / 'evidence').resolve()):
+                raise ValueError('Unsafe partial checkpoint path: ' + repr(stage_name))
+    evidence.mkdir(parents=True, exist_ok=True)
+    work.mkdir(parents=True, exist_ok=True)
+    (evidence / name).write_bytes(raw)
     restored, lost = [], []
     for pack in completion['packs']:
-        archive = work / (pack['stage'] + '.tar')
+        stage_name = pack['stage']
+        archive = (work / (stage_name + '.tar')).resolve()
+        expected = {r['path']: r for r in pack['files']}
         try:
             client.download_file(bucket, pack['key'], str(archive))
         except Exception as exc:  # a pack deleted from transport before restore (recorded in submission.json)
@@ -846,7 +955,6 @@ def restore(evidence, work):
             continue
         if (sha(archive), archive.stat().st_size) != (pack['sha256'], pack['bytes']):
             raise ValueError('Pack differs: ' + pack['stage'])
-        expected = {r['path']: r for r in pack['files']}
         with tarfile.open(archive) as tf:
             if {m.name for m in tf.getmembers()} != set(expected):
                 raise ValueError('Pack members differ: ' + pack['stage'])
@@ -860,7 +968,8 @@ def restore(evidence, work):
     if completion['status'] != 'completed':
         for row in completion.get('report', completion).get('stages', []):
             if 'partial' in row:
-                target = evidence / 'evidence' / row['name'] / 'partial.pt'
+                stage_name = row['name']
+                target = (evidence / 'evidence' / stage_name / 'partial.pt').resolve()
                 target.parent.mkdir(parents=True, exist_ok=True)
                 client.download_file(bucket, row['partial']['key'], str(target))
                 if (sha(target), target.stat().st_size) != (row['partial']['sha256'], row['partial']['bytes']):
@@ -872,25 +981,45 @@ def restore(evidence, work):
     write(evidence / 'restored-index.json', index)
     write(RECORD / 'restored.json', dict(evidence=str(evidence.relative_to(ROOT)), status=completion['status'], files=len(restored),
         **({'lost_packs': lost} if lost else {})))
-    return dict(status=completion['status'], files=len(restored))
+    # Confirm Colab runtime release BEFORE deleting transport objects.
+    if record.get('still_assigned') is not False:
+        base.call(record['endpoint'], 'cancel/' + record['job_id'])
+    keys = []
+    for page in client.get_paginator('list_objects_v2').paginate(Bucket=bucket, Prefix=record['output_prefix'] + '/'):
+        keys.extend(obj['Key'] for obj in page.get('Contents', []))
+    for k in keys:
+        client.delete_object(Bucket=bucket, Key=k)
+    if getattr(client, 'is_drive_client', False):
+        client.delete_prefix_folder(bucket, record['output_prefix'])
+    remaining = []
+    for page in client.get_paginator('list_objects_v2').paginate(Bucket=bucket, Prefix=record['output_prefix'] + '/'):
+        remaining.extend(obj['Key'] for obj in page.get('Contents', []))
+    if remaining:
+        raise RuntimeError(f"Transport cleanup incomplete under {record['output_prefix']}: {len(remaining)} keys remain")
+    record['transport_cleanup'] = dict(deleted=len(keys), remaining=0, note='after verified VM release and hash-verified restore')
+    write(RECORD / 'submission.json', record)
+    return dict(status=completion['status'], files=len(restored), transport_deleted=len(keys))
 
 
 def main():
     global PILOT, PLAN, RECORD
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--pilot', choices=sorted(PILOTS), required=True)
-    parser.add_argument('action', choices=('bundle', 'submit', 'status', 'restore'))
+    parser.add_argument('action', choices=('bundle', 'submit', 'status', 'restore', 'cancel'))
     parser.add_argument('--work', type=Path)
     parser.add_argument('--evidence', type=Path)
+    parser.add_argument('--gpu', choices=('T4', 'L4', 'G4', 'A100', 'H100'))
     args = parser.parse_args()
     PILOT, PLAN = args.pilot, PILOTS[args.pilot]
     RECORD = _record_dir(PILOT)
     if args.action == 'bundle':
         result = bundle(args.work)
     elif args.action == 'submit':
-        result = submit(args.work)
+        result = submit(args.work, gpu=args.gpu)
     elif args.action == 'status':
         result = status()
+    elif args.action == 'cancel':
+        result = cancel()
     else:
         result = restore(args.evidence, args.work)
     print(json.dumps(result, indent=2))

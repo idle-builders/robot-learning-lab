@@ -89,21 +89,15 @@ parts:
   - L_A9_hip_M3x4_0_1
   - L_A9_hip_M3x4_0_2
   - L_A9_hip_M3x4_0_3
-  - L_A9_hip_M3x4_1_0
-  - L_A9_hip_M3x4_1_1
-  - L_A9_hip_M3x4_1_2
   - R_A9_hip_M3x4_0_0
   - R_A9_hip_M3x4_0_1
   - R_A9_hip_M3x4_0_2
   - R_A9_hip_M3x4_0_3
-  - R_A9_hip_M3x4_1_0
-  - R_A9_hip_M3x4_1_1
-  - R_A9_hip_M3x4_1_2
   kind: hardware
   line: hw:M3-x-8-ISO-7380-1
   name: M3 x 8 ISO 7380-1
   make_buy: buy
-  quantity: 14
+  quantity: 8
   spec:
     kind: screw
     thread: M3
@@ -112,6 +106,32 @@ parts:
     length_mm: 8
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
+  notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
+    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
+    form. Supplier: no repo source (unknown).'
+  generator: roll-flip-manifest-bootstrap
+  section: Hip
+- match:
+  - L_A9_hip_M3x4_1_0
+  - L_A9_hip_M3x4_1_1
+  - L_A9_hip_M3x4_1_2
+  - R_A9_hip_M3x4_1_0
+  - R_A9_hip_M3x4_1_1
+  - R_A9_hip_M3x4_1_2
+  kind: hardware
+  line: hw:M3-x-6-ISO-7380-1
+  name: M3 x 6 ISO 7380-1
+  make_buy: buy
+  quantity: 6
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    standard: ISO 7380-1
+    length_mm: 6
+  supplier: unknown
+  part_number: M3 x 6 ISO 7380-1
+  material: 'ISO 7380-1 M3x6 into the STS3250 idler (T-7d5w9w: the roll idler screws, M3x8 before; the head and its 0.2 shim on one 3 mm set tube in a 2.0 mm counterbore of the Stage 5 rear arm, 2.1 mm engaged as before); head dia 5.7 x 1.65, shank dia 3, 0.5 mm point (envelope)'
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
@@ -272,8 +292,8 @@ parts:
   - R_A14_yaw_M3x14_2
   - R_A14_yaw_M3x14_3
   kind: hardware
-  line: hw:M3-x-16-ISO-7380-1
-  name: M3 x 16 ISO 7380-1
+  line: hw:M3-x-12-ISO-7380-1
+  name: M3 x 12 ISO 7380-1
   make_buy: buy
   quantity: 8
   spec:
@@ -281,10 +301,10 @@ parts:
     thread: M3
     family: M
     standard: ISO 7380-1
-    length_mm: 16
+    length_mm: 12
   supplier: unknown
-  part_number: M3 x 16 ISO 7380-1
-  material: 'ISO 7380-1 M3x16 into ST3215.horn+y.1 (aluminium) (hardware set, T-nbjes7: the set''s button head, was ISO 4762 dk 5.5 x 3.0; on the set tubes 6 + 6, 1.0 mm deeper in a counterbore of the deck''s underside than the old seat: 3.5 mm engaged, 1.0 past the 2.5 mm flange, the point 0.7 mm from the yaw servo case); head dia 5.7 x 1.65, shank dia 3, 0.5 mm point (envelope)'
+  part_number: M3 x 12 ISO 7380-1
+  material: 'ISO 7380-1 M3x12 into ST3215.horn+y.1 (aluminium) (T-7d5w9w: on one 8 mm set tube, the head in a counterbore 5.0 mm up from the deck''s underside; was M3x16 on the set tubes 6 + 6, T-nbjes7, and ISO 4762 before: 3.5 mm engaged, 1.0 past the 2.5 mm flange, the point 0.7 mm from the yaw servo case); head dia 5.7 x 1.65, shank dia 3, 0.5 mm point (envelope)'
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'

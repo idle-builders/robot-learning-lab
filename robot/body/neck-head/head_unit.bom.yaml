@@ -274,9 +274,10 @@ parts:
   notes: 'head_unit.py build_guard (T-v7bxz9): a native B-rep in place of the legacy STEP (artifacts/cove50-sensor-integration/
     original-shell-layout-20261026, no script), on its envelope: legs 0.5 off the heatsink''s sides (1.3 thick, was 1.0: two lines; the
     0.3 goes outward), the bar 0.5 over its top and 1.3 thick (z 455.6 .. 456.9, under the mic screw''s driver path; now from y 1.9 to
-    the plate, under the whole tab), the tab (2.0 thick, y 6.6 .. 8.6) clamped between an ISO 7092 M2.5 washer on standoff_1''s end and
-    the fan bridge plate on the upper fan-bridge screw round a pressed 304 set tube 4.5 x 3.1 x 2 (the set''s M3 tube on the M2.5 screw;
-    hardware set, T-nbjes7: was a 2.5 tab round a shop 4.0 x 3.1 x 2.5 sleeve): a disc r 5.4 cut at x + 3.9
+    the plate, under the whole tab), the tab (2.8 thick, y 5.8 .. 8.6; T-ehaxks round 7) clamped between the upper bridge post''s set tubes and
+    the fan bridge plate on the upper fan-bridge screw round a pressed 304 set tube 4.5 x 3.1 x 3 (the set''s M3 tube on the M2.5 screw,
+    0.2 past the back face into the plate''s boss; hardware set, T-nbjes7: was a 2.5 tab round a shop 4.0 x 3.1 x 2.5 sleeve, then a 2.0
+    tab on a 2 mm tube with an ISO 7092 washer on the printed standoff_1): a disc r 5.4 cut at x + 3.9
     (ROCK4D''s components 0.6 off there), so the bed face round the sleeve, the press''s counter face, is 92 % flat. Every edge off the bed
     rounded (0.5 convex, 0.75 concave), plan corners 0.6, the legs'' bottom ends 0.45. 1.25 cm3 (1.34 with the 2.5 tab; legacy 0.82).'
   fem:
@@ -310,21 +311,22 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:4.5x3.1x2
-    name: '304 steel sleeve 4.5 x 3.1 x 2 mm (M3)'
+  - line: sleeve:4.5x3.1x3
+    name: '304 steel sleeve 4.5 x 3.1 x 3 mm (M3)'
     quantity: 1
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2
+      length_mm: 3
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: 'eBay.de (listing 358802411763)'
     part_number: unknown
     notes: 'Hardware set (T-nbjes7). The guard''s tab on the upper fan-bridge screw (M2.5; the set has no M2.5 tube, the M3 tube as on the
-      fan bridge plate), flush with both faces of the 2.0 mm tab (head_unit.py GUARD_Y; was the shop 4.0 x 3.1 x 2.5 in a 2.5 tab), the ISO
-      7092 M2.5 washer between it and standoff_1.'
+      fan bridge plate): T-ehaxks round 7, flush with the 2.8 mm tab''s front face (y 5.8, on the upper bridge post''s set tubes) and 0.2
+      past its back face into the plate''s lifted compute boss (head_unit.py GUARD_Y, GUARD_TUBE_PAST; was 2 mm in a 2.0 tab with an ISO
+      7092 washer between it and the printed standoff_1).'
   notes: 'Pressed into the tab from its front face with the guard alone on the bench; the back face (the bed) is the counter face.'
   section: Neck / head
 - match: head_skin_front_steel_sleeves
@@ -442,23 +444,6 @@ parts:
   part_number: M2 x 6 ISO 7380-1
   notes: 'Standard part (owner M-z2kpw7: 3 M2x6 joining the halves). From outside the front half''s joining wells (top, left, right; 5 mm in
     front of the seam) through its sleeves into the back half''s tab inserts.'
-  section: Neck / head
-- match: heatsink_guard_M2p5_washer_0
-  kind: hardware
-  line: hw:M2.5-washer-ISO-7092
-  name: M2.5 washer ISO 7092 (2.7 / 5 x 0.5)
-  make_buy: buy
-  quantity: 1
-  spec:
-    kind: washer
-    inner_dia_mm: 2.7
-    outer_dia_mm: 5
-    thickness_mm: 0.5
-  supplier: unknown
-  part_number: M2.5 ISO 7092 small washer
-  notes: 'Standard part (hardware set, T-nbjes7). On compute_M2p5x25_1 between standoff_1''s end (y 6.1) and the heatsink guard''s tab
-    (y 6.6): with the tab''s 2 mm set tube it fills the 2.5 mm the shop 4.0 x 3.1 x 2.5 sleeve filled (head_unit.py GUARD_Y, GUARD_WASHER).
-    Supplier: no repo source (unknown).'
   section: Neck / head
 assembly:
   steps:

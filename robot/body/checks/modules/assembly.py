@@ -350,8 +350,8 @@ def exact_commons(queries, per_query_s=EXACT_QUERY_S):
 def exact_commons_uncached(queries, per_query_s=EXACT_QUERY_S):
     """Exact OCC common volumes (mm3, checks/brep.common_volume_mm3 of the STEP solids) for [{a: [step, 4x4], b: [step, 4x4]}],
     in a child process so the STEP imports (supplier boards up to 44 MB, about 1 GB) leave the walk's memory. Each query has
-    per_query_s (its STEP imports included): one over it is killed with its child, reported as timed out, and a new child takes
-    the rest. A failed query is returned as its error text."""
+    its own budget_s or the default per_query_s (including STEP imports). A query that exceeds its budget is reported as
+    timed out and killed with its child. A new child takes the remaining queries. A failed query returns its error text."""
     import os
     import select
     import subprocess
@@ -362,14 +362,15 @@ def exact_commons_uncached(queries, per_query_s=EXACT_QUERY_S):
         cp.stdin.write(json.dumps(queries[i:]).encode()); cp.stdin.close()
         fd, buf, alive = cp.stdout.fileno(), b"", True
         while alive and i < len(queries):
-            deadline = time.time() + per_query_s
+            budget = float(queries[i].get("budget_s") or per_query_s)     # a query may carry its own budget (big STEPs)
+            deadline = time.time() + budget
             while b"\n" not in buf:
                 left = deadline - time.time()
                 ready = select.select([fd], [], [], max(0.0, left))[0] if left > 0 else []
                 chunk = os.read(fd, 65536) if ready else b""
                 if not chunk:
                     cp.kill(); cp.wait()
-                    out.append(f"timed out after {per_query_s:g} s" if not ready else "exact child ended without a result"); secs.append(None)
+                    out.append(f"timed out after {budget:g} s" if not ready else "exact child ended without a result"); secs.append(None)
                     i += 1; alive = False
                     break
                 buf += chunk
@@ -429,12 +430,16 @@ def _exact_child():
 
 
 def _closed(ctx, n):
-    """The finest closed solid of part n as a manifold in its manifest placement: its full closed print mesh (core.full_closed_mesh) when
-    it has no STEP, else its STEP tessellated at 0.03 mm (core.step_mesh, native_step_offset_mm). None when it has neither."""
-    from checks.core import full_closed_mesh, kit, step_mesh
+    """The finest usable closed solid in manifest placement, from the STEP or the full manifest mesh."""
+    from checks.core import StepMeshError, full_closed_mesh, kit, step_mesh
     p = ctx.body.parts[n]
     if p.get("native_step") and BL.src(p["native_step"]).exists() and not p.get("placement_offset_mm") and step_turn_T(p) is None:
-        return kit.mf(step_mesh(BL.src(p["native_step"]), offset=p.get("native_step_offset_mm"), tol=0.03))
+        try:
+            m = kit.mf(step_mesh(BL.src(p["native_step"]), offset=p.get("native_step_offset_mm"), tol=0.03))
+        except StepMeshError:
+            m = None
+        if m is not None and m.status().name == "NoError" and not m.is_empty():
+            return m
     m = full_closed_mesh(ctx.body, n)
     return None if m is None else kit.mf(m)
 
@@ -443,11 +448,14 @@ def mesh_common(ctx, n, o, Tn, To):
     """Overlap volume (mm3) of n placed by Tn and o placed by To on their finest closed solids (_closed); a string why not."""
     try:
         a, b = _closed(ctx, n), _closed(ctx, o)
+        if a is None or b is None:
+            return "no closed print mesh"
+        common = a.transform(np.asarray(Tn, float)[:3, :4]) ^ b.transform(np.asarray(To, float)[:3, :4])
+        if common.status().name != "NoError":
+            return f"closed mesh common failed ({common.status().name})"
+        return float(common.volume())
     except Exception as e:  # noqa: BLE001
         return f"no closed solid ({type(e).__name__})"
-    if a is None or b is None:
-        return "no closed print mesh"
-    return float((a.transform(np.asarray(Tn, float)[:3, :4]) ^ b.transform(np.asarray(To, float)[:3, :4])).volume())
 
 
 def confirm_exact(ctx, T, rows):
@@ -456,6 +464,8 @@ def confirm_exact(ctx, T, rows):
     the full closed meshes instead (mesh_common: a mesh-only part's print mesh is the part, M-kfjnn7), named in confirmed_on_meshes. Adds per step
     seat_overlap_exact_by_part / seat_overlap_exact_mm3 (None when a part has no STEP: the coarse value stands) and
     path_first_exact_mm3; the coarse values stay as they are."""
+    from checks.core import FINE_STEP_MAX_MB, _mb
+    from checks.modules.gaps import EXACT_BIG_STEP_S
     qs, where = [], []
     frames, via = {}, {}
 
@@ -483,7 +493,10 @@ def confirm_exact(ctx, T, rows):
                         via[(id(row), n, what, o)] = "full closed meshes (a mesh-only part's print mesh; a STEP tessellated at 0.03 mm)"
                     where.append((row, n, what, o, v if isinstance(v, float) else f"not confirmed: {Ma if sa is None else Mb} ({n if sa is None else o}); {v}"))
                     continue
-                qs.append(dict(a=[sa, (sh @ Ta @ Ma).tolist()], b=[sb, (Tb @ Mb).tolist()]))
+                q = dict(a=[sa, (sh @ Ta @ Ma).tolist()], b=[sb, (Tb @ Mb).tolist()])
+                if any(_mb(x) > FINE_STEP_MAX_MB for x in (sa, sb)):     # a supplier board's import alone takes most of 30 s (ROCK4D x
+                    q["budget_s"] = EXACT_BIG_STEP_S                     # carrier timed out, T-6gptaj): the budget gaps gives big STEPs
+                qs.append(q)
                 where.append((row, n, what, o, len(qs) - 1))
     t0 = time.time()
     res = exact_commons(qs)
@@ -693,8 +706,16 @@ class Walker:
                 out.append(row); continue
             if kind == "part":
                 d = np.asarray(st["direction"], float)
-                obst = {n: self.world(n) for n in assembled}
-                per = {n: sweep_insertion(self.world(n), d, obst, max_mm, step_mm) for n in ns}
+                # As in motion sweeps, omit non-rigid collision geometry on both sides of the query.
+                omitted = [n for n in ns if self.ctx.rel.in_class(n, "no_collision")]
+                if omitted:
+                    row["no_collision_members"] = omitted
+                if len(omitted) == len(ns):
+                    row.update(members={}, seconds=round(time.time() - t0, 2))
+                    out.append(row)
+                    continue
+                obst = {n: self.world(n) for n in assembled if not self.ctx.rel.in_class(n, "no_collision")}
+                per = {n: sweep_insertion(self.world(n), d, obst, max_mm, step_mm) for n in ns if n not in omitted}
                 # a group moves as one: report the worst member (largest first-contact distance, then overlap)
                 worst = max(per.values(), key=lambda r: (r["first_contact_mm"] or 0.0, r["max_overlap_mm3"]))
                 row.update(members=per, first_contact_mm=worst["first_contact_mm"], first_part=worst["first_part"],

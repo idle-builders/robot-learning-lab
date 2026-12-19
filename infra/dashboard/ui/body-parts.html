@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Body from components · Robot design</title>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.171.0/examples/jsm/"}}</script>
+  <style>
+    body{margin:0;font:14px/1.4 system-ui,sans-serif;color:#1d241f;background:#f4f6f2;display:grid;grid-template-columns:360px 1fr;height:100vh}
+    aside{overflow:auto;padding:16px;border-right:1px solid #d5dbd2;background:#fbfcfa}
+    h1{font-size:17px;margin:0 0 4px} p.lede{margin:0 0 14px;color:#56605a}
+    .comp{border:1px solid #d5dbd2;border-radius:8px;padding:10px;margin:0 0 10px;background:#fff}
+    .comp h2{font-size:14px;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px}
+    .comp select{width:100%;font:inherit;padding:4px}
+    .meta{color:#56605a;font-size:12px;margin-top:6px}
+    .badge{font-size:11px;padding:1px 6px;border-radius:10px;background:#e7ecef;white-space:nowrap}
+    .badge.new{background:#ffe6a8} .badge.draft{background:#dfe9f7} .badge.invalid{background:#f7dcdc}
+    #view{position:relative} #view canvas{display:block}
+    #status{position:absolute;left:12px;bottom:10px;background:#fffd;padding:4px 8px;border-radius:6px;font-size:12px}
+  </style>
+</head>
+<body>
+  <aside>
+    <h1>Body from components</h1>
+    <p class="lede">The selected body with the pinned version of each component placed on it when viewed. Pick a version to swap it; <em>latest</em> follows new builds.</p>
+    <p><label><input type="checkbox" id="shells"> Hide shells and covers</label> <button type="button" id="zoom">Zoom to components</button></p>
+    <div id="components">Loading…</div>
+  </aside>
+  <div id="view"><div id="status">Loading body…</div></div>
+  <script type="module" src="/body-parts.js?v=pilot-20261219"></script>
+</body>
+</html>

@@ -43,7 +43,7 @@
     "docs/learning materials/*",
     "docs/operations/*.journal.jsonl",
     "docs/operations/*infomaniak*.manifest.json",
-    "infra/compute/runpod/account.json"
+    "infra/compute/runpod/*"
   ],
   "extensions": [
     ".py",
@@ -82,7 +82,6 @@
     ".gitignore",
     ".env.example",
     "lab",
-    "runpod-flash",
     "pre-push",
     "pre-commit",
     "post-commit",

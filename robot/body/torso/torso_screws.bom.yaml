@@ -207,7 +207,7 @@ parts:
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
-    notes: 'shoulder pitch cheeks: 4 per side for the clocked pitch PA2 screws (T-j4yf5h)'
+    notes: 'Shoulder pitch cheeks: 4 per side for the clocked M2 x 12 button-head screws (hardware set, T-nbjes7).'
   - line: sleeve:4.5x3.1x2
     name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
     quantity: 8
@@ -354,7 +354,8 @@ parts:
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'the carrier joints to the chassis (M3 x 8 into the chassis'' heat-set inserts, owner 2026-12-14), flush with the plate''s back (the bed); 3 mm, the set''s tube (hardware-set.json), as the cradle''s and the rear carrier''s: M3 x 8 fills the 4.0 insert (a 4.0 clamp engaged 3.5, torso-r10). Pressing: the low pair (z 274.2) from the boss front, the plate''s back on the press bed; the upper pair (z 335.25) has the frame 12.15 mm in front of its boss (torso-r11 press free depth): lay the frame on the bed with a printed 12 mm spacer block between the frame''s back and the boss front, and press from the plate''s back'
+    notes: 'The carrier joints to the chassis (M3 x 8 into the chassis'' heat-set inserts, owner 2026-12-14) use the set''s 3 mm tubes, flush
+      with the plate''s back. See the torso assembly instructions for the pressing setup.'
   notes: 'Rebuilt with the carrier (torso_carriers.py front_carrier, T-j4yf5h); shop sizes.'
   section: Torso
 - match: combined__stage4_rear_imu_adc_carrier
@@ -579,8 +580,12 @@ assembly:
       across the cradle and rear-carrier seats. Fit the 4 neck anchor inserts from the rear of the neck pad (+y; robot/body/neck-head/neck_anchor.json).
       Set each insert flush with its entry face and trim any melt ridge on the seats before mounting. Heat-set the rear carrier''s 8 brass
       M2 x 3 inserts from its boards'' face (4 IMU, 4 ADC) before it goes on. The holes run through, so stop each insert flush with the
-      board seat and clear any melt ridge before fitting the boards. The front carrier''s two upper joint
-      screws go in through the 6.2 mm holes in its frame (5.7 mm head).'
+      board seat and clear any melt ridge before fitting the boards. Press the front carrier''s joint sleeves before mounting the carrier.
+      Press the low pair (z 274.2) from the boss front with the plate''s back on the press bed. For each upper joint (z 335.25),
+      support the frame directly beneath the joint on a rigid flat fixture with clearance for the precharge flanges, which protrude
+      1.96 mm past the frame''s front face. Fit a flat-ended 12 mm spacer block between the frame''s back and the boss front and shim
+      it to contact both faces before applying force (nominal gap 12.15 mm). Press from the plate''s back. The two upper joint screws
+      go in through the 6.2 mm holes in the frame (5.7 mm head).'
     base:
     - combined__stage1_center_torso_spine_chassis
     - combined__stage1_center_torso_spine_chassis_steel_sleeves

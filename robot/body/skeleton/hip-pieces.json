@@ -1,0 +1,6 @@
+{
+ "schema": "ape0-skeleton/0",
+ "section": "hip",
+ "note": "Frame: body frame of the selected manifest (+x R side, -y face, +z up), mm. Extracted from today's body by robot/body/components/hip.py extract; the hip components read only this. The moving hip pieces need nothing from the rest of the body.",
+ "source_manifest": "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json"
+}

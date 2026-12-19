@@ -21,6 +21,7 @@ from checks.core import WORK, ROOT, tick
 from checks.registry import Findings, register, owner as own
 
 REF = None
+ENGAGE_TOL_MM = 0.01     # an engagement this close to the reference is the reference: tessellation reads 2.948 of 2.95 (tip and gap use 0.05)
 
 
 def _gap(c):
@@ -169,7 +170,7 @@ def run(ctx):
     allf = [f for s in (x for p in per.values() for x in p["screws"].values()) for f in s["findings"]]
     # each finding to the part it was measured on (the screw's first scoped part, the sleeve's scoped part), as the worst cases name it
     fbp = Findings()
-    fbp.count("screws_with_engagement_shortfall", [c["part"] for c in cat["engagement"] if c["value"] > 1e-6])
+    fbp.count("screws_with_engagement_shortfall", [c["part"] for c in cat["engagement"] if c["value"] > ENGAGE_TOL_MM])
     fbp.count("screws_with_hole_offset_over_0p1mm", [c["part"] for c in cat["offset"] if c["value"] > 0.1])
     fbp.count("screws_with_gap_over_0p05mm", [c["part"] for c in cat["gap"] if c["value"] > 0.05])
     fbp.count("sleeves_without_screw", [owner[s["part"]] for s in rv["sleeves"] if s["nearest_screw"] is None])
@@ -179,14 +180,14 @@ def run(ctx):
     fbp.count("hardware_kind_unknown", [own(ctx.scope, *[n for r in mine_rows if c in r["parts"] for n in mine_of(r["name"])], c) for c in unknown])
     tick("screws", t0)
     return dict(per_part=per, worst_cases=cases[:30], evidence=[], findings_by_part=fbp.done(),
-                bad_events=dict(screws=len({k for p in per.values() for k in p['screws']}), screws_with_engagement_shortfall=sum(1 for c in cat["engagement"] if c["value"] > 1e-6),
+                bad_events=dict(screws=len({k for p in per.values() for k in p['screws']}), screws_with_engagement_shortfall=sum(1 for c in cat["engagement"] if c["value"] > ENGAGE_TOL_MM),
                                 screws_with_hole_offset_over_0p1mm=sum(1 for c in cat["offset"] if c["value"] > 0.1),
                                 screws_with_gap_over_0p05mm=sum(1 for c in cat["gap"] if c["value"] > 0.05),
                                 sleeves_without_screw=sum(1 for s in rv["sleeves"] if s["nearest_screw"] is None), mount_hole_faces_with_unused_holes=len(unused_faces),
                                 screws_not_analysed=len(errs), screws_without_spec=len(no_spec), hardware_kind_unknown=len(unknown)),
                 screws_not_analysed=errs, screws_without_spec=no_spec, hardware_kind_unknown=unknown,
                 notes="mount_check.run_screws on the screws that touch the scope (screwlib.selection_points: rings r_shank + 0.8 / + 3 mm every 0.5 mm along the shank and around the head, inside the part or its sleeves); per-screw numbers are the "
-                      "full mount_check numbers (neutral frame, same functions); engagement shortfall = reference - engaged (>0 = short); offsets are screw axis vs hole centre; "
+                      "full mount_check numbers (neutral frame, same functions); engagement shortfall = reference - engaged (>0 = short; counted above ENGAGE_TOL_MM 0.01 mm, tessellation noise below); offsets are screw axis vs hole centre; "
                       "gaps signed (< 0 interpenetration), a layer pair's gap the smallest that >= 10 % of its rays agree on (min / max kept); engagement = exact rays in the thread zone up to the screw's point, against the material reference (plastic) or the declared thread length of an insert / threaded sleeve; clamp levels ordered by where each part's own bore starts (a washer in a counterbore before the shell); sleeves matched to any screw of the body on their axis; reverse view restricted to scoped parts and their sleeves; driver / insertion access is the driver_access check; "
                       "screw kind, thread, length and head standard from the body definition / screw_plan (screws_without_spec: declared nowhere; hardware_kind_unknown: "
                       "hardware in a screw's stack whose kind neither a definition, a screw_plan nor its shape says: declare them)")

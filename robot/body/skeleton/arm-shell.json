@@ -1,0 +1,167 @@
+{
+ "source_manifest": "artifacts/robot/body/arm/shoulder-clevis/shells/assembly-parts-shoulder-u-shells.json",
+ "roll_axis_xz": [
+  106.0,
+  360.0
+ ],
+ "lower_mounts": [
+  {
+   "k": "2",
+   "y": -13.25,
+   "z": 252.5142936264125,
+   "x_tab": [
+    156.77500000000003,
+    158.71500000000003
+   ],
+   "washer_r": 2.25,
+   "x_head": 158.71500000000003,
+   "head_r": 1.899750878964701,
+   "sleeve_x": [
+    156.72500000000002,
+    158.71500000000003
+   ],
+   "sleeve_len_mm": 1.99
+  },
+  {
+   "k": "4",
+   "y": 7.25,
+   "z": 252.5142936264125,
+   "x_tab": [
+    156.77500000000003,
+    158.71500000000003
+   ],
+   "washer_r": 2.25,
+   "x_head": 158.71500000000003,
+   "head_r": 1.899750878964701,
+   "sleeve_x": [
+    156.72500000000002,
+    158.71500000000003
+   ],
+   "sleeve_len_mm": 1.99
+  }
+ ],
+ "medial_access": [
+  {
+   "k": "1",
+   "y": -13.246147335671488,
+   "z": 248.7623203962698,
+   "x_head": 115.10487510139147,
+   "r": 2.150035802056382
+  },
+  {
+   "k": "2",
+   "y": 7.25385248403588,
+   "z": 248.75872993372627,
+   "x_head": 115.10674608421006,
+   "r": 2.150035802056383
+  }
+ ],
+ "fore_mounts": {
+  "front_178": {
+   "x": 138.0,
+   "z": 145.76,
+   "h": -1.0,
+   "head": -23.799999999999997,
+   "seat": -22.15,
+   "face": -18.149999618530273
+  },
+  "front_187": {
+   "x": 138.0,
+   "z": 154.76,
+   "h": -1.0,
+   "head": -26.9,
+   "seat": -25.25,
+   "face": -22.25
+  },
+  "back_178": {
+   "x": 138.0,
+   "z": 145.76,
+   "h": 1.0,
+   "head": 17.3,
+   "seat": 15.65,
+   "face": 11.649999618530273
+  },
+  "back_187": {
+   "x": 138.0,
+   "z": 154.76,
+   "h": 1.0,
+   "head": 20.299999999999997,
+   "seat": 18.65,
+   "face": 15.649999618530273
+  }
+ },
+ "hard_design": {
+  "front": {
+   "axis_xz": [
+    116.5,
+    336.5
+   ],
+   "head_side": -1,
+   "pad_face_y": -20.0,
+   "seat_y": -21.95,
+   "seat_y_source": -22.05,
+   "cover_pad_mm": 2.0,
+   "boss_face_y": -19.95,
+   "boss_back_y": -15.4,
+   "boss_r": 4.5,
+   "sleeve_y": [
+    -19.95,
+    -17.95
+   ],
+   "sleeve_len": 2.0,
+   "nut_y": [
+    -17.95,
+    -15.55
+   ],
+   "pocket_y": [
+    -17.95,
+    -15.35
+   ],
+   "screw": "ISO 7380-1 M3x8",
+   "screw_tip_y": -13.95,
+   "thread_past_nut_mm": 1.6,
+   "nut_engaged_mm": 2.4,
+   "stack_head_to_nut_mm": 6.4,
+   "pad_ray_spread_mm": {
+    "pad_spread": 0.0,
+    "seat_spread": 0.0
+   }
+  },
+  "rear": {
+   "axis_xz": [
+    130.5,
+    329.8
+   ],
+   "head_side": 1,
+   "pad_face_y": 28.52,
+   "seat_y": 31.47,
+   "seat_y_source": 29.95,
+   "cover_pad_mm": 3.0,
+   "boss_face_y": 28.47,
+   "boss_back_y": 25.3,
+   "boss_r": 4.5,
+   "sleeve_y": [
+    28.47,
+    26.47
+   ],
+   "sleeve_len": 2.0,
+   "nut_y": [
+    26.47,
+    24.07
+   ],
+   "pocket_y": [
+    26.47,
+    23.37
+   ],
+   "screw": "ISO 7380-1 M3x8",
+   "screw_tip_y": 23.47,
+   "thread_past_nut_mm": 0.6,
+   "nut_engaged_mm": 2.4,
+   "stack_head_to_nut_mm": 7.4,
+   "pad_ray_spread_mm": {
+    "pad_spread": 0.0,
+    "seat_spread": 0.0
+   }
+  }
+ }
+}

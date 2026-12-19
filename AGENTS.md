@@ -9,17 +9,17 @@ What the robot has to do is set by the owner-approved targets in `infra/config/t
 ## Resources
 
 - **Laptop** (32 GB, 10 cores): code, reading, analysis, renders and CAD checks. Physics simulation and learning go to the GPU; `docs/operations/working-rules.md` has the details.
-- **GPU** (Runpod): available and not free. Use it when it is the best way to answer a question, sized to that question. The per-job limit is in `infra/config/spend-limits.json`; `infra/storage/spend_guard.py` records the reasoning for each job.
+- **GPU** (Google Colab): GPU hours are included usage via the Google AI Ultra Compute Unit allowance (2,000 CUs/month). Use Colab GPUs freely and early whenever simulation, training, replay, evaluation, or a quick smoke check helps answer a question or move APE0 forward, while keeping individual jobs bounded (`infra/config/spend-limits.json`) and recording a lightweight reflection (`infra/storage/spend_guard.py`).
 - **Money for parts**: never buy, pay or top up anything yourself.
 
 ## How to decide
 
 - Make the decisions yourself, in line with this intent. Ask the owner only when the intent does not settle a question, for a new or changed target, for spending beyond the limits, or before a step that is hard to undo. Ask through the agent's questionnaire tool (Claude: `AskUserQuestion`), one decision per question, with concrete options and real numbers.
 - Think realistically: check ambitions against physics, budget and what a hobby robot can do.
-- Run the cheapest check that can change the decision first, and change one thing per comparison. After two uninformative cycles, rethink instead of spending more.
+- Prefer simple, one-variable-at-a-time comparisons and run quick Colab GPU smoke checks or short pilots whenever they give faster or clearer feedback than offline analysis; after two uninformative cycles, rethink the setup instead of repeating the same loop.
 - Prefer work the owner would care about; drop a line of work that neither moves APE0 forward nor teaches something worth knowing. When the owner rejects a direction, stop it.
-- When results disappoint, question your own setup (objectives, references, measurements) before asking for more compute or stronger hardware.
-- Leave nothing running or billing when the work ends. Mention GPU hours or money only when some were spent.
+- When results disappoint, question your own setup (objectives, references, measurements) before asking for stronger hardware.
+- Leave nothing running or unassigned when the work ends. Mention GPU hours or Compute Units only when a GPU job ran.
 - Finish every Idle task with one Codex review round that fixes findings directly. The agent doing the work has the final say on the fixes. A task whose independent review gives the verdict done is closed, by Codex or by the owner. Carry findings that need the owner forward as questions or new tasks.
 
 ## Taste

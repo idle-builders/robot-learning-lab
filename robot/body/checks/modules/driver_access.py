@@ -149,6 +149,31 @@ def measure_screw(ctx, name, info, T, nodes, WB, box, tdata, tilt=True, shells_a
     return row
 
 
+def clamped_parts(ctx, name, info, candidates):
+    """The candidate parts that the screw really holds: the part, or a sleeve set
+    pressed into it, is in mount_check's stack along the shank (mount_check.shank_stations: a bore, pocket or solid within the
+    screw's reach), or holds the defined tapped hole the screw ends in (its terminal, interfaces.match_screw). Neutral manifest
+    frame, as mount_check. A part the 3 mm ring grazes (a servo shaft beside a horn screw) is not one."""
+    import json
+    if not candidates:
+        return []
+    MC = SL.mount_check()
+    c = ctx.__dict__.setdefault("_clamp_cache", {})
+    if "iface" not in c:
+        man = json.loads(open(ctx.manifest).read())
+        c["iface"] = MC.I.instances(ctx.body, man)["holes"]
+        c["fam"] = json.loads(MC.I.DEFS.read_text())["screw_families"]
+    g = info["geometry"]
+    head, d, L, hh = np.asarray(g["_head"]), np.asarray(g["_d"]), g["length_mm"], g["head_height_mm"]
+    rs = c["fam"].get(MC.screw_spec(ctx.body.parts[name]).get("thread"), {}).get("major_dia_mm", 2 * g["r_shank_mm"]) / 2.0
+    term = MC.I.match_screw(c["iface"], head, d, (hh, L)) if c["iface"] else None
+
+    def in_stack(m):
+        mesh = ctx.body.mesh(m)
+        return any(MC.shank_stations(mesh, MC.rays_for(mesh), head, d, hh, L, rs))
+    return [n for n in candidates if (term and term["part"] == n) or in_stack(n) or any(in_stack(s) for s in ctx.rel.sleeve_sets_of(n))]
+
+
 def _finished(r, named):
     """The compact finished-body reading of a screw (every solid at standing, body shells apart): context only."""
     if "error" in r:
@@ -187,6 +212,11 @@ def run(ctx):
         try:
             r, _ = W.screw_at_step(k, st["assembled"], st["later"], info=info)
             fin = measure_screw(ctx, k, info, T, W.nodes, W.WB, W.box, tdata, tilt=False)     # the finished body: context, not counted
+            # a part not yet placed counts only when the screw clamps it or ends in it (mount_check's stack and terminal), not
+            # when the selection ring merely grazes it
+            missing = r["touches_not_yet_assembled"]
+            held = clamped_parts(ctx, k, info, missing)
+            r.update(touches_not_yet_assembled=held, grazes_not_yet_assembled=[n for n in missing if n not in held])
         except Exception as e:  # noqa: BLE001
             rows[k] = dict(error=repr(e), touches=info["touched"]); continue
         r.update(touches=info["touched"], assembly=st["assembly"], step=st["step"], step_id=st["id"], definition=st["file"], step_seeded=st["seeded"],
@@ -247,7 +277,7 @@ def run(ctx):
                       f"cylinder of the tool blade diameter from {tdata['path']['start_offset_mm']} mm above the head top outward, "
                       f"{ml:g} mm to the exit of the body's bounding box (max {tdata['path']['max_length_mm']:g}, a long precision driver blade, assumption), manifest frame (the bench), "
                       "against the solids present at that step only (body shells already on count like any part; later parts in closed_in_by / closed_in_beyond_reach, later shells in covered_later_by); "
-                      "a screw no step names is listed in screws_in_no_assembly_step and not measured; finished_body per screw (every solid, shells apart) is context, counted only in finished_body_context; "
+                      "touches_not_yet_assembled: parts the screw clamps or ends in (mount_check's stack and terminal, clamped_parts) that are not placed yet; parts the 3 mm selection ring only grazes in grazes_not_yet_assembled, not counted; a screw no step names is listed in screws_in_no_assembly_step and not measured; finished_body per screw (every solid, shells apart) is context, counted only in finished_body_context; "
                       "parts on another limb than the screw's left out (other_limb_parts_left_out); "
                       "obstruction = sum of exact booleans against each part's coarse screening solid (a voxel-filled open shell can be off in volume, see solid_volume_off_over_5pct); "
                       "other screw heads not in the path; tool data and its sources in data/tools.json (hex_key `use`: precision_driver or l_key; per run with LAB_CHECKS_DATA); "

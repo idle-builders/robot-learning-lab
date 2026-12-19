@@ -51,7 +51,7 @@ Native packs and remote per-file manifests are fully read back, hashed, and
 sampled through actual range restoration before originals are evicted. A failed
 transfer remains queued with local originals intact. A changed selection stays
 local with a visible error. Inspect it before declaring a fresh closed selection.
-Retained bytes use the existing private Infomaniak bucket and credentials.
+Retained bytes use the configured private archive (`data/private-archive.json`: Google Drive via `infra/storage/drive_store.py` and Keychain OAuth credentials, or an S3-compatible bucket).
 
 Existing scripts can close a completed run explicitly:
 
@@ -104,7 +104,7 @@ research. Two Git-ignored catalogs connect a clone to everything else:
 private-pack index that restores cold files). `data/catalog-backup.json` names their
 latest verified copies in the private bucket.
 
-1. Set `ROBOTLAB_ARCHIVE_BUCKET` and `ROBOTLAB_ARCHIVE_ENDPOINT` (see `.env.example` and `public-upstream.md`) and the S3 credentials.
+1. Configure Google Colab + Google Drive Keychain OAuth (`.venv-colab/bin/python infra/compute/colab_infra.py auth-url` / `auth-exchange`) and `data/private-archive.json` (`"provider": "gdrive"`), or optionally set `ROBOTLAB_ARCHIVE_PROVIDER=s3` with `ROBOTLAB_ARCHIVE_BUCKET`, `ROBOTLAB_ARCHIVE_ENDPOINT`, and S3 credentials per `.env.example` and `public-upstream.md`.
 2. `.venv/bin/python infra/storage/catalog_backup.py restore`
 3. Restore inputs on demand: native tools and the dashboard call `infra.storage.blob_store.ensure`.
 

@@ -18,6 +18,10 @@ Per part, what was missing and what this script does (measurements: docs/researc
                                    around it (mount_check reads +3.7 mm sleeve-to-fan; the old screws stood 3.7 mm proud of
                                    the same floor). Fan-to-plate is a bench subassembly: at standing the ROCK4D blocks 10 %
                                    of the driver path 7.6-11.8 mm from the heads.
+  compute posts 0 .. 3             (T-v7bxz9 review) no printed plastic in the clamps: the column posts' spacers become a 3 mm set tube
+  (compute_FF4_spacer_0 .. 3)      from the board to the washer floor in the column, the plain posts' a 3 + 2 stack from the board to a
+                                   washer counterbored in the plate front (COMPUTE_TUBES, head_carrier_posts.json; compute_columns /
+                                   compute_plain). Before:
   compute plain posts 2 / 3        (hardware set, T-nbjes7) the M2.5 x 10 through the head carrier, a supplier round spacer
   (spacers, rear washers, nuts)    6.0 / 2.7 x 4.0 (no set item), ROCK4D and an M2.5 washer 2.7 / 6 x 0.3 (no set item) into
                                    ROCK4D's rear nut: the spacer becomes the set's M3 tube 4.5 x 3.1 x 4 (an M2.5 passes it) on the
@@ -26,6 +30,13 @@ Per part, what was missing and what this script does (measurements: docs/researc
                                    thread then ends 0.3 past the nut's far face, the 2.0 mm nut fully engaged). The posts are
                                    measured on the supplier parts in the shell pass (neck-head head_holes.py): spacer length
                                    and board faces stay, so the carrier and the screw are unchanged.
+  fan bridge posts                 (T-ehaxks round 7) fan_bridge_standoff_0 / 1 were printed columns 6 / 2.7 mm on a pinned STEP, 14.8 /
+  (fan_bridge_standoff_0 / 1)      12.3 mm of plastic in the compute screws' clamp with no sleeve: now set M3 tubes stacked from the board's
+                                   back face (BRIDGE_TUBES: 6 + 6 + 3 to the plate's compute tube, 6 + 6 to the heatsink guard's tab), the
+                                   plate's compute bosses 0.2 proud of its front (BOSS_LIFT; their tubes y 8.8 .. 10.8) and the bridge
+                                   nuts moved onto them, so the clamp is steel from the board to the nut (bridge_posts).
+  fan lead guide                   (T-ehaxks) Rebuilt from the pinned STEP as a post with an open channel for the pre-terminated leads.
+  (fan_lead_guide_r16)             The screw tab's 6 mm tube bears on the fan counterbore floor. Print on the post's outer face.
   chest indicator relief           rebuilt here for the retired centre front shell until 2026-11-29; built since by
                                    robot/body/hip-shell/hip_section/pelvis_form.py pelvis-core (CORE_ACCENT) in a pocket of
                                    the pelvis core's front half (T-zqs8fr).
@@ -89,8 +100,15 @@ COMPUTE = CFG["COMPUTE"]
 COMPUTE_PLAIN = CFG["COMPUTE_PLAIN"]        # {spacers, washers, nuts}: the compute plain posts' supplier hardware (hardware set)
 _W25 = HS.load()["washers"]["sizes"]["M2.5"]   # ISO 7092 M2.5: inner 2.7, outer 5.0, 0.5 thick
 PLATE, PLATE_SLEEVES = CFG["PLATE"], CFG["PLATE_SLEEVES"]
+_POSTS = json.loads((ROOT / "robot/body/neck-head/head_carrier_posts.json").read_text())["groups"]["compute"]
+COMPUTE_TUBES = _POSTS["tubes_mm"]          # the compute posts' set tubes, board side first (head_carrier_posts.json, one source with the carrier)
+COMPUTE_COLUMN_SPACERS = [n for n in _POSTS["spacers"] if n not in COMPUTE_PLAIN["spacers"]]   # the column posts' spacer names
+BRIDGE_TUBES = CFG["BRIDGE_TUBES"]          # {standoff: [set tube lengths from the board's back face]}: the bridge posts as set tubes
+BOSS_LIFT = CFG["BOSS_LIFT"]                # the compute bosses' front face this far in front of the plate (the nuts' seat on the tubes)
+BRIDGE_NUTS = CFG["BRIDGE_NUTS"]            # {screw: its bridge nut}
+GUIDE = CFG["GUIDE"]                        # the fan lead guide: {name, post, channel, web, hole} (see build_lead_guide)
 
-REMOVE = ("center_front_low_L_M2x10", "center_front_low_R_M2x10") + FAN_DROP
+REMOVE = ("center_front_low_L_M2x10", "center_front_low_R_M2x10", "fan_guide_front_washer") + FAN_DROP
 
 
 def _src():
@@ -109,7 +127,7 @@ def _screw_axis(by, name):
 
 
 def build_plate(MR, by):
-    import cad_ops as C
+    from design_kit import occ_ops as C
     y0, y1 = PLATE_Y
     cx, cz = FAN_C
     s = C.box((cx - FAN_HALF, y0, cz - FAN_HALF), (cx + FAN_HALF, y1, cz + FAN_HALF))
@@ -123,18 +141,21 @@ def build_plate(MR, by):
     for bx, bz in bosses.values():
         lo = bz < cz                             # lower boss below the fan, upper boss above it
         z_in = cz - FAN_HALF + 1.5 if lo else cz + FAN_HALF - 1.5
-        arms.append(C.cylinder((bx, y0, bz), (bx, y1, bz), BOSS_R))
+        arms.append(C.cylinder((bx, y0, bz), (bx, y1 + BOSS_LIFT, bz), BOSS_R))
         arms.append(C.box((x_in, y0, bz - BOSS_R if lo else z_in), (bx, y1, z_in if lo else bz + BOSS_R)))
         arms.append(C.box((bx - 0.01, y0, bz if lo else z_in), (bx + BOSS_R, y1, z_in if lo else bz)))
     s = C.fuse(s, *arms)
     (lx0, lx1), (lz0, lz1) = LEAD_GUIDE_KEEPOUT
     tools = [C.cylinder((cx, y0 - 1, cz), (cx, y1 + 1, cz), FAN_OPEN_R), C.box((lx0, y0 - 1, lz0), (lx1, y1 + 1, lz1))]
     holes = [((x, z), SLEEVE_M3) for x, z in FAN_HOLES.values()] + [(b, SLEEVE_M2P5) for b in bosses.values()]
-    tools += [C.cylinder((x, y0 - 1, z), (x, y1 + 1, z), od / 2) for (x, z), (od, _) in holes]
+    tools += [C.cylinder((x, y0 - 1, z), (x, y1 + BOSS_LIFT + 1, z), od / 2) for (x, z), (od, _) in holes]
     s = C.largest_solid(C.cut_many(s, tools, min_keep=0.1))   # the air opening takes most of the square
     assert C.valid(s) and C.n_solids(s) == 1, "fan bridge plate is not one valid solid"
-    sleeves = [C.cut(C.cylinder((x, y0, z), (x, y1, z), od / 2), C.cylinder((x, y0 - 0.5, z), (x, y1 + 0.5, z), idd / 2))
-               for (x, z), (od, idd) in holes]
+    # the fan holes' tubes flush with the plate's faces; the compute bosses' tubes flush with the boss's lifted front face, so they
+    # start BOSS_LIFT inside the plate's back face, where the bridge tubes' (or the guard tab's tube's) end meets them
+    ends = [(y0, y1)] * len(FAN_HOLES) + [(y1 + BOSS_LIFT - (y1 - y0), y1 + BOSS_LIFT)] * len(bosses)
+    sleeves = [C.cut(C.cylinder((x, a, z), (x, b, z), od / 2), C.cylinder((x, a - 0.5, z), (x, b + 0.5, z), idd / 2))
+               for ((x, z), (od, idd)), (a, b) in zip(holes, ends)]
     rec = MR.save(PLATE, s, "printed")
     srec = MR.save(PLATE_SLEEVES, MR.compound(sleeves), "purchased")
     srec.update(BOM_CONFIG.mass_record(PLATE_SLEEVES, srec["volume_mm3"], "held-parts", fallback="HARDWARE_MATERIAL", basis="native STEP volume"))
@@ -173,28 +194,62 @@ def plate_rows(by, rec, srec):
 
 
 def seat_nuts(by):
-    """The two plate screws' nuts sat 1.0 mm off their washers (washer y 21.1..21.6, nut from y 22.6; mount_check after
-    T-vza9m4): each nut is moved along the screw axis (+y) onto its washer's back face. Records keyed by nut name."""
+    """Seat the three M3 fan nuts against their washers and model the set's 2.4 mm nut thickness."""
     from checks import bodylib as BL
     recs = {}
-    for scr in FAN_HOLES:
-        tag = scr[len("fan_M3_"):]                         # "11_462", "-21_462"
+    thickness = HS.load()["nuts"]["sizes"]["M3"]["thickness_mm"]
+    tags = [scr.removeprefix("fan_M3_") for scr in FAN_HOLES] + ["-21_430"]
+    for tag in tags:
         nut, washer = f"fan_nut_{tag}", f"fan_washer_{tag}"
         nm, wm = BL.load_mesh(by[nut]["mesh"]), BL.load_mesh(by[washer]["mesh"])
         dy = float(wm.bounds[1][1] - nm.bounds[0][1])        # < 0: towards the washer
-        m = nm.copy(); m.apply_translation([0.0, dy, 0.0])
+        scale = thickness / nm.extents[1]
+        transform = np.diag([1.0, scale, 1.0, 1.0])
+        transform[1, 3] = wm.bounds[1][1] - scale * nm.bounds[0][1]
+        m = nm.copy().apply_transform(transform)
         npz = OUT / "parts" / f"{nut}.npz"
         np.savez_compressed(npz, vertices=np.asarray(m.vertices), faces=np.asarray(m.faces))
         recs[nut] = dict(mesh=str(npz.relative_to(ROOT)), mesh_sha256=_sha(npz), native_step=None, native_step_sha256=None,
                          bounds_mm=[m.bounds[0].round(3).tolist(), m.bounds[1].round(3).tolist()],
-                         held_parts=f"{TASK}: seated on {washer} (moved {dy:+.3f} mm along y)")
+                         held_parts=f"M3 ISO 4032, seated on {washer} (moved {dy:+.3f} mm along y)")
         print(nut, f"moved {dy:+.3f} mm onto {washer}", flush=True)
+    return recs
+
+
+def _tube_stack(MR, name, cx, cz, board, s, lengths):
+    """Set M3 tubes stacked loose along y from the board face `board` toward the carrier (-s), board side first: (record, span mm)."""
+    import cad_ops as C
+    pieces, y = [], board
+    for L in lengths:
+        t = HS.tube("M3", L)
+        assert t["recess"] == 0 and t["pieces"] == 1, (name, t)
+        a, b = sorted((y, y - s * L))
+        pieces.append(C.cut(C.cylinder((cx, a, cz), (cx, b, cz), t["od"] / 2), C.cylinder((cx, a - 0.5, cz), (cx, b + 0.5, cz), t["id"] / 2)))
+        y -= s * L
+    rec = MR.save(name, MR.compound(pieces) if len(pieces) > 1 else pieces[0], "purchased")
+    rec.update(BOM_CONFIG.mass_record(name, rec["volume_mm3"], "held-parts", fallback="HARDWARE_MATERIAL", basis="native STEP volume"), role="spacer")
+    return rec, float(sum(lengths))
+
+
+def compute_columns(MR, by):
+    """The compute column posts' clamp (T-v7bxz9 review): the supplier spacer they replaced becomes the set's 3 mm M3 tube from the board's
+    front face to the washer's counterbore floor, loose in the column's bore (head_carrier_posts.json compute.tubes_mm.column). Records
+    keyed by part name."""
+    from checks import bodylib as BL
+    recs = {}
+    for sp in COMPUTE_COLUMN_SPACERS:
+        sm = BL.load_mesh(by[sp]["mesh"])
+        cx, cz = (float(v) for v in sm.bounds.mean(0)[[0, 2]])
+        board = float(sm.bounds[1][1])                                       # the board is at the spacer's +y end (carrier front -y)
+        recs[sp], span = _tube_stack(MR, sp, cx, cz, board, 1.0, COMPUTE_TUBES["column"])
+        recs[sp].update(held_parts=f"T-v7bxz9 review: set M3 tube {span:g} from the board's front face to the column's washer floor (y {board - span:.3f})")
+        print(sp, "tube", COMPUTE_TUBES["column"], f"y {board - span:.3f} .. {board:.3f}", flush=True)
     return recs
 
 
 def compute_plain(MR, by):
     """The compute plain posts' spacers, rear washers and nuts as set items (see the module doc). Records keyed by part name."""
-    import cad_ops as C
+    from design_kit import occ_ops as C
     from checks import bodylib as BL
     recs = {}
     for sp, wa, nut in zip(COMPUTE_PLAIN["spacers"], COMPUTE_PLAIN["washers"], COMPUTE_PLAIN["nuts"]):
@@ -204,12 +259,10 @@ def compute_plain(MR, by):
         cx, cz = (float(v) for v in sm.bounds.mean(0)[[0, 2]])
         y0, y1 = float(sm.bounds[0][1]), float(sm.bounds[1][1])
         s = 1.0 if wm.bounds.mean(0)[1] > sm.bounds.mean(0)[1] else -1.0     # spacer -> board -> washer -> nut along s * y
-        t = HS.tube("M3", y1 - y0)
-        assert t["recess"] < 0.01 and t["pieces"] == 1, (sp, t)
-        tube = C.cut(C.cylinder((cx, y0, cz), (cx, y1, cz), t["od"] / 2), C.cylinder((cx, y0 - 0.5, cz), (cx, y1 + 0.5, cz), t["id"] / 2))
-        recs[sp] = MR.save(sp, tube, "purchased")
-        recs[sp].update(BOM_CONFIG.mass_record(sp, recs[sp]["volume_mm3"], "held-parts", fallback="HARDWARE_MATERIAL", basis="native STEP volume"),
-                        held_parts=f"hardware set (T-nbjes7): {t['line']} on the supplier round spacer's axis and faces")
+        board = y1 if s > 0 else y0                                          # the board's front face
+        recs[sp], span = _tube_stack(MR, sp, cx, cz, board, s, COMPUTE_TUBES["plain"])
+        recs[sp].update(held_parts=f"T-v7bxz9 review: set M3 tubes {' + '.join(f'{L:g}' for L in COMPUTE_TUBES['plain'])} from the board's front face "
+                                   f"to the carrier front's washer (y {board - s * span:.3f}), in place of the 4 mm spacer and the plate under the head")
         wf = float(wm.bounds[0][1] if s > 0 else wm.bounds[1][1])           # the washer's board-side face, kept
         wb = wf + s * _W25["thickness_mm"]
         ring = C.cut(C.cylinder((cx, wf, cz), (cx, wb, cz), _W25["outer_dia_mm"] / 2),
@@ -224,8 +277,87 @@ def compute_plain(MR, by):
         recs[nut] = dict(mesh=str(npz.relative_to(ROOT)), mesh_sha256=_sha(npz), native_step=None, native_step_sha256=None,
                          bounds_mm=[m.bounds[0].round(3).tolist(), m.bounds[1].round(3).tolist()],
                          held_parts=f"hardware set (T-nbjes7): seated on {wa} (moved {dy:+.3f} mm along y)")
-        print(sp, t["line"], f"y {y0:.3f} .. {y1:.3f};", wa, f"y {min(wf, wb):.3f} .. {max(wf, wb):.3f};", nut, f"moved {dy:+.3f} mm", flush=True)
+        print(sp, "tubes", COMPUTE_TUBES["plain"], f"from y {board:.3f};", wa, f"y {min(wf, wb):.3f} .. {max(wf, wb):.3f};", nut, f"moved {dy:+.3f} mm", flush=True)
     return recs
+
+
+def bridge_posts(MR, by):
+    """The fan bridge posts (was: fan_bridge_standoff_0 / 1, printed columns 6 / 2.7 mm on a pinned STEP, 14.8 and 12.3 mm long in the compute
+    screws' clamp with no sleeve): each a stack of the set's M3 tubes (an M2.5 passes them) from the board's back face along the screw, so the
+    clamp from the board to the bridge nut is steel throughout. Lower: 6 + 6 + 3 to the plate's compute tube (y 8.8, BOSS_LIFT inside the
+    plate's back face); upper: 6 + 6 to the heatsink guard's tab (y 5.8; the tab's 3 mm tube runs on to the plate's). The bridge nuts move
+    BOSS_LIFT along the screw onto the lifted boss faces. Records keyed by part name."""
+    from design_kit import occ_ops as C
+    from checks import bodylib as BL
+    recs = {}
+    for scr, post in COMPUTE.items():
+        h, d = _screw_axis(by, scr)
+        x, z = float(h[0]), float(h[2])
+        y = float(BL.load_mesh(by[post]["mesh"]).bounds[0][1])          # the board's back face (the old standoff's front end)
+        pieces = []
+        for L in BRIDGE_TUBES[post]:
+            t = HS.tube("M3", L)
+            assert t["recess"] == 0 and t["pieces"] == 1, (post, t)
+            pieces.append(C.cut(C.cylinder((x, y, z), (x, y + L, z), t["od"] / 2), C.cylinder((x, y - 0.5, z), (x, y + L + 0.5, z), t["id"] / 2)))
+            y += L
+        recs[post] = MR.save(post, MR.compound(pieces), "purchased")
+        recs[post].update(BOM_CONFIG.mass_record(post, recs[post]["volume_mm3"], "held-parts", fallback="HARDWARE_MATERIAL", basis="native STEP volume"),
+                          role="spacer", held_parts="hardware set (T-ehaxks): set M3 tubes " + " + ".join(f"{L:g}" for L in BRIDGE_TUBES[post])
+                          + f" from the board's back face to y {y:.3f} (was a printed standoff on a pinned STEP)")
+        nut = BRIDGE_NUTS[scr]
+        nm = BL.load_mesh(by[nut]["mesh"])
+        m = nm.copy(); m.apply_translation([0.0, BOSS_LIFT, 0.0])
+        npz = OUT / "parts" / f"{nut}.npz"
+        np.savez_compressed(npz, vertices=np.asarray(m.vertices), faces=np.asarray(m.faces))
+        recs[nut] = dict(mesh=str(npz.relative_to(ROOT)), mesh_sha256=_sha(npz), native_step=None, native_step_sha256=None,
+                         bounds_mm=[m.bounds[0].round(3).tolist(), m.bounds[1].round(3).tolist()],
+                         held_parts=f"T-ehaxks: on the fan bridge plate's lifted boss (moved {BOSS_LIFT:+.3f} mm along y)")
+        print(post, "tubes", BRIDGE_TUBES[post], f"to y {y:.3f};", nut, f"moved {BOSS_LIFT:+.3f} mm", flush=True)
+    return recs
+
+
+def build_lead_guide(MR, by):
+    """The fan lead guide (was fan_lead_guide_r16 on a pinned STEP: a 1.4 mm plate with three closed 1.4 mm holes the fan's pre-terminated
+    leads cannot be threaded through, no print settings): a post at the leads' turn with one clip channel open toward the board (-y), the
+    three leads side by side in it, and a web joining the post to the screw tab in the plate cutout. The 6 mm compression tube
+    runs from the screw head through the tab to the fan counterbore floor. Print on the post's outer face (x min)."""
+    from design_kit import occ_ops as C
+    from checks import bodylib as BL
+    g = GUIDE
+    (x0, x1), (py0, py1), (pz0, pz1) = g["post"]
+    (_, cy1), (cz0, cz1) = g["channel"]
+    wy1, (wz0, wz1), wx1 = g["web"]
+    hx, hz = g["hole"]
+    tube = HS.tube("M3", g["sleeve_length"])
+    hr = tube["od"] / 2
+    back = g["fan_counterbore_floor"]
+    wy0 = back - tube["length"]
+    tb = g["top_bridge_z"]
+    s = C.fuse(C.box((x0, py0, pz0), (x1, py1, pz1)),                      # the post
+               C.box((x0, py1 - 0.01, tb), (x1, wy0 + 0.01, pz1)),          # its top runs back to the web
+               C.box((x0, wy0, wz0), (wx1, wy1, wz1)))                     # the web and the tab
+    s = C.cut(s, C.box((x0 - 1, py0 - 1, cz0), (x1 + 1, cy1, cz1)),        # the channel, open at the post's front face
+              C.cylinder((hx, wy0 - 1, hz), (hx, wy1 + 1, hz), hr))
+    assert C.valid(s) and C.n_solids(s) == 1, "fan lead guide is not one valid solid"
+    rec = MR.save(g["name"], s, "printed")
+    rec.update(BOM_CONFIG.mass_record(g["name"], rec["volume_mm3"], "held-parts"), role="produced_holder",
+               held_parts="T-ehaxks: parametric (build_lead_guide), one clip channel open toward the board; was a pinned STEP with closed holes")
+    sleeve_name = g["name"] + "_steel_sleeves"
+    sleeve = C.cut(C.cylinder((hx, wy0, hz), (hx, back, hz), hr),
+                   C.cylinder((hx, wy0 - 0.5, hz), (hx, back + 0.5, hz), tube["id"] / 2))
+    sleeve_rec = MR.save(sleeve_name, sleeve, "purchased")
+    sleeve_rec.update(BOM_CONFIG.mass_record(sleeve_name, sleeve_rec["volume_mm3"], "held-parts",
+                                            fallback="HARDWARE_MATERIAL", basis="native STEP volume"))
+    screw = BL.load_mesh(by[GUIDE_SCREW]["mesh"]).copy()
+    screw.apply_translation([0.0, wy0 - PLATE_Y[0], 0.0])
+    npz = OUT / "parts" / f"{GUIDE_SCREW}.npz"
+    np.savez_compressed(npz, vertices=np.asarray(screw.vertices), faces=np.asarray(screw.faces))
+    screw_rec = dict(mesh=str(npz.relative_to(ROOT)), mesh_sha256=_sha(npz), native_step=None, native_step_sha256=None,
+                     bounds_mm=[screw.bounds[0].round(3).tolist(), screw.bounds[1].round(3).tolist()])
+    print(g["name"], rec["volume_mm3"], "mm3", flush=True)
+    return {g["name"]: rec, GUIDE_SCREW: screw_rec}, dict(
+        name=sleeve_name, owning_link=by[g["name"]]["owning_link"], role="compression_limit_sleeves",
+        color=[215, 222, 230, 255], **sleeve_rec)
 
 
 def build():
@@ -236,7 +368,12 @@ def build():
     plate, psleeves, plan = build_plate(MR, by)
     recs = seat_nuts(by)
     recs.update(compute_plain(MR, by))
+    recs.update(compute_columns(MR, by))
+    recs.update(bridge_posts(MR, by))
+    guide_recs, guide_sleeve = build_lead_guide(MR, by)
+    recs.update(guide_recs)
     new_rows = plate_rows(by, plate, psleeves)
+    new_rows.append(guide_sleeve)
     (OUT / "records.json").write_text(json.dumps(dict(records=recs, new_rows=new_rows, remove=list(REMOVE),
                                                       replace=list(FAN_HOLES), plate_plan=plan), indent=1) + "\n")
     print("wrote", (OUT / "records.json").relative_to(ROOT), flush=True)

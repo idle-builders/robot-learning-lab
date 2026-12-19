@@ -217,16 +217,15 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
     hw_set = HWSET.load()
     hw_items = HWSET.items(hw_set)
     hw_exceptions = {e["line"] for e in hw_set.get("exceptions", [])}
-    hw_flagged = set()
+
+    def check_hardware(entry, file, location):
+        line = entry["line"]
+        finding = HWSET.check(line, entry, hw_items, hw_exceptions)
+        if finding:
+            kind, what = finding
+            D.find(kind, file, f"{location} line {line}", what, line=line)
 
     def add_line(lid, e, file, qty_declared, kinds):
-        hardware_finding = HWSET.check(lid, e, hw_items, hw_exceptions)
-        if hardware_finding:
-            kind, what = hardware_finding
-            key = (file, lid, kind)
-            if key not in hw_flagged:
-                hw_flagged.add(key)
-                D.find(kind, file, f"line {lid}", what, line=lid)
         l = lines.get(lid)
         if l is None:
             l = lines[lid] = dict(id=lid, name=e.get("name", lid), kinds=set(), make_buy=e.get("make_buy", "unknown"), quantity=0, quantity_declared=0,
@@ -246,6 +245,8 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
         l["quantity_declared"] += qty_declared or 0
         return l
     for e in D.entries:
+        location = f"parts[{e['index']}]"
+        check_hardware(e, e["file"], location)
         hit = [n for n in DEF.match(names, e["match"]) if claims.get(n) is e]
         g = D.generator(e.get("generator")) if e.get("generator") else None
         if e.get("generator") and g is None:
@@ -271,7 +272,8 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
                 D.find("printed_without_process", e["file"], f"parts[{e['index']}] line {e['line']}", f"{n}: no print setup (definition process or part_settings.json)", part=n)
             if "file_missing" in f["flags"]:
                 D.find("declared_file_missing", e["file"], f"parts[{e['index']}] line {e['line']}", f"{n}: {r['native_step'] if r['step_status'] == 'missing' else r['mesh']} resolves nowhere", part=n)
-        for c in e.get("contains", []):
+        for i, c in enumerate(e.get("contains", [])):
+            check_hardware(c, e["file"], f"{location}.contains[{i}]")
             for n in hit:
                 if c.get("part") and c["part"] != n:
                     continue

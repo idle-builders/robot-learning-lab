@@ -17,8 +17,8 @@ control/        the control system
   behaviour/    learned option head and viewpoint routing
 infra/          everything around the robot
   dashboard/    results hub server and UI, design BOM, session inspector
-  storage/      blob store, storage lifecycle, catalog backup, move_paths
-  compute/      Runpod, serverless workers
+  storage/      Google Drive archive (`drive_store.py`), blob store, storage lifecycle, catalog backup, move_paths
+  compute/      Google Colab GPU launcher (included AI Ultra usage), Drive capability & presigned S3 transport
   tools/        bootstrap, name checker, memguard, public-source check
   lab           entry point: `infra/lab storage …`
   config/       spend limits, targets, public-source policy

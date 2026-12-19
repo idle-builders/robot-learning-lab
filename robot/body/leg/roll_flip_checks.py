@@ -166,7 +166,8 @@ def hip_screws(parts, man, only=None):
     screw_plan.py, connector_screws.json): axis = the registered standard part's hole axis, head on the clamped parts'
     outer face, family by terminal material, standard length (data/hardware.json screw_standards). `parts` is the
     manifest part list without these screws; `only` = connector names to generate (default all). Builders can record
-    head seats where the screw clamps onto a recessed sleeve. Returns (rows, plans)."""
+    head seats for recessed sleeves and a set length where a screw can extend through a tapped flange.
+    Returns (rows, plans)."""
     sys.path.insert(0, str(ROOT / "robot/body/fastening"))
     import interfaces as I
     import screw_plan as SP
@@ -180,7 +181,9 @@ def hip_screws(parts, man, only=None):
         mirror = np.array([-1.0 if side == "L_" else 1.0, 1.0, 1.0])
         for conn in (only or SP.connectors()):
             spec = SP.connectors()[conn]
-            seat_planes = body.parts.get(side + conn, {}).get("screw_seat_planes", {})
+            connector = body.parts.get(side + conn, {})
+            seat_planes = connector.get("screw_seat_planes", {})
+            specified_lengths = connector.get("screw_lengths_mm", {})
             if side == "L_":
                 spec = _mirrored_holes(spec, iface, conn, r_open)
             else:
@@ -204,8 +207,13 @@ def hip_screws(parts, man, only=None):
                 if pl["head_standard"] != SET_SCREWS["head"]:
                     hs = SP.screw_spec(pl["thread"], pl["family"], SET_SCREWS["head"])
                     pl.update(head_standard=SET_SCREWS["head"], head_dia_mm=hs["dk"], head_height_mm=hs["k"])
-                pl.update(SP.choose_length(stack, pl["hole_depth_mm"], pl["reference_engagement_mm"],
-                                           SET_SCREWS["lengths_mm"][pl["thread"]], pl["point_mm"]))
+                lengths = SET_SCREWS["lengths_mm"][pl["thread"]]
+                if pl["group"] in specified_lengths:
+                    length = specified_lengths[pl["group"]]
+                    if length not in lengths:
+                        raise ValueError(f"{pl['name']}: specified length {length:g} is outside the hardware set")
+                    lengths = [length]
+                pl.update(SP.choose_length(stack, pl["hole_depth_mm"], pl["reference_engagement_mm"], lengths, pl["point_mm"]))
                 pl["stack_mm"] = stack
                 pl["bom_group"] = f"{side}{pl['group']}_{pl['thread_label']}x{pl['length_mm']:g}"
                 m = SP.screw_mesh(pl)

@@ -12,9 +12,9 @@ naming the definition file to fix. Nothing is filled in for you.
 ## Standard fastening hardware
 
 The [31-item hardware set](../standard-hardware/hardware-set.json) defines the screws, sleeves, spacers, inserts, nuts,
-washers and shims. T-nbjes7 took the body from 98 kinds of these to 41: the 31 set items and 10 lines still flagged
-outside the set (five foot and knee/shin lines, moved by the legs work, and five power-board lines on hold with
-electronics). Other bought hardware (pins, springs, bearings) is outside the set's scope.
+washers and shims. The declared fastening hardware went from 98 kinds to 41. Those 41 comprise the 31 set sizes
+and 10 out-of-set sizes (five for the foot and knee/shin, and five for the power-board stacks on hold with
+electronics). The BOM's total of 54 bought hardware kinds also includes 13 other items such as pins and springs.
 
 ISO 7380-1 covers M3 to M16. For M2 and M2.5 the same label identifies the BOM and CAD head style. For purchasing,
 use fully threaded hex-socket button heads with the vendor dimensions in [hardware.json](../checks/data/hardware.json).

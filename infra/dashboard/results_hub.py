@@ -29,7 +29,7 @@ import subprocess
 import sys
 import time
 import mimetypes
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # this checkout's infra, whatever is installed
 from session_inspector import catalog
 import design_bom
@@ -891,8 +891,35 @@ class Handler(SimpleHTTPRequestHandler):
         except ValueError:
             return False
 
+    def parts_module(self):
+        """robot/body/components/parts.py (component pilot): versions, pins and the part store."""
+        if str(ROOT / "robot/body/components") not in sys.path:
+            sys.path.insert(0, str(ROOT / "robot/body/components"))
+        import parts
+        return parts
+
     def do_POST(self):
         endpoint = urlsplit(self.path).path
+        if endpoint == "/api/parts/pin":                  # component pilot: pin a component version (robot/body/pins.yaml)
+            if not self.local_review_write():
+                return self.json_response({"error": "Pin writes require the local dashboard origin"}, 403)
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 4096:
+                    return self.json_response({"error": "Invalid pin request size"}, 400)
+                body = json.loads(self.rfile.read(size))
+            except ValueError:
+                return self.json_response({"error": "Invalid JSON"}, 400)
+            if not isinstance(body, dict) or not all(isinstance(body.get(k), str) for k in ("component", "version")):
+                return self.json_response({"error": "Component and version must be strings"}, 400)
+            P = self.parts_module()
+            try:
+                P.pin(body["component"], body["version"])
+            except ValueError as exc:
+                return self.json_response({"error": str(exc)}, 400)
+            except OSError:
+                return self.json_response({"error": "Could not write component pin"}, 500)
+            return self.json_response(P.resolve())
         if endpoint not in {"/api/design-reviews", "/api/design-bom", "/api/design-feedback"}:
             return self.json_response({"error": "Unknown endpoint"}, 404)
         if not self.local_review_write():
@@ -944,6 +971,28 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urlsplit(self.path)
+        if parsed.path == "/api/parts":                   # component pilot: the pinned components and their versions
+            return self.json_response(self.parts_module().resolve())
+        if parsed.path.startswith("/parts/"):             # component pilot: a part version's file from the part store
+            from urllib.parse import unquote
+            store = self.parts_module().store().resolve()
+            rel = Path(unquote(parsed.path[len("/parts/"):]))
+            if rel.is_absolute() or ".." in rel.parts or rel.suffix not in {".glb", ".json"}:
+                return self.send_error(404, "Part file unavailable")
+            try:
+                path = (store / rel).resolve()
+                if not path.is_relative_to(store) or path.suffix != rel.suffix or not path.is_file():
+                    return self.send_error(404, "Part file unavailable")
+                raw = path.read_bytes()
+            except (OSError, ValueError, RuntimeError):
+                return self.send_error(404, "Part file unavailable")
+            self.send_response(200)
+            self.send_header("Content-Type", "model/gltf-binary" if path.suffix == ".glb" else "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(raw)
+            return
         if parsed.path in {"/api/design-bom", "/api/robot-bom"}:
             query = parse_qs(parsed.query)
             try:
@@ -1013,7 +1062,6 @@ class Handler(SimpleHTTPRequestHandler):
                             row["summary"] = row["archive_reason"]
                         row["result_id"] = row["id"]
                     for a in db.execute("SELECT title,kind,path FROM assets WHERE result_id=?", (row["id"],)):
-                        from urllib.parse import quote
                         row[{"model": "models", "image": "images", "data": "data"}[a["kind"]]].append({"name": a["title"], "url": "/asset?path=" + quote(a["path"], safe="")})
                     for clip in db.execute("SELECT id,title FROM clips WHERE result_id=?", (row["id"],)):
                         row["videos"].append({"name": clip["title"], "clip_id": clip["id"]})
@@ -1200,20 +1248,68 @@ class Handler(SimpleHTTPRequestHandler):
                 if row is None:
                     return self.json_response({"error": "Video not uploaded"}, 404)
                 try:
-                    url = s3_client().generate_presigned_url("get_object", Params={"Bucket": BUCKET, "Key": row["bucket_key"]}, ExpiresIn=3600)
-                except (OSError, RuntimeError, subprocess.CalledProcessError):
+                    client = s3_client()
+                    url = (
+                        f"/video?id={quote(str(row['id']), safe='')}"
+                        if getattr(client, "is_drive_client", False)
+                        else client.generate_presigned_url("get_object", Params={"Bucket": BUCKET, "Key": row["bucket_key"]}, ExpiresIn=3600)
+                    )
+                except (OSError, RuntimeError, subprocess.CalledProcessError) as exc:
                     return self.json_response({"error": "Video credentials unavailable"}, 503)
+                except Exception as exc:
+                    if hasattr(exc, "response"):
+                        status = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+                        if status == 404:
+                            return self.json_response({"error": "Video not uploaded"}, 404)
+                        return self.json_response({"error": "Video temporarily unavailable"}, 503)
+                    raise
                 return self.json_response({"url": url, "clip_num": row["clip_num"], "id": row["id"]})
             if parsed.path == "/video":
-                source = parse_qs(parsed.query).get("path", [""])[0]
-                row = db.execute("""SELECT bucket_key FROM clips WHERE source_path=? AND verified_at IS NOT NULL
-                                    LIMIT 1""", (source,)).fetchone()
+                q = parse_qs(parsed.query)
+                clip_id = q.get("id", [""])[0]
+                source = q.get("path", [""])[0]
+                row = (
+                    db.execute("SELECT bucket_key FROM clips WHERE id=? AND verified_at IS NOT NULL LIMIT 1", (clip_id,)).fetchone()
+                    if clip_id
+                    else db.execute("SELECT bucket_key FROM clips WHERE source_path=? AND verified_at IS NOT NULL LIMIT 1", (source,)).fetchone()
+                )
                 if row is None:
                     return self.json_response({"error": "Video not uploaded"}, 404)
                 try:
-                    url = s3_client().generate_presigned_url("get_object", Params={"Bucket": BUCKET, "Key": row["bucket_key"]}, ExpiresIn=3600)
+                    client = s3_client()
+                    if getattr(client, "is_drive_client", False):
+                        range_hdr = self.headers.get("Range")
+                        resp = client.get_object(Bucket=BUCKET, Key=row["bucket_key"], Range=range_hdr)
+                        try:
+                            status = resp["ResponseMetadata"]["HTTPStatusCode"]
+                            self.send_response(status)
+                            self.send_header("Content-Type", "video/mp4")
+                            self.send_header("Accept-Ranges", "bytes")
+                            if resp.get("ContentRange"):
+                                self.send_header("Content-Range", resp["ContentRange"])
+                            if resp.get("ContentLength") is not None:
+                                self.send_header("Content-Length", str(resp["ContentLength"]))
+                            self.send_header("Cache-Control", "no-store")
+                            self.end_headers()
+                            while block := resp["Body"].read(256 * 1024):
+                                self.wfile.write(block)
+                        except (BrokenPipeError, ConnectionResetError):
+                            pass
+                        finally:
+                            resp["Body"].close()
+                        return
+                    url = client.generate_presigned_url("get_object", Params={"Bucket": BUCKET, "Key": row["bucket_key"]}, ExpiresIn=3600)
                 except (OSError, RuntimeError, subprocess.CalledProcessError):
                     return self.json_response({"error": "Video credentials unavailable"}, 503)
+                except Exception as exc:
+                    if hasattr(exc, "response"):
+                        status = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+                        if status == 404:
+                            return self.json_response({"error": "Video not uploaded"}, 404)
+                        if status == 416:
+                            return self.send_error(416, "Requested Range Not Satisfiable")
+                        return self.json_response({"error": "Video temporarily unavailable"}, 503)
+                    raise
                 self.send_response(302)
                 self.send_header("Location", url)
                 self.send_header("Cache-Control", "no-store")

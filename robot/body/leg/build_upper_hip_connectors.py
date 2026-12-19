@@ -288,11 +288,15 @@ def rf_edge_classifier(neighbours: list, up, sleeves: list | None = None, keep_b
                               outward normal points at its axis): a bore floor, a head seat
       mating_face             within 0.3 mm of a neighbour (a concave edge within 0.8 mm: its round would grow into the
                               neighbour's corner)
-      concave_within_2.7_mm_of_a_sleeve_press_tip_landing   (the dia 8 press tip lands there)
+      concave_within_2.7_mm_of_a_sleeve_press_tip_landing   (the dia 8 press tip lands there: the edge lies within 2.7 mm of
+                              a sleeve, at or beyond one of its end planes (outward, 0.3 mm tolerance) and within the sleeve's
+                              radius + 2.7 of its axis; a corner behind both end planes, beside the sleeve's length, is no landing
+                              and is rounded: the Stage 5 land's root on the plate, 1.75 mm off the pitch sleeves)
       <keep box reason>       inside one of keep_boxes ((lo, hi, reason)): e.g. a captive nut's pocket, whose flats and
                               seat the nut bears on
     Concave edges on a small cylinder that is not a bore (where a round or a 2D profile fillet runs out against a face)
-    are rounded like every other edge ('round_or_profile_fillet_runout' when that fails)."""
+    are rounded like every other edge ('round_or_profile_fillet_runout' when that fails). Neighbours and sleeves are build123d
+    shapes; neighbours may also be trimesh meshes (a body manifest's parts, as the ankle coupler and foot builders pass)."""
     import math as _m
     import json as _json
     from scipy.spatial import cKDTree
@@ -315,6 +319,8 @@ def rf_edge_classifier(neighbours: list, up, sleeves: list | None = None, keep_b
     up = np.asarray(up, float) / np.linalg.norm(up)
 
     def mesh(sh, tol=0.05):
+        if isinstance(sh, trimesh.Trimesh):
+            return sh
         v, f = sh.tessellate(tol, 0.3)
         return trimesh.Trimesh([(p.X, p.Y, p.Z) for p in v], f, process=True)
 
@@ -333,12 +339,20 @@ def rf_edge_classifier(neighbours: list, up, sleeves: list | None = None, keep_b
         o = np.array([ax.Location().X(), ax.Location().Y(), ax.Location().Z()])
         d = np.array([ax.Direction().X(), ax.Direction().Y(), ax.Direction().Z()])
         t = (np.array([[v.X, v.Y, v.Z] for v in s.vertices()]) - o) @ d
-        sl_ends += [(o + d * t.min(), d), (o + d * t.max(), d)]
+        sl_ends += [(o + d * t.min(), -d, cyl.Cylinder().Radius()), (o + d * t.max(), d, cyl.Cylinder().Radius())]   # outward
 
     def in_press_land(P):
-        for e, d in sl_ends:
+        for e, d, _ in sl_ends:
             a = (P - e) @ d
             if np.all(np.abs(a) < 0.3) and float(np.linalg.norm((P - e) - np.outer(a, d), axis=1).max()) < land_r:
+                return True
+        return False
+
+    def at_tip_landing(P):
+        """Within 2.7 mm of a sleeve's end, on its outward side: where the press tip comes in."""
+        for e, d, r in sl_ends:
+            a = (P - e) @ d
+            if np.all(a > -0.3) and float(np.linalg.norm((P - e) - np.outer(a, d), axis=1).max()) < r + 2.7:
                 return True
         return False
 
@@ -420,7 +434,7 @@ def rf_edge_classifier(neighbours: list, up, sleeves: list | None = None, keep_b
             if d_nb < (0.3 if convex else 0.8):
                 keep("mating_face" if d_nb < 0.3 else "concave_within_0.8_mm_of_a_mating_part", convex, e, P)
                 continue
-            if not convex and sl_tree is not None and float(sl_tree.query(P)[0].min()) < 2.7:
+            if not convex and sl_tree is not None and float(sl_tree.query(P)[0].min()) < 2.7 and at_tip_landing(P):
                 keep("concave_within_2.7_mm_of_a_sleeve_press_tip_landing", convex, e, P)
                 continue
             on_cyl = any(BRepAdaptor_Surface(f, True).GetType() == GeomAbs_Cylinder and BRepAdaptor_Surface(f, True).Cylinder().Radius() <= bore_r
@@ -431,13 +445,15 @@ def rf_edge_classifier(neighbours: list, up, sleeves: list | None = None, keep_b
     return classify
 
 
-def rf_round(sol: Solid, classify, chunk: int = 8, scales=(1.0, 0.5, 0.25), log: bool = True) -> Solid:
+def rf_round(sol: Solid, classify, chunk: int = 8, scales=(1.0, 0.5, 0.25), log: bool = True, cycles: int = 2) -> Solid:
     """Round every edge `classify` names (design kit; after the hip yaw bracket's round_edges, robot/body/motor-refit/
     hip_yaw_screws.py): all of them in one OCC fillet when that builds, else the largest set found greedily from the same
     starting solid, so the fillets meeting at a corner are built together and no round runs out against an edge rounded
     later. The greedy search goes by corners: the edges that share a vertex form one group (a corner is filleted whole or
     not at all), groups in chunks in a fixed order, a failing chunk group by group, a failing group edge by edge. The
-    edges left are retried at half and a quarter of the radius on the result. Every attempt runs in a forked child under a
+    edges left are retried at half and a quarter of the radius on the result, and the whole cycle again (up to `cycles`) while
+    the last one rounded something: an edge OCC refused next to a sharp neighbour often rounds once that neighbour is round
+    (legs warnings pass 2026-12-17). Every attempt runs in a forked child under a
     CPU-time limit (_rf_fillet_forked) and is kept only when valid, closed, no richer in micro-edges / sliver faces and
     carried by STEP."""
     import time
@@ -470,8 +486,12 @@ def rf_round(sol: Solid, classify, chunk: int = 8, scales=(1.0, 0.5, 0.25), log:
     def attempt(cur, items, scale):
         return _rf_fillet_forked(cur, [e for e, _, _ in items], [r * scale for _, _, r in items])
 
-    cur = sol.wrapped
-    for scale in scales:
+    cur, cycle_start = sol.wrapped, None
+    for i, scale in enumerate(scales * cycles):
+        if i % len(scales) == 0:
+            if cur is cycle_start:
+                break                                     # the last cycle accepted no fillet
+            cycle_start = cur
         E = classify(cur)
         if not E:
             break
@@ -520,6 +540,17 @@ def rf_sharp_report(sol: Solid, classify) -> dict:
     print(f"sharp edges: {dict(Counter(w for w, _, _, _ in rs))}; {RF_FILLET_STATS['calls']} fillet calls, the slowest that "
           f"finished {RF_FILLET_STATS['cpu_s_max_done']} CPU s (limit {RF_FILLET_CPU_S})", flush=True)
     return out
+
+
+def rf_round_part(shape, neighbours: list, up, sleeves: list, keep_boxes: tuple = (), bed_h: float | None = None,
+                  r_outer: float | None = None, r_inner: float | None = None, what: str = "part"):
+    """Round every free sharp edge of an edited part (an OCC shape; the ankle coupler and foot plate builders): the job rules
+    and the greedy fillet of the roll-flip connectors (rf_edge_classifier, rf_round), after every bore is cut, so the rims
+    outside the press lands are rounded too. Coplanar faces split by the edits are merged first (rf_unify). Returns (OCC
+    shape, rf_sharp_report)."""
+    classify = rf_edge_classifier(neighbours, up, sleeves=sleeves, keep_boxes=keep_boxes, bed_h=bed_h, r_outer=r_outer, r_inner=r_inner)
+    res = rf_valid(rf_round(rf_valid(rf_unify(largest_solid(Compound(shape))), f"{what} before rounds"), classify), what)
+    return res.wrapped, rf_sharp_report(res, classify)
 
 
 def export_part_and_mesh(shape: Shape, step_path: Path, stl_path: Path):
@@ -619,7 +650,8 @@ RF_PITCH_HUB_R, RF_ROLL_HUB_R = CFG["RF_PITCH_HUB_R"], CFG["RF_ROLL_HUB_R"]
 RF_FRONT_HUB_TOP = CFG["RF_FRONT_HUB_TOP"]
 RF_ROLL_CENTRE_R, RF_ROLL_CENTRE_R_REAR = CFG["RF_ROLL_CENTRE_R"], CFG["RF_ROLL_CENTRE_R_REAR"]
 RF_WING_TOP, RF_CLEAR_R = CFG["RF_WING_TOP"], CFG["RF_CLEAR_R"]
-RF5_SCREW_L = CFG["RF5_SCREW_L"]
+RF5_SCREW_L, RF5_ARM_FACE_L, RF5_IDLER_CBORE_R = CFG["RF5_SCREW_L"], CFG["RF5_ARM_FACE_L"], CFG["RF5_IDLER_CBORE_R"]
+RF5_SHELL_SWEEP_R, RF5_REAR_CENTRE_FLOOR = CFG["RF5_SHELL_SWEEP_R"], CFG["RF5_REAR_CENTRE_FLOOR"]
 RF5_LAND_R, RF5_HUB_CLEAR, RF5_HUB_RECESS_R = CFG["RF5_LAND_R"], CFG["RF5_HUB_CLEAR"], CFG["RF5_HUB_RECESS_R"]
 RF5_CENTRE_ACCESS_R, RF5_CBORE_R = CFG["RF5_CENTRE_ACCESS_R"], CFG["RF5_CBORE_R"]
 RF5_SLEEVE_R, RF5_SLEEVE_BORE_R = CFG["RF5_SLEEVE_R"], CFG["RF5_SLEEVE_BORE_R"]
@@ -1540,18 +1572,28 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
         return y_o, y_in, st
     efo, efi, st_f = set_arm(yfo, yfi)
     ero, eri, st_r = set_arm(yro, yri)
+    # the rear arm's outer face stays where an RF5_ARM_FACE_L idler screw seats; the shorter RF5_SCREW_L screw seats in a
+    # counterbore of that face on one set tube (T-7d5w9w: idler 3 + 2 end to end -> one 3 mm tube + shim under an M3x6, its
+    # head 2.0 mm deeper, the engagement as before; the inner tube of a stack had no path for the press tip)
+    d_face_r = RF5_ARM_FACE_L["A9_roll_idler"] - RF5_SCREW_L["A9_roll_idler"]
+    ero_face = ero + math.copysign(d_face_r, ero - eri)
     shim_f, shim_r = st_f["shim"], st_r["shim"]
     st_p = rf5_set_stack(abs(x_seat - x_face))                     # pitch: tube 8 + washer 0.5 (was the shop 8.5 sleeve)
     x_cb = x_face + sum(st_p["tubes"])                              # the counterbore floor: the tube's end, the washer on it
 
     # 1. lateral plate (YZ outline) on the ST3025 output wheel, spreading fore-aft to the two arms' outer faces
-    lp = Polygon((efo, z_low), (ero, z_low), (ero, RF_WING_TOP), (hy + 7.5, hz + 6.0), (hy - 7.5, hz + 6.0), (efo, RF_WING_TOP), align=None)
+    lp = Polygon((efo, z_low), (ero_face, z_low), (ero_face, RF_WING_TOP), (hy + 7.5, hz + 6.0), (hy - 7.5, hz + 6.0), (efo, RF_WING_TOP), align=None)
     lp_face = fillet_2d_face((lp + Pos(hy, hz) * Circle(RF_PITCH_HUB_R)).clean().faces()[0], 2.5, r_inner=4.0)
     plate = extrude_xy_to_x(lp_face, x0, x1)
     # land: the plate's inner face reaches the wheel face about the pitch axis (clamps on the tapped face, not the hub)
     land = occ_cyl((x_face, hy, hz), (x0 + 0.5, hy, hz), RF5_LAND_R)
     assert hz - RF5_LAND_R >= RF_AZ + math.sqrt(RF_CLEAR_R**2 - (x_face - RF_AX) ** 2) + 0.4, "land inside the case sweep"
-    plate = largest_solid(cut_all(fuse_all([plate, land]), [occ_box(x_face - 1.0, x1 + 1.0, efo - 1.0, ero + 1.0, z_low - 20.0, z_low)]))
+    plate = largest_solid(cut_all(fuse_all([plate, land]), [occ_box(x_face - 1.0, x1 + 1.0, efo - 1.0, ero_face + 1.0, z_low - 20.0, z_low)]))
+    # the plate's and the land's lower inboard edge stays outside RF5_SHELL_SWEEP_R about the roll axis, before the arms join
+    # (they keep their outline): the thigh shells' top rim (roll link) swings there over the roll range (T-7d5w9w: 0.7 mm3 into
+    # the front shell at roll -36, 1.9 mm3 at -33)
+    plate = largest_solid(cut_all(plate, [occ_common(occ_cyl((RF_AX, efo - 1.0, RF_AZ), (RF_AX, ero_face + 1.0, RF_AZ), RF5_SHELL_SWEEP_R),
+                                                     occ_box(x_face - 1.0, x1 + 1.0, efo - 1.0, ero_face + 1.0, RF_AZ, RF_AZ + RF5_SHELL_SWEEP_R + 1.0))]))
 
     # 2. arms (XZ outline) round the roll horn / idler, rising outboard into the plate; the neck's inboard edge at x 60.5
     #    clears the yaw link's columns and pitch-case plate (x <= 60.05); the gusset (RF5_ARM_GUSSET) is the outline's top, a
@@ -1572,7 +1614,7 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
         keep = [(v.X, v.Y) for v in arm_face.vertices() if min((v.X - a) ** 2 + (v.Y - b) ** 2 for a, b in ends) > 0.05]
         arm_face = fillet_2d_face(arm_face, RF5_GUSSET_ENDS_R[0], r_inner=RF5_GUSSET_ENDS_R[1], skip_xy=keep)
     arm_f = largest_solid(cut_all(extrude_xy_to_y(arm_face, efo, efi), [rf5_hub_flat(efo - 1.0, efi + 1.0)]))
-    arm_r = extrude_xy_to_y(arm_face, eri, ero)
+    arm_r = extrude_xy_to_y(arm_face, eri, ero_face)
 
     # 3. the non-bore features: centre holes of the arms, the wheel's centre screw head pocket and the driver access to it,
     #    the hub recess, the pitch screws' counterbores, the rear top corner out of the swept centre_back_shell (with its
@@ -1584,7 +1626,10 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
     hub_pocket = hub_pocket.fillet(RF5_HUB_FLOOR_ROUND, [e for e in hub_pocket.edges() if abs(e.center().X - x_floor) < 1e-6])
     cutters = [
         occ_cyl((RF_AX, efo - 2.0, RF_AZ), (RF_AX, efi + 2.0, RF_AZ), RF_ROLL_CENTRE_R),
-        occ_cyl((RF_AX, eri - 2.0, RF_AZ), (RF_AX, ero + 2.0, RF_AZ), RF_ROLL_CENTRE_R_REAR),
+        # the rear centre hole (the case stub's running clearance) ends RF5_REAR_CENTRE_FLOOR short of the idler counterbores'
+        # floor when the heads sit in counterbores: through, it left 0.43 mm webs to them (T-7d5w9w)
+        occ_cyl((RF_AX, eri - 2.0, RF_AZ), (RF_AX, (ero - RF5_REAR_CENTRE_FLOOR) if abs(d_face_r) > 1e-6 else ero_face + 2.0, RF_AZ),
+                RF_ROLL_CENTRE_R_REAR),
         occ_cyl((x_face - 1.0, hy, hz), (RF5_CENTRE_HEAD_X, hy, hz), 3.25),
         occ_cyl((x_face - 1.0, hy, hz), (x1 + 1.0, hy, hz), RF5_CENTRE_ACCESS_R),
         hub_pocket,
@@ -1646,7 +1691,9 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
         bores.append(largest_solid(fuse_all(recess + [occ_cyl((hcx, efo - 2.0, hcz), (hcx, y_floor, hcz), RF5_HORN_RECESS[0])])))
     for hr in idler:
         bx_c, _, bz_c = hr["opening"]
-        bores.append(rf5_arm_bore((bx_c, eri - 1.0, bz_c), (bx_c, ero + 2.0, bz_c)))
+        bores.append(rf5_arm_bore((bx_c, eri - 1.0, bz_c), (bx_c, ero_face + 2.0, bz_c)))
+        if abs(d_face_r) > 1e-6:      # the head and its shim in a counterbore from the tube's end out through the outer face
+            bores.append(occ_cyl((bx_c, ero, bz_c), (bx_c, ero_face + math.copysign(2.0, ero - eri), bz_c), RF5_IDLER_CBORE_R))
         ts, p_end = tubes_from((bx_c, eri, bz_c), (0.0, 1.0, 0.0), st_r["tubes"])
         sleeves += ts
         if st_r["washer"]:

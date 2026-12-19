@@ -160,8 +160,11 @@ def exact_pairs(ctx):
 
 def mesh_pairs(ctx):
     """Pairs with a part that has no usable native STEP (ctx.fit_mesh_pairs): measured from the closed meshes over the same poses,
-    labelled approximate: overlap = mesh boolean volume, distance = mesh min_gap below NEAR_MM. A part whose screening solid is not
-    a closed mesh (voxel fill or hull of an open mesh) is not measured and listed with how its solid was made."""
+    labelled approximate: positive screening overlaps are checked on the full closed meshes (the screening value counts where that
+    is not possible, the reason in unconfirmed_poses), distance uses the screening mesh min_gap below NEAR_MM. Pairs without closed
+    screening solids are listed separately."""
+    from checks.modules.assembly import mesh_common
+
     link = {}
     measured, not_measured = {}, {}
     ok = lambda how: str(how).startswith(("closed CAD mesh", "native STEP tessellation"))  # noqa: E731
@@ -186,8 +189,9 @@ def mesh_pairs(ctx):
         T = {lk: ctx.body.link_T(lk, q) for lk in {link[n] for a, b, _ in pairs for n in (a, b)}}
         beyond = apart_joints(ctx.body, q)
         for a, b, hows in pairs:
+            pair = f"{a} x {b}"
             same = link[a] == link[b]
-            if same and f"{a} x {b}" in measured:
+            if same and pair in measured:
                 continue
             Trel = np.linalg.inv(T[link[a]]) @ T[link[b]]
             key = (a, b, tuple(np.round(Trel[:3], 5).ravel()))
@@ -196,12 +200,29 @@ def mesh_pairs(ctx):
                 ba, bb = np.array(ga.bounding_box()).reshape(2, 3), np.array(gb.bounding_box()).reshape(2, 3)
                 gap = float(np.linalg.norm(np.maximum(0.0, np.maximum(ba[0] - bb[1], bb[0] - ba[1]))))
                 if gap >= NEAR_MM:
-                    cache[key] = (0.0, round(gap, 3))
+                    cache[key] = (0.0, round(gap, 3), None, None)
                 else:
                     v = float((ga ^ gb).volume())
-                    cache[key] = (v, 0.0 if v > 1e-3 else float(ga.min_gap(gb, NEAR_MM)))
-            v, d = cache[key]
-            r = measured.setdefault(f"{a} x {b}", dict(method="closed mesh (approximate)", solids=hows, same_link=same))
+                    screen = note = None
+                    if v > 1e-3:
+                        # Decimation can create apparent overlap at coincident surfaces (head skins x their pressed sleeves: 0.206 /
+                        # 0.031 mm3 screened, 0.0000 on the full meshes, T-bxfb7a). Without a full-mesh result the screening value counts.
+                        screen = v
+                        full = mesh_common(ctx, a, b, np.eye(4), Trel)
+                        if isinstance(full, float):
+                            v = full
+                        else:
+                            note = full
+                    d = 0.0 if screen is not None else float(ga.min_gap(gb, NEAR_MM))
+                    cache[key] = (v, d, screen, note)
+            v, d, screen, note = cache[key]
+            r = measured.setdefault(pair, dict(method="closed mesh (approximate)", solids=hows, same_link=same))
+            if screen is not None:
+                r["screening_overlap_mm3_max"] = round(max(screen, r.get("screening_overlap_mm3_max", 0.0)), 3)
+                if note is None:
+                    r["method"] = "closed mesh (approximate); overlaps confirmed on the full closed meshes"
+                else:                         # not confirmable: the screening overlap stands and counts; why is kept per pose
+                    r.setdefault("unconfirmed_poses", {})[pname] = note
             w = r.setdefault("beyond_declared_range" if beyond and not same else "design_poses",
                              dict(max_overlap_mm3=0.0, pose_of_max=None, min_distance_mm=None, pose_of_min=None, poses_overlapping=0, poses=0))
             w["poses"] += 1
@@ -259,7 +280,7 @@ def run(ctx):
         fbp.add(o, "pose_pair_overlaps", w["poses_overlapping"])
         fbp.add(o, "pairs_timed_out", bool(w["timed_out"]))
     for k, r in mesh_measured.items():
-        fbp.add(owner(ctx.scope, *k.split(" x ")), "mesh_pairs_overlapping", r.get("design_poses", {}).get("max_overlap_mm3", 0) > 1e-3)
+        fbp.add(owner(ctx.scope, *k.split(" x ")), "mesh_pairs_overlapping", bool(r.get("design_poses", {}).get("poses_overlapping")))
     for k in mesh_not:
         fbp.add(owner(ctx.scope, *k.split(" x ")), "mesh_pairs_not_measured")
     fbp.count("neighbours_without_native_step", no_step)
@@ -270,7 +291,7 @@ def run(ctx):
                 bad_events=dict(pairs_overlapping=sum(1 for w in worst.values() if w["max_overlap_mm3"] > 1e-3),
                                 pairs_in_face_contact=len(contacts), other_limb_pairs_left_out=len(other_limb),
                                 mesh_pairs_measured_approximate=len(mesh_measured),
-                                mesh_pairs_overlapping=sum(1 for r in mesh_measured.values() if r.get("design_poses", {}).get("max_overlap_mm3", 0) > 1e-3),
+                                mesh_pairs_overlapping=sum(1 for r in mesh_measured.values() if r.get("design_poses", {}).get("poses_overlapping")),
                                 mesh_pairs_not_measured=len(mesh_not),
                                 beyond_declared_range_poses=sum(1 for x in fb["poses"] if x.get("why") == "beyond declared range"),
                                 controller_limit_poses=sum(1 for x in fb["poses"] if x.get("why", "").startswith("controller limit")),
@@ -286,5 +307,5 @@ def run(ctx):
                 evidence=[], notes=f"{len(ctx.poses)} poses ({ctx.poses_name}), {len(fb['poses'])} of them beyond a declared range: measured, in beyond_declared_range, not in per_part / worst_cases; a pair over {getattr(ctx, 'fit_pair_budget_s', None) or PAIR_BUDGET_S:g} s of exact work stops (pairs_timed_out: poses reached); exact OpenCascade common volume and BRepExtrema distance on native STEP; "
                                    f"distance exact below {NEAR_MM} mm, box gap above; an exact common thinner than {CONTACT_DEPTH_MM} mm on average (2 V / A) is a face contact "
                                    f"(face_contacts: distance 0, no overlap); pairs on two different limbs left out (other_limb_pairs: WBC self-collision limits, as clearance and the sweeps); "
-                                   f"parts without a usable native STEP ({no_step[:8]}) measured from their closed meshes, approximate (mesh_pairs: overlap = mesh boolean, distance = mesh min_gap, capped at {NEAR_MM} mm; design poses and beyond_declared_range apart), "
-                                   f"or listed when their solid is not a closed mesh (mesh_pairs_not_measured)")
+                                   f"parts without a usable native STEP ({no_step[:8]}) measured from their closed meshes, approximate (mesh_pairs: screening overlaps above 0.001 mm3 checked on the full closed meshes, screening_overlap_mm3_max kept; distance = screening mesh min_gap, capped at {NEAR_MM} mm; design poses and beyond_declared_range apart); "
+                                   f"where the full-mesh confirmation is not possible the screening overlap counts (unconfirmed_poses); pairs without closed screening solids are listed in mesh_pairs_not_measured")

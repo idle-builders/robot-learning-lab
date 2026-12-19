@@ -14,7 +14,7 @@ Kit patterns (docs/design/design-kit.md; world frame of the body manifest: +x ri
         link's and lifter's sweep); ribs behind; camera and compute columns; 4 side lugs with brass M2 x 3 inserts for the skin's front
         half; the mic wing.
   heatsink_nonpreloaded_guard            a U over the compute heatsink (two legs 0.5 off its sides, a bar 0.6 over its top) hung from a tab
-        clamped on the upper fan-bridge screw (pressed 304 set tube, an ISO 7092 M2.5 washer between it and standoff_1), a native B-rep on the legacy STEP's envelope (build_guard).
+        clamped on the upper fan-bridge screw (pressed 304 set tube, 3 mm, on the upper bridge post's set tubes), a native B-rep on the legacy STEP's envelope (build_guard).
   head_skin_front / head_skin_back       the one-piece skin (original_profile_head_skin_v23, motor-refit) with its lower edge shaped
         for the throat (throat_cut), split on y SEAM_Y with SEAM_GAP (kit 2.4: a static split is a plane with a 0.3 mm gap).
         Front half: the face, its muzzle walls grown from inside to two lines and its chin's fold mended (face_walls,
@@ -593,15 +593,15 @@ GUARD_T = 1.3           # leg thickness (x): 2 lines of 0.62 + 0.06; the legacy 
                         # to the heatsink's sides stays)
 GUARD_LEG_L = (-10.04 - GUARD_T, -10.04, 429.29)   # left leg: x0, x1, bottom z (y -4.9 .. back)
 GUARD_LEG_R = (15.46, 15.46 + GUARD_T, 435.8)      # right leg: x0, x1, bottom z (y 1.9 .. back)
-GUARD_Y = (-4.9, 1.9, 6.6, 8.6)           # left leg front, right leg front, tab front (standoff_1's end 6.1 + the washer), back (fan bridge
-                                          # plate): hardware set (T-nbjes7), the tab 2.5 -> 2.0 thick, the set's 2 mm tube flush with both
-                                          # faces, an ISO 7092 M2.5 washer (0.5) between it and standoff_1 (was a shop 4.0 x 3.1 x 2.5)
-GUARD_WASHER = HS.load()["washers"]["sizes"]["M2.5"]   # ISO 7092 M2.5: 2.7 / 5.0 x 0.5, on the screw between standoff_1 and the tab
-GUARD_WASHER_NAME = "heatsink_guard_M2p5_washer_0"
+GUARD_Y = (-4.9, 1.9, 5.8, 8.6)           # left leg front, right leg front, tab front (the upper bridge post's end: held_parts.py BRIDGE_TUBES,
+                                          # set tubes 6 + 6 from the board's back face at -6.2), back (fan bridge plate): T-ehaxks round 7, the
+                                          # tab 2.0 -> 2.8 thick on the set's 3 mm tube, which runs on 0.2 past the back face into the plate's
+                                          # lifted compute boss (its tube starts at 8.8); the ISO 7092 washer between standoff_1 and the tab is gone
+GUARD_TUBE_PAST = 0.2                     # the tab's tube past its back face (held_parts.py BOSS_LIFT)
 GUARD_BAR_Z = (455.6, 456.9)              # bar over the heatsink (its top 455.09: 0.51 gap), 1.3 thick; its top stays under the mic
                                           # screw's driver path (mic_side_M2x6_0 along -x at z 458.28, blade 2.5: from z 457.03)
 GUARD_HOLE = (17.665, 474.864)            # the fan-bridge screw (compute_M2p5_CS30_1) axis (x, z), along y
-GUARD_SLEEVE = tuple(HS.tube("M3", GUARD_Y[3] - GUARD_Y[2])[k] for k in ("od", "id"))   # the set's M3 tube 4.5 x 3.1 on the M2.5 screw
+GUARD_SLEEVE = tuple(HS.tube("M3", GUARD_Y[3] + GUARD_TUBE_PAST - GUARD_Y[2])[k] for k in ("od", "id"))   # the set's M3 tube 4.5 x 3.1 on the M2.5 screw
                                           # (the set has no M2.5 tube; as the fan bridge plate), from the tab's front face to its back
 GUARD_TAB_R = 3.5                         # tab's sides under the sleeve: 2.0 + 1.5 wall (1.3 read 1.1 past the edge rounds)
 GUARD_TAB_DISC = (5.4, 3.9)               # the tab round the sleeve: a disc r 5.4 cut at x + 3.9 (ROCK4D's components 0.6 off there), so
@@ -613,7 +613,7 @@ GUARD_LEG_END_R = 0.45                    # plan corners of a leg's bottom end (
 def build_guard():
     """The heatsink guard as a native B-rep (kit: a U over the heatsink hung from a tab on the upper fan-bridge screw), on the legacy STEP's
     envelope (GUARD_SRC, no script): two legs beside the heatsink (0.5 mm off its sides), a bar 0.6 over its top and the tab clamped
-    between standoff_1 and the fan bridge plate. All back faces lie in the plate's plane (y 8.6), the print's bed (up -y): one island.
+    between the upper bridge post's tubes and the fan bridge plate. All back faces lie in the plate's plane (y 8.6), the print's bed (up -y): one island.
     Every edge off the bed plane rounded, the legs' ends round in plan; the tab's clamped hole carries a pressed
     304 sleeve (owner M-pxbsxq / M-evmrv6 / M-stwfam). Returns (solid, sleeve rows [(a, b, od, id)])."""
     import neck_core_parts as NCP
@@ -641,7 +641,7 @@ def build_guard():
     body = NCP.fuse(back, legl, legr)
     body, _ = NCP.round_all(body, 0.5, 0.75, where=lambda p: p[1] < yb - 0.6, what=GUARD)
     od, idd = GUARD_SLEEVE
-    rows = [((hx, yf, hz), (hx, yb, hz), od, idd)]
+    rows = [((hx, yf, hz), (hx, yb + GUARD_TUBE_PAST, hz), od, idd)]
     sol = NCP.cut(body, NCP.bore((hx, yf, hz), (hx, yb, hz), od / 2, (0.0, -1.0, 0.0)),
                   NCP.bed_chamfer((hx, yb, hz), (0.0, -1.0, 0.0), od / 2))       # the bore's entry in the bed face (elephant foot)
     sol = NCP.finish(sol, GUARD, rows, (0.0, -1.0, 0.0), -yb)
@@ -805,9 +805,13 @@ def _cutter_y(c, segs, entry=None):
     parts = [K.cyl((c[0], min(y0, y1), c[2]), (c[0], max(y0, y1), c[2]), r) for y0, y1, r in segs]
     if entry is not None:
         yf, rr, s = entry
-        r0 = [r for y0, y1, r in segs if min(y0, y1) - 1e-6 <= yf <= max(y0, y1) + 1e-6][0]
-        # (radius, y): the bore wall from inside the part to the face, out along the face, back through the air side
-        prof = [(0.0, yf - s * 2.0), (r0, yf - s * 2.0), (r0, yf), (r0 + rr + 1.0, yf), (r0 + rr + 1.0, yf + s * 1.0), (0.0, yf + s * 1.0)]
+        y0, y1, r0 = [g for g in segs if min(g[0], g[1]) - 1e-6 <= yf <= max(g[0], g[1]) + 1e-6][0]
+        # inward no deeper than that segment, so a shallow counterbore keeps its floor (the plain compute posts: 0.5 mm)
+        d = min(2.0, max((y0 - yf) * -s, (y1 - yf) * -s))
+        # (radius, y): the bore wall from inside the part to the face, out along the face only as far as the round needs (wider, the air
+        # ring shaved a 0.09 mm sliver off a front feature 4.2 mm from a plain compute post), back through the air side
+        ro = r0 + rr + 0.3
+        prof = [(0.0, yf - s * d), (r0, yf - s * d), (r0, yf), (ro, yf), (ro, yf + s * 1.0), (0.0, yf + s * 1.0)]
         parts.append(_rev_y(c, prof, {2: rr}))
     return NCP.fuse(*parts) if len(parts) > 1 else parts[0]
 
@@ -938,14 +942,14 @@ def build_carrier():
     # inserts and their tip bores (the exit on the pad's front rounded), camera inserts from the rear face and their bores through the
     # columns, skin lug inserts (teardrops toward +y) with round tip bores, the mic insert (teardrop) and its bore, the port relief
     cuts = []
-    rh = float(gl["sleeve_ro"])
+    # every compute post: the washer's counterbore from the front face to its floor, then a bore the set M3 tube slides in (its 4.5 OD +
+    # tube_slip_mm), through the column to its end or through the plate to its rear face (T-v7bxz9 review: the clamp runs on the tubes)
+    rt = HS.tube("M3", 3.0)["od"] / 2.0 + float(HH.POSTS["compute"]["tube_slip_mm"])
     for post, cpt in zip(gl["posts"], gl["centres"]):
         c = np.asarray(cpt, float)
-        if post["kind"] == "column":
-            cb, fl = float(gl["counterbore_r"]), float(post["floor"])
-            cuts.append(_cutter_y(c, [(yf - 1.0, fl, cb), (fl - 0.01, float(post["column_top"]) + 1.0, rh)], entry=(yf, R_EDGE, -1)))
-        else:
-            cuts.append(K.cyl((c[0], yf - 1.0, c[2]), (c[0], yr + 1.0, c[2]), rh))
+        cb, fl = float(gl["counterbore_r"]), float(post["floor"])
+        end = float(post["column_top"]) if post["kind"] == "column" else yr
+        cuts.append(_cutter_y(c, [(yf - 1.0, fl, cb), (fl - 0.01, end + 1.0, rt)], entry=(yf, R_EDGE, -1)))
     for c in seat["centres"]:
         c = np.asarray(c, float)
         cuts.append(_cutter_y(c, [(y_seat - ins_len, y_seat + 1.0, float(seat["sleeve_ro"])),
@@ -1087,20 +1091,8 @@ def build(out=ART):
     f = _npz(f"{GUARD}_steel_sleeves", gsm)
     recs.append(dict(name=f"{GUARD}_steel_sleeves", owning_link="head", role="compression_limit_sleeves", color=COLORS["steel"], **_facts(f, gsm),
                      mass_kg=round(abs(float(gsm.volume)) * steel / 1000.0, 6), mass_basis=f"mesh volume x {steel * 1e3:g} g/cm3",
-                     material=f"1 304 set tube {GUARD_SLEEVE[0]:g} x {GUARD_SLEEVE[1]:g} x {GUARD_Y[3] - GUARD_Y[2]:g} (hardware set)",
+                     material=f"1 304 set tube {GUARD_SLEEVE[0]:g} x {GUARD_SLEEVE[1]:g} x {GUARD_Y[3] + GUARD_TUBE_PAST - GUARD_Y[2]:g} (hardware set)",
                      sleeves=[dict(od=od, id=idd, length=round(float(np.linalg.norm(np.subtract(b, a))), 3)) for a, b, od, idd in grows], **BASE))
-    w = GUARD_WASHER                              # the ISO 7092 M2.5 washer between standoff_1's end and the tab
-    (hx, hz), y0w = GUARD_HOLE, GUARD_Y[2] - float(w["thickness_mm"])
-    wm = trimesh.creation.annulus(r_min=w["inner_dia_mm"] / 2, r_max=w["outer_dia_mm"] / 2, height=float(w["thickness_mm"]), sections=64)
-    T = trimesh.geometry.align_vectors([0, 0, 1], [0, 1.0, 0]); T[:3, 3] = (hx, (y0w + GUARD_Y[2]) / 2, hz); wm.apply_transform(T)
-    if wm.volume < 0:
-        wm.invert()
-    f = _npz(GUARD_WASHER_NAME, wm)
-    recs.append(dict(name=GUARD_WASHER_NAME, owning_link="head", role="standard_nominal", color=COLORS["screw"], **_facts(f, wm),
-                     volume_mm3=round(float(wm.volume), 3), mass_kg=round(float(wm.volume) * steel / 1000.0, 7), hardware_kind="washer",
-                     material=f"ISO 7092 M2.5 washer ({w['inner_dia_mm']:g} / {w['outer_dia_mm']:g} x {w['thickness_mm']:g}) on compute_M2p5x25_1 "
-                              f"between standoff_1 and the heatsink guard's tab (hardware set, T-nbjes7)",
-                     mass_basis=f"mesh volume x {steel * 1e3:g} g/cm3 (Steel 304 sleeve)", **BASE))
     plans = seat_plans()
     # the skin halves
     front, back, sleeves, inserts, skin_plans, notes = build_skin()
