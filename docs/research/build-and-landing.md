@@ -288,6 +288,47 @@ without the shared fit cache, and two fresh carrier builds here gave the same me
 in-memory B-rep below the STEP's printed precision, from no recorded input; not reproduced here. Meshing the STEP read
 back (as the components do for their versions) would make the stored mesh reproducible.
 
+### Hip components (2026-12-19)
+
+`robot/body/components/hip.py`: `hip.pieces` (generator hip-pieces: R/L hip cheek shells, their screws, nuts and sleeve
+sets, 12 parts) and `hip.core` (generator pelvis-core: front and back core halves, chest accent, screws, nuts, sleeve sets,
+21 parts). The builder `pelvis_form.py` runs unchanged with its output folder in the build's scratch. It reads no manifest
+and no other generator's output; its one input from another section, the battery cells' place from the motor-refit config
+(`_cells`), is now in `robot/body/skeleton/hip.json` (also patched in the spawned process that meshes each core half);
+`hip-pieces.json` holds nothing but the manifest it must not read. pelvis-core-body is not a component: it only composes
+the body manifest, which the dashboard composition replaces. The core's `mounts.json` (input of the torso's chassis posts)
+is not a part and is not in the store.
+
+| Component | Draft | Final | Today (gen-cache) |
+|---|---|---|---|
+| hip.pieces | 55 s | 207 s | 93 s |
+| hip.core | 446 s | 1745 s | 1241 s |
+
+Geometry seconds, on a shared laptop at load 5-15 (other agents' checks); memguard waits not counted (one draft waited
+64 min for memory). The shells are signed distance fields meshed by marching cubes, so there is no fillet pass to skip:
+draft doubles the grid spacing (0.6 / 0.7 mm) and pools the field evaluation from 20 000 points (the builder pools from
+300 000, so on the coarse grid the vertex projection ran in one process: 300 of a core half's 390 s; with the pool the
+draft went from 782 to 446 s). That was still 7.4 min against the one-minute goal (grid sampling alone 172 s), so the
+draft grid went to 4x the spacing (1.2 / 1.4 mm): core draft 85 s, pieces 32 s at load 10; walls come out thinner (volume
+-4.0 % cheeks, -4.4 to -4.8 % core halves, -6.9 % chest accent), bounds within 0.09 mm, all watertight. At final, field evaluation took 440–570 s on the grid and about 350 s for projection per
+half (peak 8.1 GB). All 33 final vertex and face arrays match the selected body's meshes exactly. At the 2x grid the draft meshes differed by up to 0.185 % (cheeks), 0.111 % (core halves) and 1.411 % (chest
+accent) in volume and 0.051 mm in bounds.
+Reads: pelvis_form.py, its config values, the shared fastening / hardware kit and data, the skeleton; nothing under
+`artifacts/`, no motor-refit values. Isolation: an edit to pelvis_form.py marks both hip components out of date (one
+builder file makes both) and nothing else.
+
+### Sensing components (2026-12-19)
+
+`robot/body/components/sensing.py`: `sensing.sensors` (fsr_sensors.py, 6 FSR 402 placed), `sensing.backings`
+(fsr_backings.py, 6 backing discs and 6 bond layers), `sensing.pucks` (fsr_pucks.py, 6 silicone pucks). The builders
+read only the contact coupon (and the manufacturer STEP, a pinned external input) and write in their study's STEP frame;
+the body places each STEP by its `native_step_offset_mm` (+-8 mm in x, -12.45 mm in y at the toes), which is now in
+`robot/body/skeleton/sensing.json`. Each component loads only its own builder; no fillets, so draft = final (final adds
+the STEPs). Build: sensors 3.4 / 3.7 s, backings 2.2 / 2.4 s, pucks 3.3 / 3.4 s geometry (draft / final), about 10 s for
+all three. Final parts equal today's: exact volume 0.000 % against `native_volume_mm3`, bounds within 0.006 mm of the
+body's tessellated meshes (`ape-proportions/parts/moved`), all valid solids. Isolation: an edit to fsr_backings.py marks
+only `sensing.backings` out of date.
+
 ## Background figures
 
 - 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.

@@ -8,6 +8,8 @@ pins:
   arm.shell: latest
   arm.upper-arm: latest
   arm.wrist: latest
+  hip.core: latest
+  hip.pieces: latest
   neck.arms: latest
   neck.collar: latest
   neck.head-carrier: latest
@@ -19,6 +21,9 @@ pins:
   neck.mounts: latest
   neck.post: latest
   neck.servos: latest
+  sensing.backings: latest
+  sensing.pucks: latest
+  sensing.sensors: latest
   torso.chassis: latest
   torso.cradle: latest
   torso.front-carrier: latest
