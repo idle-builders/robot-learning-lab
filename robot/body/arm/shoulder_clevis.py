@@ -1019,9 +1019,13 @@ def build_stage3(Ts):
     fp = S3_FOOT; (fy0, fy1), fz1, xt, xc, zb = fp["y"], fp["z_top"], fp["x_tab"], fp["x_col"], fp["z_bridge"]
     foot = KC.extrude_y(KC._sketch([(xt, z1 - S3_LAP), (x1, z1 - S3_LAP), (x1, fz1), (xc, fz1), (xc, zb), (xt, zb)],
                                    {2: fp["r"], 5: fp["r_in"]}), fy0, fy1)
+    # its exposed y-end outline edges rounded on the foot alone (above the plate top, clear of the column-side end x_col): on
+    # the fused body OCC refused most of them one by one and crashed on the outer top corner (2026-12-19, merged inputs)
+    exposed = lambda m: m[2] > z1 + 0.05 and m[0] > xc + 0.05 and min(abs(m[1] - fy0), abs(m[1] - fy1)) < 1e-3  # noqa: E731
+    foot = KC.round_edges(foot, S3_EDGE_R, where=exposed, what="stage 3 bed foot outline")
     body = KC.unify(largest(_bool("fuse", body, [largest(_bool("cut", foot, [hollow]))])))
     near_foot = lambda m: fy0 - 2.5 < m[1] < fy1 + 2.5 and z1 - 1.0 < m[2] < fz1 + 1.0 and m[0] > xc - 3.0  # noqa: E731
-    body, left5 = _round_each(body, S3_EDGE_R, S3_CREASE[1], where=near_foot, what="stage 3 bed foot")
+    body, left5 = _round_each(body, None, S3_CREASE[1], where=near_foot, what="stage 3 bed foot")
     STAGE3_REPORT["edges_not_rounded_mm"] += left5
     # 5. cutters
     cut, sleeves, sites, spacers = [], [], [], []
