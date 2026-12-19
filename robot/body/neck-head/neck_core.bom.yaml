@@ -1059,9 +1059,9 @@ assembly:
     part: [neck_pitch_ST3215_case, neck_pitch_ST3215_horn, neck_pitch_ST3215_idler]
     direction: [0.0, 0.0, -1.0]
     status: designer
-    derived: 'designer 2026-12-12 (T-ehaxks): the pitch ST3215 lowered into the mount''s U from above, output end up, horn on +y, its +y
-      face sliding down past the horn-side arm''s two bosses and its -y face past the idler strip (along +x the case''s raised +y band ran
-      through the far boss: 28 mm3 at 20.4 mm; from above nothing stands in its path).'
+    derived: 'designer 2026-12-12 (T-ehaxks): lower the pitch ST3215 into the mount''s U from above with the shaft axis horizontal along y,
+      the shaft above the case midpoint, and the horn facing +y. The +y face slides past the horn-side arm''s two bosses and the -y face
+      past the idler strip. The earlier +x path drove the raised +y band through the far boss (28 mm3 overlap at 20.4 mm of travel).'
   - id: neck_pitch_bench:case-screws
     subassembly: neck_pitch_bench
     screw: [neck_pitch_mount_case_horn_M2x6_0, neck_pitch_mount_case_horn_M2x6_1]
