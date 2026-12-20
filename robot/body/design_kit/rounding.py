@@ -1,0 +1,115 @@
+"""Design kit, round by design: the pieces a printed part is built from so that it needs no fillet search afterwards
+(owner 2026-12-19, T-d55sfd; first used by robot/body/leg/foot_plate.py and robot/body/motor-refit/ankle_coupler.py).
+
+The recipe:
+  1. every member is a 2D profile, its corners rounded in 2D (`rounded`), extruded along a body axis (`extrude`);
+  2. the members are fused into one body; its concave edges are rounded in one fillet call, then its convex edges in one
+     more (`round_body`), skipping the edges a predicate keeps (the bed and its first layers, seats);
+  3. holes and recesses are cut afterwards with cutters of revolution whose mouth flares in their own profile
+     (`flared_bore`), so the cut leaves a rounded mouth; ends with a job (press lands, head seats, bore floors) stay plain.
+What makes the two fillet calls succeed: no profile corner within about a fillet radius of another feature (a step, a
+clearance circle, an outline arc, a cutter's flare). Move the construction; do not shrink the radii.
+Nothing here knows a part: positions and axes come in as arguments."""
+from __future__ import annotations
+
+import numpy as np
+
+
+def circle(c, r):
+    from build123d import Circle, Pos
+    return Pos(*c) * Circle(r)
+
+
+def rect(u0, u1, v0, v1):
+    from build123d import Pos, Rectangle
+    return Pos((u0 + u1) / 2, (v0 + v1) / 2) * Rectangle(u1 - u0, v1 - v0)
+
+
+def polygon(pts):
+    from build123d import Polygon
+    return Polygon(*[tuple(map(float, p)) for p in pts], align=None)
+
+
+def stadium(c, d, half_w, length):
+    """A slot from the point c along the unit direction d (2D) by length, half_w either side, its start end round."""
+    d = np.asarray(d, float) / np.linalg.norm(d)
+    n = np.array([-d[1], d[0]])
+    c = np.asarray(c, float)
+    e = c + d * length
+    return circle(c, half_w) + polygon([c + n * half_w, e + n * half_w, e - n * half_w, c - n * half_w])
+
+
+def rounded(sk, r=1.0, r_inner=0.6, skip=()):
+    """The largest face of a 2D sketch with every corner rounded (convex r, concave r_inner) but those at the points in skip:
+    corners that lie on another member's face stay sharp there (rounded, they leave edges OCC cannot fuse or fillet; the
+    body's 3D rounds take them)."""
+    from build123d import Face
+    from design_kit.shape_helpers import fillet_2d_face
+    f = Face(max(sk.clean().faces(), key=lambda q: q.area).wrapped)      # detached: build123d's fillet acts on the vertices'
+    return fillet_2d_face(f, r, r_inner=r_inner, skip_xy=[tuple(map(float, q)) for q in skip])   # parent shape otherwise
+
+
+def extrude(face, axis, a0, a1):
+    """Extrude a face sketched in the plane normal to `axis` ('x', 'y' or 'z') across a0..a1 along it. The sketch's (X, Y) are
+    the body's (y, z) for 'x', (x, z) for 'y', (x, y) for 'z'."""
+    from build123d import Solid, Vector
+    from design_kit import connector as KC
+    lo, hi = sorted((float(a0), float(a1)))
+    s = Solid.extrude(face, Vector(0, 0, hi - lo))
+    M = np.eye(4)
+    cols = {"x": ((0, 1, 0), (0, 0, 1), (1, 0, 0)), "y": ((1, 0, 0), (0, 0, 1), (0, -1, 0)), "z": ((1, 0, 0), (0, 1, 0), (0, 0, 1))}[axis]
+    M[:3, 0], M[:3, 1], M[:3, 2] = cols
+    M[:3, 3] = np.asarray(cols[2], float) * lo
+    if axis == "y":                                  # (x, z) sketch, extruded toward -y from lo: start at hi
+        M[:3, 3] = (0.0, hi, 0.0)
+    return KC.transformed(s, M)
+
+
+def fuse(a, *bs):
+    from design_kit import connector as KC
+    return KC.unify(KC.largest(KC.boolean("fuse", a, list(bs))))
+
+
+def round_body(sh, convex_r, concave_r, keep=lambda m: False, what="solid"):
+    """Every sharp edge of sh whose midpoint m has not keep(m) rounded: convex_r and concave_r in one fillet call, or where OCC
+    does not build that, the concave ones in one call and then the convex ones in one. Raises when OCC cannot build either (change the construction, never leave the part sharp)."""
+    from design_kit import connector as KC
+    es = KC.sharp_edges(sh, where=lambda m: not keep(m))
+    out = KC.fillet_edges(sh, [(e, convex_r if cv else concave_r) for e, cv in es])     # one call where OCC builds it
+    if out is not None and 0.95 * sh.volume < out.volume < 1.05 * sh.volume:
+        return out
+    for convex, r in ((False, concave_r), (True, convex_r)):
+        es = [e for e, cv in KC.sharp_edges(sh, where=lambda m: not keep(m)) if cv == convex]
+        if not es:
+            continue
+        out = KC.fillet_edges(sh, [(e, r) for e in es])
+        if out is None or not (0.95 * sh.volume < out.volume < 1.05 * sh.volume):
+            raise RuntimeError(f"{what}: rounding {len(es)} {'convex' if convex else 'concave'} edges failed")
+        sh = out
+    return sh
+
+
+def flared_bore(p_floor, axis, r, mouth_at=None, length=None, floor_r=None, flare=0.5):
+    """A cutter of revolution from p_floor along axis (unit), radius r. With mouth_at (distance along the axis to the face the
+    bore opens on) the profile widens there with a `flare` round, so the mouth comes out rounded, and ends 1 mm beyond;
+    without it the bore runs `length`. floor_r rounds the floor's corner."""
+    from design_kit import connector as KC
+    if mouth_at is None:
+        prof, rounds = [(0, -0.01), (r, -0.01), (r, length), (0, length)], {}
+    else:
+        w = r + flare + 0.3                            # the flare's width: nothing beyond it is cut
+        prof = [(0, -0.01), (r, -0.01), (r, mouth_at), (w, mouth_at), (w, mouth_at + 1.0), (0, mouth_at + 1.0)]
+        rounds = {2: flare}
+    if floor_r:
+        rounds[1] = floor_r
+    return KC.revolved(p_floor, axis, prof, rounds=rounds)
+
+
+def through_bore(p0, axis, r, mouth0, mouth1, flare=0.5):
+    """A cutter of revolution along axis from p0 (outside the part) through two faces at distances mouth0 < mouth1 from p0,
+    radius r between them, both mouths flared."""
+    from design_kit import connector as KC
+    w = r + flare + 0.3
+    a, b = float(mouth0), float(mouth1)
+    prof = [(0, a - 1.0), (w, a - 1.0), (w, a), (r, a), (r, b), (w, b), (w, b + 1.0), (0, b + 1.0)]
+    return KC.revolved(p0, axis, prof, rounds={3: flare, 4: flare})
