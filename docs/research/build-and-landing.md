@@ -418,6 +418,11 @@ panel); the -y heads sit on their washers outside the wall instead of in pockets
 The plate skeleton is now 5 kB (holes, the old sleeve row that sets the stacks, boss sites): the rounding neighbours' cloud
 is no longer needed, and the plate no longer imports `build_upper_hip_connectors.py`.
 
+Where `rf_round`'s time goes, measured on `leg.pitch-roll` (final 369 s, 2026-12-20, two instrumented runs): 279 fillet calls in
+forked children took 19 s in total (the slowest 0.25 CPU s); the 100 checks of accepted steps took 288 s, of which the STEP
+round trip 192 s and the closed-mesh check at 0.03 mm 91 s. A speculative parallel search gave identical results and no
+speed-up, because each accepted step chains onto the last.
+
 ## Round by design: the ankle coupler (2026-12-20, measured, T-wvyztw)
 
 The ankle coupler is now a new part, `robot/body/motor-refit/ankle_coupler.py`, on the same recipe as the foot plate
