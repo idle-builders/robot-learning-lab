@@ -453,6 +453,44 @@ Owner approved the renders on 2026-12-20. What the construction taught:
   parameter: build with the measured interfaces (not rounded ones) before running checks.
 - Ears at r 10.55 (for more press support) left edges OCC could not round; they stay at r 10.5.
 
+## Faster without a redesign: hip core, hip pieces, torso chassis (2026-12-20, measured, T-ycyhm9, T-58z2mw)
+
+Profiled before changing anything. None of the three spends its time on edge rounding, so none is redesigned and
+no shape changes.
+
+- `hip.core` and `hip.pieces` are signed distance fields meshed by marching cubes (0.35 / 0.3 mm grid: 51 M points per
+  core half). About 90 % of a field evaluation was `sd_skin`, and most of that was its KD-tree query: 6 nearest of 3.4 M
+  skin points. Those points form a regular (u, v) grid, and on it scipy's default median splits made each query 10-15x
+  slower than sliding-midpoint splits (`balanced_tree=False, compact_nodes=False`). The nearest points and distances are
+  the same. The core half's field also computed `sd_skin` three times on the same points (core_field, core_solid,
+  keel_wall_sd); now once. The skin's gradient reuses the table lookups of the x and y steps (3 lookups instead of 7),
+  and `print_up` reads each part's definition once per process. In one process over 120 000 grid and random points,
+  field evaluation took 44 -> 11 us per point for a core half (4.0x) and 24 -> 5.5 for a cheek (4.4x). The cheek's
+  first evaluation spent 18 s once on its leg-cavity raster (binary closing and opening with a 61 x 61 pixel disk); a
+  disk erosion is a threshold on the exact squared distance transform, the same pixels in 0.35 s instead of 9 s per zone.
+- `torso.chassis` is already rounded by construction (one fillet call per piece). The time went into two cuts made one
+  tool at a time: the chassis bores, pockets and slots (84 tools, 53 s) and the neck pocket (25 tools, 14 s; it removes
+  0 mm3 today). One boolean with all the tools (`design_kit.connector.cut_all`) gives the same solid in 1.0 / 0.4 s. And
+  `connector.sharp_edges` now applies its position filter before measuring face normals (same edges; 33 -> 16 s over
+  the chassis' 39 calls).
+
+| Component | Final before | Final now | Draft before | Draft now |
+|---|---|---|---|---|
+| hip.core | 1745 s (26-29 min) | 352 s | 85 s | 31 s |
+| hip.pieces | 207 s | 41 s | 32 s | 7.3 s |
+| torso.chassis | 193 s (224 s in the timing run) | 96 s | 46 s | 23 s |
+
+Wall seconds on the shared laptop at load 7-15 (hip) and 10-21 (chassis), other agents' checks running, memguard
+waits not counted: 5.0x / 2.7x (hip.core final / draft), 5.0x / 4.4x (hip.pieces), 2.0x / 2.0x (chassis against the
+193 s / 46 s baseline). All 33 hip meshes, final and draft, equal the stored versions vertex for vertex and face for face.
+The sleeve set is unchanged. The old and new chassis solids have the same volume, area and bounds, each with 1553 faces,
+3582 edges and 340 sharp edges. Both boolean differences have zero volume.
+The hip.core final is still about 6 min: field evaluation over the fine grid and the projection of its vertices onto
+the exact level, about 100 s each per half (measured before the raster change). Sampling only near the surface would cut the
+grid cost further. The fields jump by up to 50 mm across one grid step far from the surface, so a coarse pass using
+grid spacing alone could miss zero crossings. We kept the full grid to preserve mesh identity. The connector
+change marks the 25 components that read `connector.py` out of date; their outputs do not change.
+
 ## Background figures
 
 - 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.

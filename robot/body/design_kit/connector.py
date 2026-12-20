@@ -77,6 +77,28 @@ def boolean(kind, a, others):
     return o["Compound"](cur)
 
 
+def cut_all(a, tools):
+    """Solid a less all of `tools` in one boolean (one BRepAlgoAPI_Cut with every tool); a Compound. The same solid as
+    boolean("cut", a, tools), which cuts them one at a time: on the spine chassis (84 bores and pockets) 1 s instead of 53 s,
+    same volume, area, faces and edges (measured 2026-12-20)."""
+    from build123d import Compound
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
+    from OCP.TopTools import TopTools_ListOfShape
+    if not tools:
+        return Compound(a.wrapped)
+    args, tl = TopTools_ListOfShape(), TopTools_ListOfShape()
+    args.Append(a.wrapped)
+    for t in tools:
+        tl.Append(t.wrapped)
+    op = BRepAlgoAPI_Cut()
+    op.SetArguments(args)
+    op.SetTools(tl)
+    op.Build()
+    if not op.IsDone():
+        raise RuntimeError(f"cut_all: OCC refused the cut with {len(tools)} tools")
+    return Compound(op.Shape())
+
+
 def largest(sh):
     """The largest solid of a shape."""
     return max(sh.solids(), key=lambda s: s.volume)
@@ -239,11 +261,12 @@ def sharp_edges(sh, deg=20.0, where=None):
         f1, f2 = TopoDS.Face_s(lst.First()), TopoDS.Face_s(lst.Last())
         if f1.IsSame(f2):
             continue
-        m = edge_mid(e); pm = gp_Pnt(*map(float, m))
+        m = edge_mid(e)
+        if where is not None and not where(m):      # before the normals: most calls keep a few edges of a large solid
+            continue
+        pm = gp_Pnt(*map(float, m))
         n1, n2 = _face_normal(f1, pm), _face_normal(f2, pm)
         if n1 is None or n2 is None or math.degrees(math.acos(np.clip(float(n1 @ n2), -1, 1))) <= deg:
-            continue
-        if where is not None and not where(m):
             continue
         d = (n1 - n2) / np.linalg.norm(n1 - n2)
         cl = BRepClass3d_SolidClassifier(sh.wrapped, gp_Pnt(*map(float, m + 0.02 * d)), 1e-7)
