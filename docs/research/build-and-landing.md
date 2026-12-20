@@ -465,7 +465,9 @@ no shape changes.
   the same. The core half's field also computed `sd_skin` three times on the same points (core_field, core_solid,
   keel_wall_sd); now once. The skin's gradient reuses the table lookups of the x and y steps (3 lookups instead of 7),
   and `print_up` reads each part's definition once per process. In one process over 120 000 grid and random points,
-  field evaluation took 44 -> 11 us per point for a core half (4.0x) and 24 -> 5.5 for a cheek (4.4x).
+  field evaluation took 44 -> 11 us per point for a core half (4.0x) and 24 -> 5.5 for a cheek (4.4x). The cheek's
+  first evaluation spent 18 s once on its leg-cavity raster (binary closing and opening with a 61 x 61 pixel disk); a
+  disk erosion is a threshold on the exact squared distance transform, the same pixels in 0.35 s instead of 9 s per zone.
 - `torso.chassis` is already rounded by construction (one fillet call per piece). The time went into two cuts made one
   tool at a time: the chassis bores, pockets and slots (84 tools, 53 s) and the neck pocket (25 tools, 14 s; it removes
   0 mm3 today). One boolean with all the tools (`design_kit.connector.cut_all`) gives the same solid in 1.0 / 0.4 s. And
@@ -474,17 +476,16 @@ no shape changes.
 
 | Component | Final before | Final now | Draft before | Draft now |
 |---|---|---|---|---|
-| hip.core | 1745 s (26-29 min) | 468 s | 85 s | 31 s |
-| hip.pieces | 207 s | 68 s | 32 s | 25 s |
+| hip.core | 1745 s (26-29 min) | 352 s | 85 s | 31 s |
+| hip.pieces | 207 s | 41 s | 32 s | 7.3 s |
 | torso.chassis | 193 s (224 s in the timing run) | 96 s | 46 s | 23 s |
 
-Wall seconds on the shared laptop at load 10-21 (other agents' checks), memguard waits not counted. The full builds
-sped up 3.73x for `hip.core` and 3.04x for `hip.pieces` at final resolution. At draft resolution the core reached
-31 s (2.74x), while the pieces saved 7 s (1.28x), short of the several-fold speedup sought. All 33 hip
+Wall seconds on the shared laptop at load 7-15 (hip) and 10-21 (chassis), other agents' checks running, memguard
+waits not counted: 5.0x / 2.7x (hip.core final / draft), 5.0x / 4.4x (hip.pieces), 2.0x / 2.0x (chassis). All 33 hip
 meshes, final and draft, equal the stored versions vertex for vertex and face for face. The chassis and its sleeve set
 equal the old build: same volume, area, faces (1553), edges (3582), bounds, zero volume in either boolean difference, 340
-sharp edges both. The hip.core final is still 7.8 min: field evaluation over the fine grid (about 110 s per half) and the
-projection of its vertices onto the exact level (about 105 s per half). Sampling only near the surface would cut the
+sharp edges both. The hip.core final is still about 6 min: field evaluation over the fine grid and the projection of its vertices onto
+the exact level, about 100 s each per half (measured before the raster change). Sampling only near the surface would cut the
 grid part further, but it cannot be proven exact on these fields: they jump by up to 50 mm across one grid step far from
 the surface, so a coarse pass cannot bound them. That would change the mesh, so it is not done here. The connector
 change marks the 25 components that read `connector.py` out of date; their outputs do not change.
