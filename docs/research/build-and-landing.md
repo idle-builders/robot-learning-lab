@@ -370,9 +370,11 @@ builder file makes both) and nothing else.
 ### Sensing components (2026-12-19)
 
 `robot/body/components/sensing.py`: `sensing.sensors` (fsr_sensors.py, 6 FSR 402 placed), `sensing.backings`
-(fsr_backings.py, 6 backing discs and 6 bond layers), `sensing.pucks` (fsr_pucks.py, 6 silicone pucks). The builders
-read only the contact coupon (and the manufacturer STEP, a pinned external input) and write in their study's STEP frame;
-the body places each STEP by its `native_step_offset_mm` (+-8 mm in x, -12.45 mm in y at the toes), which is now in
+(fsr_backings.py, 6 backing discs and 6 bond layers), `sensing.pucks` (fsr_pucks.py, 6 silicone pucks). All three builders
+read the contact coupon. The sensors also use the pinned manufacturer STEP. The pucks read sheet thickness and top
+height from `fsr_pucks.bom.yaml`, so changes to the shared BOM schema also invalidate their stored versions.
+The builders work in their study's STEP frame. The body places each STEP by its `native_step_offset_mm`
+(+-8 mm in x, -12.45 mm in y at the toes), which is now in
 `robot/body/skeleton/sensing.json`. Each component loads only its own builder; no fillets, so draft = final (final adds
 the STEPs). Build: sensors 3.4 / 3.7 s, backings 2.2 / 2.4 s, pucks 3.3 / 3.4 s geometry (draft / final), about 10 s for
 all three. Final parts equal today's: exact volume 0.000 % against `native_volume_mm3`, bounds within 0.006 mm of the
