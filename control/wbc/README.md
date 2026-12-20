@@ -1206,3 +1206,19 @@ gate that was called agility. It then sets out the plan.
 - **The first result on the target:** `agility/target_check.py` (run
   `cove50-target-check-playful-ape-t1-317acd9906a0`). The 12 V mixed set carries almost all of it; hip roll is its
   one weak joint. The 24 V set costs about the same, weighs 0.9 kg more and runs no cooler.
+
+## Step 24: RS05 body, generated model, matched check (`T-bp96kx`)
+
+The model is generated from the body manifest (`robot/model/ape0/build.py`) and selected with `APE0_MODEL_DIR`;
+plant allocation `ape0-rs05`. Tapes per body, the authored moves fitted to its stops (`library.fitted`), and a
+matched pair on the RS05 body's reachable motions:
+
+```sh
+APE0_MODEL_DIR=artifacts/robot/model/ape0-rs05 .venv-control/bin/python -B control/wbc/agility/target_tapes.py --output .cache/work/rs05-check/tapes-rs05
+APE0_FEET_SCALE=1.3,1.3 APE0_ARM_SCALE=1.6,1.27 APE0_FIST=0.03,0.01 .venv-control/bin/python -B control/wbc/agility/target_tapes.py \
+  --like .cache/work/rs05-check/tapes-rs05 --output .cache/work/rs05-check/tapes-r3-matched
+```
+
+Pilots `rs05-check-ape0-20261219` and `rs05-check-r3-20261219` (300 PPO updates from the three-tier t1 teacher, L4);
+measures with `agility/run_measures.py`, clips with `agility/compare_clip.py`. Results:
+`docs/research/low-level-control.md` section 1b and dashboard record `ape0-rs05-training-check-20261219`.
