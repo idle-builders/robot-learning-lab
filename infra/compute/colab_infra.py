@@ -1503,6 +1503,28 @@ def _build_launch_cell(
     ''')
 
 
+def _execute_as_colab_cell(ws, code: str, *, cell_id: str) -> str:
+    """Send an execute_request tagged as a Colab notebook cell and return its msg_id.
+
+    Colab keeps a GPU runtime assigned with no client attached only while it counts a running
+    execution, and its kernel proxy counts an execution only when the request carries
+    metadata.colab.cell_id (as the browser sends). An untagged cell is invisible to it, so a
+    detached busy cell was reclaimed about 20 minutes after the client disconnected
+    (2026-12-19 probes; docs/operations/colab-infrastructure.md).
+    """
+    content = {
+        "code": code,
+        "silent": False,
+        "store_history": True,
+        "user_expressions": {},
+        "allow_stdin": False,
+        "stop_on_error": True,
+    }
+    msg = ws.session.msg("execute_request", content, metadata={"colab": {"cell_id": cell_id}})
+    ws.shell_channel.send(msg)
+    return msg["header"]["msg_id"]
+
+
 def _bind_input_key(data: dict | None, job_prefix: str | None) -> str | None:
     if not isinstance(data, dict):
         return None
@@ -1756,7 +1778,7 @@ def submit_colab_job(
                 expected_input_sha256=expected_input_sha256,
                 has_staged_input=has_staged_input,
             )
-            msg_id = ws.execute(launch_src, allow_stdin=False)
+            msg_id = _execute_as_colab_cell(ws, launch_src, cell_id=f"colab-job-{notebook_hash.hex[:12]}")
             deadline = time.monotonic() + 60.0
             buf = ""
             started_ok = False
@@ -2293,6 +2315,51 @@ def check_colab_job(endpoint: str, output_prefix: str | None = None, output_key:
     }
 
 
+_SOAK_WORKER = textwrap.dedent('''\
+    def soak(minutes):
+        """Keep the GPU busy with short matmul bursts for `minutes`, logging once a minute, then return."""
+        import subprocess, sys, time
+        import torch
+        a = torch.randn(2048, 2048, device="cuda")
+        t0 = time.time()
+        beats = 0
+        while time.time() - t0 < minutes * 60:
+            burst = time.time()
+            while time.time() - burst < 5:
+                a = torch.tanh(a @ a)
+            torch.cuda.synchronize()
+            time.sleep(5)
+            if int((time.time() - t0) // 60) > beats:
+                beats = int((time.time() - t0) // 60)
+                print(f"soak minute {beats}", flush=True)
+        gpu = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], capture_output=True, text=True).stdout.strip()
+        return {"minutes": minutes, "wall_s": round(time.time() - t0, 1), "gpu": gpu}
+''')
+
+
+def soak_colab_job(minutes: float, gpu: str) -> dict:
+    """Liveness check: one detached Colab GPU job that stays busy for `minutes`, then self-unassigns."""
+    from infra.storage import spend_guard
+
+    hard_deadline_s = minutes * 60 + 600
+    spend_guard.reflect(
+        f"colab-soak-{int(minutes)}min-{gpu.lower()}",
+        hard_deadline_s / 3600,
+        "playful-ape-t1",
+        f"Does a detached Colab {gpu} job stay assigned for {minutes:g} min with no client attached, then release itself?",
+        "Whether long training pilots (1.5-2.5 h) can run unattended on Colab with the current launch path.",
+        cheaper_check="CPU and T4 probes of the kernel proxy's active-execution count (2026-12-19).",
+        value="Unblocks multi-hour WBC pilots; a reclaimed job wastes its whole run.",
+    )
+    payload = {
+        "serialization_format": "json",
+        "function_code": _SOAK_WORKER,
+        "function_name": "soak",
+        "kwargs": {"minutes": minutes},
+    }
+    return submit_colab_job(payload, {"executionTimeout": int(hard_deadline_s * 1000)}, gpu=gpu)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
@@ -2306,6 +2373,9 @@ def main():
     st.add_argument("--session", help="Session name or Colab endpoint ID")
     st.add_argument("--all", action="store_true", help="Stop all active Colab sessions")
     sub.add_parser("output", help="Write infra/compute/serverless/storage_config.py and print transport config")
+    so = sub.add_parser("soak", help="Liveness check: detached GPU job busy for --minutes, then self-unassigns")
+    so.add_argument("--minutes", type=float, default=40.0)
+    so.add_argument("--gpu", default="T4", choices=GPU_CHOICES)
 
     args = parser.parse_args()
     if args.action == "auth-url":
@@ -2320,6 +2390,8 @@ def main():
         result = colab_sessions()
     elif args.action == "stop":
         result = cancel_colab_job(args.session, all_sessions=args.all)
+    elif args.action == "soak":
+        result = soak_colab_job(args.minutes, args.gpu)
     else:
         result = write_storage_config()
     print(json.dumps(result, indent=2))

@@ -44,9 +44,38 @@ Zero OAuth access tokens, refresh tokens, or client secrets are ever dispatched 
 ## Bounded GPU job lifecycle
 
 1. **Bundle**: `.venv-colab/bin/python control/wbc/compute/launch.py --pilot PILOT bundle --work DIR` creates a deterministic `input.tar.gz` capsule and `bundle.json`.
-2. **Submit**: `.venv-colab/bin/python control/wbc/compute/launch.py --pilot PILOT submit --work DIR [--gpu L4]` records a spend reflection (`infra/storage/spend_guard.py`), uploads and readback-verifies `input.tar.gz`, allocates one Colab GPU VM (default `L4`, or `T4`/`G4`/`A100`/`H100`), stages `input.tar.gz` onto `/content/colab_job/staged_input.bin` via `ContentsClient`, launches `/content/colab_job/runner.py` inside a busy kernel cell to maintain Colab activity-based liveness, waits up to 60s for `COLAB_JOB_STARTED`, and disconnects the local WebSocket (`shutdown_kernel=False`).
+2. **Submit**: `.venv-colab/bin/python control/wbc/compute/launch.py --pilot PILOT submit --work DIR [--gpu L4]` records a spend reflection (`infra/storage/spend_guard.py`), uploads and readback-verifies `input.tar.gz`, allocates one Colab GPU VM (default `L4`, or `T4`/`G4`/`A100`/`H100`), stages `input.tar.gz` onto `/content/colab_job/staged_input.bin` via `ContentsClient`, launches `/content/colab_job/runner.py` inside a busy kernel cell tagged as a Colab notebook cell (see below), waits up to 60s for `COLAB_JOB_STARTED`, and disconnects the local WebSocket (`shutdown_kernel=False`).
 3. **Self-unassign & deadline watchdog**: Inside the Colab VM, `runner.py` enforces a `hard_deadline_s + 180` watchdog timer; once claim ownership is acquired, its `finally` block uploads `runner-result.json` and sends `POST http://$TBE_RUNTIME_ADDR/unassign` so the VM releases immediately upon job completion or failure. Non-owner pre-claim failures record `PRE_CLAIM_FAILED` (and `startup-failure.json`) only when no peer holds the claim, never releasing a claim owner's runtime.
 4. **Sparse status**: `.venv-colab/bin/python control/wbc/compute/launch.py --pilot PILOT status` requires at least 5 minutes between queries and never polls in a background loop. It checks `runner-result.json`, `completion.json`, `progress.json`, `startup-failure.json`, supervisor state, and `list_assignments()`, automatically calling `unassign` when a finished, timed-out, or pre-claim-failed VM is still assigned.
 5. **Restore & cleanup**: `infra/lab storage run NAME -- .venv-colab/bin/python control/wbc/compute/launch.py --pilot PILOT restore --evidence '{evidence}' --work '{work}'` downloads and SHA-256 verifies every stage pack, ensures the VM is unassigned, and deletes the temporary job objects (including unused placeholders) under `output_prefix` from Google Drive. Explicit `cancel` leaves transport objects in place for partial-progress restore.
+
+## How long a detached job stays alive
+
+A job stays assigned for as long as its launch cell runs, up to its own `hard_deadline_s` (bounded by the 2.5 h per-job limit in `infra/config/spend-limits.json`); Colab's own ceiling is 24 h of background execution. No local process, browser or keep-alive is attached.
+
+This depends on one detail: the launch cell is sent with `metadata.colab.cell_id`, as the Colab web page sends every cell (`_execute_as_colab_cell` in `colab_infra.py`). The Colab kernel proxy on the VM counts only tagged cells as running executions (`colab.active_executions` at `http://172.28.0.12:6000/debug/vars` inside the VM), and Colab reclaims a GPU runtime that has no running execution and no client attached. An untagged cell, which is what `google-colab-cli` 0.8.1 sends, looks idle even while it is busy.
+
+Evidence (2026-12-19, T-8gx52z), each probe a busy cell that sleeps silently and calls `/unassign` after 45 min:
+
+| Runtime | Cell | Client after start | Result |
+|---|---|---|---|
+| CPU | untagged | disconnected | ran 45 min |
+| T4 | untagged, GPU busy | disconnected | reclaimed after 18-21 min (as the RS05 L4 job after ~20 min) |
+| T4 | untagged, prints every 60 s | disconnected | reclaimed after 21-24 min |
+| T4 | untagged, plus an in-VM WebSocket to the kernel | disconnected | reclaimed after 18-21 min |
+| T4 | untagged | local WebSocket held open | ran 45 min |
+| T4 | tagged `colab.cell_id` | disconnected | ran 45 min |
+| T4 | `colab_infra.py soak --minutes 40` (tagged, via `submit_colab_job`) | disconnected | assigned 39-42 min, then released itself; 0.88 CU |
+
+Google removed client keep-alive pings from `google-colab-cli` and the Colab VS Code extension on 2026-09-25 (`googlecolab/google-colab-cli` PR 144, `googlecolab/colab-vscode` PR 718): the backend now decides liveness from kernel activity and connections, so there is no ping to send. Colab does not publish its idle timeouts; the FAQ says idle timeouts apply only once code execution terminates.
+
+To recheck liveness after a Colab change, run one detached soak job; it records a spend reflection, keeps the GPU busy for the given minutes and releases itself:
+
+```sh
+.venv-colab/bin/python infra/compute/colab_infra.py soak --minutes 40 --gpu T4
+.venv-colab/bin/python infra/compute/colab_infra.py usage
+```
+
+`usage` shows `active_assignments: 1` while it runs and `0` once it has released itself.
 
 Never create or launch background Colab polling loops, launchd watchdogs, cron jobs, or automatic retry daemons. Stop on HTTP 429 / quota errors and inspect `colab_infra.py status` before making another request.
