@@ -88,7 +88,7 @@ def round_cut_edges(sol, cutters, radii=CUT_EDGE_R, log=print):
 def cut_chassis(src_step, cutters, round_cut=True):
     from build123d import import_step
     ch = max(import_step(str(src_step)).solids(), key=lambda s: s.volume)
-    out = K.largest(K.boolean("cut", ch, cutters))
+    out = K.largest(K.cut_all(ch, cutters))           # in one boolean (one at a time: 14 s instead of 0.4)
     print(f"chassis pocket: {ch.volume - out.volume:.1f} mm3 removed ({ch.volume:.0f} -> {out.volume:.0f} mm3)", flush=True)
     # The cut's own edges rounded (T-ehaxks round 5; round 4 left them sharp after the chassis FEM went 4.14 -> 4.01 with them rounded,
     # which the lead accepted: still about 4x margin)
