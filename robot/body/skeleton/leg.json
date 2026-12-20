@@ -1,0 +1,619 @@
+{
+ "schema": "ape0-skeleton/0",
+ "section": "leg",
+ "note": "Frame: body frame of the selected manifest (+x R side, -y face, +z up), mm; L = mirror x. Extracted from today's body by robot/body/components/leg.py extract; the leg components read only this.",
+ "source_manifest": "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json",
+ "servo_transforms": {
+  "R|case": [
+   [
+    -1.1102230246251565e-16,
+    0.0,
+    -1.0,
+    56.0
+   ],
+   [
+    0.0,
+    -1.0,
+    0.0,
+    -2.4
+   ],
+   [
+    -1.0,
+    0.0,
+    1.1102230246251565e-16,
+    164.5
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "R|shaft": [
+   [
+    -1.0,
+    -0.0,
+    0.0,
+    30.5
+   ],
+   [
+    0.0,
+    -1.0,
+    0.0,
+    -2.4
+   ],
+   [
+    0.0,
+    0.0,
+    1.0,
+    190.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "R|horn": [
+   [
+    1.0,
+    0.0,
+    -1.2246467991473532e-16,
+    81.5
+   ],
+   [
+    0.0,
+    -1.0,
+    0.0,
+    -2.4
+   ],
+   [
+    -1.2246467991473532e-16,
+    0.0,
+    -1.0,
+    190.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "R|idler": [
+   [
+    1.0,
+    0.0,
+    -1.2246467991473532e-16,
+    81.5
+   ],
+   [
+    0.0,
+    -1.0,
+    0.0,
+    -2.4
+   ],
+   [
+    -1.2246467991473532e-16,
+    0.0,
+    -1.0,
+    190.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "L|case": [
+   [
+    1.1102230246251565e-16,
+    0.0,
+    -1.0,
+    -56.0
+   ],
+   [
+    0.0,
+    -1.0,
+    0.0,
+    -2.4
+   ],
+   [
+    -1.0,
+    0.0,
+    -1.1102230246251565e-16,
+    164.5
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "L|horn": [
+   [
+    -1.0,
+    0.0,
+    -1.2246467991473532e-16,
+    -81.5
+   ],
+   [
+    0.0,
+    -1.0,
+    0.0,
+    -2.4
+   ],
+   [
+    -1.2246467991473532e-16,
+    0.0,
+    1.0,
+    190.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "L|shaft": [
+   [
+    1.0,
+    0.0,
+    0.0,
+    -30.5
+   ],
+   [
+    0.0,
+    -1.0,
+    0.0,
+    -2.4
+   ],
+   [
+    0.0,
+    0.0,
+    -1.0,
+    190.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "L|idler": [
+   [
+    -1.0,
+    0.0,
+    -1.2246467991473532e-16,
+    -81.5
+   ],
+   [
+    0.0,
+    -1.0,
+    0.0,
+    -2.4
+   ],
+   [
+    -1.2246467991473532e-16,
+    0.0,
+    1.0,
+    190.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ]
+ },
+ "defined_holes": {
+  "thigh_roll_flip": {
+   "A13_roll_case_front": [
+    {
+     "hole_id": "STS3250.case+y.3",
+     "opening": [
+      66.25,
+      -8.6,
+      161.0
+     ],
+     "axis_out": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "depth_mm": 3.9,
+     "thread": "M2",
+     "reference_engagement_mm": 3.0
+    },
+    {
+     "hole_id": "STS3250.case+y.4",
+     "opening": [
+      45.75,
+      -8.6,
+      161.0
+     ],
+     "axis_out": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "depth_mm": 3.9,
+     "thread": "M2",
+     "reference_engagement_mm": 3.0
+    }
+   ],
+   "A13_roll_case_rear": [
+    {
+     "hole_id": "STS3250.case-y.3",
+     "opening": [
+      66.25,
+      23.0,
+      157.25
+     ],
+     "axis_out": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "depth_mm": 4.8,
+     "thread": "M2",
+     "reference_engagement_mm": 3.0
+    },
+    {
+     "hole_id": "STS3250.case-y.4",
+     "opening": [
+      45.75,
+      23.0,
+      157.25
+     ],
+     "axis_out": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "depth_mm": 4.8,
+     "thread": "M2",
+     "reference_engagement_mm": 3.0
+    }
+   ],
+   "knee_case": [
+    {
+     "hole_id": "ST3025.case+z.4",
+     "opening": [
+      33.156613044173895,
+      10.998562574504659,
+      143.00618456953728
+     ],
+     "axis_out": [
+      -0.9999999924758943,
+      -5.148801634392362e-06,
+      0.0001225630505569114
+     ],
+     "depth_mm": 4.5,
+     "thread": "M2",
+     "reference_engagement_mm": 3.0
+    },
+    {
+     "hole_id": "ST3025.case+z.5",
+     "opening": [
+      33.15668494860233,
+      -3.0014373493075377,
+      143.00472577268872
+     ],
+     "axis_out": [
+      -0.9999999924758943,
+      -5.148801634392362e-06,
+      0.0001225630505569114
+     ],
+     "depth_mm": 4.5,
+     "thread": "M2",
+     "reference_engagement_mm": 3.0
+    }
+   ],
+   "knee_case_lateral": [
+    {
+     "hole_id": "ST3025.case-z.1",
+     "opening": [
+      73.15661273807365,
+      10.999768526564594,
+      143.00128215171478
+     ],
+     "axis_out": [
+      0.9999999924758943,
+      5.148801634392362e-06,
+      -0.0001225630505569114
+     ],
+     "depth_mm": 4.0,
+     "thread": "M2",
+     "reference_engagement_mm": 3.0
+    },
+    {
+     "hole_id": "ST3025.case-z.2",
+     "opening": [
+      73.15668464250209,
+      -3.000231397247604,
+      142.9998233548662
+     ],
+     "axis_out": [
+      0.9999999924758943,
+      5.148801634392362e-06,
+      -0.0001225630505569114
+     ],
+     "depth_mm": 4.0,
+     "thread": "M2",
+     "reference_engagement_mm": 3.0
+    }
+   ]
+  },
+  "hip_pitch_to_roll_roll_flip": {
+   "A13_pitch_horn": [
+    {
+     "hole_id": "ST3025.horn+z.1",
+     "opening": [
+      60.94957208020321,
+      1.9986426538423923,
+      226.0000022762488
+     ],
+     "axis_out": [
+      0.9999999923032579,
+      7.498504744590642e-05,
+      9.884698705272568e-05
+     ],
+     "depth_mm": 2.95,
+     "thread": "M3",
+     "reference_engagement_mm": 2.95
+    },
+    {
+     "hole_id": "ST3025.horn+z.2",
+     "opening": [
+      60.950788950961254,
+      -4.999405643259377,
+      218.9980512231025
+     ],
+     "axis_out": [
+      0.9999999923032579,
+      7.498504744590642e-05,
+      9.884698705272568e-05
+     ],
+     "depth_mm": 2.95,
+     "thread": "M3",
+     "reference_engagement_mm": 2.95
+    },
+    {
+     "hole_id": "ST3025.horn+z.3",
+     "opening": [
+      60.94973877456069,
+      9.000593773380487,
+      219.00195394176208
+     ],
+     "axis_out": [
+      0.9999999923032579,
+      7.498504744590642e-05,
+      9.884698705272568e-05
+     ],
+     "depth_mm": 2.95,
+     "thread": "M3",
+     "reference_engagement_mm": 2.95
+    },
+    {
+     "hole_id": "ST3025.horn+z.4",
+     "opening": [
+      60.95095564531874,
+      2.0025454762787196,
+      212.0000028886158
+     ],
+     "axis_out": [
+      0.9999999923032579,
+      7.498504744590642e-05,
+      9.884698705272568e-05
+     ],
+     "depth_mm": 2.95,
+     "thread": "M3",
+     "reference_engagement_mm": 2.95
+    }
+   ],
+   "A9_roll_horn": [
+    {
+     "hole_id": "STS3250.horn+y.1",
+     "opening": [
+      49.0,
+      -11.6,
+      190.0
+     ],
+     "axis_out": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "depth_mm": 2.5,
+     "thread": "M3",
+     "reference_engagement_mm": 2.5
+    },
+    {
+     "hole_id": "STS3250.horn+y.2",
+     "opening": [
+      56.0,
+      -11.6,
+      197.0
+     ],
+     "axis_out": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "depth_mm": 2.5,
+     "thread": "M3",
+     "reference_engagement_mm": 2.5
+    },
+    {
+     "hole_id": "STS3250.horn+y.3",
+     "opening": [
+      56.0,
+      -11.6,
+      183.0
+     ],
+     "axis_out": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "depth_mm": 2.5,
+     "thread": "M3",
+     "reference_engagement_mm": 2.5
+    },
+    {
+     "hole_id": "STS3250.horn+y.4",
+     "opening": [
+      63.0,
+      -11.6,
+      190.0
+     ],
+     "axis_out": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "depth_mm": 2.5,
+     "thread": "M3",
+     "reference_engagement_mm": 2.5
+    }
+   ],
+   "A9_roll_idler": [
+    {
+     "hole_id": "STS3250.idler-y.1",
+     "opening": [
+      49.0,
+      25.0,
+      190.0
+     ],
+     "axis_out": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "depth_mm": 2.1,
+     "thread": "M3",
+     "reference_engagement_mm": 2.1
+    },
+    {
+     "hole_id": "STS3250.idler-y.2",
+     "opening": [
+      56.0,
+      25.0,
+      197.0
+     ],
+     "axis_out": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "depth_mm": 2.1,
+     "thread": "M3",
+     "reference_engagement_mm": 2.1
+    },
+    {
+     "hole_id": "STS3250.idler-y.4",
+     "opening": [
+      63.0,
+      25.0,
+      190.0
+     ],
+     "axis_out": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "depth_mm": 2.1,
+     "thread": "M3",
+     "reference_engagement_mm": 2.1
+    }
+   ]
+  }
+ },
+ "mates": {
+  "R_knee_ST3025_case": {
+   "step": "artifacts/cove50-engineering-competition/elbow-studio/direct-servo/r1/source/ST3025-MODEL/ST3025-MODEL.stp",
+   "solids": [
+    0,
+    1,
+    3,
+    4,
+    5,
+    6,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "transform": [
+    [
+     -0.0,
+     -0.0,
+     -1.0,
+     51.7
+    ],
+    [
+     -0.0,
+     -1.0,
+     0.0,
+     4.0
+    ],
+    [
+     -1.0,
+     -0.0,
+     0.0,
+     133.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "fit_max_mm": 7.702283255639486e-12
+  },
+  "R_hip_pitch_ST3025_output": {
+   "step": "artifacts/cove50-engineering-competition/elbow-studio/direct-servo/r1/source/ST3025-MODEL/ST3025-MODEL.stp",
+   "solids": [
+    2,
+    7
+   ],
+   "transform": [
+    [
+     0.0,
+     -0.0,
+     1.0,
+     38.1
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     2.0
+    ],
+    [
+     -1.0,
+     0.0,
+     0.0,
+     229.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "fit_max_mm": 5.030642569181509e-12
+  }
+ }
+}

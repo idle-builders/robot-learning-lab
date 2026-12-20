@@ -242,6 +242,180 @@ Draft geometry skips 3D fillets and edge rounding; stage 4 is then not a valid s
 Still not done: pair checks against neighbours (today's measurements inside the builders), leases for agents in one
 checkout, and the skeleton as the source today's body is built from (it is extracted from it).
 
+### Foot components (2026-12-19, measured)
+
+`robot/body/components/foot.py` wraps four generators unchanged: `foot.roll-servo` (foot_roll_servo.py: the ST3215
+vendor-STEP members on the skeleton's transforms), `foot.plate` (foot_screws.py), `foot.coupler` (ankle_coupler_screws.py)
+and `foot.shell` (foot_shell.py, Manifold meshes). Their skeletons are `robot/body/skeleton/foot-<component>.json`
+(`foot.py extract <component>`). Those files hold the defined holes after snap_iface, the source rows, boot sites, and the
+wheel faces, flange backs, disc radii and hub section. They also hold the shin bore radius, heel taper nodes, pad floors,
+FSR sites, bond film mesh and plate slide strip. The neighbours of the rf_round_part edge jobs are kept as the classifier's
+own sample cloud, cut to points within 0.85 mm of the part's non-bed edges. That cloud is 1.7 MB for the coupler and
+0.6 MB for the plate. An edge that a builder edit moves farther than that finds no neighbour and is rounded.
+Times: draft 15 / 15 / 37 / 16 s (servo / plate / coupler / shell), 53 s for all four in two processes; final 19 s / 5555 s /
+4288 s / 18 s on a busy laptop. The foot-screws chain run took 2616 s, so parts.py now takes a section's
+`FINAL_TIMEOUT_S` (foot 7200 s; it was 3600). Against the selected body (pelvis-core), all 48 final parts (8 servo, 16
+plate, 10 coupler, 14 shell) are within 0.04 % of volume. The worst is the coupler washers at -0.04 %; the coupler is
+-0.014 / -0.027 % (R / L, exact STEP volume against the manifest row) and the plate is 0.000 %. Bounds are within 0.007 mm.
+Drafts: plate +0.033 %, coupler -0.6 % (pocket-floor and ear fillets skipped), bounds 0.006 mm. The servo case and shaft
+are not valid solids in the vendor STEP either. No version reads another section's outputs or a manifest. Remaining reads
+under `artifacts/` are the vendor ST3215 STEP and the base STEPs the builders edit: the TopOpt foot of ape-proportions,
+its sleeves of section-build-combined and the refit coupler of motor-refit. The final rounds import
+`robot/body/leg/build_upper_hip_connectors.py`, which brings in `leg/common.py`, `occ_solids.py` and the
+build-upper-hip-connectors and package-complete-leg-hip configuration. A change there marks plate and coupler finals out of
+date, but drafts are unaffected. Isolation: an edit to foot_screws.py, ankle_coupler_screws.py or foot_shell.py marks only
+its own component out of date. An edit to foot_roll_servo.py marks the servo, plate and coupler out of date (the plate
+clips its ears on the servo solids, and the coupler imports the module).
+
+### Leg components (2026-12-19)
+
+Six components in `robot/body/components/leg.py`, one module and one skeleton file per builder (`_leg_<builder>.py`,
+`robot/body/skeleton/leg*.json`): `leg.thigh` and `leg.pitch-roll` (roll-flip Stage 4 / 5), `leg.hip-yaw`,
+`leg.shin-frame` (knee-shin-screws plus the shin cover's insert holes and front lips), `leg.thigh-shell` and
+`leg.shin-cover` (mesh). Geometry time, draft / final: thigh 61 / 1162 s, pitch-roll 14 / 296 s, hip-yaw 5 / 67 s,
+shin-frame 79 / 2034 s, thigh-shell 27 / 59 s, shin-cover 84 / 139 s (the generators: roll-flip-cad about 1050 s,
+knee-shin-screws 620-1340 s, thigh-shell 195 s, shin-cover 114 s). Memguard waits on the shared laptop added up to
+45 min of wall time to a draft. The 26 component parts match today's body: final B-rep volumes equal the manifest STEPs within
+0.02 %, the mesh parts equal in volume and bounds, bounds within 0.006 mm; drafts within 0.14 % and 0.007 mm (most
+edges here are rounded in 2D). Skeleton values: the STS3250 transforms and defined holes, the knee case and hip-pitch
+output as the vendor ST3025 STEP placed by a recovered rigid transform (1e-11 mm), the hip piece's mount values (hip
+section), the arm slot floors, the shin cover's cut plane, mount sites and the ankle coupler's vertices near the side
+walls, and the tracked neighbour triangles within 2.5 mm of the shin frame for its final edge jobs
+(`leg-shin-neighbours.npz`, 0.6 MB). No component reads another section's geometry or `robot/body/hip-shell/`
+(thigh_shell.py's hip-shell kit and leg-motion imports get stand-ins). The shin frame edits the leg's two motor-refit
+STEPs and uses three motor-refit meshes (frame, knee case and knee wheel) with the skeleton's placement offset.
+The thigh shell uses the leg's roll-flip thigh bracket. The shin cover uses the knee-shin-screws frame before the
+cover pilots and the skeleton's front-screw bounds. The reviewed drafts took 50 s for shin-frame geometry and 66 s for
+shin-cover geometry. All four cover meshes match the manifest bounds, with volume differences below 0.000001 %.
+Isolation: an edit to hip_yaw_screws.py or knee_shin_screws.py marks
+only its component; thigh_shell.py or leg_shell.py marks the shells and the shin frame (its holes come from there);
+build_upper_hip_connectors.py marks all but hip-yaw (thigh_shell.py imports it). Left out as checks or bought hardware:
+the placed STS3250 members, screws, nuts, washers, and the shell's hip, rim and containment measurements.
+
+### Torso components (2026-12-19, measured)
+
+`robot/body/components/torso.py`, skeleton `robot/body/skeleton/torso.json`: the pelvis core's post sites (was a read of
+the hip section's `core/mounts.json`), the neck anchor pad and its insert thread (were reads of `neck-head/*.json`) and the
+neck's 25 pocket cutters (boxes and cylinders recorded from `neck_core_parts.chassis_cutters`). The skeleton also records
+the eight rear board holes measured on the two supplier STEPs. The component build can therefore skip the archived
+electronics assembly manifest used to locate those STEPs. Five components wrap
+`torso_screws.build` / `pelvis_cradle.build` with their file saves kept in memory: `torso.chassis` (with the neck pocket
+cut, which today happens in neck-core), `torso.front-carrier`, `torso.rear-carrier`, `torso.cradle`, `torso.hardware`
+(64 screws, washers, spacers and inserts, from the hardware sites alone). Draft / final per component: chassis 46 / 193 s,
+front carrier 20 / 25 s, rear carrier 21 / 22 s, cradle 6 / 12 s, hardware 20 / 21 s; all 5 in 67 s at draft and 193 s at
+final, 2 at a time (today: torso-screws 316 s plus neck-core's chassis cut, pelvis-cradle 53 s). All 72 final parts equal today's: volume within 0.01 % of the native STEP,
+bounds within 0.005 mm of the manifest mesh (the chassis 0.33 mm off the manifest's coarse gmsh mesh; against today's
+STEP its bounds are identical). The 14 bought parts torso-screws moves 1.5 mm back (dorsal cells, fins, insulators, IMU,
+ADC) are not made parts and stay in the manifest. The chassis and legacy neck generator share the pocket cut and its
+edge rounding in `design_kit/chassis_pocket.py`. Isolation: an edit to `pelvis_cradle.py` marks only `torso.cradle`, to
+`torso_screws.py` the
+other four; `spine_chassis.py` and `torso_carriers.py` mark all five, torso `common.py` all but the cradle.
+
+### Neck and head components (2026-12-19, measured)
+
+`robot/body/components/neck.py`. The neck core reads nothing of the rest of the body (skeleton `neck.json` says so); its
+seven components each build part functions of `neck_core_parts.py` on the core's own geometry (`neck.servos`, `.post`,
+`.lifter`, `.collar`, `.arms`, `.head-link`, `.mounts`). The head carrier's 16 measurements of supplier boards, spacers
+and nuts on the shell-pass manifest (`head_holes` / `defined_holes`, call by call) are replayed from `neck-head.json`;
+the 20 shell-pass rows `held_parts.py` reads are in `neck-held.json`. Draft / final: servos 23 / 27 s, post 18 / 18 s,
+lifter 20 / 23 s, collar 21 / 24 s, arms 19 / 21 s, head-link 18 / 36 s, mounts 24 / 45 s, head-carrier 65 / 58 s,
+heatsink-guard 5 / 9 s, head-skin 31 / 28 s, held-parts 6 / 9 s; all 11 at final in 154 s wall, 2 at a time (today:
+neck-core 260 s, head-unit 104 s, held-parts 6 s). All 95 final parts equal today's within 0.075 % (the version's
+0.1 mm3 rounding) and 0.012 mm. The ST3215 members are the supplier STEP's solids and are not valid solids. Left:
+`neck.head-skin` reads motor-refit's head skin mesh (an npz output of another generator; npz files are not kept in Git, so
+it has no skeleton place yet). The held-parts builder takes its OCC helpers from `design_kit/occ_ops.py`. The neck-collar
+generator is gone (neck-core dropped `head_neck_collar`). The design kit's 2D helpers come from `shape_helpers.py` plus
+a copy of `extrude_xy_to_x` for the core, and from neck-head's `common.py` for the head (as today); a stand-in
+`checks.core` keeps the leg's and hip's modules out. Isolation: `held_parts.py` marks only held-parts; `head_unit.py`,
+neck-head `common.py` and `head_holes.py` the three head components; `neck_core.py` the seven core components;
+`neck_core_parts.py` those, the carrier and the guard.
+
+Head-unit's differing meshes: across 18 recorded head-unit runs the carrier's STEP is byte-identical while its npz mesh
+takes 4 values, with identical recorded inputs. The mesh is a function of the in-memory B-rep, not of the meshing: the
+same carrier meshed in memory, from its STEP and from a BRep round trip gives 179907, 180090 and 179937 vertices, each
+repeatable (parallel or serial OCC meshing, repeated processes). The head_holes measurements are identical with and
+without the shared fit cache, and two fresh carrier builds here gave the same mesh. So the runs differed in the
+in-memory B-rep below the STEP's printed precision, from no recorded input; not reproduced here. Meshing the STEP read
+back (as the components do for their versions) would make the stored mesh reproducible.
+
+### Hip components (2026-12-19)
+
+`robot/body/components/hip.py`: `hip.pieces` (generator hip-pieces: R/L hip cheek shells, their screws, nuts and sleeve
+sets, 12 parts) and `hip.core` (generator pelvis-core: front and back core halves, chest accent, screws, nuts, sleeve sets,
+21 parts). The builder `pelvis_form.py` runs unchanged with its output folder in the build's scratch. It reads no manifest
+and no other generator's output; its one input from another section, the battery cells' place from the motor-refit config
+(`_cells`), is now in `robot/body/skeleton/hip.json` (also patched in the spawned process that meshes each core half);
+`hip-pieces.json` holds nothing but the manifest it must not read. pelvis-core-body is not a component: it only composes
+the body manifest, which the dashboard composition replaces. The core's `mounts.json` (input of the torso's chassis posts)
+is not a part and is not in the store.
+
+| Component | Draft | Final | Today (gen-cache) |
+|---|---|---|---|
+| hip.pieces | 55 s | 207 s | 93 s |
+| hip.core | 446 s | 1745 s | 1241 s |
+
+Geometry seconds, on a shared laptop at load 5-15 (other agents' checks); memguard waits not counted (one draft waited
+64 min for memory). The shells are signed distance fields meshed by marching cubes, so there is no fillet pass to skip:
+draft doubles the grid spacing (0.6 / 0.7 mm) and pools the field evaluation from 20 000 points (the builder pools from
+300 000, so on the coarse grid the vertex projection ran in one process: 300 of a core half's 390 s; with the pool the
+draft went from 782 to 446 s). That was still 7.4 min against the one-minute goal (grid sampling alone 172 s), so the
+draft grid went to 4x the spacing (1.2 / 1.4 mm): core draft 85 s, pieces 32 s at load 10; walls come out thinner (volume
+-4.0 % cheeks, -4.4 to -4.8 % core halves, -6.9 % chest accent), bounds within 0.09 mm, all watertight. At final, field evaluation took 440–570 s on the grid and about 350 s for projection per
+half (peak 8.1 GB). All 33 final vertex and face arrays match the selected body's meshes exactly. At the 2x grid the draft meshes differed by up to 0.185 % (cheeks), 0.111 % (core halves) and 1.411 % (chest
+accent) in volume and 0.051 mm in bounds.
+Reads: pelvis_form.py, its config values, the shared fastening / hardware kit and data, the skeleton; nothing under
+`artifacts/`, no motor-refit values. Isolation: an edit to pelvis_form.py marks both hip components out of date (one
+builder file makes both) and nothing else.
+
+### Sensing components (2026-12-19)
+
+`robot/body/components/sensing.py`: `sensing.sensors` (fsr_sensors.py, 6 FSR 402 placed), `sensing.backings`
+(fsr_backings.py, 6 backing discs and 6 bond layers), `sensing.pucks` (fsr_pucks.py, 6 silicone pucks). The builders
+read only the contact coupon (and the manufacturer STEP, a pinned external input) and write in their study's STEP frame;
+the body places each STEP by its `native_step_offset_mm` (+-8 mm in x, -12.45 mm in y at the toes), which is now in
+`robot/body/skeleton/sensing.json`. Each component loads only its own builder; no fillets, so draft = final (final adds
+the STEPs). Build: sensors 3.4 / 3.7 s, backings 2.2 / 2.4 s, pucks 3.3 / 3.4 s geometry (draft / final), about 10 s for
+all three. Final parts equal today's: exact volume 0.000 % against `native_volume_mm3`, bounds within 0.006 mm of the
+body's tessellated meshes (`ape-proportions/parts/moved`), all valid solids. Isolation: an edit to fsr_backings.py marks
+only `sensing.backings` out of date.
+
+### Round by design: the foot plate (2026-12-19, measured, T-fd4zkt)
+
+The four slowest finals were legacy STEPs edited with boolean cuts and then rounded by `rf_round`'s greedy search (about
+1,000 single fillet calls; the time goes into checking each accepted step with a 0.03 mm mesh and a STEP round trip). The
+foot plate is now a new part, `robot/body/leg/foot_plate.py`: the sole slab on the old plan outline, a U round the
+ankle-roll case (two flat 4 mm walls from the case faces to the tubes' ends, a block across its -x end with the cable
+bore), the two boot bosses. Every profile is rounded in 2D; the fused body gets one fillet call for its concave edges and
+one for its convex edges; every cutter is a solid of revolution whose mouth flares in its own profile. No search.
+What made the two calls succeed: no profile corner may meet another feature within about a fillet radius (the +y wall's
+step under the case panel ended 0.4 mm from the outer sleeve's rim and the clearance circle; the end block's corner landed
+on the outline's corner arc; a pocket's flare reached a wall's root round). Each was removed by moving the construction,
+not by smaller radii.
+
+| R plate | today (edited TopOpt) | round by design |
+|---|---|---|
+| final component build | 5555 s | 19 s (geometry 12 s); draft 8.5 s |
+| volume | 30 798 mm3 | 29 905 mm3 |
+| edges: free sharp edges / corners (R + L) | 594 / 40 | 0 / 0 |
+| check warnings, candidate set (R + L) | 722 | 23 |
+| geometry: micro-edges, hub steps | 40, 8 | 0, 0 |
+| walls: thinnest wall; gaps under one line | 0.087 mm; 29.7 mm2 | 0.848 mm (rim by the idler, as before); 0 |
+| holes: thinnest boss wall | 0.747 mm | 0.746 mm (same rim) |
+| small features under 2 lines | 5 (0.92 mm) | 4 (0.93 mm) |
+| screws: engagement shortfall | 4 (case tap depth) | 4 (same stacks) |
+| clearance: coupler / horn / idler | 0.084 / 0.94 / 0.94 mm | 0.092 / 0.94 / 0.94 mm |
+| fit (library poses) | pass | pass |
+| FEM heavy 6 kg 1.5 g, PAHT-CF: peak / p99 / p99 strength ratio / max displacement | 31.6 / 3.43 MPa / 25.7 / 0.59 mm | 19.6 / 3.07 MPa / 28.7 / 0.36 mm |
+
+Interfaces kept: the four case sleeves, washers and screws (stacks from the same plan code), the boot bosses, inserts and
+their sites, the plan outline (the TopOpt spline steps and fins made lines; the heel's rear edge runs straight to x 45.5 so
+the heel boss's face stays flat over its insert, up to 0.7 mm more plate there), the slab top and bed. Changed: the walls
+bear on the case faces over their whole length below the case's raised panels (+y wall top z 11.7, -y wall dips round its
+panel); the -y heads sit on their washers outside the wall instead of in pockets; the medial cable bore is dia 5.4 at z 9.9
+(was dia 6.0 at z 8.3) so its flared mouths clear the block's root and top rounds; the TopOpt webs and gussets are gone.
+The plate skeleton is now 5 kB (holes, the old sleeve row that sets the stacks, boss sites): the rounding neighbours' cloud
+is no longer needed, and the plate no longer imports `build_upper_hip_connectors.py`.
+
 ## Background figures
 
 - 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.

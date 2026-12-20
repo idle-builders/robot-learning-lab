@@ -1,5 +1,5 @@
 # The body as built from components (pilot, docs/research/build-and-landing.md): component -> version id in the
-# part store, or latest (the newest version whose inputs are unchanged here). Parts not listed come from the
+# part store, or latest (current final if available, otherwise current draft). Parts not listed come from the
 # body manifest. Change with robot/body/components/parts.py pin or the design dashboard's version picker.
 pins:
   arm.blue-u: latest
@@ -8,3 +8,34 @@ pins:
   arm.shell: latest
   arm.upper-arm: latest
   arm.wrist: latest
+  foot.coupler: latest
+  foot.plate: latest
+  foot.roll-servo: latest
+  foot.shell: latest
+  hip.core: latest
+  hip.pieces: latest
+  leg.hip-yaw: latest
+  leg.pitch-roll: latest
+  leg.shin-cover: latest
+  leg.shin-frame: latest
+  leg.thigh-shell: latest
+  leg.thigh: latest
+  neck.arms: latest
+  neck.collar: latest
+  neck.head-carrier: latest
+  neck.head-link: latest
+  neck.head-skin: latest
+  neck.heatsink-guard: latest
+  neck.held-parts: latest
+  neck.lifter: latest
+  neck.mounts: latest
+  neck.post: latest
+  neck.servos: latest
+  sensing.backings: latest
+  sensing.pucks: latest
+  sensing.sensors: latest
+  torso.chassis: latest
+  torso.cradle: latest
+  torso.front-carrier: latest
+  torso.hardware: latest
+  torso.rear-carrier: latest

@@ -22,33 +22,19 @@ generators:
   outputs:
   - artifacts/robot/body/leg/foot-screws/records.json
   - artifacts/robot/body/leg/foot-screws/parts
-  notes: Edited foot monocoque + sleeves (T-rptay5) that roll_flip_checks manifest swaps in, with the two boot retention bosses (T-jh7fcm, sites
-    from the shell-pass manifest's shell_pass.boot.screws), two-line ears, sleeve-bore rims and the source's knife fins trimmed
-    (T-2zsx4w); without it the manifest keeps the unedited foot and warns (2026-11-20 run).
+  notes: The foot plate (built round by design in foot_plate.py, T-d55sfd) + its case sleeves, washers and boot-boss inserts (T-rptay5,
+    T-jh7fcm; boss sites from the shell-pass manifest's shell_pass.boot.screws), which roll_flip_checks swaps into the manifest;
+    without it the manifest keeps the unedited foot and warns (2026-11-20 run).
   after:
   - shell-pass
   - foot-roll-servo
 parts:
 - match: R_foot_monocoque_combined
   kind: printed
-  edges:     # rf_round_part (legs warnings pass 2026-12-17): the builder keeps the bed and its first 1.05 mm sharp (a round there leaves
-             # the ceilings beside it unsupported). Each case-sleeve ear (EAR_H 1.3 mm, two lines) keeps its edges: rounds on both its
-             # faces left a 0.34 mm top on the -y ear (small_features under one line)
+  edges:     # foot_plate.py, round by design (T-d55sfd, 2026-12-19): the bed and its first 1.05 mm stay sharp (a round there leaves the
+             # ceilings beside it unsupported); every other edge is rounded while the part is built
     first_layers_mm: 1.05
-    sharp_ok_boxes:
-    - lo_mm: [32.6, 14.75, 3.35]
-      hi_mm: [43.4, 16.15, 14.15]
-      why: thin_ear
-    - lo_mm: [53.3, 14.75, 3.35]
-      hi_mm: [64.1, 16.15, 14.15]
-      why: thin_ear
-    - lo_mm: [28.85, -18.55, 3.35]
-      hi_mm: [39.65, -17.15, 14.15]
-      why: thin_ear
-    - lo_mm: [53.3, -18.55, 3.35]
-      hi_mm: [64.1, -17.15, 14.15]
-      why: thin_ear
-  notes: 'Two small bosses on the plate carry the boot halves'' retention screws (T-jh7fcm): toe tip (face y -63.25, axis z 9.7) and heel (face y 44.35, the plate''s rear edge, axis z 8), block 8.0 x 7.5 mm (sites from shells.py BOOT_*); foot_screws.py boot_bosses. Hardware set (T-g66znp): each boss takes a brass M2 x 3 heat-set insert flush with its face in a dia 3.2 x 3.3 hole, a dia 2.4 tip bore beyond it to 6.0 from the face (was a dia 1.7 x 6 PA2 pilot); 2.4 / 2.15 mm of boss round the hole. The four foot-roll case sleeves sit in dia 3.6 slip bores (were 3.9); the -y head pockets'' floors lie 0.6 mm deeper, on the tubes'' ends under the washers.'
+  notes: 'Two small bosses on the plate carry the boot halves'' retention screws (T-jh7fcm): toe tip (face y -63.25, axis z 9.7) and heel (face y 44.35, the plate''s rear edge, axis z 8), block 8.0 x 7.5 mm (sites from shells.py BOOT_*); foot_plate.py. Hardware set (T-g66znp): each boss takes a brass M2 x 3 heat-set insert flush with its face in a dia 3.2 x 3.3 hole, a dia 2.4 tip bore beyond it to 6.0 from the face (was a dia 1.7 x 6 PA2 pilot); 2.4 / 2.15 mm of boss round the hole. The four foot-roll case sleeves sit in dia 3.6 slip bores (were 3.9); the -y heads seat on two washers on the tubes'' ends, on the -y wall''s face (foot_plate.py, round by design, T-d55sfd).'
   line: print:R_foot_monocoque_combined
   name: R_foot_monocoque_combined
   make_buy: make
@@ -190,7 +176,7 @@ parts:
     thickness_mm: 0.3
   supplier: unknown
   part_number: M2 washer ISO 7092
-  notes: 'two on each -y foot-roll case tube under the M2x8 head (hardware set, T-g66znp): set tube 4 + 2 x 0.3 make the 4.6 mm stack over the old 4.5 shop sleeve, so the thread ends 0.1 mm short of the 2.8 mm modelled hole bottom (one washer: 0.2 past it); they lie on the tube''s end in the head pocket (r 4.05), whose floor drops 0.6 mm to the tube''s end; the plate records the head seat (screw_seat_planes)'
+  notes: 'two on each -y foot-roll case tube under the M2x8 head (hardware set, T-g66znp): set tube 4 + 2 x 0.3 make the 4.6 mm stack over the old 4.5 shop sleeve, so the thread ends 0.1 mm short of the 2.8 mm modelled hole bottom (one washer: 0.2 past it); they lie on the tube''s end at the -y wall face; the plate records the head seat (screw_seat_planes)'
   section: Ankle / foot
 - match: R_foot_monocoque_combined_insert_toe
   kind: hardware
@@ -242,24 +228,10 @@ parts:
   section: Ankle / foot
 - match: L_foot_monocoque_combined
   kind: printed
-  edges:     # rf_round_part (legs warnings pass 2026-12-17): the builder keeps the bed and its first 1.05 mm sharp (a round there leaves
-             # the ceilings beside it unsupported). Each case-sleeve ear (EAR_H 1.3 mm, two lines) keeps its edges: rounds on both its
-             # faces left a 0.34 mm top on the -y ear (small_features under one line)
+  edges:     # foot_plate.py, round by design (T-d55sfd, 2026-12-19): the bed and its first 1.05 mm stay sharp (a round there leaves the
+             # ceilings beside it unsupported); every other edge is rounded while the part is built
     first_layers_mm: 1.05
-    sharp_ok_boxes:
-    - lo_mm: [-43.4, 14.75, 3.35]
-      hi_mm: [-32.6, 16.15, 14.15]
-      why: thin_ear
-    - lo_mm: [-64.1, 14.75, 3.35]
-      hi_mm: [-53.3, 16.15, 14.15]
-      why: thin_ear
-    - lo_mm: [-39.65, -18.55, 3.35]
-      hi_mm: [-28.85, -17.15, 14.15]
-      why: thin_ear
-    - lo_mm: [-64.1, -18.55, 3.35]
-      hi_mm: [-53.3, -17.15, 14.15]
-      why: thin_ear
-  notes: 'Two small bosses on the plate carry the boot halves'' retention screws (T-jh7fcm): toe tip (face y -63.25, axis z 9.7) and heel (face y 44.35, the plate''s rear edge, axis z 8), x mirrored, block 8.0 x 7.5 mm (sites from shells.py BOOT_*); foot_screws.py boot_bosses. Hardware set (T-g66znp): each boss takes a brass M2 x 3 heat-set insert flush with its face in a dia 3.2 x 3.3 hole, a dia 2.4 tip bore beyond it to 6.0 from the face (was a dia 1.7 x 6 PA2 pilot); 2.4 / 2.15 mm of boss round the hole. The four foot-roll case sleeves sit in dia 3.6 slip bores (were 3.9); the -y head pockets'' floors lie 0.6 mm deeper, on the tubes'' ends under the washers.'
+  notes: 'Two small bosses on the plate carry the boot halves'' retention screws (T-jh7fcm): toe tip (face y -63.25, axis z 9.7) and heel (face y 44.35, the plate''s rear edge, axis z 8), x mirrored, block 8.0 x 7.5 mm (sites from shells.py BOOT_*); foot_plate.py. Hardware set (T-g66znp): each boss takes a brass M2 x 3 heat-set insert flush with its face in a dia 3.2 x 3.3 hole, a dia 2.4 tip bore beyond it to 6.0 from the face (was a dia 1.7 x 6 PA2 pilot); 2.4 / 2.15 mm of boss round the hole. The four foot-roll case sleeves sit in dia 3.6 slip bores (were 3.9); the -y heads seat on two washers on the tubes'' ends, on the -y wall''s face (foot_plate.py, round by design, T-d55sfd).'
   line: print:L_foot_monocoque_combined
   name: L_foot_monocoque_combined
   make_buy: make
@@ -453,7 +425,7 @@ assembly:
     - right_leg:p042
     status: seeded
     derived: 'Place the plate from below. With it seated, hand-fit the four 4 mm sleeve tubes, two from +y and two from -y, and lay two
-      M2 washers on each -y tube''s end in its head pocket. Hold them in place until the case screws are started in s040 and s041.'
+      M2 washers on each -y tube''s exposed end. Hold them in place until the case screws are started in s040 and s041.'
   - id: left_leg:p043
     subassembly: left_leg
     part: L_foot_monocoque_combined
@@ -468,7 +440,7 @@ assembly:
     - left_leg:p042
     status: seeded
     derived: 'Place the plate from below. With it seated, hand-fit the four 4 mm sleeve tubes, two from +y and two from -y, and lay two
-      M2 washers on each -y tube''s end in its head pocket. Hold them in place until the case screws are started in s040 and s041.'
+      M2 washers on each -y tube''s exposed end. Hold them in place until the case screws are started in s040 and s041.'
   - id: right_leg:foot-insert-toe
     subassembly: right_leg
     part: R_foot_monocoque_combined_insert_toe
@@ -508,7 +480,7 @@ compose:                           # edits of the manifest composed by roll_flip
   takes: parts
   after: [torso-screws]
   needs: [foot-screws]
-  notes: the edited foot monocoque + sleeves (T-rptay5)
+  notes: the parametric foot monocoque + sleeves (T-rptay5)
 config:
   # robot/body/leg/foot_screws.py module constants (moved 2026-11-24)
   CONNECTOR:
@@ -517,30 +489,6 @@ config:
     value: foot_monocoque_combined
   SLEEVES:
     value: foot_monocoque_combined_steel_sleeves
-  KEEP_OUT:
-    value: [foot_roll_ST3215_case, foot_roll_ST3215_shaft, foot_roll_ST3215_idler, foot_roll_ST3215_horn]
-    doc: 'the ankle-roll ST3215 members (foot_roll_servo.py) the printed ears and rims stop at: case (first: it stands still), output shaft,
-      idler and horn (the old C047 case carried the shaft; the horn was missing: the 1.3 mm ear met it, 3.6 mm3, T-2zsx4w)'
-  POCKET_R:
-    value: 4.05
-    doc: '= 8.0 / 2 + 0.05. pocket radius around each head: the heated press tip (checks/press_lib.py TIP_D / 2) + clearance, so the tip reaches the sleeve'
-  EAR_R:
-    value: 5.1
-    doc: '= 10.0 / 2 + 0.1. printed ear from the case face to the part''s back: the flat counter face the anvil annulus rests on'
-  EAR_H:
-    value: 1.3
-    doc: 'ear height above the case face (the case face stands 0.2 mm off the hole opening): two 0.62 mm lines (0.6 nozzle). At 0.5
-      the ear stood free above the plate''s arch and beside it as a 0.5 mm blade, 13 features under one line (T-2zsx4w)'
-  EAR_CLEAR:
-    value: 1.0
-    unit: mm
-    doc: 'margin of the ear clip off the servo members that turn with the roll output (shaft, idler, horn: KEEP_OUT after the case): no
-      ear runs along a turning member at zero clearance (T-2zsx4w)'
-  RIM_W:
-    value: 0.7
-    unit: mm
-    doc: 'printed tube round each sleeve bore from the case face to the head seat, over one 0.62 mm line: beside the foot-roll output the
-      source''s bore wall ran out to 0.09 mm (x 59.9, z 10.2, both case faces; T-2zsx4w). Leaves 0.94 mm to the idler''s dia 19.2 disc'
   SLIP_CLEAR:
     value: 0.05
     unit: mm
@@ -570,26 +518,6 @@ config:
     unit: mm
     doc: 'M2 clearance bore beyond the insert''s hole for the screw''s tip, to the old pilot''s depth (6.0 from the boss face, the shell pass''s
       pilot_depth_mm)'
-  TRIM_BOXES:
-    value:
-    - {lo: [89.45, 23.95, 1.5], hi: [89.85, 29.0, 6.0], what: 'fin on the lateral heel edge, 0.09 x 4.7 x 3.2 mm (the 0.05 mm wall at x 89.6)'}
-    - {lo: [82.95, 37.3, 1.5], hi: [85.2, 37.5, 6.0], what: 'fin on the heel''s rear corner, 0.1 x 2 x 3.2 mm'}
-    - {lo: [17.0, 16.12, 1.5], hi: [19.1, 17.5, 13.5], what: 'spike on the medial edge behind the case, 0.85 mm, 15 deg wedge, z 2-13'}
-    - {lo: [17.0, -54.0, 1.5], hi: [19.1, -52.62, 6.0], what: 'spike on the medial edge at the toe plate, 0.8 mm, 15 deg wedge'}
-    - {lo: [18.7, -23.0, 13.0], hi: [19.1, -19.8, 14.0], what: 'T-head of the medial top rib in front of the case, 0.3 mm flanges'}
-    - {lo: [54.3, 37.3, 9.36], hi: [55.9, 37.72, 9.8], what: 'tip of a 43.6 deg wedge between the heel web''s slope and its y 37.35 face (geometry acute_wedge_edges): a 0.3 mm flat (legs warnings pass 2026-12-17)'}
-    - {lo: [45.4, 37.3, 9.36], hi: [46.6, 37.72, 9.8], what: 'its twin at x 46.2, 0.3 mm flat'}
-    - {lo: [31.45, -20.1, 6.8], hi: [32.1, -18.45, 7.4], what: 'knife tip of the wedge between the inner -y case tube''s outer wall and the plate''s wall at x 31.6, 0.13 mm wide at z 6.95 (T-g66znp: there the 3.6 slip bore''s bottom, z 6.95, lies on a layer, and the left foot''s small_features read the tip as an island under one line)'}
-    unit: mm
-    doc: 'boxes (right foot, manifest frame) cut from the part: knife-edge fins and spikes of the source part (the TopOpt chain), each
-      under one print line, so the slicer drops them and the walls check reads them as walls under one line (338 mm2 before; T-2zsx4w)'
-  POCKET_H:
-    value: 16.0
-    doc: 'pocket cut height above the head seat: the heated tip length (press_lib TIP_L 15) + 1'
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
     doc: Material (robot/body/checks/data/materials.json entry) of steel hardware this builder writes (sleeves, screws, washers) when the part's entry names none.
-  ROUND_R:
-    value: [0.5, 0.75]
-    unit: mm (convex, concave)
-    doc: 'edge rounds of the edited foot plate (owner rule M-444xnf: only edges with a job stay sharp; legs warnings pass 2026-12-17): every sharp edge without a job, after all cuts, by build_upper_hip_connectors.rf_round_part (then at half and a quarter of the radius where OCC refuses)'

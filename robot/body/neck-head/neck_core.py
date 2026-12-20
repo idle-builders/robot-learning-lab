@@ -502,7 +502,8 @@ def build_parts(out=ART, chassis=True):
         r.setdefault("bom_group", r["name"])
     doc_chassis = None
     if chassis:                                            # the pocketed spine chassis (M-hnkamg)
-        ch0, ch = NP.cut_chassis(CHASSIS_SRC, NP.chassis_cutters(geo, [parts["neck_yaw_mount"], parts["neck_pitch_mount"]]))
+        from design_kit.chassis_pocket import cut_chassis
+        ch0, ch = cut_chassis(CHASSIS_SRC, NP.chassis_cutters(geo, [parts["neck_yaw_mount"], parts["neck_pitch_mount"]]))
         cf = NP.save(CHASSIS, ch)
         doc_chassis = dict(cf, **BOM_CONFIG.mass_record(CHASSIS, cf["volume_mm3"], "torso-screws"),
                            neck_core=f"pocket cut by robot/body/neck-head/neck_core.py (M-hnkamg): {ch0.volume - ch.volume:.1f} mm3 "

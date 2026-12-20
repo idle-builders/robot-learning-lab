@@ -253,7 +253,7 @@ def head_screws(man: dict) -> list[dict]:
     comp = HH.compute_posts()
     plans = HH.screw_plans()          # the neck-root screws went with the XM335 cradle; the carrier's seat screws: head_unit.py (T-v7bxz9)
     drop = {n for g in HH.POSTS.values() if g is not HH.POSTS["compute"] for n in g.get("spacers", []) + g.get("washers", []) + g.get("drop", [])}
-    drop |= {r["spacer"] for r in comp if r["kind"] == "column"}
+    # the column posts' supplier spacers stay: held_parts.py builds them as the set tubes the clamp runs on (T-v7bxz9 review)
     extra = list(HH.POSTS["compute"]["washer"]["names"]) + list(HH.POSTS["neck_root"].get("legacy", []))
     names = {p["name"] for p in plans} | {n for g in HH.POSTS.values() for n in g.get("legacy_screws", [])} | drop | set(extra)
     # an earlier generated length of the same post: B0410_camera_M2_0 is stored as B0410_camera_M2x<L>_0

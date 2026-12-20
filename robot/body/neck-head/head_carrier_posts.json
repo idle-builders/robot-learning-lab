@@ -49,7 +49,7 @@
    "hole_dia": 2.9,
    "engagement_margin_mm": 0.9,
    "column": {
-    "ro": 3.0,
+    "ro": 3.55,
     "gap_mm": 0.03,
     "base_ro": 4.0,
     "base_above_floor_mm": 0.5,
@@ -57,7 +57,13 @@
     "floor_min_mm": 2.5
    },
    "engagement_margin_plain_mm": 0.5,
-   "plain_max_past_mm": 3.0
+   "plain_max_past_mm": 3.0,
+   "tubes_mm": {
+    "column": [3],
+    "plain": [3, 2]
+   },
+   "tube_slip_mm": 0.05,
+   "_tubes_doc": "T-v7bxz9 review 2026-12-19: no printed plastic in the compute clamps. Each post's clamp runs on the hardware set's M3 tubes (4.5 / 3.1; an M2.5 passes them), stacked loose on the screw from the board's front face toward the head (tubes_mm, board side first), in a bore tube_slip_mm wider than the tube. Column posts: the washer's counterbore floor sits on the 3 mm tube (floor = board face - 3: 0.1 mm nearer the board than the 3.07 mm of plastic before, the M2.5 x 25 then 1.0 past its nut); column.ro 3.55 leaves 1.3 mm of wall round the 4.6 bore (two 0.62 lines + 0.06; ROCK4D's nearest front component at the upper post r 3.77). Plain posts: the head stays on the plate front on an ISO 7092 washer in a 0.5 mm counterbore (washer floor = plate front + 0.5 = board face - 5.0), tubes 3 + 2 from the board to the washer in place of the 4 mm spacer and the 1.5 mm plate under the head. held_parts.py builds the tubes (compute_FF4_spacer_0..3)."
   },
   "camera": {
    "toward_plate": "+axis",
