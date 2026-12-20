@@ -114,15 +114,28 @@ class Body:
         for j in range(1, self.m.njnt):
             if self.m.jnt_limited[j]:
                 self.lo[self.m.jnt_qposadr[j]], self.hi[self.m.jnt_qposadr[j]] = jr[j]
-        # The R3 hips are unlimited in the model; bound the IK to a sane envelope so it cannot flip.
+        # The R3 hips are unlimited in the model; bound the IK to a sane envelope so it cannot flip. A model with hip
+        # ranges (a generated body) keeps its own.
         for s in SIDES:
             for j, (lo, hi) in dict(hip_yaw=(-35, 35), hip_pitch=(-110, 45), hip_roll=(-40, 40)).items():
+                if self.m.jnt_limited[self.m.joint(f'{s}_{j}').id]:
+                    continue
                 a = self.m.jnt_qposadr[self.m.joint(f'{s}_{j}').id]
                 self.lo[a], self.hi[a] = np.radians(lo), np.radians(hi)
         self.mass = self.m.body_subtreemass[1]
         self.ik_miss = self.swing_tilt = 0.
+        self.z0 = body.tracking.runtime().boundary.NEUTRAL_ROOT_Z  # straight-leg standing root height
+        # The authored stance, fitted to the body by fit() where these R3 values leave its joint stops: sit_back is the
+        # root's backward travel per metre of crouch below neutral (planted moves), gait_z / gait_lean the stepping
+        # stance, knuckle and knuckle_walk_hip_x the stance on all fours.
+        self.fit = dict(sit_back=0., gait_z=GAIT_Z, gait_lean=GAIT_LEAN, knuckle=dict(KNUCKLE), knuckle_walk_hip_x=-.055)
+        self.set_fit()
+
+    def set_fit(self, **changes):
+        """Update the stance fit and the standing pose it implies."""
+        self.fit.update(changes)
         guess = np.zeros(self.m.nq)
-        guess[:3], guess[3:7] = (0, 0, STAND_Z), quat()
+        guess[:3], guess[3:7] = (-self.fit['sit_back'] * (self.z0 - STAND_Z), 0, STAND_Z), quat()
         for f in FEET:
             guess[self.leg_q[f][[1, 3, 4]]] = -.25, .5, -.25  # bent-knee start away from the straight-knee singularity
         self.q_stand = self.legs(guess, {f: self.foot0[f] for f in FEET})
@@ -310,6 +323,7 @@ def planted(B, name, family, tempo, unit, duration, torso, arms, note, ramp=.4):
         dp = w * np.asarray(dp)
         q = np.zeros(B.m.nq)
         q[:3] = np.r_[0, 0, STAND_Z] + dp
+        q[0] -= B.fit['sit_back'] * (B.z0 - q[2])  # hips back as they drop (body fit; R3: none)
         q[3:7] = quat(w * yaw, w * pitch + lean(-dp[2]), w * roll)
         r, l = arms(tt)
         B.set_arms(q, *(np.asarray(a) * w + np.asarray(b) * (1 - w) for a, b in zip((r, l), rest)))
@@ -539,8 +553,8 @@ def gait(B, name, family, tempo, unit, steps, step_time, note, ds_frac=.25, swin
     hold(T_ds + .3, current, mid())
     hold(settle, mid(), mid())
     zmp = np.array(zmp)
-    q0 = B.stand(GAIT_Z)
-    q0[3:7] = quat(0, GAIT_LEAN)
+    q0 = B.stand(B.fit['gait_z'])
+    q0[3:7] = quat(0, B.fit['gait_lean'])
     q0 = B.legs(q0, {f: place(f, (0, 0)) for f in FEET})
     zc = B.com(q0)[2]
     com = preview(zmp, zc)
@@ -550,8 +564,8 @@ def gait(B, name, family, tempo, unit, steps, step_time, note, ds_frac=.25, swin
         targets = {f: (fr[f][0], fr[f][1], *((False,) if fr[f][3] else ())) for f in FEET}
         yaw = np.mean([np.arctan2(fr[f][1][1, 0], fr[f][1][0, 0]) for f in FEET])
         side = yaw_mat(-yaw) @ np.r_[com[k] - (fr[FEET[0]][0][:2] + fr[FEET[1]][0][:2]) / 2, 0]
-        q[3:7] = quat(yaw, GAIT_LEAN, GAIT_ROLL * side[1])
-        q[2] = GAIT_Z
+        q[3:7] = quat(yaw, B.fit['gait_lean'], GAIT_ROLL * side[1])
+        q[2] = B.fit['gait_z']
         rel = {f: (yaw_mat(-yaw) @ (fr[f][0] - q[:3]))[0] for f in FEET}
         B.set_arms(q, *((ARM_REST[0] - np.degrees(arm_swing * rel[f]), *ARM_REST[1:]) for f in FEET))
         for _ in range(4):
@@ -695,7 +709,7 @@ def knuckle_frames(B, name, family, tempo, unit, hold, path, note, drop=.8, limb
     limbs(t) -> ({foot: (dx, dz)}, {side: (dx, dz)}) moves feet and knuckles from their stance placement during the
     hold (dz > 0: that limb swings, its contact is off); `advance` is the forward travel at the end of the hold, kept
     through the rise. Without limbs every hand and foot stays planted."""
-    K = KNUCKLE
+    K = B.fit['knuckle']
     feet_x = np.mean([B.foot0[f][0][0] for f in FEET])
     B.d.qpos[:] = B.q_stand
     mujoco.mj_kinematics(B.m, B.d)
@@ -758,7 +772,7 @@ def knuckle_frames(B, name, family, tempo, unit, hold, path, note, drop=.8, limb
     return out
 
 
-def knuckle_walk(B, cycle, stride=.03, n=3, lift=.015, foot_lift=.012, sway=.012, hip_x=-.055):
+def knuckle_walk(B, cycle, stride=.03, n=3, lift=.015, foot_lift=.012, sway=.012, hip_x=None):
     """Diagonal-sequence walk on feet and knuckles, as chimpanzees knuckle-walk: left hand, right foot, right hand,
     left foot, each swinging for a quarter of the cycle while the other three bear the load. The hips advance
     `stride` per cycle at constant speed and sway `sway` m toward the support triangle (toward the side opposite
@@ -767,6 +781,7 @@ def knuckle_walk(B, cycle, stride=.03, n=3, lift=.015, foot_lift=.012, sway=.012
     this crouch 15 mm is reachable only by flipping the hip roll, and higher hips leave the knuckles short of the
     floor. 8 mm lifts were too small for the swing and contact terms to see (the trained walk dragged its feet)."""
     order = (('hand', 'L'), ('foot', 'R'), ('hand', 'R'), ('foot', 'L'))
+    hip_x = B.fit['knuckle_walk_hip_x'] if hip_x is None else hip_x
     hold = n * cycle + .5  # n cycles, then 0.5 s on all fours before rising
 
     def limbs(t):
@@ -796,7 +811,8 @@ def knuckle_walk(B, cycle, stride=.03, n=3, lift=.015, foot_lift=.012, sway=.012
 
 def knuckle_drop(B, T):
     return knuckle_frames(B, f'knuckle-drop-{T:g}s', 'knuckle drop', T, 's per transition', 1.0, lambda t: ((0, 0, 0), 0., 0.),
-        'drop from stand onto the knuckles (torso 68 deg, hips 0.20 m), hold 1 s, rise', drop=T)
+        f"drop from stand onto the knuckles (torso {np.degrees(B.fit['knuckle']['pitch']):.0f} deg, hips {B.fit['knuckle']['hip_z']:.2f} m), "
+        'hold 1 s, rise', drop=T)
 
 
 def knuckle_rock(B, f):
@@ -816,6 +832,83 @@ def knuckle_bounce(B, f):
     path = lambda t: ((0., 0., -.01 * dip(t)), 0., 0.)
     return knuckle_frames(B, f'knuckle-bounce-{f:g}hz', 'knuckle bounce', f, 'bounces/s', 3., path,
         'on the knuckles, bouncing the hips 10 mm at f, the excited ape on all fours')
+
+
+# ---- fitting the authored stance to a body ------------------------------------------------------------------------
+# The moves above were authored on R3 (ankles +-35 deg, knee to 125, hips unbounded). A body with tighter stops (the
+# BOM body: ankle +-25, knee 95, hip pitch -85) misses their foot and knuckle targets. fitted() builds each move with
+# R3's stance where that works, and otherwise with the least stance change that keeps the move within the body's stops:
+# planted moves sit the hips back as they drop, gaits stand lower or lean, and the all-fours stance is searched as it
+# was first found (lean, hip height, hip offset, knuckle placement). Moves, tempos and amplitudes are unchanged.
+
+def _knuckle_pose(B, K):
+    """The all-fours stance pose (legs and arms by IK, as knuckle_frames at the end of its drop), or None."""
+    feet_x = np.mean([B.foot0[f][0][0] for f in FEET])
+    start = {s: B.knuckle_world(B.q_stand, s) for s in SIDES}
+    q = B.q_stand.copy()
+    q[:3], q[3:7] = torso_at(B, np.array([feet_x + K['hip_x'], 0., K['hip_z']]), K['pitch'])
+    B.set_arms(q, (55., 10., 0., 25.), (55., 10., 0., 25.))
+    B.d.qpos[:] = q
+    mujoco.mj_kinematics(B.m, B.d)
+    floor = {s: np.array([B.d.xanchor[B.m.joint(f'{s}_shoulder_pitch').id][0] + K['ahead'], start[s][1], 0.]) for s in SIDES}
+    try:
+        q = B.legs(q, {f: B.foot0[f] for f in FEET})
+        return B.hands(q, floor, upright=.005, accept=.002)
+    except ValueError:
+        return None
+
+
+GAIT_FITS = sorted(((dz, l) for dz in (0., .005, .01) for l in (0., 5., 10., 15.)), key=lambda c: (c[0] / .005 + c[1] / 5., c[0]))
+KNUCKLE_FITS = [dict(pitch=np.radians(p), hip_z=z, hip_x=x, ahead=a) for p in (68, 64, 60, 56, 52, 48, 44, 40)
+    for z in (.20, .19, .18, .17, .16, .15, .14) for x in (-.045, -.03, -.06, -.015, -.075, 0.) for a in (.03, 0., .05)]
+
+
+def move_kind(make):
+    """'knuckle', 'gait', 'planted' or None (retained rollouts: nothing to fit), from the move maker's calls."""
+    calls = set(make.__code__.co_names)
+    if any(c.startswith('knuckle') for c in calls):
+        return 'knuckle'
+    if calls & {'turn', 'march', 'side_shuffle', 'gait'}:
+        return 'gait'
+    if 'retained' in calls and not calls & {'overlay', 'mirrored'}:
+        return None
+    return 'planted'
+
+
+def fit_candidates(kind):
+    """Stance changes to try for one move, in order of least change from R3; the first is R3's."""
+    if kind == 'planted':
+        return [dict(sit_back=s) for s in (0., .25, .5, .75, 1., 1.25, 1.5)]
+    if kind == 'gait':
+        return [dict(gait_z=GAIT_Z - dz, gait_lean=np.radians(l)) for dz, l in GAIT_FITS]
+    if kind == 'knuckle':
+        return [dict(knuckle=dict(KNUCKLE), knuckle_walk_hip_x=-.055)] + [dict(knuckle=K, knuckle_walk_hip_x=K['hip_x'] - .01)
+                                                                          for K in KNUCKLE_FITS]
+    return [{}]
+
+
+def fitted(B, make):
+    """Build one move with the least stance change from R3 that keeps it within B's joint stops (a stance on all fours
+    is tried only where its pose alone reaches). Returns (motion, the change: {} is R3's stance); raises the R3
+    stance's error when nothing in the grid builds it."""
+    if not body.tracking.runtime().boundary.GENERATED:
+        return make(), {}
+    defaults = dict(sit_back=0., gait_z=GAIT_Z, gait_lean=GAIT_LEAN, knuckle=dict(KNUCKLE), knuckle_walk_hip_x=-.055)
+    first = None
+    try:
+        for i, change in enumerate(fit_candidates(move_kind(make))):
+            if i and 'knuckle' in change and _knuckle_pose(B, change['knuckle']) is None:
+                continue
+            B.set_fit(**dict(defaults, **change))
+            B.ik_miss = B.swing_tilt = 0.
+            try:
+                return make(), ({} if i == 0 else change)
+            except ValueError as e:
+                first = first or e
+        raise first
+    finally:
+        B.set_fit(**defaults)
+        B.ik_miss = B.swing_tilt = 0.
 
 
 def knuckle_catalogue(B):

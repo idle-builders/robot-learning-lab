@@ -680,6 +680,52 @@ PILOTS['colab-smoke'] = dict(
     cheaper_check='Local bundle creation, Google Drive PUT/GET and range-read probe, and Colab auth status check.',
     value='End-to-end verification of the Colab GPU transition with automatic VM release and zero worker credentials.',
 )
+# RS05 body (T-bp96kx, 2026-12-19): does the WBC train on the RS05 body's generated model (robot/model/ape0/build.py from
+# rs05-rebuild's manifest: its frames, ranges and masses, 5.57 kg; RS05 at hip pitch, knee, ankle pitch, shoulder pitch and
+# through the 1:1 bevel at the elbow, plant allocation ape0-rs05), against today's model (R3 on the long-arm body, the
+# three-tier set) with the same setup? Both continue the three-tier t1 teacher for the same PPO updates on their own
+# body's tape of the same motions and are scored on the same evaluation segments: the motions the RS05 body reaches
+# (agility/target_tapes.py: the moves authored on R3, fitted to each body's stops; R3's tape is built --like it, so its
+# references are R3's own; build.json says what each body lacks).
+_RS05_WORK = ROOT / '.cache/work/rs05-check'
+RS05_UPDATES = 300
+
+
+def _rs05_segments():
+    """Evaluation segments both bodies' tapes hold; the chained windows only when both tapes chain the same motions."""
+    tapes = {b: _RS05_WORK / f'tapes-{d}/eval/motions.json' for b, d in (('r3', 'r3-matched'), ('rs05', 'rs05'))}
+    if not all(p.exists() for p in tapes.values()):
+        return [], False
+    segs = {b: json.loads(p.read_text())['motions'][0]['segments'] for b, p in tapes.items()}
+    same = [s['motions'] for s in segs['r3'] if s['name'].startswith('window-')] == \
+        [s['motions'] for s in segs['rs05'] if s['name'].startswith('window-')]
+    names = [s['name'] for s in segs['r3'] if (same or not s['name'].startswith('window-'))]
+    return [n for n in names if n in {s['name'] for s in segs['rs05']}], same
+
+
+if _restored_teacher('t1-tier3-longarm-20261108'):
+    _segs, _windows = _rs05_segments()
+    _RS05 = dict(PILOTS['t1-tier3-longarm-20261108'], init_from=_restored_teacher('t1-tier3-longarm-20261108'),
+        idle_task='T-bp96kx', iterations=RS05_UPDATES, plateau=None, train_s=4500, eval_segments=_segs,
+        eval_motion='control/wbc/motions/eval/agility-tape.npz', eval_worlds=16, eval_conditions=['nominal'],
+        eval_modes=['teacher'], gpu='L4', timeouts_s=dict(bootstrap=1200, benchmark=900, evaluate=2400),
+        hard_deadline_s=8400, provider_policy=dict(executionTimeout=8_600_000, ttl=14_400_000),
+        decision='Whether the RS05 body goes ahead as the training body (the model and controller follow it), or which joint '
+            'or range the body must change first; the matched R3 run is its baseline.',
+        cheaper_check='Local, no physics: the generated model compiles through the plant with R3\'s names and order and '
+            'passes its contract check, no hull overlaps at the standing pose, frames and ranges match the manifest, masses '
+            'per link as declared plus listed estimates; both tapes built by the same script (R3\'s unchanged).',
+        value=f'At most 2.4 GPU-h per body (L4; the A100 was not assigned to this account on 2026-12-19): {RS05_UPDATES} PPO updates from the same teacher and one evaluation over '
+            f'{len(_segs)} shared segments, so the RS05 body and today\'s model are compared on equal footing.')
+    PILOTS['rs05-check-r3-20261219'] = dict(_RS05, train_source='.cache/work/rs05-check/tapes-r3-matched/train',
+        eval_source='.cache/work/rs05-check/tapes-r3-matched/eval',
+        question='Matched baseline: how does the three-tier t1 teacher track the target and held-out motions on today\'s model '
+            f'after {RS05_UPDATES} more PPO updates on its own tape?')
+    PILOTS['rs05-check-ape0-20261219'] = dict(_RS05, train_source='.cache/work/rs05-check/tapes-rs05/train',
+        eval_source='.cache/work/rs05-check/tapes-rs05/eval',
+        model_dir='artifacts/robot/model/ape0-rs05', actuator='ape0-rs05', feet_scale=None, arm_scale=None, fist=None,
+        question='Does the WBC train on the RS05 body (its generated model and RS05 actuators), and how do its tracking, '
+            f'contacts and joint current compare with today\'s model after the same {RS05_UPDATES} PPO updates from the same teacher?')
 # t1-tier3-armbin-20261108 (a reward change aimed at the fast arm beats) was cancelled after 984 s on the worker: the
 # owner scores agility across all motions, and single motions are irrelevant (infra/config/targets.json). Its receipt is in
 # data/cove50-wbc-t1-tier3-armbin-20261108; the plan and its code are removed.
@@ -717,6 +763,10 @@ def members(motions):
         ROOT / 'robot/model/dynamics/actuator-dynamics.json',
         *(MODEL / n for n in ('cove50-rigid.xml', 'actuators.json', 'sensors.json', 'timing.json')),
         *sorted((MODEL / 'meshes').iterdir())]
+    if PLAN.get('model_dir'):  # a generated model folder (robot/model/ape0/build.py), selected on the worker by APE0_MODEL_DIR
+        gen = ROOT / PLAN['model_dir']
+        files += [gen / 'model.json', *(gen / n for n in json.loads((gen / 'model.json').read_text())['files'])]  # its contract
+        files += sorted((gen / 'meshes').iterdir())
     out = {rel(p): p for p in files}
     for name in (Path(PLAN['motion']).name, 'motions.json'):
         out[f'control/wbc/motions/{name}'] = Path(motions) / name
@@ -738,9 +788,11 @@ def members(motions):
 def bundle(work):
     """Deterministic gzip tar (sorted, zero mtimes) plus capsule-manifest.json."""
     work = Path(work)
-    motions = work / 'motions'
+    motions = ROOT / PLAN['train_source'] if PLAN.get('train_source') else work / 'motions'
+    if PLAN.get('train_source') and not PLAN['eval_segments']:
+        raise ValueError('Build both matched RS05-check tapes before bundling (control/wbc/README.md Step 24)')
     if not (motions / Path(PLAN['motion']).name).exists():
-        raise FileNotFoundError(f'Convert motions first: motions.py --output {motions} --only {MOTION} [--speed]')
+        raise FileNotFoundError(f'Missing training tape in {motions}; build the motions for this pilot first')
     files = members(motions)
     manifest = dict(schema='cove50.wbc.capsule.v1', plan=PLAN,
         files=[dict(path=k, sha256=sha(v), bytes=v.stat().st_size) for k, v in sorted(files.items())])
@@ -795,7 +847,8 @@ def submit(work, gpu=None):
         raise ValueError('Bundle or plan changed since bundle.json')
     sys.path.insert(0, str(ROOT))
     from infra.storage import spend_guard  # writes down why this job is worth running, with notes; never refuses
-    tape = read(Path(work) / 'motions' / 'motions.json')
+    with tarfile.open(archive, 'r:gz') as capsule:
+        tape = json.load(capsule.extractfile('control/wbc/motions/motions.json'))
     # The reflection looks at the motions a job trains on. An evaluation-only job trains on none; the never-trained
     # motions it scores serve the owner's measure of agility across all motions (infra/config/targets.json).
     motions = [] if PLAN.get('evaluate_only') else [s['name'] for m in tape['motions'] for s in m.get('segments') or [m]]

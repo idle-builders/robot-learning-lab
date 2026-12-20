@@ -35,6 +35,14 @@ ALLOCATIONS = {
     "tier3-st3025-sts3250-c047": dict({g: "c047" for g in GROUPS}, **{g: "st3025" for g in ("hip_pitch", "knee", "ankle_pitch")},
         **{g: "sts3250" for g in ("hip_roll", "shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow")}),
 }
+# RS05 fit study (robot/actuators/rs05-fit): the three-tier set with the RobStride RS05 (sidecar revision 5) on hip pitch,
+# knee, ankle pitch and shoulder pitch, the groups that gain most in the per-joint check (agility/allocation.py tier3-rs05-*).
+ALLOCATIONS["tier3-rs05-legs-shoulder"] = dict(ALLOCATIONS["tier3-st3025-sts3250-c047"],
+    **{g: "rs05" for g in ("hip_pitch", "knee", "ankle_pitch", "shoulder_pitch")})
+# The RS05 body (rs05-rebuild, robot/body/rs05): RS05 at hip pitch, knee, ankle pitch and shoulder pitch, the elbow's RS05
+# through its 1:1 bevel pair (rs05-bevel-elbow, backlash as a range); the rest as the three-tier set. For the generated
+# model (robot/model/ape0/build.py), which already carries these motors' masses.
+ALLOCATIONS["ape0-rs05"] = dict(ALLOCATIONS["tier3-rs05-legs-shoulder"], elbow="rs05-bevel-elbow")
 
 
 def resolve(body="c047", levels=None):

@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0,str(HERE.parent))
 from runtime import BatchedRuntime, robot_cfg
-from runtime.boundary import MODEL, source_contract
+from runtime.boundary import MODEL, RIGID_XML, source_contract
 
 
 def load_scalar():
@@ -45,7 +45,7 @@ def reference(path):
 
 
 def native_properties(compiled):
-    source=mujoco.MjModel.from_xml_path(str(MODEL/"cove50-rigid.xml"))
+    source=mujoco.MjModel.from_xml_path(str(RIGID_XML))
     differences={}
     for kind,fields in (("body",("mass","inertia","ipos","iquat","pos","quat")),
                         ("joint",("pos","axis","range","limited","stiffness")),
@@ -99,7 +99,7 @@ def reset_write_clock_audit():
 
 def paired(runtime_class, *, native, dtype, rail, delay, feedback, peak):
     n=2
-    model=mujoco.MjModel.from_xml_path(str(MODEL/"cove50-rigid.xml"))
+    model=mujoco.MjModel.from_xml_path(str(RIGID_XML))
     datas=[mujoco.MjData(model) for _ in range(n)]
     def scalar(i):
         rt=runtime_class(model,datas[i],rail_V=rail,command_delay_s=delay,
