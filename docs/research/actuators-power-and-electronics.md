@@ -257,8 +257,10 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
   resistor and three bulk capacitors. Across the seven welded pack forms tried, the best result placed nine cells
   in blocks of 5 + 2 + 2. Insertion paths clear fixed parts, earlier placements and the moving hardware at the
   zero-joint pose; mesh Booleans give 0 mm3 overlap for every placed part and spare envelope against fixed parts, the
-  sampled moving poses and each other (nearest 0.76 mm fixed, 2.4 mm moving in the bought-board scenario). Wiring,
-  connector access, mounts and the shell installation sequence are not checked. The ROCK 4D stays in the head.
+  sampled moving poses and each other (nearest sampled distances of 1.01 mm fixed and 2.55 mm moving in the
+  bought-board scenario). The composed ST3215 neck still interferes with the RS05 shoulder drums. These measurements
+  describe the electronics against the study geometry. Custom board design, mounts, wiring, connector access and the
+  shell installation sequence carry forward to T-qkhhnx. The ROCK 4D stays in the head.
 
 ### Narrower than the RS05, complete and on an existing rail (read 2026-12-05 / 06)
 

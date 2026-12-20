@@ -807,6 +807,8 @@ def build(args):
         method=__doc__.split("\n\n")[1].strip() + "\n\n" + __doc__.split("\n\n")[2].strip(),
         limitations=[
             "The fit and insertion screens are bounded by the voxel grid and the selected joint samples.",
+            "The ST3215 neck and RS05 shoulder drums interfere in the composed CAD; the volume checks measure "
+            "electrical placements against that geometry, not interference between existing body parts.",
             "Wiring, connector access, mounts and the shell installation sequence are unverified.",
         ],
         voxel_mm=P, clearance_fixed_mm=CLEAR * P, clearance_moving_mm=CLEAR_MOVING * P, exact_check_run=EXACT,
@@ -845,7 +847,15 @@ def views(args):
     sys.path.insert(0, str(ROOT / "robot/actuators/rs05-fit"))
     import views as V
     rec = json.loads(RECORD.read_text())
-    man = compose_neck(json.loads((ROOT / MANIFEST).read_text()))
+    manifest_bytes = (ROOT / MANIFEST).read_bytes()
+    man = compose_neck(json.loads(manifest_bytes))
+    for source, measured, current in (
+        ("RS05 body", rec["manifest_sha256"], hashlib.sha256(manifest_bytes).hexdigest()),
+        ("ST3215 neck", rec["neck"]["sha256"], man["neck_source"]["sha256"]),
+    ):
+        if current != measured:
+            print(f"Warning: {source} manifest differs from the measured input. "
+                  "This render combines the saved placements with current geometry.", file=sys.stderr)
     which = getattr(args, "scenario", "rebuild")
     sc = rec["scenarios"][which]
     parts = [p for p in man["parts"] if p["owning_link"] == "torso"
