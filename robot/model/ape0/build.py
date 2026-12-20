@@ -435,9 +435,14 @@ def build(args):
     # ---- check: compile, masses as tabled
     import mujoco
     m = mujoco.MjModel.from_xml_path(str(xml_path))
-    total = float(sum(t['mass_kg'] for t in table.values()))
+    total = math.fsum(mass for mass, _, _ in inertial.values())
     if abs(m.body_subtreemass[1] - total) > 1e-6:
-        raise ValueError('compiled mass differs from the table')
+        raise ValueError('compiled mass differs from the assembled link masses')
+    source_joints = [j.get('name') for j in r3_xml.findall('worldbody//joint')]
+    source_actuators = [a.get('name') for a in r3_xml.find('actuator')]
+    if ([m.joint(i).name for i in range(1, m.njnt)] != source_joints
+            or [m.actuator(i).name for i in range(m.nu)] != source_actuators):
+        raise ValueError('generated joint or actuator order differs from the R3 controller interface')
     declared_manifest = sum(p['mass_kg'] for p in manifest['parts'] if p.get('mass_kg') is not None)
     record = dict(schema='ape0.model.v1', name=args.name,
         generator=dict(path='robot/model/ape0/build.py', sha256=sha(__file__)),

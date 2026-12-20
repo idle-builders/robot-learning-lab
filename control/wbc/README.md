@@ -1219,6 +1219,7 @@ APE0_FEET_SCALE=1.3,1.3 APE0_ARM_SCALE=1.6,1.27 APE0_FIST=0.03,0.01 .venv-contro
   --like .cache/work/rs05-check/tapes-rs05 --output .cache/work/rs05-check/tapes-r3-matched
 ```
 
-Pilots `rs05-check-ape0-20261219` and `rs05-check-r3-20261219` (300 PPO updates from the three-tier t1 teacher, L4);
-measures with `agility/run_measures.py`, clips with `agility/compare_clip.py`. Results:
+Pilots `rs05-check-ape0-20261219` and `rs05-check-r3-20261219` (300 PPO updates from the three-tier t1 teacher, L4)
+bundle each body’s `train/` and `eval/` tapes from the paths above. Compute measures with `agility/run_measures.py`
+and render clips with `agility/compare_clip.py`. Results:
 `docs/research/low-level-control.md` section 1b and dashboard record `ape0-rs05-training-check-20261219`.

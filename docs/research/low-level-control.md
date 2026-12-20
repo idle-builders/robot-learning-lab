@@ -42,18 +42,20 @@ The score is agility across all motions. Results are distributions over every ev
 
 **Model.** `robot/model/ape0/build.py` generates the model from a body manifest (rs05-rebuild's `assembly-parts-rs05.json`) with R3's controller interface (22 axes, names, order, sensors): `artifacts/robot/model/ape0-rs05`, selected by `APE0_MODEL_DIR` in the plant, trainer and Colab launcher. 5.57 kg: 4.36 kg declared in the manifest, 1.21 kg estimated (0.64 kg nine P50B cells at their maximum, the rest torso and head electronics by density); per link in `model.json`. Plant allocation `ape0-rs05`: RS05 on hip pitch, knee, ankle pitch, shoulder pitch, and through the 1:1 bevel at the elbow (`rs05-bevel-elbow`, backlash 0.0033 / 0.0102 / 0.0187 rad low / nominal / high: RS05 gearbox estimate plus KHK's 0.05-0.15 mm). RobStride's own table: 48 V rated, 5.5 N m peak, 1.8 N m rated at 100 rpm (1.6 kept, the manual's figure), 480 rpm no-load, 7.75:1, 191 g; rotor inertia, backlash and friction unpublished.
 
-**The body's ranges block half the target.** The target moves were authored on R3 (ankles +-35 deg, knee to 125, hips unbounded). The BOM body, main's and RS05 alike, has ankle +-25, knee 0-95, hip pitch -85. As authored, 16 of 59 target motions fit. Fitting each move's stance to the body (`library.fitted`: hips sit back 0.5-0.75 m per m of crouch; gait height and lean; all-fours stance by the original scan) brings that to 31; R3's references are unchanged. Still out of reach: turn, march, side shuffles and side rock reach (the ankle sits on its -25 deg stop about 18% of each step at every gait height and lean tried) and all 16 all-fours moves (they need about 102 deg hip flexion against 85).
+**Range coverage.** The references were authored on R3 (ankles ±35°, knee to 125°, hips unbounded). The BOM body, main's and RS05 alike, has ankle pitch ±25°, knee 0–95° and hip pitch to −85°. With stance fitting and joint clipping, the RS05 evaluation tape included 31 of 59 target motions and 15 of 35 held-out motions. Before tape clipping, 14 of those 31 target references and 6 of the 15 held-out references exceeded at least one joint limit. Clipping to 0.02 rad inside the stops moved the elbow by up to 0.4214 rad and ankle pitch by up to 0.1794 rad. The evaluated references therefore differ between bodies. The run omitted turn, march, side shuffles, side rock reach and the 16 target all-fours motions. In the stances examined, the ankle sat at −25° for about 18% of the step, and the all-fours pose needed about 102° hip flexion against 85° available.
 
-**Training check, matched** (one seed each, the three-tier t1 teacher, 300 PPO updates on a tape of the same 31 target motions, 53 shared segments, 16 worlds, Colab L4; record `ape0-rs05-training-check-20261219`):
+**Training check, matched by motion name.** Both bodies continued the three-tier t1 teacher for 300 PPO rounds in 2,048 training worlds on Colab L4, with one seed and a body-specific tape of the same 31 target motions. Evaluation used 16 worlds per segment. Values are the median and 10th–90th percentiles across segments. Record `ape0-rs05-training-check-20261219`.
 
-| Motions | Body | Legs, rad | Arms, rad | Falls |
+| Motions | Body | Legs, rad | Arms, rad | Episodes with native termination flags |
 |---|---|---|---|---|
 | 31 target | RS05 | 0.0222 (0.0170-0.0309) | 0.0328 (0.0278-0.1242) | 0 of 496 |
 | 31 target | R3 long-arm | 0.0184 (0.0166-0.0329) | 0.0243 (0.0180-0.1350) | 0 of 496 |
 | 15 held out | RS05 | 0.0213 (0.0176-0.0345) | 0.0327 (0.0280-0.1212) | 0 of 240 |
 | 15 held out | R3 long-arm | 0.0184 (0.0171-0.0314) | 0.0259 (0.0189-0.1367) | 0 of 240 |
+| 7 chained windows | RS05 | 0.0208 (0.0167-0.0262) | 0.0685 (0.0298-0.1048) | 0 of 112 |
+| 7 chained windows | R3 long-arm | 0.0218 (0.0122-0.0271) | 0.0626 (0.0206-0.1099) | 0 of 112 |
 
-- The RS05 body trains and holds every episode, but starts lower (mean reward 7.5 against 11.3; the teacher was R3's) and levels off lower (about 70 against 76-90). Knee bounces, side sways and walk-stop lose most (legs 1.5-1.7x R3); chest beats track better on the legs. The knee leads the reference by about 7 ms (R3: 0).
+- The RS05 policy follows its fitted tape through all 53 evaluated segments. Knee bounces, side sways and walk-stop have 1.5–1.7 times the R3 leg error. Chest beats have lower leg error on RS05. Across the target motions with measurable knee lag, the RS05 knee leads by about 7 ms and R3 is close to zero.
 - Heat: RS05 hip pitch runs 1.07x rated current over the target tape (5.57 kg body); R3's hottest joint, hip roll, 0.51x (4.58 kg).
 
 ## 2. What the WBC work taught (2026-11-01 to 11-12)

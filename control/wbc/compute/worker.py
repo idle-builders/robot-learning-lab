@@ -299,10 +299,14 @@ def run_wbc_pilot(data):
         progress()
         started, timed_out, stalled, code = time.monotonic(), False, False, None
         log_path = evidence / (name + '.log')
+        env = dict(os.environ, WANDB_MODE='disabled', PYTHONDONTWRITEBYTECODE='1', PYTHONUNBUFFERED='1', MUJOCO_GL='disable')
+        if plan.get('model_dir'):
+            env['APE0_MODEL_DIR'] = plan['model_dir']
+        else:
+            env.pop('APE0_MODEL_DIR', None)
         with log_path.open('wb') as log:
             process = subprocess.Popen(argv, cwd=root, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
-                env=dict(os.environ, WANDB_MODE='disabled', PYTHONDONTWRITEBYTECODE='1', PYTHONUNBUFFERED='1', MUJOCO_GL='disable',
-                    **({'APE0_MODEL_DIR': plan['model_dir']} if plan.get('model_dir') else {})))
+                env=env)
             size, grew = 0, started
             while True:
                 try:

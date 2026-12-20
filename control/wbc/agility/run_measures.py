@@ -5,7 +5,7 @@ side-by-side comparison of runs as distributions over all evaluated motions.
         --evaluate artifacts/runs/RUN/evidence/evaluate-native --allocation ALLOCATION --out RUN.json
     python3 control/wbc/agility/run_measures.py compare LABEL=RUN.json LABEL=RUN.json [--out COMPARE.json]
 
-Per segment (median over its worlds): leg and arm joint RMS error against the reference (rad), knee lag (ms, as
+Per nominal teacher segment (median over its worlds): leg and arm joint RMS error against the reference (rad), knee lag (ms, as
 agility_metrics), foot contact agreement with the reference (agility_metrics), worlds that met a native fall condition,
 final travel error (m), peak torque (N m), and each joint's mean squared current (for heat). Run with the body the run
 used (APE0_MODEL_DIR for a generated model; R3 with APE0_ARM_SCALE / APE0_FEET_SCALE / APE0_FIST as its training):
@@ -46,6 +46,8 @@ def measure(a):
     arms = [J.index(f'{s}_{j}') for s in 'RL' for j in ARM]
     rows = []
     for r in report['rows']:
+        if r['condition'] != 'nominal' or r['mode'] != 'teacher':
+            continue
         t = dict(np.load(a.evaluate / r['trace']))
         n = len(t['qpos']) - 1
         err = t['qpos'][:n, :, 7:] - t['ref_joint_pos'][:n]
@@ -99,11 +101,18 @@ def summarize(run, target):
 
 
 def compare(a):
-    target = json.loads((ROOT / 'infra/config/targets.json').read_text())['targets'][0]
+    target = next(t for t in json.loads((ROOT / 'infra/config/targets.json').read_text())['targets']
+                  if t['id'] == 'playful-ape-t1')
     runs = {}
+    segments = None
     for spec in a.runs:
         label, path = spec.split('=', 1)
-        runs[label] = summarize(json.loads(Path(path).read_text()), target)
+        run = json.loads(Path(path).read_text())
+        names = [r['segment'] for r in run['segments']]
+        if not names or len(names) != len(set(names)) or (segments is not None and segments != set(names)):
+            raise ValueError(f'{label}: expected the same nonempty set of unique segments in each run')
+        segments = set(names)
+        runs[label] = summarize(run, target)
     for c in ('target', 'held_out', 'window'):
         print(f'\n{c}')
         for label, s in runs.items():

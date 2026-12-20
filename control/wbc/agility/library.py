@@ -844,12 +844,12 @@ def knuckle_bounce(B, f):
 def _knuckle_pose(B, K):
     """The all-fours stance pose (legs and arms by IK, as knuckle_frames at the end of its drop), or None."""
     feet_x = np.mean([B.foot0[f][0][0] for f in FEET])
+    start = {s: B.knuckle_world(B.q_stand, s) for s in SIDES}
     q = B.q_stand.copy()
     q[:3], q[3:7] = torso_at(B, np.array([feet_x + K['hip_x'], 0., K['hip_z']]), K['pitch'])
     B.set_arms(q, (55., 10., 0., 25.), (55., 10., 0., 25.))
     B.d.qpos[:] = q
     mujoco.mj_kinematics(B.m, B.d)
-    start = {s: B.knuckle_world(B.q_stand, s) for s in SIDES}
     floor = {s: np.array([B.d.xanchor[B.m.joint(f'{s}_shoulder_pitch').id][0] + K['ahead'], start[s][1], 0.]) for s in SIDES}
     try:
         q = B.legs(q, {f: B.foot0[f] for f in FEET})
@@ -891,6 +891,8 @@ def fitted(B, make):
     """Build one move with the least stance change from R3 that keeps it within B's joint stops (a stance on all fours
     is tried only where its pose alone reaches). Returns (motion, the change: {} is R3's stance); raises the R3
     stance's error when nothing in the grid builds it."""
+    if not body.tracking.runtime().boundary.GENERATED:
+        return make(), {}
     defaults = dict(sit_back=0., gait_z=GAIT_Z, gait_lean=GAIT_LEAN, knuckle=dict(KNUCKLE), knuckle_walk_hip_x=-.055)
     first = None
     try:
@@ -898,6 +900,7 @@ def fitted(B, make):
             if i and 'knuckle' in change and _knuckle_pose(B, change['knuckle']) is None:
                 continue
             B.set_fit(**dict(defaults, **change))
+            B.ik_miss = B.swing_tilt = 0.
             try:
                 return make(), ({} if i == 0 else change)
             except ValueError as e:
@@ -905,6 +908,7 @@ def fitted(B, make):
         raise first
     finally:
         B.set_fit(**defaults)
+        B.ik_miss = B.swing_tilt = 0.
 
 
 def knuckle_catalogue(B):

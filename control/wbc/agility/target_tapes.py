@@ -68,7 +68,7 @@ def build(B, makers, names, folder, order):
                               if k == 'knuckle' else round(float(np.degrees(v)), 1) if k == 'gait_lean' else v) for k, v in change.items()}
     ordered = [rows[n] for n in order if n in rows]
     (folder / 'motions.json').write_text(json.dumps(dict(schema='cove50.agility.motions.v1', fps_generated=library.FPS,
-        joint_names=library.body.JOINTS, motions=ordered), indent=1) + '\n')
+        joint_names=[B.m.joint(i).name for i in range(1, B.m.njnt)], motions=ordered), indent=1) + '\n')
     return ordered, unreachable, fits
 
 
