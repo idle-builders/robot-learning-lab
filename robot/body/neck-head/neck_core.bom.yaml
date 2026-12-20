@@ -196,6 +196,9 @@ parts:
   name: Neck lifter clip (horseshoe under the bearing's inner race)
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: neck_lifter
+    how: "other: horseshoe clip snapped into the lifter groove below the bearing"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -231,6 +234,11 @@ parts:
   name: Deep groove ball bearing 61803-2RS (17 x 26 x 5)
   make_buy: buy
   quantity: 1
+  joined_to:
+  - part: neck_lifter
+    how: "pressed: inner race seated against the lifter shoulder and retained by the clip"
+  - part: neck_collar_lift
+    how: "pressed: outer race seated against the collar lip and retained by the screwed cap"
   spec: {kind: bearing, standard: ISO 15 deep groove ball bearing, inner_dia_mm: 17.0, outer_dia_mm: 26.0, length_mm: 5.0, label: 61803-2RS 17 x 26 x 5}
   supplier: unknown
   part_number: 61803-2RS
