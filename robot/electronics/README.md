@@ -13,4 +13,5 @@ RS05 body draft (T-56bwsw, not selected): `power/rs05_layout.py` writes `power/r
 buses, 12 V rails, current budget, protection, compute links, parts list) and the block diagram `power/rs05-layout.svg`.
 A 10S1P pack feeds the 10 RS05 on four fused limb branches and three 12 V regulators (right, left, head and neck) for the 14 bus servos and the head.
 Its RS05 torso study (T-6857fs) saves four placement scenarios and screening measurements in `power/rs05-fit.json`.
-`power/rs05_fit.py` generates the record and renders to `.cache/work/rs05-fit/`.
+`power/rs05_fit.py` generates the record and renders to `.cache/work/rs05-fit/`. The custom boards (BMS, distribution,
+brake clamp, supervisor) are sized from their components by `power/rs05_boards.py` into `power/rs05-boards.json` (T-qkhhnx).

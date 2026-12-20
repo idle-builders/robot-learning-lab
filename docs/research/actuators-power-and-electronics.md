@@ -261,6 +261,15 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
   bought-board scenario). The composed ST3215 neck still interferes with the RS05 shoulder drums. These measurements
   describe the electronics against the study geometry. Custom board design, mounts, wiring, connector access and the
   shell installation sequence carry forward to T-qkhhnx. The ROCK 4D stays in the head.
+- Custom boards sized from their components, 2026-12-20 (`robot/electronics/power/rs05_boards.py`, T-qkhhnx; datasheet
+  sizes, 1 mm between courtyards, 1.5 mm edge, M3 corner keep-outs, parts on at most 60 % of the board, not routed):
+  BMS 58 x 28 mm (BQ76952; its CHG/DSG FETs, 2 + 2 BSC027N10NS5, are the main switch and its SI2325DS P-FETs the
+  precharge), distribution 58 x 34 (1025HC40 main fuse, nine 0679L branch and rail fuses, 2 x 470 uF 63 V), brake
+  clamp 44 x 30 (TLV3012, one N-FET, LTO50 50 W on a 3 mm plate, the supervisor's D36V28F5) and supervisor 38 x 30
+  (RP2040-Zero). The per-branch reverse blockers and limb clamps go: regenerated energy returns to the pack through the
+  CHG FET and one central clamp catches it when the pack is full or the main is open. With the ten cells, the bought
+  boards, these four, an XT60 service pair and an XT30PW charge port, the torso fit places everything (scenario
+  today_plus_one_designed: 0 mm3 overlap, nearest 0.74 mm fixed, 2.55 mm moving, 862 cm3 still free).
 
 ### Narrower than the RS05, complete and on an existing rail (read 2026-12-05 / 06)
 

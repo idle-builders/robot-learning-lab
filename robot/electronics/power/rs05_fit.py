@@ -52,6 +52,7 @@ MANIFEST = "artifacts/robot/body/rs05/assembly-parts-rs05.json"
 RECORD = ROOT / "robot/electronics/power/rs05-fit.json"
 WORK = ROOT / ".cache/work/rs05-fit"
 P = 1.0                      # voxel pitch, mm
+ONLY = None                  # --only SCENARIO: recompute that scenario, keep the others from the record
 EXACT = True                 # --quick skips the exact mesh check (iteration only; the record says so)
 CLEAR = 1                    # voxels (1 mm) to fixed parts, the shells and other placed parts: a fit, not a gap rule
 CLEAR_MOVING = 2             # voxels (2 mm) to the room the moving parts sweep
@@ -357,6 +358,19 @@ REBUILD_ITEMS = [
     dict(name="Main_precharge_r33_board", size_mm=[52.0, 46.0, 7.5], qty=1, kind="planning", group="front",
          target=[0, -30, 300], source="r33 Main_precharge_source_board as installed (52 x 7.5 x 46 mm bounds in the body)"),
 ]
+
+
+BOARDS_RECORD = ROOT / "robot/electronics/power/rs05-boards.json"
+
+
+def designed_items():
+    """The custom boards sized from their components (rs05_boards.py, T-qkhhnx) and the XT60 / XT30 cable items."""
+    rec = json.loads(BOARDS_RECORD.read_text())
+    items = [dict(name=b["name"], size_mm=b["envelope_mm"], qty=1, kind="designed", group="boards",
+                  target=[0, -30, 300], source=f"rs05-boards.json: {b['function']}") for b in rec["boards"] if b.get("envelope_mm")]
+    items += [dict(name=c["name"], size_mm=c["size_mm"], qty=1, kind="bought", group="ports", target=[0, 45, 300],
+                   source=c["source"]) for c in rec["cable_items"]]
+    return items, hashlib.sha256(BOARDS_RECORD.read_bytes()).hexdigest()
 
 
 def is_carrier(n, p):
@@ -770,19 +784,43 @@ def build(args):
     fw, bw = np.zeros(SHAPE, bool), np.zeros(SHAPE, bool)
     mark(fw, solid_points(body.mesh(SHELLS[0]), key(parts[SHELLS[0]])))
     mark(bw, solid_points(body.mesh(SHELLS[1]), key(parts[SHELLS[1]])))
-    keep, _ = scenario(body, sets, sw, wall, inside, fw, bw, assembly, lambda n, p: False, ITEMS)
+    old = {}
+    if ONLY and RECORD.exists():
+        prev = json.loads(RECORD.read_text())
+        same = (prev["manifest_sha256"] == hashlib.sha256((ROOT / MANIFEST).read_bytes()).hexdigest() and
+                prev["neck"]["sha256"] == man["neck_source"]["sha256"])
+        if not same:
+            sys.exit("--only: the body or neck manifest changed since the record; run the full build")
+        old = prev["scenarios"]
+        for v in old.values():
+            v.pop("what", None)                          # written afresh below
+
+    def want(name):
+        return not ONLY or name == ONLY or name not in old
+
+    keep = scenario(body, sets, sw, wall, inside, fw, bw, assembly, lambda n, p: False, ITEMS)[0] \
+        if want("keep") else old["keep"]
     others = [it for it in ITEMS if not it["name"].startswith("Cell_")]
     cell10 = [it for it in ITEMS if it["name"].startswith("Cell_")]
     # today's nine cells where they are, a tenth placed, the carriers rebuilt around them
-    plus1, _ = scenario(body, sets, sw, wall, inside, fw, bw, assembly,
-                        lambda n, p: is_carrier(n, p) and not p.get("role", "").startswith("battery"),
-                        cell10 + REBUILD_ITEMS + others)
+    plus1 = scenario(body, sets, sw, wall, inside, fw, bw, assembly,
+                     lambda n, p: is_carrier(n, p) and not p.get("role", "").startswith("battery"),
+                     cell10 + REBUILD_ITEMS + others)[0] if want("today_plus_one") else old["today_plus_one"]
     bought = [it for it in cell10 + REBUILD_ITEMS + others if it["kind"] == "bought" or it["name"].startswith("CAN_")]
-    plus1_bought, _ = scenario(body, sets, sw, wall, inside, fw, bw, assembly,
-                               lambda n, p: is_carrier(n, p) and not p.get("role", "").startswith("battery"),
-                               bought, with_budget=True)
+    plus1_bought = scenario(body, sets, sw, wall, inside, fw, bw, assembly,
+                            lambda n, p: is_carrier(n, p) and not p.get("role", "").startswith("battery"),
+                            bought, with_budget=True)[0] if want("today_plus_one_bought") else old["today_plus_one_bought"]
+    designed, boards_sha = designed_items()
+    if want("today_plus_one_designed"):
+        on_boards = ("Reg_5V_supervisor_D36V28F5",)       # soldered on the brake clamp board (rs05_boards.py)
+        plus1_designed = scenario(body, sets, sw, wall, inside, fw, bw, assembly,
+                                  lambda n, p: is_carrier(n, p) and not p.get("role", "").startswith("battery"),
+                                  [it for it in bought if it["name"] not in on_boards] + designed, with_budget=True)[0]
+        plus1_designed["boards_record_sha256"] = boards_sha
+    else:
+        plus1_designed = old["today_plus_one_designed"]
     tried, best = [], None
-    for form in PACK_FORMS:
+    for form in (PACK_FORMS if want("rebuild") else []):
         rebuild, _ = scenario(body, sets, sw, wall, inside, fw, bw, assembly, is_carrier, pack_items(form) + REBUILD_ITEMS + others,
                               do_exact=False)
         packed = [r for r in rebuild["placements"] if r["item"].startswith("Pack_block")]
@@ -795,9 +833,10 @@ def build(args):
             best = ((cells, -len(rebuild["not_placed"])), rebuild)
         if cells == 10 and not rebuild["not_placed"]:
             break
-    rebuild = best[1]
-    rebuild["pack_forms_tried"] = tried
-    if EXACT:
+    rebuild = best[1] if best else old["rebuild"]
+    if best:
+        rebuild["pack_forms_tried"] = tried
+    if EXACT and best:
         rebuild["exact_check"] = exact(body, rebuild["placements"], rebuild["fixed_parts"], sets)
     rec = dict(
         schema="ape0.power.rs05-fit.v1", task="T-6857fs", layout="robot/electronics/power/rs05-layout.json (T-56bwsw)",
@@ -826,6 +865,9 @@ def build(args):
                                             "sizes; CANable 2.0 as its planning envelope) placed, then the largest "
                                             "flat boards that still go in one after the other: the room left for the "
                                             "boards still to be designed", **plus1_bought),
+            today_plus_one_designed=dict(what="as today_plus_one with the bought boards and the custom boards sized from "
+                                              "their components (rs05_boards.py) plus the XT60 service disconnect and "
+                                              "XT30 charge port; then the room still left", **plus1_designed),
             rebuild=dict(what="today's printed carriers, cells, r33 boards and IMU/ADC come out (shells, RS05 drums, "
                               "hip yaw cases and neck core stay); the ten cells go in as welded blocks (the pack form "
                               "that placed most cells) and every board is packed; the room left is what a new chassis "
@@ -885,11 +927,15 @@ def main():
     ap.add_argument("cmd", choices=("build", "views"))
     ap.add_argument("--no-views", action="store_true")
     ap.add_argument("--size", type=int, default=560)
+    ap.add_argument("--only", help="recompute one scenario and keep the others from the record (same inputs)")
     ap.add_argument("--quick", action="store_true", help="skip the exact mesh check (iteration only)")
     ap.add_argument("--scenario", default="today_plus_one",
-                    choices=("keep", "today_plus_one", "today_plus_one_bought", "rebuild"))
+                    choices=("keep", "today_plus_one", "today_plus_one_bought", "today_plus_one_designed", "rebuild"))
     ap.add_argument("--manifest", help="debug only: another manifest (the record names the one it read)")
     a = ap.parse_args()
+    if a.only:
+        global ONLY
+        ONLY = a.only
     if a.quick:
         global EXACT
         EXACT = False

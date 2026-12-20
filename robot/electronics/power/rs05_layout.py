@@ -39,6 +39,7 @@ SRC = {
     'bus_adapter': 'Waveshare Bus Servo Adapter (A) schematic and ST3215 Serial Tool Usage,'
                    ' https://docs.waveshare.com/ST3215_Servo/Serial-Debugging-Tool-Use',
     'bq76952': 'TI BQ76952 product page, www.ti.com/product/BQ76952, read 2026-12-19',
+    'boards': 'robot/electronics/power/rs05_boards.py and rs05-boards.json (T-qkhhnx): every part with its datasheet source',
     'battery': 'robot/electronics/power/battery.json (P50B: 15 Ah and 162 Wh for 3S3P = 5 Ah and 3.6 V per cell)',
     'motor_map': 'robot/model/motor-map/motor-map.json (r5-tier3, owner-locked 2026-11-08)',
     'body': 'artifacts/robot/body/rs05/assembly-parts-rs05.json (RS05 body manifest, branch rs05-rebuild)',
@@ -309,15 +310,17 @@ PARTS = [  # item, qty, supplier/source, price, status
     ('10S battery monitor, TI BQ76952 (3-16S)', 1, 'TI / distributors (on the custom BMS board, T-jj3wtm)', 'unknown', 'bq76952'),
     ('Pololu D42V110F12 12 V step-down (12-60 V in, 9 A typical continuous at 42 V), one per rail', 3, 'Pololu 5677', '$69.95', 'pololu_f12'),
     ('Pololu D42V110F5 5 V step-down (5-60 V in, 11 A at 42 V) - kept from r33', 1, 'Pololu 5671', '$69.95', 'pololu_f5'),
-    ('Supervisor 5 V regulator rated past 42 V in (replaces D24V22F5, max 36 V)', 1, 'unknown', 'unknown', 'pololu_d24'),
+    ('Pololu D36V28F5 supervisor 5 V (5.3-50 V in, replaces D24V22F5, max 36 V), on the brake clamp board', 1, 'Pololu 3782', 'unknown', 'boards'),
     ('CANable 2.0 USB-CAN (candleLight / gs_usb, CAN 2.0 1 Mbps)', 2, 'Openlight Labs store (canable.io)', 'not stated on the page', 'canable'),
     ('Waveshare Bus Servo Adapter (A), USB mode', 2, 'Waveshare', 'unknown', 'bus_adapter'),
     ('AMASS XT30(2+2)-F motor drops for the RS05 harness', 10, 'unknown', 'unknown', 'rs05_manual'),
     ('120 ohm CAN terminators at the elbow and ankle ends', 4, 'unknown', 'unknown', 'rs05_manual'),
-    ('Branch fuses and holders: 4 RS05 limbs, 3 low-voltage rails; voltage and interrupt ratings to size', 7, 'unknown', 'unknown', 'r33'),
-    ('Main fuse, XT90 service disconnect, precharge, XT30 charge port; DC ratings to size for 10S', 1, 'unknown', 'unknown', 'r33'),
+    ('Bel Fuse 0679L SMD fuses (125 VDC): 20 A x 4 RS05 limbs, 10 A x 4 regulator inputs, 1 A supervisor feed', 9, 'Bel Fuse', 'unknown', 'boards'),
+    ('Eaton Bussmann 1025HC40 main fuse (40 A, 72 VDC, 500 A interrupting)', 1, 'Eaton', 'unknown', 'boards'),
+    ('AMASS XT60 cable pair as the service disconnect (r33: XT90); XT30PW-M charge port on a back-shell bezel', 1, 'AMASS (LCSC)', '$0.59 + $0.38', 'boards'),
+    ('Custom boards: BMS (BQ76952, CHG/DSG FETs as main switch, SI2325DS precharge), distribution, brake clamp, supervisor (RP2040-Zero)', 4, 'to make', 'unknown', 'boards'),
     ('Switched neck feed and head input protection', 1, 'unknown', 'unknown', 'r33'),
-    ('RS05 branch regeneration clamp and dump load, >42 V turn-on and <60 V transient at the motor', 4, 'unknown (T-jj3wtm)', 'unknown', 'r33'),
+    ('Central motor-bus brake clamp: TLV3012 + BSC027N10NS5 + Vishay LTO50 50 W resistor on a heatsink plate, >42 V turn-on, <60 V', 1, 'TI / Infineon / Vishay', 'unknown', 'boards'),
 ]
 
 CHANGES = [
@@ -332,20 +335,22 @@ CHANGES = [
     ' neck is two ST3215 on 12V-H, as the motor map already says.',
     'Motor distribution keeps its four limb branches, now for the RS05 chains (R/L leg 3, R/L arm 2) at pack voltage; the limb'
     ' clamps and per-limb bulk capacitors stay as directions, rated for the clamped transient.',
-    'Supervisor 5 V: D24V22F5 (max 36 V in) cannot run on 42 V; it needs a regulator rated past 42 V.',
+    'Supervisor 5 V: D24V22F5 (max 36 V in) cannot run on 42 V; a D36V28F5 (5.3-50 V in) replaces it (T-qkhhnx).',
     'Electronics 5 V D42V110F5 stays (60 V in) at its r33 central position; the head gets the protected 12 V endpoint.',
     'New: two CAN buses and two Feetech buses to the ROCK 4D over four USB ports (2 x CANable 2.0, 2 x Bus Servo Adapter).',
-    'Regeneration: the RS05 manual warns that back-driven motors need a supply that absorbs the energy; with reverse blockers'
-    ' on the motor branches each isolated limb needs its own clamp to absorb regeneration.',
+    'Regeneration: the RS05 manual warns that back-driven motors need a supply that absorbs the energy. T-qkhhnx drops the'
+    ' per-branch reverse blockers: regenerated energy returns to the pack through the closed CHG FET, and one central brake'
+    ' clamp across the motor bus catches it when the pack is full or the BMS / e-stop opens the main.',
 ]
 
 PROTECTION = [
     'Pack: 10S BMS (cell over/under voltage, over current, cell temperature) with the r33 charge-temperature interlock.',
-    'Main: service disconnect and DC-rated load switch, with precharge. Start fuse selection from the r33 40 A direction.'
-    ' Size DC voltage, interrupt capacity and time-current behavior for the 10S pack and coordinated branch protection.',
-    'Each RS05 limb: fuse and reverse blocker, then local bulk capacitance and a brake clamp across motor-side power.'
-    ' Keep the clamp connected when the main motor switch opens or the fuse clears. Its turn-on is above 42 V, with margin'
-    ' below 60 V at every motor under the worst transient. Dump energy and component ratings wait for T-jj3wtm.',
+    'Main: XT60 service disconnect; the BQ76952 CHG/DSG high-side FETs are the load switch, its PCHG/PDSG P-FETs with a'
+    ' resistor the precharge; 40 A main fuse (1025HC40, 72 VDC). Interrupt capacity and time-current coordination with the'
+    ' branch fuses are still to check against the pack short-circuit current.',
+    'Each RS05 limb: a 20 A fuse (0679L, 125 VDC); 2 x 470 uF 63 V bulk on the distribution board. No reverse blockers'
+    ' (T-qkhhnx): regenerated energy returns to the pack; one central brake clamp across the motor bus, always connected,'
+    ' turns on above 42 V with margin below 60 V at every motor. Dump energy and resistor rating need the torque traces.',
     'Each low-voltage rail has branch protection. Specify overload duration and voltage droop separately from the'
     ' continuous regulator rating. Protect the head input and give the neck a separate switched feed from the same rail.',
     'Supervisor (r33 Power_supervisor): monitors pack voltage/current/temperatures, sequences rails and motor main, and'
@@ -393,14 +398,14 @@ def svg(rows, rails, branches, whole, timing):
     pc = whole['continuous_A']
     box(20, 70, 230, 110, 'Pack 10S1P P50B', [f'{PACK["nominal_V"]:.0f} V nominal, 30-42 V', f'{PACK["capacity_Ah"]:.0f} Ah, {PACK["energy_Wh"]:.0f} Wh, 10 cells',
                                                f'continuous {pc[0]:.1f}-{pc[1]:.1f} A', f'peak demand {whole["all_rs05_at_peak_and_servos_at_stall_demand_A"]:.0f} A'], '#fde8e4')
-    box(20, 200, 230, 120, 'BMS + supervisor', ['10S monitor (BQ76952 class)', 'charge-temp interlock, XT30 charge', 'supervisor 5 V (needs >42 V part)',
+    box(20, 200, 230, 120, 'BMS + supervisor', ['10S monitor BQ76952, FETs = main switch', 'precharge, XT30 charge port', 'RP2040 supervisor, D36V28F5 5 V',
                                                  'enables rails + motor switch'], '#f2f2f2')
-    box(280, 70, 220, 110, 'Main', ['DC fuse, XT90 disconnect', 'split head/actuator feeds', 'motor switch + precharge', 'e-stop cuts actuator feeds'], '#fde8e4')
+    box(280, 70, 220, 110, 'Main', ['40 A fuse, XT60 disconnect', 'split head/actuator feeds', 'brake clamp on motor bus', 'e-stop cuts actuator feeds'], '#fde8e4')
     line(250, 125, 280, 125, '#c0392b')
     line(135, 180, 135, 200, '#777', '4 3')
     # motor distribution
     box(540, 70, 230, 150, 'Motor distribution (pack V)', [f'{b}: {len(v["joints"])} RS05, {v["continuous_A"][0]:.2f}-{v["continuous_A"][1]:.2f} A'
-                                                           for b, v in branches.items()] + ['fuse + reverse blocker per branch', 'clamp + bulk after each blocker'], '#fde8e4')
+                                                           for b, v in branches.items()] + ['20 A fuse per branch', 'bulk 2 x 470 uF, one central clamp'], '#fde8e4')
     line(500, 125, 540, 125, '#c0392b')
     # regulators: fed from the main by a trunk on their left
     y0 = 250
@@ -474,7 +479,7 @@ def main():
             'RS05 DC supply current: RobStride gives phase currents only; DC figures here come from copper loss and power',
             'RS05 rated torque 1.6 N m (manual, 70 x 70 mm heat sink) against 1.8 N m (README, 2026-07-13 spec); inside a printed shell likely lower',
             'Feetech return delay setting and its effect on the TTL cycle',
-            'Supervisor 5 V regulator rated past 42 V; CANable 2.0 and bus adapter prices',
+            'CANable 2.0 and bus adapter prices; CANable 2.0 board size',
             'RS05 harness trunk and short drop implementation; each motor has one combined power/CAN port',
             'Limb buck supplier, transient output and overload behavior; head rail margin at neck stall plus head peak',
             'Motion peak overlap, usable pack pulse envelope and coordinated fuse/BMS settings',
