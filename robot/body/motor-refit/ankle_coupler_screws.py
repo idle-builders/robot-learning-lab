@@ -53,9 +53,6 @@ R_SLEEVE = (TUBE["outer_dia_mm"] / 2.0, TUBE["inner_dia_mm"] / 2.0)
 WASHER = HS.load()["washers"]["sizes"]["M3"]              # ISO 7092 M3: 3.2 / 6.0 x 0.5
 SEAT_TOL = CFG["SEAT_TOL"]
 SHIN_CLEAR = CFG["SHIN_CLEAR"]
-HUB_SLIDE = CFG["HUB_SLIDE"]
-RIM_TRIM_PROBE_R = CFG["RIM_TRIM_PROBE_R"]
-RIM_TRIM_PAST = CFG["RIM_TRIM_PAST"]
 LEVEL = "final"       # ankle_coupler.build level: "draft" skips the 3D rounds (robot/body/components/foot.py sets it)
 
 
@@ -107,24 +104,6 @@ def shin_bore_r(shin, cy, cz, x0=72.0, x1=80.0):
 
 
 
-def disc_radius(mesh, xa, xb, cy, cz):
-    """Largest radius about the wheel axis (cy, cz) of the wheel mesh's vertices between xa and xb: the flange disc the
-    coupler passes on the slide-on (the tessellation's vertices lie on the circle)."""
-    v = np.asarray(mesh.vertices)
-    sel = (v[:, 0] >= xa - 1e-6) & (v[:, 0] <= xb + 1e-6)
-    return float(np.hypot(v[sel, 1] - cy, v[sel, 2] - cz).max())
-
-
-def flange_back(mesh, base, s, cy, cz):
-    """x of the flange's back face at RIM_TRIM_PROBE_R on the slide side: the second hit of an axial ray from outside the face."""
-    d = np.array([0.0, *np.asarray(HUB_SLIDE, float)[1:]]); d /= np.linalg.norm(d)
-    o = np.array([base + s * 5.0, cy, cz]) + d * RIM_TRIM_PROBE_R
-    loc, _, _ = mesh.ray.intersects_location([o], [[-s, 0.0, 0.0]], multiple_hits=True)
-    xs = sorted(loc[:, 0], key=lambda x: (x - o[0]) * -s)
-    assert len(xs) >= 2 and abs(xs[0] - base) < 0.2, (xs, base)
-    return float(xs[1])
-
-
 def wheel_face(mesh, h, ring=3.0, n=8):
     """x of the wheel flange face around a hole: median of the first hit of axial rays on a ring around the hole opening."""
     a = np.asarray(h["axis_out"], float); o = np.asarray(h["opening"], float)
@@ -135,7 +114,7 @@ def wheel_face(mesh, h, ring=3.0, n=8):
 
 
 def wheel_hardware(iface, st, mesh, old_sleeves):
-    """The 8 ankle-pitch sleeves (7 screwed) of the right coupler: per wheel flange the screws, the set stacks, the tubes and
+    """The seven ankle-pitch sleeves of the right coupler: per wheel flange the screws, the set stacks, the tubes and
     washers, measured as before on the wheel mesh and the refit's old sleeves (they give the plate's old thickness, which
     the stacks keep). Returns (sleeves, washers, plan, geometry interfaces)."""
     import screw_plan as SP
@@ -170,9 +149,7 @@ def wheel_hardware(iface, st, mesh, old_sleeves):
                 washers.append(washer_ring((x_tube, y, z), (x_seat, y, z)))
         yz = [(float(h["opening"][1]), float(h["opening"][2])) for h in holes]
         if member == "horn":
-            back = flange_back(mesh, base, s, cy, cz)
-            itf.update(horn_face_x=base, horn_tube_end_x=x_tube, bed_x=x_out, horn_holes=yz,
-                       flange_r=disc_radius(mesh, *sorted((base, back - s * RIM_TRIM_PAST)), cy, cz))
+            itf.update(horn_face_x=base, horn_tube_end_x=x_tube, bed_x=x_out, horn_holes=yz)
         else:
             assert not sst["washer"] and abs(x_seat - x_tube) < 1e-9, sst
             itf.update(idler_face_x=base, idler_seat_x=x_seat, idler_holes=yz)

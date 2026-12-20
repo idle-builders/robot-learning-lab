@@ -452,15 +452,6 @@ config:
   SHIN_CLEAR:
     value: 0.39
     doc: boss stays this far inside the own shin's bore (the old coupler cleared it by 0.48 / 0.39 mm)
-  HUB_SLIDE:
-    value: [0.0, 0.0, 1.0]
-    doc: the coupler slides onto the ankle-pitch wheel along +z (assembly step p036); the horn hub and both flanges sweep the coupler above the axis
-  RIM_TRIM_PROBE_R:
-    value: 9.0
-    doc: radius on the slide side where the flange's back face is measured (an axial ray through the flange)
-  RIM_TRIM_PAST:
-    value: 0.1
-    doc: the rim trim runs this far past the flange's back face
   WHEEL:
     value: ankle_pitch_ST3025_output
   WHEEL_GROUPS:

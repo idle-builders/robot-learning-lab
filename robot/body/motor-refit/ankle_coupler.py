@@ -90,8 +90,7 @@ def build(itf, level="final"):
     """The printed coupler (a build123d Solid, R side). itf: the interfaces (ankle_coupler_screws.py measures them):
       roll_axis (x, z), horn_face y, roll_seat y, roll_holes [(x, z)],
       wheel_axis (y, z), horn_face_x, horn_tube_end_x, bed_x (the horn ear's outer face), horn_holes [(y, z)],
-      idler_face_x, idler_seat_x (= the idler ear's outer face), idler_holes [(y, z)], flange_r (the horn flange disc's
-      radius), sleeve_r."""
+      idler_face_x, idler_seat_x (= the idler ear's outer face), idler_holes [(y, z)], sleeve_r."""
     from design_kit import rounding as R
     from design_kit import connector as KC
     rx, rz = itf["roll_axis"]

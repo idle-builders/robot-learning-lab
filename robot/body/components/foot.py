@@ -50,7 +50,6 @@ COMPONENTS = {
     "foot.coupler": "coupler",
     "foot.shell": "shell",
 }
-FINAL_TIMEOUT_S = 7200   # the coupler still runs the legacy rounding search
 SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"
 VARIANT = SHELL_PASS.with_name("assembly-parts-roll-flip.json")
 NOTE = ("Frame: body frame of the selected manifest (+x R side, -y face, +z up), mm; L = mirror x unless stated. Extracted from "
@@ -203,7 +202,7 @@ def _build_plate(level):
 # ------------------------------------------------------------------------------------------------ coupler
 def extract_coupler() -> dict:
     """The coupler's reads: the roll horn's and the wheel's defined holes, the refit's old sleeve row (it sets the stacks),
-    and the wheel faces, flange backs, disc radii and the shin's bore radius the builder measures on the meshes. The coupler
+    and the wheel faces and shin bore radius the builder measures on the meshes. The coupler
     is round by design (ankle_coupler.py): no rounding neighbours."""
     import ankle_coupler_screws as AC
     import screw_plan as SP
@@ -216,29 +215,19 @@ def extract_coupler() -> dict:
             holes[h["hole_id"]] = {k: _arr(v) for k, v in h.items()}
         return out
     SP.hole_positions = rec_holes
-    meas = dict(wheel_face={}, flange_back={}, disc_radius={})
-    wf, fb, dr, sb = AC.wheel_face, AC.flange_back, AC.disc_radius, AC.shin_bore_r
+    meas = dict(wheel_face={})
+    wf, sb = AC.wheel_face, AC.shin_bore_r
 
     def wheel_face(mesh, h, ring=3.0, n=8):
         v = wf(mesh, h, ring, n)
         meas["wheel_face"][_hkey(h)] = v
         return v
 
-    def flange_back(mesh, base, s, cy, cz):
-        v = fb(mesh, base, s, cy, cz)
-        meas["flange_back"][_k(base, s, cy, cz)] = v
-        return v
-
-    def disc_radius(mesh, xa, xb, cy, cz):
-        v = dr(mesh, xa, xb, cy, cz)
-        meas["disc_radius"][_k(xa, xb, cy, cz)] = v
-        return v
-
     def shin_bore_r(shin, cy, cz, x0=72.0, x1=80.0):
         v = sb(shin, cy, cz, x0, x1)
         meas["shin_bore_r"] = dict(cy=cy, cz=cz, x0=x0, x1=x1, r=v)
         return v
-    AC.wheel_face, AC.flange_back, AC.disc_radius, AC.shin_bore_r = wheel_face, flange_back, disc_radius, shin_bore_r
+    AC.wheel_face, AC.shin_bore_r = wheel_face, shin_bore_r
     sp = json.loads(AC.SHELL_PASS.read_text())
     AC.build_right()
     by = {p["name"]: p for p in sp["parts"]}
@@ -277,8 +266,6 @@ def _install_coupler(level):
             raise KeyError(f"foot skeleton: no wheel {table} at {key}; re-extract (python -B robot/body/components/foot.py extract coupler)")
         return m[table][key]
     AC.wheel_face = lambda mesh, h, ring=3.0, n=8: look("wheel_face", _hkey(h))
-    AC.flange_back = lambda mesh, base, s, cy, cz: look("flange_back", _k(base, s, cy, cz))
-    AC.disc_radius = lambda mesh, xa, xb, cy, cz: look("disc_radius", _k(xa, xb, cy, cz))
     sb = m["shin_bore_r"]
 
     def shin_bore_r(shin, cy, cz, x0=72.0, x1=80.0):

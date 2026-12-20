@@ -439,7 +439,8 @@ before; it no longer reads the coupler STEP.
 | bed contact | 453 mm2 | 589 mm2 |
 | clearance: foot plate / shin / roll case | 0.04 / 0.40 / 0.75 mm | 0.35 / 0.50 / 0.67 mm |
 | fit (library poses) | pass | pass |
-| FEM p99 von Mises, PAHT-CF, h 1.2: stall / heavy / recovery / light / stance | 50.5 / 32.1 / 21.4 / 16.0 / 14.0 MPa | 52.0 / 29.5 / 19.7 / 14.8 / 13.4 MPa |
+| assembly: slide-on along +z (p036), R and L | no contact, 0 mm3 | no contact, 0 mm3 |
+| FEM p99 von Mises, PAHT-CF, h 1.2: stall / heavy / recovery / light / stance | 50.5 / 32.1 / 21.4 / 16.0 / 14.0 MPa | 52.0 / 29.5 / 19.7 / 14.8 / 13.4 MPa (stall strength ratio 1.74 -> 1.69) |
 
 Owner approved the renders on 2026-12-20. What the construction taught:
 - The first candidate ended the plate 3 mm short of the horn cheek and dropped the old web; FEM failed (stall p99 126 MPa).
