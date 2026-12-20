@@ -47,7 +47,7 @@ def write_motions(folder):
 
 def replay_sheet(folder, rows, path, frames=5):
     """Kinematic replay of each converted motion on the native R3 MJCF."""
-    model = mujoco.MjModel.from_xml_path(str(tracking.MODEL / 'cove50-rigid.xml'))
+    model = mujoco.MjModel.from_xml_path(str(tracking.RIGID_XML))
     data = mujoco.MjData(model)
     camera = mujoco.MjvCamera()
     camera.distance, camera.elevation, camera.azimuth = 1.1, -12, 135

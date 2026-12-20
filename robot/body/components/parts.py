@@ -219,9 +219,21 @@ def _finish(comp: str, level: str, note: str, rc: int, tmp: Path, started_ns: in
     return v
 
 
+def _input_key(comp: str) -> str:
+    """The lock name for a final build here: the state, in this checkout, of the files the component's newest version
+    read. Builds of the same inputs (another checkout or a second request) wait for each other and then reuse the result;
+    a build of other inputs (an edited builder in a worktree, the next design) does not wait behind them."""
+    versions = index(comp)
+    if not versions:
+        return "first"
+    v = versions[0]
+    key = [(r, state(r)) for r in sorted(v["reads"])] + [(r, GC.dir_state(ROOT, r)) for r in sorted(v.get("dirs", {}))]
+    return hashlib.sha256(json.dumps(key).encode()).hexdigest()[:16]
+
+
 def _build_one(comp: str, level: str, note: str, force: bool) -> dict:
     if level == "final":
-        lock = store() / comp / ".final.lock"
+        lock = store() / comp / f".final-{_input_key(comp)}.lock"
         lock.parent.mkdir(parents=True, exist_ok=True)
         with lock.open("a") as fh:
             fcntl.flock(fh, fcntl.LOCK_EX)

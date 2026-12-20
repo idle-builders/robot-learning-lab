@@ -11,7 +11,7 @@ from mjlab.actuator.actuator import Actuator, ActuatorCfg
 from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
 from mjlab.utils.spec import create_motor_actuator
 from mjlab.utils.spec_config import CollisionCfg
-from .boundary import BatchedRuntime, MODEL, source_contract
+from .boundary import BatchedRuntime, MODEL, NEUTRAL_ROOT_Z, RIGID_XML, source_contract
 
 
 @dataclass(kw_only=True)
@@ -36,7 +36,7 @@ class R3ActuatorCfg(ActuatorCfg):
 class R3Actuator(Actuator):
     def edit_spec(self,spec,target_names):
         lookup = {n.split("/")[-1]:n for n in target_names}
-        source_axes = {a.attrib["joint"]:a for a in ET.parse(MODEL/"cove50-rigid.xml").getroot().find("actuator")}
+        source_axes = {a.attrib["joint"]:a for a in ET.parse(RIGID_XML).getroot().find("actuator")}
         models = {a["joint"]:a["model"] for a in json.loads((MODEL/"actuators.json").read_text())["actuators"]}
         for source_name in self.target_names:
             name = lookup[source_name]
@@ -98,7 +98,7 @@ class R3Actuator(Actuator):
 def robot_spec(dynamics=None):
     """The selected R3 spec; with dynamics (dynamics.resolve()), r4 rotor inertia and Coulomb friction per servo model."""
     source_contract()
-    spec = mujoco.MjSpec.from_file(str(MODEL / "cove50-rigid.xml"))
+    spec = mujoco.MjSpec.from_file(str(RIGID_XML))
     spec.delete(spec.geom("floor"))
     for actuator in list(spec.actuators):
         spec.delete(actuator)
@@ -124,7 +124,7 @@ def robot_cfg(*,rail_V=12.,command_delay_s=.02,feedback_delay_s=.01,peak=False,s
         c047 = dict(dynamics["law"], **(c047 or {}))
         rail_V = dynamics.get("rail_V", rail_V)  # the best-estimate supply rail (catalog curves scale with it)
     return EntityCfg(spec_fn=partial(robot_spec,dynamics),sort_actuators=False,
-        init_state=EntityCfg.InitialStateCfg(pos=(0.,0.,.30201),joint_pos={n:0. for n in names}),
+        init_state=EntityCfg.InitialStateCfg(pos=(0.,0.,NEUTRAL_ROOT_Z),joint_pos={n:0. for n in names}),
         collisions=(CollisionCfg(geom_names_expr=(r"^collision_.*$",),contype=1,conaffinity=1,
             condim=3,friction=(.8,),disable_other_geoms=True),),
         articulation=EntityArticulationInfoCfg(actuators=(R3ActuatorCfg(

@@ -34,7 +34,6 @@ from mjlab.utils.lab_api.math import quat_apply, quat_from_angle_axis, quat_mul
 from mjlab.utils.spec_config import CollisionCfg
 
 ROOT = Path(__file__).resolve().parents[2]
-MODEL = ROOT / 'artifacts/robot/model/timestep'
 RUNTIME = ROOT / 'control/common/plant'
 
 # Narrow ranges (Idle taste M-mx9gnr): none is identified on hardware yet.
@@ -90,7 +89,8 @@ ACTUATORS = dict(c047=None, sts3250=dict(mass_kg=.0745, law=dict(stall_torque_Nm
     **{'st3025-pitch-roll-sts3250': dict(r4_only=True, mixed=True), 'st3025-pitch-roll-sts3250-ak45knee': dict(r4_only=True, mixed=True),
     'st3025-pitch-roll-sts3250-geared-knee': dict(r4_only=True, mixed=True),
     'qdd-edulite-gim': dict(r4_only=True, mixed=True), 'qdd-damiao-gim': dict(r4_only=True, mixed=True),
-    'tier3-st3025-sts3250-c047': dict(r4_only=True, mixed=True)})
+    'tier3-st3025-sts3250-c047': dict(r4_only=True, mixed=True), 'tier3-rs05-legs-shoulder': dict(r4_only=True, mixed=True),
+    'ape0-rs05': dict(r4_only=True, mixed=True)})
 # Plant dynamics: 'r3' is the R3 assumed PD law with no rotor inertia (all runs to 2026-11-04);
 # 'r4' layers the best-estimate actuator dynamics sidecar (Feetech firmware duty loop, rotor
 # inertia, Coulomb friction, backlash) on the same body. DYNAMICS_LEVELS names sensitivity
@@ -111,6 +111,11 @@ def runtime():
         sys.modules[name] = module
         spec.loader.exec_module(module)
     return sys.modules[name]
+
+
+# The model folder: R3, or a generated one named by APE0_MODEL_DIR (control/common/plant/boundary.py).
+MODEL = runtime().boundary.MODEL
+RIGID_XML = runtime().boundary.RIGID_XML
 
 
 def runtime_dynamics():
@@ -955,7 +960,7 @@ class ErrorAwareMotionCommandCfg(MotionCommandCfg):
 
 def native_options(cfg, physics_dt=None):
     """Copy the selected MJCF's solver options and floor contact into the scene (physics_dt: a coarser r4 step)."""
-    model = mujoco.MjModel.from_xml_path(str(MODEL / 'cove50-rigid.xml'))
+    model = mujoco.MjModel.from_xml_path(str(RIGID_XML))
     opt, floor = model.opt, mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, 'floor')
     cfg.scene.terrain.collisions = (CollisionCfg(geom_names_expr=(r'^terrain(_\d+)?$',),  # plane, or generator tiles terrain_N
         friction=tuple(model.geom_friction[floor]), solref=tuple(model.geom_solref[floor]),
@@ -1041,7 +1046,7 @@ def env_cfg(motion_file, *, play=False, num_envs=1, reward_widths='g1', peak=Fal
         robot.spec_fn = partial(_scaled_arms_spec, robot.spec_fn, arm_scale if np.isscalar(arm_scale) else tuple(arm_scale))
     if fist:
         robot.spec_fn = partial(_fisted_spec, robot.spec_fn, tuple(fist))
-    if servo:
+    if servo and not runtime().boundary.MASSES_INCLUDE_ACTUATORS:  # a generated model already carries its motors' mass
         c047_kg = json.loads((MODEL / 'actuators.json').read_text())['models']['c047']['mass_kg']
         extra = ({j: v['mass_kg'] - c047_kg for j, v in resolved['joints'].items()} if servo.get('mixed')
             else servo['mass_kg'] - c047_kg)

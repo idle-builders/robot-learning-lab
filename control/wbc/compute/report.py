@@ -13,6 +13,7 @@ retained traces); the dashboard keeps the verified private copies.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 
@@ -22,7 +23,9 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[3]
-XML = ROOT / 'artifacts/robot/model/timestep/cove50-rigid.xml'
+# The model folder APE0_MODEL_DIR names (a generated body, robot/model/ape0/build.py), else the selected R3.
+XML = (ROOT / os.environ['APE0_MODEL_DIR'] / 'ape0-rigid.xml') if os.environ.get('APE0_MODEL_DIR') else \
+    ROOT / 'artifacts/robot/model/timestep/cove50-rigid.xml'
 
 
 def frames(model, data, renderer, camera, qpos, label, size):
