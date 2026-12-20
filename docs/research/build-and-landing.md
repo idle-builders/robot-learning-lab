@@ -481,13 +481,14 @@ no shape changes.
 | torso.chassis | 193 s (224 s in the timing run) | 96 s | 46 s | 23 s |
 
 Wall seconds on the shared laptop at load 7-15 (hip) and 10-21 (chassis), other agents' checks running, memguard
-waits not counted: 5.0x / 2.7x (hip.core final / draft), 5.0x / 4.4x (hip.pieces), 2.0x / 2.0x (chassis). All 33 hip
-meshes, final and draft, equal the stored versions vertex for vertex and face for face. The chassis and its sleeve set
-equal the old build: same volume, area, faces (1553), edges (3582), bounds, zero volume in either boolean difference, 340
-sharp edges both. The hip.core final is still about 6 min: field evaluation over the fine grid and the projection of its vertices onto
+waits not counted: 5.0x / 2.7x (hip.core final / draft), 5.0x / 4.4x (hip.pieces), 2.0x / 2.0x (chassis against the
+193 s / 46 s baseline). All 33 hip meshes, final and draft, equal the stored versions vertex for vertex and face for face.
+The sleeve set is unchanged. The old and new chassis solids have the same volume, area and bounds, each with 1553 faces,
+3582 edges and 340 sharp edges. Both boolean differences have zero volume.
+The hip.core final is still about 6 min: field evaluation over the fine grid and the projection of its vertices onto
 the exact level, about 100 s each per half (measured before the raster change). Sampling only near the surface would cut the
-grid part further, but it cannot be proven exact on these fields: they jump by up to 50 mm across one grid step far from
-the surface, so a coarse pass cannot bound them. That would change the mesh, so it is not done here. The connector
+grid cost further. The fields jump by up to 50 mm across one grid step far from the surface, so a coarse pass using
+grid spacing alone could miss zero crossings. We kept the full grid to preserve mesh identity. The connector
 change marks the 25 components that read `connector.py` out of date; their outputs do not change.
 
 ## Background figures

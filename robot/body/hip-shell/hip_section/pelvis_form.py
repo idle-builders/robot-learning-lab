@@ -535,7 +535,8 @@ def _skin_tab(q):
 
 def skin_rho(q, X):
     """Superellipse level of points (1 on the outer skin, < 1 inside), continued outside the z range of the skin."""
-    return _skin_rho_at(_skin_tab(q), X, _skin_dims(_skin_tab(q), X[:, 2]))
+    tab = _skin_tab(q)
+    return _skin_rho_at(tab, X, _skin_dims(tab, X[:, 2]))
 
 
 def _skin_dims(tab, zs):
