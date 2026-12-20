@@ -501,6 +501,9 @@ parts:
   name: Neck push link (U fork, lifter tongue to head crank)
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: neck_lifter
+    how: "other: pinned hinge, the lifter's tongue turns on the lifter pin neck_lifter_pin (ISO 2338 3 x 10) pressed through the fork cheeks"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -536,6 +539,11 @@ parts:
   name: Neck head U (cross pin and crank pin, the head carrier's flat front)
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: neck_post
+    how: "other: pinned hinge (neck pitch pivot), the post turns on the cross pin neck_cross_pin (ISO 2338 3 x 20) pressed through both cheeks"
+  - part: neck_push_link
+    how: "other: pinned hinge, the push link's eye turns on the crank pin neck_crank_pin (ISO 2338 3 x 20) pressed through both cheeks"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF

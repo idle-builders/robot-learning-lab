@@ -510,6 +510,9 @@ parts:
   name: Wuerth_61304021821_official
   make_buy: buy
   quantity: 1
+  joined_to:
+  - part: ROCK4D_official
+    how: "other: 40-way 2.54 mm female socket plugged onto the board's GPIO header (the supplier model stands 0.5 mm above the header's insulator, y -3.2 vs -3.7)"
   supplier: Wuerth
   part_number: '61304021821'
   notes: 'supplier from the supplier STEP / part name Wuerth_61304021821_official (docs/research/design-checks.md: "Wuerth 61304021821 header").'
