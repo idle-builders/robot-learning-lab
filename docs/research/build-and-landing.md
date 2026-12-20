@@ -465,7 +465,7 @@ no shape changes.
   the same. The core half's field also computed `sd_skin` three times on the same points (core_field, core_solid,
   keel_wall_sd); now once. The skin's gradient reuses the table lookups of the x and y steps (3 lookups instead of 7),
   and `print_up` reads the definitions once per process instead of on every evaluation. Field evaluation is now 4.3x
-  faster (core half 53 -> 12 us per point, cheek 29 -> 7).
+  faster (single process, 120 000 grid and random points: core half 44 -> 11 us per point, cheek 24 -> 5.5).
 - `torso.chassis` is already rounded by construction (one fillet call per piece). The time went into two cuts made one
   tool at a time: the chassis bores, pockets and slots (84 tools, 53 s) and the neck pocket (25 tools, 14 s; it removes
   0 mm3 today). One boolean with all the tools (`design_kit.connector.cut_all`) gives the same solid in 1.0 / 0.4 s. And
