@@ -51,11 +51,11 @@ Zero OAuth access tokens, refresh tokens, or client secrets are ever dispatched 
 
 ## How long a detached job stays alive
 
-A job stays assigned for as long as its launch cell runs, up to its own `hard_deadline_s` (bounded by the 2.5 h per-job limit in `infra/config/spend-limits.json`); Colab's own ceiling is 24 h of background execution. No local process, browser or keep-alive is attached.
+Detached GPU jobs are designed to stay assigned while the tagged launch cell runs, with no local process, browser or keep-alive attached. The runner releases the runtime on completion and has a watchdog at `hard_deadline_s + 180` seconds. The probes below measured 39–45 minutes with a tagged cell. The planned 1.5–2.5 h range uses the same launch path and remains unmeasured.
 
 This depends on one detail: the launch cell is sent with `metadata.colab.cell_id`, as the Colab web page sends every cell (`_execute_as_colab_cell` in `colab_infra.py`). The Colab kernel proxy on the VM counts only tagged cells as running executions (`colab.active_executions` at `http://172.28.0.12:6000/debug/vars` inside the VM), and Colab reclaims a GPU runtime that has no running execution and no client attached. An untagged cell, which is what `google-colab-cli` 0.8.1 sends, looks idle even while it is busy.
 
-Evidence (2026-12-19, T-8gx52z), each probe a busy cell that sleeps silently and calls `/unassign` after 45 min:
+Evidence (2026-12-19, T-8gx52z). The direct cell probes were set to call `/unassign` after 45 min. The launcher soak requested 40 min and used the runner's self-unassignment path.
 
 | Runtime | Cell | Client after start | Result |
 |---|---|---|---|
@@ -69,13 +69,13 @@ Evidence (2026-12-19, T-8gx52z), each probe a busy cell that sleeps silently and
 
 Google removed client keep-alive pings from `google-colab-cli` and the Colab VS Code extension on 2026-09-25 (`googlecolab/google-colab-cli` PR 144, `googlecolab/colab-vscode` PR 718): the backend now decides liveness from kernel activity and connections, so there is no ping to send. Colab does not publish its idle timeouts; the FAQ says idle timeouts apply only once code execution terminates.
 
-To recheck liveness after a Colab change, run one detached soak job; it records a spend reflection, keeps the GPU busy for the given minutes and releases itself:
+To recheck liveness after a Colab change, run one detached soak job. It records a spend reflection and runs GPU bursts over the requested duration before releasing itself. The submitted timeout includes a 10-minute buffer and must fit the per-job limit in `infra/config/spend-limits.json`.
 
 ```sh
 .venv-colab/bin/python infra/compute/colab_infra.py soak --minutes 40 --gpu T4
-.venv-colab/bin/python infra/compute/colab_infra.py usage
+.venv-colab/bin/python infra/compute/colab_infra.py sessions
 ```
 
-`usage` shows `active_assignments: 1` while it runs and `0` once it has released itself.
+Record the endpoint ID returned by `soak`. Use sparse foreground `sessions` checks to bracket when that endpoint disappears. Assignment status alone cannot distinguish completion, runner failure and provider reclamation. `usage` reports account-wide assignment counts and balance, so a before-and-after balance change measures the soak's consumption only when it is the sole billable activity.
 
 Never create or launch background Colab polling loops, launchd watchdogs, cron jobs, or automatic retry daemons. Stop on HTTP 429 / quota errors and inspect `colab_infra.py status` before making another request.

@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import fcntl
 from importlib import resources
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -2318,22 +2319,23 @@ def check_colab_job(endpoint: str, output_prefix: str | None = None, output_key:
 _SOAK_WORKER = textwrap.dedent('''\
     def soak(minutes):
         """Keep the GPU busy with short matmul bursts for `minutes`, logging once a minute, then return."""
-        import subprocess, sys, time
+        import subprocess, time
         import torch
         a = torch.randn(2048, 2048, device="cuda")
-        t0 = time.time()
+        t0 = time.monotonic()
         beats = 0
-        while time.time() - t0 < minutes * 60:
-            burst = time.time()
-            while time.time() - burst < 5:
+        while time.monotonic() - t0 < minutes * 60:
+            burst = time.monotonic()
+            while time.monotonic() - burst < 5:
                 a = torch.tanh(a @ a)
             torch.cuda.synchronize()
             time.sleep(5)
-            if int((time.time() - t0) // 60) > beats:
-                beats = int((time.time() - t0) // 60)
+            elapsed_minutes = int((time.monotonic() - t0) // 60)
+            if elapsed_minutes > beats:
+                beats = elapsed_minutes
                 print(f"soak minute {beats}", flush=True)
         gpu = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], capture_output=True, text=True).stdout.strip()
-        return {"minutes": minutes, "wall_s": round(time.time() - t0, 1), "gpu": gpu}
+        return {"minutes": minutes, "wall_s": round(time.monotonic() - t0, 1), "gpu": gpu}
 ''')
 
 
@@ -2341,10 +2343,18 @@ def soak_colab_job(minutes: float, gpu: str) -> dict:
     """Liveness check: one detached Colab GPU job that stays busy for `minutes`, then self-unassigns."""
     from infra.storage import spend_guard
 
-    hard_deadline_s = minutes * 60 + 600
+    if not math.isfinite(minutes) or minutes <= 0:
+        raise ValueError("soak minutes must be finite and greater than zero")
+    setup_grace_s = 600
+    per_job_hours = json.loads(spend_guard.LIMITS.read_text())["per_job_gpu_hours"]
+    if per_job_hours is not None:
+        max_minutes = (per_job_hours * 3600 - setup_grace_s) / 60
+        if minutes > max_minutes:
+            raise ValueError(f"soak minutes must be at most {max_minutes:g} with the job's 10-minute buffer")
+    timeout_ms = int((minutes * 60 + setup_grace_s) * 1000)
     spend_guard.reflect(
         f"colab-soak-{int(minutes)}min-{gpu.lower()}",
-        hard_deadline_s / 3600,
+        timeout_ms / 3_600_000,
         "playful-ape-t1",
         f"Does a detached Colab {gpu} job stay assigned for {minutes:g} min with no client attached, then release itself?",
         "Whether long training pilots (1.5-2.5 h) can run unattended on Colab with the current launch path.",
@@ -2357,7 +2367,7 @@ def soak_colab_job(minutes: float, gpu: str) -> dict:
         "function_name": "soak",
         "kwargs": {"minutes": minutes},
     }
-    return submit_colab_job(payload, {"executionTimeout": int(hard_deadline_s * 1000)}, gpu=gpu)
+    return submit_colab_job(payload, {"executionTimeout": timeout_ms}, gpu=gpu)
 
 
 def main():
@@ -2391,7 +2401,10 @@ def main():
     elif args.action == "stop":
         result = cancel_colab_job(args.session, all_sessions=args.all)
     elif args.action == "soak":
-        result = soak_colab_job(args.minutes, args.gpu)
+        try:
+            result = soak_colab_job(args.minutes, args.gpu)
+        except ValueError as exc:
+            so.error(str(exc))
     else:
         result = write_storage_config()
     print(json.dumps(result, indent=2))
