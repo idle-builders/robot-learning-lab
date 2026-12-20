@@ -246,17 +246,19 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
 - Back-driven in damping mode the motor generates power and "requires power supply to prevent overvoltage".
 - The README (figures from the 2026-07-13 spec) now lists 1.8 N·m rated; the manual keeps 1.6 N·m.
 - Layout and current budget built on these: `robot/electronics/power/rs05_layout.py` (T-56bwsw).
-- Fit in the RS05 torso, 2026-12-20 (`robot/electronics/power/rs05_fit.py`, T-6857fs; 1 mm voxels, 1 mm to fixed parts,
-  2 mm to the swept limbs, neck and head, a straight insertion path from the front or back for every part, exact mesh
-  check; the neck is main's ST3215 core, owner M-y6jmrq): with today's chassis and carriers the free room is a skin
-  around them: a tenth cell fits (in front of the left hip yaw case) but 12 of the 22 boards and ports do not. With the
-  carriers rebuilt around today's nine cells, the tenth cell and every bought board fit (three D42V110F12, D42V110F5,
-  D36V28F5, two Waveshare adapters, two CANable 2.0 at a planning size, IMU, ADC); the largest boards still going in
-  after them are 80 x 50 x 10, 60 x 60 x 8 and two of 30 x 30 x 20 mm, the room for the boards still to be designed.
-  The r33-sized custom parts do not fit in it: the 94 x 68 mm supervisor, a one-board RS05 branch protection
-  (70 x 50 x 15), the XT90 disconnect and XT30 port targets, a dump resistor and three bulk capacitors. Ten cells packed
-  freely as welded blocks place at most nine (today's 5 + 2 + 2): the hip yaw cases leave a 22-24 mm slab behind them
-  for a row of five, and today's layout already uses it.
+- The 2026-12-20 RS05 torso fit study (`robot/electronics/power/rs05-fit.json`, T-6857fs) used 1 mm voxels, nominal
+  margins of 1 mm to fixed parts and 2 mm to sampled moving groups, and main's ST3215 neck (M-y6jmrq). With today's
+  chassis and carriers, the search placed a tenth cell in front of the left hip yaw case and left 12 of 22 board
+  and port envelopes unplaced. With the carriers removed and today's nine cells retained, the bought-board scenario
+  placed the tenth cell, five regulators, two Waveshare adapters at planning height, two CANable 2.0 planning
+  envelopes, the IMU and the ADC. The search also placed four spare envelopes of 80 x 50 x 10, 60 x 60 x 8 and
+  twice 30 x 30 x 20 mm. In the separate all-board scenario, eight envelopes remained unplaced. They were the
+  94 x 68 x 9.8 mm supervisor, 70 x 50 x 15 mm RS05 branch board, XT90 disconnect, XT30 charge port, one dump
+  resistor and three bulk capacitors. Across the seven welded pack forms tried, the best result placed nine cells
+  in blocks of 5 + 2 + 2. Insertion paths clear fixed parts, earlier placements and the moving hardware at the
+  zero-joint pose; mesh Booleans give 0 mm3 overlap for every placed part and spare envelope against fixed parts, the
+  sampled moving poses and each other (nearest 0.76 mm fixed, 2.4 mm moving in the bought-board scenario). Wiring,
+  connector access, mounts and the shell installation sequence are not checked. The ROCK 4D stays in the head.
 
 ### Narrower than the RS05, complete and on an existing rail (read 2026-12-05 / 06)
 

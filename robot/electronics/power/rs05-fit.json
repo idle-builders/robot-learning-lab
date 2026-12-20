@@ -6,7 +6,7 @@
  "manifest": "artifacts/robot/body/rs05/assembly-parts-rs05.json",
  "manifest_sha256": "68b56554a041d16e2263037f4a62fac76f18dd7767f5791d9aecd250aaf5dc76",
  "neck": {
-  "path": "/Users/tg/Development/robot-learning-lab/artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json",
+  "path": "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json",
   "sha256": "b4394d5baf8873f796c9e44ae4bb8df039090c8e026483af9eca2b6fa61f987b",
   "removed": [
    "upper__neck_yaw_case_XM335",
@@ -35,7 +35,11 @@
   },
   "decision": "M-y6jmrq (owner 2026-12-20: XM335 purged, ST servos)"
  },
- "method": "The power and bus layout (rs05_layout.py, T-56bwsw; owner pick M-radak2: 10S1P P50B) named its parts; the owner's rule\n(2026-12-19): no part is approved for buying before it fits inside the body. This script places each part at its maker\nsize in the RS05 body's torso and measures it:\n\n1. the torso room: voxels (1 mm) enclosed in x and y on every z layer by the pelvis core shells, the fixed torso\n     parts and the room the moving parts sweep (openings count as outside);\n  2. minus the fixed torso parts of the scenario, with 1 mm clearance (a fit, not a gap rule), and minus the room the\n     moving parts sweep, with 2 mm: hip yaw x hip pitch, shoulder pitch x shoulder roll, neck yaw x neck pitch with the\n     head, over the declared ranges;\n  3. places the parts in assembly order (the pack, then the boards largest first) by a beam search: each sits in free\n     room and has a straight insertion path out of the torso along -y (front shell off) or +y (back shell off) past every\n     fixed part and every part placed before it; cells are their cylinders with wrap, boards their boxes;\n  4. checks every placed part exactly (manifold boolean, surface distance) against the fixed parts and the moving parts\n     at every sampled pose.",
+ "method": "The power and bus layout (rs05_layout.py, T-56bwsw; owner pick M-radak2: 10S1P P50B) named its parts; the owner's rule\n(2026-12-19): no part is approved for buying before it fits inside the body. This script screens maker dimensions and\nplanning envelopes in the RS05 body's torso:\n\n1. the torso room: voxels (1 mm) enclosed in x and y on every z layer by the pelvis core shells, the fixed torso\n     parts and the room the moving parts sweep (an axis-bracketing estimate of the interior);\n  2. minus the fixed torso parts of the scenario, with 1 mm clearance (a fit, not a gap rule), and minus the room the\n     moving parts sweep, with 2 mm: hip yaw x hip pitch, shoulder pitch x shoulder roll, neck yaw x neck pitch with the\n     head, over the declared ranges;\n  3. places the parts in assembly order (the pack, then the boards largest first) by a beam search: each sits in free\n     room and has a straight insertion path out of the torso along -y (front shell off) or +y (back shell off) past every\n     fixed part in the grid, the moving hardware at the zero-joint assembly pose and every part placed before it;\n     cells are their cylinders with wrap, boards their boxes;\n  4. measures mesh Boolean overlaps and sampled surface distances against fixed parts, other placements and the\n     selected moving groups at sampled poses. Open meshes with overlapping bounds are listed as unmeasured.",
+ "limitations": [
+  "The fit and insertion screens are bounded by the voxel grid and the selected joint samples.",
+  "Wiring, connector access, mounts and the shell installation sequence are unverified."
+ ],
  "voxel_mm": 1.0,
  "clearance_fixed_mm": 1.0,
  "clearance_moving_mm": 2.0,
@@ -62,7 +66,6 @@
    "voxels": 45587
   }
  },
- "removed_prefixes": [],
  "items": [
   {
    "name": "Power_supervisor_r33_board",
@@ -581,7 +584,6 @@
    "room_cm3": {
     "enclosed": 1950.0,
     "fixed_parts": 653.5,
-    "swept_by_moving_parts": 0.0,
     "free_with_clearances": 931.3,
     "items_total": 406.4,
     "placed_items": 129.9,
@@ -764,14 +766,14 @@
      ],
      "bounds_mm": [
       [
-       -45.85,
-       -36.85,
-       274.3
+       -46.0,
+       -37.0,
+       274.0
       ],
       [
-       -23.15,
-       -14.15,
-       346.7
+       -23.3,
+       -14.3,
+       346.4
       ]
      ],
      "insert_along": "-y (front shell off)",
@@ -1119,48 +1121,40 @@
    ],
    "exact_check": {
     "Cell_10_P50B": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "neck_pitch_mount",
       "mm": 1.71
      },
-     "nearest_moving": {
-      "part": "L_hip_yaw_to_pitch_rs05",
-      "mm": 15.33,
-      "pose": {
-       "L_hip_yaw": -30.0,
-       "L_hip_pitch": -85.0
-      }
-     },
-     "nearest_placed_mm": 1.01
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.01,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_12V_R_D42V110F12": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "Main_precharge_source_board",
       "mm": 1.1
      },
-     "nearest_moving": {
-      "part": "R_hip_yaw_to_pitch_rs05",
-      "mm": 15.09,
-      "pose": {
-       "R_hip_yaw": 40.0,
-       "R_hip_pitch": -85.0
-      }
-     },
-     "nearest_placed_mm": 11.52
+     "nearest_moving": null,
+     "nearest_placed_mm": 11.52,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_12V_L_D42V110F12": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_back",
       "mm": 1.19
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 2.4
+     "nearest_placed_mm": 2.4,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Dump_resistor_0": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 1.28
@@ -1173,26 +1167,23 @@
        "L_hip_pitch": -85.0
       }
      },
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "CAN_R_CANable2": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 0.76
      },
-     "nearest_moving": {
-      "part": "head_skin_front",
-      "mm": 10.78,
-      "pose": {
-       "neck_yaw": 30.0,
-       "neck_pitch": 18.0
-      }
-     },
-     "nearest_placed_mm": 1.0
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "CAN_L_CANable2": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 0.76
@@ -1205,10 +1196,12 @@
        "L_shoulder_roll": -12.5
       }
      },
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Bulk_cap_main_0": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "combined__stage1_center_torso_spine_chassis",
       "mm": 1.12
@@ -1221,10 +1214,12 @@
        "L_hip_pitch": -85.0
       }
      },
-     "nearest_placed_mm": 1.01
+     "nearest_placed_mm": 1.01,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Bulk_cap_main_1": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 1.24
@@ -1237,10 +1232,12 @@
        "R_hip_pitch": -85.0
       }
      },
-     "nearest_placed_mm": 26.03
+     "nearest_placed_mm": 26.03,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Bulk_cap_main_2": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "L_shoulder_pitch_RS05",
       "mm": 1.09
@@ -1253,10 +1250,12 @@
        "neck_pitch": -6.0
       }
      },
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Bulk_cap_main_3": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "combined__stage4_rear_imu_adc_carrier",
       "mm": 1.5
@@ -1269,20 +1268,24 @@
        "neck_pitch": -30.0
       }
      },
-     "nearest_placed_mm": 2.4
+     "nearest_placed_mm": 2.4,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_5V_supervisor_D36V28F5": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 1.18
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 11.52
+     "nearest_placed_mm": 11.52,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     }
    },
    "positions_in_empty_room": {
-    "Cell_10_P50B": 7,
+    "Cell_10_P50B": 405,
     "BMS_10S_BQ76952": 0,
     "RS05_branch_board": 0,
     "XT90_service_disconnect": 0,
@@ -1326,7 +1329,6 @@
    "room_cm3": {
     "enclosed": 1950.0,
     "fixed_parts": 516.0,
-    "swept_by_moving_parts": 0.6,
     "free_with_clearances": 1147.6,
     "items_total": 493.0,
     "placed_items": 274.0,
@@ -1443,14 +1445,14 @@
      ],
      "bounds_mm": [
       [
-       -2.85,
-       -30.85,
-       263.3
+       -3.0,
+       -31.0,
+       263.0
       ],
       [
-       19.85,
-       -8.15,
-       335.7
+       19.7,
+       -8.3,
+       335.4
       ]
      ],
      "insert_along": "-y (front shell off)",
@@ -2014,23 +2016,18 @@
    ],
    "exact_check": {
     "Cell_10_P50B": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "Honeycomb_Fin_07_Upper_Core_R",
       "mm": 1.3
      },
-     "nearest_moving": {
-      "part": "R_hip_yaw_to_pitch_rs05",
-      "mm": 14.74,
-      "pose": {
-       "R_hip_yaw": 20.0,
-       "R_hip_pitch": -85.0
-      }
-     },
-     "nearest_placed_mm": 0.73
+     "nearest_moving": null,
+     "nearest_placed_mm": 0.73,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "BMS_10S_BQ76952": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "lower__L_yaw_servo_case_reference",
       "mm": 1.64
@@ -2043,42 +2040,34 @@
        "L_hip_pitch": -85.0
       }
      },
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Main_fuse_MIDI40A": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 1.08
      },
-     "nearest_moving": {
-      "part": "R_yaw_passive_idler_reference",
-      "mm": 8.26,
-      "pose": {
-       "R_hip_yaw": 10.0,
-       "R_hip_pitch": -85.0
-      }
-     },
-     "nearest_placed_mm": 1.0
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "TTL_R_Waveshare_adapter": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "R_shoulder_pitch_RS05",
       "mm": 1.02
      },
-     "nearest_moving": {
-      "part": "neck_collar_lift",
-      "mm": 9.77,
-      "pose": {
-       "neck_yaw": -60.0,
-       "neck_pitch": 18.0
-      }
-     },
-     "nearest_placed_mm": 1.6
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.6,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "TTL_L_Waveshare_adapter": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "L_shoulder_pitch_RS05",
       "mm": 5.01
@@ -2091,26 +2080,23 @@
        "neck_pitch": -6.0
       }
      },
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Main_precharge_r33_board": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 2.28
      },
-     "nearest_moving": {
-      "part": "L_hip_yaw_to_pitch_rs05",
-      "mm": 26.36,
-      "pose": {
-       "L_hip_yaw": 30.0,
-       "L_hip_pitch": -85.0
-      }
-     },
-     "nearest_placed_mm": 1.0
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_12V_R_D42V110F12": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "Honeycomb_Cell_07_Upper_Core_R",
       "mm": 1.13
@@ -2123,26 +2109,23 @@
        "R_hip_pitch": -85.0
       }
      },
-     "nearest_placed_mm": 1.43
+     "nearest_placed_mm": 1.43,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_12V_L_D42V110F12": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 3.59
      },
-     "nearest_moving": {
-      "part": "L_yaw_passive_idler_reference",
-      "mm": 14.43,
-      "pose": {
-       "L_hip_yaw": 30.0,
-       "L_hip_pitch": -85.0
-      }
-     },
-     "nearest_placed_mm": 1.1
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.1,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_12V_H_D42V110F12": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "Honeycomb_Cell_04_Upper_Dorsal_R1_top_insulator",
       "mm": 1.63
@@ -2155,19 +2138,23 @@
        "neck_pitch": -18.0
       }
      },
-     "nearest_placed_mm": 1.2
+     "nearest_placed_mm": 1.2,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_5V_compute_D42V110F5": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "Honeycomb_Fin_04_Upper_Dorsal_R1",
       "mm": 0.89
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Dump_resistor_0": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 0.87
@@ -2180,10 +2167,12 @@
        "R_hip_pitch": -85.0
       }
      },
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Dump_resistor_1": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_back",
       "mm": 0.98
@@ -2196,26 +2185,23 @@
        "neck_pitch": 6.0
       }
      },
-     "nearest_placed_mm": 1.1
+     "nearest_placed_mm": 1.1,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Dump_resistor_2": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_back",
       "mm": 0.95
      },
-     "nearest_moving": {
-      "part": "head_skin_back",
-      "mm": 31.79,
-      "pose": {
-       "neck_yaw": -20.0,
-       "neck_pitch": -30.0
-      }
-     },
-     "nearest_placed_mm": 1.4
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.4,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "CAN_R_CANable2": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_back",
       "mm": 0.82
@@ -2228,26 +2214,23 @@
        "R_shoulder_roll": -12.5
       }
      },
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "CAN_L_CANable2": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "L_shoulder_pitch_RS05",
       "mm": 1.03
      },
-     "nearest_moving": {
-      "part": "L_shoulder_pitch_to_roll_rs05",
-      "mm": 7.21,
-      "pose": {
-       "L_shoulder_pitch": -60.0,
-       "L_shoulder_roll": -12.5
-      }
-     },
-     "nearest_placed_mm": 1.1
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.1,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Bulk_cap_main_0": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 1.35
@@ -2260,38 +2243,46 @@
        "R_hip_pitch": -85.0
       }
      },
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "ADC_board_6494": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_back",
       "mm": 3.33
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_5V_supervisor_D36V28F5": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 2.98
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 0.73
+     "nearest_placed_mm": 0.73,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "IMU_board_4517": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "Honeycomb_Fin_03_Upper_Dorsal_C0",
       "mm": 1.78
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.2
+     "nearest_placed_mm": 1.2,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     }
    },
    "positions_in_empty_room": {
-    "Cell_10_P50B": 25057,
+    "Cell_10_P50B": 40810,
     "Power_supervisor_r33_board": 22195,
     "IMU_board_4517": 1194558,
     "ADC_board_6494": 1012064,
@@ -2335,7 +2326,6 @@
    "room_cm3": {
     "enclosed": 1950.0,
     "fixed_parts": 516.0,
-    "swept_by_moving_parts": 0.6,
     "free_with_clearances": 1147.6,
     "items_total": 151.9,
     "placed_items": 151.9,
@@ -2566,14 +2556,14 @@
      ],
      "bounds_mm": [
       [
-       -11.85,
-       -30.85,
-       259.3
+       -12.0,
+       -31.0,
+       259.0
       ],
       [
-       10.85,
-       -8.15,
-       331.7
+       10.7,
+       -8.3,
+       331.4
       ]
      ],
      "insert_along": "-y (front shell off)",
@@ -2902,39 +2892,29 @@
    ],
    "exact_check": {
     "Cell_10_P50B": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "Honeycomb_Fin_09_Lower_Pelvis_R",
       "mm": 2.75
      },
-     "nearest_moving": {
-      "part": "L_hip_cheek_shell",
-      "mm": 10.83,
-      "pose": {
-       "L_hip_yaw": -20.0,
-       "L_hip_pitch": -85.0
-      }
-     },
-     "nearest_placed_mm": 1.2
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.2,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "TTL_R_Waveshare_adapter": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "R_shoulder_pitch_RS05",
       "mm": 1.01
      },
-     "nearest_moving": {
-      "part": "neck_pitch_arm_idler",
-      "mm": 8.82,
-      "pose": {
-       "neck_yaw": -60.0,
-       "neck_pitch": -6.0
-      }
-     },
-     "nearest_placed_mm": 1.0
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "TTL_L_Waveshare_adapter": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "L_shoulder_pitch_RS05",
       "mm": 5.01
@@ -2947,44 +2927,45 @@
        "neck_pitch": -12.0
       }
      },
-     "nearest_placed_mm": 1.1
+     "nearest_placed_mm": 1.1,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_12V_R_D42V110F12": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 2.47
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_12V_L_D42V110F12": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 2.37
      },
-     "nearest_moving": {
-      "part": "L_yaw_passive_idler_reference",
-      "mm": 18.75,
-      "pose": {
-       "L_hip_yaw": 20.0,
-       "L_hip_pitch": -85.0
-      }
-     },
-     "nearest_placed_mm": 1.0
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_12V_H_D42V110F12": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 1.62
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_5V_compute_D42V110F5": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "Honeycomb_Cell_04_Upper_Dorsal_R1_top_insulator",
       "mm": 1.63
@@ -2997,70 +2978,126 @@
        "neck_pitch": -18.0
       }
      },
-     "nearest_placed_mm": 3.2
+     "nearest_placed_mm": 3.2,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "CAN_R_CANable2": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "R_shoulder_pitch_RS05",
       "mm": 1.03
      },
-     "nearest_moving": {
-      "part": "R_shoulder_pitch_RS05_output",
-      "mm": 11.49,
-      "pose": {
-       "R_shoulder_pitch": 50.0,
-       "R_shoulder_roll": -12.5
-      }
-     },
-     "nearest_placed_mm": 4.01
+     "nearest_moving": null,
+     "nearest_placed_mm": 4.01,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "CAN_L_CANable2": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "L_shoulder_pitch_RS05",
       "mm": 1.03
      },
-     "nearest_moving": {
-      "part": "L_shoulder_pitch_RS05_output",
-      "mm": 11.6,
-      "pose": {
-       "L_shoulder_pitch": 80.0,
-       "L_shoulder_roll": -12.5
-      }
-     },
-     "nearest_placed_mm": 1.4
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.4,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "ADC_board_6494": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "Honeycomb_Fin_03_Upper_Dorsal_C0",
       "mm": 1.78
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 3.2
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_5V_supervisor_D36V28F5": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 2.53
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.1
+     "nearest_placed_mm": 1.1,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "IMU_board_4517": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "Honeycomb_Fin_03_Upper_Dorsal_C0",
       "mm": 1.78
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 12.2
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Budget_board_1": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "Honeycomb_Cell_04_Upper_Dorsal_R1",
+      "mm": 1.13
+     },
+     "nearest_moving": {
+      "part": "L_hip_yaw_to_pitch_rs05",
+      "mm": 2.64,
+      "pose": {
+       "L_hip_yaw": 10.0,
+       "L_hip_pitch": -85.0
+      }
+     },
+     "nearest_placed_mm": 1.32,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Budget_board_2": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_back",
+      "mm": 1.16
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Budget_board_3": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_front",
+      "mm": 1.04
+     },
+     "nearest_moving": {
+      "part": "L_hip_yaw_to_pitch_rs05",
+      "mm": 4.11,
+      "pose": {
+       "L_hip_yaw": -30.0,
+       "L_hip_pitch": -85.0
+      }
+     },
+     "nearest_placed_mm": 2.1,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Budget_board_4": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_front",
+      "mm": 1.2
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.4,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     }
    },
    "positions_in_empty_room": {
-    "Cell_10_P50B": 25057,
+    "Cell_10_P50B": 40810,
     "IMU_board_4517": 1194558,
     "ADC_board_6494": 1012064,
     "Reg_12V_R_D42V110F12": 303330,
@@ -3080,7 +3117,6 @@
    "room_cm3": {
     "enclosed": 1950.0,
     "fixed_parts": 253.1,
-    "swept_by_moving_parts": 0.6,
     "free_with_clearances": 1447.4,
     "items_total": 818.9,
     "placed_items": 565.1,
@@ -3190,14 +3226,14 @@
      ],
      "bounds_mm": [
       [
-       -54.75,
-       -25.7,
-       313.15
+       -55.0,
+       -26.0,
+       313.0
       ],
       [
-       54.75,
-       46.7,
-       335.85
+       54.5,
+       46.4,
+       335.7
       ]
      ],
      "insert_along": "-y (front shell off)",
@@ -3235,14 +3271,14 @@
      ],
      "bounds_mm": [
       [
-       -21.7,
-       -21.7,
-       278.15
+       -22.0,
+       -22.0,
+       278.0
       ],
       [
-       22.7,
-       50.7,
-       300.85
+       22.4,
+       50.4,
+       300.7
       ]
      ],
      "insert_along": "-y (front shell off)",
@@ -3280,14 +3316,14 @@
      ],
      "bounds_mm": [
       [
-       -26.7,
-       -25.7,
-       255.15
+       -27.0,
+       -26.0,
+       255.0
       ],
       [
-       17.7,
-       46.7,
-       277.85
+       17.4,
+       46.4,
+       277.7
       ]
      ],
      "insert_along": "-y (front shell off)",
@@ -3930,7 +3966,7 @@
    ],
    "exact_check": {
     "Pack_block_1_of_4": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "lower__R_yaw_servo_case_reference",
       "mm": 1.76
@@ -3943,26 +3979,23 @@
        "L_hip_pitch": -85.0
       }
      },
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Pack_block_2_of_4": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "lower__R_yaw_servo_case_reference",
       "mm": 1.59
      },
-     "nearest_moving": {
-      "part": "R_yaw_upper_horn_reference",
-      "mm": 28.94,
-      "pose": {
-       "R_hip_yaw": -40.0,
-       "R_hip_pitch": -85.0
-      }
-     },
-     "nearest_placed_mm": 0.66
+     "nearest_moving": null,
+     "nearest_placed_mm": 0.66,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Pack_block_3_of_4": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_back",
       "mm": 1.68
@@ -3975,42 +4008,34 @@
        "L_hip_pitch": -85.0
       }
      },
-     "nearest_placed_mm": 0.61
+     "nearest_placed_mm": 0.61,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "BMS_10S_BQ76952": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 4.86
      },
-     "nearest_moving": {
-      "part": "L_hip_yaw_to_pitch_rs05",
-      "mm": 16.91,
-      "pose": {
-       "L_hip_yaw": 30.0,
-       "L_hip_pitch": -85.0
-      }
-     },
-     "nearest_placed_mm": 1.0
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "TTL_R_Waveshare_adapter": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "R_shoulder_pitch_RS05",
       "mm": 1.02
      },
-     "nearest_moving": {
-      "part": "neck_collar_lift",
-      "mm": 9.77,
-      "pose": {
-       "neck_yaw": -60.0,
-       "neck_pitch": 18.0
-      }
-     },
-     "nearest_placed_mm": 1.0
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "TTL_L_Waveshare_adapter": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "L_shoulder_pitch_RS05",
       "mm": 5.01
@@ -4023,69 +4048,67 @@
        "neck_pitch": -24.0
       }
      },
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Main_precharge_r33_board": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 1.23
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.1
+     "nearest_placed_mm": 1.1,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_12V_R_D42V110F12": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 1.64
      },
-     "nearest_moving": {
-      "part": "R_yaw_passive_idler_reference",
-      "mm": 6.4,
-      "pose": {
-       "R_hip_yaw": -40.0,
-       "R_hip_pitch": -85.0
-      }
-     },
-     "nearest_placed_mm": 1.12
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.12,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_12V_L_D42V110F12": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 1.74
      },
-     "nearest_moving": {
-      "part": "L_yaw_passive_idler_reference",
-      "mm": 6.4,
-      "pose": {
-       "L_hip_yaw": -30.0,
-       "L_hip_pitch": -85.0
-      }
-     },
-     "nearest_placed_mm": 1.12
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.12,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_12V_H_D42V110F12": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "lower__R_yaw_servo_case_reference",
       "mm": 2.36
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.01
+     "nearest_placed_mm": 1.01,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_5V_compute_D42V110F5": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "lower__R_yaw_servo_case_reference",
       "mm": 2.37
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.02
+     "nearest_placed_mm": 1.02,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Dump_resistor_0": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 1.91
@@ -4098,10 +4121,12 @@
        "L_hip_pitch": -85.0
       }
      },
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Dump_resistor_1": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 2.41
@@ -4114,10 +4139,12 @@
        "L_hip_pitch": -85.0
       }
      },
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Dump_resistor_2": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "lower__R_yaw_servo_case_reference",
       "mm": 1.48
@@ -4130,44 +4157,45 @@
        "R_hip_pitch": -85.0
       }
      },
-     "nearest_placed_mm": 0.61
+     "nearest_placed_mm": 0.61,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Dump_resistor_3": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "lower__L_yaw_servo_case_reference",
       "mm": 1.64
      },
-     "nearest_moving": {
-      "part": "L_yaw_passive_idler_reference",
-      "mm": 8.22,
-      "pose": {
-       "L_hip_yaw": 10.0,
-       "L_hip_pitch": -85.0
-      }
-     },
-     "nearest_placed_mm": 1.0
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "CAN_R_CANable2": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 0.95
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "CAN_L_CANable2": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
       "mm": 2.44
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Bulk_cap_main_0": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_back",
       "mm": 1.28
@@ -4180,42 +4208,34 @@
        "L_hip_pitch": -85.0
       }
      },
-     "nearest_placed_mm": 1.01
+     "nearest_placed_mm": 1.01,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Bulk_cap_main_1": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "lower__R_yaw_servo_case_reference",
       "mm": 1.64
      },
-     "nearest_moving": {
-      "part": "R_yaw_passive_idler_reference",
-      "mm": 6.67,
-      "pose": {
-       "R_hip_yaw": 30.0,
-       "R_hip_pitch": -85.0
-      }
-     },
-     "nearest_placed_mm": 0.66
+     "nearest_moving": null,
+     "nearest_placed_mm": 0.66,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Bulk_cap_main_2": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_back",
       "mm": 2.51
      },
-     "nearest_moving": {
-      "part": "L_hip_pitch_to_roll_rs05",
-      "mm": 9.0,
-      "pose": {
-       "L_hip_yaw": 40.0,
-       "L_hip_pitch": 45.0
-      }
-     },
-     "nearest_placed_mm": 1.0
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Bulk_cap_main_3": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_back",
       "mm": 1.13
@@ -4228,48 +4248,49 @@
        "L_hip_pitch": -85.0
       }
      },
-     "nearest_placed_mm": 1.0
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "ADC_board_6494": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "neck_pitch_mount",
       "mm": 1.7
      },
-     "nearest_moving": {
-      "part": "neck_yaw_ST3215_idler",
-      "mm": 14.71,
-      "pose": {
-       "neck_yaw": 40.0,
-       "neck_pitch": -30.0
-      }
-     },
-     "nearest_placed_mm": 1.32
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.32,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "Reg_5V_supervisor_D36V28F5": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "ape_body_shell__chest_indicator_relief4_r33",
       "mm": 5.79
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.1
+     "nearest_placed_mm": 1.1,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     },
     "IMU_board_4517": {
-     "overlap_fixed_mm3": 0.0,
+     "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_back",
       "mm": 2.55
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.4
+     "nearest_placed_mm": 1.4,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
     }
    },
    "positions_in_empty_room": {
-    "Pack_block_1_of_4": 5,
-    "Pack_block_2_of_4": 70610,
-    "Pack_block_3_of_4": 70610,
-    "Pack_block_4_of_4": 122807,
+    "Pack_block_1_of_4": 557,
+    "Pack_block_2_of_4": 103719,
+    "Pack_block_3_of_4": 103719,
+    "Pack_block_4_of_4": 175334,
     "Power_supervisor_r33_board": 42413,
     "IMU_board_4517": 2804642,
     "ADC_board_6494": 2502935,
@@ -4495,5 +4516,5 @@
    ]
   }
  },
- "seconds": 2624.8
+ "seconds": 2645.9
 }

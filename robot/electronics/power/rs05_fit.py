@@ -1,19 +1,20 @@
 """RS05 body: fit the 10S1P pack and the power, bus and supervisor boards inside the torso (T-6857fs).
 
 The power and bus layout (rs05_layout.py, T-56bwsw; owner pick M-radak2: 10S1P P50B) named its parts; the owner's rule
-(2026-12-19): no part is approved for buying before it fits inside the body. This script places each part at its maker
-size in the RS05 body's torso and measures it:
+(2026-12-19): no part is approved for buying before it fits inside the body. This script screens maker dimensions and
+planning envelopes in the RS05 body's torso:
 
   1. the torso room: voxels (1 mm) enclosed in x and y on every z layer by the pelvis core shells, the fixed torso
-     parts and the room the moving parts sweep (openings count as outside);
+     parts and the room the moving parts sweep (an axis-bracketing estimate of the interior);
   2. minus the fixed torso parts of the scenario, with 1 mm clearance (a fit, not a gap rule), and minus the room the
      moving parts sweep, with 2 mm: hip yaw x hip pitch, shoulder pitch x shoulder roll, neck yaw x neck pitch with the
      head, over the declared ranges;
   3. places the parts in assembly order (the pack, then the boards largest first) by a beam search: each sits in free
      room and has a straight insertion path out of the torso along -y (front shell off) or +y (back shell off) past every
-     fixed part and every part placed before it; cells are their cylinders with wrap, boards their boxes;
-  4. checks every placed part exactly (manifold boolean, surface distance) against the fixed parts and the moving parts
-     at every sampled pose.
+     fixed part in the grid, the moving hardware at the zero-joint assembly pose and every part placed before it;
+     cells are their cylinders with wrap, boards their boxes;
+  4. measures mesh Boolean overlaps and sampled surface distances against fixed parts, other placements and the
+     selected moving groups at sampled poses. Open meshes with overlapping bounds are listed as unmeasured.
 
 Scenarios: keep (today's chassis, carriers, r33 boards and nine cells stay), today_plus_one (the nine cells stay, the
 carriers come out, a tenth cell and every board go in), today_plus_one_bought (the same with only the bought boards,
@@ -116,11 +117,6 @@ for k in range(4):
     ITEMS.append(dict(name=f"Bulk_cap_main_{k}", size_mm=[15.0, 15.0, 37.0], qty=1, kind="planning", group="boards",
                       target=[0, -20, 280], source=R33 + ", Bulk2200 main: 13 x 27 mm can in a 15 x 37 mm profile"))
 
-# Parts of the torso that are not obstacles here (none: the RS05 body keeps its XM335 neck, owner 2026-12-13 "Port now,
-# keep old neck"; main's ST3215 neck core is held back on this branch).
-REMOVED: tuple = ()
-
-
 # ---------------------------------------------------------------------------------------------------------- voxels
 SHAPE = tuple(np.ceil((HI - LO) / P).astype(int))
 
@@ -178,19 +174,22 @@ def dilate(g, r=CLEAR):
 # the fit uses main's ST3215 neck core (both servos in the torso core, the head pitched by a linkage), read from the main
 # checkout's selected body manifest. Its overlap with the RS05 shoulder drums (7.0 / 7.3 cm3) is open.
 XM335_PARTS = ("upper__neck_yaw_case_XM335", "upper__neck_root_M2x6_", "combined__neck_root_cradle", "neck_root_tower_")
-NECK_SOURCE = "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json"
-
-
 def main_checkout():
     import subprocess
-    common = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=ROOT, capture_output=True, text=True).stdout
+    common = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=ROOT, check=True,
+                            capture_output=True, text=True).stdout
     return (ROOT / common.strip()).resolve().parent
 
 
 def compose_neck(man):
     """Swap the RS05 manifest's XM335 neck for main's ST3215 neck core (parts on the torso and the neck links, joints)."""
-    src_path = main_checkout() / NECK_SOURCE
-    src = json.loads(src_path.read_text())
+    from bom import bom_config, definitions
+
+    checkout = main_checkout()
+    definition = checkout / "robot/body/complete_body.bom.yaml"
+    src_path = checkout / bom_config.body_manifest(definitions.load([definition]))
+    src_bytes = src_path.read_bytes()
+    src = json.loads(src_bytes)
     nj = [j for j in src["joints"] if j["name"].startswith("neck") or j["child"] == "head"]
     links = {j["child"] for j in nj}
     old_links = {j["child"] for j in man["joints"] if j["name"].startswith("neck") or j["child"] == "head"}
@@ -198,15 +197,15 @@ def compose_neck(man):
     def absolute(p):
         p = dict(p)
         for k in ("mesh", "native_step"):
-            if p.get(k) and not str(p[k]).startswith("/"):
-                p[k] = str(src_path.parents[len(Path(NECK_SOURCE).parents) - 1] / p[k])
+            if p.get(k):
+                p[k] = str(checkout / p[k])
         return p
     parts = [p for p in man["parts"] if p["owning_link"] not in old_links and not p["name"].startswith(XM335_PARTS)]
     parts += [absolute(p) for p in src["parts"] if p["owning_link"] in links or
               (p["owning_link"] == "torso" and p["name"].startswith("neck_"))]
     joints = [j for j in man["joints"] if j["child"] not in old_links] + nj
     man = dict(man, parts=parts, joints=joints)
-    man["neck_source"] = dict(path=str(src_path), sha256=hashlib.sha256(src_path.read_bytes()).hexdigest(),
+    man["neck_source"] = dict(path=str(src_path.relative_to(checkout)), sha256=hashlib.sha256(src_bytes).hexdigest(),
                               removed=list(XM335_PARTS), links=sorted(links),
                               ranges_deg={j["name"]: j.get("range_deg") for j in nj if j.get("range_deg")})
     return man
@@ -364,8 +363,8 @@ def is_carrier(n, p):
     return p.get("role", "").startswith(CARRIER_ROLES) or n.startswith(CARRIER_NAMES)
 
 
-def torso_room(man, body, drop=lambda n, p: False):
-    """(inside, shell_wall, fixed, fixed_names): the torso room and the fixed parts in it, without the dropped ones."""
+def torso_room(body, drop=lambda n, p: False):
+    """Shell and fixed-part voxel grids, plus the fixed-part names after applying the scenario's exclusions."""
     parts = body.parts
     wall = np.zeros(SHAPE, bool)
     for n in SHELLS:
@@ -373,7 +372,7 @@ def torso_room(man, body, drop=lambda n, p: False):
     fixed = np.zeros(SHAPE, bool)
     names = []
     for n, p in parts.items():
-        if p["owning_link"] != "torso" or n in SHELLS or n.startswith(REMOVED) or drop(n, p):
+        if p["owning_link"] != "torso" or n in SHELLS or drop(n, p):
             continue
         b = np.asarray(p["bounds_mm"], float)
         if np.any(b[1] < LO) or np.any(b[0] > HI):
@@ -408,6 +407,24 @@ def swept(body, sets):
     return out, per
 
 
+def assembly_obstacles(body):
+    """Moving hardware at the zero-joint assembly pose, within the insertion grid."""
+    grid = np.zeros(SHAPE, bool)
+    for n, p in body.parts.items():
+        link = p["owning_link"]
+        if link == body.root:
+            continue
+        T = body.link_T(link, {})
+        # Reject parts outside the grid before loading their meshes.
+        b = p["bounds_mm"]
+        corners = np.array([[b[i][0], b[j][1], b[k][2]] for i in (0, 1) for j in (0, 1) for k in (0, 1)])
+        posed = BL.apply(T, corners)
+        if np.any(posed.max(0) < LO) or np.any(posed.min(0) > HI):
+            continue
+        mark(grid, BL.apply(T, solid_points(body.mesh(n), key(p))))
+    return grid
+
+
 # ---------------------------------------------------------------------------------------------------------- packing
 def orientations(size):
     s = np.asarray(size, float)
@@ -439,7 +456,7 @@ def path_clear(block, k, direction, S=None):
     kx, ky, kz = k
     # column sums over the x-z footprint per y layer, then cumulative along y
     S = sat(block) if S is None else S
-    nx, ny, nz = block.shape
+    ny = block.shape[1]
     foot = (S[kx:, 1:, kz:] - S[:-kx, 1:, kz:] - S[kx:, 1:, :-kz] + S[:-kx, 1:, :-kz]
             - S[kx:, :-1, kz:] + S[:-kx, :-1, kz:] + S[kx:, :-1, :-kz] - S[:-kx, :-1, :-kz])  # per y layer
     cum = np.cumsum(foot, axis=1)                         # layers 0..y
@@ -460,7 +477,7 @@ def corr(grid, mask):
 
 
 def path_clear_mask(block, mask, direction):
-    """For a shaped item: True where the prism its x-z footprint sweeps from it to the grid's y end holds no block."""
+    """Conservative path screen using the whole projected footprint up to the far face of the mask."""
     foot = mask.any(axis=1)[:, None, :]
     ky = mask.shape[1]
     if direction < 0:
@@ -528,10 +545,16 @@ def put(occ, placed_block, cand, name):
             if fl:
                 loc[1] = np.ceil(size[1] / P) * P - loc[1]
             cells.append([round(float(v), 2) for v in LO + lo * P + loc[list(perm)]])
-        shape = dict(cells=len(cells), cell_axis="xyz"[perm.index(2)], cell_centers_mm=cells,
+        axis = perm.index(2)
+        extent = np.full(3, r)
+        extent[axis] = size[2] / 2
+        bmin, bmax = np.min(cells, axis=0) - extent, np.max(cells, axis=0) + extent
+        shape = dict(cells=len(cells), cell_axis="xyz"[axis], cell_centers_mm=cells,
                      cell_length_mm=CELL_L, cell_diameter_mm=CELL_D)
+    else:
+        bmax = bmin + d
     return dict(**shape, item=name, placed=True, size_mm=[round(float(x), 2) for x in d], center_mm=[round(float(x), 1) for x in c],
-                bounds_mm=[[round(float(x), 2) for x in bmin], [round(float(x), 2) for x in bmin + d]],
+                bounds_mm=[[round(float(x), 2) for x in bmin], [round(float(x), 2) for x in bmax]],
                 insert_along="-y (front shell off)" if direction < 0 else "+y (back shell off)",
                 from_target_mm=round(cand[0], 1))
 
@@ -591,48 +614,70 @@ def item_mesh(r):
 
 
 def exact(body, placements, fixed_names, sets):
-    """Overlap (mm3) and nearest distance (mm) of each placed box against the fixed torso parts and the moving parts
-    at every sampled pose; and box against box."""
-    from scipy.spatial import cKDTree
+    """Mesh overlaps (mm3) and sampled surface distances (mm) for the recorded placements."""
     prep = {}
 
-    def P_(n):
+    def prepared(n):
         if n not in prep:
             prep[n] = BL.Prepped(body.mesh(n))
         return prep[n]
+
+    def compare(mf, pts, corners, transform, part, distance_limit):
+        moved = BL.apply(transform, corners)
+        gap = np.maximum(moved.min(0) - part.bounds[1], part.bounds[0] - moved.max(0))
+        if np.any(gap > 0):
+            volume = 0.0
+        elif mf is None or part.mf is None:
+            volume = None
+        else:
+            # Surface proximity alone misses containment, even with closed meshes.
+            volume = float((mf.transform(transform[:3, :4]) ^ part.mf).volume())
+        if volume is not None and volume > 0.01:
+            distance = 0.0
+        elif np.linalg.norm(np.maximum(gap, 0)) < distance_limit:
+            distance = float(part.tree.query(BL.apply(transform, pts), k=1)[0].min())
+        else:
+            distance = float("inf")
+        return volume, distance
+
+    moving = {}
+    for _, links, poses in sets:
+        for link in links:
+            moving[link] = [(q, np.linalg.inv(body.link_T(link, q))) for q in poses]
+    moving_parts = [(n, moving[p["owning_link"]]) for n, p in body.parts.items() if p["owning_link"] in moving]
+    boxes = {r["item"]: BL.Prepped(item_mesh(r)) for r in placements if r["placed"]}
+    identity = np.eye(4)
     out = {}
-    boxes = {r["item"]: item_mesh(r) for r in placements if r["placed"]}
-    for name, m in boxes.items():
-        mf, pts, bnd = BL.to_mf(m), BL.samples(m, 0.7), m.bounds
-        worst_fixed, worst_move, ov = (None, 1e9), (None, 1e9, None), 0.0
-        for n in fixed_names + list(SHELLS):
-            r = BL.measure(mf, pts, bnd, np.eye(4), P_(n), 6.0)
-            if r is None:
-                continue
-            ov += r[0] if r[0] == r[0] else 0.0
-            if r[1] < worst_fixed[1]:
-                worst_fixed = (n, r[1])
-        for gname, links, poses in sets:
-            for n, p in body.parts.items():
-                if p["owning_link"] not in links:
-                    continue
-                part = P_(n)
-                for q in poses:
-                    T = body.link_T(p["owning_link"], q)
-                    Tinv = np.linalg.inv(T)       # move the box into the part's neutral frame
-                    r = BL.measure(mf, pts, bnd, Tinv, part, 6.0)
-                    if r is None:
-                        continue
-                    if r[1] < worst_move[1]:
-                        worst_move = (n, r[1], q)
-        others = [o for o in boxes if o != name]
-        tree = cKDTree(np.vstack([BL.samples(boxes[o], 0.7) for o in others])) if others else None
+    for name, box in boxes.items():
+        pts = box.tree.data
+        b = box.bounds
+        corners = np.array([[b[i][0], b[j][1], b[k][2]] for i in (0, 1) for j in (0, 1) for k in (0, 1)])
+        overlaps, unmeasured, nearest = {}, {}, {}
+        pairs = {
+            "fixed": ((n, None, identity, prepared(n)) for n in fixed_names + list(SHELLS)),
+            "moving": ((n, q, T, prepared(n)) for n, poses in moving_parts for q, T in poses),
+            "placed": ((n, None, identity, obj) for n, obj in boxes.items() if n != name),
+        }
+        for group, checks in pairs.items():
+            overlaps[group], unmeasured[group] = {}, {}
+            best, limit = None, 6.0 if group != "placed" else float("inf")
+            for n, q, T, part in checks:
+                volume, distance = compare(box.mf, pts, corners, T, part, limit)
+                pose = {"pose": {k: round(float(v), 1) for k, v in q.items()}} if q is not None else {}
+                if volume is None:
+                    unmeasured[group].setdefault(n, pose)
+                elif volume > 0 and volume > overlaps[group].get(n, {}).get("mm3", 0):
+                    overlaps[group][n] = dict(mm3=volume, **pose)
+                if distance < limit:
+                    best, limit = dict(part=n, mm=round(distance, 2), **pose), distance
+            nearest[group] = best
         out[name] = dict(
-            overlap_fixed_mm3=round(ov, 2),
-            nearest_fixed=dict(part=worst_fixed[0], mm=round(float(worst_fixed[1]), 2)) if worst_fixed[0] else None,
-            nearest_moving=dict(part=worst_move[0], mm=round(float(worst_move[1]), 2),
-                                pose={k: round(float(v), 1) for k, v in worst_move[2].items()}) if worst_move[0] else None,
-            nearest_placed_mm=round(float(tree.query(pts, k=1)[0].min()), 2) if tree is not None else None)
+            overlap_fixed_mm3=round(sum(r["mm3"] for r in overlaps["fixed"].values()), 2)
+                              if not unmeasured["fixed"] else None,
+            nearest_fixed=nearest["fixed"], nearest_moving=nearest["moving"],
+            nearest_placed_mm=nearest["placed"]["mm"] if nearest["placed"] else None,
+            overlap_by_part={group: hits for group, hits in overlaps.items() if hits},
+            overlap_unmeasured={group: hits for group, hits in unmeasured.items() if hits})
     return out
 
 
@@ -675,14 +720,14 @@ def budget(occ, stat_front, stat_back, placed_block, n=4):
     return out
 
 
-def scenario(body, sets, sw, wall, inside_all, fw, bw, drop, items, with_budget=False, do_exact=True):
+def scenario(body, sets, sw, wall, inside_all, fw, bw, assembly, drop, items, with_budget=False, do_exact=True):
     """Pack items into the torso room left by the fixed parts that are not dropped; measure it."""
     v = P ** 3 / 1000.0
-    _, fixed, fixed_names = torso_room(None, body, drop)
+    _, fixed, fixed_names = torso_room(body, drop)
     inside = inside_all
     free = inside & ~(dilate(fixed) | dilate(sw, CLEAR_MOVING) | dilate(wall))
-    block_front = dilate(fixed) | dilate(bw)          # inserting along -y: front shell off, the back shell stays
-    block_back = dilate(fixed) | dilate(fw)
+    block_front = dilate(fixed | bw | assembly)       # inserting along -y: front shell off, the back shell stays
+    block_back = dilate(fixed | fw | assembly)
     placements, occ, placed = place_all(free.copy(), block_front, block_back, items)
     space = budget(occ, block_front, block_back, placed) if with_budget else None
     free_after = free & ~dilate(placed)
@@ -696,18 +741,18 @@ def scenario(body, sets, sw, wall, inside_all, fw, bw, drop, items, with_budget=
             r["corners_inside_shell_hull"] = int(hull.contains(corners).sum())
     room = dict(enclosed=round(float(inside.sum()) * v, 1),
                 fixed_parts=round(float((inside & fixed).sum()) * v, 1),
-                swept_by_moving_parts=round(float((inside & sw & ~fixed).sum()) * v, 1),
                 free_with_clearances=round(float(free.sum()) * v, 1),
                 items_total=round(sum(float(np.prod(it["size_mm"])) for it in items) / 1000.0, 1),
                 placed_items=round(sum(float(np.prod(r["size_mm"])) for r in placements if r["placed"]) / 1000.0, 1),
                 free_after_placing=round(float(free_after.sum()) * v, 1),
                 largest_free_pocket_after=round(float(sizes.max()) * v, 1) if len(sizes) else 0.0)
-    fits = {it["name"]: 0 for it in items}           # positions each item would fit in the empty room (no path rule)
     S = sat(~free)
+    fits = {}
     for it in items:
-        fits[it["name"]] = int(sum(int((box_sums(S, np.ceil(d / P).astype(int)) == 0).sum())
-                                   for d in orientations(it["size_mm"])))
-    check = exact(body, placements, fixed_names, sets) if (EXACT and do_exact) else {}
+        fits[it["name"]] = sum(int(clear.sum()) for clear in (
+            box_sums(S, np.ceil(d / P).astype(int)) == 0 if mask is None else corr(~free, mask) < 0.5
+            for d, mask, _ in masks(it)))
+    check = exact(body, placements + (space or []), fixed_names, sets) if (EXACT and do_exact) else {}
     return dict(room_cm3=room, **({"room_left_for_boards_to_design": space} if space is not None else {}),
                 fixed_parts=fixed_names, placements=placements, exact_check=check,
                 positions_in_empty_room=fits, not_placed=[r["item"] for r in placements if not r["placed"]]), placed
@@ -717,27 +762,28 @@ def build(args):
     t0 = time.time()
     man, body = load_body()
     sets = limb_sets(body)
-    wall, fixed_all, _ = torso_room(man, body)
+    wall, fixed_all, _ = torso_room(body)
+    assembly = assembly_obstacles(body)
     sw, per_set = swept(body, sets)
     inside = enclosed(wall | fixed_all | sw) | (fixed_all & ~wall)
     parts = body.parts
     fw, bw = np.zeros(SHAPE, bool), np.zeros(SHAPE, bool)
     mark(fw, solid_points(body.mesh(SHELLS[0]), key(parts[SHELLS[0]])))
     mark(bw, solid_points(body.mesh(SHELLS[1]), key(parts[SHELLS[1]])))
-    keep, _ = scenario(body, sets, sw, wall, inside, fw, bw, lambda n, p: False, ITEMS)
+    keep, _ = scenario(body, sets, sw, wall, inside, fw, bw, assembly, lambda n, p: False, ITEMS)
     others = [it for it in ITEMS if not it["name"].startswith("Cell_")]
     cell10 = [it for it in ITEMS if it["name"].startswith("Cell_")]
     # today's nine cells where they are, a tenth placed, the carriers rebuilt around them
-    plus1, _ = scenario(body, sets, sw, wall, inside, fw, bw,
+    plus1, _ = scenario(body, sets, sw, wall, inside, fw, bw, assembly,
                         lambda n, p: is_carrier(n, p) and not p.get("role", "").startswith("battery"),
                         cell10 + REBUILD_ITEMS + others)
     bought = [it for it in cell10 + REBUILD_ITEMS + others if it["kind"] == "bought" or it["name"].startswith("CAN_")]
-    plus1_bought, _ = scenario(body, sets, sw, wall, inside, fw, bw,
+    plus1_bought, _ = scenario(body, sets, sw, wall, inside, fw, bw, assembly,
                                lambda n, p: is_carrier(n, p) and not p.get("role", "").startswith("battery"),
                                bought, with_budget=True)
     tried, best = [], None
     for form in PACK_FORMS:
-        rebuild, _ = scenario(body, sets, sw, wall, inside, fw, bw, is_carrier, pack_items(form) + REBUILD_ITEMS + others,
+        rebuild, _ = scenario(body, sets, sw, wall, inside, fw, bw, assembly, is_carrier, pack_items(form) + REBUILD_ITEMS + others,
                               do_exact=False)
         packed = [r for r in rebuild["placements"] if r["item"].startswith("Pack_block")]
         cells = sum(r.get("cells", 0) for r in packed if r["placed"])
@@ -759,9 +805,12 @@ def build(args):
         manifest=MANIFEST, manifest_sha256=hashlib.sha256((ROOT / MANIFEST).read_bytes()).hexdigest(),
         neck=dict(man["neck_source"], decision="M-y6jmrq (owner 2026-12-20: XM335 purged, ST servos)"),
         method=__doc__.split("\n\n")[1].strip() + "\n\n" + __doc__.split("\n\n")[2].strip(),
+        limitations=[
+            "The fit and insertion screens are bounded by the voxel grid and the selected joint samples.",
+            "Wiring, connector access, mounts and the shell installation sequence are unverified.",
+        ],
         voxel_mm=P, clearance_fixed_mm=CLEAR * P, clearance_moving_mm=CLEAR_MOVING * P, exact_check_run=EXACT,
         moving_groups={s[0]: dict(poses=len(s[2]), voxels=per_set[s[0]]) for s in sets},
-        removed_prefixes=list(REMOVED),
         items=[{k: it[k] for k in ("name", "size_mm", "kind", "group", "source")} for it in REBUILD_ITEMS + ITEMS],
         pack_forms=[dict(form=f[0], rows=f[1], block_mm=[[round(x, 1) for x in block_size(b)] for b in f[1]])
                     for f in PACK_FORMS],
@@ -799,7 +848,7 @@ def views(args):
     man = compose_neck(json.loads((ROOT / MANIFEST).read_text()))
     which = getattr(args, "scenario", "rebuild")
     sc = rec["scenarios"][which]
-    parts = [p for p in man["parts"] if p["owning_link"] == "torso" and not p["name"].startswith(REMOVED)
+    parts = [p for p in man["parts"] if p["owning_link"] == "torso"
              and not (which == "rebuild" and is_carrier(p["name"], p))
              and not (which.startswith("today_plus_one") and is_carrier(p["name"], p) and not p["role"].startswith("battery"))]
     mesh_dir = WORK / "boxes"

@@ -12,5 +12,5 @@ Kept here as sources the definitions cite: `sensing/selection.json` (sensor supp
 RS05 body draft (T-56bwsw, not selected): `power/rs05_layout.py` writes `power/rs05-layout.json` (maker figures with sources,
 buses, 12 V rails, current budget, protection, compute links, parts list) and the block diagram `power/rs05-layout.svg`.
 A 10S1P pack feeds the 10 RS05 on four fused limb branches and three 12 V regulators (right, left, head and neck) for the 14 bus servos and the head.
-Its fit in the RS05 torso (T-6857fs): `power/rs05_fit.py` writes `power/rs05-fit.json` (four scenarios, placements, exact
-clearances, the room left for the boards still to be designed) and renders to `.cache/work/rs05-fit/`.
+Its RS05 torso study (T-6857fs) saves four placement scenarios and screening measurements in `power/rs05-fit.json`.
+`power/rs05_fit.py` generates the record and renders to `.cache/work/rs05-fit/`.
