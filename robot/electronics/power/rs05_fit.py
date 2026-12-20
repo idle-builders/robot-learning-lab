@@ -811,14 +811,25 @@ def build(args):
                             lambda n, p: is_carrier(n, p) and not p.get("role", "").startswith("battery"),
                             bought, with_budget=True)[0] if want("today_plus_one_bought") else old["today_plus_one_bought"]
     designed, boards_sha = designed_items()
+    on_boards = ("Reg_5V_supervisor_D36V28F5",)           # soldered on the brake clamp board (rs05_boards.py)
     if want("today_plus_one_designed"):
-        on_boards = ("Reg_5V_supervisor_D36V28F5",)       # soldered on the brake clamp board (rs05_boards.py)
         plus1_designed = scenario(body, sets, sw, wall, inside, fw, bw, assembly,
                                   lambda n, p: is_carrier(n, p) and not p.get("role", "").startswith("battery"),
                                   [it for it in bought if it["name"] not in on_boards] + designed, with_budget=True)[0]
         plus1_designed["boards_record_sha256"] = boards_sha
     else:
         plus1_designed = old["today_plus_one_designed"]
+    # today's chassis, pelvis cradle, rear IMU/ADC carrier and nine cells stay; only the front power carrier (stage 3)
+    # and the r33 boards it holds come out: the smallest carrier rebuild
+    front_carrier = ("combined__stage3", "Power_supervisor", "Main_precharge", "Supervisor_frame", "Main_H")
+    if want("chassis_kept_designed"):
+        chassis_kept = scenario(body, sets, sw, wall, inside, fw, bw, assembly, lambda n, p: n.startswith(front_carrier),
+                                cell10 + [it for it in bought if it["name"] not in on_boards + ("IMU_board_4517",
+                                                                                                "ADC_board_6494")]
+                                + designed, with_budget=True)[0]
+        chassis_kept["boards_record_sha256"] = boards_sha
+    else:
+        chassis_kept = old["chassis_kept_designed"]
     tried, best = [], None
     for form in (PACK_FORMS if want("rebuild") else []):
         rebuild, _ = scenario(body, sets, sw, wall, inside, fw, bw, assembly, is_carrier, pack_items(form) + REBUILD_ITEMS + others,
@@ -868,6 +879,10 @@ def build(args):
             today_plus_one_designed=dict(what="as today_plus_one with the bought boards and the custom boards sized from "
                                               "their components (rs05_boards.py) plus the XT60 service disconnect and "
                                               "XT30 charge port; then the room still left", **plus1_designed),
+            chassis_kept_designed=dict(what="today's chassis, pelvis cradle, rear IMU/ADC carrier (with the IMU and ADC) "
+                                            "and nine cells stay; the front power carrier and the r33 boards come out; "
+                                            "the tenth cell, the bought boards, the custom boards, XT60 and XT30 go in",
+                                       **chassis_kept),
             rebuild=dict(what="today's printed carriers, cells, r33 boards and IMU/ADC come out (shells, RS05 drums, "
                               "hip yaw cases and neck core stay); the ten cells go in as welded blocks (the pack form "
                               "that placed most cells) and every board is packed; the room left is what a new chassis "
@@ -930,7 +945,8 @@ def main():
     ap.add_argument("--only", help="recompute one scenario and keep the others from the record (same inputs)")
     ap.add_argument("--quick", action="store_true", help="skip the exact mesh check (iteration only)")
     ap.add_argument("--scenario", default="today_plus_one",
-                    choices=("keep", "today_plus_one", "today_plus_one_bought", "today_plus_one_designed", "rebuild"))
+                    choices=("keep", "today_plus_one", "today_plus_one_bought", "today_plus_one_designed", "chassis_kept_designed",
+                             "rebuild"))
     ap.add_argument("--manifest", help="debug only: another manifest (the record names the one it read)")
     a = ap.parse_args()
     if a.only:
