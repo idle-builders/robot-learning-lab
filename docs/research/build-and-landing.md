@@ -464,8 +464,8 @@ no shape changes.
   slower than sliding-midpoint splits (`balanced_tree=False, compact_nodes=False`). The nearest points and distances are
   the same. The core half's field also computed `sd_skin` three times on the same points (core_field, core_solid,
   keel_wall_sd); now once. The skin's gradient reuses the table lookups of the x and y steps (3 lookups instead of 7),
-  and `print_up` reads the definitions once per process instead of on every evaluation. Field evaluation is now 4.3x
-  faster (single process, 120 000 grid and random points: core half 44 -> 11 us per point, cheek 24 -> 5.5).
+  and `print_up` reads each part's definition once per process. In one process over 120 000 grid and random points,
+  field evaluation took 44 -> 11 us per point for a core half (4.0x) and 24 -> 5.5 for a cheek (4.4x).
 - `torso.chassis` is already rounded by construction (one fillet call per piece). The time went into two cuts made one
   tool at a time: the chassis bores, pockets and slots (84 tools, 53 s) and the neck pocket (25 tools, 14 s; it removes
   0 mm3 today). One boolean with all the tools (`design_kit.connector.cut_all`) gives the same solid in 1.0 / 0.4 s. And
@@ -478,7 +478,9 @@ no shape changes.
 | hip.pieces | 207 s | 68 s | 32 s | 25 s |
 | torso.chassis | 193 s (224 s in the timing run) | 96 s | 46 s | 23 s |
 
-Wall seconds on the shared laptop at load 10-21 (other agents' checks), memguard waits not counted. Equality: all 33 hip
+Wall seconds on the shared laptop at load 10-21 (other agents' checks), memguard waits not counted. The full builds
+sped up 3.73x for `hip.core` and 3.04x for `hip.pieces` at final resolution. At draft resolution the core reached
+31 s (2.74x), while the pieces saved 7 s (1.28x), short of the several-fold speedup sought. All 33 hip
 meshes, final and draft, equal the stored versions vertex for vertex and face for face. The chassis and its sleeve set
 equal the old build: same volume, area, faces (1553), edges (3582), bounds, zero volume in either boolean difference, 340
 sharp edges both. The hip.core final is still 7.8 min: field evaluation over the fine grid (about 110 s per half) and the

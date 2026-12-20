@@ -625,6 +625,28 @@ def back_ceiling(q, V):
 _CAV_SD = {}
 
 
+def _disk_erode(m, c, border):
+    """Binary erosion of m by the disk of integer offsets within c pixels (hypot <= c), pixels beyond the raster counting as
+    `border`, as ndimage.binary_erosion(m, disk, border_value=border) gives it: a pixel stays when no pixel outside m lies
+    within c of it, read off the exact squared distance to the nearest one (distance transform, well under a second where
+    the disk's 61 x 61 pixels took 2-4 s per pass, measured 2026-12-20)."""
+    from scipy import ndimage as nd
+    w = c + 1
+    pad = np.pad(m, w, constant_values=bool(border))
+    d2 = np.rint(nd.distance_transform_edt(pad) ** 2)
+    return (d2 > c * c)[w:-w, w:-w]
+
+
+def _disk_close(m, c):
+    """binary_closing(m, disk c, border_value=1): dilation (the complement eroded, border 0), then erosion (border 1)."""
+    return _disk_erode(~_disk_erode(~m, c, 0), c, 1)
+
+
+def _disk_open(m, c):
+    """binary_opening(m, disk c, border_value=1): erosion (border 1), then dilation (the complement eroded, border 0)."""
+    return ~_disk_erode(~_disk_erode(m, c, 1), c, 0)
+
+
 def cavity_sd(q, zone):
     """Raster signed distance (+ in the cavity, i.e. outside the piece's material) of the zone's outline in (v, h), 0.1 mm,
     corners rounded C_F: 'drum' (x < X_S0: the drum R_DO about the pitch axis with its faces up to the front ceiling H_F
@@ -644,8 +666,7 @@ def cavity_sd(q, zone):
             vf, vb = np.sqrt(R ** 2 - q["H_F"] ** 2), -np.sqrt(R ** 2 - q["H_B"] ** 2)
             piece = ((V >= vf) & (H >= q["H_F"])) | ((V <= vb) & (H >= lim)) | ((r >= R) & (V > vb) & (V < vf) & (H > 0))
         c = int(round(q["C_F"] / s))
-        st = np.hypot(*np.mgrid[-c:c + 1, -c:c + 1]) <= c
-        piece = nd.binary_opening(nd.binary_closing(piece, st, border_value=1), st, border_value=1)
+        piece = _disk_open(_disk_close(piece, c), c)
         sd = np.where(piece, -nd.distance_transform_edt(piece), nd.distance_transform_edt(~piece)) * s
         _CAV_SD[key] = (nd.gaussian_filter(sd, RASTER_SMOOTH / s).astype(np.float32), s)
     return _CAV_SD[key]
