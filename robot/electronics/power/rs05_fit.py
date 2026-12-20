@@ -174,11 +174,51 @@ def dilate(g, r=CLEAR):
 
 
 # ---------------------------------------------------------------------------------------------------------- body
+# The neck: the XM335 neck this branch still carries is purged (owner 2026-12-20, M-y6jmrq: "It will be ST motors");
+# the fit uses main's ST3215 neck core (both servos in the torso core, the head pitched by a linkage), read from the main
+# checkout's selected body manifest. Its overlap with the RS05 shoulder drums (7.0 / 7.3 cm3) is open.
+XM335_PARTS = ("upper__neck_yaw_case_XM335", "upper__neck_root_M2x6_", "combined__neck_root_cradle", "neck_root_tower_")
+NECK_SOURCE = "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json"
+
+
+def main_checkout():
+    import subprocess
+    common = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=ROOT, capture_output=True, text=True).stdout
+    return (ROOT / common.strip()).resolve().parent
+
+
+def compose_neck(man):
+    """Swap the RS05 manifest's XM335 neck for main's ST3215 neck core (parts on the torso and the neck links, joints)."""
+    src_path = main_checkout() / NECK_SOURCE
+    src = json.loads(src_path.read_text())
+    nj = [j for j in src["joints"] if j["name"].startswith("neck") or j["child"] == "head"]
+    links = {j["child"] for j in nj}
+    old_links = {j["child"] for j in man["joints"] if j["name"].startswith("neck") or j["child"] == "head"}
+
+    def absolute(p):
+        p = dict(p)
+        for k in ("mesh", "native_step"):
+            if p.get(k) and not str(p[k]).startswith("/"):
+                p[k] = str(src_path.parents[len(Path(NECK_SOURCE).parents) - 1] / p[k])
+        return p
+    parts = [p for p in man["parts"] if p["owning_link"] not in old_links and not p["name"].startswith(XM335_PARTS)]
+    parts += [absolute(p) for p in src["parts"] if p["owning_link"] in links or
+              (p["owning_link"] == "torso" and p["name"].startswith("neck_"))]
+    joints = [j for j in man["joints"] if j["child"] not in old_links] + nj
+    man = dict(man, parts=parts, joints=joints)
+    man["neck_source"] = dict(path=str(src_path), sha256=hashlib.sha256(src_path.read_bytes()).hexdigest(),
+                              removed=list(XM335_PARTS), links=sorted(links),
+                              ranges_deg={j["name"]: j.get("range_deg") for j in nj if j.get("range_deg")})
+    return man
+
+
 def load_body():
-    man = json.loads((ROOT / MANIFEST).read_text())
+    man = compose_neck(json.loads((ROOT / MANIFEST).read_text()))
     body = BL.Body(man)
     from core import declare_ranges
     declare_ranges(body)
+    for jn, r in man["neck_source"]["ranges_deg"].items():      # main's neck as main declares it, not this branch's XM335
+        body.joints[jn]["range_deg"] = [float(x) for x in r]
     return man, body
 
 
@@ -717,6 +757,7 @@ def build(args):
         schema="ape0.power.rs05-fit.v1", task="T-6857fs", layout="robot/electronics/power/rs05-layout.json (T-56bwsw)",
         decision="M-radak2 (10S1P P50B, one pack)",
         manifest=MANIFEST, manifest_sha256=hashlib.sha256((ROOT / MANIFEST).read_bytes()).hexdigest(),
+        neck=dict(man["neck_source"], decision="M-y6jmrq (owner 2026-12-20: XM335 purged, ST servos)"),
         method=__doc__.split("\n\n")[1].strip() + "\n\n" + __doc__.split("\n\n")[2].strip(),
         voxel_mm=P, clearance_fixed_mm=CLEAR * P, clearance_moving_mm=CLEAR_MOVING * P, exact_check_run=EXACT,
         moving_groups={s[0]: dict(poses=len(s[2]), voxels=per_set[s[0]]) for s in sets},
@@ -755,7 +796,7 @@ def views(args):
     sys.path.insert(0, str(ROOT / "robot/actuators/rs05-fit"))
     import views as V
     rec = json.loads(RECORD.read_text())
-    man = json.loads((ROOT / MANIFEST).read_text())
+    man = compose_neck(json.loads((ROOT / MANIFEST).read_text()))
     which = getattr(args, "scenario", "rebuild")
     sc = rec["scenarios"][which]
     parts = [p for p in man["parts"] if p["owning_link"] == "torso" and not p["name"].startswith(REMOVED)
