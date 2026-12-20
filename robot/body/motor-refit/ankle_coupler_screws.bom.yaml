@@ -22,15 +22,15 @@ generators:
   outputs:
   - artifacts/robot/body/leg/ankle-coupler-screws/records.json
   - artifacts/robot/body/leg/ankle-coupler-screws/parts
-  notes: Edits the coupler STEP named by the roll-flip manifest. Not idempotent if that manifest already carries the edited coupler (it would
-    edit the edited part), hence the bootstrap pass before it.
+  notes: Builds the coupler new, round by design (ankle_coupler.py, T-d55sfd), on the interfaces it measures in the roll-flip manifest;
+    the old sleeves that set the stacks come from the shell-pass manifest, so a rerun on its own output gives the same part.
   after:
   - roll-flip-manifest-bootstrap
 parts:
 - match: R_ankle_coupler_combined
   kind: printed
-  edges:     # rf_round_part (legs warnings pass 2026-12-17): the builder keeps the bed and its first 1.05 mm sharp (a round there leaves
-             # the ceilings beside it unsupported) and the press lands out to the anvil face radius + its convex round (0.5)
+  edges:     # round by design (ankle_coupler.py): the bed and its first 1.05 mm stay sharp (a round there leaves the ceilings beside it
+             # unsupported), and so do the sleeve bores cut after the rounds, out to their press lands' anvil radius + 0.5
     first_layers_mm: 1.05
     press_land_margin_mm: 0.5
   line: print:R_ankle_coupler_combined
@@ -172,7 +172,7 @@ parts:
         max_displacement_mm: 0.9482
         p99_strength_ratio: 4.13
       reaction_plus_wrench_pct_max: 0.0006
-  notes: 'Print cleanup (T-xg6j6c), printed up -x (up_source), local and the look kept; on the source refit coupler the walls, small_features and overhang checks failed and the wheel''s disc grazed it on the way in (0.019 mm3, p036). Idler: the head seat lay 0.075 under the plate''s outer face, so that face is faced down to the seat (121 mm3; the boss lips that stood 0.43 proud round the heads as knife-edged crowns are gone). Rim trim: half width = the flange disc''s measured r 9.4 + 0.1 (was 9.3; the 0.07 mm slivers at 4 +- 9.37 were the graze and two thin features under one line). Idler rim''s face-side end trimmed back to -125 deg about the wheel axis (a knife where the anvil notch crossed it; the -x print''s widest ledge goes 43.7 -> 37.0 mm, limit 40). Horn side: a skirt r 9.8 to the bosses'' clip 10.59 between the wheel face and the plate, and below the axis over the rim''s 0.4 overhang of the flange (the source rim was 0.43-0.58 mm), the bosses end at the plate; plain head pockets (their floor, the tube''s end, lies 0.025 under the plate; a fillet ran out in 0.05 mm wedges); the two side pockets opened outward as slots of their own 8.1 width (they crossed the cheek''s outline in 0.05 mm knives). Roll-horn side: the rim round the horn disc thickened inward r 9.9 -> 9.75 (0.58 -> 0.73 mm; 0.15 off the horn, the foot''s cup keeps its 0.06 outside); three back-pad pockets opened outward as slots (0.06 mm knives), the upper one from y 21.75 where its knife starts; the +x ear that hung 0.72 mm over the bed (floating ceiling, 5.2 mm2) has a 4 mm wide foot down to it. FEM: the servo stall p99 strength ratio changed from 2.03 to 1.74 at h = 1.2 mm and from 1.68 to 1.70 at h = 0.9 mm (heavy 6 kg: 2.67 to 2.70 at h = 0.9 mm). The stall comparison is mesh-sensitive: refining the source mesh changes its ratio by 0.35, and the apparent drop disappears at the finer mesh.'
+  notes: 'Round by design (owner 2026-12-19, T-d55sfd): ankle_coupler.py builds the coupler from rounded 2D profiles (a plate from the roll horn to the bar and out to the horn cheek, the two cheeks with their 2 mm ears round the wheel axis, the idler foot round the wheel, the horn web forward of the plate), rounded in one concave and one convex fillet call, the sleeve bores cut after. Printed up -x, the horn ear''s outer face on the bed. It replaces the print-cleaned refit coupler (T-xg6j6c) and its rf_round search; numbers in docs/research/build-and-landing.md.'
   section: Ankle / foot
 - match: R_ankle_coupler_combined_steel_sleeves
   kind: hardware
@@ -225,8 +225,8 @@ parts:
   section: Ankle / foot
 - match: L_ankle_coupler_combined
   kind: printed
-  edges:     # rf_round_part (legs warnings pass 2026-12-17): the builder keeps the bed and its first 1.05 mm sharp (a round there leaves
-             # the ceilings beside it unsupported) and the press lands out to the anvil face radius + its convex round (0.5)
+  edges:     # round by design (ankle_coupler.py): the bed and its first 1.05 mm stay sharp (a round there leaves the ceilings beside it
+             # unsupported), and so do the sleeve bores cut after the rounds, out to their press lands' anvil radius + 0.5
     first_layers_mm: 1.05
     press_land_margin_mm: 0.5
   line: print:L_ankle_coupler_combined
@@ -338,7 +338,7 @@ parts:
             gap_mm: 2.0
             r_max_mm: 3.0
             rim_mm: 2.0
-  notes: Mirror of R_ankle_coupler_combined (x negated); its notes give the print cleanup (T-xg6j6c).
+  notes: Mirror of R_ankle_coupler_combined (x negated); its notes describe the part.
   section: Ankle / foot
 - match: L_ankle_coupler_combined_steel_sleeves
   kind: hardware
@@ -431,7 +431,7 @@ compose:                           # edits of the manifest composed by roll_flip
   call: robot/body/motor-refit/ankle_coupler_screws.py:swap_parts
   takes: parts
   needs: [ankle-coupler-screws]
-  notes: the edited ankle coupler + sleeves (T-9wpegg)
+  notes: the ankle coupler built round by design + sleeves (T-9wpegg, T-d55sfd)
 config:
   # robot/body/motor-refit/ankle_coupler_screws.py module constants (moved 2026-11-24)
   CONNECTOR:
@@ -449,85 +449,9 @@ config:
   SEAT_TOL:
     value: 0.06
     doc: 'a set stack (tube + at most one ISO 7092 washer) puts the head seat within this of where the shop sleeve put it (ankle_coupler_screws.set_stack)'
-  EAR_LIP:
-    value: 0.5
-    doc: 'ear top above the floor plane (no coplanar fuse: the floor is made by the pocket cut alone)'
-  FILLET_R:
-    value: 0.6
-    doc: concave edges where a head pocket wall meets its floor (stress concentration, poor to print)
-  TIP_R:
-    value: 4.05
-    doc: '= 8.0 / 2 + 0.05. heated press tip (checks/press_lib.py TIP_D) + clearance: pocket radius around each head'
-  EAR_R:
-    value: 5.1
-    doc: '= 10.0 / 2 + 0.1. printed ear around each sleeve from the horn face to the floor: the flat counter face the anvil'
-  CENTRE_R:
-    value: 3.2
-    doc: annulus (press_lib ANVIL_D) rests on, where the 19.8 mm horn disc outline ends before it horn centre pocket after closing (was 4.5; centre of the bolt circle 7 mm from each hole)
-  CENTRE_OLD_R:
-    value: 4.5
-  WHEEL_CENTRE_R:
-    value: 3.4
-    doc: 'wheel side: central hole after closing: 7 - 2.25 - 3.4 = 1.35 mm wall = 2 lines of the 0.62 mm line (0.6 nozzle)'
-  ANVIL_R:
-    value: 5.3
-    doc: = 10.0 / 2 + 0.3. anvil annulus radius of checks/press_lib.py (ANVIL_D / 2) + clearance
-  RIM_NOTCH_L:
-    value: 4.0
-    doc: notch depth below the wheel face (the rim ends 0.4 mm below it on the horn side, 3 mm on the idler side)
   SHIN_CLEAR:
     value: 0.39
     doc: boss stays this far inside the own shin's bore (the old coupler cleared it by 0.48 / 0.39 mm)
-  HUB_CLEAR:
-    value: 0.05
-    doc: 'horn hub: printed boss stays this far from the hub'
-  POCKET_TOP:
-    value: 3.0
-    doc: pocket cut runs this far above the pad's outer face
-  BACK_PAD_TOP:
-    value: 23.8
-    doc: 'outer face of the motor-refit pad (motor_refit.py: pad 20.8 -> 23.8)'
-  HUB_SLIDE:
-    value: [0.0, 0.0, 1.0]
-    doc: the coupler slides onto the ankle-pitch wheel along +z (assembly step p036); the horn hub and both flanges sweep the coupler above the axis
-  HUB_CHANNEL_CLEAR:
-    value: 0.1
-    doc: 'hub channel radius = measured hub radius + this (owner 2026-12-09, candidate D: channel through the horn-side bosses, the horn hole in its path, ST3025.horn+z.3, left empty)'
-  RIM_TRIM_CLEAR:
-    value: 0.1
-    doc: 'the locating rim is trimmed within the flange disc''s measured radius (9.4 on both flanges) + this of the slide line on the entry side (was a set 9.3 = the flange face''s 9.2 + 0.1, which left 0.07 mm slivers in the disc''s path, T-xg6j6c)'
-  SKIRT_R_IN:
-    value: 9.8
-    doc: 'inner radius of the horn side''s skirt between the wheel face and the plate (the source rim there was 0.43-0.58 mm, r 10.1-10.5, under one 0.62 line): 0.4 mm off the flange disc (r 9.4) where it overhangs it below the axis (T-xg6j6c)'
-  RIM_TIP_TRIM:
-    value:
-    - group: ST3025_idler
-      deg: [-180, -125]
-    doc: 'rim ends trimmed back radially over the flange''s width, angles about the wheel axis (0 = +y, 90 = +z, right coupler): the idler rim''s face-side end, a knife where the anvil notch crossed it and the far end of the -x print''s widest ledge (T-xg6j6c)'
-  EAR_FOOT_GAP:
-    value: 1.5
-    doc: 'printed up -x: a horn-side ear whose lowest point hangs less than this over the bed gets a foot down to it (the +x ear, 0.72 mm, a floating ceiling; T-xg6j6c)'
-  EAR_FOOT_HALF_W:
-    value: 2.0
-    doc: 'half width of that foot across the ear''s axis: the ear''s cylinder beyond it slopes at 67 deg from vertical (limit 70)'
-  HORN_RIM_R:
-    value: [9.75, 10.2]
-    doc: 'the rim round the foot-roll horn disc (r 9.9..10.48 below the horn face, 0.58 mm: under one 0.62 line) is thickened inward to the first radius, 0.15 off the horn (r 9.6) screwed to the coupler; the foot''s cup turning outside it (r 10.54) keeps its 0.06; the added ring ends at the second radius inside the old one (T-xg6j6c)'
-  SLOT_WALL:
-    value: 1.24
-    doc: 'two 0.62 mm lines: a head pocket with less than this of wall to the outline over more than KNIFE_ARC_DEG of its rim (measured on the source part at mid depth) is opened outward, away from the wheel axis or the horn centre, as a slot of its own width reaching this far past its rim + 1 mm (T-xg6j6c)'
-  KNIFE_ARC_DEG:
-    value: 25
-    doc: 'a shallow crossing of pocket and outline (a knife edge) reads tens of degrees under SLOT_WALL, a steep one (the roll horn''s lower pocket through the pad''s flat bottom, 60 deg) a few'
-  FACE_TO_SEAT:
-    value: 0.3
-    doc: 'a head seat less than this (one 0.3 layer) under the plate''s outer face is no pocket: the face is faced down to the seat (idler, 0.075; T-xg6j6c)'
-  RIM_TRIM_PROBE_R:
-    value: 9.0
-    doc: radius on the slide side where the flange's back face is measured (an axial ray through the flange)
-  RIM_TRIM_PAST:
-    value: 0.1
-    doc: the rim trim runs this far past the flange's back face
   WHEEL:
     value: ankle_pitch_ST3025_output
   WHEEL_GROUPS:
@@ -535,7 +459,3 @@ config:
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
     doc: Material (robot/body/checks/data/materials.json entry) of steel hardware this builder writes (sleeves, screws, washers) when the part's entry names none.
-  ROUND_R:
-    value: [0.5, 0.75]
-    unit: mm (convex, concave)
-    doc: 'edge rounds of the edited coupler (owner rule M-444xnf: only edges with a job stay sharp; legs warnings pass 2026-12-17): every sharp edge without a job, after all cuts, by build_upper_hip_connectors.rf_round_part (then at half and a quarter of the radius where OCC refuses)'

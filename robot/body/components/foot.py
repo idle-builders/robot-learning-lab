@@ -5,21 +5,15 @@ Four generators make the foot today, each reading the whole-body manifests and o
                         transforms registered on the shell-pass manifest's old C047 rows (registration)
   foot-screws           robot/body/leg/foot_screws.py: the parametric plate at the registered servo holes and boot boss
                         sites, rounded as it is built by foot_plate.py
-  ankle-coupler-screws  robot/body/motor-refit/ankle_coupler_screws.py: the coupler edited at the roll horn's and the
-                        ankle-pitch wheel's holes, its bosses on faces measured on the wheel mesh, clipped to the shin's bore,
-                        rounded as above
+  ankle-coupler-screws  robot/body/motor-refit/ankle_coupler_screws.py: the parametric coupler at the roll horn's and the
+                        ankle-pitch wheel's holes and faces measured on the wheel mesh, inside the shin's bore, rounded as
+                        it is built by ankle_coupler.py
   foot-shell            robot/body/leg/foot_shell.py: the boot (toe part, heel cap) and TPU sole, a sweep with a medial heel
                         taper fitted to the foot's parts, retention at the plate's boss sites, the toe part's slide channel past
                         the plate, the sole recessed by the bond film, pockets at the FSR sites
 `extract` runs each builder once on today's body with recorders on those reads and writes what they returned into the
 foot skeleton (robot/body/skeleton/foot-<component>.json); `install` points the builder at it, so a foot component reads
 its skeleton and its own code, never the manifests (reading them fails loudly) or another generator's outputs.
-
-The neighbours at standing decide which edges of the coupler stay sharp (rf_round_part's mating-face job, a
-neighbour within 0.3 mm of a convex edge, 0.8 mm of a concave one). The skeleton keeps them as the classifier's own
-neighbour point cloud (the meshes sampled as it samples them), cut to the points within NEIGHBOUR_REACH of the part's
-edges before rounding; the component hands that cloud back to the classifier. An edge a later builder edit moves further
-than that from where it was finds no neighbour there and is rounded: re-extract after such an edit.
 
 Components (R built, L mirrored; the servo's L is its own placement, as the builder does):
   foot.roll-servo   R/L_foot_roll_ST3215_{case,horn,shaft,idler}: vendor STEP members on the skeleton's transforms (bought;
@@ -28,10 +22,7 @@ Components (R built, L mirrored; the servo's L is its own placement, as the buil
   foot.coupler      R/L_ankle_coupler_combined, its steel sleeves and M3 washers
   foot.shell        R/L_foot_boot_toe, _boot_heel, _sole_tpu and the boot retention screws and sleeves; mesh booleans
                     (Manifold), the same at both levels
-Levels: draft (the rounds, the coupler's ear-junction fillets and its pockets' floor fillets skipped) and final (the builders
-unchanged).
-
-The coupler still reads the refit coupler STEP and imports robot/body/leg/build_upper_hip_connectors.py for its final rounds."""
+Levels: draft (the plate's and the coupler's 3D rounds skipped) and final (the builders unchanged)."""
 from __future__ import annotations
 
 import base64
@@ -50,7 +41,8 @@ for p in ("robot/body/leg", "robot/body/motor-refit", "robot/body/fastening", "r
 
 SOURCES = ["robot/body/leg/foot_roll_servo.py", "robot/body/leg/foot_roll_servo.bom.yaml", "robot/body/leg/foot_screws.py", "robot/body/leg/foot_plate.py",
            "robot/body/leg/foot_screws.bom.yaml", "robot/body/leg/foot_shell.py", "robot/body/leg/foot_shell.bom.yaml",
-           "robot/body/motor-refit/ankle_coupler_screws.py", "robot/body/motor-refit/ankle_coupler_screws.bom.yaml"]
+           "robot/body/motor-refit/ankle_coupler_screws.py", "robot/body/motor-refit/ankle_coupler_screws.bom.yaml",
+           "robot/body/motor-refit/ankle_coupler.py", "robot/body/design_kit/rounding.py"]
 SKELETON_DIR = ROOT / "robot/body/skeleton"
 COMPONENTS = {
     "foot.roll-servo": "roll-servo",
@@ -58,9 +50,6 @@ COMPONENTS = {
     "foot.coupler": "coupler",
     "foot.shell": "shell",
 }
-FINAL_TIMEOUT_S = 7200   # the coupler still runs the legacy rounding search
-NEIGHBOUR_REACH = 0.85    # mm: neighbour cloud points kept within this of the part's edges (the classifier asks 0.3 / 0.8)
-BED_BAND = 1.05           # mm: an edge wholly this close to the bed is kept sharp before any neighbour is asked (rf_edge_classifier)
 SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"
 VARIANT = SHELL_PASS.with_name("assembly-parts-roll-flip.json")
 NOTE = ("Frame: body frame of the selected manifest (+x R side, -y face, +z up), mm; L = mirror x unless stated. Extracted from "
@@ -142,126 +131,12 @@ def _holes(raw):
     return out
 
 
-# ------------------------------------------------------------------------------------------------ neighbour clouds
-def _sample(m):
-    """rf_edge_classifier's neighbour cloud of one mesh (build_upper_hip_connectors.rf_edge_classifier.cloud)."""
-    import trimesh
-    return np.vstack([trimesh.sample.sample_surface_even(m, max(int(m.area / 0.1 ** 2), 100), seed=1)[0], m.vertices])
-
-
-def _edge_points(shape, up, step=0.2):
-    """Points every `step` mm along every edge of an OCC shape, but the edges wholly in the bed band (up: the print
-    direction; the classifier keeps those sharp before it asks the neighbours)."""
-    from OCP.BRepAdaptor import BRepAdaptor_Curve
-    from OCP.BRepGProp import BRepGProp
-    from OCP.GProp import GProp_GProps
-    from OCP.TopAbs import TopAbs_EDGE
-    from OCP.TopExp import TopExp_Explorer
-    from OCP.TopoDS import TopoDS
-    from OCP.BRep import BRep_Tool
-    pts = []
-    up = np.asarray(up, float) / np.linalg.norm(up)
-    ex = TopExp_Explorer(shape, TopAbs_EDGE)
-    while ex.More():
-        e = TopoDS.Edge_s(ex.Current())
-        ex.Next()
-        if BRep_Tool.Degenerated_s(e):
-            continue
-        g = GProp_GProps()
-        BRepGProp.LinearProperties_s(e, g)
-        c = BRepAdaptor_Curve(e)
-        pts.append(np.array([(q.X(), q.Y(), q.Z()) for q in (c.Value(t) for t in np.linspace(
-            c.FirstParameter(), c.LastParameter(), max(5, int(g.Mass() / step) + 2)))]))
-    bed = min(float((p @ up).min()) for p in pts)
-    return np.vstack([p for p in pts if not np.all(p @ up - bed < BED_BAND)])
-
-
-def _clouds(P, up, body, names) -> dict:
-    """{name: {bounds_mm, cloud}} of the neighbours `names` (body's meshes): the classifier's cloud of each, the points
-    within NEIGHBOUR_REACH of P's edges."""
-    from scipy.spatial import cKDTree
-    tree = cKDTree(_edge_points(P, up))
-    out = {}
-    for n in names:
-        c = _sample(body.mesh(n))
-        d, _ = tree.query(c, distance_upper_bound=NEIGHBOUR_REACH + 1e-9)
-        keep = c[d <= NEIGHBOUR_REACH]
-        out[n] = dict(bounds_mm=_arr(body.parts[n]["bounds_mm"]), points=len(keep), cloud=_pack(keep, "<f4"))
-        print(f"  neighbour {n}: {len(keep)} of {len(c)} cloud points within {NEIGHBOUR_REACH} mm of the edges", flush=True)
-    return out
-
-
-def _cloud_mesh(points, sections=None):
-    """A neighbour given as its cloud: an empty trimesh carrying the points (and, for a mesh the builder also cuts,
-    the recorded sections by plane)."""
-    import trimesh
-
-    class CloudMesh(trimesh.Trimesh):
-        def section(self, plane_origin, plane_normal, **k):
-            from types import SimpleNamespace
-            key = _k(*plane_origin, *plane_normal)
-            if not sections or key not in sections:
-                raise KeyError(f"foot skeleton: no section at {key}; re-extract")
-            return SimpleNamespace(vertices=np.array(sections[key], float))
-    m = CloudMesh(vertices=np.zeros((0, 3)), faces=np.zeros((0, 3), int), process=False)
-    m.metadata["skeleton_cloud"] = points
-    return m
-
-
-def _serve_clouds():
-    """trimesh.sample.sample_surface_even gives a skeleton cloud mesh its points (the classifier's own sample of the
-    neighbour, kept at extraction); every other mesh is sampled as before."""
-    import trimesh
-    orig = trimesh.sample.sample_surface_even
-    if getattr(orig, "_foot", False):
-        return
-
-    def sample(mesh, count, *a, **k):
-        pts = getattr(mesh, "metadata", {}).get("skeleton_cloud")
-        if pts is not None:
-            return pts, np.zeros(len(pts), int)
-        return orig(mesh, count, *a, **k)
-    sample._foot = True
-    trimesh.sample.sample_surface_even = sample
-
-
-class _SkeletonBody:
-    """The body a builder's rounds and measurements see: the neighbours' boxes and clouds, and `extra` meshes by name."""
-
-    def __init__(self, neighbours: dict, extra: dict | None = None, sections: dict | None = None):
-        self.parts = {n: dict(bounds_mm=v["bounds_mm"]) for n, v in neighbours.items()}
-        self._nb = neighbours
-        self._extra = extra or {}
-        self._sections = sections or {}
+class _NoBody:
+    """The body a builder asks for, when every read it makes of it is served from the skeleton."""
+    parts = {}
 
     def mesh(self, name):
-        if name in self._nb:
-            return _cloud_mesh(_unpack(self._nb[name]["cloud"]).astype(float), self._sections.get(name))
-        if name in self._extra:
-            return self._extra[name]
-        raise KeyError(f"foot skeleton has no mesh {name}: re-extract")
-
-
-def _restricted_body(man: dict, names, fallback: dict | None = None):
-    """A bodylib.Body of only the parts `names` (rows from `man`, else from `fallback`)."""
-    from checks import bodylib as F
-    by = {p["name"]: p for p in man["parts"]}
-    fb = {p["name"]: p for p in (fallback or {}).get("parts", [])}
-    rows = [by.get(n) or fb[n] for n in names]
-    return F.Body(dict(parts=rows, joints=man.get("joints", [])))
-
-
-def _capture_rounds():
-    """build_upper_hip_connectors.rf_round_part replaced by one that keeps its shape (before rounds) and returns it
-    unrounded; returns the dict it fills."""
-    import build_upper_hip_connectors as RF
-    got = {}
-
-    def capture(shape, neighbours, up, sleeves, *a, **k):
-        got.update(shape=shape, up=up)
-        return shape, []
-    RF.rf_round_part = capture
-    return got
+        return None
 
 
 # ------------------------------------------------------------------------------------------------ roll servo
@@ -326,13 +201,11 @@ def _build_plate(level):
 
 # ------------------------------------------------------------------------------------------------ coupler
 def extract_coupler() -> dict:
-    """The coupler's reads: the roll horn's and the wheel's defined holes, the source rows, the wheel's faces, flange
-    backs, disc radii and hub section the builder measures on its mesh, the shin's bore radius, and the neighbours of its
-    rounds (the set today's coupler was rounded against: its records, rows from the roll-flip manifest, else the shell
-    pass's, where the foot shell has since replaced them) as the classifier's cloud near the coupler's edges."""
+    """The coupler's reads: the roll horn's and the wheel's defined holes, the refit's old sleeve row (it sets the stacks),
+    and the wheel faces and shin bore radius the builder measures on the meshes. The coupler
+    is round by design (ankle_coupler.py): no rounding neighbours."""
     import ankle_coupler_screws as AC
     import screw_plan as SP
-    got = _capture_rounds()
     holes = {}
     full = SP.hole_positions
 
@@ -342,64 +215,26 @@ def extract_coupler() -> dict:
             holes[h["hole_id"]] = {k: _arr(v) for k, v in h.items()}
         return out
     SP.hole_positions = rec_holes
-    meas = dict(wheel_face={}, flange_back={}, disc_radius={}, section={})
-    wf, fb, dr, sb = AC.wheel_face, AC.flange_back, AC.disc_radius, AC.shin_bore_r
+    meas = dict(wheel_face={})
+    wf, sb = AC.wheel_face, AC.shin_bore_r
 
     def wheel_face(mesh, h, ring=3.0, n=8):
         v = wf(mesh, h, ring, n)
         meas["wheel_face"][_hkey(h)] = v
         return v
 
-    def flange_back(mesh, base, s, cy, cz):
-        v = fb(mesh, base, s, cy, cz)
-        meas["flange_back"][_k(base, s, cy, cz)] = v
-        return v
-
-    def disc_radius(mesh, xa, xb, cy, cz):
-        v = dr(mesh, xa, xb, cy, cz)
-        meas["disc_radius"][_k(xa, xb, cy, cz)] = v
-        return v
-
     def shin_bore_r(shin, cy, cz, x0=72.0, x1=80.0):
         v = sb(shin, cy, cz, x0, x1)
         meas["shin_bore_r"] = dict(cy=cy, cz=cz, x0=x0, x1=x1, r=v)
         return v
-    AC.wheel_face, AC.flange_back, AC.disc_radius, AC.shin_bore_r = wheel_face, flange_back, disc_radius, shin_bore_r
-    from checks import bodylib as F
-    wheel = "R_" + AC.WHEEL
-
-    class _Sections:
-        def __init__(self, m):
-            self._m = m
-
-        def __getattr__(self, k):
-            return getattr(self._m, k)
-
-        def section(self, plane_origin, plane_normal):
-            sec = self._m.section(plane_origin=plane_origin, plane_normal=plane_normal)
-            meas["section"][_k(*plane_origin, *plane_normal)] = _arr(np.asarray(sec.vertices))
-            return sec
-    mesh_orig = F.Body.mesh
-    F.Body.mesh = lambda self, n: _Sections(mesh_orig(self, n)) if n == wheel else mesh_orig(self, n)
-    var, sp = json.loads(AC.VARIANT.read_text()), json.loads(AC.SHELL_PASS.read_text())
-    rec = json.loads((AC.OUT / "records.json").read_text())["plan"]["rounds"]["neighbours"]
-    round_orig = AC.round_free_edges
-    used = {}
-
-    def rounds(P, body, sleeves, washers):
-        b = _restricted_body(var, rec, sp)
-        out = round_orig(P, b, sleeves, washers)
-        used.update(names=out[1]["neighbours"], body=b)
-        return out
-    AC.round_free_edges = rounds
+    AC.wheel_face, AC.shin_bore_r = wheel_face, shin_bore_r
+    sp = json.loads(AC.SHELL_PASS.read_text())
     AC.build_right()
-    F.Body.mesh = mesh_orig
-    assert used["names"] == rec, (used["names"], rec)
     by = {p["name"]: p for p in sp["parts"]}
     rows = [dict(name=n, native_step=by[n]["native_step"], native_step_offset_mm=by[n].get("native_step_offset_mm"))
-            for n in ("R_" + AC.PART, "R_" + AC.SLEEVES)]
+            for n in ("R_" + AC.SLEEVES,)]
     sk = dict(source_manifest=_rel(AC.VARIANT), source_rows_manifest=_rel(AC.SHELL_PASS), holes=list(holes.values()),
-              parts=rows, wheel=_arr(meas), neighbour_reach_mm=NEIGHBOUR_REACH, neighbours=_clouds(got["shape"], got["up"], used["body"], rec))
+              parts=rows, wheel=_arr(meas))
     _write("foot.coupler", sk)
     return sk
 
@@ -415,7 +250,6 @@ def _hkey(h) -> str:
 def _install_coupler(level):
     import interfaces as I
     import ankle_coupler_screws as AC
-    import cad_ops as C
     from checks import bodylib as F
     import foot_roll_servo as FRS
     sk = _sk("foot.coupler")
@@ -432,24 +266,14 @@ def _install_coupler(level):
             raise KeyError(f"foot skeleton: no wheel {table} at {key}; re-extract (python -B robot/body/components/foot.py extract coupler)")
         return m[table][key]
     AC.wheel_face = lambda mesh, h, ring=3.0, n=8: look("wheel_face", _hkey(h))
-    AC.flange_back = lambda mesh, base, s, cy, cz: look("flange_back", _k(base, s, cy, cz))
-    AC.disc_radius = lambda mesh, xa, xb, cy, cz: look("disc_radius", _k(xa, xb, cy, cz))
     sb = m["shin_bore_r"]
 
     def shin_bore_r(shin, cy, cz, x0=72.0, x1=80.0):
         assert abs(cy - sb["cy"]) < 1e-6 and abs(cz - sb["cz"]) < 1e-6 and (x0, x1) == (sb["x0"], sb["x1"]), "shin bore asked elsewhere: re-extract"
         return sb["r"]
     AC.shin_bore_r = shin_bore_r
-
-    wheel = "R_" + AC.WHEEL          # a neighbour too: its cloud, and the hub section wheel_side cuts
-    F.Body = lambda man: _SkeletonBody(sk["neighbours"], {"R_" + AC.PART: None, "R_shin_combined": None}, {wheel: m["section"]})
-    if level == "draft":
-        AC.round_free_edges = lambda P, body, sleeves, washers: (P, {})
-        AC.fillet_ear_junctions = lambda P, *a, **k: P
-        AC.rounded_pocket = lambda x, y0, z, y1, r, fr: C.cylinder((x, y0, z), (x, y1, z), r)
-        AC.pocket_along_x = lambda x_seat, s, y, z, x_end, r, fr: C.cylinder((x_seat, y, z), (x_end, y, z), r)
-    else:
-        _serve_clouds()
+    F.Body = lambda man: _NoBody()
+    AC.LEVEL = level                              # draft: ankle_coupler.build skips the 3D rounds
     return AC
 
 

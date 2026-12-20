@@ -416,6 +416,43 @@ panel); the -y heads sit on their washers outside the wall instead of in pockets
 The plate skeleton is now 5 kB (holes, the old sleeve row that sets the stacks, boss sites): the rounding neighbours' cloud
 is no longer needed, and the plate no longer imports `build_upper_hip_connectors.py`.
 
+## Round by design: the ankle coupler (2026-12-20, measured, T-wvyztw)
+
+The ankle coupler is now a new part, `robot/body/motor-refit/ankle_coupler.py`, on the same recipe as the foot plate
+(`robot/body/design_kit/rounding.py`): a plate from the roll horn's face to its head seat (a bar between the cheeks, an
+arm to the hub, and on the horn side the whole field from the hub to the bar out to the bed face), two cheeks with 2 mm
+ears round the wheel axis, the idler foot wrapping the wheel, and a web forward of the plate from x 66 into the horn
+cheek. The horn ear is two layers cut from one rounded outline (round the screws; the head pockets). One concave and one
+convex fillet call, then the sleeve bores. `ankle_coupler_screws.py` measures the interfaces and places the hardware as
+before; it no longer reads the coupler STEP.
+
+| R coupler | today (refit + rf_round) | round by design |
+|---|---|---|
+| final component build | 4288 s | 10.4 s (geometry 6.3 s); draft 5.2 s |
+| volume | 9209 mm3 | 9190 mm3 |
+| edges: free sharp edges (R + L) | 430 | 0 |
+| check warnings, candidate set (R + L) | 536 | 42 |
+| walls: thinnest wall | 0.188 mm | 0.651 mm |
+| holes: thinnest boss wall | 0.644 mm | 0.447 mm at the mouth of the lower horn sleeve (0.64 from 0.4 mm in) |
+| press: worst spacer support | 74.2 % | 68.3 % |
+| bridge span | 37.0 mm | 38.4 mm (limit 40) |
+| bed contact | 453 mm2 | 589 mm2 |
+| clearance: foot plate / shin / roll case | 0.04 / 0.40 / 0.75 mm | 0.35 / 0.50 / 0.67 mm |
+| fit (library poses) | pass | pass |
+| assembly: slide-on along +z (p036), R and L | no contact, 0 mm3 | no contact, 0 mm3 |
+| FEM p99 von Mises, PAHT-CF, h 1.2: stall / heavy / recovery / light / stance | 50.5 / 32.1 / 21.4 / 16.0 / 14.0 MPa | 52.0 / 29.5 / 19.7 / 14.8 / 13.4 MPa (stall strength ratio 1.74 -> 1.69) |
+
+Owner approved the renders on 2026-12-20. What the construction taught:
+- The first candidate ended the plate 3 mm short of the horn cheek and dropped the old web; FEM failed (stall p99 126 MPa).
+  The old part carries stall torque from the horn cheek into the plate through that web (x 66-74, y 3-20, z 34-45).
+  Filling the plate out to the bed face and adding the web gave 67 MPa. Sloping the cheek's bottom 7 mm down to the
+  plate gave 52 MPa. A 10 mm slope gave 45 MPa but touched the roll servo's case.
+- The hub slot on the flange face is one tangent chain with the ear's rim (through the slot's rounded exits). OCC rounds
+  the whole chain even when the slot's own edges are kept, hence the 0.45 mm reading at one sleeve mouth.
+- OCC failed one convex edge at a taper of exactly 8.0 mm and passed 6-7.5 and 8.5-9. A build can fail at one value of a
+  parameter: build with the measured interfaces (not rounded ones) before running checks.
+- Ears at r 10.55 (for more press support) left edges OCC could not round; they stay at r 10.5.
+
 ## Background figures
 
 - 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.
