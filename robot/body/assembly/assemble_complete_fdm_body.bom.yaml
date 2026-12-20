@@ -478,6 +478,9 @@ parts:
   name: Radian_INL25001_bare
   make_buy: buy
   quantity: 1
+  joined_to:
+  - part: TIM_3M8810_cut
+    how: "bonded: heatsink base pressed onto the thermal tape"
   supplier: Radian
   part_number: INL25001-13/1.7
   notes: 'Bare aluminium, without a clip. Source: original-shell-layout-20261026/sensor-bom.csv, compute-sink
@@ -500,6 +503,9 @@ parts:
   name: 3M 8810 thermal tape, cut to size
   make_buy: buy
   quantity: 1
+  joined_to:
+  - part: ROCK4D_official
+    how: "bonded: thermal tape adhered to the SoC on the board"
   supplier: 3M
   part_number: '8810'
   notes: 'Cut one 17 x 16 mm pad from 0.254 mm 3M 8810 stock. Source: original-shell-layout-20261026/sensor-bom.csv, compute-TIM_3M8810_cut.'
@@ -510,6 +516,9 @@ parts:
   name: Wuerth_61304021821_official
   make_buy: buy
   quantity: 1
+  joined_to:
+  - part: ROCK4D_official
+    how: "other: 40-way 2.54 mm female socket plugged onto the board's GPIO header (the supplier model stands 0.5 mm above the header's insulator, y -3.2 vs -3.7)"
   supplier: Wuerth
   part_number: '61304021821'
   notes: 'supplier from the supplier STEP / part name Wuerth_61304021821_official (docs/research/design-checks.md: "Wuerth 61304021821 header").'
@@ -559,6 +568,9 @@ parts:
   name: Fan leads (formed)
   make_buy: make
   quantity: 3
+  joined_to:
+  - part: SameSky_4010_fan
+    how: "other: factory leads remain attached to the fan"
   notes: 'Cut and form the three factory leads supplied with the fan. Source: original-shell-layout-20261026/sensor-bom.csv, compute-fan.'
   section: Neck / head
 - match:
@@ -610,6 +622,9 @@ parts:
   name: 3M FP-301 1/16 in black heat-shrink for fan tach lead
   make_buy: buy
   quantity: 1
+  joined_to:
+  - part: fan_yellow_formed_lead
+    how: "other: heat-shrink cap grips the unused tach lead"
   supplier: 3M
   part_number: '7100111120'
   notes: 'Buy one stock length and cut a 6 mm piece to insulate the end of the unused yellow tach lead. Source:

@@ -121,6 +121,8 @@ THUMB = dict(mcp=(125.0, 112.0), seg=(16.0, 11.0), t=((5.6, 5.2), (5.3, 4.2)), w
 OPEN = dict(finger=(-25.0, 0.0), thumb=(-40.0, 0.0))    # rest pose, held by the springs (built here; joint value 0): open ~50 mm
 FIST = dict(finger=(90.0, 90.0), thumb=(95.0, 95.0))    # the fingers wrap the paw end, the thumb curls up into the palm
 LINE_HOLE = 1.2                         # flexor channel bore (Dyneema 0.5-0.6)
+LINE_D = 0.55                           # the Dyneema line (0.5-0.6), modelled across the palm cavity
+SPRING_COIL = {3.0: (1.6, 2.2, 2.8), 2.0: (1.1, 1.6, 2.2)}   # pin d -> torsion spring coil (ID / 2, OD / 2, length), the BOM specs
 FLAT_IN = 0.3                           # each phalanx has flat sides this far inside its half width (print bed, flat fork cheeks)
 WY = 1.2                                # phalanx section: the ellipsoid's y radius / half width (flats clip it: a rounded box section)
 CHEEK_MIN = 0.9                         # fork cheeks and channel walls: >= 2 lines of the 0.4 nozzle
@@ -769,6 +771,20 @@ def build():
         R[f"R_hand_{n}"] = (m, link, "fastener", COLOURS["fastener"], spec)
     for n, m in scr.items():
         R[f"R_hand_{n}"] = (m, "R_forearm", "fastener", COLOURS["fastener"], f"ISO 7380-1 M2x{M2['len']:g}" if "_nut_" not in n else "ISO 4032 M2")
+    # torsion springs: each one's coil as a tube on its pin, centred in its knuckle pocket (legs not modelled); on the pin's link
+    for jn, (spec, key, k, parent, _, y) in JOINTS.items():
+        P = chain_frames(spec, OPEN[key])[k][1]
+        ri, ro, cl = SPRING_COIL[spec["pin_d"][k]]
+        coil = ycyl(P[0], P[2], y - cl / 2, y + cl / 2, ro, 32) - ycyl(P[0], P[2], y - cl / 2 - 1, y + cl / 2 + 1, ri, 32)
+        R[f"R_hand_spring_{jn}"] = (coil, f"R_{parent}", "nominal_hardware", COLOURS["fastener"],
+                                    f"torsion spring for a {spec['pin_d'][k]:g} mm pin, coil ID {2 * ri:g} OD {2 * ro:g} x {cl:g}")
+    # the digit lines across the palm cavity (exit sleeve top -> deck sleeve bottom), as line_paths routes them; the parts of the
+    # lines inside the phalanx channels and on the spool are not modelled
+    line = None
+    for a, b in line_paths(palm).values():
+        seg = cyl(a, b, LINE_D / 2, 12)
+        line = seg if line is None else line + seg
+    R["R_hand_line"] = (line, "R_forearm", "cut_material", COLOURS["fastener"], f"Dyneema / UHMWPE braided line {LINE_D:g} mm")
     # left = x mirror
     for n in list(R):
         m, link, role, col, spec = R[n]
@@ -793,14 +809,15 @@ def build():
             shapes = sv_steps[n.rsplit("_", 1)[1]]
             st = _save_step(n, shapes if n.startswith("R_") else [m.mirror(Plane.YZ) for m in shapes])
             rec.update(native_step=os.path.relpath(st, ROOT), native_step_sha256=_sha(st), native_solid_count=len(shapes))
+        if n.endswith("_hand_line"):                                                # bought cut material: its own STEP (one solid per segment)
+            from build123d import Solid
+            shapes = []
+            for a, b in line_paths(palm).values():
+                d = b - a
+                shapes.append(Solid.make_cylinder(LINE_D / 2, float(np.linalg.norm(d)), Plane(origin=tuple(map(float, a)), z_dir=tuple(map(float, d)))))
+            st = _save_step(n, shapes if n.startswith("R_") else [m.mirror(Plane.YZ) for m in shapes])
+            rec.update(native_step=os.path.relpath(st, ROOT), native_step_sha256=_sha(st), native_solid_count=len(shapes))
         records[n] = rec
-    # parts without geometry: the six torsion springs, the line
-    for side in ("R", "L"):
-        for n, role, note in (("hand_line", "cut_material", "Dyneema main line + thumb line + two finger lines"),):
-            records[f"{side}_{n}"] = dict(name=f"{side}_{n}", owning_link=f"{side}_forearm", role=role, mesh_units="mm", note=note)
-        for jn in JOINTS:                                                           # one torsion spring per joint, in its knuckle pocket
-            records[f"{side}_hand_spring_{jn}"] = dict(name=f"{side}_hand_spring_{jn}", owning_link=f"{side}_forearm", role="nominal_hardware",
-                                                     mesh_units="mm", note=f"torsion spring on the {jn} pin, in the knuckle pocket")
     joints, controls = joint_records()
     rep = report(palm, ph, records, {n: d for n, (_, _, d) in cs.items()})
     OUT.mkdir(parents=True, exist_ok=True)

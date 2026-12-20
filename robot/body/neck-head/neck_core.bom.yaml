@@ -196,6 +196,9 @@ parts:
   name: Neck lifter clip (horseshoe under the bearing's inner race)
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: neck_lifter
+    how: "other: horseshoe clip snapped into the lifter groove below the bearing"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -231,6 +234,11 @@ parts:
   name: Deep groove ball bearing 61803-2RS (17 x 26 x 5)
   make_buy: buy
   quantity: 1
+  joined_to:
+  - part: neck_lifter
+    how: "pressed: inner race seated against the lifter shoulder and retained by the clip"
+  - part: neck_collar_lift
+    how: "pressed: outer race seated against the collar lip and retained by the screwed cap"
   spec: {kind: bearing, standard: ISO 15 deep groove ball bearing, inner_dia_mm: 17.0, outer_dia_mm: 26.0, length_mm: 5.0, label: 61803-2RS 17 x 26 x 5}
   supplier: unknown
   part_number: 61803-2RS
@@ -501,6 +509,9 @@ parts:
   name: Neck push link (U fork, lifter tongue to head crank)
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: neck_lifter
+    how: "other: pinned hinge, the lifter's tongue turns on the lifter pin neck_lifter_pin (ISO 2338 3 x 10) pressed through the fork cheeks"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -536,6 +547,11 @@ parts:
   name: Neck head U (cross pin and crank pin, the head carrier's flat front)
   make_buy: make
   quantity: 1
+  joined_to:
+  - part: neck_post
+    how: "other: pinned hinge (neck pitch pivot), the post turns on the cross pin neck_cross_pin (ISO 2338 3 x 20) pressed through both cheeks"
+  - part: neck_push_link
+    how: "other: pinned hinge, the push link's eye turns on the crank pin neck_crank_pin (ISO 2338 3 x 20) pressed through both cheeks"
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF

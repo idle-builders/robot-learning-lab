@@ -1001,7 +1001,7 @@ parts:
   spec: {kind: other, inner_dia_mm: 3.2, outer_dia_mm: 4.4, label: 'torsion spring, wire about 0.4 mm, ID 3.2, OD <= 4.4, coil length <= 2.8 mm, legs 90 deg apart: 3 mm (phalanx) and 8 mm (fixed)'}
   supplier: unknown
   part_number: unknown
-  notes: 'In the 3.0 mm wide, 4.8 mm pocket of each finger knuckle, which is open to the back of the knuckle: the coil drops in from the back before the pin goes through it. The short leg bears on the slot''s end in the phalanx; the long leg leaves through the slot and bears on the top face of the paw''s back window (z 115). Preload sets the open pose; rate to set once the finger force is measured. No geometry (the pocket and slot are modelled).'
+  notes: 'In the 3.0 mm wide, 4.8 mm pocket of each finger knuckle, which is open to the back of the knuckle: the coil drops in from the back before the pin goes through it. The short leg bears on the slot''s end in the phalanx; the long leg leaves through the slot and bears on the top face of the paw''s back window (z 115). Preload sets the open pose; rate to set once the finger force is measured. Modelled as its coil on the pin, centred in the pocket (hand.py; the legs are not modelled).'
   section: Hand / wrist
 - match: [R_hand_spring_finger_front_pip, R_hand_spring_finger_back_pip, R_hand_spring_thumb_mcp, R_hand_spring_thumb_ip, L_hand_spring_finger_front_pip, L_hand_spring_finger_back_pip, L_hand_spring_thumb_mcp, L_hand_spring_thumb_ip]
   kind: hardware
@@ -1012,7 +1012,7 @@ parts:
   spec: {kind: other, inner_dia_mm: 2.2, outer_dia_mm: 3.2, label: 'torsion spring, wire about 0.3 mm, ID 2.2, OD <= 3.2, coil length <= 2.2 mm, legs 90 deg apart: 2 mm (phalanx) and 6 mm (fixed)'}
   supplier: unknown
   part_number: unknown
-  notes: 'In the 2.4 mm wide, 3.6 mm pocket of each distal knuckle and of the thumb''s knuckle, open to the back of the knuckle: the coil drops in from the back before the pin goes through it. The short leg bears on the slot''s end in the phalanx; the long leg leaves through the slot and bears on the proximal''s fork roof (middle joints) or the top face of the paw''s thumb window (z 113, thumb knuckle). No geometry (the pocket and slot are modelled).'
+  notes: 'In the 2.4 mm wide, 3.6 mm pocket of each distal knuckle and of the thumb''s knuckle, open to the back of the knuckle: the coil drops in from the back before the pin goes through it. The short leg bears on the slot''s end in the phalanx; the long leg leaves through the slot and bears on the proximal''s fork roof (middle joints) or the top face of the paw''s thumb window (z 113, thumb knuckle). Modelled as its coil on the pin, centred in the pocket (hand.py; the legs are not modelled).'
   section: Hand / wrist
 - match: [R_hand_line, L_hand_line]
   kind: other
