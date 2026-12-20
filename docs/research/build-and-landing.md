@@ -490,6 +490,9 @@ the exact level, about 100 s each per half (measured before the raster change). 
 grid cost further. The fields jump by up to 50 mm across one grid step far from the surface, so a coarse pass using
 grid spacing alone could miss zero crossings. We kept the full grid to preserve mesh identity. The connector
 change marks the 25 components that read `connector.py` out of date; their outputs do not change.
+Store versions built from main after landing (`parts.py build`, the three at once, so hip.core's 8-worker pool took the
+CPU from the other two): drafts hip.pieces 16 s, chassis 44 s, hip.core 44 s; finals hip.pieces 91 s, chassis 218 s,
+hip.core 498 s. The chassis final alone afterwards: 106 s at load 15-22. All their meshes equal the previous versions.
 
 ## Background figures
 
