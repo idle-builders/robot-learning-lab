@@ -49,7 +49,7 @@ R_MODEL_CAD = np.array([[0., -1., 0.], [1., 0., 0.], [0., 0., 1.]])  # frames.js
 TORSO_ORIGIN_MM = np.array([0., 0., 300.])  # R3 base_link: CAD [0, 0, 300] mm
 HULLS = dict(torso=64)  # V-HACD hulls per link, as R3; default 24
 DEFAULT_HULLS = 24
-VISUAL_FACES = 20000
+VISUAL_FACES = 60000  # per link, visual mesh only
 # Masses for parts the manifest leaves without one. Each cites where the figure is recorded in this repository.
 CATALOGUE = (
     (lambda p: p['role'] == 'battery_cell', .071,
@@ -269,8 +269,13 @@ def build(args):
             path = out / 'meshes' / f'{name}.stl'
             trimesh.Trimesh(v, f, process=False).export(path)
             names.append(name)
-        vis = merged if len(merged.faces) <= VISUAL_FACES else merged.simplify_quadric_decimation(face_count=VISUAL_FACES)
-        vis.export(out / 'meshes' / f'v_{l}.stl')
+        # Visual only: each part reduced on its own (reducing the merged link shreds its many separate pieces).
+        total = sum(len(m.faces) for m in meshes[l])
+        ratio = min(1., VISUAL_FACES / max(total, 1))
+        parts = [local(m, l) for m in meshes[l]]
+        parts = [p if ratio == 1. or len(p.faces) < 400 else p.simplify_quadric_decimation(face_count=max(200, int(len(p.faces) * ratio)))
+                 for p in parts]
+        trimesh.util.concatenate(parts).export(out / 'meshes' / f'v_{l}.stl')
         geoms[l] = names
         table[l]['collision_hulls'] = len(names)
 
