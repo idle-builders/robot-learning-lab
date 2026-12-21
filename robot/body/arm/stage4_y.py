@@ -376,8 +376,8 @@ def build_wrist_block(report=None):
     for side in (-1.0, 1.0):                   # front (-y), back (+y): the 178 and 187 seat faces
         (_, _, yl, *_), (_, _, yu, *_) = [c for c in COVER if np.sign(c[2]) == side]
         pads.append((yl, yu))
-    slab = ((fx["med"][1][0], fx["lat"][1][1]), (WB_NARROW[1][0], y0 + DL.HOLE_DY + WB.LEG_R))   # front: the foot's face; back: the
-    legs = []                                  # case's outline + CASE_GAP (the back pad's 178 seat stands 1.04 proud of it)
+    slab = ((fx["med"][1][0], fx["lat"][1][1]), (WB_NARROW[1][0], y0 + DL.HOLE_DY + WB.LEG_R))   # back pad stands 0.65 mm proud
+    legs = []
     for f, hz in (("lat", DL.LOWER_Z_LAT), ("med", DL.LOWER_Z_MED)):
         _, xs, _ = fx[f]
         legs.append((xs, slab[1][0], y0 - LEG_Y[0], y0 - DL.HOLE_DY, hz))     # front: from the slab's face, clear of the bulge
@@ -439,7 +439,8 @@ def build_wrist_block(report=None):
     part = body
     for c in cut:
         part = largest(_bool("cut", part, [c]))
-    rep.update(wrist_block=dict(volume_mm3=round(part.volume, 1), top_z=round(WB_TOP, 3)),
+    # No skipped fillet attempts to report. round_body raises if it cannot build the rounds.
+    rep.update(wrist_block=dict(edges_left_sharp=[], volume_mm3=round(part.volume, 1), top_z=round(WB_TOP, 3)),
                nuts=nuts, wrist_nuts=wn)
     rep["sleeves"] = rep.get("sleeves", []) + slist
     return part, sleeves

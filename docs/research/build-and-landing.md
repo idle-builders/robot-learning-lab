@@ -488,7 +488,7 @@ the slab, the two stepped cover pads and four legs. One fillet call rounds every
 | press: worst spacer support | 47.8 % | 47.8 % |
 | bed contact; elephant foot | 498 mm2; none | 537 mm2; 1.5 mm of the back pad's bed corner on the palm pocket wall unchamfered (owner approved) |
 | gaps: forearm covers | 0 (touching) | 0.04 mm |
-| fit (library poses) | pass | pass, same readings |
+| fit (library poses), worst overlap across 17 pairs per side | 0 mm³ | 0 mm³ |
 | FEM p99 von Mises, PAHT-CF: recovery / support / manipulation | 8.26 / 6.44 / 2.43 MPa | 7.78 / 5.95 / 2.23 MPa |
 
 Owner approved the renders and both trades on 2026-12-21. What the construction taught:

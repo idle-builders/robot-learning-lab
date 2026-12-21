@@ -12,9 +12,9 @@ then rounding them edge by edge (stage4_y.py's old wrist block took 5-7 min, alm
   legs   four, up the case's faces to its lower M2 holes: each a (y, z) profile from a line in the slab up round a disc about
          its hole, its outer side vertical on the slab's face, extruded across the leg's thickness; the outer faces and corners
          are the slab's (built past them and cut back)
-  well   open to the top from the floor (the wrist nuts and cover nuts go in from above before the servo); cut before the
-         rounding, so its rim and floor are rounded with the rest
-The fused body has its concave edges rounded in one fillet call and its convex edges in one more; the bed outline stays
+  well   open to the top from the floor (the wrist nuts and cover nuts go in from above before the servo); floor rounded on
+         the cutter, rim rounded with the body
+The fused body has its concave and convex edges rounded together in one fillet call; the bed outline stays
 sharp (first layers). The hardware holes (palm sleeves, nut slots, cover sleeves and nut pockets, case M2 sleeves) are cut
 afterwards by stage4_y.py; their edges are seats and mating faces of the hardware.
 Printed palm face on the bed (up +z). Body frame (+x R side, -y face, +z up), mm; the left block is the x mirror."""

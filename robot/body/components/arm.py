@@ -129,8 +129,6 @@ def install(level: str, shell: bool = False, stage4: bool = False, stage2: bool 
     stage4_y = None
     if stage4:                                        # only the forearm and wrist load stage4_y.py (an input otherwise)
         import stage4_y
-        import wrist_block                            # round by design: draft skips its 3D rounds
-        wrist_block.LEVEL = level
     sk = json.loads((SHELL_SKELETON if shell else SKELETON).read_text())
     Ts = T = holes = design = None
     if not shell:
@@ -202,6 +200,8 @@ def build(component: str, level: str) -> dict:
             out[name.replace("R_", "L_", 1)] = type(m)(vertices, m.faces[:, ::-1], process=False)
         return out
     else:
+        import wrist_block                            # round by design: draft skips its 3D rounds
+        wrist_block.LEVEL = level
         base, (sol, slv) = SC.S4W, S4.build_wrist_block(SC.STAGE4_REPORT)
     out = {}
     for side, f in (("R_", lambda s: s), ("L_", SC.mirror_x)):
