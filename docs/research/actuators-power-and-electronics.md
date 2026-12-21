@@ -310,6 +310,18 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
     - Every insertion path is clear on the fit's voxels.
     - Nearest moving part: 3.57 mm (TTL_L to the neck idler at -60 deg yaw).
     - This assumes components stay 1.2 mm in from each board's long edges, where the rails sit.
+  - Head bracket (`robot/body/rs05/rs05_head_power_bracket.py`, overlay manifest and `report.json` under
+    `artifacts/robot/body/rs05/head-power/`):
+    - One printed part, 11.3 g, holds the right CAN and servo-bus adapters and the D24V50F5 in card guides at their
+      head-fit positions.
+    - Mounting: the head's compute carrier has no structure behind the ROCK 4D, so the bracket hangs on the fan's three
+      M3 x 16 screws, through M3 x 4 inserts that replace the fan's three nuts and washers. That changes main's fan-unit
+      step.
+    - Clearances: 1.0 mm to the head parts and skin; 12.1 mm to the neck-yaw link over the pitch range.
+    - Open:
+      - The servo-bus adapter sits 4.9 mm behind the fan, and airflow there is unverified.
+      - The adapters need right-angle USB plugs.
+      - Four USB adapters on the ROCK 4D is an unchecked host-port count.
   - Open:
     - The front chassis screws engage 1.5 mm (2.95 mm reference), because the cells sit 0.25 mm behind the rib.
     - 15 sleeves have under 90 % spacer support.
