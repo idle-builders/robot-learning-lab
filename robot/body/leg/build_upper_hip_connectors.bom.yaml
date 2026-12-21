@@ -1798,7 +1798,7 @@ config:
     unit: mm
     doc: 45 deg gusset leg between each arm's top and the plate's inner face (FEM hot spot of the roll stall; 0 = none).
   RF5_STUB_CLEAR:
-    value: [0.2, 0.15]
+    value: [0.2, 0.3]
     unit: mm
     doc: 'Rear stub insertion slot (owner 2026-11-22): half width = stub radius + [0], floor [1] beyond the stub tip.'
   RF5_TEAR_TOP:
