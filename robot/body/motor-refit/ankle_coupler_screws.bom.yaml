@@ -139,6 +139,7 @@ parts:
             gap_mm: 2.0
             r_max_mm: 3.0
             rim_mm: 2.0
+    # convergence was measured on the refit coupler before the round-by-design part (e3aca93d1); its stresses are not this part's
     convergence:
       manifest: 'artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json sha256 df7d03a5e2610e97 (parts unchanged vs 068f643641fe3695
         except the shin: R_thigh_roll_flip, hip pitch, yaw, ankle, foot keep their STEP shas)'

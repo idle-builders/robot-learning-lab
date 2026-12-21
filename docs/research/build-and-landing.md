@@ -370,9 +370,11 @@ builder file makes both) and nothing else.
 ### Sensing components (2026-12-19)
 
 `robot/body/components/sensing.py`: `sensing.sensors` (fsr_sensors.py, 6 FSR 402 placed), `sensing.backings`
-(fsr_backings.py, 6 backing discs and 6 bond layers), `sensing.pucks` (fsr_pucks.py, 6 silicone pucks). The builders
-read only the contact coupon (and the manufacturer STEP, a pinned external input) and write in their study's STEP frame;
-the body places each STEP by its `native_step_offset_mm` (+-8 mm in x, -12.45 mm in y at the toes), which is now in
+(fsr_backings.py, 6 backing discs and 6 bond layers), `sensing.pucks` (fsr_pucks.py, 6 silicone pucks). All three builders
+read the contact coupon. The sensors also use the pinned manufacturer STEP. The pucks read sheet thickness and top
+height from `fsr_pucks.bom.yaml`, so changes to the shared BOM schema also invalidate their stored versions.
+The builders work in their study's STEP frame. The body places each STEP by its `native_step_offset_mm`
+(+-8 mm in x, -12.45 mm in y at the toes), which is now in
 `robot/body/skeleton/sensing.json`. Each component loads only its own builder; no fillets, so draft = final (final adds
 the STEPs). Build: sensors 3.4 / 3.7 s, backings 2.2 / 2.4 s, pucks 3.3 / 3.4 s geometry (draft / final), about 10 s for
 all three. Final parts equal today's: exact volume 0.000 % against `native_volume_mm3`, bounds within 0.006 mm of the
@@ -416,6 +418,11 @@ panel); the -y heads sit on their washers outside the wall instead of in pockets
 The plate skeleton is now 5 kB (holes, the old sleeve row that sets the stacks, boss sites): the rounding neighbours' cloud
 is no longer needed, and the plate no longer imports `build_upper_hip_connectors.py`.
 
+Where `rf_round`'s time goes, measured on `leg.pitch-roll` (final 369 s, 2026-12-20, two instrumented runs): 279 fillet calls in
+forked children took 19 s in total (the slowest 0.25 CPU s); the 100 checks of accepted steps took 288 s, of which the STEP
+round trip 192 s and the closed-mesh check at 0.03 mm 91 s. A speculative parallel search gave identical results and no
+speed-up, because each accepted step chains onto the last.
+
 ## Round by design: the ankle coupler (2026-12-20, measured, T-wvyztw)
 
 The ankle coupler is now a new part, `robot/body/motor-refit/ankle_coupler.py`, on the same recipe as the foot plate
@@ -452,6 +459,73 @@ Owner approved the renders on 2026-12-20. What the construction taught:
 - OCC failed one convex edge at a taper of exactly 8.0 mm and passed 6-7.5 and 8.5-9. A build can fail at one value of a
   parameter: build with the measured interfaces (not rounded ones) before running checks.
 - Ears at r 10.55 (for more press support) left edges OCC could not round; they stay at r 10.5.
+
+## Faster without a redesign: hip core, hip pieces, torso chassis (2026-12-20, measured, T-ycyhm9, T-58z2mw)
+
+Profiled before changing anything. None of the three spends its time on edge rounding, so none is redesigned and
+no shape changes.
+
+- `hip.core` and `hip.pieces` are signed distance fields meshed by marching cubes (0.35 / 0.3 mm grid: 51 M points per
+  core half). About 90 % of a field evaluation was `sd_skin`, and most of that was its KD-tree query: 6 nearest of 3.4 M
+  skin points. Those points form a regular (u, v) grid, and on it scipy's default median splits made each query 10-15x
+  slower than sliding-midpoint splits (`balanced_tree=False, compact_nodes=False`). The nearest points and distances are
+  the same. The core half's field also computed `sd_skin` three times on the same points (core_field, core_solid,
+  keel_wall_sd); now once. The skin's gradient reuses the table lookups of the x and y steps (3 lookups instead of 7),
+  and `print_up` reads each part's definition once per process. In one process over 120 000 grid and random points,
+  field evaluation took 44 -> 11 us per point for a core half (4.0x) and 24 -> 5.5 for a cheek (4.4x). The cheek's
+  first evaluation spent 18 s once on its leg-cavity raster (binary closing and opening with a 61 x 61 pixel disk); a
+  disk erosion is a threshold on the exact squared distance transform, the same pixels in 0.35 s instead of 9 s per zone.
+- `torso.chassis` is already rounded by construction (one fillet call per piece). The time went into two cuts made one
+  tool at a time: the chassis bores, pockets and slots (84 tools, 53 s) and the neck pocket (25 tools, 14 s; it removes
+  0 mm3 today). One boolean with all the tools (`design_kit.connector.cut_all`) gives the same solid in 1.0 / 0.4 s. And
+  `connector.sharp_edges` now applies its position filter before measuring face normals (same edges; 33 -> 16 s over
+  the chassis' 39 calls).
+
+| Component | Final before | Final now | Draft before | Draft now |
+|---|---|---|---|---|
+| hip.core | 1745 s (26-29 min) | 352 s | 85 s | 31 s |
+| hip.pieces | 207 s | 41 s | 32 s | 7.3 s |
+| torso.chassis | 193 s (224 s in the timing run) | 96 s | 46 s | 23 s |
+
+Wall seconds on the shared laptop at load 7-15 (hip) and 10-21 (chassis), other agents' checks running, memguard
+waits not counted: 5.0x / 2.7x (hip.core final / draft), 5.0x / 4.4x (hip.pieces), 2.0x / 2.0x (chassis against the
+193 s / 46 s baseline). All 33 hip meshes, final and draft, equal the stored versions vertex for vertex and face for face.
+The sleeve set is unchanged. The old and new chassis solids have the same volume, area and bounds, each with 1553 faces,
+3582 edges and 340 sharp edges. Both boolean differences have zero volume.
+The hip.core final is still about 6 min: field evaluation over the fine grid and the projection of its vertices onto
+the exact level, about 100 s each per half (measured before the raster change). Sampling only near the surface would cut the
+grid cost further. The fields jump by up to 50 mm across one grid step far from the surface, so a coarse pass using
+grid spacing alone could miss zero crossings. We kept the full grid to preserve mesh identity. The connector
+change marks the 25 components that read `connector.py` out of date; their outputs do not change.
+Store versions built from main after landing (`parts.py build`, the three at once, so hip.core's 8-worker pool took the
+CPU from the other two): drafts hip.pieces 16 s, chassis 44 s, hip.core 44 s; finals hip.pieces 91 s, chassis 218 s,
+hip.core 498 s. The chassis final alone afterwards: 106 s at load 15-22. All their meshes equal the previous versions.
+
+## Build speed, round 2 (2026-12-21, measured, T-ayd6ke)
+
+Old (main) and new (worktree) builds run alternately under memguard, CPU seconds (user + sys) because the laptop ran at
+load 17-95 from other sessions' jobs:
+
+| Build | old CPU s | new CPU s | old / new wall s (load) |
+|---|---|---|---|
+| hip.core draft (2 runs) | 101, 100 | 95, 95 | 39 / 36 (42 / 34), 41 / 55 (33 / 45) |
+| hip.pieces final (2 runs) | 169, 166 | 133, 131 | 48 / 45, 62 / 47 |
+| torso.chassis final (2 runs) | 115, 116 | 99, 98 | 141 / 92, 147 / 93 |
+| hip.core final | 1817 | 1718 | 380 (22) / 464 (33) |
+
+- `connector.sharp_edges` loads the solid into one `BRepClass3d_SolidClassifier` and `Perform`s each probe (it
+  constructed one per edge). Same edges and convexity on eight stored parts; one whole-solid call 92 -> 5.2 s on the
+  chassis, 72 -> 3.4 s shin frame, 29 -> 4.1 s forearm, 17 -> 1.4 s head carrier, 4.5 -> 0.7 s ankle coupler.
+- `pelvis_form.mesh_field`: the projection's value and six steps in one pooled evaluation per Newton step;
+  `_skin_dims` looks up each distinct height once when a chunk repeats heights. hip.core final per half: grid 92-99 s,
+  marching cubes and projection 80-135 s (wall, varies with load).
+- `design_kit/raster.py`: the distance-transform disk morphology, now kit code; `pelvis_form` imports it. Same pixels
+  as `scipy.ndimage` closing, opening, erosion and dilation for both border values, 2D and 3D.
+- All hip meshes (draft and final, 33 + 33) equal the stored versions vertex for vertex after each change; the chassis
+  rows equal the stored final.
+- Not fixed, measured: the neck core components each import and tessellate the ST3215 STEP (`servo_meshes`, 11 s of a
+  14-17 s draft: STEP import 4.8 s); `definitions.load` deep-copies the definitions on each of about 124 reads in a torso
+  build (22 ms each, 2-3 s; cProfile overstates it 8x), not worth an edit that puts every generator out of date.
 
 ## Background figures
 
