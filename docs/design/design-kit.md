@@ -287,7 +287,7 @@ measured causes here with their numbers.
    field evaluation from 44 to 11 µs per point in one process. Then (2026-12-21) the vertex projection's value and six
    difference steps went into one pooled evaluation per Newton step (seven before, each forking its pool), and the skin
    table is looked up once per distinct height (a grid chunk holds a few hundred): CPU seconds, old against new, run
-   alternately, hip.pieces final 156 -> 122 s, hip.core final 1817 -> 1718 s (5 %; its wall time stayed within the
+   alternately, hip.pieces final 167 -> 132 s, hip.core final 1817 -> 1718 s (5 %; its wall time stayed within the
    load's noise).
 7. **A KD-tree on a regular grid.** scipy's `cKDTree` with its default median splits was 10-15x slower per query on
    the hip's (u, v) skin grid of 3.4 M points. `balanced_tree=False, compact_nodes=False` (sliding-midpoint) gives
