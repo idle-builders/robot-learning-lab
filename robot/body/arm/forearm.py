@@ -28,7 +28,6 @@ IDLER_RECESS_R = 0.2             # the idler recess's rim and floor rounds (it i
 RECESS_WAIST_R = 0.5             # the recess outline's waists where a lobe meets the disc (2D)
 FAN_R = (2.0, 2.0)               # the cheeks' 2D rounds: fan corners, fan-hub waist (4.0 before: its round met the bar root's)
 BAR_IN_R = 1.0                   # the bar's inner corners (2D)
-FORK_ROOTS = False
 FRAME_TOP = 201.5                # the frames' top, into the bar: 2 mm over the cheeks' front fan corner (z 199.48; 200 passed
                                  # it at 0.5)
 FRAME_PAD_R = 3.35               # the tines' pads round the upper M2 holes (3.0: the servo disc's clearance cut 0.11 into them;
@@ -66,7 +65,7 @@ def fork(S4, SC, E, hx, ix, holes):
 
     def concave_r(m):
         if (abs(m[0] - hx1) < 0.6 or abs(m[0] - ix0) < 0.6) and 14.5 < rad(m) < 22.0:      # the cheek-bar roots
-            return (S4.FORK_ROOT_R[0] if m[0] < mid else S4.FORK_ROOT_R[1]) if FORK_ROOTS else ROOT_R
+            return S4.FORK_ROOT_R[0] if m[0] < mid else S4.FORK_ROOT_R[1]
         return ROOT_R
     keep = lambda m: m[0] < hx0 + 0.05                   # noqa: E731  (the bed: the horn cheek's outer face)
     return _round(b, EDGE_R, concave_r, keep=keep, what="stage 4 fork"), keep

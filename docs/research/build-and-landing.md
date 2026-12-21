@@ -594,8 +594,8 @@ On merged main (the faster `connector.sharp_edges`) today's final took 407 s wit
 
 | R forearm | today (members + `_round` / `_round_each`) | round by design |
 |---|---|---|
-| final component build | 880-1060 s (407 s on main after the sharp-edge speedup, 3 builds at once) | 32.8 s (geometry 23.0 s) at load 3; draft 7.5 s |
-| volume | 9749 mm3 | 9949 mm3 |
+| final component build | 880-1060 s (407 s on main after the sharp-edge speedup, 3 builds at once) | 33.0 s (geometry 23.4 s) at load 7-10; draft 7.5 s |
+| volume | 9749 mm3 | 9958 mm3 |
 | edges: free sharp edges / corners | 127 / 8 | 0 / 0 |
 | walls: thinnest wall | 0.83 mm | 0.80 mm (idler recess lobe at its rim, rounds 0.2 there) |
 | holes: thinnest boss wall | 1.022 mm | 1.026 mm |
@@ -603,7 +603,7 @@ On merged main (the faster `connector.sharp_edges`) today's final took 407 s wit
 | bridges over 40 mm, printed on support | idler ledge 46.4 (accepted); frame faces read 20.9 / 22.5 | idler ledge 51.9; frame faces 48.0 / 48.0 (all declared, owner approved) |
 | gap to the back / front forearm cover (horn cheek rim, sampled) | 1.56 / 1.73 mm | 0.64 / 1.54 mm (no rim bevel, no back chamfer: owner approved) |
 | fit (library poses) | pass | pass (closest 0.05 mm to the hand case, 0.004 to the elbow horn / idler) |
-| FEM p99 von Mises, PAHT-CF: recovery / support / manipulation | 63.4 / 46.3 / 17.4 MPa | 61.3 / 45.0 / 16.9 MPa |
+| FEM p99 von Mises, PAHT-CF: recovery / support / manipulation | 63.4 / 46.3 / 17.4 MPa | 59.5 / 43.4 / 16.3 MPa (with 1.2 mm cheek-bar roots instead of 2.0 / 1.5: 61.3 / 45.0 / 16.9) |
 
 Owner approved the renders and both trades on 2026-12-21. What the construction taught:
 - `unify` on the fused body left an invalid solid (+622 mm3); the members are fused without it.
