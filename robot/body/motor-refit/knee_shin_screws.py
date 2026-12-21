@@ -4,7 +4,7 @@ ankle wheel (ankle_coupler_screws.py, Idle T-kmcn4j).
 When motor_refit.py put the Waveshare ST3025 at the knee it dropped the r1 horn screws: the shin frame kept 8 steel sleeves
 on the wheel's bolt circles (2.0 long, ending 2.15 mm short of the horn flange on the horn hub's plane and 0.2 mm short of
 the idler face) and only the knee cap's M3x8 (thigh_shell.py cap_mount, the back idler hole) went into the wheel. This script
-edits the refit STEP with the exact B-rep operations of the ankle (cad_ops), every hole position from the standard-part
+builds a new frame with shin_frame.py and cuts the interfaces with cad_ops, every hole position from the standard-part
 definition of the registered knee wheel (robot/actuators/interfaces/standard-parts.json):
 
   holes     the knee wheel registers as the whole output (interfaces.instances, two-way RMS since T-4r6499; it was the horn
@@ -21,20 +21,19 @@ definition of the registered knee wheel (robot/actuators/interfaces/standard-par
             screw_plan.choose_length takes the final length (a set length) and engagement from that stack.
   sleeves   the hardware set's M3 tubes 4.5 x 3.1 (robot/body/standard-hardware/hardware-set.json) from the wheel face to the head
             seat; the cap hole's sleeve stays where it was (the cap's sleeve stands on its end), a set 4.5 x 3.1 x 2.
-  rings     a printed ring about the knee axis from each plate to the measured flange face (the plates stood off the faces:
-            horn side 2.15 mm, the horn hub's height; idler side 0.2 mm), so every sleeve ends on the flange face; the horn
-            ring stays HUB_CLEAR off the hub, both stay RING_INSET inside the plate disc's outline. A sleeve whose head seat would
+  rings     the plates extend to the measured flanges, incorporating the former rings flush with the disc outline.
+            The horn side stays HUB_CLEAR off the hub. A sleeve whose head seat would
             leave less than MIN_FLOOR of plate (the horn side's 2.5 left 0.35 mm over the hub's room) takes the shortest
             set tube length that leaves it. The idler ring prints (up +x) on a saddle (SADDLE): the plate's outline
             moved inward to the knee case's face, below the axis and clear of the wheel, joining the frame's walls.
-  pockets   a pocket of the press tip's radius (press_lib TIP_D / 2 + clearance) around each head from the head seat outward
+  pockets   on the horn side, a pocket of the press tip's radius (press_lib TIP_D / 2 + clearance) around each head from the head seat outward
             (hex-key access and press-tool path in one cut); where it reaches the knee disc's outline (r 10.5 against the head
             pocket's 11.05) it runs on radially as a slot of its own width through the rim (no feather edge).
   centre    each plate's central hole is closed to WHEEL_CENTRE_R (the horn and idler centre screws stay reachable).
   channel   the frame slides onto the wheel along HUB_SLIDE (+y, step p025) and the horn hub (r 4.0, 2.0 tall) sweeps through the
             horn-side ring on the way: a channel of hub radius + HUB_CHANNEL_CLEAR through the ring, from the flange face to the
             plate face, open along the slide; the one horn hole it crosses (the back one, R and L horn+z.3) gets no screw and no sleeve and
-            the frame's old bore there is filled (owner 2026-12-09, candidate D).
+            the new frame omits that bore (owner 2026-12-09, candidate D).
 
 The ankle-pitch case (Idle T-ca72v4): the frame's two cheeks carry the ankle-pitch ST3025 case (pads on both case faces, motor
 refit), and no screw held it: the motor refit drilled six M2 holes into the lateral cheek on a guessed pattern (two of them on
@@ -59,9 +58,7 @@ the knee, along x, on the defined holes of the registered case (screw_plan.hole_
   pockets   as the knee: the press tip's radius around each head from the seat outward; where it would end within SLOT_WITHIN of
             an edge of the cheek it runs on as a slot ANKLE_SLOT_PAST past that edge.
   stale     the guessed M2 pattern is omitted in motor_refit.py. The r1 cheek screws leave the composed manifest (add_parts), and
-            their two 3.6 mm sleeves (inner cheek, z 93.75) leave the sleeve set and locate the plugs that restore the printed cheek.
-            Their own holes (dia 3.6, lateral with a 4.5 counterbore; STALE_HOLES of them still open) are filled as well, and the
-            ankle sweep is cut again through the fill: the two lower ones broke into the sweep (a 0.05 mm wall, walls check).
+            their two 3.6 mm sleeves (inner cheek, z 93.75) leave the sleeve set. The new cheeks omit the unused bores.
 
 The L parts are the mirror (x -> -x) of the R ones, as in the motor refit; the L screws are the mirrored R screws, each matched
 to the L wheel's / L case's own registered hole.
@@ -112,7 +109,6 @@ TIP_R = CFG["TIP_R"]
 FILLET_R = CFG["FILLET_R"]
 POCKET_TOP = CFG["POCKET_TOP"]
 HUB_CLEAR = CFG["HUB_CLEAR"]
-RING_INSET = CFG["RING_INSET"]
 RING_EMBED = CFG["RING_EMBED"]
 SLOT_WITHIN = CFG["SLOT_WITHIN"]
 WHEEL_CENTRE_R = CFG["WHEEL_CENTRE_R"]
@@ -415,7 +411,7 @@ def knee_stack(member, labels, holes, old, wheel, pt, lens):
 
 def build_right():
     """The right frame, round by design (shin_frame.py, owner 2026-12-20, T-nk2bmr): the new body on the measured axes and cheek
-    faces, the knee rings, saddle and channel added, the bores, pockets and the hub's channel cut, then every edge without a job
+    faces, the knee rings integral to the plates, the saddle added, the bores, pockets and the hub's channel cut, then every edge without a job
     rounded in one fillet call (round_free_edges). The hardware (screws, set tubes, washers) and every interface come from the same
     measurements as before: the refit's sleeve STEP (the bores' axes and the plates' faces), the registered knee wheel and ankle case
     (holes, faces), the old frame's mesh (the ankle cheeks' faces)."""
@@ -506,12 +502,12 @@ def build_right():
             slab = C.common(P.wrapped, C.box((min(x_in, x_in + s * (t + RING_EMBED)), cy - 40.0, z0), (max(x_in, x_in + s * (t + RING_EMBED)), cy + 40.0, z1)))
             saddle = C.cut(C.translate(slab, (-s * t, 0.0, 0.0)), hub_channel(*sorted((x_case - s * 1.0, face)), cy, cz, wheel_r, length=40.0))
             add.append(saddle)
-            plan["idler_saddle"] = dict(x=[round(x_case, 3), round(float(x_in), 3)], z=[round(z0, 2), round(z1, 2)], wheel_clear_r_mm=round(wheel_r, 3),
+            plan["idler_saddle"] = dict(x=[round(x_case, 3), round(face, 3)], z=[round(z0, 2), round(z1, 2)], wheel_clear_r_mm=round(wheel_r, 3),
                                         volume_mm3=round(C.volume(saddle), 1))
         pockets.append(C.cylinder((x_in - s * 1.0, cy, cz), (x_face + s * 1.0, cy, cz), WHEEL_CENTRE_R))   # the plate's centre hole
         print(f"{member}: M3x{pick['length_mm']:g} (window M3x{L0:g}), sleeve {ss['length']:g} x {ss['pieces']} (set tube, recess {ss['recess']}) "
               f"+ {ss['washers']} M3 washer, "
-              f"stack {stack:.3f} from the opening x {x_open:.2f}; flange face {face:.2f}, plate {x_in:.2f}..{x_face:.2f}, head seat {x_seat:.2f}, "
+              f"stack {stack:.3f} from the opening x {x_open:.2f}; flange face {face:.2f}, plate {face:.2f}..{x_face:.2f}, head seat {x_seat:.2f}, "
               f"engagement {pick['engagement_mm']} (ref {ref}), tip margin {pick['tip_margin_mm']}, hub r {hub_r}", flush=True)
         rows = []
         for i, k in enumerate(labels):
@@ -556,9 +552,10 @@ def build_right():
             rows.append(dict(hole=k, screw=f"M3x{sp['length_mm']:g}", sleeve_from_x=round(face, 3), sleeve_to_x=round(x_tube, 3),
                              washer_x=[round(x_tube, 3), round(x_seat, 3)] if washer else None,
                              engagement_mm=sp["engagement_mm"], tip_margin_mm=sp["tip_margin_mm"],
-                             outline_from_hole_mm=round(edge, 2), pocket_runs_through_rim=bool(out is not None)))
+                             outline_from_hole_mm=round(edge, 2), pocket_runs_through_rim=bool(out is not None and (x_face - x_tube) * s > 1e-6)))
         plan[member] = dict(length_mm=pick["length_mm"], window_length_mm=L0, sleeve=ss, stack_mm=round(stack, 3), head_seat_x=round(x_seat, 3),
-                            flange_face_x=round(face, 3), opening_x=round(x_open, 3), plate_in_x=round(float(x_in), 3),
+                            flange_face_x=round(face, 3), opening_x=round(x_open, 3), plate_in_x=round(face, 3),
+                            refit_plate_in_x=round(float(x_in), 3),
                             plate_out_x=round(float(x_face), 3), hub_r_mm=hub_r, hub_room_r_mm=round(r_in, 3) if hub_r else None, holes=rows,
                             hub_channel_r_mm=round(channel_r, 3) if channel_r else None)
     a_pockets, a_bores, a_sleeves, a_washers, a_screws, a_plan = ankle_case(iface, shin, SP.screw_spec("M2", "M", HEAD))

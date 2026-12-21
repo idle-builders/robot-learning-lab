@@ -2,13 +2,13 @@
 robot/body/leg/thigh_shell.py shin-cover drills into it: frame_pilots) on the leg skeleton (robot/body/skeleton/leg-shin.json,
 leg-shin-neighbours.npz).
 
-knee_shin_screws.build_right edits the motor refit's shin frame STEP (the refit original) and reads the shell-pass body
+knee_shin_screws.build_right builds the frame with shin_frame.py and reads the shell-pass body
 for: the registered knee wheel and ankle-pitch case and their defined holes (interfaces.instances), the knee and ankle
-joints, the meshes of the knee wheel, the knee case and the refit frame (flange faces, hub radius, plate outline), and for
+joints, the meshes of the knee wheel, the knee case and the refit frame (flange faces, hub radius, ankle cheek faces), and for
 its edge jobs every body part within 2 mm of the frame (round_free_edges). The skeleton holds the interfaces, the joints,
 the manifest rows the builder reads, and the neighbours' triangles within CROP_MM of today's frame (the builder crops them
-to its box itself; its classifier's point cloud is resampled on the kept triangles). The refit frame's STEP, its sleeve STEP and the three motor
-refit meshes stay the motor refit's outputs: the frame is an edit of them. The shin cover's mount sites and front-lip
+to its box itself; its classifier's point cloud is resampled on the kept triangles). The sleeve STEP and the three refit
+meshes supply the original interface measurements. The shin cover's mount sites and front-lip
 sites (the cover's interface to the frame) are skeleton values too."""
 from __future__ import annotations
 

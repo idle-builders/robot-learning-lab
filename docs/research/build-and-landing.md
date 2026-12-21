@@ -485,6 +485,10 @@ lateral ankle pad y -9.5 .. 9.5 (was -6.5 .. 14.5), knee centre hole r 1.9, late
 screws' head seat (the back cover's cap boss now stands off the cap sleeve's end, `thigh_shell.py cap_mount`). Bridge span
 of the shin's worst flat ceiling 37.2 -> 38.0 mm (limit 40); pitch-roll's stub-to-case clearance 0.296 mm as before.
 
+On each shin, all 13 sleeve entry paths have 0 mm³ of press-tool obstruction. The standard 20 × 40 mm anvil
+intersects the frame at 8 sites, including both front lips. Counter-face support on the 10 mm disc ranges from
+78.1% to 100% on the right. Allow for local backing during pressing.
+
 What broke the one-call fillets, each fixed by moving the construction:
 - Coincident or near-coincident outlines (0.15 to 0.73 mm offsets): the shin pads' sweep r 11.4 against the plates' 11.0, a
   ring 0.3 mm inside the plate, web and bars overlapping by 0.5 mm, the thigh's insert-post block 0.73 mm from the plate end.
