@@ -16,9 +16,10 @@ Not a component: generator pelvis-core-body only composes the body manifest (the
 dashboard's composition of pinned components replaces. The core's mounts.json (the torso chassis posts' input) is not a part.
 
 Levels: the shells are signed distance fields meshed by marching cubes (rounds and fillets are in the field, there is no
-fillet pass to skip). draft meshes the same fields on a DRAFT_GRID times coarser grid and evaluates the field in the forked
-pool from fewer points on (shape and interfaces: bounds within 0.1 mm, walls thinner, volume up to 7 % low); final is the
-builder unchanged. Field evaluation dominates both levels (the grid, then the vertex projection)."""
+fillet pass to skip). draft meshes the same fields on a DRAFT_GRID times coarser grid (shape and interfaces: bounds
+within 0.1 mm, walls thinner, volume up to 7 % low); final is the builder unchanged. Field evaluation dominates both
+levels; the builder evaluates the grid in full only near the shell (pelvis_form.grid_field), moves only vertices off the
+level (PROJ_TOL) and meshes both core halves at once."""
 from __future__ import annotations
 
 import json
@@ -42,7 +43,6 @@ COMPONENTS = {
     "hip.core": "core",
 }
 DRAFT_GRID = 4.0          # draft: grid spacing x this (GRID_H 0.3 -> 1.2 mm, GRID_H_CORE 0.35 -> 1.4 mm)
-DRAFT_POOL_MIN = 20000    # draft: points from which a field evaluation goes to the forked pool (the builder: 300000)
 CELL_KEYS =("CELL_Z", "CELL_R", "CELL_Y", "CELL_L")
 _ORIG = {}
 
@@ -86,34 +86,12 @@ def install(level: str | None, core: bool):
     if level == "draft":
         PF.P["GRID_H"] = PF.P["GRID_H"] * DRAFT_GRID
         PF.P["GRID_H_CORE"] = PF.P["GRID_H_CORE"] * DRAFT_GRID
-        PF.P["_COMPONENT_DRAFT"] = True
-        _draft_eval(PF)
     return PF
-
-
-def _draft_eval(PF):
-    """Draft: evaluate the field in the forked pool from DRAFT_POOL_MIN points on. The builder pools only from 300000
-    points, so on the coarse grid the vertex projection (3 Newton steps, 7 field evaluations each, about 0.2 M vertices
-    per core half) ran in one process: 300 of a half's 390 s (2026-12-19)."""
-    import multiprocessing as mp
-
-    def eval_field(fname, q, P, workers=8):
-        f = getattr(PF, fname)
-        f(q, P[:64])
-        if len(P) < DRAFT_POOL_MIN:
-            return PF._eval_chunks(lambda X: f(q, X), P)
-        k = int(np.ceil(len(P) / workers))
-        with mp.get_context("fork").Pool(workers) as pool:
-            parts = pool.map(PF._eval_job, [(fname, q, P[i:i + k]) for i in range(0, len(P), k)])
-        return np.concatenate(parts)
-    PF.eval_field = eval_field
 
 
 def _mesh_half_job(half, q, out):
     """pelvis_form._mesh_half_job in its spawned process, on the skeleton (the draft grid comes in q)."""
-    PF = install(None, core=True)
-    if q.get("_COMPONENT_DRAFT"):
-        _draft_eval(PF)
+    install(None, core=True)
     _ORIG["mesh_half"](half, q, out)
 
 
