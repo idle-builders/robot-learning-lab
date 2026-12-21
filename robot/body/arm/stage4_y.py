@@ -16,7 +16,8 @@ The wrist block (a separate part) sits on the palm: the floor (COL_FLOOR) with t
 twin-nut slots, the forearm covers' four mounts (stepped pads, nuts in hex pockets), a well open to the top (the nuts go in
 from above before the servo), and four legs up the case's faces to its lower M2 holes. Its body is round by design
 (wrist_block.py, owner 2026-12-20); here its interfaces and hardware.
-Stage 4's members are built from boxes, discs and 2D-rounded sketches, fused, the joins rounded, then the cutters. Print stage 4 on its
+Stage 4's body is round by design too (forearm.py, owner 2026-12-21: the fork, frames and beam each rounded, then their joins,
+no search); here its interfaces and hardware holes. Print stage 4 on its
 horn cheek's outer face (up +x on R, -x on L) and the wrist block on its palm face (up +z). Body frame, mm.
 
 Built for the body by shoulder_clevis.py build (both sides, L = mirror x) and applied by its manifest (horn / idler screws from
@@ -34,7 +35,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "robot/body/arm"))
 sys.path.insert(0, str(ROOT / "robot/body/fastening"))
 import shoulder_clevis as SC  # noqa: E402
-from shoulder_clevis import KC, _bool, _round_each, largest  # noqa: E402
+from shoulder_clevis import KC, _bool, largest  # noqa: E402
 sys.path.insert(0, str(ROOT / "robot/body/hand"))
 import drive_layout as DL  # noqa: E402  (the hand drive: line holes, redirect pin, main-line hole, servo ear shelves)
 sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
@@ -119,28 +120,17 @@ PAD_X = (133.5 - PAD_GAP, 142.5 + PAD_GAP)
 NUT_T = 2.4                             # ISO 4032 M3 nut height
 NUT_AF, NUT_GAP = 5.5, 0.15             # M3 hex nut across flats, pocket clearance per side
 M3_CLEAR = 1.7
-EDGE_R, ROOT_R = 0.4, 1.2               # every edge / join roots (kit)
 FORK_ROOT_R = (2.0, 1.5)                # cheek-bar roots (horn side, idler side): larger where the load enters (the horn carries
                                         # the stage; recovery_4kg_1p5g peaked in the horn root at the bar's back end); 2.0 reaches
                                         # r 15.88 at the case's horn-side face (x 119.33; case r 14.3 there: 1.58 gap)
-RIM_BEVEL = 2.0                         # 45 deg bevel round the horn cheek's outer face at the arc's outer radius (kit: bevels on
-                                        # flat cheeks): the 4.98 cheek's face (x 112.64) came within 0.81 mm of the back forearm
-                                        # cover's medial wall (x 111.9) at the bar's back end (1.65 to the front cover)
-BACK_CHAMFER_A, BACK_CHAMFER_B = (4.8, 202.5), (9.5, 214.0)   # 45 deg chamfer of the horn cheek's lower back corner (outer
-BACK_CHAMFER_D = 2.9                    # face): a plane through the (y, z) trace A-B, the cheek cut where its outer face lies
-                                        # less than the in-plane distance beyond the trace, at most D deep. The back forearm
-                                        # cover's medial wall rounds outward there (x 111.5 at y 7 / z 204, 112.4 at y 10): the
-                                        # flat 4.98 face left 0.95 mm, the rim bevel alone 1.2. The hub and the horn screw heads
-                                        # (back head to y 6.85 at z 219.8, 7 mm off the trace) stay flat.
 SLOT_CORNER_R = 0.5                     # wrist nut slots: plan corners (2D)
 # ---- the hand servo's ends (DL: the ST3215 placement): stage 4's frames on its top end, the wrist block's legs on its bottom end
 SEAT_GAP, TINE_T, LEG_T = DL.SEAT_GAP, DL.TINE_T, DL.LEG_T
-TINE_IN = 10.6                          # tines start this far from the output axis (|y - y0|): clear of the r 10.3 window
-TINE_OUT = (14.5, 13.5)                 # .. and end this far, front / back (the back corner of the cover is tighter)
-FRAME_TOP_Z = 200.0                     # the frames' full width ends here; a neck inside the bar's span runs up into it
-PAD_R = 3.0                             # M2 seat pad round each case hole (sleeve r 1.5 + 1.5; 2.8 left a 1.21 boss wall)
+TINE_OUT = (14.5, 13.5)                 # the tines end this far from the output axis, front (forearm.py: the back one now
+                                        # tangent to its pad)
 PIN_PRESS = 0.02                        # the line pins' holes undersize (pressed)
 PIN_WALL = 1.2
+PIN_B_TOP = 1.7                         # pin B's teardrop roof cut flat this far over its axis (its flared mouth clears the lug's root)
 BEAM_MAIN_X = (121.0, 151.05)           # the beam's full depth (y BEAM_Y); medial of it a link back to the front medial tine
 BEAM_MED_Y0 = -17.5                     # (the cover's front-medial corner)
 BEAM_LAT_Y = (-18.8, -12.0)             # its lateral end round pin A, back to the front lateral tine (the case's top end is at
@@ -153,7 +143,7 @@ WB_FLARE_Z = (140.6, 150.0)             # foot -> the slab's outline (45 deg at 
 CASE_GAP = 0.5
 # The medial legs need no cut round the case's -y bulge: on the case CAD (R_hand_ST3215_case) the bulge starts at z 157.2 at
 # the hole strips (157.5 at its face; |y - y0| 9.0 .. 9.2), a mm above DL.BULGE_MED's box (servo x 5.2, z 156.19), and the legs'
-# arcs (PAD_R round the lower holes, top z 157.14) keep 0.35 mm from it. The box cut (0.5, then 0.15 round DL.BULGE_MED) left a
+# arcs (wrist_block.py LEG_R round the lower holes, top z 157.14) keep 0.35 mm from it. The box cut (0.5, then 0.15 round DL.BULGE_MED) left a
 # 0.25-0.3 mm wall over the 3.5 mm tubes and, with the 1.0 head pockets, 4 micro-edges per block (hardware set, T-nbjes7)
 WB_TOP = DL.CASE_BOTTOM_Z - 0.55        # the block's top under the case's bottom end
 LEG_Y = (7.6, 13.0)                     # legs either side of the axis (|y - y0|), clear of the +y bulge (6.6): the inner side from
@@ -200,40 +190,10 @@ def build_stage4(report=None, Ts=None):
     hf, if_ = hx1 - HORN_SLEEVE[2], ix0 + IDLER_SLEEVE[2]               # the recess floors (the tubes' head ends)
     tw = M3_WASHER["thickness_mm"]
     YZ = _yz()
-    psi0, psi1 = 180.0 - BAR_PHI[1], 180.0 - BAR_PHI[0]                # sketch angle from +z toward +y
-    ro = BAR_R + BAR_T
-    # 1. fork: the two cheeks (hub + fan out to the bar) and the arc bar, fused, then rounded
-    cheek = KC.hub_fan(ey, ez, HUB_R, ro, psi0, psi1, r=2.0, r_inner=4.0)
-    ch_h = KC.transformed(KC.extrude_z(cheek, hx0, hx1), YZ)
-    ch_i = KC.transformed(KC.extrude_z(cheek, ix0, ix1), YZ)
-    # each cheek's inner (seat-side) outline rounded while it is a prism (the hub disc runs past the horn / idler disc, so
-    # that edge is free); where the bar meets the face the round is buried in the bar
-    ch_h = SC._round(ch_h, EDGE_R, None, where=lambda m: abs(m[0] - hx1) < 0.05, what="stage 4 horn cheek inner outline")
-    ch_i = SC._round(ch_i, EDGE_R, None, where=lambda m: abs(m[0] - ix0) < 0.05, what="stage 4 idler cheek inner outline")
-    band = KC.arc_band(ey, ez, BAR_R, BAR_T, psi0, psi1, corner_r=1.0)
-    bar = KC.transformed(KC.extrude_z(band, hx0, ix1), YZ)
-    fork = KC.unify(largest(_bool("fuse", bar, [ch_h, ch_i])))
-    root_r = lambda m: FORK_ROOT_R[0] if m[0] < (hx1 + ix0) / 2 else FORK_ROOT_R[1]  # noqa: E731
-    fork = SC._round(fork, EDGE_R, root_r, what="stage 4 fork"); left0 = []
-    # the horn cheek's outer rim bevelled 45 deg (RIM_BEVEL): a cone ring about the elbow axis cut from the rounded fork (cut
-    # before the rounding, OCC could not round the roots with BAR_T 5), its new edges rounded EDGE_R
-    bevel = KC.revolved((hx0 - 1.0, ey, ez), (1, 0, 0), [(ro - RIM_BEVEL - 1.0, 0.0), (ro + 2.0, 0.0), (ro + 2.0, RIM_BEVEL + 3.0)])
-    fork = KC.unify(largest(_bool("cut", fork, [bevel])))
-    (ay, az), (by, bz), dch = BACK_CHAMFER_A, BACK_CHAMFER_B, BACK_CHAMFER_D
-    t = np.array([0.0, by - ay, bz - az]); t /= np.linalg.norm(t); n = np.cross(t, [1.0, 0.0, 0.0])   # n: in-plane, off the trace
-    if n[1] < 0:
-        n = -n                                                                                        # toward +y (the corner)
-    M = np.eye(4); M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = (1, 0, 0), n, np.cross([1.0, 0, 0], n), (0.0, ay, az)
-    ch = SC._prism_z([(hx0 - 1.0, -1.0), (hx0 + dch, dch), (hx0 + dch, 40.0), (hx0 - 1.0, 40.0)], -40.0, 40.0)
-    fork = KC.unify(largest(_bool("cut", fork, [KC.transformed(ch, M)])))
-    fork, left0 = _round_each(fork, EDGE_R, EDGE_R, where=lambda m: m[0] < hx0 + max(RIM_BEVEL, dch) + 0.5,
-                              what="stage 4 horn rim bevel + back chamfer")
-    # 2. the servo's top end: one frame per case face (tines either side of the horn / idler, joined over the window round the
-    # output axis and up into the bar), the front beam across them carrying the two line pins, then fused with the fork
-    body = KC.unify(largest(_bool("fuse", fork, servo_frames(ey, ez))))
-    print("[stage4_y] frames fused", flush=True)
-    body, left1 = _round_each(body, EDGE_R, ROOT_R, where=lambda m: m[2] < ez - BAR_R + 2.0, what="stage 4 servo frames")
-    print("[stage4_y] frames rounded", flush=True)
+    # 1-2. the body, round by design (forearm.py): fork with recesses and centre holes, frames, beam, rounded in fixed calls
+    import forearm as FA
+    body = FA.build(sys.modules[__name__], SC, E, (hx0, hx1), (ix0, ix1), holes)
+    print("[stage4_y] stage 4 body built", flush=True)
     # 3. cutters: the elbow horn / idler holes, the case's upper M2 sleeves, the two line pins
     cut, sleeves, slist = [], [], []
     def x_hole(yc, zc, r, x0, x1, top=None):   # teardrop along x (apex +z), optionally its roof cut flat at `top`
@@ -244,93 +204,34 @@ def build_stage4(report=None, Ts=None):
         sleeves.append(KC.sleeve(a, b, HORN_SLEEVE[0], HORN_SLEEVE[1]))
         slist.append(dict(hole=lab, screw=HORN_SCREW, shop=HORN_TUBE, at=np.round(p, 2).tolist(),
                           washer=[np.round(b, 3).tolist(), np.round(b - [tw, 0, 0], 3).tolist()], head_face_x=round(hf - tw, 3)))
-    cut.append(x_hole(ey, ez, ROCKER_R, hx0 - 1.0, hx1 + 0.5, top=CENTRE_TOP))
     for lab, p in holes["idler"]:
         cut.append(x_hole(p[1], p[2], IDLER_SLEEVE[0], ix0 - 0.5, ix1 + 1.0, top=LOW_SLEEVE_TOP if p[2] < ez - 1.0 else None))
         a, b = np.array([ix0, p[1], p[2]]), np.array([if_, p[1], p[2]])
         sleeves.append(KC.sleeve(a, b, IDLER_SLEEVE[0], IDLER_SLEEVE[1]))
         slist.append(dict(hole=lab, screw="M3x6 ISO 7380 on an ISO 7092 washer", shop=IDLER_TUBE, at=np.round(p, 2).tolist(),
                           washer=[np.round(b, 3).tolist(), np.round(b + [tw, 0, 0], 3).tolist()], head_face_x=round(if_ + tw, 3)))
-    cut.append(x_hole(ey, ez, IDLER_CENTRE_R, ix0 - 0.5, ix1 + 1.0, top=CENTRE_TOP))
-    for x0_, x1_, hs_ in ((hx0 - 1.0, hf, holes["horn"]), (if_, ix1 + 1.0, holes["idler"])):   # the recesses over the tubes' ends
-        cut.append(KC.cyl((x0_, ey, ez), (x1_, ey, ez), SC.RECESS_DISC_R))
-        cut += [KC.cyl((x0_, p[1], p[2]), (x1_, p[1], p[2]), SC.RECESS_LOBE_R) for _, p in hs_]
     c2, s2, l2 = case_sleeves("upper")
     cut += c2; sleeves += s2; slist += l2
-    ax_, ay_ = DL.PIN_A                        # pin A: vertical, pressed up into the beam (blind, from below)
-    cut.append(KC.cyl((ax_, ay_, DL.PIN_A_Z[0] - 1.0), (ax_, ay_, DL.PIN_A_Z[1]), DL.PIN_R - PIN_PRESS))
-    bx_, bz_ = DL.PIN_B                        # pin B: along y through the lug (from the front)
-    cut.append(KC.transformed(KC.extrude_z(KC.teardrop(bx_, bz_, DL.PIN_R - PIN_PRESS, up=UP, tip_r=SC.TEAR_TIP_R),
-                                           -(DL.PIN_B_Y[1] + 1.0), -(DL.PIN_B_Y[0] - 1.0)), _xz()))
+    from design_kit import rounding as R
+    # pin A's bore is cut in forearm.py (before the joins' rounds, which round its mouth)
+    bx_, bz_ = DL.PIN_B                        # pin B: along y through the lug (from the front), both mouths flared
+    cut.append(R.flared_prism(KC.teardrop(bx_, bz_, DL.PIN_R - PIN_PRESS, up=UP, top=PIN_B_TOP, tip_r=SC.TEAR_TIP_R), "y",
+                              DL.PIN_B_Y[0] - 1.0, DL.PIN_B_Y[1] + 1.0, mouths=(DL.BEAM_Y[0], DL.BAR2_Y - LUG_LINE_GAP), flare=FA.MOUTH_R))
     part = body
     for c in cut:
         part = largest(_bool("cut", part, [c]))
-    # the idler centre hole's and the rocker hole's outer mouths (no sleeve, no mate there) rounded G_MOUTH_R, as the M2 sleeve
-    # mouths and the pin holes'
     print("[stage4_y] stage 4 cut", flush=True)
-    # the recess rims (convex) rounded SC.S1_SPOT_R, the floor corners sharp (the washer seats), as the blue U
-    on_rim = lambda m, hs_: (abs(np.hypot(m[1] - ey, m[2] - ez) - SC.RECESS_DISC_R) < 0.05   # noqa: E731
-                             or any(abs(np.hypot(m[1] - p[1], m[2] - p[2]) - SC.RECESS_LOBE_R) < 0.05 for _, p in hs_))
-    spot = lambda m: ((hx0 - 0.05 < m[0] < hf + 0.05 and on_rim(m, holes["horn"]))   # noqa: E731
-                      or (if_ - 0.05 < m[0] < ix1 + 0.05 and on_rim(m, holes["idler"])))
-    part, left5 = _round_each(part, SC.S1_SPOT_R, None, where=spot, what="stage 4 recess rims")
-    part, left6 = _round_each(part, SC.G_MOUTH_R, None, what="stage 4 idler centre mouth",
-                              where=lambda m: abs(m[0] - if_) < 0.05 and np.hypot(m[1] - ey, m[2] - ez) < IDLER_CENTRE_R * 1.5)
-    part, left7 = _round_each(part, SC.G_MOUTH_R, None, what="stage 4 rocker hole mouth",
-                              where=lambda m: abs(m[0] - hf) < 0.05 and np.hypot(m[1] - ey, m[2] - ez) < ROCKER_R * 1.5)
-    pins = [np.array([ax_, ay_, DL.BEAM_Z[0]]), np.array([bx_, DL.PIN_B_Y[0], bz_])]
-    part, left8 = _round_each(part, SC.G_MOUTH_R, None, what="stage 4 pin mouths",
-                              where=lambda m: any(np.linalg.norm(np.asarray(m[:3]) - q) < DL.PIN_R + 0.6 for q in pins))
-    left6 = left5 + left6 + left7 + left8
-    still = {tuple(np.round(KC.edge_mid(e), 2)) for e, _ in SC._sharp(part)}
-    left = sorted({tuple(q) for q in left0 + left1 + left6 if tuple(np.round(q, 2)) in still})
-    rep.update(edges_left_sharp=[list(q) for q in left], volume_mm3=round(part.volume, 1), elbow_axis=np.round(E, 3).tolist(),
+    # No skipped fillet attempts to report: forearm.py's rounds raise when OCC cannot build them
+    rep.update(edges_left_sharp=[], volume_mm3=round(part.volume, 1), elbow_axis=np.round(E, 3).tolist(),
                horn_cheek_x=[round(hx0, 3), round(hx1, 3)], idler_cheek_x=[round(ix0, 3), round(ix1, 3)],
                recess_floor_x=dict(horn=round(hf, 3), idler=round(if_, 3)), sleeves=slist,
                hand_drive=dict(servo=DL.SERVO, pin_a=DL.PIN_A, pin_b=DL.PIN_B, beam_z=DL.BEAM_Z, beam_y=DL.BEAM_Y))
     return part, sleeves
 
 
-def _xprism(x0, x1, pts=None, box=None, circle=None):
-    """A prism along x over x0..x1: a (y, z) box (y0, y1, z0, z1) or circle (y, z, r)."""
-    if box is not None:
-        y0, y1, z0, z1 = box
-        return KC.box(x0, x1, y0, y1, z0, z1)
-    y, z, r = circle
-    return KC.cyl((x0, y, z), (x1, y, z), r)
-
-
 _faces_x = DL.faces_x
 
 
-
-
-def servo_frames(ey, ez):
-    """Stage 4's members on the servo's top end (solids to fuse with the fork): per case face a frame (two tines on the upper M2
-    holes either side of the horn / idler, joined over the window round the output axis, up into the arc bar's span), and the
-    front beam across the two front tines over the main line, with the lug that holds pin B."""
-    y0, zc = DL.SERVO_Y0, float(DL.AXIS[2])
-    out = []
-    for face, ((x0, x1), _, _) in _faces_x().items():
-        span = (ey + BAR_R * np.sin(np.radians(BAR_PHI[0])) + 0.3, ey + BAR_R * np.sin(np.radians(BAR_PHI[1])) - 0.3)
-        fr = KC.unify(largest(_bool("fuse", _xprism(x0, x1, box=(y0 - TINE_OUT[0], y0 + TINE_OUT[1], DL.UPPER_Z, FRAME_TOP_Z)),
-                                    [_xprism(x0, x1, box=(span[0], span[1], FRAME_TOP_Z - 1.0, ez - BAR_R + 4.0))])))
-        fr = largest(_bool("cut", fr, [_xprism(x0 - 1, x1 + 1, circle=(y0, zc, DL.DISC_CLEAR)),
-                                       _xprism(x0 - 1, x1 + 1, box=(y0 - TINE_IN, y0 + TINE_IN, DL.UPPER_Z - 5.0, zc))]))
-        pads = [_xprism(x0, x1, circle=(y0 + s * DL.HOLE_DY, DL.UPPER_Z, PAD_R)) for s in (-1.0, 1.0)]
-        fr = KC.unify(largest(_bool("fuse", fr, pads)))
-        fr = largest(_bool("cut", fr, [_xprism(x0 - 1, x1 + 1, circle=(y0, zc, DL.DISC_CLEAR)),
-                                       _xprism(x0 - 1, x1 + 1, circle=(ey, ez, BAR_R))]))
-        out.append(fr)
-    (mx0, _), _, _ = _faces_x()["med"]; (_, lx1), _, _ = _faces_x()["lat"]
-    by0, by1 = DL.BEAM_Y; bz0, bz1 = DL.BEAM_Z
-    beam = [KC.box(BEAM_MAIN_X[0], BEAM_MAIN_X[1], by0, by1, bz0, bz1),
-            KC.box(mx0, BEAM_MAIN_X[0] + 0.5, BEAM_MED_Y0, by1, bz0, bz1),            # medial link to the front medial tine
-            KC.box(BEAM_MAIN_X[1] - 0.5, DL.PIN_A[0] + DL.PIN_R + PIN_WALL, BEAM_LAT_Y[0], BEAM_LAT_Y[1], bz0, bz1),   # pin A end
-            KC.box(DL.PIN_B[0] - LUG_HALF, DL.PIN_B[0] + LUG_HALF, by0, DL.BAR2_Y - LUG_LINE_GAP,
-                   DL.PIN_B[1] - DL.PIN_R - PIN_WALL, bz0 + 0.5)]                       # the lug under it, in front of the line
-    out.append(KC.unify(largest(_bool("fuse", beam[0], beam[1:]))))
-    return out
 
 
 def case_sleeves(which):

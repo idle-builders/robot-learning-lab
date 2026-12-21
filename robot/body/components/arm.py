@@ -187,6 +187,8 @@ def build(component: str, level: str) -> dict:
     elif stage == "stage3":
         base, (sol, slv, _sites, _sp) = SC.S3, SC.build_stage3(Ts)
     elif stage == "stage4":
+        import forearm                                # round by design: draft skips its 3D rounds
+        forearm.LEVEL = level
         base, (sol, slv) = SC.S4, S4.build_stage4(SC.STAGE4_REPORT, Ts)
     elif stage == "shell":
         import arm_shell as AS
