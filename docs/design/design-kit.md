@@ -299,6 +299,10 @@ measured causes here with their numbers.
    into a D with sharp corners (round the D in 2D) and standing 0.4-0.7 mm from a rounded rim (no room for a root
    round); a member poking past another's flank, its back face left exposed (keep members inside each other's outline);
    and a crease that ends inside another member's rounded edge (a column leaning out through a plate's face at 28 deg).
+   What fixed the upper arm: plate, cheek and arm as one U (one (x, z) section along y, side outlines per region that agree
+   wherever two regions meet, roots rounded in 2D in the section); the column standing on the U's top all round, its
+   -y edge following the column's outline at the plate top 1.9 mm out (a 0.75 crease at 62 deg needs 1.25 mm, plus the
+   0.4 edge); a pad standing above the plate's underside beyond the plate's face cut flat below it (no lump).
 3. **One parameter value that fails.** OCC failed one convex edge at a taper of exactly 8.0 mm and built 6-7.5 mm
    and 8.5-9 mm. Build with the measured interface values, not rounded ones, before running checks. If one value
    fails, move off it rather than adding retries.
@@ -406,12 +410,20 @@ measured causes here with their numbers.
     `multiprocessing.Pool` re-forks the dead workers and waits for their lost tasks for ever: the hip drafts hung at 0 %
     CPU until memguard's 30 min timeout (2026-12-21). Do the work in the workers, never in the parent before a fork, and
     use `concurrent.futures.ProcessPoolExecutor`, which raises `BrokenProcessPool` when a worker dies.
+28. **A mesh read vertex by vertex in Python.** build123d's `Shape.tessellate` returns a Python `Vector` per vertex: the
+    STS3250 case at 0.02 mm took 14 s of every upper-arm and green-U build (only for four ray gaps to the case faces).
+    Reading OCC's triangulation into numpy (`shoulder_clevis._occ_mesh`) gives the same gaps to 1e-6 mm in 1.9 s
+    (2026-12-21). Profile with wall-clock timers too: cProfile reported 6 s of a 25 s draft and missed this.
+29. **A 2D offset kept as an offset curve.** The upper arm's plan offset its column outline with `bd.offset`; the solid was
+    valid in memory, but its STEP read back as an open shell and every STEP-based check (geometry, press, FEM setup)
+    failed. Refit such curves as a spline through points before they become faces, and read each new part's STEP back
+    once (one solid, closed shell) before running checks.
 
 Recorded slow finals (2026-12-19 to 21) include `hip.core` at 464 s wall, 1718 CPU s (2026-12-21, load 33,
 with 92–99 s for the 0.35 mm grid and 80–135 s for marching cubes and projection per half; the remaining lever
 is the grid, item 9); now 58 s final (load 19) and 12-15 s draft (items 22-27), and `hip.pieces` 15.6 s final, 6.3 s
 draft. `leg.shin-frame` (2034 s) and `leg.thigh` (1162 s) are now 72 and 98 s (item 1); the thigh's draft is 61 s of construction, and its final spends 20 s on the classifier's cloud (item 20).
 `arm.forearm` (880-1060 s) and `arm.wrist` (314-428 s) are now 33 and 14.5 s (item 1), `arm.green-u` (93-103 s) 32 s
-(items 1, 2). Still slow: `arm.upper-arm` at 88-98 s final, mostly rounding and its exact volumes (items 1, 2, 21); its
-redesign is open (T-gjdf2a).
+(items 1, 2), `arm.upper-arm` (83-94 s final, 24-26 s draft) 24-35 s final and 11-15 s draft (items 1, 2, 28;
+T-gjdf2a).
 Detailed measurements are in `docs/research/build-and-landing.md`.
