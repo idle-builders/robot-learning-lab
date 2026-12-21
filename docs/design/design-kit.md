@@ -287,8 +287,8 @@ measured causes here with their numbers.
    field evaluation from 44 to 11 µs per point in one process. Then (2026-12-21) the vertex projection's value and six
    difference steps went into one pooled evaluation per Newton step (seven before, each forking its pool), and the skin
    table is looked up once per distinct height (a grid chunk holds a few hundred): CPU seconds, old against new, run
-   alternately, hip.pieces final 167 -> 132 s, hip.core final 1817 -> 1718 s (5 %; its wall time stayed within the
-   load's noise).
+   alternately, hip.pieces final 166–169 -> 131–133 s, hip.core final 1817 -> 1718 s (5 % less CPU time).
+   The core took 380 s wall at load 22 before the change and 464 s at load 33 after it.
 7. **A KD-tree on a regular grid.** scipy's `cKDTree` with its default median splits was 10-15x slower per query on
    the hip's (u, v) skin grid of 3.4 M points. `balanced_tree=False, compact_nodes=False` (sliding-midpoint) gives
    the same nearest points and distances (`pelvis_form.py`).
@@ -326,7 +326,7 @@ measured causes here with their numbers.
 16. **A classifier rebuilt per probe.** `connector.sharp_edges` built a `BRepClass3d_SolidClassifier` for every edge's
     convexity probe, loading the whole solid each time. Loading it once and calling `Perform` per probe gives the same
     edges and convexity on eight parts (chassis, neck mounts, head carrier, foot plate, ankle coupler, forearm, front
-    carrier, shin frame). One call on the whole solid went from 92 to 5 s (chassis), 72 to 3 s (shin frame), 29 to 4 s
+    carrier, shin frame). One call on the whole solid went from 92 to 5.2 s (chassis), 72 to 3.4 s (shin frame), 29 to 4.1 s
     (forearm) and 17 to 1.4 s (head carrier). Any OCC query with a setup cost (classifiers, distance tools, bounding
     trees) is built once per solid, not per point.
 17. **A generic fix kept inside one builder.** The distance-transform morphology of item 8 is now kit code,
@@ -340,7 +340,7 @@ measured causes here with their numbers.
     `definitions.py` are read by every generator and component, so an edit puts all of them out of date for that gain.
     Weigh a shared-file edit by everything that reads it.
 
-Recorded slow finals (2026-12-19 to 21) include `hip.core` at 352-380 s wall, 1720 CPU s (2026-12-21, load 22-33:
-the 0.35 mm grid about 95 s and marching cubes with the vertex projection about 80-130 s per half; the remaining lever
+Recorded slow finals (2026-12-19 to 21) include `hip.core` at 464 s wall, 1718 CPU s (2026-12-21, load 33,
+with 92–99 s for the 0.35 mm grid and 80–135 s for marching cubes and projection per half; the remaining lever
 is the grid, item 9), `leg.shin-frame` at 2034 s and `leg.thigh` at 1162 s.
 Detailed measurements are in `docs/research/build-and-landing.md`.

@@ -29,11 +29,11 @@ def disk_dilate(m, c, border):
     return ~disk_erode(~np.asarray(m, bool), c, not border)
 
 
-def disk_close(m, c):
-    """ndimage.binary_closing(m, disk c, border_value=1): concave corners filled to radius c."""
-    return disk_erode(disk_dilate(m, c, True), c, True)
+def disk_close(m, c, border=True):
+    """ndimage.binary_closing(m, disk c, border_value=border): concave corners filled to radius c."""
+    return disk_erode(disk_dilate(m, c, border), c, border)
 
 
-def disk_open(m, c):
-    """ndimage.binary_opening(m, disk c, border_value=1): convex corners rounded to radius c."""
-    return disk_dilate(disk_erode(m, c, True), c, True)
+def disk_open(m, c, border=True):
+    """ndimage.binary_opening(m, disk c, border_value=border): convex corners rounded to radius c."""
+    return disk_dilate(disk_erode(m, c, border), c, border)
