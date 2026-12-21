@@ -523,11 +523,13 @@ config:
     - {lo_mm: [76.5, -10.0, 106.0], hi_mm: [77.85, 17.0, 121.0], r: 0.3}
     - {lo_mm: [28.5, 12.4, 107.8], hi_mm: [29.1, 17.0, 112.0], r: 0.5}
     - {lo_mm: [28.5, -10.0, 107.8], hi_mm: [29.1, -2.0, 112.0], r: 0.5}
+    - {lo_mm: [77.6, -10.0, 65.5], hi_mm: [77.9, 18.0, 92.0], r: 0.3}
     doc: 'design radii (round by design, build_upper_hip_connectors.rf_round_once radii): boxes (right frame, lo_mm, hi_mm) whose edges take r
       instead of EDGE_ROUND, where a step holds no full round: the front lips'' feet on the web (their nut pockets end 0.72 mm in front of
       it); the lateral plate''s outer face, one radius for its rim and its head pockets (idler 0.7 deep, ankle 0.875; OCC rounds a tangent
       chain only at one radius); the front web (1 mm) and the idler saddle (1.1 mm, x 76.65 .. 77.75); the knee boss''s inner face over the front and back bars (concave and convex
-      meet in one corner there, which OCC blends only at one radius)'
+      meet in one corner there, which OCC blends only at one radius); the lateral plate''s inner face round the narrower lateral ankle pad (its
+      feet 3 mm in front of and behind the pad)'
   ROUND_FORCE:
     value:
     - {lo_mm: [76.5, -10.0, 112.9], hi_mm: [77.9, 17.0, 113.3]}

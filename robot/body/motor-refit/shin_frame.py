@@ -64,6 +64,8 @@ LIPS = [(45.0, 102.5), (59.0, 102.5)]    # the front cover's M3 screws (x, z)
 LIP_R, LIP_Y = 4.8, (-14.0, -8.8)        # the lips' posts
 LIP_BORE_R = 1.7
 LIP_POCKET_Y = (-12.82, -10.22)          # the lips' nut pockets (common.make_captive_nut_pocket at y -10.12, 2.6 deep)
+LAT_PAD_Y = (-6.5, 14.5, 73.0)   # the lateral ankle pad's front, back and foot (the old pad's width; its inner face is a ceiling in
+                                 # the print; its foot 1 mm over the sweep's top, so it keeps off the plate's feet and their rounds)
 PROFILE_R = (2.0, 2.0)           # 2D rounds of the outlines (convex, concave)
 WINDOW_R = 1.5                   # 2D rounds of the windows and slots
 
@@ -139,7 +141,11 @@ def build_base(knee, ankle, pad_in, flange_x, lat_seat):
     boss = _ext(max(top.faces(), key=lambda f: f.area), "x", MED_X[0], flange_x[0])
     # the pads: the side outline below PAD_TOP_Z (their foot and edges are the plates'; the corners on the cut sharp in 2D)
     pad = max((side & R.rect(SIDE_Y[0] - 5.0, SIDE_Y[1] + 5.0, FOOT_Z - 5.0, PAD_TOP_Z)).faces(), key=lambda f: f.area)
-    pads = [_ext(pad, "x", MED_X[1], pad_in[0]), _ext(pad, "x", pad_in[1], lat_in)]
+    # the lateral pad's inner face prints as a ceiling (up +x): the old pad's width (LAT_PAD_Y), its corners rounded in 2D (full width its
+    # ceiling spanned 54 mm, over the 40 mm bridge limit; the old one 24 mm)
+    y0, y1, z0 = LAT_PAD_Y
+    lat_pad = R.rounded(R.rect(y0, y1, z0, PAD_TOP_Z) - _hole(WINDOW), *PROFILE_R)
+    pads = [_ext(pad, "x", MED_X[1], pad_in[0]), _ext(lat_pad, "x", pad_in[1], lat_in)]
     # the web and the collar, plate to plate
     xa, xb = MED_X[1], lat_in
     win = _hole(SIDE_WIN) + _hole([(2 * MID_X - x, z) for x, z in SIDE_WIN]) + _hole(TRI)
