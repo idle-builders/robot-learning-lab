@@ -453,6 +453,59 @@ Owner approved the renders on 2026-12-20. What the construction taught:
   parameter: build with the measured interfaces (not rounded ones) before running checks.
 - Ears at r 10.55 (for more press support) left edges OCC could not round; they stay at r 10.5.
 
+## Round by design: the arm (2026-12-21, measured, T-d55sfd)
+
+Where the arm's final builds spend their time (a timer around each OCC operation kind, geometry seconds on the shared laptop;
+the draft skips every 3D round):
+
+| Component | Final | Draft | Edge classification | Exact volume checks | Fillet builds |
+|---|---|---|---|---|---|
+| arm.forearm | 1135 s | 5 s | 974 s (225 passes) | 130 s | 71 s (506 calls) |
+| arm.wrist | 329 s | 7 s | 235 s (181 passes) | 32 s | 65 s (432 calls) |
+| arm.upper-arm | 105 s | 24 s | 49 s (70 passes) | 36 s | 13 s (116 calls) |
+| arm.green-u | 93 s | 26 s | 17 s (47 passes) | 60 s | 18 s (44 calls) |
+
+All four are mostly rounding. The forearm and wrist time is `_round_each`'s edge-by-edge fallback: every retry
+classifies every edge of the solid again. The green U's time is mostly the fillet sanity check's exact volume (0.45 s
+each, recomputed for the same input). An adaptive volume to 1e-3 (2 ppm off, 7x faster) with the input remembered,
+and the edge filter applied before the face normals, took the green U from 93 to 62 s and did not speed up the
+upper arm. That prototype is not landed: the parts are redesigned instead.
+
+### The wrist block (T-4j8xsp)
+
+`robot/body/arm/wrist_block.py` builds the block's body on `design_kit/rounding.py`; `stage4_y.py build_wrist_block` keeps
+its interfaces and hardware and cuts the holes afterwards. The members are the palm foot, a ruled loft to the slab's plan,
+the slab, the two stepped cover pads and four legs. One fillet call rounds every edge but the bed outline
+(`round_body` now takes radii as functions of the edge's midpoint, an additive change).
+
+| R block | today (members + `_round_each`) | round by design |
+|---|---|---|
+| final component build | 314-428 s (geometry 310-423 s) | 14.5 s (geometry 10.4 s); draft 5.2 s |
+| volume | 7190 mm3 | 7198 mm3 (bounds identical) |
+| edges: free sharp edges / corners | 94 / 5 | 0 / 0 |
+| walls: thinnest wall; floor | 0.99 mm; 0.41 mm | 0.80 mm reading at an unchanged spot (0.69 mm under the back 187 nut pocket in both); 0.45 mm |
+| holes: boss walls round the leg sleeves (lateral back / front) | 1.16 / 1.16 mm | 0.98 / 1.11 mm (owner approved) |
+| press: worst spacer support | 47.8 % | 47.8 % |
+| bed contact; elephant foot | 498 mm2; none | 537 mm2; 1.5 mm of the back pad's bed corner on the palm pocket wall unchamfered (owner approved) |
+| gaps: forearm covers | 0 (touching) | 0.04 mm |
+| fit (library poses) | pass | pass, same readings |
+| FEM p99 von Mises, PAHT-CF: recovery / support / manipulation | 8.26 / 6.44 / 2.43 MPa | 7.78 / 5.95 / 2.23 MPa |
+
+Owner approved the renders and both trades on 2026-12-21. What the construction taught:
+- A flare whose junction edge with the foot turns from concave to convex round its loop is an edge OCC cannot round:
+  the foot's front face (y -16, the palm pocket) now runs straight up to the slab's front face.
+- A member flush with another and its end face crossing the other's edge rounds in one call; a member standing less than
+  its fillet radii proud of a face does not. The back pad stands 0.65 mm proud of the slab's back face, so its x ends
+  take 0.3 mm rounds along their whole length (a radius that changes partway along one root chain failed).
+- Three tangencies in one point (a leg's side tangent to its arc, the slab's face, the slab's corner arc) failed; legs
+  are built 0.5 mm past the slab's faces and cut back to them, so their outer sides end in an ordinary sharp edge.
+- A 2D corner round smaller than the 3D convex round that follows it self-intersects; the slab's back corner below r 0.6
+  failed for the same reason.
+- The edges check's nut-pocket job takes an edge inside one nut's box; the twin wrist-nut slots span two nuts, so they
+  are declared as `sharp_ok_boxes` (why: nut pocket) in `ape-proportions/build.bom.yaml`.
+- Not run: `make.py` for shoulder-clevis-cad. Its upstream chain was already out of date from other sections' landings
+  (8 generators), so the checks ran on a scratch copy of the body manifest with the new STEPs swapped in.
+
 ## Background figures
 
 - 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.

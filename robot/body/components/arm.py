@@ -129,6 +129,8 @@ def install(level: str, shell: bool = False, stage4: bool = False, stage2: bool 
     stage4_y = None
     if stage4:                                        # only the forearm and wrist load stage4_y.py (an input otherwise)
         import stage4_y
+        import wrist_block                            # round by design: draft skips its 3D rounds
+        wrist_block.LEVEL = level
     sk = json.loads((SHELL_SKELETON if shell else SKELETON).read_text())
     Ts = T = holes = design = None
     if not shell:

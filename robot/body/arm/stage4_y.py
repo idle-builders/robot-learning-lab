@@ -14,8 +14,9 @@ design-kit pieces (concept T-stage4-y; inline hand servo owner 2026-12-09, T-zv3
            it, the two turns of the main line on its way from the spool to the whiffletree
 The wrist block (a separate part) sits on the palm: the floor (COL_FLOOR) with the 4 palm sleeves and their M3 nuts in two
 twin-nut slots, the forearm covers' four mounts (stepped pads, nuts in hex pockets), a well open to the top (the nuts go in
-from above before the servo), and four legs up the case's faces to its lower M2 holes.
-Members are built from boxes, discs and 2D-rounded sketches, fused, the joins rounded, then the cutters. Print stage 4 on its
+from above before the servo), and four legs up the case's faces to its lower M2 holes. Its body is round by design
+(wrist_block.py, owner 2026-12-20); here its interfaces and hardware.
+Stage 4's members are built from boxes, discs and 2D-rounded sketches, fused, the joins rounded, then the cutters. Print stage 4 on its
 horn cheek's outer face (up +x on R, -x on L) and the wrist block on its palm face (up +z). Body frame, mm.
 
 Built for the body by shoulder_clevis.py build (both sides, L = mirror x) and applied by its manifest (horn / idler screws from
@@ -115,8 +116,6 @@ PAD_GAP = 1.5
 PAD_STEP_Z = COVER_STEP_Z + 0.5
 PAD_TOP_Z = 159.26 + PAD_GAP
 PAD_X = (133.5 - PAD_GAP, 142.5 + PAD_GAP)
-PAD_TOP_R, PAD_LEDGE_R = 1.0, 0.4      # 2D: seat top corner, ledge outer corner
-PAD_END_R = (0.4, 1.0)                  # the pad's x ends (plan corners): round the 178 seat, round the 187 seat
 NUT_T = 2.4                             # ISO 4032 M3 nut height
 NUT_AF, NUT_GAP = 5.5, 0.15             # M3 hex nut across flats, pocket clearance per side
 M3_CLEAR = 1.7
@@ -133,12 +132,7 @@ BACK_CHAMFER_D = 2.9                    # face): a plane through the (y, z) trac
                                         # cover's medial wall rounds outward there (x 111.5 at y 7 / z 204, 112.4 at y 10): the
                                         # flat 4.98 face left 0.95 mm, the rim bevel alone 1.2. The hub and the horn screw heads
                                         # (back head to y 6.85 at z 219.8, 7 mm off the trace) stay flat.
-STEP_R = 0.3                            # the pad step's concave corner (y 178 seat, z PAD_STEP_Z): with the step 0.5 over the cover's
-                                        # its fillet must stay above z 150.36, the forearm cover's 178 boss reach (arm_shell.py
-                                        # fore_mounts: r 4.6 round the 178 axis), or the cover tubes come out short of the pad's
-                                        # (0.4 grazes it; the 1.2 the pads' pass used to run into it left 0.31 at the front)
 SLOT_CORNER_R = 0.5                     # wrist nut slots: plan corners (2D)
-SLOT_FLOOR_R = 0.14                     # wrist nut slots: concave floor rim (nut side gap NUT_GAP 0.15)
 # ---- the hand servo's ends (DL: the ST3215 placement): stage 4's frames on its top end, the wrist block's legs on its bottom end
 SEAT_GAP, TINE_T, LEG_T = DL.SEAT_GAP, DL.TINE_T, DL.LEG_T
 TINE_IN = 10.6                          # tines start this far from the output axis (|y - y0|): clear of the r 10.3 window
@@ -152,17 +146,18 @@ BEAM_MED_Y0 = -17.5                     # (the cover's front-medial corner)
 BEAM_LAT_Y = (-18.8, -12.0)             # its lateral end round pin A, back to the front lateral tine (the case's top end is at
                                         # x <= 149.5 there)
 LUG_HALF, LUG_LINE_GAP = 3.0, 0.8       # pin B's lug: half width (x), gap to the main line's plane
-WB_NARROW = ((122.0, 144.5), (-16.0, 9.4), 3.0)    # the block's foot (in the palm's pocket): stage 4's old floor outline
-WB_WIDE = None                          # set below from the legs: (x, y, corner r)
-WB_FLARE_Z = (140.6, 149.5)             # foot -> wide outline (45 deg at the lateral side)
+WB_NARROW = ((122.0, 144.5), (-16.0, 9.4), 3.0)    # the block's foot (in the palm's pocket): stage 4's old floor outline;
+                                        # its front face runs up to the slab (wrist_block.py)
+WB_FLARE_Z = (140.6, 150.0)             # foot -> the slab's outline (45 deg at the lateral side; at 149.5 the slab's lateral
+                                        # corners came 0.1 mm into the forearm covers)
 CASE_GAP = 0.5
 # The medial legs need no cut round the case's -y bulge: on the case CAD (R_hand_ST3215_case) the bulge starts at z 157.2 at
 # the hole strips (157.5 at its face; |y - y0| 9.0 .. 9.2), a mm above DL.BULGE_MED's box (servo x 5.2, z 156.19), and the legs'
 # arcs (PAD_R round the lower holes, top z 157.14) keep 0.35 mm from it. The box cut (0.5, then 0.15 round DL.BULGE_MED) left a
 # 0.25-0.3 mm wall over the 3.5 mm tubes and, with the 1.0 head pockets, 4 micro-edges per block (hardware set, T-nbjes7)
 WB_TOP = DL.CASE_BOTTOM_Z - 0.55        # the block's top under the case's bottom end
-LEG_Y = (7.6, 13.0)                     # legs either side of the axis (|y - y0|), clear of the +y bulge (6.6); each leg is the hull of
-                                        # this and its pad round the hole (PAD_R): the union left a 0.35 mm sliver gmsh could not mesh
+LEG_Y = (7.6, 13.0)                     # legs either side of the axis (|y - y0|), clear of the +y bulge (6.6): the inner side from
+                                        # LEG_Y[0] (on the slab) tangent to the arc round the hole (wrist_block.py)
 WB_WELL = ((123.6, 142.9), (-14.25, 7.8), 1.5)     # the well (x, y, corner r): stage 4's old hollow at the floor
 NUT_POCKET_RUN = {"178": 3.0, "187": 5.0}   # cover nut pockets run this far past the nut toward the well / the case's void (the
                                         # 187s open into the void; 5.0 on the back 178 left a 0.05 sliver at the well)
@@ -296,22 +291,6 @@ def build_stage4(report=None, Ts=None):
     return part, sleeves
 
 
-def _xhull(x0, x1, ya, yb, zb, yc, zc, r):
-    """A prism along x over x0..x1: the (y, z) hull of the bottom edge (ya .. yb at zb) and the circle (yc, zc, r) above it, two
-    tangent lines and the arc over the top (r wider or narrower than the base)."""
-    import build123d as bd
-    def tangent(py, side):
-        d = np.array([py - yc, zb - zc]); L = float(np.hypot(*d))
-        th, ph = np.arctan2(d[1], d[0]), np.arccos(r / L)
-        ts = [(yc + r * np.cos(th + s * ph), zc + r * np.sin(th + s * ph)) for s in (-1.0, 1.0)]
-        return min(ts) if side < 0 else max(ts)
-    P = lambda y, z: bd.Vector(x0, y, z)  # noqa: E731
-    ta, tb = tangent(ya, -1), tangent(yb, 1)
-    w = bd.Wire([bd.Edge.make_line(P(ya, zb), P(*ta)), bd.Edge.make_three_point_arc(P(*ta), P(yc, zc + r), P(*tb)),
-                 bd.Edge.make_line(P(*tb), P(yb, zb)), bd.Edge.make_line(P(yb, zb), P(ya, zb))])
-    return bd.Solid.extrude(bd.Face(w), bd.Vector(x1 - x0, 0, 0))
-
-
 def _xprism(x0, x1, pts=None, box=None, circle=None):
     """A prism along x over x0..x1: a (y, z) box (y0, y1, z0, z1) or circle (y, z, r)."""
     if box is not None:
@@ -324,7 +303,6 @@ def _xprism(x0, x1, pts=None, box=None, circle=None):
 _faces_x = DL.faces_x
 
 
-WB_WIDE = ((DL.FACE_MED - SEAT_GAP - LEG_T["med"], DL.FACE_LAT + SEAT_GAP + LEG_T["lat"]), (DL.CASE_Y[0] - 1.0, DL.CASE_Y[1] + 1.0), 6.5)
 
 
 def servo_frames(ey, ez):
@@ -389,81 +367,25 @@ def build_wrist_block(report=None):
     slots), the forearm covers' four mounts, a well up to the case's bottom end, and four legs on the case's lower M2 holes.
     -> (part, sleeves) in the body frame."""
     import build123d as bd
+    import wrist_block as WB
     rep = {} if report is None else report
-    YZ = _yz()
     fx = _faces_x()
-    (n_x, n_y, n_r), (w_x, w_y, w_r) = WB_NARROW, WB_WIDE
-    def wire(xs, ys, r, z):
-        return (bd.Pos(0, 0, z) * KC.rounded_rect(xs[0], xs[1], ys[0], ys[1], r)).outer_wire()
-    base = [KC.extrude_z(KC.rounded_rect(n_x[0], n_x[1], n_y[0], n_y[1], n_r), PALM_Z, WB_FLARE_Z[0]),
-            bd.Solid.make_loft([wire(n_x, n_y, n_r, WB_FLARE_Z[0]), wire(w_x, w_y, w_r, WB_FLARE_Z[1])], ruled=True),
-            KC.extrude_z(KC.rounded_rect(w_x[0], w_x[1], w_y[0], w_y[1], w_r), WB_FLARE_Z[1], WB_TOP)]
-    body = KC.unify(largest(_bool("fuse", base[0], base[1:])))
-    # cover pads (one stepped block per side, the cover's 178 / 187 bosses copied, as stage 4's column had them)
-    pads, steps, pad_y = [], [], []
-    for side in (-1.0, 1.0):                   # front (-y), back (+y)
-        (_, _, yl, *_), (_, _, yu, *_) = [c for c in COVER if np.sign(c[2]) == side]
-        yi = yl - side * 8.0
-        prof = [(yi, PALM_Z), (yl, PALM_Z), (yl, PAD_STEP_Z), (yu, PAD_STEP_Z), (yu, PAD_TOP_Z), (yi, PAD_TOP_Z + abs(yu - yi))]
-        f = KC._sketch(prof, {3: PAD_LEDGE_R, 4: PAD_TOP_R})
-        blk = KC.transformed(KC.extrude_z(f, *PAD_X), YZ)
-        inside = lambda m, yi=yi, side=side: side * (m[1] - yi) < 0.5  # noqa: E731
-        roof = lambda m, yu=yu, side=side: side * (m[1] - yu) < -0.3 and m[2] > PAD_TOP_Z + 0.3  # noqa: E731
-        r_end = lambda m, yl=yl, side=side: PAD_END_R[1] if side * (m[1] - yl) > 0.6 else PAD_END_R[0]  # noqa: E731
-        blk = SC._round(blk, r_end, None, what="wrist block pad ends",
-                        where=lambda m, yl=yl, i=inside, rf=roof: m[2] > PALM_Z + 0.05 and not i(m) and not rf(m)
-                        and not (abs(m[1] - yl) < 0.05 and abs(m[2] - PAD_STEP_Z) < 0.05))
-        pads.append(blk); steps.append(yl); pad_y.append((yl, yu))
-    body = KC.unify(largest(_bool("fuse", body, pads)))
-    for yl, yu in pad_y:                       # the step's concave corner sharp: outward of the 178 seat and under the step is empty
-        lo, hi = sorted((yl, yu + np.sign(yu) * 2.0))
-        body = KC.unify(largest(_bool("cut", body, [KC.box(PAD_X[0] - 2.0, PAD_X[1] + 2.0, lo, hi, PALM_Z - 1.0, PAD_STEP_Z)])))
-    # the pads end flat at PAD_TOP_Z: the column's 45 deg roofs back into it rose into the whiffletree bars' space (73 mm3 into bar 2)
-    for yl, yu in pad_y:
-        lo, hi = sorted((yu + np.sign(yu) * 2.0, DL.CASE_Y[0] - CASE_GAP if yu < 0 else DL.CASE_Y[1] + CASE_GAP))
-        body = KC.unify(largest(_bool("cut", body, [KC.box(PAD_X[0] - 2.0, PAD_X[1] + 2.0, lo, hi, PAD_TOP_Z, PAD_TOP_Z + 30.0)])))
-    # the step's concave corner rounded STEP_R now: left to the end, the pads' ROOT_R pass ran its fillet on along the pad ends
-    # into it (1.2 at the front, 0.6 at the back)
-    at_step0 = lambda m: (PAD_X[0] - 0.5 < m[0] < PAD_X[1] + 0.5 and PAD_STEP_Z - 0.7 < m[2] < PAD_STEP_Z + 0.05  # noqa: E731
-                          and any(-0.05 < np.sign(yl) * (m[1] - yl) < 0.7 for yl in steps))
-    body, left1 = _round_each(body, None, STEP_R, where=at_step0, what="wrist block pad step corner")
-    # the case's bottom end: everything over the block's top inside the case's outline (+ CASE_GAP) goes, then the legs
     y0 = DL.SERVO_Y0
-    void = KC.box(DL.BULGE_MED[0] - CASE_GAP, DL.BULGE_LAT[0] + CASE_GAP, DL.CASE_Y[0] - CASE_GAP, DL.CASE_Y[1] + CASE_GAP, WB_TOP, 240.0)
-    body = KC.unify(largest(_bool("cut", body, [void])))
-    legs = []
-    for f, hz in (("lat", DL.LOWER_Z_LAT), ("med", DL.LOWER_Z_MED)):
-        _, (x0, x1), _ = fx[f]
-        for s in (-1.0, 1.0):
-            a, b = sorted((y0 + s * LEG_Y[0], y0 + s * LEG_Y[1]))
-            legs.append(_xhull(x0, x1, a, b, WB_TOP - 2.0, y0 + s * DL.HOLE_DY, hz, PAD_R))
-    body = KC.unify(largest(_bool("fuse", body, legs)))
-    print("[stage4_y] wrist legs fused", flush=True)
-    near_new = lambda m: m[2] > WB_FLARE_Z[0] - 0.5 and not (PAD_X[0] - 3.0 < m[0] < PAD_X[1] + 3.0 and abs(m[1] - y0) > 11.0)  # noqa: E731
-    # the roots first, then the top's lateral edge (the lateral legs' outer faces are flush with the block's side), then the rest:
-    # in one pass OCC left that edge sharp once the legs' edges were round, and gmsh could not mesh the 0.08 mm2 patch where a leg's
-    # edge fillet ran into it (it rounded by chance while the medial legs had the bulge cut)
-    body, left2 = _round_each(body, None, ROOT_R, where=near_new, what="wrist block roots")
-    top_lat = lambda m: abs(m[2] - WB_TOP) < 0.05 and abs(m[0] - fx["lat"][1][1]) < 0.05  # noqa: E731
-    body, left2b = _round_each(body, EDGE_R, None, where=top_lat, what="wrist block top, lateral edge")
-    body, left3 = _round_each(body, EDGE_R, ROOT_R, where=near_new, what="wrist block legs and top")
-    near_pad = lambda m: (PAD_X[0] - 3.0 < m[0] < PAD_X[1] + 3.0 and PALM_Z + 0.05 < m[2] < PAD_TOP_Z + 12.0  # noqa: E731
-                          and abs(m[1]) > 8.0 and not any(abs(m[1] - yl) < 0.1 and abs(m[2] - PAD_STEP_Z) < 0.1 for yl in steps)
-                          and not (abs(m[2] - WB_TOP) < 0.6 and DL.CASE_Y[0] - 1.0 < m[1] < DL.CASE_Y[1] + 1.0))
-    # (the pads' joins to the block's top round the case's end stay sharp: three fillets met there in a 0.0005 mm edge gmsh
-    # could not mesh)
-    body, left4 = _round_each(body, EDGE_R, ROOT_R, where=near_pad, what="wrist block pads")
-    body, left5 = _round_each(body, EDGE_R, None, where=lambda m: m[2] < PALM_Z + 0.05, what="wrist block foot (bed outline)")
-    print("[stage4_y] wrist rounded", flush=True)
-    # the well: from the floor up through the top (the wrist nuts and the cover nuts go in from above before the servo)
     zf = PALM_Z + COL_FLOOR
-    (hx_, hy_, hr_) = WB_WELL
-    hol = KC.extrude_z(KC.rounded_rect(hx_[0], hx_[1], hy_[0], hy_[1], hr_), zf, WB_TOP + 5.0)
-    hol = KC.round_edges(hol, 1.0, where=lambda m: m[2] < zf + 0.05 and min(abs(m[1] - y) for y in hy_) > 0.1,
-                         what="wrist block well floor")    # the long front / back floor edges sharp: the 178 nut pockets run
-                                                            # into the well there (a 1.0 fillet left a 0.05 sliver under them)
-    body = largest(_bool("cut", body, [hol]))           # (unify segfaults on this cut in OCC)
-    print("[stage4_y] wrist well cut", flush=True)
+    pads = []
+    for side in (-1.0, 1.0):                   # front (-y), back (+y): the 178 and 187 seat faces
+        (_, _, yl, *_), (_, _, yu, *_) = [c for c in COVER if np.sign(c[2]) == side]
+        pads.append((yl, yu))
+    slab = ((fx["med"][1][0], fx["lat"][1][1]), (WB_NARROW[1][0], y0 + DL.HOLE_DY + WB.LEG_R))   # front: the foot's face; back: the
+    legs = []                                  # case's outline + CASE_GAP (the back pad's 178 seat stands 1.04 proud of it)
+    for f, hz in (("lat", DL.LOWER_Z_LAT), ("med", DL.LOWER_Z_MED)):
+        _, xs, _ = fx[f]
+        legs.append((xs, slab[1][0], y0 - LEG_Y[0], y0 - DL.HOLE_DY, hz))     # front: from the slab's face, clear of the bulge
+        legs.append((xs, slab[1][1], y0 + LEG_Y[0], y0 + DL.HOLE_DY, hz))     # back: from the slab's face, clear of the bulge
+    itf = dict(palm_z=PALM_Z, top_z=WB_TOP, flare_z=WB_FLARE_Z, narrow=WB_NARROW, slab=slab, pad_x=PAD_X,
+               pad_step_z=PAD_STEP_Z, pad_top_z=PAD_TOP_Z, pads=pads, legs=legs, well=WB_WELL, floor_z=zf)
+    body = WB.build(itf)
+    print("[stage4_y] wrist block body built", flush=True)
     cut, sleeves, slist = [], [], []
     XZ = _xz()
     def y_hole(r, zc, ya, yb):                 # teardrop along y at x COVER_X (apex +z)
@@ -517,20 +439,7 @@ def build_wrist_block(report=None):
     part = body
     for c in cut:
         part = largest(_bool("cut", part, [c]))
-    at_step = lambda m: (PAD_X[0] - 0.5 < m[0] < PAD_X[1] + 0.5 and PAD_STEP_Z - 0.7 < m[2] < PAD_STEP_Z + 0.05  # noqa: E731
-                         and any(-0.05 < np.sign(yl) * (m[1] - yl) < 0.7 for yl in steps))
-    part, left8 = _round_each(part, SC.G_MOUTH_R, STEP_R, where=at_step, what="wrist block pad step")
-    rows = sorted({y for _, y in PALM_HOLES}); a_s = NUT_AF / 2 + NUT_GAP; c_s = a_s / np.cos(np.radians(30))
-    xs_s = (min(x for x, _ in PALM_HOLES) - c_s - 0.05, max(x for x, _ in PALM_HOLES) + c_s + 0.05)
-    in_slot = lambda m: xs_s[0] < m[0] < xs_s[1] and any(abs(m[1] - y) < a_s + 0.05 for y in rows)  # noqa: E731
-    part, left9 = _round_each(part, SC.G_MOUTH_R, None, what="wrist block slot mouths",
-                              where=lambda m: in_slot(m) and zf - 0.05 < m[2] < zf + 0.6)
-    part, left10 = _round_each(part, None, SLOT_FLOOR_R, what="wrist block slot floors",
-                               where=lambda m: in_slot(m) and abs(m[2] - wn[0]["z0"]) < 0.05)
-    still = {tuple(np.round(KC.edge_mid(e), 2)) for e, _ in SC._sharp(part)}
-    left = sorted({tuple(q) for q in left1 + left2 + left2b + left3 + left4 + left5 + left8 + left9 + left10
-                   if tuple(np.round(q, 2)) in still})
-    rep.update(wrist_block=dict(edges_left_sharp=[list(q) for q in left], volume_mm3=round(part.volume, 1), top_z=round(WB_TOP, 3)),
+    rep.update(wrist_block=dict(volume_mm3=round(part.volume, 1), top_z=round(WB_TOP, 3)),
                nuts=nuts, wrist_nuts=wn)
     rep["sleeves"] = rep.get("sleeves", []) + slist
     return part, sleeves

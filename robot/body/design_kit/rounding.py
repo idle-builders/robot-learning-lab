@@ -72,17 +72,19 @@ def fuse(a, *bs):
 
 def round_body(sh, convex_r, concave_r, keep=lambda m: False, what="solid"):
     """Every sharp edge of sh whose midpoint m has not keep(m) rounded: convex_r and concave_r in one fillet call, or where OCC
-    does not build that, the concave ones in one call and then the convex ones in one. Raises when OCC cannot build either (change the construction, never leave the part sharp)."""
+    does not build that, the concave ones in one call and then the convex ones in one. Raises when OCC cannot build either (change the construction, never leave the part sharp).
+    A radius may also be a function of the edge's midpoint (a member that stands less than the radius proud of another)."""
     from design_kit import connector as KC
+    at = lambda r, e: float(r(KC.edge_mid(e)) if callable(r) else r)  # noqa: E731
     es = KC.sharp_edges(sh, where=lambda m: not keep(m))
-    out = KC.fillet_edges(sh, [(e, convex_r if cv else concave_r) for e, cv in es])     # one call where OCC builds it
+    out = KC.fillet_edges(sh, [(e, at(convex_r if cv else concave_r, e)) for e, cv in es])     # one call where OCC builds it
     if out is not None and 0.95 * sh.volume < out.volume < 1.05 * sh.volume:
         return out
     for convex, r in ((False, concave_r), (True, convex_r)):
         es = [e for e, cv in KC.sharp_edges(sh, where=lambda m: not keep(m)) if cv == convex]
         if not es:
             continue
-        out = KC.fillet_edges(sh, [(e, r) for e in es])
+        out = KC.fillet_edges(sh, [(e, at(r, e)) for e in es])
         if out is None or not (0.95 * sh.volume < out.volume < 1.05 * sh.volume):
             raise RuntimeError(f"{what}: rounding {len(es)} {'convex' if convex else 'concave'} edges failed")
         sh = out
