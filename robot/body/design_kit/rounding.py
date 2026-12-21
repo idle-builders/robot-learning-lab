@@ -105,6 +105,36 @@ def flared_bore(p_floor, axis, r, mouth_at=None, length=None, floor_r=None, flar
     return KC.revolved(p_floor, axis, prof, rounds=rounds)
 
 
+def recess(face, axis, floor, mouth, floor_r=0.15, flare=0.3):
+    """A cutter for a recess of any outline: the 2D face (sketched as for `extrude`, its corners already rounded) from the
+    recess floor at `floor` along the body axis to the part's face at `mouth` and 1 mm beyond, a slab across the outline
+    outside that face; the floor's edges rounded floor_r and the mouth's flared `flare` in the cutter itself, so the cut
+    leaves both rounded (floor_r + flare under the recess's depth). The slab lies outside the part: `mouth` is the part's
+    outer face there."""
+    from design_kit import connector as KC
+    s = 1.0 if mouth > floor else -1.0
+    bb = face.bounding_box()
+    g = flare + 1.0
+    slab_face = rect(bb.min.X - g, bb.max.X + g, bb.min.Y - g, bb.max.Y + g).faces()[0]
+    cut = fuse(extrude(face, axis, floor, mouth + s * 1.0), extrude(slab_face, axis, mouth, mouth + s * 1.0))
+    ax = {"x": 0, "y": 1, "z": 2}[axis]
+    items = []
+    for e in cut.edges():
+        c = e.center()
+        a = (c.X, c.Y, c.Z)[ax]
+        if abs(a - floor) < 1e-6 and floor_r:
+            items.append((e.wrapped, floor_r))
+        elif abs(a - mouth) < 1e-6 and flare:
+            lo, hi = (bb.min.X, bb.min.Y), (bb.max.X, bb.max.Y)      # the mouth's loop: inside the outline's box, not the slab's rim
+            uv = {"x": (c.Y, c.Z), "y": (c.X, c.Z), "z": (c.X, c.Y)}[axis]
+            if lo[0] - 1e-6 <= uv[0] <= hi[0] + 1e-6 and lo[1] - 1e-6 <= uv[1] <= hi[1] + 1e-6:
+                items.append((e.wrapped, flare))
+    out = KC.fillet_edges(cut, items)
+    if out is None:
+        raise RuntimeError("recess cutter: rounding its floor and mouth failed")
+    return out
+
+
 def through_bore(p0, axis, r, mouth0, mouth1, flare=0.5):
     """A cutter of revolution along axis from p0 (outside the part) through two faces at distances mouth0 < mouth1 from p0,
     radius r between them, both mouths flared."""

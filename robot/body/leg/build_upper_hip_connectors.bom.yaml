@@ -1775,9 +1775,9 @@ config:
       point goes 0.2 mm further past the flange (room behind it to the case: horn 1.8 mm, idler 1.2 mm, point 0.5 mm). The design kit''s
       SEAT_FIT is 0.1 mm per side: this is the departure, so the fit sits inside the slide band (0.1 read 0.05 mm under it).'
   RF5_REAR_CHAMFER_YZ:
-    value: [[31.5, 210.49], [22.0, 216.75], [19.5, 224.5]]
+    value: [[31.5, 209.29], [22.0, 215.55], [19.5, 223.3]]
     unit: mm (y, z)
-    doc: Rear top corner of the plate wing, two flat chamfers 0.8 mm under the torso's center_back_shell swept over hip pitch -58..45 x yaw -30..30 (2026-11-20 envelope).
+    doc: 'Rear top corner of the plate wing, two flat chamfers 0.8 mm under the torso''s center_back_shell swept over hip pitch -58..45 x yaw -30..30 (2026-11-20 envelope), then 1.2 mm lower (T-eme73g, 2026-12-20; more clearance, never less): 1.2 mm under the old line the chamfer crosses the rear arm''s inner face on the gusset''s flat slope and its outer face on the neck''s flat inboard face, away from every 2D round''s tangent line, so the body rounds in one concave and one convex call (1.0 and 1.4 do too; at the old line it crossed 0.12 mm from a round''s tangent line, a 0.115 mm edge OCC could not round).'
   RF5_ARM_CORNER_CHAMFER:
     value: 3.0
     unit: mm
