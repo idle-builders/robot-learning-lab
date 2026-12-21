@@ -1,7 +1,7 @@
 {
  "schema": "ape0.rs05-power-bus-layout.v1",
  "task": "T-56bwsw",
- "status": "draft for the owner; nothing bought, built or measured; board placement waits on T-jj3wtm",
+ "status": "draft for the owner; nothing bought, built or measured; board placement in T-qkhhnx",
  "sources": {
   "rs05_manual": "RobStride RS05 User Manual (CAN 2.0, file 260713, v1.0 2025-11-25), github.com/RobStride/Product_Information, \"Product Literature/RS05/RS05User Manual260713.pdf\". Driver details cross-checked against the 260713 Chinese manual (https://www.scribd.com/document/1100115634) and earlier 251112 English issue.",
   "rs05_protocol": "RobStride EDULITE_A3, el_a3_sdk/docs/\u7535\u673a\u901a\u4fe1\u534f\u8bae\u6c47\u603b.md (RS05 range for 0x7018 and 0x7026 timing)",
@@ -795,7 +795,7 @@
  "protection": [
   "Pack: 10S BMS (cell over/under voltage, over current, cell temperature) with the r33 charge-temperature interlock.",
   "Main: XT60 service disconnect; the BQ76952 CHG/DSG high-side FETs are the load switch, its PCHG/PDSG P-FETs with a resistor the precharge; 40 A main fuse (1025HC40, 72 VDC). Interrupt capacity and time-current coordination with the branch fuses are still to check against the pack short-circuit current.",
-  "Each RS05 limb: a 20 A fuse (0679L, 125 VDC); 2 x 470 uF 63 V bulk on the distribution board. No reverse blockers (T-qkhhnx): regenerated energy returns to the pack; one central brake clamp across the motor bus, always connected, turns on above 42 V with margin below 60 V at every motor. Dump energy and resistor rating need the torque traces.",
+  "Each RS05 limb: a 20 A fuse (0679L, 125 VDC); shared 2 x 470 uF 63 V bulk on the distribution board. No reverse blockers (T-qkhhnx): regenerated energy returns to the pack; one central brake clamp across the motor bus, always connected, targets turn-on above 42 V. Margin below 60 V at each motor is unverified. Dump energy and resistor rating need the torque traces.",
   "Each low-voltage rail has branch protection. Specify overload duration and voltage droop separately from the continuous regulator rating. Protect the head input and give the neck a separate switched feed from the same rail.",
   "Supervisor (r33 Power_supervisor): monitors pack voltage/current/temperatures, sequences rails and motor main, and signals the host on a fault. A hardware e-stop drops the RS05 main, disables both limb servo rails and cuts the switched neck feed while retaining head and supervisor power.",
   "Enable RS05 canTimeout for loss of commands. The phase-current setting is not a pack current limit. Impedance-mode limit_cur behavior and coordinated peak durations require verification before setting a host or supervisor budget."
@@ -811,7 +811,7 @@
   "BMS: the native 3S board is replaced by a 10S monitor (BQ76952 class) on the custom power board round (T-jj3wtm).",
   "Three regulated 12 V rails (right, left, head+neck) replace raw pack power for the bus servos. A D42V110F12 can reach 12.36 V at +3 %, 0.36 V over the STS3250's 12 V rated input but under the 12.6 V a full 3S pack gave in the selected design; measure the delivered voltage at the servo before first power-up (Codex review proposed an 11.5 V limb buck, not kept: no named part).",
   "Neck: the XM335 functions (S18V20ALV x2, neck OV/current isolation, 0.1 ohm limiters, XM335 180 uF, neck clamps) go; the neck is two ST3215 on 12V-H, as the motor map already says.",
-  "Motor distribution keeps its four limb branches, now for the RS05 chains (R/L leg 3, R/L arm 2) at pack voltage; the limb clamps and per-limb bulk capacitors stay as directions, rated for the clamped transient.",
+  "Motor distribution keeps its four limb branches, now for the RS05 chains (R/L leg 3, R/L arm 2) at pack voltage; the draft shares one clamp and two bulk capacitors across the four fused branches.",
   "Supervisor 5 V: D24V22F5 (max 36 V in) cannot run on 42 V; a D36V28F5 (5.3-50 V in) replaces it (T-qkhhnx).",
   "The r33 central 5 V D42V110F5 is dropped (T-qkhhnx, 2026-12-21): the head the owner accepted (M-f78pta) makes the ROCK 4D's 5 V itself with a Pololu D24V50F5 on the protected 12 V head feed, and the torso had no room left for it.",
   "New: two CAN buses and two Feetech buses to the ROCK 4D over four USB ports (2 x CANable 2.0, 2 x Bus Servo Adapter); the right-side pair sits in the head next to the ROCK 4D, the left-side pair in the torso (the head has room for one pair, owner 2026-12-21: \"Move them to the head\"), so two USB cables run through the neck.",
@@ -917,15 +917,15 @@
    "source": "robot/electronics/power/rs05_boards.py and rs05-boards.json (T-qkhhnx): every part with its datasheet source"
   },
   {
-   "item": "AMASS XT60 cable pair as the service disconnect (r33: XT90); XT30PW-M charge port on a back-shell bezel",
+   "item": "AMASS XT60 cable pair as the service disconnect (r33: XT90); XT30PW-M charge port on the rear bracket (shell access unresolved)",
    "qty": 1,
    "supplier": "AMASS (LCSC)",
    "price": "$0.59 + $0.38",
    "source": "robot/electronics/power/rs05_boards.py and rs05-boards.json (T-qkhhnx): every part with its datasheet source"
   },
   {
-   "item": "Custom boards: BMS (BQ76952, CHG/DSG FETs as main switch, SI2325DS precharge), distribution, brake clamp, supervisor (RP2040-Zero)",
-   "qty": 4,
+   "item": "Custom boards: BMS (BQ76952, CHG/DSG FETs as main switch, SI2325DS precharge), distribution, brake clamp with supervisor (RP2040-Zero)",
+   "qty": 3,
    "supplier": "to make",
    "price": "unknown",
    "source": "robot/electronics/power/rs05_boards.py and rs05-boards.json (T-qkhhnx): every part with its datasheet source"
@@ -955,6 +955,7 @@
   "CANable 2.0 and bus adapter prices; CANable 2.0 board size",
   "RS05 harness trunk and short drop implementation; each motor has one combined power/CAN port",
   "Limb buck supplier, transient output and overload behavior; head rail margin at neck stall plus head peak",
+  "Departure from T-qkhhnx: no branch reverse blockers or local clamps. Check isolation and the path for regenerated energy with an open branch fuse. Shared clamp pulse energy and thermal capacity unverified.",
   "Motion peak overlap, usable pack pulse envelope and coordinated fuse/BMS settings"
  ]
 }

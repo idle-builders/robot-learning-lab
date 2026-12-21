@@ -12,7 +12,7 @@ each fits on, so the fit can place them:
     vias and silkscreen: a planning allowance, not a routed board);
   * the board envelope is the outline x (PCB + tallest part + 1 mm).
 
-Architecture against the T-56bwsw layout (same functions, fewer and smaller boards):
+Architecture against the T-56bwsw layout (shared clamp in place of local clamps):
   * BMS: the BQ76952 drives high-side N-FETs, so its CHG / DSG FETs are also the main switch, and its PCHG / PDSG
     P-FETs with a resistor are the precharge: r33's main/precharge board goes.
   * Distribution: one main fuse and one fuse per branch (4 RS05 limbs, the 3 regulator inputs, the supervisor feed) on one
@@ -26,7 +26,7 @@ Architecture against the T-56bwsw layout (same functions, fewer and smaller boar
     supervisor goes; as a board of its own it found no room once every board was in card guides (2026-12-21).
   * The torso has no 5 V compute rail: the ROCK 4D makes its 5 V in the head from the 12 V head feed (D24V50F5, the
     head the owner accepted, M-f78pta), so r33's D42V110F5 and its fuse go (2026-12-21).
-  * Service disconnect: an XT60 cable pair (r33 XT90 target); charge port: XT30PW on a printed bezel (r33 target).
+  * Service disconnect: an XT60 cable pair (r33 XT90 target); charge port: XT30PW on the rear bracket (r33 target).
 
     .venv/bin/python -B robot/electronics/power/rs05_boards.py      # writes rs05-boards.json, layout drawings
 
@@ -113,7 +113,7 @@ CABLE_ITEMS = [
                 "datasheet.lcsc.com/datasheet/pdf/266fd4de8ced439ab8f3a91fc5a49212.pdf); mated length taken as the "
                 "sum (engagement not stated): conservative"),
     dict(name="XT30PW_charge_port", size_mm=[14.9, 13.3, 6.0],
-         source="AMASS XT30PW-M 14.90 x 13.30 x 6.00 (same catalogue p.8), on a printed bezel in the back shell"),
+         source="AMASS XT30PW-M 14.90 x 13.30 x 6.00 (same catalogue p.8), on the rear bracket (shell access unresolved)"),
 ]
 
 

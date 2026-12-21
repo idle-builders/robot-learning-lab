@@ -8,7 +8,7 @@ peak and stall values. Writes the layout record and the block diagram:
 
     python3 robot/electronics/power/rs05_layout.py
 
-Design draft: nothing here is bought, built or measured. Board placement waits on the power-board round (T-jj3wtm).
+Design draft: nothing here is bought, built or measured. See T-qkhhnx for board placement.
 """
 import json
 import math
@@ -319,8 +319,8 @@ PARTS = [  # item, qty, supplier/source, price, status
     ('120 ohm CAN terminators at the elbow and ankle ends', 4, 'unknown', 'unknown', 'rs05_manual'),
     ('Bel Fuse 0679L SMD fuses (125 VDC): 20 A x 4 RS05 limbs, 10 A x 3 regulator inputs, 1 A supervisor feed', 8, 'Bel Fuse', 'unknown', 'boards'),
     ('Eaton Bussmann 1025HC40 main fuse (40 A, 72 VDC, 500 A interrupting)', 1, 'Eaton', 'unknown', 'boards'),
-    ('AMASS XT60 cable pair as the service disconnect (r33: XT90); XT30PW-M charge port on a back-shell bezel', 1, 'AMASS (LCSC)', '$0.59 + $0.38', 'boards'),
-    ('Custom boards: BMS (BQ76952, CHG/DSG FETs as main switch, SI2325DS precharge), distribution, brake clamp, supervisor (RP2040-Zero)', 4, 'to make', 'unknown', 'boards'),
+    ('AMASS XT60 cable pair as the service disconnect (r33: XT90); XT30PW-M charge port on the rear bracket (shell access unresolved)', 1, 'AMASS (LCSC)', '$0.59 + $0.38', 'boards'),
+    ('Custom boards: BMS (BQ76952, CHG/DSG FETs as main switch, SI2325DS precharge), distribution, brake clamp with supervisor (RP2040-Zero)', 3, 'to make', 'unknown', 'boards'),
     ('Switched neck feed and head input protection', 1, 'unknown', 'unknown', 'r33'),
     ('Central motor-bus brake clamp: TLV3012 + BSC027N10NS5 + Vishay LTO50 50 W resistor on a heatsink plate, >42 V turn-on, <60 V', 1, 'TI / Infineon / Vishay', 'unknown', 'boards'),
 ]
@@ -335,8 +335,8 @@ CHANGES = [
     ' not kept: no named part).',
     'Neck: the XM335 functions (S18V20ALV x2, neck OV/current isolation, 0.1 ohm limiters, XM335 180 uF, neck clamps) go; the'
     ' neck is two ST3215 on 12V-H, as the motor map already says.',
-    'Motor distribution keeps its four limb branches, now for the RS05 chains (R/L leg 3, R/L arm 2) at pack voltage; the limb'
-    ' clamps and per-limb bulk capacitors stay as directions, rated for the clamped transient.',
+    'Motor distribution keeps its four limb branches, now for the RS05 chains (R/L leg 3, R/L arm 2) at pack voltage; the draft'
+    ' shares one clamp and two bulk capacitors across the four fused branches.',
     'Supervisor 5 V: D24V22F5 (max 36 V in) cannot run on 42 V; a D36V28F5 (5.3-50 V in) replaces it (T-qkhhnx).',
     'The r33 central 5 V D42V110F5 is dropped (T-qkhhnx, 2026-12-21): the head the owner accepted (M-f78pta) makes the ROCK'
     ' 4D\'s 5 V itself with a Pololu D24V50F5 on the protected 12 V head feed, and the torso had no room left for it.',
@@ -353,9 +353,9 @@ PROTECTION = [
     'Main: XT60 service disconnect; the BQ76952 CHG/DSG high-side FETs are the load switch, its PCHG/PDSG P-FETs with a'
     ' resistor the precharge; 40 A main fuse (1025HC40, 72 VDC). Interrupt capacity and time-current coordination with the'
     ' branch fuses are still to check against the pack short-circuit current.',
-    'Each RS05 limb: a 20 A fuse (0679L, 125 VDC); 2 x 470 uF 63 V bulk on the distribution board. No reverse blockers'
+    'Each RS05 limb: a 20 A fuse (0679L, 125 VDC); shared 2 x 470 uF 63 V bulk on the distribution board. No reverse blockers'
     ' (T-qkhhnx): regenerated energy returns to the pack; one central brake clamp across the motor bus, always connected,'
-    ' turns on above 42 V with margin below 60 V at every motor. Dump energy and resistor rating need the torque traces.',
+    ' targets turn-on above 42 V. Margin below 60 V at each motor is unverified. Dump energy and resistor rating need the torque traces.',
     'Each low-voltage rail has branch protection. Specify overload duration and voltage droop separately from the'
     ' continuous regulator rating. Protect the head input and give the neck a separate switched feed from the same rail.',
     'Supervisor (r33 Power_supervisor): monitors pack voltage/current/temperatures, sequences rails and motor main, and'
@@ -462,7 +462,7 @@ def main():
     record = {
         'schema': 'ape0.rs05-power-bus-layout.v1',
         'task': 'T-56bwsw',
-        'status': 'draft for the owner; nothing bought, built or measured; board placement waits on T-jj3wtm',
+        'status': 'draft for the owner; nothing bought, built or measured; board placement in T-qkhhnx',
         'sources': SRC,
         'rs05': {k: {'value': v[0], 'source': v[1]} for k, v in RS05.items()},
         'servos': {m: {k: ({'value': v[0], 'source': v[1]} if isinstance(v, tuple) else v) for k, v in s.items()} for m, s in SERVOS.items()},
@@ -487,6 +487,8 @@ def main():
             'CANable 2.0 and bus adapter prices; CANable 2.0 board size',
             'RS05 harness trunk and short drop implementation; each motor has one combined power/CAN port',
             'Limb buck supplier, transient output and overload behavior; head rail margin at neck stall plus head peak',
+            'Departure from T-qkhhnx: no branch reverse blockers or local clamps. Check isolation and the path for'
+            ' regenerated energy with an open branch fuse. Shared clamp pulse energy and thermal capacity unverified.',
             'Motion peak overlap, usable pack pulse envelope and coordinated fuse/BMS settings',
         ],
     }

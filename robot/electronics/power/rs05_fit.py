@@ -923,7 +923,11 @@ def build(args):
             v = scenario(body, sets, sw, wall, inside, fw, bw, assembly, drop_for("carriers_planned"),
                          [mounted(it) for it in bought + designed if it["name"] not in on_boards + out])[0]
             v["boards_sizes_sha256"] = boards_sha
-            v["moved_to_head"] = list(out)
+            if variant == "carriers_final":
+                v["moved_to_head"] = list(out[:2])
+                v["dropped"] = [out[2]]
+            else:
+                v["moved_to_head"] = list(out)
             variants[variant] = v
         elif old.get(variant):
             variants[variant] = old[variant]
@@ -987,7 +991,7 @@ def build(args):
                                               **cradle_kept),
             **({"carriers_planned": dict(what="as chassis_cradle_kept_designed with every item mounted: boards in "
                                               "card guides (rails on the long edges, a wire band on the short "
-                                              "ones), the tenth cell in a saddle; the layout the new front and rear carriers are built from",
+                                              "ones), the tenth cell in a saddle; baseline before moving adapters to the head",
                                          **planned)} if planned else {}),
             **{k: dict(what={
                 "carriers_planned_head_power": "as carriers_planned with the head's 12 V regulator and the compute's "
@@ -1059,7 +1063,7 @@ def views(args):
 
 BUILT = "artifacts/robot/body/rs05/carriers/assembly-parts-rs05-carriers.json"   # rs05_power_carriers.py build
 BUILT_RECORD = ROOT / "robot/electronics/power/rs05-carriers-fit.json"
-PATH_INSET_MM = 1.5          # the insertion prism leaves out the long edges the card guides' far-end lips overhang
+PATH_INSET_MM = 1.5          # the insertion prism trims all four edges including those the card guides' far-end lips overhang
 LATER = ("_bracket", "_cell_strap", "_board_")   # fitted after the boards they cover (assembly order, report.json)
 
 
@@ -1067,7 +1071,7 @@ def built(args):
     """The fit rerun on the carriers as built: each board at its seat in the printed carriers (rs05_power_carriers.py),
     with the carriers, their hardware and every other torso part fixed; the same exact check as the scenarios (mesh
     overlaps, sampled distances to the fixed parts and to the moving parts at every swept pose), plus each board's
-    straight insertion path out to its open side against the parts already in when it goes in (the carriers, their
+    reduced straight prism from its seated outer face to its open side against a subset of obstacles (the carriers, their
     chassis screws and inserts, the boards the fit placed before it, the shell that stays on)."""
     global MANIFEST
     t0 = time.time()
@@ -1127,7 +1131,7 @@ def built(args):
                      "rs05-boards.json; assumed for the bought modules). As full boxes the brackets would reach 9.9 to "
                      "20.1 mm3 into the TTL_L, IMU and BMS edge strips. Connectors and wires beyond the card guides' "
                      "allowances are not modelled.",
-                     f"Insertion prisms leave out {PATH_INSET_MM} mm along each long edge (the far-end lips) and the "
+                     f"Insertion prisms leave out {PATH_INSET_MM} mm along all four edges (including the far-end lips) and the "
                      "in-plane 1.3 mm slide into the grooves; the brackets, the cell strap and the board screws go in "
                      "after the boards they cover and are not obstacles.",
                      "The ST3215 neck and RS05 shoulder drums interfere in the composed CAD (rs05-fit.json)."],

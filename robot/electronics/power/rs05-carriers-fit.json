@@ -33,10 +33,10 @@
    ]
   }
  },
- "method": "The fit rerun on the carriers as built: each board at its seat in the printed carriers (rs05_power_carriers.py),\n    with the carriers, their hardware and every other torso part fixed; the same exact check as the scenarios (mesh\n    overlaps, sampled distances to the fixed parts and to the moving parts at every swept pose), plus each board's\n    straight insertion path out to its open side against the parts already in when it goes in (the carriers, their\n    chassis screws and inserts, the boards the fit placed before it, the shell that stays on).",
+ "method": "The fit rerun on the carriers as built: each board at its seat in the printed carriers (rs05_power_carriers.py),\n    with the carriers, their hardware and every other torso part fixed; the same exact check as the scenarios (mesh\n    overlaps, sampled distances to the fixed parts and to the moving parts at every swept pose), plus each board's\n    reduced straight prism from its seated outer face to its open side against a subset of obstacles (the carriers, their\n    chassis screws and inserts, the boards the fit placed before it, the shell that stays on).",
  "limitations": [
   "Boards are the overlay's solids: the PCB over its footprint and the components above it 1.2 mm in from the long edges, where the rails' walls and lips sit (custom boards keep 1.5 mm free, rs05-boards.json; assumed for the bought modules). As full boxes the brackets would reach 9.9 to 20.1 mm3 into the TTL_L, IMU and BMS edge strips. Connectors and wires beyond the card guides' allowances are not modelled.",
-  "Insertion prisms leave out 1.5 mm along each long edge (the far-end lips) and the in-plane 1.3 mm slide into the grooves; the brackets, the cell strap and the board screws go in after the boards they cover and are not obstacles.",
+  "Insertion prisms leave out 1.5 mm along all four edges (including the far-end lips) and the in-plane 1.3 mm slide into the grooves; the brackets, the cell strap and the board screws go in after the boards they cover and are not obstacles.",
   "The ST3215 neck and RS05 shoulder drums interfere in the composed CAD (rs05-fit.json)."
  ],
  "clearance_aimed_mm": {

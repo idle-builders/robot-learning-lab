@@ -462,6 +462,8 @@ def build(args):
     t0 = time.time()
     rec = json.loads(FIT_RECORD.read_text())
     sc = rec["scenarios"][SCENARIO]
+    if sc.get("boards_sizes_sha256") != FIT.designed_items()[1]:
+        raise ValueError("Board sizes differ from carriers_final. Rebuild the torso fit before the carriers.")
     boards = json.loads(BOARDS_RECORD.read_text())
     kinds = {b["name"]: "designed" for b in boards["boards"]}
     R = room()

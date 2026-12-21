@@ -274,11 +274,11 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
   packed boards 1 mm apart in any orientation. Redone on 2026-12-21 (`rs05-fit.json`, T-qkhhnx):
   - Keeping today's chassis and pelvis cradle and replacing only the front and rear carriers places everything with
     the boards packed loose (chassis_cradle_kept_designed).
-  - With every board mounted as it would really be held, one board is always left over:
+  - The mounting allowances changed how many boards the search placed.
     - On plate patches facing the shell openings (2.5 mm plate, 2-3 mm standoffs, 1.5-3 mm band), 7-8 of 17 items
       stayed out.
-    - In printed card guides (2 mm rails on the long edges, a 1.5 mm wire band on the short ones; carriers_planned),
-      three stayed out.
+    - In printed card guides (2 mm rails on the long edges, a 1.5 mm wire band on the short ones),
+      the saved `carriers_planned` run left out the 12 V head and 5 V compute regulators.
     - A beam three times as wide changed nothing.
     - The supervisor on the BMS board (74 mm long) made it worse.
     - The supervisor on the brake-clamp board, which already holds its 5 V regulator, made it no worse
@@ -307,7 +307,8 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
       boards and ports with no room for a boss, or no hole, use a cable tie, which is not in the hardware set.
   - The fit rerun on the carriers as built (`rs05_fit.py built`, `rs05-carriers-fit.json`):
     - Every board and the tenth cell sits at 0 to 0.15 mm3 against the carriers (contact at the rails).
-    - Every insertion path is clear on the fit's voxels.
+    - The 13 insertion prisms had 0 mm³ of occupied voxels. Each starts at the seated outer face and omits
+      1.5 mm on all four edges. The check excludes the 1.3 mm slide, bracket installation, strap and board screws.
     - Nearest moving part: 3.57 mm (TTL_L to the neck idler at -60 deg yaw).
     - This assumes components stay 1.2 mm in from each board's long edges, where the rails sit.
   - Head bracket (`robot/body/rs05/rs05_head_power_bracket.py`, overlay manifest and `report.json` under
@@ -321,8 +322,13 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
     - Open:
       - The servo-bus adapter sits 4.9 mm behind the fan, and airflow there is unverified.
       - The adapters need right-angle USB plugs.
-      - Four USB adapters on the ROCK 4D is an unchecked host-port count.
+      - Four adapters use all four Type-A ports listed in `rs05-layout.json`. Other head USB needs remain open.
   - Open:
+    - This fit covers one shared clamp, one dump resistor and two shared capacitors. It omits the brief's four
+      reverse blockers and local clamps. The head move addressed placement only. The shared clamp has no demonstrated
+      path to a limb after its fuse opens.
+    - The XT30PW sits on the rear bracket. Shell access and mating clearance for the charge plug and service
+      disconnect remain unmeasured. The 1.5 mm wire bands are allowances only.
     - The front chassis screws engage 1.5 mm (2.95 mm reference), because the cells sit 0.25 mm behind the rib.
     - 15 sleeves have under 90 % spacer support.
     - 8 boss walls are under two lines (worst 0.50 mm).

@@ -4081,7 +4081,7 @@
     "XT30PW_charge_port": 2098379
    },
    "not_placed": [],
-   "boards_record_sha256": "89bf3e9ae3160e48f36709d695d15f9199b0eea1c35a377f237cc36489cfa918"
+   "boards_sizes_sha256": "ec000cbadba223cf44031b757545a51b3a64c1601f1329e482365e2ea3552e0f"
   },
   "chassis_kept_designed": {
    "what": "today's chassis, pelvis cradle, rear IMU/ADC carrier (with the IMU and ADC) and nine cells stay; the front power carrier and the r33 boards come out; the tenth cell, the bought boards, the custom boards, XT60 and XT30 go in",
@@ -4915,7 +4915,7 @@
     "Reg_12V_H_D42V110F12",
     "Reg_5V_compute_D42V110F5"
    ],
-   "boards_record_sha256": "89bf3e9ae3160e48f36709d695d15f9199b0eea1c35a377f237cc36489cfa918"
+   "boards_sizes_sha256": "ec000cbadba223cf44031b757545a51b3a64c1601f1329e482365e2ea3552e0f"
   },
   "chassis_cradle_kept_designed": {
    "what": "today's chassis (shoulder grips, neck cradle, hip mounts), pelvis cradle and nine cells stay; the front power carrier and the rear IMU/ADC carrier come out; the tenth cell, the bought boards (IMU and ADC included), the custom boards, XT60 and XT30 go in",
@@ -5876,10 +5876,10 @@
     "XT30PW_charge_port": 1776323
    },
    "not_placed": [],
-   "boards_record_sha256": "89bf3e9ae3160e48f36709d695d15f9199b0eea1c35a377f237cc36489cfa918"
+   "boards_sizes_sha256": "ec000cbadba223cf44031b757545a51b3a64c1601f1329e482365e2ea3552e0f"
   },
   "carriers_planned": {
-   "what": "as chassis_cradle_kept_designed with every item mounted: boards in card guides (rails on the long edges, a wire band on the short ones), the tenth cell in a saddle; the layout the new front and rear carriers are built from",
+   "what": "as chassis_cradle_kept_designed with every item mounted: boards in card guides (rails on the long edges, a wire band on the short ones), the tenth cell in a saddle; baseline before moving adapters to the head",
    "room_cm3": {
     "enclosed": 1950.0,
     "fixed_parts": 582.0,
@@ -6685,12 +6685,12 @@
     "Reg_12V_H_D42V110F12",
     "Reg_5V_compute_D42V110F5"
    ],
-   "boards_record_sha256": "89bf3e9ae3160e48f36709d695d15f9199b0eea1c35a377f237cc36489cfa918",
    "mount": {
     "guide_rail_mm": 2.0,
     "wire_band_mm": 1.5,
     "saddle_wall_mm": 2.5
-   }
+   },
+   "boards_sizes_sha256": "ec000cbadba223cf44031b757545a51b3a64c1601f1329e482365e2ea3552e0f"
   },
   "carriers_planned_head_power": {
    "what": "as carriers_planned with the head's 12 V regulator and the compute's 5 V regulator moved to the head (not placed in the torso)",
@@ -7486,11 +7486,11 @@
     "XT30PW_charge_port": 1351054
    },
    "not_placed": [],
-   "boards_record_sha256": "89bf3e9ae3160e48f36709d695d15f9199b0eea1c35a377f237cc36489cfa918",
    "moved_to_head": [
     "Reg_12V_H_D42V110F12",
     "Reg_5V_compute_D42V110F5"
-   ]
+   ],
+   "boards_sizes_sha256": "ec000cbadba223cf44031b757545a51b3a64c1601f1329e482365e2ea3552e0f"
   },
   "carriers_planned_head_adapters": {
    "what": "as carriers_planned with the four USB bus adapters moved to the head (not placed in the torso)",
@@ -8145,13 +8145,13 @@
    "not_placed": [
     "Reg_5V_compute_D42V110F5"
    ],
-   "boards_record_sha256": "89bf3e9ae3160e48f36709d695d15f9199b0eea1c35a377f237cc36489cfa918",
    "moved_to_head": [
     "CAN_R_CANable2",
     "CAN_L_CANable2",
     "TTL_R_Waveshare_adapter",
     "TTL_L_Waveshare_adapter"
-   ]
+   ],
+   "boards_sizes_sha256": "ec000cbadba223cf44031b757545a51b3a64c1601f1329e482365e2ea3552e0f"
   },
   "carriers_planned_head_compute_set": {
    "what": "as carriers_planned with the four USB bus adapters and the compute's 5 V regulator moved to the head (not placed in the torso)",
@@ -8799,14 +8799,14 @@
     "XT30PW_charge_port": 1351054
    },
    "not_placed": [],
-   "boards_record_sha256": "89bf3e9ae3160e48f36709d695d15f9199b0eea1c35a377f237cc36489cfa918",
    "moved_to_head": [
     "CAN_R_CANable2",
     "CAN_L_CANable2",
     "TTL_R_Waveshare_adapter",
     "TTL_L_Waveshare_adapter",
     "Reg_5V_compute_D42V110F5"
-   ]
+   ],
+   "boards_sizes_sha256": "ec000cbadba223cf44031b757545a51b3a64c1601f1329e482365e2ea3552e0f"
   },
   "carriers_planned_head_all": {
    "what": "as carriers_planned with the four USB bus adapters and both head regulators moved to the head (not placed in the torso)",
@@ -9407,7 +9407,6 @@
     "XT30PW_charge_port": 1351054
    },
    "not_placed": [],
-   "boards_record_sha256": "89bf3e9ae3160e48f36709d695d15f9199b0eea1c35a377f237cc36489cfa918",
    "moved_to_head": [
     "CAN_R_CANable2",
     "CAN_L_CANable2",
@@ -9415,7 +9414,8 @@
     "TTL_L_Waveshare_adapter",
     "Reg_12V_H_D42V110F12",
     "Reg_5V_compute_D42V110F5"
-   ]
+   ],
+   "boards_sizes_sha256": "ec000cbadba223cf44031b757545a51b3a64c1601f1329e482365e2ea3552e0f"
   },
   "carriers_planned_head_split": {
    "what": "as carriers_planned with one CAN and one servo-bus adapter (what the head has room for) moved to the head (not placed in the torso)",
@@ -10171,14 +10171,14 @@
    "not_placed": [
     "Reg_5V_compute_D42V110F5"
    ],
-   "boards_record_sha256": "89bf3e9ae3160e48f36709d695d15f9199b0eea1c35a377f237cc36489cfa918",
    "moved_to_head": [
     "CAN_R_CANable2",
     "TTL_R_Waveshare_adapter"
-   ]
+   ],
+   "boards_sizes_sha256": "ec000cbadba223cf44031b757545a51b3a64c1601f1329e482365e2ea3552e0f"
   },
   "carriers_final": {
-   "what": "as carriers_planned with one CAN and one servo-bus adapter, and the 5 V compute regulator dropped (the accepted head makes its own 5 V, M-f78pta), moved to the head (not placed in the torso)",
+   "what": "the result: as carriers_planned with the right CAN and servo-bus adapters in the head (rs05-head-fit.json) and the torso's 5 V compute regulator dropped, because the accepted head makes the ROCK 4D's 5 V itself (M-f78pta: a Pololu D24V50F5 on the 12 V head feed, placed in the head fit)",
    "room_cm3": {
     "enclosed": 1950.0,
     "fixed_parts": 582.0,
@@ -10924,10 +10924,12 @@
     "XT30PW_charge_port": 1351054
    },
    "not_placed": [],
-   "boards_record_sha256": "89bf3e9ae3160e48f36709d695d15f9199b0eea1c35a377f237cc36489cfa918",
    "moved_to_head": [
     "CAN_R_CANable2",
-    "TTL_R_Waveshare_adapter",
+    "TTL_R_Waveshare_adapter"
+   ],
+   "boards_sizes_sha256": "ec000cbadba223cf44031b757545a51b3a64c1601f1329e482365e2ea3552e0f",
+   "dropped": [
     "Reg_5V_compute_D42V110F5"
    ]
   },
