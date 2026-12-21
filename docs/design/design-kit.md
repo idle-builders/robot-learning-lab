@@ -386,9 +386,9 @@ measured causes here with their numbers.
     evaluations on every vertex, about 120 s per core half. Two thirds of the vertices start within 1e-4 mm of the
     level, and after one step 95 % are: stepping only those further off (`PROJ_TOL` 1e-4 mm) took it to 8-11 s.
 25. **Independent work in sequence.** The two core halves meshed one after the other, each with an 8-worker pool, while
-    each half's start-up (skin tree, tables), marching cubes and decimation run in one process. Both at once: final
-    93 -> 60 s. Count the parallel version's peak memory (memguard measured 9.8-11 GB against 5.3 GB in sequence; it
-    sums the forked workers' shared pages).
+    each half's start-up (skin tree, tables), marching cubes and decimation run in one process. Both at once, each pool
+    with half the cores: final 93 -> 58 s. Count the parallel version's memory: with 8 workers per half memguard
+    measured 9.8-11 GB (it sums the forked workers' shared pages), with 5 per half 7.5 GB (5.3 GB in sequence).
 26. **Table lookups and tree queries in random order.** `np.interp` searches from the last index found: on sorted
     heights it is 4x faster with the same values (`_skin_dims` sorts). A KD-tree query on spatially ordered points was
     1.8x faster than on shuffled ones (the grid and marching-cubes vertices are already ordered; a random sample is not,
@@ -401,7 +401,7 @@ measured causes here with their numbers.
 
 Recorded slow finals (2026-12-19 to 21) include `hip.core` at 464 s wall, 1718 CPU s (2026-12-21, load 33,
 with 92–99 s for the 0.35 mm grid and 80–135 s for marching cubes and projection per half; the remaining lever
-is the grid, item 9); now 60 s final and 14.5 s draft (items 22-27, load 6-9), and `hip.pieces` 15.6 s final, 6.3 s
+is the grid, item 9); now 58 s final (load 19) and 12-15 s draft (items 22-27), and `hip.pieces` 15.6 s final, 6.3 s
 draft. `leg.shin-frame` (2034 s) and `leg.thigh` (1162 s) are now 72 and 98 s (item 1); the thigh's draft is 61 s of construction, and its final spends 20 s on the classifier's cloud (item 20).
 `arm.forearm` (880-1060 s) and `arm.wrist` (314-428 s) are now 33 and 14.5 s (item 1). Still slow: `arm.upper-arm` and
 `arm.green-u` at 90-170 s final, mostly rounding (items 1, 2, 21); their redesign is open (T-gjdf2a, T-qgkfs4).

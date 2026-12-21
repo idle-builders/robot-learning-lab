@@ -604,9 +604,17 @@ lookups most of the rest, the shoulder-case pocket's 68 planes 12 %.
 | `outer_floor` only where its weight is not 0; case pocket planes only where the box lets the pocket reach F; sorted `np.interp`; grid in full only near the level (`grid_field`); Newton steps only on vertices off the level by more than `PROJ_TOL` 1e-4 mm | 93 (85) | grid 20-25 s, projection 8-11 s per half |
 | both halves at once | 62 (55) | load 11; memguard peak 9.8 GB (5.3 GB in sequence) |
 | every evaluation over 64 points in the workers, `ProcessPoolExecutor` | 60 (52.5) | load 6-9 |
+| each half's pool with half the cores (5 workers, not 8) | 57.8 (50.2) | load 19; peak 7.5 GB (the 454 s build: 7.3 GB) |
 
-Drafts afterwards: hip.core 14.5 s (31 s before), hip.pieces 6.3 s; hip.pieces final 15.6 s (41 s on 2026-12-20).
-The `pelvis-core` generator under `make.py` took 59 s.
+Drafts afterwards: hip.core 12.4-14.5 s (31 s before), hip.pieces 6.3 s; hip.pieces final 15.6 s (41 s on 2026-12-20).
+The `pelvis-core` generator under `make.py` took 54 s (7.5 GB), `hip-pieces` 12 s.
+
+Candidate checks (`--checks candidate --poses library`) on the five hip shells give the same verdicts for the previous
+builder's outputs and the new ones: the cheek shells and the accent pass; both core halves fail bed (centre of mass
+outside the contact hull) and overhang (floating ceilings), as before the change (pre-existing, not from this work).
+Measured values agree to mesh noise (bridge span 21.76 -> 23.09 mm of a 40 mm limit, narrowest gap 0.499 -> 0.493 mm,
+closest approaches within 0.004 mm). FEM passes (core halves p99 3.96 / 4.11 MPa at a 5x body-weight fall); fit has no
+pairs in this scope.
 
 - Shape against the stored versions (`cmp`: volume, bounds, two-way distance of 20 k surface samples each way): core
   halves within 0.0016 mm (p99 0.0005), volume +0.0014 / +0.0016 %; cheek shells within 0.0022 mm, +0.0004 %; drafts
