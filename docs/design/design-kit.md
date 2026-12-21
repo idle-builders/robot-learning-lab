@@ -267,11 +267,19 @@ measured causes here with their numbers.
    trip 192 s, closed mesh 91 s). Each accepted step builds on the last, so trying candidates in parallel gave the same
    result at the same speed. Round profiles in 2D instead, fuse, use `design_kit.rounding.round_body`
    and cut flared bores last. Final component times fell from 5555 to 19 s for the foot plate and 4288 to
-   10.4 s for the ankle coupler (new geometry times 12 and 6.3 s respectively).
+   10.4 s for the ankle coupler (new geometry times 12 and 6.3 s respectively). Where a builder stays, name the edges
+   and their radii by design and round them in one call, validated once (`rf_round_once`): rounding was 1823 of 1941 s
+   shin-frame geometry, 720 of 854 s thigh and 362 of 426 s pitch-roll; finals fell from 2034 to 72 s (shin frame, new
+   construction in `shin_frame.py`), 1162 to 98 s (thigh) and 296 to 46 s (pitch-roll).
 2. **Fillet calls that fail.** A rounded profile corner within about one fillet radius of another feature (a step,
    a clearance circle, an outline arc, a cutter's flare) can break the whole call (plate step 0.4 mm from the rim).
    Move the construction. Keep the radii. Edges in one tangent chain are rounded together even when you keep one of them: the coupler's
-   hub slot and ear rim gave a 0.45 mm boss wall that way.
+   hub slot and ear rim gave a 0.45 mm boss wall that way. Also measured on the thigh, pitch-roll and shin frame:
+   outlines 0.15-0.73 mm apart (share one outline, or sit flush), cusps where circles overlap (make one stadium), mixed
+   radii or mixed concave and convex corners on one tangent chain (one radius per chain), and a kept edge with no job
+   (a mating face within the classifier's reach: force the round, or move the face onto the seat). The 2D
+   `fillet_2d_face` rounds only a face's outer wire and silently skips line-arc corners whose fillet throws: round
+   windows before cutting them, and check the corners it skipped.
 3. **One parameter value that fails.** OCC failed one convex edge at a taper of exactly 8.0 mm and built 6-7.5 mm
    and 8.5-9 mm. Build with the measured interface values, not rounded ones, before running checks. If one value
    fails, move off it rather than adding retries.
@@ -306,7 +314,7 @@ measured causes here with their numbers.
     20 000 points took the draft from 782 s to 446 s. Scale such thresholds with the work, not with one grid.
 11. **Final-only work in drafts.** Load the shin frame's neighbour triangles only for final edge jobs
     (`components/_leg_shin.py`). Draft skips 3D rounding. Shin-frame geometry took 79 s draft and 2034 s
-    final across all stage differences. The cost of loading triangles alone was not measured.
+    final across all stage differences (before its redesign, item 1). The cost of loading triangles alone was not measured.
 12. **Reading another section's outputs.** A knee/torso screw edit changed a shared manifest and put nine
     generators in line to rebuild, including the 27 min shoulder clevis. Record interfaces in the skeleton
     (`robot/body/skeleton/*.json`). Keep shared helpers independent of section settings, as in `shape_helpers.py`.
@@ -339,8 +347,14 @@ measured causes here with their numbers.
     for every part's material: 124 reads, about 22 ms each, 2-3 s of a torso build. Not fixed: `bom_config.py` and
     `definitions.py` are read by every generator and component, so an edit puts all of them out of date for that gain.
     Weigh a shared-file edit by everything that reads it.
+20. **An evenly spaced point cloud built by rejection.** `rf_edge_classifier` samples every neighbour's surface with
+    `trimesh.sample.sample_surface_even` at 0.1 mm: it draws three times the points and drops close pairs with a KD-tree
+    pair query. On the thigh final (2026-12-21, load 14) that was 20 of the build process's 49 s (26 calls), more than
+    its fillets. Not fixed: another cloud (or an exact distance) moves which edges count as near a mate, so every part
+    rounded by the classifier (thigh, pitch-roll, shin frame) would need its checks again for about 20 s. A new
+    classifier should measure distance to the neighbours' triangles directly.
 
 Recorded slow finals (2026-12-19 to 21) include `hip.core` at 464 s wall, 1718 CPU s (2026-12-21, load 33,
 with 92–99 s for the 0.35 mm grid and 80–135 s for marching cubes and projection per half; the remaining lever
-is the grid, item 9), `leg.shin-frame` at 2034 s and `leg.thigh` at 1162 s.
+is the grid, item 9). `leg.shin-frame` (2034 s) and `leg.thigh` (1162 s) are now 72 and 98 s (item 1); the thigh's draft is 61 s of construction, and its final spends 20 s on the classifier's cloud (item 20).
 Detailed measurements are in `docs/research/build-and-landing.md`.

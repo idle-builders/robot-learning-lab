@@ -460,6 +460,68 @@ Owner approved the renders on 2026-12-20. What the construction taught:
   parameter: build with the measured interfaces (not rounded ones) before running checks.
 - Ears at r 10.55 (for more press support) left edges OCC could not round; they stay at r 10.5.
 
+## Round by design: thigh, pitch-roll and shin frame (2026-12-21, measured, T-p7jf7p, T-eme73g, T-nk2bmr)
+
+Profiled first (cProfile, final level, busy laptop): rounding was most of each build. Shin frame 1823 of 1941 s geometry,
+thigh (`rf_round`) 720 of 854 s, pitch-roll 362 of 426 s. All three keep their builders; the greedy search is replaced by
+`rf_round_once` (`robot/body/leg/build_upper_hip_connectors.py`): one forked fillet call for every edge the classifier
+names (concave then convex where one call fails), radii from design boxes (`radii`), forced rounds where a kept mating face
+would otherwise keep an edge with no job (`round_boxes`), one validation at the end. It raises when OCC fails or an edge is
+left that does not bound a round, so every failure is fixed in the construction. The shin frame is new construction,
+`robot/body/motor-refit/shin_frame.py` on `design_kit/rounding.py` (2D-rounded plates, pads, web, bars and lips, fused);
+`knee_shin_screws.py` measures the interfaces and places the hardware on it as before.
+
+| R part | final build, before -> after | free sharp edges | thinnest wall | worst-case FEM p99 (strength ratio) | volume |
+|---|---|---|---|---|---|
+| shin frame | 2034 -> 72 s (geometry 65 s) | 392 -> 0 | 0.05 -> 0.65 mm | servo stall 7.16 -> 6.41 MPa (12.3 -> 13.7) | 16 496 -> 17 182 mm3 |
+| thigh | 1162 -> 98 s (draft 61 s) | 11 -> 8 (0.48 mm run-outs, T-hnzdar) | 1.20 -> 1.20 mm | heavy 8.16 -> 8.09 MPa (final ratio 10.88) | 13 990 -> 14 073 mm3 |
+| pitch-roll | 296 -> 46 s (draft 15 s) | 6 -> 0 | 0.05 -> 1.05 mm | roll stall 26.10 -> 27.87 MPa (3.37 -> 3.16) | 10 780 -> 10 685 mm3 |
+
+Candidate checks used the pose library on all three parts, alongside fit and FEM checks. The right thigh had zero
+overlap across 19 exact fit pairs. Both thighs measured 1.20 mm minimum wall thickness. Each had eight free edges that
+remain in the count even where they bound a round: each is 0.48 mm where the plates' lower-edge round (z 153.4) runs out
+against the front key pocket's walls, which key the case's ear boss and stay sharp as mating faces (T-hnzdar asks whether
+the edges check should count an edge that bounds a fillet). The thigh final's build process (cProfile, 2026-12-21, load 14)
+took 49 s: 20 s even surface sampling for the classifier's neighbour cloud (`sample_surface_even`, 26 calls), 6 s loading
+the definitions, 5 s volume properties; the fillets run in forked children. The owner approved landing the thigh at 98 s
+with the eight run-outs (2026-12-21). The `knee-shin-screws` generator went from 671 to 57 s.
+The owner approved the renders and trades on 2026-12-21. Pitch-roll p99 rose 6.8 % at the same front arm neck hot spot
+(60.5, -15.9, 202.7). Neck sections changed by less than 1 % and total volume fell 0.9 %. A thinner recess flare did
+not move the p99. The cause of the increase remains uncertain. The shin gained 4.2 % volume and lost the unused back
+lugs. It has narrower ankle windows, a
+lateral ankle pad y -9.5 .. 9.5 (was -6.5 .. 14.5), knee centre hole r 1.9, lateral knee face 0.7 mm lower on the idler
+screws' head seat (the back cover's cap boss now stands off the cap sleeve's end, `thigh_shell.py cap_mount`). Bridge span
+of the shin's worst flat ceiling 37.2 -> 38.0 mm (limit 40); the roll case's rear stub clears the pitch-roll slot by 0.296 mm as before.
+
+The pitch-roll exact fit check used the assembled body before the last cut deepened the slot by 0.15 mm. The roll case
+cleared by 0.15 mm across 151 poses. The R battery cradle pair timed out after 120 poses with 4.589 mm minimum clearance.
+The final cut only removed material. The 0.296 mm above comes from the final pose-library clearance sweep on the
+intermediate roll-flip assembly. Its 23.8 mm³ standing overlap on the right was with the obsolete thigh back hard cover,
+which `thigh_shell.py` replaces in the assembled body. Both final connectors had zero free sharp edges. The left part's
+highest p99 was 27.93 MPa under the heavy load.
+
+On each shin, all 13 sleeve entry paths have 0 mm³ of press-tool obstruction. The standard 20 × 40 mm anvil
+intersects the frame at 8 sites, including both front lips. Counter-face support on the 10 mm disc ranges from
+78.1% to 100% on the right. Allow for local backing during pressing.
+
+What broke the one-call fillets, each fixed by moving the construction:
+- Coincident or near-coincident outlines (0.15 to 0.73 mm offsets): the shin pads' sweep r 11.4 against the plates' 11.0, a
+  ring 0.3 mm inside the plate, web and bars overlapping by 0.5 mm, the thigh's insert-post block 0.73 mm from the plate end.
+  The pads now share the plates' outline, the bars sit flush.
+- Cusps where circles overlap: the pitch-roll stub slot and the rear centre hole (now one stadium whose end is the hole),
+  the shin's pockets and centre hole (r 1.9), the thigh's windows at the post clearance (rounded windows).
+- Mixed radii or mixed concave/convex corners on one tangent chain: the thigh plate rims (one convex radius 0.25 everywhere),
+  its medial end (0.4; 0.35 to 0.5 all build), a chamfer crossing near the gusset round's tangent (lowered 1.2 mm).
+- A sloped reflex corner (thigh slope and wall): a filling strip with its own round.
+- `design_kit.shape_helpers.fillet_2d_face` rounds only a face's outer wire and silently skips line-arc corners where its
+  fillet throws: windows are rounded before they are cut (`shin_frame._hole`), the foot corners cut explicitly.
+- Kept edges that had no job: a mating face within the classifier's 0.3 mm kept the shin saddle's top and the pitch-roll
+  slot exit sharp (`round_boxes`); a lateral knee face 0.7 mm above the idler pockets made them near-mate (the face now is
+  the head seat).
+- OCC segfaults inside a fillet: the call runs in a forked child.
+The shin's lateral pad shows the print side of the same rule: a full-width pad spanned 54 mm, a free-standing narrow one
+floated, one flush with the web and 18 mm deep bridges 38 mm.
+
 ## Faster without a redesign: hip core, hip pieces, torso chassis (2026-12-20, measured, T-ycyhm9, T-58z2mw)
 
 Profiled before changing anything. None of the three spends its time on edge rounding, so none is redesigned and

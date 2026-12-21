@@ -2411,6 +2411,7 @@ def cap_mount(cov, body):
     m = kit.mf(cov)
     fv = body.mesh(FRAME).vertices                              # the frame's plate face round the site: the boss stands 0.05 off it
     plate_x = float(fv[(np.hypot(fv[:, 1] - y, fv[:, 2] - z) < FRONT_BOSS_R + 0.5) & (fv[:, 0] > CAP_FACE_X - 3.0), 0].max())
+    plate_x = max(plate_x, CAP_FACE_X)      # the frame's face may lie under the sleeve's end (T-nk2bmr: 0.2 mm): stand off the end
     boss = kit.mf(trimesh.creation.cylinder(FRONT_BOSS_R, 60.0, sections=64, transform=_tx(plate_x + 0.05 + 30.0, y, z))) ^ o
     boss = boss ^ kit.mf(trimesh.creation.box(bounds=[[0.0, SPLIT_Y[1], 0.0], [200.0, 100.0, 300.0]]))   # the back half only
     m = m + boss

@@ -1247,6 +1247,11 @@
   "R_shin_combined": {
    "name": "R_shin_combined",
    "mesh": "artifacts/robot/body/motor-refit/parts/R_shin_combined.npz",
+   "placement_offset_mm": [
+    -12.0,
+    0.0,
+    0.0
+   ],
    "native_step": "artifacts/robot/body/motor-refit/parts/R_shin_combined.step",
    "native_step_offset_mm": [
     -12.0,
@@ -1264,16 +1269,16 @@
      21.0,
      133.5
     ]
-   ],
-   "placement_offset_mm": [
-    -12.0,
-    0.0,
-    0.0
    ]
   },
   "R_shin_combined_steel_sleeves": {
    "name": "R_shin_combined_steel_sleeves",
    "mesh": "artifacts/robot/body/motor-refit/parts/R_shin_combined_steel_sleeves.npz",
+   "placement_offset_mm": [
+    -12.0,
+    0.0,
+    0.0
+   ],
    "native_step": "artifacts/robot/body/motor-refit/parts/R_shin_combined_steel_sleeves.step",
    "native_step_offset_mm": [
     -12.0,
@@ -1291,16 +1296,16 @@
      16.05,
      132.25
     ]
-   ],
-   "placement_offset_mm": [
-    -12.0,
-    0.0,
-    0.0
    ]
   },
   "R_knee_ST3025_output": {
    "name": "R_knee_ST3025_output",
    "mesh": "artifacts/robot/body/motor-refit/parts/R_knee_ST3025_output.npz",
+   "placement_offset_mm": [
+    -12.0,
+    0.0,
+    0.0
+   ],
    "native_step": "artifacts/robot/body/motor-refit/parts/R_knee_ST3025_output.step",
    "native_step_offset_mm": [
     -12.0,
@@ -1318,16 +1323,16 @@
      13.4,
      132.4
     ]
-   ],
-   "placement_offset_mm": [
-    -12.0,
-    0.0,
-    0.0
    ]
   },
   "R_knee_ST3025_case": {
    "name": "R_knee_ST3025_case",
    "mesh": "artifacts/robot/body/motor-refit/parts/R_knee_ST3025_case.npz",
+   "placement_offset_mm": [
+    -12.0,
+    0.0,
+    0.0
+   ],
    "native_step": "artifacts/robot/body/motor-refit/parts/R_knee_ST3025_case.step",
    "native_step_offset_mm": [
     -12.0,
@@ -1345,11 +1350,6 @@
      14.001,
      153.0
     ]
-   ],
-   "placement_offset_mm": [
-    -12.0,
-    0.0,
-    0.0
    ]
   }
  },
@@ -1357,36 +1357,6 @@
   "file": "robot/body/skeleton/leg-shin-neighbours.npz",
   "crop_mm": 2.5,
   "rows": [
-   {
-    "name": "R_ankle_coupler_combined",
-    "bounds_mm": [
-     [
-      24.75,
-      -6.5,
-      8.5
-     ],
-     [
-      79.8,
-      23.8,
-      71.5
-     ]
-    ]
-   },
-   {
-    "name": "R_ankle_coupler_combined_steel_sleeves",
-    "bounds_mm": [
-     [
-      24.75,
-      -5.25,
-      9.75
-     ],
-     [
-      79.8,
-      20.8,
-      70.25
-     ]
-    ]
-   },
    {
     "name": "R_knee_ST3025_case",
     "bounds_mm": [
@@ -1458,7 +1428,7 @@
    "cover_outer_x": 18.62,
    "land_dia_mm": 10.4,
    "land_bed_y": 8.343,
-   "land_coupler_keep_radius_mm": 11.605,
+   "land_coupler_keep_radius_mm": 11.506,
    "skin_slant_across_boss_mm": 0.99,
    "wall_thickness_along_x_min_mm": 2.09,
    "boss_to_x": 24.65,
@@ -1500,7 +1470,7 @@
    },
    "thread_engagement_mm": 3.5,
    "thread_in_insert_mm": 3.0,
-   "bore_bottom_to_wall_inner_mm": 2.33,
+   "bore_bottom_to_wall_inner_mm": 2.32,
    "solid_around_insert_min_mm": 4.8,
    "screw_tip_to_bore_bottom_mm": 0.3
   },
@@ -1512,7 +1482,7 @@
    "cover_outer_x": 18.32,
    "land_dia_mm": 10.4,
    "land_bed_y": 8.343,
-   "land_coupler_keep_radius_mm": 11.605,
+   "land_coupler_keep_radius_mm": 11.506,
    "skin_slant_across_boss_mm": 0.91,
    "wall_thickness_along_x_min_mm": 2.1,
    "boss_to_x": 24.65,
@@ -1554,7 +1524,7 @@
    },
    "thread_engagement_mm": 3.5,
    "thread_in_insert_mm": 3.0,
-   "bore_bottom_to_wall_inner_mm": 2.33,
+   "bore_bottom_to_wall_inner_mm": 2.32,
    "solid_around_insert_min_mm": 4.8,
    "screw_tip_to_bore_bottom_mm": 0.3
   },
@@ -1566,7 +1536,7 @@
    "cover_outer_x": 86.27,
    "land_dia_mm": 10.4,
    "land_bed_y": 8.343,
-   "land_coupler_keep_radius_mm": 11.483,
+   "land_coupler_keep_radius_mm": 11.505,
    "skin_slant_across_boss_mm": 1.01,
    "wall_thickness_along_x_min_mm": 2.07,
    "boss_to_x": 80.45,
@@ -1588,7 +1558,7 @@
     "recess": 0.878,
     "span": 3.878
    },
-   "frame_wall_inner_x": 71.58,
+   "frame_wall_inner_x": 71.57,
    "screw_tip_x": 75.45,
    "screw": {
     "thread": "M2",
@@ -1620,7 +1590,7 @@
    "cover_outer_x": 86.12,
    "land_dia_mm": 10.4,
    "land_bed_y": 8.343,
-   "land_coupler_keep_radius_mm": 11.483,
+   "land_coupler_keep_radius_mm": 11.505,
    "skin_slant_across_boss_mm": 0.95,
    "wall_thickness_along_x_min_mm": 2.06,
    "boss_to_x": 80.45,
@@ -1642,7 +1612,7 @@
     "recess": 0.843,
     "span": 3.843
    },
-   "frame_wall_inner_x": 71.58,
+   "frame_wall_inner_x": 71.57,
    "screw_tip_x": 75.45,
    "screw": {
     "thread": "M2",
