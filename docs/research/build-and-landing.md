@@ -501,6 +501,32 @@ Store versions built from main after landing (`parts.py build`, the three at onc
 CPU from the other two): drafts hip.pieces 16 s, chassis 44 s, hip.core 44 s; finals hip.pieces 91 s, chassis 218 s,
 hip.core 498 s. The chassis final alone afterwards: 106 s at load 15-22. All their meshes equal the previous versions.
 
+## Build speed, round 2 (2026-12-21, measured, T-ayd6ke)
+
+Old (main) and new (worktree) builds run alternately under memguard, CPU seconds (user + sys) because the laptop ran at
+load 17-95 from other sessions' jobs:
+
+| Build | old CPU s | new CPU s | old / new wall s (load) |
+|---|---|---|---|
+| hip.core draft (2 runs) | 101, 100 | 95, 95 | 39 / 36 (42 / 34), 41 / 55 (33 / 45) |
+| hip.pieces final (2 runs) | 169, 166 | 133, 131 | 48 / 45, 62 / 47 |
+| torso.chassis final (2 runs) | 115, 116 | 99, 98 | 141 / 92, 147 / 93 |
+| hip.core final | 1817 | 1718 | 380 (22) / 464 (33) |
+
+- `connector.sharp_edges` loads the solid into one `BRepClass3d_SolidClassifier` and `Perform`s each probe (it
+  constructed one per edge). Same edges and convexity on eight stored parts; one whole-solid call 92 -> 5.2 s on the
+  chassis, 72 -> 3.4 s shin frame, 29 -> 4.1 s forearm, 17 -> 1.4 s head carrier, 4.5 -> 0.7 s ankle coupler.
+- `pelvis_form.mesh_field`: the projection's value and six steps in one pooled evaluation per Newton step;
+  `_skin_dims` looks up each distinct height once when a chunk repeats heights. hip.core final per half: grid 92-99 s,
+  marching cubes and projection 80-135 s (wall, varies with load).
+- `design_kit/raster.py`: the distance-transform disk morphology, now kit code; `pelvis_form` imports it. Same pixels
+  as `scipy.ndimage` closing, opening, erosion and dilation for both border values, 2D and 3D.
+- All hip meshes (draft and final, 33 + 33) equal the stored versions vertex for vertex after each change; the chassis
+  rows equal the stored final.
+- Not fixed, measured: the neck core components each import and tessellate the ST3215 STEP (`servo_meshes`, 11 s of a
+  14-17 s draft: STEP import 4.8 s); `definitions.load` deep-copies the definitions on each of about 124 reads in a torso
+  build (22 ms each, 2-3 s; cProfile overstates it 8x), not worth an edit that puts every generator out of date.
+
 ## Background figures
 
 - 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.

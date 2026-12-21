@@ -57,6 +57,7 @@ import shop_sleeves as SS  # noqa: E402  shop sleeve sizes (M-stwfam; the pelvis
 sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
 import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): the hip pieces' mount tubes and screw lengths
 import bom_config as BOM_CONFIG  # noqa: E402
+from design_kit import raster as RASTER  # noqa: E402
 CFG = BOM_CONFIG.section("pelvis-form")   # configured values: robot/body/hip-shell/hip_section/pelvis_form.bom.yaml config:
 # Construction internals, tool settings and publishing data (configured-values rule, owner 2026-11-24: not robot
 # configuration; moved from pelvis_form.bom.yaml config:, values unchanged). Read through pv() like the configured values.
@@ -543,6 +544,10 @@ def _skin_dims(tab, zs):
     """The skin's (A, B, Yc, n) at heights zs (table lookups: the expensive part of skin_rho)."""
     tz, tA, tB, tY, tn = tab
     z = np.clip(zs, tz[0] + 1e-6, tz[-1] - 1e-6)
+    if len(z) > 4096:                            # a grid chunk holds a few hundred heights: look each up once (same values)
+        u, inv = np.unique(z, return_inverse=True)
+        if len(u) * 8 < len(z):
+            return tuple(np.interp(u, tz, t)[inv] for t in (tA, tB, tY, tn))
     return tuple(np.interp(z, tz, t) for t in (tA, tB, tY, tn))
 
 
@@ -626,28 +631,6 @@ def back_ceiling(q, V):
 _CAV_SD = {}
 
 
-def _disk_erode(m, c, border):
-    """Binary erosion of m by the disk of integer offsets within c pixels (hypot <= c), pixels beyond the raster counting as
-    `border`, as ndimage.binary_erosion(m, disk, border_value=border) gives it: a pixel stays when no pixel outside m lies
-    within c of it, read off the exact squared distance to the nearest one (distance transform, well under a second where
-    the disk's 61 x 61 pixels took 2-4 s per pass, measured 2026-12-20)."""
-    from scipy import ndimage as nd
-    w = c + 1
-    pad = np.pad(m, w, constant_values=bool(border))
-    d2 = np.rint(nd.distance_transform_edt(pad) ** 2)
-    return (d2 > c * c)[w:-w, w:-w]
-
-
-def _disk_close(m, c):
-    """binary_closing(m, disk c, border_value=1): dilation (the complement eroded, border 0), then erosion (border 1)."""
-    return _disk_erode(~_disk_erode(~m, c, 0), c, 1)
-
-
-def _disk_open(m, c):
-    """binary_opening(m, disk c, border_value=1): erosion (border 1), then dilation (the complement eroded, border 0)."""
-    return ~_disk_erode(~_disk_erode(m, c, 1), c, 0)
-
-
 def cavity_sd(q, zone):
     """Raster signed distance (+ in the cavity, i.e. outside the piece's material) of the zone's outline in (v, h), 0.1 mm,
     corners rounded C_F: 'drum' (x < X_S0: the drum R_DO about the pitch axis with its faces up to the front ceiling H_F
@@ -667,7 +650,7 @@ def cavity_sd(q, zone):
             vf, vb = np.sqrt(R ** 2 - q["H_F"] ** 2), -np.sqrt(R ** 2 - q["H_B"] ** 2)
             piece = ((V >= vf) & (H >= q["H_F"])) | ((V <= vb) & (H >= lim)) | ((r >= R) & (V > vb) & (V < vf) & (H > 0))
         c = int(round(q["C_F"] / s))
-        piece = _disk_open(_disk_close(piece, c), c)
+        piece = RASTER.disk_open(RASTER.disk_close(piece, c), c)   # the same pixels as ndimage's, 25x faster
         sd = np.where(piece, -nd.distance_transform_edt(piece), nd.distance_transform_edt(~piece)) * s
         _CAV_SD[key] = (nd.gaussian_filter(sd, RASTER_SMOOTH / s).astype(np.float32), s)
     return _CAV_SD[key]
@@ -1229,8 +1212,11 @@ def mesh_field(fname, q, box, h, faces=None, log=print, project=3):
     V, Fc, _, _ = measure.marching_cubes(vol, 0.0, spacing=(h, h, h))
     V = V - h + np.array([a[0] for a in ax])
     for _ in range(project):
-        f = eval_field(fname, q, V)
-        g = np.stack([(eval_field(fname, q, V + e) - eval_field(fname, q, V - e)) / 0.04 for e in np.eye(3) * 0.02], 1)
+        E = np.eye(3) * 0.02                     # the value and the six steps in one pooled evaluation (one fork, not seven)
+        n = len(V)
+        A = eval_field(fname, q, np.concatenate([V] + [V + e for e in E] + [V - e for e in E]))
+        f = A[:n]
+        g = np.stack([(A[(1 + k) * n:(2 + k) * n] - A[(4 + k) * n:(5 + k) * n]) / 0.04 for k in range(3)], 1)
         st = (f / (np.einsum("ij,ij->i", g, g) + 1e-12))[:, None] * g
         nrm = np.linalg.norm(st, axis=1, keepdims=True)
         V = V - st * np.minimum(1.0, 0.5 * h / (nrm + 1e-12))    # never more than half a cell per step

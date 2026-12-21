@@ -206,7 +206,10 @@ The kit is also code, in `robot/body/design_kit/` (`from design_kit import shell
   - The trimesh / manifold3d converters.
 - **`connector`:**
   - The sleeve table `SLEEVES` and `hub_radius`.
-  - OCC primitives: `box`, `cyl`, `boolean`, `largest`, `transformed`, `mirror_x`.
+  - OCC primitives: `box`, `cyl`, `boolean`, `largest`, `transformed`, `mirror_x`, and `cut_all` (a solid less many
+    tools in one boolean, section 6 item 4).
+  - Edges: `sharp_edges` (edges over 20 deg with their convexity, only where a predicate holds when given one),
+    `fillet_edges` (one OCC fillet call) and `round_edges`.
   - `sleeve` and `bore`.
   - 2D outlines: `rounded_rect`, `wedge`, `arc_band` (the arc bar about an axis), `hub_fan` (an arm: a hub plus a
     fan to the bar).
@@ -216,6 +219,9 @@ The kit is also code, in `robot/body/design_kit/` (`from design_kit import shell
   `polygon`), `extrude` along a body axis, `fuse`, `round_body` (tries selected sharp edges together, then concave and convex
   separately if needed) and the flared cutters `flared_bore` / `through_bore`. References:
   `robot/body/leg/foot_plate.py` and `robot/body/motor-refit/ankle_coupler.py`.
+
+- **`raster`**: binary morphology with a disk or ball (`disk_erode`, `disk_dilate`, `disk_close`, `disk_open`) from the
+  exact distance transform, the same pixels as `scipy.ndimage` in 2D and 3D (section 6 item 8).
 
 `robot/body/arm/arm_shell.py` and `robot/body/arm/shoulder_clevis.py` are built on these modules. Read them as
 worked examples. A new shell or connector builder imports the kit and does not copy these functions.
@@ -278,12 +284,17 @@ measured causes here with their numbers.
 6. **Repeated field evaluation.** The hip core computed its skin distance three times on the same
    points (core field, core solid, keel wall). Computing it once, and reusing the table lookups for the gradient (3
    lookups instead of 7), plus the KD-tree change below and caching part definitions in `print_up`, cut core-half
-   field evaluation from 44 to 11 µs per point in one process.
+   field evaluation from 44 to 11 µs per point in one process. Then (2026-12-21) the vertex projection's value and six
+   difference steps went into one pooled evaluation per Newton step (seven before, each forking its pool), and the skin
+   table is looked up once per distinct height (a grid chunk holds a few hundred): CPU seconds, old against new, run
+   alternately, hip.pieces final 166–169 -> 131–133 s, hip.core final 1817 -> 1718 s (5 % less CPU time).
+   The core took 380 s wall at load 22 before the change and 464 s at load 33 after it.
 7. **A KD-tree on a regular grid.** scipy's `cKDTree` with its default median splits was 10-15x slower per query on
    the hip's (u, v) skin grid of 3.4 M points. `balanced_tree=False, compact_nodes=False` (sliding-midpoint) gives
    the same nearest points and distances (`pelvis_form.py`).
 8. **Morphology with a large structuring element.** The hip cheek’s binary closing and opening with a 61 x 61 pixel disk took 9 s
-   per zone. A threshold on the exact squared distance transform gives the same pixels in 0.35 s.
+   per zone. A threshold on the exact squared distance transform gives the same pixels in 0.35 s
+   (`design_kit.raster`, item 17).
 9. **A grid finer than the job needs.** Signed-distance shells cost points times evaluation (51 M points per core
    half at 0.35 mm). Drafts use 4x the spacing: the core draft went from 446 s to 85 s, and then to 31 s with
    the hip optimizations. At 4x spacing walls thin and volumes fall 4.4-4.8 % for core halves and 6.9 % for
@@ -312,6 +323,24 @@ measured causes here with their numbers.
     and took 14 min median overall. Move enclosure measurements to checks and keep them in the candidate
     report. The study did not time the enclosure calculation separately.
 
-Recorded slow finals (2026-12-19 to 20) include `hip.core` at 352 s (fine grid and vertex projection each
-about 100 s per half before the raster change), `leg.shin-frame` at 2034 s and `leg.thigh` at 1162 s.
+16. **A classifier rebuilt per probe.** `connector.sharp_edges` built a `BRepClass3d_SolidClassifier` for every edge's
+    convexity probe, loading the whole solid each time. Loading it once and calling `Perform` per probe gives the same
+    edges and convexity on eight parts (chassis, neck mounts, head carrier, foot plate, ankle coupler, forearm, front
+    carrier, shin frame). One call on the whole solid went from 92 to 5.2 s (chassis), 72 to 3.4 s (shin frame), 29 to 4.1 s
+    (forearm) and 17 to 1.4 s (head carrier). Any OCC query with a setup cost (classifiers, distance tools, bounding
+    trees) is built once per solid, not per point.
+17. **A generic fix kept inside one builder.** The distance-transform morphology of item 8 is now kit code,
+    `design_kit.raster` (`disk_erode`, `disk_dilate`, `disk_close`, `disk_open`; the same pixels as `scipy.ndimage`
+    for both border values, in 2D and 3D, checked 2026-12-21). When a speed fix knows no part, move it into the kit so
+    the next builder imports it.
+18. **Re-reading a supplier STEP in every component.** Each of the seven neck core components imports the ST3215
+    STEP and tessellates it (`neck_core.servo_meshes`): about 11 s of a 14-17 s draft. Open, not fixed.
+19. **Copying the definitions on every read.** `definitions.load` returns a deep copy, and `bom_config` reads it
+    for every part's material: 124 reads, about 22 ms each, 2-3 s of a torso build. Not fixed: `bom_config.py` and
+    `definitions.py` are read by every generator and component, so an edit puts all of them out of date for that gain.
+    Weigh a shared-file edit by everything that reads it.
+
+Recorded slow finals (2026-12-19 to 21) include `hip.core` at 464 s wall, 1718 CPU s (2026-12-21, load 33,
+with 92–99 s for the 0.35 mm grid and 80–135 s for marching cubes and projection per half; the remaining lever
+is the grid, item 9), `leg.shin-frame` at 2034 s and `leg.thigh` at 1162 s.
 Detailed measurements are in `docs/research/build-and-landing.md`.

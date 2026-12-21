@@ -254,6 +254,7 @@ def sharp_edges(sh, deg=20.0, where=None):
     ef = TopTools_IndexedDataMapOfShapeListOfShape()
     TopExp.MapShapesAndAncestors_s(sh.wrapped, TopAbs_EDGE, TopAbs_FACE, ef)
     out = []
+    cl = None                                       # the solid loaded into the classifier once, each probe Perform'ed on it
     for i in range(1, ef.Extent() + 1):
         e = TopoDS.Edge_s(ef.FindKey(i)); lst = ef.FindFromIndex(i)
         if BRep_Tool.Degenerated_s(e) or lst.Extent() != 2:
@@ -269,7 +270,9 @@ def sharp_edges(sh, deg=20.0, where=None):
         if n1 is None or n2 is None or math.degrees(math.acos(np.clip(float(n1 @ n2), -1, 1))) <= deg:
             continue
         d = (n1 - n2) / np.linalg.norm(n1 - n2)
-        cl = BRepClass3d_SolidClassifier(sh.wrapped, gp_Pnt(*map(float, m + 0.02 * d)), 1e-7)
+        if cl is None:
+            cl = BRepClass3d_SolidClassifier(sh.wrapped)
+        cl.Perform(gp_Pnt(*map(float, m + 0.02 * d)), 1e-7)
         out.append((e, cl.State() != TopAbs_IN))
     return out
 
