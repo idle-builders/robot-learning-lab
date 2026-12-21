@@ -1572,7 +1572,7 @@ config:
   RF_PLATE_TOP:
     value: 177.0
     unit: mm
-    doc: Top (z) of the plates (the print bed, up -z); above the lower ear screws only the shell posts (top 176.3) and the key pocket walls need material; the end walls stop 1 mm under it.
+    doc: Top (z) of the plates (the print bed, up -z); above the lower ear screws only the shell posts (round to 176.3, block to the bed) and the key pocket walls need material; the end walls stop 1 mm under it.
   RF_LAT_SEAT_X:
     value: 75.15
     unit: mm (x)
@@ -1668,7 +1668,7 @@ config:
   RF_NUT_POCKET_H:
     value: 2.6
     unit: mm
-    doc: Captive nut pocket length along the post (the pocket spans it from 0.10 behind the nut centre toward the tip); the insertion slot opens +z through the post top.
+    doc: Nominal length used to select the tip sleeve (rf_post_nut_face). The actual front slot extends from the sleeve end to the plate, 3.40 mm, and opens +z through the bed.
   RF_POST_NUT_SHIFT:
     value: [2.6, 1.6]
     unit: mm

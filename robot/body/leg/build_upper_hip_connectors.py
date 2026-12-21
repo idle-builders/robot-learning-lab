@@ -532,8 +532,8 @@ def rf_round(sol: Solid, classify, chunk: int = 8, scales=(1.0, 0.5, 0.25), log:
 
 def _rf_bounds_round(shape, edge, r_max: float = 1.0) -> bool:
     """True when one of the edge's two faces is a round (a cylinder, torus or sphere of radius <= r_max): where a round runs
-    out against a face kept sharp (a keying wall), OCC ends it in a short edge between them; the design checks' edges rule
-    does not count an edge that bounds a fillet face (robot/body/checks/modules/edges.py)."""
+    out against a face kept sharp, OCC can end it in a short edge between them. This only prevents another fillet
+    attempt. The independent edges check still counts sharp run-outs without a job (T-hnzdar)."""
     from OCP.BRepAdaptor import BRepAdaptor_Surface
     from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Sphere, GeomAbs_Torus
     from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE
@@ -1176,8 +1176,8 @@ def rf_post_nut_pocket(px: float, pz: float, y_a: float, y_b: float) -> Solid:
     """Captive M3 nut pocket of a shell post (common.make_captive_nut_pocket's U-slot, open +z, along y), with the slot's
     lower corners at (+-3.38, -0.9) instead of (+-3.38, -1.6): those corners came within 1.06 mm of the post's r 4.8 skin
     (walls check, under two lines of the 0.6 nozzle); now >= 1.3 mm, the ISO 4032 nut still clears every pocket face by 0.2.
-    It runs from the tip wall's nut face y_a to the rib face y_b (2.82 mm, the nut floats 0.42 and is pulled onto the tip
-    wall): a 2.60 pocket left a 0.22 mm strip of post before the rib whose notch floor cut the screw bore in 0.06 mm wedges."""
+    It runs from the tip wall's nut face y_a to the rib face y_b (front y -16.35 to -12.95, 3.40 mm
+    with the 2 mm tip sleeve). The screw pulls the nut against the tip wall."""
     cx, cz = float(px), float(pz)
     t = RF_PLATE_TOP + 1.0 - cz            # open up through the post's block and out of the bed (rf_post_body)
     pts = [(3.38, t), (-3.38, t), (-3.38, -0.9), (-1.69, -2.95), (1.69, -2.95), (3.38, -0.9)]
@@ -1205,7 +1205,7 @@ def rf_post_body(px: float, pz: float, y_tip: float, y_nut: float, y_in: float) 
 
 
 def rf_post_flat_z(pz: float) -> float:
-    """z of the flat top of a shell post's nut span (rf_post_body): the slot walls (half width 3.38) two lines thick."""
+    """Height where the round meets the block before blending, leaving two print lines beside the slot."""
     return pz + math.sqrt(RF_POST_R ** 2 - (3.38 + 1.24) ** 2)
 
 
@@ -2020,7 +2020,8 @@ def build_roll_flip(stage5_only: bool = False):
                                   "(screw_plan.choose_length window), so each screw engages exactly its hole's reference"},
         "h_cage": {"owner": "2026-11-19 (H connector, 2 + 2 screws per actuator, upper roll-case screws removed)",
                    "plate_lower_edge_z": RF_PLATE_Z0, "rear_plate_lower_edge_z": RF_REAR_PLATE_Z0, "plate_top_z": RF_PLATE_TOP,
-                   "post_nut_pockets": {"shift_front_rear_mm": list(RF_POST_NUT_SHIFT), "pocket_h_mm": RF_NUT_POCKET_H,
+                   "post_nut_pockets": {"shift_front_rear_mm": list(RF_POST_NUT_SHIFT), "nominal_pocket_h_mm": RF_NUT_POCKET_H,
+                                        "pocket_h_mm": round(RF_Y_F_OUT - RF_RIB_F - rf_post_nut_face(*RF_POSTS[0][1:]), 3),
                                         "tip_wall_mm": [round(abs(rf_post_nut_face(t, n) - t), 3) for _, t, n in RF_POSTS[:1]]
                                         + ([] if RF_POST_INSERT_REAR else [round(abs(rf_post_nut_face(t, n) - t), 3) for _, t, n in RF_POSTS_R[:1]]),
                                         "insertion": "slot open +z through the post top",

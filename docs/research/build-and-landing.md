@@ -477,7 +477,13 @@ left that does not bound a round, so every failure is fixed in the construction.
 | thigh | 1162 -> 98 s (draft 61 s) | 11 -> 8 (0.48 mm run-outs, T-hnzdar) | 1.20 -> 1.20 mm | heavy 8.16 -> 8.09 MPa (10.8) | 13 990 -> 14 073 mm3 |
 | pitch-roll | 296 -> 46 s (draft 15 s) | 6 -> 0 | 0.05 -> 1.05 mm | roll stall 26.10 -> 27.87 MPa (3.37 -> 3.16) | 10 780 -> 10 685 mm3 |
 
-Candidate, FEM and fit checks pass on all three (library poses). The `knee-shin-screws` generator went from 671 to 57 s.
+Candidate checks used the pose library on all three parts, alongside fit and FEM checks. The thigh's eight free edges
+remain in the count even where they bound a round: each is 0.48 mm where the plates' lower-edge round (z 153.4) runs out
+against the front key pocket's walls, which key the case's ear boss and stay sharp as mating faces (T-hnzdar asks whether
+the edges check should count an edge that bounds a fillet). The thigh final's build process (cProfile, 2026-12-21, load 14)
+took 49 s: 20 s even surface sampling for the classifier's neighbour cloud (`sample_surface_even`, 26 calls), 6 s loading
+the definitions, 5 s volume properties; the fillets run in forked children. The owner approved landing the thigh at 98 s
+with the eight run-outs (2026-12-21). The `knee-shin-screws` generator went from 671 to 57 s.
 Owner approved the renders and the trades on 2026-12-21: pitch-roll +6.8 % p99 (same hot spot at the front arm neck,
 (60.5, -15.9, 202.7); sections through it within 1 %, a shift of the volume percentile with 0.9 % less volume, not a thinner
 neck; a thinner recess flare did not move it); shin +4.2 % volume, back lugs gone (no screws), narrower ankle windows, a

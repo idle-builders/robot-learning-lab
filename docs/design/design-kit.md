@@ -347,8 +347,14 @@ measured causes here with their numbers.
     for every part's material: 124 reads, about 22 ms each, 2-3 s of a torso build. Not fixed: `bom_config.py` and
     `definitions.py` are read by every generator and component, so an edit puts all of them out of date for that gain.
     Weigh a shared-file edit by everything that reads it.
+20. **An evenly spaced point cloud built by rejection.** `rf_edge_classifier` samples every neighbour's surface with
+    `trimesh.sample.sample_surface_even` at 0.1 mm: it draws three times the points and drops close pairs with a KD-tree
+    pair query. On the thigh final (2026-12-21, load 14) that was 20 of the build process's 49 s (26 calls), more than
+    its fillets. Not fixed: another cloud (or an exact distance) moves which edges count as near a mate, so every part
+    rounded by the classifier (thigh, pitch-roll, shin frame) would need its checks again for about 20 s. A new
+    classifier should measure distance to the neighbours' triangles directly.
 
 Recorded slow finals (2026-12-19 to 21) include `hip.core` at 464 s wall, 1718 CPU s (2026-12-21, load 33,
 with 92–99 s for the 0.35 mm grid and 80–135 s for marching cubes and projection per half; the remaining lever
-is the grid, item 9). `leg.shin-frame` (2034 s) and `leg.thigh` (1162 s) are now 72 and 98 s (item 1).
+is the grid, item 9). `leg.shin-frame` (2034 s) and `leg.thigh` (1162 s) are now 72 and 98 s (item 1); the thigh's draft is 61 s of construction, and its final spends 20 s on the classifier's cloud (item 20).
 Detailed measurements are in `docs/research/build-and-landing.md`.
