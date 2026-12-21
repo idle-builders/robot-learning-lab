@@ -70,21 +70,29 @@ def fuse(a, *bs):
     return KC.unify(KC.largest(KC.boolean("fuse", a, list(bs))))
 
 
-def round_body(sh, convex_r, concave_r, keep=lambda m: False, what="solid"):
+def round_body(sh, convex_r, concave_r, keep=lambda m: False, what="solid", convex_first=False):
     """Every sharp edge of sh whose midpoint m has not keep(m) rounded: convex_r and concave_r in one fillet call, or where OCC
     does not build that, the concave ones in one call and then the convex ones in one. Raises when OCC cannot build either (change the construction, never leave the part sharp).
-    A radius may also be a function of the edge's midpoint (a member that stands less than the radius proud of another)."""
+    A radius may also be a function of the edge's midpoint (a member that stands less than the radius proud of another).
+    convex_first: the two calls the other way round (a shallow recess cut into a rounded face rounds only so)."""
     from design_kit import connector as KC
     at = lambda r, e: float(r(KC.edge_mid(e)) if callable(r) else r)  # noqa: E731
+
+    def fillet(items):                                   # OCC can also throw (no parameter on edge, ...): not built
+        try:
+            return KC.fillet_edges(sh, items)
+        except Exception:  # noqa: BLE001
+            return None
     es = KC.sharp_edges(sh, where=lambda m: not keep(m))
-    out = KC.fillet_edges(sh, [(e, at(convex_r if cv else concave_r, e)) for e, cv in es])     # one call where OCC builds it
+    out = fillet([(e, at(convex_r if cv else concave_r, e)) for e, cv in es])     # one call where OCC builds it
     if out is not None and 0.95 * sh.volume < out.volume < 1.05 * sh.volume:
         return out
-    for convex, r in ((False, concave_r), (True, convex_r)):
+    order = ((True, convex_r), (False, concave_r)) if convex_first else ((False, concave_r), (True, convex_r))
+    for convex, r in order:
         es = [e for e, cv in KC.sharp_edges(sh, where=lambda m: not keep(m)) if cv == convex]
         if not es:
             continue
-        out = KC.fillet_edges(sh, [(e, at(r, e)) for e in es])
+        out = fillet([(e, at(r, e)) for e in es])
         if out is None or not (0.95 * sh.volume < out.volume < 1.05 * sh.volume):
             raise RuntimeError(f"{what}: rounding {len(es)} {'convex' if convex else 'concave'} edges failed")
         sh = out
@@ -145,3 +153,29 @@ def through_bore(p0, axis, r, mouth0, mouth1, flare=0.5):
     a, b = float(mouth0), float(mouth1)
     prof = [(0, a - 1.0), (w, a - 1.0), (w, a), (r, a), (r, b), (w, b), (w, b + 1.0), (0, b + 1.0)]
     return KC.revolved(p0, axis, prof, rounds={3: flare, 4: flare})
+
+
+def flared_prism(face, axis, a0, a1, mouths=(), flare=0.5, floor=None, floor_r=None):
+    """A cutter of any 2D outline (`face`, sketched as for `extrude`) across a0..a1 along axis. At each mouth position m (where
+    the cut opens on a face of the part; the cutter runs on past it toward its nearer end) the outline widens by flare + 0.3
+    for 1 mm beyond m, the step rounded `flare`, so the cut leaves a rounded mouth, as `flared_bore` does for round holes.
+    With floor (a0 or a1, the end that stays inside the part) its rim is rounded floor_r (a rounded floor corner)."""
+    from build123d import offset
+    from design_kit import connector as KC
+    lo, hi = sorted((float(a0), float(a1)))
+    k = {"x": 0, "y": 1, "z": 2}[axis]
+    c = extrude(face, axis, lo, hi)
+    big = offset(face, flare + 0.3)
+    big = max(big.faces(), key=lambda q: q.area) if hasattr(big, "faces") else big
+    for m in mouths:
+        d = 1.0 if hi - m < m - lo else -1.0
+        c = KC.largest(KC.boolean("fuse", c, [extrude(big, axis, m, m + d * 1.0)]))
+    items = [(e, flare) for e, cv in KC.sharp_edges(c) if not cv and any(abs(KC.edge_mid(e)[k] - m) < 1e-3 for m in mouths)]
+    if floor is not None and floor_r:
+        items += [(e, floor_r) for e, cv in KC.sharp_edges(c) if cv and abs(KC.edge_mid(e)[k] - floor) < 1e-3]
+    if not items:
+        return c
+    out = KC.fillet_edges(c, items)
+    if out is None:
+        raise RuntimeError(f"flared_prism: rounding {len(items)} mouth / floor edges failed")
+    return out

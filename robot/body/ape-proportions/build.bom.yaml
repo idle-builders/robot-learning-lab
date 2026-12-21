@@ -641,8 +641,16 @@ parts:
     accepted_bridges:
     - centre_mm: [154.23, -2.71, 218.37]
       radius_mm: 3.0
-      max_span_mm: 47.0
-      why: 'idler cheek inner ledge (~46 mm, the elbow idler seats on it; cannot be tilted or propped): printed on support, supported ledge is OK (owner 2026-12-16, T-akz38x)'
+      max_span_mm: 53.0
+      why: 'idler cheek inner ledge (~46 mm, the elbow idler seats on it; cannot be tilted or propped): printed on support, supported ledge is OK (owner 2026-12-16, T-akz38x); 50.82 mm with the final cheek-bar roots (owner 2026-12-21, T-nskj2e)'
+    - centre_mm: [115.95, -3.51, 191.48]
+      radius_mm: 3.0
+      max_span_mm: 49.0
+      why: 'medial frame''s outer face (the tines hang 3.3 mm over the bed, ~48 mm from the bar): printed on support (owner 2026-12-21, T-nskj2e; the old part read 19.33 mm with the same nothing under it)'
+    - centre_mm: [151.05, -1.95, 190.45]
+      radius_mm: 3.0
+      max_span_mm: 49.0
+      why: 'lateral frame''s inner face (the case side, ~48 mm from the bar): printed on support (owner 2026-12-21, T-nskj2e; the old part read 20.65 mm)'
   fem:
     _doc: 'Arm stage 4 (R_forearm_elbow_to_wrist). Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped:
       the horn drives this stage); load: the 4 M2 sleeve sites of its tines on the hand servo''s case (inline ST3215, M-95qqe6; it carries the hand and the wrist block). Load cases: the arm load envelope
@@ -1064,8 +1072,16 @@ parts:
     accepted_bridges:
     - centre_mm: [-154.23, -2.71, 218.37]
       radius_mm: 3.0
-      max_span_mm: 47.0
-      why: 'idler cheek inner ledge (~46 mm, the elbow idler seats on it; cannot be tilted or propped): printed on support, supported ledge is OK (owner 2026-12-16, T-akz38x)'
+      max_span_mm: 53.0
+      why: 'idler cheek inner ledge (~46 mm, the elbow idler seats on it; cannot be tilted or propped): printed on support, supported ledge is OK (owner 2026-12-16, T-akz38x); 50.82 mm with the final cheek-bar roots (owner 2026-12-21, T-nskj2e)'
+    - centre_mm: [-115.95, -3.51, 191.48]
+      radius_mm: 3.0
+      max_span_mm: 49.0
+      why: 'medial frame''s outer face (the tines hang 3.3 mm over the bed, ~48 mm from the bar): printed on support (owner 2026-12-21, T-nskj2e; the old part read 19.33 mm with the same nothing under it)'
+    - centre_mm: [-151.05, -1.95, 190.45]
+      radius_mm: 3.0
+      max_span_mm: 49.0
+      why: 'lateral frame''s inner face (the case side, ~48 mm from the bar): printed on support (owner 2026-12-21, T-nskj2e; the old part read 20.65 mm)'
   fem:
     mesh_h_mm: 0.9
     origin_mm: load_centroid

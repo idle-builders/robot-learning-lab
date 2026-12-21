@@ -642,6 +642,50 @@ Owner approved the renders and both trades on 2026-12-21. What the construction 
 - Not run: `make.py` for shoulder-clevis-cad. Its upstream chain was already out of date from other sections' landings
   (8 generators), so the checks ran on a scratch copy of the body manifest with the new STEPs swapped in.
 
+### The forearm, stage 4 (T-nskj2e)
+
+`robot/body/arm/forearm.py` builds stage 4's body; `stage4_y.py build_stage4` keeps the interfaces and cuts the hardware
+holes. Today's members fused unrounded do not round in one call, even member by member. The construction that does, in
+fixed calls with no search:
+- fork (cheeks and bar), then each frame, then beam and lug, each rounded alone;
+- fuse and round the joins;
+- cut pin A and round its mouth;
+- cut the recesses and centre holes, and round their edges convex first.
+
+On merged main (the faster `connector.sharp_edges`) today's final took 407 s with three builds running at once.
+
+| R forearm | today (members + `_round` / `_round_each`) | round by design |
+|---|---|---|
+| final component build | 880-1060 s (407 s on main after the sharp-edge speedup, 3 builds at once) | 33.0 s (geometry 23.4 s) at load 7-10; draft 7.5 s |
+| volume | 9749 mm3 | 9958 mm3 |
+| edges: free sharp edges / corners | 127 / 8 | 0 / 0 |
+| walls: thinnest wall | 0.83 mm | 0.80 mm (idler recess lobe at its rim, rounds 0.2 there) |
+| holes: thinnest boss wall | 1.022 mm | 1.026 mm |
+| press, minimum counter-face support / flat spacer support | 40.0 % / 38.6 % | 46.7 % / 45.8 % |
+| bridge spans, idler ledge / medial frame / lateral frame | 46.37 / 19.33 / 20.65 mm | 50.82 / 48.03 / 47.97 mm (all printed on support, owner approved) |
+| gap to the back / front forearm cover (horn cheek rim, sampled) | 1.56 / 1.73 mm | 0.64 / 1.54 mm (no rim bevel, no back chamfer: owner approved) |
+| fit (library poses), maximum overlap | no baseline fit report in this comparison | 0 mm³ across 15 pairs per side (0.05 mm to the hand case, 0.004 mm to the elbow horn / idler) |
+| FEM p99 von Mises, PAHT-CF: recovery / support / manipulation | 63.4 / 46.3 / 17.4 MPa | 59.5 / 43.4 / 16.3 MPa (with 1.2 mm cheek-bar roots instead of 2.0 / 1.5: 61.3 / 45.0 / 16.9) |
+
+Owner approved the renders and both trades on 2026-12-21. What the construction taught:
+- `unify` on the fused body left an invalid solid (+622 mm3); the members are fused without it.
+- The cheeks' 4 mm 2D waist round (fan to hub) met the bar's root round; 2 mm rounds. The bar is the cheek's fan less the
+  inner circle, so cheek and bar share their outline.
+- The frames' profile had 0.3 mm ledges (window side 0.3 outside the disc clearance) and a pad cut 0.11 deep by the
+  disc clearance; the window sides are tangent to the disc, the pads r 3.35 (3.5 touched the hand case's bulge), the back
+  tine's edge tangent to its pad, the front one running down tangent into it. The frame top rose 200 -> 201.5: at 200 it
+  passed 0.5 mm from the cheeks' front fan corner.
+- The recesses and centre holes failed in the fork's call at any radii and in the joins' call; cut afterwards, their edges
+  round convex first, then concave (`round_body(convex_first=True)`, additive). A flared cutter for a 2D outline
+  (`rounding.flared_prism`, additive) did not fit the 0.49 mm idler recess; it shapes pin B's mouths.
+- Both pins retain the 2.96 mm press diameter and their original axes. Pin B's teardrop roof now ends 1.7 mm above its axis, with 0.3 mm flares at both mouths.
+- Pin A's bore runs 0.53 mm into the lateral front tine under the beam: its mouth is rounded in a call of its own.
+- Extending the lateral frame into the idler cheek (it spans 0.32 into the cheek's x span) put the tine in pin A's line;
+  not needed: there the frame lies inside the bar.
+- Candidate, fit and FEM checks used a scratch body manifest with the replacement geometry. The full `make.py` chain was not run.
+- `round_body` now treats an OCC exception (no parameter on edge) as a call it could not build.
+
+
 ## Background figures
 
 - 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.
