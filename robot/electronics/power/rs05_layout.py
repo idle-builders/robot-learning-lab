@@ -30,7 +30,9 @@ SRC = {
     'sts3250': 'Feetech STS3250 product specification A/0 2024-01-16 (artifacts/robot/actuators/interfaces/sources/feetech-sts3250-spec.pdf)',
     'st3215': 'Waveshare ST3215 Servo wiki (www.waveshare.com/wiki/ST3215_Servo) and SKU 22414 specifications at https://docs.waveshare.com/ST3215_Servo',
     'pololu_f12': 'Pololu D42V110F12, www.pololu.com/product/5677, read 2026-12-19',
-    'pololu_f5': 'Pololu D42V110F5, www.pololu.com/product/5671, read 2026-12-19',
+    'pololu_head5': 'Pololu D24V50F5 (2851): 6-38 V in, 5 V 5 A typ, 17.8 x 20.3 x 8.8 mm, www.pololu.com/product/2851/specs,'
+                    ' read 2026-12-21; the accepted head\'s local 5 V (M-f78pta)',
+    'fit': 'robot/electronics/power/rs05-fit.json (torso, carriers_final) and rs05-head-fit.json (head), T-qkhhnx',
     'pololu_d24': 'Pololu D24V22F5, https://www.pololu.com/product/2858, read 2026-12-19',
     'p50b': 'Molicel INR-21700-P50B product page and data sheet, https://www.molicel.com/product/inr-21700-p50b/'
             ' and https://files.batteryjunction.com/frontend/files/molicel/DataSheets/MOLICEL-P50B-Updated-DataSheet.pdf',
@@ -309,13 +311,13 @@ PARTS = [  # item, qty, supplier/source, price, status
     ('Molicel INR-21700-P50B cell', 10, 'unknown (no supplier recorded)', 'unknown', 'battery'),
     ('10S battery monitor, TI BQ76952 (3-16S)', 1, 'TI / distributors (on the custom BMS board, T-jj3wtm)', 'unknown', 'bq76952'),
     ('Pololu D42V110F12 12 V step-down (12-60 V in, 9 A typical continuous at 42 V), one per rail', 3, 'Pololu 5677', '$69.95', 'pololu_f12'),
-    ('Pololu D42V110F5 5 V step-down (5-60 V in, 11 A at 42 V) - kept from r33', 1, 'Pololu 5671', '$69.95', 'pololu_f5'),
+    ('Pololu D24V50F5 5 V step-down for the ROCK 4D, in the head on the 12 V head feed (the accepted head)', 1, 'Pololu 2851', 'unknown', 'pololu_head5'),
     ('Pololu D36V28F5 supervisor 5 V (5.3-50 V in, replaces D24V22F5, max 36 V), on the brake clamp board', 1, 'Pololu 3782', 'unknown', 'boards'),
     ('CANable 2.0 USB-CAN (candleLight / gs_usb, CAN 2.0 1 Mbps)', 2, 'Openlight Labs store (canable.io)', 'not stated on the page', 'canable'),
     ('Waveshare Bus Servo Adapter (A), USB mode', 2, 'Waveshare', 'unknown', 'bus_adapter'),
     ('AMASS XT30(2+2)-F motor drops for the RS05 harness', 10, 'unknown', 'unknown', 'rs05_manual'),
     ('120 ohm CAN terminators at the elbow and ankle ends', 4, 'unknown', 'unknown', 'rs05_manual'),
-    ('Bel Fuse 0679L SMD fuses (125 VDC): 20 A x 4 RS05 limbs, 10 A x 4 regulator inputs, 1 A supervisor feed', 9, 'Bel Fuse', 'unknown', 'boards'),
+    ('Bel Fuse 0679L SMD fuses (125 VDC): 20 A x 4 RS05 limbs, 10 A x 3 regulator inputs, 1 A supervisor feed', 8, 'Bel Fuse', 'unknown', 'boards'),
     ('Eaton Bussmann 1025HC40 main fuse (40 A, 72 VDC, 500 A interrupting)', 1, 'Eaton', 'unknown', 'boards'),
     ('AMASS XT60 cable pair as the service disconnect (r33: XT90); XT30PW-M charge port on a back-shell bezel', 1, 'AMASS (LCSC)', '$0.59 + $0.38', 'boards'),
     ('Custom boards: BMS (BQ76952, CHG/DSG FETs as main switch, SI2325DS precharge), distribution, brake clamp, supervisor (RP2040-Zero)', 4, 'to make', 'unknown', 'boards'),
@@ -336,8 +338,11 @@ CHANGES = [
     'Motor distribution keeps its four limb branches, now for the RS05 chains (R/L leg 3, R/L arm 2) at pack voltage; the limb'
     ' clamps and per-limb bulk capacitors stay as directions, rated for the clamped transient.',
     'Supervisor 5 V: D24V22F5 (max 36 V in) cannot run on 42 V; a D36V28F5 (5.3-50 V in) replaces it (T-qkhhnx).',
-    'Electronics 5 V D42V110F5 stays (60 V in) at its r33 central position; the head gets the protected 12 V endpoint.',
-    'New: two CAN buses and two Feetech buses to the ROCK 4D over four USB ports (2 x CANable 2.0, 2 x Bus Servo Adapter).',
+    'The r33 central 5 V D42V110F5 is dropped (T-qkhhnx, 2026-12-21): the head the owner accepted (M-f78pta) makes the ROCK'
+    ' 4D\'s 5 V itself with a Pololu D24V50F5 on the protected 12 V head feed, and the torso had no room left for it.',
+    'New: two CAN buses and two Feetech buses to the ROCK 4D over four USB ports (2 x CANable 2.0, 2 x Bus Servo Adapter);'
+    ' the right-side pair sits in the head next to the ROCK 4D, the left-side pair in the torso (the head has room for one'
+    ' pair, owner 2026-12-21: "Move them to the head"), so two USB cables run through the neck.',
     'Regeneration: the RS05 manual warns that back-driven motors need a supply that absorbs the energy. T-qkhhnx drops the'
     ' per-branch reverse blockers: regenerated energy returns to the pack through the closed CHG FET, and one central brake'
     ' clamp across the motor bus catches it when the pack is full or the BMS / e-stop opens the main.',
@@ -434,7 +439,7 @@ def svg(rows, rails, branches, whole, timing):
         box(cx, y, 340, 66, f'{r} ({len([n for n in names if n != "head"])} servos)', [', '.join(parts[:3]), ', '.join(parts[3:])], '#fff3e0')
         line(515, y0 + 103 + i * 80, cx, y + 33, '#e67e22', wdt=1.2)
     # compute
-    box(540, 600, 230, 140, 'Compute: ROCK 4D (head)', ['head 12 V endpoint (local regulator)', '2 x CANable 2.0 (USB, gs_usb)', '2 x Bus Servo Adapter (USB)',
+    box(540, 600, 230, 140, 'Compute: ROCK 4D (head)', ['head 12 V endpoint, D24V50F5 5 V', 'CAN-R + TTL-R adapters in the head,', '  CAN-L + TTL-L in the torso (USB)',
                                                          f'CAN-R/L: {timing["CAN-R"]["cycle_us"]} us per cycle', f'  {timing["CAN-R"]["load_at_50Hz"]*100:.0f} % at 50 Hz, {timing["CAN-R"]["load_at_200Hz"]*100:.0f} % at 200 Hz',
                                                          f'TTL-R: {timing["TTL-R"]["cycle_us"]} us, TTL-L {timing["TTL-L"]["cycle_us"]} us'], '#e8f0fb')
     a('<polyline points="515,537 532,537 532,575 600,575" fill="none" stroke="#e67e22" stroke-width="1.6"/>')

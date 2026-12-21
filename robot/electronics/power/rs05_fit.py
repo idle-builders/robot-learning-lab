@@ -19,7 +19,11 @@ planning envelopes in the RS05 body's torso:
 Scenarios: keep (today's chassis, carriers, r33 boards and nine cells stay), today_plus_one (the nine cells stay, the
 carriers come out, a tenth cell and every board go in), today_plus_one_bought (the same with only the bought boards,
 then the largest flat boards that still go in: the room left for the boards still to be designed), rebuild (cells and
-carriers out, the ten cells as welded blocks in the form that places most).
+carriers out, the ten cells as welded blocks in the form that places most). T-qkhhnx adds: today_plus_one_designed
+(the custom boards from rs05_boards.py), chassis_kept_designed and chassis_cradle_kept_designed (today's chassis, and
+its pelvis cradle, stay; only the front, and rear, carriers come out), carriers_planned (every item mounted: card
+guides, the tenth cell in a saddle), its carriers_planned_head_* variants (what moving parts to the head frees), and
+carriers_final (the result the owner chose: the right CAN and servo-bus adapters in the head, rs05_head_fit.py).
 
 Sizes come from the maker's page where it gives them; parts still to be designed (the 10S BMS, the RS05 branch board,
 the dump resistors, the port and fuse targets kept from r33) are planning envelopes and say so: their fit reserves room,
@@ -394,7 +398,10 @@ def designed_items():
                   target=[0, -30, 300], source=f"rs05-boards.json: {b['function']}") for b in rec["boards"] if b.get("envelope_mm")]
     items += [dict(name=c["name"], size_mm=c["size_mm"], qty=1, kind="bought", group="ports", target=[0, 45, 300],
                    source=c["source"]) for c in rec["cable_items"]]
-    return items, hashlib.sha256(BOARDS_RECORD.read_bytes()).hexdigest()
+    # stamp what the fit reads (names, envelopes, cable items), so a wording change in the board record does not mark
+    # the fit as stale
+    read = json.dumps([[it["name"], it["size_mm"]] for it in items], sort_keys=True).encode()
+    return items, hashlib.sha256(read).hexdigest()
 
 
 def is_carrier(n, p):
@@ -419,6 +426,8 @@ def drop_for(which):
             "carriers_planned_head_adapters": lambda n, p: n.startswith(FRONT_CARRIER + REAR_CARRIER),
             "carriers_planned_head_compute_set": lambda n, p: n.startswith(FRONT_CARRIER + REAR_CARRIER),
             "carriers_planned_head_all": lambda n, p: n.startswith(FRONT_CARRIER + REAR_CARRIER),
+            "carriers_planned_head_split": lambda n, p: n.startswith(FRONT_CARRIER + REAR_CARRIER),
+            "carriers_final": lambda n, p: n.startswith(FRONT_CARRIER + REAR_CARRIER),
             }.get(which, lambda n, p: is_carrier(n, p) and not p.get("role", "").startswith("battery"))
 
 
@@ -864,7 +873,7 @@ def build(args):
         plus1_designed = scenario(body, sets, sw, wall, inside, fw, bw, assembly,
                                   lambda n, p: is_carrier(n, p) and not p.get("role", "").startswith("battery"),
                                   [it for it in bought if it["name"] not in on_boards] + designed, with_budget=True)[0]
-        plus1_designed["boards_record_sha256"] = boards_sha
+        plus1_designed["boards_sizes_sha256"] = boards_sha
     else:
         plus1_designed = old["today_plus_one_designed"]
     # today's chassis, pelvis cradle, rear IMU/ADC carrier and nine cells stay; only the front power carrier (stage 3)
@@ -874,7 +883,7 @@ def build(args):
                                 [it for it in bought if it["name"] not in on_boards + ("IMU_board_4517",
                                                                                                 "ADC_board_6494")]
                                 + designed, with_budget=True)[0]
-        chassis_kept["boards_record_sha256"] = boards_sha
+        chassis_kept["boards_sizes_sha256"] = boards_sha
     else:
         chassis_kept = old["chassis_kept_designed"]
     # the chassis (shoulder grips, neck cradle, hip mounts) and the pelvis cradle with today's nine cells stay; both the
@@ -883,7 +892,7 @@ def build(args):
         cradle_kept = scenario(body, sets, sw, wall, inside, fw, bw, assembly, drop_for("chassis_cradle_kept_designed"),
                                [it for it in bought if it["name"] not in on_boards] + designed,
                                with_budget=True)[0]
-        cradle_kept["boards_record_sha256"] = boards_sha
+        cradle_kept["boards_sizes_sha256"] = boards_sha
     else:
         cradle_kept = old["chassis_cradle_kept_designed"]
     # the same set, each item mounted: what the new front and rear carriers are designed from
@@ -891,7 +900,7 @@ def build(args):
         planned = scenario(body, sets, sw, wall, inside, fw, bw, assembly, drop_for("carriers_planned"),
                            [mounted(it) for it in bought if it["name"] not in on_boards] + [mounted(it) for it in designed],
                            with_budget=False)[0]
-        planned["boards_record_sha256"] = boards_sha
+        planned["boards_sizes_sha256"] = boards_sha
         planned["mount"] = dict(guide_rail_mm=GUIDE_RAIL_MM, wire_band_mm=WIRE_BAND_MM, saddle_wall_mm=SADDLE_WALL_MM)
     else:
         planned = old.get("carriers_planned")
@@ -903,11 +912,17 @@ def build(args):
     compute_set = head_adapters + ("Reg_5V_compute_D42V110F5",)      # everything that serves the ROCK 4D
     for variant, out in (("carriers_planned_head_power", head_power), ("carriers_planned_head_adapters", head_adapters),
                          ("carriers_planned_head_compute_set", compute_set),
-                         ("carriers_planned_head_all", head_adapters + head_power)):
+                         ("carriers_planned_head_all", head_adapters + head_power),
+                         # what the head has room for (rs05_head_fit.py, 2026-12-21): one CAN and one servo-bus adapter
+                         ("carriers_planned_head_split", ("CAN_R_CANable2", "TTL_R_Waveshare_adapter")),
+                         # the result: one CAN and one servo-bus adapter in the head, and the torso's 5 V compute
+                         # regulator dropped: the head the owner accepted (M-f78pta) makes the ROCK 4D's 5 V itself
+                         # with a Pololu D24V50F5 on the 12 V head feed (rs05_head_fit.py places it)
+                         ("carriers_final", ("CAN_R_CANable2", "TTL_R_Waveshare_adapter", "Reg_5V_compute_D42V110F5"))):
         if want(variant):
             v = scenario(body, sets, sw, wall, inside, fw, bw, assembly, drop_for("carriers_planned"),
                          [mounted(it) for it in bought + designed if it["name"] not in on_boards + out])[0]
-            v["boards_record_sha256"] = boards_sha
+            v["boards_sizes_sha256"] = boards_sha
             v["moved_to_head"] = list(out)
             variants[variant] = v
         elif old.get(variant):
@@ -974,12 +989,21 @@ def build(args):
                                               "card guides (rails on the long edges, a wire band on the short "
                                               "ones), the tenth cell in a saddle; the layout the new front and rear carriers are built from",
                                          **planned)} if planned else {}),
-            **{k: dict(what="as carriers_planned with " + {
-                "carriers_planned_head_power": "the head's 12 V regulator and the compute's 5 V regulator",
-                "carriers_planned_head_adapters": "the four USB bus adapters",
-                "carriers_planned_head_compute_set": "the four USB bus adapters and the compute's 5 V regulator",
-                "carriers_planned_head_all": "the four USB bus adapters and both head regulators"}[k]
-                          + " moved to the head (not placed in the torso)", **v) for k, v in variants.items()},
+            **{k: dict(what={
+                "carriers_planned_head_power": "as carriers_planned with the head's 12 V regulator and the compute's "
+                                               "5 V regulator moved to the head (not placed in the torso)",
+                "carriers_planned_head_adapters": "as carriers_planned with the four USB bus adapters moved to the head "
+                                                  "(not placed in the torso)",
+                "carriers_planned_head_compute_set": "as carriers_planned with the four USB bus adapters and the "
+                                                     "compute's 5 V regulator moved to the head (not placed in the torso)",
+                "carriers_planned_head_all": "as carriers_planned with the four USB bus adapters and both head "
+                                             "regulators moved to the head (not placed in the torso)",
+                "carriers_planned_head_split": "as carriers_planned with one CAN and one servo-bus adapter (what the "
+                                               "head has room for, rs05-head-fit.json) moved to the head",
+                "carriers_final": "the result: as carriers_planned with the right CAN and servo-bus adapters in the "
+                                  "head (rs05-head-fit.json) and the torso's 5 V compute regulator dropped, because "
+                                  "the accepted head makes the ROCK 4D's 5 V itself (M-f78pta: a Pololu D24V50F5 on "
+                                  "the 12 V head feed, placed in the head fit)"}[k], **v) for k, v in variants.items()},
             rebuild=dict(what="today's printed carriers, cells, r33 boards and IMU/ADC come out (shells, RS05 drums, "
                               "hip yaw cases and neck core stay); the ten cells go in as welded blocks (the pack form "
                               "that placed most cells) and every board is packed; the room left is what a new chassis "
@@ -1044,7 +1068,8 @@ def main():
                     choices=("keep", "today_plus_one", "today_plus_one_bought", "today_plus_one_designed", "chassis_kept_designed",
                              "chassis_cradle_kept_designed", "carriers_planned",
                              "carriers_planned_head_power", "carriers_planned_head_adapters",
-                             "carriers_planned_head_compute_set", "carriers_planned_head_all", "rebuild"))
+                             "carriers_planned_head_compute_set", "carriers_planned_head_all",
+                             "carriers_planned_head_split", "carriers_final", "rebuild"))
     ap.add_argument("--manifest", help="debug only: another manifest (the record names the one it read)")
     a = ap.parse_args()
     if a.only:

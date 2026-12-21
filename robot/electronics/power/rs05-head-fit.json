@@ -1,0 +1,303 @@
+{
+ "schema": "ape0.power.rs05-head-fit.v1",
+ "task": "T-qkhhnx",
+ "decision": "owner 2026-12-21: the ROCK 4D's bus adapters and 5 V regulator move to the head",
+ "manifest": "artifacts/robot/body/rs05/assembly-parts-rs05.json",
+ "manifest_sha256": "68b56554a041d16e2263037f4a62fac76f18dd7767f5791d9aecd250aaf5dc76",
+ "head_source": {
+  "path": "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json",
+  "sha256": "f2b0ac4a019063fd4f4a03530109187e2176b99d6543ffa24438369223dea3ed",
+  "removed": [
+   "upper__neck_yaw_case_XM335",
+   "upper__neck_root_M2x6_",
+   "combined__neck_root_cradle",
+   "neck_root_tower_"
+  ],
+  "links": [
+   "head",
+   "neck_lift",
+   "neck_lifter",
+   "neck_pitch_arm_idler",
+   "neck_pitch_arms",
+   "neck_push_link",
+   "neck_yaw"
+  ],
+  "ranges_deg": {
+   "neck_yaw": [
+    -60.0,
+    60.0
+   ],
+   "neck_pitch": [
+    -30.0,
+    18.0
+   ]
+  }
+ },
+ "method": "Method, with rs05_fit.py's voxel tools (1 mm, the same clearances):\n  1. the room inside the head skin: enclosed in x and y on each z layer, less the head's parts (ROCK 4D, cameras,\n     microphone, fan, heatsink, carriers) with 1 mm, less 2 mm round what the neck-yaw link sweeps through the head\n     over the declared neck pitch range (the head moves about the neck; its own parts ride with it);\n  2. each item mounted as on the torso carriers (rs05_fit.mounted: card guides on the long edges, a wire band on the\n     short ones), placed largest first nearest the ROCK 4D, any orientation; the insertion path is checked only against\n     the other items, because how the head skin opens and in which order its parts go in is not decided here;\n  3. the exact check: mesh overlaps and sampled distances to the head's parts and to the neck-yaw link's parts at\n     every sampled pitch.",
+ "limitations": [
+  "Insertion paths are checked only between the placed items: how the head skin opens and the order its parts go in are not decided here.",
+  "Item sizes are maker envelopes plus the card-guide allowances; cables and connectors at the adapters' USB ends are inside those allowances only as far as the wire band reaches."
+ ],
+ "voxel_mm": 1.0,
+ "clearance_fixed_mm": 1.0,
+ "clearance_moving_mm": 2.0,
+ "head_skin": [
+  "head_skin_front",
+  "head_skin_back"
+ ],
+ "head_parts": [
+  "B0410_supplier_native_v23",
+  "B0196_supplier_native_v23",
+  "microphone_6049_v23",
+  "ROCK4D_official",
+  "Radian_INL25001_bare",
+  "SameSky_4010_fan",
+  "TIM_3M8810_cut",
+  "Wuerth_61304021821_official",
+  "compute_rear_nut_2",
+  "compute_rear_nut_3",
+  "compute_rear_washer_2",
+  "compute_rear_washer_3",
+  "fan_M3x16_guide",
+  "fan_black_formed_lead",
+  "fan_bridge_nut_0",
+  "fan_bridge_nut_1",
+  "fan_bridge_standoff_0",
+  "fan_bridge_standoff_1",
+  "fan_lead_guide_r16",
+  "fan_nut_-21_430",
+  "fan_nut_-21_462",
+  "fan_nut_11_462",
+  "fan_red_formed_lead",
+  "fan_tach_insulating_cap",
+  "fan_washer_-21_430",
+  "fan_washer_-21_462",
+  "fan_washer_11_462",
+  "fan_yellow_formed_lead",
+  "heatsink_nonpreloaded_guard",
+  "compute_FF4_spacer_0",
+  "compute_FF4_spacer_1",
+  "compute_FF4_spacer_2",
+  "compute_FF4_spacer_3",
+  "combined__head_sensor_compute_carrier",
+  "combined__head_sensor_compute_carrier_steel_sleeves",
+  "fan_bridge_plate",
+  "fan_bridge_plate_steel_sleeves",
+  "fan_plate_M3x16_11_462",
+  "fan_plate_M3x16_-21_462",
+  "fan_lead_guide_r16_steel_sleeves",
+  "B0410_camera_M2x10_0",
+  "B0410_camera_M2x10_1",
+  "B0410_camera_M2x10_2",
+  "B0410_camera_M2x10_3",
+  "B0196_camera_M2x10_0",
+  "B0196_camera_M2x10_1",
+  "B0196_camera_M2x10_2",
+  "B0196_camera_M2x10_3",
+  "mic_side_M2x6_0",
+  "compute_M2p5x25_0",
+  "compute_M2p5x25_1",
+  "compute_M2p5x10_2",
+  "compute_M2p5x10_3",
+  "compute_M2p5_washer_0",
+  "compute_M2p5_washer_1",
+  "compute_M2p5_washer_2",
+  "compute_M2p5_washer_3",
+  "neck_head_u",
+  "neck_head_u_steel_sleeves",
+  "neck_cross_pin",
+  "neck_crank_pin",
+  "heatsink_nonpreloaded_guard_steel_sleeves",
+  "head_skin_front_steel_sleeves",
+  "head_skin_back_steel_sleeves",
+  "head_seat_M3x8_0",
+  "head_seat_M3x8_1",
+  "head_skin_lug_M2x8_0",
+  "head_skin_lug_M2x8_1",
+  "head_skin_lug_M2x8_2",
+  "head_skin_lug_M2x8_3",
+  "head_skin_join_M2x6_0",
+  "head_skin_join_M2x6_1",
+  "head_skin_join_M2x6_2"
+ ],
+ "filled_as_convex_hull": [
+  "B0196_supplier_native_v23",
+  "B0410_supplier_native_v23",
+  "ROCK4D_official",
+  "SameSky_4010_fan",
+  "compute_FF4_spacer_2",
+  "compute_FF4_spacer_3",
+  "fan_bridge_standoff_0",
+  "fan_bridge_standoff_1",
+  "microphone_6049_v23"
+ ],
+ "neck_pitch_deg": {
+  "range": [
+   -30.0,
+   18.0
+  ],
+  "samples": 17
+ },
+ "swept_voxels": {
+  "neck pitch (neck-yaw link in the head frame)": 21134
+ },
+ "room_cm3": {
+  "enclosed": 517.6,
+  "head_parts": 141.8,
+  "free_with_clearances": 299.5,
+  "items_total": 38.8,
+  "free_after_placing": 250.0
+ },
+ "mount": {
+  "guide_rail_mm": 2.0,
+  "wire_band_mm": 1.5
+ },
+ "placements": [
+  {
+   "item": "TTL_R_Waveshare_adapter",
+   "placed": true,
+   "size_mm": [
+    45.0,
+    13.0,
+    37.0
+   ],
+   "center_mm": [
+    -0.5,
+    32.5,
+    451.5
+   ],
+   "bounds_mm": [
+    [
+     -23.0,
+     26.0,
+     433.0
+    ],
+    [
+     22.0,
+     39.0,
+     470.0
+    ]
+   ],
+   "insert_along": "-y (front shell off)",
+   "from_target_mm": 32.4,
+   "mount": "card_guide",
+   "board_mm": [
+    42.0,
+    33.0,
+    13.0
+   ]
+  },
+  {
+   "item": "CAN_R_CANable2",
+   "placed": true,
+   "size_mm": [
+    10.0,
+    24.0,
+    53.0
+   ],
+   "center_mm": [
+    28.0,
+    23.0,
+    452.5
+   ],
+   "bounds_mm": [
+    [
+     23.0,
+     11.0,
+     426.0
+    ],
+    [
+     33.0,
+     35.0,
+     479.0
+    ]
+   ],
+   "insert_along": "-y (front shell off)",
+   "from_target_mm": 36.7,
+   "mount": "card_guide",
+   "board_mm": [
+    50.0,
+    20.0,
+    10.0
+   ]
+  },
+  {
+   "item": "Reg_5V_head_D24V50F5",
+   "placed": true,
+   "size_mm": [
+    23.3,
+    21.8,
+    8.8
+   ],
+   "center_mm": [
+    -7.0,
+    17.0,
+    476.5
+   ],
+   "bounds_mm": [
+    [
+     -18.65,
+     6.1,
+     472.1
+    ],
+    [
+     4.65,
+     27.9,
+     480.9
+    ]
+   ],
+   "insert_along": "-y (front shell off)",
+   "from_target_mm": 31.0,
+   "mount": "card_guide",
+   "board_mm": [
+    20.3,
+    17.8,
+    8.8
+   ]
+  }
+ ],
+ "exact_check": {
+  "TTL_R_Waveshare_adapter": {
+   "overlap_fixed_mm3": 0,
+   "nearest_fixed": {
+    "part": "fan_plate_M3x16_11_462",
+    "mm": 1.4
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 1.0,
+   "overlap_by_part": {},
+   "overlap_unmeasured": {}
+  },
+  "CAN_R_CANable2": {
+   "overlap_fixed_mm3": 0,
+   "nearest_fixed": {
+    "part": "head_skin_back",
+    "mm": 0.54
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 1.0,
+   "overlap_by_part": {},
+   "overlap_unmeasured": {}
+  },
+  "Reg_5V_head_D24V50F5": {
+   "overlap_fixed_mm3": null,
+   "nearest_fixed": {
+    "part": "fan_bridge_plate",
+    "mm": 1.6
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 2.1,
+   "overlap_by_part": {},
+   "overlap_unmeasured": {
+    "fixed": {
+     "ROCK4D_official": {}
+    }
+   },
+   "overlap_with_convex_hull_mm3": {
+    "ROCK4D_official": 0.0
+   }
+  }
+ },
+ "not_placed": [],
+ "seconds": 10.0
+}

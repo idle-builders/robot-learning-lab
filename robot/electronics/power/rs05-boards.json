@@ -548,14 +548,14 @@
   },
   {
    "name": "Distribution_board",
-   "function": "main fuse 40 A; branch fuses 20 A x 4 (RS05 R/L leg, R/L arm), 10 A x 4 (three D42V110F12, the D42V110F5), 1 A x 1 (supervisor feed); motor bulk capacitance 2 x 470 uF 63 V",
+   "function": "main fuse 40 A; branch fuses 20 A x 4 (RS05 R/L leg, R/L arm), 10 A x 3 (the three D42V110F12), 1 A x 1 (supervisor feed); motor bulk capacitance 2 x 470 uF 63 V",
    "outline_mm": [
-    58,
-    34
+    44,
+    44
    ],
    "envelope_mm": [
-    58.0,
-    34.0,
+    44.0,
+    44.0,
     15.1
    ],
    "parts": [
@@ -565,7 +565,7 @@
     },
     {
      "part": "FUSE_0679L",
-     "qty": 9
+     "qty": 8
     },
     {
      "part": "CAP_470U_63V",
@@ -584,7 +584,7 @@
      "qty": 1
     }
    ],
-   "parts_cover": 0.59,
+   "parts_cover": 0.6,
    "planning_parts": [
     "PAD_12AWG",
     "PAD_18AWG",
@@ -595,62 +595,62 @@
      "part": "CAP_470U_63V#0",
      "x": 6.5,
      "y": 1.5,
-     "w": 12.5,
-     "h": 25.0
+     "w": 25.0,
+     "h": 12.5
     },
     {
      "part": "CAP_470U_63V#1",
-     "x": 20.0,
-     "y": 1.5,
+     "x": 6.5,
+     "y": 15.0,
      "w": 12.5,
      "h": 25.0
     },
     {
      "part": "FUSE_40A#0",
-     "x": 6.5,
-     "y": 27.5,
-     "w": 12.4,
-     "h": 4.5
+     "x": 32.5,
+     "y": 1.5,
+     "w": 4.5,
+     "h": 12.4
     },
     {
      "part": "PAD_12AWG#0",
-     "x": 19.9,
-     "y": 27.5,
-     "w": 8.0,
-     "h": 5.0
+     "x": 32.5,
+     "y": 14.9,
+     "w": 5.0,
+     "h": 8.0
     },
     {
      "part": "PAD_12AWG#1",
-     "x": 28.9,
-     "y": 27.5,
+     "x": 20.0,
+     "y": 15.0,
      "w": 8.0,
      "h": 5.0
     },
     {
      "part": "PAD_12AWG#2",
-     "x": 37.9,
-     "y": 1.5,
+     "x": 20.0,
+     "y": 21.0,
      "w": 8.0,
      "h": 5.0
     },
     {
      "part": "PAD_12AWG#3",
-     "x": 46.9,
-     "y": 6.5,
+     "x": 29.0,
+     "y": 23.9,
      "w": 8.0,
      "h": 5.0
     },
     {
      "part": "PAD_12AWG#4",
-     "x": 37.9,
-     "y": 7.5,
+     "x": 20.0,
+     "y": 27.0,
      "w": 8.0,
      "h": 5.0
     },
     {
      "part": "PAD_12AWG#5",
-     "x": 46.9,
-     "y": 12.5,
+     "x": 29.0,
+     "y": 29.9,
      "w": 8.0,
      "h": 5.0
     },
@@ -677,85 +677,78 @@
     },
     {
      "part": "PAD_18AWG#2",
-     "x": 37.9,
-     "y": 13.5,
-     "w": 5.0,
-     "h": 3.5
+     "x": 1.5,
+     "y": 25.5,
+     "w": 3.5,
+     "h": 5.0
     },
     {
      "part": "PAD_18AWG#3",
-     "x": 37.9,
-     "y": 18.0,
-     "w": 5.0,
-     "h": 3.5
+     "x": 1.5,
+     "y": 31.5,
+     "w": 3.5,
+     "h": 5.0
     },
     {
      "part": "PAD_18AWG#4",
-     "x": 37.9,
-     "y": 22.5,
+     "x": 38.5,
+     "y": 6.5,
      "w": 3.5,
      "h": 5.0
     },
     {
      "part": "FUSE_0679L#0",
-     "x": 33.5,
-     "y": 1.5,
+     "x": 20.0,
+     "y": 35.9,
      "w": 2.5,
      "h": 6.1
     },
     {
      "part": "FUSE_0679L#1",
-     "x": 33.5,
-     "y": 8.6,
+     "x": 23.5,
+     "y": 35.9,
      "w": 2.5,
      "h": 6.1
     },
     {
      "part": "FUSE_0679L#2",
-     "x": 33.5,
-     "y": 15.7,
+     "x": 27.1,
+     "y": 35.9,
      "w": 2.5,
      "h": 6.1
     },
     {
      "part": "FUSE_0679L#3",
-     "x": 37.9,
-     "y": 28.5,
-     "w": 6.1,
-     "h": 2.5
+     "x": 30.6,
+     "y": 35.9,
+     "w": 2.5,
+     "h": 6.1
     },
     {
      "part": "FUSE_0679L#4",
-     "x": 45.0,
-     "y": 18.5,
-     "w": 6.1,
-     "h": 2.5
+     "x": 34.2,
+     "y": 35.9,
+     "w": 2.5,
+     "h": 6.1
     },
     {
      "part": "FUSE_0679L#5",
-     "x": 45.0,
-     "y": 22.0,
-     "w": 6.1,
-     "h": 2.5
+     "x": 38.5,
+     "y": 12.5,
+     "w": 2.5,
+     "h": 6.1
     },
     {
      "part": "FUSE_0679L#6",
-     "x": 45.0,
-     "y": 25.6,
-     "w": 6.1,
-     "h": 2.5
+     "x": 38.5,
+     "y": 19.6,
+     "w": 2.5,
+     "h": 6.1
     },
     {
      "part": "FUSE_0679L#7",
-     "x": 45.0,
-     "y": 29.1,
-     "w": 6.1,
-     "h": 2.5
-    },
-    {
-     "part": "FUSE_0679L#8",
-     "x": 52.1,
-     "y": 18.5,
+     "x": 38.0,
+     "y": 26.7,
      "w": 2.5,
      "h": 6.1
     }
@@ -763,7 +756,7 @@
   },
   {
    "name": "Brake_clamp_supervisor_board",
-   "function": "motor-bus brake clamp (turn-on above 42 V, below 60 V) into a 50 W resistor on a 3 mm aluminium plate; the RP2040 supervisor (e-stop, rail sequencing: EN of the four regulators, I2C to the BQ76952, UART to the ROCK 4D) and its always-on 5 V regulator",
+   "function": "motor-bus brake clamp (turn-on above 42 V, below 60 V) into a 50 W resistor on a 3 mm aluminium plate; the RP2040 supervisor (e-stop, rail sequencing: EN of the three 12 V regulators, I2C to the BQ76952, UART to the ROCK 4D) and its always-on 5 V regulator",
    "outline_mm": [
     56,
     42

@@ -270,6 +270,34 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
   CHG FET and one central clamp catches it when the pack is full or the main is open. With the ten cells, the bought
   boards, these four, an XT60 service pair and an XT30PW charge port, the torso fit places everything (scenario
   today_plus_one_designed: 0 mm3 overlap, nearest 0.74 mm fixed, 2.55 mm moving, 862 cm3 still free).
+- That scenario also took out the spine chassis, which carries the shoulder grips, neck cradle and hip mounts, and
+  packed boards 1 mm apart in any orientation. Redone on 2026-12-21 (`rs05-fit.json`, T-qkhhnx):
+  - Keeping today's chassis and pelvis cradle and replacing only the front and rear carriers places everything with
+    the boards packed loose (chassis_cradle_kept_designed).
+  - With every board mounted as it would really be held, one board is always left over:
+    - On plate patches facing the shell openings (2.5 mm plate, 2-3 mm standoffs, 1.5-3 mm band), 7-8 of 17 items
+      stayed out.
+    - In printed card guides (2 mm rails on the long edges, a 1.5 mm wire band on the short ones; carriers_planned),
+      three stayed out.
+    - A beam three times as wide changed nothing.
+    - The supervisor on the BMS board (74 mm long) made it worse.
+    - The supervisor on the brake-clamp board, which already holds its 5 V regulator, made it no worse
+      (56 x 42 mm, kept).
+  - Owner 2026-12-21, after the measured options: "Move them to the head" (the ROCK 4D's four USB bus adapters and its
+    5 V regulator).
+  - The head (`rs05_head_fit.py`, `rs05-head-fit.json`; main's head, open maker meshes filled as their convex hulls,
+    the neck-yaw link swept over the neck pitch range) has room for one CAN and one servo-bus adapter plus a
+    D24V50F5, and not for the other pair.
+  - The head the owner accepted in October (M-f78pta) already makes the ROCK 4D's 5 V with a Pololu 2851 (D24V50F5) on
+    the 12 V head feed. So the torso's r33 D42V110F5 is dropped, and the distribution board loses a 10 A fuse
+    (44 x 44 mm).
+  - Result (carriers_final): the tenth cell and the twelve remaining boards and ports fit the torso in card guides
+    (0 mm3 overlap; nearest sampled 0.56 mm fixed, 1.68 mm to the neck idler at -60 deg yaw, 1.0 mm between items).
+  - The right CAN and servo-bus adapters and the D24V50F5 fit the head (0 mm3, also against the convex hulls; nearest
+    0.54 mm to the head skin).
+  - The left pair's two USB cables run through the neck.
+  - Not yet built: the printed carriers themselves (rails, saddle, mounts to the chassis), the wiring and the
+    assembly order.
 
 ### Narrower than the RS05, complete and on an existing rail (read 2026-12-05 / 06)
 

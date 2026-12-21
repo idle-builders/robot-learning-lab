@@ -15,14 +15,17 @@ each fits on, so the fit can place them:
 Architecture against the T-56bwsw layout (same functions, fewer and smaller boards):
   * BMS: the BQ76952 drives high-side N-FETs, so its CHG / DSG FETs are also the main switch, and its PCHG / PDSG
     P-FETs with a resistor are the precharge: r33's main/precharge board goes.
-  * Distribution: one main fuse and one fuse per branch (4 RS05 limbs, 4 regulator inputs, the supervisor feed) on one
+  * Distribution: one main fuse and one fuse per branch (4 RS05 limbs, the 3 regulator inputs, the supervisor feed) on one
     small board with the motor bulk capacitors. No reverse blockers: regenerated energy flows back into the pack through
     the closed CHG FET, so one central brake clamp replaces four.
   * Brake clamp: comparator + N-FET + a 50 W TO-220 resistor on a heatsink plate across the motor bus, always
     connected (it also works when the BMS opens on a full pack or the e-stop drops the main); plus the supervisor's
     always-on 5 V regulator (D36V28F5, fed before the main switch).
-  * Supervisor: an RP2040-Zero on a small carrier: e-stop (hard-wired to BQ76952 DFETOFF and the limb regulators' EN),
-    rail sequencing, I2C to the BQ76952, UART to the ROCK 4D. r33's 94 x 68 mm supervisor goes.
+  * Supervisor: an RP2040-Zero on the brake clamp board, next to its 5 V regulator: e-stop (hard-wired to BQ76952
+    DFETOFF and the limb regulators' EN), rail sequencing, I2C to the BQ76952, UART to the ROCK 4D. r33's 94 x 68 mm
+    supervisor goes; as a board of its own it found no room once every board was in card guides (2026-12-21).
+  * The torso has no 5 V compute rail: the ROCK 4D makes its 5 V in the head from the 12 V head feed (D24V50F5, the
+    head the owner accepted, M-f78pta), so r33's D42V110F5 and its fuse go (2026-12-21).
   * Service disconnect: an XT60 cable pair (r33 XT90 target); charge port: XT30PW on a printed bezel (r33 target).
 
     .venv/bin/python -B robot/electronics/power/rs05_boards.py      # writes rs05-boards.json, layout drawings
@@ -92,16 +95,16 @@ BOARDS = [
          function="10S monitor and protection (cell OV/UV, OC, temperature), CHG/DSG high-side FETs as the main "
                   "switch (2 + 2 in parallel), PCHG/PDSG precharge, sense resistor, cell balancing"),
     dict(name="Distribution_board", heatsink_mm=0.0, parts=[
-        ("FUSE_40A", 1), ("FUSE_0679L", 9), ("CAP_470U_63V", 2), ("PAD_12AWG", 6), ("PAD_18AWG", 5), ("SUPPORT", 1)],
-         function="main fuse 40 A; branch fuses 20 A x 4 (RS05 R/L leg, R/L arm), 10 A x 4 (three D42V110F12, the "
-                  "D42V110F5), 1 A x 1 (supervisor feed); motor bulk capacitance 2 x 470 uF 63 V"),
+        ("FUSE_40A", 1), ("FUSE_0679L", 8), ("CAP_470U_63V", 2), ("PAD_12AWG", 6), ("PAD_18AWG", 5), ("SUPPORT", 1)],
+         function="main fuse 40 A; branch fuses 20 A x 4 (RS05 R/L leg, R/L arm), 10 A x 3 (the three D42V110F12), "
+                  "1 A x 1 (supervisor feed); motor bulk capacitance 2 x 470 uF 63 V"),
     # the supervisor sits on the brake clamp board next to its own 5 V regulator (T-qkhhnx, 2026-12-21): as a board of
     # its own it found no slot in the torso once every board was in card guides (rs05_fit.py carriers_planned)
     dict(name="Brake_clamp_supervisor_board", heatsink_mm=3.0, parts=[
         ("LTO50", 1), ("NFET_100V", 1), ("TLV3012", 1), ("RC0603", 4), ("D36V28F5", 1), ("PAD_12AWG", 2),
         ("PAD_18AWG", 2), ("RP2040_ZERO", 1), ("PH_2", 1), ("PH_4", 1), ("PH_3", 1), ("PH_6", 1), ("SUPPORT", 2)],
          function="motor-bus brake clamp (turn-on above 42 V, below 60 V) into a 50 W resistor on a 3 mm aluminium "
-                  "plate; the RP2040 supervisor (e-stop, rail sequencing: EN of the four regulators, I2C to the "
+                  "plate; the RP2040 supervisor (e-stop, rail sequencing: EN of the three 12 V regulators, I2C to the "
                   "BQ76952, UART to the ROCK 4D) and its always-on 5 V regulator"),
 ]
 CABLE_ITEMS = [
