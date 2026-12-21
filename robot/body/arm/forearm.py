@@ -10,9 +10,9 @@ no search:
          axis, joined over it up into the bar), 2D-rounded, extruded across the tines, rounded alone
   beam   the front beam across the front tines (one (x, y) plan: main bar, medial link, pin A's end) and pin B's lug, each a
          2D-rounded prism, rounded alone
-then fused and the joins rounded in one call; then the recesses over the tube heads and the two centre holes are cut and
+then fused and the joins rounded, followed by pin A's bore and mouth. Then the recesses over the tube heads and the two centre holes are cut and
 their rims, floors and mouths rounded in one more. stage4_y.py cuts the hardware holes (horn / idler tubes, the upper case M2
-sleeves and head pockets, pin B's hole, flared); pin A's bore is cut before the joins' rounds.
+sleeves and head pockets, pin B's hole, flared).
 Printed on the horn cheek's outer face (up +x). Body frame (+x R side, -y face, +z up), mm; the left part is the x mirror."""
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def _round(sh, convex_r, concave_r, keep=lambda m: False, what="solid", convex_f
 
 
 def fork(S4, SC, E, hx, ix, holes):
-    """Cheeks + bar with the recesses and centre holes, rounded."""
+    """Rounded cheeks and bar before cutting recesses and centre holes."""
     from build123d import Circle, Face, Pos
     from design_kit import connector as KC
     from design_kit.shape_helpers import fillet_2d_face

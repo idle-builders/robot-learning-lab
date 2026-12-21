@@ -194,7 +194,7 @@ def build_stage4(report=None, Ts=None):
     import forearm as FA
     body = FA.build(sys.modules[__name__], SC, E, (hx0, hx1), (ix0, ix1), holes)
     print("[stage4_y] stage 4 body built", flush=True)
-    # 3. cutters: the elbow horn / idler holes, the case's upper M2 sleeves, the two line pins
+    # 3. cutters: the elbow horn / idler holes, the case's upper M2 sleeves, pin B
     cut, sleeves, slist = [], [], []
     def x_hole(yc, zc, r, x0, x1, top=None):   # teardrop along x (apex +z), optionally its roof cut flat at `top`
         return KC.transformed(KC.extrude_z(KC.teardrop(yc, zc, r, up=UP, top=top, tip_r=SC.TEAR_TIP_R), x0, x1), YZ)
@@ -213,7 +213,7 @@ def build_stage4(report=None, Ts=None):
     c2, s2, l2 = case_sleeves("upper")
     cut += c2; sleeves += s2; slist += l2
     from design_kit import rounding as R
-    # pin A's bore is cut in forearm.py (before the joins' rounds, which round its mouth)
+    # pin A's bore is cut in forearm.py (after rounding the joins, with a separate mouth round)
     bx_, bz_ = DL.PIN_B                        # pin B: along y through the lug (from the front), both mouths flared
     cut.append(R.flared_prism(KC.teardrop(bx_, bz_, DL.PIN_R - PIN_PRESS, up=UP, top=PIN_B_TOP, tip_r=SC.TEAR_TIP_R), "y",
                               DL.PIN_B_Y[0] - 1.0, DL.PIN_B_Y[1] + 1.0, mouths=(DL.BEAM_Y[0], DL.BAR2_Y - LUG_LINE_GAP), flare=FA.MOUTH_R))

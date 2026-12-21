@@ -587,8 +587,8 @@ holes. Today's members fused unrounded do not round in one call, even member by 
 fixed calls with no search:
 - fork (cheeks and bar), then each frame, then beam and lug, each rounded alone;
 - fuse and round the joins;
-- cut the recesses and centre holes, and round their edges convex first;
-- cut pin A and round its mouth.
+- cut pin A and round its mouth;
+- cut the recesses and centre holes, and round their edges convex first.
 
 On merged main (the faster `connector.sharp_edges`) today's final took 407 s with three builds running at once.
 
@@ -599,10 +599,10 @@ On merged main (the faster `connector.sharp_edges`) today's final took 407 s wit
 | edges: free sharp edges / corners | 127 / 8 | 0 / 0 |
 | walls: thinnest wall | 0.83 mm | 0.80 mm (idler recess lobe at its rim, rounds 0.2 there) |
 | holes: thinnest boss wall | 1.022 mm | 1.026 mm |
-| press: worst spacer support | 40.0 % | 46.7 % |
-| bridges over 40 mm, printed on support | idler ledge 46.4 (accepted); frame faces read 20.9 / 22.5 | idler ledge 51.9; frame faces 48.0 / 48.0 (all declared, owner approved) |
+| press, minimum counter-face support / flat spacer support | 40.0 % / 38.6 % | 46.7 % / 45.8 % |
+| bridge spans, idler ledge / medial frame / lateral frame | 46.37 / 19.33 / 20.65 mm | 50.82 / 48.03 / 47.97 mm (all printed on support, owner approved) |
 | gap to the back / front forearm cover (horn cheek rim, sampled) | 1.56 / 1.73 mm | 0.64 / 1.54 mm (no rim bevel, no back chamfer: owner approved) |
-| fit (library poses) | pass | pass (closest 0.05 mm to the hand case, 0.004 to the elbow horn / idler) |
+| fit (library poses), maximum overlap | no baseline fit report in this comparison | 0 mm³ across 15 pairs per side (0.05 mm to the hand case, 0.004 mm to the elbow horn / idler) |
 | FEM p99 von Mises, PAHT-CF: recovery / support / manipulation | 63.4 / 46.3 / 17.4 MPa | 59.5 / 43.4 / 16.3 MPa (with 1.2 mm cheek-bar roots instead of 2.0 / 1.5: 61.3 / 45.0 / 16.9) |
 
 Owner approved the renders and both trades on 2026-12-21. What the construction taught:
@@ -616,9 +616,11 @@ Owner approved the renders and both trades on 2026-12-21. What the construction 
 - The recesses and centre holes failed in the fork's call at any radii and in the joins' call; cut afterwards, their edges
   round convex first, then concave (`round_body(convex_first=True)`, additive). A flared cutter for a 2D outline
   (`rounding.flared_prism`, additive) did not fit the 0.49 mm idler recess; it shapes pin B's mouths.
+- Both pins retain the 2.96 mm press diameter and their original axes. Pin B's teardrop roof now ends 1.7 mm above its axis, with 0.3 mm flares at both mouths.
 - Pin A's bore runs 0.53 mm into the lateral front tine under the beam: its mouth is rounded in a call of its own.
 - Extending the lateral frame into the idler cheek (it spans 0.32 into the cheek's x span) put the tine in pin A's line;
   not needed: there the frame lies inside the bar.
+- Candidate, fit and FEM checks used a scratch body manifest with the replacement geometry. The full `make.py` chain was not run.
 - `round_body` now treats an OCC exception (no parameter on edge) as a call it could not build.
 
 
