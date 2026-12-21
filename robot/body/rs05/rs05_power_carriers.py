@@ -6,14 +6,14 @@ Today's spine chassis, pelvis cradle and nine cells with their fins stay as they
 Every board sits in a card guide on its two long edges (the fit's allowances: 2 mm rail beyond each long edge, a 1.5 mm
 wire band on each short edge), in the plane the fit put it, its components facing the open shell side:
 
-  seat        a 1.2 mm ledge behind the PCB, 1 mm under each long edge (the board edge 1 mm in);
+  seat        a 1 mm ledge behind the PCB (0.6 mm on brackets), 1 mm under each long edge;
   side wall   from 0.2 mm beyond the edge to the rail's outer face, up to 1.2 mm in front of the PCB;
   groove      at the far end only: a 1 mm lip over the PCB's two far corners for the last 1.1 mm, 0.2 mm over the
               PCB (1.6 + 0.2 groove), and a corner end stop in the band;
   retention   one M2 x 6 (hardware set) through the board's near-end corner hole into an M2 x 3 heat-set insert in a boss
               behind the PCB; the XT60 / XT30 bodies have no hole: a cable tie through two slots in the seats.
 
-A board goes in along its recorded insertion direction (-y with the front shell off, +y with the back shell off) 1.3 mm
+A board goes in from its recorded open side (moving +y from the front, -y from the back) 1.3 mm
 short of its stop, so it clears the lips, lands on the seats and slides 1.3 mm into the far-end grooves; then its screw.
 The fit placed each board with a straight path past the boards before it, so a board that stands in front of an earlier
 one (front: the CAN adapter before the distribution and servo-bus boards; rear: the ADC and the XT30 before the BMS, the
@@ -333,11 +333,12 @@ class Item:
         cv.cyl(m, 1, self.pt(u, v, 0), BOSS_R, self.y(self.p0 - BOSS_D), self.y(self.p0 - CONTACT))
 
     def holes(self, cv, m):
-        if self.tie:                    # cable-tie slots through both seats, straddling the board's near edge
-            um = self.ub[0] if self.near == 0 else self.ub[1]
+        if self.tie:                    # Run the tie through the side walls too, or the slots end blind at the seat.
+            um = self.ub[0] + 1.75 if self.near == 0 else self.ub[1] - 1.75  # keep the full slot beside the board
             for sgn in (-1, 1):
                 ve = self.vb[0] if sgn < 0 else self.vb[1]
-                cv.box(m, *self.box(um - 1.5, um + 1.5, ve + sgn * 0.4, ve + sgn * 1.6, self.p0 - self.seat_t - 3, self.p0 + 0.01))
+                cv.box(m, *self.box(um - 1.5, um + 1.5, ve + sgn * 0.4, ve + sgn * 1.6,
+                                     self.p0 - self.seat_t - 3, self.p0 + self.tg + GAP + LIP_T + H))
             return
         u, v = self.hole()
         c = self.pt(u, v, 0)
@@ -1094,7 +1095,8 @@ def assembly(sides, report):
         dict(step="chassis prep", what="4 M2 x 3 heat-set inserts into the chassis front rib's stage-3 bores (x +-17, z 288 / "
              "338; their clearance sleeves left out), before the cells go in: the cells sit 0.25 mm behind the rib"),
         dict(step="carrier prep", what="M2 x 3 heat-set inserts into the carriers' bosses, the saddle walls and the rear "
-             "posts; the steel tubes into the pads, tabs and strap"),
+             "posts; the steel tubes into the pads, tabs and strap. Pre-thread the six ties from behind through the "
+             "paired slots before mounting the carriers and brackets. Leave them loose until each item is seated."),
         dict(step="cells and pelvis cradle", what="as today (nine cells with fins, chassis, pelvis cradle)"),
         dict(step="rear carrier", part="power_carrier_rear", direction="-y",
              what="onto the chassis back face; 4 M2.5 x 10 driven along -y through the 2 mm M3 tubes into the stage-4 "
@@ -1117,7 +1119,9 @@ def assembly(sides, report):
                     "2 M2 x 6 along -y into their inserts") for _ in [0] if outer_r],
         dict(step="wiring", what="the remaining connectors from the open sides; leads that run behind a board go through "
              "its plate's window before the board goes in"),
-        dict(step="shells", what="front shell, back shell"),
+        dict(step="shells", what="Leave slack for the XT30 and XT60, then fit the front and back shells. For charging "
+             "or service remove the back shell (M-m3b5bp). Release the rear bracket and ties as needed to lift the "
+             "connectors out of their guides for mating."),
     ]
     return steps
 

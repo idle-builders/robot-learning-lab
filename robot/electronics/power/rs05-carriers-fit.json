@@ -2,7 +2,7 @@
  "schema": "ape0.power.rs05-carriers-fit.v1",
  "task": "T-qkhhnx",
  "manifest": "artifacts/robot/body/rs05/carriers/assembly-parts-rs05-carriers.json",
- "manifest_sha256": "d01c41a9d733190d052c0ac5c04de62b5914c3b0e79282460e0857d050a6683f",
+ "manifest_sha256": "0c8408107398a937bc80df88d553dd7c054765dcd6712e1c220a8e38520559c0",
  "generator": "robot/body/rs05/rs05_power_carriers.py build (the RS05 manifest with stage 3 and 4 replaced by the printed power carriers, their hardware and the boards at their seats)",
  "neck": {
   "path": "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json",
@@ -154,7 +154,7 @@
    "overlap_fixed_mm3": 0,
    "nearest_fixed": {
     "part": "power_carrier_rear",
-    "mm": 0.08
+    "mm": 0.07
    },
    "nearest_moving": null,
    "nearest_placed_mm": 1.2,
@@ -224,7 +224,7 @@
    "overlap_fixed_mm3": 0,
    "nearest_fixed": {
     "part": "power_carrier_front_bracket",
-    "mm": 0.1
+    "mm": 0.11
    },
    "nearest_moving": null,
    "nearest_placed_mm": 1.0,
@@ -263,7 +263,7 @@
    "overlap_fixed_mm3": 0,
    "nearest_fixed": {
     "part": "power_carrier_rear",
-    "mm": 0.1
+    "mm": 0.08
    },
    "nearest_moving": null,
    "nearest_placed_mm": 1.0,
@@ -274,7 +274,7 @@
    "overlap_fixed_mm3": 0.0,
    "nearest_fixed": {
     "part": "power_carrier_rear_bracket",
-    "mm": 0.08
+    "mm": 0.03
    },
    "nearest_moving": null,
    "nearest_placed_mm": 1.0,
@@ -498,5 +498,5 @@
    "blocked_voxels_mm3": {}
   }
  },
- "seconds": 162.8
+ "seconds": 152.0
 }

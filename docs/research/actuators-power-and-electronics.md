@@ -300,7 +300,7 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
     `artifacts/robot/body/rs05/carriers/`):
     - A front carrier (cell saddle and strap, four boards, a bracket for the CAN adapter) and a rear carrier (five
       boards and ports, a bracket for the ADC and XT30).
-    - 61.5 g printed, against 29.5 g for stage 3 and 4, plus 13.4 g of hardware.
+    - 61.2 g printed, against 29.5 g for stage 3 and 4, plus 13.4 g of hardware.
     - Fastened to today's chassis: 4 M2.5 x 10 into four of the six stage-4 sleeves, and 4 M2 x 6 into M2 x 3 inserts
       that replace the front rib's stage-3 clearance sleeves.
     - Boards land 1.3 mm short of their stop and slide into far-end grooves, each held by one M2 x 6 into an insert. Six
