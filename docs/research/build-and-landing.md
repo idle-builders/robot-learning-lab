@@ -693,17 +693,18 @@ chain of edges, then edge by edge, twice. Two changes made the single mouth call
 - The +y arm's head groove cutter ended 0.3 mm past the arm's inner face, so the face clipped its 0.5 mm end-corner
   rounds. It now runs 1.0 mm past (`G_GROOVE_PAST`).
 - The 0.05 mm floor ring between a yaw tube bore (r 1.75) and its counterbore's floor round (r 2.1 - 0.3) takes no
-  mouth round. The four tube head-end circles stay sharp: the tube stands 0.02 mm proud there, under the screw head.
+  mouth round. The four tube head-end circles stay sharp: the modeled tube end at n = 19.595 mm stands
+  0.040 mm above the floor at n = 19.555 mm, including the 0.020 mm gap at the case.
 
-| R green U | today | round by design |
+| Green U (R unless stated) | today | round by design |
 |---|---|---|
 | final component build | 93-103 s (exact volumes 60 s) | 31.9 s (geometry 24.7 s) at load 3; draft 20.6 s (was 25 s) |
 | volume, bounds | 10183.6 mm3 | 10181.5 mm3, bounds identical |
-| edges: free sharp edges | 0 | 0 (8 intended: the tube ends, read as sleeve press lands; 22 soft kinks, context) |
+| edges: free sharp edges (both sides) | 0 | 0 (8 intended: the tube ends, read as sleeve press lands; 22 soft kinks, context) |
 | press support, thinnest wall, thinnest boss wall, bed contact | 91.4 %, 0.775 mm, 1.653 mm, 1178 mm2 | identical (boss wall 1.656 mm) |
-| holes | pass | L only: the head groove reads as a sleeve bore wrapping 202.7 deg (slot or breakout); R reads the same mirrored groove as a head recess, and today's L read it as a sleeve bore too (273.5 deg, closed by other faces): a check misread, follow-up for the checks |
+| holes (both sides) | 0 slot or breakout readings | L only: the 4.2 mm head groove (sleeve OD 3.5 mm) reads as a sleeve bore wrapping 202.7 deg (slot or breakout); R reads the same mirrored groove as a head recess, and today's L read it as a sleeve bore too (273.5 deg, closed by other faces): a check misread, follow-up for the checks |
 | FEM p99 von Mises, PAHT-CF, R / L: recovery / support / manipulation | 9.66 / 7.86 / 3.23 MPa; 10.07 / 7.74 / 3.22 MPa | 9.73 / 7.87 / 3.24 MPa; 10.05 / 7.77 / 3.21 MPa |
-| fit (arm poses, 24 pairs x 27 poses) | gap at standing 0.033-0.034 mm to the roll case | 0 overlap; closest 0.034 / 0.035 mm to the roll case, 0.124 mm to the yaw case |
+| fit (R / L) | standing gap to roll case 0.034 / 0.033 mm | 0 overlap across 18 moving pairs at 27 poses and 6 same-link pairs at standing. Gaps to roll case 0.035 / 0.034 mm and yaw case 0.125 / 0.124 mm |
 
 Owner approved the groove change from renders on 2026-12-21. Candidate, fit and FEM ran on a scratch body manifest with
 the new STEPs swapped in (as for the forearm).

@@ -453,7 +453,7 @@ POCKET = dict(v=(-9.55, 9.55), w=(17.8, 29.9), n_top=19.0, r=1.5)   # clears the
 AXIS_HOLE_R = 3.45                     # centre clearance over the yaw case axis boss (r 3.0)
 SLEEVE_BORE_R = YAW_SLEEVE[0]          # bore of the 3.5 x 2.1 yaw tubes
 BED_CHAMFER = 0.3                      # 45 deg entry chamfer of the yaw sleeve bores on the bed (elephant foot)
-HEAD_POCKET_R = 2.1                    # head counterbore r (M2 ISO 7380 dk 3.8; 2.25 left 1.12 mm to the yaw pad pocket) from the sleeve top - 0.02, run up to n 60 as
+HEAD_POCKET_R = 2.1                    # head counterbore r (M2 ISO 7380 dk 3.8; 2.25 left 1.12 mm to the yaw pad pocket) from n 19.555 (0.04 below the tube end), run up to n 60 as
                                        # the driver channel too: one bore; floor corner rounded 0.3. Under the case it leaves
                                        # through the plate top; under the +y arm (v -10.25, w 32.75) it runs along the arm's
                                        # inner face as a groove open toward the case (no knife edge where it breaks the face)
@@ -1418,7 +1418,7 @@ def build_stage2(T, holes, mounts=None, mount_spec=None):
     part = largest(KC.boolean("cut", body, cut))
     # 5. cutter mouths, round by design (T-qgkfs4): every sharp edge left (the bores', slots' and pocket's mouths and where
     # cutters meet, the sleeve bores' ends) G_MOUTH_R in one call (was a fillet per chain of edges, then edge by edge, twice: 60 of 93 s)
-    # The yaw sleeve bores' head ends stay sharp: the tube stands 0.02 proud of the counterbore floor and the head covers it
+    # The yaw sleeve bores' head ends stay sharp: the tube stands 0.04 proud of the counterbore floor and the head covers it
     # (in the +y arm's groove the 0.05 mm floor ring between the bore and the floor's round left OCC no mouth round there)
     Yi = np.linalg.inv(Yc)
     def tube_end(m):
@@ -1505,12 +1505,11 @@ def sections():
                                pocket=POCKET, axis_hole_r=AXIS_HOLE_R),
                     yaw_sites=dict(v_w=YAW_SITES, sleeve_bore_r=SLEEVE_BORE_R, sleeve_len=YAW_TUBE["length"], sleeve_in_plate=YAW_SLEEVE_L,
                                    sleeve_n=list(YAW_TUBE_N), bed_chamfer=BED_CHAMFER,
-                                   head_and_driver_bore_r=HEAD_POCKET_R, head_floor_r=HEAD_FLOOR_R),
+                                   head_and_driver_bore_r=HEAD_POCKET_R, head_floor_r=HEAD_FLOOR_R, groove_past_inner_face=G_GROOVE_PAST),
                     front_pad=dict(r=G_PAD_R, ramp_r=G_PAD_RAMP_R),
                     rounding=dict(edges=G_EDGE_R, bed=G_BED_R, mouths=G_MOUTH_R, pockets=G_POCKET_R,
-                                  how="by construction: 2D-rounded U section and side outlines, one all-convex fillet call on the body "
-                                      "before the cuts, cutters with their own rounded edges / floors, cutter mouths filleted; sleeve "
-                                      "bores' exit ends sharp"),
+                                  how="Fixed rounds on the body, rear boss and front pad root, then one call for cutter mouths. "
+                                      "The four yaw sleeve bores stay sharp at the head seats."),
                     print_up="yaw-local n (plate bottom on the bed)"))
 
 
