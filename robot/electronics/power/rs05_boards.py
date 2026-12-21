@@ -95,14 +95,14 @@ BOARDS = [
         ("FUSE_40A", 1), ("FUSE_0679L", 9), ("CAP_470U_63V", 2), ("PAD_12AWG", 6), ("PAD_18AWG", 5), ("SUPPORT", 1)],
          function="main fuse 40 A; branch fuses 20 A x 4 (RS05 R/L leg, R/L arm), 10 A x 4 (three D42V110F12, the "
                   "D42V110F5), 1 A x 1 (supervisor feed); motor bulk capacitance 2 x 470 uF 63 V"),
-    dict(name="Brake_clamp_board", heatsink_mm=3.0, parts=[
+    # the supervisor sits on the brake clamp board next to its own 5 V regulator (T-qkhhnx, 2026-12-21): as a board of
+    # its own it found no slot in the torso once every board was in card guides (rs05_fit.py carriers_planned)
+    dict(name="Brake_clamp_supervisor_board", heatsink_mm=3.0, parts=[
         ("LTO50", 1), ("NFET_100V", 1), ("TLV3012", 1), ("RC0603", 4), ("D36V28F5", 1), ("PAD_12AWG", 2),
-        ("PAD_18AWG", 2), ("SUPPORT", 1)],
+        ("PAD_18AWG", 2), ("RP2040_ZERO", 1), ("PH_2", 1), ("PH_4", 1), ("PH_3", 1), ("PH_6", 1), ("SUPPORT", 2)],
          function="motor-bus brake clamp (turn-on above 42 V, below 60 V) into a 50 W resistor on a 3 mm aluminium "
-                  "plate; the supervisor's always-on 5 V regulator"),
-    dict(name="Supervisor_board", heatsink_mm=0.0, parts=[
-        ("RP2040_ZERO", 1), ("PH_2", 1), ("PH_4", 1), ("PH_3", 1), ("PH_6", 1), ("SUPPORT", 2)],
-         function="e-stop, rail sequencing (EN of the four regulators), I2C to the BQ76952, UART to the ROCK 4D"),
+                  "plate; the RP2040 supervisor (e-stop, rail sequencing: EN of the four regulators, I2C to the "
+                  "BQ76952, UART to the ROCK 4D) and its always-on 5 V regulator"),
 ]
 CABLE_ITEMS = [
     dict(name="XT60_service_disconnect", size_mm=[40.7, 15.5, 8.1],

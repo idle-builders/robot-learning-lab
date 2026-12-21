@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import json
 import sys
 import time
@@ -331,9 +332,13 @@ def block_mask(rows):
 
 
 def masks(it):
-    """(size_mm, mask) per orientation: axis permutations (and mirror images for a nested block) of the item's voxels."""
+    """(size_mm, mask) per orientation: axis permutations (and mirror images for a nested block) of the item's voxels.
+    A mounted item (see mounted) keeps its mount axis along y."""
     if "rows" not in it:
-        return [(d, None, None) for d in orientations(it["size_mm"])]
+        ds = orientations(it["size_mm"])
+        if "mount_y_mm" in it:
+            ds = [d for d in ds if abs(d[1] - it["mount_y_mm"]) < 1e-6]
+        return [(d, None, None) for d in ds]
     base = block_mask(it["rows"])
     size = np.array(block_size(it["rows"]))
     out, seen = [], set()
@@ -361,6 +366,25 @@ REBUILD_ITEMS = [
 
 
 BOARDS_RECORD = ROOT / "robot/electronics/power/rs05-boards.json"
+
+# Carrier planning (scenario carriers_planned): every board slides into a printed card guide, a grooved rail along
+# each of its two long edges, in any orientation, so it needs no plate behind it. Its envelope grows by the rails on the
+# long edges and by a band on the short edges for the wires and the end stop. The tenth cell sits in a printed saddle
+# with walls round it. Planning allowances, not a design: the carrier builder places the real rails. (Boards flat on
+# plate patches facing the shell openings, 2.5 mm plate + 2-3 mm standoffs + a 1.5-3 mm band, left 7-8 of 17 items
+# out: measured 2026-12-21.)
+GUIDE_RAIL_MM = 2.0           # card-guide rail beyond each long edge (groove 1.6 mm PCB + 1.2 mm wall, edge in 1 mm)
+WIRE_BAND_MM = 1.5            # short edges: wires leaving the board, the end stop
+SADDLE_WALL_MM = 2.5          # printed saddle round the tenth cell (wall + strap)
+
+
+def mounted(it):
+    """The item as it goes on a carrier: in a card guide (rails on the long edges, a band on the short ones)."""
+    if it["name"].startswith("Cell_"):
+        d, l = CELL_D + 2 * WRAP + 2 * SADDLE_WALL_MM, CELL_L + 2 * SADDLE_WALL_MM
+        return dict({k: v for k, v in it.items() if k != "rows"}, name=it["name"], size_mm=[d, d, l], mount="saddle")
+    a, b, t = sorted(it["size_mm"], reverse=True)
+    return dict(it, size_mm=[a + 2 * WIRE_BAND_MM, b + 2 * GUIDE_RAIL_MM, t], mount="card_guide", board_mm=[a, b, t])
 
 
 def designed_items():
@@ -390,6 +414,11 @@ def drop_for(which):
             "rebuild": is_carrier,
             "chassis_kept_designed": lambda n, p: n.startswith(FRONT_CARRIER),
             "chassis_cradle_kept_designed": lambda n, p: n.startswith(FRONT_CARRIER + REAR_CARRIER),
+            "carriers_planned": lambda n, p: n.startswith(FRONT_CARRIER + REAR_CARRIER),
+            "carriers_planned_head_power": lambda n, p: n.startswith(FRONT_CARRIER + REAR_CARRIER),
+            "carriers_planned_head_adapters": lambda n, p: n.startswith(FRONT_CARRIER + REAR_CARRIER),
+            "carriers_planned_head_compute_set": lambda n, p: n.startswith(FRONT_CARRIER + REAR_CARRIER),
+            "carriers_planned_head_all": lambda n, p: n.startswith(FRONT_CARRIER + REAR_CARRIER),
             }.get(which, lambda n, p: is_carrier(n, p) and not p.get("role", "").startswith("battery"))
 
 
@@ -586,10 +615,12 @@ def put(occ, placed_block, cand, name):
     return dict(**shape, item=name, placed=True, size_mm=[round(float(x), 2) for x in d], center_mm=[round(float(x), 1) for x in c],
                 bounds_mm=[[round(float(x), 2) for x in bmin], [round(float(x), 2) for x in bmax]],
                 insert_along="-y (front shell off)" if direction < 0 else "+y (back shell off)",
-                from_target_mm=round(cand[0], 1))
+                from_target_mm=round(cand[0], 1),
+                **({"mount": it["mount"]} if "mount" in it else {}),
+                **({"board_mm": it["board_mm"]} if "board_mm" in it else {}))
 
 
-BEAM, SPREAD = 8, 6          # partial layouts kept, spread-out candidate positions tried per part and layout
+BEAM, SPREAD = int(os.environ.get("RS05_FIT_BEAM", 8)), int(os.environ.get("RS05_FIT_SPREAD", 6))          # partial layouts kept, spread-out candidate positions tried per part and layout
 
 
 def place_all(free, block_static_front, block_static_back, items):
@@ -626,7 +657,7 @@ def box_mesh(b):
 
 def item_mesh(r):
     """A placed item's solid: its cells (cylinders with wrap) for a pack block or a cell, else its box."""
-    if r.get("cell_centers_mm") or r["item"].startswith("Cell_"):
+    if (r.get("cell_centers_mm") or r["item"].startswith("Cell_")) and r.get("mount") != "saddle":
         b = np.asarray(r["bounds_mm"], float)
         if r.get("cell_centers_mm"):
             ax, centres = "xyz".index(r["cell_axis"]), r["cell_centers_mm"]
@@ -855,6 +886,32 @@ def build(args):
         cradle_kept["boards_record_sha256"] = boards_sha
     else:
         cradle_kept = old["chassis_cradle_kept_designed"]
+    # the same set, each item mounted: what the new front and rear carriers are designed from
+    if want("carriers_planned"):
+        planned = scenario(body, sets, sw, wall, inside, fw, bw, assembly, drop_for("carriers_planned"),
+                           [mounted(it) for it in bought if it["name"] not in on_boards] + [mounted(it) for it in designed],
+                           with_budget=False)[0]
+        planned["boards_record_sha256"] = boards_sha
+        planned["mount"] = dict(guide_rail_mm=GUIDE_RAIL_MM, wire_band_mm=WIRE_BAND_MM, saddle_wall_mm=SADDLE_WALL_MM)
+    else:
+        planned = old.get("carriers_planned")
+    # two ways to free the torso, each measured the same way: the head's own power in the head (its 12 V regulator and
+    # the compute's 5 V regulator), or the four USB bus adapters next to the ROCK 4D in the head
+    head_power = ("Reg_12V_H_D42V110F12", "Reg_5V_compute_D42V110F5")
+    head_adapters = ("CAN_R_CANable2", "CAN_L_CANable2", "TTL_R_Waveshare_adapter", "TTL_L_Waveshare_adapter")
+    variants = {}
+    compute_set = head_adapters + ("Reg_5V_compute_D42V110F5",)      # everything that serves the ROCK 4D
+    for variant, out in (("carriers_planned_head_power", head_power), ("carriers_planned_head_adapters", head_adapters),
+                         ("carriers_planned_head_compute_set", compute_set),
+                         ("carriers_planned_head_all", head_adapters + head_power)):
+        if want(variant):
+            v = scenario(body, sets, sw, wall, inside, fw, bw, assembly, drop_for("carriers_planned"),
+                         [mounted(it) for it in bought + designed if it["name"] not in on_boards + out])[0]
+            v["boards_record_sha256"] = boards_sha
+            v["moved_to_head"] = list(out)
+            variants[variant] = v
+        elif old.get(variant):
+            variants[variant] = old[variant]
     tried, best = [], None
     for form in (PACK_FORMS if want("rebuild") else []):
         rebuild, _ = scenario(body, sets, sw, wall, inside, fw, bw, assembly, is_carrier, pack_items(form) + REBUILD_ITEMS + others,
@@ -913,6 +970,16 @@ def build(args):
                                                    "IMU/ADC carrier come out; the tenth cell, the bought boards (IMU and "
                                                    "ADC included), the custom boards, XT60 and XT30 go in",
                                               **cradle_kept),
+            **({"carriers_planned": dict(what="as chassis_cradle_kept_designed with every item mounted: boards in "
+                                              "card guides (rails on the long edges, a wire band on the short "
+                                              "ones), the tenth cell in a saddle; the layout the new front and rear carriers are built from",
+                                         **planned)} if planned else {}),
+            **{k: dict(what="as carriers_planned with " + {
+                "carriers_planned_head_power": "the head's 12 V regulator and the compute's 5 V regulator",
+                "carriers_planned_head_adapters": "the four USB bus adapters",
+                "carriers_planned_head_compute_set": "the four USB bus adapters and the compute's 5 V regulator",
+                "carriers_planned_head_all": "the four USB bus adapters and both head regulators"}[k]
+                          + " moved to the head (not placed in the torso)", **v) for k, v in variants.items()},
             rebuild=dict(what="today's printed carriers, cells, r33 boards and IMU/ADC come out (shells, RS05 drums, "
                               "hip yaw cases and neck core stay); the ten cells go in as welded blocks (the pack form "
                               "that placed most cells) and every board is packed; the room left is what a new chassis "
@@ -975,7 +1042,9 @@ def main():
     ap.add_argument("--quick", action="store_true", help="skip the exact mesh check (iteration only)")
     ap.add_argument("--scenario", default="today_plus_one",
                     choices=("keep", "today_plus_one", "today_plus_one_bought", "today_plus_one_designed", "chassis_kept_designed",
-                             "chassis_cradle_kept_designed", "rebuild"))
+                             "chassis_cradle_kept_designed", "carriers_planned",
+                             "carriers_planned_head_power", "carriers_planned_head_adapters",
+                             "carriers_planned_head_compute_set", "carriers_planned_head_all", "rebuild"))
     ap.add_argument("--manifest", help="debug only: another manifest (the record names the one it read)")
     a = ap.parse_args()
     if a.only:
