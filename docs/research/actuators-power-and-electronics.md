@@ -323,12 +323,15 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
       - The servo-bus adapter sits 4.9 mm behind the fan, and airflow there is unverified.
       - The adapters need right-angle USB plugs.
       - Four adapters use all four Type-A ports listed in `rs05-layout.json`. Other head USB needs remain open.
+  - Owner 2026-12-21 (M-m9wj6t, delegated "whatever you recommend"): the limbs keep four 20 A fuses with one
+    shared brake clamp, one dump resistor and two shared bulk capacitors, in place of the brief's four reverse
+    blockers and local clamps. Risk carried to the electronics round: a limb whose fuse has opened has no path to the
+    clamp, so back-driven energy lands only in that limb's driver capacitors.
+  - Owner 2026-12-21 (M-m3b5bp): charging (XT30PW on the rear bracket, 2-5.5 mm behind the back shell's inside face)
+    and the XT60 service disconnect (4-10 mm behind it) are reached with the back shell off. No shell opening for
+    now; any later opening is shown as renders first. Plug mating clearance with the shell off is not measured: the
+    1.5 mm wire bands are allowances only.
   - Open:
-    - This fit covers one shared clamp, one dump resistor and two shared capacitors. It omits the brief's four
-      reverse blockers and local clamps. The head move addressed placement only. The shared clamp has no demonstrated
-      path to a limb after its fuse opens.
-    - The XT30PW sits on the rear bracket. Shell access and mating clearance for the charge plug and service
-      disconnect remain unmeasured. The 1.5 mm wire bands are allowances only.
     - The front chassis screws engage 1.5 mm (2.95 mm reference), because the cells sit 0.25 mm behind the rib.
     - 15 sleeves have under 90 % spacer support.
     - 8 boss walls are under two lines (worst 0.50 mm).

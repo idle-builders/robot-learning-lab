@@ -917,7 +917,7 @@
    "source": "robot/electronics/power/rs05_boards.py and rs05-boards.json (T-qkhhnx): every part with its datasheet source"
   },
   {
-   "item": "AMASS XT60 cable pair as the service disconnect (r33: XT90); XT30PW-M charge port on the rear bracket (shell access unresolved)",
+   "item": "AMASS XT60 cable pair as the service disconnect (r33: XT90); XT30PW-M charge port on the rear bracket, both reached with the back shell off (owner 2026-12-21)",
    "qty": 1,
    "supplier": "AMASS (LCSC)",
    "price": "$0.59 + $0.38",
@@ -955,7 +955,7 @@
   "CANable 2.0 and bus adapter prices; CANable 2.0 board size",
   "RS05 harness trunk and short drop implementation; each motor has one combined power/CAN port",
   "Limb buck supplier, transient output and overload behavior; head rail margin at neck stall plus head peak",
-  "Departure from T-qkhhnx: no branch reverse blockers or local clamps. Check isolation and the path for regenerated energy with an open branch fuse. Shared clamp pulse energy and thermal capacity unverified.",
+  "Shared clamp in place of branch reverse blockers and local clamps (owner 2026-12-21, M-m9wj6t). Check isolation and the path for regenerated energy with an open branch fuse. Shared clamp pulse energy and thermal capacity unverified.",
   "Motion peak overlap, usable pack pulse envelope and coordinated fuse/BMS settings"
  ]
 }

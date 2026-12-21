@@ -319,7 +319,7 @@ PARTS = [  # item, qty, supplier/source, price, status
     ('120 ohm CAN terminators at the elbow and ankle ends', 4, 'unknown', 'unknown', 'rs05_manual'),
     ('Bel Fuse 0679L SMD fuses (125 VDC): 20 A x 4 RS05 limbs, 10 A x 3 regulator inputs, 1 A supervisor feed', 8, 'Bel Fuse', 'unknown', 'boards'),
     ('Eaton Bussmann 1025HC40 main fuse (40 A, 72 VDC, 500 A interrupting)', 1, 'Eaton', 'unknown', 'boards'),
-    ('AMASS XT60 cable pair as the service disconnect (r33: XT90); XT30PW-M charge port on the rear bracket (shell access unresolved)', 1, 'AMASS (LCSC)', '$0.59 + $0.38', 'boards'),
+    ('AMASS XT60 cable pair as the service disconnect (r33: XT90); XT30PW-M charge port on the rear bracket, both reached with the back shell off (owner 2026-12-21)', 1, 'AMASS (LCSC)', '$0.59 + $0.38', 'boards'),
     ('Custom boards: BMS (BQ76952, CHG/DSG FETs as main switch, SI2325DS precharge), distribution, brake clamp with supervisor (RP2040-Zero)', 3, 'to make', 'unknown', 'boards'),
     ('Switched neck feed and head input protection', 1, 'unknown', 'unknown', 'r33'),
     ('Central motor-bus brake clamp: TLV3012 + BSC027N10NS5 + Vishay LTO50 50 W resistor on a heatsink plate, >42 V turn-on, <60 V', 1, 'TI / Infineon / Vishay', 'unknown', 'boards'),
@@ -487,7 +487,7 @@ def main():
             'CANable 2.0 and bus adapter prices; CANable 2.0 board size',
             'RS05 harness trunk and short drop implementation; each motor has one combined power/CAN port',
             'Limb buck supplier, transient output and overload behavior; head rail margin at neck stall plus head peak',
-            'Departure from T-qkhhnx: no branch reverse blockers or local clamps. Check isolation and the path for'
+            'Shared clamp in place of branch reverse blockers and local clamps (owner 2026-12-21, M-m9wj6t). Check isolation and the path for'
             ' regenerated energy with an open branch fuse. Shared clamp pulse energy and thermal capacity unverified.',
             'Motion peak overlap, usable pack pulse envelope and coordinated fuse/BMS settings',
         ],

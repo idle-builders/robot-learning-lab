@@ -113,7 +113,7 @@ CABLE_ITEMS = [
                 "datasheet.lcsc.com/datasheet/pdf/266fd4de8ced439ab8f3a91fc5a49212.pdf); mated length taken as the "
                 "sum (engagement not stated): conservative"),
     dict(name="XT30PW_charge_port", size_mm=[14.9, 13.3, 6.0],
-         source="AMASS XT30PW-M 14.90 x 13.30 x 6.00 (same catalogue p.8), on the rear bracket (shell access unresolved)"),
+         source="AMASS XT30PW-M 14.90 x 13.30 x 6.00 (same catalogue p.8), on the rear bracket, reached with the back shell off (owner 2026-12-21, M-m3b5bp)"),
 ]
 
 
