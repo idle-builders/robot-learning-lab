@@ -411,6 +411,8 @@ G_PAD_RAMP_R = 1.0                     # its underside (toward the bed) a 45 deg
 G_EDGE_R, G_BED_R = 0.8, 0.3           # convex edges of the body; edges on the bed (plate bottom, within the first layers)
 G_MOUTH_R = 0.3                        # cutter mouths (bores, slots, pockets), sleeve bore ends too (within the press face tolerance)
 G_POCKET_R = 0.4                       # inner edges of the nut slots and the yaw pad pocket (the cutters' own edges, filleted)
+G_GROOVE_PAST = 1.0                    # the +y arm's head groove runs this far past the arm's inner face (was 0.3: the face clipped
+                                       # its end corners' 0.5 rounds, and OCC could not round its mouth; round by design, T-qgkfs4)
 G_END_GAP = 0.3                        # plate top = the plane 0.3 mm below the case far end face (x 9.61)
 G_END_PLANE = 9.61 + G_END_GAP
 # Yaw clamp: today's interface (assemble_complete_fdm_body stage 2). Yaw-local frame: origin YAW_P, v = YAW_V, w = +y (from
@@ -746,9 +748,11 @@ S3_COL = dict(x=(118.9, 153.85), y=(-15.15, 9.0), r=(3.0, 3.0, 8.0, 8.0), z0=255
 S3_WALL = 2.5                          # column wall (the hollow is the section offset -2.5, run through the plate)
 S3_PLATE = dict(x=(119.2, 156.43), y=(-15.95, 9.95), z=(255.0, 259.76))   # clamp plate; underside 0.13 mm off the case top
 S3_LAP = 1.0                           # members sharing an outer face overlap this far (their rounded ends inside each other)
-S3_SLOPE = ((150.5, 9.95, 259.76), (156.43, 5.0, 259.76), (156.43, 9.25, 254.4))   # lateral +y corner: one sloped facet
+S3_SLOPE = ((149.5, 9.95, 259.76), (156.43, 5.0, 259.76), (156.43, 9.25, 254.4))   # lateral +y corner: one sloped facet
                                        # through the plate's plan chamfer at its top, down the cheek (no ledge) 1.1 mm clear of
-                                       # the M2x10_4 sleeve; the lower cover is trimmed locally to clear it (M-5r76hh)
+                                       # the M2x10_4 sleeve; the lower cover is trimmed locally to clear it (M-5r76hh). Its top
+                                       # point at x 149.5 (was 150.5: the facet grazed the cheek's +y pad 0.28 deep at its inner
+                                       # face, edges OCC could not round in one call; the wall over the sleeve 0.83 -> 0.86)
 S3_RIM_END = 130.0                     # the plate's +y rim (y to S3_PLATE y1) ends at this x (was 128: 3.1 mm of the column's
                                        # straight +y face now lie between its r 8 corner and the rim end, inside the lower cover).
                                        # The rim end's underside edges stay sharp until the fuse: rounded on the plate alone, their
@@ -803,7 +807,12 @@ S3_SPACER = (152.43, 153.43)           # the old 1.0 gap between the case face a
 S3_M2 = M2_SLEEVE                      # set tube 3.5 x 2.1 (r outer = bore cut, r bore)
 S3_M2_OD = 2 * M2_SLEEVE[0]
 S3_ELBOW_TUBE = 4.0                    # the case M2 tube length (lateral and medial): hardware set 3.5 x 2.1 x 4
-S3_BOSS_R, S3_BOSS_GAP = 4.9, 0.05     # the medial bosses filling the case gap: radius (inside the arm's r 5.3 / 5.6 press pads; the
+S3_BOSS_ROOT_R, S3_BOSS_CORNER_R = 0.25, 0.5   # round by design (T-gjdf2a): the bosses' roots (one call; 0.3 and up failed next to
+                                       # the pads' 0.4 rounds) and their outline's corners (2D)
+S3_BOSS_INSET = 0.7                    # the bosses stay this far inside the medial arm's (y, z) outline (until 2026-12-21 they stood up
+                                       # to 1.2 mm past its flat +-y sides, y1 + 1 / y0 - 1, their back faces exposed and left sharp)
+S3_BOSS_R, S3_BOSS_GAP = 4.6, 0.05     # the medial bosses filling the case gap: radius (4.9 until 2026-12-21: 0.4-0.7 from the pads'
+                                       # rounded rims left no room for a root round; round by design, T-gjdf2a) (inside the arm's r 5.3 / 5.6 press pads; the
                                        # press counter face is the boss face, flat: at r 2.9 the arm face 1.17 behind it read 80 %
                                        # support), face off the case; cut S3_MED_PANEL["gap"] clear of the case's raised panel
 S3_MED_PANEL = dict(y=(-10.0, 4.0), gap=0.15)   # the elbow case's raised +y panel (x 119.33, y -9.5 .. 3.5, z 230 .. 254.9; its
@@ -968,36 +977,37 @@ def build_stage3(Ts):
     case_x = {lab: S3_SPACER[1] - (_gap_to(case, np.array([S3_SPACER[1], *elbow[lab][1:]]), (-1.0, 0.0, 0.0)) + SLEEVE_CASE_GAP)
               for lab in S3_ELBOW}
     case_x.update({lab: mx1 + _gap_to(case, np.array([mx1, *elbow[lab][1:]]), (1.0, 0.0, 0.0)) + SLEEVE_CASE_GAP for lab in S3_MED})
-    cheek, left_c = _round_each(largest(_bool("cut", cheek, [facet, pk])), S3_EDGE_R, S3_EDGE_R, what="stage 3 lateral cheek")
-    STAGE3_REPORT["cheek_edges_not_rounded_mm"] = left_c    # (the 3.935 cheek rounds edge by edge; at 3.0 OCC took them together)
-    # the medial arm's case-gap bosses go on the rounded member (rounded together with it OCC failed): each a cylinder fused, its
-    # join to the face rounded (concave). The free end's edge stays sharp: the face mates the case (0.05 off), and the tube's press
+    cheek = _rbd(largest(_bool("cut", cheek, [facet, pk])), S3_EDGE_R, S3_EDGE_R, what="stage 3 lateral cheek")
+    # the medial arm's case-gap bosses go on the rounded member (rounded together with it OCC failed): each a (y, z) profile, the
+    # circle S3_BOSS_R less the band clear of the case's raised panel (S3_MED_PANEL), its corners rounded S3_BOSS_CORNER_R in 2D,
+    # extruded along x from inside the member to S3_BOSS_GAP off the case, fused, its root (one smooth loop) rounded
+    # S3_BOSS_ROOT_R in one call. The free end's edge stays sharp: the face mates the case (0.05 off), and the tube's press
     # counter face is the boss face (flat) and the arm face 1.17 behind it (a stepped spacer); a 0.4 round there read neither
     # (support 80 %, was 91 % before the hardware set)
-    def add_bosses(member, labs, face_x, free_x, cutters, what):
-        bs = []
+    def add_bosses(member, outline, labs, face_x, free_x, what):
+        from design_kit import rounding as R
+        mp = S3_MED_PANEL; bs = []
+        inside = max(bd.offset(outline, -S3_BOSS_INSET).faces(), key=lambda q: q.area)   # the member's (y, z) outline, inset
         for lab in labs:
-            y, z = elbow[lab][1:]; fx = free_x(lab)
-            c = KC.cyl((fx, y, z), (face_x + 0.5 * np.sign(face_x - fx), y, z), S3_BOSS_R)
-            bs.append(largest(_bool("cut", c, cutters)) if cutters else c)
-        member = KC.unify(largest(_bool("fuse", member, bs)))
-        near = lambda m: (abs(m[0] - face_x) < 0.05 and any(abs(np.hypot(m[1] - elbow[lab][1], m[2] - elbow[lab][2]) - S3_BOSS_R) < 0.1  # noqa: E731
-                                                            for lab in labs))
-        member, left = _round_each(member, None, S3_EDGE_R, where=near, what=what + " boss joins")
-        STAGE3_REPORT.setdefault("boss_edges_not_rounded_mm", []).extend(left)
-        return member
+            y, z = (float(q) for q in elbow[lab][1:]); fx = free_x(lab)
+            sk = (R.circle((y, z), S3_BOSS_R) & inside) - R.rect(mp["y"][0] - mp["gap"], mp["y"][1] + mp["gap"], z - 2 * S3_BOSS_R, z + 2 * S3_BOSS_R)
+            bs.append(R.extrude(R.rounded(sk, S3_BOSS_CORNER_R, S3_BOSS_CORNER_R), "x", face_x + 0.5 * np.sign(face_x - fx), fx))
+        member = largest(_bool("fuse", member, bs))
+        root = lambda m: abs(m[0] - face_x) < 0.05 and any(np.hypot(m[1] - elbow[lab][1], m[2] - elbow[lab][2]) < S3_BOSS_R + 0.1  # noqa: E731
+                                                           for lab in labs)
+        return _rbd(member, S3_BOSS_ROOT_R, S3_BOSS_ROOT_R, keep=lambda m: not root(m), what=what + " boss roots")
     # medial arm: (y, z) side profile (top flush with the plate to yS, sloped down to under the plate, the +y edge along
     # the lower cover, the r S3_MED_R arc), extruded across the arm and a stub over the plate underside, kept to its (x, z)
     # section (the inner face and its root to the stub rounded in 2D, as the blue U's roots), rounded as one piece
     stub, root = S3_MED_ROOT
     med = [(y0, 225.0), (y1, 225.0)] + S3_MED_TOP[::-1] + [(y0, z1)]
-    arm = KC.transformed(KC.extrude_z(arc_profile(med, S3_MED_R, [(y0, z1), (yS, z1)], pads, keep), mx0, mx1 + stub), YZ)
+    med_face = arc_profile(med, S3_MED_R, [(y0, z1), (yS, z1)], pads, keep)
+    arm = KC.transformed(KC.extrude_z(med_face, mx0, mx1 + stub), YZ)
     sec = [(mx0 - 1.0, 200.0), (mx1, 200.0), (mx1, z0), (mx1 + stub + 1.0, z0), (mx1 + stub + 1.0, z1 + 1.0), (mx0 - 1.0, z1 + 1.0)]
     arm = largest(_bool("common", arm, [KC.extrude_y(KC._sketch(sec, {2: root}), y0 - 1.0, y1 + 1.0)]))
     arm = KC.round_edges(arm, S3_EDGE_R, what="stage 3 medial arm")
-    mp = S3_MED_PANEL
-    arm = add_bosses(arm, S3_MED, mx1, lambda lab: case_x[lab] - S3_BOSS_GAP,
-                     [KC.box(mx1 - 1.0, mx1 + 3.0, mp["y"][0] - mp["gap"], mp["y"][1] + mp["gap"], 225.0, z0)], "stage 3 medial arm")
+    med_face = max((med_face & bd.Pos((y0 + y1) / 2, 240.0) * bd.Rectangle(y1 - y0 + 2.0, 60.0)).faces(), key=lambda q: q.area)  # as cut (y0 - 1 .. y1 + 1)
+    arm = add_bosses(arm, med_face, S3_MED, mx1, lambda lab: case_x[lab] - S3_BOSS_GAP, "stage 3 medial arm")
     # 4. fuse, hollow, round the join creases (cheek-plate, arm-plate, column-plate / arm) and whatever the joins left sharp
     body = KC.unify(largest(_bool("fuse", col, [plate, cheek, arm])))
     body = KC.unify(largest(_bool("cut", body, [hollow])))
@@ -1199,6 +1209,14 @@ def _round(sh, convex_r, concave_r, where=None, what="solid", ladder=(1.0, 0.67,
 
 
 STAGE2_REPORT = {}
+LEVEL = "final"                        # components/arm.py sets "draft": the round-by-design calls (_rbd) are skipped
+
+
+def _rbd(sh, convex_r, concave_r, keep=lambda m: False, what="solid", convex_first=False):
+    """Round by design (design_kit/rounding.py round_body): every sharp edge not kept in one fixed call (or concave, then
+    convex), no search; raises when OCC cannot build it (owner 2026-12-21, T-qgkfs4 / T-gjdf2a)."""
+    from design_kit import rounding as R
+    return sh if LEVEL == "draft" else R.round_body(sh, convex_r, concave_r, keep=keep, what=what, convex_first=convex_first)
 
 
 def _unmeshed(sh):
@@ -1320,7 +1338,7 @@ def build_stage2(T, holes, mounts=None, mount_spec=None):
     body = KC.unify(largest(KC.boolean("common", U, [KC.unify(largest(sides)), bed])))
     on_bed = lambda m: abs(n_of(m) - PLATE_BED) < 0.01  # noqa: E731
     root_r = lambda m: G_ROOT_R[0] if m[1] > Y_SIDE else G_ROOT_R[1]  # noqa: E731
-    body = _round(body, lambda m: G_BED_R if on_bed(m) else G_EDGE_R, root_r, what="green U body")
+    body = _rbd(body, lambda m: G_BED_R if on_bed(m) else G_EDGE_R, root_r, what="green U body")
     # 3. rear cover mount boss: a disc round the mount axis from its back face out to the +y face (the mount sits at the +y
     # arm's corner over the plate top; behind the back face the yaw driver channel passes), its back rim rounded in 2D, fused,
     # its junction with the arm and plate filleted, its rim on the +y face rounded
@@ -1330,7 +1348,7 @@ def build_stage2(T, holes, mounts=None, mount_spec=None):
                           rounds={1: G_EDGE_R})
         body = KC.unify(largest(KC.boolean("fuse", body, [ear])))
         near = lambda m: np.hypot(m[0] - cx, m[2] - cz) < G_REAR_EAR_R + 2.0 and m[1] > rb - 0.5  # noqa: E731
-        body = _round(body, 0.6, 0.6, where=near, what="green U rear boss")     # 0.6: junction 1.2 and rim 0.8 fail in OCC
+        body = _rbd(body, 0.6, 0.6, keep=lambda m: not near(m), what="green U rear boss")     # 0.6: junction 1.2 and rim 0.8 fail in OCC
     # 3b. front cover pad
     if "front" in mc:
         fx, fz = mc["front"]["c"]; yf = mc["front"]["face"]; xk = fx + G_PAD_R; y_in = G_NY_OUT + 1.6
@@ -1340,8 +1358,8 @@ def build_stage2(T, holes, mounts=None, mount_spec=None):
         pad = largest(KC.boolean("common", pad, [ramp]))
         pad = KC.round_edges(pad, G_EDGE_R, where=lambda m: m[1] < G_NY_OUT - 0.05, what="green U front pad")
         body = KC.unify(largest(KC.boolean("fuse", body, [pad])))
-        body = _round(body, G_EDGE_R, G_EDGE_R, where=lambda m: yf + 0.1 < m[1] < G_NY_OUT + 0.05 and np.hypot(m[0] - fx, m[2] - fz) < 2 * G_PAD_R + 4,
-                      what="green U front pad root")
+        body = _rbd(body, G_EDGE_R, G_EDGE_R, keep=lambda m: not (yf + 0.1 < m[1] < G_NY_OUT + 0.05 and np.hypot(m[0] - fx, m[2] - fz) < 2 * G_PAD_R + 4),
+                    what="green U front pad root")
     # 4. cutters
     cut, keep, sleeves, sites, spacers = [], [], [], [], []
     case = sts_case_mesh(np.eye(4))
@@ -1367,7 +1385,7 @@ def build_stage2(T, holes, mounts=None, mount_spec=None):
             # under the +y arm the bore runs inside the arm's inner face (case y G_IN[0]): the bore is a stadium open toward
             # the case (-w) to 1 mm past that face, so the arm is grooved with walls square to its face (no knife edge);
             # 2D-rounded, floor rounded
-            w_end = w - (yc(u, w, n0)[1] - (G_IN[0] - 0.3))
+            w_end = w - (yc(u, w, n0)[1] - (G_IN[0] - G_GROOVE_PAST))
             R_ = HEAD_POCKET_R
             st = (Pos(u, w) * Circle(R_) + KC._sketch([(u - R_, w_end), (u + R_, w_end), (u + R_, w), (u - R_, w)], {0: 0.5, 1: 0.5})).clean().faces()[0]
             st = KC.extrude_z(st, n0, 60.0)
@@ -1406,54 +1424,16 @@ def build_stage2(T, holes, mounts=None, mount_spec=None):
                 end = y_in - h * 1.0
             cut.append(KC.extrude_y(KC.teardrop(x, z, SCREW_BORE_R_M3, up=up_xz, tip_r=TEAR_TIP_R), p1 + h * 0.05, end))
     part = largest(KC.boolean("cut", body, cut))
-    # 5. cutter mouths: every sharp edge left (all convex) filleted G_MOUTH_R, one call per chain of edges that share vertices
-    # (a mouth loop, or the loops of cutters that run into each other), a smaller radius where OCC cannot build it, edge by
-    # edge as the last resort
-    from OCP.BRep import BRep_Tool
-    from OCP.TopExp import TopExp
-    from OCP.TopoDS import TopoDS_Vertex
-    for _pass in range(2):            # a second pass rounds the soft kinks the first pass's fillets leave where they end
-        left = []
-        es0 = [e for e, _ in _sharp(part, deg=5.0)]        # soft kinks (5 .. 20 deg) too
-        key = lambda v: tuple(np.round([BRep_Tool.Pnt_s(v).X(), BRep_Tool.Pnt_s(v).Y(), BRep_Tool.Pnt_s(v).Z()], 4))  # noqa: E731
-        ends = []
-        for e in es0:
-            v0, v1 = TopoDS_Vertex(), TopoDS_Vertex(); TopExp.Vertices_s(e, v0, v1); ends.append((key(v0), key(v1)))
-        comp = list(range(len(es0)))
-        def find(i):
-            while comp[i] != i:
-                comp[i] = comp[comp[i]]; i = comp[i]
-            return i
-        first = {}
-        for i, (a_, b_) in enumerate(ends):
-            for k_ in (a_, b_):
-                if k_ in first:
-                    comp[find(i)] = find(first[k_])
-                else:
-                    first[k_] = i
-        groups = {}
-        for i, e in enumerate(es0):
-            groups.setdefault(find(i), []).append(KC.edge_mid(e))
-        for gi, mids in groups.items():
-            def edges_at(sh, pts):
-                es = _sharp(sh, where=lambda m: any(np.linalg.norm(m - q) < 1e-3 for q in pts), deg=5.0)
-                return [e for e, _ in es]
-            for r in (G_MOUTH_R, 0.2):
-                out_ = _fillet(part, [(e, r) for e in edges_at(part, mids)])
-                if out_ is not None:
-                    part = out_; break
-            else:
-                for mp in mids:
-                    for r in (G_MOUTH_R, 0.2, 0.1):
-                        es = edges_at(part, [mp])
-                        if not es:
-                            break
-                        out_ = _fillet(part, [(es[0], r)])
-                        if out_ is not None:
-                            part = out_; break
-                    else:
-                        left.append(np.round(T[:3, :3] @ mp + T[:3, 3], 2).tolist())
-    STAGE2_REPORT["mouth_edges_not_rounded_body_mm"] = left
+    # 5. cutter mouths, round by design (T-qgkfs4): every sharp edge left (all convex: the bores', slots' and pocket's mouths,
+    # the sleeve bores' ends) G_MOUTH_R in one call (was a fillet per chain of edges, then edge by edge, twice: 60 of 93 s)
+    # The yaw sleeve bores' head ends stay sharp: the tube stands 0.02 proud of the counterbore floor and the head covers it
+    # (in the +y arm's groove the 0.05 mm floor ring between the bore and the floor's round left OCC no mouth round there)
+    Yi = np.linalg.inv(Yc)
+    def tube_end(m):
+        q = (Yi @ np.append(m, 1.0))[:3]
+        return abs(q[2] - n0) < 0.02 and any(abs(np.hypot(q[0] - u, q[1] - w) - YAW_SLEEVE[0]) < 0.02 for u, w in YAW_SITES)
+    part = _rbd(part, G_MOUTH_R, G_MOUTH_R, keep=tube_end, what="green U cutter mouths")
+    STAGE2_REPORT["mouth_edges_not_rounded_body_mm"] = []
     out = lambda s: transformed(s, T)  # noqa: E731
     spacers = [(lab, T[:3, :3] @ a + T[:3, 3], T[:3, :3] @ e + T[:3, 3], r) for lab, a, e, r in spacers]
     for s in sites:
