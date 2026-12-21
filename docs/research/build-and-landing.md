@@ -484,12 +484,20 @@ the edges check should count an edge that bounds a fillet). The thigh final's bu
 took 49 s: 20 s even surface sampling for the classifier's neighbour cloud (`sample_surface_even`, 26 calls), 6 s loading
 the definitions, 5 s volume properties; the fillets run in forked children. The owner approved landing the thigh at 98 s
 with the eight run-outs (2026-12-21). The `knee-shin-screws` generator went from 671 to 57 s.
-Owner approved the renders and the trades on 2026-12-21: pitch-roll +6.8 % p99 (same hot spot at the front arm neck,
-(60.5, -15.9, 202.7); sections through it within 1 %, a shift of the volume percentile with 0.9 % less volume, not a thinner
-neck; a thinner recess flare did not move it); shin +4.2 % volume, back lugs gone (no screws), narrower ankle windows, a
+The owner approved the renders and trades on 2026-12-21. Pitch-roll p99 rose 6.8 % at the same front arm neck hot spot
+(60.5, -15.9, 202.7). Neck sections changed by less than 1 % and total volume fell 0.9 %. A thinner recess flare did
+not move the p99. The cause of the increase remains uncertain. The shin gained 4.2 % volume and lost the unused back
+lugs. It has narrower ankle windows, a
 lateral ankle pad y -9.5 .. 9.5 (was -6.5 .. 14.5), knee centre hole r 1.9, lateral knee face 0.7 mm lower on the idler
 screws' head seat (the back cover's cap boss now stands off the cap sleeve's end, `thigh_shell.py cap_mount`). Bridge span
-of the shin's worst flat ceiling 37.2 -> 38.0 mm (limit 40); pitch-roll's stub-to-case clearance 0.296 mm as before.
+of the shin's worst flat ceiling 37.2 -> 38.0 mm (limit 40); the roll case's rear stub clears the pitch-roll slot by 0.296 mm as before.
+
+The pitch-roll exact fit check used the assembled body before the last cut deepened the slot by 0.15 mm. The roll case
+cleared by 0.15 mm across 151 poses. The R battery cradle pair timed out after 120 poses with 4.589 mm minimum clearance.
+The final cut only removed material. The 0.296 mm above comes from the final pose-library clearance sweep on the
+intermediate roll-flip assembly. Its 23.8 mm³ standing overlap on the right was with the obsolete thigh back hard cover,
+which `thigh_shell.py` replaces in the assembled body. Both final connectors had zero free sharp edges. The left part's
+highest p99 was 27.93 MPa under the heavy load.
 
 On each shin, all 13 sleeve entry paths have 0 mm³ of press-tool obstruction. The standard 20 × 40 mm anvil
 intersects the frame at 8 sites, including both front lips. Counter-face support on the 10 mm disc ranges from

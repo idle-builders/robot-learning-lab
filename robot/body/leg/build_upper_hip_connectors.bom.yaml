@@ -824,8 +824,8 @@ parts:
       doc: as the horn (RF5_RUN_FIT 0.2 mm per side, closed by the three idler screws)
     R_roll_STS3250_case:
       class: slide
-      doc: 'running fit on the roll axis: the case''s rear stub (r 3.0) turns in the rear arm''s centre hole (RF_ROLL_CENTRE_R_REAR 3.3) and
-        stub slot; coaxial, so the 0.3 mm stays over the whole roll range'
+      doc: 'running fit on the roll axis: the case''s rear stub (r 3.0) turns in the round end of the rear arm''s insertion slot
+        (RF_ROLL_CENTRE_R_REAR 3.3), with 0.3 mm radial and tip clearance over the whole roll range'
   fem:
     _doc: 'Roll-flip Stage 5 (hip pitch to roll). Support: the 4 pitch-horn screws; load: the roll horn / idler screws (A9 hip M3x4, 4 horn +
       3 idler since 2026-11-22: the (56, 183) idler screw gave way to the case stub''s insertion slot). Migrated from roll_flip_checks.fem_specs
@@ -1069,8 +1069,8 @@ parts:
       doc: as the horn (RF5_RUN_FIT 0.2 mm per side, closed by the three idler screws)
     L_roll_STS3250_case:
       class: slide
-      doc: 'running fit on the roll axis: the case''s rear stub (r 3.0) turns in the rear arm''s centre hole (RF_ROLL_CENTRE_R_REAR 3.3) and
-        stub slot; coaxial, so the 0.3 mm stays over the whole roll range'
+      doc: 'running fit on the roll axis: the case''s rear stub (r 3.0) turns in the round end of the rear arm''s insertion slot
+        (RF_ROLL_CENTRE_R_REAR 3.3), with 0.3 mm radial and tip clearance over the whole roll range'
   fem:
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x
       negated, stall cases about the L joint with the R magnitude, mesh size and materials as R. Checked by fem_setup on the left part. The R setup''s own
@@ -1743,7 +1743,7 @@ config:
   RF_ROLL_CENTRE_R_REAR:
     value: 3.3
     unit: mm
-    doc: Rear arm centre hole radius, 0.3 mm radial running clearance to the case's rear stub (r 3.0).
+    doc: Rear arm insertion slot half width and end radius, 0.3 mm radial running clearance to the case's rear stub (r 3.0).
   RF_WING_TOP:
     value: 220.0
     unit: mm
@@ -1812,7 +1812,7 @@ config:
   RF5_STUB_CLEAR:
     value: [0.2, 0.3]
     unit: mm
-    doc: 'Rear stub insertion slot (owner 2026-11-22): half width = stub radius + [0], floor [1] beyond the stub tip.'
+    doc: 'Rear stub insertion slot (owner 2026-11-22): [0] is the minimum radial clearance. RF_ROLL_CENTRE_R_REAR sets the half width. The floor is [1] beyond the stub tip.'
   RF5_TEAR_TOP:
     value: 0.4
     unit: mm
