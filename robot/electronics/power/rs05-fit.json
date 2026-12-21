@@ -4123,35 +4123,35 @@
     "enclosed": 1950.0,
     "fixed_parts": 599.1,
     "free_with_clearances": 1029.2,
-    "items_total": 260.6,
-    "placed_items": 223.5,
-    "free_after_placing": 766.4,
-    "largest_free_pocket_after": 715.3
+    "items_total": 223.3,
+    "placed_items": 213.5,
+    "free_after_placing": 765.6,
+    "largest_free_pocket_after": 714.5
    },
    "room_left_for_boards_to_design": [
     {
      "item": "Budget_board_1",
      "placed": true,
      "size_mm": [
-      30.0,
-      8.0,
-      60.0
+      15.0,
+      40.0,
+      20.0
      ],
      "center_mm": [
-      -2.0,
-      52.0,
-      338.0
+      -69.5,
+      7.0,
+      325.0
      ],
      "bounds_mm": [
       [
-       -17.0,
-       48.0,
-       308.0
+       -77.0,
+       -13.0,
+       315.0
       ],
       [
-       13.0,
-       56.0,
-       368.0
+       -62.0,
+       27.0,
+       335.0
       ]
      ],
      "insert_along": "+y (back shell off)",
@@ -4159,34 +4159,6 @@
     },
     {
      "item": "Budget_board_2",
-     "placed": true,
-     "size_mm": [
-      40.0,
-      30.0,
-      12.0
-     ],
-     "center_mm": [
-      -55.0,
-      -5.0,
-      329.0
-     ],
-     "bounds_mm": [
-      [
-       -75.0,
-       -20.0,
-       323.0
-      ],
-      [
-       -35.0,
-       10.0,
-       335.0
-      ]
-     ],
-     "insert_along": "-y (front shell off)",
-     "from_target_mm": 0.0
-    },
-    {
-     "item": "Budget_board_3",
      "placed": true,
      "size_mm": [
       15.0,
@@ -4214,31 +4186,59 @@
      "from_target_mm": 0.0
     },
     {
-     "item": "Budget_board_4",
+     "item": "Budget_board_3",
      "placed": true,
      "size_mm": [
-      20.0,
-      10.0,
-      40.0
+      40.0,
+      8.0,
+      30.0
      ],
      "center_mm": [
-      58.0,
-      -18.0,
-      292.0
+      -5.0,
+      52.0,
+      331.0
      ],
      "bounds_mm": [
       [
+       -25.0,
        48.0,
-       -23.0,
-       272.0
+       316.0
       ],
       [
-       68.0,
-       -13.0,
-       312.0
+       15.0,
+       56.0,
+       346.0
       ]
      ],
-     "insert_along": "-y (front shell off)",
+     "insert_along": "+y (back shell off)",
+     "from_target_mm": 0.0
+    },
+    {
+     "item": "Budget_board_4",
+     "placed": true,
+     "size_mm": [
+      40.0,
+      12.0,
+      20.0
+     ],
+     "center_mm": [
+      -30.0,
+      42.0,
+      362.0
+     ],
+     "bounds_mm": [
+      [
+       -50.0,
+       36.0,
+       352.0
+      ],
+      [
+       -10.0,
+       48.0,
+       372.0
+      ]
+     ],
+     "insert_along": "+y (back shell off)",
      "from_target_mm": 0.0
     }
    ],
@@ -4364,12 +4364,12 @@
    "placements": [
     {
      "cells": 1,
-     "cell_axis": "z",
+     "cell_axis": "x",
      "cell_centers_mm": [
       [
-       0.35,
-       -19.65,
-       299.2
+       -0.8,
+       -23.65,
+       295.35
       ]
      ],
      "cell_length_mm": 71.4,
@@ -4377,214 +4377,174 @@
      "item": "Cell_10_P50B",
      "placed": true,
      "size_mm": [
+      72.4,
       22.7,
-      22.7,
-      72.4
+      22.7
      ],
      "center_mm": [
-      0.5,
-      -19.5,
-      299.5
+      -0.5,
+      -23.5,
+      295.5
      ],
      "bounds_mm": [
       [
-       -11.0,
-       -31.0,
-       263.0
+       -37.0,
+       -35.0,
+       284.0
       ],
       [
-       11.7,
-       -8.3,
-       335.4
+       35.4,
+       -12.3,
+       306.7
       ]
      ],
      "insert_along": "-y (front shell off)",
-     "from_target_mm": 34.5,
-     "corners_inside_shell_hull": 8
-    },
-    {
-     "cells": 1,
-     "cell_axis": "z",
-     "cell_centers_mm": [
-      [
-       -22.65,
-       -24.65,
-       299.2
-      ]
-     ],
-     "cell_length_mm": 71.4,
-     "cell_diameter_mm": 21.7,
-     "item": "Cell_10_P50B",
-     "placed": true,
-     "size_mm": [
-      22.7,
-      22.7,
-      72.4
-     ],
-     "center_mm": [
-      -22.5,
-      -24.5,
-      299.5
-     ],
-     "bounds_mm": [
-      [
-       -34.0,
-       -36.0,
-       263.0
-      ],
-      [
-       -11.3,
-       -13.3,
-       335.4
-      ]
-     ],
-     "insert_along": "-y (front shell off)",
-     "from_target_mm": 45.5,
+     "from_target_mm": 38.8,
      "corners_inside_shell_hull": 8
     },
     {
      "item": "Distribution_board",
      "placed": true,
      "size_mm": [
+      58.0,
       34.0,
-      15.1,
-      58.0
+      15.1
      ],
      "center_mm": [
-      30.0,
-      -27.0,
-      301.0
+      0.0,
+      -28.0,
+      317.0
      ],
      "bounds_mm": [
       [
-       13.0,
-       -34.55,
-       272.0
+       -29.0,
+       -45.0,
+       309.45
       ],
       [
-       47.0,
-       -19.45,
-       330.0
+       29.0,
+       -11.0,
+       324.55
       ]
      ],
      "insert_along": "-y (front shell off)",
-     "from_target_mm": 30.2,
+     "from_target_mm": 17.1,
      "corners_inside_shell_hull": 8
     },
     {
      "item": "Brake_clamp_board",
      "placed": true,
      "size_mm": [
+      44.0,
       30.0,
-      14.4,
-      44.0
+      14.4
      ],
      "center_mm": [
-      -50.0,
-      -19.5,
-      300.0
+      -25.0,
+      -24.0,
+      333.5
      ],
      "bounds_mm": [
       [
-       -65.0,
-       -26.7,
-       278.0
+       -47.0,
+       -39.0,
+       326.3
       ],
       [
-       -35.0,
-       -12.3,
-       322.0
+       -3.0,
+       -9.0,
+       340.7
       ]
      ],
      "insert_along": "-y (front shell off)",
-     "from_target_mm": 51.1,
+     "from_target_mm": 42.2,
      "corners_inside_shell_hull": 8
     },
     {
      "item": "TTL_R_Waveshare_adapter",
      "placed": true,
      "size_mm": [
-      42.0,
       13.0,
-      33.0
+      33.0,
+      42.0
      ],
      "center_mm": [
-      25.0,
-      -21.5,
-      353.5
+      18.5,
+      -25.5,
+      349.0
      ],
      "bounds_mm": [
       [
-       4.0,
-       -28.0,
-       337.0
+       12.0,
+       -42.0,
+       328.0
       ],
       [
-       46.0,
-       -15.0,
+       25.0,
+       -9.0,
        370.0
       ]
      ],
      "insert_along": "-y (front shell off)",
-     "from_target_mm": 6.3,
+     "from_target_mm": 5.8,
      "corners_inside_shell_hull": 8
     },
     {
      "item": "TTL_L_Waveshare_adapter",
      "placed": true,
      "size_mm": [
-      42.0,
+      33.0,
       13.0,
-      33.0
+      42.0
      ],
      "center_mm": [
-      -25.0,
-      -25.5,
-      353.5
+      42.5,
+      -21.5,
+      349.0
      ],
      "bounds_mm": [
       [
-       -46.0,
-       -32.0,
-       337.0
+       26.0,
+       -28.0,
+       328.0
       ],
       [
-       -4.0,
-       -19.0,
+       59.0,
+       -15.0,
        370.0
       ]
      ],
      "insert_along": "-y (front shell off)",
-     "from_target_mm": 8.2,
+     "from_target_mm": 62.5,
      "corners_inside_shell_hull": 8
     },
     {
      "item": "BMS_10S_board",
      "placed": true,
      "size_mm": [
+      58.0,
       28.0,
-      9.6,
-      58.0
+      9.6
      ],
      "center_mm": [
-      30.0,
-      45.0,
-      331.0
+      0.0,
+      -26.0,
+      278.0
      ],
      "bounds_mm": [
       [
-       16.0,
-       40.2,
-       302.0
+       -29.0,
+       -40.0,
+       273.2
       ],
       [
-       44.0,
-       49.8,
-       360.0
+       29.0,
+       -12.0,
+       282.8
       ]
      ],
-     "insert_along": "+y (back shell off)",
-     "from_target_mm": 86.5,
+     "insert_along": "-y (front shell off)",
+     "from_target_mm": 22.4,
      "corners_inside_shell_hull": 8
     },
     {
@@ -4596,69 +4556,115 @@
       43.2
      ],
      "center_mm": [
-      7.0,
-      -40.5,
-      317.0
+      53.0,
+      -19.5,
+      305.0
      ],
      "bounds_mm": [
       [
-       -8.9,
-       -45.0,
-       295.4
+       37.1,
+       -24.0,
+       283.4
       ],
       [
-       22.9,
-       -36.0,
-       338.6
+       68.9,
+       -15.0,
+       326.6
       ]
      ],
      "insert_along": "-y (front shell off)",
-     "from_target_mm": 25.5,
+     "from_target_mm": 29.4,
      "corners_inside_shell_hull": 8
     },
     {
      "item": "Reg_12V_L_D42V110F12",
-     "placed": false
-    },
-    {
-     "item": "Reg_12V_H_D42V110F12",
-     "placed": false
-    },
-    {
-     "item": "Reg_5V_compute_D42V110F5",
-     "placed": false
-    },
-    {
-     "item": "CAN_R_CANable2",
      "placed": true,
      "size_mm": [
-      20.0,
-      10.0,
-      50.0
+      31.8,
+      9.0,
+      43.2
      ],
      "center_mm": [
-      58.0,
-      -20.0,
-      341.0
+      -54.0,
+      -18.5,
+      303.0
      ],
      "bounds_mm": [
       [
-       48.0,
-       -25.0,
-       316.0
+       -69.9,
+       -23.0,
+       281.4
       ],
       [
-       68.0,
-       -15.0,
-       366.0
+       -38.1,
+       -14.0,
+       324.6
       ]
      ],
      "insert_along": "-y (front shell off)",
-     "from_target_mm": 39.1,
+     "from_target_mm": 31.6,
      "corners_inside_shell_hull": 8
     },
     {
-     "item": "CAN_L_CANable2",
+     "item": "Reg_12V_H_D42V110F12",
+     "placed": true,
+     "size_mm": [
+      43.2,
+      9.0,
+      31.8
+     ],
+     "center_mm": [
+      -26.0,
+      -30.5,
+      358.0
+     ],
+     "bounds_mm": [
+      [
+       -47.6,
+       -35.0,
+       342.1
+      ],
+      [
+       -4.4,
+       -26.0,
+       373.9
+      ]
+     ],
+     "insert_along": "-y (front shell off)",
+     "from_target_mm": 31.6,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "Reg_5V_compute_D42V110F5",
+     "placed": true,
+     "size_mm": [
+      31.8,
+      9.0,
+      43.2
+     ],
+     "center_mm": [
+      32.0,
+      44.5,
+      335.0
+     ],
+     "bounds_mm": [
+      [
+       16.1,
+       40.0,
+       313.4
+      ],
+      [
+       47.9,
+       49.0,
+       356.6
+      ]
+     ],
+     "insert_along": "+y (back shell off)",
+     "from_target_mm": 81.2,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "CAN_R_CANable2",
      "placed": true,
      "size_mm": [
       50.0,
@@ -4666,54 +4672,58 @@
       20.0
      ],
      "center_mm": [
-      -20.0,
-      41.0,
-      362.0
+      19.0,
+      43.0,
+      368.0
      ],
      "bounds_mm": [
       [
-       -45.0,
-       36.0,
-       352.0
+       -6.0,
+       38.0,
+       358.0
       ],
       [
-       5.0,
-       46.0,
-       372.0
+       44.0,
+       48.0,
+       378.0
       ]
      ],
      "insert_along": "+y (back shell off)",
-     "from_target_mm": 62.2,
+     "from_target_mm": 65.5,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "CAN_L_CANable2",
+     "placed": true,
+     "size_mm": [
+      50.0,
+      20.0,
+      10.0
+     ],
+     "center_mm": [
+      -9.0,
+      -23.0,
+      267.0
+     ],
+     "bounds_mm": [
+      [
+       -34.0,
+       -33.0,
+       262.0
+      ],
+      [
+       16.0,
+       -13.0,
+       272.0
+      ]
+     ],
+     "insert_along": "-y (front shell off)",
+     "from_target_mm": 83.8,
      "corners_inside_shell_hull": 8
     },
     {
      "item": "Supervisor_board",
-     "placed": true,
-     "size_mm": [
-      38.0,
-      8.6,
-      30.0
-     ],
-     "center_mm": [
-      23.0,
-      -33.5,
-      355.0
-     ],
-     "bounds_mm": [
-      [
-       4.0,
-       -37.8,
-       340.0
-      ],
-      [
-       42.0,
-       -29.2,
-       370.0
-      ]
-     ],
-     "insert_along": "-y (front shell off)",
-     "from_target_mm": 59.7,
-     "corners_inside_shell_hull": 8
+     "placed": false
     },
     {
      "item": "XT60_service_disconnect",
@@ -4778,22 +4788,22 @@
     "Cell_10_P50B": {
      "overlap_fixed_mm3": 0,
      "nearest_fixed": {
-      "part": "combined__stage1_center_torso_spine_chassis",
-      "mm": 3.13
+      "part": "lower__L_yaw_servo_case_reference",
+      "mm": 1.97
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.01,
+     "nearest_placed_mm": 1.1,
      "overlap_by_part": {},
      "overlap_unmeasured": {}
     },
     "Distribution_board": {
      "overlap_fixed_mm3": 0,
      "nearest_fixed": {
-      "part": "pelvis_core_front",
-      "mm": 1.43
+      "part": "lower__R_yaw_servo_case_reference",
+      "mm": 1.04
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.0,
+     "nearest_placed_mm": 1.75,
      "overlap_by_part": {},
      "overlap_unmeasured": {}
     },
@@ -4801,57 +4811,43 @@
      "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
-      "mm": 1.47
+      "mm": 1.27
      },
-     "nearest_moving": {
-      "part": "L_yaw_passive_idler_reference",
-      "mm": 4.7,
-      "pose": {
-       "L_hip_yaw": -40.0,
-       "L_hip_pitch": -85.0
-      }
-     },
-     "nearest_placed_mm": 1.0,
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.4,
      "overlap_by_part": {},
      "overlap_unmeasured": {}
     },
     "TTL_R_Waveshare_adapter": {
      "overlap_fixed_mm3": 0,
      "nearest_fixed": {
-      "part": "R_shoulder_pitch_RS05",
-      "mm": 1.02
+      "part": "pelvis_core_front",
+      "mm": 1.01
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.2,
+     "nearest_placed_mm": 1.0,
      "overlap_by_part": {},
      "overlap_unmeasured": {}
     },
     "TTL_L_Waveshare_adapter": {
      "overlap_fixed_mm3": 0,
      "nearest_fixed": {
-      "part": "combined__stage1_center_torso_spine_chassis",
-      "mm": 2.5
+      "part": "R_shoulder_pitch_RS05",
+      "mm": 1.02
      },
-     "nearest_moving": {
-      "part": "neck_pitch_arm_idler",
-      "mm": 2.55,
-      "pose": {
-       "neck_yaw": -60.0,
-       "neck_pitch": -24.0
-      }
-     },
-     "nearest_placed_mm": 1.6,
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
      "overlap_by_part": {},
      "overlap_unmeasured": {}
     },
     "BMS_10S_board": {
      "overlap_fixed_mm3": 0,
      "nearest_fixed": {
-      "part": "pelvis_core_back",
-      "mm": 1.23
+      "part": "pelvis_core_front",
+      "mm": 1.37
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 3.0,
+     "nearest_placed_mm": 1.2,
      "overlap_by_part": {},
      "overlap_unmeasured": {}
     },
@@ -4859,47 +4855,62 @@
      "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
-      "mm": 1.2
-     },
-     "nearest_moving": null,
-     "nearest_placed_mm": 1.4,
-     "overlap_by_part": {},
-     "overlap_unmeasured": {}
-    },
-    "CAN_R_CANable2": {
-     "overlap_fixed_mm3": 0,
-     "nearest_fixed": {
-      "part": "pelvis_core_front",
-      "mm": 0.72
+      "mm": 1.36
      },
      "nearest_moving": null,
      "nearest_placed_mm": 1.0,
      "overlap_by_part": {},
      "overlap_unmeasured": {}
     },
-    "CAN_L_CANable2": {
-     "overlap_fixed_mm3": 0,
-     "nearest_fixed": {
-      "part": "combined__stage4_rear_imu_adc_carrier",
-      "mm": 1.5
-     },
-     "nearest_moving": {
-      "part": "neck_pitch_arm_horn",
-      "mm": 5.6,
-      "pose": {
-       "neck_yaw": -60.0,
-       "neck_pitch": 18.0
-      }
-     },
-     "nearest_placed_mm": 2.0,
-     "overlap_by_part": {},
-     "overlap_unmeasured": {}
-    },
-    "Supervisor_board": {
+    "Reg_12V_L_D42V110F12": {
      "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_front",
-      "mm": 1.36
+      "mm": 0.92
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Reg_12V_H_D42V110F12": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "combined__stage1_center_torso_spine_chassis",
+      "mm": 1.41
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.4,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Reg_5V_compute_D42V110F5": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "Honeycomb_Fin_05_Upper_Dorsal_R2",
+      "mm": 1.2
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.1,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "CAN_R_CANable2": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_back",
+      "mm": 1.39
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.4,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "CAN_L_CANable2": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "combined__stage1_center_torso_spine_chassis",
+      "mm": 1.18
      },
      "nearest_moving": null,
      "nearest_placed_mm": 1.2,
@@ -4924,7 +4935,7 @@
       "mm": 1.38
      },
      "nearest_moving": null,
-     "nearest_placed_mm": 1.35,
+     "nearest_placed_mm": 1.6,
      "overlap_by_part": {},
      "overlap_unmeasured": {}
     },
@@ -4932,25 +4943,21 @@
      "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_back",
-      "mm": 1.22
+      "mm": 1.55
      },
-     "nearest_moving": null,
-     "nearest_placed_mm": 1.35,
-     "overlap_by_part": {},
-     "overlap_unmeasured": {}
-    },
-    "Budget_board_2": {
-     "overlap_fixed_mm3": 0,
-     "nearest_fixed": {
-      "part": "pelvis_core_front",
-      "mm": 0.84
+     "nearest_moving": {
+      "part": "L_yaw_passive_idler_reference",
+      "mm": 3.0,
+      "pose": {
+       "L_hip_yaw": -20.0,
+       "L_hip_pitch": -85.0
+      }
      },
-     "nearest_moving": null,
      "nearest_placed_mm": 1.0,
      "overlap_by_part": {},
      "overlap_unmeasured": {}
     },
-    "Budget_board_3": {
+    "Budget_board_2": {
      "overlap_fixed_mm3": 0,
      "nearest_fixed": {
       "part": "pelvis_core_back",
@@ -4968,21 +4975,32 @@
      "overlap_by_part": {},
      "overlap_unmeasured": {}
     },
+    "Budget_board_3": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_back",
+      "mm": 1.04
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.1,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
     "Budget_board_4": {
      "overlap_fixed_mm3": 0,
      "nearest_fixed": {
-      "part": "pelvis_core_front",
-      "mm": 1.25
+      "part": "pelvis_core_back",
+      "mm": 1.24
      },
      "nearest_moving": {
-      "part": "R_hip_yaw_to_pitch_rs05",
-      "mm": 4.77,
+      "part": "neck_pitch_arm_horn",
+      "mm": 5.6,
       "pose": {
-       "R_hip_yaw": -10.0,
-       "R_hip_pitch": -85.0
+       "neck_yaw": -60.0,
+       "neck_pitch": -30.0
       }
      },
-     "nearest_placed_mm": 1.0,
+     "nearest_placed_mm": 4.0,
      "overlap_by_part": {},
      "overlap_unmeasured": {}
     }
@@ -5005,10 +5023,1017 @@
     "XT30PW_charge_port": 1649293
    },
    "not_placed": [
-    "Reg_12V_L_D42V110F12",
-    "Reg_12V_H_D42V110F12",
-    "Reg_5V_compute_D42V110F5"
+    "Supervisor_board"
    ],
+   "boards_record_sha256": "f9accc41da7ca34b0e0d432dd9b52f888d9b2c62f6ce09792af10408b7aa23a1"
+  },
+  "chassis_cradle_kept_designed": {
+   "what": "today's chassis (shoulder grips, neck cradle, hip mounts), pelvis cradle and nine cells stay; the front power carrier and the rear IMU/ADC carrier come out; the tenth cell, the bought boards (IMU and ADC included), the custom boards, XT60 and XT30 go in",
+   "room_cm3": {
+    "enclosed": 1950.0,
+    "fixed_parts": 582.0,
+    "free_with_clearances": 1051.6,
+    "items_total": 229.2,
+    "placed_items": 229.2,
+    "free_after_placing": 765.8,
+    "largest_free_pocket_after": 714.7
+   },
+   "room_left_for_boards_to_design": [
+    {
+     "item": "Budget_board_1",
+     "placed": true,
+     "size_mm": [
+      40.0,
+      12.0,
+      30.0
+     ],
+     "center_mm": [
+      22.0,
+      44.0,
+      357.0
+     ],
+     "bounds_mm": [
+      [
+       2.0,
+       38.0,
+       342.0
+      ],
+      [
+       42.0,
+       50.0,
+       372.0
+      ]
+     ],
+     "insert_along": "+y (back shell off)",
+     "from_target_mm": 0.0
+    },
+    {
+     "item": "Budget_board_2",
+     "placed": true,
+     "size_mm": [
+      15.0,
+      40.0,
+      20.0
+     ],
+     "center_mm": [
+      -69.5,
+      7.0,
+      325.0
+     ],
+     "bounds_mm": [
+      [
+       -77.0,
+       -13.0,
+       315.0
+      ],
+      [
+       -62.0,
+       27.0,
+       335.0
+      ]
+     ],
+     "insert_along": "+y (back shell off)",
+     "from_target_mm": 0.0
+    },
+    {
+     "item": "Budget_board_3",
+     "placed": true,
+     "size_mm": [
+      60.0,
+      20.0,
+      10.0
+     ],
+     "center_mm": [
+      -4.0,
+      -26.0,
+      267.0
+     ],
+     "bounds_mm": [
+      [
+       -34.0,
+       -36.0,
+       262.0
+      ],
+      [
+       26.0,
+       -16.0,
+       272.0
+      ]
+     ],
+     "insert_along": "-y (front shell off)",
+     "from_target_mm": 0.0
+    },
+    {
+     "item": "Budget_board_4",
+     "placed": true,
+     "size_mm": [
+      20.0,
+      20.0,
+      20.0
+     ],
+     "center_mm": [
+      47.0,
+      -22.0,
+      287.0
+     ],
+     "bounds_mm": [
+      [
+       37.0,
+       -32.0,
+       277.0
+      ],
+      [
+       57.0,
+       -12.0,
+       297.0
+      ]
+     ],
+     "insert_along": "-y (front shell off)",
+     "from_target_mm": 0.0
+    }
+   ],
+   "fixed_parts": [
+    "upper__cowl_M2_nut_1",
+    "upper__cowl_M2_nut_0",
+    "lower__L_yaw_servo_case_reference",
+    "lower__R_yaw_servo_case_reference",
+    "Honeycomb_Cell_01_Upper_Dorsal_L2",
+    "Honeycomb_Cell_01_Upper_Dorsal_L2_top_insulator",
+    "Honeycomb_Fin_01_Upper_Dorsal_L2",
+    "Honeycomb_Cell_02_Upper_Dorsal_L1",
+    "Honeycomb_Cell_02_Upper_Dorsal_L1_top_insulator",
+    "Honeycomb_Fin_02_Upper_Dorsal_L1",
+    "Honeycomb_Cell_03_Upper_Dorsal_C0",
+    "Honeycomb_Cell_03_Upper_Dorsal_C0_top_insulator",
+    "Honeycomb_Fin_03_Upper_Dorsal_C0",
+    "Honeycomb_Cell_04_Upper_Dorsal_R1",
+    "Honeycomb_Cell_04_Upper_Dorsal_R1_top_insulator",
+    "Honeycomb_Fin_04_Upper_Dorsal_R1",
+    "Honeycomb_Cell_05_Upper_Dorsal_R2",
+    "Honeycomb_Cell_05_Upper_Dorsal_R2_top_insulator",
+    "Honeycomb_Fin_05_Upper_Dorsal_R2",
+    "Honeycomb_Cell_06_Upper_Core_L",
+    "Honeycomb_Cell_06_Upper_Core_L_top_insulator",
+    "Honeycomb_Fin_06_Upper_Core_L",
+    "Honeycomb_Cell_07_Upper_Core_R",
+    "Honeycomb_Cell_07_Upper_Core_R_top_insulator",
+    "Honeycomb_Fin_07_Upper_Core_R",
+    "Honeycomb_Cell_08_Lower_Pelvis_L",
+    "Honeycomb_Cell_08_Lower_Pelvis_L_top_insulator",
+    "Honeycomb_Fin_08_Lower_Pelvis_L",
+    "Honeycomb_Cell_09_Lower_Pelvis_R",
+    "Honeycomb_Cell_09_Lower_Pelvis_R_top_insulator",
+    "Honeycomb_Fin_09_Lower_Pelvis_R",
+    "combined__stage2_lower_pelvis_battery_cradle",
+    "combined__stage2_lower_pelvis_battery_cradle_steel_sleeves",
+    "stage1_iface_threaded_sleeve_stage2_2_M2",
+    "torso_iface_stage2_2_M2x8",
+    "stage1_iface_threaded_sleeve_stage2_3_M2",
+    "torso_iface_stage2_3_M2x8",
+    "stage1_iface_threaded_sleeve_stage2_4_M2",
+    "torso_iface_stage2_4_M2x8",
+    "stage1_iface_threaded_sleeve_stage2_5_M2",
+    "torso_iface_stage2_5_M2x8",
+    "ape_body_shell__chest_indicator_relief4_r33",
+    "pelvis_core_mount_R_front_low_M3x8_button",
+    "pelvis_core_mount_R_front_low_nut",
+    "pelvis_core_mount_L_front_low_M3x8_button",
+    "pelvis_core_mount_L_front_low_nut",
+    "pelvis_core_mount_R_front_up_M3x8_button",
+    "pelvis_core_mount_R_front_up_nut",
+    "pelvis_core_mount_L_front_up_M3x8_button",
+    "pelvis_core_mount_L_front_up_nut",
+    "pelvis_core_front_steel_sleeves",
+    "pelvis_core_mount_R_back_low_M3x8_button",
+    "pelvis_core_mount_R_back_low_nut",
+    "pelvis_core_mount_L_back_low_M3x8_button",
+    "pelvis_core_mount_L_back_low_nut",
+    "pelvis_core_mount_R_back_up_M3x8_button",
+    "pelvis_core_mount_R_back_up_nut",
+    "pelvis_core_mount_L_back_up_M3x8_button",
+    "pelvis_core_mount_L_back_up_nut",
+    "pelvis_core_back_steel_sleeves",
+    "R_shoulder_pitch_RS05",
+    "L_shoulder_pitch_RS05",
+    "combined__stage1_center_torso_spine_chassis_steel_sleeves",
+    "torso_shoulder_grip_R_steel_sleeves",
+    "torso_shoulder_grip_R_screw_0_M3x9",
+    "torso_shoulder_grip_R_screw_1_M3x9",
+    "torso_shoulder_grip_R_screw_2_M3x9",
+    "torso_shoulder_grip_R_screw_3_M3x9",
+    "torso_shoulder_grip_L_steel_sleeves",
+    "torso_shoulder_grip_L_screw_0_M3x9",
+    "torso_shoulder_grip_L_screw_1_M3x9",
+    "torso_shoulder_grip_L_screw_2_M3x9",
+    "torso_shoulder_grip_L_screw_3_M3x9",
+    "combined__stage1_center_torso_spine_chassis",
+    "neck_yaw_ST3215_case",
+    "neck_pitch_ST3215_case",
+    "neck_yaw_mount",
+    "neck_yaw_mount_steel_sleeves",
+    "neck_yaw_mount_anchor_washer_0",
+    "neck_yaw_mount_anchor_washer_1",
+    "neck_yaw_mount_case_top_M2x6_0",
+    "neck_yaw_mount_case_top_M2x6_1",
+    "neck_yaw_mount_case_bottom_M2x6_0",
+    "neck_yaw_mount_anchor_M3x8_0",
+    "neck_yaw_mount_anchor_M3x8_1",
+    "neck_pitch_mount",
+    "neck_pitch_mount_steel_sleeves",
+    "neck_pitch_mount_anchor_washer_0",
+    "neck_pitch_mount_anchor_washer_1",
+    "neck_pitch_mount_case_horn_M2x6_0",
+    "neck_pitch_mount_case_horn_M2x6_1",
+    "neck_pitch_mount_anchor_M3x8_0",
+    "neck_pitch_mount_anchor_M3x8_1"
+   ],
+   "placements": [
+    {
+     "cells": 1,
+     "cell_axis": "x",
+     "cell_centers_mm": [
+      [
+       -0.8,
+       -23.65,
+       295.35
+      ]
+     ],
+     "cell_length_mm": 71.4,
+     "cell_diameter_mm": 21.7,
+     "item": "Cell_10_P50B",
+     "placed": true,
+     "size_mm": [
+      72.4,
+      22.7,
+      22.7
+     ],
+     "center_mm": [
+      -0.5,
+      -23.5,
+      295.5
+     ],
+     "bounds_mm": [
+      [
+       -37.0,
+       -35.0,
+       284.0
+      ],
+      [
+       35.4,
+       -12.3,
+       306.7
+      ]
+     ],
+     "insert_along": "-y (front shell off)",
+     "from_target_mm": 38.8,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "Distribution_board",
+     "placed": true,
+     "size_mm": [
+      58.0,
+      34.0,
+      15.1
+     ],
+     "center_mm": [
+      0.0,
+      -28.0,
+      317.0
+     ],
+     "bounds_mm": [
+      [
+       -29.0,
+       -45.0,
+       309.45
+      ],
+      [
+       29.0,
+       -11.0,
+       324.55
+      ]
+     ],
+     "insert_along": "-y (front shell off)",
+     "from_target_mm": 17.1,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "Brake_clamp_board",
+     "placed": true,
+     "size_mm": [
+      44.0,
+      30.0,
+      14.4
+     ],
+     "center_mm": [
+      -25.0,
+      -24.0,
+      333.5
+     ],
+     "bounds_mm": [
+      [
+       -47.0,
+       -39.0,
+       326.3
+      ],
+      [
+       -3.0,
+       -9.0,
+       340.7
+      ]
+     ],
+     "insert_along": "-y (front shell off)",
+     "from_target_mm": 42.2,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "TTL_R_Waveshare_adapter",
+     "placed": true,
+     "size_mm": [
+      33.0,
+      13.0,
+      42.0
+     ],
+     "center_mm": [
+      20.5,
+      -21.5,
+      350.0
+     ],
+     "bounds_mm": [
+      [
+       4.0,
+       -28.0,
+       329.0
+      ],
+      [
+       37.0,
+       -15.0,
+       371.0
+      ]
+     ],
+     "insert_along": "-y (front shell off)",
+     "from_target_mm": 1.6,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "TTL_L_Waveshare_adapter",
+     "placed": true,
+     "size_mm": [
+      42.0,
+      13.0,
+      33.0
+     ],
+     "center_mm": [
+      -20.0,
+      42.5,
+      358.5
+     ],
+     "bounds_mm": [
+      [
+       -41.0,
+       36.0,
+       342.0
+      ],
+      [
+       1.0,
+       49.0,
+       375.0
+      ]
+     ],
+     "insert_along": "+y (back shell off)",
+     "from_target_mm": 63.1,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "BMS_10S_board",
+     "placed": true,
+     "size_mm": [
+      58.0,
+      28.0,
+      9.6
+     ],
+     "center_mm": [
+      0.0,
+      -26.0,
+      278.0
+     ],
+     "bounds_mm": [
+      [
+       -29.0,
+       -40.0,
+       273.2
+      ],
+      [
+       29.0,
+       -12.0,
+       282.8
+      ]
+     ],
+     "insert_along": "-y (front shell off)",
+     "from_target_mm": 22.4,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "Reg_12V_R_D42V110F12",
+     "placed": true,
+     "size_mm": [
+      31.8,
+      9.0,
+      43.2
+     ],
+     "center_mm": [
+      54.0,
+      -20.5,
+      320.0
+     ],
+     "bounds_mm": [
+      [
+       38.1,
+       -25.0,
+       298.4
+      ],
+      [
+       69.9,
+       -16.0,
+       341.6
+      ]
+     ],
+     "insert_along": "-y (front shell off)",
+     "from_target_mm": 25.8,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "Reg_12V_L_D42V110F12",
+     "placed": true,
+     "size_mm": [
+      31.8,
+      9.0,
+      43.2
+     ],
+     "center_mm": [
+      -54.0,
+      -18.5,
+      303.0
+     ],
+     "bounds_mm": [
+      [
+       -69.9,
+       -23.0,
+       281.4
+      ],
+      [
+       -38.1,
+       -14.0,
+       324.6
+      ]
+     ],
+     "insert_along": "-y (front shell off)",
+     "from_target_mm": 31.6,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "Reg_12V_H_D42V110F12",
+     "placed": true,
+     "size_mm": [
+      31.8,
+      9.0,
+      43.2
+     ],
+     "center_mm": [
+      20.0,
+      -33.5,
+      348.0
+     ],
+     "bounds_mm": [
+      [
+       4.1,
+       -38.0,
+       326.4
+      ],
+      [
+       35.9,
+       -29.0,
+       369.6
+      ]
+     ],
+     "insert_along": "-y (front shell off)",
+     "from_target_mm": 21.8,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "Reg_5V_compute_D42V110F5",
+     "placed": true,
+     "size_mm": [
+      43.2,
+      9.0,
+      31.8
+     ],
+     "center_mm": [
+      -26.0,
+      -30.5,
+      358.0
+     ],
+     "bounds_mm": [
+      [
+       -47.6,
+       -35.0,
+       342.1
+      ],
+      [
+       -4.4,
+       -26.0,
+       373.9
+      ]
+     ],
+     "insert_along": "-y (front shell off)",
+     "from_target_mm": 31.6,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "CAN_R_CANable2",
+     "placed": true,
+     "size_mm": [
+      10.0,
+      50.0,
+      20.0
+     ],
+     "center_mm": [
+      67.0,
+      10.0,
+      325.0
+     ],
+     "bounds_mm": [
+      [
+       62.0,
+       -15.0,
+       315.0
+      ],
+      [
+       72.0,
+       35.0,
+       335.0
+      ]
+     ],
+     "insert_along": "+y (back shell off)",
+     "from_target_mm": 61.1,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "CAN_L_CANable2",
+     "placed": true,
+     "size_mm": [
+      50.0,
+      10.0,
+      20.0
+     ],
+     "center_mm": [
+      -16.0,
+      44.0,
+      331.0
+     ],
+     "bounds_mm": [
+      [
+       -41.0,
+       39.0,
+       321.0
+      ],
+      [
+       9.0,
+       49.0,
+       341.0
+      ]
+     ],
+     "insert_along": "+y (back shell off)",
+     "from_target_mm": 66.9,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "Supervisor_board",
+     "placed": true,
+     "size_mm": [
+      30.0,
+      8.6,
+      38.0
+     ],
+     "center_mm": [
+      -1.0,
+      43.5,
+      300.0
+     ],
+     "bounds_mm": [
+      [
+       -16.0,
+       39.2,
+       281.0
+      ],
+      [
+       14.0,
+       47.8,
+       319.0
+      ]
+     ],
+     "insert_along": "+y (back shell off)",
+     "from_target_mm": 73.5,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "XT60_service_disconnect",
+     "placed": true,
+     "size_mm": [
+      15.5,
+      8.1,
+      40.7
+     ],
+     "center_mm": [
+      23.0,
+      46.5,
+      311.5
+     ],
+     "bounds_mm": [
+      [
+       15.25,
+       42.45,
+       291.15
+      ],
+      [
+       30.75,
+       50.55,
+       331.85
+      ]
+     ],
+     "insert_along": "+y (back shell off)",
+     "from_target_mm": 25.8,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "ADC_board_6494",
+     "placed": true,
+     "size_mm": [
+      30.5,
+      6.0,
+      17.8
+     ],
+     "center_mm": [
+      -1.5,
+      53.0,
+      330.0
+     ],
+     "bounds_mm": [
+      [
+       -16.75,
+       50.0,
+       321.1
+      ],
+      [
+       13.75,
+       56.0,
+       338.9
+      ]
+     ],
+     "insert_along": "+y (back shell off)",
+     "from_target_mm": 23.0,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "IMU_board_4517",
+     "placed": true,
+     "size_mm": [
+      25.4,
+      6.0,
+      17.8
+     ],
+     "center_mm": [
+      0.0,
+      52.0,
+      308.0
+     ],
+     "bounds_mm": [
+      [
+       -12.7,
+       49.0,
+       299.1
+      ],
+      [
+       12.7,
+       55.0,
+       316.9
+      ]
+     ],
+     "insert_along": "+y (back shell off)",
+     "from_target_mm": 23.4,
+     "corners_inside_shell_hull": 8
+    },
+    {
+     "item": "XT30PW_charge_port",
+     "placed": true,
+     "size_mm": [
+      6.0,
+      13.3,
+      14.9
+     ],
+     "center_mm": [
+      -20.0,
+      46.0,
+      300.5
+     ],
+     "bounds_mm": [
+      [
+       -23.0,
+       39.35,
+       293.05
+      ],
+      [
+       -17.0,
+       52.65,
+       307.95
+      ]
+     ],
+     "insert_along": "+y (back shell off)",
+     "from_target_mm": 20.0,
+     "corners_inside_shell_hull": 8
+    }
+   ],
+   "exact_check": {
+    "Cell_10_P50B": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "lower__L_yaw_servo_case_reference",
+      "mm": 1.97
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.1,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Distribution_board": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "lower__R_yaw_servo_case_reference",
+      "mm": 1.04
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.75,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Brake_clamp_board": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_front",
+      "mm": 1.27
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.4,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "TTL_R_Waveshare_adapter": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "R_shoulder_pitch_RS05",
+      "mm": 1.02
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "TTL_L_Waveshare_adapter": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "combined__stage1_center_torso_spine_chassis",
+      "mm": 0.51
+     },
+     "nearest_moving": {
+      "part": "neck_pitch_arm_horn",
+      "mm": 5.6,
+      "pose": {
+       "neck_yaw": -60.0,
+       "neck_pitch": -6.0
+      }
+     },
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "BMS_10S_board": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_front",
+      "mm": 1.37
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.2,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Reg_12V_R_D42V110F12": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_front",
+      "mm": 0.86
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Reg_12V_L_D42V110F12": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_front",
+      "mm": 0.92
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Reg_12V_H_D42V110F12": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_front",
+      "mm": 2.88
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Reg_5V_compute_D42V110F5": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "combined__stage1_center_torso_spine_chassis",
+      "mm": 1.41
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.4,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "CAN_R_CANable2": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_back",
+      "mm": 0.75
+     },
+     "nearest_moving": {
+      "part": "R_yaw_passive_idler_reference",
+      "mm": 3.0,
+      "pose": {
+       "R_hip_yaw": 20.0,
+       "R_hip_pitch": -85.0
+      }
+     },
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "CAN_L_CANable2": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "Honeycomb_Fin_01_Upper_Dorsal_L2",
+      "mm": 0.87
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Supervisor_board": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "combined__stage1_center_torso_spine_chassis",
+      "mm": 1.71
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "XT60_service_disconnect": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_back",
+      "mm": 1.47
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.25,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "ADC_board_6494": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_back",
+      "mm": 2.3
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "IMU_board_4517": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_back",
+      "mm": 1.11
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.2,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "XT30PW_charge_port": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_back",
+      "mm": 1.46
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Budget_board_1": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_back",
+      "mm": 1.81
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Budget_board_2": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_back",
+      "mm": 1.55
+     },
+     "nearest_moving": {
+      "part": "L_yaw_passive_idler_reference",
+      "mm": 3.0,
+      "pose": {
+       "L_hip_yaw": -20.0,
+       "L_hip_pitch": -85.0
+      }
+     },
+     "nearest_placed_mm": 1.0,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Budget_board_3": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_front",
+      "mm": 1.6
+     },
+     "nearest_moving": null,
+     "nearest_placed_mm": 1.2,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    },
+    "Budget_board_4": {
+     "overlap_fixed_mm3": 0,
+     "nearest_fixed": {
+      "part": "pelvis_core_front",
+      "mm": 0.94
+     },
+     "nearest_moving": {
+      "part": "R_yaw_upper_horn_reference",
+      "mm": 4.54,
+      "pose": {
+       "R_hip_yaw": 40.0,
+       "R_hip_pitch": -85.0
+      }
+     },
+     "nearest_placed_mm": 1.4,
+     "overlap_by_part": {},
+     "overlap_unmeasured": {}
+    }
+   },
+   "positions_in_empty_room": {
+    "Cell_10_P50B": 35314,
+    "IMU_board_4517": 999044,
+    "ADC_board_6494": 842599,
+    "Reg_12V_R_D42V110F12": 258675,
+    "Reg_12V_L_D42V110F12": 258675,
+    "Reg_12V_H_D42V110F12": 258675,
+    "Reg_5V_compute_D42V110F5": 258675,
+    "TTL_R_Waveshare_adapter": 177330,
+    "TTL_L_Waveshare_adapter": 177330,
+    "CAN_R_CANable2": 364698,
+    "CAN_L_CANable2": 364698,
+    "BMS_10S_board": 198490,
+    "Distribution_board": 82338,
+    "Brake_clamp_board": 155824,
+    "Supervisor_board": 318965,
+    "XT60_service_disconnect": 589625,
+    "XT30PW_charge_port": 1776323
+   },
+   "not_placed": [],
    "boards_record_sha256": "f9accc41da7ca34b0e0d432dd9b52f888d9b2c62f6ce09792af10408b7aa23a1"
   },
   "rebuild": {
@@ -6415,5 +7440,5 @@
    ]
   }
  },
- "seconds": 4770.8
+ "seconds": 505.3
 }

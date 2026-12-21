@@ -377,6 +377,22 @@ def is_carrier(n, p):
     return p.get("role", "").startswith(CARRIER_ROLES) or n.startswith(CARRIER_NAMES)
 
 
+# today's front power carrier (stage 3) and the r33 boards it holds; today's rear IMU/ADC carrier (stage 4), its boards and
+# the screws into the chassis
+FRONT_CARRIER = ("combined__stage3", "Power_supervisor", "Main_precharge", "Supervisor_frame", "Main_H")
+REAR_CARRIER = ("combined__stage4", "body_IMU_", "foot_ADC_", "IMU_M2", "ADC_M2", "stage1_iface_threaded_sleeve_stage4",
+                "torso_iface_stage4")
+
+
+def drop_for(which):
+    """The torso parts a scenario takes out (the build and the renders use the same rule)."""
+    return {"keep": lambda n, p: False,
+            "rebuild": is_carrier,
+            "chassis_kept_designed": lambda n, p: n.startswith(FRONT_CARRIER),
+            "chassis_cradle_kept_designed": lambda n, p: n.startswith(FRONT_CARRIER + REAR_CARRIER),
+            }.get(which, lambda n, p: is_carrier(n, p) and not p.get("role", "").startswith("battery"))
+
+
 def torso_room(body, drop=lambda n, p: False):
     """Shell and fixed-part voxel grids, plus the fixed-part names after applying the scenario's exclusions."""
     parts = body.parts
@@ -806,6 +822,7 @@ def build(args):
     plus1 = scenario(body, sets, sw, wall, inside, fw, bw, assembly,
                      lambda n, p: is_carrier(n, p) and not p.get("role", "").startswith("battery"),
                      cell10 + REBUILD_ITEMS + others)[0] if want("today_plus_one") else old["today_plus_one"]
+    # the tenth cell is bought, so it is in this list
     bought = [it for it in cell10 + REBUILD_ITEMS + others if it["kind"] == "bought" or it["name"].startswith("CAN_")]
     plus1_bought = scenario(body, sets, sw, wall, inside, fw, bw, assembly,
                             lambda n, p: is_carrier(n, p) and not p.get("role", "").startswith("battery"),
@@ -821,15 +838,23 @@ def build(args):
         plus1_designed = old["today_plus_one_designed"]
     # today's chassis, pelvis cradle, rear IMU/ADC carrier and nine cells stay; only the front power carrier (stage 3)
     # and the r33 boards it holds come out: the smallest carrier rebuild
-    front_carrier = ("combined__stage3", "Power_supervisor", "Main_precharge", "Supervisor_frame", "Main_H")
     if want("chassis_kept_designed"):
-        chassis_kept = scenario(body, sets, sw, wall, inside, fw, bw, assembly, lambda n, p: n.startswith(front_carrier),
-                                cell10 + [it for it in bought if it["name"] not in on_boards + ("IMU_board_4517",
+        chassis_kept = scenario(body, sets, sw, wall, inside, fw, bw, assembly, drop_for("chassis_kept_designed"),
+                                [it for it in bought if it["name"] not in on_boards + ("IMU_board_4517",
                                                                                                 "ADC_board_6494")]
                                 + designed, with_budget=True)[0]
         chassis_kept["boards_record_sha256"] = boards_sha
     else:
         chassis_kept = old["chassis_kept_designed"]
+    # the chassis (shoulder grips, neck cradle, hip mounts) and the pelvis cradle with today's nine cells stay; both the
+    # front power carrier and the rear IMU/ADC carrier come out, and everything else goes in, IMU and ADC included
+    if want("chassis_cradle_kept_designed"):
+        cradle_kept = scenario(body, sets, sw, wall, inside, fw, bw, assembly, drop_for("chassis_cradle_kept_designed"),
+                               [it for it in bought if it["name"] not in on_boards] + designed,
+                               with_budget=True)[0]
+        cradle_kept["boards_record_sha256"] = boards_sha
+    else:
+        cradle_kept = old["chassis_cradle_kept_designed"]
     tried, best = [], None
     for form in (PACK_FORMS if want("rebuild") else []):
         rebuild, _ = scenario(body, sets, sw, wall, inside, fw, bw, assembly, is_carrier, pack_items(form) + REBUILD_ITEMS + others,
@@ -883,6 +908,11 @@ def build(args):
                                             "and nine cells stay; the front power carrier and the r33 boards come out; "
                                             "the tenth cell, the bought boards, the custom boards, XT60 and XT30 go in",
                                        **chassis_kept),
+            chassis_cradle_kept_designed=dict(what="today's chassis (shoulder grips, neck cradle, hip mounts), pelvis "
+                                                   "cradle and nine cells stay; the front power carrier and the rear "
+                                                   "IMU/ADC carrier come out; the tenth cell, the bought boards (IMU and "
+                                                   "ADC included), the custom boards, XT60 and XT30 go in",
+                                              **cradle_kept),
             rebuild=dict(what="today's printed carriers, cells, r33 boards and IMU/ADC come out (shells, RS05 drums, "
                               "hip yaw cases and neck core stay); the ten cells go in as welded blocks (the pack form "
                               "that placed most cells) and every board is packed; the room left is what a new chassis "
@@ -915,9 +945,8 @@ def views(args):
                   "This render combines the saved placements with current geometry.", file=sys.stderr)
     which = getattr(args, "scenario", "rebuild")
     sc = rec["scenarios"][which]
-    parts = [p for p in man["parts"] if p["owning_link"] == "torso"
-             and not (which == "rebuild" and is_carrier(p["name"], p))
-             and not (which.startswith("today_plus_one") and is_carrier(p["name"], p) and not p["role"].startswith("battery"))]
+    drop = drop_for(which)
+    parts = [p for p in man["parts"] if p["owning_link"] == "torso" and not drop(p["name"], p)]
     mesh_dir = WORK / "boxes"
     mesh_dir.mkdir(parents=True, exist_ok=True)
     for r in sc["placements"] + sc.get("room_left_for_boards_to_design", []):
@@ -946,7 +975,7 @@ def main():
     ap.add_argument("--quick", action="store_true", help="skip the exact mesh check (iteration only)")
     ap.add_argument("--scenario", default="today_plus_one",
                     choices=("keep", "today_plus_one", "today_plus_one_bought", "today_plus_one_designed", "chassis_kept_designed",
-                             "rebuild"))
+                             "chassis_cradle_kept_designed", "rebuild"))
     ap.add_argument("--manifest", help="debug only: another manifest (the record names the one it read)")
     a = ap.parse_args()
     if a.only:
