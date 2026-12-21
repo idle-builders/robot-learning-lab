@@ -4,6 +4,8 @@ Operating procedures for agents in this repository. They follow the current tool
 
 Use Idle tasks for work planning and the active goal for the objective. The 50 cm ape-shaped robot, APE0 (formerly Cove-50), is the target; new study IDs, run IDs, schema tags and model files use `ape0`, while existing `cove50` IDs, paths and sealed model files keep their names as provenance; earlier 35 cm work is historical evidence. Microduck, Microban and Berkeley are references. Work locally in this folder; Google Colab is compute only.
 
+The RS05 body study is a second, parallel main on `parallel/rs05`: RS05 work branches from and lands on it, and it never merges or lands into `main` (owner, 2026-12-21).
+
 ## Skills
 
 The skills live in `.agents/skills/` (the Agent Skills layout Codex reads; `.claude/skills` links to it for Claude). Load the one that fits the work:
