@@ -40,9 +40,15 @@ parts:
   edges:
     first_layers_mm: 1.05   # knee_shin_screws.py keeps the bed (the medial faces x 24.65) and its first 1.05 mm sharp (rf_edge_classifier: a round there leaves the ceilings beside it unsupported)
     sharp_ok_boxes:         # knee_shin_screws.bom.yaml ROUND_KEEP (the builder keeps these sharp)
-    - lo_mm: [40.0, 17.5, 99.0]
-      hi_mm: [65.0, 21.5, 109.0]
-      why: back_lug_walls_across_the_layers
+    - lo_mm: [26.55, -8.0, 111.0]
+      hi_mm: [28.85, 16.0, 135.0]
+      why: hub_room_under_the_horn_washer_seats   # ROUND_KEEP's box and the room's run-outs on the boss face (x 28.8)
+    - lo_mm: [41.55, -12.87, 99.3]
+      hi_mm: [48.45, -10.17, 108.3]
+      why: captive_nut_slot_walls                 # shin_frame.lip_keep_boxes: thigh_shell.py fills and recuts each pocket
+    - lo_mm: [55.55, -12.87, 99.3]
+      hi_mm: [62.45, -10.17, 108.3]
+      why: captive_nut_slot_walls
     - lo_mm: [70.8, -10.0, 64.0]
       hi_mm: [72.4, 18.0, 95.0]
       why: lateral_cheek_pad_ceiling_edges
@@ -184,9 +190,15 @@ parts:
   edges:
     first_layers_mm: 1.05   # as R_shin_combined (the mirror): the bed and its first 1.05 mm stay sharp
     sharp_ok_boxes:         # R_shin_combined's, mirrored in x
-    - lo_mm: [-65.0, 17.5, 99.0]
-      hi_mm: [-40.0, 21.5, 109.0]
-      why: back_lug_walls_across_the_layers
+    - lo_mm: [-28.85, -8.0, 111.0]
+      hi_mm: [-26.55, 16.0, 135.0]
+      why: hub_room_under_the_horn_washer_seats   # ROUND_KEEP's box and the room's run-outs on the boss face (x 28.8)
+    - lo_mm: [-48.45, -12.87, 99.3]
+      hi_mm: [-41.55, -10.17, 108.3]
+      why: captive_nut_slot_walls                 # shin_frame.lip_keep_boxes: thigh_shell.py fills and recuts each pocket
+    - lo_mm: [-62.45, -12.87, 99.3]
+      hi_mm: [-55.55, -10.17, 108.3]
+      why: captive_nut_slot_walls
     - lo_mm: [-72.4, -10.0, 64.0]
       hi_mm: [-70.8, 18.0, 95.0]
       why: lateral_cheek_pad_ceiling_edges

@@ -51,10 +51,11 @@ LAT_STEP_Z = 109.0               # above it the lateral plate's outer face is th
                                  # head pockets, which ran into the centre hole and the rim, are gone)
 PAD_TOP_Z = 91.5                 # the ankle pads: the side outline below this, on the case faces (the old pads y -6.5 .. 14.5:
                                  # the plates' feet 3 mm in front of and behind them held no round)
-WINDOW = [(0.8, 75.5), (9.0, 75.5), (6.5, 82.2), (3.0, 82.2)]    # the window over the ankle case in plates and pads (y, z): its front
-                                 # side 1.8 mm back from the old one's, clear of the lateral head pocket at (-3, 81) (r 4.05)
+WINDOW = [(0.8, 75.5), (7.0, 75.5), (5.0, 82.2), (3.0, 82.2)]    # the window over the ankle case in plates and pads (y, z): its front
+                                 # side 1.8 mm back from the old one's, clear of the lateral head pocket at (-3, 81) (r 4.05); its back
+                                 # side 2.5 mm in front of the lateral pad's back
 WEB_Y = (-9.5, -8.5)             # the front web
-WEB_Z = (72.5, 108.2)
+WEB_Z = (73.5, 108.2)            # the web's foot 1.5 mm over the sweep's top (z 72): the lateral pad's foot is the web's
 TRI = [(41.3, 77.1), (62.7, 77.1), (52.0, 92.8)]                 # the web's middle window (x, z)
 SIDE_WIN = [(29.4, 83.8), (40.0, 83.8), (45.4, 92.5), (44.6, 94.4), (29.4, 94.4)]   # the web's medial window, the lateral one mirrored about x MID_X
 MID_X = 52.0
@@ -64,8 +65,11 @@ LIPS = [(45.0, 102.5), (59.0, 102.5)]    # the front cover's M3 screws (x, z)
 LIP_R, LIP_Y = 4.8, (-14.0, -8.8)        # the lips' posts
 LIP_BORE_R = 1.7
 LIP_POCKET_Y = (-12.82, -10.22)          # the lips' nut pockets (common.make_captive_nut_pocket at y -10.12, 2.6 deep)
-LAT_PAD_Y = (-6.5, 14.5, 73.0)   # the lateral ankle pad's front, back and foot (the old pad's width; its inner face is a ceiling in
-                                 # the print; its foot 1 mm over the sweep's top, so it keeps off the plate's feet and their rounds)
+LAT_PAD_Y = (-9.5, 9.5, WEB_Z[0])   # the lateral ankle pad's front, back and foot: its inner face is a ceiling in the print (up +x), held
+                                 # by the web it meets flush (front and foot the web's; full width it spanned 54 mm, standing apart it
+                                 # floated); held on one side only, its back 18 mm from the web (a 36 mm bridge, limit 40; the old pad
+                                 # ran to y 14.5), 0.3 mm in front of the case's bumps (y 9.84 .. 11.16: across them the back face
+                                 # was cut into half holes), 3.75 mm behind the ankle screw sleeve (y 4, r 1.75)
 PROFILE_R = (2.0, 2.0)           # 2D rounds of the outlines (convex, concave)
 WINDOW_R = 1.5                   # 2D rounds of the windows and slots
 
@@ -144,7 +148,7 @@ def build_base(knee, ankle, pad_in, flange_x, lat_seat):
     # the lateral pad's inner face prints as a ceiling (up +x): the old pad's width (LAT_PAD_Y), its corners rounded in 2D (full width its
     # ceiling spanned 54 mm, over the 40 mm bridge limit; the old one 24 mm)
     y0, y1, z0 = LAT_PAD_Y
-    lat_pad = R.rounded(R.rect(y0, y1, z0, PAD_TOP_Z) - _hole(WINDOW), *PROFILE_R)
+    lat_pad = R.rounded(R.rect(y0, y1, z0, PAD_TOP_Z) - _hole(WINDOW), *PROFILE_R, skip=[(y0, z0), (y0, PAD_TOP_Z)])
     pads = [_ext(pad, "x", MED_X[1], pad_in[0]), _ext(lat_pad, "x", pad_in[1], lat_in)]
     # the web and the collar, plate to plate
     xa, xb = MED_X[1], lat_in
