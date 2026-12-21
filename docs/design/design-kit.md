@@ -253,9 +253,10 @@ measured causes here with their numbers.
 - Apply the ape-cad loop’s rough 30 s draft and 60 s final thresholds to build work after excluding
   memguard waits. Profile slow builds before editing. Time the builder's stages in one process (cProfile or timers around each stage) and say where the
   time goes. Fix the cause and remeasure. Do not shrink the shape or skip a check to save time.
-- Before you show a part, compare it with the version that was built before: volume, bounds and the check results.
-  A speed-up keeps the geometry (the hip and chassis speed-ups produced identical meshes and solids) unless the owner
-  approves a changed shape from renders.
+- Before you show a part, compare it with the version that was built before: volume, bounds, surface distance and the
+  check results. A speed-up keeps the resulting CAD, not the bits (owner 2026-12-21): the same shape far below print
+  resolution (hip.core: shells within 0.0016 mm, volume +0.0015 %) is the same part. A changed shape needs the owner's
+  approval from renders.
 
 ### Causes measured, and what fixed them
 
@@ -318,12 +319,11 @@ measured causes here with their numbers.
 9. **A grid finer than the job needs.** Signed-distance shells cost points times evaluation (51 M points per core
    half at 0.35 mm). Drafts use 4x the spacing: the core draft went from 446 s to 85 s, and then to 31 s with
    the hip optimizations. At 4x spacing walls thin and volumes fall 4.4-4.8 % for core halves and 6.9 % for
-   the chest accent, with bounds within 0.09 mm. Sampling only near
-   the surface is still open. The fields jump by up to 50 mm per grid step far from the surface, so a coarse pass
-   could miss a zero crossing.
+   the chest accent, with bounds within 0.09 mm. Sampling only near the surface is item 23.
 10. **A pool sized for the wrong grid.** The core builder pooled the field evaluation only above 300 000 points. At
     draft spacing the vertex projection then ran in one process: 300 s of a 390 s core half. Lowering the threshold to
-    20 000 points took the draft from 782 s to 446 s. Scale such thresholds with the work, not with one grid.
+    20 000 points took the draft from 782 s to 446 s. Scale such thresholds with the work, not with one grid. The hip
+    builder now evaluates every field of more than 64 points in its workers (item 27).
 11. **Final-only work in drafts.** Load the shin frame's neighbour triangles only for final edge jobs
     (`components/_leg_shin.py`). Draft skips 3D rounding. Shin-frame geometry took 79 s draft and 2034 s
     final across all stage differences (before its redesign, item 1). The cost of loading triangles alone was not measured.
@@ -371,9 +371,38 @@ measured causes here with their numbers.
     the input's volume halves the calls: 93 -> 62 s with the same accept decisions. Not landed (the parts are being
     redesigned instead); a sanity bound never needs an exact integral.
 
+22. **Computing a term where its weight is zero.** The hip core's `outer_floor` takes the outer solid's gradient
+    (12 evaluations of it) on every point of a 1.8 mm band, then blends the result in with a weight that is 0 above
+    z 248, on 80 % of that band: half the core field's time on surface points. Computing it only where the weight is
+    not 0 gives the same values. Likewise the shoulder-case pocket's 68 chamfer planes only raise its box distance, so
+    they are measured only where the box lets the pocket reach the field (12 %). Per surface point 28.7 -> 15.9 µs
+    (2026-12-21). Before profiling deeper, look for work whose result a later weight, min or max throws away.
+23. **Evaluating the whole grid for one surface.** Marching cubes reads exact values only in cells whose corners change
+    sign; every other node needs only its sign. `pelvis_form.grid_field` evaluates every 4th node first, then all nodes
+    of the coarse cells whose corners lie within 2 x their half diagonal of the level (2 bounds the field's gradient;
+    1.6 was measured at its rounded intersections): 18 % of a core half's 51 M nodes, grid 78-91 -> 20-27 s per half.
+    Same marching-cubes surface; the far nodes take their coarse cell's corner value.
+24. **Newton steps on points already there.** Projecting marching-cubes vertices onto the exact level took 3 steps of 7
+    evaluations on every vertex, about 120 s per core half. Two thirds of the vertices start within 1e-4 mm of the
+    level, and after one step 95 % are: stepping only those further off (`PROJ_TOL` 1e-4 mm) took it to 8-11 s.
+25. **Independent work in sequence.** The two core halves meshed one after the other, each with an 8-worker pool, while
+    each half's start-up (skin tree, tables), marching cubes and decimation run in one process. Both at once: final
+    93 -> 60 s. Count the parallel version's peak memory (memguard measured 9.8-11 GB against 5.3 GB in sequence; it
+    sums the forked workers' shared pages).
+26. **Table lookups and tree queries in random order.** `np.interp` searches from the last index found: on sorted
+    heights it is 4x faster with the same values (`_skin_dims` sorts). A KD-tree query on spatially ordered points was
+    1.8x faster than on shuffled ones (the grid and marching-cubes vertices are already ordered; a random sample is not,
+    so a profile on random points overstates the tree).
+27. **A forked pool after BLAS.** A matrix product of a few thousand rows in the parent starts Accelerate's threads;
+    every child forked after that segfaults in its first `cblas_dgemv` ("crashed on child side of fork"), and
+    `multiprocessing.Pool` re-forks the dead workers and waits for their lost tasks for ever: the hip drafts hung at 0 %
+    CPU until memguard's 30 min timeout (2026-12-21). Do the work in the workers, never in the parent before a fork, and
+    use `concurrent.futures.ProcessPoolExecutor`, which raises `BrokenProcessPool` when a worker dies.
+
 Recorded slow finals (2026-12-19 to 21) include `hip.core` at 464 s wall, 1718 CPU s (2026-12-21, load 33,
 with 92–99 s for the 0.35 mm grid and 80–135 s for marching cubes and projection per half; the remaining lever
-is the grid, item 9). `leg.shin-frame` (2034 s) and `leg.thigh` (1162 s) are now 72 and 98 s (item 1); the thigh's draft is 61 s of construction, and its final spends 20 s on the classifier's cloud (item 20).
+is the grid, item 9); now 60 s final and 14.5 s draft (items 22-27, load 6-9), and `hip.pieces` 15.6 s final, 6.3 s
+draft. `leg.shin-frame` (2034 s) and `leg.thigh` (1162 s) are now 72 and 98 s (item 1); the thigh's draft is 61 s of construction, and its final spends 20 s on the classifier's cloud (item 20).
 `arm.forearm` (880-1060 s) and `arm.wrist` (314-428 s) are now 33 and 14.5 s (item 1). Still slow: `arm.upper-arm` and
 `arm.green-u` at 90-170 s final, mostly rounding (items 1, 2, 21); their redesign is open (T-gjdf2a, T-qgkfs4).
 Detailed measurements are in `docs/research/build-and-landing.md`.

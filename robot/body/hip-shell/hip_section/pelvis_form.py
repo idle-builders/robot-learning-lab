@@ -544,10 +544,15 @@ def _skin_dims(tab, zs):
     """The skin's (A, B, Yc, n) at heights zs (table lookups: the expensive part of skin_rho)."""
     tz, tA, tB, tY, tn = tab
     z = np.clip(zs, tz[0] + 1e-6, tz[-1] - 1e-6)
-    if len(z) > 4096:                            # a grid chunk holds a few hundred heights: look each up once (same values)
-        u, inv = np.unique(z, return_inverse=True)
-        if len(u) * 8 < len(z):
-            return tuple(np.interp(u, tz, t)[inv] for t in (tA, tB, tY, tn))
+    if len(z) > 4096:                            # sorted heights: np.interp's search starts from the last index (same values,
+        o = np.argsort(z)                        # 4x faster on surface points; a grid chunk's few hundred heights repeat)
+        zo = z[o]
+        out = []
+        for t in (tA, tB, tY, tn):
+            r = np.empty_like(z)
+            r[o] = np.interp(zo, tz, t)
+            out.append(r)
+        return tuple(out)
     return tuple(np.interp(z, tz, t) for t in (tA, tB, tY, tn))
 
 
@@ -1117,20 +1122,25 @@ def outer_floor(q, X, P):
     seam and skin) grow the gradient to 1.4-1.6, so the floor P + WS put the inner face only WS / |grad P| (0.53-0.65 mm)
     inside the outer one: walls under two lines of the 0.4 nozzle round the keel and the leg openings (2026-11-29)."""
     out = np.asarray(P, float).copy()
-    band = (P > -FLOOR_BAND * q["WS_CORE"]) & (P < 0.0)
-    if band.any():
-        Xb = X[band]
+    band = np.flatnonzero((P > -FLOOR_BAND * q["WS_CORE"]) & (P < 0.0))
+    Xb = X[band]
+    wz = smootherstep((FLOOR_Z1 - Xb[:, 2]) / (FLOOR_Z1 - FLOOR_Z0))      # only round the keel and leg openings,
+    wz = wz * (1.0 - smootherstep((FLOOR_CRADLE_X - np.abs(Xb[:, 0])) / 0.5) * smootherstep(Xb[:, 2] - KEEL_WALL_FILL_Z))
+    # and not beside the cells above the fill (|x| < FLOOR_CRADLE_X, z > KEEL_WALL_FILL_Z): the battery cradle keeps
+    # CORE_GAP from Rev(c_o) there (x 10.78 by y 2), and the correction moved the walls to 0.02 mm of it (z 238-241, 2026-11-29)
+    # The gradient (12 core_solid evaluations) only where the weight is not 0: elsewhere P + 0 (corr - P) is P, bit for bit.
+    # Taken over the whole band it was half the core's field time, and wz is 0 on 80 % of the band (2026-12-21).
+    k = wz != 0.0
+    if k.any():
+        band, Xb, wz = band[k], Xb[k], wz[k]
+        Pb = P[band]
         grad = lambda Y: np.stack([(core_solid(q, Y + e) - core_solid(q, Y - e)) / (2 * FLOOR_FD) for e in np.eye(3) * FLOOR_FD], 1)   # noqa: E731
         g = grad(Xb)
         gn = np.linalg.norm(g, axis=1)
-        Xs = Xb - (P[band] / np.maximum(gn, 1e-9) ** 2)[:, None] * g      # one Newton step onto the outer surface
+        Xs = Xb - (Pb / np.maximum(gn, 1e-9) ** 2)[:, None] * g          # one Newton step onto the outer surface
         gn = np.maximum(gn, np.linalg.norm(grad(Xs), axis=1))            # the larger of the gradients here and at the surface
-        corr = P[band] / np.maximum(gn, 1.0) + FLOOR_MARGIN * np.clip((gn - 1.005) / 0.02, 0.0, 1.0)
-        wz = smootherstep((FLOOR_Z1 - Xb[:, 2]) / (FLOOR_Z1 - FLOOR_Z0))  # only round the keel and leg openings,
-        wz = wz * (1.0 - smootherstep((FLOOR_CRADLE_X - np.abs(Xb[:, 0])) / 0.5) * smootherstep(Xb[:, 2] - KEEL_WALL_FILL_Z))
-        # and not beside the cells above the fill (|x| < FLOOR_CRADLE_X, z > KEEL_WALL_FILL_Z): the battery cradle keeps
-        # CORE_GAP from Rev(c_o) there (x 10.78 by y 2), and the correction moved the walls to 0.02 mm of it (z 238-241, 2026-11-29)
-        out[band] = P[band] + wz * (corr - P[band])
+        corr = Pb / np.maximum(gn, 1.0) + FLOOR_MARGIN * np.clip((gn - 1.005) / 0.02, 0.0, 1.0)
+        out[band] = Pb + wz * (corr - Pb)
     return out
 
 
@@ -1186,16 +1196,63 @@ def _eval_job(args):
     return _eval_chunks(lambda X: globals()[fname](q, X), P)
 
 
-def eval_field(fname, q, P, workers=8):
-    """Evaluate field `fname` (a module function f(q, X)) on points P in forked worker processes."""
+POOL_MIN = 64       # points from which eval_field evaluates in forked workers: every real evaluation, never in this process
+POOL_WORKERS = 8    # eval_field's workers; each core half takes half the cores (both halves mesh at once)
+
+
+def eval_field(fname, q, P, workers=None, pool_min=POOL_MIN):
+    """Evaluate field `fname` (a module function f(q, X)) on points P in forked worker processes.
+    Never evaluate many points here and fork afterwards: a large matrix product in this process starts Accelerate's BLAS
+    threads (dispatch_apply), and every child forked after that segfaults in its first cblas_dgemv ("crashed on child side
+    of fork", 2026-12-21: the draft grid's coarse pass ran here, the next pool's workers all died). A worker that dies
+    raises BrokenProcessPool here (multiprocessing.Pool re-forked them and waited for the lost tasks for ever)."""
     import multiprocessing as mp
+    from concurrent.futures import ProcessPoolExecutor
     globals()[fname](q, P[:64])                      # rasters, trees and part samples are built once, before the fork
-    if len(P) < 300000:
+    if len(P) <= pool_min:
         return _eval_chunks(lambda X: globals()[fname](q, X), P)
+    workers = workers or POOL_WORKERS
     k = int(np.ceil(len(P) / workers))
-    with mp.get_context("fork").Pool(workers) as pool:
-        parts = pool.map(_eval_job, [(fname, q, P[i:i + k]) for i in range(0, len(P), k)])
+    with ProcessPoolExecutor(workers, mp_context=mp.get_context("fork")) as pool:
+        parts = list(pool.map(_eval_job, [(fname, q, P[i:i + k]) for i in range(0, len(P), k)]))
     return np.concatenate(parts)
+
+
+BAND_COARSE = 4      # the grid's field is evaluated on every BAND_COARSE-th node first; then in full only in coarse cells that
+BAND_LIP = 2.0       # can hold the surface: a corner within BAND_LIP x the half diagonal of the level, or corners of both signs
+                     # (BAND_LIP bounds |grad F|: 1 for a distance, up to 1.6 at the rounded intersections measured 2026-11-29)
+PROJ_TOL = 1e-4      # mm: a vertex whose field reads within this of the level is not moved again (far below print resolution)
+
+
+def grid_field(fname, q, ax, log=print):
+    """The field on the grid of axes `ax` (float32, indexing ij), evaluated in full only near its zero level. Marching cubes
+    reads only cells whose corners change sign, so every other node needs only the right sign: it takes the value of a
+    corner of its coarse cell (all of that cell's corners share a sign there). Evaluating all 51 M nodes of a core half
+    took 80-90 s of its 210 s; most of the box lies centimetres from the shell (2026-12-21)."""
+    import itertools
+    n = [len(a) for a in ax]
+    ci = [np.unique(np.r_[np.arange(0, m, BAND_COARSE), m - 1]) for m in n]
+    C = np.stack(np.meshgrid(*[a[i] for a, i in zip(ax, ci)], indexing="ij"), -1).reshape(-1, 3)
+    Fc = eval_field(fname, q, C).reshape([len(i) for i in ci])
+    nc = [len(i) - 1 for i in ci]
+    corners = [Fc[a:a + nc[0], b:b + nc[1], c:c + nc[2]] for a, b, c in itertools.product((0, 1), repeat=3)]
+    lo, hi = np.minimum.reduce(corners), np.maximum.reduce(corners)
+    near = np.where(lo > 0, lo, np.where(hi < 0, -hi, 0.0))            # |F| nearest the level over the cell's corners
+    sz = [np.diff(a[i]) for a, i in zip(ax, ci)]
+    half_diag = 0.5 * np.sqrt(sz[0][:, None, None] ** 2 + sz[1][None, :, None] ** 2 + sz[2][None, None, :] ** 2)
+    flag = near <= BAND_LIP * half_diag
+    # a fine node lies in one coarse cell, or in two (three, four ...) on their shared faces: below (lo) and above (up)
+    cl = [np.clip(np.searchsorted(i, np.arange(m), "right") - 1, 0, k - 1) for i, m, k in zip(ci, n, nc)]
+    cu = [np.clip(np.searchsorted(i, np.arange(m), "left") - 1, 0, k - 1) for i, m, k in zip(ci, n, nc)]
+    mask = np.zeros(n, bool)
+    for a, b, c in itertools.product((cl[0], cu[0]), (cl[1], cu[1]), (cl[2], cu[2])):
+        mask |= flag[np.ix_(a, b, c)]
+    vol = Fc[np.ix_(cl[0], cl[1], cl[2])].astype(np.float32)          # unflagged nodes: a corner of their cell (its sign)
+    I = np.nonzero(mask)
+    G = np.stack([ax[k][I[k]] for k in range(3)], 1)
+    vol[I] = eval_field(fname, q, G)
+    log(f"  {fname}: {len(C)} coarse nodes, {len(G)} of {mask.size} nodes near the level ({len(G) / mask.size:.1%})")
+    return vol
 
 
 def mesh_field(fname, q, box, h, faces=None, log=print, project=3):
@@ -1205,22 +1262,28 @@ def mesh_field(fname, q, box, h, faces=None, log=print, project=3):
     from skimage import measure
     t = time.time()
     ax = [np.arange(lo, hi + h, h) for lo, hi in box]
-    G = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
-    vol = eval_field(fname, q, G).reshape([len(a) for a in ax])
+    vol = grid_field(fname, q, ax, log)
     vol = np.pad(vol, 1, constant_values=1.0)
     log(f"  {fname}: grid {vol.shape} {time.time() - t:.0f}s")
     V, Fc, _, _ = measure.marching_cubes(vol, 0.0, spacing=(h, h, h))
     V = V - h + np.array([a[0] for a in ax])
+    f = eval_field(fname, q, V)
     for _ in range(project):
-        E = np.eye(3) * 0.02                     # the value and the six steps in one pooled evaluation (one fork, not seven)
-        n = len(V)
-        A = eval_field(fname, q, np.concatenate([V] + [V + e for e in E] + [V - e for e in E]))
-        f = A[:n]
-        g = np.stack([(A[(1 + k) * n:(2 + k) * n] - A[(4 + k) * n:(5 + k) * n]) / 0.04 for k in range(3)], 1)
-        st = (f / (np.einsum("ij,ij->i", g, g) + 1e-12))[:, None] * g
+        # Newton steps, central-difference gradient; a vertex already within PROJ_TOL of the level stays (after the first
+        # step most are: the second and third steps moved few, and the six gradient points were most of the cost)
+        act = np.flatnonzero(np.abs(f) > PROJ_TOL)
+        if not len(act):
+            break
+        Va, fa, n = V[act], f[act], len(act)
+        E = np.eye(3) * 0.02
+        A = eval_field(fname, q, np.concatenate([Va + e for e in E] + [Va - e for e in E]))   # one pooled evaluation
+        g = np.stack([(A[k * n:(k + 1) * n] - A[(3 + k) * n:(4 + k) * n]) / 0.04 for k in range(3)], 1)
+        st = (fa / (np.einsum("ij,ij->i", g, g) + 1e-12))[:, None] * g
         nrm = np.linalg.norm(st, axis=1, keepdims=True)
-        V = V - st * np.minimum(1.0, 0.5 * h / (nrm + 1e-12))    # never more than half a cell per step
-    res = np.abs(eval_field(fname, q, V))
+        V[act] = Va - st * np.minimum(1.0, 0.5 * h / (nrm + 1e-12))    # never more than half a cell per step
+        f[act] = eval_field(fname, q, V[act])
+        log(f"  {fname}: Newton step on {n} of {len(V)} vertices")
+    res = np.abs(f)
     log(f"  {fname}: {len(Fc)} triangles, level residual p99 {np.percentile(res, 99):.4f} max {res.max():.4f} mm, {time.time() - t:.0f}s")
     m = trimesh.Trimesh(V, Fc[:, ::-1], process=False)    # no vertex merge: projected near-twins must stay apart
     log(f"  {fname}: marching cubes mesh closed {m.is_watertight}")
@@ -1565,9 +1628,11 @@ CASE_CHAMFER_MM = (2.76, 3.65, 2.76, 3.65, 2.74, 4.12, 2.74, 4.12, 0.84, 1.89, 0
                    3.26, 3.92, 3.26, 3.92, 3.02, 4.62, 3.02, 4.62)
 
 
-def case_pocket_core_sd(q, X):
+def case_pocket_core_sd(q, X, F=None):
     """Pocket (- inside) round the shoulder pitch cases (CORE_CASE_BOX, the right one; the left mirrored) cut by the
-    case's chamfer planes (CASE_CHAMFER_MM), grown CORE_CASE_GAP (each plane offset by it)."""
+    case's chamfer planes (CASE_CHAMFER_MM), grown CORE_CASE_GAP (each plane offset by it). With F (the field the caller cuts
+    with max(F, -pocket)): +inf where the box alone already keeps the pocket out of F (the planes only raise the box's
+    distance), so the 68 planes are measured only near the cases (they were 12 % of the core's field time)."""
     x0, x1, y0, y1, z0, z1 = q["CORE_CASE_BOX"]
     lo, hi = np.array([x0, y0, z0]), np.array([x1, y1, z1])
     c0, h = (lo + hi) / 2, (hi - lo) / 2
@@ -1575,11 +1640,24 @@ def case_pocket_core_sd(q, X):
     for sx in (1.0, -1.0):
         P_ = X * [sx, 1.0, 1.0] - c0
         f = (np.abs(P_) - h).max(1)
-        for d, dep in zip(_kdop_dirs(), CASE_CHAMFER_MM):
-            n = np.array(d, float) / np.linalg.norm(d)
-            f = np.maximum(f, (P_ - np.sign(d) * h) @ n + dep)
-        out = np.minimum(out, f - q["CORE_CASE_GAP"])
+        if F is not None:
+            m = q["CORE_CASE_GAP"] - f >= F
+            if not m.any():
+                continue
+            o = np.full(len(X), np.inf)
+            o[m] = _case_planes(P_[m], f[m], h) - q["CORE_CASE_GAP"]
+            out = np.minimum(out, o)
+            continue
+        out = np.minimum(out, _case_planes(P_, f, h) - q["CORE_CASE_GAP"])
     return out
+
+
+def _case_planes(P_, f, h):
+    """The case box's distance f raised by the chamfer planes (points P_ in the box's centre frame)."""
+    for d, dep in zip(_kdop_dirs(), CASE_CHAMFER_MM):
+        n = np.array(d, float) / np.linalg.norm(d)
+        f = np.maximum(f, (P_ - np.sign(d) * h) @ n + dep)
+    return f
 
 
 def cell_rib_sd(q, X):
@@ -1843,7 +1921,7 @@ def core_half_field(q, X, half):
     F = F + w * (Fk - F)
     F = np.maximum(F, -cell_clear_sd(q, X))                         # the cells keep CORE_CELL_CLEAR
     F = np.minimum(F, np.maximum(cell_rib_sd(q, X), P))             # the saddle ribs under cell 08 (sharp: no fillet into the gaps)
-    F = np.maximum(F, -case_pocket_core_sd(q, X))                   # the shoulder pitch cases keep CORE_CASE_GAP
+    F = np.maximum(F, -case_pocket_core_sd(q, X, F))                 # the shoulder pitch cases keep CORE_CASE_GAP
     y0 = q["CORE_SEAM_Y"] - q["CORE_SEAM_GAP"] / 2 if half == "front" else q["CORE_SEAM_Y"] + q["CORE_SEAM_GAP"] / 2
     F = rint(F, X[:, 1] - y0 if half == "front" else y0 - X[:, 1], q["CORE_SEAM_ROUND"])
     F = rint(F, -core_well_sd(q, X, half), q["BULL"] * q["WALL"] * 0.5)
@@ -2000,6 +2078,9 @@ def core_mounts_json(q, hw):
 
 def _mesh_half_job(half, q, out):
     """Spawned child of step_pelvis_core: one half's closed, decimated mesh -> out (npz)."""
+    import os
+    global POOL_WORKERS
+    POOL_WORKERS = max(2, (os.cpu_count() or 8) // len(CORE_HALVES))   # both halves at once: together one worker per core
     m = mesh_field(f"core_{half}_field", q, core_half_box(q, half), q["GRID_H_CORE"], q["CORE_HALF_FACES"], lambda s_: print(s_, flush=True))
     np.savez_compressed(out, vertices=np.asarray(m.vertices, np.float64), faces=np.asarray(m.faces, np.int64))
 
@@ -2022,11 +2103,18 @@ def step_pelvis_core(args):
     import tempfile
     import trimesh
     tmp = Path(tempfile.mkdtemp(prefix="pelvis-core-"))
-    for half in CORE_HALVES:
-        pr = mp.get_context("spawn").Process(target=_mesh_half_job, args=(half, q, str(tmp / f"{half}.npz")))
+    # both halves at once: each spends its first seconds on setup (skin tree, tables) and parts of its meshing in one process
+    # (marching cubes, decimation), which the other half's pool fills (2026-12-21: one after the other, 30 + 38 s of 83 s)
+    procs = {half: mp.get_context("spawn").Process(target=_mesh_half_job, args=(half, q, str(tmp / f"{half}.npz")))
+             for half in CORE_HALVES}
+    for pr in procs.values():
         pr.start()
+    for half, pr in procs.items():
         pr.join()
         if pr.exitcode != 0:
+            for other in procs.values():
+                if other.is_alive():
+                    other.terminate()
             raise SystemExit(f"pelvis core: meshing the {half} half failed (exit {pr.exitcode})")
     for half in CORE_HALVES:
         d = np.load(tmp / f"{half}.npz")

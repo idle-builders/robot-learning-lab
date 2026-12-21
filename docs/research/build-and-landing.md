@@ -589,6 +589,38 @@ load 17-95 from other sessions' jobs:
   14-17 s draft: STEP import 4.8 s); `definitions.load` deep-copies the definitions on each of about 124 reads in a torso
   build (22 ms each, 2-3 s; cProfile overstates it 8x), not worth an edit that puts every generator out of date.
 
+## hip.core final in a minute (2026-12-21, measured, T-rfktmt)
+
+Profile of the final on main (454 s wall, geometry 446 s, `parts.py build`): each core half 212-216 s, of it the
+0.35 mm grid 78-91 s (51 M nodes) and the vertex projection about 120 s (0.92 M vertices, 3 Newton steps of 7 field
+evaluations, plus one for the residual); the halves ran one after the other. Per point (one process, 300 k points):
+12.6 µs on grid nodes, 28.5 µs on the shell's surface, where `outer_floor` alone was 52 % (12 `core_solid` evaluations
+for its gradient on every band point; its weight is 0 on 80 % of them), the skin distance's KD-tree and `np.interp`
+lookups most of the rest, the shoulder-case pocket's 68 planes 12 %.
+
+| Change (in order) | hip.core final wall s (geometry s) | note |
+|---|---|---|
+| main | 454 (446) | load ~20 |
+| `outer_floor` only where its weight is not 0; case pocket planes only where the box lets the pocket reach F; sorted `np.interp`; grid in full only near the level (`grid_field`); Newton steps only on vertices off the level by more than `PROJ_TOL` 1e-4 mm | 93 (85) | grid 20-25 s, projection 8-11 s per half |
+| both halves at once | 62 (55) | load 11; memguard peak 9.8 GB (5.3 GB in sequence) |
+| every evaluation over 64 points in the workers, `ProcessPoolExecutor` | 60 (52.5) | load 6-9 |
+
+Drafts afterwards: hip.core 14.5 s (31 s before), hip.pieces 6.3 s; hip.pieces final 15.6 s (41 s on 2026-12-20).
+The `pelvis-core` generator under `make.py` took 59 s.
+
+- Shape against the stored versions (`cmp`: volume, bounds, two-way distance of 20 k surface samples each way): core
+  halves within 0.0016 mm (p99 0.0005), volume +0.0014 / +0.0016 %; cheek shells within 0.0022 mm, +0.0004 %; drafts
+  within 0.0005 mm; bounds unchanged to 0.0001 mm; every screw, nut and sleeve identical. Owner 2026-12-21: bit for bit
+  does not matter, the resulting CAD does. The field values themselves are bit-identical after the `outer_floor`, pocket
+  and lookup changes (checked on 1.2 M points); the band grid gave the same marching-cubes residuals (max 0.5310 /
+  1.8755 mm before and after), and the differences come from the projection tolerance through decimation.
+- Not taken: a direct-index lookup replacing `np.interp` is 10x faster but differs in the last bit on 477 of 28 M values,
+  because numpy's C loop fuses the multiply and add; sorting the heights gave 4x with the same values. KD-tree leaf
+  sizes 4-64 were all slower than 16 or equal.
+- The draft hang (item 27 in the design kit): at draft the coarse pass has a few thousand nodes, evaluated in the parent,
+  where a matrix product started Accelerate's threads; all workers of the next forked pool segfaulted in `cblas_dgemv`
+  and `multiprocessing.Pool` waited for ever (hip.core and hip.pieces drafts killed at memguard's 1800 s).
+
 ## Round by design: the arm (2026-12-21, measured, T-d55sfd)
 
 Where the arm's final builds spend their time (a timer around each OCC operation kind, geometry seconds on the shared laptop;
