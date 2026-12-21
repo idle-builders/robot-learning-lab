@@ -92,6 +92,47 @@ for ranking, kept for the direction):
 
 Open: no proportion ranking with a controller trained per body exists on the 50 cm ape.
 
+### Joint ranges against the target (T-h6s4jc, 2026-12-21)
+
+How much range each `playful-ape-t1` move asks for on the RS05 body (`control/wbc/agility/range_needs.py`,
+kinematics only; evidence `artifacts/runs/ape0-range-needs-20261221/`). Every move is built once per stance change
+the motion library allows, with the IK bounds wide, then once more with the IK held to each candidate range set. 55
+of 59 target and 32 of 35 held-out moves are measured; the forward walks and bilateral arms are R3 rollouts whose
+traces are not retained (7 moves). The stops are the body definitions' and RS05's: hip pitch −85..45, knee 0..95,
+ankle pitch ±25, shoulder yaw ±70, elbow 0..95 deg.
+
+| Range set | Changes against today's stops | Moves built inside it, target / held out |
+|---|---|---|
+| Today | — | 20 / 10 |
+| Cheap | ankle pitch to −35, knee to 105, shoulder yaw to ±75 | 33 / 22 |
+| Medium | cheap, ankle pitch to −40, hip pitch to −105 | 44 / 26 |
+| Full | medium, hip pitch to −115, elbow to 125 | 55 / 32 |
+
+What each set adds:
+- Cheap: the deep squats and rises (knee 4, ankle 9 deg past the stop), turns (ankle about 8), march (knee about 6),
+  side rock reach and the 0.6 s side shuffle (ankle about 1).
+- Medium: all-fours drop, bounce and walk (hip 6–18, ankle 8–15 deg).
+- Full: all-fours rock and sway (hip 7–28 deg) and every chest beat (elbow 118 against 95, shoulder yaw 72 against 70).
+
+Ankle "past the stop" means dorsiflexion with the foot on the floor; a swinging foot tilts instead. The span
+prediction matched every built count except today's, where five side shuffles fit their ankle span but miss their
+foot targets by 0.5–0.6 mm (the 0.5 mm acceptance), trading position for a 13–22 deg toe-down swing foot that would
+likely scrape. The chest beats and squats are authored in joint angles, so they need the range itself; a chest beat
+refitted to a 95 deg elbow would remove the elbow from the full set.
+
+Rough CAD cost of each widening (no stop is set by actuator travel; each is a declared number the sweeps are built to):
+
+| Widening | Work | Size |
+|---|---|---|
+| Ankle pitch to −35 | coupler notch extended, boot refit; shin covers already clear to −40 (`foot_shell.py` `COVER_BOX`) | about a day |
+| Ankle pitch to −40 and beyond | shin back cover rework, possibly the coupler | larger |
+| Knee to 105 | shell recut and chamfer; shin meets the knee cheek from 105 (hip-shell F-04) | small |
+| Hip pitch to −105 / −115 | Stage 5–6 connector reshape, taller pelvis drum ceiling; F-05 suggests −90 is already clear | medium to large |
+| Elbow to 125 | longer housing slot and pinion relief (`patterns.py` `ELBOW_RANGE`), recheck arm covers and FEM | medium |
+| Shoulder yaw ±75 | negative side: stage 3 / yaw case recut; positive side free to +90 | small |
+
+Open: the owner's choice between widening (and how far) and refitting the target moves to the body.
+
 ## 4. Mass and materials
 
 Current: model mass 4.495 kg with the three-tier servos (section 1). Printed structure 492 g. Battery cells alone
