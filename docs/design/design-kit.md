@@ -270,7 +270,12 @@ measured causes here with their numbers.
    10.4 s for the ankle coupler (new geometry times 12 and 6.3 s respectively). Where a builder stays, name the edges
    and their radii by design and round them in one call, validated once (`rf_round_once`): rounding was 1823 of 1941 s
    shin-frame geometry, 720 of 854 s thigh and 362 of 426 s pitch-roll; finals fell from 2034 to 72 s (shin frame, new
-   construction in `shin_frame.py`), 1162 to 98 s (thigh) and 296 to 46 s (pitch-roll).
+   construction in `shin_frame.py`), 1162 to 98 s (thigh) and 296 to 46 s (pitch-roll). The arm's `_round_each`
+   falls back edge by edge and classifies every edge of the solid again on each retry: 974 of 1135 s on the forearm,
+   235 of 329 s on the wrist block. Rebuilt in fixed calls, the forearm final fell from 880-1060 to 33 s and the wrist
+   block from 314-428 to 14.5 s (`forearm.py`, `wrist_block.py`). Where one call on the whole part fails, round each
+   member alone, fuse, round the joins in one call (radii as functions of the edge's midpoint), then cut and round
+   shallow recesses in one more (`round_body(convex_first=True)`: concave first, or both together, failed).
 2. **Fillet calls that fail.** A rounded profile corner within about one fillet radius of another feature (a step,
    a clearance circle, an outline arc, a cutter's flare) can break the whole call (plate step 0.4 mm from the rim).
    Move the construction. Keep the radii. Edges in one tangent chain are rounded together even when you keep one of them: the coupler's
@@ -279,7 +284,14 @@ measured causes here with their numbers.
    radii or mixed concave and convex corners on one tangent chain (one radius per chain), and a kept edge with no job
    (a mating face within the classifier's reach: force the round, or move the face onto the seat). The 2D
    `fillet_2d_face` rounds only a face's outer wire and silently skips line-arc corners whose fillet throws: round
-   windows before cutting them, and check the corners it skipped.
+   windows before cutting them, and check the corners it skipped. Measured on the wrist block and forearm (2026-12-21):
+   a flare whose junction loop turns from concave to convex (the foot's face running straight up instead); a member
+   standing less than its two radii proud of a face (the back pad 0.65 mm: 0.3 mm rounds along its whole root chain, a
+   radius changing partway along one chain failed); three tangencies in one point (build the member 0.5 mm past the
+   face and cut it back); a 2D corner round smaller than the 3D convex round that follows it (it self-intersects; a
+   slab corner below r 0.6 failed for the same reason); a cut that clips 0.1-0.3 mm off a rounded corner (a disc
+   clearance 0.11 into a pad, a window side 0.3 outside its circle: make them tangent or cut decisively); and `unify`
+   on the fused body, which left an invalid solid (+622 mm3) the fillets then failed on.
 3. **One parameter value that fails.** OCC failed one convex edge at a taper of exactly 8.0 mm and built 6-7.5 mm
    and 8.5-9 mm. Build with the measured interface values, not rounded ones, before running checks. If one value
    fails, move off it rather than adding retries.
@@ -353,8 +365,15 @@ measured causes here with their numbers.
     its fillets. Not fixed: another cloud (or an exact distance) moves which edges count as near a mate, so every part
     rounded by the classifier (thigh, pitch-roll, shin frame) would need its checks again for about 20 s. A new
     classifier should measure distance to the neighbours' triangles directly.
+21. **An exact volume for a sanity check.** The arm's `_fillet` accepts a fillet when the volume stays within -10 / +5 %,
+    and computes the exact volume (0.45 s on the green U) of both solids on every attempt, the same input again each
+    time: 60 of the green U's 93 s geometry. An adaptive volume to 1e-3 is 2 ppm off and 7x faster, and remembering
+    the input's volume halves the calls: 93 -> 62 s with the same accept decisions. Not landed (the parts are being
+    redesigned instead); a sanity bound never needs an exact integral.
 
 Recorded slow finals (2026-12-19 to 21) include `hip.core` at 464 s wall, 1718 CPU s (2026-12-21, load 33,
 with 92–99 s for the 0.35 mm grid and 80–135 s for marching cubes and projection per half; the remaining lever
 is the grid, item 9). `leg.shin-frame` (2034 s) and `leg.thigh` (1162 s) are now 72 and 98 s (item 1); the thigh's draft is 61 s of construction, and its final spends 20 s on the classifier's cloud (item 20).
+`arm.forearm` (880-1060 s) and `arm.wrist` (314-428 s) are now 33 and 14.5 s (item 1). Still slow: `arm.upper-arm` and
+`arm.green-u` at 90-170 s final, mostly rounding (items 1, 2, 21); their redesign is open (T-gjdf2a, T-qgkfs4).
 Detailed measurements are in `docs/research/build-and-landing.md`.
