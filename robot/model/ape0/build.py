@@ -159,7 +159,10 @@ def decompose(mesh, hulls, cache):
         maxNumVerticesPerCH=64, asyncACD=True)
     res = []
     for v, fc in out:
-        h = trimesh.convex.convex_hull(v * scale + centre)
+        try:
+            h = trimesh.convex.convex_hull(v * scale + centre)
+        except ZeroDivisionError:  # a hull on a line or a point (no area, no contact surface): left out
+            continue
         if h.volume < 1e-12:  # a planar sliver: keep its footprint as a 0.1 mm prism, as R3
             c = h.vertices - h.vertices.mean(0)
             n = np.linalg.svd(c, full_matrices=False)[2][-1]
