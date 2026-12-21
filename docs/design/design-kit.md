@@ -102,6 +102,7 @@ continuous design".
 - **Visible open area** (mm²) from the owner camera, front and side: at standing and at the range ends.
 - **Checks:** `run.py --checks candidate` on the shell parts and their neighbours, `clearance` over the library
   poses, and `fit` once on the candidate you show.
+- **Build time:** draft and final seconds of its component (section 6).
 
 ## 3. Connectors
 
@@ -183,6 +184,7 @@ Build a connector from these shapes. If a part fits none of them, rethink the la
 - **Clearance and fit** over the library poses.
 - **Print checks:** overhang, walls, bed, holes.
 - **Which kit shape the part is,** and how it grips each actuator.
+- **Build time:** draft and final seconds of its component (section 6).
 
 ## 4. Code
 
@@ -210,6 +212,11 @@ The kit is also code, in `robot/body/design_kit/` (`from design_kit import shell
     fan to the bar).
   - `root_fillet`, `fillet_2d`, `extrude_y` / `extrude_z` and `bevel_3d`.
 
+- **`rounding`** (round by design, section 6): 2D profiles rounded in 2D (`rounded`, `stadium`, `rect`, `circle`,
+  `polygon`), `extrude` along a body axis, `fuse`, `round_body` (tries selected sharp edges together, then concave and convex
+  separately if needed) and the flared cutters `flared_bore` / `through_bore`. References:
+  `robot/body/leg/foot_plate.py` and `robot/body/motor-refit/ankle_coupler.py`.
+
 `robot/body/arm/arm_shell.py` and `robot/body/arm/shoulder_clevis.py` are built on these modules. Read them as
 worked examples. A new shell or connector builder imports the kit and does not copy these functions.
 
@@ -219,6 +226,92 @@ worked examples. A new shell or connector builder imports the kit and does not c
    `views`), on top of `design_kit`. Do not start from scratch.
 2. Before you write CAD, write the part's kit pattern down in its builder docstring: which shell sections, seams and
    openings, or which connector shape, and which actuators it grips on which faces.
-3. Run the checks (`.agents/skills/ape-cad/references/checks.md`). Render the owner views.
+3. Run the checks (`.agents/skills/ape-cad/references/checks.md`). Build the component at draft and final and
+   note the seconds. If it is slow, profile and fix the cause with section 6 before showing it. Render the owner views.
 4. Show the candidate with its measurements, its renders, and the list of places where it departs from the kit,
    with the reason for each.
+
+## 6. Build time
+
+A part is designed to build fast, the same way it is designed to print. Each component should rebuild in seconds to
+about a minute (owner 2026-12-19). A slow build is a design defect with a cause, not a fact of the part. Add newly
+measured causes here with their numbers.
+
+### Measure it with every change
+
+- Run `.venv/bin/python -B robot/body/components/parts.py build COMPONENT --level draft --no-final`, then
+  repeat with `--level final` in place of `--level draft --no-final`. Report both levels with every candidate
+  alongside FEM and fit. Record elapsed and geometry seconds separately. Elapsed includes memguard waits and
+  exports. A `reused` line shows historical elapsed time only. Read `geometry_s` from that version's `build.json`
+  or use `--force` for a fresh measurement. Give the laptop's load (concurrent runs were 10-35 % slower).
+- Apply the ape-cad loop’s rough 30 s draft and 60 s final thresholds to build work after excluding
+  memguard waits. Profile slow builds before editing. Time the builder's stages in one process (cProfile or timers around each stage) and say where the
+  time goes. Fix the cause and remeasure. Do not shrink the shape or skip a check to save time.
+- Before you show a part, compare it with the version that was built before: volume, bounds and the check results.
+  A speed-up keeps the geometry (the hip and chassis speed-ups produced identical meshes and solids) unless the owner
+  approves a changed shape from renders.
+
+### Causes measured, and what fixed them
+
+1. **Rounding after the fact.** `rf_round` in `robot/body/leg/build_upper_hip_connectors.py` tries
+   all selected edges together, then retries smaller groups down to single edges and smaller radii. The legacy
+   roll-flip builder spent about 800 s of 15 min in 377 rounding calls. Accepted steps require a closed mesh
+   at 0.03 mm and a STEP round trip, and those checks are the cost, not the fillets: on `leg.pitch-roll` (369 s final,
+   2026-12-20) 279 fillet calls took 19 s in total, the slowest 0.25 CPU s, while 100 checks took 288 s (STEP round
+   trip 192 s, closed mesh 91 s). Each accepted step builds on the last, so trying candidates in parallel gave the same
+   result at the same speed. Round profiles in 2D instead, fuse, use `design_kit.rounding.round_body`
+   and cut flared bores last. Final component times fell from 5555 to 19 s for the foot plate and 4288 to
+   10.4 s for the ankle coupler (new geometry times 12 and 6.3 s respectively).
+2. **Fillet calls that fail.** A rounded profile corner within about one fillet radius of another feature (a step,
+   a clearance circle, an outline arc, a cutter's flare) can break the whole call (plate step 0.4 mm from the rim).
+   Move the construction. Keep the radii. Edges in one tangent chain are rounded together even when you keep one of them: the coupler's
+   hub slot and ear rim gave a 0.45 mm boss wall that way.
+3. **One parameter value that fails.** OCC failed one convex edge at a taper of exactly 8.0 mm and built 6-7.5 mm
+   and 8.5-9 mm. Build with the measured interface values, not rounded ones, before running checks. If one value
+   fails, move off it rather than adding retries.
+4. **Cutting tools one at a time.** The chassis cut 84 bores and pockets one boolean at a time: 53 s. One boolean
+   with every tool (`connector.cut_all`) gives the same solid in 1 s. The neck pocket's 25 tools went from 14 s to
+   0.4 s.
+5. **Measuring before filtering.** `connector.sharp_edges` measured face normals on every eligible edge and then dropped the
+   edges outside the region asked for. With the position filter first, the result is the same: 33 s to 16 s over the
+   chassis' 39 calls.
+6. **Repeated field evaluation.** The hip core computed its skin distance three times on the same
+   points (core field, core solid, keel wall). Computing it once, and reusing the table lookups for the gradient (3
+   lookups instead of 7), plus the KD-tree change below and caching part definitions in `print_up`, cut core-half
+   field evaluation from 44 to 11 µs per point in one process.
+7. **A KD-tree on a regular grid.** scipy's `cKDTree` with its default median splits was 10-15x slower per query on
+   the hip's (u, v) skin grid of 3.4 M points. `balanced_tree=False, compact_nodes=False` (sliding-midpoint) gives
+   the same nearest points and distances (`pelvis_form.py`).
+8. **Morphology with a large structuring element.** The hip cheek’s binary closing and opening with a 61 x 61 pixel disk took 9 s
+   per zone. A threshold on the exact squared distance transform gives the same pixels in 0.35 s.
+9. **A grid finer than the job needs.** Signed-distance shells cost points times evaluation (51 M points per core
+   half at 0.35 mm). Drafts use 4x the spacing: the core draft went from 446 s to 85 s, and then to 31 s with
+   the hip optimizations. At 4x spacing walls thin and volumes fall 4.4-4.8 % for core halves and 6.9 % for
+   the chest accent, with bounds within 0.09 mm. Sampling only near
+   the surface is still open. The fields jump by up to 50 mm per grid step far from the surface, so a coarse pass
+   could miss a zero crossing.
+10. **A pool sized for the wrong grid.** The core builder pooled the field evaluation only above 300 000 points. At
+    draft spacing the vertex projection then ran in one process: 300 s of a 390 s core half. Lowering the threshold to
+    20 000 points took the draft from 782 s to 446 s. Scale such thresholds with the work, not with one grid.
+11. **Final-only work in drafts.** Load the shin frame's neighbour triangles only for final edge jobs
+    (`components/_leg_shin.py`). Draft skips 3D rounding. Shin-frame geometry took 79 s draft and 2034 s
+    final across all stage differences. The cost of loading triangles alone was not measured.
+12. **Reading another section's outputs.** A knee/torso screw edit changed a shared manifest and put nine
+    generators in line to rebuild, including the 27 min shoulder clevis. Record interfaces in the skeleton
+    (`robot/body/skeleton/*.json`). Keep shared helpers independent of section settings, as in `shape_helpers.py`.
+    `parts.py` rejects reads of the source manifest and `assembly-parts*.json` under `artifacts/`. One remaining
+    dependency is the motor-refit head-skin mesh used by `neck.head-skin`.
+13. **Editing a legacy STEP.** Rebuilding the edited TopOpt plate and refit coupler parametrically removed the
+    search in item 1. Free sharp edges across both sides fell from 594 and 430 to zero. Candidate warnings
+    fell from 722 to 23 and 536 to 42 respectively. Recheck load and assembly after a redesign. The coupler's
+    worst spacer support dropped from 74.2 % to 68.3 % and stall p99 stress rose from 50.5 to 52.0 MPa.
+14. **Building unrelated parts together.** The old arm builder took 1592 s (median), including expensive
+    stages measured at 809 s for stage 4 and 284 s for the wrist. Split components so edits rebuild only
+    affected geometry. The pilot's individual drafts took 6-27 s with 3D rounding deferred to final.
+15. **Measurements inside builders.** The legacy shoulder-shell generator measured a 181k-point enclosure
+    and took 14 min median overall. Move enclosure measurements to checks and keep them in the candidate
+    report. The study did not time the enclosure calculation separately.
+
+Recorded slow finals (2026-12-19 to 20) include `hip.core` at 352 s (fine grid and vertex projection each
+about 100 s per half before the raster change), `leg.shin-frame` at 2034 s and `leg.thigh` at 1162 s.
+Detailed measurements are in `docs/research/build-and-landing.md`.
