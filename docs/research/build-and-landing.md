@@ -474,10 +474,11 @@ left that does not bound a round, so every failure is fixed in the construction.
 | R part | final build, before -> after | free sharp edges | thinnest wall | worst-case FEM p99 (strength ratio) | volume |
 |---|---|---|---|---|---|
 | shin frame | 2034 -> 72 s (geometry 65 s) | 392 -> 0 | 0.05 -> 0.65 mm | servo stall 7.16 -> 6.41 MPa (12.3 -> 13.7) | 16 496 -> 17 182 mm3 |
-| thigh | 1162 -> 98 s (draft 61 s) | 11 -> 8 (0.48 mm run-outs, T-hnzdar) | 1.20 -> 1.20 mm | heavy 8.16 -> 8.09 MPa (10.8) | 13 990 -> 14 073 mm3 |
+| thigh | 1162 -> 98 s (draft 61 s) | 11 -> 8 (0.48 mm run-outs, T-hnzdar) | 1.20 -> 1.20 mm | heavy 8.16 -> 8.09 MPa (final ratio 10.88) | 13 990 -> 14 073 mm3 |
 | pitch-roll | 296 -> 46 s (draft 15 s) | 6 -> 0 | 0.05 -> 1.05 mm | roll stall 26.10 -> 27.87 MPa (3.37 -> 3.16) | 10 780 -> 10 685 mm3 |
 
-Candidate checks used the pose library on all three parts, alongside fit and FEM checks. The thigh's eight free edges
+Candidate checks used the pose library on all three parts, alongside fit and FEM checks. The right thigh had zero
+overlap across 19 exact fit pairs. Both thighs measured 1.20 mm minimum wall thickness. Each had eight free edges that
 remain in the count even where they bound a round: each is 0.48 mm where the plates' lower-edge round (z 153.4) runs out
 against the front key pocket's walls, which key the case's ear boss and stay sharp as mating faces (T-hnzdar asks whether
 the edges check should count an edge that bounds a fillet). The thigh final's build process (cProfile, 2026-12-21, load 14)
