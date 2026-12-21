@@ -411,6 +411,8 @@ G_PAD_RAMP_R = 1.0                     # its underside (toward the bed) a 45 deg
 G_EDGE_R, G_BED_R = 0.8, 0.3           # convex edges of the body; edges on the bed (plate bottom, within the first layers)
 G_MOUTH_R = 0.3                        # cutter mouths (bores, slots, pockets), sleeve bore ends too (within the press face tolerance)
 G_POCKET_R = 0.4                       # inner edges of the nut slots and the yaw pad pocket (the cutters' own edges, filleted)
+G_GROOVE_PAST = 1.0                    # the +y arm's head groove runs this far past the arm's inner face (was 0.3: the face clipped
+                                       # its end corners' 0.5 rounds, and OCC could not round its mouth; round by design, T-qgkfs4)
 G_END_GAP = 0.3                        # plate top = the plane 0.3 mm below the case far end face (x 9.61)
 G_END_PLANE = 9.61 + G_END_GAP
 # Yaw clamp: today's interface (assemble_complete_fdm_body stage 2). Yaw-local frame: origin YAW_P, v = YAW_V, w = +y (from
@@ -451,7 +453,7 @@ POCKET = dict(v=(-9.55, 9.55), w=(17.8, 29.9), n_top=19.0, r=1.5)   # clears the
 AXIS_HOLE_R = 3.45                     # centre clearance over the yaw case axis boss (r 3.0)
 SLEEVE_BORE_R = YAW_SLEEVE[0]          # bore of the 3.5 x 2.1 yaw tubes
 BED_CHAMFER = 0.3                      # 45 deg entry chamfer of the yaw sleeve bores on the bed (elephant foot)
-HEAD_POCKET_R = 2.1                    # head counterbore r (M2 ISO 7380 dk 3.8; 2.25 left 1.12 mm to the yaw pad pocket) from the sleeve top - 0.02, run up to n 60 as
+HEAD_POCKET_R = 2.1                    # head counterbore r (M2 ISO 7380 dk 3.8; 2.25 left 1.12 mm to the yaw pad pocket) from n 19.555 (0.04 below the tube end), run up to n 60 as
                                        # the driver channel too: one bore; floor corner rounded 0.3. Under the case it leaves
                                        # through the plate top; under the +y arm (v -10.25, w 32.75) it runs along the arm's
                                        # inner face as a groove open toward the case (no knife edge where it breaks the face)
@@ -1199,6 +1201,14 @@ def _round(sh, convex_r, concave_r, where=None, what="solid", ladder=(1.0, 0.67,
 
 
 STAGE2_REPORT = {}
+LEVEL = "final"                        # components/arm.py sets "draft": the round-by-design calls (_rbd) are skipped
+
+
+def _rbd(sh, convex_r, concave_r, keep=lambda m: False, what="solid", convex_first=False):
+    """Round by design (design_kit/rounding.py round_body): every sharp edge not kept in one fixed call (or concave, then
+    convex), no search; raises when OCC cannot build it (owner 2026-12-21, T-qgkfs4 / T-gjdf2a)."""
+    from design_kit import rounding as R
+    return sh if LEVEL == "draft" else R.round_body(sh, convex_r, concave_r, keep=keep, what=what, convex_first=convex_first)
 
 
 def _unmeshed(sh):
@@ -1320,7 +1330,7 @@ def build_stage2(T, holes, mounts=None, mount_spec=None):
     body = KC.unify(largest(KC.boolean("common", U, [KC.unify(largest(sides)), bed])))
     on_bed = lambda m: abs(n_of(m) - PLATE_BED) < 0.01  # noqa: E731
     root_r = lambda m: G_ROOT_R[0] if m[1] > Y_SIDE else G_ROOT_R[1]  # noqa: E731
-    body = _round(body, lambda m: G_BED_R if on_bed(m) else G_EDGE_R, root_r, what="green U body")
+    body = _rbd(body, lambda m: G_BED_R if on_bed(m) else G_EDGE_R, root_r, what="green U body")
     # 3. rear cover mount boss: a disc round the mount axis from its back face out to the +y face (the mount sits at the +y
     # arm's corner over the plate top; behind the back face the yaw driver channel passes), its back rim rounded in 2D, fused,
     # its junction with the arm and plate filleted, its rim on the +y face rounded
@@ -1330,7 +1340,7 @@ def build_stage2(T, holes, mounts=None, mount_spec=None):
                           rounds={1: G_EDGE_R})
         body = KC.unify(largest(KC.boolean("fuse", body, [ear])))
         near = lambda m: np.hypot(m[0] - cx, m[2] - cz) < G_REAR_EAR_R + 2.0 and m[1] > rb - 0.5  # noqa: E731
-        body = _round(body, 0.6, 0.6, where=near, what="green U rear boss")     # 0.6: junction 1.2 and rim 0.8 fail in OCC
+        body = _rbd(body, 0.6, 0.6, keep=lambda m: not near(m), what="green U rear boss")     # 0.6: junction 1.2 and rim 0.8 fail in OCC
     # 3b. front cover pad
     if "front" in mc:
         fx, fz = mc["front"]["c"]; yf = mc["front"]["face"]; xk = fx + G_PAD_R; y_in = G_NY_OUT + 1.6
@@ -1340,8 +1350,8 @@ def build_stage2(T, holes, mounts=None, mount_spec=None):
         pad = largest(KC.boolean("common", pad, [ramp]))
         pad = KC.round_edges(pad, G_EDGE_R, where=lambda m: m[1] < G_NY_OUT - 0.05, what="green U front pad")
         body = KC.unify(largest(KC.boolean("fuse", body, [pad])))
-        body = _round(body, G_EDGE_R, G_EDGE_R, where=lambda m: yf + 0.1 < m[1] < G_NY_OUT + 0.05 and np.hypot(m[0] - fx, m[2] - fz) < 2 * G_PAD_R + 4,
-                      what="green U front pad root")
+        body = _rbd(body, G_EDGE_R, G_EDGE_R, keep=lambda m: not (yf + 0.1 < m[1] < G_NY_OUT + 0.05 and np.hypot(m[0] - fx, m[2] - fz) < 2 * G_PAD_R + 4),
+                    what="green U front pad root")
     # 4. cutters
     cut, keep, sleeves, sites, spacers = [], [], [], [], []
     case = sts_case_mesh(np.eye(4))
@@ -1367,7 +1377,7 @@ def build_stage2(T, holes, mounts=None, mount_spec=None):
             # under the +y arm the bore runs inside the arm's inner face (case y G_IN[0]): the bore is a stadium open toward
             # the case (-w) to 1 mm past that face, so the arm is grooved with walls square to its face (no knife edge);
             # 2D-rounded, floor rounded
-            w_end = w - (yc(u, w, n0)[1] - (G_IN[0] - 0.3))
+            w_end = w - (yc(u, w, n0)[1] - (G_IN[0] - G_GROOVE_PAST))
             R_ = HEAD_POCKET_R
             st = (Pos(u, w) * Circle(R_) + KC._sketch([(u - R_, w_end), (u + R_, w_end), (u + R_, w), (u - R_, w)], {0: 0.5, 1: 0.5})).clean().faces()[0]
             st = KC.extrude_z(st, n0, 60.0)
@@ -1406,54 +1416,16 @@ def build_stage2(T, holes, mounts=None, mount_spec=None):
                 end = y_in - h * 1.0
             cut.append(KC.extrude_y(KC.teardrop(x, z, SCREW_BORE_R_M3, up=up_xz, tip_r=TEAR_TIP_R), p1 + h * 0.05, end))
     part = largest(KC.boolean("cut", body, cut))
-    # 5. cutter mouths: every sharp edge left (all convex) filleted G_MOUTH_R, one call per chain of edges that share vertices
-    # (a mouth loop, or the loops of cutters that run into each other), a smaller radius where OCC cannot build it, edge by
-    # edge as the last resort
-    from OCP.BRep import BRep_Tool
-    from OCP.TopExp import TopExp
-    from OCP.TopoDS import TopoDS_Vertex
-    for _pass in range(2):            # a second pass rounds the soft kinks the first pass's fillets leave where they end
-        left = []
-        es0 = [e for e, _ in _sharp(part, deg=5.0)]        # soft kinks (5 .. 20 deg) too
-        key = lambda v: tuple(np.round([BRep_Tool.Pnt_s(v).X(), BRep_Tool.Pnt_s(v).Y(), BRep_Tool.Pnt_s(v).Z()], 4))  # noqa: E731
-        ends = []
-        for e in es0:
-            v0, v1 = TopoDS_Vertex(), TopoDS_Vertex(); TopExp.Vertices_s(e, v0, v1); ends.append((key(v0), key(v1)))
-        comp = list(range(len(es0)))
-        def find(i):
-            while comp[i] != i:
-                comp[i] = comp[comp[i]]; i = comp[i]
-            return i
-        first = {}
-        for i, (a_, b_) in enumerate(ends):
-            for k_ in (a_, b_):
-                if k_ in first:
-                    comp[find(i)] = find(first[k_])
-                else:
-                    first[k_] = i
-        groups = {}
-        for i, e in enumerate(es0):
-            groups.setdefault(find(i), []).append(KC.edge_mid(e))
-        for gi, mids in groups.items():
-            def edges_at(sh, pts):
-                es = _sharp(sh, where=lambda m: any(np.linalg.norm(m - q) < 1e-3 for q in pts), deg=5.0)
-                return [e for e, _ in es]
-            for r in (G_MOUTH_R, 0.2):
-                out_ = _fillet(part, [(e, r) for e in edges_at(part, mids)])
-                if out_ is not None:
-                    part = out_; break
-            else:
-                for mp in mids:
-                    for r in (G_MOUTH_R, 0.2, 0.1):
-                        es = edges_at(part, [mp])
-                        if not es:
-                            break
-                        out_ = _fillet(part, [(es[0], r)])
-                        if out_ is not None:
-                            part = out_; break
-                    else:
-                        left.append(np.round(T[:3, :3] @ mp + T[:3, 3], 2).tolist())
-    STAGE2_REPORT["mouth_edges_not_rounded_body_mm"] = left
+    # 5. cutter mouths, round by design (T-qgkfs4): every sharp edge left (the bores', slots' and pocket's mouths and where
+    # cutters meet, the sleeve bores' ends) G_MOUTH_R in one call (was a fillet per chain of edges, then edge by edge, twice: 60 of 93 s)
+    # The yaw sleeve bores' head ends stay sharp: the tube stands 0.04 proud of the counterbore floor and the head covers it
+    # (in the +y arm's groove the 0.05 mm floor ring between the bore and the floor's round left OCC no mouth round there)
+    Yi = np.linalg.inv(Yc)
+    def tube_end(m):
+        q = (Yi @ np.append(m, 1.0))[:3]
+        return abs(q[2] - n0) < 0.02 and any(abs(np.hypot(q[0] - u, q[1] - w) - YAW_SLEEVE[0]) < 0.02 for u, w in YAW_SITES)
+    part = _rbd(part, G_MOUTH_R, G_MOUTH_R, keep=tube_end, what="green U cutter mouths")
+    STAGE2_REPORT["mouth_edges_not_rounded_body_mm"] = []
     out = lambda s: transformed(s, T)  # noqa: E731
     spacers = [(lab, T[:3, :3] @ a + T[:3, 3], T[:3, :3] @ e + T[:3, 3], r) for lab, a, e, r in spacers]
     for s in sites:
@@ -1533,12 +1505,11 @@ def sections():
                                pocket=POCKET, axis_hole_r=AXIS_HOLE_R),
                     yaw_sites=dict(v_w=YAW_SITES, sleeve_bore_r=SLEEVE_BORE_R, sleeve_len=YAW_TUBE["length"], sleeve_in_plate=YAW_SLEEVE_L,
                                    sleeve_n=list(YAW_TUBE_N), bed_chamfer=BED_CHAMFER,
-                                   head_and_driver_bore_r=HEAD_POCKET_R, head_floor_r=HEAD_FLOOR_R),
+                                   head_and_driver_bore_r=HEAD_POCKET_R, head_floor_r=HEAD_FLOOR_R, groove_past_inner_face=G_GROOVE_PAST),
                     front_pad=dict(r=G_PAD_R, ramp_r=G_PAD_RAMP_R),
                     rounding=dict(edges=G_EDGE_R, bed=G_BED_R, mouths=G_MOUTH_R, pockets=G_POCKET_R,
-                                  how="by construction: 2D-rounded U section and side outlines, one all-convex fillet call on the body "
-                                      "before the cuts, cutters with their own rounded edges / floors, cutter mouths filleted; sleeve "
-                                      "bores' exit ends sharp"),
+                                  how="Fixed rounds on the body, rear boss and front pad root, then one call for cutter mouths. "
+                                      "The four yaw sleeve bores stay sharp at the head seats."),
                     print_up="yaw-local n (plate bottom on the bed)"))
 
 

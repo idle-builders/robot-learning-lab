@@ -292,7 +292,13 @@ measured causes here with their numbers.
    face and cut it back); a 2D corner round smaller than the 3D convex round that follows it (it self-intersects; a
    slab corner below r 0.6 failed for the same reason); a cut that clips 0.1-0.3 mm off a rounded corner (a disc
    clearance 0.11 into a pad, a window side 0.3 outside its circle: make them tangent or cut decisively); and `unify`
-   on the fused body, which left an invalid solid (+622 mm3) the fillets then failed on.
+   on the fused body, which left an invalid solid (+622 mm3) the fillets then failed on. Measured on the green U and the
+   upper arm (2026-12-21): a cutter ending 0.3 mm past a face whose 2D end corners were rounded 0.5 (the face clipped
+   the rounds; run it 1.0 past); a bore mouth inside the 0.05 mm floor ring a counterbore's floor round leaves round it
+   (no radius builds: keep it sharp where it has a job, here the tube's end under the head); bosses clipped by a band
+   into a D with sharp corners (round the D in 2D) and standing 0.4-0.7 mm from a rounded rim (no room for a root
+   round); a member poking past another's flank, its back face left exposed (keep members inside each other's outline);
+   and a crease that ends inside another member's rounded edge (a column leaning out through a plate's face at 28 deg).
 3. **One parameter value that fails.** OCC failed one convex edge at a taper of exactly 8.0 mm and built 6-7.5 mm
    and 8.5-9 mm. Build with the measured interface values, not rounded ones, before running checks. If one value
    fails, move off it rather than adding retries.
@@ -369,7 +375,8 @@ measured causes here with their numbers.
     and computes the exact volume (0.45 s on the green U) of both solids on every attempt, the same input again each
     time: 60 of the green U's 93 s geometry. An adaptive volume to 1e-3 is 2 ppm off and 7x faster, and remembering
     the input's volume halves the calls: 93 -> 62 s with the same accept decisions. Not landed (the parts are being
-    redesigned instead); a sanity bound never needs an exact integral.
+    redesigned instead); a sanity bound never needs an exact integral. The green U's redesign (four fixed calls, no
+    mouth loop) leaves 72 volume calls, 3 s of its 25 s geometry.
 
 22. **Computing a term where its weight is zero.** The hip core's `outer_floor` takes the outer solid's gradient
     (12 evaluations of it) on every point of a 1.8 mm band, then blends the result in with a weight that is 0 above
@@ -404,6 +411,7 @@ Recorded slow finals (2026-12-19 to 21) include `hip.core` at 464 s wall, 1718 C
 with 92–99 s for the 0.35 mm grid and 80–135 s for marching cubes and projection per half; the remaining lever
 is the grid, item 9); now 58 s final (load 19) and 12-15 s draft (items 22-27), and `hip.pieces` 15.6 s final, 6.3 s
 draft. `leg.shin-frame` (2034 s) and `leg.thigh` (1162 s) are now 72 and 98 s (item 1); the thigh's draft is 61 s of construction, and its final spends 20 s on the classifier's cloud (item 20).
-`arm.forearm` (880-1060 s) and `arm.wrist` (314-428 s) are now 33 and 14.5 s (item 1). Still slow: `arm.upper-arm` and
-`arm.green-u` at 90-170 s final, mostly rounding (items 1, 2, 21); their redesign is open (T-gjdf2a, T-qgkfs4).
+`arm.forearm` (880-1060 s) and `arm.wrist` (314-428 s) are now 33 and 14.5 s (item 1), `arm.green-u` (93-103 s) 32 s
+(items 1, 2). Still slow: `arm.upper-arm` at 88-98 s final, mostly rounding and its exact volumes (items 1, 2, 21); its
+redesign is open (T-gjdf2a).
 Detailed measurements are in `docs/research/build-and-landing.md`.
