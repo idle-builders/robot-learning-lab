@@ -750,6 +750,44 @@ Owner approved the groove change from renders on 2026-12-21. Candidate, fit and 
 the new STEPs swapped in (as for the forearm).
 
 
+### The upper arm, stage 3 (T-gjdf2a)
+
+No fixed grouping of rounding calls rounded the old construction (plate, cheek and arm as separate members, joined
+after). `build_stage3` now builds the plate, lateral cheek and medial arm as one U: an (x, z) section along y, with
+roots rounded in 2D, cut to (y, z) side outlines per region (arm, plate, cheek). Above z 254.5 a plan bounds the -y
+side. Every round is one fixed call (`_rbd`), and `_round_each` is gone. Three changes to the shape:
+- The column leans out about 28 deg on -y and crossed the plate's -y face 2 mm up. The U's -y edge now runs 1.9 mm
+  outside the column's outline at the plate top: a 0.75 mm crease at 62 deg needs 1.25 mm, plus the 0.4 mm edge.
+- The medial arm's top is the plate top. The slope down under the plate left a 37 deg knife edge and the +y rim end
+  0.95 mm proud of the column. Only its outer +y top corner is cut (`S3_ARM_FACET`, lower cover 1.75 mm off).
+- The lateral +y pad is cut flat at z 252.3 under the plate. Above the plate underside it was a lump whose join OCC
+  could not round. Keeping it whole with the outline seam at the root failed too.
+
+Also kept from the unlanded `upper-arm-wip`: the cheek facet's top point moved to x 149.5, and the medial bosses are 2D
+D-profiles inside the arm's outline (the -y one r 4.6, the +y one r 4.85). The medial pads are cut flat 1 mm past the
+arm's sides, as before: whole, the -y pad ran 1.6 mm into the lower cover. Two build fixes:
+- `sts_case_mesh` reads OCC's triangulation into numpy: 14 s to 1.9 s per build, the same case gaps to 1e-6 mm. The
+  green U's output is identical.
+- 2D offsets are refit as splines or converted to NURBS. As OCC offset curves, the part's STEP read back as an open
+  shell.
+
+| Upper arm (R and L unless stated) | today | round by design |
+|---|---|---|
+| component build, final / draft | 83-94 s / 24-26 s | 24-35 s / 11-15 s (geometry 18-26 / 10-13 s; load 4-14) |
+| stage 3 geometry, final, one process | 67.5 s | 15.5-18.7 s |
+| volume, mass (R) | 10147 mm3, 10.76 g | 10925 mm3, 11.58 g (+0.82 g) |
+| edges: free sharp edges / corners | 22 / 2 | 0 / 0 (140 intended: sleeve press lands, boss faces on the case) |
+| FEM p99 von Mises, PAHT-CF, R / L: recovery / support / manipulation | 13.63 / 11.72 / 4.71; 13.79 / 11.63 / 4.67 MPa | 11.92 / 10.16 / 4.06; 11.93 / 10.13 / 4.03 MPa |
+| fit, library poses | 0 overlap | 0 overlap; L part vs its own sleeves timed out (exact overlap measured 0.000 mm3 directly) |
+| gaps: elbow case / lower cover, standing | 0.05 / 0.008 mm | 0.017 / 0.013 mm |
+| press counter support: lateral -y / +y, medial -y / +y | 78.9 / 99.4 / 95.8 / 96.4 % | 78.6 / 87.8 / 90.3 / 89.7 % (owner approved) |
+| holes: boss walls under 2 lines; bed contact | 6; 313 mm2 | 8; 312 mm2 |
+| overhang: floating ceilings | 0 | 4: the medial bosses' case faces, which were also unsupported before (0.4 % of an edge read as support); printed on support (M-gvmyp5) |
+| gaps: L part vs its sleeves | mesh 0.325 mm3, exact 0 | mesh 0.31 mm3, exact not measured by the check (counted as an overlap); 0.000 mm3 measured directly |
+
+The owner approved the renders and the trades on 2026-12-21: +0.8 g per arm, and the lateral +y press support of 87.8 %.
+Candidate, fit and FEM ran on a scratch copy of the body manifest with the new STEPs swapped in, as for the green U.
+
 ## Background figures
 
 - 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.
