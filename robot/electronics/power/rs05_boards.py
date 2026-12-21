@@ -7,7 +7,7 @@ each fits on, so the fit can place them:
   * every component is a rectangle at its datasheet size (source per part; a part without a published size is marked
     planning and says why);
   * the parts are packed on a candidate outline (maxrects, best short side) with 1.0 mm between courtyards, 1.5 mm to the
-    board edge and a 6 x 6 mm keep-out at each corner for an M3 mounting screw (the hardware set's main size);
+    board edge and a 6 x 6 mm keep-out at each corner for the carrier's M2 screw and spacer;
   * an outline passes when everything goes on and the parts cover at most COVER of the board (the rest is copper,
     vias and silkscreen: a planning allowance, not a routed board);
   * the board envelope is the outline x (PCB + tallest part + 1 mm).
@@ -43,7 +43,8 @@ WORK = ROOT / ".cache/work/rs05-fit/boards"
 PCB = 1.6            # mm board thickness
 GAP = 1.0            # mm between part courtyards
 EDGE = 1.5           # mm from the board edge
-CORNER = 6.0         # mm square keep-out per corner (M3 screw head 5.5 mm + clearance)
+CORNER = 6.0         # mm square keep-out per corner (hole centre 3 mm from both edges)
+HOLE_D = 2.2         # mm clearance for the carrier M2 screw under a 3.5 mm OD spacer
 COVER = 0.60         # parts may cover at most this share of the board
 
 TI = "TI BQ76952 datasheet SLUSE13B, www.ti.com/lit/ds/symlink/bq76952.pdf"
@@ -183,7 +184,7 @@ def draw(board, L, Wd, placed, out):
     ck = CORNER
     for cx, cy in ((0, 0), (L - ck, 0), (0, Wd - ck), (L - ck, Wd - ck)):
         ax.add_patch(Rectangle((cx, cy), ck, ck, fc="#c9c9c9", ec="none"))
-        ax.add_patch(plt.Circle((cx + ck / 2, cy + ck / 2), 1.6, fc="white", ec="k"))
+        ax.add_patch(plt.Circle((cx + ck / 2, cy + ck / 2), HOLE_D / 2, fc="white", ec="k"))
     for x, y, w, h, key in placed:
         k = key.split("#")[0]
         ax.add_patch(Rectangle((x + EDGE, y + EDGE), w - GAP, h - GAP, fc="#e8d9b0" if C[k][3].startswith(PLAN) else "#d8d8d0",
@@ -195,7 +196,7 @@ def draw(board, L, Wd, placed, out):
     ax.set_ylim(-2, Wd + 2)
     ax.set_aspect("equal")
     ax.set_title(f"{board['name']}: {L} x {Wd} mm (grey: datasheet size, tan: planning size)", fontsize=8)
-    ax.set_xlabel("mm")
+    ax.set_xlabel(f"mm (M2 holes Ø{HOLE_D} mm)")
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=150, bbox_inches="tight")
     plt.close(fig)
@@ -203,8 +204,8 @@ def draw(board, L, Wd, placed, out):
 
 def main():
     rec = dict(schema="ape0.power.rs05-boards.v1", task="T-qkhhnx", fit="robot/electronics/power/rs05-fit.json",
-               method=__doc__.split("\n\n")[1].strip(), architecture=__doc__.split("\n\n")[2].strip(),
-               rules=dict(pcb_mm=PCB, gap_mm=GAP, edge_mm=EDGE, corner_keepout_mm=CORNER, max_cover=COVER),
+               method="\n\n".join(__doc__.split("\n\n")[1:3]).strip(), architecture=__doc__.split("\n\n")[3].strip(),
+               rules=dict(pcb_mm=PCB, gap_mm=GAP, edge_mm=EDGE, corner_keepout_mm=CORNER, hole_diameter_mm=HOLE_D, max_cover=COVER),
                components={k: dict(size_mm=list(v[:3]), source=v[3]) for k, v in C.items()}, boards=[],
                cable_items=CABLE_ITEMS)
     for b in BOARDS:
