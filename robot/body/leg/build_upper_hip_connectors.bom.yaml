@@ -357,6 +357,14 @@ parts:
 - match: R_thigh_roll_flip
   edges:
     first_layers_mm: 1.05   # the builders keep the bed and its first 1.05 mm sharp (rf_edge_classifier: a round there leaves the ceilings beside it unsupported)
+    sharp_ok_boxes:         # the front shell posts' captive-nut slots (build_upper_hip_connectors.py rf_post_body / rf_post_nut_pocket): the
+                            # slot's walls are the nut's flats and run up out of the bed; the builder keeps them sharp (T-p7jf7p)
+    - lo_mm: [42.3, -16.45, 168.3]
+      hi_mm: [49.2, -12.85, 177.1]
+      why: captive_nut_slot_walls
+    - lo_mm: [62.8, -16.45, 168.3]
+      hi_mm: [69.7, -12.85, 177.1]
+      why: captive_nut_slot_walls
   kind: printed
   line: print:R_thigh_roll_flip
   name: R_thigh_roll_flip
@@ -583,6 +591,13 @@ parts:
 - match: L_thigh_roll_flip
   edges:
     first_layers_mm: 1.05   # the builders keep the bed and its first 1.05 mm sharp (rf_edge_classifier: a round there leaves the ceilings beside it unsupported)
+    sharp_ok_boxes:         # R_thigh_roll_flip's, mirrored in x
+    - lo_mm: [-49.2, -16.45, 168.3]
+      hi_mm: [-42.3, -12.85, 177.1]
+      why: captive_nut_slot_walls
+    - lo_mm: [-69.7, -16.45, 168.3]
+      hi_mm: [-62.8, -12.85, 177.1]
+      why: captive_nut_slot_walls
   kind: printed
   line: print:L_thigh_roll_flip
   name: L_thigh_roll_flip
@@ -1757,10 +1772,6 @@ config:
     value: 19.5
     unit: mm
     doc: 'Between the arms, Stage 5''s plate and land (cut before the arms join, which keep their outline; x >= the wheel face) stay outside this radius about the roll axis (T-7d5w9w): the thigh shells'' top rim (roll link) reaches r 19.17 (front, y -6..3) / 18.53 (back) about it and swings under the plate over the roll range; at RF_CLEAR_R 18.0 + 0.4 the plate''s inner lower corner (x 63, z 206.98) took 0.7 mm3 of the front shell at roll -36 (library side step) and 1.9 mm3 at -33.'
-  RF5_REAR_CENTRE_FLOOR:
-    value: 1.3
-    unit: mm
-    doc: 'With the idler heads in counterbores (RF5_ARM_FACE_L), the rear arm''s centre hole (the case stub''s running clearance, RF_ROLL_CENTRE_R_REAR) ends this far short of the counterbores'' floor (the tube''s end), 2 lines of the 0.6 nozzle; through, it left 0.43 mm webs between it and the r 3.25 counterbores (walls check, T-7d5w9w). The stub''s tip (RF5_STUB_Y 25.8) stays 1.1 mm inside the hole''s end.'
   RF5_IDLER_CBORE_R:
     value: 3.25
     unit: mm
@@ -1810,4 +1821,4 @@ config:
   RF_EDGE_ROUND:
     value: [0.40, 0.75]
     unit: mm (convex, concave)
-    doc: '3D edge rounds of both connectors (design kit: r_outer convex, r_inner concave), all rounded together by rf_round (then at half and a quarter of the radius where OCC refuses); the edges with a job stay sharp (rf_edge_classifier: bed, mating faces, press lands, bore floors, captive nut seats).'
+    doc: '3D edge rounds of both connectors (design kit: r_outer convex, r_inner concave), every edge without a job in one fillet call (rf_round_once, round by design 2026-12-21: Stage 4 convex RF4_EDGE_CONVEX and the design radii of its medial end and shell posts); the edges with a job stay sharp (rf_edge_classifier: bed, mating faces, press lands, bore floors, captive nut seats).'

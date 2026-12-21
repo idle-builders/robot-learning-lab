@@ -664,8 +664,8 @@ def export_compound_and_mesh(shapes: list[Shape], step_path: Path, stl_path: Pat
 #     (connector_screws.json, standard-parts.json) and through a steel sleeve; 4 shell posts with captive nuts.
 #   Stage 5 (pitch link), a Y: a lateral plate on the hip-pitch ST3025 output wheel (x 63..71), whose lower edge
 #     follows an arc 18 mm about the roll axis, forking into two flat arms bolted to the roll horn and idler.
-#   Both: flat members fused, the non-bore features cut, every edge rounded together except those with a job
-#     (rf_edge_classifier, rf_round), the sleeve bores cut last.
+#   Both: flat members fused, the non-bore features cut, every edge rounded in one fillet call except those with a job
+#     (rf_edge_classifier, rf_round_once: round by design, no search), the sleeve bores cut last.
 # Built in the current assembly frame (shell-pass, after the motor refit and the 12 mm narrower hips), not in this
 # builder's r2 frame. The selected design and its artifacts are untouched; outputs go to ART / "roll-flip".
 #
@@ -731,7 +731,7 @@ RF_FRONT_HUB_TOP = CFG["RF_FRONT_HUB_TOP"]
 RF_ROLL_CENTRE_R, RF_ROLL_CENTRE_R_REAR = CFG["RF_ROLL_CENTRE_R"], CFG["RF_ROLL_CENTRE_R_REAR"]
 RF_WING_TOP, RF_CLEAR_R = CFG["RF_WING_TOP"], CFG["RF_CLEAR_R"]
 RF5_SCREW_L, RF5_ARM_FACE_L, RF5_IDLER_CBORE_R = CFG["RF5_SCREW_L"], CFG["RF5_ARM_FACE_L"], CFG["RF5_IDLER_CBORE_R"]
-RF5_SHELL_SWEEP_R, RF5_REAR_CENTRE_FLOOR = CFG["RF5_SHELL_SWEEP_R"], CFG["RF5_REAR_CENTRE_FLOOR"]
+RF5_SHELL_SWEEP_R = CFG["RF5_SHELL_SWEEP_R"]
 RF5_LAND_R, RF5_HUB_CLEAR, RF5_HUB_RECESS_R = CFG["RF5_LAND_R"], CFG["RF5_HUB_CLEAR"], CFG["RF5_HUB_RECESS_R"]
 RF5_CENTRE_ACCESS_R, RF5_CBORE_R = CFG["RF5_CENTRE_ACCESS_R"], CFG["RF5_CBORE_R"]
 RF5_SLEEVE_R, RF5_SLEEVE_BORE_R = CFG["RF5_SLEEVE_R"], CFG["RF5_SLEEVE_BORE_R"]
@@ -1478,8 +1478,9 @@ def build_stage4_thigh_roll_flip(side: str) -> tuple[Solid, list[Solid]]:
     the case's end face, 2 screws each into the knee case's defined holes, heads on the cheek's flat seat face); 4 shell
     posts with captive nuts on the plates. Every screw at its defined hole through a pressed steel sleeve.
     Built as plain flat members (2D outlines with plan radii, extruded), fused, the non-bore features cut, then every edge
-    rounded together (rf_round: r RF_EDGE_ROUND, convex / concave) except the edges that have a job (rf_edge_classifier:
-    bed, mating faces, press lands, bore floors, the captive nut's pocket); the sleeve bores are cut last."""
+    rounded in one fillet call (rf_round_once: r RF4_EDGE_CONVEX convex, RF_EDGE_ROUND[1] concave, design radii at the medial
+    end and the shell posts' feet) except the edges that have a job (rf_edge_classifier: bed, mating faces, press lands,
+    bore floors, the captive nut's pocket); the sleeve bores are cut last and their rims rounded in one more call."""
     if side == "L":
         r_res, r_slv = _RF_BUILT.get("stage4") or build_stage4_thigh_roll_flip("R")
         return mirror_x(r_res), [mirror_x(s) for s in r_slv]
@@ -1657,7 +1658,8 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
     on its horn (4 x M3) and on its idler (3 x M3), each arm's inner face RF5_RUN_FIT off the servo face (the unit slides up
     between the arms) and its outer face the head-seat plane of the chosen screw length (rf5_screws), one flat face each.
     Built as plain flat members (2D outlines with plan radii, extruded), fused, the non-bore features cut, then every edge
-    rounded together (rf_round) except the edges that have a job (rf_edge_classifier); the sleeve bores are cut last."""
+    rounded in two fillet calls, concave then convex (rf_round_once), except the edges that have a job (rf_edge_classifier);
+    the sleeve bores are cut last and their rims rounded in one more call."""
     if side == "L":
         r_res, r_slv = _RF_BUILT.get("stage5") or build_stage5_pitch_to_roll_roll_flip("R")
         _RF_BUILT["stage5_shims_L"] = [mirror_x(s) for s in _RF_BUILT.get("stage5_shims", [])]

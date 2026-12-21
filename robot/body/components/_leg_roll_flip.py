@@ -79,6 +79,8 @@ def install(level: str):
     if level == "draft":
         same = lambda sh, *a, **k: sh                 # noqa: E731
         B.rf_round = same
+        B.rf_round_once = same
+        B.RF_RUNOUTS.update({"stage4 body": [], "stage5 body": []})
         B.rf_edge_classifier = lambda *a, **k: (lambda shape, reasons=None: [])
         B.rf_sharp_report = lambda *a, **k: {}
     return B
