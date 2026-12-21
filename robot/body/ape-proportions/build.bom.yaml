@@ -909,6 +909,14 @@ parts:
     _doc: 'Wrist block (robot/body/arm/stage4_y.py build_wrist_block, built and applied by robot/body/arm/shoulder_clevis.py; the hand
       servo inline, owner 2026-12-09, M-95qqe6): the palm face on the bed (z up), the horizontal holes teardrops (apex +z). PAHT-CF only
       (owner: arm connectors PAHT-CF only).'
+  edges:
+    sharp_ok_boxes:
+    - lo_mm: [124.35, -6.2, 140.46]
+      hi_mm: [138.65, 0.2, 143.06]
+      why: 'nut_pocket: the two twin wrist-nut slots in the floor (stage4_y.py build_wrist_block: per y row one slot over both ISO 4032 M3 nuts, flats normal to y; owner M-444xnf: captive-nut pockets keep their sharp edges). The edges check''s nut_pocket job takes an edge inside one nut''s box; a slot''s long sides span both nuts, so they are declared here (the slot grown 0.3 mm)'
+    - lo_mm: [124.35, 1.8, 140.46]
+      hi_mm: [138.65, 8.2, 143.06]
+      why: 'nut_pocket: the two twin wrist-nut slots in the floor (stage4_y.py build_wrist_block: per y row one slot over both ISO 4032 M3 nuts, flats normal to y; owner M-444xnf: captive-nut pockets keep their sharp edges). The edges check''s nut_pocket job takes an edge inside one nut''s box; a slot''s long sides span both nuts, so they are declared here (the slot grown 0.3 mm)'
   fem:
     _doc: 'Wrist block (the hand servo''s bottom end -> palm). Supports: the 4 M2 sleeve sites of its legs on the hand servo''s case (the
       case carries it from stage 4); load: the 4 palm sleeve sites against the palm (R_palm_lower), rigid. Load cases: the arm load envelope
@@ -1303,6 +1311,14 @@ parts:
     _doc: 'Wrist block (robot/body/arm/stage4_y.py build_wrist_block, built and applied by robot/body/arm/shoulder_clevis.py; the hand
       servo inline, owner 2026-12-09, M-95qqe6): the palm face on the bed (z up), the horizontal holes teardrops (apex +z). PAHT-CF only
       (owner: arm connectors PAHT-CF only).'
+  edges:
+    sharp_ok_boxes:
+    - lo_mm: [-138.65, -6.2, 140.46]
+      hi_mm: [-124.35, 0.2, 143.06]
+      why: 'nut_pocket: the two twin wrist-nut slots in the floor (stage4_y.py build_wrist_block: per y row one slot over both ISO 4032 M3 nuts, flats normal to y; owner M-444xnf: captive-nut pockets keep their sharp edges). The edges check''s nut_pocket job takes an edge inside one nut''s box; a slot''s long sides span both nuts, so they are declared here (the slot grown 0.3 mm)'
+    - lo_mm: [-138.65, 1.8, 140.46]
+      hi_mm: [-124.35, 8.2, 143.06]
+      why: 'nut_pocket: the two twin wrist-nut slots in the floor (stage4_y.py build_wrist_block: per y row one slot over both ISO 4032 M3 nuts, flats normal to y; owner M-444xnf: captive-nut pockets keep their sharp edges). The edges check''s nut_pocket job takes an edge inside one nut''s box; a slot''s long sides span both nuts, so they are declared here (the slot grown 0.3 mm)'
   fem:
     _doc: 'Wrist block (the hand servo''s bottom end -> palm). Supports: the 4 M2 sleeve sites of its legs on the hand servo''s case (the
       case carries it from stage 4); load: the 4 palm sleeve sites against the palm (R_palm_lower), rigid. Load cases: the arm load envelope
