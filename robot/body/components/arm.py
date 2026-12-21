@@ -171,6 +171,7 @@ def install(level: str, shell: bool = False, stage4: bool = False, stage2: bool 
             SC._round = same
         if stage4_y and hasattr(stage4_y, "_round"):
             stage4_y._round = same
+    SC.LEVEL = level                                  # round by design (the green U): draft skips its fixed rounds (_rbd)
     return SC, stage4_y, Ts, T, holes, design, SS
 
 
