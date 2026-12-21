@@ -130,7 +130,7 @@ MIN_FLOOR = CFG["MIN_FLOOR"]
 SLEEVE_SET_LENGTHS = TUBES["lengths_mm"]
 KNEE_CASE, SADDLE = CFG["KNEE_CASE"], CFG["SADDLE"]
 EDGE_ROUND, ROUND_UP, ROUND_SKIP = CFG["EDGE_ROUND"], CFG["ROUND_UP"], CFG["ROUND_SKIP"]
-ROUND_KEEP, ROUND_RADII = CFG["ROUND_KEEP"], CFG["ROUND_RADII"]
+ROUND_KEEP, ROUND_RADII, ROUND_FORCE = CFG["ROUND_KEEP"], CFG["ROUND_RADII"], CFG["ROUND_FORCE"]
 
 
 def set_tube(thread, span):
@@ -382,6 +382,37 @@ def ankle_case(iface, shin, spec):
     return pockets, bores, sleeves, washers, screws, plan
 
 
+def knee_stack(member, labels, holes, old, wheel, pt, lens):
+    """The knee screws' stack on one flange (module doc, screws / sleeves): -> dict(s, ref, depth, x_open, face, x_in, x_out,
+    L0, ss, washer, x_tube, x_seat)."""
+    hs = [holes[k] for k in labels]
+    s = float(np.sign(hs[0]["axis_out"][0]))
+    ref, depth = hs[0]["reference_engagement_mm"], hs[0]["depth_mm"]
+    x_open = float(np.median([h["opening"][0] for h in hs]))
+    face = float(np.median([wheel_face(wheel, h["opening"], h["axis_out"]) for h in hs]))
+    x_in = min(old[k][1][0] for k in labels) if s > 0 else max(old[k][1][3] for k in labels)     # the refit plate's face toward the wheel
+    x_out = max(old[k][1][3] for k in labels) if s > 0 else min(old[k][1][0] for k in labels)    # the refit sleeves' outer end
+    # the longest standard length whose window stack fits between the wheel face and the sleeves' outer end (as before)
+    win = lambda L: L - pt - ref   # noqa: E731
+    L0 = max(L for L in lens if 1.0 <= win(L) and (x_open + s * win(L) - face) * s <= (x_out - face) * s + 1e-6)
+    # the span to 0.01 mm: the registration's noise (~0.003) must not drop a sleeve that fills the window exactly to the next shorter size
+    ss = set_tube("M3", round((x_open + s * win(L0) - face) * s, 2))
+    # an ISO 7092 M3 washer on the tube's end where the set tube is one washer thickness short of the window's head seat (module doc)
+    w_t = KNEE_WASHER["thickness_mm"]
+    washer = ss["pieces"] == 1 and abs(ss["recess"] - w_t) <= WASHER_TOL
+    x_tube = face + s * ss["pieces"] * ss["length"]
+    x_seat = x_tube + s * (w_t if washer else 0.0)
+    if washer:
+        assert (x_tube - x_in) * s < 0, f"{member}: the washer stack's tube end {x_tube:.3f} is not under the plate's inner face {x_in:.3f}"
+    elif (x_seat - x_in) * s < MIN_FLOOR - 1e-6:
+        need = MIN_FLOOR + (x_in - face) * s
+        ss = set_tube("M3", float(min(L for L in SLEEVE_SET_LENGTHS if L >= need - 1e-6)))
+        x_seat = x_tube = face + s * ss["pieces"] * ss["length"]
+    ss.update(washers=int(washer), washer_mm=w_t if washer else 0.0)
+    return dict(s=s, ref=ref, depth=depth, x_open=x_open, face=face, x_in=x_in, x_out=x_out, L0=L0, ss=ss, washer=washer,
+                x_tube=x_tube, x_seat=x_seat)
+
+
 def build_right():
     """The right frame, round by design (shin_frame.py, owner 2026-12-20, T-nk2bmr): the new body on the measured axes and cheek
     faces, the knee rings, saddle and channel added, the bores, pockets and the hub's channel cut, then every edge without a job
@@ -433,41 +464,23 @@ def build_right():
         cheek_in[face] = float(np.median([h["opening"][0] for h in hs])) + s * gap
     flange = {member: float(np.median([wheel_face(wheel, holes[k]["opening"], holes[k]["axis_out"]) for k in labels]))
               for member, labels in GROUPS.items()}                   # the knee wheel's flange faces: the plates reach them
-    P = SF.build_base((cy, cz), (ay, az), (cheek_in["medial"], cheek_in["lateral"]), (flange["horn"], flange["idler"]))
+    # the idler screws' head seat, where the lateral plate's knee face lies
+    lat_seat = knee_stack("idler", GROUPS["idler"], holes, old, wheel, pt, lens)["x_seat"]
+    P = SF.build_base((cy, cz), (ay, az), (cheek_in["medial"], cheek_in["lateral"]), (flange["horn"], flange["idler"]), lat_seat)
     v, f = P.tessellate(0.05, 0.3)
     shin = trimesh.Trimesh(np.array([(q.X, q.Y, q.Z) for q in v]), np.array(f), process=True)   # the new body: outlines, cheek faces
     plate_r = SF.DISC_R
-    face_out = {"horn": SF.MED_X[0], "idler": SF.LAT_OUT_X}            # the plates' outer faces (the pockets run out through them)
+    face_out = {"horn": SF.MED_X[0], "idler": lat_seat}              # the plates' outer knee faces (the pockets run out through them)
     print(f"knee wheel registered as {holes[cap]['registered_member']} (rms {holes[cap]['registration_rms_mm']}); the cap's hole {cap}; "
           f"plate disc r {plate_r:.2f}", flush=True)
     add = []
     pockets, bores, sleeves, plan, screws, channels, empty, knee_washers = [], [], [], {}, [], [], [], []
     for member, labels in GROUPS.items():
-        hs = [holes[k] for k in labels]
-        s = float(np.sign(hs[0]["axis_out"][0]))
-        ref, depth = hs[0]["reference_engagement_mm"], hs[0]["depth_mm"]
-        x_open = float(np.median([h["opening"][0] for h in hs]))
-        face = float(np.median([wheel_face(wheel, h["opening"], h["axis_out"]) for h in hs]))
-        x_in = min(old[k][1][0] for k in labels) if s > 0 else max(old[k][1][3] for k in labels)     # plate face toward the wheel
-        x_out = max(old[k][1][3] for k in labels) if s > 0 else min(old[k][1][0] for k in labels)    # the refit sleeves' outer end
+        k_ = knee_stack(member, labels, holes, old, wheel, pt, lens)
+        s, ref, depth, x_open, face, x_in, x_out = (k_[q] for q in ("s", "ref", "depth", "x_open", "face", "x_in", "x_out"))
+        L0, ss, washer, x_tube, x_seat = (k_[q] for q in ("L0", "ss", "washer", "x_tube", "x_seat"))
         x_face = face_out[member]
-        # the longest standard length whose window stack fits between the wheel face and the sleeves' outer end (as before)
-        win = lambda L: L - pt - ref
-        L0 = max(L for L in lens if 1.0 <= win(L) and (x_open + s * win(L) - face) * s <= (x_out - face) * s + 1e-6)
-        # the span to 0.01 mm: the registration's noise (~0.003) must not drop a sleeve that fills the window exactly to the next shorter size
-        ss = set_tube("M3", round((x_open + s * win(L0) - face) * s, 2))
-        # an ISO 7092 M3 washer on the tube's end where the set tube is one washer thickness short of the window's head seat (module doc)
         w_t = KNEE_WASHER["thickness_mm"]
-        washer = ss["pieces"] == 1 and abs(ss["recess"] - w_t) <= WASHER_TOL
-        x_tube = face + s * ss["pieces"] * ss["length"]
-        x_seat = x_tube + s * (w_t if washer else 0.0)
-        if washer:
-            assert (x_tube - x_in) * s < 0, f"{member}: the washer stack's tube end {x_tube:.3f} is not under the plate's inner face {x_in:.3f}"
-        elif (x_seat - x_in) * s < MIN_FLOOR - 1e-6:
-            need = MIN_FLOOR + (x_in - face) * s
-            ss = set_tube("M3", float(min(L for L in SLEEVE_SET_LENGTHS if L >= need - 1e-6)))
-            x_seat = x_tube = face + s * ss["pieces"] * ss["length"]
-        ss.update(washers=int(washer), washer_mm=w_t if washer else 0.0)
         stack = (x_seat - x_open) * s
         pick = SP.choose_length(stack, depth, ref, lens, pt)
         hub_r = None
@@ -612,7 +625,8 @@ def round_free_edges(P, man, body, sleeves, hardware):
     sl = [Solid(x) for x in sleeves]
     classify = B.rf_edge_classifier([_MeshNeighbour(m) for _, m in nb] + sl + [_MeshNeighbour(m) for m in hardware],
                                     up=ROUND_UP, sleeves=sl, r_outer=EDGE_ROUND[0], r_inner=EDGE_ROUND[1],
-                                    keep_boxes=tuple((b["lo_mm"], b["hi_mm"], b["why"]) for b in ROUND_KEEP) + SF.lip_keep_boxes())
+                                    keep_boxes=tuple((b["lo_mm"], b["hi_mm"], b["why"]) for b in ROUND_KEEP) + SF.lip_keep_boxes(),
+                                    round_boxes=tuple((b["lo_mm"], b["hi_mm"]) for b in ROUND_FORCE))
     print(f"rounding the frame's free edges: {len(nb)} neighbours ({', '.join(n for n, _ in nb)}), {len(sl)} sleeves, "
           f"{len(hardware)} screws / washers", flush=True)
     out = B.rf_round_once(Solid(P), classify, "shin frame", radii=tuple((tuple(r["lo_mm"]), tuple(r["hi_mm"]), r["r"]) for r in ROUND_RADII))

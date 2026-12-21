@@ -45,7 +45,10 @@ KNEE_STEP_Z = 106.7              # the medial plate is thick (to the horn flange
 FOOT_Z = 66.0                    # the plates' lower edge
 SWEEP_R = 11.0                   # the ankle's sweep about the ankle axis: the plates' and pads' foot (the old frame's cut)
 MED_X = (24.65, 26.65)           # medial plate: the bed face, its inner face below KNEE_STEP_Z
-LAT_OUT_X = 80.45                # lateral plate's outer face (the cheek's outer face)
+LAT_OUT_X = 80.45                # lateral plate's outer face below LAT_STEP_Z (the ankle cheek's outer face)
+LAT_RAMP_DZ, LAT_RAMP_R = 1.5, 1.0   # the ramp between the lateral plate's two outer faces (z span under LAT_STEP_Z) and its 2D rounds
+LAT_STEP_Z = 109.0               # above it the lateral plate's outer face is the idler screws' head seat (0.7 mm in: the old 0.7 mm
+                                 # head pockets, which ran into the centre hole and the rim, are gone)
 PAD_TOP_Z = 91.5                 # the ankle pads: the side outline below this, on the case faces (the old pads y -6.5 .. 14.5:
                                  # the plates' feet 3 mm in front of and behind them held no round)
 WINDOW = [(0.8, 75.5), (9.0, 75.5), (6.5, 82.2), (3.0, 82.2)]    # the window over the ankle case in plates and pads (y, z): its front
@@ -72,6 +75,12 @@ def lip_keep_boxes():
                  for x, z in LIPS)
 
 
+def _hole(pts, r=None):
+    """A window's outline, its corners rounded before it is cut (design_kit's 2D fillet rounds a face's outer wire only)."""
+    from design_kit import rounding as R
+    return R.rounded(R.polygon(pts), WINDOW_R if r is None else r, WINDOW_R if r is None else r)
+
+
 def _ext(face, axis, a0, a1):
     from design_kit import rounding as R
     return R.extrude(face, axis, a0, a1)
@@ -83,7 +92,7 @@ def _side_sketch(knee, ankle):
     y0, y1 = SIDE_Y
     n0, n1 = NECK_Y
     pts = [(y0, FOOT_Z), (y1, FOOT_Z), *BACK_EDGE, (n1, kz), (n0, kz), *FRONT_EDGE[::-1]]
-    return R.polygon(pts) + R.circle((ky, kz), DISC_R) - R.circle((ay, az), SWEEP_R) - R.polygon(WINDOW)
+    return R.polygon(pts) + R.circle((ky, kz), DISC_R) - R.circle((ay, az), SWEEP_R) - _hole(WINDOW)
 
 
 def _foot_rounds(sk, ankle, r):
@@ -102,15 +111,27 @@ def _foot_rounds(sk, ankle, r):
     return sk
 
 
-def build_base(knee, ankle, pad_in, flange_x):
+def build_base(knee, ankle, pad_in, flange_x, lat_seat):
     """The frame's body before its holes (a build123d Solid, R side). knee, ankle: the axes' (y, z); pad_in: the measured ankle
-    cheek faces (medial x, lateral x) the pads reach; flange_x: the knee wheel's horn and idler flange faces (medial, lateral x)."""
+    cheek faces (medial x, lateral x) the pads reach; flange_x: the knee wheel's horn and idler flange faces (medial, lateral x);
+    lat_seat: the idler screws' head seat (the lateral plate's outer face above LAT_STEP_Z)."""
     from design_kit import rounding as R
     from design_kit import connector as KC
     (ky, kz) = knee
     side = R.rounded(_foot_rounds(_side_sketch(knee, ankle), ankle, PROFILE_R[0]), *PROFILE_R)
     lat_in = flange_x[1]
-    plates = [_ext(side, "x", *MED_X), _ext(side, "x", lat_in, LAT_OUT_X)]
+    # the lateral plate: its outer face at the knee screws' head seat above LAT_STEP_Z (no head pockets, the press tip lands on
+    # the tubes' ends in the face), at LAT_OUT_X below (the ankle cheek's outer face)
+    # (the plate's outline in yz cut by its outer face's profile in xz: a ramp between the two faces, its corners rounded in 2D,
+    # so the outer face and its rim are each one smooth chain; a plain step left mixed corners at the plate's edges)
+    z_a, z_b = LAT_STEP_Z - LAT_RAMP_DZ, LAT_STEP_Z
+    xz = R.polygon([(lat_in - 1.0, FOOT_Z - 5.0), (LAT_OUT_X, FOOT_Z - 5.0), (LAT_OUT_X, z_a), (lat_seat, z_b), (lat_seat, 200.0),
+                    (lat_in - 1.0, 200.0)])
+    xz = R.rounded(xz, LAT_RAMP_R, LAT_RAMP_R, skip=[(lat_in - 1.0, FOOT_Z - 5.0), (LAT_OUT_X, FOOT_Z - 5.0), (lat_seat, 200.0),
+                                                   (lat_in - 1.0, 200.0)])
+    from design_kit import connector as KC0
+    lat = KC0.largest(KC0.boolean("common", _ext(side, "x", lat_in, LAT_OUT_X), [_ext(xz, "y", SIDE_Y[0] - 5.0, SIDE_Y[1] + 5.0)]))
+    plates = [_ext(side, "x", *MED_X), lat]
     # the medial plate's knee part, thick to the horn flange face: the side outline above KNEE_STEP_Z, its corners on the step
     # sharp in 2D (on the neck's straight sides; the body's 3D rounds take them)
     # (the side outline itself above the step: its sides coincide with the plate's; the step's corners sharp in 2D)
@@ -121,7 +142,7 @@ def build_base(knee, ankle, pad_in, flange_x):
     pads = [_ext(pad, "x", MED_X[1], pad_in[0]), _ext(pad, "x", pad_in[1], lat_in)]
     # the web and the collar, plate to plate
     xa, xb = MED_X[1], lat_in
-    win = R.polygon(SIDE_WIN) + R.polygon([(2 * MID_X - x, z) for x, z in SIDE_WIN]) + R.polygon(TRI)
+    win = _hole(SIDE_WIN) + _hole([(2 * MID_X - x, z) for x, z in SIDE_WIN]) + _hole(TRI)
     web_sk = R.rect(xa, xb, *WEB_Z) - win
     for x, z in LIPS:
         web_sk = web_sk - R.circle((x, z), LIP_BORE_R)

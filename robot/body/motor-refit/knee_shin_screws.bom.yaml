@@ -528,15 +528,22 @@ config:
       it); the lateral plate''s outer face, one radius for its rim and its head pockets (idler 0.7 deep, ankle 0.875; OCC rounds a tangent
       chain only at one radius); the front web (1 mm) and the idler saddle (1.1 mm, x 76.65 .. 77.75); the knee boss''s inner face over the front and back bars (concave and convex
       meet in one corner there, which OCC blends only at one radius)'
+  ROUND_FORCE:
+    value:
+    - {lo_mm: [76.5, -10.0, 112.9], hi_mm: [77.9, 17.0, 113.3]}
+    doc: 'boxes (right frame) whose edges are rounded although a neighbour lies within the mating distance at one end (rf_edge_classifier
+      round_boxes): the idler saddle''s top, cut 0.5 mm clear of the knee wheel''s sweep (its concave edge on the plate came within 0.8 mm of
+      the wheel at one end; the edges check, which reads the edge''s middle, found it free)'
   ROUND_UP:
     value: [1.0, 0.0, 0.0]
     unit: unit vector
     doc: the right frame's print direction (definition process.up +x, the medial faces x 24.65 on the bed; the left frame is the mirror, -x)
   ROUND_SKIP:
-    value: '[RL]_(thigh_combined|thigh_front_hard_cover|A9_.*|Shin_carrier_shell_.*|shin_front_hard_cover|shin_back_hard_cover)'
+    value: '[RL]_(thigh_combined|thigh_front_hard_cover|A9_.*|Shin_carrier_shell_.*|shin_front_hard_cover|shin_back_hard_cover|ankle_coupler_combined.*)'
     doc: 'shell-pass parts round the frame that are not its neighbours in the body (the r1 thigh and its hard cover and screws, which the roll-flip
-      thigh and thigh shells replace; the shin covers and their r1 screws, which thigh_shell.py shin-cover replaces): no edge of the frame keeps
-      its sharpness for them'
+      thigh and thigh shells replace; the shin covers and their r1 screws, which thigh_shell.py shin-cover replaces; the refit ankle coupler and
+      its sleeves, which ankle_coupler.py replaces later in the chain, 0.5 mm off the frame: no mating face, 2026-12-21): no edge of the frame
+      keeps its sharpness for them'
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve
     doc: Material (robot/body/checks/data/materials.json entry) of the sleeves this builder writes when the part's entry names none.
