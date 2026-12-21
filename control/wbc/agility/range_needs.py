@@ -32,8 +32,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 JOINTS = ['hip_yaw', 'hip_pitch', 'hip_roll', 'knee', 'ankle_pitch', 'ankle_roll',
           'shoulder_pitch', 'shoulder_roll', 'shoulder_yaw', 'elbow']
-# IK bounds while measuring: wide enough that no target move presses on them (checked: needs.json lists any span that
-# reaches a bound), narrow enough that the IK cannot flip a leg or arm. Knee and elbow do not hyperextend.
+# IK bounds while measuring: needs.json flags spans reaching a bound (including alternate knuckle-rock poses). Knee and elbow do not hyperextend.
 WIDE_DEG = dict(hip_yaw=(-70, 70), hip_pitch=(-140, 70), hip_roll=(-70, 50), knee=(0, 160), ankle_pitch=(-70, 70),
                 ankle_roll=(-50, 50), shoulder_pitch=(-100, 200), shoulder_roll=(-50, 140), shoulder_yaw=(-130, 130),
                 elbow=(0, 160))
@@ -55,9 +54,12 @@ def spans(q, index, flat=None):
     for j, ads in index.items():
         vals = []
         for side, a in enumerate(ads):
-            rows = q[:, a] if flat is None or not j.startswith('ankle') or not flat[:, side].any() else q[flat[:, side], a]
+            rows = q[:, a] if flat is None or not j.startswith('ankle') else q[flat[:, side], a]
             vals.append(rows)
         v = np.degrees(np.concatenate(vals))
+        if not v.size:  # neither ankle has a stance constraint
+            out[j] = [0., 0.]
+            continue
         out[j] = [round(float(v.min()), 2), round(float(v.max()), 2)]
     return out
 
@@ -121,7 +123,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--target', default='playful-ape-t1')
     ap.add_argument('--out', type=Path, required=True)
-    ap.add_argument('--bounds', default='wide', help="IK bounds: 'wide' (WIDE_DEG, measures the need), 'today' "
+    ap.add_argument('--bounds', default='wide', choices=['wide', 'today', *TIERS], help="IK bounds: 'wide' (WIDE_DEG, measures the need), 'today' "
                     "(the body's stops) or a TIERS name (stops widened by it): checks the span prediction by building")
     ap.add_argument('--from', dest='source', type=Path, help='recompute unlock.json from DIR/needs.json, no rebuild')
     a = ap.parse_args()
@@ -138,7 +140,7 @@ def main():
     bounds = {j: WIDE_DEG[j] for j in JOINTS}
     if a.bounds != 'wide':  # the IK held to a range set: what library.fitted would build on a body with those ranges
         widen = TIERS.get(a.bounds, {})
-        bounds = {j: (stops[j][0] - (widen.get(j, 0) if stops[j][0] else 0), stops[j][1] + widen.get(j, 0)) for j in JOINTS}
+        bounds = tier_bounds(stops, widen)
     for j, ads in index.items():
         assert all(np.isclose(B.lo[ads[0]], B.lo[x]) and np.isclose(B.hi[ads[0]], B.hi[x]) for x in ads), j
         for x in ads:
@@ -183,6 +185,13 @@ TIERS = dict(cheap=dict(ankle_pitch=10, knee=10, shoulder_yaw=5),
              full=dict(ankle_pitch=15, knee=10, shoulder_yaw=5, hip_pitch=30, elbow=30))
 
 
+def tier_bounds(stops, widen):
+    """Named sets widen pitch toward flexion only, knee and elbow upward, and shoulder yaw both ways."""
+    return {j: (lo - (widen.get(j, 0) if j in ('hip_pitch', 'ankle_pitch', 'shoulder_yaw') else 0),
+                hi + (widen.get(j, 0) if j in ('knee', 'elbow', 'shoulder_yaw') else 0))
+            for j, (lo, hi) in stops.items()}
+
+
 def unlock(record):
     """Which moves each set of ranges reaches. A move's stance is reachable when every joint's span lies inside the
     ranges; the move is reachable when one of its stances is. Ranges are today's stops widened per joint by STEPS_DEG
@@ -203,8 +212,9 @@ def unlock(record):
     above = (hi > s_hi + TOL_DEG).any(0)
 
     def reached(widen):
-        """Boolean per move for widening (degrees per joint, array)."""
-        r_lo, r_hi = s_lo - widen * below, s_hi + widen * above
+        return inside_ranges(s_lo - widen * below, s_hi + widen * above)
+
+    def inside_ranges(r_lo, r_hi):
         ok = ((lo >= r_lo - TOL_DEG) & (hi <= r_hi + TOL_DEG)).all(1)
         out = np.zeros(len(names), bool)
         np.logical_or.at(out, owner, ok)
@@ -247,9 +257,9 @@ def unlock(record):
             pareto.append(dict(front[t], ranges=ranges(np.array([front[t]['widen_deg'].get(j, 0) for j in joint]))))
     tiers = {}
     for name, widen in TIERS.items():
-        w = np.array([widen.get(j, 0) for j in joint], float)
-        r = reached(w)
-        tiers[name] = dict(widen_deg=widen, ranges=ranges(w), **counts(r),
+        bounds = tier_bounds(stops, widen)
+        r = inside_ranges(*np.array([bounds[j] for j in joint]).T)
+        tiers[name] = dict(widen_deg=widen, ranges={j: bounds[j] for j in widen}, **counts(r),
                            reached=sorted(n for n, x in zip(names, r) if x))
     built = None
     if record['ik_bounds'] != 'wide':  # a build check: moves built with the IK held to these ranges whose every frame,
