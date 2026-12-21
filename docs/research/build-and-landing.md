@@ -776,16 +776,18 @@ arm's sides, as before: whole, the -y pad ran 1.6 mm into the lower cover. Two b
 | component build, final / draft | 83-94 s / 24-26 s | 24-35 s / 11-15 s (geometry 18-26 / 10-13 s; load 4-14) |
 | stage 3 geometry, final, one process | 67.5 s | 15.5-18.7 s |
 | volume, mass (R) | 10147 mm3, 10.76 g | 10925 mm3, 11.58 g (+0.82 g) |
-| edges: free sharp edges / corners | 22 / 2 | 0 / 0 (140 intended: sleeve press lands, boss faces on the case) |
+| edges: free sharp edges / corners | 22 / 2 | 0 / 0 (154 intended across both arms, including 144 on sleeve press lands, 8 on first layers and 2 on mating faces) |
 | FEM p99 von Mises, PAHT-CF, R / L: recovery / support / manipulation | 13.63 / 11.72 / 4.71; 13.79 / 11.63 / 4.67 MPa | 11.92 / 10.16 / 4.06; 11.93 / 10.13 / 4.03 MPa |
 | fit, library poses | 0 overlap | 0 overlap; L part vs its own sleeves timed out (exact overlap measured 0.000 mm3 directly) |
-| gaps: elbow case / lower cover, standing | 0.05 / 0.008 mm | 0.017 / 0.013 mm |
+| standing gaps to elbow case (R / L) and lower cover (both) | 0.050 / 0.048 mm and 0.008 mm | 0.017 / 0.018 mm and 0.013 mm |
 | press counter support: lateral -y / +y, medial -y / +y | 78.9 / 99.4 / 95.8 / 96.4 % | 78.6 / 87.8 / 90.3 / 89.7 % (owner approved) |
-| holes: boss walls under 2 lines; bed contact | 6; 313 mm2 | 8; 312 mm2 |
+| boss walls under 2 lines (1.24 mm), both arms combined | 6 | 8 (lateral +y wall at the capped pad went from 1.325 to 0.963 mm on each arm, with 360° bore walls) |
+| bed contact per arm | 313 mm2 | 312 mm2 |
 | overhang: floating ceilings | 0 | 4: the medial bosses' case faces, which were also unsupported before (0.4 % of an edge read as support); printed on support (M-gvmyp5) |
 | gaps: L part vs its sleeves | mesh 0.325 mm3, exact 0 | mesh 0.31 mm3, exact not measured by the check (counted as an overlap); 0.000 mm3 measured directly |
 
-The owner approved the renders and the trades on 2026-12-21: +0.8 g per arm, and the lateral +y press support of 87.8 %.
+The owner approved the renders and the trades on 2026-12-21: +0.8 g per arm, the lateral +y press support of 87.8 %, and
+the 0.96 mm wall over the lateral +y sleeve.
 Candidate, fit and FEM ran on a scratch copy of the body manifest with the new STEPs swapped in, as for the green U.
 
 ## Background figures
