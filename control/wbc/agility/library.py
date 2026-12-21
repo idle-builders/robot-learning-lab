@@ -553,8 +553,9 @@ def gait(B, name, family, tempo, unit, steps, step_time, note, ds_frac=.25, swin
     hold(T_ds + .3, current, mid())
     hold(settle, mid(), mid())
     zmp = np.array(zmp)
-    q0 = B.stand(B.fit['gait_z'])
-    q0[3:7] = quat(0, B.fit['gait_lean'])
+    q0 = B.q_stand.copy()  # the lean is set before the first solve: a low stance only reaches leaning
+    q0[2], q0[3:7] = B.fit['gait_z'], quat(0, B.fit['gait_lean'])
+    B.set_arms(q0, ARM_REST, ARM_REST)
     q0 = B.legs(q0, {f: place(f, (0, 0)) for f in FEET})
     zc = B.com(q0)[2]
     com = preview(zmp, zc)
