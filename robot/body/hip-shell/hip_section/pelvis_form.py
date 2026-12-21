@@ -57,6 +57,7 @@ import shop_sleeves as SS  # noqa: E402  shop sleeve sizes (M-stwfam; the pelvis
 sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
 import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): the hip pieces' mount tubes and screw lengths
 import bom_config as BOM_CONFIG  # noqa: E402
+from design_kit import raster as RASTER  # noqa: E402
 CFG = BOM_CONFIG.section("pelvis-form")   # configured values: robot/body/hip-shell/hip_section/pelvis_form.bom.yaml config:
 # Construction internals, tool settings and publishing data (configured-values rule, owner 2026-11-24: not robot
 # configuration; moved from pelvis_form.bom.yaml config:, values unchanged). Read through pv() like the configured values.
@@ -535,21 +536,43 @@ def _skin_tab(q):
 
 def skin_rho(q, X):
     """Superellipse level of points (1 on the outer skin, < 1 inside), continued outside the z range of the skin."""
-    tz, tA, tB, tY, tn = _skin_tab(q)
-    z = np.clip(X[:, 2], tz[0] + 1e-6, tz[-1] - 1e-6)
-    A, B, Yc, n = (np.interp(z, tz, t) for t in (tA, tB, tY, tn))
+    tab = _skin_tab(q)
+    return _skin_rho_at(tab, X, _skin_dims(tab, X[:, 2]))
+
+
+def _skin_dims(tab, zs):
+    """The skin's (A, B, Yc, n) at heights zs (table lookups: the expensive part of skin_rho)."""
+    tz, tA, tB, tY, tn = tab
+    z = np.clip(zs, tz[0] + 1e-6, tz[-1] - 1e-6)
+    if len(z) > 4096:                            # a grid chunk holds a few hundred heights: look each up once (same values)
+        u, inv = np.unique(z, return_inverse=True)
+        if len(u) * 8 < len(z):
+            return tuple(np.interp(u, tz, t)[inv] for t in (tA, tB, tY, tn))
+    return tuple(np.interp(z, tz, t) for t in (tA, tB, tY, tn))
+
+
+def _skin_rho_at(tab, X, dims):
+    tz = tab[0]
+    A, B, Yc, n = dims
     S = (np.abs(X[:, 0]) / A) ** n + (np.abs(X[:, 1] - Yc) / B) ** n
     rho = S ** (1.0 / n)
     out = np.maximum(tz[0] - X[:, 2], X[:, 2] - tz[-1])
     return np.where(out > 0, np.maximum(rho, 1.0) + out, rho)
 
 
-def _grad(f, X, d=1e-3):
+def _skin_level_grad(q, X, d=1e-3):
+    """skin_rho - 1 at X and its central-difference gradient (step d), as central differences of skin_rho - 1 compute
+    them, value for value: the x and y steps leave z as it is, so they reuse the lookups at X (3 lookups instead of 7)."""
+    tab = _skin_tab(q)
+    dims = _skin_dims(tab, X[:, 2])
+    f0 = _skin_rho_at(tab, X, dims) - 1.0
     g = np.empty_like(X)
     for k in range(3):
         e = np.zeros(3); e[k] = d
-        g[:, k] = (f(X + e) - f(X - e)) / (2 * d)
-    return g
+        Xp, Xm = X + e, X - e
+        dp, dm = (dims, dims) if k < 2 else (_skin_dims(tab, Xp[:, 2]), _skin_dims(tab, Xm[:, 2]))
+        g[:, k] = ((_skin_rho_at(tab, Xp, dp) - 1.0) - (_skin_rho_at(tab, Xm, dm) - 1.0)) / (2 * d)
+    return f0, g
 
 
 _SKT = {}
@@ -564,7 +587,9 @@ def _skin_tree(q):
         N = grid_normals(G)
         P, NN = G[1:-1].reshape(-1, 3), N[1:-1].reshape(-1, 3)
         _SKT.clear()
-        _SKT[key] = (cKDTree(P), P, NN)
+        # sliding-midpoint splits: the points are a regular (u, v) grid on the skin, and on them the default median splits made
+        # each query 10-15x slower (same nearest points and distances, measured 2026-12-20)
+        _SKT[key] = (cKDTree(P, balanced_tree=False, compact_nodes=False), P, NN)
     return _SKT[key]
 
 
@@ -577,9 +602,7 @@ def sd_skin(q, X, band=6.0):
     """Signed distance (+ outside) to the outer skin: within `band` of it the distance to the tangent plane of the nearest
     of the dense exact skin points (error well under 0.01 mm), further out first order (rho - 1) / |grad rho|; the sign
     from the superellipse level rho - 1."""
-    f = lambda P: skin_rho(q, P) - 1.0   # noqa: E731
-    f0 = f(X)
-    g = _grad(f, X)
+    f0, g = _skin_level_grad(q, X)
     d = f0 / (np.linalg.norm(g, axis=1) + 1e-12)
     out = np.maximum(q["Z_BOT"] - X[:, 2], X[:, 2] - q["Z_TOP"])
     d = np.where(out > 0, np.maximum(np.abs(d), out), d)
@@ -627,8 +650,7 @@ def cavity_sd(q, zone):
             vf, vb = np.sqrt(R ** 2 - q["H_F"] ** 2), -np.sqrt(R ** 2 - q["H_B"] ** 2)
             piece = ((V >= vf) & (H >= q["H_F"])) | ((V <= vb) & (H >= lim)) | ((r >= R) & (V > vb) & (V < vf) & (H > 0))
         c = int(round(q["C_F"] / s))
-        st = np.hypot(*np.mgrid[-c:c + 1, -c:c + 1]) <= c
-        piece = nd.binary_opening(nd.binary_closing(piece, st, border_value=1), st, border_value=1)
+        piece = RASTER.disk_open(RASTER.disk_close(piece, c), c)   # the same pixels as ndimage's, 25x faster
         sd = np.where(piece, -nd.distance_transform_edt(piece), nd.distance_transform_edt(~piece)) * s
         _CAV_SD[key] = (nd.gaussian_filter(sd, RASTER_SMOOTH / s).astype(np.float32), s)
     return _CAV_SD[key]
@@ -776,9 +798,19 @@ def cap_open_sd(q, X, boss_strip=False):
 # ---- mount of the piece on the yaw-to-pitch bracket (T-zqs8fr): two M3 button heads from below through the front
 # and back ceilings (MOUNT_XY), each through a 304 sleeve pressed into a boss of the piece, into an ISO 4032 nut in an arm of
 # the bracket (hip_yaw_screws.py builds the arms from the same values). Right yaw-link frame; the left piece mirrors it.
+_UP = {}
+
+
 def print_up(name):
     """Print up direction (unit vector, manifest frame) of part `name` from its definition entry (process.up, e.g. "-z", or a
-    vector [x, y, z]: a tilted print, T-7d5w9w)."""
+    vector [x, y, z]: a tilted print, T-7d5w9w). Read once per process: the field functions ask on every evaluation, and
+    reading the definitions took 0.08 s each time."""
+    if name not in _UP:
+        _UP[name] = _print_up(name)
+    return _UP[name].copy()
+
+
+def _print_up(name):
     u = BOM_CONFIG.part_entry(name)["process"]["up"]
     if isinstance(u, (list, tuple)):
         v = np.asarray(u, float)
@@ -1000,13 +1032,13 @@ def keel_round(q, z):
     return q["RIM"] + (q["KR"] - q["RIM"]) * smootherstep((q["KR_Z1"] - np.asarray(z, float)) / (q["KR_Z1"] - q["KR_Z0"]))
 
 
-def core_solid(q, X):
+def core_solid(q, X, a=None):
     """The core's outer solid (torso frame): inside the skin, outside both seam surfaces Rev(c_i); edges rounded RIM (the
     bridge between the legs keel_round). (A level cut CORE_TOP_FLAT 0.2 / 0.6 mm under the top pole as a print bed face was
     tried 2026-11-29 and taken back: the neck opening's rounded rim leaves the cut on a 4-6 deg slope, its crest made 6 bed
     specks instead of 1 and a 49 mm flat ceiling 0.46 mm over the bed on the back half.)"""
     ci = seam_offsets(q)["c_i"]
-    a = sd_skin(q, X)
+    a = sd_skin(q, X) if a is None else a      # a: sd_skin(q, X) when the caller has it
     rk = keel_round(q, X[:, 2])
     for sd_ in (1, -1):
         a = rint(a, -(seam_sd(q, yaw_rho(q, X, sd_), X[:, 2]) - ci), rk)
@@ -1102,12 +1134,12 @@ def outer_floor(q, X, P):
     return out
 
 
-def core_field(q, X):
+def core_field(q, X, a=None):
     """The core as a closed shell, torso frame (- inside the material): outer solid less its hollow (skin offset WALL, its
     own seam walls WS outside Rev(c_o) on both hips), less the neck and shoulder openings and the two cap openings, every
     rim rounded RIM. Near each hip yaw axis the core's cap wall is CORE_CAP_WALL thick (cap_wall)."""
     off = seam_offsets(q)
-    a = sd_skin(q, X)
+    a = sd_skin(q, X) if a is None else a      # a: sd_skin(q, X) when the caller has it
     sR, sL = (seam_sd(q, yaw_rho(q, X, sd_), X[:, 2]) for sd_ in (1, -1))
     wR, wL = (cap_wall(q, X, sd_) for sd_ in (1, -1))
     k = leg_opening_sd(q, X)
@@ -1180,8 +1212,11 @@ def mesh_field(fname, q, box, h, faces=None, log=print, project=3):
     V, Fc, _, _ = measure.marching_cubes(vol, 0.0, spacing=(h, h, h))
     V = V - h + np.array([a[0] for a in ax])
     for _ in range(project):
-        f = eval_field(fname, q, V)
-        g = np.stack([(eval_field(fname, q, V + e) - eval_field(fname, q, V - e)) / 0.04 for e in np.eye(3) * 0.02], 1)
+        E = np.eye(3) * 0.02                     # the value and the six steps in one pooled evaluation (one fork, not seven)
+        n = len(V)
+        A = eval_field(fname, q, np.concatenate([V] + [V + e for e in E] + [V - e for e in E]))
+        f = A[:n]
+        g = np.stack([(A[(1 + k) * n:(2 + k) * n] - A[(4 + k) * n:(5 + k) * n]) / 0.04 for k in range(3)], 1)
         st = (f / (np.einsum("ij,ij->i", g, g) + 1e-12))[:, None] * g
         nrm = np.linalg.norm(st, axis=1, keepdims=True)
         V = V - st * np.minimum(1.0, 0.5 * h / (nrm + 1e-12))    # never more than half a cell per step
@@ -1489,7 +1524,7 @@ KEEL_MERGE = 0.6       # mm: keel_wall_sd joins the field by a rounded union of 
                        # fill's top z 225; 2026-11-29); the fillet closes gaps up to 0.35 mm
 
 
-def keel_wall_sd(q, X):
+def keel_wall_sd(q, X, a=None):
     """The core's own seam walls (Rev(c_i) .. Rev(c_o) about each hip yaw axis) beside the cells, where the keel between the
     legs is narrowest (- inside): there the rounded booleans of the core's field (leg openings RIM_OPEN, keel KR) put the wall
     up to 0.8 mm off S_R, toward the cells (x 10.55 at z 220 for 11.08; the cells end at 10.75). Inside the skin, over the
@@ -1503,7 +1538,7 @@ def keel_wall_sd(q, X):
         w = np.minimum(w, np.maximum(off["c_i"] - sR, sR - (off["c_o"] + fill)))
     box = np.maximum.reduce([np.abs(X[:, 0]) - q["CORE_KEEL_WALL_X"], np.abs(X[:, 1] - (y0 + y1) / 2) - (y1 - y0) / 2,
                              (min(zs) - r - KEEL_WALL_RUNOUT) - X[:, 2], X[:, 2] - (max(zs) + r)])   # down through its run-out
-    return np.maximum.reduce([w, box, sd_skin(q, X)])
+    return np.maximum.reduce([w, box, sd_skin(q, X) if a is None else a])
 
 
 def _kdop_dirs():
@@ -1791,12 +1826,13 @@ def core_half_field(q, X, half):
     clearance (cell_clear_sd), the saddle ribs under cell 08 (cell_rib_sd) and the pockets round the shoulder pitch cases, on its side of the seam plane y = CORE_SEAM_Y less half
     CORE_SEAM_GAP (cut edges rounded CORE_SEAM_ROUND), less the button-head pockets and chamfered sleeve bores;
     the back half also carries the nut blocks of the neck's rear cowl (cowl_block_sd / cowl_pocket_sd)."""
-    F = core_field(q, X)
-    P = core_solid(q, X)
+    a = sd_skin(q, X)                          # the skin's distance, once for the three fields below (it is most of their cost)
+    F = core_field(q, X, a)
+    P = core_solid(q, X, a)
     F = np.maximum(runion(F, np.maximum(core_boss_sd(q, X, half), P), q["RIM"]), P)   # bosses, never outside the outer solid
     rm = KEEL_MERGE * smootherstep((KEEL_MERGE_Z1 - X[:, 2]) / (KEEL_MERGE_Z1 - KEEL_WALL_FILL_Z))
     ci = seam_offsets(q)["c_i"]
-    Fk = np.minimum(F, np.maximum(runion(F, keel_wall_sd(q, X), rm),   # the seam walls beside the cells where S_R puts them,
+    Fk = np.minimum(F, np.maximum(runion(F, keel_wall_sd(q, X, a), rm),   # the seam walls beside the cells where S_R puts them,
                                   np.maximum(ci - seam_sd(q, yaw_rho(q, X, 1), X[:, 2]), ci - seam_sd(q, yaw_rho(q, X, -1), X[:, 2]))))
     # merged (rounded union) below KEEL_MERGE_Z1 and never outside Rev(c_i) toward the hip pieces; under the cells they fade
     # into the field's own wall over KEEL_WALL_RUNOUT, and over KEEL_WALL_X_FADE toward |x| CORE_KEEL_WALL_X (the surface lies

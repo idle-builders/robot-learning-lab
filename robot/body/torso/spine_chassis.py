@@ -606,7 +606,7 @@ def build(stage4_sites, cfg=None, log=print):
         cuts.append(_cyl(a_ - 0.5 * d, b_ + (0.5 * d if q["kind"] == "clearance" else 0.0), q["od"] / 2))
         if q["kind"] == "insert":                          # tip bore past the stage joint's insert
             cuts.append(_cyl(b_ - 0.05 * d, b_ + JOINT_INSERT["tip_len"] * d, JOINT_INSERT["tip_d"] / 2))
-    body = K.largest(K.boolean("cut", body, cuts))
+    body = K.largest(K.cut_all(body, cuts))           # in one boolean: one at a time took 53 of the final's 190 s
     # the bottom plane's outline (the print's top, up -z): rounded last, on the finished solid in one call; rounding it in the tube
     # made the posts' and legs' junctions refuse or crash (measured 2026-12-13: 54 edges, valid)
     body, why = _round_bottom(body)
