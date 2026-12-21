@@ -1220,14 +1220,16 @@ def eval_field(fname, q, P, workers=None, pool_min=POOL_MIN):
 
 BAND_COARSE = 4      # the grid's field is evaluated on every BAND_COARSE-th node first; then in full only in coarse cells that
 BAND_LIP = 2.0       # can hold the surface: a corner within BAND_LIP x the half diagonal of the level, or corners of both signs
-                     # (BAND_LIP bounds |grad F|: 1 for a distance, up to 1.6 at the rounded intersections measured 2026-11-29)
+                     # Empirical margin over 1.6 at rounded intersections, not a global bound (see keel_wall_sd).
 PROJ_TOL = 1e-4      # mm: a vertex whose field reads within this of the level is not moved again (far below print resolution)
 
 
 def grid_field(fname, q, ax, log=print):
     """The field on the grid of axes `ax` (float32, indexing ij), evaluated in full only near its zero level. Marching cubes
     reads only cells whose corners change sign, so every other node needs only the right sign: it takes the value of a
-    corner of its coarse cell (all of that cell's corners share a sign there). Evaluating all 51 M nodes of a core half
+    corner of its coarse cell. A zero is at most half a diagonal from a corner, so this catches every crossing for a
+    BAND_LIP-Lipschitz field. The composite fields can jump. Recheck against a full grid after changing the fields or
+    spacing, since a thin feature can otherwise hide between like-signed corners. Evaluating all 51 M nodes of a core half
     took 80-90 s of its 210 s; most of the box lies centimetres from the shell (2026-12-21)."""
     import itertools
     n = [len(a) for a in ax]
@@ -2102,23 +2104,27 @@ def step_pelvis_core(args):
     import multiprocessing as mp
     import tempfile
     import trimesh
-    tmp = Path(tempfile.mkdtemp(prefix="pelvis-core-"))
+    scratch = tempfile.TemporaryDirectory(prefix="pelvis-core-")
+    tmp = Path(scratch.name)
     # both halves at once: each spends its first seconds on setup (skin tree, tables) and parts of its meshing in one process
     # (marching cubes, decimation), which the other half's pool fills (2026-12-21: one after the other, 30 + 38 s of 83 s)
     procs = {half: mp.get_context("spawn").Process(target=_mesh_half_job, args=(half, q, str(tmp / f"{half}.npz")))
              for half in CORE_HALVES}
-    for pr in procs.values():
-        pr.start()
+    # Let both halves drain their forked pools, even after a sibling fails. Terminating
+    # just the spawned parent can orphan its workers and their open queue pipes.
+    try:
+        for pr in procs.values():
+            pr.start()
+    finally:
+        for pr in procs.values():
+            if pr.pid is not None:
+                pr.join()
     for half, pr in procs.items():
-        pr.join()
         if pr.exitcode != 0:
-            for other in procs.values():
-                if other.is_alive():
-                    other.terminate()
             raise SystemExit(f"pelvis core: meshing the {half} half failed (exit {pr.exitcode})")
     for half in CORE_HALVES:
-        d = np.load(tmp / f"{half}.npz")
-        m = trimesh.Trimesh(d["vertices"], d["faces"], process=False)
+        with np.load(tmp / f"{half}.npz") as d:
+            m = trimesh.Trimesh(d["vertices"], d["faces"], process=False)
         n = names[half]
         f = CORE_OUT / f"{n}.npz"
         np.savez_compressed(f, vertices=np.asarray(m.vertices, np.float64), faces=np.asarray(m.faces, np.int64))
@@ -2130,6 +2136,7 @@ def step_pelvis_core(args):
                        **BOM_CONFIG.mass_record(n, vol, "pelvis-form", basis="closed mesh volume"),
                        pelvis_form=f"pelvis core {half} half (robot/body/hip-shell/hip_section/pelvis_form.py pelvis-core)")
         print(n, {k_: recs[n][k_] for k_ in ("volume_mm3", "mass_kg", "watertight", "triangles", "bounds_mm")}, flush=True)
+    scratch.cleanup()
     acc = q["CORE_ACCENT"]
     m = mesh_field("accent_field", q, accent_box(q), q["GRID_H_CORE"], None, log)
     n = acc["name"]

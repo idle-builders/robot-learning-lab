@@ -379,9 +379,10 @@ measured causes here with their numbers.
     (2026-12-21). Before profiling deeper, look for work whose result a later weight, min or max throws away.
 23. **Evaluating the whole grid for one surface.** Marching cubes reads exact values only in cells whose corners change
     sign; every other node needs only its sign. `pelvis_form.grid_field` evaluates every 4th node first, then all nodes
-    of the coarse cells whose corners lie within 2 x their half diagonal of the level (2 bounds the field's gradient;
-    1.6 was measured at its rounded intersections): 18 % of a core half's 51 M nodes, grid 78-91 -> 20-27 s per half.
-    Same marching-cubes surface; the far nodes take their coarse cell's corner value.
+    of coarse cells with mixed signs or a corner within twice the half diagonal of zero. That covers 18 % of a core
+    half's 51 M nodes and took the grid from 78–91 to 20–27 s per half. The factor of 2 gives margin over the 1.6
+    gradient measured at rounded intersections. The keel fill steps by 1 mm, so there is no global gradient guarantee.
+    After field or spacing changes, compare with a full grid for missed crossings between like-signed corners.
 24. **Newton steps on points already there.** Projecting marching-cubes vertices onto the exact level took 3 steps of 7
     evaluations on every vertex, about 120 s per core half. Two thirds of the vertices start within 1e-4 mm of the
     level, and after one step 95 % are: stepping only those further off (`PROJ_TOL` 1e-4 mm) took it to 8-11 s.
