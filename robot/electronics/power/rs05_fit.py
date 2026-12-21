@@ -715,7 +715,7 @@ def exact(body, placements, fixed_names, sets):
         for link in links:
             moving[link] = [(q, np.linalg.inv(body.link_T(link, q))) for q in poses]
     moving_parts = [(n, moving[p["owning_link"]]) for n, p in body.parts.items() if p["owning_link"] in moving]
-    boxes = {r["item"]: BL.Prepped(item_mesh(r)) for r in placements if r["placed"]}
+    boxes = {r["item"]: BL.Prepped(r["solid"] if "solid" in r else item_mesh(r)) for r in placements if r["placed"]}
     identity = np.eye(4)
     out = {}
     for name, box in boxes.items():
@@ -1057,9 +1057,95 @@ def views(args):
     return out
 
 
+BUILT = "artifacts/robot/body/rs05/carriers/assembly-parts-rs05-carriers.json"   # rs05_power_carriers.py build
+BUILT_RECORD = ROOT / "robot/electronics/power/rs05-carriers-fit.json"
+PATH_INSET_MM = 1.5          # the insertion prism leaves out the long edges the card guides' far-end lips overhang
+LATER = ("_bracket", "_cell_strap", "_board_")   # fitted after the boards they cover (assembly order, report.json)
+
+
+def built(args):
+    """The fit rerun on the carriers as built: each board at its seat in the printed carriers (rs05_power_carriers.py),
+    with the carriers, their hardware and every other torso part fixed; the same exact check as the scenarios (mesh
+    overlaps, sampled distances to the fixed parts and to the moving parts at every swept pose), plus each board's
+    straight insertion path out to its open side against the parts already in when it goes in (the carriers, their
+    chassis screws and inserts, the boards the fit placed before it, the shell that stays on)."""
+    global MANIFEST
+    t0 = time.time()
+    MANIFEST = BUILT
+    man, body = load_body()
+    sets = limb_sets(body)
+    parts = body.parts
+    fit = {r["item"]: r for r in json.loads(RECORD.read_text())["scenarios"]["carriers_final"]["placements"]}
+    boards = [n for n in fit if n in parts]                      # the fit's order
+    missing = [n for n, r in fit.items() if r["placed"] and n not in parts]
+    if missing:
+        sys.exit(f"built: the carriers manifest lacks {missing}; rerun rs05_power_carriers.py build")
+    _, _, fixed_names = torso_room(body, lambda n, p: n in fit)
+    # each board as the overlay models it (the tenth cell with its wrap already in its diameter)
+    placements = [dict(item=n, placed=True, bounds_mm=parts[n]["bounds_mm"], solid=body.mesh(n)) for n in boards]
+    check = exact(body, placements, fixed_names, sets)
+    for n in boards:                                 # its own retention screw and spacer pass through its corner hole
+        own = {m: v for m, v in check[n]["overlap_by_part"].get("fixed", {}).items()
+               if m.endswith(f"_board_{n}_M2x6") or (m.endswith("_board_spacers") and
+                                                      any(k.endswith(f"_board_{n}_M2x6") for k in parts))}
+        if own:
+            check[n]["through_corner_hole_mm3"] = {m: round(v["mm3"], 2) for m, v in own.items()}
+            check[n]["overlap_by_part"]["fixed"] = {m: v for m, v in check[n]["overlap_by_part"]["fixed"].items() if m not in own}
+            check[n]["overlap_fixed_mm3"] = round(sum(v["mm3"] for v in check[n]["overlap_by_part"]["fixed"].values()), 2)
+    grid = np.zeros(SHAPE, bool)
+    obstacles = [n for n in fixed_names if not any(t in n for t in LATER)]
+    paths = {}
+    for i, n in enumerate(boards):
+        b = np.asarray(parts[n]["bounds_mm"], float)
+        front = fit[n]["insert_along"].startswith("-y")
+        lo, hi = b[0].copy(), b[1].copy()
+        lo[[0, 2]] += PATH_INSET_MM
+        hi[[0, 2]] -= PATH_INSET_MM
+        lo[1], hi[1] = (LO[1], b[0][1]) if front else (b[1][1], HI[1])
+        stays = SHELLS[1] if front else SHELLS[0]
+        i0, i1 = idx(np.array([lo + P / 2])), idx(np.array([hi - P / 2]))    # the voxels whose centres are in the prism
+        hits = {}
+        for m in obstacles + boards[:i] + [stays]:      # on the fit's voxels (1 mm), as the fit screened the paths
+            pb = np.asarray(parts[m]["bounds_mm"], float)
+            if np.any(pb[1] < lo) or np.any(pb[0] > hi):
+                continue
+            grid[:] = False
+            mark(grid, solid_points(body.mesh(m), key(parts[m])))
+            v = int(grid[i0[0][0]:i1[0][0] + 1, i0[0][1]:i1[0][1] + 1, i0[0][2]:i1[0][2] + 1].sum()) * P ** 3
+            if v:
+                hits[m] = v
+        paths[n] = dict(insert_along=fit[n]["insert_along"],
+                        prism_mm=[[round(float(x), 2) for x in lo], [round(float(x), 2) for x in hi]], blocked_voxels_mm3=hits)
+    rec = dict(
+        schema="ape0.power.rs05-carriers-fit.v1", task="T-qkhhnx",
+        manifest=BUILT, manifest_sha256=hashlib.sha256((ROOT / BUILT).read_bytes()).hexdigest(),
+        generator="robot/body/rs05/rs05_power_carriers.py build (the RS05 manifest with stage 3 and 4 replaced by the "
+                  "printed power carriers, their hardware and the boards at their seats)",
+        neck=man["neck_source"], method=built.__doc__.strip(),
+        limitations=["Boards are the overlay's solids: the PCB over its footprint and the components above it 1.2 mm in "
+                     "from the long edges, where the rails' walls and lips sit (custom boards keep 1.5 mm free, "
+                     "rs05-boards.json; assumed for the bought modules). As full boxes the brackets would reach 9.9 to "
+                     "20.1 mm3 into the TTL_L, IMU and BMS edge strips. Connectors and wires beyond the card guides' "
+                     "allowances are not modelled.",
+                     f"Insertion prisms leave out {PATH_INSET_MM} mm along each long edge (the far-end lips) and the "
+                     "in-plane 1.3 mm slide into the grooves; the brackets, the cell strap and the board screws go in "
+                     "after the boards they cover and are not obstacles.",
+                     "The ST3215 neck and RS05 shoulder drums interfere in the composed CAD (rs05-fit.json)."],
+        clearance_aimed_mm=dict(fixed=CLEAR * P, moving=CLEAR_MOVING * P),
+        moving_groups={s[0]: len(s[2]) for s in sets},
+        boards=boards, exact_check=check, insertion_paths=paths, seconds=round(time.time() - t0, 1))
+    BUILT_RECORD.write_text(json.dumps(rec, indent=1) + "\n")
+    for n in boards:
+        e = check[n]
+        print(n, "| overlap fixed", e["overlap_fixed_mm3"], "moving", e["overlap_by_part"].get("moving"),
+              "| nearest fixed", e["nearest_fixed"], "moving", e["nearest_moving"], "placed", e["nearest_placed_mm"],
+              "| path", paths[n]["blocked_voxels_mm3"], "| by part", e["overlap_by_part"].get("fixed"))
+    print("seconds", rec["seconds"])
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("build", "views"))
+    ap.add_argument("cmd", choices=("build", "views", "built"))
     ap.add_argument("--no-views", action="store_true")
     ap.add_argument("--size", type=int, default=560)
     ap.add_argument("--only", help="recompute one scenario and keep the others from the record (same inputs)")
@@ -1081,7 +1167,7 @@ def main():
     if a.manifest:
         global MANIFEST
         MANIFEST = a.manifest
-    (build if a.cmd == "build" else views)(a)
+    {"build": build, "views": views, "built": built}[a.cmd](a)
 
 
 if __name__ == "__main__":

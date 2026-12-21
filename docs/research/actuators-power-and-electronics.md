@@ -296,8 +296,25 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
   - The right CAN and servo-bus adapters and the D24V50F5 fit the head (0 mm3, also against the convex hulls; nearest
     0.54 mm to the head skin).
   - The left pair's two USB cables run through the neck.
-  - Not yet built: the printed carriers themselves (rails, saddle, mounts to the chassis), the wiring and the
-    assembly order.
+  - Built (`robot/body/rs05/rs05_power_carriers.py`, overlay manifest and `report.json` under
+    `artifacts/robot/body/rs05/carriers/`):
+    - A front carrier (cell saddle and strap, four boards, a bracket for the CAN adapter) and a rear carrier (five
+      boards and ports, a bracket for the ADC and XT30).
+    - 61.5 g printed, against 29.5 g for stage 3 and 4, plus 13.4 g of hardware.
+    - Fastened to today's chassis: 4 M2.5 x 10 into four of the six stage-4 sleeves, and 4 M2 x 6 into M2 x 3 inserts
+      that replace the front rib's stage-3 clearance sleeves.
+    - Boards land 1.3 mm short of their stop and slide into far-end grooves, each held by one M2 x 6 into an insert. Six
+      boards and ports with no room for a boss, or no hole, use a cable tie, which is not in the hardware set.
+  - The fit rerun on the carriers as built (`rs05_fit.py built`, `rs05-carriers-fit.json`):
+    - Every board and the tenth cell sits at 0 to 0.15 mm3 against the carriers (contact at the rails).
+    - Every insertion path is clear on the fit's voxels.
+    - Nearest moving part: 3.57 mm (TTL_L to the neck idler at -60 deg yaw).
+    - This assumes components stay 1.2 mm in from each board's long edges, where the rails sit.
+  - Open:
+    - The front chassis screws engage 1.5 mm (2.95 mm reference), because the cells sit 0.25 mm behind the rib.
+    - 15 sleeves have under 90 % spacer support.
+    - 8 boss walls are under two lines (worst 0.50 mm).
+    - No FEM yet.
 
 ### Narrower than the RS05, complete and on an existing rail (read 2026-12-05 / 06)
 

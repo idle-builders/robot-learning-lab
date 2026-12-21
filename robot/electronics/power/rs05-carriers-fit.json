@@ -1,0 +1,502 @@
+{
+ "schema": "ape0.power.rs05-carriers-fit.v1",
+ "task": "T-qkhhnx",
+ "manifest": "artifacts/robot/body/rs05/carriers/assembly-parts-rs05-carriers.json",
+ "manifest_sha256": "d01c41a9d733190d052c0ac5c04de62b5914c3b0e79282460e0857d050a6683f",
+ "generator": "robot/body/rs05/rs05_power_carriers.py build (the RS05 manifest with stage 3 and 4 replaced by the printed power carriers, their hardware and the boards at their seats)",
+ "neck": {
+  "path": "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json",
+  "sha256": "eec2632dcc1b520dbeadff15b83030de6b7a97f38151ede67815d116e4d1938f",
+  "removed": [
+   "upper__neck_yaw_case_XM335",
+   "upper__neck_root_M2x6_",
+   "combined__neck_root_cradle",
+   "neck_root_tower_"
+  ],
+  "links": [
+   "head",
+   "neck_lift",
+   "neck_lifter",
+   "neck_pitch_arm_idler",
+   "neck_pitch_arms",
+   "neck_push_link",
+   "neck_yaw"
+  ],
+  "ranges_deg": {
+   "neck_yaw": [
+    -60.0,
+    60.0
+   ],
+   "neck_pitch": [
+    -30.0,
+    18.0
+   ]
+  }
+ },
+ "method": "The fit rerun on the carriers as built: each board at its seat in the printed carriers (rs05_power_carriers.py),\n    with the carriers, their hardware and every other torso part fixed; the same exact check as the scenarios (mesh\n    overlaps, sampled distances to the fixed parts and to the moving parts at every swept pose), plus each board's\n    straight insertion path out to its open side against the parts already in when it goes in (the carriers, their\n    chassis screws and inserts, the boards the fit placed before it, the shell that stays on).",
+ "limitations": [
+  "Boards are the overlay's solids: the PCB over its footprint and the components above it 1.2 mm in from the long edges, where the rails' walls and lips sit (custom boards keep 1.5 mm free, rs05-boards.json; assumed for the bought modules). As full boxes the brackets would reach 9.9 to 20.1 mm3 into the TTL_L, IMU and BMS edge strips. Connectors and wires beyond the card guides' allowances are not modelled.",
+  "Insertion prisms leave out 1.5 mm along each long edge (the far-end lips) and the in-plane 1.3 mm slide into the grooves; the brackets, the cell strap and the board screws go in after the boards they cover and are not obstacles.",
+  "The ST3215 neck and RS05 shoulder drums interfere in the composed CAD (rs05-fit.json)."
+ ],
+ "clearance_aimed_mm": {
+  "fixed": 1.0,
+  "moving": 2.0
+ },
+ "moving_groups": {
+  "R hip yaw x hip pitch": 126,
+  "R shoulder pitch x R_shoulder_roll": 198,
+  "L hip yaw x hip pitch": 126,
+  "L shoulder pitch x L_shoulder_roll": 198,
+  "neck yaw x neck pitch (neck and head)": 117
+ },
+ "boards": [
+  "Cell_10_P50B",
+  "Brake_clamp_supervisor_board",
+  "Distribution_board",
+  "TTL_L_Waveshare_adapter",
+  "BMS_10S_board",
+  "Reg_12V_R_D42V110F12",
+  "Reg_12V_L_D42V110F12",
+  "Reg_12V_H_D42V110F12",
+  "CAN_L_CANable2",
+  "XT60_service_disconnect",
+  "ADC_board_6494",
+  "IMU_board_4517",
+  "XT30PW_charge_port"
+ ],
+ "exact_check": {
+  "Cell_10_P50B": {
+   "overlap_fixed_mm3": 0,
+   "nearest_fixed": {
+    "part": "power_carrier_front",
+    "mm": 0.13
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 5.65,
+   "overlap_by_part": {},
+   "overlap_unmeasured": {}
+  },
+  "Brake_clamp_supervisor_board": {
+   "overlap_fixed_mm3": 0,
+   "nearest_fixed": {
+    "part": "power_carrier_front_board_Brake_clamp_supervisor_board_M2x6",
+    "mm": 0.0
+   },
+   "nearest_moving": {
+    "part": "R_hip_yaw_to_pitch_rs05",
+    "mm": 5.24,
+    "pose": {
+     "R_hip_yaw": -10.0,
+     "R_hip_pitch": -85.0
+    }
+   },
+   "nearest_placed_mm": 4.6,
+   "overlap_by_part": {
+    "fixed": {}
+   },
+   "overlap_unmeasured": {},
+   "through_corner_hole_mm3": {
+    "power_carrier_front_board_Brake_clamp_supervisor_board_M2x6": 4.97
+   }
+  },
+  "Distribution_board": {
+   "overlap_fixed_mm3": 0.0,
+   "nearest_fixed": {
+    "part": "power_carrier_front_board_Distribution_board_M2x6",
+    "mm": 0.0
+   },
+   "nearest_moving": {
+    "part": "L_yaw_passive_idler_reference",
+    "mm": 5.85,
+    "pose": {
+     "L_hip_yaw": -40.0,
+     "L_hip_pitch": -85.0
+    }
+   },
+   "nearest_placed_mm": 2.45,
+   "overlap_by_part": {
+    "fixed": {
+     "power_carrier_front": {
+      "mm3": 0.00031452631533248807
+     }
+    }
+   },
+   "overlap_unmeasured": {},
+   "through_corner_hole_mm3": {
+    "power_carrier_front_board_Distribution_board_M2x6": 4.97
+   }
+  },
+  "TTL_L_Waveshare_adapter": {
+   "overlap_fixed_mm3": 0,
+   "nearest_fixed": {
+    "part": "power_carrier_front_board_TTL_L_Waveshare_adapter_M2x6",
+    "mm": 0.0
+   },
+   "nearest_moving": {
+    "part": "neck_pitch_arm_idler",
+    "mm": 3.57,
+    "pose": {
+     "neck_yaw": -60.0,
+     "neck_pitch": -6.0
+    }
+   },
+   "nearest_placed_mm": 1.0,
+   "overlap_by_part": {
+    "fixed": {}
+   },
+   "overlap_unmeasured": {},
+   "through_corner_hole_mm3": {
+    "power_carrier_front_board_TTL_L_Waveshare_adapter_M2x6": 4.97
+   }
+  },
+  "BMS_10S_board": {
+   "overlap_fixed_mm3": 0,
+   "nearest_fixed": {
+    "part": "power_carrier_rear",
+    "mm": 0.08
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 1.2,
+   "overlap_by_part": {},
+   "overlap_unmeasured": {}
+  },
+  "Reg_12V_R_D42V110F12": {
+   "overlap_fixed_mm3": 0,
+   "nearest_fixed": {
+    "part": "power_carrier_front_board_Reg_12V_R_D42V110F12_M2x6",
+    "mm": 0.0
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 4.6,
+   "overlap_by_part": {
+    "fixed": {}
+   },
+   "overlap_unmeasured": {},
+   "through_corner_hole_mm3": {
+    "power_carrier_front_board_Reg_12V_R_D42V110F12_M2x6": 4.97
+   }
+  },
+  "Reg_12V_L_D42V110F12": {
+   "overlap_fixed_mm3": 0.02,
+   "nearest_fixed": {
+    "part": "power_carrier_rear",
+    "mm": 0.0
+   },
+   "nearest_moving": {
+    "part": "neck_pitch_arm_horn",
+    "mm": 5.6,
+    "pose": {
+     "neck_yaw": -60.0,
+     "neck_pitch": -18.0
+    }
+   },
+   "nearest_placed_mm": 4.8,
+   "overlap_by_part": {
+    "fixed": {
+     "power_carrier_rear": {
+      "mm3": 0.022530203579723775
+     }
+    }
+   },
+   "overlap_unmeasured": {},
+   "through_corner_hole_mm3": {
+    "power_carrier_rear_board_Reg_12V_L_D42V110F12_M2x6": 4.97
+   }
+  },
+  "Reg_12V_H_D42V110F12": {
+   "overlap_fixed_mm3": 0,
+   "nearest_fixed": {
+    "part": "power_carrier_rear_board_Reg_12V_H_D42V110F12_M2x6",
+    "mm": 0.0
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 3.93,
+   "overlap_by_part": {
+    "fixed": {}
+   },
+   "overlap_unmeasured": {},
+   "through_corner_hole_mm3": {
+    "power_carrier_rear_board_Reg_12V_H_D42V110F12_M2x6": 4.97
+   }
+  },
+  "CAN_L_CANable2": {
+   "overlap_fixed_mm3": 0,
+   "nearest_fixed": {
+    "part": "power_carrier_front_bracket",
+    "mm": 0.1
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 1.0,
+   "overlap_by_part": {},
+   "overlap_unmeasured": {}
+  },
+  "XT60_service_disconnect": {
+   "overlap_fixed_mm3": 0,
+   "nearest_fixed": {
+    "part": "power_carrier_rear",
+    "mm": 0.08
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 3.37,
+   "overlap_by_part": {},
+   "overlap_unmeasured": {}
+  },
+  "ADC_board_6494": {
+   "overlap_fixed_mm3": 0.15,
+   "nearest_fixed": {
+    "part": "power_carrier_rear_bracket",
+    "mm": 0.0
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 1.2,
+   "overlap_by_part": {
+    "fixed": {
+     "power_carrier_rear_bracket": {
+      "mm3": 0.15240111298054645
+     }
+    }
+   },
+   "overlap_unmeasured": {}
+  },
+  "IMU_board_4517": {
+   "overlap_fixed_mm3": 0,
+   "nearest_fixed": {
+    "part": "power_carrier_rear",
+    "mm": 0.1
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 1.0,
+   "overlap_by_part": {},
+   "overlap_unmeasured": {}
+  },
+  "XT30PW_charge_port": {
+   "overlap_fixed_mm3": 0.0,
+   "nearest_fixed": {
+    "part": "power_carrier_rear_bracket",
+    "mm": 0.08
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 1.0,
+   "overlap_by_part": {
+    "fixed": {
+     "power_carrier_rear_bracket": {
+      "mm3": 0.0001513580489577301
+     }
+    }
+   },
+   "overlap_unmeasured": {}
+  }
+ },
+ "insertion_paths": {
+  "Cell_10_P50B": {
+   "insert_along": "-y (front shell off)",
+   "prism_mm": [
+    [
+     -9.35,
+     -58.0,
+     266.3
+    ],
+    [
+     9.35,
+     -34.85,
+     334.7
+    ]
+   ],
+   "blocked_voxels_mm3": {}
+  },
+  "Brake_clamp_supervisor_board": {
+   "insert_along": "-y (front shell off)",
+   "prism_mm": [
+    [
+     18.5,
+     -58.0,
+     277.0
+    ],
+    [
+     57.5,
+     -27.7,
+     330.0
+    ]
+   ],
+   "blocked_voxels_mm3": {}
+  },
+  "Distribution_board": {
+   "insert_along": "-y (front shell off)",
+   "prism_mm": [
+    [
+     -59.0,
+     -58.0,
+     281.5
+    ],
+    [
+     -18.0,
+     -28.55,
+     322.5
+    ]
+   ],
+   "blocked_voxels_mm3": {}
+  },
+  "TTL_L_Waveshare_adapter": {
+   "insert_along": "-y (front shell off)",
+   "prism_mm": [
+    [
+     -57.0,
+     -58.0,
+     330.5
+    ],
+    [
+     -18.0,
+     -30.0,
+     360.5
+    ]
+   ],
+   "blocked_voxels_mm3": {}
+  },
+  "BMS_10S_board": {
+   "insert_along": "+y (back shell off)",
+   "prism_mm": [
+    [
+     -13.5,
+     48.8,
+     279.0
+    ],
+    [
+     11.5,
+     68.0,
+     334.0
+    ]
+   ],
+   "blocked_voxels_mm3": {}
+  },
+  "Reg_12V_R_D42V110F12": {
+   "insert_along": "-y (front shell off)",
+   "prism_mm": [
+    [
+     18.4,
+     -58.0,
+     337.6
+    ],
+    [
+     58.6,
+     -29.0,
+     366.4
+    ]
+   ],
+   "blocked_voxels_mm3": {}
+  },
+  "Reg_12V_L_D42V110F12": {
+   "insert_along": "+y (back shell off)",
+   "prism_mm": [
+    [
+     -45.6,
+     45.0,
+     345.6
+    ],
+    [
+     -5.4,
+     68.0,
+     374.4
+    ]
+   ],
+   "blocked_voxels_mm3": {}
+  },
+  "Reg_12V_H_D42V110F12": {
+   "insert_along": "+y (back shell off)",
+   "prism_mm": [
+    [
+     2.4,
+     47.0,
+     341.6
+    ],
+    [
+     42.6,
+     68.0,
+     370.4
+    ]
+   ],
+   "blocked_voxels_mm3": {}
+  },
+  "CAN_L_CANable2": {
+   "insert_along": "-y (front shell off)",
+   "prism_mm": [
+    [
+     -35.5,
+     -58.0,
+     300.0
+    ],
+    [
+     -18.5,
+     -41.0,
+     347.0
+    ]
+   ],
+   "blocked_voxels_mm3": {}
+  },
+  "XT60_service_disconnect": {
+   "insert_along": "+y (back shell off)",
+   "prism_mm": [
+    [
+     19.75,
+     48.55,
+     295.15
+    ],
+    [
+     32.25,
+     68.0,
+     332.85
+    ]
+   ],
+   "blocked_voxels_mm3": {}
+  },
+  "ADC_board_6494": {
+   "insert_along": "+y (back shell off)",
+   "prism_mm": [
+    [
+     -13.75,
+     56.0,
+     322.6
+    ],
+    [
+     13.75,
+     68.0,
+     337.4
+    ]
+   ],
+   "blocked_voxels_mm3": {}
+  },
+  "IMU_board_4517": {
+   "insert_along": "+y (back shell off)",
+   "prism_mm": [
+    [
+     -36.4,
+     45.0,
+     295.3
+    ],
+    [
+     -21.6,
+     68.0,
+     317.7
+    ]
+   ],
+   "blocked_voxels_mm3": {}
+  },
+  "XT30PW_charge_port": {
+   "insert_along": "+y (back shell off)",
+   "prism_mm": [
+    [
+     -32.95,
+     52.0,
+     304.85
+    ],
+    [
+     -21.05,
+     68.0,
+     315.15
+    ]
+   ],
+   "blocked_voxels_mm3": {}
+  }
+ },
+ "seconds": 162.8
+}
