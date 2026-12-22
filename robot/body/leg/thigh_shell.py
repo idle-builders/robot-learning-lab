@@ -2068,40 +2068,47 @@ VOX_SMOOTH = 12                   # Taubin iterations on the marching-cubes surf
 
 def voxel_clean(m, h=VOX_H, r=VOX_R, faces=VOX_FACES):
     """Morphological opening then closing of a closed mesh with a ball of radius r on an h-pitch grid (inside from
-    even-odd rasterised z sections, distances by EDT), back to a mesh by marching cubes, decimated: features thinner than
+    even-odd rasterised z sections, the ball as a capped squared distance), back to a mesh by marching cubes, decimated: features thinner than
     2 r go (the source shin cover's feathered lower lip, the 0.2 mm teeth at its panel seams, the trim's knife edge: 287 mm2
     of wall under one line), slits narrower than 2 r close. Shape change elsewhere is within about h / 2."""
     import trimesh
-    from matplotlib.path import Path as MPath
-    from scipy import ndimage
+    from design_kit.raster import polygon_evenodd     # matplotlib's contains_points by rows (7 of the draft's 30 s)
     from skimage.measure import marching_cubes
     pad = 4 * r + 2 * h
     lo = m.bounds[0] - pad
     n = np.ceil((m.bounds[1] + pad - lo) / h).astype(int) + 1
     xs, ys = lo[0] + h * np.arange(n[0]), lo[1] + h * np.arange(n[1])
-    X, Y = np.meshgrid(xs, ys, indexing="ij"); P = np.c_[X.ravel(), Y.ravel()]
     G = np.zeros(n, bool)
     for k in range(n[2]):
         sec = m.section(plane_origin=[0.0, 0.0, lo[2] + h * k], plane_normal=[0.0, 0.0, 1.0])
         if sec is None:
             continue
-        inside = np.zeros(len(P), bool)
+        inside = np.zeros((n[0], n[1]), bool)
         for e in sec.entities:
             poly = sec.vertices[e.points][:, :2]
             if len(poly) < 3:
                 continue
-            a, b = poly.min(0), poly.max(0)
-            sel = np.flatnonzero((P[:, 0] >= a[0]) & (P[:, 0] <= b[0]) & (P[:, 1] >= a[1]) & (P[:, 1] <= b[1]))
-            if len(sel):
-                inside[sel] ^= MPath(poly).contains_points(P[sel])
-        G[:, :, k] = inside.reshape(n[0], n[1])
-    G = ndimage.distance_transform_edt(G, sampling=h) > r
-    G = ndimage.distance_transform_edt(~G, sampling=h) <= r          # opening
-    G = ndimage.distance_transform_edt(~G, sampling=h) <= r
-    G = ndimage.distance_transform_edt(G, sampling=h) > r            # closing
-    f = ndimage.distance_transform_edt(G, sampling=h).astype(np.float32)
-    f -= ndimage.distance_transform_edt(~G, sampling=h).astype(np.float32)
-    del G
+            a, b = poly.min(0), poly.max(0)       # the grid points in the polygon's box, as matplotlib's contains_points tests them
+            i0, i1 = np.searchsorted(xs, a[0], "left"), np.searchsorted(xs, b[0], "right")
+            k0, k1 = np.searchsorted(ys, a[1], "left"), np.searchsorted(ys, b[1], "right")
+            if i1 > i0 and k1 > k0:
+                inside[i0:i1, k0:k1] ^= polygon_evenodd(poly, xs[i0:i1], ys[k0:k1])
+        G[:, :, k] = inside
+    # the ball is r / h = 2.7 voxels: a distance threshold that small is a min-plus pass of +-2 per axis, the same voxels as
+    # the distance transform's (design_kit.raster.ball_erode_small; six transforms were 33 of the shin cover's 60 s draft)
+    from design_kit.raster import ball_erode_small
+    c = r / h
+    G = ~ball_erode_small(~ball_erode_small(G, c), c)                # opening: EDT(G) > r, then EDT(~G) <= r
+    G = ball_erode_small(~ball_erode_small(~G, c), c)                # closing: EDT(~G) <= r, then EDT(G) > r
+    # marching cubes reads the signed distance EDT(G) - EDT(~G) only at the corners of cubes holding both kinds of voxel, and
+    # each such corner has one of the other kind within the cube: squared distance 1, 2 or 3 voxels, as scipy forms it
+    # (sum of the squared steps times h, then sqrt, then float32); every other voxel needs only its sign: the same mesh
+    from design_kit.raster import sqdist_small
+    hh = float(h) * float(h)
+    val = np.array([0.0, np.sqrt(hh), np.sqrt(hh + hh), np.sqrt((hh + hh) + hh), 2.0 * h], np.float64).astype(np.float32)
+    d_in, d_out = sqdist_small(G, np.sqrt(3.0)), sqdist_small(~G, np.sqrt(3.0))
+    f = np.where(G, val[d_in], -val[d_out])
+    del G, d_in, d_out
     v, fa, _, _ = marching_cubes(f, 0.0, spacing=(h, h, h))
     del f
     out = trimesh.Trimesh(v + lo, fa, process=True)
@@ -2276,8 +2283,9 @@ def frame_front_lips(sh, sx, fronts):
     import trimesh
     from build123d import Plane, Solid
     import common as LC
-    v, f = sh.tessellate(0.02, 0.2)
-    tm = trimesh.Trimesh(np.array([tuple(p) for p in v]), np.array(f), process=False)
+    from design_kit.mesh import tessellate      # build123d's tessellate read into numpy (design kit section 6, item 33)
+    v, f = tessellate(sh, 0.02, 0.2)
+    tm = trimesh.Trimesh(v, f, process=False)
     rep = []
     for st in fronts:
         x, z = sx * st["x"], st["z"]

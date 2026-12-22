@@ -19,7 +19,8 @@ Components:
   neck.mounts          the yaw and pitch servo mounts, their sleeves, washers and screws
   neck.head-carrier    the head carrier, its heat-set inserts and the two seat screws (head_unit.py)
   neck.heatsink-guard  the heatsink guard and its sleeve (head_unit.py)
-  neck.head-skin       the head skin's front and back halves, their sleeves / inserts and screws (head_unit.py; mesh parts)
+  neck.head-skin       the head skin's front and back halves, their sleeves / inserts and screws (head_unit.py on the skin
+                       head_skin_profile.py makes from its parameters; mesh parts)
   neck.held-parts      the fan bridge plate, the fan lead guide, the compute posts' set tubes, washers and the moved nuts
                        and screws of held_parts.py (robot/body/assembly)
 The neck collar generator (robot/body/assembly/neck_collar.py) is gone: neck_core.py dropped head_neck_collar (T-v7bxz9).
@@ -200,8 +201,8 @@ def extract() -> dict:
     """The neck core's skeleton: it reads nothing of the rest of the body (a file of its own, so parts.py sees its input)."""
     sk = dict(schema="ape0-skeleton/0", section="neck", source_manifest=_manifest(),
               note="The neck core (neck_core.py, neck_core_parts.py), the heatsink guard and the head skin read nothing of the rest "
-                   "of the body: the servos are the supplier ST3215 STEP placed by the core's constants, the skin is motor-refit's "
-                   "head skin mesh. Their pocket in the spine chassis is the torso chassis component's (robot/body/skeleton/torso.json).")
+                   "of the body: the servos are the supplier ST3215 STEP placed by the core's constants, the skin is made from "
+                   "its parameters (head_skin_profile.py). Their pocket in the spine chassis is the torso chassis component's (robot/body/skeleton/torso.json).")
     SKELETON.parent.mkdir(parents=True, exist_ok=True)
     SKELETON.write_text(json.dumps(sk, indent=1) + "\n")
     return sk

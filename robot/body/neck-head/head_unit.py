@@ -50,7 +50,7 @@ PARTS = ART / "parts"
 DEFINITION = "head-unit"
 CARRIER = "combined__head_sensor_compute_carrier"
 SKIN_SRC_NAME = "original_profile_head_skin_v23"
-SKIN_SRC = ROOT / "artifacts/robot/body/motor-refit/parts/original_profile_head_skin_v23.npz"   # motor-refit's skin (its range notch)
+SKIN_SRC = HERE / "head_skin_profile.py"   # the skin from its parameters (was motor-refit's generated npz, T-j5fwzv)
 FRONT, BACK = "head_skin_front", "head_skin_back"
 
 # ---------------------------------------------------------------------------------------------- skin split and screws
@@ -208,9 +208,11 @@ def stadium_st(r, s1, n=32):
 
 # ---------------------------------------------------------------------------------------------- the skin
 def skin_source():
+    """The one-piece skin, made from its parameters by head_skin_profile.py (no generated file read; T-j5fwzv)."""
     import trimesh
-    z = np.load(SKIN_SRC)
-    return trimesh.Trimesh(np.asarray(z["vertices"], float), np.asarray(z["faces"]), process=True)
+    import head_skin_profile
+    m = head_skin_profile.head_skin()
+    return trimesh.Trimesh(np.asarray(m.vertices, float), np.asarray(m.faces), process=True)
 
 
 # The neck opening in the skin's underside (kit: an opening is one simple closed curve in the joint's own coordinates): a superellipse in
@@ -739,8 +741,19 @@ def _junction(sol, parts, tol=1e-3):
     from build123d import Vertex
     from design_kit import connector as K
     from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+    # an edge within tol of every part lies in the overlap of their boxes: filtering there first gives the same edges without the
+    # normals and the distance tool on the rest of the growing carrier (design kit section 6, item 30: 18 of 33 s of the draft)
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+    boxes = []
+    for p in parts:                     # OCC's quick box encloses the part (the optimal one took 35 s on the rounded carrier)
+        bb = Bnd_Box()
+        BRepBndLib.Add_s(p.wrapped, bb)
+        boxes.append(bb.Get())
+    lo = np.max([b[:3] for b in boxes], axis=0) - 2 * tol
+    hi = np.min([b[3:] for b in boxes], axis=0) + 2 * tol
     out = []
-    for e, cv in K.sharp_edges(sol):
+    for e, cv in K.sharp_edges(sol, where=lambda m: bool(np.all(m >= lo) and np.all(m <= hi))):
         v = Vertex(*map(float, K.edge_mid(e)))
         if all(BRepExtrema_DistShapeShape(v.wrapped, p.wrapped).Value() < tol for p in parts):
             out.append((e, cv))

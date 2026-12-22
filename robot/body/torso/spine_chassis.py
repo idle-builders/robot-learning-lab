@@ -496,8 +496,9 @@ def core_posts(body, cfg, cav=None):
     import trimesh
     bd = _bd()
     sites = json.loads(CORE_MOUNTS_FILE.read_text())["sites"]
-    v, f = body.tessellate(0.05)
-    mesh = trimesh.Trimesh(np.array([[p.X, p.Y, p.Z] for p in v]), np.array(f), process=True)
+    from design_kit.mesh import tessellate         # build123d's tessellate read into numpy (design kit section 6, item 33)
+    v, f = tessellate(body, 0.05)
+    mesh = trimesh.Trimesh(v, f, process=True)
     r = float(cfg["CORE_POST_R"]); nclr = float(cfg["CORE_NUT_CLEAR"])
     posts, cuts, rows, sleeves = [], [], [], []
     for s in sites:

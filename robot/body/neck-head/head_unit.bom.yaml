@@ -16,7 +16,7 @@ generators:
   - robot/body/neck-head/head_unit.py
   - build
   inputs:
-  - artifacts/robot/body/motor-refit/parts/original_profile_head_skin_v23.npz
+  - robot/body/neck-head/head_skin_profile.py
   - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
   - robot/body/neck-head/head_carrier_posts.json
   - robot/body/standard-hardware/hardware-set.json
