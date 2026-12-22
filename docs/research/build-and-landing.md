@@ -790,6 +790,79 @@ The owner approved the renders and the trades on 2026-12-21: +0.8 g per arm, the
 the 0.96 mm wall over the lateral +y sleeve.
 Candidate, fit and FEM ran on a scratch copy of the body manifest with the new STEPs swapped in, as for the green U.
 
+## Build speed, last round (2026-12-22, measured, T-znanaq, T-j5fwzv)
+
+The last five components over the design-kit limits (draft 30 s, final 60 s), profiled before editing with a wall-clock
+stack sampler (cProfile garbled these builds), fixed without changing the parts: every changed component's STEPs read
+back text for text the same as the stored versions (boolean differences 0), mesh parts with the same volume, bounds and
+surface (0.0000 mm). Causes and fixes are design kit section 6, items 30-35.
+
+| component | before (draft / final, s) | alone after (draft / final, s) | what it was |
+|---|---|---|---|
+| leg.thigh | 64 / 114 (98 alone) | 24.8 / 47.5 | ear-boss sections cut from the whole STS3250 case 3x (44 s), tessellate, cloud |
+| torso.chassis | - / 90 | 16.5 / 51.7 | exact volumes in `largest` (21 s), tessellate (14 s) |
+| leg.shin-frame | - / 81 (72 alone) | 11.4 / 37.2 | tessellate (37 of 70 s), cloud |
+| leg.shin-cover | 67 / 65 | 26.9 / 27.0 | six distance transforms (33 s), matplotlib point-in-polygon (7.6 s) |
+| neck.head-carrier | 34 / 35 | 15.9 / 23.7 | `_junction` normals and distances on every edge (18 s), optimal boxes |
+| leg.pitch-roll (same code) | - / 66 (3-job) | - / 35.2 | tessellate, cloud |
+
+The head skin (`neck.head-skin`) now makes its skin from parameters (`neck-head/head_skin_profile.py`, a copy of the
+assembler's generator without its collar): the motor-refit npz it read was that shell with a 4.6 mm3 range notch lying
+wholly inside the neck opening head_unit cuts first, so both halves come out the same (volume, bounds, deviation 0). The
+component's recorded reads no longer include `artifacts/`.
+
+Whole body rebuilt with 3 jobs (`parts.py build arm foot hip leg neck sensing torso --jobs 3 --force`; laptop load 9-16
+from other work during the draft, 7-11 during the final). Seconds total (geometry):
+
+| component | draft | final | over |
+|---|---|---|---|
+| arm.blue-u | 5.3 (4.1) | 14.6 (7.6) |  |
+| arm.forearm | 6.3 (4.8) | 25.8 (15.4) |  |
+| arm.green-u | 9.5 (7.9) | 20.9 (13.1) |  |
+| arm.shell | 10.5 (7.1) | 8.4 (5.5) |  |
+| arm.upper-arm | 12.5 (11.0) | 27.0 (20.5) |  |
+| arm.wrist | 6.4 (4.5) | 11.5 (7.0) |  |
+| foot.coupler | 7.6 (6.2) | 10.6 (6.0) |  |
+| foot.plate | 9.7 (6.2) | 11.5 (5.9) |  |
+| foot.roll-servo | 17.9 (13.5) | 17.6 (11.8) |  |
+| foot.shell | 17.1 (15.3) | 16.8 (14.9) |  |
+| hip.core | 14.7 (13.6) | 69.6 (61.9) | final over |
+| hip.pieces | 6.4 (5.5) | 20.9 (15.7) |  |
+| leg.hip-yaw | 6.3 (4.8) | 38.1 (31.0) |  |
+| leg.pitch-roll | 16.6 (14.1) | 47.8 (41.6) |  |
+| leg.shin-cover | 30.0 (26.2) | 26.8 (23.5) |  |
+| leg.shin-frame | 13.6 (11.5) | 38.1 (30.2) |  |
+| leg.thigh | 30.1 (27.9) | 64.3 (58.7) | draft over, final over |
+| leg.thigh-shell | 23.9 (21.5) | 20.6 (18.6) |  |
+| neck.arms | 6.3 (5.4) | 8.4 (5.7) |  |
+| neck.collar | 7.4 (5.9) | 10.4 (7.7) |  |
+| neck.head-carrier | 15.6 (13.7) | 23.7 (18.0) |  |
+| neck.head-link | 6.3 (5.0) | 17.6 (14.1) |  |
+| neck.head-skin | 20.7 (18.8) | 20.7 (18.7) |  |
+| neck.heatsink-guard | 5.3 (3.7) | 7.3 (5.5) |  |
+| neck.held-parts | 5.3 (4.2) | 6.3 (4.3) |  |
+| neck.lifter | 6.3 (5.5) | 8.4 (6.3) |  |
+| neck.mounts | 8.4 (6.8) | 23.8 (18.2) |  |
+| neck.post | 7.4 (5.6) | 6.3 (5.0) |  |
+| neck.servos | 11.5 (8.4) | 12.4 (7.5) |  |
+| sensing.backings | 4.3 (2.5) | 4.2 (2.4) |  |
+| sensing.pucks | 4.3 (3.3) | 4.2 (3.2) |  |
+| sensing.sensors | 7.4 (4.1) | 9.5 (4.1) |  |
+| torso.chassis | 18.7 (16.8) | 51.5 (40.2) |  |
+| torso.cradle | 6.5 (4.8) | 9.4 (5.1) |  |
+| torso.front-carrier | 10.4 (9.1) | 14.6 (9.9) |  |
+| torso.hardware | 10.4 (8.6) | 11.4 (8.9) |  |
+| torso.rear-carrier | 11.7 (10.3) | 11.4 (9.2) |  |
+
+Still over in the 3-job rebuild: `leg.thigh` (draft 30.1 s, final 64.3 s; 24.8 / 47.5 s alone) and `hip.core` (final
+69.6 s; 58 s alone, its two 5-worker pools take the cores the thigh and pitch-roll run beside it). What is left of the
+thigh (final alone 46 s, sampled): 31 OCC `common` cuts of the STS3250 housing for the key pockets, 0.26 s each, the cost
+being the boolean's setup on the whole housing (an empty section costs the same; a pre-trimmed band only took it to
+0.16 s, OCC's parallel and OBB modes nothing); the edge classifier's 4 M point cloud (about 10 s, item 20: changing the
+cloud changes the classification); the STS3250 STEP import (5 s); the one fillet call and its checks (5 s). `arm.blue-u`
+once gave a different part record for the same version (parts.py "conflicting build"); a rebuild matched the stored
+one, so its output varies from run to run (open).
+
 ## Background figures
 
 - 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.

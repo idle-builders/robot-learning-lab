@@ -461,5 +461,8 @@ is the grid, item 9); now 58 s final (load 19) and 12-15 s draft (items 22-27), 
 draft. `leg.shin-frame` (2034 s) and `leg.thigh` (1162 s) are now 72 and 98 s (item 1); the thigh's draft is 61 s of construction, and its final spends 20 s on the classifier's cloud (item 20).
 `arm.forearm` (880-1060 s) and `arm.wrist` (314-428 s) are now 33 and 14.5 s (item 1), `arm.green-u` (93-103 s) 32 s
 (items 1, 2), `arm.upper-arm` (83-94 s final, 24-26 s draft) 24-35 s final and 11-15 s draft (items 1, 2, 28;
-T-gjdf2a).
+T-gjdf2a). The last round (2026-12-22, T-znanaq, items 30-35; alone, draft / final): `leg.thigh` 64 / 98 -> 25 / 48 s,
+`torso.chassis` final 90 -> 52 s, `leg.shin-frame` final 72 -> 37 s, `leg.shin-cover` 67 / 65 -> 27 / 27 s,
+`neck.head-carrier` 34 / 35 -> 16 / 24 s. In the 3-job rebuild the thigh (30 / 64 s) and `hip.core` (70 s final) stay at
+or over the limits: the thigh's 31 section cuts of the STS3250 housing and its classifier cloud, beside hip.core's pools.
 Detailed measurements are in `docs/research/build-and-landing.md`.
