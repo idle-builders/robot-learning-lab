@@ -35,3 +35,23 @@ def tessellate(shape, tolerance: float, angular_tolerance: float = 0.1):
     if not V:
         return np.zeros((0, 3)), np.zeros((0, 3), np.int64)
     return np.vstack(V), np.vstack(F)
+
+
+def sample_surface_even(mesh, count: int, radius=None, seed=None):
+    """trimesh.sample.sample_surface_even (4.12) with the close-pair query on a sliding-midpoint KD-tree (balanced_tree=False,
+    compact_nodes=False): the same pairs (i < j), so the same points and faces, the query about twice as fast on the
+    edge classifier's 4 M point clouds (design kit section 6, items 7 and 20)."""
+    import trimesh
+    from scipy.spatial import cKDTree
+    if radius is None:
+        radius = np.sqrt(mesh.area / (3 * count))
+    points, index = trimesh.sample.sample_surface(mesh, count * 3, seed=seed)
+    pairs = cKDTree(points, balanced_tree=False, compact_nodes=False).query_pairs(radius, output_type="ndarray")
+    degree = np.bincount(pairs.ravel(), minlength=len(points))
+    column = degree[pairs].argmax(axis=1)                  # of each close pair, the point with more close neighbours goes
+    mask = np.ones(len(points), dtype=bool)
+    mask[pairs.ravel()[column + 2 * np.arange(len(column))]] = False
+    points = points[mask]
+    if len(points) >= count:
+        return points[:count], index[mask][:count]
+    return points, index[mask]

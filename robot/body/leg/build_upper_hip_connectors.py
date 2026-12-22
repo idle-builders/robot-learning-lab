@@ -332,7 +332,8 @@ def rf_edge_classifier(neighbours: list, up, sleeves: list | None = None, keep_b
 
     def cloud(shapes):
         ms = [mesh(s) for s in shapes]
-        return cKDTree(np.vstack([np.vstack([trimesh.sample.sample_surface_even(m, max(int(m.area / 0.1 ** 2), 100), seed=1)[0],
+        from design_kit.mesh import sample_surface_even     # trimesh's, its close pairs on a faster tree (the same points)
+        return cKDTree(np.vstack([np.vstack([sample_surface_even(m, max(int(m.area / 0.1 ** 2), 100), seed=1)[0],
                                              m.vertices]) for m in ms])) if ms else None
     nb_tree = cloud(neighbours)
     sl_tree = cloud(sleeves or [])
