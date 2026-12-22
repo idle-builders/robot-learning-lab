@@ -821,8 +821,11 @@ assembler's generator without its collar): the motor-refit npz it read was that 
 wholly inside the neck opening head_unit cuts first. Both halves retain their recorded volume and bounds. The front npz
 is byte-identical and the back has 105,506 triangles (previously 105,528). Neither draft nor final reads `artifacts/`.
 
-Whole body rebuilt with 3 jobs (`parts.py build arm foot hip leg neck sensing torso --jobs 3 --force`; laptop load 9-16
-from other work during the draft, 7-11 during the final). Seconds total (geometry):
+All 37 registered components rebuilt with 3 jobs (`parts.py build arm foot hip leg neck sensing torso --jobs 3 --force`;
+laptop load 9-16 from other work during the draft, 7-11 during the final). The 340 distinct part names in the stored
+finals include none of the 22 printed parts in `robot/body/hand/hand.bom.yaml`. The dashboard still takes the palms,
+fingers, thumbs, bars and spools from the base body. The hand builder reads the wrist block STL for its pocket, and
+`arm.shell` reads the hand generator's ST3215 case mesh. The table measures no hand rebuild. Seconds total (geometry):
 
 | component | draft | final | over |
 |---|---|---|---|
