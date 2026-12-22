@@ -150,8 +150,9 @@ def _rf_meshes_closed(shape, tol: float = 0.03) -> bool:
     import trimesh
     from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
     try:
-        v, f = Solid(BRepBuilderAPI_Copy(shape).Shape()).tessellate(tol, 0.2)
-        t = trimesh.Trimesh(np.array([(p.X, p.Y, p.Z) for p in v]), np.array(f), process=True)
+        from design_kit.mesh import tessellate     # build123d's tessellate read into numpy (design kit section 6, item 33)
+        v, f = tessellate(Solid(BRepBuilderAPI_Copy(shape).Shape()), tol, 0.2)
+        t = trimesh.Trimesh(v, f, process=True)
         mf = M.Manifold(M.Mesh(vert_properties=np.asarray(t.vertices, np.float32), tri_verts=np.asarray(t.faces, np.uint32)))
         return mf.status().name == "NoError" and not mf.is_empty()
     except Exception:
@@ -323,12 +324,16 @@ def rf_edge_classifier(neighbours: list, up, sleeves: list | None = None, keep_b
     def mesh(sh, tol=0.05):
         if isinstance(sh, trimesh.Trimesh):
             return sh
-        v, f = sh.tessellate(tol, 0.3)
-        return trimesh.Trimesh([(p.X, p.Y, p.Z) for p in v], f, process=True)
+        if hasattr(sh, "tm"):                         # knee_shin_screws._MeshNeighbour: its trimesh's vertices and faces
+            return trimesh.Trimesh(np.asarray(sh.tm.vertices, float), np.asarray(sh.tm.faces), process=True)
+        from design_kit.mesh import tessellate         # build123d's tessellate read into numpy (design kit section 6, item 33)
+        v, f = tessellate(sh, tol, 0.3)
+        return trimesh.Trimesh(v, f, process=True)
 
     def cloud(shapes):
         ms = [mesh(s) for s in shapes]
-        return cKDTree(np.vstack([np.vstack([trimesh.sample.sample_surface_even(m, max(int(m.area / 0.1 ** 2), 100), seed=1)[0],
+        from design_kit.mesh import sample_surface_even     # trimesh's, its close pairs on a faster tree (the same points)
+        return cKDTree(np.vstack([np.vstack([sample_surface_even(m, max(int(m.area / 0.1 ** 2), 100), seed=1)[0],
                                              m.vertices]) for m in ms])) if ms else None
     nb_tree = cloud(neighbours)
     sl_tree = cloud(sleeves or [])
@@ -1032,11 +1037,36 @@ def rf_case_turned() -> Shape:
 
 def rf_ear_boss_outline(case: Shape, y_root: float) -> Face:
     """Outer outline (x, z) of the case's ear boss at its root (just outside the ear face y_root), as a face in the plane
-    y = y_root. The bosses are drafted, so the root is the largest section."""
-    sl = occ_common(case, occ_box(30.0, 80.0, y_root - 0.01, y_root + 0.01, 140.0, 184.0))   # below the shaft stub
+    y = y_root. The bosses are drafted, so the root is the largest section.
+    The section is cut from the case solids whose box reaches the slab (the rest add nothing inside it) and kept for the same
+    case and y: the thigh cut its 18 sections of each root from the whole case 3 times, 44 of 99 s (design kit section 6, item 31)."""
+    for c, y, face in _RF_BOSS_SECTIONS:
+        if y == y_root and c.wrapped.IsSame(case.wrapped):
+            return face
+    lo, hi = np.array([30.0, y_root - 0.01, 140.0]), np.array([80.0, y_root + 0.01, 184.0])      # below the shaft stub
+    boxes = next((b for c, b in _RF_CASE_BOXES if c.wrapped.IsSame(case.wrapped)), None)
+    if boxes is None:                     # OCC's quick box (it encloses the solid; the optimal one took 43 s over the calls)
+        from OCP.Bnd import Bnd_Box
+        from OCP.BRepBndLib import BRepBndLib
+        boxes = []
+        for s in case.solids():
+            bb = Bnd_Box()
+            BRepBndLib.Add_s(s.wrapped, bb)
+            boxes.append((s, np.array(bb.Get()[:3]), np.array(bb.Get()[3:])))
+        _RF_CASE_BOXES.append((case, boxes))
+    near = [s for s, b0, b1 in boxes if np.all(b0 <= hi) and np.all(b1 >= lo)]
+    if not near:
+        raise ValueError("no case solid reaches the section")          # as max() over no faces: past the boss tip
+    sl = occ_common(Compound(children=near), occ_box(*map(float, (lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]))))
     fs = [f for f in sl.faces() if abs(f.normal_at(f.center()).Y) > 0.99 and abs(f.center().Y - (y_root - 0.01)) < 1e-3]
     big = max(fs, key=lambda f: f.area)
-    return Face(big.outer_wire())
+    out = Face(big.outer_wire())
+    _RF_BOSS_SECTIONS.append((case, y_root, out))
+    return out
+
+
+_RF_BOSS_SECTIONS = []    # rf_ear_boss_outline: (case, y_root, outline) already cut
+_RF_CASE_BOXES = []       # rf_ear_boss_outline: (case, [(solid, box min, box max)])
 
 
 def rf_key_pocket(case: Shape, y_root: float, y_in: float, y_floor: float, grow: float | None = None,
@@ -1912,8 +1942,9 @@ def rf_yellow_clearance(s4: Shape, s5: list, step_deg: float = 1.0) -> dict:
     from scipy.spatial import cKDTree
 
     def mesh(sh):
-        v, f = sh.tessellate(0.02, 0.2)
-        return trimesh.Trimesh([(p.X, p.Y, p.Z) for p in v], f, process=True)
+        from design_kit.mesh import tessellate
+        v, f = tessellate(sh, 0.02, 0.2)
+        return trimesh.Trimesh(v, f, process=True)
     m4 = mesh(s4)
     q4 = np.vstack([trimesh.sample.sample_surface_even(m4, int(m4.area / 0.2 ** 2), seed=1)[0], m4.vertices])
     T = cKDTree(q4)

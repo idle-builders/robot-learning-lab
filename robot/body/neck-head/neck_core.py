@@ -112,14 +112,15 @@ def servo_frame(out_pt, ex, ey):
 def servo_meshes():
     """{member: closed mesh in the servo frame}: case (solids 0-2 unioned with the internals), horn, idler."""
     from build123d import import_step
+    from design_kit.mesh import tessellate as kit_tessellate   # build123d's tessellate read into numpy (design kit section 6, item 33)
     sols = list(import_step(str(STEP)).solids())
     out = {}
     for name, idx in (("case", ST3215["case_exterior"]), ("horn", ST3215["members"]["horn"]),
                       ("idler", ST3215["members"]["idler"])):
         ms = []
         for i in idx:
-            v, f = sols[i].tessellate(0.05, 0.3)
-            t = trimesh.Trimesh(np.array([(p.X, p.Y, p.Z) for p in v]), np.array(f), process=True)
+            v, f = kit_tessellate(sols[i], 0.05, 0.3)
+            t = trimesh.Trimesh(v, f, process=True)
             if t.volume < 0:
                 t.invert()
             ms.append(mf(t))

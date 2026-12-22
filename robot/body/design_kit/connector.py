@@ -100,8 +100,10 @@ def cut_all(a, tools):
 
 
 def largest(sh):
-    """The largest solid of a shape."""
-    return max(sh.solids(), key=lambda s: s.volume)
+    """The largest solid of a shape (a volume only when there is a choice: the chassis spent 21 of 72 s on volumes of
+    shapes with one solid, design kit section 6 item 32)."""
+    sols = sh.solids()
+    return sols[0] if len(sols) == 1 else max(sols, key=lambda s: s.volume)
 
 
 def transformed(shape, T):

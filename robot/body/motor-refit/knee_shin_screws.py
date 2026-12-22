@@ -164,8 +164,9 @@ def C_mesh(shape, tol=0.02):
     """trimesh of an OCC shape (a washer, for the edge classifier's neighbours)."""
     import trimesh
     from build123d import Solid
-    v, f = Solid(shape).tessellate(tol, 0.2)
-    return trimesh.Trimesh(np.array([(q.X, q.Y, q.Z) for q in v]), np.array(f), process=True)
+    from design_kit.mesh import tessellate
+    v, f = tessellate(Solid(shape), tol, 0.2)
+    return trimesh.Trimesh(v, f, process=True)
 
 
 def bbox(s):
@@ -463,8 +464,9 @@ def build_right():
     # the idler screws' head seat, where the lateral plate's knee face lies
     lat_seat = knee_stack("idler", GROUPS["idler"], holes, old, wheel, pt, lens)["x_seat"]
     P = SF.build_base((cy, cz), (ay, az), (cheek_in["medial"], cheek_in["lateral"]), (flange["horn"], flange["idler"]), lat_seat)
-    v, f = P.tessellate(0.05, 0.3)
-    shin = trimesh.Trimesh(np.array([(q.X, q.Y, q.Z) for q in v]), np.array(f), process=True)   # the new body: outlines, cheek faces
+    from design_kit.mesh import tessellate         # build123d's tessellate read into numpy (design kit section 6, item 33)
+    v, f = tessellate(P, 0.05, 0.3)
+    shin = trimesh.Trimesh(v, f, process=True)   # the new body: outlines, cheek faces
     plate_r = SF.DISC_R
     face_out = {"horn": SF.MED_X[0], "idler": lat_seat}              # the plates' outer knee faces (the pockets run out through them)
     print(f"knee wheel registered as {holes[cap]['registered_member']} (rms {holes[cap]['registration_rms_mm']}); the cap's hole {cap}; "
