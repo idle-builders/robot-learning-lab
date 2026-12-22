@@ -799,8 +799,13 @@ surface (0.0000 mm). Causes and fixes are design kit section 6, items 30-35.
 
 For the five target components, the last stored versions before this round and the latest builds at review had
 identical part records at both levels. All 12 final STEP files and all six NPZ files at each level (four shin covers and two head-seat screws) were
-byte-identical. This preserves the geometry inputs to candidate, fit and FEM checks. The scratch candidate report
-was incomplete at review, so these comparisons establish geometry equivalence without a fresh set of check scores.
+byte-identical. This preserves the geometry inputs to candidate, fit and FEM checks. A candidate run on a scratch copy
+of the body manifest with these parts swapped in did not give usable scores: the legacy manifest's neighbour meshes
+(cove50-strength carriers) are missing locally, so clearance, edges and fastener_motion failed on them, and
+static_audit ran into the 1 h memguard limit. The one part whose mesh changed, `head_skin_back` (13 crown vertices,
+deterministic), was checked against the stored one directly: fem_setup fills on the first rung in 5 s (26 087 against
+26 076 nodes; at load 30 every rung had timed out, a remembered failure that was cleared), the same patch areas, and FEM
+p99 von Mises 0.552 MPa back, 0.524 / 0.471 MPa front, the same for both; fit does not apply to mesh parts.
 
 | component | before (draft / final, s) | alone after (draft / final, s) | what it was |
 |---|---|---|---|
