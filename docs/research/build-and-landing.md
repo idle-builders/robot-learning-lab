@@ -797,11 +797,16 @@ stack sampler (cProfile garbled these builds), fixed without changing the parts:
 back text for text the same as the stored versions (boolean differences 0), mesh parts with the same volume, bounds and
 surface (0.0000 mm). Causes and fixes are design kit section 6, items 30-35.
 
+For the five target components, the last stored versions before this round and the latest builds at review had
+identical part records at both levels. All 12 final STEP files and all six NPZ files at each level (four shin covers and two head-seat screws) were
+byte-identical. This preserves the geometry inputs to candidate, fit and FEM checks. The scratch candidate report
+was incomplete at review, so these comparisons establish geometry equivalence without a fresh set of check scores.
+
 | component | before (draft / final, s) | alone after (draft / final, s) | what it was |
 |---|---|---|---|
 | leg.thigh | 64 / 114 (98 alone) | 24.8 / 47.5 | ear-boss sections cut from the whole STS3250 case 3x (44 s), tessellate, cloud |
-| torso.chassis | - / 90 | 16.5 / 51.7 | exact volumes in `largest` (21 s), tessellate (14 s) |
-| leg.shin-frame | - / 81 (72 alone) | 11.4 / 37.2 | tessellate (37 of 70 s), cloud |
+| torso.chassis | 20.7 / 90 | 16.5 / 51.7 | exact volumes in `largest` (21 s), tessellate (14 s) |
+| leg.shin-frame | 17.6 / 81 (72 alone) | 11.4 / 37.2 | tessellate (37 of 70 s), cloud |
 | leg.shin-cover | 67 / 65 | 26.9 / 27.0 | six distance transforms (33 s), matplotlib point-in-polygon (7.6 s) |
 | neck.head-carrier | 34 / 35 | 15.9 / 23.7 | `_junction` normals and distances on every edge (18 s), optimal boxes |
 | leg.pitch-roll (same code) | - / 66 (3-job) | - / 35.2 | tessellate, cloud |

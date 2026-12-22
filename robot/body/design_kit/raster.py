@@ -68,7 +68,11 @@ def ball_erode_small(m, c, border=True):
     """disk_erode(m, c, border) for a small ball (c up to about 4 pixels): a threshold on sqdist_small. On the shin cover's
     0.15 mm grid (c 2.67) it gives the same voxels as ndimage.distance_transform_edt in a tenth of its time (design kit
     section 6, item 34)."""
-    return sqdist_small(m, c, border) > c * c
+    # Compare in pixels at the boundary. Squaring sqrt(3) rounds down and would miss a cube diagonal.
+    limit = int(np.floor(c * c))
+    if np.sqrt(limit + 1) <= c:
+        limit += 1
+    return sqdist_small(m, np.sqrt(limit + 0.5), border) > limit
 
 
 def polygon_evenodd(poly, xs, ys):

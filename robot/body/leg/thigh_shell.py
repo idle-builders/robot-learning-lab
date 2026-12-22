@@ -2106,7 +2106,7 @@ def voxel_clean(m, h=VOX_H, r=VOX_R, faces=VOX_FACES):
     from design_kit.raster import sqdist_small
     hh = float(h) * float(h)
     val = np.array([0.0, np.sqrt(hh), np.sqrt(hh + hh), np.sqrt((hh + hh) + hh), 2.0 * h], np.float64).astype(np.float32)
-    d_in, d_out = sqdist_small(G, np.sqrt(3.0)), sqdist_small(~G, np.sqrt(3.0))
+    d_in, d_out = sqdist_small(G, 1.75), sqdist_small(~G, 1.75)       # exact to 3, 4 beyond (1.75^2 = 3.06: no rounding at 3)
     f = np.where(G, val[d_in], -val[d_out])
     del G, d_in, d_out
     v, fa, _, _ = marching_cubes(f, 0.0, spacing=(h, h, h))
