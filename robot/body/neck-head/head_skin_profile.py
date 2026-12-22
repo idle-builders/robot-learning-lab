@@ -5,8 +5,8 @@ head_unit.py splits this skin into its front and back halves (neck.head-skin). I
 checkout cannot make again (the storage rule in docs/operations/working-rules.md; T-j5fwzv). That mesh was this shell, as
 robot/body/assembly/assemble_complete_fdm_body.py build_cute_ape_head_shell makes it, with one range notch from motor-refit
 (motor_refit.py fix_range_contacts: combined__neck_yaw_to_pitch_link swept over neck_pitch, 4.6 mm3 at x -24.5..-22.2,
-y 15.2..18.5, z 409.1..411.7). The notch lies wholly inside head_unit's neck opening (THROAT: the superellipse reaches
-0.85 of its radius there, from z 370 to 425), which head_unit cuts out of the skin first, so the halves are the same from
+y 15.2..18.5, z 409.1..411.7). The notch lies wholly inside head_unit's neck opening (THROAT, z 370 to 425). Even the
+outermost box corner gives (24.5/28)^2.4 + (12.5/30)^2.4 = 0.848 < 1. The opening is cut first, so the halves are the same from
 the shell alone; every other vertex of motor-refit's mesh is a vertex of this one (checked 2026-12-22).
 
 The code is build_cute_ape_head_shell's skin part, copied unchanged (its neck collar left out): the assembler is read by the

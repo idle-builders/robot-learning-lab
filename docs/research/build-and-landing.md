@@ -808,8 +808,8 @@ surface (0.0000 mm). Causes and fixes are design kit section 6, items 30-35.
 
 The head skin (`neck.head-skin`) now makes its skin from parameters (`neck-head/head_skin_profile.py`, a copy of the
 assembler's generator without its collar): the motor-refit npz it read was that shell with a 4.6 mm3 range notch lying
-wholly inside the neck opening head_unit cuts first, so both halves come out the same (volume, bounds, deviation 0). The
-component's recorded reads no longer include `artifacts/`.
+wholly inside the neck opening head_unit cuts first. Both halves retain their recorded volume and bounds. The front npz
+is byte-identical and the back has 105,506 triangles (previously 105,528). Neither draft nor final reads `artifacts/`.
 
 Whole body rebuilt with 3 jobs (`parts.py build arm foot hip leg neck sensing torso --jobs 3 --force`; laptop load 9-16
 from other work during the draft, 7-11 during the final). Seconds total (geometry):
