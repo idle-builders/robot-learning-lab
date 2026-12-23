@@ -468,10 +468,15 @@ def _rim_bevel(body, outer, inner, rim=None):
     return out
 
 
+def _hand_case_hull():
+    """The corners of the hand servo case's convex hull, body frame (R). The arm components take them from the arm-shell
+    skeleton instead (robot/body/components/arm.py)."""
+    return F.load_mesh(SC._rel(HAND_CASE)).convex_hull.vertices
+
+
 def _hand_case_pocket():
     """The hand servo case grown by FORE_HEAT_CLEAR (hull of balls on its convex hull's corners), body frame (R)."""
-    case = F.load_mesh(SC._rel(HAND_CASE))
-    hv = case.convex_hull.vertices
+    hv = _hand_case_hull()
     ball = trimesh.creation.icosphere(subdivisions=2, radius=FORE_HEAT_CLEAR).vertices
     return _mf(trimesh.convex.convex_hull((hv[:, None, :] + ball[None, :, :]).reshape(-1, 3)))
 

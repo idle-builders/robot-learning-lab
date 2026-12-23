@@ -298,12 +298,11 @@ def flexor_exits():
             ("thumb", THUMB["mcp"][0] + ta, TY)]
 
 
-def stage4_pocket():
-    """Stage 4's floor outline (its mesh cut between the wrist face and the hand's top) grown by STAGE4_POCKET_GAP, extruded from the
-    wrist face up through the top; the pocket's mouth is relieved BED_RELIEF on the wrist piece's print bed (elephant foot)."""
+def stage4_outline():
+    """Stage 4's floor outline: the union of its mesh's sections between the wrist face and the hand's top (shapely, body x, y).
+    The hand components take it from the hand skeleton instead (robot/body/components/hand.py)."""
     from shapely.geometry import Polygon
     from shapely.ops import unary_union
-    from shapely.geometry.polygon import orient
     m = trimesh.load(ROOT / STAGE4_MESH, force="mesh")
     polys = []
     for z in np.linspace(WRIST_Z + 0.1, TOP_CUT_Z - 0.05, 6):
@@ -314,7 +313,14 @@ def stage4_pocket():
         for pg in p2.polygons_full:
             xy = trimesh.transform_points(np.c_[np.asarray(pg.exterior.coords), np.zeros(len(pg.exterior.coords))], T)[:, :2]
             polys.append(Polygon(xy))
-    out = unary_union(polys)
+    return unary_union(polys)
+
+
+def stage4_pocket():
+    """Stage 4's floor outline (stage4_outline) grown by STAGE4_POCKET_GAP, extruded from the wrist face up through the top; the
+    pocket's mouth is relieved BED_RELIEF on the wrist piece's print bed (elephant foot)."""
+    from shapely.geometry.polygon import orient
+    out = stage4_outline()
 
     def ext(geom, z0, z1):
         geoms = getattr(geom, "geoms", [geom])
@@ -572,6 +578,7 @@ def servo_members():
     """The ST3215 STEP members (robot/actuators/interfaces/standard-parts.json motors.ST3215) placed by DL.servo_T():
     {case, horn, idler, shaft} -> manifold."""
     import build123d as bd
+    from design_kit import mesh as KM
     d = json.loads((ROOT / "robot/actuators/interfaces/standard-parts.json").read_text())["motors"][DL.SERVO]
     sols = bd.import_step(str(ROOT / d["step"])).solids()
     mem = {k: v for k, v in d["members"].items()}
@@ -581,8 +588,8 @@ def servo_members():
     for k, idx in mem.items():
         ms = []
         for i in idx:
-            v, f = sols[i].tessellate(0.05, 0.3)
-            t = trimesh.Trimesh([(q.X, q.Y, q.Z) for q in v], f); t.apply_transform(T)
+            v, f = KM.tessellate(sols[i], 0.05, 0.3)                              # Shape.tessellate as arrays (kit 6, item 28)
+            t = trimesh.Trimesh(v, f); t.apply_transform(T)
             ms.append(mf(t))
         acc = ms[0]
         for m in ms[1:]:

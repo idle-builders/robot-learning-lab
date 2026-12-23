@@ -876,6 +876,55 @@ cloud changes the classification); the STS3250 STEP import (5 s); the one fillet
 once gave a different part record for the same version (parts.py "conflicting build"); a rebuild matched the stored
 one, so its output varies from run to run (open).
 
+## Hand components (2026-12-23, measured, T-2ptjtc)
+
+`robot/body/components/hand.py` makes the hand a section like the others, on `robot/body/skeleton/hand.json`. Its six
+components group today's 98 hand parts (R built, L the x mirror, as `hand.py build`): `hand.palm` (palms, their steel
+sleeves, MCP pins, paw screws and nuts, the digit lines across the palm), `hand.fingers` (phalanges, PIP pins, four
+springs), `hand.thumb`, `hand.bars` (whiffletree bars, bar pin, line pins A and B), `hand.spool` (spool and its
+hardware) and `hand.servo` (the ST3215 members as the meshes hand.py makes of the supplier STEP, and the case screws).
+The builder module is loaded as `hand_builder`, because the section module is `hand` to parts.py. The hand is Manifold
+mesh booleans with no fillets, so draft and final build the same meshes.
+
+Cross-section reads removed: the hand read stage 4's wrist block STL for its pocket. `hand.py stage4_outline` now holds
+that read alone; `extract` writes its outline (one polygon, 3314 points) into the hand skeleton, and `install` makes
+reading the wrist block mesh raise. `arm.shell` read the hand's ST3215 case mesh for its hand-case pocket: the case's
+convex hull (1322 points) is now `hand_case_hull` in the arm-shell skeleton (`arm_shell._hand_case_hull`). The hand
+components' `version.json` reads list only `robot/body/hand/`, their skeleton, the design kit, the hardware set and, for
+the servo, the pinned supplier ST3215 STEP; `arm.shell` no longer reads the hand.
+
+The servo members took 16 s per build: hand.py tessellated the supplier STEP vertex by vertex (design kit item 28).
+`design_kit.mesh.tessellate` gives byte-identical meshes in about 3 s. As STEP solids the servo was not the part (case
+volume +2.9 %, deviation 1.0 mm: the vendor's exterior solids overlap), so the component keeps the meshes and the
+members' native STEPs stay with `hand.py build`.
+
+Build, seconds total (geometry), each component alone; all six with 3 jobs take 6.8 s draft and 6.9 s final:
+
+| component | draft | final |
+|---|---|---|
+| hand.palm | 4.2 | 4.3 (3.2) |
+| hand.fingers | 1.2 | 1.1 |
+| hand.thumb | 1.2 | 1.4 |
+| hand.bars | 1.3 | 1.2 |
+| hand.spool | 1.2 | 1.2 |
+| hand.servo | 4.2 | 4.2 (3.3) |
+
+Equality: at both levels all 98 hand parts and the 20 `arm.shell` parts are byte-identical (vertices and faces) to the
+body manifest's meshes, so volume, bounds and deviation are unchanged (0). The components make exactly the 98 manifest
+parts that carry `hand` (none missing, none extra). `components/arm.py` changed, so every arm component rebuilt; each
+version's part records, STEP text and npz equal its previous version.
+
+Checks (22 printed hand parts, on that identical geometry): candidate with library poses, 5 parts fail on findings the
+hand already had: `R/L_hand_bar1` a wall under one line, `R/L_palm_lower` two sleeves the press tool cannot reach, and
+FEM setup on the two left palms, a failure remembered from 2026-12-16 ("did not fill within 300 s" on every rung). FEM:
+19 parts pass; the three palm failures were all that remembered failure. With it cleared, all three mesh on the first rung and pass:
+p99 von Mises at recovery_4kg_1p5g 1.38 MPa on both lower palms and 1.97 MPa on `L_palm_paw`, so all 22 pass FEM. Fit does not apply to mesh parts.
+
+Isolation: all six components read the one builder `hand.py`, so any edit there marks the whole hand out of date. The
+dashboard's body assembly (`/api/parts`, `body-parts.html`) lists the six hand components at final and swaps their parts
+into the body. It also shows "newer available" for every component, because `parts.resolve` compares versions by object
+identity (`v is not newest`); that is a dashboard quirk, not a hand issue.
+
 ## Background figures
 
 - 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.

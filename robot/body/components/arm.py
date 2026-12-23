@@ -83,14 +83,16 @@ def extract() -> dict:
 
 def extract_shell() -> dict:
     """Add the arm shell's interface entries to the skeleton (the rest of it is left as it is): the shoulder roll axis,
-    the elbow-case screw mounts under the lower cover, the medial access holes, the forearm nut mounts and the hard
-    cover's mount design, taken by arm_shell.py's own functions from the body it reads today."""
+    the elbow-case screw mounts under the lower cover, the medial access holes, the forearm nut mounts, the hard
+    cover's mount design and the corners of the hand servo case's convex hull (the forearm covers' heat pocket), taken by
+    arm_shell.py's own functions from the body it reads today."""
     import arm_shell as AS
     import shoulder_shells as SS
     body = AS.F.Body(json.loads(AS.SOURCE.read_text()))
     sh = dict(source_manifest=str(AS.SOURCE.relative_to(ROOT)), roll_axis_xz=_arr(SS._roll_axis_xz(body)),
               lower_mounts=_arr(AS.lower_mounts(body)), medial_access=_arr(AS.medial_access(body)),
-              fore_mounts=_arr(AS.fore_mounts(body)), hard_design=_arr(AS.hard_design()))
+              fore_mounts=_arr(AS.fore_mounts(body)), hard_design=_arr(AS.hard_design()),
+              hand_case_hull=_arr(AS._hand_case_hull()))
     SHELL_SKELETON.write_text(json.dumps(sh, indent=1) + "\n")
     return sh
 
@@ -159,6 +161,7 @@ def install(level: str, shell: bool = False, stage4: bool = False, stage2: bool 
         AS.medial_access = lambda body: [dict(m) for m in sh["medial_access"]]
         AS.fore_mounts = lambda body: {k: dict(m) for k, m in sh["fore_mounts"].items()}
         AS.hard_design = lambda: _design(sh["hard_design"])
+        AS._hand_case_hull = lambda: np.array(sh["hand_case_hull"], float)   # the hand servo case's hull, not the hand's mesh
         AS.SOURCE = _NoManifest(str(AS.SOURCE))
     if level == "draft":
         same = lambda sh, *a, **k: sh                 # noqa: E731

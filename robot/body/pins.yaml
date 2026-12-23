@@ -12,14 +12,20 @@ pins:
   foot.plate: latest
   foot.roll-servo: latest
   foot.shell: latest
+  hand.bars: latest
+  hand.fingers: latest
+  hand.palm: latest
+  hand.servo: latest
+  hand.spool: latest
+  hand.thumb: latest
   hip.core: latest
   hip.pieces: latest
   leg.hip-yaw: latest
   leg.pitch-roll: latest
   leg.shin-cover: latest
   leg.shin-frame: latest
-  leg.thigh-shell: latest
   leg.thigh: latest
+  leg.thigh-shell: latest
   neck.arms: latest
   neck.collar: latest
   neck.head-carrier: latest
