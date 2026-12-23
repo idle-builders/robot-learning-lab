@@ -19,6 +19,7 @@ What the robot has to do is set by the owner-approved targets in `infra/config/t
 - Prefer simple, one-variable-at-a-time comparisons and run quick Colab GPU smoke checks or short pilots whenever they give faster or clearer feedback than offline analysis; after two uninformative cycles, rethink the setup instead of repeating the same loop.
 - Prefer work the owner would care about; drop a line of work that neither moves APE0 forward nor teaches something worth knowing. When the owner rejects a direction, stop it.
 - When results disappoint, question your own setup (objectives, references, measurements) before asking for stronger hardware.
+- Remove your worktree once its work has landed or been dropped (`python3 infra/tools/worktree.py remove NAME`).
 - Leave nothing running or unassigned when the work ends. Mention GPU hours or Compute Units only when a GPU job ran.
 - Finish every Idle task with one Codex review round that fixes findings directly. The agent doing the work has the final say on the fixes. A task whose independent review gives the verdict done is closed, by Codex or by the owner. Carry findings that need the owner forward as questions or new tasks.
 
