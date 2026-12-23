@@ -909,8 +909,10 @@ Build, seconds total (geometry), each component alone; all six with 3 jobs take 
 | hand.spool | 1.2 | 1.2 |
 | hand.servo | 4.2 | 4.2 (3.3) |
 
-Equality: at both levels all 98 hand parts and the 20 `arm.shell` parts are byte-identical (vertices and faces) to the
-body manifest's meshes, so volume, bounds and deviation are unchanged (0). The components make exactly the 98 manifest
+At both levels, the main checkout's body manifest and the components have byte-identical vertices and faces for all
+98 hand parts and 15 of 20 `arm.shell` parts. The five left covers use different vertex indexing, with 35 to 113 more
+vertices per component mesh. Every triangle coordinate matches exactly (maximum difference 0 mm), so volume and
+bounds are unchanged. The components make exactly the 98 manifest
 parts that carry `hand` (none missing, none extra). `components/arm.py` changed, so every arm component rebuilt; each
 version's part records, STEP text and npz equal its previous version.
 

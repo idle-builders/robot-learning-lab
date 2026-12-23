@@ -83,8 +83,8 @@ def extract() -> dict:
     return sk
 
 
-class _NoMesh(type(ROOT)):
-    def open(self, *a, **k):
+class _NoMesh:
+    def __fspath__(self):
         raise RuntimeError("hand component read the wrist block mesh: add what it needs to the hand skeleton")
 
 
@@ -92,7 +92,7 @@ def install():
     H = builder()
     sk = json.loads(SKELETON.read_text())
     H.stage4_outline = lambda: _outline(sk["stage4_outline"])
-    H.STAGE4_MESH = _NoMesh(str(ROOT / H.STAGE4_MESH))
+    H.STAGE4_MESH = _NoMesh()
     return H
 
 
