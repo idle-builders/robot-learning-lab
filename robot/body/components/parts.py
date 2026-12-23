@@ -132,8 +132,8 @@ def why_stale(v: dict) -> str | None:
     return None
 
 
-def current(comp: str, level: str):
-    for v in index(comp):
+def current(comp: str, level: str, versions=None):
+    for v in index(comp) if versions is None else versions:
         if v["level"] == level and why_stale(v) is None:
             return v
     return None
@@ -357,13 +357,13 @@ def resolve(pins: dict | None = None) -> dict:
         if not want:
             continue
         if want == "latest":
-            v = current(comp, "final") or current(comp, "draft")
+            v = current(comp, "final", vs) or current(comp, "draft", vs)
         else:
             v = next((x for x in vs if x["version"] == want), None)
         newest = vs[0] if vs else None
         files = {p: str((store() / comp / v["version"] / f"{p}.glb").relative_to(store())) for p in v["parts"]} if v else {}
         out[comp] = dict(pinned=want, version={k: x for k, x in (v or {}).items() if k not in {"reads", "dirs"}} or None,
-                         newest=newest and newest["version"], newer_available=bool(v and v is not newest),
+                         newest=newest and newest["version"], newer_available=bool(v and v["version"] != newest["version"]),
                          versions=[{k: x[k] for k in ("version", "level", "at", "seconds", "valid", "note", "source")} for x in vs],
                          files=files)
     return out
@@ -373,7 +373,7 @@ def status():
     pins = load_pins()
     for comp in COMPONENTS:
         vs = index(comp)
-        cur = {lv: current(comp, lv) for lv in ("draft", "final")}
+        cur = {lv: current(comp, lv, vs) for lv in ("draft", "final")}
         newest = vs[0] if vs else None
         stale = why_stale(newest) if newest else "never built"
         print(f"  {comp:16s} pinned {pins.get(comp, '-'):10s} newest {newest['version'] if newest else '-':10s} "
