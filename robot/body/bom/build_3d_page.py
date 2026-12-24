@@ -1,5 +1,6 @@
 """One section of the declared body as a Claude 3D Builds design folder (named parts, covers, declared joints and ranges).
 
+  Check inputs with .venv/bin/python -B robot/body/bom/make.py status body and run make.py body if stale or missing.
   .venv/bin/python -B robot/body/bom/build_3d_page.py --section Shoulder,Elbow,"Hand / wrist" --side R --cad CAD [--sweep]
 
 The body manifest and definitions stay the source; the folder and the page made from it are disposable output, regenerated
@@ -203,7 +204,17 @@ def generate(out, title, keep, claims, man):
 
 def cad(cmd, *args):
     r = subprocess.run([str(cmd), *map(str, args)], capture_output=True, text=True, timeout=1800)
-    return r.stdout + r.stderr
+    log = r.stdout + "\n" + r.stderr + "\n"
+    if r.returncode:
+        log += f"ERROR CAD command exited {r.returncode}: {args[1:3]}\n"
+    return log
+
+
+def stale():
+    """How many generators of the body are out of date, from make.py status ('' when none)."""
+    r = subprocess.run([sys.executable, "-B", str(ROOT / "robot/body/bom/make.py"), "status", "body"], cwd=ROOT, capture_output=True, text=True)
+    m = re.search(r"(\d+) would run", r.stdout)
+    return "" if m and m[1] == "0" else (f"{m[1]} generators are" if m else "make.py status failed; it may be")
 
 
 def main():
@@ -228,27 +239,40 @@ def main():
         sys.exit("no part selected")
     title = a.title or "APE0 " + " ".join(filter(None, [a.side, a.section or a.parts]))
     out = a.out.resolve() / ident(title, set()).replace("_", "-")
-    shutil.rmtree(out, ignore_errors=True)
+    marker = out / ".ape0-3d-page"
+    if out.exists():
+        if out.is_symlink() or not marker.is_file():
+            ap.error(f"refusing to replace an unmarked output directory: {out}")
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    marker.touch()
     asm, count, notes = generate(out, title, keep, claims, man)
     proj = out / "project"
     steps, stls = (sorted((out / "in").glob(g)) for g in ("*.step", "*.stl"))
     log = cad(a.cad, proj, "--manifest", "new", "--import", *steps, *stls)
     (proj / "main.asm.txt").write_text(asm)          # after the import, which writes a main file of its own
-    log += cad(a.cad, proj, "--picture", out / "look.png", "--view", "iso,front,right,back")
+    if not any(x.startswith("ERROR") for x in log.splitlines()):
+        log += cad(a.cad, proj, "--picture", out / "look.png", "--view", "iso,front,right,back")
+        if not (out / "look.png").is_file():
+            log += "ERROR CAD produced no look.png\n"
     errors = [x for x in log.splitlines() if x.startswith("ERROR")]
-    bodies = re.search(r"^(\d+) bod", log, re.M)
-    if a.sweep and not errors:
+    bodies = re.search(r"^([1-9]\d*) bod", log, re.M)
+    if a.sweep and bodies and not errors:
         s = cad(a.cad, proj, "--move", "--minutes", 10)
         log += s
-        hits = [x for x in s.splitlines() if x.startswith("OVERLAP") and ", with " in x]
-        print(f"sweep: {len(re.findall(r'^Moved ', s, re.M))} joints, {len(hits)} overlaps while moving")
-        print("\n".join("  " + x[:220] for x in hits[:20]))
+        errors.extend(x for x in s.splitlines() if x.startswith("ERROR"))
+        if not errors:
+            hits = [x for x in s.splitlines() if x.startswith("OVERLAP") and ", with " in x]
+            print(f"sweep: {len(re.findall(r'^Moved ', s, re.M))} joints, {len(hits)} overlaps while moving")
+            print("\n".join("  " + x[:220] for x in hits[:20]))
     (out / "build.log").write_text(log)
     shutil.rmtree(out / "in")
     names = sorted(f.name for f in proj.iterdir())
     (out / "files.json").write_text(json.dumps([{"path": f"project/{n}"} for n in names if n != "main.asm.txt"]) + "\n")
     mb = sum(f.stat().st_size for f in proj.iterdir()) / 1e6
     print(f"{title}: {len(keep)} parts ({dict(count)}) -> {bodies.group(1) if bodies else '?'} bodies, {len(names)} files, {mb:.0f} MB, {time.time() - t0:.0f} s")
+    if (old := stale()):
+        print(f"note: the page shows the last built body: {old} out of date (make.py status body; make.py body)")
     for n in dict.fromkeys(notes):
         print("note:", n)
     if mb > PUBLISH_MB or len(names) > PUBLISH_FILES:

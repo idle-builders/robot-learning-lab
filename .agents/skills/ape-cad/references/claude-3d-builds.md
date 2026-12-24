@@ -20,7 +20,7 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
 1. Get the engine, once per release, into your scratchpad: read the type's instructions (`Artifact` list with scope `types`, then read its
    `type_url`), create or read an artifact of that type, and read by `paths` the files its `artifact-type/cli-files.txt` lists, plus that file. Write
    a wrapper that checks `cli.mjs` against the SHA-256 in those instructions on every run (`shasum -a 256 -c` on the Mac), then runs it with
-   Node 22+. Take the checksum from nowhere else. Releases change often (twice on 2026-12-24); on a mismatch, start this step again.
+   Node 22+. Take the checksum from nowhere else. Releases change often (three on 2026-12-24); on a mismatch, start this step again.
 2. Generate the folder. The Artifact tool publishes only from the session's working directory or scratchpad, hence `--out`:
 
    ```sh
@@ -28,6 +28,8 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
      --cad SCRATCH/bin/cad --out SCRATCH/pages --sweep
    ```
 
+   It shows the last built body and says when that is out of date. The neck's push link is held still (its motion is too far from a constant ratio), so the page shows it
+   overlapping while the head pitches.
 3. Look at `look.png`, then publish: `root` = the folder, `file_path` = its `project/main.asm.txt`, `files` = the list in `files.json`, and
    `type_url` for a new page or `url` to update one. Pages start private and contain vendor models; only the owner shares them.
 
