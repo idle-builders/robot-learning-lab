@@ -1,5 +1,5 @@
 """fem: static FEM of every scoped part that has a per-part FEM setup (its body definition's `fem` block, else data/part_settings.json -> part -> fem). One mesher, one solver
-(fem_core; a part without a native STEP is meshed from its closed surface mesh), run along the part's decided print direction (process.up; --fem-variant studied_axes: the stored layer_normal_axes). Per part, material and layer-normal axis: p99 / peak von Mises, p99 layer tension, strength ratios (in-plane and across layers), max displacement per load case."""
+(fem_core; a part without a native STEP is meshed from its closed surface mesh), run along the part's decided print direction (process.up; --fem-variant studied_axes: the stored layer_normal_axes). Per part, material and layer-normal axis: p99 / peak von Mises, p99 layer tension, local von Mises and layer tension (averaged over a 0.6 mm ball, with location: fem_core.local_stress), strength ratios (in-plane and across layers), max displacement per load case."""
 from __future__ import annotations
 
 import json
@@ -19,9 +19,9 @@ def _has(ctx):
 
 
 @register("fem", _has,
-          warnings=("parts_with_setup_not_run", "parts_meshed_at_retry_h", "collar_sleeves_material_assumed", "cg_solves_with_residual_above_10x_rtol"))
+          warnings=("parts_with_setup_not_run", "parts_meshed_at_retry_h", "collar_sleeves_material_assumed", "cg_solves_with_residual_above_10x_rtol", "cases_with_local_ratio_below_1"))
 def run(ctx):
-    """Static FEM of scoped parts with a setup: p99 / peak von Mises, layer tension, strength ratio, displacement per load case."""
+    """Static FEM of scoped parts with a setup: p99, local and peak von Mises, layer tension, strength ratio, displacement per load case."""
     variant = getattr(ctx, "fem_variant", None)
     per, cases, skipped = {}, [], {}
     for n in ctx.scope:
@@ -76,17 +76,19 @@ def run(ctx):
                 for c, r in rows.items():
                     cases.append(dict(part=n, mating_part=None, pose=f"{c} / {m} / layer normal {ln}", location_mm=r["peak_vm_location_mm"],
                                       unit="MPa", value=r["p99_vm_MPa"], what="p99 von Mises (volume)", strength_ratio=r["p99_strength_ratio"],
-                                      p99_layer_tension_MPa=r["p99_layer_tension_MPa"], layer_strength_ratio=r["p99_layer_ratio"], layer_normal_source=per[n]["layer_direction"]["source"]))
+                                      p99_layer_tension_MPa=r["p99_layer_tension_MPa"], layer_strength_ratio=r["p99_layer_ratio"], **{k: r[k] for k in FC.LOCAL_VM_KEYS[:3] + FC.LOCAL_LAYER_KEYS[:3]}, layer_normal_source=per[n]["layer_direction"]["source"]))
     cases.sort(key=lambda c: -c["value"])
     bad = sum(1 for c in cases if c["strength_ratio"] is not None and c["strength_ratio"] < 1.0)
     fbp = Findings()
     fbp.count("cases_with_p99_strength_ratio_below_1", [c["part"] for c in cases if c["strength_ratio"] is not None and c["strength_ratio"] < 1.0])
+    weak = [c["part"] for c in cases if any(c[k] is not None and c[k] < 1.0 for k in ("local_strength_ratio", "local_layer_ratio"))]
+    fbp.count("cases_with_local_ratio_below_1", weak)
     fbp.count("parts_with_setup_not_run", list(skipped))
     for n, p in per.items():
         fbp.add(n, "parts_meshed_at_retry_h", bool(p.get("mesh_retry")))
         fbp.add(n, "collar_sleeves_material_assumed", sum(int(c.get("assumed_sleeves", 0)) for c in (p.get("bore_collars") or {}).values()))
         fbp.add(n, "cg_solves_with_residual_above_10x_rtol", sum(1 for x in p["solver"] if x.get("residual_above_10x_rtol")))
-    return dict(per_part=per, worst_cases=cases, findings_by_part=fbp.done(), bad_events=dict(cases_with_p99_strength_ratio_below_1=bad, parts_with_setup_not_run=len(skipped),
+    return dict(per_part=per, worst_cases=cases, findings_by_part=fbp.done(), bad_events=dict(cases_with_p99_strength_ratio_below_1=bad, cases_with_local_ratio_below_1=len(weak), parts_with_setup_not_run=len(skipped),
                                                                  parts_meshed_at_retry_h=sum(1 for p in per.values() if p.get("mesh_retry")),
                                                                  collar_sleeves_material_assumed=sum(int(c.get("assumed_sleeves", 0)) for p in per.values() for c in (p.get("bore_collars") or {}).values()),
                                                                  cg_solves_with_residual_above_10x_rtol=sum(1 for p in per.values() for x in p["solver"] if x.get("residual_above_10x_rtol"))),

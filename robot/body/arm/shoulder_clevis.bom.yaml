@@ -95,21 +95,13 @@ parts:
       the rear idler has no sleeve site on this part); load: the 4 sleeve sites at the roll C047 main horn (the old stage_interface_specs called
       this interface the roll motor case; in today''s roll-flip body the sites touch the roll output horn, the roll case is on stage 2). Load
       cases: the arm load envelope (load_cases_doc); the old ARM_LOAD_WRENCHES are the variant short_arm_wrenches. Sleeve sites come from the
-      sleeve companion part''s bores, so they follow the part. Regions: 304 steel collars 0.7 mm around every sleeve bore (0.25 mm beyond the
-      ends); no metal seat regions (the parts carry no metal inserts except the sleeves; the polymer under the Al servo cases is polymer). The
+      sleeve companion part''s bores, so they follow the part. Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24); no metal seat regions (the parts carry no metal inserts except the sleeves; the polymer under the Al servo cases is polymer). The
       load patch is rigid (all its nodes follow one rigid-body motion, the wrench acts on it at the load centroid): the sleeve rings cannot bend
       independently.'
     mesh_h_mm: 1.2
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    regions:
-    - material: Steel 304 sleeve
-      where:
-        bore_collars:
-          of: R_shoulder_pitch_to_roll_combined_steel_sleeves
-          r_extra_mm: 0.7
-          end_extra_mm: 0.25
     supports:
       pitch_horn:
         holes:
@@ -118,7 +110,6 @@ parts:
           - upper__R_pitch_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
-          rim_mm: 2.0
     load:
       holes:
         of: R_shoulder_pitch_to_roll_combined_steel_sleeves
@@ -126,7 +117,6 @@ parts:
         - upper__R_roll_STS3250_horn
         gap_mm: 2.0
         r_max_mm: 5.0
-        rim_mm: 2.0
       rigid: true
     load_cases:
       manip_1p5kg_reach:
@@ -300,7 +290,6 @@ parts:
             - upper__R_roll_STS3250_horn
             gap_mm: 2.0
             r_max_mm: 5.0
-            rim_mm: 2.0
           rigid: true
         - holes:
             of: R_shoulder_pitch_to_roll_combined_steel_sleeves
@@ -308,7 +297,6 @@ parts:
             - upper__R_roll_STS3250_idler
             gap_mm: 2.0
             r_max_mm: 5.0
-            rim_mm: 2.0
           rigid: true
           free_rotation_about_joint: R_shoulder_roll
         materials:
@@ -340,7 +328,6 @@ parts:
             - upper__R_roll_STS3250_horn
             gap_mm: 2.0
             r_max_mm: 5.0
-            rim_mm: 2.0
           rigid: true
         - holes:
             of: R_shoulder_pitch_to_roll_combined_steel_sleeves
@@ -348,7 +335,6 @@ parts:
             - upper__R_roll_STS3250_idler
             gap_mm: 2.0
             r_max_mm: 5.0
-            rim_mm: 2.0
           rigid: true
           free_rotation_about_joint: R_shoulder_roll
         materials:
@@ -375,7 +361,6 @@ parts:
             - upper__R_roll_STS3250_horn
             gap_mm: 2.0
             r_max_mm: 5.0
-            rim_mm: 2.0
           rigid: true
         materials:
         - Bambu PAHT-CF
@@ -466,13 +451,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    regions:
-    - material: Steel 304 sleeve
-      where:
-        bore_collars:
-          of: L_shoulder_pitch_to_roll_combined_steel_sleeves
-          r_extra_mm: 0.7
-          end_extra_mm: 0.25
     supports:
       pitch_horn:
         holes:
@@ -481,7 +459,6 @@ parts:
           - upper__L_pitch_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
-          rim_mm: 2.0
     load:
       holes:
         of: L_shoulder_pitch_to_roll_combined_steel_sleeves
@@ -489,7 +466,6 @@ parts:
         - upper__L_roll_STS3250_horn
         gap_mm: 2.0
         r_max_mm: 5.0
-        rim_mm: 2.0
       rigid: true
     load_cases:
       manip_1p5kg_reach:
@@ -531,7 +507,7 @@ parts:
       part); load: the 4 sleeve sites at the roll C047 main horn (the old stage_interface_specs called this interface the roll motor case; in
       today''s roll-flip body the sites touch the roll output horn, the roll case is on stage 2). Load cases: the arm load envelope (load_cases_doc);
       the old ARM_LOAD_WRENCHES are the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow
-      the part. Regions: 304 steel collars 0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the parts carry no
+      the part. Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24); no metal seat regions (the parts carry no
       metal inserts except the sleeves; the polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes follow one rigid-body
       motion, the wrench acts on it at the load centroid): the sleeve rings cannot bend independently.'
     variants:
@@ -650,7 +626,6 @@ parts:
             - upper__L_roll_STS3250_horn
             gap_mm: 2.0
             r_max_mm: 5.0
-            rim_mm: 2.0
           rigid: true
         - holes:
             of: L_shoulder_pitch_to_roll_combined_steel_sleeves
@@ -658,7 +633,6 @@ parts:
             - upper__L_roll_STS3250_idler
             gap_mm: 2.0
             r_max_mm: 5.0
-            rim_mm: 2.0
           rigid: true
           free_rotation_about_joint: L_shoulder_roll
         materials:
@@ -690,7 +664,6 @@ parts:
             - upper__L_roll_STS3250_horn
             gap_mm: 2.0
             r_max_mm: 5.0
-            rim_mm: 2.0
           rigid: true
         - holes:
             of: L_shoulder_pitch_to_roll_combined_steel_sleeves
@@ -698,7 +671,6 @@ parts:
             - upper__L_roll_STS3250_idler
             gap_mm: 2.0
             r_max_mm: 5.0
-            rim_mm: 2.0
           rigid: true
           free_rotation_about_joint: L_shoulder_roll
         materials:
@@ -725,7 +697,6 @@ parts:
             - upper__L_roll_STS3250_horn
             gap_mm: 2.0
             r_max_mm: 5.0
-            rim_mm: 2.0
           rigid: true
         materials:
         - Bambu PAHT-CF

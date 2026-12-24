@@ -936,6 +936,45 @@ Through `run.py` on `L_thigh_roll_flip`: 352 mm2 on `L_knee_ST3025_case` at dist
 - **Load-path slices for torso and neck.** Axis and range of the neck root cradle, yaw-to-pitch link, pitch-to-head cradle, head carrier and torso chassis are the dominant-axis span between the centroids of the FEM support holes and load holes (labelled `set_by`; a first reading, not designer-confirmed). Thinnest slabs: chassis 252 mm2, root cradle 16 mm2 (1 severed branch), yaw-to-pitch link 47 mm2, pitch-to-head cradle 91 mm2, head carrier 2.5 mm2.
 - **Summary noise.** The bed margin of a part that fits and the STEP-vs-mesh difference are `context` cases: listed in the report, counted in the summary; a negative bed margin stays a finding. Setup timers are no longer added to the check seconds; collision-sweep `overlapping_pairs` counts distinct pairs, not pair x joint; same-link pairs print no pose.
 
+## FEM at screw holes: bore walls and local stress (2026-12-24, T-3ha3n2)
+
+Three things hid the stress at screw holes. A `holes` patch held the bore plus a 2 mm rim, so on a small boss (wrist block servo legs: bore r 1.75, tip r 3.0) the outside was clamped too and the tip read about 4 MPa layer tension instead of 28. The 0.7 mm steel collars turned printed material round each bore into steel and left it out of the figures. The verdict was a p99 over the part's whole volume, which dilutes a small loaded spot in a bulky part. Now:
+
+- **Support and load.** A `holes` patch is the bore wall the sleeve is pressed into (`rim_mm` 0, the default); no collars. The sleeve is 50 x stiffer than the print, so the wall moves as one rigid piece. The 14 setups that held sleeve holes with a 2 mm rim (10 arm connectors, torso chassis, front and rear carrier, head carrier) are switched. `rim_mm` > 0 stays for a screw head pressing the print itself (fan bridge plate, heatsink guard).
+- **Local stress.** Beside p99 the check reports the largest von Mises and layer tension of the stress averaged over a 0.6 mm ball (one extrusion line each way, about 0.9 mm3; `fem_core.local_stress`), each with its location, its distance to the nearest held or loaded node and the number of elements in the ball. Over an envelope each measure is taken at its own worst wrench. The average is linear in the wrench, so it is made once per unit wrench; the envelope loop is now matrix products (wrist block, 10130 wrenches: about 90 s per case, all three cases 330 s in total).
+- **Not modelled.** Face contact between part and mating part (it would carry compression, so the bore edges read high) and the pre-stress of pressing and screwing.
+
+Verified on `R_forearm_wrist_block` under one recovery wrench (PAHT-CF, MPa; local = 0.6 mm ball):
+
+| model | elements | p99 | peak | local von Mises | local layer tension | displacement mm |
+|---|---|---|---|---|---|---|
+| old (2 mm rim, collars) | linear, h 0.9 | 8.3 | 52 | 17.7 | 14.8 | 0.075 |
+| bore wall (new) | linear, h 0.9 | 12.9 | 64 | 37.7 | 20.6 | 0.098 |
+| bore wall (new) | linear, h 0.6 | 13.3 | 101 | 40.2 | 20.2 | 0.100 |
+| bore wall (new) | quadratic, h 1.3 | 13.5 | 62 | 44.2 | 18.8 | 0.107 |
+| real sleeves meshed as steel | linear, h 0.9 | 12.9 | 68 | 38.1 | 18.6 | 0.103 |
+| real sleeves meshed as steel | quadratic, h 1.3 | 13.5 | 61 | 44.2 | 19.3 | 0.113 |
+
+The bore wall gives the same answer as meshed sleeves. Refining h 0.9 -> 0.6 over the full envelope moves the local values by -2 to +7 % and the peak by +50 to +56 %. The check's linear elements read local von Mises about 15 % under the quadratic ones.
+
+Margins of the arm connectors, recovery case (58.84 N at the hand, worst of about 10,100 wrenches, lower of R and L, PAHT-CF dry data sheet 88 MPa in plane / 64 MPa across layers). Ratio = strength / stress:
+
+| connector | old p99 von Mises / layer | new p99 von Mises / layer | new local von Mises | new local layer |
+|---|---|---|---|---|
+| wrist block | 10.6 / 15.1 | 6.8 / 12.3 | 2.25 | 3.10 |
+| shoulder roll to yaw | 8.7 / 13.2 | 5.5 / 9.1 | 1.96 | 2.78 |
+| upper arm yaw to elbow | 6.4 / 15.5 | 3.9 / 12.0 | 1.07 | 0.92 |
+| forearm elbow to wrist, stored setup (horn only) | 1.39 / 2.24 | 1.27 / 2.23 | 0.60 | 0.87 |
+| forearm, horn + idler (R) | - | 2.47 / 14.5 | 0.91 | 3.21 |
+| shoulder pitch to roll, stored setup (horn only) | 1.25 / 2.01 | 1.04 / 1.68 | 0.42 | 0.43 |
+| shoulder pitch to roll, horn + idler (R, `shoulder_u`) | 2.71 / 4.73 | 2.45 / 4.43 | 0.97 | 1.28 |
+
+The stored setups of the forearm and of the shoulder pitch-to-roll part carry everything through the servo horn, although both parts are also screwed to the idler. With the idler as a bearing (forces, no torque about the axis) both gain a lot, and still read local von Mises at or just past strength. Their hot spots are root fillets (0.8 mm radius on the shoulder part) 7-12 mm away from any screw, so the old setups had them too (local ratio 0.44 and 0.64) and only p99 hid them. The upper arm's are at the yaw-horn bore edges, where the missing face contact makes the reading conservative. The forearm row with the idler holds the hand end and loads the elbow end with the opposite wrench, which gives the same field because both ends are rigid (horn only: identical to the check).
+
+Torso and head with the new setups, lowest local ratio (von Mises / layer): chassis PAHT-CF 1.67 / 1.34, PETG-CF 1.11 / 0.80 (combined stall, at (-45, 15, 342), 17 mm from the held or loaded holes); front carrier 7.3 / 15.3; rear carrier 58 / 102; head carrier 3.58 / 5.78.
+
+Open: load patches of the shin, ankle coupler, hip yaw-to-pitch and neck servo mounts still take a rim round sleeved holes (`fem_setup` counts them as `sleeve_hole_patches_with_rim`), and the palm floor and paw still use collars. The across-layer strength is Bambu's dry data sheet value (64 MPa); a pulled bar in Claude 3D Builds behaved as if a typical print had about 18 MPa, which would divide every layer ratio by 3.6. A printed PAHT-CF pull coupon with a 4 mm2 neck breaks near 26 kg or 7 kg respectively and settles it. The `convergence` blocks in the body definitions were measured with the old setups.
+
 ## FEM completeness: origins, shells, left arm, published evidence (2026-11-19)
 
 - Wrench origins are derived: `origin_mm` takes `{"joint": J | "joints": [A, B], "offset_mm": [...]}` (resolved in `fem_core.origin_of` from the manifest joints; two joints give their midpoint). The three setups still typed (roll-flip thigh and hip pitch-to-roll, pelvis cradle) are converted; derived equals the typed value exactly (thigh [32, 4, 141.65] from R_knee, hip pitch-to-roll [37, 7.2, 190] from R_hip_roll, cradle [0, 6, 231.35] from the R/L hip pitch midpoint). The `legacy_coordinates` variants keep their typed old-body points, which lie 12 mm further out in x than the derived ones (the old legs were 12 mm narrower), except the cradle (0 mm).
