@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -1392,6 +1393,14 @@ def build():
                 bosses.append(trimesh.creation.box(bounds=[[xa, y0, z - BOSS_WEB_H / 2], [xb, y1, z + BOSS_WEB_H / 2]]))
         holes.append(trimesh.creation.cylinder(SLEEVE_R, 40.0, sections=48, transform=_ty(x, tip + sg * 15.0, z)))
         holes += head_seat_cutters(x, y_out, z, sg, q["fit"]["y_seat"], q.get("skin_normal"))
+    for y_tip, z0_, z1_, xs_ in FALL_RIBS:      # ribs inside the skin, their tips just off the Stage 4 plates: a fall's push goes through them
+        y_ft, y_sk, dz_ = FALL_RIB_FOOT["y"][0], FALL_RIB_FOOT["y"][1], FALL_RIB_FOOT["dz"]
+        rib = lambda x_, prof: trimesh.convex.convex_hull([[x_ + sx * FALL_RIB_T / 2, y, z] for sx in (-1, 1) for y, z in prof])
+        far = math.copysign(60.0, y_tip); ft = math.copysign(y_ft, y_tip); sk = math.copysign(y_sk, y_tip)
+        for x_ in xs_:
+            bosses.append(rib(x_, [(y_tip, z0_), (y_tip, z1_), (far, z0_), (far, z1_)]))
+            if y_tip < 0:              # the front ribs' sloped foot along the skin
+                bosses.append(rib(x_, [(ft, z0_), (ft, z1_), (sk, z0_ - dz_[0]), (sk, z1_ + dz_[1]), (far, z0_ - dz_[0]), (far, z1_ + dz_[1])]))
     hull_out = kit.mf(_outer_hull(th, zs, ro))
     boss = M.Manifold.batch_boolean([kit.mf(b) for b in bosses], M.OpType.Add) ^ hull_out
     round_ = ((M.Manifold.batch_boolean([kit.mf(b) for b in fillets], M.OpType.Add) ^ hull_out) - cut) if fillets else None
@@ -1472,6 +1481,7 @@ def build():
 # (build_upper_hip_connectors.bom.yaml RF_POST_INSERT_REAR): head -> sleeve -> insert, the M3x6 3.5 mm into the insert.
 SLEEVE_R, SLEEVE_BORE_R = CFG["SLEEVE_R"], CFG["SLEEVE_BORE_R"]
 BOSS_R = CFG["BOSS_R"]
+FALL_RIBS, FALL_RIB_T, FALL_RIB_FOOT = CFG["FALL_RIBS"], CFG["FALL_RIB_T"], CFG["FALL_RIB_FOOT"]
 BOSS_FILLET_R, BOSS_FILLET_SINK = CFG["BOSS_FILLET_R"], 0.8   # mm: round at the front boss roots; depth its foot is sunk into the wall
 SPLIT_Y = CFG["SPLIT_Y"]             # front half y < SPLIT_Y[0], back half y > SPLIT_Y[1]
 BOSS_WEB_GAP, BOSS_WEB_H = 1.5, 8.0  # mm: boss-to-wall gap that gets a web, web height
