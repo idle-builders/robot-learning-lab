@@ -2117,42 +2117,6 @@ RF_SERVO_OLD = {"case": "roll_servo_case_reference", "horn": "roll_upper_horn_re
                 "idler": "roll_passive_idler_reference"}                                    # the STS3250 members replace
 
 
-def swap_roll_servos(parts: list) -> list:
-    """compose entry `roll-servos` (build_upper_hip_connectors.bom.yaml): the shell-pass hip-roll rows (the ST3215 vendor STEP
-    the body was built on) replaced by the STS3250 STEP members roll-flip-cad placed (cad-manifest `servos`). Each new row
-    copies its old row (the shaft its horn's) for the display and identity fields; the case keeps the servo's catalogue mass
-    and motor, the members inside it carry none."""
-    import copy
-    import json
-    cad = json.loads((RF_ART / "cad-manifest.json").read_text())
-    servos = cad.get("servos") or []
-    if not servos:
-        print("WARNING roll-servos: cad-manifest.json has no servos: run build_upper_hip_connectors.py --roll-flip")
-        return parts
-    by = {p["name"]: p for p in parts}
-    old = {f"{s}_{b}" for s in "RL" for b in RF_SERVO_OLD.values()}
-    out = [p for p in parts if p["name"] not in old]
-    for r in servos:
-        src = by.get(f"{r['side']}_{RF_SERVO_OLD.get(r['member'], RF_SERVO_OLD['horn'])}")
-        q = copy.deepcopy(src) if src else {}
-        for k in ("native_solid_count", "native_validity", "volume_mm3", "native_step_offset_mm", "placement_offset_mm", "source",
-                  "mesh_native_bound_max_difference_mm", "roll_flip", "held_parts", "mirrored_from"):
-            q.pop(k, None)
-        if r["member"] != "case":
-            q.pop("motor", None); q.pop("mass_kg", None); q.pop("mass_basis", None)
-        q.update(name=r["name"], physical_part_id=r["name"], bom_group=f"{r['side']}_roll_{RF_STS_KEY}", owning_link=r["owning_link"],
-                 native_step=r["native_step"], native_step_sha256=r["native_step_sha256"], mesh=r["mesh"], mesh_sha256=r["mesh_sha256"],
-                 mesh_units="mm", bounds_mm=r["bounds_mm"], volume_mm3=r["volume_mm3"], native_solid_count=r["solids"],
-                 material="Feetech STS3250 STEP member " + r["member"],
-                 role={"case": "purchased_servo_case_family_reference", "shaft": "servo_output_shaft"}.get(
-                     r["member"], "purchased_servo_output_family_reference"),
-                 roll_servo=(f"Feetech STS3250 STEP member {r['member']} (solids {r['step_solids']}) placed by "
-                             "build_upper_hip_connectors.py rf_servo_transforms (registered on the ST3215 shell-pass rows; "
-                             + ("turned with the thigh" if r["member"] == "case" else "on the pitch link") + ")"))
-        out.append(q)
-    return out
-
-
 if __name__ == "__main__":
     import sys
     build_roll_flip(stage5_only="--stage5-only" in sys.argv)    # --roll-flip (the generator's flag) is the only mode

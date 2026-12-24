@@ -49,7 +49,7 @@ Kit pattern (docs/design/design-kit.md section 2):
             the boot's footprint at Z_BASE (the monocoque bottom); top-open pockets for the three FSR 402 stacks at today's
             sites (foot-contact-coupon.json stack: head 19.4, neck 14, tail 10 x 22, floors at the actuator and tail bottoms).
 
-  .venv/bin/python -B robot/body/bom/make.py foot-shell                                                         # build (the chain step)
+  .venv/bin/python -B robot/body/components/parts.py build foot.shell --level final                             # build
   python3 infra/tools/memguard.py --timeout-s 1800 -- .venv/bin/python -B robot/body/leg/foot_shell.py design   # stations + caps + opening, printed
   python3 infra/tools/memguard.py --timeout-s 900 -- .venv/bin/python -B robot/body/leg/foot_shell.py margins   # requirement margins per point set
   python3 infra/tools/memguard.py --timeout-s 1800 -- .venv/bin/python -B robot/body/leg/foot_shell.py measure  # all measurements -> report

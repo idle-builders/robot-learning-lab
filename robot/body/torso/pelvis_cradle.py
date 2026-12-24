@@ -352,46 +352,8 @@ def _step_bounds(shape):
 
 
 # -------------------------------------------------------------------------------------------------------- manifest
-def swap_parts(parts):
-    """The manifest part list with the cradle replaced by the B-rep one (native_step, mesh, volume). Without the build output the
-    manifest stays as it is (mesh-only cradle) and says so."""
-    f = OUT / "records.json"
-    if not f.exists():
-        print(f"WARNING pelvis cradle: {f.relative_to(ROOT)} missing, the mesh-only cradle stays; run "
-              "`.venv/bin/python -B robot/body/torso/pelvis_cradle.py build` (T-dgz6qv) first")
-        return parts
-    recs = json.loads(f.read_text())["records"]
-    rec = recs[NAME]
-    res = []
-    for p in parts:
-        if p["name"] == SLEEVES and SLEEVES in recs:
-            q = dict(p); q.update({k: v for k, v in recs[SLEEVES].items() if k != "pelvis_cradle"})
-            q.pop("native_step_unmodified", None); q.pop("placement_offset_mm", None)
-            q["mesh_note"] = "the cradle's 4 joint sleeves (robot/body/torso/pelvis_cradle.py, T-j4yf5h)"
-            res.append(q)
-            continue
-        if p["name"] == NAME:
-            q = dict(p); q.update({k: v for k, v in rec.items() if k != "pelvis_cradle"})
-            q.pop("native_step_unmodified", None); q.pop("placement_offset_mm", None)
-            q["mesh_note"] = "clean cradle on the design kit (robot/body/torso/torso_carriers.py cradle, T-j4yf5h)"
-            res.append(q)
-        else:
-            res.append(p)
-    return res
-
-
-def apply(variant: Path = VARIANT, out: Path | None = None):
-    man = json.loads(variant.read_text())
-    man["parts"] = swap_parts(man["parts"])
-    (out or variant).write_text(json.dumps(man, indent=1) + "\n")
-    print("wrote", out or variant)
-
-
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["build", "apply"])
+    ap.add_argument("phase", choices=["build"])
     ap.add_argument("--max-tools", type=int, default=None)
-    ap.add_argument("--variant", default=str(VARIANT))
-    ap.add_argument("--out", default=None)
-    a = ap.parse_args()
-    build(a.max_tools) if a.phase == "build" else apply(Path(a.variant), Path(a.out) if a.out else None)
+    build(ap.parse_args().max_tools)

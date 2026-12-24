@@ -21,15 +21,17 @@ Background and measurements: [docs/research/build-and-landing.md](../../../docs/
 .venv/bin/python -B robot/body/components/parts.py pin arm.forearm latest
 ```
 
-**The whole body for the checks** (2026-12-24): build every component, then put the body manifest together from them, with the
-screws and washers moved to the tubes' new ends (`body_manifest.py`). From scratch 199 s for the 43 components with 5 jobs, and
-25 s for the manifest; only what changed is rebuilt. The make.py chain runs the same builders one after another plus the old
-assembly steps, takes far longer, and its manifest is only as new as its last run (a stale one gave wrong FEM margins, T-8xkzgx).
+**The whole body** (2026-12-24): build every component, then put the body manifest together from them (`body_manifest.py`): the
+layout `robot/body/skeleton/body-layout.json` (joints, bought parts with their geometry in `artifacts/robot/body/inputs/`, each
+part's metadata), every component's newest final, and the screws and washers moved to the connectors' tubes. From scratch 3-5 min
+for the 43 components with 5 jobs and about 20 s for the manifest; only what changed is rebuilt. It replaced the make.py chain,
+removed the same day (owner): that ran the builders one after another, and a stale manifest of its had given wrong FEM margins
+(T-8xkzgx). `skeleton/` files are sources now; the whole-body manifests their `extract` functions read are not made any more.
 
 ```bash
 .venv/bin/python -B robot/body/components/parts.py build arm foot hand hip leg neck sensing torso --level final --jobs 5
 .venv/bin/python -B robot/body/components/body_manifest.py
-.venv/bin/python -B robot/body/checks/run.py --manifest .cache/work/body/manifest.json --parts NAME --checks light
+.venv/bin/python -B robot/body/checks/run.py --parts NAME --checks light
 ```
 
 ## Converting a section
@@ -46,8 +48,7 @@ One module per section, `robot/body/components/<section>.py` (see [arm.py](arm.p
 
 Steps, each checked before the next:
 
-1. **Find what the builder reads from the body.** The generator's newest cache entry lists every file it read
-   (`.cache/work/gen-cache/entries/<generator>/`); the reads under `artifacts/` from other generators, and the
+1. **Find what the builder reads from the body.** The component version's `version.json` lists every file it read; the reads under `artifacts/` from other generators, and the
    manifest(s) it loads, are what the skeleton must replace. Find the few functions that turn them into numbers (servo
    transforms, hole positions, mount points, axes).
 2. **Extract** those functions' results into the section skeleton (`extract`). Do not change the builders: the module

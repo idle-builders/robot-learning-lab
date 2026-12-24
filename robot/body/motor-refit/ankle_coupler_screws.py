@@ -246,73 +246,8 @@ def build():
 
 
 
-def swap_parts(parts):
-    """The manifest part list with the ankle coupler + sleeves of both sides replaced by the edited ones (offset 0), the washers
-    under the wheel-horn screw heads added after the sleeves, and the coupler's wheel-horn head seat recorded (screw_seat_planes:
-    the generated screws seat on the washers, which are not among the clamped parts connector_screws.json names)."""
-    if not (OUT / "records.json").exists():   # derived output not built here: keep the manifest buildable, say so loudly
-        print(f"WARNING ankle coupler: {(OUT / 'records.json').relative_to(ROOT)} missing, the UNEDITED coupler stays in the "
-              "manifest; run `.venv/bin/python -B robot/body/motor-refit/ankle_coupler_screws.py build` (T-9wpegg) first")
-        return parts
-    built = json.loads((OUT / "records.json").read_text())
-    recs, wplan = built["records"], built["plan"]["wheel"]
-    res = []
-    for p in parts:
-        if p["name"][2:].startswith(WASHER_PART + "_"):   # a manifest that already carries them: added again below
-            continue
-        if p["name"] in recs:
-            q = dict(p); q.update(recs[p["name"]]); q.pop("native_step_offset_mm", None); q.pop("placement_offset_mm", None)
-            q["ankle_coupler_screws"] = "edited by robot/body/motor-refit/ankle_coupler_screws.py (T-9wpegg, T-kmcn4j)"
-            if p["name"][2:] == PART:
-                m = -1.0 if p["name"].startswith("L_") else 1.0
-                q["screw_seat_planes"] = {g: [0, m * pl["head_seat_x"]] for g, pl in wplan.items()
-                                          if isinstance(pl, dict) and pl.get("washer_mm")}
-            res.append(q)
-            if p["name"][2:] == SLEEVES:            # the washers after their sleeves (none in an older build the bootstrap pass reads)
-                for nm in sorted(k for k in recs if k.startswith(p["name"][:2] + WASHER_PART + "_")):
-                    w = dict(q); w.update(recs[nm])
-                    w.update(name=nm, physical_part_id=nm, bom_group=p["name"][:2] + WASHER_PART, role="standard_nominal", hardware_kind="washer",
-                             material=f"ISO 7092 M3 washer 3.2 / 6.0 x 0.5 ({BOM_CONFIG.material(nm, 'ankle-coupler-screws', fallback='HARDWARE_MATERIAL')})",
-                             manufacturing="ISO 7092 M3 washer (bought) under an ankle-pitch horn screw head, on its sleeve tube's end")
-                    res.append(w)
-        else:
-            res.append(p)
-    return res
-
-
-@contextlib.contextmanager
-def only_connector():
-    """screw_plan.connectors() restricted to this connector (roll_flip_checks.hip_screws walks all of them)."""
-    import screw_plan as SP
-    full = SP.connectors
-    SP.connectors = lambda: {CONNECTOR: full()[CONNECTOR]}
-    try:
-        yield
-    finally:
-        SP.connectors = full
-
-
-def patch_parts(parts, man):
-    sys.path.insert(0, str(ROOT / "robot/body/leg"))
-    import roll_flip_checks as RF
-    res = [p for p in swap_parts(parts) if not (p["name"][2:].startswith("B13_output_NBK_M3x4_H0p8_") and p["role"] == "fastener_proxy")]
-    with only_connector():
-        rows, _ = RF.hip_screws(res, man)
-    return res + rows
-
-
-def apply(variant: Path = VARIANT, out: Path | None = None):
-    """Patch a roll-flip variant manifest in place (or into `out`)."""
-    man = json.loads(variant.read_text())
-    man["parts"] = patch_parts(man["parts"], man)
-    (out or variant).write_text(json.dumps(man, indent=1) + "\n")
-    print("wrote", out or variant, len(man["parts"]), "parts")
-
-
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["build", "apply"])
-    ap.add_argument("--variant", default=str(VARIANT))
-    ap.add_argument("--out", default=None)
-    a = ap.parse_args()
-    build() if a.phase == "build" else apply(Path(a.variant), Path(a.out) if a.out else None)
+    ap.add_argument("phase", choices=["build"])
+    ap.parse_args()
+    build()

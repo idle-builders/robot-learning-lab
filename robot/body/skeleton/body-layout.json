@@ -1,5 +1,5 @@
 {
- "_doc": "Where every part of the body sits and what it is: the joints, the bought parts with their geometry (artifacts/robot/body/inputs, frozen 2026-12-24 when the make.py chain that placed them was removed), and per component part its metadata (link, role, colour, material). Read by robot/body/components/body_manifest.py. on_tube: the set tube a screw stands on when its length was chosen.",
+ "_doc": "Where every part of the body sits and what it is: the joints, the bought parts with their geometry (artifacts/robot/body/inputs, frozen 2026-12-24), and per component part its metadata (link, role, colour, material). Read by robot/body/components/body_manifest.py. on_tube: the set tube a screw stands on when its length was chosen.",
  "schema": "cove50.complete-fdm-body.assembly-parts.v1",
  "root_link": "torso",
  "model_units": "m",

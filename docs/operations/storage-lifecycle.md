@@ -113,7 +113,7 @@ published results or offloaded evidence. It updates the Git-ignored `data/catalo
 and the pointer copy in the bucket, which `restore` fetches when the local file is missing.
 Without it, a new computer cannot reach anything offloaded after the previous backup.
 
-## Delete proposal for old study folders (measured 2026-11-23, nothing deleted yet)
+## Delete proposal for old study folders (measured 2026-11-23; `rebuild_chain.py` below was removed 2026-12-24)
 
 Owner decision (2026-11-23): delete all of tier 1 and prune all of tier 2 locally, remove the
 156,815 dangling symlinks and the folders left empty; keep the hold tier until each folder is

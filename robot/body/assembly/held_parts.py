@@ -379,40 +379,8 @@ def build():
     print("wrote", (OUT / "records.json").relative_to(ROOT), flush=True)
 
 
-def swap_parts(parts):
-    """The part list with the held-parts edits applied (idempotent). Without the build output it stays as it was and says so."""
-    if not (OUT / "records.json").exists():
-        print(f"WARNING held parts: {(OUT / 'records.json').relative_to(ROOT)} missing, the fan stack and "
-              f"the stale front-shell screws stay as they were; run `.venv/bin/python -B robot/body/assembly/held_parts.py build` ({TASK})")
-        return parts
-    d = json.loads((OUT / "records.json").read_text())
-    new_names = {r["name"] for r in d["new_rows"]}
-    drop = set(d["remove"]) | set(d["replace"]) | new_names
-    res = []
-    for p in parts:
-        if p["name"] in drop:
-            continue
-        if p["name"] in d["records"]:
-            q = dict(p); q.update(d["records"][p["name"]]); q.pop("placement_offset_mm", None)
-            q.pop("native_step_offset_mm", None)
-            res.append(q)
-        else:
-            res.append(p)
-    return res + [copy.deepcopy(r) for r in d["new_rows"]]
-
-
-def apply(variant: Path = VARIANT, out: Path | None = None):
-    man = json.loads(variant.read_text())
-    n0 = len(man["parts"])
-    man["parts"] = swap_parts(man["parts"])
-    (out or variant).write_text(json.dumps(man, indent=1) + "\n")
-    print("wrote", out or variant, n0, "->", len(man["parts"]), "parts")
-
-
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["build", "apply"])
-    ap.add_argument("--variant", default=str(VARIANT))
-    ap.add_argument("--out", default=None)
-    a = ap.parse_args()
-    build() if a.phase == "build" else apply(Path(a.variant), Path(a.out) if a.out else None)
+    ap.add_argument("phase", choices=["build"])
+    ap.parse_args()
+    build()
