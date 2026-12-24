@@ -118,7 +118,7 @@
  },
  "own_meshes": {
   "R_thigh_roll_flip": {
-   "mesh": "artifacts/robot/body/leg/roll-flip/parts/R_thigh_roll_flip.stl",
+   "mesh": "artifacts/robot/body/inputs/thigh-connector-for-shells.stl",
    "placement_offset_mm": null
   }
  },
@@ -41151,7 +41151,7 @@
    ]
   },
   "frame_mesh": {
-   "mesh": "artifacts/robot/body/leg/knee-shin-screws/parts/R_shin_combined.npz",
+   "mesh": "artifacts/robot/body/inputs/shin-frame-for-covers.npz",
    "placement_offset_mm": [
     0.0,
     0.0,
