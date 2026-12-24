@@ -42,6 +42,9 @@ SIMPLIFY_MM = 0.02        # bought parts' meshes are thinned until their surface
                           # printed covers it leaves visible flat triangles, so those keep every triangle
 SERVO_ROLES = ("motor", "output", "servo_output_shaft", "output_horn", "actuator", "purchased_servo_output_family_reference", "purchased_servo_case_family_reference")
 OVERVIEW_EDGE_MM = 4.0    # triangle size of the whole-robot page
+LOCK_HOLD, FREE_HOLD = 50, {"N*m": 1, "hand": 0.3, "N": 20}      # Try it tab: what keeps a locked joint, and one a swipe may move
+LIMBS = ("torso", "neck_and_head", "right_arm", "left_arm", "right_leg", "left_leg")
+JOINT_LINE = r"^  joint (\w+) = \w+\(.*?limit: ([-\d.]+)\.\.([-\d.]+)( deg)?"      # a free joint of an assembly text
 PUBLISH_MB, PUBLISH_FILES = 64, 255   # limits of one publish call
 
 
@@ -193,6 +196,7 @@ def overview(out, title, keep, claims, man):
         n = write_mesh(out, f"{link} {kind}", color, trimesh.util.concatenate([light(p, kind) for p in parts]), taken)
         groups[limb].setdefault(link, []).append((n, f'  use {n} = part("{n}.part")', "base"))
     files, notes = {}, []
+    groups = dict(sorted(groups.items(), key=lambda g: LIMBS.index(g[0])))
     for limb, placed in groups.items():
         files[limb], more = assembly(limb.replace("_", " ").capitalize(), placed, man, set(taken))
         notes += more
@@ -226,6 +230,8 @@ def remeshed(m, edge):
 def assembly(title, placed, man, taken):
     """(assembly text, notes) of the links in `placed`, each on its joint; a joint whose parent is elsewhere turns about a fixed frame."""
     jof = {j["child"]: j for j in man["joints"]}
+    order = {link: i for i, link in enumerate(jof)}          # joints from the body outwards, as the manifest lists them
+    placed = dict(sorted(placed.items(), key=lambda x: order.get(x[0], -1)))
     anchor = {link: (inst[0][0], inst[0][2]) for link, inst in placed.items()}
     leaders = {j["name"]: (j["name"], 1.0) for j in man["joints"]}
     for j in man["joints"]:
@@ -258,26 +264,59 @@ def assembly(title, placed, man, taken):
 
 
 def move_tab(asms, box):
-    """The Try it tab: a button per free joint that takes it to the ends of its range and back, one scene per limb. The design is held,
-    its parts pass through each other (the design checks and --sweep find contacts), and any joint can also be dragged."""
-    scenes, inner = [], [k for k in asms if k != "main"]
-    for a in inner or ["main"]:
-        steps, t = [], 0.3
-        for n, lo, hi, u in re.findall(r"^  joint (\w+) = \w+\(.*?limit: ([-\d.]+)\.\.([-\d.]+)( deg)?", asms[a], re.M):
-            way = [x for x in (float(hi), float(lo)) if abs(x) > 1e-6] + [0.0]
-            label = re.sub(r"^[rl] | \d+$", "", n.replace("_", " ")).replace("finger front mcp", "hand").capitalize()
-            for i, to in enumerate(way):
-                steps.append({"t": round(t, 2), "for": 1.2, "drive": f"{a}.{n}" if inner else n, "to": to, "most": "50 N*m" if u else "500 N",
-                              "hold": 999, **({"button": label} if i == 0 else {})})
-                t += 1.3
-            t += 0.3
-        if steps:
-            scenes.append({"title": (a if inner else "Move joints").replace("_", " ").capitalize(), "seconds": round(t + 0.5, 1), "expect": [], "inputs": [], "steps": steps})
+    """The Try it tab: a scene for the whole design, or for the whole robot one for the legs and one for the rest, since a scene can
+    have 12 joint sensors. Poses last within a scene."""
+    limbs = [k for k in LIMBS if k in asms] or ["main"]
+    limbs = [x for x in limbs if re.search(JOINT_LINE, asms[x], re.M)]
+    legs = [x for x in limbs if x.endswith("leg")]
+    groups = {"Pose it": limbs} if len(limbs) == 1 else {"Arms and head": [x for x in limbs if x not in legs], "Legs": legs}
+    size = max(hi - lo for lo, hi in zip(*box))
     return {"title": "Try it", "show": "world", "format": "3.0", "physics": 7, "result": "illustrated",
             "design": {"fixed": True, "flexible": ["all"]}, "scaleProp": False,
-            "floor": {"z": -round(max(hi - lo for lo, hi in zip(*box)))},      # out of reach: a limb must not swing into it
-            "camera": {"from": [-35, 12], "at": ["design", *[round((lo + hi) / 2, 1) for lo, hi in zip(*box)]],
-                       "span": round(2.0 * max(hi - lo for lo, hi in zip(*box)))}, "scenes": scenes}
+            "floor": {"z": -round(size)},      # out of reach: a limb must not swing into it
+            "camera": {"from": [-25, 8], "at": ["design", *[round((lo + hi) / 2 + up, 1) for lo, hi, up in zip(*box, (0, 0, 0.13 * size))]], "span": round(2.6 * size)},
+            "scenes": [pose_scene(title, group, asms, box) for title, group in groups.items() if group]}
+
+
+def pose_scene(title, limbs, asms, box):
+    """Sliders choose a joint (by limb on the whole robot) and set its angle. Every joint keeps the angle it has, and
+    all but the chosen one are locked, so that a swipe moves only that one; at 0 a swipe may move any. Signs name the choice. The
+    design is held and its parts pass through each other (the design checks and --sweep find contacts). The page allows a scene 4
+    sliders and 40 outputs, hence one motor rule per joint."""
+    many = len(limbs) > 1
+    ids, sensors, motors, names, longest = [], {}, [], collections.defaultdict(list), 0
+    for i, limb in enumerate(limbs, 1):
+        found = re.findall(JOINT_LINE, asms[limb], re.M)
+        for m, (n, lo, hi, u) in enumerate(found, 1):
+            k, longest, lo, hi = len(motors) + 1, max(longest, m), float(lo), float(hi)
+            label = re.sub(r"^[rl] | \d+$", "", n.replace("_", " ")).replace("finger front mcp", "hand").capitalize()
+            joint = n if limb == "main" else f"{limb}.{n}"
+            hold = FREE_HOLD["hand" if label == "Hand" else "N*m" if u else "N"]
+            ids.append(f"is(min(joint, {len(found)}), {m}) * is(limb, {i}) * {k}" if many else f"is(joint, {m}) * {k}")
+            sensors[f"q{k}"] = {"joint": joint}
+            names[label].append(k)
+            motors.append({"motor": joint, "speed": f"is(active, {k}) * turning * clamp(({lo:g} + {hi - lo:g} * angle / 100 - q{k}) * 8, -240, 240)",
+                           "most": f"if(max(is(active, 0), is(active, {k}) * not(turning)), {hold}, {LOCK_HOLD}) * 1 {'N*m' if u else 'N'}"})
+    motors += [{"motor": f"{x}.{n}", "speed": 0, "most": f"{LOCK_HOLD} {'N*m' if u else 'N'}"}          # the limbs of the other scene stand still
+               for x in asms if x != "main" and x not in limbs for n, _, _, u in re.findall(JOINT_LINE, asms[x], re.M)]
+    any_of = lambda ks, x: " + ".join(f"is({x}, {k})" for k in ks)      # noqa: E731
+    signs = [{"screen": "sign", "text": "Swipe any part"}] + [{"screen": "sign", "text": label, "when": any_of(ks, "active")} for label, ks in names.items()]
+    if many:
+        signs += [{"screen": "side", "text": "All limbs"}] + [{"screen": "side", "text": x.replace("_", " ").capitalize(), "when": f"is(limb, {i})"} for i, x in enumerate(limbs, 1)]
+    size = max(hi - lo for lo, hi in zip(*box))
+    x, y, top = (box[0][0] + box[1][0]) / 2, box[0][1] - 0.1 * size, box[1][2]
+    sign = lambda z, h, text: {"at": ["design", round(x), round(y), round(top + z * size)], "turn": [90, 0, 0], "fixed": True, "shapes": [      # noqa: E731
+        {"box": [round(0.7 * size), round(h * size), 4], "text": text, "color": "#14212b", "ink": "#ffffff"}]}
+    return {"title": title, "seconds": 3, "expect": [], "inputs": [],
+            "props": {"sign": sign(0.12, 0.12, " "), **({"side": sign(0.24, 0.09, " ")} if many else {})},
+            "sliders": ([{"name": "Limb", "id": "limb", "range": [0, len(limbs)], "value": 0, "step": 1}] if many else [])
+            + [{"name": "Joint", "id": "joint", "range": [1 if many else 0, longest], "value": 1 if many else 0, "step": 1},
+               {"name": "Angle", "id": "angle", "range": [0, 100], "value": 50, "step": 1, "unit": "%"}],
+            "electronics": {"sensors": sensors, "outputs": motors + signs, "loop": {
+                "active": " + ".join(ids),
+                "at": "if(abs(rate(active)) > 0, 0, if(abs(rate(angle)) * (time > 0.2 s) > 0, time, at))",      # when the angle last changed
+                "turning": "(at > 0) * (time - at < 1.5 s)"}},
+            "steps": []}
 
 
 def cad(cmd, *args):
