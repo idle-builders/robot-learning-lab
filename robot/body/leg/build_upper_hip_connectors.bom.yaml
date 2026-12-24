@@ -1741,7 +1741,7 @@ config:
     doc: Stage 4 sleeve bore radius (M2; shop sleeves are 2.1 inside, M-stwfam).
   # --- Stage 5 (hip pitch to roll)
   RF_PLATE_X:
-    value: [63.0, 71.0]
+    value: [63.0, 71.7]
     unit: mm
     doc: Stage 5 lateral plate, inner and outer face (x); the outer face is the print bed.
   RF_ARM_F:
