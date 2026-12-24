@@ -70,6 +70,7 @@ YAW_TUBE = CFG["YAW_TUBE"]
 PRINT_UP = np.asarray(CFG["PRINT_UP"], float)    # the print direction (the definition's process.up): teardrop roofs point along it
 DRUM_R, DECK_TOP, DECK_X1, DECK_CUT = CFG["DRUM_R"], CFG["DECK_TOP"], CFG["DECK_X1"], CFG["DECK_CUT"]
 PLATE_X, PLATE_Y, PLATE_BOTTOM = CFG["PLATE_X"], CFG["PLATE_Y"], CFG["PLATE_BOTTOM"]
+FRONT_PAD = CFG["FRONT_PAD"]
 ARCH_R, CASE_RELIEF = CFG["ARCH_R"], CFG["CASE_RELIEF"]
 WINDOW_CLEAR, WINDOW_BOTTOM = CFG["WINDOW_CLEAR"], CFG["WINDOW_BOTTOM"]
 GUSSET_FOOT_Z, GUSSET_REACH_X, RIB_INSET = CFG["GUSSET_FOOT_Z"], CFG["GUSSET_REACH_X"], CFG["RIB_INSET"]
@@ -426,6 +427,10 @@ def build_right():
     x_face = f0["opening"][0] + 0.02                       # the case face reads 56.64-56.65: the plate 0.02 off it
     ss_f = set_tubes("M2", PLATE_X[1] - x_face, most=1)        # the front sleeve: a set tube from the case face (T-nbjes7);
     seat_f = x_face + sum(ss_f["lengths"])                      # the head sits on its end, in a counterbore under the plate's face
+    # the upper holes' tubes run through the pad (FRONT_PAD), their heads on the tubes' ends, the pad's face
+    pad_t, (pya, pyb), (pza, pzb) = FRONT_PAD
+    on_pad = lambda h: pza < h["opening"][2] < pzb  # noqa: E731
+    seat_pad = x_face + sum(set_tubes("M2", pad_t, most=1)["lengths"])
     stack_f = seat_f - x_face
     # the yaw stack: one set tube YAW_TUBE from the horn face, the head on its end in a counterbore up from the deck's underside
     # (T-7d5w9w; the set tubes 6 + 6 end to end before, T-nbjes7: the lower tube's end lay inside the upper one's bore, where no
@@ -510,7 +515,12 @@ def build_right():
     # ---- 5. every 3D edge rounded (convex EDGE_R[0], concave EDGE_R[1]): the body, each arm with its pocket and bores, then
     # the joints of the arms to the body; the sleeve bores below are cut after it (their faces stay flat for the press)
     STAGES["body_raw"] = P
-    STAGES["body"] = P = round_edges(STAGES["body_raw"], *EDGE_R)[0]
+    P = round_edges(STAGES["body_raw"], *EDGE_R)[0]
+    # the front screws' pad on the rounded body, rounded on its own (in the body's search it took three times as long)
+    pad = K._common().extrude_xy_to_x(K.rounded_rect(pya, pyb, pza, pzb, OPENING_R), PLATE_X[1] - 0.5, seat_pad)
+    P = _b(C.unify(K.largest(K.boolean("fuse", P, [pad])).wrapped))
+    at_pad = lambda m: pya - 0.1 < m[1] < pyb + 0.1 and pza - 0.1 < m[2] < pzb + 0.1 and PLATE_X[1] - 0.1 < m[0] < seat_pad + 0.1  # noqa: E731
+    STAGES["body"] = P = round_edges(P, *EDGE_R, select=at_pad)[0]
     bars, arm_pre, arm_post, nut_in = mount_arms()
     STAGES["nut_pockets"] = nut_in
     arms = []
@@ -548,11 +558,12 @@ def build_right():
         cut.append(cone((x, y, z0 + 0.5), (x, y, z0 - c), R_SLEEVE_YAW[0] + c + 0.5, R_SLEEVE_YAW[0]))
     for h in front:
         _, y, z = h["opening"]
-        cut.append(sleeve_teardrop((x_face - 1.0, y, z), (seat_f + 1.0, y, z), R_SLEEVE_FRONT[0], SLEEVE_TEAR_TOP))
-        if PLATE_X[1] - seat_f > 1e-3:   # the head's counterbore from the plate's face down to the sleeve's end
+        seat_h = seat_pad if on_pad(h) else seat_f
+        cut.append(sleeve_teardrop((x_face - 1.0, y, z), (seat_h + 1.0, y, z), R_SLEEVE_FRONT[0], SLEEVE_TEAR_TOP))
+        if not on_pad(h) and PLATE_X[1] - seat_f > 1e-3:   # the head's counterbore from the plate's face down to the sleeve's end
             cut.append(K.cyl((seat_f - 0.001, y, z), (PLATE_X[1] + 1.0, y, z), st["head_types"][SET_HEAD]["M2"]["dk"] / 2 + 0.25))
-        new_sleeves.append(K.sleeve((x_face, y, z), (seat_f, y, z), *R_SLEEVE_FRONT).wrapped)
-        bores.append(((x_face, y, z), (seat_f, y, z), R_SLEEVE_FRONT[0]))
+        new_sleeves.append(K.sleeve((x_face, y, z), (seat_h, y, z), *R_SLEEVE_FRONT).wrapped)
+        bores.append(((x_face, y, z), (seat_h, y, z), R_SLEEVE_FRONT[0]))
     P = K.largest(K.boolean("cut", P, cut + [_b(t) for t in arm_post]))
     P = _b(C.unify(P.wrapped))
 

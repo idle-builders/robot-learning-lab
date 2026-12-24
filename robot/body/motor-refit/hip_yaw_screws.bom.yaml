@@ -132,6 +132,8 @@ parts:
         - R_A14_front_PA2x4_0
         - R_A14_front_PA2x4_1
         - R_A14_front_PA2x4_2
+        - R_A14_front_PA2x4_3
+        - R_A14_front_PA2x4_4
         gap_mm: 1.0
       rigid: true
     load_cases:
@@ -363,6 +365,8 @@ parts:
         - L_A14_front_PA2x4_0
         - L_A14_front_PA2x4_1
         - L_A14_front_PA2x4_2
+        - L_A14_front_PA2x4_3
+        - L_A14_front_PA2x4_4
         gap_mm: 1.0
       rigid: true
     load_cases:
@@ -545,6 +549,10 @@ config:
     value: [-15.0, 19.0]
     unit: mm (y) [front, back end]
     doc: the plate's (and deck's) front and back ends (pelvis_form.bom.yaml PLUG_PLATE).
+  FRONT_PAD:
+    value: [4.0, [-12.8, 16.8], [241.4, 250.6]]
+    unit: mm [set tube length from the case face, y range, z range]
+    doc: 'pad on the plate round the upper three front M2: their tubes 4 mm long (2 before), the heads on the pad''s face, its ends in the side gussets (T-8xkzgx: the 2 mm grip at the outer screws was the weak spot in the recovery load); the leg and the hip piece stay outside x 64 there over the whole hip range.'
   PLATE_BOTTOM:
     value: 224.2
     unit: mm (z)
@@ -566,7 +574,7 @@ config:
     unit: mm (z)
     doc: bottom of the windows, 2.7 mm over the front M2 sleeves; the ball-end key for those two screws comes in tilted toward +x past it (25 deg).
   GUSSET_FOOT_Z:
-    value: 251.5
+    value: 243.0
     unit: mm (z)
     doc: where the side gussets' slope leaves the plate's outboard face.
   GUSSET_REACH_X:

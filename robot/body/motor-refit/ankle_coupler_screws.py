@@ -6,7 +6,9 @@ ankle-pitch wheel (ST3025.horn+z.1/2/4, idler-z.1-4) through screw_plan.hole_pos
 plate thicknesses, which the stacks keep:
 
   roll horn   4 x ISO 7380-1 M3x6 into the horn flange (reference engagement 2.5): stack 3.0 = the set's M3 tube 4.5 / 3.1 x 3
-              from the horn face to the head seat (the plate's face).
+              from the horn face to the head seat (the plate's face); the top one, which takes the ankle's stall torque, in a
+              boss: tube 6 + an ISO 7092 M3 washer (the last {side}_WASHER_PART_<i>) = stack 6.5 -> M3x10, 3.0 past its point
+              through the 2.5 flange, its tip 1.2 off the servo's case (T-8xkzgx).
   wheel horn  3 x M3x6 (the fourth hole, the top one, lies in the flange hub's channel on the slide-on along +z: no screw):
               stack 2.55 = tube 2 from the flange face + an ISO 7092 M3 washer 0.5 on its end (each washer a part
               {side}_WASHER_PART_<i>; the coupler records the seat for the generated screws), heads in pockets of the ear.
@@ -53,6 +55,7 @@ R_SLEEVE = (TUBE["outer_dia_mm"] / 2.0, TUBE["inner_dia_mm"] / 2.0)
 WASHER = HS.load()["washers"]["sizes"]["M3"]              # ISO 7092 M3: 3.2 / 6.0 x 0.5
 SEAT_TOL = CFG["SEAT_TOL"]
 SHIN_CLEAR = CFG["SHIN_CLEAR"]
+TOP_TUBE = 6.0         # the top roll screw's set tube (the others 3)
 LEVEL = "final"       # ankle_coupler.build level: "draft" skips the 3D rounds (robot/body/components/foot.py sets it)
 
 
@@ -198,20 +201,24 @@ def build_right():
     print(f"M3x{L:g}: ref engagement {ref}, hole depth {depth}, floor before {floor_now:.2f} -> stack {stack:.2f}, head seat y {y_seat:.2f}",
           flush=True)
     roll_sleeves = []
+    top = max(holes, key=lambda h: h["opening"][2])
+    y_top = y_face + HS.tube("M3", TOP_TUBE)["length"]
     for h in holes:
-        x, _, z = h["opening"]
-        roll_sleeves.append(C.cut(C.cylinder((x, y_face, z), (x, y_seat, z), R_SLEEVE[0]),
-                                  C.cylinder((x, y_face - 0.5, z), (x, y_seat + 0.5, z), R_SLEEVE[1])))
-    wheel_sleeves, wheel_washers, wheel_plan, itf = wheel_hardware(iface, st, body.mesh("R_" + WHEEL), keep)
+        x, _, z = h["opening"]; y_end = y_top if h is top else y_seat
+        roll_sleeves.append(C.cut(C.cylinder((x, y_face, z), (x, y_end, z), R_SLEEVE[0]),
+                                  C.cylinder((x, y_face - 0.5, z), (x, y_end + 0.5, z), R_SLEEVE[1])))
+    wheel_sleeves, washers, wheel_plan, itf = wheel_hardware(iface, st, body.mesh("R_" + WHEEL), keep)
+    tx, _, tz = top["opening"]
+    washers.append(washer_ring((tx, y_top, tz), (tx, y_top + WASHER["thickness_mm"], tz)))
     bore = shin_bore_r(body.mesh("R_shin_combined"), *itf["wheel_axis"])
     assert AK.EAR_R <= bore - SHIN_CLEAR + 1e-6, f"ear r {AK.EAR_R} outside the shin's bore r {bore:.3f} less {SHIN_CLEAR}"
     itf.update(roll_axis=(float(np.mean([h["opening"][0] for h in holes])), float(np.mean([h["opening"][2] for h in holes]))),
-               horn_face=float(y_face), roll_seat=float(y_seat), roll_holes=[(float(h["opening"][0]), float(h["opening"][2])) for h in holes],
+               horn_face=float(y_face), roll_seat=float(y_seat), top_seat=float(y_top), roll_holes=[(float(h["opening"][0]), float(h["opening"][2])) for h in holes],
                sleeve_r=R_SLEEVE[0])
     P = AK.build(itf, LEVEL)
     assert C.valid(P.wrapped), "coupler is not a valid solid"
     print(f"printed volume {C.volume(P.wrapped):.0f} mm3 ({LEVEL})", flush=True)
-    return dict(part=P.wrapped, sleeves=MR.compound(roll_sleeves + wheel_sleeves), washers=wheel_washers,
+    return dict(part=P.wrapped, sleeves=MR.compound(roll_sleeves + wheel_sleeves), washers=washers,
                 plan=dict(wheel=wheel_plan, rounds=dict(by="design (robot/body/motor-refit/ankle_coupler.py)", level=LEVEL),
                           interfaces={k: v for k, v in itf.items()}, length_mm=L, stack_mm=stack, head_seat_y=y_seat,
                           plate_floor_before_mm=floor_now, tube_mm=sst["tube"], sleeve_line=sst["line"], shin_bore_r_mm=bore,
