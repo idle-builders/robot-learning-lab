@@ -176,7 +176,11 @@ def build(itf, level="final"):
     pts, fy = FRONT_PAD
     body = add(body, R.rounded(R.polygon([(rx + dx, rz + dz) for dx, dz in pts]), 1.0, 1.0), itf["horn_face"] + 0.5, fy, lambda m: PAD_ROOT_R[1] if m[0] > xh0 - 1.3 and m[1] < itf["horn_face"] - 1.0 else PAD_ROOT_R[0], "ankle coupler front pad")
     # cutters
-    cut = [R.flared_bore((rx, itf["horn_face"] - 0.5, rz), (0, 1, 0), CENTRE_R[0], mouth_at=y1 - itf["horn_face"] + 0.5, flare=MOUTH_R)]
+    # the centre hole through the plate and the top boss's root, its mouth rounded on what it opens on (a flared cutter undercut the root)
+    body = KC.largest(KC.boolean("cut", body, [KC.cyl((rx, itf["horn_face"] - 0.5, rz), (rx, itf["top_seat"] + 0.5, rz), CENTRE_R[0])]))
+    if level != "draft":
+        body = R.round_body(body, MOUTH_R, MOUTH_R, keep=lambda m: not (np.hypot(m[0] - rx, m[2] - rz) < CENTRE_R[0] + 0.1 and m[1] > y1 - 0.1), what="ankle coupler centre mouth")
+    cut = []
     for (x, z) in itf["roll_holes"]:
         cut.append(KC.cyl((x, itf["horn_face"] - 0.5, z), (x, (itf["top_seat"] if z > rz + 1.0 else y1) + 0.5, z), itf["sleeve_r"]))
     for (y, z) in itf["horn_holes"]:

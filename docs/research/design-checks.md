@@ -994,7 +994,7 @@ Lowest local ratio in the deciding load case, in plane / across layers, PAHT-CF 
 | thigh shell front | fall, 5 x body weight | 0.91 / 1.5 | 1.74 / 4.5 | three ribs behind the skin, 0.2 mm off the thigh connector |
 | thigh shell back | fall, 5 x body weight | 0.83 / 2.2 | 1.90 / 5.5 | two such ribs |
 | hip cheek shell | fall, 5 x body weight | 0.87 / 0.74 | 2.37 / 3.2 | two fins behind the skin, 0.1 mm off the yaw bracket's plate |
-| torso chassis | all shoulder, hip and neck servos stalled | 1.60 / 1.38 | CHASSIS | shoulder walls 1.2 mm thicker inboard at the foot |
+| torso chassis | all shoulder, hip and neck servos stalled | 1.60 / 1.38 | 2.00 / 1.81 | shoulder walls 1.2 mm thicker inboard at the foot |
 | hand bar 2 | 111 N line | 0.86 | 3.9 | none: the old setup clamped a cut edge |
 
 The gap of such a rib matters. The back thigh shell moves only 0.55 mm there without the ribs, so at the 0.4 mm first drawn most of the bending came before contact and it still failed (1.11); at 0.2 mm it reads 1.90 and at 0.3 mm 1.37. The front reads 1.64 at 0.3 mm. The hip cheek is as sensitive (1.54 at 0.2 mm, 1.05 at 0.3 mm), hence its 0.1 mm.
