@@ -634,7 +634,7 @@ parts:
       why: 'lateral frame''s inner face (the case side, ~48 mm from the bar): printed on support (owner 2026-12-21, T-nskj2e; the old part read 20.65 mm)'
   fem:
     _doc: 'Arm stage 4 (R_forearm_elbow_to_wrist). Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped:
-      the horn drives this stage); load: the 4 M2 sleeve sites of its tines on the hand servo''s case (inline ST3215, M-95qqe6; it carries the hand and the wrist block). Load cases: the arm load envelope
+      the horn drives this stage) and the 4 at its idler, a bearing free about the elbow axis (owner, 2026-12-24); load: the 4 M2 sleeve sites of its tines on the hand servo''s case (inline ST3215, M-95qqe6; it carries the hand and the wrist block). Load cases: the arm load envelope
       (load_cases_doc); the old ARM_LOAD_WRENCHES are the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores,
       so they follow the part. Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24); no metal seat regions (the
       parts carry no metal inserts except the sleeves; the polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes
@@ -651,6 +651,14 @@ parts:
           - upper__R_elbow_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
+      elbow_idler:
+        holes:
+          of: R_forearm_elbow_to_wrist_combined_steel_sleeves
+          mate:
+          - upper__R_elbow_STS3250_idler
+          gap_mm: 2.0
+          r_max_mm: 5.0
+        free_rotation_about_joint: R_elbow
     load:
       holes:
         of: R_forearm_elbow_to_wrist_combined_steel_sleeves
@@ -1058,6 +1066,14 @@ parts:
           - upper__L_elbow_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
+      elbow_idler:
+        holes:
+          of: L_forearm_elbow_to_wrist_combined_steel_sleeves
+          mate:
+          - upper__L_elbow_STS3250_idler
+          gap_mm: 2.0
+          r_max_mm: 5.0
+        free_rotation_about_joint: L_elbow
     load:
       holes:
         of: L_forearm_elbow_to_wrist_combined_steel_sleeves
@@ -1102,7 +1118,7 @@ parts:
           cone_deg: 30.0
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), clamp
       axes mirrored, mesh size and materials as R. Checked by fem_setup on the left part; the R setup''s own _doc follows. Arm stage 4 (R_forearm_elbow_to_wrist).
-      Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped: the horn drives this stage); load: the 4 M2 sleeves
+      Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped: the horn drives this stage) and the 4 at its idler, a bearing free about the elbow axis (owner, 2026-12-24); load: the 4 M2 sleeves
       at the tines on the hand servo case (L_hand_ST3215_case). Load cases: the arm load envelope (load_cases_doc); the old ARM_LOAD_WRENCHES are
       the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24); no metal seat regions (the parts carry no metal inserts except the sleeves; the
       polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes follow one rigid-body motion, the wrench acts on it

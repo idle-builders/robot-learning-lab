@@ -71,7 +71,8 @@ curve with its bounding box (from gmsh's log: the entity its error names, else t
 A material of the table can be {"fem": {"factor_of_part_material": f}}: f times the part's own Hooke matrix (the old torso sleeve-zone stiffness, named option).
 Any PATCH dict can carry "rigid": true. A member of a rigid load union can carry "free_rotation_about_joint": J: its nodes follow the rigid motion plus a free,
 unloaded rotation about joint J's axis (a servo idler bearing: forces and off-axis moments, no torque about the axis). Several members may: the members naming
-one joint are one bearing (one released rotation), each further joint adds its own; a released member that selects no node stops with a message naming it. Load: all nodes of the patch follow one rigid-body motion (translation + rotation about origin_mm, master-slave elimination with a 6-DOF reference node
+one joint are one bearing (one released rotation), each further joint adds its own; a released member that selects no node stops with a message naming it. A support patch
+(or a member of its union) can carry it too: held except for a free, unloaded rotation about the joint (needs a rigid load patch). Load: all nodes of the patch follow one rigid-body motion (translation + rotation about origin_mm, master-slave elimination with a 6-DOF reference node
 at the origin, direct solve) and the wrench acts on that reference node: the load patch cannot bend between its sites. Support: the nodes are fixed, which already is a fixed rigid body (the flag changes nothing).
 Run option ctx.fem_rigid_load (run.py --fem-rigid-load) makes the stored load patch rigid for a comparison run. Run option: ctx.fem_mesh_h (run.py --fem-mesh-h) replaces mesh_h_mm of every setup (mesh convergence).
 The layer normal is the part's decided print direction (process.up, the print setup, sign irrelevant for the orthotropic axis), the manifest frame is the frame of all coordinates.
@@ -939,20 +940,23 @@ def patch(ctx, mesh, spec):
     return w, info, mask
 
 
-def released_rotations(ctx, mesh, load, where):
+def released_rotations(ctx, mesh, load, where, supports=None):
     """Released rotations of a load union: one per joint named by a member's free_rotation_about_joint (the members naming one joint are one bearing),
-    [dict(joint, axis, point, nodes, members)], or None. A released member whose patch selects no node raises, naming `where`, the member and its patch."""
+    [dict(joint, axis, point, nodes, members, support)], or None; support True for the released members of the support patches ({name: PATCH}).
+    A released member whose patch selects no node raises, naming `where`, the member and its patch."""
     groups = {}
-    for i, x in enumerate(load if isinstance(load, list) else [load]):
+    members = [(i, x, False) for i, x in enumerate(load if isinstance(load, list) else [load])]
+    members += [(k, x, True) for k, v in (supports or {}).items() for x in (v if isinstance(v, list) else [v])]
+    for i, x, held in members:
         if not (isinstance(x, dict) and x.get("free_rotation_about_joint")):
             continue
         j = x["free_rotation_about_joint"]
         spec = {k: v for k, v in x.items() if k != "free_rotation_about_joint"}
         w, _, _ = patch(ctx, mesh, spec)
         if not (w > 0).any():
-            raise ValueError(f"{where}: load member {i} (free_rotation_about_joint {j}) selects no node of the part; its patch: {json.dumps(spec)}")
+            raise ValueError(f"{where}: {'support' if held else 'load member'} {i} (free_rotation_about_joint {j}) selects no node of the part; its patch: {json.dumps(spec)}")
         jr = ctx.body.joints[j]
-        g = groups.setdefault(j, dict(joint=j, axis=jr["axis_world_neutral"], point=jr["origin_world_mm"], nodes=[], members=[]))
+        g = groups.setdefault((j, held), dict(joint=j, support=held, axis=jr["axis_world_neutral"], point=jr["origin_world_mm"], nodes=[], members=[]))
         g["nodes"].append(np.flatnonzero(w > 0)); g["members"].append(i)
     return [dict(g, nodes=np.unique(np.concatenate(g["nodes"]))) for g in groups.values()] or None
 
@@ -1039,14 +1043,18 @@ def spd_solve(A, rhs, method, B=None):
 def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=None, field_path=None, field_case=None, solver=None, rigid_load=False, envelopes=None, release=None):
     """Static solve: moved from motor-refit/fem_refit.solve (same maths, same outputs) with the material table from
     data/materials.json: mesh material ids 0 / 2 = the setup's bonded materials (bonded = slot_materials(setup)), 1 = the polymer.
-    release = released_rotations(...): load nodes that may also turn about a joint axis, one unloaded reference DOF per entry (rigid load only).
+    release = released_rotations(...): load nodes that may also turn about a joint axis, or support nodes that may only turn about it, one unloaded
+    reference DOF per entry (rigid load only).
     envelopes = {case: (W (n, 6), labels, summary)}: a load case that stands for many wrenches (arm_loads.envelope); its row is the standard row of the
     wrench with the highest p99 plus "envelope" = distributions over all n wrenches (envelope_row)."""
     ll = LL()
     points, tet, mat_ids = mesh["points"], mesh["tet"], mesh["mat_ids"]
     origin = np.asarray(origin, float)
     fixed_nodes = np.unique(np.concatenate([np.flatnonzero(w > 0) for w in w_supports]))
-    fixed = (3 * fixed_nodes[:, None] + np.arange(3)[None, :]).ravel()
+    turning = np.unique(np.concatenate([np.zeros(0, int)] + [g["nodes"] for g in release or [] if g.get("support")]))     # held, but free about a joint axis
+    held_nodes = np.union1d(fixed_nodes, turning)
+    fixed_nodes = np.setdiff1d(fixed_nodes, turning)
+    fixed, held = ((3 * n_[:, None] + np.arange(3)[None, :]).ravel() for n_ in (fixed_nodes, held_nodes))
     bonded = bonded or {}
     used = set(np.unique(mat_ids).tolist())
     code_label = {c: lab for lab, c in LABEL_CODE.items()}
@@ -1072,7 +1080,8 @@ def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=
     else:
         # master-slave: u_i = u0 + theta x (x_i - origin) on every free load node, 6 reference DOFs (u0, theta) carry the unit wrenches
         from scipy.sparse import coo_matrix
-        ln = np.setdiff1d(np.flatnonzero(w_load > 0), fixed_nodes)
+        ln = np.concatenate([np.setdiff1d(np.flatnonzero(w_load > 0), held_nodes), turning])     # load nodes, then turning support nodes
+        moves = np.repeat(~np.isin(ln, turning), 3)                                              # DOFs that follow the load's rigid motion
         ldofs = (3 * ln[:, None] + np.arange(3)[None, :]).ravel()
         other = np.setdiff1d(np.arange(nd), np.concatenate([fixed, ldofs]))
         no = len(other)
@@ -1100,6 +1109,7 @@ def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=
             for a_ in range(3):
                 Tl[a_::3, a_] = 1.0
                 Tl[a_::3, 3:6] = R[:, a_, :]
+            Tl[~moves] = 0.0
             for k, g in enumerate(rel):
                 # g = {"nodes": node ids, "axis": a, "point": p}: those load nodes may also turn about the axis through p by an extra, unloaded
                 # reference DOF phi_k (u_i += phi_k a x (x_i - p)): a bearing (servo idler) that carries forces and off-axis moments but no torque about its axis
@@ -1117,9 +1127,9 @@ def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=
             Ur = np.linalg.inv(Krr - Kor.T @ X)[:, :6]    # the 6 unit wrenches load the first 6 reference DOFs; a released DOF carries no load
             u_basis[other] = -X @ Ur
             u_basis[ldofs] = Tl @ Ur
-    # equilibrium: the clamped nodes' reaction (K u at the fixed DOFs, moment about the origin) must equal minus the applied wrench
-    Rf = np.asarray(K.tocsr()[fixed] @ u_basis).reshape(len(fixed_nodes), 3, 6)
-    react = np.vstack([Rf.sum(axis=0), np.cross((points[fixed_nodes] - origin)[:, :, None], Rf, axis=1).sum(axis=0)])    # (6, 6): reaction per unit-wrench basis
+    # equilibrium: the held nodes' reaction (K u at their DOFs, moment about the origin) must equal minus the applied wrench
+    Rf = np.asarray(K.tocsr()[held] @ u_basis).reshape(len(held_nodes), 3, 6)
+    react = np.vstack([Rf.sum(axis=0), np.cross((points[held_nodes] - origin)[:, :, None], Rf, axis=1).sum(axis=0)])    # (6, 6): reaction per unit-wrench basis
     D_el = np.array(Ds)[mat_ids]
     st_basis = np.empty((6, len(tet), 6))
     for i in range(6):
@@ -1129,7 +1139,7 @@ def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=
     info = materials()[material]["fem"]
     ref = info.get("reference_strength_MPa", info.get("tensile_XY_MPa")); ref_z = info.get("tensile_Z_layer_MPa", ref)   # None: no strength in the table, ratios null
     centers = points[tet].mean(axis=1)
-    loc = local_stress(points, vol, centers, st_basis, pm, np.unique(np.concatenate([fixed_nodes, np.flatnonzero(w_load > 0)])))
+    loc = local_stress(points, vol, centers, st_basis, pm, np.unique(np.concatenate([held_nodes, np.flatnonzero(w_load > 0)])))
     rows = solve_rows_from_basis(wrenches, react, u_basis, st_basis, pm, vol, ln_axis, ref, ref_z, centers, ll, mesh, loc, field_path, field_case)
     for r in rows.values():
         SOLVE_LOG[-1]["reaction_plus_wrench_pct_max"] = max([x for x in (r["reaction_plus_wrench_pct"]["force_pct"], r["reaction_plus_wrench_pct"]["moment_pct"], SOLVE_LOG[-1].get("reaction_plus_wrench_pct_max", 0.0)) if x is not None])
@@ -1174,6 +1184,7 @@ def solve_rows_from_basis(wrenches, react, u_basis, st_basis, pm, vol, ln_axis, 
 
 
 LOCAL_R_MM = 0.6     # radius of the ball the local stress is averaged over: one 0.6 mm extrusion line each way, about 0.9 mm3
+LOCAL_RATIO_MIN = 1.5     # lowest passing local strength ratio, in plane and across layers (owner, 2026-12-24)
 LOCAL_VM_KEYS = ("local_vm_MPa", "local_strength_ratio", "local_vm_location_mm", "local_vm_to_patch_mm", "local_vm_elements")
 LOCAL_LAYER_KEYS = ("local_layer_tension_MPa", "local_layer_ratio", "local_layer_location_mm", "local_layer_to_patch_mm", "local_layer_elements")
 
@@ -1289,7 +1300,7 @@ def envelope_row(W, labels, summary, st_basis, u_basis, pm, vol, ln_axis, ref, r
                 o = neg()
                 sign[k][at] = np.where(o > m[k][at], -1.0, 1.0); m[k][at] = np.maximum(m[k][at], o)
     ratio = {k: (r / np.maximum(m[k], 1e-6)) if r else None for k, r in (("p99_vm", ref), ("p99_layer", ref_z), ("local_vm", ref), ("local_layer", ref_z))}
-    below = lambda k: int((ratio[k] < 1.0).sum()) if ratio[k] is not None else None  # noqa: E731
+    below = lambda k, lim=1.0: int((ratio[k] < lim).sum()) if ratio[k] is not None else None  # noqa: E731
     qs = lambda k: _qs(ratio[k]) if ratio[k] is not None else None  # noqa: E731
     top = list(dict.fromkeys(int(i) for k in ("p99_vm", "local_vm", "local_layer") for i in np.argsort(-m[k])[:keep if k == "p99_vm" else 3]))
     ie = int(np.argmax(env))
@@ -1300,7 +1311,7 @@ def envelope_row(W, labels, summary, st_basis, u_basis, pm, vol, ln_axis, ref, r
                 peak_vm_MPa=_qs(m["peak"]), max_displacement_mm=_qs(m["disp"]),
                 p99_strength_ratio=qs("p99_vm"), p99_layer_ratio=qs("p99_layer"), local_strength_ratio=qs("local_vm"), local_layer_ratio=qs("local_layer"),
                 wrenches_with_p99_strength_ratio_below_1=below("p99_vm"), wrenches_with_p99_layer_ratio_below_1=below("p99_layer"),
-                wrenches_with_local_strength_ratio_below_1=below("local_vm"), wrenches_with_local_layer_ratio_below_1=below("local_layer"),
+                wrenches_with_local_strength_ratio_below_limit=below("local_vm", LOCAL_RATIO_MIN), wrenches_with_local_layer_ratio_below_limit=below("local_layer", LOCAL_RATIO_MIN),
                 worst=[dict(p99_vm_MPa=round(float(m["p99_vm"][i]), 2), p99_layer_tension_MPa=round(float(m["p99_layer"][i]), 2), local_vm_MPa=round(float(m["local_vm"][i]), 2),
                             local_layer_tension_MPa=round(float(m["local_layer"][i]), 2), max_displacement_mm=round(float(m["disp"][i]), 3),
                             wrench_N_Nmm=np.round(W[i], 1).tolist(), **labels[i]) for i in top],
