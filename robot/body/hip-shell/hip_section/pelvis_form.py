@@ -1007,7 +1007,21 @@ def _field_base(q, X, mount=False):
     if mount:
         F = rint(F, -mount_cap_sd(q, X), q["BULL"] * q["WS"])     # and the bracket's arms pass the cap
         F = np.maximum(F, -mount_cut_sd(q, X, mount_heads(q)))     # sleeve bores and head seats
+        F = np.maximum(runion(F, fall_fin_sd(q, X), q["RIM"]), P)  # the fins that rest the skin on the bracket's plate; outer skin unchanged
     return F
+
+
+def fall_fin_sd(q, X):
+    """The fins (- inside): vertical webs FALL_FIN_T thick across y at FALL_FIN_Y, from the skin and the ceiling in to
+    FALL_FIN_X, just off the yaw-to-pitch bracket's plate, up to FALL_FIN_Z1; edges rounded 0.4 mm."""
+    e = 0.4
+    x = q["FALL_FIN_X"] + e - X[:, 0]
+    z = np.maximum(X[:, 2] - (q["FALL_FIN_Z1"] - e), (q["Z_P"] + q["H_B"]) - X[:, 2])
+    out = np.full(len(X), np.inf)
+    for y in q["FALL_FIN_Y"]:
+        d = np.stack([x, np.abs(X[:, 1] - y) - (q["FALL_FIN_T"] / 2 - e), z], 1)
+        out = np.minimum(out, np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0) - e)
+    return out
 
 
 _HEADS = {}

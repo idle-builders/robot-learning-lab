@@ -1393,11 +1393,14 @@ def build():
                 bosses.append(trimesh.creation.box(bounds=[[xa, y0, z - BOSS_WEB_H / 2], [xb, y1, z + BOSS_WEB_H / 2]]))
         holes.append(trimesh.creation.cylinder(SLEEVE_R, 40.0, sections=48, transform=_ty(x, tip + sg * 15.0, z)))
         holes += head_seat_cutters(x, y_out, z, sg, q["fit"]["y_seat"], q.get("skin_normal"))
+    ribs = []
     for y_tip, z0_, z1_, xs_ in FALL_RIBS:      # ribs inside the skin, their tips just off the Stage 4 plates: a fall's push goes through them
         y_ft, y_sk, dz_ = FALL_RIB_FOOT["y"][0], FALL_RIB_FOOT["y"][1], FALL_RIB_FOOT["dz"]
         rib = lambda x_, prof: trimesh.convex.convex_hull([[x_ + sx * FALL_RIB_T / 2, y, z] for sx in (-1, 1) for y, z in prof])
+        ys_ = sorted((y_tip, y_tip + math.copysign(2.0, y_tip)))
         far = math.copysign(60.0, y_tip); ft = math.copysign(y_ft, y_tip); sk = math.copysign(y_sk, y_tip)
         for x_ in xs_:
+            ribs.append(trimesh.creation.box(bounds=[[x_ - FALL_RIB_T / 2 - 0.5, ys_[0], z0_ - 0.5], [x_ + FALL_RIB_T / 2 + 0.5, ys_[1], z1_ + 0.5]]))
             bosses.append(rib(x_, [(y_tip, z0_), (y_tip, z1_), (far, z0_), (far, z1_)]))
             if y_tip < 0:              # the front ribs' sloped foot along the skin
                 bosses.append(rib(x_, [(ft, z0_), (ft, z1_), (sk, z0_ - dz_[0]), (sk, z1_ + dz_[1]), (far, z0_ - dz_[0]), (far, z1_ + dz_[1])]))
@@ -1408,7 +1411,7 @@ def build():
     if S4_RELIEF:              # the inner wall clear of the Stage 4 bracket's inboard corners (the outer skin is the leg master as approved)
         box = kit.mf(trimesh.creation.box(bounds=[[-50, -100, S4_RELIEF["z"][0]], [150, 100, S4_RELIEF["z"][1]]]))
         keep = M.Manifold.batch_boolean([kit.mf(trimesh.creation.cylinder(BOSS_R + 1.0, 80.0, sections=48, transform=_ty(q["x"], 0.0, q["z"])))
-                                         for q in posts], M.OpType.Add)
+                                         for q in posts] + [kit.mf(r) for r in ribs], M.OpType.Add)   # nor off the ribs' tips
         relief = (dilated(s4, vox=0.2, clear=S4_RELIEF["clear"], z=S4_RELIEF["z"]) ^ box) - keep
         v0 = shell.volume(); shell = shell - relief
         edge_info["s4_relief"] = dict(S4_RELIEF, removed_mm3=round(v0 - shell.volume(), 2))

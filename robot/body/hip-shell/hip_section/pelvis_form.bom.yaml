@@ -165,6 +165,10 @@ config:
   MOUNT_FACE_Z: {value: [243.05, 236.85], unit: "mm (z) [front, back]", doc: "clamp face (top of the piece's boss = underside of the bracket arm): the ceiling's top (240.05 / 233.85 on the piece) + 3.0 mm of boss, so the pressed sleeve is 4.3-4.4 mm long"}
   MOUNT_BOSS_R: {value: 4.5, unit: "mm", doc: "the piece's boss round each sleeve (2.25 mm wall round the 4.5 mm sleeve; a flat clamp face of dia 9), a teardrop toward -x (45 deg: the piece prints up +x)"}
   MOUNT_SLEEVE: {value: [4.5, 3.1], unit: "mm [outer, inner] dia", doc: "304 steel shop sleeve (M-stwfam) pressed into the piece's boss, a shop length (shop_sleeves.py); the button head bears on its lower end"}
+  FALL_FIN_X: {value: 59.0, unit: "mm (x)", doc: "inner edge of the hip piece's fall fins, 0.1 mm off the yaw-to-pitch bracket's plate (face x 58.9): a fall on the cheek pushes the skin onto the plate through them instead of prying the two mount bosses 35 mm inboard (T-8xkzgx: local strength ratio 0.89 there at 5 x body weight). The gap counts, the skin moves only 0.36 mm there without the fins: ratio 1.58 at a 0.2 mm gap, 1.05 at 0.3 mm. A light touch does no harm (the piece slides on along z)"}
+  FALL_FIN_Y: {value: [-12.5, 16.0], unit: "mm (y)", doc: "the fins, either side of the pitch output's passage (y -8.4 .. 12.4, output_passage_sd) and clear of the plate's front screw heads"}
+  FALL_FIN_T: {value: 3.2, unit: "mm", doc: "fin thickness (y)"}
+  FALL_FIN_Z1: {value: 249.0, unit: "mm (z)", doc: "fin top, under the thicker plate root at z 250"}
   MOUNT_POCKET_CLEAR: {value: 0.25, unit: "mm", doc: "radial clearance of the button head's pocket under the skin over the head (dk 5.7)"}
   MOUNT_ARM_R: {value: 4.4, unit: "mm", doc: "half width of the bracket's arm round each screw (nut pocket across flats 5.7 + 2 x 1.55 mm walls in y), square end MOUNT_ARM_R inboard of the screw (a round end there thinned the pocket's walls to 1.12 mm, under 2 lines of the bracket's 0.62 mm line)"}
   MOUNT_CAP_Y: {value: [-8.5, 12.5], unit: "mm (y) [front, back]", doc: "the cap cut over each arm runs on toward the hip yaw axis to here, 0.5 mm into the case's cap opening (CASE_BODY y -8 / 12 + CASE_GAP): ended at the arm (+ MOUNT_GAP) it left 0.4 mm strips of the cap against the column opening (R_HOLE)"}
@@ -262,6 +266,11 @@ parts:
           - R_hip_cheek_mount_front_M3x8_button
           - R_hip_cheek_mount_back_M3x8_button
           gap_mm: 1.0
+      fins:   # the fall fins' inner edges (FALL_FIN_X, 0.1 mm off the bracket's plate), taken as touching
+        box:
+          x: [58.9, 59.4]
+          y: [-15.0, 18.0]
+          z: [242.0, 249.5]
     load:
       box: {}
       within:
@@ -332,6 +341,11 @@ parts:
           - L_hip_cheek_mount_front_M3x8_button
           - L_hip_cheek_mount_back_M3x8_button
           gap_mm: 1.0
+      fins:   # the fall fins' inner edges (FALL_FIN_X, 0.1 mm off the bracket's plate), taken as touching
+        box:
+          x: [-59.4, -58.9]
+          y: [-15.0, 18.0]
+          z: [242.0, 249.5]
     load:
       box: {}
       within:
