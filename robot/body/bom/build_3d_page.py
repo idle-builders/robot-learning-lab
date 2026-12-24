@@ -35,18 +35,22 @@ import bom_config  # noqa: E402
 import definitions as DEF  # noqa: E402
 from checks import bodylib as BL  # noqa: E402
 
-FASTENER_ROLES = ("fastener", "fastener_proxy", "standard_fastener_reference", "nominal_hardware", "standard_nominal", "case_mount_spacer", "insert", "compression_limit_sleeves")
+FASTENER_ROLES = ("fastener", "fastener_proxy", "standard_fastener_reference", "nominal_hardware", "standard_nominal", "case_mount_spacer", "insert", "compression_limit_sleeves", "spacer")
+HARDWARE_COLOR = [150, 155, 160]
+SPLIT_ROLES = ("output", "battery_heatsink_fin", "cut_material", "cut_stock")      # one manifest part, separate pieces: a servo's shaft, horn and idler, ...
 FRAME_TOL_MM = 0.6        # a native STEP whose box differs more from the manifest's is in another frame: the mesh is used
 FOLLOW_TOL = 0.5          # deg or mm: a driven joint this close to a constant ratio follows its driver
 SIMPLIFY_MM = 0.02        # bought parts' meshes are thinned until their surface has moved this far (page size); on the smooth
                           # printed covers it leaves visible flat triangles, so those keep every triangle
 IMPORT_TRIANGLES, THINNED_TRIANGLES = 80000, 40000       # a mesh with more than the first may not import (a board of 116,000 did not): it is thinned to the second
-SERVO_ROLES = ("motor", "output", "servo_output_shaft", "output_horn", "actuator", "purchased_servo_output_family_reference", "purchased_servo_case_family_reference")
-OVERVIEW_EDGE_MM = 4.0    # triangle size of the whole-robot page
+OVERVIEW_EDGE_MM = 4.0    # whole-robot page: triangle size of the covers
+SAME_SHAPE_MM = 0.4       # whole-robot page: bought parts this close share one file
+LIGHT = {"printed": 5000, "bought": 2000, "hardware": 300}      # whole-robot page: most triangles of a part
 LOCK_HOLD, FREE_HOLD = 50, {"N*m": 1, "hand": 0.3, "N": 20}      # Try it tab: what keeps a locked joint, and one a swipe may move
 LIMBS = ("torso", "neck_and_head", "right_arm", "left_arm", "right_leg", "left_leg")
 JOINT_LINE = r"^  joint (\w+) = \w+\(.*?limit: ([-\d.]+)\.\.([-\d.]+)( deg)?"      # a free joint of an assembly text
 PUBLISH_MB, PUBLISH_FILES = 64, 255   # limits of one publish call
+PAGE_FILES = 512          # most files of its own that a page may hold
 
 
 def ident(name, taken):
@@ -83,14 +87,108 @@ def thinned(m):
     if s.status() != mf.Error.NoError or s.is_empty():
         return m
     s = s.simplify(SIMPLIFY_MM).to_mesh()
-    if len(s.tri_verts) <= IMPORT_TRIANGLES:
-        return trimesh.Trimesh(s.vert_properties[:, :3], s.tri_verts, process=False)
-    import pymeshlab as ml                       # a detailed circuit board
-    ms = ml.MeshSet()
-    ms.add_mesh(ml.Mesh(s.vert_properties[:, :3], s.tri_verts))
-    ms.meshing_decimation_quadric_edge_collapse(targetfacenum=THINNED_TRIANGLES, preservetopology=True, planarquadric=True)
-    r = ms.current_mesh()
-    return trimesh.Trimesh(r.vertex_matrix(), r.face_matrix(), process=False)
+    m = trimesh.Trimesh(s.vert_properties[:, :3], s.tri_verts, process=False)
+    return m if len(m.faces) <= IMPORT_TRIANGLES else fewer(m, THINNED_TRIANGLES)       # a detailed circuit board
+
+
+def separate(m):
+    """The separate solids of a mesh (a set of sleeves is one manifest part)."""
+    import manifold3d as mf
+    import numpy as np
+    m = m.copy()
+    m.merge_vertices()
+    s = mf.Manifold(mf.Mesh(np.asarray(m.vertices, np.float32), np.asarray(m.faces, np.uint32)))
+    if s.status() != mf.Error.NoError or s.is_empty():
+        return [m]
+    out = [q.to_mesh() for q in s.decompose() if q.volume() > 0.05]
+    return [trimesh.Trimesh(q.vert_properties[:, :3], q.tri_verts, process=False) for q in out] or [m]
+
+
+def round_frame(m):
+    """(frame, key) of a turned or hexagonal piece: its centre, z along its axis (a screw's head end up), x to a corner; the key is equal
+    for equal pieces. (None, None) for another shape (a spring)."""
+    import numpy as np
+    w, v = np.linalg.eigh(m.moment_inertia)
+    pair = min(((0, 1, 2), (1, 2, 0)), key=lambda p: abs(w[p[0]] - w[p[1]]))
+    if abs(w[pair[0]] - w[pair[1]]) > 0.03 * w[2]:
+        return None, None
+    z, c = v[:, pair[2]], m.center_mass
+    h = (m.vertices - c) @ z
+    if abs(h.max() + h.min()) > 0.02:
+        z = z * (1 if h.max() < -h.min() else -1)          # the centre of mass lies toward the head
+        h = (m.vertices - c) @ z
+    x = np.cross(z, [1, 0, 0] if abs(z[0]) < 0.8 else [0, 1, 0])
+    x /= np.linalg.norm(x)
+    y = np.cross(z, x)
+    u, t = (m.vertices - c) @ x, (m.vertices - c) @ y
+    rad = np.hypot(u, t)
+    far = rad > 0.985 * rad.max()
+    turn = np.angle(np.exp(6j * np.arctan2(t[far], u[far])).mean()) / 6
+    x, y = x * np.cos(turn) + y * np.sin(turn), y * np.cos(turn) - x * np.sin(turn)
+    T = np.eye(4)
+    T[:3, :3], T[:3, 3] = np.column_stack([x, y, z]), c
+    return T, (round(float(m.volume), 1), round(float(h.max() - h.min()), 1), round(float(2 * rad.max()), 1))
+
+
+def unstacked(m, lengths):
+    """[(length, mesh)] of a post of touching sleeves, cut where they meet: the longest of `lengths` (mm) first."""
+    import manifold3d as mf
+    import numpy as np
+    T, key = round_frame(m)
+    left, cuts = round(key[1], 1), []
+    for n in lengths:
+        while n and left >= n - 0.1:
+            cuts.append(n)
+            left -= n
+    if abs(left) > 0.1:
+        sys.exit(f"a post of {key[1]} mm is no stack of {lengths}")
+    z, at = T[:3, 2], float(((m.vertices - T[:3, 3]) @ T[:3, 2]).min() + T[:3, 3] @ T[:3, 2])
+    h = m.vertices @ z - at
+    joints = lambda order: sum(int((abs(h - q) < 0.02).sum()) for q in np.cumsum(order)[:-1])      # noqa: E731  (the mesh has corners where two sleeves meet)
+    cuts = max(cuts, cuts[::-1], key=joints)
+    body, out = mf.Manifold(mf.Mesh(np.asarray(m.vertices, np.float32), np.asarray(m.faces, np.uint32))), []
+    for n in cuts:
+        part = body.trim_by_plane(tuple(z), at).trim_by_plane(tuple(-z), -(at + n)).to_mesh()
+        out.append((n, trimesh.Trimesh(part.vert_properties[:, :3], part.tri_verts, process=False)))
+        at += n
+    return out
+
+
+def pieces(p, claim):
+    """[(name, mesh)] of a hardware part, one per physical piece. A set names its pieces in its definition's `contains`; each solid takes the
+    line whose size it has."""
+    solids = separate(BL.load_mesh(p["mesh"]))
+    lines = [c for c in claim.get("contains") or [] if not c.get("part") or c["part"] == p["name"]
+             for _ in range(int(c.get("quantity") or 1))]
+    short = lambda c: re.sub(r"^304 steel( compression)? sleeve", "Sleeve", re.sub(r"\s*\(.*\)$", "", str(c.get("name") or c.get("line")))).strip()      # noqa: E731
+    if not lines:
+        return [(short(claim), q) for q in solids]
+    if len(lines) != len(solids) and p.get("role") == "spacer":
+        sizes = {float((c.get("spec") or {}).get("length_mm") or 0): c for c in lines}
+        stack = [piece for m in solids for piece in unstacked(m, sorted(sizes, reverse=True))]
+        if collections.Counter(n for n, _ in stack) != collections.Counter(c["spec"]["length_mm"] for c in lines):
+            print(f"note: {p['name']}: sleeve lengths differ from its definition")
+        return [(short(sizes[n]), q) for n, q in stack]
+    if len(lines) != len(solids):
+        print(f"note: {p['name']}: {len(solids)} solids, its definition lists {len(lines)}")
+    from scipy.optimize import linear_sum_assignment
+    import numpy as np
+
+    def volume(c):
+        k = c.get("spec") or {}
+        d, i = k.get("outer_dia_mm"), k.get("inner_dia_mm")
+        h = k.get("length_mm") or k.get("thickness_mm")
+        return np.pi / 4 * (d * d - i * i) * h if d and i and h else None
+    want = [volume(c) for c in lines]
+    # Inserts are modelled at the hole diameter, so match their axial length instead of knurl volume.
+    cost = []
+    for q in solids:
+        key = round_frame(q)[1] if None in want else None
+        cost.append([abs(abs(q.volume) - w) if w else
+                     abs(key[1] - c["spec"]["length_mm"]) if key and (c.get("spec") or {}).get("length_mm") else 5.0
+                     for c, w in zip(lines, want)])
+    who = dict(zip(*linear_sum_assignment(cost)))
+    return [(short(lines[who[i]]) if i in who else short(claim), q) for i, q in enumerate(solids)]
 
 
 def part_file(title, color, stl):
@@ -154,55 +252,82 @@ def write_mesh(out, name, color, mesh, taken):
     return n
 
 
+def place_link(out, link, parts, claims, taken, shared, count, light=False):
+    """[(instance, use line, base frame, its place)] of a link's parts, the first one carrying the link's joint: printed ones as solids, bought
+    ones as a mesh each, every screw, washer, nut, sleeve and pin as its own part (equal ones share a file). light: for the whole robot, every
+    part as a mesh of few triangles."""
+    placed, solids, single, small = [], [], [], []
+    for p in parts:
+        printed = claims.get(p["name"], {}).get("kind") == "printed"
+        color = p.get("color") or [140, 140, 150]
+        s = native_solid(p) if printed else None
+        if s is not None and not light:
+            solids.append(s)
+        elif s is None and p.get("role") in FASTENER_ROLES:
+            small.append(p)
+        else:
+            m = BL.load_mesh(p["mesh"]) if s is None else None
+            split = separate(m) if p.get("role") in SPLIT_ROLES else [m]
+            for i, q in enumerate(split, 1):
+                q = light_mesh(q, s, printed) if light else q if printed else thinned(q)
+                single.append((p["name"] + (f" {i}" if len(split) > 1 else ""), color, q))
+    if solids:
+        n = ident(link, taken)
+        bd.export_step(bd.Compound(label=n, children=solids), str(out / "in" / f"{n}.step"))
+        placed.append((n, f'  use {n} = assembly("{n}.step")', "world"))
+    for name, color, mesh in single:
+        file, T = same_shape(mesh, tuple(color[:3]), shared) if light and placed else (None, None)      # left and right servos, battery cells, ...
+        if file:
+            n = ident(name, taken)
+            placed.append((n, f'  use {n} = part("{file}.part")', "base", T))
+            continue
+        n = write_mesh(out, name, color, mesh, taken)
+        shared.setdefault("shapes", []).append((n, tuple(color[:3]), mesh))
+        placed.append((n, f'  use {n} = part("{n}.part")', "base"))
+    hardware = [x for p in small for x in pieces(p, claims.get(p["name"], {}))]
+    for name, m in hardware:
+        slim = lambda q: fewer(thinned(q), LIGHT["hardware"]) if light else thinned(q)      # noqa: E731
+        T, key = round_frame(m)
+        if T is not None and light:         # the builders' few models of one screw differ by hundredths: one file for them all
+            key = next((k for n, k in (x for x in shared if x != "shapes") if n == name and max(abs(a - b) for a, b in zip(k[1:], key[1:])) < 0.35), key)
+        if T is None or not placed:         # the link's first part carries its joint, so it stays in the body's axes
+            n = write_mesh(out, name, HARDWARE_COLOR, slim(m), taken)
+            placed.append((n, f'  use {n} = part("{n}.part")', "base"))
+            continue
+        if (name, key) not in shared:
+            m = m.copy()
+            m.apply_transform(trimesh.transformations.inverse_matrix(T))
+            shared[name, key] = write_mesh(out, name, HARDWARE_COLOR, slim(m), taken)
+        n = ident(shared[name, key], taken)
+        placed.append((n, f'  use {n} = part("{shared[name, key]}.part")', "base", T))
+    count.update(solids=len(solids), meshes=len(single), hardware=len(hardware))
+    return placed
+
+
 def generate(out, title, keep, claims, man):
-    """Every selected part: printed ones as solids, bought ones as a mesh each, a link's fasteners as one."""
-    taken, count = {"world", "ground"}, collections.Counter()
+    """The selected parts in full detail."""
+    taken, count, shared = {"world", "ground"}, collections.Counter(), {}
     by_link = collections.defaultdict(list)
     for p in keep:
         by_link[p["owning_link"]].append(p)
-    is_printed = lambda p: claims.get(p["name"], {}).get("kind") == "printed"      # noqa: E731
-    placed = {}          # placed[link] = [(instance, use line, base frame)], the first one carries the link's joint
-    for link, parts in by_link.items():
-        solids, loose, small, placed[link] = [], [], [], []
-        for p in parts:
-            s = native_solid(p) if is_printed(p) or p.get("role") == "compression_limit_sleeves" else None
-            (solids if s is not None else small if p.get("role") in FASTENER_ROLES else loose).append(s if s is not None else p)
-        count.update(solids=len(solids), meshes=len(loose), fasteners=len(small))
-        if solids:
-            n = ident(link, taken)
-            bd.export_step(bd.Compound(label=n, children=solids), str(out / "in" / f"{n}.step"))
-            placed[link].append((n, f'  use {n} = assembly("{n}.step")', "world"))
-        for name, color, mesh in ([(p["name"], p.get("color") or [140, 140, 150],
-                                    BL.load_mesh(p["mesh"]) if is_printed(p) else thinned(BL.load_mesh(p["mesh"]))) for p in loose]
-                                  + ([(f"{link} fasteners", [150, 155, 160], trimesh.util.concatenate([thinned(BL.load_mesh(p["mesh"])) for p in small]))] if small else [])):
-            n = write_mesh(out, name, color, mesh, taken)
-            placed[link].append((n, f'  use {n} = part("{n}.part")', "base"))
-    asm, notes = assembly(title, placed, man, taken)
+    asm, notes = assembly(title, {link: place_link(out, link, parts, claims, taken, shared, count) for link, parts in by_link.items()}, man, taken)
     return {"main": asm}, count, notes
 
 
 def overview(out, title, keep, claims, man):
-    """The whole robot, light enough for a phone: what one sees and the frame behind it (covers, printed parts, servos), remeshed at
-    OVERVIEW_EDGE_MM, one mesh per link and kind (frames also per color); a sub-assembly per limb, so that a limb can be shown alone."""
+    """The whole robot, every part on its own but light enough for a phone; a sub-assembly per limb, so that a limb can be shown alone."""
     count, parent = collections.Counter(), {j["child"]: j["parent"] for j in man["joints"]}
-    meshes = collections.defaultdict(list)
+    taken, shared, groups = {"world", "ground", "base"}, {}, collections.defaultdict(dict)
+    by_link = collections.defaultdict(list)
     for p in keep:
-        kind = ("cover" if p.get("role") == "body_shell" else "frame" if claims.get(p["name"], {}).get("kind") == "printed"
-                else "servo" if p.get("role") in SERVO_ROLES else None)
-        if kind:
-            count[kind] += 1
-            meshes[p["owning_link"], kind, tuple((p.get("color") or [140, 140, 150])[:3]) if kind == "frame" else None].append(p)
-    groups = collections.defaultdict(dict)
-    taken = {"world", "ground", "base"}
-    for (link, kind, color), parts in sorted(meshes.items(), key=str):
-        color = color or collections.Counter(tuple((p.get("color") or [140, 140, 150])[:3]) for p in parts).most_common(1)[0][0]
+        by_link[p["owning_link"]].append(p)
+    for link, parts in sorted(by_link.items()):
         top = link
         while parent.get(top, man["root_link"]) != man["root_link"]:
             top = parent[top]
         side = {"R_": "right_", "L_": "left_"}.get(top[:2], "")
         limb = "torso" if top == man["root_link"] else side + ("arm" if "shoulder" in top else "leg") if side else "neck_and_head"
-        n = write_mesh(out, f"{link} {kind}", color, trimesh.util.concatenate([light(p, kind) for p in parts]), taken)
-        groups[limb].setdefault(link, []).append((n, f'  use {n} = part("{n}.part")', "base"))
+        groups[limb][link] = place_link(out, link, parts, claims, taken, shared, count, light=True)
     files, notes = {}, []
     groups = dict(sorted(groups.items(), key=lambda g: LIMBS.index(g[0])))
     for limb, placed in groups.items():
@@ -213,15 +338,45 @@ def overview(out, title, keep, claims, man):
     return files, count, notes
 
 
-def light(p, kind):
-    """A part's mesh for the overview: a servo's outline, a frame from its solid, a cover in even triangles."""
-    if kind == "servo":
-        return BL.load_mesh(p["mesh"]).convex_hull
-    s = native_solid(p) if kind == "frame" else None
-    if s is not None:
-        v, t = s.tessellate(0.3, 0.9)
-        return trimesh.Trimesh([(q.X, q.Y, q.Z) for q in v], t)
-    return remeshed(BL.load_mesh(p["mesh"]), OVERVIEW_EDGE_MM)
+def same_shape(m, color, shared):
+    """(part file, place) of an earlier part with this shape and color, turned and moved but not mirrored; (None, None) without one."""
+    import numpy as np
+    for file, c, q in shared.get("shapes", []):
+        if c != color or abs(q.volume - m.volume) > 0.02 * abs(q.volume) or abs(q.area - m.area) > 0.03 * q.area:
+            continue
+        a, b = (np.linalg.eigh(x.moment_inertia)[1] for x in (q, m))
+        frames = lambda v, sign=(1, 1): np.column_stack([v[:, 0] * sign[0], v[:, 1] * sign[1], np.cross(v[:, 0] * sign[0], v[:, 1] * sign[1])])      # noqa: E731
+        turns = [frames(b, k) @ frames(a).T for k in ((1, 1), (1, -1), (-1, 1), (-1, -1))]
+        (P, _), (Q, _) = round_frame(q), round_frame(m)
+        if P is not None and Q is not None:       # a horn or idler: at any angle about its axis
+            turns += [Q[:3, :3] @ trimesh.transformations.rotation_matrix(k * np.pi / 12, [0, 0, 1])[:3, :3] @ P[:3, :3].T for k in range(24)]
+        for R in turns:
+            T = np.eye(4)
+            T[:3, :3], T[:3, 3] = R, m.center_mass - R @ q.center_mass
+            pick = m.vertices[:: max(1, len(m.vertices) // 300)]
+            if np.abs(trimesh.proximity.closest_point(q, (pick - T[:3, 3]) @ R)[1]).max() < SAME_SHAPE_MM:
+                return file, T
+    return None, None
+
+
+def light_mesh(m, solid, printed):
+    """A part for the whole robot: a printed one from its solid or in even triangles, a bought one with few triangles."""
+    if solid is not None:
+        v, t = solid.tessellate(0.3, 0.9)
+        return fewer(trimesh.Trimesh([(q.X, q.Y, q.Z) for q in v], t), LIGHT["printed"])
+    return remeshed(m, OVERVIEW_EDGE_MM) if printed else fewer(thinned(m), LIGHT["bought"])
+
+
+def fewer(m, triangles):
+    """The mesh with at most so many triangles."""
+    if len(m.faces) <= triangles:
+        return m
+    import pymeshlab as ml
+    ms = ml.MeshSet()
+    ms.add_mesh(ml.Mesh(m.vertices, m.faces))
+    ms.meshing_decimation_quadric_edge_collapse(targetfacenum=triangles, preservetopology=True, planarquadric=True)
+    r = ms.current_mesh()
+    return trimesh.Trimesh(r.vertex_matrix(), r.face_matrix(), process=False)
 
 
 def remeshed(m, edge):
@@ -264,11 +419,13 @@ def assembly(title, placed, man, taken):
         kind, move, note = motion(j, {jof[x]["name"] for x in anchor if x in jof}, leaders)
         notes += [note] if note else []
         joints.append((bool(move.startswith("follows")), f"  joint {n} = {kind}({a[0]}, {b[0]}, same_way: true{', ' + move if move else ''}{a[1]}{b[1]})"))
+    num = lambda q: str([round(float(x), 5) for x in q])      # noqa: E731
+    at = lambda T=None: "" if T is None else f", offset_a: place(origin: {num(T[:3, 3])}, z: {num(T[:3, 2])}, x: {num(T[:3, 0])})"      # noqa: E731
     for link, inst in placed.items():
         i, b = anchor[link]
-        joints += [(True, f"  joint {ident(n + '_on', taken)} = fixed({i}.{b}, {n}.{w}, same_way: true)") for n, _, w in inst[1:]]
+        joints += [(True, f"  joint {ident(n + '_on', taken)} = fixed({i}.{b}, {n}.{w}, same_way: true{at(*T)})") for n, _, w, *T in inst[1:]]
     joints = [x for _, x in sorted(joints, key=lambda x: x[0])]          # a follower stands below the joint it follows
-    return "\n".join(["partdown 2", f'assembly "{title}" {{', *[u for inst in placed.values() for _, u, _ in inst], *frames, *joints, "}"]) + "\n", notes
+    return "\n".join(["partdown 2", f'assembly "{title}" {{', *[u for inst in placed.values() for _, u, *_ in inst], *frames, *joints, "}"]) + "\n", notes
 
 
 def front_of(keep):
@@ -311,7 +468,7 @@ def pose_scene(title, limbs, asms, box, front):
         for n, lo, hi, u in re.findall(JOINT_LINE, text, re.M):
             k = len(sensors) + 1
             inst = re.search(rf"^  joint {n} = \w+\([\w.]+, (\w+)\.", text, re.M)[1]
-            on = re.search(rf"^  joint \w+_on = fixed\({inst}\.\w+, (\w+)\.base", text, re.M)       # a mesh part of the link has the body's axes
+            on = re.search(rf"^  joint \w+_on = fixed\({inst}\.\w+, (\w+)\.base, same_way: true\)", text, re.M)       # a mesh part of the link has the body's axes
             on = on[1] if on and f'use {inst} = part(' not in text else inst
             axis = n if f"  frame {n}_axis = " in text else re.sub(r"_\d+$", "", n)       # a joint named like a part got a number
             x, _, z = json.loads(re.search(rf"^  frame {axis}_axis = place\(origin: (\[[^]]+\])", text, re.M)[1])
@@ -360,7 +517,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--section", default="", help="comma-separated section names of the definitions")
     ap.add_argument("--parts", default="", help="comma-separated part names or globs (with or instead of --section)")
-    ap.add_argument("--overview", action="store_true", help="the whole robot as one light page, grouped by limb (no fasteners or electronics)")
+    ap.add_argument("--overview", action="store_true", help="the whole robot as one light page, every part simplified, grouped by limb")
     ap.add_argument("--side", choices=("L", "R"), help="leave out the links of the other side")
     ap.add_argument("--title")
     ap.add_argument("--cad", required=True, type=Path, help="the 3D Builds command (checksum-verified wrapper)")
@@ -372,7 +529,7 @@ def main():
     if not (a.overview or split(a.section) or split(a.parts)):
         ap.error("give --section, --parts or --overview")
     if a.overview and a.sweep:
-        ap.error("--sweep needs the real parts: the overview has simplified servos")
+        ap.error("--sweep needs the real parts: the overview has simplified ones")
     t0 = time.time()
     path = Path(bom_config.body_manifest())
     man = json.loads(BL.src(path).read_text())
@@ -427,6 +584,9 @@ def main():
         print(f"note: the page shows the last built body: {old} out of date (make.py status body; make.py body)")
     for n in dict.fromkeys(notes):
         print("note:", n)
+    if len(names) > PAGE_FILES:
+        print(f"ERROR a page holds at most {PAGE_FILES} files: select less")
+        return 1
     if mb > PUBLISH_MB or len(names) > PUBLISH_FILES:
         print(f"note: over one publish call ({PUBLISH_MB} MB, {PUBLISH_FILES} files): publish in several calls, main.asm.txt last, or select less")
     print(out)
