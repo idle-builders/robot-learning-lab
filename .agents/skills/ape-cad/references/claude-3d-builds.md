@@ -35,10 +35,11 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
 
 ## Movement and finding things
 
-- **Every page has a Try it tab** (owner 2026-12-24: joints must keep their angle, and one joint must be movable alone): sliders choose the
-  limb and joint and set its angle; every joint keeps the angle it has and all but the chosen one are locked against a swipe (0.15 mm at the
-  hand under 30 N). The whole robot has two scenes, arms and head / legs, as a scene allows 12 joint sensors, and a pose lasts within its scene.
-  Parts pass through each other in it, so it shows motion, never contact. Play it with `CAD OUT/project --try PICTURE.png` before publishing.
+- **Every page has a Try it tab** (owner 2026-12-24: select a joint on the robot, then drag it; no sliders): each joint has a blue dot. A tap
+  turns it orange and frees that joint, the rest stay locked, and every joint keeps the angle it is dragged to. The whole robot has two
+  scenes, arms and head / legs, as a scene allows 12 sensors (one per dot), and a pose lasts within its scene. Parts pass through each
+  other in it, so it shows motion, never contact. Play it with `CAD OUT/project --try PICTURE.png` before publishing; a `push` of 3 N on
+  `dotK` stands in for a tap, and one on a part for a drag.
 - **`--overview` makes the whole robot** light enough for a phone (51 MB; all parts in full are 231 MB and one board fails to import): covers,
   printed frames and servo outlines, no fasteners or electronics, one sub-assembly per limb. Isolate a limb or part from its row in Parts.
 - **Pages cannot link to each other**, so an index page does: [APE0 body map](https://claude.ai/artifact/7DJtkWthZi1qK9f8woB4F2)
