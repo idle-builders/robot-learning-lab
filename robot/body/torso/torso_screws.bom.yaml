@@ -101,7 +101,7 @@ parts:
       the shoulder-pitch C047 case sleeve sites (both sides) and the neck pad''s 4 anchor inserts under the neck yaw and pitch servo mounts''
       M3 screws (T-v7bxz9; the XM335 neck case and root cradle sites before). Force + moment
       as a wrench at the load patch centroid (the old script spread the moment as a force couple over the load nodes with a lever of 121 mm and
-      a stage-volume factor). Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24). The sleeve sites sit 2.4 mm (hip yaw case) and 3.0-3.3
+      a stage-volume factor). The support fixes sleeve bore walls and the load is distributed over the loaded bores (2026-12-24). The sleeve sites sit 2.4 mm (hip yaw case) and 3.0-3.3
       mm (shoulder pitch case) from the servo case surfaces (3 mm mount spacers), hence gap 3.5 mm.'
     mesh_h_mm: 2.2
     origin_mm: load_centroid

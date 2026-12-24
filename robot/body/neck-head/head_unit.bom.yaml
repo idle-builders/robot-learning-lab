@@ -88,7 +88,7 @@ parts:
       (0.3 kg) at 3 g with the pitch servo''s torque at its 40 % limit reaching the head (0.67 Nm, neck_core kinematics; the crank force
       itself runs push link -> crank pin -> U -> cross pin -> post and only the torque the head takes reaches the carrier), chin-down and
       chin-up, and the yaw servo at 40 % (1.09 Nm) with the head at 3 g sideways. Origin: the head''s centre of mass (-4, -2, 445), as the
-      old setups had it. The brass inserts are rigid: the patches are their bore walls (2026-12-24). The load sites are the declared compute and camera screws (the mate
+      old setups had it. The support fixes the brass insert bore walls and the load is distributed over the loaded bores (2026-12-24). The load sites are the declared compute and camera screws (the mate
       fallback of before took bores within 2 mm of the open supplier meshes, the seat pads'' among them: 398 mm2 shared with the support).'
     mesh_h_mm: 1.5
     origin_mm: [-4.0, -2.0, 445.0]

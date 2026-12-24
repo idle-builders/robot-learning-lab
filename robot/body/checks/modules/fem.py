@@ -92,5 +92,5 @@ def run(ctx):
                                                                  parts_meshed_at_retry_h=sum(1 for p in per.values() if p.get("mesh_retry")),
                                                                  collar_sleeves_material_assumed=sum(int(c.get("assumed_sleeves", 0)) for p in per.values() for c in (p.get("bore_collars") or {}).values()),
                                                                  cg_solves_with_residual_above_10x_rtol=sum(1 for p in per.values() for x in p["solver"] if x.get("residual_above_10x_rtol"))),
-                evidence=[], notes=f"gmsh P1 tets, supports clamped, unit-wrench basis at the load patch; skipped: {skipped or 'none'}. "
+                evidence=[], notes=f"gmsh P1 tets, supports fixed except for declared bearing rotations, unit-wrench basis at the load patch; skipped: {skipped or 'none'}. "
                 + " | ".join(f"{n} [{ctx_variant(variant)}]: {p['setup_notes'].get('open_difference', p['setup_notes'].get('_doc', ''))}" for n, p in per.items() if p["setup_notes"]))

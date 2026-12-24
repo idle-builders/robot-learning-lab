@@ -940,7 +940,7 @@ Through `run.py` on `L_thigh_roll_flip`: 352 mm2 on `L_knee_ST3025_case` at dist
 
 Three things hid the stress at screw holes. A `holes` patch held the bore plus a 2 mm rim, so on a small boss (wrist block servo legs: bore r 1.75, tip r 3.0) the outside was clamped too and the tip read about 4 MPa layer tension instead of 28. The 0.7 mm steel collars turned printed material round each bore into steel and left it out of the figures. The verdict was a p99 over the part's whole volume, which dilutes a small loaded spot in a bulky part. Now:
 
-- **Support and load.** A `holes` patch is the bore wall the sleeve is pressed into (`rim_mm` 0, the default); no collars. The sleeve is 50 x stiffer than the print, so the wall moves as one rigid piece. All 16 setups that held holes with a rim are switched (2 mm: 10 arm connectors, torso chassis, front and rear carrier, head carrier; 0.5 mm: fan bridge plate, heatsink guard). `rim_mm` > 0 is only for a screw head that presses the print itself.
+- **Support and load.** A `holes` patch is the bore wall the sleeve is pressed into (`rim_mm` 0, the default); no collars. The arm connectors treat the bore walls as rigid because steel is about 50 times stiffer than the print. The torso chassis and head carrier retain distributed loads on the loaded bores. This change switches 16 setups (2 mm: 10 arm connectors, torso chassis, front and rear carrier, head carrier; 0.5 mm: fan bridge plate, heatsink guard). `rim_mm` > 0 is only for a screw head that presses the print itself.
 - **Local stress.** Beside p99 the check reports the largest von Mises and layer tension of the stress averaged over a 0.6 mm ball (one extrusion line each way, about 0.9 mm3; `fem_core.local_stress`), each with its location, its distance to the nearest held or loaded node and the number of elements in the ball. Over an envelope each measure is taken at its own worst wrench. The average is linear in the wrench, so it is made once per unit wrench; the envelope loop is now matrix products (wrist block, 10130 wrenches: about 90 s per case, all three cases 330 s in total).
 - **Not modelled.** Face contact between part and mating part (it would carry compression, so the bore edges read high) and the pre-stress of pressing and screwing.
 
@@ -955,9 +955,9 @@ Verified on `R_forearm_wrist_block` under one recovery wrench (PAHT-CF, MPa; loc
 | real sleeves meshed as steel | linear, h 0.9 | 12.9 | 68 | 38.1 | 18.6 | 0.103 |
 | real sleeves meshed as steel | quadratic, h 1.3 | 13.5 | 61 | 44.2 | 19.3 | 0.113 |
 
-The bore wall gives the same answer as meshed sleeves. Refining h 0.9 -> 0.6 over the full envelope moves the local values by -2 to +7 % and the peak by +50 to +56 %. The check's linear elements read local von Mises about 15 % under the quadratic ones.
+Compared with meshed sleeves, the bore wall changes local von Mises by at most 0.4 MPa and local layer tension by up to 2.0 MPa in these comparisons. Refining h 0.9 -> 0.6 over the full envelope moves the local values by -2 to +7 % and the peak by +50 to +56 %. The check's linear elements read local von Mises about 15 % under the quadratic ones.
 
-Margins of the arm connectors, recovery case (58.84 N at the hand, worst of about 10,100 wrenches, lower of R and L, PAHT-CF dry data sheet 88 MPa in plane / 64 MPa across layers). Ratio = strength / stress:
+Margins of the arm connectors, recovery case (58.84 N at the hand, 10,130 right and 10,216 left, each stress at its own worst wrench, lower of R and L, PAHT-CF dry data sheet 88 MPa in plane / 64 MPa across layers). Ratio = strength / stress:
 
 | connector | old p99 von Mises / layer | new p99 von Mises / layer | new local von Mises | new local layer |
 |---|---|---|---|---|
@@ -968,6 +968,8 @@ Margins of the arm connectors, recovery case (58.84 N at the hand, worst of abou
 | forearm elbow to wrist, horn + idler (stored now) | - | 2.47 / 14.5 | 0.90 | 3.04 |
 | shoulder pitch to roll, horn only (setup until now) | 1.25 / 2.01 | 1.04 / 1.68 | 0.42 | 0.43 |
 | shoulder pitch to roll, horn + idler (stored now) | 2.71 / 4.73 (R) | 2.45 / 4.43 | 0.94 | 1.24 |
+
+The pitch-to-roll comparison also changes mesh spacing from 1.2 mm (horn only) to 0.9 mm (horn and idler).
 
 Owner decisions (2026-12-24): a local ratio below 1.5, in plane or across layers, fails the check (`fem_core.LOCAL_RATIO_MIN`, finding `cases_with_local_ratio_below_limit`); the forearm and the shoulder pitch-to-roll part, which are screwed to the servo's horn and its idler, count the idler as a bearing (forces, no torque about the axis; `free_rotation_about_joint` now works on support patches too, checked on the forearm against holding the hand end and loading the elbow end with the opposite wrench: identical). Wrist block and roll-to-yaw pass; upper arm, forearm and pitch-to-roll fail (Idle T-8h3a6n). In plane, the forearm and shoulder hot spots are root fillets (0.8 mm radius on the shoulder part) 7-12 mm from any screw, so the old setups had them too (local ratio 0.64 and 0.44, horn only) and p99 hid them. The upper arm's are at the yaw-horn bore edges, where the missing face contact makes the reading conservative. Meshing the same part twice (gmsh runs on two threads) moved the shoulder's local ratio from 0.97 to 0.94.
 

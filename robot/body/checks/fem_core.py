@@ -1046,7 +1046,7 @@ def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=
     release = released_rotations(...): load nodes that may also turn about a joint axis, or support nodes that may only turn about it, one unloaded
     reference DOF per entry (rigid load only).
     envelopes = {case: (W (n, 6), labels, summary)}: a load case that stands for many wrenches (arm_loads.envelope); its row is the standard row of the
-    wrench with the highest p99 plus "envelope" = distributions over all n wrenches (envelope_row)."""
+    wrench with the highest p99 von Mises, with p99 layer and both local measures at their own worst wrenches, plus "envelope" = distributions over all n wrenches (envelope_row)."""
     ll = LL()
     points, tet, mat_ids = mesh["points"], mesh["tet"], mesh["mat_ids"]
     origin = np.asarray(origin, float)
@@ -1141,20 +1141,23 @@ def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=
     centers = points[tet].mean(axis=1)
     loc = local_stress(points, vol, centers, st_basis, pm, np.unique(np.concatenate([held_nodes, np.flatnonzero(w_load > 0)])))
     rows = solve_rows_from_basis(wrenches, react, u_basis, st_basis, pm, vol, ln_axis, ref, ref_z, centers, ll, mesh, loc, field_path, field_case)
-    for r in rows.values():
-        SOLVE_LOG[-1]["reaction_plus_wrench_pct_max"] = max([x for x in (r["reaction_plus_wrench_pct"]["force_pct"], r["reaction_plus_wrench_pct"]["moment_pct"], SOLVE_LOG[-1].get("reaction_plus_wrench_pct_max", 0.0)) if x is not None])
+    checked = list(rows.values())
     for case, (W, labels, summary) in (envelopes or {}).items():
         say(f"{material}, layer normal {'xyz'[ln_axis]}: envelope {case}, {len(W)} wrenches")
         env = envelope_row(W, labels, summary, st_basis, u_basis, pm, vol, ln_axis, ref, ref_z, centers, loc)
         worst = env.pop("_worst")            # {measure: (wrench index, sign)}: each measure is reported at its own worst wrench
         sub = solve_rows_from_basis({k: s_ * np.asarray(W[i], float) for k, (i, s_) in worst.items()}, react, u_basis, st_basis, pm, vol, ln_axis, ref, ref_z, centers, ll, mesh, loc,
                                     field_path, field_case if field_case != case else "p99_vm")
+        checked.extend(sub.values())
         row = dict(sub["p99_vm"], worst_wrench_N_Nmm=np.round(W[worst["p99_vm"][0]], 2).tolist(), worst_label=labels[worst["p99_vm"][0]])
         for k, keys in (("p99_layer", ("p99_layer_tension_MPa", "p99_layer_ratio")), ("local_vm", LOCAL_VM_KEYS), ("local_layer", LOCAL_LAYER_KEYS)):
             i, s_ = worst[k]
             row.update({x: sub[k][x] for x in keys})
             row[f"{k}_worst"] = dict(wrench_N_Nmm=np.round(s_ * W[i], 2).tolist(), label=labels[i])
         rows[case] = dict(row, envelope=env)
+    # Include each measure's selected wrench, even when all cases are envelopes.
+    SOLVE_LOG[-1]["reaction_plus_wrench_pct_max"] = max(
+        (r["reaction_plus_wrench_pct"][k] or 0.0 for r in checked for k in ("force_pct", "moment_pct")), default=0.0)
     return rows
 
 
@@ -1178,7 +1181,8 @@ def solve_rows_from_basis(wrenches, react, u_basis, st_basis, pm, vol, ln_axis, 
         ls = np.einsum("i,iec->ec", co, loc["stress"])
         for keys, val, strength in ((LOCAL_VM_KEYS, ll.VON_MISES(ls), ref), (LOCAL_LAYER_KEYS, np.maximum(ls[:, ln_axis], 0.0), ref_z)):
             k = int(np.argmax(val))
-            rows[case].update(zip(keys, (round(float(val[k]), 2), round(strength / max(float(val[k]), 1e-6), 2) if strength else None, np.round(loc["centers"][k], 1).tolist(),
+            # Keep ratios unrounded for the comparison with LOCAL_RATIO_MIN.
+            rows[case].update(zip(keys, (round(float(val[k]), 2), strength / max(float(val[k]), 1e-6) if strength else None, np.round(loc["centers"][k], 1).tolist(),
                                          round(float(loc["to_patch_mm"][k]), 2), int(loc["elements"][k]))))
     return rows
 
