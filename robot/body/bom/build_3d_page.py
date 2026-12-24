@@ -40,6 +40,8 @@ FRAME_TOL_MM = 0.6        # a native STEP whose box differs more from the manife
 FOLLOW_TOL = 0.5          # deg or mm: a driven joint this close to a constant ratio follows its driver
 SIMPLIFY_MM = 0.02        # bought parts' meshes are thinned until their surface has moved this far (page size); on the smooth
                           # printed covers it leaves visible flat triangles, so those keep every triangle
+SERVO_ROLES = ("motor", "output", "servo_output_shaft", "output_horn", "actuator", "purchased_servo_output_family_reference", "purchased_servo_case_family_reference")
+OVERVIEW_EDGE_MM = 4.0    # triangle size of the whole-robot page
 PUBLISH_MB, PUBLISH_FILES = 64, 255   # limits of one publish call
 
 
@@ -134,48 +136,105 @@ def select(man, sections, side, globs):
     return keep, claims
 
 
+def write_mesh(out, name, color, mesh, taken):
+    n = ident(name, taken)
+    mesh.export(out / "in" / f"{n}.stl")
+    (out / "project" / f"{n}.part.txt").write_text(part_file(name, color, n))
+    return n
+
+
 def generate(out, title, keep, claims, man):
-    src, proj = out / "in", out / "project"
-    proj.mkdir(parents=True)
-    src.mkdir()
+    """Every selected part: printed ones as solids, bought ones as a mesh each, a link's fasteners as one."""
     taken, count = {"world", "ground"}, collections.Counter()
     by_link = collections.defaultdict(list)
     for p in keep:
         by_link[p["owning_link"]].append(p)
-    uses, meshes, anchor = [], [], {}     # anchor[link] = the instance the link's joints hang on, and its base frame
+    is_printed = lambda p: claims.get(p["name"], {}).get("kind") == "printed"      # noqa: E731
+    placed = {}          # placed[link] = [(instance, use line, base frame)], the first one carries the link's joint
     for link, parts in by_link.items():
-        solids, loose, small = [], [], []
+        solids, loose, small, placed[link] = [], [], [], []
         for p in parts:
-            solid = claims.get(p["name"], {}).get("kind") == "printed" or p.get("role") == "compression_limit_sleeves"
-            s = native_solid(p) if solid else None
+            s = native_solid(p) if is_printed(p) or p.get("role") == "compression_limit_sleeves" else None
             (solids if s is not None else small if p.get("role") in FASTENER_ROLES else loose).append(s if s is not None else p)
         count.update(solids=len(solids), meshes=len(loose), fasteners=len(small))
         if solids:
             n = ident(link, taken)
-            bd.export_step(bd.Compound(label=n, children=solids), str(src / f"{n}.step"))
-            uses.append(f'  use {n} = assembly("{n}.step")')
-            anchor[link] = (n, "world")
-        is_printed = lambda p: claims.get(p["name"], {}).get("kind") == "printed"      # noqa: E731
+            bd.export_step(bd.Compound(label=n, children=solids), str(out / "in" / f"{n}.step"))
+            placed[link].append((n, f'  use {n} = assembly("{n}.step")', "world"))
         for name, color, mesh in ([(p["name"], p.get("color") or [140, 140, 150],
                                     BL.load_mesh(p["mesh"]) if is_printed(p) else thinned(BL.load_mesh(p["mesh"]))) for p in loose]
                                   + ([(f"{link} fasteners", [150, 155, 160], trimesh.util.concatenate([thinned(BL.load_mesh(p["mesh"])) for p in small]))] if small else [])):
-            n = ident(name, taken)
-            mesh.export(src / f"{n}.stl")
-            (proj / f"{n}.part.txt").write_text(part_file(name, color, n))
-            uses.append(f'  use {n} = part("{n}.part")')
-            if link in anchor:
-                meshes.append((link, n))
-            else:
-                anchor[link] = (n, "base")
+            n = write_mesh(out, name, color, mesh, taken)
+            placed[link].append((n, f'  use {n} = part("{n}.part")', "base"))
+    asm, notes = assembly(title, placed, man, taken)
+    return {"main": asm}, count, notes
+
+
+def overview(out, title, keep, claims, man):
+    """The whole robot, light enough for a phone: what one sees and the frame behind it (covers, printed parts, servos), remeshed at
+    OVERVIEW_EDGE_MM, one mesh per link and kind (frames also per color); a sub-assembly per limb, so that a limb can be shown alone."""
+    count, parent = collections.Counter(), {j["child"]: j["parent"] for j in man["joints"]}
+    meshes = collections.defaultdict(list)
+    for p in keep:
+        kind = ("cover" if p.get("role") == "body_shell" else "frame" if claims.get(p["name"], {}).get("kind") == "printed"
+                else "servo" if p.get("role") in SERVO_ROLES else None)
+        if kind:
+            count[kind] += 1
+            meshes[p["owning_link"], kind, tuple((p.get("color") or [140, 140, 150])[:3]) if kind == "frame" else None].append(p)
+    groups = collections.defaultdict(dict)
+    taken = {"world", "ground", "base"}
+    for (link, kind, color), parts in sorted(meshes.items(), key=str):
+        color = color or collections.Counter(tuple((p.get("color") or [140, 140, 150])[:3]) for p in parts).most_common(1)[0][0]
+        top = link
+        while parent.get(top, man["root_link"]) != man["root_link"]:
+            top = parent[top]
+        side = {"R_": "right_", "L_": "left_"}.get(top[:2], "")
+        limb = "torso" if top == man["root_link"] else side + ("arm" if "shoulder" in top else "leg") if side else "neck_and_head"
+        n = write_mesh(out, f"{link} {kind}", color, trimesh.util.concatenate([light(p, kind) for p in parts]), taken)
+        groups[limb].setdefault(link, []).append((n, f'  use {n} = part("{n}.part")', "base"))
+    files, notes = {}, []
+    for limb, placed in groups.items():
+        files[limb], more = assembly(limb.replace("_", " ").capitalize(), placed, man, set(taken))
+        notes += more
+    files["main"] = "\n".join(["partdown 2", f'assembly "{title}" {{', *[f'  use {g} = assembly("{g}.asm")' for g in groups],
+                               *[f"  joint {g}_place = fixed(world, {g}.base, same_way: true)" for g in groups], "}"]) + "\n"
+    return files, count, notes
+
+
+def light(p, kind):
+    """A part's mesh for the overview: a servo's outline, a frame from its solid, a cover in even triangles."""
+    if kind == "servo":
+        return BL.load_mesh(p["mesh"]).convex_hull
+    s = native_solid(p) if kind == "frame" else None
+    if s is not None:
+        v, t = s.tessellate(0.3, 0.9)
+        return trimesh.Trimesh([(q.X, q.Y, q.Z) for q in v], t)
+    return remeshed(BL.load_mesh(p["mesh"]), OVERVIEW_EDGE_MM)
+
+
+def remeshed(m, edge):
+    """Even triangles of about `edge` mm (long thin ones show as marks on the smooth covers)."""
+    import pymeshlab as ml
+    ms = ml.MeshSet()
+    ms.add_mesh(ml.Mesh(m.vertices, m.faces))
+    ms.meshing_remove_duplicate_vertices()
+    ms.meshing_isotropic_explicit_remeshing(iterations=4, targetlen=ml.PureValue(edge), featuredeg=30, checksurfdist=True, maxsurfdist=ml.PureValue(edge / 10))
+    r = ms.current_mesh()
+    return trimesh.Trimesh(r.vertex_matrix(), r.face_matrix(), process=False)
+
+
+def assembly(title, placed, man, taken):
+    """(assembly text, notes) of the links in `placed`, each on its joint; a joint whose parent is elsewhere turns about a fixed frame."""
     jof = {j["child"]: j for j in man["joints"]}
+    anchor = {link: (inst[0][0], inst[0][2]) for link, inst in placed.items()}
     leaders = {j["name"]: (j["name"], 1.0) for j in man["joints"]}
     for j in man["joints"]:
         if drive_of(j) and j["child"] in anchor:
             leaders.setdefault(drive_of(j)[0], (j["name"], drive_of(j)[1]))
-    frames, joints, notes = [], [], []
+    frames, joints, notes = ["  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])"], [], []
     for link, (inst, base) in anchor.items():
         if link not in jof:       # the root link: fixed where the manifest has it
-            joints.append((False, f"  joint {ident(link + '_ground', taken)} = fixed(world, {inst}.{base}, same_way: true)"))
+            joints.append((False, f"  joint {ident(link + '_ground', taken)} = fixed(base, {inst}.{base}, same_way: true)"))
             continue
         j, up = jof[link], jof[link]["parent"]
         while up not in anchor and up in jof:
@@ -191,15 +250,34 @@ def generate(out, title, keep, claims, man):
         kind, move, note = motion(j, {jof[x]["name"] for x in anchor if x in jof}, leaders)
         notes += [note] if note else []
         joints.append((bool(move.startswith("follows")), f"  joint {n} = {kind}({a[0]}, {b[0]}, same_way: true{', ' + move if move else ''}{a[1]}{b[1]})"))
-    for link, n in meshes:
+    for link, inst in placed.items():
         i, b = anchor[link]
-        joints.append((True, f"  joint {ident(n + '_on', taken)} = fixed({i}.{b}, {n}.base, same_way: true)"))
+        joints += [(True, f"  joint {ident(n + '_on', taken)} = fixed({i}.{b}, {n}.{w}, same_way: true)") for n, _, w in inst[1:]]
     joints = [x for _, x in sorted(joints, key=lambda x: x[0])]          # a follower stands below the joint it follows
-    asm = "\n".join(["partdown 2", f'assembly "{title}" {{', *uses, *frames, *joints, "}"]) + "\n"
-    (proj / "design.json").write_text(json.dumps({
-        "v": 1, "createdOnFiles": {"v": 1, "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}, "title": title,
-        "units": "engineering", "up": "z", "couldInjure": True, "risks": []}) + "\n")
-    return asm, count, notes
+    return "\n".join(["partdown 2", f'assembly "{title}" {{', *[u for inst in placed.values() for _, u, _ in inst], *frames, *joints, "}"]) + "\n", notes
+
+
+def move_tab(asms, box):
+    """The Try it tab: a button per free joint that takes it to the ends of its range and back, one scene per limb. The design is held,
+    its parts pass through each other (the design checks and --sweep find contacts), and any joint can also be dragged."""
+    scenes, inner = [], [k for k in asms if k != "main"]
+    for a in inner or ["main"]:
+        steps, t = [], 0.3
+        for n, lo, hi, u in re.findall(r"^  joint (\w+) = \w+\(.*?limit: ([-\d.]+)\.\.([-\d.]+)( deg)?", asms[a], re.M):
+            way = [x for x in (float(hi), float(lo)) if abs(x) > 1e-6] + [0.0]
+            label = re.sub(r"^[rl] | \d+$", "", n.replace("_", " ")).replace("finger front mcp", "hand").capitalize()
+            for i, to in enumerate(way):
+                steps.append({"t": round(t, 2), "for": 1.2, "drive": f"{a}.{n}" if inner else n, "to": to, "most": "50 N*m" if u else "500 N",
+                              "hold": 999, **({"button": label} if i == 0 else {})})
+                t += 1.3
+            t += 0.3
+        if steps:
+            scenes.append({"title": (a if inner else "Move joints").replace("_", " ").capitalize(), "seconds": round(t + 0.5, 1), "expect": [], "inputs": [], "steps": steps})
+    return {"title": "Try it", "show": "world", "format": "3.0", "physics": 7, "result": "illustrated",
+            "design": {"fixed": True, "flexible": ["all"]}, "scaleProp": False,
+            "floor": {"z": -round(max(hi - lo for lo, hi in zip(*box)))},      # out of reach: a limb must not swing into it
+            "camera": {"from": [-35, 12], "at": ["design", *[round((lo + hi) / 2, 1) for lo, hi in zip(*box)]],
+                       "span": round(2.0 * max(hi - lo for lo, hi in zip(*box)))}, "scenes": scenes}
 
 
 def cad(cmd, *args):
@@ -221,6 +299,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--section", default="", help="comma-separated section names of the definitions")
     ap.add_argument("--parts", default="", help="comma-separated part names or globs (with or instead of --section)")
+    ap.add_argument("--overview", action="store_true", help="the whole robot as one light page, grouped by limb (no fasteners or electronics)")
     ap.add_argument("--side", choices=("L", "R"), help="leave out the links of the other side")
     ap.add_argument("--title")
     ap.add_argument("--cad", required=True, type=Path, help="the 3D Builds command (checksum-verified wrapper)")
@@ -229,15 +308,17 @@ def main():
     ap.add_argument("--sweep", action="store_true", help="also move each joint through its range and list the overlaps")
     a = ap.parse_args()
     split = lambda s: [x.strip() for x in s.split(",") if x.strip()]      # noqa: E731
-    if not (split(a.section) or split(a.parts)):
-        ap.error("give --section or --parts")
+    if not (a.overview or split(a.section) or split(a.parts)):
+        ap.error("give --section, --parts or --overview")
+    if a.overview and a.sweep:
+        ap.error("--sweep needs the real parts: the overview has simplified servos")
     t0 = time.time()
     path = Path(bom_config.body_manifest())
     man = json.loads(BL.src(path).read_text())
     keep, claims = select(man, split(a.section), a.side, split(a.parts))
     if not keep:
         sys.exit("no part selected")
-    title = a.title or "APE0 " + " ".join(filter(None, [a.side, a.section or a.parts]))
+    title = a.title or "APE0 " + " ".join(filter(None, [a.side, a.section or a.parts or "robot"]))
     out = a.out.resolve() / ident(title, set()).replace("_", "-")
     marker = out / ".ape0-3d-page"
     if out.exists():
@@ -246,11 +327,20 @@ def main():
         shutil.rmtree(out)
     out.mkdir(parents=True)
     marker.touch()
-    asm, count, notes = generate(out, title, keep, claims, man)
     proj = out / "project"
+    proj.mkdir()
+    (out / "in").mkdir()
+    bounds = [p["bounds_mm"] for p in keep if p.get("bounds_mm")]
+    box = [[min(b[0][i] for b in bounds) for i in range(3)], [max(b[1][i] for b in bounds) for i in range(3)]]
+    asms, count, notes = (overview if a.overview else generate)(out, title, keep, claims, man)
+    (proj / "design.json").write_text(json.dumps({
+        "v": 1, "createdOnFiles": {"v": 1, "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}, "title": title,
+        "units": "engineering", "up": "z", "couldInjure": True, "risks": []}) + "\n")
     steps, stls = (sorted((out / "in").glob(g)) for g in ("*.step", "*.stl"))
     log = cad(a.cad, proj, "--manifest", "new", "--import", *steps, *stls)
-    (proj / "main.asm.txt").write_text(asm)          # after the import, which writes a main file of its own
+    for name, text in asms.items():                  # after the import, which writes a main file of its own
+        (proj / f"{name}.asm.txt").write_text(text)
+    (proj / "try_it.tab.txt").write_text(json.dumps(move_tab(asms, box), indent=1) + "\n")
     if not any(x.startswith("ERROR") for x in log.splitlines()):
         log += cad(a.cad, proj, "--picture", out / "look.png", "--view", "iso,front,right,back")
         if not (out / "look.png").is_file():

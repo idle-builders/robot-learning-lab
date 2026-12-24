@@ -33,6 +33,18 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
 3. Look at `look.png`, then publish: `root` = the folder, `file_path` = its `project/main.asm.txt`, `files` = the list in `files.json`, and
    `type_url` for a new page or `url` to update one. Pages start private and contain vendor models; only the owner shares them.
 
+## Movement and finding things
+
+- **Every page has a Try it tab** with a button per free joint (to both ends of its range and back); any joint can also be dragged there. Parts
+  pass through each other in it, so it shows motion, never contact. Play it with `CAD OUT/project --try PICTURE.png` before publishing. In the
+  Editor a selected part can be dragged too, and Parts > Joints takes an angle.
+- **`--overview` makes the whole robot** light enough for a phone (51 MB; all parts in full are 231 MB and one board fails to import): covers,
+  printed frames and servo outlines, no fasteners or electronics, one sub-assembly per limb. Isolate a limb or part from its row in Parts.
+- **Pages cannot link to each other**, so an index page does: [APE0 body map](https://claude.ai/artifact/7DJtkWthZi1qK9f8woB4F2)
+  (source [body-map.html](body-map.html); `@@IMG@@` is a front view as a data URI). Update a page at its own `url`, so the links
+  hold: [whole robot](https://claude.ai/artifact/AFjFyDdTkvSzyCuChDHLsp), [neck and head](https://claude.ai/artifact/8ngrDLYPLDAtqwCjpvTHkp),
+  [right arm](https://claude.ai/artifact/LBXfUEfFaK3ZcfMfVU86wr). Add a new section page to the index.
+
 ## Trial: the blue U rebuilt (2026-12-24, T-pbpd4a)
 
 [shoulder-u.part](shoulder-u.part) is `R_shoulder_pitch_to_roll_combined` written completely in Partdown: 86 lines, about 3 s to build. Against the builder's part:
