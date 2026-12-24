@@ -17,35 +17,6 @@
 schema: cove50-body-definition/1
 definition: neck-core
 owner: claude-code/opus-5.5 (T-v7bxz9)
-generators:
-- id: neck-core
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/neck-head/neck_core.py
-  - build
-  inputs:
-  - robot/actuators/interfaces/standard-parts.json
-  - artifacts/robot/actuators/interfaces/sources/st3215-3d/ST3215.step
-  - artifacts/robot/body/torso/torso-screws/parts/combined__stage1_center_torso_spine_chassis.step
-  - robot/body/neck-head/neck_anchor.json
-  - robot/body/standard-hardware/hardware-set.json
-  outputs:
-  - artifacts/robot/body/neck-head/core/records.json
-  - artifacts/robot/body/neck-head/core/parts
-  after:
-  - torso-screws
-  notes: 'The core neck''s parts (design-kit B-reps, the servos placed from the supplier STEP, sleeves, screws, pins, nuts), their manifest
-    entries, the linkage joints and the spine chassis with the neck''s pocket cut out (M-hnkamg).'
-compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
-- id: neck-core
-  into: roll-flip
-  call: robot/body/neck-head/neck_core.py:apply
-  takes: manifest
-  after: [neck-parts, torso-screws]
-  needs: [neck-core]
-  notes: 'drops the XM335 neck (cases, horns, root cradle, yaw-to-pitch link, pitch-to-head cradle, their screws) and the head_neck_collar
-    shell, adds the core-neck parts and the linkage joints driven by neck_pitch, and points the spine chassis at its pocketed STEP'
 config:
   PRINTED_MATERIAL:
     value: Bambu PAHT-CF

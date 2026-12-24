@@ -206,7 +206,6 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
     D = definitions or DEF.load()
     claims = D.claims(names)
     order = D.order(names)
-    gen_order = D.generator_order()
     aidx = assembly_index(names, order)
     ctx = _Ctx(parts, settings)
     lines, contains_per_part = {}, defaultdict(dict)
@@ -246,9 +245,6 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
         location = f"parts[{e['index']}]"
         check_hardware(e, e["file"], location)
         hit = [n for n in DEF.match(names, e["match"]) if claims.get(n) is e]
-        g = D.generator(e.get("generator")) if e.get("generator") else None
-        if e.get("generator") and g is None:
-            D.find("generator_unknown", e["file"], f"parts[{e['index']}] line {e['line']}", f"generator {e['generator']!r} is declared nowhere")
         l = add_line(e["line"], e, e["file"], e.get("quantity"), [e["kind"]])
         l["quantity"] += len(hit)
         for n in hit:
@@ -259,7 +255,7 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
                      mesh=r["mesh_resolved"] or r["mesh"], mesh_status=r["mesh_status"], mesh_sha256=parts[n].get("mesh_sha256"),
                      step_cold_record=r.get("step_cold_record"), mesh_cold_record=r.get("mesh_cold_record"),
                      volume_mm3=parts[n].get("volume_mm3"), mass_kg=parts[n].get("mass_kg"),
-                     generator=g and dict(id=g["id"], file=g["file"], command=" ".join(g["command"]), rebuild=g.get("rebuild", True)),
+                     component=parts[n].get("component"),
                      assembly_steps=[f"{x['assembly']}:{x['step']}" for x in aidx.get(n, [])],
                      flags=[x for x in r["flags"] if x in FILE_FLAGS] + ([] if aidx.get(n) else ["no_assembly_step"]))
             if e["kind"] == "printed":
@@ -307,16 +303,8 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
         for field, path in FILES.hash_mismatch(parts[n], r):
             e = claims.get(n)
             D.find("file_changed_since_manifest", e and e["file"], e and f"parts[{e['index']}] line {e['line']}",
-                   f"{n}: {field} {path} no longer matches the sha256 the manifest recorded (rerun its generator)", part=n)
+                   f"{n}: {field} {path} no longer matches the sha256 the manifest recorded (run robot/body/components/body_manifest.py)", part=n)
     FILES.save_sha_cache()
-    if not any(g.get("manifest_out") == manifest_path for g in D.generators):
-        D.find("manifest_without_generator", None, None, f"{manifest_path}: no definition declares a generator with this manifest_out (the rebuild cannot recreate it)")
-    for x in D.pinned:
-        if not D.exists(x["path"]):
-            D.find("pinned_missing", x["file"], x["path"], f"pinned input {x['path']} is not on disk and no generator can recreate it ({x['doc']})")
-    for g, inp, exists in D.external_inputs():
-        if not exists:
-            D.find("input_missing", g["file"], g["id"], f"input {inp} is written by no generator and not on disk")
     for n in names:
         if n not in aidx:
             e = claims.get(n)
@@ -345,7 +333,6 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
                 if line_of_part is not None:
                     line_of_part.setdefault("contains_per_part", {}).setdefault(n, []).append(dict(line=l["id"], quantity=contains_per_part[n][l["id"]]))
     sha = hashlib.sha256((ROOT / manifest_path).read_bytes()).hexdigest()
-    gens = [dict(id=i, file=D.generator(i)["file"], command=" ".join(D.generator(i)["command"]), manifest_out=D.generator(i).get("manifest_out")) for i in gen_order]
     defects = [dict(d, file=f["file"], matched=DEF.match(names, d["parts"])) for f in D.files for d in f["doc"].get("defects", [])]
     for d in defects:
         if not d["matched"]:
@@ -354,7 +341,7 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
         D.findings.append(f)
     flagged = sorted(n for n, r in rowmap.items() if {"file_missing", "file_in_bucket_not_indexed"} & set(r["flags"]))
     explained = {n for d in defects for n in d["matched"]}
-    bom = dict(manifest=manifest_path, manifest_sha256=sha, definitions=[f["file"] for f in D.files], generators=gens,
+    bom = dict(manifest=manifest_path, manifest_sha256=sha, definitions=[f["file"] for f in D.files], components=man.get("composed_from_components") or {},
                defects=dict(listed=defects, file_flagged=len(flagged), file_flagged_unexplained=[n for n in flagged if n not in explained]),
                lines=out_lines, findings=D.findings,
                joints={n: dict(range_deg=d["range_deg"], file=d["file"], entry=d["entry"], doc=d.get("doc"), decision=d.get("decision"))
@@ -410,7 +397,7 @@ def write_csv(bom, path):
     with open(path, "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["id", "name", "make_buy", "quantity", "quantity_declared", "unit", "sections", "material", "printer", "nozzle_mm", "layer_height_mm", "up",
-                    "supplier", "part_number", "unit_cost", "currency", "parts", "step_files", "generator", "definition", "assembly_steps", "flags"])
+                    "supplier", "part_number", "unit_cost", "currency", "parts", "step_files", "component", "definition", "assembly_steps", "flags"])
         for l in bom["lines"]:
             pr = next((p["print"] for p in l["parts"] if p.get("print")), {}) or {}
             w.writerow([l["id"], l["name"], l["make_buy"], l["quantity"], l["quantity_declared"], l.get("unit", "ea"), "; ".join(l.get("sections") or []),
@@ -418,7 +405,7 @@ def write_csv(bom, path):
                         l.get("supplier") or "", l.get("part_number") or "", l.get("unit_cost") or "", l.get("currency") or "",
                         "; ".join(p["part"] for p in l["parts"]) or "; ".join(l.get("in_parts", [])),
                         "; ".join(p.get("step") or "" for p in l["parts"]),
-                        "; ".join(sorted({(p.get("generator") or {}).get("command") or "" for p in l["parts"]})), l["origin"],
+                        "; ".join(sorted({p.get("component") or "" for p in l["parts"]})), l["origin"],
                         "; ".join(sorted({s for p in l["parts"] for s in p["assembly_steps"]})), "; ".join(l["flags"])])
 
 
@@ -447,11 +434,10 @@ def markdown(bom):
     L += [f"## Findings ({c['findings']}): what the definitions do not say yet", "",
           "Each names the definition file to fix; " + ", ".join(f"{k} {v}" for k, v in sorted(c["findings_by_kind"].items())) + ".", ""]
     L += findings_table(bom["findings"], 60) + [""]
-    L += ["## How to rebuild the body files", "", "Generator order derived from the declared inputs and outputs (`robot/body/bom/rebuild_chain.py`):", ""]
-    for i, g in enumerate(bom["generators"]):
-        L.append(f"{i + 1}. `{g['command']}` ({g['id']}, {g['file']})" + (f" -> `{g['manifest_out']}`" if g.get("manifest_out") else ""))
-    L += ["", "Rerun in an isolated copy and compare with the selected body: `.venv/bin/python -B robot/body/bom/rebuild_chain.py setup`, `run`, `compare`; "
-          "it ends with the assembly check, this BOM and the bom check.", ""]
+    L += ["## How to rebuild the body files", "", "Each printed part and its hardware is built by its component (version in this body):", ""]
+    L += [", ".join(f"{c} `{v}`" for c, v in sorted(bom["components"].items())), "",
+          "`.venv/bin/python -B robot/body/components/parts.py build COMPONENT --level final` builds one (a section name builds all of it), "
+          "`.venv/bin/python -B robot/body/components/body_manifest.py` puts the body together.", ""]
     d = bom["defects"]
     L += [f"## Open defects (declared in the definitions): {len(d['listed'])} groups; files flagged missing or only in the bucket {d['file_flagged']}, "
           f"not explained by a defect {len(d['file_flagged_unexplained'])}", "", "| defect | definition | parts | why / state | fix | task |", "|---|---|---|---|---|---|"]
@@ -460,7 +446,7 @@ def markdown(bom):
                  f"{g.get('why') or g.get('state') or ''} | {g.get('fix') or ''} | {g.get('task') or ''} |")
     if d["file_flagged_unexplained"]:
         L.append(f"| (not explained) | | {', '.join(d['file_flagged_unexplained'])} | | | |")
-    L += ["", "## Print list", "", "| line | qty | section | material | printer / nozzle / layer | up | STEP | generator | assembly | definition |",
+    L += ["", "## Print list", "", "| line | qty | section | material | printer / nozzle / layer | up | STEP | component | assembly | definition |",
           "|---|---|---|---|---|---|---|---|---|---|"]
     for l in bom["lines"]:
         if "printed" not in l["kinds"] or not l["parts"]:
@@ -468,7 +454,7 @@ def markdown(bom):
         p = l["parts"][0]; pr = p.get("print") or {}
         L.append(f"| {l['name']} | {l['quantity']} | {', '.join(l['sections'])} | {pr.get('material') or '-'} | {pr.get('printer') or '-'} / "
                  f"{pr.get('nozzle_mm') or '-'} / {pr.get('layer_height_mm') or '-'} | {pr.get('up') or '-'} | {p['step_status']} | "
-                 f"{(p.get('generator') or {}).get('id') or '-'} | {assembly_text(l)} | {l['origin']} |")
+                 f"{p.get('component') or '-'} | {assembly_text(l)} | {l['origin']} |")
     L += ["", "## Buy list (servos, electronics, cells, other bought parts)", "", "| line | qty | make / buy | sections | supplier / part no. | assembly | notes |", "|---|---|---|---|---|---|---|"]
     for l in bom["lines"]:
         if not ({"purchased", "included", "made", "other"} & set(l["kinds"])) or "printed" in l["kinds"]:

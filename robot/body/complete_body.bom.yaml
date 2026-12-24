@@ -1,5 +1,5 @@
 # The robot body (schema robot/body/bom/schema.json `body`) and its design-dashboard study (`study`).
-# `body.manifest` is the body every tool uses by default (make.py body, the checks, the BOM, publish_body.py), read through
+# `body.manifest` is the body every tool uses by default (the checks, the BOM, the pages), read through
 # robot/body/bom/bom_config.py body_manifest(); the robot is the sum of the parts the definitions declare in it.
 # robot/body/bom/publish_body.py generates the record from the study block, that manifest, every body definition and the
 # rebuild outputs (BOM, assembly order, check reports). It declares no parts: they come from the builders' definitions.
@@ -9,10 +9,9 @@ definition: complete-body-study
 owner: BOM / dashboard (T-zmmdkm)
 doc: The robot body manifest and the study metadata of the complete printed body; no generators, parts or steps of its own.
 body:
-  manifest: artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json
+  manifest: .cache/work/body/manifest.json
   study: cove50-complete-fdm-body
-  doc: The manifest_out of the last generator of the body chain (pelvis-core-body, robot/body/hip-shell/hip_section/pelvis_form.bom.yaml;
-    it adds the pelvis core to the arm-shell body, T-zqs8fr 2026-11-29).
+  doc: Put together from the newest component versions and robot/body/skeleton/body-layout.json by robot/body/components/body_manifest.py.
 study:
   study_id: cove50-complete-fdm-body
   title: Complete printed body

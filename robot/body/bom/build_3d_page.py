@@ -1,6 +1,6 @@
 """One section of the declared body as a Claude 3D Builds design folder (named parts, covers, declared joints and ranges).
 
-  Check inputs with .venv/bin/python -B robot/body/bom/make.py status body and run make.py body if stale or missing.
+  Put the body together first: robot/body/components/README.md, 'The whole body'.
   .venv/bin/python -B robot/body/bom/build_3d_page.py --section Shoulder,Elbow,"Hand / wrist" --side R --cad CAD [--sweep]
 
 The body manifest and definitions stay the source; the folder and the page made from it are disposable output, regenerated
@@ -350,10 +350,10 @@ def cad(cmd, *args):
 
 
 def stale():
-    """How many generators of the body are out of date, from make.py status ('' when none)."""
-    r = subprocess.run([sys.executable, "-B", str(ROOT / "robot/body/bom/make.py"), "status", "body"], cwd=ROOT, capture_output=True, text=True)
-    m = re.search(r"(\d+) would run", r.stdout)
-    return "" if m and m[1] == "0" else (f"{m[1]} generators are" if m else "make.py status failed; it may be")
+    """The components that moved on since the body was put together."""
+    sys.path.insert(0, str(ROOT / "robot/body/components"))
+    import body_manifest as BM
+    return ", ".join(BM.stale(json.loads((ROOT / bom_config.body_manifest()).read_text())))
 
 
 def main():
@@ -424,7 +424,7 @@ def main():
     mb = sum(f.stat().st_size for f in proj.iterdir()) / 1e6
     print(f"{title}: {len(keep)} parts ({dict(count)}) -> {bodies.group(1) if bodies else '?'} bodies, {len(names)} files, {mb:.0f} MB, {time.time() - t0:.0f} s")
     if (old := stale()):
-        print(f"note: the page shows the last built body: {old} out of date (make.py status body; make.py body)")
+        print(f"note: the page shows the last built body: {old} changed since (components/parts.py build, then body_manifest.py)")
     for n in dict.fromkeys(notes):
         print("note:", n)
     if mb > PUBLISH_MB or len(names) > PUBLISH_FILES:

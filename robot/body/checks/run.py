@@ -351,71 +351,18 @@ def estimate(run, n_parts, poses):
 
 
 def manifest_freshness(man):
-    """Signs that the checked manifest is older than what it is built from (2026-11-22: the selected body lacked 20 parts and
-    named old torso STEPs because the generators after the roll-flip manifest had not been rerun, and nothing said so).
-    1. recorded sources: every (path, sha256) the generators wrote into the manifest's metadata (`source_manifest` +
-       `source_manifest_sha256`, `{path, sha256}` ...) whose file has changed since;
-    2. declared upstream: the manifests the body definitions' generators chain into this one (`manifest_out` of the
-       generators whose outputs this one's generator reads, transitively), by file time, when one was written after it.
-    A list of findings (measurements: what changed, when); empty when nothing points at a stale manifest."""
-    from checks.core import sha
-    out = []
-    m = json.loads(man.read_text())
-
-    def walk(d, where):
-        if isinstance(d, dict):
-            for k, v in d.items():
-                if isinstance(v, str) and (k.endswith("manifest") or k in ("path", "source", "source_body")):
-                    h = d.get(f"{k}_sha256") or (d.get("sha256") if k == "path" else None)
-                    p = ROOT / v
-                    if h and p.is_file():
-                        now = sha(p, raw=True)          # the bytes the generator hashed
-                        if now != h:
-                            out.append(dict(kind="recorded source changed", field=f"{where}{k}", path=v, recorded_sha256=h[:12], now_sha256=now[:12],
-                                            changed_at=time.strftime("%m-%d %H:%M", time.localtime(p.stat().st_mtime))))
-                elif isinstance(v, (dict, list)):
-                    walk(v, f"{where}{k}.")
-        elif isinstance(d, list):
-            for x in d:
-                walk(x, where)
-    walk({k: v for k, v in m.items() if k not in ("parts", "joints", "controls", "bom")}, "")
+    """The components whose sources or newest version moved on since the checked body was put together (components/body_manifest.py):
+    a finding naming them, or an empty list. A body from before the components (no versions recorded) says nothing."""
     try:
-        sys.path.insert(0, str(ROOT / "robot/body/bom"))
-        import definitions as DEF
-        D = DEF.load()
-        rel = str(man.relative_to(ROOT)) if man.is_relative_to(ROOT) else str(man)
-        by_out = {}
-        for g in D.generators:
-            for o in [g.get("manifest_out")] + g.get("in_place_edits", []):
-                if o:
-                    by_out.setdefault(o, []).append(g)
-        seen, todo, t_man = set(), [rel], man.stat().st_mtime
-        while todo:
-            o = todo.pop()
-            for g in by_out.get(o, []):
-                for inp in g.get("inputs", []):
-                    if inp in by_out and inp not in seen:
-                        seen.add(inp); todo.append(inp)
-        for up in sorted(seen):
-            p = ROOT / up
-            if p.is_file() and p.stat().st_mtime > t_man + 1.0:
-                out.append(dict(kind="upstream manifest written later", path=up, by_generators=sorted({g["id"] for g in by_out[up]}),
-                                later_by_s=round(p.stat().st_mtime - t_man), written_at=time.strftime("%m-%d %H:%M", time.localtime(p.stat().st_mtime))))
-    except Exception as exc:  # noqa: BLE001  the definitions are another session's; a broken one must not stop a check run
-        out.append(dict(kind="declared upstream not read", error=_why(exc)))
-    try:                                         # generators are built on demand (owner 2026-11-24): say which are out of date
-        if man.is_relative_to(ROOT):
-            import make as MK                    # robot/body/bom/make.py (on sys.path above)
-            rel = str(man.relative_to(ROOT))
-            st = MK.stale([rel])
-            if st:
-                out.append(dict(kind="generators out of date", path=rel, generators=[g for g, _ in st],
-                                why={g: w for g, w in st}, command=f".venv/bin/python -B robot/body/bom/make.py {rel}"))
-    except SystemExit:
-        pass                                     # no generator makes this manifest (a scratch copy): nothing to say
-    except Exception as exc:  # noqa: BLE001
-        out.append(dict(kind="generator status not read", error=_why(exc)))
-    return out
+        m = json.loads(man.read_text())
+        if not m.get("composed_from_components"):
+            return []
+        sys.path.insert(0, str(ROOT / "robot/body/components"))
+        import body_manifest as BM
+        old = BM.stale(m)
+        return [dict(kind="components moved on", path=str(man), components=old)] if old else []
+    except (Exception, SystemExit) as exc:  # noqa: BLE001  a component module that does not load must not stop a check run
+        return [dict(kind="component status not read", error=_why(exc))]
 
 
 def make_plan(a, man, split):
@@ -620,17 +567,9 @@ def main(argv=None):
     names, run = pl["names"], pl["run"]
     fresh = pl.get("manifest_freshness") or []
     for x in fresh:
-        if x["kind"] == "recorded source changed":
-            print(f"manifest freshness: {x['field']} = {x['path']} has changed since this manifest was built "
-                  f"(recorded {x['recorded_sha256']}, now {x['now_sha256']}, file of {x['changed_at']})", file=sys.stderr, flush=True)
-        elif x["kind"] == "upstream manifest written later":
-            print(f"manifest freshness: upstream {x['path']} ({', '.join(x['by_generators'])}) was written {x['later_by_s'] // 60} min "
-                  f"after the checked manifest ({x['written_at']}): the checked body may lack its changes; rerun the generators after it "
-                  "(robot/body/bom/rebuild_chain.py --dry-run lists the order)", file=sys.stderr, flush=True)
-        elif x["kind"] == "generators out of date":
-            print(f"OUT OF DATE: {len(x['generators'])} generator(s) behind {x['path']} have changed inputs, so this checks an older "
-                  f"body: {', '.join(f'{g} ({w})' for g, w in list(x['why'].items())[:6])}{' ...' if len(x['why']) > 6 else ''}; "
-                  f"build it with `{x['command']}` (cached outputs are reused)", file=sys.stderr, flush=True)
+        if x["kind"] == "components moved on":
+            print(f"OUT OF DATE: {', '.join(x['components'])} changed since {x['path']} was put together, so this checks an older body; run "
+                  f"robot/body/components/parts.py build {' '.join(x['components'])} --level final, then robot/body/components/body_manifest.py", file=sys.stderr, flush=True)
     cached = {n: c for n, c in pl.get("cached", {}).items() if n in run}
     if cached:
         print(f"cached (inputs unchanged): " + ", ".join(f"{n} (from {c['at'][11:16]}, {c['inputs']} inputs)" for n, c in cached.items())

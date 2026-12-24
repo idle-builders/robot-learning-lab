@@ -7,21 +7,6 @@
 schema: cove50-body-definition/1
 definition: package-complete-leg-hip
 owner: (set by the owning session)
-generators:
-- id: section-package-complete-leg-hip
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/leg/package_complete_leg_hip.py
-  rebuild: false
-  outputs:
-  - artifacts/robot/body/leg/complete_leg_hip_combined
-  notes: 'Section builder: the body rebuild links its outputs read-only and does not rerun it. It cannot rerun as it is (2026-11-28): its
-    inputs artifacts/robot/body/leg/{combined,upper_hip_truss_box,upper_hip_topopt}/cad-manifest.json are on no disk and in no bucket
-    index, and their builders are gone; the retained outputs (parts.json, cad-manifest.json, assembly-with-full-shell.glb, parts/) are
-    the source the assembly and ape-proportions read.'
-# Joint ranges of the legs: the single source of these ranges (owner 2026-11-23). The assembler writes them into the body
-# manifest, the checks sweep them and the dashboard moves the CAD over them (robot/body/bom/bom_config.py). Change a range here.
 joints:
 - match: [R_hip_yaw, L_hip_yaw]
   range_deg: [-40.0, 40.0]

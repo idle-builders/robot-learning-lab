@@ -7,27 +7,6 @@
 schema: cove50-body-definition/1
 definition: held-parts
 owner: "session Fix floating parts (claude/opus-5.5), Idle T-3npyjq"
-generators:
-- id: held-parts
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/assembly/held_parts.py
-  - build
-  inputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
-  outputs:
-  - artifacts/robot/body/assembly/held-parts/records.json
-  - artifacts/robot/body/assembly/held-parts/parts
-  notes: 'Parts nothing held (T-3npyjq): the fan bridge plate + sleeves and the fan''s two upper screws re-seated on it, the stale r1
-    front-shell screws and the fan''s lower right screw stack dropped; roll_flip_checks manifest swaps them in. Reads the fan sources
-    named by the shell-pass manifest. The chest indicator it rebuilt for the retired centre front shell is built by pelvis_form.py
-    pelvis-core since 2026-11-29 (T-zqs8fr, CORE_ACCENT in robot/body/hip-shell/hip_section/pelvis_form.bom.yaml). Hardware set
-    (T-nbjes7): the compute plain posts'' round spacers and rear washers rebuilt as set items, their rear nuts seated on the washers
-    (COMPUTE_PLAIN). T-ehaxks: the fan bridge posts as set tubes (BRIDGE_TUBES), the plate''s compute bosses lifted and the bridge nuts
-    moved onto them (BOSS_LIFT).'
-  after:
-  - shell-pass
 parts:
 - match: fan_bridge_plate
   kind: printed
@@ -35,7 +14,6 @@ parts:
   name: fan_bridge_plate
   make_buy: make
   quantity: 1
-  generator: held-parts
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -80,7 +58,6 @@ parts:
   name: Fan lead guide (clip channel on the fan's leads, on the guide screw)
   make_buy: make
   quantity: 1
-  generator: held-parts
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -105,7 +82,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: held-parts
   joined_to:
   - part: fan_lead_guide_r16
     how: pressed
@@ -237,14 +213,6 @@ assembly:
       Stage 5 U from below (+z): the arms'' inner faces are RF5_RUN_FIT 0.2 mm clear of the horn / idler faces per side (running fit), the
       screws close it; the case''s rear stub (r 3.0, proud of the rear arm face) runs up a 0.6 mm insertion slot in the rear arm (2026-11-22)'
 defects: []
-compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
-- id: held-parts
-  into: roll-flip
-  call: robot/body/assembly/held_parts.py:swap_parts
-  takes: parts
-  after: [hip-yaw-screws]
-  needs: [held-parts]
-  notes: fan bridge plate, stale screws (T-3npyjq); compute plain posts' set spacers / washers (T-nbjes7)
 config:
   # robot/body/assembly/held_parts.py module constants (moved 2026-11-24)
   PLATE_Y:

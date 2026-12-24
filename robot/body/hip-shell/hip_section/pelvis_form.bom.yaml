@@ -5,80 +5,6 @@
 schema: cove50-body-definition/1
 definition: pelvis-form
 owner: (set by the owning session)
-generators:
-- id: hip-pieces
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/hip-shell/hip_section/pelvis_form.py
-  - hip-pieces
-  inputs:
-  - robot/body/hip-shell/hip_section/pelvis_form.bom.yaml
-  - robot/body/checks/data/materials.json
-  outputs:
-  - artifacts/robot/body/hip-shell/hip-section/pieces
-  notes: The two moving hip pieces (R / L_hip_cheek_shell, PUB_NAMES) as closed meshes from the form's signed distance field
-    (piece_field, GRID_H, PIECE_FACES; the left piece is the x mirror of the right) and records.json; the compose entry hip-pieces adds
-    them to the roll-flip manifest. The form reads no body (every value is in config below); the static core (pelvis_core_shell) is not
-    built here (Torso section).
-  resources:
-    limit_gb: 8
-    timeout_s: 3600
-- id: pelvis-core
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/hip-shell/hip_section/pelvis_form.py
-  - pelvis-core
-  inputs:
-  - robot/body/hip-shell/hip_section/pelvis_form.bom.yaml
-  - robot/body/checks/data/materials.json
-  outputs:
-  - artifacts/robot/body/hip-shell/hip-section/core
-  notes: The pelvis core's front and back halves (CORE_NAMES) as closed meshes from their signed distance fields (core_half_field,
-    GRID_H_CORE, each half meshed in its own spawned process), their mount hardware (8 ISO 10642 M3x10, 8 ISO 4032 nuts, one sleeve set per
-    half), records.json, and mounts.json, from which torso_screws.py builds the spine chassis's posts. Reads no body (every value is in
-    config below). The compose entry pelvis-core adds the parts in the stage pelvis-core (generator pelvis-core-body).
-  resources:
-    limit_gb: 8
-    timeout_s: 5400
-- id: pelvis-core-body
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/hip-shell/hip_section/pelvis_form.py
-  - pelvis-core-body
-  composes: pelvis-core
-  inputs:
-  - artifacts/robot/body/arm/arm-shell/assembly-parts-arm-shell.json
-  outputs:
-  - artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json
-  manifest_out: artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json
-  notes: 'The selected body: the arm-shell body with the edits of the stage pelvis-core (the core halves and their mount hardware in, the
-    old centre shells and their screws / nuts out). A stage after the arm shells because robot/body/arm/shoulder_shells.py and arm_shell.py
-    still read center_front_shell / center_back_shell from their inputs (T-rvhrzk changes that); once they read the core instead, the
-    compose entry pelvis-core can move into roll-flip and this generator goes.'
-  after:
-  - arm-shell
-  - pelvis-core
-  resources:
-    limit_gb: 2
-    timeout_s: 600
-compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
-- id: hip-pieces
-  into: roll-flip
-  call: robot/body/hip-shell/hip_section/pelvis_form.py:add_pieces
-  takes: manifest
-  after: [hip-yaw-screws]
-  needs: [hip-pieces]
-  notes: 'the moving hip pieces as body shells on R / L_yaw_link (owner 2026-11-28, M-xaq257: integrate the accepted form)'
-- id: pelvis-core
-  into: pelvis-core
-  call: robot/body/hip-shell/hip_section/pelvis_form.py:add_core
-  takes: manifest
-  needs: [pelvis-core]
-  notes: 'the pelvis core''s front and back halves and their mount hardware replace the old centre shells and the screws / nuts that joined
-    or mounted them (PUB_REPLACED; owner 2026-11-29, M-mndqec)'
 config:
   Z_TOP: {value: 391.4, unit: "mm (z)", doc: "top pole (top of the skin)"}
   Z_BOT: {value: 194.0, unit: "mm (z)", doc: "bottom pole (lowest point of the seat, between the legs)"}
@@ -301,7 +227,6 @@ parts:
     986 mm2 beyond 70 deg and support on the part: a closed curved shell (owner: shells that need print support). (9) small_features (final-candidate
     2026-11-30): one Z step of 0.002 mm (67.499 / 67.501 mm over the bed at x 77.8, y 2.0, z 254.4): facets of the curved cap ceiling''s
     crown, side by side with a wall, 0.0 mm2 plan overlap, a hundredth of the 0.2 mm layer.'
-  generator: hip-pieces
   section: Hip
 - match: L_hip_cheek_shell
   kind: printed
@@ -359,7 +284,6 @@ parts:
       fall_5x_body_weight:
         wrench_N_Nmm: [128.47, 0.0, 2.57, 0.0, 0.0, 0.0]
   notes: by design as R_hip_cheek_shell (mirror)
-  generator: hip-pieces
   section: Hip
 - match:
   - L_hip_cheek_mount_back_M3x8_button
@@ -380,7 +304,6 @@ parts:
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
   notes: 'Standard part: the designation is the part number (ISO 7380-1 button head on a shop sleeve, owner 2026-12-04). Supplier: no repo source (unknown).'
-  generator: hip-pieces
   section: Hip
 - match:
   - R_hip_cheek_mount_front_nut
@@ -400,7 +323,6 @@ parts:
   part_number: M3 hex nut ISO 4032
   notes: 'in the pocket of the yaw-to-pitch bracket''s arm (hip_yaw_screws.py mount_arms), pulled onto its 2.0 mm floor. Standard part:
     the designation is the part number. Supplier: no repo source (unknown).'
-  generator: hip-pieces
   section: Hip
 - match: R_hip_cheek_shell_steel_sleeves
   kind: hardware
@@ -426,7 +348,6 @@ parts:
     part_number: unknown
     notes: 'hardware set (T-nbjes7): was the shop 4.5; the clamped end stays on the nut, the head seats 0.5 mm deeper in its pocket (mount_seat_z), the M3x8 runs 0.5 mm further through the nut'
   notes: 'Pressed into the hip piece and proud by 2.0 mm into the yaw bracket arm. The button head bears on the lower end.'
-  generator: hip-pieces
   section: Hip
 - match: L_hip_cheek_shell_steel_sleeves
   kind: hardware
@@ -452,7 +373,6 @@ parts:
     part_number: unknown
     notes: 'hardware set (T-nbjes7): was the shop 4.5; the clamped end stays on the nut, the head seats 0.5 mm deeper in its pocket (mount_seat_z), the M3x8 runs 0.5 mm further through the nut'
   notes: mirror of R_hip_cheek_shell_steel_sleeves
-  generator: hip-pieces
   section: Hip
 - match: pelvis_core_front
   kind: printed
@@ -551,7 +471,6 @@ parts:
     (final-candidate 2026-11-30): one speck of 0.062 mm2 (under one line width squared) by the neck opening, a facet of the skin''s crown
     within the first layer; no line is laid there. (11) assembly p022 / gaps: 0.017 mm3 seat overlap with the spine chassis where the
     core''s boss faces sit on the post faces (coincident faces on the meshes).'
-  generator: pelvis-core
   section: Torso
 - match: ape_body_shell__chest_indicator_relief4_r33
   kind: printed
@@ -580,7 +499,6 @@ parts:
     back 5.4 mm under it, inside the torso. It prints inside the front half''s pocket, so the bed, overhang and small-feature
     readings of the accent alone (no bed contact, its first layers on the pocket wall) are those of a part printed on another:
     by design, the pocket wall carries it.'
-  generator: pelvis-core
   section: Torso
 - match: pelvis_core_back
   kind: printed
@@ -678,7 +596,6 @@ parts:
     32.2 g of 109.3 g), so nothing is bridged; a level bed cut was tried and taken back (CORE_TOP_FLAT, commit d0cf87b40). assembly
     p020: 0.005 mm3 seat overlap on the chassis posts (coincident mesh faces). connectivity: battery cell 08 is held between this half''s
     saddle ribs and the cradle by contact (a cell takes no screw): the one contact-only break point from this half (3 parts beyond).'
-  generator: pelvis-core
   section: Torso
 - match:
   - pelvis_core_mount_L_back_low_M3x8_button
@@ -703,7 +620,6 @@ parts:
   supplier: unknown
   part_number: M3 x 8 ISO 7380-1
   notes: 'Standard part: the designation is the part number (ISO 7380-1 button head on a shop sleeve, owner 2026-12-04). Supplier: no repo source (unknown).'
-  generator: pelvis-core
   section: Torso
 - match: pelvis_core_mount_*_nut
   kind: hardware
@@ -719,7 +635,6 @@ parts:
   part_number: M3 hex nut ISO 4032
   notes: 'captive in the pocket of the spine chassis''s post (torso_screws.py stage1_core_posts, open upward), pulled onto the post''s 2.0 mm
     wall. Standard part: the designation is the part number. Supplier: no repo source (unknown).'
-  generator: pelvis-core
   section: Torso
 - match: pelvis_core_front_steel_sleeves
   kind: hardware
@@ -742,7 +657,6 @@ parts:
     part_number: unknown
     notes: one sleeve per core mount
   notes: 'Pressed into the four front core bosses, flush with the boss face. The separate 2.0 mm sleeve in each chassis post carries the clamp to the nut.'
-  generator: pelvis-core
   section: Torso
 - match: pelvis_core_back_steel_sleeves
   kind: hardware
@@ -765,7 +679,6 @@ parts:
     part_number: unknown
     notes: one sleeve per core mount
   notes: as pelvis_core_front_steel_sleeves (back half)
-  generator: pelvis-core
   section: Torso
 assembly:
   steps:

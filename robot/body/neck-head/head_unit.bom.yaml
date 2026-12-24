@@ -8,39 +8,6 @@
 schema: cove50-body-definition/1
 definition: head-unit
 owner: claude-code/opus-5.5 (T-v7bxz9)
-generators:
-- id: head-unit
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/neck-head/head_unit.py
-  - build
-  inputs:
-  - robot/body/neck-head/head_skin_profile.py
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
-  - robot/body/neck-head/head_carrier_posts.json
-  - robot/body/standard-hardware/hardware-set.json
-  outputs:
-  - artifacts/robot/body/neck-head/head/records.json
-  - artifacts/robot/body/neck-head/head/parts
-  after:
-  - shell-pass
-  - motor-refit
-  notes: 'The head carrier (native STEP + closed mesh) and its brass insert set, the heatsink guard (native STEP + closed mesh) and its
-    sleeve, the head skin halves (closed meshes), their sleeve and insert sets, the 2 seat screws and the 7 skin screws, and records.json
-    (their manifest entries).'
-  resources:
-    limit_gb: 6
-    timeout_s: 1800
-compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
-- id: head-unit
-  into: roll-flip
-  call: robot/body/neck-head/head_unit.py:apply
-  takes: manifest
-  after: [neck-parts, neck-core]
-  needs: [head-unit]
-  notes: 'the carrier, its insert set and the heatsink guard take the files head_unit.py build wrote; the one-piece skin original_profile_head_skin_v23 leaves,
-    the two skin halves, their sleeve / insert sets and the seat and skin screws come in'
 parts:
 - match: combined__head_sensor_compute_carrier
   kind: printed

@@ -88,7 +88,7 @@ def compose(log=print):
                     raise SystemExit(f"{c}: {n} is not in the layout and has no sibling there")
                 rows[n] = dict(copy.deepcopy(rows[sib[0]]), name=n, physical_part_id=n)
                 log(f"added {n} (as {sib[0]})")
-            comp.add(n); row = rows[n]; row.pop("component", None)
+            comp.add(n); row = rows[n]; row["component"] = c
             m = trimesh.load(d / f"{n}.glb", force="mesh", process=False)
             write_mesh(row, folder, np.asarray(m.vertices) * 1000.0, m.faces, v["version"][:8])
             for k in ("native_step", "native_step_sha256", "native_step_offset_mm"):
@@ -100,7 +100,7 @@ def compose(log=print):
                 row.update(mass_kg=round(row["mass_kg"] * vol / row["volume_mm3"], 7), volume_mm3=round(vol, 3))
     if stale:
         raise SystemExit(f"no final of today's sources: {', '.join(stale)}; run parts.py build {' '.join(stale)} --level final")
-    gone = [n for n, p in rows.items() if p.get("component")]              # no component makes it any more
+    gone = [n for n, p in rows.items() if p.get("component") is True]              # no component makes it any more
     for n in gone:
         del rows[n]; log(f"removed {n} (no component makes it)")
     made = {}                                                              # an old size of a component's screw leaves

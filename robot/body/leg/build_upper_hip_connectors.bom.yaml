@@ -7,34 +7,6 @@
 schema: cove50-body-definition/1
 definition: build-upper-hip-connectors
 owner: (set by the owning session)
-generators:
-- id: roll-flip-cad
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/leg/build_upper_hip_connectors.py
-  - --roll-flip
-  inputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
-  - robot/body/fastening/connector_screws.json
-  - robot/actuators/interfaces/standard-parts.json
-  - robot/body/leg/build_upper_hip_connectors.bom.yaml
-  - robot/body/checks/data/part_settings.json
-  - robot/body/checks/data/materials.json
-  outputs:
-  - artifacts/robot/body/leg/roll-flip/cad-manifest.json
-  - artifacts/robot/body/leg/roll-flip/parts
-  notes: New Stage 4 / Stage 5 roll-flip connectors (B-rep) and sleeves; imports the thigh shell's SURF skin from robot/body/leg/thigh_shell.py.
-  after:
-  - shell-pass
-compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
-- id: roll-servos
-  into: roll-flip
-  call: robot/body/leg/build_upper_hip_connectors.py:swap_roll_servos
-  takes: parts
-  after: [held-parts]
-  needs: [roll-flip-cad]
-  notes: the hip-roll ST3215 rows replaced by the STS3250 STEP members (case turned with the thigh, horn, shaft, idler) that roll-flip-cad placed
 parts:
 - match: R_shin_combined
   edges:

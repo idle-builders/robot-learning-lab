@@ -7,25 +7,6 @@
 schema: cove50-body-definition/1
 definition: ankle-coupler-screws
 owner: (set by the owning session)
-generators:
-- id: ankle-coupler-screws
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/motor-refit/ankle_coupler_screws.py
-  - build
-  inputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  - robot/actuators/interfaces/standard-parts.json
-  - robot/body/fastening/connector_screws.json
-  - artifacts/robot/body/leg/foot-roll-servo/records.json
-  outputs:
-  - artifacts/robot/body/leg/ankle-coupler-screws/records.json
-  - artifacts/robot/body/leg/ankle-coupler-screws/parts
-  notes: Builds the coupler new, round by design (ankle_coupler.py, T-d55sfd), on the interfaces it measures in the roll-flip manifest;
-    the old sleeves that set the stacks come from the shell-pass manifest, so a rerun on its own output gives the same part.
-  after:
-  - roll-flip-manifest-bootstrap
 parts:
 - match: R_ankle_coupler_combined
   kind: printed
@@ -454,13 +435,6 @@ assembly:
     status: seeded
     derived: 'mirror of right_leg p34 (R_ <-> L_, x negated): graph order, fastened distance 51 from the base; direction: no screw to placed parts:
       toward the centroid of placed neighbours (R_ankle_pitch_ST3025_output), snapped to the nearest axis'
-compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
-- id: ankle-coupler-screws
-  into: roll-flip
-  call: robot/body/motor-refit/ankle_coupler_screws.py:swap_parts
-  takes: parts
-  needs: [ankle-coupler-screws]
-  notes: the ankle coupler built round by design + sleeves (T-9wpegg, T-d55sfd)
 config:
   # robot/body/motor-refit/ankle_coupler_screws.py module constants (moved 2026-11-24)
   CONNECTOR:

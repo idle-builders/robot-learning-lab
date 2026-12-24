@@ -8,53 +8,6 @@
 schema: cove50-body-definition/1
 definition: roll-flip-checks
 owner: (set by the owning session)
-generators:
-- id: roll-flip-manifest-bootstrap
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/leg/roll_flip_checks.py
-  - manifest
-  report_files: [artifacts/robot/body/leg/roll-flip/report.json]   # merges its own section (roll_flip_checks.merge)
-  inputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
-  - artifacts/robot/body/leg/roll-flip/cad-manifest.json
-  - artifacts/robot/body/torso/torso-screws/records.json
-  - artifacts/robot/body/leg/foot-screws/records.json
-  - artifacts/robot/body/leg/foot-roll-servo/records.json
-  - artifacts/robot/body/leg/hip-yaw-screws/records.json
-  - artifacts/robot/body/assembly/held-parts/records.json
-  outputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  - artifacts/robot/body/leg/roll-flip/parts/moved
-  manifest_out: artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  notes: 'Bootstrap pass: ankle_coupler_screws.py build reads the coupler from this manifest, and this manifest swaps in the coupler that build
-    writes (circular). Without records.json it keeps the unedited coupler and prints a WARNING.'
-  after:
-  - roll-flip-cad
-  - foot-roll-servo
-  writes_into: &id001
-  - artifacts/robot/body/neck-head/parts
-  - artifacts/robot/body/neck-head/combined
-- id: roll-flip-manifest
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/leg/roll_flip_checks.py
-  - manifest
-  report_files: [artifacts/robot/body/leg/roll-flip/report.json]   # merges its own section (roll_flip_checks.merge)
-  composes: roll-flip                # applies every definition's `compose` entry into roll-flip; their `needs` run first
-  inputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
-  - artifacts/robot/body/leg/roll-flip/cad-manifest.json
-  outputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  manifest_out: artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  notes: Rewrites the variant from the shell-pass manifest with the edited coupler swapped in and the hip / coupler screws generated from their
-    defined holes.
-  after:
-  - ankle-coupler-screws
-  writes_into: *id001
 parts:
 - match:
   - L_A13_pitch_horn_M3x12_0
@@ -82,7 +35,6 @@ parts:
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
   section: Hip
 - match:
   - L_A9_hip_M3x4_0_0
@@ -109,7 +61,6 @@ parts:
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
   section: Hip
 - match:
   - L_A9_hip_M3x4_1_0
@@ -135,7 +86,6 @@ parts:
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
   section: Hip
 - match:
   - L_A13_roll_face0_PA2x3_0
@@ -163,7 +113,6 @@ parts:
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
   section: Hip
 - match:
   - L_knee_ST3025_PA2x8_0
@@ -191,7 +140,6 @@ parts:
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
   section: Hip
 - match:
   - L_B13_output_NBK_M3x4_H0p8_1
@@ -230,7 +178,6 @@ parts:
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
   section: Ankle / foot
 - match:
   - L_B13_output_NBK_M3x4_H0p8_0
@@ -251,7 +198,6 @@ parts:
   notes: 'The top foot-roll horn screw, on a 6 mm tube and a washer through the coupler''s boss (T-8xkzgx). Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
   section: Ankle / foot
 - match:
   - L_B13_front_PA2x6_0
@@ -275,7 +221,6 @@ parts:
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
   section: Ankle / foot
 - match:
   - L_B13_rear_PA2x6_0
@@ -299,7 +244,6 @@ parts:
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
   section: Ankle / foot
 - match:
   - L_A14_yaw_M3x14_0
@@ -327,7 +271,6 @@ parts:
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
   section: Hip
 - match:
   - L_A14_front_PA2x4_0
@@ -353,7 +296,6 @@ parts:
   notes: 'The three upper front screws, on 4 mm tubes through the bracket''s pad, 3.5 engaged as before (T-8xkzgx). Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
   section: Hip
 - match:
   - L_A14_front_PA2x4_3
@@ -377,7 +319,6 @@ parts:
   notes: 'The two lower front holes, empty until T-8xkzgx, on the plate''s 2 mm tubes. Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
   section: Hip
 - match:
   - L_shin_back_cover_PA2x8_0
@@ -405,7 +346,6 @@ parts:
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  generator: roll-flip-manifest-bootstrap
   section: Knee
 assembly:
   steps:
@@ -754,10 +694,3 @@ assembly:
     - left_leg:ankle-horn-M3x6
     status: seeded
     derived: 4 screw(s) whose joined parts are all placed after L_ankle_coupler_combined; driver path vs placed parts
-compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
-- id: hip-screws
-  into: roll-flip
-  call: robot/body/leg/roll_flip_checks.py:add_hip_screws
-  takes: manifest
-  after: [held-parts, roll-servos, foot-roll-servos]
-  notes: hip / thigh screws generated from their defined holes, on the swapped-in connectors

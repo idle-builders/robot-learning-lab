@@ -9,38 +9,6 @@ definition: foot-shell
 owner: Ankle / foot (foot redesign, owner 2026-12-08 / 2026-12-11)
 doc: The foot's boot (a toe part and a heel cap) and its TPU sole, one parametric surface on the arm-shell recipe (design kit);
   the foot plate, the foot-roll ST3215, the ankle coupler, the FSR stacks and the sole bond film stay as they are.
-generators:
-- id: foot-shell
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/leg/foot_shell.py
-  - build
-  inputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  - robot/body/checks/data/materials.json
-  - robot/body/leg/foot_shell.bom.yaml
-  - robot/body/standard-hardware/hardware-set.json
-  outputs:
-  - artifacts/robot/body/leg/foot-shell/parts
-  - artifacts/robot/body/leg/foot-shell/report.json
-  in_place_edits:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  manifest_out: artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  notes: Builds the right foot's toe part, heel cap and TPU sole from the roll-flip manifest's foot link (the heel taper is solved
-    from the foot link's parts and the roll horn / shaft / idler swept over the roll range), mirrors them in x for the left foot,
-    and replaces R/L_foot_boot_shell, R/L_foot_boot_heel_shell, their R/L_foot_boot_{toe,heel}_{PA2x8,M2_washer}, R/L_foot_sole_shell
-    and R/L_sensor_pocket_pad_v19 in the manifest (shells.py still writes the old boot upstream, because foot_screws.py takes the
-    plate's boot-boss sites from it); then adds per boot part its retention screw R/L_foot_boot_{toe,heel}_M2x6, pressed sleeve
-    R/L_foot_boot_{toe,heel}_steel_sleeve at those boss sites (hardware set, T-g66znp; an M2 screw into the M2 x 3 heat-set insert
-    that foot_screws.py puts in the boss, was a PA2x8 into a pilot). Surface, opening, taper
-    and retention parameters are code constants (STATIONS, CAPS, MOUTH, HEEL_*, RET); `design`, `measure` and `views` are not part
-    of the rebuild.
-  resources:
-    limit_gb: 4
-    timeout_s: 2400
-  after:
-  - shin-cover
 parts:
 - match: R_foot_boot_toe
   kind: printed

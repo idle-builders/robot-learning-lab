@@ -7,60 +7,6 @@
 schema: cove50-body-definition/1
 definition: shoulder-clevis
 owner: (set by the owning session)
-generators:
-- id: shoulder-clevis-cad
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/arm/shoulder_clevis.py
-  - build
-  inputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  - artifacts/robot/actuators/interfaces/sources/feetech_sts3250.step
-  - artifacts/cove50-strength/complete-fdm-body-20261106/parts
-  - robot/body/arm/stage4_y.py
-  - robot/body/hand/drive_layout.py
-  - robot/actuators/interfaces/standard-parts.json
-  - robot/body/standard-hardware/hardware-set.json
-  - robot/body/checks/data/part_settings.json
-  - robot/body/checks/data/materials.json
-  outputs:
-  - artifacts/robot/body/arm/shoulder-clevis/cad-manifest.json
-  - artifacts/robot/body/arm/shoulder-clevis/parts
-  resources:
-    timeout_s: 3600
-  notes: 'Shoulder U connectors and the STS3250 roll idler (B-rep), placed against the roll-flip body. Selected for Shoulder at f5dc4f036
-    (study shoulder-roll-u-connectors). Also arm stages 3 and 4 and the wrist block, both sides (L = mirror x). Stage 4 and the wrist
-    block use the inline ST3215 layout from drive_layout.py.'
-  after:
-  - shin-cover
-- id: shoulder-clevis-manifest
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/arm/shoulder_clevis.py
-  - manifest
-  inputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  - artifacts/robot/body/arm/shoulder-clevis/cad-manifest.json
-  - artifacts/robot/body/hand/parts/R_palm_lower.npz
-  - artifacts/robot/body/hand/parts/L_palm_lower.npz
-  outputs:
-  - artifacts/robot/body/arm/shoulder-clevis/assembly-parts-shoulder-u.json
-  - artifacts/robot/body/arm/shoulder-clevis/standing-overlaps.json
-  manifest_out: artifacts/robot/body/arm/shoulder-clevis/assembly-parts-shoulder-u.json
-  resources:
-    timeout_s: 1800
-  notes: 'Applies the shoulder U connectors to the roll-flip body: per side a roll idler, generated M3x8 x4, M3x6 x4, M2x12 x2, M2x10 x2 and the yaw case
-    clamp M2 x4 (from the yaw case''s defined holes, T-rvhrzk); removes the roll case''s 4 PA2, the yaw case''s 2 PA2x7 + 2 PA2x9.2 and the
-    two upper-arm cover posts with their M3 screws and nuts. Stage 4 Y (stage4_y.py): the elbow horn M3x8 x4 and idler M3x6 x4 from their
-    defined holes (the old horn M3x6 and washers removed). The wrist block carries the 4 forearm cover nuts and cover screws
-    (M3x10 / M3x8, named by length), and the 4 M3x10 wrist screws and nuts, their heads on the counterbore floors of the hand''s
-    wrist piece (the hand generator''s R/L_palm_lower). Per blue U the 8 ISO 7092 M3 washers of the roll horn and idler screws. Screw
-    lengths from the hardware set.'
-  after:
-  - shoulder-clevis-cad
-  - hand
 parts:
 - match: R_shoulder_pitch_to_roll_combined
   kind: printed
@@ -68,7 +14,6 @@ parts:
   name: R_shoulder_pitch_to_roll_combined
   make_buy: make
   quantity: 1
-  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -413,7 +358,6 @@ parts:
     supplier: eBay.de (listing 358802411763)
     notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); 4 in the roll horn arm and 4 in the pitch hub (2 mm before T-8xkzgx), each under an ISO 7092 washer
     part_number: unknown
-  generator: shoulder-clevis-cad
   section: Shoulder
 - match: L_shoulder_pitch_to_roll_combined
   kind: printed
@@ -421,7 +365,6 @@ parts:
   name: L_shoulder_pitch_to_roll_combined
   make_buy: make
   quantity: 1
-  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     up: -x
@@ -744,7 +687,6 @@ parts:
     supplier: eBay.de (listing 358802411763)
     notes: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); 4 in the roll horn arm and 4 in the pitch hub (2 mm before T-8xkzgx), each under an ISO 7092 washer
     part_number: unknown
-  generator: shoulder-clevis-cad
   section: Shoulder
 - match:
   - upper__L_roll_STS3250_idler
@@ -755,7 +697,6 @@ parts:
   make_buy: included
   quantity: 2
   notes: Come in the servo box; listed so every CAD part has a line.
-  generator: shoulder-clevis-cad
   section: Shoulder
 - match:
   - L_shoulder_u_roll_horn_screw_0
@@ -782,7 +723,6 @@ parts:
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  generator: shoulder-clevis-cad
   section: Shoulder
 - match:
   - L_shoulder_u_roll_idler_screw_0
@@ -809,7 +749,6 @@ parts:
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  generator: shoulder-clevis-cad
   section: Shoulder
 - match:
   - L_shoulder_u_roll_horn_washer_*
@@ -831,7 +770,6 @@ parts:
   notes: 'Standard part (hardware set). One under each blue U roll horn and roll idler screw head, on the set tube (horn 4, idler 3) in the
     arm''s r 3.1 counterbore (shoulder_clevis.py ROLL_HORN_TUBE / ROLL_IDLER_TUBE): horn stack 4.5 keeps the M3x8 tip 0.8 mm from the roll
     case, idler stack 3.5 as with the old 3.5 sleeve. Supplier: no repo source (unknown).'
-  generator: shoulder-clevis-cad
   section: Shoulder
 - match:
   - L_shoulder_u_roll_case_py_screw_0
@@ -854,7 +792,6 @@ parts:
   material: A2 stainless steel
   notes: 'Full-thread M2 x 0.4 into STS3250.case+y.3. The M2 head is the hardware set M2 ISO 7380-1 button head (ISO 7380-1 covers M3 to M16; dk 3.8 / k 1.3 from the vendor, Aspen Fasteners ME125 series, robot/body/checks/data/hardware.json); bought, not supplied with the servo.
     Drawing: https://www.aspenfasteners.com/content/2D_PDF/product64/ME125-204X12.PDF'
-  generator: shoulder-clevis-cad
   section: Shoulder
 - match:
   - L_shoulder_u_roll_case_ny_screw_0
@@ -877,7 +814,6 @@ parts:
   material: A2 stainless steel
   notes: 'Full-thread M2 x 0.4 into STS3250.case-y.3. The M2 head is the hardware set M2 ISO 7380-1 button head (ISO 7380-1 covers M3 to M16; dk 3.8 / k 1.3 from the vendor, Aspen Fasteners ME125 series, robot/body/checks/data/hardware.json); bought, not supplied with the servo.
     Drawing: https://www.aspenfasteners.com/content/2D_PDF/product64/ME125-204X10.PDF'
-  generator: shoulder-clevis-cad
   section: Shoulder
 - match:
   - L_shoulder_u_yaw_case_screw_0
@@ -908,7 +844,6 @@ parts:
     M2x6 -> M2x8 with the set''s 2 mm plate tubes, T-nbjes7: stack 3.2, 4.3 mm engaged, the thread ending 0.5 mm and the point at the
     4.8 mm modelled tap bottom; an M2x6 would engage 2.3 of 3.0. The tube and the 1.0 spacer under it are one 3 mm set tube since, 1.02 of
     it out of the plate, 0.02 off the case strip: the head seat 0.02 higher, the same M2x8).'
-  generator: shoulder-clevis-cad
   section: Shoulder
 - match:
   - L_shoulder_u_roll_case_py_spacer_0
@@ -931,7 +866,6 @@ parts:
   notes: 'The hardware set''s M2 tube as the spacer (robot/body/standard-hardware/hardware-set.json; was the shop 3.0 x 2.1 x 1.5,
     M-stwfam 2026-12-04). Under each +y roll case screw between the green U''s tube and the case strip (0.02 mm off it), so the stack
     stays steel to the case (shoulder_clevis.py ROLL_SPACER / ROLL_SLEEVE_L; it reaches 0.8 into the arm bore, the 6 mm tube sits 0.8 inside the inner face).'
-  generator: shoulder-clevis-cad
   section: Shoulder
 - match:
   - L_shoulder_u_roll_case_ny_spacer_0
@@ -954,7 +888,6 @@ parts:
   notes: 'The hardware set''s M2 tube as the spacer (robot/body/standard-hardware/hardware-set.json; was the shop 3.0 x 2.1 x 2.0,
     M-stwfam 2026-12-04). Under each -y roll case screw between the green U''s sleeve and the case strip (0.02 mm off it), so the stack
     stays steel to the case (shoulder_clevis.py ROLL_SPACER / ROLL_SLEEVE_L).'
-  generator: shoulder-clevis-cad
   section: Shoulder
 - match:
   - upper__L_elbow_case_M2x8_med_1
@@ -978,7 +911,6 @@ parts:
   notes: 'Full-thread M2 x 0.4 for the two tapped case holes behind stage 3''s medial arm. The head bears directly on the arm''s 3.5 x 2.1 x 4
     set tube, which runs through the arm''s boss to 0.02 mm off the case (hardware set; was a 2.5 sleeve on a loose 1.0 spacer). The M2 head is the hardware set M2 ISO 7380-1 button head (ISO 7380-1 covers M3 to M16; dk 3.8 / k 1.3 from the vendor, Aspen Fasteners ME125 series, robot/body/checks/data/hardware.json); bought, not supplied with the servo.
     Drawing: https://www.aspenfasteners.com/content/2D_PDF/product64/ME125-204X8.PDF'
-  generator: shoulder-clevis-cad
   section: Shoulder
 - match:
   - L_forearm_elbow_horn_screw_0
@@ -1005,7 +937,6 @@ parts:
   material: ISO 7380-1 M3x8 into STS3250.horn+y (aluminium)
   notes: 'Standard part: the designation is the part number. Stage 4 Y (robot/body/arm/stage4_y.py): the elbow horn screws through the 4.98 horn cheek on 4.5 x 3.1 x 4 set tubes and ISO 7092 washers in its 0.98 recess, as the blue U''s roll horn arm (hardware set; were 5.0 shop sleeves without washer); replace the M3x6 + washers on the old stage 4. Length from the defined hole by robot/body/fastening/screw_plan.py
     (shoulder_clevis.py SPECS stage4_elbow). Supplier: no repo source (unknown).'
-  generator: shoulder-clevis-cad
   section: Elbow
 - match:
   - L_forearm_elbow_idler_screw_0
@@ -1032,7 +963,6 @@ parts:
   material: ISO 7380-1 M3x6 into STS3250.idler-y (aluminium)
   notes: 'Standard part: the designation is the part number. Stage 4 Y (robot/body/arm/stage4_y.py): the elbow idler screws through the idler cheek on 4.5 x 3.1 x 3 set tubes and ISO 7092 washers in its 0.49 recess (hardware set; were 3.5 shop sleeves; the old stage 4 had none). Length from the defined hole by robot/body/fastening/screw_plan.py
     (shoulder_clevis.py SPECS stage4_elbow). Supplier: no repo source (unknown).'
-  generator: shoulder-clevis-cad
   section: Elbow
 config:
   S3_MED_NY_PAD_R_MM: {value: 5.3, unit: mm, doc: 'Stage 3 medial -y press pad radius. Leaves 0.21 mm to the lower cover (goal 0.3, not reached: the nearest point is a slanted edge).', decision: owner 2026-12-02 (cover candidate B)}

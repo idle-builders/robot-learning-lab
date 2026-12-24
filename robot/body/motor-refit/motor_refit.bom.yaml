@@ -7,23 +7,6 @@
 schema: cove50-body-definition/1
 definition: motor-refit
 owner: (set by the owning session)
-generators:
-- id: motor-refit
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/motor-refit/motor_refit.py
-  - legs
-  inputs:
-  - artifacts/robot/body/assembly/assembly-parts.json
-  - artifacts/robot/body/assembly/parts
-  outputs:
-  - artifacts/robot/body/motor-refit/assembly-parts.json
-  - artifacts/robot/body/motor-refit/parts
-  manifest_out: artifacts/robot/body/motor-refit/assembly-parts.json
-  notes: Official ST3025 STEP from artifacts/robot/actuators.
-  after:
-  - assembly
 parts:
 - match:
   - Honeycomb_Cell_01_Upper_Dorsal_L2_top_insulator

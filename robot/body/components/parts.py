@@ -35,10 +35,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "robot/body/bom"))
 sys.path.insert(0, str(HERE))
-import gencache as GC  # noqa: E402
+import inputs as GC  # noqa: E402
 
 PINS = ROOT / "robot/body/pins.yaml"
-GENSITE = ROOT / "robot/body/bom/gensite"
+READHOOK = ROOT / "robot/body/components/readhook"
 FRAMEWORK = {"parts", "run", "__init__"}
 
 
@@ -109,7 +109,7 @@ PROCESS_READS = ("infra/tools/memguard.py", "data/private-archive.json", "data/r
 
 
 def counts(rel: str) -> bool:
-    """A file read that is an input (make.py IGNORE_READS: the wrapper and the blob-store indexes are not)."""
+    """A file read that is an input (the wrapper and the blob-store indexes are not)."""
     return not rel.startswith(PROCESS_READS + (".cache/",))
 
 
@@ -143,8 +143,8 @@ def _run(comp: str, level: str, tmp: Path):
     """Build in a child process (memguard, read recorder) into a fresh folder; thread-safe (no index access)."""
     started_ns = time.time_ns()
     rec = tmp / "_reads"; rec.mkdir()
-    env = {**os.environ, "PYTHONUNBUFFERED": "1", "GENCACHE_LOG": str(rec), "GENCACHE_ROOT": str(ROOT),
-           "PYTHONPATH": str(GENSITE) + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else "")}
+    env = {**os.environ, "PYTHONUNBUFFERED": "1", "BUILD_READS_LOG": str(rec), "BUILD_READS_ROOT": str(ROOT),
+           "PYTHONPATH": str(READHOOK) + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else "")}
     # Final keeps every fillet. Sections with longer builds can set FINAL_TIMEOUT_S.
     timeout = str(getattr(module_of(comp), "FINAL_TIMEOUT_S", 3600)) if level == "final" else "1800"
     cmd = ["python3", str(ROOT / "infra/tools/memguard.py"), "--limit-gb", "4", "--timeout-s", timeout, "--",

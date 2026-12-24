@@ -4,33 +4,6 @@
 schema: cove50-body-definition/1
 definition: fsr-backings
 owner: foot sensing (Idle T-bz6vky)
-generators:
-- id: fsr-backings
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/electronics/sensing/fsr_backings.py
-  inputs:
-  - robot/electronics/sensing/foot-contact-coupon.json
-  outputs:
-  - artifacts/cove50-sensor-integration/v4/parts/R_toe_lateral_backing.step
-  - artifacts/cove50-sensor-integration/v4/parts/R_heel_lateral_backing.step
-  - artifacts/cove50-sensor-integration/v4/parts/R_mid_medial_backing.step
-  - artifacts/cove50-sensor-integration/v4/parts/L_toe_lateral_backing.step
-  - artifacts/cove50-sensor-integration/v4/parts/L_heel_lateral_backing.step
-  - artifacts/cove50-sensor-integration/v4/parts/L_mid_medial_backing.step
-  - artifacts/cove50-sensor-integration/v4/parts/R_toe_lateral_bond.step
-  - artifacts/cove50-sensor-integration/v4/parts/R_heel_lateral_bond.step
-  - artifacts/cove50-sensor-integration/v4/parts/R_mid_medial_bond.step
-  - artifacts/cove50-sensor-integration/v4/parts/L_toe_lateral_bond.step
-  - artifacts/cove50-sensor-integration/v4/parts/L_heel_lateral_bond.step
-  - artifacts/cove50-sensor-integration/v4/parts/L_mid_medial_bond.step
-  resources:
-    limit_gb: 2
-    timeout_s: 120
-  notes: 'Seconds. Writes the STEPs byte-identical to the v4 foot-contact export (studies/cove50-sensor-integration/foot-contact/build.py,
-    Git history commit 4b79b740d; its source pack is gone from the bucket), so they hash to the native_step_sha256 every body manifest
-    recorded; the .stl beside them are not written here (the body uses the moved meshes of robot/body/ape-proportions).'
 parts:
 - match:
   - R_toe_lateral_backing

@@ -1,5 +1,5 @@
 """Child process of parts.py: build one component at one level into OUT (a fresh folder). Runs under the read recorder
-(robot/body/bom/gensite) so the version knows every file it read.
+(robot/body/components/readhook) so the version knows every file it read.
 
   python -B robot/body/components/run.py COMPONENT LEVEL OUT"""
 from __future__ import annotations

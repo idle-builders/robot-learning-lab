@@ -7,23 +7,6 @@
 schema: cove50-body-definition/1
 definition: hip-yaw-screws
 owner: (set by the owning session)
-generators:
-- id: hip-yaw-screws
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/motor-refit/hip_yaw_screws.py
-  - build
-  inputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
-  - robot/body/fastening/connector_screws.json
-  - robot/body/hip-shell/hip_section/pelvis_form.bom.yaml
-  outputs:
-  - artifacts/robot/body/leg/hip-yaw-screws/records.json
-  - artifacts/robot/body/leg/hip-yaw-screws/parts
-  notes: Hip yaw-to-pitch connector + sleeves built on the design kit (T-zqs8fr, 2026-11-29) that roll_flip_checks manifest swaps in.
-  after:
-  - shell-pass
 parts:
 - match: R_hip_yaw_to_pitch_combined
   kind: printed
@@ -503,14 +486,6 @@ assembly:
       of 4 screw(s) joining it to placed parts (R_A14_yaw_M3x14_0, R_A14_yaw_M3x14_1, R_A14_yaw_M3x14_2, R_A14_yaw_M3x14_3), head to tip when
       the part carries the head, else reversed; direction searched (six axes vs the seeded [0.0, 0.0, -1.0]): path contact 60.0 -> 0.0 mm out,
       seat released True -> True, max overlap 3900.9 -> 0.0 mm3'
-compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
-- id: hip-yaw-screws
-  into: roll-flip
-  call: robot/body/motor-refit/hip_yaw_screws.py:swap_parts
-  takes: parts
-  after: [foot-screws]
-  needs: [hip-yaw-screws]
-  notes: the kit-built hip yaw-to-pitch connector + sleeves (T-zqs8fr)
 config:
   # robot/body/motor-refit/hip_yaw_screws.py: the design decisions of the yaw-to-pitch bracket (sleeve sizes, the yaw stack,
   # walls, outline dimensions, clearances, rounds, materials). Construction stays in the script (owner 2026-11-24; reviewed

@@ -39,40 +39,6 @@ study:
     label: Hand with the forearm
     show_shells: true
     motion_note: R/L_hand_close drives every finger joint; the sliders are inspection commands over the declared ranges.
-generators:
-- id: hand
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/hand/hand.py
-  - build
-  inputs:
-  - robot/body/hand/hand.bom.yaml
-  - artifacts/robot/body/arm/shoulder-clevis/parts/R_forearm_wrist_block.stl
-  - artifacts/robot/actuators/interfaces/sources/st3215-3d/ST3215.step
-  - robot/actuators/interfaces/standard-parts.json
-  - robot/body/hand/drive_layout.py
-  - robot/body/standard-hardware/hardware-set.json
-  - robot/body/checks/data/materials.json
-  outputs:
-  - artifacts/robot/body/hand/records.json
-  - artifacts/robot/body/hand/report.json
-  - artifacts/robot/body/hand/parts
-  notes: 'The hand''s printed parts, sleeves, pins, screws and nuts as closed meshes (owner M-kfjnn7), the right hand built, the left the
-    x mirror; records.json also carries the joints and the close control. Reads the wrist block''s mesh (its floor sits in a pocket of the wrist piece''s
-    flat top); the wrist face, the 4 wrist holes and the arm-shell wrist station are constants in hand.py (stage4_y.PALM_HOLES / PALM_Z, arm_shell.STATIONS "wrist"). The compose entry `hand`
-    puts it in the selected body.'
-  resources:
-    limit_gb: 6
-    timeout_s: 1800
-compose:
-- id: hand
-  into: pelvis-core
-  call: robot/body/hand/hand.py:add_hand
-  takes: manifest
-  needs: [hand]
-  notes: 'Replaces the geared gripper''s remaining reference parts with this hand''s parts, joints and close control. The arm shell and wrist screw
-    generators still use the old palms upstream. The upper-arm FEM setups use the tendon hand.'
 joints:
 - match: [R_hand_close, L_hand_close]
   range_deg: [0.0, 115.0]

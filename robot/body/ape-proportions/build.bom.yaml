@@ -7,36 +7,6 @@
 schema: cove50-body-definition/1
 definition: ape-proportions-build
 owner: (set by the owning session)
-generators:
-- id: ape-proportions
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/ape-proportions/build.py
-  inputs:
-  - artifacts/robot/body/motor-refit/assembly-parts.json
-  - artifacts/robot/body/leg/complete_leg_hip_combined/assembly-with-full-shell.glb
-  outputs:
-  - artifacts/robot/body/ape-proportions/assembly-parts.json
-  - artifacts/robot/body/ape-proportions/parts
-  - artifacts/robot/body/ape-proportions/report.json
-  manifest_out: artifacts/robot/body/ape-proportions/assembly-parts.json
-  resources:
-    limit_gb: 8
-    timeout_s: 900
-  notes: 'Env APE_OUT / APE_UPPER / APE_FOREARM / APE_SHELL_PASS only for variants; defaults are the selected build. In Git since 2026-11-20 (Idle
-    T-be4dt7; until then untracked). Code vs the selected outputs: the edits made after the selected assembly-parts.json (2026-11-15 05:07 CET)
-    are the reviewer fixes of T-xdcjn9 / T-gqwdrn (elbow motor sign negated once by elbow_flip.flip_motor_sign, as the selected shell-pass manifest
-    already carries; hip pitch-to-roll volume scaled by the mesh ratio, those parts are replaced by the roll-flip connectors later), and the cradle-cut
-    tool size, now back at the selected 2500 faces / 150 per batch. Stall of 2026-11-20 (past 3600 s, no output after the hip sleeve gmsh line):
-    hips.py''s pelvis-cradle cut built one lazy manifold3d CSG tree of 3,538 swept copies and evaluated it in a single to_mesh() call (stack dumps;
-    the gmsh sleeve meshes take under 1 s). Fixed by evaluating per batch (hips.cut_cradle): build.py 264 s, peak 4.3 GB; output equal to the
-    selected step-3 manifest except the cradle mesh triangulation (same surface within 2e-5 mm) and the two reviewer fixes.'
-  after:
-  - motor-refit
-  # The manifest carries the placed FSR stack's native STEP paths forward.
-  - fsr-backings
-  - fsr-sensors
 parts:
 - match:
   - upper__L_elbow_case_washer2
@@ -123,7 +93,6 @@ parts:
   name: R_upper_arm_yaw_to_elbow_combined
   make_buy: make
   quantity: 1
-  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -343,7 +312,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: shoulder-clevis-cad
   contains:
   - line: sleeve:3.5x2.1x4
     name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
@@ -378,7 +346,6 @@ parts:
   name: L_upper_arm_yaw_to_elbow_combined
   make_buy: make
   quantity: 1
-  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     up: +x
@@ -562,7 +529,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: shoulder-clevis-cad
   contains:
   - line: sleeve:3.5x2.1x4
     name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
@@ -597,7 +563,6 @@ parts:
   name: R_forearm_elbow_to_wrist_combined
   make_buy: make
   quantity: 1
-  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -839,7 +804,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: shoulder-clevis-cad
   contains:
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
@@ -887,7 +851,6 @@ parts:
   name: R_forearm_wrist_block
   make_buy: make
   quantity: 1
-  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -970,7 +933,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: shoulder-clevis-cad
   contains:
   - line: sleeve:4.5x3.1x2
     name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
@@ -1018,7 +980,6 @@ parts:
   name: L_forearm_elbow_to_wrist_combined
   make_buy: make
   quantity: 1
-  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -1238,7 +1199,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: shoulder-clevis-cad
   contains:
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
@@ -1286,7 +1246,6 @@ parts:
   name: L_forearm_wrist_block
   make_buy: make
   quantity: 1
-  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -1376,7 +1335,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: shoulder-clevis-cad
   contains:
   - line: sleeve:4.5x3.1x2
     name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
@@ -1446,7 +1404,6 @@ parts:
     standard: ISO 4032
   supplier: unknown
   part_number: M3 hex nut ISO 4032
-  generator: shoulder-clevis-manifest
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
@@ -1471,7 +1428,6 @@ parts:
   notes: 'Standard part (hardware set, T-nbjes7). One under each stage 4 elbow horn and idler screw head, on the set tube (horn 4, idler 3)
     in the cheek''s recess (stage4_y.py HORN_TUBE / IDLER_TUBE, as the blue U''s roll arms): horn stack 4.5 (was 5.0 without washer), M3x8
     kept; idler stack 3.5 as with the old 3.5 sleeve, M3x6 kept. Supplier: no repo source (unknown).'
-  generator: shoulder-clevis-manifest
   section: Elbow
 - match:
   - L_fore_back_M3x10_178
@@ -1497,7 +1453,6 @@ parts:
     from robot/body/standard-hardware/generate.py). Forearm cover screw through the cover''s sleeve and the wrist block''s pad sleeve into its nut
     (stage4_y.py COVER: the shortest catalogue length that passes the nut by at least 0.5 mm; placed by shoulder_clevis.py manifest,
     named by its length). Supplier: no repo source (unknown).'
-  generator: shoulder-clevis-manifest
   section: Elbow
 - match:
   - L_fore_back_M3x8_187
@@ -1519,7 +1474,6 @@ parts:
     from robot/body/standard-hardware/generate.py). Forearm cover screw through the cover''s sleeve and the wrist block''s pad sleeve into its nut
     (stage4_y.py COVER: the shortest catalogue length that passes the nut by at least 0.5 mm; placed by shoulder_clevis.py manifest,
     named by its length). Supplier: no repo source (unknown).'
-  generator: shoulder-clevis-manifest
   section: Elbow
 - match:
   - L_sole_pad_bond_v19
