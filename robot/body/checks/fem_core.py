@@ -844,6 +844,9 @@ def _one_patch(ctx, mesh, spec):
                 mk = np.logical_or.reduce(per_wall) if per_wall else mk
                 d_["bore_walls"] = len(walls)
                 d_["bore_walls_without_surface"] = [_face_row(c) for c, w in zip(walls, per_wall) if not w.any()]
+            else:      # a rim round a pressed-in sleeve hides its boss (counted by fem_setup)
+                sites = [c for k in ctx.rel.sleeve_sets_of(mesh["part"]) if k in ctx.parts for c in sleeve_bores(ctx, mesh["part"], k)]
+                d_["rim_over_sleeves"] = sum(1 for c in sites if any(_coaxial(c, h) and _spans_meet(c, h) for h in sel))
             for h in sel if rim > 0 else []:
                 d = cent - h["centre"]
                 along = d @ h["axis"]

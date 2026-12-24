@@ -285,7 +285,6 @@ parts:
           screws: [compute_M2p5x25_1]
           gap_mm: 1.0
           r_max_mm: 2.5
-          rim_mm: 0.5
     load:
       contact: [Radian_INL25001_bare]
       gap_mm: 0.7

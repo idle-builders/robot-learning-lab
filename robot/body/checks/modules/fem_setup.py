@@ -69,10 +69,8 @@ def run(ctx):
                 rounds_dropped += d.get("dropped_faces", {}).get("round_or_partial_arc", 0)
                 above_rmax += len(d.get("bore_above_r_max", []))
                 no_wall += len(d.get("bore_walls_without_surface", []))
-        # a rim around a pressed-in sleeve holds the boss from outside too and hides its stress (fem_core: rim_mm)
-        sleeved = bool(ctx.rel.sleeve_sets_of(n))
-        rims += sum(1 for x in [*s["supports"].values(), s["load"]] for q in (x if isinstance(x, list) else [x])
-                    if sleeved and float(q.get("holes", {}).get("rim_mm", 0.0)) > 0)
+            # a rim around a pressed-in sleeve holds the boss from outside too and hides its stress (fem_core: rim_mm)
+            rims += any(d.get("rim_over_sleeves") for d in (info.get("hole_selection") or {}).values())
         for key, a, b in zip(("empty_patches", "support_patches_sharing_nodes_with_load", "hole_patch_mates_without_joining_screw",
                               "round_or_partial_faces_left_out_of_hole_patches", "screw_bores_wider_than_r_max_taken", "sleeve_hole_patches_with_rim", "bore_walls_without_surface"),
                              n0, (empty, overlap, hole_fallback, rounds_dropped, above_rmax, rims, no_wall)):
