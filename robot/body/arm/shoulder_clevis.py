@@ -358,8 +358,9 @@ PITCH_BORE_THROUGH = 5.0               # counterbores and channel end this far p
                                        # through the arc bar into the hollow over their whole section
 # Rounding by construction (design kit, owner 2026-11-29: no sharp edges exposed)
 S1_EDGE_R = 0.8                        # convex edges (arm outlines, arc ends, hub rims)
-S1_ROOT_R = 1.2                        # arm-to-arc root (2D, in the U section) and the pitch hub's root on the arc
-S1_HUB_ROOT_R = 1.2                    # the pitch hub's root on the arc
+S1_ROOT_R = 1.2                        # concave roots of the arms' outlines
+S1_ARC_ROOT_R = (2.5, 2.0)             # arm-to-arc roots (2D, in the U section), horn and idler side
+S1_HUB_ROOT_R = 2.0                    # the pitch hub's root on the arc
 S1_BAR_EDGE_R = 1.0                    # the arc bar's outer corners (2D, in the U section)
 S1_BED_EDGE_R = 0.3                    # the pitch hub's rim on the bed face: within the first layer (no support under it)
 S1_HOLE_EXIT_R = 0.5                   # counterbore / channel exits into the hollow and out of the hub's end face (0.3 left
@@ -653,9 +654,9 @@ def build_stage1(holes, pitch_holes):
     # 1. U: section (rho, y) = idler arm + arc bar + horn arm, from rho 2 (inside the hub discs) out to the arc's outer radius
     sec = [(2.0, iy0), (ro, iy0), (ro, hy1), (2.0, hy1), (2.0, hy0), (ARC_R, hy0), (ARC_R, iy1), (2.0, iy1)]
     a0 = np.radians(ARC_PSI[0])
-    U = KC.revolved((rx, 0.0, rz), (0, 1, 0), sec, rounds={1: S1_BAR_EDGE_R, 2: S1_BAR_EDGE_R, 5: S1_ROOT_R, 6: S1_ROOT_R},
+    U = KC.revolved((rx, 0.0, rz), (0, 1, 0), sec, rounds={1: S1_BAR_EDGE_R, 2: S1_BAR_EDGE_R, 5: S1_ARC_ROOT_R[0], 6: S1_ARC_ROOT_R[1]},
                     ref=(np.sin(a0), 0.0, np.cos(a0)), angle_deg=ARC_PSI[1] - ARC_PSI[0])
-    disc = KC.hub_fan(rx, rz, HUB_R, ARC_R - 0.9, *ARC_PSI, r=2.0, r_inner=HUB_JOIN_R)
+    disc = KC.hub_fan(rx, rz, HUB_R, ARC_R - max(S1_ARC_ROOT_R) - 0.1, *ARC_PSI, r=2.0, r_inner=HUB_JOIN_R)
     U = KC.unify(largest(_bool("fuse", U, [KC.extrude_y(disc, hy0, hy1), KC.extrude_y(disc, iy0, iy1)])))
     U = KC.round_edges(U, S1_EDGE_R, S1_ROOT_R, what="blue U arms + arc")
     # 2. pitch hub
@@ -745,7 +746,7 @@ HORN_FACE_OFF = 0.005                  # printed faces and sleeve ends stand thi
 # Stage 3 (T-rvhrzk, owner M-n2y24r / M-hxqn3w; spec .cache/work/stage3-spec): an I (the column) between a hub on the yaw
 # horn and an inverted U clamping the elbow case. Body frame, R side, mm; t = depth below the yaw horn face.
 S3_HUB_R, S3_IN_R = 13.0, 10.5         # hub / column top: outer radius, hollow radius (washers reach r 10.0)
-S3_YAW_TUBE = HS.tube("M3", HORN_SLEEVE_L)   # set tube 4.5 x 3.1 x 2 on the yaw horn (hardware set, T-nbjes7; was the shop 2.5)
+S3_YAW_TUBE = HS.tube("M3", 4.0)   # set tube 4.5 x 3.1 x 2 on the yaw horn (hardware set, T-nbjes7; was the shop 2.5)
 S3_PLATE_T = HORN_FACE_OFF + S3_YAW_TUBE["length"]   # hub plate t 0.005 .. 2.005: the yaw horn tubes' length, washers on its
                                        # underside (2.495 with the shop 2.5 sleeves: the hollow's roof 0.49 nearer the horn; per-hole
                                        # washer counterbores r 3.05 left a 0.05 mm strip to the roof's r 10.1 round, unmeshable)

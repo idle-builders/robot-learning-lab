@@ -104,11 +104,9 @@ parts:
       class: slide
       doc: 'the arm floor''s bore round the hip piece''s pressed sleeve, which locates the piece (ARM_SLEEVE_CLEAR 0.2 mm radial)'
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Hip yaw to pitch, kit rebuild 2026-11-29. Support: the hip-yaw horn''s 4 M3 screws; load: the hip pitch servo case (ST3025) through the 3 front M2 sleeve bores. Mesh h 0.9 rechecked on the rebuild: h 0.7 moves p99 by 0.0..+0.5 % and the displacement by +0.1..+1.0 % over the five cases (runs yaw-k3 / yaw-k3-h07); the convergence block below is the refit part''s.'
     mesh_h_mm: 0.9
-    bonded:
-    - part: R_hip_yaw_to_pitch_combined_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: R_hip_pitch
       offset_mm:
@@ -119,19 +117,22 @@ parts:
     - Bambu PAHT-CF
     supports:
       yaw_horn_screws:
-        contact:
-        - R_A14_yaw_M3x14_0
-        - R_A14_yaw_M3x14_1
-        - R_A14_yaw_M3x14_2
-        - R_A14_yaw_M3x14_3
-        gap_mm: 2.0
+        holes:
+          of: R_hip_yaw_to_pitch_combined_steel_sleeves
+          screws:
+          - R_A14_yaw_M3x14_0
+          - R_A14_yaw_M3x14_1
+          - R_A14_yaw_M3x14_2
+          - R_A14_yaw_M3x14_3
+          gap_mm: 1.0
     load:
       holes:
-        mate:
-        - R_hip_pitch_ST3025_case
-        gap_mm: 0.5
-        r_max_mm: 1.85
-        rim_mm: 2.0
+        of: R_hip_yaw_to_pitch_combined_steel_sleeves
+        screws:
+        - R_A14_front_PA2x4_0
+        - R_A14_front_PA2x4_1
+        - R_A14_front_PA2x4_2
+        gap_mm: 1.0
       rigid: true
     load_cases:
       stance_4kg_1g:
@@ -159,6 +160,7 @@ parts:
         - 1387.5
         - 510.0
       heavy_6kg_1p5g:
+        stress_test: true
         wrench_N_Nmm:
         - 36.0
         - -42.0
@@ -331,13 +333,11 @@ parts:
       class: slide
       doc: 'the arm floor''s bore round the hip piece''s pressed sleeve, which locates the piece (ARM_SLEEVE_CLEAR 0.2 mm radial)'
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x
       negated, stall case about the L joint with the R magnitude, mesh size and materials as R. Checked by fem_setup on the left part. The R setup''s own
       _doc follows. Hip yaw to pitch, kit rebuild 2026-11-29. Support: the hip-yaw horn''s 4 M3 screws; load: the hip pitch servo case (ST3025) through the 3 front M2 sleeve bores. Mesh h 0.9 rechecked on the rebuild: h 0.7 moves p99 by 0.0..+0.5 % and the displacement by +0.1..+1.0 % over the five cases (runs yaw-k3 / yaw-k3-h07); the convergence block below is the refit part''s.'
     mesh_h_mm: 0.9
-    bonded:
-    - part: L_hip_yaw_to_pitch_combined_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: L_hip_pitch
       offset_mm:
@@ -348,19 +348,22 @@ parts:
     - Bambu PAHT-CF
     supports:
       yaw_horn_screws:
-        contact:
-        - L_A14_yaw_M3x14_0
-        - L_A14_yaw_M3x14_1
-        - L_A14_yaw_M3x14_2
-        - L_A14_yaw_M3x14_3
-        gap_mm: 2.0
+        holes:
+          of: L_hip_yaw_to_pitch_combined_steel_sleeves
+          screws:
+          - L_A14_yaw_M3x14_0
+          - L_A14_yaw_M3x14_1
+          - L_A14_yaw_M3x14_2
+          - L_A14_yaw_M3x14_3
+          gap_mm: 1.0
     load:
       holes:
-        mate:
-        - L_hip_pitch_ST3025_case
-        gap_mm: 0.5
-        r_max_mm: 1.85
-        rim_mm: 2.0
+        of: L_hip_yaw_to_pitch_combined_steel_sleeves
+        screws:
+        - L_A14_front_PA2x4_0
+        - L_A14_front_PA2x4_1
+        - L_A14_front_PA2x4_2
+        gap_mm: 1.0
       rigid: true
     load_cases:
       stance_4kg_1g:
@@ -388,6 +391,7 @@ parts:
         - -1387.5
         - -510.0
       heavy_6kg_1p5g:
+        stress_test: true
         wrench_N_Nmm:
         - -36.0
         - -42.0

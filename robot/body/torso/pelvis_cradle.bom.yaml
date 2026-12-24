@@ -100,12 +100,10 @@ parts:
       class: slide
       doc: 'the cradle''s plug under the upper cells'' ends, 0.2 mm (PLUG_TOP, T-j4yf5h)'
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Motor-refit lower pelvis battery cradle (old fem_refit PARTS[''pelvis_cradle''], torso stage-2 load cases). Supports: the lid lugs
       to the stage-1 spine; load: the two lower-pelvis battery cells.'
     mesh_h_mm: 2.2
-    bonded:
-    - part: combined__stage2_lower_pelvis_battery_cradle_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joints:
       - R_hip_pitch
@@ -118,9 +116,14 @@ parts:
     - Bambu PAHT-CF
     supports:
       spine_chassis:
-        contact:
-        - combined__stage1_center_torso_spine_chassis
-        gap_mm: 1.0
+        holes:
+          of: combined__stage2_lower_pelvis_battery_cradle_steel_sleeves
+          screws:
+          - torso_iface_stage2_0_M3x8
+          - torso_iface_stage2_1_M3x8
+          - torso_iface_stage2_2_M3x8
+          - torso_iface_stage2_3_M3x8
+          gap_mm: 1.0
     load:
       contact:
       - Honeycomb_Cell_08_Lower_Pelvis_L

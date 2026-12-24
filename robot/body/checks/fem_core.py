@@ -16,7 +16,8 @@ part_settings[part]["fem"] (ctx.settings: definition over part_settings.json and
   load_cases       {"name": {"wrench_N_Nmm": [Fx, Fy, Fz, Mx, My, Mz]} | {"stall": {"joint": J, "torque_Nmm": T}} | {"hand_envelope": {...}} (checks/arm_loads.py: many wrenches)
                               | {"transfer": {"F_N": [..], "M_Nm": [..], "scale": s, "from_mm": [x, y, z], "lever": l}}}   transfer = a force / moment given at from_mm,
                    scaled, moment at the origin M*s + l * (from - origin) x F*s (neck-head head wrench)
-  materials        [names in data/materials.json]   default: the part's process.material
+                   "stress_test": true in a case: reported, never fails the check (a load beyond the owner's targets shows a limit, AGENTS.md)
+  materials        [names in data/materials.json]   default: the part's process.material; only the process.material can fail the check
   regions          [{"material": name, "where": REGION, "only_polymer": bool}]   elements taking another material (by centroid; bore_collars: see there), in order, later ones overwrite earlier
                    (an Al seat with only_polymer keeps the steel collars set before it); distinct materials of bonded + regions: at most two
                    REGION = {"bore_collars": {"of": sleeve part, "r_extra_mm": r, "end_extra_mm": e}}   per sleeve of the sleeve part: within r of the part's bore it is
@@ -208,6 +209,8 @@ def layer_direction(ctx, part, variant=None):
     else:
         out["fallback"] = "no print direction" if up is None else f"print direction {up} is not along an axis"
         out.update(source="stored layer_normal_axes (fallback: " + out["fallback"] + ")", axes=[AX[a] for a in stored])
+        if not stored and v is not None:      # a tilted print with no stored axis (hip cheek shell): the nearest axis
+            out.update(source=f"nearest axis to {out['fallback']} ({np.degrees(np.arccos(min(abs(v[k]) / np.linalg.norm(v), 1.0))):.0f} deg off)", axes=[k])
     return out
 
 
@@ -319,7 +322,9 @@ def sleeve_bores(ctx, part, sleeves, r_max=5.0, r_tol=0.3):
         lo, hi = min(_span(h, od)[0] for h in t), max(_span(h, od)[1] for h in t)
         seat = [b for b in bores if abs(b["r"] - od["r"]) <= r_tol and _coaxial(od, b) and _span(b, od)[1] > lo and _span(b, od)[0] < hi]
         src, r = "sleeve OD", od["r"]
-        if seat:
+        if seat:      # the bore, not a head pocket of nearly its size on the same axis
+            near = min(abs(b["r"] - od["r"]) for b in seat)
+            seat = [b for b in seat if abs(b["r"] - od["r"]) <= near + 1e-3]
             src, r = "bore", max(b["r"] for b in seat)
             lo, hi = max(lo, min(_span(b, od)[0] for b in seat)), min(hi, max(_span(b, od)[1] for b in seat))
         out.append(dict(r=r, centre=od["centre"] + 0.5 * (lo + hi) * od["axis"], axis=od["axis"], half_len=0.5 * (hi - lo), source=src))
@@ -803,14 +808,14 @@ def _cent_area(mesh):
     return v.mean(axis=1), 0.5 * np.linalg.norm(np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]), axis=1)
 
 
-BORE_WALL_TOL_MM = 0.06     # a node lies on a bore wall within this of its radius (a mesh-only part's remeshed surface moves up to 0.05 mm)
+BORE_WALL_TOL_MM = (0.06, 0.15)     # a node lies on a bore wall within this of its radius: a STEP part, a mesh-only part (its print facets remeshed)
 
 
 def _bore_wall(mesh, cent, h):
     """Mask of the surface triangles on the cylinder h (r, centre, axis, half_len): all three nodes at its radius, the centroid along its length."""
     rel = mesh["points"] - h["centre"]
     al = rel @ h["axis"]
-    on = np.abs(np.linalg.norm(rel - np.outer(al, h["axis"]), axis=1) - h["r"]) <= BORE_WALL_TOL_MM
+    on = np.abs(np.linalg.norm(rel - np.outer(al, h["axis"]), axis=1) - h["r"]) <= BORE_WALL_TOL_MM[mesh.get("source") == "closed surface mesh"]
     return on[mesh["tri"]].all(axis=1) & (np.abs((cent - h["centre"]) @ h["axis"]) <= h["half_len"] + 1e-3)
 
 

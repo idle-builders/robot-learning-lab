@@ -413,6 +413,7 @@ parts:
       class: loose
       doc: split gap between the halves (front rim y 7.7, back rim y 8.3), 0.6 mm
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Cover shell (no structural load path): held only at its two post bosses (support: the bore and countersink faces on its pressed
       sleeves, which the M3 screws clamp to the Stage 4 posts); load: a skin push on a 20 mm patch (about 300 / 220 mm2; the cap of a sphere
       30 mm outside the skin that reaches the outer skin and not the inner one) at the lower front crown at (52.5, -23.5, 140), skin normal (0, -0.94, -0.34): a forward fall or kneel lands on it, along the inward skin normal. Magnitudes: the
@@ -425,9 +426,12 @@ parts:
     origin_mm: load_centroid
     supports:
       posts:
-        contact:
-        - R_thigh_shell_front_steel_sleeves
-        gap_mm: 0.1
+        holes:
+          of: R_thigh_shell_front_steel_sleeves
+          screws:
+          - R_Thigh_carrier_shell_thigh_front_1_M3x10_button
+          - R_Thigh_carrier_shell_thigh_front_2_M3x10_button
+          gap_mm: 1.0
     load:
       box: {}
       within:
@@ -497,6 +501,7 @@ parts:
       class: loose
       doc: split gap between the halves (front rim y 7.7, back rim y 8.3), 0.6 mm
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Cover shell (no structural load path): held only at its two post bosses (support: the bore and countersink faces on its pressed
       sleeves, which the M3 screws clamp to the Stage 4 posts); load: a skin push on a 20 mm patch (about 300 / 220 mm2; the cap of a sphere
       30 mm outside the skin that reaches the outer skin and not the inner one) at the lower front crown at (52.5, -23.5, 140), skin normal (0, -0.94, -0.34): a forward fall or kneel lands on it, along the inward skin normal. Magnitudes: the
@@ -509,9 +514,12 @@ parts:
     origin_mm: load_centroid
     supports:
       posts:
-        contact:
-        - L_thigh_shell_front_steel_sleeves
-        gap_mm: 0.1
+        holes:
+          of: L_thigh_shell_front_steel_sleeves
+          screws:
+          - L_Thigh_carrier_shell_thigh_front_1_M3x10_button
+          - L_Thigh_carrier_shell_thigh_front_2_M3x10_button
+          gap_mm: 1.0
     load:
       box: {}
       within:
@@ -576,6 +584,7 @@ parts:
       class: loose
       doc: boss end 0.40 mm from the post's sleeve ends; the shell's own sleeves bear on them
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Cover shell (no structural load path): held only at its two post bosses (support: the bore and countersink faces on its pressed
       sleeves, which the M3 screws clamp to the Stage 4 posts); load: a skin push on a 20 mm patch (about 300 / 220 mm2; the cap of a sphere
       30 mm outside the skin that reaches the outer skin and not the inner one) at the back crown at (55, 38.8, 160), skin normal (0, 0.975, -0.22): a sit-down fall lands on it, along the inward skin normal. Magnitudes: the
@@ -588,9 +597,12 @@ parts:
     origin_mm: load_centroid
     supports:
       posts:
-        contact:
-        - R_thigh_shell_back_steel_sleeves
-        gap_mm: 0.1
+        holes:
+          of: R_thigh_shell_back_steel_sleeves
+          screws:
+          - R_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
+          - R_Thigh_rear_carrier_shell_thigh_back_2_M3x6_button
+          gap_mm: 1.0
     load:
       box: {}
       within:
@@ -656,6 +668,7 @@ parts:
       class: loose
       doc: boss end 0.40 mm from the post's sleeve ends; the shell's own sleeves bear on them
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Cover shell (no structural load path): held only at its two post bosses (support: the bore and countersink faces on its pressed
       sleeves, which the M3 screws clamp to the Stage 4 posts); load: a skin push on a 20 mm patch (about 300 / 220 mm2; the cap of a sphere
       30 mm outside the skin that reaches the outer skin and not the inner one) at the back crown at (55, 38.8, 160), skin normal (0, 0.975, -0.22): a sit-down fall lands on it, along the inward skin normal. Magnitudes: the
@@ -668,9 +681,12 @@ parts:
     origin_mm: load_centroid
     supports:
       posts:
-        contact:
-        - L_thigh_shell_back_steel_sleeves
-        gap_mm: 0.1
+        holes:
+          of: L_thigh_shell_back_steel_sleeves
+          screws:
+          - L_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
+          - L_Thigh_rear_carrier_shell_thigh_back_2_M3x6_button
+          gap_mm: 1.0
     load:
       box: {}
       within:

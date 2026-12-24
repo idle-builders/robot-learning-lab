@@ -122,18 +122,23 @@ parts:
   notes: 'Skin from the forearm covers (0.3 under them) down to the split, the 5.5 mm wrist deck with the 4 wrist sleeves (the screw heads in counterbores below) and the 3 line sleeves, a 1.4 mm lip that reaches 4.5 mm down inside the paw (tied to the skin by a 45 deg collar), and two M2 nut pads (45 deg gussets up into the skin).'
   section: Hand / wrist
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'The wrist piece carries the whole hand load (M-s8gt2p arm envelope, hand_envelope cases as stage 4): supported where its deck
       meets stage 4 (the 4 wrist screws clamp it there), loaded where the paw sits on its lip and split face (rigid patch). Steel collars
       0.7 mm around the deck sleeves.'
     mesh_h_mm: 1.0   # 0.9 failed every surface rung with the finger-line box in the top ring (gmsh: overlapping facets)
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
-    regions:
-    - material: Steel 304 sleeve
-      where: {bore_collars: {of: R_palm_lower_steel_sleeves, r_extra_mm: 0.7, end_extra_mm: 0.25}}
     supports:
-      stage4_floor: {contact: [R_forearm_wrist_block, R_palm_lower_steel_sleeves], gap_mm: 0.3,
-                     within: {centre_mm: [133.0, -1.5, 136.5], radius_mm: 20.0}}   # the deck only, not the pad sleeves
+      wrist_screws:
+        holes:
+          of: R_palm_lower_steel_sleeves
+          screws:
+          - R_wrist_M3x10_1
+          - R_wrist_M3x10_2
+          - R_wrist_M3x10_3
+          - R_wrist_M3x10_4
+          gap_mm: 1.0
     load: {contact: [R_palm_paw], gap_mm: 0.45, rigid: true}
     load_cases:
       manip_1p5kg_reach:
@@ -156,18 +161,23 @@ parts:
   notes: 'Skin from the forearm covers (0.3 under them) down to the split, the 5.5 mm wrist deck with the 4 wrist sleeves (the screw heads in counterbores below) and the 3 line sleeves, a 1.4 mm lip that reaches 4.5 mm down inside the paw (tied to the skin by a 45 deg collar), and two M2 nut pads (45 deg gussets up into the skin).'
   section: Hand / wrist
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'The wrist piece carries the whole hand load (M-s8gt2p arm envelope, hand_envelope cases as stage 4): supported where its deck
       meets stage 4 (the 4 wrist screws clamp it there), loaded where the paw sits on its lip and split face (rigid patch). Steel collars
       0.7 mm around the deck sleeves.'
     mesh_h_mm: 1.0   # 0.9 failed every surface rung with the finger-line box in the top ring (gmsh: overlapping facets)
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
-    regions:
-    - material: Steel 304 sleeve
-      where: {bore_collars: {of: L_palm_lower_steel_sleeves, r_extra_mm: 0.7, end_extra_mm: 0.25}}
     supports:
-      stage4_floor: {contact: [L_forearm_wrist_block, L_palm_lower_steel_sleeves], gap_mm: 0.3,
-                     within: {centre_mm: [-133.0, -1.5, 136.5], radius_mm: 20.0}}   # the deck only, not the pad sleeves
+      wrist_screws:
+        holes:
+          of: L_palm_lower_steel_sleeves
+          screws:
+          - L_wrist_M3x10_1
+          - L_wrist_M3x10_2
+          - L_wrist_M3x10_3
+          - L_wrist_M3x10_4
+          gap_mm: 1.0
     load: {contact: [L_palm_paw], gap_mm: 0.45, rigid: true}
     load_cases:
       manip_1p5kg_reach:
@@ -190,17 +200,25 @@ parts:
   notes: 'Skin below the split, solid below z 119 with the finger slots and palm-face grooves cut by the swept fingers (what remains are the four fins that carry the knuckle pins), the three line-exit sleeves, two M2 screw bosses.'
   section: Hand / wrist
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'The paw under the hand load envelope (as the wrist piece): loaded at the three knuckle pins (rigid patch: the fist acts as one body
       through its pins), supported on the wrist piece''s lip and split face and at the two M2 screws. The fist''s roof contact (a closed
       finger pressing the slot roof) is a second path the setup leaves out: pins only is the harder case for the fins.'
     mesh_h_mm: 0.8
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
-    regions:
-    - material: Steel 304 sleeve
-      where: {bore_collars: {of: R_palm_paw_steel_sleeves, r_extra_mm: 0.7, end_extra_mm: 0.25}}
     supports:
-      lip_and_screws: {contact: [R_palm_lower, R_hand_paw_M2x8_front, R_hand_paw_M2x8_back], gap_mm: 0.45}
+      paw_screws:
+        holes:
+          of: R_palm_paw_steel_sleeves
+          screws:
+          - R_hand_paw_M2x8_front
+          - R_hand_paw_M2x8_back
+          gap_mm: 1.0
+      lip:
+        contact:
+        - R_palm_lower
+        gap_mm: 0.45
     load: {contact: [R_hand_pin_finger_front_mcp, R_hand_pin_finger_back_mcp, R_hand_pin_thumb_mcp], gap_mm: 0.12, rigid: true}
     load_cases:
       manip_1p5kg_reach:
@@ -223,17 +241,25 @@ parts:
   notes: 'Skin below the split, solid below z 119 with the finger slots and palm-face grooves cut by the swept fingers (what remains are the four fins that carry the knuckle pins), the three line-exit sleeves, two M2 screw bosses.'
   section: Hand / wrist
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'The paw under the hand load envelope (as the wrist piece): loaded at the three knuckle pins (rigid patch: the fist acts as one body
       through its pins), supported on the wrist piece''s lip and split face and at the two M2 screws. The fist''s roof contact (a closed
       finger pressing the slot roof) is a second path the setup leaves out: pins only is the harder case for the fins.'
     mesh_h_mm: 0.8
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
-    regions:
-    - material: Steel 304 sleeve
-      where: {bore_collars: {of: L_palm_paw_steel_sleeves, r_extra_mm: 0.7, end_extra_mm: 0.25}}
     supports:
-      lip_and_screws: {contact: [L_palm_lower, L_hand_paw_M2x8_front, L_hand_paw_M2x8_back], gap_mm: 0.45}
+      paw_screws:
+        holes:
+          of: L_palm_paw_steel_sleeves
+          screws:
+          - L_hand_paw_M2x8_front
+          - L_hand_paw_M2x8_back
+          gap_mm: 1.0
+      lip:
+        contact:
+        - L_palm_lower
+        gap_mm: 0.45
     load: {contact: [L_hand_pin_finger_front_mcp, L_hand_pin_finger_back_mcp, L_hand_pin_thumb_mcp], gap_mm: 0.12, rigid: true}
     load_cases:
       manip_1p5kg_reach:
