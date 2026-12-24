@@ -162,13 +162,17 @@ def pieces(p, claim):
     """[(name, mesh)] of a hardware part, one per physical piece. A set names its pieces in its definition's `contains`; each solid takes the
     line whose size it has."""
     solids = separate(BL.load_mesh(p["mesh"]))
-    lines = [c for c in claim.get("contains") or [] for _ in range(int(c.get("quantity") or 1))]
+    lines = [c for c in claim.get("contains") or [] if not c.get("part") or c["part"] == p["name"]
+             for _ in range(int(c.get("quantity") or 1))]
     short = lambda c: re.sub(r"^304 steel( compression)? sleeve", "Sleeve", re.sub(r"\s*\(.*\)$", "", str(c.get("name") or c.get("line")))).strip()      # noqa: E731
     if not lines:
         return [(short(claim), q) for q in solids]
-    if len(lines) != len(solids) and p.get("role") == "spacer":          # its entry lists the pieces of all its posts together
+    if len(lines) != len(solids) and p.get("role") == "spacer":
         sizes = {float((c.get("spec") or {}).get("length_mm") or 0): c for c in lines}
-        return [(short(sizes[n]), q) for m in solids for n, q in unstacked(m, sorted(sizes, reverse=True))]
+        stack = [piece for m in solids for piece in unstacked(m, sorted(sizes, reverse=True))]
+        if collections.Counter(n for n, _ in stack) != collections.Counter(c["spec"]["length_mm"] for c in lines):
+            print(f"note: {p['name']}: sleeve lengths differ from its definition")
+        return [(short(sizes[n]), q) for n, q in stack]
     if len(lines) != len(solids):
         print(f"note: {p['name']}: {len(solids)} solids, its definition lists {len(lines)}")
     from scipy.optimize import linear_sum_assignment
@@ -176,10 +180,17 @@ def pieces(p, claim):
 
     def volume(c):
         k = c.get("spec") or {}
-        d, i, h = (k.get(x) for x in ("outer_dia_mm", "inner_dia_mm", "length_mm"))
+        d, i = k.get("outer_dia_mm"), k.get("inner_dia_mm")
+        h = k.get("length_mm") or k.get("thickness_mm")
         return np.pi / 4 * (d * d - i * i) * h if d and i and h else None
     want = [volume(c) for c in lines]
-    cost = np.array([[abs(abs(q.volume) - w) if w else 5.0 for w in want] for q in solids])
+    # Inserts are modelled at the hole diameter, so match their axial length instead of knurl volume.
+    cost = []
+    for q in solids:
+        key = round_frame(q)[1] if None in want else None
+        cost.append([abs(abs(q.volume) - w) if w else
+                     abs(key[1] - c["spec"]["length_mm"]) if key and (c.get("spec") or {}).get("length_mm") else 5.0
+                     for c, w in zip(lines, want)])
     who = dict(zip(*linear_sum_assignment(cost)))
     return [(short(lines[who[i]]) if i in who else short(claim), q) for i, q in enumerate(solids)]
 
