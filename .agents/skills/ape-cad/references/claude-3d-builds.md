@@ -28,24 +28,26 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
      --cad SCRATCH/bin/cad --out SCRATCH/pages --sweep
    ```
 
-   It shows the last built body and says when that is out of date. The neck's push link is held still (its motion is too far from a constant ratio), so the page shows it
+   It shows the last built body and says when that is out of date. A link's screws and washers are one part on it (T-m44f9f). The neck's push link is held still (its motion is too far from a constant ratio), so the page shows it
    overlapping while the head pitches.
 3. Look at `look.png`, then publish: `root` = the folder, `file_path` = its `project/main.asm.txt`, `files` = the list in `files.json`, and
    `type_url` for a new page or `url` to update one. Pages start private and contain vendor models; only the owner shares them.
 
 ## Movement and finding things
 
-- **Every page has a Try it tab** (owner 2026-12-24: select a joint on the robot, then drag it; no sliders): each joint has a blue dot. A tap
+- **Every page with a joint has a Try it tab** (owner 2026-12-24: select a joint on the robot, then drag it; no sliders): each joint has a blue dot. A tap
   turns it orange and frees that joint, the rest stay locked, and every joint keeps the angle it is dragged to. The whole robot has two
   scenes, arms and head / legs, as a scene allows 12 sensors (one per dot), and a pose lasts within its scene. Parts pass through each
   other in it, so it shows motion, never contact. Play it with `CAD OUT/project --try PICTURE.png` before publishing; a `push` of 3 N on
   `dotK` stands in for a tap, and one on a part for a drag.
-- **`--overview` makes the whole robot** light enough for a phone (51 MB; all parts in full are 231 MB and one board fails to import): covers,
+- **`--overview` makes the whole robot** light enough for a phone (51 MB; all parts in full are 231 MB): covers,
   printed frames and servo outlines, no fasteners or electronics, one sub-assembly per limb. Isolate a limb or part from its row in Parts.
 - **Pages cannot link to each other**, so an index page does: [APE0 body map](https://claude.ai/artifact/7DJtkWthZi1qK9f8woB4F2)
   (source [body-map.html](body-map.html); `@@IMG@@` is a front view as a data URI). Update a page at its own `url`, so the links
   hold: [whole robot](https://claude.ai/artifact/AFjFyDdTkvSzyCuChDHLsp), [neck and head](https://claude.ai/artifact/8ngrDLYPLDAtqwCjpvTHkp),
-  [right arm](https://claude.ai/artifact/LBXfUEfFaK3ZcfMfVU86wr). Add a new section page to the index.
+  [right arm](https://claude.ai/artifact/LBXfUEfFaK3ZcfMfVU86wr), [left arm](https://claude.ai/artifact/8TckYe6UfpdyPLt7N6CkMi),
+  [torso and pelvis](https://claude.ai/artifact/UkSkVgc1Qma8KwNreSVHjR), [right leg](https://claude.ai/artifact/GCGwABqT34QRX4i3ajcw4Y),
+  [left leg](https://claude.ai/artifact/KyLu8gaMGJrpKcNVjFPHN7). Add a new section page to the index.
 
 ## Trial: the blue U rebuilt (2026-12-24, T-pbpd4a)
 

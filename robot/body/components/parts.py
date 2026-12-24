@@ -5,14 +5,14 @@ A component is built on its own from the skeleton and its own code into the part
 by every checkout. A version is immutable; its id is a hash of the component, the level and every file the build read
 (Python files by their code, comments and docstrings not counted). Building again when nothing it read changed reuses
 the version in a fraction of a second. The body is a pin file (robot/body/pins.yaml: component -> version or latest);
-the dashboard composes the pinned versions onto the body when it is viewed.
+`resolve` lists the pinned versions' parts.
 
   .venv/bin/python -B robot/body/components/parts.py build arm.forearm [--level draft|final] [--note TEXT]
   .venv/bin/python -B robot/body/components/parts.py build arm            # every arm component, in parallel processes
   (a draft build then starts the final level in the background, --no-final to skip; latest pins switch to it when done)
   .venv/bin/python -B robot/body/components/parts.py status               # per component: pinned, newest, out of date and why
   .venv/bin/python -B robot/body/components/parts.py pin arm.forearm VERSION|latest
-  .venv/bin/python -B robot/body/components/parts.py resolve              # the pinned body's component parts (JSON, for the dashboard)
+  .venv/bin/python -B robot/body/components/parts.py resolve              # the pinned body's component parts (JSON)
 """
 from __future__ import annotations
 
@@ -331,7 +331,7 @@ def save_pins(pins: dict):
     import yaml
     head = ("# The body as built from components (pilot, docs/research/build-and-landing.md): component -> version id in the\n"
             "# part store, or latest (current final if available, otherwise current draft). Parts not listed come from the\n"
-            "# body manifest. Change with robot/body/components/parts.py pin or the design dashboard's version picker.\n")
+            "# body manifest. Change with robot/body/components/parts.py pin.\n")
     GC.cachefs.write_text(PINS, head + yaml.safe_dump({"pins": dict(sorted(pins.items()))}, sort_keys=False))
 
 

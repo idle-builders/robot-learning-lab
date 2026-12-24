@@ -7,15 +7,11 @@ the remote dashboard shows:
 
     site/                                       index (the hub's API answers) and UI;
                                                 the pod copies this in every minute
-    files/design/<study>/<version>/<file>       3D models and viewer data of the current
-                                                design records (publish_body.py, BOM-based)
     files/videos/<result>/<clip>.mp4            learning videos
 
 The pod serves site/ itself and streams files/ from the bucket. Files are uploaded
-once: a key under files/ names one study version or one clip, both immutable, so an
-existing key is never sent again. Models go up as web copies (gltfpack: quantised,
-meshopt-compressed, every triangle and named node kept). Videos are copied inside
-object storage from the private archive. Keys nothing refers to any more are deleted.
+once: a key under files/ names one clip, which is immutable, so an existing key is never
+sent again. Videos are copied inside object storage from the private archive. Keys nothing refers to any more are deleted.
 """
 from __future__ import annotations
 
@@ -48,12 +44,6 @@ def _web_bucket():
 
 WEB_BUCKET = _web_bucket()  # private, set locally; public clones have none
 SITE, FILES = "site/", "files/"
-GLTFPACK = ["npx", "-y", "gltfpack@1.0.0"]
-GLTFPACK_ARGS = ["-cc", "-kn", "-km"]  # quantise + meshopt; keep named nodes (joint rig) and materials
-PATH_PATTERN = re.compile(r"^(artifacts|studies|robot|control)/[^\s\"']+\.[A-Za-z0-9]+$")
-mimetypes.add_type("model/gltf-binary", ".glb")
-
-
 class QuietHandler(hub.Handler):
     def log_message(self, *args):
         pass
@@ -77,7 +67,7 @@ class Hub:
             with urllib.request.urlopen(url, timeout=600) as response:
                 return json.loads(response.read())
         except urllib.error.HTTPError as error:
-            if 400 <= error.code < 500:  # no BOM, no reviews, retired result
+            if 400 <= error.code < 500:  # retired result
                 return None
             raise
 
@@ -90,21 +80,8 @@ def safe(part: str) -> str:
     return re.sub(r"[^A-Za-z0-9._+-]+", "-", str(part)).strip("-") or "x"
 
 
-def referenced_paths(value):
-    """Source paths a viewer reads that are named inside a result's payload (parts, joints)."""
-    if isinstance(value, str):
-        if PATH_PATTERN.match(value):
-            yield value
-    elif isinstance(value, dict):
-        for item in value.values():
-            yield from referenced_paths(item)
-    elif isinstance(value, list):
-        for item in value:
-            yield from referenced_paths(item)
-
-
 def current(rows: list) -> list:
-    """The latest version of each skill and each design study; standalone results as they are."""
+    """The latest version of each skill and each study; standalone results as they are."""
     latest = {}
     for row in rows or []:
         group = (("skill", row["skill_id"]) if row.get("skill_id") is not None else
@@ -122,9 +99,8 @@ class Index:
     def __init__(self, out: Path):
         self.out = out
         self.manifest = {"assets": {}, "clips": {}, "clip_nums": {}, "results": {}, "lists": {},
-                         "aliases": {}, "version_ids": {}, "skills": {}, "skill_versions": {},
-                         "design_boms": {}, "design_reviews": {}}
-        self.files = {}  # bucket key -> ("design", path, sha) | ("clip", archive key)
+                         "aliases": {}, "version_ids": {}, "skills": {}, "skill_versions": {}}
+        self.files = {}  # bucket key -> ("clip", archive key)
 
     def write_json(self, folder: str, key: str, value) -> str:
         name = f"snapshot/{folder}/{name_for(key)}.json"
@@ -133,61 +109,17 @@ class Index:
         target.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")))
         return name
 
-    def design_files(self, result: dict) -> list:
-        """The study's 3D models and the data files its 3D viewer reads (part manifest, joints); nothing else.
-        The viewer will not draw a model without its part manifest."""
-        folder = f"{FILES}design/{safe(result['study_id'])}/{safe(result.get('study_version') or result['id'])}/"
-        kept, taken = [], set()
-
-        def add(path, sha):
-            name = safe(Path(path).name)
-            if name in taken:
-                name = safe(Path(path).parent.name) + "-" + name
-            taken.add(name)
-            self.files[folder + name] = ("design", path, sha)
-            earlier = self.manifest["assets"].get(path)
-            earlier_sha = self.files.get(earlier, (None, None, None))[2] if earlier else None
-            if earlier and earlier != folder + name and earlier_sha and sha and earlier_sha != sha:
-                # The remote view maps a file by its local path, so the last study wins (T-8prn3q): say so.
-                print(f"warning: {path} is a design file of two studies ({earlier}, {folder + name}); the remote view "
-                      "shows the later one for both. Give each study its own file.", file=sys.stderr, flush=True)
-            self.manifest["assets"][path] = folder + name
-
-        for asset in result.get("assets") or []:
-            if asset.get("kind") == "model" and asset["path"].endswith(".glb"):
-                add(asset["path"], asset.get("sha256"))
-                kept.append(asset)
-        payload = {k: v for k, v in result.items() if k not in {"assets", "clips", "versions"}}
-        # A generated body view (robot/body/bom/publish_body.py) names every part's STEP / mesh and each generator's
-        # manifest as text for people; the viewer opens none of them, so they are not design files to upload.
-        payload["sections"] = [s for s in payload.get("sections") or [] if (s.get("payload") or {}).get("kind") != "body_view"]
-        for path in sorted(set(referenced_paths(payload)) - {a["path"] for a in kept}):
-            if path.endswith((".json", ".glb")):
-                add(path, None)
-        return kept
-
     def build(self):
         with Hub() as api:
-            for dashboard in ("learning", "design"):
-                # design: the current version of each record publish_body.py generated (every design record is one)
-                rows = current(api.get("/api/results", dashboard=dashboard))
-                self.manifest["lists"][dashboard] = self.write_json("list", dashboard, rows)
-                for row in rows:
-                    result = api.get("/api/result", id=row["id"])
-                    if result is None:
-                        continue
-                    result["versions"] = []  # the remote view shows the current state only
-                    # Design files and learning videos, nothing else.
-                    result["assets"] = self.design_files(result) if dashboard == "design" else []
-                    self.manifest["results"][row["id"]] = self.write_json("result", row["id"], result)
-                    if dashboard == "design":
-                        for endpoint, bucket in (("/api/design-bom", "design_boms"), ("/api/design-reviews", "design_reviews")):
-                            value = api.get(endpoint, result=row["id"])
-                            if value is not None:
-                                self.manifest[bucket][row["id"]] = self.write_json(bucket, row["id"], value)
-            for endpoint, key in (("/api/robot-bom", "robot_bom"),):
-                value = api.get(endpoint)
-                self.manifest[key] = self.write_json("misc", key, value) if value is not None else None
+            rows = current(api.get("/api/results"))
+            self.manifest["lists"]["learning"] = self.write_json("list", "learning", rows)
+            for row in rows:
+                result = api.get("/api/result", id=row["id"])
+                if result is None:
+                    continue
+                result["versions"] = []  # the remote view shows the current state only
+                result["assets"] = []    # learning videos, nothing else
+                self.manifest["results"][row["id"]] = self.write_json("result", row["id"], result)
         with hub.connect() as db:
             exported = set(self.manifest["results"])
             taken = set()  # one clip per current run: its primary clip, else its first
@@ -226,7 +158,7 @@ class Index:
         viewer = self.out / "ui" / "session-inspector"
         viewer.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / "infra/dashboard/session-inspector-ui/viewer3d.js", viewer / "viewer3d.js")
-        pages = {"index.html": ["", "policies", "perception", "planning"], "design.html": ["design"]}
+        pages = {"index.html": ["", "policies", "perception", "planning"]}
         for source, folders in pages.items():
             html = (ui / source).read_text()
             html = re.sub(r'<script type="module" src="/app\.js[^"]*"></script>',
@@ -248,50 +180,12 @@ class Index:
 MISSING_PAGE = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Not on the remote view</title><style>body{font:15px system-ui;margin:40px auto;max-width:640px;padding:0 16px;color:#222;background:#fff}
 code{word-break:break-all}@media(prefers-color-scheme:dark){body{background:#151515;color:#ddd}}</style>
-<h1>Only on the lab computer</h1><p>The remote view carries design models, images and learning videos.
+<h1>Only on the lab computer</h1><p>The remote view carries learning videos.
 Open this file from the local dashboard.</p><p><code id="p"></code></p>
 <script>document.getElementById('p').textContent=new URLSearchParams(location.search).get('path')||''</script>"""
 
 
 # --- files/ in the bucket ------------------------------------------------------------------
-def model_cache_key(sha: str) -> str:
-    return f"glb:{sha}:{' '.join(GLTFPACK + GLTFPACK_ARGS)}"  # shared with earlier exports
-
-
-def cached_model(sha: str | None) -> Path | None:
-    index_path = WORK / "cache-index.json"
-    if not sha or not index_path.exists():
-        return None
-    entry = json.loads(index_path.read_text()).get(model_cache_key(sha))
-    return WORK / "cache" / entry["file"] if entry and (WORK / "cache" / entry["file"]).exists() else None
-
-
-def web_model(source: Path, sha: str) -> Path:
-    """gltfpack web copy, cached by source content."""
-    if ready := cached_model(sha):
-        return ready
-    cache, index_path = WORK / "cache", WORK / "cache-index.json"
-    cache.mkdir(parents=True, exist_ok=True)
-    target = cache / f"{name_for(model_cache_key(sha))}.glb"
-    result = subprocess.run([*GLTFPACK, "-i", str(source), "-o", str(target), *GLTFPACK_ARGS], capture_output=True, text=True)
-    if result.returncode or not target.exists():
-        raise RuntimeError(f"gltfpack failed: {result.stderr.strip()[-200:]}")
-    index = json.loads(index_path.read_text()) if index_path.exists() else {}
-    index[model_cache_key(sha)] = {"file": target.name, "suffix": ".glb"}
-    index_path.write_text(json.dumps(index, indent=0))
-    return target
-
-
-def put_design_file(s3, bucket: str, key: str, path: str, sha: str | None):
-    kind = mimetypes.guess_type(key)[0] or "application/octet-stream"
-    if key.endswith(".glb") and (ready := cached_model(sha)):
-        return s3.upload_file(str(ready), bucket, key, ExtraArgs={"ContentType": kind})
-    with hub.opened_source_asset(path) as source:
-        if key.endswith(".glb"):
-            source = web_model(source, sha or hub.digest_file(source))
-        s3.upload_file(str(source), bucket, key, ExtraArgs={"ContentType": kind})
-
-
 def web_client():
     """This storage now and then leaves a request hanging; give up fast and retry."""
     return archive_client(read_timeout=20)
@@ -308,11 +202,8 @@ def sync_files(index: Index, bucket: str) -> dict:
         if key in present:
             continue
         try:
-            if source[0] == "clip":
-                s3.copy_object(Bucket=bucket, Key=key, CopySource={"Bucket": hub.BUCKET, "Key": source[1]},
-                               ContentType="video/mp4", MetadataDirective="REPLACE")
-            else:
-                put_design_file(s3, bucket, key, source[1], source[2])
+            s3.copy_object(Bucket=bucket, Key=key, CopySource={"Bucket": hub.BUCKET, "Key": source[1]},
+                           ContentType="video/mp4", MetadataDirective="REPLACE")
             sent += 1
             print(f"uploaded {key}", flush=True)
         except Exception as error:  # an unavailable file is reported, never fatal

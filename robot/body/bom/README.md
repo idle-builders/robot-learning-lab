@@ -24,10 +24,9 @@ The M2.5 × 25 length is catalogued as Aspen ME274-25045X25. [ISO 7380-1 scope](
 ## Regenerate
 
 ```bash
-.venv/bin/python -B robot/body/bom/build.py            # seconds; --publish also updates the design dashboard BOM
+.venv/bin/python -B robot/body/bom/build.py            # seconds
 python3 infra/tools/memguard.py --timeout-s 1800 -- .venv/bin/python -B robot/body/checks/run.py --checks assembly --label assembly
 python3 infra/tools/memguard.py --timeout-s 900 -- .venv/bin/python -B robot/body/checks/run.py --checks bom --label bom
-.venv/bin/python -B robot/body/bom/publish_body.py --publish   # main checkout: the selected body's dashboard record (below)
 ```
 
 ## Bring a checkout's body up to date (make.py)
@@ -63,36 +62,12 @@ compose:
   needs: [torso-screws]                # generators it reads: they run before the composing generator
 ```
 
-## The dashboard record (publish_body.py)
-
-The design dashboard's view of the selected body is generated from the same source, so it cannot drift: `publish_body.py`
-(no part or study knowledge, like build.py) builds the record of a study from its `study` block (in any definition; the
-body's is [robot/body/complete_body.bom.yaml](../complete_body.bom.yaml), named by `body.study`), the manifest, every definition, the BOM and assembly order of `build.build()`, and the newest complete
-check report per check and part on the same manifest sha256. The record's `body_view` section feeds the study page (the
-subassemblies in assembly order with their steps; per part its BOM line, STEP / mesh and how they resolve, generator and
-regenerate command, assembly step and direction, print setup, check worst cases, BOM findings and the definition file to
-fix), the CAD panel's BOM table and the part card shown when a CAD part is clicked; `design.bom` is the same BOM for robot
-BOM & costs. Without `--publish` it writes `.cache/work/bom/<study_id>-record.json` (the rebuild copy does only this; it
-refuses `--publish` outside the main checkout, worktrees included). `--preview` serves the working tree's record from the
-checkout's own `.cache/dashboard-preview/` database on a free port (a worktree's view before it lands; see
-[design dashboard](../../../docs/operations/design-dashboard.md#preview-a-worktree)). `--publish` packages the display GLB
-(`artifacts/robot/body/studies/<study_id>/assembly.glb`, one per study, one named node per manifest part) under memguard when the manifest changed,
-then runs `results_hub.py publish`; the record's sources (definitions, generator scripts, these tools)
-must be committed: their last commit is the version. `--study ID` publishes another declared study (e.g.
-`shoulder-shells-parametric`, scoped to its own definition's parts); `--definitions F... --manifest M` builds from copies
-(replay tests). Study text changes go into the study block, never into a publisher.
+## Outputs and pages
 
 Outputs (derived, `.cache/work/bom/`): `BOM.md` (the builder's page, findings first), `ASSEMBLY.md` (build sequence per
-subassembly, with the assembly check's measurement per step), `findings.json`, `bom.json`, `assembly.json`, `bom.csv`,
-`dashboard-bom.json`. The body rebuild (`rebuild_chain.py setup && run && compare`, isolated under
+subassembly, with the assembly check's measurement per step), `findings.json`, `bom.json`, `assembly.json`, `bom.csv`. The body rebuild (`rebuild_chain.py setup && run && compare`, isolated under
 `.cache/work/body-rebuild/`) runs the declared generators in the order their inputs and outputs give, then the same three
-commands and the dashboard record (to a file).
-
-Dashboard: `.venv/bin/python -B robot/body/bom/publish_body.py --publish` (main checkout) publishes the selected-body record
-from a consistent snapshot: the definitions as committed at HEAD and a manifest whose files hash-match what it recorded.
-Other sessions' uncommitted work is listed on the record as not included and never blocks it; the record's version is
-that commit. A manifest file that no longer matches its recorded sha256 is a finding (`file_changed_since_manifest`)
-naming the definition. `rebuild_chain.py setup --commit HEAD` builds the isolated copy from a commit the same way.
+commands. `rebuild_chain.py setup --commit HEAD` builds the isolated copy from a commit the same way.
 
 ## The definition file
 
@@ -158,8 +133,8 @@ defects:                           # what is known to be wrong with these parts 
 ## Configured values: joint ranges and builder values (single source)
 
 Owner 2026-11-23: every configured value (a joint range, a clearance, a count, a material choice) is set in the
-definitions, and the builders, the design checks and the design dashboard read it from there. No second copy in a
-script, a JSON side file or the dashboard, and no silent default: an undeclared value is an error or a finding.
+definitions, and the builders, the design checks and the 3D Builds pages read it from there. No second copy in a
+script, or a JSON side file, and no silent default: an undeclared value is an error or a finding.
 A definition holds robot information only (owner 2026-11-24): dimensions, joints and their frames, materials, hardware,
 the motion the body must clear (the pose library), print orientations and part colours. A tool's own settings stay in
 its code: mesh and voxel sampling, solver steps and tolerances, plot colours that colour no part, role filters, task ids,
@@ -180,8 +155,7 @@ it), `value(definition, NAME)`, `values(definition)`, `apply_joint_ranges(manife
 `range_deg`; the assembler calls it, so every manifest after it carries the declared ranges). Under
 make.py the reads are recorded as the values asked for (`values:joints`, `values:config:<definition>`), not as every
 definition's bytes, so editing one definition reruns only the builders whose values changed. build.py exports them
-(`bom.json` `joints`, `config`), and publish_body.py puts the ranges in the dashboard record (`cad.joint_ranges`), which
-the CAD motion sliders use in place of the manifest copy.
+(`bom.json` `joints`, `config`).
 
 Where the joint ranges live today: legs `robot/body/leg/package_complete_leg_hip.bom.yaml`, arms
 `robot/body/arm/build_arm_connectors.bom.yaml`, neck `robot/body/neck-head/build_neck_head_connectors.bom.yaml`, hand
@@ -225,8 +199,8 @@ per step whether the measurement supports it.
 | `rebuild_chain.py` | isolated rebuild of the selected body from the declared generators, then the BOM steps |
 | `make.py`, `gencache.py`, `gensite/` | bring a checkout's body up to date from the declared generators, reusing unchanged outputs from the shared cache; gc |
 | `compose.py` | apply the declared `compose` entries of a composed manifest |
-| `bom_config.py` | read the declared joint ranges and configured values (`joints:`, `config:`) for builders, checks and the dashboard |
-| `publish_body.py` | the design-dashboard record of a declared study (default the selected body) from the definitions, the manifest and the rebuild outputs |
+| `bom_config.py` | read the declared joint ranges and configured values (`joints:`, `config:`) for builders and checks |
+| `build_3d_page.py` | a section or the whole robot as a Claude 3D Builds page ([guide](../../../.agents/skills/ape-cad/references/claude-3d-builds.md)) |
 
 ## State
 

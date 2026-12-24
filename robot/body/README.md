@@ -15,7 +15,7 @@ of date. Generated files go to `artifacts/robot/body/<folder>/`.
 | `hip-shell/`, `design_kit/` | Hip shell work and the shared shell / connector kit |
 | `fastening/`, `standard-hardware/` | Screw measurement and generated standard hardware |
 | `checks/` | The shared design check (`run.py`) |
-| `bom/` | **The BOM tooling, start here for hardware** ([bom/README.md](bom/README.md)): definitions, make, BOM, publish |
+| `bom/` | **The BOM tooling, start here for hardware** ([bom/README.md](bom/README.md)): definitions, make, BOM, 3D pages |
 
-CAD verification runs locally under `infra/tools/memguard.py`. A dashboard study is a `study` block in a definition,
-published by `bom/publish_body.py`; its commit is the version.
+CAD verification runs locally under `infra/tools/memguard.py`. The body is shown on 3D Builds pages
+(`bom/build_3d_page.py`).
