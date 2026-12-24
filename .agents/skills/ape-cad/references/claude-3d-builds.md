@@ -44,7 +44,8 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
   `_steel_sleeves`, shim sets, posts of stacked sleeves, a servo's shaft, horn and idler) and names the pieces from the definition's
   `contains`; equal pieces share one file. All 1,069 hardware pieces matched the BOM by size and count, and lie within 0.04 mm of the
   manifest's meshes (M2 x 12 ISO 4762: 0.11). Bought modules, servo cases and boards stay one part. A count that differs is printed as a note.
-- **`--overview` makes the whole robot**, every part on its own (1,344 pieces) in simplified shapes: 50 MB, 742 files, about 7 min. One
+- **`--overview` makes the whole robot**, every part on its own (1,344 pieces) in simplified shapes: 45 MB, 490 files
+  (a page holds at most 512, so equal bought parts share a file), about 6 min. One
   sub-assembly per limb; isolate a limb or part from its row in Parts. Publish it in calls of at most 255 files, `main.asm.txt` last.
 - **Pages cannot link to each other**, so an index page does: [APE0 body map](https://claude.ai/artifact/7DJtkWthZi1qK9f8woB4F2)
   (source [body-map.html](body-map.html); `@@IMG@@` is a front view as a data URI). Update a page at its own `url`, so the links

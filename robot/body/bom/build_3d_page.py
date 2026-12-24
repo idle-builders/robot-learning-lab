@@ -44,11 +44,13 @@ SIMPLIFY_MM = 0.02        # bought parts' meshes are thinned until their surface
                           # printed covers it leaves visible flat triangles, so those keep every triangle
 IMPORT_TRIANGLES, THINNED_TRIANGLES = 80000, 40000       # a mesh with more than the first may not import (a board of 116,000 did not): it is thinned to the second
 OVERVIEW_EDGE_MM = 4.0    # whole-robot page: triangle size of the covers
+SAME_SHAPE_MM = 0.4       # whole-robot page: bought parts this close share one file
 LIGHT = {"printed": 5000, "bought": 2000, "hardware": 300}      # whole-robot page: most triangles of a part
 LOCK_HOLD, FREE_HOLD = 50, {"N*m": 1, "hand": 0.3, "N": 20}      # Try it tab: what keeps a locked joint, and one a swipe may move
 LIMBS = ("torso", "neck_and_head", "right_arm", "left_arm", "right_leg", "left_leg")
 JOINT_LINE = r"^  joint (\w+) = \w+\(.*?limit: ([-\d.]+)\.\.([-\d.]+)( deg)?"      # a free joint of an assembly text
 PUBLISH_MB, PUBLISH_FILES = 64, 255   # limits of one publish call
+PAGE_FILES = 512          # most files of its own that a page may hold
 
 
 def ident(name, taken):
@@ -274,12 +276,20 @@ def place_link(out, link, parts, claims, taken, shared, count, light=False):
         bd.export_step(bd.Compound(label=n, children=solids), str(out / "in" / f"{n}.step"))
         placed.append((n, f'  use {n} = assembly("{n}.step")', "world"))
     for name, color, mesh in single:
+        file, T = same_shape(mesh, tuple(color[:3]), shared) if light and placed else (None, None)      # left and right servos, battery cells, ...
+        if file:
+            n = ident(name, taken)
+            placed.append((n, f'  use {n} = part("{file}.part")', "base", T))
+            continue
         n = write_mesh(out, name, color, mesh, taken)
+        shared.setdefault("shapes", []).append((n, tuple(color[:3]), mesh))
         placed.append((n, f'  use {n} = part("{n}.part")', "base"))
     hardware = [x for p in small for x in pieces(p, claims.get(p["name"], {}))]
     for name, m in hardware:
         slim = lambda q: fewer(thinned(q), LIGHT["hardware"]) if light else thinned(q)      # noqa: E731
         T, key = round_frame(m)
+        if T is not None and light:         # the builders' few models of one screw differ by hundredths: one file for them all
+            key = next((k for n, k in (x for x in shared if x != "shapes") if n == name and max(abs(a - b) for a, b in zip(k[1:], key[1:])) < 0.35), key)
         if T is None or not placed:         # the link's first part carries its joint, so it stays in the body's axes
             n = write_mesh(out, name, HARDWARE_COLOR, slim(m), taken)
             placed.append((n, f'  use {n} = part("{n}.part")', "base"))
@@ -326,6 +336,27 @@ def overview(out, title, keep, claims, man):
     files["main"] = "\n".join(["partdown 2", f'assembly "{title}" {{', *[f'  use {g} = assembly("{g}.asm")' for g in groups],
                                *[f"  joint {g}_place = fixed(world, {g}.base, same_way: true)" for g in groups], "}"]) + "\n"
     return files, count, notes
+
+
+def same_shape(m, color, shared):
+    """(part file, place) of an earlier part with this shape and color, turned and moved but not mirrored; (None, None) without one."""
+    import numpy as np
+    for file, c, q in shared.get("shapes", []):
+        if c != color or abs(q.volume - m.volume) > 0.02 * abs(q.volume) or abs(q.area - m.area) > 0.03 * q.area:
+            continue
+        a, b = (np.linalg.eigh(x.moment_inertia)[1] for x in (q, m))
+        frames = lambda v, sign=(1, 1): np.column_stack([v[:, 0] * sign[0], v[:, 1] * sign[1], np.cross(v[:, 0] * sign[0], v[:, 1] * sign[1])])      # noqa: E731
+        turns = [frames(b, k) @ frames(a).T for k in ((1, 1), (1, -1), (-1, 1), (-1, -1))]
+        (P, _), (Q, _) = round_frame(q), round_frame(m)
+        if P is not None and Q is not None:       # a horn or idler: at any angle about its axis
+            turns += [Q[:3, :3] @ trimesh.transformations.rotation_matrix(k * np.pi / 12, [0, 0, 1])[:3, :3] @ P[:3, :3].T for k in range(24)]
+        for R in turns:
+            T = np.eye(4)
+            T[:3, :3], T[:3, 3] = R, m.center_mass - R @ q.center_mass
+            pick = m.vertices[:: max(1, len(m.vertices) // 300)]
+            if np.abs(trimesh.proximity.closest_point(q, (pick - T[:3, 3]) @ R)[1]).max() < SAME_SHAPE_MM:
+                return file, T
+    return None, None
 
 
 def light_mesh(m, solid, printed):
@@ -553,6 +584,9 @@ def main():
         print(f"note: the page shows the last built body: {old} out of date (make.py status body; make.py body)")
     for n in dict.fromkeys(notes):
         print("note:", n)
+    if len(names) > PAGE_FILES:
+        print(f"ERROR a page holds at most {PAGE_FILES} files: select less")
+        return 1
     if mb > PUBLISH_MB or len(names) > PUBLISH_FILES:
         print(f"note: over one publish call ({PUBLISH_MB} MB, {PUBLISH_FILES} files): publish in several calls, main.asm.txt last, or select less")
     print(out)
