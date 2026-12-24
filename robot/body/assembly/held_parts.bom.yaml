@@ -57,13 +57,11 @@ parts:
           screws: [compute_M2p5x25_0, compute_M2p5x25_1]
           gap_mm: 1.0
           r_max_mm: 2.5
-          rim_mm: 0.5
     load:
       holes:
         screws: [fan_plate_M3x16_11_462, fan_plate_M3x16_-21_462]
         gap_mm: 1.0
         r_max_mm: 2.5
-        rim_mm: 0.5
     load_cases:
       fan_50g_off_plate:
         wrench_N_Nmm: [0.0, 9.8, 0.0, 0.0, 0.0, 0.0]

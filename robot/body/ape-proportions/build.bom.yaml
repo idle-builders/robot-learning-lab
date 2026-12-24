@@ -143,20 +143,13 @@ parts:
     _doc: 'Arm stage 3 (R_upper_arm_yaw_to_elbow). Supports: the sleeve sites at the yaw C047 main horn; load: the 6 sleeve sites at the elbow
       STS3250 case (ape-proportions arm, elbow flipped: the case sits in this stage, the horn drives stage 4). Load cases: the arm load envelope
       (load_cases_doc); the old ARM_LOAD_WRENCHES are the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores,
-      so they follow the part. Regions: 304 steel collars 0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the
+      so they follow the part. Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24); no metal seat regions (the
       parts carry no metal inserts except the sleeves; the polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes
       follow one rigid-body motion, the wrench acts on it at the load centroid): the sleeve rings cannot bend independently.'
     mesh_h_mm: 0.7
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    regions:
-    - material: Steel 304 sleeve
-      where:
-        bore_collars:
-          of: R_upper_arm_yaw_to_elbow_combined_steel_sleeves
-          r_extra_mm: 0.7
-          end_extra_mm: 0.25
     supports:
       yaw_horn:
         holes:
@@ -165,7 +158,6 @@ parts:
           - upper__R_yaw_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
-          rim_mm: 2.0
     load:
       holes:
         of: R_upper_arm_yaw_to_elbow_combined_steel_sleeves
@@ -173,7 +165,6 @@ parts:
         - upper__R_elbow_STS3250_case
         gap_mm: 2.0
         r_max_mm: 5.0
-        rim_mm: 2.0
       rigid: true
     load_cases:
       manip_1p5kg_reach:
@@ -399,13 +390,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    regions:
-    - material: Steel 304 sleeve
-      where:
-        bore_collars:
-          of: L_upper_arm_yaw_to_elbow_combined_steel_sleeves
-          r_extra_mm: 0.7
-          end_extra_mm: 0.25
     supports:
       yaw_horn:
         holes:
@@ -414,7 +398,6 @@ parts:
           - upper__L_yaw_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
-          rim_mm: 2.0
     load:
       holes:
         of: L_upper_arm_yaw_to_elbow_combined_steel_sleeves
@@ -422,7 +405,6 @@ parts:
         - upper__L_elbow_STS3250_case
         gap_mm: 2.0
         r_max_mm: 5.0
-        rim_mm: 2.0
       rigid: true
     load_cases:
       manip_1p5kg_reach:
@@ -462,8 +444,7 @@ parts:
       axes mirrored, mesh size and materials as R. Checked by fem_setup on the left part; the R setup''s own _doc follows. Arm stage 3 (R_upper_arm_yaw_to_elbow).
       Supports: the sleeve sites at the yaw C047 main horn; load: the 6 sleeve sites at the elbow STS3250 case (ape-proportions arm, elbow flipped:
       the case sits in this stage, the horn drives stage 4). Load cases: the arm load envelope (load_cases_doc); the old ARM_LOAD_WRENCHES are
-      the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Regions: 304 steel collars
-      0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the parts carry no metal inserts except the sleeves; the
+      the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24); no metal seat regions (the parts carry no metal inserts except the sleeves; the
       polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes follow one rigid-body motion, the wrench acts on it
       at the load centroid): the sleeve rings cannot bend independently.'
     variants:
@@ -653,22 +634,15 @@ parts:
       why: 'lateral frame''s inner face (the case side, ~48 mm from the bar): printed on support (owner 2026-12-21, T-nskj2e; the old part read 20.65 mm)'
   fem:
     _doc: 'Arm stage 4 (R_forearm_elbow_to_wrist). Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped:
-      the horn drives this stage); load: the 4 M2 sleeve sites of its tines on the hand servo''s case (inline ST3215, M-95qqe6; it carries the hand and the wrist block). Load cases: the arm load envelope
+      the horn drives this stage) and the 4 at its idler, a bearing free about the elbow axis (owner, 2026-12-24); load: the 4 M2 sleeve sites of its tines on the hand servo''s case (inline ST3215, M-95qqe6; it carries the hand and the wrist block). Load cases: the arm load envelope
       (load_cases_doc); the old ARM_LOAD_WRENCHES are the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores,
-      so they follow the part. Regions: 304 steel collars 0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the
+      so they follow the part. Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24); no metal seat regions (the
       parts carry no metal inserts except the sleeves; the polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes
       follow one rigid-body motion, the wrench acts on it at the load centroid): the sleeve rings cannot bend independently.'
     mesh_h_mm: 0.9
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    regions:
-    - material: Steel 304 sleeve
-      where:
-        bore_collars:
-          of: R_forearm_elbow_to_wrist_combined_steel_sleeves
-          r_extra_mm: 0.7
-          end_extra_mm: 0.25
     supports:
       elbow_horn:
         holes:
@@ -677,7 +651,14 @@ parts:
           - upper__R_elbow_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
-          rim_mm: 2.0
+      elbow_idler:
+        holes:
+          of: R_forearm_elbow_to_wrist_combined_steel_sleeves
+          mate:
+          - upper__R_elbow_STS3250_idler
+          gap_mm: 2.0
+          r_max_mm: 5.0
+        free_rotation_about_joint: R_elbow
     load:
       holes:
         of: R_forearm_elbow_to_wrist_combined_steel_sleeves
@@ -685,7 +666,6 @@ parts:
         - R_hand_ST3215_case
         gap_mm: 2.0
         r_max_mm: 5.0
-        rim_mm: 2.0
       rigid: true
     load_cases:
       manip_1p5kg_reach:
@@ -928,18 +908,11 @@ parts:
   fem:
     _doc: 'Wrist block (the hand servo''s bottom end -> palm). Supports: the 4 M2 sleeve sites of its legs on the hand servo''s case (the
       case carries it from stage 4); load: the 4 palm sleeve sites against the palm (R_palm_lower), rigid. Load cases: the arm load envelope
-      as stage 4 (load_cases_doc). Regions: 304 steel collars 0.7 mm round every sleeve bore.'
+      as stage 4 (load_cases_doc). Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24).'
     mesh_h_mm: 0.9
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    regions:
-    - material: Steel 304 sleeve
-      where:
-        bore_collars:
-          of: R_forearm_wrist_block_steel_sleeves
-          r_extra_mm: 0.7
-          end_extra_mm: 0.25
     supports:
       servo_case:
         holes:
@@ -948,7 +921,6 @@ parts:
           - R_hand_ST3215_case
           gap_mm: 2.0
           r_max_mm: 5.0
-          rim_mm: 2.0
     load:
       holes:
         of: R_forearm_wrist_block_steel_sleeves
@@ -956,7 +928,6 @@ parts:
         - R_palm_lower
         gap_mm: 2.0
         r_max_mm: 5.0
-        rim_mm: 2.0
       rigid: true
     load_cases:
       manip_1p5kg_reach:
@@ -1087,13 +1058,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    regions:
-    - material: Steel 304 sleeve
-      where:
-        bore_collars:
-          of: L_forearm_elbow_to_wrist_combined_steel_sleeves
-          r_extra_mm: 0.7
-          end_extra_mm: 0.25
     supports:
       elbow_horn:
         holes:
@@ -1102,7 +1066,14 @@ parts:
           - upper__L_elbow_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
-          rim_mm: 2.0
+      elbow_idler:
+        holes:
+          of: L_forearm_elbow_to_wrist_combined_steel_sleeves
+          mate:
+          - upper__L_elbow_STS3250_idler
+          gap_mm: 2.0
+          r_max_mm: 5.0
+        free_rotation_about_joint: L_elbow
     load:
       holes:
         of: L_forearm_elbow_to_wrist_combined_steel_sleeves
@@ -1110,7 +1081,6 @@ parts:
         - L_hand_ST3215_case
         gap_mm: 2.0
         r_max_mm: 5.0
-        rim_mm: 2.0
       rigid: true
     load_cases:
       manip_1p5kg_reach:
@@ -1148,10 +1118,9 @@ parts:
           cone_deg: 30.0
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), clamp
       axes mirrored, mesh size and materials as R. Checked by fem_setup on the left part; the R setup''s own _doc follows. Arm stage 4 (R_forearm_elbow_to_wrist).
-      Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped: the horn drives this stage); load: the 4 M2 sleeves
+      Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped: the horn drives this stage) and the 4 at its idler, a bearing free about the elbow axis (owner, 2026-12-24); load: the 4 M2 sleeves
       at the tines on the hand servo case (L_hand_ST3215_case). Load cases: the arm load envelope (load_cases_doc); the old ARM_LOAD_WRENCHES are
-      the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Regions: 304 steel collars
-      0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the parts carry no metal inserts except the sleeves; the
+      the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24); no metal seat regions (the parts carry no metal inserts except the sleeves; the
       polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes follow one rigid-body motion, the wrench acts on it
       at the load centroid): the sleeve rings cannot bend independently.'
     variants:
@@ -1338,18 +1307,11 @@ parts:
   fem:
     _doc: 'Wrist block (the hand servo''s bottom end -> palm). Supports: the 4 M2 sleeve sites of its legs on the hand servo''s case (the
       case carries it from stage 4); load: the 4 palm sleeve sites against the palm (R_palm_lower), rigid. Load cases: the arm load envelope
-      as stage 4 (load_cases_doc). Regions: 304 steel collars 0.7 mm round every sleeve bore.'
+      as stage 4 (load_cases_doc). Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24).'
     mesh_h_mm: 0.9
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    regions:
-    - material: Steel 304 sleeve
-      where:
-        bore_collars:
-          of: L_forearm_wrist_block_steel_sleeves
-          r_extra_mm: 0.7
-          end_extra_mm: 0.25
     supports:
       servo_case:
         holes:
@@ -1358,7 +1320,6 @@ parts:
           - L_hand_ST3215_case
           gap_mm: 2.0
           r_max_mm: 5.0
-          rim_mm: 2.0
     load:
       holes:
         of: L_forearm_wrist_block_steel_sleeves
@@ -1366,7 +1327,6 @@ parts:
         - L_palm_lower
         gap_mm: 2.0
         r_max_mm: 5.0
-        rim_mm: 2.0
       rigid: true
     load_cases:
       manip_1p5kg_reach:
@@ -1406,8 +1366,7 @@ parts:
       axes mirrored, mesh size and materials as R. Checked by fem_setup on the left part; the R setup''s own _doc follows. Arm stage 4 (R_forearm_elbow_to_wrist).
       Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped: the horn drives this stage); load: the 4 sleeve
       sites of the wrist pad against the palm (R_palm_lower). Load cases: the arm load envelope (load_cases_doc); the old ARM_LOAD_WRENCHES are
-      the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Regions: 304 steel collars
-      0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the parts carry no metal inserts except the sleeves; the
+      the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24); no metal seat regions (the parts carry no metal inserts except the sleeves; the
       polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes follow one rigid-body motion, the wrench acts on it
       at the load centroid): the sleeve rings cannot bend independently.'
   section: Elbow
