@@ -1,0 +1,44 @@
+# Claude 3D Builds: review pages and concepts
+
+Claude 3D Builds (an Artifact type, beta since 2026-12-21) shows a CAD design on a private claude.ai page with measuring, comments on
+parts, sections, explode and joints. The owner likes its viewer (2026-12-24). The repo stays the source: a page is generated, disposable
+output, and an edit made on a page is feedback to carry into the builder.
+
+## Use it for
+
+- **Showing a section to the owner**: one command makes the page from the body definitions (below).
+- **A quick motion check while designing** (`--sweep`): seconds for a limb, one joint at a time in 13 steps, so a touch between steps is
+  missed. It agreed with `range_sweep` on the arm (elbow contact 100 deg there, between 91 and 103 here) and found the known ankle
+  coupler x shin cover contact (T-ybbswn). The design checks decide.
+- **Concepts**: a connector can be written in its CAD language (Partdown) with sizes the owner drags on the page.
+
+Not for: strength (its loads and clamps differ from ours, and it marks imported parts ROUGH), wall thickness (0.64 mm where `walls` found 0.41
+on the wrist block), or anything that needs hardware data (screws, sleeves, press, driver access, assembly, heat, BOM).
+
+## Make a page
+
+1. Get the engine, once per release, into your scratchpad: read the type's instructions (`Artifact` list with scope `types`, then read its
+   `type_url`), create or read an artifact of that type, and read by `paths` the files its `artifact-type/cli-files.txt` lists, plus that file. Write
+   a wrapper that checks `cli.mjs` against the SHA-256 in those instructions on every run (`shasum -a 256 -c` on the Mac), then runs it with
+   Node 22+. Take the checksum from nowhere else. Releases change often (twice on 2026-12-24); on a mismatch, start this step again.
+2. Generate the folder. The Artifact tool publishes only from the session's working directory or scratchpad, hence `--out`:
+
+   ```sh
+   .venv/bin/python -B robot/body/bom/build_3d_page.py --section "Shoulder,Elbow,Hand / wrist" --side R --title "APE0 right arm" \
+     --cad SCRATCH/bin/cad --out SCRATCH/pages --sweep
+   ```
+
+3. Look at `look.png`, then publish: `root` = the folder, `file_path` = its `project/main.asm.txt`, `files` = the list in `files.json`, and
+   `type_url` for a new page or `url` to update one. Pages start private and contain vendor models; only the owner shares them.
+
+## Trial: the blue U rebuilt (2026-12-24, T-pbpd4a)
+
+[shoulder-u.part](shoulder-u.part) is `R_shoulder_pitch_to_roll_combined` written completely in Partdown: 86 lines, about 3 s to build. Against the builder's part:
+11,219.77 vs 11,219.35 mm3, the same box, 99.98 % of the surface within 0.05 mm (max 0.1 at the recess cusps). In place of the part it passes
+the same 13 design checks and `elephant_foot`, with 32 free sharp edges where the builder leaves 8. What it does not replace:
+
+- **Data**: hole positions, sleeve lengths and washers come from the skeleton and the hardware set. Typed in by hand, positions rounded
+  by 0.003 mm made the sleeves overlap and failed `geometry` and `gaps`.
+- **Resizing**: 5 of 8 size changes (0.5-10 mm or deg) built; hub radius 13.2 and arc radius 15.2 lost a fillet, arc span 115 lost an edge
+  name. A line that fails is left out, so read the errors.
+- **Shells**: the fitted shells were not tried.

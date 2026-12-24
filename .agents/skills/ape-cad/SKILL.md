@@ -23,6 +23,10 @@ The robot is the sum of the parts its body definitions declare (`robot/**/<build
 
 Use a fresh agent for each CAD step instead of resuming a long one.
 
+## Claude 3D Builds
+
+`robot/body/bom/build_3d_page.py` turns any section into a private 3D Builds page the owner can turn, measure and comment on, with a quick joint sweep: [review pages and concepts](references/claude-3d-builds.md). The definitions stay the source and the design checks decide.
+
 ## Hardware
 
 All hardware (parts, screws, prints, purchases, assembly) starts from the generated BOM and assembly order: [robot/body/bom/README.md](../../../robot/body/bom/README.md) (`BOM.md`, `ASSEMBLY.md`, `findings.json` in `.cache/work/bom/`). Supplier and part numbers come from a repository source or stay `unknown`, never guessed. Drafting aids that never edit a definition: `robot/body/checks/assembly_seed.py propose` (assembly steps) and `robot/body/standard-hardware/propose_specs.py` (hardware specs).

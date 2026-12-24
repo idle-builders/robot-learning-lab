@@ -1,0 +1,114 @@
+partdown 2
+part "Shoulder pitch to roll U" {
+  material "Nylon CF" (density: 0.00106 g/mm3)
+  color "#2b8cc4"
+  made by print(walls: 4, infill: 100)
+
+  param rx: length = 106 "Roll axis x"
+  param rz: length = 360 "Roll axis z"
+  param arc_r: length = 15.9 in 15..18 "Arc inner radius"
+  param arc_t: length = 2.9 in 2.5..4 "Arc thickness"
+  param arc_span: angle = 125 in 100..130 "Arc span"
+  param horn_y: length = 23.284 "Roll horn face"
+  param horn_t: length = 4.98 in 4.5..6 "Horn arm thickness"
+  param idler_y: length = -13.33 "Roll idler face"
+  param idler_t: length = 3.49 in 3.4..5 "Idler arm thickness"
+  param hub_r: length = 12.5 in 12..14 "Roll hub radius"
+  param pitch_y: length = 9 "Pitch axis y"
+  param pitch_z: length = 352 "Pitch axis z"
+  param bed_x: length = 82.225 "Pitch horn face"
+  param pitch_hub_r: length = 12.5 in 12..14 "Pitch hub radius"
+  param pitch_hub_end: length = 91 in 90.7..92 "Pitch hub end"
+  param tube_r: length = 2.25 "Steel tube radius"
+  param horn_tube: length = 4 "Horn tube length"
+  param idler_tube: length = 3 "Idler tube length"
+  param pitch_tube: length = 2 "Pitch tube length"
+
+  let arc_o = arc_r + arc_t
+  let horn_o = horn_y + horn_t
+  let idler_o = idler_y - idler_t
+  let past = rx - arc_r + 5
+  // why: measured on the servo model, not ideal circles; 0.003 mm off already makes the steel tubes overlap
+  let horn_a = [112.5804, 362.3951]
+  let horn_b = [103.6086, 366.5793]
+  let horn_c = [99.4244, 357.6075]
+  let horn_d = [108.3962, 353.4233]
+  let horn_holes = [horn_a, horn_b, horn_c, horn_d]
+  let idler_holes = [[112.5809, 362.3972], [103.6091, 366.5813], [99.4250, 357.6095], [108.3968, 353.4254]]
+  let pitch_holes = [[15.9975, 351.9983], [8.9977, 358.9985], [1.9975, 351.9987], [8.9973, 344.9985]]
+
+  // Two arms and the bar that hugs the roll axis, one section turned about it, its corners already round
+  sketch section on yz(rx) {
+    u = polygon([[idler_o, rz + 2], [idler_o, rz + arc_o], [horn_o, rz + arc_o], [horn_o, rz + 2], [horn_y, rz + 2], [horn_y, rz + arc_r], [idler_y, rz + arc_r], [idler_y, rz + 2]], corner: [0, 1, 1, 0, 0, 1.2, 1.2, 0])
+  }
+  arc = revolve(section, axis: x, at: rz, angle: -arc_span)
+
+  // Round hubs about the roll axis, blended into the fan of each arm
+  let arm = formula(r, is: round(circle(r: r, center: [rx, rz]) + (circle(r: arc_r + 1.4, center: [rx, rz]) & polygon([[rx, rz], [rx, rz + 40], [rx - 40, rz + 40], [rx - 40, rz + 40 * cos(arc_span) / sin(arc_span)]])), 2))
+  sketch horn_plan on xz(-horn_y) { outline = arm(hub_r) }
+  horn_hub = extrude(horn_plan, horn_t, down: true)
+  sketch idler_plan on xz(-idler_y) { outline = arm(hub_r) }
+  idler_hub = extrude(idler_plan, idler_t)
+  arm_edges = fillet(edges(arc + horn_hub + idler_hub, convex), 0.8)
+
+  // Hub on the pitch horn, clear of the roll servo that turns inside the arc
+  sketch pitch_plan on yz(bed_x) { disc = circle(r: pitch_hub_r, center: [pitch_y, pitch_z]) }
+  pitch_hub = extrude(pitch_plan, pitch_hub_end - bed_x)
+  sketch servo_room on xz(-(idler_y + 1.23)) { room = circle(r: arc_r, center: [rx, rz]) }
+  // why: it stops short of the arms, so their inner roots stay round
+  servo_space = cut(servo_room, depth: horn_y - idler_y - 2.46)
+  bed_rim = fillet(edges(pitch_hub.start, pitch_hub.sides), 0.3)
+  hub_rim = fillet(edges(pitch_hub.end, pitch_hub.sides), 0.8)
+
+  // The hub's root on the arc
+  hub_root = fillet(edges(pitch_hub, arc, concave), 1.2)
+
+  // Lead-in, so the servo's rear stub snaps over the idler arm
+  sketch lead_plan on xy(rz) { wedge = polygon([[rx + hub_r - 0.95, idler_y], [rx + hub_r + 1, idler_y - 0.85 * 1.95 / 0.95], [rx + hub_r + 1, idler_y + 1], [rx + hub_r - 0.95, idler_y + 1]]) }
+  lead_in = cut(lead_plan, depth: 2 * hub_r, both: true)
+  lead_soft = fillet(edges(lead_in.walls, idler_hub, convex), 0.2)
+
+  // Steel tubes on the pitch horn, with a small entry chamfer on the print bed
+  sketch pitch_tubes on yz(bed_x + pitch_tube) { bores = repeat(circle(r: tube_r), at: pitch_holes) }
+  pitch_bores = cut(pitch_tubes, depth: pitch_tube)
+  bed_entry = chamfer(edges(pitch_bores.walls, pitch_hub.start), 0.25)
+
+  // Room for each pitch screw's head and washer, through the arc into the hollow
+  sketch pitch_heads on yz(past) { bores = repeat(circle(r: 3.15), at: pitch_holes) }
+  pitch_counterbores = cut(pitch_heads, depth: past - bed_x - pitch_tube)
+  washer_seats = fillet(edges(pitch_counterbores.floor, pitch_counterbores.walls), 0.3)
+
+  // Pocket for the pitch horn's centre screw, a cone that prints without support, and the hex key's channel
+  sketch key_profile on xy(pitch_z) { half = polygon([[bed_x - 1, pitch_y], [bed_x - 1, pitch_y + 2.95], [84.3, pitch_y + 2.95], [84.845, pitch_y + 1.6], [past, pitch_y + 1.6], [past, pitch_y]], corner: [0, 0, 0, 0.5, 0, 0]) }
+  key_channel = cut(key_profile, axis: x, at: pitch_y)
+
+  // Steel tubes on the roll horn: teardrops toward print up, so they need no support
+  let tear = formula(p, is: circle(r: tube_r, center: p) + polygon([p, [p[0] + tube_r * sqrt(0.5), p[1] + tube_r * sqrt(0.5)], [p[0] + tube_r * sqrt(2), p[1]], [p[0] + tube_r * sqrt(0.5), p[1] - tube_r * sqrt(0.5)]], corner: [0, 0, 0.5, 0]))
+  sketch horn_bores on xz(-(horn_y - 1)) { a = tear(horn_a)
+    b = tear(horn_b)
+    c = tear(horn_c)
+    d = tear(horn_d) }
+  horn_tubes = cut(horn_bores, depth: horn_t + 2)
+  sketch idler_bores on xz(-(idler_o - 1)) { bores = repeat(circle(r: tube_r), at: idler_holes) }
+  idler_tubes = cut(idler_bores, depth: idler_t + 2)
+
+  // Way through the horn arm for the servo's centre screw, and a blind pocket over the idler's stub
+  sketch horn_centre on xz(-(horn_y - 1)) { bore = circle(r: 3, center: [rx, rz]) }
+  centre_way = cut(horn_centre, depth: horn_t + 2)
+  sketch stub_plan on xz(14.73) { pocket = circle(r: 3.45, center: [rx, rz]) }
+  stub_pocket = cut(stub_plan, depth: 14.73 + idler_y)
+  stub_floor = fillet(edges(stub_pocket.start, stub_pocket.walls), 0.5)
+
+  // Recesses that leave each tube flush, with room for the press tool
+    sketch horn_recess on xz(-(horn_y + horn_tube)) { outline = circle(r: 6, center: [rx, rz]) + repeat(circle(r: 4.15), at: horn_holes) }
+  horn_seat = cut(horn_recess, depth: horn_t - horn_tube + 1)
+  sketch idler_recess on xz(-(idler_o - 1)) { outline = circle(r: 6, center: [rx, rz]) + repeat(circle(r: 4.15), at: idler_holes) }
+  idler_seat = cut(idler_recess, depth: idler_t - idler_tube + 1)
+  horn_seat_rim = fillet(edges(horn_seat.walls, horn_hub + arc, convex), 0.3)
+  idler_seat_rim = fillet(edges(idler_seat.walls, idler_hub + arc, convex), 0.3)
+
+  // Soft exits where screws and keys go in
+  horn_exits = fillet(edges(horn_tubes.walls + centre_way.walls, horn_seat.start), 0.5)
+  bore_exits = fillet(edges(pitch_counterbores.walls, arc + servo_space + pitch_hub, convex), 0.5)
+  key_exit = fillet(edges(key_channel, arc + servo_space, convex), 0.5)
+}

@@ -1,0 +1,262 @@
+"""One section of the declared body as a Claude 3D Builds design folder (named parts, covers, declared joints and ranges).
+
+  .venv/bin/python -B robot/body/bom/build_3d_page.py --section Shoulder,Elbow,"Hand / wrist" --side R --cad CAD [--sweep]
+
+The body manifest and definitions stay the source; the folder and the page made from it are disposable output, regenerated
+here and never edited. CAD is the checksum-verified command of the 3D Builds artifact type (how to get it and how to
+publish the folder: .agents/skills/ape-cad/references/claude-3d-builds.md). Writes OUT/NAME/ (default OUT:
+.cache/work/3d-builds): project/ (the design), files.json (the publish call's `files`), look.png and build.log.
+
+Printed parts and their sleeves go in as solids (STEP), other bought parts as one mesh each, and the fasteners of a link as
+one mesh. A joint whose parent link has no part in the selection turns about a fixed frame. A driven joint (the neck linkage)
+follows its driver at a constant ratio, or is held where that is too far from its table (printed as a note)."""
+from __future__ import annotations
+
+import argparse
+import collections
+import fnmatch
+import json
+import re
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path[:0] = [str(ROOT / "robot/body"), str(ROOT / "robot/body/bom")]
+
+import build123d as bd  # noqa: E402
+import trimesh  # noqa: E402
+
+import bom_config  # noqa: E402
+import definitions as DEF  # noqa: E402
+from checks import bodylib as BL  # noqa: E402
+
+FASTENER_ROLES = ("fastener", "fastener_proxy", "standard_fastener_reference", "nominal_hardware", "standard_nominal", "case_mount_spacer", "insert", "compression_limit_sleeves")
+FRAME_TOL_MM = 0.6        # a native STEP whose box differs more from the manifest's is in another frame: the mesh is used
+FOLLOW_TOL = 0.5          # deg or mm: a driven joint this close to a constant ratio follows its driver
+SIMPLIFY_MM = 0.02        # bought parts' meshes are thinned until their surface has moved this far (page size); on the smooth
+                          # printed covers it leaves visible flat triangles, so those keep every triangle
+PUBLISH_MB, PUBLISH_FILES = 64, 255   # limits of one publish call
+
+
+def ident(name, taken):
+    """A 3D Builds name: lower-case letters, digits and underscores, unique."""
+    s = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "part"
+    s = s if s[0].isalpha() else "p_" + s
+    n, k = s, 2
+    while n in taken:
+        n, k = f"{s}_{k}", k + 1
+    taken.add(n)
+    return n
+
+
+def native_solid(p):
+    f = p.get("native_step")
+    if not f or not BL.src(f).exists():
+        return None
+    s = bd.import_step(str(BL.src(f)))
+    b, m = s.bounding_box(), p.get("bounds_mm")
+    if m and max(abs(x - y) for x, y in zip((*b.min, *b.max), (*m[0], *m[1]))) > FRAME_TOL_MM:
+        return None
+    c = bd.Compound([*s.solids()])
+    c.label, c.color = p["name"], bd.Color(*[x / 255 for x in (p.get("color") or [140, 140, 150])[:3]])
+    return c
+
+
+def thinned(m):
+    """The mesh with fewer triangles (surface within SIMPLIFY_MM), or as it is when it is no closed manifold."""
+    import manifold3d as mf
+    import numpy as np
+    m = m.copy()
+    m.merge_vertices()
+    s = mf.Manifold(mf.Mesh(np.asarray(m.vertices, np.float32), np.asarray(m.faces, np.uint32)))
+    if s.status() != mf.Error.NoError or s.is_empty():
+        return m
+    s = s.simplify(SIMPLIFY_MM).to_mesh()
+    return trimesh.Trimesh(s.vert_properties[:, :3], s.tri_verts, process=False)
+
+
+def part_file(title, color, stl):
+    return (f'partdown 2\npart "{title}" {{\n  color "#{"".join(f"{int(x):02x}" for x in color[:3])}"\n  body = import("{stl}.stl")\n'
+            "  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])\n}\n")
+
+
+def joint_frame(name, j):
+    ax = [float(x) for x in j["axis_world_neutral"]]
+    ref = [1, 0, 0] if abs(ax[0]) < 0.8 else [0, 1, 0]
+    return f"  frame {name} = place(origin: {[round(float(x), 5) for x in j['origin_world_mm']]}, z: {ax}, x: {ref})"
+
+
+def drive_of(j):
+    """(driver, ratio, largest error) of a driven joint, None for a free one."""
+    d = j.get("driven_by")
+    if not d:
+        return None
+    if "linear" in d:
+        (dof, k), = d["linear"].items()
+        return dof, float(k), 0.0
+    t = [(float(x), float(y)) for x, y in d["table_deg"]]
+    k = sum(x * y for x, y in t) / sum(x * x for x, _ in t)
+    return d["dof"], k, max(abs(y - k * x) for x, y in t)
+
+
+def motion(j, present, leaders):
+    """(3D Builds joint, its options, note) of a manifest joint. A driven joint follows its driver at the best constant ratio
+    where that is within FOLLOW_TOL of its table, else it is held at 0. A driver that is no joint (the hand's one servo) is
+    stood in for by the first joint it drives (leaders), which the others then follow."""
+    slide, drive = j.get("type") == "prismatic", drive_of(j)
+    kind, u = ("prismatic", "") if slide else ("revolute", " deg")
+    if drive and leaders.get(drive[0], (j["name"],))[0] != j["name"]:
+        dof, k, err = drive
+        lead, k0 = leaders[dof]
+        if lead in present and err <= FOLLOW_TOL:
+            return kind, f"follows: {ident(lead, set())}, " + (f"per_turn: {360 * k / k0:.4f}" if slide else f"ratio: {k / k0:.5f}"), ""
+        why = f"off a constant ratio by up to {err:.1f}{u or ' mm'}" if lead in present else "not in the selection"
+        return "fixed", "", f"{j['name']} held at 0: its driver {dof} is {why}"
+    lo, hi = j["range_deg"]
+    return kind, f"limit: {lo:g}..{hi:g}{u}, at: {min(max(0.0, lo), hi):g}{u}", ""
+
+
+def select(man, sections, side, globs):
+    claims = DEF.load().claims([p["name"] for p in man["parts"]])
+    known = sorted({c.get("section") for c in claims.values() if c.get("section")})
+    bad = [s for s in sections if s not in known]
+    if bad:
+        sys.exit(f"no section {bad}; sections: {known}")
+    keep = [p for p in man["parts"]
+            if (not sections or claims.get(p["name"], {}).get("section") in sections)
+            and (not globs or any(fnmatch.fnmatch(p["name"], g) for g in globs))
+            and (not side or not {"L": "R", "R": "L"}[side] + "_" == (p["owning_link"] + "_")[:2])]
+    return keep, claims
+
+
+def generate(out, title, keep, claims, man):
+    src, proj = out / "in", out / "project"
+    proj.mkdir(parents=True)
+    src.mkdir()
+    taken, count = {"world", "ground"}, collections.Counter()
+    by_link = collections.defaultdict(list)
+    for p in keep:
+        by_link[p["owning_link"]].append(p)
+    uses, meshes, anchor = [], [], {}     # anchor[link] = the instance the link's joints hang on, and its base frame
+    for link, parts in by_link.items():
+        solids, loose, small = [], [], []
+        for p in parts:
+            solid = claims.get(p["name"], {}).get("kind") == "printed" or p.get("role") == "compression_limit_sleeves"
+            s = native_solid(p) if solid else None
+            (solids if s is not None else small if p.get("role") in FASTENER_ROLES else loose).append(s if s is not None else p)
+        count.update(solids=len(solids), meshes=len(loose), fasteners=len(small))
+        if solids:
+            n = ident(link, taken)
+            bd.export_step(bd.Compound(label=n, children=solids), str(src / f"{n}.step"))
+            uses.append(f'  use {n} = assembly("{n}.step")')
+            anchor[link] = (n, "world")
+        is_printed = lambda p: claims.get(p["name"], {}).get("kind") == "printed"      # noqa: E731
+        for name, color, mesh in ([(p["name"], p.get("color") or [140, 140, 150],
+                                    BL.load_mesh(p["mesh"]) if is_printed(p) else thinned(BL.load_mesh(p["mesh"]))) for p in loose]
+                                  + ([(f"{link} fasteners", [150, 155, 160], trimesh.util.concatenate([thinned(BL.load_mesh(p["mesh"])) for p in small]))] if small else [])):
+            n = ident(name, taken)
+            mesh.export(src / f"{n}.stl")
+            (proj / f"{n}.part.txt").write_text(part_file(name, color, n))
+            uses.append(f'  use {n} = part("{n}.part")')
+            if link in anchor:
+                meshes.append((link, n))
+            else:
+                anchor[link] = (n, "base")
+    jof = {j["child"]: j for j in man["joints"]}
+    leaders = {j["name"]: (j["name"], 1.0) for j in man["joints"]}
+    for j in man["joints"]:
+        if drive_of(j) and j["child"] in anchor:
+            leaders.setdefault(drive_of(j)[0], (j["name"], drive_of(j)[1]))
+    frames, joints, notes = [], [], []
+    for link, (inst, base) in anchor.items():
+        if link not in jof:       # the root link: fixed where the manifest has it
+            joints.append((False, f"  joint {ident(link + '_ground', taken)} = fixed(world, {inst}.{base}, same_way: true)"))
+            continue
+        j, up = jof[link], jof[link]["parent"]
+        while up not in anchor and up in jof:
+            notes.append(f"{jof[up]['name']} held at 0 below {j['name']} (no part of {up} selected)")
+            up = jof[up]["parent"]
+        f, n = ident(j["name"] + "_axis", taken), ident(j["name"], taken)
+        frames.append(joint_frame(f, j))
+        # a frame written in the assembly is also a frame of each STEP used there; a mesh part takes it as an offset from its base
+        end = lambda i, b: f"{i}.{f}" if b == "world" else f"{i}.{b}"      # noqa: E731
+        place = joint_frame(f, j).split("= ", 1)[1]
+        a = (f, "") if up not in anchor else (end(*anchor[up]), f", offset_a: {place}" if anchor[up][1] == "base" else "")
+        b = (end(inst, base), f", offset_b: {place}" if base == "base" else "")
+        kind, move, note = motion(j, {jof[x]["name"] for x in anchor if x in jof}, leaders)
+        notes += [note] if note else []
+        joints.append((bool(move.startswith("follows")), f"  joint {n} = {kind}({a[0]}, {b[0]}, same_way: true{', ' + move if move else ''}{a[1]}{b[1]})"))
+    for link, n in meshes:
+        i, b = anchor[link]
+        joints.append((True, f"  joint {ident(n + '_on', taken)} = fixed({i}.{b}, {n}.base, same_way: true)"))
+    joints = [x for _, x in sorted(joints, key=lambda x: x[0])]          # a follower stands below the joint it follows
+    asm = "\n".join(["partdown 2", f'assembly "{title}" {{', *uses, *frames, *joints, "}"]) + "\n"
+    (proj / "design.json").write_text(json.dumps({
+        "v": 1, "createdOnFiles": {"v": 1, "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}, "title": title,
+        "units": "engineering", "up": "z", "couldInjure": True, "risks": []}) + "\n")
+    return asm, count, notes
+
+
+def cad(cmd, *args):
+    r = subprocess.run([str(cmd), *map(str, args)], capture_output=True, text=True, timeout=1800)
+    return r.stdout + r.stderr
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--section", default="", help="comma-separated section names of the definitions")
+    ap.add_argument("--parts", default="", help="comma-separated part names or globs (with or instead of --section)")
+    ap.add_argument("--side", choices=("L", "R"), help="leave out the links of the other side")
+    ap.add_argument("--title")
+    ap.add_argument("--cad", required=True, type=Path, help="the 3D Builds command (checksum-verified wrapper)")
+    ap.add_argument("--out", type=Path, default=ROOT / ".cache/work/3d-builds",
+                    help="parent folder; the Artifact tool publishes only from the session's working directory or scratchpad")
+    ap.add_argument("--sweep", action="store_true", help="also move each joint through its range and list the overlaps")
+    a = ap.parse_args()
+    split = lambda s: [x.strip() for x in s.split(",") if x.strip()]      # noqa: E731
+    if not (split(a.section) or split(a.parts)):
+        ap.error("give --section or --parts")
+    t0 = time.time()
+    path = Path(bom_config.body_manifest())
+    man = json.loads(BL.src(path).read_text())
+    keep, claims = select(man, split(a.section), a.side, split(a.parts))
+    if not keep:
+        sys.exit("no part selected")
+    title = a.title or "APE0 " + " ".join(filter(None, [a.side, a.section or a.parts]))
+    out = a.out.resolve() / ident(title, set()).replace("_", "-")
+    shutil.rmtree(out, ignore_errors=True)
+    asm, count, notes = generate(out, title, keep, claims, man)
+    proj = out / "project"
+    steps, stls = (sorted((out / "in").glob(g)) for g in ("*.step", "*.stl"))
+    log = cad(a.cad, proj, "--manifest", "new", "--import", *steps, *stls)
+    (proj / "main.asm.txt").write_text(asm)          # after the import, which writes a main file of its own
+    log += cad(a.cad, proj, "--picture", out / "look.png", "--view", "iso,front,right,back")
+    errors = [x for x in log.splitlines() if x.startswith("ERROR")]
+    bodies = re.search(r"^(\d+) bod", log, re.M)
+    if a.sweep and not errors:
+        s = cad(a.cad, proj, "--move", "--minutes", 10)
+        log += s
+        hits = [x for x in s.splitlines() if x.startswith("OVERLAP") and ", with " in x]
+        print(f"sweep: {len(re.findall(r'^Moved ', s, re.M))} joints, {len(hits)} overlaps while moving")
+        print("\n".join("  " + x[:220] for x in hits[:20]))
+    (out / "build.log").write_text(log)
+    shutil.rmtree(out / "in")
+    names = sorted(f.name for f in proj.iterdir())
+    (out / "files.json").write_text(json.dumps([{"path": f"project/{n}"} for n in names if n != "main.asm.txt"]) + "\n")
+    mb = sum(f.stat().st_size for f in proj.iterdir()) / 1e6
+    print(f"{title}: {len(keep)} parts ({dict(count)}) -> {bodies.group(1) if bodies else '?'} bodies, {len(names)} files, {mb:.0f} MB, {time.time() - t0:.0f} s")
+    for n in dict.fromkeys(notes):
+        print("note:", n)
+    if mb > PUBLISH_MB or len(names) > PUBLISH_FILES:
+        print(f"note: over one publish call ({PUBLISH_MB} MB, {PUBLISH_FILES} files): publish in several calls, main.asm.txt last, or select less")
+    print(out)
+    print("\n".join(e[:300] for e in errors[:8]))
+    return 1 if errors or not bodies else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
