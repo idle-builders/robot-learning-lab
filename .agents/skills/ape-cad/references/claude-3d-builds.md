@@ -28,7 +28,7 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
      --cad SCRATCH/bin/cad --out SCRATCH/pages --sweep
    ```
 
-   It shows the last built body and says when that is out of date. A link's screws and washers are one part on it (T-m44f9f). The neck's push link is held still (its motion is too far from a constant ratio), so the page shows it
+   It shows the last built body and says when that is out of date. The neck's push link is held still (its motion is too far from a constant ratio), so the page shows it
    overlapping while the head pitches.
 3. Look at `look.png`, then publish: `root` = the folder, `file_path` = its `project/main.asm.txt`, `files` = the list in `files.json`, and
    `type_url` for a new page or `url` to update one. Pages start private and contain vendor models; only the owner shares them.
@@ -40,6 +40,10 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
   scenes, arms and head / legs, as a scene allows 12 sensors (one per dot), and a pose lasts within its scene. Parts pass through each
   other in it, so it shows motion, never contact. Play it with `CAD OUT/project --try PICTURE.png` before publishing; a `push` of 3 N on
   `dotK` stands in for a tap, and one on a part for a drag.
+- **Every physical piece is its own part** (owner 2026-12-24, T-m44f9f): the page splits what the manifest holds as one part (a connector's
+  `_steel_sleeves`, shim sets, posts of stacked sleeves, a servo's shaft, horn and idler) and names the pieces from the definition's
+  `contains`; equal pieces share one file. All 1,069 hardware pieces matched the BOM by size and count, and lie within 0.04 mm of the
+  manifest's meshes (M2 x 12 ISO 4762: 0.11). Bought modules, servo cases and boards stay one part. A count that differs is printed as a note.
 - **`--overview` makes the whole robot** light enough for a phone (51 MB; all parts in full are 231 MB): covers,
   printed frames and servo outlines, no fasteners or electronics, one sub-assembly per limb. Isolate a limb or part from its row in Parts.
 - **Pages cannot link to each other**, so an index page does: [APE0 body map](https://claude.ai/artifact/7DJtkWthZi1qK9f8woB4F2)
