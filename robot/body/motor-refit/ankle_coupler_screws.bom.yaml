@@ -197,7 +197,7 @@ parts:
     notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); ankle-pitch wheel, flush on the wheel face: 4 on the idler flange (span 2.0, was a 4.5 x 3.2 x 2 shop sleeve) and 3 on the horn flange (span 2.5, was a 4.5 x 3.2 x 2.5 shop sleeve; an ISO 7092 M3 washer on each, R_ankle_coupler_combined_washer_*)'
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
-    quantity: 4
+    quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
@@ -208,13 +208,26 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, horn face to the head seat (stack 3.0, was a 4.5 x 3.2 x 3 shop sleeve)'
+  - line: sleeve:4.5x3.1x6
+    name: 304 steel sleeve 4.5 x 3.1 x 6 mm (M3)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 6
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, the top screw, which carries the ankle''s stall torque: through the plate and the boss behind it, under an ISO 7092 washer (3 mm before T-8xkzgx)'
   section: Ankle / foot
 - match: R_ankle_coupler_combined_washer_*
   kind: hardware
   line: hw:M3-washer-ISO-7092
   name: M3 washer ISO 7092 (3.2 / 6 x 0.5)
   make_buy: buy
-  quantity: 3
+  quantity: 4
   spec:
     kind: washer
     inner_dia_mm: 3.2
@@ -222,7 +235,7 @@ parts:
     thickness_mm: 0.5
   supplier: unknown
   part_number: M3 washer ISO 7092
-  notes: 'under the 3 ankle-pitch horn screw heads (hardware set, T-nbjes7): set tube 2 + washer 0.5 make the 2.5 mm horn-side stack, the head seat where the 2.5 shop sleeve put it; the washer lies on the tube''s end in the head pocket (r 4.05)'
+  notes: 'under the 3 ankle-pitch horn screw heads and (washer_3) the top foot-roll horn screw''s (hardware set, T-nbjes7): set tube 2 + washer 0.5 make the 2.5 mm horn-side stack, the head seat where the 2.5 shop sleeve put it; the washer lies on the tube''s end in the head pocket (r 4.05)'
   section: Ankle / foot
 - match: L_ankle_coupler_combined
   kind: printed
@@ -363,7 +376,7 @@ parts:
     notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); ankle-pitch wheel, flush on the wheel face: 4 on the idler flange (span 2.0, was a 4.5 x 3.2 x 2 shop sleeve) and 3 on the horn flange (span 2.5, was a 4.5 x 3.2 x 2.5 shop sleeve; an ISO 7092 M3 washer on each, L_ankle_coupler_combined_washer_*)'
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
-    quantity: 4
+    quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
@@ -374,13 +387,26 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, horn face to the head seat (stack 3.0, was a 4.5 x 3.2 x 3 shop sleeve)'
+  - line: sleeve:4.5x3.1x6
+    name: 304 steel sleeve 4.5 x 3.1 x 6 mm (M3)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 6
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, the top screw, which carries the ankle''s stall torque: through the plate and the boss behind it, under an ISO 7092 washer (3 mm before T-8xkzgx)'
   section: Ankle / foot
 - match: L_ankle_coupler_combined_washer_*
   kind: hardware
   line: hw:M3-washer-ISO-7092
   name: M3 washer ISO 7092 (3.2 / 6 x 0.5)
   make_buy: buy
-  quantity: 3
+  quantity: 4
   spec:
     kind: washer
     inner_dia_mm: 3.2
@@ -388,7 +414,7 @@ parts:
     thickness_mm: 0.5
   supplier: unknown
   part_number: M3 washer ISO 7092
-  notes: 'under the 3 ankle-pitch horn screw heads (hardware set, T-nbjes7): set tube 2 + washer 0.5 make the 2.5 mm horn-side stack, the head seat where the 2.5 shop sleeve put it; the washer lies on the tube''s end in the head pocket (r 4.05)'
+  notes: 'under the 3 ankle-pitch horn screw heads and (washer_3) the top foot-roll horn screw''s (hardware set, T-nbjes7): set tube 2 + washer 0.5 make the 2.5 mm horn-side stack, the head seat where the 2.5 shop sleeve put it; the washer lies on the tube''s end in the head pocket (r 4.05)'
   section: Ankle / foot
 assembly:
   steps:
@@ -400,6 +426,7 @@ assembly:
     - R_ankle_coupler_combined_washer_0
     - R_ankle_coupler_combined_washer_1
     - R_ankle_coupler_combined_washer_2
+    - R_ankle_coupler_combined_washer_3
     direction:
     - 0.0
     - 0.0
@@ -417,6 +444,7 @@ assembly:
     - L_ankle_coupler_combined_washer_0
     - L_ankle_coupler_combined_washer_1
     - L_ankle_coupler_combined_washer_2
+    - L_ankle_coupler_combined_washer_3
     direction:
     - -0.0
     - 0.0

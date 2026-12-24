@@ -339,12 +339,12 @@ PITCH_BORE_R, PITCH_CENTRE_R = 3.15, 2.95  # pitch-screw washer / head counterbo
                                        # with the set's 2 mm tubes: their floors at x 84.225 lie beside the rocker pocket's r 2.95
                                        # cylinder (to x 84.30), where 3.35 left a 0.74 mm wall
 PITCH_YZ_C = (9.0, 352.0)              # pitch axis (along x); the 4 pitch sleeves sit on r 7 about it
-PITCH_TUBE = HS.tube("M3", 4.0)       # set tube 4.5 x 3.1 x 2 for the old 2.49 span (recess 0.49): the counterbore floor
+PITCH_TUBE = HS.tube("M3", 4.0)        # set tube 4.5 x 3.1 x 4 (2 before T-8xkzgx: local strength ratio 0.94 at the recovery load): the counterbore floor
                                        # moves 0.49 toward the horn, the DIN 433 washer and the head with it (stack 2.5: the
                                        # M3x6 tip 0.8 mm from the pitch case, was 1.3)
 PITCH_SLEEVE_X = (82.225, 82.225 + PITCH_TUBE["length"])  # entry end on the STS3250 pitch horn face (x 82.222 .. 82.224, not
                                        # quite plane), exit plane = counterbore floor
-PITCH_HUB_R = 15.5                     # hub disc about the pitch axis: counterbore r 3.35 at r 7 + 2.15 wall; 1.8 mm clear of
+PITCH_HUB_R = 15.5                     # hub disc about the pitch axis: counterbore r 3.35 at r 7 + 5.15 wall (12.5 before T-8xkzgx); at 12.5 1.8 mm clear of
                                        # the horn arm's inner face (13.5 left a 0.8 mm slit to it)
 PITCH_HUB_X1 = 91.0                    # hub end face: past the arc's lower end (outer corner x 90.6), so it meets the arc's end
                                        # face at 55 deg (an end at x 90 met the arc's outer face at 31 deg: a knife-edge gap);
@@ -746,7 +746,7 @@ HORN_FACE_OFF = 0.005                  # printed faces and sleeve ends stand thi
 # Stage 3 (T-rvhrzk, owner M-n2y24r / M-hxqn3w; spec .cache/work/stage3-spec): an I (the column) between a hub on the yaw
 # horn and an inverted U clamping the elbow case. Body frame, R side, mm; t = depth below the yaw horn face.
 S3_HUB_R, S3_IN_R = 13.0, 10.5         # hub / column top: outer radius, hollow radius (washers reach r 10.0)
-S3_YAW_TUBE = HS.tube("M3", 4.0)   # set tube 4.5 x 3.1 x 2 on the yaw horn (hardware set, T-nbjes7; was the shop 2.5)
+S3_YAW_TUBE = HS.tube("M3", 4.0)       # set tube 4.5 x 3.1 x 4 on the yaw horn (2 before T-8xkzgx: local strength ratio 1.07 / 0.92)
 S3_PLATE_T = HORN_FACE_OFF + S3_YAW_TUBE["length"]   # hub plate t 0.005 .. 2.005: the yaw horn tubes' length, washers on its
                                        # underside (2.495 with the shop 2.5 sleeves: the hollow's roof 0.49 nearer the horn; per-hole
                                        # washer counterbores r 3.05 left a 0.05 mm strip to the roof's r 10.1 round, unmeshable)

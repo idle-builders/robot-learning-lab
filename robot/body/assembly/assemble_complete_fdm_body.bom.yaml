@@ -692,20 +692,12 @@ parts:
   section: Neck / head
 - match:
   - upper__L_yaw_central_rocker_M3x6
-  - L_upper_arm_yaw_horn_screw_3
-  - L_upper_arm_yaw_horn_screw_2
-  - L_upper_arm_yaw_horn_screw_1
-  - L_upper_arm_yaw_horn_screw_0
   - upper__R_yaw_central_rocker_M3x6
-  - R_upper_arm_yaw_horn_screw_3
-  - R_upper_arm_yaw_horn_screw_2
-  - R_upper_arm_yaw_horn_screw_1
-  - R_upper_arm_yaw_horn_screw_0
   kind: hardware
   line: hw:M3-x-6-ISO-7380-1
   name: M3 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 10
+  quantity: 2
   spec:
     kind: screw
     thread: M3
@@ -719,23 +711,41 @@ parts:
     the named head form. Supplier: no repo source (unknown).'
   section: Elbow
 - match:
+  - L_upper_arm_yaw_horn_screw_3
+  - L_upper_arm_yaw_horn_screw_2
+  - L_upper_arm_yaw_horn_screw_1
+  - L_upper_arm_yaw_horn_screw_0
+  - R_upper_arm_yaw_horn_screw_3
+  - R_upper_arm_yaw_horn_screw_2
+  - R_upper_arm_yaw_horn_screw_1
+  - R_upper_arm_yaw_horn_screw_0
+  kind: hardware
+  line: hw:M3-x-8-ISO-7380-1
+  name: M3 x 8 ISO 7380-1
+  make_buy: buy
+  quantity: 8
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    standard: ISO 7380-1
+    length_mm: 8
+  supplier: unknown
+  part_number: M3 x 8 ISO 7380-1
+  notes: 'On 4 mm tubes and a washer, 3.5 mm in the horn as the M3x6 on 2 mm tubes had (T-8xkzgx). Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
+    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with
+    the named head form. Supplier: no repo source (unknown).'
+  section: Elbow
+- match:
   - upper__L_roll_central_rocker_M3x6
   - upper__L_pitch_central_rocker_M3x6
-  - L_shoulder_u_pitch_horn_screw_3
-  - L_shoulder_u_pitch_horn_screw_2
-  - L_shoulder_u_pitch_horn_screw_1
-  - L_shoulder_u_pitch_horn_screw_0
   - upper__R_roll_central_rocker_M3x6
   - upper__R_pitch_central_rocker_M3x6
-  - R_shoulder_u_pitch_horn_screw_3
-  - R_shoulder_u_pitch_horn_screw_2
-  - R_shoulder_u_pitch_horn_screw_1
-  - R_shoulder_u_pitch_horn_screw_0
   kind: hardware
   line: hw:M3-x-6-ISO-7380-1
   name: M3 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 12
+  quantity: 4
   spec:
     kind: screw
     thread: M3
@@ -745,6 +755,32 @@ parts:
   supplier: unknown
   part_number: M3 x 6 ISO 7380-1
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
+    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with
+    the named head form. Supplier: no repo source (unknown).'
+  section: Shoulder
+- match:
+  - L_shoulder_u_pitch_horn_screw_3
+  - L_shoulder_u_pitch_horn_screw_2
+  - L_shoulder_u_pitch_horn_screw_1
+  - L_shoulder_u_pitch_horn_screw_0
+  - R_shoulder_u_pitch_horn_screw_3
+  - R_shoulder_u_pitch_horn_screw_2
+  - R_shoulder_u_pitch_horn_screw_1
+  - R_shoulder_u_pitch_horn_screw_0
+  kind: hardware
+  line: hw:M3-x-8-ISO-7380-1
+  name: M3 x 8 ISO 7380-1
+  make_buy: buy
+  quantity: 8
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    standard: ISO 7380-1
+    length_mm: 8
+  supplier: unknown
+  part_number: M3 x 8 ISO 7380-1
+  notes: 'On 4 mm tubes and a washer, 3.5 mm in the horn as the M3x6 on 2 mm tubes had (T-8xkzgx). Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with
     the named head form. Supplier: no repo source (unknown).'
   section: Shoulder
@@ -769,7 +805,7 @@ parts:
     thickness_mm: 0.5
   supplier: unknown
   part_number: M3 washer ISO 7092
-  notes: 'Standard part (hardware set; was spelled DIN 433, the same 3.2 / 6 x 0.5 small washer). One on each yaw horn sleeve under the M3x6 button head (T-rvhrzk 2026-11-28; robot/body/arm/shoulder_clevis.py manifest). Supplier: no repo source (unknown).'
+  notes: 'Standard part (hardware set; was spelled DIN 433, the same 3.2 / 6 x 0.5 small washer). One on each yaw horn sleeve under the M3x8 button head (T-rvhrzk 2026-11-28; robot/body/arm/shoulder_clevis.py manifest). Supplier: no repo source (unknown).'
   section: Elbow
 - match:
   - upper__L_pitch_horn_washer4
@@ -792,7 +828,7 @@ parts:
     thickness_mm: 0.5
   supplier: unknown
   part_number: M3 washer ISO 7092
-  notes: 'Standard part (hardware set; was spelled DIN 433, the same 3.2 / 6 x 0.5 small washer). One on each pitch horn sleeve under the M3x6 button head (T-rvhrzk 2026-11-28). Supplier: no repo source (unknown).'
+  notes: 'Standard part (hardware set; was spelled DIN 433, the same 3.2 / 6 x 0.5 small washer). One on each pitch horn sleeve under the M3x8 button head (T-rvhrzk 2026-11-28). Supplier: no repo source (unknown).'
   section: Shoulder
 - match:
   - R_Shin_carrier_shell_shin_front_1_M3x8

@@ -40,7 +40,7 @@ FRONT_PAD = ([(0.2, 10.2), (4.6, 10.2), (7.0, 0.5), (11.2, 0.5), (11.2, 22.0), (
                                  # round the horn disc (r 9.9, it turns with the coupler) into the horn web and cheek: outline (x, z) from the
                                  # roll axis, forward to this y; over the roll range the roll servo's case ends at y 13.3 there, its step at
                                  # y 14.8 comes up to x -1.3, z 13.6 from the axis at +20 deg (left of the pad)
-BOSS_ROOT_R, PAD_ROOT_R = 2.0, (0.4, 1.2)   # their roots: the boss on the plate; the pad on the plate (0.3 over the horn's rim) and on the cheek
+BOSS_ROOT_R, PAD_ROOT_R = 2.8, (0.4, 1.2)   # their roots: the boss on the plate; the pad on the plate (0.3 over the horn's rim) and on the cheek
 BAR_Z = (40.0, 50.0)             # the bar across the top, between the cheeks (the old bar's)
 ARM = [(34.1, 40.0), (56.0, 29.0)]   # the arm's lower edge from the bar down to the hub (the old arm's)
 HORN_FOOT_Z0 = 36.5              # the horn cheek's bottom at its front (34.5 before the front pad; the foot stands on its face 1.0 higher)

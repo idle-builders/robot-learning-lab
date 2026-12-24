@@ -805,15 +805,15 @@ parts:
         holes:
           of: neck_pitch_mount_steel_sleeves
           screws:
-          - neck_pitch_mount_anchor_M3x8_0
-          - neck_pitch_mount_anchor_M3x8_1
+          - neck_pitch_mount_anchor_M3x10_0
+          - neck_pitch_mount_anchor_M3x10_1
           gap_mm: 1.0
     load:
       holes:
         of: neck_pitch_mount_steel_sleeves
         screws:
-        - neck_pitch_mount_case_horn_M2x6_0
-        - neck_pitch_mount_case_horn_M2x6_1
+        - neck_pitch_mount_case_horn_M2x10_0
+        - neck_pitch_mount_case_horn_M2x10_1
         gap_mm: 1.0
       rigid: true
     load_cases:
@@ -829,32 +829,32 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.5x2.1x4
-    name: '304 steel sleeve 3.5 x 2.1 x 4 mm (M2)'
+  - line: sleeve:3.5x2.1x8
+    name: '304 steel sleeve 3.5 x 2.1 x 8 mm (M2)'
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 4
+      length_mm: 8
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: 'eBay.de (listing 356750362408)'
     part_number: unknown
-    notes: 'Hardware set (T-nbjes7). Horn-side arm, one per case screw.'
-  - line: sleeve:4.5x3.1x3
-    name: '304 steel sleeve 4.5 x 3.1 x 3 mm (M3)'
+    notes: 'Hardware set (T-nbjes7). Horn-side arm, one per case screw (4 mm before T-8xkzgx).'
+  - line: sleeve:4.5x3.1x6
+    name: '304 steel sleeve 4.5 x 3.1 x 6 mm (M3)'
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 3
+      length_mm: 6
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: 'eBay.de (listing 358802411763)'
     part_number: unknown
-    notes: 'Hardware set (T-nbjes7). On the pad, one per anchor screw: from the pad face to the floor of the boss''s washer pocket, flush
+    notes: 'Hardware set (T-nbjes7). On the pad, one per anchor screw: from the pad face to the floor of the washer pocket in the plate, flush (3 mm before T-8xkzgx)
       (was the shop 4.5 x 3.1 x 3.5 to the boss face).'
   section: Neck / head
 - match:
@@ -912,12 +912,11 @@ parts:
   section: Neck / head
 - match:
   - neck_yaw_mount_anchor_M3x8_*
-  - neck_pitch_mount_anchor_M3x8_*
   kind: hardware
   line: hw:M3-x-8-ISO-7380-1
   name: M3 x 8 ISO 7380-1
   make_buy: buy
-  quantity: 4
+  quantity: 2
   spec:
     kind: screw
     thread: M3
@@ -931,14 +930,30 @@ parts:
     was a shop 3.5 sleeve), the insert''s full 4.0 engaged, and 0.1 mm nominal clearance to the floor of the 0.6 mm tip bore.'
   section: Neck / head
 - match:
+  - neck_pitch_mount_anchor_M3x10_*
+  kind: hardware
+  line: hw:M3-x-10-ISO-7380-1
+  name: M3 x 10 ISO 7380-1
+  make_buy: buy
+  quantity: 2
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    standard: ISO 7380-1
+    length_mm: 10
+  supplier: unknown
+  part_number: M3 x 10 ISO 7380-1
+  notes: 'Standard part. The pitch mount''s 2 anchors: 6 mm tube + washer (stack 6.5) in its thicker plate, 3.0 mm of full thread in the insert, one diameter; an M3x12 would stand 0.9 mm into the end of the pad''s bore (T-8xkzgx).'
+  section: Neck / head
+- match:
   - neck_yaw_mount_case_top_M2x6_*
-  - neck_pitch_mount_case_horn_M2x6_*
   - neck_yaw_mount_case_bottom_M2x6_*
   kind: hardware
   line: hw:M2-x-6-ISO-7380-1
   name: M2 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 5
+  quantity: 3
   spec:
     kind: screw
     thread: M2
@@ -950,6 +965,23 @@ parts:
   notes: 'Standard part. Servo mounts to the ST3215 cases'' M2 holes (plastic; the modelled tap depth 1.4 (+y) / 2.8 (-y) mm, the drawing
     gives none, as the foot roll''s PA2 screws read them). The yaw mount''s bottom arm screw (case-y.4, on the bench) was an M2x5 on a
     shop 2.0 sleeve; hardware set (T-nbjes7): M2x6 on a 3 mm set tube, head under the arm, the same 2.3 of the 2.8 mm hole engaged.'
+  section: Neck / head
+- match:
+  - neck_pitch_mount_case_horn_M2x10_*
+  kind: hardware
+  line: hw:M2-x-10-ISO-7380-1
+  name: M2 x 10 ISO 7380-1
+  make_buy: buy
+  quantity: 2
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    standard: ISO 7380-1
+    length_mm: 10
+  supplier: unknown
+  part_number: M2 x 10 ISO 7380-1
+  notes: 'Standard part. The pitch mount''s 2 case screws on their 8 mm tubes (T-8xkzgx).'
   section: Neck / head
 - match:
   - neck_yaw_mount_anchor_washer_*
@@ -1103,11 +1135,11 @@ assembly:
       past the idler strip. The earlier +x path drove the raised +y band through the far boss (28 mm3 overlap at 20.4 mm of travel).'
   - id: neck_pitch_bench:case-screws
     subassembly: neck_pitch_bench
-    screw: [neck_pitch_mount_case_horn_M2x6_0, neck_pitch_mount_case_horn_M2x6_1]
+    screw: [neck_pitch_mount_case_horn_M2x10_0, neck_pitch_mount_case_horn_M2x10_1]
     direction: screw axis
     after: [neck_pitch_bench:servo]
     status: designer
-    derived: 'designer 2026-12-10 (T-v7bxz9): the horn-side arm''s 2 M2x6 from +y (1.3 mm hex); the idler strip takes no screw (option C1,
+    derived: 'designer 2026-12-10 (T-v7bxz9): the horn-side arm''s 2 M2x10 from +y (1.3 mm hex); the idler strip takes no screw (option C1,
       owner M-grbg3h, T-ehaxks round 5).'
   - id: torso:neck-yaw-servo
     subassembly: torso
@@ -1131,7 +1163,7 @@ assembly:
   - id: torso:neck-pitch-servo
     subassembly: torso
     part: [neck_pitch_ST3215_case, neck_pitch_ST3215_horn, neck_pitch_ST3215_idler, neck_pitch_mount, neck_pitch_mount_steel_sleeves]
-    with: [neck_pitch_mount_case_horn_M2x6_0, neck_pitch_mount_case_horn_M2x6_1]
+    with: [neck_pitch_mount_case_horn_M2x10_0, neck_pitch_mount_case_horn_M2x10_1]
     direction: [0.0, 0.0, -1.0]
     after: [torso:neck-yaw-anchor, neck_pitch_bench:case-screws]
     status: designer
@@ -1140,12 +1172,12 @@ assembly:
       the pad''s rear face behind the yaw servo.'
   - id: torso:neck-pitch-anchor
     subassembly: torso
-    screw: [neck_pitch_mount_anchor_M3x8_0, neck_pitch_mount_anchor_M3x8_1]
+    screw: [neck_pitch_mount_anchor_M3x10_0, neck_pitch_mount_anchor_M3x10_1]
     with: [neck_pitch_mount_anchor_washer_0, neck_pitch_mount_anchor_washer_1]
     direction: screw axis
     after: [torso:neck-pitch-servo]
     status: designer
-    derived: 'designer 2026-12-09 (T-v7bxz9): the horn-side arm''s 2 ISO 7380-1 M3x8 from behind (2.0 mm hex), each on an ISO 7092 washer
+    derived: 'designer 2026-12-09 (T-v7bxz9): the horn-side arm''s 2 ISO 7380-1 M3x10 from behind (2.0 mm hex), each on an ISO 7092 washer
       in the boss pocket, into the pad''s brass inserts.'
   - id: neck_head:core-post
     subassembly: neck_head

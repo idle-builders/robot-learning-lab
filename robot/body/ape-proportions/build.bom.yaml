@@ -358,19 +358,19 @@ parts:
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'Hardware set (T-nbjes7). The elbow case M2 holes, from the case face to the head: lateral (M2x10) from the cheek''s bed face under the washer through the cheek, whose inner face now lies 0.09 off the case (0.005 at the tube end); medial (M2x8) from 0.02 off the case through the arm''s boss (0.05 off the case) to its outer face, 0.005 under it (shoulder_clevis.py S3_ELBOW_TUBE, S3_CHEEK_X, S3_BOSS_R; were a 3.0 x 2.1 x 3.0 / 2.5 shop sleeve on a loose 3.0 x 2.1 x 1.0 spacer).'
-  - line: sleeve:4.5x3.1x2
-    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2
+      length_mm: 4
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Hardware set (T-nbjes7). Yaw horn M3x6 tubes from the horn face through the hub plate, now 2.0 thick (was 2.49), the ISO 7092 washer and the head on the tube end (shoulder_clevis.py S3_YAW_TUBE, S3_PLATE_T; was the shop 4.5 x 3.1 x 2.5 under the washer).'
+    notes: 'Hardware set (T-nbjes7). Yaw horn M3x8 tubes from the horn face through the hub plate, 4.0 thick (2.0 before T-8xkzgx: local strength ratio 1.07 / 0.92 at the recovery load, 2.53 / 2.07 now), the ISO 7092 washer and the head on the tube end (shoulder_clevis.py S3_YAW_TUBE, S3_PLATE_T; was the shop 4.5 x 3.1 x 2.5 under the washer).'
   section: Shoulder
 - match: L_upper_arm_yaw_to_elbow_combined
   kind: printed
@@ -577,19 +577,19 @@ parts:
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'Hardware set (T-nbjes7). The elbow case M2 holes, from the case face to the head: lateral (M2x10) from the cheek''s bed face under the washer through the cheek, whose inner face now lies 0.09 off the case (0.005 at the tube end); medial (M2x8) from 0.02 off the case through the arm''s boss (0.05 off the case) to its outer face, 0.005 under it (shoulder_clevis.py S3_ELBOW_TUBE, S3_CHEEK_X, S3_BOSS_R; were a 3.0 x 2.1 x 3.0 / 2.5 shop sleeve on a loose 3.0 x 2.1 x 1.0 spacer).'
-  - line: sleeve:4.5x3.1x2
-    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2
+      length_mm: 4
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Hardware set (T-nbjes7). Yaw horn M3x6 tubes from the horn face through the hub plate, now 2.0 thick (was 2.49), the ISO 7092 washer and the head on the tube end (shoulder_clevis.py S3_YAW_TUBE, S3_PLATE_T; was the shop 4.5 x 3.1 x 2.5 under the washer).'
+    notes: 'Hardware set (T-nbjes7). Yaw horn M3x8 tubes from the horn face through the hub plate, 4.0 thick (2.0 before T-8xkzgx: local strength ratio 1.07 / 0.92 at the recovery load, 2.53 / 2.07 now), the ISO 7092 washer and the head on the tube end (shoulder_clevis.py S3_YAW_TUBE, S3_PLATE_T; was the shop 4.5 x 3.1 x 2.5 under the washer).'
   section: Shoulder
 - match: R_forearm_elbow_to_wrist_combined
   kind: printed

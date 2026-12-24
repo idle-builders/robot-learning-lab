@@ -190,7 +190,7 @@ SEAT_SLEEVE = tuple(HS.tube("M3", 3.0)[k] for k in ("od", "id", "length"))   # s
 ANCHOR = json.loads((HERE / "neck_anchor.json").read_text())   # the chassis pad the torso builder fuses on (one source)
 PAD_FACE_Y = float(ANCHOR["face_y_mm"])   # its rear face: the mounts' rear plates sit SEAT behind it
 REAR_PLATE_T = 3.0     # the rear plates (pitch arm H, yaw flange) on the pad
-PITCH_REAR_T = 6.0     # ... the pitch mount's anchor tubes: 6 mm, M3x12, their washers sunk in the thicker plate (T-8xkzgx: on the 3 mm plate and tubes the lift and side push at
+PITCH_REAR_T = 6.0     # ... the pitch mount's anchor tubes: 6 mm, M3x10, their washers sunk in the thicker plate (T-8xkzgx: on the 3 mm plate and tubes the lift and side push at
                        # the 40 % limit read a local strength ratio of 0.70 / 0.63 at the anchor and case screws; nothing within 10 mm behind it)
 ANCHOR_BOSS_RISE = 0.5 # a boss round each mount's two anchor screws stands this far proud of its plate's rear face (y 26.7), where the
                        # heads seat: pad face -> head 3.5, so the M3x8 engages the M3 x 4 insert's full length (4.0) with its tip in the
@@ -210,7 +210,8 @@ PITCH_H_X = (-40.1, 5.5)   # horn-side arm of the pitch mount (x), over the case
                            # first contact 43.9 mm up, torso:neck-pitch-servo; T-ehaxks round 5)
 PITCH_H_Z = (343.5, 366.0) # it stays RUN under the pitch arm's hub (367.5) and over the pad's root chamfer (343)
 PITCH_H_END_R = 0.8        # the H plate's -x end, front vertical edge (see pitch_mount)
-PITCH_HORN_SLEEVE_L = 8.0  # the horn-side case tubes' set length (3.5 x 2.1 x 4, from the case face's seat): the H plate's rear face
+PITCH_ANCHOR_ENGAGE = 3.0  # mm of full thread the pitch mount's M3x10 has in the M3 x 4 insert on that stack (6.5; one diameter); an M3x12 stands 0.9 mm into the end of the pad's bore
+PITCH_HORN_SLEEVE_L = 8.0  # the horn-side case tubes' set length (3.5 x 2.1 x 8, 4 before T-8xkzgx, from the case face's seat): the H plate's rear face
 PITCH_BOSS_RISE = 1.0      # the horn-side bosses run 1 mm up (stadium): two lines over their sleeves' teardrop roofs (1.10 as circles; the
                            # case's raised +y band 3.5 off the holes in x leaves no room for a wider circle)
 PITCH_H_NOTCH_R = 14.1     # under the horn arm's bottom lobe (r 12.6 about the output, swept -18 .. +11 deg) the H plate's top is cut
@@ -1085,7 +1086,7 @@ def anchor_holes(geo, xs):
     return out
 
 
-def _anchor(geo, xs, part, up, rear_t=REAR_PLATE_T, plate_y=None):
+def _anchor(geo, xs, part, up, rear_t=REAR_PLATE_T, plate_y=None, engage=None):
     """The anchor screws' bores, set tubes, washers, screws, and one stadium boss ANCHOR_BOSS_RISE proud of the rear plate round the
     mount's two screws (their circles 6.7 / 7.0 apart overlap at ANCHOR_BOSS_R_POCKET), with its construction box for the
     chassis cut. Hardware set (T-nbjes7): the pad face -> head span (REAR_PLATE_T + ANCHOR_BOSS_RISE, 3.5) is a 3 mm set tube from the
@@ -1104,7 +1105,7 @@ def _anchor(geo, xs, part, up, rear_t=REAR_PLATE_T, plate_y=None):
         sleeves += [(o + a * k * s["length"], o + a * (k + 1) * s["length"], s["od"], s["id"]) for k in range(s["pieces"])]
         washers.append((f"{part}_anchor_washer_{i}", o + a * L, o + a * (L + wt)))
         cuts.append(bore(o - a * 0.5, o + a * (span + SEAT + 1.0), s["od"] / 2, up, over=0.0))
-        screws.append(screw_plan(f"{part}_anchor", h, L + wt, owning_link="torso", group=f"{part}_anchor", index=i))
+        screws.append(screw_plan(f"{part}_anchor", h, L + wt, owning_link="torso", ref=engage, group=f"{part}_anchor", index=i))
         cs.append((float(o[0]), float(o[2])))
     # the washers' pocket: one stadium round both bores (two circles 6.7 / 7.0 apart would leave a 0.5 / 0.8 mm rib between them) from
     # the tubes' ends (y_rear) out through the boss face; it takes the 6.0 mm press tip, so its floor-to-wall edge stays sharp (the press
@@ -1248,7 +1249,7 @@ def pitch_mount(geo):
             return PITCH_BED_R
         return None                                       # an arc: from its neighbours'
     body = _chain_fillet(body, [e for e in _cap_edges(body, 2, [zb]) if abs(e.center().X - bx1) < 0.05][0], bed_r, "pitch mount bed outline")
-    ca, sa, sca, ba, ea, wa, land = _anchor(geo, [x for x, _ in ANCHOR_SITES[:2]], "neck_pitch_mount", up, PITCH_REAR_T, y_h1)
+    ca, sa, sca, ba, ea, wa, land = _anchor(geo, [x for x, _ in ANCHOR_SITES[:2]], "neck_pitch_mount", up, PITCH_REAR_T, y_h1, PITCH_ANCHOR_ENGAGE)
     for k, bs in enumerate(ba):
         body = fuse_round(body, bs, f"pitch mount anchor boss {k}", keep=on_bed)
     env += ea
