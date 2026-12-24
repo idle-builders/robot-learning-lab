@@ -230,7 +230,7 @@ def land(name, keep):
 
 
 def prune(yes):
-    rows = [r for r in listing() if r.get("merged") and not r.get("uncommitted") and r["name"] != "3d-pages"]      # pages_3d.py keeps that one
+    rows = [r for r in listing() if r.get("merged") and not r.get("uncommitted")]
     if not rows:
         print("nothing to prune"); return 0
     print(f"merged and clean: {', '.join(r['name'] for r in rows)}")
