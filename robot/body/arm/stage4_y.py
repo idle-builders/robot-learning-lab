@@ -74,7 +74,8 @@ PALM_BED_CHAMFER = 0.3                  # 45 deg entry chamfer of the palm sleev
 BAR_R, BAR_T = 15.9, 5.0                # inner radius (case reaches r 14.3 over phi -20..120: 1.6 gap), thickness (strength pass:
                                         # 4.0 -> 5.0 for the horn cheek-bar root at the bar's back end, the peak of
                                         # recovery_4kg_1p5g once the cheek was 4.98; outer r 20.9 stays >= 2.0 from the covers)
-BAR_PHI = (-14.0, 38.0)                 # span: front end clear of the case's r 17.5 lobe at phi < -20
+BAR_PHI = (-21.0, 38.0)                 # span; the front end was -14 (T-8xkzgx: the horn cheek's waist, local strength ratio 1.12 -> 1.56;
+                                        # the gaps to the elbow case (1.6) and the covers over 0 .. 95 deg do not change)
 COL_FLOOR = 3.5                         # the wrist block's floor (was the 1.0 palm sleeve + the 2.4 wrist nut + 0.1)
 PALM_Z = 138.76                         # palm_lower top (138.71) + 0.05
 PALM_HOLES = [(128.0, -3.0), (128.0, 5.0), (135.0, -3.0), (135.0, 5.0)]   # current wrist sleeves (kept)

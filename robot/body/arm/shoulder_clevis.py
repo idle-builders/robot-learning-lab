@@ -339,12 +339,12 @@ PITCH_BORE_R, PITCH_CENTRE_R = 3.15, 2.95  # pitch-screw washer / head counterbo
                                        # with the set's 2 mm tubes: their floors at x 84.225 lie beside the rocker pocket's r 2.95
                                        # cylinder (to x 84.30), where 3.35 left a 0.74 mm wall
 PITCH_YZ_C = (9.0, 352.0)              # pitch axis (along x); the 4 pitch sleeves sit on r 7 about it
-PITCH_TUBE = HS.tube("M3", 2.49)       # set tube 4.5 x 3.1 x 2 for the old 2.49 span (recess 0.49): the counterbore floor
+PITCH_TUBE = HS.tube("M3", 4.0)       # set tube 4.5 x 3.1 x 2 for the old 2.49 span (recess 0.49): the counterbore floor
                                        # moves 0.49 toward the horn, the DIN 433 washer and the head with it (stack 2.5: the
                                        # M3x6 tip 0.8 mm from the pitch case, was 1.3)
 PITCH_SLEEVE_X = (82.225, 82.225 + PITCH_TUBE["length"])  # entry end on the STS3250 pitch horn face (x 82.222 .. 82.224, not
                                        # quite plane), exit plane = counterbore floor
-PITCH_HUB_R = 12.5                     # hub disc about the pitch axis: counterbore r 3.35 at r 7 + 2.15 wall; 1.8 mm clear of
+PITCH_HUB_R = 15.5                     # hub disc about the pitch axis: counterbore r 3.35 at r 7 + 2.15 wall; 1.8 mm clear of
                                        # the horn arm's inner face (13.5 left a 0.8 mm slit to it)
 PITCH_HUB_X1 = 91.0                    # hub end face: past the arc's lower end (outer corner x 90.6), so it meets the arc's end
                                        # face at 55 deg (an end at x 90 met the arc's outer face at 31 deg: a knife-edge gap);
@@ -360,7 +360,7 @@ PITCH_BORE_THROUGH = 5.0               # counterbores and channel end this far p
 S1_EDGE_R = 0.8                        # convex edges (arm outlines, arc ends, hub rims)
 S1_ROOT_R = 1.2                        # concave roots of the arms' outlines
 S1_ARC_ROOT_R = (2.5, 2.0)             # arm-to-arc roots (2D, in the U section), horn and idler side
-S1_HUB_ROOT_R = 2.0                    # the pitch hub's root on the arc
+S1_HUB_ROOT_R = 3.0                    # the pitch hub's root on the arc
 S1_BAR_EDGE_R = 1.0                    # the arc bar's outer corners (2D, in the U section)
 S1_BED_EDGE_R = 0.3                    # the pitch hub's rim on the bed face: within the first layer (no support under it)
 S1_HOLE_EXIT_R = 0.5                   # counterbore / channel exits into the hollow and out of the hub's end face (0.3 left
