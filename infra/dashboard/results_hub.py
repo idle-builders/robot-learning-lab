@@ -70,12 +70,12 @@ def design_retirements():
 
 
 def dashboard_for(row):
-    """Explicit routing wins. "design" marks a record of the body or its electronics: earlier ones stay in the database, unshown."""
-    if row.get("dashboard") in {"learning", "design"}:
-        return row["dashboard"]
-    if row.get("workspace", "").lower() in {"body", "design", "engineering", "electronics"}:
+    """Keep body records out of learning even when a publisher sets the default dashboard explicitly."""
+    if row.get("dashboard") == "design":
         return "design"
-    if any(isinstance(s.get("payload"), dict) and s["payload"].get("kind") == "design_catalog"
+    if (row.get("workspace") or "").strip().lower() in {"body", "design", "engineering", "electronics"}:
+        return "design"
+    if any(isinstance(s.get("payload"), dict) and s["payload"].get("kind") in ("design_catalog", "body_view")
            for s in row.get("sections", [])):
         return "design"
     return "learning"
@@ -228,6 +228,8 @@ def save_result(db: sqlite3.Connection, row: dict, clips: list[dict]) -> None:
     required = ("id", "title")
     if any(not isinstance(row.get(k), str) or not row[k] for k in required):
         raise ValueError("Result needs a nonempty id and title")
+    if db.execute("SELECT 1 FROM results WHERE id=? AND dashboard='design'", (row["id"],)).fetchone():
+        raise ValueError("This id belongs to a retained design record. Choose a different learning result id.")
     db.execute("""INSERT INTO results
       (id,title,area,status,summary,observation,measurements,limitations,body,provenance,matrix_json)
       VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
