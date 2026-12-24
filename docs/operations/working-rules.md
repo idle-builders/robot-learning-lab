@@ -10,10 +10,10 @@ The RS05 body study is a second, parallel main on `parallel/rs05`: RS05 work bra
 
 The skills live in `.agents/skills/` (the Agent Skills layout Codex reads; `.claude/skills` links to it for Claude). Load the one that fits the work:
 
-- `ape-cad`: body parts, shells, connectors, hardware, body definitions and BOM, the design checks, make.py, CAD worktrees, the design dashboard.
+- `ape-cad`: body parts, shells, connectors, hardware, body definitions and BOM, the design checks, make.py, CAD worktrees, the 3D Builds pages of the body.
 - `ape-control`: training, replaying and evaluating policies, reward design, and how a body change reaches the controller.
 - `ape-experiments`: choosing and planning the next experiment, and designing its evaluation.
-- `ape-inspector`: publishing and inspecting results in the dashboards.
+- `ape-inspector`: publishing and inspecting results in the learning dashboard.
 
 ## Code, Git and records
 
@@ -36,7 +36,7 @@ Idle's `review: true` refuses a close from whoever did the work, so the agent th
 
 ## Storage
 
-The private Google Drive archive (`robot-learning-lab-archive` via `infra/storage/drive_store.py`), the local blob store, and the dashboards hold source of truth only: code and CAD sources in Git, external inputs that cannot be fetched again, and the current state the dashboards show (the body, the newest version of each skill with its clip) (owner, 2026-11-17). Everything else is recreated by running its script or its training when someone needs it, and is deleted at the end of the task from local disk and remote storage. Never upload derived outputs as backups. When a piece of work depends on something that cannot be recreated from a script, that is a defect: refactor it into a script plus its inputs while working on it.
+The private Google Drive archive (`robot-learning-lab-archive` via `infra/storage/drive_store.py`), the local blob store, and the dashboard hold source of truth only: code and CAD sources in Git, external inputs that cannot be fetched again, and the current state the dashboard shows (the newest version of each skill with its clip) (owner, 2026-11-17). Everything else is recreated by running its script or its training when someone needs it, and is deleted at the end of the task from local disk and remote storage. Never upload derived outputs as backups. When a piece of work depends on something that cannot be recreated from a script, that is a defect: refactor it into a script plus its inputs while working on it.
 
 Keep a lean local checkout: code, compact records and actual in-progress inputs. About 10 GB is a rough expectation, not an exact cap; preserve necessary working inputs and runtimes. Put temporary working materializations in `.cache/` or a temporary directory and evict them when the work ends. Remove unused reproducible tool installations and environments while keeping their pinned setup instructions. Do not retain historical run or design folders, locally or in object storage.
 
@@ -48,6 +48,6 @@ No simulation, training, evaluation rollouts or smoke tests run on the local CPU
 
 Never create, install or relaunch background Colab watchdogs or provider-polling services (launchd, cron, systemd, detached polling loops, persistent retry timers). Use provider-side/runner deadline expiry (`hard_deadline_s`) with VM self-unassignment and bounded foreground checks for status. On HTTP 429 / `rate_limited`, stop and honor `Retry-After` or the stated reset window; never change networks, credentials, accounts or routes to evade a limit. Stop querying a job once it is terminal, run one monitor per resource, and check `launchctl list` and live processes during cleanup.
 
-## Dashboards
+## Dashboard and body pages
 
-The robot learning dashboard is `http://127.0.0.1:8805/` for policy training, learning, perception, motion control and planning; mechanical engineering, CAD and electronics design go to the robot design dashboard at `http://127.0.0.1:8805/design/`. Both use the shared evidence database `data/results.sqlite`, with separate published and Archive views. A worktree shows its body or study on a preview dashboard of its own (`robot/body/bom/publish_body.py --study ID --preview`), never in the shared database. Both prioritize human readability: concise findings, labeled native-unit measurements, inspection controls and expandable technical detail. New evaluators may write native reports, traces and selected media, but never a presentation HTML page or per-run gallery; extend the shared widget in `infra/dashboard/ui/` when a display pattern recurs. Do not open a browser tab or Codex panel automatically for each run; give a stable dashboard link when a person asks to inspect, both the local link and its tailnet twin on `https://tgs-macbook-pro.tailbe79cc.ts.net` (same path; the owner opens it from the iPad). Details are in the `ape-inspector` skill, `docs/operations/results-hub.md` and `docs/operations/design-dashboard.md`.
+The robot learning dashboard is `http://127.0.0.1:8805/` for policy training, learning, perception, motion control and planning, on the evidence database `data/results.sqlite`. The robot body is shown on private Claude 3D Builds pages, one per section, reached from the [APE0 body map](https://claude.ai/artifact/7DJtkWthZi1qK9f8woB4F2) (owner, 2026-12-24: the design dashboard is retired); `robot/body/bom/build_3d_page.py` makes them, from a worktree too (`ape-cad`). The dashboard prioritizes human readability: concise findings, labeled native-unit measurements, inspection controls and expandable technical detail. New evaluators may write native reports, traces and selected media, but never a presentation HTML page or per-run gallery; extend the shared widget in `infra/dashboard/ui/` when a display pattern recurs. Do not open a browser tab or Codex panel automatically for each run; give a stable dashboard link when a person asks to inspect, both the local link and its tailnet twin on `https://tgs-macbook-pro.tailbe79cc.ts.net` (same path; the owner opens it from the iPad). Details are in the `ape-inspector` skill and `docs/operations/results-hub.md`.

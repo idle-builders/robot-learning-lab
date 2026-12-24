@@ -13,8 +13,7 @@ Background and measurements: [docs/research/build-and-landing.md](../../../docs/
   read; nothing changed means reused in about a second.
 - **Levels**: `draft` skips 3D fillets and edge rounding (shape and interfaces, seconds); `final` is the builder unchanged.
   A draft build starts the final in the background; `latest` pins show the final once it lands.
-- **Pins** `robot/body/pins.yaml`: component -> version or `latest`. The dashboard page `/body-parts.html` places the
-  pinned versions on the body GLB by part name and has a version picker per component.
+- **Pins** `robot/body/pins.yaml`: component -> version or `latest`. Change them with `parts.py pin`.
 
 ```bash
 .venv/bin/python -B robot/body/components/parts.py build arm             # a section, or one component: arm.forearm
@@ -53,6 +52,6 @@ Steps, each checked before the next:
      within 0.1 mm; draft bounds within about a fillet radius); final parts valid solids, mesh parts watertight;
    - `version.json` reads: nothing under `artifacts/` from another section's generators, no `robot/body/<other section>/`;
    - isolation: an edit to one builder file marks only its own components out of date (`parts.py status`);
-   - the parts land in the right place on `/body-parts.html` (pin them `latest`).
+   - the parts land in the right place: their bounds against the body manifest's.
 
 CAD builds run locally under memguard (parts.py does this); keep at most two or three in parallel on the laptop.

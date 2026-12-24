@@ -7,12 +7,10 @@ through checks/process.py), and writes the BOM and the per-subassembly sequence.
 names the definition file to fix (findings.json, and the bom check); nothing is filled in.
 
 Output (derived, default .cache/work/bom/): bom.json, bom.csv, BOM.md (the builder's page), assembly.json and ASSEMBLY.md
-(build sequence), findings.json, dashboard-bom.json.
+(build sequence), findings.json.
 
-  .venv/bin/python -B robot/body/bom/build.py [--manifest PATH] [--out DIR] [--assembly-report PATH] [--publish]
+  .venv/bin/python -B robot/body/bom/build.py [--manifest PATH] [--out DIR] [--assembly-report PATH]
 
---publish writes the design-dashboard BOM of the selected complete body (data/results.sqlite design_boms) and points the
-robot planning BOM at it (robot_bom).
 """
 from __future__ import annotations
 
@@ -530,65 +528,11 @@ def assembly_markdown(seq):
     return "\n".join(L) + "\n"
 
 
-def dashboard_rows(bom):
-    cat = {"make": "produced", "buy": "purchased", "included": "context", "context": "context"}
-    rows = []
-    for l in bom["lines"]:
-        pr = next((p["print"] for p in l["parts"] if p.get("print")), None)
-        rows.append(dict(id=l["id"], name=l["name"], category=cat.get(l["make_buy"], "unresolved"), quantity=l["quantity"],
-                         part_names=[p["part"] for p in l["parts"]] or l.get("in_parts", []), material=l.get("material"), manufacturer=l.get("supplier"),
-                         part_number=l.get("part_number"), unit_mass_g=l.get("unit_mass_g"), definition=l["origin"],
-                         process=pr and {k: pr[k] for k in ("printer", "nozzle_mm", "layer_height_mm", "up") if pr.get(k) is not None},
-                         notes=[x for x in [l.get("notes"), ("flags: " + ", ".join(l["flags"])) if l["flags"] else None] if x]))
-    return rows
-
-
-def design_bom_payload(bom):
-    cat = {"make": "Produced parts", "buy": "Purchased parts", "included": "Included with purchased parts", "context": "Context"}
-    items = []
-    for l in bom["lines"]:
-        pr = next((p["print"] for p in l["parts"] if p.get("print")), None)
-        names = [p["part"] for p in l["parts"]] or l.get("in_parts", [])
-        items.append(dict(id=l["id"], name=l["name"], category=cat.get(l["make_buy"], "To specify"), quantity=l["quantity"],
-                          unit=l.get("unit", "ea"), material=str(l.get("material") or ""), supplier=l.get("supplier") or "",
-                          part_number=l.get("part_number") or "", unit_mass_g=l.get("unit_mass_g"),
-                          unit_cost=l.get("unit_cost"), currency=l.get("currency") or "",
-                          notes=" | ".join(x for x in [l.get("notes") or "", f"print: {pr.get('printer')} {pr.get('material')} {pr.get('nozzle_mm')} mm, up {pr.get('up')}" if pr else "",
-                                                       f"definition: {l['origin']}",
-                                                       f"CAD parts: {', '.join(names[:12])}{' ...' if len(names) > 12 else ''}"] if x)))
-    return dict(scope=f"Generated from {bom['manifest']} by robot/body/bom/build.py from the body definitions (*.bom.yaml; sha256 {bom['manifest_sha256'][:12]}).",
-                completeness="partial", notes="Suppliers and part numbers as the definitions declare them ('unknown' where no repo source names one); prices are not recorded.",
-                exclusions=[], items=items)
-
-
-def design_bom_for(manifest_path=None):
-    """The design-dashboard BOM payload of a manifest (default: the declared body), for study publishers."""
-    mp = manifest_path or bom_config.body_manifest()
-    return design_bom_payload(build(mp))
-
-
-def publish(bom):
-    import sqlite3
-    sys.path.insert(0, str(ROOT / "infra/dashboard"))
-    import design_bom as DB
-    rid = bom_config.body().get("study")          # the declared study that shows the whole body
-    with sqlite3.connect(ROOT / "data/results.sqlite") as db:
-        db.row_factory = sqlite3.Row
-        DB.init_schema(db)
-        if not db.execute("SELECT 1 FROM results WHERE id=?", (rid,)).fetchone():
-            raise SystemExit(f"body study {rid!r} is not in data/results.sqlite; publish the study first")
-        cur = DB.get_bom(db, rid)
-        DB.put_bom(db, rid, design_bom_payload(bom), cur.get("revision") if cur else None)
-        db.commit()
-    return rid
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--manifest", help="default: the declared body manifest (bom_config.body_manifest())")
     ap.add_argument("--out", default=str(ROOT / ".cache/work/bom"))
     ap.add_argument("--assembly-report", help=f"assembly check report to show per step (default {ASSEMBLY_REPORT.relative_to(ROOT)}, used when complete and on this manifest)")
-    ap.add_argument("--publish", action="store_true")
     a = ap.parse_args()
     bom = build(a.manifest or bom_config.body_manifest(), assembly_report_path=a.assembly_report)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -598,10 +542,7 @@ def main():
     write_csv(bom, out / "bom.csv")
     (out / "BOM.md").write_text(markdown(bom))
     (out / "findings.json").write_text(json.dumps(bom["findings"], indent=1, default=str) + "\n")
-    (out / "dashboard-bom.json").write_text(json.dumps(dashboard_rows(bom), indent=1, default=str) + "\n")
     print(json.dumps(dict(bom["counts"], assembly=bom["assembly_sequence"]["counts"]), indent=1))
-    if a.publish:
-        print("published design BOM and robot plan for", publish(bom))
 
 
 if __name__ == "__main__":

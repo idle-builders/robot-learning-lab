@@ -1,6 +1,5 @@
 // Remote read-only dashboard. Pages load this module instead of app.js. It answers the
-// dashboard's /api/* calls from the index written by infra/dashboard/web_export.py, maps
-// design files to files/ in the bucket (served by the pod), refuses writes, and then
+// dashboard's /api/* calls from the index written by infra/dashboard/web_export.py, refuses writes, and then
 // starts the normal app.
 const manifest = await (await fetch('/snapshot/manifest.json', {cache: 'no-cache'})).json();
 const nativeFetch = globalThis.fetch.bind(globalThis);
@@ -41,7 +40,7 @@ globalThis.fetch = async (input, init = {}) => {
   if ((init.method || 'GET').toUpperCase() !== 'GET') return json({error: 'This is a read-only web snapshot. Make changes in the local dashboard.'}, 405);
   const q = url.searchParams;
   switch (url.pathname) {
-    case '/api/results': return file(manifest.lists[q.get('dashboard') || 'learning']);
+    case '/api/results': return file(manifest.lists.learning);
     case '/api/result': {
       const response = await file(manifest.results[resultId(q)]);
       if (response.ok) currentShas = new Map(((await response.clone().json()).assets || []).map(a => [a.path, a.sha256]));
@@ -53,11 +52,6 @@ globalThis.fetch = async (input, init = {}) => {
       return clip ? json(clip) : json({error: 'Video not uploaded'}, 404);
     }
     case '/api/preview': return preview(q);
-    case '/api/design-reviews': return manifest.design_reviews[q.get('result')] ? file(manifest.design_reviews[q.get('result')]) : missing();
-    case '/api/design-bom':
-      if (q.get('revision')) return json({error: 'Earlier BOM revisions are in the local dashboard'}, 404);
-      return file(manifest.design_boms[q.get('result')]);
-    case '/api/robot-bom': return q.has('export') ? missing() : file(manifest.robot_bom);
     case '/api/sessions': return json({sessions: []});
     default: return missing();
   }

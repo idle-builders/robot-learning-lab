@@ -1,19 +1,4 @@
 import {evidenceText, briefText, shortText} from './readable.js?v=studies-final-20261020';
-import {designStudyName} from './design-names.js?v=mechanism-names-20261021';
-const isDesign = location.pathname.startsWith('/design');
-const dashboard = isDesign ? 'design' : 'learning';
-// The design navigation (body map, sections, study list) folds away while a study is open, so the
-// study and its CAD view take the width; the landing page always shows it. The choice is remembered.
-if (isDesign) {
-  const NAV_KEY = 'ape-design-nav-collapsed', toggle = document.getElementById('toggle-nav');
-  const navCollapsed = () => { try { return localStorage.getItem(NAV_KEY) !== '0'; } catch { return true; } };
-  const showNav = collapsed => {
-    document.body.classList.toggle('nav-collapsed', collapsed);
-    if (toggle) { toggle.textContent = collapsed ? 'Show sections & studies' : 'Hide sections & studies'; toggle.setAttribute('aria-expanded', String(!collapsed)); }
-  };
-  showNav(navCollapsed());
-  if (toggle) toggle.onclick = () => { const collapsed = !document.body.classList.contains('nav-collapsed'); showNav(collapsed); try { localStorage.setItem(NAV_KEY, collapsed ? '1' : '0'); } catch {} if (!collapsed) document.getElementById('design-nav')?.scrollIntoView({block: 'nearest'}); };
-}
 const $ = id => document.getElementById(id);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 // Git holds versions: a version is named by its date and the commit of its sources.
@@ -24,7 +9,7 @@ let results = [], sessions = [], mode = 'published', page = 'policies', workspac
 let skillSort = 'id', qualityTier = 'all';
 let modelViewer = null;
 let modelViewerKind = null;
-let catalogView = null, viewGeneration = 0;
+let viewGeneration = 0;
 let curveViews = [];
 function disposeCurveViews() { curveViews.forEach(view => view.dispose()); curveViews = []; }
 const versionOrder = (a,b) => {
@@ -46,7 +31,6 @@ function initialLearningPage() {
 }
 
 function pagePath(targetPage = page) {
-  if (isDesign) return '/design/';
   if (targetPage === 'perception') return '/perception';
   if (targetPage === 'planning') return '/planning';
   if (targetPage === 'archive') return '/archive';
@@ -93,7 +77,6 @@ const PAGE_META = {
 };
 
 function syncPageChrome() {
-  if (isDesign) return;
   const meta = PAGE_META[page] || PAGE_META.policies;
   if ($('page-title')) $('page-title').textContent = meta.title;
   if ($('page-subtitle')) $('page-subtitle').textContent = meta.subtitle;
@@ -133,13 +116,6 @@ function qualityInfo(row) {
   return {grade: grade.toFixed(1), numeric: grade, stage, shortStage, focus, tier, pct, dimensions: g.dimensions || []};
 }
 
-function latestStudies() {
-  const map = new Map();
-  for (const row of [...results].sort(versionOrder)) if (!map.has(row.study_id || row.id)) map.set(row.study_id || row.id, row);
-  // The body record (every section) first, then the scoped views of it.
-  return [...map.values()].sort((a,b)=>(b.design_sections?.length||0)-(a.design_sections?.length||0) || designStudyName(a).localeCompare(designStudyName(b)));
-}
-
 function latestSkills() {
   const map = new Map();
   const controlRows = results.filter(r => r.workspace === 'Control');
@@ -154,16 +130,14 @@ const SKILL_CATEGORIES = ['Locomotion', 'Posture & Balance', 'Arm Control', 'Ski
 
 const belongs = (row, name) => {
   if (name === 'All') return true;
-  if (isDesign) return (row.design_sections || []).includes(name);
   if (mode === 'archive' || page === 'archive') return (row.workspace || row.kind || 'Other') === name;
   return (row.area || 'Other') === name;
 };
 
 function records() {
-  if (mode === 'archive' || (!isDesign && page === 'archive')) {
+  if (mode === 'archive' || page === 'archive') {
     return sessions.map(row => ({...row, workspace: row.kind || 'Other'}));
   }
-  if (isDesign) return latestStudies();
   if (page === 'policies') return latestSkills();
   if (page === 'perception') return results.filter(row => row.workspace === 'Perception');
   if (page === 'planning') return results.filter(row => row.workspace === 'Planning');
@@ -174,20 +148,17 @@ function renderList() {
   syncPageChrome();
   const all = records();
   let spaces;
-  if (isDesign) {
-    spaces = [...new Set(all.flatMap(row => row.design_sections || []))];  // the parts' definition sections
-  } else if (page === 'policies') {
+  if (page === 'policies') {
     spaces = SKILL_CATEGORIES.filter(cat => all.some(row => row.area === cat));
   } else if (page === 'archive') {
     spaces = [...new Set(all.map(row => row.workspace || 'Other'))].sort();
   } else {
     spaces = [...new Set(all.map(row => row.area || 'Other'))].sort();
   }
-  const allLabel = isDesign ? 'All sections' : (PAGE_META[page]?.allLabel || 'All');
+  const allLabel = PAGE_META[page]?.allLabel || 'All';
   $('workspaces').innerHTML = ['All', ...spaces].map(name => `<button type="button" data-workspace="${escapeHtml(name)}" class="${workspace === name ? 'active' : ''}" aria-pressed="${workspace === name}">${escapeHtml(name === 'All' ? allLabel : name)} <small>${all.filter(row => belongs(row, name)).length}</small></button>`).join('');
   $('workspaces').querySelectorAll('button').forEach(button => button.onclick = () => {
     workspace = button.dataset.workspace;
-    $('body-map')?.querySelectorAll('[data-section]').forEach(marker => marker.classList.toggle('active', marker.dataset.section === workspace));
     const selectedRow = results.find(r => r.id === selected);
     const current = records().find(row => (row.id === selected || (row.study_id && row.study_id === selectedRow?.study_id)) && belongs(row, workspace));
     const first = current || records().find(row => belongs(row, workspace));
@@ -198,7 +169,7 @@ function renderList() {
   const categoryFiltered = all.filter(row => belongs(row, workspace) &&
     `skill #${row.skill_id || ''} id #${row.version_id || ''} ${row.version_at || ''} ${row.skill_title || ''} ${row.title} ${row.area || ''} ${row.grades?.quality_stage || ''} ${row.grades?.quality_focus || ''} ${row.observation || ''} ${row.summary || ''} ${row.id}`.toLowerCase().includes(query));
   let filtered = categoryFiltered;
-  if (!isDesign && page === 'policies') {
+  if (page === 'policies') {
     if (qualityTier !== 'all') {
       filtered = filtered.filter(row => qualityInfo(row)?.tier === qualityTier);
     }
@@ -208,9 +179,7 @@ function renderList() {
       filtered = [...filtered].sort((a, b) => (qualityInfo(a)?.numeric ?? 99) - (qualityInfo(b)?.numeric ?? 99) || (a.skill_id ?? 99) - (b.skill_id ?? 99));
     }
   }
-  if (isDesign) {
-    $('count').textContent = `${filtered.length} ${mode === 'archive' ? (filtered.length === 1 ? 'retained source' : 'retained sources') : (filtered.length === 1 ? 'variant study' : 'variant studies')}`;
-  } else if (page === 'policies') {
+  if (page === 'policies') {
     const tierCounts = {close: 0, workable: 0, gaps: 0, early: 0};
     for (const r of categoryFiltered) {
       const q = qualityInfo(r);
@@ -246,8 +215,8 @@ function renderList() {
   const selectedRow = results.find(r => r.id === selected || String(r.version_id) === String(selected));
   const selectedStudyId = selectedRow?.study_id;
   $('results').innerHTML = filtered.slice(0, 120).map(row => {
-    const isPolicySkill = !isDesign && page === 'policies';
-    const name = isDesign ? designStudyName(row) : isPolicySkill ? (row.skill_title || row.title) : row.title;
+    const isPolicySkill = page === 'policies';
+    const name = isPolicySkill ? (row.skill_title || row.title) : row.title;
     const isActive = row.id === selected || String(row.version_id) === String(selected) || (row.study_id && row.study_id === selectedStudyId);
     if (isPolicySkill) {
       const vCount = row.version_count || 1;
@@ -261,19 +230,15 @@ function renderList() {
       const qFocus = q && q.focus ? `<span class="skill-focus-note">${escapeHtml(shortText(q.focus, 96))}</span>` : '';
       return `<button type="button" title="${escapeHtml(name)} · ${escapeHtml(versionLabel(row))}" data-id="${escapeHtml(verId || row.id)}" class="${isActive ? 'active' : ''}"><div class="skill-card-top"><strong>${escapeHtml(shortText(name, 68))}</strong>${qBadge}</div>${qBar}${qFocus}<span>${escapeHtml(versionLabel(row))} · ${escapeHtml(row.area)} · ${vCount} ${vCount === 1 ? 'version' : 'versions'}</span></button>`;
     }
-    const version = (row.version_at || row.source_commit) ? ` · ${versionLabel(row).slice(0, isDesign ? 10 : 16)}` : '';
-    return `<button type="button" title="${escapeHtml(name)}" data-id="${escapeHtml(!isDesign && row.version_id ? row.version_id : row.id)}" class="${isActive ? 'active' : ''}">${escapeHtml(shortText(name, 105))}<span>${escapeHtml(isDesign ? row.design_sections?.join(' · ') : (row.area || row.workspace))}${escapeHtml(version)}${mode === 'published' && page !== 'archive' && row.clip_count ? ` · ${row.uploaded_clips || 0}/${row.clip_count} videos` : ''}${mode === 'published' && page !== 'archive' && row.asset_count ? ` · ${row.asset_count} files` : ''}</span></button>`;
+    const version = (row.version_at || row.source_commit) ? ` · ${versionLabel(row).slice(0, 16)}` : '';
+    return `<button type="button" title="${escapeHtml(name)}" data-id="${escapeHtml(row.version_id ? row.version_id : row.id)}" class="${isActive ? 'active' : ''}">${escapeHtml(shortText(name, 105))}<span>${escapeHtml(row.area || row.workspace)}${escapeHtml(version)}${mode === 'published' && page !== 'archive' && row.clip_count ? ` · ${row.uploaded_clips || 0}/${row.clip_count} videos` : ''}${mode === 'published' && page !== 'archive' && row.asset_count ? ` · ${row.asset_count} files` : ''}</span></button>`;
   }).join('');
   if (filtered.length > 120) $('results').insertAdjacentHTML('beforeend', '<p class="muted">Showing 120. Search to narrow the list.</p>');
-  if (isDesign) $('body-map')?.querySelectorAll('[data-section]').forEach(marker => {marker.classList.toggle('active',marker.dataset.section===workspace);marker.setAttribute('aria-pressed',String(marker.dataset.section===workspace));marker.onclick = () => {
-    const button = [...$('workspaces').querySelectorAll('button')].find(b=>b.dataset.workspace===marker.dataset.section);
-    if (button) button.click(); else {workspace=marker.dataset.section;renderList();$('detail').innerHTML='<h2>'+escapeHtml(workspace)+'</h2><p>No part of the body declares this section.</p>'; }
-  };});
   $('results').querySelectorAll('button').forEach(button => button.onclick = () => (mode === 'archive' || page === 'archive') ? showSession(button.dataset.id) : showResult(button.dataset.id));
 }
 
 function renderEmptyState() {
-  if (!isDesign && page === 'planning') {
+  if (page === 'planning') {
     $('detail').innerHTML = `<div class="meta"><span>Planning</span><span>High-level control & sequencing</span></div><h2>Task planning & skill sequencing</h2><p class="lede">This page is dedicated to high-level task planning, behavior trees, and multi-skill planner-to-policy studies.</p><div class="cards"><div class="card"><strong>Low-level multi-skill transitions</strong><p>Continuous 34 s closed-loop transitions across quiet stance, shallow crouch, bilateral arms, and independent arms are versioned under <a href="/?skill=8&version=5">Policies → Skill #8 · Supported stance, posture &amp; arm transitions (Version 5 · ID #37)</a>.</p></div><div class="card"><strong>Publish a planning study</strong><p>Publish new task-planning and perception-to-control sequencing runs with <code>"workspace": "Planning"</code> via <code>infra/dashboard/results_hub.py publish</code>.</p></div></div>`;
     return;
   }
@@ -376,12 +341,10 @@ async function loadHeroClip(clip, generation, autoPlay = false) {
 async function showResult(target, options = {}) {
   disposeCurveViews();
   const generation = ++viewGeneration;
-  const hashId = location.hash && !location.hash.startsWith('#catalog-group-') && location.hash !== '#design-catalog'
+  const hashId = location.hash
     ? decodeURIComponent(location.hash.slice(1))
     : null;
   const requestedHash = hashId === target ? '' : location.hash;
-  const requestedGroup = new URLSearchParams(location.search).get('group') || (requestedHash.startsWith('#catalog-group-') ? requestedHash.slice('#catalog-group-'.length) : null);
-  catalogView?.dispose(); catalogView = null;
   const requestedClip = new URLSearchParams(location.search).get('clip');
   let apiQuery;
   if (target && typeof target === 'object') {
@@ -405,13 +368,12 @@ async function showResult(target, options = {}) {
   selected = row.id;
   // Earlier versions show their own registered bytes; the current version shows the working files.
   const newest = [...(row.versions || [])].sort((a, b) => String(b.version_at || '').localeCompare(String(a.version_at || '')))[0];
-  const earlier = isDesign ? Boolean(row.study_id && row.id !== row.study_id) : Boolean(newest && newest.id !== row.id);
+  const earlier = Boolean(newest && newest.id !== row.id);
   const shas = new Map(earlier ? (row.assets || []).map(a => [a.path, a.sha256]) : []);
   globalThis.assetVersionQuery = path => shas.has(path) ? `&sha=${shas.get(path)}` : '';
-  if (row.dashboard !== dashboard) { location.replace(`${row.dashboard === 'design' ? '/design/' : '/'}?result=${encodeURIComponent(id)}${location.hash}`); return; }
   if (generation !== viewGeneration) return;
 
-  if (!isDesign && !options.keepPage) {
+  if (!options.keepPage) {
     const targetPage = row.archived_at ? 'archive' : row.workspace === 'Perception' ? 'perception' : row.workspace === 'Planning' ? 'planning' : 'policies';
     if (targetPage !== page) {
       page = targetPage;
@@ -422,25 +384,13 @@ async function showResult(target, options = {}) {
   const isPolicySkill = row.workspace === 'Control' && row.study_id && !row.archived_at;
   if (isPolicySkill && row.skill_id && row.version_num) {
     history.replaceState(null, '', `${pagePath(page)}?skill=${encodeURIComponent(row.skill_id)}&version=${encodeURIComponent(row.version_num)}${requestedHash}`);
-  } else if (!isDesign && row.version_id && !row.archived_at) {
+  } else if (row.version_id && !row.archived_at) {
     history.replaceState(null, '', `${pagePath(page)}?version_id=${encodeURIComponent(row.version_id)}${requestedHash}`);
   } else {
     history.replaceState(null, '', `${pagePath(page)}?result=${encodeURIComponent(id)}${requestedHash}`);
   }
   renderList();
 
-  if (isDesign) {
-    const {mountDesignDetail} = await import('./design-detail.js?v=collapsed-sources-20261219');
-    if (generation !== viewGeneration) return;
-    const mounted = await mountDesignDetail($('detail'), row, workspace, {evidenceText, briefText, renderMatrix, renderGrades, imageWidget, fileWidget, modelWidget, modelHost, bindCommon, videoHost, playVideo, showResult}, () => generation === viewGeneration);
-    if(generation !== viewGeneration) {mounted.dispose();return;}
-    catalogView=mounted;
-    return;
-  }
-
-  const catalogs = row.sections.filter(section => section.payload?.kind === 'design_catalog');
-  $('detail').classList.toggle('catalog-page', catalogs.length > 0);
-  const catalogImages = new Set(catalogs.flatMap(section => section.payload.groups.flatMap(group => group.options.map(option => option.image_path))));
   const clips = row.clips.map(clip => {
     const origin = clip.result_id && clip.result_id !== row.id
       ? `<small>Earlier recording · <a href="?result=${encodeURIComponent(clip.result_id)}">View source result</a></small>` : '';
@@ -448,7 +398,7 @@ async function showResult(target, options = {}) {
     const clipKey = clip.clip_num || clip.id;
     return `<div class="clip"><strong>${escapeHtml(clipLabel)}</strong><small>${escapeHtml(clip.role)}</small>${origin}<details class="text-more"><summary>Body and source context</summary>${evidenceText(clip.body)}</details>${briefText(clip.observation, 'Episode observation')}${clip.verified_at ? `<button type="button" data-video="${escapeHtml(clipKey)}">Watch in player</button>` : '<small>Bucket upload pending</small>'}</div>`;
   }).join('');
-  const images = row.assets.filter(item => item.kind === 'image' && !catalogImages.has(item.path)).map(item => imageWidget(item.title,item.path)).join('');
+  const images = row.assets.filter(item => item.kind === 'image').map(item => imageWidget(item.title,item.path)).join('');
   const files = row.assets.filter(item => item.kind === 'data').map(item => fileWidget(item.title,item.path)).join('');
   const worldInspection = row.sections.find(section => section.payload?.kind === 'world_inspection')?.payload;
   const primaryModel = worldInspection?.primary_model_path;
@@ -460,7 +410,7 @@ async function showResult(target, options = {}) {
   const recommendedLink = recommendedId && recommendedId !== row.id ? `<p><a href="/perception?result=${encodeURIComponent(recommendedId)}">Open the recommended world</a></p>` : '';
   const models = primaryAsset ? `${recommendation}${recommendedLink}${modelWidget(primaryAsset.title,assetUrl(primaryAsset.path))}${olderModels ? `<details><summary>Older attempts · ${modelAssets.length - 1}</summary><div class="inside clip-list">${olderModels}</div></details>` : ''}` : olderModels;
   const modelSection = models ? `<details${primaryAsset ? ' open' : ''}><summary>${primaryAsset ? 'Interactive 3D world' : '3D models'}</summary><div class="inside clip-list">${models}</div></details>` : '';
-  const sections = row.sections.filter(section => section.payload?.kind !== 'design_catalog' && section.payload?.kind !== 'world_inspection').map(section => `<details><summary>${escapeHtml(section.title)}</summary><div class="inside">${evidenceText(section.note)}${renderSection(section.payload)}</div></details>`).join('');
+  const sections = row.sections.filter(section => section.payload?.kind !== 'world_inspection').map(section => `<details><summary>${escapeHtml(section.title)}</summary><div class="inside">${evidenceText(section.note)}${renderSection(section.payload)}</div></details>`).join('');
 
   if (isPolicySkill) {
     const versions = [...(row.versions || [])].sort(versionOrder);
@@ -521,7 +471,7 @@ async function showResult(target, options = {}) {
       ${modelHost()}
       ${modelSection}
       <details><summary>Recording details &amp; source context · ${row.clips.length}</summary><div class="inside clip-list">${clips || '<p>No video was published for this record.</p>'}</div></details>
-      ${images ? `<details><summary>Images · ${row.assets.filter(item => item.kind === 'image' && !catalogImages.has(item.path)).length}</summary><div class="inside gallery">${images}</div></details>` : ''}
+      ${images ? `<details><summary>Images · ${row.assets.filter(item => item.kind === 'image').length}</summary><div class="inside gallery">${images}</div></details>` : ''}
       ${files ? `<details><summary>Source files</summary><div class="inside clip-list">${files}</div></details>` : ''}
       <details><summary>Case measurements</summary><div class="inside">${renderMatrix(row.matrix)}</div></details>
       ${sections}
@@ -540,7 +490,7 @@ async function showResult(target, options = {}) {
     const archiveNotice = row.archived_at ? `<div class="archive-banner"><strong>Archived diagnostic / setup record:</strong> ${escapeHtml(row.archive_reason || 'Retained in Archive with full native assets and provenance.')}</div>` : '';
     const metaVer = (row.version_at || row.source_commit) ? `<span>${escapeHtml(versionLabel(row))}</span>` : '';
     const metaTs = '';
-    $('detail').innerHTML = `${archiveNotice}<div class="meta"><span>${escapeHtml(row.workspace)}</span><span>${escapeHtml(row.area)}</span>${metaVer}${metaTs}<span>${escapeHtml((row.status || 'Saved result').replaceAll('_',' '))}</span></div><h2>${escapeHtml(row.title)}</h2>${briefText(row.observation || row.summary)}<div class="cards"><div class="card"><strong>Measured evidence</strong>${evidenceText(row.measurements)}</div><div class="card"><strong>Open issues & limits</strong>${evidenceText(row.limitations, 2)}</div></div>${renderGrades(row.grades)}${videoHost()}${modelHost()}${primaryModel ? modelSection : ''}<details open><summary>Recordings · ${row.clips.length}</summary><div class="inside clip-list">${clips || '<p>No video was published for this record.</p>'}</div></details>${images ? `<details open><summary>Images · ${row.assets.filter(item => item.kind === 'image' && !catalogImages.has(item.path)).length}</summary><div class="inside gallery">${images}</div></details>` : ''}${primaryModel ? '' : modelSection}${files ? `<details><summary>Source files</summary><div class="inside clip-list">${files}</div></details>` : ''}<details><summary>Case measurements</summary><div class="inside">${renderMatrix(row.matrix)}</div></details>${sections}<details><summary>Evidence references</summary><div class="inside"><p>${escapeHtml(row.summary)}</p><ul>${row.provenance.map(path => `<li>${escapeHtml(path)}</li>`).join('')}</ul></div></details>`;
+    $('detail').innerHTML = `${archiveNotice}<div class="meta"><span>${escapeHtml(row.workspace)}</span><span>${escapeHtml(row.area)}</span>${metaVer}${metaTs}<span>${escapeHtml((row.status || 'Saved result').replaceAll('_',' '))}</span></div><h2>${escapeHtml(row.title)}</h2>${briefText(row.observation || row.summary)}<div class="cards"><div class="card"><strong>Measured evidence</strong>${evidenceText(row.measurements)}</div><div class="card"><strong>Open issues & limits</strong>${evidenceText(row.limitations, 2)}</div></div>${renderGrades(row.grades)}${videoHost()}${modelHost()}${primaryModel ? modelSection : ''}<details open><summary>Recordings · ${row.clips.length}</summary><div class="inside clip-list">${clips || '<p>No video was published for this record.</p>'}</div></details>${images ? `<details open><summary>Images · ${row.assets.filter(item => item.kind === 'image').length}</summary><div class="inside gallery">${images}</div></details>` : ''}${primaryModel ? '' : modelSection}${files ? `<details><summary>Source files</summary><div class="inside clip-list">${files}</div></details>` : ''}<details><summary>Case measurements</summary><div class="inside">${renderMatrix(row.matrix)}</div></details>${sections}<details><summary>Evidence references</summary><div class="inside"><p>${escapeHtml(row.summary)}</p><ul>${row.provenance.map(path => `<li>${escapeHtml(path)}</li>`).join('')}</ul></div></details>`;
   }
 
   $('detail').querySelectorAll('[data-video]').forEach(button => button.onclick = async () => {
@@ -572,16 +522,6 @@ async function showResult(target, options = {}) {
     details.addEventListener('toggle', () => { if (details.open) load(); });
     host.querySelector('[data-load-command-error-curves]').onclick = load;
   });
-  if (catalogs.length) {
-    const host = document.createElement('div');
-    $('detail').querySelector('.cards').before(host);
-    const {mountCatalog} = await import('./catalog.js?v=levels-20261214');
-    if (generation !== viewGeneration) return;
-    const mounted = await mountCatalog(host, id, catalogs[0].payload);
-    if (generation !== viewGeneration) { mounted.dispose(); return; }
-    catalogView = mounted;
-    if (requestedHash) document.getElementById(requestedHash.slice(1))?.scrollIntoView();
-  }
   if (requestedClip && !isPolicySkill) {
     const button = [...$('detail').querySelectorAll('[data-video]')].find(item => item.dataset.video === requestedClip || item.dataset.video === `${id}:${requestedClip}`);
     if (button) button.closest('.clip').scrollIntoView({block:'center'});
@@ -589,13 +529,12 @@ async function showResult(target, options = {}) {
 }
 
 async function loadArchive() {
-  if (!sessions.length) sessions = (await (await fetch(`/api/sessions?dashboard=${dashboard}`)).json()).sessions;
+  if (!sessions.length) sessions = (await (await fetch(`/api/sessions`)).json()).sessions;
 }
 
 async function showSession(id) {
   disposeCurveViews();
-  ++viewGeneration; catalogView?.dispose(); catalogView = null;
-  $('detail').classList.remove('catalog-page');
+  ++viewGeneration;
   selected = id; modelViewer?.dispose(); modelViewer = null;
   const row = sessions.find(item => item.id === id);
   if (!row) return;
@@ -606,7 +545,7 @@ async function showSession(id) {
   const files = row.data.map(item => fileWidget(item.name, item.url.startsWith('/asset?') ? new URL(item.url,location.origin).searchParams.get('path') : decodeURIComponent(item.url.slice(1)))).join('');
   const models = row.models.map(item => modelWidget(item.name,item.url)).join('');
   const videos = row.videos.map(item => `<div class="clip"><strong>${escapeHtml(item.name)}</strong><button type="button" ${item.clip_id ? `data-archive-clip="${escapeHtml(item.clip_id)}"` : `data-local-video="${escapeHtml(item.url)}"`}>Watch here</button></div>`).join('');
-  $('detail').innerHTML = `<div class="meta"><span>${escapeHtml(row.kind)}</span><span>Retained source run</span></div><h2>${escapeHtml(row.title)}</h2>${briefText(row.summary || row.id)}${isDesign ? modelHost() + videoHost() : videoHost() + modelHost()}${videos ? `<details open><summary>Recordings · ${row.videos.length}</summary><div class="inside clip-list">${videos}</div></details>` : ''}${images ? `<details open><summary>Images · ${row.images.length}</summary><div class="inside gallery">${images}</div></details>` : ''}${models ? `<details open><summary>3D models · ${row.models.length}</summary><div class="inside clip-list">${models}</div></details>` : ''}${files ? `<details><summary>Source files · ${row.data.length}</summary><div class="inside clip-list">${files}</div></details>` : ''}${row.landing ? `<details><summary>Historical interactive view</summary><div class="inside"><button type="button" id="load-legacy">Load inside dashboard</button><div id="legacy-frame"></div></div></details>` : ''}`;
+  $('detail').innerHTML = `<div class="meta"><span>${escapeHtml(row.kind)}</span><span>Retained source run</span></div><h2>${escapeHtml(row.title)}</h2>${briefText(row.summary || row.id)}${videoHost() + modelHost()}${videos ? `<details open><summary>Recordings · ${row.videos.length}</summary><div class="inside clip-list">${videos}</div></details>` : ''}${images ? `<details open><summary>Images · ${row.images.length}</summary><div class="inside gallery">${images}</div></details>` : ''}${models ? `<details open><summary>3D models · ${row.models.length}</summary><div class="inside clip-list">${models}</div></details>` : ''}${files ? `<details><summary>Source files · ${row.data.length}</summary><div class="inside clip-list">${files}</div></details>` : ''}${row.landing ? `<details><summary>Historical interactive view</summary><div class="inside"><button type="button" id="load-legacy">Load inside dashboard</button><div id="legacy-frame"></div></div></details>` : ''}`;
   $('detail').querySelectorAll('[data-local-video]').forEach(button => button.onclick = () => {
     const source = decodeURIComponent(button.dataset.localVideo.slice(1));
     playVideo(button.dataset.localVideo, source.split('/').pop(), `/video?path=${encodeURIComponent(source)}`);
@@ -614,13 +553,11 @@ async function showSession(id) {
   $('detail').querySelectorAll('[data-archive-clip]').forEach(button=>button.onclick=async()=>{const response=await fetch(`/api/video?id=${encodeURIComponent(button.dataset.archiveClip)}`);if(response.ok)playVideo((await response.json()).url,'Retained simulation recording');});
   if (row.landing) $('load-legacy').onclick = () => { $('legacy-frame').innerHTML = `<iframe title="Historical interactive view" sandbox="allow-scripts allow-same-origin" src="${escapeHtml(row.landing)}"></iframe>`; };
   bindCommon();
-  if (isDesign && row.models.length) $('detail').querySelector('[data-model]')?.click();
 }
 
 async function setPage(nextPage, preserveQuery = false) {
   disposeCurveViews();
-  ++viewGeneration; catalogView?.dispose(); catalogView = null;
-  $('detail').classList.remove('catalog-page');
+  ++viewGeneration;
   page = nextPage;
   mode = nextPage === 'archive' ? 'archive' : 'published';
   selected = null; workspace = 'All'; modelViewer?.dispose(); modelViewer = null;
@@ -642,75 +579,12 @@ async function setPage(nextPage, preserveQuery = false) {
   else renderEmptyState();
 }
 
-async function setMode(next) {
-  if (!isDesign) return setPage(next === 'archive' ? 'archive' : 'policies', true);
-  disposeCurveViews();
-  ++viewGeneration; catalogView?.dispose(); catalogView = null;
-  $('detail').classList.remove('catalog-page');
-  mode = next; selected = null; workspace = 'All'; modelViewer?.dispose(); modelViewer = null;
-  $('published-mode')?.classList.toggle('active', next === 'published');
-  $('archive-mode')?.classList.toggle('active', next === 'archive');
-  $('detail').innerHTML = '<p>Loading evidence…</p>';
-  if (next === 'archive') await loadArchive();
-  const requestedSection = new URLSearchParams(location.search).get('section');
-  if (isDesign && requestedSection) workspace = requestedSection;
-  renderList();
-  const params = new URLSearchParams(location.search);
-  if (isDesign && next === 'published' && params.get('view') === 'bom') {await showRobotBom(); return;}
-  const hashResult = location.hash && !location.hash.startsWith('#catalog-group-') && location.hash !== '#design-catalog'
-    ? decodeURIComponent(location.hash.slice(1))
-    : null;
-  const requested = next === 'archive' ? params.get('session') : (params.get('result') || hashResult);
-  if (requested && next === 'published') {await showResult(requested); return;}
-  if (isDesign && next==='published' && !requested && requestedSection) {
-    const first=records().find(row=>belongs(row,workspace));
-    if(first) return showResult(first.id);
-    $('detail').innerHTML='<h2>'+escapeHtml(workspace)+'</h2><p>No part of the body declares this section.</p>';
-    return;
-  }
-  if (isDesign && next==='published' && !requested) {
-    $('results').innerHTML='<p class="muted">Choose a body section to see its design studies.</p>';
-    $('detail').innerHTML='<div class="design-welcome"><span class="eyebrow">DESIGN EXPLORER</span><h2>Start with a part of the robot.</h2><p>Select a joint or body part on the drawing, or choose its name in the section list.</p><div class="cards"><div class="card"><strong>The robot is its parts</strong>The body record is generated from the body definitions (robot/**/*.bom.yaml). A section shows the parts whose definition declares it.</div><div class="card"><strong>Versions from Git</strong>Each study opens its current version. Earlier versions are named by date and commit.</div><div class="card"><strong>Bill of materials</strong>Robot BOM & costs lists the body BOM built from the same definitions.</div></div><img src="/body-map.png" alt="APE0 aesthetic reference, showing front, side and articulated views"></div>';
-    return;
-  }
-  const initial = records().find(row => row.id === requested) || (isDesign && workspace !== 'All' ? records().find(row => belongs(row, workspace)) : null) || records()[0];
-  if (initial) next === 'archive' ? showSession(initial.id) : showResult(initial.id);
-  else $('detail').textContent = 'No evidence records yet.';
-}
-
 async function start() {
-  if (isDesign) {
-    results = await (await fetch(`/api/results?dashboard=${dashboard}`)).json();
-    $('design-status').textContent = `${results.length} records generated from the body definitions · ${new Set(results.flatMap(r => r.design_sections || [])).size} sections from the parts`;
-    await setMode(new URLSearchParams(location.search).has('session') ? 'archive' : 'published');
-    return;
-  }
-  results = await (await fetch(`/api/results?dashboard=${dashboard}`)).json();
+  results = await (await fetch(`/api/results`)).json();
   await setPage(initialLearningPage(), true);
 }
 
-async function showRobotBom() {
-  disposeCurveViews();
-  const generation = ++viewGeneration;
-  catalogView?.dispose(); catalogView = null;
-  modelViewer?.dispose(); modelViewer = null;
-  mode = 'published'; selected = null;
-  history.replaceState(null, '', '/design/?view=bom');
-  $('published-mode')?.classList.add('active'); $('archive-mode')?.classList.remove('active');
-  renderList();
-  $('detail').classList.remove('single-study');
-  $('detail').classList.add('catalog-page');
-  const {mountRobotBom} = await import('./design-bom.js?v=levels-20261214');
-  if (generation !== viewGeneration) return;
-  const view = await mountRobotBom($('detail'), results, () => generation === viewGeneration);
-  if (generation !== viewGeneration) {view.dispose(); return;}
-  catalogView = view;
-}
-
-if (isDesign && $('robot-bom')) $('robot-bom').onclick = showRobotBom;
 $('search').addEventListener('input', renderList);
-if ($('published-mode')) $('published-mode').onclick = () => setMode('published');
-if ($('archive-mode')) $('archive-mode').onclick = () => setMode('archive');
 document.querySelectorAll('#top-nav [data-page]').forEach(link => {
   link.onclick = event => {
     event.preventDefault();
@@ -718,15 +592,14 @@ document.querySelectorAll('#top-nav [data-page]').forEach(link => {
   };
 });
 $('refresh').onclick = async () => {
-  results = await (await fetch(`/api/results?dashboard=${dashboard}`)).json();
+  results = await (await fetch(`/api/results`)).json();
   sessions = [];
-  if (isDesign && new URLSearchParams(location.search).get('view') === 'bom') { await showRobotBom(); return; }
   if (mode === 'archive' || page === 'archive') await loadArchive();
   renderList();
   if (selected) (mode === 'archive' || page === 'archive') ? showSession(selected) : showResult(selected);
 };
 window.addEventListener('hashchange', () => {
-  const hashId = location.hash && !location.hash.startsWith('#catalog-group-') && location.hash !== '#design-catalog'
+  const hashId = location.hash
     ? decodeURIComponent(location.hash.slice(1))
     : null;
   if (hashId && mode === 'published' && results.some(r => r.id === hashId || r.study_id === hashId)) {

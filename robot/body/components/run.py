@@ -52,7 +52,7 @@ def main():
             bb = comp.bounding_box()
             vol, solids, valid = float(sum(s.volume for s in shapes)), len(shapes), bool(all(s.is_valid for s in shapes))
             lo, hi = (bb.min.X, bb.min.Y, bb.min.Z), (bb.max.X, bb.max.Y, bb.max.Z)
-        m.apply_scale(0.001)                              # display GLB convention (robot/body/bom/display_glb.py): metres
+        m.apply_scale(0.001)                              # a GLB is in metres
         sc = trimesh.Scene()
         sc.add_geometry(m, node_name=name, geom_name=name)
         sc.export(str(out / f"{name}.glb"))

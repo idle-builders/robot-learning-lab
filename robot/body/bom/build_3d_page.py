@@ -40,6 +40,7 @@ FRAME_TOL_MM = 0.6        # a native STEP whose box differs more from the manife
 FOLLOW_TOL = 0.5          # deg or mm: a driven joint this close to a constant ratio follows its driver
 SIMPLIFY_MM = 0.02        # bought parts' meshes are thinned until their surface has moved this far (page size); on the smooth
                           # printed covers it leaves visible flat triangles, so those keep every triangle
+IMPORT_TRIANGLES, THINNED_TRIANGLES = 80000, 40000       # a mesh with more than the first may not import (a board of 116,000 did not): it is thinned to the second
 SERVO_ROLES = ("motor", "output", "servo_output_shaft", "output_horn", "actuator", "purchased_servo_output_family_reference", "purchased_servo_case_family_reference")
 OVERVIEW_EDGE_MM = 4.0    # triangle size of the whole-robot page
 LOCK_HOLD, FREE_HOLD = 50, {"N*m": 1, "hand": 0.3, "N": 20}      # Try it tab: what keeps a locked joint, and one a swipe may move
@@ -73,7 +74,7 @@ def native_solid(p):
 
 
 def thinned(m):
-    """The mesh with fewer triangles (surface within SIMPLIFY_MM), or as it is when it is no closed manifold."""
+    """The mesh with fewer triangles (surface within SIMPLIFY_MM; or to THINNED_TRIANGLES), or as it is when it is no closed manifold."""
     import manifold3d as mf
     import numpy as np
     m = m.copy()
@@ -82,7 +83,14 @@ def thinned(m):
     if s.status() != mf.Error.NoError or s.is_empty():
         return m
     s = s.simplify(SIMPLIFY_MM).to_mesh()
-    return trimesh.Trimesh(s.vert_properties[:, :3], s.tri_verts, process=False)
+    if len(s.tri_verts) <= IMPORT_TRIANGLES:
+        return trimesh.Trimesh(s.vert_properties[:, :3], s.tri_verts, process=False)
+    import pymeshlab as ml                       # a detailed circuit board
+    ms = ml.MeshSet()
+    ms.add_mesh(ml.Mesh(s.vert_properties[:, :3], s.tri_verts))
+    ms.meshing_decimation_quadric_edge_collapse(targetfacenum=THINNED_TRIANGLES, preservetopology=True, planarquadric=True)
+    r = ms.current_mesh()
+    return trimesh.Trimesh(r.vertex_matrix(), r.face_matrix(), process=False)
 
 
 def part_file(title, color, stl):
@@ -393,7 +401,8 @@ def main():
     log = cad(a.cad, proj, "--manifest", "new", "--import", *steps, *stls)
     for name, text in asms.items():                  # after the import, which writes a main file of its own
         (proj / f"{name}.asm.txt").write_text(text)
-    (proj / "try_it.tab.txt").write_text(json.dumps(move_tab(asms, box, front_of(keep)), indent=1) + "\n")
+    if (tab := move_tab(asms, box, front_of(keep)))["scenes"]:       # the torso alone has no joint
+        (proj / "try_it.tab.txt").write_text(json.dumps(tab, indent=1) + "\n")
     if not any(x.startswith("ERROR") for x in log.splitlines()):
         log += cad(a.cad, proj, "--picture", out / "look.png", "--view", "iso,front,right,back")
         if not (out / "look.png").is_file():
