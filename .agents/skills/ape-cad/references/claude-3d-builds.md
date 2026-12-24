@@ -33,6 +33,14 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
 3. Look at `look.png`, then publish: `root` = the folder, `file_path` = its `project/main.asm.txt`, `files` = the list in `files.json`, and
    `type_url` for a new page or `url` to update one. Pages start private and contain vendor models; only the owner shares them.
 
+## The pages follow main
+
+The seven pages on the body map ([pages_3d.json](../../../../robot/body/bom/pages_3d.json)) are updated by the desktop app's scheduled task `ape0-3d-pages` (owner 2026-12-24:
+every update lands there without an extra step): four times a day, and when a session that landed body work starts it. It runs
+`robot/body/bom/pages_3d.py update` (builds main's body in the checkout `3d-pages`, makes every page, writes the publish calls of the ones
+that changed), publishes, and records each page with `done`. A script cannot publish (`claude -p` has no Artifact tool), hence the task; it runs
+while the app is open. The engine is kept in `.tools/3d-builds/` with its checksum. A new page: add it to `pages_3d.json` and the body map.
+
 ## Movement and finding things
 
 - **Every page with a joint has a Try it tab** (owner 2026-12-24: select a joint on the robot, then drag it; no sliders): each joint has a blue dot. A tap

@@ -200,6 +200,7 @@ per step whether the measurement supports it.
 | `make.py`, `gencache.py`, `gensite/` | bring a checkout's body up to date from the declared generators, reusing unchanged outputs from the shared cache; gc |
 | `compose.py` | apply the declared `compose` entries of a composed manifest |
 | `bom_config.py` | read the declared joint ranges and configured values (`joints:`, `config:`) for builders and checks |
+| `pages_3d.py`, `pages_3d.json` | keep the owner's 3D Builds pages equal to the body on main |
 | `build_3d_page.py` | a section or the whole robot as a Claude 3D Builds page ([guide](../../../.agents/skills/ape-cad/references/claude-3d-builds.md)) |
 
 ## State

@@ -18,8 +18,8 @@ The robot is the sum of the parts its body definitions declare (`robot/**/<build
    Iterate on `light` (15-20 s warm); before showing a candidate run `--checks candidate --poses library`; run `fit` and `fem` once on the candidate you intend to show; the whole body runs once before release to print ([checks](references/checks.md)). Several jobs may run in parallel; memguard schedules them within the laptop's memory.
    Build the changed component at draft and final (`robot/body/components/parts.py build COMPONENT --level final`) and note its seconds. A final over about a minute or a draft over about 30 s is a design defect: profile it, find the cause in the kit's [build time](../../../docs/design/design-kit.md#6-build-time) list and fix it, and add any new cause to that list.
 6. **Show the owner** a candidate only together with its findings (measurements in native units, worst cases, counts of bad events, draft and final build seconds) and renders of any notable look trade-off.
-7. **Publish** the section's [3D Builds page](references/claude-3d-builds.md) with `robot/body/bom/build_3d_page.py`: to a page of its own from a worktree before landing, then to the section's page on the body map.
-8. **Land.** Commit, then `python3 infra/tools/worktree.py land` from the worktree. Answer the comments you addressed with the commit.
+7. **Publish** the section's [3D Builds page](references/claude-3d-builds.md) with `robot/body/bom/build_3d_page.py`: to a page of its own from a worktree before landing. The pages on the body map follow `main` by themselves: never publish to them by hand.
+8. **Land.** Commit, then `python3 infra/tools/worktree.py land` from the worktree, and start the scheduled task `ape0-3d-pages` (`run_scheduled_task`), which updates the owner's pages. Answer the comments you addressed with the commit.
 
 Use a fresh agent for each CAD step instead of resuming a long one.
 
