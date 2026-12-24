@@ -128,6 +128,9 @@ per chunk rose from 4.7 to 14.1 and levelled off.
 
 ## 7. Calculating motor needs directly from the copied joints (`ape_needs.py`, 2026-12-24)
 
+Superseded by section 9: the torques in sections 7 and 8 are wrong. The 3D inverse dynamics also counted the model's own
+floor contacts and joint stops, which double-counted the ground. The speeds in section 7 stand.
+
 Owner 2026-12-24: the motor requirements should be calculated from the tracked joint positions, not learned. The
 calculation, on the 3D chimp body at true time, has three parts:
 - speeds are the time derivatives of the joint positions;
@@ -151,6 +154,8 @@ calculation, on the 3D chimp body at true time, has three parts:
   rate.
 
 ## 8. Motor needs at the clips' own timing (`ape_needs.py`, 2026-12-24)
+
+Superseded by section 9 (same bug as section 7).
 
 Owner 2026-12-24: "The clips should never be played faster or slower. From the clips you should be calculating a single
 model and the required motor torques. The sensitivity is then from there going down step by step in torque to see how
@@ -185,3 +190,35 @@ dropped. The chimp body copies the twelve clips at their filmed timing (`ape_mot
 - The hip outliers in sit-stand-a and vertical-jump-a (40-55 Nm at any tempo) come from copied poses the floor barely
   supports (one contact far from the centre of mass). They need a physically consistent copy before they count as
   requirements.
+
+## 9. Motor needs of all 25 clips, compared with the motor list (2026-12-25)
+
+Calculation only (`ape_needs.py`, `ape_motor_fit.py`), on the chimp body with a 3.5 cm folded hand (`robot/model/chimp/build.py`:
+the tracked wrist stays 0.2 leg lengths above the ground in the knuckle-walks). Every clip plays at its filmed timing.
+The retarget puts the hand on the floor wherever the tracked wrist is that low (`ape_retarget.py`, `W_HAND`). Inverse
+dynamics now runs on the body alone (`mjDSBL_CONSTRAINT`, no armature), with the floor solved for. Review page with
+videos: https://claude.ai/artifact/1vBeB3NRBdP3J1YaKknv9h.
+
+- **Joint needs**, all 25 moves pooled (95th / 99th percentile): hip pitch 1.7 / 2.65 Nm, knee 0.9 / 1.6, ankle pitch
+  1.0 / 1.3, shoulder pitch 0.8 / 2.3, elbow 0.8 / 1.9. Speeds 99th percentile: 3.4-5.3 rad/s. Mechanical power 99th
+  percentile: at most 4 W per joint.
+- **Impossible frames:** 40% of frames need a push or turn no floor contact gives. These are mostly the flights (the
+  clips hang longer than gravity allows at 50 cm), the log and crate climbs (props not in the scene) and the rolls (out
+  of plane). Those frames are left out, so their real peaks are missing from the numbers above.
+- **Moves at filmed speed**, with each motor on every pitch joint (99% of frames inside its torque-speed line):
+
+| motor | at filmed speed | at any speed |
+|---|---|---|
+| ST3215-C047 | 3 | 19 |
+| ST3215-HS | 1 | 6 |
+| GIM3505-8 | 0 | 1 |
+| ST3025 (current legs) | 16 | 24 |
+| STS3250 (current arms) | 16 | 25 |
+| DM-J3507 | 16 | 24 |
+| RSBL85-12 | 17 | 25 |
+| GIM4305-10 | 21 | 24 |
+| AK45-10, AKE40-6, EduLite 05, DM-J4310, RS05 | 23 | 25 |
+| AK60-6, RS00 | 24 | 25 |
+| RS01, RS02, RS03, RS04, RS06 | 25 | 25 |
+
+- The body mass stays 4.49 kg for every motor; a heavier motor's own weight is not yet counted.

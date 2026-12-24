@@ -58,6 +58,8 @@ FORESHORTENED = .5  # a segment shorter than this share of its median image leng
 LYING = .4  # the ape's core (hips, neck, shoulders, nose) this close to the ground, in leg lengths, is lying
 HULL_POINTS = 32  # sample points per body for the floor terms
 W_FLOOR, W_HEIGHT, W_CORE, W_SMOOTH = 30., 10., 5., 1.
+W_HAND = 100.  # per m: a hand the ape has on the ground against the floor
+HAND_TOUCH = .3  # leg lengths: a wrist this close to the ground line has the knuckles on it (the folded hand is 0.2)
 # the trunk's lean and the legs carry a move; APE0's long arms bend to fit it rather than straighten the trunk
 SEG_WEIGHT = dict(trunk=3., thigh=1.5, shin=1.5, foot=.5, upper=1., fore=1.)
 MAX_FLIGHT_S = .6  # a 0.45 m rise (well above APE0's) takes 0.6 s up and down
@@ -186,7 +188,7 @@ class Fitter:
                 err.setdefault(k if k == 'trunk' else k[1], []).append(abs(math.degrees(e)))
         return {k: round(float(np.mean(v)), 1) for k, v in err.items()}
 
-    def residual(self, x, q0, t, ape, rel, height, core_h, prev):
+    def residual(self, x, q0, t, ape, rel, height, core_h, prev, hand_h=None):
         bot = self.segments(self.pose(q0, x))
         r = []
         for k, v in bot.items():
@@ -199,10 +201,13 @@ class Fitter:
         r.append([W_HEIGHT * (z.min() - height[t])])
         if not np.isnan(core_h[t]):
             r.append([W_CORE * (min(self.world(b)[:, 2].min() for b in self.core) - core_h[t])])
+        for side, M in (('L', 'R'), ('R', 'L')):  # the ape's hand on the ground: the model's fist on the floor
+            if hand_h is not None and not np.isnan(hand_h[side][t]):
+                r.append([W_HAND * (self.world(self.fore[M])[:, 2].min() - hand_h[side][t])])
         r.append(W_SMOOTH * (x - prev))
         return np.concatenate([np.ravel(v) for v in r])
 
-    def run(self, Q, ape, rel, height, core_h):
+    def run(self, Q, ape, rel, height, core_h, hand_h=None):
         from scipy.optimize import least_squares
         rel = {'L': rel['L'], 'R': rel['R']}
         out = Q.copy()
@@ -218,12 +223,12 @@ class Fitter:
             start = np.r_[x[0], np.unwrap([x[1], math.atan2(R[2], R[8])])[1], Q[t, self.adr]] if t else x
             start = np.clip(start, lo + 1e-6, hi - 1e-6)
             prev = x
-            sol = least_squares(self.residual, start, bounds=(lo, hi), args=(base, t, ape, rel, height, core_h, prev),
+            sol = least_squares(self.residual, start, bounds=(lo, hi), args=(base, t, ape, rel, height, core_h, prev, hand_h),
                                 x_scale=.1, max_nfev=60)
             # the previous frame's solution also starts a second solve: limbs move little between frames
             if t:
                 warm = least_squares(self.residual, np.clip(x, lo + 1e-6, hi - 1e-6), bounds=(lo, hi),
-                                     args=(base, t, ape, rel, height, core_h, prev), x_scale=.1, max_nfev=60)
+                                     args=(base, t, ape, rel, height, core_h, prev, hand_h), x_scale=.1, max_nfev=60)
                 sol = warm if warm.cost < sol.cost else sol
             x = sol.x
             out[t] = self.pose(base, x)
@@ -363,9 +368,13 @@ def retarget(npz, model):
             seg_ape[side, k] = Wj(f'{s}_{b}') - Wj(f'{s}_{a}')
     height = np.where(contact, 0., gap * scale)
     core_h = np.where(lying, np.clip(core_px - ground, 0, None) * scale, np.nan)
+    # a hand the ape has on the ground (wrist within HAND_TOUCH leg lengths of the ground line, the knuckles below it)
+    # goes on the floor: without it the copy stands on its feet alone and tips over in the knuckle-walks
+    hand_h = {side: np.where(Wj(f'{s}_wrist')[:, 1] - ground < HAND_TOUCH * leg_px, 0., np.nan)
+              for s, side in (('l', 'L'), ('r', 'R'))}
     F = Fitter(model)
     copied = F.angle_error(Q, seg_ape)
-    Q = F.run(Q, seg_ape, rel, height, core_h)
+    Q = F.run(Q, seg_ape, rel, height, core_h, hand_h)
     sink = np.clip(-F.lowest(Q), 0, None)  # depth any hull point reaches below the floor
     fitted = F.angle_error(Q, seg_ape)
     return dict(qpos=Q, contact=np.array(contact), lying=lying, sink=sink, angle_error_copy_deg=copied,

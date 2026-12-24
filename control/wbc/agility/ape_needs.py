@@ -47,6 +47,7 @@ MU = .8
 CONTACT_TOL = .012  # m: a body point this close to the floor can push
 SMOOTH_S = .06
 REG = .02
+LEVER = .17  # m, about the chimp body's leg: turns an unbalanced root moment into an equivalent force
 GROUPS = dict(hip_pitch=('R_hip_pitch', 'L_hip_pitch'), hip_roll=('R_hip_roll', 'L_hip_roll'),
               hip_yaw=('R_hip_yaw', 'L_hip_yaw'), knee=('R_knee', 'L_knee'), ankle_pitch=('R_ankle_pitch', 'L_ankle_pitch'),
               ankle_roll=('R_ankle_roll', 'L_ankle_roll'), shoulder_pitch=('R_shoulder_pitch', 'L_shoulder_pitch'),
@@ -56,15 +57,22 @@ TORQUE_FRACTIONS = (1.3, 1., .8, .6, .4)
 # changes with tempo), so they keep their own requirement while these are swept
 SWEPT = ('hip_pitch', 'knee', 'ankle_pitch', 'shoulder_pitch', 'elbow')
 TEMPI = np.round(np.arange(.1, 2.01, .1), 2)  # playback speeds searched
-STRIDE = 2  # every 2nd frame (200 fps) in the tempo search
+STRIDE = 4  # every 4th frame (200 fps) in the tempo search
 EDGES = np.array([[MU, 0, 1], [-MU, 0, 1], [0, MU, 1], [0, -MU, 1]])  # friction pyramid edges (world frame)
 
 
 class Body:
     def __init__(self, xml):
         self.m = mujoco.MjModel.from_xml_path(str(xml))
-        self.d = mujoco.MjData(self.m)
         m = self.m
+        # inverse dynamics of the body alone: the model's own floor contacts and joint stops would add their constraint
+        # forces to mj_inverse's result (the floor is solved for below), and the motors' rotor inertia (armature) and
+        # damping belong to a motor choice, not to what the joint has to deliver
+        m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONSTRAINT
+        m.dof_armature[:] = 0.
+        m.dof_damping[:] = 0.
+        m.dof_frictionloss[:] = 0.
+        self.d = mujoco.MjData(m)
         self.geoms = [g for g in range(m.ngeom) if m.geom_group[g] == 3 and m.geom_type[g] == mujoco.mjtGeom.mjGEOM_MESH]
         self.verts = {g: m.mesh_vert[m.mesh_vertadr[m.geom_dataid[g]]:][:m.mesh_vertnum[m.geom_dataid[g]]] for g in self.geoms}
         self.dof = {n: m.jnt_dofadr[m.joint(n).id] for g in GROUPS.values() for n in g}
@@ -97,7 +105,9 @@ class Body:
             coef, _ = nnls(np.r_[A[:6], REG * np.eye(k)], np.r_[need[:6], np.zeros(k)])
             f = A @ coef
         rest = need - f
-        return rest, float(np.linalg.norm(rest[:3]))
+        # impossible as copied: the floor can neither push the body as it accelerates nor turn it as it rotates; the
+        # moment is counted as the force that, at the leg's length, would give it (a pose tipping over its support)
+        return rest, float(max(np.linalg.norm(rest[:3]), np.linalg.norm(rest[3:6]) / LEVER))
 
 
 def smooth(q, v, fps):
@@ -163,8 +173,11 @@ def main():
     report = dict(model=str(model.relative_to(ROOT)), mass_kg=round(B.mg / G, 3), mu=MU, contact_tol_m=CONTACT_TOL,
                   smooth_s=SMOOTH_S, moves={}, tempo={})
     pooled = [[], [], []]
+    (a.out / 'traces').mkdir(exist_ok=True)
     for f in files:
         tau, vel, ph = move_needs(B, f)
+        np.savez_compressed(a.out / 'traces' / f.name, tau=tau, vel=vel, phantom_N=ph, fps=200.,
+                            dof={g: [B.dof[n] for n in GROUPS[g]] for g in GROUPS})
         for lst, x in zip(pooled, (tau, vel, ph)):
             lst.append(x)
         report['moves'][f.stem] = summarise(B, tau, vel, ph)
@@ -179,9 +192,17 @@ def main():
         ('hip_pitch', 'knee', 'ankle_pitch', 'shoulder_pitch', 'elbow')), flush=True)
     # torque per move and tempo, then the fastest tempo each torque limit allows
     per = {}
+    curve = {}  # move -> tempo -> group -> per-frame (|torque|, |speed|) 99% envelope, for ape_motor_fit.py
     for f in files:
-        per[f.stem] = {float(k): {g: p99(B, *(lambda r: (r[0], r[2]))(move_needs(B, f, k, STRIDE)), g) for g in GROUPS}
-                       for k in TEMPI}
+        per[f.stem], curve[f.stem] = {}, {}
+        for k in TEMPI:
+            tau, vel, ph = move_needs(B, f, k, STRIDE)
+            ok = ph < .1 * B.mg
+            per[f.stem][float(k)] = {g: p99(B, tau, ph, g) for g in GROUPS}
+            curve[f.stem][str(float(k))] = {g: dict(tau=np.round(tau[ok][:, [B.dof[n] for n in GROUPS[g]]], 3).tolist(),
+                                                    vel=np.round(vel[ok][:, [B.dof[n] for n in GROUPS[g]]], 3).tolist())
+                                            for g in SWEPT}
+    np.savez_compressed(a.out / 'tempo-curves.npz', curves=np.array(curve, dtype=object))
     for frac in TORQUE_FRACTIONS:
         row = {}
         for mv, by_k in per.items():

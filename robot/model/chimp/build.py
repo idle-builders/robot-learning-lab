@@ -5,7 +5,7 @@ Owner 2026-12-24: the body should follow the chimp clips exactly; a 3D chimp bod
 Same body tree, joint and actuator names and order, sensors, sites, contact excludes and segment masses as the source
 model (artifacts/robot/model/ape0-main), so the WBC pipeline runs unchanged. What changes:
 - joint positions: thigh, shin, ankle height, trunk (hip to shoulder line), upper arm and forearm at the chimp lengths;
-- collision and visual shapes: one convex box per segment (thigh, shin, sole, trunk, upper arm, forearm with a fist, a
+- collision and visual shapes: one convex box per segment (thigh, shin, sole, trunk, upper arm, forearm, the folded hand, a
   round head), written as meshes named collision_<body>_<n> so the sole-corner, knuckle and lowest-point code works;
 - inertia: from those boxes at the source segment masses (the motors dominate a hobby robot's mass layout);
 - contact: the thigh may fold against the trunk (a chimp's against its belly), so thigh-torso contact is excluded;
@@ -30,7 +30,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[3]
 # chimp segments at 50 cm standing (ape_demand.chimp_body over the 12 clean clips, 2026-12-24), metres
 CHIMP = dict(trunk=.181, thigh=.080, shin=.093, ankle_h=.014, heel=.022, toe=.044, upper=.092, fore=.108, head_r=.053,
-             neck=.027)
+             neck=.027, hand=.035)
+# hand: wrist to knuckles of the folded hand a chimp walks on. The tracked wrist stays 0.2 leg lengths above the ground
+# in the knuckle-walks (knuckle-walk-bounce-b, near arm, median 0.21), and 0.2 x 0.173 m = 0.035 m
 # source model (ape0-main) geometry the scaling starts from, metres
 SRC = dict(trunk=.133, thigh_z=-.096, shin_z=-.062, arm_z=-.140)
 RANGES_DEG = dict(hip_pitch=(-145., 45.), knee=(0., 130.), ankle_pitch=(-50., 50.), shoulder_pitch=(-60., 180.),
@@ -121,8 +123,8 @@ def main():
         shapes[f'{S}_foot'] = [box([-C['heel'], -HALF['foot_y'], sole_z], [C['toe'], HALF['foot_y'], sole_z + SOLE_T])]
         shapes[f'{S}_upper_arm'] = [rod([0, 0, 0], pos(f'{S}_forearm'), *HALF['upper'])]
         f = HALF['fist']
-        shapes[f'{S}_forearm'] = [rod([0, 0, 0], [0, 0, -C['fore'] + f], *HALF['fore']),
-                                  box([-f, -f, -C['fore'] - f], [f, f, -C['fore'] + f])]
+        shapes[f'{S}_forearm'] = [rod([0, 0, 0], [0, 0, -C['fore']], *HALF['fore']),
+                                  box([-f, -f, -C['fore'] - C['hand']], [f, f, -C['fore']])]  # the folded hand
     out = a.out
     (out / 'meshes').mkdir(parents=True, exist_ok=True)
     for old in (out / 'meshes').glob('*.stl'):
