@@ -265,7 +265,11 @@ measured causes here with their numbers.
 
 ### Causes measured, and what fixed them
 
-1. **Rounding after the fact.** `rf_round` in `robot/body/leg/build_upper_hip_connectors.py` tries
+1. **Rounding after the fact.** A feature added to a part whose rounds go in one call can
+   break that call and send it into the edge-by-edge search: the hip yaw bracket's 1.9 mm pad took its body from 0.6 to
+   35 s (final 40 -> 72 s) because its root has no room for the 1.0 round. Add the feature after the body's call and
+   round it in one of its own, at the radius that fits (final 27 s, the identical solid). A fallback search should also
+   work per group of touching edges, not over all edges at once (same bracket's hole mouths 20 -> 10 s). `rf_round` in `robot/body/leg/build_upper_hip_connectors.py` tries
    all selected edges together, then retries smaller groups down to single edges and smaller radii. The legacy
    roll-flip builder spent about 800 s of 15 min in 377 rounding calls. Accepted steps require a closed mesh
    at 0.03 mm and a STEP round trip, and those checks are the cost, not the fillets: on `leg.pitch-roll` (369 s final,

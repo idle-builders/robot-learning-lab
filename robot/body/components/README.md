@@ -21,6 +21,17 @@ Background and measurements: [docs/research/build-and-landing.md](../../../docs/
 .venv/bin/python -B robot/body/components/parts.py pin arm.forearm latest
 ```
 
+**The whole body for the checks** (2026-12-24): build every component, then put the body manifest together from them, with the
+screws and washers moved to the tubes' new ends (`body_manifest.py`). From scratch 199 s for the 43 components with 5 jobs, and
+25 s for the manifest; only what changed is rebuilt. The make.py chain runs the same builders one after another plus the old
+assembly steps, takes far longer, and its manifest is only as new as its last run (a stale one gave wrong FEM margins, T-8xkzgx).
+
+```bash
+.venv/bin/python -B robot/body/components/parts.py build arm foot hand hip leg neck sensing torso --level final --jobs 5
+.venv/bin/python -B robot/body/components/body_manifest.py
+.venv/bin/python -B robot/body/checks/run.py --manifest .cache/work/body/manifest.json --parts NAME --checks light
+```
+
 ## Converting a section
 
 One module per section, `robot/body/components/<section>.py` (see [arm.py](arm.py)); `parts.py` finds it. It keeps:

@@ -71,6 +71,7 @@ PRINT_UP = np.asarray(CFG["PRINT_UP"], float)    # the print direction (the defi
 DRUM_R, DECK_TOP, DECK_X1, DECK_CUT = CFG["DRUM_R"], CFG["DECK_TOP"], CFG["DECK_X1"], CFG["DECK_CUT"]
 PLATE_X, PLATE_Y, PLATE_BOTTOM = CFG["PLATE_X"], CFG["PLATE_Y"], CFG["PLATE_BOTTOM"]
 FRONT_PAD = CFG["FRONT_PAD"]
+PAD_ROOT_R = 0.5           # mm: concave round of the pad on the plate
 ARCH_R, CASE_RELIEF = CFG["ARCH_R"], CFG["CASE_RELIEF"]
 WINDOW_CLEAR, WINDOW_BOTTOM = CFG["WINDOW_CLEAR"], CFG["WINDOW_BOTTOM"]
 GUSSET_FOOT_Z, GUSSET_REACH_X, RIB_INSET = CFG["GUSSET_FOOT_Z"], CFG["GUSSET_REACH_X"], CFG["RIB_INSET"]
@@ -338,11 +339,26 @@ def _try_fillet(cur, items, rc, rv, scale):
     return make()
 
 
+def touching(items):
+    """The edges of edge_info's rows in groups that share vertices."""
+    from OCP.TopExp import TopExp
+    from OCP.TopTools import TopTools_IndexedMapOfShape
+    from OCP.TopAbs import TopAbs_VERTEX
+    ids, groups = TopTools_IndexedMapOfShape(), []
+    for it in items:
+        m = TopTools_IndexedMapOfShape(); TopExp.MapShapes_s(it[0], TopAbs_VERTEX, m)
+        vs = {ids.Add(m.FindKey(i)) for i in range(1, m.Extent() + 1)}
+        hit = [g for g in groups if g[0] & vs]
+        groups = [g for g in groups if not g[0] & vs] + [(set().union(vs, *(g[0] for g in hit)), [q for g in hit for q in g[1]] + [it])]
+    return [g[1] for g in groups]
+
+
 def round_edges(solid_b123d, r_convex, r_concave, min_dev=20.0, skip_cyl_r=0.99, keep_out=(), chunk=12,
                 log=lambda m: print(m, flush=True), select=None):
-    """Fillet every sharp edge (convex r_convex, concave r_concave): all in one OCC fillet when it builds, else the largest
-    set found greedily (chunks, then single edges; three edge orders, the one that keeps most); the edges left are retried
-    at 1/2, 1/4 and 1/8 of the radius on the result. Returns (solid, edges left [(point, dev)])."""
+    """Fillet every sharp edge (convex r_convex, concave r_concave): all in one OCC fillet when it builds, else per group of
+    touching edges (a refused edge spoils only its own group): the group in one fillet, else the largest set in it found
+    greedily (chunks, then single edges; three edge orders, the one that keeps most); the edges left are retried at 1/2, 1/4
+    and 1/8 of the radius on the result. Returns (solid, edges left [(point, dev)])."""
     from build123d import Solid
     cur = solid_b123d.wrapped
 
@@ -357,20 +373,30 @@ def round_edges(solid_b123d, r_convex, r_concave, min_dev=20.0, skip_cyl_r=0.99,
                 if _try_fillet(cur, keep + [it], r_convex, r_concave, scale) is not None:
                     keep.append(it)
         return keep
+
+    def best_of(items, scale):
+        best = []
+        for order in (items, items[::-1], sorted(items, key=lambda t: t[1])):   # as found, reversed, concave first
+            keep = greedy(order, scale)
+            if len(keep) > len(best):
+                best = keep
+            if len(best) == len(items):
+                break
+        return best
     for scale in (1.0, 0.5, 0.25, 0.12):
         info = edge_info(cur, min_dev, skip_cyl_r, keep_out, select)
         if not info:
             break
         sh = _try_fillet(cur, info, r_convex, r_concave, scale)
         if sh is None:
-            best = []
-            for order in (info, info[::-1], sorted(info, key=lambda t: t[1])):   # as found, reversed, concave first
-                keep = greedy(order, scale)
-                if len(keep) > len(best):
-                    best = keep
-                if len(best) == len(info):
-                    break
-            sh = _try_fillet(cur, best, r_convex, r_concave, scale) if best else None
+            groups = touching(info)
+            if len(groups) > 1:
+                best = [it for g in groups for it in (g if _try_fillet(cur, g, r_convex, r_concave, scale) is not None else
+                                                      best_of(g, scale) if len(g) > 1 else [])]
+                sh = _try_fillet(cur, best, r_convex, r_concave, scale) if best else None
+            if len(groups) == 1 or (best and sh is None):
+                best = best_of(info, scale)
+                sh = _try_fillet(cur, best, r_convex, r_concave, scale) if best else None
             log(f"round_edges x{scale}: {len(best)} of {len(info)} edges" + (": " + ", ".join(
                 f"{'convex' if cv else 'concave'} {dev:.0f} deg at {np.round(P, 2).tolist()}" for _, cv, dev, P in best) if scale < 1.0 else ""))
         else:
@@ -512,16 +538,22 @@ def build_right():
     # the pocket's floor POCKET_FLOOR_T over the yaw heads' counterbores (their top: the tube's lower end), which pass it at 0.65 mm
     pocket = K.cyl((hub[0], hub[1], seat + ss_y["recess"] + POCKET_FLOOR_T), (hub[0], hub[1], yaw_top + 1.0), HUB_POCKET_R)
     P = _b(C.unify(K.largest(K.boolean("cut", K.largest(K.boolean("fuse", plate, [deck, drum] + gussets)), [pocket])).wrapped))
-    # the front screws' pad (FRONT_PAD): on the plate from end to end, the gussets rise out of it
-    pad = K._common().extrude_xy_to_x(K.fillet_2d(Polygon(*FRONT_PAD_YZ, align=None).faces()[0], OPENING_R, r_inner=OPENING_R,
-                                                  skip_xy=[q for q in FRONT_PAD_YZ if q[0] in (y0, y1)]), PLATE_X[1] - 0.5, seat_pad)
-    P = _b(C.unify(K.largest(K.boolean("fuse", P, [pad])).wrapped))
     ear = [e for e in P.edges() if abs(e.center().X - PLATE_X[0]) < 1e-3 and abs(e.center().Y - y1) < 1e-3 and e.length > 10.0]
     P = P.fillet(EAR_R, ear)
     # ---- 5. every 3D edge rounded (convex EDGE_R[0], concave EDGE_R[1]): the body, each arm with its pocket and bores, then
     # the joints of the arms to the body; the sleeve bores below are cut after it (their faces stay flat for the press)
     STAGES["body_raw"] = P
-    STAGES["body"] = P = round_edges(STAGES["body_raw"], *EDGE_R)[0]
+    P = round_edges(STAGES["body_raw"], *EDGE_R)[0]
+    # the front screws' pad (FRONT_PAD): on the plate from end to end, the gussets rise out of it
+    pad = K._common().extrude_xy_to_x(K.fillet_2d(Polygon(*FRONT_PAD_YZ, align=None).faces()[0], OPENING_R, r_inner=OPENING_R,
+                                                  skip_xy=[q for q in FRONT_PAD_YZ if q[0] in (y0, y1)]), PLATE_X[1] - 0.5, seat_pad)
+    P = _b(C.unify(K.largest(K.boolean("fuse", P, [pad])).wrapped))
+    # its root PAD_ROOT_R, in a call of its own: it stands 1.9 proud, too little for EDGE_R's rounds (one refused root made the
+    # whole body's call fall back to edge by edge, 0.6 -> 35 s)
+    P, left = round_edges(P, EDGE_R[0], PAD_ROOT_R, select=lambda q: q[0] > PLATE_X[1] - 0.05 and q[0] < seat_pad + 0.05
+                          and pza - 0.6 < q[2] < pzb + 0.6)
+    assert not left, "front pad edges left sharp"
+    STAGES["body"] = P
     bars, arm_pre, arm_post, nut_in = mount_arms()
     STAGES["nut_pockets"] = nut_in
     arms = []
