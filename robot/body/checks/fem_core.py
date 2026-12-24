@@ -34,9 +34,12 @@ part_settings[part]["fem"] (ctx.settings: definition over part_settings.json and
   variants         {"name": {...keys above replaced...}}   e.g. the old hand-typed patches, run with --fem-variant
 
   PATCH = {"contact": [mating part names], "gap_mm": g}     surface of the part within g of the named parts (follows them)
-        | {"holes": {"mate": [mating part names], "gap_mm": g, "r_max_mm": 5.0, "rim_mm": 2.0}}
-                                                            the part's declared screw holes for each mating part, with a rim of rim_mm around each hole face (the part's
-                                                            surface within r + rim of its axis, along the face + 0.5 mm); follows the part, the mating parts and the screws.
+        | {"holes": {"mate": [mating part names], "gap_mm": g, "r_max_mm": 5.0, "rim_mm": 0}}
+                                                            the part's declared screw holes for each mating part: the bore wall itself (rim_mm 0, the default), which is what a
+                                                            pressed-in steel sleeve holds (50 x stiffer than the print: the wall moves as one with it). rim_mm > 0 takes the part's
+                                                            whole surface within r + rim of the axis, along the face + 0.5 mm: only for a screw head that presses the print itself;
+                                                            around a sleeve it clamps the boss from outside too and hides its stress (wrist block leg tip: 4 instead of 28 MPa layer
+                                                            tension, 2026-12-24). Follows the part, the mating parts and the screws.
                                                             Hole faces (select_holes): the part's concave cylinder faces (r_min_mm (default 0) .. r_max_mm) around the axis
                                                             of a screw that joins the part (or its pressed-in sleeves) and the mate (joining_screws: rings around the
                                                             shank inside both; a mate that is a screw joins when it passes the part); a screw whose holes are all wider
@@ -47,8 +50,8 @@ part_settings[part]["fem"] (ctx.settings: definition over part_settings.json and
                                                             "screws": [screw part names] takes the holes around those screws instead (mate and g unused): a fixed,
                                                             declared set of sites, e.g. to compare geometries at the same screws.
                                                             "of": <sleeve part> takes the hole faces from that companion instead of the part (the pressed-in sleeves
-                                                            sit exactly at the bolt sites; their faces need not be concave): the part's surface within the sleeve radius
-                                                            + rim, along the sleeve + 0.5 mm.
+                                                            sit exactly at the bolt sites; their faces need not be concave): the wall of the part's bore each sleeve is
+                                                            pressed into, along the sleeve (with a rim: the part's surface within the sleeve radius + rim).
                                                             "axis_within_deg": {"axis": [x, y, z], "deg": d} keeps only the holes pointing within d degrees of the axis
                                                             (sign ignored): separates sleeves of two servos that both lie close to one mating part.
                                                             The report (patch info hole_selection, per mate): mode, joining screws, faces per screw, the faces taken and
@@ -799,6 +802,23 @@ def _cent_area(mesh):
     return v.mean(axis=1), 0.5 * np.linalg.norm(np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]), axis=1)
 
 
+BORE_WALL_TOL_MM = 0.06     # a node lies on a bore wall within this of its radius (a mesh-only part's remeshed surface moves up to 0.05 mm)
+
+
+def _bore_wall(mesh, cent, h):
+    """Mask of the surface triangles on the cylinder h (r, centre, axis, half_len): all three nodes at its radius, the centroid along its length."""
+    rel = mesh["points"] - h["centre"]
+    al = rel @ h["axis"]
+    on = np.abs(np.linalg.norm(rel - np.outer(al, h["axis"]), axis=1) - h["r"]) <= BORE_WALL_TOL_MM
+    return on[mesh["tri"]].all(axis=1) & (np.abs((cent - h["centre"]) @ h["axis"]) <= h["half_len"] + 1e-3)
+
+
+def _spans_meet(a, b):
+    """Two coaxial cylinder faces overlap along their axis."""
+    (lo, hi), (l2, h2) = _span(a, a), _span(b, a)
+    return l2 < hi and h2 > lo
+
+
 def _one_patch(ctx, mesh, spec):
     """(predicate(c, v) for LL().select_patch_weights, mask over surface triangles, per-mating-part triangle masks, hole selection per mate)."""
     cent, _ = _cent_area(mesh)
@@ -817,11 +837,18 @@ def _one_patch(ctx, mesh, spec):
         for m, _ in groups:       # per mating part: its declared screw holes (a hole next to two parts counts for both)
             sel, d_ = select_holes(ctx, mesh["part"], None if hs.get("screws") else m, hs)
             mk = np.zeros(len(cent), bool)
-            for h in sel:
+            rim = float(hs.get("rim_mm", 0.0))
+            if rim <= 0:
+                walls = [c for c in sleeve_bores(ctx, mesh["part"], hs["of"], float(hs.get("r_max_mm", 5.0))) if any(_coaxial(c, h) and _spans_meet(c, h) for h in sel)] if hs.get("of") else sel
+                per_wall = [_bore_wall(mesh, cent, c) for c in walls]
+                mk = np.logical_or.reduce(per_wall) if per_wall else mk
+                d_["bore_walls"] = len(walls)
+                d_["bore_walls_without_surface"] = [_face_row(c) for c, w in zip(walls, per_wall) if not w.any()]
+            for h in sel if rim > 0 else []:
                 d = cent - h["centre"]
                 along = d @ h["axis"]
                 rad = np.linalg.norm(d - np.outer(along, h["axis"]), axis=1)
-                mk |= (rad <= h["r"] + float(hs.get("rim_mm", 2.0))) & (np.abs(along) <= h["half_len"] + 0.5)
+                mk |= (rad <= h["r"] + rim) & (np.abs(along) <= h["half_len"] + 0.5)
             near[f"{m} ({len(sel)} hole faces)"] = mk
             det[m] = d_
             per.append(mk)
@@ -1099,48 +1126,33 @@ def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=
     info = materials()[material]["fem"]
     ref = info.get("reference_strength_MPa", info.get("tensile_XY_MPa")); ref_z = info.get("tensile_Z_layer_MPa", ref)   # None: no strength in the table, ratios null
     centers = points[tet].mean(axis=1)
+    loc = local_stress(points, vol, centers, st_basis, pm, np.unique(np.concatenate([fixed_nodes, np.flatnonzero(w_load > 0)])))
+    rows = solve_rows_from_basis(wrenches, react, u_basis, st_basis, pm, vol, ln_axis, ref, ref_z, centers, ll, mesh, loc, field_path, field_case)
+    for r in rows.values():
+        SOLVE_LOG[-1]["reaction_plus_wrench_pct_max"] = max([x for x in (r["reaction_plus_wrench_pct"]["force_pct"], r["reaction_plus_wrench_pct"]["moment_pct"], SOLVE_LOG[-1].get("reaction_plus_wrench_pct_max", 0.0)) if x is not None])
+    for case, (W, labels, summary) in (envelopes or {}).items():
+        say(f"{material}, layer normal {'xyz'[ln_axis]}: envelope {case}, {len(W)} wrenches")
+        env = envelope_row(W, labels, summary, st_basis, u_basis, pm, vol, ln_axis, ref, ref_z, centers, loc)
+        worst = env.pop("_worst")            # {measure: (wrench index, sign)}: each measure is reported at its own worst wrench
+        sub = solve_rows_from_basis({k: s_ * np.asarray(W[i], float) for k, (i, s_) in worst.items()}, react, u_basis, st_basis, pm, vol, ln_axis, ref, ref_z, centers, ll, mesh, loc,
+                                    field_path, field_case if field_case != case else "p99_vm")
+        row = dict(sub["p99_vm"], worst_wrench_N_Nmm=np.round(W[worst["p99_vm"][0]], 2).tolist(), worst_label=labels[worst["p99_vm"][0]])
+        for k, keys in (("p99_layer", ("p99_layer_tension_MPa", "p99_layer_ratio")), ("local_vm", LOCAL_VM_KEYS), ("local_layer", LOCAL_LAYER_KEYS)):
+            i, s_ = worst[k]
+            row.update({x: sub[k][x] for x in keys})
+            row[f"{k}_worst"] = dict(wrench_N_Nmm=np.round(s_ * W[i], 2).tolist(), label=labels[i])
+        rows[case] = dict(row, envelope=env)
+    return rows
+
+
+def solve_rows_from_basis(wrenches, react, u_basis, st_basis, pm, vol, ln_axis, ref, ref_z, centers, ll, mesh, loc, field_path=None, field_case=None):
+    """The per-case row of solve for wrenches evaluated on an existing unit-wrench basis (loc = local_stress)."""
     rows = {}
     for case, co in wrenches.items():
         dev = react @ co + co      # reaction + wrench, should be 0
         nf, nm, df, dm = np.linalg.norm(co[:3]), np.linalg.norm(co[3:]), np.linalg.norm(dev[:3]), np.linalg.norm(dev[3:])
         chk_ = dict(force_pct=round(100 * float(df / nf), 4) if nf > 1e-9 else None, moment_pct=round(100 * float(dm / nm), 4) if nm > 1e-9 else None,
                     force_abs_N=round(float(df), 6), moment_abs_Nmm=round(float(dm), 6))     # pct relative to the wrench part; None when that part is zero (stall: force 0)
-        SOLVE_LOG[-1]["reaction_plus_wrench_pct_max"] = max([x for x in (chk_["force_pct"], chk_["moment_pct"], SOLVE_LOG[-1].get("reaction_plus_wrench_pct_max", 0.0)) if x is not None])
-        u = (u_basis @ co).reshape(-1, 3); stress = np.einsum("i,iec->ec", co, st_basis); vm = ll.VON_MISES(stress)
-        q = ll.volume_quantiles(vm[pm], vol[pm]); qz = ll.volume_quantiles(np.maximum(stress[pm, ln_axis], 0.0), vol[pm])
-        if field_path is not None and case == field_case:
-            np.savez_compressed(field_path, points_mm=points, tet=tet, mat_ids=mat_ids, von_mises_MPa=vm, displacement_mm=u)
-        imax = np.flatnonzero(pm)[int(np.argmax(vm[pm]))]
-        rows[case] = dict(p99_vm_MPa=round(q["p99"], 3), peak_vm_MPa=round(float(vm[pm].max()), 2), p99_layer_tension_MPa=round(qz["p99"], 3),
-                          p99_strength_ratio=round(ref / max(q["p99"], 1e-6), 2) if ref else None, p99_layer_ratio=round(ref_z / max(qz["p99"], 1e-6), 2) if ref_z else None,
-                          max_displacement_mm=round(float(np.linalg.norm(u, axis=1).max()), 4), reaction_plus_wrench_pct=chk_,
-                          peak_vm_location_mm=np.round(centers[imax], 1).tolist())
-    for case, (W, labels, summary) in (envelopes or {}).items():
-        say(f"{material}, layer normal {'xyz'[ln_axis]}: envelope {case}, {len(W)} wrenches")
-        env = envelope_row(W, labels, summary, st_basis, u_basis, pm, vol, ln_axis, ref, ref_z, centers, ll.VON_MISES)
-        k = env.pop("_worst_index")
-        sub = solve_rows_from_basis(dict(worst=np.asarray(W[k], float)), react, u_basis, st_basis, pm, vol, ln_axis, ref, ref_z, centers, ll, mesh, field_path, field_case if field_case != case else "worst")
-        row = sub["worst"]
-        if summary.get("symmetric"):    # layer tension of the opposite wrench (same von Mises and displacement)
-            kz = int(np.argmax(env.pop("_layer_by_wrench")))
-            neg = solve_rows_from_basis(dict(a=np.asarray(W[kz], float), b=-np.asarray(W[kz], float)), react, u_basis, st_basis, pm, vol, ln_axis, ref, ref_z, centers, ll, mesh)
-            lz = max(neg.values(), key=lambda r: r["p99_layer_tension_MPa"])
-            row = dict(row, p99_layer_tension_MPa=lz["p99_layer_tension_MPa"], p99_layer_ratio=lz["p99_layer_ratio"],
-                       layer_tension_worst_wrench_N_Nmm=np.round(W[kz] * (1 if lz is neg["a"] else -1), 2).tolist())
-        else:
-            env.pop("_layer_by_wrench", None)
-        rows[case] = dict(row, worst_wrench_N_Nmm=np.round(W[k], 2).tolist(), worst_label=labels[k], envelope=env)
-    return rows
-
-
-def solve_rows_from_basis(wrenches, react, u_basis, st_basis, pm, vol, ln_axis, ref, ref_z, centers, ll, mesh, field_path=None, field_case=None):
-    """The standard per-case row (as in solve) for wrenches evaluated on an existing unit-wrench basis."""
-    rows = {}
-    for case, co in wrenches.items():
-        dev = react @ co + co
-        nf, nm, df, dm = np.linalg.norm(co[:3]), np.linalg.norm(co[3:]), np.linalg.norm(dev[:3]), np.linalg.norm(dev[3:])
-        chk_ = dict(force_pct=round(100 * float(df / nf), 4) if nf > 1e-9 else None, moment_pct=round(100 * float(dm / nm), 4) if nm > 1e-9 else None,
-                    force_abs_N=round(float(df), 6), moment_abs_Nmm=round(float(dm), 6))
         u = (u_basis @ co).reshape(-1, 3); stress = np.einsum("i,iec->ec", co, st_basis); vm = ll.VON_MISES(stress)
         q = ll.volume_quantiles(vm[pm], vol[pm]); qz = ll.volume_quantiles(np.maximum(stress[pm, ln_axis], 0.0), vol[pm])
         if field_path is not None and case == field_case:
@@ -1150,12 +1162,48 @@ def solve_rows_from_basis(wrenches, react, u_basis, st_basis, pm, vol, ln_axis, 
                           p99_strength_ratio=round(ref / max(q["p99"], 1e-6), 2) if ref else None, p99_layer_ratio=round(ref_z / max(qz["p99"], 1e-6), 2) if ref_z else None,
                           max_displacement_mm=round(float(np.linalg.norm(u, axis=1).max()), 4), reaction_plus_wrench_pct=chk_,
                           peak_vm_location_mm=np.round(centers[imax], 1).tolist())
+        ls = np.einsum("i,iec->ec", co, loc["stress"])
+        for keys, val, strength in ((LOCAL_VM_KEYS, ll.VON_MISES(ls), ref), (LOCAL_LAYER_KEYS, np.maximum(ls[:, ln_axis], 0.0), ref_z)):
+            k = int(np.argmax(val))
+            rows[case].update(zip(keys, (round(float(val[k]), 2), round(strength / max(float(val[k]), 1e-6), 2) if strength else None, np.round(loc["centers"][k], 1).tolist(),
+                                         round(float(loc["to_patch_mm"][k]), 2), int(loc["elements"][k]))))
     return rows
 
 
-def _vm_batch(st):
-    sx, sy, sz, txy, tyz, txz = (st[..., i] for i in range(6))
-    return np.sqrt(0.5 * ((sx - sy) ** 2 + (sy - sz) ** 2 + (sz - sx) ** 2) + 3.0 * (txy * txy + tyz * tyz + txz * txz))
+LOCAL_R_MM = 0.6     # radius of the ball the local stress is averaged over: one 0.6 mm extrusion line each way, about 0.9 mm3
+LOCAL_VM_KEYS = ("local_vm_MPa", "local_strength_ratio", "local_vm_location_mm", "local_vm_to_patch_mm", "local_vm_elements")
+LOCAL_LAYER_KEYS = ("local_layer_tension_MPa", "local_layer_ratio", "local_layer_location_mm", "local_layer_to_patch_mm", "local_layer_elements")
+
+
+def local_stress(points, vol, centers, st_basis, pm, patch_nodes, chunk=4000):
+    """The unit-wrench stresses averaged around every polymer element: the volume-weighted mean stress tensor of the polymer elements whose centroid
+    lies within LOCAL_R_MM. The largest von Mises (layer tension) of the averaged tensor over the part is the local measure: it sees a small highly
+    loaded spot a volume p99 dilutes, and unlike the peak it settles with the mesh at a clamp edge (wrist block, one recovery wrench, h 0.9 -> 0.6:
+    peak 64 -> 101 MPa, local 37.7 -> 40.2). An element larger than the ball stands alone (`elements` 1: the mesh is too coarse there).
+    Averaging is linear, so it is done once per unit wrench. Returns dict(stress (6, E, 6), centers, elements in each ball, to_patch_mm: distance to
+    the nearest supported or loaded node)."""
+    C, V, S = centers[pm], vol[pm], st_basis[:, pm, :]
+    tree, out, count = cKDTree(C), np.empty_like(S), np.empty(len(C), int)
+    for a in range(0, len(C), chunk):
+        nb = tree.query_ball_point(C[a:a + chunk], LOCAL_R_MM)
+        n = np.array([len(x) for x in nb]); count[a:a + len(nb)] = n
+        j, at = np.concatenate(nb).astype(int), np.concatenate([[0], np.cumsum(n)[:-1]])
+        out[:, a:a + len(nb)] = np.add.reduceat(S[:, j] * V[j][None, :, None], at, axis=1) / np.add.reduceat(V[j], at)[None, :, None]
+    return dict(stress=out, centers=C, elements=count, to_patch_mm=cKDTree(points[patch_nodes]).query(C)[0])
+
+
+_VM_FORM = np.zeros((6, 6)); _VM_FORM[:3, :3] = 1.5 * np.eye(3) - 0.5; _VM_FORM[3:, 3:] = 3.0 * np.eye(3)      # von Mises^2 = s^T F s (Voigt xx yy zz xy yz xz)
+_IU = np.triu_indices(6)
+
+
+def _square_form(S, F):
+    """(21, E): |S w|_F^2 of every element as a linear function of the 21 products w_i w_j (_products). S (6 unit wrenches, E, components)."""
+    G = np.einsum("iec,cd->ied", S, F)
+    return np.stack([np.einsum("ec,ec->e", G[i], S[j]) * (1.0 if i == j else 2.0) for i, j in zip(*_IU)])
+
+
+def _products(w):
+    return w[:, _IU[0]] * w[:, _IU[1]]
 
 
 def _wq_batch(vals, v, q):
@@ -1206,41 +1254,53 @@ def _qs(x, ks=(("min", 0.0), ("p10", 0.1), ("p50", 0.5), ("p90", 0.9), ("p99", 0
     return {k: round(float(np.quantile(x, v)), 3) for k, v in ks}
 
 
-def envelope_row(W, labels, summary, st_basis, u_basis, pm, vol, ln_axis, ref, ref_z, centers, von_mises, chunk=128, keep=8):
+def envelope_row(W, labels, summary, st_basis, u_basis, pm, vol, ln_axis, ref, ref_z, centers, loc, chunk=128, keep=8):
     """Distributions over an envelope of wrenches W (n, 6) on the unit-wrench basis (linear, exact per wrench): p99 von Mises, p99 layer tension,
-    peak, max displacement, strength ratios; the worst wrenches with their pose / direction labels; and the envelope field = per element the
-    highest von Mises over all wrenches (its p99 and peak location show where the part needs material)."""
+    local von Mises and layer tension (local_stress), peak, max displacement, strength ratios; the worst wrenches with their pose / direction labels;
+    and the envelope field = per element the highest von Mises over all wrenches (its p99 and peak location show where the part needs material).
+    _worst = the wrench each measure is highest at, with its sign (a symmetric envelope's wrench stands for its opposite too)."""
     symmetric = bool((summary or {}).get("symmetric"))
     v = vol[pm].astype(np.float64)
-    S = np.ascontiguousarray(st_basis[:, pm, :], dtype=np.float32)
-    U = u_basis.reshape(-1, 3, 6)
+    U = u_basis.reshape(-1, 3, 6).transpose(2, 0, 1)
+    S = st_basis[:, pm, :]
+    qv, ql, qu = _square_form(S, _VM_FORM), _square_form(loc["stress"], _VM_FORM), _square_form(U, np.eye(3))
+    sz, lz = S[..., ln_axis], loc["stress"][..., ln_axis]
     n = len(W)
-    p99, pz, peak, disp = (np.empty(n) for _ in range(4))
-    env = np.zeros(S.shape[1], np.float32)
+    m = {k: np.empty(n) for k in ("p99_vm", "p99_layer", "local_vm", "local_layer", "peak", "disp")}
+    sign = {k: np.ones(n) for k in ("p99_layer", "local_layer")}
+    env = np.zeros(len(v))
     for a in range(0, n, chunk):
         say(f"  {a}/{n} wrenches", every_s=15)
-        w = np.asarray(W[a:a + chunk], np.float32)
-        st = np.einsum("ni,iec->nec", w, S)
-        vm = _vm_batch(st)
+        w = np.asarray(W[a:a + chunk], float); pr = _products(w); at = slice(a, a + len(w))
+        vm = np.sqrt(np.maximum(pr @ qv, 0.0))
         env = np.maximum(env, vm.max(axis=0))
-        peak[a:a + len(w)] = vm.max(axis=1)
-        p99[a:a + len(w)] = _wq_batch(vm, v, 0.99)
-        pz[a:a + len(w)] = _wq_batch(np.maximum(st[..., ln_axis], 0.0), v, 0.99)
-        if symmetric:      # the wrench stands for itself and its opposite: layer tension of -w is max(-sigma_n, 0)
-            pz[a:a + len(w)] = np.maximum(pz[a:a + len(w)], _wq_batch(np.maximum(-st[..., ln_axis], 0.0), v, 0.99))
-        disp[a:a + len(w)] = np.linalg.norm(np.einsum("ni,dci->ndc", w.astype(np.float64), U), axis=2).max(axis=1)
-    worst = np.argsort(-p99)[:keep]
+        m["peak"][at] = vm.max(axis=1)
+        m["p99_vm"][at] = _wq_batch(vm, v, 0.99)
+        m["local_vm"][at] = np.sqrt(np.maximum((pr @ ql).max(axis=1), 0.0))
+        m["disp"][at] = np.sqrt(np.maximum((pr @ qu).max(axis=1), 0.0))
+        z, l_ = w @ sz, w @ lz
+        for k, pos, neg in (("p99_layer", lambda: _wq_batch(np.maximum(z, 0.0), v, 0.99), lambda: _wq_batch(np.maximum(-z, 0.0), v, 0.99)),
+                            ("local_layer", lambda: np.maximum(l_.max(axis=1), 0.0), lambda: np.maximum(-l_.min(axis=1), 0.0))):
+            m[k][at] = pos()
+            if symmetric:      # the wrench stands for itself and its opposite: layer tension of -w is max(-sigma_n, 0)
+                o = neg()
+                sign[k][at] = np.where(o > m[k][at], -1.0, 1.0); m[k][at] = np.maximum(m[k][at], o)
+    ratio = {k: (r / np.maximum(m[k], 1e-6)) if r else None for k, r in (("p99_vm", ref), ("p99_layer", ref_z), ("local_vm", ref), ("local_layer", ref_z))}
+    below = lambda k: int((ratio[k] < 1.0).sum()) if ratio[k] is not None else None  # noqa: E731
+    qs = lambda k: _qs(ratio[k]) if ratio[k] is not None else None  # noqa: E731
+    top = list(dict.fromkeys(int(i) for k in ("p99_vm", "local_vm", "local_layer") for i in np.argsort(-m[k])[:keep if k == "p99_vm" else 3]))
     ie = int(np.argmax(env))
-    env_q = volume_quantiles_np(env.astype(np.float64), v)
-    ratio = (ref / np.maximum(p99, 1e-6)) if ref else None
-    lratio = (ref_z / np.maximum(pz, 1e-6)) if ref_z else None
-    return dict(_worst_index=int(worst[0]), _layer_by_wrench=pz, loads=summary, wrenches=n, layer_tension_both_signs=symmetric,
-                p99_vm_MPa=_qs(p99), p99_layer_tension_MPa=_qs(pz), peak_vm_MPa=_qs(peak), max_displacement_mm=_qs(disp),
-                p99_strength_ratio=_qs(ratio) if ratio is not None else None, p99_layer_ratio=_qs(lratio) if lratio is not None else None,
-                wrenches_with_p99_strength_ratio_below_1=int((ratio < 1.0).sum()) if ratio is not None else None,
-                wrenches_with_p99_layer_ratio_below_1=int((lratio < 1.0).sum()) if lratio is not None else None,
-                worst=[dict(p99_vm_MPa=round(float(p99[i]), 2), p99_layer_tension_MPa=round(float(pz[i]), 2), max_displacement_mm=round(float(disp[i]), 3),
-                            wrench_N_Nmm=np.round(W[i], 1).tolist(), **labels[i]) for i in worst],
+    env_q = volume_quantiles_np(env, v)
+    return dict(_worst={k: (int(np.argmax(m[k])), float(sign[k][np.argmax(m[k])]) if k in sign else 1.0) for k in ("p99_vm", "p99_layer", "local_vm", "local_layer")},
+                loads=summary, wrenches=n, layer_tension_both_signs=symmetric,
+                p99_vm_MPa=_qs(m["p99_vm"]), p99_layer_tension_MPa=_qs(m["p99_layer"]), local_vm_MPa=_qs(m["local_vm"]), local_layer_tension_MPa=_qs(m["local_layer"]),
+                peak_vm_MPa=_qs(m["peak"]), max_displacement_mm=_qs(m["disp"]),
+                p99_strength_ratio=qs("p99_vm"), p99_layer_ratio=qs("p99_layer"), local_strength_ratio=qs("local_vm"), local_layer_ratio=qs("local_layer"),
+                wrenches_with_p99_strength_ratio_below_1=below("p99_vm"), wrenches_with_p99_layer_ratio_below_1=below("p99_layer"),
+                wrenches_with_local_strength_ratio_below_1=below("local_vm"), wrenches_with_local_layer_ratio_below_1=below("local_layer"),
+                worst=[dict(p99_vm_MPa=round(float(m["p99_vm"][i]), 2), p99_layer_tension_MPa=round(float(m["p99_layer"][i]), 2), local_vm_MPa=round(float(m["local_vm"][i]), 2),
+                            local_layer_tension_MPa=round(float(m["local_layer"][i]), 2), max_displacement_mm=round(float(m["disp"][i]), 3),
+                            wrench_N_Nmm=np.round(W[i], 1).tolist(), **labels[i]) for i in top],
                 envelope_field=dict(what="per element the highest von Mises over all wrenches", p99_MPa=round(env_q["p99"], 2), p95_MPa=round(env_q["p95"], 2),
                                     peak_MPa=round(float(env[ie]), 2), peak_location_mm=np.round(centers[np.flatnonzero(pm)[ie]], 1).tolist()))
 
