@@ -19,8 +19,10 @@ Rules every move keeps, on whichever body library.Body loads (APE0_MODEL_DIR):
 
     APE0_MODEL_DIR=artifacts/robot/model/ape0-main .venv-control/bin/python -B control/wbc/agility/play.py --out DIR
 
-writes DIR/report.json: per move, built or the reason it was not, joint spans against the stops, IK miss, swing tilt,
-centre-of-mass margin inside the feet.
+writes DIR/report.json: per move, built or the reason it was not, joint spans against the stops, IK miss, stepping stance,
+swing clearance and touchdown tilt, centre-of-mass margin inside the feet. --save also writes the built moves
+(DIR/moves, library format) and the evaluation tape of them (DIR/eval: agility/tape.py, 0.5 s blends, -> motions.py),
+which the WBC evaluate stage replays open loop (--modes reference).
 """
 import argparse
 import json
@@ -113,7 +115,7 @@ def com_margin(B, motion, planted_only=False):
     worst = np.inf
     for k, q in enumerate(motion['qpos']):
         on = motion['corners'][k] if motion['corners'] is not None else np.ones((2, 4), bool)
-        if planted_only and not on.all():
+        if (planted_only and not on.all()) or not on.any():  # in flight nothing is under the COM to measure against
             continue
         pts = np.vstack([_sole_world(B, q, f)[0][on[i], :2] for i, f in enumerate(FEET) if on[i].any()])
         c = B.com(q)[:2]
@@ -184,14 +186,15 @@ still = lambda t: ((0, 0, 0), 0., 0., 0.)
 level = lambda t: (0., 0.)
 
 
-def bounce(B, f):
+def bounce(B, f, depth=.02):
     """Play bounce: quick bobbing on bent knees, arms loose and swinging with it, head bobbing a beat behind."""
     dip = lambda t: .5 * (1 + osc(t, f, 3., -np.pi / 2))
-    torso = lambda t: ((0, 0, -.02 * dip(t)), 0., 0., 0.)
+    torso = lambda t: ((0, 0, -depth * dip(t)), 0., 0., 0.)
     arms = lambda t: ((15 + 15 * dip(t), 12., 0., 35. + 20 * dip(t)),) * 2
     head = lambda t: (0., -8. * osc(t, f, 3., np.pi / 3))
-    return planted(B, f'play-bounce-{f:g}hz', 'bounce', f, 'bounces/s', 3., torso, arms, head,
-                   'bobbing 20 mm on bent knees, loose arms swinging with each dip, head nodding a beat behind')
+    deep = '' if depth == .02 else f'-{depth * 1000:g}mm'
+    return planted(B, f'play-bounce{deep}-{f:g}hz', 'bounce', f, 'bounces/s', 3., torso, arms, head,
+                   f'bobbing {depth * 1000:g} mm on bent knees, loose arms swinging with each dip, head nodding a beat behind')
 
 
 def clap(B, f):
@@ -375,17 +378,54 @@ def catalogue(B):
     return out
 
 
+HOP_FITS = [dict(crouch=c, pitch=np.radians(p), sit_back=sb) for c in (.04, .05, .03) for p in (25, 15, 35, 5)
+            for sb in (.01, 0., .02)]  # 40 mm first: the deepest crouch both bodies reach, so their hops match
+
+
+def hop(B, h):
+    """library.hops (flat-footed vertical hops from a crouch, ballistic flight) in the first crouch, lean and sit-back
+    (HOP_FITS) that keeps the legs inside the stops and the COM inside the feet; the library's own (5 cm, 25 deg) needs
+    more ankle dorsiflexion than these bodies have."""
+    first = None
+    for fit in HOP_FITS:
+        try:
+            m = checked(B, L.hops(B, h, **fit))
+            m['stance'] = dict(crouch_mm=fit['crouch'] * 1000, lean_deg=round(float(np.degrees(fit['pitch']))),
+                               sit_back_mm=fit['sit_back'] * 1000)
+            return m
+        except ValueError as e:
+            first = first or e
+    raise first
+
+
+def ladder(B):
+    """[(label, maker)]: the loaded moves at rising tempo, past what the play set asks, to find where each body's motors
+    stop following (owner 2026-12-23: is RS05's extra power an agility advantage, and where is the threshold)."""
+    P = lambda mk: (lambda: fit_planted(B, mk))
+    G = lambda mk: (lambda: gaited(B, mk))
+    out = [(f'bounce {f:g}', P(lambda f=f: bounce(B, f))) for f in (3, 4, 5, 6)]
+    out += [(f'bounce 40mm {f:g}', P(lambda f=f: bounce(B, f, .04))) for f in (1.5, 2, 3, 4)]
+    out += [(f'crouch_stare {T:g}', P(lambda T=T: crouch_stare(B, T))) for T in (.3, .2, .15, .12)]
+    out += [(f'arm_shake {f:g}', P(lambda f=f: arm_shake(B, f))) for f in (4, 5, 6, 8)]
+    out += [(f'chest_beat {f:g}', P(lambda f=f: chest_beat(B, f))) for f in (4, 5, 6, 8)]
+    out += [(f'stamp {T:g}', G(lambda T=T: stamp(B, T))) for T in (.3, .25, .2, .15)]
+    out += [(f'hop {h:g}', lambda h=h: hop(B, h)) for h in (.01, .02, .03, .045, .06)]
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--out', type=Path, required=True)
-    ap.add_argument('--save', action='store_true', help='also write NAME.npz (qpos, fps) per built move')
+    ap.add_argument('--set', choices=('play', 'ladder'), default='play', help='the play set, or the speed ladder')
+    ap.add_argument('--save', action='store_true', help='also write the built moves and their evaluation tape')
     a = ap.parse_args()
     B = L.Body()
     z = body_stand(B)
     names = {B.m.jnt_qposadr[j]: B.m.joint(j).name for j in range(1, B.m.njnt)}
     rep = dict(body=os.environ.get('APE0_MODEL_DIR'), stand_z_m=z, stand_ankle_deg=STAND_ANKLE_DEG, moves={})
     a.out.mkdir(parents=True, exist_ok=True)
-    for label, make in catalogue(B):
+    saved = []
+    for label, make in (ladder if a.set == 'ladder' else catalogue)(B):
         t0 = time.time()
         try:
             m = make()
@@ -401,9 +441,20 @@ def main():
             swing_clearance_mm_and_touchdown_tilt_deg=swing_check(B, m),
             com_margin_planted_mm=com_margin(B, m, planted_only=True), span_deg=span)
         if a.save:
-            np.savez_compressed(a.out / f"{m['name']}.npz", qpos=q, fps=m['fps'])
+            import target_tapes
+            (a.out / 'moves').mkdir(exist_ok=True)
+            saved.append(target_tapes.save(dict(m), a.out / 'moves'))
         print(f"{m['name']}: ok, {time.time() - t0:.1f} s, COM margin {rep['moves'][m['name']]['com_margin_planted_mm']} mm", flush=True)
     (a.out / 'report.json').write_text(json.dumps(rep, indent=1) + '\n')
+    if a.save:
+        import subprocess
+        import sys
+        (a.out / 'moves' / 'motions.json').write_text(json.dumps(dict(schema='cove50.agility.motions.v1', fps_generated=L.FPS,
+            joint_names=[B.m.joint(i).name for i in range(1, B.m.njnt)], motions=saved), indent=1) + '\n')
+        here = Path(__file__).resolve().parent
+        for argv in ([here / 'tape.py', '--motions', a.out / 'moves', '--output', a.out / 'eval-tape', '--blend-s', .5],
+                     [here.parent / 'motions.py', '--tape', a.out / 'eval-tape', '--output', a.out / 'eval']):
+            subprocess.run([sys.executable, '-B', *map(str, argv)], check=True, cwd=here.parents[2])
 
 
 if __name__ == '__main__':

@@ -135,7 +135,8 @@ class Body:
         """Update the stance fit and the standing pose it implies."""
         self.fit.update(changes)
         guess = np.zeros(self.m.nq)
-        guess[:3], guess[3:7] = (-self.fit['sit_back'] * (self.z0 - STAND_Z), 0, STAND_Z), quat()
+        z = min(STAND_Z, self.z0 - .006)  # a shorter body (ape0-chimp) stands as far below its own straight-leg height
+        guess[:3], guess[3:7] = (-self.fit['sit_back'] * (self.z0 - z), 0, z), quat()
         for f in FEET:
             guess[self.leg_q[f][[1, 3, 4]]] = -.25, .5, -.25  # bent-knee start away from the straight-knee singularity
         self.q_stand = self.legs(guess, {f: self.foot0[f] for f in FEET})
