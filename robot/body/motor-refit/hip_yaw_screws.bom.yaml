@@ -550,9 +550,9 @@ config:
     unit: mm (y) [front, back end]
     doc: the plate's (and deck's) front and back ends (pelvis_form.bom.yaml PLUG_PLATE).
   FRONT_PAD:
-    value: [4.0, [-12.8, 16.8], [241.4, 250.6]]
-    unit: mm [set tube length from the case face, y range, z range]
-    doc: 'pad on the plate round the upper three front M2: their tubes 4 mm long (2 before), the heads on the pad''s face, its ends in the side gussets (T-8xkzgx: the 2 mm grip at the outer screws was the weak spot in the recovery load); the leg and the hip piece stay outside x 64 there over the whole hip range.'
+    value: [4.0, [[-8.6, 241.4], [12.6, 241.4], [12.6, 250.6], [-8.6, 250.6]]]
+    unit: mm [set tube length from the case face, outline (y, z)]
+    doc: 'pad on the plate round the upper three front M2, between the side gussets (run into them it left sharp edges and tripled the build time): their tubes 4 mm long (2 before), the heads on the pad''s face (T-8xkzgx: the 2 mm grip at the outer screws was the weak spot in the recovery load); the leg and the hip piece stay outside x 64 there over the whole hip range.'
   PLATE_BOTTOM:
     value: 224.2
     unit: mm (z)
@@ -597,6 +597,10 @@ config:
     value: [0.42, 1.0]
     unit: mm [convex, concave]
     doc: 3D edge rounds of every edge of the body (design kit bevel_3d r_outer about 0.4, root fillets 1.0-1.5); where a round does not fit OCC takes 1/2, 1/4 or 1/8 of it (smallest 0.21 mm, at the nut pockets' mouths).
+  FOOT_SLOPE:
+    value: [-11.5, 240.0]
+    unit: mm [y at the plate's bottom, z where the slope starts on the front edge]
+    doc: 'the plate''s front leg slopes back toward its bottom: at hip pitch -85 that corner passes the inside corner of the pitch-to-roll connector''s front arm (RF5_HUB_FLAT_FILLET, enlarged for the roll stall, T-8xkzgx), which left 0.2 mm to a straight edge.'
   FOOT_ROUND:
     value: [7.0, 5.0]
     unit: mm [front (-y), back (+y)]

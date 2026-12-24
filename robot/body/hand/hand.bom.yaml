@@ -526,16 +526,48 @@ parts:
     servo and lifts about 13 mm from open to fist.'
   section: Hand / wrist
   fem:
+    # 2026-12-24 (T-8xkzgx): held at the bar pin and the thumb knot, the main line's 111 N spread over its knot's seat; held at that seat instead (as _doc), the clamp's edge read a ratio of 0.86 where the balanced forces give 3.8
     _doc: 'Bar 2 at 111 N on the main line (the ST3215 torque limit 0.56 N m on the r 5 spool; the STS3032 stall load of the earlier
       layout): held at the main line''s knot, 55.5 N down at the thumb knot and at the bar pin (spread over the two patches).'
     mesh_h_mm: 0.35
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
     supports:
-      main_line: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [135.75, -17.0, 163.0], radius_mm: 1.6}}
-    load: [{box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [146.0, -17.0, 173.5], radius_mm: 1.6}}, {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [125.5, -17.0, 168.25], radius_mm: 1.6}}]
+      bar_pin:
+        box:
+          z:
+          - -1000.0
+          - 1000.0
+        within:
+          centre_mm:
+          - 125.5
+          - -17.0
+          - 168.25
+          radius_mm: 1.4
+      thumb_knot:
+        box:
+          z:
+          - -1000.0
+          - 1000.0
+        within:
+          centre_mm:
+          - 146.0
+          - -17.0
+          - 173.5
+          radius_mm: 1.6
+    load:
+      box:
+        z:
+        - -1000.0
+        - 1000.0
+      within:
+        centre_mm:
+        - 135.75
+        - -17.0
+        - 163.0
+        radius_mm: 1.6
     load_cases:
-      limit_111N: {wrench_N_Nmm: [0.0, 0.0, -111.0, 0.0, 0.0, 0.0]}
+      limit_111N: {wrench_N_Nmm: [0.0, 0.0, 111.0, 0.0, 0.0, 0.0]}
 - match: R_hand_bar1
   kind: printed
   line: print:hand_bar1
@@ -720,16 +752,48 @@ parts:
     servo and lifts about 13 mm from open to fist.'
   section: Hand / wrist
   fem:
+    # 2026-12-24 (T-8xkzgx): held at the bar pin and the thumb knot, the main line's 111 N spread over its knot's seat; held at that seat instead (as _doc), the clamp's edge read a ratio of 0.86 where the balanced forces give 3.8
     _doc: 'Bar 2 at 111 N on the main line (the ST3215 torque limit 0.56 N m on the r 5 spool; the STS3032 stall load of the earlier
       layout): held at the main line''s knot, 55.5 N down at the thumb knot and at the bar pin (spread over the two patches).'
     mesh_h_mm: 0.35
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
     supports:
-      main_line: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-135.75, -17.0, 163.0], radius_mm: 1.6}}
-    load: [{box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-146.0, -17.0, 173.5], radius_mm: 1.6}}, {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-125.5, -17.0, 168.25], radius_mm: 1.6}}]
+      bar_pin:
+        box:
+          z:
+          - -1000.0
+          - 1000.0
+        within:
+          centre_mm:
+          - -125.5
+          - -17.0
+          - 168.25
+          radius_mm: 1.4
+      thumb_knot:
+        box:
+          z:
+          - -1000.0
+          - 1000.0
+        within:
+          centre_mm:
+          - -146.0
+          - -17.0
+          - 173.5
+          radius_mm: 1.6
+    load:
+      box:
+        z:
+        - -1000.0
+        - 1000.0
+      within:
+        centre_mm:
+        - -135.75
+        - -17.0
+        - 163.0
+        radius_mm: 1.6
     load_cases:
-      limit_111N: {wrench_N_Nmm: [0.0, 0.0, -111.0, 0.0, 0.0, 0.0]}
+      limit_111N: {wrench_N_Nmm: [0.0, 0.0, 111.0, 0.0, 0.0, 0.0]}
 - match: L_hand_bar1
   kind: printed
   line: print:hand_bar1

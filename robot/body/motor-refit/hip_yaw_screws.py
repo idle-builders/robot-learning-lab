@@ -75,7 +75,7 @@ ARCH_R, CASE_RELIEF = CFG["ARCH_R"], CFG["CASE_RELIEF"]
 WINDOW_CLEAR, WINDOW_BOTTOM = CFG["WINDOW_CLEAR"], CFG["WINDOW_BOTTOM"]
 GUSSET_FOOT_Z, GUSSET_REACH_X, RIB_INSET = CFG["GUSSET_FOOT_Z"], CFG["GUSSET_REACH_X"], CFG["RIB_INSET"]
 PLAN_R, OPENING_R, EDGE_R = CFG["PLAN_R"], CFG["OPENING_R"], CFG["EDGE_R"]
-FOOT_ROUND, EAR_R = CFG["FOOT_ROUND"], CFG["EAR_R"]
+FOOT_ROUND, EAR_R, FOOT_SLOPE = CFG["FOOT_ROUND"], CFG["EAR_R"], CFG["FOOT_SLOPE"]
 ARM_EDGE_R, ARM_END_R, ARM_SCREW_CHAMFER = CFG["ARM_EDGE_R"], CFG["ARM_END_R"], CFG["ARM_SCREW_CHAMFER"]
 ARM_SLEEVE_CLEAR, NUT_LIP = CFG["ARM_SLEEVE_CLEAR"], CFG["NUT_LIP"]
 SLEEVE_TEAR_TOP, SLEEVE_GABLE_DEG = CFG["SLEEVE_TEAR_TOP"], CFG["SLEEVE_GABLE_DEG"]
@@ -428,7 +428,8 @@ def build_right():
     ss_f = set_tubes("M2", PLATE_X[1] - x_face, most=1)        # the front sleeve: a set tube from the case face (T-nbjes7);
     seat_f = x_face + sum(ss_f["lengths"])                      # the head sits on its end, in a counterbore under the plate's face
     # the upper holes' tubes run through the pad (FRONT_PAD), their heads on the tubes' ends, the pad's face
-    pad_t, (pya, pyb), (pza, pzb) = FRONT_PAD
+    pad_t, FRONT_PAD_YZ = FRONT_PAD
+    pza, pzb = min(q[1] for q in FRONT_PAD_YZ), max(q[1] for q in FRONT_PAD_YZ)
     on_pad = lambda h: pza < h["opening"][2] < pzb  # noqa: E731
     seat_pad = x_face + sum(set_tubes("M2", pad_t, most=1)["lengths"])
     stack_f = seat_f - x_face
@@ -447,14 +448,15 @@ def build_right():
     # ---- 1. plate: y-z outline (U round the pitch output) extruded across x; foot corners FOOT_ROUND [front, back], arch ends 1.0
     from build123d import Circle, Polygon, Pos, Rectangle
     y0, y1 = PLATE_Y
-    rect = Pos(0.5 * (y0 + y1), 0.5 * (PLATE_BOTTOM + DECK_TOP)) * Rectangle(y1 - y0, DECK_TOP - PLATE_BOTTOM)
+    ys, zs = FOOT_SLOPE                                                   # the front leg's edge slopes back from z zs to y ys at its bottom
+    rect = Polygon((y0, zs), (ys, PLATE_BOTTOM), (y1, PLATE_BOTTOM), (y1, DECK_TOP), (y0, DECK_TOP), align=None)
     face = (rect - Pos(py, pz) * Circle(ARCH_R)).faces()[0]
     top = [(y0, DECK_TOP), (y1, DECK_TOP)]                                # square: the deck's corners continue them
     arch_ends = [(py + s * float(np.sqrt(ARCH_R ** 2 - (PLATE_BOTTOM - pz) ** 2)), PLATE_BOTTOM) for s in (-1, 1)]
-    foot = [(y0, PLATE_BOTTOM), (y1, PLATE_BOTTOM)]                     # front (-y), back (+y) bottom corners
+    foot = [(ys, PLATE_BOTTOM), (y1, PLATE_BOTTOM)]                     # front (-y), back (+y) bottom corners
     for k_, rf in enumerate(FOOT_ROUND):
-        face = K.fillet_2d(face, rf, r_inner=rf, skip_xy=top + arch_ends + [foot[1 - k_]])
-    face = K.fillet_2d(face, OPENING_R, r_inner=OPENING_R, skip_xy=top + [(y0, PLATE_BOTTOM), (y1, PLATE_BOTTOM)])
+        face = K.fillet_2d(face, rf, r_inner=rf, skip_xy=top + arch_ends + [foot[1 - k_], (y0, zs)])
+    face = K.fillet_2d(face, OPENING_R, r_inner=OPENING_R, skip_xy=top + foot)
     plate = K._common().extrude_xy_to_x(face, *PLATE_X)
     # relief round the case's horn-end face: the plate's inner face 0.02 off it there, PLATE_X[0] beside it
     case = body.mesh("R_hip_pitch_ST3025_case").bounds
@@ -510,17 +512,16 @@ def build_right():
     # the pocket's floor POCKET_FLOOR_T over the yaw heads' counterbores (their top: the tube's lower end), which pass it at 0.65 mm
     pocket = K.cyl((hub[0], hub[1], seat + ss_y["recess"] + POCKET_FLOOR_T), (hub[0], hub[1], yaw_top + 1.0), HUB_POCKET_R)
     P = _b(C.unify(K.largest(K.boolean("cut", K.largest(K.boolean("fuse", plate, [deck, drum] + gussets)), [pocket])).wrapped))
+    # the front screws' pad (FRONT_PAD): on the plate from end to end, the gussets rise out of it
+    pad = K._common().extrude_xy_to_x(K.fillet_2d(Polygon(*FRONT_PAD_YZ, align=None).faces()[0], OPENING_R, r_inner=OPENING_R,
+                                                  skip_xy=[q for q in FRONT_PAD_YZ if q[0] in (y0, y1)]), PLATE_X[1] - 0.5, seat_pad)
+    P = _b(C.unify(K.largest(K.boolean("fuse", P, [pad])).wrapped))
     ear = [e for e in P.edges() if abs(e.center().X - PLATE_X[0]) < 1e-3 and abs(e.center().Y - y1) < 1e-3 and e.length > 10.0]
     P = P.fillet(EAR_R, ear)
     # ---- 5. every 3D edge rounded (convex EDGE_R[0], concave EDGE_R[1]): the body, each arm with its pocket and bores, then
     # the joints of the arms to the body; the sleeve bores below are cut after it (their faces stay flat for the press)
     STAGES["body_raw"] = P
-    P = round_edges(STAGES["body_raw"], *EDGE_R)[0]
-    # the front screws' pad on the rounded body, rounded on its own (in the body's search it took three times as long)
-    pad = K._common().extrude_xy_to_x(K.rounded_rect(pya, pyb, pza, pzb, OPENING_R), PLATE_X[1] - 0.5, seat_pad)
-    P = _b(C.unify(K.largest(K.boolean("fuse", P, [pad])).wrapped))
-    at_pad = lambda m: pya - 0.1 < m[1] < pyb + 0.1 and pza - 0.1 < m[2] < pzb + 0.1 and PLATE_X[1] - 0.1 < m[0] < seat_pad + 0.1  # noqa: E731
-    STAGES["body"] = P = round_edges(P, *EDGE_R, select=at_pad)[0]
+    STAGES["body"] = P = round_edges(STAGES["body_raw"], *EDGE_R)[0]
     bars, arm_pre, arm_post, nut_in = mount_arms()
     STAGES["nut_pockets"] = nut_in
     arms = []
