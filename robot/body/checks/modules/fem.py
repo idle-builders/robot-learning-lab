@@ -49,6 +49,10 @@ def run(ctx):
                 raise ValueError(f"{where}: {k} patch selects no node of the part; patch: {json.dumps(s['load'] if k == 'load' else s['supports'][k[len('support '):]])}; "
                                  f"per mating part: {json.dumps(info['by_mating_part'])}" + (f"; hole selection: {json.dumps(info['hole_selection'])[:1500]}" if info.get("hole_selection") else ""))
         org = FC.origin_of(ctx, s, mesh, wl, where)
+        late = [k for k, v in s["supports"].items() if isinstance(v, dict) and v.get("stop_gap_mm")]      # touches only after its patch has moved that far
+        if len(late) > 1:
+            raise ValueError(f"{where}: more than one support with stop_gap_mm: {late}")
+        stop = (sup[late[0]][0], float(s["supports"][late[0]]["stop_gap_mm"])) if late else None
         release = FC.released_rotations(ctx, mesh, s["load"], f"{n} [{ctx_variant(variant)}]", s["supports"])
         FC.say(f"patches: load {linfo['nodes']} nodes, " + ", ".join(f"support {k} {i['nodes']} nodes" for k, (_, i, _) in sup.items())
                + "".join(f", released about {g['joint']} {len(g['nodes'])} nodes" for g in release or []))
@@ -61,7 +65,7 @@ def run(ctx):
             res["xyz"[ln]] = {}
             for m in mats:
                 FC.say(f"solve {len(slog) + 1}/{len(lns) * len(mats)}: {m}, layer normal {'xyz'[ln]}")
-                res["xyz"[ln]][m] = FC.solve(mesh, [w for w, _, _ in sup.values()], wl, org, wr, m, ln, FC.slot_materials(s), rigid_load=FC.is_rigid(s["load"]), envelopes=env, release=release)
+                res["xyz"[ln]][m] = FC.solve(mesh, [w for k, (w, _, _) in sup.items() if k not in late], wl, org, wr, m, ln, FC.slot_materials(s), rigid_load=FC.is_rigid(s["load"]), envelopes=env, release=release, stop=stop)
                 slog.append(dict(layer_normal="xyz"[ln], material=m, **FC.SOLVE_LOG[-1]))
                 lg = slog[-1]
                 lg["residual_above_10x_rtol"] = bool(lg.get("true_relative_residual_max", 0.0) > 10 * FC.CG_RTOL)

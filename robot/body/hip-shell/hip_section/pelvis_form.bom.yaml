@@ -266,7 +266,8 @@ parts:
           - R_hip_cheek_mount_front_M3x8_button
           - R_hip_cheek_mount_back_M3x8_button
           gap_mm: 1.0
-      fins:   # the fall fins' inner edges (FALL_FIN_X, 0.1 mm off the bracket's plate), taken as touching
+      fins:   # the fall fins' inner edges (FALL_FIN_X, 0.1 mm off the bracket's plate)
+        stop_gap_mm: 0.1
         box:
           x: [58.9, 59.4]
           y: [-15.0, 18.0]
@@ -341,7 +342,8 @@ parts:
           - L_hip_cheek_mount_front_M3x8_button
           - L_hip_cheek_mount_back_M3x8_button
           gap_mm: 1.0
-      fins:   # the fall fins' inner edges (FALL_FIN_X, 0.1 mm off the bracket's plate), taken as touching
+      fins:   # the fall fins' inner edges (FALL_FIN_X, 0.1 mm off the bracket's plate)
+        stop_gap_mm: 0.1
         box:
           x: [-59.4, -58.9]
           y: [-15.0, 18.0]

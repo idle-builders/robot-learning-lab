@@ -12,6 +12,8 @@ part_settings[part]["fem"] (ctx.settings: definition over part_settings.json and
                    the joint form follows the joint when the part moves; load_centroid = the load patch's nodal-weight centroid
   open_difference  text: known difference to the old study (echoed into the fem and fem_setup reports)
   supports         {"name": PATCH, ...} clamped (all nodes of every support patch fixed)
+                   "stop_gap_mm": g in one patch: a stop the part touches only after its patch has moved g along the load's force (a rib's tip just off a
+                   connector): the solution without it up to there, with it held for the rest of the load (solve, stop)
   load             PATCH                 the wrench is distributed over it (minimum-weight, 6 components)
   load_cases       {"name": {"wrench_N_Nmm": [Fx, Fy, Fz, Mx, My, Mz]} | {"stall": {"joint": J, "torque_Nmm": T}} | {"hand_envelope": {...}} (checks/arm_loads.py: many wrenches)
                               | {"transfer": {"F_N": [..], "M_Nm": [..], "scale": s, "from_mm": [x, y, z], "lever": l}}}   transfer = a force / moment given at from_mm,
@@ -1045,13 +1047,33 @@ def spd_solve(A, rhs, method, B=None):
     return np.column_stack(out)
 
 
-def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=None, field_path=None, field_case=None, solver=None, rigid_load=False, envelopes=None, release=None):
+def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=None, field_path=None, field_case=None, solver=None, rigid_load=False, envelopes=None, release=None, stop=None, basis_only=False):
     """Static solve: moved from motor-refit/fem_refit.solve (same maths, same outputs) with the material table from
     data/materials.json: mesh material ids 0 / 2 = the setup's bonded materials (bonded = slot_materials(setup)), 1 = the polymer.
     release = released_rotations(...): load nodes that may also turn about a joint axis, or support nodes that may only turn about it, one unloaded
     reference DOF per entry (rigid load only).
     envelopes = {case: (W (n, 6), labels, summary)}: a load case that stands for many wrenches (arm_loads.envelope); its row is the standard row of the
-    wrench with the highest p99 von Mises, with p99 layer and both local measures at their own worst wrenches, plus "envelope" = distributions over all n wrenches (envelope_row)."""
+    wrench with the highest p99 von Mises, with p99 layer and both local measures at their own worst wrenches, plus "envelope" = distributions over all n wrenches (envelope_row).
+    stop = (nodal weights, gap_mm): a support that touches late (stop_gap_mm). The share a = gap / travel (its patch's mean travel along the force without it)
+    of a load is carried without it, the rest with it held; both solutions are linear, so the row is their mix, plus "stop" = travel and share."""
+    if stop is not None:
+        if envelopes or release or rigid_load:
+            raise ValueError("a support with stop_gap_mm takes plain wrenches on a distributed load patch only")
+        sw, gap = stop
+        args = (w_load, origin, wrenches, material, ln_axis, bonded)
+        a_, b_ = solve(mesh, w_supports, *args, solver=solver, basis_only=True), solve(mesh, list(w_supports) + [sw], *args, solver=solver, basis_only=True)
+        rows = {}
+        for case, co in wrenches.items():
+            if np.linalg.norm(co[:3]) < 1e-9:
+                raise ValueError(f"load case {case} has no force: a support with stop_gap_mm needs its direction")
+            travel = float(np.average(((a_["u"] @ co).reshape(-1, 3) @ (co[:3] / np.linalg.norm(co[:3])))[sw > 0], weights=sw[sw > 0]))
+            q = 1.0 if travel <= gap else gap / travel
+            mix = {k: q * a_[k] + (1.0 - q) * b_[k] for k in ("react", "u", "st")}
+            loc = dict(b_["loc"], stress=q * a_["loc"]["stress"] + (1.0 - q) * b_["loc"]["stress"])
+            rows.update(solve_rows_from_basis({case: co}, mix["react"], mix["u"], mix["st"], *b_["fixed"], mesh, loc, field_path, field_case))
+            rows[case]["stop"] = dict(gap_mm=float(gap), travel_without_mm=round(travel, 3), load_share_before_contact=round(q, 3))
+        SOLVE_LOG[-1]["reaction_plus_wrench_pct_max"] = max((r["reaction_plus_wrench_pct"][k] or 0.0 for r in rows.values() for k in ("force_pct", "moment_pct")), default=0.0)
+        return rows
     ll = LL()
     points, tet, mat_ids = mesh["points"], mesh["tet"], mesh["mat_ids"]
     origin = np.asarray(origin, float)
@@ -1145,6 +1167,8 @@ def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=
     ref = info.get("reference_strength_MPa", info.get("tensile_XY_MPa")); ref_z = info.get("tensile_Z_layer_MPa", ref)   # None: no strength in the table, ratios null
     centers = points[tet].mean(axis=1)
     loc = local_stress(points, vol, centers, st_basis, pm, np.unique(np.concatenate([held_nodes, np.flatnonzero(w_load > 0)])))
+    if basis_only:
+        return dict(react=react, u=u_basis, st=st_basis, loc=loc, fixed=(pm, vol, ln_axis, ref, ref_z, centers, ll))
     rows = solve_rows_from_basis(wrenches, react, u_basis, st_basis, pm, vol, ln_axis, ref, ref_z, centers, ll, mesh, loc, field_path, field_case)
     checked = list(rows.values())
     for case, (W, labels, summary) in (envelopes or {}).items():

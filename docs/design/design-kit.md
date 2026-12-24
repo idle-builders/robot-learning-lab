@@ -92,6 +92,9 @@ continuous design".
    - Button or flat heads sit flush in the wells.
    - Every clamped printed hole carries a pressed 304 sleeve. Size the joint for a sleeve sold at the required length (owner decisions 2026-11-18 and 2026-12-04).
    - Captive nuts sit in open slots.
+   - A fall on a skin far from its screws pries the screw bosses. Rest the skin on the connector there with two or three
+     ribs behind it, 0.1-0.2 mm off the connector: at 0.3-0.4 mm most of the bending comes before contact (thigh shells
+     and hip cheeks, T-8xkzgx). Give the fem support `stop_gap_mm`.
 
 ### What to report with a shell candidate
 
@@ -146,6 +149,8 @@ Build a connector from these shapes. If a part fits none of them, rethink the la
   - Keep sleeve faces flat.
 - **Hubs and bosses:**
   - Hub radius = bolt circle + sleeve radius + about 2.75 mm wall (shoulder: r 7 + 2.25 + 2.75 = 12).
+  - A stress spot at a sleeve's edge: lengthen its grip first (set tube 2 -> 4 mm, plate with it). It roughly doubled the
+    local strength ratio of the upper arm's yaw plate, more than a wider hub does (T-8xkzgx).
   - Boss wall around a sleeve: 1.5-2 mm. Head pockets keep at least 2 mm of wall.
 - **Fasteners:**
   - A pressed 304 sleeve in every clamped printed hole. Use stocked sleeve and spacer sizes from `robot/body/checks/data/shop_sleeves.json`.

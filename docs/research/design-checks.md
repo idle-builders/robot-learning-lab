@@ -973,9 +973,35 @@ The pitch-to-roll comparison also changes mesh spacing from 1.2 mm (horn only) t
 
 Owner decisions (2026-12-24): a local ratio below 1.5, in plane or across layers, fails the check (`fem_core.LOCAL_RATIO_MIN`, finding `cases_with_local_ratio_below_limit`); the forearm and the shoulder pitch-to-roll part, which are screwed to the servo's horn and its idler, count the idler as a bearing (forces, no torque about the axis; `free_rotation_about_joint` now works on support patches too, checked on the forearm against holding the hand end and loading the elbow end with the opposite wrench: identical). Wrist block and roll-to-yaw pass; upper arm, forearm and pitch-to-roll fail (Idle T-8h3a6n). In plane, the forearm and shoulder hot spots are root fillets (0.8 mm radius on the shoulder part) 7-12 mm from any screw, so the old setups had them too (local ratio 0.64 and 0.44, horn only) and p99 hid them. The upper arm's are at the yaw-horn bore edges, where the missing face contact makes the reading conservative. Meshing the same part twice (gmsh runs on two threads) moved the shoulder's local ratio from 0.97 to 0.94.
 
-Other parts below 1.5, lowest local ratio, some still with a rim on the load holes: hip yaw to pitch 0.56 (heavy 6 kg case), ankle coupler 0.68 (servo stall), torso chassis PETG-CF 0.80 / PAHT-CF 1.34 (combined stall, 17 mm from the held or loaded holes, same with the old setup), hand bar 2 0.86 (111 N limit), thigh shells 0.88-0.93 (fall at 5 x body weight), neck pitch mount 1.16, neck pitch arm (horn) 1.37. Front carrier 7.3, rear carrier 58, head carrier 3.58, fan bridge plate 1.54, heatsink guard 3.69. The two hip cheek shells have no print direction and are not run.
+### The remaining setups, and the parts made to pass (2026-12-24, T-8xkzgx)
 
-Open: load patches of the shin, ankle coupler, hip yaw-to-pitch and neck servo mounts still take a rim round sleeved holes (`fem_setup` counts them as `sleeve_hole_patches_with_rim`), and the palm floor and paw still use collars. The across-layer strength is Bambu's dry data sheet value (64 MPa); a pulled bar in Claude 3D Builds behaved as if a typical print had about 18 MPa, which would divide every layer ratio by 3.6. A printed PAHT-CF pull coupon with a 4 mm2 neck breaks near 26 kg or 7 kg respectively and settles it (Idle T-avptjp; 64 MPa stays until then). The `convergence` blocks in the body definitions were measured with the old setups.
+Every setup now holds and loads the bore walls; no part keeps a rim round a sleeve, a steel collar or a bonded sleeve. Shin, ankle coupler and hip pitch-to-roll count the idler as a bearing, like the arm. `stress_test: true` in a load case (6 kg at 1.5 g) and materials the part is not printed in are reported and do not fail. A support with `stop_gap_mm` touches only after the part has moved that far; the load before contact is counted without it.
+
+**The arm table above was partly measured on outdated shapes.** The body manifest it used was built on 2026-12-19, before the last changes to the forearm, upper arm and shin. The current forearm source reads 1.12 with horn and idler, not 0.90. The figures below are on parts built from the current source.
+
+Lowest local ratio in the deciding load case, in plane / across layers, PAHT-CF (shells: their own material), lower of R and L where both ran:
+
+| part | load | before | after | change |
+|---|---|---|---|---|
+| upper arm | recovery | 1.07 / 0.92 | 2.53 / 2.07 | yaw plate and its tubes 2 -> 4 mm, M3x8 |
+| shoulder pitch to roll (blue U) | recovery | 0.94 / 1.24 | 1.58 / 1.74 | pitch hub r 12.5 -> 15.5 on 4 mm tubes, M3x8, larger root rounds |
+| forearm | recovery | 1.12 / 4.3 | 1.56 / 6.7 | bar 7 deg longer at its front end, small gusset in the elbow corner |
+| ankle coupler | servo stall | 0.56 / 0.78 | 1.59 / 2.43 | boss behind and pad in front of the plate at the top roll screw, 6 mm tube, M3x10 |
+| hip yaw to pitch | recovery | 0.85 / 0.55 | 1.59 / 2.15 | screws in two case holes that were empty, 2 mm pad under the upper three |
+| hip pitch to roll | roll stall | 1.07 / 3.4 | 1.59 / 3.5 | neck 1.1 mm thicker, gusset, larger inside corner |
+| neck pitch mount | lift and side push | 0.70 / 0.63 | 2.17 / 1.67 | rear plate 3 -> 6 mm (M3x10), case screws on 8 mm tubes (M2x10) |
+| neck pitch arm, horn | side push | 1.26 / 3.9 | 1.56 / 4.7 | head pocket closed toward the beam, tip r 5.2 |
+| thigh shell front | fall, 5 x body weight | 0.91 / 1.5 | 1.74 / 4.5 | three ribs behind the skin, 0.2 mm off the thigh connector |
+| thigh shell back | fall, 5 x body weight | 0.83 / 2.2 | 1.90 / 5.5 | two such ribs |
+| hip cheek shell | fall, 5 x body weight | 0.87 / 0.74 | 2.37 / 3.2 | two fins behind the skin, 0.1 mm off the yaw bracket's plate |
+| torso chassis | all shoulder, hip and neck servos stalled | 1.60 / 1.38 | CHASSIS | shoulder walls 1.2 mm thicker inboard at the foot |
+| hand bar 2 | 111 N line | 0.86 | 3.9 | none: the old setup clamped a cut edge |
+
+The gap of such a rib matters. The back thigh shell moves only 0.55 mm there without the ribs, so at the 0.4 mm first drawn most of the bending came before contact and it still failed (1.11); at 0.2 mm it reads 1.90 and at 0.3 mm 1.37. The front reads 1.64 at 0.3 mm. The hip cheek is as sensitive (1.54 at 0.2 mm, 1.05 at 0.3 mm), hence its 0.1 mm.
+
+Pass without a change: shin 1.92, foot, thigh connector 3.4, wrist block 2.25, roll to yaw 1.98, neck post, lifter, collar cap, idler arm 1.76, head U, yaw mount 1.63, palms, pelvis cores 3.3, cradle 1.67, the carriers. In PETG-CF, the comparison material, the chassis stays under 1.
+
+Open: the across-layer strength is Bambu's dry data sheet value (64 MPa); a pulled bar in Claude 3D Builds behaved as if a typical print had about 18 MPa, which would divide every layer ratio by 3.6. A printed PAHT-CF pull coupon with a 4 mm2 neck breaks near 26 kg or 7 kg respectively and settles it (Idle T-avptjp; 64 MPa stays until then). The `convergence` blocks in the body definitions were measured with the old setups.
 
 ## FEM completeness: origins, shells, left arm, published evidence (2026-11-19)
 
