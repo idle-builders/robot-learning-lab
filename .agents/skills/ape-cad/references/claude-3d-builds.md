@@ -49,7 +49,7 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
   sub-assembly per limb; isolate a limb or part from its row in Parts. Publish it in calls of at most 255 files, `main.asm.txt` last.
 - **Pages cannot link to each other**, so an index page does: [APE0 body map](https://claude.ai/artifact/7DJtkWthZi1qK9f8woB4F2)
   (source [body-map.html](body-map.html); `@@IMG@@` is a front view as a data URI). Update a page at its own `url`, so the links
-  hold: [whole robot](https://claude.ai/artifact/AFjFyDdTkvSzyCuChDHLsp), [neck and head](https://claude.ai/artifact/8ngrDLYPLDAtqwCjpvTHkp),
+  hold: [whole robot](https://claude.ai/artifact/WqsRzrNw2xKHAq2Lmth4ab), [neck and head](https://claude.ai/artifact/8ngrDLYPLDAtqwCjpvTHkp),
   [right arm](https://claude.ai/artifact/LBXfUEfFaK3ZcfMfVU86wr), [left arm](https://claude.ai/artifact/8TckYe6UfpdyPLt7N6CkMi),
   [torso and pelvis](https://claude.ai/artifact/UkSkVgc1Qma8KwNreSVHjR), [right leg](https://claude.ai/artifact/GCGwABqT34QRX4i3ajcw4Y),
   [left leg](https://claude.ai/artifact/KyLu8gaMGJrpKcNVjFPHN7). Add a new section page to the index.
