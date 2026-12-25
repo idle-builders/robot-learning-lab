@@ -137,11 +137,13 @@ Two clips from a first frame of our generated clips (not real photos); the forwa
 
 - Knuckle-walk: a convincing young chimpanzee, hands and feet planted in a believable order, no limb changes seen.
 - Two-legged hops: body intact through crouch, take-off, flight and landing; about two hops in 5 s, not the five asked for.
-- **Time is wrong in flight:** both hops keep the body in the air for .83-.88 s while the trunk rises only .33-.39 leg
-  lengths. For a young chimp's leg (.32-.41 m, ages 1-5 from Schoonaert 2007's stature line) that rise takes .30-.36 s
-  up and down, so the flights last 2.3-2.9 times too long; even with an adult's leg about 2 times. The trunk falls at 4
-  leg lengths/s2 where gravity gives 24-31. The feet rise more (.7) because the legs are tucked. (Animal model's points;
-  the human model loses the hips in the first hop.) Google Flow's hops have the same fault (3-5).
+- **Time is wrong in flight** (`control/wbc/worldmodel/airtime.py`): both feet are off the ground for 18 frames in each
+  hop, frames 39-57 and 84-102 read by eye, .75 s. The centre of mass (tracked joints weighed with Schoonaert's segment
+  masses) rises .25 leg lengths in the first hop and .36-.40 in the second. A chimp-sized body thrown to that height
+  in MuJoCo (gravity, air drag) is back at the landing height after .29-.41 s, for every size from a 1-year-old to an
+  adult: the video takes 1.8-2.6 times as long. To stay up .75 s it would have to rise 65-71 cm; it rises 8-23 cm.
+  The human tracker's 1.05 leg lengths for the first hop is a tracking error (209 px, with 106 px of room above the
+  nose; following the trunk's pixels gives .06-.13, the dark silhouette .21). Google Flow's hops fall as slowly.
 - Tracked limb lengths wander 4-28% between thirds of a clip, as in the Flow clips (up to 80%); foreshortening and tracker error are in that, so
   it proves no morphing.
 - Untrained, the model has no chimp body among its action outputs: joints beside the video need training in any case.
