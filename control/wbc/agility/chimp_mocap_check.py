@@ -5,7 +5,8 @@ solver's start is projected into a side and a front camera, given tracker-like f
 start the real clips get (forward from the side view, sideways from the front view, height from both). Faults: slowly
 varying point offsets plus per-frame noise (NOISE, % of the leg), DROP of the samples missing, SWAP of the limbs
 labelled left for right, a fraction of a frame between the views. --perspective uses pinhole cameras at DISTANCE leg
-lengths, which the solver's weak-perspective cameras cannot represent: the difference is what that simplification costs.
+lengths. --artifact plants a generator contradiction: from ARTIFACT's frames on, the front view alone shows the left arm
+hanging instead of what the side view shows; the solver should flag that limb there and nothing else.
 
 This measures the solver and its camera model, not the trackers on chimp images nor the generator's artifacts.
 
@@ -26,6 +27,7 @@ NOISE_SLOW, NOISE_FAST = .015, .015  # of the leg
 DROP, SWAP = .05, .05
 DT, YAW_FRONT, ELEV = .4, .15, .08  # frames, rad, rad: the front view's offset, azimuth and both cameras' elevation
 DISTANCE = 8.  # leg lengths from camera to ape
+ARTIFACT = (28, 50)
 TRUE_BONES = dict(hw=.16, px=.02, pz=.03, tx=-.12, tz=.02, trunk=1.06, sw=.24, sd=.06, head_f=.2, head_u=.18, upper=.56,
                   fore=.52, paw=.22, thigh=.5, shin=.5, heel=.07, toe=.28, mid=.14, foot_h=.06)
 
@@ -127,7 +129,7 @@ def rough_points(c, names):
     return P / LEG_PX
 
 
-def clip(move, perspective, seed):
+def clip(move, perspective, seed, artifact=False):
     rng = np.random.default_rng(seed)
     c = C.Clip.__new__(C.Clip)
     c.name, c.T, c.lag, c.leg_px = move, T, 0, LEG_PX
@@ -137,6 +139,12 @@ def clip(move, perspective, seed):
     c.side = view(C.fk(X, TRUE_BONES), c.B_side, C.cam_rot(ELEV, 0.), perspective, rng)
     # stored front frame i is at side frame i - 1 - DT, so the solver should find dt = DT
     Xf, _ = states((np.arange(T + 2) - 1 - DT) / FPS, move)
+    if artifact:
+        i = C.S['l_sh_x']
+        hang = C.ball_state(np.eye(3)[None], 'l', 'sh')[0]
+        a0, a1 = ARTIFACT
+        Xf[a0 + 1:a1 + 1, i:i + 3] = hang
+        Xf[a0 + 1:a1 + 1, C.S['l_elbow']] = .2
     c.front = view(C.fk(Xf, TRUE_BONES), c.B_front, C.cam_rot(ELEV, 0., YAW_FRONT), perspective, rng)
     names = list(R.JOINTS)
     P = rough_points(c, names)
@@ -151,14 +159,17 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--moves', nargs='+', default=['hops', 'walk', 'beat'])
     ap.add_argument('--perspective', action='store_true')
+    ap.add_argument('--artifact', action='store_true')
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--iters', type=int, default=300)
     a = ap.parse_args()
     for mv in a.moves:
-        c, X = clip(mv, a.perspective, a.seed)
+        c, X = clip(mv, a.perspective, a.seed, a.artifact)
         assert C.residuals(C.start([c]), [c]).size == C.sparsity([c]).shape[0]
         sol = C.fit([c], a.iters)
         _, (p,) = C.unpack(sol.x, [c])
+        labels, conf = C.attribute(c, p)
+        gen = {l: C._ranges(labels[:, k] == 'generator', np.arange(T)) for k, l in enumerate(C.LIMBS)}
         P, Q = C.fk(X, TRUE_BONES), C.fk(p['X'], p['b'])
         P0 = C.fk(c.X0, dict(zip(C.BN, C.B0)))
         rel = lambda V: V - V[T // 2, C.PI_['pelvis']]
@@ -176,7 +187,11 @@ def main():
             angle_error_deg=dict(shoulder=turn('sh'), hip=turn('hip'), **{n: ang(n) for n in ('elbow', 'knee', 'ank_pitch')}),
             bone_error_pct={k: round(100 * float(p['b'][k] / TRUE_BONES[k] - 1), 1)
                             for k in ('trunk', 'upper', 'fore', 'thigh', 'shin', 'sw', 'hw')},
-            dt=[DT, round(float(p['cf'][6]), 2)], front_yaw=[YAW_FRONT, round(float(p['cf'][2]), 2)])), flush=True)
+            dt=[DT, round(float(p['cf'][6]), 2)], front_yaw=[YAW_FRONT, round(float(p['cf'][2]), 2)],
+            inverse_distance=[round(1 / DISTANCE, 3) if a.perspective else 0., round(float(p['cs'][5]), 3),
+                              round(float(p['cf'][7]), 3)],
+            planted=['l_arm', *ARTIFACT] if a.artifact else None, generator={k: v for k, v in gen.items() if v},
+            tracker_pct=round(100 * float((labels == 'tracker').mean()), 1))), flush=True)
 
 
 if __name__ == '__main__':

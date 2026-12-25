@@ -18,21 +18,26 @@ Model:
   anatomical guesses.
 - Motion model (a Kalman smoother's, solved over whole clips at once): each state's second difference per frame is
   penalised, looser for fast distal joints (SIGMA_ACC).
-- Cameras: weak perspective, a scale and an offset per view, camera-frame elevation and roll (tightly bounded/penalised)
-  plus front-view azimuth yaw (the side camera's yaw defines the world's x, forward); keypoint residuals are normalised
-  by each view's fixed initial leg scale; the front view's time offset is ape_multiview.align's whole frames plus a
-  fitted fraction.
-- Left/right: assigned per view, tracker, frame and limb by the fit itself (fit, relabel to the better pairing,
-  refit; EM_ROUNDS).
+- Cameras: pinhole, a scale, an offset and an inverse camera distance q = 1/D (leg units) per view, camera-frame
+  elevation and roll (side roll tightly pinned as the world tilt gauge) plus front-view azimuth yaw (the side camera's
+  yaw defines the world's x, forward); keypoint residuals are normalised by each view's fixed initial leg scale; the
+  front view's time offset is ape_multiview.align's whole frames plus a fitted fraction.
+- Left/right and cross-view consistency: left/right is assigned per view, tracker, frame and limb by the fit itself
+  (fit, relabel to the better pairing, refit; EM_ROUNDS). After each EM round, limbs flagged 'generator' (both trackers
+  agree within each view on the shared joints, yet no single 3D pose satisfies both views) are down-weighted in both
+  views so the motion prior bridges them instead of averaging into a pose that matches neither panel.
 - Floor: a level plane at a fitted height, a smooth penalty below it, and in the side copy's contact frames the lowest
   foot or hand point on it. Robust (pseudo-Huber) loss on the tracked points only.
 
 Report (OUT/mocap/fit.json): tracking error per view and tracker (median and 90th percentile, % of the leg), per
-joint, convergence, joints and bones at a bound, the fitted time offsets; OUT/mocap/<move>-chimp3d.npz holds the fitted
-3D points and states.
+joint, per-limb attribution ('ok' / 'tracker' / 'generator' shares, 'generator' frame ranges, mean confidence),
+convergence, joints and bones at a bound, the fitted cameras and time offsets; OUT/mocap/<move>-chimp3d.npz holds the
+fitted 3D points, states and per-frame per-limb confidence.
 
     .venv-control/bin/python -B control/wbc/agility/chimp_mocap.py --track .cache/work/ape-video/multiview/track \
-        --out .cache/work/chimp/multiview --moves biped-hops ... [--selftest]
+        --out .cache/work/chimp/multiview --moves biped-hops ...
+
+The solver's own error on known motion: chimp_mocap_check.py.
 """
 import argparse
 import json
@@ -60,6 +65,13 @@ ANIMAL = dict(nose='nose', neck='neck', tail='tail', **{f'{s}_{p}': f'{s}_{q}' f
     ('back_paw', 'back_paw'))})
 CHANNELS = (('human', 'rtm', R.H, HUMAN), ('animal', 'vit', R.A, ANIMAL))
 CHAINS = (('shoulder', 'elbow', 'wrist', 'paw'), ('hip', 'knee', 'ankle', 'heel', 'toe', 'back_paw'))
+LIMBS = ('l_arm', 'r_arm', 'l_leg', 'r_leg')
+LIMB_SHARED = {'l_arm': ('l_shoulder', 'l_elbow'), 'r_arm': ('r_shoulder', 'r_elbow'),
+               'l_leg': ('l_hip', 'l_knee'), 'r_leg': ('r_hip', 'r_knee')}
+LIMB_DISTAL = {f'{s}_{k}': tuple(f'{s}_{p}' for p in ch[1:])
+               for s in SIDES for k, ch in zip(('arm', 'leg'), CHAINS)}
+PT_LIMB = {PI_[pt]: l for l, limb in enumerate(LIMBS) for pt in LIMB_DISTAL[limb]}
+TRACKER_THR, GEN_THR, GEN_DOWNWEIGHT = .15, .18, .01
 
 # bone lengths in leg units (consensus thigh + shin = 1): start, low, high
 BONES = dict(hw=(.12, .03, .4), px=(0., -.25, .25), pz=(0., -.25, .25), tx=(-.1, -.4, .2), tz=(0., -.3, .3),
@@ -109,7 +121,8 @@ SIGMA_PX = .03  # tracked point noise, of the leg's image length
 HUBER = 2.  # in SIGMA_PX units: beyond this a tracked point counts linearly (outliers)
 SIGMA_FLOOR, EPS_FLOOR = .01, .002
 EM_ROUNDS = 3
-CAM_SIDE, CAM_FRONT = 5, 7  # side: elev, roll, scale, offset (2); front: elev, roll, yaw, scale, offset (2), dt
+CAM_SIDE, CAM_FRONT = 6, 8  # side: elev, roll, scale, offset (2), q; front: elev, roll, yaw, scale, offset (2), dt, q
+Q_START, Q_MAX, SIGMA_Q = .05, 1. / 3., .2  # inverse camera distance 1/D (leg units), weak long-lens prior
 
 # exact state and bone dependencies per model point (for tight Jacobian sparsity)
 _root_s, _chest_s = list(range(6)), list(range(9))
@@ -188,7 +201,7 @@ def cone(X):
             n = np.linalg.norm(v, axis=1) + 1e-9
             w, z = np.cos(n / 2), np.sin(n / 2) * v[:, 2] / n
             out.append(np.maximum(0, 2 * np.arccos(np.clip(np.hypot(w, z), 0, 1)) - swing))
-            out.append(np.maximum(0, np.abs(2 * np.arctan2(z * np.sign(w), np.abs(w))) - twist))
+            out.append(np.maximum(0, np.abs(2 * np.arctan2(np.where(w < 0, -z, z), np.abs(w))) - twist))
     return np.stack(out, 1)
 
 
@@ -335,9 +348,10 @@ class Clip:
         s = self.leg_px
         self.B_side = basis([facing, 0, 0], [0, 0, 1])
         self.B_front = basis([0, 1, 0], [0, 0, 1])
-        # camera starts: u = s (B X)_right + ou, v = -s (B X)_up + ov
-        self.cam_side0 = np.r_[0., 0., s, facing * c[0], -c[2]]
-        self.cam_front0 = np.r_[0., 0., 0., s / ka, c[1] / ka, -(c[2] - kb) / ka, 0.]
+        # camera starts: u = s (B X)_right / (1 + q depth) + ou, v = -s (B X)_up / (1 + q depth) + ov
+        self.cam_side0 = np.r_[0., 0., s, facing * c[0], -c[2], Q_START]
+        self.cam_front0 = np.r_[0., 0., 0., s / ka, c[1] / ka, -(c[2] - kb) / ka, 0., Q_START]
+        self.limb_w = np.ones((self.T, len(LIMBS)))
         self.name = mv
 
 
@@ -346,9 +360,10 @@ def cam_rot(elev, roll, yaw=0.):
     return ry(roll) @ rx(elev) @ rz(yaw)
 
 
-def project(P, B, Rcam, s, off):
+def project(P, B, Rcam, s, off, q=0.):
     Q = P @ (Rcam @ B).T
-    return np.stack([s * Q[..., 0] + off[0], -s * Q[..., 2] + off[1]], -1)
+    d = np.maximum(1. + q * Q[..., 1], .1)
+    return np.stack([s * Q[..., 0] / d + off[0], -s * Q[..., 2] / d + off[1]], -1)
 
 
 def huber(e):
@@ -405,24 +420,101 @@ def lit_prior(b):
     return np.array([(v[k] - LIT[k]) / (SIGMA_LIT * LIT[k]) for k in LIT])
 
 
-def kp_terms(c, p):
+def _pad_cam(v, n, fill=Q_START):
+    v = np.asarray(v, float)
+    return v if len(v) >= n else np.concatenate([v, np.full(n - len(v), fill)])
+
+
+def kp_terms(c, p, apply_limb_w=True):
     """Per view and channel: (normalised error (T, K, 2), weights (T, K))."""
     P = fk(p['X'], p['b'])
     out = []
     Rs = cam_rot(p['cs'][0], p['cs'][1])
     Rf = cam_rot(p['cf'][0], p['cf'][1], p['cf'][2])
+    limb_w = getattr(c, 'limb_w', None) if apply_limb_w else None
     for vname, view in (('side', c.side), ('front', c.front)):
         for ch in view.ch:
             kp, w = view.observed(ch)
             if vname == 'side':
-                pr = project(P[:, ch['pts']], c.B_side, Rs, p['cs'][2], p['cs'][3:5])
+                pr = project(P[:, ch['pts']], c.B_side, Rs, p['cs'][2], p['cs'][3:5], p['cs'][5])
                 s0 = c.cam_side0[2]
             else:
                 kp, w = front_at((kp, w), p['cf'][6])
-                pr = project(P[:, ch['pts']], c.B_front, Rf, p['cf'][3], p['cf'][4:6])
+                pr = project(P[:, ch['pts']], c.B_front, Rf, p['cf'][3], p['cf'][4:6], p['cf'][7])
                 s0 = c.cam_front0[3]
+            if limb_w is not None:
+                w = w.copy()
+                for j, pt in enumerate(ch['pts']):
+                    l = PT_LIMB.get(pt)
+                    if l is not None:
+                        w[:, j] *= limb_w[:, l]
             out.append((vname, ch, (pr - kp) / (SIGMA_PX * s0), w))
     return P, out
+
+
+def attribute(c, p):
+    """Per-frame, per-limb attribution ('ok' / 'tracker' / 'generator') and confidence in [0, 1] from raw tracks and fit."""
+    P = fk(p['X'], p['b'])
+    Rs = cam_rot(p['cs'][0], p['cs'][1])
+    Rf = cam_rot(p['cf'][0], p['cf'][1], p['cf'][2])
+    T, nl = c.T, len(LIMBS)
+    disagree = np.zeros((2, T, nl))
+    has_both = np.zeros((2, T, nl), bool)
+    fit_err = np.zeros((2, T, nl))
+    has_obs = np.zeros((2, T, nl), bool)
+    for vi, (vname, view) in enumerate((('side', c.side), ('front', c.front))):
+        s0 = c.cam_side0[2] if vname == 'side' else c.cam_front0[3]
+        ch_data = []
+        for ch in view.ch:
+            kp, w = view.observed(ch)
+            if vname == 'side':
+                pr = project(P[:, ch['pts']], c.B_side, Rs, p['cs'][2], p['cs'][3:5], p['cs'][5])
+            else:
+                kp, w = front_at((kp, w), p['cf'][6])
+                pr = project(P[:, ch['pts']], c.B_front, Rf, p['cf'][3], p['cf'][4:6], p['cf'][7])
+            ch_data.append((kp, w, pr, {pt: j for j, pt in enumerate(ch['pts'])}))
+        kp0, w0, _, idx0 = ch_data[0]
+        kp1, w1, _, idx1 = ch_data[1]
+        for l, limb in enumerate(LIMBS):
+            for name in LIMB_SHARED[limb]:
+                pt = PI_[name]
+                if pt in idx0 and pt in idx1:
+                    j0, j1 = idx0[pt], idx1[pt]
+                    m = (w0[:, j0] > 0) & (w1[:, j1] > 0)
+                    d = np.linalg.norm(kp0[:, j0] - kp1[:, j1], axis=-1) / s0
+                    disagree[vi, :, l] = np.maximum(disagree[vi, :, l], np.where(m, d, 0.))
+                    has_both[vi, :, l] |= m
+            esum, cnt = np.zeros(T), np.zeros(T)
+            for kp, w, pr, idx in ch_data:
+                for name in LIMB_DISTAL[limb]:
+                    pt = PI_[name]
+                    if pt in idx:
+                        j = idx[pt]
+                        m = w[:, j] > 0
+                        d = np.linalg.norm(pr[:, j] - kp[:, j], axis=-1) / s0
+                        esum += np.where(m, d, 0.)
+                        cnt += m
+            has_obs[vi, :, l] = cnt > 0
+            fit_err[vi, :, l] = np.where(cnt > 0, esum / np.maximum(cnt, 1.), 0.)
+    tracker_bad = (has_both & (disagree > TRACKER_THR)).any(0)
+    both_obs = has_obs[0] & has_obs[1]
+    err_both = np.where(both_obs, .5 * (fit_err[0] + fit_err[1]), np.where(has_obs[0], fit_err[0], fit_err[1]))
+    gen_bad = both_obs & has_both[0] & has_both[1] & ~tracker_bad & (err_both > GEN_THR)
+    labels = np.where(tracker_bad, 'tracker', np.where(gen_bad, 'generator', 'ok'))
+    dis_max = np.where(has_both, disagree, 0.).max(0)
+    obs_views = has_obs.sum(0)
+    c_obs = np.where(obs_views == 2, 1., np.where(obs_views == 1, .5, 0.))
+    conf = c_obs * np.exp(-(err_both / GEN_THR) ** 2) * np.exp(-(dis_max / TRACKER_THR) ** 2)
+    conf = np.where(gen_bad, .2 * conf, conf)
+    return labels, conf
+
+
+def _ranges(mask, frames):
+    idx = np.flatnonzero(mask)
+    if not len(idx):
+        return []
+    splits = np.flatnonzero(np.diff(idx) > 1) + 1
+    return [[int(frames[g[0]]), int(frames[g[-1]])] for g in np.split(idx, splits)]
 
 
 def residuals(z, clips):
@@ -439,7 +531,8 @@ def residuals(z, clips):
         r.append((X[:, NEUTRAL_IX] / NEUTRAL_SIG).ravel())
         r.append((cone(X) / SIGMA_CONE).ravel())
         r.append(X[c.T // 2, :3] / .01)  # gauge: middle frame's root position is the origin
-        r.append(np.array([p['cs'][0] / .2, p['cs'][1] / .02, p['cf'][0] / .2, p['cf'][1] / .08, p['cf'][2] / .5]))
+        r.append(np.array([p['cs'][0] / .2, p['cs'][1] / .02, p['cs'][5] / SIGMA_Q,
+                           p['cf'][0] / .2, p['cf'][1] / .08, p['cf'][2] / .5, p['cf'][7] / SIGMA_Q]))
         z_ = P[..., 2] - p['h0']
         r.append((EPS_FLOOR * np.logaddexp(0, -z_ / EPS_FLOOR) / SIGMA_FLOOR).ravel())
         zm = z_[:, ENDS]
@@ -486,7 +579,7 @@ def sparsity(clips):
         mid = d['X'] + (c.T // 2) * NS
         for j in range(3):
             blocks.append((1, [mid + j]))
-        for col in (d['cs'], d['cs'] + 1, d['cf'], d['cf'] + 1, d['cf'] + 2):
+        for col in (d['cs'], d['cs'] + 1, d['cs'] + 5, d['cf'], d['cf'] + 1, d['cf'] + 2, d['cf'] + 7):
             blocks.append((1, [col]))
         for t in range(c.T):
             base = d['X'] + t * NS
@@ -516,9 +609,9 @@ def bounds(clips):
     for c in clips:
         lo += [BONES[n][1] for n in BN] + list(np.tile(LIMITS[:, 0], c.T))
         hi += [BONES[n][2] for n in BN] + list(np.tile(LIMITS[:, 1], c.T))
-        s, f = c.cam_side0, c.cam_front0
-        lo += [-.35, -.15, .5 * s[2], -1e5, -1e5] + [-.35, -.15, -.8, .5 * f[3], -1e5, -1e5, -1.]
-        hi += [.35, .15, 2. * s[2], 1e5, 1e5] + [.35, .15, .8, 2. * f[3], 1e5, 1e5, .999]
+        s, f = _pad_cam(c.cam_side0, CAM_SIDE), _pad_cam(c.cam_front0, CAM_FRONT)
+        lo += [-.35, -.15, .5 * s[2], -1e5, -1e5, 0.] + [-.35, -.15, -.8, .5 * f[3], -1e5, -1e5, -1., 0.]
+        hi += [.35, .15, 2. * s[2], 1e5, 1e5, Q_MAX] + [.35, .15, .8, 2. * f[3], 1e5, 1e5, .999, Q_MAX]
         lo += [-50.]
         hi += [50.]
     return np.array(lo), np.array(hi)
@@ -528,7 +621,7 @@ def start(clips):
     z = [B0]
     for c in clips:
         P = fk(c.X0, dict(zip(BN, B0)))
-        z += [B0, c.X0.ravel(), c.cam_side0, c.cam_front0, [P[..., 2].min()]]
+        z += [B0, c.X0.ravel(), _pad_cam(c.cam_side0, CAM_SIDE), _pad_cam(c.cam_front0, CAM_FRONT), [P[..., 2].min()]]
     return np.concatenate([np.ravel(v) for v in z])
 
 
@@ -543,10 +636,10 @@ def relabel(z, clips):
         for vname, view in (('side', c.side), ('front', c.front)):
             for ch in view.ch:
                 if vname == 'side':
-                    pr = project(P[:, ch['pts']], c.B_side, Rs, p['cs'][2], p['cs'][3:5])
+                    pr = project(P[:, ch['pts']], c.B_side, Rs, p['cs'][2], p['cs'][3:5], p['cs'][5])
                     kp, w = ch['kp'], ch['w']
                 else:
-                    pr = project(P[:, ch['pts']], c.B_front, Rf, p['cf'][3], p['cf'][4:6])
+                    pr = project(P[:, ch['pts']], c.B_front, Rf, p['cf'][3], p['cf'][4:6], p['cf'][7])
                     kp, w = front_at((ch['kp'], ch['w']), p['cf'][6])
                 for k, pairs in enumerate(ch['pairs']):
                     a, b = np.array(pairs).T
@@ -565,7 +658,23 @@ def relabel(z, clips):
     return n
 
 
+def update_limb_weights(z, clips):
+    """Down-weight limbs flagged 'generator' in both views so the motion prior bridges them. Returns (changed, total)."""
+    _, per = unpack(z, clips)
+    changed, total = 0, 0
+    for c, p in zip(clips, per):
+        labels, _ = attribute(c, p)
+        old = getattr(c, 'limb_w', np.ones((c.T, len(LIMBS))))
+        new = np.where(labels == 'generator', GEN_DOWNWEIGHT, 1.)
+        changed += int(((new < 1.) != (old < 1.)).sum())
+        total += int((new < 1.).sum())
+        c.limb_w = new
+    return changed, total
+
+
 def fit(clips, iters=3000):
+    for c in clips:
+        c.limb_w = np.ones((c.T, len(LIMBS)))
     lo, hi = bounds(clips)
     z = np.clip(start(clips), lo + 1e-6, hi - 1e-6)
     A = sparsity(clips)
@@ -575,10 +684,11 @@ def fit(clips, iters=3000):
                             max_nfev=iters)
         z = sol.x
         changed = relabel(z, clips) if rnd < EM_ROUNDS - 1 else 0
+        dw_changed, dw_total = update_limb_weights(z, clips) if rnd < EM_ROUNDS - 1 else (0, 0)
         log.append(dict(round=rnd, cost=round(float(sol.cost), 1), nfev=int(sol.nfev), status=int(sol.status),
-                        message=sol.message, relabelled=changed))
+                        message=sol.message, relabelled=changed, downweighted=dw_total))
         print(log[-1], flush=True)
-        if rnd < EM_ROUNDS - 1 and changed == 0:
+        if rnd < EM_ROUNDS - 1 and changed == 0 and dw_changed == 0:
             break
     sol.log = log
     return sol
@@ -593,7 +703,9 @@ def report(sol, clips):
                bones_at_bound=[BN[i] for i in range(len(BN)) if min(sol.x[i] - lo[i], hi[i] - sol.x[i]) < 1e-3],
                clips={})
     for c, p in zip(clips, per):
-        P, terms = kp_terms(c, p)
+        P, terms = kp_terms(c, p, apply_limb_w=False)
+        labels, conf = attribute(c, p)
+        frames = c.t if hasattr(c, 't') else np.arange(c.T)
         err, per_joint = {}, {}
         for vname, ch, e, w in terms:
             d = np.linalg.norm(e, axis=-1) * SIGMA_PX * 100  # % of the leg
@@ -616,13 +728,25 @@ def report(sol, clips):
             if share > .05:
                 s, (j, _) = SIDES[k // (2 * len(BALL))], list(BALL.items())[k // 2 % len(BALL)]
                 lim[f"{s}_{j} {'twist' if k % 2 else 'swing'}"] = round(100 * float(share), 1)
+        attr = {}
+        for l, limb in enumerate(LIMBS):
+            lab = labels[:, l]
+            attr[limb] = dict(
+                ok_pct=round(100 * float((lab == 'ok').mean()), 1),
+                tracker_pct=round(100 * float((lab == 'tracker').mean()), 1),
+                generator_pct=round(100 * float((lab == 'generator').mean()), 1),
+                generator_ranges=_ranges(lab == 'generator', frames),
+                mean_confidence=round(float(conf[:, l].mean()), 3))
         out['clips'][c.name] = dict(
             frames=c.T, lag=c.lag, front_dt=round(float(p['cf'][6]), 2), bones=rnd(p['b']),
             bones_at_bound=[k for k in BN if min(p['b'][k] - BONES[k][1], BONES[k][2] - p['b'][k]) < 1e-3],
             tracking_error_pct_leg=err,
             joint_p90_pct_leg={k: round(float(np.percentile(v, 90)), 1) for k, v in sorted(per_joint.items())},
-            joints_at_limit_pct=lim, side_cam=[round(float(v), 3) for v in p['cs']],
-            front_cam=[round(float(v), 3) for v in p['cf']])
+            joints_at_limit_pct=lim, attribution=attr,
+            side_cam=[round(float(v), 3) for v in p['cs']],
+            front_cam=[round(float(v), 3) for v in p['cf']],
+            cam_dist_legs=dict(side=round(1. / float(p['cs'][5]), 1) if p['cs'][5] > 1e-3 else None,
+                               front=round(1. / float(p['cf'][7]), 1) if p['cf'][7] > 1e-3 else None))
     return out
 
 
@@ -642,8 +766,10 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     cons, per = unpack(sol.x, clips)
     for c, p in zip(clips, per):
+        _, conf = attribute(c, p)
         np.savez_compressed(out / f'{c.name}-chimp3d.npz', points=fk(p['X'], p['b']), states=p['X'],
-                            names=np.array(PTS), floor=p['h0'], frames=c.t)
+                            names=np.array(PTS), floor=p['h0'], frames=c.t,
+                            limb_confidence=conf, limb_names=np.array(LIMBS))
     (out / f"fit-{'-'.join(a.moves)}.json").write_text(json.dumps(rep, indent=1) + '\n')
     print(json.dumps(rep, indent=1))
 
