@@ -12,6 +12,8 @@ PY="$ROOT/.venv-worker/bin/python"
 "$PY" -m pip install -q --only-binary=:all: 'diffusers==0.43.0' transformers accelerate peft safetensors sentencepiece \
     huggingface_hub ftfy imageio imageio-ffmpeg numpy
 "$PY" -m pip freeze > "$ROOT/evidence/bootstrap/pip-freeze.txt"
+"$PY" -c 'import torch, diffusers; assert torch.cuda.is_available(); from diffusers import Cosmos3OmniPipeline; print(torch.cuda.get_device_name(0), diffusers.__version__)'
+[ $# -eq 2 ] || exit 0  # a job that fetches its own weights
 "$PY" - "$ROOT/weights" "$1" "$2" <<'PYEOF'
 import sys
 from huggingface_hub import snapshot_download

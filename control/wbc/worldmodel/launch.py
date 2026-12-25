@@ -18,6 +18,14 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE.parent / 'compute'))
 WEIGHTS = ('nvidia/Cosmos3-Edge', '09e9b1216e26fbd0e7e3e8472b0b5e5953335c81')
 CLIPS = ('biped-hops', 'knuckle-walk-bounce', 'gorilla-chest-beat')
+NANO = ('nvidia/Cosmos3-Nano', '2cb71cf6eccc2a8146b1fe1de958835cdb6266d1')
+
+
+def _baseline(name, model, revision, shift, budget):
+    return dict(name=name, timeout_s=budget + 300, argv=['control/wbc/worldmodel/baseline.py', '--model', model, '--revision',
+                revision, '--shift', str(shift), '--images', 'data', '--out', f'evidence/{name}', '--budget-s', str(budget)])
+
+
 JOBS = {
     'cosmos-edge-chimp-trial': dict(
         schema='lab.worldmodel.trial.v1', bootstrap='control/wbc/worldmodel/bootstrap.sh', bootstrap_args=list(WEIGHTS),
@@ -31,7 +39,32 @@ JOBS = {
         decision='Whether to build the real-chimp video dataset for a joint video and joint-curve model (owner, 2026-12-25).',
         cheaper_check='Published recipes give no memory figures and use 4-8 GPUs; nothing cheaper answers it.',
         value='A yes gives one model for generating, tracking and checking chimp moves; a no saves the dataset work.'),
+    'cosmos-chimp-baseline': dict(
+        schema='lab.worldmodel.baseline.v1', bootstrap='control/wbc/worldmodel/bootstrap.sh', bootstrap_args=[],
+        stage_script='control/wbc/worldmodel/baseline.py', gpu='A100', hard_deadline_s=8400, ttl_safety_s=120, reserve_s=240,
+        heartbeat_s=300, stall_s=1500, timeouts_s=dict(bootstrap=900),
+        commands=[_baseline('edge', *WEIGHTS, 12., 2400), _baseline('nano', *NANO, 10., 4200)],
+        provider_policy=dict(executionTimeout=8_700_000, ttl=14_400_000), target='playful-ape-t1',
+        question='How well does Cosmos 3 (4B and 16B) already generate a chimpanzee doing our moves, without training?',
+        decision='How large the gap is, and so how much chimpanzee data a fine-tune needs (owner, 2026-12-25).',
+        cheaper_check='No published chimpanzee or animal results; the only check is to generate them.',
+        value='Avoids collecting data for what the model already does.'),
 }
+
+
+def first_frames(work):
+    """baseline.py's starting images: the first frame of our generated single-view clip of each move."""
+    import imageio.v3 as iio
+    sys.path.insert(0, str(HERE))
+    src = (HERE / 'baseline.py').read_text()  # its move list, without importing the worker's packages
+    ns = {}
+    exec(src[src.index('MOVES = {'):src.index('\n\ndef prompt')], ns)
+    out = Path(work) / 'data'
+    out.mkdir(parents=True, exist_ok=True)
+    for mv in ns['MOVES']:
+        clip = ROOT / f".cache/work/ape-video/flow/{ns['IMAGE'].get(mv, mv + '-a')}.mp4"
+        iio.imwrite(out / f'{mv}.png', next(iter(iio.imiter(clip))))
+        print(mv, clip.name)
 
 
 def data(work):
@@ -69,19 +102,19 @@ def main():
     a = ap.parse_args()
     if a.action == 'data':
         sys.path.insert(0, str(HERE.parent / 'agility'))
-        return data(a.work)
+        return (first_frames if a.job == 'cosmos-chimp-baseline' else data)(a.work)
     import launch as L
     L.PILOT, L.PLAN, L.RECORD = a.job, JOBS[a.job], ROOT / f'.bookkeeping/worldmodel-{a.job}'
     if a.action == 'bundle':
-        files = {f'control/wbc/worldmodel/{n}': HERE / n for n in ('trial.py', 'bootstrap.sh')}
+        files = {f'control/wbc/worldmodel/{n}': HERE / n for n in ('trial.py', 'baseline.py', 'bootstrap.sh')}
         files.update({f'data/{p.name}': p for p in sorted((a.work / 'data').iterdir())})
         L.members = lambda motions: files
-        L.PLAN = dict(L.PLAN, motion='data/biped-hops.npz')
+        L.PLAN = dict(L.PLAN, motion=next(iter(files)))  # the shared bundler checks that its plan's input exists
         (a.work / 'motions').mkdir(exist_ok=True)
-        (a.work / 'motions/biped-hops.npz').write_bytes((a.work / 'data/biped-hops.npz').read_bytes())
+        (a.work / 'motions' / Path(L.PLAN['motion']).name).write_bytes(b'')
         result = L.bundle(a.work)
     elif a.action == 'submit':
-        L.PLAN = dict(L.PLAN, motion='data/biped-hops.npz')
+        L.PLAN = L.read(L.RECORD / 'bundle.json')['plan']
         result = L.submit(a.work, gpu=a.gpu)
     elif a.action == 'restore':
         result = L.restore(a.evidence, a.work)
