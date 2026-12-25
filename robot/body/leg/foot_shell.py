@@ -1422,6 +1422,7 @@ def measure(st=None, mo=None, out=None, caps=None):
     import time
     t0 = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
+    manifest()
     rep = dict(stations=[list(s) for s in (st or STATIONS)], caps=caps or CAPS, mouth=mo or MOUTH, split=split_of(mo), wall_mm=WALL, gap_mm=GAP,
                run_clear_mm=RUN_CLEAR, manifest=str(MANIFEST))
     S = sweep(st, caps)

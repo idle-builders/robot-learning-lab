@@ -761,7 +761,7 @@ def views(tag="arm-shell"):
     from matplotlib.patches import Patch
     body = todays_body()
     VIEWS.mkdir(parents=True, exist_ok=True)
-    leg = [Patch(facecolor=COL["cover"], edgecolor="#444", label="arm covers (4 parts)"), Patch(facecolor=COL["shell"], edgecolor="#444", label="torso shells"),
+    leg = [Patch(facecolor=COL["cover"], edgecolor="#444", label="arm covers"), Patch(facecolor=COL["shell"], edgecolor="#444", label="torso shells"),
            Patch(facecolor=COL["inner"], edgecolor="#444", label="mechanism"), Patch(facecolor=COL["hand"], edgecolor="#444", label="hand")]
     files = []
     # 1. standing, four cameras
@@ -800,9 +800,13 @@ def views(tag="arm-shell"):
     # 4. open area: standing x 3 cameras, the range ends from the owner camera
     rows = {}
     fig, axs = plt.subplots(2, 5, figsize=(30, 17), dpi=70)
+    yl, yh = jrange("R_shoulder_yaw")
+    rl, rh = jrange("R_shoulder_roll")
+    ph = jrange("R_shoulder_pitch")[1]
+    eh = jrange("R_elbow")[1]
     cases = [("standing", {}, CAMS[0]), ("standing", {}, CAMS[1]), ("standing", {}, CAMS[2])] + \
-            [(pl, q, CAMS[0]) for pl, q in RANGE_POSES if pl in ("elbow 95", "shoulder yaw -60", "shoulder yaw 60", "shoulder roll 95")] + \
-            [(pl, q, CAMS[1]) for pl, q in RANGE_POSES if pl in ("elbow 95", "shoulder pitch 150", "shoulder roll -15")]
+            [(pl, q, CAMS[0]) for pl, q in RANGE_POSES if pl in (f"elbow {eh:g}", f"shoulder yaw {yl:g}", f"shoulder yaw {yh:g}", f"shoulder roll {rh:g}")] + \
+            [(pl, q, CAMS[1]) for pl, q in RANGE_POSES if pl in (f"elbow {eh:g}", f"shoulder pitch {ph:g}", f"shoulder roll {rl:g}")]
     for ax, (pl, q, (t, d, up)) in zip(axs.ravel(), cases):
         st, cls, ext = open_area(body, q, d, up, lo=_arm_window(body, q)[0], hi=_arm_window(body, q)[1])
         rows[f"{pl} / {t}"] = st
