@@ -3,6 +3,7 @@ frame, in the model's own structured prompt format. Runs on the Colab worker onl
 one model at a time. Clips are written as they finish, the most telling ones first, so a stopped run still counts.
 """
 import argparse
+import gc
 import json
 import time
 from pathlib import Path
@@ -89,18 +90,27 @@ def main():
     weights = snapshot_download(a.model, revision=a.revision, local_dir=a.model.split('/')[-1],
                                 ignore_patterns=['images/*', 'sound_tokenizer/*', '*.py', 'assets/*.mp4', 'assets/*.jpg', 'assets/*.png'])
     size = sum(p.stat().st_size for p in Path(weights, 'transformer').glob('*.safetensors')) / 1e9
-    pipe = Cosmos3OmniPipeline.from_pretrained(weights, torch_dtype=torch.bfloat16, enable_safety_checker=False, sound_tokenizer=None)
-    pipe.scheduler = UniPCMultistepScheduler.from_config(pipe.scheduler.config, flow_shift=a.shift, use_karras_sigmas=False)
+
+    def load(dtype):  # the dtype is set at loading: parts the model keeps in float32 stay so, and no second copy is made
+        p = Cosmos3OmniPipeline.from_pretrained(weights, torch_dtype=dtype, enable_safety_checker=False, sound_tokenizer=None)
+        p.scheduler = UniPCMultistepScheduler.from_config(p.scheduler.config, flow_shift=a.shift, use_karras_sigmas=False)
+        p.vae.to(dtype=torch.float32)
+        return p
+
     small = vram < 20  # a T4: no native bfloat16, too little room for the transformer and the video decoder together
-    pipe.vae.to(dtype=torch.float32)
+    pipe = load(torch.float16 if small else torch.bfloat16)
     frames, steps = FRAMES, a.steps
     if small:
         pipe.enable_model_cpu_offload()
-        pipe.transformer.to(torch.float16)
         z = pipe(prompt='A chimpanzee.', num_frames=17, height=256, width=256, num_inference_steps=2, guidance_scale=1.,
                  output_type='latent', enable_safety_check=False).video
         if not torch.isfinite(z).all():  # the squared activations overflow half precision: emulated bfloat16, shorter clips
-            pipe.transformer.to(torch.bfloat16)
+            print('half precision overflows; reloading in bfloat16', flush=True)
+            del pipe
+            gc.collect()
+            torch.cuda.empty_cache()
+            pipe = load(torch.bfloat16)
+            pipe.enable_model_cpu_offload()
             frames, steps = 73, 20
         rep['dtype'] = str(pipe.transformer.dtype)
     elif size + 8 > vram:  # does not fit: layers move to the card as they are needed, much slower

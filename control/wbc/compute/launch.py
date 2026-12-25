@@ -1014,7 +1014,7 @@ def submit(work, gpu=None):
     payload = dict(function_name='run_wbc_pilot', function_code=code, kwargs={'data': data},
         serialization_format='json', dependencies=[], system_dependencies=[], accelerate_downloads=False)
     accepted = base.call(endpoint, 'run', {'input': payload, 'policy': PLAN['provider_policy'],
-        'gpu': gpu or PLAN.get('gpu'), 'output_prefix': prefix})
+        'gpu': gpu or PLAN.get('gpu'), 'high_mem': PLAN.get('high_mem', False), 'output_prefix': prefix})
     record.update(state='accepted', job_id=accepted['id'], session=accepted.get('session'),
         accelerator=accepted.get('accelerator'), ccu_balance_before=accepted.get('ccu_balance_before'),
         ccu_rate_hourly=accepted.get('ccu_rate_hourly'), last_query_epoch=time.time(), queries=0)
