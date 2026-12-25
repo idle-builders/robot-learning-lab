@@ -115,8 +115,12 @@ The 2026 pattern is one model that denoises video and "action" (any per-frame ve
   (`domain_utils.py`; an example converts 21-point hand skeletons to 57 numbers per frame; the padded vector is 64).
   Our 35 chimp states fit. Several views go in as one tiled canvas, like our split-screen clips. Edge: 256p or 480p, 50-150
   frames. Stated weaknesses: implausible dynamics, morphing, action drifting from video. Nothing on animals.
-- One GPU is unproven: published fine-tunes use 4-8 GPUs or more (Edge video 4-8, the vineyard LoRA on Nano 8 x A100 80 GB); no memory
-  figures are published.
+- Memory on one GPU, calculated from the weight files' layer sizes (Edge: 3,370M parameters, 1,423M of them the
+  generation half; bfloat16, video encoder in full precision, layer checkpointing, one clip per step): adapters (LoRA
+  rank 32) plus the chimp slot need 10.6 GB at 480p and 25 frames, 13.4 GB at 150 frames; the generation half in full
+  29 GB plus up to 3.5 GB; the whole model 57 GB. Not included: the CUDA runtime and the video encoder's working
+  memory (some GB). So adapters fit a 24 GB L4 and the generation half a 40 GB A100. Published runs use 4-8 GPUs or
+  more, with much larger batches.
 - DreamZero (Wan 14B, Apache-2.0 code): a new robot from 30 minutes of data; 4 GPUs by default. WE-Dream: a humanoid's
   whole body, 16B.
 - AnimaX (arXiv 2506.19851): four views plus skeleton maps, triangulated to 3D, the closest idea; no code or weights released.
