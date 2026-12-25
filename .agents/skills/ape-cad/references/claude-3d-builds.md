@@ -38,7 +38,7 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
 The seven pages on the body map ([pages_3d.json](../../../../robot/body/bom/pages_3d.json)) always show the current design: whoever changes the body updates them in the
 same piece of work, before landing (owner 2026-12-24: no separate step or routine afterwards).
 
-1. In the worktree, with main merged in and the body built (`make.py body`): `.venv/bin/python -B robot/body/bom/pages_3d.py update --out DIR`, DIR in the
+1. In the worktree, with main merged in and the body built (`parts.py build`, then `body_manifest.py`: [components](../../../../robot/body/components/README.md)): `.venv/bin/python -B robot/body/bom/pages_3d.py update --out DIR`, DIR in the
    session's working directory or scratchpad, in the background (seconds per unchanged page, about a minute per section, 6 for the whole robot).
    It builds only the pages with a changed part and prints `PUBLISH name: calls/1.json, ...`.
 2. For each page: read the artifact once (`action: read`, its `url`), then publish the calls in order, each file's JSON being the exact tool input.
