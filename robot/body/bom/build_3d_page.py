@@ -16,13 +16,13 @@ from __future__ import annotations
 import argparse
 import collections
 import fnmatch
+import hashlib
 import json
 import re
 import shutil
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -50,6 +50,7 @@ LOCK_HOLD, FREE_HOLD = 50, {"N*m": 1, "hand": 0.3, "N": 20}      # Try it tab: w
 LIMBS = ("torso", "neck_and_head", "right_arm", "left_arm", "right_leg", "left_leg")
 JOINT_LINE = r"^  joint (\w+) = \w+\(.*?limit: ([-\d.]+)\.\.([-\d.]+)( deg)?"      # a free joint of an assembly text
 PUBLISH_MB, PUBLISH_FILES = 64, 255   # limits of one publish call
+FIXED_TIME = "2026-12-24T12:00:00"      # written into the files instead of now, so an unchanged part gives an unchanged file
 PAGE_FILES = 512          # most files of its own that a page may hold
 
 
@@ -256,13 +257,14 @@ def place_link(out, link, parts, claims, taken, shared, count, light=False):
     """[(instance, use line, base frame, its place)] of a link's parts, the first one carrying the link's joint: printed ones as solids, bought
     ones as a mesh each, every screw, washer, nut, sleeve and pin as its own part (equal ones share a file). light: for the whole robot, every
     part as a mesh of few triangles."""
-    placed, solids, single, small = [], [], [], []
+    placed, solids, single, small, made_of = [], [], [], [], []
     for p in parts:
         printed = claims.get(p["name"], {}).get("kind") == "printed"
         color = p.get("color") or [140, 140, 150]
         s = native_solid(p) if printed else None
         if s is not None and not light:
             solids.append(s)
+            made_of += [p["name"], hashlib.sha256(BL.src(p["native_step"]).read_bytes()).hexdigest(), color]
         elif s is None and p.get("role") in FASTENER_ROLES:
             small.append(p)
         else:
@@ -273,7 +275,8 @@ def place_link(out, link, parts, claims, taken, shared, count, light=False):
                 single.append((p["name"] + (f" {i}" if len(split) > 1 else ""), color, q))
     if solids:
         n = ident(link, taken)
-        bd.export_step(bd.Compound(label=n, children=solids), str(out / "in" / f"{n}.step"))
+        bd.export_step(bd.Compound(label=n, children=solids), str(out / "in" / f"{n}.step"), timestamp=FIXED_TIME)
+        shared.setdefault("stamps", {})[n] = hashlib.sha256(json.dumps(made_of).encode()).hexdigest()
         placed.append((n, f'  use {n} = assembly("{n}.step")', "world"))
     for name, color, mesh in single:
         file, T = same_shape(mesh, tuple(color[:3]), shared) if light and placed else (None, None)      # left and right servos, battery cells, ...
@@ -289,7 +292,7 @@ def place_link(out, link, parts, claims, taken, shared, count, light=False):
         slim = lambda q: fewer(thinned(q), LIGHT["hardware"]) if light else thinned(q)      # noqa: E731
         T, key = round_frame(m)
         if T is not None and light:         # the builders' few models of one screw differ by hundredths: one file for them all
-            key = next((k for n, k in (x for x in shared if x != "shapes") if n == name and max(abs(a - b) for a, b in zip(k[1:], key[1:])) < 0.35), key)
+            key = next((k for n, k in (x for x in shared if isinstance(x, tuple)) if n == name and max(abs(a - b) for a, b in zip(k[1:], key[1:])) < 0.35), key)
         if T is None or not placed:         # the link's first part carries its joint, so it stays in the body's axes
             n = write_mesh(out, name, HARDWARE_COLOR, slim(m), taken)
             placed.append((n, f'  use {n} = part("{n}.part")', "base"))
@@ -311,6 +314,8 @@ def generate(out, title, keep, claims, man):
     for p in keep:
         by_link[p["owning_link"]].append(p)
     asm, notes = assembly(title, {link: place_link(out, link, parts, claims, taken, shared, count) for link, parts in by_link.items()}, man, taken)
+    # a STEP export of the same solids lists its colors in another order each time: what it was made of tells whether it changed (pages_3d.py)
+    (out / "stamps.json").write_text(json.dumps(shared.get("stamps", {})) + "\n")
     return {"main": asm}, count, notes
 
 
@@ -552,7 +557,7 @@ def main():
     box = [[min(b[0][i] for b in bounds) for i in range(3)], [max(b[1][i] for b in bounds) for i in range(3)]]
     asms, count, notes = (overview if a.overview else generate)(out, title, keep, claims, man)
     (proj / "design.json").write_text(json.dumps({
-        "v": 1, "createdOnFiles": {"v": 1, "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}, "title": title,
+        "v": 1, "createdOnFiles": {"v": 1, "at": FIXED_TIME + "Z"}, "title": title,
         "units": "engineering", "up": "z", "couldInjure": True, "risks": []}) + "\n")
     steps, stls = (sorted((out / "in").glob(g)) for g in ("*.step", "*.stl"))
     log = cad(a.cad, proj, "--manifest", "new", "--import", *steps, *stls)

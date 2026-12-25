@@ -33,6 +33,22 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
 3. Look at `look.png`, then publish: `root` = the folder, `file_path` = its `project/main.asm.txt`, `files` = the list in `files.json`, and
    `type_url` for a new page or `url` to update one. Pages start private and contain vendor models; only the owner shares them.
 
+## Update the owner's pages
+
+The seven pages on the body map ([pages_3d.json](../../../../robot/body/bom/pages_3d.json)) always show the current design: whoever changes the body updates them in the
+same piece of work, before landing (owner 2026-12-24: no separate step or routine afterwards).
+
+1. In the worktree, with main merged in and the body built (`make.py body`): `.venv/bin/python -B robot/body/bom/pages_3d.py update --out DIR`, DIR in the
+   session's working directory or scratchpad, in the background (seconds per unchanged page, about a minute per section, 6 for the whole robot).
+   It builds only the pages with a changed part and prints `PUBLISH name: calls/1.json, ...`.
+2. For each page: read the artifact once (`action: read`, its `url`), then publish the calls in order, each file's JSON being the exact tool input.
+   Told that the version is not the latest, read again and resend; never `force`. The owner agreed that these updates replace the page's files and remove
+   those of parts that are gone.
+3. `pages_3d.py done name --out DIR`. A page left without it is sent again by the next update.
+
+The engine is kept in `.tools/3d-builds/`. A session that cannot publish (Codex, `claude -p`) says in its hand-off which pages are still open. A new
+page: add it to `pages_3d.json` and the body map. Changes made on a page are overwritten; the owner's comments stay.
+
 ## Movement and finding things
 
 - **Every page with a joint has a Try it tab** (owner 2026-12-24: select a joint on the robot, then drag it; no sliders): each joint has a blue dot. A tap
