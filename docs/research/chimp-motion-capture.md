@@ -149,3 +149,16 @@ Two clips from a first frame of our generated clips (not real photos); the forwa
 - Untrained, the model has no chimp body among its action outputs: joints beside the video need training in any case.
 - Cost: 11 minutes and about $1 per clip; Super needs 143 GB for this.
 
+
+### Plan (owner, 2026-12-25): freeze the model, train only the joint output
+
+- The video side stays as it is. Speed: 18 airborne frames are .30 s at 60 fps, inside MuJoCo's .29-.41 s, so film
+  footage shot at about 48-60 fps and played at 24 explains the slow motion (not proven).
+- Joints are read from finished video by a small trained part, so the video cannot change. Precedents: a four-layer
+  probe on frozen video-model features reads 3D points, depth and cameras (arXiv 2512.19949); point tracks read from a
+  frozen video transformer (2612.05472); 2D and 3D human joints learned from synthetic data only, but with the model
+  itself trained too (THFM, 2603.25892).
+- Training data: rendered ape models with exact joints, plus a small real sample. Warning sign: SynPanZ's trackers
+  failed on synthetic data alone and gained when it was mixed with real frames (2611.18674).
+- Rigged chimpanzees are sold with walk and run animations ($169-499 seen on TurboSquid and Free3D; a free low-detail one at vinish.dev);
+  no downloadable ape motion capture found, joint-angle curves are printed in papers (gorilla knuckle-walking, PMC13781622).
