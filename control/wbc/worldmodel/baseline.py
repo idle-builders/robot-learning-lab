@@ -103,6 +103,16 @@ def main():
         pipe.enable_sequential_cpu_offload()
     else:
         pipe.to('cuda')
+    if vram - size < 30:  # little room beside the transformer: decode in large overlapping tiles, and try it before any clip
+        pipe.vae.enable_tiling(tile_sample_min_height=480, tile_sample_min_width=704, tile_sample_stride_height=384,
+                               tile_sample_stride_width=576)
+        z = torch.randn(1, pipe.vae.config.z_dim, (FRAMES - 1) // 4 + 1, H // 16, W // 16, device='cuda', dtype=pipe.vae.dtype)
+        t = time.time()
+        with torch.no_grad():
+            shape = tuple(pipe.vae.decode(z).sample.shape)
+        print('decoder check', shape, round(time.time() - t), 's, peak', round(torch.cuda.max_memory_allocated() / 1e9, 1), 'GB', flush=True)
+        del z
+        torch.cuda.empty_cache()
     rep.update(frames=FRAMES, steps=a.steps)
     pipe.set_progress_bar_config(disable=True)
     neg = Path(weights, 'assets/negative_prompt.json')
@@ -123,6 +133,7 @@ def main():
         kw = {}
         if kind == 'image':
             kw['image'] = Image.open(a.images / f'{mv}.png').convert('RGB')
+        torch.cuda.empty_cache()
         out = pipe(prompt=prompt(*MOVES[mv], two_views=kind == 'two-views'), negative_prompt=negative, num_frames=FRAMES,
                    height=H, width=W, fps=float(FPS), num_inference_steps=a.steps, guidance_scale=6., output_type='np',
                    enable_safety_check=False, generator=torch.Generator('cuda').manual_seed(0), **kw)
