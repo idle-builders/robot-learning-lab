@@ -96,7 +96,6 @@ def main():
     def load(dtype):  # the dtype is set at loading: parts the model keeps in float32 stay so, and no second copy is made
         p = Cosmos3OmniPipeline.from_pretrained(weights, torch_dtype=dtype, enable_safety_checker=False, sound_tokenizer=None)
         p.scheduler = UniPCMultistepScheduler.from_config(p.scheduler.config, flow_shift=a.shift, use_karras_sigmas=False)
-        p.vae.to(dtype=torch.float32)
         return p
 
     pipe = load(torch.bfloat16)
