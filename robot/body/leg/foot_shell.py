@@ -663,9 +663,15 @@ def heel_taper(verbose=False, today_y=None, slack=None):
     the least integral of its curvature squared (an elastica; scipy least_squares, every node's r between bounds): outside
     the parts' need, outboard of the toe part's slide line up to the split, inside candidate 2's outline, and from today_y
     inside today's outline + HEEL_MARGIN (or the need + HEEL_SLACK where that is out of reach). Candidate 2's at the start
-    and the tip. Returns a Taper (cached for the module's constants) with the bounds and the plan radius as attributes."""
+    and the tip. Returns a Taper (cached for the module's constants) with the bounds and the plan radius as attributes.
+    On today's body it is the taper the heel is built with (the skeleton's); solved there again on today's parts (`taper`,
+    or with today_y / slack) it comes out up to 1.8 mm different."""
     global _TAPER
     if _TAPER is not None and today_y is None and slack is None:
+        return _TAPER
+    if not verbose and today_y is None and slack is None and not _source_body():
+        t = _skeleton()["taper"]
+        _TAPER = Taper(t["y"], t["w"])
         return _TAPER
     import scipy.sparse as sps
     slack = HEEL_SLACK if slack is None else slack
@@ -1074,11 +1080,20 @@ def slide_channel(y1, clear=SLIDE_CLEAR, band=SLIDE_BAND, dy=0.5):
     return M.Manifold.batch_boolean(out, M.OpType.Add)
 
 
+def _skeleton():
+    """What today's foot shell is built from (`components/foot.py extract shell` wrote it)."""
+    return json.loads((BODY_ROOT / "robot/body/skeleton/foot-shell.json").read_text())
+
+
+def _source_body():
+    """Whether the manifest is the one the skeleton is extracted from (it carries shell_pass), not today's body."""
+    return bool(((manifest().get("shell_pass") or {}).get("boot") or {}).get("screws"))
+
+
 def retention_sites():
-    """{toe, heel: site} of the plate's two boot bosses (right foot): from the manifest's shell_pass.boot.screws where it has
-    them (`build`, `components/foot.py extract shell`), else as today's body is built, from the foot-shell skeleton."""
-    sites = ((manifest().get("shell_pass") or {}).get("boot") or {}).get("screws") or []
-    sites = sites or json.loads((BODY_ROOT / "robot/body/skeleton/foot-shell.json").read_text())["boot_screws"]
+    """{toe, heel: site} of the plate's two boot bosses (right foot): the source body's shell_pass.boot.screws, for today's
+    body the skeleton's."""
+    sites = manifest()["shell_pass"]["boot"]["screws"] if _source_body() else _skeleton()["boot_screws"]
     out = {s["half"]: s for s in sites}
     assert set(out) == {"toe", "heel"}, f"the manifest names boot bosses {sorted(out)}, not toe and heel"
     return out
@@ -1435,8 +1450,8 @@ def measure(st=None, mo=None, out=None, caps=None):
     rep["medial_heel"] = medial_heel(pt, st, caps)
     if st is None and caps is None:
         T = heel_taper()
-        rep["heel_taper"] = dict(today_from_y=T.today_y, start_y=HEEL_START, slide_x=round(HEEL_SLIDE_X, 2), margin_mm=HEEL_MARGIN,
-                                 slack_mm=HEEL_SLACK, lsq_status=int(T.status),
+        rep["heel_taper"] = dict(today_from_y=HEEL_TODAY_Y, start_y=HEEL_START, slide_x=round(HEEL_SLIDE_X, 2), margin_mm=HEEL_MARGIN,
+                                 slack_mm=HEEL_SLACK,
                                  nodes_1mm=[[round(float(y), 2), round(float(CX - T(np.array([y]))[0]), 3)] for y in np.r_[np.arange(HEEL_START, CAPS["heel"]["tip"], 1.0), CAPS["heel"]["tip"]]])
     rep["contact_mesh"] = contact_mesh(pt, st, caps)
     print(f"[{time.time() - t0:.0f} s] parts, mass, footprint, wall, medial heel, contact mesh", flush=True)
