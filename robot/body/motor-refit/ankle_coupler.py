@@ -36,10 +36,11 @@ TOP_BOSS = [(-3.8, 3.3), (3.8, 3.3), (9.4, 8.9), (9.4, 13.0), (-6.2, 13.0), (-6.
 TOP_BOSS_R = 12.2                # its longer tube's end (top_seat): outline (x, z) from the roll axis, clear of the side screws' press lobes
                                  # (r 4.15), inside this radius of the axis: nothing of the foot lies behind the plate inside r 12.5 (it turns
                                  # about this axis). T-8xkzgx: at the ankle's stall torque the 3 mm plate bent there, local strength ratio 0.61
-FRONT_PAD = ([(0.2, 10.2), (4.6, 10.2), (7.0, 0.5), (11.2, 0.5), (11.2, 22.0), (-4.2, 22.0), (-4.2, 17.5), (0.2, 15.2)], 14.4)   # in front,
-                                 # round the horn disc (r 9.9, it turns with the coupler) into the horn web and cheek: outline (x, z) from the
-                                 # roll axis, forward to this y; over the roll range the roll servo's case ends at y 13.3 there, its step at
-                                 # y 14.8 comes up to x -1.3, z 13.6 from the axis at +20 deg (left of the pad)
+FRONT_PAD = ([(2.6, 3.0), (11.2, 3.0), (11.2, 22.0), (-4.2, 22.0), (-4.2, 17.5), (2.6, 15.2)], 9.9, 14.4)   # in front, into the horn
+                                 # web and cheek: outline (x, z) from the roll axis less this radius about it (the roll servo's horn, r 9.6,
+                                 # sits there), forward to this y; over the roll range the roll servo's case ends at y 13.3 there, its step
+                                 # at y 14.8 comes up to x -1.3, z 13.6 from the axis at +20 deg (left of the pad). Starting at x 0.2 its lower corner
+                                 # stood right over the top screw's bore: 1.36 at the stall torque against 1.56
 BOSS_ROOT_R, PAD_ROOT_R = 2.8, (0.4, 1.2)   # their roots: the boss on the plate; the pad on the plate (0.3 over the horn's rim) and on the cheek
 BAR_Z = (40.0, 50.0)             # the bar across the top, between the cheeks (the old bar's)
 ARM = [(34.1, 40.0), (56.0, 29.0)]   # the arm's lower edge from the bar down to the hub (the old arm's)
@@ -173,8 +174,9 @@ def build(itf, level="final"):
         return b if level == "draft" else R.round_body(b, EDGE_R[0], root_r, keep=lambda m: not near(m), what=what)
     boss = R.polygon([(rx + dx, rz + dz) for dx, dz in TOP_BOSS]) & R.circle((rx, rz), TOP_BOSS_R)
     body = add(body, R.rounded(boss, 1.0, 1.0), y1 - 0.5, itf["top_seat"], BOSS_ROOT_R, "ankle coupler top screw boss")
-    pts, fy = FRONT_PAD
-    body = add(body, R.rounded(R.polygon([(rx + dx, rz + dz) for dx, dz in pts]), 1.0, 1.0), itf["horn_face"] + 0.5, fy, lambda m: PAD_ROOT_R[1] if m[0] > xh0 - 1.3 and m[1] < itf["horn_face"] - 1.0 else PAD_ROOT_R[0], "ankle coupler front pad")
+    pts, horn_r, fy = FRONT_PAD
+    pad = R.polygon([(rx + dx, rz + dz) for dx, dz in pts]) - R.circle((rx, rz), horn_r)
+    body = add(body, R.rounded(pad, 0.8, 1.0), itf["horn_face"] + 0.5, fy, lambda m: PAD_ROOT_R[1] if m[0] > xh0 - 1.3 and m[1] < itf["horn_face"] - 1.0 else PAD_ROOT_R[0], "ankle coupler front pad")
     # cutters
     # the centre hole through the plate and the top boss's root, its mouth rounded on what it opens on (a flared cutter undercut the root)
     body = KC.largest(KC.boolean("cut", body, [KC.cyl((rx, itf["horn_face"] - 0.5, rz), (rx, itf["top_seat"] + 0.5, rz), CENTRE_R[0])]))

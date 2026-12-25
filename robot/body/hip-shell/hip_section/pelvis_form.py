@@ -1013,9 +1013,11 @@ def _field_base(q, X, mount=False):
 
 def fall_fin_sd(q, X):
     """The fins (- inside): vertical webs FALL_FIN_T thick across y at FALL_FIN_Y, from the skin and the ceiling in to
-    FALL_FIN_X, just off the yaw-to-pitch bracket's plate, up to FALL_FIN_Z1; edges rounded 0.4 mm."""
+    just off the yaw-to-pitch bracket: FALL_FIN_X at its plate, then along the face of its side gussets
+    (FALL_FIN_GUSSET), up to FALL_FIN_Z1; edges rounded 0.4 mm."""
     e = 0.4
-    x = q["FALL_FIN_X"] + e - X[:, 0]
+    xg, zg, k = q["FALL_FIN_GUSSET"]                      # the gusset's edge: x xg + k (z - zg)
+    x = np.maximum(q["FALL_FIN_X"] - X[:, 0], (xg + k * (X[:, 2] - zg) - X[:, 0]) / np.hypot(1.0, k)) + e
     z = np.maximum(X[:, 2] - (q["FALL_FIN_Z1"] - e), (q["Z_P"] + q["H_B"]) - X[:, 2])
     out = np.full(len(X), np.inf)
     for y in q["FALL_FIN_Y"]:
