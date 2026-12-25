@@ -222,3 +222,18 @@ videos: https://claude.ai/artifact/1vBeB3NRBdP3J1YaKknv9h.
 | RS01, RS02, RS03, RS04, RS06 | 25 | 25 |
 
 - The body mass stays 4.49 kg for every motor; a heavier motor's own weight is not yet counted.
+
+## 10. Why 40% of frames are impossible (`ape_needs_causes.py`, 2026-12-25)
+
+Not the video and not tracking noise; mostly the copy. Of the impossible frames across the 25 moves:
+
+- Airborne frames are 0-7% of each move (the generated clips' slow flights). Small.
+- A 200 ms smoothing in place of 60 ms leaves the share unchanged (46% to 44% at most): not tracking jitter.
+- Most are poses that would tip over even standing still: the centre of mass sits 2-9 cm outside what touches the
+  floor. Of those, 35% lean only forward or back, 16% only sideways and 44% both.
+- Sideways: typically 4.5 cm, with one body part touching (biped hops 80-100%, chest beat 94-99%). The side view has no
+  depth, so the copy can stand on one foot where the chimp stood on two.
+- Forward/back: the copy matches segment directions, not balance, so a body with other mass distribution leans past
+  its feet or hands.
+
+Next: a balance term in the copy (centre of mass over the touching points, both feet down when the view cannot tell).
