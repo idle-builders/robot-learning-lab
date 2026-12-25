@@ -21,7 +21,7 @@ from pathlib import Path
 
 import mujoco
 import numpy as np
-from scipy.interpolate import CubicSpline
+from scipy.interpolate import CubicSpline, make_smoothing_spline
 from scipy.spatial.transform import Rotation, RotationSpline
 
 import ape_retarget
@@ -38,11 +38,26 @@ MAX_TRUE_RATE = 35.6  # rad/s in robot time: the oversized probe motor's no-load
 FPS_IN = 24.
 
 
-def resample(q, fps_out, time_factor=1.):
-    """time_factor: robot seconds per video second (1 = the clip's own time)."""
+def gcv(t, y):
+    """Smoothing spline through samples y(t), its smoothness chosen from the data (generalized cross-validation)."""
+    if np.ptp(y) < 1e-9:
+        return lambda s: np.full(len(s), y[0])
+    return make_smoothing_spline(t, y)
+
+
+def resample(q, fps_out, time_factor=1., smooth=False):
+    """time_factor: robot seconds per video second (1 = the clip's own time). smooth: each coordinate a smoothing
+    spline (gcv) instead of an interpolating one; the root's orientation as smoothed unwrapped yaw, roll and pitch."""
     t = np.arange(len(q)) / FPS_IN * time_factor
     s = np.arange(0, t[-1], 1 / fps_out)
     out = np.empty((len(s), q.shape[1]))
+    if smooth:
+        for i in [0, 1, 2, *range(7, q.shape[1])]:
+            out[:, i] = gcv(t, q[:, i])(s)
+        e = np.unwrap(Rotation.from_quat(q[:, 3:7], scalar_first=True).as_euler('ZXY'), axis=0)
+        out[:, 3:7] = Rotation.from_euler('ZXY', np.stack([gcv(t, e[:, k])(s) for k in range(3)], 1)).as_quat(
+            scalar_first=True)
+        return out
     out[:, :3] = CubicSpline(t, q[:, :3])(s)
     out[:, 7:] = CubicSpline(t, q[:, 7:])(s)
     rot = Rotation.from_quat(q[:, 3:7], scalar_first=True)
@@ -65,11 +80,11 @@ def lowest(m, q):
     return out
 
 
-def export(B, name, qpos, moves, factor=1., source='', **extra):
+def export(B, name, qpos, moves, factor=1., source='', smooth=False, **extra):
     """One copied clip (24 fps qpos) as a library move in MOVES: resampled, inside the stops, rate-limited, the lowest
     point kept where the copy put it, rest at each end."""
     lo, hi = B.lo + CLIP_MARGIN, B.hi - CLIP_MARGIN
-    q = resample(qpos, library.FPS, factor)
+    q = resample(qpos, library.FPS, factor, smooth)
     before = lowest(B.m, q)
     clipped = float(np.max(np.r_[0., (lo[7:] - q[:, 7:]).max(), (q[:, 7:] - hi[7:]).max()]))
     q[:, 7:] = np.clip(q[:, 7:], lo[7:], hi[7:])
@@ -96,6 +111,7 @@ def main():
     ap.add_argument('--true-time', action='store_true',
                     help='play each clip at true time for this body: its clean flights ballistic (ape_demand.video_gravity)')
     ap.add_argument('--no-tape', action='store_true', help='write the moves only, not the tracking tape and references')
+    ap.add_argument('--smooth', action='store_true', help='smoothing splines with data-chosen smoothness (resample)')
     a = ap.parse_args()
     B = library.Body()
     moves = a.out / 'moves'
@@ -112,7 +128,7 @@ def main():
             factor[c] = float(np.sqrt(g / g_robot))
     for c in a.clips:
         r = ape_retarget.retarget(a.track / f'{c}.npz', B.m)
-        rows.append(export(B, f'chimp-{c}', r['qpos'], moves, factor[c], f'generated chimp clip {c}',
+        rows.append(export(B, f'chimp-{c}', r['qpos'], moves, factor[c], f'generated chimp clip {c}', a.smooth,
                            contact_share=round(float(r['contact'].mean()), 3)))
     (moves / 'motions.json').write_text(json.dumps(dict(schema='cove50.agility.motions.v1', fps_generated=library.FPS,
         joint_names=[B.m.joint(i).name for i in range(1, B.m.njnt)], motions=rows), indent=1) + '\n')

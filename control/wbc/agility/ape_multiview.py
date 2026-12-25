@@ -247,6 +247,7 @@ def main():
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--moves', nargs='+', required=True)
     ap.add_argument('--methods', nargs='+', default=list(METHODS))
+    ap.add_argument('--smooth', action='store_true', help='smoothing splines in the export (ape_motions.resample)')
     a = ap.parse_args()
     B = library.Body()
     m = B.m
@@ -291,7 +292,8 @@ def main():
                 Q = F.run3(Q0, ape, rel, height, core_h, hand_h, root_y)
             moves = a.out / meth / 'moves'
             moves.mkdir(parents=True, exist_ok=True)
-            ape_motions.export(B, f'chimp-{mv}', Q, moves, 1., f'generated split-screen chimp clip {mv} ({meth})')
+            ape_motions.export(B, f'chimp-{mv}', Q, moves, 1., f'generated split-screen chimp clip {mv} ({meth})',
+                               a.smooth)
             summary[mv][meth] = dict(view_error_deg=view_errors(F2, Q, ape_s, ape_f),
                                      sink_mm=round(1000 * float(np.clip(-F2.lowest(Q), 0, None).max()), 1))
             print(mv, meth, summary[mv][meth], flush=True)
