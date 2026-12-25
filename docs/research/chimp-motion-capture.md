@@ -126,3 +126,22 @@ The 2026 pattern is one model that denoises video and "action" (any per-frame ve
 - AnimaX (arXiv 2506.19851): four views plus skeleton maps, triangulated to 3D, the closest idea; no code or weights released.
 - SAM 3D Animal, ORMA: 3D animals from one camera, four-legged body models only, no apes.
 
+## 7. Direction since 2026-12-25: a world model, not our tracker
+
+Owner: chimp motion comes from a world model (Cosmos 3) with real chimpanzee data; the skeleton fit above stops. The
+joint tracker stays as a cross-check only. Order: what the model does untrained, the gap, how much data, then sources.
+
+### Cosmos 3 Super (64B), untrained, 720p, 5 s (`control/wbc/worldmodel/baseline.py`, RunPod H200, $5.25)
+
+Two clips from a first frame of our generated clips (not real photos); the forward roll ran out of memory while decoding.
+
+- Knuckle-walk: a convincing young chimpanzee, hands and feet planted in a believable order, no limb changes seen.
+- Two-legged hops: body intact through crouch, take-off, flight and landing; about two hops in 5 s, not the five asked for.
+- **Time is wrong in flight:** the feet rise .7 leg lengths and stay up .83-.88 s. A body rising that far (.23 m at a
+  .325 m leg) is back down in about .43 s, so the clip runs about 2x slow; the hips fall at 4-10 leg lengths/s2 where
+  gravity gives about 30. Google Flow's hops have the same fault (3-5).
+- Tracked limb lengths wander 10-28% between thirds of a clip, as in the Flow clips (up to 80%); foreshortening and tracker error are in that, so
+  it proves no morphing.
+- Untrained, the model has no chimp body among its action outputs: joints beside the video need training in any case.
+- Cost: 11 minutes and about $1 per clip; Super needs 143 GB for this.
+

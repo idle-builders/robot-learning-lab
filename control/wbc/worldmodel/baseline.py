@@ -143,6 +143,7 @@ def main():
         v = (np.asarray(out.video).clip(0, 1) * 255).round().astype(np.uint8)
         iio.imwrite(a.out / f'{mv}-{kind}.mp4', v, fps=FPS, codec='libx264', quality=8, macro_block_size=8)
         slowest = max(slowest, time.time() - t)
+        del out, v  # the next clip's decoding needs the room
         rep['clips'].append(dict(move=mv, start=kind, seconds=round(time.time() - t),
                                  peak_gb=round(torch.cuda.max_memory_allocated() / 1e9, 1)))
         print(rep['clips'][-1], flush=True)
