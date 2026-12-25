@@ -1,9 +1,8 @@
 """What Cosmos 3 already does with a chimpanzee, before any training: the same moves from text alone and from a first
-frame, in the model's own structured prompt format. Runs on the Colab worker only (launch.py); weights are fetched here,
+frame, in the model's own structured prompt format. Runs on a rented GPU only (launch.py on Colab, pod.py on RunPod); weights are fetched here,
 one model at a time. Clips are written as they finish, the most telling ones first, so a stopped run still counts.
 """
 import argparse
-import gc
 import json
 import time
 from pathlib import Path
@@ -77,11 +76,14 @@ def main():
     ap.add_argument('--model', required=True)
     ap.add_argument('--revision', required=True)
     ap.add_argument('--shift', type=float, required=True)
-    ap.add_argument('--steps', type=int, default=30)
+    ap.add_argument('--steps', type=int, default=35)
+    ap.add_argument('--size', type=int, nargs=2, default=(480, 832), metavar=('H', 'W'))
     ap.add_argument('--images', type=Path, required=True)
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--budget-s', type=float, required=True)
     a = ap.parse_args()
+    global H, W
+    H, W = a.size
     began = time.time()
     a.out.mkdir(parents=True, exist_ok=True)
     rep = dict(model=a.model, revision=a.revision, gpu=torch.cuda.get_device_name(0), size=[H, W, FRAMES], clips=[], native={})
@@ -97,32 +99,17 @@ def main():
         p.vae.to(dtype=torch.float32)
         return p
 
-    small = vram < 20  # a T4: no native bfloat16, too little room for the transformer and the video decoder together
-    pipe = load(torch.float16 if small else torch.bfloat16)
-    frames, steps = FRAMES, a.steps
-    if small:
-        pipe.enable_model_cpu_offload()
-        z = pipe(prompt='A chimpanzee.', num_frames=17, height=256, width=256, num_inference_steps=2, guidance_scale=1.,
-                 output_type='latent', enable_safety_check=False).video
-        if not torch.isfinite(z).all():  # the squared activations overflow half precision: emulated bfloat16, shorter clips
-            print('half precision overflows; reloading in bfloat16', flush=True)
-            del pipe
-            gc.collect()
-            torch.cuda.empty_cache()
-            pipe = load(torch.bfloat16)
-            pipe.enable_model_cpu_offload()
-            frames, steps = 73, 20
-        rep['dtype'] = str(pipe.transformer.dtype)
-    elif size + 8 > vram:  # does not fit: layers move to the card as they are needed, much slower
+    pipe = load(torch.bfloat16)
+    if size + 8 > vram:  # does not fit: layers move to the card as they are needed, much slower
         pipe.enable_sequential_cpu_offload()
     else:
         pipe.to('cuda')
-    rep.update(frames=frames, steps=steps)
+    rep.update(frames=FRAMES, steps=a.steps)
     pipe.set_progress_bar_config(disable=True)
     neg = Path(weights, 'assets/negative_prompt.json')
     negative = json.dumps(json.loads(neg.read_text())) if neg.exists() else None
     rep.update(transformer_gb=round(size, 1), offloaded=size + 8 > vram, load_s=round(time.time() - began), negative=bool(negative))
-    print({k: rep[k] for k in ('gpu', 'transformer_gb', 'offloaded', 'load_s', 'negative', 'frames', 'steps')}, rep.get('dtype'), flush=True)
+    print({k: rep[k] for k in ('gpu', 'transformer_gb', 'offloaded', 'load_s', 'negative', 'frames', 'steps')}, flush=True)
     jobs = []
     for mv in MOVES:
         jobs += [(mv, 'image'), (mv, 'text')]
@@ -137,8 +124,8 @@ def main():
         kw = {}
         if kind == 'image':
             kw['image'] = Image.open(a.images / f'{mv}.png').convert('RGB')
-        out = pipe(prompt=prompt(*MOVES[mv], two_views=kind == 'two-views'), negative_prompt=negative, num_frames=frames,
-                   height=H, width=W, fps=float(FPS), num_inference_steps=steps, guidance_scale=6., output_type='np',
+        out = pipe(prompt=prompt(*MOVES[mv], two_views=kind == 'two-views'), negative_prompt=negative, num_frames=FRAMES,
+                   height=H, width=W, fps=float(FPS), num_inference_steps=a.steps, guidance_scale=6., output_type='np',
                    enable_safety_check=False, generator=torch.Generator('cuda').manual_seed(0), **kw)
         v = (np.asarray(out.video).clip(0, 1) * 255).round().astype(np.uint8)
         iio.imwrite(a.out / f'{mv}-{kind}.mp4', v, fps=FPS, codec='libx264', quality=8, macro_block_size=8)
