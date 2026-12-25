@@ -17,35 +17,6 @@
 schema: cove50-body-definition/1
 definition: neck-core
 owner: claude-code/opus-5.5 (T-v7bxz9)
-generators:
-- id: neck-core
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/neck-head/neck_core.py
-  - build
-  inputs:
-  - robot/actuators/interfaces/standard-parts.json
-  - artifacts/robot/actuators/interfaces/sources/st3215-3d/ST3215.step
-  - artifacts/robot/body/torso/torso-screws/parts/combined__stage1_center_torso_spine_chassis.step
-  - robot/body/neck-head/neck_anchor.json
-  - robot/body/standard-hardware/hardware-set.json
-  outputs:
-  - artifacts/robot/body/neck-head/core/records.json
-  - artifacts/robot/body/neck-head/core/parts
-  after:
-  - torso-screws
-  notes: 'The core neck''s parts (design-kit B-reps, the servos placed from the supplier STEP, sleeves, screws, pins, nuts), their manifest
-    entries, the linkage joints and the spine chassis with the neck''s pocket cut out (M-hnkamg).'
-compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
-- id: neck-core
-  into: roll-flip
-  call: robot/body/neck-head/neck_core.py:apply
-  takes: manifest
-  after: [neck-parts, torso-screws]
-  needs: [neck-core]
-  notes: 'drops the XM335 neck (cases, horns, root cradle, yaw-to-pitch link, pitch-to-head cradle, their screws) and the head_neck_collar
-    shell, adds the core-neck parts and the linkage joints driven by neck_pitch, and points the spine chassis at its pocketed STEP'
 config:
   PRINTED_MATERIAL:
     value: Bambu PAHT-CF
@@ -99,20 +70,24 @@ parts:
     half cylinder r 3.8 about the pin. Bed-face sleeve bores chamfered 0.5. Departure: the column''s root round 0.3 (the screw heads
     stand 0.35 mm off its faces).'
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Support: the 4 horn screws; load: the cross-pin bore (the head U''s pin). Cases: the push link''s crank force at the 40 % pitch
       limit with the head at 3 g down (75 N) and up (57 N), the head at 3 g sideways from its centre of mass, and the yaw servo at 40 %.'
     mesh_h_mm: 0.8
-    bonded:
-    - part: neck_post_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: neck_pitch
       offset_mm: [13.5, 0.0, 0.0]
     materials: [Bambu PAHT-CF]
     supports:
       yaw_horn_screws:
-        contact: [neck_post_horn_M3x6_0, neck_post_horn_M3x6_1, neck_post_horn_M3x6_2, neck_post_horn_M3x6_3]
-        gap_mm: 2.0
+        holes:
+          of: neck_post_steel_sleeves
+          screws:
+          - neck_post_horn_M3x6_0
+          - neck_post_horn_M3x6_1
+          - neck_post_horn_M3x6_2
+          - neck_post_horn_M3x6_3
+          gap_mm: 1.0
     load:
       contact: [neck_cross_pin]
       gap_mm: 0.3
@@ -272,9 +247,6 @@ parts:
     _doc: 'Support: the outer race (bottom lip and seat) and the cap (its seat on the ears and the nuts under them); load: the horn-side
       prong''s pin bore, the pitch servo at the 40 % limit (66 N at the pin), both ways.'
     mesh_h_mm: 0.8
-    bonded:
-    - part: neck_collar_lift_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
     supports:
@@ -330,18 +302,20 @@ parts:
     holds the outer race against the chin-down pull. Departure: a C, not a full ring: in front, the push link (on the lifter, |x| 6.7, its
     lower eye 1.4 mm over the race) sweeps +-94 deg about -y over yaw +-60, and nothing can stand over the race there.'
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Support: the two cap screws; load: the outer race on its lower face, the chin-down pull at the 40 % pitch limit (66 N): the race
       pushes the cap up.'
     mesh_h_mm: 0.5
-    bonded:
-    - part: neck_collar_cap_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
     supports:
       cap_screws:
-        contact: [neck_collar_cap_M2x8_0, neck_collar_cap_M2x8_1]
-        gap_mm: 1.0
+        holes:
+          of: neck_collar_cap_steel_sleeves
+          screws:
+          - neck_collar_cap_M2x8_0
+          - neck_collar_cap_M2x8_1
+          gap_mm: 1.0
     load:
       contact: [neck_lift_bearing]
       gap_mm: 0.1
@@ -399,6 +373,7 @@ parts:
     passes 0.13 mm over the concept''s r 10.5 hub; 1.25 round the 4.5 set tubes); the nub pocket leaves 0.45 mm radially round the static
     nub (0.7 with the 4.0 shop sleeves; it keeps 1.3 mm, two lines, to the tube bores on the idler''s r 7 bolt circle).'
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Support: the 3 hub screws; load: the tip pin bore. Pitch servo stall at the 40 % limit about the arm axis (1088 Nmm), plus the
       horn prong''s side push when the collar tilts (60 N, see neck_collar_lift).'
     mesh_h_mm: 0.8
@@ -408,8 +383,13 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       hub_screws:
-        contact: [neck_pitch_arm_horn_M3x6_0, neck_pitch_arm_horn_M3x6_1, neck_pitch_arm_horn_M3x6_2]
-        gap_mm: 2.0
+        holes:
+          of: neck_pitch_arm_horn_steel_sleeves
+          screws:
+          - neck_pitch_arm_horn_M3x6_0
+          - neck_pitch_arm_horn_M3x6_1
+          - neck_pitch_arm_horn_M3x6_2
+          gap_mm: 1.0
     load:
       contact: [neck_arm_pin_horn]
       gap_mm: 0.3
@@ -436,6 +416,7 @@ parts:
     its lower edge stays 1.5 mm over the front power carrier''s ledge (z 367.5) at the lowest lift; the r 10.5 / 4.5 outline came within
     0.26 mm.'
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Support: the 3 hub screws; load: the tip pin bore. It turns free on the idler, so it carries no servo torque: the collar''s tilt
       reaction at the 40 % pitch limit (1.25 Nm over the 34 mm between the prongs: 37 N, taken as 66 N) at the pin, both ways, and the
       prong''s side push (60 N).'
@@ -446,8 +427,13 @@ parts:
     materials: [Bambu PAHT-CF]
     supports:
       hub_screws:
-        contact: [neck_pitch_arm_idler_M3x6_0, neck_pitch_arm_idler_M3x6_1, neck_pitch_arm_idler_M3x6_2]
-        gap_mm: 2.0
+        holes:
+          of: neck_pitch_arm_idler_steel_sleeves
+          screws:
+          - neck_pitch_arm_idler_M3x6_0
+          - neck_pitch_arm_idler_M3x6_1
+          - neck_pitch_arm_idler_M3x6_2
+          gap_mm: 1.0
     load:
       contact: [neck_arm_pin_idler]
       gap_mm: 0.3
@@ -652,27 +638,30 @@ parts:
     2D) extruded along z into the bar''s face, its front 1.25 inside the L''s; each union rounds only its seam, the bed (+x face) and the
     deck face keep their edges.'
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Support: the 2 anchor screws in the pad; load: the yaw case''s 3 screw holes (rigid case). The yaw servo at the 40 % limit and the
       head at 3 g through the yaw output.'
     mesh_h_mm: 1.0
-    bonded:
-    - part: neck_yaw_mount_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: neck_yaw
       offset_mm: [0.0, 0.0, 20.81]
     materials: [Bambu PAHT-CF]
     supports:
       pad_anchor:
-        contact: [neck_yaw_mount_anchor_M3x8_0, neck_yaw_mount_anchor_M3x8_1]
-        gap_mm: 1.0
+        holes:
+          of: neck_yaw_mount_steel_sleeves
+          screws:
+          - neck_yaw_mount_anchor_M3x8_0
+          - neck_yaw_mount_anchor_M3x8_1
+          gap_mm: 1.0
     load:
       holes:
         of: neck_yaw_mount_steel_sleeves
-        mate: [neck_yaw_ST3215_case]
-        gap_mm: 0.5
-        r_max_mm: 2.0
-        rim_mm: 1.0
+        screws:
+        - neck_yaw_mount_case_top_M2x6_0
+        - neck_yaw_mount_case_top_M2x6_1
+        - neck_yaw_mount_case_bottom_M2x6_0
+        gap_mm: 1.0
       rigid: true
     load_cases:
       yaw_stall_40pct:
@@ -732,11 +721,11 @@ parts:
 - match: neck_pitch_mount
   kind: printed
   line: print:neck_pitch_mount
-  edges:      # the anchor boss's washer pocket floor (y 26.7, the tubes' ends) is the 6.0 mm press tip's land; a 0.3 round in its
+  edges:      # the anchor boss's washer pocket floor (y 29.7, the tubes' ends) is the 6.0 mm press tip's land; a 0.3 round in its
               # floor-to-wall edge stood 5.1-5.5 mm3 in the tip's way (hardware set, T-nbjes7)
     sharp_ok_boxes:
-    - lo_mm: [-10.2, 26.6, 348.8]
-      hi_mm: [3.2, 26.8, 355.2]
+    - lo_mm: [-10.2, 29.6, 348.8]
+      hi_mm: [3.2, 29.8, 355.2]
       why: washer_pocket_press_land
   name: Neck pitch servo mount (U round the pitch ST3215's lower case, on the chassis pad)
   make_buy: make
@@ -771,27 +760,29 @@ parts:
     T-ehaxks: along +x its raised +y band ran through the far horn-side boss). Rounded by construction: (x, z) outlines extruded along y,
     each union rounding its seam.'
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Support: the 2 anchor screws in the pad; load: the pitch case''s 2 horn-side screw holes (rigid case). The pitch servo at the 40 % limit
       about its output and the arm pin''s lift force (66 N) with the collar''s side push on the horn arm (60 N).'
     mesh_h_mm: 1.0
-    bonded:
-    - part: neck_pitch_mount_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: neck_pitch_arms
       offset_mm: [0.0, 5.0, 0.0]
     materials: [Bambu PAHT-CF]
     supports:
       pad_anchor:
-        contact: [neck_pitch_mount_anchor_M3x8_0, neck_pitch_mount_anchor_M3x8_1]
-        gap_mm: 1.0
+        holes:
+          of: neck_pitch_mount_steel_sleeves
+          screws:
+          - neck_pitch_mount_anchor_M3x10_0
+          - neck_pitch_mount_anchor_M3x10_1
+          gap_mm: 1.0
     load:
       holes:
         of: neck_pitch_mount_steel_sleeves
-        mate: [neck_pitch_ST3215_case]
-        gap_mm: 0.5
-        r_max_mm: 2.0
-        rim_mm: 1.0
+        screws:
+        - neck_pitch_mount_case_horn_M2x10_0
+        - neck_pitch_mount_case_horn_M2x10_1
+        gap_mm: 1.0
       rigid: true
     load_cases:
       pitch_stall_40pct:
@@ -806,32 +797,32 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.5x2.1x4
-    name: '304 steel sleeve 3.5 x 2.1 x 4 mm (M2)'
+  - line: sleeve:3.5x2.1x8
+    name: '304 steel sleeve 3.5 x 2.1 x 8 mm (M2)'
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 4
+      length_mm: 8
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: 'eBay.de (listing 356750362408)'
     part_number: unknown
-    notes: 'Hardware set (T-nbjes7). Horn-side arm, one per case screw.'
-  - line: sleeve:4.5x3.1x3
-    name: '304 steel sleeve 4.5 x 3.1 x 3 mm (M3)'
+    notes: 'Hardware set (T-nbjes7). Horn-side arm, one per case screw (4 mm before T-8xkzgx).'
+  - line: sleeve:4.5x3.1x6
+    name: '304 steel sleeve 4.5 x 3.1 x 6 mm (M3)'
     quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 3
+      length_mm: 6
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: 'eBay.de (listing 358802411763)'
     part_number: unknown
-    notes: 'Hardware set (T-nbjes7). On the pad, one per anchor screw: from the pad face to the floor of the boss''s washer pocket, flush
+    notes: 'Hardware set (T-nbjes7). On the pad, one per anchor screw: from the pad face to the floor of the washer pocket in the plate, flush (3 mm before T-8xkzgx)
       (was the shop 4.5 x 3.1 x 3.5 to the boss face).'
   section: Neck / head
 - match:
@@ -889,12 +880,11 @@ parts:
   section: Neck / head
 - match:
   - neck_yaw_mount_anchor_M3x8_*
-  - neck_pitch_mount_anchor_M3x8_*
   kind: hardware
   line: hw:M3-x-8-ISO-7380-1
   name: M3 x 8 ISO 7380-1
   make_buy: buy
-  quantity: 4
+  quantity: 2
   spec:
     kind: screw
     thread: M3
@@ -908,14 +898,30 @@ parts:
     was a shop 3.5 sleeve), the insert''s full 4.0 engaged, and 0.1 mm nominal clearance to the floor of the 0.6 mm tip bore.'
   section: Neck / head
 - match:
+  - neck_pitch_mount_anchor_M3x10_*
+  kind: hardware
+  line: hw:M3-x-10-ISO-7380-1
+  name: M3 x 10 ISO 7380-1
+  make_buy: buy
+  quantity: 2
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    standard: ISO 7380-1
+    length_mm: 10
+  supplier: unknown
+  part_number: M3 x 10 ISO 7380-1
+  notes: 'Standard part. The pitch mount''s 2 anchors: 6 mm tube + washer (stack 6.5) in its thicker plate, 3.0 mm of full thread in the insert, one diameter; an M3x12 would stand 0.9 mm into the end of the pad''s bore (T-8xkzgx).'
+  section: Neck / head
+- match:
   - neck_yaw_mount_case_top_M2x6_*
-  - neck_pitch_mount_case_horn_M2x6_*
   - neck_yaw_mount_case_bottom_M2x6_*
   kind: hardware
   line: hw:M2-x-6-ISO-7380-1
   name: M2 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 5
+  quantity: 3
   spec:
     kind: screw
     thread: M2
@@ -927,6 +933,23 @@ parts:
   notes: 'Standard part. Servo mounts to the ST3215 cases'' M2 holes (plastic; the modelled tap depth 1.4 (+y) / 2.8 (-y) mm, the drawing
     gives none, as the foot roll''s PA2 screws read them). The yaw mount''s bottom arm screw (case-y.4, on the bench) was an M2x5 on a
     shop 2.0 sleeve; hardware set (T-nbjes7): M2x6 on a 3 mm set tube, head under the arm, the same 2.3 of the 2.8 mm hole engaged.'
+  section: Neck / head
+- match:
+  - neck_pitch_mount_case_horn_M2x10_*
+  kind: hardware
+  line: hw:M2-x-10-ISO-7380-1
+  name: M2 x 10 ISO 7380-1
+  make_buy: buy
+  quantity: 2
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    standard: ISO 7380-1
+    length_mm: 10
+  supplier: unknown
+  part_number: M2 x 10 ISO 7380-1
+  notes: 'Standard part. The pitch mount''s 2 case screws on their 8 mm tubes (T-8xkzgx).'
   section: Neck / head
 - match:
   - neck_yaw_mount_anchor_washer_*
@@ -1080,11 +1103,11 @@ assembly:
       past the idler strip. The earlier +x path drove the raised +y band through the far boss (28 mm3 overlap at 20.4 mm of travel).'
   - id: neck_pitch_bench:case-screws
     subassembly: neck_pitch_bench
-    screw: [neck_pitch_mount_case_horn_M2x6_0, neck_pitch_mount_case_horn_M2x6_1]
+    screw: [neck_pitch_mount_case_horn_M2x10_0, neck_pitch_mount_case_horn_M2x10_1]
     direction: screw axis
     after: [neck_pitch_bench:servo]
     status: designer
-    derived: 'designer 2026-12-10 (T-v7bxz9): the horn-side arm''s 2 M2x6 from +y (1.3 mm hex); the idler strip takes no screw (option C1,
+    derived: 'designer 2026-12-10 (T-v7bxz9): the horn-side arm''s 2 M2x10 from +y (1.3 mm hex); the idler strip takes no screw (option C1,
       owner M-grbg3h, T-ehaxks round 5).'
   - id: torso:neck-yaw-servo
     subassembly: torso
@@ -1108,7 +1131,7 @@ assembly:
   - id: torso:neck-pitch-servo
     subassembly: torso
     part: [neck_pitch_ST3215_case, neck_pitch_ST3215_horn, neck_pitch_ST3215_idler, neck_pitch_mount, neck_pitch_mount_steel_sleeves]
-    with: [neck_pitch_mount_case_horn_M2x6_0, neck_pitch_mount_case_horn_M2x6_1]
+    with: [neck_pitch_mount_case_horn_M2x10_0, neck_pitch_mount_case_horn_M2x10_1]
     direction: [0.0, 0.0, -1.0]
     after: [torso:neck-yaw-anchor, neck_pitch_bench:case-screws]
     status: designer
@@ -1117,12 +1140,12 @@ assembly:
       the pad''s rear face behind the yaw servo.'
   - id: torso:neck-pitch-anchor
     subassembly: torso
-    screw: [neck_pitch_mount_anchor_M3x8_0, neck_pitch_mount_anchor_M3x8_1]
+    screw: [neck_pitch_mount_anchor_M3x10_0, neck_pitch_mount_anchor_M3x10_1]
     with: [neck_pitch_mount_anchor_washer_0, neck_pitch_mount_anchor_washer_1]
     direction: screw axis
     after: [torso:neck-pitch-servo]
     status: designer
-    derived: 'designer 2026-12-09 (T-v7bxz9): the horn-side arm''s 2 ISO 7380-1 M3x8 from behind (2.0 mm hex), each on an ISO 7092 washer
+    derived: 'designer 2026-12-09 (T-v7bxz9): the horn-side arm''s 2 ISO 7380-1 M3x10 from behind (2.0 mm hex), each on an ISO 7092 washer
       in the boss pocket, into the pad''s brass inserts.'
   - id: neck_head:core-post
     subassembly: neck_head

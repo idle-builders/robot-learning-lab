@@ -1149,33 +1149,6 @@ def build(out=ART):
 STALE = ("head_seat_", "head_skin_", "head_root_M3", "heatsink_guard_M2p5_washer_")
 
 
-def apply(man: dict) -> list[str]:
-    """Compose step (into roll-flip, after neck-core): the carrier and its insert set take the files head_unit.py build wrote, the
-    one-piece skin leaves, the skin halves, their sleeve / insert sets and the seat and skin screws come in."""
-    f = ART / "records.json"
-    if not f.exists():
-        print(f"WARNING head unit: {_rel(f)} missing; run head_unit.py build. The carrier and the one-piece skin stay as they are.")
-        return ["head unit: not built"]
-    doc = json.loads(f.read_text())
-    recs = {r["name"]: r for r in doc["parts"]}
-    log = []
-    gone = [p["name"] for p in man["parts"] if p["name"] in doc["replaces"] or p["name"].startswith(STALE)]
-    man["parts"] = [p for p in man["parts"] if p["name"] not in gone]
-    for p in man["parts"]:
-        if p["name"] in recs:                     # the carrier and its insert set: same entries, new files and facts
-            r = recs.pop(p["name"])
-            for k in ("native_step", "native_step_sha256", "mesh", "mesh_sha256", "bounds_mm", "native_solid_count", "native_validity",
-                      "volume_mm3", "mass_kg", "mass_basis", "material", "head_unit"):
-                if k in r:
-                    p[k] = r[k]
-            for k in ("neck_parts", "placement_offset_mm", "native_step_offset_mm"):
-                p.pop(k, None)
-            log.append(f"{p['name']}: head_unit.py build files")
-    man["parts"] += list(recs.values())
-    log.append(f"head unit: dropped {', '.join(gone) or 'nothing'}; added {', '.join(sorted(recs))}")
-    return log
-
-
 def main():
     import argparse
     ap = argparse.ArgumentParser()

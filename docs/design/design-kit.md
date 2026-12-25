@@ -92,6 +92,9 @@ continuous design".
    - Button or flat heads sit flush in the wells.
    - Every clamped printed hole carries a pressed 304 sleeve. Size the joint for a sleeve sold at the required length (owner decisions 2026-11-18 and 2026-12-04).
    - Captive nuts sit in open slots.
+   - A fall on a skin far from its screws pries the screw bosses. Rest the skin on the connector there with two or three
+     ribs behind it, 0.1-0.2 mm off the connector: at 0.3-0.4 mm most of the bending comes before contact (thigh shells
+     and hip cheeks, T-8xkzgx). Give the fem support `stop_gap_mm`.
 
 ### What to report with a shell candidate
 
@@ -108,8 +111,7 @@ continuous design".
 
 **References:** the shoulder U connectors in `robot/body/arm/shoulder_clevis.py` ("Much better the two U connectors
 look clean now", owner 2026-11-20, M-rya3ty; arc bar approved 2026-11-24, M-eb6cxz). Also the thigh H-cage
-(`robot/body/leg/build_upper_hip_connectors.py`, D-15) and the forearm clevis
-(`robot/body/ape-proportions/forearm_clevis.py`).
+(`robot/body/leg/build_upper_hip_connectors.py`, D-15) and the forearm (`robot/body/arm/forearm.py`).
 
 ### Vocabulary: I, U, H, Y
 
@@ -146,6 +148,8 @@ Build a connector from these shapes. If a part fits none of them, rethink the la
   - Keep sleeve faces flat.
 - **Hubs and bosses:**
   - Hub radius = bolt circle + sleeve radius + about 2.75 mm wall (shoulder: r 7 + 2.25 + 2.75 = 12).
+  - A stress spot at a sleeve's edge: lengthen its grip first (set tube 2 -> 4 mm, plate with it). It roughly doubled the
+    local strength ratio of the upper arm's yaw plate, more than a wider hub does (T-8xkzgx).
   - Boss wall around a sleeve: 1.5-2 mm. Head pockets keep at least 2 mm of wall.
 - **Fasteners:**
   - A pressed 304 sleeve in every clamped printed hole. Use stocked sleeve and spacer sizes from `robot/body/checks/data/shop_sleeves.json`.
@@ -260,7 +264,11 @@ measured causes here with their numbers.
 
 ### Causes measured, and what fixed them
 
-1. **Rounding after the fact.** `rf_round` in `robot/body/leg/build_upper_hip_connectors.py` tries
+1. **Rounding after the fact.** A feature added to a part whose rounds go in one call can
+   break that call and send it into the edge-by-edge search: the hip yaw bracket's 1.9 mm pad took its body from 0.6 to
+   35 s (final 40 -> 72 s) because its root has no room for the 1.0 round. Add the feature after the body's call and
+   round it in one of its own, at the radius that fits (final 27 s, the identical solid). A fallback search should also
+   work per group of touching edges, not over all edges at once (same bracket's hole mouths 20 -> 10 s). `rf_round` in `robot/body/leg/build_upper_hip_connectors.py` tries
    all selected edges together, then retries smaller groups down to single edges and smaller radii. The legacy
    roll-flip builder spent about 800 s of 15 min in 377 rounding calls. Accepted steps require a closed mesh
    at 0.03 mm and a STEP round trip, and those checks are the cost, not the fillets: on `leg.pitch-roll` (369 s final,

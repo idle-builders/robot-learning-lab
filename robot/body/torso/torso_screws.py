@@ -265,67 +265,8 @@ def neck_anchor_inserts(na: dict) -> list:
     return [_y_cyl(x, y0, y1, z, float(ins["ro"])).cut(_y_cyl(x, y0 - 0.05, y1 + 0.05, z, minor / 2)) for x, z in na["sites_xz_mm"]]
 
 
-def swap_parts(parts):
-    """The manifest part list with the stage 1 (rail bores), 3 and 4 carriers + sleeves replaced by the rebuilt ones, the stale
-    torso_mate hardware dropped and the 8 stage 4 board screws replaced by the generated ones. Without the build output the manifest stays buildable (unedited stage 3, stale parts kept) and says so."""
-    if not (OUT / "records.json").exists():
-        print(f"WARNING torso screws: {(OUT / 'records.json').relative_to(ROOT)} missing, the UNEDITED stage 3 carrier and the "
-              "stale torso_mate parts stay in the manifest; run `.venv/bin/python -B robot/body/torso/torso_screws.py build` "
-              "(T-nh6ytf) first")
-        return parts
-    doc = json.loads((OUT / "records.json").read_text())
-    recs, added = doc["records"], doc.get("added", {})
-    new = {q["name"]: q for q in doc.get("screws", [])}           # stage 4 board screws replace the legacy ones of the same name
-    drop_legacy = bool(new) or any(n.startswith(LEGACY_BOARD_SCREWS) for n in added)
-    if not drop_legacy:
-        print(f"WARNING torso screws: {(OUT / 'records.json').relative_to(ROOT)} has no generated stage 4 board screws (written "
-              "before T-htfaaz); the legacy IMU_M2x6 / ADC_M2x6 rows stay; rerun `.venv/bin/python -B robot/body/torso/torso_screws.py build`")
-    res = []
-    for p in parts:
-        if p["name"].startswith(STALE) or p["name"] in added:     # added: re-applied below (idempotent)
-            continue
-        if p["name"].startswith(GENERATED) and p["name"] not in added:   # interface hardware of an earlier build (other names)
-            continue
-        if p["name"] in new:
-            res.append(new.pop(p["name"]))
-            continue
-        if p["name"] in doc.get("moved", {}):                     # moved back with the outer dorsal cells (absolute fields: idempotent)
-            q = dict(p); q.update(doc["moved"][p["name"]]); q.pop("placement_offset_mm", None)
-            res.append(q)
-            continue
-        if drop_legacy and p["name"].startswith(LEGACY_BOARD_SCREWS):
-            continue
-        if p["name"].startswith(LEGACY_PITCH_SCREWS):            # replaced by the generated M2x12 (added)
-            continue
-        if p["name"] in recs:
-            q = dict(p); q.update(recs[p["name"]]); q.pop("native_step_offset_mm", None); q.pop("placement_offset_mm", None)
-            q["torso_screws"] = "rebuilt by robot/body/torso/torso_screws.py (T-j4yf5h)"
-            res.append(q)
-        else:
-            res.append(p)
-    tmpl = next((p for p in res if p["name"] == STAGE1_SLEEVES), None)
-    for n, rec in added.items():                 # threaded stage-1 sleeves and their screws (T-bv7bwe)
-        q = {k: v for k, v in (tmpl or {}).items() if k in ("color", "display_group", "display_groups", "parent_assembly",
-                                                              "inspection_reference", "overlay_id")}
-        q.update(name=n, **rec)
-        q["torso_screws"] = "added by robot/body/torso/torso_screws.py (T-j4yf5h: stage joints, hip yaw case screws)"
-        res.append(q)
-    return res + list(new.values())
-
-
-def apply(variant: Path = VARIANT, out: Path | None = None):
-    """Patch a roll-flip variant manifest in place (or into `out`)."""
-    man = json.loads(variant.read_text())
-    n0 = len(man["parts"])
-    man["parts"] = swap_parts(man["parts"])
-    (out or variant).write_text(json.dumps(man, indent=1) + "\n")
-    print("wrote", out or variant, n0, "->", len(man["parts"]), "parts")
-
-
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["build", "apply"])
-    ap.add_argument("--variant", default=str(VARIANT))
-    ap.add_argument("--out", default=None)
-    a = ap.parse_args()
-    build() if a.phase == "build" else apply(Path(a.variant), Path(a.out) if a.out else None)
+    ap.add_argument("phase", choices=["build"])
+    ap.parse_args()
+    build()

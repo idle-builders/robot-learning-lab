@@ -528,35 +528,6 @@ REPLACED = ("upper__neck_yaw_case_XM335", "upper__neck_pitch_case_XM335", "upper
 DROP_ON_APPLY = REPLACED      # head_neck_collar too (owner 2026-12-09: removed; it was screwed to the XM335 yaw-to-pitch link)
 
 
-def apply(man: dict) -> list[str]:
-    """Compose step (into roll-flip): drop the XM335 neck and its connectors / screws, add the core-neck parts of
-    records.json, and point the spine chassis at its pocketed STEP (M-hnkamg)."""
-    f = ART / "records.json"
-    if not f.exists():
-        print(f"WARNING neck core: {f.relative_to(ROOT)} missing; run neck_core.py build. The XM335 neck stays.")
-        return ["neck core: not built, XM335 neck kept"]
-    doc = json.loads(f.read_text())
-    recs = doc["parts"]
-    before = len(man["parts"])
-    gone = [p["name"] for p in man["parts"] if p["name"].startswith(DROP_ON_APPLY)]
-    man["parts"] = [p for p in man["parts"] if not p["name"].startswith(DROP_ON_APPLY)]
-    have = {p["name"] for p in man["parts"]}
-    man["parts"] += [r for r in recs if r["name"] not in have]
-    joints = doc.get("joints", [])
-    names = {j["name"] for j in joints}
-    man["joints"] = [j for j in man["joints"] if j["name"] not in names] + joints
-    log = [f"neck core: dropped {len(gone)} XM335-neck parts ({', '.join(sorted(gone)[:6])}...), added {len(recs)} parts "
-           f"({before} -> {len(man['parts'])}) and {len(joints)} linkage joints driven by neck_pitch"]
-    ch = doc.get("chassis")
-    for p in man["parts"]:
-        if ch and p["name"] == CHASSIS:
-            p.update(ch)
-            for k in ("native_step_offset_mm", "placement_offset_mm"):
-                p.pop(k, None)
-            log.append(f"neck core: {CHASSIS} -> its pocketed STEP {ch['native_step']} ({ch['neck_core']})")
-    return log
-
-
 # ---------------------------------------------------------------------------------------------- measure (built parts)
 def built_parts(src=ART):
     """{name: (trimesh, link, kind)} of the built parts (records.json) and the document."""

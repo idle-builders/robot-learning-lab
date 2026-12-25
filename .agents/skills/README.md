@@ -4,7 +4,7 @@ One folder per skill, in the [Agent Skills](https://agentskills.io) layout (`SKI
 
 | Skill | For |
 |---|---|
-| [ape-cad](ape-cad/SKILL.md) | body parts, shells, connectors, hardware, body definitions and BOM, design checks, make.py, CAD worktrees, 3D Builds pages |
+| [ape-cad](ape-cad/SKILL.md) | body parts, shells, connectors, hardware, body definitions and BOM, design checks, parts.py, CAD worktrees, 3D Builds pages |
 | [ape-control](ape-control/SKILL.md) | training, replaying and evaluating policies (WBC, PPO, BC), reward design, body changes reaching the controller |
 | [ape-experiments](ape-experiments/SKILL.md) | choosing and planning experiments, evaluation design, learning materials |
 | [ape-inspector](ape-inspector/SKILL.md) | publishing and inspecting results in the learning dashboard |

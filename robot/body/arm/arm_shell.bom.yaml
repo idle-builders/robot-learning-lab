@@ -9,32 +9,6 @@
 schema: cove50-body-definition/1
 definition: arm-shell
 owner: arm shell session (Idle T-tph7xb)
-generators:
-- id: arm-shell
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/arm/arm_shell.py
-  - apply
-  inputs:
-  - artifacts/robot/body/arm/shoulder-clevis/shells/assembly-parts-shoulder-u-shells.json
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  - robot/body/checks/data/materials.json
-  - artifacts/robot/body/hand/parts/R_hand_ST3215_case.npz
-  outputs:
-  - artifacts/robot/body/arm/arm-shell/assembly-parts-arm-shell.json
-  - artifacts/robot/body/arm/arm-shell/parts
-  - artifacts/robot/body/arm/arm-shell/report.json
-  manifest_out: artifacts/robot/body/arm/arm-shell/assembly-parts-arm-shell.json
-  resources:
-    limit_gb: 6
-    timeout_s: 1800
-  notes: Writes the arm-shell manifest from the shoulder-shells body. The pelvis-core-body generator then composes the selected manifest, replacing the
-    centre shells with the pelvis core. Shape parameters (STATIONS, CAP, SEAM, ELB, FORE_SPLIT, WALL, RUN_CLEAR) are code
-    constants fitted by `arm_shell.py fit` (not part of the rebuild); joint ranges from the definitions (bom_config).
-    The six printed upper-arm covers use this builder's closed meshes as their print source (owner M-kfjnn7).
-  after:
-  - shoulder-shells
 parts:
 - match: R_upper_arm_front_hard_cover
   kind: printed
@@ -42,7 +16,6 @@ parts:
   name: R_upper_arm_front_hard_cover
   make_buy: make
   quantity: 1
-  generator: arm-shell
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -57,7 +30,6 @@ parts:
   name: R_upper_arm_back_hard_cover
   make_buy: make
   quantity: 1
-  generator: arm-shell
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -72,7 +44,6 @@ parts:
   name: R_upper_arm_lower_cover
   make_buy: make
   quantity: 1
-  generator: arm-shell
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -90,7 +61,6 @@ parts:
   name: R_fore_front_hard_cover
   make_buy: make
   quantity: 1
-  generator: arm-shell
   process:
     printer: Bambu X2D
     material: Bambu PETG-CF
@@ -106,7 +76,6 @@ parts:
   name: R_fore_back_hard_cover
   make_buy: make
   quantity: 1
-  generator: arm-shell
   process:
     printer: Bambu X2D
     material: Bambu PETG-CF
@@ -122,7 +91,6 @@ parts:
   name: L_upper_arm_front_hard_cover
   make_buy: make
   quantity: 1
-  generator: arm-shell
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -137,7 +105,6 @@ parts:
   name: L_upper_arm_back_hard_cover
   make_buy: make
   quantity: 1
-  generator: arm-shell
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -152,7 +119,6 @@ parts:
   name: L_upper_arm_lower_cover
   make_buy: make
   quantity: 1
-  generator: arm-shell
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -170,7 +136,6 @@ parts:
   name: L_fore_front_hard_cover
   make_buy: make
   quantity: 1
-  generator: arm-shell
   process:
     printer: Bambu X2D
     material: Bambu PETG-CF
@@ -186,7 +151,6 @@ parts:
   name: L_fore_back_hard_cover
   make_buy: make
   quantity: 1
-  generator: arm-shell
   process:
     printer: Bambu X2D
     material: Bambu PETG-CF
@@ -202,7 +166,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: arm-shell
   contains:
   - line: sleeve:3.5x2.1x2
     name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
@@ -225,7 +188,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: arm-shell
   contains:
   - line: sleeve:4.5x3.1x2
     name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
@@ -248,7 +210,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: arm-shell
   contains:
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
@@ -271,7 +232,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: arm-shell
   contains:
   - line: sleeve:4.5x3.1x2
     name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
@@ -294,7 +254,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: arm-shell
   contains:
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
@@ -317,7 +276,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: arm-shell
   contains:
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
@@ -353,7 +311,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: arm-shell
   contains:
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
@@ -390,7 +347,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: arm-shell
   contains:
   - line: sleeve:3.5x2.1x2
     name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
@@ -413,7 +369,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: arm-shell
   contains:
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
@@ -449,7 +404,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: arm-shell
   contains:
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
@@ -490,7 +444,6 @@ parts:
   name: M2 x 10 ISO 7380-1
   make_buy: buy
   quantity: 4
-  generator: arm-shell
   spec:
     kind: screw
     thread: M2

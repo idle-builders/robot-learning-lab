@@ -12,11 +12,14 @@ part_settings[part]["fem"] (ctx.settings: definition over part_settings.json and
                    the joint form follows the joint when the part moves; load_centroid = the load patch's nodal-weight centroid
   open_difference  text: known difference to the old study (echoed into the fem and fem_setup reports)
   supports         {"name": PATCH, ...} clamped (all nodes of every support patch fixed)
+                   "stop_gap_mm": g in one patch: a stop the part touches only after its patch has moved g along the load's force (a rib's tip just off a
+                   connector): the solution without it up to there, with it held for the rest of the load (solve, stop)
   load             PATCH                 the wrench is distributed over it (minimum-weight, 6 components)
   load_cases       {"name": {"wrench_N_Nmm": [Fx, Fy, Fz, Mx, My, Mz]} | {"stall": {"joint": J, "torque_Nmm": T}} | {"hand_envelope": {...}} (checks/arm_loads.py: many wrenches)
                               | {"transfer": {"F_N": [..], "M_Nm": [..], "scale": s, "from_mm": [x, y, z], "lever": l}}}   transfer = a force / moment given at from_mm,
                    scaled, moment at the origin M*s + l * (from - origin) x F*s (neck-head head wrench)
-  materials        [names in data/materials.json]   default: the part's process.material
+                   "stress_test": true in a case: reported, never fails the check (a load beyond the owner's targets shows a limit, AGENTS.md)
+  materials        [names in data/materials.json]   default: the part's process.material; only the process.material can fail the check
   regions          [{"material": name, "where": REGION, "only_polymer": bool}]   elements taking another material (by centroid; bore_collars: see there), in order, later ones overwrite earlier
                    (an Al seat with only_polymer keeps the steel collars set before it); distinct materials of bonded + regions: at most two
                    REGION = {"bore_collars": {"of": sleeve part, "r_extra_mm": r, "end_extra_mm": e}}   per sleeve of the sleeve part: within r of the part's bore it is
@@ -208,6 +211,8 @@ def layer_direction(ctx, part, variant=None):
     else:
         out["fallback"] = "no print direction" if up is None else f"print direction {up} is not along an axis"
         out.update(source="stored layer_normal_axes (fallback: " + out["fallback"] + ")", axes=[AX[a] for a in stored])
+        if not stored and v is not None:      # a tilted print with no stored axis (hip cheek shell): the nearest axis
+            out.update(source=f"nearest axis to {out['fallback']} ({np.degrees(np.arccos(min(abs(v[k]) / np.linalg.norm(v), 1.0))):.0f} deg off)", axes=[k])
     return out
 
 
@@ -319,7 +324,9 @@ def sleeve_bores(ctx, part, sleeves, r_max=5.0, r_tol=0.3):
         lo, hi = min(_span(h, od)[0] for h in t), max(_span(h, od)[1] for h in t)
         seat = [b for b in bores if abs(b["r"] - od["r"]) <= r_tol and _coaxial(od, b) and _span(b, od)[1] > lo and _span(b, od)[0] < hi]
         src, r = "sleeve OD", od["r"]
-        if seat:
+        if seat:      # the bore, not a head pocket of nearly its size on the same axis
+            near = min(abs(b["r"] - od["r"]) for b in seat)
+            seat = [b for b in seat if abs(b["r"] - od["r"]) <= near + 1e-3]
             src, r = "bore", max(b["r"] for b in seat)
             lo, hi = max(lo, min(_span(b, od)[0] for b in seat)), min(hi, max(_span(b, od)[1] for b in seat))
         out.append(dict(r=r, centre=od["centre"] + 0.5 * (lo + hi) * od["axis"], axis=od["axis"], half_len=0.5 * (hi - lo), source=src))
@@ -803,14 +810,14 @@ def _cent_area(mesh):
     return v.mean(axis=1), 0.5 * np.linalg.norm(np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]), axis=1)
 
 
-BORE_WALL_TOL_MM = 0.06     # a node lies on a bore wall within this of its radius (a mesh-only part's remeshed surface moves up to 0.05 mm)
+BORE_WALL_TOL_MM = (0.06, 0.15)     # a node lies on a bore wall within this of its radius: a STEP part, a mesh-only part (its print facets remeshed)
 
 
 def _bore_wall(mesh, cent, h):
     """Mask of the surface triangles on the cylinder h (r, centre, axis, half_len): all three nodes at its radius, the centroid along its length."""
     rel = mesh["points"] - h["centre"]
     al = rel @ h["axis"]
-    on = np.abs(np.linalg.norm(rel - np.outer(al, h["axis"]), axis=1) - h["r"]) <= BORE_WALL_TOL_MM
+    on = np.abs(np.linalg.norm(rel - np.outer(al, h["axis"]), axis=1) - h["r"]) <= BORE_WALL_TOL_MM[mesh.get("source") == "closed surface mesh"]
     return on[mesh["tri"]].all(axis=1) & (np.abs((cent - h["centre"]) @ h["axis"]) <= h["half_len"] + 1e-3)
 
 
@@ -1040,13 +1047,72 @@ def spd_solve(A, rhs, method, B=None):
     return np.column_stack(out)
 
 
-def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=None, field_path=None, field_case=None, solver=None, rigid_load=False, envelopes=None, release=None):
+def _stop_normal(mesh, sw):
+    """Area-weighted outward unit normal of the boundary triangles whose three vertices lie on the stop patch (`sw > 0`)."""
+    pts, tet = mesh["points"], mesh["tet"]
+    in_sw = sw > 0
+    f_idx = ((1, 2, 3, 0), (0, 2, 3, 1), (0, 1, 3, 2), (0, 1, 2, 3))
+    hit_tets = np.flatnonzero(in_sw[tet].sum(axis=1) >= 3)
+    faces, opps = [], []
+    for a, b, c, d in f_idx:
+        t_ = tet[hit_tets]
+        m_ = in_sw[t_[:, a]] & in_sw[t_[:, b]] & in_sw[t_[:, c]]
+        if m_.any():
+            faces.append(t_[m_][:, [a, b, c]])
+            opps.append(t_[m_, d])
+    if not faces:
+        raise ValueError("stop_gap_mm patch has no boundary triangle on the part's surface")
+    faces, opps = np.vstack(faces), np.concatenate(opps)
+    touch = np.flatnonzero(in_sw[tet].any(axis=1))
+    all_f = np.sort(np.vstack([tet[touch][:, [a, b, c]] for a, b, c, _ in f_idx]).astype(np.int32), axis=1)
+    dt = np.dtype([("a", np.int32), ("b", np.int32), ("c", np.int32)])
+    uk, cnt = np.unique(np.ascontiguousarray(all_f).view(dt).ravel(), return_counts=True)
+    bnd = uk[cnt == 1]
+    sub = np.ascontiguousarray(np.sort(faces.astype(np.int32), axis=1)).view(dt).ravel()
+    is_bnd = np.isin(sub, bnd)
+    if not is_bnd.any():
+        raise ValueError("stop_gap_mm patch has no exterior boundary triangle")
+    bf, bo = faces[is_bnd], opps[is_bnd]
+    p0, p1, p2, po = pts[bf[:, 0]], pts[bf[:, 1]], pts[bf[:, 2]], pts[bo]
+    cr = np.cross(p1 - p0, p2 - p0)
+    sign = np.where(np.einsum("ij,ij->i", cr, po - p0) > 0, -1.0, 1.0)
+    vec = (cr * (0.5 * sign[:, None])).sum(axis=0)
+    nrm = float(np.linalg.norm(vec))
+    if nrm < 1e-9:
+        raise ValueError("stop_gap_mm patch boundary normals cancel out: cannot determine closing direction")
+    return vec / nrm
+
+
+def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=None, field_path=None, field_case=None, solver=None, rigid_load=False, envelopes=None, release=None, stop=None, stop_slide=None, basis_only=False):
     """Static solve: moved from motor-refit/fem_refit.solve (same maths, same outputs) with the material table from
     data/materials.json: mesh material ids 0 / 2 = the setup's bonded materials (bonded = slot_materials(setup)), 1 = the polymer.
     release = released_rotations(...): load nodes that may also turn about a joint axis, or support nodes that may only turn about it, one unloaded
     reference DOF per entry (rigid load only).
     envelopes = {case: (W (n, 6), labels, summary)}: a load case that stands for many wrenches (arm_loads.envelope); its row is the standard row of the
-    wrench with the highest p99 von Mises, with p99 layer and both local measures at their own worst wrenches, plus "envelope" = distributions over all n wrenches (envelope_row)."""
+    wrench with the highest p99 von Mises, with p99 layer and both local measures at their own worst wrenches, plus "envelope" = distributions over all n wrenches (envelope_row).
+    stop = (nodal weights, gap_mm): a support that touches late (stop_gap_mm). Closing travel is the patch's mean displacement along its outward surface normal
+    without it (pulling away gives travel <= 0, so it never touches); once closed, it resists only normal motion (free to slide tangentially). The share
+    q = min(1, gap / travel) of a load is carried without it, the rest with its normal held; both solutions are linear, so the row is their mix, plus "stop"."""
+    if stop is not None:
+        if envelopes or release or rigid_load:
+            raise ValueError("a support with stop_gap_mm takes plain wrenches on a distributed load patch only")
+        sw, gap = stop
+        n_stop = _stop_normal(mesh, sw)
+        args = (w_load, origin, wrenches, material, ln_axis, bonded)
+        a_ = solve(mesh, w_supports, *args, solver=solver, basis_only=True)
+        b_ = solve(mesh, w_supports, *args, solver=solver, stop_slide=(sw, n_stop), basis_only=True)
+        rows = {}
+        for case, co in wrenches.items():
+            travel = float(np.average(((a_["u"] @ co).reshape(-1, 3) @ n_stop)[sw > 0], weights=sw[sw > 0]))
+            q = 1.0 if travel <= gap else gap / travel
+            mix = {k: q * a_[k] + (1.0 - q) * b_[k] for k in ("react", "u", "st")}
+            base_loc = a_["loc"] if q == 1.0 else b_["loc"]
+            loc = dict(base_loc, stress=q * a_["loc"]["stress"] + (1.0 - q) * b_["loc"]["stress"])
+            rows.update(solve_rows_from_basis({case: co}, mix["react"], mix["u"], mix["st"], *b_["fixed"], mesh, loc, field_path, field_case))
+            rows[case]["stop"] = dict(gap_mm=float(gap), stop_normal=np.round(n_stop, 3).tolist(), travel_without_mm=round(travel, 3), load_share_before_contact=round(q, 3))
+        SOLVE_LOG[-1]["true_relative_residual_max"] = max(x.get("true_relative_residual_max", 0.0) for x in SOLVE_LOG[-2:])      # both solves
+        SOLVE_LOG[-1]["reaction_plus_wrench_pct_max"] = max((r["reaction_plus_wrench_pct"][k] or 0.0 for r in rows.values() for k in ("force_pct", "moment_pct")), default=0.0)
+        return rows
     ll = LL()
     points, tet, mat_ids = mesh["points"], mesh["tet"], mesh["mat_ids"]
     origin = np.asarray(origin, float)
@@ -1054,6 +1120,9 @@ def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=
     turning = np.unique(np.concatenate([np.zeros(0, int)] + [g["nodes"] for g in release or [] if g.get("support")]))     # held, but free about a joint axis
     held_nodes = np.union1d(fixed_nodes, turning)
     fixed_nodes = np.setdiff1d(fixed_nodes, turning)
+    slide_nodes = np.setdiff1d(np.flatnonzero(stop_slide[0] > 0), held_nodes) if stop_slide is not None else np.zeros(0, int)
+    if len(slide_nodes):
+        held_nodes = np.union1d(held_nodes, slide_nodes)
     fixed, held = ((3 * n_[:, None] + np.arange(3)[None, :]).ravel() for n_ in (fixed_nodes, held_nodes))
     bonded = bonded or {}
     used = set(np.unique(mat_ids).tolist())
@@ -1075,8 +1144,24 @@ def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=
             t = np.zeros(6); t[i] = 1.0
             f, _ = ll.ELAST.minimum_weight_wrench(points, w_load, t, origin); unit.append(f.ravel())
         unit = np.column_stack(unit)
-        free = np.setdiff1d(np.arange(nd), fixed)
-        u_basis[free] = spd_solve(K[free][:, free], unit[free], method, B=rigid_modes(points)[free])
+        if len(slide_nodes):
+            from scipy.sparse import coo_matrix
+            n_ax = np.asarray(stop_slide[1], float); n_ax /= np.linalg.norm(n_ax)
+            t1 = np.cross(n_ax, [1.0, 0.0, 0.0] if abs(n_ax[0]) < 0.9 else [0.0, 1.0, 0.0]); t1 /= np.linalg.norm(t1)
+            t2 = np.cross(n_ax, t1)
+            plain = np.setdiff1d(np.arange(len(points)), np.union1d(fixed_nodes, slide_nodes))
+            pdofs = (3 * plain[:, None] + np.arange(3)[None, :]).ravel()
+            n_p = len(pdofs)
+            rows_t = [pdofs]; cols_t = [np.arange(n_p)]; vals_t = [np.ones(n_p)]
+            for k, tv in enumerate((t1, t2)):
+                for a_ in range(3):
+                    rows_t.append(3 * slide_nodes + a_); cols_t.append(n_p + 2 * np.arange(len(slide_nodes)) + k); vals_t.append(np.full(len(slide_nodes), tv[a_]))
+            T = coo_matrix((np.concatenate(vals_t), (np.concatenate(rows_t), np.concatenate(cols_t))), shape=(nd, n_p + 2 * len(slide_nodes))).tocsr()
+            Kr = (T.T @ K @ T).tocsr()
+            u_basis = T @ spd_solve(Kr, T.T @ unit, method, B=T.T @ rigid_modes(points))
+        else:
+            free = np.setdiff1d(np.arange(nd), fixed)
+            u_basis[free] = spd_solve(K[free][:, free], unit[free], method, B=rigid_modes(points)[free])
     else:
         # master-slave: u_i = u0 + theta x (x_i - origin) on every free load node, 6 reference DOFs (u0, theta) carry the unit wrenches
         from scipy.sparse import coo_matrix
@@ -1140,6 +1225,8 @@ def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=
     ref = info.get("reference_strength_MPa", info.get("tensile_XY_MPa")); ref_z = info.get("tensile_Z_layer_MPa", ref)   # None: no strength in the table, ratios null
     centers = points[tet].mean(axis=1)
     loc = local_stress(points, vol, centers, st_basis, pm, np.unique(np.concatenate([held_nodes, np.flatnonzero(w_load > 0)])))
+    if basis_only:
+        return dict(react=react, u=u_basis, st=st_basis, loc=loc, fixed=(pm, vol, ln_axis, ref, ref_z, centers, ll))
     rows = solve_rows_from_basis(wrenches, react, u_basis, st_basis, pm, vol, ln_axis, ref, ref_z, centers, ll, mesh, loc, field_path, field_case)
     checked = list(rows.values())
     for case, (W, labels, summary) in (envelopes or {}).items():

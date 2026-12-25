@@ -1,31 +1,12 @@
 # APE0 body definition for robot/body/motor-refit/ankle_coupler_screws.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # Initial content migrated 2026-11-22 (Idle T-ghvncz) from chain.json, lines.json, the hardware specs, the sleeve STEPs and
-# assembly_order.json; part ownership by the generator whose output folder holds the part's file.
+# assembly_order.json.
 schema: cove50-body-definition/1
 definition: ankle-coupler-screws
 owner: (set by the owning session)
-generators:
-- id: ankle-coupler-screws
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/motor-refit/ankle_coupler_screws.py
-  - build
-  inputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  - robot/actuators/interfaces/standard-parts.json
-  - robot/body/fastening/connector_screws.json
-  - artifacts/robot/body/leg/foot-roll-servo/records.json
-  outputs:
-  - artifacts/robot/body/leg/ankle-coupler-screws/records.json
-  - artifacts/robot/body/leg/ankle-coupler-screws/parts
-  notes: Builds the coupler new, round by design (ankle_coupler.py, T-d55sfd), on the interfaces it measures in the roll-flip manifest;
-    the old sleeves that set the stacks come from the shell-pass manifest, so a rerun on its own output gives the same part.
-  after:
-  - roll-flip-manifest-bootstrap
 parts:
 - match: R_ankle_coupler_combined
   kind: printed
@@ -47,13 +28,11 @@ parts:
     material_alternatives:
     - Bambu PETG-CF
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes; the ankle idler is a bearing
     _doc: 'Motor-refit ankle coupler (old fem_refit PARTS[''ankle_coupler''], leg fem_evaluate stage 2). Supports: both ankle-pitch cheeks (axis
       band around the ankle pitch axis, bolt circle 7 mm +- 3.8); load: the foot-roll horn''s 4 M3 screw holes. Manifest frame = old r1 frame
       + 4 mm in x.'
     mesh_h_mm: 1.2
-    bonded:
-    - part: R_ankle_coupler_combined_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: R_ankle_roll
       offset_mm:
@@ -63,32 +42,33 @@ parts:
     materials:
     - Bambu PAHT-CF
     supports:
-      ankle_cheek_low:
-        axis_band:
-          joint: R_ankle_pitch
-          r_mm:
-          - 3.2
-          - 10.8
-          mate: R_ankle_pitch_ST3025_output
-          side: low
-      ankle_cheek_high:
-        axis_band:
-          joint: R_ankle_pitch
-          r_mm:
-          - 3.2
-          - 10.8
-          mate: R_ankle_pitch_ST3025_output
-          side: high
+      ankle_horn:
+        holes:
+          of: R_ankle_coupler_combined_steel_sleeves
+          screws:
+          - R_ankle_pitch_horn_M3x6_0
+          - R_ankle_pitch_horn_M3x6_1
+          - R_ankle_pitch_horn_M3x6_2
+          gap_mm: 1.0
+      ankle_idler:
+        holes:
+          of: R_ankle_coupler_combined_steel_sleeves
+          screws:
+          - R_ankle_pitch_idler_M3x6_0
+          - R_ankle_pitch_idler_M3x6_1
+          - R_ankle_pitch_idler_M3x6_2
+          - R_ankle_pitch_idler_M3x6_3
+          gap_mm: 1.0
+        free_rotation_about_joint: R_ankle_pitch
     load:
       holes:
-        mate:
+        of: R_ankle_coupler_combined_steel_sleeves
+        screws:
         - R_B13_output_NBK_M3x4_H0p8_0
         - R_B13_output_NBK_M3x4_H0p8_1
         - R_B13_output_NBK_M3x4_H0p8_2
         - R_B13_output_NBK_M3x4_H0p8_3
-        gap_mm: 2.0
-        r_max_mm: 3.0
-        rim_mm: 2.0
+        gap_mm: 1.0
       rigid: true
     load_cases:
       stance_4kg_1g:
@@ -116,6 +96,7 @@ parts:
         - 735.0
         - 255.0
       heavy_6kg_1p5g:
+        stress_test: true
         wrench_N_Nmm:
         - 24.0
         - -33.0
@@ -197,7 +178,7 @@ parts:
     notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); ankle-pitch wheel, flush on the wheel face: 4 on the idler flange (span 2.0, was a 4.5 x 3.2 x 2 shop sleeve) and 3 on the horn flange (span 2.5, was a 4.5 x 3.2 x 2.5 shop sleeve; an ISO 7092 M3 washer on each, R_ankle_coupler_combined_washer_*)'
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
-    quantity: 4
+    quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
@@ -208,13 +189,26 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, horn face to the head seat (stack 3.0, was a 4.5 x 3.2 x 3 shop sleeve)'
+  - line: sleeve:4.5x3.1x6
+    name: 304 steel sleeve 4.5 x 3.1 x 6 mm (M3)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 6
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, the top screw, which carries the ankle''s stall torque: through the plate and the boss behind it, under an ISO 7092 washer (3 mm before T-8xkzgx)'
   section: Ankle / foot
 - match: R_ankle_coupler_combined_washer_*
   kind: hardware
   line: hw:M3-washer-ISO-7092
   name: M3 washer ISO 7092 (3.2 / 6 x 0.5)
   make_buy: buy
-  quantity: 3
+  quantity: 4
   spec:
     kind: washer
     inner_dia_mm: 3.2
@@ -222,7 +216,7 @@ parts:
     thickness_mm: 0.5
   supplier: unknown
   part_number: M3 washer ISO 7092
-  notes: 'under the 3 ankle-pitch horn screw heads (hardware set, T-nbjes7): set tube 2 + washer 0.5 make the 2.5 mm horn-side stack, the head seat where the 2.5 shop sleeve put it; the washer lies on the tube''s end in the head pocket (r 4.05)'
+  notes: 'under the 3 ankle-pitch horn screw heads and (washer_3) the top foot-roll horn screw''s (hardware set, T-nbjes7): set tube 2 + washer 0.5 make the 2.5 mm horn-side stack, the head seat where the 2.5 shop sleeve put it; the washer lies on the tube''s end in the head pocket (r 4.05)'
   section: Ankle / foot
 - match: L_ankle_coupler_combined
   kind: printed
@@ -243,6 +237,7 @@ parts:
     - Bambu PETG-CF
     material_source: 'confirmed 2026-12-17 (legs warnings pass): PAHT-CF as R_ankle_coupler_combined''s (was seeded from the manifest text)'
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes; the ankle idler is a bearing
     _doc: 'Mirror of the R setup (the body mirrors x -> -x; added 2026-12-09, the L part had none; same rule as the L shin): R_ names ->
       L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x negated and y +5.5 mm (the L_ankle_roll origin
       lies 5.5 mm further along the roll axis than R''s, y -19.0 vs -13.5, so the same offset put the L wrench origin 5.5 mm off the
@@ -251,9 +246,6 @@ parts:
       fem_refit PARTS[''ankle_coupler''], leg fem_evaluate stage 2). Supports: both ankle-pitch cheeks (axis band around the ankle pitch
       axis, bolt circle 7 mm +- 3.8); load: the foot-roll horn''s 4 M3 screw holes. Manifest frame = old r1 frame + 4 mm in x.'
     mesh_h_mm: 1.2
-    bonded:
-    - part: L_ankle_coupler_combined_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: L_ankle_roll
       offset_mm:
@@ -263,32 +255,33 @@ parts:
     materials:
     - Bambu PAHT-CF
     supports:
-      ankle_cheek_low:
-        axis_band:
-          joint: L_ankle_pitch
-          r_mm:
-          - 3.2
-          - 10.8
-          mate: L_ankle_pitch_ST3025_output
-          side: low
-      ankle_cheek_high:
-        axis_band:
-          joint: L_ankle_pitch
-          r_mm:
-          - 3.2
-          - 10.8
-          mate: L_ankle_pitch_ST3025_output
-          side: high
+      ankle_horn:
+        holes:
+          of: L_ankle_coupler_combined_steel_sleeves
+          screws:
+          - L_ankle_pitch_horn_M3x6_0
+          - L_ankle_pitch_horn_M3x6_1
+          - L_ankle_pitch_horn_M3x6_2
+          gap_mm: 1.0
+      ankle_idler:
+        holes:
+          of: L_ankle_coupler_combined_steel_sleeves
+          screws:
+          - L_ankle_pitch_idler_M3x6_0
+          - L_ankle_pitch_idler_M3x6_1
+          - L_ankle_pitch_idler_M3x6_2
+          - L_ankle_pitch_idler_M3x6_3
+          gap_mm: 1.0
+        free_rotation_about_joint: L_ankle_pitch
     load:
       holes:
-        mate:
+        of: L_ankle_coupler_combined_steel_sleeves
+        screws:
         - L_B13_output_NBK_M3x4_H0p8_0
         - L_B13_output_NBK_M3x4_H0p8_1
         - L_B13_output_NBK_M3x4_H0p8_2
         - L_B13_output_NBK_M3x4_H0p8_3
-        gap_mm: 2.0
-        r_max_mm: 3.0
-        rim_mm: 2.0
+        gap_mm: 1.0
       rigid: true
     load_cases:
       stance_4kg_1g:
@@ -316,6 +309,7 @@ parts:
         - -735.0
         - -255.0
       heavy_6kg_1p5g:
+        stress_test: true
         wrench_N_Nmm:
         - -24.0
         - -33.0
@@ -363,7 +357,7 @@ parts:
     notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); ankle-pitch wheel, flush on the wheel face: 4 on the idler flange (span 2.0, was a 4.5 x 3.2 x 2 shop sleeve) and 3 on the horn flange (span 2.5, was a 4.5 x 3.2 x 2.5 shop sleeve; an ISO 7092 M3 washer on each, L_ankle_coupler_combined_washer_*)'
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
-    quantity: 4
+    quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
@@ -374,13 +368,26 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, horn face to the head seat (stack 3.0, was a 4.5 x 3.2 x 3 shop sleeve)'
+  - line: sleeve:4.5x3.1x6
+    name: 304 steel sleeve 4.5 x 3.1 x 6 mm (M3)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 6
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
+    notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, the top screw, which carries the ankle''s stall torque: through the plate and the boss behind it, under an ISO 7092 washer (3 mm before T-8xkzgx)'
   section: Ankle / foot
 - match: L_ankle_coupler_combined_washer_*
   kind: hardware
   line: hw:M3-washer-ISO-7092
   name: M3 washer ISO 7092 (3.2 / 6 x 0.5)
   make_buy: buy
-  quantity: 3
+  quantity: 4
   spec:
     kind: washer
     inner_dia_mm: 3.2
@@ -388,7 +395,7 @@ parts:
     thickness_mm: 0.5
   supplier: unknown
   part_number: M3 washer ISO 7092
-  notes: 'under the 3 ankle-pitch horn screw heads (hardware set, T-nbjes7): set tube 2 + washer 0.5 make the 2.5 mm horn-side stack, the head seat where the 2.5 shop sleeve put it; the washer lies on the tube''s end in the head pocket (r 4.05)'
+  notes: 'under the 3 ankle-pitch horn screw heads and (washer_3) the top foot-roll horn screw''s (hardware set, T-nbjes7): set tube 2 + washer 0.5 make the 2.5 mm horn-side stack, the head seat where the 2.5 shop sleeve put it; the washer lies on the tube''s end in the head pocket (r 4.05)'
   section: Ankle / foot
 assembly:
   steps:
@@ -400,6 +407,7 @@ assembly:
     - R_ankle_coupler_combined_washer_0
     - R_ankle_coupler_combined_washer_1
     - R_ankle_coupler_combined_washer_2
+    - R_ankle_coupler_combined_washer_3
     direction:
     - 0.0
     - 0.0
@@ -417,6 +425,7 @@ assembly:
     - L_ankle_coupler_combined_washer_0
     - L_ankle_coupler_combined_washer_1
     - L_ankle_coupler_combined_washer_2
+    - L_ankle_coupler_combined_washer_3
     direction:
     - -0.0
     - 0.0
@@ -426,13 +435,6 @@ assembly:
     status: seeded
     derived: 'mirror of right_leg p34 (R_ <-> L_, x negated): graph order, fastened distance 51 from the base; direction: no screw to placed parts:
       toward the centroid of placed neighbours (R_ankle_pitch_ST3025_output), snapped to the nearest axis'
-compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
-- id: ankle-coupler-screws
-  into: roll-flip
-  call: robot/body/motor-refit/ankle_coupler_screws.py:swap_parts
-  takes: parts
-  needs: [ankle-coupler-screws]
-  notes: the ankle coupler built round by design + sleeves (T-9wpegg, T-d55sfd)
 config:
   # robot/body/motor-refit/ankle_coupler_screws.py module constants (moved 2026-11-24)
   CONNECTOR:

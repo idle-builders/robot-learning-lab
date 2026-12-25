@@ -10,7 +10,7 @@ The RS05 body study is a second, parallel main on `parallel/rs05`: RS05 work bra
 
 The skills live in `.agents/skills/` (the Agent Skills layout Codex reads; `.claude/skills` links to it for Claude). Load the one that fits the work:
 
-- `ape-cad`: body parts, shells, connectors, hardware, body definitions and BOM, the design checks, make.py, CAD worktrees, the 3D Builds pages of the body.
+- `ape-cad`: body parts, shells, connectors, hardware, body definitions and BOM, the design checks, parts.py, CAD worktrees, the 3D Builds pages of the body.
 - `ape-control`: training, replaying and evaluating policies, reward design, and how a body change reaches the controller.
 - `ape-experiments`: choosing and planning the next experiment, and designing its evaluation.
 - `ape-inspector`: publishing and inspecting results in the learning dashboard.

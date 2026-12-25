@@ -1,52 +1,12 @@
 # APE0 body definition for robot/body/torso/torso_screws.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # Initial content migrated 2026-11-22 (Idle T-ghvncz) from chain.json, lines.json, the hardware specs, the sleeve STEPs and
-# assembly_order.json; part ownership by the generator whose output folder holds the part's file.
+# assembly_order.json.
 schema: cove50-body-definition/1
 definition: torso-screws
 owner: (set by the owning session)
-generators:
-- id: torso-screws
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/torso/torso_screws.py
-  - build
-  inputs:
-  - robot/body/torso/spine_chassis.py
-  - robot/body/torso/torso_carriers.py
-  - robot/body/torso/common.py
-  - robot/body/design_kit
-  - artifacts/robot/body/torso/combined
-  - robot/body/neck-head/neck_anchor.json
-  - artifacts/robot/body/hip-shell/hip-section/core/mounts.json
-  - artifacts/cove50-sensor-integration/v17/parts/foot_ADC_6494.stl
-  - artifacts/cove50-sensor-integration/v17/parts/body_IMU_4517.step
-  - artifacts/cove50-sensor-integration/v17/parts/foot_ADC_6494.step
-  - artifacts/robot/body/motor-refit/parts/Honeycomb_Cell_01_Upper_Dorsal_L2_top_insulator.npz
-  - artifacts/robot/body/motor-refit/parts/Honeycomb_Cell_02_Upper_Dorsal_L1_top_insulator.npz
-  - artifacts/robot/body/motor-refit/parts/Honeycomb_Cell_04_Upper_Dorsal_R1_top_insulator.npz
-  - artifacts/robot/body/motor-refit/parts/Honeycomb_Cell_05_Upper_Dorsal_R2_top_insulator.npz
-  outputs:
-  - artifacts/robot/body/torso/torso-screws/records.json
-  - artifacts/robot/body/torso/torso-screws/parts
-  notes: Rebuilt stage 3 torso carrier + sleeves (T-nh6ytf) that roll_flip_checks manifest swaps in; until 2026-11-20 the copy read the main checkout's
-    records through the torso link. Since 2026-11-22 (T-bv7bwe) it also writes the threaded stage-1 interface sleeves, their screws and the stage-1
-    clearance sleeve part without those positions (from the shell-pass manifest's stage-1 sleeve STEP). Since T-htfaaz it also rebuilds the stage
-    4 IMU/ADC carrier + its 6 rail sleeves (outer face on the boards, rail sites from common.stage4_rail_sites), the 8 board screws (since T-j4yf5h M2 x 6 into brass M2 x 3 heat-set inserts), and Stage
-    1 with the bores of the two moved stage 4 rail sites (stage-1 body and its sleeve STEP read from the shell-pass manifest). Since T-jxshhv
-    Stage 1 also carries the neck anchor pad (4 brass M3 x 4 heat-set inserts in the stage-1 sleeve part, replacing the 2 old anchor
-    sleeves; robot/body/neck-head/neck_anchor.json). Since 2026-11-29 (T-zqs8fr) Stage 1 also carries the 8 posts of the pelvis core's mount
-    (sites from the pelvis-core generator's mounts.json; post, nut pocket, sleeve and screw bores) and the wider hip yaw bores
-    (CHASSIS_YAW_BORE). Since 2026-12-13 (T-j4yf5h) it rebuilds the chassis, both carriers and their hardware on the design kit
-    (spine_chassis.py, torso_carriers.py) and moves the outer dorsal cells 01 / 02 / 04 / 05 with their fins and top insulators and the IMU
-    / ADC boards 1.5 mm back (spine_chassis.DORSAL_BACK, owner 2026-12-13, the hip yaw cases stood 0.25 off the cells pockets).
-  after:
-  - shell-pass
-  - pelvis-core
-  - motor-refit
 parts:
 - match: combined__stage1_center_torso_spine_chassis
   kind: printed
@@ -269,9 +229,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    bonded:
-    - part: combined__stage3_front_power_electronics_carrier_steel_sleeves
-      material: Steel 304 sleeve
     supports:
       chassis_joints:
         holes:
@@ -378,9 +335,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    bonded:
-    - part: combined__stage4_rear_imu_adc_carrier_steel_sleeves
-      material: Steel 304 sleeve
     supports:
       chassis_joints:
         holes:
@@ -795,15 +749,6 @@ assembly:
     status: seeded
     derived: 2 screw(s) whose joined parts are all placed after lower__R_yaw_servo_case_reference; driver path vs placed parts
 defects: []
-compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
-- id: torso-screws
-  into: roll-flip
-  call: robot/body/torso/torso_screws.py:swap_parts
-  takes: parts
-  after: [ankle-coupler-screws]
-  needs: [torso-screws]
-  notes: stage 1 / 3 / 4 carriers + sleeves rebuilt, stale torso_mate hardware dropped, stage 4 board screws generated (T-nh6ytf, T-htfaaz)
-# Configured values of this builder (robot/body/bom/bom_config.py); the single source.
 config:
   HARDWARE_MATERIAL:
     value: Steel 304 sleeve

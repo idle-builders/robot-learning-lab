@@ -1,39 +1,12 @@
 # APE0 body definition for robot/body/ape-proportions/shells.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # Initial content migrated 2026-11-22 (Idle T-ghvncz) from chain.json, lines.json, the hardware specs, the sleeve STEPs and
-# assembly_order.json; part ownership by the generator whose output folder holds the part's file.
+# assembly_order.json.
 schema: cove50-body-definition/1
 definition: ape-proportions-shells
 owner: (set by the owning session)
-generators:
-- id: shell-pass
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/ape-proportions/shells.py
-  - artifacts/robot/body/ape-proportions/assembly-parts.json
-  - artifacts/robot/body/ape-proportions/shell-pass
-  inputs:
-  - artifacts/robot/body/ape-proportions/assembly-parts.json
-  outputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
-  - artifacts/robot/body/ape-proportions/shell-pass/parts
-  - artifacts/robot/body/ape-proportions/shell-pass/report.json
-  manifest_out: artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
-  resources:
-    limit_gb: 12
-    timeout_s: 3600
-  notes: 'Voxel sweep of the hip and ankle target ranges; the script''s docstring runs it under memguard --limit-gb 12 (not applied here: the
-    chain runs every step at the memguard default unless a step''s limit is approved). shells.py was modified 2026-11-15 06:47, after the selected
-    shell-pass manifest (06:44). 12 GB cap: at 6 GB memguard stopped build.py while gmsh meshed the hip pitch-to-roll sleeves STEP (2026-11-20);
-    shells.py documents 12 GB. Approved by the owner 2026-11-20.'
-  after:
-  - ape-proportions
-# No parts of its own since 2026-12-11: the boot halves it still writes, with their PA2x8 / M2 washer retention, are
-# replaced in the roll-flip manifest by the foot shell (robot/body/leg/foot_shell.bom.yaml). It still writes them because
-# foot_screws.py takes the foot plate's boot-boss sites from this manifest's shell_pass.boot.screws (the plate stays as it is).
 parts: []
 
 config:

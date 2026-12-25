@@ -14,7 +14,7 @@ its z = 0 plane), so its holes swap .1 <-> .2, .3 <-> .4 (connector_screws.json 
 
   build     placed members as STEP + STL (OUT/parts) and OUT/records.json: one manifest row per member, the transforms, the
             registration of the old rows, and the mating faces of old and new members at every defined hole
-  swap_parts  compose entry `foot-roll-servos` (foot_roll_servo.bom.yaml): the old rows replaced by the member rows
+  swap_parts  the old rows of a part list replaced by the member rows (foot_screws.plate_inputs)
 
   recreate:  .venv/bin/python -B robot/body/leg/foot_roll_servo.py build
 """
@@ -242,7 +242,7 @@ def snap_iface(iface: dict, tol_mm: float = 0.05) -> dict:
 
 
 def swap_parts(parts: list) -> list:
-    """compose entry `foot-roll-servos` (foot_roll_servo.bom.yaml): the old foot-roll rows replaced by the ST3215 STEP members
+    """The old foot-roll rows replaced by the ST3215 STEP members
     `build` placed. Each new row copies its old row (the shaft its horn's) for the display and identity fields; the case keeps
     the servo's catalogue mass and motor, the members turning with the horn carry none."""
     f = OUT / "records.json"

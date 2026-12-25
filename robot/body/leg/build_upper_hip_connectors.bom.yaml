@@ -1,40 +1,12 @@
 # APE0 body definition for robot/body/leg/build_upper_hip_connectors.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # Initial content migrated 2026-11-22 (Idle T-ghvncz) from chain.json, lines.json, the hardware specs, the sleeve STEPs and
-# assembly_order.json; part ownership by the generator whose output folder holds the part's file.
+# assembly_order.json.
 schema: cove50-body-definition/1
 definition: build-upper-hip-connectors
 owner: (set by the owning session)
-generators:
-- id: roll-flip-cad
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/leg/build_upper_hip_connectors.py
-  - --roll-flip
-  inputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
-  - robot/body/fastening/connector_screws.json
-  - robot/actuators/interfaces/standard-parts.json
-  - robot/body/leg/build_upper_hip_connectors.bom.yaml
-  - robot/body/checks/data/part_settings.json
-  - robot/body/checks/data/materials.json
-  outputs:
-  - artifacts/robot/body/leg/roll-flip/cad-manifest.json
-  - artifacts/robot/body/leg/roll-flip/parts
-  notes: New Stage 4 / Stage 5 roll-flip connectors (B-rep) and sleeves; imports the thigh shell's SURF skin from robot/body/leg/thigh_shell.py.
-  after:
-  - shell-pass
-compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
-- id: roll-servos
-  into: roll-flip
-  call: robot/body/leg/build_upper_hip_connectors.py:swap_roll_servos
-  takes: parts
-  after: [held-parts]
-  needs: [roll-flip-cad]
-  notes: the hip-roll ST3215 rows replaced by the STS3250 STEP members (case turned with the thigh, horn, shaft, idler) that roll-flip-cad placed
 parts:
 - match: R_shin_combined
   edges:
@@ -71,13 +43,11 @@ parts:
     material_alternatives:
     - Bambu PETG-CF
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes; the knee idler is a bearing
     _doc: 'Motor-refit shin (stage 1). Supports: both knee cheeks, i.e. the part''s surface within 2.8-11.2 mm of the knee joint axis (the old
       bolt circle) on each side of the knee servo output; load: the shin holes next to the ankle servo case it carries. Migrated from motor-refit/fem_refit.py
       PARTS[''shin''] (refit manifest frame = r1 frame + 4 mm in x).'
     mesh_h_mm: 2.2
-    bonded:
-    - part: R_shin_combined_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: R_knee
       offset_mm:
@@ -87,29 +57,32 @@ parts:
     materials:
     - Bambu PAHT-CF
     supports:
-      knee_cheek_low:
-        axis_band:
-          joint: R_knee
-          r_mm:
-          - 2.8
-          - 11.2
-          mate: R_knee_ST3025_output
-          side: low
-      knee_cheek_high:
-        axis_band:
-          joint: R_knee
-          r_mm:
-          - 2.8
-          - 11.2
-          mate: R_knee_ST3025_output
-          side: high
+      knee_horn:
+        holes:
+          of: R_shin_combined_steel_sleeves
+          screws:
+          - R_knee_horn_M3x6_0
+          - R_knee_horn_M3x6_1
+          - R_knee_horn_M3x6_3
+          gap_mm: 1.0
+      knee_idler:
+        holes:
+          of: R_shin_combined_steel_sleeves
+          screws:
+          - R_knee_idler_M3x6_0
+          - R_knee_idler_M3x6_1
+          - R_knee_idler_M3x6_3
+          gap_mm: 1.0
+        free_rotation_about_joint: R_knee
     load:
       holes:
-        mate:
-        - R_ankle_pitch_ST3025_case
-        gap_mm: 2.0
-        r_max_mm: 2.0
-        rim_mm: 2.3
+        of: R_shin_combined_steel_sleeves
+        screws:
+        - R_ankle_case_lateral_M2x12_0
+        - R_ankle_case_lateral_M2x12_1
+        - R_ankle_case_medial_M2x10_0
+        - R_ankle_case_medial_M2x10_1
+        gap_mm: 1.0
       rigid: true
     load_cases:
       stance_4kg_1g:
@@ -137,6 +110,7 @@ parts:
         - 885.0
         - 315.0
       heavy_6kg_1p5g:
+        stress_test: true
         wrench_N_Nmm:
         - 27.0
         - -36.0
@@ -219,15 +193,13 @@ parts:
     material_alternatives:
     - Bambu PETG-CF
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes; the knee idler is a bearing
     _doc: 'Mirror of the R setup (the body mirrors x -> -x; added 2026-11-29, the L shin had none): R_ names -> L_, wrench components
       mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x negated, the stall about the L joint with the R magnitude, mesh size,
       materials and variants as R (the R convergence study is not repeated). Checked by fem_setup on the left part. The R setup''s own _doc
       follows. Motor-refit shin (stage 1). Supports: both knee cheeks, i.e. the part''s surface within 2.8-11.2 mm of the knee joint axis (the
       old bolt circle) on each side of the knee servo output; load: the shin holes next to the ankle servo case it carries.'
     mesh_h_mm: 2.2
-    bonded:
-    - part: L_shin_combined_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: L_knee
       offset_mm:
@@ -237,29 +209,32 @@ parts:
     materials:
     - Bambu PAHT-CF
     supports:
-      knee_cheek_low:
-        axis_band:
-          joint: L_knee
-          r_mm:
-          - 2.8
-          - 11.2
-          mate: L_knee_ST3025_output
-          side: low
-      knee_cheek_high:
-        axis_band:
-          joint: L_knee
-          r_mm:
-          - 2.8
-          - 11.2
-          mate: L_knee_ST3025_output
-          side: high
+      knee_horn:
+        holes:
+          of: L_shin_combined_steel_sleeves
+          screws:
+          - L_knee_horn_M3x6_0
+          - L_knee_horn_M3x6_1
+          - L_knee_horn_M3x6_3
+          gap_mm: 1.0
+      knee_idler:
+        holes:
+          of: L_shin_combined_steel_sleeves
+          screws:
+          - L_knee_idler_M3x6_0
+          - L_knee_idler_M3x6_1
+          - L_knee_idler_M3x6_3
+          gap_mm: 1.0
+        free_rotation_about_joint: L_knee
     load:
       holes:
-        mate:
-        - L_ankle_pitch_ST3025_case
-        gap_mm: 2.0
-        r_max_mm: 2.0
-        rim_mm: 2.3
+        of: L_shin_combined_steel_sleeves
+        screws:
+        - L_ankle_case_lateral_M2x12_0
+        - L_ankle_case_lateral_M2x12_1
+        - L_ankle_case_medial_M2x10_0
+        - L_ankle_case_medial_M2x10_1
+        gap_mm: 1.0
       rigid: true
     load_cases:
       stance_4kg_1g:
@@ -287,6 +262,7 @@ parts:
         - -885.0
         - -315.0
       heavy_6kg_1p5g:
+        stress_test: true
         wrench_N_Nmm:
         - -27.0
         - -36.0
@@ -425,14 +401,12 @@ parts:
       class: loose
       doc: cage to the blue shell's inner wall, same link, static (RF_SHELL_CLEAR 0.42 mm; 0.4 at standing)
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Roll-flip Stage 4 (thigh), H-cage (owner 2026-11-19). Supports: the roll servo case''s 2 lower ear screws per face (face0 = front,
       face1 = rear; M2 into the STS3250 aluminium case); load: the knee case''s 2 medial + 2 lateral screws (mirrored pairs at y -3 / 11, z 143)
       (rigid: the ST3025 case ties both cheeks). Wrenches: fem_upper_hip stage4 table + knee / roll servo stall about the joint axes (migrated
       from roll_flip_checks.fem_specs).'
     mesh_h_mm: 1.2
-    bonded:
-    - part: R_thigh_roll_flip_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: R_knee
       offset_mm:
@@ -443,22 +417,28 @@ parts:
     - Bambu PAHT-CF
     supports:
       case_front_screws:
-        contact:
-        - R_A13_roll_face0_PA2x3_0
-        - R_A13_roll_face0_PA2x3_1
-        gap_mm: 2.0
+        holes:
+          of: R_thigh_roll_flip_steel_sleeves
+          screws:
+          - R_A13_roll_face0_PA2x3_0
+          - R_A13_roll_face0_PA2x3_1
+          gap_mm: 1.0
       case_rear_screws:
-        contact:
-        - R_A13_roll_face1_PA2x3_0
-        - R_A13_roll_face1_PA2x3_1
-        gap_mm: 2.0
+        holes:
+          of: R_thigh_roll_flip_steel_sleeves
+          screws:
+          - R_A13_roll_face1_PA2x3_0
+          - R_A13_roll_face1_PA2x3_1
+          gap_mm: 1.0
     load:
-      contact:
-      - R_knee_ST3025_PA2x8_0
-      - R_knee_ST3025_PA2x8_1
-      - R_knee_ST3025_PA2x8_lat0
-      - R_knee_ST3025_PA2x8_lat1
-      gap_mm: 2.0
+      holes:
+        of: R_thigh_roll_flip_steel_sleeves
+        screws:
+        - R_knee_ST3025_PA2x8_0
+        - R_knee_ST3025_PA2x8_1
+        - R_knee_ST3025_PA2x8_lat0
+        - R_knee_ST3025_PA2x8_lat1
+        gap_mm: 1.0
       rigid: true
     load_cases:
       stance_4kg_1g:
@@ -486,6 +466,7 @@ parts:
         - 1035.0
         - 360.0
       heavy_6kg_1p5g:
+        stress_test: true
         wrench_N_Nmm:
         - 30.0
         - -37.5
@@ -645,15 +626,13 @@ parts:
       class: loose
       doc: cage to the blue shell's inner wall, same link, static (RF_SHELL_CLEAR 0.42 mm; 0.4 at standing)
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x
       negated, stall cases about the L joint with the R magnitude, mesh size and materials as R. Checked by fem_setup on the left part. The R setup''s own
       _doc follows. Roll-flip Stage 4 (thigh), H-cage (owner 2026-11-19). Supports: the roll servo case''s 2 lower ear screws per face (face0 = front, face1
       = rear; M2 into the STS3250 aluminium case); load: the knee case''s 2 medial + 2 lateral screws (mirrored pairs at y -3 / 11, z 143) (rigid: the ST3025
       case ties both cheeks). Wrenches: fem_upper_hip stage4 table + knee / roll servo stall about the joint axes (migrated from roll_flip_checks.fem_specs).'
     mesh_h_mm: 1.2
-    bonded:
-    - part: L_thigh_roll_flip_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: L_knee
       offset_mm:
@@ -664,22 +643,28 @@ parts:
     - Bambu PAHT-CF
     supports:
       case_front_screws:
-        contact:
-        - L_A13_roll_face0_PA2x3_0
-        - L_A13_roll_face0_PA2x3_1
-        gap_mm: 2.0
+        holes:
+          of: L_thigh_roll_flip_steel_sleeves
+          screws:
+          - L_A13_roll_face0_PA2x3_0
+          - L_A13_roll_face0_PA2x3_1
+          gap_mm: 1.0
       case_rear_screws:
-        contact:
-        - L_A13_roll_face1_PA2x3_0
-        - L_A13_roll_face1_PA2x3_1
-        gap_mm: 2.0
+        holes:
+          of: L_thigh_roll_flip_steel_sleeves
+          screws:
+          - L_A13_roll_face1_PA2x3_0
+          - L_A13_roll_face1_PA2x3_1
+          gap_mm: 1.0
     load:
-      contact:
-      - L_knee_ST3025_PA2x8_0
-      - L_knee_ST3025_PA2x8_1
-      - L_knee_ST3025_PA2x8_lat0
-      - L_knee_ST3025_PA2x8_lat1
-      gap_mm: 2.0
+      holes:
+        of: L_thigh_roll_flip_steel_sleeves
+        screws:
+        - L_knee_ST3025_PA2x8_0
+        - L_knee_ST3025_PA2x8_1
+        - L_knee_ST3025_PA2x8_lat0
+        - L_knee_ST3025_PA2x8_lat1
+        gap_mm: 1.0
       rigid: true
     load_cases:
       stance_4kg_1g:
@@ -707,6 +692,7 @@ parts:
         - -1035.0
         - -360.0
       heavy_6kg_1p5g:
+        stress_test: true
         wrench_N_Nmm:
         - -30.0
         - -37.5
@@ -827,13 +813,11 @@ parts:
       doc: 'running fit on the roll axis: the case''s rear stub (r 3.0) turns in the round end of the rear arm''s insertion slot
         (RF_ROLL_CENTRE_R_REAR 3.3), with 0.3 mm radial and tip clearance over the whole roll range'
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes; the roll idler is a bearing
     _doc: 'Roll-flip Stage 5 (hip pitch to roll). Support: the 4 pitch-horn screws; load: the roll horn / idler screws (A9 hip M3x4, 4 horn +
       3 idler since 2026-11-22: the (56, 183) idler screw gave way to the case stub''s insertion slot). Migrated from roll_flip_checks.fem_specs
       stage5_roll_flip.'
     mesh_h_mm: 2.2
-    bonded:
-    - part: R_hip_pitch_to_roll_roll_flip_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: R_hip_roll
       offset_mm:
@@ -844,23 +828,33 @@ parts:
     - Bambu PAHT-CF
     supports:
       pitch_horn_screws:
-        contact:
-        - R_A13_pitch_horn_M3x12_0
-        - R_A13_pitch_horn_M3x12_1
-        - R_A13_pitch_horn_M3x12_2
-        - R_A13_pitch_horn_M3x12_3
-        gap_mm: 2.0
+        holes:
+          of: R_hip_pitch_to_roll_roll_flip_steel_sleeves
+          screws:
+          - R_A13_pitch_horn_M3x12_0
+          - R_A13_pitch_horn_M3x12_1
+          - R_A13_pitch_horn_M3x12_2
+          - R_A13_pitch_horn_M3x12_3
+          gap_mm: 1.0
     load:
-      contact:
-      - R_A9_hip_M3x4_0_0
-      - R_A9_hip_M3x4_0_1
-      - R_A9_hip_M3x4_0_2
-      - R_A9_hip_M3x4_0_3
-      - R_A9_hip_M3x4_1_0
-      - R_A9_hip_M3x4_1_1
-      - R_A9_hip_M3x4_1_2
-      gap_mm: 2.0
+    - holes:
+        of: R_hip_pitch_to_roll_roll_flip_steel_sleeves
+        screws:
+        - R_A9_hip_M3x4_0_0
+        - R_A9_hip_M3x4_0_1
+        - R_A9_hip_M3x4_0_2
+        - R_A9_hip_M3x4_0_3
+        gap_mm: 1.0
       rigid: true
+    - holes:
+        of: R_hip_pitch_to_roll_roll_flip_steel_sleeves
+        screws:
+        - R_A9_hip_M3x4_1_0
+        - R_A9_hip_M3x4_1_1
+        - R_A9_hip_M3x4_1_2
+        gap_mm: 1.0
+      rigid: true
+      free_rotation_about_joint: R_hip_roll
     load_cases:
       stance_4kg_1g:
         wrench_N_Nmm:
@@ -887,6 +881,7 @@ parts:
         - 1237.5
         - 435.0
       heavy_6kg_1p5g:
+        stress_test: true
         wrench_N_Nmm:
         - 33.0
         - -39.0
@@ -1072,14 +1067,12 @@ parts:
       doc: 'running fit on the roll axis: the case''s rear stub (r 3.0) turns in the round end of the rear arm''s insertion slot
         (RF_ROLL_CENTRE_R_REAR 3.3), with 0.3 mm radial and tip clearance over the whole roll range'
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes; the roll idler is a bearing
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x
       negated, stall cases about the L joint with the R magnitude, mesh size and materials as R. Checked by fem_setup on the left part. The R setup''s own
       _doc follows. Roll-flip Stage 5 (hip pitch to roll). Support: the 4 pitch-horn screws; load: the roll horn / idler screws (A9 hip M3x4, 4 horn + 3 idler
       since 2026-11-22: the (56, 183) idler screw gave way to the case stub''s insertion slot). Migrated from roll_flip_checks.fem_specs stage5_roll_flip.'
     mesh_h_mm: 2.2
-    bonded:
-    - part: L_hip_pitch_to_roll_roll_flip_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: L_hip_roll
       offset_mm:
@@ -1090,23 +1083,33 @@ parts:
     - Bambu PAHT-CF
     supports:
       pitch_horn_screws:
-        contact:
-        - L_A13_pitch_horn_M3x12_0
-        - L_A13_pitch_horn_M3x12_1
-        - L_A13_pitch_horn_M3x12_2
-        - L_A13_pitch_horn_M3x12_3
-        gap_mm: 2.0
+        holes:
+          of: L_hip_pitch_to_roll_roll_flip_steel_sleeves
+          screws:
+          - L_A13_pitch_horn_M3x12_0
+          - L_A13_pitch_horn_M3x12_1
+          - L_A13_pitch_horn_M3x12_2
+          - L_A13_pitch_horn_M3x12_3
+          gap_mm: 1.0
     load:
-      contact:
-      - L_A9_hip_M3x4_0_0
-      - L_A9_hip_M3x4_0_1
-      - L_A9_hip_M3x4_0_2
-      - L_A9_hip_M3x4_0_3
-      - L_A9_hip_M3x4_1_0
-      - L_A9_hip_M3x4_1_1
-      - L_A9_hip_M3x4_1_2
-      gap_mm: 2.0
+    - holes:
+        of: L_hip_pitch_to_roll_roll_flip_steel_sleeves
+        screws:
+        - L_A9_hip_M3x4_0_0
+        - L_A9_hip_M3x4_0_1
+        - L_A9_hip_M3x4_0_2
+        - L_A9_hip_M3x4_0_3
+        gap_mm: 1.0
       rigid: true
+    - holes:
+        of: L_hip_pitch_to_roll_roll_flip_steel_sleeves
+        screws:
+        - L_A9_hip_M3x4_1_0
+        - L_A9_hip_M3x4_1_1
+        - L_A9_hip_M3x4_1_2
+        gap_mm: 1.0
+      rigid: true
+      free_rotation_about_joint: L_hip_roll
     load_cases:
       stance_4kg_1g:
         wrench_N_Nmm:
@@ -1133,6 +1136,7 @@ parts:
         - -1237.5
         - -435.0
       heavy_6kg_1p5g:
+        stress_test: true
         wrench_N_Nmm:
         - -33.0
         - -39.0
@@ -1709,7 +1713,7 @@ config:
     doc: Stage 4 sleeve bore radius (M2; shop sleeves are 2.1 inside, M-stwfam).
   # --- Stage 5 (hip pitch to roll)
   RF_PLATE_X:
-    value: [63.0, 71.0]
+    value: [63.0, 71.7]
     unit: mm
     doc: Stage 5 lateral plate, inner and outer face (x); the outer face is the print bed.
   RF_ARM_F:

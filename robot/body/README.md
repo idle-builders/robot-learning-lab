@@ -1,21 +1,20 @@
 # Body
 
 The robot body is the sum of the parts its definitions declare: one `<builder>.bom.yaml` next to each builder script
-(schema [bom/schema.json](bom/schema.json)), with the builder's generators, the parts it owns and its assembly steps. The
-body manifest is declared once, in `body:` of [complete_body.bom.yaml](complete_body.bom.yaml) (the output of the last
-generator of the chain); `.venv/bin/python -B robot/body/bom/make.py body` builds it, `make.py status body` shows what is out
-of date. Generated files go to `artifacts/robot/body/<folder>/`.
+(schema [bom/schema.json](bom/schema.json)), with the parts it owns, its values and its assembly steps. The builders run as
+components ([components/README.md](components/README.md)): each part family is built on its own into a shared store, and
+`components/body_manifest.py` puts the body manifest (`body:` of [complete_body.bom.yaml](complete_body.bom.yaml)) together from them.
 
 | Folder | Builders |
 |---|---|
-| `assembly/` | The first body manifest from the section packages, held parts and the neck collar |
+| `assembly/` | Held parts (fan bridge, compute hardware) |
 | `motor-refit/` | Refit to the locked three-tier servos (ST3025, STS3250, ST3215-C047), hip-yaw and ankle-coupler screws |
-| `ape-proportions/` | Ape proportions and the shell pass |
-| `leg/`, `arm/`, `neck-head/`, `torso/` | Section connectors and shells; the section builders (`rebuild: false`) and their pinned packages |
+| `leg/`, `arm/`, `neck-head/`, `torso/` | Section connectors and shells |
 | `hip-shell/`, `design_kit/` | Hip shell work and the shared shell / connector kit |
+| `components/`, `skeleton/` | How every part is built and the body put together; what each section takes from the rest |
 | `fastening/`, `standard-hardware/` | Screw measurement and generated standard hardware |
 | `checks/` | The shared design check (`run.py`) |
-| `bom/` | **The BOM tooling, start here for hardware** ([bom/README.md](bom/README.md)): definitions, make, BOM, 3D pages |
+| `bom/` | **The BOM tooling, start here for hardware** ([bom/README.md](bom/README.md)): definitions, BOM, 3D pages |
 
 CAD verification runs locally under `infra/tools/memguard.py`. The body is shown on 3D Builds pages
 (`bom/build_3d_page.py`).

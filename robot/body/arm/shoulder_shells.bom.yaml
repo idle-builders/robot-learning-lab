@@ -1,35 +1,12 @@
 # APE0 body definition for robot/body/arm/shoulder_shells.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # Initial content migrated 2026-11-22 (Idle T-ghvncz) from chain.json, lines.json, the hardware specs, the sleeve STEPs and
-# assembly_order.json; part ownership by the generator whose output folder holds the part's file.
+# assembly_order.json.
 schema: cove50-body-definition/1
 definition: shoulder-shells
 owner: (set by the owning session)
-generators:
-- id: shoulder-shells
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/arm/shoulder_shells.py
-  - apply
-  inputs:
-  - artifacts/robot/body/arm/shoulder-clevis/assembly-parts-shoulder-u.json
-  - artifacts/robot/body/arm/shoulder-clevis/cad-manifest.json
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  outputs:
-  - artifacts/robot/body/arm/shoulder-clevis/shells/assembly-parts-shoulder-u-shells.json
-  - artifacts/robot/body/arm/shoulder-clevis/shells/parts
-  - artifacts/robot/body/arm/shoulder-clevis/shells/report.json
-  manifest_out: artifacts/robot/body/arm/shoulder-clevis/shells/assembly-parts-shoulder-u-shells.json
-  resources:
-    timeout_s: 1800
-  notes: Parametric upper-arm covers on the green U and round torso openings about the shoulder pitch axes (Idle T-tph7xb; selected by the owner
-    2026-11-22, commit 7fd81122f / 458b6ef6d). Writes the selected body. Added to the chain by the BOM session (T-ghvncz) from the script docstring;
-    not yet rerun in the isolated copy.
-  after:
-  - shoulder-clevis-manifest
 parts:
 - match: R_shoulder_roll_to_yaw_combined
   kind: printed

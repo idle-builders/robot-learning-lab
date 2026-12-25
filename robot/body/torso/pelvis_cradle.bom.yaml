@@ -1,42 +1,11 @@
 # APE0 body definition for robot/body/torso/pelvis_cradle.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts), and how they go together (assembly). robot/body/bom/build.py and the checks only
 # read it and report what is missing, naming this file. Cradle entry moved here from ape-proportions/build.bom.yaml on
 # 2026-11-22 (Idle T-dgz6qv): the selected cradle is now this builder's native B-rep.
 schema: cove50-body-definition/1
 definition: pelvis-cradle
 owner: torso / pelvis session (Idle T-dgz6qv, T-jbe85r)
-generators:
-- id: pelvis-cradle
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/torso/pelvis_cradle.py
-  - build
-  inputs:
-  - robot/body/torso/torso_carriers.py
-  - robot/body/torso/spine_chassis.py
-  - robot/body/design_kit
-  - robot/body/hip-shell/hip_section/pelvis_form.bom.yaml
-  outputs:
-  - artifacts/robot/body/torso/pelvis-cradle/records.json
-  - artifacts/robot/body/torso/pelvis-cradle/parts
-  resources:
-    limit_gb: 6
-    timeout_s: 1800
-  notes: The battery cradle built clean on the design kit (torso_carriers.py cradle, T-j4yf5h) - floor and plug into the spine chassis' cell
-    pocket, rear lugs on its back face at the 4 stage-2 joints, lid with pads over cell 09 - laid out in the free space of the hip parts' swept
-    hulls (hips.sweeps, as the old cut) and the core halves' seam paths (core_tools), measured 2026-12-13.
-  after:
-  - ape-proportions
-compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
-- id: pelvis-cradle
-  into: roll-flip
-  call: robot/body/torso/pelvis_cradle.py:swap_parts
-  takes: parts
-  after: [torso-screws]
-  needs: [pelvis-cradle]
-  notes: the pelvis cradle as B-rep after the narrower hips (T-dgz6qv); replaces the swap import roll_flip_checks.py had on this branch
 parts:
 - match: combined__stage2_lower_pelvis_battery_cradle
   kind: printed
@@ -100,12 +69,10 @@ parts:
       class: slide
       doc: 'the cradle''s plug under the upper cells'' ends, 0.2 mm (PLUG_TOP, T-j4yf5h)'
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Motor-refit lower pelvis battery cradle (old fem_refit PARTS[''pelvis_cradle''], torso stage-2 load cases). Supports: the lid lugs
       to the stage-1 spine; load: the two lower-pelvis battery cells.'
     mesh_h_mm: 2.2
-    bonded:
-    - part: combined__stage2_lower_pelvis_battery_cradle_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joints:
       - R_hip_pitch
@@ -118,9 +85,14 @@ parts:
     - Bambu PAHT-CF
     supports:
       spine_chassis:
-        contact:
-        - combined__stage1_center_torso_spine_chassis
-        gap_mm: 1.0
+        holes:
+          of: combined__stage2_lower_pelvis_battery_cradle_steel_sleeves
+          screws:
+          - torso_iface_stage2_0_M3x8
+          - torso_iface_stage2_1_M3x8
+          - torso_iface_stage2_2_M3x8
+          - torso_iface_stage2_3_M3x8
+          gap_mm: 1.0
     load:
       contact:
       - Honeycomb_Cell_08_Lower_Pelvis_L

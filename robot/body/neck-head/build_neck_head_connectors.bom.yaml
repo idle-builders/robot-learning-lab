@@ -1,31 +1,12 @@
 # APE0 body definition for robot/body/neck-head/build_neck_head_connectors.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # Initial content migrated 2026-11-22 (Idle T-ghvncz) from chain.json, lines.json, the hardware specs, the sleeve STEPs and
-# assembly_order.json; part ownership by the generator whose output folder holds the part's file.
+# assembly_order.json.
 schema: cove50-body-definition/1
 definition: build-neck-head-connectors
 owner: (set by the owning session)
-generators:
-- id: section-build-neck-head-connectors
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/neck-head/build_neck_head_connectors.py
-  rebuild: false
-  outputs:
-  - artifacts/robot/body/neck-head
-  notes: 'Section builder: the body rebuild links its outputs read-only and does not rerun it (command recorded by the BOM migration from the
-    producer table; confirm before running).'
-# Files the body reads that no generator can recreate today (schema `pinned`)
-pinned:
-- path: artifacts/robot/body/neck-head/combined/assembly-parts.json
-  producer: 'robot/body/neck-head/package_and_render.py, removed 2026-11-25 (branch bom-only-body); git history holds it (last at commit 27caa49e4)'
-  doc: 'The combined neck / head section package the assembly generator reads. Its producer needed the truss_box and topopt families and neck-head-topopt-fields.npz, which are gone from disk and the bucket, so it cannot be rerun; the file stays as it is.'
-- path: artifacts/robot/body/neck-head/combined/manifest.json
-  producer: 'robot/body/neck-head/package_and_render.py, removed 2026-11-25 (branch bom-only-body); git history holds it (last at commit 27caa49e4)'
-  doc: 'Written by the same packager as assembly-parts.json next to it (same missing inputs); the assembly generator reads it.'
 parts:
 - match:
   - compute_M2p5x25_0
@@ -283,14 +264,6 @@ assembly:
     status: designer
     derived: 'T-5bqc3m: the B0196 board rests on its 4 printed columns; ISO 7380-1 M2x10 from the board front (hex key 1.3) into the heat-set
       inserts pressed into the bare carrier at the start of neck_head_bench. Replaces the plate M2x4 screws and the F-F standoffs.'
-compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
-- id: neck-parts
-  into: roll-flip
-  call: robot/body/neck-head/neck_parts.py:apply
-  takes: manifest
-  after: [hip-screws]
-  notes: Adds the head electronics screws and compute washers. The head-unit compose step supplies the carrier and the neck-core step supplies the neck mounts and linkage.
-# Joint ranges of the neck: the single source of these ranges (owner 2026-11-23); see robot/body/bom/bom_config.py.
 joints:
 - match: neck_yaw
   range_deg: [-60.0, 60.0]

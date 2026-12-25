@@ -1,86 +1,12 @@
 # APE0 body definition for robot/body/assembly/assemble_complete_fdm_body.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # Initial content migrated 2026-11-22 (Idle T-ghvncz) from chain.json, lines.json, the hardware specs, the sleeve STEPs and
-# assembly_order.json; part ownership by the generator whose output folder holds the part's file.
+# assembly_order.json.
 schema: cove50-body-definition/1
 definition: assemble-complete-fdm-body
 owner: (set by the owning session)
-generators:
-- id: assembly
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/assembly/assemble_complete_fdm_body.py
-  - --no-renders
-  inputs:
-  - artifacts/robot/body/leg/complete_leg_hip_combined/parts.json
-  - artifacts/robot/body/leg/complete_leg_hip_combined/cad-manifest.json
-  - artifacts/robot/body/leg/complete_leg_hip_combined/assembly-with-full-shell.glb
-  - artifacts/robot/body/leg/combined/parts/R_shin_combined.step
-  - artifacts/robot/body/arm/combined/assembly-parts.json
-  - artifacts/robot/body/arm/combined/manifest.json
-  - artifacts/robot/body/neck-head/combined/assembly-parts.json
-  - artifacts/robot/body/neck-head/combined/manifest.json
-  - artifacts/robot/body/torso/combined/assembly-parts.json
-  - artifacts/robot/body/torso/combined/manifest.json
-  - artifacts/cove50-electronics-integration/r1-20261026/assembly-parts.json
-  - artifacts/cove50-fitted-shell/r1-20261027/panels/T01_chest.step
-  - artifacts/cove50-fitted-shell/r1-20261027/panels/T02_back.step
-  - artifacts/cove50-engineering-competition/hand-radical-20261026/A/twin-crawl-wrist-seats-r1/palm_lower.brep
-  - artifacts/cove50-engineering-competition/hand-radical-20261026/A/twin-gear-r0/palm_upper.brep
-  - artifacts/cove50-engineering-competition/hand-radical-20261026/lead-twin-crawl-r1/cad/assembly.glb
-  outputs:
-  - artifacts/robot/body/assembly/assembly-parts.json
-  - artifacts/robot/body/assembly/parts
-  - artifacts/robot/body/assembly/subsystem-rollup.json
-  - artifacts/robot/body/assembly/whole-body-verification-report.json
-  manifest_out: artifacts/robot/body/assembly/assembly-parts.json
-  resources:
-    limit_gb: 6
-    timeout_s: 2400
-  notes: 'Also reads every native_step / mesh named by the section manifests (old artifacts/cove50-strength/... paths resolve through infra/storage/path-moves.json).
-    Compiles robot/electronics/power/cad/zbuffer_renderer.cpp for its renders. Every data output (assembly-parts.json, parts/, bom.json, verification
-    report, manifest.json) is written before the final render phase; on 2026-11-20 the render phase went past 6 GB (peak 6.24) and memguard stopped
-    it after the data was complete. Cap 10 GB for that render phase (peaks 6.24 and 8.22 GB on 2026-11-20), so a chain run does not stop at step
-    1. Runs with --no-renders: the presentation figures are the separate generator assembly-renders.'
-- id: assembly-renders
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/assembly/assemble_complete_fdm_body.py
-  rebuild: false
-  presentation: true
-  inputs:
-  - artifacts/robot/body/leg/complete_leg_hip_combined/parts.json
-  - artifacts/robot/body/leg/complete_leg_hip_combined/cad-manifest.json
-  - artifacts/robot/body/leg/complete_leg_hip_combined/assembly-with-full-shell.glb
-  - artifacts/robot/body/leg/combined/parts/R_shin_combined.step
-  - artifacts/robot/body/arm/combined/assembly-parts.json
-  - artifacts/robot/body/arm/combined/manifest.json
-  - artifacts/robot/body/neck-head/combined/assembly-parts.json
-  - artifacts/robot/body/neck-head/combined/manifest.json
-  - artifacts/robot/body/torso/combined/assembly-parts.json
-  - artifacts/robot/body/torso/combined/manifest.json
-  - artifacts/cove50-electronics-integration/r1-20261026/assembly-parts.json
-  - artifacts/cove50-fitted-shell/r1-20261027/panels/T01_chest.step
-  - artifacts/cove50-fitted-shell/r1-20261027/panels/T02_back.step
-  - artifacts/cove50-engineering-competition/hand-radical-20261026/A/twin-crawl-wrist-seats-r1/palm_lower.brep
-  - artifacts/cove50-engineering-competition/hand-radical-20261026/A/twin-gear-r0/palm_upper.brep
-  - artifacts/cove50-engineering-competition/hand-radical-20261026/lead-twin-crawl-r1/cad/assembly.glb
-  outputs:
-  - artifacts/robot/body/assembly/renders
-  resources:
-    limit_gb: 12
-    timeout_s: 2400
-  notes: 'Presentation only: the same build plus the whole-body Z-buffer and engineering figures (renders/). The render phase holds every mesh
-    in mm plus a posed copy per panel; it peaked at 10.4 GB on 747 rows (2026-11-22). Not part of the body rebuild.'
-# Files the body reads that no generator can recreate today (schema `pinned`)
-pinned:
-- path: artifacts/cove50-electronics-integration/r1-20261026/assembly-parts.json
-  producer: 'robot/electronics/build/compose.py, removed 2026-11-25 (branch bom-only-body); git history holds it (last at commit 27caa49e4)'
-  doc: 'The electronics composition (boards, cells, IMU, cameras, head compute) the assembly generator places into the body. Its producer read artifacts/cove50-compute-architecture/head-freeze-20261026/accepted-baseline.json and artifacts/cove50-sensor-integration/selected-v24-20261026/sensor-bom.json (gone from disk and the bucket) and the dashboard BOM API, so it cannot be rerun; the file stays as it is, its part files are the STEPs / meshes it names. Moving the electronics into their own definitions removes this pin.'
 parts:
 - match:
   - Main_precharge_H1_M2x12
@@ -242,7 +168,6 @@ parts:
   supplier: unknown
   part_number: M2 washer ISO 7092
   notes: 'Standard part (hardware set; was a measured 2.2 / 4.2 x 0.5). Under each shoulder pitch screw''s head, flush on the chassis cheek''s inboard face (x +-40.1 .. 40.4); generated by robot/body/torso/torso_screws.py (PITCH_WASHER). Fields from hardware_set.bom_line. Supplier: no repo source (unknown).'
-  generator: torso-screws
   section: Torso
 - match:
   - upper__A_L_clocked_pitch_spacer_3mm_0
@@ -267,7 +192,6 @@ parts:
   supplier: 'eBay.de (listing 356750362408)'
   part_number: unknown
   notes: 'The hardware set''s 3 mm M2 tube as the spacer between the chassis cheek and the shoulder pitch case. It spans x 44.4 .. 47.4 in absolute coordinates. The mount check measures 0.022–0.024 mm from spacer to case. Generated by robot/body/torso/torso_screws.py (PITCH_SPACER) in the old spacers'' places.'
-  generator: torso-screws
   section: Torso
 - match:
   - upper__A_L_clocked_pitch_M2x12_0
@@ -292,7 +216,6 @@ parts:
   supplier: unknown
   part_number: M2 x 12 ISO 7380-1
   notes: 'M2 x 12 hex-socket button head (ISO 7380-1 style). Head on the ISO 7092 washer at x ±40.1, through the cheek sleeve and 3 mm tube into the STS3250 case''s tapped M2 hole. The mount check measures 3.973–3.976 mm of thread engagement against the 3.0 mm reference across the eight screws. Aspen ME125-204X12 has the modeled 3.8 mm maximum head diameter, 1.3 mm maximum head height and 1.3 mm hex socket (https://www.aspenfasteners.com/content/2D_PDF/product64/ME125-204X12.PDF).'
-  generator: torso-screws
   section: Torso
 - match:
   - lower__L_yaw_servo_case_reference
@@ -539,7 +462,6 @@ parts:
   supplier: unknown
   part_number: M2.5 ISO 7092 small washer
   notes: 'Standard part (hardware set; was a supplier M2.5 washer modelled 2.7 / 6 x 0.3 and listed 0.5). Behind ROCK4D at compute posts 2 / 3, from the board''s back face under the rear nut; generated by robot/body/assembly/held_parts.py (compute_plain). Supplier: no repo source (unknown).'
-  generator: held-parts
   section: Neck / head
 - match: fan_M3x16_guide
   kind: hardware
@@ -614,7 +536,6 @@ parts:
     the board''s back face along compute_M2p5x25_0 / 1: lower 6 + 6 + 3 to the fan bridge plate''s compute tube, upper 6 + 6 to the heatsink
     guard''s tab tube, so the clamp from the board to the bridge nut is steel throughout. Generated by robot/body/assembly/held_parts.py
     (bridge_posts).'
-  generator: held-parts
   section: Neck / head
 - match: fan_tach_insulating_cap
   kind: other
@@ -688,24 +609,15 @@ parts:
     Plain posts 2 / 3 (M2.5 x 10): tubes 3 + 2 from the board to an ISO 7092 washer in a 0.5 mm counterbore of the plate front (was a 4 mm
     tube behind 1.5 mm of plate under the head). Generated by robot/body/assembly/held_parts.py (compute_columns, compute_plain) from
     head_carrier_posts.json compute.tubes_mm.'
-  generator: held-parts
   section: Neck / head
 - match:
   - upper__L_yaw_central_rocker_M3x6
-  - L_upper_arm_yaw_horn_screw_3
-  - L_upper_arm_yaw_horn_screw_2
-  - L_upper_arm_yaw_horn_screw_1
-  - L_upper_arm_yaw_horn_screw_0
   - upper__R_yaw_central_rocker_M3x6
-  - R_upper_arm_yaw_horn_screw_3
-  - R_upper_arm_yaw_horn_screw_2
-  - R_upper_arm_yaw_horn_screw_1
-  - R_upper_arm_yaw_horn_screw_0
   kind: hardware
   line: hw:M3-x-6-ISO-7380-1
   name: M3 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 10
+  quantity: 2
   spec:
     kind: screw
     thread: M3
@@ -719,23 +631,41 @@ parts:
     the named head form. Supplier: no repo source (unknown).'
   section: Elbow
 - match:
+  - L_upper_arm_yaw_horn_screw_3
+  - L_upper_arm_yaw_horn_screw_2
+  - L_upper_arm_yaw_horn_screw_1
+  - L_upper_arm_yaw_horn_screw_0
+  - R_upper_arm_yaw_horn_screw_3
+  - R_upper_arm_yaw_horn_screw_2
+  - R_upper_arm_yaw_horn_screw_1
+  - R_upper_arm_yaw_horn_screw_0
+  kind: hardware
+  line: hw:M3-x-8-ISO-7380-1
+  name: M3 x 8 ISO 7380-1
+  make_buy: buy
+  quantity: 8
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    standard: ISO 7380-1
+    length_mm: 8
+  supplier: unknown
+  part_number: M3 x 8 ISO 7380-1
+  notes: 'On 4 mm tubes and a washer, 3.5 mm in the horn as the M3x6 on 2 mm tubes had (T-8xkzgx). Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
+    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with
+    the named head form. Supplier: no repo source (unknown).'
+  section: Elbow
+- match:
   - upper__L_roll_central_rocker_M3x6
   - upper__L_pitch_central_rocker_M3x6
-  - L_shoulder_u_pitch_horn_screw_3
-  - L_shoulder_u_pitch_horn_screw_2
-  - L_shoulder_u_pitch_horn_screw_1
-  - L_shoulder_u_pitch_horn_screw_0
   - upper__R_roll_central_rocker_M3x6
   - upper__R_pitch_central_rocker_M3x6
-  - R_shoulder_u_pitch_horn_screw_3
-  - R_shoulder_u_pitch_horn_screw_2
-  - R_shoulder_u_pitch_horn_screw_1
-  - R_shoulder_u_pitch_horn_screw_0
   kind: hardware
   line: hw:M3-x-6-ISO-7380-1
   name: M3 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 12
+  quantity: 4
   spec:
     kind: screw
     thread: M3
@@ -745,6 +675,32 @@ parts:
   supplier: unknown
   part_number: M3 x 6 ISO 7380-1
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
+    from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with
+    the named head form. Supplier: no repo source (unknown).'
+  section: Shoulder
+- match:
+  - L_shoulder_u_pitch_horn_screw_3
+  - L_shoulder_u_pitch_horn_screw_2
+  - L_shoulder_u_pitch_horn_screw_1
+  - L_shoulder_u_pitch_horn_screw_0
+  - R_shoulder_u_pitch_horn_screw_3
+  - R_shoulder_u_pitch_horn_screw_2
+  - R_shoulder_u_pitch_horn_screw_1
+  - R_shoulder_u_pitch_horn_screw_0
+  kind: hardware
+  line: hw:M3-x-8-ISO-7380-1
+  name: M3 x 8 ISO 7380-1
+  make_buy: buy
+  quantity: 8
+  spec:
+    kind: screw
+    thread: M3
+    family: M
+    standard: ISO 7380-1
+    length_mm: 8
+  supplier: unknown
+  part_number: M3 x 8 ISO 7380-1
+  notes: 'On 4 mm tubes and a washer, 3.5 mm in the horn as the M3x6 on 2 mm tubes had (T-8xkzgx). Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with
     the named head form. Supplier: no repo source (unknown).'
   section: Shoulder
@@ -769,7 +725,7 @@ parts:
     thickness_mm: 0.5
   supplier: unknown
   part_number: M3 washer ISO 7092
-  notes: 'Standard part (hardware set; was spelled DIN 433, the same 3.2 / 6 x 0.5 small washer). One on each yaw horn sleeve under the M3x6 button head (T-rvhrzk 2026-11-28; robot/body/arm/shoulder_clevis.py manifest). Supplier: no repo source (unknown).'
+  notes: 'Standard part (hardware set; was spelled DIN 433, the same 3.2 / 6 x 0.5 small washer). One on each yaw horn sleeve under the M3x8 button head (T-rvhrzk 2026-11-28; robot/body/arm/shoulder_clevis.py manifest). Supplier: no repo source (unknown).'
   section: Elbow
 - match:
   - upper__L_pitch_horn_washer4
@@ -792,7 +748,7 @@ parts:
     thickness_mm: 0.5
   supplier: unknown
   part_number: M3 washer ISO 7092
-  notes: 'Standard part (hardware set; was spelled DIN 433, the same 3.2 / 6 x 0.5 small washer). One on each pitch horn sleeve under the M3x6 button head (T-rvhrzk 2026-11-28). Supplier: no repo source (unknown).'
+  notes: 'Standard part (hardware set; was spelled DIN 433, the same 3.2 / 6 x 0.5 small washer). One on each pitch horn sleeve under the M3x8 button head (T-rvhrzk 2026-11-28). Supplier: no repo source (unknown).'
   section: Shoulder
 - match:
   - R_Shin_carrier_shell_shin_front_1_M3x8
@@ -843,7 +799,6 @@ parts:
     palm sleeve, through stage 4''s 4.5 x 3.1 x 1.0 palm sleeves into the ISO 4032 M3 wrist nuts on their top ends (robot/body/arm/stage4_y.py PALM_HOLES;
     nuts in ape-proportions/build.bom.yaml); mesh and screw_plan from those sleeves by robot/body/arm/shoulder_clevis.py wrist_screws.
     Supplier: no repo source (unknown).'
-  generator: shoulder-clevis-manifest
   section: Elbow
 assembly:
   subassemblies:

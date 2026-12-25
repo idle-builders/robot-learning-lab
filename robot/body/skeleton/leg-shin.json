@@ -1246,13 +1246,13 @@
  "own_rows": {
   "R_shin_combined": {
    "name": "R_shin_combined",
-   "mesh": "artifacts/robot/body/motor-refit/parts/R_shin_combined.npz",
+   "mesh": "artifacts/robot/body/inputs/refit-R_shin_combined.npz",
    "placement_offset_mm": [
     -12.0,
     0.0,
     0.0
    ],
-   "native_step": "artifacts/robot/body/motor-refit/parts/R_shin_combined.step",
+   "native_step": "artifacts/robot/body/inputs/refit-R_shin_combined.step",
    "native_step_offset_mm": [
     -12.0,
     0.0,
@@ -1273,13 +1273,13 @@
   },
   "R_shin_combined_steel_sleeves": {
    "name": "R_shin_combined_steel_sleeves",
-   "mesh": "artifacts/robot/body/motor-refit/parts/R_shin_combined_steel_sleeves.npz",
+   "mesh": "artifacts/robot/body/inputs/refit-R_shin_combined_steel_sleeves.npz",
    "placement_offset_mm": [
     -12.0,
     0.0,
     0.0
    ],
-   "native_step": "artifacts/robot/body/motor-refit/parts/R_shin_combined_steel_sleeves.step",
+   "native_step": "artifacts/robot/body/inputs/refit-R_shin_combined_steel_sleeves.step",
    "native_step_offset_mm": [
     -12.0,
     0.0,
@@ -1300,13 +1300,13 @@
   },
   "R_knee_ST3025_output": {
    "name": "R_knee_ST3025_output",
-   "mesh": "artifacts/robot/body/motor-refit/parts/R_knee_ST3025_output.npz",
+   "mesh": "artifacts/robot/body/inputs/refit-R_knee_ST3025_output.npz",
    "placement_offset_mm": [
     -12.0,
     0.0,
     0.0
    ],
-   "native_step": "artifacts/robot/body/motor-refit/parts/R_knee_ST3025_output.step",
+   "native_step": "artifacts/robot/body/inputs/refit-R_knee_ST3025_output.step",
    "native_step_offset_mm": [
     -12.0,
     0.0,
@@ -1327,13 +1327,13 @@
   },
   "R_knee_ST3025_case": {
    "name": "R_knee_ST3025_case",
-   "mesh": "artifacts/robot/body/motor-refit/parts/R_knee_ST3025_case.npz",
+   "mesh": "artifacts/robot/body/inputs/refit-R_knee_ST3025_case.npz",
    "placement_offset_mm": [
     -12.0,
     0.0,
     0.0
    ],
-   "native_step": "artifacts/robot/body/motor-refit/parts/R_knee_ST3025_case.step",
+   "native_step": "artifacts/robot/body/inputs/refit-R_knee_ST3025_case.step",
    "native_step_offset_mm": [
     -12.0,
     0.0,

@@ -102,7 +102,7 @@ def update(out, only, cad):
     if subprocess.run(["git", "merge-base", "--is-ancestor", "main", "HEAD"], cwd=ROOT).returncode:
         sys.exit("main has work this checkout lacks: `git merge main` first, or the pages would lose it")
     if (old := PAGE.stale()):
-        sys.exit(f"the body here is not current ({old} out of date): .venv/bin/python -B robot/body/bom/make.py body")
+        sys.exit(f"the body here is not current ({old} out of date): build it (robot/body/components/README.md, The whole body)")
     if not cad.exists():
         sys.exit(f"no 3D Builds command at {cad}: .agents/skills/ape-cad/references/claude-3d-builds.md, Make a page, step 1")
     listed = json.loads((HERE / "pages_3d.json").read_text())["pages"]

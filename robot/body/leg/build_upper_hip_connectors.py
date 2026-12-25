@@ -770,7 +770,12 @@ RF_KEY_OPEN_BELOW_FRONT = True       # front key pocket runs out through the pla
                                      # a print ceiling 0.05 mm under the boss (support on a mating face, 15.8 mm2); no room to
                                      # lower it (knee case top + 0.4), and the bosses key on their flat sides only
 RF5_HUB_FLOOR_ROUND = 1.0            # the hub pocket's floor corner, rounded in its cutter (2.3 mm from the hub at r 6.8)
-RF5_HUB_FLAT_FILLET = 1.5            # inside corner of the front hub flat at the neck's inboard edge (the flat cut it sharp,
+RF5_ROOT_GUSSET = 3.0                # leg of the gusset between the plate's underside and the front arm's inner face (T-8xkzgx)
+RF5_NECK_PAD = 1.1                   # above its hub the front arm, and the plate's front end with it, stand this much further forward (T-8xkzgx:
+                                     # the horn arm alone carries the roll stall; its neck 10.5 x 4.0 read 1.3): over the hip's whole pitch and
+                                     # roll range the thigh shell and the yaw link stay 2.5 mm in front of the old face
+RF5_NECK_RAMP_Z = (202.3, 203.8)     # ... on a slope over these z
+RF5_HUB_FLAT_FILLET = 5.0            # inside corner of the front hub flat at the neck's inboard edge (the flat cut it sharp,
                                      # FEM peak 81-98 MPa there)
 RF5_GUSSET_ENDS_R = [3.0, 2.0]       # 2D fillet radii at the gusset's foot (convex) and at the plate face (concave): the rear
                                      # chamfer crosses the foot; at 1.5 its cut through the round left 2 edges OCC would not
@@ -1728,14 +1733,21 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
     st_p = rf5_set_stack(abs(x_seat - x_face))                     # pitch: tube 8 + washer 0.5 (was the shop 8.5 sleeve)
     x_cb = x_face + sum(st_p["tubes"])                              # the counterbore floor: the tube's end, the washer on it
 
+    efn = efo - RF5_NECK_PAD                                        # the plate's front end
+
     # 1. lateral plate (YZ outline) on the ST3025 output wheel, spreading fore-aft to the two arms' outer faces
-    lp = Polygon((efo, z_low), (ero_face, z_low), (ero_face, RF_WING_TOP), (hy + 7.5, hz + 6.0), (hy - 7.5, hz + 6.0), (efo, RF_WING_TOP), align=None)
+    lp = Polygon((efn, z_low), (ero_face, z_low), (ero_face, RF_WING_TOP), (hy + 7.5, hz + 6.0), (hy - 7.5, hz + 6.0), (efn, RF_WING_TOP), align=None)
     lp_face = fillet_2d_face((lp + Pos(hy, hz) * Circle(RF_PITCH_HUB_R)).clean().faces()[0], 2.5, r_inner=4.0)
     plate = extrude_xy_to_x(lp_face, x0, x1)
     # land: the plate's inner face reaches the wheel face about the pitch axis (clamps on the tapped face, not the hub)
     land = occ_cyl((x_face, hy, hz), (x0 + 0.5, hy, hz), RF5_LAND_R)
     assert hz - RF5_LAND_R >= RF_AZ + math.sqrt(RF_CLEAR_R**2 - (x_face - RF_AX) ** 2) + 0.4, "land inside the case sweep"
-    plate = largest_solid(cut_all(fuse_all([plate, land]), [occ_box(x_face - 1.0, x1 + 1.0, efo - 1.0, ero_face + 1.0, z_low - 20.0, z_low)]))
+    plate = largest_solid(cut_all(fuse_all([plate, land]), [occ_box(x_face - 1.0, x1 + 1.0, efn - 1.0, ero_face + 1.0, z_low - 20.0, z_low)]))
+    # a 45 deg gusset under the plate against the front arm's inner face (RF5_ROOT_GUSSET): the horn arm alone carries the roll stall
+    if RF5_ROOT_GUSSET:
+        gg = RF5_ROOT_GUSSET
+        tri_ = Polygon((efi - 1.0, z_low + 1.0), (efi - 1.0, z_low - gg), (efi, z_low - gg), (efi + gg, z_low), (efi + gg, z_low + 1.0), align=None)
+        plate = largest_solid(fuse_all([plate, extrude_xy_to_x(max(tri_.faces(), key=lambda q: q.area), x0, x1)]))
     # the plate's and the land's lower inboard edge stays outside RF5_SHELL_SWEEP_R about the roll axis, before the arms join
     # (they keep their outline): the thigh shells' top rim (roll link) swings there over the roll range (T-7d5w9w: 0.7 mm3 into
     # the front shell at roll -36, 1.9 mm3 at -33)
@@ -1761,6 +1773,12 @@ def build_stage5_pitch_to_roll_roll_flip(side: str) -> tuple[Solid, list[Solid]]
         keep = [(v.X, v.Y) for v in arm_face.vertices() if min((v.X - a) ** 2 + (v.Y - b) ** 2 for a, b in ends) > 0.05]
         arm_face = fillet_2d_face(arm_face, RF5_GUSSET_ENDS_R[0], r_inner=RF5_GUSSET_ENDS_R[1], skip_xy=keep)
     arm_f = largest_solid(cut_all(extrude_xy_to_y(arm_face, efo, efi), [rf5_hub_flat(efo - 1.0, efi + 1.0)]))
+    if RF5_NECK_PAD:      # above the hub the front arm runs out to the plate's front end efn, on a slope from its hub's face
+        z0_, z1_ = RF5_NECK_RAMP_Z
+        ramp = Polygon((efn - 1.0, z0_ - 20.0), (efo + 0.01, z0_ - 20.0), (efo + 0.01, z0_), (efn, z1_), (efn - 1.0, z1_ + (z1_ - z0_) / (efo - efn)), align=None)
+        neck = cut_all(extrude_xy_to_y(arm_face, efn, efo + 0.01), [rf5_hub_flat(efn - 1.0, efo + 1.0),
+                                                                     extrude_xy_to_x(max(ramp.faces(), key=lambda q: q.area), 30.0, x1 + 5.0)])
+        arm_f = largest_solid(fuse_all([arm_f, largest_solid(neck)]))
     arm_r = extrude_xy_to_y(arm_face, eri, ero_face)
 
     # 3. the non-bore features: centre holes of the arms, the wheel's centre screw head pocket and the driver access to it,
@@ -2097,42 +2115,6 @@ def rf_export_servos(parts_dir: Path) -> list[dict]:
 
 RF_SERVO_OLD = {"case": "roll_servo_case_reference", "horn": "roll_upper_horn_reference",   # construction (names): the rows
                 "idler": "roll_passive_idler_reference"}                                    # the STS3250 members replace
-
-
-def swap_roll_servos(parts: list) -> list:
-    """compose entry `roll-servos` (build_upper_hip_connectors.bom.yaml): the shell-pass hip-roll rows (the ST3215 vendor STEP
-    the body was built on) replaced by the STS3250 STEP members roll-flip-cad placed (cad-manifest `servos`). Each new row
-    copies its old row (the shaft its horn's) for the display and identity fields; the case keeps the servo's catalogue mass
-    and motor, the members inside it carry none."""
-    import copy
-    import json
-    cad = json.loads((RF_ART / "cad-manifest.json").read_text())
-    servos = cad.get("servos") or []
-    if not servos:
-        print("WARNING roll-servos: cad-manifest.json has no servos: run build_upper_hip_connectors.py --roll-flip")
-        return parts
-    by = {p["name"]: p for p in parts}
-    old = {f"{s}_{b}" for s in "RL" for b in RF_SERVO_OLD.values()}
-    out = [p for p in parts if p["name"] not in old]
-    for r in servos:
-        src = by.get(f"{r['side']}_{RF_SERVO_OLD.get(r['member'], RF_SERVO_OLD['horn'])}")
-        q = copy.deepcopy(src) if src else {}
-        for k in ("native_solid_count", "native_validity", "volume_mm3", "native_step_offset_mm", "placement_offset_mm", "source",
-                  "mesh_native_bound_max_difference_mm", "roll_flip", "held_parts", "mirrored_from"):
-            q.pop(k, None)
-        if r["member"] != "case":
-            q.pop("motor", None); q.pop("mass_kg", None); q.pop("mass_basis", None)
-        q.update(name=r["name"], physical_part_id=r["name"], bom_group=f"{r['side']}_roll_{RF_STS_KEY}", owning_link=r["owning_link"],
-                 native_step=r["native_step"], native_step_sha256=r["native_step_sha256"], mesh=r["mesh"], mesh_sha256=r["mesh_sha256"],
-                 mesh_units="mm", bounds_mm=r["bounds_mm"], volume_mm3=r["volume_mm3"], native_solid_count=r["solids"],
-                 material="Feetech STS3250 STEP member " + r["member"],
-                 role={"case": "purchased_servo_case_family_reference", "shaft": "servo_output_shaft"}.get(
-                     r["member"], "purchased_servo_output_family_reference"),
-                 roll_servo=(f"Feetech STS3250 STEP member {r['member']} (solids {r['step_solids']}) placed by "
-                             "build_upper_hip_connectors.py rf_servo_transforms (registered on the ST3215 shell-pass rows; "
-                             + ("turned with the thigh" if r["member"] == "case" else "on the pitch link") + ")"))
-        out.append(q)
-    return out
 
 
 if __name__ == "__main__":

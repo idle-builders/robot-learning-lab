@@ -39,40 +39,6 @@ study:
     label: Hand with the forearm
     show_shells: true
     motion_note: R/L_hand_close drives every finger joint; the sliders are inspection commands over the declared ranges.
-generators:
-- id: hand
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/hand/hand.py
-  - build
-  inputs:
-  - robot/body/hand/hand.bom.yaml
-  - artifacts/robot/body/arm/shoulder-clevis/parts/R_forearm_wrist_block.stl
-  - artifacts/robot/actuators/interfaces/sources/st3215-3d/ST3215.step
-  - robot/actuators/interfaces/standard-parts.json
-  - robot/body/hand/drive_layout.py
-  - robot/body/standard-hardware/hardware-set.json
-  - robot/body/checks/data/materials.json
-  outputs:
-  - artifacts/robot/body/hand/records.json
-  - artifacts/robot/body/hand/report.json
-  - artifacts/robot/body/hand/parts
-  notes: 'The hand''s printed parts, sleeves, pins, screws and nuts as closed meshes (owner M-kfjnn7), the right hand built, the left the
-    x mirror; records.json also carries the joints and the close control. Reads the wrist block''s mesh (its floor sits in a pocket of the wrist piece''s
-    flat top); the wrist face, the 4 wrist holes and the arm-shell wrist station are constants in hand.py (stage4_y.PALM_HOLES / PALM_Z, arm_shell.STATIONS "wrist"). The compose entry `hand`
-    puts it in the selected body.'
-  resources:
-    limit_gb: 6
-    timeout_s: 1800
-compose:
-- id: hand
-  into: pelvis-core
-  call: robot/body/hand/hand.py:add_hand
-  takes: manifest
-  needs: [hand]
-  notes: 'Replaces the geared gripper''s remaining reference parts with this hand''s parts, joints and close control. The arm shell and wrist screw
-    generators still use the old palms upstream. The upper-arm FEM setups use the tendon hand.'
 joints:
 - match: [R_hand_close, L_hand_close]
   range_deg: [0.0, 115.0]
@@ -122,18 +88,23 @@ parts:
   notes: 'Skin from the forearm covers (0.3 under them) down to the split, the 5.5 mm wrist deck with the 4 wrist sleeves (the screw heads in counterbores below) and the 3 line sleeves, a 1.4 mm lip that reaches 4.5 mm down inside the paw (tied to the skin by a 45 deg collar), and two M2 nut pads (45 deg gussets up into the skin).'
   section: Hand / wrist
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'The wrist piece carries the whole hand load (M-s8gt2p arm envelope, hand_envelope cases as stage 4): supported where its deck
       meets stage 4 (the 4 wrist screws clamp it there), loaded where the paw sits on its lip and split face (rigid patch). Steel collars
       0.7 mm around the deck sleeves.'
     mesh_h_mm: 1.0   # 0.9 failed every surface rung with the finger-line box in the top ring (gmsh: overlapping facets)
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
-    regions:
-    - material: Steel 304 sleeve
-      where: {bore_collars: {of: R_palm_lower_steel_sleeves, r_extra_mm: 0.7, end_extra_mm: 0.25}}
     supports:
-      stage4_floor: {contact: [R_forearm_wrist_block, R_palm_lower_steel_sleeves], gap_mm: 0.3,
-                     within: {centre_mm: [133.0, -1.5, 136.5], radius_mm: 20.0}}   # the deck only, not the pad sleeves
+      wrist_screws:
+        holes:
+          of: R_palm_lower_steel_sleeves
+          screws:
+          - R_wrist_M3x10_1
+          - R_wrist_M3x10_2
+          - R_wrist_M3x10_3
+          - R_wrist_M3x10_4
+          gap_mm: 1.0
     load: {contact: [R_palm_paw], gap_mm: 0.45, rigid: true}
     load_cases:
       manip_1p5kg_reach:
@@ -156,18 +127,23 @@ parts:
   notes: 'Skin from the forearm covers (0.3 under them) down to the split, the 5.5 mm wrist deck with the 4 wrist sleeves (the screw heads in counterbores below) and the 3 line sleeves, a 1.4 mm lip that reaches 4.5 mm down inside the paw (tied to the skin by a 45 deg collar), and two M2 nut pads (45 deg gussets up into the skin).'
   section: Hand / wrist
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'The wrist piece carries the whole hand load (M-s8gt2p arm envelope, hand_envelope cases as stage 4): supported where its deck
       meets stage 4 (the 4 wrist screws clamp it there), loaded where the paw sits on its lip and split face (rigid patch). Steel collars
       0.7 mm around the deck sleeves.'
     mesh_h_mm: 1.0   # 0.9 failed every surface rung with the finger-line box in the top ring (gmsh: overlapping facets)
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
-    regions:
-    - material: Steel 304 sleeve
-      where: {bore_collars: {of: L_palm_lower_steel_sleeves, r_extra_mm: 0.7, end_extra_mm: 0.25}}
     supports:
-      stage4_floor: {contact: [L_forearm_wrist_block, L_palm_lower_steel_sleeves], gap_mm: 0.3,
-                     within: {centre_mm: [-133.0, -1.5, 136.5], radius_mm: 20.0}}   # the deck only, not the pad sleeves
+      wrist_screws:
+        holes:
+          of: L_palm_lower_steel_sleeves
+          screws:
+          - L_wrist_M3x10_1
+          - L_wrist_M3x10_2
+          - L_wrist_M3x10_3
+          - L_wrist_M3x10_4
+          gap_mm: 1.0
     load: {contact: [L_palm_paw], gap_mm: 0.45, rigid: true}
     load_cases:
       manip_1p5kg_reach:
@@ -190,17 +166,25 @@ parts:
   notes: 'Skin below the split, solid below z 119 with the finger slots and palm-face grooves cut by the swept fingers (what remains are the four fins that carry the knuckle pins), the three line-exit sleeves, two M2 screw bosses.'
   section: Hand / wrist
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'The paw under the hand load envelope (as the wrist piece): loaded at the three knuckle pins (rigid patch: the fist acts as one body
       through its pins), supported on the wrist piece''s lip and split face and at the two M2 screws. The fist''s roof contact (a closed
       finger pressing the slot roof) is a second path the setup leaves out: pins only is the harder case for the fins.'
     mesh_h_mm: 0.8
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
-    regions:
-    - material: Steel 304 sleeve
-      where: {bore_collars: {of: R_palm_paw_steel_sleeves, r_extra_mm: 0.7, end_extra_mm: 0.25}}
     supports:
-      lip_and_screws: {contact: [R_palm_lower, R_hand_paw_M2x8_front, R_hand_paw_M2x8_back], gap_mm: 0.45}
+      paw_screws:
+        holes:
+          of: R_palm_paw_steel_sleeves
+          screws:
+          - R_hand_paw_M2x8_front
+          - R_hand_paw_M2x8_back
+          gap_mm: 1.0
+      lip:
+        contact:
+        - R_palm_lower
+        gap_mm: 0.45
     load: {contact: [R_hand_pin_finger_front_mcp, R_hand_pin_finger_back_mcp, R_hand_pin_thumb_mcp], gap_mm: 0.12, rigid: true}
     load_cases:
       manip_1p5kg_reach:
@@ -223,17 +207,25 @@ parts:
   notes: 'Skin below the split, solid below z 119 with the finger slots and palm-face grooves cut by the swept fingers (what remains are the four fins that carry the knuckle pins), the three line-exit sleeves, two M2 screw bosses.'
   section: Hand / wrist
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'The paw under the hand load envelope (as the wrist piece): loaded at the three knuckle pins (rigid patch: the fist acts as one body
       through its pins), supported on the wrist piece''s lip and split face and at the two M2 screws. The fist''s roof contact (a closed
       finger pressing the slot roof) is a second path the setup leaves out: pins only is the harder case for the fins.'
     mesh_h_mm: 0.8
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
-    regions:
-    - material: Steel 304 sleeve
-      where: {bore_collars: {of: L_palm_paw_steel_sleeves, r_extra_mm: 0.7, end_extra_mm: 0.25}}
     supports:
-      lip_and_screws: {contact: [L_palm_lower, L_hand_paw_M2x8_front, L_hand_paw_M2x8_back], gap_mm: 0.45}
+      paw_screws:
+        holes:
+          of: L_palm_paw_steel_sleeves
+          screws:
+          - L_hand_paw_M2x8_front
+          - L_hand_paw_M2x8_back
+          gap_mm: 1.0
+      lip:
+        contact:
+        - L_palm_lower
+        gap_mm: 0.45
     load: {contact: [L_hand_pin_finger_front_mcp, L_hand_pin_finger_back_mcp, L_hand_pin_thumb_mcp], gap_mm: 0.12, rigid: true}
     load_cases:
       manip_1p5kg_reach:
@@ -500,16 +492,48 @@ parts:
     servo and lifts about 13 mm from open to fist.'
   section: Hand / wrist
   fem:
+    # 2026-12-24 (T-8xkzgx): held at the bar pin and the thumb knot, the main line's 111 N spread over its knot's seat; held at that seat instead (as _doc), the clamp's edge read a ratio of 0.86 where the balanced forces give 3.8
     _doc: 'Bar 2 at 111 N on the main line (the ST3215 torque limit 0.56 N m on the r 5 spool; the STS3032 stall load of the earlier
       layout): held at the main line''s knot, 55.5 N down at the thumb knot and at the bar pin (spread over the two patches).'
     mesh_h_mm: 0.35
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
     supports:
-      main_line: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [135.75, -17.0, 163.0], radius_mm: 1.6}}
-    load: [{box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [146.0, -17.0, 173.5], radius_mm: 1.6}}, {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [125.5, -17.0, 168.25], radius_mm: 1.6}}]
+      bar_pin:
+        box:
+          z:
+          - -1000.0
+          - 1000.0
+        within:
+          centre_mm:
+          - 125.5
+          - -17.0
+          - 168.25
+          radius_mm: 1.4
+      thumb_knot:
+        box:
+          z:
+          - -1000.0
+          - 1000.0
+        within:
+          centre_mm:
+          - 146.0
+          - -17.0
+          - 173.5
+          radius_mm: 1.6
+    load:
+      box:
+        z:
+        - -1000.0
+        - 1000.0
+      within:
+        centre_mm:
+        - 135.75
+        - -17.0
+        - 163.0
+        radius_mm: 1.6
     load_cases:
-      limit_111N: {wrench_N_Nmm: [0.0, 0.0, -111.0, 0.0, 0.0, 0.0]}
+      limit_111N: {wrench_N_Nmm: [0.0, 0.0, 111.0, 0.0, 0.0, 0.0]}
 - match: R_hand_bar1
   kind: printed
   line: print:hand_bar1
@@ -694,16 +718,48 @@ parts:
     servo and lifts about 13 mm from open to fist.'
   section: Hand / wrist
   fem:
+    # 2026-12-24 (T-8xkzgx): held at the bar pin and the thumb knot, the main line's 111 N spread over its knot's seat; held at that seat instead (as _doc), the clamp's edge read a ratio of 0.86 where the balanced forces give 3.8
     _doc: 'Bar 2 at 111 N on the main line (the ST3215 torque limit 0.56 N m on the r 5 spool; the STS3032 stall load of the earlier
       layout): held at the main line''s knot, 55.5 N down at the thumb knot and at the bar pin (spread over the two patches).'
     mesh_h_mm: 0.35
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
     supports:
-      main_line: {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-135.75, -17.0, 163.0], radius_mm: 1.6}}
-    load: [{box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-146.0, -17.0, 173.5], radius_mm: 1.6}}, {box: {z: [-1000.0, 1000.0]}, within: {centre_mm: [-125.5, -17.0, 168.25], radius_mm: 1.6}}]
+      bar_pin:
+        box:
+          z:
+          - -1000.0
+          - 1000.0
+        within:
+          centre_mm:
+          - -125.5
+          - -17.0
+          - 168.25
+          radius_mm: 1.4
+      thumb_knot:
+        box:
+          z:
+          - -1000.0
+          - 1000.0
+        within:
+          centre_mm:
+          - -146.0
+          - -17.0
+          - 173.5
+          radius_mm: 1.6
+    load:
+      box:
+        z:
+        - -1000.0
+        - 1000.0
+      within:
+        centre_mm:
+        - -135.75
+        - -17.0
+        - 163.0
+        radius_mm: 1.6
     load_cases:
-      limit_111N: {wrench_N_Nmm: [0.0, 0.0, -111.0, 0.0, 0.0, 0.0]}
+      limit_111N: {wrench_N_Nmm: [0.0, 0.0, 111.0, 0.0, 0.0, 0.0]}
 - match: L_hand_bar1
   kind: printed
   line: print:hand_bar1

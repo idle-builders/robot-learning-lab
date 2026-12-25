@@ -64,7 +64,6 @@ The L parts are the mirror (x -> -x) of the R ones, as in the motor refit; the L
 to the L wheel's / L case's own registered hole.
 
   recreate:  .venv/bin/python -B robot/body/motor-refit/knee_shin_screws.py build   (parts + records.json in OUT)
-  compose:   add_parts (knee_shin_screws.bom.yaml compose entry knee-shin-screws, stage roll-flip)
 """
 from __future__ import annotations
 
@@ -700,43 +699,6 @@ def build():
     plan = json.loads(json.dumps(r["plan"], default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)))
     (OUT / "records.json").write_text(json.dumps(dict(plan=plan, records=recs, screws=screws), indent=1) + "\n")
     print("wrote", OUT / "records.json", flush=True)
-
-
-def add_parts(man):
-    """compose entry `knee-shin-screws` (knee_shin_screws.bom.yaml): the shin frames + sleeves of both legs replaced by the
-    edited ones (offset 0) and their knee wheel screws added."""
-    if not (OUT / "records.json").exists():   # derived output not built here: keep the manifest buildable, say so loudly
-        msg = (f"WARNING knee shin screws: {(OUT / 'records.json').relative_to(ROOT)} missing, the UNEDITED shin frame stays in the "
-               "manifest without its knee wheel screws; run `.venv/bin/python -B robot/body/motor-refit/knee_shin_screws.py build` first")
-        print(msg)
-        return [msg]
-    built = json.loads((OUT / "records.json").read_text())
-    recs, screws = built["records"], built["screws"]
-    import re
-    stale = re.compile(STALE_SCREWS)
-    parts, log = [], []
-    for p in man["parts"]:
-        if p["name"] in screws or p["name"][2:].startswith((WASHER_PART + "_", KNEE_WASHER_PART + "_")):   # added again below
-            continue
-        if stale.fullmatch(p["name"]):
-            log.append(f"{p['name']}: r1 C047 cheek screw, no hole of the ankle-pitch ST3025 under it: removed")
-            continue
-        if p["name"] in recs:
-            p = dict(p); p.update(recs[p["name"]]); p.pop("native_step_offset_mm", None); p.pop("placement_offset_mm", None)
-            p["knee_shin_screws"] = "edited by robot/body/motor-refit/knee_shin_screws.py"
-        parts.append(p)
-        if p["name"][2:] == SLEEVES and p["name"] in recs:   # the washers after their sleeves: medial ankle case (M2), knee horn (M3)
-            for base, line, how in ((WASHER_PART, WASHER_LINE, "two on each medial ankle-case sleeve tube's end under the screw head"),
-                                    (KNEE_WASHER_PART, KNEE_WASHER_LINE, "one on each knee horn screw's sleeve tube's end under the head")):
-                for nm in sorted(k for k in recs if k.startswith(p["name"][:2] + base + "_")):
-                    w = dict(p); w.update(recs[nm])
-                    w.update(name=nm, physical_part_id=nm, bom_group=p["name"][:2] + base, role="standard_nominal", hardware_kind="washer",
-                             material=f"{line['name']} ({BOM_CONFIG.material(nm, 'knee-shin-screws', fallback='HARDWARE_MATERIAL')})",
-                             manufacturing=f"{line['name']} (bought), {how}")
-                    parts.append(w)
-    man["parts"] = parts + list(screws.values())
-    return log + [f"{n}: replaced by knee_shin_screws.py" for n in recs] + [f"{n}: {s['screw_plan']['length_mm']:g} mm into {s['screw_plan']['hole_id']}"
-                                                                     for n, s in screws.items()]
 
 
 if __name__ == "__main__":
