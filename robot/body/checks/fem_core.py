@@ -1072,6 +1072,7 @@ def solve(mesh, w_supports, w_load, origin, wrenches, material, ln_axis, bonded=
             loc = dict(b_["loc"], stress=q * a_["loc"]["stress"] + (1.0 - q) * b_["loc"]["stress"])
             rows.update(solve_rows_from_basis({case: co}, mix["react"], mix["u"], mix["st"], *b_["fixed"], mesh, loc, field_path, field_case))
             rows[case]["stop"] = dict(gap_mm=float(gap), travel_without_mm=round(travel, 3), load_share_before_contact=round(q, 3))
+        SOLVE_LOG[-1]["true_relative_residual_max"] = max(x.get("true_relative_residual_max", 0.0) for x in SOLVE_LOG[-2:])      # both solves
         SOLVE_LOG[-1]["reaction_plus_wrench_pct_max"] = max((r["reaction_plus_wrench_pct"][k] or 0.0 for r in rows.values() for k in ("force_pct", "moment_pct")), default=0.0)
         return rows
     ll = LL()

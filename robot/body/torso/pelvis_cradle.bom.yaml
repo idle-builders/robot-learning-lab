@@ -1,5 +1,5 @@
 # APE0 body definition for robot/body/torso/pelvis_cradle.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts), and how they go together (assembly). robot/body/bom/build.py and the checks only
 # read it and report what is missing, naming this file. Cradle entry moved here from ape-proportions/build.bom.yaml on
 # 2026-11-22 (Idle T-dgz6qv): the selected cradle is now this builder's native B-rep.

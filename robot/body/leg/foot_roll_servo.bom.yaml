@@ -1,5 +1,5 @@
 # APE0 body definition for robot/body/leg/foot_roll_servo.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # Created 2026-12-09: the ankle-roll servo as the Waveshare ST3215 12 V vendor STEP members (owner 2026-12-09, M-6xcapp), in

@@ -568,8 +568,8 @@ def main(argv=None):
     fresh = pl.get("manifest_freshness") or []
     for x in fresh:
         if x["kind"] == "components moved on":
-            print(f"OUT OF DATE: {', '.join(x['components'])} changed since {x['path']} was put together, so this checks an older body; run "
-                  f"robot/body/components/parts.py build {' '.join(x['components'])} --level final, then robot/body/components/body_manifest.py", file=sys.stderr, flush=True)
+            print(f"OUT OF DATE: {', '.join(x['components'])} changed since {x['path']} was put together, so this checks an older body; bring it up to date "
+                  f"with robot/body/components/parts.py build and body_manifest.py (robot/body/components/README.md)", file=sys.stderr, flush=True)
     cached = {n: c for n, c in pl.get("cached", {}).items() if n in run}
     if cached:
         print(f"cached (inputs unchanged): " + ", ".join(f"{n} (from {c['at'][11:16]}, {c['inputs']} inputs)" for n, c in cached.items())

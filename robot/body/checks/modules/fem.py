@@ -85,8 +85,9 @@ def run(ctx):
     cases.sort(key=lambda c: -c["value"])
     bad = sum(1 for c in cases if c["strength_ratio"] is not None and c["strength_ratio"] < 1.0)
     fbp = Findings()
-    fbp.count("cases_with_p99_strength_ratio_below_1", [c["part"] for c in cases if c["strength_ratio"] is not None and c["strength_ratio"] < 1.0])
-    low = [c for c in cases if any(c[k] is not None and c[k] < FC.LOCAL_RATIO_MIN for k in ("local_strength_ratio", "local_layer_ratio"))]
+    fbp.count("cases_with_p99_strength_ratio_below_1", [c["part"] for c in cases if c["judged"] and c["strength_ratio"] is not None and c["strength_ratio"] < 1.0])
+    low = [c for c in cases if any(c[k] is not None and c[k] < FC.LOCAL_RATIO_MIN for k in ("local_strength_ratio", "local_layer_ratio"))
+           or not c["judged"] and c["strength_ratio"] is not None and c["strength_ratio"] < 1.0]
     weak, noted = ([c["part"] for c in low if c["judged"] is j] for j in (True, False))      # a stress-test load or a comparison material informs, it does not fail
     fbp.count("cases_with_local_ratio_below_limit", weak)
     fbp.count("stress_test_or_alternative_material_below_limit", noted)

@@ -64,7 +64,6 @@ The L parts are the mirror (x -> -x) of the R ones, as in the motor refit; the L
 to the L wheel's / L case's own registered hole.
 
   recreate:  .venv/bin/python -B robot/body/motor-refit/knee_shin_screws.py build   (parts + records.json in OUT)
-  compose:   add_parts (knee_shin_screws.bom.yaml compose entry knee-shin-screws, stage roll-flip)
 """
 from __future__ import annotations
 

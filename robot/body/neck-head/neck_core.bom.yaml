@@ -724,11 +724,11 @@ parts:
 - match: neck_pitch_mount
   kind: printed
   line: print:neck_pitch_mount
-  edges:      # the anchor boss's washer pocket floor (y 26.7, the tubes' ends) is the 6.0 mm press tip's land; a 0.3 round in its
+  edges:      # the anchor boss's washer pocket floor (y 29.7, the tubes' ends) is the 6.0 mm press tip's land; a 0.3 round in its
               # floor-to-wall edge stood 5.1-5.5 mm3 in the tip's way (hardware set, T-nbjes7)
     sharp_ok_boxes:
-    - lo_mm: [-10.2, 26.6, 348.8]
-      hi_mm: [3.2, 26.8, 355.2]
+    - lo_mm: [-10.2, 29.6, 348.8]
+      hi_mm: [3.2, 29.8, 355.2]
       why: washer_pocket_press_land
   name: Neck pitch servo mount (U round the pitch ST3215's lower case, on the chassis pad)
   make_buy: make

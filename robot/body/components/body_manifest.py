@@ -11,8 +11,10 @@ hardware that follows a connector follows it here too:
   - a screw whose steel tube got longer or shorter (layout `on_tube`) moves its head to the tube's new end, with the washers
     between, and takes the length of the hardware set that fits its hole (screw_plan.choose_length);
   - a screw connector_screws.json names and the layout lacks is planned from its defined hole (R; L is its mirror);
+  - a component's own screw keeps its plan true to its mesh (layout `on_hole`): stack, length and engagement as built;
   - a component's part the layout lacks takes the row of its sibling (the same name but for its index or screw size), whose old size leaves.
-A component without a current final stops it."""
+A screw placed by hand through a component's tube (layout `through`) does not follow it: a tube that changed under one stops the
+run, as does a component without a current final or a frozen input that is missing (artifacts/robot/body/inputs, Git-ignored)."""
 from __future__ import annotations
 
 import argparse
@@ -46,11 +48,39 @@ def sized(name):
     return re.sub(r"_?\d+$", "", re.sub(r"_M\d+(p5)?x\d+", "_M", name))
 
 
+def unsized(name):
+    """The name without its screw size: the same screw at another length."""
+    return re.sub(r"_M\d+(p5)?x\d+", "_M", name)
+
+
 def write_mesh(row, folder, vertices, faces, tag):
     f = folder / f"{row['name']}-{tag}.npz"
     np.savez(f, vertices=np.asarray(vertices, float), faces=np.asarray(faces, np.int64))
     row.update(mesh=str(f), mesh_sha256=hashlib.sha256(f.read_bytes()).hexdigest(), mesh_units="mm",
                bounds_mm=[np.round(np.min(vertices, 0), 3).tolist(), np.round(np.max(vertices, 0), 3).tolist()])
+
+
+def axis_of(mesh, head_h):
+    """(head seat on the axis, unit axis tip -> head) of a button-head screw's mesh."""
+    w, v = np.linalg.eigh(np.cov(np.asarray(trimesh.sample.sample_surface(mesh, 4000, seed=0)[0]).T))
+    a = v[:, 0] if w[1] - w[0] > w[2] - w[1] else v[:, 2]           # the direction whose spread differs from the other two
+    c = mesh.bounds.mean(0); t = (mesh.vertices - c) @ a; r = np.linalg.norm(mesh.vertices - c - np.outer(t, a), axis=1)
+    if t[r.argmax()] < 0:
+        a, t = -a, -t
+    return c + a * (t.max() - head_h), a
+
+
+def tube_span(sleeves, point, a, r):
+    """[start, end] along a from the point of the tubes round that axis (rays inside their wall), or None."""
+    u = np.cross(a, [1.0, 0.0, 0.0] if abs(a[0]) < 0.9 else [0.0, 1.0, 0.0]); u /= np.linalg.norm(u); v = np.cross(a, u)
+    o = np.array([point + r * (np.cos(t) * u + np.sin(t) * v) - 40.0 * a for t in np.linspace(0, 2 * np.pi, 12, endpoint=False)])
+    hit, ray, _ = sleeves.ray.intersects_location(o, np.tile(a, (12, 1)))
+    d = (hit - point) @ a if len(hit) else np.zeros(0)
+    keep = [d[ray == k] for k in range(12)]
+    keep = [q[(q > -35.0) & (q < 25.0)] for q in keep]
+    if sum(len(q) >= 2 for q in keep) < 8:
+        return None
+    return [round(float(np.median([q.min() for q in keep if len(q) >= 2])), 2), round(float(np.median([q.max() for q in keep if len(q) >= 2])), 2)]
 
 
 def tube_end(sleeves, opening, a, r):
@@ -71,10 +101,21 @@ def screw_row(row, plan, folder):
         row["bom_group"] = re.sub(r"(PA)?M?\d+(\.5)?x[\d.]+$", lbl, row["bom_group"])
 
 
+def inputs_state():
+    """{file: sha256} of what the assembly itself reads (the frozen geometry by the hashes the layout holds)."""
+    files = [LAYOUT, Path(__file__), SP.__file__, ROOT / "robot/body/fastening/connector_screws.json", ROOT / "robot/body/standard-hardware/hardware-set.json",
+             ROOT / "robot/body/checks/data/hardware.json"]
+    return {str(Path(f).resolve().relative_to(ROOT.resolve())): hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in files}
+
+
 def compose(log=print):
     folder = OUT.parent / "meshes"; folder.mkdir(parents=True, exist_ok=True)
     base = json.loads(LAYOUT.read_text())
     rows = {p["name"]: p for p in base["parts"]}
+    lost = sorted({p[k] for p in rows.values() for k in ("mesh", "native_step") if p.get(k) and not (ROOT / p[k]).is_file()})
+    if lost:
+        raise SystemExit(f"{len(lost)} frozen input files are missing, e.g. {lost[0]}: copy artifacts/robot/body/inputs from the main checkout "
+                         "(docs/operations/repository-structure.md)")
     comp, stale = set(), []
     for c in PARTS.COMPONENTS:                                             # ---- the component parts
         v = PARTS.current(c, "final", PARTS.index(c))
@@ -83,10 +124,13 @@ def compose(log=print):
         d = PARTS.store() / c / v["version"]
         for n in v["parts"]:
             if n not in rows:
-                sib = [q for q in rows if sized(q) == sized(n)]
+                sib = sorted((q for q in rows if sized(q) == sized(n)), key=lambda q: unsized(q) != unsized(n))     # the same place first
                 if not sib:
                     raise SystemExit(f"{c}: {n} is not in the layout and has no sibling there")
                 rows[n] = dict(copy.deepcopy(rows[sib[0]]), name=n, physical_part_id=n)
+                if unsized(sib[0]) != unsized(n):
+                    for k in ("screw_plan", "on_hole"):              # another place: its hole is not this one's
+                        rows[n].pop(k, None)
                 log(f"added {n} (as {sib[0]})")
             comp.add(n); row = rows[n]; row["component"] = c
             m = trimesh.load(d / f"{n}.glb", force="mesh", process=False)
@@ -106,8 +150,7 @@ def compose(log=print):
     made = {}                                                              # an old size of a component's screw leaves
     for n in comp:
         made.setdefault(sized(n), []).append(n)
-    for n in [q for q in rows if q not in comp and re.search(r"_M\d+(p5)?x\d+", q) and sized(q) in made
-              and any(re.sub(r"_M\d+(p5)?x\d+", "_M", q) == re.sub(r"_M\d+(p5)?x\d+", "_M", k) for k in made[sized(q)])]:
+    for n in [q for q in rows if q not in comp and re.search(r"_M\d+(p5)?x\d+", q) and any(unsized(q) == unsized(k) for k in made.get(sized(q), []))]:
         del rows[n]; log(f"removed {n} (another size now)")
 
     # ---- the screws and washers on tubes whose end moved
@@ -115,9 +158,28 @@ def compose(log=print):
     sleeves = {n: BL.load_mesh(rows[n]["mesh"]) for n in comp if n.endswith("_steel_sleeves")}
     washers = {n: BL.load_mesh(p["mesh"]) for n, p in rows.items() if "washer" in n and n not in comp}
     for n, row in list(rows.items()):
+        hole = row.pop("on_hole", None)                                    # a component's own screw: its plan as its mesh is
+        if hole and n in comp:
+            pl = row["screw_plan"]; th = pl["thread_label"].replace("PA", "M"); hd = heads[pl["head_standard"]][th]
+            m = BL.load_mesh(row["mesh"]); seat, a = axis_of(m, hd["k"])
+            L = min(lengths[th], key=lambda q: abs(q - float(np.ptp(np.asarray(m.vertices) @ a)) + hd["k"])); stack = float((seat - np.array(hole["opening_mm"])) @ np.array(hole["axis"]))
+            if abs(L - pl["length_mm"]) > MOVED or abs(stack - pl["stack_mm"]) > MOVED:
+                lbl = f"{pl['thread_label']}x{L:g}"
+                pl.update(SP.choose_length(stack, pl["hole_depth_mm"], pl["reference_engagement_mm"], [float(L)], SP.standards()["point_mm"]), stack_mm=round(stack, 3))
+                row["material"] = re.sub(r"(PA)?M?\d+(\.\d+)?x[\d.]+", lbl, row["material"], count=1)
+                row["bom_group"] = re.sub(r"_M\d+(p5)?x\d+", f"_{lbl}", row.get("bom_group") or "") or None
+                log(f"{n}: {lbl}, stack {stack:.2f}, engaged {pl['engagement_mm']:g}")
+        thru = row.pop("through", None)
+        if thru:
+            now = tube_span(sleeves[thru["sleeves"]], np.array(thru["point_mm"]), np.array(thru["axis"]), thru["ray_r_mm"]) if thru["sleeves"] in sleeves else None
+            if now is None or np.abs(np.subtract(now, thru["span_mm"])).max() > MOVED:
+                raise SystemExit(f"{n}: the tube of {thru['sleeves']} it runs through changed ({thru['span_mm']} -> {now} mm along its axis) and this "
+                                 "screw does not follow it: place it again in robot/body/skeleton/body-layout.json")
         on = row.pop("on_tube", None)
-        if not on or on["sleeves"] not in sleeves:
+        if not on:
             continue
+        if on["sleeves"] not in sleeves:
+            raise SystemExit(f"{n}: {on['sleeves']}, whose tube it stands on, is made by no component any more")
         pl, opening, a, e0 = row["screw_plan"], np.array(on["opening_mm"]), np.array(on["axis"]), on["end_mm"]
         th = pl["thread_label"].replace("PA", "M"); hd = heads[pl["head_standard"]][th]; pt = SP.standards()["point_mm"]
         e1 = tube_end(sleeves[on["sleeves"]], opening, a, TUBE_RAY[th])
@@ -164,14 +226,17 @@ def compose(log=print):
                     screw_row(row, pl, folder); rows[n] = row
                     log(f"added {n}: {pl['thread_label']}x{pl['length_mm']:g} into {pl['hole_id']}, engaged {pl['engagement_mm']:g}")
     man["parts"] = list(rows.values()); man.pop("_doc", None)
+    man["composed_from_inputs"] = inputs_state()
     man["composed_from_components"] = {c: PARTS.current(c, "final", PARTS.index(c))["version"] for c in PARTS.COMPONENTS}
     return man
 
 
 def stale(man: dict) -> list:
-    """The components that have moved on since the manifest was put together (sources changed, or a newer version)."""
-    made = man.get("composed_from_components") or {}
-    return [c for c in PARTS.COMPONENTS if made.get(c) != (PARTS.current(c, "final", PARTS.index(c)) or {}).get("version")]
+    """The components that have moved on since the manifest was put together (sources changed, or a newer version), then the
+    assembly's own inputs that changed."""
+    made, inp = man.get("composed_from_components") or {}, man.get("composed_from_inputs") or {}
+    return ([c for c in PARTS.COMPONENTS if made.get(c) != (PARTS.current(c, "final", PARTS.index(c)) or {}).get("version")]
+            + [f for f, h in inputs_state().items() if inp.get(f) != h])
 
 
 if __name__ == "__main__":

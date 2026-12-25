@@ -986,18 +986,20 @@ Lowest local ratio in the deciding load case, in plane / across layers, PAHT-CF 
 | upper arm | recovery | 1.07 / 0.92 | 2.53 / 2.07 | yaw plate and its tubes 2 -> 4 mm, M3x8 |
 | shoulder pitch to roll (blue U) | recovery | 0.94 / 1.24 | 1.58 / 1.74 | pitch hub r 12.5 -> 15.5 on 4 mm tubes, M3x8, larger root rounds |
 | forearm | recovery | 1.12 / 4.3 | 1.56 / 6.7 | bar 7 deg longer at its front end, small gusset in the elbow corner |
-| ankle coupler | servo stall | 0.56 / 0.78 | 1.59 / 2.43 | boss behind and pad in front of the plate at the top roll screw, 6 mm tube, M3x10 |
+| ankle coupler | servo stall | 0.56 / 0.78 | 1.56 / 1.93 | boss behind and pad in front of the plate at the top roll screw, 6 mm tube, M3x10 |
 | hip yaw to pitch | recovery | 0.85 / 0.55 | 1.59 / 2.15 | screws in two case holes that were empty, 2 mm pad under the upper three |
 | hip pitch to roll | roll stall | 1.07 / 3.4 | 1.59 / 3.5 | neck 1.1 mm thicker, gusset, larger inside corner |
 | neck pitch mount | lift and side push | 0.70 / 0.63 | 2.17 / 1.67 | rear plate 3 -> 6 mm (M3x10), case screws on 8 mm tubes (M2x10) |
 | neck pitch arm, horn | side push | 1.26 / 3.9 | 1.56 / 4.7 | head pocket closed toward the beam, tip r 5.2 |
 | thigh shell front | fall, 5 x body weight | 0.91 / 1.5 | 1.74 / 4.5 | three ribs behind the skin, 0.2 mm off the thigh connector |
 | thigh shell back | fall, 5 x body weight | 0.83 / 2.2 | 1.90 / 5.5 | two such ribs |
-| hip cheek shell | fall, 5 x body weight | 0.87 / 0.74 | 2.37 / 3.2 | two fins behind the skin, 0.1 mm off the yaw bracket's plate |
+| hip cheek shell | fall, 5 x body weight | 0.87 / 0.74 | 2.07 / 2.12 | two fins behind the skin, 0.1 mm off the yaw bracket's plate and side gussets |
 | torso chassis | all shoulder, hip and neck servos stalled | 1.60 / 1.38 | 2.00 / 1.81 | shoulder walls 1.2 mm thicker inboard at the foot |
 | hand bar 2 | 111 N line | 0.86 | 3.9 | none: the old setup clamped a cut edge |
 
 The gap of such a rib matters. The back thigh shell moves only 0.55 mm there without the ribs, so at the 0.4 mm first drawn most of the bending came before contact and it still failed (1.11); at 0.2 mm it reads 1.90 and at 0.3 mm 1.37. The front reads 1.64 at 0.3 mm. The hip cheek is as sensitive (1.54 at 0.2 mm, 1.05 at 0.3 mm), hence its 0.1 mm.
+
+Two clashes in the first versions showed only on the assembled body (`static_audit`, `gaps`), after the single parts had passed: the ankle pad cut 38 mm3 into the roll servo's horn, and the cheek fins 77 mm3 into the yaw bracket's gussets. The rib tips in the thigh shells (14 mm2 each) start in the air in the print direction and need support, as the inside of these shells does; `overhang` counts them as floating ceilings.
 
 Pass without a change: shin 1.92, foot, thigh connector 3.4, wrist block 2.25, roll to yaw 1.98, neck post, lifter, collar cap, idler arm 1.76, head U, yaw mount 1.63, palms, pelvis cores 3.3, cradle 1.67, the carriers. In PETG-CF, the comparison material, the chassis stays under 1.
 

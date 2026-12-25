@@ -111,8 +111,7 @@ continuous design".
 
 **References:** the shoulder U connectors in `robot/body/arm/shoulder_clevis.py` ("Much better the two U connectors
 look clean now", owner 2026-11-20, M-rya3ty; arc bar approved 2026-11-24, M-eb6cxz). Also the thigh H-cage
-(`robot/body/leg/build_upper_hip_connectors.py`, D-15) and the forearm clevis
-(`robot/body/ape-proportions/forearm_clevis.py`).
+(`robot/body/leg/build_upper_hip_connectors.py`, D-15) and the forearm (`robot/body/arm/forearm.py`).
 
 ### Vocabulary: I, U, H, Y
 

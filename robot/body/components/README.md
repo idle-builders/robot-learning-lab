@@ -23,7 +23,9 @@ Background and measurements: [docs/research/build-and-landing.md](../../../docs/
 
 **The whole body** (2026-12-24): build every component, then put the body manifest together from them (`body_manifest.py`): the
 layout `robot/body/skeleton/body-layout.json` (joints, bought parts with their geometry in `artifacts/robot/body/inputs/`, each
-part's metadata), every component's newest final, and the screws and washers moved to the connectors' tubes. From scratch 3-5 min
+part's metadata), every component's newest final, and the screws and washers moved to the connectors' tubes. The sleeves and
+screws of the shin covers and thigh shells, the wrist and the shoulder roll case are placed in the layout by hand; a component's
+tube that changes under such a screw stops the assembly. From scratch 3-5 min
 for the 43 components with 5 jobs and about 20 s for the manifest; only what changed is rebuilt. It replaced the make.py chain,
 removed the same day (owner): that ran the builders one after another, and a stale manifest of its had given wrong FEM margins
 (T-8xkzgx). `skeleton/` files are sources now; the whole-body manifests their `extract` functions read are not made any more.
