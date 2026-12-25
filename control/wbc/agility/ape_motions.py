@@ -22,7 +22,7 @@ from pathlib import Path
 import mujoco
 import numpy as np
 from scipy.interpolate import CubicSpline
-from scipy.spatial.transform import Rotation, Slerp
+from scipy.spatial.transform import Rotation, RotationSpline
 
 import ape_retarget
 import library
@@ -46,7 +46,9 @@ def resample(q, fps_out, time_factor=1.):
     out[:, :3] = CubicSpline(t, q[:, :3])(s)
     out[:, 7:] = CubicSpline(t, q[:, 7:])(s)
     rot = Rotation.from_quat(q[:, 3:7], scalar_first=True)
-    out[:, 3:7] = Slerp(t, rot)(s).as_quat(scalar_first=True)
+    # a rotation spline, not Slerp: Slerp turns at constant speed between video frames, a turning-acceleration spike at
+    # every frame
+    out[:, 3:7] = RotationSpline(t, rot)(s).as_quat(scalar_first=True)
     return out
 
 
@@ -70,6 +72,7 @@ def main():
     ap.add_argument('--clips', nargs='*', default=CLEAN)
     ap.add_argument('--true-time', action='store_true',
                     help='play each clip at true time for this body: its clean flights ballistic (ape_demand.video_gravity)')
+    ap.add_argument('--no-tape', action='store_true', help='write the moves only, not the tracking tape and references')
     a = ap.parse_args()
     B = library.Body()
     moves = a.out / 'moves'
@@ -105,6 +108,8 @@ def main():
                  f'clipped up to {clipped:.2f} rad', flush=True)
     (moves / 'motions.json').write_text(json.dumps(dict(schema='cove50.agility.motions.v1', fps_generated=library.FPS,
         joint_names=[B.m.joint(i).name for i in range(1, B.m.njnt)], motions=rows), indent=1) + '\n')
+    if a.no_tape:
+        return
     here = Path(__file__).resolve().parent
     for argv in ([here / 'tape.py', '--motions', moves, '--output', a.out / 'eval-tape', '--blend-s', .5],
                  [here.parent / 'motions.py', '--tape', a.out / 'eval-tape', '--output', a.out / 'eval']):

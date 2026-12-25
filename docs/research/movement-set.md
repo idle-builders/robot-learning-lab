@@ -237,3 +237,29 @@ Not the video and not tracking noise; mostly the copy. Of the impossible frames 
   its feet or hands.
 
 Next: a balance term in the copy (centre of mass over the touching points, both feet down when the view cannot tell).
+
+### Balance in the copy (2026-12-25)
+
+Three changes to `ape_retarget.py`, each measured on test clips, then all 25 (`ape_needs_causes.py`, `ape_needs.py`):
+
+- Balance term: in frames the ape is on the ground, the centre of mass outside the convex outline of the points
+  touching the floor costs W_BALANCE 100 per m. A sideways sway (hips tilt, ankles keep the soles flat, up to the
+  ankle roll's 20 deg) lets the pelvis go over one foot; the side view cannot see it.
+- Lying: the tracked hips, neck and shoulders are joints inside the body, so the core target sits half the trunk's
+  depth lower. Before, the back hovered and the body rested on one forearm with the centre of mass 13 cm away.
+- Upsampling the root's rotation with a rotation spline instead of Slerp (constant turning speed between video frames).
+  No measurable change; kept as correct.
+
+Tried and reverted: a second pass balancing the push centre the first pass's acceleration needs (zero-moment point
+without the turning term). Worse on all six test clips (e.g. log scramble 39% to 61%): accelerations from 24 fps
+tracking are too noisy to steer the pose, and each pass moves the motion it was computed from.
+
+Result: impossible frames 40% to 25% (mean over moves). Large gains in getups (8-20%), crate jumps (4-11%), log
+scramble A (84% to 38%), sit-stand A (39% to 11%); little change in the biped hops (36-42%), knuckle-walk bounces
+(15-26%), vertical jumps (18-21%) and chest beat A (39%). Requirements (median of per-move p99) barely move: hip 2.57,
+knee 1.49, ankle 1.31, shoulder 1.30, elbow 1.03 N m. At filmed speed ST3025 covers 15 of 25 moves, STS3250 17, RS05 24,
+RS00 25.
+
+Cost: the copy leaves the video by more. Mean side-view angle error per segment rises by a few degrees, up to 8-13 deg
+in some (log scramble A trunk 0.7 to 8.8 deg, sit-stand A shin 3.4 to 16 deg). Part of the remaining gap is what one
+side view cannot show (depth, which foot carries the weight).

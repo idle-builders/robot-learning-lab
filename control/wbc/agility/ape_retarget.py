@@ -60,6 +60,9 @@ HULL_POINTS = 32  # sample points per body for the floor terms
 W_FLOOR, W_HEIGHT, W_CORE, W_SMOOTH = 30., 10., 5., 1.
 W_HAND = 100.  # per m: a hand the ape has on the ground against the floor
 HAND_TOUCH = .3  # leg lengths: a wrist this close to the ground line has the knuckles on it (the folded hand is 0.2)
+W_BALANCE = 100.  # per m: the centre of mass outside the points touching the floor, in frames the ape is on the ground
+SUPPORT_TOL = .012  # m above the lowest point: a hull point this low touches (ape_needs.CONTACT_TOL)
+W_SWAY = .5  # per rad: the side view cannot see a sideways sway of the pelvis over the feet, so it is nearly free
 # the trunk's lean and the legs carry a move; APE0's long arms bend to fit it rather than straighten the trunk
 SEG_WEIGHT = dict(trunk=3., thigh=1.5, shin=1.5, foot=.5, upper=1., fore=1.)
 MAX_FLIGHT_S = .6  # a 0.45 m rise (well above APE0's) takes 0.6 s up and down
@@ -125,7 +128,10 @@ class Fitter:
     a tenth where the ape's segment is foreshortened), every hull sample point below the floor (W_FLOOR per m), the lowest point
     against the ape's ground gap (W_HEIGHT per m), lying, the trunk's lowest point against the ape's trunk height
     (W_CORE per m), and the change from the previous frame (W_SMOOTH per rad or m). Each body's convex hulls are sampled
-    at HULL_POINTS points spread over them (farthest-point sampling)."""
+    at HULL_POINTS points spread over them (farthest-point sampling).
+    Balance: in frames the ape is on the ground, the centre of mass outside the outline of the points touching the floor
+    (W_BALANCE per m). A last unknown, the sway, tilts both hips sideways (ankles keeping the soles flat) to carry the
+    pelvis over one foot; the side view cannot see it (W_SWAY per rad)."""
     JOINTS = ('hip_pitch', 'knee', 'ankle_pitch', 'shoulder_pitch', 'elbow')
     CORE = ('torso', 'head', 'neck_yaw', 'R_pitch_link', 'L_pitch_link', 'R_yaw_link', 'L_yaw_link', 'R_roll_link',
             'L_roll_link', 'R_shoulder_pitch_link', 'L_shoulder_pitch_link', 'R_shoulder_roll_link', 'L_shoulder_roll_link')
@@ -133,8 +139,14 @@ class Fitter:
     def __init__(self, m):
         self.m, self.d = m, mujoco.MjData(m)
         self.adr = [m.jnt_qposadr[m.joint(f'{M}_{j}').id] for M in 'RL' for j in self.JOINTS]
-        self.bounds = (np.r_[-.2, -4 * np.pi, [m.jnt_range[m.joint(f'{M}_{j}').id][0] for M in 'RL' for j in self.JOINTS]],
-                       np.r_[.8, 4 * np.pi, [m.jnt_range[m.joint(f'{M}_{j}').id][1] for M in 'RL' for j in self.JOINTS]])
+        a = lambda j: m.jnt_qposadr[m.joint(j).id]
+        # sway s: R hip roll +s, L -s moves both feet to -y under the pelvis; the ankles' -s, +s keep the soles flat
+        self.sway = (np.array([a('R_hip_roll'), a('L_hip_roll'), a('R_ankle_roll'), a('L_ankle_roll')]),
+                     np.array([1., -1., -1., 1.]))
+        smax = min(m.jnt_range[m.joint('R_ankle_roll').id][1], m.jnt_range[m.joint('R_hip_roll').id][1])
+        self.bounds = (np.r_[-.2, -4 * np.pi, [m.jnt_range[m.joint(f'{M}_{j}').id][0] for M in 'RL' for j in self.JOINTS], -smax],
+                       np.r_[.8, 4 * np.pi, [m.jnt_range[m.joint(f'{M}_{j}').id][1] for M in 'RL' for j in self.JOINTS], smax])
+        self.mass = m.body_mass.copy()
         self.pts = {}
         for g in range(m.ngeom):
             if m.geom_group[g] != 3 or m.geom_type[g] != mujoco.mjtGeom.mjGEOM_MESH:
@@ -159,8 +171,12 @@ class Fitter:
         R = np.array([[math.cos(x[1]), 0, math.sin(x[1])], [0, 1, 0], [-math.sin(x[1]), 0, math.cos(x[1])]])
         q[:3] = np.r_[q0[0], q0[1], x[0]] + R @ moveset.TORSO_FROM_PELVIS
         mujoco.mju_mat2Quat(q[3:7], R.flatten())
-        q[self.adr] = x[2:]
+        q[self.adr] = x[2:2 + len(self.adr)]
+        q[self.sway[0]] = self.sway[1] * x[-1]
         return q
+
+    def com(self):
+        return self.mass @ self.d.xipos / self.mass.sum()
 
     def segments(self, q):
         """APE0's side-view segment vectors at qpos q, keyed like the ape's."""
@@ -204,6 +220,12 @@ class Fitter:
         for side, M in (('L', 'R'), ('R', 'L')):  # the ape's hand on the ground: the model's fist on the floor
             if hand_h is not None and not np.isnan(hand_h[side][t]):
                 r.append([W_HAND * (self.world(self.fore[M])[:, 2].min() - hand_h[side][t])])
+        if height[t] == 0.:  # on the ground: the centre of mass over what touches it
+            p = np.concatenate([self.world(b) for b in self.pts])
+            sup = p[p[:, 2] < z.min() + SUPPORT_TOL, :2]
+            c = self.com()[:2]
+            r.append([W_BALANCE * outside(c, sup)])
+        r.append([W_SWAY * x[-1]])
         r.append(W_SMOOTH * (x - prev))
         return np.concatenate([np.ravel(v) for v in r])
 
@@ -214,13 +236,13 @@ class Fitter:
         R = np.zeros(9)
         mujoco.mju_quat2Mat(R, Q[0, 3:7])
         x = np.r_[Q[0, 2] - (R.reshape(3, 3) @ moveset.TORSO_FROM_PELVIS)[2],
-                  math.atan2(R[2], R[8]), Q[0, self.adr]]
+                  math.atan2(R[2], R[8]), Q[0, self.adr], 0.]
         lo, hi = self.bounds
         for t in range(len(Q)):
             mujoco.mju_quat2Mat(R, Q[t, 3:7])
             base = Q[t].copy()
             base[:2] -= (R.reshape(3, 3) @ moveset.TORSO_FROM_PELVIS)[:2]  # pose() takes the pelvis position
-            start = np.r_[x[0], np.unwrap([x[1], math.atan2(R[2], R[8])])[1], Q[t, self.adr]] if t else x
+            start = np.r_[x[0], np.unwrap([x[1], math.atan2(R[2], R[8])])[1], Q[t, self.adr], x[-1]] if t else x
             start = np.clip(start, lo + 1e-6, hi - 1e-6)
             prev = x
             sol = least_squares(self.residual, start, bounds=(lo, hi), args=(base, t, ape, rel, height, core_h, prev, hand_h),
@@ -241,6 +263,38 @@ class Fitter:
             mujoco.mj_kinematics(self.m, self.d)
             out[t] = min(self.world(b)[:, 2].min() for b in self.pts)
         return out
+
+
+def outline(p):
+    """Convex outline of 2D points, counter-clockwise (monotone chain)."""
+    p = sorted(set(map(tuple, np.round(p, 5))))
+    if len(p) < 3:
+        return np.array(p)
+    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, hi = [], []
+    for x in p:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], x) <= 0:
+            lo.pop()
+        lo.append(x)
+    for x in reversed(p):
+        while len(hi) >= 2 and cross(hi[-2], hi[-1], x) <= 0:
+            hi.pop()
+        hi.append(x)
+    return np.array(lo[:-1] + hi[:-1])
+
+
+def outside(c, p):
+    """Distance of point c outside the convex outline of 2D points p (0 inside)."""
+    h = outline(p)
+    seg = lambda a, b: np.linalg.norm(c - (a + np.clip(np.dot(c - a, b - a) / max(np.dot(b - a, b - a), 1e-12), 0, 1) * (b - a)))
+    if len(h) == 1:
+        return float(np.linalg.norm(c - h[0]))
+    if len(h) == 2:
+        return float(seg(h[0], h[1]))
+    e = np.roll(h, -1, 0) - h
+    if np.all(e[:, 0] * (c[1] - h[:, 1]) - e[:, 1] * (c[0] - h[:, 0]) >= 0):
+        return 0.
+    return float(min(seg(h[i], h[(i + 1) % len(h)]) for i in range(len(h))))
 
 
 def farthest(v, n):
@@ -354,7 +408,12 @@ def retarget(npz, model):
     # the body up; rest the core (trunk, head, hip and shoulder links) at the ape's own core height instead
     core_px = np.minimum.reduce([Wj(n)[:, 1] for n in ('hip', 'l_hip', 'r_hip', 'neck', 'l_shoulder', 'r_shoulder', 'nose')])
     lying = core_px - ground < LYING * leg_px
-    z = np.where(lying, np.minimum(z, -lowest_core + np.clip(core_px - ground, 0, None) * scale), z)
+    # the tracked hips, neck and shoulders are joints inside the body: its surface lies half the trunk's depth below them
+    F = Fitter(model)
+    tp = F.pts[model.body('torso').id]
+    depth = .5 * float(tp[:, 0].max() - tp[:, 0].min())
+    core_above = np.clip((core_px - ground) * scale - depth, 0, None)
+    z = np.where(lying, np.minimum(z, -lowest_core + core_above), z)
     x = (hip_mid[:, 0] - hip_mid[0, 0]) * scale
     Q[:, 0] += x
     Q[:, 2] += z
@@ -367,12 +426,11 @@ def retarget(npz, model):
                               upper=('shoulder', 'elbow'), fore=('elbow', 'wrist')).items():
             seg_ape[side, k] = Wj(f'{s}_{b}') - Wj(f'{s}_{a}')
     height = np.where(contact, 0., gap * scale)
-    core_h = np.where(lying, np.clip(core_px - ground, 0, None) * scale, np.nan)
+    core_h = np.where(lying, core_above, np.nan)
     # a hand the ape has on the ground (wrist within HAND_TOUCH leg lengths of the ground line, the knuckles below it)
     # goes on the floor: without it the copy stands on its feet alone and tips over in the knuckle-walks
     hand_h = {side: np.where(Wj(f'{s}_wrist')[:, 1] - ground < HAND_TOUCH * leg_px, 0., np.nan)
               for s, side in (('l', 'L'), ('r', 'R'))}
-    F = Fitter(model)
     copied = F.angle_error(Q, seg_ape)
     Q = F.run(Q, seg_ape, rel, height, core_h, hand_h)
     sink = np.clip(-F.lowest(Q), 0, None)  # depth any hull point reaches below the floor
