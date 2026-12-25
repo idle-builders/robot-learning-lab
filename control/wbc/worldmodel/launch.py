@@ -48,9 +48,9 @@ JOBS = {
         decision='Whether to build the real-chimp video dataset for a joint video and joint-curve model (owner, 2026-12-25).',
         cheaper_check='Published recipes give no memory figures and use 4-8 GPUs; nothing cheaper answers it.',
         value='A yes gives one model for generating, tracking and checking chimp moves; a no saves the dataset work.'),
-    # split by card: 4B fits a T4 (granted when every larger card was refused, 2026-12-25), 16B needs about 38 GB
-    'cosmos-chimp-baseline-4b': dict(_BASELINE, gpu='T4', high_mem=True, commands=[_baseline('edge', *WEIGHTS, 12., 6600)]),
-    'cosmos-chimp-baseline-16b': dict(_BASELINE, gpu='A100', commands=[_baseline('nano', *NANO, 10., 6600)]),
+    # large cards only (A100, H100, G4): 16B needs about 38 GB (owner, 2026-12-25: wait for them)
+    'cosmos-chimp-baseline': dict(_BASELINE, gpu='A100', commands=[
+        _baseline('edge', *WEIGHTS, 12., 2400), _baseline('nano', *NANO, 10., 4200)]),
 }
 
 
