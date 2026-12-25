@@ -760,7 +760,7 @@
     "overhang": {
      "type": "object",
      "additionalProperties": false,
-     "description": "Overhang check declarations. accepted_bridges [{lo_mm, hi_mm} or {centre_mm, radius_mm}, max_span_mm, why] (manifest frame): a flat ceiling with a supported edge, centre inside the box or sphere and span at most max_span_mm is reported as accepted under its why (a ledge printed on support). Floating ceilings still count.",
+     "description": "Overhang check declarations. accepted_bridges [{lo_mm, hi_mm} or {centre_mm, radius_mm}, max_span_mm, why] (manifest frame): a flat ceiling with a supported edge, centre inside the box or sphere and span at most max_span_mm is reported as accepted under its why (a ledge printed on support). A floating ceiling needs floats: true as well.",
      "properties": {
       "accepted_bridges": {
        "type": "array",
@@ -795,6 +795,9 @@
           },
           "minItems": 3,
           "maxItems": 3
+         },
+         "floats": {
+          "type": "boolean"
          },
          "radius_mm": {
           "type": "number",

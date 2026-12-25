@@ -349,6 +349,13 @@ parts:
     R_thigh_shell_back:
       class: loose
       doc: split gap between the halves (front rim y 7.7, back rim y 8.3), 0.6 mm
+  overhang:
+    accepted_bridges:
+    - lo_mm: [45.5, -14.2, 153.8]
+      hi_mm: [64.5, -12.2, 155.8]
+      max_span_mm: 5.5
+      floats: true
+      why: 'the fall ribs'' tips (about 14 mm2 each): printed on a little support inside the shell (owner 2026-12-25, T-8xkzgx)'
   fem:
     # 2026-12-24 (T-8xkzgx): the push also rests on the ribs' tips (FALL_RIBS, 0.2 mm off the Stage 4 plate: stop_gap_mm)
     # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
@@ -449,6 +456,13 @@ parts:
     L_thigh_shell_back:
       class: loose
       doc: split gap between the halves (front rim y 7.7, back rim y 8.3), 0.6 mm
+  overhang:
+    accepted_bridges:
+    - lo_mm: [-64.5, -14.2, 153.8]
+      hi_mm: [-45.5, -12.2, 155.8]
+      max_span_mm: 5.5
+      floats: true
+      why: 'the fall ribs'' tips (about 14 mm2 each): printed on a little support inside the shell (owner 2026-12-25, T-8xkzgx)'
   fem:
     # 2026-12-24 (T-8xkzgx): the push also rests on the ribs' tips (FALL_RIBS, 0.2 mm off the Stage 4 plate: stop_gap_mm)
     # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
@@ -544,6 +558,13 @@ parts:
     R_thigh_roll_flip_steel_sleeves:
       class: loose
       doc: boss end 0.40 mm from the post's sleeve ends; the shell's own sleeves bear on them
+  overhang:
+    accepted_bridges:
+    - lo_mm: [50.0, 26.4, 156.25]
+      hi_mm: [61.0, 28.4, 158.25]
+      max_span_mm: 5.5
+      floats: true
+      why: 'the fall ribs'' tips (about 14 mm2 each): printed on a little support inside the shell (owner 2026-12-25, T-8xkzgx)'
   fem:
     # 2026-12-24 (T-8xkzgx): the push also rests on the ribs' tips (FALL_RIBS, 0.2 mm off the Stage 4 plate: stop_gap_mm)
     # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
@@ -640,6 +661,13 @@ parts:
     L_thigh_roll_flip_steel_sleeves:
       class: loose
       doc: boss end 0.40 mm from the post's sleeve ends; the shell's own sleeves bear on them
+  overhang:
+    accepted_bridges:
+    - lo_mm: [-61.0, 26.4, 156.25]
+      hi_mm: [-50.0, 28.4, 158.25]
+      max_span_mm: 5.5
+      floats: true
+      why: 'the fall ribs'' tips (about 14 mm2 each): printed on a little support inside the shell (owner 2026-12-25, T-8xkzgx)'
   fem:
     # 2026-12-24 (T-8xkzgx): the push also rests on the ribs' tips (FALL_RIBS, 0.2 mm off the Stage 4 plate: stop_gap_mm)
     # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes

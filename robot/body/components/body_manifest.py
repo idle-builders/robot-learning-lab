@@ -115,7 +115,8 @@ def compose(log=print):
     lost = sorted({p[k] for p in rows.values() for k in ("mesh", "native_step") if p.get(k) and not (ROOT / p[k]).is_file()})
     if lost:
         raise SystemExit(f"{len(lost)} frozen input files are missing, e.g. {lost[0]}: copy artifacts/robot/body/inputs from the main checkout "
-                         "(docs/operations/repository-structure.md)")
+                         "(docs/operations/repository-structure.md); there, `.venv/bin/python -m infra.storage.blob_store restore "
+                         "artifacts/robot/body/inputs` fetches them from the private Drive archive")
     comp, stale = set(), []
     for c in PARTS.COMPONENTS:                                             # ---- the component parts
         v = PARTS.current(c, "final", PARTS.index(c))
