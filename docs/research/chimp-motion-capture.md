@@ -173,3 +173,19 @@ None has fur; Blender can grow it. Fab's binding licence text was not readable: 
 Ruled out: Nestaeric's furry orangutans and VFX Grace's models (AI use: No); the "Western Chimpanzee" and "Animated
 Chimpanzee Pack" sets (the same animals from different sellers, game-like clip names: origin doubtful).
 Movement: 3D landmark paths of three real gorillas knuckle-walking, 16 trials at 60 Hz (Zenodo 21784326, CC BY 4.0).
+
+### Realistic apes: the professional makers (2026-12-26)
+
+Owner: training pictures must look like what Cosmos makes, or the reader learns the wrong features. By eye, against a
+Cosmos 3 Super frame:
+
+- VFX Grace "Chimpanzee Animated" (Blender, fur, rig, 2 clips; $216 on sale, $270): nearly indistinguishable. Its licence
+  forbids "any machine learning and/or artificial intelligence purposes"; other uses need a custom licence from them.
+- Adamec, CGTrader ($224, 3ds Max, Hairfarm): very real, "Royalty Free License (no AI)".
+- Massimo Righi chimpanzee (Maya, XGen fur, FBX without it): sold with a Commercial AI Training License, $2,999; gorilla the same.
+- MotionCow ($199.20, Blender and FBX, rigged, painted fur): good shape; its terms page is empty, so AI use is unanswered.
+- Way round the look: Cosmos3-Nano-Sim-Transfer (16B, one GPU, 121 frames) makes video that follows a depth, edge,
+  blur or segmentation video. A plain rigged chimp of the right shape gives the depth and the exact joints; Cosmos gives
+  the picture. Untested for apes; whether the limbs stay where the depth puts them must be measured.
+- Movement as ape films do it: actors on all fours with arm extensions; Creature Bionics gives a quadruped walk and a walk-and-run
+  as free FBX (credit required, finished material to be sent to them).
