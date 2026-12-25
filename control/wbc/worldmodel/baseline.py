@@ -78,7 +78,7 @@ def main():
     ap.add_argument('--shift', type=float, required=True)
     ap.add_argument('--steps', type=int, default=35)
     ap.add_argument('--size', type=int, nargs=2, default=(480, 832), metavar=('H', 'W'))
-    ap.add_argument('--images', type=Path, required=True)
+    ap.add_argument('--images', '--data', dest='images', type=Path, required=True)
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--only', nargs='+', metavar='MOVE:START', help='just these, e.g. biped-hops:image')
     ap.add_argument('--budget-s', type=float, required=True)

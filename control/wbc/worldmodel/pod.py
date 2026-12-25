@@ -1,7 +1,7 @@
 """One bounded RunPod GPU for a world-model test: rent, run, fetch, delete. The owner approves each rental and its cap.
 
     python3 -I control/wbc/worldmodel/pod.py create --gpu "NVIDIA B200" --hours 2 --max-usd 18
-    python3 -I control/wbc/worldmodel/pod.py run | log | fetch --out DIR | delete | status
+    python3 -I control/wbc/worldmodel/pod.py run --script repaint.py --data DIR | log | fetch --out DIR | delete | status
 
 The pod is deleted by RunPod at its expiry (terminateAfter) and, independently, by a timer inside it; delete ends it
 earlier. No credential of ours goes onto it. State: .bookkeeping/worldmodel-runpod/pod.json.
@@ -20,7 +20,6 @@ ROOT = Path(__file__).resolve().parents[3]
 STATE = ROOT / '.bookkeeping/worldmodel-runpod/pod.json'
 KEY = Path.home() / '.runpod/ssh/runpodctl-ssh-key'
 IMAGE = 'runpod/pytorch:1.0.3-cu1281-torch291-ubuntu2404'
-SUPER = ('nvidia/Cosmos3-Super', 'db27758060060da6dce1ef468d6ff0f5275bb27d')
 PACKAGES = 'diffusers==0.43.0 transformers accelerate safetensors sentencepiece huggingface_hub hf_transfer ftfy imageio imageio-ffmpeg'
 
 
@@ -64,7 +63,7 @@ def create(a):
              "-d \"{\\\"query\\\":\\\"mutation{podTerminate(input:{podId:\\\\\\\"$RUNPOD_POD_ID\\\\\\\"})}\\\"}\" "
              "https://api.runpod.io/graphql) & exec /start.sh'") % int(a.hours * 3600 - 120)
     d = api('mutation($i:PodFindAndDeployOnDemandInput){podFindAndDeployOnDemand(input:$i){id costPerHr machine{gpuDisplayName}}}', dict(i=dict(
-        cloudType='SECURE', gpuCount=1, gpuTypeId=a.gpu, name='cosmos-super-chimp-baseline', imageName=IMAGE, containerDiskInGb=250,
+        cloudType='SECURE', gpuCount=1, gpuTypeId=a.gpu, name='ape0-worldmodel', imageName=IMAGE, containerDiskInGb=250,
         volumeInGb=0, ports='22/tcp', startSsh=True, dockerArgs=inner, terminateAfter=end.strftime('%Y-%m-%dT%H:%M:%S.000Z'),
         env=[dict(key='PUBLIC_KEY', value=KEY.with_suffix('.pub').read_text().strip())])))['podFindAndDeployOnDemand']
     STATE.parent.mkdir(parents=True, exist_ok=True)
@@ -85,17 +84,18 @@ def create(a):
 
 def run(a):
     p = pod()
-    left = datetime.datetime.fromisoformat(p['expires_utc']).timestamp() - time.time() - 420  # room for the last clip's copy
-    only = f"--only {' '.join(a.only)} " if a.only else ''
+    left = datetime.datetime.fromisoformat(p['expires_utc']).timestamp() - time.time() - 540  # room for the last clip's copy
     ssh('mkdir -p /root/job/data')
-    subprocess.run(['scp', '-q', '-i', str(KEY), '-P', str(p['port']), '-o', f'UserKnownHostsFile={STATE.parent}/known_hosts',
-                    str(ROOT / 'control/wbc/worldmodel/baseline.py'), f"root@{p['ip']}:/root/job/"], check=True)
-    subprocess.run(['scp', '-q', '-i', str(KEY), '-P', str(p['port']), '-o', f'UserKnownHostsFile={STATE.parent}/known_hosts',
-                    *map(str, sorted((ROOT / '.cache/work/worldmodel/baseline/data').glob('*.png'))), f"root@{p['ip']}:/root/job/data/"], check=True)
-    ssh(f"cd /root/job; nohup bash -c 'pip install -q --break-system-packages {PACKAGES} && PYTORCH_ALLOC_CONF=expandable_segments:True HF_HUB_ENABLE_HF_TRANSFER=1 HF_XET_HIGH_PERFORMANCE=1 "
-        f"python -u baseline.py --model {SUPER[0]} --revision {SUPER[1]} --shift 10 --size 720 1280 --images data --out out {only}--budget-s {int(left - 120)}; "
-        f"echo EXIT $?' > log.txt 2>&1 < /dev/null &")
-    print('started, budget', int(left - 120), 's')
+    copy = ['scp', '-q', '-r', '-i', str(KEY), '-P', str(p['port']), '-o', f'UserKnownHostsFile={STATE.parent}/known_hosts']
+    subprocess.run([*copy, str(a.script), f"root@{p['ip']}:/root/job/"], check=True)
+    subprocess.run([*copy, *map(str, sorted(a.data.iterdir())), f"root@{p['ip']}:/root/job/data/"], check=True)
+    try:  # the job starts even when ssh does not return
+        ssh(f"cd /root/job; setsid nohup bash -c 'pip install -q --break-system-packages {PACKAGES} && PYTORCH_ALLOC_CONF=expandable_segments:True "
+            f"HF_XET_HIGH_PERFORMANCE=1 python -u {a.script.name} --data data --out out --budget-s {int(left)} {a.args}; echo EXIT $?' "
+            f"> log.txt 2>&1 < /dev/null &", stdin=subprocess.DEVNULL, timeout=30)
+    except subprocess.TimeoutExpired:
+        pass
+    print('started, budget', int(left), 's')
 
 
 def main():
@@ -105,7 +105,9 @@ def main():
     ap.add_argument('--hours', type=float)
     ap.add_argument('--max-usd', type=float)
     ap.add_argument('--out', type=Path)
-    ap.add_argument('--only', nargs='+')
+    ap.add_argument('--script', type=Path)
+    ap.add_argument('--data', type=Path)
+    ap.add_argument('--args', default='')
     a = ap.parse_args()
     if a.action == 'create':
         create(a)
