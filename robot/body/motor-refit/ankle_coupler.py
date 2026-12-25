@@ -36,11 +36,11 @@ TOP_BOSS = [(-3.8, 3.3), (3.8, 3.3), (9.4, 8.9), (9.4, 13.0), (-6.2, 13.0), (-6.
 TOP_BOSS_R = 12.2                # its longer tube's end (top_seat): outline (x, z) from the roll axis, clear of the side screws' press lobes
                                  # (r 4.15), inside this radius of the axis: nothing of the foot lies behind the plate inside r 12.5 (it turns
                                  # about this axis). T-8xkzgx: at the ankle's stall torque the 3 mm plate bent there, local strength ratio 0.61
-FRONT_PAD = ([(2.6, 3.0), (11.2, 3.0), (11.2, 22.0), (-4.2, 22.0), (-4.2, 17.5), (2.6, 15.2)], 9.9, 14.4)   # in front, into the horn
+FRONT_PAD = ([(2.6, 3.0), (11.2, 3.0), (11.2, 22.0), (-4.2, 22.0), (-4.2, 17.5), (2.6, 15.2)], 9.9, 14.1)   # in front, into the horn
                                  # web and cheek: outline (x, z) from the roll axis less this radius about it (the roll servo's horn, r 9.6,
                                  # sits there), forward to this y; over the roll range the roll servo's case ends at y 13.3 there, its step
                                  # at y 14.8 comes up to x -1.3, z 13.6 from the axis at +20 deg (left of the pad). Starting at x 0.2 its lower corner
-                                 # stood right over the top screw's bore: 1.36 at the stall torque against 1.56
+                                 # stood right over the top screw's bore: 1.36 at the stall torque against 1.56; at y 14.4 the left mirror read 1.48, at 14.1 both read 1.58 or more
 BOSS_ROOT_R, PAD_ROOT_R = 2.8, (0.4, 1.2)   # their roots: the boss on the plate; the pad on the plate (0.3 over the horn's rim) and on the cheek
 BAR_Z = (40.0, 50.0)             # the bar across the top, between the cheeks (the old bar's)
 ARM = [(34.1, 40.0), (56.0, 29.0)]   # the arm's lower edge from the bar down to the hub (the old arm's)
