@@ -1,6 +1,6 @@
 """Neck core parts on the design kit (Idle T-v7bxz9): the printed linkage, the two servo mounts, their hardware and the
 spine-chassis pocket, as native B-rep (OCC through robot/body/design_kit). neck_core.py computes the servo frames, the
-defined holes and the kinematics and calls build_all(geo); this module knows the neck parts, not the body.
+defined holes and the kinematics, and robot/body/components/neck.py calls each part builder with geo; this module knows the neck parts, not the body.
 
 Kit patterns (docs/design/design-kit.md section 3; world frame of the body manifest: +x right, -y face side, +z up, mm;
 neutral pose yaw 0, head pitch 0):
@@ -44,7 +44,6 @@ M3 washer longer than the tube carries that washer on the tube's end. Horizontal
 part's print-up. Measurements only; nothing here accepts or rejects."""
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import os
@@ -65,7 +64,6 @@ import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): set
 
 ART = ROOT / "artifacts/robot/body/neck-head/core"
 PARTS = ART / "parts"
-DEFINITION = "neck-core"
 
 # ---------------------------------------------------------------------------------------------- gaps and rounds
 SEAT = 0.1             # seated faces (arm on horn / idler / case face), per side (kit)
@@ -79,7 +77,6 @@ R_CVX, R_CCV = 0.4, 0.75   # 3D edge rounds (kit: r_outer ~0.4 touch, r_inner ~0
 R_SEAM = 0.6           # concave seam rounds of a union (fuse_round; 0.75 failed on a boss's circle under a 2.6 mm arm)
 
 # ---------------------------------------------------------------------------------------------- pins (steel dowels)
-PIN_D = 3.0
 PIN_PRESS_R = 1.5      # printed bore of a pressed dowel: nominal (the interference comes from the printer's hole offset)
 PIN_RUN_R = 1.6        # printed bore a dowel turns in (0.1 per side)
 PRESS_TIP_R = 4.1      # pocket over a sleeve's head end: the heated press tip (press_tools.json tool_tip_dia_mm 8) + 0.1
@@ -404,17 +401,6 @@ def near_sleeves(sleeves, tol=0.2, ends=1.0):
     return f
 
 
-def round_lines(sol, r, lines, what, axis=2):
-    """Pre-pass: the edges running along `axis` whose midpoints lie on one of `lines` [(u, v)] (the other two coordinates, in
-    order) rounded r: plan corners of a bed outline, which a 0.4 round leaves reading as square."""
-    o = [i for i in range(3) if i != axis]
-
-    def where(p):
-        return any(abs(p[o[0]] - u) < 0.05 and abs(p[o[1]] - v) < 0.05 for u, v in lines)
-    out, _ = round_all(sol, r, R_CCV, where=where, what=f"{what} (plan corners r {r})", chamfer=None)
-    return out
-
-
 def finish(sol, what, sleeves=(), up=None, bed=None, keep=None, r_ccv=R_CCV, bed_band=0.6):
     """The edges the cuts left sharp (pocket rims, slot walls on a hub, bore entries) rounded like the rest, except a pressed sleeve's
     bore, the bed face's edges (the first layers; bed-face bore entries are chamfered) and `keep(p)`."""
@@ -586,7 +572,7 @@ def _chamfer_edges(sh, items):
 
 # ---------------------------------------------------------------------------------------------- hardware plans
 def screw_plan(name, hole, stack, head="ISO 7380-1", owning_link="torso", depth=None, ref=None, terminal=None, group="", index=0):
-    """Plan of one screw (screw_plan.screw_mesh / neck_parts._add_screw format): head on the clamped outer face `stack` out
+    """Plan of one screw (screw_plan.screw_mesh format): head on the clamped outer face `stack` out
     of the hole's opening along its axis; the shortest standard length reaching the reference engagement with the tip in the
     hole (screw_plan.choose_length)."""
     import screw_plan as SPL
@@ -1378,46 +1364,3 @@ def chassis_cutters(geo, mounts):
     x0 = PITCH_BAR_X[1] + STATIC
     cut.append(box(x0, geo["ax"] - 6.0, -3.3, 1.6, iz[0] - RUN, iz[1]))
     return cut
-
-
-# ---------------------------------------------------------------------------------------------- files
-def _sha(f: Path) -> str:
-    return hashlib.sha256(f.read_bytes()).hexdigest()
-
-
-def save(name, shape, closed=True):
-    """STEP + closed surface mesh (npz) of a solid or compound; returns the file facts of a manifest record."""
-    from build123d import Compound, Solid, export_step
-    PARTS.mkdir(parents=True, exist_ok=True)
-    step = (PARTS / f"{name}.step").resolve()
-    export_step(shape, str(step))
-    tm = None
-    if closed:
-        try:
-            from surface_mesh import step_to_closed_mesh
-            import trimesh
-            tm = step_to_closed_mesh(step, 0.8)
-            if not tm.is_watertight:
-                tm = None
-        except Exception as exc:  # noqa: BLE001
-            print(f"{name}: gmsh surface mesh failed ({str(exc)[:60]}); OCC tessellation used", flush=True)
-    if tm is None:
-        import trimesh
-        from build123d import export_stl
-        stl = (PARTS / f"{name}.stl").resolve()
-        export_stl(shape, str(stl), tolerance=0.03, angular_tolerance=0.2)
-        tm = trimesh.load(stl, force="mesh", process=True); stl.unlink()
-    v, f = np.asarray(tm.vertices, float), np.asarray(tm.faces, np.int64)
-    npz = (PARTS / f"{name}.npz").resolve()
-    np.savez_compressed(npz, vertices=v, faces=f)
-    sols = list(shape.solids())
-    return dict(native_step=str(step.relative_to(ROOT)), native_step_sha256=_sha(step), mesh=str(npz.relative_to(ROOT)),
-                mesh_sha256=_sha(npz), mesh_units="mm", bounds_mm=[v.min(0).round(3).tolist(), v.max(0).round(3).tolist()],
-                native_solid_count=len(sols), native_validity=[bool(s.is_valid) for s in sols],
-                volume_mm3=round(float(sum(s.volume for s in sols)), 2))
-
-
-def build_all(geo):
-    parts = [post(geo), lifter(geo), lifter_clip(geo), bearing(geo), collar(geo), collar_cap(geo), arm(geo, "horn"), arm(geo, "idler"),
-             push_link(geo), head_u(geo), yaw_mount(geo), pitch_mount(geo)]
-    return {p.name: p for p in parts}

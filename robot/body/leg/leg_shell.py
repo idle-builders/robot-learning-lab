@@ -2,8 +2,8 @@
 (owner 2026-12-04, T-zqs8fr: "the arm is such a beautiful shell cover from shoulder to hand, we want exactly like that.
 we fixed the top around the hip. now let's design it down to the foot").
 
-Step 1 (this file today): the master surface only, its fit and its look. Cutting it into covers at the knee seam (as the
-arm's elbow: sectors and a disc about the knee axis), the front / back split and the mounts come after the owner's look.
+This file holds the master surface, its rim / floor cutters, and the knee-seam regions (thigh_region, shin_region,
+shin_halves) that thigh_shell.py builds into covers. The earlier fit and look commands are in Git history before 2026-12-25.
 
 The master is design_kit.shell.Sweep (docs/design/design-kit.md section 2): planar superellipse sections, horizontal (tilt
 0), centres on a vertical spine, every column one natural cubic spline over the chord length (C2). U = +x (a_out outboard,
@@ -14,13 +14,11 @@ a_in inboard), V = -y (b_front front, b_back back). The built surface adds a C2 
   thigh .. ankle fitted (least section area + smoothness + rounder exponents, every requirement point inside with its need)
   bottom         open just above the ankle (as the arm above the hand)
 
-  .venv/bin/python -B robot/body/leg/leg_shell.py fit       # fit the base stations before the medial offset
-  .venv/bin/python -B robot/body/leg/leg_shell.py form OUT.png   # render the master surface on the leg
+Built into the covers by thigh_shell.py: .venv/bin/python -B robot/body/components/parts.py build leg.thigh-shell (and leg.shin-cover).
 Measurements only; nothing accepts or rejects.
 """
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
@@ -33,13 +31,8 @@ sys.path.insert(0, str(ROOT / "robot/body"))
 from checks import bodylib as F  # noqa: E402
 from design_kit import shell as K  # noqa: E402
 
-MANIFEST = ROOT / "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json"   # the body it is fitted on (read)
 WALL = 2.1            # as the thigh shell (5 lines of 0.42)
-GAP = 1.5             # optional static allowance used for the original station fit
-RUN_CLEAR = 1.5       # moving pairs
 KNEE = np.array([52.0, 4.0, 123.0])     # knee axis point (manifest R_knee origin; axis along x)
-ANKLE_Z = 61.0
-TOP_Z = 200.0
 #                name       centre x, y, z           tilt  a_out  a_in   b_fr   b_bk   n
 STATIONS = (("rim",       (55.0, 6.0, 200.0),        0.0, 17.00, 15.00, 28.60, 30.50, 4.00),
             ("hip",       (55.0, 6.0, 193.0),        0.0, 17.00, 15.00, 28.70, 31.00, 4.00),
@@ -59,7 +52,6 @@ STATIONS = (("rim",       (55.0, 6.0, 200.0),        0.0, 17.00, 15.00, 28.60, 3
 # and the shin cover "should really meet at one exact point"): below the fixed top the back runs in a straight line to the shin
 # back cover's corner at 95 deg (y 33.5, z 150.6), within 0.7 mm. The squarer section keeps the inboard-back corner over the
 # thigh roll-flip, which stays the tightest point (S4_RELIEF thins the wall there, as before).
-FIXED = ("rim", "hip", "S top")
 RIM_C = (55.0, 6.0)   # rim angles about this point: 0 = outboard (+x), -90 = front (-y), +90 = back, 180 = inboard
 # top rim height per angle (deg, z): the lowest neighbour point inside the skin over the library poses, less 1.5 mm, as one
 # periodic cubic spline; the front dips where the hip piece and core front swing in at deep flexion (a hip crease)
@@ -71,7 +63,6 @@ RIM_Z = ((-180, 196.0), (-150, 196.0), (-135, 196.5), (-120, 193.0), (-105, 188.
 # tight (phi_tf - phi_sf); at the back the thigh is cut parallel to the shin's edge at full flexion (BACK_GAP, below).
 KNEE_SEAM = dict(phi_sf=83.5, phi_tf=90.0, phi_sb=-39.0, R_d=20.0, R_s=21.5)
 # phi_sb -39: the shin back cover's radial top-back plane (thigh_shell.bom.yaml COVER_CUT_DEG -51 from horizontal)
-FIT = dict(smooth=400.0, n_pref=2.6, n_weight=0.5, w_min=8.0, w_max=45.0, n_min=2.05, n_max=8.0)
 
 
 # Medial slim at the knee (owner 2026-12-13: "make the knee slimmer on the medial side"): the inboard half-width a_in is
@@ -211,12 +202,6 @@ def shin_region():
     return _wedge_x(S["phi_sb"], S["phi_sf"]) + _cyl_x(S["R_d"])
 
 
-def knee_split(st=None, z_low=ANKLE_Z - 11.0):
-    """The shell wall cut at the knee seam -> (thigh part, shin part) as manifolds (no mounts yet)."""
-    w = skin(st, z_low=z_low, wall=True)
-    return w ^ thigh_region(), w ^ shin_region()
-
-
 def shin_halves(split_y, z_low, st=None):
     """The shin part of the wall split front (y < split_y[0]) / back (y > split_y[1]) above z_low -> trimesh (front, back),
     leg frame at standing (= the shin frame at knee 0)."""
@@ -227,167 +212,3 @@ def shin_halves(split_y, z_low, st=None):
     fr = w ^ K.to_manifold(trimesh.creation.box(bounds=[[-big, -big, z_low], [big, split_y[0], big]]))
     bk = w ^ K.to_manifold(trimesh.creation.box(bounds=[[-big, split_y[1], z_low], [big, big, big]]))
     return K.to_trimesh(fr), K.to_trimesh(bk)
-
-
-def knee_views(out, qs=(0.0, 45.0, 95.0)):
-    """The two parts on the leg at knee flexion qs, from the outboard side and from behind (thigh part blue, shin part orange)."""
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from matplotlib.collections import PolyCollection
-    from checks import core as CC
-    b = CC.load_body(MANIFEST); body = F.Body(json.loads(MANIFEST.read_text()))
-    th, sh = (K.to_trimesh(m) for m in knee_split())
-    skip = ("thigh_shell", "shin_front_hard_cover", "shin_back_hard_cover", "screw", "nut", "PA2", "M3x", "M2x", "washer", "sleeve", "_shims")
-    names = [k for k, p in body.parts.items() if p.get("mesh") and not k.startswith("L_") and not any(x in k for x in skip)
-             and p.get("owning_link") in ("R_roll_link", "R_shin", "R_ankle_pitch", "R_foot", "R_ankle_roll")]
-    L = np.array([0.35, -0.75, 0.55]); L /= np.linalg.norm(L)
-    views = (("outboard side (+x)", (1, 0, 0)), ("back 3/4", (0.5, 0.85, 0.15)))
-    f, a = plt.subplots(len(views), len(qs), figsize=(8 * len(qs), 8 * len(views)), dpi=80)
-    for j, q in enumerate(qs):
-        qq = {**b.standing, "R_knee": q}
-        T0 = np.linalg.inv(b.link_T("R_roll_link", qq)); Tsh = T0 @ b.link_T("R_shin", qq)
-        ms = []
-        for n in names:
-            t = body.mesh(n).copy(); t.apply_transform(T0 @ b.link_T(body.parts[n]["owning_link"], qq))
-            ms.append((t, np.array((body.parts[n].get("color") or [170, 170, 170])[:3]) / 255.0))
-        s2 = sh.copy(); s2.apply_transform(Tsh @ np.linalg.inv(b.link_T("R_shin", {**b.standing, "R_knee": 0.0})) @ b.link_T("R_roll_link", {**b.standing, "R_knee": 0.0}))
-        ms += [(th, np.array([0.18, 0.42, 0.8])), (s2, np.array([0.93, 0.6, 0.25]))]
-        for i, (nm, v) in enumerate(views):
-            ax = a[i, j]
-            v = np.array(v, float); v /= np.linalg.norm(v); r = np.cross([0, 0, 1.0], v); r /= np.linalg.norm(r); u = np.cross(v, r)
-            P, C, D = [], [], []
-            for t, c in ms:
-                tri = t.vertices[t.faces]; nn = t.face_normals; fm = nn @ v > 0
-                P.append(np.stack([tri[fm] @ r, tri[fm] @ u], -1)); C.append(np.clip(c[None] * (0.35 + 0.65 * np.clip(nn[fm] @ L, 0, 1))[:, None], 0, 1))
-                D.append((tri[fm] @ v).mean(1))
-            P, C, D = np.concatenate(P), np.concatenate(C), np.concatenate(D); o = np.argsort(D)
-            ax.add_collection(PolyCollection(P[o], facecolors=C[o], edgecolors="none", antialiased=False))
-            c0 = KNEE + [0, 0, 5.0]; ax.set_xlim(c0 @ r - 95, c0 @ r + 95); ax.set_ylim(c0 @ u - 95, c0 @ u + 95)
-            ax.set_aspect("equal"); ax.axis("off"); ax.set_title(f"knee {q:g} deg: {nm}", fontsize=15)
-    f.suptitle("Knee seam as the arm's elbow: thigh part (blue) outside R_s in its sector, shin part (orange) in its sector + disc", fontsize=16)
-    f.tight_layout(); f.savefig(out); print(out)
-
-
-def _pts(body, names, n=3000):
-    out = []
-    for k in names:
-        try:
-            m = body.mesh(k)
-        except Exception:  # noqa: BLE001
-            continue
-        out.append(np.vstack([m.vertices, trimesh.sample.sample_surface(m, n, seed=1)[0]]))
-    return np.vstack(out) if out else np.zeros((0, 3))
-
-
-def _link_parts(body, link):
-    return [k for k, p in body.parts.items() if p.get("owning_link") == link and p.get("mesh") and p.get("role") != "body_shell"
-            and not any(x in k for x in ("hard_cover", "thigh_shell", "shin_back_cover", "Thigh_carrier_shell", "Thigh_rear_carrier_shell"))]
-
-
-def requirements(body):
-    """Point sets the master must hold, each with its radial need (mm): the thigh's parts below the fixed top and the
-    shin's parts (each GAP + WALL, static at standing); the swept knee comes with the seam (step 2)."""
-    th = _pts(body, _link_parts(body, "R_roll_link"))
-    th = th[(th[:, 2] < 186.0) & (th[:, 2] > 100.0)]
-    sh = _pts(body, _link_parts(body, "R_shin"))
-    sh = sh[sh[:, 2] > 44.0]
-    return {"thigh: roll-link parts (static)": (th, GAP + WALL), "shin: shin parts (static)": (sh, GAP + WALL)}
-
-
-def fit(verbose=True):
-    body = F.Body(json.loads(MANIFEST.read_text()))
-    S = sweep(slim=False)  # The spline fitter optimizes the base station columns.
-
-    def bounds(i, c):
-        return (FIT["n_min"], FIT["n_max"]) if c == 4 else (FIT["w_min"], FIT["w_max"])
-    V, r, m = S.fit(requirements(body), bounds, fixed=FIXED, smooth=FIT["smooth"], n_pref=FIT["n_pref"], n_weight=FIT["n_weight"])
-    if verbose:
-        print(f"base station fit: {r.message}; worst margin {m.min():.3f} mm over {len(m)} points before the medial offset")
-        print(S.stations_text(V))
-    return V
-
-
-def form(out):
-    """Renders of the master surface (outer skin, cut at the top rim) on the posed leg: front, side, back, 3/4."""
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from matplotlib.collections import PolyCollection
-    body = F.Body(json.loads(MANIFEST.read_text()))
-    sk = K.to_trimesh(skin())
-    skip = ("thigh_shell", "shin_front_hard_cover", "shin_back_hard_cover", "screw", "nut", "PA2", "M3x", "M2x", "washer", "sleeve", "_shims")
-    ms = []
-    for k, p in body.parts.items():
-        if not p.get("mesh") or any(s in k for s in skip) or k.startswith("L_"):
-            continue
-        b = np.array(p.get("bounds_mm") or [[0, 0, 0], [0, 0, 0]])
-        if b[1][2] < 0 or b[0][2] > 300 or b[1][0] < 0 or b[0][0] > 130:
-            continue
-        try:
-            ms.append((body.mesh(k), np.array((p.get("color") or [170, 170, 170])[:3]) / 255.0))
-        except Exception:  # noqa: BLE001
-            pass
-    ms.append((sk, np.array([0.18, 0.42, 0.8])))
-    L = np.array([0.35, -0.75, 0.55]); L /= np.linalg.norm(L)
-    views = (("front (-y)", (0, -1, 0)), ("outboard side (+x)", (1, 0, 0)), ("back (+y)", (0, 1, 0)), ("front-outboard 3/4", (0.7, -0.7, 0.2)))
-    f, a = plt.subplots(1, 4, figsize=(26, 11), dpi=90)
-    for ax, (nm, v) in zip(a, views):
-        v = np.array(v, float); v /= np.linalg.norm(v); r = np.cross([0, 0, 1.0], v); r /= np.linalg.norm(r); u = np.cross(v, r)
-        P, C, D = [], [], []
-        for t, c in ms:
-            tri = t.vertices[t.faces]; nn = t.face_normals; fm = nn @ v > 0
-            P.append(np.stack([tri[fm] @ r, tri[fm] @ u], -1)); C.append(np.clip(c[None] * (0.35 + 0.65 * np.clip(nn[fm] @ L, 0, 1))[:, None], 0, 1))
-            D.append((tri[fm] @ v).mean(1))
-        P, C, D = np.concatenate(P), np.concatenate(C), np.concatenate(D); o = np.argsort(D)
-        ax.add_collection(PolyCollection(P[o], facecolors=C[o], edgecolors="none", antialiased=False))
-        c0 = np.array([55.0, 5.0, 130.0]); ax.set_xlim(c0 @ r - 110, c0 @ r + 110); ax.set_ylim(c0 @ u - 110, c0 @ u + 110)
-        ax.set_aspect("equal"); ax.axis("off"); ax.set_title(nm, fontsize=14)
-    f.suptitle("Leg master surface (blue, one parametric skin, hip top as approved) on the leg at standing", fontsize=16)
-    f.tight_layout(); f.savefig(out); print(out)
-
-
-YELLOW = "R_hip_pitch_to_roll_roll_flip"
-
-
-def overlaps(st=None):
-    """Overlap (mm3, exact) of the shell wall above z 150 with the parts of other links in every library pose; worst pose per
-    part. The Stage 5 arms are left out in their y bands (the wall gets squared slots there, thigh_shell.arm_slots)."""
-    import manifold3d as M
-    from checks import core as CC
-    sys.path.insert(0, str(HERE))
-    import build_upper_hip_connectors as B
-    clear = 1.5
-    bands = [(B.RF_ARM_F[0] - B.RF_ARM_THICKEN - clear, B.RF_ARM_F[2] + clear), (B.RF_ARM_R[0] - clear, B.RF_ARM_R[2] + B.RF_ARM_THICKEN + clear)]
-    cut = None
-    for y0, y1 in bands:
-        bx = K.to_manifold(trimesh.creation.box(bounds=[[-100, y0, 0], [250, y1, 400]]))
-        cut = bx if cut is None else cut + bx
-    b = CC.load_body(MANIFEST); body = F.Body(json.loads(MANIFEST.read_text()))
-    o = skin(st, z_low=150.0, wall=True)
-    ylink = body.parts[YELLOW]["owning_link"]
-    nb = [k for k, p in body.parts.items() if p.get("mesh") and p.get("owning_link") not in ("R_roll_link", "R_shin", "R_foot", None)
-          and not k.startswith("L_") and (p.get("bounds_mm") or [[0, 0, 0]])[0][2] > 120 and "thigh_shell" not in k] + ["L_thigh_shell_front", "L_thigh_shell_back"]
-    worst = {}
-    for lab, _, q in CC.pose_set(b, "library"):
-        qq = {**b.standing, **q}; Ts = b.link_T("R_roll_link", qq)
-        for n in nb:
-            try:
-                t = body.mesh(n).copy()
-            except Exception:  # noqa: BLE001
-                continue
-            t.apply_transform(np.linalg.inv(Ts) @ b.link_T(body.parts[n]["owning_link"], qq))
-            if t.bounds[1][2] < 150 or t.bounds[0][2] > 202:
-                continue
-            t.merge_vertices()
-            tm = M.Manifold(M.Mesh(np.asarray(t.vertices, np.float32), np.asarray(t.faces, np.uint32)))
-            v = ((o ^ tm) - cut).volume() if body.parts[n]["owning_link"] == ylink else (o ^ tm).volume()
-            if v > worst.get(n, (0.0, ""))[0]:
-                worst[n] = (v, lab)
-    for n, (v, lab) in sorted(worst.items(), key=lambda x: -x[1][0]):
-        print(f"{n}: {v:.1f} mm3 at {lab}")
-    print("free" if not worst else f"{len(worst)} parts overlap somewhere")
-
-
-if __name__ == "__main__":
-    {"fit": lambda: fit(), "form": lambda: form(sys.argv[2]), "overlaps": lambda: overlaps(), "knee": lambda: knee_views(sys.argv[2])}[sys.argv[1]]()

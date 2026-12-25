@@ -1,5 +1,5 @@
-"""Parts of the selected body that nothing held (Idle T-3npyjq, connectivity triage 2026-11-20): rebuilt or removed here,
-manifest patched like the other screw edits (torso_screws.py, foot_screws.py).
+"""Parts of the selected body that nothing held (Idle T-3npyjq, connectivity triage 2026-11-20): rebuilt or removed here
+for the body (built by robot/body/components/neck.py).
 
 Per part, what was missing and what this script does (measurements: docs/research/design-checks.md, connectivity):
 
@@ -51,12 +51,10 @@ cradle floor under the lower cell and both cell ends are open: retention belongs
 head_neck_collar (needs screw lands on the neck yaw-to-pitch link). B0410 already reaches the core by screw through its
 F-F standoffs (5e3e81fa0).
 
-  recreate:  .venv/bin/python -B robot/body/assembly/held_parts.py build   (parts + records.json in OUT)
-             .venv/bin/python -B robot/body/assembly/held_parts.py apply   (patch the roll-flip variant manifest)
+  .venv/bin/python -B robot/body/components/parts.py build neck.held-parts
 """
 from __future__ import annotations
 
-import argparse
 import copy
 import hashlib
 import json
@@ -78,7 +76,7 @@ sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
 import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7)
 
 OUT = ROOT / "artifacts/robot/body/assembly/held-parts"
-SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"   # unedited sources: build repeats after apply
+SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"   # unedited shell-pass sources
 VARIANT = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json"
 TASK = "T-3npyjq"
 
@@ -377,10 +375,3 @@ def build():
     (OUT / "records.json").write_text(json.dumps(dict(records=recs, new_rows=new_rows, remove=list(REMOVE),
                                                       replace=list(FAN_HOLES), plate_plan=plan), indent=1) + "\n")
     print("wrote", (OUT / "records.json").relative_to(ROOT), flush=True)
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["build"])
-    ap.parse_args()
-    build()

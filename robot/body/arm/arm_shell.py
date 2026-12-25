@@ -34,13 +34,11 @@ screws, which become M2x10 (machine screws: the STS3250 case holes are tapped M2
 every clamped printed hole carries one), and the sleeve sets R_upper_arm_lower_cover_steel_sleeves,
 R_fore_{front,back}_hard_cover_steel_sleeves.
 
-  .venv/bin/python -B robot/body/arm/arm_shell.py margins     # requirement margins per region (fast, no meshes)
-  python3 infra/tools/memguard.py --limit-gb 6 --timeout-s 1800 -- .venv/bin/python -B robot/body/arm/arm_shell.py apply
-  python3 infra/tools/memguard.py --limit-gb 6 --timeout-s 1800 -- .venv/bin/python -B robot/body/arm/arm_shell.py views
-`apply` is the generator arm-shell (robot/body/arm/arm_shell.bom.yaml, after shoulder-shells): it reads the shoulder-shells
-body (shoulder_shells.CANDIDATE) and writes its own body, MANIFEST_OUT (the body manifest, `body.manifest` in robot/body/complete_body.bom.yaml):
-the eight cover rows, the four elbow-case screws and six sleeve-set rows change. Joint ranges come from the body
-definitions (robot/body/bom/bom_config.py). Measurements only; nothing accepts or rejects.
+  .venv/bin/python -B robot/body/components/parts.py build arm.shell
+  .venv/bin/python -B robot/body/arm/arm_shell.py [margins | fit | fit-rim | views]
+The second line is the fitting recipe the design kit points to. It reads the bodies the removed build chain wrote (SOURCE,
+MANIFEST_OUT, SC.MANIFEST): point those at today's body manifest before a refit.
+Joint ranges come from the body definitions (robot/body/bom/bom_config.py). Measurements only; nothing accepts or rejects.
 """
 from __future__ import annotations
 
@@ -137,7 +135,6 @@ STATIONS = (("hood",        (106.0, 5.775, 360.0),              0.0, 22.30, 22.3
 CAP = dict(z_top=382.3, p=2.0, p_y=4.0)            # route D hood crest above the first station, dome exponents
 HOOD_MARGIN = 0.6          # extra radial room over the blue U's arc (the need is radial in the section, the skin's normal is not)
 RIM = None                 # the cut-in about the roll axis (shoulder_shells.RIM form); None = route D's; `fit-rim` re-places it on this skin
-COLS = ("cx", "cy", "cz", "w", "a_out", "a_in", "b_front", "b_back", "n")
 
 
 # ---------------------------------------------------------------------------------------------- the master surface
@@ -148,18 +145,9 @@ def sweep(st=None):
 
 
 SWEEP = sweep()
-_knots = lambda st=None: sweep(st).knots() if st else SWEEP.knots()          # noqa: E731
-stations = lambda t, st=None: (sweep(st) if st else SWEEP).frames(t)          # noqa: E731
-ring_r = K.ring_r
 grid = lambda st=None, **kw: (sweep(st) if st else SWEEP).grid(**kw)          # noqa: E731
 master = lambda st=None: (sweep(st) if st else SWEEP).master()                # noqa: E731
 local = lambda P, st=None, dt=0.25: (sweep(st) if st else SWEEP).local(P, dt)  # noqa: E731
-
-
-def margin(P, need, st=None, exclude=False):
-    """Radial room (mm) between points P + need and the outer skin (< 0: the point with its need pokes out); for
-    `exclude` sets (parts that must stay outside) the room outside the skin."""
-    return (sweep(st) if st else SWEEP).margin(P, need, exclude=exclude)
 
 
 # ---------------------------------------------------------------------------------------------- requirements
@@ -247,10 +235,6 @@ def _cyl_x(r, x0=60.0, x1=200.0):
     return K.seam_cylinder([x0, ELBOW[1], ELBOW[2]], [x1, ELBOW[1], ELBOW[2]], r)
 
 
-def _tube_yaw(r_in, r_out, s0, s1):
-    return K.tube(yaw_point(s0), yaw_point(s1), r_in, r_out, axis=YAW)
-
-
 def _cyl_yaw(r, s0, s1, sections=240):
     return _mf(trimesh.creation.cylinder(radius=r, segment=[yaw_point(s0), yaw_point(s1)], sections=sections))
 
@@ -268,7 +252,6 @@ LOWER_SCREW = dict(src="upper__{S}_elbow_case_PA2x7_{k}", name="upper__{S}_elbow
 SLEEVE_PA2 = (3.5, 2.1)   # 304 sleeve (outer, bore) under a PA2 head, a shop size (owner 2026-12-04 M-stwfam: every sleeve a size a shop
 #                           sells, robot/body/checks/data/shop_sleeves.json M2 3.5 x 2.1, lengths 1.5..10; was a 3.2 x 2.2 tube cut); the
 #                           tab (LOWER_PAD) keeps 3.65 mm of wall round the r 1.75 bore
-SLEEVE_PA2_SHOP = "https://www.ebay.de/itm/356750362408"
 # each lower-cover tab is a pad r 5.4 on the washer side (was r 3.6: the press check's 10 mm counter disc lay 60 % over the
 # recess behind it, support 40 %), and its head recess is r 4.15 (was head r + 0.45 = 2.35) so the press tool's 8 mm tip
 # (data/press_tools.json) reaches the sleeve from the head side (r 2.35 took 99-104 mm3 of it); the pad keeps 1.25 mm of wall
@@ -281,7 +264,6 @@ SLEEVE_M3 = (4.5, 3.1)    # 304 sleeve under the forearm cover M3 heads: shop 4.
 # hardware set (T-nbjes7): set tubes front 2 (as before), rear 3 (was 1.5): the rear seat 1.5 further out in its well, the rear
 # screw an M3x8 (shoulder_shells.MOUNTS cover_sleeve, where the green U's sleeves and nut pockets are set too)
 SLEEVE_M3_HARD = (4.5, 3.1)
-SLEEVE_M3_SHOP = "https://www.ebay.de/itm/358802411763"
 HARD_SLEEVE_L = {k: m["cover_sleeve"] for k, m in SS.MOUNTS.items()}
 
 
@@ -331,14 +313,6 @@ def lower_mounts(body):
                         x_head=xw + LOWER_TAB, head_r=float(b[1, 1] - b[0, 1]) / 2.0,
                         sleeve_x=(xw, xw + LOWER_TAB), sleeve_len_mm=LOWER_TAB))
     return out
-
-
-def lower_screw_mesh(m):
-    """The elbow-case screw of mount m: LOWER_SCREW's revolved envelope (screw_plan.screw_mesh), head underside on the tab."""
-    sys.path.insert(0, str(ROOT / "robot/body/fastening"))
-    import screw_plan
-    plan = dict(LOWER_SCREW, axis_out=[1.0, 0.0, 0.0], opening=[m["x_head"], m["y"], m["z"]], stack_mm=0.0)
-    return screw_plan.screw_mesh(plan)
 
 
 _tube = K.sleeve_tube   # sleeve solid on the axis a + t d, t0..t1 (manifold)
@@ -647,123 +621,7 @@ def spine_smoothness(st=None, dt=0.5):
     return (sweep(st) if st else SWEEP).smoothness(dt)
 
 
-def growth(src, outer):
-    """Outward growth of the new outer skin (the master's outer solid) against today's covers (source manifest), mm."""
-    return K.growth(outer, {n: src.mesh(n) for n in COVERS})
-
-
-# ---------------------------------------------------------------------------------------------- apply
-def _mirror(m):
-    return SS._mirror(m)
-
-
-STEEL_KG_MM3 = 7.85e-6     # 304 stainless (sleeve mass: mesh volume x density, as the other sleeve sets)
-SLEEVE_LINK = {"R_upper_arm_front_hard_cover": "R_shoulder_roll_link", "R_upper_arm_back_hard_cover": "R_shoulder_roll_link",
-               "R_upper_arm_lower_cover": "R_upper_arm", "R_fore_front_hard_cover": "R_forearm", "R_fore_back_hard_cover": "R_forearm"}
-
-
-def _save(name, m):
-    f = PARTS / f"{name}.npz"
-    np.savez_compressed(f, vertices=np.asarray(m.vertices, float), faces=np.asarray(m.faces, np.int64))
-    return dict(mesh=SC._rel(f), mesh_sha256=SC._sha(f), mesh_units="mm", volume_mm3=round(float(m.volume), 3),
-                bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()])
-
-
-def apply():
-    t0 = time.time()
-    man = json.loads(SOURCE.read_text()); body = F.Body(man)
-    src = F.Body(json.loads(SC.MANIFEST.read_text()))
-    margins = report_margins(body)
-    meshes, outer, facts = build(body)
-    print(json.dumps({k: v for k, v in facts.items() if k in OUT_COVERS}), f"({time.time() - t0:.0f} s)", flush=True)
-    P = {p["name"]: p for p in man["parts"]}
-    PARTS.mkdir(parents=True, exist_ok=True)
-    for f in PARTS.glob("*.npz"):
-        f.unlink()
-    me = dict(source=SC._rel(__file__), sha256=SC._sha(__file__))
-    for s in ("R_", "L_"):          # the two halves start from the hard cover's row (link, role, colour, groups)
-        old = P.pop(COVERS[0].replace("R_", s, 1))
-        for h in HARD_HALVES:
-            nm = h.replace("R_", s, 1)
-            P[nm] = dict(old, name=nm, physical_part_id=nm)
-    for n in OUT_COVERS:
-        for s in ("R_", "L_"):
-            nm = n.replace("R_", s, 1)
-            m = meshes[n] if s == "R_" else _mirror(meshes[n])
-            q = P[nm]
-            for k in ("native_step", "native_step_sha256", "native_step_unmorphed", "native_solid_count", "native_validity", "shoulder_shells"):
-                q.pop(k, None)
-            material = BOM_CONFIG.material(nm)
-            rho = BOM_CONFIG.density_kg_mm3(nm)
-            q.update(_save(nm, m), material=material, mass_kg=round(float(m.volume) * rho, 6),
-                     mass_basis=f"mesh volume x {rho * 1e6:g} g/cm3 ({material}, declared in robot/body/arm/arm_shell.bom.yaml)",
-                     mesh_note="arm_shell.py: one parametric arm surface (superellipse sections, natural cubic splines along "
-                               "the arm, route D hood) cut at the yaw seam and the elbow",
-                     arm_shell=dict(me, mirror_of=n if s == "L_" else None))
-    # the elbow-case screws: LOWER_SCREW in place of the PA2x7 (the tab is in their stack), same axis
-    mounts = {m["k"]: m for m in lower_mounts(body)}
-    rows = []
-    for s in ("R", "L"):
-        for k0, m in mounts.items():
-            sm = lower_screw_mesh(m)
-            sm = sm if s == "R" else _mirror(sm)
-            # the L screws are numbered differently from their R mirrors: replace the one on the same axis (y, z)
-            olds = [LOWER_SCREW["src"].format(S=s, k=k) for k in mounts]
-            c = np.asarray(sm.bounds, float)[:, 1:].mean(axis=0)
-            src_nm = min(olds, key=lambda n: float(np.linalg.norm(np.asarray(P[n]["bounds_mm"], float)[:, 1:].mean(axis=0) - c)) if n in P else 1e9)
-            k = src_nm.rsplit("_", 1)[1]
-            old = P.pop(src_nm)
-            nm = LOWER_SCREW["name"].format(S=s, k=k)
-            r = {kk: v for kk, v in old.items() if kk not in ("name", "mesh", "mesh_sha256", "bounds_mm", "volume_mm3", "native_step",
-                                                               "native_step_sha256", "mass_kg", "mass_basis")}
-            r.update(name=nm, **_save(nm, sm), mass_kg=round(float(sm.volume) * STEEL_KG_MM3, 6),
-                     mass_basis="modelled envelope volume x 7.85 g/cm3 (data/hardware.json screw_standards density)",
-                     material=f"{LOWER_SCREW['standard']} {LOWER_SCREW['thread']}x{LOWER_SCREW['length_mm']:g} into the elbow STS3250 case "
-                              f"(through washer, the {LOWER_TAB:g} mm cover tab and its sleeve)",
-                     arm_shell=dict(me, replaces=old["name"], note=f"{LOWER_TAB} mm cover tab with a pressed sleeve under the head"))
-            rows.append(r)
-    # the green U cover-mount screws (shoulder_shells rows): M3x8 both, head on the set tube's seat (hard_design)
-    sys.path.insert(0, str(ROOT / "robot/body/fastening"))
-    import screw_plan as SP
-    for k, d in hard_design().items():
-        pl = SS.screw_plan(k, d)
-        sm = SP.screw_mesh(pl)
-        for s in ("R_", "L_"):
-            nm = f"{s}upper_arm_shell_{k}_M3x{SS.MOUNTS[k]['screw']}"
-            m = sm if s == "R_" else _mirror(sm)
-            old = P.pop(nm)
-            r = {kk: v for kk, v in old.items() if kk not in ("mesh", "mesh_sha256", "bounds_mm", "volume_mm3", "mass_kg")}
-            r.update(**_save(nm, m), mass_kg=round(float(m.volume) * STEEL_KG_MM3, 7),
-                     screw_plan=dict(old["screw_plan"], stack_mm=round(pl["stack_mm"], 3), nut_engaged_mm=d["nut_engaged_mm"],
-                                     thread_past_nut_mm=d["thread_past_nut_mm"]),
-                     arm_shell=dict(me, note=f"head seat moved {d['seat_y'] - d['seat_y_source']:+.3f} mm along y (R) onto the "
-                                             f"{HARD_SLEEVE_L[k]:g} mm set tube"))
-            rows.append(r)
-    # sleeve sets
-    for n, link in SLEEVE_LINK.items():
-        sm = meshes[n + "_steel_sleeves"]
-        for s in ("R_", "L_"):
-            nm = n.replace("R_", s, 1) + "_steel_sleeves"
-            ms = sm if s == "R_" else _mirror(sm)
-            od, bore = SLEEVE_PA2 if n == "R_upper_arm_lower_cover" else SLEEVE_M3_HARD if "_hard_cover" in n and "upper_arm" in n else SLEEVE_M3
-            rows.append(dict(name=nm, owning_link=link.replace("R_", s, 1), role="compression_limit_sleeves", **_save(nm, ms),
-                             mass_kg=round(float(ms.volume) * STEEL_KG_MM3, 6), color=[215, 222, 230, 255],
-                             mass_basis="304 SS sleeves, mesh volume x 7.85 g/cm3",
-                             material=f"304 stainless tube dia {od:g} / {bore:g}, pressed into the {n.replace('R_', s, 1)} bosses from the "
-                                      "head seat to the boss end; the head bears on it, its far end on the part below",
-                             arm_shell=dict(me, mirror_of=nm.replace("L_", "R_", 1) if s == "L_" else None)))
-    man["parts"] = list(P.values()) + rows
-    src_sha = SC._sha(SOURCE)
-    rep = dict(idle_task="T-tph7xb", decision="M-eb6cxz", stations=[dict(zip(("name", "centre") + COLS[3:], s)) for s in STATIONS],
-               cap=CAP, seam=SEAM, elbow=ELB, fore_split=FORE_SPLIT, wall_mm=WALL, gap_mm=GAP, run_clear_mm=RUN_CLEAR,
-               lower_tab_mm=LOWER_TAB, lower_screw=LOWER_SCREW, sleeves=dict(pa2=SLEEVE_PA2, m3=SLEEVE_M3, m3_hard=SLEEVE_M3_HARD, hard_len=HARD_SLEEVE_L),
-               margins=margins, facts=facts, smoothness=spine_smoothness(), growth_vs_today=growth(src, outer))
-    man["arm_shell"] = dict(me, input_manifest=SC._rel(SOURCE), input_manifest_sha256=src_sha, report=SC._rel(REPORT),
-                            replaced_screws=[r["arm_shell"]["replaces"] for r in rows if "replaces" in r["arm_shell"]])
-    REPORT.write_text(json.dumps(rep, indent=1, default=float) + "\n")
-    MANIFEST_OUT.write_text(json.dumps(man, indent=1) + "\n")
-    print(json.dumps(rep["smoothness"]), json.dumps(rep["growth_vs_today"]), flush=True)
-    print(f"wrote {SC._rel(MANIFEST_OUT)} ({time.time() - t0:.0f} s)")
+# ---------------------------------------------------------------------------------------------- fit
 
 
 FIT = dict(n_max=3.4, n_min=2.2, n_pref=2.4, n_weight=0.5, w_min=12.0, w_max=48.0, smooth=400.0,
@@ -962,5 +820,5 @@ def margins_cmd():
 
 
 if __name__ == "__main__":
-    {"margins": margins_cmd, "apply": apply, "fit": fit, "fit-rim": fit_rim,
+    {"margins": margins_cmd, "fit": fit, "fit-rim": fit_rim,
      "views": lambda: views(sys.argv[2] if len(sys.argv) > 2 else "arm-shell")}[sys.argv[1] if len(sys.argv) > 1 else "margins"]()

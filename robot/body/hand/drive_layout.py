@@ -26,7 +26,6 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[3]
 SERVO = "ST3215"                         # robot/actuators/interfaces/standard-parts.json motors.ST3215 (frame: output axis +y through
                                          # (x -25.5, z 0); case x -35.61 .. 9.61)
-SERVO_CATALOG = "feetech-st3215-c018"
 
 # ---- servo placement: body = R @ servo + T. servo x -> -z (output end up), servo y -> +x (horn lateral), servo z -> -y
 SERVO_XS = 144.6                         # body x of the servo frame's origin (hole strips: +y face x 151.0, -y face x 119.0)
@@ -57,8 +56,6 @@ AXIS = to_body((-25.5, 0.0, 0.0))        # output axis point
 FACE_LAT = SERVO_XS + 6.4                # +y hole strips (the case's face round its M2 holes; the horn end of the face is at 4.9,
                                          # its middle bulges to 7.5 over |servo z| <= 6.5, servo x -15 .. 9.6)
 FACE_MED = SERVO_XS - 25.6               # -y hole strips (the middle bulges to -27.5 over |servo z| <= 9.3, servo x -9.5 .. 5.2)
-BULGE_LAT = (SERVO_XS + 7.5, 6.6)        # (x, |y - y0| half width) of the +y bulge
-BULGE_MED = (SERVO_XS - 27.5, 9.4)
 HORN_FACE = SERVO_XS + 9.6               # aluminium horn's outer face (r 9.6)
 DISC_CLEAR = 10.3                        # the tines' window round the horn / idler / spool base (about the output axis)
 UPPER_Z = float(to_body((-17.2, 0.0, 0.0))[2])      # upper M2 holes (both faces)
@@ -112,7 +109,6 @@ SPOOL_R = 5.0                            # groove radius: 13.1 mm of main line i
 SPOOL_BASE_R, SPOOL_BASE_T = 9.6, 2.0    # base flange on the horn face (the two dowels in it)
 SPOOL_GROOVE_W = 1.6
 SPOOL_LIP_R, SPOOL_LIP_T = 6.5, 1.4      # outer flange (1.0 left a 0.42 wall by the line anchor)
-SPOOL_X = (HORN_FACE, HORN_FACE + SPOOL_BASE_T + SPOOL_GROOVE_W + SPOOL_LIP_T)
 GROOVE_X = HORN_FACE + SPOOL_BASE_T + SPOOL_GROOVE_W / 2
 LINE_Z = float(AXIS[2] + SPOOL_R)        # the main line's height from the spool top to PIN_B
 SPOOL_DOWELS = [(-25.5, -7.0), (-25.5, 7.0)]   # horn holes ST3215.horn+y.2 / .3 (servo x, z): ISO 2338 2.5 m6 in the M3 taps

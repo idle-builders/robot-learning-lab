@@ -28,8 +28,7 @@ shown with its measurements and renders, and the owner judges the look.
 ## 2. Shells
 
 **References:** the arm shell, `robot/body/arm/arm_shell.py` (owner-approved 2026-11-24, M-eb6cxz, candidate
-arm-shell-3), which is the template. Also the thigh shell (`robot/body/leg/thigh_shell.py`) and the shoulder shells
-(`robot/body/arm/shoulder_shells.py`).
+arm-shell-3), which is the template. Also the thigh shell (`robot/body/leg/thigh_shell.py`).
 
 ### The look
 
@@ -142,7 +141,7 @@ Build a connector from these shapes. If a part fits none of them, rethink the la
 - **Rounded everywhere:**
   - Plan corners: radius 1-3 mm (arm corners and plate 3.0, arc ends 1.0).
   - Root fillets: 1.2-1.5 mm, larger where the load enters.
-  - 3D edges: `bevel_3d_edges` in `{arm,leg,neck-head}/common.py`, with r_outer about 0.4 (touch) and r_inner about
+  - 3D edges: `bevel_3d_edges` in `{leg,neck-head}/common.py` (and `design_kit/shape_helpers.py`), with r_outer about 0.4 (touch) and r_inner about
     0.75 (stress).
   - Bevels: 45 deg chamfers on flat cheeks.
   - Keep sleeve faces flat.

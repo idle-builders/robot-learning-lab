@@ -53,7 +53,7 @@ def skeleton_of(component: str) -> Path:
 
 # ------------------------------------------------------------------------------------------------------------- extract
 def _pocket_cutters():
-    """The neck's pocket cutters as neck_core.build_parts makes them (neck_core_parts.chassis_cutters on the neck's servo cases
+    """The neck's pocket cutters (neck_core_parts.chassis_cutters on the neck's servo cases
     and its two mounts), recorded as design-kit primitives: {box: [lo, hi], minus: [[lo, hi]]} or {cyl: [p0, p1, r]}."""
     import neck as N
     NC, NP = N.install("draft")                       # the mounts' envelopes and screws do not depend on their rounds
@@ -181,7 +181,7 @@ def _chassis_sites_only(m):
 
 
 def _pocket(m, chassis_solids, level):
-    """The neck's pocket cut out of the chassis (neck_core.build_parts' step, on the skeleton's cutters)."""
+    """The neck's pocket cut out of the chassis on the skeleton's cutters."""
     from design_kit.chassis_pocket import cut_chassis
     from build123d import export_step
     K = m["K"]

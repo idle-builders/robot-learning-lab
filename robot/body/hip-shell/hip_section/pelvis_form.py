@@ -534,14 +534,8 @@ def _skin_tab(q):
     return _TAB[key]
 
 
-def skin_rho(q, X):
-    """Superellipse level of points (1 on the outer skin, < 1 inside), continued outside the z range of the skin."""
-    tab = _skin_tab(q)
-    return _skin_rho_at(tab, X, _skin_dims(tab, X[:, 2]))
-
-
 def _skin_dims(tab, zs):
-    """The skin's (A, B, Yc, n) at heights zs (table lookups: the expensive part of skin_rho)."""
+    """The skin's (A, B, Yc, n) at heights zs (table lookups: the expensive part of evaluating the superellipse level)."""
     tz, tA, tB, tY, tn = tab
     z = np.clip(zs, tz[0] + 1e-6, tz[-1] - 1e-6)
     if len(z) > 4096:                            # sorted heights: np.interp's search starts from the last index (same values,
@@ -566,8 +560,8 @@ def _skin_rho_at(tab, X, dims):
 
 
 def _skin_level_grad(q, X, d=1e-3):
-    """skin_rho - 1 at X and its central-difference gradient (step d), as central differences of skin_rho - 1 compute
-    them, value for value: the x and y steps leave z as it is, so they reuse the lookups at X (3 lookups instead of 7)."""
+    """Superellipse level rho - 1 at X and its central-difference gradient (step d), as central differences of
+    _skin_rho_at - 1 compute them, value for value: the x and y steps leave z as it is, so they reuse the lookups at X (3 lookups instead of 7)."""
     tab = _skin_tab(q)
     dims = _skin_dims(tab, X[:, 2])
     f0 = _skin_rho_at(tab, X, dims) - 1.0
@@ -1533,29 +1527,7 @@ def mount_rows(q, heads):
 # stands out of a half (the four axes of a half differ by up to 35 deg, so a locating sleeve in the post's bore would block
 # the straight path the half goes on along).
 CORE_OUT = ROOT / "artifacts/robot/body/hip-shell/hip-section/core"     # generator `pelvis-core` (pelvis_form.bom.yaml)
-CORE_BODY_IN = ROOT / "artifacts/robot/body/arm/arm-shell/assembly-parts-arm-shell.json"   # the arm-shell body it composes onto
 CORE_HALVES = ("front", "back")
-
-
-def seam_profile(q, level, step=0.5):
-    """Closed (rho, z) outline of the region {seam_sd < level} about a hip yaw axis (the half plane rho >= 0, closed along the
-    axis), points about `step` mm apart: the outline of the solid of revolution Rev(level), for B-rep tools (pelvis_cradle.py)."""
-    from skimage import measure
-    seam_sd(q, np.array([10.0]), np.array([220.0]))             # builds the raster
-    key = tuple(q[k] for k in ("S_R", "S_F", "S_F0", "S_F1", "Z_CAP", "R_SH", "CAP_SLOPE"))
-    sd, s = _SEAM_SD[key]
-    pad = np.pad(sd, ((1, 1), (0, 1)), constant_values=1e3)     # closes the outline at the raster's bottom and outer edge
-    cs = measure.find_contours(pad, level)
-    c = max(cs, key=len)
-    z = SEAM_Z_LO - 20 + (c[:, 0] - 1) * s
-    rho = np.maximum(c[:, 1] * s, 0.0)
-    pts = np.c_[rho, z]
-    d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
-    keep = np.searchsorted(d, np.arange(0, d[-1], step))
-    pts = pts[np.unique(np.r_[keep, len(pts) - 1])]
-    on_axis = pts[:, 0] < 1e-6
-    pts[on_axis, 0] = 0.0
-    return pts
 
 
 def _cells(q):
@@ -2381,15 +2353,6 @@ def skin_hits(q, P, C=2.0, nu=400, nv=300):
     return G, m.reshape(G.shape[:2]), h
 
 
-def skin_signed(q, X, skin=None, tree=None):
-    """Signed distance of points to the outer skin (+ inside), approximate (nearest grid vertex): -> (d, skin, tree)."""
-    from scipy.spatial import cKDTree
-    skin = skin if skin is not None else skin_mesh(q, nu=300, nv=260)
-    tree = tree if tree is not None else cKDTree(skin.vertices)
-    d = tree.query(X)[0]
-    return np.where(skin.contains(X), d, -d), skin, tree
-
-
 def piece_conflict(q, Xy, g, skin=None, tree=None):
     """Points of a part closer than g to the right hip piece (yaw-link frame): within g of its outer solid (a point deep in
     the piece's hollow counts too: the thigh can only get there through a wall). skin / tree: unused (old signature)."""
@@ -3162,7 +3125,6 @@ def cli():
      "conflict": step_conflict, "package": step_package, "record": step_record, "hip-pieces": step_hip_pieces,
      "pelvis-core": step_pelvis_core}[a.step](a)
     print(f"{time.time() - t:.0f}s")
-
 
 
 if __name__ == "__main__":
