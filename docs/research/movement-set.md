@@ -263,3 +263,19 @@ RS00 25.
 Cost: the copy leaves the video by more. Mean side-view angle error per segment rises by a few degrees, up to 8-13 deg
 in some (log scramble A trunk 0.7 to 8.8 deg, sit-stand A shin 3.4 to 16 deg). Part of the remaining gap is what one
 side view cannot show (depth, which foot carries the weight).
+
+## 11. Two camera views in one generated clip (2026-12-25)
+
+Separate generations from other angles would not repeat the same motion, so each clip asks Google Flow for a split
+screen: side view left, front view right, "two synchronized static cameras filming the same moment". Three moves (biped
+hops, chest beat, knuckle-walk bounce), one 4 s 720p clip each, halves cut to 640x720 and tracked with `ape_track.py`
+(mean scores 0.74-0.96). Inputs: `.cache/work/ape-video/multiview/<move>-split.mp4`.
+
+Same motion in both halves, up to a time offset (best-lag correlation of the vertical joint tracks, side vs front):
+
+- Knuckle-walk bounce: every joint 4-5 frames apart (r 0.81-1.00), a steady offset that can be removed.
+- Chest beat: shoulders and wrists in step (lag 0, r 0.97); hips and ankles barely move, so they carry no timing.
+- Biped hops: hop peaks at frames 36/37, 61/62, 84/82 in the two views; correlation lags of 0 to 4 frames, as the
+  views foreshorten the legs differently.
+
+So a split screen gives two views of one motion within about 0.2 s, enough to merge into 3D after aligning time.
