@@ -80,6 +80,7 @@ def main():
     ap.add_argument('--size', type=int, nargs=2, default=(480, 832), metavar=('H', 'W'))
     ap.add_argument('--images', type=Path, required=True)
     ap.add_argument('--out', type=Path, required=True)
+    ap.add_argument('--only', nargs='+', metavar='MOVE:START', help='just these, e.g. biped-hops:image')
     ap.add_argument('--budget-s', type=float, required=True)
     a = ap.parse_args()
     global H, W
@@ -123,6 +124,8 @@ def main():
     for mv in MOVES:
         jobs += [(mv, 'image'), (mv, 'text')]
     jobs.insert(8, ('biped-hops', 'two-views'))
+    if a.only:
+        jobs = [tuple(x.split(':')) for x in a.only]
     slowest = 0
     for mv, kind in jobs:
         if time.time() - began + 1.2 * slowest > a.budget_s:

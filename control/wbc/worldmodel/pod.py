@@ -86,13 +86,14 @@ def create(a):
 def run(a):
     p = pod()
     left = datetime.datetime.fromisoformat(p['expires_utc']).timestamp() - time.time() - 420  # room for the last clip's copy
+    only = f"--only {' '.join(a.only)} " if a.only else ''
     ssh('mkdir -p /root/job/data')
     subprocess.run(['scp', '-q', '-i', str(KEY), '-P', str(p['port']), '-o', f'UserKnownHostsFile={STATE.parent}/known_hosts',
                     str(ROOT / 'control/wbc/worldmodel/baseline.py'), f"root@{p['ip']}:/root/job/"], check=True)
     subprocess.run(['scp', '-q', '-i', str(KEY), '-P', str(p['port']), '-o', f'UserKnownHostsFile={STATE.parent}/known_hosts',
                     *map(str, sorted((ROOT / '.cache/work/worldmodel/baseline/data').glob('*.png'))), f"root@{p['ip']}:/root/job/data/"], check=True)
-    ssh(f"cd /root/job && nohup bash -c 'pip install -q --break-system-packages {PACKAGES} && PYTORCH_ALLOC_CONF=expandable_segments:True HF_HUB_ENABLE_HF_TRANSFER=1 HF_XET_HIGH_PERFORMANCE=1 "
-        f"python -u baseline.py --model {SUPER[0]} --revision {SUPER[1]} --shift 10 --size 720 1280 --images data --out out --budget-s {int(left - 120)}; "
+    ssh(f"cd /root/job; nohup bash -c 'pip install -q --break-system-packages {PACKAGES} && PYTORCH_ALLOC_CONF=expandable_segments:True HF_HUB_ENABLE_HF_TRANSFER=1 HF_XET_HIGH_PERFORMANCE=1 "
+        f"python -u baseline.py --model {SUPER[0]} --revision {SUPER[1]} --shift 10 --size 720 1280 --images data --out out {only}--budget-s {int(left - 120)}; "
         f"echo EXIT $?' > log.txt 2>&1 < /dev/null &")
     print('started, budget', int(left - 120), 's')
 
@@ -104,6 +105,7 @@ def main():
     ap.add_argument('--hours', type=float)
     ap.add_argument('--max-usd', type=float)
     ap.add_argument('--out', type=Path)
+    ap.add_argument('--only', nargs='+')
     a = ap.parse_args()
     if a.action == 'create':
         create(a)
