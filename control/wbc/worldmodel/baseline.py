@@ -91,15 +91,28 @@ def main():
     size = sum(p.stat().st_size for p in Path(weights, 'transformer').glob('*.safetensors')) / 1e9
     pipe = Cosmos3OmniPipeline.from_pretrained(weights, torch_dtype=torch.bfloat16, enable_safety_checker=False, sound_tokenizer=None)
     pipe.scheduler = UniPCMultistepScheduler.from_config(pipe.scheduler.config, flow_shift=a.shift, use_karras_sigmas=False)
-    if size + 8 > vram:  # does not fit: layers move to the card as they are needed, much slower
+    small = vram < 20  # a T4: no native bfloat16, too little room for the transformer and the video decoder together
+    pipe.vae.to(dtype=torch.float32)
+    frames, steps = FRAMES, a.steps
+    if small:
+        pipe.enable_model_cpu_offload()
+        pipe.transformer.to(torch.float16)
+        z = pipe(prompt='A chimpanzee.', num_frames=17, height=256, width=256, num_inference_steps=2, guidance_scale=1.,
+                 output_type='latent', enable_safety_check=False).video
+        if not torch.isfinite(z).all():  # the squared activations overflow half precision: emulated bfloat16, shorter clips
+            pipe.transformer.to(torch.bfloat16)
+            frames, steps = 73, 20
+        rep['dtype'] = str(pipe.transformer.dtype)
+    elif size + 8 > vram:  # does not fit: layers move to the card as they are needed, much slower
         pipe.enable_sequential_cpu_offload()
     else:
         pipe.to('cuda')
+    rep.update(frames=frames, steps=steps)
     pipe.set_progress_bar_config(disable=True)
     neg = Path(weights, 'assets/negative_prompt.json')
     negative = json.dumps(json.loads(neg.read_text())) if neg.exists() else None
     rep.update(transformer_gb=round(size, 1), offloaded=size + 8 > vram, load_s=round(time.time() - began), negative=bool(negative))
-    print({k: rep[k] for k in ('gpu', 'transformer_gb', 'offloaded', 'load_s', 'negative')}, flush=True)
+    print({k: rep[k] for k in ('gpu', 'transformer_gb', 'offloaded', 'load_s', 'negative', 'frames', 'steps')}, rep.get('dtype'), flush=True)
     jobs = []
     for mv in MOVES:
         jobs += [(mv, 'image'), (mv, 'text')]
@@ -114,8 +127,8 @@ def main():
         kw = {}
         if kind == 'image':
             kw['image'] = Image.open(a.images / f'{mv}.png').convert('RGB')
-        out = pipe(prompt=prompt(*MOVES[mv], two_views=kind == 'two-views'), negative_prompt=negative, num_frames=FRAMES,
-                   height=H, width=W, fps=float(FPS), num_inference_steps=a.steps, guidance_scale=6., output_type='np',
+        out = pipe(prompt=prompt(*MOVES[mv], two_views=kind == 'two-views'), negative_prompt=negative, num_frames=frames,
+                   height=H, width=W, fps=float(FPS), num_inference_steps=steps, guidance_scale=6., output_type='np',
                    enable_safety_check=False, generator=torch.Generator('cuda').manual_seed(0), **kw)
         v = (np.asarray(out.video).clip(0, 1) * 255).round().astype(np.uint8)
         iio.imwrite(a.out / f'{mv}-{kind}.mp4', v, fps=FPS, codec='libx264', quality=8, macro_block_size=8)

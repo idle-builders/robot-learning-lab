@@ -26,6 +26,15 @@ def _baseline(name, model, revision, shift, budget):
                 revision, '--shift', str(shift), '--images', 'data', '--out', f'evidence/{name}', '--budget-s', str(budget)])
 
 
+_BASELINE = dict(
+    schema='lab.worldmodel.baseline.v1', bootstrap='control/wbc/worldmodel/bootstrap.sh', bootstrap_args=[],
+    stage_script='control/wbc/worldmodel/baseline.py', hard_deadline_s=8400, ttl_safety_s=120, reserve_s=240,
+    heartbeat_s=300, stall_s=1800, timeouts_s=dict(bootstrap=900),
+    provider_policy=dict(executionTimeout=8_700_000, ttl=14_400_000), target='playful-ape-t1',
+    question='How well does Cosmos 3 (4B and 16B) already generate a chimpanzee doing our moves, without training?',
+    decision='How large the gap is, and so how much chimpanzee data a fine-tune needs (owner, 2026-12-25).',
+    cheaper_check='No published chimpanzee or animal results; the only check is to generate them.',
+    value='Avoids collecting data for what the model already does.')
 JOBS = {
     'cosmos-edge-chimp-trial': dict(
         schema='lab.worldmodel.trial.v1', bootstrap='control/wbc/worldmodel/bootstrap.sh', bootstrap_args=list(WEIGHTS),
@@ -39,16 +48,9 @@ JOBS = {
         decision='Whether to build the real-chimp video dataset for a joint video and joint-curve model (owner, 2026-12-25).',
         cheaper_check='Published recipes give no memory figures and use 4-8 GPUs; nothing cheaper answers it.',
         value='A yes gives one model for generating, tracking and checking chimp moves; a no saves the dataset work.'),
-    'cosmos-chimp-baseline': dict(
-        schema='lab.worldmodel.baseline.v1', bootstrap='control/wbc/worldmodel/bootstrap.sh', bootstrap_args=[],
-        stage_script='control/wbc/worldmodel/baseline.py', gpu='A100', hard_deadline_s=8400, ttl_safety_s=120, reserve_s=240,
-        heartbeat_s=300, stall_s=1500, timeouts_s=dict(bootstrap=900),
-        commands=[_baseline('edge', *WEIGHTS, 12., 2400), _baseline('nano', *NANO, 10., 4200)],
-        provider_policy=dict(executionTimeout=8_700_000, ttl=14_400_000), target='playful-ape-t1',
-        question='How well does Cosmos 3 (4B and 16B) already generate a chimpanzee doing our moves, without training?',
-        decision='How large the gap is, and so how much chimpanzee data a fine-tune needs (owner, 2026-12-25).',
-        cheaper_check='No published chimpanzee or animal results; the only check is to generate them.',
-        value='Avoids collecting data for what the model already does.'),
+    # split by card: 4B fits a T4 (granted when every larger card was refused, 2026-12-25), 16B needs about 38 GB
+    'cosmos-chimp-baseline-4b': dict(_BASELINE, gpu='T4', commands=[_baseline('edge', *WEIGHTS, 12., 6600)]),
+    'cosmos-chimp-baseline-16b': dict(_BASELINE, gpu='A100', commands=[_baseline('nano', *NANO, 10., 6600)]),
 }
 
 
@@ -98,11 +100,11 @@ def main():
     ap.add_argument('action', choices=('data', 'bundle', 'submit', 'status', 'cancel', 'restore'))
     ap.add_argument('--work', type=Path)
     ap.add_argument('--evidence', type=Path)
-    ap.add_argument('--gpu', choices=('L4', 'G4', 'A100', 'H100'))
+    ap.add_argument('--gpu', choices=('T4', 'L4', 'G4', 'A100', 'H100'))
     a = ap.parse_args()
     if a.action == 'data':
         sys.path.insert(0, str(HERE.parent / 'agility'))
-        return (first_frames if a.job == 'cosmos-chimp-baseline' else data)(a.work)
+        return (first_frames if a.job.startswith('cosmos-chimp-baseline') else data)(a.work)
     import launch as L
     L.PILOT, L.PLAN, L.RECORD = a.job, JOBS[a.job], ROOT / f'.bookkeeping/worldmodel-{a.job}'
     if a.action == 'bundle':
