@@ -221,8 +221,6 @@ def land(name, keep):
         print(f"kept {path.name} (--keep)")
     else:
         remove(path, branch)
-    if git("diff", "--name-only", "HEAD^1", "HEAD", "--", "robot", cwd=MAIN, check=False).stdout.strip():
-        print("body work landed: start the app's scheduled task `ape0-3d-pages` now (run_scheduled_task), it brings the owner's 3D Builds pages up to date")
     gc()
     print(f"landed in {time.time() - t0:.0f} s. Nothing was built: generated files are made on demand "
           f"(`.venv/bin/python -B robot/body/bom/make.py status body` shows what is out of date, `make.py body` builds it)")

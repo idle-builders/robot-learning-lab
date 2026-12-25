@@ -1,5 +1,5 @@
 {
- "about": "The body's 3D Builds pages (build_3d_page.py arguments and the page each is published to); pages_3d.py keeps them up to date.",
+ "about": "The body's 3D Builds pages (build_3d_page.py arguments and the page each is published to); pages_3d.py updates them.",
  "pages": [
   {"name": "ape0-whole-robot-every-part", "title": "APE0 whole robot, every part", "args": ["--overview"], "url": "https://claude.ai/artifact/WqsRzrNw2xKHAq2Lmth4ab"},
   {"name": "ape0-right-arm", "title": "APE0 right arm", "args": ["--section", "Shoulder,Elbow,Hand / wrist", "--side", "R"], "url": "https://claude.ai/artifact/LBXfUEfFaK3ZcfMfVU86wr"},
