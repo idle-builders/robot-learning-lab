@@ -28,10 +28,26 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
      --cad SCRATCH/bin/cad --out SCRATCH/pages --sweep
    ```
 
-   It shows the last built body and says when that is out of date. A link's screws and washers are one part on it (T-m44f9f). The neck's push link is held still (its motion is too far from a constant ratio), so the page shows it
+   It shows the last built body and says when that is out of date. The neck's push link is held still (its motion is too far from a constant ratio), so the page shows it
    overlapping while the head pitches.
 3. Look at `look.png`, then publish: `root` = the folder, `file_path` = its `project/main.asm.txt`, `files` = the list in `files.json`, and
    `type_url` for a new page or `url` to update one. Pages start private and contain vendor models; only the owner shares them.
+
+## Update the owner's pages
+
+The seven pages on the body map ([pages_3d.json](../../../../robot/body/bom/pages_3d.json)) always show the current design: whoever changes the body updates them in the
+same piece of work, before landing (owner 2026-12-24: no separate step or routine afterwards).
+
+1. In the worktree, with main merged in and the body built (`make.py body`): `.venv/bin/python -B robot/body/bom/pages_3d.py update --out DIR`, DIR in the
+   session's working directory or scratchpad, in the background (seconds per unchanged page, about a minute per section, 6 for the whole robot).
+   It builds only the pages with a changed part and prints `PUBLISH name: calls/1.json, ...`.
+2. For each page: read the artifact once (`action: read`, its `url`), then publish the calls in order, each file's JSON being the exact tool input.
+   Told that the version is not the latest, read again and resend; never `force`. The owner agreed that these updates replace the page's files and remove
+   those of parts that are gone.
+3. `pages_3d.py done name --out DIR`. A page left without it is sent again by the next update.
+
+The engine is kept in `.tools/3d-builds/`. A session that cannot publish (Codex, `claude -p`) says in its hand-off which pages are still open. A new
+page: add it to `pages_3d.json` and the body map. Changes made on a page are overwritten; the owner's comments stay.
 
 ## Movement and finding things
 
@@ -40,11 +56,16 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
   scenes, arms and head / legs, as a scene allows 12 sensors (one per dot), and a pose lasts within its scene. Parts pass through each
   other in it, so it shows motion, never contact. Play it with `CAD OUT/project --try PICTURE.png` before publishing; a `push` of 3 N on
   `dotK` stands in for a tap, and one on a part for a drag.
-- **`--overview` makes the whole robot** light enough for a phone (51 MB; all parts in full are 231 MB): covers,
-  printed frames and servo outlines, no fasteners or electronics, one sub-assembly per limb. Isolate a limb or part from its row in Parts.
+- **Every physical piece is its own part** (owner 2026-12-24, T-m44f9f): the page splits what the manifest holds as one part (a connector's
+  `_steel_sleeves`, shim sets, posts of stacked sleeves, a servo's shaft, horn and idler) and names the pieces from the definition's
+  `contains`; equal pieces share one file. All 1,069 hardware pieces matched the BOM by size and count, and lie within 0.04 mm of the
+  manifest's meshes (M2 x 12 ISO 4762: 0.11). Bought modules, servo cases and boards stay one part. A count that differs is printed as a note.
+- **`--overview` makes the whole robot**, every part on its own (1,344 pieces) in simplified shapes: 45 MB, 490 files
+  (a page holds at most 512, so equal bought parts share a file), about 6 min. One
+  sub-assembly per limb; isolate a limb or part from its row in Parts. Publish it in calls of at most 255 files, `main.asm.txt` last.
 - **Pages cannot link to each other**, so an index page does: [APE0 body map](https://claude.ai/artifact/7DJtkWthZi1qK9f8woB4F2)
   (source [body-map.html](body-map.html); `@@IMG@@` is a front view as a data URI). Update a page at its own `url`, so the links
-  hold: [whole robot](https://claude.ai/artifact/AFjFyDdTkvSzyCuChDHLsp), [neck and head](https://claude.ai/artifact/8ngrDLYPLDAtqwCjpvTHkp),
+  hold: [whole robot](https://claude.ai/artifact/WqsRzrNw2xKHAq2Lmth4ab), [neck and head](https://claude.ai/artifact/8ngrDLYPLDAtqwCjpvTHkp),
   [right arm](https://claude.ai/artifact/LBXfUEfFaK3ZcfMfVU86wr), [left arm](https://claude.ai/artifact/8TckYe6UfpdyPLt7N6CkMi),
   [torso and pelvis](https://claude.ai/artifact/UkSkVgc1Qma8KwNreSVHjR), [right leg](https://claude.ai/artifact/GCGwABqT34QRX4i3ajcw4Y),
   [left leg](https://claude.ai/artifact/KyLu8gaMGJrpKcNVjFPHN7). Add a new section page to the index.

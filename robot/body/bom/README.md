@@ -161,6 +161,7 @@ per step whether the measurement supports it.
 | `files.py` | how a manifest file resolves (disk, regenerable, blob index, path moves, bucket records) |
 | (moved) | standard hardware STEP / STL: `robot/body/standard-hardware/generate.py`; spec drafting aid `propose_specs.py` next to it |
 | `bom_config.py` | read the declared joint ranges and configured values (`joints:`, `config:`) for builders and checks |
+| `pages_3d.py`, `pages_3d.json` | update the owner's 3D Builds pages with a body change, before landing |
 | `build_3d_page.py` | a section or the whole robot as a Claude 3D Builds page ([guide](../../../.agents/skills/ape-cad/references/claude-3d-builds.md)) |
 
 ## State
