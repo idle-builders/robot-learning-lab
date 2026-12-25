@@ -65,7 +65,7 @@ def main():
     ap.add_argument('action', choices=('data', 'bundle', 'submit', 'status', 'cancel', 'restore'))
     ap.add_argument('--work', type=Path)
     ap.add_argument('--evidence', type=Path)
-    ap.add_argument('--gpu', choices=('L4', 'A100', 'H100'))
+    ap.add_argument('--gpu', choices=('L4', 'G4', 'A100', 'H100'))
     a = ap.parse_args()
     if a.action == 'data':
         sys.path.insert(0, str(HERE.parent / 'agility'))
