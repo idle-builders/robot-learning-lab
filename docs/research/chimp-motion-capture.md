@@ -140,7 +140,7 @@ Two clips from a first frame of our generated clips (not real photos); the forwa
 - **Time is wrong in flight:** the feet rise .7 leg lengths and stay up .83-.88 s. A body rising that far (.23 m at a
   .325 m leg) is back down in about .43 s, so the clip runs about 2x slow; the hips fall at 4-10 leg lengths/s2 where
   gravity gives about 30. Google Flow's hops have the same fault (3-5).
-- Tracked limb lengths wander 10-28% between thirds of a clip, as in the Flow clips (up to 80%); foreshortening and tracker error are in that, so
+- Tracked limb lengths wander 4-28% between thirds of a clip, as in the Flow clips (up to 80%); foreshortening and tracker error are in that, so
   it proves no morphing.
 - Untrained, the model has no chimp body among its action outputs: joints beside the video need training in any case.
 - Cost: 11 minutes and about $1 per clip; Super needs 143 GB for this.
