@@ -6,7 +6,7 @@ skeleton (robot/body/skeleton/hand.json); `install` makes the builder take it fr
 then fails loudly. Everything else the hand places comes from its own constants, drive_layout.py, the hardware set and the
 supplier ST3215 STEP.
 
-Components (R built, L the x mirror, as hand.py build), each a group of today's parts with the hardware that sits in them:
+Components (R built, L the x mirror), each a group of today's parts with the hardware that sits in them:
   hand.palm      R/L_palm_lower, R/L_palm_paw and their steel sleeves, the MCP pins, the paw's M2 screws and nuts, the
                  digit lines across the palm cavity (the palm's shape decides where all of these sit)
   hand.fingers   the front and back finger phalanges, their PIP pins and the four finger springs
@@ -14,7 +14,7 @@ Components (R built, L the x mirror, as hand.py build), each a group of today's 
   hand.bars      the whiffletree bars, the bar pin and the main line's pins A and B
   hand.spool     the spool on the servo horn, its M3 screw, sleeve and dowels
   hand.servo     the ST3215 members (case, horn, idler, shaft) as the meshes hand.py makes of the supplier STEP, and the eight
-                 M2 case screws (the members' native STEPs stay with hand.py build: the case's exterior solids overlap, so
+                 M2 case screws (not exported as native STEPs: the case's exterior solids overlap, so
                  as solids they are not the part's shape)
 Levels: the hand is mesh booleans (Manifold) with no fillets, so draft and final build the same meshes."""
 from __future__ import annotations
@@ -116,7 +116,7 @@ def _springs(H, which):
 
 
 def _parts(H, stage):
-    """{R part name: manifold} as hand.py build names and makes them."""
+    """{R part name: manifold} as hand.py names and makes them."""
     R = {}
     if stage == "palm":
         palm = H.build_palm()

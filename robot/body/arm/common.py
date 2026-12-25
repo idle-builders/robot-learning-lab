@@ -1,4 +1,4 @@
-"""Shared source pins, paths, material models, compression sleeves, 3D bevels, and integrated hard-shell mounts for the 4-stage Arm FDM connector study."""
+"""Shared frames, material models, 2D/extrusion helpers, captive nut pockets, and compression sleeves for the Arm FDM connectors."""
 from pathlib import Path
 import math
 import numpy as np

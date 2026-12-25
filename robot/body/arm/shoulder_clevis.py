@@ -34,7 +34,7 @@ def axes(shape):
 
 
 # ======================================================================================================================
-# build / manifest: the two U's as the owner drew them (2026-11-20, Idle T-2e49mv): "Design the U for the blue and green
+# Stage 1 / 2: the two U's as the owner drew them (2026-11-20, Idle T-2e49mv): "Design the U for the blue and green
 # as defined right now and then we look at the actual parts and fix collisions from there." Collisions with the torso
 # shells and the upper-arm cover are measured afterwards, not designed around.
 #
@@ -600,6 +600,10 @@ S3_MED_X = (116.40, 119.23)            # arm outer face (screw head seat; the to
 S3_MED_R = 27.5                        # arm bottom: arc about the elbow axis, 1.66 mm of wall under the sleeves (they sit 3.75
                                        # lower than the lateral pair), corners rounded S3_ARM_R in 2D
 S3_MED_TOP_R = 0.5                     # concave 2D corners (the press pad's join to the -y edge)
+# medial tubes: the set tube (hardware_set.tube) that fills case face (less SLEEVE_CASE_GAP) .. arm face: 4 mm, flush (recess 0.005);
+# the head seats on the tube end, in a counterbore that deep only if the recess passes the entry chamfer. The tube runs through
+# the boss (S3_BOSS_R, arm inner face x 119.23 .. S3_BOSS_GAP off the case), so the stack is steel head to case (until the
+# hardware set: a 2.5 shop sleeve on a loose 1.0 spacer, x 116.905 .. 120.405)
 S3_MED_CBORE_CH = 0.15                 # chamfer on the press face
 S3_FOOT = dict(y=(-8.75, -3.75), z_top=270.5, x_tab=153.5, x_col=147.0, z_bridge=267.0, r=1.5, r_in=1.0)
                                        # bed foot: an L 5 mm wide (y): a tab standing on the plate top at the bed face (x_tab ..
@@ -1153,7 +1157,7 @@ def _rel(p):
     return str(Path(p).resolve().relative_to(ROOT))
 
 
-# ---------------------------------------------------------------------------------------------- owner images
+# ---------------------------------------------------------------------------------------------- render helper
 
 
 def _render(scene, d, up, lo, hi, px_mm=0.12, red=None):

@@ -1,4 +1,4 @@
-"""Shared source pins, paths, material models, and helpers for the lower-leg FDM connector study."""
+"""Shared paths, material models, and geometry helpers for the lower-leg FDM connectors."""
 from pathlib import Path
 import hashlib
 import numpy as np

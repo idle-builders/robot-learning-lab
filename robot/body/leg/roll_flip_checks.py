@@ -1,5 +1,5 @@
 """Helpers of the roll-flip hip (owner D-12 / D-13) that the hip-shell and thigh-shell builders import: kit, closed(), library_poses(),
-merge(), save_npz(), STEEL, VARIANT, OUT, F, fit_poses(), brep()."""
+merge(), save_npz(), VARIANT, OUT, F, fit_poses(), brep()."""
 from __future__ import annotations
 
 import copy

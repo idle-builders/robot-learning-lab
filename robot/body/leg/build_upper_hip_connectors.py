@@ -612,7 +612,7 @@ def rf_sharp_report(sol: Solid, classify) -> dict:
 # Built in the current assembly frame (shell-pass, after the motor refit and the 12 mm narrower hips), not in this
 # builder's r2 frame. The selected design and its artifacts are untouched; outputs go to ART / "roll-flip".
 #
-#   python3 infra/tools/memguard.py --limit-gb 6 -- .venv/bin/python -B robot/body/leg/build_upper_hip_connectors.py --roll-flip
+#   .venv/bin/python -B robot/body/components/parts.py build leg.thigh   (and leg.pitch-roll)
 # ----------------------------------------------------------------------------------------------------------------------
 RF_ART = ART / "roll-flip"
 RF_SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"
@@ -693,6 +693,7 @@ RF5_ARM_CORNER_CHAMFER, RF5_ARM_GUSSET = CFG["RF5_ARM_CORNER_CHAMFER"], CFG["RF5
 RF5_STUB_CLEAR = CFG["RF5_STUB_CLEAR"]
 RF5_TEAR_TOP, RF5_PRINT_UP = CFG["RF5_TEAR_TOP"], CFG["RF5_PRINT_UP"]
 RF_EDGE_ROUND = CFG["RF_EDGE_ROUND"]   # (convex, concave) 3D edge radii of both connectors
+# Construction internals (owner rule 2026-11-24: one CAD operation's values stay in code)
 RF_NECK_FILLET_ALLOW = 0.5           # the arms' r 5 inner fillet (hub -> neck) reaches below the neck's lower edge z RF_AZ + 2
 RF_ROOF_ROUND = 1.0                  # 2D round of the rear key pocket roof's apex and of its kinks into the corner reliefs
 RF_ROOF_END_ROUND = 0.2              # the roof cutter's edges on the pocket's end wall (under RF_KEY_RELIEF_R: they run on

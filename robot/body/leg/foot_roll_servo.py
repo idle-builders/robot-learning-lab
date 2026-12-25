@@ -12,9 +12,9 @@ turned about the output axis to where their registered holes are (labels kept), 
 is the same part, not a mirror: the x-mirrored placement composed with the STEP's own z mirror (the case is symmetric about
 its z = 0 plane), so its holes swap .1 <-> .2, .3 <-> .4 (connector_screws.json holes_L).
 
-  build     placed members as STEP + STL (OUT/parts) and OUT/records.json: one manifest row per member, the transforms, the
-            registration of the old rows, and the mating faces of old and new members at every defined hole
-  swap_parts  the old rows of a part list replaced by the member rows (foot_screws.plate_inputs)
+  transforms  body-frame placement of each member registered on the old shell-pass rows
+  solids      placed vendor STEP members (shaft cut clear of horn and case)
+  swap_parts  the old rows of a part list replaced by the member rows from OUT/records.json (foot_screws.plate_inputs)
 
   .venv/bin/python -B robot/body/components/parts.py build foot.roll-servo
 """
@@ -191,13 +191,13 @@ def snap_iface(iface: dict, tol_mm: float = 0.05) -> dict:
 
 
 def swap_parts(parts: list) -> list:
-    """The old foot-roll rows replaced by the ST3215 STEP members
-    `build` placed. Each new row copies its old row (the shaft its horn's) for the display and identity fields; the case keeps
+    """The old foot-roll rows replaced by the ST3215 STEP members recorded in OUT/records.json. Each new row copies its old row (the shaft its horn's) for the display and identity fields; the case keeps
     the servo's catalogue mass and motor, the members turning with the horn carry none."""
     f = OUT / "records.json"
     if not f.exists():          # derived output not built here: keep the manifest buildable, say so loudly
-        print(f"WARNING foot-roll-servos: {rel(f)} missing, the old C047 foot-roll rows stay; run "
-              "`.venv/bin/python -B robot/body/leg/foot_roll_servo.py build` first")
+        print(f"WARNING foot-roll-servos: {rel(f)} missing, the old C047 foot-roll rows stay "
+              "(the legacy `foot_roll_servo.py build` command was removed; build the component with "
+              "`.venv/bin/python -B robot/body/components/parts.py build foot.roll-servo`)")
         return parts
     servos = json.loads(f.read_text())["servos"]
     by = {p["name"]: p for p in parts}

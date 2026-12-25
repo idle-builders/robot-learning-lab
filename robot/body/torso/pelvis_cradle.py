@@ -26,9 +26,6 @@ NAME = "combined__stage2_lower_pelvis_battery_cradle"   # the manifest part this
 SLEEVES = f"{NAME}_steel_sleeves"
 
 
-# ----------------------------------------------------------------------------- the pelvis core's seam walls (T-zqs8fr)
-
-
 def build(max_tools=None):
     """The cradle rebuilt clean (torso_carriers.cradle, T-j4yf5h) and its 4 joint sleeves; records.json in OUT."""
     import motor_refit as MR

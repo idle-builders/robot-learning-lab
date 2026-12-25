@@ -250,6 +250,8 @@ LOWER_SCREW = dict(src="upper__{S}_elbow_case_PA2x7_{k}", name="upper__{S}_elbow
 # (data/hardware.json: 4, 5, 6, 8, 10): 3.3 mm engaged, tip 0.6 mm or more short of the hole bottom (PA2x8 would engage 1.3); 2026-12-06: M2x10 ISO 7380-1 in place of the PA2x10, as the stage 3 medial and
 # roll / yaw case screws: a thread-forming PA screw does not belong in a tapped M2 hole (Codex review), same envelope
 SLEEVE_PA2 = (3.5, 2.1)   # 304 sleeve (outer, bore) under a PA2 head, a shop size (owner 2026-12-04 M-stwfam: every sleeve a size a shop
+#                           sells, robot/body/checks/data/shop_sleeves.json M2 3.5 x 2.1, lengths 1.5..10; was a 3.2 x 2.2 tube cut); the
+#                           tab (LOWER_PAD) keeps 3.65 mm of wall round the r 1.75 bore
 # each lower-cover tab is a pad r 5.4 on the washer side (was r 3.6: the press check's 10 mm counter disc lay 60 % over the
 # recess behind it, support 40 %), and its head recess is r 4.15 (was head r + 0.45 = 2.35) so the press tool's 8 mm tip
 # (data/press_tools.json) reaches the sleeve from the head side (r 2.35 took 99-104 mm3 of it); the pad keeps 1.25 mm of wall
@@ -619,7 +621,7 @@ def spine_smoothness(st=None, dt=0.5):
     return (sweep(st) if st else SWEEP).smoothness(dt)
 
 
-# ---------------------------------------------------------------------------------------------- apply
+# ---------------------------------------------------------------------------------------------- fit
 
 
 FIT = dict(n_max=3.4, n_min=2.2, n_pref=2.4, n_weight=0.5, w_min=12.0, w_max=48.0, smooth=400.0,

@@ -1,7 +1,7 @@
 """Torso core parts and their screw connections (Idle T-j4yf5h; before: T-nh6ytf, T-bv7bwe, T-htfaaz, T-jxshhv, T-zqs8fr).
 
 Builds the spine chassis (spine_chassis.py), the front power carrier and the rear IMU / ADC carrier (torso_carriers.py), all clean
-on the design kit, with the hardware they carry, and patches the roll-flip variant manifest:
+on the design kit, with the hardware they carry:
 
   chassis sleeves      pressed 304 clearance sleeves (shop sizes): the hip yaw cases' rail and deck holes, the shoulder pitch cheeks,
                        the pelvis core posts; the 4 brass M3 x 4 heat-set inserts of the neck anchor pad (robot/body/neck-head/

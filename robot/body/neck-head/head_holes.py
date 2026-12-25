@@ -444,7 +444,7 @@ def root_insert() -> dict:
 
 
 def screw_plans(manifest: Path | None = None) -> list[dict]:
-    """The generated screw of every camera / mic / compute post (the neck-root screws: root_plans, sites from the connector specs)."""
+    """The generated screw of every camera / mic / compute post."""
     plans = []
     for g in ("camera", "mic"):
         plans += [r["plan"] for r in threaded_posts(manifest)[g]]

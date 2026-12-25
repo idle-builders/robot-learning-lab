@@ -680,7 +680,7 @@ def pip_pins(angles=None):
     return out
 
 
-# ---------------------------------------------------------------------------------------------- build + records
+# ---------------------------------------------------------------------------------------------- joints + line paths
 def mirror_x(m):
     return m.mirror((1.0, 0.0, 0.0))
 
@@ -696,7 +696,7 @@ JOINTS = {   # name: (spec, band y, phalanx index, parent link, child link)
 
 
 def joint_geometry():
-    """Origins and axes the definition declares (printed by `joints` to paste into hand.bom.yaml)."""
+    """Origins and axes the definition declares (printed when this file is run directly, to paste into hand.bom.yaml)."""
     out = {}
     for jn, (spec, key, k, par, ch, y) in JOINTS.items():
         R, P = chain_frames(spec, OPEN[key])[k]

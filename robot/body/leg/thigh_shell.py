@@ -123,7 +123,7 @@ def arm_hub_points(z):
 # (SURF: 2 values = a straight line, 1 = a constant), C2 along z, so the skin has continuous curvature. The control values
 # were fitted (fit-surface) as the surface closest to the 2026-11-18 skin that holds every covered part + GAP + WALL at every
 # 1-mm station between the edges, stays inside the top free space below the top edge (green rim region, yellow sweep; the
-# top edge keeps its height), never widens toward the knee below SURF_Z_MID (extents x min / max, y min / max), keeps the
+# top edge keeps its height), never widens toward the knee below mid-thigh (thigh_shell.bom.yaml SURF_Z_MID; extents x min / max, y min / max), keeps the
 # front round from mid-thigh down (n <= 2.6) and the exponents within 2.05..3.6 (front) / 4.2 (back). 25 values in all
 # (2026-11-18: about 165 per-station values plus 17 shaping constants).
 SURF_Z = CFG["SURF_Z"]

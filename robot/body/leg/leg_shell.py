@@ -2,8 +2,8 @@
 (owner 2026-12-04, T-zqs8fr: "the arm is such a beautiful shell cover from shoulder to hand, we want exactly like that.
 we fixed the top around the hip. now let's design it down to the foot").
 
-Step 1 (this file today): the master surface only, its fit and its look. Cutting it into covers at the knee seam (as the
-arm's elbow: sectors and a disc about the knee axis), the front / back split and the mounts come after the owner's look.
+This file holds the master surface, its rim / floor cutters, and the knee-seam regions (thigh_region, shin_region,
+shin_halves) that thigh_shell.py builds into covers. The earlier fit and look commands are in Git history before 2026-12-25.
 
 The master is design_kit.shell.Sweep (docs/design/design-kit.md section 2): planar superellipse sections, horizontal (tilt
 0), centres on a vertical spine, every column one natural cubic spline over the chord length (C2). U = +x (a_out outboard,
@@ -42,6 +42,16 @@ STATIONS = (("rim",       (55.0, 6.0, 200.0),        0.0, 17.00, 15.00, 28.60, 3
             ("knee",      (52.5, 4.5, 123.0),        0.0, 32.21, 36.05, 29.81, 29.91, 2.94),
             ("calf",      (52.5, 4.5, 95.0),         0.0, 33.38, 35.16, 26.31, 24.86, 3.12),
             ("ankle top", (51.0, 4.0, 50.0),         0.0, 36.00, 32.03, 22.00, 22.00, 3.07))
+# fitted 2026-12-04, form 2 (as the arm: round sections, exponent 2.6-3.4, depth >= 22 per side, smooth 1600; rim and S top fixed)
+# form 4 (owner approved 2026-12-05): the top widened where no neighbour reaches it in the library poses (owner 2026-12-04: "the parts that can be changed
+# without leading to collision feel free to change if it makes it more look like a leg"): at the back (b_back 30.5 .. 31.5)
+# and outboard below z 193; above it the outboard wall stays at the approved x 72 (the Stage 5 cross bar between the arms
+# comes in to x 72.4 from z 193.5 at roll -45), inboard at the approved 15 mm.
+# thigh refitted alone 2026-12-05 (the others fixed): with form 4's top the Stage 4 bracket came 1.7 mm inside the need at z 170-180
+# thigh back 35.46 -> 27.90 (n 2.60 -> 3.60: the flatter back leaves the rear posts at x 46 / 66 room for the 1 mm shop sleeve) and knee top back 32.69 -> 28.00 (owner 2026-12-05/06, knee fully bent: the thigh
+# and the shin cover "should really meet at one exact point"): below the fixed top the back runs in a straight line to the shin
+# back cover's corner at 95 deg (y 33.5, z 150.6), within 0.7 mm. The squarer section keeps the inboard-back corner over the
+# thigh roll-flip, which stays the tightest point (S4_RELIEF thins the wall there, as before).
 RIM_C = (55.0, 6.0)   # rim angles about this point: 0 = outboard (+x), -90 = front (-y), +90 = back, 180 = inboard
 # top rim height per angle (deg, z): the lowest neighbour point inside the skin over the library poses, less 1.5 mm, as one
 # periodic cubic spline; the front dips where the hip piece and core front swing in at deep flexion (a hip crease)
@@ -52,6 +62,7 @@ RIM_Z = ((-180, 196.0), (-150, 196.0), (-135, 196.5), (-120, 193.0), (-105, 188.
 # outside R_s; the shin part keeps phi_sb .. phi_sf and the disc inside R_d (on its side walls). At the front the seam is
 # tight (phi_tf - phi_sf); at the back the thigh is cut parallel to the shin's edge at full flexion (BACK_GAP, below).
 KNEE_SEAM = dict(phi_sf=83.5, phi_tf=90.0, phi_sb=-39.0, R_d=20.0, R_s=21.5)
+# phi_sb -39: the shin back cover's radial top-back plane (thigh_shell.bom.yaml COVER_CUT_DEG -51 from horizontal)
 
 
 # Medial slim at the knee (owner 2026-12-13: "make the knee slimmer on the medial side"): the inboard half-width a_in is

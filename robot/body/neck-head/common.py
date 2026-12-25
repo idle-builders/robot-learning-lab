@@ -1,5 +1,5 @@
-"""Shared source pins, paths, material models, compression sleeves, 3D bevels (`r_inner > r_outer`),
-and kinematic transforms for the 4-stage Neck & Head FDM connector study.
+"""Shared material models, compression sleeves, 3D bevels (`r_inner > r_outer`),
+and interface helpers for the Neck & Head FDM connectors.
 """
 from __future__ import annotations
 

@@ -314,7 +314,7 @@ def _core(stage, level):
         out[p.name] = [p.solid]
         if p.sleeves:
             out[f"{p.name}_steel_sleeves"] = [K.sleeve(a, b, od / 2, idd / 2) for a, b, od, idd in p.sleeves]
-        for nm, c, ax_, af, t, fn_ in p.nuts:            # as neck_core.build_parts: ISO 4032 hex prisms in the part's slots
+        for nm, c, ax_, af, t, fn_ in p.nuts:            # ISO 4032 hex prisms in the part's slots
             import trimesh
             import numpy as np
             m = trimesh.creation.cylinder(radius=af / math.sqrt(3.0), height=t, sections=6)

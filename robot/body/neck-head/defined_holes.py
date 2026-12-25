@@ -38,7 +38,7 @@ def connectors() -> dict:
 # (bom_config.body_manifest()): that is this chain's final output, so reading it made roll-flip-manifest (NP.apply -> head_screws) and the neck
 # connector builds circular in a clean rebuild. The neck servos, the head carrier's supplier spacers / nuts / boards and the skin sit
 # there as supplied: seat_sites of the three neck connectors and head_holes posts / threaded_posts / screw_plans / plate_faces are
-# identical from both manifests (max difference 0.0, 2026-11-22). The neck_parts CLI still edits the body manifest (manifest_path).
+# identical from both manifests (max difference 0.0, 2026-11-22).
 SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"
 
 

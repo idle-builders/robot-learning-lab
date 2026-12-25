@@ -1,6 +1,6 @@
 """Neck core parts on the design kit (Idle T-v7bxz9): the printed linkage, the two servo mounts, their hardware and the
 spine-chassis pocket, as native B-rep (OCC through robot/body/design_kit). neck_core.py computes the servo frames, the
-defined holes and the kinematics and calls build_all(geo); this module knows the neck parts, not the body.
+defined holes and the kinematics, and robot/body/components/neck.py calls each part builder with geo; this module knows the neck parts, not the body.
 
 Kit patterns (docs/design/design-kit.md section 3; world frame of the body manifest: +x right, -y face side, +z up, mm;
 neutral pose yaw 0, head pitch 0):
@@ -572,7 +572,7 @@ def _chamfer_edges(sh, items):
 
 # ---------------------------------------------------------------------------------------------- hardware plans
 def screw_plan(name, hole, stack, head="ISO 7380-1", owning_link="torso", depth=None, ref=None, terminal=None, group="", index=0):
-    """Plan of one screw (screw_plan.screw_mesh / neck_parts._add_screw format): head on the clamped outer face `stack` out
+    """Plan of one screw (screw_plan.screw_mesh format): head on the clamped outer face `stack` out
     of the hole's opening along its axis; the shortest standard length reaching the reference engagement with the tip in the
     hole (screw_plan.choose_length)."""
     import screw_plan as SPL

@@ -20,9 +20,8 @@ Stage 4's body is round by design too (forearm.py, owner 2026-12-21: the fork, f
 no search); here its interfaces and hardware holes. Print stage 4 on its
 horn cheek's outer face (up +x on R, -x on L) and the wrist block on its palm face (up +z). Body frame, mm.
 
-Built for the body by robot/body/components/arm.py (both sides, L = mirror x): horn / idler screws from
-the defined holes, cover screws and nuts and the wrist screws from the report's `sleeves` / `nuts`; the case screws come from
-hand.py."""
+Built for the body by robot/body/components/arm.py (`parts.py build arm.forearm` and `arm.wrist`; both sides, L = mirror x,
+printed parts and steel sleeves); the case screws come from hand.py (`parts.py build hand.servo`)."""
 from __future__ import annotations
 
 import json
@@ -80,7 +79,7 @@ COL_FLOOR = 3.5                         # the wrist block's floor (was the 1.0 p
 PALM_Z = 138.76                         # palm_lower top (138.71) + 0.05
 PALM_HOLES = [(128.0, -3.0), (128.0, 5.0), (135.0, -3.0), (135.0, 5.0)]   # current wrist sleeves (kept)
 PALM_SLEEVE_L = HS.tube("M3", 2.0)["length"]   # 4.5 x 3.1 x 2 set tube from the bed face up; the wrist nut seats on its top end
-# The wrist screws (shoulder_clevis.py WRIST_SCREW, M3x10 from below through the palm) end in ISO 4032 M3 nuts in the floor,
+# The wrist screws (M3x10 from below through the palm) end in ISO 4032 M3 nuts in the floor,
 # one per palm sleeve (the floor stays one 3.5 pad). Hardware set (T-nbjes7): the set's shortest M3 tube is 2 (was the shop 1.0),
 # so each nut stands 1.0 higher, its top WRIST_NUT_TOP above the floor face in the open well (the slot walls still hold its lower
 # 1.5 mm); the M3x10 then reaches 1.55 past the nut (was 2.55). Nuts 7 mm apart in x leave 0.3

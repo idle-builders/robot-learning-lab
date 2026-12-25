@@ -141,7 +141,7 @@ Build a connector from these shapes. If a part fits none of them, rethink the la
 - **Rounded everywhere:**
   - Plan corners: radius 1-3 mm (arm corners and plate 3.0, arc ends 1.0).
   - Root fillets: 1.2-1.5 mm, larger where the load enters.
-  - 3D edges: `bevel_3d_edges` in `{arm,leg,neck-head}/common.py`, with r_outer about 0.4 (touch) and r_inner about
+  - 3D edges: `bevel_3d_edges` in `{leg,neck-head}/common.py` (and `design_kit/shape_helpers.py`), with r_outer about 0.4 (touch) and r_inner about
     0.75 (stress).
   - Bevels: 45 deg chamfers on flat cheeks.
   - Keep sleeve faces flat.

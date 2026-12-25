@@ -18,7 +18,7 @@ makes the same part from rounded profiles and keeps every interface of the neigh
 - Neck anchor pad (robot/body/neck-head/neck_anchor.json) and the pelvis core posts (artifacts/.../core/mounts.json) as before.
 
 All positions come from the data files and the constants below; build() returns the solid and the hardware it carries.
-  .venv/bin/python -B robot/body/torso/spine_chassis.py [--out DIR]   writes the STEP and prints the measures
+  .venv/bin/python -B robot/body/components/parts.py build torso.chassis
 """
 from __future__ import annotations
 

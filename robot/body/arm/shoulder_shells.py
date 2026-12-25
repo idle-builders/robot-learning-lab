@@ -29,7 +29,7 @@ import shoulder_clevis as SC  # noqa: E402
 OUT = SC.OUT / "shells"
 PARTS = OUT / "parts"
 REPORT = OUT / "report.json"
-CANDIDATE = OUT / "assembly-parts-shoulder-u-shells.json"   # own candidate; the selected body (SC.CANDIDATE) is only read
+CANDIDATE = OUT / "assembly-parts-shoulder-u-shells.json"   # legacy shoulder-shells candidate manifest path
 TORSO_SHELLS = ("center_front_shell", "center_back_shell")
 
 # ---------------------------------------------------------------------------------------------- the parameters
@@ -41,7 +41,7 @@ YAW_AXIS = np.array([-0.164399, 0.0, 0.986394])   # the declared R_shoulder_yaw 
 # Outer skin: per height z a ring |dx / a|^n + |dy / b|^n = 1 about (cx, cy), a = a_out (dx > 0, outboard) or a_in, b = b_back
 # (dy > 0) or b_front, n = n_back (dy > 0) or n_front; with n > 2 the four quarters meet with matching tangent and zero
 # curvature. Each value is one natural cubic spline in z through the control values (2 heights = a straight line), constant
-# beyond the end heights. fit-cover fits them (cx, cy: least squares through today's section centres).
+# beyond the end heights (fitted by the retired fit-cover; cx, cy: least squares through today's section centres).
 COVER = {
     "cx": ((282.0, 310.0, 338.0, 352.0, 360.0), (133.360, 127.096, 120.833, 113.416, 106.000,)),
     "cy": ((282.0, 310.0, 338.0, 352.0, 360.0), (0.882, 2.550, 4.218, 4.997, 5.775,)),
@@ -59,13 +59,13 @@ RING = ("a_in", "a_out", "b_front", "b_back", "n_front", "n_back")
 
 # Upper end of the cover (owner 2026-11-22: "The shell should be scoping closely inward towards the rotation point to leave
 # as minimal open space as possible", "smarted slopes on the existing shell"). The upper stations of COVER / CAP converge on
-# the roll servo and the roll axis (upper_stations(): the dome centred on the roll axis, just over the blue U's turning parts
-# with RUN_CLEAR + WALL; TOP below); the front and back walls rise beside the blue U's arms and reach inboard to EAR_X_IN. The surface ends at its rim, a closed curve in the roll axis' own coordinates (psi = angle about the roll axis
+# the roll servo and the roll axis (the dome centred on the roll axis, just over the blue U's turning parts
+# with RUN_CLEAR + WALL; front and back walls rise beside the blue U's arms). The surface ends at its rim, a closed curve in the roll axis' own coordinates (psi = angle about the roll axis
 # from +z toward +x, deg; y along the axis, mm): the skin is kept where
 #   F(psi, y) = |(psi - psi_c) / psi_h|^m + |(y - y_c) / y_h|^m >= 1
 # (a superellipse in (psi, y), corners rounded by m), measured radially from the roll axis between r0 and r1. Its sector
 # psi_c +- psi_h is where the blue U (stage 1 plate and arms) passes over the roll servo between roll -15 and 95; its width
-# y_c +- y_h spans the blue U between its arms' outer faces. fit-cover places it: the least skin removed, every skin point
+# y_c +- y_h spans the blue U between its arms' outer faces. fit_rim places it: the least skin removed, every skin point
 # within RUN_CLEAR + 0.3 of the swept blue U beyond NEAR_AXIS inside the rim with RIM_MARGIN (in mm along the skin), every
 # skin point of the green U's enclosure outside it with RIM_MARGIN.
 RIM = dict(psi_c=-69.4, psi_h=95.51, y_c=9.99, y_h=16.88, m=16.0, r0=4.0, r1=38.0)
@@ -263,7 +263,7 @@ def rim_cutter(axis_xz, rim=None, nt=720, ns=40, nr=12):
     return _solid(V, ctr(r["r1"]), ctr(r["r0"]))
 
 
-# ---------------------------------------------------------------------------------------------- fitting (fit-cover)
+# ---------------------------------------------------------------------------------------------- requirements and rim fitting
 def _roll_axis_xz(body, s="R_"):
     o = body.joints[f"{s}shoulder_roll"]["origin_world_mm"]
     return np.array([o[0], o[2]], float)
@@ -446,7 +446,7 @@ def screw_plan(k, d):
                 opening=np.array([x, d["nut_y"][0], z]), stack_mm=abs(d["seat_y"] - d["nut_y"][0]))
 
 
-# ---------------------------------------------------------------------------------------------- owner images
+# ---------------------------------------------------------------------------------------------- camera and ray-cast helper
 
 
 OWNER_CAM = (np.array([-0.4637, 0.4637, -0.7547]), (0.0, 0.0, 1.0))   # view direction of the owner's screenshot: from the

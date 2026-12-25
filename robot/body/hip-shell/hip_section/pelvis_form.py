@@ -535,7 +535,7 @@ def _skin_tab(q):
 
 
 def _skin_dims(tab, zs):
-    """The skin's (A, B, Yc, n) at heights zs (table lookups: the expensive part of skin_rho)."""
+    """The skin's (A, B, Yc, n) at heights zs (table lookups: the expensive part of evaluating the superellipse level)."""
     tz, tA, tB, tY, tn = tab
     z = np.clip(zs, tz[0] + 1e-6, tz[-1] - 1e-6)
     if len(z) > 4096:                            # sorted heights: np.interp's search starts from the last index (same values,
@@ -560,8 +560,8 @@ def _skin_rho_at(tab, X, dims):
 
 
 def _skin_level_grad(q, X, d=1e-3):
-    """skin_rho - 1 at X and its central-difference gradient (step d), as central differences of skin_rho - 1 compute
-    them, value for value: the x and y steps leave z as it is, so they reuse the lookups at X (3 lookups instead of 7)."""
+    """Superellipse level rho - 1 at X and its central-difference gradient (step d), as central differences of
+    _skin_rho_at - 1 compute them, value for value: the x and y steps leave z as it is, so they reuse the lookups at X (3 lookups instead of 7)."""
     tab = _skin_tab(q)
     dims = _skin_dims(tab, X[:, 2])
     f0 = _skin_rho_at(tab, X, dims) - 1.0

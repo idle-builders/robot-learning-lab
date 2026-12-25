@@ -605,7 +605,7 @@ GUARD_LEG_END_R = 0.45                    # plan corners of a leg's bottom end (
 
 def build_guard():
     """The heatsink guard as a native B-rep (kit: a U over the heatsink hung from a tab on the upper fan-bridge screw), on the legacy STEP's
-    envelope (GUARD_SRC, no script): two legs beside the heatsink (0.5 mm off its sides), a bar 0.6 over its top and the tab clamped
+    envelope (no script): two legs beside the heatsink (0.5 mm off its sides), a bar 0.6 over its top and the tab clamped
     between the upper bridge post's tubes and the fan bridge plate. All back faces lie in the plate's plane (y 8.6), the print's bed (up -y): one island.
     Every edge off the bed plane rounded, the legs' ends round in plan; the tab's clamped hole carries a pressed
     304 sleeve (owner M-pxbsxq / M-evmrv6 / M-stwfam). Returns (solid, sleeve rows [(a, b, od, id)])."""
@@ -988,7 +988,7 @@ def build_carrier():
     return sol, notes
 
 
-# ---------------------------------------------------------------------------------------------- generator output
+# ---------------------------------------------------------------------------------------------- tube meshes
 
 
 def _tubes(rows):

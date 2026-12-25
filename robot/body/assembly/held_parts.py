@@ -1,5 +1,5 @@
-"""Parts of the selected body that nothing held (Idle T-3npyjq, connectivity triage 2026-11-20): rebuilt or removed here,
-manifest patched like the other screw edits (torso_screws.py, foot_screws.py).
+"""Parts of the selected body that nothing held (Idle T-3npyjq, connectivity triage 2026-11-20): rebuilt or removed here
+for the body (built by robot/body/components/neck.py).
 
 Per part, what was missing and what this script does (measurements: docs/research/design-checks.md, connectivity):
 
@@ -76,7 +76,7 @@ sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
 import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7)
 
 OUT = ROOT / "artifacts/robot/body/assembly/held-parts"
-SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"   # unedited sources: build repeats after apply
+SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"   # unedited shell-pass sources
 VARIANT = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json"
 TASK = "T-3npyjq"
 
