@@ -25,7 +25,6 @@ JOIN_R = 0.8                     # the joins of fork, frames and beam (1.2 faile
 MOUTH_R = 0.3                    # recess rims and floors, the centre holes' and line pins' mouths (as SC.S1_SPOT_R / G_MOUTH_R)
 PIN_A_MOUTH_R = 0.2              # pin A's mouth (in the joins' rounds of the lateral front tine and the beam)
 IDLER_RECESS_R = 0.2             # the idler recess's rim and floor rounds (it is 0.49 deep: 0.3 + 0.3 did not fit)
-RECESS_WAIST_R = 0.5             # the recess outline's waists where a lobe meets the disc (2D)
 FAN_R = (2.0, 2.0)               # the cheeks' 2D rounds: fan corners, fan-hub waist (4.0 before: its round met the bar root's)
 BAR_IN_R = 1.0                   # the bar's inner corners (2D)
 FRAME_TOP = 201.5                # the frames' top, into the bar: 2 mm over the cheeks' front fan corner (z 199.48; 200 passed

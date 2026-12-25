@@ -51,12 +51,10 @@ cradle floor under the lower cell and both cell ends are open: retention belongs
 head_neck_collar (needs screw lands on the neck yaw-to-pitch link). B0410 already reaches the core by screw through its
 F-F standoffs (5e3e81fa0).
 
-  recreate:  .venv/bin/python -B robot/body/assembly/held_parts.py build   (parts + records.json in OUT)
-             .venv/bin/python -B robot/body/assembly/held_parts.py apply   (patch the roll-flip variant manifest)
+  .venv/bin/python -B robot/body/components/parts.py build neck.held-parts
 """
 from __future__ import annotations
 
-import argparse
 import copy
 import hashlib
 import json
@@ -377,10 +375,3 @@ def build():
     (OUT / "records.json").write_text(json.dumps(dict(records=recs, new_rows=new_rows, remove=list(REMOVE),
                                                       replace=list(FAN_HOLES), plate_plan=plan), indent=1) + "\n")
     print("wrote", (OUT / "records.json").relative_to(ROOT), flush=True)
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["build"])
-    ap.parse_args()
-    build()

@@ -6,7 +6,7 @@ holds the configured values). The plain OCC solid helpers live in robot/body/leg
 robot/body/assembly/assemble_complete_fdm_body.py, which does not read this builder).
 The truss_box / topopt Stage 4-6 study families this file used to build were abandoned (Git history before 2026-11-29).
 
-  python3 infra/tools/memguard.py --timeout-s 3600 -- .venv/bin/python -B robot/body/leg/build_upper_hip_connectors.py --roll-flip
+  .venv/bin/python -B robot/body/components/parts.py build leg.thigh        (and leg.pitch-roll)
 """
 from pathlib import Path
 import sys  # noqa: E402
@@ -16,35 +16,9 @@ import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): set
 import math
 import numpy as np
 from build123d import (
-    Axis,
-    Circle,
-    Compound,
-    Edge,
-    Face,
-    Plane,
-    Polygon,
-    Pos,
-    Rectangle,
-    RectangleRounded,
-    Shape,
-    Solid,
-    Vector,
-    Wire,
-    export_step,
-    export_stl,
-)
-from common import (
-    ROOT,
-    ART,
-    MATERIALS,
-    write_json,
-    rel,
-    sha,
-    fillet_2d_face,
-    bevel_3d_edges,
-    extrude_xy_to_x,
-    extrude_xy_to_y,
-)
+    Axis, Circle, Compound, Edge, Face, Plane, Polygon, Pos, Rectangle, RectangleRounded, Shape, Solid, Vector,
+    Wire, export_step)
+from common import ROOT, ART, MATERIALS, rel, sha, fillet_2d_face, bevel_3d_edges, extrude_xy_to_x, extrude_xy_to_y
 from occ_solids import (  # noqa: F401  (also used as B.<name> by roll_flip_checks.py / thigh_shell.py)
     cut_all,
     fuse_all,
@@ -85,14 +59,6 @@ def rf_cut_checked(sol: Solid, cutters: list, name: str) -> Solid:
             lv = left.volume if left is not None else 0.0
             assert lv < 0.05 * v, f"{name}: cutter {k} left {lv:.1f} of {v:.1f} mm3 uncut"
     return out
-
-
-def rf_valid(sol: Solid, name: str) -> Solid:
-    """The part must be a valid B-rep at this step; an invalid one stops the build. No automatic repair: ShapeFix made an
-    invalid Stage 4 'valid' by closing its shell-post screw bores (2026-11-30, RF_SHELL_CLEAR 0.36: bores 5 mm short,
-    the thigh shell then chose shorter screws)."""
-    assert sol.is_valid and _rf_sound(sol.wrapped), f"{name}: invalid or unsound B-rep (fix the construction step before it; no automatic repair)"
-    return sol
 
 
 def _rf_small_features(shape) -> tuple[int, int]:
@@ -627,34 +593,6 @@ def rf_sharp_report(sol: Solid, classify) -> dict:
     return out
 
 
-def rf_round_part(shape, neighbours: list, up, sleeves: list, keep_boxes: tuple = (), bed_h: float | None = None,
-                  r_outer: float | None = None, r_inner: float | None = None, what: str = "part"):
-    """Round every free sharp edge of an edited part (an OCC shape; the ankle coupler and foot plate builders): the job rules
-    and the greedy fillet of the roll-flip connectors (rf_edge_classifier, rf_round), after every bore is cut, so the rims
-    outside the press lands are rounded too. Coplanar faces split by the edits are merged first (rf_unify). Returns (OCC
-    shape, rf_sharp_report)."""
-    classify = rf_edge_classifier(neighbours, up, sleeves=sleeves, keep_boxes=keep_boxes, bed_h=bed_h, r_outer=r_outer, r_inner=r_inner)
-    res = rf_valid(rf_round(rf_valid(rf_unify(largest_solid(Compound(shape))), f"{what} before rounds"), classify), what)
-    return res.wrapped, rf_sharp_report(res, classify)
-
-
-def export_part_and_mesh(shape: Shape, step_path: Path, stl_path: Path):
-    step_path.parent.mkdir(parents=True, exist_ok=True)
-    sol = largest_solid(shape)
-    comp = Compound(children=[sol])
-    export_step(comp, step_path)
-    export_stl(comp, stl_path, tolerance=0.035, angular_tolerance=0.09)
-    return sol
-
-
-def export_compound_and_mesh(shapes: list[Shape], step_path: Path, stl_path: Path):
-    step_path.parent.mkdir(parents=True, exist_ok=True)
-    comp = Compound(children=[largest_solid(s) for s in shapes])
-    export_step(comp, step_path)
-    export_stl(comp, stl_path, tolerance=0.035, angular_tolerance=0.09)
-    return comp
-
-
 # ----------------------------------------------------------------------------------------------------------------------
 # Roll-flip variant (Idle T-fs5v6d, owner decisions D-12 / D-13, hip-shell DECISIONS.md F-03 variant B).
 #
@@ -686,7 +624,6 @@ RF_PITCH_HUB = CFG["RF_PITCH_HUB"]
 RF_ROLL_SWEEP = CFG["RF_ROLL_SWEEP"]
 RF_Y_F_IN, RF_Y_F_OUT = CFG["RF_Y_F_IN"], CFG["RF_Y_F_OUT"]
 RF_Y_R_IN, RF_Y_R_OUT = CFG["RF_Y_R_IN"], CFG["RF_Y_R_OUT"]
-RF_CASE_END_X = CFG["RF_CASE_END_X"]
 RF_KNEE_FACE_X, RF_KNEE_LAT_FACE_X = CFG["RF_KNEE_FACE_X"], CFG["RF_KNEE_LAT_FACE_X"]
 RF5_WHEEL_FACE_X = CFG["RF5_WHEEL_FACE_X"]
 RF5_HUB_R, RF5_HUB_TOP_X = CFG["RF5_HUB_R"], CFG["RF5_HUB_TOP_X"]
@@ -707,7 +644,6 @@ RF_OUT_WINDOW = CFG["RF_OUT_WINDOW"]
 RF_BRIDGE_Z1 = CFG["RF_BRIDGE_Z1"]
 RF_CHEEK_Y, RF_CHEEK_Z0 = CFG["RF_CHEEK_Y"], CFG["RF_CHEEK_Z0"]
 RF_LAT_BAND, RF_LAT_HEAD_K = CFG["RF_LAT_BAND"], CFG["RF_LAT_HEAD_K"]
-RF_SHELL_CLEAR = CFG["RF_SHELL_CLEAR"]
 RF_SHIN_CHAMFER = CFG["RF_SHIN_CHAMFER"]
 RF_KEY_CLEAR, RF_KEY_RELIEF_R, RF_FLOOR_WINDOW_INSET = CFG["RF_KEY_CLEAR"], CFG["RF_KEY_RELIEF_R"], CFG["RF_FLOOR_WINDOW_INSET"]
 RF_KEY_FLOOR_ROOF_DEG = CFG["RF_KEY_FLOOR_ROOF_DEG"]
@@ -757,8 +693,6 @@ RF5_ARM_CORNER_CHAMFER, RF5_ARM_GUSSET = CFG["RF5_ARM_CORNER_CHAMFER"], CFG["RF5
 RF5_STUB_CLEAR = CFG["RF5_STUB_CLEAR"]
 RF5_TEAR_TOP, RF5_PRINT_UP = CFG["RF5_TEAR_TOP"], CFG["RF5_PRINT_UP"]
 RF_EDGE_ROUND = CFG["RF_EDGE_ROUND"]   # (convex, concave) 3D edge radii of both connectors
-# Construction internals (owner rule 2026-11-24: one CAD operation's values stay in code)
-RF_R2_AX = 64.0                      # the roll axis' x in this builder's old r2 frame (rf_rot turns the old cradle data)
 RF_NECK_FILLET_ALLOW = 0.5           # the arms' r 5 inner fillet (hub -> neck) reaches below the neck's lower edge z RF_AZ + 2
 RF_ROOF_ROUND = 1.0                  # 2D round of the rear key pocket roof's apex and of its kinks into the corner reliefs
 RF_ROOF_END_ROUND = 0.2              # the roof cutter's edges on the pocket's end wall (under RF_KEY_RELIEF_R: they run on
@@ -877,19 +811,6 @@ def rf5_hub_flat(y0: float, y1: float) -> Solid:
     return extrude_xy_to_y(f, y0, y1)
 
 
-def rf_rot(x_r2: float, z: float) -> tuple[float, float]:
-    """Old (r2 frame, case horizontal) x, z -> current frame x, z of the case turned RF_TURN_DEG about its shaft."""
-    dx, dz = x_r2 - RF_R2_AX, z - RF_AZ
-    a = math.radians(RF_TURN_DEG)
-    return (RF_AX + math.cos(a) * dx + math.sin(a) * dz, RF_AZ - math.sin(a) * dx + math.cos(a) * dz)
-
-
-def rf_rot_box(x0, x1, y0, y1, z0, z1) -> Solid:
-    pts = [rf_rot(x, z) for x in (x0, x1) for z in (z0, z1)]
-    xs, zs = [p[0] for p in pts], [p[1] for p in pts]
-    return occ_box(min(xs), max(xs), y0, y1, min(zs), max(zs))
-
-
 def rf_current_step(name: str) -> Solid:
     """A part of the current assembly (shell-pass manifest) as its native B-rep, placed in the current frame."""
     import json
@@ -932,7 +853,6 @@ RF_STS_KEY = "STS3250"                                   # standard-parts.json m
 RF_SERVO_REF = {"case": "R_roll_servo_case_reference", "horn": "R_roll_upper_horn_reference",   # construction (names): the
                 "idler": "R_roll_passive_idler_reference"}                                       # shell-pass rows registered
 RF_SERVO_MEMBERS = ("case", "horn", "shaft", "idler")
-RF_SERVO_LINK = {"case": "roll_link", "horn": "pitch_link", "shaft": "pitch_link", "idler": "pitch_link"}
 _RF_SERVO = {}
 
 
@@ -1327,31 +1247,6 @@ def rf_defined_holes(connector: str = "thigh_roll_flip") -> dict:
     return out
 
 
-def _thigh_shell():
-    """robot/body/leg/thigh_shell.py (its SURF skin), imported late: it imports this builder."""
-    import sys
-    here = str(Path(__file__).resolve().parent)
-    if here not in sys.path:
-        sys.path.insert(0, here)
-    import thigh_shell
-    return thigh_shell
-
-
-def rf_shell_xmax(y: float, z: float, r: float) -> float:
-    """Largest x (lateral, right leg) at (y, z) whose disc of radius r stays inside the committed shell's outer skin.
-    The spline skin alone (lower=False): the lower section (thigh_shell LOW_*, 2026-11-23) flares the sides out to the
-    shin covers below the widest ring, so it lies outside the spline at the knee screws; the head seats and the lateral
-    cheek band stay where the approved spline put them (lateral seat x 74.41), the shell simply stands further off."""
-    T = _thigh_shell()
-    ang = np.linspace(0.0, 2.0 * math.pi, 48, endpoint=False)
-    lo, hi = 50.0, 100.0
-    for _ in range(36):
-        x = 0.5 * (lo + hi)
-        Q = np.c_[x + r * np.cos(ang), y + r * np.sin(ang), np.full(len(ang), z)]
-        lo, hi = (x, hi) if T.level(T.surface(Q[:, 2], lower=False), Q).max() <= 1.0 else (lo, x)
-    return lo
-
-
 def rf_lat_seat_x() -> float:
     """Head seat (x) of the lateral knee screws: RF_LAT_SEAT_X, fixed (2026-12-04). It used to follow the thigh shell's inner
     wall (head top RF_SHELL_CLEAR inside it); since the shell is fitted tight round what it covers, knee screw heads
@@ -1378,23 +1273,6 @@ def rf_lat_cheek_section_xz() -> list[tuple[float, float]]:
     return [(60.0, 120.0), (xf, 120.0), (xf, zc), (xf + c, zc + c), (xf + c, zu), (xw, RF_BRIDGE_Z1), (xw, 175.0), (60.0, 175.0)]
 
 
-def rf_lat_cheek_envelope_margin() -> dict:
-    """Smallest distance (mm, along x) from the lateral cheek's section corners to the shell envelope (skin - WALL -
-    RF_SHELL_CLEAR) over the cheek's y span, and where; > 0 = inside."""
-    T = _thigh_shell()
-    r = T.WALL + RF_SHELL_CLEAR
-    sec = rf_lat_cheek_section_xz()[1:6]
-    worst = (1e9, None)
-    for (xa, za), (xb, zb) in zip(sec[:-1], sec[1:]):
-        for s in np.linspace(0.0, 1.0, 6):
-            x, z = xa + s * (xb - xa), max(RF_CHEEK_Z0, za + s * (zb - za))
-            for y in np.linspace(RF_CHEEK_Y[0], RF_CHEEK_Y[1], 8):
-                m = rf_shell_xmax(float(y), float(z), r) - x
-                if m < worst[0]:
-                    worst = (m, [round(x, 2), round(float(y), 2), round(z, 2)])
-    return {"min_mm": round(float(worst[0]), 3), "at_mm": worst[1]}
-
-
 def rf_defined_holes_cached(connector: str = "thigh_roll_flip") -> dict:
     if connector not in _RF_HOLES:
         _RF_HOLES[connector] = rf_defined_holes(connector)
@@ -1402,7 +1280,6 @@ def rf_defined_holes_cached(connector: str = "thigh_roll_flip") -> dict:
 
 
 _RF_HOLES = {}
-RF_SHARP_EDGES_KEPT = {}   # rf_round_free_edges: the last part's edges left sharp, by why
 _RF_BUILT = {}       # the right Stage 4 / 5 of this run (solid, sleeves), mirrored for the left
 
 
@@ -1431,13 +1308,6 @@ def rf_screws() -> list[dict]:
                              sleeve_shop=ss, face=np.round(p_face, 3).tolist(),
                              stack_from_opening_mm=round(float(abs(p_out[k] - o[k])), 3)))
     return rows
-
-
-def rf_bolts_used() -> dict:
-    """(x, z) of the roll-case ear screws in use (defined holes), per face."""
-    r = rf_screws()
-    return {"front": [(s["opening"][0], s["opening"][2]) for s in r if s["group"] == "A13_roll_case_front"],
-            "rear": [(s["opening"][0], s["opening"][2]) for s in r if s["group"] == "A13_roll_case_rear"]}
 
 
 def rf_knee_mid_x() -> float:
@@ -1906,19 +1776,6 @@ def rf5_stub_slot(y_face: float) -> Solid:
     return cut.fillet(RF5_SLOT_FLOOR_R, floor)
 
 
-def rf5_screw_rows() -> list[dict]:
-    """The Stage 5 screws for the cad-manifest (right leg): hole, length, stack, sleeve span, expected engagement."""
-    rows = []
-    for g, d in rf5_screws().items():
-        for h in d["holes"]:
-            rows.append(dict(group=g, hole_id=h["hole_id"], head_standard=d["head"], thread=h["thread"], length_mm=d["length_mm"],
-                             opening=np.round(h["opening"], 3).tolist(), axis_out=np.round(h["axis_out"], 4).tolist(),
-                             head=np.round(h["seat"], 3).tolist(), stack_from_opening_mm=h["stack_mm"],
-                             engagement_mm=h["reference_engagement_mm"], reference_engagement_mm=h["reference_engagement_mm"],
-                             depth_mm=h["depth_mm"], tip_margin_mm=h["tip_margin_mm"]))
-    return rows
-
-
 RF_CHECK_DATA = ROOT / "robot/body/checks/data"
 
 
@@ -1945,178 +1802,3 @@ def rf_part_material(pname: str) -> str:
     if not mat:
         raise SystemExit(f"{pname}: no process.material in its body definition or part_settings.json")
     return mat
-
-
-def rf_polymer_density(pname: str) -> tuple[str, float]:
-    """(material, g/mm3) of a printed part from its `process.material` setting as the checks read it (rf_part_material)."""
-    mat = rf_part_material(pname)
-    return mat, rf_density(mat)
-
-
-def rf_yellow_clearance(s4: Shape, s5: list, step_deg: float = 1.0) -> dict:
-    """Minimum distance (mm) from the Stage 4 surface to the Stage 5 parts (pitch link) turned about the roll axis over
-    RF_ROLL_SWEEP (thigh frame: Stage 5 turns by -roll), and over the manifest range -30..25; surface samples 0.2 mm."""
-    import trimesh
-    from scipy.spatial import cKDTree
-
-    def mesh(sh):
-        from design_kit.mesh import tessellate
-        v, f = tessellate(sh, 0.02, 0.2)
-        return trimesh.Trimesh(v, f, process=True)
-    m4 = mesh(s4)
-    q4 = np.vstack([trimesh.sample.sample_surface_even(m4, int(m4.area / 0.2 ** 2), seed=1)[0], m4.vertices])
-    T = cKDTree(q4)
-    pts = []
-    for sh in s5:
-        m = mesh(sh)
-        pts.append(np.vstack([trimesh.sample.sample_surface_even(m, int(m.area / 0.2 ** 2), seed=1)[0], m.vertices]))
-    P = np.vstack(pts) - [RF_AX, 0.0, RF_AZ]
-    out = {}
-    for lo, hi, key in ((RF_ROLL_SWEEP[0], RF_ROLL_SWEEP[1], "sweep"), (-30.0, 25.0, "manifest_range")):
-        best = (np.inf, None, None)
-        for q in np.arange(lo, hi + 1e-9, step_deg):
-            a = math.radians(-q)        # Ry(a) (URDF sign) of the Stage 5 about the roll axis in the thigh frame
-            R = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])
-            X = P @ R.T + [RF_AX, 0.0, RF_AZ]
-            d, _ = T.query(X, distance_upper_bound=8.0)
-            j = int(np.argmin(d))
-            if d[j] < best[0]:
-                best = (float(d[j]), float(q), X[j])
-        out[key] = {"roll_deg": [lo, hi], "min_mm": round(best[0], 3), "at_roll_deg": best[1], "at_mm": np.round(best[2], 2).tolist()}
-    return out
-
-
-def build_roll_flip(stage5_only: bool = False):
-    """All four roll-flip connectors, or (stage5_only) only Stage 5: the Stage 4 files and its cad-manifest rows stay as
-    they are (its STEP is read back for the Stage 4 to Stage 5 clearance)."""
-    import json
-    rho = {"Steel_Sleeve": MATERIALS["Steel_Sleeve"]["density_g_cm3"] * 1e-3}
-    parts_dir = RF_ART / "parts"
-    parts_dir.mkdir(parents=True, exist_ok=True)
-    prev = json.loads((RF_ART / "cad-manifest.json").read_text()) if stage5_only else None
-    configs = [
-        ("stage4_thigh_roll_flip", "R", "R_thigh_roll_flip", "R_roll_link", lambda: build_stage4_thigh_roll_flip("R")),
-        ("stage4_thigh_roll_flip", "L", "L_thigh_roll_flip", "L_roll_link", lambda: build_stage4_thigh_roll_flip("L")),
-        ("stage5_hip_pitch_to_roll_roll_flip", "R", "R_hip_pitch_to_roll_roll_flip", "R_pitch_link", lambda: build_stage5_pitch_to_roll_roll_flip("R")),
-        ("stage5_hip_pitch_to_roll_roll_flip", "L", "L_hip_pitch_to_roll_roll_flip", "L_pitch_link", lambda: build_stage5_pitch_to_roll_roll_flip("L")),
-    ]
-    rows, built = [], {}
-    if stage5_only:
-        from build123d import import_step
-        configs = [c for c in configs if c[0].startswith("stage5")]
-        rows = [r for r in prev["parts"] if r["stage"].startswith("stage4")]
-        built["R_thigh_roll_flip"] = (largest_solid(import_step(str(parts_dir / "R_thigh_roll_flip.step"))), [])
-    for stage, side, pname, link, fn in configs:
-        sol, sleeves = fn()
-        built[pname] = (sol, sleeves)
-        step_p, stl_p = parts_dir / f"{pname}.step", parts_dir / f"{pname}.stl"
-        sol = export_part_and_mesh(sol, step_p, stl_p)
-        sl_name = f"{pname}_steel_sleeves"
-        sl_step, sl_stl = parts_dir / f"{sl_name}.step", parts_dir / f"{sl_name}.stl"
-        sl_comp = export_compound_and_mesh(sleeves, sl_step, sl_stl)
-        shims = _RF_BUILT.get("stage5_shims" if side == "R" else "stage5_shims_L", []) if stage.startswith("stage5") else []
-        shim_row = None
-        if shims:
-            sh_name = f"{pname}_shims"
-            sh_step, sh_stl = parts_dir / f"{sh_name}.step", parts_dir / f"{sh_name}.stl"
-            sh_comp = export_compound_and_mesh(shims, sh_step, sh_stl)
-            hb, sh_vol = sh_comp.bounding_box(), float(sum(x.volume for x in shims))
-            shim_row = {"name": sh_name, "native_step": rel(sh_step), "native_step_sha256": sha(sh_step), "mesh": rel(sh_stl),
-                        "mesh_sha256": sha(sh_stl), "count": len(shims), "volume_mm3": round(sh_vol, 3), "mass_g": round(sh_vol * rho["Steel_Sleeve"], 3),
-                        "bounds_mm": [[round(hb.min.X, 3), round(hb.min.Y, 3), round(hb.min.Z, 3)], [round(hb.max.X, 3), round(hb.max.Y, 3), round(hb.max.Z, 3)]]}
-        bb, sbb = sol.bounding_box(), sl_comp.bounding_box()
-        vol, sl_vol = float(sol.volume), float(sum(s.volume for s in sleeves))
-        c = sol.center()
-        mat, rho_p = rf_polymer_density(pname)
-        rows.append({
-            "stage": stage, "side": side, "name": pname, "owning_link": link, "role": "printed_structural_connector",
-            "native_step": rel(step_p), "native_step_sha256": sha(step_p), "mesh": rel(stl_p), "mesh_sha256": sha(stl_p),
-            "native_valid": bool(sol.is_valid), "native_solids": len(sol.solids()), "volume_mm3": round(vol, 2),
-            "centroid_mm": [round(c.X, 3), round(c.Y, 3), round(c.Z, 3)],
-            # polymer mass = solid volume x the density of the part's material setting (manifest mass_kg reads this)
-            "polymer_material": mat, "polymer_density_g_cm3": round(rho_p * 1e3, 4), "polymer_mass_g": round(vol * rho_p, 3),
-            "bounds_mm": [[round(bb.min.X, 3), round(bb.min.Y, 3), round(bb.min.Z, 3)], [round(bb.max.X, 3), round(bb.max.Y, 3), round(bb.max.Z, 3)]],
-            "sleeves": {"name": sl_name, "native_step": rel(sl_step), "native_step_sha256": sha(sl_step), "mesh": rel(sl_stl),
-                        "mesh_sha256": sha(sl_stl), "count": len(sleeves), "volume_mm3": round(sl_vol, 3),
-                        "mass_g": round(sl_vol * rho["Steel_Sleeve"], 3),
-                        "bounds_mm": [[round(sbb.min.X, 3), round(sbb.min.Y, 3), round(sbb.min.Z, 3)], [round(sbb.max.X, 3), round(sbb.max.Y, 3), round(sbb.max.Z, 3)]]},
-            "shims": shim_row,
-            "total_stage_mass_g": round(vol * rho_p + sl_vol * rho["Steel_Sleeve"], 3),
-            # right part's sharp edges by why they stay sharp (rf_round_free_edges; the left part mirrors it)
-            "sharp_edges_kept": _RF_BUILT.get(f"{stage[:6]}_sharp"),
-        })
-        print(f"Built {pname:34s}: valid={sol.is_valid}, solids={len(sol.solids())}, polymer={vol * rho_p:.2f} g ({mat}), "
-              f"sleeves={len(sleeves)} ({sl_vol * rho['Steel_Sleeve']:.2f} g)", flush=True)
-    servos = prev.get("servos", []) if stage5_only else rf_export_servos(parts_dir)
-    yellow = rf_yellow_clearance(built["R_thigh_roll_flip"][0], [built["R_hip_pitch_to_roll_roll_flip"][0], *built["R_hip_pitch_to_roll_roll_flip"][1]])
-    print(f"Stage 4 to the swept Stage 5 (roll {RF_ROLL_SWEEP[0]:+.0f}..{RF_ROLL_SWEEP[1]:+.0f}): {yellow}", flush=True)
-    manifest = {
-        "family": "cove50-upper-hip-fdm-roll-flip",
-        "idle_task": "T-fs5v6d (parent T-czv2d8)",
-        "owner_decisions": ["D-12", "D-13"], "feasibility": "robot/body/hip-shell/DECISIONS.md F-03 variant B",
-        "frame": "current assembly frame (artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json); left = mirror x",
-        "roll_case_turn": {"axis_point_mm": [RF_AX, None, RF_AZ], "axis": [0, 1, 0], "deg": RF_TURN_DEG,
-                           "convention": "Ry(deg) about the roll axis, URDF sign (roll_options.Ry)"},
-        "case_ear_bolts_xz_mm": rf_bolts_used(),
-        "screws": {"rows": rf_screws(), "note": "right leg (left = mirror x); head = point on the seat face, axis head -> tip; "
-                   "every screw has a steel sleeve over the part's thickness ('sleeve' span, a set tube from the clamp face); M2 machine screws into the tapped case holes"},
-        "stage5_screws": {"rows": rf5_screw_rows(), "lengths_mm": RF5_SCREW_L, "land_r_mm": RF5_LAND_R,
-                          "hub_pocket": {"r_mm": RF5_HUB_RECESS_R, "to_x_mm": RF5_HUB_TOP_X + RF5_HUB_CLEAR[1]},
-                          "mating_faces_mm": {"horn_y": round(rf_servo_face_y("horn"), 3), "idler_y": round(rf_servo_face_y("idler"), 3), "pitch_wheel_x": RF5_WHEEL_FACE_X},
-                          "running_fit_per_side_mm": RF5_RUN_FIT, "rear_chamfer_yz_mm": RF5_REAR_CHAMFER_YZ,
-                          "counterbore_r_mm": RF5_CBORE_R, "sleeve_od_id_mm": [2 * RF5_SLEEVE_R, 2 * RF5_SLEEVE_BORE_R],
-                          "note": "right leg (left = mirror x); head = head seat point, stack = L - point - reference engagement "
-                                  "(screw_plan.choose_length window), so each screw engages exactly its hole's reference"},
-        "h_cage": {"owner": "2026-11-19 (H connector, 2 + 2 screws per actuator, upper roll-case screws removed)",
-                   "plate_lower_edge_z": RF_PLATE_Z0, "rear_plate_lower_edge_z": RF_REAR_PLATE_Z0, "plate_top_z": RF_PLATE_TOP,
-                   "post_nut_pockets": {"shift_front_rear_mm": list(RF_POST_NUT_SHIFT), "nominal_pocket_h_mm": RF_NUT_POCKET_H,
-                                        "pocket_h_mm": round(RF_Y_F_OUT - RF_RIB_F - rf_post_nut_face(*RF_POSTS[0][1:]), 3),
-                                        "tip_wall_mm": [round(abs(rf_post_nut_face(t, n) - t), 3) for _, t, n in RF_POSTS[:1]]
-                                        + ([] if RF_POST_INSERT_REAR else [round(abs(rf_post_nut_face(t, n) - t), 3) for _, t, n in RF_POSTS_R[:1]]),
-                                        "insertion": "slot open +z through the post top",
-                                        "rear": (f"brass M3 x {RF_POST_INSERT_LEN:g} heat-set insert flush with the tip (hole {RF_POST_INSERT_HOLE_D:g} x "
-                                                 f"{RF_POST_INSERT_DEPTH:g}), no nut" if RF_POST_INSERT_REAR else "nut as the front")}, "outboard_wall_x": list(RF_OUT_WALL_X), "bridge_z": [RF_PLATE_Z0, RF_BRIDGE_Z1],
-                   "lateral_cheek_x": [RF_KNEE_LAT_FACE_X, "flat section"], "lateral_cheek_section_xz": [[round(a, 3), round(b, 3)] for a, b in rf_lat_cheek_section_xz()[1:6]],
-                   "lateral_cheek_band_z_c_mm": list(RF_LAT_BAND), "lateral_cheek_envelope_margin": rf_lat_cheek_envelope_margin(),
-                   "lateral_seat_x": rf_lat_seat_x(),
-                   "medial_wing_section_xz": [[round(a, 3), round(b, 3)] for a, b in rf_knee_wing_xz("med")], "medial_seat_x": rf_med_seat_x(),
-                   "knee_mid_x": round(rf_knee_mid_x(), 3), "plate_x": [round(v, 3) for v in rf_plate_x()],
-                   "shell_clear_mm": RF_SHELL_CLEAR, "shin_chamfer_mm": RF_SHIN_CHAMFER,
-                   "key_pocket_clearance_mm": RF_KEY_CLEAR, "roll_sweep_deg": list(RF_ROLL_SWEEP),
-                   "yellow_margin_mm": RF_YELLOW_MARGIN, "yellow_clearance": yellow},
-        "parts": rows,
-        "servos": servos,
-        "source_code": {"path": rel(Path(__file__).resolve()), "sha256": sha(Path(__file__).resolve())},
-    }
-    write_json(RF_ART / "cad-manifest.json", manifest)
-    return manifest
-
-
-def rf_export_servos(parts_dir: Path) -> list[dict]:
-    """The placed STS3250 members of both hip-roll servos (rf_servo_solids) as STEP + STL, one cad-manifest row each."""
-    rows = []
-    for side in ("R", "L"):
-        sv = rf_servo_solids(side)
-        for m in RF_SERVO_MEMBERS:
-            n = rf_servo_name(side, m)
-            step_p, stl_p = parts_dir / f"{n}.step", parts_dir / f"{n}.stl"
-            comp = Compound(children=sv[m])
-            export_step(comp, step_p)
-            export_stl(comp, stl_p, tolerance=0.02, angular_tolerance=0.1)
-            bb = comp.bounding_box()
-            rows.append(dict(name=n, side=side, member=m, owning_link=f"{side}_{RF_SERVO_LINK[m]}", native_step=rel(step_p),
-                             native_step_sha256=sha(step_p), mesh=rel(stl_p), mesh_sha256=sha(stl_p), solids=len(sv[m]),
-                             step_solids=list(sv["_solid_index"][m]), volume_mm3=round(float(sum(x.volume for x in sv[m])), 2),
-                             bounds_mm=[[round(bb.min.X, 3), round(bb.min.Y, 3), round(bb.min.Z, 3)],
-                                        [round(bb.max.X, 3), round(bb.max.Y, 3), round(bb.max.Z, 3)]],
-                             transform=np.round(rf_servo_transforms()[(side, m)], 6).tolist()))
-    return rows
-
-
-RF_SERVO_OLD = {"case": "roll_servo_case_reference", "horn": "roll_upper_horn_reference",   # construction (names): the rows
-                "idler": "roll_passive_idler_reference"}                                    # the STS3250 members replace
-
-
-if __name__ == "__main__":
-    import sys
-    build_roll_flip(stage5_only="--stage5-only" in sys.argv)    # --roll-flip (the generator's flag) is the only mode

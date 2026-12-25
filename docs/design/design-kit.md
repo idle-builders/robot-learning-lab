@@ -28,8 +28,7 @@ shown with its measurements and renders, and the owner judges the look.
 ## 2. Shells
 
 **References:** the arm shell, `robot/body/arm/arm_shell.py` (owner-approved 2026-11-24, M-eb6cxz, candidate
-arm-shell-3), which is the template. Also the thigh shell (`robot/body/leg/thigh_shell.py`) and the shoulder shells
-(`robot/body/arm/shoulder_shells.py`).
+arm-shell-3), which is the template. Also the thigh shell (`robot/body/leg/thigh_shell.py`).
 
 ### The look
 

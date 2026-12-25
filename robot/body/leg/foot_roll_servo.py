@@ -16,12 +16,11 @@ its z = 0 plane), so its holes swap .1 <-> .2, .3 <-> .4 (connector_screws.json 
             registration of the old rows, and the mating faces of old and new members at every defined hole
   swap_parts  the old rows of a part list replaced by the member rows (foot_screws.plate_inputs)
 
-  recreate:  .venv/bin/python -B robot/body/leg/foot_roll_servo.py build
+  .venv/bin/python -B robot/body/components/parts.py build foot.roll-servo
 """
 from __future__ import annotations
 
 import copy
-import hashlib
 import json
 import math
 import sys
@@ -54,10 +53,6 @@ def defs() -> dict:
 
 def rel(p: Path) -> str:
     return str(Path(p).resolve().relative_to(ROOT))
-
-
-def sha(p: Path) -> str:
-    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 
 def axis_rot(o, a, deg: float) -> np.ndarray:
@@ -172,52 +167,6 @@ def faces(new_meshes: dict, old_meshes: dict, side: str) -> list:
     return out
 
 
-def build():
-    import trimesh
-    from build123d import Compound, export_step, export_stl
-    for d in (ROOT / "robot/body",):
-        if str(d) not in sys.path:
-            sys.path.insert(0, str(d))
-    from checks import bodylib as BL
-    parts_dir = OUT / "parts"
-    parts_dir.mkdir(parents=True, exist_ok=True)
-    man = json.loads(SHELL_PASS.read_text())
-    body = BL.Body(man)
-    T = transforms()
-    rows, face_rows = [], {}
-    for side in ("R", "L"):
-        sv = solids(side)
-        new_m, old_m = {}, {}
-        for m in MEMBERS:
-            n = name(side, m)
-            step_p, stl_p = parts_dir / f"{n}.step", parts_dir / f"{n}.stl"
-            comp = Compound(children=sv[m])
-            export_step(comp, step_p)
-            export_stl(comp, stl_p, tolerance=0.02, angular_tolerance=0.1)
-            new_m[m] = trimesh.load(stl_p)
-            bb = comp.bounding_box()
-            rows.append(dict(name=n, side=side, member=m, native_step=rel(step_p), native_step_sha256=sha(step_p), mesh=rel(stl_p),
-                             mesh_sha256=sha(stl_p), solids=len(sv[m]), step_solids=list(sv["_solid_index"][m]),
-                             volume_mm3=round(float(sum(x.volume for x in sv[m])), 2),
-                             bounds_mm=[[round(bb.min.X, 3), round(bb.min.Y, 3), round(bb.min.Z, 3)],
-                                        [round(bb.max.X, 3), round(bb.max.Y, 3), round(bb.max.Z, 3)]],
-                             transform=np.round(T[(side, m)], 6).tolist()))
-        for m, b in OLD.items():
-            old_m[m] = body.mesh(f"{side}_{b}")
-        face_rows[side] = faces(new_m, old_m, side)
-        for f in face_rows[side]:
-            print(side, f["hole"], "face old", f["face_old"], "new", f["face_new"], "moved", f["moved_mm"], flush=True)
-    old_rows = {p["name"]: p for p in man["parts"] if p["name"][2:] in OLD.values()}
-    rec = dict(standard_part=KEY, step=defs()["step"], step_sha256=defs()["step_sha256"], servos=rows, faces=face_rows,
-               old_rows={n: dict(native_step=p.get("native_step"), bounds_mm=p.get("bounds_mm"), volume_mm3=p.get("volume_mm3"))
-                         for n, p in old_rows.items()},
-               registration=[{k: r[k] for k in ("part", "member", "fit_rms_mm", "fit_max_mm", "mirrored", "modelled_with", "transform")}
-                             for r in T["_registration"]],
-               source_code=dict(path=rel(Path(__file__)), sha256=sha(Path(__file__))))
-    (OUT / "records.json").write_text(json.dumps(rec, indent=1) + "\n")
-    print("wrote", rel(OUT / "records.json"), len(rows), "member rows", flush=True)
-
-
 def snap_iface(iface: dict, tol_mm: float = 0.05) -> dict:
     """The defined holes of the ST3215 member rows in an interfaces.instances result moved onto the openings and axes this
     builder placed them at (records.json transforms), each to its nearest one within tol_mm, labels kept. Registering a
@@ -277,9 +226,3 @@ def swap_parts(parts: list) -> list:
             q["role"] = "servo_output_shaft"
         out.append(q)
     return out
-
-
-if __name__ == "__main__":
-    if sys.argv[1:] != ["build"]:
-        sys.exit("usage: foot_roll_servo.py build")
-    build()

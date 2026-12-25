@@ -16,12 +16,10 @@ on the design kit, with the hardware they carry, and patches the roll-flip varia
   shoulder pitch case  ISO 7380-1 M2 x 12 through the cheek's ISO 7092 washer, the cheek sleeve and a 3 mm set tube into the STS3250
   screws               case's tapped -y holes, per side 4 (were PA2 x 12 ISO 7045 on a measured 0.5 mm washer)
 
-  recreate:  .venv/bin/python -B robot/body/torso/torso_screws.py build   (parts + records.json in OUT)
-             .venv/bin/python -B robot/body/torso/torso_screws.py apply   (patch the roll-flip variant manifest)
+  .venv/bin/python -B robot/body/components/parts.py build torso
 """
 from __future__ import annotations
 
-import argparse
 import hashlib
 import json
 import sys
@@ -45,11 +43,6 @@ STAGE3 = "stage3_front_power_electronics_carrier"
 PART, SLEEVES = f"combined__{STAGE3}", f"combined__{STAGE3}_steel_sleeves"
 STAGE4 = "stage4_rear_imu_adc_carrier"
 PART4, SLEEVES4 = f"combined__{STAGE4}", f"combined__{STAGE4}_steel_sleeves"
-LEGACY_BOARD_SCREWS = ("IMU_M2x6_", "ADC_M2x6_")
-STALE = ("torso_mate_",)      # torso_mate_<n>_M3x16_socket_screw / _rear_M3_washer / _front_M3_washer / _M3_hex_nut
-GENERATED = ("stage1_iface_threaded_sleeve_", "stage1_iface_insert_", "stage4_imu_threaded_sleeve_", "stage4_imu_insert_", "stage4_adc_insert_",
-             "torso_iface_", "lower__R_yaw_case_", "lower__L_yaw_case_", "upper__A_R_clocked_pitch_PA2x",
-             "upper__A_L_clocked_pitch_PA2x", "upper__A_R_clocked_pitch_M2x", "upper__A_L_clocked_pitch_M2x")   # this builder's hardware
 
 
 STAGE1 = "stage1_center_torso_spine_chassis"
@@ -82,7 +75,6 @@ _PT = HS.tube("M2", PITCH_SPACER_X[1] - PITCH_SPACER_X[0])
 assert _PT["recess"] == 0 and _PT["pieces"] == 1, _PT
 PITCH_SPACER = (_PT["od"], _PT["id"])
 FRONT_SPACER_Y = (-37.123, -35.123)      # the old spacers' faces (board front .. front washer)
-LEGACY_PITCH_SCREWS = ("upper__A_R_clocked_pitch_PA2x10_", "upper__A_L_clocked_pitch_PA2x10_")
 
 
 def _tube(p_in, p_out, ro, ri):
@@ -263,10 +255,3 @@ def neck_anchor_inserts(na: dict) -> list:
     y1 = float(na["face_y_mm"])
     y0 = y1 - float(ins["length"])
     return [_y_cyl(x, y0, y1, z, float(ins["ro"])).cut(_y_cyl(x, y0 - 0.05, y1 + 0.05, z, minor / 2)) for x, z in na["sites_xz_mm"]]
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["build"])
-    ap.parse_args()
-    build()

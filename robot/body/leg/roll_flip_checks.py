@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import copy
 import hashlib
-import importlib.util
 import itertools
 import json
 import os
@@ -25,13 +24,6 @@ sys.path.append(str(HERE))
 import build_upper_hip_connectors as B  # noqa: E402
 
 
-def _load(name, path):
-    spec = importlib.util.spec_from_file_location(name, path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 sys.path.insert(0, str(ROOT / "robot/body"))
 from checks import brep as LFIT  # noqa: E402                    # B-rep helpers (common volume, distance, transform, boxes)
 F = kit.F                                                       # checks/bodylib (Body, load_mesh, src)
@@ -41,8 +33,6 @@ REPORT = OUT / "report.json"
 SHELL_PASS = B.RF_SHELL_PASS
 VARIANT = SHELL_PASS.with_name("assembly-parts-roll-flip.json")
 MOVED = OUT / "parts" / "moved"
-NEW4, NEW5 = "thigh_roll_flip", "hip_pitch_to_roll_roll_flip"
-OLD4, OLD5 = "thigh_combined", "hip_pitch_to_roll_combined"
 COVERS = ("thigh_front_hard_cover", "thigh_back_hard_cover")
 
 
@@ -82,18 +72,12 @@ def save_npz(name, mesh):
                 bounds_mm=[np.round(mesh.bounds[0], 3).tolist(), np.round(mesh.bounds[1], 3).tolist()])
 
 
-OLD_KNEE_SCREWS = "A9_BPA2x3_proposal_"     # the old C047 knee's 4 PA2x3 per leg (shell-pass manifest)
 sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
-import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7)
-SET_SCREWS = HS.load()["screws"]          # every generated screw: the set's head (ISO 7380-1 button) and one of its lengths
 def _screw_steel_g_mm3():
     """g/mm3 of the generated screws: the materials.json entry data/hardware.json screw_standards names (screw_plan.standards())."""
     sys.path.insert(0, str(ROOT / "robot/body/fastening"))
     import screw_plan as SP
     return SP.standards()["density_g_cm3"] * 1e-3
-
-
-STEEL = _screw_steel_g_mm3()                # g/mm3 (7.85e-3 for Steel 304 sleeve, 2026-11-24)
 
 
 def brep(name, man_parts, turned=False, min_solid_mm3=0.0):
@@ -273,11 +257,3 @@ def slim(m, faces=40000):
         if kit.mf(d).status().name == "NoError" and abs(abs(d.volume) - v0) < 0.015 * v0:
             return d
     return m
-
-
-# ------------------------------------------------------------------------------------------------ mass / COM
-# ------------------------------------------------------------------------------------------------ wrappers on robot/body/checks
-REFIT_MAN = ROOT / "artifacts/robot/body/motor-refit/assembly-parts.json"
-FEM_KEYS = {"stage4_roll_flip": (f"R_{NEW4}", VARIANT), "stage5_roll_flip": (f"R_{NEW5}", VARIANT),      # report key -> (part with the FEM setup, manifest)
-            "stage4_selected": ("R_thigh_combined", REFIT_MAN), "stage5_selected": ("R_hip_pitch_to_roll_combined", REFIT_MAN)}  # selected = motor-refit parts
-PRINTED_ROLES = "printed_structural_connector,printed_structural_carrier"

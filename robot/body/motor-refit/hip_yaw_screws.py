@@ -29,12 +29,10 @@ case, its holes and the hip piece's mount stay where they are, T-zqs8fr).
              toward -x, captive-nut lips, a teardrop clearance bore for the piece's ISO 10642 M3 from below and a round
              floor bore round the piece's locating sleeve.
   print      up -z (the horn face and the drum's top on the bed; see the definition's process up_source).
-  recreate:  .venv/bin/python -B robot/body/motor-refit/hip_yaw_screws.py build   (parts + records.json in OUT)
-             .venv/bin/python -B robot/body/motor-refit/hip_yaw_screws.py apply   (patch the roll-flip variant manifest)
+  .venv/bin/python -B robot/body/components/parts.py build leg.hip-yaw
 """
 from __future__ import annotations
 
-import argparse
 import math
 import json
 import sys
@@ -630,28 +628,3 @@ def build_right():
     out = dict(part=P, sleeves=MR.compound(new_sleeves))
     out["plan"] = dict(yaw_length=L_yaw, yaw_stack=stack - ss_y["recess"], yaw_seat_z=seat + ss_y["recess"], deck_underside_z=seat, front_length=Lf, front_stack=stack_f, front_seat_x=seat_f)
     return out
-
-
-def build():
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "parts").mkdir(exist_ok=True)
-    MR.PARTS = OUT / "parts"
-    r = build_right()
-    recs = {}
-    for side in ("R", "L"):
-        for base, key, kind in ((PART, "part", "printed"), (SLEEVES, "sleeves", "purchased")):
-            sh = r[key] if side == "R" else C.mirror_x(r[key])
-            nm = f"{side}_{base}"
-            rec = MR.save(nm, sh, kind)
-            rec.update(BOM_CONFIG.mass_record(nm, C.volume(sh), "hip-yaw-screws", basis="native STEP volume",
-                                              fallback="PRINTED_MATERIAL" if kind == "printed" else "HARDWARE_MATERIAL"))
-            recs[nm] = rec
-    (OUT / "records.json").write_text(json.dumps(dict(plan=r["plan"], records=recs), indent=1) + "\n")
-    print("wrote", OUT / "records.json", flush=True)
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["build"])
-    ap.parse_args()
-    build()

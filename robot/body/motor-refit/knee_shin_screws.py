@@ -63,12 +63,10 @@ the knee, along x, on the defined holes of the registered case (screw_plan.hole_
 The L parts are the mirror (x -> -x) of the R ones, as in the motor refit; the L screws are the mirrored R screws, each matched
 to the L wheel's / L case's own registered hole.
 
-  recreate:  .venv/bin/python -B robot/body/motor-refit/knee_shin_screws.py build   (parts + records.json in OUT)
+  .venv/bin/python -B robot/body/components/parts.py build leg.shin-frame
 """
 from __future__ import annotations
 
-import argparse
-import hashlib
 import json
 import sys
 from pathlib import Path
@@ -173,16 +171,6 @@ def bbox(s):
     from OCP.BRepBndLib import BRepBndLib
     b = Bnd_Box(); BRepBndLib.Add_s(s, b)
     return np.array(b.Get(), float)
-
-
-def axis_ring(xa, xb, cy, cz, r_in, r_out):
-    """Annulus about the knee axis (along x) from xa to xb; seams at 45 deg between the hole axes (ankle_coupler_screws.axis_cylinder)."""
-    from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder
-    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
-    xa, xb = sorted((float(xa), float(xb)))
-    cyl = lambda r, a, b: BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(a, cy, cz), gp_Dir(1, 0, 0), gp_Dir(0, 1, 1)), float(r), float(b - a)).Shape()
-    outer = cyl(r_out, xa, xb)
-    return C.cut(outer, cyl(r_in, xa - 1.0, xb + 1.0)) if r_in > 0 else outer
 
 
 def slide_side(cy, cz, p, half_w):
@@ -630,79 +618,3 @@ def round_free_edges(P, man, body, sleeves, hardware):
     out = B.rf_round_once(Solid(P), classify, "shin frame", radii=tuple((tuple(r["lo_mm"]), tuple(r["hi_mm"]), r["r"]) for r in ROUND_RADII))
     rep = B.rf_sharp_report(out, classify)
     return C.largest_solid(out.wrapped), rep
-
-
-def screw_name(side, sp):
-    return f"{side}{sp['name_base']}_{sp['thread']}x{sp['length_mm']:g}_{sp['index']}"
-
-
-def save_screw(name, mesh):
-    f = OUT / "parts" / f"{name}.npz"
-    np.savez_compressed(f, vertices=np.asarray(mesh.vertices, float), faces=np.asarray(mesh.faces, np.int64))
-    return dict(mesh=str(f.relative_to(ROOT)), mesh_sha256=hashlib.sha256(f.read_bytes()).hexdigest(), mesh_units="mm",
-                bounds_mm=[np.round(mesh.bounds[0], 3).tolist(), np.round(mesh.bounds[1], 3).tolist()])
-
-
-def screw_rows(screws, iface_L):
-    import screw_plan as SP
-    rho = SP.standards()["density_g_cm3"] * 1e-3      # g/mm3
-    rows = {}
-    for sp in screws:
-        m = SP.screw_mesh(sp)
-        for side in ("R_", "L_"):
-            ms = m.copy()
-            hole_id = sp["hole_id"]
-            if side == "L_":
-                ms.apply_transform(np.diag([-1.0, 1.0, 1.0, 1.0]))
-                if ms.volume < 0:
-                    ms.invert()
-                o = np.asarray(sp["opening"], float) * [-1.0, 1.0, 1.0]
-                cand = iface_L[sp["part_base"]]
-                lb, d = min(((k, float(np.linalg.norm(np.asarray(h["opening"], float) - o))) for k, h in cand.items()), key=lambda q: q[1])
-                assert d < 0.3, f"no L_{sp['part_base']} hole within 0.3 mm of the mirrored {sp['label']} ({d:.3f})"
-                hole_id = f"L_{sp['part_base']}:{lb}"
-            nm = screw_name(side, sp)
-            screw = HS.bom_line(f"hw:{sp['thread']}-x-{sp['length_mm']:g}-{HEAD.replace(' ', '-')}")
-            rows[nm] = dict(name=nm, physical_part_id=nm, bom_group=nm, owning_link=f"{side}shin", role="fastener_proxy",
-                            **save_screw(nm, ms), volume_mm3=round(float(ms.volume), 3), mass_kg=round(float(ms.volume) * rho * 1e-3, 7),
-                            material=f"{screw['name']} (hex socket button head) through the shin frame into "
-                                     f"{sp['into'].replace(sp['label'], hole_id.split(':')[1])}; head dk {sp['head_dia_mm']} x k "
-                                     f"{sp['head_height_mm']}, shank dia {sp['thread'].lstrip('M')}, {sp['point_mm']} mm point (envelope)",
-                            color=[195, 204, 214, 255], display_group="mechanism", display_groups=["mechanism"],
-                            overlay_id="actuators_and_hardware", parent_assembly="complete_fdm_ape_body_assembly",
-                            inspection_reference=False, mass_basis=f"mesh volume x {rho * 1e3:g} g/cm3",
-                            roll_flip=f"generated at the {sp['part_base']}'s defined hole by robot/body/motor-refit/knee_shin_screws.py",
-                            screw_plan={k: (round(float(sp[k]), 3) if isinstance(sp[k], (float, np.floating)) else sp[k])
-                                        for k in ("thread", "head_standard", "length_mm", "stack_mm", "engagement_mm",
-                                                  "reference_engagement_mm", "hole_depth_mm", "tip_margin_mm", "shortfall_mm",
-                                                  "overrun_mm", "stack_change_to_fit_mm")} | dict(hole_id=hole_id, thread_label=sp["thread"]))
-    return rows
-
-
-def build():
-    (OUT / "parts").mkdir(parents=True, exist_ok=True)
-    MR.PARTS = OUT / "parts"
-    r = build_right()
-    recs = {}
-    for side in ("R", "L"):
-        parts = [(PART, r["part"], "printed"), (SLEEVES, r["sleeves"], "purchased")]
-        parts += [(f"{WASHER_PART}_{i}", w, "purchased") for i, w in enumerate(r["washers"])]   # one part per washer: a set item each
-        parts += [(f"{KNEE_WASHER_PART}_{i}", w, "purchased") for i, w in enumerate(r["knee_washers"])]
-        for base, shape, kind in parts:
-            sh = shape if side == "R" else C.mirror_x(shape)
-            nm = f"{side}_{base}"
-            rec = MR.save(nm, sh, kind)
-            if kind == "purchased":
-                rec.update(BOM_CONFIG.mass_record(nm, C.volume(sh), "knee-shin-screws", fallback="HARDWARE_MATERIAL", basis="native STEP volume"))
-            recs[nm] = rec
-    screws = screw_rows(r["screws"], r["iface_L"])
-    plan = json.loads(json.dumps(r["plan"], default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)))
-    (OUT / "records.json").write_text(json.dumps(dict(plan=plan, records=recs, screws=screws), indent=1) + "\n")
-    print("wrote", OUT / "records.json", flush=True)
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["build"])
-    ap.parse_args()
-    build()

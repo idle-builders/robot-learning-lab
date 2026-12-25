@@ -4,7 +4,6 @@ and kinematic transforms for the 4-stage Neck & Head FDM connector study.
 from __future__ import annotations
 
 from pathlib import Path
-import hashlib
 import json
 import math
 import numpy as np
@@ -15,40 +14,11 @@ import bom_config as BOM_CONFIG  # noqa: E402
 CFG = BOM_CONFIG.section("build-neck-head-connectors")   # configured values: robot/body/neck-head/build_neck_head_connectors.bom.yaml config:
 
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "AGENTS.md").exists())
-STUDY = Path(__file__).resolve().parent
-ART = ROOT / "artifacts/robot/body/neck-head"
-EC_MANIFEST = ROOT / "artifacts/cove50-electronics-integration/r1-20261026/assembly-parts.json"
 
 STAGE_PART_BASENAMES = CFG["STAGE_PART_BASENAMES"]
 
 STAGE_LINKS = CFG["STAGE_LINKS"]
-COMBINED_WINNERS = CFG["COMBINED_WINNERS"]   # declared study family per stage of the combined (selected) connectors
 
-# Exact baseline STEP paths for the 4 neck & head connector stages
-BASELINE_STEPS = {
-    "stage1_neck_root_cradle": ROOT / "artifacts/cove50-sensor-integration/v21/parts/fixed_neck_ribbon_anchor_v21.step",
-    "stage2_neck_yaw_to_pitch_link": ROOT / "artifacts/cove50-engineering-competition/upper-body-20261023/C/final-r4-shell-fem/parts/one_piece_bent_neck_L.step",
-    "stage3_neck_pitch_to_head_cradle": ROOT / "artifacts/cove50-sensor-integration/original-shell-layout-20261026/parts/compact_neck_U_strap_v23.step",
-    "stage4_head_sensor_compute_carrier": ROOT / "artifacts/cove50-sensor-integration/original-shell-layout-20261026/parts/single_shared_carrier_v23.step",
-}
-
-# Legacy sheet-metal and boxy PA12 neck/head brackets & obsolete v21 ribbon clamp hardware replaced by the 4-stage FDM connectors
-REPLACED_NECK_HEAD_PARTS = {
-    "fixed_neck_ribbon_anchor_v21",
-    "fixed_neck_ribbon_cap_v21",
-    "fixed_neck_ribbon_pad_rear_v21",
-    "fixed_neck_ribbon_pad_front_v21",
-    "fixed_ribbon_M2x8_0_v21",
-    "fixed_ribbon_M2_washer_0_v21",
-    "fixed_ribbon_M2x8_1_v21",
-    "fixed_ribbon_M2_washer_1_v21",
-    "upper__one_piece_bent_neck_L",
-    "compact_neck_U_strap_v23",
-    "single_shared_carrier_v23",
-    "microphone_compact_tab_v23",
-    "mic_foot_M2x3_0",
-    "mic_foot_M2x3_1",
-}
 
 # The carrier's side lugs for the head skin's front half (head_unit.py, owner M-z2kpw7: 4 M2x8 into carrier lugs): (side, z, end |x|) of each
 # lug: the insert axis runs along x at SKIN_LUG_Y, the insert flush with the lug's end face. z 451 is the old lugs' height (the mic wing's
@@ -58,72 +28,13 @@ REPLACED_NECK_HEAD_PARTS = {
 SKIN_LUGS = ((-1.0, 432.0, 46.5), (-1.0, 451.0, 47.5), (1.0, 432.0, 46.5), (1.0, 451.0, 47.5))
 SKIN_LUG_Y = -14.3          # the old lugs' centre (y -17.2 .. -11.4)
 SKIN_LUG_HALF = (2.9, 3.8)  # half extent (y, z): 1.3 / 2.2 mm round the 3.2 mm insert hole (catalogue knurl OD 3.6)
-SKIN_LUG_X0 = 42.0          # the lug starts under the plate's side (x 44) and 2.0 outside the B0196 (x 40)
-
-# Exact neck joint origins and axes in world neutral coordinates (mm)
-P_NECK_YAW = np.array(CFG["P_NECK_YAW"], dtype=float)
-AXIS_NECK_YAW = np.array(CFG["AXIS_NECK_YAW"], dtype=float)
-P_NECK_PITCH = np.array(CFG["P_NECK_PITCH"], dtype=float)
-AXIS_NECK_PITCH = np.array(CFG["AXIS_NECK_PITCH"], dtype=float)
-
-
-def sha(path: Path) -> str:
-    with Path(path).open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def rel(path: Path) -> str:
     return str(Path(path).resolve().relative_to(ROOT))
 
 
-def read_json(path: Path):
-    """A declared JSON input, restored by path from the bucket when it is not on disk."""
-    import sys
-    root = str(Path(__file__).resolve().parents[3])
-    if root not in sys.path:
-        sys.path.insert(0, root)
-    from infra.storage.blob_store import require
-    return json.loads(Path(require(path)).read_text())
-
-
-def write_json(path: Path, data):
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text(json.dumps(data, indent=2) + "\n")
-
-
-def ref(path: Path, label: str | None = None) -> dict:
-    d = {"path": rel(path), "sha256": sha(path)}
-    if label:
-        d["label"] = label
-    return d
-
-
-def load_elasticity():
-    import importlib.util
-
-    p = ROOT / "robot/body/fem/elasticity.py"
-    spec = importlib.util.spec_from_file_location("retained_elasticity", p)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def orthotropic_matrix_MPa(Ex: float, Ey: float, Ez: float, nu: float = 0.35, G: float = 1100.0) -> np.ndarray:
-    """Construct a 6x6 orthotropic Hooke matrix in MPa (Voigt order: xx, yy, zz, xy, yz, xz)."""
-    C = np.zeros((6, 6), float)
-    C[:3, :3] = [
-        [1.0 / Ex, -nu / np.sqrt(Ex * Ey), -nu / np.sqrt(Ex * Ez)],
-        [-nu / np.sqrt(Ex * Ey), 1.0 / Ey, -nu / np.sqrt(Ey * Ez)],
-        [-nu / np.sqrt(Ex * Ez), -nu / np.sqrt(Ey * Ez), 1.0 / Ez],
-    ]
-    D = np.zeros((6, 6), float)
-    D[:3, :3] = np.linalg.inv(C[:3, :3])
-    D[3:, 3:] = np.diag([G, G, G])
-    return D
-
-
 MATERIALS = BOM_CONFIG.material_table(CFG["MATERIALS"])
-PRINTED = BOM_CONFIG.material_row(CFG["PRINTED_MATERIAL"])          # study-family parts no definition claims; claimed parts: BOM_CONFIG.mass_kg
 
 
 def fillet_2d_face(f, r_default: float = 2.0, skip_xy=(), r_inner: float | None = None):
@@ -499,17 +410,6 @@ def cyl_along(pt, direction, r: float, length: float):
         float(r), float(length), align=(Align.CENTER, Align.CENTER, Align.MIN)
     )
     return Solid(c.wrapped)
-
-
-# @lore Sleeve length = plate thickness at an XM335 screw site, chosen so a standard screw length reaches the hole's reference
-# engagement with the tip inside the hole (screw_plan.choose_length): the case M2 holes are 1.8 mm deep from a seat 0.2 mm
-# outside the opening, so a 2.5 mm sleeve took M2x5 (engagement 1.8, tip at the bottom); the horn M2 holes are 4.1 mm deep,
-# reference 3.0, so a 3.5 mm sleeve takes M2x8 (engagement 3.8, tip 0.3 inside). Sleeves are full-thickness and flush (M-evmrv6).
-# The pitch-case cradle has no sleeves since T-acpw7j: plain holes, an ISO 7089 washer under the head, the plate as thick as
-# pitch_case_joint() derives (2.5 mm with M2x5: the full thread ends 0.3 mm short of the 2.0 mm tap bottom, 1.5 mm engaged below the
-# 0.2 mm mouth chamfer; review rv-acpw7j).
-# Head-skin taper cut of the microphone wing's top (x >= MIC_TAPER["x0"], z in [z0, z1]): builder and sleeve lengths share it
-MIC_TAPER = CFG["MIC_TAPER"]
 
 
 def neck_anchor() -> dict:
@@ -901,109 +801,3 @@ def solid_to_watertight_arrays(sol, tol: float = 0.05) -> tuple[np.ndarray, np.n
             return v_arr, f_arr
     assert q.status() == md.Error.NoError and q.volume() > 0.0, f"Non-manifold tessellation: {q.status()} vol={q.volume()}"
     return v_arr, f_arr
-
-
-def save_solid_npz(sol, npz_path: Path, tol: float = 0.05):
-    """Save a verified watertight `manifold3d`-ready `.npz` mesh (`vertices`, `faces`) for `sol`."""
-    npz_path.parent.mkdir(parents=True, exist_ok=True)
-    v_arr, f_arr = solid_to_watertight_arrays(sol, tol=tol)
-    np.savez_compressed(npz_path, vertices=v_arr, faces=f_arr)
-
-
-def rodrigues_matrix(axis: np.ndarray, angle_deg: float) -> np.ndarray:
-    a = np.asarray(axis, dtype=float)
-    a = a / np.linalg.norm(a)
-    th = math.radians(float(angle_deg))
-    c, s = math.cos(th), math.sin(th)
-    K = np.array([[0.0, -a[2], a[1]], [a[2], 0.0, -a[0]], [-a[1], a[0], 0.0]])
-    return np.eye(3) + s * K + (1.0 - c) * (K @ K)
-
-
-def Homogeneous_about(origin: np.ndarray, axis: np.ndarray, angle_deg: float) -> np.ndarray:
-    R = rodrigues_matrix(axis, angle_deg)
-    T = np.eye(4)
-    T[:3, :3] = R
-    T[:3, 3] = origin - R @ origin
-    return T
-
-
-def neck_link_transform(link_name: str, yaw_deg: float, pitch_deg: float) -> np.ndarray:
-    """Return the 4x4 homogeneous world transform for `torso`, `neck_yaw`, or `head`."""
-    if link_name == "torso":
-        return np.eye(4)
-    T_yaw = Homogeneous_about(P_NECK_YAW, AXIS_NECK_YAW, yaw_deg)
-    if link_name == "neck_yaw":
-        return T_yaw
-    T_pitch = Homogeneous_about(P_NECK_PITCH, AXIS_NECK_PITCH, pitch_deg)
-    if link_name == "head":
-        return T_yaw @ T_pitch
-    return np.eye(4)
-
-
-NECK_YAW_PARTS = set(CFG["NECK_YAW_PARTS"])
-
-TORSO_HIGH_PARTS = set(CFG["TORSO_HIGH_PARTS"])
-
-
-def classify_neck_head_link(part_dict: dict) -> str | None:
-    """Classify a part from `assembly-parts.json` into `'torso'`, `'neck_yaw'`, `'head'`, or `None` (distant limb)."""
-    nm = part_dict.get("name", "")
-    b = part_dict.get("bounds_mm")
-    if not b:
-        return None
-    if nm in NECK_YAW_PARTS:
-        return "neck_yaw"
-    if nm in TORSO_HIGH_PARTS:
-        return "torso"
-    # Exclude left/right arm parts (shoulder pitch/roll/yaw/elbow)
-    if nm.startswith(("upper__L_", "upper__R_", "upper__A_L_", "upper__A_R_")):
-        return "torso" if "pitch_C047_case" in nm or "clocked_pitch" in nm else None
-    if b[1][2] < 325.0:
-        return None
-    if b[0][2] >= 387.0 and abs(0.5 * (b[0][0] + b[1][0])) <= 60.0:
-        return "head"
-    return "torso"
-
-
-# ---- study load cases (moved from the retired per-study fem_evaluate.py); run_neck_head_topopt.py loads its topology optimisation with them
-# Optimal FDM build-plate normal axis for each stage so primary bending & loop tension lie in-plane (XY)
-PRINT_AXES = CFG["PRINT_AXES"]
-
-HEAD_CG_MM = np.array(CFG["HEAD_CG_MM"], dtype=float)
-
-# 6-DOF wrenches defined at HEAD_CG_MM (`F_N` in N, `M_Nm` in N*m)
-LOAD_CASES = {
-    "upright_gravity_1g": {
-        "title": "1g Upright Head Hold + Gaze Offset",
-        "F_N": np.array([0.5, -1.8, -3.5]),
-        "M_Nm": np.array([0.14, 0.06, 0.05]),
-    },
-    "dynamic_nod_turn_3g": {
-        "title": "3g Dynamic Nod + Fast Yaw Turn",
-        "F_N": np.array([4.5, -7.5, -11.0]),
-        "M_Nm": np.array([0.48, 0.32, 0.42]),
-    },
-    "fall_recovery_head_6g": {
-        "title": "6g Stumble / Fall Arrest Head Whip",
-        "F_N": np.array([10.5, -16.0, -21.0]),
-        "M_Nm": np.array([0.95, 0.68, 0.62]),
-    },
-    "adverse_neck_stall": {
-        "title": "XM335 Dual-Axis Stall + Blocked Forehead Contact",
-        "F_N": np.array([13.0, 14.5, -12.0]),
-        "M_Nm": np.array([1.25, 0.85, 1.15]),
-    },
-}
-
-
-def stage_case_wrench(stage_key: str, case_key: str, load_center: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Transfer the 6-DOF head wrench at `HEAD_CG_MM` to `load_center` of `stage_key` (in N and N*mm)."""
-    case = LOAD_CASES[case_key]
-    F = np.asarray(case["F_N"], dtype=float)
-    M_Nmm = np.asarray(case["M_Nm"], dtype=float) * 1000.0
-    # Stage 1 shares torso neck root load with the right-hand (+X) 4x M2 flange of Common_power_carrier_mounting_r33
-    scale = 0.55 if stage_key == "stage1_neck_root_cradle" else (0.75 if stage_key == "stage4_head_sensor_compute_carrier" else 1.0)
-    F_s = F * scale
-    r_arm_mm = (HEAD_CG_MM - load_center) * 0.45
-    M_total_Nmm = M_Nmm * scale + np.cross(r_arm_mm, F_s)
-    return F_s, M_total_Nmm

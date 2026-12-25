@@ -97,7 +97,6 @@ PLATE = dict(x=(17.6, 95.6), y=(-67.45, 44.4))   # R_foot_monocoque_combined bou
 PLATE_PART = "R_foot_monocoque_combined"
 CX = round((PLATE["x"][0] + PLATE["x"][1]) / 2.0, 2)   # spine x: the plate's centre line
 ROLL_O = np.array([67.0, -13.5, 19.0])           # R_ankle_roll origin (manifest); axis +y
-PITCH_O = np.array([58.0, 4.0, 61.0])            # R_ankle_pitch origin; axis +x
 # the shin covers' clearance envelope (candidate 2b; candidate 2 used the box pitch -40..30 x roll +-20, a stress test, not
 # an owner target): the declared range (pitch +-25 x roll +-20) united with the motion library's ankle paths, every frame
 # widened by LIB_MARGIN deg in pitch and in roll (a square). The library: R qpos 21 / 22 (pitch, roll), L qpos 27 / 28 as the

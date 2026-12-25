@@ -56,10 +56,6 @@ FIN_Z = (272.7, 335.7)       # window ends (fins z 273.2 .. 335.2)
 # ---------------------------------------------------------------------------------------------- hip yaw ST3215 saddle (R; L mirrors)
 YAW_AXIS = (59.0, 2.0)       # the hip yaw joint axis (x, y)
 BRACKET_SWEEP = dict(r=19.6, z1=266.7)   # yaw bracket: r 18.6 about the axis up to z 265.2 (hub r <= 11.3 above), + 1.5
-YAW_BORE_R = 12.3            # torso_screws.bom.yaml CHASSIS_YAW_BORE: bracket hub r 10.55 + 1.75
-CASE_Y = (-10.4, 14.4)       # case footprint in y
-CASE_WINDOW_INNER_X = 21.0   # inner windows start here: at the case's 23.6 the side ran 0.05 off the core cell's tube
-CASE_WINDOW_HALF = 6.3       # the outer arc (r 12.35) is in front of y 14.7 within +-5.8 of the cell
 CASE_CLEAR = dict(x=(23.6, 69.4), y=(-10.7, 15.2), z=(275.95, 312.85))   # the case box grown 0.3 (back to 15.2: 0.55 into the pockets, a clean union)
 RAIL_Z = (271.9, 277.9)      # seat 0.02 under the case's horn face (277.92, measured)    # floor rail: top = the case's horn-face holes (z 278.15), 6.0 thick (a shop sleeve length)
 RAIL_X = (16.5, 44.5)       # inner edge 1.9 clear of the core fin windows (x <= 14.6); outer end 15.5 off the yaw axis (hub r 11.3)
@@ -351,7 +347,6 @@ def cheek_r(cav):
     return _trim(_round_piece(s, *CHEEK_EDGE_R, "cheek"), cav, [pc, pl])
 
 
-
 def neck_pad():
     """The neck anchor pad (neck_anchor.json): its box, edges but the bottom ones rounded edge_r_mm, and the 4 insert holes."""
     bd = _bd()
@@ -628,7 +623,6 @@ def build(stage4_sites, cfg=None, log=print):
     return dict(solid=body, sites=sites, posts=rows, post_sleeves=post_sleeves, keep=keep, refused=refused)
 
 
-
 def _round_bottom(body):
     """The bottom plane's outline edges rounded EDGE_R[0] in one call: on the solid as built, else after ShapeFix, else on the solid
     read back from a STEP (the round refused on the built solid and took on its STEP, 2026-12-13). -> (solid, None | why)."""
@@ -725,26 +719,3 @@ def round_groups(body, keep=(), radii=EDGE_R, gap=4.0, batch=8, log=print, where
         h = len(gs) // 2
         stack += [gs[h:], gs[:h]]
     return body, refused
-
-
-if __name__ == "__main__":
-    import argparse
-    import time
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=str(ROOT / ".cache/work/torso/chassis"))
-    a = ap.parse_args()
-    import common
-    t0 = time.time()
-    import bom_config
-    r = build(common.stage4_rail_sites(), bom_config.section("torso-screws"))
-    s = r["solid"]
-    K = _K()
-    print(f"built in {time.time() - t0:.1f} s: faces {len(s.faces())}, edges {len(s.edges())}, volume {s.volume:.0f} mm3, valid {s.is_valid}")
-    free = keep_filter(r["keep"])
-    print("free sharp edges (bed apart)", len(K.sharp_edges(s, where=lambda m: free(m) and m[2] > Z_BOTTOM + 0.01)),
-          "refused junction groups", r["refused"])
-    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    from build123d import export_step
-    export_step(s, str(out / "spine_chassis.step"))
-    (out / "sites.json").write_text(json.dumps(r["sites"], indent=1))
-    print("wrote", out)

@@ -20,9 +20,9 @@ Stage 4's body is round by design too (forearm.py, owner 2026-12-21: the fork, f
 no search); here its interfaces and hardware holes. Print stage 4 on its
 horn cheek's outer face (up +x on R, -x on L) and the wrist block on its palm face (up +z). Body frame, mm.
 
-Built for the body by shoulder_clevis.py build (both sides, L = mirror x) and applied by its manifest (horn / idler screws from
+Built for the body by robot/body/components/arm.py (both sides, L = mirror x): horn / idler screws from
 the defined holes, cover screws and nuts and the wrist screws from the report's `sleeves` / `nuts`; the case screws come from
-hand.py). Run alone it writes a study copy to .cache/work/stage4-y/."""
+hand.py."""
 from __future__ import annotations
 
 import json
@@ -126,7 +126,6 @@ FORK_ROOT_R = (2.0, 1.5)                # cheek-bar roots (horn side, idler side
                                         # r 15.88 at the case's horn-side face (x 119.33; case r 14.3 there: 1.58 gap)
 SLOT_CORNER_R = 0.5                     # wrist nut slots: plan corners (2D)
 # ---- the hand servo's ends (DL: the ST3215 placement): stage 4's frames on its top end, the wrist block's legs on its bottom end
-SEAT_GAP, TINE_T, LEG_T = DL.SEAT_GAP, DL.TINE_T, DL.LEG_T
 TINE_OUT = (14.5, 13.5)                 # the tines end this far from the output axis, front (forearm.py: the back one now
                                         # tangent to its pad)
 PIN_PRESS = 0.02                        # the line pins' holes undersize (pressed)
@@ -231,8 +230,6 @@ def build_stage4(report=None, Ts=None):
 
 
 _faces_x = DL.faces_x
-
-
 
 
 def case_sleeves(which):
@@ -346,26 +343,3 @@ def build_wrist_block(report=None):
                nuts=nuts, wrist_nuts=wn)
     rep["sleeves"] = rep.get("sleeves", []) + slist
     return part, sleeves
-
-
-def to_mesh(sh, tol=0.03, ang=0.2):
-    import trimesh
-    v, f = sh.tessellate(tol, ang)
-    return trimesh.Trimesh([(p.X, p.Y, p.Z) for p in v], f)
-
-
-if __name__ == "__main__":
-    import build123d as bd
-    OUT.mkdir(parents=True, exist_ok=True)
-    rep = {}
-    for nm, fn in (("stage4_y", build_stage4), ("wrist_block", build_wrist_block)):
-        part, sleeves = fn(rep)
-        rep[f"{nm}_sleeves_volume_mm3"] = round(sum(s.volume for s in sleeves), 2)
-        rep[f"{nm}_mass_g_paht_cf"] = round(part.volume * 1.06e-3, 2)
-        bd.export_step(part, str(OUT / f"{nm}.step"))
-        for n2, sh in ((nm, part), (f"{nm}_sleeves", bd.Compound(sleeves))):
-            m = to_mesh(sh)
-            np.savez_compressed(OUT / f"{n2}.npz", vertices=np.asarray(m.vertices, float), faces=np.asarray(m.faces, np.int64))
-        print(nm, "valid", part.is_valid, "solids", len(part.solids()), "volume", round(part.volume, 1))
-    (OUT / "stage4_y_report.json").write_text(json.dumps(rep, indent=1, default=str))
-    print(json.dumps({k: v for k, v in rep.items() if k != "sleeves"}, default=str))

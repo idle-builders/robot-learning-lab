@@ -16,12 +16,10 @@ plate thicknesses, which the stacks keep:
 The coupler's ears stay inside the shin's bore about the ankle-pitch axis less SHIN_CLEAR (measured on the shin mesh).
 Printed up -x (R): the wheel-horn ear's outer face on the bed.
 
-  recreate:  .venv/bin/python -B robot/body/motor-refit/ankle_coupler_screws.py build   (parts + records.json in OUT)
-             .venv/bin/python -B robot/body/motor-refit/ankle_coupler_screws.py apply   (patch the roll-flip variant manifest)
+  .venv/bin/python -B robot/body/components/parts.py build foot.coupler
 """
 from __future__ import annotations
 
-import argparse
 import contextlib
 import json
 import sys
@@ -87,8 +85,6 @@ def washer_ring(a, b):
     return C.cut(C.cylinder(a, b, WASHER["outer_dia_mm"] / 2.0), C.cylinder(a, b, WASHER["inner_dia_mm"] / 2.0))
 
 
-
-
 WHEEL = CFG["WHEEL"]
 WHEEL_GROUPS = CFG["WHEEL_GROUPS"]
 
@@ -106,14 +102,12 @@ def shin_bore_r(shin, cy, cz, x0=72.0, x1=80.0):
     return float(min(r))
 
 
-
 def wheel_face(mesh, h, ring=3.0, n=8):
     """x of the wheel flange face around a hole: median of the first hit of axial rays on a ring around the hole opening."""
     a = np.asarray(h["axis_out"], float); o = np.asarray(h["opening"], float)
     pts = [o + np.array([0.0, ring * np.cos(t), ring * np.sin(t)]) + a * 8.0 for t in np.linspace(0, 2 * np.pi, n, endpoint=False)]
     loc, ray, _ = mesh.ray.intersects_location(pts, [-a] * n, multiple_hits=False)
     return float(np.median(loc[:, 0])) if len(loc) else None
-
 
 
 def wheel_hardware(iface, st, mesh, old_sleeves):
@@ -223,31 +217,3 @@ def build_right():
                           interfaces={k: v for k, v in itf.items()}, length_mm=L, stack_mm=stack, head_seat_y=y_seat,
                           plate_floor_before_mm=floor_now, tube_mm=sst["tube"], sleeve_line=sst["line"], shin_bore_r_mm=bore,
                           volume_after_mm3=C.volume(P.wrapped)))
-
-
-def build():
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "parts").mkdir(exist_ok=True)
-    MR.PARTS = OUT / "parts"
-    r = build_right()
-    recs = {}
-    for side in ("R", "L"):
-        parts = [(PART, r["part"], "printed"), (SLEEVES, r["sleeves"], "purchased")]
-        parts += [(f"{WASHER_PART}_{i}", w, "purchased") for i, w in enumerate(r["washers"])]   # one part per washer: a set item each
-        for base, shape, kind in parts:
-            sh = shape if side == "R" else C.mirror_x(shape)
-            nm = f"{side}_{base}"
-            rec = MR.save(nm, sh, kind)
-            if kind == "purchased":
-                rec.update(BOM_CONFIG.mass_record(nm, C.volume(sh), "ankle-coupler-screws", fallback="HARDWARE_MATERIAL", basis="native STEP volume"))
-            recs[nm] = rec
-    (OUT / "records.json").write_text(json.dumps(dict(plan=r["plan"], records=recs), indent=1) + "\n")
-    print("wrote", OUT / "records.json", flush=True)
-
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["build"])
-    ap.parse_args()
-    build()

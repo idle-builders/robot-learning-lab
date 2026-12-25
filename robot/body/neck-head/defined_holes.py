@@ -34,10 +34,6 @@ def connectors() -> dict:
     return json.loads((HERE / "connector_screws.json").read_text())["connectors"]
 
 
-def manifest_path() -> Path:
-    return ROOT / BOM_CONFIG.body_manifest()
-
-
 # The default manifest of the neck / head hole readers is the declared upstream shell-pass manifest, not the body manifest
 # (bom_config.body_manifest()): that is this chain's final output, so reading it made roll-flip-manifest (NP.apply -> head_screws) and the neck
 # connector builds circular in a clean rebuild. The neck servos, the head carrier's supplier spacers / nuts / boards and the skin sit

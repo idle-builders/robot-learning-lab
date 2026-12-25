@@ -39,12 +39,10 @@ the tube's end (on the -y wall's face) the plate records the head seat (screw_se
 screws. The 0.5 mm M3 washer would make 4.5 exactly, but its 3.2 hole under the M2 head (dk 3.5-3.8) leaves a 0.15-0.3 mm rim and
 it floats 0.6 mm on the M2 shank.
 
-  recreate:  .venv/bin/python -B robot/body/leg/foot_screws.py build   (parts + records.json in OUT)
-             .venv/bin/python -B robot/body/leg/foot_screws.py apply   (patch the roll-flip variant manifest)
+  .venv/bin/python -B robot/body/components/parts.py build foot.plate
 """
 from __future__ import annotations
 
-import argparse
 import contextlib
 import json
 import sys
@@ -71,7 +69,6 @@ SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-pa
 VARIANT = SHELL_PASS.with_name("assembly-parts-roll-flip.json")
 CONNECTOR = CFG["CONNECTOR"]
 PART, SLEEVES = CFG["PART"], CFG["SLEEVES"]
-OLD_SCREWS = ("B13_front_PA2x6_", "B13_rear_PA2x6_")
 SLIP_CLEAR = CFG["SLIP_CLEAR"]
 WASHER_PART, INSERT_PART = CFG["WASHER_PART"], CFG["INSERT_PART"]
 M2_MINOR_D = 1.567            # ISO 724 M2 minor diameter: the insert's modelled bore (as thigh_shell.py's)
@@ -154,10 +151,6 @@ def case_holes(iface):
             yield group, hole
 
 
-def build_right():
-    return build_plate(*plate_inputs())
-
-
 def build_plate(iface, sleeve_bounds, sites, level="final"):
     """Build the right plate and hardware from the chain or component skeleton inputs."""
     import foot_plate as FP
@@ -207,30 +200,3 @@ def build_plate(iface, sleeve_bounds, sites, level="final"):
                 plan=dict(holes=plan, boot_bosses=boot, rounds=dict(by="design (robot/body/leg/foot_plate.py)", level=level),
                           slip_clear_mm=SLIP_CLEAR, bore_dia_mm=round(2 * rb, 3), sleeve_od_mm=od, sleeve_id_mm=idia,
                           screw_seat_planes=seats, volume_after_mm3=C.volume(P.wrapped)))
-
-
-def build():
-    OUT.mkdir(parents=True, exist_ok=True)
-    MR.PARTS = OUT / "parts"
-    r = build_right()
-    recs = {}
-    for side in ("R", "L"):
-        parts = [(PART, r["part"], "printed"), (SLEEVES, r["sleeves"], "purchased")]
-        parts += [(f"{WASHER_PART}_{i}", w, "purchased") for i, w in enumerate(r["washers"])]   # one part per washer: a set item each
-        parts += [(f"{INSERT_PART}_{h}", w, "purchased") for h, w in sorted(r["inserts"].items())]   # the boot bosses' heat-set inserts
-        for base, shape, kind in parts:
-            sh = shape if side == "R" else C.mirror_x(shape)
-            nm = f"{side}_{base}"
-            rec = MR.save(nm, sh, kind)
-            if kind == "purchased":
-                rec.update(BOM_CONFIG.mass_record(nm, C.volume(sh), "foot-screws", fallback="HARDWARE_MATERIAL", basis="native STEP volume"))
-            recs[nm] = rec
-    (OUT / "records.json").write_text(json.dumps(dict(plan=r["plan"], records=recs), indent=1) + "\n")
-    print("wrote", OUT / "records.json", flush=True)
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["build"])
-    ap.parse_args()
-    build()
