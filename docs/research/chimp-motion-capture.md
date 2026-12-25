@@ -162,3 +162,14 @@ Two clips from a first frame of our generated clips (not real photos); the forwa
   failed on synthetic data alone and gained when it was mixed with real frames (2611.18674).
 - Rigged chimpanzees are sold with walk and run animations ($169-499 seen on TurboSquid and Free3D; a free low-detail one at vinish.dev);
   no downloadable ape motion capture found, joint-angle curves are printed in papers (gorilla knuckle-walking, PMC13781622).
+
+### Rigged apes to render (listings read 2026-12-25; nothing bought or downloaded)
+
+Usable: Male Chimpanzee Hairless, Animal Animator (Sketchfab c53e8ca0, free, CC BY, 5 clips); Animated Realistic
+Hairless Chimpanzee, Zerindo (Fab a3698cc4, CHF 43.17, .blend and FBX, face rig, AI use allowed); Gorilla_A1, Animated3D (Fab
+b04c05d4, CHF 34.53, .blend and FBX, 38 clips at 60 fps including jump, somersault, roll, chest pat, get up, play; AI use
+allowed); Pygmy Chimpanzee Bonobo, Nyi Nyi Tun (Fab 88714309, CHF 35.40, one clip, rig unclear, AI use allowed).
+None has fur; Blender can grow it. Fab's binding licence text was not readable: check before buying.
+Ruled out: Nestaeric's furry orangutans and VFX Grace's models (AI use: No); the "Western Chimpanzee" and "Animated
+Chimpanzee Pack" sets (the same animals from different sellers, game-like clip names: origin doubtful).
+Movement: 3D landmark paths of three real gorillas knuckle-walking, 16 trials at 60 Hz (Zenodo 21784326, CC BY 4.0).
