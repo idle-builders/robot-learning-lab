@@ -10,7 +10,9 @@ Model:
   cone about that middle and a twist range (soft, SIGMA_CONE).
 - Keypoints are two trackers' own landmarks, kept apart (they mark different anatomy): the human model (RTMPose
   halpe26: pelvis centre, wrist, ankle, heel, big toe) and the animal model (ViTPose APT-36K: tail base, front paw =
-  knuckles, back paw = mid-foot). Raw tracks, a sample below THR confidence weighs nothing.
+  knuckles, back paw = mid-foot). Hips, knees and shoulders carry the same name in both but sit steadily apart (hip
+  9-20% of a leg), so each tracker's point has its own fitted place along the limb (OFFSETS), the same left and right.
+  Raw tracks, a sample below THR confidence weighs nothing.
 - Bones: one skeleton per video set (its views are one chimp), pulled to one consensus skeleton for all sets
   (SIGMA_SET), the consensus pulled to Schoonaert et al. 2007's immature chimpanzee proportions (LIT, SIGMA_LIT). Both
   the consensus leg and each clip's leg (thigh + shank) are anchored to unit length so only proportions vary.
@@ -54,21 +56,24 @@ import ape_retarget as R
 THR = .35
 # model points; each tracker channel names the model point it marks
 SIDES = ('l', 'r')
-LIMB_PTS = ('shoulder', 'elbow', 'wrist', 'paw', 'hip', 'knee', 'ankle', 'heel', 'toe', 'back_paw')
+OFFSETS = [f'{j}_{t}' for j in ('shoulder', 'hip', 'knee') for t in 'ha']  # h: human model's point, a: animal model's
+LIMB_PTS = ('shoulder', 'elbow', 'wrist', 'paw', 'hip', 'knee', 'ankle', 'heel', 'toe', 'back_paw', *OFFSETS)
 PTS = ['nose', 'neck', 'pelvis', 'tail'] + [f'{s}_{p}' for s in SIDES for p in LIMB_PTS]
 PI_ = {n: i for i, n in enumerate(PTS)}
 HUMAN = dict(nose='nose', neck='neck', pelvis='hip', **{f'{s}_{p}': f'{s}_{q}' for s in SIDES for p, q in (
-    ('shoulder', 'shoulder'), ('elbow', 'elbow'), ('wrist', 'wrist'), ('hip', 'hip'), ('knee', 'knee'),
+    ('shoulder_h', 'shoulder'), ('elbow', 'elbow'), ('wrist', 'wrist'), ('hip_h', 'hip'), ('knee_h', 'knee'),
     ('ankle', 'ankle'), ('heel', 'heel'), ('toe', 'big_toe'))})
 ANIMAL = dict(nose='nose', neck='neck', tail='tail', **{f'{s}_{p}': f'{s}_{q}' for s in SIDES for p, q in (
-    ('shoulder', 'shoulder'), ('elbow', 'elbow'), ('paw', 'front_paw'), ('hip', 'hip'), ('knee', 'knee'),
+    ('shoulder_a', 'shoulder'), ('elbow', 'elbow'), ('paw', 'front_paw'), ('hip_a', 'hip'), ('knee_a', 'knee'),
     ('back_paw', 'back_paw'))})
 CHANNELS = (('human', 'rtm', R.H, HUMAN), ('animal', 'vit', R.A, ANIMAL))
-CHAINS = (('shoulder', 'elbow', 'wrist', 'paw'), ('hip', 'knee', 'ankle', 'heel', 'toe', 'back_paw'))
+CHAINS = (('shoulder_h', 'shoulder_a', 'elbow', 'wrist', 'paw'),
+          ('hip_h', 'hip_a', 'knee_h', 'knee_a', 'ankle', 'heel', 'toe', 'back_paw'))
 LIMBS = ('l_arm', 'r_arm', 'l_leg', 'r_leg')
-LIMB_SHARED = {'l_arm': ('l_shoulder', 'l_elbow'), 'r_arm': ('r_shoulder', 'r_elbow'),
-               'l_leg': ('l_hip', 'l_knee'), 'r_leg': ('r_hip', 'r_knee')}
-LIMB_DISTAL = {f'{s}_{k}': tuple(f'{s}_{p}' for p in ch[1:])
+# the points both trackers mark, (human's, animal's)
+LIMB_SHARED = {f'{s}_{k}': tuple((f'{s}_{a}', f'{s}_{b}') for a, b in v) for s in SIDES for k, v in dict(
+    arm=(('shoulder_h', 'shoulder_a'), ('elbow', 'elbow')), leg=(('hip_h', 'hip_a'), ('knee_h', 'knee_a'))).items()}
+LIMB_DISTAL = {f'{s}_{k}': tuple(f'{s}_{p}' for p in ch[2:])
                for s in SIDES for k, ch in zip(('arm', 'leg'), CHAINS)}
 PT_LIMB = {PI_[pt]: l for l, limb in enumerate(LIMBS) for pt in LIMB_DISTAL[limb]}
 TRACKER_THR, GEN_THR, GEN_DOWNWEIGHT = .15, .18, .01
@@ -77,7 +82,9 @@ TRACKER_THR, GEN_THR, GEN_DOWNWEIGHT = .15, .18, .01
 BONES = dict(hw=(.12, .03, .4), px=(0., -.25, .25), pz=(0., -.25, .25), tx=(-.1, -.4, .2), tz=(0., -.3, .3),
              trunk=(1., .5, 1.6), sw=(.18, .05, .45), sd=(.05, -.15, .3), head_f=(.15, 0., .45), head_u=(.15, -.1, .45),
              upper=(.53, .3, .9), fore=(.54, .3, .9), paw=(.2, .05, .5), thigh=(.51, .3, .7), shin=(.49, .3, .7),
-             heel=(.08, 0., .25), toe=(.25, .05, .5), mid=(.15, 0., .4), foot_h=(.06, 0., .2))
+             heel=(.08, 0., .25), toe=(.25, .05, .5), mid=(.15, 0., .4), foot_h=(.06, 0., .2),
+             **{o: (0., -.3, .3) for o in OFFSETS})  # up the limb from the joint
+SIGMA_OFFSET = .08
 BN = list(BONES)
 BI = {n: i for i, n in enumerate(BN)}
 B0 = np.array([BONES[n][0] for n in BN])
@@ -147,6 +154,11 @@ for s in SIDES:
         f'{s}_back_paw': (_root_s + [S[f'{s}_{k}'] for k in ('hip_x', 'hip_y', 'hip_z', 'knee', 'ank_pitch', 'ank_roll')],
                           ('hw', 'thigh', 'shin', 'mid', 'foot_h')),
     })
+for s in SIDES:
+    for t in 'ha':
+        _pt_deps[f'{s}_shoulder_{t}'] = (_pt_deps[f'{s}_elbow'][0], ('trunk', 'sw', 'sd', f'shoulder_{t}'))
+        _pt_deps[f'{s}_hip_{t}'] = (_pt_deps[f'{s}_knee'][0], ('hw', f'hip_{t}'))
+        _pt_deps[f'{s}_knee_{t}'] = (_pt_deps[f'{s}_knee'][0], ('hw', 'thigh', f'knee_{t}'))
 PT_STATES = [_pt_deps[n][0] for n in PTS]
 PT_BONES = [[BI[k] for k in _pt_deps[n][1]] for n in PTS]
 ENDS = [PI_[f'{s}_{q}'] for s in SIDES for q in ('paw', 'heel', 'toe', 'back_paw')]
@@ -236,6 +248,9 @@ def fk(X, b):
                      ('toe', an + mv(Rf, [b['toe'], 0, -b['foot_h']])),
                      ('back_paw', an + mv(Rf, [b['mid'], 0, -b['foot_h']]))):
             P[:, PI_[f'{s}_{n}']] = p
+        for n, o, Rm in (('shoulder', sh, Ra), ('hip', hp, Rh), ('knee', kn, Rh)):
+            for t in 'ha':
+                P[:, PI_[f'{s}_{n}_{t}']] = o + mv(Rm, [0, 0, b[f'{n}_{t}']])
     return P
 
 
@@ -473,17 +488,15 @@ def attribute(c, p):
                 kp, w = front_at((kp, w), p['cf'][6])
                 pr = project(P[:, ch['pts']], c.B_front, Rf, p['cf'][3], p['cf'][4:6], p['cf'][7])
             ch_data.append((kp, w, pr, {pt: j for j, pt in enumerate(ch['pts'])}))
-        kp0, w0, _, idx0 = ch_data[0]
-        kp1, w1, _, idx1 = ch_data[1]
+        kp0, w0, pr0, idx0 = ch_data[0]
+        kp1, w1, pr1, idx1 = ch_data[1]
         for l, limb in enumerate(LIMBS):
-            for name in LIMB_SHARED[limb]:
-                pt = PI_[name]
-                if pt in idx0 and pt in idx1:
-                    j0, j1 = idx0[pt], idx1[pt]
-                    m = (w0[:, j0] > 0) & (w1[:, j1] > 0)
-                    d = np.linalg.norm(kp0[:, j0] - kp1[:, j1], axis=-1) / s0
-                    disagree[vi, :, l] = np.maximum(disagree[vi, :, l], np.where(m, d, 0.))
-                    has_both[vi, :, l] |= m
+            for n0, n1 in LIMB_SHARED[limb]:  # disagreement beyond the two landmarks' fitted places
+                j0, j1 = idx0[PI_[n0]], idx1[PI_[n1]]
+                m = (w0[:, j0] > 0) & (w1[:, j1] > 0)
+                d = np.linalg.norm((kp0[:, j0] - pr0[:, j0]) - (kp1[:, j1] - pr1[:, j1]), axis=-1) / s0
+                disagree[vi, :, l] = np.maximum(disagree[vi, :, l], np.where(m, d, 0.))
+                has_both[vi, :, l] |= m
             esum, cnt = np.zeros(T), np.zeros(T)
             for kp, w, pr, idx in ch_data:
                 for name in LIMB_DISTAL[limb]:
@@ -519,7 +532,7 @@ def _ranges(mask, frames):
 
 def residuals(z, clips):
     cons, per = unpack(z, clips)
-    r = [lit_prior(cons), [(cons['thigh'] + cons['shin'] - 1.) / 1e-3]]
+    r = [lit_prior(cons), [(cons['thigh'] + cons['shin'] - 1.) / 1e-3], [cons[o] / SIGMA_OFFSET for o in OFFSETS]]
     for c, p in zip(clips, per):
         r.append((np.array([p['b'][k] - cons[k] for k in BN]) / (SIGMA_SET * np.maximum(np.abs(B0), .05))))
         r.append([(p['b']['thigh'] + p['b']['shin'] - 1.) / 1e-3])
@@ -547,7 +560,7 @@ def sparsity(clips):
     nb = len(BN)
     lit_cols = {'thigh': [BI['thigh']], 'shin': [BI['shin']], 'upper': [BI['upper']], 'fore': [BI['fore']],
                 'shoulder_to_hip': [BI['trunk'], BI['sd']]}
-    blocks = [(1, lit_cols[k]) for k in LIT] + [(1, [BI['thigh'], BI['shin']])]
+    blocks = [(1, lit_cols[k]) for k in LIT] + [(1, [BI['thigh'], BI['shin']])] + [(1, [BI[o]]) for o in OFFSETS]
     end_states = sorted({j for pt in ENDS for j in PT_STATES[pt]})
     end_bones = sorted({j for pt in ENDS for j in PT_BONES[pt]})
     for c, d in zip(clips, lay):

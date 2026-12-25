@@ -41,7 +41,7 @@ each large residual attributed to one of these three by its signature, not a sin
 | generated split-screen video (2-3 views) | any move on demand, views of one instant, 3D | AI artifacts, time (slow motion), physics |
 | CGI re-tracking (3D chimp model rendered and compared, silhouettes as well as joints) | dense evidence (whole outline), self-occlusion handled | needs a rigged chimp model (download, ask first) and a renderer (Blender: not installed) |
 | synthetic ground truth (our skeleton rendered with known motion) | measuring the tracker's and solver's own error | only as realistic as the render |
-| world models (2D, 3D or joints out) | to be found out | to be found out |
+| world models that output video and body motion together (below) | any move on demand with its joint curves; one model also reads joints from video | learns our labels' errors; physics not guaranteed; no animal results published |
 | real chimp footage and datasets (below) | real physics and timing; ape-trained trackers | one view, no camera calibration, 2D labels only |
 
 Real-chimp datasets (pages read 2026-12-25; all 2D, none calibrated):
@@ -95,3 +95,30 @@ Tracking error of the human-model points, % of the leg, median / 90th percentile
 - Knuckle-walk and chest beat have large but steady height gaps between panels: camera perspective and elevation, the
   next change.
 - The earlier single-clip figure (3.9%) came from the version whose skeleton could shrink, and is void.
+
+### Landmark places per tracker (2026-12-25)
+
+The human model marks the hip 9-20% of a leg above the animal model's, the knee mostly 4-14%, with usually 2-5%
+wobble: different spots, not guesses. Each tracker's shoulder, hip and knee now has its own fitted place along the
+limb. Real clips improve a little (chest beat side view p90 9.7 to 8.4, knuckle-walk side animal 14.8 to 11.2) and false
+"tracker" flags drop (hops left leg 80% to 1%). **Not yet sound:** where the legs hardly move the place slides along the
+limb unseen; on known motion the chest beat got worse, 3D median 3.1% to 19.5% of the leg (hops 3.8 to 4.3, walk 12.6 to
+14.7). It needs a constraint before the numbers above count as better.
+
+## 6. World models that generate video and motion together (sources read 2026-12-25)
+
+The 2026 pattern is one model that denoises video and "action" (any per-frame vector) together: World Action Models.
+
+- **Cosmos 3** (NVIDIA, arXiv 2606.02800; code github.com/NVIDIA/cosmos-framework; OpenMDW-1.1, commercial use allowed):
+  Edge 4B, Nano 16B, Super 64B, open weights. One model, three uses: text or image to video plus action, video to
+  action, action to video. A new body gets its own slot and freshly trained input and output layers
+  (`domain_utils.py`; an example converts 21-point hand skeletons to 57 numbers per frame; the padded vector is 64).
+  Our 35 chimp states fit. Several views go in as one tiled canvas, like our split-screen clips. Edge: 256p or 480p, 50-150
+  frames. Stated weaknesses: implausible dynamics, morphing, action drifting from video. Nothing on animals.
+- One GPU is unproven: published fine-tunes use 4-8 GPUs or more (Edge video 4-8, the vineyard LoRA on Nano 8 x A100 80 GB); no memory
+  figures are published.
+- DreamZero (Wan 14B, Apache-2.0 code): a new robot from 30 minutes of data; 4 GPUs by default. WE-Dream: a humanoid's
+  whole body, 16B.
+- AnimaX (arXiv 2506.19851): four views plus skeleton maps, triangulated to 3D, the closest idea; no code or weights released.
+- SAM 3D Animal, ORMA: 3D animals from one camera, four-legged body models only, no apes.
+

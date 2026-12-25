@@ -29,7 +29,8 @@ DT, YAW_FRONT, ELEV = .4, .15, .08  # frames, rad, rad: the front view's offset,
 DISTANCE = 8.  # leg lengths from camera to ape
 ARTIFACT = (28, 50)
 TRUE_BONES = dict(hw=.16, px=.02, pz=.03, tx=-.12, tz=.02, trunk=1.06, sw=.24, sd=.06, head_f=.2, head_u=.18, upper=.56,
-                  fore=.52, paw=.22, thigh=.5, shin=.5, heel=.07, toe=.28, mid=.14, foot_h=.06)
+                  fore=.52, paw=.22, thigh=.5, shin=.5, heel=.07, toe=.28, mid=.14, foot_h=.06,
+                  shoulder_h=.03, shoulder_a=-.02, hip_h=.07, hip_a=-.07, knee_h=.03, knee_a=-.06)
 
 
 def states(t, move):
@@ -123,7 +124,7 @@ def rough_points(c, names):
     human = {C.PTS[p]: j for j, p in enumerate(c.side.ch[0]['pts'])}
     P = np.zeros((c.T, len(names), 3))
     for j, n in enumerate(names):
-        k = human[{'hip': 'pelvis'}.get(n, n)]
+        k = human[n if n in human else 'pelvis' if n == 'hip' else f'{n}_h']
         s, f = c.side.ch[0]['kp'][:, k], c.front.ch[0]['kp'][1:-1, k]
         P[:, j] = np.stack([s[:, 0], f[:, 0], -.5 * (s[:, 1] + f[:, 1])], -1)
     return P / LEG_PX
@@ -174,6 +175,8 @@ def main():
         P0 = C.fk(c.X0, dict(zip(C.BN, C.B0)))
         rel = lambda V: V - V[T // 2, C.PI_['pelvis']]
         err = 100 * np.linalg.norm(rel(Q) - rel(P), axis=-1)  # % of the leg
+        own = lambda V: V - V[:, [C.PI_['pelvis']]]
+        pose = 100 * np.linalg.norm(own(Q) - own(P), axis=-1)  # each frame about its own pelvis: without the path
         err0 = 100 * np.linalg.norm(rel(P0) - rel(P), axis=-1)
         ang = lambda n: round(float(np.degrees(np.median(np.abs(
             np.stack([p['X'][:, C.S[f'{s}_{n}']] - X[:, C.S[f'{s}_{n}']] for s in C.SIDES]))))), 1)
@@ -183,6 +186,8 @@ def main():
             move=mv, perspective=a.perspective, status=int(sol.status), cost=round(float(sol.cost), 1),
             start_error_3d_pct_leg=round(float(np.median(err0)), 1),
             error_3d_pct_leg=dict(p50=round(float(np.median(err)), 1), p90=round(float(np.percentile(err, 90)), 1)),
+            pose_error_pct_leg={q: round(float(np.percentile(pose, q)), 1) for q in (50, 90)},
+            offsets={k: [TRUE_BONES[k], round(float(p['b'][k]), 3)] for k in C.OFFSETS},
             worst_points={C.PTS[j]: round(float(np.median(err[:, j])), 1) for j in np.argsort(np.median(err, 0))[::-1][:5]},
             angle_error_deg=dict(shoulder=turn('sh'), hip=turn('hip'), **{n: ang(n) for n in ('elbow', 'knee', 'ank_pitch')}),
             bone_error_pct={k: round(100 * float(p['b'][k] / TRUE_BONES[k] - 1), 1)
