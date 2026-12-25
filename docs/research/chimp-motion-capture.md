@@ -189,3 +189,15 @@ Cosmos 3 Super frame:
   the picture. Untested for apes; whether the limbs stay where the depth puts them must be measured.
 - Movement as ape films do it: actors on all fours with arm extensions; Creature Bionics gives a quadruped walk and a walk-and-run
   as free FBX (credit required, finished material to be sent to them).
+
+### Repainting with another model, not Cosmos (owner, 2026-12-26)
+
+Cosmos is kept for its physics; repainting needs none, and pictures from Cosmos would let the reader learn Cosmos's own
+quirks. The painter must follow a given movement exactly, so it needs a depth or edge input, not only a text instruction:
+
+- Open, with depth, edge and pose control: Wan 2.2 VACE-Fun 14B (Apache 2.0) and LTX-2.5 Union Control (32 GB card or more, its
+  maker says). Using both varies the look.
+- Veo: Flow now edits uploaded video with Omni Flash 1.2 only, by text; several reviews say uploads are not available in
+  Switzerland, the EEA or the UK.
+- Runway Aleph, Luma Modify, Kling: paid, and steered by the clip and text rather than by a depth video.
+Not tested here. No source shows a 3D animal repainted with its limbs measured, so that is our first check.
