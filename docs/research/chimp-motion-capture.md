@@ -42,7 +42,16 @@ each large residual attributed to one of these three by its signature, not a sin
 | CGI re-tracking (3D chimp model rendered and compared, silhouettes as well as joints) | dense evidence (whole outline), self-occlusion handled | needs a rigged chimp model (download, ask first) and a renderer (Blender: not installed) |
 | synthetic ground truth (our skeleton rendered with known motion) | measuring the tracker's and solver's own error | only as realistic as the render |
 | world models (2D, 3D or joints out) | to be found out | to be found out |
-| real chimp footage and datasets | real physics and timing | one view, uncontrolled, rights; availability to be checked |
+| real chimp footage and datasets (below) | real physics and timing; ape-trained trackers | one view, no camera calibration, 2D labels only |
+
+Real-chimp datasets (pages read 2026-12-25; all 2D, none calibrated):
+
+| dataset | what it is | use for us | terms and access |
+|---|---|---|---|
+| ChimpACT (arXiv 2310.16447) | 163 zoo clips of about 1,000 frames, 25 fps; 16 points, labelled every 10th frame (about 16,000 frames), behaviour labels | real timing: speeds, contact times, flight; measure our trackers on real chimps | CC BY-NC 4.0; request form; about 5 GB release, 12 GB processed |
+| OpenApePose (eLife 86873) | 71,868 photos (18,010 chimpanzee), 16 points; a trained HRNet-w48 model in the archive | an ape-trained third tracker; ground truth for the 2D error of our two | MIT; 175 GB on Dryad (login) or Google Drive |
+| DeepWild (Zenodo 7414432) | DeepLabCut model for wild Pan, 18 points | a fourth tracker | Zenodo "Other (Open)", GitHub MIT; 57 MB; some training frames not public |
+| SynPanZ (arXiv 2611.18674) | 83 Blender clips from a self-made rigged chimp, 2D labels | the rig would serve the CGI route | no download, rig or 3D release found |
 
 ## 4. Stages
 
@@ -60,8 +69,29 @@ read-only) on code and results, fix, rerun. After two rounds without progress, c
 
 ## 5. Results
 
-### Stage 1, first runs (2026-12-25)
+### Solver on known motion (`chimp_mocap_check.py`, 2026-12-25)
 
-Three split-screen sets (biped hops, knuckle-walk bounce, chest beat; 4 s, side and front view). Fitting one clip to
-convergence (biped hops, 76 s): median tracking error 3.9% of the leg (side 11.6 px, front 7.0 px of a 231 px leg), no
-frame over 10%. Earlier runs stopped after effectively one step (150 evaluations) and are void.
+Three scripted motions, tracker-like faults (about 2% of a leg noise, 5% missing, 5% left/right swaps), 72 frames.
+Error of the recovered 3D points, % of the leg, median / 90th percentile:
+
+| cameras | hops, arms raised sideways | knuckle-walk, .9 leg/s | chest beat |
+|---|---|---|---|
+| no perspective (as the solver assumed) | 3.3 / 5.3 | 3.4 / 6.2 | 2.8 / 4.6 |
+| real perspective, 8 legs away | 6.6 / 23.3 | 22.2 / 56.8 (not converged) | 5.6 / 10.3 |
+
+This is the solver's own cost, not the trackers' on chimp images. What the test and the reviews changed: tracking
+error divided by the fitted camera scale let the skeleton shrink (Gemini); three-angle shoulders and hips lock in poses
+the ape uses, now ball joints; one mislabelled frame could start a full spin; body and cameras could tilt together.
+
+### Three split-screen sets (2026-12-25, one skeleton per set, no perspective yet)
+
+Tracking error of the human-model points, % of the leg, median / 90th percentile: hops side 4.3 / 16.7, front 4.2 /
+10.5; knuckle-walk 4.7 / 10.4 and 5.7 / 13.9; chest beat 4.3 / 9.8 and 4.6 / 11.5.
+
+- **Generator artifact, proven without any skeleton:** in the hops set the wrists' height above the neck differs
+  between the panels by 50-80% of a leg from about frame 35 to 85, in both trackers, and the images show it: hands above
+  the head from the side, beside it from the front at the same instant. Split-screen views are not one motion for the
+  arms there; section 11 of movement-set.md checked timing only and missed it.
+- Knuckle-walk and chest beat have large but steady height gaps between panels: camera perspective and elevation, the
+  next change.
+- The earlier single-clip figure (3.9%) came from the version whose skeleton could shrink, and is void.
