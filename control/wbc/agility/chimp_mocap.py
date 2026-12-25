@@ -3,16 +3,18 @@ cameras fitted to every view's tracked joints at once (owner, 2026-12-25; plan a
 docs/research/chimp-motion-capture.md).
 
 Model:
-- Skeleton: pelvis root (position, yaw-roll-pitch), chest (3 joints), head (2), per arm shoulder flexion, abduction and
-  twist (flexion first: no gimbal lock at 90 deg flexion, knuckle-walking), elbow, and wrist flexion and deviation, per
-  leg hip flexion, abduction and rotation, knee, ankle pitch and roll: NS = 35 states per frame.
+- Skeleton: pelvis root (position, yaw-roll-pitch), chest (3 joints), head (2), per arm a shoulder ball joint, elbow,
+  and wrist flexion and deviation, per leg a hip ball joint, knee, ankle pitch and roll: NS = 35 states per frame. A
+  ball joint is a rotation vector from the middle of its range (BALL), so its singularity points where the limb cannot
+  go; any order of three angles locks somewhere the ape does go (arm forward, or raised sideways). Its limits are a
+  cone about that middle and a twist range (soft, SIGMA_CONE).
 - Keypoints are two trackers' own landmarks, kept apart (they mark different anatomy): the human model (RTMPose
   halpe26: pelvis centre, wrist, ankle, heel, big toe) and the animal model (ViTPose APT-36K: tail base, front paw =
   knuckles, back paw = mid-foot). Raw tracks, a sample below THR confidence weighs nothing.
 - Bones: one skeleton per video set (its views are one chimp), pulled to one consensus skeleton for all sets
   (SIGMA_SET), the consensus pulled to Schoonaert et al. 2007's immature chimpanzee proportions (LIT, SIGMA_LIT). Both
   the consensus leg and each clip's leg (thigh + shank) are anchored to unit length so only proportions vary.
-- Joint limits: hard bounds (LIMITS); no published chimpanzee range-of-motion table was found, so they are generous
+- Joint limits: hard bounds (LIMITS), cones for the ball joints; no published chimpanzee range-of-motion table was found, so they are generous
   anatomical guesses.
 - Motion model (a Kalman smoother's, solved over whole clips at once): each state's second difference per frame is
   penalised, looser for fast distal joints (SIGMA_ACC).
@@ -79,11 +81,14 @@ STATE = [('x', -50, 50), ('y', -50, 50), ('z', -50, 50), ('yaw', -4 * PI, 4 * PI
          ('pitch', -4 * PI, 4 * PI), ('sp_pitch', -.6, 1.2), ('sp_roll', -.5, .5), ('sp_yaw', -.7, .7),
          ('head_pitch', -.8, .8), ('head_yaw', -1.2, 1.2)]
 for s in SIDES:
-    STATE += [(f'{s}_sh_flex', -1.2, 3.3), (f'{s}_sh_abd', -.7, 1.45), (f'{s}_sh_twist', -2.4, 2.4),
+    STATE += [(f'{s}_sh_{k}', -2.8, 2.8) for k in 'xyz']
+    STATE += [
               (f'{s}_elbow', 0., 2.6), (f'{s}_wr_flex', -1.5, 1.5), (f'{s}_wr_dev', -.8, .8),
-              (f'{s}_hip_flex', -.6, 2.8), (f'{s}_hip_abd', -.5, 1.3),
-              (f'{s}_hip_rot', -1.2, 1.2), (f'{s}_knee', 0., 2.7), (f'{s}_ank_pitch', -.9, .9),
-              (f'{s}_ank_roll', -.5, .5)]
+              (f'{s}_hip_x', -2.8, 2.8), (f'{s}_hip_y', -2.8, 2.8), (f'{s}_hip_z', -2.8, 2.8),
+              (f'{s}_knee', 0., 2.7), (f'{s}_ank_pitch', -.9, .9), (f'{s}_ank_roll', -.5, .5)]
+# ball joints: middle of the range as flexion and abduction, largest swing from it, largest twist (rad)
+BALL = dict(sh=(1.2, .6, 2.1, 1.7), hip=(1.1, .3, 1.5, 1.))
+SIGMA_CONE = .1
 S = {n: i for i, (n, *_) in enumerate(STATE)}
 NS = len(STATE)
 LIMITS = np.array([[lo, hi] for _, lo, hi in STATE])
@@ -91,8 +96,8 @@ LIMITS = np.array([[lo, hi] for _, lo, hi in STATE])
 _acc = {'x': .05, 'y': .05, 'z': .05, 'yaw': .08, 'roll': .08, 'pitch': .08, 'sp_pitch': .1, 'sp_roll': .1,
         'sp_yaw': .1, 'head_pitch': .15, 'head_yaw': .15}
 for s in SIDES:
-    _acc.update({f'{s}_sh_flex': .3, f'{s}_sh_abd': .3, f'{s}_sh_twist': .3, f'{s}_elbow': .45, f'{s}_wr_flex': .5,
-                 f'{s}_wr_dev': .5, f'{s}_hip_flex': .3, f'{s}_hip_abd': .25, f'{s}_hip_rot': .25, f'{s}_knee': .4,
+    _acc.update({f'{s}_{j}_{k}': .3 for j in ('sh', 'hip') for k in 'xyz'})
+    _acc.update({f'{s}_elbow': .45, f'{s}_wr_flex': .5, f'{s}_wr_dev': .5, f'{s}_knee': .4,
                  f'{s}_ank_pitch': .4, f'{s}_ank_roll': .3})
 SIGMA_ACC = np.array([_acc[n] for n, *_ in STATE])
 # weak pull to neutral for redundant / low-leverage joints (chest vs pelvis, wrist when paw unobserved, ankle roll)
@@ -102,7 +107,7 @@ NEUTRAL_IX = [i for i, _ in _neutral]
 NEUTRAL_SIG = np.array([sig for _, sig in _neutral])
 SIGMA_PX = .03  # tracked point noise, of the leg's image length
 HUBER = 2.  # in SIGMA_PX units: beyond this a tracked point counts linearly (outliers)
-SIGMA_FLOOR, EPS_FLOOR = .01, .005
+SIGMA_FLOOR, EPS_FLOOR = .01, .002
 EM_ROUNDS = 3
 CAM_SIDE, CAM_FRONT = 5, 7  # side: elev, roll, scale, offset (2); front: elev, roll, yaw, scale, offset (2), dt
 
@@ -113,20 +118,20 @@ _pt_deps = dict(pelvis=(_root_s, ('px', 'pz')), tail=(_root_s, ('tx', 'tz')), ne
 for s in SIDES:
     _pt_deps.update({
         f'{s}_shoulder': (_chest_s, ('trunk', 'sw', 'sd')),
-        f'{s}_elbow': (_chest_s + [S[f'{s}_sh_flex'], S[f'{s}_sh_abd']], ('trunk', 'sw', 'sd', 'upper')),
-        f'{s}_wrist': (_chest_s + [S[f'{s}_{k}'] for k in ('sh_flex', 'sh_abd', 'sh_twist', 'elbow')],
+        f'{s}_elbow': (_chest_s + [S[f'{s}_sh_{k}'] for k in 'xyz'], ('trunk', 'sw', 'sd', 'upper')),
+        f'{s}_wrist': (_chest_s + [S[f'{s}_{k}'] for k in ('sh_x', 'sh_y', 'sh_z', 'elbow')],
                        ('trunk', 'sw', 'sd', 'upper', 'fore')),
-        f'{s}_paw': (_chest_s + [S[f'{s}_{k}'] for k in ('sh_flex', 'sh_abd', 'sh_twist', 'elbow', 'wr_flex', 'wr_dev')],
+        f'{s}_paw': (_chest_s + [S[f'{s}_{k}'] for k in ('sh_x', 'sh_y', 'sh_z', 'elbow', 'wr_flex', 'wr_dev')],
                      ('trunk', 'sw', 'sd', 'upper', 'fore', 'paw')),
         f'{s}_hip': (_root_s, ('hw',)),
-        f'{s}_knee': (_root_s + [S[f'{s}_hip_flex'], S[f'{s}_hip_abd']], ('hw', 'thigh')),
-        f'{s}_ankle': (_root_s + [S[f'{s}_{k}'] for k in ('hip_flex', 'hip_abd', 'hip_rot', 'knee')],
+        f'{s}_knee': (_root_s + [S[f'{s}_hip_{k}'] for k in 'xyz'], ('hw', 'thigh')),
+        f'{s}_ankle': (_root_s + [S[f'{s}_{k}'] for k in ('hip_x', 'hip_y', 'hip_z', 'knee')],
                        ('hw', 'thigh', 'shin')),
-        f'{s}_heel': (_root_s + [S[f'{s}_{k}'] for k in ('hip_flex', 'hip_abd', 'hip_rot', 'knee', 'ank_pitch', 'ank_roll')],
+        f'{s}_heel': (_root_s + [S[f'{s}_{k}'] for k in ('hip_x', 'hip_y', 'hip_z', 'knee', 'ank_pitch', 'ank_roll')],
                       ('hw', 'thigh', 'shin', 'heel', 'foot_h')),
-        f'{s}_toe': (_root_s + [S[f'{s}_{k}'] for k in ('hip_flex', 'hip_abd', 'hip_rot', 'knee', 'ank_pitch', 'ank_roll')],
+        f'{s}_toe': (_root_s + [S[f'{s}_{k}'] for k in ('hip_x', 'hip_y', 'hip_z', 'knee', 'ank_pitch', 'ank_roll')],
                      ('hw', 'thigh', 'shin', 'toe', 'foot_h')),
-        f'{s}_back_paw': (_root_s + [S[f'{s}_{k}'] for k in ('hip_flex', 'hip_abd', 'hip_rot', 'knee', 'ank_pitch', 'ank_roll')],
+        f'{s}_back_paw': (_root_s + [S[f'{s}_{k}'] for k in ('hip_x', 'hip_y', 'hip_z', 'knee', 'ank_pitch', 'ank_roll')],
                           ('hw', 'thigh', 'shin', 'mid', 'foot_h')),
     })
 PT_STATES = [_pt_deps[n][0] for n in PTS]
@@ -149,6 +154,44 @@ def rz(a):
     return np.stack([np.stack([c, -s, o], -1), np.stack([s, c, o], -1), np.stack([o, o, i], -1)], -2)
 
 
+def ball_mid(joint, sg):
+    f, a, *_ = BALL[joint]
+    return (ry(np.array([-f])) @ rx(np.array([sg * a])))[0]
+
+
+def ball_rot(X, s, joint):
+    """Limb rotation in its parent frame (T, 3, 3); left and right mirror each other."""
+    sg = 1. if s == 'l' else -1.
+    i = S[f'{s}_{joint}_x']
+    return ball_mid(joint, sg) @ Rotation.from_rotvec(X[:, i:i + 3] * [sg, 1., sg]).as_matrix()
+
+
+def ball_state(M, s, joint):
+    """Inverse of ball_rot, on one continuous branch over the frames."""
+    sg = 1. if s == 'l' else -1.
+    v = Rotation.from_matrix(ball_mid(joint, sg).T @ M).as_rotvec()
+    for t in range(1, len(v)):
+        n = np.linalg.norm(v[t]) + 1e-9
+        o = v[t] * (1 - 2 * PI / n)
+        if np.linalg.norm(o - v[t - 1]) < np.linalg.norm(v[t] - v[t - 1]) and np.linalg.norm(o) < 1.3 * PI:
+            v[t] = o
+    return v * [sg, 1., sg]
+
+
+def cone(X):
+    """Per frame and ball joint: swing and twist beyond the joint's limits (T, 8), rad, 0 inside."""
+    out = []
+    for s in SIDES:
+        for j, (_, _, swing, twist) in BALL.items():
+            i = S[f'{s}_{j}_x']
+            v = X[:, i:i + 3]
+            n = np.linalg.norm(v, axis=1) + 1e-9
+            w, z = np.cos(n / 2), np.sin(n / 2) * v[:, 2] / n
+            out.append(np.maximum(0, 2 * np.arccos(np.clip(np.hypot(w, z), 0, 1)) - swing))
+            out.append(np.maximum(0, np.abs(2 * np.arctan2(z * np.sign(w), np.abs(w))) - twist))
+    return np.stack(out, 1)
+
+
 def fk(X, b):
     """Model points (T, len(PTS), 3) from states X (T, NS) and bones b (dict). World: x forward, y the ape's left, z up."""
     g = lambda n: X[:, S[n]]
@@ -164,13 +207,13 @@ def fk(X, b):
     P[:, PI_['nose']] = neck + mv(Rc @ rz(g('head_yaw')) @ ry(-g('head_pitch')), [b['head_f'], 0, b['head_u']])
     for s, sg in (('l', 1.), ('r', -1.)):
         sh = neck + mv(Rc, [0, sg * b['sw'], -b['sd']])
-        Ra = Rc @ ry(-g(f'{s}_sh_flex')) @ rx(sg * g(f'{s}_sh_abd')) @ rz(sg * g(f'{s}_sh_twist'))
+        Ra = Rc @ ball_rot(X, s, 'sh')
         el = sh + mv(Ra, [0, 0, -b['upper']])
         Re = Ra @ ry(-g(f'{s}_elbow'))
         wr = el + mv(Re, [0, 0, -b['fore']])
         Rw = Re @ ry(-g(f'{s}_wr_flex')) @ rx(sg * g(f'{s}_wr_dev'))
         hp = root + mv(Rr, [0, sg * b['hw'], 0])
-        Rh = Rr @ ry(-g(f'{s}_hip_flex')) @ rx(sg * g(f'{s}_hip_abd')) @ rz(sg * g(f'{s}_hip_rot'))
+        Rh = Rr @ ball_rot(X, s, 'hip')
         kn = hp + mv(Rh, [0, 0, -b['thigh']])
         Rk = Rh @ ry(g(f'{s}_knee'))
         an = kn + mv(Rk, [0, 0, -b['shin']])
@@ -193,13 +236,15 @@ def limb_angles(d, sg):
 
 def init_states(P, names):
     """States from rough 3D points (leg units, ape_retarget keypoint names): root frame from hips and trunk, limb
-    flexion and abduction from their directions, twist from the bend plane."""
+    rotation from their direction and bend plane. The ape faces the front camera, so its left hip is on the +y side in
+    every frame (a frame with the hips the other way round is a left/right mislabel, not a half turn)."""
     T = len(P)
     J = lambda n: P[:, names.index(n)]
     X = np.zeros((T, NS))
     hips = .5 * (J('l_hip') + J('r_hip'))
     X[:, :3] = hips
     y = J('l_hip') - J('r_hip')
+    y *= np.where(y[:, 1:2] < 0, -1., 1.)
     y /= np.linalg.norm(y, axis=1, keepdims=True) + 1e-9
     z = J('neck') - hips
     z -= (z * y).sum(1, keepdims=True) * y
@@ -210,18 +255,21 @@ def init_states(P, names):
     unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-9)
     loc = lambda Rm, v: np.einsum('tji,tj->ti', Rm, unit(v))
     for s, sg in (('l', 1.), ('r', -1.)):
-        for top, mid, end, f_, a_, tw_, k_, bend in (('shoulder', 'elbow', 'wrist', 'sh_flex', 'sh_abd', 'sh_twist',
-                                                       'elbow', 1.), ('hip', 'knee', 'ankle', 'hip_flex', 'hip_abd',
-                                                                      'hip_rot', 'knee', -1.)):
+        for top, mid, end, ball, k_, bend in (('shoulder', 'elbow', 'wrist', 'sh', 'elbow', 1.),
+                                              ('hip', 'knee', 'ankle', 'hip', 'knee', -1.)):
             u = J(f'{s}_{mid}') - J(f'{s}_{top}')
             w = J(f'{s}_{end}') - J(f'{s}_{mid}')
             f, a = limb_angles(loc(Rr, u), sg)
-            X[:, S[f'{s}_{f_}']], X[:, S[f'{s}_{a_}']] = f, a
             X[:, S[f'{s}_{k_}']] = np.arccos(np.clip((unit(u) * unit(w)).sum(1), -1, 1))
             Rl = Rr @ ry(-f) @ rx(sg * a)
             wl = loc(Rl, w)  # bend direction in the limb frame: elbow bends to +x, knee to -x before the twist
-            X[:, S[f'{s}_{tw_}']] = np.where(np.hypot(wl[:, 0], wl[:, 1]) > .15,
-                                             sg * np.arctan2(bend * wl[:, 1], bend * wl[:, 0]), 0.)
+            bent = np.hypot(wl[:, 0], wl[:, 1]) > .3  # a nearly straight limb shows no bend plane: from its neighbours
+            tw = np.zeros(T)
+            if bent.any():
+                a2 = np.unwrap(np.arctan2(bend * wl[bent, 1], bend * wl[bent, 0]))
+                tw = np.interp(np.arange(T), np.nonzero(bent)[0], a2)
+            i = S[f'{s}_{ball}_x']
+            X[:, i:i + 3] = ball_state(ry(-f) @ rx(sg * a) @ rz(tw), s, ball)
     return np.clip(X, LIMITS[:, 0] + 1e-4, LIMITS[:, 1] - 1e-4)
 
 
@@ -389,8 +437,9 @@ def residuals(z, clips):
         X = p['X']
         r.append(((X[2:] - 2 * X[1:-1] + X[:-2]) / SIGMA_ACC).ravel())
         r.append((X[:, NEUTRAL_IX] / NEUTRAL_SIG).ravel())
+        r.append((cone(X) / SIGMA_CONE).ravel())
         r.append(X[c.T // 2, :3] / .01)  # gauge: middle frame's root position is the origin
-        r.append(np.array([p['cs'][0] / .2, p['cs'][1] / .08, p['cf'][0] / .2, p['cf'][1] / .08, p['cf'][2] / .5]))
+        r.append(np.array([p['cs'][0] / .2, p['cs'][1] / .02, p['cf'][0] / .2, p['cf'][1] / .08, p['cf'][2] / .5]))
         z_ = P[..., 2] - p['h0']
         r.append((EPS_FLOOR * np.logaddexp(0, -z_ / EPS_FLOOR) / SIGMA_FLOOR).ravel())
         zm = z_[:, ENDS]
@@ -429,6 +478,11 @@ def sparsity(clips):
             base = d['X'] + t * NS
             for j in NEUTRAL_IX:
                 blocks.append((1, [base + j]))
+        for t in range(c.T):
+            for s in SIDES:
+                for j in BALL:
+                    i = d['X'] + t * NS + S[f'{s}_{j}_x']
+                    blocks.append((2, [i, i + 1, i + 2]))
         mid = d['X'] + (c.T // 2) * NS
         for j in range(3):
             blocks.append((1, [mid + j]))
@@ -558,6 +612,10 @@ def report(sol, clips):
                 share = float((np.abs(X[:, k] - v) < .02).mean())
                 if share > .05:
                     lim[f'{n} {side}'] = round(100 * share, 1)
+        for k, share in enumerate((cone(X) > .02).mean(0)):
+            if share > .05:
+                s, (j, _) = SIDES[k // (2 * len(BALL))], list(BALL.items())[k // 2 % len(BALL)]
+                lim[f"{s}_{j} {'twist' if k % 2 else 'swing'}"] = round(100 * float(share), 1)
         out['clips'][c.name] = dict(
             frames=c.T, lag=c.lag, front_dt=round(float(p['cf'][6]), 2), bones=rnd(p['b']),
             bones_at_bound=[k for k in BN if min(p['b'][k] - BONES[k][1], BONES[k][2] - p['b'][k]) < 1e-3],
