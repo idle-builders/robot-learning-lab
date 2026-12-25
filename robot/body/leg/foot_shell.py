@@ -790,7 +790,8 @@ def inflate(P, r, S, inside, dirs=None):
 
 
 def _library_dir():
-    """The motion library: FOOT_LIBRARY, else this checkout's, else the main checkout's (.cache is per checkout)."""
+    """The motion library: FOOT_LIBRARY, else this checkout's, else the main checkout's (.cache is per checkout); None when there
+    is none (the ape library of 2026-12 is gone with the control work it came from)."""
     if os.environ.get("FOOT_LIBRARY"):
         return Path(os.environ["FOOT_LIBRARY"])
     rel = Path(".cache/work/wbc-ape-body-r3/ape-library")
@@ -800,7 +801,7 @@ def _library_dir():
     for base in (ROOT, Path(common).parent if common else ROOT):
         if (base / rel / "motions.json").exists():
             return base / rel
-    raise FileNotFoundError(rel)
+    return None
 
 
 _LIB = None
@@ -1074,8 +1075,10 @@ def slide_channel(y1, clear=SLIDE_CLEAR, band=SLIDE_BAND, dy=0.5):
 
 
 def retention_sites():
-    """{toe, heel: site} of the plate's two boot bosses (right foot), from the manifest's shell_pass.boot.screws."""
+    """{toe, heel: site} of the plate's two boot bosses (right foot): from the manifest's shell_pass.boot.screws where it has
+    them (`build`, `components/foot.py extract shell`), else as today's body is built, from the foot-shell skeleton."""
     sites = ((manifest().get("shell_pass") or {}).get("boot") or {}).get("screws") or []
+    sites = sites or json.loads((BODY_ROOT / "robot/body/skeleton/foot-shell.json").read_text())["boot_screws"]
     out = {s["half"]: s for s in sites}
     assert set(out) == {"toe", "heel"}, f"the manifest names boot bosses {sorted(out)}, not toe and heel"
     return out
@@ -1504,12 +1507,18 @@ def measure(st=None, mo=None, out=None, caps=None):
     rep["shin_cover_clearance_per_pose"] = box["per_pose"]
     rep["shin_cover_clearance_declared_5x5"] = {f"pitch {p:+.1f} roll {a:+.1f}": box["per_pose"].get(f"pitch {p:+.1f} roll {a:+.1f}")
                                                 for p in np.linspace(plo, phi_, 5) for a in np.linspace(lo, hi, 5)}
-    env = cover_clearance(pt, mf, gaps, cover_poses(2.0, 2.0, "envelope"), n_exact=0)
-    rep["shin_cover_clearance_envelope_info"] = dict(region=f"declared pitch {plo:+.0f}..{phi_:+.0f} x roll {lo:+.0f}..{hi:+.0f} united with the "
-                                                     f"library's ankle paths + {LIB_MARGIN} deg", step_deg=2.0, plus="its outline",
-                                                     **{k: v for k, v in env.items() if k != "per_pose"})
+    library = _library_dir() is not None
+    skipped = "not measured: no motion library (point FOOT_LIBRARY at one: motions.json and its clips)"
+    if library:
+        env = cover_clearance(pt, mf, gaps, cover_poses(2.0, 2.0, "envelope"), n_exact=0)
+        rep["shin_cover_clearance_envelope_info"] = dict(region=f"declared pitch {plo:+.0f}..{phi_:+.0f} x roll {lo:+.0f}..{hi:+.0f} united with the "
+                                                         f"library's ankle paths + {LIB_MARGIN} deg", step_deg=2.0, plus="its outline",
+                                                         **{k: v for k, v in env.items() if k != "per_pose"})
+    else:
+        rep["shin_cover_clearance_envelope_info"] = skipped
+        print(f"library frames and their envelope {skipped}", flush=True)
     print(f"[{time.time() - t0:.0f} s] shin covers", flush=True)
-    rep["library_frames_under_run_clear"] = library_clearance(pt, gaps)
+    rep["library_frames_under_run_clear"] = library_clearance(pt, gaps) if library else skipped
     rep["assembly"] = assembly(pt)
     print(f"[{time.time() - t0:.0f} s] assembly", flush=True)
     rep["mouth_area_mm2"] = mouth_area(st, mo, caps=caps)

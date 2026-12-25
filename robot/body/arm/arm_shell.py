@@ -36,8 +36,8 @@ R_fore_{front,back}_hard_cover_steel_sleeves.
 
   .venv/bin/python -B robot/body/components/parts.py build arm.shell
   .venv/bin/python -B robot/body/arm/arm_shell.py [margins | fit | fit-rim | views]
-The second line is the fitting recipe the design kit points to. It reads the bodies the removed build chain wrote (SOURCE,
-MANIFEST_OUT, SC.MANIFEST): point those at today's body manifest before a refit.
+The second line is the fitting recipe the design kit points to. It reads today's body (`components/body_manifest.py` puts it
+together) and the cover screws' design from the arm-shell skeleton; `views` draws into VIEWS.
 Joint ranges come from the body definitions (robot/body/bom/bom_config.py). Measurements only; nothing accepts or rejects.
 """
 from __future__ import annotations
@@ -62,13 +62,9 @@ import shoulder_clevis as SC  # noqa: E402
 import shoulder_shells as SS  # noqa: E402
 from design_kit import shell as K  # noqa: E402  (docs/design/design-kit.md: the master surface and seam cutters)
 
-SOURCE = SS.CANDIDATE                            # input: the shoulder-shells body (only read)
-OUT = ROOT / "artifacts/robot/body/arm/arm-shell"
-PARTS = OUT / "parts"
-MANIFEST_OUT = OUT / "assembly-parts-arm-shell.json"   # output: the selected body
-REPORT = OUT / "report.json"
-CANDIDATE = SOURCE                               # fit / margins / fit-rim read the parts the covers must hold (covers excluded)
-VIEWS = OUT / "renders"                          # views: owner renders of the arm shell (derived; recreated by `views`)
+SOURCE = SS.CANDIDATE                            # `components/arm.py extract-shell` reads this body
+SKELETON = ROOT / "robot/body/skeleton/arm-shell.json"
+VIEWS = ROOT / ".cache/work/arm-shell/renders"   # views: owner renders of the arm shell (derived; recreated by `views`)
 YAW = SS.YAW_AXIS
 YAW_O = np.array([127.0, -10.0, 306.0])          # shoulder-yaw origin (manifest)
 ELBOW = np.array([138.0, -3.0, 219.7638])        # elbow origin; axis along x
@@ -151,23 +147,43 @@ local = lambda P, st=None, dt=0.25: (sweep(st) if st else SWEEP).local(P, dt)  #
 
 
 # ---------------------------------------------------------------------------------------------- requirements
+TORSO_SHELLS = ("pelvis_core_front", "pelvis_core_back")
+PALM = ("R_palm_lower", "R_palm_paw")
+LOWER_HEADS = re.compile(r"upper__R_elbow_case_M2x\d+_[24]$")   # the lower cover's screws (LOWER_SCREW), heads on its tabs
+
+
+def todays_body():
+    """The body `components/body_manifest.py` put together in this checkout, with the declared joint ranges."""
+    from checks.core import load_body
+    path = ROOT / BOM_CONFIG.body_manifest()
+    if not path.exists():
+        sys.exit(f"no body at {path.relative_to(ROOT)}: .venv/bin/python -B robot/body/components/body_manifest.py")
+    return load_body(path)
+
+
+def built_hard_design():
+    """hard_design() as the arm.shell component builds with it (the skeleton): its source cover is not in today's body, whose
+    cover is the two halves."""
+    return json.loads(SKELETON.read_text())["hard_design"]
+
+
 def _link_pts(body, link, n=2500, exclude=()):
     ns = [k for k, p in body.parts.items() if p["owning_link"] == link and p.get("role") != "body_shell" and p.get("mesh")
-          and k not in exclude and not k.startswith("R_upper_arm_shell_")]
+          and k not in exclude and not k.startswith("R_upper_arm_shell_") and not k.endswith("_cover_steel_sleeves")]
     return SS._thin(SS._pts(body, ns, n=n), 0.7)
 
 
 def requirements(body):
     """Point sets the master must hold, each with its radial need (mm): static parts of each part's link (GAP + WALL),
     the parts turning inside it (RUN_CLEAR + WALL)."""
-    design = hard_design()
+    design = built_hard_design()
     s = lambda P: P @ YAW  # noqa: E731
     out = {}
     roll = np.vstack([SS.requirement(body, design), _link_pts(body, "R_shoulder_roll_link",
                                                               exclude=set(SS.green_group(body, "R_")))])
     out["hard cover: roll link (static)"] = (roll[s(roll) > SEAM["s"] + 0.5], GAP + WALL)
-    pa2 = [k for k in body.parts if k.startswith("upper__R_elbow_case_PA2x7_")]
-    up = _link_pts(body, "R_upper_arm", exclude=set(pa2))
+    lower = [k for k in body.parts if LOWER_HEADS.match(k)]
+    up = _link_pts(body, "R_upper_arm", exclude=set(lower))
     sw = np.vstack([trimesh.transform_points(up, body.link_T("R_upper_arm", {"R_shoulder_yaw": q})) for q in jsteps("R_shoulder_yaw", 10.0)])
     out["hard cover: upper arm turning in it (yaw range)"] = (sw[s(sw) > SEAM["s"] - 1.0], RUN_CLEAR + WALL)
     ax = SS._roll_axis_xz(body)
@@ -176,7 +192,7 @@ def requirements(body):
     out["hood: blue U arc envelope (roll range)"] = (SS._thin(bl[rho <= SC.ARC_R + SC.ARC_T + 0.3], 1.0), RUN_CLEAR + WALL + HOOD_MARGIN)
     up_lo = up[(s(up) < SEAM["s"] - SEAM["gap"]) & (up[:, 2] > ELBOW[2] - 12.0)]
     out["lower cover: upper arm (static)"] = (up_lo, GAP + WALL)
-    out["lower cover: PA2x7 heads in their wells"] = (SS._pts(body, pa2, n=3000), 0.3)
+    out["lower cover: elbow-case screw heads in their wells"] = (SS._pts(body, lower, n=3000), 0.3)
     # moving neighbours at the elbow, only where the other part's shell is (the sector it keeps)
     def phi_rho(P):
         d = P[:, 1:] - ELBOW[1:]
@@ -192,7 +208,7 @@ def requirements(body):
     ph, rr = phi_rho(sw)
     keep = (((ph >= -95.0 + ELB["d_back"]) & (ph <= ELB["phi_f"] + 5.0)) | (rr <= ELB["R_d"] + 2.0)) & (sw[:, 2] < ELBOW[2] + 30.0)
     out["forearm: upper arm turning over it (elbow range)"] = (sw[keep], RUN_CLEAR + WALL)
-    tor = SS._pts(body, list(SS.TORSO_SHELLS), n=40000)
+    tor = SS._pts(body, list(TORSO_SHELLS), n=40000)
     tor = tor[tor[:, 0] > 50.0]
     ex = []
     r_lo = jrange("R_shoulder_roll")[0]
@@ -207,7 +223,7 @@ def requirements(body):
     fo = fo[(fo[:, 2] > 141.0)]
     out["forearm: forearm parts (static)"] = (fo, GAP + WALL)
     out["forearm: screw heads in their wells"] = (SS._pts(body, heads, n=3000), 0.3)
-    palm = SS._pts(body, ["R_palm_lower", "R_palm_upper"], n=6000)
+    palm = SS._pts(body, list(PALM), n=6000)
     out["forearm end: as wide as the hand's top (look)"] = (palm[palm[:, 2] > 132.0], 0.0)
     return out
 
@@ -636,7 +652,7 @@ def fit(verbose=True):
     set by rule): design_kit.shell.Sweep.fit, least section area + smoothing (weight FIT["smooth"]) + a pull of the
     exponents toward FIT["n_pref"], every requirement point inside with its need. The elbow's two stations are tied (a
     constant band about the axis)."""
-    body = F.Body(json.loads(CANDIDATE.read_text()))
+    body = todays_body()
     names = SWEEP.names
     hood = names.index("hood")
 
@@ -728,7 +744,7 @@ def open_area(body, q, d, up, px=0.3, lo=ARM_LO, hi=ARM_HI):
 def _arm_window(body, q, pad=12.0):
     """Box around the right arm's covers and hand at pose q (the shoulder top included)."""
     B = []
-    for n in OUT_COVERS + ("R_palm_lower", "R_palm_upper"):
+    for n in OUT_COVERS + PALM:
         m = body.mesh(n).copy(); m.apply_transform(body.link_T(body.parts[n]["owning_link"], q)); B.append(m.bounds)
     B = np.array(B)
     return B[:, 0].min(0) - pad, B[:, 1].max(0) + pad
@@ -743,7 +759,7 @@ def views(tag="arm-shell"):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.patches import Patch
-    man = json.loads(MANIFEST_OUT.read_text()); body = F.Body(man)
+    body = todays_body()
     VIEWS.mkdir(parents=True, exist_ok=True)
     leg = [Patch(facecolor=COL["cover"], edgecolor="#444", label="arm covers (4 parts)"), Patch(facecolor=COL["shell"], edgecolor="#444", label="torso shells"),
            Patch(facecolor=COL["inner"], edgecolor="#444", label="mechanism"), Patch(facecolor=COL["hand"], edgecolor="#444", label="hand")]
@@ -803,8 +819,8 @@ def views(tag="arm-shell"):
 def fit_rim():
     """Re-place the cut-in on this hood (shoulder_shells.fit_rim: least skin open, the swept blue U stem inside with
     margin, the green U enclosure outside); prints RIM to paste above."""
-    body = F.Body(json.loads(CANDIDATE.read_text()))
-    design = hard_design()
+    body = todays_body()
+    design = built_hard_design()
     outer, inner = master()
     hard = (_mf(outer) - _mf(inner)).trim_by_plane(YAW.tolist(), float(SEAM["s"]))
     hard = SS.add_wells(hard, outer, design, **HARD_WELL)
@@ -814,7 +830,7 @@ def fit_rim():
 
 
 def margins_cmd():
-    body = F.Body(json.loads(CANDIDATE.read_text()))
+    body = todays_body()
     report_margins(body)
     print(json.dumps(spine_smoothness()))
 
