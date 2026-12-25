@@ -349,8 +349,12 @@ def run_wbc_pilot(data):
                 raise ValueError('Capsule member differs: ' + row['path'])
         py, st = str(root / '.venv-worker/bin/python'), plan['stage_script']
         stage('hardware', ['nvidia-smi', '--query-gpu=name,driver_version,memory.total', '--format=csv,noheader'], 60)
-        stage('bootstrap', ['bash', plan['bootstrap']], plan['timeouts_s']['bootstrap'])
-        arms, evaluate_s = plan['arms'], plan['timeouts_s']['evaluate']
+        stage('bootstrap', ['bash', plan['bootstrap'], *plan.get('bootstrap_args', [])], plan['timeouts_s']['bootstrap'])
+        for c in plan.get('commands', []):  # a plan that brings its own steps (control/wbc/worldmodel) runs only those
+            stage(c['name'], [py, *c['argv']], c['timeout_s'])
+        if plan.get('commands'):
+            plan = dict(plan, evaluate_only=True, eval_runs=[], arms=[], motion='', seed=0, eval_worlds=0, push_step=0)
+        arms, evaluate_s = plan['arms'], plan['timeouts_s'].get('evaluate', 0)
         common = (['--motion', plan['motion'], '--seed', str(plan['seed'])] + (['--sonic', plan['sonic']] if plan.get('sonic') else [])
             + (['--recipe', plan['recipe']] if plan.get('recipe') else [])
             + (['--reward-widths', plan['reward_widths']] if plan.get('reward_widths') else [])
@@ -394,7 +398,7 @@ def run_wbc_pilot(data):
             for run in plan['eval_runs']:
                 stage(f"evaluate-{run['name']}", [py, st, 'evaluate', *swap(common), *evaluation, '--variant', arms[0],
                     '--out', f"evidence/evaluate-{run['name']}", *start, *run['args']], evaluate_s)
-        elif plan.get('zero_shot') or plan.get('evaluate_only'):  # the starting weights before any training
+        elif not plan.get('commands') and (plan.get('zero_shot') or plan.get('evaluate_only')):  # the starting weights before any training
             name = 'evaluate-start' if start else 'evaluate-zero-shot'
             stage(name, [py, st, 'evaluate', *swap(common), *(terrain_evaluation if plan.get('terrain') else evaluation),
                 '--variant', arms[0], '--out', f'evidence/{name}', *start], evaluate_s)

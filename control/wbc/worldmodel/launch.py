@@ -1,0 +1,94 @@
+"""World-model GPU trials on Colab (trial.py), over the WBC launcher's transport, worker and record keeping.
+
+    .venv-control/bin/python -B control/wbc/worldmodel/launch.py --job J data --work DIR     # clips and chimp states
+    .venv-colab/bin/python -B control/wbc/worldmodel/launch.py --job J bundle|submit --work DIR [--gpu A100]
+    .venv-colab/bin/python -B control/wbc/worldmodel/launch.py --job J status|cancel
+    .venv-colab/bin/python -B control/wbc/worldmodel/launch.py --job J restore --evidence DIR --work DIR
+
+data: per split-screen clip, a video whose front half is moved by the solver's whole-frame offset so both halves show
+the same instant, and chimp_mocap.py's states for its frames with a weight per state (the limb's confidence).
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path.insert(0, str(HERE.parent / 'compute'))
+WEIGHTS = ('nvidia/Cosmos3-Edge', '09e9b1216e26fbd0e7e3e8472b0b5e5953335c81')
+CLIPS = ('biped-hops', 'knuckle-walk-bounce', 'gorilla-chest-beat')
+JOBS = {
+    'cosmos-edge-chimp-trial': dict(
+        schema='lab.worldmodel.trial.v1', bootstrap='control/wbc/worldmodel/bootstrap.sh', bootstrap_args=list(WEIGHTS),
+        stage_script='control/wbc/worldmodel/trial.py', gpu='A100', hard_deadline_s=5400, ttl_safety_s=120, reserve_s=240,
+        heartbeat_s=300, stall_s=900, timeouts_s=dict(bootstrap=1500),
+        commands=[dict(name='trial', timeout_s=3300, argv=['control/wbc/worldmodel/trial.py', '--data', 'data',
+                       '--weights', 'weights', '--out', 'evidence/trial', '--train-s', '1800'])],
+        provider_policy=dict(executionTimeout=5_700_000, ttl=10_800_000), target='playful-ape-t1',
+        question='Does Cosmos 3 Edge (4B) train on one Colab GPU with our chimp skeleton as its action, and does it learn '
+                 'to read joints from frames it did not train on better than the mean pose?',
+        decision='Whether to build the real-chimp video dataset for a joint video and joint-curve model (owner, 2026-12-25).',
+        cheaper_check='Published recipes give no memory figures and use 4-8 GPUs; nothing cheaper answers it.',
+        value='A yes gives one model for generating, tracking and checking chimp moves; a no saves the dataset work.'),
+}
+
+
+def data(work):
+    import imageio.v3 as iio
+    import numpy as np
+    import chimp_mocap as C
+    out = Path(work) / 'data'
+    out.mkdir(parents=True, exist_ok=True)
+    mv = ROOT / '.cache/work/ape-video/multiview'
+    fits = ROOT / '.cache/work/chimp/multiview/mocap'
+    for clip in CLIPS:
+        z = np.load(fits / f'{clip}-chimp3d.npz')
+        lag = json.loads((fits / f'fit-{clip}.json').read_text())['clips'][clip]['lag']
+        v = iio.imread(mv / f'{clip}-split.mp4')
+        t = z['frames']
+        frames = np.concatenate([v[t][:, :, :640], v[t + lag][:, :, 640:]], 2)
+        w = np.ones(z['states'].shape)
+        for k, limb in enumerate(z['limb_names']):
+            s, part = str(limb).split('_')
+            for j, (n, *_) in enumerate(C.STATE):
+                if n.startswith(s + '_') and n.split('_')[1] in (('sh', 'elbow', 'wr') if part == 'arm' else ('hip', 'knee', 'ank')):
+                    w[:, j] = np.clip(z['limb_confidence'][:, k], .05, 1)
+        iio.imwrite(out / f'{clip}.mp4', frames, fps=24, codec='libx264', quality=9, macro_block_size=8)
+        np.savez_compressed(out / f'{clip}.npz', states=z['states'], weights=w, names=np.array([n for n, *_ in C.STATE]))
+        print(clip, frames.shape, 'lag', lag, 'mean weight', w.mean().round(2))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument('--job', choices=sorted(JOBS), required=True)
+    ap.add_argument('action', choices=('data', 'bundle', 'submit', 'status', 'cancel', 'restore'))
+    ap.add_argument('--work', type=Path)
+    ap.add_argument('--evidence', type=Path)
+    ap.add_argument('--gpu', choices=('L4', 'A100', 'H100'))
+    a = ap.parse_args()
+    if a.action == 'data':
+        sys.path.insert(0, str(HERE.parent / 'agility'))
+        return data(a.work)
+    import launch as L
+    L.PILOT, L.PLAN, L.RECORD = a.job, JOBS[a.job], ROOT / f'.bookkeeping/worldmodel-{a.job}'
+    if a.action == 'bundle':
+        files = {f'control/wbc/worldmodel/{n}': HERE / n for n in ('trial.py', 'bootstrap.sh')}
+        files.update({f'data/{p.name}': p for p in sorted((a.work / 'data').iterdir())})
+        L.members = lambda motions: files
+        L.PLAN = dict(L.PLAN, motion='data/biped-hops.npz')
+        (a.work / 'motions').mkdir(exist_ok=True)
+        (a.work / 'motions/biped-hops.npz').write_bytes((a.work / 'data/biped-hops.npz').read_bytes())
+        result = L.bundle(a.work)
+    elif a.action == 'submit':
+        L.PLAN = dict(L.PLAN, motion='data/biped-hops.npz')
+        result = L.submit(a.work, gpu=a.gpu)
+    elif a.action == 'restore':
+        result = L.restore(a.evidence, a.work)
+    else:
+        result = getattr(L, a.action)()
+    print(json.dumps(result, indent=1))
+
+
+if __name__ == '__main__':
+    main()

@@ -935,6 +935,8 @@ def bundle(work):
 def _plan_stages(plan):
     stages = ['hardware', 'bootstrap', 'final']
     partials = []
+    if plan.get('commands'):
+        return stages + [c['name'] for c in plan['commands']], partials
     if not plan.get('evaluate_only'):
         stages.append('benchmark')
     if plan.get('eval_runs'):
@@ -965,8 +967,10 @@ def submit(work, gpu=None):
         raise ValueError('Bundle or plan changed since bundle.json')
     sys.path.insert(0, str(ROOT))
     from infra.storage import spend_guard  # writes down why this job is worth running, with notes; never refuses
-    with tarfile.open(archive, 'r:gz') as capsule:
-        tape = json.load(capsule.extractfile('control/wbc/motions/motions.json'))
+    tape = dict(motions=[])
+    if not PLAN.get('commands'):
+        with tarfile.open(archive, 'r:gz') as capsule:
+            tape = json.load(capsule.extractfile('control/wbc/motions/motions.json'))
     # The reflection looks at the motions a job trains on. An evaluation-only job trains on none; the never-trained
     # motions it scores serve the owner's measure of agility across all motions (infra/config/targets.json).
     motions = [] if PLAN.get('evaluate_only') else [s['name'] for m in tape['motions'] for s in m.get('segments') or [m]]
