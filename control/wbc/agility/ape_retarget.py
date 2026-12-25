@@ -204,14 +204,22 @@ class Fitter:
                 err.setdefault(k if k == 'trunk' else k[1], []).append(abs(math.degrees(e)))
         return {k: round(float(np.mean(v)), 1) for k, v in err.items()}
 
-    def residual(self, x, q0, t, ape, rel, height, core_h, prev, hand_h=None):
-        bot = self.segments(self.pose(q0, x))
+    def seg_residual(self, bot, t, ape, rel):
+        """Side-view segment directions against the ape's."""
         r = []
         for k, v in bot.items():
             u = v[[0, 2]] / (np.linalg.norm(v[[0, 2]]) + 1e-9)
             a = ape[k][t] / (np.linalg.norm(ape[k][t]) + 1e-9)
             w = SEG_WEIGHT['trunk'] if k == 'trunk' else SEG_WEIGHT[k[1]] * (1. if rel[k[0]][k[1]][t] else .1)
             r.append(w * (u - a))
+        return r
+
+    def extra_residual(self, x, t):
+        return [[W_SWAY * x[-1]]]
+
+    def residual(self, x, q0, t, ape, rel, height, core_h, prev, hand_h=None):
+        bot = self.segments(self.pose(q0, x))
+        r = self.seg_residual(bot, t, ape, rel)
         z = np.concatenate([self.world(b)[:, 2] for b in self.pts])  # world() reads the pose segments() set
         r.append(W_FLOOR * np.minimum(z, 0.))
         r.append([W_HEIGHT * (z.min() - height[t])])
@@ -225,7 +233,7 @@ class Fitter:
             sup = p[p[:, 2] < z.min() + SUPPORT_TOL, :2]
             c = self.com()[:2]
             r.append([W_BALANCE * outside(c, sup)])
-        r.append([W_SWAY * x[-1]])
+        r.extend(self.extra_residual(x, t))
         r.append(W_SMOOTH * (x - prev))
         return np.concatenate([np.ravel(v) for v in r])
 
@@ -436,7 +444,8 @@ def retarget(npz, model):
     sink = np.clip(-F.lowest(Q), 0, None)  # depth any hull point reaches below the floor
     fitted = F.angle_error(Q, seg_ape)
     return dict(qpos=Q, contact=np.array(contact), lying=lying, sink=sink, angle_error_copy_deg=copied,
-                angle_error_fit_deg=fitted, scale=scale, leg_px=float(leg_px), facing=float(facing))
+                angle_error_fit_deg=fitted, scale=scale, leg_px=float(leg_px), facing=float(facing),
+                fit=dict(seg_ape=seg_ape, rel=rel, height=height, core_h=core_h, hand_h=hand_h))
 
 
 def main():

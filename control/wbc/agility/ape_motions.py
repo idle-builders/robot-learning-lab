@@ -65,6 +65,29 @@ def lowest(m, q):
     return out
 
 
+def export(B, name, qpos, moves, factor=1., source='', **extra):
+    """One copied clip (24 fps qpos) as a library move in MOVES: resampled, inside the stops, rate-limited, the lowest
+    point kept where the copy put it, rest at each end."""
+    lo, hi = B.lo + CLIP_MARGIN, B.hi - CLIP_MARGIN
+    q = resample(qpos, library.FPS, factor)
+    before = lowest(B.m, q)
+    clipped = float(np.max(np.r_[0., (lo[7:] - q[:, 7:]).max(), (q[:, 7:] - hi[7:]).max()]))
+    q[:, 7:] = np.clip(q[:, 7:], lo[7:], hi[7:])
+    step = min(MAX_RATE / factor, MAX_TRUE_RATE) / library.FPS
+    for t in range(1, len(q)):  # a joint jumping across its range (an arm tracked past overhead) moves at MAX_RATE
+        q[t, 7:] = q[t - 1, 7:] + np.clip(q[t, 7:] - q[t - 1, 7:], -step, step)
+    q[:, 2] += before - lowest(B.m, q)
+    m = library.finish(B, name, 'chimp copy', 1., 'x clip speed', q, None,
+                       f'{source}, tracked joints copied onto APE0 (kinematic)')
+    m.update(extra)
+    m['clipped_rad'] = round(clipped, 3)
+    m['time_factor'] = round(factor, 3)
+    row = target_tapes.save(m, moves)
+    print(name, f"x{factor:.2f} time, {row['duration_s']} s, peak joint speed {row['peak_joint_speed_rad_s']} rad/s, "
+          f'clipped up to {clipped:.2f} rad', flush=True)
+    return row
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--track', type=Path, required=True)
@@ -77,7 +100,6 @@ def main():
     B = library.Body()
     moves = a.out / 'moves'
     moves.mkdir(parents=True, exist_ok=True)
-    lo, hi = B.lo + CLIP_MARGIN, B.hi - CLIP_MARGIN
     rows = []
     factor = {c: 1. for c in a.clips}
     if a.true_time:
@@ -90,22 +112,8 @@ def main():
             factor[c] = float(np.sqrt(g / g_robot))
     for c in a.clips:
         r = ape_retarget.retarget(a.track / f'{c}.npz', B.m)
-        q = resample(r['qpos'], library.FPS, factor[c])
-        before = lowest(B.m, q)
-        clipped = float(np.max(np.r_[0., (lo[7:] - q[:, 7:]).max(), (q[:, 7:] - hi[7:]).max()]))
-        q[:, 7:] = np.clip(q[:, 7:], lo[7:], hi[7:])
-        step = min(MAX_RATE / factor[c], MAX_TRUE_RATE) / library.FPS
-        for t in range(1, len(q)):  # a joint jumping across its range (an arm tracked past overhead) moves at MAX_RATE
-            q[t, 7:] = q[t - 1, 7:] + np.clip(q[t, 7:] - q[t - 1, 7:], -step, step)
-        q[:, 2] += before - lowest(B.m, q)
-        m = library.finish(B, f'chimp-{c}', 'chimp copy', 1., 'x clip speed', q, None,
-                           f'generated chimp clip {c}, tracked joints copied onto APE0 (kinematic, side view)')
-        m['contact_share'] = round(float(r['contact'].mean()), 3)
-        m['clipped_rad'] = round(clipped, 3)
-        m['time_factor'] = round(factor[c], 3)
-        rows.append(target_tapes.save(m, moves))
-        print(c, f"x{factor[c]:.2f} time, {rows[-1]['duration_s']} s, peak joint speed {rows[-1]['peak_joint_speed_rad_s']} rad/s, "
-                 f'clipped up to {clipped:.2f} rad', flush=True)
+        rows.append(export(B, f'chimp-{c}', r['qpos'], moves, factor[c], f'generated chimp clip {c}',
+                           contact_share=round(float(r['contact'].mean()), 3)))
     (moves / 'motions.json').write_text(json.dumps(dict(schema='cove50.agility.motions.v1', fps_generated=library.FPS,
         joint_names=[B.m.joint(i).name for i in range(1, B.m.njnt)], motions=rows), indent=1) + '\n')
     if a.no_tape:

@@ -279,3 +279,24 @@ Same motion in both halves, up to a time offset (best-lag correlation of the ver
   views foreshorten the legs differently.
 
 So a split screen gives two views of one motion within about 0.2 s, enough to merge into 3D after aligning time.
+
+### Three ways to 3D from the two views (`ape_multiview.py`, 2026-12-25)
+
+Same three split-screen clips, 91-96 frames each after aligning time (front view 3, 0 and -5 frames off; vertical
+agreement after scaling 13-30 px rms). All methods use the balanced copy; only how the two views become 3D differs.
+
+| method | impossible frames (hops / chest beat / knuckle-walk) | mean | angle error side / front view, deg |
+|---|---|---|---|
+| side view only | 54% / 21% / 30% | 35% | 4.4-8.9 / 31 |
+| merge joints after tracking | 51% / 26% / 37% | 38% | 4.7-12.0 / 11-17.5 |
+| 3D skeleton first (fixed bones, smooth) | 42% / 24% / 28% | 31% | 5.4-15.3 / 9.3-17.8 |
+| body fitted to both views | 60% / 30% / 31% | 40% | 4.6-7.2 / 11-12.1 |
+
+- The body fitted to both views follows the videos best: front-view error 11-12 deg against 31 for side view only, and
+  the side view stays as good. Physically it is the worst: unsupported frames from motion rise (e.g. hops 10% to 22%),
+  as the front view's tracking jitter becomes sideways acceleration.
+- The 3D skeleton (constant bones, smooth motion) is the most physical: 31% against 35%, and poses that tip over while
+  standing still drop to 1-8%.
+- What remains is not depth: the hops clip is 26-28% airborne frames (the generated hops float, in every method), and
+  the rest is motion the 24 fps tracks cannot make consistent (a 200 ms smoothing in place of 60 ms takes the
+  skeleton to 38% / 14% / 16%).
