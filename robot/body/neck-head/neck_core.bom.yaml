@@ -247,9 +247,6 @@ parts:
     _doc: 'Support: the outer race (bottom lip and seat) and the cap (its seat on the ears and the nuts under them); load: the horn-side
       prong''s pin bore, the pitch servo at the 40 % limit (66 N at the pin), both ways.'
     mesh_h_mm: 0.8
-    bonded:
-    - part: neck_collar_lift_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm: load_centroid
     materials: [Bambu PAHT-CF]
     supports:

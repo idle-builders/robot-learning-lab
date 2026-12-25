@@ -83,7 +83,7 @@ def run(ctx):
                                       unit="MPa", value=r["p99_vm_MPa"], what="p99 von Mises (volume)", strength_ratio=r["p99_strength_ratio"],
                                       p99_layer_tension_MPa=r["p99_layer_tension_MPa"], layer_strength_ratio=r["p99_layer_ratio"], **{k: r[k] for k in FC.LOCAL_VM_KEYS[:3] + FC.LOCAL_LAYER_KEYS[:3]}, layer_normal_source=per[n]["layer_direction"]["source"]))
     cases.sort(key=lambda c: -c["value"])
-    bad = sum(1 for c in cases if c["strength_ratio"] is not None and c["strength_ratio"] < 1.0)
+    bad = sum(1 for c in cases if c["judged"] and c["strength_ratio"] is not None and c["strength_ratio"] < 1.0)
     fbp = Findings()
     fbp.count("cases_with_p99_strength_ratio_below_1", [c["part"] for c in cases if c["judged"] and c["strength_ratio"] is not None and c["strength_ratio"] < 1.0])
     low = [c for c in cases if any(c[k] is not None and c[k] < FC.LOCAL_RATIO_MIN for k in ("local_strength_ratio", "local_layer_ratio"))

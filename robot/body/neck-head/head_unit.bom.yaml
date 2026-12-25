@@ -71,15 +71,12 @@ parts:
     bonded: []
     supports:
       seat:
-      - holes:
+        holes:
           mate:
           - neck_head_u
           gap_mm: 2.0
           r_min_mm: 1.6
           r_max_mm: 2.5
-      - contact:
-        - neck_head_u
-        gap_mm: 0.3
     load:
       holes:
         screws: [compute_M2p5x25_0, compute_M2p5x25_1, compute_M2p5x10_2, compute_M2p5x10_3, B0410_camera_M2x10_0, B0410_camera_M2x10_1,

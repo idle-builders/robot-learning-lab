@@ -229,9 +229,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    bonded:
-    - part: combined__stage3_front_power_electronics_carrier_steel_sleeves
-      material: Steel 304 sleeve
     supports:
       chassis_joints:
         holes:
@@ -338,9 +335,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    bonded:
-    - part: combined__stage4_rear_imu_adc_carrier_steel_sleeves
-      material: Steel 304 sleeve
     supports:
       chassis_joints:
         holes:

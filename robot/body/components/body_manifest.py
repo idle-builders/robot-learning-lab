@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT / p) for p in ("robot/body", "robot/body/bom", "robot/body/fastening", "robot/body/components", "robot/body/standard-hardware")]
 import hardware_set as HS  # noqa: E402
 import interfaces as I  # noqa: E402
+import mount_check as MC  # noqa: E402
 import parts as PARTS  # noqa: E402
 import screw_plan as SP  # noqa: E402
 from checks import bodylib as BL  # noqa: E402
@@ -61,13 +62,11 @@ def write_mesh(row, folder, vertices, faces, tag):
 
 
 def axis_of(mesh, head_h):
-    """(head seat on the axis, unit axis tip -> head) of a button-head screw's mesh."""
-    w, v = np.linalg.eigh(np.cov(np.asarray(trimesh.sample.sample_surface(mesh, 4000, seed=0)[0]).T))
-    a = v[:, 0] if w[1] - w[0] > w[2] - w[1] else v[:, 2]           # the direction whose spread differs from the other two
-    c = mesh.bounds.mean(0); t = (mesh.vertices - c) @ a; r = np.linalg.norm(mesh.vertices - c - np.outer(t, a), axis=1)
-    if t[r.argmax()] < 0:
-        a, t = -a, -t
-    return c + a * (t.max() - head_h), a
+    """(head seat on the axis, unit axis tip -> head) of a screw's mesh."""
+    g = MC.screw_geometry(mesh)
+    a = -np.asarray(g["axis"], float)
+    a /= np.linalg.norm(a)
+    return np.asarray(g["head_mm"], float) - a * head_h, a
 
 
 def tube_span(sleeves, point, a, r):
@@ -103,8 +102,9 @@ def screw_row(row, plan, folder):
 
 def inputs_state():
     """{file: sha256} of what the assembly itself reads (the frozen geometry by the hashes the layout holds)."""
-    files = [LAYOUT, Path(__file__), SP.__file__, ROOT / "robot/body/fastening/connector_screws.json", ROOT / "robot/body/standard-hardware/hardware-set.json",
-             ROOT / "robot/body/checks/data/hardware.json"]
+    files = [LAYOUT, Path(__file__), SP.__file__, I.__file__, ROOT / "robot/body/fastening/connector_screws.json",
+             ROOT / "robot/body/standard-hardware/hardware-set.json", ROOT / "robot/body/checks/data/hardware.json",
+             ROOT / "robot/actuators/interfaces/standard-parts.json"]
     return {str(Path(f).resolve().relative_to(ROOT.resolve())): hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in files}
 
 
@@ -158,6 +158,7 @@ def compose(log=print):
     lengths, heads = HS.load()["screws"]["lengths_mm"], SP.standards()["head_types"]
     sleeves = {n: BL.load_mesh(rows[n]["mesh"]) for n in comp if n.endswith("_steel_sleeves")}
     washers = {n: BL.load_mesh(p["mesh"]) for n, p in rows.items() if "washer" in n and n not in comp}
+    comp_washers = {n: BL.load_mesh(p["mesh"]) for n, p in rows.items() if "washer" in n and n in comp}
     for n, row in list(rows.items()):
         hole = row.pop("on_hole", None)                                    # a component's own screw: its plan as its mesh is
         if hole and n in comp:
@@ -182,22 +183,44 @@ def compose(log=print):
         if on["sleeves"] not in sleeves:
             raise SystemExit(f"{n}: {on['sleeves']}, whose tube it stands on, is made by no component any more")
         pl, opening, a, e0 = row["screw_plan"], np.array(on["opening_mm"]), np.array(on["axis"]), on["end_mm"]
+        a = a / np.linalg.norm(a)
         th = pl["thread_label"].replace("PA", "M"); hd = heads[pl["head_standard"]][th]; pt = SP.standards()["point_mm"]
         e1 = tube_end(sleeves[on["sleeves"]], opening, a, TUBE_RAY[th])
         if e1 is None:
             raise SystemExit(f"{n}: no tube of {on['sleeves']} stands at its hole {np.round(opening, 2).tolist()} any more")
-        if abs(e1 - e0) < MOVED:
+        stack = pl["stack_mm"] + (e1 - e0 if abs(e1 - e0) >= MOVED else 0.0)
+        for w, wm in comp_washers.items():
+            c = wm.bounds.mean(0) - opening
+            if np.linalg.norm(c - (c @ a) * a) < 0.25:
+                wt = (wm.vertices - opening) @ a
+                if e1 - 0.15 < wt.min() < e1 + 2.0 and wt.max() > stack + MOVED:
+                    stack = float(wt.max())
+        for w, wm in washers.items():
+            c = wm.bounds.mean(0) - opening
+            if np.linalg.norm(c - (c @ a) * a) < 0.25:
+                wt = (wm.vertices - opening) @ a
+                if abs(e1 - e0) >= MOVED and e0 - 0.1 < wt.min() < pl["stack_mm"] + 0.1:
+                    delta = float(e1 - e0)
+                    write_mesh(rows[w], folder, wm.vertices + a * delta, wm.faces, f"{delta:+.2f}")
+                    log(f"{w}: moved {delta:+.2f} mm with {n}")
+                elif -0.1 < wt.min() < e1 - MOVED:
+                    delta = float(e1 - wt.min())
+                    write_mesh(rows[w], folder, wm.vertices + a * delta, wm.faces, f"{delta:+.2f}")
+                    w_top = float(e1 + wt.max() - wt.min())
+                    if w_top > stack + MOVED:
+                        stack = w_top
+                    log(f"{w}: moved {delta:+.2f} mm along {n} to tube end {e1:.2f}")
+        seat_now, a_now = axis_of(BL.load_mesh(row["mesh"]), hd["k"])
+        d_seat = seat_now - opening; s_along = float(d_seat @ a)
+        s_perp = float(np.linalg.norm(d_seat - s_along * a))
+        if (abs(e1 - e0) < MOVED and abs(stack - pl["stack_mm"]) < MOVED and abs(s_along - stack) < MOVED
+                and s_perp < 0.05 and float(a_now @ a) >= 0.99998):
             continue
-        stack = pl["stack_mm"] + e1 - e0
         plan = dict(pl, thread=th, head_dia_mm=hd["dk"], head_height_mm=hd["k"], point_mm=pt, opening=opening, axis_out=a,
                     **SP.choose_length(stack, pl["hole_depth_mm"], pl["reference_engagement_mm"], [float(x) for x in lengths[th]], pt))
         plan["stack_mm"] = stack
         screw_row(row, plan, folder)
-        for w, m in washers.items():
-            c = m.bounds.mean(0) - opening
-            if np.linalg.norm(c - (c @ a) * a) < 0.2 and e0 - 0.1 < c @ a < pl["stack_mm"] + 0.1:
-                write_mesh(rows[w], folder, m.vertices + a * (e1 - e0), m.faces, f"{e1 - e0:+.2f}")
-        log(f"{n}: tube end {e0:.2f} -> {e1:.2f}, {pl['thread_label']}x{pl['length_mm']:g} -> x{plan['length_mm']:g}, engaged {plan['engagement_mm']:g}"
+        log(f"{n}: tube end {e0:.2f} -> {e1:.2f}, stack {pl['stack_mm']:.2f} -> {stack:.2f}, {pl['thread_label']}x{pl['length_mm']:g} -> x{plan['length_mm']:g}, engaged {plan['engagement_mm']:g}"
             f" of {pl['reference_engagement_mm']:g}, tip margin {plan['tip_margin_mm']:g}")
 
     # ---- declared screws the layout lacks
@@ -215,6 +238,8 @@ def compose(log=print):
                 pl = next(p for p in SP.plan_connector(body, iface, conn, "R_", spec=dict(spec, groups={"g": g})) if p["name"] == names[0])
                 sl = BL.load_mesh(rows[f"R_{conn}_steel_sleeves"]["mesh"])
                 stack = tube_end(sl, pl["opening"], np.asarray(pl["axis_out"], float), TUBE_RAY[pl["thread"]])
+                if stack is None:
+                    raise SystemExit(f"{names[0]}: no tube of R_{conn}_steel_sleeves stands at its hole {np.round(pl['opening'], 2).tolist()}")
                 hd = heads["ISO 7380-1"][pl["thread"]]
                 pl.update(head_standard="ISO 7380-1", head_dia_mm=hd["dk"], head_height_mm=hd["k"])
                 pl.update(SP.choose_length(stack, pl["hole_depth_mm"], pl["reference_engagement_mm"], [float(x) for x in lengths[pl["thread"]]], pl["point_mm"]))
@@ -222,10 +247,20 @@ def compose(log=print):
                 sib = next(rows[q] for q in rows if sized(q) == sized(names[0]))
                 for s, n in zip(("R_", "L_"), names):
                     row = dict(copy.deepcopy(sib), name=n, physical_part_id=n, owning_link=s + sib["owning_link"][2:])
+                    if row.get("bom_group", "").startswith(("R_", "L_")):
+                        row["bom_group"] = s + row["bom_group"][2:]
+                    pl_s = dict(pl)
                     if s == "L_":
-                        pl = dict(pl, opening=pl["opening"] * [-1, 1, 1], axis_out=np.asarray(pl["axis_out"]) * [-1, 1, 1], hole_id="L_" + pl["hole_id"][2:])
-                    screw_row(row, pl, folder); rows[n] = row
-                    log(f"added {n}: {pl['thread_label']}x{pl['length_mm']:g} into {pl['hole_id']}, engaged {pl['engagement_mm']:g}")
+                        op_l = pl["opening"] * [-1, 1, 1]; ax_l = np.asarray(pl["axis_out"]) * [-1, 1, 1]
+                        l_seat = g["standard_part"].replace("{S}", "L_")
+                        l_sub = dict(man, parts=[rows[q] for q in rows if q.startswith(l_seat.rsplit("_", 1)[0] + "_")])
+                        l_holes = [h for h in I.instances(BL.Body(l_sub), l_sub)["holes"] if h["part"] == l_seat]
+                        hid_l = min(l_holes, key=lambda h: np.linalg.norm(np.array(h["opening"]) - op_l))["hole_id"] if l_holes else "L_" + pl["hole_id"][2:]
+                        pl_s = dict(pl, name=n, side="L_", owning_link=row["owning_link"], standard_part=l_seat,
+                                    bom_group="L_" + pl["bom_group"][2:] if pl.get("bom_group", "").startswith("R_") else pl.get("bom_group"),
+                                    opening=op_l, axis_out=ax_l, hole_id=hid_l)
+                    screw_row(row, pl_s, folder); rows[n] = row
+                    log(f"added {n}: {pl_s['thread_label']}x{pl_s['length_mm']:g} into {pl_s['hole_id']}, engaged {pl_s['engagement_mm']:g}")
     man["parts"] = list(rows.values()); man.pop("_doc", None)
     man["composed_from_inputs"] = inputs_state()
     man["composed_from_components"] = {c: PARTS.current(c, "final", PARTS.index(c))["version"] for c in PARTS.COMPONENTS}
@@ -236,7 +271,9 @@ def stale(man: dict) -> list:
     """The components that have moved on since the manifest was put together (sources changed, or a newer version), then the
     assembly's own inputs that changed."""
     made, inp = man.get("composed_from_components") or {}, man.get("composed_from_inputs") or {}
-    return ([c for c in PARTS.COMPONENTS if made.get(c) != (PARTS.current(c, "final", PARTS.index(c)) or {}).get("version")]
+    cur = {c: (PARTS.current(c, "final", PARTS.index(c)) or {}).get("version") for c in PARTS.COMPONENTS}
+    return ([c for c in PARTS.COMPONENTS if c not in made or cur[c] is None or made[c] != cur[c]]
+            + [c for c in sorted(made) if c not in cur]
             + [f for f, h in inputs_state().items() if inp.get(f) != h])
 
 
