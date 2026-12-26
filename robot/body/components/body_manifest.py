@@ -111,6 +111,8 @@ def inputs_state():
 def compose(log=print):
     folder = OUT.parent / "meshes"; folder.mkdir(parents=True, exist_ok=True)
     base = json.loads(LAYOUT.read_text())
+    for m in PARTS.MODULES.values():                                       # a section that changes the layout (its REPLACES' stand-in)
+        base = getattr(m, "overlay", lambda b: b)(base)
     rows = {p["name"]: p for p in base["parts"]}
     lost = sorted({p[k] for p in rows.values() for k in ("mesh", "native_step") if p.get(k) and not (ROOT / p[k]).is_file()})
     if lost:

@@ -1,0 +1,66 @@
+"""RS05 leg components (parallel/rs05; robot/body/rs05-leg/): the leg with RobStride RS05 drums at hip pitch, knee and ankle pitch.
+
+They stand in for main's leg (`REPLACES`: parts.py leaves those components out of the body), whose code stays as main has it so
+that main merges cleanly. `overlay` turns main's layout into this body's: old leg parts out, joints and kept servos moved, rows of
+the new parts in (leg_overlay.py).
+
+Components (R built, L its mirror; the drums are placed per side, a motor has no mirror):
+  rs05_leg.hip-yaw, .pitch-roll, .thigh, .shin, .ankle   leg_connectors.py: the printed part, its steel tubes, washers and screws
+  rs05_leg.motors                                        the six drums, case and output flange, from the split maker STEP"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+LEG = ROOT / "robot/body/rs05-leg"
+for p in (LEG, ROOT / "robot/body"):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
+
+SOURCES = ["robot/body/rs05-leg", "robot/actuators/interfaces/standard-parts.json"]
+SKELETON = ROOT / "robot/body/skeleton/rs05-leg.json"
+CONNECTORS = {"hip-yaw": "hip_yaw", "pitch-roll": "pitch_roll", "thigh": "thigh", "shin": "shin", "ankle": "ankle"}
+COMPONENTS = {**{f"rs05_leg.{c}": k for c, k in CONNECTORS.items()}, "rs05_leg.motors": "motors"}
+REPLACES = ("leg.", "foot.coupler", "hip.pieces")
+
+
+def skeleton_of(component: str) -> Path:
+    return SKELETON
+
+
+def overlay(layout: dict) -> dict:
+    import leg_overlay
+    return leg_overlay.apply(layout)
+
+
+def build(component: str, level: str) -> dict:
+    json.loads(SKELETON.read_text())
+    stage = COMPONENTS[component]
+    if stage == "motors":
+        return _motors()
+    import leg_connectors as C
+    from design_kit import connector as KC
+    r = C.PARTS[stage](level)
+    screws, tubes, washers = C.solids_of(r["screws"])
+    right = {f"rs05_{stage}": [r["body"]], f"rs05_{stage}_steel_sleeves": [s for t in tubes for s in t.solids()],
+             **{f"rs05_{stage}_washer_{i}": list(w.solids()) for i, w in enumerate(washers)}, **{f"rs05_{n}": list(s.solids()) for n, s in screws.items()}}
+    out = {}
+    for n, solids in right.items():
+        out[f"R_{n}"] = solids
+        out[f"L_{n}"] = [KC.mirror_x(s) for s in solids]
+    return out
+
+
+def _motors() -> dict:
+    import leg_layout as L
+    from build123d import import_step
+    from design_kit import connector as KC
+    case, flange = import_step(str(ROOT / L.rs05()["step"])).solids()
+    out = {}
+    for j in L.DRUMS:
+        for s in "RL":
+            out[f"{s}_{j}_RS05_case"] = [KC.transformed(case, L.drum_T(j, "case", s))]
+            out[f"{s}_{j}_RS05_output"] = [KC.transformed(flange, L.drum_T(j, "output", s))]
+    return out

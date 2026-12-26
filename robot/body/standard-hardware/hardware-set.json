@@ -52,5 +52,7 @@
   "standard": "ISO 15 deep groove ball bearing",
   "sizes": {"61803-2RS": {"inner_dia_mm": 17.0, "outer_dia_mm": 26.0, "length_mm": 5.0}}
  },
+ "rs05_output": {"_doc": "RS05 leg (parallel/rs05) only: the drum's output flange is tapped 6 x M4, 3.5 mm deep (maker). One screw on one tube: 8 mm on 4.5 mm puts 3.5 mm into the thread.",
+  "screw": {"thread": "M4", "length_mm": 8, "head": "ISO 7380-1", "family": "M"}, "tube": {"outer_dia_mm": 6.0, "inner_dia_mm": 4.1, "length_mm": 4.5}},
  "exceptions": []
 }

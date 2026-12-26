@@ -59,8 +59,10 @@ def section_modules() -> dict:
 
 
 MODULES = section_modules()
-COMPONENTS = {c: s for m in MODULES.values() for c, s in m.COMPONENTS.items()}
-SECTIONS = {sec: list(m.COMPONENTS) for sec, m in MODULES.items()}
+# a section may stand in for others' components (REPLACES: name prefixes); those stay out of the body
+_OUT = tuple(p for m in MODULES.values() for p in getattr(m, "REPLACES", ()))
+COMPONENTS = {c: s for m in MODULES.values() for c, s in m.COMPONENTS.items() if not c.startswith(_OUT)}
+SECTIONS = {sec: [c for c in m.COMPONENTS if c in COMPONENTS] for sec, m in MODULES.items()}
 
 
 def module_of(comp: str):

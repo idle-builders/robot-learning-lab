@@ -204,12 +204,18 @@ def split_rs05():
         return out
     solid = import_step(str(SRC / "RobStride_RS05-20261109.stp")).solids()[0]
     low = (Align.CENTER, Align.CENTER, Align.MIN)
-    plug = Pos(0, 0, 29.0) * Cylinder(17.0, 6.0, align=low) + Pos(0, 0, 23.5) * Cylinder(14.5, 6.0, align=low)
+    plug = Pos(0, 0, 28.8) * Cylinder(16.9, 6.0, align=low) + Pos(0, 0, 24.05) * Cylinder(14.2, 6.0, align=low)     # beside the groove's own faces
+    # four dimples of the back face (r 21, no mount holes) do not survive the STEP export of the cut solid: filled flush
+    dimples = [(-16.172, 13.361), (13.361, 16.172), (16.172, -13.361), (-13.361, -16.172)]
+    solid = (solid + [Pos(x, y, -13.5) * Cylinder(2.2, 2.6, align=low) for x, y in dimples]).solids()[0]
     parts = [max((solid - plug).solids(), key=lambda q: q.volume), max((solid & plug).solids(), key=lambda q: q.volume)]
     if abs(sum(q.volume for q in parts) - solid.volume) > 1.0:
         raise RuntimeError("RS05 split lost material")
     out.parent.mkdir(parents=True, exist_ok=True)
     export_step(Compound(children=parts, label="RS05"), str(out), timestamp="2026-11-09T00:00:00")
+    if not all(q.is_valid for q in import_step(str(out)).solids()):
+        out.unlink()
+        raise RuntimeError("RS05 split does not survive its STEP export")
     return out
 
 

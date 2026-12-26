@@ -33,6 +33,14 @@ def items(hs=None):
             od, id_ = d["outer_dia_mm"], d["inner_dia_mm"]
             out.append(dict(id=f"sleeve:{od:g}x{id_:g}x{L:g}", name=f"304 steel sleeve {od:g} x {id_:g} x {L:g} mm ({t})", kind="sleeve",
                             kinds=tb["kinds"], key=dict(outer_dia_mm=od, inner_dia_mm=id_, length_mm=L), extra=dict(standard=tb["standard"])))
+    m4 = hs.get("rs05_output")
+    if m4:                                               # the RS05's output flange: one M4 screw on one tube
+        c, d = m4["screw"], m4["tube"]
+        out.append(dict(id=f"hw:M4-x-{c['length_mm']:g}-{c['head'].replace(' ', '-')}", name=f"M4 x {c['length_mm']:g} {c['head']}", kind="screw",
+                        key=dict(thread="M4", family=c["family"], standard=c["head"], length_mm=c["length_mm"])))
+        od, id_, Lt = d["outer_dia_mm"], d["inner_dia_mm"], d["length_mm"]
+        out.append(dict(id=f"sleeve:{od:g}x{id_:g}x{Lt:g}", name=f"304 steel sleeve {od:g} x {id_:g} x {Lt:g} mm (M4)", kind="sleeve", kinds=tb["kinds"],
+                        key=dict(outer_dia_mm=od, inner_dia_mm=id_, length_mm=Lt), extra=dict(standard=tb["standard"])))
     n = hs["nuts"]
     for t, d in n["sizes"].items():
         out.append(dict(id=f"hw:{t}-hex-nut-{n['standard'].replace(' ', '-')}", name=f"{t} hex nut {n['standard']}", kind="nut",

@@ -179,7 +179,7 @@ def servo_holes(S, servo, group):
 def pitch_roll(level="final"):
     """Y on the hip drum's lateral output down to the roll servo. The plate's lower edge clears the roll case's top corners (r 16
     about the roll axis) where the case turns under it."""
-    S = Screws("hip_pitch_roll")
+    S = Screws("pitch_roll")
     x = L.faces("hip_pitch")[0]
     edge = L.ROLL["axis"][1] + np.sqrt(L.ROLL["corner_r"] ** 2 - (x + RUN - L.ROLL["axis"][0]) ** 2) + RUN
     body = servo_y("hip_pitch", L.ROLL, (x + RUN, x + OUT_T), edge, edge + 12.0)

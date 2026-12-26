@@ -2892,7 +2892,7 @@
    ],
    "frame": "output axis along +z through (0, 0); output flange face z 30.5 with three dia 4 dowel pins on dia 19 to z 33.5 (the STEP; the maker drawing's dia 19); back face z -13.5; body dia 46, 44 long + 3 dowels (maker drawing). The maker's one fused solid is split into case and output flange (split_rs05)",
    "step": "artifacts/robot/actuators/interfaces/derived/RS05-case-output.step",
-   "step_sha256": "0093b0b42d3452ad4126ca564a73c283468c9e74cc2b9f740b6c1886d7139c15",
+   "step_sha256": "aaf43defb8f1fcb6cfaaa17e8a278399920d471b279a10c6b96ce423700077e0",
    "members": {
     "horn": [
      1
@@ -3514,27 +3514,8 @@
      "solid": 0,
      "face": "-z",
      "opening_mm": [
+      11.585,
       -15.374,
-      -11.585,
-      -13.5
-     ],
-     "axis_out": [
-      0.0,
-      0.0,
-      -1.0
-     ],
-     "tap_dia_mm": 3.2,
-     "modelled_depth_mm": 1.8,
-     "thread": null,
-     "through": true
-    },
-    {
-     "member": "case",
-     "solid": 0,
-     "face": "-z",
-     "opening_mm": [
-      -11.585,
-      15.374,
       -13.5
      ],
      "axis_out": [
@@ -3571,8 +3552,27 @@
      "solid": 0,
      "face": "-z",
      "opening_mm": [
-      11.585,
       -15.374,
+      -11.585,
+      -13.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "tap_dia_mm": 3.2,
+     "modelled_depth_mm": 1.8,
+     "thread": null,
+     "through": true
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "-z",
+     "opening_mm": [
+      -11.585,
+      15.374,
       -13.5
      ],
      "axis_out": [

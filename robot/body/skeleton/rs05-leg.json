@@ -1,0 +1,6 @@
+{
+ "schema": "ape0-skeleton/0",
+ "section": "rs05_leg",
+ "note": "The RS05 leg takes its places from robot/body/rs05-leg/leg_layout.py (actuators, terminals, the torso's floor over the yaw link); this file only names the manifest its components must never read.",
+ "source_manifest": ".cache/work/body/manifest.json"
+}
