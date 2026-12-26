@@ -17,7 +17,7 @@ def compare(truth, found, skip):
     t, z = np.load(truth), np.load(found)
     J, N = list(t['joints']), list(z['names'])
     n = min(len(t['px']), len(z['px']))
-    P, Q = t['px'][:n], z['px'][:n] * (t['mask'].shape[2] / (t['mask'].shape[2] * max(1, round(np.nanmax(z['px'][..., 0]) / t['mask'].shape[2]))))
+    P, Q = t['px'][:n], z['px'][:n] * (t['mask'].shape[2] / z['size'][0])
     p, q = (lambda j: P[:, J.index(j)]), (lambda j: Q[:, N.index(j)])
     body = np.linalg.norm((p('l_shoulder') + p('r_shoulder') - p('l_hip') - p('r_hip')) / 2, axis=1).mean()
     out = {'hip': q('hip') - (p('l_hip') + p('r_hip')) / 2, 'neck': q('neck') - p('neck')}

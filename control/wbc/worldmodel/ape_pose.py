@@ -2,7 +2,7 @@
 
     control/wbc/worldmodel/ape_pose.sh DIR [CLIP ...]        (always through this script: it locks the model in)
 
-Boxes: one x0 y0 x1 y1 per frame, in pixels. Out: px (frames, 16, 2) and score, averaged over the picture and its mirror image. Left and right are often mixed up.
+Boxes: one x0 y0 x1 y1 per frame, in pixels; without the file the ape is looked for in the whole picture first. Out: px (frames, 16, 2) and score, averaged over the picture and its mirror image. Left and right are often mixed up.
 This file only needs torch, so it runs without network and with nothing but its inputs readable.
 """
 import argparse
@@ -110,20 +110,19 @@ class Model(nn.Module):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    for k in ('weights', 'clip', 'boxes', 'out'):
+    for k in ('weights', 'clip', 'out'):
         ap.add_argument('--' + k, required=True)
+    ap.add_argument('--boxes')
     ap.add_argument('--pad', type=float, default=1.25)
     a = ap.parse_args()
     dev = 'mps' if torch.backends.mps.is_available() else 'cpu'
-    net, boxes, cap = Model(a.weights).to(dev), np.load(a.boxes), cv2.VideoCapture(a.clip)
+    net, cap = Model(a.weights).to(dev), cv2.VideoCapture(a.clip)
+    boxes = np.load(a.boxes) if a.boxes else None
     mean, std = np.array([.485, .456, .406]), np.array([.229, .224, .225])
-    px, score = [], []
-    for x0, y0, x1, y1 in boxes:
-        ok, im = cap.read()
-        if not ok:
-            break
-        w, h = x1 - x0, y1 - y0
-        s = max(w / W, h / H) * a.pad  # picture pixels per network pixel
+
+    def find(im, box, pad):
+        x0, y0, x1, y1 = box
+        s = max((x1 - x0) / W, (y1 - y0) / H) * pad  # picture pixels per network pixel
         M = np.array([[1 / s, 0, W / 2 - (x0 + x1) / 2 / s], [0, 1 / s, H / 2 - (y0 + y1) / 2 / s]])
         c = (cv2.cvtColor(cv2.warpAffine(im, M, (W, H), flags=cv2.INTER_AREA if s < 1 else cv2.INTER_LINEAR), cv2.COLOR_BGR2RGB) / 255 - mean) / std
         t = torch.tensor(np.stack([c, c[:, ::-1]]).transpose(0, 3, 1, 2).copy(), dtype=torch.float32, device=dev)
@@ -137,9 +136,26 @@ def main():
             dy = .25 * np.sign(g[min(j + 1, 63), i] - g[max(j - 1, 0), i])
             p.append([(i + dx) * 4 + 2, (j + dy) * 4 + 2])
             q.append(g[j, i])
-        px.append((np.array(p) - M[:, 2]) * s)
+        return (np.array(p) - M[:, 2]) * s, np.array(q)
+
+    px, score, box = [], [], None
+    while True:
+        ok, im = cap.read()
+        if not ok or (boxes is not None and len(px) == len(boxes)):
+            break
+        if boxes is not None:
+            p, q = find(im, boxes[len(px)], a.pad)
+        else:
+            if box is None:
+                box = (0, 0, im.shape[1], im.shape[0])
+                for _ in range(2):
+                    p, q = find(im, box, 1.)
+                    box = (*p.min(0), *p.max(0))
+            p, q = find(im, box, 1.35)  # the joints span a smaller box than the body
+            box = (*p.min(0), *p.max(0))
+        px.append(p)
         score.append(q)
-    np.savez(a.out, px=np.array(px), score=np.array(score), names=NAMES)
+    np.savez(a.out, px=np.array(px), score=np.array(score), names=NAMES, size=(int(cap.get(3)), int(cap.get(4))))
 
 
 if __name__ == '__main__':

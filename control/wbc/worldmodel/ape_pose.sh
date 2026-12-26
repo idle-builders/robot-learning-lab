@@ -1,5 +1,5 @@
 #!/bin/bash
-# ape_pose.sh DIR [CLIP ...]: runs ape_pose.py on DIR/in/CLIP.mp4 with DIR/in/CLIP.npy (boxes) into DIR/out/CLIP.npz, locked in: no network, no
+# ape_pose.sh DIR [CLIP ...]: runs ape_pose.py on DIR/in/CLIP.mp4 (with DIR/in/CLIP.npy as boxes if there) into DIR/out/CLIP.npz, locked in: no network, no
 # reading of the home folder except DIR and the python environment, no writing except DIR/out and DIR/tmp. The weights go to DIR/w48.safetensors:
 #   https://zenodo.org/records/22989835 openapepose_hrnet_w48_fp16.safetensors, md5 ac686bc866d8cf8dad0dc59bdef805f9, MIT (owner's OK 2026-12-26)
 set -eu
@@ -22,5 +22,5 @@ cd "$dir"
 [ $# -gt 0 ] || set -- $(cd in && ls *.mp4 | sed 's/\.mp4$//')
 for c in "$@"; do
     env -i PATH=/usr/bin:/bin TMPDIR="$dir/tmp" HOME="$dir/tmp" sandbox-exec -f jail.sb "$root/.venv-pose/bin/python" -I "$root/control/wbc/worldmodel/ape_pose.py" \
-        --weights w48.safetensors --clip "in/$c.mp4" --boxes "in/$c.npy" --out "out/$c.npz" 2> "tmp/$c.log" && echo "$c done" || { tail -3 "tmp/$c.log"; exit 1; }
+        --weights w48.safetensors --clip "in/$c.mp4" $([ -f "in/$c.npy" ] && echo --boxes "in/$c.npy") --out "out/$c.npz" 2> "tmp/$c.log" && echo "$c done" || { tail -3 "tmp/$c.log"; exit 1; }
 done

@@ -379,3 +379,24 @@ So the painter keeps part of the trunk of the first picture (owner saw it in the
 the bonobo's trunk is painted too high and the gorilla's shoulders too low. **Only the chimp clips are fit to carry our joints as labels.** Outline overlap alone had hidden this.
 Next: first pictures that already have our proportions, for example the picture bent so that its joints, as this model finds them, lie on ours.
 
+### First pictures chosen by the ape model: all three apes follow our joints (2026-12-26, $1.96)
+
+The owner ruled out bending the pictures. Instead `ltx.sh look` filmed 14 clips per species from prompts that describe *our* body, and `ape_pick.py` scored every frame:
+the joints the ape model finds in it against those it finds on our plain ape, after moving and scaling only. Best scores: bonobo 5.0 and 5.5 % (picture used before: 7.6),
+gorilla 4.9 % (before 6.3) and 6.0 % for the one that painted best. Prompts: "A pygmy chimpanzee, a slim long-legged relative of the common chimpanzee, seen exactly from the side, walks on its knuckles from right to left across a grass clearing at the edge of a forest, head in profile facing left. Lean body with a long thin trunk and a thin neck, belly tucked up, crouched low on bent legs, the back almost horizontal. Short sleek jet black hair, black face, pink lips." / "An adult male western lowland gorilla, a silverback, seen exactly from the side, walks on its knuckles from right to left across a grass clearing at the edge of a forest, head in profile facing left. Lean and long-limbed, much space between belly and ground, straight arms, straight knees, shoulders clearly the highest point of the back. Black face, short dark hair, silver-grey back."
+
+Painted against plain, % of the shoulder-to-hip distance, up is +, two seeds:
+
+| first picture | shoulder | hip | elbow | knee | wrist | ankle |
+|---|---|---|---|---|---|---|
+| bonobo before | +17, +14 | +14, +14 | +4, +4 | +2, +2 | -1, -1 | -3, -3 |
+| bonobo bo12 | -2, -5 | 0, 0 | 0, -2 | 0, 0 | -3, -5 | -2, -2 |
+| bonobo bo10 | +3, 0 | 0, 0 | 0, 0 | 0, 0 | -2, -2 | -3, -3 |
+| gorilla before | -16, -12 | -6, -7 | -4, -9 | -9, -9 | -5, -4 | -4, -4 |
+| gorilla go01 | -9, -10 | -2, -3 | 0, 0 | -8, -7 | -2, 0 | -2, -2 |
+| gorilla go02 | 0, -2 | +7, +7 | +5, +5 | -3, 0 | 0, +2 | -3, -2 |
+
+These are medians over a clip; single joints are still more than 25 % off in 7-13 % of the frames, partly because the finder puts left and right on the same limb.
+The lowest picture score did not paint best for the gorilla, so judge a picture by its painted clip. Outlying: the bonobo's far hand sometimes stretches into a flat paddle (bo12).
+Recipe for a new ape or movement: plain ape -> many clips from text -> `ape_pick.py` -> `plain_ape.py --start --fit` -> `ltx.sh paint` -> `ape_pose_check.py`; drop the first 8 frames.
+
