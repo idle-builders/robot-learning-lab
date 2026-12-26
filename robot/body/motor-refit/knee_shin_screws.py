@@ -121,6 +121,7 @@ STALE_SCREWS = CFG["STALE_SCREWS"]
 STALE_SLEEVE_OD = CFG["STALE_SLEEVE_OD"]
 MIN_FLOOR = CFG["MIN_FLOOR"]
 SLEEVE_SET_LENGTHS = TUBES["lengths_mm"]
+SLEEVE_SPANS = sorted({n * L for n in (1, 2) for L in SLEEVE_SET_LENGTHS})     # one set tube, or two equal ones end to end
 KNEE_CASE, SADDLE = CFG["KNEE_CASE"], CFG["SADDLE"]
 EDGE_ROUND, ROUND_UP, ROUND_SKIP = CFG["EDGE_ROUND"], CFG["ROUND_UP"], CFG["ROUND_SKIP"]
 ROUND_KEEP, ROUND_RADII, ROUND_FORCE = CFG["ROUND_KEEP"], CFG["ROUND_RADII"], CFG["ROUND_FORCE"]
@@ -136,12 +137,12 @@ def set_tube(thread, span):
 
 
 def ankle_stack(L, depth, most):
-    """The set M2 clamp stack under an ankle-case screw of length L into a blind hole `depth` deep: one set tube and 0..MAX_WASHERS
+    """The set M2 clamp stack under an ankle-case screw of length L into a blind hole `depth` deep: one set tube (or two equal ones) and 0..MAX_WASHERS
     ISO 7092 M2 washers on its end, the shortest that leaves ANKLE_TIP_CLEAR between the screw's end and the hole bottom with the
     slide-in gap closed (the most engagement) and is not longer than `most` (the cheek's inner face to its outer face); fewer
     washers first. -> the set_tube dict with washers, washer_mm and span (tube + washers)."""
     t = WASHER["thickness_mm"]
-    c = sorted((round(Lt + k * t, 6), k, float(Lt)) for Lt in SLEEVE_SET_LENGTHS for k in range(MAX_WASHERS + 1)
+    c = sorted((round(Lt + k * t, 6), k, float(Lt)) for Lt in SLEEVE_SPANS for k in range(MAX_WASHERS + 1)
                if depth - (L - (Lt + k * t)) >= ANKLE_TIP_CLEAR - 1e-6 and Lt + k * t <= most + 1e-6)
     assert c, f"no set M2 stack under an M2x{L:g} in a {depth} mm hole within {most:.3f} mm"
     span, k, Lt = c[0]
@@ -310,13 +311,13 @@ def ankle_case(iface, shin, spec):
         # hardware set (T-g66znp): tube + M2 washers, the shortest stack that keeps ANKLE_TIP_CLEAR with the gap closed (module doc)
         ss = ankle_stack(L0, depth, thick - gap)
         clamped_stack = ss["span"]
-        x_tube = x_in + s * ss["length"]                 # the tube's end: the pocket floor, the washers on it
+        x_tube = x_in + s * ss["pieces"] * ss["length"]                 # the tube's end: the pocket floor, the washers on it
         x_seat = x_in + s * clamped_stack
         seat_depth = (x_out - x_seat) * s
         assert seat_depth >= 0 and L0 - clamped_stack < depth, (face, L0, ss, depth)
         stack = (x_seat - x_open) * s
         pick = SP.choose_length(clamped_stack, depth, ref, [L0], pt)
-        print(f"ankle case {face}: M2x{pick['length_mm']:g} (window M2x{L0:g}), set tube {ss['length']:g} + {ss['washers']} M2 washer(s) "
+        print(f"ankle case {face}: M2x{pick['length_mm']:g} (window M2x{L0:g}), set tube {ss['length']:g} x {ss['pieces']} + {ss['washers']} M2 washer(s) "
               f"= {clamped_stack:g}, stack {stack:.3f} from the case face x {x_open:.2f}; cheek {x_in:.2f}..{x_out:.2f} (gap {gap:.3f}), head "
               f"seat {x_seat:.3f}, clamped engagement {pick['engagement_mm']} (ref {ref}), "
               f"clamped tip clearance {depth - (pick['length_mm'] - clamped_stack):.3f}", flush=True)
@@ -340,8 +341,8 @@ def ankle_case(iface, shin, spec):
                 pockets.append(pocket_along_x(x_tube, s, y, z, x_out + s * POCKET_TOP, TIP_R, FILLET_R,
                                               out=(u, edge + ANKLE_SLOT_PAST[face]) if slot else None))
             bores.append(C.cylinder((x_in - s * 0.5, y, z), (x_tube + s * 0.5, y, z), ANKLE_SLEEVE_OD / 2))
-            sleeves.append(C.cut(C.cylinder((x_in, y, z), (x_tube, y, z), ANKLE_SLEEVE_OD / 2),
-                                 C.cylinder((x_in - s * 0.5, y, z), (x_tube + s * 0.5, y, z), s_id / 2)))
+            sleeves += [C.cut(C.cylinder(a, b, ANKLE_SLEEVE_OD / 2), C.cylinder((a[0] - s * 0.5, y, z), (b[0] + s * 0.5, y, z), s_id / 2))
+                        for a, b in HS.pieces((x_in, y, z), (x_tube, y, z))]
             t = WASHER["thickness_mm"]
             washers += [washer_ring_x(x_tube + s * k * t, x_tube + s * (k + 1) * t, y, z) for k in range(ss["washers"])]
             sp = dict(thread="M2", family="M", head_standard=HEAD, head_dia_mm=spec["dk"], head_height_mm=spec["k"],
@@ -390,7 +391,7 @@ def knee_stack(member, labels, holes, old, wheel, pt, lens):
         assert (x_tube - x_in) * s < 0, f"{member}: the washer stack's tube end {x_tube:.3f} is not under the plate's inner face {x_in:.3f}"
     elif (x_seat - x_in) * s < MIN_FLOOR - 1e-6:
         need = MIN_FLOOR + (x_in - face) * s
-        ss = set_tube("M3", float(min(L for L in SLEEVE_SET_LENGTHS if L >= need - 1e-6)))
+        ss = set_tube("M3", float(min(L for L in SLEEVE_SPANS if L >= need - 1e-6)))
         x_seat = x_tube = face + s * ss["pieces"] * ss["length"]
     ss.update(washers=int(washer), washer_mm=w_t if washer else 0.0)
     return dict(s=s, ref=ref, depth=depth, x_open=x_open, face=face, x_in=x_in, x_out=x_out, L0=L0, ss=ss, washer=washer,

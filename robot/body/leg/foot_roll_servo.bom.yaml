@@ -13,12 +13,12 @@ parts:
   - L_foot_roll_ST3215_case
   - R_foot_roll_ST3215_case
   kind: purchased
-  line: servo:Feetech-ST3215-C047-12-V-light-tier
-  name: Feetech ST3215-C047 12 V (light tier)
+  line: servo:Feetech-ST3215-12V
+  name: Waveshare / Feetech ST3215 12 V (light tier)
   make_buy: buy
   quantity: 2
   supplier: Waveshare
-  part_number: 22414 (ST3215 12 V; Feetech ST-3215-C047)
+  part_number: 22414 (ST3215 12 V)
   notes: 'The ankle-roll servo bought (owner 2026-12-09: the ankle roll keeps the light tier, the Waveshare ST3215 12 V, SKU 22414, the same
     servo as the Feetech ST-3215-C047; M-6xcapp): the case solids of Waveshare''s own STEP (standard-parts.json ST3215, solids 0-4), placed by
     foot_roll_servo.py with the transform registered on the old C047 rows (rms 0.047 mm), snapped to the body grid; the left one is the same

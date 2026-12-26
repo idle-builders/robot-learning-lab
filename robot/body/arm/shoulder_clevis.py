@@ -169,7 +169,7 @@ G_NY_OUT = -31.62                      # -y arm outer face (4.0 thick: sleeve 4.
                                        # case thread as before; owner 2026-12-04: slimmer upper cover, was 6.0 thick with M2x12)
                                        # +y outer face = the rear cover pad plane (shoulder_shells MOUNTS rear boss face, case
                                        # y ~14.39): the cover pad bears on the U's own face, no recess (stack 6.8 + 1.2)
-ROLL_SLEEVE_L = (6.0, 4.0)             # +y, -y: set tube 3.5 x 2.1 lengths (hardware set; were the shop 6.5 / 4.0, M-stwfam): the head
+ROLL_SLEEVE_L = (6.0, 4.0)             # +y, -y: set tubes 3.5 x 2.1, 3 + 3 / 4 (hardware set; were the shop 6.5 / 4.0, M-stwfam): the head
                                        # end stays where it was, so the +y tube's clamped end lies 0.8 inside the arm's inner face (was
                                        # 0.3 with the 6.5) and its spacer (2, was 1.5) reaches 0.8 into the r 1.75 bore; stack 8.0 both
                                        # sides, no face moved, the M2x12 / M2x10 where they were
@@ -1083,7 +1083,7 @@ def build_stage2(T, holes, mounts=None, mount_spec=None):
         b = np.array([o[0], y_in + s * L, o[2]]); a = b - np.array([0.0, s * ROLL_SLEEVE_L[side], 0.0])
         g = _gap_to(case, a, np.array([0.0, -s, 0.0]))                       # sleeve end to the case strip, less 0.02
         e = a - np.array([0.0, s * ROLL_SPACER[side], 0.0])
-        sleeves.append(sleeve(a, b, *M2_SLEEVE)); spacers.append((lab, a, e, round(g - ROLL_SPACER[side], 3)))
+        sleeves += [sleeve(np.array(p), np.array(q), *M2_SLEEVE) for p, q in HS.pieces(a, b)]; spacers.append((lab, a, e, round(g - ROLL_SPACER[side], 3)))
         sites.append(dict(hole=f"STS3250.{lab}", clamp=e, head_face=b, spacer_mm=ROLL_SPACER[side], spacer_to_case_mm=round(g - ROLL_SPACER[side] + SLEEVE_CASE_GAP, 3)))
         keep.append((a, b, M2_SLEEVE[0]))
     nax = up

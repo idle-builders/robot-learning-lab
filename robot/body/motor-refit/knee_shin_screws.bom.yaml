@@ -23,32 +23,32 @@ parts:
   - part: R_shin_combined
     how: pressed
   contains: &shin_sleeves
-  - line: sleeve:3.5x2.1x8
-    name: 304 steel sleeve 3.5 x 2.1 x 8 mm (M2)
-    quantity: 2
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 8
+      length_mm: 4
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
-    notes: 'ankle-pitch case, lateral cheek: from the cheek''s inner face to the M2x12 head seat (span 8.34, 0.34 recess under the seat; hardware-set tube, as before)'
-  - line: sleeve:3.5x2.1x6
-    name: 304 steel sleeve 3.5 x 2.1 x 6 mm (M2)
-    quantity: 2
+    notes: '4 + 4 end to end in each hole (the set has no 8 mm tube, owner 2026-12-26). ankle-pitch case, lateral cheek: from the cheek''s inner face to the M2x12 head seat (span 8.34, 0.34 recess under the seat; hardware-set tube, as before)'
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 6
+      length_mm: 3
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
-    notes: 'ankle-pitch case, medial cheek: from the cheek''s inner face, two ISO 7092 M2 washers on its end (R_shin_combined_washer_*) make the 6.6 stack under the M2x10 head (was a 6.5 shop sleeve; hardware set, T-g66znp)'
+    notes: '3 + 3 end to end in each hole (the set has no 6 mm tube, owner 2026-12-26). ankle-pitch case, medial cheek: from the cheek''s inner face, two ISO 7092 M2 washers on its end (R_shin_combined_washer_*) make the 6.6 stack under the M2x10 head (was a 6.5 shop sleeve; hardware set, T-g66znp)'
   - line: sleeve:4.5x3.1x2
     name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
     quantity: 7

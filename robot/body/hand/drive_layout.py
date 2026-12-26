@@ -6,7 +6,7 @@ structure: stage 4 (elbow fork) screws to one end of its case, the wrist block (
 
   servo     along the forearm, output end up, output axis along +x (horn lateral, idler medial). Stage 4's four tines (two per
             face, either side of the horn / idler) take the case's upper M2 holes, the wrist block's four legs its lower ones
-  spool     printed, on the aluminium horn: clamped by a centre screw into the shaft, driven by two dowels in two horn holes; the
+  spool     printed, on the aluminium horn: clamped by a centre screw into the shaft, driven by its four printed pegs in the horn holes; the
             main line winds on its hub (SPOOL_R)
   route     the main line leaves the spool's top toward the front (-y), turns along -x round PIN_A (vertical) and down round PIN_B
             (along y), both pressed into stage 4's front beam, to the centre of bar 2
@@ -106,12 +106,13 @@ def case_screw_seats():
 # ---- spool on the horn
 SPOOL_R = 5.0                            # groove radius: 13.1 mm of main line in 150 deg; 111 N on the line needs 0.56 N m (the
                                          # torque limit; rated 0.98, stall 2.94 at 12 V)
-SPOOL_BASE_R, SPOOL_BASE_T = 9.6, 2.0    # base flange on the horn face (the two dowels in it)
+SPOOL_BASE_R, SPOOL_BASE_T = 9.6, 2.0    # base flange on the horn face (the four pegs on it)
 SPOOL_GROOVE_W = 1.6
 SPOOL_LIP_R, SPOOL_LIP_T = 6.5, 1.4      # outer flange (1.0 left a 0.42 wall by the line anchor)
 GROOVE_X = HORN_FACE + SPOOL_BASE_T + SPOOL_GROOVE_W / 2
 LINE_Z = float(AXIS[2] + SPOOL_R)        # the main line's height from the spool top to PIN_B
-SPOOL_DOWELS = [(-25.5, -7.0), (-25.5, 7.0)]   # horn holes ST3215.horn+y.2 / .3 (servo x, z): ISO 2338 2.5 m6 in the M3 taps
+SPOOL_PEGS = [(-32.5, 0.0), (-25.5, -7.0), (-25.5, 7.0), (-18.5, 0.0)]   # horn holes ST3215.horn+y.1 .. .4 (servo x, z): M3 taps, 2.5 bore, 2.5 deep
+SPOOL_PEG_R, SPOOL_PEG_L = 1.2, 2.2      # printed pegs in them (owner 2026-12-26: no 2.5 mm pin in the hardware set), 0.05 per side, 0.3 off the case
 CENTRE_SCREW = "ISO 7380-1 M3x10"        # through the spool's hub into the shaft (replaces the horn's own centre screw)
 
 # ---- whiffletree bars in the front gap (planes normal to y)
@@ -124,7 +125,8 @@ FINGER_HALF = 3.5                        # finger lines on bar 1, either side of
 BAR_END = 3.0                            # bar material beyond each line / pin
 MAIN_X = 0.5 * (THUMB_X + BAR1_X)        # main line at bar 2's centre (equal arms: thumb T/2, bar 1 T/2)
 BAR_Z0_OPEN = 163.0                      # bars' underside at open (the cover pads end at 160.76)
-BAR_PIN_R, BAR_PIN_L = 0.75, 5.0         # ISO 2338 1.5 m6 x 5 through bar 2 and bar 1 at bar 1's pivot (0.1 past each)
+BAR_PIN_R, BAR_PIN_L = 1.0, 8.0          # ISO 2338 2 m6 x 8 through bar 2 and bar 1 at bar 1's pivot: its rear end (here) 0.5 past bar 2,
+BAR_PIN_Y1 = 0.5 * (BAR1_Y + BAR2_Y) + 2.9   # 0.9 off the case, its front end 2.7 out of bar 1, 0.85 off the cover at the fist (hardware-set.json: no shorter 2 mm pin)
 BAR_HOLES = {"thumb": (THUMB_X, BAR2_Y), "finger_front": (BAR1_X - FINGER_HALF, BAR1_Y), "finger_back": (BAR1_X + FINGER_HALF, BAR1_Y)}
 DECK_Y = -17.0                           # the deck sleeves under the bars: the front finger's line from its paw exit clears the palm
                                          # only behind y -17.5 (at y -19.6 it ran 8-45 samples through palm material); the finger lines
@@ -140,5 +142,5 @@ PIN_A = (GROOVE_X - PIN_R, BAR2_Y + PIN_R)        # vertical (x, y): the line fr
 PIN_B = (MAIN_X + PIN_R, LINE_Z - PIN_R)          # along y (x, z): the line turns down to bar 2's centre
 BEAM_Z = (LINE_Z + 1.6, 198.6)           # the front beam over the line (z)
 BEAM_Y = (BAR1_Y - BAR_T1 / 2, CASE_Y[0] - 0.5)    # .. in front of the case (y)
-PIN_A_Z = (LINE_Z - 3.0, LINE_Z - 3.0 + 8.0)      # ISO 2338 3 m6 x 8, its top 3.4 mm in the beam (blind, pressed from below)
-PIN_B_Y = (BEAM_Y[0], BEAM_Y[0] + 5.0)            # ISO 2338 3 m6 x 5 through the beam's lug, 1.3 past the line's plane
+PIN_A_Z = (LINE_Z - 5.0, LINE_Z + 5.0)            # ISO 2338 3 m6 x 10, its top 3.4 mm in the beam (blind, pressed from below)
+PIN_B_Y = (BEAM_Y[0] - 5.0, BEAM_Y[0] + 5.0)      # ISO 2338 3 m6 x 10 through the beam's lug, 1.3 past the line's plane, 5 out of its front

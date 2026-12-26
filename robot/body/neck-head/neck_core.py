@@ -276,10 +276,10 @@ def pins(geo):
              "pressed in both head U cheeks, the push link's upper eye turns on it"),
             ("neck_lifter_pin", "neck_push_link", (ax - 5.0, py, pz0), (ax + 5.0, py, pz0), 10.0,
              "pressed in the push link's fork cheeks, the lifter's tongue turns on it"),
-            ("neck_arm_pin_horn", "neck_pitch_arms", (xp, hy + 0.1 + NPm.ARM_T - 0.5, zo), (xp, hy + 0.1 + NPm.ARM_T - 6.5, zo), 6.0,
-             "pressed in the horn arm's tip 0.5 under its face, runs in the collar's horn-side slot"),
-            ("neck_arm_pin_idler", "neck_pitch_arm_idler", (xi, ia[0] + 1.0, zo), (xi, ia[0] + 7.0, zo), 6.0,
-             "pressed in the idler arm's tip 1.0 under its face, runs in the collar's idler-side slot")]
+            ("neck_arm_pin_horn", "neck_pitch_arms", (xp, hy + 0.1 + NPm.ARM_T + 3.5, zo), (xp, hy + 0.1 + NPm.ARM_T - 6.5, zo), 10.0,
+             "pressed in the horn arm's tip, 3.5 out of its outer face, runs in the collar's horn-side slot"),
+            ("neck_arm_pin_idler", "neck_pitch_arm_idler", (xi, ia[0] - 3.0, zo), (xi, ia[0] + 7.0, zo), 10.0,
+             "pressed in the idler arm's tip, 3.0 out of its outer face, runs in the collar's idler-side slot")]
 
 
 def _cyl_mesh(a, b, r):
