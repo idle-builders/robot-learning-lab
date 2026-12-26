@@ -178,7 +178,7 @@ parts:
     notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); ankle-pitch wheel, flush on the wheel face: 4 on the idler flange (span 2.0, was a 4.5 x 3.2 x 2 shop sleeve) and 3 on the horn flange (span 2.5, was a 4.5 x 3.2 x 2.5 shop sleeve; an ISO 7092 M3 washer on each, R_ankle_coupler_combined_washer_*)'
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
-    quantity: 3
+    quantity: 5
     make_buy: buy
     spec:
       kind: sleeve
@@ -188,20 +188,7 @@ parts:
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, horn face to the head seat (stack 3.0, was a 4.5 x 3.2 x 3 shop sleeve)'
-  - line: sleeve:4.5x3.1x3
-    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 3
-      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: '3 + 3 end to end in each hole (the set has no 6 mm tube, owner 2026-12-26). shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, the top screw, which carries the ankle''s stall torque: through the plate and the boss behind it, under an ISO 7092 washer (3 mm before T-8xkzgx)'
+    notes: '3: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, horn face to the head seat (stack 3.0, was a 4.5 x 3.2 x 3 shop sleeve); 2: 3 + 3 end to end in each hole (the set has no 6 mm tube, owner 2026-12-26). shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, the top screw, which carries the ankle''s stall torque: through the plate and the boss behind it, under an ISO 7092 washer (3 mm before T-8xkzgx)'
   section: Ankle / foot
 - match: R_ankle_coupler_combined_washer_*
   kind: hardware
@@ -357,7 +344,7 @@ parts:
     notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); ankle-pitch wheel, flush on the wheel face: 4 on the idler flange (span 2.0, was a 4.5 x 3.2 x 2 shop sleeve) and 3 on the horn flange (span 2.5, was a 4.5 x 3.2 x 2.5 shop sleeve; an ISO 7092 M3 washer on each, L_ankle_coupler_combined_washer_*)'
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
-    quantity: 3
+    quantity: 5
     make_buy: buy
     spec:
       kind: sleeve
@@ -367,20 +354,7 @@ parts:
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, horn face to the head seat (stack 3.0, was a 4.5 x 3.2 x 3 shop sleeve)'
-  - line: sleeve:4.5x3.1x3
-    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      outer_dia_mm: 4.5
-      inner_dia_mm: 3.1
-      length_mm: 3
-      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
-    supplier: eBay.de (listing 358802411763)
-    part_number: unknown
-    notes: '3 + 3 end to end in each hole (the set has no 6 mm tube, owner 2026-12-26). shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, the top screw, which carries the ankle''s stall torque: through the plate and the boss behind it, under an ISO 7092 washer (3 mm before T-8xkzgx)'
+    notes: '3: shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, horn face to the head seat (stack 3.0, was a 4.5 x 3.2 x 3 shop sleeve); 2: 3 + 3 end to end in each hole (the set has no 6 mm tube, owner 2026-12-26). shop page https://www.ebay.de/itm/358802411763 (robot/body/standard-hardware/hardware-set.json); foot-roll horn, the top screw, which carries the ankle''s stall torque: through the plate and the boss behind it, under an ISO 7092 washer (3 mm before T-8xkzgx)'
   section: Ankle / foot
 - match: L_ankle_coupler_combined_washer_*
   kind: hardware

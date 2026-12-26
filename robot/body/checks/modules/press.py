@@ -62,6 +62,36 @@ def set_items(rel, sn):
     return [it for it in (e or {}).get("contains") or [] if not it.get("part") or it["part"] == sn]
 
 
+def columns(axes, tol=0.05):
+    """The tubes as the press tip meets them: [(axis row, [tube index, ...])]. Tubes of one size that stand end to end in one bore (the hardware
+    set's spans over 4 mm, hardware_set.split) are one column: the tubes go in one after the other from the same side, and the last one
+    pushes the others home, so the tip only ever reaches the column's end."""
+    out = [(ax, [i]) for i, ax in enumerate(axes)]
+    joined = True
+    while joined:
+        joined = False
+        for a in range(len(out)):
+            for b in range(a + 1, len(out)):
+                (p, ip), (q, iq) = out[a], out[b]
+                if p is None or q is None or max(abs(p[3] - q[3]), abs(p[4] - q[4])) > tol:
+                    continue
+                if min(np.linalg.norm(x - y) for x in p[:2] for y in q[:2]) > tol:
+                    continue
+                ends = [np.asarray(x, float) for x in (*p[:2], *q[:2])]
+                t = [float((x - ends[0]) @ p[2]) for x in ends]
+                off = max(np.linalg.norm(x - ends[0] - s * np.asarray(p[2], float)) for x, s in zip(ends, t))
+                span = max(t) - min(t)
+                if off > tol or abs(span - sum(np.linalg.norm(q_[1] - q_[0]) for q_ in (p, q))) > tol:
+                    continue                                        # not on one axis, or one inside the other
+                out[a] = ((ends[int(np.argmin(t))], ends[int(np.argmax(t))], p[2], p[3], p[4]), sorted(ip + iq))
+                del out[b]
+                joined = True
+                break
+            if joined:
+                break
+    return out
+
+
 def check_press(body, changed, exact=False, skipped=None, rel=None, slip=None):
     """{part: result} for the scoped parts with steel sleeves; skipped (dict, optional) collects {part: why} of those not measured.
     A part with several sleeve sets gets the rows of all of them, numbered on. rel (ctx.rel): the sleeve sets' definitions, which
@@ -121,11 +151,12 @@ def check_press(body, changed, exact=False, skipped=None, rel=None, slip=None):
         def vol(p0, d, r, L):
             return float((pm ^ cyl(p0, d, r, L)).volume())
         rows = []
-        for i, ax in enumerate(axes):
+        for ax, tubes in columns(axes):
+            i = tubes[0]
             if ax is None:
                 rows.append(dict(index=i, error="no cylindrical face")); continue
             e0, e1, d, r_out, r_in = ax
-            it, sc = PC.item_of((float(np.linalg.norm(e1 - e0)), 2 * r_out, 2 * r_in), items[i])
+            it, sc = PC.item_of((float(np.linalg.norm(axes[i][1] - axes[i][0])), 2 * r_out, 2 * r_in), items[i])
             if it is not None and (it.get("spec") or {}).get("kind") == "insert":
                 rows.append(PC.insert_row(vol, mesh, rays, i, e0, e1, d, r_out, r_in, it["spec"],
                                           f"definition item {it.get('line')} (nearest length / diameters, {sc} mm)"))
@@ -134,7 +165,7 @@ def check_press(body, changed, exact=False, skipped=None, rel=None, slip=None):
                     "no definition item" + (f" within {PC.ITEM_MATCH_MM} mm (nearest {sc} mm): the set's STEP and its definition's contains disagree" if sc is not None else " (no contains)"))
             a, b = orient(e0, e1, d, r_out), orient(e1, e0, -d, r_out)
             best, entry, other = (a, e0, b) if PC.orientation_key(a) <= PC.orientation_key(b) else (b, e1, a)
-            rows.append(dict(index=i, kind="sleeve", kind_source=ksrc, centre_mm=np.round((e0 + e1) / 2, 2).tolist(), axis=np.round(d if best is a else -d, 3).tolist(),
+            rows.append(dict(index=i, kind="sleeve", kind_source=ksrc, tubes_end_to_end=len(tubes), centre_mm=np.round((e0 + e1) / 2, 2).tolist(), axis=np.round(d if best is a else -d, 3).tolist(),
                              entry_end_mm=np.round(entry, 2).tolist(), length_mm=round(float(np.linalg.norm(e1 - e0)), 2),
                              od_mm=round(2 * r_out, 2), id_mm=round(2 * r_in, 2), **best,
                              other_side=dict(tool_mm3=round(other["tool_tip_obstruction_mm3"] + other["tool_body_obstruction_mm3"], 3),
@@ -175,7 +206,7 @@ def run(ctx):
         bad["inserts"] += s["inserts"]; bad["inserts_with_face_obstruction"] += s["inserts_with_face_obstruction"]
         bad["inserts_entry_face_flat_below_90pct"] += s["inserts_entry_face_flat_below_90pct"]
         exp = ctx.settings(n).get("expected_hardware", {}).get("steel_sleeves")
-        per_part[n]["sleeves_found"] = s["sleeves"] + s["inserts"]      # every tube of the sleeve sets (as before); inserts_found of them heat-set inserts
+        per_part[n]["sleeves_found"] = s["sleeves"] + s["inserts"] + sum(row.get("tubes_end_to_end", 1) - 1 for row in r["rows"])      # every tube of the sleeve sets (as before); inserts_found of them heat-set inserts
         per_part[n]["inserts_found"] = s["inserts"]
         per_part[n]["sleeves_expected_in_settings"] = exp
         for row in r["rows"]:
