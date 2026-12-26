@@ -1,15 +1,14 @@
 # Robot learning dashboard
 
-Start the dashboards with `.venv/bin/python infra/dashboard/results_hub.py serve`.
+Start the dashboard with `.venv/bin/python infra/dashboard/results_hub.py serve`.
 
 - **[Policies](http://127.0.0.1:8805/)** (`/`): the control system: the whole-body controller and its analyses, and the skill policies until the controller supersedes them. Each opens its newest run; earlier runs are in the version menu, listed by date and commit.
 - **[Perception](http://127.0.0.1:8805/perception)** and **[Planning](http://127.0.0.1:8805/planning)**: perception and planning results (`workspace: "Perception"` / `"Planning"`).
 - **[Archive](http://127.0.0.1:8805/archive)** (`/archive`): history. Diagnostics, setup probes and superseded lines, each with the reason it left the current view (`archived_at`, `archive_reason`). See [Archive](#archive) below.
-- **[Robot design](http://127.0.0.1:8805/design/)** (`/design/`): the body generated from its part definitions, by section, with its BOM.
 
-Every published record carries `source_commit`, the repository commit it was published from. Name the code and configuration a result depends on in `source` (paths); if they have uncommitted changes the commit is marked `+dirty`. Commit before publishing a result you want to reproduce. Design records take their version from the commit of the definitions they were built from (see the design guide).
+Every published record carries `source_commit`, the repository commit it was published from. Name the code and configuration a result depends on in `source` (paths); if they have uncommitted changes the commit is marked `+dirty`. Commit before publishing a result you want to reproduce.
 
-Design records are not hand-published: `robot/body/bom/publish_body.py` builds them from the body definitions (see the [design dashboard guide](design-dashboard.md)); `results_hub.py publish` refuses a design record without its generated body view. Keep short findings and structured measurements in both dashboards; expand technical detail when needed. Presentation does not qualify a mechanical body or prove physical behavior.
+The robot body is not here: it is on [3D Builds pages](../../.agents/skills/ape-cad/references/claude-3d-builds.md) (owner, 2026-12-24), `/design/` links forward there, and `results_hub.py publish` refuses a Body record. The design records published until then stay in `data/results.sqlite`, unshown. Keep short findings and structured measurements in the dashboard; expand technical detail when needed. Presentation does not qualify a mechanical body or prove physical behavior.
 
 ## Publish a new result
 
@@ -67,7 +66,7 @@ Example input:
 
 There is no pass/fail field. The viewer shows the grades as bars under the evidence cards.
 
-The publisher hashes each local clip before inserting its row. `upload` writes videos under content-hash keys in the existing private `<archive-bucket>` bucket, downloads each object, checks its full SHA-256, and only then marks its row verified. It resumes safely. On this Mac, the app reads the existing Infomaniak `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` entries from Keychain when needed; environment variables also work. The server issues one-hour private playback URLs. Neither credentials nor signed URLs are stored in the table. The browser requests a URL only when a person presses **Watch**.
+The publisher hashes each local clip before inserting its row. `upload` writes videos under content-hash keys in the configured private `<archive-bucket>` archive (Google Drive or S3), downloads each object, checks its full SHA-256, and only then marks its row verified. It resumes safely. With `provider: "gdrive"`, the local hub streams clips (with byte-range seeking) from Google Drive using the `google-colab-cli` Keychain OAuth credentials via `/video`; with S3 backends, the server issues one-hour signed URLs. Neither credentials nor signed URLs are stored in the table. The browser requests `/api/video` only when a person presses **Watch**.
 
 Clip IDs are immutable: a changed source video needs a new ID. Text and case sections can be revised on the same result row, while the original clip hash and bucket object stay tied to its episode.
 
@@ -84,25 +83,20 @@ Keep representative smooth, rough, recovering, and severe clips and describe whe
 
 ## Archive
 
-**Archive** in [Robot learning](http://127.0.0.1:8805/archive) holds learning and reference runs; **Archive** in [Robot design](http://127.0.0.1:8805/design/) holds retained CAD, engineering and source comparisons. Both browse native files without copying them. Search narrows the retained runs; each run can show saved video, images, a standalone GLB, text evidence (previews capped at 120 KB), and an original interactive page inside the dashboard. The Archive omits folders that already have a published row, so a run appears only once. Port 8804 (`infra/dashboard/session_inspector.py`) is only a compatibility redirect for old `?view=results&skill=...` and `?view=archive&session=...` links and for previously linked local video paths.
-
-## Robot design
-
-The design dashboard shows only records `robot/body/bom/publish_body.py` generated from a `study` block of a body definition: the body record (every part of the body manifest) and scoped views of it. Sections are the parts' declared `section`; there is no selection state and no robot composition. See [the design dashboard guide](design-dashboard.md). Comments and judgments use the conflict-aware `design_reviews` / `design_review_history` tables.
+**[Archive](http://127.0.0.1:8805/archive)** holds learning and reference runs. It browses native files without copying them. Search narrows the retained runs; each run can show saved video, images, a standalone GLB, text evidence (previews capped at 120 KB), and an original interactive page inside the dashboard. The Archive omits folders that already have a published row, so a run appears only once. Port 8804 (`infra/dashboard/session_inspector.py`) is only a compatibility redirect for old `?view=results&skill=...` and `?view=archive&session=...` links and for previously linked local video paths.
 
 ## Remote read-only view
 
-The owner's remote host (named in the gitignored `.credentials/remote-dashboard.md`, with its HTTP basic-auth login) serves the current learning and design views, read-only. The login is never committed or kept in Keychain. After one login a device stays signed in through a 180-day session cookie, renewed on every visit; a new password signs every device out (owner, 2026-11-24). The local dashboard stays the only place that writes; reviews, earlier versions and the Archive view are local only.
+The owner's remote host (named in the gitignored `.credentials/remote-dashboard.md`, with its HTTP basic-auth login) serves the current learning views, read-only. The login is never committed or kept in Keychain. After one login a device stays signed in through a 180-day session cookie, renewed on every visit; a new password signs every device out (owner, 2026-11-24). The local dashboard stays the only place that writes; earlier versions and the Archive view are local only.
 
-The remote view is the current state, about fifty files: the current version of each design record `publish_body.py` generated (the body and its scoped views) with its display GLB and part manifest, the body BOM, and the newest version of each learning skill with one clip. Its web-files bucket (separate from the private archive) is laid out as:
+The remote view is the current state, a few dozen files: the newest version of each learning skill with one clip. Its web-files bucket (separate from the private archive) is laid out as:
 
 ```
 site/                                    index (the hub's API answers) and UI, copied into the pod every minute
-files/design/<study>/<version>/<file>    GLB models (gltfpack web copies) and part manifests of the design records
 files/videos/<result>/<clip>.mp4         one clip per current run, copied inside object storage from the private archive
 ```
 
-Publishing or uploading clips in the main checkout and committing or merging on `main` (`.githooks/post-commit`, `post-merge`) refreshes the remote view in the background. `web_export.py --refresh` uploads only new `files/` keys because each names an immutable study version or clip. It then mirrors `site/` and deletes keys the index no longer references. Refreshes run one at a time and requests that arrive meanwhile are folded into one follow-up run. The log is in `.cache/web-export/refresh.log`.
+Publishing or uploading clips in the main checkout and committing or merging on `main` (`.githooks/post-commit`, `post-merge`) refreshes the remote view in the background. `web_export.py --refresh` uploads only new `files/` keys because each names an immutable clip. It then mirrors `site/` and deletes keys the index no longer references. Refreshes run one at a time and requests that arrive meanwhile are folded into one follow-up run. The log is in `.cache/web-export/refresh.log`.
 
 The export requires the main checkout's existing `data/results.sqlite`. It refuses linked worktrees, alternate databases and a missing or redirected default database. Set `LAB_WEB_REFRESH=0` during a batch of publishes to skip background refreshes, then refresh once by hand from the main checkout:
 

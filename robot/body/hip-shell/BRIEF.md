@@ -47,8 +47,8 @@ makes the layers exact 2D curves in any cut through C. No CAD yet. Today's hip s
 
 ## Tools
 
-- `kit.py`: base body, part meshes (disk-cached), link transforms, revolve, render, and the 3D interference measure (3D is used in S5 only).
-- `sections/joint_cuts.py`: the S1 cut sheets (single joint, superseded by `sections/leg_motion.py`, whole leg).
+- `kit.py`: base body, mesh converters, hip-region parts and disk-cached part meshes (link transforms, revolve, render and the 3D interference measure are in Git history before 2026-12-25).
+- `sections/joint_cuts.py`: bare hip skeleton filter (`skeleton_parts`); `sections/leg_motion.py`: pose library and closed meshes (the S1 cut sheets and motion sheets are in Git history before 2026-12-25).
 - `sketch2d/hip_layouts.py` (in Git history at `532651077`): actuator layouts as block sketches, checked over the whole-leg poses.
 
 Run every script under `python3 infra/tools/memguard.py --limit-gb 6 -- .venv/bin/python -B ...`, one heavy job at a time. Never run simulation or training locally.

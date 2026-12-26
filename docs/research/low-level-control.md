@@ -38,6 +38,26 @@ The score is agility across all motions. Results are distributions over every ev
 
 **Joint load on the three-tier set** (today's controller, 18 target motions, RMS current over rated). Hip roll on the STS3250 peaks at 0.98x in the turn (1.18x on the ST3025) and runs 0.63x over the tape. Hip yaw 0.41x (peak 0.78x), ankle roll 0.53x (peak 0.78x), hip pitch 0.54x, knee 0.38x, ankle pitch 0.47x. Shoulder yaw reaches 1.06x in the 2.5 Hz chest beat. Hip roll stays the hottest leg joint on every servo set (today's controller: 0.60x on the plane, 0.70x on the obstacle world). The tier pick itself is in `robot/actuators/tier-pick/`.
 
+## 1b. RS05 body: generated model and a first training check (2026-12-19, Idle `T-bp96kx`)
+
+**Model.** `robot/model/ape0/build.py` generates the model from a body manifest (rs05-rebuild's `assembly-parts-rs05.json`) with R3's controller interface (22 axes, names, order, sensors): `artifacts/robot/model/ape0-rs05`, selected by `APE0_MODEL_DIR` in the plant, trainer and Colab launcher. 5.57 kg: 4.36 kg declared in the manifest, 1.21 kg estimated (0.64 kg nine P50B cells at their maximum, the rest torso and head electronics by density); per link in `model.json`. Plant allocation `ape0-rs05`: RS05 on hip pitch, knee, ankle pitch, shoulder pitch, and through the 1:1 bevel at the elbow (`rs05-bevel-elbow`, backlash 0.0033 / 0.0102 / 0.0187 rad low / nominal / high: RS05 gearbox estimate plus KHK's 0.05-0.15 mm). RobStride's own table: 48 V rated, 5.5 N m peak, 1.8 N m rated at 100 rpm (1.6 kept, the manual's figure), 480 rpm no-load, 7.75:1, 191 g; rotor inertia, backlash and friction unpublished.
+
+**Range coverage.** The references were authored on R3 (ankles ±35°, knee to 125°, hips unbounded). The BOM body, main's and RS05 alike, has ankle pitch ±25°, knee 0–95° and hip pitch to −85°. With stance fitting and joint clipping, the RS05 evaluation tape included 31 of 59 target motions and 15 of 35 held-out motions. Before tape clipping, 14 of those 31 target references and 6 of the 15 held-out references exceeded at least one joint limit. Clipping to 0.02 rad inside the stops moved the elbow by up to 0.4214 rad and ankle pitch by up to 0.1794 rad. The evaluated references therefore differ between bodies. The run omitted turn, march, side shuffles, side rock reach and the 16 target all-fours motions. In the stances examined, the ankle sat at −25° for about 18% of the step, and the all-fours pose needed about 102° hip flexion against 85° available.
+
+**Training check, matched by motion name.** Both bodies continued the three-tier t1 teacher for 300 PPO rounds in 2,048 training worlds on Colab L4, with one seed and a body-specific tape of the same 31 target motions. Evaluation used 16 worlds per segment. Values are the median and 10th–90th percentiles across segments. Record `ape0-rs05-training-check-20261219`.
+
+| Motions | Body | Legs, rad | Arms, rad | Episodes with native termination flags |
+|---|---|---|---|---|
+| 31 target | RS05 | 0.0222 (0.0170-0.0309) | 0.0328 (0.0278-0.1242) | 0 of 496 |
+| 31 target | R3 long-arm | 0.0184 (0.0166-0.0329) | 0.0243 (0.0180-0.1350) | 0 of 496 |
+| 15 held out | RS05 | 0.0213 (0.0176-0.0345) | 0.0327 (0.0280-0.1212) | 0 of 240 |
+| 15 held out | R3 long-arm | 0.0184 (0.0171-0.0314) | 0.0259 (0.0189-0.1367) | 0 of 240 |
+| 7 chained windows | RS05 | 0.0208 (0.0167-0.0262) | 0.0685 (0.0298-0.1048) | 0 of 112 |
+| 7 chained windows | R3 long-arm | 0.0218 (0.0122-0.0271) | 0.0626 (0.0206-0.1099) | 0 of 112 |
+
+- The RS05 policy follows its fitted tape through all 53 evaluated segments. Knee bounces, side sways and walk-stop have 1.5–1.7 times the R3 leg error. Chest beats have lower leg error on RS05. Across the target motions with measurable knee lag, the RS05 knee leads by about 7 ms and R3 is close to zero.
+- Heat: RS05 hip pitch runs 1.07x rated current over the target tape (5.57 kg body); R3's hottest joint, hip roll, 0.51x (4.58 kg).
+
 ## 2. What the WBC work taught (2026-11-01 to 11-12)
 
 Reward and reference (detail and checks in `reward-design.md`):
@@ -113,7 +133,7 @@ Ordered by how much an answer changes a decision. The first four are the questio
 2. **Onboard compute.** Export the actor to ONNX and time it in a loop on the ROCK 4D. Not run.
 3. **Sparse upstream commands.** Targets at 5-10 Hz with brief dropouts, and masked multi-mode commands (HOVER-style). Not run; the new-order chained windows above are the only related result.
 4. **Hip-roll heat.** Hip roll is the hottest leg joint on every set. A bench on the ST3025 and STS3250 (heating at the shuffle and turn duty, torque-speed line, firmware loop, STS3250 rotor inertia) would re-centre the r4 model. No bench has run.
-5. **Plant from the selected body.** Rebuild the training model from the selected printed body and its motor map before training resumes, and fold the long-arm body into the exported model.
+5. **Plant from the selected body.** `robot/model/ape0/build.py` now generates a model from any body manifest (first: the RS05 body, 1b); the selected body itself is not yet built with it. Its ranges cannot do the stepping and all-fours target moves (1b): a range question for CAD or a change of target; what each widening unlocks and costs is in [mechanical design, section 3](mechanical-design.md#joint-ranges-against-the-target-t-h6s4jc-2026-12-21).
 6. **Uneven ground without losing precision.** Mixed plane and world training, or arm terms on uneven ground, before the world becomes the default. Hills remain the weakest tile.
 7. **Push and recovery.** The 0.1-0.2 m/s kick is too small to measure recovery. Nothing on push, fall or getting up is measured.
 8. **Seeds.** Every comparison is one seed; checkpoint variance is not separated from the effect of a change.

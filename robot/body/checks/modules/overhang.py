@@ -8,7 +8,10 @@ PAHT-CF and PETG-CF), the bridge limit print.max_bridge_mm (40 / 30 mm). A downw
 layer (all of it below one layer height), or a flat one touching it, is printed on the bed, not overhang; so a fillet or chamfer
 at the bed edge is not a ceiling, and the bed supports an edge that lies within the first layer. A flat ceiling (angle > 80 deg) region's bridge span is twice the largest distance from a point of it to
 its nearest supported edge (see _span): the width of a true bridge, twice the depth of a one-sided ledge, and large for a
-plate that floats on a few posts.
+plate that floats on a few posts. A ceiling declared in the part's `overhang` setting, accepted_bridges [{lo_mm, hi_mm} or
+{centre_mm, radius_mm}, max_span_mm, why] (manifest frame, its area-weighted centre inside and its span at most max_span_mm)
+can be accepted under its why (bridges_accepted, context) for a ledge printed on support. A floating ceiling counts unless the
+declaration says floats: true (then floating_accepted, context).
 
 Mating faces: a beyond-limit face counts as on a mating face where another part's surface lies within MATE_MM of it AND
 faces it (the neighbour's surface normal within MATE_FACING_DEG of opposite to the face's own): two faces seated on each
@@ -27,7 +30,7 @@ import numpy as np
 from checks import print_solid as PS
 from checks import process as P
 from checks.core import tick
-from checks.registry import register
+from checks.registry import Findings, register
 
 BANDS = (0, 30, 45, 60, 70, 80, 90)      # deg from vertical
 FLAT_DEG = 80.0                           # ceiling faces for the bridge span
@@ -51,6 +54,20 @@ def _regions(m, sel):
     keep = sel[adj[:, 0]] & sel[adj[:, 1]]
     g = nx.Graph(); g.add_nodes_from(idx); g.add_edges_from(adj[keep])
     return [np.fromiter(c, int) for c in nx.connected_components(g)]
+
+
+def _accepted(decl, centre, span, floats=False):
+    """The why of the first accepted_bridges declaration whose box (lo_mm, hi_mm) or sphere (centre_mm, radius_mm) holds the
+    ceiling's centre (manifest frame) and whose max_span_mm the span does not exceed, else None. A floating ceiling needs a
+    declaration with floats: true."""
+    for d in decl:
+        if floats and not d.get("floats"):
+            continue
+        inside = (np.all(centre >= d["lo_mm"]) and np.all(centre <= d["hi_mm"])) if "lo_mm" in d \
+            else float(np.linalg.norm(centre - np.asarray(d["centre_mm"], float))) <= d["radius_mm"]
+        if inside and span <= d["max_span_mm"]:
+            return d.get("why") or "declared"
+    return None
 
 
 def _span(m, faces, res=0.2, layer=0.2):
@@ -195,7 +212,8 @@ def check_part(ctx, n):
                max_bridge_mm=bridge_lim, bed_contact_mm2=round(float(area[on_bed].sum()), 1),
                downward_area_by_overhang_deg_mm2=bands, beyond_limit_mm2=round(float(area[beyond].sum()), 1),
                beyond_45_mm2=round(float(area[over & (ov > 45.0)].sum()), 1), part_surface_mm2=round(float(area.sum()), 1))
-    # flat ceilings: connected regions, bridge span, location (manifest frame)
+    # flat ceilings: connected regions, bridge span, location and centre (manifest frame), accepted by a declaration
+    decl = (ctx.settings(n).get("overhang") or {}).get("accepted_bridges") or []
     regs = []
     for f in _regions(m, over & (ov > FLAT_DEG)):
         a = float(area[f].sum())
@@ -204,14 +222,18 @@ def check_part(ctx, n):
         span, c, sup = _span(m, f, layer=layer)
         z = float(np.average(m.triangles_center[f][:, 2], weights=area[f]))
         loc = (Tinv @ np.array([c[0], c[1], z, 1.0]))[:3] if c else None
+        cen = (Tinv @ np.r_[np.average(m.triangles_center[f], 0, area[f]), 1.0])[:3]
         regs.append(dict(area_mm2=round(a, 1), span_mm=round(span, 2), height_mm=round(z, 2), supported_edge_fraction=round(sup, 2), floats=sup == 0.0,
-                         location_mm=None if loc is None else np.round(loc, 2).tolist()))
+                         location_mm=None if loc is None else np.round(loc, 2).tolist(), centre_mm=np.round(cen, 2).tolist(),
+                         accepted=_accepted(decl, cen, span, floats=sup == 0.0)))
     regs.sort(key=lambda r: -r["span_mm"])
     out["flat_ceilings"] = regs[:12]
     out["flat_ceiling_regions"] = len(regs)
     out["longest_bridge_span_mm"] = regs[0]["span_mm"] if regs else 0.0
-    out["bridges_over_limit"] = sum(1 for r in regs if bridge_lim and r["span_mm"] > bridge_lim)
-    out["floating_ceilings"] = sum(1 for r in regs if r["floats"])
+    out["bridges_over_limit"] = sum(1 for r in regs if bridge_lim and r["span_mm"] > bridge_lim and not r["accepted"])
+    out["bridges_accepted"] = sum(1 for r in regs if bridge_lim and r["span_mm"] > bridge_lim and r["accepted"] and not r["floats"])
+    out["floating_ceilings"] = sum(1 for r in regs if r["floats"] and not r["accepted"])
+    out["floating_accepted"] = sum(1 for r in regs if r["floats"] and r["accepted"])
     # beyond-limit surface on a mating face at standing
     mate_area, mates, unf_area, unf, pr_area, prs = 0.0, {}, 0.0, {}, 0.0, {}
     bf = np.flatnonzero(beyond)
@@ -250,26 +272,35 @@ def check_part(ctx, n):
     return out
 
 
-@register("overhang", lambda ctx: bool(_targets(ctx)), context=("parts", "parts_with_beyond_limit_area", "parts_with_support_on_mating_faces"))   # owner 2026-11-30: print supports are fine, mating faces included
+@register("overhang", lambda ctx: bool(_targets(ctx)), context=("parts", "parts_with_beyond_limit_area", "parts_with_support_on_mating_faces", "bridges_accepted", "floating_accepted"))   # owner 2026-11-30: print supports are fine, mating faces included
 def run(ctx):
     """Per printed part in its print direction: downward area by overhang angle, area beyond the material limit, flat-ceiling bridge spans, beyond-limit area on mating faces."""
     per, cases = {}, []
-    ev = dict(parts=0, parts_with_beyond_limit_area=0, bridges_over_limit=0, floating_ceilings=0, parts_with_support_on_mating_faces=0)
+    ev = dict(parts=0, parts_with_beyond_limit_area=0, bridges_over_limit=0, bridges_accepted=0, floating_ceilings=0, floating_accepted=0, parts_with_support_on_mating_faces=0)
+    fbp = Findings(ev)
     for n in _targets(ctx):
+        fbp.part(n)
         r = check_part(ctx, n)
         per[n] = r
         ev["parts"] += 1
         ev["parts_with_beyond_limit_area"] += r["beyond_limit_mm2"] > 1.0
         ev["bridges_over_limit"] += r["bridges_over_limit"]
+        ev["bridges_accepted"] += r["bridges_accepted"]
         ev["floating_ceilings"] += r["floating_ceilings"]
+        ev["floating_accepted"] += r["floating_accepted"]
         ev["parts_with_support_on_mating_faces"] += r["beyond_limit_on_mating_faces_mm2"] > 1.0
         if r["largest_beyond_limit_regions"]:
             g = r["largest_beyond_limit_regions"][0]
             cases.append(dict(part=n, mating_part=None, pose=None, location_mm=g["location_mm"], value=r["beyond_limit_mm2"],
                               unit=f"mm2 downward beyond {r['max_overhang_deg']} deg from vertical",
                               what=f"needs support (up {r['up']}, {r['up_source']}); largest region {g['area_mm2']} mm2"))
-        if r["flat_ceilings"]:
-            f = r["flat_ceilings"][0]
+        for f in r["flat_ceilings"]:
+            if f["accepted"] and (f["floats"] or r["max_bridge_mm"] and f["span_mm"] > r["max_bridge_mm"]):
+                cases.append(dict(part=n, mating_part=None, pose=None, location_mm=f["location_mm"], value=f["span_mm"], unit="mm bridge span", context=True,
+                                  what=f"accepted flat ceiling {f['area_mm2']} mm2 at {f['height_mm']} mm above the bed (bridge limit {r['max_bridge_mm']} mm): {f['accepted']}"))
+        rest = [f for f in r["flat_ceilings"] if not f["accepted"]]
+        if rest:
+            f = rest[0]
             cases.append(dict(part=n, mating_part=None, pose=None, location_mm=f["location_mm"], value=f["span_mm"], unit="mm bridge span",
                               what=f"widest flat ceiling {f['area_mm2']} mm2 at {f['height_mm']} mm above the bed"
                                    + (", nothing below it (floats: needs support over its whole extent)" if f["floats"] else f", {round(100 * f['supported_edge_fraction'])} % of its edge supported")
@@ -279,9 +310,9 @@ def run(ctx):
             cases.append(dict(part=n, mating_part=k, pose="standing", location_mm=None, value=r["beyond_limit_on_mating_faces_mm2"],
                               unit="mm2 support on mating faces", what=f"beyond-limit area within {MATE_MM} mm of a neighbour (largest: {a} mm2)"))
     cases.sort(key=lambda c: -c["value"])
-    return dict(per_part=per, worst_cases=cases, bad_events=ev, evidence=[],
+    return dict(per_part=per, worst_cases=cases, bad_events=ev, findings_by_part=fbp.done(), evidence=[],
                 notes=f"print frame from process.up; overhang angle from vertical (0 wall, 90 ceiling), limit = the material's print.max_overhang_deg "
                       f"(data sheets give no convention; beyond_45_mm2 shows the generic 45 deg rule); bed = downward faces wholly within the first layer (or flat and touching it), and the bed supports ceiling edges within it; "
-                      f"bridge span = 2 x the largest distance inside each flat (> {FLAT_DEG:g} deg) ceiling region to its nearest supported edge (an edge whose neighbour face goes down towards the bed); mating = beyond-limit face centres "
+                      f"bridge span = 2 x the largest distance inside each flat (> {FLAT_DEG:g} deg) ceiling region to its nearest supported edge (an edge whose neighbour face goes down towards the bed), a region matched by the part's overhang.accepted_bridges (centre in the declared box or sphere, span within its max_span_mm) counted in bridges_accepted under its why, not in bridges_over_limit; mating = beyond-limit face centres "
                       f"within {MATE_MM} mm of another part's surface at standing that faces them (normals within {MATE_FACING_DEG:g} deg of opposite), sleeve sets pressed into the part "
                       f"not mating parts (their seats in beyond_limit_at_pressed_hardware_mm2); near but not facing in beyond_limit_near_unfacing_neighbour_mm2")

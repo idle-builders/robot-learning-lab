@@ -15,16 +15,19 @@ def _freshness(rep):
     return (rep or {}).get("manifest_freshness") if isinstance(rep, dict) else None
 
 
-@scenario("manifest-freshness", "truth", "a run says when its manifest is older than what it is built from: the selected body "
-          "(downstream of a roll-flip manifest written later) against the roll-flip manifest itself (nothing newer upstream)")
+@scenario("manifest-freshness", "truth", "a run says when its body is older than its components: the assembled body as it is, and a copy whose "
+          "record names another version of one component")
 def s_fresh(sid):
     a = run_tool(sid + "-selected", ["--parts", THIGH, "--checks", "mass"])
-    rf = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json"
-    b = run_tool(sid + "-rollflip", ["--parts", THIGH, "--checks", "mass"], manifest=rf)
-    fa, fb = _freshness(a["report"]), _freshness(b["report"])
-    return dict(selected=dict(rc=a["rc"], findings=len(fa or []), kinds=sorted({x["kind"] for x in fa or []}),
-                              printed=[ln for ln in a["log"].splitlines() if ln.startswith("manifest freshness")][:4]),
-                roll_flip=dict(rc=b["rc"], findings=len(fb or []), detail=fb))
+    d = Path(tempfile.mkdtemp(prefix="checks-fresh-"))
+    try:
+        m = json.loads(Path(selected_manifest()).read_text()); m["composed_from_components"]["leg.thigh"] = "another"
+        f = d / "older.json"; f.write_text(json.dumps(m))
+        b = run_tool(sid + "-older", ["--parts", THIGH, "--checks", "mass"], manifest=f)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    return {k: dict(rc=r["rc"], findings=_freshness(r["report"]), printed=[ln for ln in r["log"].splitlines() if ln.startswith("OUT OF DATE")][:2])
+            for k, r in (("selected", a), ("older", b))}
 
 
 @scenario("manifest-outside-repo", "robust", "--manifest names a copy of the selected body outside the repository (a session "

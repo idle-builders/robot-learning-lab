@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from checks.core import ROOT, R, kit, screen_solid, step_mesh, tick
-from checks.registry import register
+from checks.registry import Findings, register
 
 
 def check_gaps(body, changed, sol, mf):
@@ -128,31 +128,82 @@ def exact_location(ctx, a, n, shapes):
 
 OVERLAP_COUNT_MM3 = 0.1
 EXACT_OVERLAP_S = 180.0
+EXACT_BIG_STEP_S = 300.0     # a bought STEP over FINE_STEP_MAX_MB: read and intersected in one bounded call (T-s26f99)
 
 
-def exact_overlap(ctx, a, n, shapes):
+def large_overlap_step(part):
+    from checks.core import FINE_STEP_MAX_MB, _mb
+    step = part.get("native_step") or part.get("native_step_unmodified")
+    return bool(step and _mb(step) > FINE_STEP_MAX_MB)
+
+
+def exact_overlap(ctx, a, n, shapes, big):
     """Exact common volume (mm3) of a and n at standing from their native STEP solids (brep.common_volume_mm3), else a note why not."""
     from checks import brep as L
     from checks.modules.fit import _shape
-    from checks.core import FINE_STEP_MAX_MB, _mb
     stp = {x: ctx.parts[x].get("native_step") or ctx.parts[x].get("native_step_unmodified") for x in (a, n)}
     if not all(stp.values()):
         return "no native STEP on " + ", ".join(x for x, s in stp.items() if not s)
-    big = [x for x in (a, n) if _mb(stp[x]) > FINE_STEP_MAX_MB]
+    if any(ctx.parts[x].get("placement_offset_mm") for x in (a, n)):
+        return "STEP placement not reproduced"
+    q = ctx.body.standing
+    Tr = np.linalg.inv(ctx.body.link_T(ctx.link(a), q)) @ ctx.body.link_T(ctx.link(n), q)    # n in a's frame (identity on one link)
     if big:
-        return f"STEP over {FINE_STEP_MAX_MB:g} MB ({', '.join(big)})"
+        # a supplier board's STEP (tens of MB, thousands of component solids) is not cached in this process: it is read and
+        # intersected in one forked, bounded call; common_volume_mm3 only intersects the solids whose boxes meet the other part,
+        # so a carrier against a board costs the few components near it (coarse screening mesh read 21.6 mm3 on B0196, exact 0.000)
+        def one():
+            sa, sn = _shape(ctx, a, {}), _shape(ctx, n, {})
+            if sa is None or sn is None:
+                return "STEP unreadable"
+            return L.common_volume_mm3(sa, L.transform_shape(sn, Tr), strict=True)
+        try:
+            return L.bounded(one, EXACT_BIG_STEP_S)
+        except (L.CallTimeout, RuntimeError) as e:
+            return f"exact common on large STEP not found ({str(e)[:60]})"
     sa, sn = _shape(ctx, a, shapes), _shape(ctx, n, shapes)
     if sa is None or sn is None:
         return "STEP unreadable"
-    q = ctx.body.standing
-    Tr = np.linalg.inv(ctx.body.link_T(ctx.link(a), q)) @ ctx.body.link_T(ctx.link(n), q)    # n in a's frame (identity on one link)
     try:
-        return float(L.bounded(lambda: L.common_volume_mm3(sa, L.transform_shape(sn, Tr)), EXACT_OVERLAP_S))
+        return L.bounded(lambda: L.common_volume_mm3(sa, L.transform_shape(sn, Tr), strict=True), EXACT_OVERLAP_S)
     except (L.CallTimeout, RuntimeError) as e:
         return f"exact common not found ({str(e)[:60]})"
 
 
-@register("gaps", lambda ctx: bool(ctx.scope))
+def confirm_overlap(ctx, a, n, shapes):
+    """The fields that confirm a mesh overlap of a and n at standing: overlap_exact_mm3 (exact OCC common of the STEPs), else
+    overlap_exact_note and the common on the finest closed solids (overlap_full_mesh_mm3 / _note: assembly.mesh_common; a
+    mesh-only part's print mesh is the part, M-kfjnn7). Used by gaps and static_audit."""
+    from checks.modules.assembly import mesh_common
+    big = any(large_overlap_step(ctx.parts[x]) for x in (a, n))
+    ex = exact_overlap(ctx, a, n, shapes, big)
+    if isinstance(ex, float):
+        return dict(overlap_exact_mm3=ex)
+    out = dict(overlap_exact_note=ex)
+    q = ctx.body.standing
+    Ta, Tn = ctx.body.link_T(ctx.link(a), q), ctx.body.link_T(ctx.link(n), q)
+    if big:                                  # the fallback can import a large STEP even when its mate has no STEP
+        from checks import brep as L
+        try:
+            fm = L.bounded(lambda: mesh_common(ctx, a, n, Ta, Tn), EXACT_BIG_STEP_S)
+        except (L.CallTimeout, RuntimeError) as e:
+            fm = f"not found ({str(e)[:60]})"
+    else:
+        fm = mesh_common(ctx, a, n, Ta, Tn)
+    if isinstance(fm, float):
+        out["overlap_full_mesh_mm3"] = fm
+    else:
+        out["overlap_full_mesh_note"] = fm
+    return out
+
+
+def confirmed_overlap(r, coarse_key="overlap_mm3"):
+    """The overlap that counts: exact, else on the full closed solids, else the coarse value."""
+    return r.get("overlap_exact_mm3", r.get("overlap_full_mesh_mm3", r[coarse_key]))
+
+
+@register("gaps", lambda ctx: bool(ctx.scope),
+          warnings=("overlaps_not_confirmed_exactly",))
 def run(ctx):
     """Standing: every part within 6 mm of a scoped part: overlap (mm3) and distance (mm)."""
     for n in ctx.scope:
@@ -178,15 +229,18 @@ def run(ctx):
             elif ex:
                 g["limiting_location_exact_note"] = ex["kind"]
     tick("gaps (locations)", t0)
-    t0, n_conf = time.time(), 0
+    t0 = time.time()
+    confirmations = {}
     for k, g in raw.items():                  # a mesh overlap is confirmed by the exact OCC common of the STEPs before it counts
         if g["overlap_mm3"] > OVERLAP_COUNT_MM3:
+            # a part without a STEP: its full closed print mesh is the part (M-kfjnn7); the screening solid is that mesh decimated
+            # to 40k faces, which cuts into a pressed sleeve's coincident bore (shin back cover x its sleeves: 2.91 mm3 decimated,
+            # 0.034 on the print mesh, 2026-12-14). Confirmed on the finest closed solids, as the assembly check does (confirm_overlap)
             a, n = k.split(" x ")
-            ex = exact_overlap(ctx, a, n, shapes)
-            if isinstance(ex, float):
-                g["overlap_exact_mm3"] = round(ex, 5); n_conf += 1
-            elif ex:
-                g["overlap_exact_note"] = ex
+            pair = tuple(sorted((a, n)))
+            if pair not in confirmations:
+                confirmations[pair] = confirm_overlap(ctx, a, n, shapes)
+            g.update(confirmations[pair])
     tick("gaps (exact overlaps)", t0)
     from checks.modules.range_sweep import one_servo
     for k, g in raw.items():                  # the vendor STEP's own members of one bought servo, and parts printed as one: apart
@@ -197,20 +251,30 @@ def run(ctx):
             cp = ctx.rel.co_printed(*k.split(" x "))
             if cp:
                 g["co_printed"] = cp
-    counted = lambda g: g.get("overlap_exact_mm3", g["overlap_mm3"]) > OVERLAP_COUNT_MM3 and not g.get("inside_one_servo") and not g.get("co_printed")  # noqa: E731
+    counted = lambda g: confirmed_overlap(g) > OVERLAP_COUNT_MM3 and not g.get("inside_one_servo") and not g.get("co_printed")  # noqa: E731
     for c in cases:
         g = raw[f"{c['part']} x {c['mating_part']}"]
         c["limiting_location"] = g.get("limiting_location_exact") or g.get("limiting_location")
-    return dict(per_part=per_part, worst_cases=cases[:20],
+    fbp = Findings()                          # each pair "a x n" is listed from its scoped part a (both ways when both are scoped)
+    for k, g in raw.items():
+        if counted(g):
+            a = k.split(" x ")[0]
+            fbp.add(a, "parts_overlapping_at_standing")
+            if "overlap_exact_mm3" not in g:
+                fbp.add(a, "overlaps_not_confirmed_exactly")
+    return dict(per_part=per_part, worst_cases=cases[:20], findings_by_part=fbp.done(),
                 bad_events=dict(parts_overlapping_at_standing=sum(1 for g in raw.values() if counted(g)),
                                 overlaps_not_confirmed_exactly=sum(1 for g in raw.values() if counted(g) and "overlap_exact_mm3" not in g)),
                 context=dict(mesh_overlaps_read_zero_exactly=sum(1 for g in raw.values() if g["overlap_mm3"] > OVERLAP_COUNT_MM3
                                                                   and g.get("overlap_exact_mm3", 1.0) <= OVERLAP_COUNT_MM3),
+                             mesh_overlaps_read_zero_on_full_meshes=sum(1 for g in raw.values() if g["overlap_mm3"] > OVERLAP_COUNT_MM3
+                                                                        and "overlap_exact_mm3" not in g and g.get("overlap_full_mesh_mm3", 1.0) <= OVERLAP_COUNT_MM3),
                              overlaps_inside_one_servo=sum(1 for g in raw.values() if g.get("inside_one_servo")),
                              overlaps_co_printed=sum(1 for g in raw.values() if g.get("co_printed"))),
                 evidence=[], notes=f"standing pose, search radius 6 mm; overlap = mesh boolean volume, and above {OVERLAP_COUNT_MM3} mm3 the exact OCC common volume of the native STEPs "
-                      "(overlap_exact_mm3; coincident cylinders of a pressed sleeve and its bore tessellate into each other and read a few tenths of a mm3 on the meshes), which is the one counted; "
-                      "a pair without two STEPs keeps its mesh value and is counted in overlaps_not_confirmed_exactly too; an overlap between members of one bought servo "
+                      "(overlap_exact_mm3, a bought STEP over the fine limit read in one bounded call, per solid whose box meets the other part; coincident cylinders of a pressed sleeve and its bore tessellate into each other and read a few tenths of a mm3 on the meshes), which is the one counted; "
+                      "a pair without two STEPs is confirmed on the finest closed solids instead (overlap_full_mesh_mm3: a mesh-only part's full print mesh, "
+                      "the other's STEP tessellated at 0.03 mm; assembly.mesh_common), else keeps its mesh value, and is counted in overlaps_not_confirmed_exactly too; an overlap between members of one bought servo "
                       "(range_sweep.one_servo: case and output of one joint's own servo, the vendor STEP's own parts) is marked inside_one_servo and counted apart "
                       "(overlaps_inside_one_servo), not as a design overlap; so is an overlap between parts a definition declares co_printed "
                       "(joined_to: one print job, fused; overlaps_co_printed); limiting_location per pair: overlap centroid, else the closest point on "

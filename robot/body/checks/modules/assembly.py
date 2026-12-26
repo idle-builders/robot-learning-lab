@@ -47,7 +47,7 @@ import numpy as np
 from checks import bodylib as BL
 from checks import screwlib as SL
 from checks.core import DATA, ROOT, step_turn_T, tick
-from checks.registry import register
+from checks.registry import Findings, owner, register
 
 EPS_MM3 = 1e-3
 COVER_ROLE = "body_shell"
@@ -350,8 +350,8 @@ def exact_commons(queries, per_query_s=EXACT_QUERY_S):
 def exact_commons_uncached(queries, per_query_s=EXACT_QUERY_S):
     """Exact OCC common volumes (mm3, checks/brep.common_volume_mm3 of the STEP solids) for [{a: [step, 4x4], b: [step, 4x4]}],
     in a child process so the STEP imports (supplier boards up to 44 MB, about 1 GB) leave the walk's memory. Each query has
-    per_query_s (its STEP imports included): one over it is killed with its child, reported as timed out, and a new child takes
-    the rest. A failed query is returned as its error text."""
+    its own budget_s or the default per_query_s (including STEP imports). A query that exceeds its budget is reported as
+    timed out and killed with its child. A new child takes the remaining queries. A failed query returns its error text."""
     import os
     import select
     import subprocess
@@ -362,14 +362,15 @@ def exact_commons_uncached(queries, per_query_s=EXACT_QUERY_S):
         cp.stdin.write(json.dumps(queries[i:]).encode()); cp.stdin.close()
         fd, buf, alive = cp.stdout.fileno(), b"", True
         while alive and i < len(queries):
-            deadline = time.time() + per_query_s
+            budget = float(queries[i].get("budget_s") or per_query_s)     # a query may carry its own budget (big STEPs)
+            deadline = time.time() + budget
             while b"\n" not in buf:
                 left = deadline - time.time()
                 ready = select.select([fd], [], [], max(0.0, left))[0] if left > 0 else []
                 chunk = os.read(fd, 65536) if ready else b""
                 if not chunk:
                     cp.kill(); cp.wait()
-                    out.append(f"timed out after {per_query_s:g} s" if not ready else "exact child ended without a result"); secs.append(None)
+                    out.append(f"timed out after {budget:g} s" if not ready else "exact child ended without a result"); secs.append(None)
                     i += 1; alive = False
                     break
                 buf += chunk
@@ -429,12 +430,16 @@ def _exact_child():
 
 
 def _closed(ctx, n):
-    """The finest closed solid of part n as a manifold in its manifest placement: its full closed print mesh (core.full_closed_mesh) when
-    it has no STEP, else its STEP tessellated at 0.03 mm (core.step_mesh, native_step_offset_mm). None when it has neither."""
-    from checks.core import full_closed_mesh, kit, step_mesh
+    """The finest usable closed solid in manifest placement, from the STEP or the full manifest mesh."""
+    from checks.core import StepMeshError, full_closed_mesh, kit, step_mesh
     p = ctx.body.parts[n]
     if p.get("native_step") and BL.src(p["native_step"]).exists() and not p.get("placement_offset_mm") and step_turn_T(p) is None:
-        return kit.mf(step_mesh(BL.src(p["native_step"]), offset=p.get("native_step_offset_mm"), tol=0.03))
+        try:
+            m = kit.mf(step_mesh(BL.src(p["native_step"]), offset=p.get("native_step_offset_mm"), tol=0.03))
+        except StepMeshError:
+            m = None
+        if m is not None and m.status().name == "NoError" and not m.is_empty():
+            return m
     m = full_closed_mesh(ctx.body, n)
     return None if m is None else kit.mf(m)
 
@@ -443,11 +448,14 @@ def mesh_common(ctx, n, o, Tn, To):
     """Overlap volume (mm3) of n placed by Tn and o placed by To on their finest closed solids (_closed); a string why not."""
     try:
         a, b = _closed(ctx, n), _closed(ctx, o)
+        if a is None or b is None:
+            return "no closed print mesh"
+        common = a.transform(np.asarray(Tn, float)[:3, :4]) ^ b.transform(np.asarray(To, float)[:3, :4])
+        if common.status().name != "NoError":
+            return f"closed mesh common failed ({common.status().name})"
+        return float(common.volume())
     except Exception as e:  # noqa: BLE001
         return f"no closed solid ({type(e).__name__})"
-    if a is None or b is None:
-        return "no closed print mesh"
-    return float((a.transform(np.asarray(Tn, float)[:3, :4]) ^ b.transform(np.asarray(To, float)[:3, :4])).volume())
 
 
 def confirm_exact(ctx, T, rows):
@@ -456,6 +464,8 @@ def confirm_exact(ctx, T, rows):
     the full closed meshes instead (mesh_common: a mesh-only part's print mesh is the part, M-kfjnn7), named in confirmed_on_meshes. Adds per step
     seat_overlap_exact_by_part / seat_overlap_exact_mm3 (None when a part has no STEP: the coarse value stands) and
     path_first_exact_mm3; the coarse values stay as they are."""
+    from checks.core import FINE_STEP_MAX_MB, _mb
+    from checks.modules.gaps import EXACT_BIG_STEP_S
     qs, where = [], []
     frames, via = {}, {}
 
@@ -483,7 +493,10 @@ def confirm_exact(ctx, T, rows):
                         via[(id(row), n, what, o)] = "full closed meshes (a mesh-only part's print mesh; a STEP tessellated at 0.03 mm)"
                     where.append((row, n, what, o, v if isinstance(v, float) else f"not confirmed: {Ma if sa is None else Mb} ({n if sa is None else o}); {v}"))
                     continue
-                qs.append(dict(a=[sa, (sh @ Ta @ Ma).tolist()], b=[sb, (Tb @ Mb).tolist()]))
+                q = dict(a=[sa, (sh @ Ta @ Ma).tolist()], b=[sb, (Tb @ Mb).tolist()])
+                if any(_mb(x) > FINE_STEP_MAX_MB for x in (sa, sb)):     # a supplier board's import alone takes most of 30 s (ROCK4D x
+                    q["budget_s"] = EXACT_BIG_STEP_S                     # carrier timed out, T-6gptaj): the budget gaps gives big STEPs
+                qs.append(q)
                 where.append((row, n, what, o, len(qs) - 1))
     t0 = time.time()
     res = exact_commons(qs)
@@ -693,8 +706,16 @@ class Walker:
                 out.append(row); continue
             if kind == "part":
                 d = np.asarray(st["direction"], float)
-                obst = {n: self.world(n) for n in assembled}
-                per = {n: sweep_insertion(self.world(n), d, obst, max_mm, step_mm) for n in ns}
+                # As in motion sweeps, omit non-rigid collision geometry on both sides of the query.
+                omitted = [n for n in ns if self.ctx.rel.in_class(n, "no_collision")]
+                if omitted:
+                    row["no_collision_members"] = omitted
+                if len(omitted) == len(ns):
+                    row.update(members={}, seconds=round(time.time() - t0, 2))
+                    out.append(row)
+                    continue
+                obst = {n: self.world(n) for n in assembled if not self.ctx.rel.in_class(n, "no_collision")}
+                per = {n: sweep_insertion(self.world(n), d, obst, max_mm, step_mm) for n in ns if n not in omitted}
                 # a group moves as one: report the worst member (largest first-contact distance, then overlap)
                 worst = max(per.values(), key=lambda r: (r["first_contact_mm"] or 0.0, r["max_overlap_mm3"]))
                 row.update(members=per, first_contact_mm=worst["first_contact_mm"], first_part=worst["first_part"],
@@ -873,13 +894,15 @@ def servo_only(ctx, r):
     return bool(vals) and not design_pairs(ctx, vals)
 
 
+def blocked_screws(r):
+    """Screws in this step still obstructed by the straight driver or, where available, the best ball-end key tilt."""
+    return {k: v for k, v in (r.get("screws") or {}).items()
+            if v.get("obstruction_mm3", 0) > 0
+            and ((v.get("tilt_sweep") or {}).get("best") or {}).get("obstruction_mm3", v["obstruction_mm3"]) > 0}
+
+
 def screw_blocked(r):
-    """Does screw step r stay obstructed with the driver it may use: the straight driver, else the ball-end key's tilt sweep (owner
-    M-444xnf: a ball-end hex key reach counts as driver access at the screw's own step). A step with several screws is blocked when one is."""
-    for v in (r.get("screws") or {}).values():
-        if v.get("obstruction_mm3", 0) > 0 and ((v.get("tilt_sweep") or {}).get("best") or {}).get("obstruction_mm3", v["obstruction_mm3"]) > 0:
-            return True
-    return False
+    return bool(blocked_screws(r))
 
 
 def ball_end_reached(r):
@@ -891,7 +914,8 @@ def ball_end_reached(r):
           context=("assemblies", "steps", "seeded_steps", "confirmed_steps", "subassemblies_entered_as_unit", "screw_steps_covered_later_by_shell",
                    "part_steps_with_contact_on_path", "part_steps_with_seat_overlap", "part_steps_touching_a_part_not_in_the_seat",
                    "part_steps_inside_one_servo_only", "part_steps_snap_within_declared", "screw_steps_with_straight_obstruction", "screw_steps_reached_by_ball_end_key",
-                   "screw_steps_closed_in_by_later_part"))   # owner 2026-12-02: reachable at its own step is fine; later parts closing it in = context
+                   "screw_steps_closed_in_by_later_part"),
+          warnings=("parts_named_in_two_assemblies", "part_steps_path_capped", "steps_naming_nothing_measurable", "parts_not_named", "screws_not_named", "hardware_not_named", "specs_matching_nothing", "definition_findings", "scoped_parts_in_no_assembly"))   # owner 2026-12-02: reachable at its own step is fine; later parts closing it in = context
 def run(ctx):
     """Assembly order walk (the definitions' `assembly` sections): per step the insertion path of a part (first contact mm, overlap mm3 vs what is assembled) or the driver path of a screw at that step, plus whole-body coverage (parts, screws, hardware no step names)."""
     t0 = time.time()
@@ -930,8 +954,32 @@ def run(ctx):
                           screw_steps_with_obstruction=sum(1 for r in w["steps"] if screw_blocked(r)),
                           screw_steps_reached_by_ball_end_key=sum(1 for r in w["steps"] if ball_end_reached(r)))
                for name, w in evidence_rows.items()}
+    # each step's finding to its scoped part (a part it inserts, else a part its screws touch), else its first part, else the step;
+    # whole-body coverage to the part / screw / hardware it names, else the step or definition
+    fbp = Findings()
+    for name, w in evidence_rows.items():
+        for r in w["steps"]:
+            k = owner(ctx.scope, *(r.get("names") or []), *[p for s in (r.get("screws") or {}).values() for p in s.get("touches", [])],
+                      f"(step {r.get('id') or name})")
+            fbp.add(k, "part_steps_seat_not_released_within_path", (r.get("seat_parts_released_at_mm") or 0) >= (r.get("path_mm") or 60) - 1e-9)
+            fbp.add(k, "part_steps_with_seat_overlap_after_exact", seat_finding(ctx, r))
+            fbp.add(k, "part_steps_touching_a_part_not_in_the_seat_after_exact", path_finding(ctx, r))
+            fbp.add(k, "part_steps_snap_not_as_declared", bool(r.get("snap") and not r["snap"]["ok"]))
+            fbp.add(k, "part_steps_path_capped", bool(r.get("path_capped")))
+            blocked = blocked_screws(r)
+            if blocked:
+                touched = [p for s in blocked.values() for p in s.get("touches", [])]
+                fbp.add(owner(ctx.scope, *blocked, *touched), "screw_steps_with_obstruction")
+            fbp.add(k, "steps_naming_nothing_measurable", bool(r.get("error")))
+    fbp.count("parts_named_in_two_assemblies", cov["named_in_two_assemblies"])
+    fbp.count("parts_not_named", cov["not_named"]["part"])
+    fbp.count("screws_not_named", cov["not_named"]["screw"])
+    fbp.count("hardware_not_named", cov["not_named"]["hardware"])
+    fbp.count("specs_matching_nothing", [f"(step {x})" for x in cov["matching_nothing"]])
+    fbp.count("definition_findings", [f.get("part") or f"(definition {f.get('file')})" for f in order["definition_findings"]])
+    fbp.count("scoped_parts_in_no_assembly", [n for n in ctx.scope if not per[n]["named_in_assembly"]])
     tick("assembly", t0)
-    return dict(per_part=per, worst_cases=cases[:30],
+    return dict(per_part=per, worst_cases=cases[:30], findings_by_part=fbp.done(),
                 bad_events=dict(assemblies=len(sel), steps=len(steps), part_steps_with_contact_on_path=sum(1 for r in steps if r.get("first_contact_mm")),
                                 part_steps_touching_a_part_not_in_the_seat=sum(1 for r in steps if r.get("path_first_contact_mm")),
                                 part_steps_seat_not_released_within_path=sum(1 for r in steps if (r.get("seat_parts_released_at_mm") or 0) >= (r.get("path_mm") or 60) - 1e-9),

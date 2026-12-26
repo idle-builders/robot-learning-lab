@@ -16,7 +16,7 @@ import numpy as np
 from checks import bodylib as BL
 from checks.core import DATA, R, beyond_declared, joint_mirrors, range_report, tick
 from checks.relations import ROLES
-from checks.registry import register
+from checks.registry import RANGE_KEYS, Findings, joint_key, owner, range_findings_by_part, register
 
 F = BL
 _PS = json.loads((DATA / "pose_sets.json").read_text())
@@ -269,7 +269,9 @@ def sweep_joint(ctx, jn, step, held, margin=3.0):
                 seconds=round(time.time() - t0, 1))
 
 
-@register("range_sweep", lambda ctx: bool(ctx.scope) and bool(getattr(ctx, "joints", None) or scope_joints(ctx)))
+@register("range_sweep", lambda ctx: bool(ctx.scope) and bool(getattr(ctx, "joints", None) or scope_joints(ctx)),
+          context=("joints_swept", "beyond_declared_range_*"),
+          warnings=RANGE_KEYS)
 def run(ctx):
     """Per joint that moves a scoped part: first-contact angle each side and overlap (mm3) against angle, for pairs involving a scoped part."""
     asked = getattr(ctx, "joints", None) or scope_joints(ctx)
@@ -301,8 +303,15 @@ def run(ctx):
                 if n in ctx.scope:
                     per_part.setdefault(n, {}).setdefault(jn, []).append(dict(pair=f"{row['a']} x {row['b']}", first_contact_deg=min(row["angles"], key=lambda x: abs(x[0]))[0],
                                                                          max_overlap_mm3=max(x[1] for x in row["angles"])))
+    fbp = Findings()                           # a contact pair to its scoped part per joint; a joint's own findings to "(joint NAME)"
+    for jn, r in per_joint.items():
+        fbp.count("contact_pairs", [owner(ctx.scope, row["a"], row["b"]) for row in r["pairs"]])
+        fbp.add(joint_key(jn), "joints_with_contact_inside_assembly_range",
+                any(c["overlap_mm3"] > 0 and not c["beyond_declared_range"] for c in r["curve"]))
+    fbp.count("joints_not_swept_without_range", [joint_key(j) for j in asked if j not in joints])
+    range_findings_by_part(fbp, rfind)
     return dict(per_part=per_part, per_joint=per_joint, worst_cases=cases[:20], joint_ranges=ranges, range_findings=rfind,
-                beyond_declared_range=apart,
+                beyond_declared_range=apart, findings_by_part=fbp.done(),
                 bad_events=dict(joints_swept=len(joints), contact_pairs=n_pairs,
                                 joints_with_contact_inside_assembly_range=sum(
                                     1 for jn, r in per_joint.items() if any(

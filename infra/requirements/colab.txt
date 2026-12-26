@@ -1,0 +1,4 @@
+# Local client tooling for Google Colab GPU runtimes and S3 transport.
+google-colab-cli==0.8.1
+boto3==1.43.98
+cloudpickle==3.1.2

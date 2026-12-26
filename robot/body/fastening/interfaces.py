@@ -339,13 +339,25 @@ def snapped(defs, key, member, fit, canon, inst):
                 rms_shape_fit=fit["rms"])
 
 
+def reverse_rms(canon, inst, T, n=4000, n_canon=60000):
+    """RMS distance (mm) from instance surface samples to the fitted official surface (dense samples of canon under T): the
+    other way of register()'s distances. A member that covers only part of the instance (a horn fitted into a horn + idler
+    output) fits its own points well one way and leaves the rest of the instance far from it."""
+    A = trimesh_sample(canon, n_canon, 3) @ T[:3, :3].T + T[:3, 3]
+    d, _ = cKDTree(A).query(trimesh_sample(inst, n, 5))
+    return float(np.sqrt(np.mean(d ** 2)))
+
+
 def cached_fit(defs, key, member, body, n):
-    """register() of one instance, cached by the sha256 of the instance mesh file, its offset and the official STEP."""
+    """register() of one instance, cached by the sha256 of the instance mesh file, its offset and the official STEP. For an
+    output the member (output, horn or idler) is the candidate with the lowest two-way RMS (official -> instance and instance
+    -> official): one way only, a horn alone fits a horn + idler output better than the whole output does (R knee: horn 0.021,
+    output 0.032), and the idler's defined holes were lost."""
     p = body.parts[n]
     src = ROOT / p["mesh"]
     h = hashlib.sha256(src.read_bytes() if src.exists() else p["mesh"].encode()).hexdigest()[:16]
     tag = hashlib.sha256(json.dumps([h, p.get("placement_offset_mm"), defs["motors"][key]["step_sha256"], member,
-                                     defs["motors"][key]["case_exterior"], 8]).encode()).hexdigest()[:16]
+                                     defs["motors"][key]["case_exterior"], 8] + (["two_way"] if member == "output" else [])).encode()).hexdigest()[:16]
     f = CACHE / "fits" / f"{tag}.json"
     z = cachefs.read_json(f) if f.exists() else None
     if z is not None:
@@ -362,8 +374,12 @@ def cached_fit(defs, key, member, body, n):
             fit["modelled_with"] = shp
             if mem in ("horn", "idler", "output"):
                 fit = snapped(defs, key, mem, fit, canon, body.mesh(n))
+            if len(tries) > 1:
+                fit["rms_reverse"] = reverse_rms(canon, body.mesh(n), fit["T"])
+                fit["rms_two_way"] = float(np.sqrt((fit["rms"] ** 2 + fit["rms_reverse"] ** 2) / 2))
             fits.append(fit)
-    fit = min(fits, key=lambda x: x["rms"])     # each candidate scored after its hole snap and surface refit
+    # each candidate scored after its hole snap and surface refit; an output's member by the two-way RMS
+    fit = min(fits, key=lambda x: x.get("rms_two_way", x["rms"]))
     cachefs.write_text(f, json.dumps({**fit, "T": fit["T"].tolist()}))
     return fit
 

@@ -479,7 +479,7 @@ def render(out, size=900):
     single = mujoco.MjSpec()
     single.visual.global_.offwidth = single.visual.global_.offheight = size
     gen.compile(single)
-    robot = mujoco.MjSpec.from_file(str(tracking.MODEL / 'cove50-rigid.xml'))
+    robot = mujoco.MjSpec.from_file(str(tracking.RIGID_XML))
     robot = tracking.add_fists(tracking.scale_arms(tracking.scale_feet(robot, (1.3, 1.3)), (1.6, 1.27)), .03, .01)
     for c, name in enumerate(names):
         o = gen.terrain_origins[0, c]

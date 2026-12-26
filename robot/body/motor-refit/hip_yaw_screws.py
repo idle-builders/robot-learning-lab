@@ -5,8 +5,9 @@ circle), forks down into a flat plate on the hip pitch servo's (ST3025) horn-end
 output (an arc about the pitch axis, so the output turns in a constant gap). Three gussets (two side ones, one web under
 the hub) carry the deck into the plate. Two mount arms carry the hip piece (R_hip_cheek_shell). Rounded everywhere:
 plan corners in the 2D outlines, then `bevel_3d` on every 3D edge of the body before the sleeve bores are cut (sleeve
-bores, the hub-centre pocket rim on the horn face and the arm floors' locating bores stay sharp: mating faces). The seven
-sleeve bores lie across the layers (print up +y) and are flat-topped teardrops toward +y (SLEEVE_TEAR_TOP).
+bores, the hub-centre pocket rim on the horn face and the arm floors' locating bores stay sharp: mating faces). Printed up -z
+(PRINT_UP, T-7d5w9w; +y before): the four yaw sleeve bores stand along the layers and are round, the three front M2 bores lie
+across them and are flat-topped teardrops toward -z (SLEEVE_TEAR_TOP).
 
 Departure from the kit: the ST3025 is gripped on one face only (its horn-end face, 3 x M2 into its +z holes, M-kdwtjn):
 the case has no idler on the other side and the pitch output passes through the plate; the interfaces are fixed (the
@@ -14,7 +15,8 @@ case, its holes and the hip piece's mount stay where they are, T-zqs8fr).
 
   yaw horn   4 x ST3215.horn+y.n (aluminium, tapped through the 2.5 mm flange, reference engagement 2.5 mm): the head seat
              sits at opening - (L - point - reference engagement) of the standard length L (screw_plan.choose_length); the
-             deck's underside is that seat plane, the 4.5 x 3.2 sleeve runs from it to the horn face. The drum (DRUM_R
+             deck's underside is that seat plane. Set tubes YAW_TUBE long in all (4.5 x 3.1, 4 + 4) run down from the horn face and the
+             shorter set screw's head sits on their end in a counterbore up from the deck's underside. The drum (DRUM_R
              above the deck, under the spine chassis's hole) and the deck's hub disc (hub_radius: bolt circle + sleeve + 2.75)
              carry the sleeves; a centre pocket (HUB_POCKET_R) takes the horn's centre screw head.
   windows    the two screws on the plate's plane (yaw axes (59, -5) / (59, 9)) sit in windows through the plate under the
@@ -26,13 +28,11 @@ case, its holes and the hip piece's mount stay where they are, T-zqs8fr).
              plate's front / back end inboard over the piece's front / back ceiling, each with an ISO 4032 M3 pocket open
              toward -x, captive-nut lips, a teardrop clearance bore for the piece's ISO 10642 M3 from below and a round
              floor bore round the piece's locating sleeve.
-  print      up +y (the front arm's end on the bed; see the definition's process _doc).
-  recreate:  .venv/bin/python -B robot/body/motor-refit/hip_yaw_screws.py build   (parts + records.json in OUT)
-             .venv/bin/python -B robot/body/motor-refit/hip_yaw_screws.py apply   (patch the roll-flip variant manifest)
+  print      up -z (the horn face and the drum's top on the bed; see the definition's process up_source).
+  .venv/bin/python -B robot/body/components/parts.py build leg.hip-yaw
 """
 from __future__ import annotations
 
-import argparse
 import math
 import json
 import sys
@@ -56,23 +56,49 @@ CFG = BOM_CONFIG.section("hip-yaw-screws")   # configured values: robot/body/mot
 OUT = ROOT / "artifacts/robot/body/leg/hip-yaw-screws"
 SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"
 VARIANT = SHELL_PASS.with_name("assembly-parts-roll-flip.json")
-import shop_sleeves as SS  # noqa: E402  shop sleeve sizes (M-stwfam)
+sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
+import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): set tubes, button-head screws and their lengths
+SET_HEAD, SET_LENGTHS = HS.load()["screws"]["head"], HS.load()["screws"]["lengths_mm"]
 PART, SLEEVES = "hip_yaw_to_pitch_combined", "hip_yaw_to_pitch_combined_steel_sleeves"   # the manifest part names (after R_ / L_)
 
 # configured values (hip_yaw_screws.bom.yaml config: the design decisions; unit and doc there)
 R_SLEEVE_YAW, R_SLEEVE_FRONT = CFG["R_SLEEVE_YAW"], CFG["R_SLEEVE_FRONT"]
 HUB_STACK, HUB_POCKET_R, POCKET_FLOOR_T = CFG["HUB_STACK"], CFG["HUB_POCKET_R"], CFG["POCKET_FLOOR_T"]
+YAW_TUBE = CFG["YAW_TUBE"]
+PRINT_UP = np.asarray(CFG["PRINT_UP"], float)    # the print direction (the definition's process.up): teardrop roofs point along it
 DRUM_R, DECK_TOP, DECK_X1, DECK_CUT = CFG["DRUM_R"], CFG["DECK_TOP"], CFG["DECK_X1"], CFG["DECK_CUT"]
 PLATE_X, PLATE_Y, PLATE_BOTTOM = CFG["PLATE_X"], CFG["PLATE_Y"], CFG["PLATE_BOTTOM"]
+FRONT_PAD = CFG["FRONT_PAD"]
+PAD_ROOT_R = 0.5           # mm: concave round of the pad on the plate
 ARCH_R, CASE_RELIEF = CFG["ARCH_R"], CFG["CASE_RELIEF"]
 WINDOW_CLEAR, WINDOW_BOTTOM = CFG["WINDOW_CLEAR"], CFG["WINDOW_BOTTOM"]
 GUSSET_FOOT_Z, GUSSET_REACH_X, RIB_INSET = CFG["GUSSET_FOOT_Z"], CFG["GUSSET_REACH_X"], CFG["RIB_INSET"]
 PLAN_R, OPENING_R, EDGE_R = CFG["PLAN_R"], CFG["OPENING_R"], CFG["EDGE_R"]
-FOOT_ROUND, EAR_R = CFG["FOOT_ROUND"], CFG["EAR_R"]
+FOOT_ROUND, EAR_R, FOOT_SLOPE = CFG["FOOT_ROUND"], CFG["EAR_R"], CFG["FOOT_SLOPE"]
 ARM_EDGE_R, ARM_END_R, ARM_SCREW_CHAMFER = CFG["ARM_EDGE_R"], CFG["ARM_END_R"], CFG["ARM_SCREW_CHAMFER"]
 ARM_SLEEVE_CLEAR, NUT_LIP = CFG["ARM_SLEEVE_CLEAR"], CFG["NUT_LIP"]
 SLEEVE_TEAR_TOP, SLEEVE_GABLE_DEG = CFG["SLEEVE_TEAR_TOP"], CFG["SLEEVE_GABLE_DEG"]
+BED_CHAMFER = CFG["BED_CHAMFER"]
 STAGES = {}                 # construction: intermediate solids of the last build_right (inspection)
+
+
+YAW_CBORE_CLEAR = 0.25      # radial clearance of the yaw heads' counterbores over the button head (as the front M2 heads')
+
+
+def set_tubes(thread: str, span: float, most: int = 3) -> dict:
+    """Set tubes end to end that fill a span exactly (within 0.01 mm): the fewest pieces, then the fewest kinds, then the
+    longest first; else the hardware set's tube (HS.tube: one or two equal pieces, the rest a recess under the head).
+    -> dict(od, id, lengths [mm, from the clamp face], recess)."""
+    import itertools
+    hs = HS.load()["tubes"]
+    d, Ls = hs["sizes"][thread], sorted(hs["lengths_mm"], reverse=True)
+    for n in range(1, most + 1):
+        fits = [c for c in itertools.combinations_with_replacement(Ls, n) if abs(sum(c) - span) <= 0.01]
+        if fits:
+            c = min(fits, key=lambda c: (len(set(c)), [-x for x in c]))
+            return dict(od=d["outer_dia_mm"], id=d["inner_dia_mm"], lengths=list(c), recess=0.0)
+    t = HS.tube(thread, span)
+    return dict(od=t["od"], id=t["id"], lengths=[t["length"]] * t["pieces"], recess=t["recess"])
 
 
 def window_stack(length, point, ref):
@@ -81,8 +107,11 @@ def window_stack(length, point, ref):
 
 
 def teardrop_z(x, y, z0, z1, r):
-    """A bore along z of radius r with a 45 deg teardrop roof toward +y (the print's up, +y, on both sides: the mirror is in x)."""
+    """A bore along z of radius r with a 45 deg teardrop roof toward +y (the print's up, +y, on both sides: the mirror is in x);
+    a round bore when the print's up is along z (the bore then stands along the layers)."""
     import numpy as np
+    if abs(PRINT_UP[2]) > 0.999:
+        return C.cylinder((x, y, z0), (x, y, z1), r)
     T = np.eye(4); c = np.sqrt(0.5); T[:2, :2] = [[c, -c], [c, c]]; T[0, 3], T[1, 3] = x, y + r * c
     return C.fuse(C.cylinder((x, y, z0), (x, y, z1), r), C.transform(C.box((-r / 2, -r / 2, z0), (r / 2, r / 2, z1)), T))
 
@@ -98,7 +127,10 @@ def sleeve_teardrop(p0, p1, r, top, corner_r=0.5, gable_deg=None):
     from build123d import Circle, Plane, Polygon
     a, b = np.asarray(p0, float), np.asarray(p1, float)
     d = (b - a) / np.linalg.norm(b - a)
-    u = np.array([0.0, 1.0, 0.0]); u = u - d * float(u @ d); u /= np.linalg.norm(u)
+    u = PRINT_UP - d * float(PRINT_UP @ d)
+    if np.linalg.norm(u) < 1e-6:                        # the bore stands along the print's up: round, no roof
+        return K.cyl(tuple(a), tuple(b), r)
+    u /= np.linalg.norm(u)
     h = r + top                                          # roof height; flank half-width there r sqrt 2 - h
     w, k = r * math.sqrt(2.0) - h, r / math.sqrt(2.0)
     if gable_deg is None:
@@ -137,6 +169,16 @@ def fillet_loop(P, axis, at, r):
     if not mk.IsDone():
         raise RuntimeError(f"fillet_loop: r {r} at {'xyz'[axis]} {at} failed")
     return mk.Shape()
+
+
+def cone(p0, p1, r0, r1):
+    """build123d solid of a truncated cone from p0 (radius r0) to p1 (radius r1)."""
+    from build123d import Solid
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeCone
+    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+    a, b = np.asarray(p0, float), np.asarray(p1, float)
+    d = b - a
+    return Solid(BRepPrimAPI_MakeCone(gp_Ax2(gp_Pnt(*a), gp_Dir(*d)), float(r0), float(r1), float(np.linalg.norm(d))).Shape())
 
 
 def mount_arms():
@@ -187,10 +229,13 @@ def mount_arms():
         rb = pf["MOUNT_SLEEVE"][0] / 2 + ARM_SLEEVE_CLEAR
         from build123d import Circle, Polygon as Poly, Pos, Rectangle
         k = rb / 2 ** 0.5                                # the 45 deg tangent points
-        tear = (Pos(x, y) * Circle(rb) + Poly((x - k, y + k), (x + k, y + k), (x, y + rb * 2 ** 0.5), align=None)).clean()
-        tear = (tear & (Pos(x, y + rb + 0.4 - 2 * rb) * Rectangle(4 * rb, 4 * rb))).faces()[0]
-        # the flat roof's two corners rounded 0.5 (no sharp edge in the bore)
-        tear = K.fillet_2d(tear, 0.5, skip_xy=[(x - k, y + k), (x + k, y + k)])
+        if abs(PRINT_UP[2]) > 0.999:                     # printed along z: the bore stands along the layers, round
+            tear = (Pos(x, y) * Circle(rb)).faces()[0]
+        else:
+            tear = (Pos(x, y) * Circle(rb) + Poly((x - k, y + k), (x + k, y + k), (x, y + rb * 2 ** 0.5), align=None)).clean()
+            tear = (tear & (Pos(x, y + rb + 0.4 - 2 * rb) * Rectangle(4 * rb, 4 * rb))).faces()[0]
+            # the flat roof's two corners rounded 0.5 (no sharp edge in the bore)
+            tear = K.fillet_2d(tear, 0.5, skip_xy=[(x - k, y + k), (x + k, y + k)])
         post.append(K.extrude_z(tear, zf - 1.0, zn + 0.1).wrapped)
         print(f"mount arm {i}: axis ({x}, {y}), clamp face z {zf}, nut seat z {zn:.2f}, top z {top:.2f}", flush=True)
     return bars, pre, post, inside
@@ -292,11 +337,26 @@ def _try_fillet(cur, items, rc, rv, scale):
     return make()
 
 
+def touching(items):
+    """The edges of edge_info's rows in groups that share vertices."""
+    from OCP.TopExp import TopExp
+    from OCP.TopTools import TopTools_IndexedMapOfShape
+    from OCP.TopAbs import TopAbs_VERTEX
+    ids, groups = TopTools_IndexedMapOfShape(), []
+    for it in items:
+        m = TopTools_IndexedMapOfShape(); TopExp.MapShapes_s(it[0], TopAbs_VERTEX, m)
+        vs = {ids.Add(m.FindKey(i)) for i in range(1, m.Extent() + 1)}
+        hit = [g for g in groups if g[0] & vs]
+        groups = [g for g in groups if not g[0] & vs] + [(set().union(vs, *(g[0] for g in hit)), [q for g in hit for q in g[1]] + [it])]
+    return [g[1] for g in groups]
+
+
 def round_edges(solid_b123d, r_convex, r_concave, min_dev=20.0, skip_cyl_r=0.99, keep_out=(), chunk=12,
                 log=lambda m: print(m, flush=True), select=None):
-    """Fillet every sharp edge (convex r_convex, concave r_concave): all in one OCC fillet when it builds, else the largest
-    set found greedily (chunks, then single edges; three edge orders, the one that keeps most); the edges left are retried
-    at 1/2, 1/4 and 1/8 of the radius on the result. Returns (solid, edges left [(point, dev)])."""
+    """Fillet every sharp edge (convex r_convex, concave r_concave): all in one OCC fillet when it builds, else per group of
+    touching edges (a refused edge spoils only its own group): the group in one fillet, else the largest set in it found
+    greedily (chunks, then single edges; three edge orders, the one that keeps most); the edges left are retried at 1/2, 1/4
+    and 1/8 of the radius on the result. Returns (solid, edges left [(point, dev)])."""
     from build123d import Solid
     cur = solid_b123d.wrapped
 
@@ -311,20 +371,30 @@ def round_edges(solid_b123d, r_convex, r_concave, min_dev=20.0, skip_cyl_r=0.99,
                 if _try_fillet(cur, keep + [it], r_convex, r_concave, scale) is not None:
                     keep.append(it)
         return keep
+
+    def best_of(items, scale):
+        best = []
+        for order in (items, items[::-1], sorted(items, key=lambda t: t[1])):   # as found, reversed, concave first
+            keep = greedy(order, scale)
+            if len(keep) > len(best):
+                best = keep
+            if len(best) == len(items):
+                break
+        return best
     for scale in (1.0, 0.5, 0.25, 0.12):
         info = edge_info(cur, min_dev, skip_cyl_r, keep_out, select)
         if not info:
             break
         sh = _try_fillet(cur, info, r_convex, r_concave, scale)
         if sh is None:
-            best = []
-            for order in (info, info[::-1], sorted(info, key=lambda t: t[1])):   # as found, reversed, concave first
-                keep = greedy(order, scale)
-                if len(keep) > len(best):
-                    best = keep
-                if len(best) == len(info):
-                    break
-            sh = _try_fillet(cur, best, r_convex, r_concave, scale) if best else None
+            groups = touching(info)
+            if len(groups) > 1:
+                best = [it for g in groups for it in (g if _try_fillet(cur, g, r_convex, r_concave, scale) is not None else
+                                                      best_of(g, scale) if len(g) > 1 else [])]
+                sh = _try_fillet(cur, best, r_convex, r_concave, scale) if best else None
+            if len(groups) == 1 or (best and sh is None):
+                best = best_of(info, scale)
+                sh = _try_fillet(cur, best, r_convex, r_concave, scale) if best else None
             log(f"round_edges x{scale}: {len(best)} of {len(info)} edges" + (": " + ", ".join(
                 f"{'convex' if cv else 'concave'} {dev:.0f} deg at {np.round(P, 2).tolist()}" for _, cv, dev, P in best) if scale < 1.0 else ""))
         else:
@@ -362,41 +432,55 @@ def build_right():
     bolt_r = float(np.mean([np.hypot(x - hub[0], y - hub[1]) for x, y in axes]))
     yaw_top = round(float(yaw[0]["opening"][2]), 3)                      # the horn face
 
-    # ---- yaw horn: M3 ISO 4762, the shortest standard length whose clamped stack (horn face to the deck's underside, the
-    # head seat) is at least HUB_STACK
+    # ---- yaw horn: the set's M3 button head (ISO 7380-1; ISO 4762 before the hardware set, T-nbjes7), the shortest set length
+    # whose clamped stack (horn face to the deck's underside, the head seat) is at least HUB_STACK
     h0 = yaw[0]
     ref, depth = h0["reference_engagement_mm"], h0["depth_mm"]
-    lens = st["head_types"]["ISO 4762"]["M3"]["lengths"]
+    lens = SET_LENGTHS["M3"]
     L = min(l for l in lens if window_stack(l, pt, ref) >= HUB_STACK)
     stack = window_stack(L, pt, ref)
     seat = round(yaw_top - stack, 2)                                     # the deck's underside
-    head_r = st["head_types"]["ISO 4762"]["M3"]["dk"] / 2              # 2.75
+    head_r = st["head_types"][SET_HEAD]["M3"]["dk"] / 2                 # 2.85 (the ISO 4762 head: 2.75)
     print(f"yaw: M3x{L:g}, ref engagement {ref}, hole depth {depth}, stack {stack:.2f}, head seat z {seat:.2f}, hub {hub}, "
           f"bolt circle r {bolt_r:.2f}", flush=True)
 
     # ---- front: M2 ISO 7380-1 into the defined case holes
     f0 = front[0]
     ref_f, depth_f = f0["reference_engagement_mm"], f0["depth_mm"]
-    lens_f = st["head_types"]["ISO 7380-1"]["M2"]["lengths"]
+    lens_f = SET_LENGTHS["M2"]
     x_face = f0["opening"][0] + 0.02                       # the case face reads 56.64-56.65: the plate 0.02 off it
-    ss_f = SS.shop_sleeve("M2", PLATE_X[1] - x_face)           # the front sleeve: a shop length from the case face (M-stwfam);
-    seat_f = x_face + ss_f["length"] * ss_f["pieces"]           # the head sits on its end, in a counterbore under the plate's face
+    ss_f = set_tubes("M2", PLATE_X[1] - x_face, most=1)        # the front sleeve: a set tube from the case face (T-nbjes7);
+    seat_f = x_face + sum(ss_f["lengths"])                      # the head sits on its end, in a counterbore under the plate's face
+    # the upper holes' tubes run through the pad (FRONT_PAD), their heads on the tubes' ends, the pad's face
+    pad_t, FRONT_PAD_YZ = FRONT_PAD
+    pza, pzb = min(q[1] for q in FRONT_PAD_YZ), max(q[1] for q in FRONT_PAD_YZ)
+    on_pad = lambda h: pza < h["opening"][2] < pzb  # noqa: E731
+    seat_pad = x_face + sum(set_tubes("M2", pad_t, most=1)["lengths"])
     stack_f = seat_f - x_face
-    ss_y = SS.shop_sleeve("M3", stack)                           # the yaw stack: shop sleeves end to end
+    # the yaw stack: set tubes YAW_TUBE long in all from the horn face, the head on its end in a counterbore up from the deck's underside
+    # (T-7d5w9w; the set tubes 6 + 6 end to end before, T-nbjes7: the lower tube's end lay inside the upper one's bore, where no
+    # press tip reaches it, and the joint read as loose tubes). The set screw whose engagement past the tube reaches the
+    # reference: M3x12 on 8 mm of tube (4 + 4 since 2026-12-26: the set has no 8) engages 3.5 mm, 1.0 past the horn's 2.5 mm flange, its point where the M3x16 on 6 + 6
+    # had it (0.7 mm from the yaw servo case)
+    assert YAW_TUBE < stack, "yaw tubes: shorter than the stack"
+    ss_y = dict(od=2 * R_SLEEVE_YAW[0], id=2 * R_SLEEVE_YAW[1], lengths=list(HS.split(YAW_TUBE)), recess=round(stack - YAW_TUBE, 3))
+    L_yaw = min(l for l in lens if l - pt - YAW_TUBE >= ref)
+    print(f"yaw: set tubes {ss_y['lengths']}, M3x{L_yaw:g} engaged {L_yaw - pt - YAW_TUBE:.2f}, head counterbore {ss_y['recess']:.2f} deep", flush=True)
     Lf = min(l for l in lens_f if l - pt - stack_f >= ref_f)
     print(f"front: M2x{Lf:g}, ref engagement {ref_f}, depth {depth_f}, stack {stack_f:.2f}, seat x {seat_f:.2f}", flush=True)
 
     # ---- 1. plate: y-z outline (U round the pitch output) extruded across x; foot corners FOOT_ROUND [front, back], arch ends 1.0
     from build123d import Circle, Polygon, Pos, Rectangle
     y0, y1 = PLATE_Y
-    rect = Pos(0.5 * (y0 + y1), 0.5 * (PLATE_BOTTOM + DECK_TOP)) * Rectangle(y1 - y0, DECK_TOP - PLATE_BOTTOM)
+    ys, zs = FOOT_SLOPE                                                   # the front leg's edge slopes back from z zs to y ys at its bottom
+    rect = Polygon((y0, zs), (ys, PLATE_BOTTOM), (y1, PLATE_BOTTOM), (y1, DECK_TOP), (y0, DECK_TOP), align=None)
     face = (rect - Pos(py, pz) * Circle(ARCH_R)).faces()[0]
     top = [(y0, DECK_TOP), (y1, DECK_TOP)]                                # square: the deck's corners continue them
     arch_ends = [(py + s * float(np.sqrt(ARCH_R ** 2 - (PLATE_BOTTOM - pz) ** 2)), PLATE_BOTTOM) for s in (-1, 1)]
-    foot = [(y0, PLATE_BOTTOM), (y1, PLATE_BOTTOM)]                     # front (-y), back (+y) bottom corners
+    foot = [(ys, PLATE_BOTTOM), (y1, PLATE_BOTTOM)]                     # front (-y), back (+y) bottom corners
     for k_, rf in enumerate(FOOT_ROUND):
-        face = K.fillet_2d(face, rf, r_inner=rf, skip_xy=top + arch_ends + [foot[1 - k_]])
-    face = K.fillet_2d(face, OPENING_R, r_inner=OPENING_R, skip_xy=top + [(y0, PLATE_BOTTOM), (y1, PLATE_BOTTOM)])
+        face = K.fillet_2d(face, rf, r_inner=rf, skip_xy=top + arch_ends + [foot[1 - k_], (y0, zs)])
+    face = K.fillet_2d(face, OPENING_R, r_inner=OPENING_R, skip_xy=top + foot)
     plate = K._common().extrude_xy_to_x(face, *PLATE_X)
     # relief round the case's horn-end face: the plate's inner face 0.02 off it there, PLATE_X[0] beside it
     case = body.mesh("R_hip_pitch_ST3025_case").bounds
@@ -449,14 +533,25 @@ def build_right():
     # ---- 4. one body with the hub-centre pocket; the ear: the plate's +y inboard vertical edge rounded EAR_R (room to the
     # spine chassis tab at standing: the round takes the corner back EAR_R (sqrt 2 - 1) on the diagonal, 0.70 mm at 1.7, as
     # the 1.0 mm chamfer of the refit did)
-    pocket = K.cyl((hub[0], hub[1], seat + POCKET_FLOOR_T), (hub[0], hub[1], yaw_top + 1.0), HUB_POCKET_R)
+    # the pocket's floor POCKET_FLOOR_T over the yaw heads' counterbores (their top: the tube's lower end), which pass it at 0.65 mm
+    pocket = K.cyl((hub[0], hub[1], seat + ss_y["recess"] + POCKET_FLOOR_T), (hub[0], hub[1], yaw_top + 1.0), HUB_POCKET_R)
     P = _b(C.unify(K.largest(K.boolean("cut", K.largest(K.boolean("fuse", plate, [deck, drum] + gussets)), [pocket])).wrapped))
     ear = [e for e in P.edges() if abs(e.center().X - PLATE_X[0]) < 1e-3 and abs(e.center().Y - y1) < 1e-3 and e.length > 10.0]
     P = P.fillet(EAR_R, ear)
     # ---- 5. every 3D edge rounded (convex EDGE_R[0], concave EDGE_R[1]): the body, each arm with its pocket and bores, then
     # the joints of the arms to the body; the sleeve bores below are cut after it (their faces stay flat for the press)
     STAGES["body_raw"] = P
-    STAGES["body"] = P = round_edges(STAGES["body_raw"], *EDGE_R)[0]
+    P = round_edges(STAGES["body_raw"], *EDGE_R)[0]
+    # the front screws' pad (FRONT_PAD): on the plate from end to end, the gussets rise out of it
+    pad = K._common().extrude_xy_to_x(K.fillet_2d(Polygon(*FRONT_PAD_YZ, align=None).faces()[0], OPENING_R, r_inner=OPENING_R,
+                                                  skip_xy=[q for q in FRONT_PAD_YZ if q[0] in (y0, y1)]), PLATE_X[1] - 0.5, seat_pad)
+    P = _b(C.unify(K.largest(K.boolean("fuse", P, [pad])).wrapped))
+    # its root PAD_ROOT_R, in a call of its own: it stands 1.9 proud, too little for EDGE_R's rounds (one refused root made the
+    # whole body's call fall back to edge by edge, 0.6 -> 35 s)
+    P, left = round_edges(P, EDGE_R[0], PAD_ROOT_R, select=lambda q: q[0] > PLATE_X[1] - 0.05 and q[0] < seat_pad + 0.05
+                          and pza - 0.6 < q[2] < pzb + 0.6)
+    assert not left, "front pad edges left sharp"
+    STAGES["body"] = P
     bars, arm_pre, arm_post, nut_in = mount_arms()
     STAGES["nut_pockets"] = nut_in
     arms = []
@@ -481,19 +576,25 @@ def build_right():
         faces_pocket = abs(x - hub[0]) < 1.0 and y < hub[1]
         cut.append(sleeve_teardrop((x, y, seat - 1.0), (x, y, z0 + 1.0), R_SLEEVE_YAW[0], SLEEVE_TEAR_TOP,
                                    gable_deg=SLEEVE_GABLE_DEG if faces_pocket else None))
-        n_y, L_y = ss_y["pieces"], ss_y["length"]
-        z_ends = [z0 - i * L_y for i in range(n_y + 1)]             # from the horn face down, the last end = the head seat
-        assert abs(z_ends[-1] - seat) < 0.5 + 1e-6, "yaw sleeves: the shop lengths do not reach the head seat"
+        z_ends = [z0 - float(sum(ss_y["lengths"][:i])) for i in range(len(ss_y["lengths"]) + 1)]   # from the horn face down
+        assert abs(z_ends[-1] - (seat + ss_y["recess"])) < 0.01 + 1e-6, "yaw sleeves: the set tubes do not reach the head seat"
+        if ss_y["recess"] > 1e-3:   # the head's counterbore from the deck's underside up to the tubes' end
+            cut.append(K.cyl((x, y, z_ends[-1] + 0.001), (x, y, seat - 1.0), head_r + YAW_CBORE_CLEAR))
         for za, zb in zip(z_ends[:-1], z_ends[1:]):
             new_sleeves.append(K.sleeve((x, y, zb), (x, y, za), *R_SLEEVE_YAW).wrapped)
         bores.append(((x, y, seat), (x, y, z0), R_SLEEVE_YAW[0]))
+        # the bore's mouth on the horn face (the bed, up -z) chamfered BED_CHAMFER x 45 deg against the first layer's squish (elephant
+        # foot), so the pressed tube starts true and its end sits flush; the face round it stays flat (the press land)
+        c = BED_CHAMFER
+        cut.append(cone((x, y, z0 + 0.5), (x, y, z0 - c), R_SLEEVE_YAW[0] + c + 0.5, R_SLEEVE_YAW[0]))
     for h in front:
         _, y, z = h["opening"]
-        cut.append(sleeve_teardrop((x_face - 1.0, y, z), (seat_f + 1.0, y, z), R_SLEEVE_FRONT[0], SLEEVE_TEAR_TOP))
-        if PLATE_X[1] - seat_f > 1e-3:   # the head's counterbore from the plate's face down to the sleeve's end
-            cut.append(K.cyl((seat_f - 0.001, y, z), (PLATE_X[1] + 1.0, y, z), st["head_types"]["ISO 7380-1"]["M2"]["dk"] / 2 + 0.25))
-        new_sleeves.append(K.sleeve((x_face, y, z), (seat_f, y, z), *R_SLEEVE_FRONT).wrapped)
-        bores.append(((x_face, y, z), (seat_f, y, z), R_SLEEVE_FRONT[0]))
+        seat_h = seat_pad if on_pad(h) else seat_f
+        cut.append(sleeve_teardrop((x_face - 1.0, y, z), (seat_h + 1.0, y, z), R_SLEEVE_FRONT[0], SLEEVE_TEAR_TOP))
+        if not on_pad(h) and PLATE_X[1] - seat_f > 1e-3:   # the head's counterbore from the plate's face down to the sleeve's end
+            cut.append(K.cyl((seat_f - 0.001, y, z), (PLATE_X[1] + 1.0, y, z), st["head_types"][SET_HEAD]["M2"]["dk"] / 2 + 0.25))
+        new_sleeves.append(K.sleeve((x_face, y, z), (seat_h, y, z), *R_SLEEVE_FRONT).wrapped)
+        bores.append(((x_face, y, z), (seat_h, y, z), R_SLEEVE_FRONT[0]))
     P = K.largest(K.boolean("cut", P, cut + [_b(t) for t in arm_post]))
     P = _b(C.unify(P.wrapped))
 
@@ -505,80 +606,25 @@ def build_right():
             L = float(np.linalg.norm(b - a)); d = (b - a) / L
             t = float((Pt - a) @ d)
             q = Pt - a - t * d
-            if 0.3 < t < L - 0.3 and abs(q[0]) < 0.05 and abs(q[2]) < 0.05:
+            u = PRINT_UP - d * float(PRINT_UP @ d)       # the roof's side: the print's up across the bore
+            if np.linalg.norm(u) < 1e-6:
+                continue                                 # a bore along the print's up is round: no roof
+            u = u / np.linalg.norm(u)
+            if 0.3 < t < L - 0.3 and float(np.linalg.norm(q - (q @ u) * u)) < 0.05:
                 continue                                 # a gable roof's ridge inside the bore stays sharp
-            if -1.05 <= t <= L + 1.05 and q[1] > 0.0 and r + 0.05 < float(np.linalg.norm(q)) < r * math.sqrt(2.0) + 0.3:
+            if -1.05 <= t <= L + 1.05 and float(q @ u) > 0.0 and r + 0.05 < float(np.linalg.norm(q)) < r * math.sqrt(2.0) + 0.3:
                 return True
         return False
-    P, left = round_edges(P, *EDGE_R, keep_out=nut_in, select=on_roof)
-    print(f"teardrop mouth edges left sharp: {len(left)}", flush=True)
+    # the yaw heads' counterbore mouths on the deck's underside (the print's top) rounded EDGE_R as well (owner M-444xnf: an edge
+    # without a job is rounded; the head sits inside the counterbore, so its mouth has none)
+    cb_r = head_r + YAW_CBORE_CLEAR
+
+    def on_cbore_mouth(Pt):
+        return abs(float(Pt[2]) - seat) < 0.05 and any(cb_r - 0.05 < float(np.hypot(Pt[0] - h["opening"][0], Pt[1] - h["opening"][1])) < cb_r + 0.05
+                                                         for h in yaw)
+    P, left = round_edges(P, *EDGE_R, keep_out=nut_in, select=lambda Pt: on_roof(Pt) or on_cbore_mouth(Pt))
+    print(f"teardrop and counterbore mouth edges left sharp: {len(left)}", flush=True)
     P = C.largest_solid(C.unify(P.wrapped))
     out = dict(part=P, sleeves=MR.compound(new_sleeves))
-    out["plan"] = dict(yaw_length=L, yaw_stack=stack, yaw_seat_z=seat, front_length=Lf, front_stack=stack_f, front_seat_x=seat_f)
+    out["plan"] = dict(yaw_length=L_yaw, yaw_stack=stack - ss_y["recess"], yaw_seat_z=seat + ss_y["recess"], deck_underside_z=seat, front_length=Lf, front_stack=stack_f, front_seat_x=seat_f)
     return out
-
-
-def build():
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "parts").mkdir(exist_ok=True)
-    MR.PARTS = OUT / "parts"
-    r = build_right()
-    recs = {}
-    for side in ("R", "L"):
-        for base, key, kind in ((PART, "part", "printed"), (SLEEVES, "sleeves", "purchased")):
-            sh = r[key] if side == "R" else C.mirror_x(r[key])
-            nm = f"{side}_{base}"
-            rec = MR.save(nm, sh, kind)
-            rec.update(BOM_CONFIG.mass_record(nm, C.volume(sh), "hip-yaw-screws", basis="native STEP volume",
-                                              fallback="PRINTED_MATERIAL" if kind == "printed" else "HARDWARE_MATERIAL"))
-            recs[nm] = rec
-    (OUT / "records.json").write_text(json.dumps(dict(plan=r["plan"], records=recs), indent=1) + "\n")
-    print("wrote", OUT / "records.json", flush=True)
-
-
-def apply(variant: Path = VARIANT, out: Path | None = None):
-    """Patch a roll-flip variant manifest in place (or into `out`): the hip yaw-to-pitch part + sleeves of both sides from
-    records.json, the legacy A14 screws replaced by the ones generated from their defined holes."""
-    sys.path.insert(0, str(ROOT / "robot/body/leg"))
-    man = json.loads(variant.read_text())
-    man["parts"] = patch_parts(man["parts"], man)
-    (out or variant).write_text(json.dumps(man, indent=1) + "\n")
-    print("wrote", out or variant, len(man["parts"]), "parts")
-
-
-def swap_parts(parts):
-    """The manifest part list with the yaw-to-pitch connector + sleeves of both sides replaced by the built ones (offset 0)."""
-    if not (OUT / "records.json").exists():   # derived output not built here: keep the manifest buildable, say so loudly
-        print(f"WARNING hip yaw-to-pitch: {(OUT / 'records.json').relative_to(ROOT)} missing, the OLD connector stays in the "
-              "manifest; run `.venv/bin/python -B robot/body/motor-refit/hip_yaw_screws.py build` first")
-        return parts
-    built = json.loads((OUT / "records.json").read_text())
-    recs, plan = built["records"], built["plan"]
-    res = []
-    for p in parts:
-        if p["name"] in recs:
-            q = dict(p); q.update(recs[p["name"]]); q.pop("placement_offset_mm", None)
-            q["hip_yaw_screws"] = "built by robot/body/motor-refit/hip_yaw_screws.py"
-            if p["name"][2:] == PART:
-                x = plan["front_seat_x"] if p["name"].startswith("R_") else -plan["front_seat_x"]
-                q["screw_seat_planes"] = {"A14_front": [0, x]}
-            res.append(q)
-        else:
-            res.append(p)
-    return res
-
-
-def patch_parts(parts, man):
-    import roll_flip_checks as RF
-    res = [p for p in swap_parts(parts) if not p["name"][2:].startswith(("A14_yaw_M3x14_", "A14_front_PA2x4_"))]
-    rows, _ = RF.hip_screws(res, man, only=(PART,))
-    return res + rows
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["build", "apply"])
-    ap.add_argument("--variant", default=str(VARIANT))
-    ap.add_argument("--out", default=None)
-    a = ap.parse_args()
-    build() if a.phase == "build" else apply(Path(a.variant), Path(a.out) if a.out else None)

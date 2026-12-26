@@ -1,0 +1,292 @@
+{
+ "schema": "ape0-skeleton/0",
+ "section": "foot",
+ "component": "foot.coupler",
+ "note": "Frame: body frame of the selected manifest (+x R side, -y face, +z up), mm; L = mirror x unless stated. Extracted from today's body by robot/body/components/foot.py extract; the foot components read only this.",
+ "source_manifest": "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json",
+ "source_rows_manifest": "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json",
+ "holes": [
+  {
+   "hole_id": "R_foot_roll_ST3215_horn:ST3215.horn+y.1",
+   "part": "R_foot_roll_ST3215_horn",
+   "standard": "ST3215",
+   "label": "ST3215.horn+y.1",
+   "member": "horn",
+   "thread": "M3",
+   "opening": [
+    67.0,
+    18.0,
+    26.0
+   ],
+   "axis_out": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "depth_mm": 2.5,
+   "drawing_max_tap_depth_mm": null,
+   "reference_engagement_mm": 2.5,
+   "terminal_material": "aluminium",
+   "centre": false
+  },
+  {
+   "hole_id": "R_foot_roll_ST3215_horn:ST3215.horn+y.2",
+   "part": "R_foot_roll_ST3215_horn",
+   "standard": "ST3215",
+   "label": "ST3215.horn+y.2",
+   "member": "horn",
+   "thread": "M3",
+   "opening": [
+    60.0,
+    18.0,
+    19.0
+   ],
+   "axis_out": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "depth_mm": 2.5,
+   "drawing_max_tap_depth_mm": null,
+   "reference_engagement_mm": 2.5,
+   "terminal_material": "aluminium",
+   "centre": false
+  },
+  {
+   "hole_id": "R_foot_roll_ST3215_horn:ST3215.horn+y.3",
+   "part": "R_foot_roll_ST3215_horn",
+   "standard": "ST3215",
+   "label": "ST3215.horn+y.3",
+   "member": "horn",
+   "thread": "M3",
+   "opening": [
+    74.0,
+    18.0,
+    19.0
+   ],
+   "axis_out": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "depth_mm": 2.5,
+   "drawing_max_tap_depth_mm": null,
+   "reference_engagement_mm": 2.5,
+   "terminal_material": "aluminium",
+   "centre": false
+  },
+  {
+   "hole_id": "R_foot_roll_ST3215_horn:ST3215.horn+y.4",
+   "part": "R_foot_roll_ST3215_horn",
+   "standard": "ST3215",
+   "label": "ST3215.horn+y.4",
+   "member": "horn",
+   "thread": "M3",
+   "opening": [
+    67.0,
+    18.0,
+    12.0
+   ],
+   "axis_out": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "depth_mm": 2.5,
+   "drawing_max_tap_depth_mm": null,
+   "reference_engagement_mm": 2.5,
+   "terminal_material": "aluminium",
+   "centre": false
+  },
+  {
+   "hole_id": "R_ankle_pitch_ST3025_output:ST3025.horn+z.1",
+   "part": "R_ankle_pitch_ST3025_output",
+   "standard": "ST3025",
+   "label": "ST3025.horn+z.1",
+   "member": "horn",
+   "thread": "M3",
+   "opening": [
+    75.72347718418979,
+    11.004354340450469,
+    60.9989552958103
+   ],
+   "axis_out": [
+    0.9999999983554712,
+    -4.324220730175435e-05,
+    3.7671865235714414e-05
+   ],
+   "depth_mm": 2.95,
+   "drawing_max_tap_depth_mm": null,
+   "reference_engagement_mm": 2.95,
+   "terminal_material": "aluminium",
+   "centre": false
+  },
+  {
+   "hole_id": "R_ankle_pitch_ST3025_output:ST3025.horn+z.2",
+   "part": "R_ankle_pitch_ST3025_output",
+   "standard": "ST3025",
+   "label": "ST3025.horn+z.2",
+   "member": "horn",
+   "thread": "M3",
+   "opening": [
+    75.72343821626956,
+    4.004656819255096,
+    53.99865283018405
+   ],
+   "axis_out": [
+    0.9999999983554712,
+    -4.324220730175435e-05,
+    3.7671865235714414e-05
+   ],
+   "depth_mm": 2.95,
+   "drawing_max_tap_depth_mm": null,
+   "reference_engagement_mm": 2.95,
+   "terminal_material": "aluminium",
+   "centre": false
+  },
+  {
+   "hole_id": "R_ankle_pitch_ST3025_output:ST3025.horn+z.4",
+   "part": "R_ankle_pitch_ST3025_output",
+   "standard": "ST3025",
+   "label": "ST3025.horn+z.4",
+   "member": "horn",
+   "thread": "M3",
+   "opening": [
+    75.72287181607746,
+    -2.995645633390957,
+    60.99835034155327
+   ],
+   "axis_out": [
+    0.9999999983554712,
+    -4.324220730175435e-05,
+    3.7671865235714414e-05
+   ],
+   "depth_mm": 2.95,
+   "drawing_max_tap_depth_mm": null,
+   "reference_engagement_mm": 2.95,
+   "terminal_material": "aluminium",
+   "centre": false
+  },
+  {
+   "hole_id": "R_ankle_pitch_ST3025_output:ST3025.idler-z.1",
+   "part": "R_ankle_pitch_ST3025_output",
+   "standard": "ST3025",
+   "label": "ST3025.idler-z.1",
+   "member": "idler",
+   "thread": "M3",
+   "opening": [
+    26.823477264607227,
+    11.006468884387525,
+    60.99711314160027
+   ],
+   "axis_out": [
+    -0.9999999983554712,
+    4.324220730175435e-05,
+    -3.7671865235714414e-05
+   ],
+   "depth_mm": 3.5,
+   "drawing_max_tap_depth_mm": null,
+   "reference_engagement_mm": 3.5,
+   "terminal_material": "aluminium",
+   "centre": false
+  },
+  {
+   "hole_id": "R_ankle_pitch_ST3025_output:ST3025.idler-z.2",
+   "part": "R_ankle_pitch_ST3025_output",
+   "standard": "ST3025",
+   "label": "ST3025.idler-z.2",
+   "member": "idler",
+   "thread": "M3",
+   "opening": [
+    26.823438296686998,
+    4.006771363192152,
+    53.996810675974025
+   ],
+   "axis_out": [
+    -0.9999999983554712,
+    4.324220730175435e-05,
+    -3.7671865235714414e-05
+   ],
+   "depth_mm": 3.5,
+   "drawing_max_tap_depth_mm": null,
+   "reference_engagement_mm": 3.5,
+   "terminal_material": "aluminium",
+   "centre": false
+  },
+  {
+   "hole_id": "R_ankle_pitch_ST3025_output:ST3025.idler-z.3",
+   "part": "R_ankle_pitch_ST3025_output",
+   "standard": "ST3025",
+   "label": "ST3025.idler-z.3",
+   "member": "idler",
+   "thread": "M3",
+   "opening": [
+    26.822910864415128,
+    4.006166431741471,
+    67.99681065296949
+   ],
+   "axis_out": [
+    -0.9999999983554712,
+    4.324220730175435e-05,
+    -3.7671865235714414e-05
+   ],
+   "depth_mm": 3.5,
+   "drawing_max_tap_depth_mm": null,
+   "reference_engagement_mm": 3.5,
+   "terminal_material": "aluminium",
+   "centre": false
+  },
+  {
+   "hole_id": "R_ankle_pitch_ST3025_output:ST3025.idler-z.4",
+   "part": "R_ankle_pitch_ST3025_output",
+   "standard": "ST3025",
+   "label": "ST3025.idler-z.4",
+   "member": "idler",
+   "thread": "M3",
+   "opening": [
+    26.822871896494895,
+    -2.993531089453903,
+    60.996508187343245
+   ],
+   "axis_out": [
+    -0.9999999983554712,
+    4.324220730175435e-05,
+    -3.7671865235714414e-05
+   ],
+   "depth_mm": 3.5,
+   "drawing_max_tap_depth_mm": null,
+   "reference_engagement_mm": 3.5,
+   "terminal_material": "aluminium",
+   "centre": false
+  }
+ ],
+ "parts": [
+  {
+   "name": "R_ankle_coupler_combined_steel_sleeves",
+   "native_step": "artifacts/robot/body/inputs/refit-R_ankle_coupler_combined_steel_sleeves.step",
+   "native_step_offset_mm": [
+    -12.0,
+    0.0,
+    0.0
+   ]
+  }
+ ],
+ "wheel": {
+  "wheel_face": {
+   "75.7235|11.0044|60.9990|1.0000|-0.0000|0.0000": 75.775,
+   "75.7234|4.0047|53.9987|1.0000|-0.0000|0.0000": 75.775,
+   "75.7229|-2.9956|60.9984|1.0000|-0.0000|0.0000": 75.775,
+   "26.8235|11.0065|60.9971|-1.0000|0.0000|-0.0000": 26.825000000000003,
+   "26.8234|4.0068|53.9968|-1.0000|0.0000|-0.0000": 26.825000000000003,
+   "26.8229|4.0062|67.9968|-1.0000|0.0000|-0.0000": 26.825000000000003,
+   "26.8229|-2.9935|60.9965|-1.0000|0.0000|-0.0000": 26.825000000000003
+  },
+  "shin_bore_r": {
+   "cy": 4.006468897466812,
+   "cz": 60.99681066447175,
+   "x0": 72.0,
+   "x1": 80.0,
+   "r": 10.982838760136726
+  }
+ }
+}

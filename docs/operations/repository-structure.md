@@ -17,8 +17,8 @@ control/        the control system
   behaviour/    learned option head and viewpoint routing
 infra/          everything around the robot
   dashboard/    results hub server and UI, design BOM, session inspector
-  storage/      blob store, storage lifecycle, catalog backup, move_paths
-  compute/      Runpod, serverless workers
+  storage/      Google Drive archive (`drive_store.py`), blob store, storage lifecycle, catalog backup, move_paths
+  compute/      Google Colab GPU launcher (included AI Ultra usage), Drive capability & presigned S3 transport
   tools/        bootstrap, name checker, memguard, public-source check
   lab           entry point: `infra/lab storage …`
   config/       spend limits, targets, public-source policy
@@ -39,7 +39,7 @@ Not checked in: generated geometry, renders, FEM fields, traces, checkpoints and
 
 - **Design.** One folder per part, named by content, edited in place. A version is a commit. Publish with `results_hub.py publish` naming the folder in `source`; the dashboard keeps the previous version as `study_id@commit` and shows each version's own outputs.
 - **Control.** The training setup is in Git. A run is the commit plus the configuration, and its outputs are kept under its run id. Promoting a policy is a commit that updates that part's `registry.json`.
-- **Inputs from earlier designs.** Every file the body reads is a declared generator input or output, or, where no generator can recreate it any more, a `pinned` entry of a body definition (path, producer, why it cannot be rerun). A fresh clone restores them from the bucket by path.
+- **The body's outside inputs.** `artifacts/robot/body/inputs/` (Git-ignored, about 730 MB): the placed geometry of the bought parts and hand-placed hardware and a few frozen neighbour shapes; the layout (`robot/body/skeleton/body-layout.json`) and `SHA256.json` hold their hashes. No script recreates them: `worktree.py add` clones them from the main checkout, and they must be there before a worktree that changed them is removed. Vendor STEPs the components read stay at their `artifacts/` paths. Not in the private archive yet: a fresh clone needs a copy of the folder.
 - **History.** Designs that are no longer current exist only in Git history. Each kept dashboard version has an annotated tag `design/<study>` on the commit where its sources exist as built; `git checkout design/<study>` gives the full tree of that time. The `history/*` tags are listed in `git-and-bookkeeping.md`. These tags and the history before 2026-11-20 are on the owner's computer only, not in the public repository (`public-upstream.md`).
 
 ## Fresh clone

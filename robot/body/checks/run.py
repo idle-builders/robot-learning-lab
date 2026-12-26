@@ -1,4 +1,9 @@
-"""Shared design check for the printed body. One report per run, a worst-first summary on stdout. No pass/fail.
+"""Shared design check for the printed body. One report per run, a worst-first summary on stdout, and a PASS / FAIL verdict
+per check, per scoped part and for the scope (owner 2026-12-14: design verification is pass / fail; a part that fails a check
+cannot be produced). FAIL = any error count above 0, a check that failed or errored on it, or a run that did not finish.
+Each finding is an error or a warning as its check declares (owner 2026-12-14: "only 0 errors is fine. Some rules are maybe
+more warnings"); warnings are counted and listed beside the verdict and never fail it. The measurements and worst cases stay
+in the report (checks/registry.py verdicts()).
 
   python3 infra/tools/memguard.py --timeout-s 900 -- .venv/bin/python -B robot/body/checks/run.py \
       [--manifest PATH  (default: the declared body manifest, bom_config.body_manifest())] \
@@ -218,6 +223,7 @@ def run_checks_here(ctx, checks, names, out_file, cache=None):
             print(f"[{name}] failed on {len(bad)} part(s): " + "; ".join(f"{n}: {w}" for n, w in list(bad.items())[:3]), file=sys.stderr, flush=True)
         from checks import registry
         registry.split(name, res)                   # the counts the check declares as context leave bad_events (findings only)
+        registry.reconcile(res)                     # findings_by_part sums to bad_events; what no part carries goes to "(scope)"
         res["seconds"] = round(time.time() - t0, 1)
         res["cpu_s"] = round(cpu_seconds() - c0, 1)     # far below seconds = the process waited (starved, blocked), not computed
         res["peak_gib"] = gib_of_maxrss(resource.getrusage(resource.RUSAGE_SELF))
@@ -345,71 +351,18 @@ def estimate(run, n_parts, poses):
 
 
 def manifest_freshness(man):
-    """Signs that the checked manifest is older than what it is built from (2026-11-22: the selected body lacked 20 parts and
-    named old torso STEPs because the generators after the roll-flip manifest had not been rerun, and nothing said so).
-    1. recorded sources: every (path, sha256) the generators wrote into the manifest's metadata (`source_manifest` +
-       `source_manifest_sha256`, `{path, sha256}` ...) whose file has changed since;
-    2. declared upstream: the manifests the body definitions' generators chain into this one (`manifest_out` of the
-       generators whose outputs this one's generator reads, transitively), by file time, when one was written after it.
-    A list of findings (measurements: what changed, when); empty when nothing points at a stale manifest."""
-    from checks.core import sha
-    out = []
-    m = json.loads(man.read_text())
-
-    def walk(d, where):
-        if isinstance(d, dict):
-            for k, v in d.items():
-                if isinstance(v, str) and (k.endswith("manifest") or k in ("path", "source", "source_body")):
-                    h = d.get(f"{k}_sha256") or (d.get("sha256") if k == "path" else None)
-                    p = ROOT / v
-                    if h and p.is_file():
-                        now = sha(p, raw=True)          # the bytes the generator hashed
-                        if now != h:
-                            out.append(dict(kind="recorded source changed", field=f"{where}{k}", path=v, recorded_sha256=h[:12], now_sha256=now[:12],
-                                            changed_at=time.strftime("%m-%d %H:%M", time.localtime(p.stat().st_mtime))))
-                elif isinstance(v, (dict, list)):
-                    walk(v, f"{where}{k}.")
-        elif isinstance(d, list):
-            for x in d:
-                walk(x, where)
-    walk({k: v for k, v in m.items() if k not in ("parts", "joints", "controls", "bom")}, "")
+    """The components whose sources or newest version moved on since the checked body was put together (components/body_manifest.py):
+    a finding naming them, or an empty list. A body from before the components (no versions recorded) says nothing."""
     try:
-        sys.path.insert(0, str(ROOT / "robot/body/bom"))
-        import definitions as DEF
-        D = DEF.load()
-        rel = str(man.relative_to(ROOT)) if man.is_relative_to(ROOT) else str(man)
-        by_out = {}
-        for g in D.generators:
-            for o in [g.get("manifest_out")] + g.get("in_place_edits", []):
-                if o:
-                    by_out.setdefault(o, []).append(g)
-        seen, todo, t_man = set(), [rel], man.stat().st_mtime
-        while todo:
-            o = todo.pop()
-            for g in by_out.get(o, []):
-                for inp in g.get("inputs", []):
-                    if inp in by_out and inp not in seen:
-                        seen.add(inp); todo.append(inp)
-        for up in sorted(seen):
-            p = ROOT / up
-            if p.is_file() and p.stat().st_mtime > t_man + 1.0:
-                out.append(dict(kind="upstream manifest written later", path=up, by_generators=sorted({g["id"] for g in by_out[up]}),
-                                later_by_s=round(p.stat().st_mtime - t_man), written_at=time.strftime("%m-%d %H:%M", time.localtime(p.stat().st_mtime))))
-    except Exception as exc:  # noqa: BLE001  the definitions are another session's; a broken one must not stop a check run
-        out.append(dict(kind="declared upstream not read", error=_why(exc)))
-    try:                                         # generators are built on demand (owner 2026-11-24): say which are out of date
-        if man.is_relative_to(ROOT):
-            import make as MK                    # robot/body/bom/make.py (on sys.path above)
-            rel = str(man.relative_to(ROOT))
-            st = MK.stale([rel])
-            if st:
-                out.append(dict(kind="generators out of date", path=rel, generators=[g for g, _ in st],
-                                why={g: w for g, w in st}, command=f".venv/bin/python -B robot/body/bom/make.py {rel}"))
-    except SystemExit:
-        pass                                     # no generator makes this manifest (a scratch copy): nothing to say
-    except Exception as exc:  # noqa: BLE001
-        out.append(dict(kind="generator status not read", error=_why(exc)))
-    return out
+        m = json.loads(man.read_text())
+        if not m.get("composed_from_components"):
+            return []
+        sys.path.insert(0, str(ROOT / "robot/body/components"))
+        import body_manifest as BM
+        old = BM.stale(m)
+        return [dict(kind="components moved on", path=str(man), components=old)] if old else []
+    except (Exception, SystemExit) as exc:  # noqa: BLE001  a component module that does not load must not stop a check run
+        return [dict(kind="component status not read", error=_why(exc))]
 
 
 def make_plan(a, man, split):
@@ -439,6 +392,8 @@ def make_plan(a, man, split):
                keys={n: S.part_key(ctx.body.parts[n]) for n in names + nbs}, last_file=str(S.LAST / (man.stem + ".json")))
     plan["estimate"] = estimate(run, len(names), a.poses)
     plan["manifest_freshness"] = manifest_freshness(man)
+    from checks import registry
+    plan["warning_patterns"] = {n: p for n, p in registry.warning_patterns(checks).items() if n in todo}   # the parent judges without the modules
     plan["cached"], plan["fem_cached"], plan["cache_misses"] = {}, {}, {}
     from checks import resultcache as RC
     if RC.enabled() and not a.no_cache and recordable(man):   # outside the repository its reads are not recorded
@@ -461,7 +416,7 @@ def make_plan(a, man, split):
 
 def merge_fem(parts_res):
     """One fem result from per-part children: {part: result or failure text}."""
-    out = dict(per_part={}, worst_cases=[], bad_events={}, evidence=[], notes=[], failed_parts={})
+    out = dict(per_part={}, worst_cases=[], bad_events={}, findings_by_part={}, evidence=[], notes=[], failed_parts={})
     for n, r in parts_res.items():
         if r.get("failed"):
             out["failed_parts"][n] = r["failed"]
@@ -469,6 +424,12 @@ def merge_fem(parts_res):
         out["per_part"].update(r["per_part"]); out["worst_cases"] += r["worst_cases"]; out["evidence"] += r["evidence"]
         for k, v in r["bad_events"].items():
             out["bad_events"][k] = out["bad_events"].get(k, 0) + v
+        for p, d in (r.get("findings_by_part") or {}).items():
+            for k, v in d.items():
+                out["findings_by_part"].setdefault(p, {})[k] = out["findings_by_part"].get(p, {}).get(k, 0) + v
+        for k, v in (r.get("context") or {}).items():
+            if isinstance(v, (int, float)):
+                out.setdefault("context", {})[k] = out.get("context", {}).get(k, 0) + v
         out["notes"].append(r["notes"])
     out["worst_cases"].sort(key=lambda c: -c["value"])
     out["bad_events"]["parts_failed"] = len(out["failed_parts"])
@@ -477,7 +438,8 @@ def merge_fem(parts_res):
         out["failed"] = "; ".join(f"{n}: {w}" for n, w in out["failed_parts"].items())
     if not out["failed_parts"]:
         del out["failed_parts"]
-    return out
+    from checks import registry
+    return registry.reconcile(out)
 
 
 def main(argv=None):
@@ -539,6 +501,7 @@ def main(argv=None):
                         cache=dict(manifest=man_rel(man), options=RC.options_of(a), label=label_of(a, split)) if recordable(man) else None)
         return
     me = [sys.executable, "-B", str(Path(__file__).resolve())]
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))     # checks.registry (light: the verdicts) in the parent
     label = label_of(a, split)
     out_dir = WORK / "checks" / label
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -604,17 +567,9 @@ def main(argv=None):
     names, run = pl["names"], pl["run"]
     fresh = pl.get("manifest_freshness") or []
     for x in fresh:
-        if x["kind"] == "recorded source changed":
-            print(f"manifest freshness: {x['field']} = {x['path']} has changed since this manifest was built "
-                  f"(recorded {x['recorded_sha256']}, now {x['now_sha256']}, file of {x['changed_at']})", file=sys.stderr, flush=True)
-        elif x["kind"] == "upstream manifest written later":
-            print(f"manifest freshness: upstream {x['path']} ({', '.join(x['by_generators'])}) was written {x['later_by_s'] // 60} min "
-                  f"after the checked manifest ({x['written_at']}): the checked body may lack its changes; rerun the generators after it "
-                  "(robot/body/bom/rebuild_chain.py --dry-run lists the order)", file=sys.stderr, flush=True)
-        elif x["kind"] == "generators out of date":
-            print(f"OUT OF DATE: {len(x['generators'])} generator(s) behind {x['path']} have changed inputs, so this checks an older "
-                  f"body: {', '.join(f'{g} ({w})' for g, w in list(x['why'].items())[:6])}{' ...' if len(x['why']) > 6 else ''}; "
-                  f"build it with `{x['command']}` (cached outputs are reused)", file=sys.stderr, flush=True)
+        if x["kind"] == "components moved on":
+            print(f"OUT OF DATE: {', '.join(x['components'])} changed since {x['path']} was put together, so this checks an older body; bring it up to date "
+                  f"with robot/body/components/parts.py build and body_manifest.py (robot/body/components/README.md)", file=sys.stderr, flush=True)
     cached = {n: c for n, c in pl.get("cached", {}).items() if n in run}
     if cached:
         print(f"cached (inputs unchanged): " + ", ".join(f"{n} (from {c['at'][11:16]}, {c['inputs']} inputs)" for n, c in cached.items())
@@ -645,7 +600,8 @@ def main(argv=None):
     print(msg, file=sys.stderr, flush=True)
     # complete stays false until the last write: a killed or still running run's report reads as unfinished
     rep = dict(complete=False, label=label, manifest=pl["manifest"], manifest_sha256=pl["manifest_sha256"], scope=dict(selectors=pl["desc"], parts=names),
-               pose_set=a.poses, process_override=a.process, checks={}, not_applicable=pl["not_applicable"], solids={}, other_solids={}, part_settings=pl["settings"])
+               pose_set=a.poses, process_override=a.process, checks={}, not_applicable=pl["not_applicable"], solids={}, other_solids={}, part_settings=pl["settings"],
+               warning_patterns=pl.get("warning_patterns") or {})
     rep["manifest_freshness"] = pl.get("manifest_freshness") or []
     if pl.get("checks_left_out"):
         rep["checks_left_out"] = pl["checks_left_out"]
@@ -672,6 +628,12 @@ def main(argv=None):
             rep["incomplete_running"] = running
         else:
             rep.pop("incomplete_running", None)
+        from checks import registry      # pass / fail: an unfinished or still running report reads FAIL
+        cv, rep["part_verdicts"], rep["overall"] = registry.verdicts(rep)
+        for n, r in rep["checks"].items():
+            if isinstance(r, dict):
+                r["verdict"], r["verdict_why"], r["errors"], r["warnings"] = (cv[n][k] for k in ("verdict", "why", "errors", "warnings"))
+        rep["findings_outside_scope"] = registry.outside_scope(rep["checks"], names, rep["warning_patterns"])
         tmp = f.with_suffix(".json.part")
         tmp.write_text(json.dumps(rep, indent=1, default=float) + "\n")
         tmp.replace(f)
@@ -740,8 +702,9 @@ def main(argv=None):
 
     t_run = [time.time()]
     # light group first, then heavies in order; every finished check is written to the report at once
+    from checks import registry
     for n, c in cached.items():                 # results whose inputs are unchanged: not run again
-        rep["checks"][n] = dict(c["result"], cached=dict(from_run_at=c["at"], label=c["label"], inputs=c["inputs"]))
+        rep["checks"][n] = registry.reconcile(dict(c["result"], cached=dict(from_run_at=c["at"], label=c["label"], inputs=c["inputs"])))
     todo_run = [n for n in run if n not in cached]
     groups = [[n for n in todo_run if n not in HEAVY]] + [[n] for n in todo_run if n in HEAVY]
     try:
@@ -752,7 +715,7 @@ def main(argv=None):
                 t0, per = time.time(), {}
                 for n in pl["fem_parts"]:
                     if n in fem_cached:
-                        per[n] = dict(fem_cached[n]["result"], cached=dict(from_run_at=fem_cached[n]["at"], label=fem_cached[n]["label"]))
+                        per[n] = registry.reconcile(dict(fem_cached[n]["result"], cached=dict(from_run_at=fem_cached[n]["at"], label=fem_cached[n]["label"])))
                         print(f"[fem] {n}: cached (inputs unchanged since {fem_cached[n]['at']})", file=sys.stderr, flush=True)
                     else:
                         per[n] = child(["fem"], [n], f"fem-{n}")["fem"]
@@ -843,6 +806,32 @@ def keep_awake():
         subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def verdict_lines(rep, top=8):
+    """PASS / FAIL per scoped part (its errors by check and key, then its warnings), the errors and warnings no scoped part
+    carries, and the scope's overall verdict (report: part_verdicts, findings_outside_scope, overall)."""
+    def keys(d):
+        return "; ".join(f"{c}: {x}" if isinstance(x, str) else f"{c} (" + ", ".join(f"{k} {n:g}" for k, n in x.items()) + ")"
+                         for c, x in d.items())
+    pv = rep.get("part_verdicts") or {}
+    if pv:
+        print("verdict per part (FAIL: an error above 0, or a check that failed on it; warnings never fail it):")
+        for n, v in sorted(pv.items(), key=lambda t: (t[1]["verdict"] != "FAIL", t[0])):
+            err, warn = v.get("errors", v.get("failing")) or {}, v.get("warnings") or {}
+            n_warn = sum(x for d in warn.values() for x in d.values())
+            print(f"  {v['verdict']} {n}" + (f": errors {keys(err)}" if err else "") + (f" [{v['why']}]" if v.get("why") else "")
+                  + (f"; warnings {n_warn:g}: {keys(warn)}" if warn else "; warnings 0"))
+    out = rep.get("findings_outside_scope") or {}
+    for lv in ("errors", "warnings"):
+        for c, ks in (out.get(lv) or {}).items():
+            for k, by in ks.items():
+                items = sorted(by.items(), key=lambda t: -t[1])
+                print(f"  outside the scope, {lv[:-1]} [{c}] {k}: " + ", ".join(f"{p} {x:g}" for p, x in items[:top])
+                      + (f" ... ({len(items)} in all)" if len(items) > top else ""))
+    ov = rep.get("overall")
+    if ov:
+        print(f"OVERALL {ov['verdict']}: {ov['why']}" + (f" ({ov['warnings']:g} warnings)" if "warnings" in ov else ""))
+
+
 def summary(rep, top=6):
     sc = rep["scope"]
     hows = {**{n: v.get("how", "") for n, v in rep.get("solids", {}).items()}, **rep.get("other_solids", {})}
@@ -879,7 +868,7 @@ def summary(rep, top=6):
         waited = (r.get("seconds") or 0) > 30 and r.get("cpu_s") is not None and r["cpu_s"] < 0.5 * r["seconds"]
         cpu_note = f" (CPU {r['cpu_s']} s of {r['seconds']} s: the process waited, starved or blocked, rather than computed)" if waited else ""
         if r.get("failed"):
-            print(f"[{name}] FAILED: {r['failed']}{cpu_note}")
+            print(f"[{name}] FAIL (the check failed, nothing verified): {r['failed']}{cpu_note}")
             if r.get("stopped_in"):
                 import re
                 frames = re.findall(r'File "(.+?)", line (\d+) in (\S+)', r["stopped_in"])   # faulthandler: innermost first
@@ -889,13 +878,19 @@ def summary(rep, top=6):
         for n, why in (r.get("failed_parts") or {}).items():
             by_why.setdefault(why, []).append(n)
         for why, ns in by_why.items():
-            print(f"[{name}] FAILED for {len(ns)} part(s) ({', '.join(ns[:4])}{' ...' if len(ns) > 4 else ''}): {why}")
-        bad = ", ".join(f"{k} {v}" for k, v in r["bad_events"].items() if v)
+            print(f"[{name}] check failed for {len(ns)} part(s) ({', '.join(ns[:4])}{' ...' if len(ns) > 4 else ''}): {why}")
+        err = ", ".join(f"{k} {v}" for k, v in (r.get("errors") or {}).items())
+        warn = ", ".join(f"{k} {v}" for k, v in (r.get("warnings") or {}).items())
         ctxc = ", ".join(f"{k} {v}" for k, v in (r.get("context") or {}).items() if v and not isinstance(v, (dict, list)))
         ca = r.get("cached")
         how = (f"cached: inputs unchanged since {ca['from_run_at']} (label {ca['label']}, ran {r['seconds']} s)" if ca
                else f"{r['seconds']} s, peak {r.get('peak_gib', '?')} GiB (tree {r.get('tree_peak_gib', '?')})")
-        print(f"[{name}] {how}{cpu_note}; findings: {bad or '0'}" + (f"; context: {ctxc}" if ctxc else ""))
+        print(f"[{name}] {r.get('verdict') or '?'}; errors: {err or '0'}; warnings: {warn or '0'}" + (f"; context: {ctxc}" if ctxc else "")
+              + f"; {how}{cpu_note}")
+        if r.get("unattributed"):
+            print(f"  findings no part is named for (under (scope)): {', '.join(f'{k} {v}' for k, v in r['unattributed'].items())}")
+        if r.get("attribution_over"):
+            print(f"  findings_by_part does not add up to bad_events (check slip): {r['attribution_over']}")
         # standing 0 mm gaps without overlap are contact by design (shell and sleeve seats): counted, kept in the report only
         standing0 = [c for c in r["worst_cases"] if c["unit"].endswith("distance") and c.get("pose") == "standing" and c["value"] == 0
                     and not c.get("overlap_mm3")]
@@ -920,6 +915,7 @@ def summary(rep, top=6):
     if not rep.get("complete", True) or rep.get("incomplete_running"):
         print("RUN DID NOT FINISH" + (f" ({rep['stopped']})" if rep.get("stopped") else "") + "; was running:", ", ".join(rep.get("incomplete_running") or ["?"])
               + (f"; not started: {', '.join(rep['not_started'])}" if rep.get("not_started") else ""))
+    verdict_lines(rep)
     print(f"memory: tree peak {rep.get('peak_tree_gib')} GiB, orchestrating parent {rep.get('peak_parent_gib')} GiB (memguard cap 6)")
     print("seconds:", rep["seconds"])
     su = rep.get("setup_seconds_summed_over_children")

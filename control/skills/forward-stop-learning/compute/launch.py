@@ -43,20 +43,23 @@ def submit(evidence, work, release):
     finally:response['Body'].close()
     if actual!=expected['sha256']:raise ValueError('Full input transport readback differs')
     sys.path.insert(0,str(ROOT))
-    from infra.compute.serverless.s3_artifacts import CONFIG, profile_auth
+    from infra.compute.colab_infra import presign_job_urls
+    from infra.compute.serverless.s3_artifacts import CONFIG
     if (client.meta.endpoint_url.rstrip('/'),bucket)!=(CONFIG['endpoint'].rstrip('/'),CONFIG['bucket']):
         raise ValueError('Existing transport helper/storage profile differs')
     record.update(submission_state='request_pending',completion_storage_endpoint=CONFIG['endpoint']);write(receipt,record)
-    data=dict(storage=dict(CONFIG),storage_auth=profile_auth(),plan=plan,activation=authority,
+    stages=['hardware','bootstrap',*(case['name']for case in plan['cases'])]
+    presigned=presign_job_urls(client,bucket,prefix,plan['provider_policy']['ttl']/1000,stage_names=stages,
+        input_key=input_key,output_key=output_key,pack_exts=('.tar',))
+    data=dict(storage=dict(CONFIG),presigned=presigned,plan=plan,activation=authority,
         helper_sources={k:(ROOT/v['path']).read_text()for k,v in plan['helpers'].items()},
         input_key=input_key,output_key=output_key,output_prefix=prefix,bundle_sha256=expected['sha256'],
         completion_binding=binding,completion_protocol=plan['completion_sidecar'],absolute_expiry_utc=expiry)
-    from runpod_flash.runtime.serialization import serialize_kwargs
     worker_code=(HERE/'worker.py').read_text().split("\n\nif __name__ == '__main__':")[0]
     record['dispatched_function_sha256']=hashlib.sha256(worker_code.encode()).hexdigest();write(receipt,record)
-    payload=dict(function_name='run_forward_stop',function_code=worker_code,kwargs=serialize_kwargs({'data':data}),
-        serialization_format='cloudpickle',dependencies=['boto3==1.43.98'],system_dependencies=[],accelerate_downloads=False)
-    accepted=base.call(endpoint,'run',{'input':payload,'policy':plan['provider_policy']})
+    payload=dict(function_name='run_forward_stop',function_code=worker_code,kwargs={'data':data},
+        serialization_format='json',dependencies=[],system_dependencies=[],accelerate_downloads=False)
+    accepted=base.call(endpoint,'run',{'input':payload,'policy':plan['provider_policy'],'output_prefix':prefix,'output_key':output_key})
     record.update(job_id=accepted['id'],submission_state='accepted');write(receipt,record)
     write(evidence/'submission-accepted.json',record)
     return {k:record[k]for k in ('endpoint','job_id','submitted_at_utc','absolute_expiry_utc')}
@@ -71,7 +74,7 @@ def status(evidence):
     if record.get('inspection_attempts',0)>=8:raise PermissionError('Finite eight foreground inspection attempts exhausted')
     record.update(last_inspection_at=time.time(),inspection_attempts=record.get('inspection_attempts',0)+1);write(receipt,record)
     base=load(BASE_LAUNCH,'forward_original_status_client')
-    result=base.call(record['endpoint'],'status/'+record['job_id']);write(path,result)
+    result=base.call(record['endpoint'],'status/'+record['job_id'],{'output_prefix':record.get('output_prefix'),'output_key':record.get('output_key')});write(path,result)
     return {k:v for k,v in result.items()if k!='output'}
 
 
@@ -120,6 +123,10 @@ def restore(evidence, work):
         completion=ref(evidence/'completion-original.json'),worker_report=ref(evidence/'evidence/worker-report.json'),
         worker_status=worker['status'],totals=worker['totals'],files=[inventory[k]for k in sorted(inventory)],packs=packs)
     write(evidence/'closed-native-index.json',index);write(DATA/'execution/native-index-r2.json',index)
+    base.call(record['endpoint'],'cancel/'+record['job_id'])
+    for page in client.get_paginator('list_objects_v2').paginate(Bucket=bucket,Prefix=record['output_prefix']+'/'):
+        for obj in page.get('Contents',[]):client.delete_object(Bucket=bucket,Key=obj['Key'])
+    if getattr(client,'is_drive_client',False):client.delete_prefix_folder(bucket,record['output_prefix'])
     write(evidence/'durable-restore-complete.json',dict(index=ref(evidence/'closed-native-index.json'),verified_originals=len(inventory),verified_pack_count=len(packs),cheap_transport_archives_removed=True))
     shutil.rmtree(scratch)
     return dict(index=ref(evidence/'closed-native-index.json'),worker_status=worker['status'],totals=worker['totals'],files=len(inventory))

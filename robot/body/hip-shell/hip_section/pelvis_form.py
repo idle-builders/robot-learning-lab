@@ -53,8 +53,11 @@ sys.path.insert(0, str(ROOT / "robot/body"))
 # ------------------------------------------------------------------------------------------------------------ parameters
 sys.path.insert(0, str(ROOT / "robot/body/bom"))
 sys.path.insert(0, str(ROOT / "robot/body/fastening"))
-import shop_sleeves as SS  # noqa: E402  shop sleeve sizes (M-stwfam)
+import shop_sleeves as SS  # noqa: E402  shop sleeve sizes (M-stwfam; the pelvis core's, Torso section)
+sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
+import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): the hip pieces' mount tubes and screw lengths
 import bom_config as BOM_CONFIG  # noqa: E402
+from design_kit import raster as RASTER  # noqa: E402
 CFG = BOM_CONFIG.section("pelvis-form")   # configured values: robot/body/hip-shell/hip_section/pelvis_form.bom.yaml config:
 # Construction internals, tool settings and publishing data (configured-values rule, owner 2026-11-24: not robot
 # configuration; moved from pelvis_form.bom.yaml config:, values unchanged). Read through pv() like the configured values.
@@ -531,23 +534,44 @@ def _skin_tab(q):
     return _TAB[key]
 
 
-def skin_rho(q, X):
-    """Superellipse level of points (1 on the outer skin, < 1 inside), continued outside the z range of the skin."""
-    tz, tA, tB, tY, tn = _skin_tab(q)
-    z = np.clip(X[:, 2], tz[0] + 1e-6, tz[-1] - 1e-6)
-    A, B, Yc, n = (np.interp(z, tz, t) for t in (tA, tB, tY, tn))
+def _skin_dims(tab, zs):
+    """The skin's (A, B, Yc, n) at heights zs (table lookups: the expensive part of evaluating the superellipse level)."""
+    tz, tA, tB, tY, tn = tab
+    z = np.clip(zs, tz[0] + 1e-6, tz[-1] - 1e-6)
+    if len(z) > 4096:                            # sorted heights: np.interp's search starts from the last index (same values,
+        o = np.argsort(z)                        # 4x faster on surface points; a grid chunk's few hundred heights repeat)
+        zo = z[o]
+        out = []
+        for t in (tA, tB, tY, tn):
+            r = np.empty_like(z)
+            r[o] = np.interp(zo, tz, t)
+            out.append(r)
+        return tuple(out)
+    return tuple(np.interp(z, tz, t) for t in (tA, tB, tY, tn))
+
+
+def _skin_rho_at(tab, X, dims):
+    tz = tab[0]
+    A, B, Yc, n = dims
     S = (np.abs(X[:, 0]) / A) ** n + (np.abs(X[:, 1] - Yc) / B) ** n
     rho = S ** (1.0 / n)
     out = np.maximum(tz[0] - X[:, 2], X[:, 2] - tz[-1])
     return np.where(out > 0, np.maximum(rho, 1.0) + out, rho)
 
 
-def _grad(f, X, d=1e-3):
+def _skin_level_grad(q, X, d=1e-3):
+    """Superellipse level rho - 1 at X and its central-difference gradient (step d), as central differences of
+    _skin_rho_at - 1 compute them, value for value: the x and y steps leave z as it is, so they reuse the lookups at X (3 lookups instead of 7)."""
+    tab = _skin_tab(q)
+    dims = _skin_dims(tab, X[:, 2])
+    f0 = _skin_rho_at(tab, X, dims) - 1.0
     g = np.empty_like(X)
     for k in range(3):
         e = np.zeros(3); e[k] = d
-        g[:, k] = (f(X + e) - f(X - e)) / (2 * d)
-    return g
+        Xp, Xm = X + e, X - e
+        dp, dm = (dims, dims) if k < 2 else (_skin_dims(tab, Xp[:, 2]), _skin_dims(tab, Xm[:, 2]))
+        g[:, k] = ((_skin_rho_at(tab, Xp, dp) - 1.0) - (_skin_rho_at(tab, Xm, dm) - 1.0)) / (2 * d)
+    return f0, g
 
 
 _SKT = {}
@@ -562,7 +586,9 @@ def _skin_tree(q):
         N = grid_normals(G)
         P, NN = G[1:-1].reshape(-1, 3), N[1:-1].reshape(-1, 3)
         _SKT.clear()
-        _SKT[key] = (cKDTree(P), P, NN)
+        # sliding-midpoint splits: the points are a regular (u, v) grid on the skin, and on them the default median splits made
+        # each query 10-15x slower (same nearest points and distances, measured 2026-12-20)
+        _SKT[key] = (cKDTree(P, balanced_tree=False, compact_nodes=False), P, NN)
     return _SKT[key]
 
 
@@ -575,9 +601,7 @@ def sd_skin(q, X, band=6.0):
     """Signed distance (+ outside) to the outer skin: within `band` of it the distance to the tangent plane of the nearest
     of the dense exact skin points (error well under 0.01 mm), further out first order (rho - 1) / |grad rho|; the sign
     from the superellipse level rho - 1."""
-    f = lambda P: skin_rho(q, P) - 1.0   # noqa: E731
-    f0 = f(X)
-    g = _grad(f, X)
+    f0, g = _skin_level_grad(q, X)
     d = f0 / (np.linalg.norm(g, axis=1) + 1e-12)
     out = np.maximum(q["Z_BOT"] - X[:, 2], X[:, 2] - q["Z_TOP"])
     d = np.where(out > 0, np.maximum(np.abs(d), out), d)
@@ -625,8 +649,7 @@ def cavity_sd(q, zone):
             vf, vb = np.sqrt(R ** 2 - q["H_F"] ** 2), -np.sqrt(R ** 2 - q["H_B"] ** 2)
             piece = ((V >= vf) & (H >= q["H_F"])) | ((V <= vb) & (H >= lim)) | ((r >= R) & (V > vb) & (V < vf) & (H > 0))
         c = int(round(q["C_F"] / s))
-        st = np.hypot(*np.mgrid[-c:c + 1, -c:c + 1]) <= c
-        piece = nd.binary_opening(nd.binary_closing(piece, st, border_value=1), st, border_value=1)
+        piece = RASTER.disk_open(RASTER.disk_close(piece, c), c)   # the same pixels as ndimage's, 25x faster
         sd = np.where(piece, -nd.distance_transform_edt(piece), nd.distance_transform_edt(~piece)) * s
         _CAV_SD[key] = (nd.gaussian_filter(sd, RASTER_SMOOTH / s).astype(np.float32), s)
     return _CAV_SD[key]
@@ -774,9 +797,24 @@ def cap_open_sd(q, X, boss_strip=False):
 # ---- mount of the piece on the yaw-to-pitch bracket (T-zqs8fr): two M3 button heads from below through the front
 # and back ceilings (MOUNT_XY), each through a 304 sleeve pressed into a boss of the piece, into an ISO 4032 nut in an arm of
 # the bracket (hip_yaw_screws.py builds the arms from the same values). Right yaw-link frame; the left piece mirrors it.
+_UP = {}
+
+
 def print_up(name):
-    """Print up direction (unit vector, manifest frame) of part `name` from its definition entry (process.up, e.g. "-z")."""
-    u = str(BOM_CONFIG.part_entry(name)["process"]["up"]).strip()
+    """Print up direction (unit vector, manifest frame) of part `name` from its definition entry (process.up, e.g. "-z", or a
+    vector [x, y, z]: a tilted print, T-7d5w9w). Read once per process: the field functions ask on every evaluation, and
+    reading the definitions took 0.08 s each time."""
+    if name not in _UP:
+        _UP[name] = _print_up(name)
+    return _UP[name].copy()
+
+
+def _print_up(name):
+    u = BOM_CONFIG.part_entry(name)["process"]["up"]
+    if isinstance(u, (list, tuple)):
+        v = np.asarray(u, float)
+        return v / np.linalg.norm(v)
+    u = str(u).strip()
     v = np.zeros(3)
     v["xyz".index(u[-1])] = -1.0 if u.startswith("-") else 1.0
     return v
@@ -871,13 +909,13 @@ def mount_head_z(q, s, n=48):
 
 
 def mount_seat_z(q, s, zh):
-    """Head seat z of a hip-piece site: the lower end of the longest shop sleeve (M-stwfam) from the nut seat that keeps the
-    button head (k) inside the skin (its outer face at or above zh, the skin's highest point over the pocket)."""
+    """Head seat z of a hip-piece site: the lower end of the longest set tube (hardware set, T-nbjes7) from the nut seat that
+    keeps the button head (k) inside the skin (its outer face at or above zh, the skin's highest point over the pocket); the
+    head sinks the rest deeper into its pocket (4.5 -> 4: 0.5 mm)."""
     import screw_plan as SP
-    import shop_sleeves as SS
     hs, th, _ = q["MOUNT_HEAD"]
     k = SP.standards()["head_types"][hs][th]["k"]
-    ss = SS.shop_sleeve(th, s["z_nut"] - (zh + k))
+    ss = HS.tube(th, s["z_nut"] - (zh + k))
     return s["z_nut"] - ss["length"] * ss["pieces"]
 
 
@@ -963,7 +1001,23 @@ def _field_base(q, X, mount=False):
     if mount:
         F = rint(F, -mount_cap_sd(q, X), q["BULL"] * q["WS"])     # and the bracket's arms pass the cap
         F = np.maximum(F, -mount_cut_sd(q, X, mount_heads(q)))     # sleeve bores and head seats
+        F = np.maximum(runion(F, fall_fin_sd(q, X), q["RIM"]), P)  # the fins that rest the skin on the bracket's plate; outer skin unchanged
     return F
+
+
+def fall_fin_sd(q, X):
+    """The fins (- inside): vertical webs FALL_FIN_T thick across y at FALL_FIN_Y, from the skin and the ceiling in to
+    just off the yaw-to-pitch bracket: FALL_FIN_X at its plate, then along the face of its side gussets
+    (FALL_FIN_GUSSET), up to FALL_FIN_Z1; edges rounded 0.4 mm."""
+    e = 0.4
+    xg, zg, k = q["FALL_FIN_GUSSET"]                      # the gusset's edge: x xg + k (z - zg)
+    x = np.maximum(q["FALL_FIN_X"] - X[:, 0], (xg + k * (X[:, 2] - zg) - X[:, 0]) / np.hypot(1.0, k)) + e
+    z = np.maximum(X[:, 2] - (q["FALL_FIN_Z1"] - e), (q["Z_P"] + q["H_B"]) - X[:, 2])
+    out = np.full(len(X), np.inf)
+    for y in q["FALL_FIN_Y"]:
+        d = np.stack([x, np.abs(X[:, 1] - y) - (q["FALL_FIN_T"] / 2 - e), z], 1)
+        out = np.minimum(out, np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0) - e)
+    return out
 
 
 _HEADS = {}
@@ -993,13 +1047,13 @@ def keel_round(q, z):
     return q["RIM"] + (q["KR"] - q["RIM"]) * smootherstep((q["KR_Z1"] - np.asarray(z, float)) / (q["KR_Z1"] - q["KR_Z0"]))
 
 
-def core_solid(q, X):
+def core_solid(q, X, a=None):
     """The core's outer solid (torso frame): inside the skin, outside both seam surfaces Rev(c_i); edges rounded RIM (the
     bridge between the legs keel_round). (A level cut CORE_TOP_FLAT 0.2 / 0.6 mm under the top pole as a print bed face was
     tried 2026-11-29 and taken back: the neck opening's rounded rim leaves the cut on a 4-6 deg slope, its crest made 6 bed
     specks instead of 1 and a 49 mm flat ceiling 0.46 mm over the bed on the back half.)"""
     ci = seam_offsets(q)["c_i"]
-    a = sd_skin(q, X)
+    a = sd_skin(q, X) if a is None else a      # a: sd_skin(q, X) when the caller has it
     rk = keel_round(q, X[:, 2])
     for sd_ in (1, -1):
         a = rint(a, -(seam_sd(q, yaw_rho(q, X, sd_), X[:, 2]) - ci), rk)
@@ -1078,29 +1132,34 @@ def outer_floor(q, X, P):
     seam and skin) grow the gradient to 1.4-1.6, so the floor P + WS put the inner face only WS / |grad P| (0.53-0.65 mm)
     inside the outer one: walls under two lines of the 0.4 nozzle round the keel and the leg openings (2026-11-29)."""
     out = np.asarray(P, float).copy()
-    band = (P > -FLOOR_BAND * q["WS_CORE"]) & (P < 0.0)
-    if band.any():
-        Xb = X[band]
+    band = np.flatnonzero((P > -FLOOR_BAND * q["WS_CORE"]) & (P < 0.0))
+    Xb = X[band]
+    wz = smootherstep((FLOOR_Z1 - Xb[:, 2]) / (FLOOR_Z1 - FLOOR_Z0))      # only round the keel and leg openings,
+    wz = wz * (1.0 - smootherstep((FLOOR_CRADLE_X - np.abs(Xb[:, 0])) / 0.5) * smootherstep(Xb[:, 2] - KEEL_WALL_FILL_Z))
+    # and not beside the cells above the fill (|x| < FLOOR_CRADLE_X, z > KEEL_WALL_FILL_Z): the battery cradle keeps
+    # CORE_GAP from Rev(c_o) there (x 10.78 by y 2), and the correction moved the walls to 0.02 mm of it (z 238-241, 2026-11-29)
+    # The gradient (12 core_solid evaluations) only where the weight is not 0: elsewhere P + 0 (corr - P) is P, bit for bit.
+    # Taken over the whole band it was half the core's field time, and wz is 0 on 80 % of the band (2026-12-21).
+    k = wz != 0.0
+    if k.any():
+        band, Xb, wz = band[k], Xb[k], wz[k]
+        Pb = P[band]
         grad = lambda Y: np.stack([(core_solid(q, Y + e) - core_solid(q, Y - e)) / (2 * FLOOR_FD) for e in np.eye(3) * FLOOR_FD], 1)   # noqa: E731
         g = grad(Xb)
         gn = np.linalg.norm(g, axis=1)
-        Xs = Xb - (P[band] / np.maximum(gn, 1e-9) ** 2)[:, None] * g      # one Newton step onto the outer surface
+        Xs = Xb - (Pb / np.maximum(gn, 1e-9) ** 2)[:, None] * g          # one Newton step onto the outer surface
         gn = np.maximum(gn, np.linalg.norm(grad(Xs), axis=1))            # the larger of the gradients here and at the surface
-        corr = P[band] / np.maximum(gn, 1.0) + FLOOR_MARGIN * np.clip((gn - 1.005) / 0.02, 0.0, 1.0)
-        wz = smootherstep((FLOOR_Z1 - Xb[:, 2]) / (FLOOR_Z1 - FLOOR_Z0))  # only round the keel and leg openings,
-        wz = wz * (1.0 - smootherstep((FLOOR_CRADLE_X - np.abs(Xb[:, 0])) / 0.5) * smootherstep(Xb[:, 2] - KEEL_WALL_FILL_Z))
-        # and not beside the cells above the fill (|x| < FLOOR_CRADLE_X, z > KEEL_WALL_FILL_Z): the battery cradle keeps
-        # CORE_GAP from Rev(c_o) there (x 10.78 by y 2), and the correction moved the walls to 0.02 mm of it (z 238-241, 2026-11-29)
-        out[band] = P[band] + wz * (corr - P[band])
+        corr = Pb / np.maximum(gn, 1.0) + FLOOR_MARGIN * np.clip((gn - 1.005) / 0.02, 0.0, 1.0)
+        out[band] = Pb + wz * (corr - Pb)
     return out
 
 
-def core_field(q, X):
+def core_field(q, X, a=None):
     """The core as a closed shell, torso frame (- inside the material): outer solid less its hollow (skin offset WALL, its
     own seam walls WS outside Rev(c_o) on both hips), less the neck and shoulder openings and the two cap openings, every
     rim rounded RIM. Near each hip yaw axis the core's cap wall is CORE_CAP_WALL thick (cap_wall)."""
     off = seam_offsets(q)
-    a = sd_skin(q, X)
+    a = sd_skin(q, X) if a is None else a      # a: sd_skin(q, X) when the caller has it
     sR, sL = (seam_sd(q, yaw_rho(q, X, sd_), X[:, 2]) for sd_ in (1, -1))
     wR, wL = (cap_wall(q, X, sd_) for sd_ in (1, -1))
     k = leg_opening_sd(q, X)
@@ -1147,16 +1206,65 @@ def _eval_job(args):
     return _eval_chunks(lambda X: globals()[fname](q, X), P)
 
 
-def eval_field(fname, q, P, workers=8):
-    """Evaluate field `fname` (a module function f(q, X)) on points P in forked worker processes."""
+POOL_MIN = 64       # points from which eval_field evaluates in forked workers: every real evaluation, never in this process
+POOL_WORKERS = 8    # eval_field's workers; each core half takes half the cores (both halves mesh at once)
+
+
+def eval_field(fname, q, P, workers=None, pool_min=POOL_MIN):
+    """Evaluate field `fname` (a module function f(q, X)) on points P in forked worker processes.
+    Never evaluate many points here and fork afterwards: a large matrix product in this process starts Accelerate's BLAS
+    threads (dispatch_apply), and every child forked after that segfaults in its first cblas_dgemv ("crashed on child side
+    of fork", 2026-12-21: the draft grid's coarse pass ran here, the next pool's workers all died). A worker that dies
+    raises BrokenProcessPool here (multiprocessing.Pool re-forked them and waited for the lost tasks for ever)."""
     import multiprocessing as mp
+    from concurrent.futures import ProcessPoolExecutor
     globals()[fname](q, P[:64])                      # rasters, trees and part samples are built once, before the fork
-    if len(P) < 300000:
+    if len(P) <= pool_min:
         return _eval_chunks(lambda X: globals()[fname](q, X), P)
+    workers = workers or POOL_WORKERS
     k = int(np.ceil(len(P) / workers))
-    with mp.get_context("fork").Pool(workers) as pool:
-        parts = pool.map(_eval_job, [(fname, q, P[i:i + k]) for i in range(0, len(P), k)])
+    with ProcessPoolExecutor(workers, mp_context=mp.get_context("fork")) as pool:
+        parts = list(pool.map(_eval_job, [(fname, q, P[i:i + k]) for i in range(0, len(P), k)]))
     return np.concatenate(parts)
+
+
+BAND_COARSE = 4      # the grid's field is evaluated on every BAND_COARSE-th node first; then in full only in coarse cells that
+BAND_LIP = 2.0       # can hold the surface: a corner within BAND_LIP x the half diagonal of the level, or corners of both signs
+                     # Empirical margin over 1.6 at rounded intersections, not a global bound (see keel_wall_sd).
+PROJ_TOL = 1e-4      # mm: a vertex whose field reads within this of the level is not moved again (far below print resolution)
+
+
+def grid_field(fname, q, ax, log=print):
+    """The field on the grid of axes `ax` (float32, indexing ij), evaluated in full only near its zero level. Marching cubes
+    reads only cells whose corners change sign, so every other node needs only the right sign: it takes the value of a
+    corner of its coarse cell. A zero is at most half a diagonal from a corner, so this catches every crossing for a
+    BAND_LIP-Lipschitz field. The composite fields can jump. Recheck against a full grid after changing the fields or
+    spacing, since a thin feature can otherwise hide between like-signed corners. Evaluating all 51 M nodes of a core half
+    took 80-90 s of its 210 s; most of the box lies centimetres from the shell (2026-12-21)."""
+    import itertools
+    n = [len(a) for a in ax]
+    ci = [np.unique(np.r_[np.arange(0, m, BAND_COARSE), m - 1]) for m in n]
+    C = np.stack(np.meshgrid(*[a[i] for a, i in zip(ax, ci)], indexing="ij"), -1).reshape(-1, 3)
+    Fc = eval_field(fname, q, C).reshape([len(i) for i in ci])
+    nc = [len(i) - 1 for i in ci]
+    corners = [Fc[a:a + nc[0], b:b + nc[1], c:c + nc[2]] for a, b, c in itertools.product((0, 1), repeat=3)]
+    lo, hi = np.minimum.reduce(corners), np.maximum.reduce(corners)
+    near = np.where(lo > 0, lo, np.where(hi < 0, -hi, 0.0))            # |F| nearest the level over the cell's corners
+    sz = [np.diff(a[i]) for a, i in zip(ax, ci)]
+    half_diag = 0.5 * np.sqrt(sz[0][:, None, None] ** 2 + sz[1][None, :, None] ** 2 + sz[2][None, None, :] ** 2)
+    flag = near <= BAND_LIP * half_diag
+    # a fine node lies in one coarse cell, or in two (three, four ...) on their shared faces: below (lo) and above (up)
+    cl = [np.clip(np.searchsorted(i, np.arange(m), "right") - 1, 0, k - 1) for i, m, k in zip(ci, n, nc)]
+    cu = [np.clip(np.searchsorted(i, np.arange(m), "left") - 1, 0, k - 1) for i, m, k in zip(ci, n, nc)]
+    mask = np.zeros(n, bool)
+    for a, b, c in itertools.product((cl[0], cu[0]), (cl[1], cu[1]), (cl[2], cu[2])):
+        mask |= flag[np.ix_(a, b, c)]
+    vol = Fc[np.ix_(cl[0], cl[1], cl[2])].astype(np.float32)          # unflagged nodes: a corner of their cell (its sign)
+    I = np.nonzero(mask)
+    G = np.stack([ax[k][I[k]] for k in range(3)], 1)
+    vol[I] = eval_field(fname, q, G)
+    log(f"  {fname}: {len(C)} coarse nodes, {len(G)} of {mask.size} nodes near the level ({len(G) / mask.size:.1%})")
+    return vol
 
 
 def mesh_field(fname, q, box, h, faces=None, log=print, project=3):
@@ -1166,19 +1274,28 @@ def mesh_field(fname, q, box, h, faces=None, log=print, project=3):
     from skimage import measure
     t = time.time()
     ax = [np.arange(lo, hi + h, h) for lo, hi in box]
-    G = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
-    vol = eval_field(fname, q, G).reshape([len(a) for a in ax])
+    vol = grid_field(fname, q, ax, log)
     vol = np.pad(vol, 1, constant_values=1.0)
     log(f"  {fname}: grid {vol.shape} {time.time() - t:.0f}s")
     V, Fc, _, _ = measure.marching_cubes(vol, 0.0, spacing=(h, h, h))
     V = V - h + np.array([a[0] for a in ax])
+    f = eval_field(fname, q, V)
     for _ in range(project):
-        f = eval_field(fname, q, V)
-        g = np.stack([(eval_field(fname, q, V + e) - eval_field(fname, q, V - e)) / 0.04 for e in np.eye(3) * 0.02], 1)
-        st = (f / (np.einsum("ij,ij->i", g, g) + 1e-12))[:, None] * g
+        # Newton steps, central-difference gradient; a vertex already within PROJ_TOL of the level stays (after the first
+        # step most are: the second and third steps moved few, and the six gradient points were most of the cost)
+        act = np.flatnonzero(np.abs(f) > PROJ_TOL)
+        if not len(act):
+            break
+        Va, fa, n = V[act], f[act], len(act)
+        E = np.eye(3) * 0.02
+        A = eval_field(fname, q, np.concatenate([Va + e for e in E] + [Va - e for e in E]))   # one pooled evaluation
+        g = np.stack([(A[k * n:(k + 1) * n] - A[(3 + k) * n:(4 + k) * n]) / 0.04 for k in range(3)], 1)
+        st = (fa / (np.einsum("ij,ij->i", g, g) + 1e-12))[:, None] * g
         nrm = np.linalg.norm(st, axis=1, keepdims=True)
-        V = V - st * np.minimum(1.0, 0.5 * h / (nrm + 1e-12))    # never more than half a cell per step
-    res = np.abs(eval_field(fname, q, V))
+        V[act] = Va - st * np.minimum(1.0, 0.5 * h / (nrm + 1e-12))    # never more than half a cell per step
+        f[act] = eval_field(fname, q, V[act])
+        log(f"  {fname}: Newton step on {n} of {len(V)} vertices")
+    res = np.abs(f)
     log(f"  {fname}: {len(Fc)} triangles, level residual p99 {np.percentile(res, 99):.4f} max {res.max():.4f} mm, {time.time() - t:.0f}s")
     m = trimesh.Trimesh(V, Fc[:, ::-1], process=False)    # no vertex merge: projected near-twins must stay apart
     log(f"  {fname}: marching cubes mesh closed {m.is_watertight}")
@@ -1317,11 +1434,11 @@ def mount_hardware(q, heads):
     ro, ri = q["MOUNT_SLEEVE"][0] / 2, q["MOUNT_SLEEVE"][1] / 2
     out = []
     for s, zh in zip(mount_sites(q), heads):
-        ss = SS.shop_sleeve(th, s["z_nut"] - (zh + head["k"]))          # the longest shop sleeve that keeps the head inside the skin
+        ss = HS.tube(th, s["z_nut"] - (zh + head["k"]))                # the longest set tube that keeps the head inside the skin
         z_seat = s["z_nut"] - ss["length"] * ss["pieces"]               # head seat = the sleeve's lower end; head top k below it
         stack = s["z_nut"] - z_seat                                     # head seat -> nut seat (its near face)
         room = s["z_top"] - z_seat                                      # head seat -> top of the arm
-        fits = [L for L in head["lengths"] if L - pt - stack >= nut["m"] - 1e-9]
+        fits = [L for L in HS.load()["screws"]["lengths_mm"][th] if L - pt - stack >= nut["m"] - 1e-9]   # set lengths
         L = min(fits)
         eng = L - pt - stack
         plan = dict(thread=th, head_dia_mm=head["dk"], head_height_mm=head["k"], length_mm=float(L), point_mm=pt, countersunk=False,
@@ -1399,21 +1516,6 @@ def mount_rows(q, heads):
     return rows, rep
 
 
-def add_pieces(man):
-    """compose entry `hip-pieces` (pelvis_form.bom.yaml, stage roll-flip): the moving hip pieces of records.json as body
-    shells on their yaw links (replacing earlier rows of the same name). -> log lines."""
-    f = PIECES_OUT / "records.json"
-    if not f.exists():
-        msg = (f"WARNING hip pieces: {_rel(f)} missing, the hip pieces are NOT in the manifest; run "
-               "`.venv/bin/python -B robot/body/bom/make.py hip-pieces` first")
-        print(msg)
-        return [msg]
-    recs = json.loads(f.read_text())["records"]
-    keep = [p for p in man["parts"] if p["name"] not in recs]
-    man["parts"] = keep + [{k: v for k, v in r.items() if k not in ("watertight", "triangles")} for r in recs.values()]
-    return [f"hip pieces: added {', '.join(recs)} ({_rel(f)})"]
-
-
 # ------------------------------------------------------------------------------------- the core in two halves (T-zqs8fr)
 # Owner 2026-11-29 (M-mndqec): the core splits FRONT / BACK at y = CORE_SEAM_Y (the line of the old centre shells, the seam
 # down each side through the shoulder opening). Each half is the core's shell on its side of a plane cut with a hairline gap
@@ -1425,30 +1527,7 @@ def add_pieces(man):
 # stands out of a half (the four axes of a half differ by up to 35 deg, so a locating sleeve in the post's bore would block
 # the straight path the half goes on along).
 CORE_OUT = ROOT / "artifacts/robot/body/hip-shell/hip-section/core"     # generator `pelvis-core` (pelvis_form.bom.yaml)
-CORE_BODY_OUT = ROOT / "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json"   # generator `pelvis-core-body`
-CORE_BODY_IN = ROOT / "artifacts/robot/body/arm/arm-shell/assembly-parts-arm-shell.json"   # the arm-shell body it composes onto
 CORE_HALVES = ("front", "back")
-
-
-def seam_profile(q, level, step=0.5):
-    """Closed (rho, z) outline of the region {seam_sd < level} about a hip yaw axis (the half plane rho >= 0, closed along the
-    axis), points about `step` mm apart: the outline of the solid of revolution Rev(level), for B-rep tools (pelvis_cradle.py)."""
-    from skimage import measure
-    seam_sd(q, np.array([10.0]), np.array([220.0]))             # builds the raster
-    key = tuple(q[k] for k in ("S_R", "S_F", "S_F0", "S_F1", "Z_CAP", "R_SH", "CAP_SLOPE"))
-    sd, s = _SEAM_SD[key]
-    pad = np.pad(sd, ((1, 1), (0, 1)), constant_values=1e3)     # closes the outline at the raster's bottom and outer edge
-    cs = measure.find_contours(pad, level)
-    c = max(cs, key=len)
-    z = SEAM_Z_LO - 20 + (c[:, 0] - 1) * s
-    rho = np.maximum(c[:, 1] * s, 0.0)
-    pts = np.c_[rho, z]
-    d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
-    keep = np.searchsorted(d, np.arange(0, d[-1], step))
-    pts = pts[np.unique(np.r_[keep, len(pts) - 1])]
-    on_axis = pts[:, 0] < 1e-6
-    pts[on_axis, 0] = 0.0
-    return pts
 
 
 def _cells(q):
@@ -1472,12 +1551,17 @@ KEEL_WALL_FILL_Z = 225.0   # the cells' clearance cuts it back; higher up it wou
 
 KEEL_MERGE_Z1 = 229.0   # mm (z): the merge radius falls from KEEL_MERGE at KEEL_WALL_FILL_Z to 0 here (one smootherstep): higher up,
                         # by the seam caps, its fillets stood 0.15 mm into the seam gap G and 0.2-0.33 mm toward the cradle
+KEEL_WALL_RUNOUT = 6.0   # mm (z): under the cells' bottom (z 209.25) keel_wall_sd fades into the field's own wall over this height (one
+                         # smootherstep blend of the two fields, core_half_field): it ended there in a 0.7-1.1 mm step on the keel's
+                         # outer faces, a crease the owner saw with the hip pieces hidden (2026-12-19)
+KEEL_WALL_X_FADE = 1.0   # mm (|x|): and toward its side limit CORE_KEEL_WALL_X over this width: its flat face there met the seam face in a
+                         # crease line where the seam passes |x| 13.5 (2026-12-19)
 KEEL_MERGE = 0.6       # mm: keel_wall_sd joins the field by a rounded union of this radius: as a plain union its faces ran 0.004-0.15
                        # mm from the field's own (rounded, shifted) wall, slits and closed voids beside the cells (z 211-219, at the
                        # fill's top z 225; 2026-11-29); the fillet closes gaps up to 0.35 mm
 
 
-def keel_wall_sd(q, X):
+def keel_wall_sd(q, X, a=None):
     """The core's own seam walls (Rev(c_i) .. Rev(c_o) about each hip yaw axis) beside the cells, where the keel between the
     legs is narrowest (- inside): there the rounded booleans of the core's field (leg openings RIM_OPEN, keel KR) put the wall
     up to 0.8 mm off S_R, toward the cells (x 10.55 at z 220 for 11.08; the cells end at 10.75). Inside the skin, over the
@@ -1490,8 +1574,8 @@ def keel_wall_sd(q, X):
         fill = np.where(X[:, 2] < KEEL_WALL_FILL_Z, KEEL_WALL_FILL, 0.0)
         w = np.minimum(w, np.maximum(off["c_i"] - sR, sR - (off["c_o"] + fill)))
     box = np.maximum.reduce([np.abs(X[:, 0]) - q["CORE_KEEL_WALL_X"], np.abs(X[:, 1] - (y0 + y1) / 2) - (y1 - y0) / 2,
-                             (min(zs) - r) - X[:, 2], X[:, 2] - (max(zs) + r)])
-    return np.maximum.reduce([w, box, sd_skin(q, X)])
+                             (min(zs) - r - KEEL_WALL_RUNOUT) - X[:, 2], X[:, 2] - (max(zs) + r)])   # down through its run-out
+    return np.maximum.reduce([w, box, sd_skin(q, X) if a is None else a])
 
 
 def _kdop_dirs():
@@ -1518,9 +1602,11 @@ CASE_CHAMFER_MM = (2.76, 3.65, 2.76, 3.65, 2.74, 4.12, 2.74, 4.12, 0.84, 1.89, 0
                    3.26, 3.92, 3.26, 3.92, 3.02, 4.62, 3.02, 4.62)
 
 
-def case_pocket_core_sd(q, X):
+def case_pocket_core_sd(q, X, F=None):
     """Pocket (- inside) round the shoulder pitch cases (CORE_CASE_BOX, the right one; the left mirrored) cut by the
-    case's chamfer planes (CASE_CHAMFER_MM), grown CORE_CASE_GAP (each plane offset by it)."""
+    case's chamfer planes (CASE_CHAMFER_MM), grown CORE_CASE_GAP (each plane offset by it). With F (the field the caller cuts
+    with max(F, -pocket)): +inf where the box alone already keeps the pocket out of F (the planes only raise the box's
+    distance), so the 68 planes are measured only near the cases (they were 12 % of the core's field time)."""
     x0, x1, y0, y1, z0, z1 = q["CORE_CASE_BOX"]
     lo, hi = np.array([x0, y0, z0]), np.array([x1, y1, z1])
     c0, h = (lo + hi) / 2, (hi - lo) / 2
@@ -1528,11 +1614,24 @@ def case_pocket_core_sd(q, X):
     for sx in (1.0, -1.0):
         P_ = X * [sx, 1.0, 1.0] - c0
         f = (np.abs(P_) - h).max(1)
-        for d, dep in zip(_kdop_dirs(), CASE_CHAMFER_MM):
-            n = np.array(d, float) / np.linalg.norm(d)
-            f = np.maximum(f, (P_ - np.sign(d) * h) @ n + dep)
-        out = np.minimum(out, f - q["CORE_CASE_GAP"])
+        if F is not None:
+            m = q["CORE_CASE_GAP"] - f >= F
+            if not m.any():
+                continue
+            o = np.full(len(X), np.inf)
+            o[m] = _case_planes(P_[m], f[m], h) - q["CORE_CASE_GAP"]
+            out = np.minimum(out, o)
+            continue
+        out = np.minimum(out, _case_planes(P_, f, h) - q["CORE_CASE_GAP"])
     return out
+
+
+def _case_planes(P_, f, h):
+    """The case box's distance f raised by the chamfer planes (points P_ in the box's centre frame)."""
+    for d, dep in zip(_kdop_dirs(), CASE_CHAMFER_MM):
+        n = np.array(d, float) / np.linalg.norm(d)
+        f = np.maximum(f, (P_ - np.sign(d) * h) @ n + dep)
+    return f
 
 
 def cell_rib_sd(q, X):
@@ -1779,17 +1878,24 @@ def core_half_field(q, X, half):
     clearance (cell_clear_sd), the saddle ribs under cell 08 (cell_rib_sd) and the pockets round the shoulder pitch cases, on its side of the seam plane y = CORE_SEAM_Y less half
     CORE_SEAM_GAP (cut edges rounded CORE_SEAM_ROUND), less the button-head pockets and chamfered sleeve bores;
     the back half also carries the nut blocks of the neck's rear cowl (cowl_block_sd / cowl_pocket_sd)."""
-    F = core_field(q, X)
-    P = core_solid(q, X)
+    a = sd_skin(q, X)                          # the skin's distance, once for the three fields below (it is most of their cost)
+    F = core_field(q, X, a)
+    P = core_solid(q, X, a)
     F = np.maximum(runion(F, np.maximum(core_boss_sd(q, X, half), P), q["RIM"]), P)   # bosses, never outside the outer solid
     rm = KEEL_MERGE * smootherstep((KEEL_MERGE_Z1 - X[:, 2]) / (KEEL_MERGE_Z1 - KEEL_WALL_FILL_Z))
     ci = seam_offsets(q)["c_i"]
-    F = np.minimum(F, np.maximum(runion(F, keel_wall_sd(q, X), rm),    # the seam walls beside the cells where S_R puts them,
-                                 np.maximum(ci - seam_sd(q, yaw_rho(q, X, 1), X[:, 2]), ci - seam_sd(q, yaw_rho(q, X, -1), X[:, 2]))))
-    # merged (rounded union) below KEEL_MERGE_Z1 and never outside Rev(c_i) toward the hip pieces
+    Fk = np.minimum(F, np.maximum(runion(F, keel_wall_sd(q, X, a), rm),   # the seam walls beside the cells where S_R puts them,
+                                  np.maximum(ci - seam_sd(q, yaw_rho(q, X, 1), X[:, 2]), ci - seam_sd(q, yaw_rho(q, X, -1), X[:, 2]))))
+    # merged (rounded union) below KEEL_MERGE_Z1 and never outside Rev(c_i) toward the hip pieces; under the cells they fade
+    # into the field's own wall over KEEL_WALL_RUNOUT, and over KEEL_WALL_X_FADE toward |x| CORE_KEEL_WALL_X (the surface lies
+    # between the two there, no step)
+    zc = min(_cells(q)[0]) - _cells(q)[1]
+    w = smootherstep((X[:, 2] - (zc - KEEL_WALL_RUNOUT)) / KEEL_WALL_RUNOUT)
+    w = w * smootherstep((q["CORE_KEEL_WALL_X"] - np.abs(X[:, 0])) / KEEL_WALL_X_FADE)
+    F = F + w * (Fk - F)
     F = np.maximum(F, -cell_clear_sd(q, X))                         # the cells keep CORE_CELL_CLEAR
     F = np.minimum(F, np.maximum(cell_rib_sd(q, X), P))             # the saddle ribs under cell 08 (sharp: no fillet into the gaps)
-    F = np.maximum(F, -case_pocket_core_sd(q, X))                   # the shoulder pitch cases keep CORE_CASE_GAP
+    F = np.maximum(F, -case_pocket_core_sd(q, X, F))                 # the shoulder pitch cases keep CORE_CASE_GAP
     y0 = q["CORE_SEAM_Y"] - q["CORE_SEAM_GAP"] / 2 if half == "front" else q["CORE_SEAM_Y"] + q["CORE_SEAM_GAP"] / 2
     F = rint(F, X[:, 1] - y0 if half == "front" else y0 - X[:, 1], q["CORE_SEAM_ROUND"])
     F = rint(F, -core_well_sd(q, X, half), q["BULL"] * q["WALL"] * 0.5)
@@ -1946,6 +2052,9 @@ def core_mounts_json(q, hw):
 
 def _mesh_half_job(half, q, out):
     """Spawned child of step_pelvis_core: one half's closed, decimated mesh -> out (npz)."""
+    import os
+    global POOL_WORKERS
+    POOL_WORKERS = max(2, (os.cpu_count() or 8) // len(CORE_HALVES))   # both halves at once: together one worker per core
     m = mesh_field(f"core_{half}_field", q, core_half_box(q, half), q["GRID_H_CORE"], q["CORE_HALF_FACES"], lambda s_: print(s_, flush=True))
     np.savez_compressed(out, vertices=np.asarray(m.vertices, np.float64), faces=np.asarray(m.faces, np.int64))
 
@@ -1967,16 +2076,27 @@ def step_pelvis_core(args):
     import multiprocessing as mp
     import tempfile
     import trimesh
-    tmp = Path(tempfile.mkdtemp(prefix="pelvis-core-"))
-    for half in CORE_HALVES:
-        pr = mp.get_context("spawn").Process(target=_mesh_half_job, args=(half, q, str(tmp / f"{half}.npz")))
-        pr.start()
-        pr.join()
+    scratch = tempfile.TemporaryDirectory(prefix="pelvis-core-")
+    tmp = Path(scratch.name)
+    # both halves at once: each spends its first seconds on setup (skin tree, tables) and parts of its meshing in one process
+    # (marching cubes, decimation), which the other half's pool fills (2026-12-21: one after the other, 30 + 38 s of 83 s)
+    procs = {half: mp.get_context("spawn").Process(target=_mesh_half_job, args=(half, q, str(tmp / f"{half}.npz")))
+             for half in CORE_HALVES}
+    # Let both halves drain their forked pools, even after a sibling fails. Terminating
+    # just the spawned parent can orphan its workers and their open queue pipes.
+    try:
+        for pr in procs.values():
+            pr.start()
+    finally:
+        for pr in procs.values():
+            if pr.pid is not None:
+                pr.join()
+    for half, pr in procs.items():
         if pr.exitcode != 0:
             raise SystemExit(f"pelvis core: meshing the {half} half failed (exit {pr.exitcode})")
     for half in CORE_HALVES:
-        d = np.load(tmp / f"{half}.npz")
-        m = trimesh.Trimesh(d["vertices"], d["faces"], process=False)
+        with np.load(tmp / f"{half}.npz") as d:
+            m = trimesh.Trimesh(d["vertices"], d["faces"], process=False)
         n = names[half]
         f = CORE_OUT / f"{n}.npz"
         np.savez_compressed(f, vertices=np.asarray(m.vertices, np.float64), faces=np.asarray(m.faces, np.int64))
@@ -1988,6 +2108,7 @@ def step_pelvis_core(args):
                        **BOM_CONFIG.mass_record(n, vol, "pelvis-form", basis="closed mesh volume"),
                        pelvis_form=f"pelvis core {half} half (robot/body/hip-shell/hip_section/pelvis_form.py pelvis-core)")
         print(n, {k_: recs[n][k_] for k_ in ("volume_mm3", "mass_kg", "watertight", "triangles", "bounds_mm")}, flush=True)
+    scratch.cleanup()
     acc = q["CORE_ACCENT"]
     m = mesh_field("accent_field", q, accent_box(q), q["GRID_H_CORE"], None, log)
     n = acc["name"]
@@ -2043,39 +2164,6 @@ def step_pelvis_core(args):
     (CORE_OUT / "mounts.json").write_text(json.dumps(core_mounts_json(q, hw), indent=1) + "\n")
     (CORE_OUT / "records.json").write_text(json.dumps(dict(records=recs, mount=rep), indent=1) + "\n")
     print("wrote", CORE_OUT / "records.json", f"{time.time() - t0:.0f}s", flush=True)
-
-
-def add_core(man):
-    """compose entry `pelvis-core` (pelvis_form.bom.yaml, stage pelvis-core): the parts the core replaces (PUB_REPLACED: the old
-    centre shells and the screws / nuts that joined or mounted them) out, the core halves and their mount hardware of
-    records.json in (replacing earlier rows of the same name). -> log lines."""
-    q = pv()
-    f = CORE_OUT / "records.json"
-    if not f.exists():
-        msg = (f"WARNING pelvis core: {_rel(f)} missing, the core is NOT in the manifest; run "
-               "`.venv/bin/python -B robot/body/bom/make.py pelvis-core` first")
-        print(msg)
-        return [msg]
-    recs = json.loads(f.read_text())["records"]
-    drop = _replaced(q, [p["name"] for p in man["parts"]])
-    man["parts"] = [p for p in man["parts"] if p["name"] not in recs and p["name"] not in drop] + \
-        [{k: v for k, v in r.items() if k not in ("watertight", "triangles")} for r in recs.values()]
-    return [f"pelvis core: removed {len(drop)} parts ({', '.join(sorted(drop))}), added {', '.join(recs)} ({_rel(f)})"]
-
-
-def step_pelvis_core_body(args):
-    """Generator `pelvis-core-body` (pelvis_form.bom.yaml): the selected body = the arm-shell body with the edits of the stage
-    pelvis-core (the definitions' compose entries `into: pelvis-core`, robot/body/bom/compose.py) -> CORE_BODY_OUT. The core
-    goes in after the shoulder and arm shells because shoulder_shells.py / arm_shell.py still read the old centre shells
-    (robot/body/arm, T-rvhrzk) and must find them in their inputs; once they read the core this stage can move into roll-flip."""
-    import compose
-    man = json.loads(CORE_BODY_IN.read_text())
-    log = compose.apply("pelvis-core", man)
-    man.setdefault("pelvis_core", {}).update(input_manifest=_rel(CORE_BODY_IN), log=log)
-    CORE_BODY_OUT.write_text(json.dumps(man, indent=1) + "\n")
-    for l_ in log:
-        print(l_)
-    print("wrote", _rel(CORE_BODY_OUT), len(man["parts"]), "parts")
 
 
 # ------------------------------------------------------------------------------------------------------------ CLI steps
@@ -2263,15 +2351,6 @@ def skin_hits(q, P, C=2.0, nu=400, nv=300):
     m = np.zeros(len(S), bool)
     m[i[h]] = True
     return G, m.reshape(G.shape[:2]), h
-
-
-def skin_signed(q, X, skin=None, tree=None):
-    """Signed distance of points to the outer skin (+ inside), approximate (nearest grid vertex): -> (d, skin, tree)."""
-    from scipy.spatial import cKDTree
-    skin = skin if skin is not None else skin_mesh(q, nu=300, nv=260)
-    tree = tree if tree is not None else cKDTree(skin.vertices)
-    d = tree.query(X)[0]
-    return np.where(skin.contains(X), d, -d), skin, tree
 
 
 def piece_conflict(q, Xy, g, skin=None, tree=None):
@@ -3026,7 +3105,7 @@ def step_record(args):
 def cli():
     ap = argparse.ArgumentParser()
     ap.add_argument("step", choices=["uncut", "inside", "build", "pieces", "clear", "kit", "owner", "close", "rims", "normals", "cradle", "why",
-                                     "conflict", "package", "record", "hip-pieces", "pelvis-core", "pelvis-core-body"])
+                                     "conflict", "package", "record", "hip-pieces", "pelvis-core"])
     ap.add_argument("--tag", default="")
     ap.add_argument("--only", default="", help="owner: comma-separated view numbers (default: all)")
     ap.add_argument("--px", type=int, default=1100, help="conflict: ray grid size per panel (longest side)")
@@ -3044,9 +3123,8 @@ def cli():
     t = time.time()
     {"uncut": step_uncut, "inside": step_inside, "build": step_build, "pieces": step_pieces, "clear": step_clear, "kit": step_kit, "owner": step_owner, "close": step_close, "rims": step_rims, "normals": step_normals, "cradle": step_cradle, "why": step_why,
      "conflict": step_conflict, "package": step_package, "record": step_record, "hip-pieces": step_hip_pieces,
-     "pelvis-core": step_pelvis_core, "pelvis-core-body": step_pelvis_core_body}[a.step](a)
+     "pelvis-core": step_pelvis_core}[a.step](a)
     print(f"{time.time() - t:.0f}s")
-
 
 
 if __name__ == "__main__":

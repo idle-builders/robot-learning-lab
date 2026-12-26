@@ -1,17 +1,17 @@
 """WBC GPU pilots: bundle, one submit, sparse status, verified restore.
 
-Run with .venv-runpod from the repository root. There is no monitor: status
+Run with .venv-colab from the repository root. There is no monitor: status
 is one explicit request at least five minutes after the previous one, and a
-submitted job is never resubmitted. The endpoint is the existing
-Terraform-owned scale-to-zero trial endpoint (see docs/operations/runpod-infrastructure.md).
+submitted job is never resubmitted. Compute runs on Google Colab GPU runtimes
+(see docs/operations/colab-infrastructure.md) with presigned Google Drive transport.
 --pilot selects the plan: the native teacher pilot (T-e7vm69, 2026-11-01),
 the GEAR-SONIC warm-start pilots, the native teacher's continuation
 (2026-11-02) or its continuation with R3 reward widths (2026-11-03).
 
-    .venv-runpod/bin/python control/wbc/compute/launch.py --pilot P bundle --work DIR
-    .venv-runpod/bin/python .../launch.py --pilot P submit --work DIR
-    .venv-runpod/bin/python .../launch.py --pilot P status
-    infra/lab storage run cove50-wbc-P -- .venv-runpod/bin/python .../launch.py --pilot P restore --evidence '{evidence}' --work '{work}'
+    .venv-colab/bin/python control/wbc/compute/launch.py --pilot P bundle --work DIR
+    .venv-colab/bin/python .../launch.py --pilot P submit --work DIR [--gpu L4]
+    .venv-colab/bin/python .../launch.py --pilot P status
+    infra/lab storage run cove50-wbc-P -- .venv-colab/bin/python .../launch.py --pilot P restore --evidence '{evidence}' --work '{work}'
 """
 import argparse
 import datetime
@@ -20,6 +20,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tarfile
@@ -565,7 +566,8 @@ if _restored_teacher('t1-tier3-longarm-20261108'):
         cheaper_check='Rerun of trial B (166 updates, flat references): legs as A, arms looser, hills still falling; the '
             'slope-reference smoke (slope-refs-smoke-20261112) on A\'s teacher; the 760-update match computed from A\'s report.',
         value='First half (400 of 760 updates, about 2.1 GPU-h) of the matched comparison the owner approved (about 4.9 GPU-h in all).')
-if _restored_teacher('world-matched-1-20261112'):
+# Its report may have been evicted from local storage after the run closed; then there is nothing to continue.
+if _restored_teacher('world-matched-1-20261112') and (ROOT / Path(_restored_teacher('world-matched-1-20261112')).parent / 'report.json').exists():
     _done = json.loads((ROOT / Path(_restored_teacher('world-matched-1-20261112')).parent / 'report.json').read_text())['native']['ppo_rounds']
     PILOTS['world-matched-2-20261112'] = dict(PILOTS['world-matched-1-20261112'], iterations=MATCHED_UPDATES - _done,
         init_from=_restored_teacher('world-matched-1-20261112'), init_widths=True,
@@ -583,6 +585,147 @@ if _restored_teacher('world-matched-2-20261112'):
         decision='Whether the obstacle world joins the default training worlds.',
         cheaper_check='Its two training halves and its world evaluation.',
         value='The plane half of the matched comparison, about 0.5 GPU-h.')
+# Foot redesign (owner, 2026-12-09: "run physics simulations. Feel free to use gpus"): does the new TPU sole hold the robot
+# through the motions at least as well as today's feet, under the same controller? Today's controller (the three-tier
+# teacher) on the long-arm body with today's feet (the R3 foot pieces x1.3) against the same body with the redesigned sole
+# (control/wbc/feet.py: the sole below its top face, today's foot above it); the foot's collision shape is the one change.
+# Every arm has the same seed, worlds, reset and startup draws and sole friction (pinned at R3's 0.8; the floor is 0.8),
+# and logs each foot's ground wrench, contact centroid, every substep's force and the foot's motion (stage.py
+# --foot-contacts). Tapes: the 94 plane motions of the validation tape (59 target, 35 never trained) and a stress tape:
+# the 11 motions of the ape library (.cache/work/wbc-ape-body-r3/ape-library) not on it, plus the 1, 2 and 4 cm hops
+# (agility/tape.py from .cache/work/wbc-ape-body-r3/all-motions, 0.5 s blends). The baseline runs the validation tape
+# twice: the repeat is the paired comparison's noise floor (mujoco_warp is not deterministic). A sole is a feet.py JSON
+# built from its mesh in FOOT_WORK; the smoke runs two short motions and one hop on 4 worlds per arm first.
+FOOT_WORK = '.cache/work/foot-physics'
+# sole: (feet.py JSON, pilot date, contact face against today's 112 x 78 mm). c2 (owner, 2026-12-10: "Yes, 1 then back to
+# 0") pulls the medial edge back from c1's x 13.75 to 18.4 mm (baseline 17.7), after c1's swing foot landed on the other
+# sole in the clockwise turn; same paired plan. c3 (owner, 2026-12-11: "Yes, 1 then back to 0") tapers the medial heel,
+# where c2's soles still overlapped, and its collision shape adds the printed boot up to 15 mm above the ground (feet.py
+# --sole-top), which bulges up to 4.3 mm past the sole; same paired plan.
+FOOT_SOLES = {'c1': (f'{FOOT_WORK}/feet-c1.json', '20261209', '117 x 85 mm'),
+    'c2': (f'{FOOT_WORK}/feet-c2.json', '20261210', '118 x 80.5 mm (medial edge 0.7 mm outboard of the baseline)'),
+    'c3': (f'{FOOT_WORK}/feet-c3.json', '20261211', '118 x 80.6 mm (tapered medial heel; the collision shape '
+        'adds the boot up to 15 mm above the ground)')}
+# The capsule's training tape (--work DIR/motions) is never stepped here: worker.py swaps in the evaluation tape for
+# eval_runs. Both soles bundle the stress tape there (DIR/motions -> stress/motions); with it, c1's capsule manifest rebuilds
+# exactly (bundle.json manifest_sha256).
+FOOT_STRESS = ['deep-rise-x3', 'bilateral-arms-x3', 'alternating-arms-x3', 'arm-display-1.5hz', 'knee-bounce-3hz',
+    'side-sway-2hz', 'hop-1.5cm', 'march-0.4s', 'side-rock-reach-0.75hz', 'side-rock-reach-1hz', 'side-shuffle-0.33s',
+    'hop-1cm', 'hop-2cm', 'hop-4cm']
+_FOOT_STRESS_TAPE = 'control/wbc/motions/stress/agility-tape.npz'
+
+
+def _foot_plan(sole, smoke):
+    feet = f'control/wbc/feet/sole-{sole}.json'
+    pinned = ['--foot-contacts', '--pin-foot-friction']
+    stress = ['--motion', _FOOT_STRESS_TAPE, '--segments', str(Path(_FOOT_STRESS_TAPE).parent / 'motions.json'),
+        '--segment-names', *(['hop-2cm'] if smoke else FOOT_STRESS)]
+    runs = [dict(name='baseline-stress', args=pinned + stress), dict(name='sole-stress', args=pinned + stress + ['--sole', feet]),
+        dict(name='baseline', args=pinned), dict(name='sole', args=pinned + ['--sole', feet])]
+    if not smoke:
+        runs.append(dict(name='baseline-repeat', args=pinned))
+    plan = dict(PILOTS['t1-tier3-validation-20261108'], idle_task=None, eval_runs=runs, eval_modes=['teacher'],
+        eval_motion='control/wbc/motions/eval/agility-tape.npz', eval_source='.cache/work/wbc-validation/motions',
+        eval_segments=['quick-crouch-0.27s', 'knuckle-drop-0.45s'] if smoke else [n for n in _VAL_SEGS if not n.startswith('window-')],
+        eval_worlds=4 if smoke else 16, extra_files={feet: FOOT_SOLES[sole][0], _FOOT_STRESS_TAPE: f'{FOOT_WORK}/stress/motions/agility-tape.npz',
+            str(Path(_FOOT_STRESS_TAPE).parent / 'motions.json'): f'{FOOT_WORK}/stress/motions/motions.json'},
+        # The worker starts a stage only with its timeout plus reserve_s left: the 1,200 s bootstrap needs 1,500 s.
+        timeouts_s=dict(bootstrap=1200, benchmark=900, evaluate=600 if smoke else 1800), hard_deadline_s=3300 if smoke else 7000,
+        provider_policy=dict(executionTimeout=3_600_000 if smoke else 7_200_000, ttl=14_400_000))
+    if smoke:
+        return dict(plan, question='Does the sole variant build and stand on the worker, and do the per-foot contact logs read '
+            'sensibly (both feet carrying the weight, centre of pressure under the sole), before the paired evaluation?',
+            decision='Whether the paired foot evaluation runs as planned or its model or logging needs fixing first.',
+            cheaper_check='Local: the variant compiles from the sole mesh with today\'s ankle frames, the sole bottom on the '
+                'ground plane (z -21 mm in the foot frame, as today), mass unchanged; its flat-ground contacts cover 96% of the '
+                'footprint (today 91-97%). No physics runs on the laptop.',
+            value='A bounded check (60 min cap, about 20 min expected) of new evaluation code on two short motions and one hop, so the 2 GPU-h paired job '
+                'does not fail on setup.')
+    return dict(plan, question='Does the redesigned TPU sole hold APE0 through the motions at least as well as today\'s foot, '
+        'under the same controller: slip, planted-foot lift, centre-of-pressure margin, falls, FSR site loads, landing peaks?',
+        decision='Whether the sole candidate goes ahead as drawn, or its outline needs to change before printing.',
+        cheaper_check=f'Static footprint check (local): the sole is {FOOT_SOLES[sole][2]} against today\'s 112 x 78 mm with the '
+            'same ankle height; ' + ('the smoke' if sole == 'c1' else 'the c1 smoke and job') + ' ran the variant and logs on the worker.',
+        value='The owner\'s requested physics measurement, one change (the sole) over all 108 motions, with a repeat of the '
+            'baseline as the noise floor.')
+
+
+if _VAL.exists() and 't1-tier3-validation-20261108' in PILOTS:
+    for _sole, (_, _day, _) in FOOT_SOLES.items():
+        PILOTS[f'foot-sole-{_sole}-smoke-{_day}'] = _foot_plan(_sole, smoke=True)
+        PILOTS[f'foot-sole-{_sole}-{_day}'] = _foot_plan(_sole, smoke=False)
+PILOTS['colab-smoke'] = dict(
+    _COMMON,
+    schema='cove50.wbc.teacher-pilot-plan.v2',
+    idle_task=None,
+    motion='control/wbc/motions/walk-stop.npz',
+    reward_widths='r3',
+    benchmark_worlds=[2],
+    push_step=50,
+    arms=['native'],
+    zero_shot=False,
+    evaluate_only=True,
+    eval_worlds=2,
+    eval_conditions=['nominal'],
+    eval_modes=['reference'],
+    eval_runs=[dict(name='smoke', args=['--max-steps', '25'])],
+    heartbeat_s=300,
+    stall_s=900,
+    hard_deadline_s=1650,
+    timeouts_s=dict(bootstrap=900, benchmark=300, evaluate=300),
+    provider_policy=dict(executionTimeout=1_800_000, ttl=3_600_000),
+    target='playful-ape-t1',
+    question='Does the Google Colab compute stack run a bounded GPU job end-to-end (bootstrap, CUDA MJLab reset/step, Google Drive transport pack upload, self-unassign, and verified restore)?',
+    decision='Confirms the Colab compute stack and Google Drive transport replace Runpod + Infomaniak S3 for GPU training and evaluation.',
+    cheaper_check='Local bundle creation, Google Drive PUT/GET and range-read probe, and Colab auth status check.',
+    value='End-to-end verification of the Colab GPU transition with automatic VM release and zero worker credentials.',
+)
+# RS05 body (T-bp96kx, 2026-12-19): does the WBC train on the RS05 body's generated model (robot/model/ape0/build.py from
+# rs05-rebuild's manifest: its frames, ranges and masses, 5.57 kg; RS05 at hip pitch, knee, ankle pitch, shoulder pitch and
+# through the 1:1 bevel at the elbow, plant allocation ape0-rs05), against today's model (R3 on the long-arm body, the
+# three-tier set) with the same setup? Both continue the three-tier t1 teacher for the same PPO updates on their own
+# body's tape of the same motions and are scored on the same evaluation segments: the motions the RS05 body reaches
+# (agility/target_tapes.py: the moves authored on R3, fitted to each body's stops; R3's tape is built --like it, so its
+# references are R3's own; build.json says what each body lacks).
+_RS05_WORK = ROOT / '.cache/work/rs05-check'
+RS05_UPDATES = 300
+
+
+def _rs05_segments():
+    """Evaluation segments both bodies' tapes hold; the chained windows only when both tapes chain the same motions."""
+    tapes = {b: _RS05_WORK / f'tapes-{d}/eval/motions.json' for b, d in (('r3', 'r3-matched'), ('rs05', 'rs05'))}
+    if not all(p.exists() for p in tapes.values()):
+        return [], False
+    segs = {b: json.loads(p.read_text())['motions'][0]['segments'] for b, p in tapes.items()}
+    same = [s['motions'] for s in segs['r3'] if s['name'].startswith('window-')] == \
+        [s['motions'] for s in segs['rs05'] if s['name'].startswith('window-')]
+    names = [s['name'] for s in segs['r3'] if (same or not s['name'].startswith('window-'))]
+    return [n for n in names if n in {s['name'] for s in segs['rs05']}], same
+
+
+if _restored_teacher('t1-tier3-longarm-20261108'):
+    _segs, _windows = _rs05_segments()
+    _RS05 = dict(PILOTS['t1-tier3-longarm-20261108'], init_from=_restored_teacher('t1-tier3-longarm-20261108'),
+        idle_task='T-bp96kx', iterations=RS05_UPDATES, plateau=None, train_s=4500, eval_segments=_segs,
+        eval_motion='control/wbc/motions/eval/agility-tape.npz', eval_worlds=16, eval_conditions=['nominal'],
+        eval_modes=['teacher'], gpu='L4', timeouts_s=dict(bootstrap=1200, benchmark=900, evaluate=2400),
+        hard_deadline_s=8400, provider_policy=dict(executionTimeout=8_600_000, ttl=14_400_000),
+        decision='Whether the RS05 body goes ahead as the training body (the model and controller follow it), or which joint '
+            'or range the body must change first; the matched R3 run is its baseline.',
+        cheaper_check='Local, no physics: the generated model compiles through the plant with R3\'s names and order and '
+            'passes its contract check, no hull overlaps at the standing pose, frames and ranges match the manifest, masses '
+            'per link as declared plus listed estimates; both tapes built by the same script (R3\'s unchanged).',
+        value=f'At most 2.4 GPU-h per body (L4; the A100 was not assigned to this account on 2026-12-19): {RS05_UPDATES} PPO updates from the same teacher and one evaluation over '
+            f'{len(_segs)} shared segments, so the RS05 body and today\'s model are compared on equal footing.')
+    PILOTS['rs05-check-r3-20261219'] = dict(_RS05, train_source='.cache/work/rs05-check/tapes-r3-matched/train',
+        eval_source='.cache/work/rs05-check/tapes-r3-matched/eval',
+        question='Matched baseline: how does the three-tier t1 teacher track the target and held-out motions on today\'s model '
+            f'after {RS05_UPDATES} more PPO updates on its own tape?')
+    PILOTS['rs05-check-ape0-20261219'] = dict(_RS05, train_source='.cache/work/rs05-check/tapes-rs05/train',
+        eval_source='.cache/work/rs05-check/tapes-rs05/eval',
+        model_dir='artifacts/robot/model/ape0-rs05', actuator='ape0-rs05', feet_scale=None, arm_scale=None, fist=None,
+        question='Does the WBC train on the RS05 body (its generated model and RS05 actuators), and how do its tracking, '
+            f'contacts and joint current compare with today\'s model after the same {RS05_UPDATES} PPO updates from the same teacher?')
 # t1-tier3-armbin-20261108 (a reward change aimed at the fast arm beats) was cancelled after 984 s on the worker: the
 # owner scores agility across all motions, and single motions are irrelevant (infra/config/targets.json). Its receipt is in
 # data/cove50-wbc-t1-tier3-armbin-20261108; the plan and its code are removed.
@@ -614,18 +757,24 @@ def provider():
 def members(motions):
     """Capsule path -> local source. Only what tracking.py, sonic.py, stage.py and the R3 boundary read."""
     rel = lambda p: p.relative_to(ROOT).as_posix()
-    files = [WBC / 'tracking.py', WBC / 'parcour.py', WBC / 'sonic.py', WBC / 'references.json', HERE / 'stage.py', HERE / 'bootstrap.sh',
+    files = [WBC / 'tracking.py', WBC / 'parcour.py', WBC / 'sonic.py', WBC / 'feet.py', WBC / 'references.json', HERE / 'stage.py', HERE / 'bootstrap.sh',
         HERE / 'requirements-worker.txt', ROOT / 'robot/model/current-model.json',
         *(ROOT / 'control/common/plant' / n for n in ('__init__.py', 'boundary.py', 'mjlab_adapter.py', 'dynamics.py')),
         ROOT / 'robot/model/dynamics/actuator-dynamics.json',
         *(MODEL / n for n in ('cove50-rigid.xml', 'actuators.json', 'sensors.json', 'timing.json')),
         *sorted((MODEL / 'meshes').iterdir())]
+    if PLAN.get('model_dir'):  # a generated model folder (robot/model/ape0/build.py), selected on the worker by APE0_MODEL_DIR
+        gen = ROOT / PLAN['model_dir']
+        files += [gen / 'model.json', *(gen / n for n in json.loads((gen / 'model.json').read_text())['files'])]  # its contract
+        files += sorted((gen / 'meshes').iterdir())
     out = {rel(p): p for p in files}
     for name in (Path(PLAN['motion']).name, 'motions.json'):
         out[f'control/wbc/motions/{name}'] = Path(motions) / name
     if PLAN.get('eval_motion'):  # a separate evaluation tape (held-out motions), from its own built folder
         for name in (Path(PLAN['eval_motion']).name, 'motions.json'):
             out[str(Path(PLAN['eval_motion']).parent / name)] = ROOT / PLAN['eval_source'] / name
+    for capsule, source in PLAN.get('extra_files', {}).items():  # further inputs (foot variants, a second tape)
+        out[capsule] = ROOT / source
     if PLAN.get('sonic'):
         for name in ('model_encoder.onnx', 'model_decoder.onnx'):
             out[f"{PLAN['sonic']}/{name}"] = SONIC_SOURCE / name
@@ -639,9 +788,11 @@ def members(motions):
 def bundle(work):
     """Deterministic gzip tar (sorted, zero mtimes) plus capsule-manifest.json."""
     work = Path(work)
-    motions = work / 'motions'
+    motions = ROOT / PLAN['train_source'] if PLAN.get('train_source') else work / 'motions'
+    if PLAN.get('train_source') and not PLAN['eval_segments']:
+        raise ValueError('Build both matched RS05-check tapes before bundling (control/wbc/README.md Step 24)')
     if not (motions / Path(PLAN['motion']).name).exists():
-        raise FileNotFoundError(f'Convert motions first: motions.py --output {motions} --only {MOTION} [--speed]')
+        raise FileNotFoundError(f'Missing training tape in {motions}; build the motions for this pilot first')
     files = members(motions)
     manifest = dict(schema='cove50.wbc.capsule.v1', plan=PLAN,
         files=[dict(path=k, sha256=sha(v), bytes=v.stat().st_size) for k, v in sorted(files.items())])
@@ -663,7 +814,30 @@ def bundle(work):
     return {k: receipt[k] for k in ('sha256', 'bytes', 'members')}
 
 
-def submit(work):
+def _plan_stages(plan):
+    stages = ['hardware', 'bootstrap', 'final']
+    partials = []
+    if not plan.get('evaluate_only'):
+        stages.append('benchmark')
+    if plan.get('eval_runs'):
+        stages.extend(f"evaluate-{r['name']}" for r in plan['eval_runs'])
+    elif plan.get('zero_shot') or plan.get('evaluate_only'):
+        name = 'evaluate-start' if plan.get('init_from') else 'evaluate-zero-shot'
+        stages.append(name)
+        if plan.get('eval_flat_references') and plan.get('terrain'):
+            stages.append(f'{name}-flat')
+    if not plan.get('evaluate_only'):
+        for arm in plan.get('arms', []):
+            stages.append(f'train-{arm}')
+            partials.append(f'train-{arm}')
+            if not plan.get('train_only'):
+                stages.append(f'evaluate-{arm}')
+                if plan.get('eval_terrain'):
+                    stages.append(f'evaluate-{arm}-terrain')
+    return stages, partials
+
+
+def submit(work, gpu=None):
     receipt = RECORD / 'submission.json'
     if receipt.exists():
         raise FileExistsError('A submission exists; never resubmit automatically')
@@ -673,7 +847,8 @@ def submit(work):
         raise ValueError('Bundle or plan changed since bundle.json')
     sys.path.insert(0, str(ROOT))
     from infra.storage import spend_guard  # writes down why this job is worth running, with notes; never refuses
-    tape = read(Path(work) / 'motions' / 'motions.json')
+    with tarfile.open(archive, 'r:gz') as capsule:
+        tape = json.load(capsule.extractfile('control/wbc/motions/motions.json'))
     # The reflection looks at the motions a job trains on. An evaluation-only job trains on none; the never-trained
     # motions it scores serve the owner's measure of agility across all motions (infra/config/targets.json).
     motions = [] if PLAN.get('evaluate_only') else [s['name'] for m in tape['motions'] for s in m.get('segments') or [m]]
@@ -682,10 +857,10 @@ def submit(work):
     base = provider()
     client, bucket, endpoint = base.s3()
     if not endpoint:
-        raise SystemExit('The Terraform trial endpoint is not provisioned')
+        raise SystemExit('Colab S3 transport is not configured')
     sys.path.insert(0, str(ROOT))
-    from infra.compute.serverless.s3_artifacts import CONFIG, profile_auth
-    from runpod_flash.runtime.serialization import serialize_kwargs
+    from infra.compute.colab_infra import presign_job_urls
+    from infra.compute.serverless.s3_artifacts import CONFIG
     prefix = f"robot-learning-lab/v1/cove50-wbc-{PILOT}/{uuid.uuid4().hex}"
     now = time.time()
     record = dict(endpoint=endpoint, bucket=bucket, input_key=prefix + '/input.tar.gz', output_prefix=prefix,
@@ -704,20 +879,25 @@ def submit(work):
     if stored != expected['sha256']:
         raise ValueError('Uploaded capsule readback differs')
     if (CONFIG['endpoint'].rstrip('/'), CONFIG['bucket']) != (client.meta.endpoint_url.rstrip('/'), bucket):
-        raise ValueError('Transport configuration differs from Terraform output')
+        raise ValueError('Transport configuration differs from archive configuration')
+    stages, partials = _plan_stages(PLAN)
+    presigned = presign_job_urls(client, bucket, prefix, PLAN['provider_policy']['ttl'] / 1000,
+        stage_names=stages, partial_names=partials, input_key=record['input_key'], pack_exts=('.tar',))
     code = (HERE / 'worker.py').read_text().split("\n\nif __name__ == '__main__':")[0]
-    data = dict(storage=dict(CONFIG), storage_auth=profile_auth(), plan=PLAN, input_key=record['input_key'],
+    data = dict(storage=dict(CONFIG), presigned=presigned, plan=PLAN, input_key=record['input_key'],
         output_prefix=prefix, bundle_sha256=expected['sha256'], bundle_bytes=expected['bytes'],
         absolute_expiry_utc=record['absolute_expiry_utc'])
     record.update(state='request_pending', worker_sha256=hashlib.sha256(code.encode()).hexdigest())
     write(receipt, record)
-    payload = dict(function_name='run_wbc_pilot', function_code=code, kwargs=serialize_kwargs({'data': data}),
-        serialization_format='cloudpickle', dependencies=['boto3==1.43.98'], system_dependencies=[],
-        accelerate_downloads=False)
-    accepted = base.call(endpoint, 'run', {'input': payload, 'policy': PLAN['provider_policy']})
-    record.update(state='accepted', job_id=accepted['id'], last_query_epoch=time.time(), queries=0)
+    payload = dict(function_name='run_wbc_pilot', function_code=code, kwargs={'data': data},
+        serialization_format='json', dependencies=[], system_dependencies=[], accelerate_downloads=False)
+    accepted = base.call(endpoint, 'run', {'input': payload, 'policy': PLAN['provider_policy'],
+        'gpu': gpu or PLAN.get('gpu'), 'output_prefix': prefix})
+    record.update(state='accepted', job_id=accepted['id'], session=accepted.get('session'),
+        accelerator=accepted.get('accelerator'), ccu_balance_before=accepted.get('ccu_balance_before'),
+        ccu_rate_hourly=accepted.get('ccu_rate_hourly'), last_query_epoch=time.time(), queries=0)
     write(receipt, record)
-    return {k: record[k] for k in ('endpoint', 'job_id', 'submitted_utc', 'absolute_expiry_utc')}
+    return {k: record[k] for k in ('endpoint', 'job_id', 'session', 'accelerator', 'submitted_utc', 'absolute_expiry_utc') if k in record}
 
 
 def status():
@@ -731,7 +911,7 @@ def status():
     base = provider()
     record.update(last_query_epoch=time.time(), queries=record['queries'] + 1)
     write(RECORD / 'submission.json', record)
-    result = base.call(record['endpoint'], 'status/' + record['job_id'])
+    result = base.call(record['endpoint'], 'status/' + record['job_id'], {'output_prefix': record['output_prefix']})
     client, bucket, _ = base.s3()
     try:
         response = client.get_object(Bucket=bucket, Key=record['output_prefix'] + '/progress.json')
@@ -739,19 +919,36 @@ def status():
             progress = json.loads(body.read())
     except Exception as exc:
         progress = dict(unavailable=type(exc).__name__)
-    record['provider_status'] = result.get('status')
+    record['still_assigned'] = bool(result.get('still_assigned', False))
+    record['provider_status'] = 'IN_PROGRESS' if record['still_assigned'] else result.get('status')
     write(RECORD / 'submission.json', record)
     stages = [dict(name=s['name'], status=s['status'], wall_s=round(s.get('wall_s', 0)),
         **({k: s[k] for k in ('elapsed_s', 'ram_available_gb', 'disk_free_gb', 'gpu', 'heartbeat_error') if k in s} if s['status'] == 'running' else {}),
         **({'last_log_line': s['log_tail'].strip().splitlines()[-1][-200:]} if s['status'] == 'running' and s.get('log_tail', '').strip() else {}),
         **({'partial_bytes': s['partial']['bytes']} if 'partial' in s else {})) for s in progress.get('stages', [])]
-    return dict(provider=result.get('status'), worker=progress.get('status', progress.get('state')),
-        stages=stages, output=result.get('output'), error=result.get('error'))
+    return dict(provider=record['provider_status'], worker=progress.get('status', progress.get('state')),
+        stages=stages, output=result.get('output'), error=result.get('error'), usage=result.get('usage'),
+        still_assigned=record['still_assigned'],
+        **({'cancel_error': result['cancel_error']} if result.get('cancel_error') else {}))
+
+
+def cancel():
+    record = read(RECORD / 'submission.json')
+    base = provider()
+    result = base.call(record['endpoint'], 'cancel/' + record['job_id'])
+    client, bucket, _ = base.s3()
+    if getattr(client, 'is_drive_client', False) and record.get('output_prefix'):
+        client.revoke_prefix_permissions(bucket, record['output_prefix'])
+    record.update(state='cancelled_by_operator', provider_status='CANCELLED', still_assigned=False)
+    write(RECORD / 'submission.json', record)
+    return result
 
 
 def restore(evidence, work):
     record = read(RECORD / 'submission.json')
-    evidence, work = Path(evidence), Path(work)
+    evidence, work = Path(evidence).resolve(), Path(work).resolve()
+    allowed_stages, allowed_partials = _plan_stages(record['plan'])
+    allowed_stage_set, allowed_partial_set = set(allowed_stages), set(allowed_partials)
     base = provider()
     client, bucket, _ = base.s3()
     # A cancelled job never writes completion.json; its closed packs are listed in progress.json.
@@ -759,12 +956,49 @@ def restore(evidence, work):
     response = client.get_object(Bucket=bucket, Key=record['output_prefix'] + '/' + name)
     with response['Body'] as body:
         raw = body.read()
-    (evidence / name).write_bytes(raw)
     completion = json.loads(raw)
+    if not isinstance(completion, dict) or not isinstance(completion.get('packs'), list):
+        raise ValueError('Invalid completion manifest structure')
     completion.setdefault('status', 'cancelled')
+    for pack in completion['packs']:
+        stage_name = pack.get('stage')
+        if not isinstance(stage_name, str) or stage_name not in allowed_stage_set:
+            raise ValueError('Unexpected pack stage: ' + repr(stage_name))
+        if pack.get('key') != f"{record['output_prefix']}/packs/{stage_name}.tar":
+            raise ValueError('Unexpected pack key: ' + repr(pack.get('key')))
+        archive = (work / (stage_name + '.tar')).resolve()
+        if archive.parent != work:
+            raise ValueError('Unsafe pack path: ' + repr(stage_name))
+        files_list = pack.get('files')
+        if not isinstance(files_list, list):
+            raise ValueError('Missing files list in pack: ' + stage_name)
+        for r in files_list:
+            rel_path = r.get('path') if isinstance(r, dict) else None
+            if not isinstance(rel_path, str) or not (evidence / rel_path).resolve().is_relative_to(evidence):
+                raise ValueError('Unsafe restored file path: ' + repr(rel_path))
+    stages = completion.get('report', completion).get('stages', [])
+    if not isinstance(stages, list):
+        raise ValueError('Invalid stages list in completion manifest')
+    for row in stages:
+        if not isinstance(row, dict):
+            raise ValueError('Invalid stage entry in completion manifest')
+        if 'partial' in row:
+            stage_name = row.get('name')
+            if not isinstance(stage_name, str) or stage_name not in allowed_partial_set:
+                raise ValueError('Unexpected partial stage: ' + repr(stage_name))
+            if (row['partial'] or {}).get('key') != f"{record['output_prefix']}/partial/{stage_name}.pt":
+                raise ValueError('Unexpected partial key: ' + repr((row['partial'] or {}).get('key')))
+            target = (evidence / 'evidence' / stage_name / 'partial.pt').resolve()
+            if not target.is_relative_to((evidence / 'evidence').resolve()):
+                raise ValueError('Unsafe partial checkpoint path: ' + repr(stage_name))
+    evidence.mkdir(parents=True, exist_ok=True)
+    work.mkdir(parents=True, exist_ok=True)
+    (evidence / name).write_bytes(raw)
     restored, lost = [], []
     for pack in completion['packs']:
-        archive = work / (pack['stage'] + '.tar')
+        stage_name = pack['stage']
+        archive = (work / (stage_name + '.tar')).resolve()
+        expected = {r['path']: r for r in pack['files']}
         try:
             client.download_file(bucket, pack['key'], str(archive))
         except Exception as exc:  # a pack deleted from transport before restore (recorded in submission.json)
@@ -774,7 +1008,6 @@ def restore(evidence, work):
             continue
         if (sha(archive), archive.stat().st_size) != (pack['sha256'], pack['bytes']):
             raise ValueError('Pack differs: ' + pack['stage'])
-        expected = {r['path']: r for r in pack['files']}
         with tarfile.open(archive) as tf:
             if {m.name for m in tf.getmembers()} != set(expected):
                 raise ValueError('Pack members differ: ' + pack['stage'])
@@ -788,7 +1021,8 @@ def restore(evidence, work):
     if completion['status'] != 'completed':
         for row in completion.get('report', completion).get('stages', []):
             if 'partial' in row:
-                target = evidence / 'evidence' / row['name'] / 'partial.pt'
+                stage_name = row['name']
+                target = (evidence / 'evidence' / stage_name / 'partial.pt').resolve()
                 target.parent.mkdir(parents=True, exist_ok=True)
                 client.download_file(bucket, row['partial']['key'], str(target))
                 if (sha(target), target.stat().st_size) != (row['partial']['sha256'], row['partial']['bytes']):
@@ -800,25 +1034,45 @@ def restore(evidence, work):
     write(evidence / 'restored-index.json', index)
     write(RECORD / 'restored.json', dict(evidence=str(evidence.relative_to(ROOT)), status=completion['status'], files=len(restored),
         **({'lost_packs': lost} if lost else {})))
-    return dict(status=completion['status'], files=len(restored))
+    # Confirm Colab runtime release BEFORE deleting transport objects.
+    if record.get('still_assigned') is not False:
+        base.call(record['endpoint'], 'cancel/' + record['job_id'])
+    keys = []
+    for page in client.get_paginator('list_objects_v2').paginate(Bucket=bucket, Prefix=record['output_prefix'] + '/'):
+        keys.extend(obj['Key'] for obj in page.get('Contents', []))
+    for k in keys:
+        client.delete_object(Bucket=bucket, Key=k)
+    if getattr(client, 'is_drive_client', False):
+        client.delete_prefix_folder(bucket, record['output_prefix'])
+    remaining = []
+    for page in client.get_paginator('list_objects_v2').paginate(Bucket=bucket, Prefix=record['output_prefix'] + '/'):
+        remaining.extend(obj['Key'] for obj in page.get('Contents', []))
+    if remaining:
+        raise RuntimeError(f"Transport cleanup incomplete under {record['output_prefix']}: {len(remaining)} keys remain")
+    record['transport_cleanup'] = dict(deleted=len(keys), remaining=0, note='after verified VM release and hash-verified restore')
+    write(RECORD / 'submission.json', record)
+    return dict(status=completion['status'], files=len(restored), transport_deleted=len(keys))
 
 
 def main():
     global PILOT, PLAN, RECORD
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--pilot', choices=sorted(PILOTS), required=True)
-    parser.add_argument('action', choices=('bundle', 'submit', 'status', 'restore'))
+    parser.add_argument('action', choices=('bundle', 'submit', 'status', 'restore', 'cancel'))
     parser.add_argument('--work', type=Path)
     parser.add_argument('--evidence', type=Path)
+    parser.add_argument('--gpu', choices=('T4', 'L4', 'G4', 'A100', 'H100'))
     args = parser.parse_args()
     PILOT, PLAN = args.pilot, PILOTS[args.pilot]
     RECORD = _record_dir(PILOT)
     if args.action == 'bundle':
         result = bundle(args.work)
     elif args.action == 'submit':
-        result = submit(args.work)
+        result = submit(args.work, gpu=args.gpu)
     elif args.action == 'status':
         result = status()
+    elif args.action == 'cancel':
+        result = cancel()
     else:
         result = restore(args.evidence, args.work)
     print(json.dumps(result, indent=2))

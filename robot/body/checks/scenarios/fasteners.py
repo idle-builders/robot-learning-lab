@@ -169,7 +169,7 @@ def s_coprinted(sid):
         pp = (c.get("per_part") or {}).get(INDICATOR) or {}
         return dict(rc=r["rc"], exec_s=r["exec_s"], shell=mate, indicator_edges=pp.get("edges"), indicator_chain=pp.get("chain_to_core"),
                     break_points_at_indicator=[b for b in c.get("contact_only_breaks", []) if INDICATOR in (b["from_part"], b["to_part"])],
-                    edges_joined=(c.get("bad_events") or {}).get("edges_joined", 0), contact_only_break_points=(c.get("bad_events") or {}).get("contact_only_break_points"))
+                    edges_joined={**(c.get("bad_events") or {}), **(c.get("context") or {})}.get("edges_joined", 0), contact_only_break_points=(c.get("bad_events") or {}).get("contact_only_break_points"))
     if shell is None:
         return dict(as_declared="skipped: the definition declares no co_printed joined_to for " + INDICATOR)
     out = dict(as_declared=measure("as-declared", shell))

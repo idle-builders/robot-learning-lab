@@ -92,6 +92,53 @@ for ranking, kept for the direction):
 
 Open: no proportion ranking with a controller trained per body exists on the 50 cm ape.
 
+### Joint ranges against the target (T-h6s4jc, 2026-12-21)
+
+How much range each `playful-ape-t1` move asks for on the RS05 body (`control/wbc/agility/range_needs.py`,
+kinematics only; evidence `artifacts/runs/ape0-range-needs-20261221/`). The script tries the library stance grid
+with wide IK bounds and again at each range set. On all fours it tries R3 and up to five alternatives ranked by
+static pose excess. One alternate rock stance reaches the wide shoulder yaw bound of +130° at four tempos. 55
+of 59 target and 32 of 35 held-out moves are measured; the forward walks and bilateral arms are R3 rollouts whose
+traces are not retained (7 moves). The stops are the body definitions' and RS05's: hip pitch −85..45, knee 0..95,
+ankle pitch ±25, shoulder yaw ±70, elbow 0..95 deg.
+
+| Range set | Changes against today's stops | Moves built inside it, target / held out |
+|---|---|---|
+| Today | — | 20 / 10 |
+| Cheap | ankle pitch to −35, knee to 105, shoulder yaw to ±75 | 33 / 22 |
+| Medium | cheap, ankle pitch to −40, hip pitch to −105 | 44 / 26 |
+| Full | medium, hip pitch to −115, elbow to 125 | 55 / 32 |
+
+The saved runs also relaxed positive ankle and hip pitch. Rechecking all frames against the original +25° and
++45° stops gives the same counts. Every cheap and medium move also has a saved solution within today's ±70°
+shoulder yaw. Only the chest beats and their combinations require extra yaw among the full set's saved solutions.
+
+What each set adds:
+- Cheap: the deep squats and rises (knee 4, ankle 9 deg past the stop), turns (ankle about 8), march (knee about 6),
+  side rock reach and all standalone side shuffles (0.6 s needs about 1 deg more stance pitch).
+- Medium: all-fours drop, bounce and walk (hip 6–18, ankle 8–15 deg).
+- Full: all-fours rock and sway (hip 26–28 deg beyond the stop at the listed ankle range) and every chest beat (elbow 118 against 95, shoulder yaw 72 against 70).
+
+Ankle "past the stop" means dorsiflexion with the foot on the floor; a swinging foot tilts instead. The span
+prediction matched every built count except today's, where five side shuffles fit in stance but failed leg IK.
+Their wide solutions reach −38.1° in swing. The saved first errors just exceed the 0.0005 IK tolerance
+(position in metres or rotation residual). The failed builds record neither toe angle nor ground clearance.
+The chest beats and squats are authored in joint angles, so they need the range itself; a chest beat
+refitted to a 95 deg elbow would remove the elbow from the full set.
+
+Rough CAD cost estimates from the declared stops and earlier sweeps. Actuator travel and clearance at the proposed stops still need verification.
+
+| Widening | Work | Size |
+|---|---|---|
+| Ankle pitch to −35 | coupler notch extended, boot refit; shin cover sweep extends to −40 (`foot_shell.py` `COVER_BOX`) | about a day |
+| Ankle pitch to −40 and beyond | shin back cover rework, possibly the coupler | larger |
+| Knee to 105 | shell recut and chamfer; shin meets the knee cheek from 105 (hip-shell F-04) | small |
+| Hip pitch to −105 / −115 | Stage 5–6 connector reshape, taller pelvis drum ceiling; F-05 measured 0.55 mm between stages at −90 on the roll-flip design | medium to large |
+| Elbow to 125 | recut forearm and upper-arm covers from the wider sweep (`arm_shell.py`), recheck connector clearance and FEM | medium |
+| Shoulder yaw ±75 | check stage 3 and yaw case clearance on both sides, recut where needed | small |
+
+Open: the owner's choice between widening (and how far) and refitting the target moves to the body.
+
 ## 4. Mass and materials
 
 Current: model mass 4.495 kg with the three-tier servos (section 1). Printed structure 492 g. Battery cells alone
@@ -141,8 +188,72 @@ Not shown: radial and moment load on the servo output bearing, printed seats und
 
 ## 7. Knee, ankle and foot
 
-Current: the six-stage lower body (shin, ankle coupler, foot monocoque, thigh, hip pitch-to-roll, hip yaw-to-pitch)
-with ST3025 at knee and ankle pitch, C047 at ankle roll. The foot monocoque grew to 78 x 112 mm (section 1).
+The six-stage lower body (shin, ankle coupler, foot monocoque, thigh, hip pitch-to-roll, hip yaw-to-pitch) uses ST3025
+at knee and ankle pitch and Waveshare ST3215 at ankle roll. The foot monocoque grew to 78 x 112 mm (section 1).
+The physics comparisons below use the experimental long-arm R3 model and its C047 ankle-roll actuator.
+
+TPU sole candidate 1 in physics (2026-12-09, `cove50-wbc-foot-sole-c1-20261209`; `control/wbc/feet.py`,
+`control/wbc/agility/foot_measure.py`). Today's controller on the long-arm R3 body, the sole's collision shape the only
+change (117 x 85 mm contact face against today's 112 x 78 mm, same ankle height, mass and friction 0.8), 94 plane
+motions and 14 stress motions, each with 16 worlds. The baseline repeat's per-motion changes span roughly ±1 mm
+of slide, ±3 N of peak force and ±0.1 mm of margin or lift over the central 80% of plane motions.
+- The wider sole holds a planted foot a little better: centre-of-pressure margin p5 1.3 to 2.6 mm (median over
+  motions), share of supporting frames with the centre of pressure on the edge 7.8% to 3.8%, planted-foot lift 1.06 to
+  0.80 mm. Plane slip (p95 2.2-2.3 mm/s) and friction use (p95 0.41-0.42) changed little. The 1-4 cm hops peaked at
+  113-149 N on one foot, up from 103-143 N with the baseline.
+- Its inside edge reaches 4.0 mm further inboard. Ground-plane projections of the footprints overlapped in all five
+  turns, versus a peak overlap of 4.2 mm2 in two baseline worlds of the clockwise 30 deg/s turn. In that turn, 12 of
+  16 worlds fell between 2.88 and 7.02 s. One world fell in the turn with arm display. The baseline had no falls.
+
+TPU sole candidate 2 in physics (2026-12-10, `cove50-wbc-foot-sole-c2-20261210`, the same capsule as c1 apart from
+the sole; `control/wbc/agility/foot_overlap.py` for the turns). 118 x 80.5 mm contact face, medial edge at x 18.4 mm
+(baseline 17.7, c1 13.75). Its baseline and repeat matched c1's run within the repeat noise. Medians over the 94 plane
+motions, today / c1 / c2:
+- It holds a planted foot about as c1 does, a little closer to the edge: centre-of-pressure margin p5 1.3 / 2.6 / 2.1
+  mm, p50 24.4 / 30.1 / 28.6 mm; edge share 7.8% / 3.8% / 4.7%; planted-foot lift 1.05 / 0.80 / 0.78 mm (worst world
+  2.05 / 1.68 / 1.78). Slip at the centre of pressure p95 2.2 / 2.3 / 2.2 mm/s, slide per planted interval 2.4 / 2.3 /
+  2.2 mm (worst world 4.7 / 4.8 / 4.5), friction use p95 0.41 / 0.42 / 0.42, one-foot peak 43 / 42 / 42 N, and leg and
+  arm tracking error (0.019 and 0.029-0.030 rad) do not change beyond 0.001 rad or the repeat noise.
+- Stress tape (14 motions, no falls on any foot): margin p50 18 / 27 / 26 mm, edge share 14.6% / 10.9% / 12.0%; hop
+  landings on one foot 103-143 / 113-149 / 116-153 N over the 1-4 cm hops, about 10 N above today on both candidates.
+- It still falls in the clockwise 30 deg/s turn: 13 of 16 worlds (c1 12, today 0), first falls at 2.9-7.1 s (c1 mostly
+  2.9-3.0 s); none in the other four turns (c1 one, in the turn with arm display). Sole overlap on the ground, per world
+  up to its fall, median / worst world: clockwise 24 / 81 mm2 in all 16 worlds (c1 126 / 435 in 16, today 0 / 4 in 2);
+  counter-clockwise 30 deg/s 0 / 3 mm2 in 5 worlds (c1 83 / 154 in 16), with arm display 5 / 25 in 14 (c1 139 / 199 in
+  16); 45 and 60 deg/s at most 2.2 mm2. Moving the medial edge out cut the clockwise overlap by about a factor of five,
+  while the fall count rose from 12 to 13 worlds.
+- The overlap moved from c1's mid-medial edge to the medial heel corners of both feet (foot frames: R about x -45 to
+  -50 mm, L about -58 mm), with the other foot 1.5-11 mm up; falls come 0.5-0.7 s after the last overlap. Today's heel
+  tapers on the medial side: 10 mm before its end its medial edge is 8 mm further outboard than c2's (R foot at x -50
+  mm: today -40.4 mm, c2 -48.6 mm), 4 mm further at 15 mm before the end. The remaining overlap was at the heel corners.
+
+Foot candidate 3 in physics (2026-12-11, `cove50-wbc-foot-sole-c3-20261211`, the same capsule apart from the foot).
+c3 tapers the medial heel. At R-foot x -45 mm, its CAD edge is at -39.6 mm and its collision edge at -41.3 mm (c2
+-48.6, baseline -44.6). Its collision shape joins the TPU sole and lower boot up to 15 mm above ground
+(`feet.py build --sole-top`). The sole cells
+alone touch the floor as before, boot cells above them carry the boot's outline, which bulges up to 4.3 mm past the
+sole on the medial side (R foot y -53 to -54 mm from x +40 to -30 mm, the sole -48.6). c1 and c2 modelled only the
+sole, with the much smaller R3 foot pieces above it. Baseline and repeat matched the earlier runs. Medians over the 94 plane
+motions, today (this run's baseline) / c1 / c2 / c3:
+- Planted foot: centre-of-pressure margin p5 1.3 / 2.6 / 2.1 / 1.9 mm, p50 24.4 / 30.1 / 28.6 / 28.5 mm; edge share
+  7.6% / 3.8% / 4.7% / 5.2%; planted-foot lift 1.07 / 0.80 / 0.78 / 0.81 mm (worst world 2.05 / 1.68 / 1.78 / 2.02).
+  Slip, slide, friction use, peaks and tracking stay near c2's readings. Stress tape: no falls, margin
+  p50 26 mm (today 18), one-foot hop landings 107-150 N (today 105-142).
+- All 16 falls in 1,504 plane runs occurred in the clockwise 30 deg/s turn, at 2.9-5.2 s (c1 12 falls in this turn,
+  c2 13, baseline 0). The stress tape had zero falls. Sole overlap on the ground is gone outside the clockwise turn (counter-clockwise
+  0 / 0 mm2, c2 0 / 3; with arm display 0 / 0, c2 5 / 25; median / worst world) and 0 / 506 mm2 in it (2 worlds, as
+  they fall; c2 24 / 81 in 16).
+- The logged poses place one foot's collision vertices inside the other's convex pieces on 16-36% of the sampled
+  pre-fall frames in each clockwise-turn world. The same check found no vertex penetration in the other turns.
+  In 11 worlds the deepest penetration is 0.2-0.5 mm, where the lifted left foot's medial heel at the sole top
+  (L frame x -44 mm) meets the stance right boot's medial bulge near its modelled top (R frame x -26 to -30 mm,
+  y -52 mm). The heel taper reduced sole overlap. The lower boot's medial bulge still interferes in the clockwise
+  turn, and the model uses R3 pieces above 15 mm. The owner selected c3 for the body and assigned the turn to control.
+
+The archived FSR load summaries included unconverged pressure fits. Across the 94 plane motions, 43,646-43,688
+supporting foot-frames per baseline and 44,616-47,327 per candidate had no converged fit. Updated measurement code
+reports that coverage and estimates each site's load only on fitted frames. The archived load percentiles and
+zero-load shares cannot establish the FSR loads for the printed foot.
 
 Lessons that still apply:
 - Foot shape steers the gait. Changing only the sole in simulation moved a learned walk's yaw from +0.055 to
@@ -267,7 +378,9 @@ by 1.5-4 mm). The shared layout is `robot/body/hand/drive_layout.py`:
   holes either side of the horn or idler, and a front beam that carries the two 3 mm turning pins. Its column is gone.
   A new part, the wrist block, holds the case's bottom end on four legs. It carries the palm's four wrist holes and the
   four forearm cover mounts that the column carried before.
-- The spool is on the aluminium horn: an M3 centre screw into the shaft and two 2.5 mm dowels in horn holes. The review
+- The spool is on the aluminium horn: an M3 centre screw into the shaft and two 2.5 mm dowels in horn holes (since
+  2026-12-26, T-9rxe6h, four printed pegs 2.4 × 2.2 mm in the four horn holes; local strength ratio 4.1 at the 111 N limit
+  held by the pegs alone, about 0.8 at the servo's full stall, as with the dowels: the torque limit must be set). The review
   added a 4.5 × 3.1 × 3.5 mm compression sleeve under the screw head. The main
   line winds on r 5 and turns 150.5° open to fist. It turns along -x round pin A and down round pin B to a two-bar
   whiffletree in the gap in front of the case. Bar 2 carries the thumb and bar 1, which carries the two fingers. The

@@ -1,30 +1,12 @@
 # APE0 body definition for robot/body/arm/build_arm_connectors.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # Initial content migrated 2026-11-22 (Idle T-ghvncz) from chain.json, lines.json, the hardware specs, the sleeve STEPs and
-# assembly_order.json; part ownership by the generator whose output folder holds the part's file.
+# assembly_order.json.
 schema: cove50-body-definition/1
 definition: build-arm-connectors
 owner: (set by the owning session)
-generators:
-- id: section-build-arm-connectors
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/arm/build_arm_connectors.py
-  rebuild: false
-  outputs:
-  - artifacts/robot/body/arm
-  notes: 'Section builder: the body rebuild links its outputs read-only and does not rerun it (command recorded by the BOM migration from the
-    producer table; confirm before running).'
-# Files the body reads that no generator can recreate today (schema `pinned`)
-pinned:
-- path: artifacts/robot/body/arm/combined/assembly-parts.json
-  producer: 'robot/body/arm/package_and_render.py, removed 2026-11-25 (branch bom-only-body); git history holds it (last at commit 27caa49e4)'
-  doc: 'The combined arm section package the assembly generator reads. Its producer needed the truss_box and topopt families (artifacts/robot/body/arm/{truss_box,topopt}) and arm-topopt-fields.npz, which are gone from disk and the bucket, so it cannot be rerun; the file stays as it is. Its part files are the STEPs / meshes it names.'
-# Joint ranges of the arms, and their origins / axes in the assembled body (the arms sit inward of the arm section study's
-# frames, arm/common.py P_*): the single source (owner 2026-11-23/24); see robot/body/bom/bom_config.py.
 joints:
 - match: [R_shoulder_pitch, L_shoulder_pitch]
   range_deg: [-60.0, 150.0]

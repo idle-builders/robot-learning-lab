@@ -7,13 +7,29 @@ set -euo pipefail
 ROOT="$(pwd)"
 HERE="$ROOT/control/wbc/compute"
 PYTHON_BIN="${PYTHON_BIN:-python3.12}"
-command -v "$PYTHON_BIN" >/dev/null 2>&1 || PYTHON_BIN=python3
-"$PYTHON_BIN" -c 'import sys; assert sys.version_info[:2] == (3, 12)'
-export PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INPUT=1 PIP_RETRIES=0 PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+export PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INPUT=1 PIP_RETRIES=3 PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
 unset PYTHONPATH PYTHONHOME
 test ! -e "$ROOT/.venv-worker"
-"$PYTHON_BIN" -m venv "$ROOT/.venv-worker"
+
+created=0
+if command -v "$PYTHON_BIN" >/dev/null 2>&1 && "$PYTHON_BIN" -c 'import sys; assert sys.version_info[:2] == (3, 12)' 2>/dev/null; then
+    if "$PYTHON_BIN" -m venv "$ROOT/.venv-worker" 2>/dev/null; then
+        created=1
+    else
+        rm -rf "$ROOT/.venv-worker"
+    fi
+fi
+
+if [ "$created" -eq 0 ]; then
+    export PATH="$HOME/.local/bin:$PATH"
+    if ! command -v uv >/dev/null 2>&1; then
+        python3 -m pip install -q uv || curl -LsSf https://astral.sh/uv/install.sh | sh
+    fi
+    uv venv --python 3.12 --seed "$ROOT/.venv-worker"
+fi
+
 PY="$ROOT/.venv-worker/bin/python"
+"$PY" -c 'import sys; assert sys.version_info[:2] == (3, 12)'
 "$PY" -m pip install --only-binary=:all: 'torch==2.9.1' 'torchvision==0.24.1' --index-url https://download.pytorch.org/whl/cu128
 "$PY" -m pip install --only-binary=:all: --no-deps -r "$HERE/requirements-worker.txt"
 "$PY" -m pip check

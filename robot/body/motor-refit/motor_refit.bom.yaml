@@ -1,29 +1,12 @@
 # APE0 body definition for robot/body/motor-refit/motor_refit.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # Initial content migrated 2026-11-22 (Idle T-ghvncz) from chain.json, lines.json, the hardware specs, the sleeve STEPs and
-# assembly_order.json; part ownership by the generator whose output folder holds the part's file.
+# assembly_order.json.
 schema: cove50-body-definition/1
 definition: motor-refit
 owner: (set by the owning session)
-generators:
-- id: motor-refit
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/motor-refit/motor_refit.py
-  - legs
-  inputs:
-  - artifacts/robot/body/assembly/assembly-parts.json
-  - artifacts/robot/body/assembly/parts
-  outputs:
-  - artifacts/robot/body/motor-refit/assembly-parts.json
-  - artifacts/robot/body/motor-refit/parts
-  manifest_out: artifacts/robot/body/motor-refit/assembly-parts.json
-  notes: Official ST3025 STEP from artifacts/robot/actuators.
-  after:
-  - assembly
 parts:
 - match:
   - Honeycomb_Cell_01_Upper_Dorsal_L2_top_insulator
@@ -86,33 +69,20 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.3x2.1x2.8
-    name: 304 steel compression sleeve 3.3 x 2.1 x 2.8 mm (outer x inner x length)
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.3
-      inner_dia_mm: 2.1
-      length_mm: 2.8
-    supplier: unknown
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3
+      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
+    supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  - line: sleeve:3.3x2.1x3.2
-    name: 304 steel compression sleeve 3.3 x 2.1 x 3.2 mm (outer x inner x length)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      standard: 304 stainless compression sleeve
-      outer_dia_mm: 3.3
-      inner_dia_mm: 2.1
-      length_mm: 3.2
-    supplier: unknown
-    part_number: unknown
-  notes: 'Since the pelvis core replaced the centre shells (T-zqs8fr, 2026-11-29) the cradle''s STEP holds 6 sleeves: pelvis_cradle.py
-    (pelvis-cradle) drops the old front shell''s two post-tab sleeves 3.3 x 2.1 x 7.6 (inside the core tools) and the old back shell''s
-    low-screw sleeve 4.1 x 3.2 x 4.2 (RETIRED_SLEEVES); they left this list with them.'
+  notes: 'The cradle''s 4 rear lugs on the spine chassis'' back face, M3 x 8 into the chassis'' brass heat-set inserts (owner 2026-12-14; T-j4yf5h: the cradle was rebuilt
+    clean by robot/body/torso/torso_carriers.py; the old set''s 3.3 x 2.1 sleeves are no shop size, and its two front sleeves had no screw).'
   section: Waist / pelvis
 - match:
   - R_hip_pitch_ST3025_output
@@ -158,7 +128,7 @@ parts:
   part_number: 24702 (ST3025; Feetech ST-3025-C002)
   material: Waveshare ST3025 (Feetech ST-3025-C002) official STEP
   notes: 'The hip pitch servos (split 2026-11-28 from the knee cases, which share the line, so each section lists its own). supplier from
-    robot/model/motor-map/motor-map.json (tiers.fast-leg: part, sku). screws: 3 of the 7 holes of the horn-end face (case+z) carry the
+    robot/model/motor-map/motor-map.json (tiers.fast-leg: part, sku). screws: 5 of the 7 holes of the horn-end face (case+z) carry the
     yaw bracket plate''s PA2x4 (A14_front) and none of the 4 on case-z: the bracket grips the case on its horn-end face only (the kit
     departure in hip_yaw_screws.bom.yaml); the bracket''s FEM at heavy 6 kg x 1.5 g reads a min p99 strength ratio of 1.56
     (mount_hole_faces_with_unused_holes 2 per case, final-candidate 2026-11-30). gaps / static_audit: the vendor STEP''s case and output
@@ -202,169 +172,30 @@ assembly:
   - id: torso:p004
     subassembly: torso
     part: Honeycomb_Fin_09_Lower_Pelvis_R
-    direction:
-    - 0.0
-    - 0.0
-    - -1.0
-    after:
-    - torso:p003
-    status: seeded
-    derived: 'not reached by the connection graph (no screw, joint or contact edge to what is present): placed before the covers; direction: toward
-      the centroid of placed neighbours (Honeycomb_Cell_09_Lower_Pelvis_R), snapped to the nearest axis; direction searched (six axes vs the seeded
-      [0.0, 0.0, -1.0]): path contact 60.0 -> 36.5 mm out, seat released True -> True, max overlap 208.2 -> 158.6 mm3; moved before combined__stage2_lower_pelvis_battery_cradle
-      (it touched combined__stage2_lower_pelvis_battery_cradle 36.5 mm out, 158.578 mm3); direction searched (six axes vs the seeded [-1.0, 0.0,
-      0.0]): path contact 36.5 -> 15.5 mm out, seat released True -> True, max overlap 158.6 -> 89.4 mm3'
-  - id: torso:p009
-    subassembly: torso
-    part: Honeycomb_Cell_02_Upper_Dorsal_L1_top_insulator
-    direction:
-    - 0.0
-    - 0.0
-    - 1.0
+    direction: [0, 0, 1]
     after:
     - torso:s008
-    status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
-      centroid of placed neighbours (Honeycomb_Cell_02_Upper_Dorsal_L1, combined__stage1_center_torso_spine_chassis), snapped to the nearest axis;
-      moved before combined__neck_root_cradle (it touched combined__neck_root_cradle 26.5 mm out, 151.649 mm3); direction searched (six axes vs
-      the seeded [0.0, 0.0, -1.0]): path contact 10.5 -> 0.0 mm out, seat released True -> True, max overlap 125.9 -> 0.0 mm3'
-  - id: torso:p012
-    subassembly: torso
-    part: Honeycomb_Cell_01_Upper_Dorsal_L2_top_insulator
-    direction:
-    - 0.0
-    - -1.0
-    - 0.0
-    after:
-    - torso:p011
-    status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
-      centroid of placed neighbours (Honeycomb_Cell_01_Upper_Dorsal_L2, combined__stage1_center_torso_spine_chassis), snapped to the nearest axis;
-      direction searched (six axes vs the seeded [0.0, 0.0, -1.0]): path contact 48.5 -> 22.5 mm out, seat released True -> True, max overlap
-      99.1 -> 31.9 mm3; moved before combined__stage4_rear_imu_adc_carrier (it touched combined__stage4_rear_imu_adc_carrier 22.5 mm out, 31.904
-      mm3)'
-  - id: torso:p014
-    subassembly: torso
-    part: Honeycomb_Cell_04_Upper_Dorsal_R1_top_insulator
-    direction:
-    - 0.0
-    - -1.0
-    - 0.0
-    after:
-    - torso:p013
-    status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
-      centroid of placed neighbours (Honeycomb_Cell_04_Upper_Dorsal_R1, combined__stage1_center_torso_spine_chassis), snapped to the nearest axis;
-      direction searched (six axes vs the seeded [0.0, 0.0, -1.0]): path contact 35.5 -> 22.5 mm out, seat released True -> True, max overlap
-      89.2 -> 31.9 mm3; moved before combined__stage4_rear_imu_adc_carrier (it touched combined__stage4_rear_imu_adc_carrier 22.5 mm out, 31.93
-      mm3)'
-  - id: torso:p018
-    subassembly: torso
-    part: Honeycomb_Cell_03_Upper_Dorsal_C0_top_insulator
-    direction:
-    - 0.0
-    - -1.0
-    - 0.0
-    after:
-    - torso:p017
-    status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
-      centroid of placed neighbours (Honeycomb_Cell_03_Upper_Dorsal_C0, combined__stage1_center_torso_spine_chassis), snapped to the nearest axis;
-      direction searched (six axes vs the seeded [0.0, 0.0, -1.0]): path contact 41.5 -> 30.5 mm out, seat released True -> True, max overlap
-      387.2 -> 125.9 mm3; moved before foot_ADC_6494 (it touched foot_ADC_6494 30.5 mm out, 125.851 mm3); moved before combined__stage4_rear_imu_adc_carrier
-      (it touched combined__stage4_rear_imu_adc_carrier 26.5 mm out, 98.766 mm3)'
-  - id: torso:p037
-    subassembly: torso
-    part: Honeycomb_Cell_05_Upper_Dorsal_R2_top_insulator
-    direction:
-    - 0.0
-    - -1.0
-    - 0.0
-    after:
-    - torso:p036
-    status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
-      centroid of placed neighbours (Honeycomb_Cell_05_Upper_Dorsal_R2, combined__stage1_center_torso_spine_chassis), snapped to the nearest axis;
-      direction searched (six axes vs the seeded [0.0, 0.0, -1.0]): path contact 48.5 -> 19.5 mm out, seat released True -> True, max overlap
-      99.1 -> 27.6 mm3'
-  - id: torso:p038
-    subassembly: torso
-    part: Honeycomb_Cell_06_Upper_Core_L_top_insulator
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
-    after:
-    - torso:p037
-    status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
-      centroid of placed neighbours (Honeycomb_Cell_06_Upper_Core_L, combined__stage1_center_torso_spine_chassis), snapped to the nearest axis;
-      direction searched (six axes vs the seeded [0.0, 0.0, -1.0]): path contact 31.5 -> 22.5 mm out, seat released True -> True, max overlap
-      146.0 -> 41.3 mm3'
-  - id: torso:p039
-    subassembly: torso
-    part: Honeycomb_Cell_07_Upper_Core_R_top_insulator
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
-    after:
-    - torso:p038
-    status: seeded
-    derived: 'graph order, fastened distance 10 from what is present (via combined__stage1_center_torso_spine_chassis); direction: toward the
-      centroid of placed neighbours (Honeycomb_Cell_07_Upper_Core_R, combined__stage1_center_torso_spine_chassis), snapped to the nearest axis;
-      direction searched (six axes vs the seeded [0.0, 0.0, -1.0]): path contact 31.5 -> 22.5 mm out, seat released True -> True, max overlap
-      151.4 -> 41.3 mm3'
+    status: designer
+    notes: 'Offer the fin up through the underside of the lid while its cell bay is empty. Hold it in the slot while sliding cell 09 in from the front.'
   - id: torso:p057
     subassembly: torso
-    part: Honeycomb_Cell_08_Lower_Pelvis_L
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
-    after:
-    - torso:p056
-    status: seeded
-    derived: 'not reached by the connection graph (no screw, joint or contact edge to what is present): placed before the covers; direction: no
-      placed neighbour: straight down (-z); direction searched (six axes vs the seeded [0.0, 0.0, -1.0]): path contact 60.0 -> 0.0 mm out, seat
-      released True -> True, max overlap 15158.6 -> 0.0 mm3'
-  - id: torso:p058
-    subassembly: torso
-    part: Honeycomb_Cell_08_Lower_Pelvis_L_top_insulator
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
-    after:
-    - torso:p057
-    status: seeded
-    derived: 'not reached by the connection graph (no screw, joint or contact edge to what is present): placed before the covers; direction: toward
-      the centroid of placed neighbours (Honeycomb_Cell_08_Lower_Pelvis_L), snapped to the nearest axis'
-  - id: torso:p059
-    subassembly: torso
-    part: Honeycomb_Cell_09_Lower_Pelvis_R
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
-    after:
-    - torso:p058
-    status: seeded
-    derived: 'not reached by the connection graph (no screw, joint or contact edge to what is present): placed before the covers; direction: no
-      placed neighbour: straight down (-z); direction searched (six axes vs the seeded [0.0, 0.0, -1.0]): path contact 60.0 -> 0.0 mm out, seat
-      released True -> True, max overlap 15588.3 -> 0.0 mm3'
-  - id: torso:p060
-    subassembly: torso
-    part: Honeycomb_Cell_09_Lower_Pelvis_R_top_insulator
-    direction:
-    - 0.0
-    - 1.0
-    - 0.0
+    part:
+    - Honeycomb_Cell_08_Lower_Pelvis_L
+    - Honeycomb_Cell_08_Lower_Pelvis_L_top_insulator
+    direction: [0, 1, 0]
     after:
     - torso:p059
-    status: seeded
-    derived: 'not reached by the connection graph (no screw, joint or contact edge to what is present): placed before the covers; direction: toward
-      the centroid of placed neighbours (Honeycomb_Cell_09_Lower_Pelvis_R), snapped to the nearest axis'
+    status: designer
+  - id: torso:p059
+    subassembly: torso
+    part:
+    - Honeycomb_Cell_09_Lower_Pelvis_R
+    - Honeycomb_Cell_09_Lower_Pelvis_R_top_insulator
+    direction: [0, 1, 0]
+    after:
+    - torso:p004
+    status: designer
+    notes: 'Insert the upper of the two lower cells first so its bay stays open for feeding the fin from below.'
   - id: torso:p061
     subassembly: torso
     part: Honeycomb_Fin_08_Lower_Pelvis_L
@@ -373,7 +204,7 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - torso:p060
+    - torso:p057
     status: seeded
     derived: 'not reached by the connection graph (no screw, joint or contact edge to what is present): placed before the covers; direction: toward
       the centroid of placed neighbours (Honeycomb_Cell_08_Lower_Pelvis_L), snapped to the nearest axis; direction searched (six axes vs the seeded
@@ -425,7 +256,7 @@ assembly:
     - -1.0
     - 0.0
     after:
-    - right_leg:s026
+    - right_leg:p025
     status: seeded
     derived: 'graph order, fastened distance 40 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (R_shin_combined),
       snapped to the nearest axis; direction searched (six axes vs the seeded [0.0, 0.0, 1.0]): path contact 23.5 -> 0.0 mm out, seat released
@@ -442,7 +273,7 @@ assembly:
     after:
     - right_leg:s031
     status: seeded
-    notes: 'designer 2026-12-07 (T-zqs8fr): the cover rises from below, 15 deg off vertical toward the back (0, 0.259, 0.966): along +y its front half of the knee disc ran into the thigh front shell''s round knee cut (47 mm3); 70-85 deg from horizontal measure 0 mm3 on the path'
+    notes: 'designer 2026-12-14 (T-2hd9j3): now after the ankle-pitch output, coupler and its horn / idler screws (through the back cover, p030, which follows ankle-idler-M3x6): the cover''s medial wall stood 2.5 mm off the R_ankle_pitch_idler_M3x6_2 head on its driver path (14.8 mm3, 8.3 at the best ball-end tilt) when it went on first; rising from below it passes the coupler and the ankle output (0 mm3 over 0..80 mm), and the foot goes on after it (foot_roll_servo p037). designer 2026-12-07 (T-zqs8fr): the cover rises from below, 15 deg off vertical toward the back (0, 0.259, 0.966): along +y its front half of the knee disc ran into the thigh front shell''s round knee cut (47 mm3); 70-85 deg from horizontal measure 0 mm3 on the path'
     derived: 'graph order, fastened distance 31 from the base; direction: mean screw direction of 2 screw(s) joining it to placed parts (R_Shin_carrier_shell_shin_front_1_M3x8,
       R_Shin_carrier_shell_shin_front_2_M3x8), head to tip when the part carries the head, else reversed; moved after s033 (its part R_shin_front_hard_cover
       blocked that screw''s driver path, 9.307 mm3); moved after s034 (its part R_shin_front_hard_cover blocked that screw''s driver path, 9.508
@@ -455,7 +286,7 @@ assembly:
     - 0.0
     - 1.0
     after:
-    - right_leg:s034
+    - right_leg:ankle-case-medial-M2
     status: seeded
     derived: 'graph order, fastened distance 41 from the base; direction: no screw to placed parts: toward the centroid of placed neighbours (R_ankle_pitch_ST3025_case),
       snapped to the nearest axis'
@@ -525,7 +356,7 @@ assembly:
     - -1.0
     - 0.0
     after:
-    - left_leg:s026
+    - left_leg:p025
     status: seeded
     derived: 'mirror of right_leg p32 (R_ <-> L_, x negated): graph order, fastened distance 40 from the base; direction: no screw to placed parts:
       toward the centroid of placed neighbours (R_shin_combined), snapped to the nearest axis; direction searched (six axes vs the seeded [-0.0,
@@ -542,7 +373,7 @@ assembly:
     after:
     - left_leg:s031
     status: seeded
-    notes: 'designer 2026-12-07 (T-zqs8fr): the cover rises from below, 15 deg off vertical toward the back (0, 0.259, 0.966): along +y its front half of the knee disc ran into the thigh front shell''s round knee cut (47 mm3); 70-85 deg from horizontal measure 0 mm3 on the path'
+    notes: 'designer 2026-12-14 (T-2hd9j3): now after the ankle-pitch output, coupler and its horn / idler screws (through the back cover, p030, which follows ankle-idler-M3x6): the cover''s medial wall stood 2.5 mm off the R_ankle_pitch_idler_M3x6_2 head on its driver path (14.8 mm3, 8.3 at the best ball-end tilt) when it went on first; rising from below it passes the coupler and the ankle output (0 mm3 over 0..80 mm), and the foot goes on after it (foot_roll_servo p037). designer 2026-12-07 (T-zqs8fr): the cover rises from below, 15 deg off vertical toward the back (0, 0.259, 0.966): along +y its front half of the knee disc ran into the thigh front shell''s round knee cut (47 mm3); 70-85 deg from horizontal measure 0 mm3 on the path'
     derived: 'mirror of right_leg p29 (R_ <-> L_, x negated): graph order, fastened distance 31 from the base; direction: mean screw direction
       of 2 screw(s) joining it to placed parts (R_Shin_carrier_shell_shin_front_1_M3x8, R_Shin_carrier_shell_shin_front_2_M3x8), head to tip when
       the part carries the head, else reversed; moved after s033 (its part L_shin_front_hard_cover blocked that screw''s driver path, 9.307 mm3);
@@ -555,7 +386,7 @@ assembly:
     - 0.0
     - 1.0
     after:
-    - left_leg:s034
+    - left_leg:ankle-case-medial-M2
     status: seeded
     derived: 'mirror of right_leg p33 (R_ <-> L_, x negated): graph order, fastened distance 41 from the base; direction: no screw to placed parts:
       toward the centroid of placed neighbours (R_ankle_pitch_ST3025_case), snapped to the nearest axis'

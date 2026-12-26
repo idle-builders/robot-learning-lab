@@ -144,16 +144,19 @@ def rebuild_ply(record, destination):
 def restore_packed_input(row, scratch):
     """Restore a temporary packed input with bounded downloads and exact original hashes."""
     import sqlite3
-    from boto3.s3.transfer import TransferConfig
     from infra.storage import blob_store
 
     with sqlite3.connect(f"file:{blob_store.INDEX}?mode=ro", uri=True) as db:
         pack_hash, pack_bytes = db.execute("SELECT sha256,bytes FROM packs WHERE key=?",
                                           (row["pack_key"],)).fetchone()
     pack = scratch / "pack"
-    blob_store.client().download_file(
-        blob_store.BUCKET, row["pack_key"], str(pack),
-        Config=TransferConfig(max_concurrency=4, multipart_chunksize=16 << 20))
+    s3 = blob_store.client()
+    config = None
+    if not getattr(s3, "is_drive_client", False):
+        from boto3.s3.transfer import TransferConfig
+
+        config = TransferConfig(max_concurrency=4, multipart_chunksize=16 << 20)
+    s3.download_file(blob_store.BUCKET, row["pack_key"], str(pack), Config=config)
     if pack.stat().st_size != pack_bytes or blob_store.digest(pack) != pack_hash:
         raise ValueError("Checkpoint pack full hash differs")
 

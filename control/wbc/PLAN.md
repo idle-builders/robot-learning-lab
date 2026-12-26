@@ -211,9 +211,6 @@ Today's two categories, the starting point:
   limit still means asking the owner first. The Runpod `call()` in
   `control/common/compute/launch.py` matches each `run` request to its reflection and
   requires a provider execution timeout, the bound that stops a job billing after the work ends.
-- **`infra/storage/score_guard.py`.** `infra/dashboard/results_hub.py publish` refuses a record that contains any of:
-  - booleans outside configuration;
-  - verdict keys (pass, fail, ok, keep, exclude, covered, feasible and the like) or verdict strings;
-  - grades outside 0–5.
-
-  `python -m infra.storage.score_guard FILE` checks any report. `grade()` gives the continuous 0–5 grades.
+- **`infra/storage/score_guard.py`.** `python -m infra.storage.score_guard FILE` checks a report for booleans outside
+  configuration, verdict keys or strings and grades outside 0–5. `grade()` gives the continuous 0–5 grades. Publishing
+  no longer runs it (owner 2026-12-14).

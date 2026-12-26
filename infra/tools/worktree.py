@@ -13,14 +13,13 @@ worktrees work"; what a worktree is for is the agent's choice: a task, a body se
 add: ../robot-learning-lab.worktrees/NAME on a new branch NAME; .venv, data, .tools and .artifact-store are links to the
 main checkout's (artifacts/ holds 229k links into .artifact-store); artifacts/ (Git-ignored: manifests, STEPs, meshes) is
 one APFS clone of the main checkout's, made in one clonefile call (13 s for 111k files; `cp -c -R` took 1083 s under
-load): no disk until a file changes, and nothing the worktree writes reaches main. The check caches and the generator
-cache (robot/body/bom/gencache.py) are shared, so the first build or check in the worktree reuses what any checkout made.
+load): no disk until a file changes, and nothing the worktree writes reaches main. The check caches and the
+part store (robot/body/components/parts.py) are shared, so the first build or check in the worktree reuses what any checkout made.
 
 land, run by the worktree's own agent when its work is committed: merges the branch into main (`Merge NAME: <subject>`;
 a conflict leaves main unchanged: `git merge main` in the worktree, resolve, land again), removes the worktree and its
-branch (--keep keeps them; remove also ends the worktree's dashboard previews, publish_body.py --preview) and runs the
-generator cache gc. Seconds; it builds nothing (owner 2026-11-24: generated files
-are built on demand with `robot/body/bom/make.py TARGET` by whoever needs them, and cached for every checkout).
+branch (--keep keeps them). Seconds; it builds nothing: parts
+are built on demand (`robot/body/components/parts.py build COMPONENT`) and kept in a store every checkout shares.
 Main stays open for small edits (docs, Idle bookkeeping); work that runs builders or checks belongs in a worktree.
 
 adopt (owner 2026-11-23: "push other sessions into worktrees"): work in progress that sits uncommitted in main blocks
@@ -33,9 +32,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 import fcntl
-import json
 import os
-import signal
 import subprocess
 import sys
 import time
@@ -131,10 +128,10 @@ def add(name, rev):
                 fh.write("/" + n + "\n")
     secs, how = clone_tree(MAIN / "artifacts", dest / "artifacts")
     print(f"{dest}: branch {name} from {rev}; links {', '.join(LINKS)}; artifacts cloned in {secs:.0f} s ({how}); "
-          f"check and generator caches shared with {MAIN.name}")
-    print("next: work and commit here; build what you need when you need it, `.venv/bin/python -B robot/body/bom/make.py "
-          "TARGET` (a generator, `body`, a path or a part; `status TARGET` shows what is out of date; cached outputs are "
-          "reused); `python3 infra/tools/worktree.py land` when done (merge only, builds nothing)")
+          f"check caches and part store shared with {MAIN.name}")
+    print("next: work and commit here; build what you need when you need it, `.venv/bin/python -B "
+          "robot/body/components/parts.py build COMPONENT` (`status` shows what is out of date), then "
+          "`robot/body/components/body_manifest.py` for the whole body; `python3 infra/tools/worktree.py land` when done (merge only, builds nothing)")
     others = [(p, b) for p, b in worktrees() if p != dest]
     touched = {}
     for p, b in others:
@@ -177,28 +174,10 @@ def run(cmd, cwd):
     return subprocess.run(cmd, cwd=cwd).returncode
 
 
-def stop_previews(path: Path):
-    """End the dashboard previews the worktree serves (robot/body/bom/publish_body.py --preview; their databases in its
-    .cache/dashboard-preview/ go with the worktree)."""
-    for st in (path / ".cache/dashboard-preview").glob("*.json"):
-        try:
-            pid = int(json.loads(st.read_text())["pid"])
-        except (OSError, ValueError, KeyError, TypeError):
-            continue
-        cmd = subprocess.run(["ps", "-ww", "-p", str(pid), "-o", "command="], capture_output=True, text=True).stdout
-        if "results_hub.py" in cmd and str(path) in cmd:
-            try:
-                os.kill(pid, signal.SIGTERM)
-                print(f"ended the dashboard preview of {path.name} (pid {pid})")
-            except ProcessLookupError:
-                pass                                        # it ended on its own meanwhile
-
-
 def remove(path: Path, branch: str, force=False):
     d = dirty(path)
     if d and not force:
         sys.exit(f"{path.name} has uncommitted changes ({len(d)}): {', '.join(l[3:] for l in d[:8])}; commit them or pass --force")
-    stop_previews(path)
     git("worktree", "remove", *(["--force"] if force else []), str(path), cwd=MAIN)
     if branch and git("merge-base", "--is-ancestor", branch, "main", cwd=MAIN, check=False).returncode == 0:
         git("branch", "-d", branch, cwd=MAIN)
@@ -207,19 +186,9 @@ def remove(path: Path, branch: str, force=False):
         print(f"removed {path.name}; branch {branch} kept (not merged into main)")
 
 
-def gc():
-    """The generator cache gc (one store for every checkout), with main's make.py, or this copy's before it is in main."""
-    make = MAIN / "robot/body/bom/make.py"
-    if not make.exists():
-        make = HERE.parents[2] / "robot/body/bom/make.py"
-    return run([str(MAIN / ".venv/bin/python"), "-B", str(make), "gc"], MAIN)
-
-
 def land(name, keep):
-    """Merge the worktree's committed branch into main and clean up; nothing is built (owner 2026-11-24: generated files are
-    built on demand, `robot/body/bom/make.py TARGET`, and cached; the scripts are the source of truth). Before, land ran
-    the whole generator chain in the worktree and again in main under the land lock: 8.7 h of worktree makes, 2.7 h of
-    main rebuilds and 2.75 h of lock queueing over 2026-11-22..24."""
+    """Merge the worktree's committed branch into main and clean up; nothing is built (parts are built on demand and kept
+    in the part store; the scripts are the source of truth)."""
     t0 = time.time()
     path, branch = resolve(name)
     d = dirty(path)
@@ -241,9 +210,8 @@ def land(name, keep):
         print(f"kept {path.name} (--keep)")
     else:
         remove(path, branch)
-    gc()
-    print(f"landed in {time.time() - t0:.0f} s. Nothing was built: generated files are made on demand "
-          f"(`.venv/bin/python -B robot/body/bom/make.py status body` shows what is out of date, `make.py body` builds it)")
+    print(f"landed in {time.time() - t0:.0f} s. Nothing was built: parts are made on demand "
+          f"(`.venv/bin/python -B robot/body/components/parts.py status` shows what is out of date)")
     return 0
 
 
@@ -256,7 +224,7 @@ def prune(yes):
         print("rerun with --yes to remove them"); return 0
     for r in rows:
         remove(WT_DIR / r["name"], r["branch"])
-    return gc()
+    return 0
 
 
 def adopt(name, paths):
@@ -323,7 +291,6 @@ def main():
     elif a.cmd == "remove":
         p, b = resolve(a.name)
         remove(p, b, a.force)
-        gc()
     elif a.cmd == "prune":
         return prune(a.yes)
     elif a.cmd == "adopt":

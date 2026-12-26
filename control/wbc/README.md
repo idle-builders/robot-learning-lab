@@ -70,7 +70,7 @@ default release, NVIDIA Open Model License) instead of random weights:
 .venv-control/bin/python control/wbc/sonic.py check-onnx
 infra/lab storage run sonic-g1-check -- .venv-control/bin/python \
   control/wbc/sonic.py g1-check --out '{evidence}'
-.venv-runpod/bin/python control/wbc/compute/launch.py \
+.venv-colab/bin/python control/wbc/compute/launch.py \
   --pilot sonic-trust-region-r4-20261102 bundle --work .cache/work/sonic-pilot
 ```
 
@@ -120,7 +120,7 @@ checkpoint (`evaluate-start`) on the same 64 worlds.
 
 ```sh
 .venv/bin/python -B -m infra.storage.blob_store restore artifacts/runs/cove50-wbc-teacher-pilot-5373d7868388
-.venv-runpod/bin/python control/wbc/compute/launch.py \
+.venv-colab/bin/python control/wbc/compute/launch.py \
   --pilot teacher-continue-r2-20261102 bundle --work .cache/work/teacher-continue
 ```
 
@@ -154,7 +154,7 @@ angular-velocity widths are unchanged. Select it with `stage.py
 
 ```sh
 .venv/bin/python -B -m infra.storage.blob_store restore artifacts/runs/cove50-wbc-teacher-continue-r2-20261102-639a28b2684b
-.venv-runpod/bin/python control/wbc/compute/launch.py \
+.venv-colab/bin/python control/wbc/compute/launch.py \
   --pilot teacher-widths-r3-retry-20261103 bundle --work .cache/work/teacher-widths
 ```
 
@@ -186,7 +186,7 @@ R3 widths, adaptive sampling, 2,048 worlds on the 4090.
 .venv/bin/python -B -m infra.storage.blob_store restore artifacts/robot/model/timestep/meshes
 .venv-control/bin/python control/wbc/motions.py \
   --output .cache/work/teacher-widths-continue/motions --only forward-walk
-.venv-runpod/bin/python control/wbc/compute/launch.py \
+.venv-colab/bin/python control/wbc/compute/launch.py \
   --pilot teacher-widths-r3-continue-20261103 bundle --work .cache/work/teacher-widths-continue
 ```
 
@@ -224,8 +224,8 @@ not credited to a change:
   case body. The CAD is unchanged. The first submission
   (`check-sts3250-20261103`) lost its worker to the 1,200 s bootstrap timeout.
 
-`infra/compute/runpod/walking-trial.tf` takes `walking_trial_workers_max` (1 to 4) so
-a reviewed batch of independent jobs can run side by side; return it to 1.
+See [Colab GPU infrastructure](../../docs/operations/colab-infrastructure.md)
+for runtime setup, submission and cleanup.
 
 ```sh
 .venv/bin/python -B -m infra.storage.blob_store restore artifacts/runs/cove50-wbc-teacher-widths-r3-continue-20261103-24d03dbe7e6f
@@ -234,7 +234,7 @@ a reviewed batch of independent jobs can run side by side; return it to 1.
   --output .cache/work/wbc-checks/normal/motions --only forward-walk
 .venv-control/bin/python control/wbc/motions.py \
   --output .cache/work/wbc-checks/slow/motions --only forward-walk --speed 0.6
-.venv-runpod/bin/python control/wbc/compute/launch.py \
+.venv-colab/bin/python control/wbc/compute/launch.py \
   --pilot check-peak-torque-20261103 bundle --work .cache/work/wbc-checks/peak-torque
 ```
 
@@ -275,7 +275,7 @@ own `teacher.pt` while the balance keeps a margin for a full job.
 .venv/bin/python -B -m infra.storage.blob_store restore artifacts/robot/model/timestep/meshes
 .venv-control/bin/python control/wbc/motions.py \
   --output .cache/work/wbc-continue/peak/motions --only forward-walk
-.venv-runpod/bin/python control/wbc/compute/launch.py \
+.venv-colab/bin/python control/wbc/compute/launch.py \
   --pilot check-peak-torque-continue-20261104 bundle --work .cache/work/wbc-continue/peak
 ```
 
@@ -293,7 +293,7 @@ rated-cap control also fell from that start. STS3250: no falls in 128, path
 ```sh
 .venv/bin/python -B -m infra.storage.blob_store restore artifacts/runs/cove50-wbc-check-peak-torque-continue-20261104-e75d26f62572/evidence/train-native
 .venv/bin/python -B -m infra.storage.blob_store restore artifacts/runs/cove50-wbc-check-sts3250-continue-20261104-f1780a5373a8/evidence/train-native
-.venv-runpod/bin/python control/wbc/compute/launch.py \
+.venv-colab/bin/python control/wbc/compute/launch.py \
   --pilot check-peak-torque-continue-r2-20261104 bundle --work .cache/work/wbc-continue/peak
 ```
 
@@ -317,9 +317,8 @@ saturation fell from 12% to 5.5% and samples above rated torque from 5.4% to
 the walk is still about 15% fast, and the heading is 57 against the clip's 63
 degrees. STS3250, after 2.9 h: path 0.35 to 0.235 m, heading on the clip, legs
 saturated 3.1%, but joint error flat near 0.16 rad. Five jobs cost 11.75 USD.
-Runpod's status route returns 404 about 30 min after a job finishes. Check
-`completion.json` under the job's `output_prefix` in transport storage, which
-is what `restore` reads.
+Check the saved status before restoring evidence. The launcher reads
+`completion.json` under the job's `output_prefix` in transport storage.
 
 ## Step 9: agility motion set and servo demand (`T-hw56vg`, local CPU)
 
@@ -427,7 +426,7 @@ every servo's hottest joint runs at or above rated current while walking.
 
 ```sh
 .venv-control/bin/python -B robot/model/dynamics/build.py
-.venv-runpod/bin/python control/wbc/compute/launch.py \
+.venv-colab/bin/python control/wbc/compute/launch.py \
   --pilot r4-st3025-20261105 bundle --work .cache/work/wbc-r4/st3025
 ```
 
@@ -489,7 +488,7 @@ with three changes:
 The same 13 segments are evaluated.
 
 ```sh
-.venv-runpod/bin/python control/wbc/compute/launch.py \
+.venv-colab/bin/python control/wbc/compute/launch.py \
   --pilot tape2-c047-20261105 bundle --work .cache/work/wbc-tape2/c047
 ```
 
@@ -1203,7 +1202,24 @@ gate that was called agility. It then sets out the plan.
 - **The target:** the owner-approved `playful-ape-t1` in `infra/config/targets.json`. It has 59 motions: lively standing
   play and gait, plus 16 all-fours moves on the long-arm body. Hops and the fastest tempos are stress tests only.
 - **The guards:** `infra/storage/spend_guard.py` writes down, before every GPU job, why it is worth running, with notes on
-  anything off that target (a reflection, never a refusal); `infra/storage/score_guard.py` refuses yes/no results at publish time.
+  anything off that target (a reflection, never a refusal); `infra/storage/score_guard.py` grades measures 0-5.
 - **The first result on the target:** `agility/target_check.py` (run
   `cove50-target-check-playful-ape-t1-317acd9906a0`). The 12 V mixed set carries almost all of it; hip roll is its
   one weak joint. The 24 V set costs about the same, weighs 0.9 kg more and runs no cooler.
+
+## Step 24: RS05 body, generated model, matched check (`T-bp96kx`)
+
+The model is generated from the body manifest (`robot/model/ape0/build.py`) and selected with `APE0_MODEL_DIR`;
+plant allocation `ape0-rs05`. Tapes per body, the authored moves fitted to its stops (`library.fitted`), and a
+matched pair on the RS05 body's reachable motions:
+
+```sh
+APE0_MODEL_DIR=artifacts/robot/model/ape0-rs05 .venv-control/bin/python -B control/wbc/agility/target_tapes.py --output .cache/work/rs05-check/tapes-rs05
+APE0_FEET_SCALE=1.3,1.3 APE0_ARM_SCALE=1.6,1.27 APE0_FIST=0.03,0.01 .venv-control/bin/python -B control/wbc/agility/target_tapes.py \
+  --like .cache/work/rs05-check/tapes-rs05 --output .cache/work/rs05-check/tapes-r3-matched
+```
+
+Pilots `rs05-check-ape0-20261219` and `rs05-check-r3-20261219` (300 PPO updates from the three-tier t1 teacher, L4)
+bundle each body’s `train/` and `eval/` tapes from the paths above. Compute measures with `agility/run_measures.py`
+and render clips with `agility/compare_clip.py`. Results:
+`docs/research/low-level-control.md` section 1b and dashboard record `ape0-rs05-training-check-20261219`.

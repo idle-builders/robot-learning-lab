@@ -1,0 +1,2193 @@
+{
+ "schema": "ape0-skeleton/0",
+ "section": "neck-head",
+ "source_manifest": "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json",
+ "note": "The head carrier's measurements of the supplier parts it carries (robot/body/neck-head/head_holes.py on defined_holes.SHELL_PASS), one row per call: the function, its arguments and its result (or the KeyError it raised: the XM335 neck's defined holes are gone). Written by robot/body/components/neck.py extract-head.",
+ "measured_on": "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json",
+ "calls": {
+  "defined_holes.seat_sites[[\"neck_root_cradle\"], {}]": {
+   "raises": "'defined hole upper__neck_yaw_case_XM335:XM335.case-y.1 not in the registered instances'"
+  },
+  "head_holes.boss_ends[[\"mic\"], {}]": {
+   "value": [
+    51.13900045776367
+   ]
+  },
+  "head_holes.column_profile[[], {}]": {
+   "value": [
+    {
+     "index": 0,
+     "centre": {
+      "__nd__": [
+       -36.0,
+       -15.399999618530273,
+       441.0
+      ],
+      "dtype": "float64"
+     },
+     "board": "B0410_supplier_native_v23",
+     "segments": [
+      {
+       "__tuple__": [
+        "cyl",
+        -17.869999618530272,
+        -12.899999618530273,
+        3.0,
+        3.0
+       ]
+      }
+     ],
+     "bands": [
+      [
+       -17.87,
+       -12.9,
+       3.0
+      ]
+     ],
+     "clearance_min_mm": 1.35,
+     "component_reach_mm": 2.0
+    },
+    {
+     "index": 1,
+     "centre": {
+      "__nd__": [
+       -36.0,
+       -15.399999618530273,
+       471.0
+      ],
+      "dtype": "float64"
+     },
+     "board": "B0410_supplier_native_v23",
+     "segments": [
+      {
+       "__tuple__": [
+        "cyl",
+        -17.869999618530272,
+        -17.169999618530262,
+        2.83,
+        2.83
+       ]
+      },
+      {
+       "__tuple__": [
+        "cone",
+        -17.169999618530262,
+        -16.99999961853026,
+        2.83,
+        3.0
+       ]
+      },
+      {
+       "__tuple__": [
+        "cyl",
+        -16.99999961853026,
+        -12.899999618530273,
+        3.0,
+        3.0
+       ]
+      }
+     ],
+     "bands": [
+      [
+       -17.87,
+       -17.17,
+       2.83
+      ],
+      [
+       -17.17,
+       -12.9,
+       3.0
+      ]
+     ],
+     "clearance_min_mm": 0.405,
+     "component_reach_mm": 0.885
+    },
+    {
+     "index": 2,
+     "centre": {
+      "__nd__": [
+       -5.999999999999999,
+       -15.399999618530273,
+       441.0
+      ],
+      "dtype": "float64"
+     },
+     "board": "B0410_supplier_native_v23",
+     "segments": [
+      {
+       "__tuple__": [
+        "cyl",
+        -17.869999618530272,
+        -16.769999618530257,
+        2.67,
+        2.67
+       ]
+      },
+      {
+       "__tuple__": [
+        "cone",
+        -16.769999618530257,
+        -16.43999961853026,
+        2.67,
+        3.0
+       ]
+      },
+      {
+       "__tuple__": [
+        "cyl",
+        -16.43999961853026,
+        -12.899999618530273,
+        3.0,
+        3.0
+       ]
+      }
+     ],
+     "bands": [
+      [
+       -17.87,
+       -16.77,
+       2.67
+      ],
+      [
+       -16.77,
+       -12.9,
+       3.0
+      ]
+     ],
+     "clearance_min_mm": 0.409,
+     "component_reach_mm": 2.0
+    },
+    {
+     "index": 3,
+     "centre": {
+      "__nd__": [
+       -5.999999999999999,
+       -15.399999618530273,
+       471.0
+      ],
+      "dtype": "float64"
+     },
+     "board": "B0410_supplier_native_v23",
+     "segments": [
+      {
+       "__tuple__": [
+        "cyl",
+        -17.869999618530272,
+        -16.569999618530254,
+        2.64,
+        2.64
+       ]
+      },
+      {
+       "__tuple__": [
+        "cone",
+        -16.569999618530254,
+        -16.209999618530254,
+        2.64,
+        3.0
+       ]
+      },
+      {
+       "__tuple__": [
+        "cyl",
+        -16.209999618530254,
+        -12.899999618530273,
+        3.0,
+        3.0
+       ]
+      }
+     ],
+     "bands": [
+      [
+       -17.87,
+       -16.57,
+       2.64
+      ],
+      [
+       -16.57,
+       -12.9,
+       3.0
+      ]
+     ],
+     "clearance_min_mm": 0.403,
+     "component_reach_mm": 1.05
+    },
+    {
+     "index": 4,
+     "centre": {
+      "__nd__": [
+       7.0,
+       -15.399999618530273,
+       444.16619960239956
+      ],
+      "dtype": "float64"
+     },
+     "board": "B0196_supplier_native_v23",
+     "segments": [
+      {
+       "__tuple__": [
+        "cyl",
+        -17.869999618530272,
+        -14.619999618530226,
+        2.74,
+        2.74
+       ]
+      },
+      {
+       "__tuple__": [
+        "cone",
+        -14.619999618530226,
+        -14.519999618530226,
+        2.74,
+        2.84
+       ]
+      },
+      {
+       "__tuple__": [
+        "cyl",
+        -14.519999618530226,
+        -13.119999618530205,
+        2.84,
+        2.84
+       ]
+      },
+      {
+       "__tuple__": [
+        "cone",
+        -13.119999618530205,
+        -12.959999618530205,
+        2.84,
+        3.0
+       ]
+      },
+      {
+       "__tuple__": [
+        "cyl",
+        -12.959999618530205,
+        -12.899999618530273,
+        3.0,
+        3.0
+       ]
+      }
+     ],
+     "bands": [
+      [
+       -17.87,
+       -14.62,
+       2.74
+      ],
+      [
+       -14.62,
+       -13.12,
+       2.84
+      ],
+      [
+       -13.12,
+       -12.9,
+       3.0
+      ]
+     ],
+     "clearance_min_mm": 0.363,
+     "component_reach_mm": 4.51
+    },
+    {
+     "index": 5,
+     "centre": {
+      "__nd__": [
+       7.0,
+       -15.399999618530273,
+       472.16619960239956
+      ],
+      "dtype": "float64"
+     },
+     "board": "B0196_supplier_native_v23",
+     "segments": [
+      {
+       "__tuple__": [
+        "cyl",
+        -17.869999618530272,
+        -12.899999618530273,
+        3.0,
+        3.0
+       ]
+      }
+     ],
+     "bands": [
+      [
+       -17.87,
+       -12.9,
+       3.0
+      ]
+     ],
+     "clearance_min_mm": null,
+     "component_reach_mm": null
+    },
+    {
+     "index": 6,
+     "centre": {
+      "__nd__": [
+       35.0,
+       -15.399999618530273,
+       444.16619960239956
+      ],
+      "dtype": "float64"
+     },
+     "board": "B0196_supplier_native_v23",
+     "segments": [
+      {
+       "__tuple__": [
+        "cyl",
+        -17.869999618530272,
+        -12.899999618530273,
+        3.0,
+        3.0
+       ]
+      }
+     ],
+     "bands": [
+      [
+       -17.87,
+       -12.9,
+       3.0
+      ]
+     ],
+     "clearance_min_mm": null,
+     "component_reach_mm": null
+    },
+    {
+     "index": 7,
+     "centre": {
+      "__nd__": [
+       35.0,
+       -15.399999618530273,
+       472.16619960239956
+      ],
+      "dtype": "float64"
+     },
+     "board": "B0196_supplier_native_v23",
+     "segments": [
+      {
+       "__tuple__": [
+        "cyl",
+        -17.869999618530272,
+        -12.899999618530273,
+        3.0,
+        3.0
+       ]
+      }
+     ],
+     "bands": [
+      [
+       -17.87,
+       -12.9,
+       3.0
+      ]
+     ],
+     "clearance_min_mm": 0.653,
+     "component_reach_mm": 0.46
+    }
+   ]
+  },
+  "head_holes.compute_posts[[], {}]": {
+   "value": [
+    {
+     "index": 0,
+     "kind": "column",
+     "centre": {
+      "__nd__": [
+       17.667700031825472,
+       -9.399999856948853,
+       425.8502947126116
+      ],
+      "dtype": "float64"
+     },
+     "floor": -10.499998664855957,
+     "column_top": -7.430000095367432,
+     "spacer": "compute_FF4_spacer_0",
+     "washer": "compute_M2p5_washer_0",
+     "plan": {
+      "name": "compute_M2p5x25_0",
+      "group": "compute",
+      "thread": "M2.5",
+      "thread_label": "M2.5",
+      "head_standard": "ISO 7380-1",
+      "head_dia_mm": 4.6,
+      "head_height_mm": 1.5,
+      "countersunk": false,
+      "terminal_material": "steel",
+      "opening": {
+       "__nd__": [
+        17.667700177147275,
+        10.600001335144043,
+        425.8502928718688
+       ],
+       "dtype": "float64"
+      },
+      "axis_out": {
+       "__nd__": [
+        -0.0,
+        -1.0,
+        -0.0
+       ],
+       "dtype": "float64"
+      },
+      "stack_mm": 21.6,
+      "hole_depth_mm": 2.0,
+      "reference_engagement_mm": 2.0,
+      "point_mm": 0.5,
+      "hole_id": "fan_bridge_nut_0:thread",
+      "owning_link": "head",
+      "spacer": "compute_FF4_spacer_0",
+      "head_gap_mm": 0.0,
+      "length_mm": 25.0,
+      "engagement_mm": 2.0,
+      "tip_margin_mm": -0.9,
+      "shortfall_mm": 0.0,
+      "overrun_mm": 0.9,
+      "violation_mm": 0.8999999999999986,
+      "stack_window_mm": [
+       22.5,
+       22.5
+      ],
+      "stack_change_to_fit_mm": 0.9,
+      "thread_past_far_face_mm": 0.9
+     },
+     "floor_material_mm": 3.07
+    },
+    {
+     "index": 1,
+     "kind": "column",
+     "centre": {
+      "__nd__": [
+       17.664699935913085,
+       -9.399999856948853,
+       474.8642944335937
+      ],
+      "dtype": "float64"
+     },
+     "floor": -10.499998664855957,
+     "column_top": -7.430000095367432,
+     "spacer": "compute_FF4_spacer_1",
+     "washer": "compute_M2p5_washer_1",
+     "plan": {
+      "name": "compute_M2p5x25_1",
+      "group": "compute",
+      "thread": "M2.5",
+      "thread_label": "M2.5",
+      "head_standard": "ISO 7380-1",
+      "head_dia_mm": 4.6,
+      "head_height_mm": 1.5,
+      "countersunk": false,
+      "terminal_material": "steel",
+      "opening": {
+       "__nd__": [
+        17.664699948023237,
+        10.600001335144043,
+        474.86429511176215
+       ],
+       "dtype": "float64"
+      },
+      "axis_out": {
+       "__nd__": [
+        -0.0,
+        -1.0,
+        -0.0
+       ],
+       "dtype": "float64"
+      },
+      "stack_mm": 21.6,
+      "hole_depth_mm": 2.0,
+      "reference_engagement_mm": 2.0,
+      "point_mm": 0.5,
+      "hole_id": "fan_bridge_nut_1:thread",
+      "owning_link": "head",
+      "spacer": "compute_FF4_spacer_1",
+      "head_gap_mm": 0.0,
+      "length_mm": 25.0,
+      "engagement_mm": 2.0,
+      "tip_margin_mm": -0.9,
+      "shortfall_mm": 0.0,
+      "overrun_mm": 0.9,
+      "violation_mm": 0.8999999999999986,
+      "stack_window_mm": [
+       22.5,
+       22.5
+      ],
+      "stack_change_to_fit_mm": 0.9,
+      "thread_past_far_face_mm": 0.9
+     },
+     "floor_material_mm": 3.07
+    },
+    {
+     "index": 2,
+     "kind": "plain",
+     "centre": {
+      "__nd__": [
+       -40.32229995727539,
+       -9.399999856948853,
+       425.86129673549107
+      ],
+      "dtype": "float64"
+     },
+     "floor": -12.899999618530273,
+     "column_top": -7.430000095367432,
+     "spacer": "compute_FF4_spacer_2",
+     "washer": null,
+     "plan": {
+      "name": "compute_M2p5x10_2",
+      "group": "compute",
+      "thread": "M2.5",
+      "thread_label": "M2.5",
+      "head_standard": "ISO 7380-1",
+      "head_dia_mm": 4.6,
+      "head_height_mm": 1.5,
+      "countersunk": false,
+      "terminal_material": "steel",
+      "opening": {
+       "__nd__": [
+        -40.322300623333646,
+        -5.899998664855957,
+        425.86129615420384
+       ],
+       "dtype": "float64"
+      },
+      "axis_out": {
+       "__nd__": [
+        -0.0,
+        -1.0,
+        -0.0
+       ],
+       "dtype": "float64"
+      },
+      "stack_mm": 7.000000953674316,
+      "hole_depth_mm": 2.000000476837158,
+      "reference_engagement_mm": 2.000000476837158,
+      "point_mm": 0.5,
+      "hole_id": "compute_rear_nut_2:thread",
+      "owning_link": "head",
+      "spacer": "compute_FF4_spacer_2",
+      "head_gap_mm": 0.0,
+      "length_mm": 10.0,
+      "engagement_mm": 2.0,
+      "tip_margin_mm": -0.5,
+      "shortfall_mm": 0.0,
+      "overrun_mm": 0.5,
+      "violation_mm": 0.4999985694885254,
+      "stack_window_mm": [
+       7.5,
+       7.5
+      ],
+      "stack_change_to_fit_mm": 0.5,
+      "thread_past_far_face_mm": 0.5
+     },
+     "floor_material_mm": null
+    },
+    {
+     "index": 3,
+     "kind": "plain",
+     "centre": {
+      "__nd__": [
+       -40.3132999420166,
+       -9.399999856948853,
+       474.8482962472098
+      ],
+      "dtype": "float64"
+     },
+     "floor": -12.899999618530273,
+     "column_top": -7.430000095367432,
+     "spacer": "compute_FF4_spacer_3",
+     "washer": null,
+     "plan": {
+      "name": "compute_M2p5x10_3",
+      "group": "compute",
+      "thread": "M2.5",
+      "thread_label": "M2.5",
+      "head_standard": "ISO 7380-1",
+      "head_dia_mm": 4.6,
+      "head_height_mm": 1.5,
+      "countersunk": false,
+      "terminal_material": "steel",
+      "opening": {
+       "__nd__": [
+        -40.313300057063024,
+        -5.899998664855957,
+        474.8482956659226
+       ],
+       "dtype": "float64"
+      },
+      "axis_out": {
+       "__nd__": [
+        -0.0,
+        -1.0,
+        -0.0
+       ],
+       "dtype": "float64"
+      },
+      "stack_mm": 7.000000953674316,
+      "hole_depth_mm": 2.000000476837158,
+      "reference_engagement_mm": 2.000000476837158,
+      "point_mm": 0.5,
+      "hole_id": "compute_rear_nut_3:thread",
+      "owning_link": "head",
+      "spacer": "compute_FF4_spacer_3",
+      "head_gap_mm": 0.0,
+      "length_mm": 10.0,
+      "engagement_mm": 2.0,
+      "tip_margin_mm": -0.5,
+      "shortfall_mm": 0.0,
+      "overrun_mm": 0.5,
+      "violation_mm": 0.4999985694885254,
+      "stack_window_mm": [
+       7.5,
+       7.5
+      ],
+      "stack_change_to_fit_mm": 0.5,
+      "thread_past_far_face_mm": 0.5
+     },
+     "floor_material_mm": null
+    }
+   ]
+  },
+  "head_holes.pin_site[[], {}]": {
+   "value": {
+    "__nd__": [
+     46.77000045776367,
+     2.3380000046321316,
+     469.71500331333704
+    ],
+    "dtype": "float64"
+   }
+  },
+  "head_holes.plate_faces[[], {}]": {
+   "value": {
+    "__tuple__": [
+     -12.899999618530273,
+     -11.399999618530273
+    ]
+   }
+  },
+  "head_holes.plate_faces[[null], {}]": {
+   "value": {
+    "__tuple__": [
+     -12.899999618530273,
+     -11.399999618530273
+    ]
+   }
+  },
+  "head_holes.posts[[null], {}]": {
+   "value": {
+    "compute": [
+     {
+      "index": 0,
+      "spacer": "compute_FF4_spacer_0",
+      "screw": "compute_M2p5_0",
+      "spacer_bore": {
+       "axis": 1,
+       "centre": {
+        "__nd__": [
+         17.667700031825472,
+         -9.399999856948853,
+         425.8502947126116
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 1.3493234612585954,
+       "extent": {
+        "__tuple__": [
+         -11.399999618530273,
+         -7.400000095367432
+        ]
+       }
+      },
+      "terminal": "fan_bridge_nut_0",
+      "terminal_bore": {
+       "axis": 1,
+       "centre": {
+        "__nd__": [
+         17.667700177147275,
+         11.600001335144043,
+         425.8502928718688
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 1.0493417917809094,
+       "extent": {
+        "__tuple__": [
+         10.600001335144043,
+         12.600001335144043
+        ]
+       }
+      },
+      "coaxiality_mm": 0.0
+     },
+     {
+      "index": 1,
+      "spacer": "compute_FF4_spacer_1",
+      "screw": "compute_M2p5_1",
+      "spacer_bore": {
+       "axis": 1,
+       "centre": {
+        "__nd__": [
+         17.664699935913085,
+         -9.399999856948853,
+         474.8642944335937
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 1.349324984712644,
+       "extent": {
+        "__tuple__": [
+         -11.399999618530273,
+         -7.400000095367432
+        ]
+       }
+      },
+      "terminal": "fan_bridge_nut_1",
+      "terminal_bore": {
+       "axis": 1,
+       "centre": {
+        "__nd__": [
+         17.664699948023237,
+         11.600001335144043,
+         474.86429511176215
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 1.0493530727800715,
+       "extent": {
+        "__tuple__": [
+         10.600001335144043,
+         12.600001335144043
+        ]
+       }
+      },
+      "coaxiality_mm": 0.0
+     },
+     {
+      "index": 2,
+      "spacer": "compute_FF4_spacer_2",
+      "screw": "compute_M2p5_2",
+      "spacer_bore": {
+       "axis": 1,
+       "centre": {
+        "__nd__": [
+         -40.32229995727539,
+         -9.399999856948853,
+         425.86129673549107
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 1.3493177377287195,
+       "extent": {
+        "__tuple__": [
+         -11.399999618530273,
+         -7.400000095367432
+        ]
+       }
+      },
+      "terminal": "compute_rear_nut_2",
+      "terminal_bore": {
+       "axis": 1,
+       "centre": {
+        "__nd__": [
+         -40.322300623333646,
+         -4.899998426437378,
+         425.86129615420384
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 1.0493527170922665,
+       "extent": {
+        "__tuple__": [
+         -5.899998664855957,
+         -3.899998188018799
+        ]
+       }
+      },
+      "coaxiality_mm": 0.0
+     },
+     {
+      "index": 3,
+      "spacer": "compute_FF4_spacer_3",
+      "screw": "compute_M2p5_3",
+      "spacer_bore": {
+       "axis": 1,
+       "centre": {
+        "__nd__": [
+         -40.3132999420166,
+         -9.399999856948853,
+         474.8482962472098
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 1.349317837421388,
+       "extent": {
+        "__tuple__": [
+         -11.399999618530273,
+         -7.400000095367432
+        ]
+       }
+      },
+      "terminal": "compute_rear_nut_3",
+      "terminal_bore": {
+       "axis": 1,
+       "centre": {
+        "__nd__": [
+         -40.313300057063024,
+         -4.899998426437378,
+         474.8482956659226
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 1.0493428102449165,
+       "extent": {
+        "__tuple__": [
+         -5.899998664855957,
+         -3.899998188018799
+        ]
+       }
+      },
+      "coaxiality_mm": 0.0
+     }
+    ],
+    "camera": [
+     {
+      "index": 0,
+      "spacer": "B0410_M2_FF5_spacer_0_v23",
+      "screw": "B0410_camera_M2_0",
+      "spacer_bore": {
+       "axis": 1,
+       "centre": {
+        "__nd__": [
+         -36.0,
+         -15.399999618530273,
+         441.0
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 0.7995978998904428,
+       "extent": {
+        "__tuple__": [
+         -17.899999618530273,
+         -12.899999618530273
+        ]
+       }
+      }
+     },
+     {
+      "index": 1,
+      "spacer": "B0410_M2_FF5_spacer_1_v23",
+      "screw": "B0410_camera_M2_1",
+      "spacer_bore": {
+       "axis": 1,
+       "centre": {
+        "__nd__": [
+         -36.0,
+         -15.399999618530273,
+         471.0
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 0.7995978998904428,
+       "extent": {
+        "__tuple__": [
+         -17.899999618530273,
+         -12.899999618530273
+        ]
+       }
+      }
+     },
+     {
+      "index": 2,
+      "spacer": "B0410_M2_FF5_spacer_2_v23",
+      "screw": "B0410_camera_M2_2",
+      "spacer_bore": {
+       "axis": 1,
+       "centre": {
+        "__nd__": [
+         -5.999999999999999,
+         -15.399999618530273,
+         441.0
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 0.7995978429171012,
+       "extent": {
+        "__tuple__": [
+         -17.899999618530273,
+         -12.899999618530273
+        ]
+       }
+      }
+     },
+     {
+      "index": 3,
+      "spacer": "B0410_M2_FF5_spacer_3_v23",
+      "screw": "B0410_camera_M2_3",
+      "spacer_bore": {
+       "axis": 1,
+       "centre": {
+        "__nd__": [
+         -5.999999999999999,
+         -15.399999618530273,
+         471.0
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 0.7995978429171012,
+       "extent": {
+        "__tuple__": [
+         -17.899999618530273,
+         -12.899999618530273
+        ]
+       }
+      }
+     },
+     {
+      "index": 4,
+      "spacer": "B0196_M2_FF5_spacer_0_v23",
+      "screw": "B0196_camera_M2_0",
+      "spacer_bore": {
+       "axis": 1,
+       "centre": {
+        "__nd__": [
+         7.0,
+         -15.399999618530273,
+         444.16619960239956
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 0.7995927004209425,
+       "extent": {
+        "__tuple__": [
+         -17.899999618530273,
+         -12.899999618530273
+        ]
+       }
+      }
+     },
+     {
+      "index": 5,
+      "spacer": "B0196_M2_FF5_spacer_1_v23",
+      "screw": "B0196_camera_M2_1",
+      "spacer_bore": {
+       "axis": 1,
+       "centre": {
+        "__nd__": [
+         7.0,
+         -15.399999618530273,
+         472.16619960239956
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 0.7995927020812064,
+       "extent": {
+        "__tuple__": [
+         -17.899999618530273,
+         -12.899999618530273
+        ]
+       }
+      }
+     },
+     {
+      "index": 6,
+      "spacer": "B0196_M2_FF5_spacer_2_v23",
+      "screw": "B0196_camera_M2_2",
+      "spacer_bore": {
+       "axis": 1,
+       "centre": {
+        "__nd__": [
+         35.0,
+         -15.399999618530273,
+         444.16619960239956
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 0.7995927605719767,
+       "extent": {
+        "__tuple__": [
+         -17.899999618530273,
+         -12.899999618530273
+        ]
+       }
+      }
+     },
+     {
+      "index": 7,
+      "spacer": "B0196_M2_FF5_spacer_3_v23",
+      "screw": "B0196_camera_M2_3",
+      "spacer_bore": {
+       "axis": 1,
+       "centre": {
+        "__nd__": [
+         35.0,
+         -15.399999618530273,
+         472.16619960239956
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 0.7995927605719767,
+       "extent": {
+        "__tuple__": [
+         -17.899999618530273,
+         -12.899999618530273
+        ]
+       }
+      }
+     }
+    ],
+    "mic": [
+     {
+      "index": 0,
+      "spacer": "mic_side_shim_0",
+      "screw": "mic_side_M2_0",
+      "spacer_bore": {
+       "axis": 0,
+       "centre": {
+        "__nd__": [
+         46.8700008392334,
+         2.3380000046321316,
+         458.28499668666296
+        ],
+        "dtype": "float64"
+       },
+       "radius_mm": 1.0994501738278408,
+       "extent": {
+        "__tuple__": [
+         46.77000045776367,
+         46.970001220703125
+        ]
+       }
+      }
+     }
+    ]
+   }
+  },
+  "head_holes.sites[[], {}]": {
+   "value": {
+    "compute": [
+     {
+      "__nd__": [
+       17.667700031825472,
+       -12.899999618530273,
+       425.8502947126116
+      ],
+      "dtype": "float64"
+     },
+     {
+      "__nd__": [
+       17.664699935913085,
+       -12.899999618530273,
+       474.8642944335937
+      ],
+      "dtype": "float64"
+     },
+     {
+      "__nd__": [
+       -40.32229995727539,
+       -12.899999618530273,
+       425.86129673549107
+      ],
+      "dtype": "float64"
+     },
+     {
+      "__nd__": [
+       -40.3132999420166,
+       -12.899999618530273,
+       474.8482962472098
+      ],
+      "dtype": "float64"
+     }
+    ],
+    "camera": [
+     {
+      "__nd__": [
+       -36.0,
+       -12.899999618530273,
+       441.0
+      ],
+      "dtype": "float64"
+     },
+     {
+      "__nd__": [
+       -36.0,
+       -12.899999618530273,
+       471.0
+      ],
+      "dtype": "float64"
+     },
+     {
+      "__nd__": [
+       -5.999999999999999,
+       -12.899999618530273,
+       441.0
+      ],
+      "dtype": "float64"
+     },
+     {
+      "__nd__": [
+       -5.999999999999999,
+       -12.899999618530273,
+       471.0
+      ],
+      "dtype": "float64"
+     },
+     {
+      "__nd__": [
+       7.0,
+       -12.899999618530273,
+       444.16619960239956
+      ],
+      "dtype": "float64"
+     },
+     {
+      "__nd__": [
+       7.0,
+       -12.899999618530273,
+       472.16619960239956
+      ],
+      "dtype": "float64"
+     },
+     {
+      "__nd__": [
+       35.0,
+       -12.899999618530273,
+       444.16619960239956
+      ],
+      "dtype": "float64"
+     },
+     {
+      "__nd__": [
+       35.0,
+       -12.899999618530273,
+       472.16619960239956
+      ],
+      "dtype": "float64"
+     }
+    ],
+    "mic": [
+     {
+      "__nd__": [
+       46.77000045776367,
+       2.3380000046321316,
+       458.28499668666296
+      ],
+      "dtype": "float64"
+     }
+    ]
+   }
+  },
+  "head_holes.sleeve_lens[[\"camera\"], {}]": {
+   "value": [
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0
+   ]
+  },
+  "head_holes.sleeve_lens[[\"mic\"], {}]": {
+   "value": [
+    3.0
+   ]
+  },
+  "head_holes.sleeve_starts[[\"camera\", null], {}]": {
+   "value": [
+    -14.399999618530273,
+    -14.399999618530273,
+    -14.399999618530273,
+    -14.399999618530273,
+    -14.399999618530273,
+    -14.399999618530273,
+    -14.399999618530273,
+    -14.399999618530273
+   ]
+  },
+  "head_holes.sleeve_starts[[\"camera\"], {}]": {
+   "value": [
+    -14.399999618530273,
+    -14.399999618530273,
+    -14.399999618530273,
+    -14.399999618530273,
+    -14.399999618530273,
+    -14.399999618530273,
+    -14.399999618530273,
+    -14.399999618530273
+   ]
+  },
+  "head_holes.sleeve_starts[[\"mic\"], {}]": {
+   "value": [
+    46.80000045776367
+   ]
+  },
+  "head_holes.threaded_posts[[], {}]": {
+   "value": {
+    "camera": [
+     {
+      "plan": {
+       "name": "B0410_camera_M2x10_0",
+       "group": "camera",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         -36.0,
+         -14.399999618530273,
+         441.0
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -0.0,
+         -1.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 5.171119689941406,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 3.0,
+       "point_mm": 0.5,
+       "hole_id": "camera_insert_0:thread",
+       "owning_link": "head",
+       "spacer": "B0410_M2_FF5_spacer_0_v23",
+       "head_gap_mm": 0.0,
+       "length_mm": 10.0,
+       "engagement_mm": 4.329,
+       "tip_margin_mm": -1.329,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 1.329,
+       "violation_mm": 1.3288803100585938,
+       "stack_window_mm": [
+        6.5,
+        6.5
+       ],
+       "stack_change_to_fit_mm": 1.329,
+       "head_seat": -19.571,
+       "insert_start": -14.4
+      },
+      "sleeve_len": 3.0,
+      "start": -14.399999618530273
+     },
+     {
+      "plan": {
+       "name": "B0410_camera_M2x10_1",
+       "group": "camera",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         -36.0,
+         -14.399999618530273,
+         471.0
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -0.0,
+         -1.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 5.171119689941406,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 3.0,
+       "point_mm": 0.5,
+       "hole_id": "camera_insert_1:thread",
+       "owning_link": "head",
+       "spacer": "B0410_M2_FF5_spacer_1_v23",
+       "head_gap_mm": 0.0,
+       "length_mm": 10.0,
+       "engagement_mm": 4.329,
+       "tip_margin_mm": -1.329,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 1.329,
+       "violation_mm": 1.3288803100585938,
+       "stack_window_mm": [
+        6.5,
+        6.5
+       ],
+       "stack_change_to_fit_mm": 1.329,
+       "head_seat": -19.571,
+       "insert_start": -14.4
+      },
+      "sleeve_len": 3.0,
+      "start": -14.399999618530273
+     },
+     {
+      "plan": {
+       "name": "B0410_camera_M2x10_2",
+       "group": "camera",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         -5.999999999999999,
+         -14.399999618530273,
+         441.0
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -0.0,
+         -1.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 5.171119689941406,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 3.0,
+       "point_mm": 0.5,
+       "hole_id": "camera_insert_2:thread",
+       "owning_link": "head",
+       "spacer": "B0410_M2_FF5_spacer_2_v23",
+       "head_gap_mm": 0.0,
+       "length_mm": 10.0,
+       "engagement_mm": 4.329,
+       "tip_margin_mm": -1.329,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 1.329,
+       "violation_mm": 1.3288803100585938,
+       "stack_window_mm": [
+        6.5,
+        6.5
+       ],
+       "stack_change_to_fit_mm": 1.329,
+       "head_seat": -19.571,
+       "insert_start": -14.4
+      },
+      "sleeve_len": 3.0,
+      "start": -14.399999618530273
+     },
+     {
+      "plan": {
+       "name": "B0410_camera_M2x10_3",
+       "group": "camera",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         -5.999999999999999,
+         -14.399999618530273,
+         471.0
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -0.0,
+         -1.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 5.171119689941406,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 3.0,
+       "point_mm": 0.5,
+       "hole_id": "camera_insert_3:thread",
+       "owning_link": "head",
+       "spacer": "B0410_M2_FF5_spacer_3_v23",
+       "head_gap_mm": 0.0,
+       "length_mm": 10.0,
+       "engagement_mm": 4.329,
+       "tip_margin_mm": -1.329,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 1.329,
+       "violation_mm": 1.3288803100585938,
+       "stack_window_mm": [
+        6.5,
+        6.5
+       ],
+       "stack_change_to_fit_mm": 1.329,
+       "head_seat": -19.571,
+       "insert_start": -14.4
+      },
+      "sleeve_len": 3.0,
+      "start": -14.399999618530273
+     },
+     {
+      "plan": {
+       "name": "B0196_camera_M2x10_0",
+       "group": "camera",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         7.0,
+         -14.399999618530273,
+         444.16619960239956
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -0.0,
+         -1.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 5.24220085144043,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 3.0,
+       "point_mm": 0.5,
+       "hole_id": "camera_insert_4:thread",
+       "owning_link": "head",
+       "spacer": "B0196_M2_FF5_spacer_0_v23",
+       "head_gap_mm": 0.0,
+       "length_mm": 10.0,
+       "engagement_mm": 4.258,
+       "tip_margin_mm": -1.258,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 1.258,
+       "violation_mm": 1.2577991485595703,
+       "stack_window_mm": [
+        6.5,
+        6.5
+       ],
+       "stack_change_to_fit_mm": 1.258,
+       "head_seat": -19.642,
+       "insert_start": -14.4
+      },
+      "sleeve_len": 3.0,
+      "start": -14.399999618530273
+     },
+     {
+      "plan": {
+       "name": "B0196_camera_M2x10_1",
+       "group": "camera",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         7.0,
+         -14.399999618530273,
+         472.16619960239956
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -0.0,
+         -1.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 5.24220085144043,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 3.0,
+       "point_mm": 0.5,
+       "hole_id": "camera_insert_5:thread",
+       "owning_link": "head",
+       "spacer": "B0196_M2_FF5_spacer_1_v23",
+       "head_gap_mm": 0.0,
+       "length_mm": 10.0,
+       "engagement_mm": 4.258,
+       "tip_margin_mm": -1.258,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 1.258,
+       "violation_mm": 1.2577991485595703,
+       "stack_window_mm": [
+        6.5,
+        6.5
+       ],
+       "stack_change_to_fit_mm": 1.258,
+       "head_seat": -19.642,
+       "insert_start": -14.4
+      },
+      "sleeve_len": 3.0,
+      "start": -14.399999618530273
+     },
+     {
+      "plan": {
+       "name": "B0196_camera_M2x10_2",
+       "group": "camera",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         35.0,
+         -14.399999618530273,
+         444.16619960239956
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -0.0,
+         -1.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 5.24220085144043,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 3.0,
+       "point_mm": 0.5,
+       "hole_id": "camera_insert_6:thread",
+       "owning_link": "head",
+       "spacer": "B0196_M2_FF5_spacer_2_v23",
+       "head_gap_mm": 0.0,
+       "length_mm": 10.0,
+       "engagement_mm": 4.258,
+       "tip_margin_mm": -1.258,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 1.258,
+       "violation_mm": 1.2577991485595703,
+       "stack_window_mm": [
+        6.5,
+        6.5
+       ],
+       "stack_change_to_fit_mm": 1.258,
+       "head_seat": -19.642,
+       "insert_start": -14.4
+      },
+      "sleeve_len": 3.0,
+      "start": -14.399999618530273
+     },
+     {
+      "plan": {
+       "name": "B0196_camera_M2x10_3",
+       "group": "camera",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         35.0,
+         -14.399999618530273,
+         472.16619960239956
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -0.0,
+         -1.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 5.24220085144043,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 3.0,
+       "point_mm": 0.5,
+       "hole_id": "camera_insert_7:thread",
+       "owning_link": "head",
+       "spacer": "B0196_M2_FF5_spacer_3_v23",
+       "head_gap_mm": 0.0,
+       "length_mm": 10.0,
+       "engagement_mm": 4.258,
+       "tip_margin_mm": -1.258,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 1.258,
+       "violation_mm": 1.2577991485595703,
+       "stack_window_mm": [
+        6.5,
+        6.5
+       ],
+       "stack_change_to_fit_mm": 1.258,
+       "head_seat": -19.642,
+       "insert_start": -14.4
+      },
+      "sleeve_len": 3.0,
+      "start": -14.399999618530273
+     }
+    ],
+    "mic": [
+     {
+      "plan": {
+       "name": "mic_side_M2x6_0",
+       "group": "mic",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         46.80000045776367,
+         2.3380000046321316,
+         458.28499668666296
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -1.0,
+         -0.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 1.6610000000000014,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 2.0,
+       "point_mm": 0.5,
+       "hole_id": "mic_insert_0:thread",
+       "owning_link": "head",
+       "spacer": "mic_side_shim_0",
+       "head_gap_mm": 0.0,
+       "length_mm": 6.0,
+       "engagement_mm": 3.839,
+       "tip_margin_mm": -0.839,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 0.839,
+       "violation_mm": 0.8389999999999986,
+       "stack_window_mm": [
+        2.5,
+        3.5
+       ],
+       "stack_change_to_fit_mm": 0.839,
+       "head_seat": 45.139,
+       "insert_start": 46.8,
+       "board_back": 46.77,
+       "wing_face": 46.8,
+       "floor_mm": 0.0
+      },
+      "sleeve_len": 3.0,
+      "start": 46.80000045776367,
+      "back": 46.77000045776367,
+      "face": 46.80000045776367,
+      "seat": 45.13900045776367,
+      "tip": 51.13900045776367
+     }
+    ]
+   }
+  },
+  "head_holes.threaded_posts[[null], {}]": {
+   "value": {
+    "camera": [
+     {
+      "plan": {
+       "name": "B0410_camera_M2x10_0",
+       "group": "camera",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         -36.0,
+         -14.399999618530273,
+         441.0
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -0.0,
+         -1.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 5.171119689941406,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 3.0,
+       "point_mm": 0.5,
+       "hole_id": "camera_insert_0:thread",
+       "owning_link": "head",
+       "spacer": "B0410_M2_FF5_spacer_0_v23",
+       "head_gap_mm": 0.0,
+       "length_mm": 10.0,
+       "engagement_mm": 4.329,
+       "tip_margin_mm": -1.329,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 1.329,
+       "violation_mm": 1.3288803100585938,
+       "stack_window_mm": [
+        6.5,
+        6.5
+       ],
+       "stack_change_to_fit_mm": 1.329,
+       "head_seat": -19.571,
+       "insert_start": -14.4
+      },
+      "sleeve_len": 3.0,
+      "start": -14.399999618530273
+     },
+     {
+      "plan": {
+       "name": "B0410_camera_M2x10_1",
+       "group": "camera",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         -36.0,
+         -14.399999618530273,
+         471.0
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -0.0,
+         -1.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 5.171119689941406,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 3.0,
+       "point_mm": 0.5,
+       "hole_id": "camera_insert_1:thread",
+       "owning_link": "head",
+       "spacer": "B0410_M2_FF5_spacer_1_v23",
+       "head_gap_mm": 0.0,
+       "length_mm": 10.0,
+       "engagement_mm": 4.329,
+       "tip_margin_mm": -1.329,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 1.329,
+       "violation_mm": 1.3288803100585938,
+       "stack_window_mm": [
+        6.5,
+        6.5
+       ],
+       "stack_change_to_fit_mm": 1.329,
+       "head_seat": -19.571,
+       "insert_start": -14.4
+      },
+      "sleeve_len": 3.0,
+      "start": -14.399999618530273
+     },
+     {
+      "plan": {
+       "name": "B0410_camera_M2x10_2",
+       "group": "camera",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         -5.999999999999999,
+         -14.399999618530273,
+         441.0
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -0.0,
+         -1.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 5.171119689941406,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 3.0,
+       "point_mm": 0.5,
+       "hole_id": "camera_insert_2:thread",
+       "owning_link": "head",
+       "spacer": "B0410_M2_FF5_spacer_2_v23",
+       "head_gap_mm": 0.0,
+       "length_mm": 10.0,
+       "engagement_mm": 4.329,
+       "tip_margin_mm": -1.329,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 1.329,
+       "violation_mm": 1.3288803100585938,
+       "stack_window_mm": [
+        6.5,
+        6.5
+       ],
+       "stack_change_to_fit_mm": 1.329,
+       "head_seat": -19.571,
+       "insert_start": -14.4
+      },
+      "sleeve_len": 3.0,
+      "start": -14.399999618530273
+     },
+     {
+      "plan": {
+       "name": "B0410_camera_M2x10_3",
+       "group": "camera",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         -5.999999999999999,
+         -14.399999618530273,
+         471.0
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -0.0,
+         -1.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 5.171119689941406,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 3.0,
+       "point_mm": 0.5,
+       "hole_id": "camera_insert_3:thread",
+       "owning_link": "head",
+       "spacer": "B0410_M2_FF5_spacer_3_v23",
+       "head_gap_mm": 0.0,
+       "length_mm": 10.0,
+       "engagement_mm": 4.329,
+       "tip_margin_mm": -1.329,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 1.329,
+       "violation_mm": 1.3288803100585938,
+       "stack_window_mm": [
+        6.5,
+        6.5
+       ],
+       "stack_change_to_fit_mm": 1.329,
+       "head_seat": -19.571,
+       "insert_start": -14.4
+      },
+      "sleeve_len": 3.0,
+      "start": -14.399999618530273
+     },
+     {
+      "plan": {
+       "name": "B0196_camera_M2x10_0",
+       "group": "camera",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         7.0,
+         -14.399999618530273,
+         444.16619960239956
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -0.0,
+         -1.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 5.24220085144043,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 3.0,
+       "point_mm": 0.5,
+       "hole_id": "camera_insert_4:thread",
+       "owning_link": "head",
+       "spacer": "B0196_M2_FF5_spacer_0_v23",
+       "head_gap_mm": 0.0,
+       "length_mm": 10.0,
+       "engagement_mm": 4.258,
+       "tip_margin_mm": -1.258,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 1.258,
+       "violation_mm": 1.2577991485595703,
+       "stack_window_mm": [
+        6.5,
+        6.5
+       ],
+       "stack_change_to_fit_mm": 1.258,
+       "head_seat": -19.642,
+       "insert_start": -14.4
+      },
+      "sleeve_len": 3.0,
+      "start": -14.399999618530273
+     },
+     {
+      "plan": {
+       "name": "B0196_camera_M2x10_1",
+       "group": "camera",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         7.0,
+         -14.399999618530273,
+         472.16619960239956
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -0.0,
+         -1.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 5.24220085144043,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 3.0,
+       "point_mm": 0.5,
+       "hole_id": "camera_insert_5:thread",
+       "owning_link": "head",
+       "spacer": "B0196_M2_FF5_spacer_1_v23",
+       "head_gap_mm": 0.0,
+       "length_mm": 10.0,
+       "engagement_mm": 4.258,
+       "tip_margin_mm": -1.258,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 1.258,
+       "violation_mm": 1.2577991485595703,
+       "stack_window_mm": [
+        6.5,
+        6.5
+       ],
+       "stack_change_to_fit_mm": 1.258,
+       "head_seat": -19.642,
+       "insert_start": -14.4
+      },
+      "sleeve_len": 3.0,
+      "start": -14.399999618530273
+     },
+     {
+      "plan": {
+       "name": "B0196_camera_M2x10_2",
+       "group": "camera",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         35.0,
+         -14.399999618530273,
+         444.16619960239956
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -0.0,
+         -1.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 5.24220085144043,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 3.0,
+       "point_mm": 0.5,
+       "hole_id": "camera_insert_6:thread",
+       "owning_link": "head",
+       "spacer": "B0196_M2_FF5_spacer_2_v23",
+       "head_gap_mm": 0.0,
+       "length_mm": 10.0,
+       "engagement_mm": 4.258,
+       "tip_margin_mm": -1.258,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 1.258,
+       "violation_mm": 1.2577991485595703,
+       "stack_window_mm": [
+        6.5,
+        6.5
+       ],
+       "stack_change_to_fit_mm": 1.258,
+       "head_seat": -19.642,
+       "insert_start": -14.4
+      },
+      "sleeve_len": 3.0,
+      "start": -14.399999618530273
+     },
+     {
+      "plan": {
+       "name": "B0196_camera_M2x10_3",
+       "group": "camera",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         35.0,
+         -14.399999618530273,
+         472.16619960239956
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -0.0,
+         -1.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 5.24220085144043,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 3.0,
+       "point_mm": 0.5,
+       "hole_id": "camera_insert_7:thread",
+       "owning_link": "head",
+       "spacer": "B0196_M2_FF5_spacer_3_v23",
+       "head_gap_mm": 0.0,
+       "length_mm": 10.0,
+       "engagement_mm": 4.258,
+       "tip_margin_mm": -1.258,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 1.258,
+       "violation_mm": 1.2577991485595703,
+       "stack_window_mm": [
+        6.5,
+        6.5
+       ],
+       "stack_change_to_fit_mm": 1.258,
+       "head_seat": -19.642,
+       "insert_start": -14.4
+      },
+      "sleeve_len": 3.0,
+      "start": -14.399999618530273
+     }
+    ],
+    "mic": [
+     {
+      "plan": {
+       "name": "mic_side_M2x6_0",
+       "group": "mic",
+       "thread": "M2",
+       "thread_label": "M2",
+       "head_standard": "ISO 7380-1",
+       "head_dia_mm": 3.8,
+       "head_height_mm": 1.3,
+       "countersunk": false,
+       "terminal_material": "brass",
+       "opening": {
+        "__nd__": [
+         46.80000045776367,
+         2.3380000046321316,
+         458.28499668666296
+        ],
+        "dtype": "float64"
+       },
+       "axis_out": {
+        "__nd__": [
+         -1.0,
+         -0.0,
+         -0.0
+        ],
+        "dtype": "float64"
+       },
+       "stack_mm": 1.6610000000000014,
+       "hole_depth_mm": 3.0,
+       "reference_engagement_mm": 2.0,
+       "point_mm": 0.5,
+       "hole_id": "mic_insert_0:thread",
+       "owning_link": "head",
+       "spacer": "mic_side_shim_0",
+       "head_gap_mm": 0.0,
+       "length_mm": 6.0,
+       "engagement_mm": 3.839,
+       "tip_margin_mm": -0.839,
+       "shortfall_mm": 0.0,
+       "overrun_mm": 0.839,
+       "violation_mm": 0.8389999999999986,
+       "stack_window_mm": [
+        2.5,
+        3.5
+       ],
+       "stack_change_to_fit_mm": 0.839,
+       "head_seat": 45.139,
+       "insert_start": 46.8,
+       "board_back": 46.77,
+       "wing_face": 46.8,
+       "floor_mm": 0.0
+      },
+      "sleeve_len": 3.0,
+      "start": 46.80000045776367,
+      "back": 46.77000045776367,
+      "face": 46.80000045776367,
+      "seat": 45.13900045776367,
+      "tip": 51.13900045776367
+     }
+    ]
+   }
+  }
+ }
+}

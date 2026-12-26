@@ -1,6 +1,12 @@
 {
  "_doc": "The press tooling the press check (robot/body/checks/press_lib.py, modules/press.py) models around each pressed-in steel sleeve: the heated press tip and its tool body on the entry side, the old fixed anvil post and the spacer block on the counter side. Sizes of the owner's tools (Idle M-evmrv6), moved out of press_lib.py unchanged; change them here to score another tool. The heated tip / tool body / anvil sizes above are for the pressed-in steel sleeves; heat-set inserts use heat_set_insert_tips.",
  "tool_tip_dia_mm": 8.0,
+ "tool_tips_dia_mm": [
+  8.0,
+  6.0,
+  3.8
+ ],
+ "_tool_tips_doc": "The owner's heated press tips (owner 2026-12-15, shin back cover: 'Smaller press tips'): the 8.0 mm tip plus a 6.0 mm tip for the 4.5 mm M3 sleeves in 6.1 mm counterbores and a 3.8 mm tip for the 3.5 mm sleeves in 4.0 mm counterbores, all with the same tip length and tool body. Per sleeve end the check uses the largest tip that is at least the sleeve's outer diameter (so it still pushes the sleeve flush) and whose path is clear; when none is clear it keeps the tool_tip_dia_mm result. Never bought by an agent.",
  "tool_tip_length_mm": 15.0,
  "tool_body_dia_mm": 20.0,
  "tool_total_length_mm": 60.0,

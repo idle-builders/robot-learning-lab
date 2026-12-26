@@ -289,14 +289,17 @@ def verify_remote(s3, key, expected_hash, expected_bytes):
 
 
 def store_pack(pack, entries, s3, prune):
-    from boto3.s3.transfer import TransferConfig
     pack_hash = digest(pack)
     size = pack.stat().st_size
     key = f"{PREFIX}/packs/{pack_hash}"
     # A content key is idempotent; the complete remote stream is checked on every attempt.
-    s3.upload_file(str(pack), BUCKET, key, ExtraArgs={"Metadata": {"sha256": pack_hash}},
-                   Config=TransferConfig(multipart_threshold=16 << 20, multipart_chunksize=16 << 20,
-                                         max_concurrency=4, use_threads=True))
+    config = None
+    if not getattr(s3, "is_drive_client", False):
+        from boto3.s3.transfer import TransferConfig
+
+        config = TransferConfig(multipart_threshold=16 << 20, multipart_chunksize=16 << 20,
+                                max_concurrency=4, use_threads=True)
+    s3.upload_file(str(pack), BUCKET, key, ExtraArgs={"Metadata": {"sha256": pack_hash}}, Config=config)
     verify_remote(s3, key, pack_hash, size)
     for row in entries:
         row["pack_key"] = key

@@ -10,7 +10,7 @@ Stage 4 posts), re-fitted:
     the roll case and Stage 4 at the top; each of the seven ring parameters is one natural cubic spline in z through 1-5
     control values (SURF, 25 values in all), fitted once as the surface closest to the 2026-11-18 skin that holds what the
     shell covers (Stage 4, the turned roll case, knee motor, the yellow arm hubs) + GAP + WALL and never widens toward the
-    knee below mid-thigh (fit-surface re-fits it when a covered part moves); constant wall; below the widest ring the
+    knee below mid-thigh; constant wall; below the widest ring the
     lower section (owner 2026-11-23) carries the sides straight down, flaring slightly, and brings the front in, to the shin
     covers' top outline, so thigh and shin read as one continuous shell;
   - edges (owner 2026-11-17/18/20): the top edge is a low, calm periodic height around the shell (3 Fourier harmonics,
@@ -24,25 +24,19 @@ Stage 4 posts), re-fitted:
     standard length gives a full nut with a tip margin; post_fit) at the Stage 4 posts, bosses from the post tips to the
     wall, a steel sleeve in each.
 shin-cover cuts the lower leg's back hard cover along a plane through the knee axis (COVER_CUT_DEG, under its old top
-M3 holes; clear of the thigh hardware over KNEE_RANGE) and re-mounts it: four PA2x8 per leg through bosses on its side
-wings into pilot holes drilled in the shin frame's STEP.
+M3 holes; clear of the thigh hardware over KNEE_RANGE) and re-mounts it: four M2x8 per leg through bosses on its side
+wings into brass M2 x 3 heat-set inserts in holes drilled in the shin frame's STEP (hardware set; PA2x8 into pilots before).
 Nothing in the build or the check uses the core torso shell (cut at z 271 and redesigned next, D-12).
 Mesh solid (manifold3d), mm, R_roll_link neutral frame; the left shell mirrors x.
 
-  python3 infra/tools/memguard.py --limit-gb 6 -- .venv/bin/python -B robot/body/leg/thigh_shell.py build
-  python3 infra/tools/memguard.py --limit-gb 6 -- .venv/bin/python -B robot/body/leg/thigh_shell.py shin-cover
-  python3 infra/tools/memguard.py --limit-gb 6 -- .venv/bin/python -B robot/body/leg/thigh_shell.py check
-  python3 infra/tools/memguard.py --limit-gb 6 -- .venv/bin/python -B robot/body/leg/thigh_shell.py fit-surface
-
-Working on a copy (another agent owns the shared body): THIGH_SHELL_MANIFEST=<copy.json> reads and writes that manifest,
-THIGH_SHELL_OUT=<folder> writes the part files, thigh_shell_edges.npz and (in its parent) report.json there. Both default to
-today's paths (assembly-parts-roll-flip.json, artifacts/robot/body/leg/roll-flip/parts). shin-cover's screw proxies still
-go to the shared parts/moved folder.
+  .venv/bin/python -B robot/body/components/parts.py build leg.thigh-shell
+  .venv/bin/python -B robot/body/components/parts.py build leg.shin-cover
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -129,14 +123,12 @@ def arm_hub_points(z):
 # (SURF: 2 values = a straight line, 1 = a constant), C2 along z, so the skin has continuous curvature. The control values
 # were fitted (fit-surface) as the surface closest to the 2026-11-18 skin that holds every covered part + GAP + WALL at every
 # 1-mm station between the edges, stays inside the top free space below the top edge (green rim region, yellow sweep; the
-# top edge keeps its height), never widens toward the knee below SURF_Z_MID (extents x min / max, y min / max), keeps the
+# top edge keeps its height), never widens toward the knee below mid-thigh (thigh_shell.bom.yaml SURF_Z_MID; extents x min / max, y min / max), keeps the
 # front round from mid-thigh down (n <= 2.6) and the exponents within 2.05..3.6 (front) / 4.2 (back). 25 values in all
 # (2026-11-18: about 165 per-station values plus 17 shaping constants).
 SURF_Z = CFG["SURF_Z"]
 SURF = CFG["SURF"]
 RING = ["cx", "cy", "a", "b_front", "b_back", "n", "n_back"]   # the ring parameters, in the column order of the spline rings
-SURF_Z_MID = CFG["SURF_Z_MID"]
-SURF_N = CFG["SURF_LIMITS"]          # fit-surface: exponent and centre limits of the skin
 DZ_ST = 1.0                        # ring spacing (and requirement stations) along z
 
 
@@ -324,117 +316,6 @@ def se_radial(prm, th):
     return (lo + hi) / 2
 
 
-def _radial_grid(P, th):
-    """se_radial for many rings at once: P (m, 7), angles th -> (m, len(th))."""
-    cx, cy, a, bf, bk, n, nk, ai = _cols([P[:, i:i + 1] for i in range(P.shape[1])])
-    lo, hi = np.zeros((len(P), len(th))), np.full((len(P), len(th)), 200.0)
-    for _ in range(26):
-        t = (lo + hi) / 2
-        px, py = CENTRE[0] + t * np.cos(th), CENTRE[1] + t * np.sin(th)
-        back = py > cy; b = np.where(back, bk, bf); e = np.where(back, nk, n)
-        f = np.abs((px - cx) / np.where(px < cx, ai, a)) ** e + np.abs((py - cy) / b) ** e
-        lo, hi = np.where(f < 1, t, lo), np.where(f < 1, hi, t)
-    return (lo + hi) / 2
-
-
-def top_free_limit(body, th, zz, r_skin, z_top):
-    """Per (z, angle) the smallest radius about CENTRE of the top free space (green rim region + yellow sweep, as edge_cut)
-    at or outside the skin's inner wall (r_skin - WALL - 1), below the top edge z_top(angle); inf where none. The skin has
-    to stay inside it so that the top edge keeps its height."""
-    import trimesh
-    clip = kit.mf(trimesh.creation.box(bounds=[[-100, -150, B.RF_AZ - B.RF_ROLL_HUB_R], [250, 150, 400]]))
-    free = (green_rim(body)[0] ^ clip) + yellow_rest(body)
-    m = kit.tm(free ^ kit.mf(trimesh.creation.box(bounds=[[-10, -50, zz[0] - 1], [120, 60, zz[-1] + 1]])))
-    P = np.vstack([m.vertices, trimesh.sample.sample_surface(m, 600000, seed=3)[0]])
-    d = P[:, :2] - CENTRE; r = np.hypot(d[:, 0], d[:, 1])
-    i = np.round((np.arctan2(d[:, 1], d[:, 0]) - th[0]) / (th[1] - th[0])).astype(int) % len(th)
-    j = np.round((P[:, 2] - zz[0]) / (zz[1] - zz[0])).astype(int)
-    ok = (j >= 0) & (j < len(zz)); i, j, r = i[ok], j[ok], r[ok]
-    keep = r >= r_skin[j, i] - WALL - 1.0
-    lim = np.full(r_skin.shape, np.inf)
-    np.minimum.at(lim, (j[keep], i[keep]), r[keep])
-    lim[zz[:, None] > z_top[None] + 0.5] = np.inf
-    return lim
-
-
-FIT_MAX_CHANGE = 30.0               # fit-surface refuses a result that moves any control value further (mm / exponent units)
-
-
-def fit_surface():
-    """Re-fit the SURF control values (same heights): the tightest surface (least mean radius between the edges) that holds
-    the requirement, stays inside the top free space below the top edge
-    (so the top edge keeps its height), and obeys the constraints named above SURF. Prints the new SURF values."""
-    from scipy.optimize import minimize
-    body = kit.base(R.VARIANT)
-    E = dict(np.load(OUT / "thigh_shell_edges.npz"))
-    if TOP_RIM_Z:              # the skin holds what it covers up to the level rim
-        E["zt"] = rim_z(E["th"])
-    Q = requirement(body, E)
-    zz = np.arange(SURF_Z[0], SURF_Z[1] + 0.1, 1.0); th = np.linspace(-np.pi, np.pi, 72, endpoint=False)
-    zb = np.interp(th, E["th"], E["zb"], period=2 * np.pi); zt = np.interp(th, E["th"], E["zt"], period=2 * np.pi)
-    vis = (zz[:, None] >= zb[None] - 3) & (zz[:, None] <= zt[None] + 1)
-    R0 = _radial_grid(surface(zz), th)
-    lim = np.maximum(top_free_limit(body, th, zz, R0, zt) - 0.3, R0)
-    band = np.isfinite(lim); rows, cols = np.nonzero(band.any(1))[0], np.nonzero(band.any(0))[0]
-    print(f"{len(Q)} requirement points, {band.sum()} free-space cells", flush=True)
-    sizes = np.cumsum([0] + [len(SURF[k][1]) for k in RING])
-    def unpack(v):
-        return {k: (SURF[k][0], v[sizes[i]:sizes[i + 1]]) for i, k in enumerate(RING)}
-    BQ = {k: _spline_basis(SURF[k][0], Q[:, 2]) for k in RING}
-    def lev(v, m):
-        s = unpack(v); P = np.stack([BQ[k][m] @ s[k][1] for k in RING], -1)
-        return level(lower_section(Q[m, 2], P, s), Q[m])
-    zm = np.arange(SURF_Z[0], SURF_Z_MID + 0.1, 2.0)
-    def mono(v):
-        cx, cy, a, bf, bk = surface(zm, unpack(v), nu=1)[:, :5].T
-        return 100.0 * np.concatenate([cx + a, a - cx, bf - cy, cy + bk])
-    def bounds(v):            # on the spline: the lower section's own targets (LOW_*) are not fitted here
-        P = surface(zz, unpack(v), lower=False)
-        return np.concatenate([P[:, 5:7].ravel() - SURF_N["min"], SURF_N["front_max"] - P[:, 5], SURF_N["back_max"] - P[:, 6],
-                               SURF_N["round_max"] - P[zz <= SURF_Z_MID, 5], P[:, 1] - SURF_N["cy"][0], SURF_N["cy"][1] - P[:, 1],
-                               (P[zz >= SURF_N.get("top_z", 1e9), 5:7] - SURF_N.get("top_n_min", 0.0)).ravel()])   # boxy (straight walls) up top
-    def free(v):
-        return (lim[np.ix_(rows, cols)] - _radial_grid(surface(zz[rows], unpack(v)), th[cols]))[band[np.ix_(rows, cols)]]
-    def obj(v):              # the tightest skin (owner 2026-12-04: "no need for the large offsets"; was: closest to today's skin)
-        return float(np.mean(_radial_grid(surface(zz, unpack(v)), th)[vis]))
-    v = np.concatenate([np.asarray(SURF[k][1], float) for k in RING])
-    v0 = v.copy()
-    L0 = lev(v, slice(None)).max()
-    if L0 > 1.0:     # a covered part reaches outside today's skin: SLSQP starts infeasible (2026-11-20: it then ran away)
-        Lq = lev(v, slice(None)); jq = int(np.argmax(Lq))
-        print(f"start: max level {L0:.4f} > 1 at {np.round(Q[jq], 1)} ({int((Lq > 1).sum())} requirement points outside)", flush=True)
-    if L0 > 1.0:     # start from a feasible skin: grow the half-widths until it holds every requirement point
-        grow = np.zeros_like(v)
-        for k in ("a", "b_front", "b_back"):
-            grow[sizes[RING.index(k)]:sizes[RING.index(k) + 1]] = 1.0
-        for _ in range(40):
-            v = v + 0.5 * grow
-            if lev(v, slice(None)).max() <= 1.0:
-                break
-        print(f"feasible start: half-widths grown {float(np.max(np.abs(v - v0))):.1f} mm, max level {lev(v, slice(None)).max():.4f}", flush=True)
-    act = lev(v, slice(None)) > 0.85
-    for _ in range(4):
-        m = np.nonzero(act)[0]
-        r = minimize(obj, v, method="SLSQP", options=dict(maxiter=300, ftol=1e-7),
-                     constraints=[dict(type="ineq", fun=lambda v, m=m: 1.0 - lev(v, m)), dict(type="ineq", fun=mono),
-                                  dict(type="ineq", fun=bounds)])   # no top free-space constraint since 2026-12-04: the
-                                  # build sets the top edge from the new skin (it no longer has to keep its height)
-        v = r.x; L = lev(v, slice(None))
-        print(f"{r.message}: mean sq radial change {r.fun:.3f} mm2, max level {L.max():.4f}", flush=True)
-        if L.max() <= 1.0 + 1e-4:
-            break
-        act |= L > 0.97
-    # fail loudly instead of printing a run-away surface (2026-11-20: from an infeasible start SLSQP ended at control values in
-    # the thousands with "Positive directional derivative for linesearch")
-    change = float(np.max(np.abs(v - v0)))
-    if not (r.success and np.all(np.isfinite(v)) and L.max() <= 1.0 + 1e-4 and change <= FIT_MAX_CHANGE):
-        raise SystemExit(f"fit-surface did not converge ({r.message}; max level {L.max():.4f}, largest control value change "
-                         f"{change:.2f} > {FIT_MAX_CHANGE} allowed or solver failed): SURF left as committed")
-    print(f"largest control value change {change:.3f} (mm, or exponent units)")
-    s = unpack(v)
-    print("SURF = {"); [print(f'    "{k}": ({tuple(s[k][0])}, ({", ".join(f"{x:.3f}" for x in s[k][1])},)),') for k in RING]; print("}")
-
-
 def stations(body=None, dz=1.0):
     """Dense rings: angles th, heights zz, outer radial ro and inner radial ri (outer offset inward by WALL) from CENTRE."""
     from scipy.interpolate import PchipInterpolator
@@ -481,23 +362,6 @@ def skin(th, zz, Ro, Ri):
     if t.volume < 0:
         t.invert()
     return t
-
-
-def prism_y(poly_xz, y0=-80.0, y1=80.0):
-    import trimesh
-    from shapely.geometry import Polygon
-    m = trimesh.creation.extrude_polygon(Polygon(poly_xz), y1 - y0)       # along +z in (x, y) -> map to (x, z) / y
-    v = m.vertices.copy(); m.vertices = np.c_[v[:, 0], v[:, 2] + y0, v[:, 1]]
-    m.invert()                                                           # the axis swap mirrors the solid
-    return m
-
-
-def prism_x(poly_yz, x0=-20.0, x1=130.0):
-    import trimesh
-    from shapely.geometry import Polygon
-    m = trimesh.creation.extrude_polygon(Polygon(poly_yz), x1 - x0)
-    v = m.vertices.copy(); m.vertices = np.c_[v[:, 2] + x0, v[:, 0], v[:, 1]]
-    return m
 
 
 def dilated(m, vox=0.5, faces=None, clear=None, z=None):
@@ -630,8 +494,6 @@ def yellow_sweep(body):
 #     axis everything farther than that (minus CLEAR) is cut: a surface of revolution about the roll axis whose radius R(y)
 #     changes with y at most 1 mm per mm (front wall: the arc round the roll horn; back wall: a wider arc).
 KNEE_RANGE = tuple(BOM_CONFIG.joint_range("R_knee"))   # knee flexion the shell leaves room for: the declared joint range, no margin (owner 2026-11-23: shells close to about 1 mm at 95; was 110, owner 2026-11-18)
-PITCH_RANGE, ROLL_SWEEP = CFG["PITCH_RANGE"], CFG["ROLL_SWEEP"]
-KNEE_PARTS = CFG["KNEE_PARTS"]
 TOP_PARTS = CFG["TOP_PARTS"]
 RIM_R_MAX = 80.0                     # rim radius about the roll axis where the green connector never comes (beyond the shell)
 RIM_DPSI = 0.6                       # the rim radius grows at most this many mm per degree about the roll axis (smooth ramps)
@@ -640,31 +502,6 @@ RIM_DPSI = 0.6                       # the rim radius grows at most this many mm
 def _rel(body, link, dq):
     q = {**body.standing, **dict(zip(R.J, (0.0,) * 4)), **dq}
     return np.linalg.inv(body.link_T("R_roll_link", q)) @ body.link_T(link, q)
-
-
-def knee_pit(body):
-    """Prism (along x) of the shin's swept polar envelope about the knee axis, + CLEAR."""
-    T1 = _rel(body, "R_shin", dict(R_knee=30.0))
-    a = np.linalg.lstsq(np.eye(3) - T1[:3, :3], T1[:3, 3], rcond=None)[0]          # a point on the knee axis (x)
-    P = []
-    for n in KNEE_PARTS:
-        m = R.closed(body, n); V = m.vertices[m.vertices[:, 2] > 86.0]
-        for k in np.arange(KNEE_RANGE[0], KNEE_RANGE[1] + 0.1, 2.5):
-            T = _rel(body, "R_shin", dict(R_knee=k)); P.append((V @ T[:3, :3].T + T[:3, 3])[:, 1:] - a[1:])
-    P = np.vstack(P)
-    phi = np.degrees(np.arctan2(P[:, 1], P[:, 0])); r = np.hypot(P[:, 0], P[:, 1])
-    bins = np.arange(-180, 180); env = np.zeros(len(bins))
-    np.maximum.at(env, np.clip((phi + 180).astype(int), 0, 359), r)
-    up = bins >= -90                                   # from straight down (-90) over the back to straight up: never grows
-    env[up] = np.maximum.accumulate(env[up][::-1])[::-1]   # going up -> a clean arc ending in one radial edge (no saw teeth)
-    env = np.max([np.roll(env, s) for s in range(-3, 4)], axis=0)
-    env = np.where(env > 0, env + CLEAR, 0.0)
-    th = np.radians(bins + 0.5)
-    from shapely.geometry import MultiPoint
-    poly = MultiPoint([(a[1] + e * np.cos(t), a[2] + e * np.sin(t)) for e, t in zip(env, th)]).convex_hull   # clean arc + chord
-    return kit.mf(prism_x(list(poly.exterior.coords)[:-1])), dict(axis_y_z=[round(float(a[1]), 2), round(float(a[2]), 2)],
-                                      radius_mm=round(float(env.max()), 1),
-                                      up_to_deg_above_back=int(bins[(env >= env.max() - 1.0)].max()))
 
 
 def hip_pitch_roll_pairs():
@@ -754,7 +591,7 @@ def green_rim(body):
 # it and |dz/ds| <= TOP_SLOPE_MAX along the edge (s = arc length round the outer skin at TOP_RING_Z); still on the safe
 # side of the free space at every angle (same CLEAR as before). The covered parts' tops (roll case 200.1, yellow arm hubs
 # 202.4) stand up to 16 mm above it (as before at the slots; now all round); fabric covers them. Values chosen from the
-# look (drawing-sheets/roll-flip/thigh-shell-top-before / -after.png, thigh_shell_views.py top).
+# look (drawing-sheets/roll-flip/thigh-shell-top-before / -after.png).
 EDGE_K = 3                           # Fourier harmonics of the top edge when TOP_EDGE_KNOTS is [] (was 5)
 TOP_PEAK_CAP = CFG["TOP_PEAK_CAP"]
 TOP_DIP_CAP = CFG["TOP_DIP_CAP"]
@@ -909,27 +746,6 @@ def plane_cutter(cpq, far=400.0):
     c, p, q = cpq
     box = kit.mf(trimesh.creation.box(bounds=[[-300, -300, -far], [400, 300, 0.0]]))
     return box.transform(np.array([[1, 0, 0, 0], [0, 1, 0, 0], [p, q, 1, c]], float))
-
-
-def edge_cutter(th, z_edge, top, far=400.0):
-    """Closed solid on the far side of the edge height z_edge(theta): an annulus about CENTRE (r 1..160)."""
-    import trimesh
-    n = len(th); r0, r1 = 1.0, 160.0
-    zf = far if top else -far
-    c, s_ = np.cos(th), np.sin(th)
-    rings = [np.c_[CENTRE[0] + r * c, CENTRE[1] + r * s_, z] for r, z in
-             ((r0, z_edge), (r1, z_edge), (r1, np.full(n, zf)), (r0, np.full(n, zf)))]
-    V = np.vstack(rings); F = []
-    for q in range(4):
-        a0, b0 = q * n, ((q + 1) % 4) * n
-        for j in range(n):
-            j1 = (j + 1) % n
-            F += [[a0 + j, a0 + j1, b0 + j1], [a0 + j, b0 + j1, b0 + j]]
-    t = trimesh.Trimesh(V, np.array(F), process=True)
-    t.fix_normals()
-    if t.volume < 0:
-        t.invert()
-    return kit.mf(t)
 
 
 def _skin_r(th, z):
@@ -1263,14 +1079,6 @@ def edge_cut(body, tube, stations_, covers):
     return cut_t + cut_b, info, dict(th=th, zt=zt, zb=zb, req_t=req_t), z_e
 
 
-def relief_sweep(body):
-    rim, rinfo = green_rim(body)
-    print("top rim (arc about the roll axis)", rinfo, flush=True)
-    pit, info = knee_pit(body)
-    print("knee pit", info, flush=True)
-    return rim + pit
-
-
 def B_roll(q):
     a = np.radians(q)
     Rm = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
@@ -1392,6 +1200,17 @@ def build():
                 bosses.append(trimesh.creation.box(bounds=[[xa, y0, z - BOSS_WEB_H / 2], [xb, y1, z + BOSS_WEB_H / 2]]))
         holes.append(trimesh.creation.cylinder(SLEEVE_R, 40.0, sections=48, transform=_ty(x, tip + sg * 15.0, z)))
         holes += head_seat_cutters(x, y_out, z, sg, q["fit"]["y_seat"], q.get("skin_normal"))
+    ribs = []
+    for y_tip, z0_, z1_, xs_ in FALL_RIBS:      # ribs inside the skin, their tips just off the Stage 4 plates: a fall's push goes through them
+        y_ft, y_sk, dz_ = FALL_RIB_FOOT["y"][0], FALL_RIB_FOOT["y"][1], FALL_RIB_FOOT["dz"]
+        rib = lambda x_, prof: trimesh.convex.convex_hull([[x_ + sx * FALL_RIB_T / 2, y, z] for sx in (-1, 1) for y, z in prof])
+        ys_ = sorted((y_tip, y_tip + math.copysign(2.0, y_tip)))
+        far = math.copysign(60.0, y_tip); ft = math.copysign(y_ft, y_tip); sk = math.copysign(y_sk, y_tip)
+        for x_ in xs_:
+            ribs.append(trimesh.creation.box(bounds=[[x_ - FALL_RIB_T / 2 - 0.5, ys_[0], z0_ - 0.5], [x_ + FALL_RIB_T / 2 + 0.5, ys_[1], z1_ + 0.5]]))
+            bosses.append(rib(x_, [(y_tip, z0_), (y_tip, z1_), (far, z0_), (far, z1_)]))
+            if y_tip < 0:              # the front ribs' sloped foot along the skin
+                bosses.append(rib(x_, [(ft, z0_), (ft, z1_), (sk, z0_ - dz_[0]), (sk, z1_ + dz_[1]), (far, z0_ - dz_[0]), (far, z1_ + dz_[1])]))
     hull_out = kit.mf(_outer_hull(th, zs, ro))
     boss = M.Manifold.batch_boolean([kit.mf(b) for b in bosses], M.OpType.Add) ^ hull_out
     round_ = ((M.Manifold.batch_boolean([kit.mf(b) for b in fillets], M.OpType.Add) ^ hull_out) - cut) if fillets else None
@@ -1399,7 +1218,7 @@ def build():
     if S4_RELIEF:              # the inner wall clear of the Stage 4 bracket's inboard corners (the outer skin is the leg master as approved)
         box = kit.mf(trimesh.creation.box(bounds=[[-50, -100, S4_RELIEF["z"][0]], [150, 100, S4_RELIEF["z"][1]]]))
         keep = M.Manifold.batch_boolean([kit.mf(trimesh.creation.cylinder(BOSS_R + 1.0, 80.0, sections=48, transform=_ty(q["x"], 0.0, q["z"])))
-                                         for q in posts], M.OpType.Add)
+                                         for q in posts] + [kit.mf(r) for r in ribs], M.OpType.Add)   # nor off the ribs' tips
         relief = (dilated(s4, vox=0.2, clear=S4_RELIEF["clear"], z=S4_RELIEF["z"]) ^ box) - keep
         v0 = shell.volume(); shell = shell - relief
         edge_info["s4_relief"] = dict(S4_RELIEF, removed_mm3=round(v0 - shell.volume(), 2))
@@ -1467,8 +1286,12 @@ def build():
 # under the skin over its whole disc; the sleeve is the longest shop length that leaves the head there (post_fit), and the
 # screw the shortest standard length whose thread runs through the whole nut with its tip POST_TIP_MIN short of the post
 # bore's bottom. stack = head seat (the sleeve's outer end) to the nut's near face, reference = nut height.
+# Hardware set (T-nbjes7): the sleeves are set tubes (the longest set length under the head's place), the screws set lengths;
+# the back posts hold a brass M3 x 4 heat-set insert flush with the tip instead of a tip wall and nut
+# (build_upper_hip_connectors.bom.yaml RF_POST_INSERT_REAR): head -> sleeve -> insert, the M3x6 3.5 mm into the insert.
 SLEEVE_R, SLEEVE_BORE_R = CFG["SLEEVE_R"], CFG["SLEEVE_BORE_R"]
 BOSS_R = CFG["BOSS_R"]
+FALL_RIBS, FALL_RIB_T, FALL_RIB_FOOT = CFG["FALL_RIBS"], CFG["FALL_RIB_T"], CFG["FALL_RIB_FOOT"]
 BOSS_FILLET_R, BOSS_FILLET_SINK = CFG["BOSS_FILLET_R"], 0.8   # mm: round at the front boss roots; depth its foot is sunk into the wall
 SPLIT_Y = CFG["SPLIT_Y"]             # front half y < SPLIT_Y[0], back half y > SPLIT_Y[1]
 BOSS_WEB_GAP, BOSS_WEB_H = 1.5, 8.0  # mm: boss-to-wall gap that gets a web, web height
@@ -1485,8 +1308,16 @@ HEAD_DISC_R = [0.0, 1.2, 2.3, 3.1]  # radii (mm) the skin is sampled at over the
 CS_HEAD, NUT_STD, THREAD = CFG["CS_HEAD"], CFG["NUT_STD"], CFG["THREAD"]
 
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fastening"))
-import shop_sleeves as SS  # noqa: E402  shop sizes (M-stwfam)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "standard-hardware"))
+import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): set tubes, screw lengths, the M2 / M3 inserts
+SET_LENGTHS = HS.load()["screws"]["lengths_mm"]
+
+
+def set_tube(thread, span, od=None):
+    """The set tube for a span (HS.tube) as the dict the shop sleeves gave (screw, od, id, length, pieces, recess, span); od is
+    the set's (an M2 3.0 / 4.0 bore becomes 3.5)."""
+    t = HS.tube(thread, span)
+    return dict(screw=thread, od=t["od"], id=t["id"], length=t["length"], pieces=t["pieces"], recess=t["recess"], span=t["span"])
 
 def _hw():
     sys.path.insert(0, str(R.ROOT / "robot/body/fastening"))
@@ -1502,8 +1333,9 @@ def shell_posts(th, zs, ro):
     for half, sg, posts in (("front", -1.0, B.RF_POSTS), ("back", 1.0, B.RF_POSTS_R)):
         for i, ((x, z), tip, _nut) in enumerate(posts):
             stem = f"Thigh_carrier_shell_thigh_front_{i + 1}" if half == "front" else f"Thigh_rear_carrier_shell_thigh_back_{i + 1}"
+            insert = half == "back" and B.RF_POST_INSERT_REAR
             out.append(dict(half=half, i=i + 1, stem=stem, x=x, z=z, tip_y=tip, sg=sg, skin_y=_outer_y(th, zs, ro, x, z, sg),
-                            nut_face_y=B.rf_post_nut_face(tip, _nut),
+                            nut_face_y=None if insert else B.rf_post_nut_face(tip, _nut), insert=insert,
                             skin_y_over_head=[_outer_y(th, zs, ro, x + r * np.cos(a), z + r * np.sin(a), sg)
                                               for r in HEAD_DISC_R for a in np.linspace(0, 2 * np.pi, 24, endpoint=False)],
                             skin_normal=_skin_normal_at(th, zs, ro, x, z, sg)))
@@ -1543,24 +1375,34 @@ def post_fit(q, s4):
     bottom = _bore_bottom(s4, q["x"], q["z"], tip, sg)
     u_skin = float(min(sg * np.asarray(q["skin_y_over_head"])))           # the skin's lowest point over the head pocket
     span = (u_skin - HEAD_BELOW_SKIN - k) - sg * tip                     # tip -> the highest head seat that keeps the head under
-    ss = SS.shop_sleeve(THREAD, span)
+    ss = set_tube(THREAD, span)
     y_seat = tip + sg * ss["length"] * ss["pieces"]
+    if q.get("insert"):     # the brass insert flush with the tip: the longest set length whose point stays POST_TIP_MIN off the
+        #                     insert hole's bottom (the hole, not the insert, ends the bore)
+        ins_len = HS.load()["inserts"]["sizes"][THREAD]["length_mm"]
+        stack, free = abs(y_seat - tip), abs(bottom - tip)
+        fits = [L for L in SET_LENGTHS[THREAD] if stack + free - L >= POST_TIP_MIN - 1e-6]
+        L = max(fits)
+        return dict(length_mm=float(L), y_seat=round(y_seat, 3), y_head_top=round(y_seat + sg * k, 3), sleeve=ss,
+                    head_below_skin_min_mm=round(u_skin - sg * (y_seat + sg * k), 3), stack_mm=round(stack, 3),
+                    free_mm=round(free, 3), bore_bottom_y=round(bottom, 3), nut_face_y=None, insert_len_mm=ins_len,
+                    tip_wall_mm=0.0, fits=bool(L - pt - stack >= ins_len - 1e-6))
     stack, free = abs(y_seat - nf), abs(bottom - nf)
-    fits = [L for L in head["lengths"] if L - pt >= stack + m - 1e-6 and stack + free - L >= POST_TIP_MIN - 1e-6]
+    fits = [L for L in SET_LENGTHS[THREAD] if L - pt >= stack + m - 1e-6 and stack + free - L >= POST_TIP_MIN - 1e-6]
     if not fits:
-        # A shorter shop sleeve can move the head in far enough to use the next standard screw length.
-        for length in reversed(SS.lengths(THREAD, ss["od"])):
+        # A shorter set tube can move the head in far enough to use the next set screw length.
+        for length in sorted(HS.load()["tubes"]["lengths_mm"], reverse=True):
             if length >= ss["length"] * ss["pieces"] or u_skin - (sg * tip + length + k) > POST_RECESS_MAX:
                 continue
             candidate_stack = abs(tip - nf) + length
-            fits = [L for L in head["lengths"] if L - pt >= candidate_stack + m - 1e-6
+            fits = [L for L in SET_LENGTHS[THREAD] if L - pt >= candidate_stack + m - 1e-6
                     and candidate_stack + free - L >= POST_TIP_MIN - 1e-6]
             if fits:
-                ss = SS.shop_sleeve(THREAD, length, od=ss["od"])
+                ss = set_tube(THREAD, length)
                 ss.update(span=round(span, 3), recess=round(span - length, 3))
                 y_seat, stack = tip + sg * length, candidate_stack
                 break
-    L = min(fits) if fits else SP.choose_length(stack, free - pt, nut["reference_engagement_mm"], head["lengths"], pt)["length_mm"]
+    L = min(fits) if fits else SP.choose_length(stack, free - pt, nut["reference_engagement_mm"], SET_LENGTHS[THREAD], pt)["length_mm"]
     return dict(length_mm=float(L), y_seat=round(y_seat, 3), y_head_top=round(y_seat + sg * k, 3), sleeve=ss,
                 head_below_skin_min_mm=round(u_skin - sg * (y_seat + sg * k), 3), stack_mm=round(stack, 3),
                 free_mm=round(free, 3), bore_bottom_y=round(bottom, 3), nut_face_y=round(nf, 3),
@@ -1593,8 +1435,12 @@ def post_screws(posts, body):
         fit = q.get("fit") or post_fit(q, s4)
         nf, free, L, y_seat = fit["nut_face_y"], fit["free_mm"], fit["length_mm"], fit["y_seat"]
         y_head = fit["y_head_top"]
-        dist = abs(y_seat - nf)                                      # head seat (sleeve end) -> nut near face
-        pick = SP.choose_length(dist, free - pt, nut["reference_engagement_mm"], [L], pt)
+        ins = q.get("insert")
+        if ins:              # into the brass insert flush with the post tip: its face is the opening, its length the reference
+            nf = tip
+        dist = abs(y_seat - nf)                                      # head seat (sleeve end) -> nut near face / insert face
+        ref = fit["insert_len_mm"] if ins else nut["reference_engagement_mm"]
+        pick = SP.choose_length(dist, free if ins else free - pt, ref, [L], pt)
         eng = pick["engagement_mm"]
         plan = dict(thread=THREAD, head_dia_mm=head["dk"], head_height_mm=head["k"], length_mm=L, point_mm=pt, countersunk=False,
                     axis_out=np.array([0.0, sg, 0.0]), opening=np.array([x, nf, z]), stack_mm=dist)
@@ -1608,15 +1454,25 @@ def post_screws(posts, body):
         sl = kit.mf(tube) - kit.mf(bore)
         sleeves[q["half"]].append(sl)
         over = np.array(q["skin_y_over_head"]) - y_head
-        r = dict(site=q["stem"], post_xz_mm=[x, z], half=q["half"], head_standard=CS_HEAD, length_mm=L,
-                 head_below_skin_min_mm=fit["head_below_skin_min_mm"], sleeve=fit["sleeve"], fits_full_nut_and_tip_margin=fit["fits"],
-                 post_tip_wall_mm=fit["tip_wall_mm"], nut_face_y_mm=nf,
-                 head_seat_to_nut_mm=round(dist, 3), nut_to_bore_bottom_mm=round(free, 3),
-                 thread_in_nut_mm=round(min(max(eng, 0.0), nut["m"]), 3), nut_height_mm=nut["m"],
-                 thread_past_nut_mm=round(eng - nut["m"], 3), tip_to_bore_bottom_mm=round(dist + free - L, 3),
-                 shortfall_mm=pick["shortfall_mm"], overrun_mm=pick["overrun_mm"],
-                 skin_vs_head_top_over_head_disc_mm=[round(float((-sg * over).min()), 2), round(float((-sg * over).max()), 2)],
-                 sleeve_len_mm=round(sl_len, 3))
+        if ins:
+            r = dict(site=q["stem"], post_xz_mm=[x, z], half=q["half"], head_standard=CS_HEAD, length_mm=L,
+                     head_below_skin_min_mm=fit["head_below_skin_min_mm"], sleeve=fit["sleeve"], fills_insert=fit["fits"],
+                     insert=f"brass M3 x {fit['insert_len_mm']:g} heat-set insert flush with the post tip (y {tip})",
+                     head_seat_to_insert_mm=round(dist, 3), insert_face_to_hole_bottom_mm=round(free, 3),
+                     thread_in_insert_mm=round(min(max(eng, 0.0), fit["insert_len_mm"]), 3), insert_len_mm=fit["insert_len_mm"],
+                     tip_to_hole_bottom_mm=round(dist + free - L, 3), shortfall_mm=pick["shortfall_mm"], overrun_mm=pick["overrun_mm"],
+                     skin_vs_head_top_over_head_disc_mm=[round(float((-sg * over).min()), 2), round(float((-sg * over).max()), 2)],
+                     sleeve_len_mm=round(sl_len, 3))
+        else:
+            r = dict(site=q["stem"], post_xz_mm=[x, z], half=q["half"], head_standard=CS_HEAD, length_mm=L,
+                     head_below_skin_min_mm=fit["head_below_skin_min_mm"], sleeve=fit["sleeve"], fits_full_nut_and_tip_margin=fit["fits"],
+                     post_tip_wall_mm=fit["tip_wall_mm"], nut_face_y_mm=nf,
+                     head_seat_to_nut_mm=round(dist, 3), nut_to_bore_bottom_mm=round(free, 3),
+                     thread_in_nut_mm=round(min(max(eng, 0.0), nut["m"]), 3), nut_height_mm=nut["m"],
+                     thread_past_nut_mm=round(eng - nut["m"], 3), tip_to_bore_bottom_mm=round(dist + free - L, 3),
+                     shortfall_mm=pick["shortfall_mm"], overrun_mm=pick["overrun_mm"],
+                     skin_vs_head_top_over_head_disc_mm=[round(float((-sg * over).min()), 2), round(float((-sg * over).max()), 2)],
+                     sleeve_len_mm=round(sl_len, 3))
         rep.append(r)
         lbl = f"M3x{L:g}"
         for side in ("R", "L"):
@@ -1626,17 +1482,20 @@ def post_screws(posts, body):
             rows.append(dict(name=sn, physical_part_id=sn, bom_group=f"{side}_thigh_shell_{lbl}_button", owning_link=f"{side}_roll_link",
                              role="fastener_proxy", **R.save_npz(sn, ms), volume_mm3=round(float(ms.volume), 3),
                              mass_kg=round(float(ms.volume) * STEEL / 1000.0, 7),
-                             material=f"{CS_HEAD} {lbl} (hex socket button head, in a pocket under the shell skin, on the shop sleeve's end) into the {NUT_STD} M3 nut in the "
+                             material=f"{CS_HEAD} {lbl} (hex socket button head, in a pocket under the shell skin, on the set tube's end) into the "
+                                      + ("brass M3 heat-set insert" if ins else f"{NUT_STD} M3 nut") + " in the "
                                       f"Stage 4 post; head dk {head['dk']} (theoretical) x k {head['k']}, shank dia 3, {pt} mm point (envelope)",
                              color=list(CFG["SCREW_COLOR"]), display_group="mechanism", display_groups=["mechanism"],
                              overlay_id="actuators_and_hardware", parent_assembly="complete_fdm_ape_body_assembly",
                              inspection_reference=False, mass_basis=STEEL_BASIS,
-                             roll_flip="generated from the shell's head pocket and the post's nut by thigh_shell.py post_screws",
-                             screw_plan=dict(hole_id=f"{q['stem']}: nut in the Stage 4 post", thread_label="M3", head_standard=CS_HEAD,
-                                             length_mm=L, stack_mm=round(dist, 3), engagement_mm=round(eng, 3),
-                                             reference_engagement_mm=nut["reference_engagement_mm"], hole_depth_mm=round(free, 3),
+                             roll_flip="generated from the shell's head pocket and the post's " + ("insert" if ins else "nut") + " by thigh_shell.py post_screws",
+                             screw_plan=dict(hole_id=f"{q['stem']}: " + ("insert" if ins else "nut") + " in the Stage 4 post", thread_label="M3",
+                                             head_standard=CS_HEAD, length_mm=L, stack_mm=round(dist, 3), engagement_mm=round(eng, 3),
+                                             reference_engagement_mm=ref, hole_depth_mm=round(free, 3),
                                              tip_margin_mm=round(dist + free - L, 3), shortfall_mm=pick["shortfall_mm"],
                                              overrun_mm=pick["overrun_mm"], stack_change_to_fit_mm=pick["stack_change_to_fit_mm"])))
+            if ins:
+                continue
             nn = f"{side}_{q['stem']}_nut"
             mn = mir(nm)
             rows.append(dict(name=nn, physical_part_id=nn, bom_group=f"{side}_thigh_shell_nut_M3", owning_link=f"{side}_roll_link",
@@ -1714,15 +1573,21 @@ THIGH_SIDE = ('R_knee_ST3025_case', 'R_thigh_roll_flip', 'R_knee_ST3025_PA2x8_0'
 
 # Owner 2026-11-18 ("move the mounting points elsewhere"): the cut takes the cover's two M3 screws (z 102, into nuts in the
 # frame's back plate). New mounts: the cover's side wings sit ~6 mm outboard of the shin frame's side walls, which are
-# solid 7 mm (medial) / 9 mm (lateral) at y 9.8..14.3, z 73..91, right behind the ankle motor. Per side two PA2x8
-# self-tapping screws along x, head recessed in a counterbore on the cover's outer skin, through a boss that bridges the
-# gap (0.2 mm short of the frame), biting into a pilot hole drilled in the frame wall. Clear of the ankle-motor screw hole
+# solid 7 mm (medial) / 9 mm (lateral) at y 9.8..14.3, z 73..91, right behind the ankle motor. Per side two M2 button-head
+# screws along x (PA2x8 self-tapping before the hardware set), head recessed in a counterbore on the cover's outer skin,
+# through a boss that bridges the gap, into a brass M2 x 3 heat-set insert in the frame wall. Clear of the ankle-motor screw hole
 # at (y 10.9, z 84.7, lateral) and (y 10, z 89), and of the ankle coupler (x 24.8 .. 79.8, below z 71.5). (y, z) right leg, shin frame.
 MOUNT_YZ = CFG["MOUNT_YZ"]
 BOSS_D, HOLE_D, CB_D, CB_DEPTH = CFG["BOSS_D"], CFG["HOLE_D"], CFG["CB_D"], CFG["CB_DEPTH"]
-PILOT_D, PILOT_DEPTH, BOSS_GAP = CFG["PILOT_D"], CFG["PILOT_DEPTH"], CFG["BOSS_GAP"]
+INSERT_HOLE_D, TIP_BORE_D, BOSS_GAP = CFG["INSERT_HOLE_D"], CFG["TIP_BORE_D"], CFG["BOSS_GAP"]
+INSERT_BED_CHAMFER = CFG["INSERT_BED_CHAMFER"]
                                                        # on the frame wall (was 0.2 short: an open clamp gap under the head)
-PA2_ENG = CFG["PA2_ENG"]
+# hardware set (T-nbjes7, owner: thread-forming PA2 screws become M2 screws into the M2 x 3 heat-set insert): a brass insert
+# flush with the frame's side wall face (hole INSERT_HOLE_D, the insert's length + INSERT_HOLE_EXTRA deep), the screw's tip in
+# a TIP_BORE_D bore beyond it, POST_TIP_MIN short of its bottom; the screw the shortest set M2 length whose thread fills the insert
+INSERT_LEN = HS.load()["inserts"]["sizes"]["M2"]["length_mm"]      # 3.0
+INSERT_HOLE_EXTRA = 0.3       # construction: the insert hole past the insert (melt)
+M2_MINOR_D = 1.567            # ISO 724 M2 minor diameter: the insert's modelled bore (robot/body/neck-head/head_carrier_posts.json)
 BOSS_BACK = CFG["BOSS_BACK"]
 BOSS_END_Y = 18.0  # construction: above this y the boss end is bevelled back to the wing (the frame wall face ends at y 17.5)
 BOSS_END_BEVEL_DEG = 67.5  # construction: that bevel's turn (its face runs 90 - this from the end face's +y direction)
@@ -1741,7 +1606,6 @@ COUPLER, ANKLE_PITCH = 'R_ankle_coupler_combined', 'R_ankle_pitch'  # constructi
 CB_CHAMFER_SINK = 0.9  # construction: the counterbore's entry chamfer starts this far under the deepest rim point (+y side)
 CB_CHAMFER_LEN = 4.0  # construction: length along the axis of the oblique chamfer cone (outward, past the skin)
 SLV_D, SLV_BORE_D = CFG["SLV_D"], CFG["SLV_BORE_D"]
-PA2_L, PA2_HD, PA2_HH, PA2_D, PA2_PT = CFG["PA2_L"], CFG["PA2_HD"], CFG["PA2_HH"], CFG["PA2_D"], CFG["PA2_PT"]
 FRAME = 'R_shin_combined'  # construction (names): the shin frame the cover mounts to
 
 
@@ -1864,18 +1728,26 @@ def cover_mounts(cov, c, q, body):
         m = m + boss
         for s_ in ss:
             y, z, ff, fin, end, xs = s_["y"], s_["z"], s_["ff"], s_["fin"], s_["end"], s_["xs"]
-            wall = [d * (h[1] - h[0]) for h in (_hits_x(cov, y + r * np.cos(a), z + r * np.sin(a), x0)
-                                                for r in (0.0, BOSS_D / 2) for a in np.linspace(0, 2 * np.pi, 12, endpoint=False))]
+            wall = [d * (h[1] - h[0]) for h in (_hits_x(cov, y + r * np.cos(a), z + r * np.sin(a), x0)       # rays past the
+                                                for r in (0.0, BOSS_D / 2) for a in np.linspace(0, 2 * np.pi, 12, endpoint=False))
+                    if len(h) >= 2]                                                                       # wing's front edge miss it
             o_head = [_hits_x(cov, y + r * np.cos(a), z + r * np.sin(a), x0)[0]
                       for r in (0.0, CB_D / 2) for a in np.linspace(0, 2 * np.pi, 16, endpoint=False)]
             xo = _hits_x(cov, y, z, x0)[0]
-            # head seat: wholly under the skin, and deep enough for the reference engagement in the frame (PA2_ENG)
-            head_top = max(max(o_head, key=lambda v: d * v) + d * 0.2, ff - d * (PA2_L + PA2_HH - PA2_ENG), key=lambda v: d * v)
-            seat = head_top + d * PA2_HH                       # head bearing face = the sleeve's outer end
-            sv = SS.shop_sleeve("M2", abs(end - seat), od=SLV_D)   # the shop length that fits (M-stwfam): the head sits that much deeper
-            seat = end + (seat - end) * sv["length"] / abs(end - seat); head_top = seat - d * PA2_HH
+            # head seat: wholly under the skin; the set tube that fits from the boss end (its clamped end, on the frame wall), the
+            # head that much deeper in its counterbore; the screw the shortest set M2 length whose thread fills the insert
+            SP_, st_ = _hw()[:2]
+            hk, pt_ = st_["head_types"][CS_HEAD]["M2"]["k"], st_["point_mm"]
+            head_top = max(o_head, key=lambda v: d * v) + d * 0.2
+            seat = head_top + d * hk                           # head bearing face = the sleeve's outer end
+            sv = set_tube("M2", abs(end - seat))
+            seat = end + (seat - end) * sv["length"] * sv["pieces"] / abs(end - seat); head_top = seat - d * hk
+            stack = abs(end - seat)
+            L_ = float(min(l for l in SET_LENGTHS["M2"] if l - pt_ - stack >= INSERT_LEN - 1e-6))
+            tip_depth = L_ - stack                             # the point's end past the frame face
+            bore_depth = tip_depth + POST_TIP_MIN
             m = m - _cyl_x(xs - d * 4.0, end + d * 1.0, y, z, HOLE_D)
-            m = m - _cyl_x(seat - d * 0.01, end + d * 1.0, y, z, SLV_D)
+            m = m - _cyl_x(seat - d * 0.01, end + d * 1.0, y, z, sv["od"])
             m = m - _cyl_x(xs - d * 4.0, seat, y, z, CB_D)
             # entry chamfer from under the deepest rim point (+y, where the wing curves back at up to 45-55 deg): the
             # counterbore's rim on the slanted skin was a 45-60 deg knife edge. An oblique cone (hull of the counterbore
@@ -1888,26 +1760,31 @@ def cover_mounts(cov, c, q, body):
             m = m - M.Manifold.batch_hull([_cyl_x(xc, xc + d * 0.01, y, z, CB_D),
                                            _cyl_x(xc - d * CB_CHAMFER_LEN, xc - d * (CB_CHAMFER_LEN - 0.01), y + e, z, CB_D + 2 * e)])
             sleeves.append(_cyl_x(seat, end, y, z, sv["od"]) - _cyl_x(seat - d, end + d, y, z, sv["id"]))
-            tip = head_top + d * (PA2_HH + PA2_L)
-            ring_wall = []                                     # solid frame wall around the pilot (no other hole there)
+            tip = head_top + d * (hk + L_)
+            ring_wall = []                                     # solid frame wall around the insert (no other hole there)
             for a in np.linspace(0, 2 * np.pi, 16, endpoint=False):
-                h = np.array(_hits_x(fr, y + (PILOT_D / 2 + 1.0) * np.cos(a), z + (PILOT_D / 2 + 1.0) * np.sin(a), x0))
+                h = np.array(_hits_x(fr, y + (INSERT_HOLE_D / 2 + 1.0) * np.cos(a), z + (INSERT_HOLE_D / 2 + 1.0) * np.sin(a), x0))
                 k = [(d * (h[i] - ff), d * (h[i + 1] - ff)) for i in range(0, len(h) - 1, 2)]
-                ring_wall.append(sum(max(0.0, min(b2, PILOT_DEPTH + 0.5) - max(a2, -0.1)) for a2, b2 in k))
+                ring_wall.append(sum(max(0.0, min(b2, bore_depth + 0.5) - max(a2, -0.1)) for a2, b2 in k))
             sites.append(dict(y=y, z=z, side=side, dir=d, cover_outer_x=round(float(xo), 2), land_dia_mm=LAND_D,
                               land_bed_y=round(y_bed, 3), land_coupler_keep_radius_mm=None if coupler_keep is None else round(coupler_keep, 3),
                               skin_slant_across_boss_mm=round(float(np.ptp([_hits_x(cov, y + BOSS_D / 2 * np.cos(a), z + BOSS_D / 2 * np.sin(a), x0)[0]
                                                                         for a in np.linspace(0, 2 * np.pi, 16)])), 2),
                               wall_thickness_along_x_min_mm=round(float(min(wall)), 2),
                               boss_to_x=round(float(end), 2), boss_sunk_under_skin_mm=SINK,
-                              counterbore_depth_at_centre_mm=round(float(d * (head_top - xo)) + PA2_HH, 2),
+                              counterbore_depth_at_centre_mm=round(float(d * (head_top - xo)) + hk, 2),
                               head_top_x=round(float(head_top), 2), frame_face_x=round(float(ff), 2),
                               sleeve_x=[round(float(seat), 2), round(float(end), 2)], sleeve_len_mm=round(float(abs(end - seat)), 2), sleeve_shop=sv,
                               frame_wall_inner_x=round(float(fin), 2), screw_tip_x=round(float(tip), 2),
-                              thread_engagement_mm=round(float(d * (tip - ff)), 2),
-                              pilot_bottom_to_wall_inner_mm=round(float(d * (fin - ff) - PILOT_DEPTH), 2),
-                              solid_around_pilot_min_mm=round(float(min(ring_wall)), 2),
-                              screw_tip_to_pilot_bottom_mm=round(float(PILOT_DEPTH - d * (tip - ff)), 2)))
+                              screw=dict(thread="M2", head_standard=CS_HEAD, length_mm=L_, stack_mm=round(stack, 3), point_mm=pt_,
+                                         head_dia_mm=st_["head_types"][CS_HEAD]["M2"]["dk"], head_height_mm=hk),
+                              insert=dict(length_mm=INSERT_LEN, hole_d_mm=INSERT_HOLE_D, hole_depth_mm=round(INSERT_LEN + INSERT_HOLE_EXTRA, 2),
+                                          tip_bore_d_mm=TIP_BORE_D, tip_bore_depth_mm=round(bore_depth, 2)),
+                              thread_engagement_mm=round(float(L_ - pt_ - stack), 2),
+                              thread_in_insert_mm=round(float(min(L_ - pt_ - stack, INSERT_LEN)), 2),
+                              bore_bottom_to_wall_inner_mm=round(float(d * (fin - ff) - bore_depth), 2),
+                              solid_around_insert_min_mm=round(float(min(ring_wall)), 2),
+                              screw_tip_to_bore_bottom_mm=round(float(bore_depth - d * (tip - ff)), 2)))
     out = kit.tm(m)
     return trimesh_clean(out), sites, sleeves
 
@@ -1931,11 +1808,20 @@ def frame_pilots(man, sites, fronts=()):
         off = p.get("pilot_source_offset_mm") or p.get("native_step_offset_mm") or [0.0, 0.0, 0.0]
         sh = import_step(str(R.F.src(src))).moved(Location(tuple(float(v) for v in off)))
         v0 = sh.volume
-        for st in sites:
+        # the frame prints up +x on the right, -x on the left: its medial outer face (the outermost insert face, x 24.65 on the right) on the
+        # bed (the B-rep's bounding box is no reference: on the left frame it reads 0.4 mm past the face, from B-spline poles)
+        faces = [sx * st["frame_face_x"] for st in sites]
+        bed_x = min(faces) if sx > 0 else max(faces)
+        for st in sites:             # the insert's hole from the wall face, the screw tip's bore beyond it
             d = st["dir"] * sx
             x0 = sx * st["frame_face_x"] - d * 0.5
-            cyl = Solid.make_cylinder(PILOT_D / 2, PILOT_DEPTH + 0.5, Plane(origin=(x0, st["y"], st["z"]), z_dir=(d, 0, 0)))
-            sh = sh - cyl
+            ins = st["insert"]
+            sh = sh - Solid.make_cylinder(ins["hole_d_mm"] / 2, ins["hole_depth_mm"] + 0.5, Plane(origin=(x0, st["y"], st["z"]), z_dir=(d, 0, 0)))
+            sh = sh - Solid.make_cylinder(ins["tip_bore_d_mm"] / 2, ins["tip_bore_depth_mm"] + 0.5, Plane(origin=(x0, st["y"], st["z"]), z_dir=(d, 0, 0)))
+            if abs(sx * st["frame_face_x"] - bed_x) < 0.05:     # a mouth in the bed face: chamfered against the first layer's squish
+                c, r = INSERT_BED_CHAMFER, ins["hole_d_mm"] / 2
+                sh = sh - Solid.make_cone(r + c + 0.5, r, c + 0.5, Plane(origin=(x0, st["y"], st["z"]), z_dir=(d, 0, 0)))
+                st.setdefault("bed_chamfer_mm", {})["R" if sx > 0 else "L"] = c
         lips = []
         if fronts:
             sh, lips = frame_front_lips(sh, sx, fronts)
@@ -1950,7 +1836,8 @@ def frame_pilots(man, sites, fronts=()):
                        bounds_mm=[[round(bb.min.X, 3), round(bb.min.Y, 3), round(bb.min.Z, 3)], [round(bb.max.X, 3), round(bb.max.Y, 3), round(bb.max.Z, 3)]],
                        mass_kg=round(sh.volume * shell_material(n)[1] / 1000.0, 6),
                        mass_basis=f"native STEP volume x {shell_material(n)[1] * 1e3:g} g/cm3 ({shell_material(n)[0]}, the part's print setting)",
-                       roll_flip=f"{len(sites)} pilot holes dia {PILOT_D} x {PILOT_DEPTH} for the shin back cover's PA2x8 side screws"
+                       roll_flip=f"{len(sites)} M2 x {INSERT_LEN:g} heat-set insert holes dia {INSERT_HOLE_D} x {INSERT_LEN + INSERT_HOLE_EXTRA:g} "
+                                 f"(tip bores dia {TIP_BORE_D}) for the shin back cover's M2 side screws"
                                  + (f"; front lips {FRONT_LIP} mm with a pressed shop sleeve under the front cover's {len(lips)} M3x8, "
                                     "nut pockets behind them" if lips else ""))
         rep[n] = dict(volume_before_mm3=round(v0, 1), volume_after_mm3=round(sh.volume, 1), mesh_watertight=bool(tm.is_watertight),
@@ -1958,8 +1845,28 @@ def frame_pilots(man, sites, fronts=()):
     return rows, rep
 
 
+def frame_set_step(nm, sx, fronts, sites):
+    """Native STEP of the shin frame's front sleeve set (sx 1 right, -1 left): the lip sleeves and the side-wall heat-set inserts as
+    exact tubes on the axes their meshes use (K_tube), so the frame / own-sleeve overlap is read on the B-rep: its mesh boolean
+    crossed the frame STL's chords of the same cylinders (0.069 mm3 for 2 sleeves + 4 inserts, 0.0135 / 0.0105 each, all of it
+    tessellation). Manifest row fields."""
+    from build123d import Compound, Plane, Solid, export_step
+
+    def tube(o, d, length, od, bore):
+        p = Plane(origin=o, z_dir=d)
+        return Solid.make_cylinder(od / 2.0, length, p) - Solid.make_cylinder(bore / 2.0, length, p)
+    sol = [tube((sx * st["x"], FRONT_FACE_Y, st["z"]), (0.0, 1.0, 0.0), st["sleeve_end_y"] - FRONT_FACE_Y, st["sleeve"]["od"], st["sleeve"]["id"])
+           for st in fronts]
+    sol += [tube((sx * st["frame_face_x"], st["y"], st["z"]), (sx * st["dir"], 0.0, 0.0), INSERT_LEN, INSERT_HOLE_D, M2_MINOR_D)
+            for st in sites]
+    sh = Compound(children=[s for t in sol for s in t.solids()])
+    f = OUT / f"{nm}.step"; export_step(sh, str(f))
+    return dict(native_step=str(f.relative_to(R.ROOT)), native_step_sha256=hashlib.sha256(f.read_bytes()).hexdigest(),
+                native_step_offset_mm=[0.0, 0.0, 0.0])
+
+
 def cover_sleeve_rows(solids):
-    """One steel-sleeve row per leg (the four sleeves under the PA2 heads of the shin back cover)."""
+    """One steel-sleeve row per leg (the four sleeves under the side-screw heads of the shin back cover)."""
     import manifold3d as M
     sm = kit.tm(M.Manifold.batch_boolean(solids, M.OpType.Add))
     rows = []
@@ -1970,7 +1877,7 @@ def cover_sleeve_rows(solids):
                          volume_mm3=round(float(ms.volume), 3), mass_kg=round(float(ms.volume) * STEEL / 1000.0, 6),
                          color=[215, 222, 230, 255], mass_basis="304 SS sleeves, " + STEEL_BASIS,
                          material=f"304 stainless tube dia {SLV_D:g} / {SLV_BORE_D:g}, pressed into the cover's side bosses from the "
-                                  "counterbore floor to the boss end; the PA2 head bears on it, its far end on the shin frame's wall",
+                                  "counterbore floor to the boss end; the M2 head bears on it, its far end on the shin frame's wall",
                          roll_flip="generated at the shin back cover's side mounts by thigh_shell.py shin-cover"))
     return rows
 
@@ -1981,40 +1888,47 @@ VOX_SMOOTH = 12                   # Taubin iterations on the marching-cubes surf
 
 def voxel_clean(m, h=VOX_H, r=VOX_R, faces=VOX_FACES):
     """Morphological opening then closing of a closed mesh with a ball of radius r on an h-pitch grid (inside from
-    even-odd rasterised z sections, distances by EDT), back to a mesh by marching cubes, decimated: features thinner than
+    even-odd rasterised z sections, the ball as a capped squared distance), back to a mesh by marching cubes, decimated: features thinner than
     2 r go (the source shin cover's feathered lower lip, the 0.2 mm teeth at its panel seams, the trim's knife edge: 287 mm2
     of wall under one line), slits narrower than 2 r close. Shape change elsewhere is within about h / 2."""
     import trimesh
-    from matplotlib.path import Path as MPath
-    from scipy import ndimage
+    from design_kit.raster import polygon_evenodd     # matplotlib's contains_points by rows (7 of the draft's 30 s)
     from skimage.measure import marching_cubes
     pad = 4 * r + 2 * h
     lo = m.bounds[0] - pad
     n = np.ceil((m.bounds[1] + pad - lo) / h).astype(int) + 1
     xs, ys = lo[0] + h * np.arange(n[0]), lo[1] + h * np.arange(n[1])
-    X, Y = np.meshgrid(xs, ys, indexing="ij"); P = np.c_[X.ravel(), Y.ravel()]
     G = np.zeros(n, bool)
     for k in range(n[2]):
         sec = m.section(plane_origin=[0.0, 0.0, lo[2] + h * k], plane_normal=[0.0, 0.0, 1.0])
         if sec is None:
             continue
-        inside = np.zeros(len(P), bool)
+        inside = np.zeros((n[0], n[1]), bool)
         for e in sec.entities:
             poly = sec.vertices[e.points][:, :2]
             if len(poly) < 3:
                 continue
-            a, b = poly.min(0), poly.max(0)
-            sel = np.flatnonzero((P[:, 0] >= a[0]) & (P[:, 0] <= b[0]) & (P[:, 1] >= a[1]) & (P[:, 1] <= b[1]))
-            if len(sel):
-                inside[sel] ^= MPath(poly).contains_points(P[sel])
-        G[:, :, k] = inside.reshape(n[0], n[1])
-    G = ndimage.distance_transform_edt(G, sampling=h) > r
-    G = ndimage.distance_transform_edt(~G, sampling=h) <= r          # opening
-    G = ndimage.distance_transform_edt(~G, sampling=h) <= r
-    G = ndimage.distance_transform_edt(G, sampling=h) > r            # closing
-    f = ndimage.distance_transform_edt(G, sampling=h).astype(np.float32)
-    f -= ndimage.distance_transform_edt(~G, sampling=h).astype(np.float32)
-    del G
+            a, b = poly.min(0), poly.max(0)       # the grid points in the polygon's box, as matplotlib's contains_points tests them
+            i0, i1 = np.searchsorted(xs, a[0], "left"), np.searchsorted(xs, b[0], "right")
+            k0, k1 = np.searchsorted(ys, a[1], "left"), np.searchsorted(ys, b[1], "right")
+            if i1 > i0 and k1 > k0:
+                inside[i0:i1, k0:k1] ^= polygon_evenodd(poly, xs[i0:i1], ys[k0:k1])
+        G[:, :, k] = inside
+    # the ball is r / h = 2.7 voxels: a distance threshold that small is a min-plus pass of +-2 per axis, the same voxels as
+    # the distance transform's (design_kit.raster.ball_erode_small; six transforms were 33 of the shin cover's 60 s draft)
+    from design_kit.raster import ball_erode_small
+    c = r / h
+    G = ~ball_erode_small(~ball_erode_small(G, c), c)                # opening: EDT(G) > r, then EDT(~G) <= r
+    G = ball_erode_small(~ball_erode_small(~G, c), c)                # closing: EDT(~G) <= r, then EDT(G) > r
+    # marching cubes reads the signed distance EDT(G) - EDT(~G) only at the corners of cubes holding both kinds of voxel, and
+    # each such corner has one of the other kind within the cube: squared distance 1, 2 or 3 voxels, as scipy forms it
+    # (sum of the squared steps times h, then sqrt, then float32); every other voxel needs only its sign: the same mesh
+    from design_kit.raster import sqdist_small
+    hh = float(h) * float(h)
+    val = np.array([0.0, np.sqrt(hh), np.sqrt(hh + hh), np.sqrt((hh + hh) + hh), 2.0 * h], np.float64).astype(np.float32)
+    d_in, d_out = sqdist_small(G, 1.75), sqdist_small(~G, 1.75)       # exact to 3, 4 beyond (1.75^2 = 3.06: no rounding at 3)
+    f = np.where(G, val[d_in], -val[d_out])
+    del G, d_in, d_out
     v, fa, _, _ = marching_cubes(f, 0.0, spacing=(h, h, h))
     del f
     out = trimesh.Trimesh(v + lo, fa, process=True)
@@ -2118,25 +2032,33 @@ def print_trims(m):
 
 
 def mount_screws(sites):
-    """PA2x8 proxies (PA2 family envelope as the knee screws), axis along x, right leg and its mirror."""
-    import trimesh
-    prof = [(0.0, 0.0), (PA2_HD / 2, 0.0), (PA2_HD / 2, PA2_HH), (PA2_D / 2, PA2_HH), (PA2_D / 2, PA2_HH + PA2_L - PA2_PT), (0.0, PA2_HH + PA2_L)]
-    proto = trimesh.creation.revolve(np.array(prof), sections=48)
+    """The side mounts' M2 button-head screws (hardware set; the legacy PA2x8 names kept: part settings and the assembly order
+    name them), into the frame's M2 x 3 heat-set inserts, axis along x, right leg and its mirror."""
+    SP, st_ = _hw()[:2]
     rows = []
     for s, sx in (("R", 1.0), ("L", -1.0)):
         for i, st in enumerate(sites):
             d = st["dir"] * sx
-            T = np.eye(4); T[:3, :3] = [[0, 0, d], [0, 1, 0], [-d, 0, 0]]     # axis z -> d x
-            T[:3, 3] = [sx * st["head_top_x"], st["y"], st["z"]]
-            m = proto.copy(); m.apply_transform(T)
-            if m.volume < 0:
-                m.invert()
+            sc = st["screw"]
+            plan = dict(thread="M2", head_dia_mm=sc["head_dia_mm"], head_height_mm=sc["head_height_mm"], length_mm=sc["length_mm"],
+                        point_mm=sc["point_mm"], countersunk=False, axis_out=np.array([-d, 0.0, 0.0]),
+                        opening=np.array([sx * st["frame_face_x"], st["y"], st["z"]]), stack_mm=sc["stack_mm"])
+            m = SP.screw_mesh(plan)
+            pick = SP.choose_length(sc["stack_mm"], st["insert"]["tip_bore_depth_mm"], INSERT_LEN, [sc["length_mm"]], sc["point_mm"])
+            lbl = f"M2x{sc['length_mm']:g}"
             nm = f"{s}_shin_back_cover_PA2x8_{i}"
-            rows.append(dict(name=nm, physical_part_id=nm, bom_group=f"{s}_shin_back_cover_PA2x8", owning_link=f"{s}_shin",
+            rows.append(dict(name=nm, physical_part_id=nm, bom_group=f"{s}_shin_back_cover_{lbl}_button", owning_link=f"{s}_shin",
                              role="fastener_proxy", **R.save_npz(nm, m), volume_mm3=round(float(m.volume), 3),
                              mass_kg=round(float(m.volume) * STEEL / 1000.0, 7),
-                             material="PA2x8 self-tapping, through the shin back cover's side boss into a dia 1.7 pilot hole in "
-                                      "the shin frame's side wall (PA2 family envelope: head dia 3.5 x 1.3, shank dia 2, 0.6 mm point)",
+                             material=f"{CS_HEAD} {lbl} (hex socket button head, in a counterbore under the cover's skin, on the set tube) "
+                                      f"through the shin back cover's side boss into a brass M2 x {INSERT_LEN:g} heat-set insert in the shin "
+                                      f"frame's side wall; head dk {sc['head_dia_mm']} x k {sc['head_height_mm']}, shank dia 2, "
+                                      f"{sc['point_mm']} mm point (envelope)",
+                             screw_plan=dict(hole_id=f"{s}_shin_combined: M2 x {INSERT_LEN:g} insert ({st['side']} wall, y {st['y']}, z {st['z']})",
+                                             thread_label="M2", head_standard=CS_HEAD, length_mm=sc["length_mm"], stack_mm=sc["stack_mm"],
+                                             engagement_mm=pick["engagement_mm"], reference_engagement_mm=INSERT_LEN,
+                                             hole_depth_mm=st["insert"]["tip_bore_depth_mm"], tip_margin_mm=pick["tip_margin_mm"],
+                                             shortfall_mm=pick["shortfall_mm"], overrun_mm=pick["overrun_mm"]),
                              color=[195, 204, 214, 255], display_group="mechanism", display_groups=["mechanism"],
                              overlay_id="actuators_and_hardware", parent_assembly="complete_fdm_ape_body_assembly",
                              inspection_reference=False, mass_basis=STEEL_BASIS,
@@ -2165,7 +2087,7 @@ FRONT_NUT_POCKET_H = 2.55   # construction: the new nut pocket's depth: nut 2.4 
 def front_sites(body):
     """The front screws' axes (right leg, x z) and the shop sleeve that fills the frame lip under each (from the frame face
     FRONT_FACE_Y back to the nut's near face)."""
-    ss = SS.shop_sleeve("M3", FRONT_LIP)
+    ss = set_tube("M3", FRONT_LIP)
     out = []
     for k in (1, 2):
         b = np.array(body.parts[FRONT_SCREWS.format(k=k)]["bounds_mm"])
@@ -2181,8 +2103,9 @@ def frame_front_lips(sh, sx, fronts):
     import trimesh
     from build123d import Plane, Solid
     import common as LC
-    v, f = sh.tessellate(0.02, 0.2)
-    tm = trimesh.Trimesh(np.array([tuple(p) for p in v]), np.array(f), process=False)
+    from design_kit.mesh import tessellate      # build123d's tessellate read into numpy (design kit section 6, item 33)
+    v, f = tessellate(sh, 0.02, 0.2)
+    tm = trimesh.Trimesh(v, f, process=False)
     rep = []
     for st in fronts:
         x, z = sx * st["x"], st["z"]
@@ -2211,6 +2134,17 @@ def frame_front_lips(sh, sx, fronts):
     return sh, rep
 
 
+# The pressed sleeves are 64-gon tubes (design_kit.shell.sleeve_tube); a 48-gon bore of the sleeve's OD cut their corners into the
+# cover's mesh (0.069 mm3 per front sleeve, 0.034 at the cap: the checks' part / own-sleeve overlap). The bore is the 64-gon that
+# circumscribes the OD circle, so any 64-gon of that OD lies inside it whatever its phase (0.003 mm larger at the corners).
+BORE_SECTIONS = 64
+
+
+def press_bore_r(od):
+    """Corner radius of the BORE_SECTIONS-gon bore whose flats touch the sleeve's OD circle."""
+    return od / 2.0 / np.cos(np.pi / BORE_SECTIONS)
+
+
 def shin_front_cover(body):
     """The shin front cover from the leg master (leg_shell.shin_halves, owner 2026-12-05): the two M3x8 into the frame
     nuts stay where they are, each through a boss (FRONT_BOSS_R, from the frame face out to the skin) with a pressed shop
@@ -2229,12 +2163,12 @@ def shin_front_cover(body):
         b = np.array(body.parts[n]["bounds_mm"])
         x, z = float(b[:, 0].mean()), float(b[:, 2].mean())
         seat_old = float(b[0, 1]) + hd["h"]                      # head underside (head toward -y)
-        ss = SS.shop_sleeve("M3", FRONT_FACE_Y - seat_old)
+        ss = set_tube("M3", FRONT_FACE_Y - seat_old)
         seat = FRONT_FACE_Y - ss["length"]
         ax, d = np.array([x, 0.0, z]), np.array([0.0, -1.0, 0.0])
         boss = kit.mf(trimesh.creation.cylinder(FRONT_BOSS_R, 60.0, sections=64, transform=_ty(x, FRONT_FACE_Y - 30.0, z))) ^ o
         cov = cov + boss
-        cov = cov - kit.mf(trimesh.creation.cylinder(ss["od"] / 2.0, abs(seat - FRONT_FACE_Y) + 0.02, sections=48, transform=_ty(x, (seat + FRONT_FACE_Y) / 2.0, z)))
+        cov = cov - kit.mf(trimesh.creation.cylinder(press_bore_r(ss["od"]), abs(seat - FRONT_FACE_Y) + 0.02, sections=BORE_SECTIONS, transform=_ty(x, (seat + FRONT_FACE_Y) / 2.0, z)))
         cov = cov - kit.mf(trimesh.creation.cylinder(hd["d"] / 2.0 + POST_CBORE_CLEAR, 60.0, sections=48, transform=_ty(x, seat - 30.0, z)))
         sleeves.append(K_tube(ax, d, -FRONT_FACE_Y, -seat, ss["od"], ss["id"]))
         moves[n] = seat - seat_old
@@ -2244,31 +2178,46 @@ def shin_front_cover(body):
     return print_clean(mm), sleeves, moves, rep
 
 
-CAP_HOLE = "ST3025.idler-z.2"   # the cap's screw: the knee servo's idler screw at y 11, z 123 (the back half), outboard
-CAP_SLOT_W = 3.0                # the cap sleeve bore's opening to the split face (cap_mount)
+CAP_TOWARD = (0.0, 1.0, 0.0)    # the cap's screw: the knee servo's idler hole furthest this way, y 11, z 123 (the back half), outboard
 CAP_FACE_X = 79.95              # the shin frame's outboard sleeve end there (R_shin_combined_steel_sleeves): the new sleeve stands on it
 
 
 def cap_mount(cov, body):
-    """The round cap's screw (owner 2026-12-06: "there is even a screw point right there"): the knee servo's idler screw
-    CAP_HOLE becomes an ISO 7380-1 M3 through a boss (FRONT_BOSS_R) from the shin frame's sleeve end out to the skin, with a
+    """The round cap's screw (owner 2026-12-06: "there is even a screw point right there"): the knee servo's back idler
+    hole (CAP_TOWARD) becomes an ISO 7380-1 M3 through a boss (FRONT_BOSS_R) from the shin frame's sleeve end out to the skin, with a
     pressed shop sleeve (M-stwfam) from that sleeve end to the head seat; the head sits in a counterbore under the skin.
     The idler hole's opening is the horn hole of the same (x, y) mapped through the servo frame (standard-parts.json:
-    horn +z at 22.85, idler -z at -26.05). -> (cover trimesh, sleeve manifold, screw rows R and L, report)."""
+    horn +z at 22.85, idler -z at -26.05). The hole is chosen by place, not by label: the four idler holes are a 4-fold pattern
+    and the registration's turn decides which label lies at the back (the two-way output fit of T-4r6499 turned the right
+    labels 180 deg, the left 90 deg). -> (cover trimesh, sleeve manifold, screw rows R and L, report)."""
     import trimesh
     import leg_shell as LS
     sys.path.insert(0, str(R.ROOT / "robot/actuators/interfaces"))
     import interfaces as I
     import screw_plan as SP
     std = json.loads((R.ROOT / "robot/actuators/interfaces/standard-parts.json").read_text())["motors"]["ST3025"]
-    hs = {h["hole_id"]: h for h in std["mount_holes"]}
-    idl = hs[CAP_HOLE]
-    horn = next(h for h in std["mount_holes"] if h["member"] == "horn" and h["opening_mm"][:2] == idl["opening_mm"][:2])
     man = json.loads(R.VARIANT.read_text())
     iface = I.instances(body, man)
-    hb = {h["hole_id"]: h for h in iface["holes"]}["R_knee_ST3025_output:" + horn["hole_id"]]
-    a_h = np.asarray(hb["axis_out"], float)                     # body direction of the servo's +z
-    opening = np.asarray(hb["opening"], float) + a_h * (idl["opening_mm"][2] - horn["opening_mm"][2])
+    hb = {h["hole_id"]: h for h in iface["holes"]}
+
+    def idler_openings(side):                                   # {idler label: (body opening, body axis of the servo's +z)}
+        out = {}
+        for idl in std["mount_holes"]:
+            if idl["member"] == "idler" and not idl.get("centre"):
+                horn = next(h for h in std["mount_holes"] if h["member"] == "horn" and h["opening_mm"][:2] == idl["opening_mm"][:2])
+                h = hb[f"{side}_knee_ST3025_output:" + horn["hole_id"]]
+                a_h = np.asarray(h["axis_out"], float)
+                out[idl["hole_id"]] = (np.asarray(h["opening"], float) + a_h * (idl["opening_mm"][2] - horn["opening_mm"][2]), a_h)
+        return out
+    rows_r = idler_openings("R")
+    order = sorted(rows_r, key=lambda k: -float(np.dot(rows_r[k][0], CAP_TOWARD)))
+    assert float(np.dot(rows_r[order[0]][0] - rows_r[order[1]][0], CAP_TOWARD)) > 3.0, f"cap hole ambiguous: {order}"
+    cap = order[0]
+    idl = {h["hole_id"]: h for h in std["mount_holes"]}[cap]
+    opening, a_h = rows_r[cap]                                  # a_h: body direction of the servo's +z
+    rows_l = idler_openings("L")                                # the left cap's hole: the one at the mirrored place
+    cap_l = min(rows_l, key=lambda k: float(np.linalg.norm(rows_l[k][0] - opening * [-1.0, 1.0, 1.0])))
+    assert np.linalg.norm(rows_l[cap_l][0] - opening * [-1.0, 1.0, 1.0]) < 0.3, f"no L idler hole at the mirrored cap hole {cap}"
     d = -a_h                                                    # the idler hole's axis_out (servo -z)
     assert abs(d[0] - 1.0) < 1e-6, "cap screw axis not along +x"
     y, z = float(opening[1]), float(opening[2])
@@ -2282,18 +2231,19 @@ def cap_mount(cov, body):
     loc, idx, _ = ot.ray.intersects_location(org, np.tile([1.0, 0, 0], (len(org), 1)))
     skin_x = min(float(loc[idx == i][:, 0].min()) for i in range(len(org)))
     seat_want = skin_x - hh - HEAD_BELOW_SKIN
-    ss = SS.shop_sleeve("M3", seat_want - CAP_FACE_X)
+    ss = set_tube("M3", seat_want - CAP_FACE_X)       # the set tube under the head's place (hardware set: 2, was the shop 2.5)
     seat = CAP_FACE_X + ss["pieces"] * ss["length"]
-    pick = SP.choose_length(seat - opening[0], idl["modelled_depth_mm"], idl["reference_engagement_mm"], spec["lengths"], pt)
+    pick = SP.choose_length(seat - opening[0], idl["modelled_depth_mm"], idl["reference_engagement_mm"], SET_LENGTHS["M3"], pt)
     L = pick["length_mm"]
     o = kit.mf(ot)
     m = kit.mf(cov)
     fv = body.mesh(FRAME).vertices                              # the frame's plate face round the site: the boss stands 0.05 off it
     plate_x = float(fv[(np.hypot(fv[:, 1] - y, fv[:, 2] - z) < FRONT_BOSS_R + 0.5) & (fv[:, 0] > CAP_FACE_X - 3.0), 0].max())
+    plate_x = max(plate_x, CAP_FACE_X)      # the frame's face may lie under the sleeve's end (T-nk2bmr: 0.2 mm): stand off the end
     boss = kit.mf(trimesh.creation.cylinder(FRONT_BOSS_R, 60.0, sections=64, transform=_tx(plate_x + 0.05 + 30.0, y, z))) ^ o
     boss = boss ^ kit.mf(trimesh.creation.box(bounds=[[0.0, SPLIT_Y[1], 0.0], [200.0, 100.0, 300.0]]))   # the back half only
     m = m + boss
-    m = m - kit.mf(trimesh.creation.cylinder(ss["od"] / 2.0, seat - CAP_FACE_X + 0.1, sections=48, transform=_tx((seat + CAP_FACE_X) / 2.0 - 0.05, y, z)))
+    m = m - kit.mf(trimesh.creation.cylinder(press_bore_r(ss["od"]), seat - CAP_FACE_X + 0.1, sections=BORE_SECTIONS, transform=_tx((seat + CAP_FACE_X) / 2.0 - 0.05, y, z)))
     m = m - kit.mf(trimesh.creation.cylinder(rr, 60.0, sections=48, transform=_tx(seat + 30.0, y, z)))
     # a 45 deg chamfer at the counterbore's mouth from 0.5 mm under the skin: the sloped skin left a feather edge at the rim
     cone = trimesh.creation.revolve(np.array([(0.0, 0.0), (rr, 0.0), (rr + 4.0, 4.0), (0.0, 4.0)]), sections=48)
@@ -2301,9 +2251,8 @@ def cap_mount(cov, body):
     if cone.volume < 0:
         cone.invert()
     m = m - kit.mf(cone)
-    # the idler hole sits 2.7 mm behind the split: the bore opens to the split face through a slot (CAP_SLOT_W wide) instead of a
-    # wall under one line; the sleeve stays held round about 280 deg and the walls beside the slot keep about 1 mm
-    m = m - kit.mf(trimesh.creation.box(bounds=[[plate_x, SPLIT_Y[1] - 1.0, z - CAP_SLOT_W / 2.0], [seat, y, z + CAP_SLOT_W / 2.0]]))
+    # The owner approved closing the 3.0 mm slot to the split face on 2026-12-15 (T-2hd9j3). Printed on the split rim (up +y,
+    # bed land y 8.34), the closed bore leaves a 0.41 mm floor, just over two 0.2 mm layers.
     # beside the counterbore the split edge would keep a sliver under two lines: the edge steps back 0.9 mm along the head
     m = m - kit.mf(trimesh.creation.box(bounds=[[seat - 0.01, SPLIT_Y[1] - 1.0, z - rr - 1.5], [skin_x + 5.0, SPLIT_Y[1] + 0.9, z + rr + 1.5]]))
     sleeve = K_tube(np.array([0.0, y, z]), np.array([1.0, 0.0, 0.0]), CAP_FACE_X, seat, ss["od"], ss["id"])
@@ -2312,25 +2261,25 @@ def cap_mount(cov, body):
     sm = SP.screw_mesh(plan)
     lbl = f"M3x{L:g}"
     rows = []
-    for side in ("R", "L"):
+    for side, hole in (("R", cap), ("L", cap_l)):
         sn = f"{side}_shin_back_cover_cap_{lbl}_button"
         ms = kit.mirror_x(sm) if side == "L" else sm
         rows.append(dict(name=sn, physical_part_id=sn, bom_group=f"{side}_shin_back_cover_cap_{lbl}_button", owning_link=f"{side}_shin",
                          role="fastener_proxy", **R.save_npz(sn, ms), volume_mm3=round(float(ms.volume), 3),
                          mass_kg=round(float(ms.volume) * STEEL / 1000.0, 7),
                          material=f"{CS_HEAD} {lbl} (hex socket button head, in a counterbore under the cap's skin, on the shop sleeve) "
-                                  f"through the shin frame into the knee servo's idler hole {CAP_HOLE} (M3, {idl['modelled_depth_mm']} mm); "
+                                  f"through the shin frame into the knee servo's back idler hole {hole} (M3, {idl['modelled_depth_mm']} mm); "
                                   f"head dk {hd} x k {hh}, shank dia 3, {pt} mm point (envelope)",
                          color=list(CFG["SCREW_COLOR"]), display_group="mechanism", display_groups=["mechanism"],
                          overlay_id="actuators_and_hardware", parent_assembly="complete_fdm_ape_body_assembly",
                          inspection_reference=False, mass_basis=STEEL_BASIS,
                          roll_flip="the shin back cover's round cap screw, generated by thigh_shell.py cap_mount",
-                         screw_plan=dict(hole_id=f"{side}_knee_ST3025_output:{CAP_HOLE}", thread_label="M3", head_standard=CS_HEAD,
+                         screw_plan=dict(hole_id=f"{side}_knee_ST3025_output:{hole}", thread_label="M3", head_standard=CS_HEAD,
                                          length_mm=L, stack_mm=round(seat - opening[0], 3), engagement_mm=pick["engagement_mm"],
                                          reference_engagement_mm=idl["reference_engagement_mm"], hole_depth_mm=idl["modelled_depth_mm"],
                                          tip_margin_mm=pick["tip_margin_mm"], shortfall_mm=pick["shortfall_mm"],
                                          overrun_mm=pick["overrun_mm"], stack_change_to_fit_mm=pick["stack_change_to_fit_mm"])))
-    rep = dict(hole=CAP_HOLE, opening_mm=np.round(opening, 2).tolist(), boss_from_x_mm=round(plate_x + 0.05, 2), skin_x_over_head_mm=round(skin_x, 2), sleeve=ss,
+    rep = dict(hole=cap, hole_left=cap_l, opening_mm=np.round(opening, 2).tolist(), boss_from_x_mm=round(plate_x + 0.05, 2), skin_x_over_head_mm=round(skin_x, 2), sleeve=ss,
                seat_x_mm=round(seat, 2), head_top_below_skin_mm=round(skin_x - seat - hh, 2), screw=lbl,
                engagement_mm=pick["engagement_mm"], tip_margin_mm=pick["tip_margin_mm"])
     out = kit.tm(m)
@@ -2351,7 +2300,7 @@ def K_tube(a, d, t0, t1, od, bore):
     return DK.sleeve_tube(a, d, t0, t1, od, bore)
 
 
-def shin_cover():
+def shin_cover(*, geometry_only=False):
     import manifold3d as M
     import trimesh
     t0 = time.time()
@@ -2416,6 +2365,11 @@ def shin_cover():
     mm = trimesh_clean(mm)
     vol_deburred = float(mm.volume)
     mm, trims = print_trims(mm)
+    if geometry_only:
+        covers = {SHIN_COVER: mm}
+        if KNEE_SEAM:
+            covers["R_shin_front_hard_cover"] = shin_front_cover(body)[0]
+        return covers
     fronts = front_sites(body) if KNEE_SEAM else []    # the front cover's screws: the frame lip, sleeve and nut under each
     frame_rows, frame_rep = frame_pilots(man, sites, fronts)
     screw_rows = mount_screws(sites) + cover_sleeve_rows(sleeve_solids) + cap_rows
@@ -2446,17 +2400,28 @@ def shin_cover():
                 p["roll_flip"] = f"moved {dy:+.2f} mm along y onto the front cover's shop sleeve (thigh_shell.py shin-cover)"
         lip_sleeves = [K_tube(np.array([st["x"], 0.0, st["z"]]), np.array([0.0, -1.0, 0.0]), -st["sleeve_end_y"], -FRONT_FACE_Y,
                               st["sleeve"]["od"], st["sleeve"]["id"]) for st in fronts]
+        # the brass M2 x 3 heat-set inserts of the back cover's side screws (hardware set): flush with the frame's side wall faces,
+        # modelled as tubes of their hole with the M2 minor diameter as bore (as the head unit's)
+        inserts = [K_tube(np.array([0.0, st["y"], st["z"]]), np.array([st["dir"], 0.0, 0.0]), st["dir"] * st["frame_face_x"],
+                          st["dir"] * st["frame_face_x"] + INSERT_LEN, INSERT_HOLE_D, M2_MINOR_D) for st in sites]
         ls = kit.tm(M.Manifold.batch_boolean(lip_sleeves, M.OpType.Add))
+        li = kit.tm(M.Manifold.batch_boolean(inserts, M.OpType.Add))
+        brass = BOM_CONFIG.material_row("Brass CuZn39Pb3 (CW614N)")["density_g_cm3"] * 1e-3
         for sd in ("R", "L"):
             nm = f"{sd}_shin_combined_front_steel_sleeves"
             ms = kit.mirror_x(ls) if sd == "L" else ls
+            mi = kit.mirror_x(li) if sd == "L" else li
             s0 = fronts[0]["sleeve"]
-            screw_rows.append(dict(name=nm, owning_link=f"{sd}_shin", role="compression_limit_sleeves", **R.save_npz(nm, ms),
-                                   volume_mm3=round(float(ms.volume), 3), mass_kg=round(float(ms.volume) * STEEL / 1000.0, 6),
-                                   color=[215, 222, 230, 255], mass_basis="304 SS sleeves, " + STEEL_BASIS,
-                                   material=f"304 stainless shop sleeve dia {s0['od']:g} / {s0['id']:g} x {s0['length']:g} (M-stwfam), pressed "
+            both = trimesh.util.concatenate([ms, mi])
+            screw_rows.append(dict(name=nm, owning_link=f"{sd}_shin", role="compression_limit_sleeves", **R.save_npz(nm, both),
+                                   **frame_set_step(nm, 1.0 if sd == "R" else -1.0, fronts, sites),
+                                   volume_mm3=round(float(both.volume), 3),
+                                   mass_kg=round((float(ms.volume) * STEEL + float(mi.volume) * brass) / 1000.0, 6),
+                                   color=[215, 222, 230, 255], mass_basis="mesh volume per solid: sleeves x 304 SS, inserts x brass (" + STEEL_BASIS + ")",
+                                   material=f"304 stainless set tube dia {s0['od']:g} / {s0['id']:g} x {s0['length']:g} (hardware set), pressed "
                                             "into the shin frame's front lip under each front-cover screw, from the frame face to the nut: "
-                                            "the cover sleeve's end bears on it, the nut on its far end",
+                                            "the cover sleeve's end bears on it, the nut on its far end; and the four brass M2 x "
+                                            f"{INSERT_LEN:g} heat-set inserts in the frame's side walls under the back cover's side screws",
                                    roll_flip="generated at the shin frame's front lips by thigh_shell.py shin-cover (frame_front_lips)"))
         for st in fronts:              # the nuts on the frame sleeves' ends (R; L mirrored)
             for sd in ("R", "L"):
@@ -2495,7 +2460,8 @@ def shin_cover():
                 p["roll_flip"] = ("the front half of the leg master's shin part (leg_shell.py, the knee seam as the arm's elbow); two M3x8 "
                                   "into the frame nuts through bosses with pressed shop sleeves (thigh_shell.py shin-cover)")
             else:
-                p["roll_flip"] += "; mounted by 4 PA2x8 through side bosses into the shin frame's side walls (shin_cover_mounts)"
+                p["roll_flip"] += ("; mounted by 4 M2 button-head screws through side bosses into brass M2 x 3 heat-set inserts in the "
+                                   "shin frame's side walls (cover_mounts)")
         if p["name"] in frame_rows:
             p.update(frame_rows[p["name"]])
     gone = [p["name"] for p in man["parts"] if p["name"][2:].startswith("Shin_carrier_shell_shin_back")]
@@ -2520,115 +2486,3 @@ def shin_cover():
                fragments=len(parts), parts=out, front_cover=front_rep, cap=cap_rep, seconds=round(time.time() - t0, 1))
     R.merge("shin_back_cover_trim", rep)
     print(json.dumps(rep, indent=1))
-
-
-# ------------------------------------------------------------------------------------------------ checks
-def torso_shell(n, p):
-    """Core (torso) shell parts: center_front_shell, center_back_shell and their fittings, chest indicator, cowl."""
-    return n.startswith("center_") or (p.get("owning_link") == "torso" and p.get("role") == "body_shell")
-
-
-def check():
-    import itertools
-    t0 = time.time()
-    body = kit.base(R.VARIANT)
-    shells = [n for n in body.parts if n[2:] in ("thigh_shell_front", "thigh_shell_back")]
-    others = {n: p for n, p in kit._hip_parts(body).items()
-              if p["owning_link"] not in ("R_roll_link",) and n not in shells and not n.startswith("L_thigh_shell")}
-    others.update({n: body.parts[n] for n in body.parts if n.startswith("L_thigh_shell")})
-    # the static core (torso) shell is cut at z 271 for now and redesigned next (owner D-12, 2026-11-17): left out of the check
-    excluded = sorted(n for n, p in others.items() if torso_shell(n, p))
-    others = {n: p for n, p in others.items() if n not in excluded}
-    # exact pre-filter: the poses move only the right leg, so every other part is static; the shell stays inside the ball
-    # about C (yaw / pitch / roll axes) that holds it at standing, so a static part wholly outside that ball can never touch
-    # it (keeps the check light: closing far torso / arm / head shells cost > 6 GB)
-    C = np.array([59.0, 2.0, 219.0])
-    def bound(v):   # |q(p) - C| <= |p - A| + |A - C|, A = p's foot on the roll axis (y through x 56, z 190): roll turns about A
-        A = np.c_[np.full(len(v), B.RF_AX), v[:, 1], np.full(len(v), B.RF_AZ)]
-        return float((np.linalg.norm(v - A, axis=1) + np.linalg.norm(A - C, axis=1)).max())
-    reach = max(bound(body.mesh(n).vertices) for n in shells if n.startswith("R_"))
-    moving = {"R_yaw_link", "R_pitch_link", "R_shin", "R_ankle_pitch", "R_foot", "R_ankle_roll"}
-    def far(p):
-        b = np.array(p["bounds_mm"]); return float(np.linalg.norm(np.clip(C, b[0], b[1]) - C)) > reach + 8.0   # margin: left-leg standing roll -2.68 deg vs neutral bounds
-    others = {n: p for n, p in others.items() if p["owning_link"] in moving or not far(p)}
-    print(f"{len(others)} parts within reach {reach:.1f} mm of C or on the moving right leg", flush=True)
-    quick = "--quick" in sys.argv          # owner waiting (2026-11-17): decimated meshes, the 151 realistic poses only
-
-    def dec(m, faces):
-        if not quick or len(m.faces) <= faces:
-            return m
-        d = m.simplify_quadric_decimation(face_count=faces)
-        return d if kit.mf(d).status().name == "NoError" else m
-    mfs = {n: kit.mf(dec(body.mesh(n), 8000)) for n in shells}
-    om = {}
-    for n in others:
-        try:
-            om[n] = kit.mf(dec(R.closed(body, n), 3000))
-        except Exception:  # noqa: BLE001
-            pass
-    link = {n: body.parts[n]["owning_link"] for n in list(mfs) + list(om)}
-    R_sh = [n for n in shells if n.startswith("R_")]
-
-    def overlaps(q):
-        T = {l: body.link_T(l, q)[:3, :4] for l in set(link.values())}
-        res = {}
-        for a in R_sh:
-            pa = mfs[a].transform(T[link[a]]); ba = np.array(pa.bounding_box()).reshape(2, 3)
-            for b, g in om.items():
-                pb = g.transform(T[link[b]]); bb = np.array(pb.bounding_box()).reshape(2, 3)
-                if np.any(ba[1] < bb[0]) or np.any(bb[1] < ba[0]):
-                    continue
-                v = (pa ^ pb).volume()
-                if v > 0.5:
-                    res[(a, b)] = v
-        return res
-    q0 = {**body.standing, **dict(zip(R.J, (0.0,) * 4))}
-    base = overlaps(q0)
-    fam = {}
-    import resource
-    for i, (f, p, _) in enumerate(list(R.library_poses()) + ([] if quick else [("all combinations", g, True) for g in R.GRID])):
-        if i % 10 == 0:
-            print(f"pose {i}: {time.time() - t0:.0f} s, peak {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e9:.2f} GB", flush=True)
-        o = overlaps({**body.standing, **dict(zip(R.J, map(float, p)))})
-        for k, v in o.items():
-            d = v - base.get(k, 0.0)
-            if d > 2.0:
-                r = fam.setdefault(f, {}).setdefault(f"{k[0]} x {k[1]}", dict(max_new_mm3=0.0, poses_over_20mm3=0, worst_pose=None))
-                r["poses_over_20mm3"] += d > 20.0
-                if d > r["max_new_mm3"]:
-                    r["max_new_mm3"], r["worst_pose"] = round(d, 1), [round(float(x), 1) for x in p]
-    # wall offset from the covered parts: distance from inner-surface samples of the shell to the covered parts
-    import trimesh
-    cov = trimesh.util.concatenate([body.mesh(n) for n in COVERED if n in body.parts])
-    # distances by KD-tree over dense surface samples of the covered parts (trimesh closest_point took > 6 GB);
-    # error <= the sample spacing, reported as offset_resolution_mm
-    from scipy.spatial import cKDTree
-    S = np.vstack([cov.vertices, trimesh.sample.sample_surface(cov, 600000)[0]])
-    tree = cKDTree(S)
-    spacing = float(np.sqrt(cov.area / 600000))
-    offs = {"offset_resolution_mm": round(spacing, 2)}
-    for n in R_sh:
-        m = body.mesh(n)
-        P, fi = trimesh.sample.sample_surface(m, 20000)
-        inward = -m.face_normals[fi]
-        facing = np.einsum("ij,ij->i", inward, (np.c_[np.full(len(P), CENTRE[0]), np.full(len(P), CENTRE[1]), P[:, 2]] - P)) > 0
-        P = P[facing & (P[:, 2] > 150.0)]                      # inner wall above the knee end
-        d = tree.query(P)[0]
-        offs[n] = dict(min_mm=round(float(d.min()), 2), p10_mm=round(float(np.percentile(d, 10)), 2),
-                       median_mm=round(float(np.median(d)), 2), share_within_3mm_pct=round(100 * float((d <= 3.0).mean()), 1))
-    rep = dict(excluded_torso_shell_parts=excluded, standing_overlap_mm3={f"{a} x {b}": round(v, 1) for (a, b), v in base.items()},
-               new_overlap_by_family=fam, inner_wall_offset_from_covered_parts=offs,
-               poses=dict(library_incl_paths=len(R.library_poses()), range_combinations=0 if quick else len(R.GRID)),
-               quick=quick,
-               seconds=round(time.time() - t0, 1),
-               method="closed meshes (manifold3d exact mesh booleans); shells vs every hip-region part not on R_roll_link "
-                      "(left leg, shin covers, battery cradle and cells, arms; the core torso shell is excluded, D-12); new overlap vs standing")
-    R.merge("thigh_shell_check_quick" if quick else "thigh_shell_check", rep)
-    print(json.dumps({k: v for k, v in rep.items() if k != "new_overlap_by_family"}, indent=1))
-    for f, rows in fam.items():
-        for k, r in rows.items():
-            print(f"  {f:30s} {k:70s} {r['max_new_mm3']:8.1f} mm3 ({r['poses_over_20mm3']}) {r['worst_pose']}")
-
-
-if __name__ == "__main__":
-    {"build": build, "check": check, "shin-cover": shin_cover, "fit-surface": fit_surface}[sys.argv[1]]()

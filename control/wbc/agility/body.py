@@ -87,7 +87,7 @@ def model(body='c047', rotor=0., constraints=False):
     """The selected R3 body (no floor, no actuators) with `body` servos' mass on the 20 C047 joints, rotor
     inertia `rotor` (kg m2) on them and the neck's nominal r4 rotor inertia when rotor > 0."""
     spec_fn = robot_spec
-    if body != 'c047':
+    if body != 'c047' and not tracking.runtime().boundary.MASSES_INCLUDE_ACTUATORS:
         spec_fn = partial(tracking.heavier_servos, spec_fn, SIDECAR['models'][body]['mass_kg'] - C047['mass_kg'])
     m = spec_fn().compile()
     for name in SERVO_JOINTS:
@@ -110,7 +110,7 @@ def dadr(m, names):
 
 def neutral(m):
     d = mujoco.MjData(m)
-    d.qpos[:3] = 0, 0, .30201
+    d.qpos[:3] = 0, 0, tracking.runtime().boundary.NEUTRAL_ROOT_Z
     d.qpos[3] = 1
     mujoco.mj_kinematics(m, d)
     return d

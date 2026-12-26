@@ -1,0 +1,25 @@
+# APE0 body definition for robot/electronics/sensing/fsr_sensors.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
+# The foot force sensors: the manufacturer's FSR 402 short-tail STEP placed at each FSR site, written as native STEPs from the coupon's
+# sites and placement. Moved here from robot/body/ape-proportions/build.bom.yaml (Idle T-bz6vky), where their STEPs were missing.
+schema: cove50-body-definition/1
+definition: fsr-sensors
+owner: foot sensing (Idle T-bz6vky)
+parts:
+- match:
+  - L_heel_lateral_sensor
+  - L_mid_medial_sensor
+  - L_toe_lateral_sensor
+  - R_heel_lateral_sensor
+  - R_mid_medial_sensor
+  - R_toe_lateral_sensor
+  kind: purchased
+  line: foot-fsr-sensor
+  name: Foot force sensor (FSR 402 short tail)
+  make_buy: buy
+  quantity: 6
+  supplier: Interlink Electronics
+  part_number: 34-00015
+  notes: 'Source STEP: artifacts/cove50-sensor-integration/contact-sources/30-00016-FSR 402 Short Tail.STEP (pinned, private store), placed per
+    site by robot/electronics/sensing/fsr_sensors.py. supplier from robot/electronics/sensing/selection.json (foot_contacts: FSR402 Short,
+    solder tabs; the 30-00016 STEP is the manufacturer CAD file name, not the part bought).'
+  section: Ankle / foot

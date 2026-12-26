@@ -26,7 +26,7 @@ import numpy as np
 from checks import print_solid as PS
 from checks import process as P
 from checks.core import ROOT, tick
-from checks.registry import register
+from checks.registry import Findings, register
 
 TIMEOUT_S = 300
 SLICER_INTERNAL_LOG = (r"the parent path .* is not there, create it", r"ZFiller: encounter idx from clip")   # the slicer's own diagnostics
@@ -135,13 +135,16 @@ def slice_part(ctx, n, out_dir):
     return r
 
 
-@register("slicer", lambda ctx: bool(_targets(ctx)))
+@register("slicer", lambda ctx: bool(_targets(ctx)), context=("parts", "sliced"),
+          warnings=("slicer_warnings",))
 def run(ctx):
     """Bambu Studio headless per printed part in its print direction: errors and warnings, print time, filament and support grams, layers."""
     out_dir = ctx.out_dir or (ROOT / ".cache/work/cad-speed/checks/slicer")
     per, cases = {}, []
     ev = dict(parts=0, sliced=0, slicer_errors=0, slicer_warnings=0, skipped=0)
+    fbp = Findings(ev)
     for n in _targets(ctx):
+        fbp.part(n)
         r = slice_part(ctx, n, out_dir)
         per[n] = r
         ev["parts"] += 1
@@ -160,6 +163,6 @@ def run(ctx):
                                f"bridges {r['bridge_time_s']} s ({r['profiles']['process']}, {r['profiles']['filament']})"
                                + (f"; slicer warning: {r['slicer_warning']}" if r.get("slicer_warning") else "")))
     cases.sort(key=lambda c: -c["value"])
-    return dict(per_part=per, worst_cases=cases, bad_events=ev, evidence=[],
+    return dict(per_part=per, worst_cases=cases, bad_events=ev, findings_by_part=fbp.done(), evidence=[],
                 notes="Bambu Studio CLI (--slice 0 --orient 0) on the part's print-frame mesh; system profiles flattened (sha256 per run), bed type and "
                       "overrides from printers.json; the slicer's internal diagnostic log lines (SLICER_INTERNAL_LOG) listed per part, not counted as warnings; support filament = net E inside '; FEATURE: Support*' sections (all features together match the G-code's total weight) x filament area x density")
