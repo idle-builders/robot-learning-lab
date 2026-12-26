@@ -1011,19 +1011,19 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'roll idler arm, one tube under the M3x6 head and its 0.2 shim in a 2.0 mm counterbore (T-7d5w9w; was 3 + 2 end to end, hardware set: was the shop 5.0)'
-  - line: sleeve:4.5x3.1x8
-    name: 304 steel sleeve 4.5 x 3.1 x 8 mm (M3)
-    quantity: 4
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
+    quantity: 8
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 8
+      length_mm: 4
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'pitch wheel (hardware set: was the shop 8.5, a washer 0.5 on it in the counterbore)'
+    notes: '4 + 4 end to end in each hole (the set has no 8 mm tube, owner 2026-12-26). pitch wheel (hardware set: was the shop 8.5, a washer 0.5 on it in the counterbore)'
   fit_classes:
     R_roll_STS3250_horn:
       class: slide
@@ -1231,19 +1231,19 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'roll idler arm, one tube under the M3x6 head and its 0.2 shim in a 2.0 mm counterbore (T-7d5w9w; was 3 + 2 end to end, hardware set: was the shop 5.0)'
-  - line: sleeve:4.5x3.1x8
-    name: 304 steel sleeve 4.5 x 3.1 x 8 mm (M3)
-    quantity: 4
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
+    quantity: 8
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 8
+      length_mm: 4
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'pitch wheel (hardware set: was the shop 8.5, a washer 0.5 on it in the counterbore)'
+    notes: '4 + 4 end to end in each hole (the set has no 8 mm tube, owner 2026-12-26). pitch wheel (hardware set: was the shop 8.5, a washer 0.5 on it in the counterbore)'
   fit_classes:
     L_roll_STS3250_horn:
       class: slide

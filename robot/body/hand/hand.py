@@ -32,7 +32,7 @@ Kit pattern (docs/design/design-kit.md):
             on the spool
   servo     Waveshare / Feetech ST3215 12 V (catalog feetech-st3215-c018, STEP members) inline along the forearm, output end up,
             horn lateral: stage 4's tines on its upper M2 holes, the wrist block's legs on its lower ones (M2 through 3.5 x 2.1
-            set tubes into the plastic case); the spool on its horn (centre screw + two dowels); on the arm's 12 V bus
+            set tubes into the plastic case); the spool on its horn (centre screw + four printed pegs); on the arm's 12 V bus
 
 Built by robot/body/components/parts.py build hand. Run directly, this file prints each joint's range and pin centre."""
 from __future__ import annotations
@@ -530,8 +530,7 @@ def bars(close=0.0):
 
 def bar_pin(close=0.0):
     _, _, zm = bars(close)
-    yc = 0.5 * (DL.BAR1_Y + DL.BAR2_Y)
-    y0, y1 = yc - DL.BAR_PIN_L / 2, yc + DL.BAR_PIN_L / 2
+    y0, y1 = DL.BAR_PIN_Y1 - DL.BAR_PIN_L, DL.BAR_PIN_Y1
     return ycyl(DL.BAR1_X, zm, y0, y1, DL.BAR_PIN_R, 20), f"ISO 2338 {2 * DL.BAR_PIN_R:g} m6 x {DL.BAR_PIN_L:g}"
 
 
@@ -539,7 +538,7 @@ SPOOL_SLEEVE_L = 3.0                    # 4.5 x 3.1 x 3 set tube from the horn f
 
 
 def spool():
-    """On the ST3215's aluminium horn (face x DL.HORN_FACE): a base flange with two dowels into two horn holes, the hub the main
+    """On the ST3215's aluminium horn (face x DL.HORN_FACE): a base flange with a printed peg into each of the four horn holes, the hub the main
     line winds on (DL.SPOOL_R), a lip; the centre screw through the hub into the shaft (its head in the lip's counterbore);
     the line anchored through a hole in the lip (knot on its outer face)."""
     y, z = DL.SERVO_Y0, float(DL.AXIS[2])
@@ -549,9 +548,10 @@ def spool():
         xcyl(y, z, x1 - 0.01, x2 + 0.01, DL.SPOOL_R, 48) + xcyl(y, z, x2, x3, DL.SPOOL_LIP_R, 48)
     s = s - xcyl(y, z, x0 - 1.0, x3 + 1.0, SLEEVE_M3[0], 32)  # compression sleeve from the horn to the head
     s = s - xcyl(y, z, x0 + SPOOL_SLEEVE_L, x3 + 1.0, 3.1, 32)
-    for sx, sz in DL.SPOOL_DOWELS:
+    r, tip = DL.SPOOL_PEG_R, x0 - DL.SPOOL_PEG_L
+    for sx, sz in DL.SPOOL_PEGS:
         q = DL.to_body((sx, 0.0, sz))
-        s = s - xcyl(q[1], q[2], x0 - 1.0, x1 - 0.5, 1.24, 20)                          # 2.5 dowels pressed (blind)
+        s = s + xcyl(q[1], q[2], tip + 0.4, x0 + 0.5, r, 32) + cyl((tip, q[1], q[2]), (tip + 0.4, q[1], q[2]), r - 0.4, 32, r)   # lead-in tip
     s = s - cyl((x2 - 0.5, y, z + DL.SPOOL_R + 0.5), (x3 + 1.0, y, z + DL.SPOOL_R + 0.5), 0.6, 12)   # line anchor through the lip
     return s
 
@@ -563,9 +563,6 @@ def spool_hardware():
     sleeve = xcyl(y, z, x0, seat, SLEEVE_M3[0], 32) - xcyl(y, z, x0 - 1.0, seat + 1.0, SLEEVE_M3[1], 24)
     out = {"spool_M3x10": (xcyl(y, z, seat, seat + 1.65, 2.85, 24) + xcyl(y, z, seat - 10.0, seat, 1.5, 16), DL.CENTRE_SCREW),
            "spool_steel_sleeves": (sleeve, f"304 steel compression sleeve 4.5 x 3.1 x {SPOOL_SLEEVE_L:g} mm")}
-    for k, (sx, sz) in zip(("front", "back"), DL.SPOOL_DOWELS):
-        q = DL.to_body((sx, 0.0, sz))
-        out[f"spool_dowel_{k}"] = (xcyl(q[1], q[2], x0 - 2.5, x0 + DL.SPOOL_BASE_T - 0.5, 1.25, 20), "ISO 2338 2.5 m6 x 4")
     return out
 
 

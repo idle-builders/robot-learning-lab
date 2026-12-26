@@ -309,8 +309,17 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
         if n not in aidx:
             e = claims.get(n)
             D.find("no_assembly_step", e and e["file"], e and f"parts[{e['index']}] line {e['line']}", f"{n}: no assembly step names it", part=n)
+    shops = HWSET.shops()
+    for x in hw_items:
+        if x["id"] not in shops:
+            D.find("set_item_without_shop", "robot/body/standard-hardware/hardware-shops.json", x["id"], f"{x['name']}: no shop named", line=x["id"])
     out_lines = []
     for l in lines.values():
+        shop = shops.get(l["id"])
+        if shop:                # where to buy it: one place for every set item and the light servo (hardware-shops.json)
+            l["order"] = dict(HWSET.order(shop, l["quantity"]), pack=shop["pack"], note=shop.get("note"))
+            l.update(supplier=shop["shop"], url=shop["url"], part_number=shop["article"], currency="EUR",
+                     unit_cost=round(l["order"]["eur"] / l["order"]["pieces"], 4))
         l["kinds"] = sorted(l["kinds"])
         l["notes"] = " | ".join(l["notes"]) or None
         l["sections"] = sorted({p["section"] or "unassigned" for p in l["parts"]}
@@ -397,16 +406,32 @@ def write_csv(bom, path):
     with open(path, "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["id", "name", "make_buy", "quantity", "quantity_declared", "unit", "sections", "material", "printer", "nozzle_mm", "layer_height_mm", "up",
-                    "supplier", "part_number", "unit_cost", "currency", "parts", "step_files", "component", "definition", "assembly_steps", "flags"])
+                    "supplier", "part_number", "url", "unit_cost", "currency", "order_pieces", "order_cost", "parts", "step_files", "component", "definition", "assembly_steps", "flags"])
         for l in bom["lines"]:
             pr = next((p["print"] for p in l["parts"] if p.get("print")), {}) or {}
             w.writerow([l["id"], l["name"], l["make_buy"], l["quantity"], l["quantity_declared"], l.get("unit", "ea"), "; ".join(l.get("sections") or []),
                         l.get("material") or "", pr.get("printer") or "", pr.get("nozzle_mm") or "", pr.get("layer_height_mm") or "", pr.get("up") or "",
-                        l.get("supplier") or "", l.get("part_number") or "", l.get("unit_cost") or "", l.get("currency") or "",
+                        l.get("supplier") or "", l.get("part_number") or "", l.get("url") or "", l.get("unit_cost") or "", l.get("currency") or "",
+                        (l.get("order") or {}).get("pieces", ""), (l.get("order") or {}).get("eur", ""),
                         "; ".join(p["part"] for p in l["parts"]) or "; ".join(l.get("in_parts", [])),
                         "; ".join(p.get("step") or "" for p in l["parts"]),
                         "; ".join(sorted({p.get("component") or "" for p in l["parts"]})), l["origin"],
                         "; ".join(sorted({s for p in l["parts"] for s in p["assembly_steps"]})), "; ".join(l["flags"])])
+
+
+def shopping(lines):
+    """The order per shop of every line hardware-shops.json names."""
+    by = defaultdict(list)
+    for l in lines:
+        if l.get("order"):
+            by[l["supplier"]].append(l)
+    L = ["", "## Shopping list (hardware set and light servo)", "",
+         "Whole packs, at the quantity that costs least; prices incl. VAT, without shipping (robot/body/standard-hardware/hardware-shops.json says when they were read). "
+         f"Total {sum(l['order']['eur'] for ls in by.values() for l in ls):.2f} EUR.", ""]
+    for shop, ls in sorted(by.items(), key=lambda kv: -len(kv[1])):
+        L += [f"### {shop}: {sum(l['order']['eur'] for l in ls):.2f} EUR", "", "| item | article | needed | order | EUR | note |", "|---|---|---|---|---|---|"]
+        L += [f"| [{l['name']}]({l['url']}) | {l['part_number']} | {l['quantity']} | {l['order']['pieces']} | {l['order']['eur']:.2f} | {l['order']['note'] or ''} |" for l in ls] + [""]
+    return L
 
 
 def findings_table(findings, limit=None):
@@ -465,6 +490,7 @@ def markdown(bom):
     for l in bom["lines"]:
         if l["kinds"] == ["hardware"]:
             L.append(f"| {l['name']} | {l['quantity']} | {l['make_buy']} | {', '.join(l['sections'])} | {tool_of(l.get('spec')) or '-'} | {assembly_text(l, 3)} |")
+    L += shopping(bom["lines"])
     seq = bom.get("assembly_sequence")
     L += ["", "## Assembly order", "", "Declared in the definitions' `assembly` sections; the build sequence per subassembly is `ASSEMBLY.md` / `assembly.json` "
           f"next to this page. Parts with a step: {c['parts_with_assembly_step']} of {c['parts']}.", ""]

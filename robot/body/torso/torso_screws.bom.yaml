@@ -133,19 +133,19 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.5x2.1x6
-    name: 304 steel sleeve 3.5 x 2.1 x 6 mm (M2)
-    quantity: 8
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
+    quantity: 16
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 6
+      length_mm: 3
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
-    notes: 'hip yaw case, 2 per side in the rail (horn face, M2 x 10 from below) and 2 in the deck (top face, M2 x 8 from above), T-j4yf5h; the set''s M2 tube (hardware-set.json): the 3.0 x 2.1 x 6 / x 5.5 of torso-r3 are none (the ridge channel came in to 0.15 a side for the rail''s wall, the deck went 5.5 -> 6.0 thick); the press tool meets the chassis on both sides, so it is drawn in with an M2 screw, washer and nut (owner M-vcxfb4)'
+    notes: '3 + 3 end to end in each hole (the set has no 6 mm tube, owner 2026-12-26). hip yaw case, 2 per side in the rail (horn face, M2 x 10 from below) and 2 in the deck (top face, M2 x 8 from above), T-j4yf5h; the set''s M2 tube (hardware-set.json): the 3.0 x 2.1 x 6 / x 5.5 of torso-r3 are none (the ridge channel came in to 0.15 a side for the rail''s wall, the deck went 5.5 -> 6.0 thick); the press tool meets the chassis on both sides, so it is drawn in with an M2 screw, washer and nut (owner M-vcxfb4)'
   - line: sleeve:3.5x2.1x4
     name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
     quantity: 8

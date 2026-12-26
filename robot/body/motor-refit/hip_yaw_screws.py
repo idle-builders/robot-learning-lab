@@ -15,8 +15,8 @@ case, its holes and the hip piece's mount stay where they are, T-zqs8fr).
 
   yaw horn   4 x ST3215.horn+y.n (aluminium, tapped through the 2.5 mm flange, reference engagement 2.5 mm): the head seat
              sits at opening - (L - point - reference engagement) of the standard length L (screw_plan.choose_length); the
-             deck's underside is that seat plane. One set tube YAW_TUBE (4.5 x 3.1) runs down from the horn face and the
-             shorter set screw's head sits on its end in a counterbore up from the deck's underside. The drum (DRUM_R
+             deck's underside is that seat plane. Set tubes YAW_TUBE long in all (4.5 x 3.1, 4 + 4) run down from the horn face and the
+             shorter set screw's head sits on their end in a counterbore up from the deck's underside. The drum (DRUM_R
              above the deck, under the spine chassis's hole) and the deck's hub disc (hub_radius: bolt circle + sleeve + 2.75)
              carry the sleeves; a centre pocket (HUB_POCKET_R) takes the horn's centre screw head.
   windows    the two screws on the plate's plane (yaw axes (59, -5) / (59, 9)) sit in windows through the plate under the
@@ -457,15 +457,15 @@ def build_right():
     on_pad = lambda h: pza < h["opening"][2] < pzb  # noqa: E731
     seat_pad = x_face + sum(set_tubes("M2", pad_t, most=1)["lengths"])
     stack_f = seat_f - x_face
-    # the yaw stack: one set tube YAW_TUBE from the horn face, the head on its end in a counterbore up from the deck's underside
+    # the yaw stack: set tubes YAW_TUBE long in all from the horn face, the head on its end in a counterbore up from the deck's underside
     # (T-7d5w9w; the set tubes 6 + 6 end to end before, T-nbjes7: the lower tube's end lay inside the upper one's bore, where no
     # press tip reaches it, and the joint read as loose tubes). The set screw whose engagement past the tube reaches the
-    # reference: M3x12 on the 8 mm tube engages 3.5 mm, 1.0 past the horn's 2.5 mm flange, its point where the M3x16 on 6 + 6
+    # reference: M3x12 on 8 mm of tube (4 + 4 since 2026-12-26: the set has no 8) engages 3.5 mm, 1.0 past the horn's 2.5 mm flange, its point where the M3x16 on 6 + 6
     # had it (0.7 mm from the yaw servo case)
-    assert YAW_TUBE in HS.load()["tubes"]["lengths_mm"] and YAW_TUBE < stack, "yaw tube: a set length shorter than the stack"
-    ss_y = dict(od=2 * R_SLEEVE_YAW[0], id=2 * R_SLEEVE_YAW[1], lengths=[YAW_TUBE], recess=round(stack - YAW_TUBE, 3))
+    assert YAW_TUBE < stack, "yaw tubes: shorter than the stack"
+    ss_y = dict(od=2 * R_SLEEVE_YAW[0], id=2 * R_SLEEVE_YAW[1], lengths=list(HS.split(YAW_TUBE)), recess=round(stack - YAW_TUBE, 3))
     L_yaw = min(l for l in lens if l - pt - YAW_TUBE >= ref)
-    print(f"yaw: set tube {YAW_TUBE:g}, M3x{L_yaw:g} engaged {L_yaw - pt - YAW_TUBE:.2f}, head counterbore {ss_y['recess']:.2f} deep", flush=True)
+    print(f"yaw: set tubes {ss_y['lengths']}, M3x{L_yaw:g} engaged {L_yaw - pt - YAW_TUBE:.2f}, head counterbore {ss_y['recess']:.2f} deep", flush=True)
     Lf = min(l for l in lens_f if l - pt - stack_f >= ref_f)
     print(f"front: M2x{Lf:g}, ref engagement {ref_f}, depth {depth_f}, stack {stack_f:.2f}, seat x {seat_f:.2f}", flush=True)
 

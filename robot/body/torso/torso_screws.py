@@ -121,7 +121,7 @@ def build():
     clear = [s for s in ch["sites"] if s["kind"] == "clearance"]
     joint_sites = [s for s in ch["sites"] if s["kind"] == "insert"]       # the stage joints' M3 heat-set inserts (spine_chassis.JOINT_INSERT)
     inserts = neck_anchor_inserts(neck_anchor()) + [_tube(s["p_in"], s["p_out"], s["od"] / 2, s["id"] / 2) for s in joint_sites]
-    sl1 = [_tube(s["p_in"], s["p_out"], s["od"] / 2, s["id"] / 2) for s in clear] + list(ch["post_sleeves"])
+    sl1 = [_tube(a, b, s["od"] / 2, s["id"] / 2) for s in clear for a, b in HS.pieces(s["p_in"], s["p_out"])] + list(ch["post_sleeves"])
     recs[STAGE1_SLEEVES] = MR.save(STAGE1_SLEEVES, Compound(children=sl1 + inserts).wrapped, "purchased")
     steel, brass = BOM_CONFIG.material_row(CFG["HARDWARE_MATERIAL"]), BOM_CONFIG.material_row(CFG["INSERT_MATERIAL"])
     recs[STAGE1_SLEEVES]["mass_kg"] = round((sum(s.volume for s in sl1) * steel["density_g_cm3"] +

@@ -53,7 +53,7 @@ R_SLEEVE = (TUBE["outer_dia_mm"] / 2.0, TUBE["inner_dia_mm"] / 2.0)
 WASHER = HS.load()["washers"]["sizes"]["M3"]              # ISO 7092 M3: 3.2 / 6.0 x 0.5
 SEAT_TOL = CFG["SEAT_TOL"]
 SHIN_CLEAR = CFG["SHIN_CLEAR"]
-TOP_TUBE = 6.0         # the top roll screw's set tube (the others 3)
+TOP_TUBE = 6.0         # the top roll screw's set tubes, 3 + 3 (the others one 3)
 LEVEL = "final"       # ankle_coupler.build level: "draft" skips the 3D rounds (robot/body/components/foot.py sets it)
 
 
@@ -196,11 +196,11 @@ def build_right():
           flush=True)
     roll_sleeves = []
     top = max(holes, key=lambda h: h["opening"][2])
-    y_top = y_face + HS.tube("M3", TOP_TUBE)["length"]
+    y_top = y_face + TOP_TUBE
     for h in holes:
         x, _, z = h["opening"]; y_end = y_top if h is top else y_seat
-        roll_sleeves.append(C.cut(C.cylinder((x, y_face, z), (x, y_end, z), R_SLEEVE[0]),
-                                  C.cylinder((x, y_face - 0.5, z), (x, y_end + 0.5, z), R_SLEEVE[1])))
+        roll_sleeves += [C.cut(C.cylinder(a, b, R_SLEEVE[0]), C.cylinder((x, a[1] - 0.5, z), (x, b[1] + 0.5, z), R_SLEEVE[1]))
+                         for a, b in HS.pieces((x, y_face, z), (x, y_end, z))]
     wheel_sleeves, washers, wheel_plan, itf = wheel_hardware(iface, st, body.mesh("R_" + WHEEL), keep)
     tx, _, tz = top["opening"]
     washers.append(washer_ring((tx, y_top, tz), (tx, y_top + WASHER["thickness_mm"], tz)))

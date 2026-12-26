@@ -238,19 +238,19 @@ parts:
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: the three upper front case screws, through the pad (T-8xkzgx)
-  - line: sleeve:4.5x3.1x8
-    name: 304 steel sleeve 4.5 x 3.1 x 8 mm (M3)
-    quantity: 4
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
+    quantity: 8
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 8
+      length_mm: 4
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'one per yaw screw from the horn face (YAW_TUBE, T-7d5w9w; was the set tubes 6 + 6 end to end, T-nbjes7, and the shop 6.5 x 2 before); the M3x12 button heads sit on its end in counterbores 5.0 mm up from the deck''s underside, engaged 3.5 mm (1.0 past the horn''s 2.5 mm flange), the point 0.7 mm from the yaw servo case'
+    notes: '4 + 4 end to end in each hole (the set has no 8 mm tube, owner 2026-12-26). one per yaw screw from the horn face (YAW_TUBE, T-7d5w9w; was the set tubes 6 + 6 end to end, T-nbjes7, and the shop 6.5 x 2 before); the M3x12 button heads sit on its end in counterbores 5.0 mm up from the deck''s underside, engaged 3.5 mm (1.0 past the horn''s 2.5 mm flange), the point 0.7 mm from the yaw servo case'
   section: Hip
 - match: L_hip_yaw_to_pitch_combined
   kind: printed
@@ -437,19 +437,19 @@ parts:
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: the three upper front case screws, through the pad (T-8xkzgx)
-  - line: sleeve:4.5x3.1x8
-    name: 304 steel sleeve 4.5 x 3.1 x 8 mm (M3)
-    quantity: 4
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
+    quantity: 8
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 8
+      length_mm: 4
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'one per yaw screw from the horn face (YAW_TUBE, T-7d5w9w; was the set tubes 6 + 6 end to end, T-nbjes7, and the shop 6.5 x 2 before); the M3x12 button heads sit on its end in counterbores 5.0 mm up from the deck''s underside, engaged 3.5 mm (1.0 past the horn''s 2.5 mm flange), the point 0.7 mm from the yaw servo case'
+    notes: '4 + 4 end to end in each hole (the set has no 8 mm tube, owner 2026-12-26). one per yaw screw from the horn face (YAW_TUBE, T-7d5w9w; was the set tubes 6 + 6 end to end, T-nbjes7, and the shop 6.5 x 2 before); the M3x12 button heads sit on its end in counterbores 5.0 mm up from the deck''s underside, engaged 3.5 mm (1.0 past the horn''s 2.5 mm flange), the point 0.7 mm from the yaw servo case'
   section: Hip
 assembly:
   steps:
@@ -516,8 +516,8 @@ config:
     doc: 'the print direction (the definition entries'' process.up -z, both sides: the mirror is in x); the teardrop roofs of the bores across the layers point along it, the bores along it are round (T-7d5w9w; +y before).'
   YAW_TUBE:
     value: 8
-    unit: mm (set tube length)
-    doc: 'the yaw horn screws'' sleeve: one set tube 4.5 x 3.1 x 8 down from the horn face; the set M3x12 button head sits on its lower end in a counterbore (head r + 0.25) from the deck''s underside, 5.0 mm deep, and engages 3.5 mm (the point where the M3x16 on the tubes 6 + 6 had it). T-7d5w9w: the 6 + 6 stack''s lower tube ended inside the upper one''s bore, where no press tip reaches it (press check, 4 sleeves per side), and its joint read as loose tubes (holes check).'
+    unit: mm (set tubes end to end)
+    doc: 'the yaw horn screws'' sleeves: set tubes 4.5 x 3.1 x 4 + 4 (one 8 until 2026-12-26) down from the horn face; the set M3x12 button head sits on its lower end in a counterbore (head r + 0.25) from the deck''s underside, 5.0 mm deep, and engages 3.5 mm (the point where the M3x16 on the tubes 6 + 6 had it). T-7d5w9w: the 6 + 6 stack''s lower tube ended inside the upper one''s bore, where no press tip reaches it (press check, 4 sleeves per side), and its joint read as loose tubes (holes check).'
   HUB_POCKET_R:
     value: 3.25
     unit: mm

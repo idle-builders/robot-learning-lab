@@ -27,12 +27,12 @@ parts:
   - neck_yaw_ST3215_case
   - neck_pitch_ST3215_case
   kind: purchased
-  line: servo:Feetech-ST3215-C047-12-V-light-tier
-  name: Feetech ST3215-C047 12 V (light tier)
+  line: servo:Feetech-ST3215-12V
+  name: Waveshare / Feetech ST3215 12 V (light tier)
   make_buy: buy
   quantity: 2
   supplier: Waveshare
-  part_number: 22414 (ST3215 12 V; Feetech ST-3215-C047)
+  part_number: 22414 (ST3215 12 V)
   notes: 'Neck yaw and pitch (owner M-s2tdwt, M-qfdxba). Before driving the assembled neck, set and verify the torque limit on both
     servos at 40 % (M-kzxmg6). Supplier from
     robot/model/motor-map/motor-map.json (tiers.light: part "Waveshare ST3215 12 V (SKU 22414)").'
@@ -797,32 +797,32 @@ parts:
   make_buy: context
   quantity: 1
   contains:
-  - line: sleeve:3.5x2.1x8
-    name: '304 steel sleeve 3.5 x 2.1 x 8 mm (M2)'
-    quantity: 2
+  - line: sleeve:3.5x2.1x4
+    name: '304 steel sleeve 3.5 x 2.1 x 4 mm (M2)'
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 8
+      length_mm: 4
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: 'eBay.de (listing 356750362408)'
     part_number: unknown
-    notes: 'Hardware set (T-nbjes7). Horn-side arm, one per case screw (4 mm before T-8xkzgx).'
-  - line: sleeve:4.5x3.1x6
-    name: '304 steel sleeve 4.5 x 3.1 x 6 mm (M3)'
-    quantity: 2
+    notes: '4 + 4 end to end in each hole (the set has no 8 mm tube, owner 2026-12-26). Hardware set (T-nbjes7). Horn-side arm, one per case screw (4 mm before T-8xkzgx).'
+  - line: sleeve:4.5x3.1x3
+    name: '304 steel sleeve 4.5 x 3.1 x 3 mm (M3)'
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 6
+      length_mm: 3
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: 'eBay.de (listing 358802411763)'
     part_number: unknown
-    notes: 'Hardware set (T-nbjes7). On the pad, one per anchor screw: from the pad face to the floor of the washer pocket in the plate, flush (3 mm before T-8xkzgx)
+    notes: '3 + 3 end to end in each hole (the set has no 6 mm tube, owner 2026-12-26). Hardware set (T-nbjes7). On the pad, one per anchor screw: from the pad face to the floor of the washer pocket in the plate, flush (3 mm before T-8xkzgx)
       (was the shop 4.5 x 3.1 x 3.5 to the boss face).'
   section: Neck / head
 - match:
@@ -978,7 +978,7 @@ parts:
   name: Dowel pin ISO 2338 3 m6 x 20
   make_buy: buy
   quantity: 2
-  spec: {kind: other, standard: ISO 2338 m6, outer_dia_mm: 3.0, length_mm: 20.0, label: dowel pin 3 x 20}
+  spec: {kind: pin, standard: ISO 2338 m6, outer_dia_mm: 3.0, length_mm: 20.0}
   supplier: unknown
   part_number: ISO 2338 3 m6 x 20
   notes: 'Head cross pin and crank pin, pressed through both head U cheeks (3.0 bores; the press interference from the printer''s hole
@@ -990,21 +990,21 @@ parts:
   name: Dowel pin ISO 2338 3 m6 x 10
   make_buy: buy
   quantity: 1
-  spec: {kind: other, standard: ISO 2338 m6, outer_dia_mm: 3.0, length_mm: 10.0, label: dowel pin 3 x 10}
+  spec: {kind: pin, standard: ISO 2338 m6, outer_dia_mm: 3.0, length_mm: 10.0}
   supplier: unknown
   part_number: ISO 2338 3 m6 x 10
   notes: 'Pressed through the push link''s fork cheeks; the lifter''s tongue turns on it.'
   section: Neck / head
 - match: [neck_arm_pin_horn, neck_arm_pin_idler]
   kind: hardware
-  line: pin:ISO2338-3x6
-  name: Dowel pin ISO 2338 3 m6 x 6
+  line: pin:ISO2338-3x10
+  name: Dowel pin ISO 2338 3 m6 x 10
   make_buy: buy
   quantity: 2
-  spec: {kind: other, standard: ISO 2338 m6, outer_dia_mm: 3.0, length_mm: 6.0, label: dowel pin 3 x 6}
+  spec: {kind: pin, standard: ISO 2338 m6, outer_dia_mm: 3.0, length_mm: 10.0}
   supplier: unknown
-  part_number: ISO 2338 3 m6 x 6
-  notes: 'Pressed through each pitch arm''s tip boss (0.5 mm under the horn arm''s outer face and 1.0 mm under the idler arm''s),
+  part_number: ISO 2338 3 m6 x 10
+  notes: 'Pressed through each pitch arm''s tip boss (3.5 mm out of the horn arm''s outer face and 3.0 mm out of the idler arm''s; press to a stop),
     turning in the collar prong''s bore.'
   section: Neck / head
 assembly:

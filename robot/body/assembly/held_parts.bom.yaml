@@ -86,19 +86,19 @@ parts:
   - part: fan_lead_guide_r16
     how: pressed
   contains:
-  - line: sleeve:4.5x3.1x6
-    name: '304 steel sleeve 4.5 x 3.1 x 6 mm (M3)'
-    quantity: 1
+  - line: sleeve:4.5x3.1x3
+    name: '304 steel sleeve 4.5 x 3.1 x 3 mm (M3)'
+    quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 6
+      length_mm: 3
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: 'eBay.de (listing 358802411763)'
     part_number: unknown
-    notes: 'Pressed into the guide from the fan side, flush with the screw-head face. The exposed 3.7 mm seats on the fan counterbore floor.'
+    notes: '3 + 3 end to end in each hole (the set has no 6 mm tube, owner 2026-12-26). Pressed into the guide from the fan side, flush with the screw-head face. The exposed 3.7 mm seats on the fan counterbore floor.'
   section: Neck / head
 - match: fan_bridge_plate_steel_sleeves
   kind: hardware
@@ -251,7 +251,7 @@ config:
       makes the spacer the set''s M3 tube (same axis and faces), the washer an ISO 7092 M2.5 from the board''s back face and moves the nut
       onto it'
   BRIDGE_TUBES:
-    value: {fan_bridge_standoff_0: [6, 6, 3], fan_bridge_standoff_1: [6, 6]}
+    value: {fan_bridge_standoff_0: [4, 4, 4, 3], fan_bridge_standoff_1: [4, 4, 4]}
     doc: 'T-ehaxks round 7: the fan bridge posts as set M3 tubes stacked from the board''s back face (y -6.2) along the compute screws: lower
       to y 8.8 (the plate''s compute tube), upper to y 5.8 (the heatsink guard''s tab, head_unit.py GUARD_Y). Were printed standoffs (14.8 /
       12.3 mm in the clamp, no sleeve) on a pinned STEP; the set''s lengths cannot fill 14.8 or 12.3, so the plate''s compute bosses rise

@@ -298,18 +298,18 @@ parts:
     supplier: eBay.de (listing 356750362408)
     notes: 'shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); yaw clamp: pressed 1.98 into the plate from the bed, 1.02 standing out toward the yaw case strip, 0.02 off it (press to a 1.02 mm stop; was a 2 mm tube on a loose 3.8 x 2.4 x 1.0 spacer, shoulder_clevis.py YAW_TUBE)'
     part_number: unknown
-  - line: sleeve:3.5x2.1x6
-    name: 304 steel sleeve 3.5 x 2.1 x 6 mm (M2)
-    quantity: 2
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 6
+      length_mm: 3
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
-    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); +y roll case, 0.8 inside the arm's inner face
+    notes: '3 + 3 end to end in each hole (the set has no 6 mm tube, owner 2026-12-26). shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); +y roll case, 0.8 inside the arm''s inner face'
     part_number: unknown
   - line: sleeve:3.5x2.1x4
     name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
@@ -603,18 +603,18 @@ parts:
     supplier: eBay.de (listing 356750362408)
     notes: 'shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); yaw clamp: pressed 1.98 into the plate from the bed, 1.02 standing out toward the yaw case strip, 0.02 off it (press to a 1.02 mm stop; was a 2 mm tube on a loose 3.8 x 2.4 x 1.0 spacer, shoulder_clevis.py YAW_TUBE)'
     part_number: unknown
-  - line: sleeve:3.5x2.1x6
-    name: 304 steel sleeve 3.5 x 2.1 x 6 mm (M2)
-    quantity: 2
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 3.5
       inner_dia_mm: 2.1
-      length_mm: 6
+      length_mm: 3
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
-    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); +y roll case, 0.8 inside the arm's inner face
+    notes: '3 + 3 end to end in each hole (the set has no 6 mm tube, owner 2026-12-26). shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); +y roll case, 0.8 inside the arm''s inner face'
     part_number: unknown
   - line: sleeve:3.5x2.1x4
     name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)

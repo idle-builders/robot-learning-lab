@@ -221,12 +221,12 @@ parts:
   - lower__L_yaw_servo_case_reference
   - lower__R_yaw_servo_case_reference
   kind: purchased
-  line: servo:Feetech-ST3215-C047-12-V-light-tier
-  name: Feetech ST3215-C047 12 V (light tier)
+  line: servo:Feetech-ST3215-12V
+  name: Waveshare / Feetech ST3215 12 V (light tier)
   make_buy: buy
   quantity: 2
   supplier: Waveshare
-  part_number: 22414 (ST3215 12 V; Feetech ST-3215-C047)
+  part_number: 22414 (ST3215 12 V)
   notes: 'Grouped by the manifest motor field (same parts as the generated line). supplier from robot/model/motor-map/motor-map.json (tiers.light:
     part "Waveshare ST3215 12 V (SKU 22414)", price_basis Waveshare store).'
   heat_source:
@@ -504,19 +504,19 @@ parts:
   make_buy: context
   quantity: 2
   contains:
-  - line: sleeve:4.5x3.1x6
-    name: '304 steel sleeve 4.5 x 3.1 x 6 mm (M3)'
-    quantity: 2
+  - line: sleeve:4.5x3.1x4
+    name: '304 steel sleeve 4.5 x 3.1 x 4 mm (M3)'
+    quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 6
+      length_mm: 4
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: 'eBay.de (listing 358802411763)'
     part_number: unknown
-    notes: 'Two per bridge post (y -6.2 .. 5.8).'
+    notes: 'Three per bridge post (y -6.2 .. 5.8).'
   - line: sleeve:4.5x3.1x3
     name: '304 steel sleeve 4.5 x 3.1 x 3 mm (M3)'
     quantity: 1

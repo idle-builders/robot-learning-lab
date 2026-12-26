@@ -12,7 +12,7 @@ Components (R built, L the x mirror), each a group of today's parts with the har
   hand.fingers   the front and back finger phalanges, their PIP pins and the four finger springs
   hand.thumb     the thumb phalanges, its IP pin and its two springs
   hand.bars      the whiffletree bars, the bar pin and the main line's pins A and B
-  hand.spool     the spool on the servo horn, its M3 screw, sleeve and dowels
+  hand.spool     the spool on the servo horn, its M3 screw and sleeve
   hand.servo     the ST3215 members (case, horn, idler, shaft) as the meshes hand.py makes of the supplier STEP, and the eight
                  M2 case screws (not exported as native STEPs: the case's exterior solids overlap, so
                  as solids they are not the part's shape)
