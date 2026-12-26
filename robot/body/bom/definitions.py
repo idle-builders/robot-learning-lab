@@ -150,6 +150,8 @@ class Definitions:
             for st in self.steps:
                 if st.get("after") and st["file"] != f["file"]:
                     st["after"] = list(dict.fromkeys(steps.get(a, a) for a in st["after"]))
+                if st["id"] in r.get("after", {}):
+                    st["after"] = [*(st.get("after") or []), *r["after"][st["id"]]]
 
     def find(self, kind, file, entry, what, **kw):
         self.findings.append(dict(kind=kind, file=file, entry=entry, what=what, **kw))

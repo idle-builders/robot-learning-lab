@@ -41,6 +41,16 @@
      "additionalProperties": {
       "type": "string"
      }
+    },
+    "after": {
+     "type": "object",
+     "description": "{another definition's step id: steps it now also comes after}",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
     }
    }
   },

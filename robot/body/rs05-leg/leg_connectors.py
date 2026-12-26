@@ -43,14 +43,15 @@ BACK_T = 6.5                   # back face to a disc's outer face
 HIP_BACK_T = 9.0               # the hip's; its plate stands PAD_H off the drum outside a pad, so the corner under the saddle has room for a round
 PAD_H, HIP_PAD_R, HIP_ROOT_R = 1.2, 22.4, 5.0
 HUB_R = 19.0                   # a hub plate's end round the output: M4 circle 12 + tube 3 + 4 mm
-PAD_R = 14.7                   # the pad on the flange (r 15), clear of the ring
+PAD_R = 16.2                   # the pad on the flange (r 15) and out over the groove: 1.2 mm round the M4 tubes, 1.3 to the housing ring (r 17.5)
 DISC_R = 24.0                  # a back disc: M3 circle 19.25 + tube 2.25 + 2.5 mm
 ARM_T, ARM_R = 4.0, 11.0       # a servo arm: thickness, end round its axis (bolt circle 7 + tube 2.25 + 1.75)
-SADDLE_HALF = 26.5             # half width of the hip saddle: its sides run down in front of and behind the drum; flat, the front one is the bed (up +y)
+SADDLE_HALF = 27.0             # half width of the hip saddle: its sides run down in front of and behind the drum; flat, the front one is the bed (up +y)
+SADDLE_END = 62.0              # its lateral end, under the neck: the hip Y's arm roots turn past beyond it
 SLOT_HALF, SLOT_X = 12.0, 41.0  # the slot over the drum's crown: half width, its lateral end
-SADDLE_LOW = 8.0               # down to this far over the drum's axis: over the cable socket's window on both sides
+SADDLE_LOW = 6.0               # down to this far over the drum's axis (the cable socket looks down, below them)
 NECK_R, NECK_TOP = 16.0, 264.8          # the neck round the yaw screws' pockets, up under the chassis' yaw mount
-YAW_HUB_R = 11.0
+YAW_HUB_R, YAW_POCKET_R = 11.0, 3.1     # head pockets and centre hole alike: 0.8-0.9 mm between and outside them
 YAW_SWING_R = 46.8             # nothing of the yaw link further from its axis: the pelvis wall starts at r 48
 ROOT_R = 3.0                   # inner corners that carry a twist: a Y's arm roots, the hip saddle's underside at its plate (1 mm: local ratio 1.24, 0.88)
 EDGE_R = (0.4, 1.0)            # rounds of the bodies' edges (convex, concave)
@@ -97,12 +98,12 @@ class Screws:
     def __init__(self, name):
         self.name, self.rows, self.cuts = name, [], []
 
-    def add(self, group, thread, openings, axis, tubes, length, terminal, depth, washers=0, pocket=40.0, start=0.0):
+    def add(self, group, thread, openings, axis, tubes, length, terminal, depth, washers=0, pocket=40.0, start=0.0, pocket_r=None):
         """openings on the terminal's face; start: the tubes stand this far over it (0 on the face)."""
         seat = start + sum(tubes) + washers * WASHER_T.get(thread, 0.0)
         for i, o in enumerate(openings):
             o, a = np.asarray(o, float), np.asarray(axis, float)
-            self.cuts += [cyl(o, a, TUBE[thread][0], start - 1.0, start + sum(tubes) + 0.01), cyl(o, a, POCKET[thread], start + sum(tubes), pocket)]
+            self.cuts += [cyl(o, a, TUBE[thread][0], start - 1.0, start + sum(tubes) + 0.01), cyl(o, a, pocket_r or POCKET[thread], start + sum(tubes), pocket)]
             self.rows.append(dict(name=f"{self.name}_{group}_{i}", thread=thread, opening=o.tolist(), axis=a.tolist(), tubes=list(tubes), start=start,
                                   washers=washers, length=length, seat=seat, engagement=round(length - seat, 3), hole_depth=depth, terminal=terminal))
 
@@ -132,7 +133,7 @@ def drum_output(S, joint):
     x = L.faces(joint)[0]
     a = (float(L.DRUMS[joint]["out"]), 0.0, 0.0)
     S.add("output", "M4", [(x, *p) for p in L.terminals(joint, "output")], a, (4.5,), 8.0, f"{joint} RS05 output", 3.5)
-    S.cuts += [cyl((x, *p), a, 2.25, -1.0, 3.4) for p in L.terminals(joint, "dowel")]
+    S.cuts += [cyl((x, *p), a, 2.15, -1.0, 3.4) for p in L.terminals(joint, "dowel")]
 
 
 def drum_back(S, joint):
@@ -179,9 +180,10 @@ def y_roots(joint):
 
 
 def servo_holes(S, servo, group):
-    """An arm pair's holes on 4 mm tubes: horn 4 x M3 x 8 with a washer (through its 2.5 mm flange, as main's arms), idler 4 x M3 x 6."""
+    """An arm pair's holes on 4 mm tubes: horn 4 x M3 x 8 on two washers (through its 2.5 mm flange and no
+    further: the case turns behind it), idler 4 x M3 x 6."""
     c = servo["axis"]
-    S.add(f"{group}_horn", "M3", [(x, servo["horn_y"], z) for x, z in L.bolt4(c)], (0, -1, 0), (4.0,), 8.0, f"{group} servo horn", 2.5, washers=1)
+    S.add(f"{group}_horn", "M3", [(x, servo["horn_y"], z) for x, z in L.bolt4(c)], (0, -1, 0), (4.0,), 8.0, f"{group} servo horn", 2.5, washers=2)
     S.add(f"{group}_idler", "M3", [(x, servo["idler_y"], z) for x, z in L.bolt4(c)], (0, 1, 0), (4.0,), 6.0, f"{group} servo idler", 2.1)
     br, by = servo["boss"]
     return [cyl((c[0], servo["horn_y"], c[1]), (0, -1, 0), ROCKER_R, -1, 40), cyl((c[0], servo["idler_y"], c[1]), (0, 1, 0), br + BOSS_CLEAR, -1, 40)]
@@ -245,10 +247,10 @@ def thigh(level="final"):
     zt = min(ztop, zp)
     plate = R.extrude(side_plate((*k, DISC_R), y0, y1, zt, z0 - 2.0).faces()[0], "x", x0, x)
     cheeks = [R.extrude(R.rounded(R.rect(x, x1, z0, zt), 3.0, 2.0, skip=[(x, z0), (x, zt)]), "y", a0, a1) for a0, a1 in ((y0, fi), (bi, y1))]
-    pads = [cyl((px, V["back_y"], pz), (0, 1, 0), 3.0, 0.2, bi - V["back_y"] + 1.0) for px, pz in V["back"]]
-    pads += [cyl((px, V["front_y"], pz), (0, -1, 0), 3.0, 0.2, V["front_y"] - fi + 1.0) for px, pz in V["front"]]
-    S.add("roll_case_front", "M2", [(px, V["front_y"], pz) for px, pz in V["front"]], (0, -1, 0), (3.0, 3.0), 10.0, "roll servo case", 3.9, start=0.2)
-    S.add("roll_case_back", "M2", [(px, V["back_y"], pz) for px, pz in V["back"]], (0, 1, 0), (3.0, 3.0), 10.0, "roll servo case", 4.8, start=0.2)
+    pads = [cyl((px, V["back_y"], pz), (0, 1, 0), 3.0, 0.25, bi - V["back_y"] + 1.0) for px, pz in V["back"]]
+    pads += [cyl((px, V["front_y"], pz), (0, -1, 0), 3.0, 0.25, V["front_y"] - fi + 1.0) for px, pz in V["front"]]
+    S.add("roll_case_front", "M2", [(px, V["front_y"], pz) for px, pz in V["front"]], (0, -1, 0), (3.0, 3.0), 10.0, "roll servo case", 3.9, start=0.25)
+    S.add("roll_case_back", "M2", [(px, V["back_y"], pz) for px, pz in V["back"]], (0, 1, 0), (3.0, 3.0), 10.0, "roll servo case", 4.8, start=0.25)
     drum_back(S, "knee")
     from design_kit import connector as KC
     body = R.fuse(plate, *cheeks)
@@ -277,7 +279,7 @@ def hip_yaw(level="final"):
     block = R.rect(c[0] - SADDLE_HALF, c[0] + SADDLE_HALF, c[1] + SADDLE_LOW, 262.0)
     sec = max((block - R.circle(c, L.CASE_CLEAR_R)).faces(), key=lambda f: f.area)
     end = (R.circle(c, SADDLE_HALF) + R.rect(c[0] - SADDLE_HALF, c[0] + SADDLE_HALF, c[1], 262.0)).clean()       # disc and saddle end as one plate, its sides upright
-    body = KC.boolean("common", KC.unify(KC.boolean("fuse", R.extrude(sec, "x", x - PAD_H, xf - 0.5), [R.extrude(end.faces()[0], "x", x0, x - PAD_H)])), [prism])
+    body = KC.boolean("common", KC.unify(KC.boolean("fuse", R.extrude(sec, "x", x - PAD_H, SADDLE_END), [R.extrude(end.faces()[0], "x", x0, x - PAD_H)])), [prism])
     # over the drum's crown the torso leaves under a millimetre toward the disc: open there, the two sides carry
     slot = R.rounded(R.rect(x - PAD_H, SLOT_X, c[0] - SLOT_HALF, c[0] + SLOT_HALF), 5.0, 1.0, skip=[(x - PAD_H, c[0] + s_ * SLOT_HALF) for s_ in (-1, 1)])
     body = KC.boolean("cut", body, [R.extrude(slot, "z", c[1] + 5.0, 270.0)])
@@ -286,14 +288,16 @@ def hip_yaw(level="final"):
     hub = KC.cyl((yx, yy, NECK_TOP - 4.0), (yx, yy, hz), YAW_HUB_R)
     body = KC.boolean("common", KC.largest(KC.boolean("fuse", KC.largest(body), [neck, hub])), [KC.cyl((yx, yy, 150.0), (yx, yy, 300.0), YAW_SWING_R)])
     body = KC.unify(KC.largest(body))
-    S.add("yaw_horn", "M3", [(px, py, hz) for px, py in L.bolt4((yx, yy))], (0, 0, -1), (4.0, 4.0), 12.0, "yaw servo horn", 2.5)
+    S.add("yaw_horn", "M3", [(px, py, hz) for px, py in L.bolt4((yx, yy))], (0, 0, -1), (4.0, 4.0), 12.0, "yaw servo horn", 2.5, pocket=hz - NECK_TOP + 1.0, pocket_r=YAW_POCKET_R)
     drum_back(S, "hip_pitch")
     if level != "draft":
         under = lambda m: HIP_ROOT_R if abs(m[2] - c[1] - SADDLE_LOW) < 0.1 else 1.0 if abs(m[0] - x + PAD_H) < 0.1 else 0.5  # noqa: E731
         body = R.round_body(body, EDGE_R[0], under, what="hip_yaw")
     pad = R.extrude((R.circle(c, HIP_PAD_R) & R.rect(c[0] - SADDLE_HALF + 0.5, c[0] + SADDLE_HALF - 0.5, 150.0, 300.0)).faces()[0], "x", x - PAD_H - 0.5, x)
     body = KC.largest(KC.boolean("fuse", body, [pad]))
-    return dict(body=finish(body, S, "draft", extra=[cyl((yx, yy, hz), (0, 0, -1), ROCKER_R, -1, 40)]), screws=S.rows)
+    # the heads in close pockets inside the hub, below it one round room for all four (single ones left 0.35 mm walls to the centre hole)
+    room = [cyl((yx, yy, hz), (0, 0, -1), YAW_POCKET_R, -1, 40), cyl((yx, yy, hz), (0, 0, -1), L.BOLT_R + POCKET["M3"] + 0.1, hz - NECK_TOP + 0.5, 40)]
+    return dict(body=finish(body, S, "draft", extra=room), screws=S.rows)
 
 
 PARTS = {"hip_yaw": hip_yaw, "pitch_roll": pitch_roll, "thigh": thigh, "shin": shin, "ankle": ankle}

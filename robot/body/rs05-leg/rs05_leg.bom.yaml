@@ -134,6 +134,13 @@ replaces:
     left_leg:s038: left_leg:rs-foot-roll-idler-screws
     left_leg:p039: left_leg:rs-foot-roll-idler-screws
     left_leg:p042: left_leg:rs-foot-roll-idler-screws
+    torso:p004: torso:s008
+    torso:p059: torso:s008
+    torso:p057: torso:s008
+    torso:p061: torso:s008
+  after:
+    final_body:p020:
+    - final_body:rs-fin-08
 parts:
 - match: R_rs05_hip_yaw
   kind: printed
@@ -465,7 +472,7 @@ parts:
   line: hw:M3-washer-ISO-7092
   name: M3 washer ISO 7092 (3.2 / 6 x 0.5)
   make_buy: buy
-  quantity: 4
+  quantity: 8
   spec:
     kind: washer
     inner_dia_mm: 3.2
@@ -991,7 +998,7 @@ parts:
   line: hw:M3-washer-ISO-7092
   name: M3 washer ISO 7092 (3.2 / 6 x 0.5)
   make_buy: buy
-  quantity: 4
+  quantity: 8
   spec:
     kind: washer
     inner_dia_mm: 3.2
@@ -1356,7 +1363,7 @@ parts:
   line: hw:M3-washer-ISO-7092
   name: M3 washer ISO 7092 (3.2 / 6 x 0.5)
   make_buy: buy
-  quantity: 4
+  quantity: 8
   spec:
     kind: washer
     inner_dia_mm: 3.2
@@ -1882,7 +1889,7 @@ parts:
   line: hw:M3-washer-ISO-7092
   name: M3 washer ISO 7092 (3.2 / 6 x 0.5)
   make_buy: buy
-  quantity: 4
+  quantity: 8
   spec:
     kind: washer
     inner_dia_mm: 3.2
@@ -1993,6 +2000,10 @@ assembly:
     - R_rs05_pitch_roll_washer_1
     - R_rs05_pitch_roll_washer_2
     - R_rs05_pitch_roll_washer_3
+    - R_rs05_pitch_roll_washer_4
+    - R_rs05_pitch_roll_washer_5
+    - R_rs05_pitch_roll_washer_6
+    - R_rs05_pitch_roll_washer_7
     direction:
     - -1.0
     - 0.0
@@ -2173,6 +2184,10 @@ assembly:
     - R_rs05_ankle_washer_1
     - R_rs05_ankle_washer_2
     - R_rs05_ankle_washer_3
+    - R_rs05_ankle_washer_4
+    - R_rs05_ankle_washer_5
+    - R_rs05_ankle_washer_6
+    - R_rs05_ankle_washer_7
     direction:
     - 1.0
     - 0.0
@@ -2293,6 +2308,10 @@ assembly:
     - L_rs05_pitch_roll_washer_1
     - L_rs05_pitch_roll_washer_2
     - L_rs05_pitch_roll_washer_3
+    - L_rs05_pitch_roll_washer_4
+    - L_rs05_pitch_roll_washer_5
+    - L_rs05_pitch_roll_washer_6
+    - L_rs05_pitch_roll_washer_7
     direction:
     - 1.0
     - 0.0
@@ -2473,6 +2492,10 @@ assembly:
     - L_rs05_ankle_washer_1
     - L_rs05_ankle_washer_2
     - L_rs05_ankle_washer_3
+    - L_rs05_ankle_washer_4
+    - L_rs05_ankle_washer_5
+    - L_rs05_ankle_washer_6
+    - L_rs05_ankle_washer_7
     direction:
     - -1.0
     - 0.0
@@ -2519,3 +2542,50 @@ assembly:
     - left_leg:rs-foot-roll-horn-screws
     status: designer
     derived: from the back
+  - id: final_body:rs-fin-09
+    subassembly: final_body
+    part: Honeycomb_Fin_09_Lower_Pelvis_R
+    direction:
+    - 0.0
+    - 0.0
+    - 1.0
+    after: []
+    status: designer
+    derived: 'moved from the torso (motor_refit.bom.yaml): in place before the legs, cells 08 and 09 block the hip drums'' back screws'
+  - id: final_body:rs-cell-09
+    subassembly: final_body
+    part:
+    - Honeycomb_Cell_09_Lower_Pelvis_R
+    - Honeycomb_Cell_09_Lower_Pelvis_R_top_insulator
+    direction:
+    - 0.0
+    - 1.0
+    - 0.0
+    after:
+    - final_body:rs-fin-09
+    status: designer
+    derived: 'moved from the torso (motor_refit.bom.yaml): in place before the legs, cells 08 and 09 block the hip drums'' back screws'
+  - id: final_body:rs-cell-08
+    subassembly: final_body
+    part:
+    - Honeycomb_Cell_08_Lower_Pelvis_L
+    - Honeycomb_Cell_08_Lower_Pelvis_L_top_insulator
+    direction:
+    - 0.0
+    - 1.0
+    - 0.0
+    after:
+    - final_body:rs-cell-09
+    status: designer
+    derived: 'moved from the torso (motor_refit.bom.yaml): in place before the legs, cells 08 and 09 block the hip drums'' back screws'
+  - id: final_body:rs-fin-08
+    subassembly: final_body
+    part: Honeycomb_Fin_08_Lower_Pelvis_L
+    direction:
+    - 1.0
+    - 0.0
+    - 0.0
+    after:
+    - final_body:rs-cell-08
+    status: designer
+    derived: 'moved from the torso (motor_refit.bom.yaml): in place before the legs, cells 08 and 09 block the hip drums'' back screws'

@@ -23,7 +23,7 @@ HALF = 0.5 * (FACE - BACK)
 # side, a dowel's direction. The socket: 37 deg from a back hole on one side, 53 on the other, so the sides differ by 16.
 DRUMS = {
     # 2.5 mm further out than the first RS05 leg: the yaw link's disc behind it is trimmed by the pelvis wall it swings past
-    "hip_pitch": dict(axis=(2.0, 226.0), x=46.5, out=1, socket_deg=dict(R=-22.0, L=-38.0), dowel_deg=90.0),    # to the back and down, beside the thigh
+    "hip_pitch": dict(axis=(2.0, 226.0), x=46.5, out=1, socket_deg=dict(R=-82.0, L=-98.0), dowel_deg=90.0),    # down, on the inner side of the thigh
     "knee": dict(axis=(4.0, 123.0), x=53.0, out=1, socket_deg=dict(R=160.0, L=144.0), dowel_deg=-90.0),       # to the front, up under the thigh's cheek
     # z 69 (main 61): the foot servo's case corner rises to z 42 at the foot's -20 deg roll, and the boot goes over it
     "ankle_pitch": dict(axis=(4.0, 69.0), x=53.0, out=-1, socket_deg=dict(R=32.0, L=48.0), dowel_deg=90.0),   # up to the back
