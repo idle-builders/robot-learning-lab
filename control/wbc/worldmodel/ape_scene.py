@@ -14,6 +14,7 @@ import random
 import sys
 from pathlib import Path
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
@@ -35,6 +36,8 @@ MAPS = {  # joint -> bone name without its trailing number; the joint is the bon
                  l_ankle='mixamorig:LeftFoot', l_toe='mixamorig:LeftToeBase', r_hip='mixamorig:RightUpLeg', r_knee='mixamorig:RightLeg',
                  r_ankle='mixamorig:RightFoot', r_toe='mixamorig:RightToeBase', pelvis='mixamorig:Hips',
                  spine=['mixamorig:Spine', 'mixamorig:Spine1'], chest='mixamorig:Spine2')}
+# stand-in body: how far the coat stands off the skin per bone, in body heights
+COAT = dict(pelvis=.05, spine=.04, chest=.04, neck=.035, head=.006, shoulder=.05, elbow=.042, wrist=.012, hip=.065, knee=.035, ankle=.004, toe=0.)
 CHAINS = [(f'{s}_{a}', f'{s}_{b}') for s in 'lr' for a, b in (('shoulder', 'elbow'), ('elbow', 'wrist'), ('wrist', 'hand'), ('hip', 'knee'), ('knee', 'ankle'), ('ankle', 'toe'))]
 
 
@@ -50,6 +53,7 @@ class Ape:
         self.meshes = [o for o in new if o.type == 'MESH']
         strip = {b.name.rsplit('_', 1)[0]: b.name for b in self.arm.data.bones}
         self.map = {k: ([strip[x] for x in v] if isinstance(v, list) else v and strip[v]) for k, v in MAPS[kind].items()}
+        self.tip = {}
         self.root = bpy.data.objects.new('root_' + kind, None)
         bpy.context.scene.collection.objects.link(self.root)
         top = self.arm
@@ -66,14 +70,64 @@ class Ape:
         m, pb, out = self.arm.matrix_world, self.arm.pose.bones, []
         for j in JOINTS:
             b = self.map[j]
-            if b is None:  # no hand bone: 45 % of the forearm past the wrist, along the hand bone's rest direction
+            if b is None:  # no hand bone: 45 % of the forearm past the wrist, or the stand-in's knuckles
                 s = j[0]
                 w, e = pb[self.map[f'{s}_wrist']], pb[self.map[f'{s}_elbow']]
-                rest = (w.bone.head_local - e.bone.head_local) * .45
+                rest = self.tip.get(s, (w.bone.head_local - e.bone.head_local) * .45)
                 out.append(m @ (w.matrix @ w.bone.matrix_local.inverted() @ (w.bone.head_local + rest)))
             else:
                 out.append(m @ pb[b].head)
         return np.array(out)
+
+    def stand_in(self):
+        """Plain body for the painter to dress: smooth, room for a coat, open fingers closed to a fist. Joints stay where they are."""
+        rest = dict(zip(JOINTS, (Vector(q) for q in self.points())))
+        size = np.ptp(self.verts()[:, 2])
+        of = {b: (k, None) for k in ('pelvis', 'chest', 'neck', 'head') for b in [self.map[k]]}
+        of.update({b: ('spine', None) for b in self.map['spine']})
+        of.update({self.map[j]: (j[2:], j[0]) for j in JOINTS if j[1] == '_' and self.map[j]})
+
+        def region(bone):  # helper bones belong to the nearest mapped bone above them
+            while bone and bone.name not in of:
+                bone = bone.parent
+            return of[bone.name] if bone else ('pelvis', None)
+
+        for o in self.meshes:
+            M, bm = o.matrix_world, bmesh.new()
+            bm.from_mesh(o.data)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=size * 1e-4 / M.median_scale)  # seams of the skin picture
+            names = [region(self.arm.data.bones.get(g.name)) for g in o.vertex_groups]
+            deform = bm.verts.layers.deform.verify()
+            share = [{names[g]: 0. for g in v[deform].keys()} for v in bm.verts]
+            for v, d in zip(bm.verts, share):
+                for g, w in v[deform].items():
+                    d[names[g]] += w
+            hands = {}
+            for s in 'lr':
+                w, e = rest[f'{s}_wrist'], rest[f'{s}_elbow']
+                own = [v for v, d in zip(bm.verts, share) if d.get(('wrist', s), 0) > .5]
+                if own:
+                    x = (sum((M @ v.co for v in own), Vector()) / len(own) - w).normalized()  # the open hand hangs at an angle to the forearm
+                    hands[s] = (w, x, (w - e).length, max((M @ v.co - w).dot(x) for v in own))
+                    self.tip[s] = self.arm.matrix_world.to_3x3().inverted() @ (x * .36 * (w - e).length)
+            for v, d in zip(bm.verts, share):
+                for s, (w, x, fore, reach) in hands.items():
+                    q = M @ v.co - w
+                    along = q.dot(x)
+                    if d.get(('wrist', s), 0) > .5 and along > 0:
+                        v.co = M.inverted() @ (w + x * along * min(1, .42 * fore / reach) + (q - x * along) * .9)
+            soft = [v for v, d in zip(bm.verts, share) if sum(w for (k, _), w in d.items() if k in ('head', 'ankle', 'toe')) < .5]
+            for _ in range(2):
+                bmesh.ops.smooth_vert(bm, verts=soft, factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            bm.normal_update()
+            push = [v.normal * sum(COAT[k] * w for (k, _), w in d.items()) * size / M.median_scale for v, d in zip(bm.verts, share)]
+            for v, x in zip(bm.verts, push):
+                v.co += x
+            for _ in range(1):
+                bmesh.ops.smooth_vert(bm, verts=soft, factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+            bm.to_mesh(o.data)
+            bm.free()
 
     def verts(self):
         dg = bpy.context.evaluated_depsgraph_get()
@@ -162,6 +216,9 @@ def main():
     ap.add_argument('--bones', choices=[k for k in MAPS if k != 'gorilla'])
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--yaw', type=float, default=20, help='camera turn from a pure side view, degrees, towards the front')
+    ap.add_argument('--distance', type=float, default=3.6, help='camera distance; 2.7 lets the ape fill the picture')
+    ap.add_argument('--stand-in', action='store_true', help='plain, thicker body with fists instead of the model\'s own surface')
+    ap.add_argument('--bare', action='store_true', help='ground only, no stones or trunks')
     ap.add_argument('--photo', action='store_true', help='write photo.npy, the ape with its own skin in plain light, instead of depth and joints')
     a = ap.parse_args(sys.argv[sys.argv.index('--') + 1:])
     a.out.mkdir(parents=True, exist_ok=True)
@@ -197,6 +254,8 @@ def main():
         ape.arm.animation_data_clear()
         for pb in ape.arm.pose.bones:
             pb.matrix_basis.identity()
+        if a.stand_in:
+            ape.stand_in()
         rest = ape.points()
     tips = [[JOINTS.index(f'{s}_{e}') for s in 'lr'] for e in ('hand', 'toe')]
     pitch = 0.
@@ -242,7 +301,7 @@ def main():
     bpy.ops.mesh.primitive_plane_add(size=200 * unit)
     rnd = random.Random(1)
     span = abs(speed) * N / FPS
-    for i in range(170):
+    for i in range(0 if a.bare else 170):
         x = rnd.uniform(-22, 1.6) * unit  # the camera stands on the +x side
         y = rnd.uniform(-span - 14 * unit, 14 * unit)
         far = x < -3 * unit
@@ -260,7 +319,7 @@ def main():
     sc.camera = cam
     cam.data.lens, cam.data.clip_start, cam.data.clip_end = 50, .05 * unit, 400 * unit
     yaw = math.radians(a.yaw)
-    offset = Vector((math.cos(yaw), -math.sin(yaw), 0)) * 3.6 * unit
+    offset = Vector((math.cos(yaw), -math.sin(yaw), 0)) * a.distance * unit
     sc.render.resolution_x, sc.render.resolution_y = W, H
     engines = [e.identifier for e in sc.render.bl_rna.properties['engine'].enum_items]
     sc.render.engine = 'BLENDER_EEVEE' if 'BLENDER_EEVEE' in engines else engines[0]

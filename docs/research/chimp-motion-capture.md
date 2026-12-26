@@ -234,6 +234,18 @@ No source shows a 3D animal repainted with its limbs measured, so that was our f
   early: drawn over the clip, the exact outline shows an arm in another place in some frames, so the 3D joints no longer label it.
   At 750 the limbs stay on the outline. Not tested: ape only at 750. The thin rump and bare back come from the 3D chimp's own shape.
 
+- **Plain stand-in body (owner's blue-screen idea; third rental $1.47):** `ape_scene.py --stand-in` gives the chimp a smooth, thicker body
+  with fists and no surface of its own; closer camera, no scenery (grey = paint freely), guide dropped below 750.
+
+  | clip | look | overlap | outline, mean % | joints, RTMPose median % (unpainted: 6.5) |
+  |---|---|---|---|---|
+  | shape only | real fur and forest (owner: far more real), but silverback colours | 0.91 | 1.8 | 7.6 |
+  | with a reference picture | clearly a chimp; grass over-sharpened | 0.89 | 2.3 | 8.5 |
+  | with the ground near the ape | as shape only, ground more even and wet | 0.91 | 1.9 | 8.2 |
+
+  So the look and the limbs now hold together. The reference picture decides the species. The painter takes the shape literally: a
+  lump on the stand-in's rump became a white or pink pad in all three clips (owner saw it), so the shape must be free of lumps and corners.
+
 Apes used, from Objaverse 1.0 on Hugging Face (CC BY, credit required): "Gorilla+motions" by Kapi777 (`b50cab27`, 24 movements),
 "Chimp Rig" by lazybryan (`9fd4896d`; the same mesh is listed by another uploader, so its origin is uncertain), "Simio Monkey dancing" by
 pepetrincado (`3ba199e0`). The gorilla's walk is put onto the other two skeletons. Candidate for a better body: the CT-scanned chimpanzee
@@ -241,3 +253,10 @@ of the Sellers lab, with skin, bones and joints (`github.com/wol101/Model-Zoo`, 
 
 **Training set (owner, 2026-12-26): diverse, three streams, one after another:** rendered and repainted apes with exact joints; Google
 Flow clips labelled by an ape-trained pose model; public primate videos that already have pose labels.
+
+**One species per scene (owner, 2026-12-26):** body, coat and movement all come from the same species, because the frozen model
+probably tells primates apart. The test clips so far are mixed: a chimp's body with a gorilla's walk, and in the latest one a
+light saddle like a silverback's. Bodies are now to be built plain from each species' bone lengths, and movements designed from measured walking.
+
+**Next (owner, 2026-12-26):** only the knuckle walk, for three primates (the knuckle-walkers: chimpanzee, bonobo, gorilla), until it looks
+real. More movements, scenery and coats follow after that.

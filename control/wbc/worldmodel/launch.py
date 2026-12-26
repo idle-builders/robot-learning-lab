@@ -51,15 +51,15 @@ JOBS = {
     # large cards only (A100, H100, G4): 16B needs about 38 GB (owner, 2026-12-25: wait for them)
     'cosmos-chimp-baseline': dict(_BASELINE, gpu='A100', commands=[
         _baseline('edge', *WEIGHTS, 12., 2400), _baseline('nano', *NANO, 10., 4200)]),
-    # data/: chimp.npy and chimp_alone.npy from ape_scene.py
-    'wan-repaint-diagnose': dict(
+    # data/: guides from ape_scene.py and guides.py, and reference.png
+    'wan-repaint': dict(
         _BASELINE, schema='lab.worldmodel.repaint.v1', stage_script='control/wbc/worldmodel/repaint.py', gpu='A100',
-        question='How much 3D guidance can the repaint take before a chimp looks like a computer game?',
+        question='Do a plain body, longer guidance, a reference picture and a ground guide give a real-looking chimp whose limbs stay on the 3D joints?',
         decision='Whether rendered apes with exact joints can be the main training source, or only a side source (owner, 2026-12-26).',
-        cheaper_check='Text alone looks real and full guidance does not; only guided clips in between answer it.',
+        cheaper_check='Earlier clips had either the look or the exact limbs; only new clips show both together.',
         value='Avoids building a training set that does not look real.',
         commands=[dict(name='repaint', timeout_s=6900, argv=['control/wbc/worldmodel/repaint.py', '--data', 'data', '--out', 'evidence/repaint',
-                       '--budget-s', '6600', '--clips', 'release900', 'alone900', 'release750'])]),
+                       '--budget-s', '6600'])]),
 }
 
 
