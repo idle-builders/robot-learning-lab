@@ -572,7 +572,7 @@ Owner 2026-12-26: the RS05 goes to the legs only, the upper body keeps main's ST
 the three leg pitch joints alone (`tier3-rs05-legs`), the worst target motion loads shoulder pitch to 0.65, shoulder roll and
 yaw to 0.66-0.67 and the elbow to 0.67 x rated; among the arm joints only the elbow
 passes its line (0.8 s knuckle walk, 4.7 % of its frames, as on main). Hip roll is the leg's tightest joint at 0.94 x rated (0.8 s side shuffle; 0.87 without the RS05's mass). These runs used
-the lighter R3 model (4.58 kg); the first RS05 body, 5.57 kg, ran its hip pitch at 1.07 x rated in training
+the lighter R3 base (4.58 kg; 4.98 kg in `tier3-rs05-legs` with the six leg RS05s); the first RS05 body, 5.57 kg, ran its hip pitch at 1.07 x rated in training
 (`low-level-control.md`, 1b).
 
 ### 15.2 The RS05 body

@@ -14,15 +14,24 @@ Maker STEP and terminals: `robot/actuators/interfaces/` (`standard_parts.py`). 1
 | Face | Holes | What fixes to it |
 |---|---|---|
 | Output flange (front, r 15.2) | 6 x M4 on dia 24, 3.5 mm deep; 3 dowels dia 4 on dia 19, 3 mm proud | the driven link, a **hub** |
-| Housing ring (front, r 17.5-23, in the flange's plane) | 8 x M3 on dia 41.5 | the parent link, a **collar** |
-| Back face | 4 x M3 on dia 38.5, 7-10 mm deep | the parent link, a **back disc** |
+| Housing ring (front, r 17.5-23, in the flange's plane) | 8 x M3 on dia 41.5, 7 mm deep | the parent link, a **collar** |
+| Back face | 4 x M3 on dia 38.5, 10 mm deep | the parent link, a **back disc** |
 
 - The case is a 46 x 44 mm aluminium drum. Its round side carries no terminal (the 8 radial holes are the housing's own
   screws), and a housing detail reaches r 23.58, so a skirt needs r 23.7 or more there.
 - No rear output. A second support for the driven link is a pin in the parent's back cheek.
 - The maker rates neither axial, radial nor tilting load on the output bearing. Its moment capacity is unknown until measured.
-- The STEP is one fused solid: the rotating flange is not a separate body, so a drum always "overlaps" its own driven hub's seat.
-- The four back holes are clocked off the STEP's axes: a mirrored left part needs the left case turned to match.
+- **The cable goes in from the side.** The XT30(2+2) socket (power and CAN) opens radially in the drum's round side, 16.5 mm wide,
+  4.7-10.5 mm in front of the back face. The first round's skirts wrapped it and pointed it down into the next motor. Each link
+  that holds a case leaves a window there and room for a right-angle plug (sold: 12 x 12 x 4 mm body; r 34 about the axis kept
+  free, an allowance, the mated plug is not measured).
+- `standard_parts.py` splits the maker's one fused solid into case and output flange (`split_rs05`). The STEP models the M4 holes
+  6.25 mm deep against the drawing's 3.5 mm ("screw depth should not exceed the depth of the casing thread"), gives each M3 a
+  dia 3.2 entry counterbore (front 2.5 mm, back 1.9 mm below the seat face, where `opening_mm` sits), and fills the drum inside
+  (71,034 mm3: take mass from `mass_g`, never volume x density).
+- The four back holes are clocked off the STEP's axes (37 / 53 deg, 8 deg off the 45 deg diagonals): a mirrored left part needs
+  the left case turned to match. The socket turns with it: 37 deg from a hole on one side, 53 on the other, so a mirrored
+  link's window covers 17 deg more.
 - Left and right need the same screws: M4 output, M3 case. The hardware set (main) has no M4: it needs the output's screw and a
   tube (304, 4.1 x 6 mm, in half-mm lengths, `shop_sleeves.json`), 36 of each for six drums.
 - The dowels are no torque path into a print (about 190 N each on 12 mm2); the 6 M4 on tubes carry the stall at 76 N each.
@@ -43,6 +52,10 @@ hip-roll servo stall 1.9 / 4.9 N m. p99 strength ratios in PAHT-CF.
 - **Flat members beat round bars**: round legs, bars and columns failed the side fall or the roll stall (0.84-1.78) where flat
   blades and tangent-hull plates of the same mass held (1.7-2.8).
 - Round corners that stand out beside a hub ("wings") are rejected; a 12 mm blend took them away at no loss.
+- **FEM and press traps.** `gmsh` at 1.2-1.5 mm locks in bending on 4 mm plates (bare shin side-fall ratio read 2.41 against 1.97
+  on 0.5 mm voxel tets); compare plates on voxel tets at one pitch, and keep the load patch on the connector's own bores so a
+  cover wall crossing a bore circle does not join it. A front-ring collar on a cup (B2) blocked a 3 mm press anvil at two sleeves;
+  B1's idler-side M2 pads had the tightest clear anvil radius (3.5 mm).
 
 Forms the owner approved as renders (2026-12-09), as inspiration, with their lowest ratio:
 
@@ -72,19 +85,30 @@ ankle-roll axis from x 67 to x 42.
 
 Neighbours that decided the shapes:
 - The yaw link turns under the torso: pelvis floor z 255 at 20 mm from the yaw axis down to 248 at 45 mm, the chassis' yaw mount
-  z 266 from 12.3 mm. Its hub stays inside r 12 there. Fit it to the yaw horn before the hip drum.
-- The hip drum's face stays at x 66: further in, its inner end meets the midline cells over yaw +-40.
-- The roll case's top corners sweep r 16 about the roll axis; its idler face has lugs 1.9 mm above the screw lands.
-- The shin's rim crosses the thigh's cheek from knee 30 deg; both give way to the other's sweep.
+  z 266 from 12.3 mm. Its hub stays inside r 12 there. Fit it to the yaw horn before the hip drum (80 mm straight driver path
+  before the drum, 13.5 mm with it in place).
+- The hip drum's face stays at x 66: further in, its inner end meets the midline cells over yaw +-40. Raising hip pitch +7 mm
+  put the thigh front shell into the chest-pelvis shell (67 mm3 at hip pitch -85) and the shin into the thigh back shell (8 mm3).
+- The roll case's top corners sweep r 16 about the roll axis; its lower M2 lands sit 0.2 mm proud of the tabulated openings and
+  its idler face has lugs 1.9 mm above those lands (from r 3.5-4 mm), so a cheek needs r 3.0 mm pads down to the lands with the
+  sleeves running land-to-head.
+- The shin's rim crosses the thigh's skirt at knee 95 (150 mm3 until the thigh skirt ended at x 60.5) and the thigh's idler-side
+  M2 pad from knee 30 (82 mm3 at 57 deg); both give way to the other's sweep.
 - Every plate on a servo horn needs a 6.7 mm hole over the horn's centre screw; an idler plate clears the 3 mm centre boss.
+- Where a shell cover overlaps a flush cap's screws (front shin cover sat up to 4 mm over 2 of the 6 knee M4), drive those screws
+  before fitting the cover.
 
 ## 4. Open defects of the first round
 
 - **Ankle roll:** the foot servo's case met the shin from -5 deg and the ankle drum from -12.5 (302 + 237 mm3 at the declared
-  -20). The gap between the ankle drum (bottom z 38) and the servo's case (top about z 31) is too small for the turn (T-dbbd6z).
+  -20). The gap between the ankle drum (bottom z 38) and the servo's case (top z 31.4, rising to 38.7 at -12.5 and 42.7 at -20)
+  is too small for the turn (T-dbbd6z). 1.5 mm of room at -20 deg needs the ankle axis at z 67 or higher. Turning the C047 180 deg also turned the foot monocoque's case grip and obstructed two of
+  its four case screws' driver paths; in the earlier flush/cheek builds the foot boot's roll sweep cut the ankle coupler bridge
+  into two bodies.
 - **No shell was fastened:** the thigh, shin and hip shells lost their mounts with the old connectors.
-- The shells were today's, pushed out by up to 4 mm at the thigh and 13 mm at the shin. The slim leg to beat is main's
-  69 mm at knee and ankle; flush discs in the skin reached 66 mm.
+- The shells were today's, grown radially to clear the drums, by up to 4 mm at the thigh and 13 mm at the shin (outline: knee 72.4 x 61.8 mm and ankle 73.9 x 65.0 mm
+  against main's 69.0 x 50.6 and 68.7 x 46.6). The slim leg to beat is main's 69 mm width at knee and ankle; flush discs in the
+  skin reached 66 mm.
 - Tubes in lengths outside main's set (4.5, 5 mm), no press, driver or assembly order proven on the whole leg.
 
 ## 5. Range wanted

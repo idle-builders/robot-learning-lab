@@ -296,7 +296,7 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
   - The right CAN and servo-bus adapters and the D24V50F5 fit the head (0 mm3, also against the convex hulls; nearest
     0.54 mm to the head skin).
   - The left pair's two USB cables run through the neck.
-  - Built (`robot/body/rs05/rs05_power_carriers.py`, overlay manifest and `report.json` under
+  - Built (`robot/body/rs05/rs05_power_carriers.py` in Git at `5e6acc4ea`, overlay manifest and `report.json` under
     `artifacts/robot/body/rs05/carriers/`):
     - A front carrier (cell saddle and strap, four boards, a bracket for the CAN adapter) and a rear carrier (five
       boards and ports, a bracket for the ADC and XT30).
@@ -311,7 +311,7 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
       1.5 mm on all four edges. The check excludes the 1.3 mm slide, bracket installation, strap and board screws.
     - Nearest moving part: 3.57 mm (TTL_L to the neck idler at -60 deg yaw).
     - This assumes components stay 1.2 mm in from each board's long edges, where the rails sit.
-  - Head bracket (`robot/body/rs05/rs05_head_power_bracket.py`, overlay manifest and `report.json` under
+  - Head bracket (`robot/body/rs05/rs05_head_power_bracket.py` in Git at `5e6acc4ea`, overlay manifest and `report.json` under
     `artifacts/robot/body/rs05/head-power/`):
     - One printed part, 11.3 g, holds the right CAN and servo-bus adapters and the D24V50F5 in card guides at their
       head-fit positions.

@@ -16,5 +16,5 @@ Its RS05 torso study (T-6857fs) saves four placement scenarios and screening mea
 `power/rs05_fit.py` generates the record and renders to `.cache/work/rs05-fit/`. The custom boards (BMS, distribution,
 brake clamp with the supervisor) are sized from their components by `power/rs05_boards.py` into `power/rs05-boards.json`
 (T-qkhhnx). `power/rs05_head_fit.py` fits the parts that move to the head into `power/rs05-head-fit.json`.
-`robot/body/rs05/rs05_power_carriers.py` builds the torso's printed power carriers from the fit, and
+`robot/body/rs05/rs05_power_carriers.py` (in Git at `5e6acc4ea`) built the torso's printed power carriers from the fit, and
 `power/rs05_fit.py built` reruns the fit on them into `power/rs05-carriers-fit.json`.
