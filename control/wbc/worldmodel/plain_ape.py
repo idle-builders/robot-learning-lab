@@ -269,16 +269,16 @@ def noise(x, y, seed):
     return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v
 
 
-def layout(eye, ray, near, ape, part, shade, unit, J, colours):
+def layout(eye, ray, near, ape, part, shade, unit, J, colours, scene='hedge'):
     """The frame as a rough film layout in three colourings; ground marks, hedge and trunks are fixed in the world."""
     ground = np.where(ray[..., 2] < -1e-6, -eye[2] / np.minimum(ray[..., 2], -1e-6), np.inf)
-    wall = -7 * unit * np.sign(eye[1])  # the hedge stands on the far side
+    wall = (-7 if scene == 'hedge' else -30) * unit * np.sign(eye[1])  # the hedge stands on the far side
     t = np.where(np.abs(ray[..., 1]) > 1e-6, (wall - eye[1]) / np.where(np.abs(ray[..., 1]) > 1e-6, ray[..., 1], 1), np.inf)
     t = np.where(t > 0, t, np.inf)
     back = t < ground
     X = eye + ray * np.where(np.isfinite(np.minimum(t, ground)), np.minimum(t, ground), 0)[..., None]
     x, y, z = X[..., 0] / unit, X[..., 1] / unit, X[..., 2] / unit
-    hedge = back & (z < 1.5 + 1.3 * noise(x * .8, x * 0, 1) + .35 * noise(x * 4, z * 0, 2))
+    hedge = back & (z < 1.5 + 1.3 * noise(x * .8, x * 0, 1) + .35 * noise(x * 4, z * 0, 2) if scene == 'hedge' else z < .6 + 2.2 * noise(x * .25, x * 0, 1))
     trunk = back & (noise(x * .9 + 20, x * 0, 3) > .80)
     marks = .55 * noise(x * 5, y * 5, 4) + .45 * noise(x * 16, y * 16, 5)  # tufts and leaves
     leaf = .5 * noise(x * 3, z * 3, 6) + .5 * noise(x * 9, z * 9, 7)
@@ -396,6 +396,9 @@ def main():
     ap.add_argument('--species', nargs='+', choices=sorted(SPECIES), default=sorted(SPECIES))
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--yaw', type=float, default=20, help='camera turn from a pure side view, degrees, towards the front')
+    ap.add_argument('--up', type=float, default=.35, help='camera height above the middle of the ape, in ape heights')
+    ap.add_argument('--scene', choices=('hedge', 'open'), default='hedge', help='open: bare ground to a low far line of bushes')
+    ap.add_argument('--frames', type=int, help='shorter clip')
     ap.add_argument('--fit', type=float, nargs=4, metavar=('X0', 'Y0', 'X1', 'Y1'), help='place the ape of the first frame in this box, as shares of\n                    the picture (to match a photograph used as first frame)')
     ap.add_argument('--start', type=float, default=0., help='seconds into the walk at which the clip begins')
     ap.add_argument('--format', choices=('wan', 'ltx'), default='wan')
@@ -404,6 +407,7 @@ def main():
     global FPS, N, W, H, CX, CY
     if a.format == 'ltx':
         FPS, N, W, H = 24, 97, 960, 544
+    N = a.frames or N
     dev = 'cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu'
     for name in a.species:
         s = SPECIES[name]
@@ -413,7 +417,7 @@ def main():
         out = a.out / name
         out.mkdir(parents=True, exist_ok=True)
         size = q[0] + s['trunk'] * math.sin(q[1]) + .25  # about the height of the walking animal
-        views = [(-90 + x, .35) for x in (0, 90, -90)] + [(-90, 3.)] if a.check else [(-90 + a.yaw, .35)]
+        views = [(-90 + x, .35) for x in (0, 90, -90)] + [(-90, 3.)] if a.check else [(-90 + a.yaw, a.up)]
         times = [a.start] if a.check else a.start + np.arange(N) / FPS
         depth, mask, photo, J3, J2, vis, looks = [], [], [], [], [], [], []
         if a.fit:  # one small trial frame gives the ape's box; zoom and shift the picture so that it lands in the wanted one
@@ -445,7 +449,7 @@ def main():
                 mask.append(ape)
                 light = np.array([.3, .5, .8]) / np.linalg.norm([.3, .5, .8])
                 shade = .35 + .6 * np.clip(nor @ light, 0, 1)
-                looks.append(layout(eye, ray, near, ape, part, shade, size, J, natural(name)))
+                looks.append(layout(eye, ray, near, ape, part, shade, size, J, natural(name), a.scene))
                 X = eye + ray * np.where(np.isfinite(g), g, 0)[..., None]
                 tile = ((np.floor(X[..., 0] / .25) + np.floor(X[..., 1] / .25)) % 2) * .08 + .62
                 img = np.where(ape, shade, np.where(np.isfinite(g), tile, .9))
