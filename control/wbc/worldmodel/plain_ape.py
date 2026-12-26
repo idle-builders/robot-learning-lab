@@ -224,8 +224,13 @@ def body(s, J, extra, B, mid, top):
 PARTS = 'trunk head larm rarm lhand rhand lleg rleg lfoot rfoot face'.split()
 KEY = dict(trunk=(60, 90, 230), head=(240, 220, 60), larm=(230, 50, 50), rarm=(130, 20, 20), lhand=(240, 60, 220), rhand=(120, 20, 110), lleg=(240, 130, 30),
            rleg=(130, 60, 10), lfoot=(60, 220, 230), rfoot=(20, 110, 120), face=(250, 170, 130))
-COAT, SKIN = (44, 40, 38), (104, 80, 68)
-NATURAL = {k: SKIN if k in ('lhand', 'rhand', 'lfoot', 'rfoot', 'face') else COAT for k in PARTS}
+TRUE = dict(chimp=dict(coat=(44, 40, 38), back=(44, 40, 38), skin=(104, 80, 68)), bonobo=dict(coat=(28, 26, 26), back=(28, 26, 26), skin=(52, 42, 40)),
+            gorilla=dict(coat=(40, 40, 42), back=(118, 116, 112), skin=(38, 35, 35)))  # rough true colours; the gorilla is a silverback
+
+
+def natural(species):
+    c = TRUE[species]
+    return {k: c['skin'] if k in ('lhand', 'rhand', 'lfoot', 'rfoot', 'face') else c['back'] if k == 'trunk' else c['coat'] for k in PARTS}
 
 
 def noise(x, y, seed):
@@ -238,7 +243,7 @@ def noise(x, y, seed):
     return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v
 
 
-def layout(eye, ray, near, ape, part, shade, unit, J):
+def layout(eye, ray, near, ape, part, shade, unit, J, colours):
     """The frame as a rough film layout in three colourings; ground marks, hedge and trunks are fixed in the world."""
     ground = np.where(ray[..., 2] < -1e-6, -eye[2] / np.minimum(ray[..., 2], -1e-6), np.inf)
     wall = -7 * unit * np.sign(eye[1])  # the hedge stands on the far side
@@ -258,7 +263,7 @@ def layout(eye, ray, near, ape, part, shade, unit, J):
     out = []
     for g0, g1, h0, h1, tr, sky, cols in (((120,) * 3, (175,) * 3, (75,) * 3, (125,) * 3, (105,) * 3, (205,) * 3, None),
                                           ((0, 130, 48), (0, 190, 72), (0, 95, 36), (0, 140, 52), (0, 80, 30), (0, 215, 90), KEY),
-                                          ((92, 98, 58), (140, 146, 92), (48, 60, 36), (92, 108, 66), (98, 88, 74), (190, 196, 186), NATURAL)):
+                                          ((92, 98, 58), (140, 146, 92), (48, 60, 36), (92, 108, 66), (98, 88, 74), (190, 196, 186), colours)):
         g0, g1, h0, h1 = (np.array(c, float) for c in (g0, g1, h0, h1))
         im = (g0 + (g1 - g0) * marks[..., None]) * (1 - dark)[..., None]
         im = np.where(back[..., None], np.array(sky, float), im)
@@ -387,8 +392,8 @@ def main():
         depth, mask, photo, J3, J2, vis, looks = [], [], [], [], [], [], []
         if a.fit:  # one small trial frame gives the ape's box; zoom and shift the picture so that it lands in the wanted one
             size_, k = frame_box(s, q, times[0], views[0], size, f, dev), a.fit
-            zoom = (k[2] - k[0]) * W / (size_[2] - size_[0])
-            CX = k[0] - ((size_[0] / W - .5) * zoom)
+            zoom = min((k[2] - k[0]) * W / (size_[2] - size_[0]), (k[3] - k[1]) * H / (size_[3] - size_[1]))
+            CX = (k[0] + k[2]) / 2 - (((size_[0] + size_[2]) / 2 / W - .5) * zoom)
             CY = k[3] - ((size_[3] / H - .5) * zoom)
             f *= zoom
         for t in times:
@@ -414,7 +419,7 @@ def main():
                 mask.append(ape)
                 light = np.array([.3, .5, .8]) / np.linalg.norm([.3, .5, .8])
                 shade = .35 + .6 * np.clip(nor @ light, 0, 1)
-                looks.append(layout(eye, ray, near, ape, part, shade, size, J))
+                looks.append(layout(eye, ray, near, ape, part, shade, size, J, natural(name)))
                 X = eye + ray * np.where(np.isfinite(g), g, 0)[..., None]
                 tile = ((np.floor(X[..., 0] / .25) + np.floor(X[..., 1] / .25)) % 2) * .08 + .62
                 img = np.where(ape, shade, np.where(np.isfinite(g), tile, .9))

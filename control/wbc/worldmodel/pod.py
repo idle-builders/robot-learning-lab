@@ -132,10 +132,10 @@ def delete():
 
 
 def access(repos):
-    """Whether the pod's Hugging Face token opens these gated models: 200 or 302 = yes, 401 = bad token, 403 = terms not accepted."""
+    """Whether the pod's Hugging Face token opens these gated models: 200 = yes, 401 = bad token, 403 = terms not accepted (a README opens either way)."""
     for repo in repos:
         ssh("T=$(tr '\\0' '\\n' < /proc/1/environ | sed -n 's/^HF_TOKEN=//p'); [ -n \"$T\" ] || echo no token; "
-            f"printf 'header = \"authorization: Bearer %s\"\\n' \"$T\" | curl -s -o /dev/null -w '{repo} %{{http_code}}\\n' -K - https://huggingface.co/{repo}/resolve/main/README.md")
+            f"printf 'header = \"authorization: Bearer %s\"\\n' \"$T\" | curl -s -o /dev/null -w '{repo} %{{http_code}}\\n' -K - https://huggingface.co/api/models/{repo}/auth-check")
 
 
 def main():

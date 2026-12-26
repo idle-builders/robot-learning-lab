@@ -314,3 +314,24 @@ What mattered, in order:
 
 Open: fine detail is still a fifth of Cosmos's; the right elbow is 11 % off against 2 % on the plain ape; the look comes from a Flow picture, so a varied set needs varied first frames.
 Rentals: $1.54, $1.47, $2.24 and $3.60 for the repaint rounds of this day, after $4.38 for the first.
+
+### Gorilla and bonobo, and the hold on the first picture (2026-12-26, $4 rental)
+
+First pictures come from LTX itself (`ltx.sh look`, 49 frames, then the frame whose outline fits our walk best; `plain_ape.py --start --fit` puts the 3D ape there).
+Gorilla prompt: "An adult male western lowland gorilla, a silverback, seen exactly from the side, walks on its knuckles from right to left across a grass clearing at the edge of a forest, head in profile facing left. Massive arms and shoulders, high crested head with a rusty crown, black face, thick charcoal hair that turns silver-grey on the back and thighs. Wide full-body shot: the whole animal from head to feet is in the frame with plenty of space around it, hands and feet clearly visible on very short dry grass. Bushes and tree trunks in the background, softly out of focus. Soft hazy daylight, muted true-to-life colours. Real BBC wildlife documentary footage, 600 mm telephoto lens, the camera pans with the animal, tack sharp fur, fast shutter." For the bonobo the word "bonobo" gave a gorilla; this worked: "A pygmy chimpanzee, a slim long-legged relative of the common chimpanzee, seen exactly from the side, walks on its knuckles from right to left across a grass clearing at the edge of a forest, head in profile facing left. Slender chimpanzee body, narrow shoulders, long thin limbs, small round head with a black chimpanzee face, large ears half hidden by long black hair parted in the middle and tufts on the cheeks, pink lips. All its hair is jet black from head to foot." and the same ending. Naming an unwanted
+thing ("no pale rump", "saddle") paints it.
+
+| clip | hold on picture | overlap with our outline | joints, RTMPose median % (plain ape) |
+|---|---|---|---|
+| chimp | 1.0 | 0.84 | 5.3 (2.8) |
+| chimp | 0.3 | 0.88 | 4.7 (2.8) |
+| bonobo | 1.0 | 0.69 | 11.0 (3.9) |
+| bonobo | 0.3 | 0.78 | 5.5 (3.9) |
+| gorilla | 1.0 | 0.74 | not measurable |
+| gorilla | 0.3 | 0.76 | not measurable |
+
+- At 0.3 the look stays photographic and the animal takes our pose and proportions; 0.7 changes little; without a picture the plain 3D ape is copied as it is.
+- The gorilla cannot be checked by joints: the human-trained finder fails on the silverback (73 % off). By outline it is the weakest of the three; the painter's
+  gorilla has a longer trunk and shorter limbs than ours. Either is possible: the painter's habit, or our gorilla (trunk from one CT skeleton, widths assumed) is off.
+- Sharpness: dropping the add-on in the second pass gives slightly crisper fur (detail 24 against 21; Cosmos 103), but keeps the shape less closely. The
+  Refine-Details add-on does not help: no gain at full HD, smoother, more plastic skin at 4K, 13 min per clip.
