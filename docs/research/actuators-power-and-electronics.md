@@ -337,28 +337,6 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
     - 8 boss walls are under two lines (worst 0.50 mm).
     - No FEM yet.
 
-### Narrower than the RS05, complete and on an existing rail (read 2026-12-05 / 06)
-
-The RS05 elbow grew the arm mostly in width (its 44 mm length across a 55 mm arm), so the elbow search asked for a
-complete actuator (motor, gearbox, encoder, driver) clearly shorter than 44 mm that runs on one of the two rails the
-robot has: 36 V (10S, the RS05s) or the 11.1 V 3S pack (the bus servos). No extra rail (owner 2026-12-06).
-
-- **RS05 is RobStride's smallest.** The RS00 is 57 × 57 × 51 mm, 310 g; the EL05 is 46 × 46 × 44 mm, 242 g.
-- **Damiao DM-J3507-2EC, 48 V version: the one complete fit.** Ø46 × 37.9 mm (36.9 without the Ø30 × 1 output boss),
-  about 150 g, 7:1, 3 / 0.8 N·m peak / rated, 24-48 V, 900 rpm no-load at 48 V (about 675 rpm at 36 V, scaled). Driver
-  and two 14-bit encoders built in, CAN. Output: 6 × M3 on Ø24, Ø25 locating, one Ø3 dowel; case: 4 × M3 on Ø41 on the
-  output face, 4 × M3 on about Ø38 on the back. The 24 V version's driver stops at 32 V. Damiao 2025 selection manual
-  pp. 6, 7, 25; damiaokeji.com product page and drawing. Our sidecar entry `dm-j3507` is the 24 V line (48 rad/s), a
-  conservative stand-in for the 48 V version on 36 V.
-- **CubeMars AKE40-6 KV90 is a motor kit, not an actuator.** Ø51 × 24.5 mm, 140 g, 6:1, 5.5 / 1.8 N·m, 330 rpm at 24 V,
-  ships with a rear magnet only; both mounts (6 × M2.5 on Ø32 case, 6 × M2.5 on Ø16 output) on the front face. CubeMars'
-  only listed driver (AK48-2405-2D-A2, Ø48 × 9.5 mm, encoder chip facing the rear magnet) is 15-28 V, and no CubeMars
-  board above 28 V fits it. On 36 V it needs a third-party board such as the moteus-c1 (10-51 V, 38 × 38 × 9 mm, on-axis
-  AS5047P), which makes it about Ø51 × 36-40 mm: no narrower than the DM-J3507. Dropped.
-- **Nothing complete is specified for the 11.1 V rail** (Damiao's small driver starts at 4S, CubeMars at 15 V).
-- Others checked: CubeMars AK40-10 (Ø53 × 40.2, 24 V only), SteadyWin GIM3505-8 (reseller data only, peak under 3 N·m
-  likely), MyActuator RMD-X2 (28:1, not QDD).
-
 ### Deal survey for the RS05 set (2026-12-06)
 
 Shop pages read in a browser (product page or the store's Shopify variant JSON), no purchase, no sign-in; prices
@@ -372,8 +350,6 @@ bot check); none of RobStride, Damiao or Feetech runs a priced web store.
 | Feetech STS3250 | WowRobo C002 $43 (far under the others: unconfirmed) | AliExpress 2-packs CHF 54.15 each, free to CH; resellers $85-89 |
 | Feetech ST3215-C047 12 V | Seeed $22 (exact SKU 108090003) | Bot'n Roll EUR 19.43; Tinytronics EUR 23 incl. VAT; C018 listings are a different servo |
 
-The DM-J3507 48 V costing more than the RS05 ended its elbow role (owner 2026-12-06: drop it, and use each actuator
-type several times).
 
 ### RS05-class alternatives, bought and DIY (2026-12-06)
 
@@ -541,11 +517,3 @@ voltage-dependent speed for the plant.
 5. Check identity, spline, connector and CAD per unit; never trust a family name.
 6. Read before energising: meter the connector, check the adapter's power path, limit the current, start unloaded and
    restrained.
-- **Moving the RS05 slim elbow axis back** (owner's look, 2026-12-06): with today's axis at y −3 the slim RS05 elbow
-  grows the arm +9.1 mm wide / +7.7 mm deep; 2 mm back gives +11.3 / +8.7, 4 mm back +13.7 / +10.1. The covers
-  follow the drum and the bending cut, so the shift adds size on both axes; it was dropped from the builder.
-- **GIM4305-10 at the elbow, measured** (maker page: Ø53 × 32 mm with its driver, not 26; 1.05 / 3.82 N·m; 402 rpm at
-  24 V, about 63 rad/s at 36 V by its speed constant; 12-40 V): with the four RS05, elbow grade 4.39 (RS05 4.58,
-  STS3250 3.83), elbow heat 0.13× rated over the tapes (RS05 0.09×), worst motion 0.27× (RS05 0.18×), 0 % of the
-  knuckle walk past the line, body 5.37 kg (RS05 5.45 kg). Fit not built: it is 12 mm shorter and 7 mm wider in
-  diameter than the RS05, and it needs the pack under 40 V.

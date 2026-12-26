@@ -547,10 +547,10 @@ perfect controller; summary in `robot/actuators/rs05-fit/per-joint.json`.
 - With the four joints together (`tier3-rs05-legs-shoulder`): hip pitch 3.82, knee 4.05, ankle pitch 4.01, shoulder
   pitch 4.44; hip roll 3.27 (from 3.40, the added mass); model mass 4.58 → 5.21 kg (+0.64 kg).
 - The gain needs the 36 V line: on 6S the RS05 is weaker at low speed than the STS3250 at hip roll and leaves target
-  motions past the line at hip pitch (first screen, `joint_benefit.py`). An RS05 body needs a 10S pack, a 12 V converter
+  motions past the line at hip pitch (first screen, `joint_benefit.py` in Git at `5e6acc4ea`). An RS05 body needs a 10S pack, a 12 V converter
   for the remaining Feetech joints and a CAN bus.
-- Picked for the CAD: hip pitch, knee, ankle pitch (needed with the other two for hops) and shoulder pitch (torso-mounted:
-  its mass does not swing). Left on bricks: hip roll (no gain), hip yaw (walk tempo only), ankle roll and the distal arm
+- Picked for the first CAD: hip pitch, knee, ankle pitch (needed with the other two for hops) and shoulder pitch (dropped
+  2026-12-26). Left on bricks: hip roll (no gain), hip yaw (walk tempo only), ankle roll and the distal arm
   joints (one stress tempo each, 136 g more at a limb end).
 
 ### 15.1b All fours and the elbow (2026-12-05)
@@ -568,49 +568,16 @@ on a training tape): knuckle walk 0.6 / 0.5 / 0.4 s, drop 0.35 / 0.3 s, rock 2.5
 - Cost on the target tape: model mass 5.21 → 5.45 kg; elbow grade 3.83 → 4.58; other joints −0.04 to −0.10 (shoulder roll
   3.75 → 3.65, shoulder pitch 4.44 → 4.34, hip pitch 3.82 → 3.74, hip roll 3.27 → 3.23).
 
-The RS05 elbow was built (15.2) and dropped: its drum made the arm up to 10 mm fuller at the elbow corners, and the owner
-judged it too big for the look (2026-12-05). The 0.5 s knuckle walk is a stress tempo, not a target; today's STS3250
-carries all target motions (elbow grade 3.83) and knuckle walking at 1 s. `ELBOW_RS05 = True` in the builder rebuilds it.
+Owner 2026-12-26: the RS05 goes to the legs only, the upper body keeps main's ST3x servos. In the same runs with the RS05 at
+the three leg pitch joints alone (`tier3-rs05-legs`), the worst target motion loads shoulder pitch to 0.65, shoulder roll and
+yaw to 0.66-0.67 and the elbow to 0.67 x rated; among the arm joints only the elbow
+passes its line (0.8 s knuckle walk, 4.7 % of its frames, as on main). Hip roll is the leg's tightest joint at 0.94 x rated (0.8 s side shuffle; 0.87 without the RS05's mass). These runs used
+the lighter R3 model (4.58 kg); the first RS05 body, 5.57 kg, ran its hip pitch at 1.07 x rated in training
+(`low-level-control.md`, 1b).
 
-### 15.2 The RS05 body (`robot/body/rs05/rs05_body.py`, study `ape0-rs05-body`)
+### 15.2 The RS05 body
 
-A variant manifest of the selected body (`artifacts/robot/body/rs05/assembly-parts-rs05.json`); nothing in the selected
-body changes. Each RS05 sits coaxial on its joint axis, case on the parent link, output on the lateral face.
-
-- **Gripped from two sides, like today's horn + idler.** The case is held on its back face (4 × M3 on r 19.25) and its
-  housing ring (8 × M3 on r 20.75). The ring is flush with the output flange at the STEP's z 30.5 (flange r 15, ring from
-  r 17.5), so a ring cheek passes the driven hub with 3 mm radial clearance. The flange carries 6 × M4 on r 12 and three
-  Ø4 dowels on Ø19 (the drawing's "spigot dia 19" is that dowel circle). The driven link's second side runs on a Ø8 idler
-  pin pressed into the case cheek on the back face (the RS05 has no rear output).
-- **Connectors on the design kit:** hip yaw-to-pitch Y (today's yaw hub on a column into a U about the drum, the bar
-  behind the drum), hip pitch-to-roll Y (flange hub, plate down the roll horn and idler arms), thigh H (today's roll cage
-  on two knee-drum cheeks), shin H, ankle coupler U, shoulder bracket U and flange hub. Where a mount is unchanged (yaw
-  horn, roll servo, foot-roll servo) today's connector region is kept as is.
-- **Joint changes, each measured:** hip pitch axis +7 mm and hip roll axis −5 mm, because the roll case sits right under
-  the hip drum (its top corner rises 15.6 mm over the roll range at 12 mm from the roll axis); hip drum face at x 66 so
-  its inner end swings clear of the midline cells over yaw ±40; shoulder pitch axis +12 mm so the drum clears the dorsal
-  cells (they stand on the battery cradle and cannot drop). Standing height and leg length are unchanged; pitch-to-roll
-  goes 29 → 41 mm.
-- **Shells keep today's look:** thigh and shin covers are today's, pushed out only where a drum needs room (radial growth
-  field, smoothed: thigh up to 6.5 mm, shin up to 10.6 mm, mostly front and back at the knee and the lower shin); the
-  shin covers get a cut-in for the grown thigh over the knee range. The hip cheek is today's rim on a sleeve coaxial with
-  the hip drum, cut only where the Y and the roll case pass: the hip reads as a round joint under the pelvis. The chest
-  is unchanged outside; inside, the spine chassis and front power carrier are cut around the shoulder drums.
-- **Clearance** (`robot/body/checks/run.py --manifest` on the variant, 151 leg poses and the arm corners, both sides): new
-  overlaps 0.7 mm³ (shin back cover × thigh at knee 95) and 0.1 mm³ (each drum × its own output, split surfaces); the
-  torso keeps only the four static contacts today's body has. The RS05 elbow (dropped) measured at most 1.2 mm³ (forearm
-  connector × upper-arm cover at elbow 95).
-- **Movement at each set's top tempo** (`robot/actuators/rs05-fit/motion_clips.py`, kinematic playback on both CAD
-  bodies, owner 2026-12-05: no learned movement): fastest tempo whose worst joint stays within 2 % of frames past its
-  line, today → RS05: knee bounce 2.5 → 3.5 Hz, quick crouch 0.35 → 0.2 s, march none (0.5 s at 3.0 %) → 0.33 s, side
-  shuffle 0.5 → 0.4 s, arm display 1 → 2 Hz, hop none (6.4-8.4 %) → 4 cm (1.1 %), knuckle walk 1 s (0.5 s only with an
-  RS05 elbow, dropped).
-- **Elbow (built, then dropped for the look):** the drum lay across the arm on the elbow axis (centre x 139, output medial like today's horn), the upper
-  arm grips its back face and ring under today's yaw-horn region, the forearm takes the flange and turns in under the drum
-  into today's forearm column. The forearm runs on the flange only: a lateral idler arm (the kit's two-sided rule) made
-  the elbow about 12 mm wider. Even so the arm grows up to 9-10 mm at the elbow's corners: seen from above the drum is a
-  44 × 46 mm rectangle whose corners reach 31.8 mm from the arm axis, where the rounded 54 mm arm reaches about 24 mm. The
-  knee absorbs the same footprint because the leg is 74 mm wide. The owner kept the STS3250 elbow (2026-12-05): the body
-  carries RS05 drums at four joints and today's arm.
-- Leg width unchanged (the drum lies across the leg where the ST3025 lay); the visible differences are a fuller knee, a
-  lower shin up to about 6 mm fuller at the ankle, the round hip sleeve and the flange face beside the pitch-to-roll arm.
+The first RS05 body (shoulder and elbow drums too, shells of the then selected body pushed out where a drum needed room) is in Git at
+`5e6acc4ea`. What it taught is in `docs/design/design-kit-rs05.md`; the legs restart from there as components in main's build
+system. Movement at each set's top tempo, from kinematic playback (RS05 at the leg pitch joints and shoulder pitch): knee bounce
+2.5 -> 3.5 Hz, quick crouch 0.35 -> 0.2 s, march none -> 0.33 s, side shuffle 0.5 -> 0.4 s, hop none -> 4 cm.
