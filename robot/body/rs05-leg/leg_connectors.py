@@ -53,6 +53,8 @@ SADDLE_LOW = 6.0               # down to this far over the drum's axis (the cabl
 NECK_R, NECK_TOP = 16.0, 264.8          # the neck round the yaw screws' pockets, up under the chassis' yaw mount
 YAW_HUB_R, YAW_POCKET_R = 11.0, 3.1     # head pockets and centre hole alike: 0.8-0.9 mm between and outside them
 YAW_SWING_R = 46.8             # nothing of the yaw link further from its axis: the pelvis wall starts at r 48
+SHELL_R = 5.0                  # the upright outer corners a leg shell passes: the thigh's plate at its cheeks
+BEVEL = 2.5                    # the shin plate's outer rim; 2.8 mm stay to the M4 heads' pockets
 ROOT_R = 3.0                   # inner corners that carry a twist: a Y's arm roots, the hip saddle's underside at its plate (1 mm: local ratio 1.24, 0.88)
 EDGE_R = (0.4, 1.0)            # rounds of the bodies' edges (convex, concave)
 CORNER_R = (2.0, 2.0)          # 2D corner rounds (convex, concave)
@@ -157,6 +159,24 @@ def side_plate(grip, y0, y1, z0, z1, r=6.0):
     return (hull([grip, (y0 + r, z1, r), (y1 - r, z1, r)]) + R.rect(y0, y1, *sorted((z0, z1)))).clean()
 
 
+def bevel(body, where):
+    """The edges picked by where(midpoint) beveled BEVEL at 45 deg."""
+    from build123d import Solid
+    from design_kit import connector as KC
+    es = [e for e in body.edges() if where((e.center().X, e.center().Y, e.center().Z)) or where(tuple(e @ 0.5))]
+    return KC.largest(Solid.chamfer(body, BEVEL, None, es))
+
+
+def corner_rounds(body, where, what):
+    """The upright outer edges picked by where(midpoint), rounded SHELL_R before the body's own rounds."""
+    from design_kit import connector as KC
+    es = [(e, SHELL_R) for e, convex in KC.sharp_edges(body, where=where) if convex]
+    out = KC.fillet_edges(body, es) if es else None
+    if out is None:
+        raise RuntimeError(f"{what}: {len(es)} outer corners not rounded")
+    return out
+
+
 def servo_y(joint, servo, plate_x, edge, head, foot):
     """The two Y connectors: a plate in the slab plate_x from the hub on a drum's output down to a level foot at z `edge` (over the servo's
     sweep), and an arm from each end to the servo's horn and idler, lying on their faces. In the slab an arm runs from z `foot` (below the
@@ -179,18 +199,18 @@ def y_roots(joint):
     return lambda m: EDGE_R[1] if abs(m[2] - zc) < 1.0 else ROOT_R
 
 
-def servo_holes(S, servo, group, lead):
+def servo_holes(S, servo, group):
     """An arm pair's holes on 4 mm tubes: horn 4 x M3 x 8 on two washers (through its 2.5 mm flange and no
-    further: the case turns behind it), idler 4 x M3 x 6 on 3 mm."""
+    further: the case turns behind it), idler 3 x M3 x 6 on 3 mm."""
     from design_kit import rounding as R
     c = servo["axis"]
     S.add(f"{group}_horn", "M3", [(x, servo["horn_y"], z) for x, z in L.bolt4(c)], (0, -1, 0), (4.0,), 8.0, f"{group} servo horn", 2.5, washers=2)
-    S.add(f"{group}_idler", "M3", [(x, servo["idler_y"], z) for x, z in L.bolt4(c)], (0, 1, 0), (3.0,), 6.0, f"{group} servo idler", 2.1)
+    S.add(f"{group}_idler", "M3", [(x, servo["idler_y"], z) for x, z in L.bolt4(c) if z > c[1] - 1.0], (0, 1, 0), (3.0,), 6.0, f"{group} servo idler", 2.1)
     br, by = servo["boss"]
     r, iy = br + BOSS_CLEAR, servo["idler_y"]
-    # the idler's centre boss stands 0.8 mm proud: a groove lets it in along `lead` (x, z: from the arm's rim to the axis) between two screws
-    u = np.array(lead, float) / np.hypot(*lead)
-    groove = R.extrude(R.stadium(c, -u, r, 40.0).clean().faces()[0], "y", iy - 1.0, iy + by - iy + BOSS_CLEAR)
+    # the idler's centre boss stands 0.8 mm proud: the servo comes up from below, the boss along a groove over the lower screw's
+    # place, which stays empty (owner 2026-12-09: leave the one hole in the hub's path empty; two tubes at 90 deg leave 5.4 for its 6 mm)
+    groove = R.extrude(max(R.stadium(c, (0.0, -1.0), r, 40.0).clean().faces(), key=lambda f: f.area), "y", iy - 1.0, by + BOSS_CLEAR)
     # the idler arm's end 3 mm thick, as its tubes (single pockets left 0.3 mm walls to the centre hole)
     face = cyl((c[0], iy, c[1]), (0, 1, 0), ARM_R + 1.5, 3.0, 40)
     return [cyl((c[0], servo["horn_y"], c[1]), (0, -1, 0), ROCKER_R, -1, 40), cyl((c[0], iy, c[1]), (0, 1, 0), r, -1, 40), groove, face]
@@ -205,7 +225,7 @@ def pitch_roll(level="final"):
     edge = L.ROLL["axis"][1] + np.sqrt(L.ROLL["corner_r"] ** 2 - (x + RUN - L.ROLL["axis"][0]) ** 2) + RUN
     body = servo_y("hip_pitch", L.ROLL, (x + RUN, x + Y_OUT_T["hip_pitch"]), edge, edge + 12.0, edge - 9.0)
     drum_output(S, "hip_pitch")
-    return dict(body=finish(body, S, level, concave=y_roots("hip_pitch"), extra=servo_holes(S, L.ROLL, "roll", (1, 1))), screws=S.rows)
+    return dict(body=finish(body, S, level, concave=y_roots("hip_pitch"), extra=servo_holes(S, L.ROLL, "roll")), screws=S.rows)
 
 
 def ankle(level="final"):
@@ -217,7 +237,7 @@ def ankle(level="final"):
     edge = z + r + RUN
     body = servo_y("ankle_pitch", L.FOOT, (x - RUN, x - Y_OUT_T["ankle_pitch"]), edge, edge + 12.0, edge - 6.0)
     drum_output(S, "ankle_pitch")
-    return dict(body=finish(body, S, level, concave=y_roots("ankle_pitch"), extra=servo_holes(S, L.FOOT, "roll", (-1, 1))), screws=S.rows)
+    return dict(body=finish(body, S, level, concave=y_roots("ankle_pitch"), extra=servo_holes(S, L.FOOT, "roll")), screws=S.rows)
 
 
 def shin(level="final"):
@@ -228,6 +248,7 @@ def shin(level="final"):
     x = L.faces("knee")[0]
     k, a = L.DRUMS["knee"]["axis"], L.DRUMS["ankle_pitch"]["axis"]
     plate = R.extrude(R.rounded(hull([(*k, HUB_R), (*a, DISC_R + 1.0)]), *CORNER_R), "x", x + RUN, x + OUT_T)
+    plate = bevel(plate, lambda m: abs(m[0] - x - OUT_T) < 0.1)                      # its outer rim, toward the leg shell
     pads = [R.extrude(R.circle(c, r).faces()[0], "x", x, x + 3.0) for c, r in ((k, PAD_R), (a, L.CASE_R))]
     drum_output(S, "knee")
     drum_back(S, "ankle_pitch")
@@ -260,7 +281,7 @@ def thigh(level="final"):
     S.add("roll_case_back", "M2", [(px, V["back_y"], pz) for px, pz in V["back"]], (0, 1, 0), (3.0, 3.0), 10.0, "roll servo case", 4.8, start=0.25)
     drum_back(S, "knee")
     from design_kit import connector as KC
-    body = R.fuse(plate, *cheeks)
+    body = corner_rounds(R.fuse(plate, *cheeks), lambda m: abs(m[0] - x0) < 0.1 and z0 < m[2] < zt, "thigh")
     if level != "draft":
         body = R.round_body(body, EDGE_R[0], 0.75, what="thigh", convex_first=True)
     body = KC.largest(KC.boolean("fuse", body, pads))

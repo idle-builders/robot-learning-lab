@@ -68,7 +68,7 @@ def scene(level):
         out += [(f"{j} RS05", case_of[j], cs), (f"{j} RS05 output", out_of[j], fl)]
         d, s = L.DRUMS[j], L.SOCKET                                    # the plug's allowance: a block out of the socket
         u = np.array([0.0, *L.az(d["socket_deg"]["R"])]); w = np.cross([1.0, 0, 0], u)
-        xb = L.faces(j)[1]; b = trimesh.creation.box(extents=[8.0, s["plug_r"] - 22.0, 2 * s["half_w"]])
+        xb = L.faces(j)[1]; b = trimesh.creation.box(extents=[8.0, s["plug_r"] - 22.0, 2 * s["plug_half_w"]])
         T = np.eye(4); T[:3, 0], T[:3, 1], T[:3, 2] = (1, 0, 0), u, w
         T[:3, 3] = np.array([xb + d["out"] * np.mean(s["back"]), *d["axis"]]) + u * 0.5 * (s["plug_r"] + 22.0)
         b.apply_transform(T); out.append((f"{j} plug", case_of[j], b))

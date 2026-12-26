@@ -24,11 +24,12 @@ HALF = 0.5 * (FACE - BACK)
 DRUMS = {
     # 2.5 mm further out than the first RS05 leg: the yaw link's disc behind it is trimmed by the pelvis wall it swings past
     "hip_pitch": dict(axis=(2.0, 226.0), x=46.5, out=1, socket_deg=dict(R=-82.0, L=-98.0), dowel_deg=90.0),    # down, on the inner side of the thigh
-    "knee": dict(axis=(4.0, 123.0), x=53.0, out=1, socket_deg=dict(R=160.0, L=144.0), dowel_deg=-90.0),       # to the front, up under the thigh's cheek
+    "knee": dict(axis=(4.0, 123.0), x=53.0, out=1, socket_deg=dict(R=154.0, L=138.0), dowel_deg=-90.0),       # to the front, up under the thigh's cheek
     # z 69 (main 61): the foot servo's case corner rises to z 42 at the foot's -20 deg roll, and the boot goes over it
-    "ankle_pitch": dict(axis=(4.0, 69.0), x=53.0, out=-1, socket_deg=dict(R=32.0, L=48.0), dowel_deg=90.0),   # up to the back
+    "ankle_pitch": dict(axis=(4.0, 69.0), x=53.0, out=-1, socket_deg=dict(R=42.0, L=58.0), dowel_deg=90.0),   # up to the back
 }
-SOCKET = dict(back=(4.7, 10.5), half_w=8.25, plug_r=34.0)      # behind the back face, half width, radius a right-angle plug keeps (allowance)
+SOCKET = dict(back=(4.7, 10.5), half_w=8.25, plug_r=34.0, plug_half_w=6.5)     # behind the back face, the opening's half width; a right-angle plug's
+#                                                                 allowance outside the drum: to this radius, half width (the bought plug is 12.3 wide)
 
 ROLL_DZ = -5.0                                                 # hip roll servo against main's body: its case turns under the hip drum
 ROLL = dict(axis=(56.0, 185.0), horn_y=-11.6, idler_y=25.0, boss=(3.0, 25.8),

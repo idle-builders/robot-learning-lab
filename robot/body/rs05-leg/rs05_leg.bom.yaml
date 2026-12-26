@@ -330,7 +330,6 @@ parts:
           - R_rs05_pitch_roll_roll_idler_0_M3x6
           - R_rs05_pitch_roll_roll_idler_1_M3x6
           - R_rs05_pitch_roll_roll_idler_2_M3x6
-          - R_rs05_pitch_roll_roll_idler_3_M3x6
           gap_mm: 1.0
         free_rotation_about_joint: R_hip_roll
     load:
@@ -399,7 +398,7 @@ parts:
   contains:
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
-    quantity: 4
+    quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
@@ -469,7 +468,7 @@ parts:
   line: hw:M3-x-6-ISO-7380-1
   name: M3 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 4
+  quantity: 3
   spec:
     kind: screw
     thread: M3
@@ -868,7 +867,6 @@ parts:
           - R_rs05_ankle_roll_idler_0_M3x6
           - R_rs05_ankle_roll_idler_1_M3x6
           - R_rs05_ankle_roll_idler_2_M3x6
-          - R_rs05_ankle_roll_idler_3_M3x6
           gap_mm: 1.0
         free_rotation_about_joint: R_ankle_roll
     load:
@@ -937,7 +935,7 @@ parts:
   contains:
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
-    quantity: 4
+    quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
@@ -1007,7 +1005,7 @@ parts:
   line: hw:M3-x-6-ISO-7380-1
   name: M3 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 4
+  quantity: 3
   spec:
     kind: screw
     thread: M3
@@ -1245,7 +1243,6 @@ parts:
           - L_rs05_pitch_roll_roll_idler_0_M3x6
           - L_rs05_pitch_roll_roll_idler_1_M3x6
           - L_rs05_pitch_roll_roll_idler_2_M3x6
-          - L_rs05_pitch_roll_roll_idler_3_M3x6
           gap_mm: 1.0
         free_rotation_about_joint: L_hip_roll
     load:
@@ -1314,7 +1311,7 @@ parts:
   contains:
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
-    quantity: 4
+    quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
@@ -1384,7 +1381,7 @@ parts:
   line: hw:M3-x-6-ISO-7380-1
   name: M3 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 4
+  quantity: 3
   spec:
     kind: screw
     thread: M3
@@ -1783,7 +1780,6 @@ parts:
           - L_rs05_ankle_roll_idler_0_M3x6
           - L_rs05_ankle_roll_idler_1_M3x6
           - L_rs05_ankle_roll_idler_2_M3x6
-          - L_rs05_ankle_roll_idler_3_M3x6
           gap_mm: 1.0
         free_rotation_about_joint: L_ankle_roll
     load:
@@ -1852,7 +1848,7 @@ parts:
   contains:
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
-    quantity: 4
+    quantity: 3
     make_buy: buy
     spec:
       kind: sleeve
@@ -1922,7 +1918,7 @@ parts:
   line: hw:M3-x-6-ISO-7380-1
   name: M3 x 6 ISO 7380-1
   make_buy: buy
-  quantity: 4
+  quantity: 3
   spec:
     kind: screw
     thread: M3
@@ -2067,9 +2063,9 @@ assembly:
     - R_roll_STS3250_shaft
     - R_roll_STS3250_idler
     direction:
-    - 0.707
     - 0.0
-    - 0.707
+    - 0.0
+    - 1.0
     after:
     - right_leg:rs-pitch-roll-output-screws
     status: designer
@@ -2092,7 +2088,6 @@ assembly:
     - R_rs05_pitch_roll_roll_idler_0_M3x6
     - R_rs05_pitch_roll_roll_idler_1_M3x6
     - R_rs05_pitch_roll_roll_idler_2_M3x6
-    - R_rs05_pitch_roll_roll_idler_3_M3x6
     direction: screw axis
     after:
     - right_leg:rs-roll-horn-screws
@@ -2251,9 +2246,9 @@ assembly:
     - R_foot_roll_ST3215_horn
     - R_foot_roll_ST3215_idler
     direction:
-    - -0.707
     - 0.0
-    - 0.707
+    - 0.0
+    - 1.0
     after:
     - right_leg:rs-ankle-output-screws
     status: designer
@@ -2276,7 +2271,6 @@ assembly:
     - R_rs05_ankle_roll_idler_0_M3x6
     - R_rs05_ankle_roll_idler_1_M3x6
     - R_rs05_ankle_roll_idler_2_M3x6
-    - R_rs05_ankle_roll_idler_3_M3x6
     direction: screw axis
     after:
     - right_leg:rs-foot-roll-horn-screws
@@ -2375,9 +2369,9 @@ assembly:
     - L_roll_STS3250_shaft
     - L_roll_STS3250_idler
     direction:
-    - -0.707
     - 0.0
-    - 0.707
+    - 0.0
+    - 1.0
     after:
     - left_leg:rs-pitch-roll-output-screws
     status: designer
@@ -2400,7 +2394,6 @@ assembly:
     - L_rs05_pitch_roll_roll_idler_0_M3x6
     - L_rs05_pitch_roll_roll_idler_1_M3x6
     - L_rs05_pitch_roll_roll_idler_2_M3x6
-    - L_rs05_pitch_roll_roll_idler_3_M3x6
     direction: screw axis
     after:
     - left_leg:rs-roll-horn-screws
@@ -2559,9 +2552,9 @@ assembly:
     - L_foot_roll_ST3215_horn
     - L_foot_roll_ST3215_idler
     direction:
-    - 0.707
     - 0.0
-    - 0.707
+    - 0.0
+    - 1.0
     after:
     - left_leg:rs-ankle-output-screws
     status: designer
@@ -2584,7 +2577,6 @@ assembly:
     - L_rs05_ankle_roll_idler_0_M3x6
     - L_rs05_ankle_roll_idler_1_M3x6
     - L_rs05_ankle_roll_idler_2_M3x6
-    - L_rs05_ankle_roll_idler_3_M3x6
     direction: screw axis
     after:
     - left_leg:rs-foot-roll-horn-screws

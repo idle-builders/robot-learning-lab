@@ -135,7 +135,7 @@ def steps():
         step("hip-drum-screws", screw=names(s, "hip_yaw", rows["hip_yaw"], "case"), why="from the inner side through the disc")
         step("pitch-roll", body("pitch_roll") + wash("pitch_roll", "roll_horn"), direction=(-1, 0, 0), why="onto the hip drum's output")
         step("pitch-roll-output-screws", screw=names(s, "pitch_roll", rows["pitch_roll"], "output"), why="from outside")
-        step("roll-servo", roll, direction=(0.707, 0, 0.707), why="up between the Y's arms, its idler's boss along the arm's groove")
+        step("roll-servo", roll, direction=(0, 0, 1), why="up between the Y's arms, its idler's boss along the arm's groove")
         step("roll-horn-screws", screw=names(s, "pitch_roll", rows["pitch_roll"], "roll_horn"), why="from the front")
         step("roll-idler-screws", screw=names(s, "pitch_roll", rows["pitch_roll"], "roll_idler"), why="from the back")
         step("thigh", body("thigh"), direction=(0, 0, 1), why="the U round the roll servo's case from below, its pads beside the case's ribs")
@@ -149,7 +149,7 @@ def steps():
         step("ankle-drum-screws", screw=names(s, "shin", rows["shin"], "case"), why="from outside through the plate")
         step("ankle", body("ankle") + wash("ankle", "roll_horn"), direction=(1, 0, 0), why="onto the ankle's output")
         step("ankle-output-screws", screw=names(s, "ankle", rows["ankle"], "output"), why="from the inner side")
-        step("foot-servo", [f"{s}_foot_roll_ST3215_{m}" for m in ("case", "shaft", "horn", "idler")], direction=(-0.707, 0, 0.707), why="up between the Y's arms, its idler's boss along the arm's groove")
+        step("foot-servo", [f"{s}_foot_roll_ST3215_{m}" for m in ("case", "shaft", "horn", "idler")], direction=(0, 0, 1), why="up between the Y's arms, its idler's boss along the arm's groove")
         step("foot-roll-horn-screws", screw=names(s, "ankle", rows["ankle"], "roll_horn"), why="from the front")
         step("foot-roll-idler-screws", screw=names(s, "ankle", rows["ankle"], "roll_idler"), why="from the back")
         last[leg] = prev[0]
