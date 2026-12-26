@@ -427,7 +427,7 @@ lost; % of the shoulder-to-hip distance seen side-on (dividing by the distance i
 
 | camera | kept |
 |---|---|
-| side | 2 of 3 |
+| side | 3 of 4 |
 | low | 5 of 5 |
 | above | 3 of 3 |
 | rear | 3 of 4 |
