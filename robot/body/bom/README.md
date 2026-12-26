@@ -17,7 +17,7 @@ pins (3 x 10 / 16 / 20, 2 x 8 / 10 / 14), 2 torsion springs and 1 bearing (owner
 (`hardware_outside_set`); adding one needs the owner. Five sizes of the power-board stacks are outside, on hold with electronics.
 
 Where to buy each item, with article, pack and price, is [hardware-shops.json](../standard-hardware/hardware-shops.json); its shop
-wins over a definition's `supplier`. `BOM.md` ends with the shopping list per shop. Prices are of the day named in the file.
+wins over a definition's `supplier`. Entries marked `not_found` are leads only and excluded from orders. `BOM.md` ends with the shopping list per shop. Prices are of the day named in the file.
 
 ISO 7380-1 covers M3 to M16. For M2 and M2.5 the same label identifies the BOM and CAD head style. For purchasing,
 use fully threaded hex-socket button heads with the vendor dimensions in [hardware.json](../checks/data/hardware.json).

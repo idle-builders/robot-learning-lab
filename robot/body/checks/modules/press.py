@@ -62,7 +62,7 @@ def set_items(rel, sn):
     return [it for it in (e or {}).get("contains") or [] if not it.get("part") or it["part"] == sn]
 
 
-def columns(axes, tol=0.05):
+def columns(axes, tol=0.05, groups=None):
     """The tubes as the press tip meets them: [(axis row, [tube index, ...])]. Tubes of one size that stand end to end in one bore (the hardware
     set's spans over 4 mm, hardware_set.split) are one column: the tubes go in one after the other from the same side, and the last one
     pushes the others home, so the tip only ever reaches the column's end."""
@@ -73,6 +73,8 @@ def columns(axes, tol=0.05):
         for a in range(len(out)):
             for b in range(a + 1, len(out)):
                 (p, ip), (q, iq) = out[a], out[b]
+                if groups is not None and (groups[ip[0]] is None or groups[ip[0]] != groups[iq[0]]):
+                    continue
                 if p is None or q is None or max(abs(p[3] - q[3]), abs(p[4] - q[4])) > tol:
                     continue
                 if min(np.linalg.norm(x - y) for x in p[:2] for y in q[:2]) > tol:
@@ -130,7 +132,7 @@ def check_press(body, changed, exact=False, skipped=None, rel=None, slip=None):
         axes, ssrc, items = [], set(), []
         for sn in sets:
             a, w = _sleeve_axes(body, sn)
-            axes += a; ssrc.add(w); items += [set_items(rel, sn)] * len(a)
+            axes += a; ssrc.add(w); items += [(sn, set_items(rel, sn))] * len(a)
         ssrc = " + ".join(sorted(ssrc))
         pm = kit.mf(mesh); rays = PC._rays(mesh)
 
@@ -151,12 +153,20 @@ def check_press(body, changed, exact=False, skipped=None, rel=None, slip=None):
         def vol(p0, d, r, L):
             return float((pm ^ cyl(p0, d, r, L)).volume())
         rows = []
-        for ax, tubes in columns(axes):
+        # Match each solid before joining. An insert or undeclared tube needs its own score
+        # even if it touches a declared sleeve of the same diameter.
+        matches, groups = [], []
+        for ax, (sn, declared) in zip(axes, items):
+            match = (None, None) if ax is None else PC.item_of((float(np.linalg.norm(ax[1] - ax[0])), 2 * ax[3], 2 * ax[4]), declared)
+            matches.append(match)
+            it = match[0]
+            groups.append(sn if it and (it.get("spec") or {}).get("kind") == "sleeve" else None)
+        for ax, tubes in columns(axes, groups=groups):
             i = tubes[0]
             if ax is None:
                 rows.append(dict(index=i, error="no cylindrical face")); continue
             e0, e1, d, r_out, r_in = ax
-            it, sc = PC.item_of((float(np.linalg.norm(axes[i][1] - axes[i][0])), 2 * r_out, 2 * r_in), items[i])
+            it, sc = matches[i]
             if it is not None and (it.get("spec") or {}).get("kind") == "insert":
                 rows.append(PC.insert_row(vol, mesh, rays, i, e0, e1, d, r_out, r_in, it["spec"],
                                           f"definition item {it.get('line')} (nearest length / diameters, {sc} mm)"))
